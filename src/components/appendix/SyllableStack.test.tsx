@@ -178,7 +178,9 @@ test('폰 6음절 판은 조각 틈·폭을 한 치수 접는다 — 한 줄 유
   );
   const normalPiece = normal.querySelector('[data-testid="stack-piece"]')!;
   expect(normalPiece.closest('ul')!.className).toContain('gap-2');
-  expect(normalPiece.className).toContain('min-w-[3.25rem]');
+  /* 보통 판은 세로 폰에서 한 치수 크다(2026-08-14 · 편집장 "+10%") — 6조각 판(2.9rem)보다
+     확실히 넓다는 것이 이 테스트의 계약이고, 그 관계는 그대로다. */
+  expect(normalPiece.className).toContain('min-w-[3.6rem]');
 });
 
 test('두 음절 이상인 낱말이 하나도 없으면 아무것도 그리지 않는다 — 빈 판을 세우지 않는다', () => {

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Check, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AppendixSlot } from "@/lib/appendix/appendixJourney";
@@ -9,7 +8,6 @@ export interface AppendixMapProps {
   slots: readonly AppendixSlot[];
   solvedSlots: readonly number[];
   hasPaid: boolean;
-  onPayClick: () => void;
   /**
    * 열린 다른 장으로 **간다** — 로드맵은 목차가 아니라 이동 수단이다(편집장 2026-08-06).
    * 종전엔 열린 문이 `disabled`라 "이미 할 수 있는 것"이 죽은 버튼으로 서 있었다.
@@ -28,17 +26,11 @@ export interface AppendixMapProps {
   roomy?: boolean;
 }
 
-/**
- * 🔴 **첫 탭에 연다**(2026-08-05 · 종전 `NUDGE_BEFORE_CTA = 3`을 폐기).
- *
- * "세 번 두드리면 CTA — 아이가 조르는 걸 부모가 본다"가 원래 의도였지만, 실제로 부모가
- * 보는 것은 **두 번 눌러도 아무 일이 없는 화면**이다(편집장 지적). 4~8세에게 무반응 버튼은
- * 유도가 아니라 고장이고, 어른에게는 다크패턴으로 읽힌다.
- *
- * §7.2 ⑤가 막으려던 것("한 번에 열면 거부처럼 읽힌다")은 **거부 문구·부정음**이었지 지연이
- * 아니다 — 그 둘은 여전히 없다.
+/*
+ * 🔴 `NUDGE_BEFORE_CTA`·`knock`(두드리면 결제 시트)은 **폐기했다**(2026-08-14 — 아래 `acts` 주석).
+ *    이력: 3회 두드림 → 1회(2026-08-05, "무반응 버튼은 고장이다") → **이동**(오늘).
+ *    잠긴 문은 이제 결제 시트가 아니라 그 장으로 데려간다 — 도착지가 곧 판매대다.
  */
-const NUDGE_BEFORE_CTA = 1;
 
 /**
  * 부록 지도 — 슬롯을 끝낸 **정점에** 나타난다(스펙 §7.2 ②).
@@ -50,17 +42,10 @@ const NUDGE_BEFORE_CTA = 1;
  *    남은 길은 회색으로 "아직"을 말한다. 색은 조각 토큰 그대로다(새 hex 0).
  *
  * 잠긴 문은 **흐리지 않는다** — 흐림은 "품질이 낮다"는 신호다(§7.2 ③).
- * 잠긴 문을 탭하면 부정음·거부 문구 없이 곧장 결제 안내가 선다(위 NUDGE 주석).
+ * 잠긴 문을 탭하면 그 장으로 **간다**(아래 `acts` 주석) — 결제는 도착한 화면이 받는다.
  */
-export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSelect, currentSlot, roomy = false }: AppendixMapProps) {
-  const [knocks, setKnocks] = useState(0);
+export function AppendixMap({ slots, solvedSlots, hasPaid, onSlotSelect, currentSlot, roomy = false }: AppendixMapProps) {
   const solved = new Set(solvedSlots);
-
-  const knock = () => {
-    const n = knocks + 1;
-    setKnocks(n);
-    if (n >= NUDGE_BEFORE_CTA) onPayClick();
-  };
 
   return (
     <ol className="flex flex-col" data-testid="appendix-map">
@@ -69,10 +54,18 @@ export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSel
         const unlocked = isSlotUnlocked(s.index, hasPaid);
         const isDone = solved.has(s.index);
         const isHere = s.index === currentSlot;
-        /* 지금 서 있는 장은 갈 곳이 없다 — 누르면 아무 일이 없는 버튼을 만들지 않는다. */
-        const goes = unlocked && !!onSlotSelect && !isHere;
-        const knocks_ = !unlocked;
-        const acts = goes || knocks_;
+        /*
+          🔴 **잠긴 문도 그 쪽으로 간다**(편집장 지시 2026-08-14 — "안 연 페이지 버튼을 클릭하면
+             오른쪽 페이지에서 버튼이 뜨는데, 그게 아니라 페이지로 가야지. 그럼 거기서 CTA를
+             볼 수 있으니까. 결제 완료했을 때는 바로 페이지로 가는 거고").
+
+          종전엔 잠긴 문이 `onPayClick`(결제 시트)을 열었다. 그러면 **아이가 누른 문으로는 못 가고**
+          지금 보던 쪽에 어른의 창이 덮인다. 지금 그 장은 낱말 다섯 + 데모 + 결제 버튼을 가진
+          완성된 CTA 화면이라 **도착지가 곧 판매대**다 — 데려다주는 편이 짧고 정직하다.
+          읽기 위치 바·무대 레일이 오늘 같은 규칙으로 바뀌었고(칸 하나 = 목적지 하나) 이 지도가
+          마지막 예외였다. `NUDGE_BEFORE_CTA`·`knock`은 소비처가 사라져 함께 폐기.
+        */
+        const acts = !!onSlotSelect && !isHere;
         return (
           <li key={s.index} className="flex items-stretch gap-2.5">
             {/* 길 — 번호 매듭과, 다음 매듭으로 이어지는 선. 선은 자리를 먹는 유일한 세로 여백이다. */}
@@ -107,7 +100,7 @@ export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSel
               data-testid="map-door"
               data-locked={String(!unlocked)}
               data-solved={String(isDone)}
-              onClick={acts ? () => (goes ? onSlotSelect!(s.index) : knock()) : undefined}
+              onClick={acts ? () => onSlotSelect!(s.index) : undefined}
               disabled={!acts}
               className={cn(
                 /* 🔴 색 테두리 + 베벨 → **중립 헤어라인 + 그림자, 상태는 채움**(부록 재마감

@@ -5,6 +5,7 @@ import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
 import { initStackAt, stackWordsFor, tapPiece, isStackDone, filledSyllables, type StackState } from "@/lib/appendix/syllableStack";
 import { pieceColor } from "@/lib/rewardPieces";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
+import { wordArtRewardMax } from "@/lib/appendix/appendixSizing";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
 import { markSlotSolved, markWordSolved, setActiveWord, solvedWordsIn, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { CollectedWords } from "./CollectedWords";
@@ -197,7 +198,8 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
               aria-label="낱말 듣기"
               className={cn(
                 "grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30",
-                roomy ? "h-14 w-14" : "h-11 w-11",
+                /* 폰 44 → 48px — 슬롯 1·2 스피커와 같은 치수(편집장 지시 2026-08-14 "+10%"). */
+                roomy ? "h-14 w-14" : "h-12 w-12",
                 "transition-transform duration-200 active:scale-95",
               )}
             >
@@ -228,10 +230,13 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
           data-testid="stack-word-art"
           loading="lazy"
           onError={(e) => { e.currentTarget.style.display = "none"; }}
-          /* ⚠️ **남는 세로만큼만** 차지한다(양쪽 다). 고정 높이를 주면 조각 줄·완성 패널이
-             페이지 밖으로 밀린다(실측 2026-08-06 +18px·+33px). `h-full`이라 판이 좁아지면
-             그림이 먼저 줄어든다 — 폰 완성 화면에서는 남는 몫만큼의 보상 그림이 된다. */
-          className={cn("aspect-square h-full w-auto rounded-2xl object-cover", roomy ? "max-h-32" : "max-h-12")}
+          /* 🔴 **보상 치수를 체계에서 고른다**(`appendixSizing.ts` ① · 편집장 지시 2026-08-14
+             "글자 쌓기 성공했을 때 이미지 사이즈가 상단에 너무 작잖아"). 종전 폰 상한은
+             `max-h-12`(48px)이었는데 같은 "보상"인 슬롯 1의 그림은 126px이었다 — 한 부록 안에서
+             보상이 두 크기로 서 있었다.
+          ⚠️ `max-h`(상한)로 준다 — 고정 높이를 주면 조각 줄·완성 패널이 페이지 밖으로 밀린다
+             (실측 2026-08-06 +18px·+33px). 판이 좁아지면 그림이 먼저 줄어드는 성질은 그대로다. */
+          className={cn("aspect-square h-full w-auto rounded-2xl object-cover", wordArtRewardMax({ roomy, narrow }))}
         />
       </div>
       )}
@@ -290,8 +295,12 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
                   roomy ? "h-16 min-w-[3.75rem] px-3 text-2xl"
                     : pieces.length >= 6 ? (narrow ? "h-12 min-w-[2.75rem] px-1 text-lg" : "h-14 min-w-[2.9rem] px-2 text-xl")
                     : narrow ? "h-12 min-w-[3rem] px-2 text-lg"
-                    : "h-14 min-w-[3.25rem] px-3 text-xl",
-                  "bg-card shadow-sm transition-transform duration-200 ease-out active:scale-[.96]",
+                    /* 세로 폰 56 → 62px(+10% · 편집장 지시 2026-08-14). 조각 줄은 판의 주인공이고,
+                       선반이 아래로 내려가며 생긴 세로가 여기로 온다. */
+                    : "h-[3.875rem] min-w-[3.6rem] px-3 text-xl",
+                  /* 두께로 "눌린다"를 말한다 — 보기 카드와 같은 언어(`ListenAndFind` 주석). */
+                  "bg-card shadow-[0_3px_0_0_hsl(var(--border))] transition-[box-shadow,transform] duration-200 ease-out",
+                  !p.placed && "active:translate-y-[3px] active:shadow-none",
                   p.placed && "opacity-30",
                   // 틀린 조각 — 흔들림만. 부정음·문구·차감 없음(스테이크≠벌)
                   state.shakeId === p.id && "animate-wiggle",

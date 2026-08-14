@@ -16,6 +16,7 @@ import {
 } from "@/lib/appendix/appendixProgress";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
+import { wordArtReward } from "@/lib/appendix/appendixSizing";
 import { markSlotSolved, markWordSolved, setActiveWord, solvedWordsIn, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { bookQuoteFor, clozeFor } from "@/lib/appendix/bookQuote";
 
@@ -83,6 +84,10 @@ export interface ListenAndFindProps {
 export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, narrow = false, tts, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
+  /** 방금 틀린 카드 — 흔들림 한 번(420ms) 뒤 스스로 지워진다(아래 `pick` 주석). */
+  const [shakeId, setShakeId] = useState<string | null>(null);
+  const shakeTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(shakeTimer.current), []);
   const [solved, setSolved] = useState(false);
   /**
    * 🔴 **그림이 안 뜬 카드는 글자로 되돌린다**(감사 A11Y-P1-006 · 2026-08-06).
@@ -193,6 +198,18 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         else if (canSpeakQuote) void play(quote!.sentence, { scoped: true });
         return;
       }
+      /*
+        🔴 **틀린 카드는 흔들린다**(편집장 지시 2026-08-14 "틀렸다는 걸 좀 더 시각적으로").
+           종전엔 소리만 났다 — 소리를 끈 집에서는 아무 일도 안 일어난 것과 같았고, 보기가
+           3→2로 줄어드는 것만으로는 "**내가 누른 그것**이 아니었다"가 안 읽혔다.
+        ⚠️ 새 언어를 만들지 않는다 — 형제 활동(`SyllableStack`)이 이미 틀린 조각을 흔든다
+           ("틀린 조각 — 흔들림만. 부정음·문구·차감 없음"). 보기 카드만 그 언어를 안 쓰고 있었다.
+        ⚠️ 벌이 아니다(ADR-0015 · 불변식 2) — 문구·부정음·차감 0, 흔들림은 카드가 "나 아니야"라고
+           고개를 젓는 몸짓이다. 그래서 지원 단계는 종전대로 **도움이 세지는** 쪽으로만 움직인다.
+      */
+      setShakeId(id);
+      clearTimeout(shakeTimer.current);
+      shakeTimer.current = setTimeout(() => setShakeId((cur) => (cur === id ? null : cur)), 420);
       // 오답 카드는 **탭하면 그 낱말을 읽어준다** — 글자를 못 읽는 4세가 소리로 판별하는 길(§3.2).
       // 부정음은 없다(불변식 2). 들려주는 것 자체가 "이건 다른 낱말이야"를 말한다.
       void play(word);
@@ -339,7 +356,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                (실측 104×47) 세로의 유일한 가변 자원이 카드 줄이라, 스피커가 내준 12px이
                그대로 그림에 간다. 슬롯 3 스피커와 같은 치수가 되어 폰 부록 스피커가 44px로
                통일된다. 넓은 페이지(64px)는 그대로 — 잘림이 없어 내줄 이유가 없다. */
-            roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : "h-11 w-11",
+            /* 폰 놀이 중 44 → 48px(편집장 지시 2026-08-14 "버튼 크기를 조금만 10% 더").
+               세로 여유는 균등 리듬(위 루트 주석)이 만든 45px에서 나온다 — 넘침 0 실측. */
+            roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : "h-12 w-12",
             "transition-transform duration-200 active:scale-95",
           )}
         >
@@ -434,7 +453,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            (실측 2026-08-04·2026-08-06 · 같은 자리에서 두 번). `content-center` 대신
            `items-stretch`로 칸에 꽉 채우고, 그림이 남는 세로를 먹는다.
       */
-      /* px-0.5 — 고른 카드의 링(ring-2, 상자 밖 2px)이 왼·오른쪽 끝에서 잘리지 않을 여유(편집장 보고 2026-08-07). */
+      /* p-0.5 — 고른 카드의 링(ring-2, 상자 **밖** 2px)이 잘리지 않을 여유. 2026-08-07엔 좌우만
+         줬는데 부모가 `overflow-y-auto`라 **윗변이 깎였다**(편집장 보고 2026-08-14 · 같은 결함이
+         `ParentTalkCard`에도 있었다). 링은 네 변이 같이 있어야 링이다 — 여유도 네 변에 준다. */
       /*
         🔴 **카드를 칸에 늘리는 것은 이제 `narrow`뿐이다**(2026-08-14 · 축 정정의 후속).
            위 `items-stretch` 설계는 "폰은 활동 세로가 모자란다"를 전제로 했는데, 그 전제는
@@ -461,7 +482,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
             **카드 아래에만** 붙는다(실측: 위 틈 32 대 아래 틈 77). 그러면 균등 리듬이 깨진다.
             치수 합이 317px < 활동 칸 362px이라 여기서는 넘칠 여지가 없고, 남는 세로는
             `justify-center`가 위아래로 나눈다. 넓은 페이지·가로 폰은 종전대로 flex-1. */
-      <ul className={cn("flex min-h-0 justify-center gap-2 px-0.5",
+      /* p-1 — 링 2px에 더해 **흔들림(±2deg)의 회전 여유**까지 담는다. 카드 151px이 2도 돌면
+         모서리가 약 3px 밖으로 나가는데, 부모가 `overflow-y-auto`라 여유가 없으면 그만큼 잘리고
+         스크롤 상자가 켜진다(오늘 `animate-pop`이 만든 그 결함과 같은 경로). */
+      <ul className={cn("flex min-h-0 justify-center gap-2 p-1",
         !roomy && !narrow ? "shrink-0" : "flex-1",
         narrow ? "items-stretch" : "items-start")}>
         {q.choices.map((c) => {
@@ -491,21 +515,35 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 /* 🔴 그림을 담는 카드만 헤어라인 한 단계 진하게(0.06→0.12 · 편집장 보고
                    2026-08-07 "배경이랑 겹쳐지는 경우도 있네"). 그림 배경이 연한 낱말(풀숲 등)은
                    종이 크림색에 녹아 6%로는 에지가 사라진다. 종이 셸·무대는 0.06 그대로다. */
-                "border border-black/[0.12] bg-card text-center text-base font-bold shadow-sm",
+                "border border-black/[0.12] bg-card text-center text-base font-bold",
+                /*
+                  🔴 **누를 수 있다는 신호 = 두께**(편집장 지시 2026-08-14 "버튼이 clickable하다는 걸
+                     어떻게 보여주지, 예전에 있었는데 이상해서 없앴는데 이쁘게 할 방법 없나").
+
+                  없앴던 것은 **혼자 움직이는 것**(맥동·등장 pop)이었고 그 판정은 그대로 옳다 —
+                  가만있는 화면에서 저 혼자 뛰는 물건은 고장으로 읽힌다. 그래서 움직임이 아니라
+                  **형태**로 말한다: 카드 밑에 3px 두께가 깔려 물리적으로 떠 있는 물건이 되고,
+                  누르면 그 두께만큼 **실제로 내려앉는다**(`active`). 쉬는 동안은 완전히 정지다.
+                  ⚠️ 임의 hex가 아니라 토큰(`--border`)을 쓴다 — DESIGN.md 그림자 규율.
+                  ⚠️ 내려앉는 것은 `translate-y`다. `scale`은 조상 스크롤 범위에 더해져 부록에서
+                     스크롤바를 깜빡이게 했던 그 결함이다(오늘 오전 `animate-pop` 제거 사유).
+                */
+                "shadow-[0_3px_0_0_hsl(var(--border))] active:translate-y-[3px] active:shadow-none",
                 /*
                   선택이 **툭** 바뀌지 않게 한다 — 종전엔 색만 즉시 갈렸다(편집장 "매끄럽지 않다").
                   링·그림자가 함께 200ms로 옮겨 가면 그 자체가 "골랐다"는 몸의 신호다.
                 */
-                "transition-[box-shadow,opacity] duration-200 ease-out",
+                "transition-[box-shadow,opacity,transform] duration-200 ease-out",
                 /* ⚠️ `disabled:opacity-70`이 투명 카드에는 걸리면 안 된다 — `invisible`이 이미
                    눈에서 지웠고, 여기서 70%를 덧대면 `invisible`이 풀리는 순간(다음 문항)
                    흐릿한 카드가 한 프레임 비친다. 그래서 `disabled`가 아니라 `solved`로 건다. */
-                "active:scale-[.98]",
                 solved && "opacity-70",
                 /* 🔴 정답 유도 맥동을 뺐다(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
                    전부 제거). 3단계 지원은 여전히 살아 있고, **보기를 3 → 2로 줄이는 것**으로만
                    돕는다(`visibleChoices`) — 줄어드는 것은 반짝임과 달리 아이가 몸으로 안다.
                    유도 표시도 테두리가 아니라 **가는 링**이다(테두리는 굵기가 곧 레이아웃이다). */
+                /* 고개 젓기 — `SyllableStack`의 틀린 조각과 같은 유틸리티(새 keyframe 0). */
+                shakeId === c.id && "animate-wiggle",
                 shouldNudgeAnswer(support) && c.id === q.answer.id && "ring-2 ring-primary/45",
                 /*
                   맞힌 카드는 **가는 링 + 그림자**로 도드라진다(시연의 선택 언어).
@@ -639,9 +677,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    카드가 너무 작고 … 잘 보여야 돼", 2026-08-06). 세로가 정말 없는 곳은
                    가로 폰(`narrow`)뿐이고, 세로 폰은 지금 활동 칸에 세로가 **남는다**(실측).
               */
-              /* 세로 폰은 한 치수 더 크다(2026-08-14) — 보기 카드가 빠져 세로가 남는데 그림이
-                 96px에 머물러 보상이 화면에서 작았다. 넓은 페이지(roomy)는 옆에 문장이 서므로 그대로. */
-              className={cn("flex shrink-0 overflow-clip rounded-xl", narrow ? "h-11 w-11" : roomy ? "h-24 w-24" : "h-32 w-32")}
+              /* 치수는 **체계에서 고른다**(`appendixSizing.ts` ① 보상) — 슬롯 3 완성 그림과
+                 같은 값이어야 "보상"이 한 가지로 읽힌다(종전 126 대 48로 어긋나 있었다). */
+              className={cn("flex shrink-0 overflow-clip rounded-xl", wordArtReward({ roomy, narrow }))}
             >
               {/* 자동으로 열지 않는다 — 탭했을 때만 크게 보기. 안쪽 래퍼는 확대 연출이
                   사라지면서 함께 없앴다(빈 블록이 디센더 4px을 만들고 있었다). */}

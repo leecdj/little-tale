@@ -4,6 +4,7 @@ import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { promptForWord, talkQuestionFor, todayWords } from "@/lib/appendix/parentTalk";
 import { markSlotSolved, markWordSolved } from "@/lib/appendix/appendixBus";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
+import { wordArtRow } from "@/lib/appendix/appendixSizing";
 
 export interface ParentTalkCardProps {
   words: readonly WordEntry[];
@@ -81,7 +82,12 @@ export function ParentTalkCard({
 
   return (
     /* `overflow-x-hidden` 명시 이유 = `SlotActivity`와 같다(CSS가 가로도 auto로 강제한다 — 그쪽 주석). */
-    <div className={cn("flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto", compact || narrow ? "gap-2" : "gap-3", className)}>
+    /* 🔴 세로 폰 리듬은 **슬롯 1·2와 같은 식**이다(편집장 지시 2026-08-14 "4부록은 카드들이
+          너무 위에 있고"). 종전엔 카드 줄이 맨 위에 붙고 그 아래가 통째로 비었다 —
+          `justify-center gap-8`이 두 덩어리(카드 줄 · 질문 패널)를 균등 32px로 띄우고
+          남는 세로를 위아래로 나눈다. 넓은 페이지·가로 폰·고른 뒤(compact)는 종전 그대로. */
+    <div className={cn("flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto",
+      compact || narrow ? "gap-2" : roomy ? "gap-3" : "justify-center gap-8", className)}>
       <section className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}>
         {/* 🔴 머리글(`오늘 모은 낱말 다섯 · 아이가 하나를 고르게 해 주세요`)은 폐지했다
                (편집장 지시 2026-08-14 — 부록 안내문 일괄 정리). 좁은 폰에서는 이미 접혀 있던
@@ -93,7 +99,11 @@ export function ParentTalkCard({
              44px은 그림 크기만으로 이미 넘는다.
         */}
         {/* px-0.5 — 고른 카드의 링(상자 밖 2px)이 양 끝에서 잘리지 않을 여유(편집장 보고 2026-08-07). */}
-        <ul className="grid grid-cols-5 gap-1.5 px-0.5">
+        {/* 🔴 `py-0.5`가 없어 **고른 카드의 링 윗변이 잘렸다**(편집장 보고 2026-08-14 "위에 보면
+               잘려있어" · 실측). 링(`ring-2`)은 상자 **밖 2px**에 그려지는데 이 줄의 여유가
+               좌우(`px-0.5`)뿐이었고, 부모가 `overflow-y-auto`라 위로 넘친 2px이 그대로 깎였다.
+               좌우를 고친 2026-08-07 수정이 세로를 빠뜨린 자리다 — 링은 네 변이 같이 있어야 링이다. */}
+        <ul className="grid grid-cols-5 gap-1.5 p-0.5">
           {rows.map((r) => (
             <li key={r.id} data-testid="today-word" className="min-w-0">
               <button
@@ -106,8 +116,10 @@ export function ParentTalkCard({
                      색 테두리·색 밑줄 전면 폐지). 무지개는 아래 점 하나로만 남는다(시연 규율:
                      점·배지가 무지개의 유일한 자리). */
                   /* 그림 담는 카드는 헤어라인 0.12 — 연한 그림 배경이 종이에 녹는 것 방지(`ListenAndFind` 같은 자리 주석). */
-                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border border-black/[0.12] bg-card p-1 shadow-sm",
-                  "transition-[box-shadow] duration-200 ease-out active:scale-[.97]",
+                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border border-black/[0.12] bg-card p-1",
+                  /* 두께로 "눌린다"를 말한다 — 보기 카드·조각과 같은 언어(`ListenAndFind` 주석). */
+                  "shadow-[0_3px_0_0_hsl(var(--border))] active:translate-y-[3px] active:shadow-none",
+                  "transition-[box-shadow,transform] duration-200 ease-out",
                   /*
                     고른 것만 링과 그림자로 도드라진다. ⚠️ 테두리를 굵히거나 `translate`로 띄우지
                     않는다 — 상자 크기가 바뀌거나 변형이 조상의 스크롤 범위에 더해지면 늘어나지
@@ -129,7 +141,10 @@ export function ParentTalkCard({
                   aria-hidden
                   loading="lazy"
                   onError={(e) => { e.currentTarget.style.display = "none"; }}
-                  className="aspect-square w-full rounded-lg object-cover"
+                  /* 🔴 **줄 치수를 체계에서 고른다**(`appendixSizing.ts` ② · 2026-08-14).
+                     종전 `w-full`은 격자 칸 폭(69px)을 그대로 먹어 **61px**이 됐는데, 같은
+                     "다섯이 한 줄" 자리인 모은 낱말 선반은 56px이었다 — 같은 듯 다른 짝. */
+                  className={cn("shrink-0 rounded-lg object-cover", wordArtRow({ narrow }))}
                 />
                 )}
                 {/* 점·색 표식 없음 — 3차 지시 "동그라미 없애고 글자만"과 같은 규율. */}

@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
+import { wordArtRow } from "@/lib/appendix/appendixSizing";
 import { pieceColor } from "@/lib/rewardPieces";
 
 export interface CollectedWordsProps {
@@ -85,10 +86,9 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
                    폭도 32px로 묶고 칸 가운데 세운다 — **줄 높이는 32px 그대로**라 `dense`가 지키려던
                    세로 예산(폰에서 보기 카드를 페이지 밖으로 밀던 그 32px)은 한 픽셀도 안 늘어난다.
               */
-              /* 치수를 명시한다 — flex 줄에서는 부모 칸이 폭을 주지 않는다(종전 격자와 다른 점).
-                 `dense`(가로 폰)만 32px이고, **세로 폰은 데스크탑과 같은 56px**이다
-                 (편집장 지시 2026-08-14 "데스크탑을 따라해 모바일도" — 소비처 주석 참조). */
-              dense ? "h-8 w-8" : "h-14 w-14",
+              /* 치수는 **체계에서 고른다**(`appendixSizing.ts` ② 줄) — 여기서 숫자를 정하면
+                 슬롯 4 낱말 카드와 또 어긋난다(56 대 61이 그렇게 생겼다). */
+              wordArtRow({ narrow: dense }),
               /*
                 🔴 **다섯이 한 언어로 선다**(편집장 판정 2026-08-14 저녁 "안 이뻐" · 아침 발견 3-3의 조정).
 
