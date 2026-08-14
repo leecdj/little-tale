@@ -95,6 +95,34 @@ test("[위험3] buildEdgeHeaders는 Authorization에 세션 JWT를, apikey에만
     "Authorization에 publishable 키가 실렸다 — 전 방문자가 공유하는 키라 소유권 검증이 불가능해진다");
 });
 
+// ── 위험 3-b (레이트리밋 계정 축 · 2026-08-14) ─────────────────────
+// 모듈이 옳아도 **호출부가 안 쓰면** 소용이 없다. publishable 키는 JWT가 아니라(점 분절 1개)
+// 서버 `actorFromAuthHeader`가 null을 반환하고, 레이트리밋이 계정(`usr:`) 대신 **IP 축**으로
+// 폴백한다. CGNAT(한국 모바일) 뒤에서는 `llm-chat` 10분 창 60콜을 여럿이 나눠 쓰게 되어
+// 챗 1세션이 15~25콜인 이 제품에선 **같은 IP 3명째부터 무고하게 막힌다**.
+//
+// ⚠️ generate-tts 4곳은 **의도적으로 제외**한다 — TTS는 자체 회로(`acquireTtsAttempt`)가
+//    "허가 즉시 fetch"를 요구해 그 사이에 await를 넣을 수 없다. 그 전환은 결제 게이트
+//    작업과 한 묶음이다(BACKLOG "[결제] generate-tts에 결제 검증을 넣는다" ①단계).
+test("[위험3-b] llm-chat·llm-book 호출부가 publishable 키를 Authorization에 싣지 않는다", () => {
+  const targets: Array<[string, string]> = [
+    ["StoryStudio(챗 본체)", at("pages", "StoryStudio.tsx")],
+    ["HomePage(Q1 워밍업)", at("pages", "HomePage.tsx")],
+    ["q1VoicePrefetch(선합성)", lib("q1VoicePrefetch.ts")],
+  ];
+  for (const [name, raw] of targets) {
+    const src = stripComments(raw);
+    const leaked = src
+      .split("\n")
+      .filter((l) => /Authorization/.test(l) && /PUBLISHABLE|Bearer \$\{key\}/.test(l));
+    assert.deepEqual(leaked, [],
+      `${name}에서 publishable 키가 Authorization으로 돌아갔다 — 레이트리밋이 IP 축으로 폴백해 ` +
+      `CGNAT 뒤 사용자가 남의 사용량으로 막힌다. headers는 buildEdgeHeaders()로.`);
+    assert.match(src, /buildEdgeHeaders\s*\(/,
+      `${name}에서 buildEdgeHeaders 호출이 사라졌다 — 세션 JWT가 안 실리면 계정 축이 죽는다`);
+  }
+});
+
 // ── 위험 4 (점수 15) ─────────────────────────────────────────────
 // 2026-07-31 실제 사고: 소셜 가입자의 약관 동의 기록이 0건이었다(ADR-0028).
 // 원인은 호출부가 이메일 가입·결제 2곳뿐이었던 것. 경로가 다시 줄면 같은 법적 리스크가 재발한다.

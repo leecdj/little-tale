@@ -398,10 +398,7 @@ async function fetchStoryBranchChoices(
       `${base}/functions/v1/story-hints`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${key}`,
-        },
+        headers: await buildEdgeHeaders(),
         body: JSON.stringify({
           currentQuestion: stripQuestionForStoryHints(questionText),
           previousAnswers: previousAnswers.map(({ question, answer }) => ({
@@ -1370,10 +1367,7 @@ const StoryStudio = () => {
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-preview-pages`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
+        headers: await buildEdgeHeaders(),
         body: JSON.stringify({
           theme: storyTheme || "adventure",
           bookLanguage: storyLanguage || "ko",
@@ -1571,10 +1565,7 @@ const StoryStudio = () => {
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
+          headers: await buildEdgeHeaders(),
           body: JSON.stringify({
             previousAnswers: ctx,
             currentQuestionNumber: nextQuestion,
@@ -2135,10 +2126,7 @@ const StoryStudio = () => {
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
+          headers: await buildEdgeHeaders(),
           body: JSON.stringify({
             previousAnswers: [],
             currentQuestionNumber: 1,
@@ -2360,10 +2348,7 @@ const StoryStudio = () => {
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
+          headers: await buildEdgeHeaders(),
           body: JSON.stringify({
             previousAnswers: qa,
             currentQuestionNumber: plan.questionNumber,
@@ -2698,10 +2683,7 @@ const StoryStudio = () => {
             `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-summary-titles`,
             {
               method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-              },
+              headers: await buildEdgeHeaders(),
               body: JSON.stringify({
                 theme: storyTheme,
                 bookLanguage: storyLanguage || 'ko',
@@ -2853,10 +2835,7 @@ const StoryStudio = () => {
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
+          headers: await buildEdgeHeaders(),
           body: JSON.stringify({
             previousAnswers,
             currentQuestionNumber: nextQuestion,
