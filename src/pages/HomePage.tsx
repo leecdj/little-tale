@@ -100,10 +100,10 @@ const HomePage = () => {
   }, []);
   const showStickyCta = !formInView && !tailPassed;
 
-  // "왜 Little Tale인가" 카드 그리드 — 뷰포트 진입 시 1회 순차 등장
-  const { ref: whyRef, inView: whyInView } = useInViewOnce<HTMLDivElement>();
-  // 브랜드 선언문 3문장 — 같은 rise-in을 90ms 간격으로. 새 모션을 만들지 않고
-  // "왜" 섹션과 같은 언어를 써야 이 블록만 튀지 않는다.
+  // [2026-08-14] "왜 Little Tale인가" 그리드의 등장 모션(draw-in/rise-in) 제거 — 편집장 지시.
+  // 훅째 걷어낸다: inView가 false인 동안 opacity-0으로 숨기는 구조라, 클래스만 지우면
+  // 관찰자가 남아 헛돈다. 아래 stmtRef(브랜드 선언문)는 그대로 — 지시 범위 밖이다.
+  // 브랜드 선언문 3문장 — rise-in을 90ms 간격으로.
   const { ref: stmtRef, inView: stmtInView } = useInViewOnce<HTMLDivElement>();
 
   // TopNav의 "동화책 만들기"가 타 페이지에서 /#create로 보내는 경우 — 마운트 후 폼으로 스크롤
@@ -624,7 +624,12 @@ const HomePage = () => {
           wave fill은 반드시 인접 섹션 배경과 같은 값이어야 이음매가 안 보인다.
           [2026-08-06 색 재배치] 낱말놀이=파랑 · 과정=크림+피치 포인트 · 왜=초록(민트).
           왜 섹션은 보라로 한 차례 갔다가 같은 날 초록으로 정정됐다(그쪽 주석 참조). */}
-      <WaveDivider fillClass="fill-sky/20" flip />
+      {/* [2026-08-14] 이 물결은 **과정 섹션의 것**이다 — 하늘색에서 그 크림 바탕으로 내려가는
+          이음매. 과정 섹션을 폰에서 감췄으므로 이 물결도 함께 감춘다(편집장 지시: "과정을
+          하이드했으니 거기 관련된 피치 크림톤도 안 보여야지"). 남겨 두면 하늘색 물결과
+          민트 물결 사이에 **내용 없는 크림 띠 56px**가 서서 렌더 오류로 읽힌다.
+          폰의 이음매는 아래 민트 물결 하나가 맡는다(그쪽 주석). */}
+      <WaveDivider fillClass="fill-sky/20" flip className="hidden sm:block" />
       {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
       {/* 배경 = 기본(크림) — 샘플("이런 동화책이 완성돼요") 섹션과 같은 바탕(편집장 정정
           2026-08-06: "피치 톤"은 배경을 칠하라는 게 아니라 그 크림 바탕 느낌을 말한 것.
@@ -632,7 +637,13 @@ const HomePage = () => {
       {/* 세로 여백 +50%(48/64 → 72/96px, 편집장 2026-08-06 "이 섹션이 너무 컴팩트함 —
           배경 자체도 다른 섹션에 비해서 컴팩트"). 네 단계가 짧은 글이라 같은 패딩이어도
           위아래가 조여 보였다. */}
-      <section className="px-4 sm:px-6 py-[72px] sm:py-24">
+      {/* [2026-08-14] **모바일에서 이 섹션을 감춘다**(편집장 지시) — 4단계가 1열로 쌓여
+          세로 ~900px를 먹는데, 그 아래 "왜 Little Tale" · FAQ · 최종 CTA가 전부 밀린다.
+          sm(640) 이상은 2열/4열로 접혀 비용이 작으므로 그대로 둔다.
+          ⚠️ 안쪽 `sm:hidden` 세로 연결선은 이제 모바일에서 렌더되지 않는다 — 지우지 않은 건
+             되돌릴 때 함께 살아나야 하기 때문. 위아래 WaveDivider는 남긴다(둘을 지우면
+             하늘색↔민트가 직선으로 맞붙는다). */}
+      <section className="hidden sm:block px-4 sm:px-6 py-[72px] sm:py-24">
         <div className="max-w-[1100px] mx-auto">
           {/* 제목-단계 간격 +30%(36/48→48/64px, 편집장 2026-08-06) */}
           <div className="text-center mb-12 sm:mb-16">
@@ -688,7 +699,21 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-      <WaveDivider fillClass="fill-mint/20" />
+      {/* [2026-08-14] 물결의 **투명한 위쪽은 그 자리의 페이지 배경을 그대로 보여준다** —
+          데스크탑에선 위가 과정 섹션(크림)이라 맞지만, 폰에서는 과정 섹션이 없어 위가
+          하늘색 부록 섹션이다. 그래서 폰에서만 이 물결 블록에 하늘색 바탕을 깔아
+          **하늘색 → 민트**가 한 번에 이어지게 한다(크림이 한 픽셀도 안 보인다).
+          ⚠️ 위 물결을 감추고 이걸 그냥 두면 하늘색 아래에 크림 직선이 생긴다 — 한 쌍이다.
+
+          🔴 채움이 `fill-mint/20`이 **아니다.** 반투명 민트는 폰에서 그 하늘색 바탕과 섞여
+             민트 섹션과 다른 색이 됐다(실측 물결 rgb(215,233,229) vs 섹션 rgb(229,240,231) —
+             편집장 "사이 공간에 섞인 색이 있어"). 대신 민트 섹션이 실제로 렌더되는 색
+             (mint/20 + 크림)을 `color-mix`로 계산해 **불투명하게** 칠한다.
+             데스크탑에서는 물결 뒤가 크림이라 두 방식의 결과가 같다 — 한 값으로 양쪽이 맞는다. */}
+      <WaveDivider
+        fillStyle="color-mix(in srgb, hsl(var(--mint)) 20%, hsl(var(--background)))"
+        className="bg-sky/20 sm:bg-transparent"
+      />
       {/* ========== WHY LITTLE TALE — 차별 메커니즘 × 부모 벤핏 통합 ========== */}
       {/* "AI 동화" 클레임은 이미 흔하다 — 벤핏 주장 앞에 "어떻게"(메커니즘)를 먼저 보여줘야
           믿긴다(2026-07-29 마케팅 감사 F7). 카피는 전부 실구현 이내: 캐릭터 일관성=참조 그림
@@ -718,9 +743,10 @@ const HomePage = () => {
               없어(Gowun Dodum, DESIGN.md §2) font-semibold가 가짜 볼드로 렌더된다. 굵기로 갈라야
               할 5층이 크기·색만으로 갈리니 전부 뭉개져 보였다. 서포트 줄을 없애 3층으로 줄인다.
 
-              **모션은 pop이 아니다** — pop은 scale .85→1.04→1, 즉 "박스가 튀어나오는" 물성 모션이라
-              박스를 지운 지금 튈 대상이 없다. 텍스트만 scale하면 글자가 커졌다 작아져 읽기를 방해한다.
-              → 선이 그려지고(ww-draw) 글이 따라 올라온다(ww-rise). DESIGN.md §6에 예외를 기록했다.
+              **[2026-08-14] 등장 모션 없음** — 구 상태는 선이 그려지고(draw-in) 글이 따라
+              올라왔다(rise-in). 편집장 지시로 제거: 스크롤이 이 섹션에 닿는 순간 네 항목이
+              지연을 두고 나타나 읽기 시작이 늦어졌다. 지금은 처음부터 그려진 상태다.
+              모션을 다시 얹고 싶으면 여기가 아니라 DESIGN.md §6부터 고친다.
 
               **[2026-07-31] 좌측 쏠림 해소** — 섹션이 max-w-[1100px]이라 컬럼이 526px인데 리드는
               가독성 때문에 max-w-[38ch](=339px)로 잠겨 있어 **오른쪽 169px가 매 행마다 버려졌다**(실측).
@@ -735,7 +761,7 @@ const HomePage = () => {
               패딩 28/32 × 2 = 실질 행 간격 56/64px(열 간격 48보다 크다) + 선이 덩어리를 쪼갠다.
               선을 다시 긋는 게 무박스 결정과 반쯤 충돌하지만, 여백만으로 가면 섹션이 130px
               길어져 하단 FAQ·최종 CTA 도달률을 깎는다 — 선은 그 비용 없이 같은 분리를 준다. */}
-          <div ref={whyRef} className="grid sm:grid-cols-2 gap-x-12 max-w-[880px] mx-auto">
+          <div className="grid sm:grid-cols-2 gap-x-12 max-w-[880px] mx-auto">
             {[
               {
                 eyebrow: '공동 저자',
@@ -805,24 +831,18 @@ const HomePage = () => {
                   i === 2 && 'border-b border-border sm:border-b-0',
                 )}
               >
-                {/* 좌측 코랄 룰 — 무박스에서 유일한 그래픽이라 등장 모션을 여기에 얹는다.
-                    self-stretch가 없으면 콘텐츠 높이로 줄어 그라데이션이 안 보인다. */}
+                {/* 좌측 코랄 룰 — 무박스에서 유일한 그래픽.
+                    self-stretch가 없으면 콘텐츠 높이로 줄어 그라데이션이 안 보인다.
+                    [2026-08-14] 등장 모션(draw-in) 제거 — 처음부터 그려진 상태로 둔다. */}
                 <span
                   aria-hidden
-                  style={{ animationDelay: `${i * 70}ms` }}
                   className={cn(
                     'w-0.5 self-stretch rounded-full origin-top',
                     /* 룰도 초록 — mint-foreground(진초록)가 이 섹션의 강조색이다. */
                     'bg-[linear-gradient(hsl(var(--mint-foreground))_0_20px,hsl(var(--mint-foreground)/0.16)_20px_100%)]',
-                    whyInView ? 'animate-draw-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
                   )}
                 />
-                <div
-                  style={{ animationDelay: `${i * 70 + 90}ms` }}
-                  className={cn(
-                    whyInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
-                  )}
-                >
+                <div>
                   <p className="flex items-center gap-1.5 text-[11px] font-medium text-mint-foreground mb-1">
                     {item.icon}
                     {item.eyebrow}
@@ -925,7 +945,11 @@ const HomePage = () => {
       <section ref={tailRef} className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/25">
         <div className="max-w-xl mx-auto text-center">
 
-          <h2 className="font-sans text-xl sm:text-2xl font-semibold mb-3 text-foreground whitespace-nowrap">
+          {/* [2026-08-14] **폰에서는 이 제목을 감춘다**(편집장 지시). `whitespace-nowrap`이라
+              390px에서 한 줄이 지면보다 길었고, 바로 아래 문장과 버튼이 할 말을 이미 한다.
+              nowrap을 푸는 대신 감추는 이유: 두 줄로 접으면 최종 CTA가 제목·부제·버튼 3층이
+              되어 폰에서 버튼이 접힌 화면 밖으로 밀린다. */}
+          <h2 className="hidden sm:block font-sans text-xl sm:text-2xl font-semibold mb-3 text-foreground whitespace-nowrap">
             아이의 상상이 한 권의 동화책이 되는 순간
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
