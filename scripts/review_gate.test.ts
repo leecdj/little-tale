@@ -17,7 +17,9 @@ test("Edge 함수 변경은 검수 대상 (배포가 따로라 조용히 미반�
   assert.match(v.hits[0].why, /Edge|배포/);
 });
 
-test("결제·인증 경로는 검수 대상", () => {
+test("결제·인증 경로는 검수 대상 — **폴더가 아니라 파일 이름**으로 잡는다", () => {
+  // 🔴 초판은 `^src/(lib|pages)/…` 프리픽스였고 아래 5개(hooks·components)를 **전부 놓쳤다**
+  //    (2026-08-14 reviewer [심각]). 게이트가 막으려던 바로 그 사고 유형이라 회귀를 박아 둔다.
   for (const p of [
     "src/lib/payStepGate.ts",
     "src/lib/payments.ts",
@@ -25,8 +27,25 @@ test("결제·인증 경로는 검수 대상", () => {
     "src/lib/auth.ts",
     "src/pages/Login.tsx",
     "src/pages/PreviewStory.tsx",
+    // ↓ 초판 미탐 5건 — 위치가 달라서 빠졌던 것들
+    "src/hooks/useAuth.ts",
+    "src/hooks/useOAuthReturn.ts",
+    "src/components/GoogleLoginButton.tsx",
+    "src/components/KakaoLoginButton.tsx",
+    "src/components/PaywallGate.tsx",
+    // ↓ 인증·동의 라이브러리 — 폴더가 바뀌어도 이름으로 잡힌다
+    "src/lib/socialAuthFlow.ts",
+    "src/lib/kakaoAccount.ts",
+    "src/lib/legalConsent.ts",
   ]) {
     assert.equal(needsReview([p]).required, true, `${p}가 검수 대상에서 빠졌다`);
+  }
+});
+
+test("🔴 오탐 금지: `authorLetter`는 인증이 아니다 — 단어 경계가 없으면 걸린다", () => {
+  // 오탐은 "안전한 방향"이 아니다. 정상 작업이 막히면 --no-verify가 습관이 되고 게이트가 죽는다.
+  for (const p of ["src/lib/authorLetter.ts", "src/lib/authorLetter.test.ts"]) {
+    assert.equal(needsReview([p]).required, false, `${p}가 오탐으로 걸렸다`);
   }
 });
 

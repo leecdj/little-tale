@@ -62,7 +62,21 @@ export const RADIUS_RULES: RadiusRule[] = [
     why: "스키마 — 되돌리기가 비싸다",
   },
   {
-    pattern: /^src\/(lib|pages)\/.*(ayStepGate|ayment|laimStory|auth|Login)/,
+    /**
+     * ⚠️ **디렉토리 프리픽스로 잡지 않는다** (2026-08-14 reviewer [심각] — 초판이 그랬다가 미탐).
+     *
+     * 초판은 `^src/(lib|pages)/…`였는데, 실사용 인증 파일 대부분이 그 밖에 있었다:
+     * `src/hooks/useAuth.ts`(7개 화면이 import) · `src/hooks/useOAuthReturn.ts` ·
+     * `src/components/GoogleLoginButton.tsx` · `KakaoLoginButton.tsx` · `PaywallGate.tsx`.
+     * 게이트가 막으려던 **바로 그 사고 유형**을 통째로 놓치고 있었다.
+     *
+     * → 위치가 아니라 **파일 이름**으로 잡는다. 인증·결제 코드는 어느 폴더로 옮겨도 이름을 지킨다.
+     *
+     * ⚠️ `auth`에 단어 경계를 준다 — 없으면 `authorLetter.ts`(편지 카피, 인증 무관)가 오탐된다.
+     *    오탐은 "안전한 방향"이 아니다. 정상 작업이 막히면 `--no-verify`가 습관이 되고
+     *    그 순간 게이트 전체가 죽는다.
+     */
+    pattern: /(?:^|\/)(?:[A-Za-z]*(?:PayStepGate|payStepGate|Payment|payment|Paywall|paywall|ClaimStory|claimStory|Checkout|checkout)[A-Za-z]*|use?Auth[A-Za-z]*|auth|authGuard|OAuth[A-Za-z]*|useOAuthReturn|Login|SignUp|signUp|KakaoLoginButton|GoogleLoginButton|socialAuthFlow|kakaoAccount|googleAccount|legalConsent)\.(ts|tsx)$/,
     why: "결제·인증 경로 — 뚫리면 돈이 걸리고, fail-open은 조용하다",
   },
   {
