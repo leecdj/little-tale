@@ -67,10 +67,13 @@ export const BigScreenHintOverlay = ({ active }: { active: boolean }) => {
       onClick={dismiss}
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-foreground/60 backdrop-blur-sm animate-fade-in"
     >
+      {/* ⚠️ 글자·선은 `text-white`다 — `--primary-foreground`(짙은 잉크)를 쓰면 안 된다.
+          그 토큰은 `bg-primary`(밝은 코랄) 위 잉크 전용이고, 여기 배경은 `bg-foreground/60~70`
+          어두운 스크림이라 잉크를 얹으면 글씨가 사라진다. 2026-08-14 접근성 변경에서 분리했다. */}
       {/* 폰 → 태블릿. "작다"를 지적하는 그림이 아니라 "더 큰 자리도 있다"를 보여주는 그림 —
           작은 쪽은 흐리게 두고 큰 쪽만 숨쉬듯 살아 있게 한다(breathe = 잠든 숨 페이스). */}
       <svg viewBox="0 0 96 56" className="h-24 w-40" aria-hidden="true">
-        <g stroke="hsl(var(--primary-foreground))" fill="none" strokeWidth="2.5">
+        <g stroke="white" fill="none" strokeWidth="2.5">
           <rect x="6" y="18" width="18" height="30" rx="3" opacity="0.5" />
           <rect
             x="40"
@@ -84,7 +87,7 @@ export const BigScreenHintOverlay = ({ active }: { active: boolean }) => {
         </g>
         <path
           d="M28 33h8m0 0-3.5-3.5M36 33l-3.5 3.5"
-          stroke="hsl(var(--primary-foreground))"
+          stroke="white"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -92,7 +95,7 @@ export const BigScreenHintOverlay = ({ active }: { active: boolean }) => {
           opacity="0.8"
         />
       </svg>
-      <p className="px-8 text-center text-xl font-bold leading-relaxed break-keep text-primary-foreground">
+      <p className="px-8 text-center text-xl font-bold leading-relaxed break-keep text-white">
         크게 보고 싶으면
         <br />
         태블릿·PC에서도 열려요

@@ -235,9 +235,11 @@ export const PostPaySurvey = ({
             "보낼 준비 완료"로 미루면 경쟁 구간이 사라지고 색 변화 자체가 완료 신호가 된다.
             🚫 hero(그라데이션+글로우) 금지 — 스크롤 영역의 hero는 "내 책장에서 보기" 하나뿐이다.
             비활성 대비: WCAG 1.4.3은 disabled 컨트롤을 대비 최소치에서 면제한다(Incidental).
-            ⚠️ `text-hero-ink` 필수 — `default` variant의 기본 잉크는 `--primary-foreground`(순백)이고
-            `--primary`(오렌지) 위에서 **대비 3.0:1로 AA 미달**이다(실측). hero가 쓰는 짙은 잉크
-            `--hero-ink`로 덮어야 통과한다. 이 잉크를 지우면 접근성 회귀다. */}
+            ℹ️ `text-hero-ink`는 이제 **중복이다**(2026-08-14) — `--primary-foreground`가 순백에서
+            `var(--hero-ink)`로 바뀌어 `default` variant가 그 자체로 4.83:1을 낸다. 이 덮어쓰기는
+            같은 값을 한 번 더 쓰는 것이라 무해하고, 남겨 둔다(지워도 되지만 이 PR의 스코프 밖 —
+            토큰 변경만으로 회귀가 없는지 보는 것이 먼저다). 옛 사정: 기본 잉크가 순백이라
+            `--primary` 위에서 대비 3.0:1로 AA 미달이었고 여기만 개별로 빠져나가고 있었다. */}
         <Button
           variant={isCompleteSurvey(draft) ? "default" : "outline"}
           size="lg"

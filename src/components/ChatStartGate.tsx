@@ -52,7 +52,10 @@ export const ChatStartGate = ({ characterName, onStart }: ChatStartGateProps) =>
       onClick={fire}
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-foreground/70 px-8 backdrop-blur-sm animate-fade-in"
     >
-      <p className="break-keep text-center text-2xl font-bold leading-relaxed text-primary-foreground">
+      {/* ⚠️ 글자·선은 `text-white`다 — `--primary-foreground`(짙은 잉크)를 쓰면 안 된다.
+          그 토큰은 `bg-primary`(밝은 코랄) 위 잉크 전용이고, 여기 배경은 `bg-foreground/60~70`
+          어두운 스크림이라 잉크를 얹으면 글씨가 사라진다. 2026-08-14 접근성 변경에서 분리했다. */}
+      <p className="break-keep text-center text-2xl font-bold leading-relaxed text-white">
         {/* 🔴 [2026-08-03] 조사가 하드코딩("가")이라 받침 있는 이름이 깨졌다 —
             "달콩가 기다리고 있어요". 같은 문장을 로그인 화면에도 쓰게 되면서 발견했고,
             한쪽만 고치면 두 화면이 어긋나므로 둘 다 `withSubjectParticle`로 통일한다.
@@ -69,7 +72,7 @@ export const ChatStartGate = ({ characterName, onStart }: ChatStartGateProps) =>
       >
         톡! 눌러서 시작하기
       </button>
-      <p className="break-keep text-center text-sm font-medium text-primary-foreground/85">
+      <p className="break-keep text-center text-sm font-medium text-white/85">
         소리가 나와요 · 볼륨을 켜주세요
       </p>
     </div>

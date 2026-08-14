@@ -606,7 +606,7 @@ const MyLibrary = () => {
                             variant="ghost"
                             size="icon"
                             aria-label="카드 메뉴"
-                            className="h-9 w-9 rounded-full bg-ink/35 text-primary-foreground hover:bg-ink/50 hover:text-primary-foreground"
+                            className="h-9 w-9 rounded-full bg-ink/35 text-white hover:bg-ink/50 hover:text-white"
                           >
                             <MoreVertical className="w-4 h-4" />
                           </Button>
@@ -747,7 +747,7 @@ const MyLibrary = () => {
                               style={{ animationDelay: `${(idx % 4) * 0.9}s` }}
                             />
                           </span>
-                          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/45 to-transparent px-4 pb-4 pt-16 text-primary-foreground">
+                          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/45 to-transparent px-4 pb-4 pt-16 text-white">
                             <span className="block text-base sm:text-lg font-bold leading-snug line-clamp-2">{book.title}</span>
                             <span className="mt-1 flex items-center gap-1 text-[11px] opacity-85">
                               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
@@ -786,7 +786,7 @@ const MyLibrary = () => {
                               variant="ghost"
                               size="icon"
                               aria-label="책 메뉴"
-                              className="h-9 w-9 rounded-full bg-ink/35 text-primary-foreground hover:bg-ink/50 hover:text-primary-foreground"
+                              className="h-9 w-9 rounded-full bg-ink/35 text-white hover:bg-ink/50 hover:text-white"
                             >
                               <MoreVertical className="w-4 h-4" />
                             </Button>
@@ -939,7 +939,7 @@ const SquareStoryCard = ({
       aria-label={ariaLabel}
       className="absolute inset-0 flex flex-col justify-end text-left"
     >
-      <span className="w-full bg-gradient-to-t from-ink/85 via-ink/40 to-transparent px-3 pb-2.5 pt-12 text-primary-foreground">
+      <span className="w-full bg-gradient-to-t from-ink/85 via-ink/40 to-transparent px-3 pb-2.5 pt-12 text-white">
         {who && (
           <span className="block truncate text-[11px] opacity-90">
             {withSubjectParticle(who)} 기다리고 있어요
@@ -953,7 +953,7 @@ const SquareStoryCard = ({
             (호출부의 step) — 전엔 라벨이 answersCount+1, 바가 answersCount라 어긋났다. */}
         {typeof progressPct === 'number' && (
           <span className="mt-2 flex items-center gap-1.5">
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-primary-foreground/30 ring-1 ring-inset ring-ink/25">
+            <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/30 ring-1 ring-inset ring-ink/25">
               <span
                 className="block h-full rounded-full bg-gradient-to-r from-hero-from to-hero-to"
                 style={{ width: `${progressPct}%` }}
