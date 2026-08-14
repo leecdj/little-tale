@@ -5,7 +5,12 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist"] },
+  // `_versions/` = 편집 직전 자동 스냅샷(로컬 전용·gitignore 대상, `snapshot-before-write` 훅).
+  // 소스와 같은 확장자로 소스 옆에 쌓이므로, 걸러 주지 않는 도구는 전부 이 백업을 "코드"로 본다.
+  // 같은 뿌리로 이미 두 번 물렸다: docs-lint(2026-08-13 `LOCAL_ONLY_DIRS`) · typecheck(2026-08-14
+  // `tsconfig.app.json` exclude). 스냅샷은 **편집 도중의 깨진 상태도 그대로 박제**하므로
+  // 게이트가 영구히 빨간불이 되고, 그 노이즈가 진짜 에러를 가린다.
+  { ignores: ["dist", "**/_versions/**"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
