@@ -11,7 +11,7 @@ import type {
   StoryTheme,
   BookLanguage
 } from "../types.ts";
-import { LEVEL_SPECS, buildStoryBible } from "./core.ts";
+import { LEVEL_SPECS, buildStoryBible, FOUR_AXIS_RULES } from "./core.ts";
 import { KOREAN_JOSA_GUIDE } from "../koreanGrammar.ts";
 
 // ====================================================================
@@ -291,6 +291,12 @@ outline20 beat 작성 시 다음 원칙을 따라주세요:
 ${titleGuide}
 - Must reflect "${themeInfo.ko}" theme
 - Must feel magical and warm
+
+${FOUR_AXIS_RULES}
+
+⚠ 위 4축 금칙은 **제목·beat·conflictSeed 전부에 적용된다.** 아이 답변에 위험행동이 들어와도
+설계도로 옮기지 말고, 같은 감정을 내는 안전한 장면으로 바꿔 적는다 (예: "지붕에서 뛰어내림" →
+"낮은 돌담 위에서 폴짝 뛰어내림", "이상한 열매를 먹음" → "이상한 열매를 손에 쥐고 들여다봄").
 
 ### 4. Consistency Checks
 - hasGoal: Is there a clear protagonist goal?
