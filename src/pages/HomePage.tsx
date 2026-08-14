@@ -345,7 +345,9 @@ const HomePage = () => {
                   없었다. 마케팅 보이스 기준(little-tale-marketing brand/voice.md: 추상 의미부여
                   대신 구체 장면)으로 **대답→장면→책** 변환 사슬을 문장에 그대로 태운다.
                   카드뉴스의 "한 줄이 장면이 되면"과 같은 축이라 유입 연속성도 잇는다. */}
-              <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
+              {/* [2026-08-14] 모바일에서만 숨긴다(편집장 지시) — 히어로 세로 예산을 CTA에 준다.
+                  데스크탑(sm↑)에서는 그대로 유지. 문장을 지운 게 아니라 뷰포트 분기다. */}
+              <p className="hidden sm:block mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
                 아이의 대답이 장면이 되고, 장면이 모여 동화책 한 권이 돼요.
               </p>
 
