@@ -170,8 +170,34 @@ export const SceneInterstitial = ({
                다른 물건**이었다. 이 화면의 약속("네가 만든 그 책이 태어난다")이 깨지는 지점.
                PreviewStory는 밝은 지면 위라 25~30% 농도로 충분하지만 여기는 사진 배경 위라
                같은 농도면 묻힌다 — 같은 **색상(hue)** 을 불투명하게 쓴다. 금색 링은 동일. */
-            <span className="flex h-full w-full flex-col gap-1 rounded-[4px_12px_12px_4px] border-2 border-[hsl(var(--gold)/0.9)] bg-[linear-gradient(150deg,hsl(var(--peach)),hsl(var(--primary)))] p-1.5 pl-3 shadow-[inset_0_0_0_3px_hsl(var(--gold)/0.35)] drop-shadow-lg">
-              <span className="flex-1 overflow-hidden rounded-[2px_4px_4px_2px] border border-[hsl(var(--gold,42_66%_54%)/0.55)] bg-[hsl(var(--paper,40_60%_96%))]">
+            /* [형태 정합 2026-08-15] 뒤표지(`BookPages`의 `BookObject`)와 **같은 조판**으로 맞췄다.
+               그쪽을 다듬으면서(굵은 테두리·굵은 표제 막대 → 머리카락선, 책등 이중 밴드, 판면 광택)
+               여기만 옛 형태로 남아 태어난 책과 덮는 책이 다시 다른 물건이 될 뻔했다 — 2026-08-01에
+               색으로 났던 사고와 같은 종류다. **한쪽을 고치면 두 곳을 함께 고칠 것.**
+
+               ⚠️ 다만 **농도는 여기만 불투명하게 유지한다.** 뒤표지는 종이 위라 반투명(70/55%)으로
+               낮췄지만(편집장 "주황색 너무 진해"), 이 화면은 사진 배경 위라 같은 농도면 묻힌다 —
+               위 2026-08-01 주석이 이미 정한 규칙이다. 형태는 같고 농도만 배경 때문에 갈린다. */
+            <span className="relative flex h-full w-full flex-col rounded-[3px_14px_14px_3px] border border-[hsl(var(--gold)/0.6)] bg-[linear-gradient(150deg,hsl(var(--peach)),hsl(var(--primary)))] p-[7%] pl-[15%] shadow-[inset_0_0_0_1px_hsl(var(--gold)/0.28),inset_0_1px_0_hsl(0_0%_100%/0.5)] drop-shadow-lg">
+              {/* 판면 광택 — 왼쪽 위에서 빛이 든다. 코팅된 보드지의 결. */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 rounded-[3px_14px_14px_3px] bg-[linear-gradient(135deg,hsl(0_0%_100%/0.35),transparent_45%)]"
+              />
+              {/* 책등 — 접힘 그늘 + 금색 이중 밴드 2조. 굵은 한 줄보다 가는 두 줄이 장정으로 읽힌다. */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-0 w-[10%] rounded-l-[3px] bg-[linear-gradient(90deg,hsl(var(--primary)/0.42),hsl(var(--primary)/0.16)_58%,transparent)] shadow-[inset_-4px_0_7px_-5px_hsl(var(--foreground)/0.45)]"
+              />
+              {[16, 19, 81, 84].map((top) => (
+                <span
+                  key={top}
+                  aria-hidden
+                  className="pointer-events-none absolute left-[2%] h-px w-[6.5%] bg-[hsl(var(--gold)/0.75)]"
+                  style={{ top: `${top}%` }}
+                />
+              ))}
+              <span className="relative flex-1 overflow-hidden rounded-[1px_4px_4px_1px] border border-[hsl(var(--gold)/0.45)] bg-paper shadow-[0_1px_3px_hsl(var(--foreground)/0.22)]">
                 <img
                   src={finaleCoverSrc}
                   alt=""
@@ -179,9 +205,10 @@ export const SceneInterstitial = ({
                   onError={() => setCoverFailed(true)}
                 />
               </span>
-              <span className="flex flex-col gap-0.5 px-0.5">
-                <i className="h-0.5 rounded bg-[hsl(var(--gold,42_66%_54%)/0.75)]" />
-                <i className="h-0.5 w-2/3 rounded bg-[hsl(var(--gold,42_66%_54%)/0.75)]" />
+              {/* 표제 자리 — 굵은 막대 2개는 자리표시자로 읽혔다. 가운데 정렬 머리카락선 2줄로. */}
+              <span className="relative mt-[6%] flex flex-col items-center gap-[3px]" aria-hidden>
+                <i className="h-px w-[62%] bg-[hsl(var(--gold)/0.85)]" />
+                <i className="h-px w-[34%] bg-[hsl(var(--gold)/0.6)]" />
               </span>
             </span>
           ) : (
