@@ -44,9 +44,17 @@ test("🔴 [영속] PreviewStory가 무료 텍스트를 생성 즉시 병합한�
 });
 
 test("🔴 [판정] MyLibrary가 libraryCardKind로 카드를 정한다 — 인라인 복제 금지", () => {
+  /**
+   * [2026-08-15] 옛 단언은 import 줄 **전체**를 문자열로 고정했다
+   * (`{ libraryCardKind, pagesLengthOf }`). 그런데 이 테스트가 지키려는 계약은
+   * "판정을 계약 모듈에서 가져온다" 하나이고, `pagesLengthOf`는 곁다리였다 —
+   * 목록 쿼리가 `pages`를 안 받게 되면서(계산 필드 `page_count`로 대체) 그 헬퍼는
+   * MyLibrary에서 쓰이지 않는데, 줄 전체를 고정한 탓에 **쓰지도 않는 import를
+   * 남겨야만 테스트가 통과**하는 상태가 됐다. 계약만 남기고 좁힌다.
+   */
   assert.match(
     library,
-    /import \{ libraryCardKind, pagesLengthOf \} from '@\/lib\/libraryCardKind'/,
+    /import \{[^}]*\blibraryCardKind\b[^}]*\} from '@\/lib\/libraryCardKind'/,
     "판정 함수를 계약 모듈에서 가져오지 않는다",
   );
   assert.match(

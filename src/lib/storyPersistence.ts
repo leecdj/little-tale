@@ -289,6 +289,40 @@ export async function loadInProgress(storyId?: string): Promise<InProgressRow | 
  * ⚠️ `payment_status` 필터를 넣지 않는다 — 분류는 `libraryCardKind`가 한다(paid는 완성 탭
  * 슬롯 소관). 여기서 걸러 버리면 그 판정이 볼 것을 못 본다.
  */
+/**
+ * 목록이 실제로 쓰는 컬럼 **전부**. `select('*')`를 대체한다.
+ *
+ * 🔴 왜 좁혔나 (2026-08-15): `*`는 `pages`(본문 JSONB — 완성본 실측 25,246 B/권)를
+ * 카드마다 통째로 받아 **길이와 첫 삽화 URL 두 가지**만 뽑고 버렸다. 완성 탭은
+ * 2026-08-04에 같은 수술로 응답을 59배 줄였는데(`page_count` 계산 필드) 진행중 탭만
+ * 안 받았다. 이제 두 계산 필드가 그 두 값을 직접 준다:
+ *   · `page_count`            → `pagesLengthOf`  (20260804110000)
+ *   · `first_page_image_url`  → `firstPageImageUrlOf` (20260815000000)
+ *
+ * ⚠️ 아래 목록은 **소비처 전수 grep**의 합집합이다(`dbResume.dbRowToSavedStory` +
+ *    `MyLibrary.inProgressTask`). 하나라도 빠지면 이어하기가 조용히 죽는다 —
+ *    복원이 null이 되면 카드가 **목록에서 사라지지** 에러가 나지 않는다(fail-closed).
+ *    그래서 `inProgressListColumns.test.ts`가 이 목록과 소비처를 대조해 잠근다.
+ *
+ * ⚠️ `messages`는 여기 남는다. 이어하기 복원이 쓰고, 그 복원 가능 여부가 곧 카드 표시
+ *    조건이다. 탭 시점으로 미루려면 새 조회 경로 + 새 실패 화면이 필요해 분리했다 —
+ *    필요 여부는 지연 SLI(`lat_library_*`)가 답한다.
+ *
+ * ⚠️ **문자열 리터럴이어야 한다.** supabase-js는 select 문자열을 컴파일 타임에 파싱해
+ *    row 타입을 만든다 — 배열을 `join()`한 런타임 값을 넘기면 추론이 `GenericStringError[]`로
+ *    떨어져 TS2352가 난다(2026-08-15에 밟았다). 그래서 배열이 아니라 한 줄 상수다.
+ *
+ * 🔴 **계산 필드가 없는 DB를 만나면 목록이 비어 보인다**(검수 지적 2026-08-15).
+ *    PostgREST는 select 목록의 컬럼이 하나라도 없으면 요청 **전체**를 400(42703)으로
+ *    떨구고, 아래 `if (error) return []`이 그걸 삼킨다. 즉 "일부 카드가 잘못 분류"가
+ *    아니라 **진행중 카드가 전부 사라진다.** 그래서 순서가 있다 —
+ *    마이그레이션을 **먼저** 적용하고 프런트를 나중에 배포한다(되돌릴 때는 역순).
+ *    이 성질은 `page_count`(2026-08-04) 때부터 있었고 여기서 한 칸 넓어졌을 뿐이다.
+ */
+// 한 줄인 이유는 위 ⚠️ 참조 — 쪼개서 `+`로 이으면 TS가 literal 타입을 잃고 추론이 깨진다.
+// 끝의 둘(page_count·first_page_image_url)이 `pages`를 대체한 계산 필드다.
+const IN_PROGRESS_LIST_COLUMNS = 'id, payment_status, last_saved_at, updated_at, final_title, title, theme, language, character_data, story_bible, messages, answers, current_question, variation_seed, page_count, first_page_image_url';
+
 export async function loadAllInProgress(explicitProfileId?: string | null): Promise<InProgressRow[]> {
   // 호출부가 이미 프로필을 **확정해서** 넘겼으면 그것을 쓴다(책장). localStorage 재조회는
   // "쓰는 쪽이 아직 안 썼을 수도 있는 값"을 다시 믿는 일이라, 확정된 값이 있으면 그게 우선이다.
@@ -296,7 +330,7 @@ export async function loadAllInProgress(explicitProfileId?: string | null): Prom
   if (!pid) return [];
   const { data, error } = await supabase
     .from('stories')
-    .select('*')
+    .select(IN_PROGRESS_LIST_COLUMNS)
     .eq('child_profile_id', pid)
     .eq('status', 'in-progress')
     .order('last_saved_at', { ascending: false });
