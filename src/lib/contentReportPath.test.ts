@@ -3,10 +3,17 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { supportMailtoUrl, SUPPORT_EMAIL } from "./support.ts";
 
-// ── 이 파일이 잠그는 것 (TRU-P0-001 · CS-P0-006 · CS-P0-008) ────────────────
+// ── 이 파일이 잠그는 것 (CS-P0-008) ─────────────────────────────────────────
 // 생성 이미지를 기계가 검사하는 계층이 0이다(편집장 결정 D3-A: 지금은 도입하지 않는다).
-// 그래서 **사람이 알려주는 것이 마지막 방어선**이고, 그 길이 그림을 보는 화면에서
-// 1클릭이어야 한다. 종전엔 푸터까지 스크롤해 이메일을 눈으로 찾아야 했다(3클릭 초과).
+// 그래서 사람이 알려주는 길이 **닿는 곳에** 있어야 하고, 그 메일이 우리가 실제로
+// 처리할 수 있는 모양(책 번호·장 번호 프리필, 아이 이름 0)이어야 한다.
+//
+// 🔴 [2026-08-15 편집장 결정] **읽기 화면(PreviewStory·SharedStory)의 링크는 걷었다.**
+//    종전 TRU-P0-001 · CS-P0-006은 "그림을 보는 화면에서 1클릭"을 요건으로 걸었지만,
+//    책 아래 아무 것에도 안 붙은 밑줄 한 줄이 화면을 미완성으로 보이게 했고
+//    편집장이 "필요 없다"로 판정했다. 남은 진입점은 아래 두 테스트가 잠근다:
+//    **내 책장**(결제 문의와 나란히) · **랜딩 FAQ**. 되살릴 거면 떠 있는 줄이 아니라
+//    완성 카드 **안**이다.
 
 function decodedBody(url: string): string {
   const m = /body=([^&]*)/.exec(url);
@@ -72,37 +79,27 @@ test("기존 topic의 본문은 바뀌지 않는다 (환불·결제 경로 회�
 });
 
 // ── 진입점 배치 (소스 대조) ─────────────────────────────────────────────────
-// "링크가 존재하는가"가 아니라 "**그림을 보는 화면에** 있는가"가 이 P0의 요건이다.
+// 읽기 화면에서 걷어낸 뒤 남은 두 곳이 **실제로 배선돼 있는지**를 잠근다
+// (producer만 있고 consumer 0이면 신고 경로가 통째로 사라진다).
 
 function read(rel: string): string {
   return readFileSync(new URL(rel, import.meta.url), "utf8");
 }
 
-test("진입점: 그림을 보는 화면 2곳에 신고 링크가 있다", () => {
+test("🔴 읽기 화면에는 떠 있는 신고 링크가 없다 (되돌림 방지 — 편집장 2026-08-15)", () => {
   for (const [file, rel] of [
     ["PreviewStory", "../pages/PreviewStory.tsx"],
     ["SharedStory", "../pages/SharedStory.tsx"],
   ] as const) {
     const src = read(rel);
-    assert.ok(src.includes('topic: "content"'), `${file}: 신고 topic 링크가 없다`);
-    assert.ok(
-      src.includes("이 책에 이상한 부분이 있나요?"),
-      `${file}: 부모 어휘 문구여야 한다(아이 화면에 "신고" 버튼 금지)`,
+    // 주석에는 경위가 남아 있어야 하므로 문구 등장 자체는 허용한다 — **렌더되는 앵커**만 막는다.
+    const rendered = src.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.equal(
+      rendered.includes("이 책에 이상한 부분이 있나요?"),
+      false,
+      `${file}: 읽기 화면 아래 떠 있는 신고 링크가 되살아났다`,
     );
   }
-});
-
-test("진입점: 무료 미리보기에서도 신고 링크가 렌더된다", () => {
-  const src = read("../pages/PreviewStory.tsx");
-  // 결제 여부를 조건에 넣으면 무료 구간의 아이가 본 그림은 신고할 길이 없어진다.
-  const block = src.slice(src.indexOf("[TRU-P0-001 · CS-P0-006]"));
-  const guard = block.slice(0, block.indexOf("supportMailtoUrl"));
-  assert.equal(
-    /hasPaidDigital/.test(guard),
-    false,
-    "신고 링크가 결제 여부로 가려지면 안 된다",
-  );
-  assert.ok(guard.includes("storyPages.length > 0"), "책이 있을 때만 보이면 된다");
 });
 
 test("진입점: 책장에 결제 문의와 나란히 신고 링크가 있다", () => {
