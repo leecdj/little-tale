@@ -78,3 +78,45 @@ test('세션 조회가 던져도 낭독은 나간다 — 계측·인증 실패�
   expect(h.Authorization).toBeUndefined();
   expect(h.apikey).toBe('anon-test-key');
 });
+
+/**
+ * `disabled` — **부록 리프에서 낭독을 잠그는 스위치**(감사 2026-08-14 · 발견 3-1).
+ *
+ * 왜 이 계약이 테스트로 굳어야 하나: 이 prop이 막는 사고는 "누르면 소리가 안 난다"가 아니라
+ * **"누르면 아이가 놀던 판이 사라진다"**였다. `playAt`이 오디오를 받아오기 **전에**
+ * `onPageChange`를 부르고 뷰어가 그것을 `turnToPage`로 받기 때문에, 부록에서 이 버튼이
+ * 눌리면 책이 본문으로 넘어가고 활동이 통째로 없어졌다(브라우저 실측으로 재현).
+ * 눈으로만 확인하고 넘기면 다음 사람이 `disabled`를 지우고도 게이트를 통과한다.
+ */
+test('🔴 disabled면 눌러도 낭독이 시작되지 않는다 — 부록 활동이 사라지는 경로 차단', async () => {
+  getSession.mockResolvedValue({ data: { session: { access_token: 'user-jwt-123' } } });
+  const onPageChange = vi.fn();
+  render(
+    <ReadAloudPlayer storyId="story-1" pages={PAGES} persona="grandma" playLabel="들어보기"
+      onPageChange={onPageChange} disabled />,
+  );
+  // jest-dom 매처는 이 리포에 없다 — DOM 속성을 직접 본다(vitestSetup에 확장 없음).
+  const btn = screen.getByRole('button', { name: '들어보기' }) as HTMLButtonElement;
+  expect(btn.disabled).toBe(true);
+  fireEvent.click(btn);
+  // 페이지 이동이 **오디오보다 먼저** 일어나는 구조라, 이 단언이 곧 "활동이 안 사라진다"이다.
+  expect(onPageChange).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('🔴 재생 중에 disabled가 켜지면 **흐르던 낭독도 멈춘다** — 안 그러면 쪽을 계속 끌고 간다', async () => {
+  getSession.mockResolvedValue({ data: { session: { access_token: 'user-jwt-123' } } });
+  const onPlayingChange = vi.fn();
+  const props = {
+    storyId: 'story-1', pages: PAGES, persona: 'grandma' as const,
+    playLabel: '들어보기', pauseLabel: '멈출게', onPlayingChange,
+  };
+  const { rerender } = render(<ReadAloudPlayer {...props} />);
+  fireEvent.click(screen.getByRole('button', { name: '들어보기' }));
+  await waitFor(() => expect(onPlayingChange).toHaveBeenCalledWith(true));
+
+  // 부록 리프로 들어온 순간 = disabled가 켜지는 순간
+  rerender(<ReadAloudPlayer {...props} disabled />);
+  await waitFor(() => expect(onPlayingChange).toHaveBeenLastCalledWith(false));
+  expect(window.HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+});
