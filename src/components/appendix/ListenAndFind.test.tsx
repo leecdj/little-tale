@@ -88,12 +88,56 @@ test('오답을 골라도 "틀렸어요"가 안 나온다 — 오답 개념 없�
   expect(container.textContent).not.toMatch(/틀렸|오답|실패|아니에요/);
 });
 
-test('오답 2번이면 보기가 3 → 2로 준다 (지원 2단계)', () => {
+/**
+ * 🔴 **줄어드는 것은 보이는 카드이지 자리가 아니다**(편집장 보고 2026-08-14 · 실측).
+ *
+ * 종전 구현은 거른 배열을 그려 카드를 DOM에서 뺐다 — 그러면 줄이 다시 중앙정렬되며
+ * **아이가 안 누른 카드가 옆으로 뛴다**(데스크탑 +88px · 폰 +54px, 게다가 transition
+ * 목록에 위치가 없어 순간이동). 자리 셋을 고정하는 것이 그 이동을 원천 차단한다.
+ * jsdom엔 레이아웃이 없으므로 **자리 수 · 보이는 수 · 정답의 자리 번호**로 계약을 잠근다.
+ */
+test('오답 2번 — 자리는 셋 그대로, 보이는 카드만 2로 준다 (지원 2단계)', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
-  const wrong = () => cards(container).find((el) => el !== findCard(container, '시냇물'))!;
+  const slots = () => [...container.querySelectorAll('li:has([data-testid="choice-card"])')];
+  const shown = () => cards(container).filter((el) => !el.closest('li')!.className.includes('invisible'));
+  const answerSlotIndex = () => slots().findIndex((li) => li.contains(findCard(container, '시냇물')!));
+
+  const before = answerSlotIndex();
+  const wrong = () => shown().find((el) => el !== findCard(container, '시냇물'))!;
   fireEvent.click(wrong());
   fireEvent.click(wrong());
-  expect(cards(container)).toHaveLength(2);
+
+  expect(cards(container)).toHaveLength(3);   // 자리는 안 사라진다
+  expect(shown()).toHaveLength(2);            // 보이는 것만 준다
+  expect(answerSlotIndex()).toBe(before);     // 정답 카드가 옮겨 앉지 않는다
+});
+
+test('사라진 카드는 눌리지 않는다 — 보이지 않는 후보를 찍을 수 없다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  const shown = () => cards(container).filter((el) => !el.closest('li')!.className.includes('invisible'));
+  const wrong = () => shown().find((el) => el !== findCard(container, '시냇물'))!;
+  fireEvent.click(wrong());
+  fireEvent.click(wrong());
+  const gone = cards(container).find((el) => el.closest('li')!.className.includes('invisible'))!;
+  expect(gone).toHaveProperty('disabled', true);
+  expect(gone.closest('li')!.getAttribute('aria-hidden')).toBe('true');
+});
+
+/**
+ * 🔴 부록에서 **저 혼자 움직이는 것 0**(편집장 지시 2026-08-14 "정적으로 깔끔하게").
+ *    `animate-pop`은 60%에서 `scale(1.04)`로 부푸는데, 변형은 조상 스크롤 상자의 범위에
+ *    더해져 **오른쪽·아래 스크롤바가 깜빡였다**(실측 1200×760: 탭 직후 x1 y2가 64ms).
+ *    회귀하면 그 스크롤 라인이 그대로 돌아온다.
+ */
+test('보기 카드와 문장 하이라이트에 확대 등장 애니가 없다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  for (const el of cards(container)) {
+    expect(el.className).not.toContain('animate-pop');
+    expect((el as HTMLElement).style.animationDelay).toBe('');
+  }
+  pickText(container, '시냇물');
+  const hit = container.querySelector('[data-testid="sentence-hit"]');
+  if (hit) expect(hit.className).not.toContain('animate-pop');
 });
 
 test('보기가 줄어도 정답 카드는 남는다', () => {

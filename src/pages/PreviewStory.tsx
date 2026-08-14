@@ -85,7 +85,7 @@ import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { preloadDecoded } from "@/lib/imageSwap";
 import { mergeCastPortrait, readCastPortrait, type CastRef } from "@/lib/castPortraits";
 import { resolvePageImagePrompt } from "@/lib/pageImagePrompt";
-import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
+import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE, leafShortSide } from "@/lib/flipbookDims";
 import {
   computeLastFreeFlipIndex,
   computeTotalFlipPages,
@@ -3272,8 +3272,10 @@ const PreviewStory = () => {
                           wordSet: appendixWords!,
                           authorName,
                           mobileSpread,
-                          // 여백 분기의 축 — 뷰포트가 아니라 **리프 한 변의 실제 px**.
-                          pageSide: bookHeight,
+                          /* 여백 분기의 축 — 뷰포트가 아니라 **리프의 짧은 변**.
+                             🔴 종전 `bookHeight`는 데스크탑(정사각)에서만 맞고 세로 폰(371×640)에서
+                                640을 넘겨 폰이 데스크탑 여백을 탔다. 근거·실측 = `leafShortSide` 주석. */
+                          pageSide: leafShortSide(bookWidth, bookHeight),
                           hasPaid: hasPaidDigital,
                           onPayClick: openPayModal,
                           storyPages: displayPages,

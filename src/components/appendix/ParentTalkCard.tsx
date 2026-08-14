@@ -80,7 +80,8 @@ export function ParentTalkCard({
   const compact = !roomy && picked !== null;
 
   return (
-    <div className={cn("flex h-full min-h-0 flex-col overflow-y-auto", compact || narrow ? "gap-2" : "gap-3", className)}>
+    /* `overflow-x-hidden` 명시 이유 = `SlotActivity`와 같다(CSS가 가로도 auto로 강제한다 — 그쪽 주석). */
+    <div className={cn("flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto", compact || narrow ? "gap-2" : "gap-3", className)}>
       <section className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}>
         {/* 좁은 폰은 안내문을 접는다(QA 넘침 20px 회수) — 아래 팁 말풍선이 같은 말을 한다. */}
         {!compact && !narrow && (

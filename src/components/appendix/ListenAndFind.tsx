@@ -215,7 +215,20 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   }, [qi, questions.length, onAllDone, slotIndex]);
 
   if (!q) return null;
-  const choices = visibleChoices(q, support);
+  /**
+   * 🔴 **줄어들어도 남은 카드가 움직이지 않는다**(편집장 보고 2026-08-14 — "카드가 왔다 갔다").
+   *
+   * 종전엔 `visibleChoices`가 거른 배열을 그대로 그렸다. 그러면 한 장이 **DOM에서 빠지고**
+   * 줄이 `justify-center`라 남은 두 장이 통째로 밀린다 — 브라우저 실측:
+   * 데스크탑 x633·809 → **x721·898(+88px)** · 폰 390 x37·145 → **x91·199(+54px)**.
+   * 게다가 transition 목록이 `box-shadow, opacity`뿐이라 그 이동에 **애니메이션이 0**이다
+   * (순간이동). 아이가 누른 건 3번 카드인데 **안 누른 두 장이 옆으로 뛴다.**
+   *
+   * 그래서 자리는 셋 그대로 두고 **사라질 카드만 투명하게** 한다. "줄었다"는 체감(카드 하나가
+   * 없어진다)은 그대로 남고, 남은 카드는 1px도 안 움직인다. `invisible`은 자리를 유지하므로
+   * 레이아웃이 아예 다시 계산되지 않는다(`hidden`이었으면 같은 사고가 난다).
+   */
+  const visibleIds = new Set(visibleChoices(q, support).map((c) => c.id));
   /**
    * 슬롯 2에서만 문장에 **빈칸을 판다**. 낱말이 곧 문장 전체인 자리("해냈다!")는 `null`이 되어
    * 아래에서 문장을 그대로 보여준다 — 실측 240건 중 34건(14.2%)이 그렇다(`clozeFor` 주석).
@@ -372,6 +385,11 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            악화됐다(편집장 보고 "틀린 걸 선택했을 때 카드가 커지는 이슈"가 이 화면이다).
            카드 치수는 보기 수와 무관하게 **3열 등가로 고정**하고 남은 카드를 가운데 모은다 —
            "줄었다"는 체감은 카드 하나가 사라지는 것으로 충분히 몸에 남는다.
+
+        🔴 **"가운데 모은다"까지 폐기했다**(편집장 보고 2026-08-14 · 실측). 치수를 고정해도
+           한 장이 DOM에서 빠지면 `justify-center`가 남은 둘을 통째로 민다(데스크탑 +88px ·
+           폰 +54px). 이제 **자리 셋이 언제나 그대로 있고** 빠지는 카드만 투명해진다
+           (`visibleIds` 주석). 아이가 안 누른 카드는 1px도 안 움직인다.
       */}
       {!collapsed && (
       /*
@@ -380,7 +398,15 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            104px에 멈추고 좌우가 빈 채로 남았다(브라우저 실측 390px 폭). 상한은 2×2 그리드
            시절의 잔재다 — 한 줄 배치에서는 **칸 폭 자체가 이미 상한**이라 이중으로 조일 이유가 없다.
            `flex-1`을 준 것도 같은 이유: 카드가 세로로 남는 자리를 그림이 먹는다.
-        `pop`(stagger)은 §6 등장 모션 — 박스가 있는 그리드 아이템의 표준이다.
+
+        🔴 **등장 `pop`(stagger)을 뺐다**(편집장 지시 2026-08-14 — "정적으로 깔끔하게").
+           둘이 걸린다. ①`@keyframes pop`은 60%에서 `scale(1.04)`로 **오버슈트**하는데,
+           변형은 조상 스크롤 상자의 범위에 더해진다 — 이 활동을 감싼 `SlotActivity`가
+           스크롤 상자라 카드가 부푸는 동안 **오른쪽·아래 스크롤바가 깜빡였다**(실측
+           1200×760: 탭 직후 x1 y2가 64ms · 편집장 보고 "1·2번에서 클릭하면 스크롤 라인").
+           ②부록은 이미 "아이가 안 했는데 저 혼자 움직이는 것"을 전부 없앤 화면이다
+           (자동재생·맥동·진입 연출·자동 확대). 등장 애니만 남아 있을 이유가 없다.
+           새 keyframe을 만들지 않는다 — `fade-in`·`rise-in`도 translate가 있어 같은 병이다.
       */
       /*
         ⚠️ 폰(371px)에서는 **칸이 카드 높이를 정한다**. 넓은 페이지처럼 `aspect-square` 그림이
@@ -389,16 +415,42 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            `items-stretch`로 칸에 꽉 채우고, 그림이 남는 세로를 먹는다.
       */
       /* px-0.5 — 고른 카드의 링(ring-2, 상자 밖 2px)이 왼·오른쪽 끝에서 잘리지 않을 여유(편집장 보고 2026-08-07). */
-      <ul className={cn("flex min-h-0 flex-1 justify-center gap-2 px-0.5", roomy && "items-center")}>
-        {choices.map((c, i) => (
-          /* 폭 = 3열 등가 고정(gap-2 두 틈 = 1rem). 2장이 되어도 커지지 않고 가운데로 모인다. */
-          <li key={c.id} className={cn("min-h-0 w-[calc((100%-1rem)/3)]", !roomy && "h-full")}>
+      /*
+        🔴 **카드를 칸에 늘리는 것은 이제 `narrow`뿐이다**(2026-08-14 · 축 정정의 후속).
+           위 `items-stretch` 설계는 "폰은 활동 세로가 모자란다"를 전제로 했는데, 그 전제는
+           **여백 축이 틀려 있던 동안 잰 것**이다(폰이 데스크탑 분기를 타서 카드가 넘쳤다).
+           축을 리프 짧은 변으로 고친 뒤 실측하니 세로 폰 리프는 371×640이라 활동 칸이
+           **346px**이고, 여기서 `h-full`을 주면 카드가 **106×346(1:3.3) 기둥**이 된다
+           (브라우저 실측 2026-08-14 · 그림이 위아래로 크게 잘린다).
+           세로가 정말 없는 곳은 가로 폰(리프 264px = `narrow`)뿐이므로 늘이기는 거기만 남긴다.
+      */
+      /*
+        🔴 **카드는 위 덩어리에 붙는다**(2026-08-14 · 편집장 "정적으로 깔끔하게").
+           `flex-1 + items-center`는 카드를 남는 세로의 **한가운데**에 띄운다 — 폰에서는 활동
+           칸이 434px인데 카드가 136px이라 위아래로 150px씩 벌어져 "떠 있는" 판이 됐다.
+           그리고 그게 정답 순간의 점프도 만든다: 카드가 사라지면 중앙 기준이 옮겨져
+           **콘텐츠가 통째로 94px 위로 뛴다**(데스크탑 실측 2026-08-14).
+           스피커 → 모은 낱말 → 카드를 위에서부터 쌓으면 그 기준이 움직이지 않고, 남는 세로는
+           **보상이 들어올 한 자리**로 아래에 모인다(정답 시 그 자리에 그대로 선다).
+        ⚠️ 가로 폰(`narrow`)만 예외 — 거기선 남는 세로가 없어 카드가 칸을 먹어야 한다.
+      */
+      /* ⚠️ 줄 자체는 `flex-1`로 남긴다 — `shrink-0`으로 두면 남는 세로를 흡수할 칸이 없어져
+         내용 합이 3px만 넘어도 스크롤 상자가 다시 켜진다(실측 1440×900: scrollH 411 / 408).
+         카드를 위로 붙이는 일은 `items-start`가 한다. */
+      <ul className={cn("flex min-h-0 flex-1 justify-center gap-2 px-0.5", narrow ? "items-stretch" : "items-start")}>
+        {q.choices.map((c) => {
+        /* 지원 단계에서 빠진 카드 — 자리는 남기고 눈에서만 사라진다(위 `visibleIds` 주석). */
+        const hidden = !visibleIds.has(c.id);
+        return (
+          /* 폭 = 3열 등가 고정(gap-2 두 틈 = 1rem). 카드 수와 무관하게 자리 셋이 그대로다. */
+          <li key={c.id} className={cn("min-h-0 w-[calc((100%-1rem)/3)]", narrow && "h-full", hidden && "invisible")} aria-hidden={hidden || undefined}>
             <button
               type="button"
               data-testid="choice-card"
               onClick={() => pick(c.id, c.word)}
-              disabled={solved}
-              style={{ animationDelay: `${i * 60}ms` }}
+              /* 투명한 카드는 눌리지 않는다 — 보이지 않는 정답 후보를 아이가 찍는 일이 없어야 한다. */
+              disabled={solved || hidden}
+              tabIndex={hidden ? -1 : undefined}
               className={cn(
                 /*
                   🔴 **중립 헤어라인 + 채움**(부록 재마감 2026-08-06 — 시연 보기 카드와 같은 언어).
@@ -409,7 +461,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                      tailwind.config.ts). 임의 hex 그림자 금지(DESIGN.md).
                 */
                 "flex w-full min-h-[44px] flex-col items-center justify-center overflow-hidden rounded-xl",
-                !roomy && "h-full",
+                narrow && "h-full",
                 /* 🔴 그림을 담는 카드만 헤어라인 한 단계 진하게(0.06→0.12 · 편집장 보고
                    2026-08-07 "배경이랑 겹쳐지는 경우도 있네"). 그림 배경이 연한 낱말(풀숲 등)은
                    종이 크림색에 녹아 6%로는 에지가 사라진다. 종이 셸·무대는 0.06 그대로다. */
@@ -419,8 +471,11 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                   링·그림자가 함께 200ms로 옮겨 가면 그 자체가 "골랐다"는 몸의 신호다.
                 */
                 "transition-[box-shadow,opacity] duration-200 ease-out",
-                "animate-pop motion-reduce:animate-none",
-                "active:scale-[.98] disabled:opacity-70",
+                /* ⚠️ `disabled:opacity-70`이 투명 카드에는 걸리면 안 된다 — `invisible`이 이미
+                   눈에서 지웠고, 여기서 70%를 덧대면 `invisible`이 풀리는 순간(다음 문항)
+                   흐릿한 카드가 한 프레임 비친다. 그래서 `disabled`가 아니라 `solved`로 건다. */
+                "active:scale-[.98]",
+                solved && "opacity-70",
                 /* 🔴 정답 유도 맥동을 뺐다(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
                    전부 제거). 3단계 지원은 여전히 살아 있고, **보기를 3 → 2로 줄이는 것**으로만
                    돕는다(`visibleChoices`) — 줄어드는 것은 반짝임과 달리 아이가 몸으로 안다.
@@ -457,7 +512,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    상한이 걸리면 그림은 폭을 유지한 채 위아래만 잘린다(정사각 에셋이라 손실 적다). */
                 /* 안쪽 모서리는 카드의 `overflow-hidden`이 자른다 — 이중 라운딩(그림 따로 카드
                    따로)이 만들던 가는 틈을 없앤다(부록 재마감 — edge 없는 면). */
-                className={cn("w-full object-cover", roomy ? "aspect-square" : "min-h-0 flex-1")}
+                /* 정사각이 기본이고, 세로가 없는 가로 폰(`narrow`)에서만 칸에 맞춰 잘린다 — 위 ul 주석. */
+                className={cn("w-full object-cover", narrow ? "min-h-0 flex-1" : "aspect-square")}
               />
               {/*
                 🔴 **슬롯 2는 그림으로 고른다**(편집장 결정 2-A · 2026-08-06 — "뜻을 말해주면
@@ -473,7 +529,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
               )}
             </button>
           </li>
-        ))}
+        );
+        })}
       </ul>
       )}
 
@@ -534,7 +591,15 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 `overflow-clip` — hidden은 스크롤 컨테이너를 만들어 `scrollHeight`가 남는다.
               */
               /* 확대(WordArtZoom)는 진짜 버튼이다 — narrow에서도 44px 유지(검수 지적: 36px 반려). */
-              className={cn("flex shrink-0 overflow-clip rounded-xl", roomy ? "h-24 w-24" : "h-11 w-11")}
+              /*
+                🔴 **축이 `roomy` → `narrow`로 바뀐다**(2026-08-14 · 여백 축 정정의 후속).
+                   보상 크기는 **세로 예산**의 문제인데 `roomy`(짧은 변 = 가로)로 갈라 놓았다.
+                   축을 리프 짧은 변으로 고치자 세로 폰이 `roomy=false`가 되면서 이 그림이
+                   96px → 44px로 **작아졌다** — 편집장이 직접 뒤집은 항목이다("선택이 되었을 때
+                   카드가 너무 작고 … 잘 보여야 돼", 2026-08-06). 세로가 정말 없는 곳은
+                   가로 폰(`narrow`)뿐이고, 세로 폰은 지금 활동 칸에 세로가 **남는다**(실측).
+              */
+              className={cn("flex shrink-0 overflow-clip rounded-xl", narrow ? "h-11 w-11" : "h-24 w-24")}
             >
               {/* 자동으로 열지 않는다 — 탭했을 때만 크게 보기. 안쪽 래퍼는 확대 연출이
                   사라지면서 함께 없앴다(빈 블록이 디센더 4px을 만들고 있었다). */}
@@ -555,17 +620,20 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                      더 썼는데, 그러면 1장이 2장(뜻 알기)의 일을 미리 해 버린다. 뜻의 집은 2장이다.
                 */
                 <>
-                  <p data-testid="book-sentence" className={cn("leading-snug", roomy ? "text-lg" : narrow ? "text-xs" : "text-sm")}>
+                  <p data-testid="book-sentence" className={cn("leading-snug", narrow ? "text-xs" : "text-lg")}>
                     {hit.before}
                     <span
                       data-testid="sentence-hit"
-                      className="mx-0.5 inline-block rounded-md bg-primary/20 px-1 font-bold text-book-dialogue animate-pop motion-reduce:animate-none"
+                      /* 🔴 `animate-pop` 제거(2026-08-14) — 카드와 같은 이유다. 이 span은 문장
+                         한가운데라 클리핑 조상이 없어 `scale(1.04)`가 그대로 `SlotActivity`의
+                         스크롤 범위로 새어 나갔다. 하이라이트는 **색이 이미 말한다.** */
+                      className="mx-0.5 inline-block rounded-md bg-primary/20 px-1 font-bold text-book-dialogue"
                     >
                       {hit.word}
                     </span>
                     {hit.after}
                   </p>
-                  <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", roomy ? "text-sm" : "text-[11px]")}>
+                  <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", narrow ? "text-[11px]" : "text-sm")}>
                     내 책 {hit.page}쪽
                   </span>
                 </>
@@ -578,7 +646,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                      빈칸은 눈으로 하는 놀이지 낭독의 대상이 아니다.
                 */
                 <>
-                  <p data-testid="book-cloze" className={cn("leading-snug", roomy ? "text-lg" : narrow ? "text-xs" : "text-sm")}>
+                  <p data-testid="book-cloze" className={cn("leading-snug", narrow ? "text-xs" : "text-lg")}>
                     {cloze.before}
                     {/*
                       ⚠️ **잉크가 왼쪽에서 차오른다**(시연 4차 이식 — 편집장 "글자 채워지는 게
@@ -620,14 +688,14 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                     </span>
                     {cloze.after}
                   </p>
-                  <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", roomy ? "text-sm" : "text-[11px]")}>
+                  <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", narrow ? "text-[11px]" : "text-sm")}>
                     내 책 {cloze.page}쪽
                   </span>
                 </>
               ) : quote ? (
                 <>
-                  <p data-testid="book-quote" className={cn("leading-snug", roomy ? "text-lg" : narrow ? "text-xs" : "text-sm")}>{quote.sentence}</p>
-                  <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", roomy ? "text-sm" : "text-[11px]")}>
+                  <p data-testid="book-quote" className={cn("leading-snug", narrow ? "text-xs" : "text-lg")}>{quote.sentence}</p>
+                  <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", narrow ? "text-[11px]" : "text-sm")}>
                     내 책 {quote.page}쪽
                   </span>
                 </>

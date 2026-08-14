@@ -39,6 +39,27 @@ export function computeMobileSpreadDims(
 export const DESKTOP_BOOK_SCALE = 1.2;
 
 /**
+ * 부록 여백 분기의 **축** — 리프의 짧은 변(px).
+ *
+ * 🔴 **왜 함수로 뽑았나**(2026-08-14 · 브라우저 실측으로 결함 확인).
+ *    `PreviewStory`는 여기에 `bookHeight`를 넘기고 있었다. 데스크탑은 리프가 정사각이라
+ *    (576×576) 맞았지만 **세로 폰의 리프는 371×640**이라 640이 넘어갔고,
+ *    `isRoomyPage(640) = true`가 되어 **폰이 데스크탑 여백 분기를 탔다.**
+ *    실측(390×844): 스피커가 폰 설계값 44px이 아니라 **64px**, 카드 `aspect-square`,
+ *    페이지 하단에 빈 종이 **100px**. 주석에 빼곡한 "폰 371px 넘침 +90px" 계열 튜닝
+ *    (`roomy=false`·`narrow`)이 세로 폰에서 통째로 죽어 있었다.
+ *
+ * ⚠️ 그리고 그걸 막으라고 만든 게이트(`pageAxis.test.ts`)는 **프로덕션이 모바일에서 쓰지 않는**
+ *    `computeSquareFlipDims`로 축을 계산해서 영원히 초록이었다 — 존재가 목표를 보증하지 않는
+ *    프록시였다. 이제 앱과 테스트가 **이 함수 하나**를 함께 쓴다(계약).
+ *
+ * 짧은 변인 이유: 카드 폭·그림 크기를 쥐는 것은 항상 좁은 쪽이다.
+ */
+export function leafShortSide(bookWidth: number, bookHeight: number): number {
+  return Math.min(bookWidth, bookHeight);
+}
+
+/**
  * 가로 폰에서 책 위아래로 남겨야 하는 크롬 예산(px).
  * 상단 여백 + 하단 상태줄(무료 미리보기 안내) + 읽어주기 클러스터 + 여백.
  * 실측(932×430)으로 잡은 값 — 이보다 작으면 스크롤이 생긴다.

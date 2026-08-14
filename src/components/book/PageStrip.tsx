@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Lock } from "lucide-react";
-import { GameGlyph } from "@/components/GameGlyph";
 import { cn } from "@/lib/utils";
+import { pieceColor } from "@/lib/rewardPieces";
 import { activeCellIndex, buildStrip, resolveJumpTarget, type StripCell } from "@/lib/pageStrip";
 
 export interface PageStripPage {
@@ -281,8 +281,9 @@ function cellLabel(cell: StripCell, appendixLabel: string): string {
 /**
  * 칸의 얼굴. 그림이 있으면 그림, 없으면 상태를 말하는 면.
  *
- * ⚠️ 잠금 칸은 `--lilac`, 부록 칸은 `--sky` — 둘 다 토큰이다(새 hex 금지, DESIGN §2).
- *    이모지는 §9로 전면 금지라 자물쇠는 lucide, 낱말놀이는 GameGlyph를 쓴다.
+ * ⚠️ 본문 잠금 칸은 `--lilac`, 부록 칸(열림·잠김)은 `--peach` — 전부 토큰이다(새 hex 금지, DESIGN §2).
+ *    이모지는 §9로 전면 금지라 자물쇠는 lucide를 쓴다. 낱말놀이 칸은 **아이콘이 아니라
+ *    조각색 숫자 배지**다(sparkle 폐기 경위 = 아래 `CellFace` 주석).
  */
 function CellFace({ cell, imageUrl, drawing }: { cell: StripCell; imageUrl?: string; drawing: boolean }) {
   if ((cell.kind === "cover" || cell.kind === "page") && imageUrl) {
@@ -299,18 +300,44 @@ function CellFace({ cell, imageUrl, drawing }: { cell: StripCell; imageUrl?: str
       <span
         aria-hidden
         className={cn(
-          "grid h-full w-full place-items-center bg-sky/25",
+          "grid h-full w-full place-items-center bg-peach/30",
           // 그리는 동안은 아이가 할 일이 없다 — 그 시간을 낱말놀이로 채우는 유인(결정 C-1).
           drawing && "animate-pulse",
         )}
       >
-        <GameGlyph name="sparkle" className="h-5 w-5" />
+        {/*
+          🔴 **sparkle을 버리고 조각색 숫자 배지로 간다**(편집장 판정 2026-08-14 — "sparkle은
+             부록 뜻이 아니잖아"). 기호가 아니라 **의미**가 없어서 이상했던 것이고, 근거가 셋이다:
+             ① sparkle은 이 앱의 **폴백 기호**다(`gameGlyphs.ts`: `THEME_GLYPH[theme] ?? "sparkle"`,
+                폴백 풀 기본값 `["sparkle","star"]`) — "모르겠음"의 자리표시다.
+             ② 404 · 결제실패 · 앱 에러 · 요정 대기가 전부 같은 sparkle을 쓴다. 부록 칸이
+                **에러 화면과 같은 아이콘**을 달고 있었다.
+             ③ 정의상 **리액션 파티클**이지 목적지 아이콘이 아니다(`gameGlyphs.ts` 분류).
+             그리고 넷이 전부 같은 그림이라 "3번 글자 쌓기로 가자"를 아이가 고를 수 없었다 —
+             이 컴포넌트가 스스로 세운 규칙("칸 하나 = 목적지 하나")을 부록만 깨고 있었다.
+
+          왜 숫자 배지인가: 부록 안 **여정 레일이 이미 이 배지를 쓴다**(`AppendixStage`의
+          `pieceColor(i)` + 흰 숫자). 스트립과 레일이 같은 색·같은 숫자를 말하면 두 화면이
+          서로를 가르친다. 여정 삽화(journey-N) 썸네일도 후보였지만 **44px에서 넷이 구분되지
+          않아 기각**했다(실측 — 같은 아이가 넷 다 노란 옷으로 나온다).
+          바탕은 `--sky` → `--peach`(편집장 지시 "주황톤"). 덤으로 sky가 **잠김 전용**이 되어
+          열림/잠김이 같은 색의 농도 차(25% vs 15%)로만 갈리던 것도 사라진다.
+          ⚠️ 새 hex 0 — peach·SCENE_TOKENS 전부 기존 토큰(DESIGN §2).
+        */}
+        <span
+          className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold tabular-nums text-white"
+          style={{ backgroundColor: pieceColor(cell.slot - 1) }}
+        >
+          {cell.slot}
+        </span>
       </span>
     );
   }
 
   // 접힌 잠금 칸 — 숫자가 "몇 장이 더 있는지"를 말한다. 안내 텍스트 줄을 대체하는 자리.
-  const tint = cell.kind === "locked-appendix" ? "bg-sky/15" : "bg-lilac/25";
+  /* 잠긴 낱말놀이도 낱말놀이다 — 열린 칸과 **같은 색 가족**(peach)에 농도만 낮춘다.
+     본문 잠금(lilac)과는 색으로, 열린 부록과는 자물쇠로 갈린다. */
+  const tint = cell.kind === "locked-appendix" ? "bg-peach/15" : "bg-lilac/25";
   return (
     <span aria-hidden className={cn("grid h-full w-full place-content-center justify-items-center gap-0.5", tint)}>
       <Lock className="h-3 w-3 text-muted-foreground" />

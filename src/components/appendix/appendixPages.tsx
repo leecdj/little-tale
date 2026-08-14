@@ -136,7 +136,17 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, c
   // 완주하면 활동을 **교체**한다 — 둘을 쌓으면 페이지 높이를 넘어 하단 컨트롤을 덮는다
   // (브라우저 실측 2026-08-04). 다 푼 활동을 계속 두는 것도 의미가 없다.
   return (
-    <div className={cn("relative flex h-full min-h-0 flex-col overflow-y-auto", roomy ? "gap-3" : "gap-1.5")}>
+    /*
+      🔴 **가로 스크롤바를 명시적으로 끈다**(편집장 보고 2026-08-14 — "1·2번에서 클릭하면
+         하단과 오른쪽에 스크롤 라인이 생긴다").
+         `overflow-y-auto`만 쓰면 CSS가 **가로도 `auto`로 강제**한다 — 한 축이 스크롤이면
+         다른 축의 `visible`은 `auto`가 된다(CSS Overflow 3). 브라우저 실측으로 확인했다:
+         클래스는 `overflow-y-auto` 하나인데 계산값이 `x=auto y=auto`였다. 그래서 가로로 1px만
+         새어도 **아래쪽 바까지** 그려졌다. `overflow-x-hidden`을 명시하면 그 강제가 사라진다.
+      ⚠️ 세로는 `auto`로 남긴다 — 자르면 넘칠 때 `다음` 버튼이 통째로 사라진다(폰에서 두 번 겪은
+         사고). 넘침 자체는 위 `pop` 제거와 여백 축 정정(`pageSide`)이 줄인다.
+    */
+    <div className={cn("relative flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto", roomy ? "gap-3" : "gap-1.5")}>
       {done ? (
         <>
           {/* ⚠️ 폰(371px)에서는 이 한 줄과 여백이 지도를 30px 밀어냈다(실측 2026-08-06).
