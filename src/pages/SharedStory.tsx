@@ -16,7 +16,6 @@ import HTMLFlipBook from "react-pageflip";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
-import { supportMailtoUrl } from "@/lib/support";
 import {
   ImagePage,
   TextPage,
@@ -248,15 +247,9 @@ const SharedStory = () => {
           </Button>
         </div>
 
-        {/* [TRU-P0-001] 신고 경로 — 공유로 받은 사람도 이상한 부분을 알릴 수 있어야 한다.
-            ⚠️ 아이 화면에 빨간 "신고" 버튼을 두지 않는다(아이가 누르는 장난감이 된다).
-               부모 어휘("이상한 부분")로 쓰고 시각적으로 작게 — 설계 = patches/TRU-P0-001.md. */}
-        <a
-          href={supportMailtoUrl({ topic: "content", storyTitle: book.title })}
-          className="mb-8 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-        >
-          이 책에 이상한 부분이 있나요?
-        </a>
+        {/* 🔴 [2026-08-15 편집장 결정] 신고 링크를 걷었다(종전 TRU-P0-001). 읽기 화면 아래
+            떠 있는 밑줄 한 줄이 화면을 미완성으로 보이게 했고, 편집장이 "필요 없다"로 판정.
+            신고 경로는 내 책장 · 랜딩 FAQ · 푸터 문의에 남아 있다 — PreviewStory.tsx의 같은 주석 참조. */}
       </main>
     </div>
   );

@@ -12,7 +12,7 @@
  * 노출 계약: 결제 완료(hasPaidDigital) 화면에서만 렌더 — 호출부(PreviewStory 완성 섹션)가 보장.
  * 이미지 생성 진행 여부와 무관하게 묻는다(만족도는 이야기·경험에 대한 질문이라서).
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,13 +45,91 @@ function readDismissed(): boolean {
   }
 }
 
+/**
+ * 별 5개 한 줄 — 접힌 모바일 행과 펼친 문항이 **같은 마크업**을 쓴다.
+ * 두 벌로 두면 탭 영역(44px)·roving tabIndex 규칙이 한쪽에서만 지켜지는 사고가 난다.
+ */
+const StarRow = ({
+  label,
+  value,
+  onPick,
+}: {
+  label: string;
+  value: number | undefined;
+  onPick: (score: number) => void;
+}) => (
+  <div role="radiogroup" aria-label={label} className="flex gap-0.5 shrink-0">
+    {Array.from({ length: SURVEY_MAX_SCORE }, (_, i) => i + 1).map((score) => {
+      const active = (value ?? 0) >= score;
+      /* roving tabIndex(ARIA radiogroup) — 그룹당 Tab 스톱 1개(선택값, 없으면 1점).
+         화살표로 이웃 별을 선택+포커스 이동. 별 5개가 전부 Tab 스톱이면
+         키보드 사용자가 서베이 하나에 15번 Tab을 눌러야 한다. */
+      const tabbable = value === score || (value == null && score === SURVEY_MIN_SCORE);
+      return (
+        <button
+          key={score}
+          type="button"
+          role="radio"
+          aria-checked={value === score}
+          aria-label={`${score}점`}
+          tabIndex={tabbable ? 0 : -1}
+          onClick={() => onPick(score)}
+          onKeyDown={(e) => {
+            const next =
+              e.key === "ArrowRight" || e.key === "ArrowUp"
+                ? Math.min(score + 1, SURVEY_MAX_SCORE)
+                : e.key === "ArrowLeft" || e.key === "ArrowDown"
+                  ? Math.max(score - 1, SURVEY_MIN_SCORE)
+                  : null;
+            if (next === null) return;
+            e.preventDefault();
+            if (next === score) return;
+            onPick(next);
+            const sibling =
+              next > score ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling;
+            (sibling as HTMLButtonElement | null)?.focus();
+          }}
+          className="h-9 w-9 grid place-items-center rounded-full touch-target
+            active:scale-95 transition-transform"
+        >
+          <Star
+            className={cn(
+              "w-[22px] h-[22px] transition-colors",
+              active ? "text-gold fill-current" : "text-muted-foreground/35",
+            )}
+            aria-hidden
+          />
+        </button>
+      );
+    })}
+  </div>
+);
+
 export const PostPaySurvey = ({
   storyId,
   className,
+  compact = false,
+  topDivider = false,
 }: {
   storyId: string | null;
   /** 완독 화면 2열 레이아웃에 들어갈 때 폭 클래스를 부모가 준다(md:flex-1). */
   className?: string;
+  /**
+   * 모바일 완독 블록 — **첫 문항 한 줄만** 펼쳐 둔다(별을 누르면 나머지가 열린다).
+   * 왜: 390px에서 이 카드 혼자 420px였다(실측 2026-08-15). 완성 카드·다음 모험까지
+   * 합치면 책 아래가 978px = 1.16화면이라 "끝났다"는 감각이 스크롤에 묻혔다.
+   * 🔴 접힌 상태에서는 **제출이 불가능하다** — 프라이버시 고지(누가 썼는지 저장 안 함)는
+   * 펼친 화면에 있고, 펼치지 않으면 자유서술·제출 버튼 자체가 없다. 고지 계약 유지.
+   */
+  compact?: boolean;
+  /**
+   * 모바일 완독 블록에서 **바로 위에 형제가 있을 때** 위쪽 구분선을 이 카드가 직접 그린다.
+   * 🔴 부모가 형제 divider를 그리면 안 되는 이유: 이 컴포넌트는 제출·닫기 뒤
+   * localStorage로 **스스로 사라진다**. 부모는 그걸 못 보므로 서베이가 사라진 재방문에서
+   * 선만 남아 다음 divider와 붙어 2px 줄로 보였다(reviewer 지적 2026-08-15).
+   * 선이 카드와 한 몸이면 카드가 사라질 때 선도 같이 사라진다.
+   */
+  topDivider?: boolean;
 }) => {
   const [draft, setDraft] = useState<Partial<Record<SurveyKey, number>>>({});
   /** 선택 자유서술 — 비어 있어도 제출된다(별 3개만 필수). */
@@ -59,8 +137,56 @@ export const PostPaySurvey = ({
   const [phase, setPhase] = useState<"idle" | "submitting" | "thanks">("idle");
   const [softError, setSoftError] = useState(false);
   const [hidden, setHidden] = useState(() => readDone(storyId) || readDismissed());
+  /** compact에서 첫 별을 누른 순간 펼쳐진다. 데스크탑(compact=false)은 늘 펼침. */
+  const [opened, setOpened] = useState(false);
+  /**
+   * 펼친 직후 **방금 누른 별로 포커스를 되돌린다**. 접힘 행이 통째로 언마운트되므로
+   * 그냥 두면 포커스가 body로 떨어져, 키보드 사용자는 방금 연 문항·고지·제출 버튼을
+   * 처음부터 Tab으로 다시 찾아야 한다(WCAG 2.4.3 — reviewer 지적 2026-08-15).
+   */
+  const pendingFocusRef = useRef<number | null>(null);
+  const firstRowRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const score = pendingFocusRef.current;
+    if (score == null) return;
+    pendingFocusRef.current = null;
+    const star = firstRowRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[score - 1];
+    star?.focus();
+  }, [opened]);
 
   if (hidden) return null;
+
+  /* 카드 껍데기는 **데스크탑에서만** 입는다 — 모바일에서는 부모(완독 블록)가 이미
+     테두리 한 겹을 두르고 있어, 여기서 또 두르면 카드 안의 카드가 된다. */
+  const shell = cn("flex flex-col gap-4 px-4 py-4 md:rounded-xl md:border md:border-border/60 md:bg-card md:p-5", className);
+
+  /* 모바일 전용 상단 구분선 — 음수 마진으로 카드 좌우 패딩을 지워 전폭으로 긋는다.
+     아래 간격은 부모 flex의 gap-4가 준다. */
+  const TopDivider = () =>
+    topDivider ? <div className="h-px bg-border/60 -mx-4 -mt-4 md:hidden" aria-hidden /> : null;
+
+  /* ── 접힘(모바일 기본) — 첫 문항 한 줄. 별 하나 = 점수 기록 + 펼치기 ── */
+  if (compact && !opened && phase === "idle") {
+    const first = SURVEY_QUESTIONS[0];
+    return (
+      <div className={shell}>
+        <TopDivider />
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-foreground/85 break-keep min-w-0">{first.label}</p>
+          <StarRow
+            label={first.label}
+            value={draft[first.key]}
+            onPick={(score) => {
+              setDraft((d) => ({ ...d, [first.key]: score }));
+              pendingFocusRef.current = score;
+              setOpened(true);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   const submit = async () => {
     if (!isCompleteSurvey(draft) || phase === "submitting") return;
@@ -98,19 +224,25 @@ export const PostPaySurvey = ({
 
   if (phase === "thanks") {
     return (
-      <div className={cn("bg-card rounded-xl border border-border/60 p-5 text-center grid place-content-center", className)}>
-        <p className="text-sm font-semibold text-foreground break-keep">
-          들려주셔서 고마워요!
-        </p>
-        <p className="text-xs text-muted-foreground mt-1 break-keep">
-          다음 이야기를 더 좋게 만드는 데 소중히 쓸게요.
-        </p>
+      /* 구분선은 카드 맨 위에 붙고 인사말만 가운데 — 종전처럼 shell 전체를 grid로 덮으면
+         구분선까지 가운데로 끌려와 전폭 선이 아니라 짧은 토막이 된다. */
+      <div className={cn(shell, "text-center")}>
+        <TopDivider />
+        <div className="flex-1 grid place-content-center">
+          <p className="text-sm font-semibold text-foreground break-keep">
+            들려주셔서 고마워요!
+          </p>
+          <p className="text-xs text-muted-foreground mt-1 break-keep">
+            다음 이야기를 더 좋게 만드는 데 소중히 쓸게요.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={cn("bg-card rounded-xl border border-border/60 p-5 flex flex-col gap-4", className)}>
+    <div className={shell}>
+      <TopDivider />
       <div className="text-center space-y-1">
         <h3 className="font-bold text-foreground text-sm">오늘의 책, 어땠나요?</h3>
         {/* 🔴 이 문구는 **구현과 일치해야 한다**. 자유서술이 생기면서 "이름·이메일은 저장되지
@@ -130,54 +262,19 @@ export const PostPaySurvey = ({
           1줄로 만들려면 탭 영역을 44px 아래로 깎아야 하므로 하지 않는다(접근성 후퇴).
           별 크기를 줄이는 "개선"은 min-width에 막혀 효과도 없다. */}
       <div className="space-y-3">
-      {SURVEY_QUESTIONS.map(({ key, label }) => (
-        <div key={key} className="flex items-center justify-between gap-2">
+      {SURVEY_QUESTIONS.map(({ key, label }, i) => (
+        <div
+          key={key}
+          /* 첫 문항에만 ref — 접힘에서 펼칠 때 방금 누른 별로 포커스를 되돌리는 자리다. */
+          ref={i === 0 ? firstRowRef : undefined}
+          className="flex items-center justify-between gap-2"
+        >
           <p className="text-xs font-semibold text-foreground/85 break-keep min-w-0">{label}</p>
-          <div role="radiogroup" aria-label={label} className="flex gap-0.5 shrink-0">
-            {Array.from({ length: SURVEY_MAX_SCORE }, (_, i) => i + 1).map((score) => {
-              const active = (draft[key] ?? 0) >= score;
-              /* roving tabIndex(ARIA radiogroup) — 그룹당 Tab 스톱 1개(선택값, 없으면 1점).
-                 화살표로 이웃 별을 선택+포커스 이동. 별 5개가 전부 Tab 스톱이면
-                 키보드 사용자가 서베이 하나에 15번 Tab을 눌러야 한다. */
-              const tabbable = draft[key] === score || (draft[key] == null && score === SURVEY_MIN_SCORE);
-              return (
-                <button
-                  key={score}
-                  type="button"
-                  role="radio"
-                  aria-checked={draft[key] === score}
-                  aria-label={`${score}점`}
-                  tabIndex={tabbable ? 0 : -1}
-                  onClick={() => setDraft((d) => ({ ...d, [key]: score }))}
-                  onKeyDown={(e) => {
-                    const next =
-                      e.key === "ArrowRight" || e.key === "ArrowUp"
-                        ? Math.min(score + 1, SURVEY_MAX_SCORE)
-                        : e.key === "ArrowLeft" || e.key === "ArrowDown"
-                          ? Math.max(score - 1, SURVEY_MIN_SCORE)
-                          : null;
-                    if (next === null) return;
-                    e.preventDefault();
-                    if (next === score) return;
-                    setDraft((d) => ({ ...d, [key]: next }));
-                    const sibling =
-                      next > score ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling;
-                    (sibling as HTMLButtonElement | null)?.focus();
-                  }}
-                  className="h-9 w-9 grid place-items-center rounded-full touch-target
-                    active:scale-95 transition-transform"
-                >
-                  <Star
-                    className={cn(
-                      "w-[22px] h-[22px] transition-colors",
-                      active ? "text-gold fill-current" : "text-muted-foreground/35",
-                    )}
-                    aria-hidden
-                  />
-                </button>
-              );
-            })}
-          </div>
+          <StarRow
+            label={label}
+            value={draft[key]}
+            onPick={(score) => setDraft((d) => ({ ...d, [key]: score }))}
+          />
         </div>
       ))}
       </div>
