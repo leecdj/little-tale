@@ -107,14 +107,20 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
              (실측 넘침 35px 회수) 그 화면은 전부터 이 줄 없이 성립하고 있었다.
              회수한 세로는 아래 조각 판이 먹는다. */}
 
-      {/* 모은 낱말 다섯 — 슬롯 1·2와 **같은 줄**이라 세 장의 진행이 한 언어로 읽힌다. */}
-      <CollectedWords
+      {/* 모은 낱말 다섯 — 슬롯 1·2와 **같은 줄**이라 세 장의 진행이 한 언어로 읽힌다.
+          🔴 세로 폰에서는 이 줄이 **판 아래**로 내려간다(슬롯 1과 같은 규칙 · 2026-08-14 저녁).
+             종전엔 이 줄이 위에 있고 빈칸 줄과 조각 줄 사이를 `flex-1` 스페이서가 벌려
+             **227px 떨어져** 있었다(실측) — 조각을 어디에 넣는 놀이인지 화면이 말하지 못했다.
+             빈칸과 조각은 붙어야 짝으로 읽히고, 남는 세로는 아래 선반이 가져간다. */}
+      {(roomy || narrow) && <CollectedWords
         words={words}
         solvedIds={solvedWordsIn(progress, slotIndex)}
         activeId={done ? null : word.id}
-        dense={!roomy}
+        /* 슬롯 1·2와 같은 규칙 — 납작은 가로 폰뿐이다(편집장 2026-08-14 "데스크탑을 따라해 모바일도").
+           세로 폰은 이 판 가운데의 `flex-1` 스페이서가 남는 세로를 갖고 있어 56px 칸이 들어간다. */
+        dense={narrow}
         className={roomy ? "px-6" : "px-3"}
-      />
+      />}
 
       {/*
         빈칸 줄 — 왼쪽부터 채워진다.
@@ -204,8 +210,11 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
         ⚠️ 컨테이너는 폰 놀이 중에도 남는다 — flex-1 스페이서가 남는 세로를 먹어 조각 줄이
            페이지 바닥으로 쏠리지 않는다. 그림이 없으면 조용히 빠진다(`wordArt.ts`의 규율).
       */}
+      {/* 🔴 스페이서는 **그림이 있을 때만** 자리를 잡는다(2026-08-14 저녁). 세로 폰 놀이 중에는
+             그림이 안 나오는데(결정 1-B "맞춰야 보인다") `flex-1`만 남아 빈칸 줄과 조각 줄을
+             227px 벌려 놓았다 — 그 결정은 지키되, 없는 그림의 자리까지 비워 두지는 않는다. */}
+      {(roomy || done) && (
       <div className="flex min-h-0 flex-1 items-center justify-center">
-        {(roomy || done) && (
         <img
           src={wordArtSrc(word.id)}
           alt=""
@@ -218,8 +227,8 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
              그림이 먼저 줄어든다 — 폰 완성 화면에서는 남는 몫만큼의 보상 그림이 된다. */
           className={cn("aspect-square h-full w-auto rounded-2xl object-cover", roomy ? "max-h-32" : "max-h-12")}
         />
-        )}
       </div>
+      )}
 
       {done ? (
         /* 다 세운 낱말 — 뜻이 여기서 한 줄로 붙고, `다음`이 그 아래 선다(다른 장과 같은 자리).
@@ -287,6 +296,19 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
             </li>
           ))}
         </ul>
+      )}
+
+      {/* 세로 폰의 **전리품 선반** — 슬롯 1과 같은 자리·같은 규칙(위 `CollectedWords` 주석).
+          `mt-auto`가 남는 세로를 조각 줄과 이 줄 **사이**로 밀어 넣는다. */}
+      {!roomy && !narrow && (
+        <div className="mt-auto shrink-0 px-0.5 pt-1">
+          <CollectedWords
+            words={words}
+            solvedIds={solvedWordsIn(progress, slotIndex)}
+            activeId={done ? null : word.id}
+            dense={false}
+          />
+        </div>
       )}
     </div>
   );

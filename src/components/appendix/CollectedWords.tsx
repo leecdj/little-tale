@@ -46,7 +46,18 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
     <ol
       data-testid="collected-words"
       aria-label={`모은 낱말 ${five.filter((w) => solved.has(w.id)).length} / ${five.length}`}
-      className={cn("grid shrink-0 grid-cols-5 items-center gap-1.5", className)}
+      /*
+        🔴 **폭 전체를 쓰는 격자 → 가운데 모인 한 덩어리**(편집장 판정 2026-08-14 "안 이뻐").
+           종전 `grid-cols-5`는 줄을 페이지 폭 전체로 늘려 칸 하나가 67px이 되고 그 안에 32px
+           물건이 떠 있었다. 그러면 이 줄은 **아래 보기 카드 3장과 세로선이 영영 안 맞는다**
+           (5열 대 3열). 게다가 "내 낱말 다섯"이 한 물건이 아니라 흩어진 점들로 읽혔다.
+           다섯을 붙여 가운데 세우면 그 자체가 한 덩어리가 되고, 축은 스피커와 같아진다.
+      */
+      /* `justify-between` — 다섯이 줄의 **양 끝에 못 박힌다.** 가운데로 모으면(justify-center)
+         이 줄만 폭이 좁아 아래 보기 카드와 **왼쪽·오른쪽 끝이 어긋난다**(실측: 카드 x=122 대
+         선반 x=195). 같은 세로선을 공유해야 두 덩어리가 한 판으로 읽힌다.
+         ⚠️ 가로 폰(dense)은 줄이 짧아 벌리면 헐거우므로 종전대로 모은다. */
+      className={cn("flex shrink-0 items-center", dense ? "justify-center gap-2" : "justify-between", className)}
     >
       {five.map((w, i) => {
         const isSolved = solved.has(w.id);
@@ -62,7 +73,10 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
                  중립 헤어라인 하나뿐이다). 지금 찾는 자리 = 제 조각색이 옅게 참 ·
                  모은 자리 = 그림이 가득 참. */
               /* 그림 담는 칸은 헤어라인 0.12 — 연한 그림 배경이 종이에 녹는 것 방지(`ListenAndFind` 카드 주석). */
-              "relative overflow-hidden rounded-xl transition-all duration-300 ease-out",
+              /* 🔴 반경을 낮췄다(2026-08-14 저녁 — 편집장 "선택된 카드가 왜 원형으로 조그맣게").
+                 `rounded-xl`(12px)은 32px 물건에서 반경이 변의 38%라 **사각형이 아니라 동글이**로
+                 읽힌다. 8px면 같은 크기에서 카드로 읽힌다 — 아래 보기 카드와 같은 언어다. */
+              "relative overflow-hidden rounded-lg transition-all duration-300 ease-out",
               /*
                 🔴 **납작 모드도 정사각이다**(편집장 보고 2026-08-14 · 실측). 종전 `h-8`은 높이만
                    정하고 폭은 격자 칸(67px)을 다 먹어 **2.09:1 가로 상자**가 됐는데, 낱말 그림은
@@ -71,22 +85,25 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
                    폭도 32px로 묶고 칸 가운데 세운다 — **줄 높이는 32px 그대로**라 `dense`가 지키려던
                    세로 예산(폰에서 보기 카드를 페이지 밖으로 밀던 그 32px)은 한 픽셀도 안 늘어난다.
               */
-              dense ? "h-8 w-8 justify-self-center" : "aspect-square",
+              /* 치수를 명시한다 — flex 줄에서는 부모 칸이 폭을 주지 않는다(종전 격자와 다른 점).
+                 `dense`(가로 폰)만 32px이고, **세로 폰은 데스크탑과 같은 56px**이다
+                 (편집장 지시 2026-08-14 "데스크탑을 따라해 모바일도" — 소비처 주석 참조). */
+              dense ? "h-8 w-8" : "h-14 w-14",
               /*
-                🔴 **아직 안 만난 자리는 상자가 아니라 점이다**(감사 2026-08-14 · 편집장 채택, 발견 3-3).
+                🔴 **다섯이 한 언어로 선다**(편집장 판정 2026-08-14 저녁 "안 이뻐" · 아침 발견 3-3의 조정).
 
-                종전엔 빈 홈도 회색으로 **채워진 테두리 상자**였다. 그래서 진입 첫 화면
-                (아직 0개)에는 보기 카드 바로 위에 내용 없는 둥근 사각형 다섯이 362×58px를
-                차지하고 섰다 — 카드와 같은 언어(둥근 모서리·테두리·채움)에 48px 높이라
-                **손가락에게는 눌러도 되는 물건**이었다. 정작 누를 수 있는 것은 아래 카드뿐이다.
+                아침 판정은 "빈 홈은 상자가 아니라 점"이었다. 그 근거는 옳았지만 **전제가 48px
+                상자**였다 — 카드와 같은 언어에 그 크기면 손가락에게는 눌러도 되는 물건이었다.
+                지금은 상자가 32px(폰)이고 그림 칸도 같은 32px이라, 점을 섞으면 한 줄에 시각
+                언어가 **셋**이 된다(그림 사각형 · 색 사각형 · 8px 점). 다섯이 한 물건으로
+                안 읽히고 잔해처럼 보인다 — 그게 "안 이뻐"의 실체다.
 
-                이 줄의 근거는 "글자는 못 읽어도 내 것이 몇 개인지는 센다"인데, **0개일 때는
-                셀 것이 없다.** 그래서 빈 자리는 테두리·채움을 벗고 점 하나로 물러난다.
-                ⚠️ 상자 크기는 **그대로 둔다**(aspect-square / h-8) — 채워질 때 줄 높이가
-                   바뀌면 그게 곧 페이지 넘침이다(이 파일의 설계 제약).
+                그래서 빈 자리도 **같은 사각형**으로 두되, 눌리는 물건으로 안 보이게 채움만
+                아주 옅게 남긴다(테두리 없음 · 그림자 없음 · `muted/40`). 크기가 절반이라
+                아침의 "눌러도 되는 물건" 문제는 다시 생기지 않는다.
+                ⚠️ 상자 크기는 상태와 무관하게 고정 — 채워질 때 줄 높이가 바뀌면 그게 곧 페이지 넘침이다.
               */
               (isSolved || isTarget) && "border border-black/[0.12]",
-              !isSolved && !isTarget && "grid place-items-center",
               /* 🔴 **숨쉬기(맥동)를 뺐다**(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
                  전부 제거). 지금 찾는 자리는 **정지한 옅은 색 채움**으로만 말한다(아래 style). */
             )}
@@ -95,16 +112,9 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
                 ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
                 : isSolved
                   ? "hsl(var(--card))"
-                  : "transparent",
+                  : "hsl(var(--muted) / .4)",
             }}
           >
-            {!isSolved && !isTarget && (
-              /* 자리는 남기되 물건으로 보이지 않게 — 점 하나. 채워지면 위 상자가 살아난다. */
-              <span
-                aria-hidden
-                className={cn("rounded-full bg-muted-foreground/30", dense ? "h-1.5 w-1.5" : "h-2 w-2")}
-              />
-            )}
             {isSolved && (
               <img
                 src={wordArtSrc(w.id)}

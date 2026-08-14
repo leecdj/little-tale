@@ -273,9 +273,31 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
    */
   const collapsed = solved;
 
+  /**
+   * 모은 낱말 다섯 — **자리는 페이지 넓이가 정한다**(아래 두 소비처 주석).
+   * 넓은 페이지 = 스피커 바로 밑 · 세로 폰 = 보기 카드 **아래**(전리품 선반).
+   * ⚠️ 엘리먼트를 한 번만 만들고 자리만 고른다 — 두 벌로 쓰면 한쪽만 고치는 사고가 난다.
+   */
+  const collectedRow = (
+    <CollectedWords
+      words={answers}
+      solvedIds={solvedWordsIn(progress, slotIndex)}
+      activeId={q.answer.id}
+      /* 🔴 납작 모드는 **가로 폰에만** 남는다(편집장 지시 2026-08-14 "데스크탑을 따라해 모바일도").
+         종전 `!roomy`는 세로 폰까지 32px로 눌러 그림칸이 동글이가 됐는데, 세로 폰은 카드 아래에
+         자리가 있다(종전에 비어 있던 121px). 이제 세로 폰도 데스크탑과 **같은 56px 그림칸**이다. */
+      dense={narrow}
+      /* 세로 폰은 여백 0 — 바깥 래퍼가 보기 카드와 **같은 `px-0.5`**를 준다(끝을 맞추는 것이 목적). */
+      className={roomy ? "px-6" : narrow ? "px-3" : undefined}
+    />
+  );
+
   return (
     // 폰은 층간 틈을 한 치수 접는다(편집장 2026-08-07 "버튼과 카드 사이 공간") — 회수한 세로는 flex-1 카드가 먹는다.
-    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "gap-1.5")}>
+    /* 🔴 세로 폰은 `justify-between`(2026-08-14 저녁 — "스페이싱도 잘하고").
+          남는 세로가 바닥에 **한 덩어리로 고여** 있던 것을 세 덩어리(스피커 · 카드 · 선반)
+          사이로 갈라 넣는다. 같은 여백인데 하나는 구멍이고 하나는 리듬이다. */
+    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "gap-1.5 justify-between")}>
       {/*
         🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가
         가장 작고 흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
@@ -346,17 +368,18 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            끝낸 아이가 슬롯 2를 펼치면 **다섯 칸이 이미 꽉 차** 있었다(편집장: "왜 사전에 사진이
            선택되어 있는 거야"). 장마다 빈 다섯 칸에서 시작한다(`solvedWordsIn`).
       */}
-      {!collapsed && (
-        <CollectedWords
-          words={answers}
-          solvedIds={solvedWordsIn(progress, slotIndex)}
-          activeId={q.answer.id}
-          /* 폰(371px)에서는 정사각 다섯 칸이 64px을 먹어 보기 카드를 페이지 밖으로 민다
-             (실측 2026-08-06: 슬롯 1 +90px). 납작 모드는 그 줄을 32px로 접는다. */
-          dense={!roomy}
-          className={roomy ? "px-6" : "px-3"}
-        />
-      )}
+      {/*
+        🔴 **폰에서는 이 줄이 카드 **아래**로 내려간다**(편집장 판정 2026-08-14 저녁).
+           둘이 한 문제였다: 세로 폰은 활동 칸 362px 중 카드가 151px만 써서 **아래 121px이
+           비어 있었고**(편집장 "하단에는 공백이 많고"), 그 빈자리를 아끼느라 이 줄은 32px로
+           눌려 **동글이 다섯 개**로 읽혔다(편집장 "왜 원형으로 조그맣게 나오는거야").
+           빈자리를 이 줄에 주면 둘 다 풀린다 — 줄은 44px 그림칸이 되고, 아래 공백은 사라진다.
+           읽는 순서도 자연스럽다: 스피커(도구) → 카드(놀이) → **모은 낱말(선반)**.
+        ⚠️ 넓은 페이지(데스크탑)는 종전 그대로 위에 둔다 — 거기는 남는 세로가 없고,
+           편집장 판정도 "데스크탑은 꽉 찬 느낌"이었다(따라가야 할 기준이 그쪽이다).
+      */}
+      {/* 가로 폰은 카드가 칸을 꽉 먹으므로(`items-stretch`) 아래에 선반을 놓을 자리가 없다 — 위에 둔다. */}
+      {!collapsed && (roomy || narrow) && collectedRow}
 
       {/*
         보기는 **3개 그대로**다(편집장 판정 2026-08-04 · 배치 B). 4지선다는 4세에게 더 어렵고,
@@ -523,6 +546,11 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         })}
       </ul>
       )}
+
+      {/* 세로 폰의 **전리품 선반** — 카드 아래, 활동 칸 바닥에 붙는다(위 `collectedRow` 주석).
+          `mt-auto`가 남는 세로를 카드와 이 줄 **사이**로 밀어 넣어, 종전에 바닥에 고여 있던
+          121px이 그대로 두 덩어리를 갈라놓는 여백이 된다(새 층을 쌓지 않는다 — 이 페이지의 규율). */}
+      {!collapsed && !roomy && !narrow && <div className="mt-auto shrink-0 px-0.5 pt-1">{collectedRow}</div>}
 
       {solved && (
         /*
