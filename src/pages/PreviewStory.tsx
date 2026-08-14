@@ -233,6 +233,15 @@ const UNLOCK_CELEBRATION_MS = 3800;
  */
 const IMAGE_ARRIVAL_WINDOW_MS = 700;
 
+/**
+ * 책장 한 장이 넘어가는 시간(ms) — `HTMLFlipBook`의 `flippingTime`과 **같은 값이어야 한다**.
+ *
+ * 상수로 뺀 이유: 읽기 위치 바 점프가 "넘김이 끝났는가"를 이 값으로 기다린다
+ * (`handleBarJump`의 도착 확인). 두 곳에 숫자를 따로 적으면 하나를 바꿨을 때 확인 타이머가
+ * 넘김 도중에 터져 **멀쩡한 넘김을 순간이동으로 덮어쓴다.**
+ */
+const FLIPPING_TIME_MS = 780;
+
 /*
  * 해금 차임(사운드 팔레트 ⑨) — **폐지**(편집장 판정 2026-08-05).
  * 이 화면의 소리 층은 **배경음악 하나**로 정리했다. 해금 순간은 컨페티(BookCelebration)와
@@ -256,7 +265,9 @@ const PreviewStory = () => {
   const { toast } = useToast();
   const isMobile = useIsMobile();
   // react-pageflip has incomplete type definitions — minimal interface for the methods we use
-  const flipBookRef = useRef<{ pageFlip: () => { flipPrev: () => void; flipNext: () => void; turnToPage: (page: number) => void; getCurrentPageIndex: () => number } } | null>(null);
+  const flipBookRef = useRef<{ pageFlip: () => { flipPrev: () => void; flipNext: () => void; flip: (page: number) => void; turnToPage: (page: number) => void; getCurrentPageIndex: () => number } } | null>(null);
+  /** 읽기 위치 바 점프의 도착 확인 타이머 — 연속 탭에서 옛 타이머가 남으면 엉뚱한 쪽으로 앉힌다. */
+  const barJumpSettleRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isMountedRef = useRef(true);
   const imageRequestControllersRef = useRef<AbortController[]>([]);
 
@@ -586,6 +597,8 @@ const PreviewStory = () => {
       isMountedRef.current = false;
       imageRequestControllersRef.current.forEach((controller) => controller.abort());
       imageRequestControllersRef.current = [];
+      // 점프 도착 확인 타이머 — 남으면 언마운트된 플립북을 만진다.
+      clearTimeout(barJumpSettleRef.current);
     };
   }, []);
 
@@ -1736,8 +1749,46 @@ const PreviewStory = () => {
     const pf = flipBookRef.current?.pageFlip();
     if (!pf) return;
     const flipIndex = storyPageToFlipIndex(storyPage, mobileSpread);
-    pf.turnToPage(flipIndex);
+    /*
+      🔴 **칸을 눌러도 책은 "넘어간다"**(편집장 보고 2026-08-14 "플로우가 일정하지 않다" · 실측).
+         같은 이동인데 문법이 둘이었다 — 프레임 단위 측정:
+           하단 화살표 → 리프에 transform이 걸리고 **785ms**에 걸쳐 넘어간다
+           읽기 위치 바 탭 → **첫 프레임(17ms)에 이미 도착**. 컷이다.
+         아이 눈에는 "책장을 넘겼다"와 "책이 갑자기 다른 데가 됐다"가 섞인다.
+
+      ⚠️ **라이브러리 `flip(page)`는 쓰지 않는다 — 먼 거리에서 엉뚱한 쪽에 앉는다.**
+         브라우저 실측(표지 → 14쪽): 애니메이션은 목표 리프(28·29)를 보여주는데 넘김이 끝나면
+         **이웃 펼침(2·3)으로 앉았다.** `Flip.flipToPage`가 `setCurrentSpreadIndex(next-1)`로
+         내부 인덱스만 옮기고 렌더 상태는 안 따라오기 때문이다(게다가 예외를 빈 catch로 삼킨다).
+         그대로 두면 780ms 넘김 뒤 **161ms 동안 틀린 쪽**이 보였다가 스냅한다 — 컷보다 나쁘다.
+
+      → 우리가 직접 조립한다: **목표 바로 앞 펼침으로 즉시 앉힌 뒤 한 장 넘긴다.**
+         즉시 이동은 넘김이 시작되기 전 한 프레임이라 눈에 남지 않고, 착지는 `flipNext`가
+         책임지므로 라이브러리의 정상 경로만 탄다(화살표와 **같은 경로** = 같은 문법).
+         목적지가 멀어도 넘김은 한 번이다 — 17장을 17번 넘기지 않는다.
+    */
+    const step = mobileSpread ? 1 : 2;              // 한 펼침이 몇 리프인가
+    const current = pf.getCurrentPageIndex();
+    if (flipIndex > current) {
+      pf.turnToPage(Math.max(0, flipIndex - step));
+      pf.flipNext();
+    } else if (flipIndex < current) {
+      pf.turnToPage(flipIndex + step);
+      pf.flipPrev();
+    } else {
+      pf.turnToPage(flipIndex);                     // 같은 쪽 = 넘길 것이 없다
+    }
     setCurrentPage(flipIndex);
+    /*
+      도착 확인 — 넘김이 어떤 이유로든(라이브러리 예외·중간에 다른 탭) 목표에 못 닿으면
+      조용히 앉힌다. 탭이 아무 일도 안 한 것처럼 보이는 쪽이 순간이동보다 나쁘다.
+    */
+    clearTimeout(barJumpSettleRef.current);
+    barJumpSettleRef.current = setTimeout(() => {
+      const now = flipBookRef.current?.pageFlip();
+      if (!now) return;
+      if (now.getCurrentPageIndex() !== flipIndex) now.turnToPage(flipIndex);
+    }, FLIPPING_TIME_MS + 140);
   }, [mobileSpread]);
 
   /**
@@ -2732,11 +2783,23 @@ const PreviewStory = () => {
     };
 
     measure(true);
-    const onResize = () => measure(false);
+    /**
+     * ⚠️ **창 크기 조절은 가라앉은 뒤에 잰다**(2026-08-14 · remount 축이 치수로 바뀌면서 필요해졌다).
+     *    치수가 곧 `flipRemountKey`라 resize 이벤트마다 재면 드래그 한 번에 플립북이 수십 번
+     *    다시 선다. 폰 경로는 `measureMobile`이 "폭 40px 이상 변화"로 이미 걸러지고, 여기서
+     *    막는 것은 데스크탑 드래그다. 회전(`orientationchange`)은 **즉시** 잰다 — 그건 한 번
+     *    일어나는 사건이고, 늦으면 회전 크래시 방어(key 교체)가 늦어진다.
+     */
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const onResize = () => {
+      clearTimeout(settle);
+      settle = setTimeout(() => measure(false), 140);
+    };
     const onOrientation = () => measure(true);
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", onOrientation);
     return () => {
+      clearTimeout(settle);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onOrientation);
     };
@@ -2804,11 +2867,28 @@ const PreviewStory = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage]);
 
-  // remount(모드 전환·컨트롤 토글) 순간에만 재계산 → 그 위치부터 이어 읽기.
-  // react-pageflip은 init 시점 치수만 쓰므로 크기를 바꾸려면 remount가 필수다.
+  /**
+   * 플립북을 **다시 세워야 하는 이유**를 한 문자열로 모은다 — `key`와 `startPage`가 같은
+   * 값을 봐야 "다시 세울 때마다 읽던 자리로" 계약이 어긋나지 않는다.
+   *
+   * 🔴 **`controlsHidden`을 뺐다**(편집장 보고 2026-08-14 "크기가 바뀌는 게 이상하다" · 실측).
+   *    그 플래그는 "컨트롤을 숨기면 예산이 남아 책이 커진다"는 전제로 key에 들어 있었는데,
+   *    `computeSquareFlipDims`에서 `shortChromePx`는 **`vh < 520`일 때만** 쓰인다. 즉 보통
+   *    데스크탑(vh≥520)에서는 토글해도 치수가 1px도 안 바뀌고 **remount만** 일어났다 —
+   *    브라우저 실측(1200×697): 1152×576 → (한 프레임 책이 사라짐) → 1152×576.
+   *    이득 0에 깜빡임 1회다.
+   *
+   * 🔴 대신 **실제 치수**를 넣는다. 그래야
+   *      ① 폰에서 컨트롤을 숨겨 책이 커지는 경로는 그대로 살고(치수가 실제로 바뀐다),
+   *      ② 창 크기를 바꿨을 때 겉 하드커버만 커지고 **속 페이지는 옛 치수로 남던 것**도 같이
+   *         고쳐진다(react-pageflip은 init 시점 치수만 쓴다 — 그래서 remount가 유일한 길이다).
+   */
+  const flipRemountKey = `${mobileSpread ? "spread" : "double"}-${bookWidth}x${bookHeight}-${hasAppendix ? "apx" : "noapx"}`;
+  // remount 순간에만 재계산 → 그 위치부터 이어 읽기.
   const remountStartPage = useMemo(
     () => Math.max(0, storyPageToFlipIndex(lastStoryPageRef.current, mobileSpread)),
-    [mobileSpread, controlsHidden],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [flipRemountKey],
   );
 
   const imageProgress = useMemo(
@@ -3171,7 +3251,9 @@ const PreviewStory = () => {
                      hasAppendix가 false→true로 바뀌며 자식이 44→54개로 **늘어난다**. key에
                      안 넣으면 위 회전 크래시와 똑같은 insertBefore NotFoundError가 난다
                      (브라우저 실측으로 재현했다 — 테스트는 못 잡는 종류). */
-                  key={`${mobileSpread ? "spread" : "double"}-${controlsHidden ? "clean" : "full"}-${hasAppendix ? "apx" : "noapx"}`}
+                  /* 무엇이 remount를 부르는지는 `flipRemountKey` 한 곳에 모았다(그 주석 참조) —
+                     `startPage`가 같은 값을 봐야 "다시 세울 때마다 읽던 자리로"가 어긋나지 않는다. */
+                  key={flipRemountKey}
                   ref={flipBookRef}
                   width={bookWidth}
                   height={bookHeight}
@@ -3190,7 +3272,7 @@ const PreviewStory = () => {
                   style={{}}
                   startPage={remountStartPage}
                   drawShadow={true}
-                  flippingTime={780}
+                  flippingTime={FLIPPING_TIME_MS}
                   usePortrait={isMobile}
                   startZIndex={0}
                   autoSize={false}
