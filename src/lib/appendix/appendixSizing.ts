@@ -31,7 +31,10 @@ export function wordArtReward(opts: { roomy: boolean; narrow: boolean }): string
  */
 export function wordArtRewardMax(opts: { roomy: boolean; narrow: boolean }): string {
   if (opts.narrow) return "max-h-11";
-  return opts.roomy ? "max-h-24" : "max-h-32";
+  /* 🔴 넓은 페이지는 **종전 128px 그대로**다(편집장 지시 2026-08-14 밤 "데스크탑은 기존 유지").
+     슬롯 1과 값을 맞추려고 96px로 내렸던 것은 지시받지 않은 확장이었다 — 되돌린다.
+     즉 "보상은 한 크기"라는 통일은 **세로 폰에서만** 성립한다. */
+  return "max-h-32";
 }
 
 /** ② 줄 — 다섯이 한 줄에 서는 자리. 선반과 슬롯 4 카드가 같은 물건으로 보이게 한다. */

@@ -295,6 +295,16 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
    * 넓은 페이지 = 스피커 바로 밑 · 세로 폰 = 보기 카드 **아래**(전리품 선반).
    * ⚠️ 엘리먼트를 한 번만 만들고 자리만 고른다 — 두 벌로 쓰면 한쪽만 고치는 사고가 난다.
    */
+  /** 카드 아래 선반용 — 남는 세로만큼만 쓴다(상한 56px). 자리 배치는 아래 소비처 주석. */
+  const collectedRowFluid = (
+    <CollectedWords
+      words={answers}
+      solvedIds={solvedWordsIn(progress, slotIndex)}
+      activeId={q.answer.id}
+      fluid
+    />
+  );
+
   const collectedRow = (
     <CollectedWords
       words={answers}
@@ -321,7 +331,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
       계산: 46(스피커) + 32 + 151(카드) + 32 + 56(선반) = 317 < 362(활동 칸) — 넘침 0.
       ⚠️ 그래서 선반의 `mt-auto`도 없앴다 — 바닥에 못 박으면 이 균등 간격이 다시 깨진다.
     */
-    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "justify-center gap-8")}>
+    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "justify-center gap-5")}>
       {/*
         🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가
         가장 작고 흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
@@ -598,10 +608,13 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
       </ul>
       )}
 
-      {/* 세로 폰의 **전리품 선반** — 카드 아래, 활동 칸 바닥에 붙는다(위 `collectedRow` 주석).
-          `mt-auto`가 남는 세로를 카드와 이 줄 **사이**로 밀어 넣어, 종전에 바닥에 고여 있던
-          121px이 그대로 두 덩어리를 갈라놓는 여백이 된다(새 층을 쌓지 않는다 — 이 페이지의 규율). */}
-      {!collapsed && !roomy && !narrow && <div className="shrink-0 px-0.5">{collectedRow}</div>}
+      {/* 세로 폰의 **전리품 선반** — 카드 아래, 활동 칸 바닥에 선다(위 `collectedRowFluid` 주석).
+          ⚠️ **줄어들 수 있는 칸**이다(`shrink-0` 아님 · 2026-08-14 밤 넘침 사고). 페이지가 짧으면
+             (작은 창 실측 362×434) 고정 56px 선반이 활동 칸을 **41px 뚫었다** — 세로가 모자랄 때
+             가장 먼저 양보해야 하는 것이 이 줄이다(놀이판은 못 줄인다). 상한 56은 `fluid`가 지킨다. */}
+      {!collapsed && !roomy && !narrow && (
+        <div className="min-h-0 shrink basis-14 px-0.5">{collectedRowFluid}</div>
+      )}
 
       {solved && (
         /*

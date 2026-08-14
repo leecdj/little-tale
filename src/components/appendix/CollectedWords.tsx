@@ -17,6 +17,15 @@ export interface CollectedWordsProps {
    * `ParentTalkCard`의 compact(h-7)와 같은 종류의 선택이다.
    */
   dense?: boolean;
+  /**
+   * **줄이 받은 세로만큼만 쓴다** — 56px은 상한이 된다(2026-08-14 밤).
+   *
+   * 세로 폰에서 이 줄을 카드 아래 선반으로 내리면서 56px 고정을 줬는데, 창이 작아 페이지가
+   * 짧아지면(실측 362×434) 활동 칸 269px에 내용 310px이 들어가 **41px이 뚫렸다.**
+   * 세로 예산은 페이지마다 다른데 숫자만 고정이면 언젠가 반드시 넘친다 — 그래서 상한만 정하고
+   * 남는 만큼 줄어들게 한다. 소비처는 이 줄을 `shrink` 가능한 칸에 넣어야 한다.
+   */
+  fluid?: boolean;
   className?: string;
 }
 
@@ -38,7 +47,7 @@ export interface CollectedWordsProps {
  * 2026-08-06, 채움 강도 언어). 움직이지 않는다 — 맥동은 2026-08-06에 부록 전체에서
  * 걷어냈다(결정 1-B).
  */
-export function CollectedWords({ words, solvedIds, activeId, dense = false, className }: CollectedWordsProps) {
+export function CollectedWords({ words, solvedIds, activeId, dense = false, fluid = false, className }: CollectedWordsProps) {
   const solved = new Set(solvedIds);
   const five = words.slice(0, 5);
   if (five.length === 0) return null;
@@ -58,7 +67,18 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
          이 줄만 폭이 좁아 아래 보기 카드와 **왼쪽·오른쪽 끝이 어긋난다**(실측: 카드 x=122 대
          선반 x=195). 같은 세로선을 공유해야 두 덩어리가 한 판으로 읽힌다.
          ⚠️ 가로 폰(dense)은 줄이 짧아 벌리면 헐거우므로 종전대로 모은다. */
-      className={cn("flex shrink-0 items-center", dense ? "justify-center gap-2" : "justify-between", className)}
+      /*
+        🔴 **데스크탑은 종전 그대로다**(편집장 지시 2026-08-14 밤 "데스크탑은 안 바꿔도 돼,
+           기존 유지해"). 아래 flex 배치·`justify-between`·사각 빈칸은 전부 **세로 폰의
+           "안 이뻐" 판정에 대한 처방**이었는데, 내가 그것을 전 화면으로 넓혔다 —
+           지시받지 않은 확장이었다. 폰(`dense`·`fluid`)에만 남기고 넓은 페이지는 격자로 되돌린다.
+      */
+      className={cn(
+        dense || fluid
+          ? cn("flex items-center", fluid ? "h-full min-h-0" : "shrink-0", dense ? "justify-center gap-2" : "justify-between")
+          : "grid shrink-0 grid-cols-5 items-center gap-1.5",
+        className,
+      )}
     >
       {five.map((w, i) => {
         const isSolved = solved.has(w.id);
@@ -77,7 +97,9 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
               /* 🔴 반경을 낮췄다(2026-08-14 저녁 — 편집장 "선택된 카드가 왜 원형으로 조그맣게").
                  `rounded-xl`(12px)은 32px 물건에서 반경이 변의 38%라 **사각형이 아니라 동글이**로
                  읽힌다. 8px면 같은 크기에서 카드로 읽힌다 — 아래 보기 카드와 같은 언어다. */
-              "relative overflow-hidden rounded-lg transition-all duration-300 ease-out",
+              "relative overflow-hidden transition-all duration-300 ease-out",
+              /* 반경도 폰만 낮춘다 — 데스크탑은 칸이 커서 `rounded-xl`이 동글이로 안 읽힌다(원복). */
+              dense || fluid ? "rounded-lg" : "rounded-xl",
               /*
                 🔴 **납작 모드도 정사각이다**(편집장 보고 2026-08-14 · 실측). 종전 `h-8`은 높이만
                    정하고 폭은 격자 칸(67px)을 다 먹어 **2.09:1 가로 상자**가 됐는데, 낱말 그림은
@@ -87,8 +109,14 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
                    세로 예산(폰에서 보기 카드를 페이지 밖으로 밀던 그 32px)은 한 픽셀도 안 늘어난다.
               */
               /* 치수는 **체계에서 고른다**(`appendixSizing.ts` ② 줄) — 여기서 숫자를 정하면
-                 슬롯 4 낱말 카드와 또 어긋난다(56 대 61이 그렇게 생겼다). */
-              wordArtRow({ narrow: dense }),
+                 슬롯 4 낱말 카드와 또 어긋난다(56 대 61이 그렇게 생겼다).
+                 🔴 `fluid`면 **줄어들 수 있다**(2026-08-14 밤 · 넘침 사고): 56px을 상한으로만 쓰고
+                    실제 높이는 줄이 받은 만큼이다. 고정 56은 짧은 페이지(작은 창)에서 41px을
+                    뚫었다 — 세로는 페이지마다 다른데 숫자만 고정이면 언젠가 반드시 넘친다. */
+              fluid ? "h-full w-auto max-h-14 min-h-[1.75rem] aspect-square"
+                : dense ? wordArtRow({ narrow: true })
+                /* 데스크탑 원복 — 칸 폭이 크기를 정한다(격자 한 칸 ≈72px). 숫자를 박지 않는다. */
+                : "aspect-square",
               /*
                 🔴 **다섯이 한 언어로 선다**(편집장 판정 2026-08-14 저녁 "안 이뻐" · 아침 발견 3-3의 조정).
 
@@ -104,6 +132,8 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
                 ⚠️ 상자 크기는 상태와 무관하게 고정 — 채워질 때 줄 높이가 바뀌면 그게 곧 페이지 넘침이다.
               */
               (isSolved || isTarget) && "border border-black/[0.12]",
+              /* 데스크탑 원복 — 빈 자리는 점 하나로 물러난다(아침 발견 3-3). 폰만 사각형이다. */
+              !dense && !fluid && !isSolved && !isTarget && "grid place-items-center",
               /* 🔴 **숨쉬기(맥동)를 뺐다**(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
                  전부 제거). 지금 찾는 자리는 **정지한 옅은 색 채움**으로만 말한다(아래 style). */
             )}
@@ -112,9 +142,13 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
                 ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
                 : isSolved
                   ? "hsl(var(--card))"
-                  : "hsl(var(--muted) / .4)",
+                  : dense || fluid ? "hsl(var(--muted) / .4)" : "transparent",
             }}
           >
+            {!dense && !fluid && !isSolved && !isTarget && (
+              /* 데스크탑 빈 자리 — 점 하나(원복). */
+              <span aria-hidden className="h-2 w-2 rounded-full bg-muted-foreground/30" />
+            )}
             {isSolved && (
               <img
                 src={wordArtSrc(w.id)}
