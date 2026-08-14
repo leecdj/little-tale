@@ -26,18 +26,21 @@ import {
   DEMO_BEAT,
   DEMO_BEAT_PADS,
   DEMO_BLUR_PX,
+  DEMO_CAPTION_SCRIM,
   DEMO_COPY,
+  DEMO_HANDOFF,
   DEMO_PUSH,
   DEMO_DIM,
   DEMO_FLOOR_H,
   DEMO_MS,
   DEMO_SWEEP,
-  DEMO_TARGET_POS,
+  DEMO_TAP_POS,
   demoBeatHeroAt,
   demoPushAt,
   demoBeatLightAt,
   demoLeafPull,
   demoSweepX,
+  demoTapIndex,
   demoTapTarget,
   cycleAt,
   demoFrame,
@@ -139,11 +142,17 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const { dim, act } = demoFrame(t);
+  const { dim, act, handoff } = demoFrame(t);
   const cycle = cycleAt(act, gesture);
   const hopY = demoHopY(cycle);
   const tapCue = demoTapCue(cycle);
   const obstacleX = demoObstacleX(cycle);
+  const tapIndex = demoTapIndex(act);
+  /**
+   * 연기 중에는 **중계**, 걷히는 동안에만 **지시**(`DEMO_HANDOFF`).
+   * 명령이 통하지 않는 창에서 명령하지 않는다 — 근거는 introDemo.DEMO_COPY 주석(발견 2-2).
+   */
+  const line = handoff ? DEMO_HANDOFF : DEMO_COPY[gesture];
 
   // ── 효과음(편집장 선택 ③ "효과음만") — 파문이 뜰 때 톡, 발이 뜰 때 폴짝 ──
   useEffect(() => {
@@ -172,7 +181,10 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
       style={{
         // 정지한 판을 **배경으로 밀어낸다.** 어둡게만 하면 원본 주인공과 시연 사본이 둘 다
         // 어두워질 뿐 분리가 안 되고, 아이 눈에는 주인공이 둘로 보인다(introDemo.DEMO_BLUR_PX 주석).
-        background: `hsl(222 40% 6% / ${dim})`,
+        backgroundColor: `hsl(222 40% 6% / ${dim})`,
+        /* 자막 어둠 띠 — 밝은 세상에서 흰 자막이 흙길에 녹지 않게(introDemo.DEMO_CAPTION_SCRIM).
+           ⚠️ `dim`에 비례한다 — 상수로 굳히면 시연이 걷힐 때 띠만 남는다. */
+        backgroundImage: `linear-gradient(to top, hsl(222 40% 6% / ${dim * DEMO_CAPTION_SCRIM.bottom}) 0%, hsl(222 40% 6% / ${dim * DEMO_CAPTION_SCRIM.mid}) 13%, transparent ${DEMO_CAPTION_SCRIM.topPct}%)`,
         backdropFilter: `blur(${DEMO_BLUR_PX * (dim / DEMO_DIM)}px)`,
         WebkitBackdropFilter: `blur(${DEMO_BLUR_PX * (dim / DEMO_DIM)}px)`,
       }}
@@ -237,36 +249,53 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
         </>
       )}
 
-      {/* ── tap — 목표물을 톡 하면 **반응해서 쏙 사라진다** (sparkle·echo·catch·lure) ── */}
+      {/* ── tap — 목표물 **셋을 차례로** 톡 하면 하나씩 쏙 사라진다 (sparkle·echo·catch·lure) ──
+           ⚠️ 1차는 가운데 목표물 **하나**였다. 그런데 이 넷은 판에 여러 개가 있고 echo는
+              순서까지 요구한다 — 시연이 걷히면 아이가 배운 그 자리가 비어 있었다
+              (실측 2026-08-14 · 발견 2-1). 근거·왜 게임별 분기가 아닌지 = introDemo.DEMO_TAP_POS. ── */}
       {gesture === "tap" && act > 0 && (
         <>
-          <div
-            data-fx="intro-demo-target"
-            className="pointer-events-none absolute z-10"
-            style={{
-              left: `${DEMO_TARGET_POS.x}%`,
-              bottom: `${DEMO_TARGET_POS.y}%`,
-              width: "16%",
-              aspectRatio: "1",
-              transform: `translate(-50%, 50%) scale(${demoTapTarget(cycle).scale})`,
-              opacity: demoTapTarget(cycle).opacity,
-              filter: "drop-shadow(0 0 10px hsl(48 100% 72% / 0.9))",
-            }}
-          >
-            {firstTarget ? (
-              <img src={firstTarget.src} alt="" draggable={false} className="h-full w-full object-contain" />
-            ) : (
-              // 스프라이트가 없는 게임(sparkle)은 게임이 그리는 것과 같은 빛 방울로
-              <span className="block h-full w-full rounded-full" style={{ background: GLOW_ORB }} />
-            )}
-          </div>
+          {DEMO_TAP_POS.map((pos, i) => {
+            /* 이미 지나간 것은 없다 · 지금 것은 톡 맞아 쏙 · 아직인 것은 판 위에 그대로 있다.
+               "그대로 있는 것"이 보여야 **여러 개를 차례로**가 읽힌다(하나만 두면 1차와 같아진다). */
+            const state = i < tapIndex ? "gone" : i === tapIndex ? "now" : "wait";
+            if (state === "gone") return null;
+            const pop = state === "now" ? demoTapTarget(cycle) : { scale: 1, opacity: 1 };
+            const sprite = art[targetKeys[i % Math.max(1, targetKeys.length)]] ?? firstTarget;
+            return (
+              <div
+                key={i}
+                data-fx="intro-demo-target"
+                data-tap-state={state}
+                className="pointer-events-none absolute z-10"
+                style={{
+                  left: `${pos.x}%`,
+                  bottom: `${pos.y}%`,
+                  width: "16%",
+                  aspectRatio: "1",
+                  transform: `translate(-50%, 50%) scale(${pop.scale})`,
+                  opacity: pop.opacity,
+                  /* 후광은 **지금 것에만** — 셋이 다 빛나면 어느 것을 톡 하는지가 사라진다.
+                     아직인 것은 판의 물건답게 조용히 서 있는다(움직이는 것은 여전히 둘까지). */
+                  filter: state === "now" ? "drop-shadow(0 0 10px hsl(48 100% 72% / 0.9))" : undefined,
+                }}
+              >
+                {sprite ? (
+                  <img src={sprite.src} alt="" draggable={false} className="h-full w-full object-contain" />
+                ) : (
+                  // 스프라이트가 없는 게임(sparkle)은 게임이 그리는 것과 같은 빛 방울로
+                  <span className="block h-full w-full rounded-full" style={{ background: GLOW_ORB }} />
+                )}
+              </div>
+            );
+          })}
           {tapCue > 0 && (
             <span
               data-fx="intro-demo-tap"
               className="pointer-events-none absolute z-20 rounded-full"
               style={{
-                left: `${DEMO_TARGET_POS.x}%`,
-                bottom: `${DEMO_TARGET_POS.y}%`,
+                left: `${DEMO_TAP_POS[tapIndex].x}%`,
+                bottom: `${DEMO_TAP_POS[tapIndex].y}%`,
                 width: `${10 + tapCue * 18}%`,
                 aspectRatio: "1",
                 transform: "translate(-50%, 50%)",
@@ -456,25 +485,43 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
         </>
       )}
 
-      {/* ── 한 줄 문구 (편집장 2026-08-13) ──
+      {/* ── 한 줄 문구 (편집장 2026-08-13, 마감 재작업 2026-08-14) ──
            ⚠️ 이건 **보조 채널**이다 — 4~8세는 상당수가 못 읽는다. 규칙은 위 장면이 가르치고
-              여기는 읽는 아이·옆의 부모에게 얹는 것이다(introDemo.DEMO_COPY 주석). */}
-      {act > 0 && DEMO_COPY[gesture] && (
+              여기는 읽는 아이·옆의 부모에게 얹는 것이다(introDemo.DEMO_COPY 주석).
+
+           ## 🔴 알약(배지)을 걷었다 — 편집장 "배지라서 이상해"(2026-08-14)
+           종전 문구는 `paper/0.92` 알약 + 그림자였다. 그런데 같은 화면의 **「건너뛰기」가
+           똑같은 종이 알약 + 그림자**다(`SkipButton`). 화면에 종이 알약이 둘인데 하나만
+           버튼이라, 문구가 "누르면 되는 것"처럼 보였다 — 취향이 아니라 **언어 충돌**이다.
+           게다가 이 화면에서 유일하게 누를 수 있는 물건은 출구 하나뿐이라, 문구를 버튼처럼
+           칠하는 것은 아이를 그쪽으로 미는 일이 된다.
+
+           대신 **자막**으로 간다: 상자 없이 큰 글자 + 어두운 후광. 시연은 세상을 이미
+           `DEMO_DIM`(0.46)으로 눌러 두므로 밝은 글자가 21종 배경 전부에서 읽힌다 —
+           알약이 하던 "바탕에서 띄우기"를 어둠이 이미 하고 있다.
+           ⚠️ 후광은 hsl 리터럴이다 — 이 레이어는 게임 세상 위(토큰 배경 밖)라 파일 전체가
+              같은 방식으로 hsl을 직접 쓴다(위 파문·후광 전부). 색 토큰이 아니라 그림자다. */}
+      {act > 0 && line && (
         <div
           data-fx="intro-demo-copy"
-          className="pointer-events-none absolute inset-x-0 bottom-[7%] flex justify-center px-6"
+          data-role={handoff ? "handoff" : "narrate"}
+          /* 위치: bottom 7% → 13%. 7%는 폰에서 홈 인디케이터 띠와 겹쳐(844px 기준 59px)
+             화면 밖으로 흘러내리는 것처럼 보였다. 13%는 장면 최하단(dodge 지면 20%)보다는
+             아래, 시스템 제스처 영역보다는 위다 — 어느 장면과도 안 겹친다(장면 대역 20~76%). */
+          className="pointer-events-none absolute inset-x-0 bottom-[13%] flex justify-center px-6"
           // 장면이 다 뜬 뒤에 따라 들어온다 — 글자가 먼저 뜨면 눈이 그리로 먼저 간다
           style={{ opacity: Math.min(1, act * 4) }}
         >
           <span
-            className="rounded-full px-5 py-2 text-lg font-extrabold sm:text-xl"
+            className="text-center text-2xl font-extrabold leading-tight break-keep sm:text-3xl"
             style={{
-              background: "hsl(var(--paper) / 0.92)",
-              color: "hsl(var(--ink))",
-              boxShadow: "0 4px 18px hsl(222 40% 6% / 0.35)",
+              color: "hsl(var(--paper))",
+              // 후광 3겹 — 밝은 세상(소풍 언덕)에서도 글자가 배경에 안 녹는다
+              textShadow:
+                "0 2px 10px hsl(222 40% 6% / 0.85), 0 0 26px hsl(222 40% 6% / 0.7), 0 1px 2px hsl(222 40% 6% / 0.9)",
             }}
           >
-            {DEMO_COPY[gesture]}
+            {line}
           </span>
         </div>
       )}

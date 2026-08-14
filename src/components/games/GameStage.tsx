@@ -613,6 +613,19 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     <div
       // [계측] 첫 조작 관측 — 캡처 단계라 게임의 stopPropagation을 우회한다. 규칙은 안 건드린다.
       onPointerDownCapture={noteFirstInput}
+      /**
+       * [발견 2-3 · 편집장 채택 2026-08-14] 시연 구간 표식.
+       *
+       * 시연은 세상을 `DEMO_DIM`(0.46) + 블러로 눌러 시선을 붙드는데, 「건너뛰기」 배지는
+       * `z-40`이고 시연 오버레이는 `z-30`이라 **출구만 안 눌렸다** — 어두운 동굴 실측에서
+       * 화면 최고 명도 요소가 우상단 흰 배지였다(2026-08-14). 스포트라이트를 만들어 놓고
+       * 그 안에서 제일 밝은 것이 나가는 문이면 시연이 자기 목적을 스스로 깬다.
+       *
+       * 배지를 또렷하게 유지한 판정(실사용자는 아이가 아니라 부모 — `SkipButton` 주석)은
+       * **플레이 구간**의 것이라 그대로 산다. 여기서 표식만 내리고, 어떻게 눌릴지는
+       * `SkipButton`이 자기 파일에서 정한다(배지 마감은 그 파일이 단일 소유).
+       */
+      data-demo={phase === "demo" ? "on" : "off"}
       className={`flex h-full w-full flex-col${swallowed || reduced ? " bg-[hsl(var(--peach))]" : ""}`}
     >
       <div className="relative flex-1">
