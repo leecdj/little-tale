@@ -469,33 +469,62 @@ const BookObject = ({ coverImageUrl, title }: { coverImageUrl?: string; title: s
   const [coverFailed, setCoverFailed] = useState(false);
   const showCover = Boolean(coverImageUrl) && !coverFailed;
   return (
-    <span className="relative block h-full w-full drop-shadow-[0_10px_18px_hsl(var(--foreground)/0.28)]">
-      {/* 책배 — 표지 아래 깔린 종이 뭉치. translate로 어긋나게 두어 오른쪽·아래 단면만 보인다. */}
+    <span className="relative block h-full w-full drop-shadow-[0_12px_20px_hsl(var(--foreground)/0.22)]">
+      {/* 책배 — 표지 아래 깔린 종이 뭉치. translate로 어긋나게 두어 오른쪽·아래 단면만 보인다.
+          줄무늬는 3px 주기 중 1px만 잉크 8% — 더 진하면 "빗금 무늬"로 보이고 종이가 아니게 된다. */}
       <span
         aria-hidden
-        className="absolute inset-0 translate-x-[6px] translate-y-[6px] rounded-[3px_10px_10px_3px] bg-paper"
+        className="absolute inset-0 translate-x-[7px] translate-y-[7px] rounded-[3px_13px_13px_3px] bg-paper
+          shadow-[0_1px_2px_hsl(var(--foreground)/0.10)]"
         style={{
           backgroundImage:
-            "repeating-linear-gradient(to bottom, hsl(var(--paper)) 0 2px, hsl(var(--ink)/0.12) 2px 3px)",
+            "repeating-linear-gradient(to bottom, hsl(var(--paper)) 0 2px, hsl(var(--ink)/0.08) 2px 3px)",
         }}
       />
       {/* 앞표지 */}
       <span
-        className="relative flex h-full w-full flex-col gap-1 rounded-[4px_12px_12px_4px] border-2 border-[hsl(var(--gold)/0.9)]
-          bg-[linear-gradient(150deg,hsl(var(--peach)),hsl(var(--primary)))] p-2 pl-[13%]
-          shadow-[inset_0_0_0_3px_hsl(var(--gold)/0.35)]"
+        className="relative flex h-full w-full flex-col rounded-[3px_14px_14px_3px] border border-[hsl(var(--gold)/0.6)]
+          bg-paper p-[7%] pl-[15%]
+          shadow-[inset_0_0_0_1px_hsl(var(--gold)/0.28),inset_0_1px_0_hsl(0_0%_100%/0.5)]"
       >
-        {/* 책등 — 표지보다 어둡게 눌러 접힘을 만들고, 금색 밴드 2줄로 장정을 흉내낸다. */}
+        {/* 보드 색면 — 종이 위에 얹은 **반투명** 물감이다.
+            🔴 [편집장 2026-08-14 "주황색 지금 너무 색이 진해"] 종전엔 peach→primary를 100%로 깔아
+            책 둘레 하드커버 보드(코랄 25~30%)보다 훨씬 진했다. 같은 책의 보드와 표지가 다른 채도면
+            한 물건으로 안 읽힌다. 종이를 바탕에 두고 그 위에 70/55%로 얹어 **한 계열 안**에 넣는다.
+            ⚠️ Q10 "책 탄생"은 사진 배경 위라 같은 농도면 묻혀서 불투명을 유지한다(그쪽 주석 참조) —
+            형태는 같고 농도만 배경 때문에 갈린다. 형태를 바꿀 때만 두 곳을 함께 고치면 된다. */}
         <span
           aria-hidden
-          className="absolute inset-y-0 left-0 w-[9%] rounded-l-[3px]
-            bg-[linear-gradient(90deg,hsl(var(--primary)),hsl(var(--primary)/0.55)_65%,transparent)]
-            shadow-[inset_-3px_0_6px_-4px_hsl(var(--foreground)/0.55)]"
+          className="pointer-events-none absolute inset-0 rounded-[3px_14px_14px_3px]
+            bg-[linear-gradient(150deg,hsl(var(--peach)/0.70),hsl(var(--primary)/0.55))]"
         />
-        <span aria-hidden className="absolute left-[1.5%] top-[14%] h-px w-[6%] bg-[hsl(var(--gold)/0.8)]" />
-        <span aria-hidden className="absolute left-[1.5%] bottom-[14%] h-px w-[6%] bg-[hsl(var(--gold)/0.8)]" />
+        {/* 판면 광택 — 왼쪽 위에서 빛이 든다. 코팅된 보드지의 결. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-[3px_14px_14px_3px]
+            bg-[linear-gradient(135deg,hsl(0_0%_100%/0.35),transparent_45%)]"
+        />
 
-        <span className="flex-1 overflow-hidden rounded-[2px_5px_5px_2px] border border-[hsl(var(--gold)/0.55)] bg-paper">
+        {/* 책등 — 접힘 그늘 + 금색 이중 밴드 2조. 굵은 한 줄보다 가는 두 줄이 장정처럼 보인다. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 w-[10%] rounded-l-[3px]
+            bg-[linear-gradient(90deg,hsl(var(--primary)/0.42),hsl(var(--primary)/0.16)_58%,transparent)]
+            shadow-[inset_-4px_0_7px_-5px_hsl(var(--foreground)/0.45)]"
+        />
+        {[16, 19, 81, 84].map((top) => (
+          <span
+            key={top}
+            aria-hidden
+            className="pointer-events-none absolute left-[2%] h-px w-[6.5%] bg-[hsl(var(--gold)/0.75)]"
+            style={{ top: `${top}%` }}
+          />
+        ))}
+
+        <span
+          className="relative flex-1 overflow-hidden rounded-[1px_4px_4px_1px] border border-[hsl(var(--gold)/0.45)] bg-paper
+            shadow-[0_1px_3px_hsl(var(--foreground)/0.22)]"
+        >
           {showCover ? (
             <img
               src={coverImageUrl}
@@ -511,9 +540,10 @@ const BookObject = ({ coverImageUrl, title }: { coverImageUrl?: string; title: s
             </span>
           )}
         </span>
-        <span className="flex flex-col gap-1 px-0.5" aria-hidden>
-          <i className="h-0.5 rounded bg-[hsl(var(--gold)/0.75)]" />
-          <i className="h-0.5 w-2/3 rounded bg-[hsl(var(--gold)/0.75)]" />
+        {/* 표제 자리 — 굵은 막대 2개는 자리표시자로 읽혔다. 가운데 정렬한 머리카락선 2줄로 바꾼다. */}
+        <span className="relative mt-[6%] flex flex-col items-center gap-[3px]" aria-hidden>
+          <i className="h-px w-[62%] bg-[hsl(var(--gold)/0.85)]" />
+          <i className="h-px w-[34%] bg-[hsl(var(--gold)/0.6)]" />
         </span>
       </span>
     </span>
@@ -616,18 +646,28 @@ export const BackCover = forwardRef<
 
           {/* 제목 — 왼쪽부터 각인된다. 표지 바이라인과 같은 어휘라 앞뒤가 한 쌍이 된다.
               inline-block 필수: clip-path는 요소 박스를 자르므로 블록이면 줄 전체 폭이 잘린다(표지 [C] 주석). */}
-          <p className="mt-6 text-[17px] font-bold leading-snug text-ink break-keep">
+          {/* 🔴 판권 글자는 **브랜드 온도**로 [편집장 2026-08-14] — 종전 `--ink`(중성 먹색)는
+              이 장의 코랄·금색과 온도가 갈려 "다른 화면의 글"처럼 떠 있었다. 새 색을 만들지 않고
+              이미 있는 따뜻한 두 잉크를 쓴다:
+               · 제목 = `--hero-ink`(18 72% 16%) — 히어로 CTA가 primary 위에서 쓰는 브랜드 잉크
+               · 나머지 = `--book-dialogue`(14 48% 36%) — **책 본문 대사**가 쓰는 색이라 같은 책의 목소리다
+              🔴 **불투명도를 안 쓴다.** 이 지면은 종이가 아니라 peach 워시가 얹힌 지면(≈#FBE9DE)이라
+              반투명이 곧바로 대비를 깎는다 — `/70`이면 10px에서 3.3:1로 AA(4.5:1) 미달이다(계산 근거:
+              워시 합성값 위 실효색). 전강도로 두면 12.4:1(hero-ink) · 6.1:1(book-dialogue)로 넉넉하다.
+              위계는 불투명도가 아니라 **크기와 자간**이 만든다. 특히 AI 고지는 법정 표시라 흐리면 안 된다
+              (종전 `text-ink/45`는 이 기준으로 이미 미달이었다 — 이번에 같이 고친다). */}
+          <p className="mt-6 text-[17px] font-bold leading-snug text-hero-ink break-keep">
             <span className="inline-block animate-write-in [animation-delay:0.7s] motion-reduce:animate-none">
               {title}
             </span>
           </p>
-          <p className="mt-1 text-[12px] text-ink/65">{coverByline(author)}</p>
+          <p className="mt-1 text-[12px] font-medium text-book-dialogue">{coverByline(author)}</p>
 
           <span
             className="mt-3 block h-px w-14 bg-gold/70 animate-write-in [animation-delay:0.25s] motion-reduce:animate-none"
             aria-hidden
           />
-          <p className="mt-2.5 text-[10px] tracking-[0.14em] text-ink/50">리틀테일</p>
+          <p className="mt-2.5 text-[10px] tracking-[0.14em] text-book-dialogue">리틀테일</p>
 
           {/* [AI기본법 2026-01-22 시행 · CPL-P0-005] 생성형 AI 결과물임을 사람이 인식할 수 있게 표시한다.
               종전엔 제품 어디에도 이 고지가 **0건**이었다(처리방침 본문에만 1회 언급).
@@ -639,7 +679,7 @@ export const BackCover = forwardRef<
 
               ⚠️ 문구를 아이가 읽을 수 있는 말로 쓰되 사실을 흐리지 않는다 — "AI가 그렸어요"는
               참이고, "함께 만들었어요"는 아이의 기여를 지우지 않는다. 둘 다 필요하다. */}
-          <p className="mt-4 text-[10px] leading-relaxed text-ink/45 break-keep">
+          <p className="mt-4 text-[10px] leading-relaxed text-book-dialogue break-keep">
             글과 그림은 {author}의 이야기를 바탕으로 AI가 만들었어요.
           </p>
         </div>
