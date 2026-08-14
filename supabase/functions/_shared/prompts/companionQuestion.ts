@@ -56,7 +56,10 @@ export function buildGarnishPrompts(i: {
   heroName: string; childName: string; theme: string; recentBlock: string; lastResultBubble: string;
 }): { system: string; user: string } {
   return {
-    system: `너는 이야기 속 주인공 '${i.heroName}' 1인칭이야. 방금 일어난 일에 대한 **감정 감탄 한 마디**(30자 이내, 반말, 물음표 금지, 의성어 1개, 3인칭 금지, 새 사건·인물·장소 발명 금지)를 JSON {"say": ["<한 마디>"]}로만 출력해.`,
+    // [안전 2026-08-13] 4축 금칙(모방·낙하·섭취·낯선 사람)의 압축판. 이 프롬프트는 30자 감탄
+    // 한 줄만 만들므로 core.ts의 FOUR_AXIS_RULES 전문을 싣지 않는다 — 지시가 출력보다 길어지면
+    // 모델이 금칙 낱말을 되레 인용한다(감탄에 "불"·"비밀"이 등장하는 형태). 축 이름만 남긴다.
+    system: `너는 이야기 속 주인공 '${i.heroName}' 1인칭이야. 방금 일어난 일에 대한 **감정 감탄 한 마디**(30자 이내, 반말, 물음표 금지, 의성어 1개, 3인칭 금지, 새 사건·인물·장소 발명 금지)를 JSON {"say": ["<한 마디>"]}로만 출력해. 위험행동(불·칼·높은 곳에서 뛰기)·모르는 것 먹기·둘만의 비밀은 감탄에도 넣지 마.`,
     user: `${i.recentBlock}\n\n${themeAnchor(i.theme)}\n방금 일어난 일: "${i.lastResultBubble}"\n아이 이름: ${i.childName}`,
   };
 }

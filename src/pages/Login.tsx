@@ -435,8 +435,23 @@ const Login = () => {
           <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl touch-target">
             <ArrowLeft className="w-4 h-4" />
           </Button>
+          {/*
+            🔴 [BACKLOG 전환 · 실주행 2026-08-03] **헤드라인이 문맥과 어긋났다.**
+            2026-08-03에 아래 BrandFace 문구는 `intent`로 분기시켰는데(⑴~⑷) **이 h1은
+            그대로 남았다** — 채팅 게이트에 막혀 온 사람이 화면 맨 위에서 읽는 첫 단어가
+            여전히 "로그인"이다. 그 사람은 볼 책이 없고 **만들려고** 왔으므로, 화면 제목이
+            "지금 하려던 일"이 아니라 "지금 해야 하는 절차"를 말하고 있는 상태다.
+            `returnTo`가 이미 그 맥락을 들고 있고(`classifyLoginIntent`) 문구 판정에도
+            이미 쓰이고 있으므로, 같은 판정을 제목에도 적용한다.
+
+            ⚠️ `mode === "login"`일 때만 갈린다 — 가입 폼·재설정 폼은 **그 화면이 정확히
+            무엇인지**가 제목의 일이고(뒤로가기 옆 라벨), 거기서 "이야기 만들기"라고 하면
+            지금 무엇을 하고 있는지가 사라진다.
+          */}
           <h1 className="text-base font-bold text-foreground">
-            {mode === "login" ? "로그인" : mode === "signup" ? "회원가입" : "비밀번호 찾기"}
+            {mode === "login"
+              ? (isChatEntry ? "이야기 만들기" : "로그인")
+              : mode === "signup" ? "회원가입" : "비밀번호 찾기"}
           </h1>
         </div>
       </header>

@@ -10,6 +10,13 @@
  * 목적: 이후 커밋에서 이 두 파일(특히 story-questions가 OFF/Strong에 쓰는
  * buildStaticQuestionSystemBase·buildCompanionGuide)이 실수로 바뀌면 이 테스트가 실패해
  * 드리프트를 즉시 잡는다 — companion-native(V2) 리팩터는 이 파일들을 건드릴 이유가 없다.
+ *
+ * ⚠️ 스냅샷 갱신 이력 — 값을 고칠 때는 **의도한 변경**임을 여기에 적는다.
+ *   - 2026-08-13 `5125 → 5741`(sprout) · `5080 → 5696`(strong):
+ *     `core.ts`의 `FOUR_AXIS_RULES`(위험행동 4축 금칙 616자)를 `buildSafetyRules()` 양쪽 갈래에
+ *     넣었다. 이 가드가 지키려는 것은 "실수로 바뀌지 않는 것"이지 "영원히 같은 것"이 아니므로,
+ *     안전 금칙 추가는 갱신 사유가 된다. 라이브 sprout는 이 경로를 타지 않는다(companion 저작
+ *     결정론) — 이 두 값이 지키는 것은 **비상 롤백 경로의 프롬프트**다.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -20,7 +27,7 @@ import { buildCompanionGuide } from "../_shared/companionChat.ts";
 
 test("byte-guard: buildStaticQuestionSystemBase('sprout') 길이 + 특징 부분문자열 (main 캡처값)", () => {
   const s = buildStaticQuestionSystemBase("sprout");
-  assert.equal(s.length, 5125, `길이 드리프트 감지 (현재 ${s.length}자, main=5125자)`);
+  assert.equal(s.length, 5741, `길이 드리프트 감지 (현재 ${s.length}자, main=5741자)`);
   assert.ok(
     s.startsWith('너는 4~10살 어린이와 한국어 반말로 대화하는 스토리 가이드 "Little Tale"이야.'),
     "도입 문장 드리프트",
@@ -33,7 +40,7 @@ test("byte-guard: buildStaticQuestionSystemBase('sprout') 길이 + 특징 부분
 
 test("byte-guard: buildStaticQuestionSystemBase('strong') 길이 (main 캡처값)", () => {
   const s = buildStaticQuestionSystemBase("strong");
-  assert.equal(s.length, 5080, `길이 드리프트 감지 (현재 ${s.length}자, main=5080자)`);
+  assert.equal(s.length, 5696, `길이 드리프트 감지 (현재 ${s.length}자, main=5696자)`);
 });
 
 // ── buildCompanionGuide (Strong+flag ON 경로 — companionChat.ts) ───────────────
