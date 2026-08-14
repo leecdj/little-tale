@@ -172,15 +172,31 @@ test("[배선] 성공 왕복이면 수신부가 남은 표식을 거둔다", () 
   );
 });
 
-test("[배선] 결제 화면도 왕복 전에 표식을 남긴다 — 실패해도 결제로 돌아와야 한다", () => {
-  // 이 버튼은 link 고정이라 재가입자에게는 반드시 실패한다. 표식이 없으면 수신부가 returnTo를
-  // 몰라 /login으로만 보내고, 로그인해도 /my-library에 떨어져 20분짜리 결제 맥락이 사라진다.
-  const src = readFileSync(join(srcDir, "pages/PreviewStory.tsx"), "utf8");
-  assert.match(src, /writeSocialLoginMark\(/, "결제 화면이 왕복 표식을 남기지 않는다");
-  const at = src.indexOf("writeSocialLoginMark(");
-  const call = src.indexOf("auth.linkIdentity(");
-  assert.ok(at > 0 && call > 0 && at < call, "표식이 linkIdentity 호출보다 뒤에 있다 — 이미 떠난 뒤다");
-  assert.match(src, /clearSocialLoginMark\(/, "떠나지 못했을 때 표식을 거두지 않는다(고아 표식)");
+/**
+ * 🔴 [③-B 2026-08-14] 옛 가드는 **"결제 화면도 왕복 전에 표식을 남긴다"** 였다.
+ *
+ * 그 왕복(결제 시트 → 카카오 `linkIdentity` → 복귀)은 **익명 세션에 카카오 신원을 붙이는**
+ * 경로였다. 익명이 폐기되면서(가입 API 422 · `signInAnonymously` 호출부 0건) 시작점인
+ * 계정 생성 단계가 사라졌고, `linkIdentity` 호출도 함께 없어졌다.
+ *
+ * 표식(`writeSocialLoginMark`)의 계약 자체는 **살아 있다** — 로그인 화면의 소셜 왕복이
+ * 그대로 쓴다(위 테스트들이 지킨다). 사라진 것은 "결제 화면에서 출발하는 왕복"뿐이다.
+ *
+ * 🚫 되살리려면 익명 로그인 재도입 결정이 선행이다(ADR-0024 §2).
+ */
+test("🚫 [③-B] 결제 화면에서 출발하는 소셜 왕복이 없다 (익명 폐기로 제거)", () => {
+  // ⚠️ 주석을 걷어내고 본다 — 위 설명 주석이 같은 낱말을 담고 있어 원문 grep은 자기 자신에 걸린다.
+  const src = readFileSync(join(srcDir, "pages/PreviewStory.tsx"), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+  assert.ok(
+    !src.includes("auth.linkIdentity("),
+    "결제 화면에 linkIdentity가 되살아났다 — 그건 익명 세션에 신원을 붙이는 장치다",
+  );
+  assert.ok(
+    !src.includes("KAKAO_RESUME_KEY"),
+    "결제 화면에 카카오 복귀 표식이 되살아났다 — 쓰는 곳이 없으면 영원히 안 도는 코드가 된다",
+  );
 });
 
 test("[배선] TopNav 로그인이 돌아올 곳을 알려준다", () => {

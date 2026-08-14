@@ -21,7 +21,11 @@ import type { FactPack } from "@/lib/bookTypes";
  * ## 사용
  *   /my-library?_popup=delete
  *   /story-studio?_popup=title | exit | save | teaser-offer | teaser-wait | teaser-done
- *   /story-studio/preview?_popup=edit | pay-account | pay-gate | pay-checkout | pay-claim
+ *   /story-studio/preview?_popup=edit | pay-gate | pay-checkout
+ *
+ * ⚠️ [③-B 2026-08-14] `pay-account`·`pay-claim` 키를 제거했다 — 그 두 화면(계정 생성 폼·
+ *    인라인 승계)이 익명 폐기와 함께 사라졌다. 키만 남기면 열어도 아무것도 안 뜨는
+ *    "고장난 검수 링크"가 된다.
  *
  * 티저 3종은 **한 사물의 세 단계**다(봉투 도착 → 밝아짐 → 그림 공개). 셋을 나란히 볼 수 있어야
  * "말풍선이 아니라 하나의 사물로 읽히는가"를 판정할 수 있어서 done 하나로는 부족하다.
@@ -35,10 +39,9 @@ export type DevPopupKey =
   | "teaser-wait"
   | "teaser-done"
   | "edit"
-  | "pay-account"
   | "pay-gate"
   | "pay-checkout"
-  | "pay-claim";
+  ;
 
 const KEYS: readonly DevPopupKey[] = [
   "delete",
@@ -49,10 +52,8 @@ const KEYS: readonly DevPopupKey[] = [
   "teaser-wait",
   "teaser-done",
   "edit",
-  "pay-account",
   "pay-gate",
   "pay-checkout",
-  "pay-claim",
 ];
 
 /** 현재 URL이 요청한 팝업 키. dev가 아니거나 미지정/오타면 null. */

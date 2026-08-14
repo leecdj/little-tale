@@ -40,33 +40,28 @@ test("실패 단계 판정: redeem 실패만 '로그인은 됨' 상태다", () =
   assert.equal(isSignedInButUnclaimed({ ok: true, storyId: "s", profileId: "p" }), false);
 });
 
-test("배선: 중복 이메일이 /login으로 내보내지 않고 승계 모드로 간다", () => {
-  assert.ok(
-    page.includes("isEmailAlreadyRegistered"),
-    "중복 판정이 코드 기반이 아니다 — 영문 문구가 바뀌면 익명 상태로 결제가 진행된다",
-  );
-  assert.ok(page.includes("setClaimMode(true)"), "중복 감지 시 인라인 승계로 전환하지 않는다");
-  assert.doesNotMatch(
-    page,
-    /이미 가입된 이메일이에요\. 로그인 후 결제해주세요/,
-    "구 문구가 남아 있다 — 그 경로가 P0-1의 막다른 길이었다",
-  );
-});
-
-test("배선: 승계 후 어른 확인을 건너뛰지 않는다", () => {
-  // 2필드(이메일+비번)만 친 경로라 4필드가 겸하던 어른 확인이 없다 → checkout의
-  // ParentalGate를 반드시 타야 한다. 여기서 setAdultVerified(true)를 하면 그게 뚫린다.
-  const h = page.slice(page.indexOf("const handleClaimSubmit"), page.indexOf("const handlePayment"));
-  assert.ok(h.length > 0, "handleClaimSubmit을 찾지 못했다");
-  assert.doesNotMatch(h, /setAdultVerified\(\s*true\s*\)/, "승계 경로가 어른 확인을 면제한다");
-});
-
-test("배선: 승계 후 약관 동의를 재조회한다 (원 동의 시각 보존)", () => {
-  const h = page.slice(page.indexOf("const handleClaimSubmit"), page.indexOf("const handlePayment"));
-  assert.match(h, /hasAgreedToCurrentTerms\(\)/, "재조회가 없다 — 기존 계정에 재동의를 강요한다");
-  assert.doesNotMatch(
-    h,
-    /recordTermsAgreement\(\)/,
-    "승계 경로가 동의를 새로 기록한다 — 기존 계정의 원 동의 시각이 now()로 갈린다",
-  );
+/**
+ * 🔴 [③-B 2026-08-14] 여기 있던 **배선 가드 3건을 제거하고 하나로 바꿨다.**
+ *
+ * 옛 3건은 `PreviewStory`의 인라인 승계 UI를 잠갔다 — 중복 이메일 → 승계 모드 전환 ·
+ * 승계 후 어른 확인 유지 · 승계 후 약관 재조회. 그 UI가 사라졌다.
+ *
+ * **왜 사라졌나**: 승계는 "익명 사용자가 만들던 책을 계정에 붙이는" 장치였는데,
+ * 익명 가입이 API 422로 막히고 `signInAnonymously` 호출부가 0건이라 붙일 대상이 없다
+ * (근거 = `payStepGate.ts` 헤더의 실측). 결제 시트에 오는 사람은 이미 로그인 상태다.
+ *
+ * ⚠️ **`claimStory.ts` 라이브러리와 그 순서 계약은 그대로 유지한다** — 위 3개 테스트가
+ *    계속 지킨다. 지운 것은 "결제 시트에서 그 라이브러리를 부르는 배선"뿐이다.
+ *    다른 진입점이 생기면 라이브러리는 그대로 쓸 수 있다.
+ *
+ * 🚫 배선을 되살리려면 **익명 로그인을 다시 켜는 결정이 선행**이다(ADR-0024가 금지한 방향).
+ */
+test("🚫 [③-B] 결제 시트에 인라인 승계 배선이 없다 (익명 폐기로 제거)", () => {
+  for (const anchor of ["setClaimMode(", "handleClaimSubmit", "isEmailAlreadyRegistered"]) {
+    assert.ok(
+      !page.includes(anchor),
+      `PreviewStory에 ${anchor} 가 되살아났다 — 인라인 승계는 익명 사용자 전용 장치다. ` +
+      "되살리려면 익명 로그인 재도입 결정이 선행이다(ADR-0024 §2).",
+    );
+  }
 });

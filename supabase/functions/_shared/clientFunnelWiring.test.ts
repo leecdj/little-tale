@@ -71,11 +71,43 @@ test("track-funnel Edge가 화이트리스트를 거쳐 bumpFunnel을 부른다"
   assert.ok(src.includes("enforceRateLimit("), "카운터 증가에 아무 상한이 없다");
 });
 
-test("PreviewStory가 3단계를 전부 발화한다", () => {
-  const src = read(join(repoRoot, "src/pages/PreviewStory.tsx"));
+/**
+ * 🔴 [③-B 2026-08-14] 옛 단언은 **"PreviewStory가 3단계를 전부 발화한다"** 였다.
+ *
+ * `account_created`가 PreviewStory에서 사라졌다 — 결제 시트의 계정 생성 단계가 제거됐기
+ * 때문이다(익명 폐기. 근거 = `src/lib/payStepGate.ts` 헤더). 이제 계정은 **로그인 화면에서만**
+ * 만들어지고 그쪽이 발화한다(`Login.tsx:279`).
+ *
+ * 즉 **지표는 죽지 않았고 출처가 옮겨졌다.** 오히려 정확해졌다 — "계정 만듦"이 실제로
+ * 계정이 만들어지는 자리에서 세어진다.
+ *
+ * 그래서 계약을 **"어느 파일에서"가 아니라 "클라이언트 어딘가에서 발화된다"**로 올린다.
+ * 지키려던 것은 파일 위치가 아니라 **계기판 단계에 출처가 있다**는 것이었다
+ * (출처가 0이면 `docs/DASHBOARD.md`의 쿼리가 조용히 0을 반환한다).
+ */
+test("계기판 3단계가 클라이언트 어딘가에서 발화된다 (출처 0 = 대시보드가 조용히 0)", () => {
+  const emitters = ["src/pages/PreviewStory.tsx", "src/pages/Login.tsx", "src/pages/HomePage.tsx"];
+  const joined = emitters.map((f) => read(join(repoRoot, f))).join("\n");
   for (const s of STAGES) {
-    assert.ok(src.includes(`trackFunnel("${s}")`), `PreviewStory에 ${s} 발화 누락`);
+    assert.ok(
+      joined.includes(`trackFunnel("${s}")`),
+      `${s} 발화가 클라이언트 어디에도 없다 — DASHBOARD의 그 단계가 영원히 0이 된다. ` +
+      `검사 대상: ${emitters.join(" · ")}`,
+    );
   }
+});
+
+test("🚫 [③-B] 결제 시트가 계정을 만들지 않는다 — 계정은 로그인 화면에서만 생긴다", () => {
+  // 되살리려면 익명 로그인을 다시 켜는 결정이 선행이고 그건 ADR-0024가 금지한 방향이다.
+  const preview = read(join(repoRoot, "src/pages/PreviewStory.tsx"));
+  assert.ok(
+    !preview.includes(`trackFunnel("account_created")`),
+    "PreviewStory가 다시 account_created를 발화한다 — 결제 시트에 계정 생성이 되살아났다는 뜻이다",
+  );
+  assert.ok(
+    read(join(repoRoot, "src/pages/Login.tsx")).includes(`trackFunnel("account_created")`),
+    "Login이 account_created를 발화하지 않는다 — 이제 유일한 출처인데 사라졌다",
+  );
 });
 
 test("payment_started가 Toss 분기 밖에 있다 (mock 프로덕션에서도 계측된다)", () => {
