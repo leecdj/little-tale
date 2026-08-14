@@ -11,6 +11,19 @@ interface TopNavProps {
   hideNavButtons?: boolean;
 }
 
+/**
+ * 상단바 메인 CTA의 크롬 — `variant="hero"`와 **함께** 쓴다.
+ *
+ * [2026-08-14] 색을 `bg-primary`(단색 코랄)에서 hero 그라데이션으로 옮겼다(편집장 지시).
+ * 랜딩의 모든 강조 CTA는 `variant="hero"`인데(DESIGN.md §버튼) 상단바만 단색이라, 같은
+ * "시작하기"를 두 가지 색으로 말하고 있었다. 브랜드 CTA 색은 하나여야 한다.
+ *
+ * ⚠️ `shadow-sm`으로 hero의 글로우를 **낮춘다** — hero 기본 그림자는 `0 6px 16px`라
+ *    랜딩 한복판의 큰 버튼용이다. 56px 바 안에 그대로 넣으면 버튼이 바 위에 떠 보인다.
+ * ⚠️ `h-11 sm:h-9` = 모바일만 44px(아래 주석 참고). 데스크탑 36px 렌더는 불변.
+ */
+const NAV_CTA = 'gap-1.5 h-11 sm:h-9 px-4 rounded-xl shadow-sm hover:shadow-md';
+
 export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
   const navigate = useNavigate();
   const { isLoggedIn, loading } = useAuth();
@@ -71,10 +84,11 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                 {!hideNavButtons && (
                   <Button
                     size="sm"
+                    variant="hero"
                     onClick={() => navigate('/my-library')}
-                    className="gap-1.5 h-11 sm:h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                    className={NAV_CTA}
                   >
-                    <span className="text-sm font-semibold">내 책장</span>
+                    <span className="text-sm font-bold">내 책장</span>
                   </Button>
                 )}
               </>
@@ -94,6 +108,7 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                 {!hideNavButtons && (
                   <Button
                     size="sm"
+                    variant="hero"
                     onClick={() => {
                       // "동화책 만들기"는 맨 위가 아니라 생성 폼(#create)으로 —
                       // 구 동작은 scrollTo(0,0)이라 이미 홈이면 사실상 "맨 위로" 버튼이었다
@@ -104,9 +119,9 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                         navigate('/#create');
                       }
                     }}
-                    className="gap-1.5 h-11 sm:h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                    className={NAV_CTA}
                   >
-                    <span className="text-sm font-semibold">동화책 만들기</span>
+                    <span className="text-sm font-bold">동화책 만들기</span>
                   </Button>
                 )}
               </>

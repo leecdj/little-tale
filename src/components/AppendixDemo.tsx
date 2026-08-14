@@ -175,7 +175,14 @@ export const AppendixDemo = () => {
         {/* [2026-08-14] `max-w-[236px]`(3+2 접기)를 걷어냈다 — 이제 폰에서도 **한 줄**이다.
             이력: 4+1로 접혀 마지막 하나가 홀로 남던 것을 폭으로 묶어 3+2로 만들었었다. */}
         <StageWords heroLit={heroLit} className="mx-auto" />
-        <div className="mx-auto w-full max-w-[560px] min-h-[248px]">
+        {/* [2026-08-14] `flex flex-col` 추가 — **폰에서만 활동이 위에 붙어 있던 버그**(편집장 지적).
+            `ActivityPane`은 "남는 칸의 세로 가운데"에 앉도록 `flex-1 justify-center`로 짜여
+            있는데(그 판정 근거는 ActivityPane 주석), 이 칸이 flex 컨테이너가 아니라 **일반
+            블록**이라 `flex-1`이 풀리지 않았다. 그래서 min-h로 벌어 둔 248px 중 남는 높이가
+            전부 아래에 고이고 내용은 천장에 붙었다.
+            넓은 화면(≥888px)은 부모가 이미 `flex flex-col`(위 펼침 지면)이라 처음부터
+            가운데였다 — 그래서 이 결함이 폰에서만 보였다. */}
+        <div className="mx-auto flex w-full max-w-[560px] flex-col min-h-[248px]">
           <ActivityPane beat={beat} step={step} />
         </div>
       </div>

@@ -271,14 +271,25 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               <Label className="text-sm font-semibold text-foreground">
                 좋아하는 색
               </Label>
-              <div className="flex flex-wrap gap-2">
+              {/* [2026-08-14] 모바일만 **5열 고정 그리드 = 정확히 2줄**(편집장 지시).
+                  `flex-wrap`은 폭에 따라 3~4개씩 접혀 390px에서 4줄 + 마지막 줄 1개짜리
+                  찢어진 끝이 났다(색이 10개라 3·4로 나누면 항상 나머지가 생긴다).
+                  10 ÷ 5 = 2 — 열 수를 고정하는 것만이 줄 수를 고정한다.
+                  칩은 58px 칸에 맞춰 좁힌다(패딩·간격·글자 — 아래 `labelClassName`). 위 두 섹션
+                  (종류·시그니처)도 5열이라 세로선이 맞는다. 데스크탑은 폭이 남으므로 불변. */}
+              <div className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
                 {ACCENT_COLORS.map((c) => (
                   <SelectableTile
                     key={c.value}
                     layout="chip"
                     selected={localCharacter.accentColor === c.value}
                     onClick={() => setLocalCharacter((prev) => ({ ...prev, accentColor: c.value }))}
-                    icon={<span className={cn("w-3.5 h-3.5 rounded-full", c.className)} />}
+                    className="justify-center gap-1 px-1 sm:gap-2 sm:px-3"
+                    // [2026-08-14] 폰에서만 한 단계 작게(14→12px, 편집장 지시). 58px 칸에
+                    // 14px 두 글자는 좌우 여백이 거의 안 남아 칩이 꽉 찬 상자로 읽혔다.
+                    // 버튼 className으로는 못 바꾼다 — 글자는 자식 span의 `text-sm`이다.
+                    labelClassName="text-xs sm:text-sm"
+                    icon={<span className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full", c.className)} />}
                     label={c.value}
                   />
                 ))}

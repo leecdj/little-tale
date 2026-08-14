@@ -13,6 +13,12 @@ interface SelectableTileProps {
   children?: React.ReactNode;
   disabled?: boolean;
   className?: string;
+  /**
+   * 라벨 글자에만 얹는 클래스 — `className`은 **버튼**에 붙어서 글자 크기를 못 바꾼다
+   * (라벨은 자식 span이고 제 `text-sm`을 갖는다). 색 칩처럼 한 곳만 글자를 줄여야 할 때 쓴다.
+   * 생략하면 기존 렌더 그대로 — 안 넘긴 호출부는 한 픽셀도 안 바뀐다.
+   */
+  labelClassName?: string;
   style?: React.CSSProperties;
 }
 
@@ -35,6 +41,7 @@ export const SelectableTile = ({
   children,
   disabled,
   className,
+  labelClassName,
   style,
 }: SelectableTileProps) => (
   <button
@@ -88,6 +95,7 @@ export const SelectableTile = ({
                 layout === "grid"
                   ? "text-[10px] sm:text-xs font-medium text-foreground/70 leading-tight"
                   : "text-sm font-medium",
+                labelClassName,
               )}
             >
               {label}
