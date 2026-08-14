@@ -68,6 +68,7 @@ import {
 } from "@/lib/previewAsync";
 import { cameFromLibrary } from "@/lib/previewEntry";
 import { trackFunnel } from "@/lib/funnelClient";
+import { trackLatency, perfNow } from "@/lib/perfTrack";
 import { resolvePayGate } from "@/lib/payStepGate";
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
@@ -261,6 +262,14 @@ const PreviewStory = () => {
   /** 읽기 위치 바 점프의 도착 확인 타이머 — 연속 탭에서 옛 타이머가 남으면 엉뚱한 쪽으로 앉힌다. */
   const barJumpSettleRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isMountedRef = useRef(true);
+  /**
+   * [지연 SLI 2026-08-15] 이 화면에 들어온 시각. 표지가 실제로 뜬 시점(`preview_reached`)까지의
+   * 간격이 **아이가 자기 그림을 보기까지 기다린 시간**이고, 그게 결제 앞 구간의 체감 전부다.
+   *
+   * `useRef(perfNow())`인 이유: 마운트 시점에 한 번만 굳는다. state로 두면 리렌더마다 갱신돼
+   * 항상 0에 가까운 값이 나오고, effect 안에서 찍으면 그 effect의 실행 순서에 값이 휘둘린다.
+   */
+  const screenEnteredAtRef = useRef(perfNow());
   const imageRequestControllersRef = useRef<AbortController[]>([]);
 
   const [currentPage, setCurrentPage] = useState(0);
@@ -1099,6 +1108,12 @@ const PreviewStory = () => {
   useEffect(() => {
     if (!coverImageUrl) return;
     trackFunnel("preview_reached");
+    /**
+     * [지연 SLI 2026-08-15] 도달 **여부**만 세던 자리에서 도달 **시간**도 함께 센다.
+     * 같은 조건·같은 effect에 두는 이유는 위 주석과 같다 — 표지는 두 경로로 오므로
+     * (DB 복원 / 세션) 호출부마다 심으면 한쪽을 빠뜨리거나 중복으로 센다.
+     */
+    trackLatency("preview", screenEnteredAtRef.current);
     /**
      * [계측 2026-08-13] 같은 사건을 **다음 이야기 시작 시점에도 읽을 수 있게** 마커로 남긴다.
      * `trackFunnel`의 세션 플래그는 `funnelClient`의 사적 접두사라 밖에서 못 읽고,

@@ -185,6 +185,30 @@ export const CLIENT_FUNNEL_STAGES = [
    *    한쪽만 고치면 400 "unknown stage"로 조용히 버려진다(2026-08-01 실사고).
    */
   "new_chat_after_preview",
+  /**
+   * [지연 SLI 2026-08-15] 체감 지연을 **버킷 비율**로 센다.
+   * 임계·버킷 규칙의 원본은 `src/lib/perfTrackCore.ts`이고, 여기는 그 산출물의 닫힌 목록이다.
+   *
+   * 왜 `duration_ms` 컬럼이 아닌가: 이 경로는 단계 이름 카운터라 숫자 필드가 없고,
+   * 단계 이름은 RPC에서 `^[a-z0-9_]{1,40}$`만 통과한다. 새 테이블을 파는 대신 버킷을
+   * 쓰는 것은 타협이 아니라 벤치마크의 원래 모양이다 — LY Corp의 SLI 예시 자체가
+   * "임계 내에 완료한 **비율**"이다(퍼센타일 아님). 스키마 변경 0으로 SLO를 걸 수 있다.
+   *
+   * 읽는 법: `fast / (fast + slow + vslow)` = 그 구간이 빨랐던 **세션 비율**.
+   * 중복 제거가 다리 단위라 한 세션은 정확히 한 버킷에만 들어간다(분모가 성립한다).
+   *
+   * PII 0 계약은 그대로다 — 실리는 것은 구간 이름과 버킷 이름뿐이고 스토리ID·유저ID가 없다.
+   *
+   * ⚠️ 이 목록 · `src/lib/funnelClient.ts`의 `ClientFunnelStage` · `perfTrackCore.ts` 셋은
+   *    **한 벌**이다. 하나만 고치면 400 "unknown stage"로 조용히 버려진다.
+   *    `_shared/latencyWiring.test.ts`가 그 셋의 일치를 잠근다.
+   */
+  "lat_library_fast",
+  "lat_library_slow",
+  "lat_library_vslow",
+  "lat_preview_fast",
+  "lat_preview_slow",
+  "lat_preview_vslow",
 ] as const;
 
 export type ClientFunnelStage = (typeof CLIENT_FUNNEL_STAGES)[number];
