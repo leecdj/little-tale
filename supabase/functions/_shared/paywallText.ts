@@ -36,7 +36,7 @@ export function stripPaidStoryText<T extends Record<string, unknown>>(
 
 /**
  * 이 텍스트 생성 요청이 서버측 결제 확인을 필요로 하는가.
- * - 범위 없음 = 전체 20장 요청 → 게이트(fail-closed — requiresPaidGate의 판정 불가 규칙과 동일 철학).
+ * - 범위 없음 = 전체 15장 요청 → 게이트(fail-closed — requiresPaidGate의 판정 불가 규칙과 동일 철학).
  * - 범위 끝이 무료 구간 안(end <= freePages) → 무료(절대룰 #6 — 이 경로는 절대 막지 않는다).
  */
 export function requiresTextPaidGate(

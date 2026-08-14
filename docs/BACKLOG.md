@@ -32,13 +32,11 @@
 
 ### 💳 결제·계정 (런칭 게이트)
 
-- [ ] **[결제] Toss 선배선 후속 3건을 닫는다** — 퍼널 언더카운트 엣지 · webhook failed 복구 사각 · webhook 레이트리밋 (PR#566 검수 잔여). `[확인법]` PR#566 본문 후속 3건 대조. (M)
+- [ ] **[결제] toss-webhook에 레이트리밋과 200 응답을 넣는다** — **[3건→1건 재정의 2026-08-14 · 코드 확인 후 2건 DROP]** 🔴 **①퍼널 언더카운트 DROP** — `confirm-payment:194-209`에서 `stories` UPDATE 실패 시 `bumpFunnel("payment_confirmed")`에 도달 못 하는 것은 사실이나, PR#566 본인이 "돈·해금 무영향, analytics만"이라 적었고 맞다. 게다가 **해금은 웹훅이 덮는다**. 🔴 **②webhook failed 복구 사각 DROP** — 이미 닫혀 있다(`toss-webhook:93-99` — 원장이 `confirmed`면 `stories.payment_status='paid'`로 멱등 수렴). DONE이 아닌 상태를 안 건드리는 건 사각이 아니라 옳은 동작이다(복구할 결제가 없다). **남은 것 = ③레이트리밋(실측: 가드 0건)**. 위조는 Toss 재조회로 무력화되지만 **아웃바운드 낭비**가 열려 있다 — 누가 두들기면 그때마다 우리가 Toss API를 부른다. 동반: 🔴 **`paymentKey` 없을 때 400 → 200**(`:48-53`). **토스는 200이 아니면 재시도**하므로(`:18` 규약), 나중에 `DEPOSIT_CALLBACK` 같은 다른 이벤트를 하나라도 구독하면 **무한 재시도 루프**가 된다. 위쪽 "모르는 paymentKey" 경로는 이미 200으로 종결한다(`:64`) — 같은 규약으로 맞춘다. **성공기준**: 웹훅 연타에 가드가 걸리고, paymentKey 없는 바디가 200으로 종결. `[확인법]` `grep -c "enforceRateLimit\|guardPaidCall" supabase/functions/toss-webhook/index.ts` ≥1 (현재 **0**). ⚠️ Edge 변경 = 배포 필요(절대룰 #3). (S)
 
 - [ ] **[계정] 익명 정리의 마무리 (③-B)** — 폐기·스위치 모두 완료(익명 73계정 삭제 + 대시보드 OFF → 익명 가입 API 422 실측). 잔여 = ⑴**결제 시트 계정 생성 UI 제거**(선행 조건 충족 — 익명 세션이 0이라 "계정 없이 결제"가 구조적으로 불가능. ADR-0024 §2의 one-way 위험이 사라졌다) ⑵purge cron은 **런칭 게이트로 이연**(계획서 §F-③B). `[확인법]` `grep -c isAnonymous src/pages/PreviewStory.tsx` 가 0. (S)
 
 ### 📈 전환·품질
-
-- [ ] **[접근성] `variant="default"` 버튼 대비를 AA(4.5:1)로 올린다 — 전경색만** — **[편집장 판정 2026-08-14 · (나)안 채택 · M→S 축소]** `--primary`(hsl 12 80% 62%) 위 순백 = 3.0:1(16px semibold는 4.5:1 필요). 🔴 **`--primary`는 건드리지 않는다** — 브랜드 주색 변경은 전 화면 blast radius에 심미 판정이 필요해 런칭 전 이득 대비 위험이 크다(A안 기각). 처방 = `--primary-foreground`만 짙은 잉크로. ⚠️ **영향도 실측(2026-08-14)**: 이 토큰이 **두 역할을 겸한다** — `bg-primary` 위 잉크(정상)와 **어두운 스크림 위 흰 글씨**(오용). 후자 3파일 7곳(`BigScreenHintOverlay`·`RotateHintOverlay`·`ChatStartGate` — 전부 `bg-foreground/60~70`)은 잉크화하면 안 보이게 되므로 **같은 PR에서 `text-white`로 분리**한다(6파일 선례 있음). **성공기준**: default 호출부 대비 ≥4.5 · 오버레이 3종 렌더 무변화 · 타 variant 회귀 0. `[확인법]` 브라우저 계산 색 대비 ≥4.5 + 오버레이 3종 전후 스크린샷. (S)
 
 ### 🗄️ 데이터·안정
 
@@ -53,8 +51,6 @@
 - [ ] **[관측] storyId 로그 규약을 전 함수에 배선한다 (OBS-P0-004)** — 패치는 이미 쓰여 있는데(`docs/audits/patches/OBS-P0-004.md`) 코드 적용 0건이다. 장애 시 한 이야기의 경로를 함수 간에 이어 붙일 수 없어 원인 추적이 함수 단위에서 끊긴다. **성공기준**: Supabase 로그에서 storyId 8자 검색이 전 함수를 관통. `[확인법]` 임의 storyId 8자로 로그 검색 시 2개 이상 함수가 나온다. (M)
 
 ### 🧹 정리
-
-- [ ] **[정리] 15장 전환의 죽은 상수 "20페이지"를 지운다 (PRD-P1-001)** — `_shared/constants.ts`의 `LANGUAGE_CONFIG.userMessage`가 5개 언어 전부 **"20페이지 동화책을 작성해줘"**로 남아 있다. **지금은 무해**하다(소비처 0건 전수 확인). 위험은 **배선되는 순간**이다 — 다국어 작업자가 연결하면 책이 20장으로 돌아가 `pageMap15`·검증기·부록과 전부 어긋난다. 처방 = **삭제**(남겨두면 쓰라고 있는 값으로 보인다). ⚠️ `_shared` 변경이라 `node scripts/edge_deps.ts`로 전이 의존 전부 재배포(절대룰 #3). 동반 = 주석의 "20장"(`validateRequestBody.ts:107,115`·`paywallText.ts:39`). `[확인법]` `rg -c "20페이지" supabase/functions/_shared/constants.ts` → 0(현재 **1**). 패치 = `patches/PRD-P1-001.md`. (S)
 
 ---
 
@@ -118,7 +114,7 @@
 
 ### `⏳Toss라이브`
 
-- [ ] **Toss 라이브 전환 — 키 2개 교체만 남았다** — 조건: 가맹 심사 통과(라이브 키 수령). ⚠️ **2026-08-13 담당자 회신으로 결제위젯 전환이 선행됐다**(PR#1146 — `_gck_` 키 유형이 연동 방식을 강제한다). 전환 = ①Supabase `TOSS_SECRET_KEY` ②Vercel `VITE_TOSS_CLIENT_KEY` ③프런트 재배포(`VITE_`는 번들에 박힘) ④결제 1건 실측 — **한 창에서**. 🔴 402를 만드는 원인은 **둘**이고 화면에서 똑같이 보인다: **①한쪽만 교체**(2026-07-31 실제 발생 — `DEV-LESSONS.md` D3, 복구 = `supabase secrets unset TOSS_SECRET_KEY`) **②두 키가 서로 다른 상점(MID)** — 쌍이 아니면 토스가 인증을 거부한다(`confirm-payment/index.ts:101-115`). ✅ 현재 테스트 키 쌍은 정상(원장 `confirmed` + `payment_key` 실증) — 위험은 **교체하는 순간에만** 생긴다. `[확인법]` 교체 후 결제 1건이 `paid`까지 도달.
+- [ ] **Toss 라이브 전환 — 키 2개 교체만 남았다** — 조건: 가맹 심사 통과(라이브 키 수령). ⚠️ **2026-08-13 담당자 회신으로 결제위젯 전환이 선행됐다**(PR#1146 — `_gck_` 키 유형이 연동 방식을 강제한다). 전환 = ①Supabase `TOSS_SECRET_KEY` ②Vercel `VITE_TOSS_CLIENT_KEY` ③프런트 재배포(`VITE_`는 번들에 박힘) ④**라이브 상점에 웹훅 등록** ⑤결제 1건 실측 — **한 창에서**. 🔴 **④를 빠뜨리면 "돈은 나갔는데 책이 안 열림"의 유일한 복구 경로가 없다** — 웹훅은 confirm-payment에 도달 못 한 결제를 되살리는 장치이고(`toss-webhook:9-11`), **테스트 상점과 라이브 상점은 웹훅이 따로**다. 테스트 등록은 실사용자가 없어 울릴 일이 없으므로 미뤘다(편집장 판정 2026-08-14) — 즉 라이브 전환이 **처음 켜는 순간**이다. URL = `https://your-project-ref.supabase.co/functions/v1/toss-webhook` · 구독 이벤트 = **`PAYMENT_STATUS_CHANGED` 하나만**(우리 코드가 읽는 건 `data.paymentKey` 뿐 — `CANCEL_STATUS_CHANGED`는 "취소·환불은 다루지 않는다"고 코드가 명시하고, `DEPOSIT_CALLBACK`은 페이로드에 paymentKey가 없어 재시도 루프가 된다). 🔴 402를 만드는 원인은 **둘**이고 화면에서 똑같이 보인다: **①한쪽만 교체**(2026-07-31 실제 발생 — `DEV-LESSONS.md` D3, 복구 = `supabase secrets unset TOSS_SECRET_KEY`) **②두 키가 서로 다른 상점(MID)** — 쌍이 아니면 토스가 인증을 거부한다(`confirm-payment/index.ts:101-115`). ✅ 현재 테스트 키 쌍은 정상(원장 `confirmed` + `payment_key` 실증) — 위험은 **교체하는 순간에만** 생긴다. `[확인법]` 교체 후 결제 1건이 `paid`까지 도달.
 - [ ] **리퍼럴 "친구 결제 완주 시 무료 1권"** — 조건: `⏳Toss라이브`. 보상 트리거 = 결제 완주 + dedupe 필수. ⚠️ 실효가 4,950원 = 실질 할인 — 광고 CAC 대비로만 정당화.
 - [ ] **F11 오퍼** — 조건: `⏳Toss라이브`.
 - [ ] **[결제] 환불 실행을 자동화한다** — 조건: **환불이 월 10건을 넘을 때**(편집장 확정 2026-08-05, 결정 D4). 지금은 전 단계 수동이 의도다 — 초기 건수가 한 자리인데 결제 취소 API는 잘못 배선되면 이중 취소·금액 오류로 진짜 사고가 되는 자리다. 절차 = `docs/REFUND-OPS.md` §2, 재료도 있다(`payment_orders.payment_key`). 착수 시 함께: ⑴`toss-webhook`의 취소·환불 이벤트 처리 ⑵`REFUND-OPS.md` §3(책을 회수하지 않는 정책) 유지 여부. (M)
