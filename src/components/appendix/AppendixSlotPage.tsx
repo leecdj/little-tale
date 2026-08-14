@@ -73,7 +73,7 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
            가로 폰은 이 갈래에 들어오지만 애초에 활동이 칸을 꽉 채워(`items-stretch`) 틈이 접힌다.
       */}
       <div ref={leafRef} className={cn(withShell && PAGE_SHELL, "flex h-full flex-col",
-        roomy ? "gap-4 px-6 pb-4 pt-8" : "gap-8 px-4 pb-2.5 pt-5")}>
+        roomy ? "gap-4 px-6 pb-4 pt-8" : "gap-5 px-4 pb-2.5 pt-5")}>
         <header className={cn("flex flex-col", roomy ? "gap-1.5" : "gap-1")}>
           {/*
             좁은 페이지에서는 뺀다 — 그때는 리프가 하나라 여정 레일이 "{index} {layer}"를 이미 칸으로 말한다.

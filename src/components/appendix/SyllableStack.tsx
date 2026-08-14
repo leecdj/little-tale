@@ -316,7 +316,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
       {/* 세로 폰의 **전리품 선반** — 슬롯 1과 같은 자리·같은 규칙(위 `CollectedWords` 주석).
           `mt-auto`가 남는 세로를 조각 줄과 이 줄 **사이**로 밀어 넣는다. */}
       {!roomy && !narrow && (
-        <div className="mt-8 shrink-0 px-0.5">
+        <div className="mt-5 min-h-0 shrink basis-14 px-0.5">
           <CollectedWords
             words={words}
             solvedIds={solvedWordsIn(progress, slotIndex)}
