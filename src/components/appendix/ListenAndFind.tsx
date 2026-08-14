@@ -83,6 +83,10 @@ export interface ListenAndFindProps {
 export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, narrow = false, tts, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
+  /** 방금 틀린 카드 — 흔들림 한 번(420ms) 뒤 스스로 지워진다(아래 `pick` 주석). */
+  const [shakeId, setShakeId] = useState<string | null>(null);
+  const shakeTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(shakeTimer.current), []);
   const [solved, setSolved] = useState(false);
   /**
    * 🔴 **그림이 안 뜬 카드는 글자로 되돌린다**(감사 A11Y-P1-006 · 2026-08-06).
@@ -193,6 +197,18 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         else if (canSpeakQuote) void play(quote!.sentence, { scoped: true });
         return;
       }
+      /*
+        🔴 **틀린 카드는 흔들린다**(편집장 지시 2026-08-14 "틀렸다는 걸 좀 더 시각적으로").
+           종전엔 소리만 났다 — 소리를 끈 집에서는 아무 일도 안 일어난 것과 같았고, 보기가
+           3→2로 줄어드는 것만으로는 "**내가 누른 그것**이 아니었다"가 안 읽혔다.
+        ⚠️ 새 언어를 만들지 않는다 — 형제 활동(`SyllableStack`)이 이미 틀린 조각을 흔든다
+           ("틀린 조각 — 흔들림만. 부정음·문구·차감 없음"). 보기 카드만 그 언어를 안 쓰고 있었다.
+        ⚠️ 벌이 아니다(ADR-0015 · 불변식 2) — 문구·부정음·차감 0, 흔들림은 카드가 "나 아니야"라고
+           고개를 젓는 몸짓이다. 그래서 지원 단계는 종전대로 **도움이 세지는** 쪽으로만 움직인다.
+      */
+      setShakeId(id);
+      clearTimeout(shakeTimer.current);
+      shakeTimer.current = setTimeout(() => setShakeId((cur) => (cur === id ? null : cur)), 420);
       // 오답 카드는 **탭하면 그 낱말을 읽어준다** — 글자를 못 읽는 4세가 소리로 판별하는 길(§3.2).
       // 부정음은 없다(불변식 2). 들려주는 것 자체가 "이건 다른 낱말이야"를 말한다.
       void play(word);
@@ -465,7 +481,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
             **카드 아래에만** 붙는다(실측: 위 틈 32 대 아래 틈 77). 그러면 균등 리듬이 깨진다.
             치수 합이 317px < 활동 칸 362px이라 여기서는 넘칠 여지가 없고, 남는 세로는
             `justify-center`가 위아래로 나눈다. 넓은 페이지·가로 폰은 종전대로 flex-1. */
-      <ul className={cn("flex min-h-0 justify-center gap-2 p-0.5",
+      /* p-1 — 링 2px에 더해 **흔들림(±2deg)의 회전 여유**까지 담는다. 카드 151px이 2도 돌면
+         모서리가 약 3px 밖으로 나가는데, 부모가 `overflow-y-auto`라 여유가 없으면 그만큼 잘리고
+         스크롤 상자가 켜진다(오늘 `animate-pop`이 만든 그 결함과 같은 경로). */
+      <ul className={cn("flex min-h-0 justify-center gap-2 p-1",
         !roomy && !narrow ? "shrink-0" : "flex-1",
         narrow ? "items-stretch" : "items-start")}>
         {q.choices.map((c) => {
@@ -522,6 +541,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    전부 제거). 3단계 지원은 여전히 살아 있고, **보기를 3 → 2로 줄이는 것**으로만
                    돕는다(`visibleChoices`) — 줄어드는 것은 반짝임과 달리 아이가 몸으로 안다.
                    유도 표시도 테두리가 아니라 **가는 링**이다(테두리는 굵기가 곧 레이아웃이다). */
+                /* 고개 젓기 — `SyllableStack`의 틀린 조각과 같은 유틸리티(새 keyframe 0). */
+                shakeId === c.id && "animate-wiggle",
                 shouldNudgeAnswer(support) && c.id === q.answer.id && "ring-2 ring-primary/45",
                 /*
                   맞힌 카드는 **가는 링 + 그림자**로 도드라진다(시연의 선택 언어).
