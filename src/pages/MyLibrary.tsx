@@ -44,6 +44,7 @@ import {
 import { devPopup, DEV_POPUP_SAMPLE } from '@/lib/devPopupPreview';
 import { m } from 'motion/react';
 import { newlyArrivedBookIds, markBooksSeen, LIBRARY_SEEN_KEY } from '@/lib/libraryArrival';
+import { trackLatency, perfNow } from '@/lib/perfTrack';
 import { supportMailtoUrl } from '@/lib/support';
 
 /** [S18] localStorage 접근 안전 래퍼 — 프라이빗 모드·차단 환경에서 throw하지 않는다 */
@@ -151,6 +152,19 @@ const MyLibrary = () => {
   }, [activeTab, completedStorybooks]);
 
   const loadStories = async () => {
+    /**
+     * [지연 SLI 2026-08-15] 책장이 **보이는 탭**을 그릴 수 있게 되기까지의 시간.
+     *
+     * 왜 `allSettled`(둘 다 완료)가 아니라 진행중 조회 하나인가: 기본 탭이 '진행 중'이고
+     * 두 조회의 로딩 플래그를 일부러 갈라 뒀다(위 §S20 주석 — 한 플래그로 묶으면 스켈레톤이
+     * 2배가 된다). 둘 다 기다린 값을 재면 **사용자가 겪지 않는 지연**을 지표로 삼게 된다.
+     *
+     * 왜 여기가 t0인가: 이 함수는 마운트 effect가 곧바로 부르므로(:143) 라우트 전이 후
+     * 첫 프레임에 근접한다. 번들 다운로드는 포함되지 않는다 — 그건 이 구간의 책임이 아니고
+     * 재방문에는 존재하지도 않아 섞으면 웜/콜드 비교가 무의미해진다.
+     */
+    const t0 = perfNow();
+
     const saved = getSavedStories();
     setStories(saved);
 
@@ -217,6 +231,9 @@ const MyLibrary = () => {
         setInProgressCards([]);
       } finally {
         setIsLoadingInProgress(false);
+        // 성공·실패 어느 경로든 잰다 — 실패만 빠르면 지표가 좋아 보이는 역설을 막는다.
+        // (스켈레톤이 걷히는 바로 그 지점이라 화면이 바뀌는 시각과 어긋나지 않는다.)
+        trackLatency('library', t0);
       }
     })();
 

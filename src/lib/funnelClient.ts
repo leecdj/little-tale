@@ -163,7 +163,27 @@ export type ClientFunnelStage =
    *       (`MyLibrary.handleContinue`도 `clearPerStorySession`을 부른다 — 그건 새 챗이 아니라
    *        발화하지 않지만, 정리는 한다).
    */
-  | 'new_chat_after_preview';
+  | 'new_chat_after_preview'
+  /**
+   * [지연 SLI 2026-08-15] 체감 지연을 **버킷 비율**로 센다. 규칙·임계의 원본은
+   * `src/lib/perfTrackCore.ts`이고, 여기 목록은 그 산출물을 타입으로 고정한 것이다.
+   *
+   * 왜 `duration_ms`가 아닌가: 이 경로는 단계 이름 카운터라 숫자 필드가 없다.
+   * 그런데 벤치마크(LY Corp)의 SLI 자체가 "임계 내에 끝난 **비율**"이라
+   * 버킷 카운터가 오히려 정확한 모양이다 — 스키마 변경 0으로 SLO를 걸 수 있다.
+   *
+   * 읽는 법: `fast / (fast + slow + vslow)` = 그 구간이 빨랐던 **세션 비율**.
+   * 중복 제거가 다리 단위라(`latencyDedupKey`) 한 세션은 정확히 한 버킷에만 들어간다.
+   *
+   * ⚠️ 이 목록·`clientFunnelStages.ts`·`perfTrackCore.ts` 셋은 **한 벌**이다.
+   *    하나만 고치면 400 "unknown stage"로 조용히 버려진다(2026-08-01 실사고와 같은 모양).
+   */
+  | 'lat_library_fast'
+  | 'lat_library_slow'
+  | 'lat_library_vslow'
+  | 'lat_preview_fast'
+  | 'lat_preview_slow'
+  | 'lat_preview_vslow';
 
 const SENT_KEY_PREFIX = 'funnel_sent_';
 
@@ -286,11 +306,18 @@ function funnelVariant(): string {
   }
 }
 
-export function trackFunnel(stage: ClientFunnelStage): void {
+/**
+ * @param dedupKey 세션 1회 가드의 키를 단계 이름 대신 이 값으로 잡는다.
+ *   **서로 배타적인 단계 묶음**에만 쓴다 — 지연 버킷(`lat_library_fast|slow|vslow`)처럼
+ *   한 세션이 그중 정확히 하나에만 들어가야 비율의 분모가 성립하는 경우다.
+ *   버킷마다 잠그면 콜드(slow)와 웜(fast)이 **둘 다** 기록돼 분모가 부풀고,
+ *   "몇 %의 세션이 빨랐나"에 답할 수 없게 된다. 생략하면 종전대로 단계 이름이 키다.
+ */
+export function trackFunnel(stage: ClientFunnelStage, dedupKey?: string): void {
   try {
     // 세션 1회 가드 — sessionStorage에 단계 이름 플래그만 남는다(PII 아님).
     // 차원은 한 세션 안에서 변하지 않으므로 단계 이름만으로 키를 잡는다.
-    const key = SENT_KEY_PREFIX + stage;
+    const key = SENT_KEY_PREFIX + (dedupKey ?? stage);
     if (sessionStorage.getItem(key) === '1') return;
     sessionStorage.setItem(key, '1');
 
