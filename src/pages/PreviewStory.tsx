@@ -2996,7 +2996,10 @@ const PreviewStory = () => {
           흐름에서 빼(absolute) 세로 공간 0, 배경·테두리·제목 제거하고 아이콘만 남김. */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 sticky top-0 z-10 short:absolute short:inset-x-0 short:bg-transparent short:backdrop-blur-none short:border-0 short:z-20 short:pointer-events-none">
         <div className="max-w-4xl mx-auto px-4 h-14 short:h-10 flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm">
+          {/* 🔴 `touch-target`(=min 44px)은 옆의 소리 버튼에만 붙어 있었다 — 같은 줄 세 버튼이
+              36 / 44 / 36으로 섞여 있었다는 뜻이다(mobile-flow 감사 MOB-P1-007 실측).
+              바가 `h-14`(56px)라 44는 그대로 들어가고, 아이콘 크기(w-4)는 안 건드린다. */}
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl touch-target short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm">
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <h1 className="text-base font-bold text-foreground short:hidden">{storyTitle}</h1>
@@ -3031,7 +3034,7 @@ const PreviewStory = () => {
             >
               <Music className="w-4 h-4" aria-hidden />
             </Button>
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm" onClick={() => setIsEditDialogOpen(true)}>
+            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl touch-target short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm" onClick={() => setIsEditDialogOpen(true)}>
               <Edit className="w-4 h-4" />
             </Button>
           </div>
@@ -3547,7 +3550,10 @@ const PreviewStory = () => {
                   storyId: sessionStorage.getItem("dbStoryId"),
                   pageNumber: readStoryPage,
                 })}
-                className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                /* 실효 탭 영역이 137×**14**px이었다(mobile-flow 재실측 2026-08-13). 글씨는
+                   작게 두는 게 이 링크의 설계(위 ⚠️)지만, **안 눌리면 마지막 방어선이 아니다** —
+                   글자 크기는 그대로 두고 상자만 44px로 연다. */
+                className="inline-flex min-h-[44px] items-center px-3 text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
               >
                 이 책에 이상한 부분이 있나요?
               </a>
@@ -3844,7 +3850,7 @@ const PreviewStory = () => {
               variant="ghost"
               size="sm"
               onClick={() => setIsEditDialogOpen(false)}
-              className="w-full text-muted-foreground"
+              className="w-full h-11 text-muted-foreground"
             >
               취소
             </Button>
@@ -3907,7 +3913,7 @@ const PreviewStory = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="w-full text-muted-foreground"
+                    className="w-full h-11 text-muted-foreground"
                     onClick={() => { setClaimMode(false); setClaimPassword(""); setPayEmailError(""); }}
                     disabled={isClaiming}
                   >
@@ -4026,12 +4032,14 @@ const PreviewStory = () => {
                     "다음"
                   )}
                 </Button>
+                {/* `size="sm"`은 h-9(36px)다 — 결제 다이얼로그에서 **빠져나오는 유일한 버튼**이
+                    기준 미달이었다(감사 부록 C, 311×36). 라벨·색은 그대로 두고 높이만 44로. */}
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowPayModal(false)}
                   disabled={isCreatingAccount}
-                  className="w-full text-muted-foreground"
+                  className="w-full h-11 text-muted-foreground"
                 >
                   취소
                 </Button>
@@ -4056,7 +4064,7 @@ const PreviewStory = () => {
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowPayModal(false)}
-                  className="w-full text-muted-foreground"
+                  className="w-full h-11 text-muted-foreground"
                 >
                   취소
                 </Button>
@@ -4164,7 +4172,7 @@ const PreviewStory = () => {
                   size="sm"
                   onClick={() => setShowPayModal(false)}
                   disabled={isPaying}
-                  className="w-full text-muted-foreground"
+                  className="w-full h-11 text-muted-foreground"
                 >
                   취소
                 </Button>

@@ -160,6 +160,13 @@ test("collectDocs: docs/*.md 경로·내용 수집", () => {
   assert.equal(typeof docs[0].content, "string");
 });
 
+// 리포에 없는 로컬 백업(`_versions/`)을 걷어 오면, 문서를 한 줄 고칠 때마다 그 스냅샷의
+// 깨진 상대 링크로 pre-commit이 막힌다 — 자기 백업에 발이 걸리는 사고(2026-08-13).
+test("collectDocs: 로컬 전용 폴더(_versions)는 안 걷는다", () => {
+  const docs = collectDocs("docs");
+  assert.equal(docs.some((d) => d.path.includes("/_versions/")), false);
+});
+
 test("ACTIVE_CHECKS_PHASE1: 4개 (ADR·폐지참조 제외)", () => {
   assert.equal(ACTIVE_CHECKS_PHASE1.length, 4);
 });

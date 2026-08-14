@@ -59,7 +59,13 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
+      {/* 🔴 `p-3.5 -mr-3.5 -mt-3.5` — 히트 영역만 16×16 → 44×44로 넓힌다.
+          아이콘(w-4)도 **아이콘이 놓이는 자리도** 안 움직인다: 패딩 14px만큼 상자를 키우고
+          같은 14px을 음수 마진으로 되돌리므로 X는 여전히 right-4/top-4 자리에 그려진다
+          (렌더 불변, 커진 건 손가락이 닿는 넓이뿐). 실측 근거 = mobile-flow 감사 부록 C.
+          ⚠️ 이 상자는 다이얼로그 우상단 44px을 먹는다 — 제목이 그 아래로 파고들 만큼
+             길면 제목 탭이 닫기로 먹힌다. 제목은 `p-6` 안쪽이라 현재는 안 겹친다(375px 실측). */}
+      <DialogPrimitive.Close className="absolute right-4 top-4 p-3.5 -mr-3.5 -mt-3.5 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
@@ -68,8 +74,14 @@ const DialogContent = React.forwardRef<
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
+/**
+ * ⚠️ `pr-6` — 닫기(X)의 히트 영역이 44px로 넓어지면서 **제목이 그 밑으로 들어갈 수 있게 됐다.**
+ * 실측(375px, 결제 계정 다이얼로그): 제목 잉크 오른쪽 끝 9px이 닫기 상자와 겹쳐,
+ * 제목 끝을 누르면 `elementFromPoint`가 닫기 버튼을 돌려줬다 — 결제 화면에서 오탭 닫힘은
+ * 되찾기 어려운 이탈이다. 이 여백이 제목을 닫기 구역 **앞에서 끊는다**(줄바꿈이 대신 일어난다).
+ */
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-1.5 text-center sm:text-left", className)} {...props} />
+  <div className={cn("flex flex-col space-y-1.5 pr-6 text-center sm:text-left", className)} {...props} />
 );
 DialogHeader.displayName = "DialogHeader";
 

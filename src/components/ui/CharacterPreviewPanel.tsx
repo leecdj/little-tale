@@ -48,9 +48,14 @@ export const CharacterPreviewPanel = ({
   const previewAccent = ACCENT_COLORS.find((c) => c.value === accentColor) ?? null;
 
   return (
-    <div className={cn('mx-5 mb-5 sm:mx-6', className)} data-creation-preview>
-      <div className="flex items-center gap-5 rounded-2xl border border-border/60 bg-muted/25 p-5">
-        <div className="relative h-20 w-20 shrink-0" aria-hidden>
+    /* [2026-08-14] **폰에서 이 패널을 낮춘다**(편집장 "이거 섹션 height 좀 더 compact").
+       키를 정하는 것은 글이 아니라 **아바타 칸**이다(80px + 패딩 40 = 120px 고정).
+       그래서 아바타 80→56, 패딩 20→14로 줄여 120 → 84px(−36)로 만든다. 폰의 첫 화면은
+       이 패널 아래 "주인공 이름" 입력까지 보여야 하는 자리라 36px가 그대로 이득이다.
+       `sm` 이상은 한 픽셀도 바뀌지 않는다. */
+    <div className={cn('mx-5 mb-4 sm:mb-5 sm:mx-6', className)} data-creation-preview>
+      <div className="flex items-center gap-3.5 sm:gap-5 rounded-2xl border border-border/60 bg-muted/25 p-3.5 sm:p-5">
+        <div className="relative h-14 w-14 sm:h-20 sm:w-20 shrink-0" aria-hidden>
           {previewCustomType ? (
             /* key는 모드 단위로 고정 — 텍스트를 key에 넣으면 타이핑 글자마다 리마운트+팝 재생 */
             <m.span
@@ -58,13 +63,13 @@ export const CharacterPreviewPanel = ({
               initial={{ scale: 0.7, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={popSpring}
-              className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-primary/40 bg-card p-1.5 text-center text-[11px] font-bold leading-tight break-keep text-foreground"
+              className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-primary/40 bg-card p-1 sm:p-1.5 text-center text-[10px] sm:text-[11px] font-bold leading-tight break-keep text-foreground"
             >
               {previewCustomType.slice(0, 12)}
             </m.span>
           ) : previewType ? (
             <m.span key={previewType} initial={{ scale: 0.6, rotate: -4 }} animate={{ scale: 1, rotate: 0 }} transition={popSpring} className="block h-full w-full">
-              <CharacterGlyph name={previewType} className="h-20 w-20" />
+              <CharacterGlyph name={previewType} className="h-14 w-14 sm:h-20 sm:w-20" />
             </m.span>
           ) : (
             /* 미선택 — 점선 물음표는 "틀렸다"처럼 읽혔다. 부드러운 빈 자리로.
@@ -73,15 +78,23 @@ export const CharacterPreviewPanel = ({
                아바타가 초상 도착 전까지 마스코트인 것과 같은 상태다(2026-08-03 확정).
                얼굴을 넣으면 "내 주인공"이 이미 정해진 것으로 읽힌다. */
             <span className="flex h-full w-full items-center justify-center rounded-full bg-card/70 ring-1 ring-inset ring-border">
-              <Mascot size={44} />
+              {/* Mascot 크기는 인라인 style이라 클래스로 못 줄인다 → 감싼 칸을 축소한다.
+                  🔴 **Mascot 자신에게 `scale-*`을 걸면 안 된다** — `animate-bob`이 keyframe에서
+                     `transform`을 쓰므로 애니메이션이 그 scale을 통째로 덮어써 아무 일도
+                     일어나지 않는다(2026-08-14 실측: 칸만 줄고 마스코트는 그대로였다).
+                     감싼 칸의 transform은 자식 애니메이션과 곱해지므로 안전하다.
+                  칸이 80→56이니 같은 비율(44/80)을 유지하려면 56×.55 ≈ 31 → scale .7 */}
+              <span className="block scale-[0.7] sm:scale-100">
+                <Mascot size={44} />
+              </span>
             </span>
           )}
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">내 주인공</span>
           <p className={cn(
-            'truncate text-xl font-bold leading-tight',
+            'truncate text-lg sm:text-xl font-bold leading-tight',
             name?.trim() ? 'text-foreground' : 'text-muted-foreground',
           )}>
             {name?.trim() || '이름을 지어줄까요?'}

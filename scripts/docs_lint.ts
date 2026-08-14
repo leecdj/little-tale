@@ -199,23 +199,27 @@ export function collectAdrs(dir: string): { file: string; fm: Record<string, str
 }
 
 /**
- * 🔴 `_versions/`는 건너뛴다 — 검사 대상이 아니라 **검사 대상의 스냅샷**이다.
+ * 리포에 **없는** 로컬 산출물 — 린터가 이걸 보면 안 된다.
  *
- * 문서 편집 훅이 원본 옆 `docs/_versions/BACKLOG_20260813-223342.md` 같은 백업을 남긴다.
- * 한 단계 깊은 자리라 원본의 형제 링크(`[BACKLOG.md](BACKLOG.md)`)가 전부 깨진 링크로 잡힌다.
- * gitignore돼 있어 **CI는 통과하는데 로컬 `npm run verify`만 실패**했고, 그 모양이
- * "내 변경이 링크를 깨뜨렸다"로 읽혀 오진하기 딱 좋았다(2026-08-13 백로그 감사에서 실제로 겪음).
- * 백업의 링크는 그때의 기록이지 지금 고칠 대상이 아니다.
+ * 문서 편집 훅이 원본 옆에 `docs/_versions/BACKLOG_20260813-223342.md` 같은 백업을 남긴다.
+ * 한 단계 깊은 자리에 **옮겨 담은 사본**이라 원본의 형제 링크(`[BACKLOG.md](BACKLOG.md)`)가
+ * 전부 깨진 링크로 잡힌다. gitignore돼 있어 **CI는 통과하는데 로컬만 실패**했고, 문서를
+ * 한 줄만 고쳐도 pre-commit이 **자기 백업 때문에** 막혔다(2026-08-13 실사고 — 두 세션이
+ * 각자 밟았다). 그 모양이 "내 변경이 링크를 깨뜨렸다"로 읽혀 오진하기 딱 좋다.
+ * 백업의 링크는 그때의 기록이지 지금 고칠 대상이 아니다 — 린터의 대상은 리포지토리지
+ * 작업 폴더가 아니다.
  */
-const SKIP_DIRS = new Set(["_versions"]);
+const LOCAL_ONLY_DIRS = new Set(["_versions", "node_modules", ".git"]);
 
 export function collectDocs(root: string): { path: string; content: string }[] {
   const out: { path: string; content: string }[] = [];
   const walk = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = `${dir}/${e.name}`;
-      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(p); }
-      else if (e.name.endsWith(".md")) out.push({ path: p, content: readFileSync(p, "utf8") });
+      if (e.isDirectory()) {
+        if (LOCAL_ONLY_DIRS.has(e.name)) continue;
+        walk(p);
+      } else if (e.name.endsWith(".md")) out.push({ path: p, content: readFileSync(p, "utf8") });
     }
   };
   walk(root);

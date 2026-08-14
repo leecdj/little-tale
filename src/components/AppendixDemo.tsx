@@ -172,9 +172,9 @@ export const AppendixDemo = () => {
             지면 폭을 다 쓰지 말고 **정사각 판으로 띄운다** — 카드뉴스 기준의 "카드로 띄운 그림"과
             같은 처리이고, 어느 폭에서도 인물이 온전하다. */}
         <ArtFrame beat={beat} className="mx-auto aspect-square w-full max-w-[240px] sm:max-w-[300px]" />
-        {/* 폰에서는 다섯 알약이 4+1로 접혀 마지막 하나가 홀로 남았다 — 폭을 묶어 3+2로 접는다.
-            `sm` 이상은 한 줄에 다 들어가므로 풀어 준다(700px 실측). */}
-        <StageWords heroLit={heroLit} className="mx-auto max-w-[236px] sm:max-w-none" />
+        {/* [2026-08-14] `max-w-[236px]`(3+2 접기)를 걷어냈다 — 이제 폰에서도 **한 줄**이다.
+            이력: 4+1로 접혀 마지막 하나가 홀로 남던 것을 폭으로 묶어 3+2로 만들었었다. */}
+        <StageWords heroLit={heroLit} className="mx-auto" />
         <div className="mx-auto w-full max-w-[560px] min-h-[248px]">
           <ActivityPane beat={beat} step={step} />
         </div>
@@ -243,7 +243,11 @@ const ArtFrame = ({ beat, className }: { beat: number; className?: string }) => 
  * 조용히 말하는 알약이다.
  */
 const StageWords = ({ heroLit, className }: { heroLit: boolean; className?: string }) => (
-  <ul className={cn('flex flex-wrap items-center justify-center gap-1.5', className)}>
+  /* [2026-08-14] **폰에서는 다섯이 한 줄**(편집장 지시). 종전엔 3+2로 접혀 두 줄이었고,
+     "이 책의 낱말 다섯"이 한 세트로 안 읽혔다. 한 줄에 넣으려면 폭 예산이 모자라서
+     같은 지시로 받은 허가 두 개를 쓴다: **주인공 그림 제거**(≈34px)와 알약 축소
+     (11px·px-2·gap-1). `sm` 이상은 폭이 남으므로 종전 마감을 그대로 둔다. */
+  <ul className={cn('flex flex-nowrap sm:flex-wrap items-center justify-center gap-1 sm:gap-1.5', className)}>
     {DEMO_STAGE_WORDS.map((c, i) => {
       const hero = c.id === DEMO_WORD.id;
       const lit = hero && heroLit;
@@ -251,9 +255,12 @@ const StageWords = ({ heroLit, className }: { heroLit: boolean; className?: stri
         <li
           key={c.id}
           className={cn(
-            'flex items-center rounded-full font-bold leading-none',
+            'flex items-center rounded-full font-bold leading-none whitespace-nowrap',
             'transition-colors duration-300 ease-out',
-            hero ? 'gap-1.5 py-1 pl-1 pr-2.5 text-[13px]' : 'gap-1 px-2.5 py-1.5 text-[12px]',
+            'px-2 py-1.5 text-[11px]',
+            hero
+              ? 'sm:gap-1.5 sm:py-1 sm:pl-1 sm:pr-2.5 sm:text-[13px]'
+              : 'gap-1 sm:px-2.5 sm:text-[12px]',
             /* 12px 알약은 `text-muted-foreground`로는 옅은 채움 위에서 4.5:1을 못 넘었다
                (실측 4.27). 같은 인상을 유지하면서 통과하는 값이 `foreground/70`이다. */
             lit ? 'text-foreground' : 'text-foreground/70',
@@ -267,8 +274,10 @@ const StageWords = ({ heroLit, className }: { heroLit: boolean; className?: stri
           {/* 🔴 주인공만 그림을 단다. 나머지 넷은 **글자만**이다(편집장 지시 2026-08-06 3차 —
                  "선택되지 않은 4개 단어에는 동그라미 있는데 없애고 글자만"). 조각색 점은
                  다섯을 무지개로 묶어 주긴 했지만, 주인공 그림과 함께 서면 알약마다 왼쪽에
-                 표식이 둘씩 생겨 줄이 지저분해졌다. */}
-          {hero && <WordArt id={c.id} className="h-7 w-7 rounded-full" />}
+                 표식이 둘씩 생겨 줄이 지저분해졌다.
+              [2026-08-14] **폰에서는 그 그림도 뺀다**(편집장 "폭신한 앞에 그림 없애도 돼") —
+                 한 줄에 다섯을 세우기 위한 폭 예산. 주인공 표시는 채움 색(lit)이 계속 맡는다. */}
+          {hero && <WordArt id={c.id} className="hidden sm:block h-7 w-7 rounded-full" />}
           {c.word}
         </li>
       );
@@ -288,7 +297,12 @@ const StageWords = ({ heroLit, className }: { heroLit: boolean; className?: stri
  */
 const ActivityPane = ({ beat, step }: { beat: number; step: number }) => (
   <div key={beat} className="flex min-h-0 flex-1 flex-col animate-fade-in">
-    <PageHeader index={beat} />
+    {/* [2026-08-14] **폰에서는 쪽 머리글을 감춘다**(편집장 "4 / 4 질문하기 스텝은 보여줄
+        필요 없고"). 폰에서 이 정보는 이미 두 번 있다 — 위 여정 레일이 네 장의 번호와
+        이름을 전부 세워 두고, 지금 장은 레일의 채움이 가리킨다.
+        🔴 `PageHeader` 자체에 숨김을 박지 않는다 — reduced-motion 분기는 레일 없이 네 장을
+           세로로 펴므로 거기서 머리글이 사라지면 장 이름이 **한 번도** 안 나온다. */}
+    <PageHeader index={beat} className="hidden sm:flex" />
     {/* 🔴 활동은 **남는 칸의 세로 가운데**에 앉는다(편집장 지시 2026-08-06 3차 —
        "그 아래 콘텐츠를 중앙정렬보단 middle에 위치하되 왼쪽 정렬은 맞아").
        가로 정렬은 각 장이 원래 쓰던 대로 둔다 — 놀이판(듣고 찾기·글자 쌓기)은 가운데,
@@ -312,10 +326,10 @@ const ActivityPane = ({ beat, step }: { beat: number; step: number }) => (
  *    위치와 슬롯 번호가 같지만, 표기는 위치 기반으로 남긴다 — 장 구성이 또 바뀌어도
  *    결번이 화면에 서지 않는 쪽이 안전하다.
  */
-const PageHeader = ({ index }: { index: number }) => (
+const PageHeader = ({ index, className }: { index: number; className?: string }) => (
   /* 머리글(쪽수 + 장 이름)은 **왼쪽에 고정**이다(편집장 지시 2026-08-06 3차). 가운데로
      옮겼다가 되돌렸다 — 책의 쪽 머리글은 판면 왼쪽 위에서 시작한다. */
-  <header className="flex flex-col gap-0.5">
+  <header className={cn('flex flex-col gap-0.5', className)}>
     <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-foreground/70">
       {index + 1} / {DEMO_BEATS.length}
     </span>
