@@ -21,31 +21,40 @@ export const corsHeaders = {
 // 🌍 LANGUAGE CONFIGURATION
 // ====================================================================
 
+/**
+ * ⚠️ **`userMessage` 필드를 되살리지 마라** (삭제 2026-08-14 · production 2회차 감사 PRD-P1-001).
+ *
+ * 5개 언어 전부 "스물 쪽짜리 책을 쓰라"는 문장을 들고 있었다. 본문이 **15장으로 바뀐 뒤에도**
+ * 그대로 남았고, 소비처는 **0건**이었다(실측: 이 상수를 읽는 4곳 — `summary.ts:100,339` ·
+ * `storybook.ts:108` · `storybook/toolDefinition.ts:17` — 전부 `langInfo.name`만 쓴다.
+ * 코드베이스의 다른 `userMessage`는 동명이인 지역 변수다).
+ *
+ * 위험은 값이 틀린 것이 아니라 **"이미 있네"로 보여 배선되는 것**이었다. 다국어 작업자가
+ * 연결하는 순간 책이 20장으로 돌아가 `pageMap15`·검증기·부록 4장과 전부 어긋난다.
+ * 남겨두면 쓰라고 있는 값으로 읽히므로 보간이 아니라 삭제를 택했다.
+ *
+ * 장수가 필요하면 `src/lib/storyConstants.ts`의 `STORYBOOK_PAGE_COUNT`가 단일 진실이다.
+ */
 export const LANGUAGE_CONFIG = {
-  ko: { 
-    name: '한국어', 
+  ko: {
+    name: '한국어',
     instruction: '한국어로 작성하세요',
-    userMessage: '20페이지 동화책을 작성해줘.'
   },
-  en: { 
-    name: 'English', 
+  en: {
+    name: 'English',
     instruction: 'Write in English. Use simple, child-friendly language.',
-    userMessage: 'Please write a 20-page storybook.'
   },
-  ja: { 
-    name: '日本語', 
+  ja: {
+    name: '日本語',
     instruction: '日本語で書いてください。子供向けの易しい表現を使用してください。',
-    userMessage: '20ページの絵本を書いてください。'
   },
-  zh: { 
-    name: '中文', 
+  zh: {
+    name: '中文',
     instruction: '用简体中文写作。使用适合儿童的简单语言。',
-    userMessage: '请写一本20页的故事书。'
   },
-  es: { 
-    name: 'Español', 
+  es: {
+    name: 'Español',
     instruction: 'Escribe en español. Usa lenguaje simple y apropiado para niños.',
-    userMessage: 'Por favor, escribe un libro de cuentos de 20 páginas.'
   }
 } as const;
 

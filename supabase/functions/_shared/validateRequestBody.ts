@@ -117,7 +117,7 @@ export const generateStoryPagesBodySchema = z
     answers: z.array(qaPairSchema).max(REQUEST_MAX_ARRAY).optional(),
     language: z.string().max(50).optional(),
     // 미리보기 async 2+18 split: 이번 호출에서 생성할 페이지 범위(pageNumber 양끝 포함).
-    // 미지정=전체 20장(현 동작). 지정 시 그 범위만 생성.
+    // 미지정=전체 15장(현 동작). 지정 시 그 범위만 생성.
     pageRange: z
       .object({
         start: z.number().int().min(1).max(20),
@@ -125,7 +125,7 @@ export const generateStoryPagesBodySchema = z
       })
       .refine((r) => r.start <= r.end, { message: "pageRange.start must be <= end" })
       .optional(),
-    // 앞서 확정된 원고(무료 미리보기 구간) — 나머지 배치의 문체 앵커 + 합본 20장 commitment 문맥.
+    // 앞서 확정된 원고(무료 미리보기 구간) — 나머지 배치의 문체 앵커 + 합본 15장 commitment 문맥.
     // 무료 미리보기 장수(FREE_PREVIEW_PAGES)만큼만 앵커로 실으므로 상한은 작게 — payload 가드 의미 유지.
     priorPages: z
       .array(
