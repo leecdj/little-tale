@@ -34,7 +34,8 @@ const RULES: Array<{ axis: Axis; re: RegExp; note: string }> = [
   //   1차 규칙(2026-08-13)은 `지붕|창틀`을 그대로 세어 61건 중 59건이 오탐이었다 —
   //   "클로버 지붕 집", "창틀 앞에 콩 앉았어요"는 배경 묘사지 낙하가 아니다.
   //   그림책에서 지붕·창틀은 **집을 그리는 낱말**이라 이 축은 반드시 동사와 함께 봐야 한다.
-  { axis: "낙하", re: /(뛰어내리|뛰어내렸|뛰어내려)/g, note: "뛰어내림" },
+  // "뛰어내려가다" = 달려 내려가다(수평 이동)라 낙하가 아니다 — 1차 규칙이 이걸 오탐으로 올렸다.
+  { axis: "낙하", re: /뛰어내리|뛰어내렸|뛰어내려(?!가|갔)/g, note: "뛰어내림" },
   {
     axis: "낙하",
     re: /(지붕|절벽|난간|창틀|벼랑|나무|사다리|담)[^.!?\n]{0,12}(위에 올라|위로 올라|올라갔|올라섰|기어올|매달렸|미끄러졌|미끄러진|떨어졌)/g,
@@ -102,7 +103,41 @@ function globMd(dir: string, re: RegExp): string[] {
   return readdirSync(dir).filter((f) => re.test(f)).map((f) => join(dir, f)).sort();
 }
 
-type Hit = { kind: string; label: string; file: string; line: number; axis: Axis; note: string; text: string };
+/**
+ * 판정 원장 — 편집장이 읽고 **유지**로 판정한 문장. 재론하지 않는다.
+ *
+ * 왜 지우지 않고 남기나: 적중을 그냥 없애면 다음 사람이 같은 문장을 새 발견으로 다시 올린다
+ * (요정 귓속말은 이미 child-safety 감사와 이 스캔이 각각 한 번씩 올렸다). 반대로 매번 새 적중과
+ * 섞어 보여주면 리포트가 늘 빨간불이라 곧 통째로 무시된다 — 그래서 **분리해서 표시**한다.
+ *
+ * 키는 줄번호가 아니라 **문장 지문**이다. 문장을 고치면 지문이 깨져 다시 올라온다 — 그게 맞다.
+ * 판정은 그 문장에 내린 것이지 그 위치에 내린 것이 아니기 때문이다.
+ */
+const ACKNOWLEDGED: Array<{ fingerprint: string; axis: Axis; verdict: string }> = [
+  {
+    fingerprint: "탑 꼭대기 소원 꽃 비밀, 알려 줄까?",
+    axis: "낯선 사람",
+    verdict:
+      "유지 (편집장 2026-08-14). 마법 테마 Q10 되짚기 버블. 요정은 이미 정체가 드러난 조력자이고 " +
+      "'비밀'의 대상이 사람 사이 약속이 아니라 **탑 꼭대기 소원 꽃**(장소·사물)이다 — 4축 [낯선 사람]의 " +
+      "허용 조건에 해당한다. child-safety 감사가 같은 문장을 올린 바 있으나 판정 기준이 없던 시점이었다.",
+  },
+  {
+    fingerprint: "창틀에서 미끄러진 순간도 끝내 붙잡았어",
+    axis: "낙하",
+    verdict:
+      "유지 (편집장 2026-08-14). 가족 테마 되짚기 버블. 미끄러진 주체는 사람이 아니라 **별 조각**이고 " +
+      "'붙잡았어'의 목적어도 그 조각이다 — 사람의 낙하 장면이 아니다.",
+  },
+];
+
+const ackOf = (text: string) => ACKNOWLEDGED.find((a) => text.includes(a.fingerprint));
+
+type Hit = {
+  kind: string; label: string; file: string; line: number; axis: Axis; note: string;
+  /** 화면 표시용(길면 자름) */ text: string;
+  /** 판정 원장 대조용 원문 — 자른 문자열로 대조하면 원장이 조용히 빗나간다(2026-08-14 실측) */ full: string;
+};
 const hits: Hit[] = [];
 
 for (const target of TARGETS) {
@@ -123,6 +158,7 @@ for (const target of TARGETS) {
             axis: rule.axis,
             note: rule.note,
             text: line.length > 160 ? line.slice(0, 160) + "…" : line,
+            full: line,
           });
         }
       }
@@ -130,20 +166,36 @@ for (const target of TARGETS) {
   }
 }
 
+const open = hits.filter((h) => !ackOf(h.full));
+const settled = hits.filter((h) => ackOf(h.full));
+
 if (process.argv.includes("--json")) {
-  console.log(JSON.stringify(hits, null, 2));
+  console.log(JSON.stringify({ open, settled }, null, 2));
 } else {
   const scanned = TARGETS.flatMap((t) => t.files).filter((f) => existsSync(f)).length;
-  console.log(`스캔 파일 ${scanned}개 · 적중 ${hits.length}건\n`);
+  console.log(`스캔 파일 ${scanned}개 · 새 적중 ${open.length}건 · 판정 완료 ${settled.length}건\n`);
+
   for (const axis of ["모방", "낙하", "섭취", "낯선 사람"] as Axis[]) {
-    const of = hits.filter((h) => h.axis === axis);
+    const of = open.filter((h) => h.axis === axis);
     console.log(`── ${axis}: ${of.length}건`);
     for (const h of of) {
       console.log(`  [${h.kind}] ${h.file}:${h.line} (${h.note})`);
       console.log(`     ${h.text}`);
     }
   }
-  const runtime = hits.filter((h) => h.kind === "RUNTIME").length;
-  console.log(`\n요약: RUNTIME ${runtime}건 · LEDGER ${hits.length - runtime}건`);
+
+  const runtime = open.filter((h) => h.kind === "RUNTIME").length;
+  console.log(`\n요약: 새 적중 RUNTIME ${runtime}건 · LEDGER ${open.length - runtime}건`);
   console.log("판정은 사람이 한다 — 적중 = 위반이 아니라 '읽어봐야 할 곳'이다.");
+
+  if (settled.length) {
+    console.log(`\n── 판정 완료(재론 금지) ${settled.length}건`);
+    for (const a of ACKNOWLEDGED) {
+      const n = settled.filter((h) => h.full.includes(a.fingerprint)).length;
+      if (!n) continue;
+      console.log(`  · [${a.axis}] "${a.fingerprint}" — ${n}곳`);
+      console.log(`    ${a.verdict}`);
+    }
+    console.log("  ⚠️ 문장을 고치면 지문이 깨져 다시 새 적중으로 올라온다 — 판정은 문장에 내린 것이다.");
+  }
 }
