@@ -61,44 +61,20 @@ const HomePage = () => {
     samplesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  /**
-   * 모바일 전용 하단 CTA — 스크롤 중에도 전환 경로를 화면에 남긴다 (편집장 결정 1-A, 2026-08-13).
-   *
-   * ## 왜 (mobile-flow 감사 MOB-P1-006)
-   * 실측: iPhone SE에서 랜딩 총 9.8화면인데 실질 CTA가 **7.5번째 화면**이다. 그 사이 구간에서
-   * 전환 경로는 상단 nav의 버튼 하나뿐이라, 아이 이야기를 읽어 내려가는 부모는 "시작"을
-   * 누르려면 **위로 되돌아가야** 했다. 섹션 재배치(안 B)는 편집장이 짠 설득 순서를 다시 쓰는
-   * 일이라, 순서를 안 건드리고 경로만 따라다니게 하는 이 안이 채택됐다.
-   *
-   * ## 언제 숨는가 — 두 곳에서 숨긴다
-   * ① **폼이 화면에 있을 때**: 진짜 폼이 눈앞에 있는데 "시작하기" 바가 그 위를 덮으면
-   *    방해다. ② **마감 CTA에 닿은 뒤**: 그 아래는 최종 CTA와 푸터(법적 링크)라, 바가 계속
-   *    떠 있으면 **푸터를 영구히 가린다**. 그래서 마감 섹션을 지나면 다시 안 뜬다.
-   *
-   * ⚠️ `IntersectionObserver`를 쓰는 이유 — 스크롤 핸들러에서 `getBoundingClientRect`를 부르면
-   *    스크롤 프레임마다 레이아웃을 읽는다. 랜딩은 이미지가 많아 그 비용이 가장 아픈 화면이다.
-   *    미지원 환경은 **안 띄운다**(있지도 않은 바가 콘텐츠를 덮는 쪽이 더 나쁘다).
-   */
-  const tailRef = useRef<HTMLElement>(null);
-  const [formInView, setFormInView] = useState(true);
-  const [tailPassed, setTailPassed] = useState(false);
-  useEffect(() => {
-    const form = creationRef.current;
-    const tail = tailRef.current;
-    if (!form || !tail) return;
-    if (typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.target === form) setFormInView(e.isIntersecting);
-        // 마감 섹션은 "보이는가"가 아니라 **지나왔는가**다 — 위로 스크롤해 올라오면 다시 뜬다.
-        else setTailPassed(e.isIntersecting || e.boundingClientRect.top < 0);
-      }
-    });
-    io.observe(form);
-    io.observe(tail);
-    return () => io.disconnect();
-  }, []);
-  const showStickyCta = !formInView && !tailPassed;
+  // [2026-08-14] **모바일 하단 sticky CTA 철거** — 편집장 지시. 2026-08-13 결정 1-A를
+  // 하루 만에 되돌린다.
+  //
+  // 이유(편집장): **상단바에 이미 `동화책 만들기`가 있다.** `TopNav`는 `sticky top-0`이라
+  // 스크롤 내내 화면에 붙어 있으므로, 전환 경로는 한 번도 사라진 적이 없다 — 하단 바는
+  // 같은 버튼을 두 번 둔 것이었고 아래 하나는 지면만 먹었다.
+  // ⚠️ 1-A의 전제("스크롤 중 전환 경로가 사라짐")는 처음부터 틀렸다. 감사가 실제로 잰 것은
+  //    경로의 **부재**가 아니라 **크기**였고(113×36 = HIG 44pt 미달), 그건 같은 날 상단바
+  //    `h-11 sm:h-9`로 이미 닫혔다. 하단 바는 이미 닫힌 문제에 대한 두 번째 처방이었다.
+  //
+  // 관찰자(IntersectionObserver)·tailRef까지 같이 걷어낸다 — 마크업만 지우면 스크롤마다
+  // 헛도는 관찰자가 남는다.
+  // 🔴 재도입 금지: BACKLOG의 "실질 CTA 5화면 이내"를 근거로 이 바를 다시 만들지 말 것.
+  //    거리는 프록시였고, 편집장은 그 프록시도 이 처방도 둘 다 기각했다.
 
   // [2026-08-14] "왜 Little Tale인가" 그리드의 등장 모션(draw-in/rise-in) 제거 — 편집장 지시.
   // 훅째 걷어낸다: inView가 false인 동안 opacity-0으로 숨기는 구조라, 클래스만 지우면
@@ -262,9 +238,12 @@ const HomePage = () => {
         <div className="absolute inset-0 storybook-pattern pointer-events-none" />
         
         {/* [2026-07-31] 데스크탑 상단 여백 48 → 24px(50% 축소, 편집장 판정).
-            TopNav 아래 빈 공간이 넓어 첫 화면이 늦게 시작됐다. lg만 줄인다 —
-            모바일은 nav가 얇고 h1이 바로 붙어 있어 지금이 적정. */}
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-6 pb-10 sm:pb-16 lg:pb-20">
+            TopNav 아래 빈 공간이 넓어 첫 화면이 늦게 시작됐다. lg만 줄인다.
+            [2026-08-14] **모바일만 24 → 48px**(편집장 지시 "2배"). 위 문장의 "모바일은
+            지금이 적정"은 뒤집혔다 — nav CTA가 hero 그라데이션으로 커진 뒤 상단바가
+            시각적으로 무거워져서, 24px로는 헤드라인이 바에 붙어 읽힌다.
+            `sm:pt-10`(640px+)·`lg:pt-6`은 불변 — 지시 범위가 모바일이다. */}
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-10 lg:pt-6 pb-10 sm:pb-16 lg:pb-20">
           {/* [2026-07-31] items-start → lg:items-center. 좌측 글 덩어리(459px)와 우측 생성
               카드(889px)의 높이 차가 커서, 위 맞춤이면 좌측 중심이 우측 중심보다 **215px 위**에
               뜬다(실측). 글이 화면 위쪽에 붕 떠 보이던 원인.
@@ -943,8 +922,7 @@ const HomePage = () => {
 
       <WaveDivider fillClass="fill-peach/25" />
       {/* ========== FINAL CTA ========== */}
-      {/* ref = 하단 sticky CTA의 "여기 닿으면 그만" 신호(위 useEffect). 이 아래는 최종 CTA와 푸터다. */}
-      <section ref={tailRef} className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/25">
+      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/25">
         <div className="max-w-xl mx-auto text-center">
 
           {/* [2026-08-14] **폰에서는 이 제목을 감춘다**(편집장 지시). `whitespace-nowrap`이라
@@ -971,34 +949,6 @@ const HomePage = () => {
       </section>
 
       <Footer />
-
-      {/* ── 모바일 전용 하단 CTA (편집장 결정 1-A) ─────────────────────────────
-          `sm:hidden` = 640px 미만에서만. 데스크탑은 한 줄도 안 바뀐다.
-          `safe-bottom` = 홈 인디케이터 회피. `viewport-fit=cover`(MOB-P0-002)가 들어간 뒤라
-          이 유틸이 **실제로 작동한다** — 그 전이었으면 아이폰에서 막대에 겹쳤을 자리다.
-          `z-40` = 상단 nav(z-50)보다 아래, 본문보다 위. 다이얼로그(z-50)도 이걸 덮는다.
-          문구는 랜딩에 이미 있는 중간 CTA와 **같은 문장**을 쓴다 — 카피는 편집장 소유라
-          새로 짓지 않는다. */}
-      <div
-        aria-hidden={!showStickyCta}
-        className={[
-          'sm:hidden fixed inset-x-0 bottom-0 z-40 px-4 pt-2.5 safe-bottom',
-          'bg-card/95 backdrop-blur-xl border-t border-border/50',
-          // 나타날 때 아래에서 밀려 올라온다. 사라질 때도 같은 길로 — 깜빡임이 아니라 이동으로 읽히게.
-          'transition-transform duration-300 ease-out motion-reduce:transition-none',
-          showStickyCta ? 'translate-y-0' : 'translate-y-full pointer-events-none',
-        ].join(' ')}
-      >
-        <Button
-          variant="hero"
-          size="lg"
-          className="w-full font-bold"
-          tabIndex={showStickyCta ? 0 : -1}
-          onClick={scrollToCreation}
-        >
-          지금 무료로 시작하기
-        </Button>
-      </div>
     </div>
   );
 };
