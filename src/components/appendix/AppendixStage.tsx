@@ -32,9 +32,13 @@ export interface AppendixStageProps {
    * 화면에 하나도 없었다** — 부록 지도의 열린 문은 `disabled`이고(`AppendixMap`), 남은 건
    * 책 바깥의 하단 화살표뿐이었다. 이미 그려져 있는 이 다섯 칸이 그 길이다.
    */
+  /**
+   * 🔴 **잠긴 칸도 이 손잡이를 쓴다**(편집장 지시 2026-08-14). 종전엔 잠긴 칸만 따로
+   *    `onLockedSelect`로 갈라져 안내 팝업을 열었는데, 그 팝업이 폐지되면서 갈 곳이 생겼다 —
+   *    잠긴 장은 그 자체가 CTA 화면(`AppendixLockedCard`)이다. 읽기 위치 바의 잠긴 칸과
+   *    **같은 규칙**이다(`pageStrip.ts` — 칸 하나 = 목적지 하나).
+   */
   onSlotSelect?: (slot: number) => void;
-  /** 잠긴 칸을 눌렀을 때. `AppendixMap`의 잠긴 문과 **같은 동작**(첫 탭에 결제 안내). */
-  onLockedSelect?: () => void;
   /** 잠금 판정용 — 없으면 전 칸이 열린 것으로 본다(공유 뷰어 등 잠금 개념이 없는 곳). */
   hasPaid?: boolean;
   className?: string;
@@ -54,7 +58,7 @@ export interface AppendixStageProps {
  *     지금 카드로 나와 있는 낱말은 **자리가 빈다**. 세로를 아끼려고 가로로 흘린다.
  */
 export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
-  ({ words, slot, grownUpTo, linked, compact, onSlotSelect, onLockedSelect, hasPaid = true, className }, ref) => {
+  ({ words, slot, grownUpTo, linked, compact, onSlotSelect, hasPaid = true, className }, ref) => {
     // ⚠️ 성장도 **버스에서 직접 읽는다.** 인자로 받으면 `buildAppendixLeaves` 호출 시점에
     //    한 번 계산돼 정적 값이 되고, 아이가 풀어도 무대가 안 자란다(실측 2026-08-04).
     const progress = useAppendixProgress();
@@ -102,10 +106,9 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
             const lit = progress.solvedSlots.includes(s.index);
             const state = lit ? "done" : s.index === here ? "now" : "todo";
             const unlocked = isSlotUnlocked(s.index, hasPaid);
-            /* 지금 보고 있는 칸은 갈 곳이 없다 — 누르면 아무 일이 없는 버튼을 만들지 않는다. */
-            const goes = !!onSlotSelect && unlocked && s.index !== here;
-            const knocks = !unlocked && !!onLockedSelect;
-            const acts = goes || knocks;
+            /* 지금 보고 있는 칸은 갈 곳이 없다 — 누르면 아무 일이 없는 버튼을 만들지 않는다.
+               잠금 여부는 **가는 것**을 막지 않는다(위 `onSlotSelect` 주석) — 도착한 화면이 판다. */
+            const acts = !!onSlotSelect && s.index !== here;
             return (
               <li key={s.index}>
               <button
@@ -116,7 +119,7 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
                 disabled={!acts}
                 aria-current={s.index === here ? "step" : undefined}
                 aria-label={`${s.index}번째 놀이 ${s.title}${unlocked ? "" : " (잠김)"}`}
-                onClick={acts ? () => (goes ? onSlotSelect!(s.index) : onLockedSelect!()) : undefined}
+                onClick={acts ? () => onSlotSelect!(s.index) : undefined}
                 className={cn(
                   /* 배지는 왼쪽 고정, 이름은 남는 칸의 가운데(편집장 지시 2026-08-06 3차 —
                      `justify-center`는 이름 길이에 따라 배지가 좌우로 밀린다). 남은 칸 글자는

@@ -84,20 +84,24 @@ test('데모는 만질 수 없다 — 보기만 한다', () => {
 
 /* ── 잠금 카드 문구 ───────────────────────────────────────── */
 
-test('잠긴 장마다 다른 말을 한다 — 여러 장이 한 문장을 돌려 쓰던 자리', () => {
-  const seen = new Set<string>();
+/**
+ * 🔴 **설명 한 줄(`lockedTeaser`)은 잠금 카드에서 내렸다**(편집장 지시 2026-08-14).
+ *    장마다 다른 말을 하는 일은 위 데모가 이미 한다(바로 앞 테스트) — 그 밑에서 같은 것을
+ *    글로 한 번 더 말하면 파는 화면에 화자가 둘이 된다.
+ *    ⚠️ 이 카드에 남는 문장은 **수량 한 줄**(남은 N쪽 · 낱말놀이 M개)뿐이라야 한다.
+ */
+test('잠금 카드는 설명 줄을 다시 세우지 않는다 — 말하는 것은 데모다', () => {
   for (const slot of APPENDIX_SLOTS.slice(1)) {
     const { container } = render(
       <AppendixLockedCard slot={slot} words={WORDS} lockedCount={4} lockedPageCount={12}
         onPayClick={() => {}} roomy />,
     );
-    const line = container.querySelector('[data-testid="appendix-locked-card"] p')!;
-    seen.add(line.textContent ?? '');
+    const text = container.querySelector('[data-testid="appendix-locked-card"]')!.textContent ?? '';
+    expect(text).not.toContain(slot.lockedTeaser);
+    // 폐기된 옛 문구도 되살아나지 않는다
+    expect(text).not.toContain('여기서 또 놀아요');
     cleanup();
   }
-  expect(seen.size).toBe(APPENDIX_SLOTS.length - 1);
-  // 폐기된 옛 문구가 되살아나지 않는다
-  expect([...seen].some((t) => t.includes('여기서 또 놀아요'))).toBe(false);
 });
 
 test('잠금 카드는 책과 한 묶음이라고 말한다 — 부록만 파는 것으로 읽히면 안 된다', () => {

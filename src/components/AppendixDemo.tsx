@@ -212,7 +212,7 @@ export const AppendixDemo = () => {
         <ol>
           {DEMO_BEATS.map((b, i) => (
             <li key={b.slot}>
-              {i + 1} / {DEMO_BEATS.length} {b.title}. {b.cue}.
+              {i + 1} / {DEMO_BEATS.length} {b.title}.{b.cue ? ` ${b.cue}.` : ''}
             </li>
           ))}
         </ol>
@@ -442,8 +442,10 @@ const WordArt = ({ id, className }: { id: string; className?: string }) => {
  *    이미 있고, 무엇을 하는 판인지는 판 자체가 말한다. 한 지면에 이름표가 둘이면 주인공이
  *    흐려진다(카드뉴스 기준 "한 장에 주인공은 하나").
  *
- * ⚠️ 데이터는 지우지 않는다 — `DEMO_BEATS[].cue`는 제품 문자열과의 대조 테스트가 잡는 값이고,
- *    스크린리더용 요약(부모 컴포넌트의 `sr-only`)이 여전히 읽어 준다. 화면에서만 뺀다.
+ * ⚠️ 남은 `cue`(슬롯 4)는 데이터로 살아 있다 — 제품 문자열과의 대조 테스트가 잡는 값이고,
+ *    스크린리더용 요약(부모 컴포넌트의 `sr-only`)이 읽어 준다. 화면에서만 뺀다.
+ *    슬롯 1·2·3은 **제품에서 안내 줄이 폐지돼**(2026-08-14) cue 자체가 없다 — 시연이 제품에
+ *    없는 문장을 읽으면 광고가 된다(`appendixDemoBeats.ts` 주석).
  */
 
 const BeatBody = ({ index, step }: { index: number; step: number }) => {

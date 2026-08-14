@@ -23,8 +23,6 @@ export interface PageStripProps {
   freeAppendixSlots?: number;
   appendixLabel?: string;
   onJump: (storyPage: number) => void;
-  /** 접힌 잠긴 낱말놀이 칸을 눌렀을 때. 없으면 그 칸을 렌더하되 아무 일도 하지 않는다. */
-  onLockedAppendix?: () => void;
   /** 삽화를 아직 굽는 중인가 — 낱말놀이 칸을 은은히 펄스시켜 "지금 놀 수 있다"를 알린다. */
   drawing?: boolean;
   className?: string;
@@ -64,7 +62,6 @@ export function PageStrip({
   freeAppendixSlots = 0,
   appendixLabel = "낱말놀이",
   onJump,
-  onLockedAppendix,
   drawing = false,
   className,
 }: PageStripProps) {
@@ -95,15 +92,15 @@ export function PageStrip({
 
   const go = useCallback(
     (cell: StripCell) => {
-      if (cell.kind === "locked-appendix") return onLockedAppendix?.();
       // 🔴 부록은 `resolveJumpTarget`을 지나지 않는다. 저 함수는 **본문** 무료 경계로 자르는데,
-      //    부록 첫 쪽(21)은 본문 무료 경계(4)보다 크면서도 무료다(FREE_APPENDIX_SLOT). 통과시키면
+      //    부록 첫 쪽(16)은 본문 무료 경계(3)보다 크면서도 무료다(FREE_APPENDIX_SLOT). 통과시키면
       //    무료 낱말놀이가 결제 게이트로 튕긴다 — 지난 배치가 없앤 "무료 슬롯이 잠겨 보이던"
       //    결함의 재발이다. 부록 칸의 잠금은 `buildStrip`이 이미 칸 단위로 갈라놨다.
-      if (cell.kind === "appendix") return onJump(cell.page);
+      //    잠긴 부록 칸도 같다 — 그 쪽 자체가 CTA 화면이라 게이트로 되돌리면 갈 곳이 없어진다.
+      if (cell.kind === "appendix" || cell.kind === "locked-appendix") return onJump(cell.page);
       onJump(resolveJumpTarget(cell.page, freePreviewPages, hasPaid));
     },
-    [onJump, onLockedAppendix, freePreviewPages, hasPaid],
+    [onJump, freePreviewPages, hasPaid],
   );
 
   /**
@@ -144,7 +141,7 @@ export function PageStrip({
     };
   }, [cells]);
 
-  /** 핀이 보낼 곳 — 열린 낱말놀이 첫 칸, 전부 잠겼으면 안내를 연다(칸을 눌렀을 때와 같은 규칙). */
+  /** 핀이 보낼 곳 — 낱말놀이 첫 칸. 전부 잠겼으면 첫 잠긴 칸(= 그 장의 CTA 화면)이다. */
   const firstAppendixIndex = useMemo(
     () => cells.findIndex((c) => c.kind === "appendix" || c.kind === "locked-appendix"),
     [cells],
@@ -232,7 +229,7 @@ export function PageStrip({
       {showPinSlot && pinCell && (
         <button
           type="button"
-          onClick={() => (pinCell.kind === "appendix" ? onJump(pinCell.page) : onLockedAppendix?.())}
+          onClick={() => onJump(pinCell.page)}
           aria-label={`${appendixLabel}로 가기`}
           aria-hidden={!appendixOffscreen}
           tabIndex={appendixOffscreen ? 0 : -1}
@@ -274,7 +271,7 @@ function cellLabel(cell: StripCell, appendixLabel: string): string {
     case "appendix":
       return `${appendixLabel} ${cell.slot}번째`;
     case "locked-appendix":
-      return `잠긴 ${appendixLabel} ${cell.count}개`;
+      return `잠긴 ${appendixLabel} ${cell.count}개 — 열어보기`;
   }
 }
 

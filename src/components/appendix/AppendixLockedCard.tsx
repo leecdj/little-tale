@@ -77,12 +77,12 @@ export function AppendixLockedCard({
       <LockedSlotDemo slotIndex={slot.index} words={words} roomy={roomy} />
 
       {/*
-        문구도 장마다 다르다 — 종전 `이 낱말들이 여기서 또 놀아요`는 네 장이 돌려 쓰던 한 문장이고
-        무엇을 하는 곳인지 말하지 않았다(편집장 지적). 이제 위 데모가 보여주는 것과 같은 말을 한다.
+        🔴 설명 한 줄(`뜻을 듣고 그림으로 찾아보는 곳이에요.` = `slot.lockedTeaser`)은
+           **없앴다**(편집장 지시 2026-08-14). 바로 위 데모가 장마다 다른 것을 돌려 보여주는데,
+           그 밑에서 같은 말을 글로 한 번 더 하고 있었다 — 파는 화면에 화자가 둘이었다.
+           비운 세로는 **빈칸으로 두지 않는다**(편집장 "저기 그냥 비워두지말고"):
+           데모 무대가 그만큼 커져(`LockedSlotDemo`) 다섯 뜻이 잘리지 않고 돈다.
       */}
-      <p className={cn("shrink-0 text-center font-bold leading-snug break-keep", roomy ? "text-base" : "text-sm")}>
-        {slot.lockedTeaser}
-      </p>
 
       {/*
         ② 한 번에 연다 — 두드림 횟수 없음. **책과 한 묶음**이라는 것이 버튼 위아래로 읽힌다.

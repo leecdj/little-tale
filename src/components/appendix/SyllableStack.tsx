@@ -101,12 +101,11 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
 
   return (
     <div className={cn("relative flex h-full min-h-0 flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "gap-2")} data-testid="syllable-stack">
-      {/* 좁은 폰은 안내문을 접는다(QA 실측 넘침 35px 회수분) — 글 못 읽는 아이에겐 원래 소리·맥락이 안내다. */}
-      {!narrow && (
-      <p className="shrink-0 text-center text-[11px] text-muted-foreground">
-        {done ? "다 맞췄어요" : "앞에서부터 차례로 눌러 봐"}
-      </p>
-      )}
+      {/* 🔴 안내문(`앞에서부터 차례로 눌러 봐` / `다 맞췄어요`)은 폐지했다(편집장 지시 2026-08-14).
+             슬롯 1·2의 스피커 밑줄과 **같은 판정**이다 — 글 못 읽는 아이에게 규칙을 전하는 것은
+             글이 아니라 조각의 생김새와 흔들림이다. 좁은 폰에서 이미 접혀 있던 줄이라
+             (실측 넘침 35px 회수) 그 화면은 전부터 이 줄 없이 성립하고 있었다.
+             회수한 세로는 아래 조각 판이 먹는다. */}
 
       {/* 모은 낱말 다섯 — 슬롯 1·2와 **같은 줄**이라 세 장의 진행이 한 언어로 읽힌다. */}
       <CollectedWords

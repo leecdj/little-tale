@@ -79,13 +79,13 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
           */}
           <h2 className={cn("font-bold tracking-tight", roomy ? "text-xl" : "text-lg")}>{slot.title}</h2>
           {/*
-            🔴 서사가 **한 단계 내려간다**(감사 2026-08-14 · 편집장 채택, 발견 3-2).
-               이 줄은 부모에게 그 장을 소개하는 말이고, 아이가 지금 무엇을 해야 하는지는
-               활동의 지시 한 줄이 말한다(`ListenAndFind`). 그런데 종전엔 서사가 14px,
-               지시가 11px이라 **서열이 뒤집혀** 있었다. 둘의 크기를 맞바꿔 세로 예산을
-               늘리지 않고 순서만 바로잡는다(새 층 금지 — 이 페이지의 규율).
+            🔴 서사가 **다시 올라온다**(편집장 지시 2026-08-14 오후 — 오전 감사 발견 3-2의 뒤집기).
+               오전엔 이 줄(14px)과 활동 지시 줄(11px)의 서열이 뒤집혔다고 보고 둘을 맞바꿨는데,
+               편집장 판정은 **지시 줄을 아예 없애는 것**이었다("쓸데없는 텍스트"). 경쟁하던
+               줄이 사라졌으니 서열 문제 자체가 없고, 이 줄은 제목 바로 아래 서는 그 장의
+               유일한 설명이라 제 크기로 돌아온다. 지시 줄이 비운 세로가 그대로 여기로 온다.
           */}
-          <p className="text-xs text-muted-foreground">{narrationFor(slot, authorName)}</p>
+          <p className="text-sm text-muted-foreground">{narrationFor(slot, authorName)}</p>
         </header>
         {/*
           ⚠️ `min-h-0`이 없으면 **활동이 조용히 잘린다.** flex 아이템의 기본값은
