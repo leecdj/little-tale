@@ -93,8 +93,12 @@ const EmblaMobile = ({ images }: { images: string[] }) => {
   return (
     <div className="lg:hidden overflow-hidden" ref={ref}>
       <div className="flex -ml-3">
+        {/* [2026-08-14] basis 94% → 80%(편집장 지시). 94%는 카드가 화면을 꽉 채워
+            **옆 장이 3%(≈11px)만 걸려 보이지 않았다** — "스와이프하면 더 있다"는 유일한
+            신호가 이 peek인데 그게 없으니 스택이 정지 이미지로 읽혔다.
+            390px 기준: 컨테이너 358 − 슬라이드 286 = 좌우 각 36px peek. */}
         {images.map((src, i) => (
-          <div key={i} className="shrink-0 basis-[94%] min-w-0 pl-3">
+          <div key={i} className="shrink-0 basis-[80%] min-w-0 pl-3">
             <div className="rounded-2xl overflow-hidden border border-border/60 shadow-md">
               <img src={src} alt={`동화책 샘플 ${i + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
             </div>
