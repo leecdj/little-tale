@@ -31,6 +31,32 @@ function stripComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
 
+/** 리포 루트 기준 경로 — Edge 함수처럼 `src/` 밖을 읽을 때. */
+const repo = (...p: string[]) => readFileSync(join(here, "..", "..", ...p), "utf8");
+
+// ── 위험 0 (결제 복구 · 2026-08-14) ───────────────────────────────
+// toss-webhook은 "돈은 나갔는데 책이 안 열림"의 **유일한 복구 경로**다. 그 함수의 응답 규약이
+// 깨지면 복구가 조용히 죽는다. 두 가지를 잠근다.
+//
+// ① **200 규약** — Toss는 200이 아닌 응답을 재시도한다. 이 함수가 읽는 건 `data.paymentKey`
+//    하나뿐이라, paymentKey를 안 싣는 이벤트(`DEPOSIT_CALLBACK` 등)를 하나라도 구독하면
+//    4xx가 나가고 **무한 재시도**가 된다. 잘못된 바디는 재시도해도 영원히 잘못된 바디다.
+// ② **레이트리밋** — 위조는 Toss 재조회가 무력화하지만 아웃바운드 낭비는 열려 있었다.
+test("[위험0] toss-webhook은 4xx를 뱉지 않고(재시도 루프 방지) 레이트리밋을 통과시킨다", () => {
+  const src = stripComments(repo("supabase", "functions", "toss-webhook", "index.ts"));
+
+  // ⚠️ **4xx만 본다.** 5xx는 의도된 재시도 유도다(§응답 규약 — 서버 오류는 Toss가 다시
+  //    보내 주는 게 맞다). 405(method not allowed)는 바디를 안 읽는 경로라 예외.
+  const statuses = [...src.matchAll(/status:\s*(\d{3})/g)].map((m) => Number(m[1]));
+  const bad = statuses.filter((s) => s >= 400 && s < 500 && s !== 405);
+  assert.deepEqual(bad, [],
+    `toss-webhook이 4xx(${bad.join(",")})를 반환한다 — Toss는 200 외를 재시도하므로, ` +
+    `paymentKey 없는 이벤트를 구독하는 순간 무한 재시도가 된다. jsonOk({ignored:true})로 종결할 것`);
+
+  assert.match(src, /guardPaidCall\s*\(/,
+    "toss-webhook에서 레이트리밋 가드가 사라졌다 — 두들기는 만큼 우리가 Toss API를 대신 호출한다");
+});
+
 // ── 위험 1 (점수 20) ─────────────────────────────────────────────
 // 런칭 차단 조건 #3. 새 이야기가 **돈 낸 책 row를 덮어쓰면**, 그 뒤 409 already_paid가
 // 잠금을 풀어 **두 번째 책이 공짜**가 된다. 근거: 2026-07-30-payment-account-flow.md §B P0-4
