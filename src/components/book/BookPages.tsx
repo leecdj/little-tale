@@ -10,7 +10,7 @@
  *
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**.
  */
-import { Fragment, forwardRef } from "react";
+import { Fragment, forwardRef, useState } from "react";
 import { PAGE_SHELL, PAGE_SHELL_LEFT, PAGE_SHELL_RIGHT } from "./pageShell";
 import { Lock, RefreshCw } from "lucide-react";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
@@ -443,42 +443,232 @@ export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: str
 );
 CoverPage.displayName = "CoverPage";
 
-// Back cover — 시각 축하만 (CTA는 완성 섹션). data-density 미지정 이유는 CoverPage 주석 참조.
-export const BackCover = forwardRef<HTMLDivElement, { title: string; author: string }>(
-  ({ title, author }, ref) => {
+/** 금색 별 한 알 — 뒤표지 금가루. 기존 뒤표지가 쓰던 clip-path 그대로(모양 유지, 색만 금색). */
+const GOLD_STAR_CLIP =
+  "polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)";
+
+/**
+ * 뒤표지 책 모형 — **닫힌 책**. Q10 "책 탄생"(`SceneInterstitial`)에서 태어난 그 책이다.
+ *
+ * ## 표지 면은 Q10과 같은 물건이어야 한다
+ * 코랄→피치 보드 · 금색 링 2겹 · 안쪽 종이판 · 금색 제목선 2줄 — 이 어휘를 그쪽에서 그대로
+ * 가져온다. 아이는 질문 10개를 끝내고 이 책이 태어나는 걸 봤고, 마지막 장에서 같은 물건을
+ * 다시 만나야 "내가 만든 그것"으로 읽힌다. 조판을 바꿀 일이 생기면 **두 곳을 함께** 고칠 것.
+ *
+ * ## 왜 여기만 책배·책등이 붙나 [편집장 2026-08-14 "책이 닫힌 거같이 해야지"]
+ * Q10의 책은 **태어나는 중**이라 표지 면만 보이면 된다. 여기는 **다 읽고 덮는** 자리다.
+ * 표지 면만 있으면 "책 표지 그림"이지 "닫힌 책"이 아니다 — 닫혔다고 말하는 것은 종이 단면이다.
+ *  - **책배**: 표지 뒤로 6px 어긋나게 깐 종이 블록. 오른쪽·아래로 삐져나온 그 6px이 두께다.
+ *    미세 줄무늬(repeating-linear-gradient)가 낱장이 쌓인 단면을 만든다.
+ *  - **책등**: 왼쪽 세로 띠 + 금색 밴드 2줄. 표지와 등이 같이 보여야 입체로 읽힌다.
+ * 3D transform(rotateY)을 쓰지 않는 이유: 이 노드는 react-pageflip이 리프마다 rotateY를 거는
+ * 3D 컨텍스트 **안**에 있다. 여기서 perspective를 또 열면 넘김 중 자식이 뒤집히거나 잘린다
+ * (`useFlipIsolation`이 존재하는 이유와 같은 계열의 문제). 두께는 층과 그림자로만 만든다.
+ */
+const BookObject = ({ coverImageUrl, title }: { coverImageUrl?: string; title: string }) => {
+  const [coverFailed, setCoverFailed] = useState(false);
+  const showCover = Boolean(coverImageUrl) && !coverFailed;
+  return (
+    <span className="relative block h-full w-full drop-shadow-[0_12px_20px_hsl(var(--foreground)/0.22)]">
+      {/* 책배 — 표지 아래 깔린 종이 뭉치. translate로 어긋나게 두어 오른쪽·아래 단면만 보인다.
+          줄무늬는 3px 주기 중 1px만 잉크 8% — 더 진하면 "빗금 무늬"로 보이고 종이가 아니게 된다. */}
+      <span
+        aria-hidden
+        className="absolute inset-0 translate-x-[7px] translate-y-[7px] rounded-[3px_13px_13px_3px] bg-paper
+          shadow-[0_1px_2px_hsl(var(--foreground)/0.10)]"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(to bottom, hsl(var(--paper)) 0 2px, hsl(var(--ink)/0.08) 2px 3px)",
+        }}
+      />
+      {/* 앞표지 */}
+      <span
+        className="relative flex h-full w-full flex-col rounded-[3px_14px_14px_3px] border border-[hsl(var(--gold)/0.6)]
+          bg-paper p-[7%] pl-[15%]
+          shadow-[inset_0_0_0_1px_hsl(var(--gold)/0.28),inset_0_1px_0_hsl(0_0%_100%/0.5)]"
+      >
+        {/* 보드 색면 — 종이 위에 얹은 **반투명** 물감이다.
+            🔴 [편집장 2026-08-14 "주황색 지금 너무 색이 진해"] 종전엔 peach→primary를 100%로 깔아
+            책 둘레 하드커버 보드(코랄 25~30%)보다 훨씬 진했다. 같은 책의 보드와 표지가 다른 채도면
+            한 물건으로 안 읽힌다. 종이를 바탕에 두고 그 위에 70/55%로 얹어 **한 계열 안**에 넣는다.
+            ⚠️ Q10 "책 탄생"은 사진 배경 위라 같은 농도면 묻혀서 불투명을 유지한다(그쪽 주석 참조) —
+            형태는 같고 농도만 배경 때문에 갈린다. 형태를 바꿀 때만 두 곳을 함께 고치면 된다. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-[3px_14px_14px_3px]
+            bg-[linear-gradient(150deg,hsl(var(--peach)/0.70),hsl(var(--primary)/0.55))]"
+        />
+        {/* 판면 광택 — 왼쪽 위에서 빛이 든다. 코팅된 보드지의 결. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-[3px_14px_14px_3px]
+            bg-[linear-gradient(135deg,hsl(0_0%_100%/0.35),transparent_45%)]"
+        />
+
+        {/* 책등 — 접힘 그늘 + 금색 이중 밴드 2조. 굵은 한 줄보다 가는 두 줄이 장정처럼 보인다. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 w-[10%] rounded-l-[3px]
+            bg-[linear-gradient(90deg,hsl(var(--primary)/0.42),hsl(var(--primary)/0.16)_58%,transparent)]
+            shadow-[inset_-4px_0_7px_-5px_hsl(var(--foreground)/0.45)]"
+        />
+        {[16, 19, 81, 84].map((top) => (
+          <span
+            key={top}
+            aria-hidden
+            className="pointer-events-none absolute left-[2%] h-px w-[6.5%] bg-[hsl(var(--gold)/0.75)]"
+            style={{ top: `${top}%` }}
+          />
+        ))}
+
+        <span
+          className="relative flex-1 overflow-hidden rounded-[1px_4px_4px_1px] border border-[hsl(var(--gold)/0.45)] bg-paper
+            shadow-[0_1px_3px_hsl(var(--foreground)/0.22)]"
+        >
+          {showCover ? (
+            <img
+              src={coverImageUrl}
+              alt={`${title} 표지`}
+              className="h-full w-full object-cover"
+              onError={() => setCoverFailed(true)}
+            />
+          ) : (
+            /* 표지가 아직 없거나 로드 실패 — 책 모형은 유지하고 안쪽만 글리프로 대신한다.
+               빈 종이판으로 두면 "그림이 안 나온 책"으로 읽힌다. */
+            <span className="grid h-full w-full place-items-center">
+              <GameGlyph name="book" className="h-1/2 w-1/2 opacity-60" />
+            </span>
+          )}
+        </span>
+        {/* 표제 자리 — 굵은 막대 2개는 자리표시자로 읽혔다. 가운데 정렬한 머리카락선 2줄로 바꾼다. */}
+        <span className="relative mt-[6%] flex flex-col items-center gap-[3px]" aria-hidden>
+          <i className="h-px w-[62%] bg-[hsl(var(--gold)/0.85)]" />
+          <i className="h-px w-[34%] bg-[hsl(var(--gold)/0.6)]" />
+        </span>
+      </span>
+    </span>
+  );
+};
+
+/**
+ * 뒤표지 — 아이가 Q10에서 **태어나는 걸 본 그 책**이 완성된 채로 놓인 마지막 장.
+ * (CTA는 여기 없다 — 결제·공유는 완성 섹션의 몫이고 이 장은 감정만 맡는다.)
+ *
+ * ## 왜 통짜 코랄 면을 버렸나 [편집장 2026-08-14]
+ * 종전 뒤표지는 `from-primary to-peach` 전면 + 완료 배지("다 읽었어요!")였다. 셋이 어긋나 있었다.
+ *  ① **이 한 장만 종이가 아니었다** — 표지·본문·부록·면지는 전부 `PAGE_SHELL`을 쓰는데 여기만 안 썼다.
+ *  ② **페이지 경계가 사라졌다** — 책 둘레 하드커버 보드가 이미 `from-primary/25 to-peach/30`
+ *     (`PreviewStory`)이라, 그 위에 같은 계열 100% 면을 얹으면 종이 한 장이 아니라 **보드가
+ *     두꺼워진 것**으로 보인다. 무대(`--stage-*`)까지 같은 온도라 대비가 사실상 없었다.
+ *  ③ **아이 것이 하나도 없었다** — 책 전체에서 아이가 만든 게 0개인 유일한 장이었다(범용 book 글리프).
+ *
+ * ## 🔴 갈색 보드(`--hardcover`)로 되돌리지 말 것
+ * 1차 제안이 갈색 하드커버였고 기각됐다. 새 판정이 아니라 **2026-08-01 CEO 판정의 재적용**이다 —
+ * "책이 갈색인데 우리 책은 핑크빛이잖아"(`SceneInterstitial.tsx` 주석). 아이가 받는 책의 보드도,
+ * Q10에서 태어나는 책도 코랄→피치 + 금색 링이다. 뒤표지만 갈색이면 태어난 책·받는 책·닫는 책이
+ * 서로 다른 물건이 된다. `--hardcover` 토큰은 그 판정 이후 소비처 0이다.
+ *
+ * ## 금색은 선이지 글자가 아니다
+ * "금박 각인 제목"은 대비가 안 나온다 — 금색(`--gold`) 글자는 피치 위 **1.14:1**, 종이 위 **1.76:1**
+ * 로 사실상 안 보인다. 그래서 금색은 **링·괘선·모서리**에만 쓰고 글자는 잉크로 간다(먹색/종이 8.5:1).
+ * 화려함은 금색 글자가 아니라 금색 테두리가 만든다 — 실제 하드커버도 그렇다.
+ *
+ * ## 닫힘 의식(모션) — 순서가 의미다
+ * 금색 모서리·괘선이 그어지고 → 책이 앉고 → 제목이 왼쪽부터 각인되고 → 금가루가 반짝인다.
+ * 전부 **기존 모션 어휘**다(`draw-in`/`develop-in`/`write-in`/`twinkle`, DESIGN.md §6) — 새 keyframe 0.
+ * `write-in`을 가로 괘선에도 쓰는 이유: 그것이 "왼쪽부터 그어진다"의 가로 원형이고(§6 "draw-in의
+ * 가로 형제"), 세로 룰 전용인 `draw-in`(scaleY)은 1px 높이 가로선에서 시각적으로 no-op이다.
+ * ⚠️ 애니메이션은 **리프가 보일 때** 시작한다 — react-pageflip이 안 보이는 페이지를 `display:none`
+ * 으로 두기 때문이다(CSS 애니메이션은 display:none에서 돌지 않는다). 그래서 첫 장에서 미리 소진되지
+ * 않는다. 이 전제가 깨지면(라이브러리 교체 등) 도착 시점을 prop으로 받아야 한다.
+ */
+export const BackCover = forwardRef<
+  HTMLDivElement,
+  { title: string; author: string; coverImageUrl?: string }
+>(({ title, author, coverImageUrl }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   return (
     <div ref={ref} className="book-page h-full font-sans">
       <div
         ref={leafRef}
-        className="h-full grid place-items-center rounded-lg overflow-hidden text-center text-white relative font-sans
-          bg-gradient-to-br from-primary to-peach
-          shadow-[0_16px_40px_hsl(var(--primary)/.34)]"
+        className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-7 py-9 text-center")}
       >
+        {/* peach 워시 — 앞 면지(`LetterPage`)와 **같은 문법**으로 뒤를 닫는다. 강도만 한 단계 낮다:
+            면지는 글이 가득 찬 색지고 여기는 책 모형이 주인공이라, 같은 25%면 모형의 코랄과 겹친다. */}
+        <div className="pointer-events-none absolute inset-0 bg-peach/20" aria-hidden />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-peach/30 to-transparent opacity-70"
+          aria-hidden
+        />
+        <div className="pointer-events-none absolute inset-0 storybook-pattern" aria-hidden />
+
+        {/* 금색 모서리 4 — 닫힘 의식 1비트. 판권장의 테두리 관습이자 "여기서 끝"의 표시. */}
         <span
-          className="absolute top-[18%] left-[22%] w-2 h-2 bg-white/70 animate-twinkle"
-          style={{ clipPath: "polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)" }}
+          className="pointer-events-none absolute left-3 top-3 h-4 w-4 border-l border-t border-gold/70 animate-fade-in motion-reduce:animate-none"
           aria-hidden
         />
         <span
-          className="absolute top-[28%] right-[20%] w-1.5 h-1.5 bg-white/60 animate-twinkle [animation-delay:0.6s]"
-          style={{ clipPath: "polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)" }}
+          className="pointer-events-none absolute right-3 top-3 h-4 w-4 border-r border-t border-gold/70 animate-fade-in motion-reduce:animate-none"
           aria-hidden
         />
         <span
-          className="absolute bottom-[32%] left-[30%] w-1.5 h-1.5 bg-white/50 animate-twinkle [animation-delay:1.2s]"
-          style={{ clipPath: "polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)" }}
+          className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 border-b border-l border-gold/70 animate-fade-in motion-reduce:animate-none"
           aria-hidden
         />
-        <div className="relative px-6">
-          <div className="w-[72px] h-[72px] mx-auto mb-4 rounded-full bg-white/20 grid place-items-center animate-bob">
-            <GameGlyph name="book" className="h-10 w-10" />
+        <span
+          className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 border-b border-r border-gold/70 animate-fade-in motion-reduce:animate-none"
+          aria-hidden
+        />
+
+        {/* 금가루 2 — 3개 이상이면 "입자 효과"가 된다(과자극 경계, PreviewOfferParcel과 같은 규율). */}
+        <span
+          className="pointer-events-none absolute left-[16%] top-[13%] h-2 w-2 bg-gold/80 animate-twinkle [animation-delay:1.1s] motion-reduce:animate-none"
+          style={{ clipPath: GOLD_STAR_CLIP }}
+          aria-hidden
+        />
+        <span
+          className="pointer-events-none absolute right-[15%] top-[19%] h-1.5 w-1.5 bg-gold/70 animate-twinkle [animation-delay:1.6s] motion-reduce:animate-none"
+          style={{ clipPath: GOLD_STAR_CLIP }}
+          aria-hidden
+        />
+
+        {/* 🔴 이 래퍼의 상한이 곧 책 크기다 [편집장 2026-08-14 "너무 작잖아"] — 종전 `max-w-[17rem]`은
+            읽기 좋은 **글줄 길이**로 잡은 값이라, 그 안에 든 책이 리프의 32%까지 눌려 아이콘으로 읽혔다
+            (실측 185px/576px). 책은 이 장의 주인공이므로 글줄 기준에서 꺼내 20rem로 넓힌다 —
+            제목·바이라인·고지는 어차피 짧은 줄이라 이 폭에서도 래그가 안 생긴다. */}
+        <div className="relative flex w-full max-w-[20rem] flex-col items-center">
+          {/* 책 모형 — 표지가 1:1이라 정사각. 폭 기준(%)이라 데스크탑 정사각 리프와 세로 폰 리프 모두에서 앉는다.
+              데스크탑 리프(576)에서 ~256px = 44%, 세로 폰 리프에서 ~68%. 책배가 오른쪽으로 6px 나가므로
+              상한(16rem)은 래퍼(20rem)보다 충분히 작게 둔다 — 리프 여백을 침범하면 단면이 잘린다. */}
+          <div className="aspect-square w-[80%] max-w-[16rem] animate-develop-in motion-reduce:animate-none">
+            <BookObject coverImageUrl={coverImageUrl} title={title} />
           </div>
-          <p className="text-2xl font-bold mb-1.5">다 읽었어요!</p>
-          <p className="text-sm font-semibold opacity-95 break-keep leading-relaxed">
-            {author}의 동화책이 완성됐어요.
+
+          {/* 제목 — 왼쪽부터 각인된다. 표지 바이라인과 같은 어휘라 앞뒤가 한 쌍이 된다.
+              inline-block 필수: clip-path는 요소 박스를 자르므로 블록이면 줄 전체 폭이 잘린다(표지 [C] 주석). */}
+          {/* 🔴 판권 글자는 **브랜드 온도**로 [편집장 2026-08-14] — 종전 `--ink`(중성 먹색)는
+              이 장의 코랄·금색과 온도가 갈려 "다른 화면의 글"처럼 떠 있었다. 새 색을 만들지 않고
+              이미 있는 따뜻한 두 잉크를 쓴다:
+               · 제목 = `--hero-ink`(18 72% 16%) — 히어로 CTA가 primary 위에서 쓰는 브랜드 잉크
+               · 나머지 = `--book-dialogue`(14 48% 36%) — **책 본문 대사**가 쓰는 색이라 같은 책의 목소리다
+              🔴 **불투명도를 안 쓴다.** 이 지면은 종이가 아니라 peach 워시가 얹힌 지면(≈#FBE9DE)이라
+              반투명이 곧바로 대비를 깎는다 — `/70`이면 10px에서 3.3:1로 AA(4.5:1) 미달이다(계산 근거:
+              워시 합성값 위 실효색). 전강도로 두면 12.4:1(hero-ink) · 6.1:1(book-dialogue)로 넉넉하다.
+              위계는 불투명도가 아니라 **크기와 자간**이 만든다. 특히 AI 고지는 법정 표시라 흐리면 안 된다
+              (종전 `text-ink/45`는 이 기준으로 이미 미달이었다 — 이번에 같이 고친다). */}
+          <p className="mt-6 text-[17px] font-bold leading-snug text-hero-ink break-keep">
+            <span className="inline-block animate-write-in [animation-delay:0.7s] motion-reduce:animate-none">
+              {title}
+            </span>
           </p>
-          <p className="text-xs opacity-80 mt-3">{title}</p>
+          <p className="mt-1 text-[12px] font-medium text-book-dialogue">{coverByline(author)}</p>
+
+          <span
+            className="mt-3 block h-px w-14 bg-gold/70 animate-write-in [animation-delay:0.25s] motion-reduce:animate-none"
+            aria-hidden
+          />
+          <p className="mt-2.5 text-[10px] tracking-[0.14em] text-book-dialogue">리틀테일</p>
+
           {/* [AI기본법 2026-01-22 시행 · CPL-P0-005] 생성형 AI 결과물임을 사람이 인식할 수 있게 표시한다.
               종전엔 제품 어디에도 이 고지가 **0건**이었다(처리방침 본문에만 1회 언급).
 
@@ -489,15 +679,14 @@ export const BackCover = forwardRef<HTMLDivElement, { title: string; author: str
 
               ⚠️ 문구를 아이가 읽을 수 있는 말로 쓰되 사실을 흐리지 않는다 — "AI가 그렸어요"는
               참이고, "함께 만들었어요"는 아이의 기여를 지우지 않는다. 둘 다 필요하다. */}
-          <p className="text-[10px] opacity-70 mt-4 break-keep leading-relaxed">
+          <p className="mt-4 text-[10px] leading-relaxed text-book-dialogue break-keep">
             글과 그림은 {author}의 이야기를 바탕으로 AI가 만들었어요.
           </p>
         </div>
       </div>
     </div>
   );
-  },
-);
+});
 BackCover.displayName = "BackCover";
 
 // 데스크톱 전용 엔드페이퍼(빈 페이지). showCover={false}에서 표지·뒤표지가 "낱장"으로 남으면

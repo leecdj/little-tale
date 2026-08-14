@@ -39,6 +39,10 @@
 ### 📈 전환·품질
 
 - [ ] **[관측] 지연 SLI를 남은 구간으로 넓히고 SLO를 건다** — **[OBS-P1-006 · 편집장 채택 2026-08-15 B-3·B-6]** 1차로 `library`·`preview` 두 구간을 버킷 카운터로 배선했다(`perfTrackCore.ts` — 스키마 변경 0, 읽는 곳 = `DASHBOARD.md` §⑤). 남은 것 둘: ⑴ **챗·결제·완성본 배달** 구간 추가 ⑵ 28일 데이터가 쌓인 뒤 SLO 문서화(“p90 < Xms를 28일 롤링 99%” + 에러버짓 규칙). ⑵를 지금 하면 앵커 없는 숫자를 적게 되므로 **⑴ 배포 후 4주**가 착수선이다. `[확인법]` `SELECT DISTINCT stage FROM funnel_events WHERE stage LIKE 'lat_%'` 이 4개 구간 이상 (현재 **2**). (M)
+- [ ] **[신뢰] 랜딩의 "5개 언어" 약속을 실물에 맞춘다** — **[신규 2026-08-14 · 카드 문안 개정(PR#1209)에서 발견]** 랜딩이 다국어를 **3곳**에서 약속한다(`HomePage.tsx:360` 배지 · `:657` HOW IT WORKS 3단계의 desc·meta). 그런데 **라이브 경로에 언어 분기가 없다**: 책 본문을 조립하는 결정론 저작 `_shared/prompts/companionBook.ts`(515줄)에 language 참조 **0건**이고, `LANGUAGE_CONFIG` 소비처는 폴백 LLM 프롬프트 3곳뿐이다(`prompts/storybook.ts`·`summary.ts`·`storybook/toolDefinition.ts`) — 라이브 텍스트는 LLM이 만들지 않는다(메모리 `live-text-is-deterministic`). 부모가 5개 언어를 기대하고 결제하면 어긋나므로 **표시광고 축**이다. 카드3 리드에서는 이미 내렸다(PR#1209).
+  - ⚠️ **데스크탑에서만 보인다** — 390px에선 세 곳이 전부 숨는다(2026-08-14 브라우저 실측). 모바일로만 확인하면 **이미 고쳐진 줄 오독한다.**
+  - 결정 = ⒜ 문구를 내린다(S) ⒝ 언어를 배선한다 — 결정론 저작이라 6테마 × 언어만큼 **재저작이 딸려온다**(L, 견적 먼저). 런칭 창(08-27~09-03) 안에서는 ⒜가 현실적이다.
+  - **성공기준**: 랜딩이 약속하는 언어 수 = 실제로 나오는 언어 수. `[확인법]` `grep -c "5개 언어 지원\|다른 언어로도 들을 수 있어요" src/pages/HomePage.tsx` 가 **0** (현재 2줄 3건), 또는 `grep -c language supabase/functions/_shared/prompts/companionBook.ts` ≥1 (현재 **0**). (S / ⒝면 L)
 
 ### 🗄️ 데이터·안정
 

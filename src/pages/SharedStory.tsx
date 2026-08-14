@@ -202,8 +202,16 @@ const SharedStory = () => {
                       <TextPage key={`t-${p.number}`} page={{ number: p.number, content: p.content }} />,
                     ],
               ),
-              <BackCover key="back" title={book.title} author={author} />,
+              /* 엔드페이퍼가 뒤표지 **앞**에 온다 — 마지막 펼침이 "빈 종이(왼쪽) + 뒤표지(오른쪽)"라야
+                 덮이는 모양으로 끝난다. 근거·주의는 PreviewStory의 같은 자리 주석 참조(두 뷰어 동일). */
               ...(!mobileSpread ? [<BlankPage key="back-blank" />] : []),
+              /* 표지와 같은 소스를 뒤표지 책 모형에도 넘긴다 — 링크를 받은 사람도 같은 마지막 장을 본다. */
+              <BackCover
+                key="back"
+                title={book.title}
+                author={author}
+                coverImageUrl={book.coverImageUrl ?? undefined}
+              />,
             ]}
           </HTMLFlipBook>
         </div>
