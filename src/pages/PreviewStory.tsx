@@ -69,7 +69,6 @@ import {
 import { cameFromLibrary } from "@/lib/previewEntry";
 import { trackFunnel } from "@/lib/funnelClient";
 import { resolvePayGate } from "@/lib/payStepGate";
-import { claimStoryIntoAccount, isSignedInButUnclaimed } from "@/lib/claimStory";
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { ParentalGate } from "@/components/ParentalGate";
@@ -323,7 +322,7 @@ const PreviewStory = () => {
     // 챗보다 낮게 — 책은 20분을 이 아래에서 읽는다(bgmCore의 BGM_READING_SCALE 주석)
     volumeScale: BGM_READING_SCALE,
   });
-  // dev 전용 `?_popup=edit|pay-account|pay-checkout` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
+  // dev 전용 `?_popup=edit|pay-gate|pay-checkout` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
   // 제목·작가는 팝업 안에 그대로 찍히므로, 빈 문자열이면 줄바꿈·잘림을 검수할 수 없어 샘플을 넣는다.
   const devPopupKey = devPopup();
   /** dev 전용 `?_state=paid-complete|paid-partial` — 결제 후 완독 화면 시각 검수(devPopupPreview.ts) */
@@ -1938,15 +1937,13 @@ const PreviewStory = () => {
    * 빌드 타임 상수라 렌더마다 값이 흔들리지 않는다.
    */
   const paymentWidgetMode = usesPaymentWidget();
-  // dev 검수(`?_popup=pay-claim`)에서는 이메일이 비면 "로 가입하신 적이 있어요"로 보여
+  // [③-B 2026-08-14] 옛 주석은 dev 검수 키 `pay-claim`을 가리켰다 — 그 키와 화면 모두 제거됐다.
   // 문장을 판정할 수 없다 — DEV_POPUP_SAMPLE 관례대로 실값 길이대의 샘플을 넣는다.
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [payEmailError, setPayEmailError] = useState("");
   const [isPaying, setIsPaying] = useState(false);
   /** "이미 가입된 이메일" 감지 후 그 자리에서 비밀번호를 받는 인라인 승계 모드 (P0-1).
       내보내지 않는 것이 핵심 — 나가면 20분 만든 이야기가 남의 것이 되어 결제가 404로 끝난다. */
-  /** 로그인은 됐고 이전만 실패한 상태 — 되돌아갈 곳이 없으므로 재시도만 노출한다. */
-  const [claimRetryOnly, setClaimRetryOnly] = useState(false);
   /** [감사 P0-1] 결제 해금 축하 오버레이 — 결제 confirm 직후 1회. */
   const [unlockCelebration, setUnlockCelebration] = useState(false);
   const unlockCelebrationTimerRef = useRef<number | null>(null);
