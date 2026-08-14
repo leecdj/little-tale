@@ -582,16 +582,31 @@ const BookObject = ({ coverImageUrl, title }: { coverImageUrl?: string; title: s
  * 으로 두기 때문이다(CSS 애니메이션은 display:none에서 돌지 않는다). 그래서 첫 장에서 미리 소진되지
  * 않는다. 이 전제가 깨지면(라이브러리 교체 등) 도착 시점을 prop으로 받아야 한다.
  */
-export const BackCover = forwardRef<
-  HTMLDivElement,
-  { title: string; author: string; coverImageUrl?: string }
->(({ title, author, coverImageUrl }, ref) => {
-  const leafRef = useFlipIsolation<HTMLDivElement>();
+/**
+ * 뒤표지의 **지면 자체** — 리프 껍데기를 뺀 알맹이.
+ *
+ * 왜 갈랐나: 마지막에 책이 덮이는 연출(`BookClosing`)이 접히는 면과 덮인 면에 **같은 지면**을
+ * 그려야 한다. 마크업을 복제하면 뒤표지를 손볼 때 한쪽만 바뀌어 접히는 도중에 다른 그림이
+ * 나타난다 — 그 종류의 조용한 어긋남을 구조로 막는다. `BackCover`는 이걸 리프에 담는 껍데기다.
+ */
+export function BackCoverFace({
+  title,
+  author,
+  coverImageUrl,
+  className,
+}: {
+  title: string;
+  author: string;
+  coverImageUrl?: string;
+  className?: string;
+}) {
   return (
-    <div ref={ref} className="book-page h-full font-sans">
-      <div
-        ref={leafRef}
-        className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-7 py-9 text-center")}
+    <div
+      className={cn(
+        PAGE_SHELL,
+        "flex flex-col items-center justify-center px-7 py-9 text-center",
+        className,
+      )}
       >
         {/* peach 워시 — 앞 면지(`LetterPage`)와 **같은 문법**으로 뒤를 닫는다. 강도만 한 단계 낮다:
             면지는 글이 가득 찬 색지고 여기는 책 모형이 주인공이라, 같은 25%면 모형의 코랄과 겹친다. */}
@@ -682,7 +697,24 @@ export const BackCover = forwardRef<
           <p className="mt-4 text-[10px] leading-relaxed text-book-dialogue break-keep">
             글과 그림은 {author}의 이야기를 바탕으로 AI가 만들었어요.
           </p>
-        </div>
+      </div>
+    </div>
+  );
+}
+
+export const BackCover = forwardRef<
+  HTMLDivElement,
+  { title: string; author: string; coverImageUrl?: string }
+>(({ title, author, coverImageUrl }, ref) => {
+  const leafRef = useFlipIsolation<HTMLDivElement>();
+  return (
+    <div ref={ref} className="book-page h-full font-sans">
+      {/* 리프 격리 ref는 **루트가 아닌** 요소에 건다 — 루트는 react-pageflip이 style과 ref를
+          자기 것으로 쓴다(pageShell.ts 주석). 여기서는 지면(`BackCoverFace`)이 자기 루트에
+          `PAGE_SHELL`을 갖고 있으므로 그 바깥 래퍼에 건다. 격리는 네이티브 눌림 이벤트를
+          stopPropagation하는 것이라 리프 전체를 덮는 요소면 어디든 같게 동작한다. */}
+      <div ref={leafRef} className="h-full">
+        <BackCoverFace title={title} author={author} coverImageUrl={coverImageUrl} />
       </div>
     </div>
   );

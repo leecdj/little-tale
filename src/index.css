@@ -413,6 +413,34 @@
     animation: ww-parcel-open 520ms ease-out 1 both;
   }
 
+  /* [책 덮기 2026-08-15] 마지막 장이 왼쪽 모서리를 축으로 접힌다.
+     🔴 **transition이 아니라 animation인 이유**(실측): transition은 "상태가 바뀌어야" 시작하는데
+        그 상태가 `onFlip → setState → effect → rAF`를 거쳐 오느라 페이지 넘김이 끝난 뒤
+        **126ms 동안 아무 일도 안 일어났다**(프레임 계측: 넘김 788ms 종료 → 접힘 914ms 시작).
+        편집장이 "끊긴다"고 한 그 구멍이다. animation은 요소가 **붙는 첫 프레임에** 재생되므로
+        상태 왕복이 통째로 사라진다 — 넘김이 끝나자마자 이어서 접힌다.
+     타이밍 함수는 넘김(`flip`)의 ease-in-out과 이어지도록 앞을 빠르게, 끝을 눌러 앉힌다. */
+  @keyframes ww-book-fold {
+    from { transform: rotateY(0deg); }
+    to { transform: rotateY(-180deg); }
+  }
+  .ww-book-fold {
+    animation: ww-book-fold 820ms cubic-bezier(0.36, 0, 0.28, 1) 1 both;
+  }
+  /* 덮이는 동안 왼쪽 종이에 지는 그늘 — 장이 다가올수록 짙어졌다 착지하며 걷힌다. */
+  @keyframes ww-book-fold-shade {
+    0% { opacity: 0; }
+    62% { opacity: 0.2; }
+    100% { opacity: 0; }
+  }
+  .ww-book-fold-shade {
+    animation: ww-book-fold-shade 820ms ease-in-out 1 both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ww-book-fold { animation: none; transform: rotateY(-180deg); }
+    .ww-book-fold-shade { animation: none; opacity: 0; }
+  }
+
   /* Flipbook reading nook — twilight (primary·lilac·ink 토큰, 우드 아님) */
   .book-nook-bg {
     background:
