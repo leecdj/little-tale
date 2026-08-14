@@ -66,6 +66,9 @@ export const RotateHintOverlay = () => {
       onClick={dismiss}
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-foreground/60 backdrop-blur-sm animate-fade-in"
     >
+      {/* ⚠️ 글자·선은 `text-white`다 — `--primary-foreground`(짙은 잉크)를 쓰면 안 된다.
+          그 토큰은 `bg-primary`(밝은 코랄) 위 잉크 전용이고, 여기 배경은 `bg-foreground/60~70`
+          어두운 스크림이라 잉크를 얹으면 글씨가 사라진다. 2026-08-14 접근성 변경에서 분리했다. */}
       <svg
         viewBox="0 0 48 48"
         className="h-20 w-20 animate-rotate-hint motion-reduce:animate-none"
@@ -78,12 +81,12 @@ export const RotateHintOverlay = () => {
           height="36"
           rx="4.5"
           fill="none"
-          stroke="hsl(var(--primary-foreground))"
+          stroke="white"
           strokeWidth="3"
         />
-        <circle cx="24" cy="37.5" r="1.8" fill="hsl(var(--primary-foreground))" />
+        <circle cx="24" cy="37.5" r="1.8" fill="white" />
       </svg>
-      <p className="px-8 text-center text-xl font-bold leading-relaxed break-keep text-primary-foreground">
+      <p className="px-8 text-center text-xl font-bold leading-relaxed break-keep text-white">
         폰을 옆으로 눕히면
         <br />동화책이 커져요!
       </p>

@@ -24,7 +24,22 @@
 
     /* Primary — warm coral, slightly more saturated for punch */
     --primary: 12 80% 62%;
-    --primary-foreground: 0 0% 100%;
+    /* 잉크 [2026-08-14 · 접근성 AA].
+       구 값은 순백(`0 0% 100%`)이었고 `--primary`(명도 62%) 위에서 **3.01:1 = AA 미달**이었다
+       (16px semibold는 4.5:1 필요). 서베이·씬 인터스티셜은 개별적으로 `text-hero-ink`를 덮어
+       빠져나가고 있었는데(각 파일 주석이 자인), 그건 `variant="default"` 전 호출부에는 안 걸린다.
+
+       ⚠️ `--primary`(브랜드 주색)는 건드리지 않는다 — 명도를 낮추면 전 화면 blast radius에
+       심미 판정이 필요하다(A안 기각, 편집장 판정 2026-08-14). 전경색만 어둡게 하는 쪽을 택했다.
+
+       새 값을 만들지 않고 **`--hero-ink`를 재사용**한다. 히어로 CTA가 2026-07-26에 똑같은
+       문제를 이미 풀었고(§히어로 CTA 주석 ③안 "밝기를 지키고 글자를 어둡게"), 두 곳이 같은
+       결정이면 값도 하나여야 갈라지지 않는다. 실측 대비 **4.83:1** (AA 통과).
+
+       ⚠️ 이 토큰은 **`bg-primary` 위 잉크 전용**이다. "어두운 스크림 위 흰 글씨"로 쓰지 말 것 —
+       오버레이 3종이 그렇게 오용하고 있었고(`bg-foreground/60~70`) 이 변경에서 `text-white`로
+       분리했다. 잉크를 스크림 위에 얹으면 글씨가 사라진다. */
+    --primary-foreground: var(--hero-ink);
 
     /* Secondary — sage mint */
     --secondary: 155 35% 68%;

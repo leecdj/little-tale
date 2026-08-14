@@ -3104,7 +3104,7 @@ const PreviewStory = () => {
                   <div
                     className="absolute -inset-x-4 -top-3.5 -bottom-5 rounded-2xl
                       bg-gradient-to-br from-primary/25 to-peach/30
-                      shadow-[0_20px_40px_hsl(var(--primary)/.15),inset_0_1px_0_hsl(var(--primary-foreground)/.35)]"
+                      shadow-[0_20px_40px_hsl(var(--primary)/.15),inset_0_1px_0_hsl(0_0%_100%/.35)]"
                     aria-hidden
                   />
                   <div
