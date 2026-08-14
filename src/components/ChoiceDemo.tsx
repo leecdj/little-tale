@@ -80,8 +80,17 @@ export const ChoiceDemo = () => {
   const [a, b] = set.options;
 
   return (
-    <div ref={ref} className="w-full max-w-[420px] mx-auto">
-      <div className="bg-card rounded-2xl border border-border shadow-lg p-4 sm:p-[18px]">
+    /* [2026-08-14] **데스크탑(lg↑)에서만 카드가 자란다** — 편집장 "왼쪽 데모 height가 너무
+       컴팩트, 20% 길게 + 컨텐츠도 재배치"(부록 시연 펼침 480px 확장과 같은 지시).
+       실측 387px → 목표 ≈464px. 키를 직접 못 박지 않는 이유: 이 카드의 키는 **정사각 카드
+       그림 두 장이 결정**한다(폭이 곧 키다). 그래서 늘리는 방법은 둘뿐이고 둘 다 쓴다 —
+       ① 지면 폭을 470까지(카드 그림 187 → 206), ② 마감(패딩·간격·글자)을 한 단계씩.
+       ⚠️ 폭 상한은 470이다: lg(1024) 정확히에서 이 열의 폭이 (1024−48−56)/2 = 460px이라
+          그 이상은 어차피 열에 잘려 의미가 없다(mx-auto라 넘치진 않는다).
+       🔴 lg 미만(2열이 깨져 데모 혼자 서는 폭)은 건드리지 않는다 — 거기서는 옆에 견줄
+          대상이 없어 "컴팩트하다"는 판정 자체가 성립하지 않았다. */
+    <div ref={ref} className="w-full max-w-[420px] lg:max-w-[470px] mx-auto">
+      <div className="bg-card rounded-2xl border border-border shadow-lg p-4 sm:p-[18px] lg:p-6">
         {/* aria-live를 쓰지 않는다 — 5.2초마다 전체를 다시 낭독하면 스크린리더 사용자에게
             방해가 된다(WCAG 2.2.2). 내용은 DOM에 그대로 있어 순차 탐색으로 읽을 수 있고,
             reduced-motion에선 애초에 완성 상태로 정지한다. */}
@@ -105,8 +114,8 @@ export const ChoiceDemo = () => {
               className={cn(
                 /* 꼬리는 왼쪽-아래(bl) — 실제 챗 ChatBubble의 AI 버블과 같은 관례다
                    (`rounded-[18px_18px_18px_5px]`). 데모만 다른 모양을 쓰면 어긋난다. */
-                'min-w-0 rounded-[14px] rounded-bl-[4px] bg-sky/30 px-3.5 py-2.5',
-                'text-[14.5px] leading-snug text-foreground break-keep transition-all duration-300 ease-out',
+                'min-w-0 rounded-[14px] rounded-bl-[4px] bg-sky/30 px-3.5 py-2.5 lg:px-4 lg:py-3',
+                'text-[14.5px] lg:text-[15.5px] leading-snug text-foreground break-keep transition-all duration-300 ease-out',
                 phase >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
               )}
             >
@@ -116,7 +125,7 @@ export const ChoiceDemo = () => {
 
           <div
             className={cn(
-              'grid grid-cols-2 gap-2.5 mt-3.5 transition-all duration-300 ease-out',
+              'grid grid-cols-2 gap-2.5 mt-3.5 lg:gap-3 lg:mt-6 transition-all duration-300 ease-out',
               phase >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
             )}
           >
@@ -150,7 +159,7 @@ export const ChoiceDemo = () => {
                       className="block w-full aspect-square object-cover"
                     />
                   )}
-                  <span className="block px-2 py-1.5 text-xs leading-snug text-foreground break-keep">
+                  <span className="block px-2 py-1.5 lg:px-2.5 lg:py-2 text-xs lg:text-[13px] leading-snug text-foreground break-keep">
                     {opt.label}
                   </span>
                 </div>
@@ -160,14 +169,14 @@ export const ChoiceDemo = () => {
 
           <div
             className={cn(
-              'mt-3.5 rounded-xl bg-muted px-3.5 py-3 transition-all duration-[400ms] ease-out',
+              'mt-3.5 rounded-xl bg-muted px-3.5 py-3 lg:mt-6 lg:px-4 lg:py-[18px] transition-all duration-[400ms] ease-out',
               phase >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
             )}
           >
-            <span className="block text-[10.5px] tracking-wide text-primary mb-1">
+            <span className="block text-[10.5px] lg:text-[11.5px] tracking-wide text-primary mb-1 lg:mb-1.5">
               아이가 고른 대로 이야기가 이어져요
             </span>
-            <span className="block text-sm leading-relaxed text-foreground break-keep">{a.result}</span>
+            <span className="block text-sm lg:text-[15px] leading-relaxed text-foreground break-keep">{a.result}</span>
           </div>
         </div>
       </div>

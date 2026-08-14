@@ -145,18 +145,25 @@ export const AppendixDemo = () => {
              지면 한 장의 폭은 `(min(840, 화면폭 − 48)) ÷ 2`라 420px가 되려면 화면이 888은
              돼야 한다. 640에서 펴던 동안 640~888 구간은 지면이 296~420px였고, 그 폭에서는
              낱말 칩이 두 줄로 깨지고 예시 질문 끝이 `text-ellipsis`로 잘렸다(700px 실측). */}
-      <div className="hidden spread:flex items-stretch h-[400px]" aria-hidden>
+      {/* [2026-08-14] 펼침 키 **400 → 480px**(편집장 "책 모형이 너무 compact, height 20% 확장").
+          400px에서는 펼침이 폭 840 × 키 400 = **2.1:1**이라 책이라기보다 띠에 가까웠고,
+          그 키를 나눠 가진 왼쪽 삽화가 380×270(가로로 납작)이 되어 정사각 원본을 좌우로
+          잘라 먹고 있었다. 480px에서 삽화는 372×346 ≈ 정사각이라 잘리는 폭이 거의 없다.
+          늘어난 80px은 그냥 흘리지 않고 지면 마감에 나눠 준다(아래 p-6·px-7 py-6·gap-4).
+          🔴 폰(<888px)은 건드리지 않는다 — 이 블록은 `spread:`(≥888) 전용이고, 아래 한 장짜리
+             지면은 세로로 자라므로 같은 문제가 없다. */}
+      <div className="hidden spread:flex items-stretch h-[480px]" aria-hidden>
         {/* 왼쪽 종이 = 무대. 안쪽(책등) 모서리는 **직각** — 두 장이 각자 네 모서리를 둥글리면
             맞닿는 자리에 모래시계 이음매가 생긴다. 실제 책은 책등이 붙는다. */}
-        <div className={cn(PAGE_SHELL_LEFT, 'w-1/2 rounded-r-none flex flex-col gap-3 p-5')}>
+        <div className={cn(PAGE_SHELL_LEFT, 'w-1/2 rounded-r-none flex flex-col gap-4 p-6')}>
           <Rail beat={beat} step={step} />
           <ArtFrame beat={beat} className="min-h-0 flex-1" />
           <StageWords heroLit={heroLit} />
         </div>
 
-        {/* 오른쪽 종이 = 활동 장. 높이는 펼침 틀(h-[400px])이 고정한다 — 장마다 종이 키가
+        {/* 오른쪽 종이 = 활동 장. 높이는 펼침 틀(h-[480px])이 고정한다 — 장마다 종이 키가
             출렁이면 "책"이 깨진다. */}
-        <div className={cn(PAGE_SHELL_RIGHT, 'w-1/2 rounded-l-none flex flex-col px-6 py-5')}>
+        <div className={cn(PAGE_SHELL_RIGHT, 'w-1/2 rounded-l-none flex flex-col px-7 py-6')}>
           <ActivityPane beat={beat} step={step} />
         </div>
       </div>
@@ -164,14 +171,21 @@ export const AppendixDemo = () => {
       {/* ── 좁은 화면(<888px): 한 장 ──────────────────────────────────────────
           종전에는 왼쪽 종이를 통째로 감춰 **그림이 한 장도 없었다**. 한 장짜리 지면에 레일·
           삽화·낱말·활동을 세로로 쌓으면 어느 폭에서도 그림이 산다(편집장 결정 D1-A).
-          활동에 `min-h`를 주는 이유: 장마다 키가 다르면 카드 전체가 위아래로 출렁인다. */}
-      <div className={cn(PAGE_SHELL, 'spread:hidden flex flex-col gap-3.5 p-5')} aria-hidden>
+          활동에 `min-h`를 주는 이유: 장마다 키가 다르면 카드 전체가 위아래로 출렁인다.
+
+          [2026-08-14] **폰만 10% 압축**(편집장). 실측 629 → 567px(−9.9%). 뺀 자리는 셋:
+          지면 패딩 20→16 · 칸 사이 14→12 · 삽화 240→192. `sm:`로 종전 값을 되돌려 두므로
+          640px 이상(태블릿 세로 = 같은 한 장짜리 지면)은 **한 픽셀도 안 바뀐다.**
+          🔴 활동칸 `min-h-[248px]`은 **손대지 않는다** — 여기가 압축의 유혹이 가장 크지만,
+             320px 폭에서 질문하기 장의 내용이 이미 244px다(실측). 248을 내리는 순간 그 폭에서
+             장이 넘어갈 때마다 카드가 위아래로 출렁인다. min-h가 막고 있는 게 정확히 그거다. */}
+      <div className={cn(PAGE_SHELL, 'spread:hidden flex flex-col gap-3 sm:gap-3.5 p-4 sm:p-5')} aria-hidden>
         <Rail beat={beat} step={step} />
         {/* ⚠️ 삽화 원본은 **정사각(1024×1024)**이다. 좁은 화면에서 가로 띠(610×200 = 3:1)로
             깔았더니 `object-cover`가 위아래를 잘라 인물이 통째로 잘렸다(700px 실촬영).
             지면 폭을 다 쓰지 말고 **정사각 판으로 띄운다** — 카드뉴스 기준의 "카드로 띄운 그림"과
             같은 처리이고, 어느 폭에서도 인물이 온전하다. */}
-        <ArtFrame beat={beat} className="mx-auto aspect-square w-full max-w-[240px] sm:max-w-[300px]" />
+        <ArtFrame beat={beat} className="mx-auto aspect-square w-full max-w-[192px] sm:max-w-[300px]" />
         {/* [2026-08-14] `max-w-[236px]`(3+2 접기)를 걷어냈다 — 이제 폰에서도 **한 줄**이다.
             이력: 4+1로 접혀 마지막 하나가 홀로 남던 것을 폭으로 묶어 3+2로 만들었었다. */}
         <StageWords heroLit={heroLit} className="mx-auto" />
@@ -449,8 +463,10 @@ const BeatBody = ({ index, step }: { index: number; step: number }) => {
  * 브라우저가 막는다. "소리가 난다"는 사실만 퍼지는 링으로 말한다.
  */
 const ListenBeat = ({ index, step }: { index: number; step: number }) => (
+  /* [2026-08-14] `spread:` 치수는 펼침 키 480px에 맞춘 재배치다 — 근거는 펼침 틀 주석.
+     오른쪽 지면의 쓸 수 있는 폭은 420 − 56(px-7) = **364px**이라 이 값을 넘기면 안 된다. */
   <div className="flex flex-col items-center text-center">
-    <span className="relative grid h-12 w-12 place-items-center">
+    <span className="relative grid h-12 w-12 spread:h-14 spread:w-14 place-items-center">
       <span
         className={cn(
           'absolute inset-0 rounded-full border-2 border-primary/30',
@@ -458,8 +474,8 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
         )}
         aria-hidden
       />
-      <span className="relative grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30">
-        <Volume2 className="h-5 w-5" aria-hidden />
+      <span className="relative grid h-12 w-12 spread:h-14 spread:w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30">
+        <Volume2 className="h-5 w-5 spread:h-6 spread:w-6" aria-hidden />
       </span>
     </span>
     {/* 스피커와 보기 사이 — 소리와 그림은 **다른 일**이라 붙여 두면 한 덩어리로 읽힌다
@@ -467,6 +483,7 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
     <div
       className={cn(
         'grid grid-cols-3 gap-2.5 mt-8 w-full max-w-[340px] transition-all duration-300 ease-out',
+        'spread:gap-3 spread:mt-9 spread:max-w-[356px]',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
       )}
     >
@@ -488,7 +505,7 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
             )}
           >
             <WordArt id={c.id} className="w-full aspect-square" />
-            <span className="block px-2 py-1.5 text-xs leading-snug text-center text-foreground break-keep">
+            <span className="block px-2 py-1.5 spread:py-2 text-xs spread:text-[13px] leading-snug text-center text-foreground break-keep">
               {c.word}
             </span>
           </div>
@@ -510,20 +527,21 @@ const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => 
         그림은 주인공 낱말의 제 그림이다(`appendixArtSrc` — 보기 카드가 쓰는 그 파일). */}
     <div
       className={cn(
-        'flex items-center gap-3.5 transition-all duration-300 ease-out',
+        'flex items-center gap-3.5 spread:gap-4 transition-all duration-300 ease-out',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      <WordArt id={DEMO_WORD.id} className="h-[68px] w-[68px] shrink-0 rounded-xl" />
-      <p className="text-sm leading-relaxed text-foreground break-keep">{DEMO_WORD.gloss}</p>
+      <WordArt id={DEMO_WORD.id} className="h-[68px] w-[68px] spread:h-[84px] spread:w-[84px] shrink-0 rounded-xl" />
+      <p className="text-sm spread:text-[15px] leading-relaxed text-foreground break-keep">{DEMO_WORD.gloss}</p>
     </div>
     <div
       className={cn(
         'mt-4 rounded-xl bg-muted/60 px-4 py-3.5 transition-all duration-[400ms] ease-out',
+        'spread:mt-5 spread:px-5 spread:py-4',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      <p className="text-sm leading-relaxed text-foreground break-keep">
+      <p className="text-sm spread:text-[15px] leading-relaxed text-foreground break-keep">
         {DEMO_QUOTE.before}
         {/* 빈칸과 낱말이 **한 자리**다 — 낱말은 처음부터 그 자리에 있고 위에 층만 얹힌다.
             채워질 때 문장이 한 글자도 밀리지 않고 밑줄도 베이스라인에 정확히 붙는다.
@@ -566,7 +584,7 @@ const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => 
         {DEMO_QUOTE.after}
       </p>
       {/* 쪽수는 문장 **아래** — 실제 화면(`ListenAndFind`의 `book-quote-page`)과 같은 자리 */}
-      <span className="mt-1.5 block text-[11px] font-semibold text-book-dialogue">
+      <span className="mt-1.5 spread:mt-2 block text-[11px] spread:text-xs font-semibold text-book-dialogue">
         내 책 {DEMO_QUOTE.page}쪽
       </span>
     </div>
@@ -583,17 +601,29 @@ const StackBeat = ({ index: _index, step }: { index: number; step: number }) => 
     {/* 조각을 키운다 — 이 장은 네 장 중 내용이 가장 짧아 지면 아래가 크게 비었다(실측 196px).
         글자 크기는 그대로 두고 **놀이 조각만** 키워 판을 채운다(카드뉴스 기준 "그림이 크면
         제목을 줄이고, 제목이 크면 그림을 줄인다" — 한 장의 주인공은 하나다). */}
-    <div className="flex gap-2.5 sm:gap-3">
+    {/* [2026-08-14] `spread:` 조각을 100px로 키웠다 — 펼침이 480px로 자라 이 장이 넷 중
+        가장 비어 보였다(실측 116 / 384px). 상한은 폭이다: 3×100 + 2×14(gap-3.5) = 328 <
+        오른쪽 지면의 쓸 수 있는 폭 364px. */}
+    <div className="flex gap-2.5 sm:gap-3 spread:gap-3.5">
       {DEMO_WORD.syllables.map((s, i) => (
-        <span key={i} className="relative grid place-items-center w-[64px] h-[64px] sm:w-[76px] sm:h-[76px]">
+        <span key={i} className="relative grid place-items-center w-[64px] h-[64px] sm:w-[76px] sm:h-[76px] spread:w-[100px] spread:h-[100px]">
           {/* 빈칸은 늘 있다 — 조각이 "어디로 가야 하는지"를 말한다. 점선 테두리 대신
               옅은 채움 한 장(테두리 규율은 파일 머리 주석). */}
           <span className="absolute inset-0 rounded-xl bg-muted/60" aria-hidden />
-          {/* 조각은 위에서 기울어진 채 떨어져 제자리에 앉는다. 앞 글자부터 순서대로. */}
+          {/* 조각은 위에서 기울어진 채 떨어져 제자리에 앉는다. 앞 글자부터 순서대로.
+              [2026-08-14] 채움색을 `bg-secondary/30`(세이지 초록)에서 **낱말 자신의 색**으로
+              바꿨다(편집장 지적 "폭신한 글자만 왜 초록색 배경이야"). 이 섹션에서 주인공 낱말은
+              시종 `--primary` 계열이다 — 무대 알약이 `pieceColor(0)`(=`--primary`) 16%로 차고,
+              뜻 알기 장의 빈칸도 `bg-primary/20`으로 찬다. 그런데 이 장의 조각만 초록이라
+              같은 낱말이 장마다 다른 색을 입었다. 초록은 여기 말고는 레일 4번 배지
+              (`pieceColor(3)` = `--mint`, 무지개 정체성)뿐이라 그쪽과도 혼선을 만들었다.
+              ⚠️ 제품 부록(`SyllableStack.tsx`)의 조각은 `bg-card`(흰 타일 + 그림자)다 —
+                 그쪽으로 맞추는 안도 있었으나, 랜딩 지면이 이미 흰 종이라 조각이 종이에
+                 묻어 "채워졌다"가 안 보인다. 되돌릴 일이 생기면 이 문단이 근거다. */}
           <span
             className={cn(
-              'relative grid h-full w-full place-items-center rounded-xl bg-secondary/30 shadow-sm',
-              'text-2xl sm:text-[28px] font-bold text-foreground transition-all duration-500 ease-out',
+              'relative grid h-full w-full place-items-center rounded-xl bg-primary/20 shadow-sm',
+              'text-2xl sm:text-[28px] spread:text-[36px] font-bold text-foreground transition-all duration-500 ease-out',
               step >= 1 ? 'opacity-100 translate-y-0 rotate-0' : 'opacity-0 -translate-y-4 -rotate-6',
             )}
             style={{ transitionDelay: step >= 1 ? `${i * 180}ms` : '0ms' }}
@@ -605,7 +635,7 @@ const StackBeat = ({ index: _index, step }: { index: number; step: number }) => 
     </div>
     <p
       className={cn(
-        'mt-4 text-base font-semibold text-foreground/70 transition-opacity duration-300',
+        'mt-4 spread:mt-6 text-base spread:text-lg font-semibold text-foreground/70 transition-opacity duration-300',
         step >= 2 ? 'opacity-100' : 'opacity-0',
       )}
     >
@@ -630,24 +660,26 @@ const StackBeat = ({ index: _index, step }: { index: number; step: number }) => 
  */
 const TalkBeat = ({ index: _index, step }: { index: number; step: number }) => (
   /* 갈래 이름 배지("찾아오기")는 뺐다 — 오른쪽 지면의 안내문 정리와 같은 지시다(위 주석). */
-  <div className="flex flex-col gap-2">
+  <div className="flex flex-col gap-2 spread:gap-2.5">
     <div
       className={cn(
         'mr-8 w-fit rounded-[16px] rounded-bl-[4px] bg-muted/70 px-3.5 py-2.5 transition-all duration-300 ease-out',
+        'spread:px-4 spread:py-3',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      <p className="text-[13px] sm:text-[14px] leading-relaxed text-foreground break-keep">
+      <p className="text-[13px] sm:text-[14px] spread:text-[15px] leading-relaxed text-foreground break-keep">
         {DEMO_TALK.question}
       </p>
     </div>
     <div
       className={cn(
         'ml-8 w-fit self-end rounded-[16px] rounded-br-[4px] bg-primary px-3.5 py-2.5 shadow-sm transition-all duration-300 ease-out',
+        'spread:px-4 spread:py-3',
         step >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      <p className="text-[13px] sm:text-[14px] leading-relaxed text-primary-foreground break-keep">
+      <p className="text-[13px] sm:text-[14px] spread:text-[15px] leading-relaxed text-primary-foreground break-keep">
         찾았다! 폭신폭신 내 베개!
       </p>
     </div>
@@ -660,22 +692,23 @@ const TalkBeat = ({ index: _index, step }: { index: number; step: number }) => (
     <div
       className={cn(
         'mt-3 flex flex-col gap-1 transition-opacity duration-300',
+        'spread:mt-4 spread:gap-1.5',
         step >= 2 ? 'opacity-100' : 'opacity-0',
       )}
     >
-      <span className="text-[10.5px] font-semibold tracking-wide text-foreground/70">
+      <span className="text-[10.5px] spread:text-[11.5px] font-semibold tracking-wide text-foreground/70">
         이런 질문도 있어요
       </span>
       {/* 🔴 한 줄 강제(`text-ellipsis`)를 걷어냈다 — 좁은 폰에서 질문 끝이 잘렸다(700px 실촬영).
           대신 **낱말 칩 + 질문** 두 칸으로 갈라 어느 낱말의 질문인지 눈으로 먼저 잡히게 한다
           (편집장 지시 2026-08-06 "이런 질문도 있어요 식으로, 아래 질문 더 깔끔하게"). */}
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col gap-1.5 spread:gap-2">
         {DEMO_TALK_MORE.map((m) => (
-          <li key={m.word} className="flex items-start gap-2 rounded-[12px] bg-muted/40 px-3 py-2">
-            <span className="shrink-0 rounded-full bg-card px-1.5 py-0.5 text-[10px] font-bold text-foreground/80">
+          <li key={m.word} className="flex items-start gap-2 rounded-[12px] bg-muted/40 px-3 py-2 spread:px-3.5 spread:py-2.5">
+            <span className="shrink-0 rounded-full bg-card px-1.5 py-0.5 spread:px-2 spread:py-1 text-[10px] spread:text-[11px] font-bold text-foreground/80">
               {m.word}
             </span>
-            <span className="text-[11px] sm:text-xs leading-relaxed text-foreground/70 break-keep">
+            <span className="text-[11px] sm:text-xs spread:text-[13px] leading-relaxed text-foreground/70 break-keep">
               {m.question}
             </span>
           </li>
