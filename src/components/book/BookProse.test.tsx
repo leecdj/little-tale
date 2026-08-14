@@ -21,7 +21,7 @@ afterEach(cleanup);
 
 /** 본문 문단 — 삽화 자리의 안내 문구(`그림이 잠깐 쉬어가고 있어요`)와 구분해서 잡는다 */
 function proseEl(): HTMLElement {
-  const p = document.querySelector('p.text-center.break-keep');
+  const p = document.querySelector('p.text-left.break-keep');
   if (!p) throw new Error('본문 문단을 못 찾았다');
   return p as HTMLElement;
 }
@@ -53,9 +53,60 @@ test('본문 텍스트는 저작본 그대로 — 줄로 쪼개도 글자가 새
   expect(proseEl().textContent).toBe(PAGE.content.split('\n').join(''));
 });
 
-test('드롭캡은 없다 — float:left가 가운데 정렬과 싸우던 결함(재도입 금지)', () => {
+test('드롭캡은 없다 — 왼쪽 정렬이 됐어도 재도입은 별도 결정이다', () => {
   render(<TextPage page={PAGE} />);
   expect(document.querySelector('.drop-cap')).toBeNull();
+});
+
+/**
+ * 정렬·크기 가드 [편집장 결정 2026-08-14 · DESIGN.md §2].
+ *
+ * 두 화면이 **같은 정렬**을 쓰는 것이 이 가드의 본체다. 종전 가운데 정렬을 데스크톱만
+ * 왼쪽으로 바꾸자는 안이 있었고 기각됐다 — 한 줄 수용량이 두 화면 비슷해서 조판 규칙을
+ * 두 벌로 가를 근거가 없다. 한쪽만 되돌리면 여기서 잡힌다.
+ */
+test('두 화면 모두 왼쪽 정렬 — 가운데로 되돌리거나 한쪽만 바꾸면 잡힌다', () => {
+  render(<TextPage page={PAGE} />);
+  expect(proseEl().className).toContain('text-left');
+  expect(proseEl().className).not.toContain('text-center');
+  cleanup();
+
+  render(<SpreadPage page={PAGE} />);
+  expect(proseEl().className).toContain('text-left');
+  expect(proseEl().className).not.toContain('text-center');
+});
+
+test('본문 크기는 데스크톱 26px · 모바일 17px', () => {
+  render(<TextPage page={PAGE} />);
+  expect(proseEl().className).toContain('text-[26px]');
+  cleanup();
+
+  render(<SpreadPage page={PAGE} />);
+  expect(proseEl().className).toContain('text-[17px]');
+});
+
+/**
+ * 대사는 **색 + 기울기** 두 축으로 구분한다 [편집장 결정 2026-08-14].
+ *
+ * ⚠️ 한글에는 이탤릭 자형이 없다(Gowun Dodum 400 한 벌) — 브라우저가 기울여 그리는
+ *    합성이다. 그 사실을 알고 채택한 결정이니 "합성이라서" 되돌리지 말 것. 되돌릴
+ *    근거가 될 수 있는 건 실기기 육안 판정뿐이다.
+ *
+ * **굵기는 얹지 않는다** — 합성 볼드는 2026-07-25 미감 감사에서 폐기했고 여기도 같다.
+ * 기울기는 책 본문 대사에만 건다. 부록(`ListenAndFind`)·랜딩 시연은 색만 공유한다.
+ */
+test('대사는 색 + 이탤릭, 굵기는 지문과 같다', () => {
+  render(<TextPage page={{ number: 5, content: `"어?"\n커다란 곰이 자고 있었어요.` }} />);
+  const dialogue = proseEl().querySelector('.text-book-dialogue')!;
+  expect(dialogue.className).toContain('italic');
+  expect(dialogue.className).not.toContain('font-bold');
+  expect(dialogue.className).not.toContain('font-semibold');
+});
+
+test('지문은 기울지 않는다 — 기울기가 줄 전체로 번지지 않는다', () => {
+  render(<TextPage page={{ number: 5, content: `"어?" 커다란 곰이 자고 있었어요.` }} />);
+  const plain = screen.getByText(/커다란 곰이 자고 있었어요/);
+  expect(plain.className).not.toContain('italic');
 });
 
 test('줄바꿈이 없는 옛 본문도 안전하다 — 1블록으로 기존과 동일하게 렌더', () => {

@@ -30,9 +30,15 @@ import { cn } from "@/lib/utils";
 /**
  * 책 본문 조판 — 데스크톱(TextPage)·모바일(SpreadPage)이 **같은 규칙**을 쓴다.
  *
- * 화면별로 나누지 않는 이유(실측): 한 줄에 들어가는 글자 수가 폰 ≈21자 · 데스크톱 ≈20자로
- * 거의 같다(폰 370px/17px, 데스크톱 576px/23px). 저작 줄 중앙값이 15자라 어느 쪽이든
- * 대부분의 줄이 접히지 않고 그대로 앉는다. 다른 건 글자 크기뿐이다.
+ * 화면별로 나누지 않는 이유(실측): 저작 줄 중앙값이 15자인데 한 줄 수용량이 폰 ≈21자
+ * (370px/17px) · 데스크톱 ≈18자(576px/26px)라 어느 쪽이든 대부분의 줄이 접히지 않고
+ * 그대로 앉는다. 다른 건 글자 크기뿐이다.
+ *
+ * **정렬은 왼쪽** [편집장 결정 2026-08-14]. 종전 가운데 정렬을 버린 이유: 저작 줄이
+ * 길이가 제각각이라(4~20자) 가운데로 놓으면 줄마다 시작점이 흔들리는데, 글자를 아직
+ * 해독 중인 4~8세는 그 시작점을 눈으로 다시 찾아야 한다. 왼쪽은 앵커가 한 곳에 고정된다.
+ * 데스크톱만 바꾸지 않은 이유도 위와 같다 — 두 화면의 한 줄 수용량이 비슷해서 가운데가
+ * 데스크톱에서 문제면 폰에서도 같은 문제다. 조판 규칙을 두 벌로 가르지 않는다.
  *
  * 줄 사이 `mt-[0.28em]`은 **저작된 줄바꿈과 자동 줄바꿈(wrap)을 눈으로 구분**시킨다 —
  * 줄간격만으로는 둘이 똑같이 보여 호흡이 뭉갠다. 그래서 줄간격은 1.55로 좁히고(리듬은
@@ -45,7 +51,7 @@ export function BookProse({ content, className }: { content: string; className?:
         <span key={i} className={cn("block", i > 0 && "mt-[0.28em]")}>
           {proseSegments(line).map((seg, j) =>
             seg.dialogue
-              ? <span key={j} className="text-book-dialogue">{seg.text}</span>
+              ? <span key={j} className="text-book-dialogue italic">{seg.text}</span>
               : <Fragment key={j}>{seg.text}</Fragment>,
           )}
         </span>
@@ -218,7 +224,7 @@ export const TextPage = forwardRef<HTMLDivElement, {
           <BookProse
             content={page.content}
             className={cn(
-              "text-[23px] leading-[1.55] text-foreground/90 text-center break-keep transition-colors duration-300",
+              "text-[26px] leading-[1.55] text-foreground/90 text-left break-keep transition-colors duration-300",
               isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
             )}
           />
@@ -346,7 +352,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
             <BookProse
               content={bodyText}
               className={cn(
-                "my-auto text-[17px] leading-[1.55] text-foreground/90 text-center break-keep transition-colors duration-300",
+                "my-auto text-[17px] leading-[1.55] text-foreground/90 text-left break-keep transition-colors duration-300",
                 isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
               )}
             />
