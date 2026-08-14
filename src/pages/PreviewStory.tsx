@@ -32,6 +32,7 @@ import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
 import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, TOTAL_BOOK_PAGES, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import { PageStrip } from "@/components/book/PageStrip";
+import { BookClosing, type BookClosingPhase } from "@/components/book/BookClosing";
 import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
@@ -1910,6 +1911,21 @@ const PreviewStory = () => {
     mobileSpread,
   );
 
+  /**
+   * 마지막 펼침에 닿았나 — **책을 덮는 신호**(`BookClosing`).
+   *
+   * 데스크탑 리프는 (0,1)(2,3)… 짝으로 묶이므로 마지막 펼침의 **왼쪽** 리프가 `total-2`다
+   * (뒤 엔드페이퍼 + 뒤표지). 폰은 한 장씩이라 `total-1`.
+   * `>=`인 이유: 넘김 중 낙관적 갱신이 잠깐 끝값을 넘을 수 있다(`goToNext` 주석).
+   */
+  const atBookEnd =
+    storyPages.length > 0 && currentPage >= totalBookPages - (mobileSpread ? 1 : 2);
+
+  /** 덮기 진행 단계 — 아래 플립북·보드를 감추고, 읽기 컨트롤을 물리는 데 쓴다. */
+  const [closingPhase, setClosingPhase] = useState<BookClosingPhase>("open");
+  /** 덮여서 끝난 상태(편집장 결정 2026-08-15 "닫힌 채로 끝") — 폰은 접기 연출이 없어도 이 상태에 든다. */
+  const bookClosed = atBookEnd && (mobileSpread || closingPhase === "closed");
+
   useEffect(() => {
     // 단조(monotonic): 결제됨으로 올리기만 한다. 책장에서 연 완성책은 DB 로드가 hasPaidDigital=true로
     // 세팅하는데(아래 routeStoryId 분기), 세션 플래그가 없어서 focus/storage 때마다 false로 덮어쓰면
@@ -3046,23 +3062,44 @@ const PreviewStory = () => {
               {/* [감사 P0-1] 해금 축하 — 책 위에 컨페티. 오펀이던 BookCelebration의 소비처.
                   pointer-events-none이라 축하 중에도 책장을 넘길 수 있다(대기 강제 없음). */}
               <BookCelebration active={unlockCelebration} />
-              {/* 하드커버 보드 */}
+              {/* 하드커버 보드
+                  🔴 덮기가 시작되면 이 보드와 아래 플립북은 **투명해진다** — `BookClosing`이 같은 그림을
+                     그 위에 그려 접기 때문이다. 둘 다 보이면 접히는 장 뒤로 원본이 비쳐 두 겹으로 보인다.
+                     지우지 않고 투명만 시키는 이유: 언마운트하면 react-pageflip이 리프를 다시 만들고
+                     읽던 위치(`startPage`)가 흔들린다. 넓은 화면 전용이라 폰에선 그대로 보인다. */}
               {storyPages.length > 0 && (
                 <>
                   <div
-                    className="absolute -inset-x-4 -top-3.5 -bottom-5 rounded-2xl
+                    className={cn(
+                      `absolute -inset-x-4 -top-3.5 -bottom-5 rounded-2xl
                       bg-gradient-to-br from-primary/25 to-peach/30
-                      shadow-[0_20px_40px_hsl(var(--primary)/.15),inset_0_1px_0_hsl(0_0%_100%/.35)]"
+                      shadow-[0_20px_40px_hsl(var(--primary)/.15),inset_0_1px_0_hsl(0_0%_100%/.35)]`,
+                      closingPhase !== "open" && "md:opacity-0",
+                    )}
                     aria-hidden
                   />
                   <div
-                    className="absolute -inset-x-2 -top-1.5 -bottom-2.5 rounded-xl border-[1.5px] border-gold/40"
+                    className={cn(
+                      "absolute -inset-x-2 -top-1.5 -bottom-2.5 rounded-xl border-[1.5px] border-gold/40",
+                      closingPhase !== "open" && "md:opacity-0",
+                    )}
                     aria-hidden
                   />
                 </>
               )}
+              {/* 덮기 연출 — 마지막 펼침에서만 산다. 폰은 애초에 한 장씩이라 접을 것이 없다(그쪽 헤더 주석). */}
+              <BookClosing
+                active={atBookEnd}
+                title={storyTitle}
+                author={authorName}
+                coverImageUrl={coverImageUrl}
+                onPhaseChange={setClosingPhase}
+              />
               <div
-                className="relative rounded-xl drop-shadow-[0_16px_32px_hsl(var(--primary)/.12)] drop-shadow-[0_6px_12px_hsl(220_15%_20%/.06)]"
+                className={cn(
+                  "relative rounded-xl drop-shadow-[0_16px_32px_hsl(var(--primary)/.12)] drop-shadow-[0_6px_12px_hsl(220_15%_20%/.06)]",
+                  closingPhase !== "open" && "md:opacity-0",
+                )}
               >
               {/* [S20 · 감사 P2 "/preview/:id 재열람 빈 화면"] 책장에서 다시 열 때 DB 조회
                   동안 헤더+배경만 남아 "내 책이 사라졌다"로 읽혔다. 조회가 끝나기 전
@@ -3315,7 +3352,24 @@ const PreviewStory = () => {
                   controlsHidden && "hidden",
                 )}
               >
-                {isMobile ? (
+                {bookClosed ? (
+                  /* 🔴 덮인 뒤에는 읽기 도구가 물러난다 [편집장 결정 2026-08-15 "닫힌 채로 끝"].
+                     넘김·읽어주기·위치 바를 그대로 두면 "아직 읽는 중"이라고 말하는 것이라
+                     방금 덮은 동작과 화면이 서로 반대말을 한다. 남기는 것은 되돌아갈 길 하나뿐 —
+                     책장·공유는 아래 완성 섹션이 이미 맡고 있으므로 여기서 반복하지 않는다.
+                     ⚠️ 사라지는 게 아니라 **대체**다: 이 자리가 비면 아래 완성 섹션이 위로 튀어
+                     레이아웃이 덜컥인다(같은 컨테이너의 높이를 쓰는 편이 조용하다). */
+                  <div className="flex flex-col items-center gap-2 py-1">
+                    <Button
+                      variant="outline"
+                      onClick={() => handleBarJump(0)}
+                      className="rounded-full h-11 px-6 bg-card shadow-md font-semibold"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-1.5" aria-hidden />
+                      처음부터 다시 읽기
+                    </Button>
+                  </div>
+                ) : isMobile ? (
                   <>
                     {/* [2026-08-04 재설계] 바 셋(삽화 진행 · 읽기 위치 · 부록 위치)과
                         `무료 N장 · 🔒 M장 더` 안내줄이 **이 한 줄로 합쳐졌다.**
