@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { PAGE_SHELL } from "@/components/book/BookPages";
 import { APPENDIX_SLOTS, narrationFor, type AppendixSlot } from "@/lib/appendix/appendixJourney";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
+import { pieceColor } from "@/lib/rewardPieces";
 
 export interface AppendixSlotPageProps {
   slot: AppendixSlot;
@@ -56,7 +57,10 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
         여백이 **페이지 크기**를 따라간다 — 264px 페이지에 `py-8`(32×2)이면 24%가 여백이다.
         576px에서는 같은 값이 11%라 넉넉하다. 한 값으로 고정하면 좁은 페이지가 진다.
       */}
-      <div ref={leafRef} className={cn(withShell && PAGE_SHELL, "flex h-full flex-col", roomy ? "gap-4 px-6 py-8" : "gap-3 px-4 py-5")}>
+      {/* ⚠️ 아래 여백은 **쪽 마크가 대신 쓴다** — 마크 줄(≈22px)을 얹으면서 활동 칸이 그만큼
+             줄어 스크롤 상자가 3px 켜졌다(실측 1440×900: scrollH 411 / 408). 종이 아래 여백에서
+             되찾는다(py-8 → pt-8 pb-4). 마크 자체가 시각적 여백 노릇을 하므로 지면은 안 좁아 보인다. */}
+      <div ref={leafRef} className={cn(withShell && PAGE_SHELL, "flex h-full flex-col", roomy ? "gap-4 px-6 pb-4 pt-8" : "gap-3 px-4 pb-2.5 pt-5")}>
         <header className={cn("flex flex-col", roomy ? "gap-1.5" : "gap-1")}>
           {/*
             좁은 페이지에서는 뺀다 — 그때는 리프가 하나라 여정 레일이 "{index} {layer}"를 이미 칸으로 말한다.
@@ -67,14 +71,12 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
                바로 아래 "듣고 찾기"가 또 있어, 한 장에 그 장을 가리키는 말이 **두 개** 떴다
                (게다가 왼쪽 레일이 같은 이름을 세 번째로 말하고 있었다). 쪽수만 남긴다.
           */}
-          {roomy && (
-            /* 쪽수 색 = 시연 머리글과 동일(`foreground/70`) — 11px에서 `muted-foreground`는
-               대비 실측 미달이었다(시연 `PageHeader` 주석의 그 측정). */
-            <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-foreground/70">
-              {/* ⚠️ 장수를 숫자로 박지 않는다 — 5장에서 4장으로 줄었을 때 여기만 낡았다(2026-08-06). */}
-              {slot.index} / {APPENDIX_SLOTS.length}
-            </span>
-          )}
+          {/*
+            🔴 **여기 있던 `1 / 4`는 하단으로 내려갔다**(2026-08-14). 위치를 옮긴 것이지 지운 게
+               아니다 — 본문 쪽수가 하단 가운데인데 부록만 상단 왼쪽이라 한 책에 두 문법이었다.
+               같은 말을 위아래로 두 번 하지 않는다(이 파일이 이미 지키던 규율).
+               덤: 좁은 페이지에서는 이 줄이 아예 없었는데, 이제 전 화면에 위치 표시가 선다.
+          */}
           <h2 className={cn("font-bold tracking-tight", roomy ? "text-xl" : "text-lg")}>{slot.title}</h2>
           {/*
             🔴 서사가 **한 단계 내려간다**(감사 2026-08-14 · 편집장 채택, 발견 3-2).
@@ -93,6 +95,32 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
              브라우저 실측(2026-08-04 · 480×480): 넘침 33px → `min-h-0` 넣으니 0, 자식이 스크롤로 흡수.
         */}
         <div className="min-h-0 flex-1" data-testid="slot-activity">{children}</div>
+        {/*
+          🔴 **부록에도 쪽 표시가 선다**(편집장 지적 2026-08-14 — "동화책엔 밑에 쪽수가 나오는데
+             부록엔 없잖아"). 실측으로 확인한 비대칭: 본문은 **하단 가운데** `7 / 15`
+             (`BookPages`의 세 렌더러 전부), 부록은 **상단 왼쪽** `1 / 4`가 전부였다.
+             같은 책을 넘기는데 위치도 크기도 문법도 달랐다.
+
+          왜 아이콘이 아닌가: `sparkle`은 이 앱의 폴백 기호라 부록을 뜻하지 않는다(편집장 판정
+          2026-08-14 · 경위는 `PageStrip`의 `CellFace` 주석). 새 SVG도 그리지 않는다 —
+          **읽기 위치 바의 부록 칸과 여정 레일이 이미 쓰는 조각색 점**이 그 자리를 대신한다.
+          세 곳이 같은 색·같은 숫자를 말하면 아이가 배울 기호가 하나로 준다.
+          ⚠️ 좁은 페이지에서도 남긴다 — 이 줄이 곧 "여기는 본문이 아니다"의 유일한 표시다.
+             비용은 한 줄(≈18px)이고, 활동은 위 `flex-1`이 남는 세로를 그대로 가진다.
+        */}
+        <div className="flex flex-shrink-0 items-center justify-center gap-1.5 pt-1">
+          <span
+            className="h-1.5 w-1.5 shrink-0 rounded-full"
+            style={{ backgroundColor: pieceColor(slot.index - 1) }}
+            aria-hidden
+          />
+          <span
+            data-testid="appendix-page-mark"
+            className={cn("tracking-wide text-muted-foreground/70", roomy ? "text-xs" : "text-[10px]")}
+          >
+            낱말놀이 {slot.index} / {APPENDIX_SLOTS.length}
+          </span>
+        </div>
       </div>
     </div>
   );
