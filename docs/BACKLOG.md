@@ -34,7 +34,7 @@
 
 - [ ] **[결제] toss-webhook에 레이트리밋과 200 응답을 넣는다** — **[3건→1건 재정의 2026-08-14 · 코드 확인 후 2건 DROP]** 🔴 **①퍼널 언더카운트 DROP** — `confirm-payment:194-209`에서 `stories` UPDATE 실패 시 `bumpFunnel("payment_confirmed")`에 도달 못 하는 것은 사실이나, PR#566 본인이 "돈·해금 무영향, analytics만"이라 적었고 맞다. 게다가 **해금은 웹훅이 덮는다**. 🔴 **②webhook failed 복구 사각 DROP** — 이미 닫혀 있다(`toss-webhook:93-99` — 원장이 `confirmed`면 `stories.payment_status='paid'`로 멱등 수렴). DONE이 아닌 상태를 안 건드리는 건 사각이 아니라 옳은 동작이다(복구할 결제가 없다). **남은 것 = ③레이트리밋(실측: 가드 0건)**. 위조는 Toss 재조회로 무력화되지만 **아웃바운드 낭비**가 열려 있다 — 누가 두들기면 그때마다 우리가 Toss API를 부른다. 동반: 🔴 **`paymentKey` 없을 때 400 → 200**(`:48-53`). **토스는 200이 아니면 재시도**하므로(`:18` 규약), 나중에 `DEPOSIT_CALLBACK` 같은 다른 이벤트를 하나라도 구독하면 **무한 재시도 루프**가 된다. 위쪽 "모르는 paymentKey" 경로는 이미 200으로 종결한다(`:64`) — 같은 규약으로 맞춘다. **성공기준**: 웹훅 연타에 가드가 걸리고, paymentKey 없는 바디가 200으로 종결. `[확인법]` `grep -c "enforceRateLimit\|guardPaidCall" supabase/functions/toss-webhook/index.ts` ≥1 (현재 **0**). ⚠️ Edge 변경 = 배포 필요(절대룰 #3). (S)
 
-- [ ] **[계정] 익명 정리의 마무리 (③-B)** — 폐기·스위치 모두 완료(익명 73계정 삭제 + 대시보드 OFF → 익명 가입 API 422 실측). 잔여 = ⑴**결제 시트 계정 생성 UI 제거**(선행 조건 충족 — 익명 세션이 0이라 "계정 없이 결제"가 구조적으로 불가능. ADR-0024 §2의 one-way 위험이 사라졌다) ⑵purge cron은 **런칭 게이트로 이연**(계획서 §F-③B). `[확인법]` `grep -c isAnonymous src/pages/PreviewStory.tsx` 가 0. (S)
+- [ ] **[계정] 익명 정리 잔여 — purge cron** — **[③-B ⑴ 완료 2026-08-14 · 결제 시트 계정 생성·승계 UI 제거]** 남은 것은 ⑵ purge cron 하나이고 **런칭 게이트로 이연**돼 있다(사전 런칭이라 회수할 초안이 0 · 그 함수는 기본 dry-run이고 자동 apply는 작성자가 둔 사람 게이트를 없앤다 — 근거 = 계획서 §F-③B). `[확인법]` `ls supabase/functions/ | grep -c purge` ≥1 + cron 등록 여부. (S)
 
 ### 📈 전환·품질
 

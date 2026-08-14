@@ -48,7 +48,6 @@ import {
   requestPayment,
   openTossPaymentWindow,
   usesPaymentWidget,
-  validatePaymentAccountForm,
   validateTermsConsent,
 } from "@/lib/payments";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
@@ -68,18 +67,11 @@ import {
   canRestoreFromSession,
 } from "@/lib/previewAsync";
 import { cameFromLibrary } from "@/lib/previewEntry";
-import { upgradeToEmailAccount, isEmailAlreadyRegistered } from "@/lib/auth";
 import { trackFunnel } from "@/lib/funnelClient";
 import { resolvePayGate } from "@/lib/payStepGate";
-import { claimStoryIntoAccount, isSignedInButUnclaimed } from "@/lib/claimStory";
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { ParentalGate } from "@/components/ParentalGate";
-import { KakaoLoginButton } from "@/components/KakaoLoginButton";
-import {
-  isKakaoLoginEnabled, classifyLinkError, kakaoLinkMessage, KAKAO_RESUME_KEY, shouldResumePayment,
-} from "@/lib/kakaoAccount";
-import { writeSocialLoginMark, clearSocialLoginMark } from "@/lib/socialAuthFlow";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { preloadDecoded } from "@/lib/imageSwap";
@@ -330,7 +322,7 @@ const PreviewStory = () => {
     // 챗보다 낮게 — 책은 20분을 이 아래에서 읽는다(bgmCore의 BGM_READING_SCALE 주석)
     volumeScale: BGM_READING_SCALE,
   });
-  // dev 전용 `?_popup=edit|pay-account|pay-checkout` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
+  // dev 전용 `?_popup=edit|pay-gate|pay-checkout` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
   // 제목·작가는 팝업 안에 그대로 찍히므로, 빈 문자열이면 줄바꿈·잘림을 검수할 수 없어 샘플을 넣는다.
   const devPopupKey = devPopup();
   /** dev 전용 `?_state=paid-complete|paid-partial` — 결제 후 완독 화면 시각 검수(devPopupPreview.ts) */
@@ -1923,15 +1915,15 @@ const PreviewStory = () => {
   // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
   // loading을 함께 받는다 — 이걸 안 보면 세션 해석 전 창에 결제 시트가 잘못된 단계로 열린다(P0-5).
   // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어) — 게이트 판정은 아래 셋으로 한다.
-  const { user, isAnonymous, isLoggedIn, loading: authLoading } = useAuth();
+  const { user, isLoggedIn, loading: authLoading } = useAuth();
   /** 세션 확정 전에 눌린 결제 CTA를 기억해 두는 자리 — 확정되면 아래 effect가 대신 연다. */
   const payModalPendingRef = useRef(false);
   const [showPayModal, setShowPayModal] = useState(devPopupKey?.startsWith("pay") ?? false);
-  // 2단계 결제: 익명='account'(계정 생성)→'checkout'(결제 시트), 로그인은 'checkout'부터.
-  // 두 단계가 서로 다른 화면이라 검수도 각각 필요 → dev 키를 pay-account / pay-checkout으로 나눴다.
-  const [payStep, setPayStep] = useState<"account" | "checkout">(
-    devPopupKey === "pay-account" || devPopupKey === "pay-claim" ? "account" : "checkout",
-  );
+  // [③-B 2026-08-14] 결제는 이제 **한 단계**다 — 계정 생성 단계(`account`)가 사라졌기 때문.
+  // 익명 가입이 API 422로 막혀 있고 `signInAnonymously` 호출부가 0건이라 그 단계에 도달할
+  // 세션이 생기지 않는다(근거 = `payStepGate.ts` 헤더). 결제 시트에 오는 사람은 항상 로그인
+  // 상태이고, 아니면 `resolvePayGate`가 `login`으로 돌려보낸다.
+  // 🚫 `payStep` 상태를 되살리지 마라 — 갈래가 하나면 상태가 아니라 착각의 원천이다.
   /**
    * [감사 P0-3] 어른 확인(parental gate) 통과 여부 — 결제 시트 앞의 아동 오결제 방지.
    * 로그인-재방문 유저는 CTA→"결제하기" 원탭이라(동의 이력 있으면 체크박스도 생략)
@@ -1945,22 +1937,13 @@ const PreviewStory = () => {
    * 빌드 타임 상수라 렌더마다 값이 흔들리지 않는다.
    */
   const paymentWidgetMode = usesPaymentWidget();
-  // dev 검수(`?_popup=pay-claim`)에서는 이메일이 비면 "로 가입하신 적이 있어요"로 보여
+  // [③-B 2026-08-14] 옛 주석은 dev 검수 키 `pay-claim`을 가리켰다 — 그 키와 화면 모두 제거됐다.
   // 문장을 판정할 수 없다 — DEV_POPUP_SAMPLE 관례대로 실값 길이대의 샘플을 넣는다.
-  const [payEmail, setPayEmail] = useState(devPopupKey === "pay-claim" ? "parent@example.com" : "");
-  const [payPassword, setPayPassword] = useState("");
-  const [payPasswordConfirm, setPayPasswordConfirm] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [payEmailError, setPayEmailError] = useState("");
   const [isPaying, setIsPaying] = useState(false);
-  const [isCreatingAccount, setIsCreatingAccount] = useState(false);
   /** "이미 가입된 이메일" 감지 후 그 자리에서 비밀번호를 받는 인라인 승계 모드 (P0-1).
       내보내지 않는 것이 핵심 — 나가면 20분 만든 이야기가 남의 것이 되어 결제가 404로 끝난다. */
-  const [claimMode, setClaimMode] = useState(devPopupKey === "pay-claim");
-  const [claimPassword, setClaimPassword] = useState("");
-  const [isClaiming, setIsClaiming] = useState(false);
-  /** 로그인은 됐고 이전만 실패한 상태 — 되돌아갈 곳이 없으므로 재시도만 노출한다. */
-  const [claimRetryOnly, setClaimRetryOnly] = useState(false);
   /** [감사 P0-1] 결제 해금 축하 오버레이 — 결제 confirm 직후 1회. */
   const [unlockCelebration, setUnlockCelebration] = useState(false);
   const unlockCelebrationTimerRef = useRef<number | null>(null);
@@ -1974,19 +1957,18 @@ const PreviewStory = () => {
    */
   const [requiresConsent, setRequiresConsent] = useState(true);
 
-  /** 구매 CTA 진입점 — 익명은 계정 단계부터, 로그인은 결제 시트부터. */
+  /** 구매 CTA 진입점 — 로그인 상태면 결제 시트, 아니면 로그인으로 보낸다. */
   const openPayModal = () => {
     // 🔴 [감사 P0-5] 세션 해석이 끝나기 전에는 열지 않는다. `useAuth`는 loading 동안 user가
-    // null이라 isAnonymous를 false로 계산하는데, 그 false를 믿고 열면 익명 사용자가 계정
-    // 단계를 건너뛰고 결제한다 = 이메일 없는 유료 계정(복구 수단 0, ADR-0024 금지, one-way).
+    // null이라 로그인 여부를 false로 계산하는데, 그 false를 믿고 열면 판정이 뒤집힌다.
     // 죽은 버튼으로 만들지 않고 **예약**한다 — 확정되는 즉시 아래 effect가 연다(체감 지연 없음).
-    const gate = resolvePayGate({ authLoading, isAnonymous, isLoggedIn });
+    const gate = resolvePayGate({ authLoading, isLoggedIn });
     if (gate === "wait") {
       payModalPendingRef.current = true;
       return;
     }
-    // [③-A 2026-08-03] 무세션은 시트를 열지 않고 로그인으로 보낸다. 옛 판정은 `isAnonymous`가
-    // user=null에서 false라 이 사람을 checkout으로 통과시켰다(fail-open). 결제 후 돌아올 자리를
+    // [③-A 2026-08-03] 무세션은 시트를 열지 않고 로그인으로 보낸다. 옛 판정은 익명 여부만 보고
+    // 갈라서, user=null인 방문자를 checkout으로 통과시켰다(fail-open). 결제 후 돌아올 자리를
     // returnTo로 넘겨 흐름을 끊지 않는다 — 책 id가 없으면 책장으로.
     if (gate === "login") {
       const back = routeStoryId ? `/preview/${routeStoryId}` : "/my-library";
@@ -1994,20 +1976,15 @@ const PreviewStory = () => {
       return;
     }
     setPayEmailError("");
-    setPayStep(gate);
     // 시트를 열 때마다 어른 확인을 다시 받는다 — 세션에 남기면 아이가 나중에 혼자
     // 다시 열었을 때 게이트가 사라진다(억지력 목적상 열림 단위가 맞다).
     setAdultVerified(false);
     setShowPayModal(true);
-    // 가입 벽 손실의 분모 — 여기서 몇 명이 계정 단계에 막히는지가 재설계의 유일한 근거다.
+    // 가입 벽 손실의 분모 — 여기까지 온 사람 중 몇 명이 결제로 가는지가 재설계의 유일한 근거다.
     trackFunnel("paywall_shown");
 
-    // 익명은 계정이 지금 생기므로 항상 신규 동의 대상.
-    // 로그인 유저만 이력을 조회해 이미 동의했으면 체크박스를 생략한다(재동의 강요 = 전환율 손실).
-    if (isAnonymous) {
-      setRequiresConsent(true);
-      return;
-    }
+    // 이력을 조회해 이미 동의했으면 체크박스를 생략한다(재동의 강요 = 전환율 손실).
+    // [③-B] 옛 코드엔 "익명은 항상 신규 동의 대상" 갈래가 앞에 있었다 — 익명이 사라져 제거.
     setRequiresConsent(true); // 조회 완료 전까지 fail-closed
     void hasAgreedToCurrentTerms().then((agreed) => setRequiresConsent(!agreed));
   };
@@ -2080,151 +2057,18 @@ const PreviewStory = () => {
     }
   };
 
-  // 익명 유저 계정 생성(1단계) — 성공 시 결제 시트로 전환. 스토리 소유권 유지를 위해
-  // 새 세션 로그인이 아니라 upgradeToEmailAccount(updateUser)로 익명 user.id를 보존한다.
-  const kakaoEnabled = isKakaoLoginEnabled();
-
-  /**
-   * 카카오 왕복 복귀 처리 — 표식이 있으면 결제 시트를 다시 연다.
-   *
-   * 세션 해석 전(`authLoading`)에는 판단하지 않는다 — 그때 `isAnonymous`는 false로 계산되어
-   * "연결 성공"으로 오독된다(감사 P0-5와 같은 창).
-   *
-   * 🔴 **`setAdultVerified(true)`를 하지 않는다.** 그 면제의 근거는 "4필드 타이핑이 어른 확인을
-   * 겸한다"였다(ParentalGate 주석). 카카오 1탭에는 그 근거가 없고, 부모 폰에 카카오톡이
-   * 로그인돼 있으면 아이 탭 한 번으로 통과한다. 어른 확인은 결제 시트의 ParentalGate가 맡는다.
-   *
-   * 약관도 여기서 기록하지 않는다 — 결제 단계에 로그인 유저용 동의 체크박스가 이미 있고,
-   * 그쪽이 유일한 관문으로 남는 편이 "어디가 진짜 관문인가"를 흐리지 않는다.
-   */
-  useEffect(() => {
-    if (!kakaoEnabled || authLoading) return;
-    const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
-    if (!shouldResumePayment(store)) return;
-    try { store?.removeItem(KAKAO_RESUME_KEY); } catch { /* noop */ }
-
-    if (isAnonymous) {
-      // 익명 그대로 = 연결이 안 됐다(취소 또는 실패). 다시 시도할 수 있게 계정 단계로.
-      setPayStep("account");
-      setPayEmailError(kakaoLinkMessage("cancelled"));
-      setShowPayModal(true);
-      return;
-    }
-    // 연결 성공 — uid가 보존됐으므로 만들던 책은 그대로 내 것이다(승계 불필요).
-    trackFunnel("account_created");
-    setPayStep("checkout");
-    setShowPayModal(true);
-  }, [kakaoEnabled, authLoading, isAnonymous]);
+  // [③-B 2026-08-14] **결제 시트의 카카오 "연결" 플로우를 제거했다.**
+  //
+  // 그 플로우는 오직 익명 사용자를 위한 것이었다 — 익명 세션에 카카오 신원을
+  // `linkIdentity`로 붙여 uid를 보존한 채 계정을 만드는 장치(그래서 승계가 불필요했다).
+  // 익명이 사라지자 시작점(계정 단계의 카카오 버튼)이 없어졌고, 그 결과
+  // `KAKAO_RESUME_KEY`를 **쓰는 곳이 0곳**이 되어 복귀 effect도 영원히 안 도는 코드가 됐다.
+  // 절반만 지우면 "아무도 안 쓰는 키를 기다리는 effect"가 남아 다음 사람을 헷갈리게 한다.
+  //
+  // 🚫 카카오 **로그인**은 이것과 다른 것이다 — `Login.tsx`에 그대로 있고 건드리지 않았다.
+  //    `kakaoAccount.ts` 라이브러리와 그 테스트도 유지한다(⏳카카오 3B-2에서 쓴다).
 
 
-  /**
-   * 카카오 1탭으로 익명 계정을 정식 계정으로 만든다.
-   *
-   * 🔴 `linkIdentity` — `signInWithOAuth`가 아니다. 후자는 **새 계정**이라 익명 uid가 갈아치워지고
-   * 만들던 책이 남의 것이 된다. 전자는 현재 유저에 신원을 덧붙여 **uid를 보존**하므로 승계도 불필요.
-   *
-   * 약관은 이메일 경로와 **같은 관문**을 쓴다 — 카카오라고 동의를 건너뛰면 동의 없는 계약이 된다.
-   * 동의 이력 기록은 왕복 뒤(복귀 시)에 한다: 지금 남기면 사용자가 카카오에서 취소했을 때
-   * **존재하지 않는 계정의 동의**가 장부에 남는다(계정 생성 경로와 같은 규율).
-   */
-  const handleKakaoLink = async () => {
-    if (requiresConsent && !agreedTerms) {
-      setPayEmailError("약관에 동의해 주세요");
-      return;
-    }
-    setPayEmailError("");
-    setIsCreatingAccount(true);
-    try {
-      // 왕복 후 결제 시트를 다시 열기 위한 표식(탭 스코프). 읽는 즉시 지운다.
-      try { sessionStorage.setItem(KAKAO_RESUME_KEY, "1"); } catch { /* 프라이빗 모드 — 시트만 안 열린다 */ }
-      // 🔴 **실패했을 때 돌아올 곳**을 남긴다(reviewer 지적 2026-08-01). 이 버튼은 `link` 고정이라
-      // (여기 온 사람은 20페이지를 만드는 중 — 세션 교체가 곧 소실이다) 이미 그 카카오로 가입한
-      // 사람에게는 반드시 실패한다. 표식이 없으면 `useOAuthReturn`이 returnTo를 몰라 `/login`으로만
-      // 보내고, 로그인해도 `/my-library`에 떨어져 **결제 맥락을 통째로 잃는다.**
-      writeSocialLoginMark(
-        typeof sessionStorage !== "undefined" ? sessionStorage : undefined,
-        { provider: "kakao", returnTo: window.location.pathname + window.location.search, at: Date.now() },
-      );
-      const { error } = await supabase.auth.linkIdentity({
-        provider: "kakao",
-        options: { redirectTo: window.location.href },
-      });
-      if (error) {
-        // 떠나지 못했다 — 두 표식을 **함께** 거둔다(하나만 지우면 짝이 어긋난다).
-        try { sessionStorage.removeItem(KAKAO_RESUME_KEY); } catch { /* noop */ }
-        clearSocialLoginMark(typeof sessionStorage !== "undefined" ? sessionStorage : undefined);
-        console.error("[kakao] linkIdentity failed:", error.message);
-        setPayEmailError(kakaoLinkMessage(classifyLinkError(error)));
-        setIsCreatingAccount(false);
-      }
-      // 성공이면 이 시점에 브라우저가 카카오로 이동한다 — 이후 코드는 실행되지 않는다.
-    } catch (e) {
-      try { sessionStorage.removeItem(KAKAO_RESUME_KEY); } catch { /* noop */ }
-      clearSocialLoginMark(typeof sessionStorage !== "undefined" ? sessionStorage : undefined);
-      console.error("[kakao] linkIdentity threw:", e instanceof Error ? e.message : e);
-      setPayEmailError(kakaoLinkMessage("unknown"));
-      setIsCreatingAccount(false);
-    }
-  };
-
-  const handleAccountSubmit = async () => {
-    const v = validatePaymentAccountForm({
-      isAnonymous,
-      email: payEmail,
-      password: payPassword,
-      passwordConfirm: payPasswordConfirm,
-      agreedTerms,
-      requiresConsent,
-    });
-    if (!v.ok) {
-      setPayEmailError(v.error ?? "입력을 확인해주세요");
-      return;
-    }
-    setPayEmailError("");
-    setIsCreatingAccount(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user?.is_anonymous) {
-      const up = await upgradeToEmailAccount(payEmail, payPassword);
-      if (!up.ok) {
-        // 🔴 [P0-1] 이미 가입된 이메일이면 **내보내지 않는다.** 구 동작은 /login으로 보냈고,
-        // 로그인하면 auth.uid()가 바뀌어 만들던 책이 남의 것이 되어 결제가 영원히 404였다.
-        // 대신 그 자리에서 비밀번호를 받아 승계 → 결제로 잇는다.
-        if (isEmailAlreadyRegistered(up)) {
-          setClaimMode(true);
-          setPayEmailError("");
-        } else {
-          setPayEmailError(up.error || "가입에 실패했어요");
-        }
-        setIsCreatingAccount(false);
-        return;
-      }
-      // 벽을 **통과한** 수. 익명 업그레이드가 실제로 성공한 경우만 — 로그인 유저가
-      // 이 함수를 타는 경로(위 is_anonymous 거짓)에서는 새 계정이 안 생기므로 세지 않는다.
-      trackFunnel("account_created");
-    }
-
-    // 동의 이력 기록 — **계정이 실제로 생긴 뒤**에만 남긴다(설계 §3-4).
-    // 폼 검증 통과 시점에 기록하면 업그레이드가 실패했을 때 존재하지 않는 계정의 동의가 남는다.
-    // 기록 실패는 결제를 막지 않는다 — 유저는 실제로 동의했고, 장부 문제로 구매를 되돌릴 순 없다.
-    if (requiresConsent) {
-      const rec = await recordTermsAgreement();
-      if (!rec.ok) console.error("[legal] 동의 이력 기록 실패(결제는 계속):", rec.error);
-      else setRequiresConsent(false); // 기록 성공 → 결제 시트에서 다시 묻지 않는다
-    }
-
-    setIsCreatingAccount(false);
-    setAdultVerified(true); // 계정 생성 = 이메일+비밀번호 4필드 타이핑 — 어른 확인을 겸한다(P0-3)
-    setPayStep("checkout"); // 계정 준비 완료 → 결제 시트
-  };
-
-  /**
-   * [감사 P0-2③] 결제 confirm 후처리 — (미완이면) 유료 본문 배달 → 완성 영속 → 잠금 페이지 이미지 착수.
-   * handlePayment에서 분리한 이유: 이 체인은 최악 수 분(LLM 폴백 150s 타임아웃 ×2)이라
-   * 결제 모달이 이걸 기다리면 "결제 처리 중..."이 돈 낸 직후에 수 분 고정된다 — 화면 멈춤으로 읽히는
-   * 최악의 타이밍. [ADR-0019] 주 경로(저작 재유도)는 서버가 0콜로 즉시 배달하므로 이 체인의
-   * 전형 소요는 1왕복(수백 ms)이다 — 성공기준 ④(결제 직후 대기 체감 증가 0).
-   * 실패는 침묵하지 않고 error 상태 + 재시도 배너(유료도 표시)가 복구 경로를 보장한다.
-   */
   const completePaidBookInBackground = async () => {
     // [ADR-0019] 결제 전엔 유료 본문이 클라에 없다(선생성 제거) — 결제 확인 후 여기서 배달받는다.
     if (storyPagesRef.current.length < STORYBOOK_PAGE_COUNT) {
@@ -2282,39 +2126,6 @@ const PreviewStory = () => {
    * [P0-1] 인라인 승계 — "이미 가입된 이메일"에서 나가지 않고 결제까지 잇는다.
    * 순서·인가 근거는 `src/lib/claimStory.ts` 주석 참조(익명 세션이 살아 있을 때 티켓 발급).
    */
-  const handleClaimSubmit = async () => {
-    if (isClaiming) return;
-    if (claimPassword.length < 6) {
-      setPayEmailError("비밀번호를 확인해주세요");
-      return;
-    }
-    const storyId = sessionStorage.getItem("dbStoryId");
-    if (!storyId) {
-      setPayEmailError("이 이야기를 찾지 못했어요. 새로고침 후 다시 시도해주세요.");
-      return;
-    }
-    setPayEmailError("");
-    setIsClaiming(true);
-    const r = await claimStoryIntoAccount({ storyId, email: payEmail, password: claimPassword });
-    if (!r.ok) {
-      setPayEmailError(r.error ?? "이야기를 옮기지 못했어요. 다시 시도해주세요.");
-      // 로그인까지 갔는데 이전만 실패한 경우: 이미 그 계정 세션이라 "다른 이메일로 만들기"는
-      // 더 이상 유효하지 않다. 재시도만 남긴다(승계는 멱등이라 다시 눌러도 안전).
-      if (isSignedInButUnclaimed(r)) setClaimRetryOnly(true);
-      setIsClaiming(false);
-      return;
-    }
-    // 기존 계정은 이미 동의 이력이 있을 수 있다 — **재조회**해서 다시 묻지 않는다.
-    // 여기서 recordTermsAgreement를 타면 원 동의 시각이 now()로 갈린다(분쟁 시 유일한 증거).
-    const agreed = await hasAgreedToCurrentTerms();
-    setRequiresConsent(!agreed);
-    setClaimPassword("");
-    setClaimMode(false);
-    setIsClaiming(false);
-    // adultVerified는 **건드리지 않는다** — 2필드만 친 경로라 checkout의 ParentalGate를 타야 한다.
-    setPayStep("checkout");
-  };
-
   const handlePayment = async () => {
     setPayEmailError("");
 
@@ -3962,7 +3773,7 @@ const PreviewStory = () => {
       {/* Inline Payment Dialog (Model C) — 익명: 계정(step 1)→결제(step 2), 로그인: 결제만. 결제는 mock, Toss는 Phase 3D */}
       <Dialog
         open={showPayModal}
-        onOpenChange={(o) => { if (!isPaying && !isCreatingAccount) setShowPayModal(o); }}
+        onOpenChange={(o) => { if (!isPaying) setShowPayModal(o); }}
       >
         <DialogContent
           /* 🔴 결제위젯이 붙으면 시트가 결제수단 목록만큼 길어져 390×844에서 버튼이 화면 밖으로
@@ -3971,182 +3782,7 @@ const PreviewStory = () => {
           className="max-h-[85dvh] overflow-y-auto sm:max-w-[360px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          {payStep === "account" && claimMode ? (
-            /* ── STEP 1-b · 인라인 승계 (이미 가입된 이메일) ──
-               [P0-1] 여기서 내보내면 그 순간 auth.uid()가 바뀌어 만들던 책이 남의 것이 되고
-               결제가 영원히 404가 된다. 그래서 화면을 유지한 채 비밀번호 1칸만 받는다. */
-            <>
-              <DialogHeader>
-                <DialogTitle>이미 쓰시던 계정이네요</DialogTitle>
-                {/* ⚠️ 이메일 뒤에 조사를 붙이지 않는다 — 끝 글자 받침에 따라 "로/으로"가
-                    갈리는데 주소는 매번 달라 맞출 수 없다. 주소는 줄을 분리해 보여준다. */}
-                <DialogDescription className="text-sm leading-relaxed pt-1">
-                  <span className="block font-semibold text-foreground break-all pb-1">{payEmail}</span>
-                  이 이메일로 이미 가입하신 적이 있어요. 비밀번호를 넣으시면{" "}
-                  <strong className="text-foreground">지금 만든 이야기를 그 책장으로 옮기고</strong>{" "}
-                  이어서 결제할게요.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-2">
-                <Label htmlFor="claim-password">비밀번호</Label>
-                <Input
-                  id="claim-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={claimPassword}
-                  onChange={(e) => { setClaimPassword(e.target.value); if (payEmailError) setPayEmailError(""); }}
-                  placeholder="가입하실 때 만든 비밀번호"
-                  disabled={isClaiming}
-                />
-                {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
-              </div>
-              <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
-                <Button
-                  variant="hero"
-                  size="lg"
-                  className="w-full font-bold"
-                  onClick={handleClaimSubmit}
-                  disabled={isClaiming || claimPassword.length < 6}
-                >
-                  {isClaiming ? "옮기는 중..." : "이야기 옮기고 결제하기"}
-                </Button>
-                {!claimRetryOnly && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full h-11 text-muted-foreground"
-                    onClick={() => { setClaimMode(false); setClaimPassword(""); setPayEmailError(""); }}
-                    disabled={isClaiming}
-                  >
-                    다른 이메일로 만들기
-                  </Button>
-                )}
-              </DialogFooter>
-            </>
-          ) : payStep === "account" ? (
-            /* ── STEP 1 · 계정 생성 (익명 전용) ── */
-            <>
-              <DialogHeader>
-                <DialogTitle>이 책을 책장에 저장하려면 3초면 돼요</DialogTitle>
-                <DialogDescription>
-                  {authorName}의 동화책을 <strong>내 책장에 안전하게 보관</strong>해요. 이메일로 로그인해서 언제든 다시 볼 수 있어요.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-2 py-2">
-                {/* ── 카카오 1탭 (flag ON일 때만) ──
-                    🔴 signInWithOAuth가 아니라 **linkIdentity**다. 전자는 새 계정을 만들어 익명 uid를
-                    갈아치우므로 만들던 책이 남의 것이 된다(감사 §B P0-2와 같은 소실). 후자는 현재
-                    익명 유저에 카카오 신원을 덧붙여 **uid를 보존**한다 — upgradeToEmailAccount가
-                    이메일로 하는 일의 카카오판. 판정·문구는 src/lib/kakaoAccount.ts. */}
-                {kakaoEnabled && (
-                  <>
-                    {/* 약관은 두 경로가 **공용**이라 카카오 버튼보다 위에 둔다 — 아래에 두면
-                        1탭의 이점이 "스크롤해서 체크 → 다시 위로"로 사라진다. */}
-                    {requiresConsent && (
-                      <TermsAgreementCheckbox
-                        checked={agreedTerms}
-                        onChange={(checked) => { setAgreedTerms(checked); if (payEmailError) setPayEmailError(""); }}
-                      />
-                    )}
-                    <KakaoLoginButton onClick={handleKakaoLink} loading={isCreatingAccount} />
-                    <div className="flex items-center gap-3 py-0.5" aria-hidden>
-                      <span className="h-px flex-1 bg-border" />
-                      <span className="text-xs text-muted-foreground">또는 이메일로</span>
-                      <span className="h-px flex-1 bg-border" />
-                    </div>
-                  </>
-                )}
-
-                {/* "PDF 발송용" 금지 — 이메일 발송 기능이 없다(2026-07-29 마케팅 감사 F3 형제 인스턴스, PR#536 검수 지적).
-                    구현 전까지 이메일의 실제 용도(내 책장 로그인)만 적는다. */}
-                <Label htmlFor="pay-email">이메일 <span className="text-xs text-muted-foreground">(내 책장 로그인용)</span></Label>
-                <Input
-                  id="pay-email"
-                  type="email"
-                  inputMode="email"
-                  placeholder="example@email.com"
-                  value={payEmail}
-                  onChange={(e) => { setPayEmail(e.target.value); if (payEmailError) setPayEmailError(""); }}
-                  className={payEmailError ? "border-destructive focus-visible:ring-destructive/30" : ""}
-                  maxLength={255}
-                  autoComplete="email"
-                />
-                <Label htmlFor="pay-password" className="mt-1">비밀번호 <span className="text-xs text-muted-foreground">(6자 이상)</span></Label>
-                <Input
-                  id="pay-password"
-                  type="password"
-                  placeholder="내 책장 로그인용 비밀번호"
-                  value={payPassword}
-                  onChange={(e) => { setPayPassword(e.target.value); if (payEmailError) setPayEmailError(""); }}
-                  autoComplete="new-password"
-                />
-                {/* 라벨 필수 — placeholder만 두면 "비밀번호" 라벨 아래 입력이 2개 연달아 놓여
-                    어느 칸이 확인란인지 화면으로 구분되지 않는다(결제 직전 단계). */}
-                <Label htmlFor="pay-password-confirm" className="mt-1">비밀번호 확인</Label>
-                <Input
-                  id="pay-password-confirm"
-                  type="password"
-                  placeholder="위와 같은 비밀번호를 한 번 더"
-                  value={payPasswordConfirm}
-                  onChange={(e) => { setPayPasswordConfirm(e.target.value); if (payEmailError) setPayEmailError(""); }}
-                  autoComplete="new-password"
-                />
-                {/* flag OFF면 여기가 유일한 동의 관문(기존 동작). ON이면 위로 올라가 공용이 된다 —
-                    두 곳에 동시에 그리면 체크박스가 2개가 되어 어느 쪽이 진짜인지 알 수 없다. */}
-                {requiresConsent && !kakaoEnabled && (
-                  <TermsAgreementCheckbox
-                    checked={agreedTerms}
-                    onChange={(checked) => { setAgreedTerms(checked); if (payEmailError) setPayEmailError(""); }}
-                  />
-                )}
-                {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
-                {/* 링크로 보여야 한다 — 회색 평문이면 본문 안내와 구분이 안 돼, 이미 가입한
-                    사용자가 이 경로를 못 찾고 중복가입 시도 → 실패 → 이탈한다. */}
-                <p className="text-xs text-muted-foreground text-left mt-0.5">
-                  이미 계정이 있으세요?{" "}
-                  {/* returnTo: 로그인 후 이 미리보기로 복귀 — 없으면 /my-library 착지로
-                      결제 의사 유저가 3화면 밖으로 밀려나 길을 잃는다(감사 P0-2②).
-                      미리보기 상태는 sessionStorage(generatedStorybook 등) 기반이라 같은 탭 복귀 시 보존. */}
-                  <button
-                    onClick={() => navigate(`/login?returnTo=${encodeURIComponent("/story-studio/preview")}`)}
-                    className="text-primary font-semibold underline underline-offset-2 hover:text-primary/80"
-                  >
-                    로그인 후 결제하기
-                  </button>
-                </p>
-              </div>
-              <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
-                <Button
-                  variant="hero"
-                  size="lg"
-                  onClick={handleAccountSubmit}
-                  disabled={isCreatingAccount}
-                  className="w-full font-sans font-bold"
-                >
-                  {/* 계정 생성도 네트워크 왕복이라 같은 이유로 스피너를 준다(결제 버튼과 동일 문법). */}
-                  {isCreatingAccount ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
-                      계정 만드는 중...
-                    </>
-                  ) : (
-                    "다음"
-                  )}
-                </Button>
-                {/* `size="sm"`은 h-9(36px)다 — 결제 다이얼로그에서 **빠져나오는 유일한 버튼**이
-                    기준 미달이었다(감사 부록 C, 311×36). 라벨·색은 그대로 두고 높이만 44로. */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowPayModal(false)}
-                  disabled={isCreatingAccount}
-                  className="w-full h-11 text-muted-foreground"
-                >
-                  취소
-                </Button>
-              </DialogFooter>
-            </>
-          ) : !adultVerified ? (
+          {!adultVerified ? (
             /* ── STEP 1.5 · 어른 확인 (로그인 fast-path 전용 — 감사 P0-3) ──
                 계정 생성 경로는 4필드 타이핑이 어른 확인을 겸하므로 이 화면을 안 거친다. */
             <>

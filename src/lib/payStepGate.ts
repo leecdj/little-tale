@@ -33,27 +33,36 @@
  * 그래서 판정이 세 갈래가 아니라 네 갈래다. 순서가 계약이다:
  *   `wait`(세션 미확정) → `account`(레거시 익명) → `login`(무세션) → `checkout`(정식 로그인)
  *
- * ⚠️ `account`를 `login`보다 **먼저** 본다. 익명 세션은 `isLoggedIn`이 `false`로 계산되므로
- * (`useAuth.ts:31`) 순서를 뒤집으면 레거시 익명 사용자가 로그인 화면으로 밀려 **승계 경로
- * (`claim-story`)를 잃는다** — 그 사람이 만들던 책이 계정에 안 붙는다.
+ * ─────────────────────────────────────────────────────────────────────────────
+ * ✅ [③-B 2026-08-14] **`account` 갈래를 제거했다 — 익명이 완전히 사라졌기 때문이다.**
  *
- * `account` 단계(결제 시트 계정 생성·승계 UI)는 익명이 완전히 사라지는 ③-B에서 제거한다.
- * 지금 지우면 레거시 익명 세션이 계정 생성 없이 결제까지 간다(ADR-0024 §2가 금지한 one-way).
+ * 위 주석이 "익명이 완전히 사라지는 ③-B에서 제거한다"고 착수 조건을 걸어 뒀고, 그 조건이
+ * 충족됐다. 착수 전 실측 두 가지:
+ *   - 익명 가입 API → **422 `anonymous_provider_disabled`** (대시보드 스위치 OFF, 라이브 확인)
+ *   - 프런트에 `signInAnonymously` **호출부 0건** (코드가 시도조차 하지 않는다)
+ * 기존 익명 계정 73개는 2026-08-03에 삭제됐다. 즉 `user.is_anonymous === true`인 세션이
+ * 생길 경로가 **구조적으로 없다** → `account`는 도달 불가 갈래였다.
+ *
+ * 함께 사라진 것: 결제 시트의 **계정 생성 폼**과 **인라인 승계(claim) UI**. 승계는 익명
+ * 사용자가 "만들던 책을 계정에 붙이는" 장치였는데, 익명이 없으면 붙일 대상이 없다.
+ * (`claim-story` Edge 함수와 `claimStory.ts` 라이브러리는 남는다 — 지금 부르는 클라이언트
+ *  호출부는 **0곳**이고, 다른 진입점이 생기면 그대로 쓸 수 있다는 뜻이다. 현재형으로 읽지 말 것.)
+ *
+ * 🚫 **`account`를 되살리지 마라.** 되살리려면 익명 로그인을 다시 켜는 결정이 선행이고,
+ *    그건 ADR-0024가 금지한 방향이다(이메일 없는 유료 계정 = 세션을 잃으면 산 책을 영영
+ *    못 찾는 one-way). 판정은 이제 세 갈래다: `wait` → `login` → `checkout`.
  */
 
 /** 결제 시트 오픈 판정. `wait` = 아직 열지 않는다(세션 확정 후 재시도). */
-export type PayGateDecision = "wait" | "login" | "account" | "checkout";
+export type PayGateDecision = "wait" | "login" | "checkout";
 
 export function resolvePayGate(input: {
   /** `useAuth().loading` — 세션 해석 진행 중 */
   authLoading: boolean;
-  /** `useAuth().isAnonymous` — loading 동안은 신뢰할 수 없다 */
-  isAnonymous: boolean;
-  /** `useAuth().isLoggedIn` — 정식 계정 세션. 익명은 여기서 `false`다 */
+  /** `useAuth().isLoggedIn` — 정식 계정 세션 */
   isLoggedIn: boolean;
 }): PayGateDecision {
   if (input.authLoading) return "wait";
-  if (input.isAnonymous) return "account";
   if (!input.isLoggedIn) return "login";
   return "checkout";
 }

@@ -98,22 +98,6 @@ export async function signUpWithEmail(
   return { ok: true, hasSession: !!data.session };
 }
 
-/**
- * 익명→정식 승격 (`updateUser` — uid 보존).
- *
- * ⚠️ **결제 화면의 익명 분기 전용 잔재다.** 게이트 ON에서 그 분기는 도달 불가이고
- * (`payStepGate`가 `isAnonymous`일 때만 `account` 단계를 연다), 익명이 사라지면 영구 사문화된다.
- * 신규 가입은 위 `signUpWithEmail`을 쓴다. 이 함수 제거는 `isAnonymous` 분기 정리와 한 몸이라
- * 후속 배치로 미룬다(ADR-0031 §작업 크기 — "이미 죽은 가지의 기계적 삭제").
- */
-export async function upgradeToEmailAccount(
-  email: string,
-  password: string,
-): Promise<{ ok: boolean; error?: string; code?: string }> {
-  const { error } = await supabase.auth.updateUser({ email: email.trim(), password });
-  if (error) return { ok: false, error: error.message, code: (error as { code?: string }).code };
-  return { ok: true };
-}
 
 /**
  * GoTrue가 "이미 가입된 이메일"이라고 답했는가. 코드 우선, 문구는 폴백.
