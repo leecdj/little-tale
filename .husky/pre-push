@@ -1,0 +1,6 @@
+# ⚠️ **push 시점에 건다** — commit이 아니라. 이유 둘:
+#   ① 커밋은 쪼개서 쌓는 게 정상인데 매 커밋마다 검수를 요구하면 정상 작업이 막힌다.
+#   ② PR이 생기는 순간이 곧 push다 — 검수 단위와 자연히 일치한다.
+#
+# 판정 로직은 scripts/review_gate.ts(순수 함수 + 테스트 15개). 여기선 호출만 한다.
+node scripts/review_gate_cli.ts
