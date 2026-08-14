@@ -60,7 +60,20 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
       {/* ⚠️ 아래 여백은 **쪽 마크가 대신 쓴다** — 마크 줄(≈22px)을 얹으면서 활동 칸이 그만큼
              줄어 스크롤 상자가 3px 켜졌다(실측 1440×900: scrollH 411 / 408). 종이 아래 여백에서
              되찾는다(py-8 → pt-8 pb-4). 마크 자체가 시각적 여백 노릇을 하므로 지면은 안 좁아 보인다. */}
-      <div ref={leafRef} className={cn(withShell && PAGE_SHELL, "flex h-full flex-col", roomy ? "gap-4 px-6 pb-4 pt-8" : "gap-3 px-4 pb-2.5 pt-5")}>
+      {/*
+        🔴 **머리글과 활동 사이도 같은 리듬이다**(편집장 보고 2026-08-14 "여전히 5개 카드가
+           부제목이랑 가까운데" · 실측 12px). 활동 **안**은 32px 균등으로 맞췄는데 이 바깥 틈만
+           12px이라 부제만 카드에 달라붙어 보였다 — 리듬이 한 겹에서만 성립하면 화면은 여전히
+           어긋난 것으로 읽힌다. 세로 폰에서 이 틈도 32px로 맞춘다.
+        ⚠️ 세로 예산은 남는다 — 슬롯 1 기준 활동 칸 362px에 내용 317px(여유 45px)이라
+           20px을 내줘도 25px이 남는다(적용 후 네 장 전부 넘침 0 실측).
+        ⚠️ **제목·부제는 제자리에 그대로 있다**(편집장 지시) — 머리글의 치수·위치는 한 글자도
+           안 건드리고, 늘어나는 것은 머리글 **아래 틈**뿐이라 카드 쪽이 내려간다.
+        ⚠️ 넓은 페이지는 종전 그대로 — 거기는 활동 안 리듬도 다르고 세로 여유가 없다.
+           가로 폰은 이 갈래에 들어오지만 애초에 활동이 칸을 꽉 채워(`items-stretch`) 틈이 접힌다.
+      */}
+      <div ref={leafRef} className={cn(withShell && PAGE_SHELL, "flex h-full flex-col",
+        roomy ? "gap-4 px-6 pb-4 pt-8" : "gap-8 px-4 pb-2.5 pt-5")}>
         <header className={cn("flex flex-col", roomy ? "gap-1.5" : "gap-1")}>
           {/*
             좁은 페이지에서는 뺀다 — 그때는 리프가 하나라 여정 레일이 "{index} {layer}"를 이미 칸으로 말한다.
