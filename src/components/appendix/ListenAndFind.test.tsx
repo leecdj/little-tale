@@ -252,17 +252,40 @@ test('오답은 버스에 안 오른다 — 무대가 잘못 채워지면 진행
   expect(solvedWordsIn(getAppendixProgress(), 1)).toHaveLength(0);
 });
 
+/**
+ * 🔴 스피커 밑 **안내 줄 폐지**(편집장 지시 2026-08-14). 같은 날 오전 감사(발견 3-2)는 이 줄을
+ *    **키우자**고 했고 실제로 키웠다가 오후에 뒤집혔다 — 그래서 회귀 가드를 둔다.
+ *    글 못 읽는 4~8세에게 규칙을 전하는 것은 이 줄이 아니라 소리와 카드다.
+ */
+test('스피커 밑 안내 문구가 화면에 없다', () => {
+  for (const clue of ['word', 'gloss'] as const) {
+    const { container } = render(<ListenAndFind questions={QS} clue={clue} slotIndex={clue === 'gloss' ? 2 : 1} />);
+    for (const banned of ['듣고 골라 봐', '무슨 낱말일까요', '천천히 들어 볼까요', '잘했어요']) {
+      expect(container.textContent).not.toContain(banned);
+    }
+    cleanup();
+  }
+});
+
 test('문항이 없으면 아무것도 그리지 않는다', () => {
   const { container } = render(<ListenAndFind questions={[]} />);
   expect(container.querySelector('[data-testid="choice-card"]')).toBeNull();
 });
 
-// ── 단서 종류(슬롯 2·4) — 카드는 같아도 **단서가 다르면 다른 활동이다** ──
+/*
+ * ── 단서 종류(슬롯 2) — 카드는 같아도 **단서가 다르면 다른 활동이다** ──
+ * ⚠️ 종전엔 안내 문구('무슨 낱말일까요' vs '듣고 골라 봐')로 갈랐는데, 그 줄이 폐지되면서
+ *    (편집장 지시 2026-08-14) **소리와 라벨**로 잰다. 어차피 이쪽이 진짜 계약이다 —
+ *    글 못 읽는 아이에게 두 장을 가르는 것은 문구가 아니라 스피커가 무엇을 읽느냐다.
+ */
 test('슬롯 2(뜻 알기)는 낱말이 아니라 뜻을 단서로 준다 — teach→test', () => {
   const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} />);
-  expect(container.textContent).toContain('무슨 낱말일까요');
-  // 슬롯 1의 문구가 아니어야 한다 — 같은 화면을 세 번 쓰면 아이가 지루해한다
-  expect(container.textContent).not.toContain('듣고 골라 봐');
+  const speak = container.querySelector('[data-testid="speak"]')!;
+  expect(speak.getAttribute('aria-label')).toBe('뜻 다시 듣기');
+  playSpy.mockClear();
+  fireEvent.click(speak);
+  expect(playSpy).toHaveBeenCalledWith(A.gloss);
+  expect(playSpy).not.toHaveBeenCalledWith(A.word);
 });
 
 /**
@@ -394,7 +417,7 @@ test('슬롯 1: 스피커는 **낱말**을 읽는다 — 문장이 아니다(편
   const { container } = render(
     <ListenAndFind questions={QS} clue="word" slotIndex={1} pages={PAGES} tts={TTS} />,
   );
-  expect(container.textContent).toContain('듣고 골라 봐');
+  expect(container.querySelector('[data-testid="speak"]')!.getAttribute('aria-label')).toBe('낱말 다시 듣기');
   playSpy.mockClear();
   fireEvent.click(container.querySelector('[data-testid="speak"]')!);
   expect(playSpy).toHaveBeenCalledWith('시냇물');

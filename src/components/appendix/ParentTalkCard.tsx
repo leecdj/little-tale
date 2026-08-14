@@ -83,12 +83,10 @@ export function ParentTalkCard({
     /* `overflow-x-hidden` 명시 이유 = `SlotActivity`와 같다(CSS가 가로도 auto로 강제한다 — 그쪽 주석). */
     <div className={cn("flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto", compact || narrow ? "gap-2" : "gap-3", className)}>
       <section className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}>
-        {/* 좁은 폰은 안내문을 접는다(QA 넘침 20px 회수) — 아래 팁 말풍선이 같은 말을 한다. */}
-        {!compact && !narrow && (
-          <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-오늘 모은 낱말 다섯 · 아이가 하나를 고르게 해 주세요
-          </h3>
-        )}
+        {/* 🔴 머리글(`오늘 모은 낱말 다섯 · 아이가 하나를 고르게 해 주세요`)은 폐지했다
+               (편집장 지시 2026-08-14 — 부록 안내문 일괄 정리). 좁은 폰에서는 이미 접혀 있던
+               줄이고(QA 넘침 20px 회수), 같은 말을 아래 팁 말풍선이 한다. 회수한 세로는
+               다섯 카드가 먹는다. */}
         {/*
           ⚠️ 다섯을 **한 줄로 눕힌다.** 세로가 이 페이지의 유일한 희소 자원이다
              (`flipbookDims.ts` — 페이지는 늘어나지 않는 정사각). 카드가 곧 터치 타깃이라

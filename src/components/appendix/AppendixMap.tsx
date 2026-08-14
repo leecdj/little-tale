@@ -126,8 +126,10 @@ export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSel
               <span className={cn("block font-bold", roomy ? "text-lg" : "text-sm")}>{s.title}</span>
               {/*
                 ⚠️ 폰(371px)에서는 **둘째 줄을 접는다.** 문 넷이 두 줄씩이면 지도가 207px이 되어
-                   담는 칸(202px)을 넘긴다(실측 2026-08-06 +37px). 잠긴 장이 무엇을 하는 곳인지는
-                   그 장을 펼쳤을 때 `AppendixLockedCard`가 같은 문장으로 다시 말한다.
+                   담는 칸(202px)을 넘긴다(실측 2026-08-06 +37px).
+                ⚠️ 여기가 `lockedTeaser`의 **유일한 소비처**가 됐다(2026-08-14 — 잠금 CTA 카드는
+                   같은 문장을 지웠다. 그쪽은 장마다 다른 데모가 혼자 말한다). 지우지 말 것 —
+                   이 지도는 문 넷이 한 화면에 늘어서는 자리라 그림 없이 글로 갈라야 한다.
               */}
               {!roomy ? null : isDone ? (
                 <span className={cn("block text-primary", roomy ? "text-sm" : "text-[11px]")}>

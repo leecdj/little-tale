@@ -145,20 +145,25 @@ export const DEMO_TALK_MORE: readonly { word: string; question: string }[] = [
  * 랜딩에서 같은 그림을 두 번 보여주는 셈이었기 때문이다. 이제 그 장이 제품에서 사라져
  * **랜딩이 부록의 전부를 보여준다**(고르지 않았다 = 빠뜨린 것이 없다).
  *
- * `title`은 `appendixJourney.ts`의 장 이름, `cue`는 `ListenAndFind`의 `clueLabel` /
- * 슬롯 4는 `TALK_PROMPTS`의 label. 전부 화면에 실제로 뜨는 문자열이다.
+ * `title`은 `appendixJourney.ts`의 장 이름, `cue`는 그 장 화면에 **실제로 뜨는** 안내문이다.
+ *
+ * 🔴 슬롯 1·2·3의 `cue`는 **없앴다**(2026-08-14). 제품에서 그 안내 줄 자체가 폐지됐기 때문이다
+ *    (`ListenAndFind`의 `clueLabel` 줄 · `SyllableStack`의 안내문 — 편집장 지시). 제품에 없는
+ *    문장을 랜딩이 계속 읽으면 그게 바로 이 파일이 막으려는 것이다(시연이 아니라 광고).
+ *    남은 하나(슬롯 4)는 `TALK_PROMPTS`의 label이라 여전히 화면에 뜬다.
  */
 export interface DemoBeat {
   /** 부록 슬롯 번호 — 레일 표시와 테스트 대조에 쓴다 */
   slot: number;
   title: string;
-  cue: string;
+  /** 그 장 화면에 실제로 뜨는 안내문. 화면에 안내문이 없는 장은 **없다**(지어내지 않는다). */
+  cue?: string;
 }
 
 export const DEMO_BEATS: readonly DemoBeat[] = [
-  { slot: 1, title: '듣고 찾기', cue: '듣고 골라 봐' },
-  { slot: 2, title: '뜻 알기', cue: '무슨 낱말일까요' },
-  { slot: 3, title: '글자 쌓기', cue: '앞에서부터 차례로 눌러 봐' },
+  { slot: 1, title: '듣고 찾기' },
+  { slot: 2, title: '뜻 알기' },
+  { slot: 3, title: '글자 쌓기' },
   { slot: 4, title: '질문하기', cue: DEMO_TALK.label },
 ];
 

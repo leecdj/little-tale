@@ -545,12 +545,16 @@
      전부 `pointer-events:none` 위에서 돌고 소리는 0이다. reduced-motion은 아래에서 정지.
      ⚠️ 데모는 약속이다 — 활동을 바꾸면 여기도 같이 바꾼다(LockedSlotDemo 주석).
      ────────────────────────────────────────────────────────────── */
+  /* 슬롯 2 뜻 알기 — **다섯 뜻이 한 자리에서 차례로** 들어왔다 나간다(편집장 지시 2026-08-14).
+     주기 10s를 다섯이 2s씩 나눠 쓴다(`animation-delay: i*2s`). 한 뜻이 온전히 서 있는 구간은
+     3%~17% = 1.4s이고 20%(=2s)에 완전히 빠지므로 **겹치는 프레임이 없다.**
+     기본 opacity 0 — 자기 차례가 오기 전(지연 구간)에는 다섯이 겹쳐 보이면 안 된다. */
   @keyframes apx-demo-gloss {
-    0%, 12%   { opacity: 0; transform: translateY(6px); }
-    28%, 72%  { opacity: 1; transform: translateY(0); }
-    88%, 100% { opacity: 0; transform: translateY(6px); }
+    0%        { opacity: 0; transform: translateY(6px); }
+    3%, 17%   { opacity: 1; transform: translateY(0); }
+    20%, 100% { opacity: 0; transform: translateY(6px); }
   }
-  .apx-demo-gloss { animation: apx-demo-gloss 3.2s ease-in-out infinite; }
+  .apx-demo-gloss { opacity: 0; animation: apx-demo-gloss 10s ease-in-out infinite; }
 
   @keyframes apx-demo-stack {
     0%, 8%    { opacity: 0; transform: translateY(14px) rotate(-6deg); }
@@ -625,5 +629,11 @@
     .animate-confetti-fall {
       animation: none !important;
     }
+
+    /* [부록 잠금 데모 · 슬롯 2] 다섯 뜻이 **한 자리에 겹쳐** 있다 — 애니메이션이 멈추면
+       기본 상태(opacity 0)라 다섯이 통째로 사라진다. 첫 뜻 하나만 세워 "여기 뜻이 있다"를
+       남긴다(다른 데모가 첫 프레임으로 서는 것과 같은 규율). */
+    .apx-demo-gloss { opacity: 0; }
+    .apx-demo-gloss:first-child { opacity: 1; }
   }
 }

@@ -711,7 +711,7 @@ const DesignPreview = () => {
               appendixCount={APPENDIX_PAGE_COUNT} appendixEntry={appendixEntryPage(STORYBOOK_PAGE_COUNT)}
               freeAppendixSlots={FREE_APPENDIX_SLOT} freePreviewPages={FREE_PREVIEW_PAGES}
               hasPaid={false} drawing pages={STRIP_PAGES(FREE_PREVIEW_PAGES - 1)} coverImageUrl={STRIP_COVER}
-              onJump={() => {}} onLockedAppendix={() => {}}
+              onJump={() => {}}
             />
           </div>
           <div className="space-y-1.5">
@@ -721,7 +721,7 @@ const DesignPreview = () => {
               appendixCount={APPENDIX_PAGE_COUNT} appendixEntry={appendixEntryPage(STORYBOOK_PAGE_COUNT)}
               freeAppendixSlots={FREE_APPENDIX_SLOT} freePreviewPages={FREE_PREVIEW_PAGES}
               hasPaid={false} pages={STRIP_PAGES(FREE_PREVIEW_PAGES)} coverImageUrl={STRIP_COVER}
-              onJump={() => {}} onLockedAppendix={() => {}}
+              onJump={() => {}}
             />
           </div>
           <div className="space-y-1.5">
@@ -742,7 +742,7 @@ const DesignPreview = () => {
               currentPage={3} storyPageCount={20} appendixCount={APPENDIX_PAGE_COUNT} appendixEntry={21}
               freeAppendixSlots={FREE_APPENDIX_SLOT} freePreviewPages={4}
               hasPaid={false} pages={STRIP_PAGES(3)} coverImageUrl={STRIP_COVER}
-              onJump={() => {}} onLockedAppendix={() => {}}
+              onJump={() => {}}
             />
           </div>
         </div>

@@ -1826,12 +1826,14 @@ const PreviewStory = () => {
    */
   const hasAppendix = !!appendixWords;
 
-  /**
-   * [2026-08-04 결정 A-1] 잠긴 낱말놀이 칸을 눌렀을 때 여는 안내.
-   * 결제 시트를 곧장 열지 않는 이유 — **무엇이 잠겼는지 먼저 말한다.** 지금 결제 CTA는
-   * 책 이야기만 하고 있어서, 낱말놀이 4개가 같이 열린다는 걸 아무도 알려주지 않았다.
+  /*
+   * 🔴 [2026-08-14 편집장 지시] 잠긴 낱말놀이 안내 **팝업(Dialog)을 폐지했다.**
+   *    결정 A-1(2026-08-04)은 "잠긴 곳으로 밀어넣지 말고 그 자리에서 무엇이 잠겼는지
+   *    먼저 말한다"였는데, 그 뒤 잠긴 쪽 자체가 낱말 다섯 + 장별 데모 + 결제 버튼을 가진
+   *    **완성된 CTA 화면**(`AppendixLockedCard`)이 되면서 전제가 사라졌다. 팝업은 같은 말을
+   *    두 번 하면서, 아이가 누른 칸으로 **가지 못하게** 막고 있었다.
+   *    이제 잠긴 칸은 그 쪽으로 데려간다(`buildStrip`의 `locked-appendix.page`).
    */
-  const [appendixLockedOpen, setAppendixLockedOpen] = useState(false);
 
   /* [2026-08-04 재설계] 낱말놀이로 들어가는 문(`goToAppendix`)은 삭제했다 — 리본 초대장이
      유일한 소비자였고, 이제 스트립의 낱말놀이 칸 자체가 그 문이다. 칸은 `onJump`를 직접
@@ -2821,8 +2823,24 @@ const PreviewStory = () => {
         : null,
     [hasAppendix, mobileSpread],
   );
-  // 🔒 힌트 — '다음'이 결제 유도(모달)를 열 때만. 정책상 CTA 페이지(lastFreeFlipPage 초과)에서 발화.
-  const showLockOnNext = shouldOpenPaywallOnNext(currentPage, lastFreeFlipPage, hasPaidDigital, freeAppendixFlips);
+  /**
+   * 부록 첫 리프 — 미결제가 본문 잠금 구간에서 `다음`을 눌렀을 때 **보낼 곳**(무료 낱말놀이 1).
+   * 부록이 없는 책이면 null이고, 그때는 종전대로 결제 모달이 뜬다.
+   */
+  const appendixEntryFlip = useMemo(
+    () => (hasAppendix ? storyPageToFlipIndex(appendixEntryPage(STORYBOOK_PAGE_COUNT), mobileSpread) : null),
+    [hasAppendix, mobileSpread],
+  );
+  /**
+   * 🔒 힌트 — `다음`이 **결제 모달을 열 때만** 붙는다.
+   *
+   * 🔴 부록이 있는 책에서는 이제 영영 false다(편집장 지시 2026-08-14). `다음`이 더는 모달을
+   *    열지 않고 **낱말놀이로 데려가기** 때문이다(`handleGoToNext`). 넘어가는 버튼에 자물쇠를
+   *    붙이면 화면이 거짓말을 한다 — 잠긴 것은 본문 12쪽이지 이 버튼이 아니다.
+   */
+  const showLockOnNext =
+    appendixEntryFlip === null &&
+    shouldOpenPaywallOnNext(currentPage, lastFreeFlipPage, hasPaidDigital, freeAppendixFlips);
   const readStoryPage = flipIndexToStoryPage(currentPage, totalBookPages, mobileSpread);
 
   /**
@@ -3043,6 +3061,21 @@ const PreviewStory = () => {
     [storyPages, hasPaidDigital],
   );
 
+  /**
+   * `다음`(>) — 미결제에게도 **책은 계속 넘어간다**(편집장 지시 2026-08-14).
+   *
+   * ## 왜 바뀌었나
+   * 종전엔 본문 CTA 게이트에서 `다음`을 누르면 **결제 모달**이 떴다. 그 자리가 무료 여정의
+   * 끝이라 아이 입장에선 넘기려 할 때마다 어른의 창이 튀어나오는 막다른 길이었고, 정작 그
+   * 아이가 **지금 무료로 할 수 있는 낱말놀이**는 그 뒤에 있어서 도달 경로가 스트립 탭 하나뿐이었다.
+   *
+   * ## 새 규칙 (미결제)
+   *   ① 본문 잠금 구간에서 `다음` → **무료 낱말놀이 1로 건너뛴다**(잠긴 본문 12쪽은 지나친다)
+   *   ② 부록 안에서 `다음` → 그냥 다음 장. 잠긴 낱말놀이 2·3·4는 각자 다른 데모를 가진
+   *      **서로 다른 CTA 화면**이라, 넘길수록 "9,900원에 뭐가 오는지"가 쌓인다.
+   *   ③ 결제는 화면 안 CTA 버튼이 받는다 — `다음`은 더는 결제 모달을 열지 않는다.
+   * 부록이 없는 책(`appendixEntryFlip === null`)은 갈 곳이 없으므로 종전 그대로 모달이다.
+   */
   const handleGoToNext = () => {
     // 게이트 판정은 엔진의 실측 페이지(getCurrentPageIndex)로 — 낙관적 미러 currentPage는
     // 연타·왕복 시 desync돼 게이트가 엉뚱한 페이지에서 발화하던 버그의 원인이었다.
@@ -3050,8 +3083,17 @@ const PreviewStory = () => {
     // 무료 부록 슬롯은 본문 무료 경계 **뒤에** 있다 — 그 구간을 알려주지 않으면
     // 무료 낱말놀이에서 `다음`이 결제 모달로 튕긴다(2026-08-05 진단 RC-5).
     if (shouldOpenPaywallOnNext(actualPage, lastFreeFlipPage, hasPaidDigital, freeAppendixFlips)) {
-      openPayModal();
-      return;
+      if (appendixEntryFlip === null) {
+        openPayModal();
+        return;
+      }
+      if (actualPage < appendixEntryFlip) {
+        // ① 본문 잠금 구간 → 무료 낱말놀이로. `handleBarJump`를 쓰는 이유는 거리가 멀어도
+        //    **넘김 한 번**으로 착지시키기 때문이다(칸 탭과 같은 경로 = 같은 문법).
+        handleBarJump(appendixEntryPage(STORYBOOK_PAGE_COUNT));
+        return;
+      }
+      // ② 부록 안 — 잠긴 슬롯도 계속 넘긴다.
     }
     goToNext();
   };
@@ -3365,8 +3407,6 @@ const PreviewStory = () => {
                           onGoToPage: handleBarJump,
                           // 레일이 슬롯 → 쪽으로 환산할 기준. 읽기 위치 바에 넘기는 값과 **같은 것**을 쓴다.
                           appendixEntry: appendixEntryPage(STORYBOOK_PAGE_COUNT),
-                          // 잠긴 칸은 결제가 아니라 **안내** — 읽기 위치 바의 잠긴 칸과 같은 손잡이(결정 A-1).
-                          onLockedSlot: () => setAppendixLockedOpen(true),
                           // 잠금 카드 문구가 "책이랑 같이"를 수량으로 말한다 — 부록만 파는 것처럼 안 읽히게.
                           lockedPageCount,
                           /* 슬롯 1 보상(책 문장 낭독)의 TTS 스코프 — childName이 있어야 이름 문장이
@@ -3455,7 +3495,6 @@ const PreviewStory = () => {
                       freeAppendixSlots={FREE_APPENDIX_SLOT}
                       drawing={imageProgress.isActive}
                       onJump={handleBarJump}
-                      onLockedAppendix={() => setAppendixLockedOpen(true)}
                       className="-my-1"
                     />
                     <div className="flex items-center gap-2">
@@ -3546,7 +3585,6 @@ const PreviewStory = () => {
                     freeAppendixSlots={FREE_APPENDIX_SLOT}
                     drawing={imageProgress.isActive}
                     onJump={handleBarJump}
-                    onLockedAppendix={() => setAppendixLockedOpen(true)}
                   />
                   {/* 해금 CTA — 스트립이 "무엇이 잠겼나"를 보여주면, 이 버튼이 "어떻게 여나"를
                       맡는다. 전폭을 쓴다(옛 배지 자리 h-9는 잘림 위험이 있었다). */}
@@ -3883,46 +3921,6 @@ const PreviewStory = () => {
           )}
         </div>
       </main>
-
-      {/* [2026-08-04 결정 A-1] 잠긴 낱말놀이 칸을 눌렀을 때 — **그 자리에서** 무엇이 잠겼는지
-          말한다. 결제 시트를 곧장 열면 "왜"가 빠지고, 상시 문구로 알리면 평소 화면이 시끄럽다.
-          궁금해서 직접 누른 순간이 가장 정직한 자리다.
-          ⚠️ 잠긴 칸 탭은 **이동하지 않는다**(ReadingPositionBar가 onLockedAppendix로 가른다) —
-          잠긴 곳으로 밀어넣고 나서 사라고 하면 막다른 길이 된다. */}
-      <Dialog open={appendixLockedOpen} onOpenChange={setAppendixLockedOpen}>
-        <DialogContent className="sm:max-w-[380px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-left">
-              <Sparkles className="h-5 w-5 shrink-0 text-sky-foreground" aria-hidden />
-              낱말놀이가 {APPENDIX_PAGE_COUNT - FREE_APPENDIX_SLOT}개 더 기다리고 있어요
-            </DialogTitle>
-            <DialogDescription className="text-left break-keep">
-              책 {lockedPageCount}장이랑 같이 한 번에 열려요.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button
-              variant="hero"
-              size="lg"
-              className="w-full rounded-full font-extrabold touch-target-lg"
-              onClick={() => {
-                setAppendixLockedOpen(false);
-                openPayModal();
-              }}
-            >
-              책이랑 같이 열기 · {PRICE_LABEL}
-            </Button>
-            <Button
-              variant="ghost"
-              size="lg"
-              className="w-full rounded-full"
-              onClick={() => setAppendixLockedOpen(false)}
-            >
-              계속 읽을래요
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>

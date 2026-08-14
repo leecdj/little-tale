@@ -32,7 +32,6 @@ export interface LockedSlotDemoProps {
  */
 export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps) {
   const w = words[0];
-  const box = roomy ? "h-14 w-14" : "h-11 w-11";
 
   /** 공통 껍데기 — 데모는 전부 같은 크기의 무대 위에서 돈다(장마다 높이가 뛰면 넘길 때 흔들린다). */
   const stage = (children: React.ReactNode) => (
@@ -43,7 +42,10 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
       className={cn(
         /* 점선 상자 → **옅은 채움 한 장**(부록 재마감 2026-08-06 — 점선·테두리 언어 폐지). */
         "pointer-events-none relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted/40",
-        roomy ? "h-24" : "h-20",
+        /* 🔴 무대가 커졌다(2026-08-14) — 위에서 설명 한 줄(`lockedTeaser`)이 사라진 세로를
+              여기가 받는다. 빈칸으로 두지 말라는 지시이고, 실제로 필요하다: 슬롯 2가 이제
+              뜻 **다섯**을 돌리는데 뜻 문장은 낱말보다 길어 두 줄이 나기 때문이다. */
+        roomy ? "h-28" : "h-24",
       )}
     >
       {children}
@@ -53,16 +55,35 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
   if (!w) return null;
 
   /*
-    ── 2 뜻 알기 — **뜻만** 들어왔다 나간다 ──
+    ── 2 뜻 알기 — **다섯 뜻이 차례로** 들어왔다 나간다 ──
     🔴 그림을 뺐다(편집장 지시 2026-08-06 — "뜻과 그림이 또 하단에 있어서 같은 이미지가
        중복되잖아. 하단에는 같은 이미지 없이 이쁘게 그냥 뜻만 있으면 돼").
        바로 위 낱말 카드 줄(`AppendixLockedCard`)에 같은 그림이 이미 서 있었다.
+
+    🔴 **다섯을 다 돈다**(편집장 지시 2026-08-14 — "뜻 배지가 1개만 뜬다, 5개 다 떠야해").
+       종전엔 `words[0]` 하나만 무한 반복했다. 바로 위에 낱말 카드가 **다섯** 서 있는데
+       뜻은 첫 낱말 것만 돌고 있었으니, 파는 물건이 1/5로 보이던 셈이다.
+    ⚠️ 동시에 세우지 않고 **한 자리에서 차례로** 세운다(편집장 선택). 뜻은 문장이라 다섯을
+       한꺼번에 깔면 96px 안에서 글자가 9~10px로 내려간다 — 파는 화면에서 안 읽히는 글씨는
+       없는 글씨다. 겹쳐 두고 `animation-delay`로 순서만 어긋내면 크기를 그대로 지킨다.
+    ⚠️ 순수 CSS 그대로다(이 파일의 안전 규율 — 상태·타이머 0). 지연 = 자기 차례(주기/5).
   */
   if (slotIndex === 2) {
+    const five = words.slice(0, 5);
     return stage(
-      <span className="apx-demo-gloss max-w-[16rem] rounded-full bg-primary/10 px-3.5 py-1 text-center text-xs font-semibold leading-snug text-primary">
-        {w.gloss}
-      </span>,
+      <div className="relative flex h-full w-full items-center justify-center px-3">
+        {five.map((word, i) => (
+          <span
+            key={word.id}
+            /* 주기 10s ÷ 5 = 2s마다 다음 뜻. `apx-demo-gloss`의 기본 상태가 opacity 0이라
+               자기 차례 전에는 안 보인다(reduced-motion 처리는 index.css). */
+            style={{ animationDelay: `${i * 2}s` }}
+            className="apx-demo-gloss absolute max-w-[17rem] rounded-full bg-primary/10 px-3.5 py-1 text-center text-xs font-semibold leading-snug text-primary"
+          >
+            {word.gloss}
+          </span>
+        ))}
+      </div>,
     );
   }
 

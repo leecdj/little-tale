@@ -171,8 +171,9 @@ test('비트 안내문이 실제 화면 문자열이다', () => {
   const stack = readFileSync(SYLLABLE_STACK, 'utf8');
   const sources: Record<number, string> = { 1: listen, 2: listen, 3: stack };
   for (const beat of DEMO_BEATS) {
+    // 안내문이 없는 장(슬롯 1·2·3 — 제품에서 폐지됨 2026-08-14)은 대조할 것이 없다.
     // 질문하기 장의 안내문은 TALK_PROMPTS label이라 위 테스트가 이미 대조했다.
-    if (!(beat.slot in sources)) continue;
+    if (!beat.cue || !(beat.slot in sources)) continue;
     assert.ok(
       sources[beat.slot]?.includes(`"${beat.cue}"`),
       `화면에 없는 안내문(슬롯 ${beat.slot}): "${beat.cue}" — 지어낸 문장이면 시연이 아니라 광고다`,
@@ -206,7 +207,7 @@ test('책 문장의 쪽수가 그 산문의 실제 쪽이다', () => {
  */
 test('랜딩에 나가는 부록 문구가 낱말 출처를 거짓으로 말하지 않는다', () => {
   const rendered = [
-    ...DEMO_BEATS.map((b) => b.cue),
+    ...DEMO_BEATS.flatMap((b) => (b.cue ? [b.cue] : [])),
     DEMO_TALK.question,
     ...DEMO_TALK_MORE.map((m) => m.question),
     DEMO_WORD.gloss,
@@ -234,7 +235,7 @@ test('시연 문자열에 이모지가 없다 (DESIGN.md §9)', () => {
     ...DEMO_TALK_MORE.flatMap((m) => [m.word, m.question]),
     ...DEMO_CHOICES.map((c) => c.word),
     ...DEMO_STAGE_WORDS.map((c) => c.word),
-    ...DEMO_BEATS.flatMap((b) => [b.title, b.cue]),
+    ...DEMO_BEATS.flatMap((b) => (b.cue ? [b.title, b.cue] : [b.title])),
   ];
   for (const s of strings) assert.ok(!emoji.test(s), `이모지가 들어 있다: "${s}"`);
 });

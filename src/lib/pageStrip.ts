@@ -28,10 +28,14 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * 스트립의 한 칸.
+ * 스트립의 한 칸. **모든 칸이 `page`를 갖는다 — 칸 하나 = 목적지 하나**가 이 컴포넌트의 문법이다.
  *
- * `page`가 있는 칸은 그 스토리 페이지로 **이동한다**. `locked-appendix`만 page가 없다 —
- * 잠긴 낱말놀이는 이동이 아니라 안내를 여는 자리이기 때문이다(결정 A-1).
+ * 🔴 `locked-appendix`만 page가 없었다(결정 A-1 · 2026-08-04 — "잠긴 곳으로 밀어넣고 나서
+ *    사라고 하면 막다른 길이 된다"). **그 전제가 뒤집혔다**(편집장 지시 2026-08-14): 그때
+ *    잠긴 쪽은 정말 막다른 길이었지만, 지금 그 쪽은 아이의 낱말 다섯 + 장마다 다른 데모 +
+ *    결제 버튼을 가진 **완성된 CTA 화면**(`AppendixLockedCard`)이다. 안내 팝업을 따로 띄우면
+ *    같은 말을 두 번 하고, 아이는 자기가 누른 칸으로 **가지 못한** 채 모달을 닫는다.
+ *    → 이제 잠긴 낱말놀이 칸도 **그 자리로 데려간다.** 파는 일은 도착한 화면이 한다.
  */
 export type StripCell =
   /** 표지 — 스토리 페이지 0. */
@@ -42,8 +46,8 @@ export type StripCell =
   | { kind: "locked-pages"; page: number; count: number }
   /** 열려 있는 낱말놀이 한 칸. */
   | { kind: "appendix"; page: number; slot: number }
-  /** 접힌 잠긴 낱말놀이 `count`칸 — 이동하지 않는다. */
-  | { kind: "locked-appendix"; count: number };
+  /** 접힌 잠긴 낱말놀이 `count`칸. `page` = 첫 잠긴 슬롯 = 그 자리의 CTA 화면. */
+  | { kind: "locked-appendix"; page: number; count: number };
 
 export type StripInput = {
   storyPageCount: number;
@@ -88,7 +92,8 @@ export function buildStrip(input: StripInput): StripCell[] {
       cells.push({ kind: "appendix", page: entry + s - 1, slot: s });
     }
     const lockedSlots = appendixCount - openSlots;
-    if (lockedSlots > 0) cells.push({ kind: "locked-appendix", count: lockedSlots });
+    // 보낼 곳은 **첫 잠긴 슬롯** — 열린 슬롯 바로 다음 쪽이 그 장의 CTA 화면이다.
+    if (lockedSlots > 0) cells.push({ kind: "locked-appendix", page: entry + openSlots, count: lockedSlots });
   }
 
   return cells;
@@ -102,34 +107,25 @@ export function buildStrip(input: StripInput): StripCell[] {
  */
 export function activeCellIndex(cells: readonly StripCell[], currentPage: number): number {
   let active = 0;
-  /** 마지막으로 받아들인 **열린 낱말놀이** 칸의 쪽 — 접힌 잠금 칸의 구간을 여기서 역산한다. */
-  let lastOpenAppendixPage: number | null = null;
   for (let i = 0; i < cells.length; i++) {
     const cell = cells[i];
     if (cell.kind === "locked-appendix") {
       /*
-        🔴 접힌 잠금 칸에는 `page`가 없지만, **그 뒤 쪽에 서 있을 수는 있다**(2026-08-05).
-           탭으로는 못 가도 `다음`·스와이프로 잠긴 슬롯에 도달하기 때문이다. 종전엔 그냥
-           건너뛰어서, 잠긴 슬롯 2를 펼치고 있는데 스트립은 **슬롯 1**을 눌린 것으로 표시했다
-           — 아이가 보는 위치와 스트립이 말하는 위치가 달랐다. `locked-pages`는 이미
-           같은 상황을 "여기부터 잠김" 칸으로 표시한다(이 함수 머리말) — 그 규칙을 맞춘다.
+        접힌 잠금 칸도 **그 구간에 서 있으면 눌린 것으로 표시한다**(2026-08-05). 종전엔 그냥
+        건너뛰어서, 잠긴 슬롯 2를 펼치고 있는데 스트립은 **슬롯 1**을 가리켰다 — 아이가 보는
+        위치와 스트립이 말하는 위치가 달랐다. `locked-pages`가 이미 같은 상황을 "여기부터
+        잠김" 칸으로 표시한다(이 함수 머리말) — 그 규칙을 맞춘다.
 
-        ⚠️ **구간 밖까지 삼키지는 않는다.** 잠긴 슬롯은 열린 마지막 낱말놀이 쪽 다음부터
-           `count`장뿐이다. 범위를 안 두면 책 밖의 쪽 번호(계산 사고·복원 중간 상태)까지
-           이 칸으로 빨려 들어가 "마지막 page 칸에 머문다"는 기존 계약이 깨진다.
-        ⚠️ 열린 낱말놀이 칸이 하나도 없으면(무료 슬롯 0) 역산할 근거가 없어 종전대로 건너뛴다.
-           제품값은 `FREE_APPENDIX_SLOT = 1`이라 이 갈래는 라이브에서 나지 않는다.
+        ⚠️ **구간 밖까지 삼키지 않는다.** 잠긴 슬롯은 `page`부터 `count`장뿐이다. 범위를 안 두면
+           책 밖의 쪽 번호(계산 사고·복원 중간 상태)까지 이 칸으로 빨려 들어가
+           "마지막 page 칸에 머문다"는 기존 계약이 깨진다.
+        ⚠️ `break`하지 않고 `continue`다 — 이 칸은 스트립의 마지막이고, 뒤에 올 칸이 없다.
       */
-      if (lastOpenAppendixPage !== null &&
-          currentPage > lastOpenAppendixPage &&
-          currentPage <= lastOpenAppendixPage + cell.count) {
-        active = i;
-      }
+      if (currentPage >= cell.page && currentPage < cell.page + cell.count) active = i;
       continue;
     }
     if (cell.page > currentPage) break;
     active = i;
-    if (cell.kind === "appendix") lastOpenAppendixPage = cell.page;
   }
   return active;
 }

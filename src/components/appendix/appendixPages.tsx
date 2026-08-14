@@ -46,15 +46,12 @@ export interface BuildAppendixLeavesArgs {
    * 없으면 레일은 종전처럼 진행 표시로만 남는다.
    */
   appendixEntry?: number;
-  /**
-   * 레일의 **잠긴** 칸을 눌렀을 때.
-   *
-   * ⚠️ `onPayClick`이 아니다 — [결정 A-1 · 2026-08-04] 잠긴 낱말놀이 칸은 결제 시트를 곧장
-   *    열지 않고 **무엇이 잠겼는지 먼저 말한다**. 읽기 위치 바의 잠긴 칸(`onLockedAppendix`)이
-   *    이미 그렇게 동작하고, 레일은 그것과 **같은 성격의 이동 수단**이라 같아야 한다.
-   *    (브라우저 실측 2026-08-05: 처음엔 `onPayClick`으로 배선했더니 로그인 화면으로 튀었다.)
+  /*
+   * 🔴 `onLockedSlot`은 **없앴다**(편집장 지시 2026-08-14 — 잠긴 낱말놀이 안내 팝업 폐지).
+   *    레일의 잠긴 칸도 이제 `onGoToPage`로 **그 장에 간다** — 도착한 화면이 곧 CTA다.
+   *    (브라우저 실측 2026-08-05: `onPayClick`으로 배선하면 로그인 화면으로 튄다 — 그 갈래는
+   *     여전히 금지다. 이동은 언제나 `onGoToPage`.)
    */
-  onLockedSlot?: () => void;
   /**
    * 아직 안 열린 **본문** 쪽수 — 잠금 카드 문구가 "책이랑 같이"를 수량으로 말하는 근거.
    * 상수를 여기서 읽지 않는다(부록 코드에 본문 쪽수 하드코딩 0건 · 스펙 S11).
@@ -168,7 +165,7 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, c
 
 export function buildAppendixLeaves({
   wordSet, authorName, mobileSpread, pageSide, hasPaid, onPayClick, storyPages, onGoToPage,
-  appendixEntry, onLockedSlot, lockedPageCount = 0, tts,
+  appendixEntry, lockedPageCount = 0, tts,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
   if (words.length === 0) return [];
@@ -204,7 +201,6 @@ export function buildAppendixLeaves({
            환산은 읽기 위치 바와 같은 식이라 두 곳이 어긋날 수 없다. */
         hasPaid={hasPaid}
         onSlotSelect={slotNav}
-        onLockedSelect={onLockedSlot}
       />
     );
     const page = (

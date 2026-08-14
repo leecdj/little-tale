@@ -53,7 +53,7 @@ test('결제자는 26칸이 전부 펼쳐진다', () => {
 test('접힌 잠금 칸이 남은 장수를 라벨로 말한다 — 안내 텍스트 줄의 대체물', () => {
   const { container } = render(<PageStrip {...props()} />);
   expect(byLabel(container, '잠긴 16장 — 열어보기')).toBeTruthy();
-  expect(byLabel(container, '잠긴 낱말놀이 4개')).toBeTruthy();
+  expect(byLabel(container, '잠긴 낱말놀이 4개 — 열어보기')).toBeTruthy();
 });
 
 /* ── 이동 ───────────────────────────────────────────────── */
@@ -86,20 +86,17 @@ test('무료 낱말놀이 칸은 실제로 부록 첫 쪽으로 이동한다 —
   expect(onJump).toHaveBeenCalledWith(21);
 });
 
-test('잠긴 낱말놀이 칸은 이동하지 않고 안내를 연다 (결정 A-1)', () => {
+/**
+ * 🔴 **잠긴 낱말놀이 칸도 그 자리로 간다**(편집장 지시 2026-08-14 — 결정 A-1의 뒤집기).
+ *    A-1은 "잠긴 곳으로 밀어넣으면 막다른 길"이라 안내 팝업을 열게 했는데, 그 뒤 잠긴 쪽이
+ *    낱말 다섯 + 장별 데모 + 결제 버튼을 가진 **완성된 CTA 화면**이 되면서 전제가 사라졌다.
+ *    ⚠️ 목적지는 **첫 잠긴 슬롯**이다 — 무료 슬롯(21) 다음 쪽. 게이트(5)로 되돌리면 안 된다.
+ */
+test('잠긴 낱말놀이 칸은 첫 잠긴 장으로 데려간다 — 그 쪽이 곧 CTA다', () => {
   const onJump = vi.fn();
-  const onLockedAppendix = vi.fn();
-  const { container } = render(<PageStrip {...props({ onJump, onLockedAppendix })} />);
-  fireEvent.click(byLabel(container, '잠긴 낱말놀이 4개'));
-  expect(onLockedAppendix).toHaveBeenCalledTimes(1);
-  expect(onJump).not.toHaveBeenCalled();
-});
-
-test('onLockedAppendix가 없어도 잠긴 칸 탭이 이동을 일으키지 않는다', () => {
-  const onJump = vi.fn();
-  const { container } = render(<PageStrip {...props({ onJump, onLockedAppendix: undefined })} />);
-  fireEvent.click(byLabel(container, '잠긴 낱말놀이 4개'));
-  expect(onJump).not.toHaveBeenCalled();
+  const { container } = render(<PageStrip {...props({ onJump })} />);
+  fireEvent.click(byLabel(container, '잠긴 낱말놀이 4개 — 열어보기'));
+  expect(onJump).toHaveBeenCalledWith(22);
 });
 
 /* ── 현재 칸 · 키보드 ────────────────────────────────────── */
