@@ -166,6 +166,16 @@ export type Database = {
            * `*` 조회 결과에 대해 타입이 거짓말을 한다.
            */
           page_count?: number
+          /**
+           * ⚠️ 위 `page_count`와 같은 성격 — 물리 컬럼이 아니라 **PostgREST 계산 필드**다
+           * (migration 20260815000000 — `public.first_page_image_url(stories)`).
+           * 손으로 잇는 이유·옵셔널인 이유 전부 위 주석과 같다.
+           *
+           * 무엇을 위해 있나: 진행중 책장 카드의 그림 한 장을 얻으려고 `pages`(본문 JSONB)를
+           * 통째로 받던 것을 끊는다. 규칙의 원본은 `src/lib/libraryCardArt.ts`의
+           * `firstPageImageUrlOf`이고, SQL이 그 규칙을 옮긴 것이다.
+           */
+          first_page_image_url?: string | null
           pages: Json | null
           payment_status: string
           status: string

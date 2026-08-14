@@ -16,8 +16,11 @@ import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorag
 import { clearPerStorySession } from '@/lib/newStorySession';
 // [사운드 팔레트 ⑩ · DESIGN §12] 책장 카드 탭 = 팡파레 마중(재방문은 축제처럼)
 import { sfxLibraryResume } from '@/lib/uxSfx';
-import { libraryCardKind, pagesLengthOf } from '@/lib/libraryCardKind';
-import { firstPageImageUrlOf, resolveLibraryCardArt, withSubjectParticle, type LibraryCardArt } from '@/lib/libraryCardArt';
+// [2026-08-15] `pagesLengthOf`·`firstPageImageUrlOf`를 더는 안 쓴다 — 목록 쿼리가 `pages`를
+// 받지 않고 PostgREST 계산 필드(`page_count`·`first_page_image_url`)가 그 두 값을 직접 준다.
+// 두 헬퍼는 그 계산 필드의 **의미 기준**으로 남아 있고 각자의 테스트가 잠근다(SQL이 이 규칙을 옮긴 것).
+import { libraryCardKind } from '@/lib/libraryCardKind';
+import { resolveLibraryCardArt, withSubjectParticle, type LibraryCardArt } from '@/lib/libraryCardArt';
 import { deleteStoryEverywhere, loadAllInProgress } from '@/lib/storyPersistence';
 import { dbRowToSavedStory, type AdoptableStory } from '@/lib/dbResume';
 import { resolveChildProfileId } from '@/lib/childProfile';
@@ -200,7 +203,18 @@ const MyLibrary = () => {
           const kind = libraryCardKind({
             status: 'in-progress',
             payment_status: r.payment_status,
-            pagesLength: pagesLengthOf(r.row.pages),
+            /**
+             * [2026-08-15] `pagesLengthOf(r.row.pages)`였다 — 길이 하나를 얻으려고 본문
+             * JSONB를 통째로 받고 있었다(완성 탭이 2026-08-04에 고친 것과 같은 낭비).
+             * 이제 PostgREST 계산 필드가 길이만 준다(migration 20260815000000 형제격인
+             * 20260804110000). 숫자가 아니면 0 — 옛 `Array.isArray(...) ? length : 0`과
+             * 같은 의미다.
+             *
+             * ⚠️ 이 0 폴백은 **값 처리**일 뿐 스키마 부재의 대비책이 아니다. 계산 필드가
+             *    DB에 없으면 여기까지 오지도 못한다 — 쿼리가 통째로 400이라 목록이 빈다
+             *    (근거·순서 = storyPersistence.ts의 IN_PROGRESS_LIST_COLUMNS 주석).
+             */
+            pagesLength: typeof r.row.page_count === 'number' ? r.row.page_count : 0,
           });
           if (kind !== 'preview-ready' && kind !== 'chat-in-progress') return [];
           const raw = r.row as { final_title?: unknown; title?: unknown; character_data?: { name?: unknown } | null };
@@ -218,7 +232,11 @@ const MyLibrary = () => {
             title,
             savedAtMs: r.dbUpdatedAt,
             art: resolveLibraryCardArt({
-              firstPageImageUrl: firstPageImageUrlOf(r.row.pages),
+              // [2026-08-15] `firstPageImageUrlOf(r.row.pages)`였다 — 위 page_count와 같은 이유로
+              // 계산 필드가 URL 하나만 준다(migration 20260815000000). 문자열이 아니면 undefined →
+              // 초상·글리프 폴백으로 자연히 내려간다(resolveLibraryCardArt의 기존 순서 그대로).
+              firstPageImageUrl:
+                typeof r.row.first_page_image_url === 'string' ? r.row.first_page_image_url : undefined,
               storyBible: r.row.story_bible,
             }),
             who: typeof raw.character_data?.name === 'string' ? raw.character_data.name : undefined,
