@@ -146,16 +146,12 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, c
     <div className={cn("relative flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto", roomy ? "gap-3" : "gap-1.5")}>
       {done ? (
         <>
-          {/* ⚠️ 폰(371px)에서는 이 한 줄과 여백이 지도를 30px 밀어냈다(실측 2026-08-06).
-                 넓은 쪽에서만 축하 줄을 세운다 — 좁은 쪽은 지도의 "방금 했어요"가 같은 말을 한다. */}
-          {roomy && <p className="text-sm font-semibold text-primary">다섯 낱말을 다 했어요!</p>}
-          {/* 🔴 완주 리캡(신선한 눈 QA 2026-08-07) — 5문항 내내 쌓이던 모은 다섯 줄이 완주 순간
-                 통째로 사라져 수집의 감정이 끊겼다. 넓은 쪽에서만 다시 세운다(폰은 위 30px 실측 그대로). */}
-          {roomy && five.length > 0 && (
-            <CollectedWords words={five} solvedIds={five.map((w) => w.id)} activeId={null} dense className="px-6" />
-          )}
+          {/* 🔴 축하 한 줄(`다섯 낱말을 다 했어요!`)과 완주 리캡 줄은 **없앴다**(편집장 지시
+                 2026-08-14 "이 글이랑 저기 사진 없애야 해"). 이 화면의 일은 **다음 장으로 보내는
+                 것**인데, 그 위에 축하 문구와 방금 본 그림 다섯이 또 서서 지도를 아래로 밀고 있었다.
+                 완주했다는 사실은 지도의 "방금 했어요" 칸이 이미 말한다. */}
           <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={progress.solvedSlots}
-            hasPaid={hasPaid} onPayClick={onPayClick} roomy={roomy}
+            hasPaid={hasPaid} roomy={roomy}
             onSlotSelect={onSlotSelect} currentSlot={slot} />
         </>
       ) : children}

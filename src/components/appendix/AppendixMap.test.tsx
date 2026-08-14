@@ -5,7 +5,7 @@ import { APPENDIX_SLOTS } from '@/lib/appendix/appendixJourney';
 
 afterEach(() => cleanup());
 
-const P = (o = {}) => ({ slots: APPENDIX_SLOTS, solvedSlots: [1], hasPaid: false, onPayClick: vi.fn(), ...o });
+const P = (o = {}) => ({ slots: APPENDIX_SLOTS, solvedSlots: [1], hasPaid: false, ...o });
 
 test('문을 전부 보여준다 — 무엇이 남았는지가 정보다', () => {
   const { container } = render(<AppendixMap {...P()} />);
@@ -27,16 +27,20 @@ test('잠긴 문에 blur를 쓰지 않는다 — 흐림은 품질이 낮다는 �
 });
 
 test('맥동하는 문이 하나도 없다 — 로드맵은 저 혼자 깜빡이지 않는다(2026-08-06)', () => {
-  const { container } = render(<AppendixMap slots={APPENDIX_SLOTS} solvedSlots={[]} hasPaid={false} onPayClick={() => {}} />);
+  const { container } = render(<AppendixMap slots={APPENDIX_SLOTS} solvedSlots={[]} hasPaid={false} />);
   expect([...container.querySelectorAll('[class*="animate-pulse"]')]).toHaveLength(0);
 });
 
-test('잠긴 문은 첫 탭에 CTA를 연다 — 안 눌리는 버튼을 두 번 두지 않는다', () => {
-  const onPayClick = vi.fn();
-  const { container } = render(<AppendixMap {...P({ onPayClick })} />);
-  const locked = container.querySelector('[data-locked="true"]')!;
-  fireEvent.click(locked);
-  expect(onPayClick).toHaveBeenCalledTimes(1);
+/**
+ * 🔴 **잠긴 문도 그 장으로 간다**(편집장 지시 2026-08-14 — 결제 시트를 여는 갈래 폐기).
+ *    도착지가 곧 판매대(`AppendixLockedCard`)라 데려다주는 편이 짧고 정직하다.
+ *    읽기 위치 바·무대 레일이 같은 규칙으로 바뀌었고 이 지도가 마지막 예외였다.
+ */
+test('잠긴 문을 누르면 그 장으로 간다 — 결제 시트를 덮지 않는다', () => {
+  const onSlotSelect = vi.fn();
+  const { container } = render(<AppendixMap {...P({ onSlotSelect })} />);
+  fireEvent.click(container.querySelector('[data-locked="true"]')!);
+  expect(onSlotSelect).toHaveBeenCalledTimes(1);
 });
 
 test('결제자에겐 잠긴 문이 없다', () => {
@@ -76,23 +80,18 @@ test('지금 서 있는 장의 문은 눌리지 않는다 — 아무 일 없는 
   expect(onSlotSelect).not.toHaveBeenCalled();
 });
 
-test('잠긴 문은 이동이 아니라 CTA다 — onSlotSelect가 있어도 결제 안내가 우선한다', () => {
+test('잠긴 문은 서 있는 장이 아니면 언제나 이동이다 — 무료·유료 같은 규칙', () => {
   const onSlotSelect = vi.fn();
-  const onPayClick = vi.fn();
   const { container } = render(
-    <AppendixMap {...P({ onPayClick, onSlotSelect, currentSlot: 1 })} />,
+    <AppendixMap {...P({ onSlotSelect, currentSlot: 1 })} />,
   );
   fireEvent.click(container.querySelector('[data-locked="true"]')!);
-  expect(onPayClick).toHaveBeenCalledTimes(1);
-  expect(onSlotSelect).not.toHaveBeenCalled();
+  expect(onSlotSelect).toHaveBeenCalledTimes(1);
 });
 
-test('열린 문은 눌러도 CTA를 열지 않는다 — 이미 할 수 있는 것을 팔지 않는다', () => {
-  const onPayClick = vi.fn();
-  const { container } = render(<AppendixMap {...P({ onPayClick })} />);
-  const open = container.querySelector('[data-locked="false"]')!;
-  fireEvent.click(open);
-  fireEvent.click(open);
-  fireEvent.click(open);
-  expect(onPayClick).not.toHaveBeenCalled();
+test('열린 문도 같은 손잡이로 간다 — 잠금 여부가 이동을 가르지 않는다', () => {
+  const onSlotSelect = vi.fn();
+  const { container } = render(<AppendixMap {...P({ onSlotSelect })} />);
+  fireEvent.click(container.querySelector('[data-locked="false"]')!);
+  expect(onSlotSelect).toHaveBeenCalledTimes(1);
 });

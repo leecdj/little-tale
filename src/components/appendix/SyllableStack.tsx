@@ -197,7 +197,8 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
               aria-label="낱말 듣기"
               className={cn(
                 "grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30",
-                roomy ? "h-14 w-14" : "h-11 w-11",
+                /* 폰 44 → 48px — 슬롯 1·2 스피커와 같은 치수(편집장 지시 2026-08-14 "+10%"). */
+                roomy ? "h-14 w-14" : "h-12 w-12",
                 "transition-transform duration-200 active:scale-95",
               )}
             >
@@ -290,8 +291,12 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
                   roomy ? "h-16 min-w-[3.75rem] px-3 text-2xl"
                     : pieces.length >= 6 ? (narrow ? "h-12 min-w-[2.75rem] px-1 text-lg" : "h-14 min-w-[2.9rem] px-2 text-xl")
                     : narrow ? "h-12 min-w-[3rem] px-2 text-lg"
-                    : "h-14 min-w-[3.25rem] px-3 text-xl",
-                  "bg-card shadow-sm transition-transform duration-200 ease-out active:scale-[.96]",
+                    /* 세로 폰 56 → 62px(+10% · 편집장 지시 2026-08-14). 조각 줄은 판의 주인공이고,
+                       선반이 아래로 내려가며 생긴 세로가 여기로 온다. */
+                    : "h-[3.875rem] min-w-[3.6rem] px-3 text-xl",
+                  /* 두께로 "눌린다"를 말한다 — 보기 카드와 같은 언어(`ListenAndFind` 주석). */
+                  "bg-card shadow-[0_3px_0_0_hsl(var(--border))] transition-[box-shadow,transform] duration-200 ease-out",
+                  !p.placed && "active:translate-y-[3px] active:shadow-none",
                   p.placed && "opacity-30",
                   // 틀린 조각 — 흔들림만. 부정음·문구·차감 없음(스테이크≠벌)
                   state.shakeId === p.id && "animate-wiggle",

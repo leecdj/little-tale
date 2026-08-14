@@ -93,7 +93,11 @@ export function ParentTalkCard({
              44px은 그림 크기만으로 이미 넘는다.
         */}
         {/* px-0.5 — 고른 카드의 링(상자 밖 2px)이 양 끝에서 잘리지 않을 여유(편집장 보고 2026-08-07). */}
-        <ul className="grid grid-cols-5 gap-1.5 px-0.5">
+        {/* 🔴 `py-0.5`가 없어 **고른 카드의 링 윗변이 잘렸다**(편집장 보고 2026-08-14 "위에 보면
+               잘려있어" · 실측). 링(`ring-2`)은 상자 **밖 2px**에 그려지는데 이 줄의 여유가
+               좌우(`px-0.5`)뿐이었고, 부모가 `overflow-y-auto`라 위로 넘친 2px이 그대로 깎였다.
+               좌우를 고친 2026-08-07 수정이 세로를 빠뜨린 자리다 — 링은 네 변이 같이 있어야 링이다. */}
+        <ul className="grid grid-cols-5 gap-1.5 p-0.5">
           {rows.map((r) => (
             <li key={r.id} data-testid="today-word" className="min-w-0">
               <button
@@ -106,8 +110,10 @@ export function ParentTalkCard({
                      색 테두리·색 밑줄 전면 폐지). 무지개는 아래 점 하나로만 남는다(시연 규율:
                      점·배지가 무지개의 유일한 자리). */
                   /* 그림 담는 카드는 헤어라인 0.12 — 연한 그림 배경이 종이에 녹는 것 방지(`ListenAndFind` 같은 자리 주석). */
-                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border border-black/[0.12] bg-card p-1 shadow-sm",
-                  "transition-[box-shadow] duration-200 ease-out active:scale-[.97]",
+                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border border-black/[0.12] bg-card p-1",
+                  /* 두께로 "눌린다"를 말한다 — 보기 카드·조각과 같은 언어(`ListenAndFind` 주석). */
+                  "shadow-[0_3px_0_0_hsl(var(--border))] active:translate-y-[3px] active:shadow-none",
+                  "transition-[box-shadow,transform] duration-200 ease-out",
                   /*
                     고른 것만 링과 그림자로 도드라진다. ⚠️ 테두리를 굵히거나 `translate`로 띄우지
                     않는다 — 상자 크기가 바뀌거나 변형이 조상의 스크롤 범위에 더해지면 늘어나지
