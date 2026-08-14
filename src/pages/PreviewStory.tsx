@@ -3226,10 +3226,23 @@ const PreviewStory = () => {
                         })
                       : []),
 
-                    <BackCover key="backcover" title={storyTitle} author={authorName} />,
-
-                    /* 데스크톱 전용 뒤 엔드페이퍼 — 뒤표지 짝 맞춤 */
+                    /* 🔴 뒤 엔드페이퍼가 **뒤표지 앞**에 온다 [편집장 2026-08-14 "오른쪽을 없애고
+                       왼쪽으로만 공간 두던가"]. 종전엔 뒤표지 뒤에 있어서 마지막 펼침이
+                       "뒤표지(왼쪽) + 흰 페이지(오른쪽)" = **활짝 펼쳐진 책**으로 끝났다. 다 읽고
+                       덮는 자리인데 화면은 열려 있었다. 순서를 바꾸면 마지막 펼침이
+                       "빈 종이(왼쪽) + 뒤표지(오른쪽)"가 되어 오른쪽으로 덮이는 모양이 된다.
+                       ⚠️ 리프를 **빼지 않고 자리만 바꾼다** — 짝수 유지가 목적인 엔드페이퍼라
+                       제거하면 뒤표지가 hard 낱장이 된다(BlankPage 주석). 개수는 그대로다. */
                     ...(mobileSpread ? [] : [<BlankPage key="trail-blank" />]),
+
+                    /* 뒤표지의 책 모형 안에 표지 그림이 들어간다(Q10 "책 탄생"과 같은 물건) —
+                       표지와 **같은 소스**를 넘긴다. 없으면 모형은 유지되고 안쪽만 글리프로 대체된다. */
+                    <BackCover
+                      key="backcover"
+                      title={storyTitle}
+                      author={authorName}
+                      coverImageUrl={coverImageUrl}
+                    />,
                   ]}
                 </HTMLFlipBook>
               )}
