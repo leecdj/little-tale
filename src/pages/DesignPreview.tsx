@@ -205,6 +205,13 @@ const VIEWPORTS = [
    *    안 재고 있었으니 판정이 계속 어긋났다.
    */
   { label: "크게 보기 390", vw: 390, vh: 844, mobile: true, immersive: true },
+  /**
+   * 🔴 **짧은 창**(검수 경고 2026-08-16). `ActivityBoard`의 선반이 `basis`로 자리를 **요구**하게
+   *    바뀌었는데, 과거에 "고정 높이 선반이 짧은 페이지에서 활동 칸을 41px 뚫었다"는 이력이 있다.
+   *    그 시나리오를 재는 치수가 목록에 없어서 "이번엔 안 난다"가 **과거 기억에 기댄 주장**이었다.
+   *    세로만 짧은 창을 세워 `shrink`가 실제로 양보하는지 매 회차 확인한다.
+   */
+  { label: "짧은 창 390×620", vw: 390, vh: 620, mobile: true, immersive: false },
   { label: "좁은 폰 320", vw: 320, vh: 568, mobile: true, immersive: false },
 ] as const;
 
