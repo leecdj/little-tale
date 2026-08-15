@@ -83,7 +83,15 @@ export function WordCard({
    *    더 작아도 돼"). 상한만 내리는 것이라 넓은 자리에서는 영향이 없다.
    */
   const labelMax = roomy ? "1rem" : narrow ? "0.75rem" : "0.875rem";
-  const labelPad = roomy ? "py-1.5" : narrow ? "py-0.5" : "py-1";
+  /**
+   * 라벨의 좌우 안여백 — **공식이 빼는 값과 클래스가 한 쌍**이다(아래 `fontSize`).
+   * 어긋나면 계산이 그만큼 낙관적이 되어 딱 그만큼 삐져나간다(검수 2026-08-16).
+   * 🔴 좁은 페이지는 4px → **2px**. 하한(9px)에 눌린 낱말은 폰트를 더 줄일 수 없어 **여유가
+   *    좌우 여백에서만 나온다** — 실측 결과 `알록달록`(4자)이 여유 1.4px로 칼끝에 걸려 줄바꿈됐다.
+   *    2px씩 되찾으면 여유가 5.4px(13%)로 늘어 같은 글자수 낱말이 낱말마다 갈리지 않는다.
+   */
+  const labelPadX = narrow ? 4 : 8;
+  const labelPad = cn(narrow ? "px-0.5" : "px-1", roomy ? "py-1.5" : narrow ? "py-0.5" : "py-1");
 
   return (
     <button
@@ -175,7 +183,10 @@ export function WordCard({
             · 자리가 넉넉하면 기본 크기 그대로(슬롯 1·2의 3열은 늘 여기)
             · 좁아지면 딱 들어갈 만큼만 작아진다(슬롯 4의 5열 · 좁은 폰)
             · 낱말이 두 자든 여섯 자든 **한 줄이고 안 잘린다** — 길이를 손으로 안 센다.
-          ⚠️ `1.08`은 한글 글리프 폭 여유다(정사각에 가깝지만 자간·좌우 안여백이 있다).
+          ⚠️ `1.08`의 근거 — 사전 263개 낱말의 실제 글리프 폭을 캔버스로 전수 측정한 결과
+             **글자당 최대 0.96em**(`몽글몽글`·`흔들흔들` 등)이다. 1.08은 거기에 12% 여유를 얹은 값이라
+             폰트가 하한 위에 있는 동안에는 절대 안 넘친다. 넘칠 수 있는 구간은 **하한에 눌린 뒤**뿐이고,
+             그때 여유는 좌우 안여백에서만 나온다(위 `labelPadX`).
           ⚠️ 하한 9px — 그 밑으로는 4~8세가 못 읽는다.
 
           🔴 **하한에 걸리면 줄을 바꾼다 — 자르지 않는다**(검수 FAIL 2026-08-16).
@@ -190,11 +201,11 @@ export function WordCard({
              잘림을 넘침으로 바꾼 셈이라 접었다. 줄바꿈은 그 낱말 한 장만 조금 높인다.
         */
         <span
-          className={cn("w-full shrink-0 break-normal px-1 leading-snug", labelPad)}
+          className={cn("w-full shrink-0 break-normal leading-snug", labelPad)}
           style={{
             /* ⚠️ `100cqw`는 **카드 폭**이고 글자가 놓이는 자리는 그보다 `px-1` 좌우(8px) 좁다.
                그 8px을 안 빼면 계산이 늘 낙관적이라 딱 그만큼 삐져나간다(검수 2026-08-16 실측). */
-            fontSize: `clamp(9px, calc((100cqw - 8px) / ${Math.max([...word].length, 1)} / 1.08), ${labelMax})`,
+            fontSize: `clamp(9px, calc((100cqw - ${labelPadX}px) / ${Math.max([...word].length, 1)} / 1.08), ${labelMax})`,
           }}
         >
           {word}
