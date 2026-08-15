@@ -162,6 +162,15 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
             {/* Character type grid — 5 columns, generous touch targets */}
             <div className="space-y-2.5">
               <Label className="text-sm font-semibold text-foreground">주인공 종류</Label>
+              {/* [2026-08-16] 데스크탑만 **그림 32 → 40 · 라벨 12 → 14px**(편집장 지시).
+                  93px 타일 안에서 내용이 50px밖에 안 써서 그림이 작아 보였다 — 글리프 작화 원칙도
+                  "40px 안팎에서 읽혀야 한다"(CharacterGlyph.tsx 주석)로 40이 원래 기준선이다.
+                  ⚠️ **박스는 그대로 둔다** — aspect-square라 칸 크기는 폭이 정하고, 여기서 키운 건 내용뿐.
+                  `sm:p-2`(10→8px)는 취향이 아니라 안 넘치게 하는 조건이다: 가장 좁은 데스크탑인
+                  1024px에서 타일 80 → 안쪽 60px인데 40+2+20 = 62라 기본 p-2.5로는 2px 넘친다(실측).
+                  라벨은 SelectableTile 공용 span이라 `labelClassName`으로만 키운다 — `className`은
+                  버튼에 붙어서 글자를 못 바꾸고, 공용 컴포넌트를 고치면 시그니처·색·테마 타일이 같이 커진다.
+                  모바일(<640)은 한 글자도 안 건드린다 — 폰에서는 타일이 57px라 지금이 이미 꽉 찬다. */}
               <div className="grid grid-cols-5 gap-2">
                 {CHARACTER_TYPES.map(({ value, label }, index) => (
                   <SelectableTile
@@ -171,9 +180,10 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                       setLocalCharacter({ ...localCharacter, type: value });
                       setCustomType('');
                     }}
-                    icon={<CharacterGlyph name={value} className="h-7 w-7 sm:h-8 sm:w-8" />}
+                    icon={<CharacterGlyph name={value} className="h-7 w-7 sm:h-10 sm:w-10" />}
                     label={label}
-                    className="aspect-square"
+                    labelClassName="sm:text-sm"
+                    className="aspect-square sm:p-2"
                     style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
                   />
                 ))}
