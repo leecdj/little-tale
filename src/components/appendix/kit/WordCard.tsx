@@ -77,6 +77,14 @@ export function WordCard({
   /** 그림 에셋이 없는 낱말 — 그 자리에 글자를 세운다(아래 주석). */
   const [broken, setBroken] = useState(false);
 
+  /**
+   * 라벨의 **상한**과 여백 — 자리가 넉넉하면 이 크기 그대로 선다(아래 `fontSize` 주석).
+   * 🔴 좁은 폰은 한 치수 더 내린다(편집장 지시 2026-08-15 · 컷 20 "좁은 폰이니까 텍스트 여기서만
+   *    더 작아도 돼"). 상한만 내리는 것이라 넓은 자리에서는 영향이 없다.
+   */
+  const labelMax = roomy ? "1rem" : narrow ? "0.75rem" : "0.875rem";
+  const labelPad = roomy ? "py-1.5" : narrow ? "py-0.5" : "py-1";
+
   return (
     <button
       type="button"
@@ -84,12 +92,13 @@ export function WordCard({
       onClick={onPress}
       disabled={disabled}
       aria-pressed={selected || undefined}
+      /* 라벨이 **칸 폭**을 기준으로 제 크기를 정할 수 있게 한다(아래 라벨 주석의 `cqw`). */
+      style={{ containerType: "inline-size" }}
       className={cn(
         /* 중립 헤어라인 + 채움. 그림은 카드에 **가득 붙는다** — 안쪽 여백·이중 모서리 없는 면
            (부록 재마감 2026-08-06 · 시연 보기 카드와 같은 언어). */
         "flex w-full min-h-[44px] flex-col items-center justify-center overflow-hidden rounded-xl",
         "border bg-card text-center font-bold",
-        roomy ? "text-base" : "text-sm",
         fill && "h-full",
         /* 🔴 그림을 담는 카드만 헤어라인 한 단계 진하게(0.06 → 0.12 · 편집장 보고 2026-08-07
            "배경이랑 겹쳐지는 경우도 있네"). 그림 배경이 연한 낱말(풀숲 등)은 종이 크림색에
@@ -140,7 +149,12 @@ export function WordCard({
         src={wordArtSrc(wordId)}
         alt={showLabel ? "" : word}
         aria-hidden={showLabel ? true : undefined}
-        loading="lazy"
+        /* 🔴 **`loading="lazy"`를 뺐다**(편집장 컷 지적 후속 · 2026-08-15 · BACKLOG 결정 ⒜).
+           책 페이지는 화면 밖에 변형으로 놓여 있어 lazy 이미지가 **넘겨서 도착할 때까지 안 뜬다** —
+           CDP 실측에서 `complete:false · naturalWidth:0`인 채로 빈 카드가 섰고, 안 불러왔으니
+           `onError`도 안 나서 대체 표시조차 안 걸렸다. 아이가 장을 펼친 순간 빈 카드를 본다.
+           비용 실측: 낱말 그림 장당 평균 **10.2KB**, 한 책이 쓰는 것은 **5장 ≈ 51KB**
+           (네 슬롯이 같은 다섯 장을 돌려 쓴다). 지연시켜 아낄 값이 아니다. */
         onError={() => { setBroken(true); onArtError?.(); }}
         /* 정사각 에셋이라 `object-cover`로도 안 잘린다 — 칸 폭을 그대로 그림이 먹는다.
            세로가 없는 가로 폰에서만 칸에 맞춰 잘린다(`fill`과 짝). */
@@ -148,11 +162,29 @@ export function WordCard({
       />
       )}
       {showLabel && (
-        /* 🔴 말줄임 없음(QA 2026-08-07 "바스락바…") — 학습 대상 낱말은 잘리면 안 된다.
-           `break-keep`은 전역값이라 긴 낱말이 한 줄로 삐져나온다 — 낱말 카드에서만 음절 단위로
-           감싼다(슬롯 4가 다섯 열이라 칸이 좁다). */
-        <span className={cn("w-full shrink-0 break-normal px-1 leading-snug",
-          roomy ? "py-1.5" : narrow ? "py-0.5" : "py-1")}>
+        /*
+          🔴 **라벨은 칸 폭에 맞춰 스스로 줄어든다**(편집장 지시 2026-08-15 · 컷 12·16·20
+             "4개 자리 단어가 다음 줄로 안 넘어가도록 … 대신 잘리지 않게 **구조적으로**").
+
+          종전엔 줄바꿈으로 넘겼다(`break-normal`). 그러면 네 글자 낱말이 두 줄이 되어 카드가
+          자라고, 다섯이 한 줄인 슬롯 4에서는 그 한 줄이 판 전체를 밀었다. 반대로 `nowrap`만
+          주면 이번엔 삐져나가 잘린다 — QA가 "바스락바…"로 두 번 잡은 결함이다.
+
+          그래서 **글자 수를 알려 주고 폭을 나눠 갖게 한다**: 컨테이너 질의 단위(`cqw`)로
+          `칸 폭 ÷ 글자 수`를 계산해 그 값과 기본 크기 중 **작은 쪽**을 쓴다. 결과:
+            · 자리가 넉넉하면 기본 크기 그대로(슬롯 1·2의 3열은 늘 여기)
+            · 좁아지면 딱 들어갈 만큼만 작아진다(슬롯 4의 5열 · 좁은 폰)
+            · 낱말이 두 자든 여섯 자든 **한 줄이고 안 잘린다** — 길이를 손으로 안 센다.
+          ⚠️ `1.08`은 한글 글리프 폭 여유다(정사각에 가깝지만 자간·좌우 안여백이 있다).
+          ⚠️ 하한 9px — 그 밑으로는 4~8세가 못 읽는다. 여기 걸리는 낱말이 나오면 그건 폰트가
+             아니라 **열 수**로 풀 문제다(카드 폭 결정은 활동의 몫 · 이 파일 머리 주석).
+        */
+        <span
+          className={cn("w-full shrink-0 whitespace-nowrap px-1 leading-snug", labelPad)}
+          style={{
+            fontSize: `clamp(9px, calc(100cqw / ${Math.max(word.length, 1)} / 1.08), ${labelMax})`,
+          }}
+        >
           {word}
         </span>
       )}

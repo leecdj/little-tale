@@ -173,7 +173,12 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, room
                 src={wordArtSrc(w.id)}
                 alt=""
                 aria-hidden
-                loading="lazy"
+                /* 🔴 **`loading="lazy"`를 뺐다**(편집장 컷 지적 후속 · 2026-08-15 · BACKLOG 결정 ⒜).
+                   책 페이지는 화면 밖에 변형으로 놓여 있어 lazy 이미지가 **넘겨서 도착할 때까지 안 뜬다** —
+                   CDP 실측에서 `complete:false · naturalWidth:0`인 채로 빈 카드가 섰고, 안 불러왔으니
+                   `onError`도 안 나서 대체 표시조차 안 걸렸다. 아이가 장을 펼친 순간 빈 카드를 본다.
+                   비용 실측: 낱말 그림 장당 평균 **10.2KB**, 한 책이 쓰는 것은 **5장 ≈ 51KB**
+                   (네 슬롯이 같은 다섯 장을 돌려 쓴다). 지연시켜 아낄 값이 아니다. */
                 onError={(e) => { e.currentTarget.style.display = "none"; }}
                 className="h-full w-full animate-pop object-cover motion-reduce:animate-none"
               />
