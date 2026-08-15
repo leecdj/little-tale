@@ -214,8 +214,19 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
           */}
         </div>
 
-        {/* ③ 무대 */}
-        <ul className="flex flex-wrap justify-center gap-1.5">
+        {/*
+          ③ 무대 — 낱말 다섯.
+
+          🔴 **`shrink-0`이 없어 이 줄이 잘렸다**(편집장 지시 2026-08-15 · APX-03 · 대조 시트에서
+             데스크탑 전 슬롯 하단의 칩 다섯이 반쯤 깎여 있었다).
+
+             위 삽화 칸이 `flex-1`이라 남는 세로를 다 가져가는데, 이 줄은 `shrink` 기본값(1)이라
+             모자랄 때 **자기가 먼저 줄어든다.** 그런데 안에 든 것은 글자라 안 줄어들고 그대로
+             넘쳐서, 종이(`overflow-hidden`)가 아래를 잘랐다. 자리를 요구하지 않는 층은 쪼그라든다 —
+             오늘 선반에서 겪은 것과 **같은 종류의 사고**다(`ActivityBoard`의 선반 주석).
+          ⚠️ 줄어들 몫은 위 삽화가 진다(거기는 `object-cover`라 줄어도 그림이 안 깨진다).
+        */}
+        <ul className="flex shrink-0 flex-wrap justify-center gap-1.5">
           {words.map((w, i) => {
             const isActive = w.id === activeWordId;
             const isSolved = solved.has(w.id);

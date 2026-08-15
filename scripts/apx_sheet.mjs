@@ -38,7 +38,7 @@ const DEFAULT_URL = "http://localhost:8080/_design";
 const DEFAULT_OUT = "/tmp/apx-sheet";
 
 /** 하네스의 뷰포트 알약 라벨 — `DesignPreview.tsx`의 `VIEWPORTS`와 **같은 글자**여야 찾는다. */
-const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이폰 390", "좁은 폰 320"];
+const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이폰 390", "크게 보기 390", "좁은 폰 320"];
 /** 슬롯 알약 라벨 — `APPENDIX_SLOTS`의 제목. */
 const SLOTS = ["1. 듣고 찾기", "2. 뜻 알기", "3. 글자 쌓기", "4. 질문하기"];
 
@@ -210,6 +210,30 @@ const READ_COLLAPSE = `
   return { 칸높이: h, 칸너비: w, 칸수: cells.length };
 })()`;
 
+/**
+ * **겹침** — 두 층이 서로를 덮는가. 편집장이 건 유일한 절대 제약이다
+ * ("그냥 스크롤 돼도 돼 … 지금처럼 겹치면 안 돼", 2026-08-15).
+ *
+ * 넘침·붕괴와 별개 축이다: 넘침 0이어도 겹칠 수 있고(절대 위치·음수 마진),
+ * 붕괴한 층이 이웃 위로 올라앉기도 한다. 세 축을 다 재야 "형태가 성했다"고 말할 수 있다.
+ */
+const READ_OVERLAP = `
+(() => {
+  const board = document.querySelector('[data-testid="activity-board"]');
+  if (!board) return null;
+  const layers = [...board.children]
+    .map((el) => ({ el, r: el.getBoundingClientRect(),
+                    name: el.getAttribute('data-testid') || (el.querySelector('[data-testid="speak"]') ? '도구' : '?') }))
+    .filter((l) => l.r.height > 1);
+  const hits = [];
+  for (let i = 0; i < layers.length - 1; i++) {
+    const a = layers[i], b = layers[i + 1];
+    const px = Math.round(a.r.bottom - b.r.top);
+    if (px > 1) hits.push({ 위: a.name, 아래: b.name, px });
+  }
+  return hits;
+})()`;
+
 /** 층 순서 — 선반이 판보다 뒤인가. 시트가 눈으로도 보여주지만 수치로도 남긴다. */
 const READ_ORDER = `
 (() => {
@@ -259,6 +283,7 @@ async function capture({ cdp, outDir }) {
         후광잘림: await evaluate(READ_CUE_CLIP),
         층순서: await evaluate(READ_ORDER),
         선반: await evaluate(READ_COLLAPSE),
+        겹침: await evaluate(READ_OVERLAP),
       });
       process.stdout.write(".");
     }
@@ -294,6 +319,8 @@ function writeSheet({ outDir, baseline, cuts, stamp }) {
           clipped.length ? `${clipped.length}곳 잘림(최대 ${Math.max(...clipped.map((g) => g.clippedPx))}px)` : "잘림 없음"}</dd>
         <dt>선반</dt><dd class="${collapsed ? "bad" : "ok"}">${
           c.선반 ? `${c.선반.칸수}칸 · ${c.선반.칸높이}×${c.선반.칸너비}px${collapsed ? " 붕괴" : ""}` : "없음"}</dd>
+        <dt>겹침</dt><dd class="${(c.겹침 ?? []).length ? "bad" : "ok"}">${
+          (c.겹침 ?? []).length ? c.겹침.map((o) => `${o.위}↔${o.아래} ${o.px}px`).join(" · ") : "없음"}</dd>
         <dt>층순서</dt><dd>${order || "—"}</dd>
       </dl>
     </figure>`;
@@ -374,6 +401,7 @@ async function main() {
       bad.length ? `⚠️ ${bad.join(" · ")}` : null,
       clipped.length ? `⚠️ 후광 ${Math.max(...clipped.map((g) => g.clippedPx))}px 잘림` : null,
       collapsed ? `⚠️ 선반 붕괴 ${c.선반.칸높이}px` : null,
+      (c.겹침 ?? []).length ? `🛑 겹침 ${c.겹침.map((o) => `${o.위}/${o.아래} ${o.px}px`).join(" · ")}` : null,
     ].filter(Boolean);
     console.log(`  ${c.뷰포트.padEnd(12)} ${c.슬롯.padEnd(12)} ${flags.length ? flags.join(" / ") : "ok"}`);
     if (c.층순서) console.log(`${" ".repeat(28)}층: ${c.층순서.join(" → ")}`);

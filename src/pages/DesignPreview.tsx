@@ -24,7 +24,7 @@ import { selectAppendixWords } from "@/lib/appendix/selectAppendixWords";
 import { appendixBackgroundsFor, appendixThemes } from "@/lib/appendix/wordDictionary";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
-import { computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
+import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE, IMMERSIVE_CHROME } from "@/lib/flipbookDims";
 import { DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { PageStrip } from "@/components/book/PageStrip";
 import { PieceTheaterLoader, PieceGatherOverlay } from "@/components/book/PieceTheaterLoader";
@@ -195,17 +195,45 @@ const PortraitRevealHarness = ({ loading = false }: { loading?: boolean }) => {
  *     데스크탑 상한은 480이 아니라 **576**이다. 480으로 보고 판정하면 없는 압박을 본다.
  */
 const VIEWPORTS = [
-  { label: "데스크탑 1440", vw: 1440, vh: 900, mobile: false },
-  { label: "노트북 1180", vw: 1180, vh: 780, mobile: false },
-  { label: "아이폰 390", vw: 390, vh: 844, mobile: true },
-  { label: "좁은 폰 320", vw: 320, vh: 568, mobile: true },
+  { label: "데스크탑 1440", vw: 1440, vh: 900, mobile: false, immersive: false },
+  { label: "노트북 1180", vw: 1180, vh: 780, mobile: false, immersive: false },
+  { label: "아이폰 390", vw: 390, vh: 844, mobile: true, immersive: false },
+  /**
+   * 🔴 **크게 보기**(읽기 몰입)를 치수로 세운다 [편집장 제약 2026-08-15].
+   *    "모바일에서 그냥 스크롤 돼도 돼, 크게 보기 했을 때만 스크롤 없이 다 볼 수 있으면 돼."
+   *    즉 넘침 0을 요구받는 화면은 세로 폰 평상시가 아니라 **여기**다. 요구가 걸린 치수를
+   *    안 재고 있었으니 판정이 계속 어긋났다.
+   */
+  { label: "크게 보기 390", vw: 390, vh: 844, mobile: true, immersive: true },
+  { label: "좁은 폰 320", vw: 320, vh: 568, mobile: true, immersive: false },
 ] as const;
 
-/** 그 뷰포트에서 리프 한 장이 실제로 갖는 정사각 한 변(px). */
-function pageSideFor(v: (typeof VIEWPORTS)[number]): number {
-  const { pageW } = computeSquareFlipDims(v.vw, v.vh, v.mobile);
-  return v.mobile ? pageW : Math.round(pageW * DESKTOP_BOOK_SCALE);
+/**
+ * 그 뷰포트에서 리프 한 장이 실제로 갖는 **가로 × 세로**.
+ *
+ * 🔴 **모바일 리프는 정사각이 아니다**(2026-08-15 · 하네스 오계측 정정).
+ *
+ * 종전엔 `computeSquareFlipDims`로 한 변만 구해 액자를 **371×371 정사각**으로 그렸다.
+ * 그런데 실물(`PreviewStory`)의 모바일 경로는 `computeMobileSpreadDims`를 쓰고 그 값은
+ * **371×640**이다 — 액자가 실제보다 **269px 짧았다.** 그 상자에 재니 세로 폰이 늘 넘쳤고
+ * (아이폰390 슬롯1 "넘침 109px"), 붕괴한 선반이 카드와 "겹쳐" 보였다. 둘 다 도구가 만든
+ * 유령이다. 하네스가 실물보다 좁으면 QA는 **없는 압박**을 보고 판정한다 — 2026-08-04에
+ * 반대 방향(늘어나는 상자)으로 한 번 겪은 사고를 이번엔 반대로 겪었다.
+ *
+ * 데스크탑은 종전 그대로 정사각이 맞다(`computeSquareFlipDims` × `DESKTOP_BOOK_SCALE`).
+ */
+function leafSizeFor(v: (typeof VIEWPORTS)[number]): { w: number; h: number } {
+  if (!v.mobile) {
+    const { pageW } = computeSquareFlipDims(v.vw, v.vh, v.mobile);
+    const side = Math.round(pageW * DESKTOP_BOOK_SCALE);
+    return { w: side, h: side };
+  }
+  /* 크게 보기 = 헤더 0 + 떠 있는 알약 + 조인 여백. 세 숫자는 `PreviewStory`가 넘기는 것과
+     **같은 값**이어야 한다 — 여기서 베끼면 그쪽이 바뀔 때 하네스만 낡는다. */
+  const { spreadW, spreadH } = computeMobileSpreadDims(v.vw, v.vh, v.immersive ? IMMERSIVE_CHROME : undefined);
+  return { w: spreadW, h: spreadH };
 }
+
 
 /**
  * 이 프레임 안에서 **무엇이든 넘치면** px로 말한다.
@@ -253,8 +281,16 @@ function usePageOverflow(ref: RefObject<HTMLElement>) {
   return over;
 }
 
-/** 리프 하나를 **실제 페이지 치수 그대로** 담는 액자. 늘어나지 않는다 — 그게 요점이다. */
-const PageFrame = ({ size, label, children }: { size: number; label: string; children: ReactNode }) => {
+/**
+ * 리프 하나를 **실제 리프 치수 그대로** 담는 액자. 늘어나지 않는다 — 그게 요점이다.
+ *
+ * 🔴 **정사각 강제를 걷었다**(2026-08-15). 종전 `size` 하나로 `width: size, height: size`를
+ *    줬는데, 모바일 실물 리프는 371×640이라 액자가 **269px 짧았다.** 그 상자에서 잰 넘침·겹침은
+ *    전부 도구가 만든 유령이었고(아이폰390 슬롯1 "넘침 109px"), 그 유령을 근거로 제품을
+ *    고칠 뻔했다. 액자는 실물과 **같은 치수**여야 한다 — 크면 없는 공간을 보고, 작으면 없는
+ *    압박을 본다. 2026-08-04에 큰 쪽으로 한 번, 오늘 작은 쪽으로 한 번 겪었다.
+ */
+const PageFrame = ({ w, h, label, children }: { w: number; h: number; label: string; children: ReactNode }) => {
   const ref = useRef<HTMLDivElement>(null);
   const over = usePageOverflow(ref);
   return (
@@ -262,13 +298,13 @@ const PageFrame = ({ size, label, children }: { size: number; label: string; chi
       <div className="flex items-center justify-between gap-3 text-[11px]">
         <span className="text-muted-foreground">{label}</span>
         <span data-testid="fit-badge" className={over > 0 ? "font-bold text-destructive" : "text-muted-foreground"}>
-          {over > 0 ? `넘침 ${over}px` : `들어감 · ${size}×${size}`}
+          {over > 0 ? `넘침 ${over}px` : `들어감 · ${w}\u00d7${h}`}
         </span>
       </div>
       <div
         ref={ref}
         data-testid="page-frame"
-        style={{ width: size, height: size }}
+        style={{ width: w, height: h }}
         className={cn(
           "shrink-0 overflow-hidden rounded-2xl border-2 bg-card",
           over > 0 ? "border-destructive" : "border-border",
@@ -293,7 +329,8 @@ const AppendixHarness = () => {
   /** 뷰포트를 고르면 규격도 배치도 따라온다 — 데스크탑은 리프 2장, 모바일은 한 장에 둘 다. */
   const [vpIndex, setVpIndex] = useState(0);
   const viewport = VIEWPORTS[vpIndex];
-  const pageSize = pageSideFor(viewport);
+  const leafSize = leafSizeFor(viewport);
+  const pageSize = leafSize.w;
   const mobile = viewport.mobile;
 
   // 테마를 바꾸면 배경도 그 테마 것으로 — 안 맞는 조합이면 낱말이 0이 된다.
@@ -374,7 +411,7 @@ const AppendixHarness = () => {
         {VIEWPORTS.map((v, i) => (
           <button key={v.label} type="button" className={`${pill} ${i === vpIndex ? on : off}`}
             onClick={() => setVpIndex(i)}>
-            {v.label} · {pageSideFor(v)}px{v.mobile ? " · 1장" : " · 2장"}
+            {v.label} · {leafSizeFor(v).w}\u00d7{leafSizeFor(v).h}{v.mobile ? " · 1장" : " · 2장"}
           </button>
         ))}
       </div>
@@ -393,8 +430,8 @@ const AppendixHarness = () => {
         <div key={`${theme}/${activeBg}/${branch}/${nonce}/${pageSize}/${mobile}`}
           className="relative left-1/2 w-screen -translate-x-1/2 px-5">
           <div className="mx-auto flex w-fit max-w-full items-start gap-3 overflow-x-auto pb-2">
-            <PageFrame size={pageSize} label={mobile ? "모바일 — 한 장에 둘 다" : "왼쪽 — 무대"}>{left}</PageFrame>
-            {right ? <PageFrame size={pageSize} label="오른쪽 — 슬롯">{right}</PageFrame> : null}
+            <PageFrame w={leafSize.w} h={leafSize.h} label={mobile ? "모바일 — 한 장에 둘 다" : "왼쪽 — 무대"}>{left}</PageFrame>
+            {right ? <PageFrame w={leafSize.w} h={leafSize.h} label="오른쪽 — 슬롯">{right}</PageFrame> : null}
           </div>
         </div>
       )}

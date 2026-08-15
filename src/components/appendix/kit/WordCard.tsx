@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
 
@@ -73,6 +74,9 @@ export function WordCard({
   nudged = false, shaking = false, dimmed = false, disabled = false, onPress, onArtError,
   roomy, narrow, fill = false, className, testId,
 }: WordCardProps) {
+  /** 그림 에셋이 없는 낱말 — 그 자리에 글자를 세운다(아래 주석). */
+  const [broken, setBroken] = useState(false);
+
   return (
     <button
       type="button"
@@ -112,14 +116,32 @@ export function WordCard({
         className,
       )}
     >
-      {/* 글자를 못 읽는 4세의 단서. 없으면 조용히 빠진다 — 라벨은 남는다. */}
-      {!hideArt && (
+      {/*
+        🔴 **그림이 없는 낱말은 빈 상자가 아니라 글자 카드가 된다**(편집장 보고 2026-08-15
+           "4번째 장 … 카드 자체가" · 실측으로 확정).
+
+        슬롯 4는 다섯을 격자로 세우는데, 그림 에셋이 없는 낱말(`고마워`·`하나씩` 같은 공통 낱말)에서
+        `<img>`만 사라지고 **칸 높이는 이웃에 맞춰 늘어난 채** 남았다 — 화면에는 텅 빈 흰 상자
+        넷이 섰다. 격자가 칸 높이를 맞추는 것(stretch)은 옳고, 틀린 것은 **그 자리에 아무것도
+        안 세운 것**이다. 낱말 글자를 크게 세우면 칸도 차고 정보도 는다.
+        ⚠️ 자리를 비우거나 칸만 줄이면 다섯 줄의 높이가 제각각이 되어 더 어수선하다.
+      */}
+      {hideArt || broken ? (
+        broken && (
+          <span aria-hidden className={cn(
+            "flex w-full items-center justify-center bg-muted/40 font-extrabold leading-none aspect-square",
+            roomy ? "text-2xl" : "text-lg",
+          )}>
+            {word.slice(0, 2)}
+          </span>
+        )
+      ) : (
       <img
         src={wordArtSrc(wordId)}
         alt={showLabel ? "" : word}
         aria-hidden={showLabel ? true : undefined}
         loading="lazy"
-        onError={(e) => { e.currentTarget.style.display = "none"; onArtError?.(); }}
+        onError={() => { setBroken(true); onArtError?.(); }}
         /* 정사각 에셋이라 `object-cover`로도 안 잘린다 — 칸 폭을 그대로 그림이 먹는다.
            세로가 없는 가로 폰에서만 칸에 맞춰 잘린다(`fill`과 짝). */
         className={cn("w-full object-cover", fill ? "min-h-0 flex-1" : "aspect-square")}

@@ -17,6 +17,8 @@ export interface CollectedWordsProps {
    * `ParentTalkCard`의 compact(h-7)와 같은 종류의 선택이다.
    */
   dense?: boolean;
+  /** 넉넉한 페이지인가 — 선반 칸이 한 치수 커진다(`appendixSizing.ts` ② · 편집장 2026-08-15). */
+  roomy?: boolean;
   /**
    * **줄이 받은 세로만큼만 쓴다** — 56px은 상한이 된다(2026-08-14 밤).
    *
@@ -47,7 +49,7 @@ export interface CollectedWordsProps {
  * 2026-08-06, 채움 강도 언어). 움직이지 않는다 — 맥동은 2026-08-06에 부록 전체에서
  * 걷어냈다(결정 1-B).
  */
-export function CollectedWords({ words, solvedIds, activeId, dense = false, fluid = false, className }: CollectedWordsProps) {
+export function CollectedWords({ words, solvedIds, activeId, dense = false, roomy = false, fluid = false, className }: CollectedWordsProps) {
   const solved = new Set(solvedIds);
   const five = words.slice(0, 5);
   if (five.length === 0) return null;
@@ -130,8 +132,10 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, flui
                  격자 칸 폭(≈100px)이 크기를 정하게 둔 것이라, 같은 물건(아이의 낱말 그림 한 장)이
                  데스크탑에서만 슬롯 4 낱말 카드(56px)의 두 배가 됐다 — `appendixSizing.ts`가
                  막으려던 바로 그 어긋남이다. */
-              fluid ? "h-full w-auto max-h-14 min-h-[1.75rem] aspect-square"
-                : wordArtRow({ narrow: dense }),
+              /* `fluid` 상한도 치수 체계를 따라간다 — 넉넉한 페이지 80px · 그 외 56px.
+                 상한만 정하고 실제 높이는 줄이 받은 만큼이라, 짧은 페이지에서는 알아서 줄어든다. */
+              fluid ? cn("h-full w-auto min-h-[1.75rem] aspect-square", roomy ? "max-h-20" : "max-h-14")
+                : wordArtRow({ narrow: dense, roomy }),
               /*
                 🔴 **다섯이 한 언어로 선다**(편집장 판정 2026-08-14 저녁 "안 이뻐" · 아침 발견 3-3의 조정).
 

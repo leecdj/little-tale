@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMobileSpreadDims, computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "./flipbookDims.ts";
+import { readFile } from "node:fs/promises";
+import { computeMobileSpreadDims, computeSquareFlipDims, DESKTOP_BOOK_SCALE, IMMERSIVE_CHROME } from "./flipbookDims.ts";
 
 test("mobile spread: image zone is square (spreadW), text gets remainder", () => {
   const { spreadW, spreadH } = computeMobileSpreadDims(390, 844);
@@ -77,4 +78,32 @@ test("computeMobileSpreadDims: 큰 세로 폰(390×844) — 여전히 가용 높
   const { spreadH } = computeMobileSpreadDims(vw, vh);
   const availableH = vh - 56 - 108 - 40; // 640
   assert.strictEqual(spreadH, availableH);
+});
+
+/**
+ * 🔴 **크게 보기 예산이 두 곳에 있고 어긋나면 붉는다**(2026-08-15).
+ *
+ * `IMMERSIVE_CHROME`은 `PreviewStory`의 `IMMERSIVE_PILL_PX`·`IMMERSIVE_PADDING_PX`와 같은
+ * 값이어야 한다. 그 파일은 검수 게이트 경로라 이번에 안 건드렸고, 대신 여기서 소스를 대조한다 —
+ * 숫자가 두 곳에 살면 언젠가 갈라지고, 갈라지면 **QA 하네스가 실물과 다른 화면을 그린다**
+ * (오늘 정정한 사고가 정확히 그것이다: 액자가 실물보다 269px 짧아 없는 넘침을 보고했다).
+ *
+ * ⚠️ 언젠가 `PreviewStory`를 열 일이 있으면 그쪽이 이 상수를 import하게 바꾸고 이 테스트를 지운다.
+ */
+test("크게 보기 예산이 PreviewStory와 어긋나지 않는다 — 하네스가 실물과 같은 화면을 그려야 한다", async () => {
+  const src = await readFile(new URL("../pages/PreviewStory.tsx", import.meta.url), "utf8");
+  const pill = src.match(/const IMMERSIVE_PILL_PX = (\d+);/);
+  const pad = src.match(/const IMMERSIVE_PADDING_PX = (\d+);/);
+  assert.ok(pill && pad, "PreviewStory에서 크게 보기 상수를 못 찾았다 — 이름이 바뀌었으면 이 테스트도 고친다");
+  assert.equal(Number(pill[1]), IMMERSIVE_CHROME.bottomBarPx, "떠 있는 알약 높이가 두 곳에서 다르다");
+  assert.equal(Number(pad[1]), IMMERSIVE_CHROME.mainPaddingPx, "크게 보기 여백이 두 곳에서 다르다");
+  assert.equal(IMMERSIVE_CHROME.headerPx, 0, "크게 보기는 헤더를 걷는다");
+});
+
+/** 크게 보기는 평상시보다 **세로가 넓다** — 요구(스크롤 0)가 걸린 화면이 더 좁으면 애초에 성립 못 한다. */
+test("크게 보기가 평상시보다 세로 예산이 크다", () => {
+  const normal = computeMobileSpreadDims(390, 844);
+  const immersive = computeMobileSpreadDims(390, 844, IMMERSIVE_CHROME);
+  assert.ok(immersive.spreadH > normal.spreadH,
+    `크게 보기 ${immersive.spreadH} <= 평상시 ${normal.spreadH}`);
 });

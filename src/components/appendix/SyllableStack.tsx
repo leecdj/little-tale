@@ -152,6 +152,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
           solvedIds={solvedWordsIn(progress, slotIndex)}
           activeId={done ? null : word.id}
           dense={narrow}
+          roomy={roomy}
           fluid
         />
       }

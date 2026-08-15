@@ -66,6 +66,21 @@ export function leafShortSide(bookWidth: number, bookHeight: number): number {
  */
 export const SHORT_CHROME_PX = 165;
 
+/**
+ * **크게 보기**(읽기 몰입 · 세로 폰)의 크롬 예산.
+ *
+ * 🔴 왜 여기 있나(2026-08-15): 이 세 숫자는 `PreviewStory`가 `computeMobileSpreadDims`에
+ *    넘기는 값인데 그 파일 안에만 있었다. 그래서 **QA 하네스가 같은 화면을 못 그렸고**,
+ *    편집장이 "크게 보기에서는 스크롤 없이 다 보여야 한다"는 제약을 걸었을 때 그 치수를
+ *    잴 수단이 없었다. 요구가 걸린 화면을 못 재면 판정은 영영 어긋난다.
+ *
+ * ⚠️ `PreviewStory`의 `IMMERSIVE_PILL_PX`·`IMMERSIVE_PADDING_PX`와 **같은 값이어야 한다.**
+ *    그 파일은 검수 게이트 경로라 이번에 안 건드렸다 — 대신 `flipbookDims.test.ts`가
+ *    두 곳의 숫자를 대조해 어긋나면 붉는다. 언젠가 그 파일을 열 일이 있으면 이쪽을 import하게
+ *    바꾸고 그 테스트를 지운다.
+ */
+export const IMMERSIVE_CHROME = { headerPx: 0, bottomBarPx: 70, mainPaddingPx: 8 } as const;
+
 /** react-pageflip 단면 크기 — 1:1 정사각 (Option A: spread 좌그림/우글 유지) */
 export function computeSquareFlipDims(
   vw: number,
