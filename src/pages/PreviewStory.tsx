@@ -3762,9 +3762,13 @@ const PreviewStory = () => {
                 mt-auto로 버튼만 바닥에 붙이면 헤더와 버튼 사이에 빈 구멍이 생겨
                 옆의 촘촘한 서베이 카드와 대비돼 더 허전해 보인다(데스크탑 실측). */}
             {completionCard && (
+              /* [2026-08-16 편집장] 데스크탑 면(배경·테두리)은 아래 "다음 모험" 카드와 **같은 것**을
+                 쓴다. 종전 primary/8→peach/8 + primary/20 테두리는 이 카드만 따뜻한 톤이라
+                 완독 화면에 카드 표면이 세 종류(완성/서베이/다음 모험)로 보였다.
+                 🔗 바꿀 때는 아래 다음 모험 카드와 **함께** 바꾼다(한 쌍). */
               <div className="md:flex-1 md:min-w-0 flex flex-col justify-center gap-3 px-4 py-4
-                              md:gap-3.5 md:bg-gradient-to-br md:from-primary/8 md:to-peach/8
-                              md:rounded-xl md:border md:border-primary/20 md:p-5">
+                              md:gap-3.5 md:bg-gradient-to-br md:from-sky/15 md:to-primary/10
+                              md:rounded-xl md:border md:border-border/60 md:p-5">
                 {/* [T2 2026-07-30 CEO 확정] 이 카드의 트리거는 **읽기**가 아니라 "삽화 20장 완성"이다.
                     구 문구 "다 읽었어요!"는 아이가 한 장도 안 넘겼어도 떠서 사실과 어긋났다.
                     제목은 도착의 감정, 부제가 근거(20장)를 댄다 — 리본에서 카운트가 올라가는 걸
@@ -3920,6 +3924,8 @@ const PreviewStory = () => {
             )}
 
             {hasPaidDigital && storyPages.length > 0 && (
+              /* 🔗 데스크탑 면(배경·테두리)은 위 완성 카드와 **한 쌍**이다(2026-08-16 편집장).
+                 한쪽만 고치면 완독 화면에 카드 표면이 다시 두 종류로 갈린다. */
               <div className="px-4 py-3 text-center
                               md:bg-gradient-to-br md:from-sky/15 md:to-primary/10
                               md:rounded-xl md:border md:border-border/60 md:p-5 md:space-y-2">
