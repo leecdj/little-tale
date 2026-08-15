@@ -63,10 +63,17 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, flui
            (5열 대 3열). 게다가 "내 낱말 다섯"이 한 물건이 아니라 흩어진 점들로 읽혔다.
            다섯을 붙여 가운데 세우면 그 자체가 한 덩어리가 되고, 축은 스피커와 같아진다.
       */
-      /* `justify-between` — 다섯이 줄의 **양 끝에 못 박힌다.** 가운데로 모으면(justify-center)
-         이 줄만 폭이 좁아 아래 보기 카드와 **왼쪽·오른쪽 끝이 어긋난다**(실측: 카드 x=122 대
-         선반 x=195). 같은 세로선을 공유해야 두 덩어리가 한 판으로 읽힌다.
-         ⚠️ 가로 폰(dense)은 줄이 짧아 벌리면 헐거우므로 종전대로 모은다. */
+      /*
+        🔴 `justify-between` → **균등 5칸 격자**(편집장 지시 2026-08-15 "카드 선택된 거 너무
+           좌우 공백이 커서 좀 깔끔하게 정렬해야 하고").
+
+        `justify-between`은 다섯을 줄의 양 끝에 못 박아 남는 폭을 **칸 사이로** 몰아넣었다 —
+        데스크탑 526px에 56px 물건 다섯이면 틈이 하나당 **61px**이라, 한 덩어리가 아니라
+        흩뿌려진 다섯으로 보였다. 균등 격자는 같은 폭을 다섯 칸으로 **나눠** 쓰므로 틈이 고르고
+        줄의 좌우 끝은 여전히 판과 같은 세로선에 선다(정렬 목적은 그대로 지킨다).
+        ⚠️ 좌우 안여백은 이제 이 줄이 안 정한다 — `ActivityBoard`가 세 층에 같은 `px-1`을 준다.
+           층마다 제 여백을 정하던 것이 두 띠가 어긋나던 원인이었다.
+      */
       /*
         🔴 **데스크탑도 폰과 같은 사각 5칸이다**(편집장 결정 Q2-A · 2026-08-15).
 
@@ -78,10 +85,9 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, flui
         한 제품에 진행 표시 문법이 둘일 이유가 없다.
       */
       className={cn(
-        "flex items-center",
+        "grid grid-cols-5 items-center justify-items-center",
         fluid ? "h-full min-h-0" : "shrink-0",
-        /* 가로 폰만 모은다 — 줄이 짧아 벌리면 헐겁다(종전 규율 유지). */
-        dense ? "justify-center gap-2" : "justify-between",
+        dense ? "gap-1.5" : "gap-2",
         className,
       )}
     >

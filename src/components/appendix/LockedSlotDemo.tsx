@@ -1,4 +1,3 @@
-import { Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { wordArtSrc } from "@/lib/appendix/wordArt";

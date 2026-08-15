@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
 import { initStackAt, stackWordsFor, tapPiece, isStackDone, filledSyllables, type StackState } from "@/lib/appendix/syllableStack";
@@ -9,6 +8,8 @@ import { wordArtRewardMax } from "@/lib/appendix/appendixSizing";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
 import { markSlotSolved, markWordSolved, setActiveWord, solvedWordsIn, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { CollectedWords } from "./CollectedWords";
+import { ActivityBoard } from "./kit/ActivityBoard";
+import { CueButton } from "./kit/CueButton";
 
 export interface SyllableStackProps {
   wordSet: AppendixWordSet;
@@ -63,7 +64,16 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
     if (state && !done) setActiveWord(slotIndex, state.word.id);
   }, [state, done, slotIndex]);
 
+  /**
+   * 이 낱말에서 아이가 아직 아무것도 안 눌렀는가 — 참이면 스피커가 빛난다.
+   *
+   * 형제(슬롯 1·2)와 **같은 규칙**이다: 조각을 먼저 눌러도 화면이 함께 깨어난다 — 반쯤 잠든
+   * 채로 남지 않게. 낱말이 바뀌면 되살아난다(다음 낱말도 단서부터 듣는 것이 이 놀이의 규칙).
+   */
+  const [cued, setCued] = useState(false);
+
   const onTap = useCallback((pieceId: string) => {
+    setCued(true);
     // updater는 순수하게 — 부수효과(낭독·진행 버스)는 아래 완성 effect가 진다.
     setState((prev) => (prev ? tapPiece(prev, pieceId) : prev));
   }, []);
@@ -93,6 +103,8 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
     }
     const at = wi + 1;
     setWi(at);
+    /* 다음 낱말도 **단서부터**다 — 유도는 온보딩이 아니라 규칙 그 자체라 낱말마다 되살아난다. */
+    setCued(false);
     setState(initStackAt(wordSet, seed, at));
   }, [last, wi, wordSet, seed, slotIndex, onDone]);
 
@@ -102,33 +114,48 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
 
   return (
     /*
-      세로 폰 리듬(2026-08-14 저녁). 슬롯 1과 다른 점 하나 — 여기서는 **빈칸 줄과 조각 줄이 짝**이라
-      둘 사이는 8px로 붙여야 "이 조각을 저 빈칸에" 가 읽힌다(그래서 균등 32px을 못 쓴다).
-      대신 그 **짝 덩어리와 선반 사이**를 32px로 두고(아래 선반의 `mt-8`), 남는 세로는
-      `justify-center`가 위아래로 나눈다.
+      🔴 **자리와 순서는 `ActivityBoard`가 정한다**(2026-08-15). 종전엔 이 파일도 선반을 두 곳에
+         두고 치수가 자리를 골랐다(122행 위 · 318행 아래) — `ListenAndFind`와 똑같은 이중 구조라
+         한쪽을 고치면 다른 쪽이 어긋났다.
+      ⚠️ 빈칸 줄과 조각 줄은 **판 안에서** 8px로 붙어야 "이 조각을 저 빈칸에"가 읽힌다 —
+         그건 판 내부의 리듬이라 여기가 정하고, 층 사이 리듬은 부품이 정한다.
     */
-    <div className={cn("relative flex h-full min-h-0 flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "justify-center gap-2")} data-testid="syllable-stack">
-      {/* 🔴 안내문(`앞에서부터 차례로 눌러 봐` / `다 맞췄어요`)은 폐지했다(편집장 지시 2026-08-14).
-             슬롯 1·2의 스피커 밑줄과 **같은 판정**이다 — 글 못 읽는 아이에게 규칙을 전하는 것은
-             글이 아니라 조각의 생김새와 흔들림이다. 좁은 폰에서 이미 접혀 있던 줄이라
-             (실측 넘침 35px 회수) 그 화면은 전부터 이 줄 없이 성립하고 있었다.
-             회수한 세로는 아래 조각 판이 먹는다. */}
+    <ActivityBoard
+      roomy={roomy}
+      narrow={narrow}
+      /*
+        🔴 **스피커가 판 안에서 도구 층으로 올라왔다**(편집장 지시 2026-08-15 "3번째 장도 좀
+           조잡스럽고 여긴 음성 클릭해야 한다는 게 안 보이고").
 
-      {/* 모은 낱말 다섯 — 슬롯 1·2와 **같은 줄**이라 세 장의 진행이 한 언어로 읽힌다.
-          🔴 세로 폰에서는 이 줄이 **판 아래**로 내려간다(슬롯 1과 같은 규칙 · 2026-08-14 저녁).
-             종전엔 이 줄이 위에 있고 빈칸 줄과 조각 줄 사이를 `flex-1` 스페이서가 벌려
-             **227px 떨어져** 있었다(실측) — 조각을 어디에 넣는 놀이인지 화면이 말하지 못했다.
-             빈칸과 조각은 붙어야 짝으로 읽히고, 남는 세로는 아래 선반이 가져간다. */}
-      {(roomy || narrow) && <CollectedWords
-        words={words}
-        solvedIds={solvedWordsIn(progress, slotIndex)}
-        activeId={done ? null : word.id}
-        /* 슬롯 1·2와 같은 규칙 — 납작은 가로 폰뿐이다(편집장 2026-08-14 "데스크탑을 따라해 모바일도").
-           세로 폰은 이 판 가운데의 `flex-1` 스페이서가 남는 세로를 갖고 있어 56px 칸이 들어간다. */
-        dense={narrow}
-        className={roomy ? "px-6" : "px-3"}
-      />}
-
+        종전엔 빈칸 줄 **끝**에 끼어 있었고 근거는 "폰에서 새 층을 세우면 어디든 넘친다"였다.
+        그 실측은 활동 칸 **362px** 전제였는데 2026-08-15 4치수 전수 실측에서 실제값은
+        **449px**로 나왔다 — 근거 숫자가 낡은 것이지 판단이 어려웠던 게 아니다.
+        형제(슬롯 1·2)와 같은 자리에 서면 후광도 같이 상속받는다: 어제 붙인 후광이 이 장에만
+        안 온 이유가 스피커를 이 파일이 따로 그리고 있었기 때문이다.
+        ⚠️ 폰 완성 화면은 종전대로 물러난다 — 그 자리에 보상 그림이 들어선다(결정 1-B).
+      */
+      tool={roomy || !done ? (
+        <CueButton
+          onPress={() => { setCued(true); void play(word.word); }}
+          label="낱말 듣기"
+          /* 여기의 첫째 단서는 **그림**이고 소리는 둘째다 — 이 파일이 처음부터 지키던 서열을
+             부품 어휘로 옮긴 것이다("형제 주인공 스피커의 한 치수 아래"). */
+          emphasis="secondary"
+          cued={!cued}
+          roomy={roomy}
+          narrow={narrow}
+        />
+      ) : undefined}
+      shelf={
+        <CollectedWords
+          words={words}
+          solvedIds={solvedWordsIn(progress, slotIndex)}
+          activeId={done ? null : word.id}
+          dense={narrow}
+          fluid
+        />
+      }
+      board={<>
       {/*
         빈칸 줄 — 왼쪽부터 채워진다.
         🔴 **글자를 키웠다**(편집장 지시 2026-08-06 "좀 더 글자를 키워야 하고").
@@ -173,40 +200,6 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
             </li>
           );
         })}
-        {/*
-          🔊 낱말 듣기 — 빈칸 줄의 끝. 그림이 "무엇"을 보여주고 이 버튼이 그 이름을 **말한다**
-          (글 못 읽는 아이의 둘째 단서 · 그림이 없는 낱말에겐 유일한 단서). 침묵 규율
-          (`appendixSilence.test`)대로 소리는 **눌러야만** 난다 — 자동재생 없음.
-          ⚠️ 왜 빈칸 줄인가: 폰 판의 세로는 전부 고정 행이라 남는 것은 그림 행뿐인데, 실측
-             (하네스 fit-badge) 그 몫이 33px라 44px 버튼을 새 층으로 세우면 어디든 `넘침`이
-             붉는다. 빈칸 줄은 폰 놀이 상태에서 이미 44px(h-11)라 **높이 비용 0**이고, 줄이
-             길어 넘치면 flex-wrap이 받는다. 폰 완성 화면은 줄이 h-9로 접히는 자리라(실측
-             +11px 사고) 버튼은 물러나고 그 자리에 보상 그림이 들어선다(결정 1-B) —
-             완성 낭독은 마지막 탭이 이미 했다.
-          치수는 형제(슬롯 1·2) 주인공 스피커의 한 치수 아래 — 여기의 첫째 단서는 그림이다.
-        */}
-        {(roomy || !done) && (
-          /* 빈칸 줄과 한 뼘 띄운다(QA "5번째 빈칸처럼 읽힌다") — 채움 원형·색이 이미 다르고, 틈이 그 구분을 마저 말한다. */
-          <li className={cn("grid place-items-center", roomy ? "pl-2" : "pl-1.5")}>
-            <button
-              type="button"
-              data-testid="speak"
-              /* 포인터 전파 차단 — 형제 스피커와 같은 이유(react-pageflip이 눌림을 넘김으로 오독). */
-              onPointerDown={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={() => void play(word.word)}
-              aria-label="낱말 듣기"
-              className={cn(
-                "grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30",
-                /* 폰 44 → 48px — 슬롯 1·2 스피커와 같은 치수(편집장 지시 2026-08-14 "+10%"). */
-                roomy ? "h-14 w-14" : "h-12 w-12",
-                "transition-transform duration-200 active:scale-95",
-              )}
-            >
-              <Volume2 className={roomy ? "h-7 w-7" : "h-5 w-5"} strokeWidth={2} aria-hidden />
-            </button>
-          </li>
-        )}
       </ol>
       )}
 
@@ -313,18 +306,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
         </ul>
       )}
 
-      {/* 세로 폰의 **전리품 선반** — 슬롯 1과 같은 자리·같은 규칙(위 `CollectedWords` 주석).
-          `mt-auto`가 남는 세로를 조각 줄과 이 줄 **사이**로 밀어 넣는다. */}
-      {!roomy && !narrow && (
-        <div className="mt-5 min-h-0 shrink basis-14 px-0.5">
-          <CollectedWords
-            words={words}
-            solvedIds={solvedWordsIn(progress, slotIndex)}
-            activeId={done ? null : word.id}
-            dense={false}
-          />
-        </div>
-      )}
-    </div>
+      </>}
+    />
   );
 }

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { confettiColors } from "@/lib/confettiColors";
 import { WordArtZoom } from "./WordArtZoom";
 import { CollectedWords } from "./CollectedWords";
+import { ActivityBoard } from "./kit/ActivityBoard";
+import { CueButton } from "./kit/CueButton";
+import { WordCard } from "./kit/WordCard";
 import { WordWalkIn } from "./WordWalkIn";
 import type { ListenQuestion } from "@/lib/appendix/appendixQuestions";
 import {
@@ -316,195 +318,69 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   const collapsed = solved;
 
   /**
-   * 모은 낱말 다섯 — **자리는 페이지 넓이가 정한다**(아래 두 소비처 주석).
-   * 넓은 페이지 = 스피커 바로 밑 · 세로 폰 = 보기 카드 **아래**(전리품 선반).
-   * ⚠️ 엘리먼트를 한 번만 만들고 자리만 고른다 — 두 벌로 쓰면 한쪽만 고치는 사고가 난다.
+   * 모은 낱말 다섯 — **자리는 하나뿐이다**(`ActivityBoard`의 선반 층 · 2026-08-15).
+   *
+   * 🔴 종전엔 이 줄을 두 벌 만들어 페이지 넓이가 자리를 골랐다 — 넓은 페이지·가로 폰은 스피커
+   *    바로 밑, 세로 폰만 카드 아래. 편집장 지시("음성 버튼 아래 카드가 있고 카드 선택된 건
+   *    그 밑에 나와야 하고")로 자리를 **하나로 접었다.** 자리를 고르는 코드가 없으니 두 문법이
+   *    다시 갈릴 경로도 없다.
+   * ⚠️ 좌우 안여백은 여기서 안 준다 — `ActivityBoard`가 세 층에 같은 `px-1`을 준다.
    */
-  /** 카드 아래 선반용 — 남는 세로만큼만 쓴다(상한 56px). 자리 배치는 아래 소비처 주석. */
-  const collectedRowFluid = (
-    <CollectedWords
-      words={answers}
-      solvedIds={solvedWordsIn(progress, slotIndex)}
-      activeId={q.answer.id}
-      fluid
-    />
-  );
-
   const collectedRow = (
     <CollectedWords
       words={answers}
       solvedIds={solvedWordsIn(progress, slotIndex)}
       activeId={q.answer.id}
-      /* 🔴 납작 모드는 **가로 폰에만** 남는다(편집장 지시 2026-08-14 "데스크탑을 따라해 모바일도").
-         종전 `!roomy`는 세로 폰까지 32px로 눌러 그림칸이 동글이가 됐는데, 세로 폰은 카드 아래에
-         자리가 있다(종전에 비어 있던 121px). 이제 세로 폰도 데스크탑과 **같은 56px 그림칸**이다. */
+      /* 납작(32px)은 가로 폰뿐 — 세로 폰은 카드 아래에 자리가 있어 데스크탑과 같은 56px 칸이다. */
       dense={narrow}
-      /* 🔴 데스크탑 `px-6` → **`px-1`**(정렬 축 통일 · 2026-08-15). 24px 안여백이 이 줄을
-         카드 줄보다 20px 안쪽으로 밀어, 같은 판의 두 띠가 서로 다른 세로선에 서 있었다
-         (실측: 선반 769~1247 대 카드 749~1267). 카드 줄이 링·흔들림 여유로 쓰는 `p-1`과
-         같은 값을 주면 두 띠의 좌우 끝이 정확히 겹친다.
-         세로 폰은 여백 0 — 바깥 래퍼가 보기 카드와 **같은 `px-0.5`**를 준다(끝을 맞추는 것이 목적). */
-      className={roomy ? "px-1" : narrow ? "px-3" : undefined}
+      /* 줄이 받은 세로만큼만 쓴다(상한 56px) — 짧은 페이지에서 고정 높이가 활동 칸을 41px
+         뚫은 적이 있다(실측 362×434). 세로가 모자랄 때 가장 먼저 양보하는 층이다. */
+      fluid
     />
   );
 
+  /*
+    🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가 가장 작고
+    흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
+
+    🔴 **크기·후광·포인터 격리·클리어런스가 전부 `CueButton`으로 갔다**(2026-08-15). 종전엔
+       이 파일이 제 스피커를 직접 그렸고 `SyllableStack`이 또 하나를 그렸다 — 그래서 어제
+       붙인 후광이 슬롯 1·2에만 가고 **슬롯 3은 못 받았다**(편집장 "3번째 장은 여긴 음성
+       클릭해야 한다는 게 안 보이고"). 부품이 하나면 그 갈림이 생길 자리가 없다.
+    ⚠️ 좁은 폰 정답 화면은 이 열이 물러난다 — 보상 듣기 버튼이 같은 일을 하고, 320 정답 화면은
+       세로 예산(146px)이 콘텐츠보다 71px 모자랐다(실측 2026-08-07).
+  */
+  const tool = !(narrow && collapsed) ? (
+    <CueButton
+      onPress={() => { setCued(true); void play(cueText); }}
+      label={effClue === "gloss" ? "뜻 다시 듣기" : "낱말 다시 듣기"}
+      cued={!cued}
+      roomy={roomy}
+      narrow={narrow}
+      collapsed={collapsed}
+    />
+  ) : undefined;
+
   return (
-    // 폰은 층간 틈을 한 치수 접는다(편집장 2026-08-07 "버튼과 카드 사이 공간") — 회수한 세로는 flex-1 카드가 먹는다.
     /*
-      🔴 세로 폰의 세로 리듬 = **균등 간격 + 가운데 정렬**(편집장 지시 2026-08-14 저녁
-         "음성듣기 버튼과 사진도 너무 가깝고 그 밑에 선택된 카드 사이의 공백은 너무 크고").
+      🔴 **자리와 순서는 이제 `ActivityBoard`가 정한다**(편집장 지시 2026-08-15 "음성버튼 아래
+         카드가 있고 카드 선택된 건 그 밑에 나와야 하고").
 
-      직전 시도는 `justify-between`이었는데, 그건 남는 세로를 **양 끝으로 밀어붙인다** —
-      실측 결과 스피커→카드가 8px로 붙고 카드→선반이 150px로 벌어졌다. 셋 사이의 간격이
-      같아야 한 판으로 읽힌다: `gap-8`(32px)로 고정하고 남는 45px은 위아래로 나눈다.
-      계산: 46(스피커) + 32 + 151(카드) + 32 + 56(선반) = 317 < 362(활동 칸) — 넘침 0.
-      ⚠️ 그래서 선반의 `mt-auto`도 없앴다 — 바닥에 못 박으면 이 균등 간격이 다시 깨진다.
-    */
-    /*
-      🔴 **`justify-center`를 뺐다**(2026-08-15 · 실측). 남는 세로를 위아래로 **나눠 버리는**
-         배치라, 세로 폰 활동 칸 449px에서 위 82px·아래 78px = **160px(35.6%)이 죽은 여백**으로
-         흩어졌다(슬롯 2는 190px/42.3%). 편집장이 두 번 보고한 "하단에는 공백이 많고" ·
-         "모바일은 너무 비어 있잖아"가 이 배치다.
-         이제 **도구와 놀이가 한 덩어리로 붙고, 선반만 바닥에 선다**: 스피커 → 28px → 보기 카드가
-         위에서 붙고, 모은 낱말은 `mt-auto`로 활동 칸 바닥에 못 박힌다(아래 선반 주석).
-         읽는 순서가 그대로 배우는 순서다 — 누를 것(스피커) → 고를 것(카드) → 쌓인 것(선반).
-
-      ⚠️ **`justify-center`도 `justify-between`도 아니다 — 둘 다 실측으로 반려했다**(2026-08-15).
-         `justify-center`는 남는 179px을 위아래로 갈라 판을 화면 한가운데에 띄웠고(빈 띠 35.6%),
-         `justify-between`은 같은 179px을 **88px 틈 둘**로 벌려 스피커·카드·선반이 서로 남처럼
-         떨어졌다(빈 띠는 0.4%로 좋아 보였지만 눈에는 더 나빴다 — 지표가 배치를 대신 판정하지
-         못한다는 사례). 남는 세로를 **한 곳**으로 모으는 것이 셋 중 가장 낫다.
-      ⚠️ 위 주석에 적혀 있던 "45px이 남는다"는 계산은 **낡았다** — 그때 전제한 활동 칸 362px이
-         실제로는 449px이다(2026-08-15 4치수 전수 실측). 숫자를 주석에 박아 두면 이렇게 늙는다.
+      종전엔 이 파일이 층 순서·층간 간격·좌우 안여백을 전부 스스로 정했고, 그래서 치수마다
+      다른 순서를 썼다(넓은 페이지·가로 폰은 선반이 카드 위, 세로 폰만 아래). 한 제품에 진행
+      문법이 둘이면 어느 쪽을 고쳐도 다른 쪽이 어긋난다 — 지난 30일 부록 재작업 37건의 실체다.
+      이제 이 파일은 **무엇을** 넣을지만 정하고 **어디에·얼마나 떨어져**는 못 정한다.
       🔴 **남는 세로를 완전히 없앨 수는 없다.** 보기 3장이 한 줄·정사각이라 카드 폭이
-         `(100%-1rem)/3` = 107px로 묶여 있고, 그림은 그 폭이 곧 크기다 — 이 파일 안에 그림을
-         더 키울 길이 없다. 배치가 할 수 있는 일은 "빈 곳을 한 덩어리로 모으는 것"까지고,
-         그 너머는 **열 수(3열) 결정**의 몫이다(편집장 판정 2026-08-04 "보기 3개 고정").
+         `(100%-1rem)/3`으로 묶여 있고 그림은 그 폭이 곧 크기다 — 이 파일 안에 그림을 더 키울
+         길이 없다. 그 너머는 **열 수(3열) 결정**의 몫이다(편집장 판정 2026-08-04 "보기 3개 고정").
     */
-    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "gap-7")}>
-      {/*
-        🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가
-        가장 작고 흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
-
-        🔴 **맥동을 뺐다**(편집장 결정 1-B · 2026-08-06 — "그냥 심플하게 버튼만, 아무런
-           이펙트 두지 말고"). 종전엔 아직 안 눌렀을 때 `animate-pulse`로 숨을 쉬어
-           "여길 만져"를 몸으로 말했는데, 편집장에게는 그것이 **혼자 반짝거리는 고장**으로
-           읽혔다. 버튼은 크기(56~64px)와 색으로만 선다.
-      */}
-      {/* 좁은 폰 정답 화면은 상단 스피커 열이 물러난다 — 보상 듣기 버튼(reward-speak)이 같은 일을
-          하고, 320 정답 화면은 세로 예산(146px)이 콘텐츠보다 71px 모자랐다(실측 2026-08-07). */}
-      {!(narrow && collapsed) && (
-      <div className={cn("flex flex-col items-center", roomy ? "gap-1.5 pt-1" : narrow ? "gap-1 pt-0" : "gap-1 pt-0.5")}>
-        <button
-          type="button"
-          data-testid="speak"
-          /**
-           * ⚠️ 포인터 전파를 끊는다 — 이 버튼은 페이지 **상단**에 있어 react-pageflip이
-           * 모서리 근처 눌림으로 보고 페이지 넘김을 시작한다(브라우저 실측: 탭하면 리프가
-           * 사라졌다). 카드는 중앙~하단이라 같은 일이 안 난다.
-           */
-          onPointerDown={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => { setCued(true); void play(cueText); }}
-          aria-label={effClue === "gloss" ? "뜻 다시 듣기" : "낱말 다시 듣기"}
-          className={cn(
-            /* 🔴 윤곽선 원 → **가득 찬 원 + 색 그림자**(부록 재마감 2026-08-06 — 시연이 세운
-               마감이자 DESIGN §5 아이 대상 컬러 CTA 관례. 이 활동의 주인공 버튼이 가장 진하다). */
-            "grid place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30",
-            /* 🔴 좁은 페이지는 56px → **44px(터치 하한)로 다이어트**(편집장 제안 2026-08-07
-               "버튼들을 작게 하면 되지 않나"). 폰 카드 그림이 위아래 55% 잘려 있었는데
-               (실측 104×47) 세로의 유일한 가변 자원이 카드 줄이라, 스피커가 내준 12px이
-               그대로 그림에 간다. 슬롯 3 스피커와 같은 치수가 되어 폰 부록 스피커가 44px로
-               통일된다. 넓은 페이지(64px)는 그대로 — 잘림이 없어 내줄 이유가 없다. */
-            /* 폰 놀이 중 44 → 48px(편집장 지시 2026-08-14 "버튼 크기를 조금만 10% 더").
-               🔴 **세로 폰은 48 → 72px**(2026-08-15). 이 버튼은 이 활동에서 **반드시 먼저
-                  눌러야 하는 유일한 것**인데 세로 폰에서 가장 작았다. 세로는 새로 짜내는 게
-                  아니라 있던 것을 쓴다 — 세로 폰 활동 칸 449px 중 160px(35.6%)이 위아래로
-                  흩어져 비어 있었다(실측 2026-08-15). 가로 폰(`narrow`)은 세로가 진짜 없어
-                  종전 48px 그대로다. */
-            roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : narrow ? "h-12 w-12" : "h-[4.5rem] w-[4.5rem]",
-            /* 후광은 아래 형제 `<span>`이 그린다 — 버튼 **본체**는 종전 그대로 정지해 있다. */
-            "relative transition-transform duration-200 active:scale-95",
-          )}
-        >
-          {/*
-            🔴 **눌러야 할 버튼이 빛난다**(편집장 지시 2026-08-15 — "빛나게 반짝거려야 해,
-               이거 눌러야 한다는 걸 알 수 있도록"). 누르면 사라진다 — 할 일을 마친 표시가
-               화면에 남아 있을 이유가 없다.
-
-            ⚠️ 이것은 2026-08-06 판정("아무런 이펙트 두지 말고")을 **편집장이 직접 뒤집은 것**이다.
-               경위는 `index.css`의 `ww-cue-glow` 주석에 남겼다 — 그 뒤 안내 줄이 전부 폐지되면서
-               "무엇을 누르는 곳인가"를 말하는 것이 화면에 하나도 안 남은 것이 사정 변경이다.
-            ⚠️ **후광을 별도 span에 그리는 것이 이 구현의 핵심이다.** 그때 걷어낸 `animate-pulse`는
-               버튼 **본체**를 흐렸다 진하게 만들어 비활성처럼 보였고 그래서 고장으로 읽혔다.
-               여기서는 본체가 한 픽셀도 안 변하고 바깥 링만 숨을 쉰다 — 아이콘 대비는 항상 100%다.
-            ⚠️ 움직이는 것은 **투명도뿐**이다. scale·translate는 조상 스크롤 상자의 범위에 더해져
-               늘어나지 않는 책 종이에서 넘침이 된다 — 이 파일이 카드 등장 모션과 보상 확대를
-               걷어낸 그 이유다. ring·box-shadow는 레이아웃 밖이라 안전하다.
-            ⚠️ 감속(reduced-motion)에서는 깜빡임만 멎고 **후광은 그대로 남는다**(index.css 킬리스트) —
-               신호 자체가 사라지지 않는다.
-            ⚠️ 새 hex 0 — `ring-primary`·`hsl(var(--primary)/…)`는 토큰이고, 컬러 그림자는
-               DESIGN §5가 아이 대상 CTA에 허용한 그 패턴이다.
-            굵기는 **버튼 크기**를 따라간다 — `roomy`로 가르면 세로 폰이 버튼은 72px로 제일 큰데
-            링만 얇아진다(실측 2026-08-15). 얇아지는 곳은 버튼이 48px인 가로 폰뿐이다.
-          */}
-          {!cued && (
-            <span
-              aria-hidden
-              data-testid="cue-glow"
-              className={cn(
-                "ww-cue-glow pointer-events-none absolute inset-0 rounded-full",
-                narrow ? "ring-4" : "ring-8",
-                "ring-primary/40 shadow-[0_0_22px_6px_hsl(var(--primary)/0.45)]",
-              )}
-            />
-          )}
-          {/*
-            🔴 이모지 🔊 → lucide(DESIGN §9 "이모지 전면 금지 · 시스템 아이콘은 lucide 단일 세트").
-               이모지는 OS마다 다른 3D 글리프로 렌더돼 **어떤 그림이 나올지 우리가 못 정하고**
-               팔레트도 안 따른다 — 이 활동의 주인공 버튼이 제품 밖 그래픽이었다(2026-08-05).
-          */}
-          {/* 아이콘은 버튼 치수를 따라간다 — 세로 폰이 72px이 됐는데 24px 아이콘을 두면
-              가운데가 헐겁다(원 지름의 1/3). 다른 갈래는 종전 비율 그대로. */}
-          <Volume2 className={cn(roomy ? "h-8 w-8" : collapsed ? "h-5 w-5" : narrow ? "h-6 w-6" : "h-9 w-9")} strokeWidth={2} aria-hidden />
-        </button>
-        {/*
-          🔴 **스피커 밑 안내 줄은 폐지했다**(편집장 지시 2026-08-14 오후).
-             `듣고 골라 봐 / 무슨 낱말일까요 / 천천히 들어 볼까요 / 잘했어요`가 한 자리에서
-             상태별로 바뀌던 줄이다. 오전 감사(발견 3-2)는 이 줄을 **키우는** 처방을 냈지만
-             편집장 판정은 반대였다 — 시연에서 이미 내린 것과 같은 판정이다(3차 "찾아오기·
-             듣고 골라 봐 같은 오른쪽의 쓸데없는 텍스트는 없애고" · `AppendixDemo`:441).
-             글 못 읽는 4~8세에게 규칙을 전하는 것은 이 줄이 아니라 **소리와 카드**다.
-          ⚠️ 기능은 하나도 안 죽었다 — 지원 단계(`support`)는 정답 카드를 키우고 오답을 줄이는
-             쪽으로 이미 따로 작동하고(아래 `answers`), 정답 피드백은 보상 화면이 통째로 맡는다.
-             회수한 세로는 아래 `flex-1` 카드 줄이 먹는다(폰에서 그림이 잘리던 자리).
-        */}
-      </div>
-      )}
-
-      {/*
-        🔴 숫자 카운터("낱말 1 / 5")를 **모은 낱말 자리**로 바꾼다(개선안 ③·④ · 2026-08-05).
-           "1 / 5"는 글자와 숫자를 읽을 수 있는 사람의 진행 표시다. 이 활동의 주 사용자는
-           통글자도 아직인 4~8세인데, 그 아이도 **내 것이 몇 개인지는 센다.**
-        ⚠️ **쌓지 않고 바꾼다.** 폰(371px)에서 활동이 페이지 밖으로 밀려 `다음` 버튼이 사라졌던
-           사고가 두 번 있었다(2026-08-04). 새 층을 얹는 대신 있던 줄을 대체하는 것이 이 배치의
-           안전 조건이다. 접힌 상태(좁은 페이지 + 정답)는 종전처럼 자리를 보상에 넘긴다.
-        🔴 **이 장에서 모은 것만 센다**(2026-08-06). 종전엔 진행 버스가 전역 하나라 슬롯 1을
-           끝낸 아이가 슬롯 2를 펼치면 **다섯 칸이 이미 꽉 차** 있었다(편집장: "왜 사전에 사진이
-           선택되어 있는 거야"). 장마다 빈 다섯 칸에서 시작한다(`solvedWordsIn`).
-      */}
-      {/*
-        🔴 **폰에서는 이 줄이 카드 **아래**로 내려간다**(편집장 판정 2026-08-14 저녁).
-           둘이 한 문제였다: 세로 폰은 활동 칸 362px 중 카드가 151px만 써서 **아래 121px이
-           비어 있었고**(편집장 "하단에는 공백이 많고"), 그 빈자리를 아끼느라 이 줄은 32px로
-           눌려 **동글이 다섯 개**로 읽혔다(편집장 "왜 원형으로 조그맣게 나오는거야").
-           빈자리를 이 줄에 주면 둘 다 풀린다 — 줄은 44px 그림칸이 되고, 아래 공백은 사라진다.
-           읽는 순서도 자연스럽다: 스피커(도구) → 카드(놀이) → **모은 낱말(선반)**.
-        ⚠️ 넓은 페이지(데스크탑)는 종전 그대로 위에 둔다 — 거기는 남는 세로가 없고,
-           편집장 판정도 "데스크탑은 꽉 찬 느낌"이었다(따라가야 할 기준이 그쪽이다).
-      */}
-      {/* 가로 폰은 카드가 칸을 꽉 먹으므로(`items-stretch`) 아래에 선반을 놓을 자리가 없다 — 위에 둔다. */}
-      {!collapsed && (roomy || narrow) && collectedRow}
+    <ActivityBoard
+      roomy={roomy}
+      narrow={narrow}
+      tool={tool}
+      /* 정답 화면은 자리를 보상에 넘긴다 — 다 푼 줄을 남겨 둘 값어치보다 보상이 가려지는 대가가 크다. */
+      shelf={!collapsed ? collectedRow : undefined}
+      board={<>
 
       {/*
         보기는 **3개 그대로**다(편집장 판정 2026-08-04 · 배치 B). 4지선다는 4세에게 더 어렵고,
@@ -584,147 +460,55 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
       /* p-1 — 링 2px에 더해 **흔들림(±2deg)의 회전 여유**까지 담는다. 카드 151px이 2도 돌면
          모서리가 약 3px 밖으로 나가는데, 부모가 `overflow-y-auto`라 여유가 없으면 그만큼 잘리고
          스크롤 상자가 켜진다(오늘 `animate-pop`이 만든 그 결함과 같은 경로). */
-      <ul className={cn("flex min-h-0 justify-center gap-2 p-1",
-        !roomy && !narrow ? "shrink-0" : "flex-1",
+      <ul className={cn("flex min-h-0 justify-center gap-2",
+        /* 줄 자체는 남는 세로를 흡수한다 — `shrink-0`으로 두면 내용 합이 3px만 넘어도
+           스크롤 상자가 켜진다(실측 1440×900: scrollH 411 / 408). 카드를 위로 붙이는 일은
+           `items-start`가 하고, 남는 세로는 이 줄 안에서 아래로 모인다. */
+        "flex-1",
+        /* 카드를 칸에 늘리는 것은 가로 폰뿐이다 — 세로 폰 리프(371×640)에서 `h-full`을 주면
+           카드가 106×346(1:3.3) 기둥이 되어 그림이 위아래로 크게 잘린다(실측 2026-08-14). */
         narrow ? "items-stretch" : "items-start")}>
         {q.choices.map((c) => {
-        /* 지원 단계에서 빠진 카드 — 자리는 남기고 눈에서만 사라진다(위 `visibleIds` 주석). */
+        /* 지원 단계에서 빠진 카드 — 자리는 남기고 눈에서만 사라진다(위 `visibleIds` 주석).
+           자리 셋은 언제나 그대로다: 한 장이 DOM에서 빠지면 `justify-center`가 남은 둘을
+           통째로 민다(데스크탑 +88px · 폰 +54px 실측 2026-08-14). */
         const hidden = !visibleIds.has(c.id);
         return (
           /* 폭 = 3열 등가 고정(gap-2 두 틈 = 1rem). 카드 수와 무관하게 자리 셋이 그대로다. */
           <li key={c.id} className={cn("min-h-0 w-[calc((100%-1rem)/3)]", narrow && "h-full", hidden && "invisible")} aria-hidden={hidden || undefined}>
-            <button
-              type="button"
-              data-testid="choice-card"
-              onClick={() => pick(c.id, c.word)}
-              /* 투명한 카드는 눌리지 않는다 — 보이지 않는 정답 후보를 아이가 찍는 일이 없어야 한다. */
+            {/*
+              🔴 **카드 문법이 `WordCard` 하나로 갔다**(2026-08-15 · 편집장 결정 2-A).
+                 두께·에지·링·흔들림·그림 채움 규칙이 여기 있던 것과 슬롯 4에 있던 것으로
+                 두 벌이었다 — 그래서 "4번째 장은 카드 자체가 우리 기존모양이랑 다르네"가 났다.
+              ⚠️ 슬롯 2는 라벨이 없다(`pictureOnly`) — 뜻을 듣고 **그림으로** 고르는 장이라
+                 글자가 있으면 글 읽는 아이가 듣지 않고 통과한다. 그림이 깨진 낱말만 예외로
+                 라벨을 되살린다(단서가 하나도 없는 카드를 남기지 않는다).
+            */}
+            <WordCard
+              wordId={c.id}
+              word={c.word}
+              showLabel={!pictureOnly || brokenArt.has(c.id)}
+              pressable={cued}
+              selected={solved && c.id === q.answer.id}
+              nudged={shouldNudgeAnswer(support) && c.id === q.answer.id}
+              shaking={shakeId === c.id}
+              dimmed={solved}
               disabled={solved || hidden}
-              tabIndex={hidden ? -1 : undefined}
-              className={cn(
-                /*
-                  🔴 **중립 헤어라인 + 채움**(부록 재마감 2026-08-06 — 시연 보기 카드와 같은 언어).
-                     D4-B(선을 얇게, 그림자로 입체)의 다음 걸음이다: 1.5px 회색 선을 시연의
-                     헤어라인(`border-black/[0.06]`, `pageShell`과 같은 값)으로 내리고 그림은
-                     카드에 **가득 붙인다**(안쪽 여백·이중 모서리 제거 — edge 없는 면).
-                  ⚠️ 그림자는 **토큰 매핑된 유틸리티만** 쓴다(`shadow-sm`/`md` → `--shadow-*`,
-                     tailwind.config.ts). 임의 hex 그림자 금지(DESIGN.md).
-                */
-                "flex w-full min-h-[44px] flex-col items-center justify-center overflow-hidden rounded-xl",
-                narrow && "h-full",
-                /* 🔴 그림을 담는 카드만 헤어라인 한 단계 진하게(0.06→0.12 · 편집장 보고
-                   2026-08-07 "배경이랑 겹쳐지는 경우도 있네"). 그림 배경이 연한 낱말(풀숲 등)은
-                   종이 크림색에 녹아 6%로는 에지가 사라진다. 종이 셸·무대는 0.06 그대로다. */
-                /* 깨어나면 에지도 한 단계 진해진다(0.06 → 0.12) — 두께와 한 몸으로 움직인다.
-                   0.12의 근거(연한 그림 배경이 종이 크림색에 녹는 것 방지)는 고르는 동안에만 필요하다. */
-                "border bg-card text-center text-base font-bold",
-                cued ? "border-black/[0.12]" : "border-black/[0.06]",
-                /*
-                  🔴 **누를 수 있다는 신호 = 두께**(편집장 지시 2026-08-14 "버튼이 clickable하다는 걸
-                     어떻게 보여주지, 예전에 있었는데 이상해서 없앴는데 이쁘게 할 방법 없나").
-
-                  없앴던 것은 **혼자 움직이는 것**(맥동·등장 pop)이었고 그 판정은 그대로 옳다 —
-                  가만있는 화면에서 저 혼자 뛰는 물건은 고장으로 읽힌다. 그래서 움직임이 아니라
-                  **형태**로 말한다: 카드 밑에 3px 두께가 깔려 물리적으로 떠 있는 물건이 되고,
-                  누르면 그 두께만큼 **실제로 내려앉는다**(`active`). 쉬는 동안은 완전히 정지다.
-                  ⚠️ 임의 hex가 아니라 토큰(`--border`)을 쓴다 — DESIGN.md 그림자 규율.
-                  ⚠️ 내려앉는 것은 `translate-y`다. `scale`은 조상 스크롤 범위에 더해져 부록에서
-                     스크롤바를 깜빡이게 했던 그 결함이다(오늘 오전 `animate-pop` 제거 사유).
-                */
-                /*
-                  🔴 **두께는 단서를 들은 뒤에 생긴다**(2026-08-15 · 위 `cued` 주석).
-                     아직 스피커를 안 눌렀으면 카드는 두께 없는 **그림**이고, 누르면 두께가
-                     돋아 **누를 수 있는 물건**이 된다. 그 순간이 "이제 고르는 차례"라는 말을
-                     글자 없이 한다 — 위에서 지운 안내 줄이 하던 일을 형태가 대신한다.
-                  ⚠️ 투명도를 안 쓴다 — 라벨이 흐려지면 종이 위 대비가 AA(4.5:1) 밑으로 내려간다
-                     (실계산: 70%에서 4.88:1, 65%에서 4.37:1로 미달). 두께·테두리는 대비 비용 0이다.
-                  ⚠️ 자리·크기는 한 픽셀도 안 변한다 — `box-shadow`는 레이아웃 밖이라 깨어날 때
-                     카드가 밀리지 않는다(이 파일이 `translate`·`scale`을 금지하는 그 이유).
-                */
-                cued
-                  ? "shadow-[0_3px_0_0_hsl(var(--border))] active:translate-y-[3px] active:shadow-none"
-                  : "shadow-none",
-                /*
-                  선택이 **툭** 바뀌지 않게 한다 — 종전엔 색만 즉시 갈렸다(편집장 "매끄럽지 않다").
-                  링·그림자가 함께 200ms로 옮겨 가면 그 자체가 "골랐다"는 몸의 신호다.
-                */
-                "transition-[box-shadow,opacity,transform] duration-200 ease-out",
-                /* ⚠️ `disabled:opacity-70`이 투명 카드에는 걸리면 안 된다 — `invisible`이 이미
-                   눈에서 지웠고, 여기서 70%를 덧대면 `invisible`이 풀리는 순간(다음 문항)
-                   흐릿한 카드가 한 프레임 비친다. 그래서 `disabled`가 아니라 `solved`로 건다. */
-                solved && "opacity-70",
-                /* 🔴 정답 유도 맥동을 뺐다(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
-                   전부 제거). 3단계 지원은 여전히 살아 있고, **보기를 3 → 2로 줄이는 것**으로만
-                   돕는다(`visibleChoices`) — 줄어드는 것은 반짝임과 달리 아이가 몸으로 안다.
-                   유도 표시도 테두리가 아니라 **가는 링**이다(테두리는 굵기가 곧 레이아웃이다). */
-                /* 고개 젓기 — `SyllableStack`의 틀린 조각과 같은 유틸리티(새 keyframe 0). */
-                shakeId === c.id && "animate-wiggle",
-                shouldNudgeAnswer(support) && c.id === q.answer.id && "ring-2 ring-primary/45",
-                /*
-                  맞힌 카드는 **가는 링 + 그림자**로 도드라진다(시연의 선택 언어).
-                  ⚠️ `-translate-y`는 안 가져온다 — 변형은 조상의 스크롤 범위에 더해져 늘어나지
-                     않는 종이에서 넘침이 된다(실측 2026-08-05 · 134px 사고의 같은 원리).
-                     `ring`은 레이아웃 밖에 그려지므로 안전하다.
-                */
-                solved && c.id === q.answer.id && "ring-2 ring-primary shadow-md",
-              )}
-            >
-              {/*
-                글자를 못 읽는 4세의 **두 번째 단서**. 없으면 조용히 빠진다.
-                ⚠️ 슬롯 2에서는 글자가 없으므로 그림이 **유일한** 단서다 — 그림이 실재하는지는
-                   `wordArt.test.ts`가 도달 가능한 낱말 전수로 이미 잡고 있다.
-              */}
-              <img
-                src={wordArtSrc(c.id)}
-                alt={pictureOnly ? c.word : ""}
-                aria-hidden={pictureOnly ? undefined : true}
-                loading="lazy"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                  setBrokenArt((prev) => (prev.has(c.id) ? prev : new Set(prev).add(c.id)));
-                }}
-                /* 정사각 에셋이라 `object-cover`로도 잘리지 않는다 — 칸 폭을 그대로 그림이 먹는다.
-                   `flex-1 + object-contain`으로 늘리면 카드가 세로로 길어지고 그림 위아래에
-                   레터박스(빈 흰 면)가 생긴다 — 실측 253px 카드 안에 그림 201px. */
-                /* ⚠️ 좁은 페이지에서는 **그림 높이에 상한**을 둔다. `aspect-square`만 두면 칸 폭이
-                   그대로 높이가 되어(폰 3열 ≈ 110px) 카드가 페이지 밖으로 나간다(실측 +90px).
-                   상한이 걸리면 그림은 폭을 유지한 채 위아래만 잘린다(정사각 에셋이라 손실 적다). */
-                /* 안쪽 모서리는 카드의 `overflow-hidden`이 자른다 — 이중 라운딩(그림 따로 카드
-                   따로)이 만들던 가는 틈을 없앤다(부록 재마감 — edge 없는 면). */
-                /* 정사각이 기본이고, 세로가 없는 가로 폰(`narrow`)에서만 칸에 맞춰 잘린다 — 위 ul 주석. */
-                className={cn("w-full object-cover", narrow ? "min-h-0 flex-1" : "aspect-square")}
-              />
-              {/*
-                🔴 **슬롯 2는 그림으로 고른다**(편집장 결정 2-A · 2026-08-06 — "뜻을 말해주면
-                   사진으로 선택하는 거지"). 글자를 빼면 두 가지가 동시에 해결된다:
-                   ① 1장과 2장이 **다른 판**으로 보인다(종전엔 소리만 다르고 화면이 같았다).
-                   ② 뜻을 듣고 그림을 고르는 일이 되어, 글 못 읽는 4세도 온전히 제 힘으로 푼다.
-                   낱말의 **글자**는 맞힌 뒤 보상(책 문장의 빈칸)에서 제자리에 앉으며 나온다 —
-                   6~8세가 글자를 볼 기회는 거기서 돌아온다.
-              */}
-              {(!pictureOnly || brokenArt.has(c.id)) && (
-                /* 폰은 라벨 여백도 한 치수 접는다(py-1.5→py-1, 좁은 폰 py-0.5) — 회수한 세로가 그림이 된다. */
-                <span className={cn("w-full shrink-0 px-2 leading-snug break-keep", roomy ? "py-1.5" : narrow ? "py-0.5" : "py-1")}>{c.word}</span>
-              )}
-            </button>
+              onPress={() => pick(c.id, c.word)}
+              onArtError={() => setBrokenArt((prev) => (prev.has(c.id) ? prev : new Set(prev).add(c.id)))}
+              roomy={roomy}
+              narrow={narrow}
+              fill={narrow}
+              testId="choice-card"
+            />
           </li>
         );
         })}
       </ul>
       )}
 
-      {/* 세로 폰의 **전리품 선반** — 카드 아래, 활동 칸 바닥에 선다(위 `collectedRowFluid` 주석).
-          ⚠️ **줄어들 수 있는 칸**이다(`shrink-0` 아님 · 2026-08-14 밤 넘침 사고). 페이지가 짧으면
-             (작은 창 실측 362×434) 고정 56px 선반이 활동 칸을 **41px 뚫었다** — 세로가 모자랄 때
-             가장 먼저 양보해야 하는 것이 이 줄이다(놀이판은 못 줄인다). 상한 56은 `fluid`가 지킨다. */}
-      {/* 🔴 `mt-auto` — **선반은 바닥에 못 박힌다**(2026-08-15). 남는 세로가 여기로 모여
-             스피커·카드는 위에서 한 덩어리로 붙고, 이 줄은 활동 칸의 바닥선에 앉는다.
-             2026-08-14에 "균등 리듬이 깨진다"며 뺐던 그 `mt-auto`인데, 그때 전제(활동 칸 362px·
-             남는 세로 45px)가 실측 449px·179px로 뒤집혔다 — 45px일 땐 균등이 맞고 179px일 땐
-             한 곳에 모으는 것이 맞다. 같은 코드라도 예산이 다르면 답이 다르다.
-          ⚠️ `shrink`는 유지 — 짧은 페이지(작은 창)에서 이 줄이 가장 먼저 양보해야 넘침이 안 난다. */}
-      {!collapsed && !roomy && !narrow && (
-        <div className="mt-auto min-h-0 shrink basis-14 px-0.5">{collectedRowFluid}</div>
-      )}
+      {/* 🔴 선반은 여기 없다 — `ActivityBoard`의 세 번째 층이 그 자리다(위 `collectedRow` 주석).
+             종전엔 이 자리와 카드 **위** 두 곳에 선반 코드가 있었고 치수가 자리를 골랐다. */}
 
       {solved && (
         /*
@@ -916,25 +700,20 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
               문장은 스토리 스코프라 슬롯 1 단서와 같은 문장 = 합성 캐시 재사용(실비 ~0).
               행 높이는 그대로다(보상 그림 44px↑ 행 안의 40px 버튼 — 세로 비용 0).
             */}
-            <button
-              type="button"
-              data-testid="reward-speak"
-              onPointerDown={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={() => {
+            {/* 판 **안**에서 곁들여 나는 소리라 `inline` — 주인공(단서 스피커)보다 한 치수 아래다.
+                포인터 격리·터치 하한은 부품이 지킨다(좁은 페이지 44px). */}
+            <CueButton
+              variant="inline"
+              onPress={() => {
                 if (rewardSpeech.scoped) void play(rewardSpeech.text, { scoped: true });
                 else void play(rewardSpeech.text);
               }}
-              aria-label={rewardSpeech.label}
-              className={cn(
-                /* 44px — 인터랙티브 터치 하한(검수 지적 2026-08-07: 40px로 냈다 반려). */
-                "grid h-11 w-11 shrink-0 place-items-center self-center rounded-full",
-                "bg-primary text-primary-foreground shadow-lg shadow-primary/30",
-                "transition-transform duration-200 active:scale-95",
-              )}
-            >
-              <Volume2 className="h-5 w-5" strokeWidth={2} aria-hidden />
-            </button>
+              label={rewardSpeech.label}
+              roomy={roomy}
+              narrow={narrow}
+              className="self-center"
+              testId="reward-speak"
+            />
           </div>
           <button
             type="button"
@@ -946,6 +725,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           </button>
         </div>
       )}
-    </div>
+      </>}
+    />
   );
 }
