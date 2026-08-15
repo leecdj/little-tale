@@ -4,7 +4,8 @@ import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { promptForWord, talkQuestionFor, todayWords } from "@/lib/appendix/parentTalk";
 import { markSlotSolved, markWordSolved } from "@/lib/appendix/appendixBus";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
-import { wordArtRow } from "@/lib/appendix/appendixSizing";
+import { ActivityBoard } from "./kit/ActivityBoard";
+import { WordCard } from "./kit/WordCard";
 
 export interface ParentTalkCardProps {
   words: readonly WordEntry[];
@@ -81,82 +82,51 @@ export function ParentTalkCard({
   const compact = !roomy && picked !== null;
 
   return (
-    /* `overflow-x-hidden` 명시 이유 = `SlotActivity`와 같다(CSS가 가로도 auto로 강제한다 — 그쪽 주석). */
-    /* 🔴 세로 폰 리듬은 **슬롯 1·2와 같은 식**이다(편집장 지시 2026-08-14 "4부록은 카드들이
-          너무 위에 있고"). 종전엔 카드 줄이 맨 위에 붙고 그 아래가 통째로 비었다 —
-          `justify-center gap-8`이 두 덩어리(카드 줄 · 질문 패널)를 균등 32px로 띄우고
-          남는 세로를 위아래로 나눈다. 넓은 페이지·가로 폰·고른 뒤(compact)는 종전 그대로. */
-    <div className={cn("flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto",
-      compact || narrow ? "gap-2" : roomy ? "gap-3" : "justify-center gap-8", className)}>
-      <section className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}>
-        {/* 🔴 머리글(`오늘 모은 낱말 다섯 · 아이가 하나를 고르게 해 주세요`)은 폐지했다
-               (편집장 지시 2026-08-14 — 부록 안내문 일괄 정리). 좁은 폰에서는 이미 접혀 있던
-               줄이고(QA 넘침 20px 회수), 같은 말을 아래 팁 말풍선이 한다. 회수한 세로는
-               다섯 카드가 먹는다. */}
-        {/*
-          ⚠️ 다섯을 **한 줄로 눕힌다.** 세로가 이 페이지의 유일한 희소 자원이다
-             (`flipbookDims.ts` — 페이지는 늘어나지 않는 정사각). 카드가 곧 터치 타깃이라
-             44px은 그림 크기만으로 이미 넘는다.
-        */}
-        {/* px-0.5 — 고른 카드의 링(상자 밖 2px)이 양 끝에서 잘리지 않을 여유(편집장 보고 2026-08-07). */}
-        {/* 🔴 `py-0.5`가 없어 **고른 카드의 링 윗변이 잘렸다**(편집장 보고 2026-08-14 "위에 보면
-               잘려있어" · 실측). 링(`ring-2`)은 상자 **밖 2px**에 그려지는데 이 줄의 여유가
-               좌우(`px-0.5`)뿐이었고, 부모가 `overflow-y-auto`라 위로 넘친 2px이 그대로 깎였다.
-               좌우를 고친 2026-08-07 수정이 세로를 빠뜨린 자리다 — 링은 네 변이 같이 있어야 링이다. */}
-        <ul className="grid grid-cols-5 gap-1.5 p-0.5">
-          {rows.map((r) => (
-            <li key={r.id} data-testid="today-word" className="min-w-0">
-              <button
-                type="button"
-                data-testid="pick-word"
-                aria-pressed={r.id === pickedId}
-                onClick={() => pick(r.id)}
-                className={cn(
-                  /* 🔴 중립 헤어라인 + 그림자(부록 재마감 2026-08-06 · 결정 3-A — 그림 카드의
-                     색 테두리·색 밑줄 전면 폐지). 무지개는 아래 점 하나로만 남는다(시연 규율:
-                     점·배지가 무지개의 유일한 자리). */
-                  /* 그림 담는 카드는 헤어라인 0.12 — 연한 그림 배경이 종이에 녹는 것 방지(`ListenAndFind` 같은 자리 주석). */
-                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border border-black/[0.12] bg-card p-1",
-                  /* 두께로 "눌린다"를 말한다 — 보기 카드·조각과 같은 언어(`ListenAndFind` 주석). */
-                  "shadow-[0_3px_0_0_hsl(var(--border))] active:translate-y-[3px] active:shadow-none",
-                  "transition-[box-shadow,transform] duration-200 ease-out",
-                  /*
-                    고른 것만 링과 그림자로 도드라진다. ⚠️ 테두리를 굵히거나 `translate`로 띄우지
-                    않는다 — 상자 크기가 바뀌거나 변형이 조상의 스크롤 범위에 더해지면 늘어나지
-                    않는 종이 한 장에서 그대로 넘침이 된다(`ListenAndFind` 같은 자리 주석).
-                  */
-                  r.id === pickedId && "shadow-md ring-2 ring-primary",
-                )}
-              >
-                {/* 글자를 못 읽는 아이가 고를 수 있게 — 없으면 조용히 빠진다(글자는 남는다). */}
-                {/* 🔴 고른 뒤에도 **정사각 그대로**다(편집장 보고 2026-08-07 "이미지 선택하면
-                    찌부"). 종전 compact `h-7`은 그림을 28px 띠로 눌렀는데, 그 축소의 이유였던
-                    질문 패널의 갈래 배지·쪽 링크가 사라져(아래) 세로가 풀렸다.
-                    좁은 폰(304px)만 예외 — 고른 뒤 그림을 **접는다**(누르는 게 아니라). 질문
-                    패널이 들어올 세로가 없고(실측 넘침 14px), 갈아탈 길은 라벨 칩으로 남는다. */}
-                {!(narrow && picked) && (
-                <img
-                  src={wordArtSrc(r.id)}
-                  alt=""
-                  aria-hidden
-                  loading="lazy"
-                  onError={(e) => { e.currentTarget.style.display = "none"; }}
-                  /* 🔴 **줄 치수를 체계에서 고른다**(`appendixSizing.ts` ② · 2026-08-14).
-                     종전 `w-full`은 격자 칸 폭(69px)을 그대로 먹어 **61px**이 됐는데, 같은
-                     "다섯이 한 줄" 자리인 모은 낱말 선반은 56px이었다 — 같은 듯 다른 짝. */
-                  className={cn("shrink-0 rounded-lg object-cover", wordArtRow({ narrow }))}
+    /*
+      `overflow-x-hidden` 명시 이유 = `SlotActivity`와 같다 — 한 축이 스크롤이면 CSS가 다른 축의
+      `visible`을 `auto`로 강제한다(CSS Overflow 3). 이 장은 `SlotActivity` 밖에 있어(고르는
+      순간 완주로 기록되는데 그 래퍼는 완주 시 활동을 지도로 **교체**한다) 스크롤 상자를 직접 두른다.
+    */
+    <div className={cn("h-full min-h-0 overflow-x-hidden overflow-y-auto", className)}>
+      <ActivityBoard
+        roomy={roomy}
+        narrow={narrow}
+        /* 이 장에는 단서 소리가 없다 — 도구 층이 통째로 빈다(부품이 다루는 정상 케이스).
+           선반도 없다: 다섯 카드가 곧 "오늘 모은 낱말 다섯"이라 같은 것을 두 줄로 두지 않는다. */
+        board={<>
+        <section className={cn("flex shrink-0 flex-col", compact ? "gap-1.5" : "gap-2")}>
+          {/*
+            ⚠️ 다섯을 **한 줄로 눕힌다.** 세로가 이 페이지의 유일한 희소 자원이다
+               (`flipbookDims.ts` — 페이지는 늘어나지 않는 정사각).
+            🔴 **카드 문법이 보기 카드와 같아졌다**(편집장 결정 2-A · 2026-08-15 "4번째 장은
+               카드 자체가 우리 기존모양이랑 다르네"). 종전엔 이 자리만 안여백 4px에 56px 그림을
+               넣은 별도 마크업이라, 같은 물건이 장마다 다른 생김새로 섰다. 이 장에서 아이가
+               하는 일도 **하나를 고르는 것**이라 행동과 모양이 일치한다.
+            ⚠️ 그림 크기를 여기서 안 정한다 — 칸 폭이 곧 크기다(`WordCard` 주석). 그래서
+               `appendixSizing.ts` ②("줄" 56px)는 이제 **선반 전용**이다.
+            ⚠️ 좌우 안여백은 `ActivityBoard`가 준다 — 링(상자 밖 2px)이 양 끝에서 잘리던
+               자리다(편집장 보고 2026-08-07 · 2026-08-14 "위에 보면 잘려있어").
+          */}
+          <ul className="grid grid-cols-5 gap-2">
+            {rows.map((r) => (
+              <li key={r.id} data-testid="today-word" className="min-w-0">
+                {/* 좁은 폰은 고른 뒤 그림을 접는다 — 질문 패널이 들어올 세로가 없다(실측 넘침 14px).
+                    갈아탈 길은 라벨로 남는다. */}
+                <WordCard
+                  wordId={r.id}
+                  word={r.word}
+                  showLabel
+                  hideArt={narrow && picked !== null}
+                  selected={r.id === pickedId}
+                  onPress={() => pick(r.id)}
+                  roomy={roomy}
+                  narrow={narrow}
+                  testId="pick-word"
                 />
-                )}
-                {/* 점·색 표식 없음 — 3차 지시 "동그라미 없애고 글자만"과 같은 규율. */}
-                {/* 🔴 말줄임 폐지(QA 2026-08-07 "바스락바…") — 학습 대상 낱말은 잘리면 안 된다.
-                    긴 낱말은 음절 단위로 두 줄 감싼다(카드가 몇 px 자라는 것은 아래 flex-1이 흡수). */}
-                {/* break-normal — 전역 keep-all이 한글 낱말 안 줄바꿈을 막아 "바스락바…"로 잘렸다(QA 실측). */}
-                <span className={cn("w-full break-normal text-center font-bold leading-tight", narrow ? "text-[10px]" : "text-[11px]")}>{r.word}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+              </li>
+            ))}
+          </ul>
+        </section>
 
       {/*
         고르기 전에는 **빈 자리를 그대로 둔다.** 미리 질문 하나를 띄워 두면 아이가 고르는 일이
@@ -213,6 +183,8 @@ export function ParentTalkCard({
           </p>
         </div>
       )}
+        </>}
+      />
     </div>
   );
 }

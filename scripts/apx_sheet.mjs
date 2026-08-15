@@ -1,0 +1,355 @@
+#!/usr/bin/env node
+/**
+ * 부록 대조 시트 — **4슬롯 × 4치수 = 16컷을 한 장으로** 낸다.
+ *
+ * ## 왜 이게 리포에 산다 (편집장 결정 3-A · 2026-08-15)
+ * 이 계측을 지금까지 매 세션 스크래치패드에서 새로 짜고 버렸다. 그래서 두 가지가 반복됐다:
+ *   ① 한 슬롯을 고치고 다른 세 슬롯 × 세 치수를 안 재서, 조용히 어긋난 것을 라이브에서
+ *      편집장이 먼저 봤다(2026-08-15 새벽에도 CollectedWords를 고쳤더니 슬롯 3 렌더가 바뀌었다).
+ *   ② 판정 근거가 **넘침 px·빈 띠 %** 같은 프록시였다. 어제 PR은 "빈 띠 162px→2px"로 통과했고
+ *      편집장 판정은 "기존이 낫다"였다 — 그 커밋 주석에 이미 적혀 있다:
+ *      *"지표가 배치를 대신 판정하지 못한다"*.
+ *
+ * 그래서 이 스크립트는 **점수를 매기지 않는다.** 16컷을 나란히 놓고 수치는 곁들일 뿐,
+ * "좋아졌나"는 편집장이 눈으로 판정한다. 스크립트의 일은 **볼 것을 빠짐없이 가져오는 것**이다.
+ *
+ * ## 전제
+ * - dev 서버가 떠 있어야 한다 (`npm run dev` → http://localhost:8080). `/_design`은 DEV 전용 라우트다.
+ * - headless Chrome + CDP (`ws` 없이 Node 18+ 내장 WebSocket).
+ *
+ * ## 사용
+ *   node scripts/apx_sheet.mjs                          # 지금 코드로 16컷
+ *   node scripts/apx_sheet.mjs --out /tmp/apx/after
+ *   node scripts/apx_sheet.mjs --out /tmp/apx/after --baseline /tmp/apx/before
+ *        → sheet.html이 before/after를 **나란히** 놓는다(이게 편집장 제출물이다)
+ *
+ * 대조를 만들려면 기준 커밋에서 한 번(`--out .../before`), 브랜치에서 한 번(`--out .../after
+ * --baseline .../before`) 돌린다. 같은 dev 서버를 쓰므로 그 사이 `git stash`가 필요하다.
+ */
+
+import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+
+const CHROME =
+  process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+const DEFAULT_URL = "http://localhost:8080/_design";
+const DEFAULT_OUT = "/tmp/apx-sheet";
+
+/** 하네스의 뷰포트 알약 라벨 — `DesignPreview.tsx`의 `VIEWPORTS`와 **같은 글자**여야 찾는다. */
+const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이폰 390", "좁은 폰 320"];
+/** 슬롯 알약 라벨 — `APPENDIX_SLOTS`의 제목. */
+const SLOTS = ["1. 듣고 찾기", "2. 뜻 알기", "3. 글자 쌓기", "4. 질문하기"];
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function parseArgs(argv) {
+  const out = { url: DEFAULT_URL, outDir: DEFAULT_OUT, baseline: null };
+  for (let i = 2; i < argv.length; i += 2) {
+    const k = argv[i];
+    const v = argv[i + 1];
+    if (k === "--url") out.url = v;
+    else if (k === "--out") out.outDir = v;
+    else if (k === "--baseline") out.baseline = v;
+  }
+  return out;
+}
+
+// ────────────────────────── CDP 최소 클라이언트 ──────────────────────────
+
+async function connectCdp(port) {
+  const res = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" });
+  const { webSocketDebuggerUrl } = await res.json();
+  const ws = new WebSocket(webSocketDebuggerUrl);
+  let nextId = 0;
+  const pending = new Map();
+
+  ws.addEventListener("message", (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+  });
+  await new Promise((r) => ws.addEventListener("open", r, { once: true }));
+
+  /* ⚠️ 타임아웃 필수 — CDP가 죽으면 응답이 영영 안 와 하네스가 행이 된다(2026-07-20 166s 행). */
+  const send = (method, params = {}) =>
+    new Promise((resolve_) => {
+      const id = ++nextId;
+      const timer = setTimeout(() => {
+        if (pending.has(id)) { pending.delete(id); resolve_({ result: {} }); }
+      }, 15000);
+      pending.set(id, (msg) => { clearTimeout(timer); resolve_(msg); });
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+
+  const evaluate = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    return r.result?.result?.value ?? null;
+  };
+  return { send, evaluate };
+}
+
+// ─────────────────────────── 페이지 조작 ───────────────────────────
+
+/**
+ * 알약 버튼을 라벨 **앞부분**으로 눌러 준다.
+ *
+ * ⚠️ 정확일치를 쓰면 안 된다 — 뷰포트 알약은 라벨 뒤에 치수를 덧붙여 렌더한다
+ *    ("데스크탑 1440 · 576px · 2장"). 그 꼬리는 `computeSquareFlipDims`가 만드는 값이라
+ *    스크립트가 베껴 두면 규격이 바뀔 때 조용히 0컷이 된다(실제로 첫 실행이 0컷이었다).
+ *    앞부분 일치면 라벨만 계약이고 꼬리는 자유다.
+ */
+const clickPill = (label) => `
+(() => {
+  const want = ${JSON.stringify(label)};
+  const b = [...document.querySelectorAll('button')]
+    .find((n) => (n.textContent || '').trim().startsWith(want));
+  if (!b) return false;
+  b.click();
+  return true;
+})()`;
+
+/**
+ * 부록 하네스의 액자들을 잰다.
+ *
+ * 데스크탑은 리프가 2장(무대 + 슬롯)이라 액자도 둘이다 — 둘 다 가져온다.
+ *
+ * ⚠️ **좌표계 주의.** `getBoundingClientRect`는 뷰포트 기준인데 `captureBeyondViewport`를 켠
+ *    스크린샷 clip은 **문서 기준**이다. 스크롤을 더하지 않으면 하네스가 화면 아래에 있을 때
+ *    엉뚱한 자리를 찍는다(빈 컷이 나오는데 스크립트는 성공으로 보고한다 — 가장 나쁜 실패).
+ */
+const READ_FRAMES = `
+(() => {
+  const frames = [...document.querySelectorAll('[data-testid="page-frame"]')];
+  if (frames.length === 0) return null;
+  const badges = [...document.querySelectorAll('[data-testid="fit-badge"]')].map((n) => (n.textContent || '').trim());
+  const box = frames.reduce((acc, f) => {
+    const r = f.getBoundingClientRect();
+    return {
+      x: Math.min(acc.x, r.left), y: Math.min(acc.y, r.top),
+      right: Math.max(acc.right, r.right), bottom: Math.max(acc.bottom, r.bottom),
+    };
+  }, { x: Infinity, y: Infinity, right: -Infinity, bottom: -Infinity });
+  const sx = window.scrollX, sy = window.scrollY;
+  return {
+    clip: { x: Math.max(0, box.x + sx - 8), y: Math.max(0, box.y + sy - 8),
+            width: (box.right - box.x) + 16, height: (box.bottom - box.y) + 16 },
+    badges,
+    frameCount: frames.length,
+  };
+})()`;
+
+/**
+ * 스피커 후광이 **잘리는지** 잰다 — 이 리포에서 세 번 난 사고라 시트가 매번 직접 본다.
+ *
+ * 방법: 후광 span의 시각 경계(ring + 컬러 그림자)가 조상 스크롤 상자의 안쪽 경계보다 위로
+ * 나가는지 본다. 그림자는 `getBoundingClientRect`에 안 잡히므로 **선언값에서 유도**한다.
+ *
+ * ⚠️ **Tailwind의 `ring`은 `outline`이 아니라 `box-shadow`다.** 그리고 한 요소의 box-shadow는
+ *    `ring-offset` · `ring` · 임의 그림자가 콤마로 이어진 **목록**이다. 첫 항만 읽으면 ring-offset
+ *    (0px)을 읽고 "bleed 3px"처럼 엉뚱한 값이 나온다 — 첫 실행이 실제로 그랬다. 목록을 전부
+ *    훑어 blur+spread의 최댓값을 취한다. 측정이 틀리면 "잘림 0"이라는 결론도 못 믿는다.
+ */
+const READ_CUE_CLIP = `
+(() => {
+  /** box-shadow 목록에서 상자 **밖으로** 나가는 최대 거리. spread가 없는 3값 그림자도 받는다. */
+  const shadowBleed = (v) => {
+    let worst = 0;
+    const re = /(-?[\\d.]+)px\\s+(-?[\\d.]+)px(?:\\s+([\\d.]+)px)?(?:\\s+(-?[\\d.]+)px)?/g;
+    let m;
+    while ((m = re.exec(v || '')) !== null) {
+      const blur = parseFloat(m[3] ?? '0') || 0;
+      const spread = parseFloat(m[4] ?? '0') || 0;
+      const offset = Math.max(Math.abs(parseFloat(m[1])) || 0, Math.abs(parseFloat(m[2])) || 0);
+      worst = Math.max(worst, blur + spread + offset);
+    }
+    return worst;
+  };
+  const out = [];
+  for (const glow of document.querySelectorAll('[data-testid="cue-glow"]')) {
+    const cs = getComputedStyle(glow);
+    const bleed = Math.max(parseFloat(cs.outlineWidth) || 0, shadowBleed(cs.boxShadow));
+    const gr = glow.getBoundingClientRect();
+    const top = gr.top - bleed;
+    // 가장 가까운 스크롤 조상(부록 활동은 전부 overflow-y-auto 안에 산다)
+    let p = glow.parentElement, clipper = null;
+    while (p) {
+      const s = getComputedStyle(p);
+      if (s.overflowY !== 'visible' || s.overflowX !== 'visible') { clipper = p; break; }
+      p = p.parentElement;
+    }
+    if (!clipper) { out.push({ bleed, clippedPx: 0, clipper: null }); continue; }
+    const cr = clipper.getBoundingClientRect();
+    out.push({
+      bleed: Math.round(bleed),
+      clippedPx: Math.max(0, Math.round(cr.top - top)),
+      clipper: clipper.getAttribute('data-testid') || clipper.className.slice(0, 40),
+    });
+  }
+  return out;
+})()`;
+
+/** 층 순서 — 선반이 판보다 뒤인가. 시트가 눈으로도 보여주지만 수치로도 남긴다. */
+const READ_ORDER = `
+(() => {
+  const board = document.querySelector('[data-testid="activity-board"]');
+  if (!board) return null;
+  const seq = [...board.children].map((c) => {
+    const t = c.getAttribute('data-testid');
+    if (t) return t;
+    return c.querySelector('[data-testid="speak"]') ? '도구(스피커)' : '?';
+  });
+  return seq;
+})()`;
+
+// ─────────────────────────── 실행 ───────────────────────────
+
+async function capture({ cdp, outDir }) {
+  const { send, evaluate } = cdp;
+  const cuts = [];
+
+  for (const vp of VIEWPORTS) {
+    const okVp = await evaluate(clickPill(vp));
+    if (!okVp) { console.warn(`  ⚠️ 뷰포트 알약을 못 찾았다: ${vp}`); continue; }
+    await sleep(500);
+
+    for (const slot of SLOTS) {
+      const okSlot = await evaluate(clickPill(slot));
+      if (!okSlot) { console.warn(`  ⚠️ 슬롯 알약을 못 찾았다: ${slot}`); continue; }
+      /* 이미지·폰트가 도착한 뒤에 재야 한다 — 안 그러면 "넘침 1px" 오탐이 난다(QA 2026-08-07). */
+      await sleep(900);
+
+      const frames = await evaluate(READ_FRAMES);
+      if (!frames) { console.warn(`  ⚠️ 액자를 못 찾았다: ${vp} / ${slot}`); continue; }
+
+      const file = `${vp.replace(/\s+/g, "")}--${slot.replace(/[.\s]+/g, "")}.png`;
+      const shot = await send("Page.captureScreenshot", {
+        format: "png",
+        clip: { ...frames.clip, scale: 1 },
+        captureBeyondViewport: true,
+      });
+      if (shot.result?.data) writeFileSync(join(outDir, file), Buffer.from(shot.result.data, "base64"));
+
+      cuts.push({
+        뷰포트: vp,
+        슬롯: slot,
+        파일: file,
+        맞음: frames.badges,
+        후광잘림: await evaluate(READ_CUE_CLIP),
+        층순서: await evaluate(READ_ORDER),
+      });
+      process.stdout.write(".");
+    }
+  }
+  process.stdout.write("\n");
+  return cuts;
+}
+
+/**
+ * 편집장 제출물 — 16컷을 격자로, baseline이 있으면 **한 칸에 before/after 둘**을 놓는다.
+ *
+ * HTML로 내는 이유: 이미지 라이브러리 없이 되고(리포에 없다), 그대로 아티팩트로 발행돼
+ * 편집장이 브라우저에서 확대해 볼 수 있다. 수치는 컷 아래 곁들이되 **판정은 안 한다.**
+ */
+function writeSheet({ outDir, baseline, cuts, stamp }) {
+  const rel = (dir, file) => relative(outDir, join(dir, file)) || file;
+  const cell = (c) => {
+    const bad = c.맞음.filter((b) => b.includes("넘침"));
+    const clipped = (c.후광잘림 ?? []).filter((g) => g.clippedPx > 0);
+    const order = (c.층순서 ?? []).join(" → ");
+    return `<figure>
+      <figcaption>${c.뷰포트} · ${c.슬롯}</figcaption>
+      <div class="pair">
+        ${baseline && existsSync(join(baseline, c.파일))
+          ? `<div><span class="tag">전</span><img loading="lazy" src="${rel(baseline, c.파일)}" alt=""></div>` : ""}
+        <div><span class="tag">${baseline ? "후" : "현재"}</span><img loading="lazy" src="${c.파일}" alt=""></div>
+      </div>
+      <dl>
+        <dt>맞음</dt><dd class="${bad.length ? "bad" : "ok"}">${c.맞음.join(" · ") || "—"}</dd>
+        <dt>후광</dt><dd class="${clipped.length ? "bad" : "ok"}">${
+          clipped.length ? `${clipped.length}곳 잘림(최대 ${Math.max(...clipped.map((g) => g.clippedPx))}px)` : "잘림 없음"}</dd>
+        <dt>층순서</dt><dd>${order || "—"}</dd>
+      </dl>
+    </figure>`;
+  };
+
+  const html = `<!doctype html><meta charset="utf-8">
+<title>부록 대조 시트 ${stamp}</title>
+<style>
+  :root { color-scheme: light dark; --ink:#17161c; --soft:#56525f; --ground:#f4f3f7; --card:#fff; --rule:#dcd9e3; --bad:#a33112; --ok:#146b4e; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e9e7f0; --soft:#a29eb0; --ground:#141319; --card:#1d1c25; --rule:#33313e; --bad:#f0917a; --ok:#63c9a2; } }
+  body { margin:0; padding:24px; background:var(--ground); color:var(--ink);
+         font:14px/1.5 "Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  p.lede { color:var(--soft); margin:0 0 20px; max-width:62ch; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
+  figure { margin:0; background:var(--card); border:1px solid var(--rule); border-radius:12px; padding:12px; }
+  figcaption { font-weight:700; font-size:12px; margin-bottom:8px; }
+  .pair { display:flex; gap:8px; align-items:flex-start; overflow-x:auto; }
+  .pair > div { flex:1 1 0; min-width:0; }
+  .tag { display:inline-block; font-size:10px; color:var(--soft); margin-bottom:2px; }
+  img { width:100%; height:auto; display:block; border-radius:6px; border:1px solid var(--rule); }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:2px 8px; margin:10px 0 0; font-size:11px; }
+  dt { color:var(--soft); } dd { margin:0; }
+  .bad { color:var(--bad); font-weight:700; } .ok { color:var(--ok); }
+</style>
+<h1>부록 대조 시트 · ${stamp}</h1>
+<p class="lede">4슬롯 × 4치수 = ${cuts.length}컷. 수치는 곁들인 것이고 <strong>판정은 눈으로</strong> 한다 —
+지표가 배치를 대신 판정하지 못한다(2026-08-15 실사고).</p>
+<div class="grid">${cuts.map(cell).join("\n")}</div>`;
+
+  writeFileSync(join(outDir, "sheet.html"), html);
+}
+
+async function main() {
+  const { url, outDir, baseline } = parseArgs(process.argv);
+  mkdirSync(outDir, { recursive: true });
+
+  const port = 9500 + Math.floor(process.pid % 100);
+  const chrome = spawn(CHROME, [
+    "--headless=new",
+    `--remote-debugging-port=${port}`,
+    `--user-data-dir=${join(outDir, "chrome-profile")}`,
+    "--no-first-run",
+    "--hide-scrollbars",
+    "about:blank",
+  ], { stdio: "ignore" });
+
+  let cuts = [];
+  try {
+    await sleep(2500);
+    const cdp = await connectCdp(port);
+    await cdp.send("Runtime.enable");
+    await cdp.send("Page.enable");
+    /* 시트는 **한 창**에서 뷰포트 알약만 바꾼다 — 하네스가 리프 치수를 뷰포트가 아니라
+       `computeSquareFlipDims`로 유도하므로, 창을 줄이는 대신 알약이 진짜 축이다. */
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 1600, height: 1200, deviceScaleFactor: 2, mobile: false,
+    });
+    await cdp.send("Page.navigate", { url });
+    await sleep(4000);
+    cuts = await capture({ cdp, outDir });
+  } finally {
+    chrome.kill();
+  }
+
+  const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
+  writeFileSync(join(outDir, "report.json"), JSON.stringify({ url, stamp, cuts }, null, 2));
+  writeSheet({ outDir, baseline: baseline && resolve(baseline), cuts, stamp });
+
+  // ── 사람이 읽을 요약. ⚠️ 점수를 매기지 않는다.
+  console.log(`\n부록 대조 시트 — ${cuts.length}컷\n`);
+  for (const c of cuts) {
+    const bad = c.맞음.filter((b) => b.includes("넘침"));
+    const clipped = (c.후광잘림 ?? []).filter((g) => g.clippedPx > 0);
+    const flags = [
+      bad.length ? `⚠️ ${bad.join(" · ")}` : null,
+      clipped.length ? `⚠️ 후광 ${Math.max(...clipped.map((g) => g.clippedPx))}px 잘림` : null,
+    ].filter(Boolean);
+    console.log(`  ${c.뷰포트.padEnd(12)} ${c.슬롯.padEnd(12)} ${flags.length ? flags.join(" / ") : "ok"}`);
+    if (c.층순서) console.log(`${" ".repeat(28)}층: ${c.층순서.join(" → ")}`);
+  }
+  console.log(`\n시트: ${join(outDir, "sheet.html")}`);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

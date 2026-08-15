@@ -115,16 +115,31 @@ test('폰에서도 고른 낱말의 뜻이 보인다', () => {
  *       `appendixSizing.ts` ② 줄). 정사각이라는 계약은 그대로이고, 그것을 만드는 방법이
  *       "폭을 따라간다"에서 "가로·세로를 같은 값으로 못 박는다"로 바뀌었다.
  */
+/*
+ * ⚠️ 이 테스트는 **계약**(정사각 · 납작 금지)에 묶고 **방법**에는 안 묶는다.
+ *    정사각을 만드는 방법이 세 번 바뀌었다: `aspect-square w-full`(칸 폭이 크기를 정한다) →
+ *    체계 상수 `h-14 w-14`(2026-08-14) → 다시 `aspect-square w-full`(2026-08-15 · 결정 2-A로
+ *    이 자리가 "줄"이 아니라 **보기 카드**가 되면서). 방법을 정규식으로 박아 두면 계약이
+ *    지켜지는데도 테스트가 깨진다 — 실제로 매번 깨졌다.
+ */
 test('낱말을 골라도 카드 그림이 납작해지지 않는다 — 정사각 유지', () => {
   const { container } = render(<ParentTalkCard {...P({ roomy: false })} />);
   pick(container, 0);
-  for (const img of container.querySelectorAll('[data-testid="pick-word"] img')) {
+  const imgs = [...container.querySelectorAll('[data-testid="pick-word"] img')];
+  expect(imgs.length).toBeGreaterThan(0);
+  for (const img of imgs) {
     const cls = img.className;
     const [, h] = cls.match(/\bh-(\d+)\b/) ?? [];
     const [, w] = cls.match(/\bw-(\d+)\b/) ?? [];
-    expect(h).toBeDefined();
-    expect(w).toBe(h);            // 정사각
-    expect(Number(h)).toBeGreaterThan(7); // 28px 띠(h-7)로 눌리지 않는다
+    if (h !== undefined) {
+      // 치수를 직접 박는 방법 — 가로·세로가 같아야 하고 28px 띠(h-7)로 눌리면 안 된다.
+      expect(w).toBe(h);
+      expect(Number(h)).toBeGreaterThan(7);
+    } else {
+      // 칸 폭이 크기를 정하는 방법 — 비율로 정사각을 못 박는다.
+      expect(cls).toMatch(/\baspect-square\b/);
+      expect(cls).toMatch(/\bw-full\b/);
+    }
   }
 });
 

@@ -284,6 +284,34 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 `src/components/RotateHintOverlay.tsx` — 세로 폰 진입 시 "폰을 옆으로 눕히면 동화책이 커져요!" 반투명 레이어(`bg-foreground/60 backdrop-blur-sm`) + 폰 회전 글리프(`rotate-hint` keyframe, `motion-reduce:animate-none`). 노출 = `(orientation: portrait) and (max-width: 767px) and (pointer: coarse)`. 해제 = 탭 아무 곳/"이대로 볼래요"/회전 감지 → sessionStorage `lt-rotate-hint-dismissed`, 세션 1회. 장착 = **PreviewStory 전용**.
 
+### 7.14 부록 활동 3층 문법 **[신설 · 2026-08-15]** (`src/components/appendix/kit/`)
+
+> **왜 여기 적히나**: 이 순서는 문서 어디에도 없었고 **커밋 메시지 본문**에만 산문으로 있었다.
+> 그래서 매 세션 커밋 고고학으로 규칙을 복원했고, 치수마다 다른 순서가 코드에 박혔다
+> (선반이 데스크탑은 카드 위·세로 폰은 카드 아래 — 슬롯 1·2·3 모두). 지난 30일 부록 커밋
+> 159건 중 재작업 37건의 실체다. **한 사실 = 한 곳** 규칙에 따라 여기가 그 한 곳이다.
+
+**한 활동 = 세 층, 순서 고정: ① 도구 → ② 판 → ③ 선반.** 활동은 *무엇을* 넣을지만 정하고
+*어디에·얼마나 떨어져*는 못 정한다 — `ActivityBoard`가 강제한다. 층이 비는 것은 정상이다
+(슬롯 4는 도구·선반이 없다).
+
+| 층 | 무엇 | 부품 | 규칙 |
+|---|---|---|---|
+| ① 도구 | 먼저 눌러야 하는 것 | `CueButton` | 후광 여유를 **스스로** 들고 온다(`CUE_GLOW_BLEED_PX`). `emphasis=secondary`는 소리가 둘째 단서인 활동(슬롯 3) |
+| ② 판 | 고르고 쌓는 곳 | `WordCard` 외 | `flex-1` — 남는 세로를 **여기 한 곳**에 모은다(흩으면 "비어 보인다"가 된다) |
+| ③ 선반 | 쌓인 것 | `CollectedWords` | `shrink` — 세로가 모자라면 가장 먼저 양보한다(놀이판은 못 줄인다) |
+
+- **좌우 축은 한 값**(`px-1`) — 세 층이 같은 세로선에 선다. 층마다 제 여백을 정하던 것이 두 띠가
+  20px 어긋나던 원인이었다. `px-1`은 장식 여유이기도 하다(링 2px + 흔들림 ±2deg 회전).
+- **상자 밖에 그리는 것은 여유를 같이 들고 온다.** 부록 활동은 전부 `overflow-y-auto` 안에 살아서
+  ring·컬러 그림자·회전이 여유 없이는 깎인다 — 같은 사고 3회(`fc484835` · `8a1981d2` · `#1218`).
+- **낱말 카드는 한 문법**(`WordCard`) — 보기 카드와 슬롯 4의 다섯이 같은 물건이다(편집장 결정 2-A).
+  칸 폭이 곧 그림 크기라 이 자리엔 px 상수가 **없다**(`appendixSizing.ts` ③).
+- **판정은 눈으로**: `node scripts/apx_sheet.mjs --out <after> --baseline <before>` → 4슬롯 × 4치수
+  16컷 대조 시트. 넘침 px·빈 띠 %는 곁들이는 수치일 뿐 판정 기준이 아니다(2026-08-15 실사고:
+  "빈 띠 162→2px" 개선안이 편집장 판정 "기존이 낫다"로 반려됐다).
+- 회귀는 `kit/appendixKit.test.tsx`가 잡는다 — 순서·후광 여유·단일 원본(스피커를 손으로 그리면 붉어진다).
+
 ---
 
 ## 8. 화면별 스펙 (전체 흐름)
