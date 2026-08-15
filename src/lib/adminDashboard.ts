@@ -344,6 +344,20 @@ export const STAGE_LABEL: Record<string, string> = {
   budget_img_70: '그림 예산 70%',
   budget_img_90: '그림 예산 90%',
   budget_img_100: '그림 예산 100%',
+  /**
+   * [2026-08-15] 예상 밖 실패의 **종류**. 위 `err_*`가 "어디서"라면 이쪽은 "왜"다.
+   *
+   * 라벨을 **원인이 아니라 조치로** 읽히게 쓴다 — 이 화면을 보는 사람은 비개발자이고,
+   * 알고 싶은 것은 `crash_chunk`가 무슨 뜻인지가 아니라 **"내가 뭘 해야 하나"**다.
+   * (라벨이 없으면 `stageLabel`이 원문을 그대로 흘려 snake_case가 화면에 뜬다.)
+   */
+  crash_render: '화면이 죽음(우리 버그)',
+  crash_chunk: '배포가 사용 중 세션을 깸',
+  crash_network: '사용자 인터넷 끊김',
+  crash_timeout: '너무 오래 걸려 끊김',
+  crash_congestion: '혼잡 — 한도 도달',
+  crash_server: '서버 5xx(우리 잘못)',
+  crash_unknown: '정체 불명 — 조사 필요',
 };
 
 export const stageLabel = (stage: string) => STAGE_LABEL[stage] ?? stage;

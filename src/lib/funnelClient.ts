@@ -183,7 +183,22 @@ export type ClientFunnelStage =
   | 'lat_library_vslow'
   | 'lat_preview_fast'
   | 'lat_preview_slow'
-  | 'lat_preview_vslow';
+  | 'lat_preview_vslow'
+  /**
+   * [크래시 종류 2026-08-15] **예상 밖** 실패가 무엇이었는지. 근거·축 구분·PII 계약은
+   * 서버 화이트리스트(`_shared/clientFunnelStages.ts`)의 같은 블록 주석이 원본이다.
+   *
+   * 한 줄 요약: `error_shown`은 "실패를 봤다"만 세고 **무엇이 깨졌는지는 안 센다** —
+   * 실측에서 13건 중 10건이 정체 불명이었다. 이 축이 그 10건에 이름을 붙인다.
+   * 판정 규칙 = `errorInWorld.failureKind`(아이 문구와 같은 정규식 한 벌).
+   */
+  | 'crash_render'
+  | 'crash_chunk'
+  | 'crash_network'
+  | 'crash_timeout'
+  | 'crash_congestion'
+  | 'crash_server'
+  | 'crash_unknown';
 
 const SENT_KEY_PREFIX = 'funnel_sent_';
 

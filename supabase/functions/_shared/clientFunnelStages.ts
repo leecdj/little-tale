@@ -209,6 +209,45 @@ export const CLIENT_FUNNEL_STAGES = [
   "lat_preview_fast",
   "lat_preview_slow",
   "lat_preview_vslow",
+  /**
+   * [크래시 종류 2026-08-15 · OBS-P0-003] **예상 밖** 실패가 무엇이었는지.
+   *
+   * 왜 필요한가: 실측에서 실패를 본 세션이 13건인데 종류가 붙은 것은 3건뿐이었다
+   * (`error_shown 13` vs `err_login·err_image·err_book` 각 1). **10건은 정체 불명**이고,
+   * 그 비율은 런칭 규모에서 그대로 곱해진다 — 첫 사고 때 "무엇이 깨졌나"를 답할 수단이 없다.
+   *
+   * 위 `err_*`와 **축이 다르다**:
+   *   `err_login`·`err_payment`·`err_image`·`err_book` = **우리가 예상한 도메인 실패**(어디서)
+   *   `crash_*`                                        = **예상 밖 실패의 종류**(왜)
+   * 그래서 접두사를 갈랐다 — 읽는 사람이 두 축을 한 목록에서 구분할 수 있게 하려는 것이다.
+   *
+   * ⚠️ 초판 주석은 "섞으면 `alertPolicy`의 심각도 규칙이 의도치 않게 걸린다"고 적었는데
+   *    **사실이 아니다**(검수 지적). `severityOf`는 접두사가 아니라 `CRITICAL_STAGES`·
+   *    `WARNING_STAGES` **배열의 정확한 멤버십**으로 판정한다 — 이름을 `err_render`로 지었어도
+   *    배열에 없으면 그냥 info다. 접두사를 가른 이유는 위험 회피가 아니라 **가독성**이다.
+   *
+   * 심각도는 지금 전부 `info`다(경보 없음). 기준선이 0이라 임계를 걸면 늑대가 되기 때문이고,
+   * **승격 조건은 migration `20260815150000` 주석에 못박아 뒀다**(주간 3세션 또는 런칭 첫 주 후).
+   *
+   * 판정 규칙의 원본은 `src/lib/errorInWorld.ts`의 `failureKind`이고, 아이 문구
+   * (`toChildSafeMessage`)와 **같은 정규식 한 벌**을 본다(두 벌이면 어긋난다).
+   *
+   * 🔴 `crash_chunk`가 따로 있는 이유: 청크 로드 실패 메시지에 "Failed to fetch"가 들어 있어
+   *    지금까지 network와 한 칸에 섞였다. **배포가 나가 옛 탭이 깨진 것**과 **아이 회선이
+   *    끊긴 것**은 처방이 정반대다(전자는 우리 배포 타이밍, 후자는 사용자 환경).
+   *
+   * PII 0 계약은 그대로다 — 실리는 것은 종류 이름뿐이고 메시지·스택·URL은 절대 안 나간다.
+   *
+   * ⚠️ 이 목록 · `src/lib/funnelClient.ts`의 `ClientFunnelStage` · `errorInWorld.FailureKind`
+   *    셋은 **한 벌**이다(`_shared/crashKindWiring.test.ts`가 잠근다).
+   */
+  "crash_render",
+  "crash_chunk",
+  "crash_network",
+  "crash_timeout",
+  "crash_congestion",
+  "crash_server",
+  "crash_unknown",
 ] as const;
 
 export type ClientFunnelStage = (typeof CLIENT_FUNNEL_STAGES)[number];
