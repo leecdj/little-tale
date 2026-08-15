@@ -65,9 +65,21 @@ export function ActivityBoard({ tool, board, shelf, roomy, narrow, className }: 
              내용보다 작아지지 못해, 넘칠 때 스크롤 대신 페이지 밖으로 밀려 나간다. */}
       <div data-testid="activity-play" className="flex min-h-0 flex-1 flex-col">{board}</div>
       {shelf && (
-        /* ⚠️ `shrink` 유지 — 짧은 페이지(작은 창 실측 362×434)에서 고정 높이 선반이 활동 칸을
-              41px 뚫은 적이 있다. 세로가 모자랄 때 가장 먼저 양보해야 하는 것이 이 줄이다. */
-        <div data-testid="activity-shelf" className="min-h-0 shrink">{shelf}</div>
+        /*
+          🔴 **자리를 먼저 요구하고(`basis`) 모자라면 양보한다(`shrink`)** — 둘 다 있어야 한다.
+             `shrink`만 두면 선반이 제 높이를 주장하지 못해 **콘텐츠 최소치로 붕괴한다**:
+             2026-08-15 실측에서 56px 칸이 28px 원 다섯으로 쪼그라들었고(편집장이 2026-08-14에
+             "왜 원형으로 조그맣게"로 이미 한 번 잡은 그 증상), 세로 폰에서는 붕괴한 선반이
+             넘친 카드와 **겹쳐** 그려졌다.
+          ⚠️ 이 회귀를 **테스트 156개와 "넘침 0" 지표가 전부 통과시켰다** — 넘침은 *삐져나감*만
+             보고 *쪼그라듦*은 못 본다. 그래서 `apx_sheet.mjs`가 이제 선반 칸 높이도 잰다.
+          ⚠️ `shrink`는 그대로 유지 — 짧은 페이지(작은 창 실측 362×434)에서 고정 높이 선반이
+             활동 칸을 41px 뚫은 적이 있다. 세로가 모자랄 때 가장 먼저 양보하는 층이 여기다.
+          치수는 `appendixSizing.ts` ②("줄" — 56px · 좁은 페이지 32px)와 짝이다.
+        */
+        <div data-testid="activity-shelf" className={cn("min-h-0 shrink", narrow ? "basis-8" : "basis-14")}>
+          {shelf}
+        </div>
       )}
     </div>
   );
