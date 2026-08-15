@@ -1,7 +1,6 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy, type ComponentType } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { CartProvider } from "@/contexts/CartContext";
@@ -182,7 +181,30 @@ const StoryStudioRoute = () => {
   );
 };
 
-const queryClient = new QueryClient();
+/**
+ * 🔴 여기 `const queryClient = new QueryClient()`와 `<QueryClientProvider>`가 있었다
+ * — 2026-08-15 제거.
+ *
+ * 스캐폴딩이 깔아 둔 배선인데 **`useQuery`·`useMutation` 호출이 리포 전체에 0건**이었다
+ * (producer만 있고 consumer가 없는 자리 — CLAUDE.md가 orphan이라 부르는 것).
+ * 그 상태로 엔트리 번들에서 **brotli 6,581 B**를 먹고 있었다. 쓰지 않는 코드가 첫 진입
+ * 비용을 내고 있었던 셈이다. 빌드 A/B 실측(`npm install` 왕복을 포함한 깨끗한 전/후,
+ * brotli quality 11 · 독립 검수에서 동일 재현):
+ *     raw     867,268 B → 840,369 B   (−26,899)
+ *     brotli  223,059 B → 216,478 B   (− 6,581)
+ *
+ * ## 왜 "쓰기"가 아니라 "빼기"인가 (편집장 판정 2026-08-15)
+ * 원안은 책장 두 조회를 `useQuery`로 옮겨 **재방문 스켈레톤**을 없애는 것이었다.
+ * 재본 결과 그 증상은 왕복 185ms(p90 452ms) + gzip 31 KB로, PR#1216이 페이로드를
+ * 이미 절반으로 줄인 뒤라 체감이 0.2~0.6초짜리 깜빡임이다. 반면 `MyLibrary`는
+ * 이 리포에서 회귀 이력이 가장 두꺼운 파일이고(가짜 빈 상태·스켈레톤 2배·삭제 후
+ * 카드 잔존·입고 연출 소멸), 캐시 도입은 "오래된 목록을 보여준다"는 뜻이라 **그 네
+ * 결함과 같은 계열의 위험**을 새로 만든다. 런칭 창을 앞두고 그 교환은 맞지 않는다.
+ *
+ * 대신 판단 근거를 먼저 세웠다 — 지연 SLI(`lat_library_*`, PR#1213)가 재방문 지연이
+ * 실사용자에게 실제로 문제인지 알려준다. **데이터가 필요하다고 하면 그때 의도적으로
+ * 다시 넣는다**(이 주석이 그 복구 지점이다). 지금은 안 쓰는 무게만 내려놓는다.
+ */
 
 /**
  * 앱 루트에서 한 번만 도는 인증 부수효과들.
@@ -208,7 +230,6 @@ const App = () => (
   // React 트리가 통째로 언마운트되어 아이가 **흰 화면**을 본다(돌아갈 길 없음).
   // 기존 boundary는 GameErrorBoundary(게임 오버레이 전용) 하나뿐이었다.
   <AppErrorBoundary>
-  <QueryClientProvider client={queryClient}>
     <CartProvider>
       <TooltipProvider>
         <MotionProvider>
@@ -326,7 +347,6 @@ const App = () => (
         </MotionProvider>
       </TooltipProvider>
     </CartProvider>
-  </QueryClientProvider>
   </AppErrorBoundary>
 );
 
