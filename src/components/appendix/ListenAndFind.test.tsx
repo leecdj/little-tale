@@ -549,3 +549,64 @@ test('그림을 직접 탭하면 그때는 크게 열린다 — 확대 기능 �
   fireEvent.click(container.querySelector('[data-testid="solved-word-art"] button')!);
   expect(document.querySelector('[data-testid="word-art-overlay"]')).toBeTruthy();
 });
+
+/**
+ * 🔴 **첫 동작 유도 — 지워진 안내문을 형태가 대신한다**(편집장 지시 2026-08-15).
+ *
+ * 2026-08-14에 네 슬롯의 안내 줄이 일괄 폐지되면서 "여기서 뭘 하는가"를 말하는 것이 화면에
+ * 0개가 됐다. 되살린 것은 글이 아니라 **순서**다: 안 눌렀으면 스피커만 링을 두르고 카드는
+ * 두께가 없다가, 누르면 링이 꺼지고 카드에 두께가 돋는다.
+ *
+ * 이 셋을 잠그는 이유 = `setCued` 호출 하나가 리팩터에서 빠져도 **타입도 기존 테스트도 안 걸린다**
+ * (reviewer 지적 2026-08-15). 조용히 죽는 계약이라 여기서 못 박는다.
+ */
+const THICK = /shadow-\[0_3px_0_0/;
+/** 후광은 버튼 **본체**가 아니라 형제 span이다 — 본체를 흐리면 비활성으로 읽혀 2026-08-06에
+    걷어냈던 그 결함이 된다. 그래서 존재 여부를 span으로 잰다. */
+const glow = (c: HTMLElement) => c.querySelector('[data-testid="cue-glow"]');
+
+test('첫 동작 유도: 안 눌렀으면 스피커가 빛나고, 카드엔 두께가 없다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  expect(glow(container)).toBeTruthy();
+  expect(cards(container)[0].className).not.toMatch(THICK);
+});
+
+/** 반짝임은 **투명도만** 움직인다 — scale/translate는 늘어나지 않는 종이에서 넘침이 된다.
+    이 계약이 깨지면 브라우저에서만 잡히므로(타입도 렌더도 통과한다) 여기서 못 박는다. */
+test('첫 동작 유도: 후광은 본체를 건드리지 않고 변형도 쓰지 않는다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  const g = glow(container)!;
+  expect(g.className).toContain('ww-cue-glow');
+  expect(g.className).toContain('absolute');
+  expect(g.className).not.toMatch(/scale-|translate-|animate-pulse/);
+  // 버튼 본체에는 애니메이션이 없다 — 아이콘 대비가 항상 100%여야 한다
+  expect(container.querySelector('[data-testid="speak"]')!.className).not.toMatch(/animate-|ww-cue-glow/);
+});
+
+test('첫 동작 유도: 스피커를 누르면 빛이 꺼지고 카드에 두께가 돋는다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  fireEvent.click(container.querySelector('[data-testid="speak"]')!);
+  expect(glow(container)).toBeNull();
+  expect(cards(container)[0].className).toMatch(THICK);
+});
+
+/** 막다른 길 금지 — 스피커를 건너뛰고 카드를 먼저 눌러도 화면이 반쯤 잠든 채로 남지 않는다.
+    (오답 카드 탭 = 그 낱말 읽어주기는 글 못 읽는 4세의 정규 경로다 — 막으면 안 된다.) */
+test('첫 동작 유도: 카드를 먼저 눌러도 화면이 깨어난다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  expect(cards(container).some((c) => (c as HTMLButtonElement).disabled)).toBe(false);
+  pickText(container, '둥지'); // 오답 — solved가 아니라 화면이 그대로 남는다
+  expect(glow(container)).toBeNull();
+  expect(cards(container)[0].className).toMatch(THICK);
+});
+
+/** 문항이 바뀌면 다시 스피커부터다 — 단서를 안 듣고는 고를 수가 없으니 규칙 그 자체다. */
+test('첫 동작 유도: 다음 문항으로 넘어가면 링이 되살아난다', () => {
+  const { container, getByTestId } = render(<ListenAndFind questions={QS} />);
+  fireEvent.click(getByTestId('speak'));
+  expect(glow(container)).toBeNull();
+  pickText(container, '시냇물');                 // 정답
+  fireEvent.click(getByTestId('next-question')); // 2번 낱말로
+  expect(glow(container)).toBeTruthy();
+  expect(cards(container)[0].className).not.toMatch(THICK);
+});

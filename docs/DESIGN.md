@@ -169,6 +169,7 @@
 | `breathe` | `scale 1→1.04` + translateY -1px | 4.2s 무한 | **활성** 아바타 숨쉬기 — TypingIndicator·마지막 AI 메시지만(opt-in, 스크롤백 동시 맥동 금지) |
 | `ww-card-nudge` *(index.css)* | translateY/rotate 미세 워블 | 0.9s **1회** | 카드 8~10s 무입력 넛지 — 반복 금지, shimmer(anticipateGame) 세트 제외 |
 | `ww-stage-mote` *(index.css)* | 상승 + 페이드(가시 구간 45%) | 16~19s 무한, 딜레이 분산 | 무대 빛입자 — 동시 가시 평균 1개(극저빈도), reduced-motion=컨테이너 숨김 |
+| `ww-cue-glow` *(index.css)* | **opacity만** 0.4↔1 (변형 없음) | 1.5s 무한 | **부록 낱말놀이 스피커** — "이걸 눌러야 시작된다"(편집장 2026-08-15). 버튼 **본체가 아니라 형제 span의 후광**만 숨쉰다 — 본체를 흐리면 비활성으로 읽히고, 그게 2026-08-06에 `animate-pulse`가 폐기된 사유다. 누르면 사라진다(`cued`). reduced-motion = 정지하되 후광은 남는다 |
 | `write-in` | `clip-path inset(0 100% 0 0)→inset(0)` | 0.8s **linear** 1회 | **표지 바이라인**("○○ 지음") — 이름이 왼쪽부터 쓰여진다. `draw-in`의 가로 형제 |
 | `develop-in` | opacity 0→1 + `scale 1.03→1` | 0.5s 1회 | **삽화 도착**(뷰어 페이지 이미지) — 자리표시가 그림으로 바뀌는 순간 |
 

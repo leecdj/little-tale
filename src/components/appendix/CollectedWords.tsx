@@ -68,15 +68,20 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, flui
          선반 x=195). 같은 세로선을 공유해야 두 덩어리가 한 판으로 읽힌다.
          ⚠️ 가로 폰(dense)은 줄이 짧아 벌리면 헐거우므로 종전대로 모은다. */
       /*
-        🔴 **데스크탑은 종전 그대로다**(편집장 지시 2026-08-14 밤 "데스크탑은 안 바꿔도 돼,
-           기존 유지해"). 아래 flex 배치·`justify-between`·사각 빈칸은 전부 **세로 폰의
-           "안 이뻐" 판정에 대한 처방**이었는데, 내가 그것을 전 화면으로 넓혔다 —
-           지시받지 않은 확장이었다. 폰(`dense`·`fluid`)에만 남기고 넓은 페이지는 격자로 되돌린다.
+        🔴 **데스크탑도 폰과 같은 사각 5칸이다**(편집장 결정 Q2-A · 2026-08-15).
+
+        2026-08-14 밤의 "데스크탑은 안 바꿔도 돼"를 **명시적으로 뒤집는 결정**이다. 그때 되돌린
+        격자가 데스크탑에 만든 그림은 이랬다(브라우저 실측 2026-08-15): 526px 폭에 **지금 찾는
+        한 칸만 72px 색 상자**이고 나머지 넷은 아래 8px 점이라, 화면에는 "빈 분홍 상자 하나 +
+        먼지 넷"으로 보였다. 이 줄이 활동의 유일한 진행 표시인데 **다섯 자리가 있다는 것 자체를
+        말하지 못했다.** 폰이 이미 푼 답(같은 사각형 다섯 · 채움 강도로만 상태)을 그대로 쓴다 —
+        한 제품에 진행 표시 문법이 둘일 이유가 없다.
       */
       className={cn(
-        dense || fluid
-          ? cn("flex items-center", fluid ? "h-full min-h-0" : "shrink-0", dense ? "justify-center gap-2" : "justify-between")
-          : "grid shrink-0 grid-cols-5 items-center gap-1.5",
+        "flex items-center",
+        fluid ? "h-full min-h-0" : "shrink-0",
+        /* 가로 폰만 모은다 — 줄이 짧아 벌리면 헐겁다(종전 규율 유지). */
+        dense ? "justify-center gap-2" : "justify-between",
         className,
       )}
     >
@@ -98,8 +103,10 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, flui
                  `rounded-xl`(12px)은 32px 물건에서 반경이 변의 38%라 **사각형이 아니라 동글이**로
                  읽힌다. 8px면 같은 크기에서 카드로 읽힌다 — 아래 보기 카드와 같은 언어다. */
               "relative overflow-hidden transition-all duration-300 ease-out",
-              /* 반경도 폰만 낮춘다 — 데스크탑은 칸이 커서 `rounded-xl`이 동글이로 안 읽힌다(원복). */
-              dense || fluid ? "rounded-lg" : "rounded-xl",
+              /* 반경도 한 값이다 — 칸이 56px로 통일됐으니 데스크탑만 12px일 이유가 없다.
+                 8px면 이 크기에서 카드로 읽히고, 아래 보기 카드(`rounded-xl`)보다 덜 둥글어
+                 "놀이판이 아니라 선반"이라는 서열도 함께 선다. */
+              "rounded-lg",
               /*
                 🔴 **납작 모드도 정사각이다**(편집장 보고 2026-08-14 · 실측). 종전 `h-8`은 높이만
                    정하고 폭은 격자 칸(67px)을 다 먹어 **2.09:1 가로 상자**가 됐는데, 낱말 그림은
@@ -113,10 +120,12 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, flui
                  🔴 `fluid`면 **줄어들 수 있다**(2026-08-14 밤 · 넘침 사고): 56px을 상한으로만 쓰고
                     실제 높이는 줄이 받은 만큼이다. 고정 56은 짧은 페이지(작은 창)에서 41px을
                     뚫었다 — 세로는 페이지마다 다른데 숫자만 고정이면 언젠가 반드시 넘친다. */
+              /* 🔴 데스크탑도 **체계의 "줄" 치수**를 쓴다(2026-08-15). 종전 `aspect-square`는
+                 격자 칸 폭(≈100px)이 크기를 정하게 둔 것이라, 같은 물건(아이의 낱말 그림 한 장)이
+                 데스크탑에서만 슬롯 4 낱말 카드(56px)의 두 배가 됐다 — `appendixSizing.ts`가
+                 막으려던 바로 그 어긋남이다. */
               fluid ? "h-full w-auto max-h-14 min-h-[1.75rem] aspect-square"
-                : dense ? wordArtRow({ narrow: true })
-                /* 데스크탑 원복 — 칸 폭이 크기를 정한다(격자 한 칸 ≈72px). 숫자를 박지 않는다. */
-                : "aspect-square",
+                : wordArtRow({ narrow: dense }),
               /*
                 🔴 **다섯이 한 언어로 선다**(편집장 판정 2026-08-14 저녁 "안 이뻐" · 아침 발견 3-3의 조정).
 
@@ -132,8 +141,6 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, flui
                 ⚠️ 상자 크기는 상태와 무관하게 고정 — 채워질 때 줄 높이가 바뀌면 그게 곧 페이지 넘침이다.
               */
               (isSolved || isTarget) && "border border-black/[0.12]",
-              /* 데스크탑 원복 — 빈 자리는 점 하나로 물러난다(아침 발견 3-3). 폰만 사각형이다. */
-              !dense && !fluid && !isSolved && !isTarget && "grid place-items-center",
               /* 🔴 **숨쉬기(맥동)를 뺐다**(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
                  전부 제거). 지금 찾는 자리는 **정지한 옅은 색 채움**으로만 말한다(아래 style). */
             )}
@@ -142,13 +149,15 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, flui
                 ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
                 : isSolved
                   ? "hsl(var(--card))"
-                  : dense || fluid ? "hsl(var(--muted) / .4)" : "transparent",
+                  /* 🔴 빈 자리 채움 `.4` → **`.85`**(2026-08-15 · 브라우저 실측).
+                     `--muted`는 명도 94%라 40%로 흰 종이(`--paper` 98%) 위에 얹으면 남는 차이가
+                     1.6%p뿐이다 — 데스크탑 촬영에서 빈 칸 넷이 **눈에 안 보였다**. 다섯 자리가
+                     있다는 것을 말하는 게 이 줄의 유일한 일인데 넷이 사라지면 일을 못 한 것이다.
+                     .85면 종이와 뚜렷이 갈리면서도 그림이 든 칸(흰 카드 + 헤어라인)보다 어두워
+                     "아직 빈 곳"이라는 서열이 그대로 선다. */
+                  : "hsl(var(--muted) / .85)",
             }}
           >
-            {!dense && !fluid && !isSolved && !isTarget && (
-              /* 데스크탑 빈 자리 — 점 하나(원복). */
-              <span aria-hidden className="h-2 w-2 rounded-full bg-muted-foreground/30" />
-            )}
             {isSolved && (
               <img
                 src={wordArtSrc(w.id)}
