@@ -38,14 +38,14 @@ const DEFAULT_URL = "http://localhost:8080/_design";
 const DEFAULT_OUT = "/tmp/apx-sheet";
 
 /** 하네스의 뷰포트 알약 라벨 — `DesignPreview.tsx`의 `VIEWPORTS`와 **같은 글자**여야 찾는다. */
-const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이폰 390", "크게 보기 390", "좁은 폰 320"];
+const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이폰 390", "크게 보기 390", "짧은 창 390", "좁은 폰 320"];
 /** 슬롯 알약 라벨 — `APPENDIX_SLOTS`의 제목. */
 const SLOTS = ["1. 듣고 찾기", "2. 뜻 알기", "3. 글자 쌓기", "4. 질문하기"];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function parseArgs(argv) {
-  const out = { url: DEFAULT_URL, outDir: DEFAULT_OUT, baseline: null, renderOnly: false };
+  const out = { url: DEFAULT_URL, outDir: DEFAULT_OUT, baseline: null, renderOnly: false, theme: null, bg: null, branch: null };
   for (let i = 2; i < argv.length; i += 2) {
     const k = argv[i];
     const v = argv[i + 1];
@@ -54,6 +54,11 @@ function parseArgs(argv) {
     else if (k === "--baseline") out.baseline = v;
     /* 재촬영 없이 시트만 다시 그린다 — 템플릿을 고쳤을 때 몇 분짜리 캡처를 되풀이하지 않는다. */
     else if (k === "--render-only") { out.renderOnly = true; i -= 1; }
+    /* 테마·배경·분기를 고른다 — **최악 케이스를 겨냥해 찍기 위해서**다. 기본 조합만 찍으면
+       긴 낱말(5글자+)이 안 뽑혀 라벨 잘림을 영영 못 본다(48조합 중 6개 = 13%에만 나온다). */
+    else if (k === "--theme") out.theme = v;
+    else if (k === "--bg") out.bg = v;
+    else if (k === "--branch") out.branch = v;
   }
   return out;
 }
@@ -138,6 +143,8 @@ const READ_FRAMES = `
             width: (box.right - box.x) + 16, height: (box.bottom - box.y) + 16 },
     badges,
     frameCount: frames.length,
+    /* 판정 기준을 코드와 같은 축에서 뽑기 위해 리프 한 변을 같이 낸다(아래 shelfExpected). */
+    leafW: Math.round(frames[0].getBoundingClientRect().width),
   };
 })()`;
 
@@ -236,6 +243,30 @@ const READ_OVERLAP = `
   return hits;
 })()`;
 
+/**
+ * **글자 잘림** — 라벨이 제 칸을 넘어 말없이 깎이는가.
+ *
+ * 🔴 왜 네 번째 축이 필요한가(검수 FAIL 2026-08-16): 앞의 세 축(넘침·붕괴·겹침)은 전부
+ *    **프레임/층 단위**다. 그래서 카드 **안**에서 글자가 잘리는 것은 원리상 못 잡았고,
+ *    실제로 놓쳤다 — `WordCard`가 "잘리지 않게 구조적으로"를 표방하면서 5·6글자 낱말을
+ *    조용히 깎고 있었는데 20컷 전부 `ok`였다. 지표가 못 보는 곳에서 결함이 산다.
+ *
+ * `scrollWidth > clientWidth`가 곧 "들어갈 자리보다 글자가 길다"이다. `overflow-hidden`이
+ * 말줄임 없이 자르므로 화면에는 **아무 표시 없이** 글자만 사라진다(가장 나쁜 실패 모양).
+ */
+const READ_TEXT_CLIP = `
+(() => {
+  const out = [];
+  const sel = '[data-testid="choice-card"] span, [data-testid="pick-word"] span, [data-testid="stack-hole"], [data-testid="stack-piece"]';
+  for (const el of document.querySelectorAll(sel)) {
+    const t = (el.textContent || '').trim();
+    if (!t) continue;
+    const over = Math.round(el.scrollWidth - el.clientWidth);
+    if (over > 1) out.push({ 글자: t, 길이: [...t].length, 넘친폭: over, 폰트: getComputedStyle(el).fontSize });
+  }
+  return out;
+})()`;
+
 /** 층 순서 — 선반이 판보다 뒤인가. 시트가 눈으로도 보여주지만 수치로도 남긴다. */
 const READ_ORDER = `
 (() => {
@@ -251,9 +282,33 @@ const READ_ORDER = `
 
 // ─────────────────────────── 실행 ───────────────────────────
 
-async function capture({ cdp, outDir }) {
+
+/**
+ * 선반 칸이 그 치수에서 **원래 얼마여야 하는가** — `appendixSizing.ts` ②와 같은 축을 쓴다.
+ *
+ * 🔴 종전엔 뷰포트 **이름에 "320"이 들어 있나**로 갈랐다(2026-08-16 오탐). 짧은 창(리프 296px)을
+ *    새로 넣자 이름에 320이 없다는 이유로 정상 32px을 "붕괴"로 붉혔다 — 판정 기준이 코드와 다른
+ *    축을 쓰면 지표가 거짓말을 한다(오늘 하네스에서 겪은 것과 같은 종류). 리프 폭에서 유도한다.
+ * 하한은 기대값의 75% — 정확히 요구하면 `shrink`가 정상 작동한 경우까지 붉는다.
+ */
+function shelfExpected(leafW) {
+  if (leafW >= 480) return 80;   // roomy
+  if (leafW < 340) return 32;    // narrow
+  return 56;
+}
+
+async function capture({ cdp, outDir, theme, bg, branch }) {
   const { send, evaluate } = cdp;
   const cuts = [];
+
+  /* 조합을 먼저 고정한다 — 뷰포트·슬롯을 돌기 전에 한 번만. 하네스가 테마를 바꾸면 배경도
+     그 테마 것으로 리셋되므로 **테마 → 배경 → 분기** 순서를 지킨다. */
+  for (const [label, want] of [["테마", theme], ["배경", bg], ["분기", branch]]) {
+    if (!want) continue;
+    const ok = await evaluate(clickPill(want));
+    console.log(`  ${label} "${want}" ${ok ? "고정" : "⚠️ 못 찾음"}`);
+    await sleep(700);
+  }
 
   for (const vp of VIEWPORTS) {
     const okVp = await evaluate(clickPill(vp));
@@ -281,10 +336,12 @@ async function capture({ cdp, outDir }) {
         뷰포트: vp,
         슬롯: slot,
         파일: file,
+        리프폭: frames.leafW,
         맞음: frames.badges,
         후광잘림: await evaluate(READ_CUE_CLIP),
         층순서: await evaluate(READ_ORDER),
         선반: await evaluate(READ_COLLAPSE),
+        글자잘림: await evaluate(READ_TEXT_CLIP),
         겹침: await evaluate(READ_OVERLAP),
       });
       process.stdout.write(".");
@@ -319,8 +376,7 @@ function writeSheet({ outDir, baseline, cuts, stamp }) {
     const bad = c.맞음.filter((b) => b.includes("넘침"));
     const clipped = (c.후광잘림 ?? []).filter((g) => g.clippedPx > 0);
     const order = (c.층순서 ?? []).join(" → ");
-    const floor = c.뷰포트.includes("320") ? 24 : 42;
-    const collapsed = c.선반 && c.선반.칸높이 < floor;
+    const collapsed = c.선반 && c.선반.칸높이 < shelfExpected(c.리프폭) * 0.75;
     const over = (c.겹침 ?? []).length;
     const key = `${c.뷰포트} · ${c.슬롯}`;
     const id = `c${i}`;
@@ -337,6 +393,8 @@ function writeSheet({ outDir, baseline, cuts, stamp }) {
           clipped.length ? `${clipped.length}곳 잘림(최대 ${Math.max(...clipped.map((g) => g.clippedPx))}px)` : "잘림 없음"}</dd>
         <dt>선반</dt><dd class="${collapsed ? "bad" : "ok"}">${
           c.선반 ? `${c.선반.칸수}칸 · ${c.선반.칸높이}×${c.선반.칸너비}px${collapsed ? " 붕괴" : ""}` : "없음"}</dd>
+        <dt>글자</dt><dd class="${(c.글자잘림 ?? []).length ? "bad" : "ok"}">${
+          (c.글자잘림 ?? []).length ? c.글자잘림.map((t) => `${t.글자} ${t.넘친폭}px 잘림`).join(" · ") : "잘림 없음"}</dd>
         <dt>겹침</dt><dd class="${over ? "bad" : "ok"}">${
           over ? c.겹침.map((o) => `${o.위}↔${o.아래} ${o.px}px`).join(" · ") : "없음"}</dd>
         <dt>층순서</dt><dd>${esc(order || "—")}</dd>
@@ -447,7 +505,7 @@ function writeSheet({ outDir, baseline, cuts, stamp }) {
 }
 
 async function main() {
-  const { url, outDir, baseline, renderOnly } = parseArgs(process.argv);
+  const { url, outDir, baseline, renderOnly, theme, bg, branch } = parseArgs(process.argv);
   mkdirSync(outDir, { recursive: true });
 
   if (renderOnly) {
@@ -480,7 +538,7 @@ async function main() {
     });
     await cdp.send("Page.navigate", { url });
     await sleep(4000);
-    cuts = await capture({ cdp, outDir });
+    cuts = await capture({ cdp, outDir, theme, bg, branch });
   } finally {
     chrome.kill();
   }
@@ -494,12 +552,12 @@ async function main() {
   for (const c of cuts) {
     const bad = c.맞음.filter((b) => b.includes("넘침"));
     const clipped = (c.후광잘림 ?? []).filter((g) => g.clippedPx > 0);
-    const floor = c.뷰포트.includes("320") ? 24 : 42; // "줄" 치수의 75%(32·56 기준)
-    const collapsed = c.선반 && c.선반.칸높이 < floor;
+    const collapsed = c.선반 && c.선반.칸높이 < shelfExpected(c.리프폭) * 0.75;
     const flags = [
       bad.length ? `⚠️ ${bad.join(" · ")}` : null,
       clipped.length ? `⚠️ 후광 ${Math.max(...clipped.map((g) => g.clippedPx))}px 잘림` : null,
       collapsed ? `⚠️ 선반 붕괴 ${c.선반.칸높이}px` : null,
+      (c.글자잘림 ?? []).length ? `🛑 글자 잘림 ${c.글자잘림.map((t) => `${t.글자}(${t.넘친폭}px)`).join(" · ")}` : null,
       (c.겹침 ?? []).length ? `🛑 겹침 ${c.겹침.map((o) => `${o.위}/${o.아래} ${o.px}px`).join(" · ")}` : null,
     ].filter(Boolean);
     console.log(`  ${c.뷰포트.padEnd(12)} ${c.슬롯.padEnd(12)} ${flags.length ? flags.join(" / ") : "ok"}`);

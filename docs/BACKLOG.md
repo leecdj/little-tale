@@ -44,10 +44,10 @@
   - 결정 = ⒜ 문구를 내린다(S) ⒝ 언어를 배선한다 — 결정론 저작이라 6테마 × 언어만큼 **재저작이 딸려온다**(L, 견적 먼저). 런칭 창(08-27~09-03) 안에서는 ⒜가 현실적이다.
   - **성공기준**: 랜딩이 약속하는 언어 수 = 실제로 나오는 언어 수. `[확인법]` `grep -c "5개 언어 지원\|다른 언어로도 들을 수 있어요" src/pages/HomePage.tsx` 가 **0** (현재 2줄 3건), 또는 `grep -c language supabase/functions/_shared/prompts/companionBook.ts` ≥1 (현재 **0**). (S / ⒝면 L)
 
-- [ ] **[부록] 낱말 그림이 지연 로딩 때문에 빈 카드로 뜬다** — **[신규 2026-08-15 · 편집장 APX-02 "먼저 확인한다" 결과]** 슬롯 4의 다섯 카드 중 둘(`고마워`·`하나씩`)이 **빈 흰 상자**로 떴다. 원인은 에셋 누락이 **아니다** — `public/assets/appendix/u-jumeok.webp`·`u-dahaeng.webp`는 실재하고, CDP 실측에서 그 `<img>`가 `complete:false · naturalWidth:0`이었다. 즉 `loading="lazy"`가 아직 안 불러온 상태이고, 안 불러왔으니 `onError`도 안 나서 대체 표시(`WordCard`의 글자 카드)도 안 걸린다.
-  - ⚠️ **플립북에서 특히 위험하다** — 책 페이지는 화면 밖에 변형으로 놓여 있어 lazy 이미지가 넘겨서 도착할 때까지 안 뜬다. 아이가 장을 펼친 순간 빈 카드를 볼 수 있다.
-  - 결정 = ⒜ 부록 낱말 그림에서 `loading="lazy"`를 뺀다(슬롯당 5~8장, 작은 webp) ⒝ 뷰포트 진입 전 프리페치 ⒞ 그대로 두고 자리표시만 넣는다. **⒜가 가장 싸고 확실하지만 전송량 영향을 재고 정한다.**
-  - **성공기준**: 4슬롯 × 5치수 전수에서 `naturalWidth>0`인 카드 = 렌더된 카드 수. `[확인법]` `node scripts/apx_sheet.mjs` 후 report.json에 빈 카드 0건 (현재 슬롯4에서 **2**). (S)
+- [x] **[부록] 낱말 그림이 지연 로딩 때문에 빈 카드로 뜬다** — **구현 완료 2026-08-15(PR#1229 계열) · 결정 ⒜ 채택**. 원인은 에셋 누락이 아니라 `loading="lazy"`였다(CDP 실측 `complete:false · naturalWidth:0` — 안 불러왔으니 `onError`도 안 나서 대체 표시조차 안 걸렸다). 책 페이지는 화면 밖에 변형으로 놓여 있어 넘겨서 도착할 때까지 안 뜬다.
+  - **전송량 실측(결정의 전제였던 것)**: 낱말 그림 168장 평균 **10.2KB**, 한 책이 쓰는 것은 **5장 ≈ 51KB**(네 슬롯이 같은 다섯 장을 돌려 쓴다). 지연시켜 아낄 값이 아니라 ⒜(lazy 제거)를 채택했다.
+  - 적용 = `WordCard`·`CollectedWords`·`SyllableStack`·`ParentTalkCard`. `WordArtZoom`은 탭해야 열리는 전체화면이라 lazy 유지.
+  - `[확인법]` `grep -c 'loading="lazy"' src/components/appendix/kit/WordCard.tsx` 가 **0** (현재 0).
 
 ### 🗄️ 데이터·안정
 
