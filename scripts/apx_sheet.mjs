@@ -28,7 +28,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 const CHROME =
@@ -38,20 +38,22 @@ const DEFAULT_URL = "http://localhost:8080/_design";
 const DEFAULT_OUT = "/tmp/apx-sheet";
 
 /** 하네스의 뷰포트 알약 라벨 — `DesignPreview.tsx`의 `VIEWPORTS`와 **같은 글자**여야 찾는다. */
-const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이폰 390", "좁은 폰 320"];
+const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이폰 390", "크게 보기 390", "좁은 폰 320"];
 /** 슬롯 알약 라벨 — `APPENDIX_SLOTS`의 제목. */
 const SLOTS = ["1. 듣고 찾기", "2. 뜻 알기", "3. 글자 쌓기", "4. 질문하기"];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function parseArgs(argv) {
-  const out = { url: DEFAULT_URL, outDir: DEFAULT_OUT, baseline: null };
+  const out = { url: DEFAULT_URL, outDir: DEFAULT_OUT, baseline: null, renderOnly: false };
   for (let i = 2; i < argv.length; i += 2) {
     const k = argv[i];
     const v = argv[i + 1];
     if (k === "--url") out.url = v;
     else if (k === "--out") out.outDir = v;
     else if (k === "--baseline") out.baseline = v;
+    /* 재촬영 없이 시트만 다시 그린다 — 템플릿을 고쳤을 때 몇 분짜리 캡처를 되풀이하지 않는다. */
+    else if (k === "--render-only") { out.renderOnly = true; i -= 1; }
   }
   return out;
 }
@@ -210,6 +212,30 @@ const READ_COLLAPSE = `
   return { 칸높이: h, 칸너비: w, 칸수: cells.length };
 })()`;
 
+/**
+ * **겹침** — 두 층이 서로를 덮는가. 편집장이 건 유일한 절대 제약이다
+ * ("그냥 스크롤 돼도 돼 … 지금처럼 겹치면 안 돼", 2026-08-15).
+ *
+ * 넘침·붕괴와 별개 축이다: 넘침 0이어도 겹칠 수 있고(절대 위치·음수 마진),
+ * 붕괴한 층이 이웃 위로 올라앉기도 한다. 세 축을 다 재야 "형태가 성했다"고 말할 수 있다.
+ */
+const READ_OVERLAP = `
+(() => {
+  const board = document.querySelector('[data-testid="activity-board"]');
+  if (!board) return null;
+  const layers = [...board.children]
+    .map((el) => ({ el, r: el.getBoundingClientRect(),
+                    name: el.getAttribute('data-testid') || (el.querySelector('[data-testid="speak"]') ? '도구' : '?') }))
+    .filter((l) => l.r.height > 1);
+  const hits = [];
+  for (let i = 0; i < layers.length - 1; i++) {
+    const a = layers[i], b = layers[i + 1];
+    const px = Math.round(a.r.bottom - b.r.top);
+    if (px > 1) hits.push({ 위: a.name, 아래: b.name, px });
+  }
+  return hits;
+})()`;
+
 /** 층 순서 — 선반이 판보다 뒤인가. 시트가 눈으로도 보여주지만 수치로도 남긴다. */
 const READ_ORDER = `
 (() => {
@@ -259,6 +285,7 @@ async function capture({ cdp, outDir }) {
         후광잘림: await evaluate(READ_CUE_CLIP),
         층순서: await evaluate(READ_ORDER),
         선반: await evaluate(READ_COLLAPSE),
+        겹침: await evaluate(READ_OVERLAP),
       });
       process.stdout.write(".");
     }
@@ -268,68 +295,167 @@ async function capture({ cdp, outDir }) {
 }
 
 /**
- * 편집장 제출물 — 16컷을 격자로, baseline이 있으면 **한 칸에 before/after 둘**을 놓는다.
+ * 편집장 제출물 — 16~20컷을 격자로, baseline이 있으면 **한 칸에 전/후 둘**을 놓는다.
+ *
+ * 🔴 **읽기 전용으로 내지 않는다**(WORKFLOW §0.1.2 · 편집장 지시 2026-08-15
+ *    "아티팩트에서 내가 동일한 아티팩트에서 입력 가능하게 해 줘").
+ *    종전 시트는 보기만 되는 표라, 편집장이 컷을 보고 고칠 것을 **채팅에 다시 타이핑**해야 했다.
+ *    그 왕복이 이 리포 재작업 비용의 대부분이었다(2026-08-05 실측). 이제 컷마다 태그와 메모 칸이
+ *    붙고, 적은 것만 하단 트레이에 쌓여 붙여넣기 한 번으로 돌아온다.
+ *
+ * ⚠️ `navigator.clipboard`는 이 런타임에서 막혀 있다(2026-08-05 실측) — 복사 버튼을 만들지 않고
+ *    `[전체 선택]`이 Range를 잡아 준다. 편집장이 ⌘C를 누른다.
  *
  * HTML로 내는 이유: 이미지 라이브러리 없이 되고(리포에 없다), 그대로 아티팩트로 발행돼
- * 편집장이 브라우저에서 확대해 볼 수 있다. 수치는 컷 아래 곁들이되 **판정은 안 한다.**
+ * 편집장이 브라우저에서 확대해 볼 수 있다. 수치는 곁들이되 **판정은 안 한다.**
  */
 function writeSheet({ outDir, baseline, cuts, stamp }) {
   const rel = (dir, file) => relative(outDir, join(dir, file)) || file;
-  const cell = (c) => {
+  /** 자주 쓰는 지적 — 타이핑을 줄이려는 것뿐이라 언제든 메모로 덮어쓸 수 있다. */
+  const TAGS = ["너무 작다", "너무 크다", "간격 넓다", "간격 좁다", "위치 이상", "잘림", "색·대비", "조잡함"];
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+  const cell = (c, i) => {
     const bad = c.맞음.filter((b) => b.includes("넘침"));
     const clipped = (c.후광잘림 ?? []).filter((g) => g.clippedPx > 0);
     const order = (c.층순서 ?? []).join(" → ");
     const floor = c.뷰포트.includes("320") ? 24 : 42;
     const collapsed = c.선반 && c.선반.칸높이 < floor;
-    return `<figure>
-      <figcaption>${c.뷰포트} · ${c.슬롯}</figcaption>
+    const over = (c.겹침 ?? []).length;
+    const key = `${c.뷰포트} · ${c.슬롯}`;
+    const id = `c${i}`;
+    return `<figure data-key="${esc(key)}">
+      <figcaption><span class="n">${String(i + 1).padStart(2, "0")}</span> ${esc(key)}</figcaption>
       <div class="pair">
         ${baseline && existsSync(join(baseline, c.파일))
           ? `<div><span class="tag">전</span><img loading="lazy" src="${rel(baseline, c.파일)}" alt=""></div>` : ""}
         <div><span class="tag">${baseline ? "후" : "현재"}</span><img loading="lazy" src="${c.파일}" alt=""></div>
       </div>
       <dl>
-        <dt>맞음</dt><dd class="${bad.length ? "bad" : "ok"}">${c.맞음.join(" · ") || "—"}</dd>
+        <dt>맞음</dt><dd class="${bad.length ? "bad" : "ok"}">${bad.length ? bad.join(" · ") : "넘침 없음"}</dd>
         <dt>후광</dt><dd class="${clipped.length ? "bad" : "ok"}">${
           clipped.length ? `${clipped.length}곳 잘림(최대 ${Math.max(...clipped.map((g) => g.clippedPx))}px)` : "잘림 없음"}</dd>
         <dt>선반</dt><dd class="${collapsed ? "bad" : "ok"}">${
           c.선반 ? `${c.선반.칸수}칸 · ${c.선반.칸높이}×${c.선반.칸너비}px${collapsed ? " 붕괴" : ""}` : "없음"}</dd>
-        <dt>층순서</dt><dd>${order || "—"}</dd>
+        <dt>겹침</dt><dd class="${over ? "bad" : "ok"}">${
+          over ? c.겹침.map((o) => `${o.위}↔${o.아래} ${o.px}px`).join(" · ") : "없음"}</dd>
+        <dt>층순서</dt><dd>${esc(order || "—")}</dd>
       </dl>
+      <div class="tags">
+        ${TAGS.map((t) => `<label><input type="checkbox" data-cut="${id}" value="${esc(t)}"><span>${esc(t)}</span></label>`).join("")}
+      </div>
+      <input class="memo" data-cut="${id}" placeholder="이 컷에서 고칠 것 (선택)">
     </figure>`;
   };
 
-  const html = `<!doctype html><meta charset="utf-8">
-<title>부록 대조 시트 ${stamp}</title>
+  const html = `<title>부록 조판 ${stamp}</title>
 <style>
-  :root { color-scheme: light dark; --ink:#17161c; --soft:#56525f; --ground:#f4f3f7; --card:#fff; --rule:#dcd9e3; --bad:#a33112; --ok:#146b4e; }
-  @media (prefers-color-scheme: dark) { :root { --ink:#e9e7f0; --soft:#a29eb0; --ground:#141319; --card:#1d1c25; --rule:#33313e; --bad:#f0917a; --ok:#63c9a2; } }
-  body { margin:0; padding:24px; background:var(--ground); color:var(--ink);
-         font:14px/1.5 "Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif; }
-  h1 { font-size:18px; margin:0 0 4px; }
-  p.lede { color:var(--soft); margin:0 0 20px; max-width:62ch; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
-  figure { margin:0; background:var(--card); border:1px solid var(--rule); border-radius:12px; padding:12px; }
-  figcaption { font-weight:700; font-size:12px; margin-bottom:8px; }
-  .pair { display:flex; gap:8px; align-items:flex-start; overflow-x:auto; }
-  .pair > div { flex:1 1 0; min-width:0; }
-  .tag { display:inline-block; font-size:10px; color:var(--soft); margin-bottom:2px; }
-  img { width:100%; height:auto; display:block; border-radius:6px; border:1px solid var(--rule); }
-  dl { display:grid; grid-template-columns:auto 1fr; gap:2px 8px; margin:10px 0 0; font-size:11px; }
-  dt { color:var(--soft); } dd { margin:0; }
-  .bad { color:var(--bad); font-weight:700; } .ok { color:var(--ok); }
+  :root{--ink:#14181d;--soft:#525c67;--faint:#8a949f;--ground:#eef0f2;--card:#fff;--line:#d7dbe0;
+    --bad:#a8321c;--ok:#3d6b52;--pick:#1f4fa8;--pick-w:#e6edfa;
+    --sans:"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,monospace;}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --ink:#e6e9ed;--soft:#a4adb8;--faint:#727c88;--ground:#111418;--card:#1a1e24;--line:#2e343c;
+    --bad:#f0917a;--ok:#7cc39c;--pick:#8fb0f0;--pick-w:#1c2740;}}
+  :root[data-theme="dark"]{--ink:#e6e9ed;--soft:#a4adb8;--faint:#727c88;--ground:#111418;--card:#1a1e24;
+    --line:#2e343c;--bad:#f0917a;--ok:#7cc39c;--pick:#8fb0f0;--pick-w:#1c2740;}
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 20px 340px;background:var(--ground);color:var(--ink);
+       font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+  .head{max-width:1240px;margin:0 auto 22px}
+  h1{font-size:22px;margin:0 0 8px}
+  p.lede{color:var(--soft);margin:0;max-width:62ch}
+  .global{max-width:1240px;margin:0 auto 22px}
+  .global input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+    background:var(--card);color:var(--ink);font:15px var(--sans)}
+  .global input:focus{outline:2px solid var(--pick);outline-offset:1px}
+  .grid{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+  figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  figure:has(input:checked),figure:has(.memo:not(:placeholder-shown)){border-color:var(--pick);box-shadow:0 0 0 1px var(--pick)}
+  figcaption{font-weight:700;font-size:12.5px;margin-bottom:8px}
+  .n{font:700 11px var(--mono);color:var(--faint);margin-right:5px}
+  .pair{display:flex;gap:8px;align-items:flex-start;overflow-x:auto}
+  .pair>div{flex:1 1 0;min-width:0}
+  .tag{display:inline-block;font-size:10px;color:var(--faint);margin-bottom:2px}
+  img{width:100%;height:auto;display:block;border-radius:6px;border:1px solid var(--line)}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:10px 0;font-size:11px}
+  dt{color:var(--faint)}dd{margin:0}
+  .bad{color:var(--bad);font-weight:700}.ok{color:var(--ok)}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+  .tags label{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:4px 9px;
+    border:1px solid var(--line);border-radius:20px;cursor:pointer;user-select:none}
+  .tags label:has(input:checked){background:var(--pick-w);border-color:var(--pick);color:var(--pick);font-weight:700}
+  .tags input{position:absolute;opacity:0;width:0;height:0}
+  .tags label:focus-within{outline:2px solid var(--pick);outline-offset:1px}
+  .memo{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;
+    background:var(--ground);color:var(--ink);font:13.5px var(--sans)}
+  .memo:focus{outline:2px solid var(--pick);outline-offset:1px}
+  .tray{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--ink);
+    padding:12px 20px;max-height:42vh;overflow:auto}
+  .tray .inner{max-width:1240px;margin:0 auto}
+  .tray h2{font-size:11px;margin:0 0 7px;color:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+  #out{font:13px/1.75 var(--mono);white-space:pre-wrap;margin:0 0 9px;min-height:1.75em}
+  #out:empty::before{content:"컷에 태그를 누르거나 메모를 쓰면 여기에 쌓입니다.";color:var(--faint);font-family:var(--sans)}
+  button{font:600 13px var(--sans);padding:7px 15px;border-radius:8px;border:1px solid var(--ink);
+    background:var(--ink);color:var(--card);cursor:pointer}
+  button:focus-visible{outline:2px solid var(--pick);outline-offset:2px}
+  .hint{font-size:11px;color:var(--faint);margin:6px 0 0}
 </style>
-<h1>부록 대조 시트 · ${stamp}</h1>
-<p class="lede">4슬롯 × 4치수 = ${cuts.length}컷. 수치는 곁들인 것이고 <strong>판정은 눈으로</strong> 한다 —
-지표가 배치를 대신 판정하지 못한다(2026-08-15 실사고).</p>
-<div class="grid">${cuts.map(cell).join("\n")}</div>`;
+<div class="head">
+  <h1>부록 조판 · ${stamp}</h1>
+  <p class="lede">${cuts.length}컷(4슬롯 × ${new Set(cuts.map((c) => c.뷰포트)).size}치수).
+  <b>고칠 것이 보이면 그 컷에 바로 적어 주세요</b> — 태그를 누르거나 메모를 쓰면 아래에 쌓입니다.
+  수치는 곁들인 것이고 <b>판정은 눈으로</b> 합니다.</p>
+</div>
+<div class="global"><input id="all" placeholder="전체에 해당하는 것 (선택)"></div>
+<div class="grid">${cuts.map(cell).join("\n")}</div>
+<div class="tray"><div class="inner">
+  <h2>회신 — 전체 선택 후 ⌘C</h2>
+  <div id="out"></div>
+  <button id="sel" type="button">전체 선택</button>
+  <p class="hint">복사 버튼은 두지 않았습니다 — 이 런타임에서 클립보드 API가 막혀 있어 눌러도 아무 일이 안 납니다.</p>
+</div></div>
+<script>
+  const out = document.getElementById("out");
+  const render = () => {
+    const lines = [];
+    const all = document.getElementById("all").value.trim();
+    if (all) lines.push("전체: " + all);
+    document.querySelectorAll("figure").forEach((f, i) => {
+      const tags = [...f.querySelectorAll('input[type="checkbox"]:checked')].map((n) => n.value);
+      const memo = f.querySelector(".memo").value.trim();
+      if (!tags.length && !memo) return;
+      let s = String(i + 1).padStart(2, "0") + " [" + f.dataset.key + "]";
+      if (tags.length) s += " " + tags.join(", ");
+      if (memo) s += (tags.length ? " · " : " ") + memo;
+      lines.push(s);
+    });
+    out.textContent = lines.join("\\n");
+  };
+  document.addEventListener("change", render);
+  document.addEventListener("input", render);
+  document.getElementById("sel").addEventListener("click", () => {
+    const r = document.createRange();
+    r.selectNodeContents(out);
+    const s = getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  });
+</script>`;
 
   writeFileSync(join(outDir, "sheet.html"), html);
 }
 
 async function main() {
-  const { url, outDir, baseline } = parseArgs(process.argv);
+  const { url, outDir, baseline, renderOnly } = parseArgs(process.argv);
   mkdirSync(outDir, { recursive: true });
+
+  if (renderOnly) {
+    const prev = JSON.parse(readFileSync(join(outDir, "report.json"), "utf8"));
+    writeSheet({ outDir, baseline: baseline && resolve(baseline), cuts: prev.cuts, stamp: prev.stamp });
+    console.log(`시트만 다시 그렸다(${prev.cuts.length}컷): ${join(outDir, "sheet.html")}`);
+    return;
+  }
 
   const port = 9500 + Math.floor(process.pid % 100);
   const chrome = spawn(CHROME, [
@@ -374,6 +500,7 @@ async function main() {
       bad.length ? `⚠️ ${bad.join(" · ")}` : null,
       clipped.length ? `⚠️ 후광 ${Math.max(...clipped.map((g) => g.clippedPx))}px 잘림` : null,
       collapsed ? `⚠️ 선반 붕괴 ${c.선반.칸높이}px` : null,
+      (c.겹침 ?? []).length ? `🛑 겹침 ${c.겹침.map((o) => `${o.위}/${o.아래} ${o.px}px`).join(" · ")}` : null,
     ].filter(Boolean);
     console.log(`  ${c.뷰포트.padEnd(12)} ${c.슬롯.padEnd(12)} ${flags.length ? flags.join(" / ") : "ok"}`);
     if (c.층순서) console.log(`${" ".repeat(28)}층: ${c.층순서.join(" → ")}`);

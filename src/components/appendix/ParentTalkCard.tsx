@@ -107,7 +107,10 @@ export function ParentTalkCard({
             ⚠️ 좌우 안여백은 `ActivityBoard`가 준다 — 링(상자 밖 2px)이 양 끝에서 잘리던
                자리다(편집장 보고 2026-08-07 · 2026-08-14 "위에 보면 잘려있어").
           */}
-          <ul className="grid grid-cols-5 gap-2">
+          {/* 🔴 좁은 페이지는 틈을 접어 **카드 폭을 넓힌다**(편집장 지시 2026-08-15 · 컷 12·16·20
+                 "카드 자체를 width를 좀 더 넓혀도 돼"). 다섯 고정이라 폭을 늘리는 길은 틈뿐이다 —
+                 8px → 4px면 카드마다 3.2px씩 넓어지고, 남은 몫은 라벨이 스스로 줄어 받는다. */}
+          <ul className={cn("grid grid-cols-5", roomy ? "gap-2" : "gap-1")}>
             {rows.map((r) => (
               <li key={r.id} data-testid="today-word" className="min-w-0">
                 {/* 좁은 폰은 고른 뒤 그림을 접는다 — 질문 패널이 들어올 세로가 없다(실측 넘침 14px).
@@ -155,7 +158,12 @@ export function ParentTalkCard({
               src={wordArtSrc(picked.id)}
               alt=""
               aria-hidden
-              loading="lazy"
+              /* 🔴 **`loading="lazy"`를 뺐다**(편집장 컷 지적 후속 · 2026-08-15 · BACKLOG 결정 ⒜).
+                 책 페이지는 화면 밖에 변형으로 놓여 있어 lazy 이미지가 **넘겨서 도착할 때까지 안 뜬다** —
+                 CDP 실측에서 `complete:false · naturalWidth:0`인 채로 빈 카드가 섰고, 안 불러왔으니
+                 `onError`도 안 나서 대체 표시조차 안 걸렸다. 아이가 장을 펼친 순간 빈 카드를 본다.
+                 비용 실측: 낱말 그림 장당 평균 **10.2KB**, 한 책이 쓰는 것은 **5장 ≈ 51KB**
+                 (네 슬롯이 같은 다섯 장을 돌려 쓴다). 지연시켜 아낄 값이 아니다. */
               onError={(e) => { e.currentTarget.style.display = "none"; }}
               className={cn(
                 "shrink-0 rounded-2xl border border-black/[0.12] object-cover aspect-square",

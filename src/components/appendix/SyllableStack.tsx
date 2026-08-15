@@ -134,7 +134,16 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
         안 온 이유가 스피커를 이 파일이 따로 그리고 있었기 때문이다.
         ⚠️ 폰 완성 화면은 종전대로 물러난다 — 그 자리에 보상 그림이 들어선다(결정 1-B).
       */
-      tool={roomy || !done ? (
+      /*
+        🔴 **넓은 페이지는 도구 층을 비운다**(편집장 지시 2026-08-15 · 컷 03·07 "스피커를 첫 4개 칸
+           오른쪽에 두는 거야"). 스피커가 빈칸 줄 **안**으로 들어가 지금 세우는 낱말에 붙는다 —
+           옆에 가로 자리가 있는 페이지에서는 그게 "이 낱말을 들려준다"를 더 곧게 말한다.
+
+        ⚠️ 층 계약을 깨는 게 아니다 — 도구 층이 **비는** 것은 부품이 다루는 정상 케이스이고
+           (슬롯 4가 이미 그렇다), 순서는 여전히 도구(없음) → 판 → 선반이다. 세로 폰은 옆으로
+           벌릴 자리가 없어 종전대로 도구 층에 선다.
+      */
+      tool={!roomy && !done ? (
         <CueButton
           onPress={() => { setCued(true); void play(word.word); }}
           label="낱말 듣기"
@@ -152,10 +161,18 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
           solvedIds={solvedWordsIn(progress, slotIndex)}
           activeId={done ? null : word.id}
           dense={narrow}
+          roomy={roomy}
           fluid
         />
       }
-      board={<>
+      board={
+      /*
+        판 **안**의 리듬은 여기가 정한다(층 사이는 `ActivityBoard`).
+        🔴 세로 폰에서 빈칸 줄과 조각 줄이 서로 붙어 있었다(편집장 지시 2026-08-15 · 컷 11·15
+           "스피커 밑 4칸과 단어 4칸이 서로 너무 붙어 있어"). 종전엔 이 조각들이 `activity-play`에
+           그냥 쌓여 틈이 0이었다 — 층을 나누면서 판 안 리듬을 아무도 안 정하게 된 자리다.
+      */
+      <div className={cn("flex min-h-0 flex-col", roomy ? "gap-3" : narrow ? "gap-1.5" : "gap-3")}>
       {/*
         빈칸 줄 — 왼쪽부터 채워진다.
         🔴 **글자를 키웠다**(편집장 지시 2026-08-06 "좀 더 글자를 키워야 하고").
@@ -200,6 +217,24 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
             </li>
           );
         })}
+        {/*
+          🔊 넓은 페이지의 낱말 듣기 — **빈칸 줄의 끝**(편집장 지시 2026-08-15 · 컷 03·07).
+          부품은 그대로 `CueButton`이고 `inline`으로 부른다 — 크기·포인터 격리·후광을 여기서
+          다시 그리지 않는다(그렇게 갈라졌다가 슬롯 3만 후광을 못 받은 것이 이 개편의 발단이다).
+          ⚠️ 빈칸 줄과 한 뼘 띄운다 — 안 띄우면 "5번째 빈칸"으로 읽힌다(QA 2026-08-07).
+        */}
+        {roomy && (
+          <li className="grid place-items-center pl-2">
+            <CueButton
+              variant="inline"
+              onPress={() => { setCued(true); void play(word.word); }}
+              label="낱말 듣기"
+              cued={!cued}
+              roomy={roomy}
+              narrow={narrow}
+            />
+          </li>
+        )}
       </ol>
       )}
 
@@ -221,7 +256,12 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
           alt=""
           aria-hidden
           data-testid="stack-word-art"
-          loading="lazy"
+          /* 🔴 **`loading="lazy"`를 뺐다**(편집장 컷 지적 후속 · 2026-08-15 · BACKLOG 결정 ⒜).
+             책 페이지는 화면 밖에 변형으로 놓여 있어 lazy 이미지가 **넘겨서 도착할 때까지 안 뜬다** —
+             CDP 실측에서 `complete:false · naturalWidth:0`인 채로 빈 카드가 섰고, 안 불러왔으니
+             `onError`도 안 나서 대체 표시조차 안 걸렸다. 아이가 장을 펼친 순간 빈 카드를 본다.
+             비용 실측: 낱말 그림 장당 평균 **10.2KB**, 한 책이 쓰는 것은 **5장 ≈ 51KB**
+             (네 슬롯이 같은 다섯 장을 돌려 쓴다). 지연시켜 아낄 값이 아니다. */
           onError={(e) => { e.currentTarget.style.display = "none"; }}
           /* 🔴 **보상 치수를 체계에서 고른다**(`appendixSizing.ts` ① · 편집장 지시 2026-08-14
              "글자 쌓기 성공했을 때 이미지 사이즈가 상단에 너무 작잖아"). 종전 폰 상한은
@@ -306,7 +346,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
         </ul>
       )}
 
-      </>}
+      </div>}
     />
   );
 }

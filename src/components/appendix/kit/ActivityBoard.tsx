@@ -63,7 +63,16 @@ export function ActivityBoard({ tool, board, shelf, roomy, narrow, className }: 
       {tool}
       {/* ⚠️ `min-h-0`이 없으면 판이 조용히 잘린다 — flex 아이템 기본값 `min-height:auto`는
              내용보다 작아지지 못해, 넘칠 때 스크롤 대신 페이지 밖으로 밀려 나간다. */}
-      <div data-testid="activity-play" className="flex min-h-0 flex-1 flex-col">{board}</div>
+      {/*
+        🔴 **판은 도구와 선반 사이 한가운데 선다**(편집장 지시 2026-08-15 "음성 버튼과 아래 빈판
+           사이에 카드를 둘 때 완전 중앙에 위치하도록").
+
+        2026-08-15 오전에 `justify-center`를 실측으로 반려한 적이 있는데, 그때는 **층 구조가 없어**
+        도구·판·선반이 한 flex 안에 있었고 중앙 정렬이 셋을 통째로 화면 가운데에 띄웠다. 지금은
+        도구와 선반이 제 층에 못 박혀 있으므로 여기서 가운데를 잡는 것은 **판만** 가운데로 보낸다 —
+        같은 속성이지만 적용 대상이 다르다. 층을 나눈 값어치가 여기서 나온다.
+      */}
+      <div data-testid="activity-play" className="flex min-h-0 flex-1 flex-col justify-center">{board}</div>
       {shelf && (
         /*
           🔴 **자리를 먼저 요구하고(`basis`) 모자라면 양보한다(`shrink`)** — 둘 다 있어야 한다.
@@ -76,8 +85,12 @@ export function ActivityBoard({ tool, board, shelf, roomy, narrow, className }: 
           ⚠️ `shrink`는 그대로 유지 — 짧은 페이지(작은 창 실측 362×434)에서 고정 높이 선반이
              활동 칸을 41px 뚫은 적이 있다. 세로가 모자랄 때 가장 먼저 양보하는 층이 여기다.
           치수는 `appendixSizing.ts` ②("줄" — 56px · 좁은 페이지 32px)와 짝이다.
+          ⚠️ **층의 `basis`가 곧 상한이다.** 칸에 `max-h-20`을 줘도 층이 56px이면 56에서 멈춘다
+             (실측 2026-08-15: 칸만 키우고 층을 안 키워 데스크탑이 종전 56px 그대로였다).
+          치수 셋은 `appendixSizing.ts` ②와 **한 쌍**이다: 넉넉 80 · 세로 폰 56 · 좁은 폰 32.
         */
-        <div data-testid="activity-shelf" className={cn("min-h-0 shrink", narrow ? "basis-8" : "basis-14")}>
+        <div data-testid="activity-shelf"
+          className={cn("min-h-0 shrink", narrow ? "basis-8" : roomy ? "basis-20" : "basis-14")}>
           {shelf}
         </div>
       )}

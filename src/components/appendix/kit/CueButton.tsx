@@ -88,7 +88,10 @@ export function CueButton({
     ? second
     /* 세로 폰이 72px인 것은 의도다 — 이 버튼이 활동에서 유일하게 "먼저 눌러야 하는 것"인데
        세로 폰에서 가장 작았다(2026-08-15). 가로 폰은 세로가 진짜 없어 48px 그대로. */
-    : roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : narrow ? "h-12 w-12" : "h-[4.5rem] w-[4.5rem]";
+    /* 🔴 좁은 폰 48 → **44px**(편집장 지시 2026-08-15 · 컷 17·18·19 "좁은 폰 320에서는 스피커
+       크기 좀 더 작아도 될 것 같아"). 44는 터치 하한이라 **여기가 바닥**이다 — 40px은 검수가
+       2026-08-07에 반려했다. 더 줄여야 하면 버튼이 아니라 다른 층에서 세로를 찾는다. */
+    : roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : narrow ? "h-11 w-11" : "h-[4.5rem] w-[4.5rem]";
 
   const secondIcon = roomy ? "h-7 w-7" : "h-5 w-5";
   const icon = variant === "inline" || emphasis === "secondary"
@@ -132,8 +135,10 @@ export function CueButton({
           className={cn(
             "ww-cue-glow pointer-events-none absolute inset-0 rounded-full ring-primary/40",
             /* 넉넉한 페이지만 컬러 그림자를 쓴다 — 폰은 링만으로도 신호가 서고, 상자 밖 비용이
-               28px → 4px로 준다(위 `CUE_GLOW_BLEED_PX` 주석의 축 정정). */
-            roomy ? "ring-8 shadow-[0_0_22px_6px_hsl(var(--primary)/0.45)]" : "ring-4",
+               28px → 4px로 준다(위 `CUE_GLOW_BLEED_PX` 주석의 축 정정).
+               ⚠️ `inline`은 **판 안**에 서므로 언제나 링만이다 — 컬러 그림자는 상자 밖 28px이라
+                  이웃 칸을 덮거나 스크롤 상자에 잘린다(도구 층처럼 여유를 깔 자리가 없다). */
+            roomy && variant === "hero" ? "ring-8 shadow-[0_0_22px_6px_hsl(var(--primary)/0.45)]" : "ring-4",
           )}
         />
       )}

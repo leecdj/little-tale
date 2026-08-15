@@ -68,9 +68,16 @@ test.each(SIDES)('$name: 모든 활동에서 선반이 판보다 **뒤**에 온�
     if (shelf) {
       expect(precedes(play!, shelf), '선반이 판보다 앞에 섰다 — 편집장 지시(카드 아래)를 어긴다').toBe(true);
     }
-    const cue = board.querySelector('[data-testid="speak"]');
-    if (cue) {
-      expect(precedes(cue, play!), '도구가 판보다 뒤에 섰다').toBe(true);
+    /*
+     * ⚠️ 계약은 **도구 층**의 자리이지 "스피커가 있는 모든 곳"이 아니다.
+     *    슬롯 3의 넓은 페이지는 스피커가 **판 안**(빈칸 줄 오른쪽)에 선다 — `CueButton
+     *    variant="inline"`이고, 그때 도구 층은 비어 있다(층이 비는 것은 정상 케이스).
+     *    이 구분을 안 하면 정상 배치를 계약 위반으로 잡는다(2026-08-15에 실제로 잡았다).
+     */
+    const toolCue = [...board.querySelectorAll('[data-testid="speak"]')]
+      .find((n) => !play!.contains(n));
+    if (toolCue) {
+      expect(precedes(toolCue, play!), '도구 층이 판보다 뒤에 섰다').toBe(true);
     }
   }
 });

@@ -37,7 +37,17 @@ export function wordArtRewardMax(opts: { roomy: boolean; narrow: boolean }): str
   return "max-h-32";
 }
 
-/** ② 줄 — 다섯이 한 줄에 서는 자리. 선반과 슬롯 4 카드가 같은 물건으로 보이게 한다. */
-export function wordArtRow(opts: { narrow: boolean }): string {
-  return opts.narrow ? "h-8 w-8" : "h-14 w-14";
+/**
+ * ② 줄 — 다섯이 한 줄에 서는 자리(**모은 낱말 선반**).
+ *
+ * 🔴 슬롯 4 카드는 이제 이 자리가 아니다(편집장 결정 2-A · 2026-08-15) — 거기는 "고르는 카드"라
+ *    칸 폭이 곧 크기다(`WordCard`). 이 함수의 소비처는 선반 하나뿐이다.
+ * 🔴 **넉넉한 페이지는 80px**(편집장 지시 2026-08-15 "아래 빈판들이 너무 서로 공간이 먼 거 같은데
+ *    이거 크기를 좀 더 키워도 돼, 데스크탑이니까"). 데스크탑 선반 폭 526px을 다섯이 나누면 트랙이
+ *    105px인데 물건이 56px이라 틈이 49px씩 벌어져 다섯이 흩어져 보였다. 80px이면 틈이 25px로
+ *    줄어 한 줄로 읽힌다. 세로 폰은 종전 56px 그대로 — 거기는 트랙이 좁아 이미 붙어 있다.
+ */
+export function wordArtRow(opts: { narrow: boolean; roomy?: boolean }): string {
+  if (opts.narrow) return "h-8 w-8";
+  return opts.roomy ? "h-20 w-20" : "h-14 w-14";
 }

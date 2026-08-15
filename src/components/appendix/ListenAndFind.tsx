@@ -333,6 +333,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
       activeId={q.answer.id}
       /* 납작(32px)은 가로 폰뿐 — 세로 폰은 카드 아래에 자리가 있어 데스크탑과 같은 56px 칸이다. */
       dense={narrow}
+      roomy={roomy}
       /* 줄이 받은 세로만큼만 쓴다(상한 56px) — 짧은 페이지에서 고정 높이가 활동 칸을 41px
          뚫은 적이 있다(실측 362×434). 세로가 모자랄 때 가장 먼저 양보하는 층이다. */
       fluid
@@ -467,7 +468,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         "flex-1",
         /* 카드를 칸에 늘리는 것은 가로 폰뿐이다 — 세로 폰 리프(371×640)에서 `h-full`을 주면
            카드가 106×346(1:3.3) 기둥이 되어 그림이 위아래로 크게 잘린다(실측 2026-08-14). */
-        narrow ? "items-stretch" : "items-start")}>
+        /* 🔴 `items-start` → **`items-center`**(편집장 지시 2026-08-15 "완전 중앙에 위치하도록").
+           판 칸이 곧 도구와 선반 사이이므로, 그 칸의 세로 가운데가 편집장이 말한 자리다. */
+        narrow ? "items-stretch" : "items-center")}>
         {q.choices.map((c) => {
         /* 지원 단계에서 빠진 카드 — 자리는 남기고 눈에서만 사라진다(위 `visibleIds` 주석).
            자리 셋은 언제나 그대로다: 한 장이 DOM에서 빠지면 `justify-center`가 남은 둘을

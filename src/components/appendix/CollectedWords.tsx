@@ -17,6 +17,8 @@ export interface CollectedWordsProps {
    * `ParentTalkCard`의 compact(h-7)와 같은 종류의 선택이다.
    */
   dense?: boolean;
+  /** 넉넉한 페이지인가 — 선반 칸이 한 치수 커진다(`appendixSizing.ts` ② · 편집장 2026-08-15). */
+  roomy?: boolean;
   /**
    * **줄이 받은 세로만큼만 쓴다** — 56px은 상한이 된다(2026-08-14 밤).
    *
@@ -47,7 +49,7 @@ export interface CollectedWordsProps {
  * 2026-08-06, 채움 강도 언어). 움직이지 않는다 — 맥동은 2026-08-06에 부록 전체에서
  * 걷어냈다(결정 1-B).
  */
-export function CollectedWords({ words, solvedIds, activeId, dense = false, fluid = false, className }: CollectedWordsProps) {
+export function CollectedWords({ words, solvedIds, activeId, dense = false, roomy = false, fluid = false, className }: CollectedWordsProps) {
   const solved = new Set(solvedIds);
   const five = words.slice(0, 5);
   if (five.length === 0) return null;
@@ -130,8 +132,10 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, flui
                  격자 칸 폭(≈100px)이 크기를 정하게 둔 것이라, 같은 물건(아이의 낱말 그림 한 장)이
                  데스크탑에서만 슬롯 4 낱말 카드(56px)의 두 배가 됐다 — `appendixSizing.ts`가
                  막으려던 바로 그 어긋남이다. */
-              fluid ? "h-full w-auto max-h-14 min-h-[1.75rem] aspect-square"
-                : wordArtRow({ narrow: dense }),
+              /* `fluid` 상한도 치수 체계를 따라간다 — 넉넉한 페이지 80px · 그 외 56px.
+                 상한만 정하고 실제 높이는 줄이 받은 만큼이라, 짧은 페이지에서는 알아서 줄어든다. */
+              fluid ? cn("h-full w-auto min-h-[1.75rem] aspect-square", roomy ? "max-h-20" : "max-h-14")
+                : wordArtRow({ narrow: dense, roomy }),
               /*
                 🔴 **다섯이 한 언어로 선다**(편집장 판정 2026-08-14 저녁 "안 이뻐" · 아침 발견 3-3의 조정).
 
@@ -169,7 +173,12 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, flui
                 src={wordArtSrc(w.id)}
                 alt=""
                 aria-hidden
-                loading="lazy"
+                /* 🔴 **`loading="lazy"`를 뺐다**(편집장 컷 지적 후속 · 2026-08-15 · BACKLOG 결정 ⒜).
+                   책 페이지는 화면 밖에 변형으로 놓여 있어 lazy 이미지가 **넘겨서 도착할 때까지 안 뜬다** —
+                   CDP 실측에서 `complete:false · naturalWidth:0`인 채로 빈 카드가 섰고, 안 불러왔으니
+                   `onError`도 안 나서 대체 표시조차 안 걸렸다. 아이가 장을 펼친 순간 빈 카드를 본다.
+                   비용 실측: 낱말 그림 장당 평균 **10.2KB**, 한 책이 쓰는 것은 **5장 ≈ 51KB**
+                   (네 슬롯이 같은 다섯 장을 돌려 쓴다). 지연시켜 아낄 값이 아니다. */
                 onError={(e) => { e.currentTarget.style.display = "none"; }}
                 className="h-full w-full animate-pop object-cover motion-reduce:animate-none"
               />
