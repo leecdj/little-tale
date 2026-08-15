@@ -200,7 +200,7 @@ export function buildAppendixLeaves({
       />
     );
     const page = (
-      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy}
+      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy} narrow={narrow}
         /* 폰은 위 래퍼가 종이를 두른다 — 겹치지 않게 여기서는 뺀다. */
         withShell={!mobileSpread}>
         {/*

@@ -15,6 +15,15 @@ export interface AppendixSlotPageProps {
    */
   roomy: boolean;
   /**
+   * 좁은 페이지(304px 이하 리프) — 머리글과 활동 사이를 한 치수 접는다.
+   *
+   * 🔴 축이 `roomy` 하나였다(편집장 지시 2026-08-16 · 컷 17·18·19 "좁은 폰 320에서만 스피커와
+   *    부제목 사이 공백을 좀 더 줄이자"). 세로 폰(371)과 좁은 폰(304)이 같은 20px을 쓰고 있었는데,
+   *    같은 여백도 페이지가 좁아지면 화면에서 차지하는 비중이 커진다 — 304px에서 20px은 371px에서의
+   *    24px에 해당한다. 여백을 절대값 하나로 고정하면 좁은 쪽이 진다.
+   */
+  narrow?: boolean;
+  /**
    * 흰 종이 셸(`PAGE_SHELL`)을 **자기가 두르는가**.
    *
    * 데스크탑은 이 컴포넌트가 곧 리프라 스스로 두른다(기본값). 폰은 한 리프에 레일과 활동이
@@ -33,7 +42,7 @@ export interface AppendixSlotPageProps {
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**(`BookPages.tsx:11`).
  */
 export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps>(
-  ({ slot, authorName, roomy, withShell = true, children, className }, ref) => {
+  ({ slot, authorName, roomy, narrow = false, withShell = true, children, className }, ref) => {
   /**
    * ⚠️ **이 면의 포인터를 플립북에서 격리한다** — 활동 상자가 아니라 **면 전체**다.
    *
@@ -73,7 +82,12 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
            가로 폰은 이 갈래에 들어오지만 애초에 활동이 칸을 꽉 채워(`items-stretch`) 틈이 접힌다.
       */}
       <div ref={leafRef} className={cn(withShell && PAGE_SHELL, "flex h-full flex-col",
-        roomy ? "gap-4 px-6 pb-4 pt-8" : "gap-5 px-4 pb-2.5 pt-5")}>
+        /* 🔴 좁은 페이지는 머리글↔활동 틈을 20 → **8px**로 접는다(위 `narrow` 주석).
+              나머지(제목·부제 치수, 좌우·아래 여백)는 한 픽셀도 안 건드린다 — 편집장 지시가
+              "여기서만 … 나머지는 다 그대로"였다. */
+        roomy ? "gap-4 px-6 pb-4 pt-8"
+          : narrow ? "gap-2 px-4 pb-2.5 pt-5"
+          : "gap-5 px-4 pb-2.5 pt-5")}>
         <header className={cn("flex flex-col", roomy ? "gap-1.5" : "gap-1")}>
           {/*
             좁은 페이지에서는 뺀다 — 그때는 리프가 하나라 여정 레일이 "{index} {layer}"를 이미 칸으로 말한다.
