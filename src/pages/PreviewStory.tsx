@@ -184,6 +184,22 @@ function pickPreviewCoverUrl(storyData: { messages?: Array<{ previewImageUrl?: s
 const IMAGE_GEN_CONCURRENCY = 5; // 페이지 이미지 병렬 생성 수 (Gemini rate limit 안에서 속도↑)
 /** 첫 시도 실패 후 최대 재시도 횟수(총 시도 = 1 + 이 값). Gemini 503 과부하 대비 여유 */
 const IMAGE_GEN_MAX_RETRIES = 3;
+/**
+ * 크게 보기(읽기 몰입)에서 책 위아래에 남기는 여백 예산(px) — 평상시 40px을 8px로 조인다.
+ * **DOM의 `py-1`(4+4)과 한 쌍**이다. 둘이 어긋나면 책이 뷰포트를 넘거나(작으면) 남긴다(크면).
+ */
+const IMMERSIVE_PADDING_PX = 8;
+/**
+ * 크게 보기에서 책 아래에 비워 두는 높이(px) = **떠 있는 알약의 실측 발자국**.
+ * 알약 58px(버튼 `touch-target` 44 + `py-1.5` 12 + 테두리 2) + `bottom-3` 12 = 70.
+ *
+ * 🔴 종전 값 44는 **처음부터 과소 계상이었다**. 그동안 안 터진 이유는 여백 예산 40px이 실제
+ *    DOM 여백(`py-3` = 24px)보다 16px 컸고 그 여유가 차이를 흡수했기 때문이다. 이번에 여백을
+ *    8px로 조여 그 여유를 없애자 **알약이 책 하단 22px(쪽번호 자리)을 덮었다**(390×844 브라우저
+ *    실측 2026-08-15). 예산을 발자국과 같게 만들어 책 바닥과 알약 사이에 4px가 남는다.
+ * ⚠️ 알약의 크기·`bottom-3`을 바꾸면 이 숫자도 같이 바꾼다 — 아래 렌더의 클래스와 한 쌍이다.
+ */
+const IMMERSIVE_PILL_PX = 70;
 /** 재시도 지수 백오프 기준(ms): 800 → 1600 → 3200. 일시 과부하 회복 시간 확보 */
 const IMAGE_RETRY_DELAY_MS = 800;
 /**
@@ -2655,7 +2671,12 @@ const PreviewStory = () => {
       const { spreadW, spreadH } = computeMobileSpreadDims(
         vw,
         vh,
-        controlsHidden ? { bottomBarPx: hiddenChromePx } : undefined,
+        // 크게 보기에서는 헤더도 접고(0) 위아래 여백도 조인다(8) — 세로 폰의 세로 예산 전부를
+        // 책에 준다. ⚠️ 이 세 숫자는 **DOM과 한 쌍**이다: 헤더 0 ↔ 아래 `<header>`의 `hidden`,
+        // 여백 8 ↔ 본문 래퍼의 `py-1`(4+4). 한쪽만 고치면 책이 뷰포트를 넘거나 남긴다.
+        controlsHidden
+          ? { headerPx: 0, bottomBarPx: IMMERSIVE_PILL_PX, mainPaddingPx: IMMERSIVE_PADDING_PX }
+          : undefined,
       );
       const next = { pageW: spreadW, pageH: spreadH };
       mobileFlipDimsRef.current = next;
@@ -3014,7 +3035,12 @@ const PreviewStory = () => {
      * 규칙 본체·근거는 previewShellLayout.ts — 인라인 삼항으로 두면 같은 사고가 또 난다.
      * 회귀는 테스트로 잠갔다("결제한 모바일의 스크롤을 막으면 안 된다").
      */
-    <div className={cn("relative bg-background", previewShellLayoutClass({ isMobile, hasPaidDigital }))}>
+    <div
+      className={cn(
+        "relative bg-background",
+        previewShellLayoutClass({ isMobile, hasPaidDigital, immersive: isMobile && controlsHidden }),
+      )}
+    >
       {/* 가로 읽기 유도 오버레이 제거(2026-07-22 사용자 결정): 가로 전환 시 모바일 브라우저
           크롬(주소창 등)이 드러나 "우리 제품만 안 보이는" 지저분한 화면으로 유도돼 역효과.
           웹페이지가 브라우저 UI를 못 지우고 iOS Safari는 임의 요소 Fullscreen 미지원이라 싼 개선책 없음.
@@ -3026,7 +3052,21 @@ const PreviewStory = () => {
       {/* Header — simplified.
           가로 폰(short)에서는 "동화책만 깨끗하게" 위해 바를 띄워서 접는다:
           흐름에서 빼(absolute) 세로 공간 0, 배경·테두리·제목 제거하고 아이콘만 남김. */}
-      <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 sticky top-0 z-10 short:absolute short:inset-x-0 short:bg-transparent short:backdrop-blur-none short:border-0 short:z-20 short:pointer-events-none">
+      {/* 🔴 크게 보기(세로 폰)에서는 헤더 자체를 걷는다 [편집장 확정 2026-08-15]. 56px은 이 화면에서
+          가장 큰 단일 크롬이고, "책만 보이게" 하려면 남길 이유가 없다. 뒤로가기·소리·편집은
+          축소 버튼(떠 있는 알약)을 눌러 돌아오면 그 자리에 있다 — 그래서 그 버튼이 이 화면의
+          **유일한 출구**다(`previewShellLayout.ts` immersive 절과 같은 계약).
+          ⚠️ **가로 폰도 폭이 좁으면 이 갈래에 들어온다**(검수 지적 2026-08-15 · 실측으로 확인).
+          `short:`는 폭이 아니라 방향·높이·포인터로 정의돼 있어(`tailwind.config.ts`) `isMobile`
+          (폭 768 미만)과 겹칠 수 있다 — iPhone SE 가로(667×375)가 그 예다. 그 조합에서도 결과는
+          성립한다: 헤더가 `absolute`(세로 0)에서 아예 사라지고 책이 275→297px로 커진다
+          (667×375 브라우저 실측). 완료 섹션은 원래부터 `short:hidden`이라 이중으로 막힌다. */}
+      <header
+        className={cn(
+          "bg-card/90 backdrop-blur-xl border-b border-border/50 sticky top-0 z-10 short:absolute short:inset-x-0 short:bg-transparent short:backdrop-blur-none short:border-0 short:z-20 short:pointer-events-none",
+          isMobile && controlsHidden && "hidden",
+        )}
+      >
         <div className="max-w-4xl mx-auto px-4 h-14 short:h-10 flex items-center justify-between">
           {/* 🔴 `touch-target`(=min 44px)은 옆의 소리 버튼에만 붙어 있었다 — 같은 줄 세 버튼이
               36 / 44 / 36으로 섞여 있었다는 뜻이다(mobile-flow 감사 MOB-P1-007 실측).
@@ -3080,7 +3120,16 @@ const PreviewStory = () => {
           className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-primary/6 to-transparent"
           aria-hidden
         />
-        <div className="relative px-[2.5vw] sm:px-4 py-3 sm:py-10 short:py-2">
+        {/* 크게 보기에서 위아래 여백을 `py-1`(4+4=8px)로 조인다 — 치수 계산에 넘기는
+            `IMMERSIVE_PADDING_PX`와 **같은 값이어야 한다**(그쪽 주석).
+            `sm:py-1`을 같이 쓰는 이유: 세로 폰 판정(폭 768 미만)에는 640~767 구간이 들어오는데
+            `sm:py-10`이 살아 있으면 그 폭에서만 여백이 80px로 튄다. */}
+        <div
+          className={cn(
+            "relative px-[2.5vw] sm:px-4",
+            isMobile && controlsHidden ? "py-1 sm:py-1" : "py-3 sm:py-10 short:py-2",
+          )}
+        >
           <div className="flex flex-col items-center w-full">
             {/* [2026-08-04 재설계] 여기 있던 **삽화 완성 리본이 사라졌다**. 진행 표시는 이제
                 책 아래 `PageStrip`의 칸이 맡는다 — 아직 안 그려진 쪽은 빈 칸이고, 구워지는
@@ -3615,7 +3664,9 @@ const PreviewStory = () => {
                 그쪽이 이미 pb-24로 클리어런스를 갖는다. 둘 다 있으면 책과 완독 블록 사이가
                 100px 빈 띠가 되어(76+24 실측) 화면이 끊긴 것처럼 읽혔다.
                 무료 구간(모바일)은 완독 블록이 렌더되지 않으므로 이 스페이서가 유일한 방어다. */}
-            {isMobile && storyPages.length > 0 && !hasPaidDigital && (
+            {/* [2026-08-15] `!controlsHidden` 추가: 크게 보기에서는 그 고정 툴바 자체가 없다.
+                남겨두면 책 아래 76px이 밀리는 빈 띠로 남는다 — "책만"의 반대다. */}
+            {isMobile && storyPages.length > 0 && !hasPaidDigital && !controlsHidden && (
               <div className="h-[4.75rem]" aria-hidden />
             )}
           </div>
@@ -3636,7 +3687,12 @@ const PreviewStory = () => {
               상단 헤더(max-w-4xl)와 같은 폭으로 맞춰 세로 축을 정렬한다. */}
           {/* mt-6(모바일): 신고 링크를 걷어내면서 책↔완독 블록 사이가 140px 공백이 됐다.
               데스크탑은 폭이 넓어 종전 mt-10이 허전하지 않으므로 그대로 둔다. */}
-          {(hasPaidDigital || !isMobile) && (
+          {/* 🔴 크게 보기에서는 이 섹션을 **렌더에서 뺀다** [편집장 확정 2026-08-15] — 공유·내 책장·
+              서베이·다음 모험이 전부 여기 있다. 화면을 "책만"으로 만드는 결정의 본체이고,
+              셸의 스크롤 잠금(`immersive`)과 **한 쌍**이다: 빼기만 하면 밀었을 때 빈 화면이
+              나오고, 잠그기만 하면 카드가 화면 밖에 갇힌다(2026-07-11 사고 그대로).
+              돌아오는 길은 축소 버튼 하나 — 누르면 이 조건과 스크롤이 함께 풀린다. */}
+          {(hasPaidDigital || !isMobile) && !(isMobile && controlsHidden) && (
           <div className="mt-6 md:mt-10 max-w-4xl mx-auto space-y-5 short:hidden pb-24 md:pb-8">
             {/* 🔴 결제했는데 책이 비어 있으면 "완성됐어요"는 거짓말이다 — 돈 낸 사람에게
                 가장 하면 안 되는 말. 복구 안내 + 재시도로 바꾼다(ADR-0012 §3 정직성 계약의 연장).
