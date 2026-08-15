@@ -45,6 +45,18 @@ export class AppErrorBoundary extends Component<Props, State> {
     void import("@/lib/funnelClient")
       .then((m) => m.trackFunnel("error_shown"))
       .catch(() => {});
+    /**
+     * [2026-08-15 · OBS-P0-003] `error_shown`은 "실패를 봤다"만 센다 — 실측에서 13건 중
+     * **10건이 정체 불명**이었다. 여기서 죽은 것은 **렌더 예외**로 확정이므로 종류를 붙인다.
+     *
+     * 왜 `failureKind(error)`가 아니라 `'render'` 고정인가: 렌더 중 터진 예외의 메시지는
+     * 원인(네트워크·청크…)을 담을 수도 있지만 **이 자리에서 확실한 사실은 "렌더가 죽었다"**
+     * 하나다. 메시지로 추정해 다른 칸에 넣으면 boundary가 실제로 얼마나 뜨는지가 흐려진다.
+     * 청크 실패는 `lazyRoute`가 먼저 잡아 재적재하므로 여기까지 오는 경우가 드물다(App.tsx).
+     */
+    void import("@/lib/crashReport")
+      .then((m) => m.reportCrash(error, "render"))
+      .catch(() => {});
   }
 
   private handleRetry = () => {

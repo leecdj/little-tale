@@ -30,23 +30,83 @@ export const CHILD_SAFE_FALLBACK = '앗, 잠깐 멈췄네. 다시 해볼까?';
  * 새 에러 문구가 생길 때마다 뚫린다 — 실제로 그렇게 뚫려 있었다.
  * **어떤 입력에도 원문을 반환하지 않는다**(테스트로 고정).
  */
+/**
+ * 실패 판정에 쓰는 패턴들 — **아이 문구와 계측 라벨이 같은 규칙을 본다.**
+ *
+ * 두 소비처가 각자 정규식을 들고 있으면 반드시 어긋난다(한쪽만 고치는 날이 온다).
+ * 그래서 패턴은 여기 한 벌만 두고 `toChildSafeMessage`(문구)와 `failureKind`(라벨)가 함께 쓴다.
+ */
+const P = {
+  /** 🔴 network보다 **먼저** 봐야 한다 — 청크 실패 메시지에 "Failed to fetch"가 들어 있다. */
+  chunk: /dynamically imported module|importing a module script|chunkloaderror|loading chunk \d+ failed/i,
+  network: /fail(ed)? to fetch|networkerror|network request|load failed|offline|err_internet/i,
+  timeout: /timeout|timed out|abort/i,
+  congestion: /rate.?limit|too many requests|\b429\b|overload/i,
+  server: /\b5\d\d\b|server error|internal error|bad gateway|unavailable/i,
+} as const;
+
+/**
+ * 예상 밖 실패의 **종류**. 계측 라벨용이고 화면에는 안 나간다.
+ *
+ * ## 왜 문구가 아니라 종류가 따로 필요한가 (2026-08-15)
+ * 프로덕션 실측에서 실패를 본 세션이 13건인데 종류가 붙은 것은 3건뿐이었다 —
+ * **10건은 무슨 일이 났는지 모른다.** 문구(`toChildSafeMessage`)는 아이를 위한 것이라
+ * 다섯 갈래를 세 문장으로 접는다. 우리가 고칠 수 있으려면 접기 전 갈래가 필요하다.
+ *
+ * ## 🔴 `chunk`를 새로 가른 이유
+ * 청크 로드 실패("Failed to fetch dynamically imported module")는 지금 **network로 분류된다** —
+ * 문자열에 "Failed to fetch"가 들어 있기 때문이다. 그래서 **배포가 나가서 옛 탭이 깨진 것**과
+ * **아이가 지하철에 있는 것**이 한 칸에 섞인다. 원인도 처방도 정반대다(전자는 우리 배포 타이밍,
+ * 후자는 사용자 회선). main 머지가 최근 24시간 78회(≈18분 간격)인데 책 세션이 5~15분이라
+ * 이 둘이 겹치는 것은 예외가 아니라 정상이다(App.tsx의 청크 재적재 주석이 같은 근거를 든다).
+ *
+ * ⚠️ 이 함수는 **문구를 바꾸지 않는다.** `toChildSafeMessage`는 손대지 않았다 —
+ *    아이가 보는 말은 편집장 소관이고, 이 변경의 목적은 계측이지 카피가 아니다.
+ *    그래서 지금 청크 실패는 화면상 여전히 "인터넷이 잠깐 멀어졌나 봐"로 보인다(의도).
+ */
+export type FailureKind =
+  | 'render' | 'chunk' | 'network' | 'timeout' | 'congestion' | 'server' | 'unknown';
+
+export function failureKind(err: unknown): FailureKind {
+  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (!raw) return 'unknown';
+  if (P.chunk.test(raw)) return 'chunk';
+  if (P.network.test(raw)) return 'network';
+  if (P.timeout.test(raw)) return 'timeout';
+  if (P.congestion.test(raw)) return 'congestion';
+  if (P.server.test(raw)) return 'server';
+  return 'unknown';
+}
+
 export function toChildSafeMessage(err: unknown, fallback: string = CHILD_SAFE_FALLBACK): string {
   const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
 
+  /**
+   * 🔴 패턴은 위 `P`를 **그대로 쓴다**(리터럴을 여기 다시 적지 않는다).
+   *
+   * 초판은 `P`를 뽑아 놓고도 이 함수는 옛 리터럴을 그대로 들고 있었다 — 주석은
+   * "한 벌만 둔다"고 선언하는데 코드는 두 벌이었다(검수 지적 2026-08-15).
+   * 지금은 문자 단위로 같지만, 그런 상태가 바로 이 파일이 경고하던 함정이다.
+   *
+   * ⚠️ 청크는 여기서 **가르지 않는다.** `failureKind`는 `chunk`를 network보다 먼저 보지만,
+   *    이 함수는 순서에 chunk가 없어 청크 실패가 그대로 network 문구로 간다 — **의도다.**
+   *    계측을 갈랐다고 아이가 보는 말을 바꾸지 않는다(카피는 편집장 소관).
+   *    `failureKind.test.ts`가 이 동작을 문자열로 고정한다.
+   */
   // 네트워크 — 지하철·엘리베이터에서 가장 흔하다
-  if (/fail(ed)? to fetch|networkerror|network request|load failed|offline|err_internet/i.test(raw)) {
+  if (P.network.test(raw)) {
     return '인터넷이 잠깐 멀어졌나 봐. 다시 해볼까?';
   }
   // 시간 초과
-  if (/timeout|timed out|abort/i.test(raw)) {
+  if (P.timeout.test(raw)) {
     return '조금 오래 걸리고 있어. 다시 해볼까?';
   }
   // 혼잡 — 레이트리밋(429)·공급자 과부하
-  if (/rate.?limit|too many requests|\b429\b|overload/i.test(raw)) {
+  if (P.congestion.test(raw)) {
     return '지금 친구들이 많이 왔대! 잠깐 뒤에 다시 해줄래?';
   }
   // 서버 오류 — 5xx·공급자 장애
-  if (/\b5\d\d\b|server error|internal error|bad gateway|unavailable/i.test(raw)) {
+  if (P.server.test(raw)) {
     return '잠깐 문제가 생겼어. 다시 해볼까?';
   }
   // 그 외 전부 — 원문 금지

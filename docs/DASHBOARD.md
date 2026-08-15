@@ -436,13 +436,52 @@ ORDER BY 1;
 
 ---
 
+## ⑥ 무엇이 깨졌나 — 예상 밖 실패의 종류
+
+`error_shown`은 **"실패를 봤다"**만 셉니다. 이 쿼리는 **"무엇이 깨졌나"**를 답합니다.
+
+```sql
+SELECT
+  CASE stage
+    WHEN 'crash_render'     THEN '화면이 통째로 죽음 (우리 코드 버그)'
+    WHEN 'crash_chunk'      THEN '배포 직후 옛 탭이 깨짐 (배포 타이밍)'
+    WHEN 'crash_network'    THEN '사용자 인터넷이 끊김 (우리 잘못 아님)'
+    WHEN 'crash_timeout'    THEN '너무 오래 걸려 끊김'
+    WHEN 'crash_congestion' THEN '혼잡 — 한도에 닿음'
+    WHEN 'crash_server'     THEN '서버가 5xx (우리 잘못)'
+    WHEN 'crash_unknown'    THEN '🔴 정체 불명 — 조사 대상'
+    ELSE stage
+  END AS 무엇이,
+  SUM(count) AS 세션수
+FROM funnel_events
+WHERE stage LIKE 'crash_%' AND day >= CURRENT_DATE - 7
+GROUP BY stage
+ORDER BY SUM(count) DESC;
+```
+
+**읽는 법**
+
+| 무엇이 많은가 | 뜻 · 할 일 |
+|---|---|
+| `crash_chunk` | **배포가 사용 중인 세션을 깨고 있다.** 배포 시각을 사용자 적은 시간대로 |
+| `crash_render` | **우리 코드 버그.** 그날 배포한 것부터 의심 |
+| `crash_server` | **우리 서버가 5xx.** Edge 로그 확인 |
+| `crash_network` | 사용자 회선. 우리가 고칠 것 없음(단, 급증하면 CDN 의심) |
+| `crash_unknown` | 🔴 **분류가 못 따라간 것.** 이게 많으면 판정 규칙을 넓혀야 한다 |
+
+> **왜 이 축이 따로 있나**: `err_login`·`err_payment`·`err_image`·`err_book`은 **우리가 예상한 실패**가 **어디서** 났는지를 셉니다. `crash_*`는 **예상 밖 실패**가 **왜** 났는지를 셉니다. 도입 시점 실측에서 실패를 본 세션 13건 중 **10건이 정체 불명**이었고, 이 축이 그 10건에 이름을 붙입니다.
+>
+> ⚠️ **한 세션은 종류당 한 번만 셉니다.** 같은 세션이 같은 종류로 100번 죽어도 1입니다 — 사람 수를 세는 지표이지 사고 횟수가 아닙니다.
+
+---
+
 ## 매일 볼 것 vs 가끔 볼 것
 
 | 주기 | 볼 것 |
 |---|---|
 | **매일 아침 3분** | ① 오늘 한눈에 · ② 오늘 비용 |
-| **주 1회** | ③ 품질 흔들림 · ④ 전환율 · ⑤ 체감 지연 |
-| **이상할 때** | ②의 소진율이 80% 넘거나, ③이 20% 넘거나, ⑤가 90% 아래일 때 |
+| **주 1회** | ③ 품질 흔들림 · ④ 전환율 · ⑤ 체감 지연 · ⑥ 깨진 것 |
+| **이상할 때** | ②의 소진율이 80% 넘거나, ③이 20% 넘거나, ⑤가 90% 아래거나, ⑥에 `crash_render`·`crash_server`가 늘 때 |
 
 ---
 
