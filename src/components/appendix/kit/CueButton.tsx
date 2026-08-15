@@ -39,16 +39,6 @@ export interface CueButtonProps {
    */
   variant?: "hero" | "inline";
   /**
-   * 이 활동에서 **소리가 첫째 단서인가**.
-   *
-   * `primary`(기본) = 슬롯 1·2. 듣고 고르는 놀이라 스피커가 판의 주인공이고 가장 크다.
-   * `secondary` = 슬롯 3. 거기 첫째 단서는 **그림**이고 소리는 둘째다(그 파일이 처음부터
-   *   "형제 주인공 스피커의 한 치수 아래"로 적어 둔 서열 — 부품으로 옮기면서 그대로 지킨다).
-   *   세로 예산이 빠듯한 폰에서 이 한 치수가 실제로 넘침을 가른다(실측 2026-08-15: 세로 폰
-   *   슬롯 3이 primary면 58px 넘침 · secondary면 들어간다).
-   */
-  emphasis?: "primary" | "secondary";
-  /**
    * 아직 안 눌렀는가 — 참이면 후광이 숨을 쉰다(`ww-cue-glow` · DESIGN §6).
    *
    * 2026-08-14에 네 슬롯의 안내 줄이 일괄 폐지됐고(글은 글 못 읽는 4~5세에게 안 닿는다),
@@ -78,14 +68,16 @@ export interface CueButtonProps {
  * 클리어런스를 여기 한 곳에 두면 새 활동은 그것을 **자동으로 상속한다.**
  */
 export function CueButton({
-  onPress, label, variant = "hero", emphasis = "primary", cued = false, roomy, narrow,
+  onPress, label, variant = "hero", cued = false, roomy, narrow,
   collapsed = false, className, testId = "speak",
 }: CueButtonProps) {
-  /* 곁들이는 소리(`inline`)와 둘째 단서(`secondary`)는 같은 치수를 쓴다 — 주인공보다 한 단.
-     좁은 페이지는 터치 하한(44px)에 딱 맞춘다(검수 2026-08-07이 40px을 반려했다). */
-  const second = roomy ? "h-14 w-14" : narrow ? "h-11 w-11" : "h-12 w-12";
-  const box = variant === "inline" || emphasis === "secondary"
-    ? second
+  /* 곁들이는 소리(`inline`)는 주인공보다 한 단 아래. 좁은 페이지는 터치 하한(44px)에 딱 맞춘다
+     (검수 2026-08-07이 40px을 반려했다).
+     🔴 `emphasis="secondary"`는 **없앴다**(2026-08-16) — 유일한 소비처였던 슬롯 3이 형제와 같은
+        크기로 돌아가면서 쓰는 곳이 0이 됐다. 쓰지 않는 갈래를 남겨 두면 다음 사람이 그것을
+        근거로 또 크기를 가른다. */
+  const box = variant === "inline"
+    ? (roomy ? "h-14 w-14" : narrow ? "h-11 w-11" : "h-12 w-12")
     /* 세로 폰이 72px인 것은 의도다 — 이 버튼이 활동에서 유일하게 "먼저 눌러야 하는 것"인데
        세로 폰에서 가장 작았다(2026-08-15). 가로 폰은 세로가 진짜 없어 48px 그대로. */
     /* 🔴 좁은 폰 48 → **44px**(편집장 지시 2026-08-15 · 컷 17·18·19 "좁은 폰 320에서는 스피커
@@ -93,9 +85,8 @@ export function CueButton({
        2026-08-07에 반려했다. 더 줄여야 하면 버튼이 아니라 다른 층에서 세로를 찾는다. */
     : roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : narrow ? "h-11 w-11" : "h-[4.5rem] w-[4.5rem]";
 
-  const secondIcon = roomy ? "h-7 w-7" : "h-5 w-5";
-  const icon = variant === "inline" || emphasis === "secondary"
-    ? secondIcon
+  const icon = variant === "inline"
+    ? (roomy ? "h-7 w-7" : "h-5 w-5")
     /* 아이콘은 버튼 치수를 따라간다 — 72px 원에 24px 아이콘을 두면 가운데가 헐겁다. */
     : roomy ? "h-8 w-8" : collapsed ? "h-5 w-5" : narrow ? "h-6 w-6" : "h-9 w-9";
 
