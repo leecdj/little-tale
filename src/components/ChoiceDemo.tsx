@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CHOICE_DEMO_SETS, choiceCardSrc } from '@/lib/choiceDemoSets';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 import { BrandFace } from '@/components/ui/BrandFace';
+/** 실제 챗 아바타 크기(48). 랜딩 데모는 챗 문법을 그대로 재생하므로 매직넘버 대신 이 상수를 쓴다. */
+import { AVATAR_SIZE } from '@/components/ui/AvatarPortrait';
 import { cn } from '@/lib/utils';
 
 /**
@@ -108,8 +110,17 @@ export const ChoiceDemo = () => {
               랜딩은 정확성보다 브랜드 노출을 택했다 — 되돌리려면 얼굴을 빼거나 Mascot으로 바꾼다.
               🔴 Sparkles(✨) 금지(2026-07-30 판정, 서비스 전역).
               items-start: 버블이 두 줄이 돼도 얼굴은 첫 줄에 붙어 있어야 화자로 읽힌다. */}
-          <div className="flex items-start gap-2">
-            <BrandFace size={32} className="mt-0.5" />
+          {/* [2026-08-16] 얼굴 32 → **AVATAR_SIZE(48)**. 편집장 "너무 작다, 오른쪽 버블에 비례하게".
+              32px는 버블 높이(실측 lg 45.3px / 모바일 39.9px)의 71%라 브랜드 얼굴이 아니라
+              말머리 점처럼 읽혔다. 숫자를 새로 고르지 않고 **실제 챗 아바타 상수를 그대로 쓴다** —
+              이 블록은 이미 ChatBubble의 문법(꼬리 방향·왼쪽 화자)을 베껴 온 자리라, 크기까지
+              같아야 "랜딩이 챗을 재생한다"는 전제가 성립한다. 48은 버블 높이와도 거의 같다(106%).
+              ⚠️ mt-0.5 제거: 얼굴이 버블보다 커진 뒤로는 2px 내림이 정렬을 오히려 깬다.
+              ⚠️ gap-2 → gap-2.5: 챗과 같은 간격(10px). 얼굴이 커진 만큼 8px는 붙어 보인다.
+              폭 여유 확인(실측 390px): 행 324 − (48+10) = 266px, 가장 긴 질문 "책상까지 어떻게
+              갈까?"가 패딩 포함 ~188px라 줄바꿈 없다. */}
+          <div className="flex items-start gap-2.5">
+            <BrandFace size={AVATAR_SIZE} />
             <p
               className={cn(
                 /* 꼬리는 왼쪽-아래(bl) — 실제 챗 ChatBubble의 AI 버블과 같은 관례다
