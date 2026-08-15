@@ -189,6 +189,27 @@ const READ_CUE_CLIP = `
   return out;
 })()`;
 
+/**
+ * **붕괴** — 층이 제 높이를 못 지키고 쪼그라들었나.
+ *
+ * 🔴 왜 넘침만으로는 부족한가(2026-08-15 실사고): 선반이 56px에서 **28px로 붕괴**했는데
+ *    테스트 156개와 "넘침 0"이 전부 통과했다. 넘침은 *삐져나감*만 보고 *쪼그라듦*은 못 본다 —
+ *    지표군이 반쪽이었다. 화면이 망가지는 방향은 둘인데 하나만 재고 있었던 것이다.
+ *
+ * 하한의 근거는 `appendixSizing.ts` ②("줄" 56px · 좁은 페이지 32px). 그 값의 75% 밑으로
+ * 내려가면 "자리를 못 잡았다"로 본다 — 정확히 56을 요구하면 `shrink`가 정상 작동한 경우까지 붉는다.
+ */
+const READ_COLLAPSE = `
+(() => {
+  const shelf = document.querySelector('[data-testid="activity-shelf"]');
+  if (!shelf) return null;
+  const cells = [...shelf.querySelectorAll('[data-testid="collected-slot"]')];
+  if (cells.length === 0) return null;
+  const h = Math.round(Math.min(...cells.map((c) => c.getBoundingClientRect().height)));
+  const w = Math.round(Math.min(...cells.map((c) => c.getBoundingClientRect().width)));
+  return { 칸높이: h, 칸너비: w, 칸수: cells.length };
+})()`;
+
 /** 층 순서 — 선반이 판보다 뒤인가. 시트가 눈으로도 보여주지만 수치로도 남긴다. */
 const READ_ORDER = `
 (() => {
@@ -237,6 +258,7 @@ async function capture({ cdp, outDir }) {
         맞음: frames.badges,
         후광잘림: await evaluate(READ_CUE_CLIP),
         층순서: await evaluate(READ_ORDER),
+        선반: await evaluate(READ_COLLAPSE),
       });
       process.stdout.write(".");
     }
@@ -257,6 +279,8 @@ function writeSheet({ outDir, baseline, cuts, stamp }) {
     const bad = c.맞음.filter((b) => b.includes("넘침"));
     const clipped = (c.후광잘림 ?? []).filter((g) => g.clippedPx > 0);
     const order = (c.층순서 ?? []).join(" → ");
+    const floor = c.뷰포트.includes("320") ? 24 : 42;
+    const collapsed = c.선반 && c.선반.칸높이 < floor;
     return `<figure>
       <figcaption>${c.뷰포트} · ${c.슬롯}</figcaption>
       <div class="pair">
@@ -268,6 +292,8 @@ function writeSheet({ outDir, baseline, cuts, stamp }) {
         <dt>맞음</dt><dd class="${bad.length ? "bad" : "ok"}">${c.맞음.join(" · ") || "—"}</dd>
         <dt>후광</dt><dd class="${clipped.length ? "bad" : "ok"}">${
           clipped.length ? `${clipped.length}곳 잘림(최대 ${Math.max(...clipped.map((g) => g.clippedPx))}px)` : "잘림 없음"}</dd>
+        <dt>선반</dt><dd class="${collapsed ? "bad" : "ok"}">${
+          c.선반 ? `${c.선반.칸수}칸 · ${c.선반.칸높이}×${c.선반.칸너비}px${collapsed ? " 붕괴" : ""}` : "없음"}</dd>
         <dt>층순서</dt><dd>${order || "—"}</dd>
       </dl>
     </figure>`;
@@ -342,9 +368,12 @@ async function main() {
   for (const c of cuts) {
     const bad = c.맞음.filter((b) => b.includes("넘침"));
     const clipped = (c.후광잘림 ?? []).filter((g) => g.clippedPx > 0);
+    const floor = c.뷰포트.includes("320") ? 24 : 42; // "줄" 치수의 75%(32·56 기준)
+    const collapsed = c.선반 && c.선반.칸높이 < floor;
     const flags = [
       bad.length ? `⚠️ ${bad.join(" · ")}` : null,
       clipped.length ? `⚠️ 후광 ${Math.max(...clipped.map((g) => g.clippedPx))}px 잘림` : null,
+      collapsed ? `⚠️ 선반 붕괴 ${c.선반.칸높이}px` : null,
     ].filter(Boolean);
     console.log(`  ${c.뷰포트.padEnd(12)} ${c.슬롯.padEnd(12)} ${flags.length ? flags.join(" / ") : "ok"}`);
     if (c.층순서) console.log(`${" ".repeat(28)}층: ${c.층순서.join(" → ")}`);
