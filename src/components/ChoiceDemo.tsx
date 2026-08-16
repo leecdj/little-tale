@@ -36,6 +36,17 @@ const CYCLE_MS = 3600;
  */
 const MAX_CYCLES = CHOICE_DEMO_SETS.length;
 
+/**
+ * 말하는 사람의 등장 — **얼굴과 버블이 한 덩어리로 온다**(편집장 2026-08-16).
+ *
+ * 두 요소가 같은 값을 각자 들고 있으면 한쪽만 고쳐져 다시 어긋난다(실제로 그렇게 어긋나 있었다:
+ * 버블만 전환을 갖고 얼굴은 t=0에 즉시 섰다). 그래서 값을 여기 한 번만 적고 둘이 나눠 쓴다.
+ * 이동량 10px(`translate-y-2.5`)은 아래 선택지·결과 블록과 같은 값이라 화면 전체의 리듬이 하나다.
+ */
+const SPEAKER_ENTER = 'transition-all duration-300 ease-out';
+const SPEAKER_IN = 'opacity-100 translate-y-0';
+const SPEAKER_OUT = 'opacity-0 translate-y-2.5';
+
 export const ChoiceDemo = () => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
   const [index, setIndex] = useState(0);
@@ -119,15 +130,23 @@ export const ChoiceDemo = () => {
               ⚠️ gap-2 → gap-2.5: 챗과 같은 간격(10px). 얼굴이 커진 만큼 8px는 붙어 보인다.
               폭 여유 확인(실측 390px): 행 324 − (48+10) = 266px, 가장 긴 질문 "책상까지 어떻게
               갈까?"가 패딩 포함 ~188px라 줄바꿈 없다. */}
+          {/* [2026-08-16 2차] **얼굴과 버블이 같이 온다**(편집장 "아이 마스코트 먼저 나오고
+              오른쪽 버블이 나오는데 둘 다 동시에"). 종전엔 얼굴이 전환 없이 그려져 세트가
+              바뀌는 순간(`key={index}` 리마운트) **t=0에 즉시** 서고, 버블만 200ms 뒤에
+              떠올랐다 — 화자가 먼저 도착하고 말이 늦게 따라오는 모양이라 한 사람이 말을
+              시작하는 것으로 안 읽혔다. 얼굴에 버블과 **같은 전환·같은 이동량**을 걸어
+              둘을 한 덩어리로 만든다(`phase >= 1` 게이트 공유).
+              ⚠️ 값을 복제하지 말 것 — 둘이 갈리면 다시 어긋난다. 그래서 상수 하나로 뽑았다. */}
           <div className="flex items-start gap-2.5">
-            <BrandFace size={AVATAR_SIZE} />
+            <BrandFace size={AVATAR_SIZE} className={cn(SPEAKER_ENTER, phase >= 1 ? SPEAKER_IN : SPEAKER_OUT)} />
             <p
               className={cn(
                 /* 꼬리는 왼쪽-아래(bl) — 실제 챗 ChatBubble의 AI 버블과 같은 관례다
                    (`rounded-[18px_18px_18px_5px]`). 데모만 다른 모양을 쓰면 어긋난다. */
                 'min-w-0 rounded-[14px] rounded-bl-[4px] bg-sky/30 px-3.5 py-2.5 lg:px-4 lg:py-3',
-                'text-[14.5px] lg:text-[15.5px] leading-snug text-foreground break-keep transition-all duration-300 ease-out',
-                phase >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
+                'text-[14.5px] lg:text-[15.5px] leading-snug text-foreground break-keep',
+                SPEAKER_ENTER,
+                phase >= 1 ? SPEAKER_IN : SPEAKER_OUT,
               )}
             >
               {set.question}
