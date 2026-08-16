@@ -125,8 +125,8 @@ export const AppendixDemo = () => {
       <div ref={ref} className="w-full max-w-[560px] mx-auto flex flex-col gap-4">
         {DEMO_BEATS.map((b, i) => (
           <div key={b.slot} className={cn(PAGE_SHELL, 'p-5 sm:p-6')}>
-            <PageHeader index={i} />
-            <div className="mt-2">
+            <RunningHead index={i} />
+            <div className="mt-3">
               <BeatBody index={i} step={LAST.step} />
             </div>
           </div>
@@ -139,7 +139,15 @@ export const AppendixDemo = () => {
   const heroLit = beat > 0 || step >= LAST.step;
 
   return (
-    <div ref={ref} className="w-full max-w-[840px] mx-auto">
+    /* [2026-08-16] 펼침 폭 **840 → 960**(편집장 결정 1-A — "책 모양 자체가 height는 좋은데
+       width가 책 안 같게 좀 짧다"). 960 ÷ 2 = 480이라 **한 장이 정확히 정사각**이 된다 —
+       제품 부록 페이지가 정사각 고정이므로(`MobileAppendixLeaf` 주석) 랜딩이 제품 판형을
+       그대로 세우는 값이다. 실측 840×480 = 1.75:1(한 장 0.875, 세로가 긴 판) → 960×480 = 2:1.
+       ⚠️ 정확히 정사각이 되는 것은 **뷰포트 1008px부터**다(섹션 여백 48px). 888~1008 구간은
+          폭이 모자라 지금과 같은 모양이고, 그 구간을 위해 키를 줄이지는 않는다(편집장 "height는 좋다").
+       ⚠️ 이 `max-w`는 아래 한 장짜리 지면(<888px)도 함께 쓰지만 **폰에서는 아무것도 안 바뀐다** —
+          거기서는 언제나 화면 폭이 840보다 좁아 상한에 닿지 않는다. */
+    <div ref={ref} className="w-full max-w-[960px] mx-auto">
       {/* ── 넓은 화면(≥888px): 펼침 두 장 ────────────────────────────────────
           🔴 전환점이 `sm`(640)이 아니라 **888**이다(편집장 결정 D1-A, 2026-08-06).
              지면 한 장의 폭은 `(min(840, 화면폭 − 48)) ÷ 2`라 420px가 되려면 화면이 888은
@@ -157,7 +165,15 @@ export const AppendixDemo = () => {
             맞닿는 자리에 모래시계 이음매가 생긴다. 실제 책은 책등이 붙는다. */}
         <div className={cn(PAGE_SHELL_LEFT, 'w-1/2 rounded-r-none flex flex-col gap-4 p-6')}>
           <Rail beat={beat} step={step} />
-          <ArtFrame beat={beat} className="min-h-0 flex-1" />
+          {/* [2026-08-16] 폭이 960으로 벌어지면서 **삽화 틀에 정사각 상한**을 건다(결정 1-A의 짝).
+              종전엔 틀이 지면 폭을 다 써서 370×334(1.11:1)였고 정사각 원본(1024²)을 좌우로 10%
+              잘라 먹고 있었다. 960에서는 432×334(1.29:1) = 23% 잘림이 된다 — 폭을 벌린 대가를
+              그림이 치르는 구조다.
+              `self-center`가 세로 flex의 가로 늘림(stretch)을 끊고, 키는 `flex-1`이 정하며,
+              `aspect-square`가 그 키를 폭으로 되돌린다 → 어느 폭에서도 **잘림 0**이고 남는 폭은
+              좌우 여백이 된다. 편집장이 "왼쪽 종이는 그대로"라 한 것의 실제 뜻이 이것이다 —
+              삽화는 지금 크기 그대로 가운데 서고, 넓어진 것은 여백뿐이다. */}
+          <ArtFrame beat={beat} className="min-h-0 flex-1 self-center aspect-square" />
           <StageWords heroLit={heroLit} />
         </div>
 
@@ -190,13 +206,19 @@ export const AppendixDemo = () => {
             이력: 4+1로 접혀 마지막 하나가 홀로 남던 것을 폭으로 묶어 3+2로 만들었었다. */}
         <StageWords heroLit={heroLit} className="mx-auto" />
         {/* [2026-08-14] `flex flex-col` 추가 — **폰에서만 활동이 위에 붙어 있던 버그**(편집장 지적).
-            `ActivityPane`은 "남는 칸의 세로 가운데"에 앉도록 `flex-1 justify-center`로 짜여
+            `ActivityPane`은 "판의 세로 가운데"에 앉도록 `flex-1 justify-center`로 짜여
             있는데(그 판정 근거는 ActivityPane 주석), 이 칸이 flex 컨테이너가 아니라 **일반
-            블록**이라 `flex-1`이 풀리지 않았다. 그래서 min-h로 벌어 둔 248px 중 남는 높이가
-            전부 아래에 고이고 내용은 천장에 붙었다.
-            넓은 화면(≥888px)은 부모가 이미 `flex flex-col`(위 펼침 지면)이라 처음부터
-            가운데였다 — 그래서 이 결함이 폰에서만 보였다. */}
-        <div className="mx-auto flex w-full max-w-[560px] flex-col min-h-[248px]">
+            블록**이라 `flex-1`이 풀리지 않았다.
+            [2026-08-16] `min-h-[248px]`을 **판으로 내렸다**(결정 3-A) — 폰에도 장 이름이 서면서
+            이 칸의 키 = 이름 + 판 + 0이 됐다. 바닥값을 바깥에 두면 이름 높이만큼 판이 줄어
+            글자 쌓기가 더 눌린다. 바닥값은 판이 들고, 이름은 그 위에 얹힌다. */}
+        {/* [2026-08-16 2차] 낱말 줄 ↔ 장 이름 사이만 벌린다(편집장 "5개 낱말과 헤드라인 공백이
+            너무 작아 너무 가깝다"). 지면의 `gap-3`(12px)은 그대로 두고 **이 칸에만** margin을
+            얹는 이유: gap을 키우면 레일↔삽화·삽화↔낱말까지 같이 벌어지는데, 그 위쪽은
+            "낱말 5개까지는 그대로"라 손대면 안 되는 구간이다. 12 → **28px**(폰).
+            여기가 무대(위)와 활동(아래)이 갈리는 자리라, 이 한 칸만 벌어지는 것이 오히려
+            섹션 경계를 만든다 — 아래 헤어라인과 같은 일을 세로 여백으로 한 번 더 한다. */}
+        <div className="mx-auto mt-4 sm:mt-5 flex w-full max-w-[560px] flex-col">
           <ActivityPane beat={beat} step={step} />
         </div>
       </div>
@@ -317,23 +339,29 @@ const StageWords = ({ heroLit, className }: { heroLit: boolean; className?: stri
  *    낭독은 부모의 `sr-only` 요약이 맡는다.
  */
 const ActivityPane = ({ beat, step }: { beat: number; step: number }) => (
-  <div key={beat} className="flex min-h-0 flex-1 flex-col animate-fade-in">
-    {/* [2026-08-14] **폰에서는 쪽 머리글을 감춘다**(편집장 "4 / 4 질문하기 스텝은 보여줄
-        필요 없고"). 폰에서 이 정보는 이미 두 번 있다 — 위 여정 레일이 네 장의 번호와
-        이름을 전부 세워 두고, 지금 장은 레일의 채움이 가리킨다.
-        🔴 `PageHeader` 자체에 숨김을 박지 않는다 — reduced-motion 분기는 레일 없이 네 장을
-           세로로 펴므로 거기서 머리글이 사라지면 장 이름이 **한 번도** 안 나온다. */}
-    <PageHeader index={beat} className="hidden sm:flex" />
-    {/* 🔴 활동은 **남는 칸의 세로 가운데**에 앉는다(편집장 지시 2026-08-06 3차 —
-       "그 아래 콘텐츠를 중앙정렬보단 middle에 위치하되 왼쪽 정렬은 맞아").
-       가로 정렬은 각 장이 원래 쓰던 대로 둔다 — 놀이판(듣고 찾기·글자 쌓기)은 가운데,
-       읽는 장(뜻 알기·질문하기)은 왼쪽.
-       ⚠️ 같은 날 오전에는 "머리글 바로 아래에서 시작"이었다. 그때는 장마다 머리글과 활동
-       사이가 다르게 벌어지는 게 문제였는데, 지금은 지면 아래쪽이 최대 178px 비는 쪽이 더
-       크게 보인다는 판정이다. 되돌릴 일이 생기면 이 문단이 두 판정의 근거다. */}
-    <div className="min-h-0 flex-1 flex flex-col justify-center pt-3">
-      <BeatBody index={beat} step={step} />
+  /* [2026-08-16] **3단 고정**(편집장 결정 2-A). 종전엔 고정된 것이 머리글 하나뿐이라
+     활동이 "남는 칸의 세로 가운데"에 떠 있었고, 장마다 내용 키가 달라 바닥 여백이
+     49 ↔ 111px로 62px 출렁였다(실측 채움 74/76/84/86%). 네 장이 같은 판을 안 쓰고 있다는
+     뜻이고, 그래서 펼침이 "한 권의 네 장"이 아니라 매번 다른 카드로 읽혔다.
+     지금은 **머리글 / 판 / 꼬리**가 전부 고정이고 장마다 달라지는 것은 판 **안쪽**뿐이다 —
+     시작선과 끝선이 네 장 내내 한 픽셀도 안 움직인다.
+     🔴 `key`를 이 루트가 아니라 **판 안쪽에** 건다. 루트에 걸면 머리글·꼬리까지 매 장
+        새로 마운트돼 `animate-fade-in`으로 같이 깜빡인다 — "고정"이라 해 놓고 고정이 아니게 된다. */
+  <div className="flex min-h-0 flex-1 flex-col">
+    <RunningHead index={beat} />
+    {/* 🔴 활동은 **판의 세로 가운데**에 앉는다(편집장 지시 2026-08-06 3차 — "중앙정렬보단
+       middle에 위치하되 왼쪽 정렬은 맞아"). 가로 정렬은 각 장이 원래 쓰던 대로 둔다 —
+       놀이판(듣고 찾기·글자 쌓기)은 가운데, 읽는 장(뜻 알기·질문하기)은 왼쪽.
+       🔴 `min-h-[248px]`은 **폰 전용 바닥값**이다(2026-08-14 근거 유지 — 320px 폭에서
+          질문하기 내용이 244px이라 그 아래로 내리면 장이 넘어갈 때 카드가 출렁인다).
+          펼침에서는 `spread:min-h-0`으로 풀어 `flex-1`이 지면의 남는 키를 그대로 판으로 준다. */}
+    <div className="min-h-[248px] spread:min-h-0 flex-1 flex flex-col justify-center py-3">
+      {/* 🔴 **한 번에 한 장만 마운트한다** — 근거는 이 컴포넌트 머리 주석(겹침이 만든 유령 글자). */}
+      <div key={beat} className="animate-fade-in">
+        <BeatBody index={beat} step={step} />
+      </div>
     </div>
+    <PageFolio index={beat} />
   </div>
 );
 
@@ -347,15 +375,46 @@ const ActivityPane = ({ beat, step }: { beat: number; step: number }) => (
  *    위치와 슬롯 번호가 같지만, 표기는 위치 기반으로 남긴다 — 장 구성이 또 바뀌어도
  *    결번이 화면에 서지 않는 쪽이 안전하다.
  */
-const PageHeader = ({ index, className }: { index: number; className?: string }) => (
-  /* 머리글(쪽수 + 장 이름)은 **왼쪽에 고정**이다(편집장 지시 2026-08-06 3차). 가운데로
-     옮겼다가 되돌렸다 — 책의 쪽 머리글은 판면 왼쪽 위에서 시작한다. */
-  <header className={cn('flex flex-col gap-0.5', className)}>
+const RunningHead = ({ index, className }: { index: number; className?: string }) => (
+  /* 머리글은 **왼쪽에 고정**이다(편집장 지시 2026-08-06 3차). 가운데로 옮겼다가 되돌렸다 —
+     책의 쪽 머리글은 판면 왼쪽 위에서 시작한다.
+     [2026-08-16] 쪽수(`1 / 4`)를 여기서 **빼서 꼬리로 내렸다**(결정 2-A). 복제가 아니라 이동이다 —
+     실제 책도 running head(장 이름)는 위, folio(쪽수)는 아래다. 덕분에 머리글은 장 이름 하나만
+     지고 3단의 위 경계가 또렷해진다.
+     헤어라인 한 줄을 깐다 — "두꺼운 색 테두리 + 옅은 채움 금지"(파일 머리 규율)에 걸리지 않는
+     1px 중립선이고, 이것이 있어야 머리글이 **띠**로 읽혀 고정된 것으로 보인다.
+     ⚠️ 장 이름만 제 key로 페이드한다. 띠 자체가 깜빡이면 3단 고정이 무너진다. */
+  <header className={cn('shrink-0 border-b border-black/[0.06] pb-2', className)}>
+    <h3 key={index} className="animate-fade-in text-lg font-bold tracking-tight text-foreground">
+      {DEMO_BEATS[index].title}
+    </h3>
+  </header>
+);
+
+/**
+ * 꼬리 — 3단의 **아래 경계**. 왼쪽에 진행 점 넷, 오른쪽에 쪽수.
+ *
+ * 🔴 새 문장을 한 줄도 안 쓴다(결정 2-A의 조건). 쓰는 것은 이미 있는 두 가지뿐 —
+ *    조각색(`pieceColor`)과 위치 번호(`PageHeader` 주석의 연속 위치 규칙, 머리글에서 이동).
+ * 🔴 **펼침 전용**이다. 폰에서는 바로 위 여정 레일이 같은 진행을 이름까지 붙여 세우고 있어
+ *    점 넷이 그 자리에서 세 번째 복제가 된다. 폰의 아래 경계는 종이 자신의 밑변이 맡는다
+ *    (2026-08-14 폰 10% 압축 결정과도 충돌하지 않는다 — 세로가 한 픽셀도 안 는다).
+ */
+const PageFolio = ({ index }: { index: number }) => (
+  <div className="hidden spread:flex shrink-0 items-center justify-between pt-2">
+    <ol className="flex items-center gap-1.5" aria-hidden>
+      {DEMO_BEATS.map((b, i) => (
+        <li
+          key={b.slot}
+          className="h-1.5 w-1.5 rounded-full transition-colors duration-500 ease-out"
+          style={{ backgroundColor: i <= index ? pieceColor(i) : 'hsl(var(--muted-foreground) / .25)' }}
+        />
+      ))}
+    </ol>
     <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-foreground/70">
       {index + 1} / {DEMO_BEATS.length}
     </span>
-    <h3 className="text-lg font-bold tracking-tight text-foreground">{DEMO_BEATS[index].title}</h3>
-  </header>
+  </div>
 );
 
 /**
@@ -468,16 +527,31 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
   /* [2026-08-14] `spread:` 치수는 펼침 키 480px에 맞춘 재배치다 — 근거는 펼침 틀 주석.
      오른쪽 지면의 쓸 수 있는 폭은 420 − 56(px-7) = **364px**이라 이 값을 넘기면 안 된다. */
   <div className="flex flex-col items-center text-center">
-    <span className="relative grid h-12 w-12 spread:h-14 spread:w-14 place-items-center">
+    {/* [2026-08-16] 링을 **제품 부록과 같은 효과**로 바꿨다(편집장 지시).
+        종전은 `animate-ping`(링이 퍼져 나가며 사라지는 파문)이었는데, 제품은 2026-08-06에
+        스피커의 움직이는 효과를 편집장이 직접 걷어냈다 — "그냥 심플하게 버튼만, 아무런 이펙트
+        두지 말고"(혼자 반짝거리는 것은 고장으로 읽힌다). 그 자리를 지금 제품이 쓰는 것은
+        `CueButton`의 **정지한 링 + 색 후광이 숨쉬기**(`ww-cue-glow` — 투명도만 0.4↔1)다.
+        즉 랜딩이 제품에 없는 연출을 하고 있었고, 이번에 제품 쪽으로 맞춘다.
+        🔴 `CueButton`을 그대로 부르지 않는 이유: 그것은 진짜 `<button>`인데 이 시연 층 전체가
+           `aria-hidden`이라 초점 가능한 요소가 그 안에 들어가면 WCAG 4.1.2 위반이 된다.
+           그래서 **효과의 원본인 클래스(`ww-cue-glow`)와 링 규격만** 가져온다 — 애니메이션
+           단일소스는 `index.css`고, 감속(reduced-motion)에서 멈추는 것도 거기가 관리한다.
+        ⚠️ 후광은 상자 **밖** 8px(ring-8) + 그림자라 위에 여유가 필요하다 — 제품이 같은 사고를
+           세 번 냈다(`CUE_GLOW_BLEED_PX` 주석). 여기서는 판이 세로 가운데 정렬이라 위아래로
+           자연히 여유가 있고, `mt-1`로 한 번 더 띄운다. */}
+    <span className="relative mt-1 grid h-12 w-12 spread:h-14 spread:w-14 place-items-center">
       <span
-        className={cn(
-          'absolute inset-0 rounded-full border-2 border-primary/30',
-          step >= 1 && 'animate-ping',
-        )}
         aria-hidden
+        className={cn(
+          'ww-cue-glow pointer-events-none absolute inset-0 rounded-full ring-primary/40',
+          /* 펼침(넉넉한 지면)만 컬러 그림자까지 — 폰은 링만으로 신호가 서고 상자 밖 비용이
+             28px → 4px로 준다. 갈림의 근거는 `CueButton`의 `roomy` 축과 같다. */
+          'ring-4 spread:ring-8 spread:shadow-[0_0_22px_6px_hsl(var(--primary)/0.45)]',
+        )}
       />
       <span className="relative grid h-12 w-12 spread:h-14 spread:w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30">
-        <Volume2 className="h-5 w-5 spread:h-6 spread:w-6" aria-hidden />
+        <Volume2 className="h-5 w-5 spread:h-6 spread:w-6" strokeWidth={2} aria-hidden />
       </span>
     </span>
     {/* 스피커와 보기 사이 — 소리와 그림은 **다른 일**이라 붙여 두면 한 덩어리로 읽힌다
@@ -691,11 +765,26 @@ const TalkBeat = ({ index: _index, step }: { index: number; step: number }) => (
         의태어·감탄사 각 하나. 같은 품사 둘이면 같은 틀이 두 번 나와 다양함이 안 보인다).
         대신 대화와 이 블록 사이를 벌려 **주인공이 대화 하나로 읽히게** 한다.
         한 줄 강제(편집장 "글들은 한 줄을 넘지 않도록") — 좁은 폰에서는 끝이 줄어든다. */}
+    {/* [2026-08-16 2차] **대답보다 늦게 온다**(편집장 "대답 예시와 다른 질문 2개를 너무 동시에
+        보여줘서 조금 시간차 있도록"). 종전엔 아이 버블과 이 블록이 둘 다 `step >= 2`라 같은
+        프레임에 떴고, 그래서 "대화 하나"와 "다른 낱말들"이 한 덩어리로 읽혔다 — 이 장의
+        주인공은 대화이고 이 블록은 그 다음이다.
+        🔴 단계(`STEP_AT`)를 늘리지 않고 **transition-delay**로 푼다. 마지막 비트는 step 2
+           이후로 타이머가 없어(비트가 9.6초에 멈춘다) 4단계를 넣으면 읽을 시간이 500ms밖에
+           안 남는다. 지연은 레이아웃을 한 픽셀도 안 건드리고 읽는 시간도 안 뺏는다.
+        ⚠️ 550ms = 아이 버블의 등장(300ms)이 **끝난 뒤** 시작되는 값이다. 겹치면 시간차를
+           둔 의미가 없다. 형제들과 같은 문법으로 살짝 떠오르며 들어온다(translate-y-2).
+        🔴 Tailwind `delay-[550ms]`가 아니라 **inline style**이다. 클래스는 DOM에 붙는데
+           유틸리티가 생성되지 않아 `transition-delay`가 0s로 남았다(실측 — 아이 버블과 같은
+           8656ms에 같이 떴다). 같은 이유로 이 파일의 글자 쌓기 조각도 이미 inline style로
+           지연을 준다(`StackBeat`) — 이 파일 안에서 지연은 inline이 관례다.
+           나갈 때는 0ms다 — 지연은 **들어올 때만** 뜻이 있고, 나갈 때 늦으면 잔상이 된다. */}
     <div
+      style={{ transitionDelay: step >= 2 ? '550ms' : '0ms' }}
       className={cn(
-        'mt-3 flex flex-col gap-1 transition-opacity duration-300',
+        'mt-3 flex flex-col gap-1 transition-all duration-300 ease-out',
         'spread:mt-4 spread:gap-1.5',
-        step >= 2 ? 'opacity-100' : 'opacity-0',
+        step >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
       <span className="text-[10.5px] spread:text-[11.5px] font-semibold tracking-wide text-foreground/70">
