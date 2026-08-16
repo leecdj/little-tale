@@ -128,6 +128,10 @@ export function ParentTalkCard({
                   onPress={() => pick(r.id)}
                   roomy={roomy}
                   narrow={narrow}
+                  /* 🔴 격자 칸을 채운다(검수 경고 2026-08-16). 격자는 칸 높이를 맞추는데
+                     (`align-items:stretch`) 카드는 제 높이만 써서, 줄바꿈된 카드와 아닌 카드의
+                     **바닥선이 최대 12px 어긋났다**. 칸을 채우면 다섯 장이 한 줄로 정렬된다. */
+                  className="h-full"
                   testId="pick-word"
                 />
               </li>
