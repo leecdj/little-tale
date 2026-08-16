@@ -524,7 +524,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         mids: [
           { question: "앞이 잘 안 보여! 어떻게 가야 할까?", options: [
             { id: "adventure.ep1.mid0.a", display: "🏃 후다닥 서두르자!", value: "후다닥 서두르기",
-              bookFrag: "후다닥 물가를 따라 씽씽 달렸어요", result: "후다닥! 물가를 따라 씽씽 달렸어!" },
+              bookFrag: "물가를 따라 씽씽 달렸어요", result: "후다닥! 물가를 따라 씽씽 달렸어!" },
             { id: "adventure.ep1.mid0.b", display: "🤝 토끼 손 잡고 천천히 가자!", value: "토끼 손 꼭 잡고 가기",
               bookFrag: "토끼 손을 꼭 잡고 물가를 조심조심 걸었어요", result: "토끼 손을 꼭 잡고 물가를 따라 조심조심 걸었어!" } ] },
           { question: "폭포가 가까이 있나 봐! 어떻게 다가가지?", options: [
@@ -916,7 +916,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "adventure.cs7.s0", display: "🐦 하늘에서 찾아보자!", value: "파랑새랑 하늘에서 길 찾기", item: "하늘",
             result: "파랑새가 안개 위로 날아올라, 하늘을 누비며 폭포 쪽을 콕 집어줬어!",
-            bookFrag: "파랑새가 안개 위로 날아올라 폭포 쪽을 가리켜 주었어요!" },
+            bookFrag: "파랑새가 안개 위로 훌쩍 날아올랐어요." },
           { id: "adventure.cs7.s1", display: "🌰 도토리 자국을 따라가자!", value: "다람쥐랑 도토리 자국 따라가기", item: "도토리 자국",
             result: "다람쥐가 도토리 자국을 따라가며 길을 찾고 있어!",
             bookFrag: "다람쥐가 도토리 자국을 따라 길을 찾아냈어요!" },
@@ -1012,7 +1012,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         bookFrag: "\"야호~!\" 하고 사방이 울리도록 크게 외쳤어요",
         result: "야호~! 메아리가 신나게 대답해 줬어!" },
       { id: "adventure.celebrate.1", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
-        bookFrag: "두 팔을 번쩍 들고 폴짝폴짝 만세 점프를 했어요",
+        bookFrag: "두 팔을 번쩍 들었어요",
         result: "만세! 폴짝 뛰니까 기분이 하늘까지 올라갈 것 같아!" },
       { id: "adventure.celebrate.2", label: "엉덩이 춤", qFrag: "엉덩이 춤을 출까", display: "🍑 엉덩이 춤을 추자!", value: "엉덩이 춤을 추기",
         bookFrag: "씰룩씰룩 엉덩이 춤을 추었어요",
@@ -2589,7 +2589,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         mids: [
           { question: "파도를 어떻게 막을까?", options: [
             { id: "friendship.ep1.mid0.a", display: "🐚 조개껍데기 벽을 쌓자!", value: "조개껍데기 벽을 쌓기",
-              bookFrag: "조개껍데기를 차곡차곡 쌓아 벽을 만들었어요", result: "조개껍데기로 벽을 쌓았어." },
+              bookFrag: "조개껍데기를 차곡차곡 올렸어요", result: "조개껍데기로 벽을 쌓았어." },
             { id: "friendship.ep1.mid0.b", display: "🪣 물길을 다른 쪽으로 돌리자!", value: "물길을 돌려 막기",
               bookFrag: "물길을 요리조리 돌려 막았어요", result: "물길을 요리조리 돌려 막았어." } ] },
           { question: "어떻게 할까?", options: [
@@ -2975,7 +2975,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "friendship.cs6.s0", display: "🐱 고양이랑 깃대를 잡자!", value: "고양이랑 깃대 붙잡기", item: "깃대",
             result: "아기 고양이가 깃대를 앞발로 꼭 붙잡아 주니, 깃발이 쓰러지지 않았어!",
-            bookFrag: "아기 고양이가 깃대를 앞발로 꼭 붙잡아 주어, 깃발이 쓰러지지 않았어요!" },
+            bookFrag: "아기 고양이가 깃대를 꼭 붙잡았어요." },
           { id: "friendship.cs6.s1", display: "🐦 참새랑 모래를 더 쌓자!", value: "참새랑 모래 더 쌓기", item: "모래",
             result: "참새가 무너진 곳을 콕콕 알려 줘서 모래를 채워 성을 다시 튼튼하게 만들었어.",
             bookFrag: "참새가 무너진 곳을 콕콕 알려 주어, 모래를 채워 성을 다시 튼튼하게 만들었어요!" },
@@ -3091,7 +3091,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     celebrateActions: [
       { id: "friendship.celebrate.0", bookFrag: "짝, 하이파이브를 했어요", label: "하이파이브", qFrag: "다 같이 하이파이브를 할까", display: "🖐️ 다 같이 하이파이브를 하자!", value: "다 같이 하이파이브하기",
         result: "짝짝 다 같이 하이파이브를 했어! 웃음이 빵 터졌어!" },
-      { id: "friendship.celebrate.1", bookFrag: "두 팔을 번쩍 들고 폴짝폴짝 만세 점프를 했어요", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
+      { id: "friendship.celebrate.1", bookFrag: "두 팔을 번쩍 들고 폴짝폴짝 뛰었어요", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
         result: "만세 다 같이 폴짝 뛰었어! 기분이 하늘까지 올라갔어!" },
       { id: "friendship.celebrate.2", bookFrag: "씰룩씰룩 엉덩이 춤을 추었어요", label: "엉덩이 춤", qFrag: "엉덩이 춤을 출까", display: "🍑 엉덩이 춤을 추자!", value: "엉덩이 춤을 추기",
         result: "씰룩씰룩 엉덩이 춤을 추니 다들 까르르 웃었어!" },
@@ -4183,7 +4183,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "growth.cs18.s0", display: "👩‍🏫 선생님 입 모양을 보자!", value: "선생님 입 모양 보고 따라 부르기", item: "입 모양",
             result: "선생님이 무대 아래에서 입 모양으로 노래를 불러 주셨어! 잊었던 가사가 술술 떠올랐어!",
-            bookFrag: "선생님이 곁에서 입 모양으로 노래를 불러 주셨어요.\n잊었던 가사가 술술 떠올랐지요." },
+            bookFrag: "선생님이 곁에서 입 모양으로 노래를 불러 주었어요.\n그러자 잊었던 가사가 하나씩 떠올랐지요." },
           { id: "growth.cs18.s1", display: "👫 짝꿍이랑 같이 부르자!", value: "짝꿍이랑 같이 부르기", item: "첫 소절",
             result: "짝꿍이 \"같이 부르자!\" 하며 첫 소절을 불러 줬어! 잊었던 가사가 다시 술술 떠올랐어!",
             bookFrag: "짝꿍이 “같이 부르자!” 하며 첫 소절을 불러 주었어요.\n잊었던 가사가 다시 또렷하게 떠올랐지요." },
@@ -4495,7 +4495,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           // [§11.2 재저작 2026-07-22, ST-B 배정표 A.2] 옛 B "데굴데굴 굴러서"는 게임(홀씨 탭)과
           // 모순이라 홀씨 탭 동사로 재저작 — A=후 불기 / B=톡톡 터뜨리기. 둘 다 홀씨 만지기.
           options: [
-            { id: "nature.ep1.obstacle.a", bookFrag: "후~ 하고 불어 홀씨 구름을 헤치며 지나갔어요", display: "🌬️ 후~ 불어서 길을 만들자!", value: "후 불어서 홀씨를 헤치기", result: "후~! 홀씨가 하얀 눈처럼 폴폴 날렸어. 온통 하얘져서 깔깔 웃음이 났어!" },
+            { id: "nature.ep1.obstacle.a", bookFrag: "후~ 하고 불어 홀씨 구름을 헤치며 나아갔어요", display: "🌬️ 후~ 불어서 길을 만들자!", value: "후 불어서 홀씨를 헤치기", result: "후~! 홀씨가 하얀 눈처럼 폴폴 날렸어. 온통 하얘져서 깔깔 웃음이 났어!" },
             { id: "nature.ep1.obstacle.b", bookFrag: "홀씨를 톡톡 터뜨리며 헤치고 지나갔어요", display: "✨ 홀씨 톡톡 터뜨리며 가자!", value: "홀씨를 톡톡 터뜨리며 가기", result: "톡톡! 홀씨가 뿅뿅 터지며 하얗게 흩날렸어. 깔깔 웃음이 났어!" } ],
           echoes: [
             ["홀씨 구름을 후 불어 길을 만들고, 소원 꽃 앞에 도착했어.", "홀씨를 톡톡 터뜨리며, 소원 꽃 앞에 도착했어."],
@@ -4864,7 +4864,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "nature.cs6.s0", display: "🦋 호랑나비랑 간질이자!", value: "호랑나비랑 꽃잎 간질이기", item: "꽃잎",
             result: "호랑나비가 날개를 흔들어 꽃잎을 간질이니, 꽃잎이 방긋 열리기 시작했어!",
-            bookFrag: "호랑나비가 날개를 살랑살랑 흔들어 꽃잎을 간질였어요.\n꽃잎이 방긋 열리기 시작했지요." },
+            bookFrag: "호랑나비가 날개를 살랑살랑 흔들어 꽃잎을 간질였어요.\n꽃잎이 살짝 열리기 시작했지요." },
           { id: "nature.cs6.s1", display: "🐸 개구리랑 노래하자!", value: "개구리랑 노래 불러 주기", item: "노래",
             result: "개구리가 개굴개굴 노래를 부르자, 스르르~ 소원 꽃이 눈을 떴어!",
             bookFrag: "이번엔 개구리가 개굴개굴 노래를 불러 주었어요.\n잠들었던 꽃송이가 살며시 꿈틀했지요." },
@@ -4977,7 +4977,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     celebrateActions: [
       { id: "nature.celebrate.0", bookFrag: "손가락으로 네모를 만들어 찰칵, 오늘을 담았어요", label: "손가락 찰칵", qFrag: "손가락 네모로 찰칵 찍을까", display: "📸 손가락 네모로 찰칵!", value: "손가락 네모로 찰칵 사진 찍기 놀이하기",
         result: "손가락으로 네모를 만들어 찰칵! 그 안에 오늘의 기쁨을 쏙 담았어!" },
-      { id: "nature.celebrate.1", bookFrag: "두 팔을 번쩍 들고 폴짝폴짝 만세 점프를 했어요", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
+      { id: "nature.celebrate.1", bookFrag: "두 팔을 번쩍 들고 폴짝폴짝 뛰었어요", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
         result: "만세! 폴짝 뛰니까 기분이 하늘까지 날아갔어!" },
       { id: "nature.celebrate.2", bookFrag: "빙글빙글 신나게 돌았어요", label: "빙글빙글", qFrag: "손잡고 빙글빙글 돌까", display: "🤝 손잡고 빙글빙글 돌자!", value: "손잡고 빙글빙글 돌기",
         result: "손잡고 빙글빙글 돌았어! 웃음이 멈추지 않아!" },
