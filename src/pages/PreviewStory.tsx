@@ -3681,11 +3681,15 @@ const PreviewStory = () => {
           {/* Completion Section — 데스크탑/모바일 공통 (결제 완료 화면) */}
           {/* short(가로 폰)에서는 숨김 — 읽기 화면은 스크롤 0으로 책+읽어주기만 남긴다.
               가로 폰은 폭이 넓어 !isMobile로 잡히므로 이 가드가 없으면 완료 섹션이 끼어든다. */}
-          {/* pb-24: 모바일 고정 읽기 툴바(h-[4.75rem])가 마지막 카드(다음 모험 훅)를 덮지 않게
-              섹션 자체에 클리어런스를 준다. 데스크탑은 고정 툴바가 없어 pb-8이면 충분. */}
+          {/* pb-32: 모바일 고정 읽기 툴바가 마지막 블록을 덮지 않게 섹션 자체에 클리어런스를 준다.
+              🔴 종전 pb-24(96px)는 부족했다 — 툴바 실측 높이는 **119px**(썸네일 스트립 + 조작 행)이라
+              맨 아래 10px이 가려져 있었다(2026-08-16 실측, B안 이전부터 있던 결함).
+              128px로 올려 9px 여유를 둔다. 데스크탑은 고정 툴바가 없어 pb-8이면 충분. */}
           {/* max-w-4xl: main은 1280px까지 벌어져 카드가 전폭으로 늘어지면 읽기 폭이 무너진다.
               상단 헤더(max-w-4xl)와 같은 폭으로 맞춰 세로 축을 정렬한다. */}
-          {/* mt-6(모바일): 신고 링크를 걷어내면서 책↔완독 블록 사이가 140px 공백이 됐다.
+          {/* mt-12(모바일): 책이 끝나고 완독 블록이 시작되는 자리다. 종전 mt-6(실측 24px)은
+              책 마지막 줄과 축하 문구가 붙어 보여 "책이 아직 안 끝났나" 싶은 간격이었다.
+              편집장 지시(2026-08-16) "지금보다 2배" → 24 → **48px**.
               데스크탑은 폭이 넓어 종전 mt-10이 허전하지 않으므로 그대로 둔다. */}
           {/* 🔴 크게 보기에서는 이 섹션을 **렌더에서 뺀다** [편집장 확정 2026-08-15] — 공유·내 책장·
               서베이·다음 모험이 전부 여기 있다. 화면을 "책만"으로 만드는 결정의 본체이고,
@@ -3693,7 +3697,7 @@ const PreviewStory = () => {
               나오고, 잠그기만 하면 카드가 화면 밖에 갇힌다(2026-07-11 사고 그대로).
               돌아오는 길은 축소 버튼 하나 — 누르면 이 조건과 스크롤이 함께 풀린다. */}
           {(hasPaidDigital || !isMobile) && !(isMobile && controlsHidden) && (
-          <div className="mt-6 md:mt-10 max-w-4xl mx-auto space-y-5 short:hidden pb-24 md:pb-8">
+          <div className="mt-12 md:mt-10 max-w-4xl mx-auto space-y-5 short:hidden pb-32 md:pb-8">
             {/* 🔴 결제했는데 책이 비어 있으면 "완성됐어요"는 거짓말이다 — 돈 낸 사람에게
                 가장 하면 안 되는 말. 복구 안내 + 재시도로 바꾼다(ADR-0012 §3 정직성 계약의 연장).
                 실결제 복귀 시 DB가 비어 도달할 수 있다(위 2겹 방어가 다 실패한 경우). */}
@@ -3745,19 +3749,35 @@ const PreviewStory = () => {
                 행 div가 **조건 없이 항상 렌더**되므로 CSS `:empty`가 영영 매칭되지 않는다.
                 결제 직후 DB가 비어 있는 구간(`hasPaidDigital && storyPages.length === 0`)에서
                 내용이 전부 false가 되어 **빈 테두리 상자**만 모바일에 남았다. 조건으로 잠근다. */}
-            {(completionCard || (hasPaidDigital && storyPages.length > 0)) && (
-            <div className="rounded-2xl border border-border/60 bg-card overflow-hidden
-                            md:rounded-none md:border-0 md:bg-transparent md:overflow-visible
-                            md:space-y-5">
-            {/* [완독 액션 + 서베이 — 2026-07-31 재설계]
-                이전: 카드 2개가 세로로 쌓여 완독 화면이 스크롤 3판이었다(편집장 지적).
-                개선 ①**데스크탑은 2열 등높이**(md:flex-row + items-stretch) — 세로가 절반.
-                     모바일(390px)은 세로 유지: 라벨+별 5개가 반폭에 안 들어간다.
-                ②카드 안에서도 주 행동 1개 + 보조 2개를 한 줄로 묶어 위계를 만든다.
+            {/* ── [B안 — 2026-08-16 편집장 확정: "위계를 세운다"] ────────────────────────
+                모바일 순서를 **축하 → 다음 모험 → 평가**로 바꾼다(종전: 축하 → 평가 → 다음 모험).
+                정점 직후에 설문을 물어 재구매 훅이 화면 맨 아래로 밀려 있었다.
+
+                🔴 자리는 **JSX 순서 자체**로 바꾼다 — `order-*`로 시각 순서만 돌리면 DOM 순서가
+                   그대로 남아 **키보드 Tab·VoiceOver 낭독이 화면과 어긋난다**(reviewer 지적
+                   2026-08-16, WCAG 1.3.2·2.4.3). 서베이만 해도 포커스 정지점이 6개라
+                   폰에서 "다음 모험"보다 먼저 읽힌다. 그래서 다음 모험 블록을 서베이 **위로**
+                   실제로 옮기고, 데스크탑 2열은 `md:order-last md:basis-full`로 되돌린다.
+                   ⚠️ 남은 트레이드오프: 데스크탑에서는 반대로 DOM(다음모험→설문)과 시각
+                   (설문→다음모험)이 어긋난다. 두 배치의 시각 순서가 다르므로 한쪽은 반드시
+                   어긋난다 — 폰이 주 경험이라 폰을 맞췄다. 완전 해소안(데스크탑도 설문을
+                   맨 아래 전폭으로)은 편집장 승인 대기.
+
+                면도 여기로 올린다: 모바일에서 **이 래퍼 한 겹이** 그라디언트를 깔고 자식들은
+                투명하게 얹힌다. 자식마다 그라디언트를 주면 칸마다 그라데이션이 다시 시작해
+                이음매가 보인다(설문만 `bg-card`로 흰 바탕에 앉아 "카드 밖"으로 읽힌다). */}
+            {/* [완독 액션 + 서베이 — 2026-07-31 재설계 · 2026-08-16 한 겹으로 축약]
+                데스크탑은 **2열 등높이**(md:flex-row + items-stretch) — 세로가 절반.
+                모바일(390px)은 세로 유지: 라벨+별 5개가 반폭에 안 들어간다.
                 flex-1은 한쪽만 렌더될 때(이미지 생성 중·서베이 자가숨김) 남은 하나가
                 전폭을 먹어 빈 칸이 안 생긴다 — grid-cols-2였다면 반쪽 카드가 남는다.
-                empty:hidden — 둘 다 안 나올 때 space-y-5가 유령 간격을 만들지 않게. */}
-            <div className="flex flex-col md:flex-row md:items-stretch md:gap-4 empty:hidden">
+                종전에 있던 안쪽 "행" div는 없앴다 — 이 래퍼가 곧 행이다(중첩 한 겹 감소). */}
+            {(completionCard || (hasPaidDigital && storyPages.length > 0)) && (
+            <div className="flex flex-col rounded-2xl border border-border/60 overflow-hidden
+                            bg-gradient-to-br from-sky/15 to-primary/10
+                            md:flex-row md:flex-wrap md:items-stretch md:gap-x-4 md:gap-y-5
+                            md:rounded-none md:border-0 md:bg-none md:bg-transparent
+                            md:overflow-visible">
             {/* justify-center: 2열 등높이로 늘어날 때 내용을 **세로 중앙**에 모은다.
                 mt-auto로 버튼만 바닥에 붙이면 헤더와 버튼 사이에 빈 구멍이 생겨
                 옆의 촘촘한 서베이 카드와 대비돼 더 허전해 보인다(데스크탑 실측). */}
@@ -3794,12 +3814,15 @@ const PreviewStory = () => {
                   </p>
                 </div>
 
-                {/* [2026-08-15] 모바일은 두 행동을 **한 줄**로 — 전폭 버튼 2개가 세로로 쌓이면
-                    그것만 110px이고, 아래 서베이·다음 모험까지 같은 모양이라 "버튼 벽"이 됐다.
-                    위계는 색이 아니라 **폭·굵기**가 만든다(1.3 : 1 · extrabold : semibold) —
-                    오렌지는 고정 툴바의 "읽어줄게"가 이미 쓰고 있어 여기서 쓰면 안 된다(T3 주석).
-                    데스크탑은 md:block + space-y-2.5로 종전 세로 배치 그대로. */}
-                <div className="flex items-stretch gap-2 md:block md:space-y-2.5">
+                {/* [2026-08-16 B안] 모바일 한 줄(반폭 2개)을 **세로 3단**으로 되돌린다.
+                    반폭 2개는 세로를 아꼈지만 둘이 같은 급으로 보여 "무엇을 먼저 눌러야 하나"가
+                    사라졌다(진단 02). 이제 위계는 셋으로 갈린다 — 크기·굵기·테두리 유무만 쓴다:
+                      ① 내 책장에서 보기  h-14 · extrabold · 테두리 있는 흰 버튼
+                      ② 다음 모험 만들기  굵게 · foreground · 테두리 없음 (아래 블록)
+                      ③ 책 공유          text-sm · muted · 밑줄 (링크급)
+                    🚫 오렌지는 고정 툴바 "읽어줄게"가 이미 쓴다 — 색으로 위계를 만들지 않는다(T3).
+                    데스크탑은 md:space-y-2.5로 종전 세로 배치 그대로. */}
+                <div className="space-y-2 md:space-y-2.5">
                 {/* [T3 2026-07-30 CEO 확정] hero(오렌지 그라디언트+글로우) → outline.
                     같은 화면 하단 고정 툴바의 "읽어줄게요"가 hero라, 여기도 hero면 오렌지 2개가
                     세로로 인접해 위계가 사라진다(편집장 지적 — PostPaySurvey.tsx 주석의 같은 건).
@@ -3818,31 +3841,39 @@ const PreviewStory = () => {
                     variant="outline"
                     size="lg"
                     onClick={() => navigate("/my-library")}
-                    /* flex-[1.3]: 모바일 한 줄에서 주 행동이 공유보다 넓다. min-w-0 없으면
-                       flex 기본 min-width:auto가 라벨 통짜 폭으로 굳어 비율이 무시된다. */
-                    className="flex-[1.3] min-w-0 md:w-full rounded-full touch-target-lg font-extrabold"
+                    /* h-14(모바일): 이 화면의 주 행동임을 크기가 말한다. 아래 공유(링크급)와
+                       56 : 텍스트 한 줄이라 눈이 먼저 여기 닿는다. 데스크탑은 종전 h-12(size lg). */
+                    className="w-full h-14 md:h-12 rounded-full touch-target-lg font-extrabold"
                   >
                     <BookOpen className="w-4 h-4 mr-1.5 shrink-0" />
-                    {/* 모바일 라벨은 **헤더와 같은 말**("내 책장")로 줄인다 — 반폭에서
-                        "내 책장에서 보기"는 8자라 잘렸다(실측 188px). 아이콘+이 라벨이면
-                        가는 곳이 분명하고, TopNav의 라벨과도 한 벌이 된다. */}
-                    <span className="truncate">{isMobile ? "내 책장" : "내 책장에서 보기"}</span>
+                    {/* [2026-08-16] 전폭으로 돌아오면서 모바일 축약("내 책장")을 되돌린다 —
+                        반폭에서 잘려서 줄였던 것이고(실측 188px), 이제 자리가 남는다. */}
+                    <span className="truncate">내 책장에서 보기</span>
                   </Button>
                 )}
 
                 {/* 보조 액션 — PDF 저장을 걷어낸 뒤(2026-08-04) 공유 하나만 남았다.
-                    2열 그리드를 그대로 두면 반쪽 버튼이 왼쪽에 붙어 잘린 레이아웃처럼 보이므로
-                    전폭으로 되돌린다. 위계는 위 CTA와 **높이·굵기**로 유지된다(h-12 extrabold vs
-                    h-11 semibold). 글자 크기는 위 "내 책장에서 보기"(size lg=text-base)와 동일
+                    데스크탑은 종전 outline 전폭 h-11 그대로. 위계는 위 CTA와 **높이·굵기**로.
+                    글자 크기는 위 "내 책장에서 보기"(size lg=text-base)와 동일
                     — 전폭 버튼 두 개가 세로로 붙는데 글자만 작으면 오조립처럼 읽힌다(편집장 2026-08-06). */}
                 {/* [F9] 공유 — 한 번 눌러 링크가 손에 들어온다. 다이얼로그·경고문 없음(설계 §10). */}
+                {/* [2026-08-16 B안] 모바일에서만 **링크급으로 낮춘다**(테두리·바탕·그림자 제거 +
+                    밑줄 + muted + text-sm). 공유는 하고 싶은 사람만 하는 일이고, 세로로 붙은
+                    같은 모양 버튼 셋이 위계를 지웠다.
+                    ⚠️ 높이는 h-11(44px)을 지킨다 — 링크처럼 보여도 손가락 타깃은 버튼이다.
+                    ⚠️ `openedFromLibrary`면 위 CTA가 통째로 안 뜬다. 그때 공유가 **유일한 행동**이
+                    되므로 낮추지 않고 주 CTA 모양을 그대로 물려받는다(빈 화면에 링크 하나 방지). */}
                 <Button
                   variant="outline"
                   onClick={handleShare}
                   disabled={isSharing || isRevoking}
-                  /* 모바일은 옆 CTA와 같은 높이(h-12)로 한 줄을 이룬다. 데스크탑은 종전 h-11
-                     — 세로로 붙을 때 높이 차가 위계를 만든다(위 T3 주석). */
-                  className="flex-1 min-w-0 h-12 md:w-full md:h-11 rounded-full text-base font-semibold"
+                  className={cn(
+                    "w-full rounded-full md:w-full md:h-11 md:rounded-full md:text-base md:font-semibold",
+                    "md:border md:border-border md:bg-card md:shadow-sm md:no-underline md:text-foreground",
+                    openedFromLibrary
+                      ? "h-14 text-base font-extrabold touch-target-lg"
+                      : "h-11 text-sm font-semibold border-0 bg-transparent shadow-none text-muted-foreground underline underline-offset-4",
+                  )}
                 >
                   {isSharing ? (
                     <Loader2 className="w-4 h-4 mr-1 animate-spin shrink-0" aria-hidden />
@@ -3892,23 +3923,6 @@ const PreviewStory = () => {
               </div>
             )}
 
-            {/* [F10] 결제 후 3문항 익명 서베이 — 완성 카드와 달리 이미지 생성 진행 여부와
-                무관하게 렌더한다(만족도는 이야기·경험에 대한 질문). 제출·닫기 상태는 컴포넌트가
-                로컬 저장소로 자체 관리 — 같은 책에 두 번 묻지 않는다. */}
-            {/* 책이 비어 있으면 묻지 않는다 — 못 받은 사람에게 "어땠나요"는 무례하고 답도 무의미하다. */}
-            {hasPaidDigital && storyPages.length > 0 && (
-              <PostPaySurvey
-                storyId={sessionStorage.getItem("dbStoryId")}
-                /* 모바일은 첫 문항 한 줄만 — 별을 누르면 펼쳐진다(PostPaySurvey `compact` 주석). */
-                compact={isMobile}
-                /* 위 구분선은 **이 카드가 직접** 그린다 — 서베이는 제출·닫기 뒤 스스로
-                   사라지므로, 부모가 형제 divider를 그리면 카드만 사라지고 선이 남는다. */
-                topDivider={!!completionCard}
-                className="md:flex-1 md:min-w-0"
-              />
-            )}
-            </div>
-
             {/* [F10] 다음 책 훅 — 완독(결제) 유저에겐 익명 ghost 버튼 대신 캐릭터를 앞세운
                 제안 카드로. 재구매 루프의 진입점이라 감정 정점(완독 직후)에 놓는다. */}
             {/* 이번 책도 못 받은 상태에서 "다음 모험"을 권하지 않는다. */}
@@ -3925,8 +3939,12 @@ const PreviewStory = () => {
 
             {hasPaidDigital && storyPages.length > 0 && (
               /* 🔗 데스크탑 면(배경·테두리)은 위 완성 카드와 **한 쌍**이다(2026-08-16 편집장).
-                 한쪽만 고치면 완독 화면에 카드 표면이 다시 두 종류로 갈린다. */
+                 한쪽만 고치면 완독 화면에 카드 표면이 다시 두 종류로 갈린다.
+                 [B안] JSX 위치가 곧 모바일 자리다 — 완성 카드 바로 아래, 설문보다 위.
+                 데스크탑만 `md:order-last md:basis-full`로 되돌린다: 줄바꿈(flex-wrap)이 있어
+                 basis-full이면 자기 줄을 차지해 종전처럼 2열 아래 전폭 카드가 된다. */
               <div className="px-4 py-3 text-center
+                              md:order-last md:basis-full md:w-full
                               md:bg-gradient-to-br md:from-sky/15 md:to-primary/10
                               md:rounded-xl md:border md:border-border/60 md:p-5 md:space-y-2">
                 <h3 className="hidden md:block font-bold text-foreground text-base break-keep">
@@ -3940,13 +3958,16 @@ const PreviewStory = () => {
                 {/* 모바일에서만 테두리를 벗긴다 — 이미 블록 자체가 카드라 안쪽에 또 상자를 두면
                     "버튼 벽"의 세 번째 벽돌이 된다. 데스크탑은 outline 그대로(md:부터 되입힘).
                     ⚠️ variant는 반응형이 안 되므로 outline을 두고 클래스로 벗긴다. */}
+                {/* [2026-08-16 B안] 모바일 글자색을 muted → **foreground**로 올린다. 위 공유가
+                    링크급(muted+밑줄)으로 내려갔으므로, 셋이 ①테두리 있는 큰 버튼 ②굵은 검정 글자
+                    ③흐린 밑줄 링크로 세 단이 된다. muted로 두면 ②와 ③이 같은 급으로 붙는다. */}
                 <Button
                   variant="outline"
                   size="lg"
                   onClick={() => navigate("/")}
                   className="w-full rounded-full touch-target-lg font-bold
-                             border-0 bg-transparent shadow-none text-muted-foreground
-                             md:border md:border-border md:bg-card md:shadow-sm md:text-foreground"
+                             border-0 bg-transparent shadow-none text-foreground
+                             md:border md:border-border md:bg-card md:shadow-sm"
                 >
                   <Plus className="w-4 h-4 mr-1.5 shrink-0" />
                   <span className="truncate">
@@ -3955,6 +3976,27 @@ const PreviewStory = () => {
                   </span>
                 </Button>
               </div>
+            )}
+
+            {/* [F10] 결제 후 3문항 익명 서베이 — 완성 카드와 달리 이미지 생성 진행 여부와
+                무관하게 렌더한다(만족도는 이야기·경험에 대한 질문). 제출·닫기 상태는 컴포넌트가
+                로컬 저장소로 자체 관리 — 같은 책에 두 번 묻지 않는다. */}
+            {/* 책이 비어 있으면 묻지 않는다 — 못 받은 사람에게 "어땠나요"는 무례하고 답도 무의미하다. */}
+            {/* [2026-08-16 B안] JSX에서 **맨 아래**로 내려왔다(축하 → 다음 모험 → 평가).
+                CSS `order`가 아니라 자리를 옮긴 이유 = 위 B안 주석(포커스·낭독 순서). */}
+            {hasPaidDigital && storyPages.length > 0 && (
+              <PostPaySurvey
+                storyId={sessionStorage.getItem("dbStoryId")}
+                /* 모바일은 첫 문항 한 줄만 — 별을 누르면 펼쳐진다(PostPaySurvey `compact` 주석). */
+                compact={isMobile}
+                /* 위 구분선은 **이 카드가 직접** 그린다 — 서베이는 제출·닫기 뒤 스스로
+                   사라지므로, 부모가 형제 divider를 그리면 카드만 사라지고 선이 남는다. */
+                topDivider={!!completionCard}
+                /* bg-card = 위 그라디언트 띠에서 빠져나와 흰 바탕에 앉는다 — 테두리 없이도
+                   "카드 밖"으로 읽혀 무게가 내려간다(B안: 평가는 마지막 순위).
+                   데스크탑은 md:flex-1로 완성 카드와 같은 줄, 2열 등높이 그대로. */
+                className="bg-card md:flex-1 md:min-w-0"
+              />
             )}
             </div>
             )}
