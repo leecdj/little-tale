@@ -3757,11 +3757,13 @@ const PreviewStory = () => {
                    그대로 남아 **키보드 Tab·VoiceOver 낭독이 화면과 어긋난다**(reviewer 지적
                    2026-08-16, WCAG 1.3.2·2.4.3). 서베이만 해도 포커스 정지점이 6개라
                    폰에서 "다음 모험"보다 먼저 읽힌다. 그래서 다음 모험 블록을 서베이 **위로**
-                   실제로 옮기고, 데스크탑 2열은 `md:order-last md:basis-full`로 되돌린다.
-                   ⚠️ 남은 트레이드오프: 데스크탑에서는 반대로 DOM(다음모험→설문)과 시각
-                   (설문→다음모험)이 어긋난다. 두 배치의 시각 순서가 다르므로 한쪽은 반드시
-                   어긋난다 — 폰이 주 경험이라 폰을 맞췄다. 완전 해소안(데스크탑도 설문을
-                   맨 아래 전폭으로)은 편집장 승인 대기.
+                   실제로 옮긴다.
+                   ✅ [2026-08-16 2차 · 편집장 "B안 + 흰 통일"] 그때 남겨둔 트레이드오프
+                   (데스크탑만 DOM↔시각 불일치)는 **해소됐다** — 다음 모험이 데스크탑에서
+                   왼쪽 열 카드의 **바닥 띠**로 들어오면서 DOM 순서(완성→다음모험→설문)가
+                   폰·데스크탑 **양쪽 시각과 일치**한다. 이 화면에 `md:order-*`는 더 없다.
+                   🚫 되돌리지 말 것: 다음 모험을 다시 설문 아래 전폭으로 빼면 그 불일치가
+                      되살아난다(WCAG 1.3.2·2.4.3).
 
                 면도 여기로 올린다: 모바일에서 **이 래퍼 한 겹이** 그라디언트를 깔고 자식들은
                 투명하게 얹힌다. 자식마다 그라디언트를 주면 칸마다 그라데이션이 다시 시작해
@@ -3771,24 +3773,48 @@ const PreviewStory = () => {
                 모바일(390px)은 세로 유지: 라벨+별 5개가 반폭에 안 들어간다.
                 flex-1은 한쪽만 렌더될 때(이미지 생성 중·서베이 자가숨김) 남은 하나가
                 전폭을 먹어 빈 칸이 안 생긴다 — grid-cols-2였다면 반쪽 카드가 남는다.
-                종전에 있던 안쪽 "행" div는 없앴다 — 이 래퍼가 곧 행이다(중첩 한 겹 감소). */}
+                종전에 있던 안쪽 "행" div는 없앴다 — 이 래퍼가 곧 행이다(중첩 한 겹 감소).
+                [2026-08-16 2차] `flex-wrap`·`gap-y-5`를 걷었다 — 줄바꿈을 쓰던 유일한 자식
+                (`md:basis-full`이던 다음 모험)이 왼쪽 열 안으로 들어가 더는 감길 게 없다.
+                🔒 편집장 제약 "좌우 등폭·등높이": 폭은 두 열 다 `md:flex-1`(=flex:1 1 0%),
+                   높이는 `md:items-stretch`가 보장한다. 어느 한쪽에 `md:w-*`·`md:basis-*`를
+                   주면 그 순간 깨진다. */}
             {(completionCard || (hasPaidDigital && storyPages.length > 0)) && (
             <div className="flex flex-col rounded-2xl border border-border/60 overflow-hidden
                             bg-gradient-to-br from-sky/15 to-primary/10
-                            md:flex-row md:flex-wrap md:items-stretch md:gap-x-4 md:gap-y-5
+                            md:flex-row md:items-stretch md:gap-4
                             md:rounded-none md:border-0 md:bg-none md:bg-transparent
                             md:overflow-visible">
+            {/* ── 왼쪽 열 = 완성 + 다음 모험 한 카드 [B안 · 2026-08-16 편집장 확정] ──────
+                종전에는 완성·설문·다음 모험이 **면 3개**였고 그중 둘만 그라디언트라 표면이
+                두 종류로 갈렸다("칸이 3개라 복잡하다·색이 이상하다"). 이제 데스크탑은 흰 카드
+                둘뿐이고, 다음 모험은 이 카드의 **바닥 띠**로 들어간다 — 상자는 줄이되
+                재구매 진입점이 저장 안내의 꼬리로 묻히지 않게 층을 남긴다.
+                ⚠️ 이 래퍼는 모바일에서 **아무 스타일도 갖지 않는다**(투명 flex-col).
+                   폰 렌더는 종전과 동일해야 한다 — px/py는 안쪽 두 블록이 각자 갖는다.
+                🔴 `completionCard`가 없어도(결제 후 이미지 생성 중) 이 열은 렌더된다 —
+                   그때 안에 남는 건 다음 모험 하나뿐이다. 완성 카드 안에 중첩시키면
+                   그 상태에서 **재구매 진입점이 통째로 사라진다**. 형제로 두는 이유다. */}
+            {/* 🔴 좌우 패딩은 **이 열이** 갖는다(안쪽 본문이 아니라) — 등폭 계약의 핵심이다.
+                `md:flex-1`은 `flex:1 1 0%`이고 **flex-basis는 content-box 기준**이라, 패딩이
+                남는 공간을 나눈 뒤 **그 위에 더해진다**. 설문은 `md:p-5`(좌우 40px)를 갖고
+                있으므로 이 열이 패딩 0이면 40px 더 좁아진다 — 실측 420 : 460으로 어긋났다
+                (2026-08-16 CDP). 두 열의 좌우 패딩이 같아야 폭이 같다.
+                🚫 패딩을 안쪽 본문으로 되돌리지 말 것. 바꿀 거면 설문(PostPaySurvey `shell`)의
+                   `md:p-5`와 **같이** 바꾸고 폭을 다시 실측한다. */}
+            <div className="flex flex-col md:flex-1 md:min-w-0 md:px-5
+                            md:bg-card md:rounded-xl md:border md:border-border/60 md:overflow-hidden">
             {/* justify-center: 2열 등높이로 늘어날 때 내용을 **세로 중앙**에 모은다.
                 mt-auto로 버튼만 바닥에 붙이면 헤더와 버튼 사이에 빈 구멍이 생겨
                 옆의 촘촘한 서베이 카드와 대비돼 더 허전해 보인다(데스크탑 실측). */}
             {completionCard && (
-              /* [2026-08-16 편집장] 데스크탑 면(배경·테두리)은 아래 "다음 모험" 카드와 **같은 것**을
-                 쓴다. 종전 primary/8→peach/8 + primary/20 테두리는 이 카드만 따뜻한 톤이라
-                 완독 화면에 카드 표면이 세 종류(완성/서베이/다음 모험)로 보였다.
-                 🔗 바꿀 때는 아래 다음 모험 카드와 **함께** 바꾼다(한 쌍). */
-              <div className="md:flex-1 md:min-w-0 flex flex-col justify-center gap-3 px-4 py-4
-                              md:gap-3.5 md:bg-gradient-to-br md:from-sky/15 md:to-primary/10
-                              md:rounded-xl md:border md:border-border/60 md:p-5">
+              /* [2026-08-16 2차 편집장 "색1 · 흰 통일"] 면은 **바깥 왼쪽 열**이 갖는다 —
+                 여기(본문)는 패딩만. 종전 sky/15→primary/10 그라디언트는 폐기했다:
+                 아이보리 배경 위 파랑→주황 워시가 탁했고, 설문만 흰 카드라 표면이 두 종류로
+                 갈렸다. 이제 완성·설문 두 카드가 같은 `bg-card`다.
+                 🚫 이 화면에 색을 다시 들이지 말 것 — 색은 별(peach)과 아이콘만 쓴다. */
+              <div className="flex flex-col justify-center gap-3 px-4 py-4
+                              md:flex-1 md:gap-3.5 md:px-0 md:py-5">
                 {/* [T2 2026-07-30 CEO 확정] 이 카드의 트리거는 **읽기**가 아니라 "삽화 20장 완성"이다.
                     구 문구 "다 읽었어요!"는 아이가 한 장도 안 넘겼어도 떠서 사실과 어긋났다.
                     제목은 도착의 감정, 부제가 근거(20장)를 댄다 — 리본에서 카운트가 올라가는 걸
@@ -3929,24 +3955,34 @@ const PreviewStory = () => {
             {/* [2026-08-15 모바일] 제목·설명을 지우고 **버튼 한 줄**로 접는다 — 제목이 말하던
                 주인공 이름은 버튼 라벨이 그대로 안고 가므로 정보가 줄지 않는다(146px → 한 행).
                 🚫 훅 자체를 지우지 말 것: 재구매 루프의 유일한 진입점이다. */}
-            {/* 모바일 구분선 — `completionCard`를 조건에 넣는 이유: 서베이는 제출·닫기 뒤
-                **스스로 사라진다**(localStorage). 부모는 그걸 못 보므로 서베이만으로 판정하면
-                위가 통째로 비었는데 선만 남는 상태가 생긴다. 완성 카드가 있으면 위는 확실히 있다.
-                (완성 카드 없이 서베이만 있는 드문 상태에서는 선이 하나 빠질 뿐 — 깨지지 않는다.) */}
-            {completionCard && hasPaidDigital && storyPages.length > 0 && (
-              <div className="h-px bg-border/60 md:hidden" aria-hidden />
-            )}
-
             {hasPaidDigital && storyPages.length > 0 && (
-              /* 🔗 데스크탑 면(배경·테두리)은 위 완성 카드와 **한 쌍**이다(2026-08-16 편집장).
-                 한쪽만 고치면 완독 화면에 카드 표면이 다시 두 종류로 갈린다.
-                 [B안] JSX 위치가 곧 모바일 자리다 — 완성 카드 바로 아래, 설문보다 위.
-                 데스크탑만 `md:order-last md:basis-full`로 되돌린다: 줄바꿈(flex-wrap)이 있어
-                 basis-full이면 자기 줄을 차지해 종전처럼 2열 아래 전폭 카드가 된다. */
-              <div className="px-4 py-3 text-center
-                              md:order-last md:basis-full md:w-full
-                              md:bg-gradient-to-br md:from-sky/15 md:to-primary/10
-                              md:rounded-xl md:border md:border-border/60 md:p-5 md:space-y-2">
+              /* [B안 · 2026-08-16 2차 편집장 확정] 왼쪽 열 카드의 **바닥 띠**로 내려왔다
+                 (종전: `md:order-last md:basis-full` 2열 아래 전폭 카드).
+                 - 구분선: 종전 형제였던 `h-px`(모바일 전용)를 이 블록의 `border-t`로 합쳤다.
+                   같은 1px·같은 `border/60`이고, 데스크탑에서도 본문↔띠 경계가 되어 한 곳에서
+                   관리된다. 형제 div였을 때의 사고(카드는 사라지고 선만 남는다)도 구조상 불가능해진다.
+                 - `completionCard &&` 조건: 완성 카드가 없으면(결제 후 이미지 생성 중) 이 띠가
+                   왼쪽 열의 **전부**다 — 그때 위에 선을 긋거나 회색을 깔면 카드 하나가 통째로
+                   회색이 된다. 위에 내용이 있을 때만 "바닥"이 성립한다.
+                 - 🔴 완성 카드가 없을 때는 **띠가 아니라 카드 본문**이 된다. 그때 `md:flex-1`로
+                   열을 채우고 세로 중앙에 세운다 — 이 열은 옆 설문과 `md:items-stretch`로 묶여
+                   설문 높이(별 3줄+코멘트칸)만큼 **강제로 늘어나므로**, 이 처리가 없으면 짧은
+                   블록이 맨 위에 붙고 아래로 수백 px 빈 여백이 남는다(reviewer 지적 2026-08-16,
+                   구 `md:basis-full`은 자기 줄을 써서 콘텐츠 높이만 차지했으므로 신규 회귀였다).
+                   ⚠️ 완성 카드가 있을 때는 flex-1을 주면 안 된다 — 본문이 이미 flex-1이라
+                      둘이 남은 공간을 나눠 가져 띠가 부풀어 오른다.
+                 - 띠 색은 `muted`(= 편집장이 고른 B안 도식 색, 실제값 #F3F0EC) 그대로 쓴다. 처음에
+                   `/50`으로 옅게 깔았더니 흰 카드와 구분이 안 돼 층이 사라졌다(1440 실촬영).
+                 - 모바일은 종전 그대로 — 테두리·바탕 없이 래퍼 그라디언트 위에 얹힌다
+                   (`md:bg-muted`는 데스크탑 전용). */
+              /* `md:-mx-5`: 위 열이 가진 좌우 패딩(등폭 계약)을 되물려 띠를 **카드 전폭**으로
+                 편다. 열의 세로 패딩은 0이라 바닥은 이미 카드 끝에 닿는다. */
+              <div className={cn(
+                "px-4 py-3 text-center md:-mx-5 md:px-5 md:py-4 md:space-y-2",
+                completionCard
+                  ? "border-t border-border/60 md:bg-muted"
+                  : "md:flex-1 md:flex md:flex-col md:justify-center",
+              )}>
                 <h3 className="hidden md:block font-bold text-foreground text-base break-keep">
                   {characterName?.trim() || "주인공"}의 다음 모험, 만들어 볼까요?
                 </h3>
@@ -3977,6 +4013,8 @@ const PreviewStory = () => {
                 </Button>
               </div>
             )}
+            </div>
+            {/* ↑ 왼쪽 열 닫기 — 여기부터는 오른쪽 열(설문)이다. */}
 
             {/* [F10] 결제 후 3문항 익명 서베이 — 완성 카드와 달리 이미지 생성 진행 여부와
                 무관하게 렌더한다(만족도는 이야기·경험에 대한 질문). 제출·닫기 상태는 컴포넌트가
@@ -3994,7 +4032,9 @@ const PreviewStory = () => {
                 topDivider={!!completionCard}
                 /* bg-card = 위 그라디언트 띠에서 빠져나와 흰 바탕에 앉는다 — 테두리 없이도
                    "카드 밖"으로 읽혀 무게가 내려간다(B안: 평가는 마지막 순위).
-                   데스크탑은 md:flex-1로 완성 카드와 같은 줄, 2열 등높이 그대로. */
+                   데스크탑은 **오른쪽 열**이다. `md:flex-1`은 왼쪽 열과 짝을 이루는
+                   등폭 계약이고(둘 다 flex:1 1 0%), 등높이는 부모의 items-stretch가 준다.
+                   🔒 편집장 제약(2026-08-16) — 여기에 폭을 직접 주지 말 것. */
                 className="bg-card md:flex-1 md:min-w-0"
               />
             )}

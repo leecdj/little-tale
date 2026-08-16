@@ -159,6 +159,13 @@ export const PostPaySurvey = ({
 
   /* 카드 껍데기는 **데스크탑에서만** 입는다 — 모바일에서는 부모(완독 블록)가 이미
      테두리 한 겹을 두르고 있어, 여기서 또 두르면 카드 안의 카드가 된다. */
+  /* 🔒 `md:p-5`의 **좌우 값**은 완독 화면 2열의 등폭 계약에 묶여 있다(2026-08-16 편집장 제약).
+     두 열 다 `md:flex-1`(=`flex:1 1 0%`)인데 flex-basis는 content-box 기준이라 좌우 패딩이
+     공간 배분 **뒤에** 더해진다 — 왼쪽 열(PreviewStory 완독 블록)이 같은 `md:px-5`를 갖고
+     있어야 폭이 같다(안 맞으면 420 : 460으로 어긋난다, 실측). 여기를 바꾸면 그쪽도 함께
+     바꾸고 1440px에서 폭을 재실측할 것.
+     ⚠️ `cn`은 twMerge라 호출부 `className`이 이 패딩을 조용히 덮어쓴다 — 호출부에서 `md:p-*`를
+        넘기는 것도 같은 계약 위반이다(reviewer 지적 2026-08-16). */
   const shell = cn("flex flex-col gap-4 px-4 py-4 md:rounded-xl md:border md:border-border/60 md:bg-card md:p-5", className);
 
   /* 모바일 전용 상단 구분선 — 음수 마진으로 카드 좌우 패딩을 지워 전폭으로 긋는다.
