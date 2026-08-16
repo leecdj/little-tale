@@ -3823,20 +3823,29 @@ const PreviewStory = () => {
                     필요 없다"). 데스크탑은 2열이라 폭이 남으므로 종전 문장을 그대로 둔다.
                     🚫 모바일에서 "지우의 책장"으로 줄이지 말 것 — 책장은 부모 계정의 것이고
                     아이 이름을 붙이면 사실이 어긋난다. 소유는 "지우의 책"에만 붙인다. */}
+                {/* [워딩 정리 2026-08-16 편집장 "좀 더 깔끔하게"] 데스크탑 문구만 손본다 —
+                    모바일 렌더는 한 글자도 바뀌지 않는다(`isMobile` 가지 그대로).
+                    종전 데스크탑은 **한 문장에 사실 둘**을 인과로 묶어 놨다("그려져서 저장됐다")
+                    — 실제로는 인과가 아니고, "책장"이 바로 아래 안내 줄·버튼과 겹쳐 같은 말이
+                    한 화면에 세 번 나왔다. 여기는 **그림이 다 그려졌다** 하나만 말하고,
+                    저장·보관은 아래 줄이 맡는다(한 줄 = 한 사실). */}
                 <div className="text-center space-y-0.5 md:space-y-1">
-                  <h3 className="font-bold text-foreground text-base md:text-lg">
+                  {/* 🔒 행간은 `md:`로 가둔다 — 폰 렌더는 이번 정리에서 **한 픽셀도** 바꾸지
+                      않는 것이 편집장 지시다(2026-08-16). 무변형 `leading-snug`을 걸었더니
+                      폰 완독 블록이 474 → 472px로 밀렸다(실측). */}
+                  <h3 className="font-bold text-foreground text-base md:text-lg md:leading-snug">
                     {completionCard.kind === "complete"
                       ? "동화책이 완성됐어요!"
                       : `그림 ${completionCard.imagesDone}장까지 그려졌어요`}
                   </h3>
-                  <p className="text-xs md:text-sm text-muted-foreground break-keep">
+                  <p className="text-xs md:text-sm md:leading-relaxed text-muted-foreground break-keep">
                     {completionCard.kind === "complete"
                       ? isMobile
                         ? `${authorName}의 책, 그림 ${STORYBOOK_PAGE_COUNT}장이 모두 그려졌어요`
-                        : `그림 ${STORYBOOK_PAGE_COUNT}장이 모두 그려져 ${authorName}의 책이 책장에 저장됐어요.`
+                        : `${authorName}의 책, 그림 ${STORYBOOK_PAGE_COUNT}장이 모두 그려졌어요.`
                       : isMobile
                         ? `${authorName}의 책은 저장됐어요 · 못 그린 ${STORYBOOK_PAGE_COUNT - completionCard.imagesDone}장은 다시 열면 채워져요`
-                        : `${authorName}의 책은 책장에 저장됐어요. 못 그린 ${STORYBOOK_PAGE_COUNT - completionCard.imagesDone}장은 나중에 다시 열면 채워질 수 있어요.`}
+                        : `못 그린 ${STORYBOOK_PAGE_COUNT - completionCard.imagesDone}장은 나중에 다시 열면 채워져요.`}
                   </p>
                 </div>
 
@@ -3928,8 +3937,13 @@ const PreviewStory = () => {
                     !activeShareUrl && "hidden md:block",
                   )}
                 >
+                  {/* [워딩 정리 2026-08-16] 종전 "지금 나가도 **책장에서 언제든 다시 볼 수
+                      있어요**"는 바로 위 부제의 "책장에 저장됐어요"와 같은 말이었다. 이제 위는
+                      그림 완성만 말하고 **보관 사실은 여기 한 곳**에서만 말한다.
+                      굵게 잡는 자리도 옮겼다 — 부모가 확인하고 싶은 건 "언제든"이 아니라
+                      **어디에 남았는가**다. */}
                   <span className="hidden md:inline">
-                    지금 나가도 <strong className="font-semibold">책장에서 언제든 다시 볼 수 있어요</strong>.
+                    <strong className="font-semibold">책장에 저장됐어요</strong> — 지금 나가도 다시 볼 수 있어요.
                   </span>
                   {activeShareUrl && (
                     <>
@@ -3983,13 +3997,18 @@ const PreviewStory = () => {
                   ? "border-t border-border/60 md:bg-muted"
                   : "md:flex-1 md:flex md:flex-col md:justify-center",
               )}>
-                <h3 className="hidden md:block font-bold text-foreground text-base break-keep">
-                  {characterName?.trim() || "주인공"}의 다음 모험, 만들어 볼까요?
+                {/* [워딩 정리 2026-08-16] 이 띠 안에서 "다음 모험"이 제목·버튼 두 번 나왔다
+                    (제목이 물어보고 버튼이 같은 말로 답하는 꼴). 제목은 **이야기**로 바꿔
+                    반복을 지우고, 행동어 "다음 모험"은 버튼에만 남긴다. */}
+                <h3 className="hidden md:block font-bold text-foreground text-base leading-snug break-keep">
+                  {characterName?.trim() || "주인공"}의 다음 이야기, 만들어 볼까요?
                 </h3>
                 {/* 🔴 "같은 주인공으로 이어서" 같은 기능 클레임 금지 — 캐릭터 재사용 기능은
                     없다(새 이야기는 캐릭터 만들기부터 시작). 실제 흐름만 말한다(F3 교훈). */}
-                <p className="hidden md:block text-xs text-muted-foreground break-keep">
-                  오늘처럼 아이가 대답하며 새로운 이야기를 만들어요.
+                {/* "새로운 이야기"는 바로 위 제목의 "이야기"와 겹쳤다 — 분량(한 권)으로 바꾸면
+                    반복이 사라지면서 무엇을 얻는지가 더 구체적이 된다. */}
+                <p className="hidden md:block text-xs leading-relaxed text-muted-foreground break-keep">
+                  오늘처럼 아이가 대답하며 한 권을 더 만들어요.
                 </p>
                 {/* 모바일에서만 테두리를 벗긴다 — 이미 블록 자체가 카드라 안쪽에 또 상자를 두면
                     "버튼 벽"의 세 번째 벽돌이 된다. 데스크탑은 outline 그대로(md:부터 되입힘).
