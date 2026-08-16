@@ -3830,23 +3830,28 @@ const PreviewStory = () => {
                     한 화면에 세 번 나왔다. 여기는 **그림이 다 그려졌다** 하나만 말하고,
                     저장·보관은 아래 줄이 맡는다(한 줄 = 한 사실). */}
                 <div className="text-center space-y-0.5 md:space-y-1">
-                  {/* 🔒 행간은 `md:`로 가둔다 — 폰 렌더는 이번 정리에서 **한 픽셀도** 바꾸지
-                      않는 것이 편집장 지시다(2026-08-16). 무변형 `leading-snug`을 걸었더니
-                      폰 완독 블록이 474 → 472px로 밀렸다(실측). */}
+                  {/* 🔒 행간은 `md:`로 가둔다 — 무변형 `leading-snug`을 걸었더니 폰 완독
+                      블록이 474 → 472px로 밀렸다(실측 2026-08-16). */}
                   <h3 className="font-bold text-foreground text-base md:text-lg md:leading-snug">
                     {completionCard.kind === "complete"
                       ? "동화책이 완성됐어요!"
                       : `그림 ${completionCard.imagesDone}장까지 그려졌어요`}
                   </h3>
-                  <p className="text-xs md:text-sm md:leading-relaxed text-muted-foreground break-keep">
-                    {completionCard.kind === "complete"
-                      ? isMobile
-                        ? `${authorName}의 책, 그림 ${STORYBOOK_PAGE_COUNT}장이 모두 그려졌어요`
-                        : `${authorName}의 책, 그림 ${STORYBOOK_PAGE_COUNT}장이 모두 그려졌어요.`
-                      : isMobile
+                  {/* [2026-08-16 편집장 "쓸데없는 글귀 없애자"] 완성 상태에서는 부제를 **안 쓴다**.
+                      "지우의 책, 그림 15장이 모두 그려졌어요"는 제목("완성됐어요")과 리본에서
+                      이미 본 카운트를 다시 말하던 줄이라 새 정보가 0이었다. 폰·데스크탑 동일.
+
+                      🔴 partial(일부만 그려짐)은 남긴다 — 여기는 같은 말의 반복이 아니라
+                         **이 화면에만 있는 사실**이다("못 그린 N장은 나중에 다시 열면 채워져요").
+                         지우면 돈 낸 사람이 빠진 그림을 어떻게 받는지 알 길이 사라진다.
+                         제목은 "그림 N장까지 그려졌어요"까지만 말하고 그 뒤를 설명하지 않는다. */}
+                  {completionCard.kind !== "complete" && (
+                    <p className="text-xs md:text-sm md:leading-relaxed text-muted-foreground break-keep">
+                      {isMobile
                         ? `${authorName}의 책은 저장됐어요 · 못 그린 ${STORYBOOK_PAGE_COUNT - completionCard.imagesDone}장은 다시 열면 채워져요`
                         : `못 그린 ${STORYBOOK_PAGE_COUNT - completionCard.imagesDone}장은 나중에 다시 열면 채워져요.`}
-                  </p>
+                    </p>
+                  )}
                 </div>
 
                 {/* [2026-08-16 B안] 모바일 한 줄(반폭 2개)을 **세로 3단**으로 되돌린다.
@@ -3985,16 +3990,19 @@ const PreviewStory = () => {
                    구 `md:basis-full`은 자기 줄을 써서 콘텐츠 높이만 차지했으므로 신규 회귀였다).
                    ⚠️ 완성 카드가 있을 때는 flex-1을 주면 안 된다 — 본문이 이미 flex-1이라
                       둘이 남은 공간을 나눠 가져 띠가 부풀어 오른다.
-                 - 띠 색은 `muted`(= 편집장이 고른 B안 도식 색, 실제값 #F3F0EC) 그대로 쓴다. 처음에
-                   `/50`으로 옅게 깔았더니 흰 카드와 구분이 안 돼 층이 사라졌다(1440 실촬영).
-                 - 모바일은 종전 그대로 — 테두리·바탕 없이 래퍼 그라디언트 위에 얹힌다
-                   (`md:bg-muted`는 데스크탑 전용). */
+                 - 🔴 띠 색은 **없다** [안 2 · 2026-08-16 편집장 확정 "회색 띠만 없앤다"].
+                   종전 `md:bg-muted`(#F3F0EC)는 흰 카드 2장 사이에 낀 **제3의 면**이었다 —
+                   완독 화면에 면이 셋(흰·흰·회색)이라 "칸이 많고 지저분하다"의 본체였다.
+                   층은 `border-t` 1px만으로 충분히 선다(회색을 깔지 않아도 바닥임을 읽는다).
+                   🚫 회색을 되살리지 말 것. 되살릴 거면 왜 면이 셋이어야 하는지부터 답할 것.
+                 - 모바일은 종전 그대로 — 애초에 `md:bg-muted`가 데스크탑 전용이었으므로
+                   이 변경은 **폰 렌더에 영향이 0**이다. */
               /* `md:-mx-5`: 위 열이 가진 좌우 패딩(등폭 계약)을 되물려 띠를 **카드 전폭**으로
                  편다. 열의 세로 패딩은 0이라 바닥은 이미 카드 끝에 닿는다. */
               <div className={cn(
                 "px-4 py-3 text-center md:-mx-5 md:px-5 md:py-4 md:space-y-2",
                 completionCard
-                  ? "border-t border-border/60 md:bg-muted"
+                  ? "border-t border-border/60"
                   : "md:flex-1 md:flex md:flex-col md:justify-center",
               )}>
                 {/* [워딩 정리 2026-08-16] 이 띠 안에서 "다음 모험"이 제목·버튼 두 번 나왔다
@@ -4003,13 +4011,12 @@ const PreviewStory = () => {
                 <h3 className="hidden md:block font-bold text-foreground text-base leading-snug break-keep">
                   {characterName?.trim() || "주인공"}의 다음 이야기, 만들어 볼까요?
                 </h3>
-                {/* 🔴 "같은 주인공으로 이어서" 같은 기능 클레임 금지 — 캐릭터 재사용 기능은
-                    없다(새 이야기는 캐릭터 만들기부터 시작). 실제 흐름만 말한다(F3 교훈). */}
-                {/* "새로운 이야기"는 바로 위 제목의 "이야기"와 겹쳤다 — 분량(한 권)으로 바꾸면
-                    반복이 사라지면서 무엇을 얻는지가 더 구체적이 된다. */}
-                <p className="hidden md:block text-xs leading-relaxed text-muted-foreground break-keep">
-                  오늘처럼 아이가 대답하며 한 권을 더 만들어요.
-                </p>
+                {/* [2026-08-16 편집장 "쓸데없는 글귀 없애자"] 설명 줄("오늘처럼 아이가 대답하며
+                    한 권을 더 만들어요")을 지웠다 — 제목이 묻고 버튼이 답하는 사이에 낀
+                    설명체 한 줄이었고, 바로 위 화면에서 방금 그 과정을 겪은 사람에게
+                    "오늘처럼"을 설명할 이유가 없다.
+                    🔴 되살릴 거면 기능 클레임 금지를 함께 지킬 것 — "같은 주인공으로 이어서"류는
+                       캐릭터 재사용 기능이 없어서 거짓이 된다(F3 교훈). */}
                 {/* 모바일에서만 테두리를 벗긴다 — 이미 블록 자체가 카드라 안쪽에 또 상자를 두면
                     "버튼 벽"의 세 번째 벽돌이 된다. 데스크탑은 outline 그대로(md:부터 되입힘).
                     ⚠️ variant는 반응형이 안 되므로 outline을 두고 클래스로 벗긴다. */}
