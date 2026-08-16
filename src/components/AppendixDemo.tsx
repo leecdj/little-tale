@@ -212,7 +212,13 @@ export const AppendixDemo = () => {
             [2026-08-16] `min-h-[248px]`을 **판으로 내렸다**(결정 3-A) — 폰에도 장 이름이 서면서
             이 칸의 키 = 이름 + 판 + 0이 됐다. 바닥값을 바깥에 두면 이름 높이만큼 판이 줄어
             글자 쌓기가 더 눌린다. 바닥값은 판이 들고, 이름은 그 위에 얹힌다. */}
-        <div className="mx-auto flex w-full max-w-[560px] flex-col">
+        {/* [2026-08-16 2차] 낱말 줄 ↔ 장 이름 사이만 벌린다(편집장 "5개 낱말과 헤드라인 공백이
+            너무 작아 너무 가깝다"). 지면의 `gap-3`(12px)은 그대로 두고 **이 칸에만** margin을
+            얹는 이유: gap을 키우면 레일↔삽화·삽화↔낱말까지 같이 벌어지는데, 그 위쪽은
+            "낱말 5개까지는 그대로"라 손대면 안 되는 구간이다. 12 → **28px**(폰).
+            여기가 무대(위)와 활동(아래)이 갈리는 자리라, 이 한 칸만 벌어지는 것이 오히려
+            섹션 경계를 만든다 — 아래 헤어라인과 같은 일을 세로 여백으로 한 번 더 한다. */}
+        <div className="mx-auto mt-4 sm:mt-5 flex w-full max-w-[560px] flex-col">
           <ActivityPane beat={beat} step={step} />
         </div>
       </div>
@@ -759,11 +765,26 @@ const TalkBeat = ({ index: _index, step }: { index: number; step: number }) => (
         의태어·감탄사 각 하나. 같은 품사 둘이면 같은 틀이 두 번 나와 다양함이 안 보인다).
         대신 대화와 이 블록 사이를 벌려 **주인공이 대화 하나로 읽히게** 한다.
         한 줄 강제(편집장 "글들은 한 줄을 넘지 않도록") — 좁은 폰에서는 끝이 줄어든다. */}
+    {/* [2026-08-16 2차] **대답보다 늦게 온다**(편집장 "대답 예시와 다른 질문 2개를 너무 동시에
+        보여줘서 조금 시간차 있도록"). 종전엔 아이 버블과 이 블록이 둘 다 `step >= 2`라 같은
+        프레임에 떴고, 그래서 "대화 하나"와 "다른 낱말들"이 한 덩어리로 읽혔다 — 이 장의
+        주인공은 대화이고 이 블록은 그 다음이다.
+        🔴 단계(`STEP_AT`)를 늘리지 않고 **transition-delay**로 푼다. 마지막 비트는 step 2
+           이후로 타이머가 없어(비트가 9.6초에 멈춘다) 4단계를 넣으면 읽을 시간이 500ms밖에
+           안 남는다. 지연은 레이아웃을 한 픽셀도 안 건드리고 읽는 시간도 안 뺏는다.
+        ⚠️ 550ms = 아이 버블의 등장(300ms)이 **끝난 뒤** 시작되는 값이다. 겹치면 시간차를
+           둔 의미가 없다. 형제들과 같은 문법으로 살짝 떠오르며 들어온다(translate-y-2).
+        🔴 Tailwind `delay-[550ms]`가 아니라 **inline style**이다. 클래스는 DOM에 붙는데
+           유틸리티가 생성되지 않아 `transition-delay`가 0s로 남았다(실측 — 아이 버블과 같은
+           8656ms에 같이 떴다). 같은 이유로 이 파일의 글자 쌓기 조각도 이미 inline style로
+           지연을 준다(`StackBeat`) — 이 파일 안에서 지연은 inline이 관례다.
+           나갈 때는 0ms다 — 지연은 **들어올 때만** 뜻이 있고, 나갈 때 늦으면 잔상이 된다. */}
     <div
+      style={{ transitionDelay: step >= 2 ? '550ms' : '0ms' }}
       className={cn(
-        'mt-3 flex flex-col gap-1 transition-opacity duration-300',
+        'mt-3 flex flex-col gap-1 transition-all duration-300 ease-out',
         'spread:mt-4 spread:gap-1.5',
-        step >= 2 ? 'opacity-100' : 'opacity-0',
+        step >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
       <span className="text-[10.5px] spread:text-[11.5px] font-semibold tracking-wide text-foreground/70">
