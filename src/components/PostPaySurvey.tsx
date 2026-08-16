@@ -250,15 +250,10 @@ export const PostPaySurvey = ({
   return (
     <div className={shell}>
       <TopDivider />
-      <div className="text-center space-y-1">
+      {/* [2026-08-16 편집장 확정] 고지는 여기서 **자유입력칸 옆으로 내려갔다**(아래 참조).
+          제목만 남는다 — 별점만 줄 사람에게 카드 첫 줄부터 개인정보 이야기를 읽힐 이유가 없다. */}
+      <div className="text-center">
         <h3 className="font-bold text-foreground text-sm">오늘의 책, 어땠나요?</h3>
-        {/* 🔴 이 문구는 **구현과 일치해야 한다**. 자유서술이 생기면서 "이름·이메일은 저장되지
-            않아요"만으로는 부족해졌다 — 글도 저장되지만 누가 썼는지는 남지 않는다는 사실을
-            그대로 말한다. 지운다는 것도 미리 알려야 서버 제거가 조용한 변조가 아니다.
-            ⚠️ "연락처"처럼 넓히지 말 것 — 서버가 잡는 건 전화번호·이메일·URL뿐이다. */}
-        <p className="text-[11px] text-muted-foreground break-keep">
-          누가 썼는지는 저장하지 않아요 — 전화번호·이메일은 지우고 보관해요.
-        </p>
       </div>
 
       {/* [레이아웃 2026-07-31] 라벨과 별을 **한 줄**로 — 문항당 2줄이던 것이 1줄이 되어
@@ -295,8 +290,32 @@ export const PostPaySurvey = ({
         >
           더 하고 싶은 말 <span className="font-normal text-muted-foreground">(선택)</span>
         </label>
+        {/* 🔴 **수집 고지다 — 장식이 아니다.** 이 아래 칸에 쓴 글은 서버(`survey_comments`)에
+            저장되고, 이 문장은 개인정보처리방침 §2 표의 "만족도 의견 글" 행과 짝이다
+            (`src/pages/PrivacyPolicy.tsx`). 지우면 **수집은 하는데 수집 화면엔 안내가 없는**
+            상태가 된다 — 심사·아동 개인정보 감사에서 정확히 이 형태가 걸린다.
+            🚫 문장만 지우지 말 것. 정말 없애려면 **자유입력칸을 함께 없애고** 처리방침 §2
+               행도 같이 지운다(안 모으면 안 알려도 된다).
+            [2026-08-16 편집장 확정] 자리는 카드 제목 아래 → **이 칸 바로 위**로 옮겼다.
+            수집이 실제로 일어나는 자리에 붙어야 고지로서 제 일을 하고, 별점만 줄 사람은
+            읽지 않아도 된다. 입력 **전에** 읽혀야 하므로 칸 아래가 아니라 위다.
+            ⚠️ "연락처"처럼 넓히지 말 것 — 서버가 잡는 건 전화번호·이메일·URL뿐이다
+               (`_shared/surveyComment.ts`). 문구를 바꾸면 처리방침 §2도 함께. */}
+        {/* 크기는 11px에서 멈춘다 — 편집장 지시는 "작게"였고 10px까지 내려 봤지만, 이건
+            **법적 고지**라 읽히지 않으면 존재 이유가 없다. 리포의 작은 글씨는 11px이 71곳,
+            10px이 16곳으로 11px이 사실상 바닥값이고, 위 라벨(12px)보다 작으면 "작게"는
+            이미 성립한다. 잡음을 줄인 건 크기가 아니라 **자리**다(카드 첫 줄 → 입력칸 위). */}
+        <p
+          id="survey-comment-notice"
+          className="text-[11px] leading-relaxed text-muted-foreground break-keep"
+        >
+          누가 썼는지는 저장하지 않아요 — 전화번호·이메일은 지우고 보관해요.
+        </p>
         <textarea
           id="survey-comment"
+          /* 고지를 칸에 **묶는다** — 스크린리더가 칸에 들어올 때 같이 읽는다. 시각 사용자만
+             보는 고지는 고지가 아니다(WCAG 3.3.2 · 아동 개인정보 감사 항목). */
+          aria-describedby="survey-comment-notice"
           value={comment}
           onChange={(e) => {
             setComment(e.target.value);
