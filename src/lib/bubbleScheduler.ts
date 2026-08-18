@@ -180,3 +180,25 @@ export const BUBBLE_GAP_MS = 700;
 export function advanceGapMs(opts: { tapped: boolean; isLast: boolean }): number {
   return opts.tapped || opts.isLast ? 0 : BUBBLE_GAP_MS;
 }
+
+/**
+ * [속도 · 2026-08-19] 챗 버블 낭독 배속. 1.0 = TTS 원본, 0.9 = 10% 느리게.
+ *
+ * 왜 필요한가 (실측 + 문헌):
+ * 라이브 mp3 6개(103음절/22.10초)를 재 보니 조음속도 **5.48음절/초**였다. 한국인 엄마의
+ * 어른 대상 발화가 5.66, 아기 대상 발화가 4.64다(Narayan & McDermott 2016, JASA 139(3)
+ * Table I — 한국인 엄마 6명 포함). 즉 우리 챗은 "아이에게 말 걸기"가 아니라 **거의 어른끼리
+ * 말하는 속도**였다. 0.9를 곱하면 4.93으로 아기말 쪽으로 내려온다.
+ *
+ * 왜 서버 tempo가 아니라 클라이언트인가: 챗 음성 캐시 키가 `q9/{텍스트해시}.mp3`라
+ * 음성 파라미터가 해시에 없다(ttsHelpers.questionCacheKey). 서버 tempo를 바꾸면 q10 범프 +
+ * 전 코퍼스 재씨딩(1,545건·45,691자)이 딸려오고, `child` 페르소나는 **책 낭독에서도 고를 수
+ * 있어** 챗만 바꾸는 변경이 아니게 된다. 배속은 챗에만·즉시·되돌리기 무료다.
+ *
+ * ⚠️ 0.8 미만으로 내리지 말 것 — 과속만큼 과감속도 청취 노력을 늘리고 이해를 떨어뜨린다
+ *    (Jeong et al. 2026, JASA 160(2) — 단 성인 청자 대상이라 절대선은 아니다).
+ * ⚠️ 이 값은 쉼(BUBBLE_GAP_MS)과 짝이다. 쉼 없이 배속만 늦추면 효과가 잘 안 난다 —
+ *    시간 확장의 촉진 효과는 문장 사이 쉼이 300~400ms 이상일 때만 유의했다
+ *    (Tanaka et al. 2011, Acoust. Sci. & Tech. 32(6)).
+ */
+export const CHAT_PLAYBACK_RATE = 0.9;

@@ -13,6 +13,7 @@ import {
   FIRST_BUBBLE_SYNC_GRACE_MS,
   wantsLateAudioCatchUp,
   advanceGapMs,
+  CHAT_PLAYBACK_RATE,
 } from "@/lib/bubbleScheduler";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
@@ -33,6 +34,24 @@ import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/tts
  * companion OFF / sayBubbles 없는 턴에는 이 훅을 호출하지 않는다.
  * (StoryStudio가 sayBubbles.length > 0일 때만 playBubbles 호출)
  */
+
+/**
+ * 챗 낭독 감속 적용 — **재생 직전에** 부른다(src 교체 후에도 rate는 유지되지만,
+ * 대여 시 audioUnlock이 1로 리셋하므로 매번 다시 걸어야 한다).
+ *
+ * 🔴 음높이 보존을 명시한다. 기본값은 true지만 UA 편차가 있고(Safari는 오래
+ *    `webkitPreservesPitch`였다), false로 재생되면 배속이 아니라 **목소리 자체가 낮아져
+ *    다른 사람이 된다** — 캐릭터 일관성이 깨지는 쪽이 빠른 것보다 나쁘다.
+ *    지원하지 않는 브라우저는 등속으로 떨어질 뿐 소리는 난다(무음 회귀 없음).
+ */
+function applyChatPlaybackRate(el: HTMLAudioElement): void {
+  const target = el as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean };
+  try {
+    target.preservesPitch = true;
+    if (target.webkitPreservesPitch !== undefined) target.webkitPreservesPitch = true;
+    el.playbackRate = CHAT_PLAYBACK_RATE;
+  } catch { /* 미지원 — 등속 재생 */ }
+}
 
 interface UseBubbleSequencerProps {
   storyId: string;
@@ -297,6 +316,7 @@ export function useBubbleSequencer({
                 const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지(T2)
                 audioRefs.current[idx] = el; // 탭-스킵의 pause 대상으로 등록
                 el.src = lateUrl;
+                applyChatPlaybackRate(el); // 늦은 합류 경로도 같은 속도 — 여기만 빠지면 첫말만 빨라진다
                 el.onended = () => {
                   if (seqRef.current === seq) gate.receive("audioEnded");
                 };
@@ -327,6 +347,7 @@ export function useBubbleSequencer({
           const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지(T2)
           audioRefs.current[idx] = el;
           el.src = audioUrl;
+          applyChatPlaybackRate(el);
           let revealedAt = 0;
           el.onended = () => {
             if (seqRef.current === seq) gate.receive("audioEnded");

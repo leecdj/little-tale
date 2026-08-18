@@ -14,6 +14,7 @@ import {
   BUBBLE_FALLBACK_TIMER_MS,
   advanceGapMs,
   BUBBLE_GAP_MS,
+  CHAT_PLAYBACK_RATE,
 } from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
@@ -309,4 +310,18 @@ test("advanceGapMs: 마지막 버블 → 0 — 선택지 카드 타이밍은 이
 test("쉼은 버블 최소 노출 시간보다 짧다 — 침묵이 말보다 길어지면 안 된다", () => {
   assert.ok(BUBBLE_GAP_MS > 0);
   assert.ok(BUBBLE_GAP_MS < BUBBLE_FALLBACK_TIMER_MS);
+});
+
+// ── CHAT_PLAYBACK_RATE (속도 2026-08-19) ──
+
+test("챗 배속은 감속이다 — 1.0 초과면 원인 진단과 반대 방향", () => {
+  assert.ok(CHAT_PLAYBACK_RATE > 0 && CHAT_PLAYBACK_RATE <= 1);
+});
+
+test("과감속 금지선 0.8 — 너무 느린 말도 이해를 떨어뜨린다(JASA 2026)", () => {
+  assert.ok(CHAT_PLAYBACK_RATE >= 0.8);
+});
+
+test("배속은 쉼과 짝 — 쉼 0이면 감속 효과가 안 난다(Tanaka 2011)", () => {
+  assert.ok(BUBBLE_GAP_MS >= 300, "쉼이 300ms 미만이면 감속의 전제가 깨진다");
 });

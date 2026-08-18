@@ -73,6 +73,12 @@ let poolIdx = 0;
  * 축복된 오디오 엘리먼트 대여(라운드로빈). 소비처는 src 교체 후 play()한다.
  * 풀이 없으면(언락 전·데스크톱 직진입 등) 새 Audio — 종전 동작 그대로.
  * 대여 시 이전 사용 흔적(핸들러·재생)을 지운다 — 소비처가 자기 핸들러를 다시 단다.
+ *
+ * 🔴 `playbackRate`도 지운다(2026-08-19). 이 풀은 **네 소비처가 공유**한다 —
+ *    챗 버블(`useBubbleSequencer`)·티저 낭독(`teaserNarration`)이 회전 대여로,
+ *    힌트 음성(`useQuestionAudio`)·부록(`useAppendixAudio`)이 전용 대여(claim)로 쓴다.
+ *    챗만 감속(CHAT_PLAYBACK_RATE=0.9)하는데, 그 엘리먼트가 리셋 없이 다음 소비처로
+ *    돌아가면 티저·힌트·부록까지 조용히 느려진다. 대여 계약 = "깨끗한 엘리먼트".
  */
 export function acquireBlessedAudio(): HTMLAudioElement {
   if (pool.length === 0) return new Audio();
@@ -83,6 +89,7 @@ export function acquireBlessedAudio(): HTMLAudioElement {
     el.onerror = null;
     el.currentTime = 0;
     el.loop = false;
+    el.playbackRate = 1; // ⚠️ 아래 주석 참조 — 대여는 항상 등속으로 시작한다
   } catch { /* ignore */ }
   return el;
 }
@@ -101,6 +108,7 @@ export function claimBlessedAudio(): HTMLAudioElement {
     el.onerror = null;
     el.currentTime = 0;
     el.loop = false;
+    el.playbackRate = 1; // 회전 대여와 같은 이유 — 챗이 남긴 감속을 물려받지 않는다
   } catch { /* ignore */ }
   return el;
 }
