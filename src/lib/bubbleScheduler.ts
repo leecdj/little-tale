@@ -150,3 +150,33 @@ export function wantsLateAudioCatchUp(opts: {
 }): boolean {
   return opts.enabled && opts.unlocked && !opts.audioUrlReady;
 }
+
+/**
+ * [숨 · 2026-08-19] 버블과 버블 사이의 쉼.
+ *
+ * 왜: 40개월 사용자 피드백 "재밌는데 채팅에서 말이 너무 빨라서 따라가기 힘들다".
+ * 원인은 낭독 속도(tempo 1.0)가 아니라 **쉼이 0ms**라는 구조였다 — `onended`가 곧바로
+ * 다음 버블의 `startBubble`을 불러, 3버블 턴이 끊김 없는 연속 발화 15~18초가 된다.
+ * 아이가 방금 들은 문장을 소화할 창이 구조적으로 존재하지 않았다. 부모의 육성 낭독과
+ * 가장 다른 지점이 여기다.
+ *
+ * ⚠️ tempo를 먼저 건드리지 않은 이유(되돌리기 비용): 챗 음성 캐시 키가
+ *    `q9/{텍스트해시}.mp3`라 **음성 파라미터가 해시에 안 들어간다**(`ttsHelpers.ts`
+ *    questionCacheKey). tempo를 바꾸면 q10 버전 범프 + 전 코퍼스 재씨딩이 따라오고,
+ *    안 범프하면 옛 목소리가 캐시로 계속 나온다. 게다가 1.0은 6후보 청음으로 확정된
+ *    값이다(q7→q8). 이 상수는 클라이언트 전용이라 배포·캐시·재씨딩이 전부 0이다.
+ */
+export const BUBBLE_GAP_MS = 700;
+
+/**
+ * 이 버블이 끝난 뒤 다음 버블까지 비울 시간 (순수).
+ *
+ * 0을 돌려주는 두 경우:
+ * - `tapped` — 탭은 "빨리 가자"는 요청이다. 여기에 쉼을 얹으면 먹통으로 느껴진다.
+ * - `isLast` — 마지막 버블(질문) 뒤는 선택지 카드가 뜨는 자리다. 여기까지 늦추면
+ *   "말이 빠르다"와 "고를 시간이 없다"가 한 변수로 섞여, 실기기 판정에서 어느 쪽이
+ *   원인이었는지 갈라낼 수 없다. 카드 타이밍은 별도 축으로 남긴다.
+ */
+export function advanceGapMs(opts: { tapped: boolean; isLast: boolean }): number {
+  return opts.tapped || opts.isLast ? 0 : BUBBLE_GAP_MS;
+}

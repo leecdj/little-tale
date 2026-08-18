@@ -12,6 +12,7 @@ import {
   shouldEagerRevealFirstBubble,
   FIRST_BUBBLE_SYNC_GRACE_MS,
   wantsLateAudioCatchUp,
+  advanceGapMs,
 } from "@/lib/bubbleScheduler";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
@@ -180,6 +181,8 @@ export function useBubbleSequencer({
 
         const isLast = idx === bubbles.length - 1;
         let advancedThis = false;
+        /** 이 버블이 **탭으로** 끝났는가 — 탭이면 다음 버블까지의 쉼을 건너뛴다(advanceGapMs). */
+        let tappedThis = false;
 
         // [S11 · 감사 A-2 → B안 · CEO 확정 2026-07-30] 버블1 텍스트-먼저에 동기 그레이스 추가.
         // 오디오를 원하면(설정 ON+언락) 표시를 FIRST_BUBBLE_SYNC_GRACE_MS만큼만 미룬다 —
@@ -206,9 +209,30 @@ export function useBubbleSequencer({
           if (seqRef.current !== seq) return;
           if (isLast) {
             onAllDone();
-          } else {
-            startBubble(idx + 1);
+            return;
           }
+          // [숨 2026-08-19] 다음 버블까지 쉰다 — 종전엔 onended가 곧바로 다음 버블을 열어
+          // 턴 전체가 끊김 없는 연속 발화였다(40개월 피드백 "말이 너무 빨라 따라가기 힘들다").
+          const gap = advanceGapMs({ tapped: tappedThis, isLast });
+          if (gap === 0) {
+            startBubble(idx + 1);
+            return;
+          }
+          // ⚠️ 타이머는 반드시 timerRefs에 등록한다 — cleanup()이 못 걷으면 죽은 시퀀스가
+          //    쉼 뒤에 되살아나 다음 턴 음성과 겹친다(seq 재검사만으로는 늦다).
+          const gapTimer = setTimeout(() => {
+            if (seqRef.current !== seq) return;
+            tapRef.current = null;
+            startBubble(idx + 1);
+          }, gap);
+          timerRefs.current.push(gapTimer);
+          // 쉼 중의 탭도 "빨리 가자"다 — 통로를 열어 두지 않으면 700ms짜리 먹통 창이 생긴다.
+          tapRef.current = () => {
+            if (seqRef.current !== seq) return;
+            clearTimeout(gapTimer);
+            tapRef.current = null;
+            startBubble(idx + 1);
+          };
         });
 
         // [감사 P1 A-1] 탭 통로 개통 — 아이가 화면을 탭하면 이 버블을 즉시 완료 처리한다.
@@ -218,6 +242,7 @@ export function useBubbleSequencer({
           if (seqRef.current !== seq || advancedThis) return;
           try { audioRefs.current[idx]?.pause(); } catch { /* ignore */ }
           if (!revealedIdx.has(idx)) onReveal(idx + 1);
+          tappedThis = true; // gate 콜백이 읽는다 — 탭으로 끝난 버블 뒤엔 쉼 없음
           gate.receive("userTapped");
         };
 

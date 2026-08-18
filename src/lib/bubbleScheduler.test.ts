@@ -11,6 +11,9 @@ import {
   wantsLateAudioCatchUp,
   FIRST_BUBBLE_SYNC_GRACE_MS,
   REVEAL_AUDIO_WAIT_CAP_MS,
+  BUBBLE_FALLBACK_TIMER_MS,
+  advanceGapMs,
+  BUBBLE_GAP_MS,
 } from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
@@ -286,4 +289,24 @@ test("wantsLateAudioCatchUp: 오디오가 이미 준비됐으면 대상 아님 �
     wantsLateAudioCatchUp({ enabled: true, unlocked: true, audioUrlReady: true }),
     false,
   );
+});
+
+// ── advanceGapMs (숨 2026-08-19): 버블 사이 쉼 ──
+
+test("advanceGapMs: 보통 버블 → 쉰다 (40개월 피드백 '말이 너무 빠르다'의 처방)", () => {
+  assert.equal(advanceGapMs({ tapped: false, isLast: false }), BUBBLE_GAP_MS);
+});
+
+test("advanceGapMs: 탭으로 끝난 버블 → 0 (탭은 '빨리 가자'인데 쉬면 먹통으로 느껴진다)", () => {
+  assert.equal(advanceGapMs({ tapped: true, isLast: false }), 0);
+});
+
+test("advanceGapMs: 마지막 버블 → 0 — 선택지 카드 타이밍은 이 변경의 범위가 아니다", () => {
+  assert.equal(advanceGapMs({ tapped: false, isLast: true }), 0);
+  assert.equal(advanceGapMs({ tapped: true, isLast: true }), 0);
+});
+
+test("쉼은 버블 최소 노출 시간보다 짧다 — 침묵이 말보다 길어지면 안 된다", () => {
+  assert.ok(BUBBLE_GAP_MS > 0);
+  assert.ok(BUBBLE_GAP_MS < BUBBLE_FALLBACK_TIMER_MS);
 });
