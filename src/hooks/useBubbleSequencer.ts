@@ -12,6 +12,8 @@ import {
   shouldEagerRevealFirstBubble,
   FIRST_BUBBLE_SYNC_GRACE_MS,
   wantsLateAudioCatchUp,
+  advanceGapMs,
+  CHAT_PLAYBACK_RATE,
 } from "@/lib/bubbleScheduler";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
@@ -32,6 +34,24 @@ import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/tts
  * companion OFF / sayBubbles 없는 턴에는 이 훅을 호출하지 않는다.
  * (StoryStudio가 sayBubbles.length > 0일 때만 playBubbles 호출)
  */
+
+/**
+ * 챗 낭독 감속 적용 — **재생 직전에** 부른다(src 교체 후에도 rate는 유지되지만,
+ * 대여 시 audioUnlock이 1로 리셋하므로 매번 다시 걸어야 한다).
+ *
+ * 🔴 음높이 보존을 명시한다. 기본값은 true지만 UA 편차가 있고(Safari는 오래
+ *    `webkitPreservesPitch`였다), false로 재생되면 배속이 아니라 **목소리 자체가 낮아져
+ *    다른 사람이 된다** — 캐릭터 일관성이 깨지는 쪽이 빠른 것보다 나쁘다.
+ *    지원하지 않는 브라우저는 등속으로 떨어질 뿐 소리는 난다(무음 회귀 없음).
+ */
+function applyChatPlaybackRate(el: HTMLAudioElement): void {
+  const target = el as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean };
+  try {
+    target.preservesPitch = true;
+    if (target.webkitPreservesPitch !== undefined) target.webkitPreservesPitch = true;
+    el.playbackRate = CHAT_PLAYBACK_RATE;
+  } catch { /* 미지원 — 등속 재생 */ }
+}
 
 interface UseBubbleSequencerProps {
   storyId: string;
@@ -180,6 +200,8 @@ export function useBubbleSequencer({
 
         const isLast = idx === bubbles.length - 1;
         let advancedThis = false;
+        /** 이 버블이 **탭으로** 끝났는가 — 탭이면 다음 버블까지의 쉼을 건너뛴다(advanceGapMs). */
+        let tappedThis = false;
 
         // [S11 · 감사 A-2 → B안 · CEO 확정 2026-07-30] 버블1 텍스트-먼저에 동기 그레이스 추가.
         // 오디오를 원하면(설정 ON+언락) 표시를 FIRST_BUBBLE_SYNC_GRACE_MS만큼만 미룬다 —
@@ -206,9 +228,30 @@ export function useBubbleSequencer({
           if (seqRef.current !== seq) return;
           if (isLast) {
             onAllDone();
-          } else {
-            startBubble(idx + 1);
+            return;
           }
+          // [숨 2026-08-19] 다음 버블까지 쉰다 — 종전엔 onended가 곧바로 다음 버블을 열어
+          // 턴 전체가 끊김 없는 연속 발화였다(40개월 피드백 "말이 너무 빨라 따라가기 힘들다").
+          const gap = advanceGapMs({ tapped: tappedThis, isLast });
+          if (gap === 0) {
+            startBubble(idx + 1);
+            return;
+          }
+          // ⚠️ 타이머는 반드시 timerRefs에 등록한다 — cleanup()이 못 걷으면 죽은 시퀀스가
+          //    쉼 뒤에 되살아나 다음 턴 음성과 겹친다(seq 재검사만으로는 늦다).
+          const gapTimer = setTimeout(() => {
+            if (seqRef.current !== seq) return;
+            tapRef.current = null;
+            startBubble(idx + 1);
+          }, gap);
+          timerRefs.current.push(gapTimer);
+          // 쉼 중의 탭도 "빨리 가자"다 — 통로를 열어 두지 않으면 700ms짜리 먹통 창이 생긴다.
+          tapRef.current = () => {
+            if (seqRef.current !== seq) return;
+            clearTimeout(gapTimer);
+            tapRef.current = null;
+            startBubble(idx + 1);
+          };
         });
 
         // [감사 P1 A-1] 탭 통로 개통 — 아이가 화면을 탭하면 이 버블을 즉시 완료 처리한다.
@@ -218,6 +261,7 @@ export function useBubbleSequencer({
           if (seqRef.current !== seq || advancedThis) return;
           try { audioRefs.current[idx]?.pause(); } catch { /* ignore */ }
           if (!revealedIdx.has(idx)) onReveal(idx + 1);
+          tappedThis = true; // gate 콜백이 읽는다 — 탭으로 끝난 버블 뒤엔 쉼 없음
           gate.receive("userTapped");
         };
 
@@ -272,6 +316,7 @@ export function useBubbleSequencer({
                 const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지(T2)
                 audioRefs.current[idx] = el; // 탭-스킵의 pause 대상으로 등록
                 el.src = lateUrl;
+                applyChatPlaybackRate(el); // 늦은 합류 경로도 같은 속도 — 여기만 빠지면 첫말만 빨라진다
                 el.onended = () => {
                   if (seqRef.current === seq) gate.receive("audioEnded");
                 };
@@ -302,6 +347,7 @@ export function useBubbleSequencer({
           const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지(T2)
           audioRefs.current[idx] = el;
           el.src = audioUrl;
+          applyChatPlaybackRate(el);
           let revealedAt = 0;
           el.onended = () => {
             if (seqRef.current === seq) gate.receive("audioEnded");
