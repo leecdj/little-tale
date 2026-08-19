@@ -1949,7 +1949,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "무엇을 먼저 살펴볼까?",
         approaches: [
           { id: "family.explore.2.a", display: "🐞 무당벌레를 살펴보자!", value: "무당벌레를 살펴보기",
-            bookFrag: "잎사귀 위 무당벌레를 가만히 들여다보았어요",
+            bookFrag: "잎을 가만히 들여다보았지요",
             result: "무당벌레가 뒤집힌 채 낑낑, 다시 일어나려고 버둥거려!" },
           { id: "family.explore.2.b", display: "👵 할머니께 가 보자!", value: "할머니께 가 보기",
             bookFrag: "할머니 쪽으로 쪼르르 달려갔어요",
