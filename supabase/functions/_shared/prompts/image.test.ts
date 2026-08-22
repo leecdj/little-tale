@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock, buildMomentBlock, buildContinuityBlock, buildStagingBlock } from "./image.ts";
+import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock, buildMomentBlock, buildContinuityBlock } from "./image.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
 import type { ImageStoryBible } from "../types.ts";
 
@@ -703,25 +703,25 @@ test("buildCameraBlock: 거리는 숫자로, 각도는 따로 실린다", () => 
   assert.equal(buildCameraBlock(undefined, undefined), "");
 });
 
-test("buildStagingBlock: 15쪽 전부에 배치가 있고, 쪽마다 다르다", () => {
-  const all = Array.from({ length: 15 }, (_, i) => buildStagingBlock(i + 1));
+test("카메라 블록: 15쪽 전부에 배치가 있고, 쪽마다 다르다", () => {
+  const all = Array.from({ length: 15 }, (_, i) => buildCameraBlock("medium", undefined, i + 1));
   assert.equal(all.filter(Boolean).length, 15, "배치가 빈 쪽이 있으면 그 쪽만 앞 쪽을 따라 그린다");
-  const bodies = all.map((b) => b.split("\n")[3]);
-  assert.equal(new Set(bodies).size, 15, "같은 배치 문장이 두 쪽에 쓰이면 두 쪽이 닮는다");
-  assert.match(all[5], /AWAY into the depth/, "p6 이동 = 멀어지는 뒷모습");
+  const staging = all.map((b) => b.split("\n").find((l) => !/^=|^medium shot|^These proportions|^Never letterbox|^if the framing|^The art style|^Only the camera|^CAMERA/.test(l)));
+  assert.equal(new Set(staging).size, 15, "같은 배치 문장이 두 쪽에 쓰이면 두 쪽이 닮는다");
+  assert.match(all[5], /Stagger them in DEPTH/, "p6 이동 = 깊이로 가른다(뒷모습은 모델이 거부 — 실측 2회)");
   assert.match(all[8], /NEAREST the camera/, "p9 위기 = 위협이 카메라에 제일 가깝다");
-  assert.equal(buildStagingBlock(undefined), "");
-  assert.equal(buildStagingBlock(99), "");
+  assert.equal(buildCameraBlock(undefined, undefined, undefined), "");
+  assert.equal(buildCameraBlock(undefined, undefined, 99), "");
 });
 
-test("buildSceneBlock: 배치 블록이 카메라와 나란히 실린다", () => {
+test("buildSceneBlock: 배치가 카메라 블록 **안에** 실린다 — 따로 두면 뒤에서 묻힌다", () => {
   const spec = {
     cast: [{ ref: "hero", name: "별이", expression: "eyes wide" }],
     action: "장면", place: "마당", crowd: "none", emotion: "joyful", shot: "full",
   };
   const p = buildPageImagePrompt(character, 6, "산문", undefined, undefined, { sceneSpec: spec });
-  assert.match(p, /STAGING — WHERE THEY STAND IN THE FRAME/);
   assert.match(p, /CAMERA — THIS PAGE ONLY/);
-  // 배치와 카메라가 서로를 덮어쓰지 않게 — 배치 블록이 그렇게 말한다.
-  assert.match(p, /not about the camera distance above/);
+  assert.match(p, /Stagger them in DEPTH/, "p6 배치가 카메라 블록에 들어온다");
+  assert.doesNotMatch(p, /STAGING — WHERE THEY STAND IN THE FRAME/, "독립 블록은 걷어냈다");
+  assert.match(p, /face must stay\nclearly visible/, "얼굴 규칙은 그대로 — 깊이로 가르므로 싸우지 않는다");
 });

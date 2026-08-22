@@ -377,6 +377,10 @@ stand in the frame, or what fills the foreground.
  *
  * 🔴 카메라와 싸우지 않게 쓴다 — 거리(shot)는 «얼마나 가까운가», 여기는 «누가 어디에 서는가»다.
  * 🔴 조력자·조역이 없는 책도 있으므로 «있으면» 조로 적는다. 없는 인물을 부르면 모델이 만들어 낸다.
+ * 🔴 **뒷모습은 안 된다**(2026-08-22 두 번 실패). p6에 «뒷모습으로 멀어진다»를 걸고, 무드의
+ *    «얼굴이 또렷해야 한다»까지 실루엣으로 양보시켰는데도 모델은 두 판 다 정면으로 돌려세웠다.
+ *    참조 초상이 붙은 얼굴을 모델이 감추지 않는다 — 얼굴을 숨기는 대신 **깊이로 가른다**
+ *    (하나는 근경에 크게, 하나는 길 안쪽에 작게).
  */
 const STAGING_BY_PAGE: Partial<Record<number, string>> = {
   1: "Put something of this place in the NEAR foreground, overlapping the frame edge (a branch, a fence post, a pot). The character is small and off to one side, not centred — the place is the subject.",
@@ -384,7 +388,7 @@ const STAGING_BY_PAGE: Partial<Record<number, string>> = {
   3: "The thing being discovered sits LARGE in the near foreground; the character is behind it, leaning in toward it. Their eyes point at it, and that line leads the reader's eye too.",
   4: "The trouble takes the middle of the frame and the character is small and low in it, hemmed in by what surrounds them.",
   5: "The companion comes in from ONE SIDE at the frame edge and the main character turns toward them — do NOT line the two up side by side facing the camera.",
-  6: "Seen from behind or three-quarter as they travel AWAY into the depth of the picture; the path or track runs back into the distance and pulls the eye with it. Faces are mostly turned away.",
+  6: "Stagger them in DEPTH along the path: one is nearest the camera and large at one side of the frame, the other is further away down the path and noticeably smaller. The path runs diagonally back into the distance. Both are in three-quarter view, not squared to the camera.",
   7: "The obstacle crosses the frame BETWEEN the camera and the characters, so the reader meets it first.",
   8: "The new place fills the frame; the characters are small at one edge, just entering it.",
   9: "Whatever threatens is NEAREST the camera and largest; the characters are further back and lower in the frame.",
@@ -396,18 +400,6 @@ const STAGING_BY_PAGE: Partial<Record<number, string>> = {
   15: "The whole place again from far off, the characters small and settled in it, the light low and long.",
 };
 
-export function buildStagingBlock(page?: number): string {
-  const sentence = page ? STAGING_BY_PAGE[page] : undefined;
-  if (!sentence) return "";
-  return `
-================================
-STAGING — WHERE THEY STAND IN THE FRAME
-================================
-${sentence}
-This is about placement and depth, not about the camera distance above — keep that as specified.
-Overlap near things in front of far things so the picture has depth.
-================================`.trim();
-}
 
 export function buildMomentBlock(page?: number): string {
   const sentence = page ? MOMENT_BY_PAGE[page] : undefined;
@@ -631,15 +623,18 @@ Keep it gentle and small enough that the real scene is still the main subject.
 ================================`.trim();
 }
 
-export function buildCameraBlock(shot?: string, angle?: string): string {
+export function buildCameraBlock(shot?: string, angle?: string, page?: number): string {
   const sentence = shot ? SHOT_SENTENCE[shot] : undefined;
   const angleLine = angle ? ANGLE_SENTENCE[angle] : undefined;
-  if (!sentence && !angleLine) return "";
+  // [2026-08-22] 배치를 **카메라와 한 블록**에 둔다. 따로 떨어뜨렸더니 프롬프트 뒤쪽에서 묻혀
+  //   p5·p6이 지시를 무시하고 앞 쪽과 같은 정면 투샷으로 나왔다(실측). 카메라 지시는 잘 지켜졌다.
+  const stagingLine = page !== undefined ? STAGING_BY_PAGE[page] : undefined;
+  if (!sentence && !angleLine && !stagingLine) return "";
   return `
 ================================
 CAMERA — THIS PAGE ONLY
 ================================
-${[sentence, angleLine].filter(Boolean).join("\n")}
+${[sentence, angleLine, stagingLine].filter(Boolean).join("\n")}
 These proportions are measured on the FINAL SQUARE CANVAS, which the scene fills edge to edge.
 Never letterbox, never leave a blank band at the top or bottom, never add a border or margin —
 if the framing does not fit, move the camera, do not shrink the picture inside the canvas.
@@ -745,13 +740,12 @@ SILHOUETTE and POSTURE rather than facial detail. Do not zoom in to show the fac
     : `PAGE MOOD: ${spec.emotion} — make every listed character's expression unmistakable
 (picture-book exaggeration, never a neutral face). The main character's face must stay
 clearly visible and unobscured.`;
-  const cameraBlock = buildCameraBlock(spec.shot, spec.angle);
+  const cameraBlock = buildCameraBlock(spec.shot, spec.angle, spec.page);
   const lightBlock = buildLightBlock(spec.page, spec.theme, spec.seed);
   const imaginationBlock = buildImaginationBlock(spec.page);
   const critterBlock = buildCritterBlock(spec.critter);
   const scaleBlock = buildScaleBlock(spec.page);
   const momentBlock = buildMomentBlock(spec.page);
-  const stagingBlock = buildStagingBlock(spec.page);
   const continuityBlock = buildContinuityBlock(spec.prevAction);
   const innerBlock = buildInnerVisionBlock(spec.theme, spec.seed, spec.branch, spec.page);
   // [S3] 사물샷 — 인물이 0명인 정상 장면. "명단의 모두를 그려라"가 성립하지 않으므로 블록을 갈아 끼운다.
@@ -776,7 +770,7 @@ ${crowdLine}
 SCENE ACTION: ${spec.action}
 ${spec.place ? `PLACE: ${spec.place}` : ""}
 ${fixedVisuals ? `${fixedVisuals}\n` : ""}${moodBlock}
-================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${momentBlock ? `\n\n${momentBlock}` : ""}${stagingBlock ? `\n\n${stagingBlock}` : ""}${continuityBlock ? `\n\n${continuityBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
+================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${momentBlock ? `\n\n${momentBlock}` : ""}${continuityBlock ? `\n\n${continuityBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
 }
 
 // ============================================================
