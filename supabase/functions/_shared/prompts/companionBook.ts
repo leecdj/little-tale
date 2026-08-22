@@ -14,6 +14,7 @@ import {
 } from "./companionPalette.ts";
 import { subNameTokens } from "./companionTemplates.ts";
 import { nameForBookLanguage } from "../romanizeKorean.ts";
+import { bookI18n } from "./companionPaletteI18n.ts";
 import { introProseFor, playProseFor, bookBodyProseFor } from "./companionBookProse.ts";
 import {
   introProseFor as introProseEn, playProseFor as playProseEn, bookBodyProseFor as bookBodyProseEn,
@@ -264,7 +265,9 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
 
   const mustInclude = deriveInjectedMustIncludeV2(input.allAnswers, theme, input.variationSeed);
   const goalLabel = state.goal ?? goalOpt.label;
-  const helperLabel = state.helper ?? helperOpt.label;
+  // [번역] 조력자·구조 대상 이름도 책에 인쇄된다. 보통명사는 번역, 고유명은 음역해 둔 표를 쓴다.
+  //   `state.helper`(아이 선택 라벨)보다 언어판이 우선 — 그 값이 곧 한국어 라벨이기 때문이다.
+  const helperLabel = bookI18n(helperOpt.id, input.language)?.label ?? state.helper ?? helperOpt.label;
 
   // ── 아웃라인 비트 20행 — 스펙 §② 턴→페이지 맵 (getPageDistribution 정렬) ──
   // beat는 LLM 장면 지시서(아이 비노출) — 저작 문장 + 팔레트 명사 조립. 대시 허용.
@@ -364,6 +367,9 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     const id = a?.optionId ?? "";
     if (!kind.test(id)) return fallback;
     const opt = optionById(id) as AuthoredOption | undefined;
+    // [번역] 그 언어의 책 조각이 있으면 그것을 쓴다 — 없으면 한국어 저작으로 폴백(무회귀).
+    const i18n = bookI18n(id, input.language)?.bookFrag;
+    if (i18n) return i18n;
     if (opt?.bookFrag) return opt.bookFrag;
     // [폴백 안전화 2026-07-13] 챗 result는 다음 턴을 끄는 훅("어? 그런데 어디서 소리가 들려")을 달고 있다.
     //   그대로 책에 넣으면 챗이즘이 샌다(파일럿에서 실측) → 훅 문장을 떨어내고 남은 절만 쓴다.
@@ -423,7 +429,9 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       .replaceAll("%HELPER%", helperLabel)
       // %SOL1_ACT% = 아이가 고른 solution의 행동절(존댓말). bookFrag(책 전용 저작) > result 존댓말화 > item 폴백.
       // [v4.1 2026-08-07] 챗 result가 구판 책 장면을 전제해 신판과 충돌(렌즈 감사 8/8권) → 책 전용 필드 우선.
-      .replaceAll("%SOL1_ACT%", sol1.bookFrag || bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`);
+      // [번역] 해법 조각도 책에 인쇄된다 — 언어판 > 한국어 저작 > 결과문 존댓말화 > 아이템 폴백.
+      .replaceAll("%SOL1_ACT%", bookI18n(sol1.id, input.language)?.bookFrag || sol1.bookFrag
+        || bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`);
     for (let i = 0; i < body.length && 2 + i < rawProse.length; i++) {
       rawProse[2 + i] = fillSlots(body[i]);
     }
@@ -493,7 +501,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               background: state.background,
               heroName: hero,
               helperName: helperLabel,
-              helpeeName: goalOpt.helpee?.name,
+              helpeeName: bookI18n(goalOpt.id, input.language)?.helpeeName ?? goalOpt.helpee?.name,
               // [V1] 곁가지 생물 — 사건과 무관하게 배경에 사는 작은 존재(시드당 1종).
               critter: critterFor(theme, seed) ?? undefined,
               // [W1·G1] 저작된 군중 쪽·내면 외화 조회에 쓴다.
