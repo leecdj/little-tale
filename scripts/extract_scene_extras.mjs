@@ -23,7 +23,9 @@
  * 이 스크립트는 **판정하지 않는다.** 뽑아서 표로 내고, 편집장이 승인한 것만 저작 테이블로 간다
  * (결정 브리프 R3-나안).
  *
- * 사용: node scripts/extract_scene_extras.mjs [테마…] [--json out.json]
+ * 사용: node scripts/extract_scene_extras.mjs [테마…] [--json out.json] [--emit-table]
+ *   --emit-table : 승인된 후보를 **붙여넣을 수 있는 TS 블록**으로 낸다(companionSceneExtras.ts용).
+ *                  외형(look)은 비워 두고 나온다 — 그건 저작이라 사람이 채운다.
  */
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { goalPairForSeed } from "../supabase/functions/_shared/prompts/companionPalette.ts";
@@ -125,4 +127,28 @@ const jsonIdx = process.argv.indexOf("--json");
 if (jsonIdx > 0 && process.argv[jsonIdx + 1]) {
   writeFileSync(process.argv[jsonIdx + 1], JSON.stringify({ books }, null, 1));
   console.log(`표 저장: ${process.argv[jsonIdx + 1]}`);
+}
+
+/**
+ * 등재용 TS 초안. **외형은 비워 둔다** — 「조력자와 확연히 다르게」는 저작 판단이라 기계가 못 쓴다
+ * (같은 종이면 색이 아니라 실루엣을 갈라야 한다는 것을 2026-08-22에 두 번 만에 배웠다).
+ */
+if (process.argv.includes("--emit-table")) {
+  console.log("\n── 붙여넣기 초안 (companionSceneExtras.ts) ──\n");
+  for (const b of books) {
+    const pages = b.pages.filter((p) => p.sure.length);
+    if (!pages.length) continue;
+    const names = [...new Set(pages.flatMap((p) => p.sure))];
+    console.log(`// ── ${b.themeKo} ${b.seed} — 등장: ${names.join(", ")}`);
+    // 상수 이름은 ASCII로 — 한글 식별자는 유효하지만 grep·리뷰가 어렵다.
+    const idOf = new Map(names.map((n, i) => [n, `${b.theme.toUpperCase()}_${b.seed.toUpperCase()}_X${i + 1}`]));
+    for (const n of names) console.log(`const ${idOf.get(n)}: SceneExtra = { name: "${n}", look: "TODO — 외형 한 줄(EN). 캐스트와 확연히 다르게" };`);
+    console.log(`const ${b.theme.toUpperCase()}_${b.seed.toUpperCase()}_EXTRAS: EpisodeSceneExtras = {`);
+    for (const p of pages) {
+      const list = p.sure.map((n) => `{ ...${idOf.get(n)}, action: "TODO" }`).join(", ");
+      console.log(`  ${p.page}: [${list}],  // ${p.role} — ${p.text.split("\n")[0].slice(0, 34)}…`);
+    }
+    console.log("};\n");
+  }
+  console.log("🔴 «언급»과 «등장»을 사람이 갈라라 — 회상·대사 속 이름은 화면에 없다.");
 }
