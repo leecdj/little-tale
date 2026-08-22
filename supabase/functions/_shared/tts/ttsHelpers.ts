@@ -1,3 +1,4 @@
+import type { TtsLanguage } from "./ttsLanguage.ts";
 import type { Persona } from "./personas.ts";
 
 /** 페르소나별 음성 정체성 버전(페이지 캐시) — 목소리(actorId/tempo/pitch)를 바꾸면 해당 페르소나만 범프.
@@ -9,6 +10,13 @@ const PAGE_VOICE_VER: Record<Persona, string> = {
   mom: "",
   dad: "",
   child: "-v2", // 2026-07-16 5차 교체(q8과 동일 음성)
+};
+
+/** 한국어가 아닌 언어의 음성 정체성 버전. 그 언어 배우를 바꾸면 여기만 범프한다 —
+ * 페르소나별로 나누지 않은 이유: 언어 하나가 통째로 교체되지, 한 페르소나만 바뀌지 않는다.
+ * 한국어 키는 이 다이얼과 무관하므로 기존 캐시는 byte-동일하게 유지된다. */
+const LANG_VOICE_VER: Record<Exclude<TtsLanguage, "kor">, string> = {
+  eng: "1", // 2026-08-23 최초 — 한국어 배우가 language:"eng"로 읽는 잠정 상태
 };
 
 /** 캐시 경로 — story-tts/{storyId}/{page|preview}-{persona}{ver}-{textHash}.mp3
@@ -50,9 +58,15 @@ export function ttsCacheKey(
   pageNumber: number | "preview",
   persona: Persona,
   textHash: string,
+  language: TtsLanguage = "kor",
 ): string {
   const seg = pageNumber === "preview" ? "preview" : String(pageNumber);
-  return `${storyId}/${seg}-${persona}${PAGE_VOICE_VER[persona]}-${textHash}.mp3`;
+  // 언어는 텍스트에서 유도되고 textHash도 텍스트에서 나오므로, 언어가 다르면 해시부터 이미 다르다.
+  // 그럼에도 세그먼트를 남기는 이유는 **배우 교체 다이얼**이 필요해서다(LANG_VOICE_VER 주석).
+  const ver = language === "kor"
+    ? PAGE_VOICE_VER[persona]
+    : `-${language}${LANG_VOICE_VER[language]}`;
+  return `${storyId}/${seg}-${persona}${ver}-${textHash}.mp3`;
 }
 
 /** TTS 입력 정제 — 마크다운 강조·잉여공백 제거(본문·문장부호·의성어 가운뎃점 보존).

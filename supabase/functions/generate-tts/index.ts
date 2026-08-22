@@ -8,6 +8,7 @@ import {
   responseFromZodError,
 } from "../_shared/validateRequestBody.ts";
 import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
+import { ttsLanguageForText } from "../_shared/tts/ttsLanguage.ts";
 import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey, questionAudioKey, isNameBearingText } from "../_shared/tts/ttsHelpers.ts";
 import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
 import { synthPlanForBubble } from "../_shared/tts/emotionForText.ts";
@@ -135,7 +136,7 @@ serve(async (req) => {
             emotion_preset: plan.emotion,
             ...(plan.intensity !== undefined ? { emotion_intensity: plan.intensity } : {}),
           };
-        qBytes = await qAdapter.synthesize(normQ, resolveVoice("child"), promptOverride);
+        qBytes = await qAdapter.synthesize(normQ, resolveVoice("child", ttsLanguageForText(normQ)), promptOverride);
       } catch (e) {
         if (e instanceof TtsNotConfiguredError) return errorResponse("TTS_NOT_CONFIGURED", 501);
         throw e;
@@ -154,7 +155,12 @@ serve(async (req) => {
     // 합성 입력과 캐시 키를 **같은 문자열 하나**에서 유도한다 — 내용 주소화의 전제.
     // (근거·위협모델은 ttsCacheKey 주석. 여기서 갈라지면 보장이 사라진다.)
     const normPage = normalizeTextForTts(text);
-    const key = ttsCacheKey(storyId, pageNumber, persona, await hashTextForCache(normPage));
+    /**
+     * 읽어 줄 문장이 어느 말인지는 **그 문장**이 정한다 — 스토리의 language 컬럼이 아니라.
+     * 아직 번역 안 된 40권은 language=en이어도 본문이 한국어로 폴백되기 때문이다(ttsLanguage.ts).
+     */
+    const pageLang = ttsLanguageForText(normPage);
+    const key = ttsCacheKey(storyId, pageNumber, persona, await hashTextForCache(normPage), pageLang);
     const fileName = key.split("/")[1];
 
     // 1) 캐시 hit? (search는 substring이라 정확 이름 매칭으로 확정)
@@ -179,7 +185,7 @@ serve(async (req) => {
 
     // 2) 합성 (현재 stub → 501; 제공사 어댑터 채우면 동작)
     const adapter = getTtsAdapter();
-    const voice = resolveVoice(persona);
+    const voice = resolveVoice(persona, pageLang);
     let bytes: Uint8Array;
     try {
       // ⚠️ 키 해시와 **같은 변수**여야 한다(내용 주소화 — ttsCacheKey 주석).
