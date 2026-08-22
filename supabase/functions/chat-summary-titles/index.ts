@@ -103,6 +103,9 @@ serve(async (req) => {
         allAnswers,
         childName,
         heroName: (character as MainCharacter | null)?.name,
+        // [번역 2026-08-22] 아이가 고른 책 언어. 이걸 안 넘기면 저작기에 파라미터를 만들어 놓고도
+        //   **아무도 안 쓴다** — 실제로 배포 후 라이브에서 영어를 골라도 한국어 책이 나왔다.
+        language: (bookLanguage as string) || "ko",
       });
       // [보안 7단계 P1-13] 제목·요약에 아이가 만든 캐릭터 이름이 들어갈 수 있어 **개수만** 남긴다.
       // (2026-08-05 정정: 제목에서는 이름 토큰이 빠졌지만 요약엔 그대로라 로깅 정책은 유지.)

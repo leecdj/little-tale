@@ -110,3 +110,25 @@ test("p1·p2 크램핑 없음(후속 소재 명사 미유출)", () => {
     }
   }
 });
+
+// ── [번역 배선 2026-08-22] 파라미터를 만들어 놓고 **아무도 안 넘기는** 사고 방지 ──
+
+/**
+ * 실사고: 저작기에 `language`를 받도록 만들고 배포까지 했는데 Edge 호출부가 안 넘겨서
+ * **라이브에서 영어를 골라도 한국어 책**이 나왔다. 파라미터는 있는데 소비부가 0이면 orphan이다.
+ * 두 호출부(미리보기 조립·결제 후 재유도)가 언어를 실어 나르는지 소스로 고정한다.
+ */
+test("언어 배선: 두 호출부가 language를 실어 나른다", async () => {
+  const { readFileSync } = await import("node:fs");
+  const edge = readFileSync("supabase/functions/chat-summary-titles/index.ts", "utf8");
+  assert.match(edge, /buildAuthoredBookOutputs\(\{[\s\S]{0,400}?language:/,
+    "chat-summary-titles가 language를 안 넘기면 미리보기가 한국어로 나온다");
+
+  const paywall = readFileSync("supabase/functions/_shared/paywallText.ts", "utf8");
+  assert.match(paywall, /buildAuthoredBookOutputs\(\{[\s\S]{0,400}?language:/,
+    "재유도가 language를 안 넘기면 **결제한 사람만** 한국어 본문을 받는다");
+
+  const pages = readFileSync("supabase/functions/generate-story-pages/index.ts", "utf8");
+  assert.match(pages, /\.select\("[^"]*\blanguage\b[^"]*"\)/,
+    "컬럼 화이트리스트에 language가 없으면 재유도가 조용히 undefined를 본다");
+});
