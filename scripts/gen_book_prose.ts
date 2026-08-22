@@ -6,11 +6,22 @@
  *
  *   node scripts/gen_book_prose.ts
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 
 const THEMES = ["adventure", "family", "friendship", "growth", "magic", "nature"] as const;
-const DIR = "docs/content/book-prose-candidates";
-const OUT = "supabase/functions/_shared/prompts/companionBookProse.ts";
+/**
+ * [번역 2026-08-22] `--lang en` 이면 `<후보>/en/` 을 읽어 `companionBookProse.en.ts` 를 만든다.
+ * 챗은 언제나 한국어이고 **책만** 언어가 갈리므로, 언어별 테이블은 이 파일과 같은 모양이면 된다.
+ * 아직 안 옮긴 책은 **비워 둔다** — 조립부가 한국어로 폴백하고 그 사실이 보이게 한다
+ * (없는 책을 한국어로 채워 넣으면 «번역이 끝났다»고 착각한다).
+ */
+const langIdx = process.argv.indexOf("--lang");
+const LANG = langIdx > 0 ? process.argv[langIdx + 1] : "ko";
+const BASE_DIR = "docs/content/book-prose-candidates";
+const DIR = LANG === "ko" ? BASE_DIR : `${BASE_DIR}/${LANG}`;
+const OUT = LANG === "ko"
+  ? "supabase/functions/_shared/prompts/companionBookProse.ts"
+  : `supabase/functions/_shared/prompts/companionBookProse.${LANG}.ts`;
 const q = (s: string) => "`" + s.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${") + "`";
 
 let out = `/**
@@ -30,12 +41,16 @@ import { paletteV2For } from "./companionPalette.ts";
 /** [theme][seed][branch] = 15장. 미저작이면 null. */
 const BOOK_PAGES: Record<string, Record<number, Array<string[] | null>>> = {
 `;
+const missing: string[] = [];
 for (const th of THEMES) {
   out += `  ${th}: {\n`;
   for (let s = 0; s < 4; s++) {
     out += `    ${s}: [\n`;
     for (const br of ["A", "B"]) {
-      const d = JSON.parse(readFileSync(`${DIR}/${th}-s${s}${br}-15p.json`, "utf8")) as { pages: string[]; background: string };
+      const path = `${DIR}/${th}-s${s}${br}-15p.json`;
+      // 언어판은 옮긴 책만 있다 — 없으면 **null로 비워** 조립부가 한국어로 폴백하게 둔다.
+      if (!existsSync(path)) { out += `      null, // ${th} s${s}${br} — 미번역\n`; missing.push(`${th} s${s}${br}`); continue; }
+      const d = JSON.parse(readFileSync(path, "utf8")) as { pages: string[]; background: string };
       if (d.pages.length !== 15) throw new Error(`${th} s${s}${br}: ${d.pages.length}장 (15 아님)`);
       out += `      [ // ${th} s${s}${br} — ${d.background}\n`;
       d.pages.forEach((p, i) => { out += `        /* p${i + 1} */ ${q(p)},\n`; });
@@ -73,4 +88,5 @@ export function bookBodyProseFor(theme: string, seed: number, branch: number): s
 }
 `;
 writeFileSync(OUT, out);
-console.log(`${OUT} — 48경로 × 15장 생성`);
+console.log(`${OUT} — ${48 - missing.length}/48경로 생성${LANG === "ko" ? "" : ` (언어: ${LANG})`}`);
+if (missing.length) console.log(`  미번역 ${missing.length}권 — 조립부가 한국어로 폴백한다: ${missing.slice(0, 6).join(", ")}${missing.length > 6 ? " …" : ""}`);

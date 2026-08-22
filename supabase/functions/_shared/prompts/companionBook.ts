@@ -13,7 +13,11 @@ import {
   type SeedEpisode, type AuthoredOption, type AuthoredSolution, type ChallengeSetV2,
 } from "./companionPalette.ts";
 import { subNameTokens } from "./companionTemplates.ts";
+import { nameForBookLanguage } from "../romanizeKorean.ts";
 import { introProseFor, playProseFor, bookBodyProseFor } from "./companionBookProse.ts";
+import {
+  introProseFor as introProseEn, playProseFor as playProseEn, bookBodyProseFor as bookBodyProseEn,
+} from "./companionBookProse.en.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { deriveCompanionCast } from "./companionCast.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
@@ -29,6 +33,11 @@ import type { ChatPhase } from "../types.ts";
 
 export type AuthoredBookInput = {
   theme: string; variationSeed: number; allAnswers: QaPair[];
+  /**
+   * [번역 2026-08-22] 책 언어. 챗은 언제나 한국어이고 **책만** 이 언어로 나간다.
+   * 미지정·'ko'는 현행 그대로(무회귀). 다른 언어는 그 언어 산문 테이블을 쓰고 이름을 음역한다.
+   */
+  language?: string;
   /** [편집장 정정 2026-07-08] 본문 조립에 미사용 — 아이 이름은 책에 등장하지 않는다(표지 작가명은 프론트 몫). API 안정용으로 유지. */
   childName?: string;
   heroName?: string;
@@ -201,7 +210,9 @@ const APPROACH_GOAL: Record<string, ReadonlyArray<0 | 1 | null>> = {
 
 export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBookOutputs {
   const theme = input.theme || "adventure";
-  const hero = (input.heroName ?? "").trim() || "우리 친구";
+  // [번역 2026-08-22] 이름은 **음역**한다 — 아이가 지은 이름을 뜻으로 옮기면 다른 캐릭터가 되고,
+  //   한글을 그대로 두면 영어 TTS가 그 자리에서 못 읽는다. 한국어 책은 쓴 글자 그대로.
+  const hero = nameForBookLanguage((input.heroName ?? "").trim() || "우리 친구", input.language);
   const state = deriveGameStateV2(input.allAnswers, theme, input.variationSeed);
   const palette = paletteV2For(theme);
 
@@ -369,8 +380,14 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
 
   // p1(도입)·p2(놀이) 저작 — (theme, background)별 테이블. 미저작이면 null 유지(→ 소비자 LLM 폴백).
   // p1은 분기마다 마지막 줄이 다르고(아이가 고른 목표를 가리킨다), 가족 s1·s2는 p2까지 갈린다.
-  const introP = introProseFor(theme, state.background, bi);
-  const playP = playProseFor(theme, state.background, bi);
+  /**
+   * [번역 2026-08-22] 책 언어별 산문 테이블. **없으면 한국어로 폴백한다** — 아직 안 옮긴 책이
+   * 빈 책으로 나가는 것보다 낫고, 폴백했다는 사실은 `gen_book_prose --lang`이 미번역 목록으로 알린다.
+   * 챗은 언제나 한국어라 이 분기는 책 조립에만 걸린다.
+   */
+  const en = input.language === "en";
+  const introP = (en ? introProseEn(theme, state.background, bi) : null) ?? introProseFor(theme, state.background, bi);
+  const playP = (en ? playProseEn(theme, state.background, bi) : null) ?? playProseFor(theme, state.background, bi);
   if (introP) rawProse[0] = introP;
   if (playP) rawProse[1] = fillChoiceSlots(playP);
   // p3-15(본문) 저작 — (theme, seed, branch) 테이블. 조력자·도구 슬롯은 josa 정확히 주입(이미지-텍스트 정합).
@@ -379,7 +396,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   //   골든템플릿 v2 전면 적용 후 48개 저작 배열 어디에도 없는 죽은 토큰(센서스 0건).
   //   토큰 어휘는 choiceSlotCoverage.test.ts의 화이트리스트 가드가 강제한다 — 새 토큰을 저작에
   //   쓰려면 여기 치환과 그 화이트리스트를 함께 갱신할 것(안 하면 원시 %TOKEN%이 책에 샌다).
-  const body = bookBodyProseFor(theme, seed, bi);
+  const body = (en ? bookBodyProseEn(theme, seed, bi) : null) ?? bookBodyProseFor(theme, seed, bi);
   if (body) {
     // [탐색 정합 2026-08-08] 목표와 무관한 Q2 탐색은 p3에서 **줄째로** 뺀다(APPROACH_GOAL 주석 참조).
     //   토큰만 비우면 "{주인공:이는} ." 이 남는다 → 줄 단위로 거른다. 마지막 한 줄이면 남긴다(빈 쪽 방지).
@@ -401,6 +418,9 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     const fillSlots = (s: string): string => fillChoiceSlots(cutApproach(s))
       .replaceAll("%HELPER_가%", josa(helperLabel, "이/가"))
       .replaceAll("%HELPER_와%", josa(helperLabel, "과/와"))
+      // [번역] 조사가 없는 언어의 산문은 %HELPER% 하나만 쓴다. 한국어 산문엔 이 토큰이 없어
+      //   이 줄은 무해하다(치환 대상 0건) — 그래서 언어 분기 없이 그냥 둔다.
+      .replaceAll("%HELPER%", helperLabel)
       // %SOL1_ACT% = 아이가 고른 solution의 행동절(존댓말). bookFrag(책 전용 저작) > result 존댓말화 > item 폴백.
       // [v4.1 2026-08-07] 챗 result가 구판 책 장면을 전제해 신판과 충돌(렌즈 감사 8/8권) → 책 전용 필드 우선.
       .replaceAll("%SOL1_ACT%", sol1.bookFrag || bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`);
