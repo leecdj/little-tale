@@ -145,9 +145,14 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
               >
                 {/* 배지 — 무지개가 남는 유일한 자리(결정 1-A: 남은 칸도 제 조각색).
                     🔴 체크 없음, **숫자 유지**(편집장 지시 2026-08-06 3차 — "체크표시 필요없고
-                    1234 유지". 진행은 채움 강도가 이미 말한다). */}
+                    1234 유지". 진행은 채움 강도가 이미 말한다).
+                    🔴 **숫자는 먹색이다 — 흰색이 아니다** (2026-08-23 실측). 조각색 다섯은
+                    빨·주·노·초·파 무지개라 gold·mint·sky 쪽이 밝고, 그 위 흰 9px은
+                    1.86~3.00:1로 전부 AA 미달이었다. "done 배지가 이미 쓰던 조합이라 대비
+                    조건도 같다"는 종전 주석의 전제가 반증된 것이다 — done은 채워진 진한 면이고
+                    남은 칸은 밝은 면이라 조건이 같지 않았다. */}
                 <span
-                  className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums text-white"
+                  className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums text-ink"
                   style={{ backgroundColor: pieceColor(i) }}
                   aria-hidden
                 >

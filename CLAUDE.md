@@ -45,7 +45,7 @@ AI 기반 4-8세 맞춤 동화책 공동창작 서비스. Pre-launch. 상세는 
 | 남은 일·현황 파악 (세션 시작 기본) | `docs/BACKLOG.md` — NOW/NEXT/LATER/DEFER 4층 |
 | **사람만 할 수 있는 확인** (실기기·실결제·아이 관찰·외부 콘솔) | `docs/PLAYTEST-QUEUE.md` — **세션 시작 때 수거**(체크된 항목 닫기). 사람 몫이 생기면 BACKLOG가 아니라 **여기에 절차까지 써서** 넣는다 |
 | 비자명 작업 시작 (lane·종결 분류·**§8.0 머지 후 배포 절차**) | `docs/WORKFLOW.md` |
-| UI 만들기·바꾸기 | `docs/DESIGN.md` |
+| UI 만들기·바꾸기 | `docs/DESIGN.md` (규칙) + **`docs/charter/BASELINE.md`(화면별 실측 원장) · `scripts/charter_audit.browser.js`(재는 법)** — 화면을 개편하면 전/후를 원장에 남긴다 |
 | **미니게임 설계·제작·리디자인** (감정 먼저 — 안전한 미니게임 금지) | **`game-design` 스킬** |
 | **새 아이디어·몰입/이탈/전환 발상** (안전한 개선 금지) | **`spark` 스킬** |
 | **의식의 흐름 요청을 계약으로** (판정·평가·구현지시·회고·우선순위·원인) | **`lane` 스킬** — user-level 단일 원본(`~/.claude/skills/lane/`), 리포에 사본 없음. §4 FULL/FAST lane과 다른 것 |

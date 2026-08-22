@@ -107,6 +107,9 @@ export default {
         "hero-from": "hsl(var(--hero-from))",
         "hero-to": "hsl(var(--hero-to))",
         "hero-ink": "hsl(var(--hero-ink))",
+        "footer-ink": "hsl(var(--footer-ink))",
+        "footer-ink-dim": "hsl(var(--footer-ink-dim))",
+        "primary-ink": "hsl(var(--primary-ink))",
         stage: {
           top: "hsl(var(--stage-top))",
           bottom: "hsl(var(--stage-bottom))",

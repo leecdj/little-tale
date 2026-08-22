@@ -203,7 +203,15 @@ export const ChoiceDemo = () => {
               phase >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
             )}
           >
-            <span className="block text-[10.5px] lg:text-[11.5px] tracking-wide text-primary mb-1 lg:mb-1.5">
+            {/* 🔴 이 줄은 North Star("읽는 아이 → 만드는 아이")를 랜딩에서 증명하는 유일한
+                문장인데, 코랄 10.5px로 얹혀 **2.64:1**(기준 4.5)이었다 — 페이지에서 가장 안
+                읽히는 글자가 가장 중요한 문장이었다 (2026-08-23 실측).
+                고친 축 셋: ⑴ 잉크를 코랄 → `--ink`(따뜻한 먹색, 브랜드 온도 유지)
+                ⑵ 크기를 임의값 10.5/11.5 → 스케일 `text-xs`(12px)
+                ⑶ 라벨 위계를 자간·굵기로(킥커 규격) — 색을 빼도 "이건 설명 라벨"로 읽힌다.
+                코랄을 뺀 건 손실이 아니다: DESIGN.md 코랄 규칙상 이 화면의 vivid 예산은
+                CTA가 이미 쓰고 있다. */}
+            <span className="block text-xs font-semibold tracking-[0.14em] text-ink/85 mb-1 lg:mb-1.5">
               아이가 고른 대로 이야기가 이어져요
             </span>
             <span className="block text-sm lg:text-[15px] leading-relaxed text-foreground break-keep">{a.result}</span>

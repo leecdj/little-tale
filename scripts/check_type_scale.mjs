@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+/**
+ * check_type_scale.mjs — 임의 활자 크기가 **더 늘지 않게** 막는 정적 게이트.
+ *
+ * ## 왜 이게 있나
+ * 2026-08-23 전수: `src/`에 임의 활자 크기가 **156건 / 22종**(9px~36px)이었다.
+ * Tailwind 표준 스케일 위에 22단짜리 그림자 스케일이 하나 더 얹혀 있던 셈이고,
+ * 그래서 랜딩 한 뷰포트에 활자가 6종(데스크탑 7종) 나왔다.
+ *
+ * ## 무엇을 하나 — 주 경로를 막는 게이트다 (완전한 계약은 아니다 — 아래 "알려진 사각")
+ * **빅뱅으로 고치지 않는다.** 지금 건수를 기준선(BASELINE)으로 박아 두고,
+ * 그보다 **늘면 실패**시킨다. 줄면 기준선을 내리라고 알려준다.
+ * 화면을 만질 때 그 화면 것만 갚는 방식(re:feel §0-3 "임의값 상환 원칙")을 강제한다.
+ *
+ * ## 쓰는 법
+ *   node scripts/check_type_scale.mjs           # 게이트 (npm run verify에 포함)
+ *   node scripts/check_type_scale.mjs --list    # 어디에 남았는지 파일별로 본다
+ *
+ * ⚠️ 기준선을 올리는 커밋은 리뷰에서 반드시 사유를 묻는다. 기본은 **내려가기만** 한다.
+ *
+ * ## 알려진 사각 (알고 쓸 것)
+ * `text-[Npx]` **클래스 패턴만** 잡는다. 인라인 `style={{ fontSize: … }}`은 못 잡고,
+ * 실제로 `src/components/games/` 등에 그 경로가 이미 있다(이 게이트 이전부터). 즉 이건
+ * 완전한 계약이 아니라 **주 경로를 막는 게이트**다 — 우회하려는 유인이 낮은 내부 린트라
+ * 지금은 이 정도로 충분하다고 판단했지만, "0건 = 임의 활자 없음"으로 읽지는 말 것.
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * 이 수보다 많아지면 실패. 줄면 이 값을 내린다(올리지 않는다).
+ * 150 = 2026-08-23 배치1 직후. 최초 전수는 156이었고 그중 `/_design` 갤러리 3건은
+ * 아래 SKIP_FILE로 빠졌으며, F3(랜딩 차별점 카피)에서 2건을 갚았다.
+ */
+const BASELINE = 150;
+
+const ROOT = 'src';
+const SKIP_DIR = new Set(['_versions', 'node_modules']);
+/** `/_design` 갤러리는 토큰 전시장이라 임의값이 자료다 — 제품 화면이 아니다. */
+const SKIP_FILE = new Set(['src/pages/DesignPreview.tsx']);
+const ARBITRARY_FONT_SIZE = /\btext-\[[0-9]+(?:\.[0-9]+)?px\]/g;
+
+/** @returns {string[]} */
+function walk(dir) {
+  const out = [];
+  for (const entry of readdirSync(dir)) {
+    if (SKIP_DIR.has(entry)) continue;
+    const p = join(dir, entry);
+    if (statSync(p).isDirectory()) out.push(...walk(p));
+    else if (/\.tsx?$/.test(p)) out.push(p);
+  }
+  return out;
+}
+
+const hits = [];
+for (const file of walk(ROOT)) {
+  if (SKIP_FILE.has(file)) continue;
+  const lines = readFileSync(file, 'utf8').split('\n');
+  lines.forEach((line, i) => {
+    for (const m of line.matchAll(ARBITRARY_FONT_SIZE)) {
+      hits.push({ file, line: i + 1, token: m[0] });
+    }
+  });
+}
+
+const total = hits.length;
+const distinct = new Set(hits.map((h) => h.token));
+
+if (process.argv.includes('--list')) {
+  const byFile = new Map();
+  for (const h of hits) byFile.set(h.file, (byFile.get(h.file) || 0) + 1);
+  console.log('파일별 임의 활자 크기:');
+  for (const [f, n] of [...byFile.entries()].sort((a, b) => b[1] - a[1])) {
+    console.log(`  ${String(n).padStart(4)}  ${f}`);
+  }
+  console.log('\n종류별:');
+  const byToken = new Map();
+  for (const h of hits) byToken.set(h.token, (byToken.get(h.token) || 0) + 1);
+  for (const [t, n] of [...byToken.entries()].sort((a, b) => b[1] - a[1])) {
+    console.log(`  ${String(n).padStart(4)}  ${t}`);
+  }
+}
+
+console.log(`임의 활자 크기: ${total}건 / ${distinct.size}종 (기준선 ${BASELINE})`);
+
+if (total > BASELINE) {
+  console.error(
+    `\n❌ 임의 활자 크기가 기준선보다 ${total - BASELINE}건 늘었다.\n` +
+      `   새 화면은 Tailwind 스케일(text-xs/sm/base/lg/xl…)을 쓴다.\n` +
+      `   꼭 필요하면 토큰을 추가하고 docs/DESIGN.md §2에 기록한 뒤 기준선을 함께 올린다.\n` +
+      `   어디에 있는지: node scripts/check_type_scale.mjs --list\n`,
+  );
+  process.exit(1);
+}
+
+if (total < BASELINE) {
+  console.log(
+    `✅ 기준선보다 ${BASELINE - total}건 줄었다 — scripts/check_type_scale.mjs의 BASELINE을 ${total}로 내려 잠근다.`,
+  );
+}

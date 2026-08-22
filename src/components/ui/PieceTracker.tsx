@@ -34,9 +34,16 @@ const Gem = ({ index, filled, glowPx }: { index: number; filled: boolean; glowPx
   >
     <path
       d={GEM_PATH}
-      fill={filled ? pieceColor(index) : "hsl(var(--muted) / 0.18)"}
-      stroke={filled ? "hsl(0 0% 100% / 0.75)" : "hsl(var(--muted) / 0.5)"}
-      strokeWidth="1"
+      /* 🔴 빈 조각의 잉크는 **어두운 먹색**이다 — 흰 계열(`--muted`)이 아니다 (2026-08-23).
+         종전엔 fill 0.18 / stroke 0.5로 `--muted`(명도 94%)를 썼는데, 이 젬이 앉는 자리는
+         아래 분리 칩(흰 반투명) 위라 **밝은 것 위에 밝은 것**이었다. 실측 **1.28:1** —
+         WCAG 비텍스트 최소 3:1에 한참 못 미쳐 "채울 자리 다섯"이 아이에게 안 보였다.
+         (같은 증상이 2026-07-25에 "유령 얼룩"으로 이미 진단됐고 그때 처방인 분리 칩만으로는
+         부족했다. 눈이 아니라 숫자로 다시 잡는다 — 재현: scripts/charter_audit.browser.js) */
+      fill={filled ? pieceColor(index) : "hsl(var(--ink) / 0.10)"}
+      stroke={filled ? "hsl(0 0% 100% / 0.75)" : "hsl(var(--ink) / 0.85)"}
+      /* 빈 상태는 선이 유일한 신호라 조금 두껍게 — 채워지면 면이 말하므로 되돌린다. */
+      strokeWidth={filled ? 1 : 1.4}
       strokeLinejoin="round"
     />
     {filled && <path d="M5 8h14M12 2v20" stroke="hsl(0 0% 100% / 0.45)" strokeWidth="1" />}
@@ -81,7 +88,11 @@ export const PieceTracker = ({ completed, className }: PieceTrackerProps) => {
       <div
         className="flex items-center justify-center rounded-full px-2 py-0.5 backdrop-blur-[2px]"
         style={{
-          background: "hsl(var(--card) / 0.42)",
+          /* 0.42 → 0.55 (2026-08-23): 칩의 일이 "어떤 배경에서도 같은 세기로" 인데,
+             0.42에서는 아래 그림이 그대로 비쳐 빈 슬롯이 씬마다 다른 대비를 가졌다.
+             ⚠️ 이 값은 §7.12 무대 조명 4겹(stage-air·BACKDROP_OPACITY·stage-scrim·
+             material-thick)과 **무관한 독립 오버레이**다 — 올려도 말풍선 본문 대비는 안 움직인다. */
+          background: "hsl(var(--card) / 0.55)",
           boxShadow: "0 1px 6px hsl(var(--ink) / 0.08)",
           // 완성 발광도 마지막 조각 색 — gem은 그 색으로 그려지는데 발광만 다른 색이면 어긋나 보인다.
           ...(all ? { filter: `drop-shadow(0 0 12px hsl(var(${FINALE_TOKEN}) / 0.6))` } : {}),
@@ -114,7 +125,7 @@ export const PieceTracker = ({ completed, className }: PieceTrackerProps) => {
                   width: size + 6,
                   height: size + 6,
                   background: "hsl(var(--ink) / 0.05)",
-                  boxShadow: filled ? "none" : "inset 0 0 0 1.5px hsl(var(--muted) / 0.28)",
+                  boxShadow: filled ? "none" : "inset 0 0 0 1.5px hsl(var(--ink) / 0.22)",
                 }}
                 aria-hidden
               />
@@ -127,7 +138,11 @@ export const PieceTracker = ({ completed, className }: PieceTrackerProps) => {
                 animate={
                   all && filled
                     ? { scale: [1, 1.12, 1] }
-                    : { scale: filled ? 1 : 0.86, opacity: filled ? 1 : 0.55 }
+                    /* 빈 슬롯 opacity 0.55 → 0.85 (2026-08-23). escalation은 유지되지만
+                       **불투명도에만 기대지 않는다** — 채워지면 크기(0.86→1)·면(코랄 원색)·
+                       흰 테두리·8px 글로우가 이미 네 축으로 말한다. 0.55는 그 위에 한 겹을
+                       더 얹어 빈 자리를 보이지 않게 만들었고, 그게 escalation의 출발점을 죽였다. */
+                    : { scale: filled ? 1 : 0.86, opacity: filled ? 1 : 0.85 }
                 }
                 transition={
                   all && filled

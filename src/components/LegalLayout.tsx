@@ -29,7 +29,9 @@ export const LegalLayout = ({ title, children, showEffectiveDate = true }: Legal
 
   return (
     <div className="min-h-screen bg-background font-sans antialiased">
-      <div className="mx-auto max-w-3xl px-5 py-8 sm:py-12">
+      {/* 본문 랜드마크 — 여기 하나가 약관·처리방침·판매 상품 안내 셋을 덮는다(2026-08-23).
+          App.tsx "본문으로 건너뛰기"의 착지점. Footer는 밖에 남는다. */}
+      <main id="main" className="mx-auto max-w-3xl px-5 py-8 sm:py-12">
         <button
           onClick={() => navigate(-1)}
           className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
@@ -48,7 +50,7 @@ export const LegalLayout = ({ title, children, showEffectiveDate = true }: Legal
         <div className="mt-8 space-y-8 text-[15px] leading-[1.8] text-foreground/90 break-keep">
           {children}
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   );

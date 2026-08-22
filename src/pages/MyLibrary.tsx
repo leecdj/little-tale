@@ -12,6 +12,7 @@ import { BrandFace } from '@/components/ui/BrandFace';
 import { characterGlyphName } from '@/lib/characterGlyphs';
 import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
+import { useAuth } from '@/hooks/useAuth';
 import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorage';
 import { clearPerStorySession } from '@/lib/newStorySession';
 // [사운드 팔레트 ⑩ · DESIGN §12] 책장 카드 탭 = 팡파레 마중(재방문은 축제처럼)
@@ -63,6 +64,16 @@ const MyLibrary = () => {
   const navigate = useNavigate();
   const { navigateTo } = useAppNavigation();
   const { toast } = useToast();
+  /* 🔴 로그인 여부를 화면이 알아야 한다 (2026-08-23). 종전엔 이 판정이 없어서
+     **로그아웃한 사람과 책이 0권인 사람이 같은 문장**("진행 중인 이야기가 없어요")을 봤다.
+     `chatEntryGate.ts`가 "저장되는 것은 로그인한 사람만"으로 설계돼 있는데 책장만 그 사실을
+     말하지 않았다 — 결제한 부모가 다른 기기에서 이 화면을 보면 "내 책이 사라졌다"로 읽고,
+     그 다음 행동은 환불 문의다.
+     ⚠️ `loading` 동안은 판정하지 않는다 — `useAuth`는 세션 해석 중 `isLoggedIn`을 false로
+     계산하므로, 그 false를 믿으면 **이미 로그인한 사용자에게 로그인 안내가 깜빡인다**
+     (chatEntryGate가 `wait`를 두는 것과 같은 사유). */
+  const { isLoggedIn, loading: authLoading } = useAuth();
+  const signedOut = !authLoading && !isLoggedIn;
   const [stories, setStories] = useState<SavedStory[]>([]);
   const [completedStorybooks, setCompletedStorybooks] = useState<{ id: string; title: string; pages: number; coverUrl: string | null }[]>([]);
   const [activeTab, setActiveTab] = useState<'in-progress' | 'completed'>('in-progress');
@@ -518,7 +529,8 @@ const MyLibrary = () => {
     <div className="min-h-screen bg-background">
       <TopNav onNavigate={navigateTo} />
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+      {/* 본문 랜드마크 — App.tsx "본문으로 건너뛰기"의 착지점(2026-08-23). TopNav는 밖. */}
+      <main id="main" className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         {/* Page Header */}
         <div className="flex items-center justify-between mb-6 sm:mb-8">
           <div>
@@ -579,7 +591,9 @@ const MyLibrary = () => {
                 밀도: 모바일 2열 · 태블릿 3열 · 데스크탑 4열. 행 카드(파일 목록 느낌)의 대체.
                 기존 계약 유지: preview-ready는 /preview/:id(FROM_LIBRARY), 로컬은 handleContinue
                 (세션 정리 포함), 삭제는 로컬 카드에만(ADR-0012 §2 — DB row 공유). */}
-            {isLoadingInProgress ? (
+            {signedOut ? (
+              <SignedOutState onAction={() => navigate('/login?returnTo=%2Fmy-library')} />
+            ) : isLoadingInProgress ? (
               <LibrarySkeleton variant="in-progress" />
             ) : inProgressCards.length === 0 ? (
               <EmptyState
@@ -703,7 +717,9 @@ const MyLibrary = () => {
               </button>
             ))}
 
-            {isLoadingCompleted ? (
+            {signedOut ? (
+              <SignedOutState onAction={() => navigate('/login?returnTo=%2Fmy-library')} />
+            ) : isLoadingCompleted ? (
               <LibrarySkeleton variant="completed" />
             ) : completedStorybooks.length === 0 && paidInProgress.length === 0 ? (
               <EmptyState
@@ -850,7 +866,7 @@ const MyLibrary = () => {
             )}
           </div>
         )}
-      </div>
+      </main>
 
       {/* 삭제 확인 — 되돌릴 수 없으므로 반드시 거친다 */}
       <Dialog open={!!pendingDelete} onOpenChange={(open) => { if (!open && !isDeleting) setPendingDelete(null); }}>
@@ -1073,6 +1089,29 @@ const EmptyState = ({
     <Button onClick={onAction} variant="hero" className="shadow-sm">
       <Plus className="w-4 h-4 mr-1.5" />
       {actionLabel}
+    </Button>
+  </div>
+);
+
+/**
+ * 로그아웃 상태의 책장 [신설 2026-08-23].
+ *
+ * `EmptyState`와 **문장이 달라야 한다**: 저쪽은 "당신은 아직 안 만들었다", 이쪽은
+ * "당신 것은 여기 있는데 지금 못 보여준다"이다. 결제한 부모가 다른 기기에서 이 화면을 만나는
+ * 것이 실제 시나리오이므로, 첫 문장이 "없어요"면 그건 사실과 다르고 환불 문의로 이어진다.
+ * CTA도 다르다 — 새로 만들기가 아니라 **로그인**이고, `returnTo`로 책장에 되돌려 놓는다.
+ */
+const SignedOutState = ({ onAction }: { onAction: () => void }) => (
+  <div className="flex flex-col items-center text-center py-14 sm:py-20">
+    <BrandFace size={76} className="mb-5" />
+    <h3 className="text-lg font-bold text-foreground mb-1.5">로그인하면 책장이 열려요</h3>
+    <p className="text-sm text-muted-foreground mb-6 break-keep">
+      만든 동화책은 계정에 저장돼요.
+      <br />
+      전에 만든 책도 로그인하면 그대로 있어요.
+    </p>
+    <Button onClick={onAction} variant="hero" className="shadow-sm">
+      로그인하기
     </Button>
   </div>
 );
