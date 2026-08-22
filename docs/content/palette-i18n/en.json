@@ -6,7 +6,7 @@
   "bookFrag": "hopped up and down and played excitedly"
  },
  "family.play.2": {
-  "bookFrag": "counted three, two, one and high-fived, playing excitedly"
+  "bookFrag": "counted three, two, one and high-fived excitedly"
  },
  "family.play.3": {
   "bookFrag": "tiptoed and played excitedly"
@@ -18,13 +18,13 @@
   "bookFrag": "pulled the calendar close and examined it carefully"
  },
  "family.ep0.obstacle.a": {
-  "bookFrag": "took off socks and tiptoed barefoot"
+  "bookFrag": "took off socks and tiptoed barefoot across"
  },
  "family.ep0.obstacle.b": {
-  "bookFrag": "hopped like a penguin, bouncing on heels"
+  "bookFrag": "hopped like a penguin, heel to toe, across"
  },
  "family.ep0.mid0.a": {
-  "bookFrag": "quickly hid the supplies in a box"
+  "bookFrag": "quickly hid the supplies in the box"
  },
  "family.ep0.mid0.b": {
   "bookFrag": "sneaked behind the sofa"
@@ -36,13 +36,13 @@
   "bookFrag": "lowered the fishing rod gently to hook"
  },
  "family.explore.1.a": {
-  "bookFrag": "looked up at the tiger doll on top of the refrigerator"
+  "bookFrag": "looked up at the tiger toy on top of the fridge"
  },
  "family.explore.1.b": {
-  "bookFrag": "gazed quietly at the cookie cutter on the shelf"
+  "bookFrag": "quietly examined the cookie cutter on the shelf"
  },
  "family.ep1.obstacle.a": {
-  "bookFrag": "caught the floating flour and tapped it into a bowl"
+  "bookFrag": "caught the floating flour with a tap and put it in the bowl"
  },
  "family.ep1.obstacle.b": {
   "bookFrag": "waved arms like a ghost to catch the floating flour"
@@ -51,7 +51,7 @@
   "bookFrag": "opened the drawer with a rattle and searched every corner"
  },
  "family.ep1.mid0.b": {
-  "bookFrag": "perked up ears and listened for the ticking sound"
+  "bookFrag": "pricked up ears and listened for the ticking sound"
  },
  "family.ep1.mid1.a": {
   "bookFrag": "quickly brought a basket and held it underneath"
@@ -60,19 +60,19 @@
   "bookFrag": "stood on a chair and stretched out both hands"
  },
  "family.explore.2.a": {
-  "bookFrag": "gazed quietly at the leaf"
+  "bookFrag": "quietly examined the leaf"
  },
  "family.explore.2.b": {
   "bookFrag": "ran quickly to grandmother"
  },
  "family.ep2.obstacle.a": {
-  "bookFrag": "splashed through raindrops"
+  "bookFrag": "splashed through the raindrops"
  },
  "family.ep2.obstacle.b": {
-  "bookFrag": "slipped through the rainbow-lit stream"
+  "bookFrag": "slipped through the rainbow-lit water stream"
  },
  "family.ep2.mid0.a": {
-  "bookFrag": "gently held the leaf to stop its shaking"
+  "bookFrag": "gently held the leaf to stop it from shaking"
  },
  "family.ep2.mid0.b": {
   "bookFrag": "waited quietly until the wind stopped"
@@ -120,67 +120,67 @@
   "helpeeName": "ladybug"
  },
  "family.helper.0": {
-  "label": "Mom"
+  "label": "mom"
  },
  "family.helper.1": {
-  "label": "Dad"
+  "label": "dad"
  },
  "family.helper.2": {
   "label": "puppy"
  },
  "family.helper.3": {
-  "label": "Grandmother"
+  "label": "grandmother"
  },
  "family.cs4.s0": {
-  "bookFrag": "held their breath and tiptoed, both holding the balloon string tightly! Dangdang was still sound asleep in dreamland"
+  "bookFrag": "held their breath and tiptoed, both tightly gripping the balloon string! Dangdang was still sound asleep in dreamland."
  },
  "family.cs4.s1": {
   "bookFrag": "rode on shoulders and reached out to grab the balloon!"
  },
  "family.cs4.s2": {
-  "bookFrag": "gently covered the basket to trap the balloon! Dangdang was still sound asleep in dreamland"
+  "bookFrag": "gently covered the basket to trap the balloon! Dangdang was still sound asleep in dreamland."
  },
  "family.cs4.s3": {
   "bookFrag": "extended a long stick to hook the balloon string and brought it down!"
  },
  "family.cs5.s0": {
-  "bookFrag": "Heave-ho! As they lifted the sofa slightly, the teddy bear slipped out!"
+  "bookFrag": "Heave-ho! As they lifted the sofa slightly, the teddy bear popped out!"
  },
  "family.cs5.s1": {
-  "bookFrag": "Heave-ho! As they gently pushed from the other side, the teddy bear slipped out!"
+  "bookFrag": "Heave-ho! As they gently pushed from the other side, the teddy bear popped out!"
  },
  "family.cs5.s2": {
-  "bookFrag": "As they gently pushed the broom in, the teddy bear slipped out!"
+  "bookFrag": "As they gently pushed the broom in, the teddy bear popped out!"
  },
  "family.cs5.s3": {
-  "bookFrag": "Heave-ho! As they lifted the sofa slightly, the teddy bear slipped out!"
+  "bookFrag": "Heave-ho! As they lifted the sofa slightly, the teddy bear popped out!"
  },
  "family.cs6.s0": {
-  "bookFrag": "La la la, as they sang the song three times, ding dong! The oven rang"
+  "bookFrag": "La la la, after singing the song together three times, ding dong! The oven rang."
  },
  "family.cs6.s1": {
-  "bookFrag": "Woof! Woof! Woof! As they barked exactly three times, ding dong! The oven rang"
+  "bookFrag": "Woof! Woof! Woof! After barking exactly three times, ding dong! The oven rang."
  },
  "family.cs6.s2": {
-  "bookFrag": "Clap clap clap! As they clapped a hundred times, ding dong! The oven rang"
+  "bookFrag": "Clap clap clap! After clapping a hundred times, ding dong! The oven rang."
  },
  "family.cs6.s3": {
-  "bookFrag": "Tap tap tap, as they counted a hundred footsteps, ding dong! The oven rang"
+  "bookFrag": "Tap tap tap, after counting a hundred footsteps, ding dong! The oven rang."
  },
  "family.cs7.s0": {
-  "bookFrag": "stretched out both arms and caught the tiger doll with a hug!"
+  "bookFrag": "stretched out both arms and caught the tiger doll in a hug!"
  },
  "family.cs7.s1": {
   "bookFrag": "spread the blanket wide and the tiger doll gently landed!"
  },
  "family.cs7.s2": {
-  "bookFrag": "Whoosh! Spread the apron wide and caught the tiger doll with a hug!"
+  "bookFrag": "Swoosh! Spread the apron wide and caught the tiger doll in a hug!"
  },
  "family.cs7.s3": {
-  "bookFrag": "slid a cushion over and the tiger doll gently landed!"
+  "bookFrag": "slid the cushion over and the tiger doll gently landed!"
  },
  "family.cs8.s0": {
-  "bookFrag": "piled up a mound of dirt with a front paw, and the ants slowly turned back"
+  "bookFrag": "piled up a mound of dirt with the front paws, and the ants slowly turned back"
  },
  "family.cs8.s1": {
   "bookFrag": "dropped droplets of honey, and the ants lined up and went that way"
@@ -192,10 +192,10 @@
   "bookFrag": "sprinkled fragrant flower petals, and the ants followed the scent"
  },
  "family.cs9.s0": {
-  "bookFrag": "nodded a greeting, and Baduk wagged his tail happily"
+  "bookFrag": "nodded a friendly greeting, and Baduk wagged its tail happily"
  },
  "family.cs9.s1": {
-  "bookFrag": "offered a cookie, and Baduk ate it up and quieted down"
+  "bookFrag": "offered a cookie, and Baduk ate it up and became quiet"
  },
  "family.cs9.s2": {
   "bookFrag": "rolled a soft ball, and Baduk chased it excitedly"
@@ -216,27 +216,123 @@
   "bookFrag": "opened the window wide, and the night breeze pushed the clouds away"
  },
  "family.cs11.s0": {
-  "bookFrag": "took turns reading each line clearly"
+  "bookFrag": "read alternately, one line at a time, clearly"
  },
  "family.cs11.s1": {
-  "bookFrag": "pointed to each letter with a finger while reading"
+  "bookFrag": "read while pointing to each letter with a finger"
  },
  "family.cs11.s2": {
   "bookFrag": "put on glasses, and the letters became clear"
  },
  "family.cs11.s3": {
-  "bookFrag": "took a sip of warm milk, and eyes became bright and alert"
+  "bookFrag": "took a sip of warm milk, and the eyes became bright and alert"
  },
  "family.celebrate.0": {
-  "bookFrag": "wiggled and danced with their hips"
+  "bookFrag": "danced a wiggly bottom dance"
  },
  "family.celebrate.1": {
-  "bookFrag": "raised both arms and jumped up high in celebration"
+  "bookFrag": "raised both arms and jumped up and down in a hooray jump"
  },
  "family.celebrate.2": {
   "bookFrag": "gave a loud high-five"
  },
  "family.celebrate.3": {
-  "bookFrag": "rolled around with excitement"
+  "bookFrag": "rolled around excitedly"
+ },
+ "family.ep0.title.0.0": {
+  "bookFrag": "What to Do for Dangdang's Birthday?"
+ },
+ "family.ep0.title.0.1": {
+  "bookFrag": "Quiet Quiet Birthday Party Plan"
+ },
+ "family.ep0.title.0.2": {
+  "bookFrag": "Dangdang's Surprise Birthday Party"
+ },
+ "family.ep0.summary.0": {
+  "bookFrag": "A red star on the living room calendar, today was Dangdang's birthday. {주인공} decided to secretly prepare a surprise party. {주인공} quietly overcame the squeaky floorboards and the footsteps approaching right up close! The day the fanfare sounded became a picture book just like that."
+ },
+ "family.ep0.title.1.0": {
+  "bookFrag": "Can We Get the Teddy Bear Out?"
+ },
+ "family.ep0.title.1.1": {
+  "bookFrag": "Finding the Teddy Bear Under the Sofa"
+ },
+ "family.ep0.title.1.2": {
+  "bookFrag": "The Teddy Bear of the Living Room Sofa"
+ },
+ "family.ep0.summary.1": {
+  "bookFrag": "The foot of the teddy bear was sticking out from under the sofa. {주인공} decided to get that teddy bear out. {주인공} overcame the squeaky floorboards and the darkened storage room filled with spilled boxes! The day the teddy bear popped out became a picture book just like that."
+ },
+ "family.ep1.title.0.0": {
+  "bookFrag": "Will the Star Cookies Bake Well?"
+ },
+ "family.ep1.title.0.1": {
+  "bookFrag": "Sweet Cookie Plan"
+ },
+ "family.ep1.title.0.2": {
+  "bookFrag": "Star Cookies from the Cozy Kitchen"
+ },
+ "family.ep1.summary.0": {
+  "bookFrag": "On the kitchen shelf, {주인공} found a star-shaped cookie cutter. {주인공} decided to bake star cookies. {주인공} overcame the slippery floury floor and the edges of cookies that were turning black! The day {주인공} shared the star cookies became a picture book."
+ },
+ "family.ep1.title.1.0": {
+  "bookFrag": "Can the Hanging Doll Be Saved?"
+ },
+ "family.ep1.title.1.1": {
+  "bookFrag": "The Tiger Doll on Top of the Fridge"
+ },
+ "family.ep1.title.1.2": {
+  "bookFrag": "Careful, Careful Doll Rescue Mission"
+ },
+ "family.ep1.summary.1": {
+  "bookFrag": "A tiger doll was dangling on top of the fridge. {주인공} decided to catch the doll. {주인공} overcame the slippery floury floor and the moment of slipping! The day {주인공} hugged the doll tight became a picture book."
+ },
+ "family.ep2.title.0.0": {
+  "bookFrag": "Can the Ladybug Fly Again?"
+ },
+ "family.ep2.title.0.1": {
+  "bookFrag": "The Ladybug on the Leaf"
+ },
+ "family.ep2.title.0.2": {
+  "bookFrag": "Help the Flightless Ladybug!"
+ },
+ "family.ep2.summary.0": {
+  "bookFrag": "In the yard, a ladybug was struggling upside down on a leaf. {주인공} decided to help the ladybug. {주인공} overcame the sinking garden soil and the breeze that pushed the leaf! The day the ladybug flew away became a picture book."
+ },
+ "family.ep2.title.1.0": {
+  "bookFrag": "Can the Snack Be Delivered Safely?"
+ },
+ "family.ep2.title.1.1": {
+  "bookFrag": "The Running Snack Delivery"
+ },
+ "family.ep2.title.1.2": {
+  "bookFrag": "Snack Delivery Beyond the Yard"
+ },
+ "family.ep2.summary.1": {
+  "bookFrag": "Grandmother made a warm snack. {주인공} decided to deliver the snack. {주인공} carefully crossed the sinking garden soil and the wind that jostled the plate! The day {주인공} safely delivered it to the neighbor became a picture book."
+ },
+ "family.ep3.title.0.0": {
+  "bookFrag": "Will the Star Grant a Wish?"
+ },
+ "family.ep3.title.0.1": {
+  "bookFrag": "The Biggest Star Outside the Window"
+ },
+ "family.ep3.title.0.2": {
+  "bookFrag": "Wishing from a Cozy Bed"
+ },
+ "family.ep3.summary.0": {
+  "bookFrag": "Lying in a cozy bed, the stars outside the window shone brightly. {주인공} decided to make a wish to the star. {주인공} overcame the tangled blanket and the snowstorm that erased the stars! The day {주인공} whispered a wish became a picture book."
+ },
+ "family.ep3.title.1.0": {
+  "bookFrag": "What Is the Secret of the Star Fragment?"
+ },
+ "family.ep3.title.1.1": {
+  "bookFrag": "The Shining Star Fragment Under the Pillow"
+ },
+ "family.ep3.title.1.2": {
+  "bookFrag": "The Special Secret of the Shining Fragment"
+ },
+ "family.ep3.summary.1": {
+  "bookFrag": "Under the pillow in a cozy bed, a small fragment sparkled. {주인공} decided to discover the secret of the fragment. {주인공} overcame the tangled blanket and the moment of slipping from the window sill! The day {주인공} discovered the fragment from the star became a picture book."
  }
 }
