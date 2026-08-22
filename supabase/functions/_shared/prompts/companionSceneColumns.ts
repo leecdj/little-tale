@@ -2073,6 +2073,15 @@ const FAM2_PATCH_MUD =
 const FAM2_PATCH_WIND =
   "down among the rows of the vegetable patch in a gust — every leaf blown over and showing its pale " +
   "underside, loose petals and grit streaking sideways through the air";
+/**
+ * [2026-08-22 편집장 지적 «5,6장이 그림이 똑같다»] 마당 시드는 p1~p7이 전부 같은 무대라
+ * 이동(p6)·걸림돌(p7)이 앞 쪽과 같은 그림이 됐다. 산문은 이미 «텃밭 이랑 사이 좁은 길»로
+ * 들어가 있는데 배경만 열린 마당이었다. 이랑을 전경에 세우면 같은 시드 안에서 공간이 갈린다.
+ */
+const FAM2_PATCH_ROW =
+  "the narrow earth path between the raised vegetable rows — leafy green rows crowd in close on " +
+  "both sides with bamboo stakes and climbing vines, the big tree and the fence small and far " +
+  "behind, warm daylight filtering between the leaves";
 const FAM2_YARD_KITCHEN_WIN =
   "the sunny home backyard beside the house wall — soft green lawn, the big leafy tree, and the kitchen " +
   "window close by with warm steam curling out of it";
@@ -2129,8 +2138,9 @@ const FAMILY_S2_B_COLS: EpisodeSceneColumns = {
   4: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS, FAM2_PATCH] },
   5: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS] },
   6: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS, FAM2_SWING] },
-  7: { scenery: FAM2_YARD_DAY, props: [FAM2_BASKET, FAM2_SNACKS] },
-  8: { scenery: FAM2_YARD_DAY, props: [FAM2_SPRINKLER, FAM2_BASKET, FAM2_PATCH] },
+  // 새 p6(이동)·p7(걸림돌) — 열린 마당이 아니라 **이랑 사이**다(2026-08-22).
+  7: { scenery: FAM2_PATCH_ROW, props: [FAM2_BASKET, FAM2_SNACKS] },
+  8: { scenery: FAM2_PATCH_ROW, props: [FAM2_SPRINKLER, FAM2_BASKET, FAM2_PATCH] },
   9: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
   10: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
   11: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },

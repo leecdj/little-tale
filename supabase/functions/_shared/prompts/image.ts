@@ -595,6 +595,9 @@ export function buildCameraBlock(shot?: string, angle?: string): string {
 CAMERA — THIS PAGE ONLY
 ================================
 ${[sentence, angleLine].filter(Boolean).join("\n")}
+These proportions are measured on the FINAL SQUARE CANVAS, which the scene fills edge to edge.
+Never letterbox, never leave a blank band at the top or bottom, never add a border or margin —
+if the framing does not fit, move the camera, do not shrink the picture inside the canvas.
 The art style, character design, palette, and setting stay EXACTLY the same as other pages.
 Only the camera changes.
 ================================`.trim();
@@ -639,8 +642,11 @@ The story text names these characters on this page. They are NOT background extr
 draw them, doing what SCENE ACTION says they do.
 ${extras.map((e, i) => `${i + 1}. ${e.name} — ${e.look.trim()}${e.action?.trim() ? ` — ${e.action.trim()}` : ""}`).join("\n")}
 No portrait is attached for them: build them from the description above and keep that design.
-Keep them clearly DIFFERENT from the SCENE CAST above — different size, colour, and markings —
-even when they are the same kind of creature.
+🔴 The attached reference portraits belong ONLY to the SCENE CAST above. Nobody on this list is
+the character in any attached portrait — do NOT reuse a portrait's design for them, and do NOT
+merge them into one character. When a cast member and a character here are the same kind of
+creature, BOTH must appear in the frame at the same time, clearly told apart by size, colour,
+markings and collar. Drawing one animal that mixes both designs is a failure.
 ================================`.trim()
     : "";
   const crowdLine =

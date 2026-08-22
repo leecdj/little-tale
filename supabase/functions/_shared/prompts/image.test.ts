@@ -677,7 +677,11 @@ test("buildSceneBlock: 조역이 있으면 별도 칸에 서고, 군중 금지�
   assert.match(p, /jumps up at the plate/);
   // 군중 금지가 조역까지 금지하면 안 된다 — 그 문장이 두 목록을 함께 가리켜야 한다.
   assert.match(p, /beyond the SCENE CAST and the ALSO IN THIS SCENE list/);
-  assert.match(p, /clearly DIFFERENT from the SCENE CAST/, "같은 종일 때 혼동을 막는 줄");
+  assert.match(p, /BOTH must appear in the frame/, "같은 종일 때 둘 다 그리라는 줄");
+  assert.match(p, /Drawing one animal that mixes both designs is a failure/,
+    "실측 실패(조력자 몸 + 조역 목줄로 합쳐짐)를 못 박는 줄");
+  assert.match(p, /attached reference portraits belong ONLY to the SCENE CAST/,
+    "초상은 캐스트 것 — 조역이 그 초상을 쓰면 안 된다");
   // 조역이 없으면 블록도 없고 군중 금지 문구도 원래대로다(무회귀).
   const { extras: _drop, ...noExtras } = spec;
   const q = buildPageImagePrompt(character, 9, "산문", undefined, undefined, { sceneSpec: noExtras });

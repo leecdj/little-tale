@@ -34,10 +34,14 @@ export type EpisodeSceneExtras = Partial<Record<number, SceneExtra[]>>;
 // 조력자는 엄마·아빠·강아지·할머니로 회전한다. 바둑이는 **그중 무엇과도 겹치면 안 되는** 옆집 개다.
 const BADUGI: SceneExtra = {
   name: "바둑이",
+  // 🔴 조력자가 «강아지»로 뽑히면 한 화면에 개가 둘이다. 실측(2026-08-22 2차 렌더 p9): 색·목줄만
+  //    갈라 적었더니 모델이 **한 마리로 합쳤다**(조력자의 크림색 몸 + 바둑이의 파란 목줄).
+  //    그래서 색이 아니라 **실루엣**을 가른다 — 귀·주둥이·다리 길이는 접히지 않는다.
   look:
-    "the neighbour's dog — a sturdy short-haired dog with large brown-and-white patches, " +
-    "one patch over the left eye, floppy ears and a blue collar; clearly bigger and darker " +
-    "than the companion dog, and never the same design as any character in the SCENE CAST",
+    "the neighbour's dog — a big long-eared hound: very long drooping ears that hang past the jaw, " +
+    "a long muzzle, tall legs and a lean body, deep chestnut-and-white coat with a dark patch over " +
+    "one eye, wearing a blue collar. It is a different breed and clearly taller than any dog in the " +
+    "SCENE CAST — never small, never round, never cream-coloured",
 };
 const GRANDPA: SceneExtra = {
   name: "옆집 할아버지",
