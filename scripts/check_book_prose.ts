@@ -207,16 +207,35 @@ export function checkProse(input: {
   // 편집장 지적 2026-08-04(자연 s2A): p13 회수와 p14 되짚기가 둘 다 "돌아가는 길…"로 열려
   // 같은 장면을 두 번 읽는 것처럼 됐다. 장면이 바뀌었는데 첫 문장이 안 바뀌면 안 바뀐 것으로 읽힌다.
   // 슬롯을 걷어낸 뒤 첫 5자로 본다 — {주인공:이는}/{주인공:이가} 차이에 속지 않으려고.
+  /**
+   * [번역 2026-08-22] 관사를 떨어낸 뒤 본다. 영어 산문은 문장이 흔히 「The」로 열려서, 관사를
+   * 포함해 세면 **장면이 완전히 다른 두 쪽도 같은 시작으로 잡힌다**(가족 영어판 4권에서 실측).
+   * 한국어엔 관사가 없어 이 제거는 무해하다.
+   */
   const opener = (p: string) =>
     (p.split("\n")[0] ?? "")
       .replace(/%[A-Z0-9_가-힣]+%|\{주인공[^}]*\}/g, "")
+      .replace(/^\s*(the|a|an)\s+/i, "")
       .replace(/\s+/g, "")
       .slice(0, 5);
   // 어간까지 본다 — "돌아가려던 순간"과 "돌아가는 길"은 앞 5자가 달라도 같은 동작으로 읽힌다
   // (편집장 지적 2026-08-04, 모험 s0B). 첫 3자가 겹치면 같은 시작으로 본다.
+  /**
+   * [번역 2026-08-22] 글자 세 개로 비교하는 것은 **한국어에서만** 성립한다. 라틴 문자는
+   * 「They」와 「Then」이 앞 세 글자가 같아서 전혀 다른 두 쪽이 같은 시작으로 잡힌다(실측).
+   * 라틴 문자면 **첫 낱말**로 비교한다.
+   */
+  const sameOpening = (a: string, b: string): boolean => {
+    const latin = /^[a-z]/i.test(a) && /^[a-z]/i.test(b);
+    if (latin) {
+      const w = (t: string) => t.toLowerCase().replace(/[^a-z]/g, "");
+      return w(a).length >= 3 && w(a) === w(b);
+    }
+    return a.length >= 3 && b.length >= 3 && a.slice(0, 3) === b.slice(0, 3);
+  };
   for (let i = 1; i < pages.length; i++) {
     const a = opener(pages[i - 1]), b = opener(pages[i]);
-    if (a.length >= 3 && b.length >= 3 && a.slice(0, 3) === b.slice(0, 3)) {
+    if (sameOpening(a, b)) {
       out.push({
         level: "BLOCK", gate: "이웃 쪽 같은 시작",
         detail: `p${i}·p${i + 1} 모두 "${a.slice(0,3)}…" — 장면이 바뀌었으면 첫 문장도 바뀐다`,

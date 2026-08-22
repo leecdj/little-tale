@@ -1,0 +1,24 @@
+{
+ "theme": "family",
+ "background": "포근한 침대",
+ "branch": 0,
+ "label": "family s3A",
+ "pages": [
+  "The night breeze tapped at the window.\n{주인공} hopped onto the bed and pulled the blanket up to their toes.\nOutside the window, stars twinkled in the sky.\n{주인공} gazed at the sparkling stars and said,\n“What dream will I have tonight?”",
+  "{주인공} %PLAY_ACT%.\nThey walked from the bed to the window.\nLooking outside,\ntwinkle! A big star blinked at them.\n“Huh? Is that star looking at me?”",
+  "{주인공} %APPROACH_ACT%.\nThey plopped down on the windowsill.\n“Did you just call me?”\nBlink.\nThe big star twinkled again, bright and clear.\n{주인공} opened their eyes wide.\n“It really seems like it hears me!”",
+  "{주인공} clasped their hands tight.\n“Star, I have a wish.”\nBut just then,\na thick cloud drifted by,\nhiding the big star away.\n“Oh no! I can't see the star!”",
+  "{주인공} gazed out the window for a long time.\n“Will the star come back when the cloud moves?”\nJust then, %HELPER% quietly came over.\n“{주인공}, haven‘t you made your wish yet?”\n“Nope. I’m waiting for the star to show again.”\n%HELPER% sat down next to {주인공}.\n“Then I'll wait with you.”",
+  "They sat side by side on the windowsill.\n%HELPER% brought a soft pillow over.\n“What’s your wish?”\n“It’s a secret! A very, very special one.”\n{주인공} hugged the pillow tight.",
+  "Then, thump!\n{주인공}‘s pillow burst open.\nWhite feathers flew all around the room.\n“I can’t see a thing!”\n{주인공} %OBSTACLE_ACT%.\nThe windowsill peeked through the feathers.",
+  "The cloud still hid the big star.\n{주인공} %MID_ACT%.\nThe cloud wriggled and moved a little.\n“Oh? It moved!”\nBut the cloud went back to its place.\nThe big star was still out of sight.",
+  "The cloud didn‘t budge again.\nTime slipped by slowly.\nThe starlight grew dimmer and dimmer.\n“There’s not much time to wish!”\n“But I won't give up.”",
+  "{주인공} held %HELPER%‘s hand tight.\n“Let’s try together.”\n%SOL1_ACT%\nThe sky began to open, bit by bit.\n“It's working! The cloud is moving!”\nStarlight peeked through the gaps.",
+  "The cloud drifted away, and the sky opened wide!\nA giant star shone bright and clear.\n{주인공} closed their eyes tight and clasped their hands.\n“Star, please grant my wish.”\nAfter a moment, the big star twinkled, twinkled, twinkled.\n{주인공} opened their eyes wide.\n“It heard me!”",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nStarlight streamed through the window, lighting up the room.\n{주인공} hugged %HELPER% tight.\n“Thanks for waiting with me.”\n“It was your wish!”",
+  "{주인공} picked up a feather from the floor.\nIt had come from the burst pillow earlier.\nThe feather waited too, while the clouds held on.\n“You're my wish keeper too.”\nAnd {주인공} placed it gently by the pillow.",
+  "{주인공} spread the blanket smooth and flat.\nThen snuggled right underneath.\n“Can I make another wish later?”\n“Of course. What will it be next time?”\n“That’s a secret too!”\n{주인공} giggled.",
+  "Moonlight settled softly on the windowsill.\nThe feather by the pillow glowed white.\n{주인공} looked once more at the big star outside.\n“Goodnight, star. Please keep my wish safe.”\nThe big star twinkled brightly from afar.\n{주인공} gently closed their eyes."
+ ],
+ "language": "en"
+}

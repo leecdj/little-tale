@@ -1,0 +1,24 @@
+{
+ "theme": "family",
+ "background": "거실 소파",
+ "branch": 1,
+ "label": "family s0B",
+ "pages": [
+  "Evening light stretched long across the living room sofa.\n{주인공} hugged a cushion and hopped onto the sofa.\nPoof!\nThis is {주인공}'s favorite spot.\n“What game should we play on the sofa today?”",
+  "{주인공} %PLAY_ACT%.\nStacked the cushions, one by one.\n“Cushion castle complete! I'm the castle guard!”\nThen, a rustle sounded beneath the castle gate.\n“Who could it be? Is there a guest at the castle?”",
+  "{주인공} %APPROACH_ACT%.\nPeeking under the sofa, the teddy bear didn‘t move.\nIt was stuck tight, with just its feet poking out.\n“Oh no, you got trapped playing hide and seek!”\n{주인공} gently grabbed the teddy bear.\n“Hold on, I’ll get you out!”",
+  "{주인공} grabbed the teddy bear's feet and pulled.\n“One, two, three! Out you come, bear!”\nHeave-ho!\nBut whoosh! His hands slipped right off.\nIt was too dark under the sofa to see inside.\n“How do I get you out?”",
+  "{주인공} rolled up his sleeves.\n“I‘ll rescue you today, bear!”\nJust then, %HELPER% crept over quietly.\n“Let’s find a way to get it out together.”\n“Okay, let's get some tools first!”",
+  "The two tiptoed off to find some tools.\nBut their socked feet slid on the wooden floor!\n“If we crash, the teddy bear will be even more scared.”\n{주인공} steadied himself against the wall.\nUnder the sofa, the teddy bear peeked out, waiting.",
+  "Whoosh! Almost slipped again!\n“Quiet, quiet, let's cross safely.”\n{주인공} %OBSTACLE_ACT%.\nTiptoe!\nThey made it across and grabbed the long tool.",
+  "Back to the sofa they went.\nStretching out, still couldn't reach the teddy bear.\n{주인공} %MID_ACT%.\nThe teddy bear wiggled, moved a little!\n“Just a bit more!”",
+  "The teddy bear got stuck on the sofa leg!\nNo matter how gently they pulled, it wouldn‘t budge.\n“Oh no, it’s even more stuck!”\n“It's okay. We can do it together.”",
+  "{주인공} and %HELPER% looked at each other and nodded.\n“One, two, three! Come out, bear!”\n%SOL1_ACT%\n{주인공} quickly hugged the teddy bear tight.",
+  "{주인공} hugged the teddy bear tight in their arms.\n“Saved you! Not scared now.”\nThey brushed the teddy bear's fur.\n%HELPER% smiled brightly beside them.",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThey placed the teddy bear on the highest cushion in the fort.\n“From today, you're the king of the castle!”\nThe teddy bear proudly looked over the living room.",
+  "{주인공} peeked under the sofa again.\nBefore, it seemed so dark and far away.\nNow, only the empty spot where the teddy bear had been.\n“Teddy, don't hide under the sofa next time!”\nThe teddy bear gave a little nod from atop the cushion castle.",
+  "{주인공} put the long tool back in its place.\nThis time, the slippery floor wasn‘t scary at all.\n“I’m so glad we found it together.”\n%HELPER% shook their head with a smile.\n“You didn't give up till the end.”",
+  "The living room lights went out one by one.\nThe teddy bear on the cushion castle nodded off.\n{주인공} whispered from under the blanket.\n“Teddy, let's play hide and seek on the sofa now.”\n“What game should we play in the castle tomorrow?”"
+ ],
+ "language": "en"
+}
