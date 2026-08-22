@@ -116,6 +116,16 @@ export async function extractCharacterAppearance(
         }
       }
 
+      // [2026-08-22] 말로만 «영어로»라고 하면 가끔 한국어가 온다. 락은 책당 **한 번** 뽑혀
+      //   15쪽 전부에 박히므로, 여기서 거르지 않으면 그 책 전체가 그 상태로 나간다.
+      //   이름은 예외 — 아이가 지은 한국어 이름이 값 안에 들어가는 것은 정상이다.
+      const hangul = /[가-힣]/;
+      const korean = required.filter((f) =>
+        hangul.test(String(appearance[f]).replace(new RegExp(characterName, 'g'), '')));
+      if (korean.length) {
+        throw new Error(`Korean in appearance lock: ${korean.join(', ')}`);
+      }
+
       if (!appearance.fullDescription) {
         appearance.fullDescription = [
           appearance.hair, appearance.eyes, appearance.face,
@@ -148,6 +158,11 @@ function buildAppearanceExtractionPrompt(characterName: string): string {
   return `이 캐릭터 portrait을 자세히 보고 외형을 정확히 설명해줘.
 이 정보는 다음 페이지 이미지 생성 시 캐릭터 일관성 유지에 사용됩니다.
 따라서 매우 구체적이어야 합니다.
+
+🔴 **Write every value in ENGLISH.** This description is injected verbatim into an English image
+prompt; Korean text there is read as part of the scene and the outfit comes out wrong.
+(실측 2026-08-22: 같은 초상에서 한국어 락이 나온 판이 있었고, 락은 책 한 권에 **한 번만** 뽑혀
+15쪽 전부에 박히므로 그 책은 통째로 그 상태로 나간다.)
 
 다음 7가지 카테고리로 정확하게 묘사하세요:
 
