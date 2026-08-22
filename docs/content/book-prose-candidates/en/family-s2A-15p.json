@@ -1,0 +1,24 @@
+{
+ "theme": "family",
+ "background": "마당 그네",
+ "branch": 0,
+ "label": "family s2A",
+ "pages": [
+  "The sun warmed the yard.\n{주인공} hopped to the garden by the swing.\nLettuce and cherry tomatoes grew tall.\n{주인공} looked around the garden.",
+  "{주인공} %PLAY_ACT%.\n{주인공} swung high up to the sky.\n“Wow, so high!”\nThen a rustling sound came from the garden.\n{주인공} gently stopped the swing.",
+  "The lettuce leaves rustled softly.\n{주인공} %APPROACH_ACT%.\nOh no! A ladybug was flipped over.\nIts six legs wiggled frantically.\n“Oh no! It can't get up.”",
+  "{주인공} gently reached out a finger.\n“Want to grab on?”\nBut the ladybug wiggled its legs even faster.\n“Oh, I guess my hand is scary.”\n{주인공} quickly pulled the hand away.",
+  "{주인공} crouched down in front of the ladybug.\n“Don’t be scared. I’ll help you.”\nJust then, %HELPER% heard the sound and came over.\n“How about sliding a big leaf underneath?”\n“Great! Let’s find a big leaf!”",
+  "The two looked here and there, searching the lettuce patch.\n“Why do you think the ladybug flipped over?”\n“Maybe the wind played a trick on it.”\nThey spotted a leaf as wide as a hand.\n“Found it!”",
+  "Just then—whoosh!\nWater sprayed from the sprinkler.\nA stream blocked the garden path.\n“We have to carry the leaf across!”\n{주인공} %OBSTACLE_ACT%.\nFinally, they reached the ladybug.",
+  "Carrying the wide leaf, they went to the ladybug.\n{주인공} %MID_ACT%.\nThey gently touched the leaf's tip to the soil.\nThe ladybug wriggled up onto the leaf.\n“Just a little more!”\nFinally, it stood tall on the leaf.",
+  "Suddenly, a line of ants marched in!\nThey headed straight for the ladybug.\nThe ladybug wriggled in surprise.\n“Oh no! It'll flip over again!”\n“We have to stop the ants!”",
+  "{주인공} and %HELPER% quickly jumped into action.\n%SOL1_ACT%\n“Wow, it worked!”\n“Phew, that's better now.”\nThe ladybug stayed still on the big leaf.",
+  "{주인공} gently placed the big leaf on the ground.\nThe ladybug wiggled and squirmed.\nOne step, two steps, it crawled off the leaf.\nIt stood up straight and perked up its antennae.\n“Wow! It's standing up!”",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe ladybug fluttered its wings.\n“Looks like it can fly now!”\nIts red back sparkled in the sunlight.",
+  "The ladybug spread its wings wide.\nFlap, flap, up into the air it soared.\nThen it paused to look back at {주인공}.\n“Now you can go all by yourself!”\n{주인공} waved a hand.",
+  "{주인공} watched the ladybug fly away.\nAt first, it was stuck upside down,\nbut now it was soaring through the sky.\n“I‘m so glad I helped.”\n%HELPER% watched by {주인공}’s side.",
+  "The evening light settled over the garden.\nDroplets sparkled on the lettuce leaves.\n“Do you think the ladybug got home okay?”\n“Yeah, its wings were strong.”\n{주인공} smiled and headed home."
+ ],
+ "language": "en"
+}

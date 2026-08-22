@@ -1,0 +1,24 @@
+{
+ "theme": "family",
+ "background": "포근한 침대",
+ "branch": 1,
+ "label": "family s3B",
+ "pages": [
+  "The night breeze tapped at the window.\n{주인공} hopped onto the bed.\nThe blanket was cozy, and the pillow was soft.\nMoonlight gently settled over the blanket.\n“What game should we play tonight?”",
+  "{주인공} %PLAY_ACT%.\nPulled the blanket up to the top of their head and played star games.\n“This is the quiet room of stars!”\nThen something under the pillow sparkled and shone!\n“Huh? A real star must be hiding!”",
+  "{주인공} %APPROACH_ACT%.\nA glimmer peeked through the blanket folds.\nOut came a tiny star piece, as small as a fingernail.\nBut behind it, tiny letters sparkled.\n“Wow, a letter from Starland!”",
+  "{주인공} held the star piece in both hands.\n“What does it say?”\nBut the letters were too blurry.\nNo matter how hard {주인공} squinted, they couldn’t read it.\n“How do I find out what it says?”",
+  "{주인공} moved to the window.\n“It‘ll be clearer in the moonlight!”\nJust then, %HELPER% came over.\n“Let’s read it together. Two pairs of eyes are better than one.”\n“Great, let‘s uncover the star’s secret!”",
+  "They sat side by side at the window.\n%HELPER% tucked a soft pillow behind their backs.\nThey placed the star piece in the middle of the windowsill.\nTiny letters sparkled in the moonlight.\n“Shall we read it?”",
+  "Then, thump!\nThe pillow behind them burst.\nFeathers fluttered everywhere, blocking their view.\n“I can’t see the star piece!”\n{주인공} %OBSTACLE_ACT%.\nWhen the feathers settled, the star piece sparkled again.",
+  "{주인공} quickly picked up the star piece.\n“This time, I’ll read it for sure!”\n{주인공} %MID_ACT%.\nThe blurry letters became clear for a moment.\n“‘Your, star is.’ I can’t see the rest!”\nBut then the letters faded and blurred again.",
+  "Night was slowly deepening.\n{주인공}‘s eyelids kept drooping.\nThe letters grew blurrier and blurrier.\n“I really want to read it before I fall asleep...”\n%HELPER% looked at {주인공}.\n“Sleepy?”\n“A little... but I’ll finish it.”",
+  "{주인공} pressed foreheads with %HELPER%.\n“One, two, three. Let's see together.”\n%SOL1_ACT%\nIn that moment, the blurry letters became clear!\n“I can see it!”",
+  "{주인공} and %HELPER% read the letter together.\n“Your star is waiting outside the window!”\nBoth of them jumped and looked up at the window.\nIn the night sky, one big star was shining bright.\nThe star piece trembled toward that star.\n“That's your home!”",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe star piece flickered with joy.\n“I think it's saying thank you!”\nMoonlight filled the room.",
+  "{주인공} looked at the star piece letter again.\nThe once blurry words now clear as day.\n“It was a letter asking to find its home.”\n{주인공} placed the star piece on the windowsill.\nThe big star twinkled back happily.",
+  "{주인공} smoothed out the blanket‘s edge.\n“Just don’t give up, that's all.”\n%HELPER% nodded and whispered,\n“Reading together made it twice as fast.”\n“Shall we write a reply tomorrow?”",
+  "Moonlight sat quietly on the windowsill.\nStar pieces twinkled up at the big star.\n“Dream of the star land tonight.”\n“Goodnight, little star.”\n{주인공} closed their eyes under the blanket."
+ ],
+ "language": "en"
+}

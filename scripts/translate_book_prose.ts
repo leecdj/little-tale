@@ -64,6 +64,23 @@ function tokenPrint(page: string): string {
   return [...acts, ...hero, ...child, ...helper].join(" ");
 }
 
+/**
+ * 토큰 계약은 **대칭이 아니다.**
+ * · 아이 선택 슬롯(%…_ACT%)과 조력자는 **정확히 같아야** 한다 — 하나라도 잃으면 아이 선택이 증발한다.
+ * · 이름 토큰은 **잃으면 안 되지만 늘어도 된다.** 한국어는 주어를 흘리고 영어는 못 흘리기 때문이다:
+ *   「손에서 풍선이 날아가 버렸어요」 → 「one slipped from {주인공}'s hand」가 **맞는 영어**다.
+ *   대칭으로 재던 첫 판은 이런 정상 문장 둘을 불일치로 잡았다(2026-08-22 실측).
+ */
+function tokenMismatch(ko: string, en: string): string | null {
+  const req = (p: string) => [...ACT_TOKENS.filter((t) => p.includes(t)).sort(),
+    ...(/%HELPER[^%]*%/.test(p) ? ["%HELPER%"] : [])].join(" ");
+  if (req(ko) !== req(en)) return `선택 슬롯 [${req(ko)}] ↔ [${req(en)}]`;
+  const hasName = (p: string, re: RegExp) => re.test(p);
+  if (hasName(ko, /\{주인공[^}]*\}/) && !hasName(en, /\{주인공[^}]*\}/)) return "주인공 이름 자리 소실";
+  if (hasName(ko, /\{이름[^}]*\}/) && !hasName(en, /\{이름[^}]*\}/)) return "아이 이름 자리 소실";
+  return null;
+}
+
 const [lang, ...rest] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const onlyIdx = process.argv.indexOf("--only");
 const only = onlyIdx > 0 ? process.argv[onlyIdx + 1] : undefined;
@@ -73,6 +90,45 @@ if (!lang || !STYLE[lang]) {
 }
 const KEY = loadKey("OPENAI_API_KEY");
 if (!KEY) { console.error("OPENAI_API_KEY 없음"); process.exit(1); }
+
+/**
+ * 산문에는 캐릭터 이름이 **토큰이 아니라 글자로** 박혀 있다(가족 s0A: 「댕댕이가 꼬리를 흔들었어요」).
+ * 번역기는 그 이름의 언어판을 모르므로 한글로 남긴다 — 실측에서 네 쪽에 남았다.
+ * 팔레트와 언어판을 짝지어 **결정론 치환**한다. 이래야 본문과 캐스트가 같은 이름을 쓴다.
+ */
+async function buildNameMap(lang: string): Promise<Array<[string, string]>> {
+  const i18nPath = `docs/content/palette-i18n/${lang}.json`;
+  if (!existsSync(i18nPath)) return [];
+  const i18n = JSON.parse(readFileSync(i18nPath, "utf8")) as Record<string, { label?: string; helpeeName?: string }>;
+  const { PALETTES_V2 } = await import("../supabase/functions/_shared/prompts/companionPalette.ts");
+  const pairs: Array<[string, string]> = [];
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    if (!node || typeof node !== "object") return;
+    const o = node as Record<string, unknown>;
+    const id = typeof o.id === "string" ? o.id : undefined;
+    if (id && i18n[id]) {
+      const helpee = o.helpee as { name?: string } | undefined;
+      if (helpee?.name && i18n[id].helpeeName) pairs.push([helpee.name, i18n[id].helpeeName!]);
+      if (typeof o.label === "string" && i18n[id].label) pairs.push([o.label, i18n[id].label!]);
+    }
+    for (const v of Object.values(o)) walk(v);
+  };
+  walk(PALETTES_V2);
+  // 긴 이름부터 — 「호랑이 인형」이 「인형」보다 먼저 걸려야 한다.
+  return [...new Map(pairs).entries()].sort((a, b) => b[0].length - a[0].length);
+}
+const NAME_MAP = await buildNameMap(lang);
+const subNames = (t: string): string => NAME_MAP.reduce((acc, [ko, en]) => acc.split(ko).join(en), t);
+
+/**
+ * 모델이 **캐릭터 이름을 자리표시자로 착각해** 중괄호를 씌우는 일이 있다(실측: `{댕댕이}` → `{Dangdang}`).
+ * 그대로 두면 저작 게이트가 «토큰 누수»로 잡고, 실제로 책에 `{Dangdang}`이 그대로 인쇄된다.
+ * 허용 토큰이 아닌 중괄호는 벗긴다 — 안에 든 말은 이름이므로 지우면 안 된다.
+ */
+const KNOWN_BRACE = /^\{(주인공|이름)(:[^}]*)?\}$/;
+const stripStrayBraces = (t: string): string =>
+  t.replace(/\{[^{}]{1,40}\}/g, (m) => (KNOWN_BRACE.test(m) ? m : m.slice(1, -1)));
 
 const files = readdirSync(DIR)
   .filter((f) => f.endsWith("-15p.json"))
@@ -93,7 +149,9 @@ ${STYLE[lang]}
 - Korean name placeholders like {주인공:이는} carry a Korean particle. Write them as {주인공} —
   the bare form — because the target language has no particles. Same for {이름}.
 - %HELPER_가% and %HELPER_와% become %HELPER%.
-- Keep the SAME NUMBER OF LINES. One Korean line becomes one target line.
+- Keep the SAME NUMBER OF LINES. One Korean line becomes one target line. No blank lines between them.
+- Do NOT open this page with the same word the previous page opened with. Korean hides such repeats
+  behind different particles (구름은…/구름이…); the target language shows them and the page reads twice.
 Return ONLY the translated page text. No notes, no numbering, no quotes around the whole thing.`;
 
 async function translatePage(page: string, ctx: string): Promise<string> {
@@ -122,6 +180,7 @@ function tidy(text: string): string {
   return text
     .split("\n")
     .map((l) => l.replace(/[ \t]+$/g, "").trim())
+    .filter((l) => l.length > 0)   // 모델이 줄 사이에 빈 줄을 넣는다 — 줄 수가 배가 된다(5→9 실측)
     .join("\n")
     .replace(/"([^"]*)"/g, "\u201c$1\u201d")   // 직선 → 곡선(한국어 저작과 같은 표기)
     .replace(/'([^']*)'/g, "\u2018$1\u2019")
@@ -138,12 +197,13 @@ for (const f of files) {
     const ko = src.pages[i];
     // 앞 쪽을 문맥으로 준다 — 이어지는 이야기라 대명사·시제가 흔들리면 안 된다.
     const ctx = `This is page ${i + 1} of 15 of one continuous story.${i > 0 ? `\nThe page before said:\n${pages[i - 1]}` : ""}`;
-    let en = await translatePage(ko, ctx);
+    let en = stripStrayBraces(subNames(await translatePage(ko, ctx)));
     // 토큰 패리티 — 한 번 고쳐 달라고 다시 묻고, 그래도 안 맞으면 남겨서 사람이 본다.
-    if (tokenPrint(en) !== tokenPrint(ko)) {
-      en = await translatePage(ko, `${ctx}\n\nYour previous attempt lost or changed a placeholder. Required placeholders: ${tokenPrint(ko) || "(none)"}`);
+    if (tokenMismatch(ko, en)) {
+      en = stripStrayBraces(subNames(await translatePage(ko, `${ctx}\n\nYour previous attempt lost or changed a placeholder. Required placeholders: ${tokenPrint(ko) || "(none)"}`)));
     }
-    if (tokenPrint(en) !== tokenPrint(ko)) issues.push(`p${i + 1} 토큰 불일치: ${tokenPrint(ko)} ↔ ${tokenPrint(en)}`);
+    const mismatch = tokenMismatch(ko, en);
+    if (mismatch) issues.push(`p${i + 1} 토큰 불일치 — ${mismatch}`);
     if (en.split("\n").length !== ko.split("\n").length) issues.push(`p${i + 1} 줄 수 ${ko.split("\n").length}→${en.split("\n").length}`);
     pages.push(en);
     process.stdout.write(`  ✓ p${i + 1}`);
