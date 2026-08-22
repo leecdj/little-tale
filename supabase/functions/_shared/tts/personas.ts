@@ -43,11 +43,31 @@ export function isPersona(v: unknown): v is Persona {
 /**
  * 언어별 목소리 **교체표**. 비어 있는 칸은 위 한국어 목소리가 그대로 그 언어를 읽는다.
  *
+ * ## 🔴 비어 있는 것이 **결정**이다 — 미완이 아니다 (편집장 확정 2026-08-23)
+ * "한국어 배우가 다른 나라 언어도 쓸 수 있으면 동일한 배우를 쓴다."
+ * 그래서 영어 책도 위 다섯 배우가 읽는다. `language` 필드만 그 언어로 바뀐다.
+ *
+ * **근거 — 후보 163명을 거른 것과 같은 자로 우리 배우를 쟀다**(판별 문장:
+ * `Three brave rabbits laughed by the fresh river.` — th·r/l·f/v·자음군만 모은 문장을
+ * `language:"eng"`로 읽히고 Whisper로 되받아적어 낱말 오류율을 잰다):
+ *
+ *   grandpa · mom · dad · child → **WER 0.000** (전사 완벽)
+ *   grandma                     → WER 0.125 (`laughed` → `laugh`, 과거형 어미 하나)
+ *
+ * ⚠️ **한때 반대 결론을 적었다가 뒤집었다.** 처음엔 아이가 지은 이름("Byeoli")이 전사에
+ * 살아남는지로 채점해 "배우가 문제다"라고 판정했는데, 없는 이름의 철자는 발음의 프록시가
+ * 못 된다("Beoli"는 맞게 읽은 걸 Whisper가 다르게 적은 것). 실재하는 낱말로 다시 재니
+ * 우리 배우가 통과했다. **채점 대상이 틀리면 결론도 틀린다.**
+ *
+ * 브랜드 측면 이득도 있다 — 할머니 목소리가 언어와 무관하게 같은 사람이다.
+ *
+ * ## 다시 열어야 한다면
+ * 후보를 다시 뽑는 절차는 `scripts/tts_voice_probe.ts`에 그대로 있다(590명 → 이름 →
+ * 판별 문장 WER → F0 띠). ja·zh를 열 때 이 결정을 자동 승계하지 말 것 — 한국어 배우가
+ * 일본어·중국어를 읽는지는 **따로 재야 한다.**
+ *
  * ⚠️ 여기 배우를 채우거나 바꾸면 `ttsHelpers.ts`의 `LANG_VOICE_VER`를 **함께 범프**할 것 —
  * 안 하면 그 사이 캐시된 mp3가 구 목소리를 영구히 서빙한다(한국어 child 교체 때 겪은 그 일).
- *
- * eng: 미확정. 한국어 배우가 `language:"eng"`로 읽는 상태다 — 이름 발음은 고쳐지지만
- * 억양은 사람 귀로 판정해야 한다. 후보 뽑는 절차 = `scripts/tts_voice_probe.ts`.
  */
 const VOICE_BY_LANG: Partial<Record<TtsLanguage, Partial<Record<Persona, VoiceTuning>>>> = {};
 
