@@ -238,6 +238,17 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <ScrollToTop />
+            {/* 🔴 본문으로 건너뛰기 [신설 2026-08-23] — 키보드·스크린리더 사용자가 매 페이지
+                TopNav를 통과하지 않게. 평소엔 `sr-only`라 보이지 않고 **탭 첫 스톱**에서만 뜬다.
+                착지점 `#main`은 랜딩·책장·로그인·법정 3종(LegalLayout)에 심었다.
+                ⚠️ 아직 `<main>`이 없는 라우트가 남아 있다(챗·뷰어·결제 등) — 그 화면에서는
+                이 링크가 아무 데도 안 간다. 잔여는 docs/charter/BASELINE.md가 추적한다. */}
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-lg focus:ring-2 focus:ring-ring"
+            >
+              본문으로 건너뛰기
+            </a>
             {/* 라우트 공통 Suspense 경계 — 위 lazy 페이지들이 청크를 받는 동안 걸린다.
                 이게 없으면 React가 던져 **흰 화면**이 된다. 폴백은 개별 라우트가 이미 쓰던
                 `RouteFallback`과 같은 것을 쓴다(감사 C-3: 잠깐이라도 비면 흰 화면 재발).

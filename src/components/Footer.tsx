@@ -29,15 +29,23 @@ export const Footer = () => {
 
   // 배경 = 진초록 토큰의 80% — 원색(155 50% 15%)은 "너무 진하다" 반려(편집장 2026-08-06).
   // 크림 페이지 위 알파 블렌딩이라 명도 ~15%→31%로 오르되 초록 정체성은 남는다(새 hex 0).
+  //
+  // 🔴 **잉크는 `--footer-ink` 2종이고, 여기에 알파를 다시 먹이지 않는다** (2026-08-23).
+  //    종전엔 이 면 위에 `--secondary` 민트를 얹고 /55·/90·/50·/30으로 깎아 썼는데,
+  //    민트 원색부터가 3.79:1이라 **전 줄이 AA 미달**이었다(실측 23건 — 상호·대표자·
+  //    통신판매업신고번호 2.22:1 · ⓒ 2.09:1 · 개인정보 처리방침 링크 3.79:1).
+  //    전자상거래법 표시 의무 정보가 안 읽히는 상태였다. 사유·대안 비교는 index.css 토큰 주석.
   return (
-    <footer className="bg-secondary-foreground/80 px-5 py-10 text-xs text-secondary/80">
+    <footer className="bg-secondary-foreground/80 px-5 py-10 text-xs text-footer-ink">
       <div className="mx-auto max-w-3xl space-y-3">
-        <p className="font-sans text-base font-semibold text-secondary">Little Tale</p>
+        <p className="font-sans text-base font-semibold text-footer-ink">Little Tale</p>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
           {rows.map(([label, value, href]) => (
             <div key={label} className="flex gap-2 leading-relaxed">
-              <dt className="shrink-0 text-secondary/55">{label}</dt>
-              <dd className="text-secondary/90">
+              {/* 라벨 대 값의 구분은 **두 토큰**이 맡는다 — 이 바탕(명도 10%)에서는
+                  같은 잉크의 /85조차 4.77:1로 간신히 걸려 알파로는 위계를 못 만든다. */}
+              <dt className="shrink-0 text-footer-ink-dim">{label}</dt>
+              <dd className="text-footer-ink">
                 {href ? (
                   /* 외부 링크(카카오)는 새 탭 — 장바구니·미리보기 도중 문의를 눌러도
                      진행 중인 화면을 잃지 않게. mailto는 탭 전환이 없어 해당 없음. */
@@ -45,7 +53,7 @@ export const Footer = () => {
                     href={href}
                     target={href.startsWith("http") ? "_blank" : undefined}
                     rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
-                    className="underline underline-offset-2 hover:text-secondary"
+                    className="underline underline-offset-2 hover:text-footer-ink-dim"
                   >
                     {value}
                   </a>
@@ -62,23 +70,23 @@ export const Footer = () => {
           {/* 🔴 판매 상품 안내 — 전자상거래법 제13조(거래조건 표시)의 접근 경로이자
               결제대행사 심사가 확인하는 상품 페이지다. 링크를 빼면 그 페이지로 갈 길이 없다
               (2026-08-13 랜딩 블록 → 전용 페이지 이관). */}
-          <Link to="/product" className="text-secondary/90 underline underline-offset-2 hover:text-secondary">
+          <Link to="/product" className="text-footer-ink underline underline-offset-2 hover:text-footer-ink-dim">
             판매 상품 안내
           </Link>
-          <span aria-hidden className="text-secondary/30">|</span>
-          <Link to="/terms" className="text-secondary/90 underline underline-offset-2 hover:text-secondary">
+          <span aria-hidden className="text-footer-ink-dim">|</span>
+          <Link to="/terms" className="text-footer-ink underline underline-offset-2 hover:text-footer-ink-dim">
             이용약관
           </Link>
-          <span aria-hidden className="text-secondary/30">|</span>
+          <span aria-hidden className="text-footer-ink-dim">|</span>
           <Link
             to="/privacy"
-            className="font-semibold text-secondary underline underline-offset-2 hover:text-secondary"
+            className="font-semibold text-footer-ink underline underline-offset-2 hover:text-footer-ink-dim"
           >
             개인정보 처리방침
           </Link>
         </nav>
 
-        <p className="pt-2 text-secondary/50">
+        <p className="pt-2 text-footer-ink-dim">
           © {new Date().getFullYear()} Little Tale. All rights reserved.
         </p>
       </div>

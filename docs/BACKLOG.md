@@ -38,6 +38,14 @@
 
 ### 📈 전환·품질
 
+- [ ] **[미감] 헌장 배치2 — 활자 스케일과 라벨** — **[편집장 전건 승인 2026-08-23 · 배치1 완료(`fix/charter-batch1-gate-and-contrast`)에 이어서]** 배치1이 **재는 자**(`scripts/charter_audit.browser.js` + `docs/charter/BASELINE.md` 원장 + `npm run type-scale` 게이트)를 세우고 대비 결함을 닫았다(랜딩 AA 미달 30→8, 조각 트래커 1.28:1→3.92:1). 배치2가 갚을 것 셋:
+  - **F4** 캐릭터 만들기 라벨이 모바일에서 10px — 2개 단계 **30칸**(주인공 종류 10 · 시그니처 아이템 10 · 색 10). 원인은 라벨이 아니라 **5열**이다(390px에서 타일 57px). 4열이면 타일 72px → 12px가 들어간다. `SelectableTile.tsx:96` · `BookCreationCard.tsx:174`
+  - **F6** 랜딩 활자 위계 — 모바일 6종·데스크탑 7종, h2가 20px×5 + 24px×1 혼재, FAQ h3만 14px. 한 화면에 20과 24를 함께 쓰지 않는다.
+  - **잔여 대비 8건** — 배치1이 못 닫은 것은 뿌리가 다르다: **`--muted-foreground: 220 10% 50%` 토큰 자체**가 아이보리 위 3.98~4.21:1이다(전역 blast라 단독으로 다뤄야 한다). + 조각색 1번(코랄) 배지 3.77:1.
+  - **성공기준**: 랜딩 모바일·데스크탑 둘 다 법1 ≤4종, 대비 미달 0건. `[확인법]` `node scripts/check_type_scale.mjs` 가 **150 미만** (현재 150). (M)
+- [ ] **[미감] 헌장 배치3 — 지면 문법 (전 화면 blast)** — **[편집장 승인 2026-08-23 · 런칭 연기 확정으로 착수 가능]** re:feel(`~/dev/ai-journal` `docs/DESIGN.md` §9) 매거진 문법 이식. **A4** 버튼 2계층(lux/cream, pill 통일 — variant 10개 중 5개가 제품 사용 0건이고 `default`=플랫 코랄이 암묵 기본값) · **A6** 보더 3계층(컬러 틴트 보더 금지 — ⚠️ `ChoiceCards`의 테마색 `border-2`는 §7.5 계약이라 **아이 화면 예외**) · **B1** 피처 기사 조판(상품안내·약관·결제완료·공유 — ⚠️ 드롭캡은 뺀다, §2가 2026-08-05 삭제 이력을 못 박아 뒀다) · **B2** `.bloom-top` · **B3** 다크 잉크 블록 · **F5** 책 뷰어 밀도(인터랙티브 11종·코랄 3점 — A4가 코랄을 자동으로 닫는다).
+  - ⚠️ **`text-primary` 전수 스윕**이 여기 딸려온다(81곳 — `--primary-ink` 토큰은 배치1이 이미 만들어 뒀다).
+  - **성공기준**: 각 화면 전/후 수치가 `docs/charter/BASELINE.md`에 기록되고 법1~법4 전부 PASS. `[확인법]` `grep -c "text-primary\b" src/pages/*.tsx src/components/*.tsx` 가 **10 미만** (현재 81), 그리고 `grep -c '"후"' docs/charter/BASELINE.md` 가 **5 이상** (현재 1). (L)
 - [ ] **[관측] 지연 SLI를 남은 구간으로 넓히고 SLO를 건다** — **[OBS-P1-006 · 편집장 채택 2026-08-15 B-3·B-6]** 1차로 `library`·`preview` 두 구간을 버킷 카운터로 배선했다(`perfTrackCore.ts` — 스키마 변경 0, 읽는 곳 = `DASHBOARD.md` §⑤). 남은 것 둘: ⑴ **챗·결제·완성본 배달** 구간 추가 ⑵ 28일 데이터가 쌓인 뒤 SLO 문서화(“p90 < Xms를 28일 롤링 99%” + 에러버짓 규칙). ⑵를 지금 하면 앵커 없는 숫자를 적게 되므로 **⑴ 배포 후 4주**가 착수선이다. `[확인법]` `SELECT DISTINCT stage FROM funnel_events WHERE stage LIKE 'lat_%'` 이 4개 구간 이상 (현재 **2**). (M)
 - [ ] **[신뢰] 랜딩의 "5개 언어" 약속을 실물에 맞춘다** — **[신규 2026-08-14 · 카드 문안 개정(PR#1209)에서 발견]** 랜딩이 다국어를 **3곳**에서 약속한다(`HomePage.tsx:360` 배지 · `:657` HOW IT WORKS 3단계의 desc·meta). 그런데 **라이브 경로에 언어 분기가 없다**: 책 본문을 조립하는 결정론 저작 `_shared/prompts/companionBook.ts`(515줄)에 language 참조 **0건**이고, `LANGUAGE_CONFIG` 소비처는 폴백 LLM 프롬프트 3곳뿐이다(`prompts/storybook.ts`·`summary.ts`·`storybook/toolDefinition.ts`) — 라이브 텍스트는 LLM이 만들지 않는다(메모리 `live-text-is-deterministic`). 부모가 5개 언어를 기대하고 결제하면 어긋나므로 **표시광고 축**이다. 카드3 리드에서는 이미 내렸다(PR#1209).
   - ⚠️ **데스크탑에서만 보인다** — 390px에선 세 곳이 전부 숨는다(2026-08-14 브라우저 실측). 모바일로만 확인하면 **이미 고쳐진 줄 오독한다.**

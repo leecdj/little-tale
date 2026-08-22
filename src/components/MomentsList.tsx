@@ -30,7 +30,8 @@ export const MomentsList = () => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
   return (
     <div ref={ref}>
-      <p className="text-xs tracking-wide text-primary mb-3">그래서 이런 게 남아요</p>
+      {/* 킥커 — `text-primary`(면 색)로 2.55:1이었다. 글자용 코랄로 내린다(2026-08-23). */}
+      <p className="text-xs font-semibold tracking-[0.14em] text-primary-ink mb-3">그래서 이런 게 남아요</p>
       <div>
         {MOMENTS.map((m, i) => (
           <div

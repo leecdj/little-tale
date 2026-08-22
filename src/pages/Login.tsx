@@ -456,7 +456,8 @@ const Login = () => {
         </div>
       </header>
 
-      <div className="max-w-md mx-auto px-4 py-8 space-y-5">
+      {/* 본문 랜드마크 — App.tsx "본문으로 건너뛰기"의 착지점(2026-08-23). 상단 헤더·Footer는 밖. */}
+      <main id="main" className="max-w-md mx-auto px-4 py-8 space-y-5">
         {/* 🔴 재설정 메일 발송 확인 — **토스트로만 두지 않는다.**
             이 제품은 확인 메일을 강제하지 않기로 했으므로(ADR-0031 §이메일 검증) 오타 난 가입
             주소를 사용자가 자각할 수 있는 지점이 **여기 하나뿐**이다. 그런데 부모는 이 문구를
@@ -586,7 +587,11 @@ const Login = () => {
           </div>
         )}
 
-        {mode === "login" && (
+        {/* 🔴 `socialAvailable`이 조건에 반드시 들어간다 (2026-08-23). 위 소셜 블록은
+            `(kakaoEnabled || googleEnabled)`를 보는데 이 구분선만 `mode`만 봐서, 두 프로바이더가
+            꺼지면 **앞이 빈 "또는"**이 홀로 남았다(로컬 재현). 같은 변수를 :252·:658은 이미
+            쓰고 있었고 여기만 빠져 있었다 — 프로바이더 설정이 흔들리는 순간 프로덕션에서도 같다. */}
+        {mode === "login" && socialAvailable && (
           <div className="flex items-center gap-3" aria-hidden>
             <span className="h-px flex-1 bg-border" />
             <span className="text-xs text-muted-foreground">또는</span>
@@ -721,7 +726,7 @@ const Login = () => {
             ⚠️ #FEE500 하드코딩은 카카오 브랜드 가이드 값이라 팔레트 토큰으로 못 바꾼다.
                런칭(활성화) 시점에 가이드 준수 여부와 함께 재검토한다. */}
 
-      </div>
+      </main>
 
       {/* 🔴 익명 소실 경고 다이얼로그가 여기 있었다 (2026-08-02 제거, ADR-0031).
           로그인·소셜·재설정 세 경로를 멈춰 세우고 "이 기기의 책이 사라진다"를 알리던 화면이다.

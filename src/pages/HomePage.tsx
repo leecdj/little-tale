@@ -236,6 +236,12 @@ const HomePage = () => {
     <div className="min-h-screen bg-background">
       <TopNav onNavigate={navigateTo} />
 
+      {/* 🔴 `<main id="main">` — 앱 전체에 본문 랜드마크가 18개 페이지 중 4개뿐이었고
+          랜딩·로그인·책장·상품안내엔 없었다(2026-08-23). 스크린리더 사용자에게 본문 시작점이
+          없다는 뜻이고, App.tsx의 "본문으로 건너뛰기"가 착지할 자리이기도 하다.
+          TopNav·Footer는 밖에 남는다 — 랜드마크는 겹치지 않아야 한다. */}
+      <main id="main">
+
       {/* ========== HERO — Parents-first value proposition ========== */}
       <section className="relative overflow-hidden">
         {/* Subtle background pattern */}
@@ -414,7 +420,10 @@ const HomePage = () => {
                       </span>
                     ))}
                   </div>
-                  <p className="mt-3.5 inline-flex items-center gap-1 text-xs font-medium text-primary">
+                  {/* 코랄은 유지하되 **글자용 토큰**으로 (2026-08-23). `text-primary`는 면 색이라
+                      12px 글자로 쓰면 종이 위 2.83:1이었다 — 클릭 어포던스를 주려던 색이
+                      정작 안 읽혔다. `--primary-ink`는 같은 코랄 계열의 어두운 값이다. */}
+                  <p className="mt-3.5 inline-flex items-center gap-1 text-xs font-medium text-primary-ink">
                     Little Tale로 만든 샘플 동화책 보기
                     <ChevronRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </p>
@@ -1000,6 +1009,8 @@ const HomePage = () => {
           </Button>
         </div>
       </section>
+
+      </main>
 
       <Footer />
     </div>
