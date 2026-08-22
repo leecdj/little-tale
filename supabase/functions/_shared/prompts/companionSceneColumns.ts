@@ -2073,6 +2073,15 @@ const FAM2_PATCH_MUD =
 const FAM2_PATCH_WIND =
   "down among the rows of the vegetable patch in a gust — every leaf blown over and showing its pale " +
   "underside, loose petals and grit streaking sideways through the air";
+/**
+ * [2026-08-22 편집장 지적 «5,6장이 그림이 똑같다»] 마당 시드는 p1~p7이 전부 같은 무대라
+ * 이동(p6)·걸림돌(p7)이 앞 쪽과 같은 그림이 됐다. 산문은 이미 «텃밭 이랑 사이 좁은 길»로
+ * 들어가 있는데 배경만 열린 마당이었다. 이랑을 전경에 세우면 같은 시드 안에서 공간이 갈린다.
+ */
+const FAM2_PATCH_ROW =
+  "the narrow earth path between the raised vegetable rows — leafy green rows crowd in close on " +
+  "both sides with bamboo stakes and climbing vines, the big tree and the fence small and far " +
+  "behind, warm daylight filtering between the leaves";
 const FAM2_YARD_KITCHEN_WIN =
   "the sunny home backyard beside the house wall — soft green lawn, the big leafy tree, and the kitchen " +
   "window close by with warm steam curling out of it";
@@ -2083,7 +2092,16 @@ const FAM2_PATCH =
 const FAM2_LEAF = "the leaf — one broad bright-green leaf at the edge of the vegetable patch";
 const FAM2_SPRINKLER =
   "the sprinkler — a small round silver garden sprinkler spraying fan-shaped arcs of water";
-// 바구니는 두 분기 공용 개체(B 본선 · A p18 회수) — 같은 문자열로 분기 간 동일하게.
+/**
+ * [2026-08-22 편집장 지적] B분기 산문은 처음부터 **접시**다 — 「접시를 두 손으로 받았어요」
+ * 「덮개 밑에서 김이 모락모락」 「할아버지가 접시를 받아 들었어요」. 그런데 소품표는 바구니만 갖고
+ * 있어서 **본문에 없는 바구니가 그림마다 들어갔다.** 저작 게이트는 산문만 보므로 이 어긋남을 못 본다.
+ * A분기는 바구니가 맞으므로 상수를 나눈다.
+ */
+const FAM2_PLATE =
+  "the snack plate — a round white ceramic plate of warm snacks under a small woven cover, " +
+  "faint steam curling out from under the rim, carried level in both hands";
+// 바구니는 A 분기 개체(p18 회수) — B분기는 접시를 쓴다.
 const FAM2_BASKET =
   "the snack basket — a round woven wicker basket with a folded red-and-white checked cloth";
 const FAM2_BASKET_EMPTY = `${FAM2_BASKET} (empty, resting beside the vegetable patch)`;
@@ -2129,16 +2147,17 @@ const FAMILY_S2_B_COLS: EpisodeSceneColumns = {
   4: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS, FAM2_PATCH] },
   5: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS] },
   6: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS, FAM2_SWING] },
-  7: { scenery: FAM2_YARD_DAY, props: [FAM2_BASKET, FAM2_SNACKS] },
-  8: { scenery: FAM2_YARD_DAY, props: [FAM2_SPRINKLER, FAM2_BASKET, FAM2_PATCH] },
-  9: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  10: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  11: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  12: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  13: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  14: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  15: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  16: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
+  // 새 p6(이동)·p7(걸림돌) — 열린 마당이 아니라 **이랑 사이**다(2026-08-22).
+  7: { scenery: FAM2_PATCH_ROW, props: [FAM2_PLATE, FAM2_SNACKS] },
+  8: { scenery: FAM2_PATCH_ROW, props: [FAM2_SPRINKLER, FAM2_PLATE, FAM2_PATCH] },
+  9: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  10: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  11: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  12: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  13: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  14: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  15: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  16: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
   17: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE] },
   18: { scenery: FAM2_LANE_DUSK, props: [FAM2_CANDY] },
   19: { scenery: FAM2_YARD_DUSK, props: [FAM2_SWING, FAM2_PATCH] },

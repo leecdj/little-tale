@@ -677,7 +677,11 @@ test("buildSceneBlock: 조역이 있으면 별도 칸에 서고, 군중 금지�
   assert.match(p, /jumps up at the plate/);
   // 군중 금지가 조역까지 금지하면 안 된다 — 그 문장이 두 목록을 함께 가리켜야 한다.
   assert.match(p, /beyond the SCENE CAST and the ALSO IN THIS SCENE list/);
-  assert.match(p, /clearly DIFFERENT from the SCENE CAST/, "같은 종일 때 혼동을 막는 줄");
+  assert.match(p, /BOTH must appear in the frame/, "같은 종일 때 둘 다 그리라는 줄");
+  assert.match(p, /Drawing one animal that mixes both designs is a failure/,
+    "실측 실패(조력자 몸 + 조역 목줄로 합쳐짐)를 못 박는 줄");
+  assert.match(p, /attached reference portraits belong ONLY to the SCENE CAST/,
+    "초상은 캐스트 것 — 조역이 그 초상을 쓰면 안 된다");
   // 조역이 없으면 블록도 없고 군중 금지 문구도 원래대로다(무회귀).
   const { extras: _drop, ...noExtras } = spec;
   const q = buildPageImagePrompt(character, 9, "산문", undefined, undefined, { sceneSpec: noExtras });
@@ -697,4 +701,27 @@ test("buildCameraBlock: 거리는 숫자로, 각도는 따로 실린다", () => 
   assert.match(both, /25% of the frame height/);
   assert.match(both, /Camera BELOW eye level/);
   assert.equal(buildCameraBlock(undefined, undefined), "");
+});
+
+test("카메라 블록: 15쪽 전부에 배치가 있고, 쪽마다 다르다", () => {
+  const all = Array.from({ length: 15 }, (_, i) => buildCameraBlock("medium", undefined, i + 1));
+  assert.equal(all.filter(Boolean).length, 15, "배치가 빈 쪽이 있으면 그 쪽만 앞 쪽을 따라 그린다");
+  const staging = all.map((b) => b.split("\n").find((l) => !/^=|^medium shot|^These proportions|^Never letterbox|^if the framing|^The art style|^Only the camera|^CAMERA/.test(l)));
+  assert.equal(new Set(staging).size, 15, "같은 배치 문장이 두 쪽에 쓰이면 두 쪽이 닮는다");
+  assert.match(all[5], /Stagger them in DEPTH/, "p6 이동 = 깊이로 가른다(뒷모습은 모델이 거부 — 실측 2회)");
+  assert.match(all[8], /NEAREST the camera/, "p9 위기 = 위협이 카메라에 제일 가깝다");
+  assert.equal(buildCameraBlock(undefined, undefined, undefined), "");
+  assert.equal(buildCameraBlock(undefined, undefined, 99), "");
+});
+
+test("buildSceneBlock: 배치가 카메라 블록 **안에** 실린다 — 따로 두면 뒤에서 묻힌다", () => {
+  const spec = {
+    cast: [{ ref: "hero", name: "별이", expression: "eyes wide" }],
+    action: "장면", place: "마당", crowd: "none", emotion: "joyful", shot: "full",
+  };
+  const p = buildPageImagePrompt(character, 6, "산문", undefined, undefined, { sceneSpec: spec });
+  assert.match(p, /CAMERA — THIS PAGE ONLY/);
+  assert.match(p, /Stagger them in DEPTH/, "p6 배치가 카메라 블록에 들어온다");
+  assert.doesNotMatch(p, /STAGING — WHERE THEY STAND IN THE FRAME/, "독립 블록은 걷어냈다");
+  assert.match(p, /face must stay\nclearly visible/, "얼굴 규칙은 그대로 — 깊이로 가르므로 싸우지 않는다");
 });
