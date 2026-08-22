@@ -22,6 +22,7 @@ import { PAGE_15_FROM_20, remapPages, newPageOf } from "../pageMap15.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
 import { buildSceneSpecForPage } from "./companionSceneSpec.ts";
 import { sceneColumnsFor, critterFor } from "./companionSceneColumns.ts";
+import { sceneExtrasFor } from "./companionSceneExtras.ts";
 import { josa } from "../koreanJosa.ts";
 import type { StoryAnalysis } from "../pipelineTypes.ts";
 import type { ChatPhase } from "../types.ts";
@@ -442,6 +443,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
 
   // [T7 이미지 결정론] 페이지별 고정 배경·소품 컬럼 — 미저작 에피소드는 null(sceneSpec 현행 유지)
   const sceneCols = isV2 ? sceneColumnsFor(theme, seed, bi) : null;
+  // [R3] 산문이 부르는 조역(참조 초상 없음) — 미저작 에피소드는 undefined = 프롬프트 무변경.
+  const sceneExtras = isV2 ? sceneExtrasFor(theme, seed, bi) : undefined;
 
   const outline20 = beats.map((beat, i) => {
     const page = i + 1;
@@ -462,6 +465,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               storyText: rawProse[i] ? sub(rawProse[i]!) : undefined,
               // [R2] 앞 쪽 본문 — «이 쪽의 새 것»을 프롬프트가 알아보게 하는 비교 대상(p1은 없다).
               prevAction: i > 0 && rawProse[i - 1] ? sub(rawProse[i - 1]!) : undefined,
+              // [R3] 그 쪽 산문이 부르는 조역 — 캐스트 밖이지만 그려야 하는 인물.
+              extras: sceneExtras?.[page],
               emotion: EMOTIONS[i],
               // [R1] 캐스트 줄에 실릴 주인공 얼굴 지시. 감정 낱말은 PAGE MOOD로 그대로 간다.
               heroFace: HERO_FACE[i],

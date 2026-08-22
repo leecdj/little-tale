@@ -703,3 +703,40 @@ test("R2: prevAction도 sceneSafe를 통과한다 — 대사·소리가 그대�
   });
   assert.equal(s.prevAction, "별이가 언덕을 올랐어요.");
 });
+
+// ── [R3 2026-08-22] 산문이 부르는 조역 ──
+
+/**
+ * 편집장 실지적 — p9 본문은 «옆집 강아지 바둑이»가 뛰어오르는 장면인데 캐스트엔 없어서
+ * «다른 동물 금지»가 그리지 말라고 명령하고 있었다. 그 자리가 다시 비면 이 테스트가 붉어진다.
+ */
+test("R3: 가족 s2B — 산문이 부르는 조역이 그 쪽 spec에 실린다", () => {
+  const ol = buildBook("family", 2, 1).outline20 as Array<{
+    page: number; sceneSpec?: { extras?: Array<{ name: string; look: string; action?: string }> };
+  }>;
+  const byPage = new Map(ol.map((o) => [o.page, o.sceneSpec?.extras ?? []]));
+  assert.deepEqual(byPage.get(9)!.map((e) => e.name), ["바둑이"], "위기 쪽에 바둑이가 서야 한다");
+  assert.deepEqual(byPage.get(10)!.map((e) => e.name), ["바둑이"]);
+  assert.deepEqual(byPage.get(12)!.map((e) => e.name), ["옆집 할아버지"]);
+  // 회상으로만 불리는 쪽(p13 «바둑이를 만났던 대문»)은 등재하지 않는다 — 화면에 없다.
+  assert.deepEqual(byPage.get(13), []);
+  for (const e of [...byPage.get(9)!, ...byPage.get(12)!]) {
+    assert.ok(e.look.trim().length > 20, `${e.name}: 외형 한 줄이 있어야 초상 없이 그린다`);
+  }
+});
+
+test("R3: 조역 미저작 책은 extras 키 자체가 없다 — 프롬프트 무변경", () => {
+  const ol = buildBook("family", 0, 0).outline20 as Array<{ sceneSpec?: Record<string, unknown> }>;
+  assert.ok(ol.every((o) => !("extras" in (o.sceneSpec ?? {}))));
+});
+
+test("R3: isValidSceneSpec — 이름·외형이 빠진 조역은 기각한다", () => {
+  const base = {
+    version: 1, cast: [{ ref: "hero", name: "별이", expression: "joyful" }],
+    action: "장면", crowd: "none", emotion: "joyful",
+  };
+  assert.equal(isValidSceneSpec({ ...base, extras: [{ name: "바둑이", look: "the neighbour's dog" }] }), true);
+  assert.equal(isValidSceneSpec({ ...base, extras: [{ name: "바둑이", look: "  " }] }), false);
+  assert.equal(isValidSceneSpec({ ...base, extras: [{ look: "the neighbour's dog" }] }), false);
+  assert.equal(isValidSceneSpec({ ...base, extras: "바둑이" }), false);
+});

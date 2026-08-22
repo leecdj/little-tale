@@ -203,6 +203,7 @@ export type SceneSpecForPrompt = {
   props?: string[];
   /** [S3] 카메라 — 없으면 CAMERA 블록 미탑재(현행 동작). */
   shot?: string;
+  extras?: Array<{ name: string; look: string; action?: string }>;
   /** [V1] 곁가지 생물 — 없으면 HIDDEN FRIEND 블록 미탑재(현행 동작). */
   critter?: string;
   /** [G1] 내면 외화 조회용 — 없으면 블록 미탑재. */
@@ -602,6 +603,22 @@ export function buildSceneBlock(
   // [파일럿 2026-07-18] crowd=none 위반 4건(A권 p5는 배경에 동물 5마리) — 한 줄 금지로는 약했다.
   // 놀이터·교실 같은 장소 단어가 "붐비는 배경"이라는 시각적 상투를 강하게 부르므로,
   // 텅 빈 배경이 **의도**임을 명시하고 위반 예시를 열거해 못 박는다(NO_TEXT 블록과 같은 강도).
+  // [R3 2026-08-22] 산문이 부르는 조역 — 캐스트 밖이지만 **그려야 하는** 인물.
+  //   이 목록이 있으면 아래 군중 금지의 «명단 밖 인물 금지»에서 면제된다.
+  const extras = (spec.extras ?? []).filter((e) => e?.name?.trim() && e?.look?.trim());
+  const extrasBlock = extras.length
+    ? `
+================================
+ALSO IN THIS SCENE — NAMED BY THE STORY (no reference portrait)
+================================
+The story text names these characters on this page. They are NOT background extras:
+draw them, doing what SCENE ACTION says they do.
+${extras.map((e, i) => `${i + 1}. ${e.name} — ${e.look.trim()}${e.action?.trim() ? ` — ${e.action.trim()}` : ""}`).join("\n")}
+No portrait is attached for them: build them from the description above and keep that design.
+Keep them clearly DIFFERENT from the SCENE CAST above — different size, colour, and markings —
+even when they are the same kind of creature.
+================================`.trim()
+    : "";
   const crowdLine =
     spec.cast.length === 0
       ? `BACKGROUND CROWD: NONE — no people, animals, or figures anywhere in the frame,
@@ -616,8 +633,8 @@ Keep their faces soft and unfocused, and never let them overlap or hide the list
 They are extras, not characters: no one in this group gets a detailed face or a name.`
       : spec.crowd === "distant-few"
       ? "BACKGROUND CROWD: a few tiny, blurred figures far in the distance are allowed — no faces, no focus."
-      : `BACKGROUND CROWD: NONE — beyond the SCENE CAST listed above, NO additional characters anywhere.
-"Additional" means anyone NOT on that numbered list. Every character ON the list must still be drawn.
+      : `BACKGROUND CROWD: NONE — beyond the SCENE CAST${extras.length ? " and the ALSO IN THIS SCENE list" : ""} listed above, NO additional characters anywhere.
+"Additional" means anyone NOT on ${extras.length ? "those lists" : "that numbered list"}. Every character ON ${extras.length ? "them" : "the list"} must still be drawn.
 The setting is otherwise EMPTY. This emptiness is INTENTIONAL and required by the story —
 do NOT populate it to make the place look busy or lively.
 This excludes: background children, other animals, bystanders, silhouettes, blurred figures,
@@ -677,7 +694,7 @@ Equally: do NOT omit anyone on this list — every numbered character MUST be vi
 ${lines.join("\n")}${subjectLock}`;
 
   return `
-${castBlock}
+${castBlock}${extrasBlock ? `\n${extrasBlock}` : ""}
 ${crowdLine}
 
 SCENE ACTION: ${spec.action}

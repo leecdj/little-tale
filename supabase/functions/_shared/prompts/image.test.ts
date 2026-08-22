@@ -661,3 +661,26 @@ test("buildPageImagePrompt: 앞 쪽 본문이 실리면 «새 것» 지시가 �
   assert.doesNotMatch(buildPageImagePrompt(character, 1, "산문", undefined, undefined, { sceneSpec: noPrev }),
     /WHAT IS NEW ON THIS PAGE/);
 });
+
+test("buildSceneBlock: 조역이 있으면 별도 칸에 서고, 군중 금지에서 면제된다", () => {
+  const spec = {
+    cast: [
+      { ref: "hero", name: "별이", expression: "eyes round and wide, mouth open in a gasp" },
+      { ref: "helper", name: "강아지", expression: "alarmed, eyes wide at the danger" },
+    ],
+    action: "옆집 강아지 바둑이가 달려 나왔어요.", place: "마당 그네", crowd: "none", emotion: "surprised",
+    extras: [{ name: "바둑이", look: "the neighbour's dog — brown-and-white patches, blue collar", action: "jumps up at the plate" }],
+  };
+  const p = buildPageImagePrompt(character, 9, "산문", undefined, undefined, { sceneSpec: spec });
+  assert.match(p, /ALSO IN THIS SCENE — NAMED BY THE STORY/);
+  assert.match(p, /바둑이 — the neighbour's dog/);
+  assert.match(p, /jumps up at the plate/);
+  // 군중 금지가 조역까지 금지하면 안 된다 — 그 문장이 두 목록을 함께 가리켜야 한다.
+  assert.match(p, /beyond the SCENE CAST and the ALSO IN THIS SCENE list/);
+  assert.match(p, /clearly DIFFERENT from the SCENE CAST/, "같은 종일 때 혼동을 막는 줄");
+  // 조역이 없으면 블록도 없고 군중 금지 문구도 원래대로다(무회귀).
+  const { extras: _drop, ...noExtras } = spec;
+  const q = buildPageImagePrompt(character, 9, "산문", undefined, undefined, { sceneSpec: noExtras });
+  assert.doesNotMatch(q, /ALSO IN THIS SCENE/);
+  assert.match(q, /beyond the SCENE CAST listed above/);
+});

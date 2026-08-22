@@ -13,6 +13,9 @@ export const SCENE_CAST_REFS: ReadonlySet<SceneCastRef> = new Set(CAST_REF_VALUE
 
 export type SceneCastMember = { ref: SceneCastRef; name: string; expression: string; action?: string };
 
+/** [R3] 산문이 부르는 조역 — 참조 초상이 없어 캐스트와 다른 칸에 선다. `look`은 EN 외형 한 줄. */
+export type SceneExtra = { name: string; look: string; action?: string };
+
 /**
  * [S3 2026-08-04] 카메라. 그림책이 실제로 쓰는 만큼만 둔다 — 늘리면 저작이 흔들리고 모델이 헷갈린다.
  * 설계: docs/superpowers/specs/2026-08-04-image-shot-system-design.md
@@ -52,6 +55,18 @@ export type SceneSpec = {
    * `"object"`이면 cast가 비어야 한다 — 사물만 있는 장이다.
    */
   shot?: SceneShot;
+  /**
+   * [R3 2026-08-22] **산문이 이름을 부르는데 역할 표에는 없는 인물.**
+   *
+   * 캐스트(hero·helper·helpee)는 역할 표에서만 나온다. 그런데 산문에는 옆집 강아지 바둑이·
+   * 할아버지·형처럼 **그 쪽 사건의 상대**가 글자로 등장한다(48권 중 25권 · 53쪽 실측).
+   * 이들이 캐스트에 없으면 «EXACTLY N CHARACTERS + 다른 동물 금지»가 **그리지 말라고 명령한다** —
+   * 사건의 상대가 화면에서 사라지고, 조력자가 그 행동을 대신 하는 그림이 나온다.
+   *
+   * 캐스트가 아니라 별도 칸인 이유: 이들에겐 **참조 초상이 없다**(캐스트 줄은 첨부 초상과
+   * 1:1로 묶여 있다). 그래서 «그려야 하지만 초상은 없는 인물»로 따로 세운다.
+   */
+  extras?: SceneExtra[];
   /**
    * [R2 2026-08-22] **앞 쪽이 보여 준 것**(그 쪽 본문). 이미지 프롬프트가 «이 쪽에서 새로 들어온 것»을
    * 알아보려면 비교 대상이 있어야 한다 — 쪽마다 독립 생성이라 모델은 앞 쪽을 모른다.
@@ -93,6 +108,7 @@ export function isValidSceneSpec(input: unknown): boolean {
     props?: unknown;
     shot?: unknown;
     prevAction?: unknown;
+    extras?: unknown;
   };
   // [S3] shot이 유효한 값이어야 한다(있을 때만). 오타가 조용히 통과하면 CAMERA 블록이 안 실린다.
   if (s.shot !== undefined && !(typeof s.shot === "string" && SCENE_SHOTS.has(s.shot as SceneShot))) return false;
@@ -109,6 +125,13 @@ export function isValidSceneSpec(input: unknown): boolean {
     typeof s.emotion === "string" &&
     (s.scenery === undefined || typeof s.scenery === "string") &&
     (s.prevAction === undefined || typeof s.prevAction === "string") &&
+    // extras: 이름·외형이 없으면 프롬프트에 빈 줄이 서므로 all-or-nothing으로 기각한다.
+    (s.extras === undefined ||
+      (Array.isArray(s.extras) && s.extras.every((e) =>
+        !!e && typeof e === "object" &&
+        typeof (e as { name?: unknown }).name === "string" && (e as { name: string }).name.trim().length > 0 &&
+        typeof (e as { look?: unknown }).look === "string" && (e as { look: string }).look.trim().length > 0 &&
+        ((e as { action?: unknown }).action === undefined || typeof (e as { action?: unknown }).action === "string")))) &&
     // props: 빈 배열은 "없음"과 동치로 통과(조립기가 무시), 공백뿐인 멤버는 저작 오류 → 전체 기각(all-or-nothing 유지)
     (s.props === undefined ||
       (Array.isArray(s.props) && s.props.every((p) => typeof p === "string" && p.trim().length > 0)))
@@ -387,6 +410,8 @@ export function buildSceneSpecForPage(page: number, opts: {
   props?: string[];
   /** [R2] 앞 쪽 본문 — «이 쪽의 새 것»을 프롬프트가 알아보게 하는 비교 대상. p1은 없다. */
   prevAction?: string;
+  /** [R3] 그 쪽 산문이 부르는 조역(참조 초상 없음). 없으면 프롬프트 무변경. */
+  extras?: SceneExtra[];
 }): SceneSpec {
   const cast: SceneCastMember[] = [{ ref: "hero", name: opts.heroName, expression: opts.heroFace ?? opts.emotion }];
   if (opts.helperName && HELPER_PAGES.has(page)) {
@@ -425,6 +450,7 @@ export function buildSceneSpecForPage(page: number, opts: {
     ...(SHOT_BY_PAGE[page] ? { shot: SHOT_BY_PAGE[page] } : {}),
     emotion: opts.emotion,
     // 키 자체를 생략해 미저작 에피소드의 wire 페이로드를 현행과 동일하게 유지
+    ...(opts.extras?.length ? { extras: opts.extras } : {}),
     ...(opts.prevAction?.trim() ? { prevAction: sceneSafe(opts.prevAction.trim()) } : {}),
     ...(opts.scenery ? { scenery: opts.scenery } : {}),
     ...(opts.props?.length ? { props: opts.props } : {}),
