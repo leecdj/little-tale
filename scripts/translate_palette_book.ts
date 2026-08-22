@@ -72,6 +72,17 @@ function collect(themes: string[]): Entry[] {
   for (const [theme, p] of Object.entries(PALETTES_V2)) {
     if (themes.length && !themes.includes(theme)) continue;
     walk(p);
+    /**
+     * 제목·요약은 옵션이 아니라 `episodes[seed].titles[branch]`·`summaries[branch]`라 id가 없다.
+     * **합성 키**를 쓴다 — 표지와 완주 화면에 인쇄되므로 이것도 «책에 인쇄되는 것»이다.
+     * (실측 2026-08-22: 본문만 옮겼더니 영어 책의 제목 셋이 전부 한국어로 남았다.)
+     */
+    (p.episodes ?? []).forEach((ep: { titles?: string[][]; summaries?: string[] }, seed: number) => {
+      for (const br of [0, 1]) {
+        (ep.titles?.[br] ?? []).forEach((t, i) => push(`${theme}.ep${seed}.title.${br}.${i}`, t, "bookFrag", "책 제목 — 그 언어 그림책 제목답게"));
+        push(`${theme}.ep${seed}.summary.${br}`, ep.summaries?.[br], "bookFrag", "완주 요약 — 부모가 읽는 한 문단");
+      }
+    });
   }
   return out;
 }
@@ -90,6 +101,9 @@ Each fragment is one of three kinds:
 - "bookFrag": an action clause that gets substituted into a sentence in the book, e.g. after the
   hero's name. Translate it as a natural predicate that reads on from a name — past tense, picture-book
   voice for ages 4-8, no trailing period, no subject pronoun. Keep any %TOKEN% exactly as written.
+  EXCEPTION — when the note says it is a book title or a summary, it is NOT a clause: write it as a
+  complete, capitalised line. A summary is 3-4 full sentences a parent reads aloud; EVERY sentence
+  needs a subject (Korean drops subjects, English cannot — use {주인공} where the Korean implies the hero).
 - "label": what a helper character IS. If it is a common noun (강아지 = puppy, 할머니 = grandmother),
   TRANSLATE it. If it is a proper name, transliterate the sound instead.
 - "helpeeName": the character being helped. Decide first WHAT KIND of word it is:
@@ -97,6 +111,9 @@ Each fragment is one of three kinds:
     Transliterating these produces nonsense in the book ("Byeoli saved Mudangbeolle").
   · a PROPER NAME (댕댕이, 바둑이) → TRANSLITERATE the sound (Dangdang, Baduk). Never translate the
     meaning of a name — a child chose this character and a meaning-translation makes it a different one.
+
+🔴 Korean name placeholders ({주인공:이는}, {주인공:이가} …) carry a Korean particle. Write them as
+the bare {주인공} — the target language has no particles, and "Byeoli이는" is what happens otherwise.
 
 Return ONLY a JSON object: {"<id>": "<translation>", ...}. No prose, no markdown fence.`;
 
@@ -129,8 +146,12 @@ for (let i = 0; i < entries.length; i += SIZE) {
   const batch = entries.slice(i, i + SIZE);
   const got = await translateBatch(batch);
   for (const e of batch) {
-    const v = got[e.id];
+    let v = got[e.id];
     if (!v?.trim()) continue;
+    // 제목·요약은 문장이라 첫 글자를 세운다. 조각은 이름 뒤에 붙으므로 건드리지 않는다.
+    if (/\.(title|summary)\./.test(e.id) || /\.summary\.\d$/.test(e.id)) {
+      v = v.trim().replace(/(^|[.!?]\s+)([a-z])/g, (_m, pre, ch) => pre + ch.toUpperCase());
+    }
     // 같은 id가 label과 helpeeName을 함께 가질 수 있으므로 kind로 나눠 담는다.
     result[e.id] = { ...(result[e.id] ?? {}), [e.kind]: v.trim() };
   }

@@ -360,7 +360,23 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const rawProse: Array<string | null> = new Array(beats.length).fill(null);
   // [선택 반영 2026-07-13] 아이가 고른 카드의 행동을 책 본문에 주입. bookFrag(저작) > result 존댓말변환 > value.
   //   턴(0-based): Q1 출발=0 · Q2 접근=1 · Q5 걸림돌=4 · Q6 전진=5 · Q8 축하=7.
-  const actOf = (turn: number, kind: RegExp, fallback: string): string => {
+  /**
+   * [번역 2026-08-22] 카드를 못 잡은 자리의 폴백. 실측: 라이브 영어 책에서 «Byeoli 신나게 놀았어요»가
+   * 나왔다 — 아이가 자유입력했거나 답이 밀려 카드 id가 안 맞으면 이 문자열이 그대로 들어간다.
+   * 폴백은 **degraded 경로**라 아이템 같은 구체를 담지 않는다(그 낱말도 한국어라 또 샌다).
+   */
+  const FALLBACK_EN: Record<string, string> = {
+    "신나게 놀았어요": "played and played",
+    "살금살금 다가가 보았어요": "crept closer for a look",
+    "씩씩하게 지나갔어요": "made it past, brave as anything",
+    "차근차근 나아갔어요": "kept going, step by step",
+    "폴짝폴짝 뛰며 기뻐했어요": "hopped up and down with joy",
+  };
+  const langFallback = (ko: string): string =>
+    (input.language === "en" ? FALLBACK_EN[ko] : undefined) ?? ko;
+
+  const actOf = (turn: number, kind: RegExp, fallbackKo: string): string => {
+    const fallback = langFallback(fallbackKo);
     const a = input.allAnswers[turn];
     // [가드 2026-07-13] 턴 위치만 믿지 않는다 — 부분 answers·재개로 답이 밀리면 엉뚱한 풀의 카드가
     //   슬롯에 박힌다(테스트가 goal 카드를 Q1 자리에서 잡아냄). id가 기대한 풀이 아니면 폴백.
@@ -370,6 +386,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     // [번역] 그 언어의 책 조각이 있으면 그것을 쓴다 — 없으면 한국어 저작으로 폴백(무회귀).
     const i18n = bookI18n(id, input.language)?.bookFrag;
     if (i18n) return i18n;
+    // 언어판이 없으면 **한국어 저작으로 내려가지 않는다** — 그 쪽만 한국어가 되느니 폴백이 낫다.
+    if (input.language && input.language !== "ko") return fallback;
     if (opt?.bookFrag) return opt.bookFrag;
     // [폴백 안전화 2026-07-13] 챗 result는 다음 턴을 끄는 훅("어? 그런데 어디서 소리가 들려")을 달고 있다.
     //   그대로 책에 넣으면 챗이즘이 샌다(파일럿에서 실측) → 훅 문장을 떨어내고 남은 절만 쓴다.
@@ -430,8 +448,10 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       // %SOL1_ACT% = 아이가 고른 solution의 행동절(존댓말). bookFrag(책 전용 저작) > result 존댓말화 > item 폴백.
       // [v4.1 2026-08-07] 챗 result가 구판 책 장면을 전제해 신판과 충돌(렌즈 감사 8/8권) → 책 전용 필드 우선.
       // [번역] 해법 조각도 책에 인쇄된다 — 언어판 > 한국어 저작 > 결과문 존댓말화 > 아이템 폴백.
-      .replaceAll("%SOL1_ACT%", bookI18n(sol1.id, input.language)?.bookFrag || sol1.bookFrag
-        || bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`);
+      .replaceAll("%SOL1_ACT%", bookI18n(sol1.id, input.language)?.bookFrag
+        || (input.language && input.language !== "ko"
+          ? "found a way through together!"   // degraded 경로 — 아이템 낱말도 한국어라 담지 않는다
+          : sol1.bookFrag || bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`));
     for (let i = 0; i < body.length && 2 + i < rawProse.length; i++) {
       rawProse[2 + i] = fillSlots(body[i]);
     }
@@ -573,8 +593,13 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   };
 
   return {
-    summary_ko: sub(bookSummaryFor(theme, seed, bi)),
-    titleSuggestions: bookTitlesFor(theme, seed, bi).map(sub) as [string, string, string],
+    // [번역 2026-08-22] 제목·요약도 **책에 인쇄된다**(표지·완주 화면). 본문만 옮겼더니 영어 책의
+    //   제목 셋이 전부 한국어로 남았고, 요약엔 로마자 이름에 한국어 조사가 붙어 «Byeoli이는»이 됐다.
+    summary_ko: sub(bookI18n(`${theme}.ep${seed}.summary.${bi}`, input.language)?.bookFrag
+      ?? bookSummaryFor(theme, seed, bi)),
+    titleSuggestions: bookTitlesFor(theme, seed, bi)
+      .map((t, i) => bookI18n(`${theme}.ep${seed}.title.${bi}.${i}`, input.language)?.bookFrag ?? t)
+      .map(sub) as [string, string, string],
     outline20,
     factPack,
     consistencyChecks: {
