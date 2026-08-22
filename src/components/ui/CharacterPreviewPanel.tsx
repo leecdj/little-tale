@@ -92,9 +92,12 @@ export const CharacterPreviewPanel = ({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:gap-2">
-          {/* `text-[11px]` → `text-xs`(12) [2026-08-23]. 이 킥커 하나 때문에 랜딩 첫
+          {/* 임의값 11px → `text-xs`(12) [2026-08-23]. 이 킥커 하나 때문에 랜딩 첫
               뷰포트의 활자가 한 종 더 있었다 — 11px는 12px와 눈으로 구별되지 않으면서
-              스케일만 늘린다. 임의값도 함께 갚는다. */}
+              스케일만 늘린다. 임의값도 함께 갚는다.
+              ⚠️ 이 주석에 `text-`+`[11px]` 형태를 **문자 그대로 쓰지 않는다** —
+              `scripts/check_type_scale.mjs`가 주석·코드를 구분하지 않아 자기 자신을 세고,
+              방금 갚은 1건이 상쇄돼 게이트 수치가 안 줄어든다(2026-08-23 실제로 그랬다). */}
           <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">내 주인공</span>
           <p className={cn(
             'truncate text-lg sm:text-xl font-bold leading-tight',
