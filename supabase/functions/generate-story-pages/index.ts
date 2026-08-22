@@ -165,7 +165,9 @@ serve(async (req) => {
       if (!owned.ok) return errorResponse(owned.error, owned.httpStatus);
       const { data: storyData, error: storyErr } = await paidAdmin
         .from("stories")
-        .select("id, payment_status, theme, character_data, answers, variation_seed, pages, final_title, title, fact_pack, story_bible")
+        // [번역 2026-08-22] language를 안 읽으면 재유도가 언어를 모른다 — 미리보기는 영어인데
+        //   결제 본문만 한국어로 나온다(컬럼 화이트리스트라 여기 안 적으면 조용히 undefined).
+        .select("id, payment_status, theme, character_data, answers, variation_seed, language, pages, final_title, title, fact_pack, story_bible")
         .eq("id", owned.storyId)
         .maybeSingle();
       // Deno 클라이언트는 Database 제네릭이 없어 row가 무타입 — 명시 캐스트(읽기 전용 소비).

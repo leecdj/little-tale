@@ -104,6 +104,12 @@ export interface RederiveSource {
   variation_seed?: unknown;
   answers?: unknown;
   character_data?: unknown;
+  /**
+   * [번역 2026-08-22] 아이가 고른 책 언어(`stories.language`). **결정론 계약이 여기 걸린다** —
+   * 미리보기는 chat-summary-titles가 이 언어로 만들었는데 재유도가 안 넘기면 **결제한 사람만
+   * 한국어 본문**을 받는다. 같은 입력 = 같은 본문이 성립하려면 언어도 같은 입력이다.
+   */
+  language?: unknown;
 }
 
 /**
@@ -133,6 +139,7 @@ export function rederiveAuthoredPages(
       variationSeed: seed,
       allAnswers: answers,
       heroName,
+      language: typeof src.language === "string" ? src.language : undefined,
     }).outline20;
   } catch (e) {
     console.warn("[paywallText] 재유도 실패 — LLM 폴백:", e instanceof Error ? e.message : String(e));
