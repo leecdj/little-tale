@@ -24,11 +24,18 @@ export type Finding = { level: "BLOCK" | "WARN"; gate: string; detail: string };
 /** companionBook.ts fillSlots/fillChoiceSlots가 치환하는 토큰 전부. 목록 밖은 원시 문자열로 샌다. */
 export const ALLOWED_TOKENS = [
   "%PLAY_ACT%", "%APPROACH_ACT%", "%OBSTACLE_ACT%", "%MID_ACT%", "%CELEBRATE_ACT%",
-  "%SOL1_ACT%", "%HELPER_가%", "%HELPER_와%",
+  // [번역 2026-08-22] %HELPER%는 조사가 없는 언어의 산문이 쓴다(한국어 산문은 조사 토큰 둘을 쓴다).
+  "%SOL1_ACT%", "%HELPER_가%", "%HELPER_와%", "%HELPER%",
 ] as const;
 
-/** p2에만 오는 슬롯을 뺀 '본문이 반드시 가져야 하는' 아이 선택 슬롯. */
-const BODY_SLOTS = ALLOWED_TOKENS.filter((t) => t !== "%PLAY_ACT%");
+/** p2에만 오는 슬롯을 뺀 '본문이 반드시 가져야 하는' 아이 선택 슬롯(조력자 제외 — 아래 그룹으로 본다). */
+const BODY_SLOTS = ALLOWED_TOKENS.filter((t) => t !== "%PLAY_ACT%" && !t.startsWith("%HELPER"));
+/**
+ * 조력자 토큰은 **언어마다 형태가 다르다.** 한국어 산문은 조사가 붙어 둘(`%HELPER_가%`·`%HELPER_와%`)을
+ * 쓰고, 조사가 없는 언어는 `%HELPER%` 하나를 쓴다. 그래서 «둘 다 있어야 한다»를 그대로 요구하면
+ * 영어 산문이 통째로 반려된다(2026-08-22 실측). 어느 쪽 문법이든 **조력자가 본문에 있는지**를 본다.
+ */
+const HELPER_KO = ["%HELPER_가%", "%HELPER_와%"] as const;
 
 /** voice-bible I4 문어체 + 편집장 지적(2026-08-04) 누적. */
 const ARCHAIC = ["사뿐히", "살포시", "은은하게", "고즈넉", "나부시"];
@@ -66,12 +73,29 @@ export function linesOf(page: string): string[] {
   return page.split(/(?<=[.!?…])\s+/).map((s) => s.trim()).filter(Boolean);
 }
 
+/**
+ * [번역 2026-08-22] **한국어에만 성립하는 검사.** 분량은 음절 수 기준이라 영어에 그대로 대면
+ * 15쪽 중 13쪽이 차단된다(실측). 어미·존댓말·부사·의성어·부록 낱말도 한국어 문법·어휘 규칙이다.
+ *
+ * 🔴 다른 언어의 기준은 **그 언어 그림책을 재 보고** 정한다 — 여기서 «영어는 2.2배» 같은 수를
+ *    지어내면 그 게이트는 양방향으로 틀린다(대리치 게이트 교훈). 그때까지 이 검사들은 **끈다**.
+ *    끄는 것은 «통과»가 아니라 «안 봤다»이므로 리포트에도 그렇게 적는다.
+ */
+const KO_ONLY_GATES = new Set([
+  "분량(글자)", "분량(줄)", "문장 길이", "짧은 문장", "리듬 균질",
+  "끝 어미 3연속", "어미 4연속", "어미 편중", "존댓말", "문어체", "직유·추측",
+  "부사류", "의성어 과다", "감탄사 0", "의식 반복", "고아 명사", "소품 반복", "쪽끝 훅",
+  "부록 낱말(뽑힌 5)", "3음절+", "낱말사전", "표제어 억지 결합", "대시",
+]);
+
 export function checkProse(input: {
   theme: string;
   background: string;
   branch?: 0 | 1;
   pages: string[];      // p1..pN
   label?: string;
+  /** 책 언어. 미지정은 'ko'. 다른 언어면 한국어 전용 검사를 끈다(위 주석). */
+  language?: string;
 }): Finding[] {
   const { theme, background, branch } = input;
   const pages = input.pages.map(normalizeQuotes);
@@ -109,7 +133,12 @@ export function checkProse(input: {
   }
 
   // ── BLOCK 2. 아이 선택 슬롯 — 확장하다 흘리면 아이의 선택이 책에서 사라진다 ──
-  const lostSlots = BODY_SLOTS.filter((t) => !full.includes(t));
+  const plainHelper = full.includes("%HELPER%");
+  const lostSlots = [
+    ...BODY_SLOTS.filter((t) => !full.includes(t)),
+    // 조사 없는 언어(=%HELPER%를 쓰는 산문)는 그 하나면 되고, 한국어 산문은 조사 두 형태를 다 갖춰야 한다.
+    ...(plainHelper ? [] : HELPER_KO.filter((t) => !full.includes(t))),
+  ];
   if (lostSlots.length) {
     out.push({ level: "BLOCK", gate: "선택 슬롯", detail: `${lostSlots.join(", ")} 없음 — 아이 선택이 책에 반영되지 않는다` });
   }
@@ -369,6 +398,18 @@ export function checkProse(input: {
     out.push({ level: "WARN", gate: "소품 반복", detail: `${crowded.join(", ")} — 후렴이 아니면 반복은 소음이다` });
   }
 
+  // 다른 언어 판에서는 한국어 전용 검사를 걷는다. 남는 것은 언어와 무관한 계약뿐이다 —
+  // 토큰·슬롯·따옴표·조력자 합류·쪽 구조. 걷었다는 사실을 한 줄로 남겨 «통과»로 읽히지 않게 한다.
+  if ((input.language ?? "ko") !== "ko") {
+    const dropped = out.filter((f) => KO_ONLY_GATES.has(f.gate)).length;
+    const kept = out.filter((f) => !KO_ONLY_GATES.has(f.gate));
+    kept.push({
+      level: "WARN", gate: "검수 계약",
+      detail: `${input.language} 판 — 한국어 전용 검사 ${dropped}건을 **안 봤다**(분량·어미·부사·의성어·부록 낱말). 그 언어 기준은 실측 전이다`,
+    });
+    return kept;
+  }
+
   return out;
 }
 
@@ -451,8 +492,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let ok = true;
   if (argv[0] === "--file") {
     const { readFileSync } = await import("node:fs");
-    const c = JSON.parse(readFileSync(argv[1], "utf8")) as { theme: string; background: string; branch?: 0 | 1; pages: string[]; label?: string };
-    ok = report(c.label ?? argv[1], checkProse(c));
+    // 번역판 후보 JSON은 `language` 필드를 갖고 있다(translate_book_prose가 넣는다).
+    const c = JSON.parse(readFileSync(argv[1], "utf8")) as { theme: string; background: string; branch?: 0 | 1; pages: string[]; label?: string; language?: string };
+    ok = report(`${c.label ?? argv[1]}${c.language && c.language !== "ko" ? ` (${c.language})` : ""}`, checkProse(c));
   } else if (argv[0] === "--corpus") {
     // 후보 디렉터리 전권을 읽어 **책 사이** 결함을 본다.
     const { readFileSync, readdirSync } = await import("node:fs");

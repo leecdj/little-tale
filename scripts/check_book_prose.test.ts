@@ -100,8 +100,11 @@ test("linesOf — 저작된 줄바꿈이 호흡의 단위다", () => {
 });
 
 test("허용 토큰 목록이 companionBook.ts 치환과 같다", () => {
-  assert.equal(ALLOWED_TOKENS.length, 8);
+  // [번역 2026-08-22] 9번째 = `%HELPER%`. 조사가 없는 언어의 산문이 쓰는 형태이고,
+  // companionBook의 fillSlots도 같은 토큰을 치환한다(한국어 산문엔 없어서 무해).
+  assert.equal(ALLOWED_TOKENS.length, 9);
   assert.ok(ALLOWED_TOKENS.includes("%SOL1_ACT%"));
+  assert.ok(ALLOWED_TOKENS.includes("%HELPER%"));
 });
 
 // ── 책 사이 검사 (2026-08-04 편집장 지적) ──
