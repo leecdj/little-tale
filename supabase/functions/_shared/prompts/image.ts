@@ -203,6 +203,7 @@ export type SceneSpecForPrompt = {
   props?: string[];
   /** [S3] 카메라 — 없으면 CAMERA 블록 미탑재(현행 동작). */
   shot?: string;
+  angle?: string;
   extras?: Array<{ name: string; look: string; action?: string }>;
   /** [V1] 곁가지 생물 — 없으면 HIDDEN FRIEND 블록 미탑재(현행 동작). */
   critter?: string;
@@ -222,14 +223,36 @@ export type SceneSpecForPrompt = {
  * 샷만 바꾸라고 하면 모델이 "다른 장면"으로 이해해 화풍·인물 디자인까지 흔든다.
  * 설계: docs/superpowers/specs/2026-08-04-image-shot-system-design.md §5.4
  */
+/**
+ * [R4 2026-08-22] 카메라 거리 — **말이 아니라 숫자로 준다.**
+ *
+ * 릴스 파이프라인이 파일럿 넉 장을 태우고 얻은 결론이 그대로 우리 문제다:
+ * 「머리가 잘리지 않게」→ 모델이 카메라를 통째로 물려 얼굴이 사라졌고, 「얼굴을 크게」→ 정수리가
+ * 잘렸다. **「머리 폭 55~65% · 정수리 8% 선 · 턱 55% 선」으로 주자 한 번에 맞았다**
+ * (scripts/scene-prompt.py 실측 주석). 구도를 말로 고치면 매번 반대편으로 튄다.
+ *
+ * 그래서 «인물이 화면 높이의 몇 %를 차지하나»를 각 거리마다 못 박는다. 숫자가 없으면 같은
+ * «미디엄»이 쪽마다 다른 크기로 나오고, 15쪽이 한 장처럼 보인다(첫 판 실측).
+ */
 const SHOT_SENTENCE: Record<string, string> = {
-  establishing: "wide establishing shot from a distance — the setting is the subject; the character occupies roughly one fifth of the frame",
-  full: "full shot — the character's whole body is visible, mid-action",
-  medium: "medium shot from the waist up — face and hands both readable",
-  close: "close-up — the face (or the single object being held) fills much of the frame",
+  establishing: "wide establishing shot — the setting is the subject. The character stands about 20% of the frame height, placed off-centre; sky/ceiling and ground both visible, foreground objects overlapping the near edge to build depth",
+  full: "full shot — the whole body from head to feet fills about 70% of the frame height, mid-action, with a hand's width of room above the head and below the feet",
+  medium: "medium shot — framed from the waist up; the head is about 25% of the frame height and sits in the upper third, face and hands both clearly readable",
+  close: "close-up — the head is 55–65% of the frame width, the crown of the head sits on the 8% line and the chin on the 55% line, so the whole face reads at a glance and is never cropped",
   high: "high angle looking down — the character appears small and enclosed by the surroundings",
   low: "low angle looking up — the subject towers over the viewer",
-  object: "still-life close-up of the object alone — NO characters anywhere in the frame",
+  object: "still-life close-up of the object alone — the object fills about 60% of the frame, NO characters anywhere in the frame",
+};
+
+/**
+ * [R4] 각도 — 거리와 **다른 축**이다. 전에는 둘이 한 값에 섞여 있어(`shot: "low"`)
+ * «위기를 아래에서 올려다본다»를 쓰면 거리를 못 정했다. 각도를 따로 두면 클로즈업을
+ * 위에서 내려다보는 것 같은 조합이 가능해진다 — 시중 그림책이 관점을 만드는 방식이다
+ * (로우=크고 위협적, 하이=작고 위태롭게, 눈높이=대등).
+ */
+const ANGLE_SENTENCE: Record<string, string> = {
+  high: "Camera ABOVE, looking down on the scene — it makes the character look small and hemmed in by what is around them.",
+  low: "Camera BELOW eye level, looking up — it makes whatever fills the frame loom large over the reader.",
 };
 
 /**
@@ -563,14 +586,15 @@ Keep it gentle and small enough that the real scene is still the main subject.
 ================================`.trim();
 }
 
-export function buildCameraBlock(shot?: string): string {
+export function buildCameraBlock(shot?: string, angle?: string): string {
   const sentence = shot ? SHOT_SENTENCE[shot] : undefined;
-  if (!sentence) return "";
+  const angleLine = angle ? ANGLE_SENTENCE[angle] : undefined;
+  if (!sentence && !angleLine) return "";
   return `
 ================================
 CAMERA — THIS PAGE ONLY
 ================================
-${sentence}
+${[sentence, angleLine].filter(Boolean).join("\n")}
 The art style, character design, palette, and setting stay EXACTLY the same as other pages.
 Only the camera changes.
 ================================`.trim();
@@ -670,7 +694,7 @@ SILHOUETTE and POSTURE rather than facial detail. Do not zoom in to show the fac
     : `PAGE MOOD: ${spec.emotion} — make every listed character's expression unmistakable
 (picture-book exaggeration, never a neutral face). The main character's face must stay
 clearly visible and unobscured.`;
-  const cameraBlock = buildCameraBlock(spec.shot);
+  const cameraBlock = buildCameraBlock(spec.shot, spec.angle);
   const lightBlock = buildLightBlock(spec.page, spec.theme, spec.seed);
   const imaginationBlock = buildImaginationBlock(spec.page);
   const critterBlock = buildCritterBlock(spec.critter);

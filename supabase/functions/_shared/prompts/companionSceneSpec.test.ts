@@ -582,7 +582,8 @@ test("SHOT_BY_PAGE: 역할이 요구하는 거리 — 무대는 넓게, 마음�
     buildSceneSpecForPage(p, { beat: "b", emotion: "joyful", background: "시냇가", heroName: "별이" }).shot;
   assert.equal(shotAt(1), "establishing", "p1 무대 도착 = 세상을 먼저 보여준다");
   assert.equal(shotAt(8), "establishing", "p8 본 무대 = 새 장소를 다시 넓게");
-  assert.equal(shotAt(9), "low", "p9 위기 = 아래에서 올려다봐 위협을 크게");
+  // [R4 2026-08-22] 거리와 각도를 갈랐다 — 위기는 «가까이서 + 올려다보며»다(전에는 각도만 있어 거리 지시가 없었다).
+  assert.equal(shotAt(9), "close", "p9 위기 = 표정이 사건이다");
   assert.equal(shotAt(13), "close", "p13 회수 = 손끝과 물건");
   assert.equal(shotAt(15), "establishing", "p15 작별 = 저녁빛을 넓게");
 });
@@ -739,4 +740,42 @@ test("R3: isValidSceneSpec — 이름·외형이 빠진 조역은 기각한다",
   assert.equal(isValidSceneSpec({ ...base, extras: [{ name: "바둑이", look: "  " }] }), false);
   assert.equal(isValidSceneSpec({ ...base, extras: [{ look: "the neighbour's dog" }] }), false);
   assert.equal(isValidSceneSpec({ ...base, extras: "바둑이" }), false);
+});
+
+// ── [R4 2026-08-22] 카메라 — 거리·각도 분리와 리듬 금지 ──
+
+/**
+ * 편집장 판정 「그림 자체가 더 다이나믹해야 해」의 기계 가드.
+ * 같은 거리가 연속되면 두 쪽이 한 장처럼 보인다 — 첫 판에 full×2가 두 곳 있었다.
+ */
+test("R4: 15쪽에 같은 카메라 거리가 연속되지 않는다", () => {
+  const shots = Array.from({ length: 15 }, (_, i) =>
+    buildSceneSpecForPage(i + 1, { beat: "b", emotion: "joyful", background: "숲", heroName: "별이" }).shot);
+  const runs: string[] = [];
+  for (let i = 1; i < shots.length; i++) if (shots[i] && shots[i] === shots[i - 1]) runs.push(`p${i}·p${i + 1}=${shots[i]}`);
+  assert.deepEqual(runs, [], "연속 동일 거리");
+  assert.ok(new Set(shots).size >= 4, `거리 종류 ${new Set(shots).size} — 카메라가 한두 종이면 책이 정적이다`);
+});
+
+test("R4: 각도는 거리와 별개 축이고, 특별한 쪽에만 붙는다", () => {
+  const angleOf = (p: number) =>
+    buildSceneSpecForPage(p, { beat: "b", emotion: "joyful", background: "숲", heroName: "별이" }).angle;
+  assert.equal(angleOf(4), "high", "곤경은 내려다본다");
+  assert.equal(angleOf(9), "low", "위기는 올려다본다");
+  assert.equal(angleOf(11), "low", "절정은 올려다본다");
+  const withAngle = Array.from({ length: 15 }, (_, i) => angleOf(i + 1)).filter(Boolean);
+  assert.equal(withAngle.length, 3, "각도가 붙은 쪽이 늘면 특별함이 사라진다 — 늘릴 땐 이 수도 함께 고친다");
+  // 위기 쪽은 이제 거리와 각도를 **둘 다** 갖는다(전에는 각도만 있어 거리 지시가 없었다).
+  const p9 = buildSceneSpecForPage(9, { beat: "b", emotion: "surprised", background: "숲", heroName: "별이" });
+  assert.equal(p9.shot, "close");
+  assert.equal(p9.angle, "low");
+});
+
+test("R4: isValidSceneSpec — 허용 밖 각도는 기각한다", () => {
+  const base = {
+    version: 1, cast: [{ ref: "hero", name: "별이", expression: "joyful" }],
+    action: "장면", crowd: "none", emotion: "joyful",
+  };
+  assert.equal(isValidSceneSpec({ ...base, angle: "low" }), true);
+  assert.equal(isValidSceneSpec({ ...base, angle: "dutch" }), false);
 });

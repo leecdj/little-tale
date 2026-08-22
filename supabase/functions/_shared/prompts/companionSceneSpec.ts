@@ -27,6 +27,15 @@ export const SCENE_SHOTS: ReadonlySet<SceneShot> = new Set(SHOT_VALUES);
 /** 인물이 없는 샷 — cast 0이 **정상**인 유일한 경우. */
 export const OBJECT_SHOT: SceneShot = "object";
 
+/**
+ * [R4 2026-08-22] 각도는 거리와 **다른 축**이다. 전에는 `shot: "low"` 처럼 한 값에 섞여 있어
+ * «위기를 아래에서 올려다본다»를 고르는 순간 거리를 못 정했다(그래서 위기 쪽만 거리 지시가 없었다).
+ * 갈라 두면 «클로즈업을 위에서 내려다본다» 같은 조합이 생긴다 — 그림책이 관점을 만드는 방식이다.
+ */
+const ANGLE_VALUES = ["high", "low"] as const;
+export type SceneAngle = (typeof ANGLE_VALUES)[number];
+export const SCENE_ANGLES: ReadonlySet<SceneAngle> = new Set(ANGLE_VALUES);
+
 // [W1 2026-08-05] "nearby-group" 추가 — 산문이 부른 사람들이 **장면에 참여**하는 쪽이 있다.
 //   우정 s2 p11 "아이들이 이름을 크게 불러 줬지요"는 멀리 흐릿해선 안 된다.
 //   distant-few(먼 배경)와 다르다: 가까이 있고 반응하지만, 얼굴은 흐리게 두어 주인공을 안 가린다.
@@ -55,6 +64,8 @@ export type SceneSpec = {
    * `"object"`이면 cast가 비어야 한다 — 사물만 있는 장이다.
    */
   shot?: SceneShot;
+  /** [R4] 카메라 각도 — 거리(shot)와 독립. 없으면 눈높이(현행). */
+  angle?: SceneAngle;
   /**
    * [R3 2026-08-22] **산문이 이름을 부르는데 역할 표에는 없는 인물.**
    *
@@ -107,11 +118,13 @@ export function isValidSceneSpec(input: unknown): boolean {
     scenery?: unknown;
     props?: unknown;
     shot?: unknown;
+    angle?: unknown;
     prevAction?: unknown;
     extras?: unknown;
   };
   // [S3] shot이 유효한 값이어야 한다(있을 때만). 오타가 조용히 통과하면 CAMERA 블록이 안 실린다.
   if (s.shot !== undefined && !(typeof s.shot === "string" && SCENE_SHOTS.has(s.shot as SceneShot))) return false;
+  if (s.angle !== undefined && !(typeof s.angle === "string" && SCENE_ANGLES.has(s.angle as SceneAngle))) return false;
   // 사물샷은 **cast 0이 정상**이다. 그 외에는 여전히 0을 부정한 페이로드로 본다 —
   // "실수로 비었다"와 "인물이 없는 장면이다"를 구분해야 하므로 무조건 허용하지 않는다.
   const objectShot = s.shot === OBJECT_SHOT;
@@ -232,15 +245,25 @@ const SHOT_BY_PAGE: Partial<Record<number, SceneShot>> = {
   4: "close",        //  곤경 — 표정이 사건이다
   5: "medium",       //  결심·조력자 — 둘이 나란히
   6: "full",         //  이동 — 걸어가는 몸
-  7: "full",         //  걸림돌 — 넘어지고 버티는 몸
+  7: "close",        //  걸림돌 — 부딪히는 순간의 얼굴(p6 full과 연속 금지)
   8: "establishing", //  본 무대 — 새 장소를 다시 넓게
-  9: "low",          //  위기 — 아래에서 올려다봐 위협을 크게
+  9: "close",        //  위기 — 표정이 사건이다. 위협의 크기는 각도(low)가 만든다
   10: "medium",      //  착지 — 함께 버티는 거리
   11: "full",        //  절정 — 해내는 순간의 전신
-  12: "full",        //  축하 — 다 같이 뛴다
+  12: "medium",      //  축하 — 마주 보는 거리(p11 full과 연속 금지)
   13: "close",       //  회수 — 손끝과 물건, 되찾은 감정
   14: "medium",      //  되짚기 — 마주 보는 둘
   15: "establishing",//  작별 — 저녁빛을 넓게
+};
+
+/**
+ * [R4 2026-08-22] 쪽별 **각도**. 없는 쪽이 기본(눈높이)이다 — 전 쪽에 각도를 주면 특별함이 사라진다.
+ * 곤경은 위에서 내려다봐 작고 갇히게, 위기·절정은 아래에서 올려다봐 크고 압도적으로.
+ */
+const ANGLE_BY_PAGE: Partial<Record<number, SceneAngle>> = {
+  4: "high",  //  곤경 — 작고 갇힌 느낌
+  9: "low",   //  위기 — 위협을 크게
+  11: "low",  //  절정 — 해내는 순간을 크게
 };
 
 /**
@@ -448,6 +471,7 @@ export function buildSceneSpecForPage(page: number, opts: {
     crowd: crowdFor(page, opts.theme, opts.seed, opts.background),
     // 카메라 — 쪽 역할이 요구하는 거리. 미지정 쪽은 키를 생략해 현행 기본 샷을 유지한다.
     ...(SHOT_BY_PAGE[page] ? { shot: SHOT_BY_PAGE[page] } : {}),
+    ...(ANGLE_BY_PAGE[page] ? { angle: ANGLE_BY_PAGE[page] } : {}),
     emotion: opts.emotion,
     // 키 자체를 생략해 미저작 에피소드의 wire 페이로드를 현행과 동일하게 유지
     ...(opts.extras?.length ? { extras: opts.extras } : {}),

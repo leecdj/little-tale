@@ -427,7 +427,7 @@ test("원경은 얼굴 대신 실루엣으로 감정을 낸다 — 얼굴 지시
   const out = buildSceneBlock({ ...SHOT_BASE, shot: "establishing" });
   assert.match(out, /SILHOUETTE and POSTURE/);
   assert.doesNotMatch(out, /face must stay/, "원경에서 '얼굴이 또렷해야 한다'는 카메라 지시와 충돌한다");
-  assert.match(out, /one fifth of the frame/);
+  assert.match(out, /20% of the frame height/);
 });
 
 test("사물샷 — 인물 0명이 정상이고, 명단 참조 문구가 사라진다", () => {
@@ -683,4 +683,18 @@ test("buildSceneBlock: 조역이 있으면 별도 칸에 서고, 군중 금지�
   const q = buildPageImagePrompt(character, 9, "산문", undefined, undefined, { sceneSpec: noExtras });
   assert.doesNotMatch(q, /ALSO IN THIS SCENE/);
   assert.match(q, /beyond the SCENE CAST listed above/);
+});
+
+test("buildCameraBlock: 거리는 숫자로, 각도는 따로 실린다", () => {
+  const close = buildCameraBlock("close");
+  assert.match(close, /55–65% of the frame width/, "말이 아니라 숫자 — 릴스 파일럿 실측값");
+  assert.match(close, /8% line/);
+  assert.match(buildCameraBlock("medium"), /25% of the frame height/);
+  assert.match(buildCameraBlock("establishing"), /20% of the frame height/);
+  // 각도만 있어도 블록이 선다(거리 미지정 쪽 방어)
+  assert.match(buildCameraBlock(undefined, "low"), /Camera BELOW eye level/);
+  const both = buildCameraBlock("medium", "low");
+  assert.match(both, /25% of the frame height/);
+  assert.match(both, /Camera BELOW eye level/);
+  assert.equal(buildCameraBlock(undefined, undefined), "");
 });
