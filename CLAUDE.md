@@ -99,7 +99,7 @@ Sprint 1+2 산출물. 변경은 진단 + 영향 분석 + 별도 sprint 안에서
 ### 9. main 직접 커밋·본인 머지 금지 — 배포는 머지 후 §8.0 절차로
 - 코드변경 = 새 브랜치(트리비얼 예외만). 본인이 main 머지 금지. 한 브랜치 = 한 일.
 - 브랜치에서 `supabase functions deploy` 금지. **머지 후 배포는 WORKFLOW §8.0대로 AI가 수행**(pull → edge_deps → 배포 → 업로드 목록 확인 → 실측). 사용자 몫은 GitHub 머지 버튼 하나.
-- 푸시 전후 **PR 상태 확인**(`gh pr view --json state`) — 머지된 브랜치에 커밋 = 고아(6회 재발, DEV-LESSONS).
+- 푸시 전후 **PR 상태 확인**(`gh pr view --json state`) — 머지된 브랜치에 커밋 = 고아. **최다 재발 축**이고 실제 횟수는 여기 적지 않는다(드리프트) — 정본 = DEV-LESSONS M1.
 
 ---
 
