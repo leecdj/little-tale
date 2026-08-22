@@ -2092,7 +2092,16 @@ const FAM2_PATCH =
 const FAM2_LEAF = "the leaf — one broad bright-green leaf at the edge of the vegetable patch";
 const FAM2_SPRINKLER =
   "the sprinkler — a small round silver garden sprinkler spraying fan-shaped arcs of water";
-// 바구니는 두 분기 공용 개체(B 본선 · A p18 회수) — 같은 문자열로 분기 간 동일하게.
+/**
+ * [2026-08-22 편집장 지적] B분기 산문은 처음부터 **접시**다 — 「접시를 두 손으로 받았어요」
+ * 「덮개 밑에서 김이 모락모락」 「할아버지가 접시를 받아 들었어요」. 그런데 소품표는 바구니만 갖고
+ * 있어서 **본문에 없는 바구니가 그림마다 들어갔다.** 저작 게이트는 산문만 보므로 이 어긋남을 못 본다.
+ * A분기는 바구니가 맞으므로 상수를 나눈다.
+ */
+const FAM2_PLATE =
+  "the snack plate — a round white ceramic plate of warm snacks under a small woven cover, " +
+  "faint steam curling out from under the rim, carried level in both hands";
+// 바구니는 A 분기 개체(p18 회수) — B분기는 접시를 쓴다.
 const FAM2_BASKET =
   "the snack basket — a round woven wicker basket with a folded red-and-white checked cloth";
 const FAM2_BASKET_EMPTY = `${FAM2_BASKET} (empty, resting beside the vegetable patch)`;
@@ -2139,16 +2148,16 @@ const FAMILY_S2_B_COLS: EpisodeSceneColumns = {
   5: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS] },
   6: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS, FAM2_SWING] },
   // 새 p6(이동)·p7(걸림돌) — 열린 마당이 아니라 **이랑 사이**다(2026-08-22).
-  7: { scenery: FAM2_PATCH_ROW, props: [FAM2_BASKET, FAM2_SNACKS] },
-  8: { scenery: FAM2_PATCH_ROW, props: [FAM2_SPRINKLER, FAM2_BASKET, FAM2_PATCH] },
-  9: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  10: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  11: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  12: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  13: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  14: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  15: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
-  16: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_BASKET] },
+  7: { scenery: FAM2_PATCH_ROW, props: [FAM2_PLATE, FAM2_SNACKS] },
+  8: { scenery: FAM2_PATCH_ROW, props: [FAM2_SPRINKLER, FAM2_PLATE, FAM2_PATCH] },
+  9: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  10: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  11: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  12: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  13: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  14: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  15: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
+  16: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE, FAM2_PLATE] },
   17: { scenery: FAM2_LANE_DAY, props: [FAM2_GATE] },
   18: { scenery: FAM2_LANE_DUSK, props: [FAM2_CANDY] },
   19: { scenery: FAM2_YARD_DUSK, props: [FAM2_SWING, FAM2_PATCH] },

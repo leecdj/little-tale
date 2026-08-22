@@ -364,6 +364,51 @@ stand in the frame, or what fills the foreground.
 ================================`.trim();
 }
 
+/**
+ * 인물 배치 (2026-08-22 · 편집장 「5,6장이 그림이 똑같다」의 나머지 절반).
+ *
+ * ## 왜 무대만으로는 부족했나
+ * 무대를 갈라도(이랑 사이 vs 열린 마당) **「아이와 조력자가 나란히 정면으로 서 있다」** 는 배치가
+ * 그대로면 두 쪽이 여전히 닮는다. 실측: p5·p6은 배경이 달라진 뒤에도 인물 배치가 같아 비슷했다.
+ *
+ * ## 무엇을 적나
+ * 시중 그림책이 쓰는 축 그대로다 — **positioning(전경·중경·원경) · vectors(시선과 움직임의 방향) ·
+ * salience(무엇이 먼저 눈에 들어오나)**. 쪽 «역할»에 매달아 두면 48권 전부에 같은 리듬이 걸린다.
+ *
+ * 🔴 카메라와 싸우지 않게 쓴다 — 거리(shot)는 «얼마나 가까운가», 여기는 «누가 어디에 서는가»다.
+ * 🔴 조력자·조역이 없는 책도 있으므로 «있으면» 조로 적는다. 없는 인물을 부르면 모델이 만들어 낸다.
+ */
+const STAGING_BY_PAGE: Partial<Record<number, string>> = {
+  1: "Put something of this place in the NEAR foreground, overlapping the frame edge (a branch, a fence post, a pot). The character is small and off to one side, not centred — the place is the subject.",
+  2: "The main character is the closest thing to the camera and off-centre, caught mid-motion; the setting opens out behind them.",
+  3: "The thing being discovered sits LARGE in the near foreground; the character is behind it, leaning in toward it. Their eyes point at it, and that line leads the reader's eye too.",
+  4: "The trouble takes the middle of the frame and the character is small and low in it, hemmed in by what surrounds them.",
+  5: "The companion comes in from ONE SIDE at the frame edge and the main character turns toward them — do NOT line the two up side by side facing the camera.",
+  6: "Seen from behind or three-quarter as they travel AWAY into the depth of the picture; the path or track runs back into the distance and pulls the eye with it. Faces are mostly turned away.",
+  7: "The obstacle crosses the frame BETWEEN the camera and the characters, so the reader meets it first.",
+  8: "The new place fills the frame; the characters are small at one edge, just entering it.",
+  9: "Whatever threatens is NEAREST the camera and largest; the characters are further back and lower in the frame.",
+  10: "The characters gather close together on one side of the frame, and what they are dealing with sits on the other side — a gap of empty ground between them.",
+  11: "The main character is at the centre in the largest action of the whole book, arms and body at full stretch; anyone else is off to one side, watching.",
+  12: "Spread the characters across the frame at DIFFERENT distances — one nearest the camera mid-jump, another further back — never in a straight line.",
+  13: "The thing that was won or recovered is LARGE in the near foreground; the character is beyond it, looking at it.",
+  14: "The two face each other in profile, close, filling the middle of the frame; the setting goes soft behind them.",
+  15: "The whole place again from far off, the characters small and settled in it, the light low and long.",
+};
+
+export function buildStagingBlock(page?: number): string {
+  const sentence = page ? STAGING_BY_PAGE[page] : undefined;
+  if (!sentence) return "";
+  return `
+================================
+STAGING — WHERE THEY STAND IN THE FRAME
+================================
+${sentence}
+This is about placement and depth, not about the camera distance above — keep that as specified.
+Overlap near things in front of far things so the picture has depth.
+================================`.trim();
+}
+
 export function buildMomentBlock(page?: number): string {
   const sentence = page ? MOMENT_BY_PAGE[page] : undefined;
   if (!sentence) return "";
@@ -706,6 +751,7 @@ clearly visible and unobscured.`;
   const critterBlock = buildCritterBlock(spec.critter);
   const scaleBlock = buildScaleBlock(spec.page);
   const momentBlock = buildMomentBlock(spec.page);
+  const stagingBlock = buildStagingBlock(spec.page);
   const continuityBlock = buildContinuityBlock(spec.prevAction);
   const innerBlock = buildInnerVisionBlock(spec.theme, spec.seed, spec.branch, spec.page);
   // [S3] 사물샷 — 인물이 0명인 정상 장면. "명단의 모두를 그려라"가 성립하지 않으므로 블록을 갈아 끼운다.
@@ -730,7 +776,7 @@ ${crowdLine}
 SCENE ACTION: ${spec.action}
 ${spec.place ? `PLACE: ${spec.place}` : ""}
 ${fixedVisuals ? `${fixedVisuals}\n` : ""}${moodBlock}
-================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${momentBlock ? `\n\n${momentBlock}` : ""}${continuityBlock ? `\n\n${continuityBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
+================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${momentBlock ? `\n\n${momentBlock}` : ""}${stagingBlock ? `\n\n${stagingBlock}` : ""}${continuityBlock ? `\n\n${continuityBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
 }
 
 // ============================================================
