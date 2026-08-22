@@ -463,7 +463,7 @@ const Rail = ({ beat, step }: { beat: number; step: number }) => (
                  재마감과 동기. "여기 놀이 넷이 있다"는 메뉴판 신호를 배지가 맡는다.
                  흰 숫자는 done 배지가 이미 쓰던 조합이라 대비 조건도 같다). */}
           <span
-            className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums text-ink"
+            className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums text-hero-ink"
             style={{ backgroundColor: pieceColor(i) }}
           >
             {i + 1}

@@ -29,10 +29,11 @@ import { join } from 'node:path';
 
 /**
  * 이 수보다 많아지면 실패. 줄면 이 값을 내린다(올리지 않는다).
- * 150 = 2026-08-23 배치1 직후. 최초 전수는 156이었고 그중 `/_design` 갤러리 3건은
- * 아래 SKIP_FILE로 빠졌으며, F3(랜딩 차별점 카피)에서 2건을 갚았다.
+ * 149 = 2026-08-23 배치2 직후. 최초 전수는 156이었고 그중 `/_design` 갤러리 3건은
+ * 아래 SKIP_FILE로 빠졌으며, 배치1의 F3(랜딩 차별점 카피)에서 2건, 배치2의 F4
+ * (`SelectableTile` 타일 라벨 10px)에서 1건을 갚았다.
  */
-const BASELINE = 150;
+const BASELINE = 149;
 
 const ROOT = 'src';
 const SKIP_DIR = new Set(['_versions', 'node_modules']);

@@ -642,7 +642,12 @@ const HomePage = () => {
           {/* 제목-단계 간격 +30%(36/48→48/64px, 편집장 2026-08-06) */}
           <div className="text-center mb-12 sm:mb-16">
             {/* 부제 삭제(편집장 2026-08-06) — 단계 넷이 곧 설명이다. */}
-            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
+            {/* 🔴 `text-2xl sm:text-3xl` → `text-xl sm:text-2xl` [2026-08-23]. 이 h2 하나만
+                다른 일곱과 크기가 달랐다(모바일 24 vs 20 · 데스크탑 30 vs 24). 섹션 제목이
+                여덟 개인데 하나만 커지면 그건 위계가 아니라 예외다 — 읽는 사람은 "여기가
+                더 중요한가?"를 묻게 되는데 그럴 이유가 없다.
+                랜딩 활자 종수도 이것 때문에 모바일 6종·데스크탑 7종이었다. */}
+            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground">
               우리 아이가 동화책을 만드는 과정
             </h2>
           </div>
@@ -689,7 +694,9 @@ const HomePage = () => {
                   <div className="flex-1 sm:mt-6 sm:max-w-[15rem]">
                     <h3 className="text-base font-semibold text-foreground mb-2">{item.title}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                    <span className="inline-block mt-5 text-xs font-medium rounded-full bg-peach/20 text-foreground/70 px-3 py-1">
+                    {/* `/70` → `/80` [2026-08-23]. 피치 틴트 위 4.47:1로 AA 미달이었다(실측).
+                        `/80`은 5.89:1 — 알파 한 칸이 값을 두 배 가까이 움직인다. */}
+                    <span className="inline-block mt-5 text-xs font-medium rounded-full bg-peach/20 text-foreground/80 px-3 py-1">
                       {item.meta}
                     </span>
                   </div>
@@ -972,7 +979,10 @@ const HomePage = () => {
             ].map((faq, i) => (
               <details key={i} className="group bg-card rounded-xl border border-border/60 overflow-hidden">
                 <summary className="flex items-center justify-between gap-3 cursor-pointer list-none p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
-                  <h3 className="font-semibold text-foreground text-sm">{faq.q}</h3>
+                  {/* `text-sm`(14) → `text-base`(16) [2026-08-23]. h3가 18·16·14 세 크기로
+                      갈려 있었고 FAQ만 14였다 — 같은 레벨이 세 크기면 크기가 위계를 못 말한다.
+                      질문은 부모가 결제 직전에 훑는 줄이라 가장 작을 이유가 없다. */}
+                  <h3 className="font-semibold text-foreground text-base">{faq.q}</h3>
                   <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-open:rotate-180" />
                 </summary>
                 <p className="text-sm text-muted-foreground leading-relaxed px-4 sm:px-5 pb-4 sm:pb-5 -mt-1">{faq.a}</p>

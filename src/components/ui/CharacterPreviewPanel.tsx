@@ -92,7 +92,10 @@ export const CharacterPreviewPanel = ({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">내 주인공</span>
+          {/* `text-[11px]` → `text-xs`(12) [2026-08-23]. 이 킥커 하나 때문에 랜딩 첫
+              뷰포트의 활자가 한 종 더 있었다 — 11px는 12px와 눈으로 구별되지 않으면서
+              스케일만 늘린다. 임의값도 함께 갚는다. */}
+          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">내 주인공</span>
           <p className={cn(
             'truncate text-lg sm:text-xl font-bold leading-tight',
             name?.trim() ? 'text-foreground' : 'text-muted-foreground',

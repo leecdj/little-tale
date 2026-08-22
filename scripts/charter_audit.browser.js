@@ -42,11 +42,22 @@
   const hasText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
 
   // ── 법1 — 뷰포트 고유 font-size
+  //
+  // 판례 #4 (2026-08-23): **화면 최상위 1종(h1)은 본문 계수에서 분리한다.**
+  // re:feel 원문 규칙 6은 "18(제목)/14(본문)/12(메타) + 화면 최상위 1종"이다 — 상한 4는
+  // 애초에 *본문* 활자에 대한 것이고 페이지 헤드라인은 그 위에 얹히는 별개다.
+  // 우리 1차 이식이 이 분리를 빼먹어 h1이 있는 뷰포트(랜딩 히어로)를 항상 1종 손해 보게
+  // 계수했다. 그 상태로 4를 맞추려면 h1을 줄이거나 섹션 제목을 깎아야 하는데, 둘 다
+  // **숫자를 맞추려고 지면을 망치는** 짓이다(Goodhart). raw도 함께 산출해 감춰지지 않게 한다.
   const fontSizes = new Map();
+  const bodyFontSizes = new Map();
+  const h1s = new Set([...document.querySelectorAll('h1')]);
+  const inH1 = (el) => { let n = el; while (n) { if (h1s.has(n)) return true; n = n.parentElement; } return false; };
   vis.forEach((el) => {
     if (!hasText(el)) return;
     const fs = getComputedStyle(el).fontSize;
     fontSizes.set(fs, (fontSizes.get(fs) || 0) + 1);
+    if (!inH1(el)) bodyFontSizes.set(fs, (bodyFontSizes.get(fs) || 0) + 1);
   });
 
   // ── 법2 — 인터랙티브. 반복되는 같은 액션은 **종(kind)** 으로 센다.
@@ -175,8 +186,11 @@
     viewport: `${innerWidth}x${innerHeight}`,
     scope,
     law1: {
-      count: fontSizes.size,
-      sizes: [...fontSizes.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}x${n}`),
+      // 판정 대상 = 본문 계수(h1 제외, 판례 #4). raw는 연속성·감춤 방지용으로 함께 낸다.
+      count: bodyFontSizes.size,
+      sizes: [...bodyFontSizes.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}x${n}`),
+      rawCount: fontSizes.size,
+      rawSizes: [...fontSizes.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}x${n}`),
     },
     law2: {
       raw: interactive.length,
@@ -194,7 +208,7 @@
       worst: contrastFails.sort((a, b) => a.ratio - b.ratio).slice(0, 8),
     },
     verdict: {
-      law1: fontSizes.size <= 4 ? 'PASS' : 'FAIL',
+      law1: bodyFontSizes.size <= 4 ? 'PASS' : 'FAIL',
       law2: kinds.size <= 7 ? 'PASS' : 'FAIL',
       law3: offScaleRadii.size === 0 ? 'PASS' : 'FAIL',
       law4: nonScaleTotal === 0 ? 'PASS' : 'FAIL',
