@@ -212,13 +212,75 @@ const SHOT_BY_PAGE: Partial<Record<number, SceneShot>> = {
   15: "establishing",//  작별 — 저녁빛을 넓게
 };
 
-// 역할별 표정 규칙 (hero는 EMOTIONS[i] 그대로)
+/**
+ * 역할별 표정·동작 규칙 (hero는 EMOTIONS[i] 그대로 — 주인공은 SCENE ACTION 산문이 통째로 지시한다).
+ *
+ * ## 왜 조연에게도 쪽마다 적어 주나 (A 이식 2026-08-22)
+ * 릴스 파이프라인이 같은 사고를 먼저 겪었다 — 컷 프롬프트에 **감정의 주인**만 적고 같은 화면의
+ * 다른 배우(부모)에게는 한 글자도 안 적었더니, 지시가 없는 자리를 모델이 **기본값으로 채웠다**:
+ * 흐뭇하게 웃는 얼굴. 재고 5편 33컷 중 22컷이 그 상태였다(`brand/acting-map.json` `_why`).
+ * 우리도 같은 모양이었다 — 조력자는 9쪽에 나오는데 표정이 저작된 쪽은 p9·p10 둘뿐이었고
+ * 나머지 7쪽은 `"cheerful"` 상수였다. 걸림돌·절정·축하·되짚기가 전부 같은 웃는 얼굴로 나갔다.
+ *
+ * ## 무엇을 적고 무엇을 안 적나
+ * - **표정** = 그 쪽 역할이 조연에게 요구하는 얼굴. 낱말 하나가 아니라 짧은 구 — 낱말은
+ *   모델이 기본 얼굴로 되돌리는 여지를 남긴다.
+ * - **동작** = **어디에 있고 누구를 향하는가**만 적는다. «무엇을 하는가»는 SCENE ACTION(산문)이
+ *   이미 말한다. 여기서 구체 행위를 적으면 산문과 싸운다 — 특히 p10 해법은 카드에 따라
+ *   조력자가 하는 쪽도 있어서, 동작을 못 박으면 그 카드에서 그림이 거짓말을 한다.
+ *
+ * 🔴 **조력자는 사람일 수도 동물일 수도 있다**(가족 = 엄마·아빠·강아지·할머니 회전).
+ *    손·팔·어깨·턱 같은 사람 전용 신체 동작 금지 — 몸 전체와 시선으로만 적는다.
+ *
+ * 쪽 번호는 15장 역할 기준: 5 결심·조력자 · 6 이동 · 7 걸림돌 · 8 본무대 · 9 위기 · 10 착지
+ * · 11 절정 · 12 축하 · 13 회수 · 14 되짚기.
+ */
 const HELPEE_EXPRESSION_BY_PAGE: Record<number, string> = {
-  3: "sad", 4: "sad", 5: "hopeful", 6: "hopeful", 8: "worried",
-  9: "scared", 10: "relieved", 11: "joyful", 12: "joyful", 13: "peaceful",
+  3: "sad and stuck, eyes searching for help",
+  4: "sad, the trouble plain on the face",
+  5: "hopeful, watching the main character decide",
+  6: "hopeful, still waiting to be helped",
+  8: "worried, the trouble not over yet",
+  9: "scared, caught in the danger",
+  10: "relieved, the fear starting to leave the face",
+  11: "joyful, freed at last",
+  12: "joyful, celebrating with the others",
+  13: "peaceful, safe and settled",
 };
-// 조력자는 대체로 밝다(기본 cheerful). 위기에서 함께 놀라고, 착지에서 함께 버틴다.
-const HELPER_EXPRESSION_BY_PAGE: Record<number, string> = { 9: "surprised", 10: "determined" };
+/** 조연 동작 — 위치·방향만. 구체 행위는 SCENE ACTION이 말한다. */
+const HELPEE_ACTION_BY_PAGE: Record<number, string> = {
+  3: "is exactly where SCENE ACTION says, in the state it describes",
+  4: "the trouble in SCENE ACTION is happening to THIS character",
+  5: "stays where the trouble is, in view of the main character",
+  6: "stays in view, still needing help",
+  8: "is in this new place, still in trouble",
+  10: "is being helped, exactly as SCENE ACTION describes",
+  11: "is helped free, exactly as SCENE ACTION describes",
+  12: "celebrates beside the main character",
+  13: "is safe and close to the main character",
+};
+const HELPER_EXPRESSION_BY_PAGE: Record<number, string> = {
+  5: "attentive, eyes on the main character while listening to the problem",
+  6: "eager, looking ahead along the way",
+  7: "startled by the obstacle, body low and braced",
+  8: "curious, taking in the new place",
+  9: "alarmed, eyes wide at the danger",
+  10: "steady and determined, holding on beside the main character",
+  11: "breath held, eyes locked on what the main character is doing",
+  12: "beaming with joy, whole body bouncing",
+  14: "soft and proud, eyes meeting the main character's",
+};
+const HELPER_ACTION_BY_PAGE: Record<number, string> = {
+  5: "arrives at the main character's side and stays there",
+  6: "travels alongside the main character, half a step ahead",
+  7: "halts at the obstacle right beside the main character",
+  8: "stands at the main character's side, facing the new place",
+  9: "presses close to the main character, turned toward the danger",
+  10: "takes part in what SCENE ACTION describes, right beside the main character",
+  11: "stays close and watches — the main character is the one acting here",
+  12: "celebrates right beside the main character",
+  14: "faces the main character up close",
+};
 
 // ── 주체 잠금(SUBJECT LOCK) — 주객전도 방지 ──
 // 문제: SCENE ACTION은 산문이라 행위 주체가 문법으로만 표시된다. 주인공은 참조 초상이 붙어 가장
@@ -312,7 +374,12 @@ export function buildSceneSpecForPage(page: number, opts: {
 }): SceneSpec {
   const cast: SceneCastMember[] = [{ ref: "hero", name: opts.heroName, expression: opts.emotion }];
   if (opts.helperName && HELPER_PAGES.has(page)) {
-    cast.push({ ref: "helper", name: opts.helperName, expression: HELPER_EXPRESSION_BY_PAGE[page] ?? "cheerful" });
+    cast.push({
+      ref: "helper",
+      name: opts.helperName,
+      expression: HELPER_EXPRESSION_BY_PAGE[page] ?? "cheerful",
+      ...(HELPER_ACTION_BY_PAGE[page] ? { action: HELPER_ACTION_BY_PAGE[page] } : {}),
+    });
   }
   const helpeePages = opts.helpeePages?.length ? opts.helpeePages : HELPEE_PAGES_DEFAULT;
   if (opts.helpeeName && helpeePages.includes(page)) {
@@ -320,13 +387,16 @@ export function buildSceneSpecForPage(page: number, opts: {
       ref: "helpee",
       name: opts.helpeeName,
       expression: opts.helpeeExpressions?.[page] ?? HELPEE_EXPRESSION_BY_PAGE[page] ?? opts.emotion,
+      // 티저(p2)는 이 표에 없어 동작이 안 붙는다 — 표지 프롬프트 무회귀.
+      ...(HELPEE_ACTION_BY_PAGE[page] ? { action: HELPEE_ACTION_BY_PAGE[page] } : {}),
     });
   }
   // 주체 잠금 — 사건의 주체가 주인공이 아닌 페이지에서만, 그 멤버가 실제 cast에 있을 때만 단다.
+  // 위치 동작이 이미 붙어 있으면 **뒤에 잇는다** — 둘은 다른 것을 막는다(어디 있나 / 누구의 사건인가).
   const subject = SUBJECT_BY_PAGE[page];
   if (subject && subject !== "hero") {
     const member = cast.find((c) => c.ref === subject);
-    if (member) member.action = SUBJECT_LOCK_NOTE;
+    if (member) member.action = member.action ? `${member.action} — ${SUBJECT_LOCK_NOTE}` : SUBJECT_LOCK_NOTE;
   }
   return {
     version: 1,

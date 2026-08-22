@@ -1,7 +1,7 @@
 import test from "node:test";
 import { remapPages } from "../pageMap15.ts";
 import assert from "node:assert/strict";
-import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec, isNonVisualLine, SCENE_SHOTS, OBJECT_SHOT } from "./companionSceneSpec.ts";
+import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec, isNonVisualLine, SCENE_SHOTS, OBJECT_SHOT, SUBJECT_LOCK_NOTE } from "./companionSceneSpec.ts";
 import { renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "./companionGameState.ts";
 import { goalPairForSeed } from "./companionPalette.ts";
@@ -121,8 +121,59 @@ test("buildSceneSpecForPage: p9 위기 = hero+helper+helpee, 역할별 표정", 
     background: "놀이터", heroName: "별이", helperName: "강아지", helpeeName: "새 친구",
   });
   assert.deepEqual(s.cast.map((c) => c.ref), ["hero", "helper", "helpee"]);
-  assert.equal(s.cast.find((c) => c.ref === "helpee")!.expression, "scared");
-  assert.equal(s.cast.find((c) => c.ref === "helper")!.expression, "surprised");
+  assert.match(s.cast.find((c) => c.ref === "helpee")!.expression, /^scared/);
+  assert.match(s.cast.find((c) => c.ref === "helper")!.expression, /^alarmed/);
+  // p9 helpee는 위치 동작이 없다 — 주체 잠금만 실린다(파일럿 2026-07-18 수정 회귀 가드).
+  assert.equal(s.cast.find((c) => c.ref === "helpee")!.action, SUBJECT_LOCK_NOTE);
+});
+
+/**
+ * [A 이식 2026-08-22] **지시가 없는 배우 자리는 모델이 기본 얼굴로 채운다.**
+ * 조력자가 나오는 9쪽 중 7쪽이 `"cheerful"` 상수였고, 그래서 걸림돌·절정·축하가 전부
+ * 같은 웃는 얼굴로 나갔다. 그 자리가 다시 비면 이 테스트가 붉어진다.
+ */
+test("조력자: 등장하는 모든 쪽에 표정과 동작이 저작돼 있다 (기본값 잔존 0)", () => {
+  const HELPER_PAGES = [5, 6, 7, 8, 9, 10, 11, 12, 14];
+  const missing: string[] = [];
+  for (const page of HELPER_PAGES) {
+    const s = buildSceneSpecForPage(page, {
+      beat: "b", emotion: "excited", background: "숲", heroName: "별이", helperName: "강아지",
+    });
+    const helper = s.cast.find((c) => c.ref === "helper");
+    if (!helper) { missing.push(`p${page} 조력자 없음`); continue; }
+    if (helper.expression === "cheerful") missing.push(`p${page} 표정=기본값`);
+    if (helper.expression.split(" ").length < 3) missing.push(`p${page} 표정이 낱말 하나`);
+    if (!helper.action?.trim()) missing.push(`p${page} 동작 없음`);
+  }
+  assert.deepEqual(missing, []);
+});
+
+/** 🔴 조력자는 사람일 수도 동물일 수도 있다(엄마·아빠·강아지·할머니 회전) — 사람 전용 신체 금지. */
+test("조력자 지시에 사람 전용 신체 동작이 없다", () => {
+  const HUMAN_ONLY = /\b(hand|hands|arm|arms|shoulder|shoulders|finger|fingers|palm|jaw|knee|knees)\b/i;
+  const hits: string[] = [];
+  for (const page of [5, 6, 7, 8, 9, 10, 11, 12, 14]) {
+    const helper = buildSceneSpecForPage(page, {
+      beat: "b", emotion: "excited", background: "숲", heroName: "별이", helperName: "강아지",
+    }).cast.find((c) => c.ref === "helper")!;
+    for (const field of [helper.expression, helper.action ?? ""]) {
+      // "the main character's hands"는 주인공 몫이라 예외 — 조력자 신체를 가리킬 때만 잡는다.
+      const own = field.replace(/the main character's [a-z]+/gi, "");
+      if (HUMAN_ONLY.test(own)) hits.push(`p${page}: ${field}`);
+    }
+  }
+  assert.deepEqual(hits, []);
+});
+
+/** 티저(표지)는 p2 — 조연 동작 표에 p2가 없어야 표지 프롬프트가 안 바뀐다(무회귀). */
+test("티저 p2 helpee에는 동작이 안 붙는다", () => {
+  const s = buildSceneSpecForPage(2, {
+    beat: "b", emotion: "curious", background: "숲", heroName: "별이",
+    helpeeName: "무당벌레", helpeePages: [2], helpeeExpressions: { 2: "stuck" },
+  });
+  const helpee = s.cast.find((c) => c.ref === "helpee")!;
+  assert.equal(helpee.expression, "stuck");
+  assert.equal(helpee.action, undefined);
 });
 
 test("buildSceneSpecForPage: helpee 없는 goal → helpee 행 없음, helpeePages override 우선", () => {
@@ -349,12 +400,13 @@ test("buildSceneSpecForPage: 주체 잠금 — 위기(p9)는 helpee에게 사건
   const p11 = buildSceneSpecForPage(9, opts);
   const helpee = p11.cast.find((c) => c.ref === "helpee");
   const hero = p11.cast.find((c) => c.ref === "hero");
-  assert.ok(helpee?.action, "위기 쪽 helpee에 주체 잠금이 실려야 한다");
+  assert.equal(helpee?.action, SUBJECT_LOCK_NOTE, "위기 쪽 helpee에 주체 잠금이 실려야 한다");
   assert.equal(hero?.action, undefined, "주인공에는 잠금을 달지 않는다(사건 주체가 아님)");
 
-  // 다른 페이지는 잠금 없음 — 프롬프트 무변경(회귀 0)
+  // [A 이식 2026-08-22] 다른 페이지에도 이제 조연 **위치 동작**이 붙는다 — 다만 잠금은 위기 쪽뿐이다.
   const p13 = buildSceneSpecForPage(13, opts);
-  assert.ok(p13.cast.every((c) => c.action === undefined), "잠금 대상 아닌 페이지는 action 없음");
+  assert.ok(p13.cast.every((c) => !c.action?.includes(SUBJECT_LOCK_NOTE)), "잠금 대상 아닌 페이지엔 잠금 문구 없음");
+  assert.equal(p13.cast.find((c) => c.ref === "hero")?.action, undefined, "주인공은 SCENE ACTION이 지시한다");
 });
 
 test("buildSceneSpecForPage: 주체 잠금은 그 멤버가 실제 cast에 있을 때만 단다", () => {
@@ -363,7 +415,8 @@ test("buildSceneSpecForPage: 주체 잠금은 그 멤버가 실제 cast에 있�
     beat: "위기가 닥쳤다.", emotion: "surprised", background: "놀이터",
     heroName: "별이", helperName: "강아지",
   });
-  assert.ok(spec.cast.every((c) => c.action === undefined));
+  assert.ok(spec.cast.every((c) => !c.action?.includes(SUBJECT_LOCK_NOTE)), "helpee가 없으면 잠금도 없다");
+  assert.equal(spec.cast.find((c) => c.ref === "hero")?.action, undefined);
   assert.ok(isValidSceneSpec(spec));
 });
 
@@ -423,7 +476,7 @@ test("uncast 2차: helpee 표정 우선순위 — 팔레트 override > 프리셋
   assert.equal(o.cast.find((c) => c.ref === "helpee")!.expression, "sound asleep");
   // override 없으면 프리셋
   const p = buildSceneSpecForPage(9, { ...base, helpeePages: [9] });
-  assert.equal(p.cast.find((c) => c.ref === "helpee")!.expression, "scared");
+  assert.match(p.cast.find((c) => c.ref === "helpee")!.expression, /^scared/);
   // 프리셋도 없는 페이지(p7)는 페이지 무드
   const m = buildSceneSpecForPage(7, { ...base, helpeePages: [7] });
   assert.equal(m.cast.find((c) => c.ref === "helpee")!.expression, "joyful");
