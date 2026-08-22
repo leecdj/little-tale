@@ -203,6 +203,8 @@ export type SceneSpecForPrompt = {
   props?: string[];
   /** [S3] 카메라 — 없으면 CAMERA 블록 미탑재(현행 동작). */
   shot?: string;
+  angle?: string;
+  extras?: Array<{ name: string; look: string; action?: string }>;
   /** [V1] 곁가지 생물 — 없으면 HIDDEN FRIEND 블록 미탑재(현행 동작). */
   critter?: string;
   /** [G1] 내면 외화 조회용 — 없으면 블록 미탑재. */
@@ -221,14 +223,36 @@ export type SceneSpecForPrompt = {
  * 샷만 바꾸라고 하면 모델이 "다른 장면"으로 이해해 화풍·인물 디자인까지 흔든다.
  * 설계: docs/superpowers/specs/2026-08-04-image-shot-system-design.md §5.4
  */
+/**
+ * [R4 2026-08-22] 카메라 거리 — **말이 아니라 숫자로 준다.**
+ *
+ * 릴스 파이프라인이 파일럿 넉 장을 태우고 얻은 결론이 그대로 우리 문제다:
+ * 「머리가 잘리지 않게」→ 모델이 카메라를 통째로 물려 얼굴이 사라졌고, 「얼굴을 크게」→ 정수리가
+ * 잘렸다. **「머리 폭 55~65% · 정수리 8% 선 · 턱 55% 선」으로 주자 한 번에 맞았다**
+ * (scripts/scene-prompt.py 실측 주석). 구도를 말로 고치면 매번 반대편으로 튄다.
+ *
+ * 그래서 «인물이 화면 높이의 몇 %를 차지하나»를 각 거리마다 못 박는다. 숫자가 없으면 같은
+ * «미디엄»이 쪽마다 다른 크기로 나오고, 15쪽이 한 장처럼 보인다(첫 판 실측).
+ */
 const SHOT_SENTENCE: Record<string, string> = {
-  establishing: "wide establishing shot from a distance — the setting is the subject; the character occupies roughly one fifth of the frame",
-  full: "full shot — the character's whole body is visible, mid-action",
-  medium: "medium shot from the waist up — face and hands both readable",
-  close: "close-up — the face (or the single object being held) fills much of the frame",
+  establishing: "wide establishing shot — the setting is the subject. The character stands about 20% of the frame height, placed off-centre; sky/ceiling and ground both visible, foreground objects overlapping the near edge to build depth",
+  full: "full shot — the whole body from head to feet fills about 70% of the frame height, mid-action, with a hand's width of room above the head and below the feet",
+  medium: "medium shot — framed from the waist up; the head is about 25% of the frame height and sits in the upper third, face and hands both clearly readable",
+  close: "close-up — the head is 55–65% of the frame width, the crown of the head sits on the 8% line and the chin on the 55% line, so the whole face reads at a glance and is never cropped",
   high: "high angle looking down — the character appears small and enclosed by the surroundings",
   low: "low angle looking up — the subject towers over the viewer",
-  object: "still-life close-up of the object alone — NO characters anywhere in the frame",
+  object: "still-life close-up of the object alone — the object fills about 60% of the frame, NO characters anywhere in the frame",
+};
+
+/**
+ * [R4] 각도 — 거리와 **다른 축**이다. 전에는 둘이 한 값에 섞여 있어(`shot: "low"`)
+ * «위기를 아래에서 올려다본다»를 쓰면 거리를 못 정했다. 각도를 따로 두면 클로즈업을
+ * 위에서 내려다보는 것 같은 조합이 가능해진다 — 시중 그림책이 관점을 만드는 방식이다
+ * (로우=크고 위협적, 하이=작고 위태롭게, 눈높이=대등).
+ */
+const ANGLE_SENTENCE: Record<string, string> = {
+  high: "Camera ABOVE, looking down on the scene — it makes the character look small and hemmed in by what is around them.",
+  low: "Camera BELOW eye level, looking up — it makes whatever fills the frame loom large over the reader.",
 };
 
 /**
@@ -306,6 +330,39 @@ const MOMENT_BY_PAGE: Partial<Record<number, string>> = {
   9: "Draw the PEAK of the danger — it is happening right now, at its worst. Nobody is safe yet and nothing is resolved in this frame.",
   11: "Draw the INSTANT it works — the effort is still in motion, bodies still mid-action. Not the calm celebration that follows.",
 };
+
+/**
+ * 이 쪽에서 «새로 들어온 것» (R2 이식 2026-08-22).
+ *
+ * ## 왜
+ * 편집장 실지적 — 「1,2 그림이 비슷하니까. 2에서는 부엌 창 목소리가 들렸다니까 부엌도 보여주고
+ * 그런 식으로 dynamic하게 해야지」. 실제로 p2 본문은 «부엌 창에서 목소리»인데 그림엔 부엌이 없다.
+ * 원인은 프롬프트가 **앞 쪽을 모른다**는 것이다 — 쪽마다 독립 생성이라 «앞과 무엇이 달라졌나»를
+ * 판단할 근거가 아예 없고, 그래서 같은 무대·같은 배치가 반복된다.
+ *
+ * 시중 그림책 작법에서 넘김(page turn)은 «새 정보가 오는 자리»다. 앞 쪽 본문을 함께 주고
+ * **이 쪽이 처음 들여온 것을 화면에 세우라**고 못 박는다.
+ *
+ * 🔴 소리·목소리는 우리 파이프라인이 장면 텍스트에서 **지우는** 정보다(글자로 그려지는 사고 때문).
+ *    그래서 «소리가 나면 그 출처를 화면에 세우라»를 여기서 따로 말해 준다 — 창·문·그 생물이
+ *    보이면 소리가 그림이 된다.
+ */
+export function buildContinuityBlock(prevAction?: string): string {
+  const prev = prevAction?.trim();
+  if (!prev) return "";
+  return `
+================================
+WHAT IS NEW ON THIS PAGE
+================================
+The page before this one showed: ${prev}
+Draw what is NEW here. Whatever THIS page's SCENE ACTION names that the previous page did not
+have — a new place, a new object, a new character, a new position — MUST be visible in the frame.
+If the text names a sound, a voice, or a call, show its SOURCE in the frame (the window it comes
+from, the door, the creature that made it). Never leave the source out of view.
+Do not repeat the previous page's composition: change what the camera sees, where the characters
+stand in the frame, or what fills the foreground.
+================================`.trim();
+}
 
 export function buildMomentBlock(page?: number): string {
   const sentence = page ? MOMENT_BY_PAGE[page] : undefined;
@@ -529,14 +586,15 @@ Keep it gentle and small enough that the real scene is still the main subject.
 ================================`.trim();
 }
 
-export function buildCameraBlock(shot?: string): string {
+export function buildCameraBlock(shot?: string, angle?: string): string {
   const sentence = shot ? SHOT_SENTENCE[shot] : undefined;
-  if (!sentence) return "";
+  const angleLine = angle ? ANGLE_SENTENCE[angle] : undefined;
+  if (!sentence && !angleLine) return "";
   return `
 ================================
 CAMERA — THIS PAGE ONLY
 ================================
-${sentence}
+${[sentence, angleLine].filter(Boolean).join("\n")}
 The art style, character design, palette, and setting stay EXACTLY the same as other pages.
 Only the camera changes.
 ================================`.trim();
@@ -569,6 +627,22 @@ export function buildSceneBlock(
   // [파일럿 2026-07-18] crowd=none 위반 4건(A권 p5는 배경에 동물 5마리) — 한 줄 금지로는 약했다.
   // 놀이터·교실 같은 장소 단어가 "붐비는 배경"이라는 시각적 상투를 강하게 부르므로,
   // 텅 빈 배경이 **의도**임을 명시하고 위반 예시를 열거해 못 박는다(NO_TEXT 블록과 같은 강도).
+  // [R3 2026-08-22] 산문이 부르는 조역 — 캐스트 밖이지만 **그려야 하는** 인물.
+  //   이 목록이 있으면 아래 군중 금지의 «명단 밖 인물 금지»에서 면제된다.
+  const extras = (spec.extras ?? []).filter((e) => e?.name?.trim() && e?.look?.trim());
+  const extrasBlock = extras.length
+    ? `
+================================
+ALSO IN THIS SCENE — NAMED BY THE STORY (no reference portrait)
+================================
+The story text names these characters on this page. They are NOT background extras:
+draw them, doing what SCENE ACTION says they do.
+${extras.map((e, i) => `${i + 1}. ${e.name} — ${e.look.trim()}${e.action?.trim() ? ` — ${e.action.trim()}` : ""}`).join("\n")}
+No portrait is attached for them: build them from the description above and keep that design.
+Keep them clearly DIFFERENT from the SCENE CAST above — different size, colour, and markings —
+even when they are the same kind of creature.
+================================`.trim()
+    : "";
   const crowdLine =
     spec.cast.length === 0
       ? `BACKGROUND CROWD: NONE — no people, animals, or figures anywhere in the frame,
@@ -583,8 +657,8 @@ Keep their faces soft and unfocused, and never let them overlap or hide the list
 They are extras, not characters: no one in this group gets a detailed face or a name.`
       : spec.crowd === "distant-few"
       ? "BACKGROUND CROWD: a few tiny, blurred figures far in the distance are allowed — no faces, no focus."
-      : `BACKGROUND CROWD: NONE — beyond the SCENE CAST listed above, NO additional characters anywhere.
-"Additional" means anyone NOT on that numbered list. Every character ON the list must still be drawn.
+      : `BACKGROUND CROWD: NONE — beyond the SCENE CAST${extras.length ? " and the ALSO IN THIS SCENE list" : ""} listed above, NO additional characters anywhere.
+"Additional" means anyone NOT on ${extras.length ? "those lists" : "that numbered list"}. Every character ON ${extras.length ? "them" : "the list"} must still be drawn.
 The setting is otherwise EMPTY. This emptiness is INTENTIONAL and required by the story —
 do NOT populate it to make the place look busy or lively.
 This excludes: background children, other animals, bystanders, silhouettes, blurred figures,
@@ -620,12 +694,13 @@ SILHOUETTE and POSTURE rather than facial detail. Do not zoom in to show the fac
     : `PAGE MOOD: ${spec.emotion} — make every listed character's expression unmistakable
 (picture-book exaggeration, never a neutral face). The main character's face must stay
 clearly visible and unobscured.`;
-  const cameraBlock = buildCameraBlock(spec.shot);
+  const cameraBlock = buildCameraBlock(spec.shot, spec.angle);
   const lightBlock = buildLightBlock(spec.page, spec.theme, spec.seed);
   const imaginationBlock = buildImaginationBlock(spec.page);
   const critterBlock = buildCritterBlock(spec.critter);
   const scaleBlock = buildScaleBlock(spec.page);
   const momentBlock = buildMomentBlock(spec.page);
+  const continuityBlock = buildContinuityBlock(spec.prevAction);
   const innerBlock = buildInnerVisionBlock(spec.theme, spec.seed, spec.branch, spec.page);
   // [S3] 사물샷 — 인물이 0명인 정상 장면. "명단의 모두를 그려라"가 성립하지 않으므로 블록을 갈아 끼운다.
   const castBlock = spec.cast.length === 0
@@ -643,13 +718,13 @@ Equally: do NOT omit anyone on this list — every numbered character MUST be vi
 ${lines.join("\n")}${subjectLock}`;
 
   return `
-${castBlock}
+${castBlock}${extrasBlock ? `\n${extrasBlock}` : ""}
 ${crowdLine}
 
 SCENE ACTION: ${spec.action}
 ${spec.place ? `PLACE: ${spec.place}` : ""}
 ${fixedVisuals ? `${fixedVisuals}\n` : ""}${moodBlock}
-================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${momentBlock ? `\n\n${momentBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
+================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${momentBlock ? `\n\n${momentBlock}` : ""}${continuityBlock ? `\n\n${continuityBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
 }
 
 // ============================================================

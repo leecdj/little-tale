@@ -582,7 +582,8 @@ test("SHOT_BY_PAGE: 역할이 요구하는 거리 — 무대는 넓게, 마음�
     buildSceneSpecForPage(p, { beat: "b", emotion: "joyful", background: "시냇가", heroName: "별이" }).shot;
   assert.equal(shotAt(1), "establishing", "p1 무대 도착 = 세상을 먼저 보여준다");
   assert.equal(shotAt(8), "establishing", "p8 본 무대 = 새 장소를 다시 넓게");
-  assert.equal(shotAt(9), "low", "p9 위기 = 아래에서 올려다봐 위협을 크게");
+  // [R4 2026-08-22] 거리와 각도를 갈랐다 — 위기는 «가까이서 + 올려다보며»다(전에는 각도만 있어 거리 지시가 없었다).
+  assert.equal(shotAt(9), "close", "p9 위기 = 표정이 사건이다");
   assert.equal(shotAt(13), "close", "p13 회수 = 손끝과 물건");
   assert.equal(shotAt(15), "establishing", "p15 작별 = 저녁빛을 넓게");
 });
@@ -649,4 +650,132 @@ test("W2 — 공공장소는 배경에 사람이 산다, 집·야생은 그대�
   assert.equal(at("family", 0, 3, "거실 소파"), "none", "집은 비어 있다");
   assert.equal(at("nature", 0, 3, "시냇가"), "none", "야생도");
   assert.equal(at("magic", 0, 3, "마법 숲"), "none");
+});
+
+// ── [R1·R2 2026-08-22] 주인공 얼굴 지시 · 앞 쪽 대비 ──
+
+/**
+ * 편집장 판정 「표정도 다 너무 비슷하네」의 기계 가드.
+ * 감정 낱말(brave·content·proud)은 얼굴 근육을 지시하지 않아 모델이 전부 웃는 얼굴로 수렴시킨다.
+ * 캐스트 줄은 **구(句)** 여야 하고, 감정 낱말은 PAGE MOOD 쪽에 그대로 남아 있어야 한다(둘은 다른 층).
+ */
+test("R1: 저작 책의 주인공 표정은 15쪽 모두 얼굴 지시다 — 낱말 잔존 0", () => {
+  const ol = buildBook("family", 2, 1).outline20 as Array<{
+    page: number; emotion?: string; sceneSpec?: { cast?: Array<{ ref: string; expression: string }>; emotion?: string };
+  }>;
+  const bad: string[] = [];
+  for (const o of ol) {
+    const hero = o.sceneSpec?.cast?.find((c) => c.ref === "hero");
+    if (!hero) { bad.push(`p${o.page} hero 없음`); continue; }
+    if (hero.expression.split(/[\s,]+/).length < 4) bad.push(`p${o.page} 표정이 낱말급: ${hero.expression}`);
+    // 감정 낱말은 무드 층에 그대로 — 아웃라인 표·TTS가 이 낱말을 쓴다.
+    if (!o.sceneSpec?.emotion || o.sceneSpec.emotion.includes(" ")) bad.push(`p${o.page} emotion이 낱말이 아니다`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("R2: 앞 쪽 본문이 실려 온다 — p1은 없고 p2~p15는 앞 쪽과 같다", () => {
+  const ol = buildBook("family", 2, 1).outline20 as Array<{
+    page: number; storyText?: string; sceneSpec?: { prevAction?: string; action?: string };
+  }>;
+  assert.equal(ol[0].sceneSpec?.prevAction, undefined, "p1엔 앞 쪽이 없다");
+  const bad: string[] = [];
+  for (let i = 1; i < ol.length; i++) {
+    const prev = ol[i].sceneSpec?.prevAction;
+    if (!prev?.trim()) { bad.push(`p${ol[i].page} prevAction 없음`); continue; }
+    // 앞 쪽의 장면 텍스트와 같아야 한다(둘 다 sceneSafe를 통과한 값).
+    if (prev !== ol[i - 1].sceneSpec?.action) bad.push(`p${ol[i].page} prevAction ≠ 앞 쪽 action`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("R2: 티저(p2 단독 조립)에는 앞 쪽이 없다 — 표지 프롬프트 무회귀", () => {
+  const s = buildSceneSpecForPage(2, {
+    beat: "b", emotion: "curious", background: "숲", heroName: "별이",
+  });
+  assert.equal(s.prevAction, undefined);
+  assert.equal(s.cast.find((c) => c.ref === "hero")!.expression, "curious", "heroFace 미전달 시 감정 낱말로 폴백");
+});
+
+test("R2: prevAction도 sceneSafe를 통과한다 — 대사·소리가 그대로 실리지 않는다", () => {
+  const s = buildSceneSpecForPage(5, {
+    beat: "b", emotion: "excited", background: "숲", heroName: "별이",
+    prevAction: `"조심해!"\n끼익끼익.\n별이가 언덕을 올랐어요.`,
+  });
+  assert.equal(s.prevAction, "별이가 언덕을 올랐어요.");
+});
+
+// ── [R3 2026-08-22] 산문이 부르는 조역 ──
+
+/**
+ * 편집장 실지적 — p9 본문은 «옆집 강아지 바둑이»가 뛰어오르는 장면인데 캐스트엔 없어서
+ * «다른 동물 금지»가 그리지 말라고 명령하고 있었다. 그 자리가 다시 비면 이 테스트가 붉어진다.
+ */
+test("R3: 가족 s2B — 산문이 부르는 조역이 그 쪽 spec에 실린다", () => {
+  const ol = buildBook("family", 2, 1).outline20 as Array<{
+    page: number; sceneSpec?: { extras?: Array<{ name: string; look: string; action?: string }> };
+  }>;
+  const byPage = new Map(ol.map((o) => [o.page, o.sceneSpec?.extras ?? []]));
+  assert.deepEqual(byPage.get(9)!.map((e) => e.name), ["바둑이"], "위기 쪽에 바둑이가 서야 한다");
+  assert.deepEqual(byPage.get(10)!.map((e) => e.name), ["바둑이"]);
+  assert.deepEqual(byPage.get(12)!.map((e) => e.name), ["옆집 할아버지"]);
+  // 회상으로만 불리는 쪽(p13 «바둑이를 만났던 대문»)은 등재하지 않는다 — 화면에 없다.
+  assert.deepEqual(byPage.get(13), []);
+  for (const e of [...byPage.get(9)!, ...byPage.get(12)!]) {
+    assert.ok(e.look.trim().length > 20, `${e.name}: 외형 한 줄이 있어야 초상 없이 그린다`);
+  }
+});
+
+test("R3: 조역 미저작 책은 extras 키 자체가 없다 — 프롬프트 무변경", () => {
+  const ol = buildBook("family", 0, 0).outline20 as Array<{ sceneSpec?: Record<string, unknown> }>;
+  assert.ok(ol.every((o) => !("extras" in (o.sceneSpec ?? {}))));
+});
+
+test("R3: isValidSceneSpec — 이름·외형이 빠진 조역은 기각한다", () => {
+  const base = {
+    version: 1, cast: [{ ref: "hero", name: "별이", expression: "joyful" }],
+    action: "장면", crowd: "none", emotion: "joyful",
+  };
+  assert.equal(isValidSceneSpec({ ...base, extras: [{ name: "바둑이", look: "the neighbour's dog" }] }), true);
+  assert.equal(isValidSceneSpec({ ...base, extras: [{ name: "바둑이", look: "  " }] }), false);
+  assert.equal(isValidSceneSpec({ ...base, extras: [{ look: "the neighbour's dog" }] }), false);
+  assert.equal(isValidSceneSpec({ ...base, extras: "바둑이" }), false);
+});
+
+// ── [R4 2026-08-22] 카메라 — 거리·각도 분리와 리듬 금지 ──
+
+/**
+ * 편집장 판정 「그림 자체가 더 다이나믹해야 해」의 기계 가드.
+ * 같은 거리가 연속되면 두 쪽이 한 장처럼 보인다 — 첫 판에 full×2가 두 곳 있었다.
+ */
+test("R4: 15쪽에 같은 카메라 거리가 연속되지 않는다", () => {
+  const shots = Array.from({ length: 15 }, (_, i) =>
+    buildSceneSpecForPage(i + 1, { beat: "b", emotion: "joyful", background: "숲", heroName: "별이" }).shot);
+  const runs: string[] = [];
+  for (let i = 1; i < shots.length; i++) if (shots[i] && shots[i] === shots[i - 1]) runs.push(`p${i}·p${i + 1}=${shots[i]}`);
+  assert.deepEqual(runs, [], "연속 동일 거리");
+  assert.ok(new Set(shots).size >= 4, `거리 종류 ${new Set(shots).size} — 카메라가 한두 종이면 책이 정적이다`);
+});
+
+test("R4: 각도는 거리와 별개 축이고, 특별한 쪽에만 붙는다", () => {
+  const angleOf = (p: number) =>
+    buildSceneSpecForPage(p, { beat: "b", emotion: "joyful", background: "숲", heroName: "별이" }).angle;
+  assert.equal(angleOf(4), "high", "곤경은 내려다본다");
+  assert.equal(angleOf(9), "low", "위기는 올려다본다");
+  assert.equal(angleOf(11), "low", "절정은 올려다본다");
+  const withAngle = Array.from({ length: 15 }, (_, i) => angleOf(i + 1)).filter(Boolean);
+  assert.equal(withAngle.length, 3, "각도가 붙은 쪽이 늘면 특별함이 사라진다 — 늘릴 땐 이 수도 함께 고친다");
+  // 위기 쪽은 이제 거리와 각도를 **둘 다** 갖는다(전에는 각도만 있어 거리 지시가 없었다).
+  const p9 = buildSceneSpecForPage(9, { beat: "b", emotion: "surprised", background: "숲", heroName: "별이" });
+  assert.equal(p9.shot, "close");
+  assert.equal(p9.angle, "low");
+});
+
+test("R4: isValidSceneSpec — 허용 밖 각도는 기각한다", () => {
+  const base = {
+    version: 1, cast: [{ ref: "hero", name: "별이", expression: "joyful" }],
+    action: "장면", crowd: "none", emotion: "joyful",
+  };
+  assert.equal(isValidSceneSpec({ ...base, angle: "low" }), true);
+  assert.equal(isValidSceneSpec({ ...base, angle: "dutch" }), false);
 });

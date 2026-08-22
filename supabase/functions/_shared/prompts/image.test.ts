@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock, buildMomentBlock } from "./image.ts";
+import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock, buildMomentBlock, buildContinuityBlock } from "./image.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
 import type { ImageStoryBible } from "../types.ts";
 
@@ -427,7 +427,7 @@ test("원경은 얼굴 대신 실루엣으로 감정을 낸다 — 얼굴 지시
   const out = buildSceneBlock({ ...SHOT_BASE, shot: "establishing" });
   assert.match(out, /SILHOUETTE and POSTURE/);
   assert.doesNotMatch(out, /face must stay/, "원경에서 '얼굴이 또렷해야 한다'는 카메라 지시와 충돌한다");
-  assert.match(out, /one fifth of the frame/);
+  assert.match(out, /20% of the frame height/);
 });
 
 test("사물샷 — 인물 0명이 정상이고, 명단 참조 문구가 사라진다", () => {
@@ -635,4 +635,66 @@ test("buildPageImagePrompt: 위기 쪽 프롬프트에 순간 지시가 실린�
   assert.match(p9, /presses close to the main character/, "조력자 동작이 프롬프트에 실린다");
   const p13 = buildPageImagePrompt(character, 13, "산문", undefined, undefined, { sceneSpec: spec });
   assert.doesNotMatch(p13, /WHICH INSTANT OF THIS PAGE/, "회수 쪽엔 순간 블록 없음");
+});
+
+// ── [R2 2026-08-22] 이 쪽의 새 것 ──
+test("buildContinuityBlock: 앞 쪽이 있을 때만 방출된다", () => {
+  assert.equal(buildContinuityBlock(undefined), "");
+  assert.equal(buildContinuityBlock("   "), "");
+  const b = buildContinuityBlock("별이가 그네를 타며 놀았어요.");
+  assert.match(b, /WHAT IS NEW ON THIS PAGE/);
+  assert.match(b, /별이가 그네를 타며 놀았어요\./);
+  assert.match(b, /show its SOURCE in the frame/, "소리·목소리의 출처를 세우라는 줄");
+});
+
+test("buildPageImagePrompt: 앞 쪽 본문이 실리면 «새 것» 지시가 프롬프트에 들어간다", () => {
+  const spec = {
+    cast: [{ ref: "hero", name: "별이", expression: "eyes squeezed into happy crescents, mouth wide open mid-laugh" }],
+    action: "그때 부엌 창에서 목소리가 들렸어요.", place: "마당 그네", crowd: "none", emotion: "joyful",
+    prevAction: "별이는 그네를 타며 흔들흔들 놀았어요.",
+  };
+  const p = buildPageImagePrompt(character, 2, "산문", undefined, undefined, { sceneSpec: spec });
+  assert.match(p, /The page before this one showed: 별이는 그네를 타며/);
+  assert.match(p, /Do not repeat the previous page's composition/);
+  // prevAction이 없으면 블록도 없다 — p1·티저 무회귀
+  const { prevAction: _drop, ...noPrev } = spec;
+  assert.doesNotMatch(buildPageImagePrompt(character, 1, "산문", undefined, undefined, { sceneSpec: noPrev }),
+    /WHAT IS NEW ON THIS PAGE/);
+});
+
+test("buildSceneBlock: 조역이 있으면 별도 칸에 서고, 군중 금지에서 면제된다", () => {
+  const spec = {
+    cast: [
+      { ref: "hero", name: "별이", expression: "eyes round and wide, mouth open in a gasp" },
+      { ref: "helper", name: "강아지", expression: "alarmed, eyes wide at the danger" },
+    ],
+    action: "옆집 강아지 바둑이가 달려 나왔어요.", place: "마당 그네", crowd: "none", emotion: "surprised",
+    extras: [{ name: "바둑이", look: "the neighbour's dog — brown-and-white patches, blue collar", action: "jumps up at the plate" }],
+  };
+  const p = buildPageImagePrompt(character, 9, "산문", undefined, undefined, { sceneSpec: spec });
+  assert.match(p, /ALSO IN THIS SCENE — NAMED BY THE STORY/);
+  assert.match(p, /바둑이 — the neighbour's dog/);
+  assert.match(p, /jumps up at the plate/);
+  // 군중 금지가 조역까지 금지하면 안 된다 — 그 문장이 두 목록을 함께 가리켜야 한다.
+  assert.match(p, /beyond the SCENE CAST and the ALSO IN THIS SCENE list/);
+  assert.match(p, /clearly DIFFERENT from the SCENE CAST/, "같은 종일 때 혼동을 막는 줄");
+  // 조역이 없으면 블록도 없고 군중 금지 문구도 원래대로다(무회귀).
+  const { extras: _drop, ...noExtras } = spec;
+  const q = buildPageImagePrompt(character, 9, "산문", undefined, undefined, { sceneSpec: noExtras });
+  assert.doesNotMatch(q, /ALSO IN THIS SCENE/);
+  assert.match(q, /beyond the SCENE CAST listed above/);
+});
+
+test("buildCameraBlock: 거리는 숫자로, 각도는 따로 실린다", () => {
+  const close = buildCameraBlock("close");
+  assert.match(close, /55–65% of the frame width/, "말이 아니라 숫자 — 릴스 파일럿 실측값");
+  assert.match(close, /8% line/);
+  assert.match(buildCameraBlock("medium"), /25% of the frame height/);
+  assert.match(buildCameraBlock("establishing"), /20% of the frame height/);
+  // 각도만 있어도 블록이 선다(거리 미지정 쪽 방어)
+  assert.match(buildCameraBlock(undefined, "low"), /Camera BELOW eye level/);
+  const both = buildCameraBlock("medium", "low");
+  assert.match(both, /25% of the frame height/);
+  assert.match(both, /Camera BELOW eye level/);
+  assert.equal(buildCameraBlock(undefined, undefined), "");
 });
