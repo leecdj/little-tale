@@ -13,6 +13,7 @@
  *   node scripts/pilot_scene_spec_render.ts [theme=friendship] [seed=0] [A|B] [animal|human] [styleIdx=0]
  *   --no-spec  : SceneSpec 미전달(폴백 경로) — A/B 대조군용
  *   --pages=1,4,9,11,17 : 일부 페이지만 렌더(비용 절약)
+ *   PILOT_REUSE_PORTRAITS=<이전 산출 폴더> : 초상을 새로 굽지 않고 그 폴더 것을 쓴다(전후 대조용)
  *   OPENAI_API_KEY + GEMINI_API_KEY 필요(.env 자동 로드).
  */
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
@@ -205,6 +206,16 @@ async function genImage(model: string, body: unknown, attempts = 3): Promise<str
 }
 
 async function genPortrait(desc: string, file: string): Promise<string> {
+  // [전후 대조 2026-08-22] 같은 초상을 재사용한다. 이 스크립트는 실행마다 초상을 새로 굽는데,
+  //   프롬프트 개선의 전후를 비교할 때 그러면 **변수가 둘**이 된다(지시가 바뀐 건지 배우가 바뀐 건지
+  //   구별이 안 된다). Gemini는 같은 프롬프트에도 매번 다르게 그리므로 초상만이라도 고정한다.
+  const reuseDir = process.env.PILOT_REUSE_PORTRAITS;
+  if (reuseDir && existsSync(`${reuseDir}/${file}`)) {
+    const b64 = readFileSync(`${reuseDir}/${file}`).toString("base64");
+    writeFileSync(`${OUT}/${file}`, Buffer.from(b64, "base64"));
+    console.log(`  ↺ 초상 재사용: ${file}`);
+    return b64;
+  }
   const b64 = await genImage(CHARACTER_MODEL_PRIMARY, {
     contents: [{ role: "user", parts: [{ text: `Full-body character portrait, front-facing, plain solid white background, ${STYLE_TAG[styleIdx]} children's book illustration. ${desc} Clear, friendly, centered, no text.` }] }],
     generationConfig: { responseModalities: ["IMAGE"] },
