@@ -287,6 +287,38 @@ const SCALE_BY_PAGE: Partial<Record<number, string>> = {
 };
 
 /** 그 쪽의 상대 크기. 미지정이면 빈 문자열(현행 동작). */
+/**
+ * 사건의 어느 순간을 그리나 (B 이식 2026-08-22).
+ *
+ * ## 왜
+ * 릴스 쪽은 표정을 **시작·전환·끝 3단**으로 쪼개고 나서야 연기가 됐다 —
+ * 「2단은 앞뒤 사진이지 연기가 아니다」(`brand/acting-map.json` `_how`).
+ * 우리는 쪽당 그림이 한 장이라 3단이 아니라 **한 순간을 고르는 문제**다. 지금은 감정 낱말
+ * 하나만 주므로 «막 벌어지는 중»인지 «벌어지고 난 뒤»인지를 모델이 정한다 — 그래서 곤경·위기가
+ * 사건이 끝난 뒤의 조용한 그림으로 나오면 그 쪽의 긴장이 통째로 사라진다.
+ *
+ * ## 왜 세 쪽뿐인가
+ * 표정이 **사건 그 자체**인 쪽만 적는다(곤경 p4 · 위기 p9 · 절정 p11). 나머지 쪽은 감정과
+ * 산문으로 충분하고, 전 쪽에 순간을 못 박으면 지시가 서로 싸운다.
+ */
+const MOMENT_BY_PAGE: Partial<Record<number, string>> = {
+  4: "Draw the moment the trouble is HAPPENING — mid-event, caught in the middle of going wrong. Not the calm before, not the aftermath.",
+  9: "Draw the PEAK of the danger — it is happening right now, at its worst. Nobody is safe yet and nothing is resolved in this frame.",
+  11: "Draw the INSTANT it works — the effort is still in motion, bodies still mid-action. Not the calm celebration that follows.",
+};
+
+export function buildMomentBlock(page?: number): string {
+  const sentence = page ? MOMENT_BY_PAGE[page] : undefined;
+  if (!sentence) return "";
+  return `
+================================
+MOMENT — WHICH INSTANT OF THIS PAGE
+================================
+${sentence}
+Faces and bodies must read as that exact instant, not a posed picture of it.
+================================`.trim();
+}
+
 export function buildScaleBlock(page?: number): string {
   const sentence = page ? SCALE_BY_PAGE[page] : undefined;
   if (!sentence) return "";
@@ -593,6 +625,7 @@ clearly visible and unobscured.`;
   const imaginationBlock = buildImaginationBlock(spec.page);
   const critterBlock = buildCritterBlock(spec.critter);
   const scaleBlock = buildScaleBlock(spec.page);
+  const momentBlock = buildMomentBlock(spec.page);
   const innerBlock = buildInnerVisionBlock(spec.theme, spec.seed, spec.branch, spec.page);
   // [S3] 사물샷 — 인물이 0명인 정상 장면. "명단의 모두를 그려라"가 성립하지 않으므로 블록을 갈아 끼운다.
   const castBlock = spec.cast.length === 0
@@ -616,7 +649,7 @@ ${crowdLine}
 SCENE ACTION: ${spec.action}
 ${spec.place ? `PLACE: ${spec.place}` : ""}
 ${fixedVisuals ? `${fixedVisuals}\n` : ""}${moodBlock}
-================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
+================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${momentBlock ? `\n\n${momentBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
 }
 
 // ============================================================

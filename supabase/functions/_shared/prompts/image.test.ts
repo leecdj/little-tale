@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock } from "./image.ts";
+import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock, buildMomentBlock } from "./image.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
 import type { ImageStoryBible } from "../types.ts";
 
@@ -607,4 +607,32 @@ test("무대 4단계 — 48경로 전부, 그리고 출발·본무대·마무리
     }
   }
   assert.deepEqual(thin, [], `무대가 4단계 미만인 경로:\n${thin.join("\n")}`);
+});
+
+// ── [B 이식 2026-08-22] 사건의 어느 순간을 그리나 ──
+test("buildMomentBlock: 곤경·위기·절정에만 순간을 못 박는다", () => {
+  for (const page of [4, 9, 11]) {
+    assert.match(buildMomentBlock(page), /MOMENT — WHICH INSTANT OF THIS PAGE/, `p${page} 순간 블록 누락`);
+  }
+  // 나머지 쪽은 감정·산문으로 충분하다 — 전 쪽에 순간을 못 박으면 지시끼리 싸운다.
+  for (const page of [1, 2, 5, 8, 12, 13, 15]) {
+    assert.equal(buildMomentBlock(page), "", `p${page}에 순간 블록이 붙었다`);
+  }
+  assert.equal(buildMomentBlock(undefined), "");
+});
+
+test("buildPageImagePrompt: 위기 쪽 프롬프트에 순간 지시가 실린다 — 사건이 끝난 뒤 그림 방지", () => {
+  const spec = {
+    cast: [
+      { ref: "hero", name: "별이", expression: "worried" },
+      { ref: "helper", name: "강아지", expression: "alarmed, eyes wide at the danger", action: "presses close to the main character, turned toward the danger" },
+    ],
+    action: "별이가 미끄러지는 친구를 붙잡는다", place: "놀이터", crowd: "none", emotion: "excited",
+  };
+  const p9 = buildPageImagePrompt(character, 9, "산문", undefined, undefined, { sceneSpec: spec });
+  assert.match(p9, /PEAK of the danger/);
+  assert.match(p9, /alarmed, eyes wide at the danger/, "조력자 표정이 프롬프트에 실린다");
+  assert.match(p9, /presses close to the main character/, "조력자 동작이 프롬프트에 실린다");
+  const p13 = buildPageImagePrompt(character, 13, "산문", undefined, undefined, { sceneSpec: spec });
+  assert.doesNotMatch(p13, /WHICH INSTANT OF THIS PAGE/, "회수 쪽엔 순간 블록 없음");
 });
