@@ -183,7 +183,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                     icon={<CharacterGlyph name={value} className="h-7 w-7 sm:h-10 sm:w-10" />}
                     label={label}
                     labelClassName="sm:text-sm"
-                    className="aspect-square sm:p-2"
+                    className="sm:aspect-square sm:p-2"
                     style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
                   />
                 ))}
@@ -257,7 +257,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                     }}
                     icon={<CharacterGlyph name={item.glyph} className="h-7 w-7 sm:h-8 sm:w-8" />}
                     label={item.label}
-                    className="aspect-square"
+                    className="sm:aspect-square"
                     style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
                   />
                 ))}

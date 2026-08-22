@@ -150,9 +150,14 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
                     빨·주·노·초·파 무지개라 gold·mint·sky 쪽이 밝고, 그 위 흰 9px은
                     1.86~3.00:1로 전부 AA 미달이었다. "done 배지가 이미 쓰던 조합이라 대비
                     조건도 같다"는 종전 주석의 전제가 반증된 것이다 — done은 채워진 진한 면이고
-                    남은 칸은 밝은 면이라 조건이 같지 않았다. */}
+                    남은 칸은 밝은 면이라 조건이 같지 않았다.
+                    🔴 **잉크는 `--ink`가 아니라 `--hero-ink`다** (배치2). `--ink`로 넷은
+                    통과했지만 **코랄(1번)만 3.77:1**로 남았다. 거기만 잉크를 또 바꾸면
+                    "배지 잉크는 하나"라는 규칙이 깨지므로, 다섯 전부를 한 단계 더 어두운
+                    `--hero-ink`로 옮겼다 — 실측 코랄 4.86 · 피치 7.00 · 골드 7.72 ·
+                    민트 7.84 · 스카이 8.65로 **다섯 전부 통과**한다. 예외 0개. */}
                 <span
-                  className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums text-ink"
+                  className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums text-hero-ink"
                   style={{ backgroundColor: pieceColor(i) }}
                   aria-hidden
                 >
