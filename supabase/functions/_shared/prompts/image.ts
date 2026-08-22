@@ -307,6 +307,39 @@ const MOMENT_BY_PAGE: Partial<Record<number, string>> = {
   11: "Draw the INSTANT it works — the effort is still in motion, bodies still mid-action. Not the calm celebration that follows.",
 };
 
+/**
+ * 이 쪽에서 «새로 들어온 것» (R2 이식 2026-08-22).
+ *
+ * ## 왜
+ * 편집장 실지적 — 「1,2 그림이 비슷하니까. 2에서는 부엌 창 목소리가 들렸다니까 부엌도 보여주고
+ * 그런 식으로 dynamic하게 해야지」. 실제로 p2 본문은 «부엌 창에서 목소리»인데 그림엔 부엌이 없다.
+ * 원인은 프롬프트가 **앞 쪽을 모른다**는 것이다 — 쪽마다 독립 생성이라 «앞과 무엇이 달라졌나»를
+ * 판단할 근거가 아예 없고, 그래서 같은 무대·같은 배치가 반복된다.
+ *
+ * 시중 그림책 작법에서 넘김(page turn)은 «새 정보가 오는 자리»다. 앞 쪽 본문을 함께 주고
+ * **이 쪽이 처음 들여온 것을 화면에 세우라**고 못 박는다.
+ *
+ * 🔴 소리·목소리는 우리 파이프라인이 장면 텍스트에서 **지우는** 정보다(글자로 그려지는 사고 때문).
+ *    그래서 «소리가 나면 그 출처를 화면에 세우라»를 여기서 따로 말해 준다 — 창·문·그 생물이
+ *    보이면 소리가 그림이 된다.
+ */
+export function buildContinuityBlock(prevAction?: string): string {
+  const prev = prevAction?.trim();
+  if (!prev) return "";
+  return `
+================================
+WHAT IS NEW ON THIS PAGE
+================================
+The page before this one showed: ${prev}
+Draw what is NEW here. Whatever THIS page's SCENE ACTION names that the previous page did not
+have — a new place, a new object, a new character, a new position — MUST be visible in the frame.
+If the text names a sound, a voice, or a call, show its SOURCE in the frame (the window it comes
+from, the door, the creature that made it). Never leave the source out of view.
+Do not repeat the previous page's composition: change what the camera sees, where the characters
+stand in the frame, or what fills the foreground.
+================================`.trim();
+}
+
 export function buildMomentBlock(page?: number): string {
   const sentence = page ? MOMENT_BY_PAGE[page] : undefined;
   if (!sentence) return "";
@@ -626,6 +659,7 @@ clearly visible and unobscured.`;
   const critterBlock = buildCritterBlock(spec.critter);
   const scaleBlock = buildScaleBlock(spec.page);
   const momentBlock = buildMomentBlock(spec.page);
+  const continuityBlock = buildContinuityBlock(spec.prevAction);
   const innerBlock = buildInnerVisionBlock(spec.theme, spec.seed, spec.branch, spec.page);
   // [S3] 사물샷 — 인물이 0명인 정상 장면. "명단의 모두를 그려라"가 성립하지 않으므로 블록을 갈아 끼운다.
   const castBlock = spec.cast.length === 0
@@ -649,7 +683,7 @@ ${crowdLine}
 SCENE ACTION: ${spec.action}
 ${spec.place ? `PLACE: ${spec.place}` : ""}
 ${fixedVisuals ? `${fixedVisuals}\n` : ""}${moodBlock}
-================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${momentBlock ? `\n\n${momentBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
+================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${momentBlock ? `\n\n${momentBlock}` : ""}${continuityBlock ? `\n\n${continuityBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
 }
 
 // ============================================================

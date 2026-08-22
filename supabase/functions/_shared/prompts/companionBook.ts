@@ -134,6 +134,40 @@ const EMOTIONS: string[] = [
   "triumphant", "joyful", "content", "proud", "peaceful",
 ];
 
+/**
+ * [R1 2026-08-22] 주인공 얼굴 지시 — 위 EMOTIONS와 **같은 순서, 다른 용도**다.
+ *
+ * ## 왜 낱말로는 안 되나 (편집장 판정 "표정도 다 너무 비슷하네")
+ * 감정 표는 15쪽에 12종으로 이미 다양하다. 그런데 값이 `brave`·`content`·`proud` 같은 **낱말**이라
+ * 얼굴 근육을 하나도 지시하지 않는다 — 모델은 그 낱말들을 전부 «웃는 얼굴»로 수렴시킨다.
+ * 실측: 첫 판 15장에서 주인공 표정이 사실상 두세 가지였다. 조연은 지난 배치(A)에서 구(句)로 바꿨고,
+ * 주인공만 낱말로 남아 있었다.
+ *
+ * ## 무엇을 적나
+ * 시중 그림책 작법이 말하는 세 부위 — **눈썹 · 눈 · 입** — 에 몸을 더한다. 유아용은 과장이 필수라
+ * "살짝"이 아니라 어느 방향으로 얼마나인지 적는다. 감정 낱말은 그대로 두고(PAGE MOOD·TTS·아웃라인
+ * 표가 그 낱말을 쓴다) **캐스트 줄만** 이 지시로 바꾼다 — 그래서 배열이 둘이다.
+ *
+ * 🔴 주인공은 사람일 수도 동물일 수도 있다(동물 세계관) — 손가락·주먹 같은 사람 전용 부위 금지.
+ */
+const HERO_FACE: string[] = [
+  "eyes wide and easy, taking the whole place in — mouth softly open, shoulders loose",
+  "eyes squeezed into happy crescents, mouth wide open mid-laugh, the whole body still in motion",
+  "eyebrows lifted high, eyes locked on one spot, mouth a small open O, head pushed forward to see",
+  "eyebrows pulled together and up in the middle, mouth pressed into a small tight line, eyes down on the trouble",
+  "eyebrows straight and low, chin lifted, mouth closed firm, eyes steady on what comes next",
+  "eyebrows up, eyes bright and fixed ahead, a wide open smile, body leaning into the going",
+  "eyes shut tight with the fun of it, mouth wide in a laugh, body braced against what is in the way",
+  "chin up, eyes fixed on the new place, mouth set — standing tall and squared to it",
+  "eyebrows shot up, eyes round and wide, mouth open in a gasp, the whole body pulled back a beat",
+  "eyebrows released, eyes softening, breath going out through a half-open mouth, shoulders dropping",
+  "eyes blazing wide, mouth open in a shout, the whole body stretched into the effort",
+  "eyes crinkled shut, mouth wide open cheering, the whole body thrown upward",
+  "eyelids low and soft, a small closed smile, gaze resting on the thing just recovered",
+  "chin slightly raised, eyes warm and level on the other character, a wide closed-mouth smile",
+  "eyes half-closed and calm, a small quiet smile, body settled and still",
+];
+
 /** Q2 탐색 카드 ↔ Q3 목표 짝 — **책 주입 전용**(챗·카드 그림 불변).
  *
  *  [왜 필요한가 — 편집장 반려 2026-08-08]
@@ -426,7 +460,11 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               beat: sub(beat),
               // [D19] 결정론 산문이 있으면 그림도 그것을 본다(없으면 beat 폴백).
               storyText: rawProse[i] ? sub(rawProse[i]!) : undefined,
+              // [R2] 앞 쪽 본문 — «이 쪽의 새 것»을 프롬프트가 알아보게 하는 비교 대상(p1은 없다).
+              prevAction: i > 0 && rawProse[i - 1] ? sub(rawProse[i - 1]!) : undefined,
               emotion: EMOTIONS[i],
+              // [R1] 캐스트 줄에 실릴 주인공 얼굴 지시. 감정 낱말은 PAGE MOOD로 그대로 간다.
+              heroFace: HERO_FACE[i],
               background: state.background,
               heroName: hero,
               helperName: helperLabel,

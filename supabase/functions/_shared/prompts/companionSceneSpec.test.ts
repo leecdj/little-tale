@@ -650,3 +650,56 @@ test("W2 — 공공장소는 배경에 사람이 산다, 집·야생은 그대�
   assert.equal(at("nature", 0, 3, "시냇가"), "none", "야생도");
   assert.equal(at("magic", 0, 3, "마법 숲"), "none");
 });
+
+// ── [R1·R2 2026-08-22] 주인공 얼굴 지시 · 앞 쪽 대비 ──
+
+/**
+ * 편집장 판정 「표정도 다 너무 비슷하네」의 기계 가드.
+ * 감정 낱말(brave·content·proud)은 얼굴 근육을 지시하지 않아 모델이 전부 웃는 얼굴로 수렴시킨다.
+ * 캐스트 줄은 **구(句)** 여야 하고, 감정 낱말은 PAGE MOOD 쪽에 그대로 남아 있어야 한다(둘은 다른 층).
+ */
+test("R1: 저작 책의 주인공 표정은 15쪽 모두 얼굴 지시다 — 낱말 잔존 0", () => {
+  const ol = buildBook("family", 2, 1).outline20 as Array<{
+    page: number; emotion?: string; sceneSpec?: { cast?: Array<{ ref: string; expression: string }>; emotion?: string };
+  }>;
+  const bad: string[] = [];
+  for (const o of ol) {
+    const hero = o.sceneSpec?.cast?.find((c) => c.ref === "hero");
+    if (!hero) { bad.push(`p${o.page} hero 없음`); continue; }
+    if (hero.expression.split(/[\s,]+/).length < 4) bad.push(`p${o.page} 표정이 낱말급: ${hero.expression}`);
+    // 감정 낱말은 무드 층에 그대로 — 아웃라인 표·TTS가 이 낱말을 쓴다.
+    if (!o.sceneSpec?.emotion || o.sceneSpec.emotion.includes(" ")) bad.push(`p${o.page} emotion이 낱말이 아니다`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("R2: 앞 쪽 본문이 실려 온다 — p1은 없고 p2~p15는 앞 쪽과 같다", () => {
+  const ol = buildBook("family", 2, 1).outline20 as Array<{
+    page: number; storyText?: string; sceneSpec?: { prevAction?: string; action?: string };
+  }>;
+  assert.equal(ol[0].sceneSpec?.prevAction, undefined, "p1엔 앞 쪽이 없다");
+  const bad: string[] = [];
+  for (let i = 1; i < ol.length; i++) {
+    const prev = ol[i].sceneSpec?.prevAction;
+    if (!prev?.trim()) { bad.push(`p${ol[i].page} prevAction 없음`); continue; }
+    // 앞 쪽의 장면 텍스트와 같아야 한다(둘 다 sceneSafe를 통과한 값).
+    if (prev !== ol[i - 1].sceneSpec?.action) bad.push(`p${ol[i].page} prevAction ≠ 앞 쪽 action`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("R2: 티저(p2 단독 조립)에는 앞 쪽이 없다 — 표지 프롬프트 무회귀", () => {
+  const s = buildSceneSpecForPage(2, {
+    beat: "b", emotion: "curious", background: "숲", heroName: "별이",
+  });
+  assert.equal(s.prevAction, undefined);
+  assert.equal(s.cast.find((c) => c.ref === "hero")!.expression, "curious", "heroFace 미전달 시 감정 낱말로 폴백");
+});
+
+test("R2: prevAction도 sceneSafe를 통과한다 — 대사·소리가 그대로 실리지 않는다", () => {
+  const s = buildSceneSpecForPage(5, {
+    beat: "b", emotion: "excited", background: "숲", heroName: "별이",
+    prevAction: `"조심해!"\n끼익끼익.\n별이가 언덕을 올랐어요.`,
+  });
+  assert.equal(s.prevAction, "별이가 언덕을 올랐어요.");
+});

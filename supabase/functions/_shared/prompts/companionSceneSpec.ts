@@ -52,6 +52,12 @@ export type SceneSpec = {
    * `"object"`이면 cast가 비어야 한다 — 사물만 있는 장이다.
    */
   shot?: SceneShot;
+  /**
+   * [R2 2026-08-22] **앞 쪽이 보여 준 것**(그 쪽 본문). 이미지 프롬프트가 «이 쪽에서 새로 들어온 것»을
+   * 알아보려면 비교 대상이 있어야 한다 — 쪽마다 독립 생성이라 모델은 앞 쪽을 모른다.
+   * 없으면(p1·티저) 연속성 블록이 안 실린다 = 현행 프롬프트 그대로.
+   */
+  prevAction?: string;
 };
 
 // ── wire-boundary 검증: generate-images/index.ts가 브라우저 제공 JSON(sceneSpec)을
@@ -86,6 +92,7 @@ export function isValidSceneSpec(input: unknown): boolean {
     scenery?: unknown;
     props?: unknown;
     shot?: unknown;
+    prevAction?: unknown;
   };
   // [S3] shot이 유효한 값이어야 한다(있을 때만). 오타가 조용히 통과하면 CAMERA 블록이 안 실린다.
   if (s.shot !== undefined && !(typeof s.shot === "string" && SCENE_SHOTS.has(s.shot as SceneShot))) return false;
@@ -101,6 +108,7 @@ export function isValidSceneSpec(input: unknown): boolean {
     typeof s.crowd === "string" && SCENE_CROWDS.has(s.crowd as SceneCrowd) &&
     typeof s.emotion === "string" &&
     (s.scenery === undefined || typeof s.scenery === "string") &&
+    (s.prevAction === undefined || typeof s.prevAction === "string") &&
     // props: 빈 배열은 "없음"과 동치로 통과(조립기가 무시), 공백뿐인 멤버는 저작 오류 → 전체 기각(all-or-nothing 유지)
     (s.props === undefined ||
       (Array.isArray(s.props) && s.props.every((p) => typeof p === "string" && p.trim().length > 0)))
@@ -359,6 +367,12 @@ export function buildSceneSpecForPage(page: number, opts: {
    */
   storyText?: string;
   emotion: string;
+  /**
+   * [R1 2026-08-22] 주인공 **얼굴 지시**(눈썹·눈·입 + 몸). 있으면 캐스트 줄이 이걸 쓰고,
+   * 없으면 감정 낱말로 떨어진다 — 티저(표지)는 안 넘기므로 현행 그대로다.
+   * 감정 낱말은 이것과 별개로 PAGE MOOD에 그대로 실린다(둘은 다른 층이다).
+   */
+  heroFace?: string;
   background: string;
   heroName: string;
   helperName?: string;
@@ -371,8 +385,10 @@ export function buildSceneSpecForPage(page: number, opts: {
   /** [T7] 페이지 고정 배경·소품 컬럼(companionSceneColumns.ts) — 미저작 에피소드는 둘 다 undefined */
   scenery?: string;
   props?: string[];
+  /** [R2] 앞 쪽 본문 — «이 쪽의 새 것»을 프롬프트가 알아보게 하는 비교 대상. p1은 없다. */
+  prevAction?: string;
 }): SceneSpec {
-  const cast: SceneCastMember[] = [{ ref: "hero", name: opts.heroName, expression: opts.emotion }];
+  const cast: SceneCastMember[] = [{ ref: "hero", name: opts.heroName, expression: opts.heroFace ?? opts.emotion }];
   if (opts.helperName && HELPER_PAGES.has(page)) {
     cast.push({
       ref: "helper",
@@ -409,6 +425,7 @@ export function buildSceneSpecForPage(page: number, opts: {
     ...(SHOT_BY_PAGE[page] ? { shot: SHOT_BY_PAGE[page] } : {}),
     emotion: opts.emotion,
     // 키 자체를 생략해 미저작 에피소드의 wire 페이로드를 현행과 동일하게 유지
+    ...(opts.prevAction?.trim() ? { prevAction: sceneSafe(opts.prevAction.trim()) } : {}),
     ...(opts.scenery ? { scenery: opts.scenery } : {}),
     ...(opts.props?.length ? { props: opts.props } : {}),
     ...(opts.critter ? { critter: opts.critter } : {}),

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock, buildMomentBlock } from "./image.ts";
+import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock, buildMomentBlock, buildContinuityBlock } from "./image.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
 import type { ImageStoryBible } from "../types.ts";
 
@@ -635,4 +635,29 @@ test("buildPageImagePrompt: 위기 쪽 프롬프트에 순간 지시가 실린�
   assert.match(p9, /presses close to the main character/, "조력자 동작이 프롬프트에 실린다");
   const p13 = buildPageImagePrompt(character, 13, "산문", undefined, undefined, { sceneSpec: spec });
   assert.doesNotMatch(p13, /WHICH INSTANT OF THIS PAGE/, "회수 쪽엔 순간 블록 없음");
+});
+
+// ── [R2 2026-08-22] 이 쪽의 새 것 ──
+test("buildContinuityBlock: 앞 쪽이 있을 때만 방출된다", () => {
+  assert.equal(buildContinuityBlock(undefined), "");
+  assert.equal(buildContinuityBlock("   "), "");
+  const b = buildContinuityBlock("별이가 그네를 타며 놀았어요.");
+  assert.match(b, /WHAT IS NEW ON THIS PAGE/);
+  assert.match(b, /별이가 그네를 타며 놀았어요\./);
+  assert.match(b, /show its SOURCE in the frame/, "소리·목소리의 출처를 세우라는 줄");
+});
+
+test("buildPageImagePrompt: 앞 쪽 본문이 실리면 «새 것» 지시가 프롬프트에 들어간다", () => {
+  const spec = {
+    cast: [{ ref: "hero", name: "별이", expression: "eyes squeezed into happy crescents, mouth wide open mid-laugh" }],
+    action: "그때 부엌 창에서 목소리가 들렸어요.", place: "마당 그네", crowd: "none", emotion: "joyful",
+    prevAction: "별이는 그네를 타며 흔들흔들 놀았어요.",
+  };
+  const p = buildPageImagePrompt(character, 2, "산문", undefined, undefined, { sceneSpec: spec });
+  assert.match(p, /The page before this one showed: 별이는 그네를 타며/);
+  assert.match(p, /Do not repeat the previous page's composition/);
+  // prevAction이 없으면 블록도 없다 — p1·티저 무회귀
+  const { prevAction: _drop, ...noPrev } = spec;
+  assert.doesNotMatch(buildPageImagePrompt(character, 1, "산문", undefined, undefined, { sceneSpec: noPrev }),
+    /WHAT IS NEW ON THIS PAGE/);
 });
