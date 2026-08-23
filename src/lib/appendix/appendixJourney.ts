@@ -77,9 +77,54 @@ export const APPENDIX_SLOTS: readonly AppendixSlot[] = [
     lockedTeaser: "낱말을 집에서 찾아보는 곳이에요." },
 ] as const;
 
-/** 서사의 이름 자리를 채운다. 이름이 비면 토큰만 지운다(문장은 그대로 성립). */
+/**
+ * 영어 부록의 네 장 — **번역이 아니라 그 언어의 말**이다.
+ *
+ * 3장이 다른 놀이라 이름부터 다르다(글자 쌓기 → 운 모으기). 나머지 셋은 하는 일이 같으므로
+ * 같은 사건을 영어로 말한다. 어투 기준은 한국어판과 같다: 아이가 아는 동사 + 그 장에서
+ * **실제로 하는 일**. 학습 술어(phoneme·rime 같은 말)는 화면에 안 쓴다 — 부모도 설명을 요구한다.
+ *
+ * ⚠️ `{이름}` 토큰을 그대로 쓴다 — 치환기가 언어를 안 가린다. 다만 영어는 소유격이
+ *    이름 **뒤**에 붙으므로(`{이름}'s`) 문장을 그렇게 썼다.
+ */
+export const APPENDIX_SLOTS_EN: readonly AppendixSlot[] = [
+  { index: 1, art: 1, title: "Listen and find",
+    /* 🔴 이름이 비면 `{이름}'s`를 통째로 지우므로 «out of book»(관사 누락)이 됐다(검수 지적).
+       그래서 소유격이 **문장 끝**에 안 오게 다시 썼다 — 이름이 빠져도 문장이 성립한다. */
+    narration: "Five words walked right out of the book, {이름}!",
+    lockedTeaser: "Here you listen and find the word." },
+  { index: 2, art: 2, title: "What it means",
+    narration: "The words want to tell you what they mean.",
+    lockedTeaser: "Here you hear the meaning and find the picture." },
+  /** 3장만 놀이가 다르다 — 한글의 «흩어진 글자» 자리에 «같은 소리»가 들어온다. */
+  { index: 3, art: 3, title: "Same sound",
+    narration: "Listen! Some words end the same way.",
+    lockedTeaser: "Here you gather the words that rhyme." },
+  { index: 4, art: 5, title: "Ask about it",
+    narration: "Shall we take the five words home, {이름}?",
+    lockedTeaser: "Here you look for the words at home." },
+] as const;
+
+/** 그 언어의 네 장. 아직 그 언어판이 없으면 한국어로 떨어진다(낱말과 같은 규칙). */
+export function appendixSlotsFor(language: "ko" | "en"): readonly AppendixSlot[] {
+  return language === "en" ? APPENDIX_SLOTS_EN : APPENDIX_SLOTS;
+}
+
+/**
+ * 서사의 이름 자리를 채운다. 이름이 비면 토큰만 지운다(문장은 그대로 성립).
+ *
+ * ⚠️ 영어 문장은 `{이름}'s`처럼 **소유격이 토큰 뒤에** 붙는다. 이름이 비면 그 `'s`도 함께
+ *    지워야 `'s book`이 남지 않는다 — 한국어의 `{이름}의`를 지우는 것과 같은 일이다.
+ */
 export function narrationFor(slot: AppendixSlot, authorName: string): string {
   const name = authorName.trim();
-  if (!name) return slot.narration.replace(/\{이름\}의\s*/g, "").replace(/\{이름\}/g, "");
+  if (!name) {
+    return slot.narration
+      .replace(/\{이름\}의\s*/g, "")
+      .replace(/\{이름\}[’']s\s*/g, "")
+      .replace(/,\s*\{이름\}([!?.])/g, "$1")   // "…the book, {이름}!" → "…the book!"
+      .replace(/\s*with \{이름\}/g, "")
+      .replace(/\{이름\}/g, "");
+  }
   return slot.narration.replace(/\{이름\}/g, name);
 }

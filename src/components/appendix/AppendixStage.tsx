@@ -5,12 +5,18 @@ import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { pieceColor } from "@/lib/rewardPieces";
 import { activeWordIn, solvedWordsIn, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
-import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
+import { APPENDIX_SLOTS, appendixSlotsFor } from "@/lib/appendix/appendixJourney";
 import { journeyArtSrc } from "@/lib/appendix/wordArt";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 
 export interface AppendixStageProps {
   words: WordEntry[];
+  /**
+   * 레일에 적히는 장 이름의 언어 — **낱말과 같아야 한다.**
+   * 영어 낱말 옆에서 레일만 "글자 쌓기"라고 적혀 있으면, 그 장이 실제로 하는 일
+   * (운 모으기)과 이름이 어긋난다. 없으면 "ko"(기존 호출부 불변).
+   */
+  wordLanguage?: "ko" | "en";
   /** 지금 펼친 장(1~5). 레일과 삽화가 이 값을 따른다. */
   slot: number;
   /** 낱말이 자란 단계 1~5(스펙 §4.1). 슬롯을 지날 때마다 오른다. */
@@ -58,7 +64,9 @@ export interface AppendixStageProps {
  *     지금 카드로 나와 있는 낱말은 **자리가 빈다**. 세로를 아끼려고 가로로 흘린다.
  */
 export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
-  ({ words, slot, grownUpTo, linked, compact, onSlotSelect, hasPaid = true, className }, ref) => {
+  ({ words, slot, grownUpTo, linked, compact, onSlotSelect, hasPaid = true, wordLanguage = "ko", className }, ref) => {
+    /* 레일 이름은 낱말과 같은 언어를 쓴다 — 이름과 하는 일이 어긋나면 여정이 끊긴다. */
+    const slots = appendixSlotsFor(wordLanguage);
     // ⚠️ 성장도 **버스에서 직접 읽는다.** 인자로 받으면 `buildAppendixLeaves` 호출 시점에
     //    한 번 계산돼 정적 값이 되고, 아이가 풀어도 무대가 안 자란다(실측 2026-08-04).
     const progress = useAppendixProgress();
@@ -75,10 +83,10 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
     /* 무대에 색이 차는 것은 **슬롯 1에서 모은 낱말**이다(`linked`는 슬롯 1에서만 true).
        진행 버스가 슬롯별로 갈린 뒤로 이 값도 그 장을 명시해야 한다(`solvedWordsIn`). */
     const solved = new Set(linked ? solvedWordsIn(progress, 1) : []);
-    const here = Math.min(APPENDIX_SLOTS.length, Math.max(1, Math.round(slot)));
+    const here = Math.min(slots.length, Math.max(1, Math.round(slot)));
     /* 삽화는 **자리가 아니라 그 장의 정체**를 따른다 — 슬롯 4(질문하기)의 그림은 journey-5다
        (`appendixJourney.ts`의 `art` 주석). 자리로 고르면 낱말 쓰기용 그림이 붙는다. */
-    const hereArt = APPENDIX_SLOTS.find((s) => s.index === here)?.art ?? here;
+    const hereArt = slots.find((s) => s.index === here)?.art ?? here;
     if (words.length === 0) return null;
 
     /**
@@ -99,9 +107,9 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
         <ol
           data-testid="journey-rail"
           className="grid gap-1"
-          style={{ gridTemplateColumns: `repeat(${APPENDIX_SLOTS.length}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }}
         >
-          {APPENDIX_SLOTS.map((s, i) => {
+          {slots.map((s, i) => {
             /** 가득 켜졌는가 = **실제로 끝냈는가.** 페이지만 넘긴 것은 안 켜진다(§4.1과 같은 규율). */
             const lit = progress.solvedSlots.includes(s.index);
             const state = lit ? "done" : s.index === here ? "now" : "todo";
