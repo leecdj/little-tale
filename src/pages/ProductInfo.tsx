@@ -15,6 +15,7 @@
  *    여기에 값을 복제하면 결제 시트와 갈라지고, 그건 "상품 금액 ≠ 결제 금액" 반려 사유다.
  */
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { LegalLayout } from "@/components/LegalLayout";
 import {
   DIGITAL_PRICE_LABEL,
@@ -82,12 +83,13 @@ const ProductInfo = () => (
     </p>
 
     <p>
-      <Link
-        to="/"
-        className="inline-flex items-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-      >
-        동화책 만들러 가기
-      </Link>
+      {/* raw `<Link>`에 `bg-primary`를 직접 칠하던 것을 `<Button asChild>`로 옮겼다
+          [2026-08-23 · A4 후속]. 이 지면의 유일한 주액션인데 A4의 1계층 통일이 **컴포넌트 밖이라
+          닿지 않아** 혼자 평평한 코랄로 남아 있었다. 이제 `PRIMARY` 단일 원본을 쓴다 —
+          버튼 면을 손으로 칠하면 그 자리는 다음 통일에서도 또 빠진다. */}
+      <Button asChild className="rounded-full">
+        <Link to="/">동화책 만들러 가기</Link>
+      </Button>
     </p>
   </LegalLayout>
 );

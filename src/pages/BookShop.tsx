@@ -140,7 +140,10 @@ const BookShop = () => {
                 <BookOpen className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
                 <h3 className="text-lg font-bold text-foreground mb-1.5">완성된 동화책이 없어요</h3>
                 <p className="text-sm text-muted-foreground mb-5">먼저 동화책을 만들어주세요</p>
-                <Button onClick={() => navigate('/')} className="bg-primary text-primary-foreground">
+                {/* `className="bg-primary text-primary-foreground"`를 걷었다 [2026-08-23 · A4 후속].
+                    A4가 `default` variant를 그라데이션으로 바꿨는데 이 두 줄이 **className으로 되덮어**
+                    평평한 코랄로 남아 있었다(tailwind-merge는 나중 것이 이긴다). variant 기본값에 맡긴다. */}
+                <Button onClick={() => navigate('/')}>
                   동화책 만들기
                 </Button>
               </div>
@@ -221,7 +224,7 @@ const BookShop = () => {
 
             {totalItems > 0 && (
               <div className="mt-6 text-center">
-                <Button onClick={() => navigate('/cart')} size="lg" className="gap-2 bg-primary text-primary-foreground">
+                <Button onClick={() => navigate('/cart')} size="lg" className="gap-2">
                   <ShoppingCart className="w-4 h-4" />
                   장바구니로 ({totalItems}개)
                 </Button>
