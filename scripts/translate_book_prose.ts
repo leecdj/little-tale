@@ -34,12 +34,55 @@ const ACT_TOKENS = ["%PLAY_ACT%", "%APPROACH_ACT%", "%OBSTACLE_ACT%", "%MID_ACT%
 
 /** 언어별 그림책 문체 규칙. 직역을 막는 유일한 장치라 구체적으로 적는다. */
 const STYLE: Record<string, string> = {
-  en: `Write like a published English picture book for ages 4-8, not like a translation.
-- Short lines that carry one image each. Read-aloud rhythm; a child should be able to breathe at every line break.
-- Concrete verbs over adjectives. No abstract nouns, no explaining a feeling that the action already shows.
-- Sound words follow English convention (splash!, thump!, whoosh!) — never romanised Korean.
-- Keep dialogue in quotation marks and keep it short and spoken, the way a child actually talks.
-- Do NOT add a moral, a summary line, or an explanation that the Korean does not have.`,
+  en: `Write AMERICAN English the way a read-aloud picture book for ages 4-8 sounds.
+Your reader is five. A grown-up reads it out loud and the child follows along.
+
+🔴 WORD LEVEL — this is the rule that gets broken most, so check every line against it.
+- Use words a five-year-old already says at home. If a word would make a parent stop and explain it,
+  it is the wrong word — pick the plain one.
+- The register to hit is Frog and Toad, Pete the Cat, Llama Llama, Knuffle Bunny. NOT a chapter book,
+  NOT a translated folktale, NOT an adult describing a scene.
+- 🚫 Never write these or anything like them:
+    glided, teetered, wafted, frantically, thankfully, obstacle, exchanged (a look), clenched,
+    glanced, crouched, squirmed, lingered, steadied, straightened, companion, peacefully, continued.
+  Plain versions instead: slid, wobbled, floated over, in a hurry, phew, the tricky part, looked at
+  each other, squeezed, looked, got down low, wiggled, stayed, held it still, stood up, friend,
+  quietly, kept going.
+- One fancy verb is worse than two plain words. "slid down the hall" beats "glided down the hall".
+- 🚫 No grown-up idioms: "we'll be found out", "took a tumble", "made his way", "just then" is fine
+  but "meanwhile" is not.
+- 🚫 No sentence fragments that a grown-up writes for effect ("Back from the closet with a box.").
+  A five-year-old needs a subject and a verb.
+
+RHYTHM
+- Most lines are 4 to 9 words. One picture per line. The child breathes at every line break.
+- Contractions are natural and welcome (it's, don't, let's, we'll).
+- Repeating a word or a line on purpose is a FEATURE of this age band, not a flaw.
+- Sound words use English spelling and stand alone: Whoosh! Thump! Splash! Pop! Crash!
+  Never romanised Korean.
+
+🔴 THE HERO HAS NO GENDER — the child invented this character and it may be a girl.
+- Korean marks no gender, English forces a pronoun. Use THEY/THEM/THEIR for {주인공}, or simply
+  repeat {주인공}. Never he/him/his or she/her for the hero.
+- (Named animals like Dangdang keep whatever the Korean gives them; this rule is about {주인공}.)
+- Measured 2026-08-23: the live English books said "he/him/his" 9 times and "she/her" 0 times.
+
+🔴 EVERY LINE NEEDS A SUBJECT. A grown-up writes "Made it across and got the tool." for effect;
+a five-year-old needs "They made it across and got the long tool."
+
+SOUND WORDS carry the vividness English can't get from rare verbs. Pick the one a child would
+shout, and let it stand alone on its line: Tiptoe! Whoosh! Thump! Plop! Crunch! Wobble!
+A flat one ("Step!") wastes the line — that line is the fun.
+
+DIALOGUE
+- Keep quotation marks. Keep it short and spoken, the way a child actually talks.
+- A child says "I can't reach!" — not "I am unable to reach it."
+
+🚫 Do NOT add a moral, a summary line, or an explanation that the Korean does not have.
+
+⚠️ The Korean original is vivid because Korean has ideophones (살금살금, 뽀송뽀송). English gets
+that vividness from SOUND WORDS and REPETITION, not from rarer verbs. When you feel the urge to
+reach for an unusual verb, reach for a sound or a repeat instead.`,
   ja: `日本語の絵本（4〜8歳向け）として自然に。直訳しない。一行に一つの絵。擬音は日本語の慣習に従う。`,
   zh: `写成中文图画书（4-8岁）的自然语言，不要直译。一行一个画面。拟声词用中文习惯。`,
 };
@@ -183,6 +226,17 @@ function tidy(text: string): string {
     .filter((l) => l.length > 0)   // 모델이 줄 사이에 빈 줄을 넣는다 — 줄 수가 배가 된다(5→9 실측)
     .join("\n")
     .replace(/"([^"]*)"/g, "\u201c$1\u201d")   // 직선 → 곡선(한국어 저작과 같은 표기)
+    /**
+     * 🔴 **아포스트로피를 먼저 처리한다** (2026-08-23, 실측 26건).
+     * 종전엔 홑따옴표를 통째로 `'…'` 쌍으로 봤다. 그런데 영어 그림책 본문에서 홑따옴표는
+     * 거의 전부 **축약·소유격**이고 짝이 없다. `It's Dangdang's birthday` 한 줄에 둘이 있으면
+     * 정규식이 `'s Dangdang'`을 인용 한 쌍으로 잡아 **앞쪽을 여는 따옴표로** 바꿨다
+     * → `It‘s Dangdang’s`. 라이브 영어 책 120쪽에 26건 박혀 있었다.
+     * 글자 사이의 홑따옴표는 무조건 U+2019(’)다. 그걸 먼저 확정하고,
+     * 남은 짝만 인용부호로 본다.
+     */
+    .replace(/(\w)'(\w)/g, "$1\u2019$2")     // 축약·소유격 — don't · Dangdang's
+    .replace(/(\w)'(?=\s|$)/g, "$1\u2019")   // 복수 소유격 — the kids'
     .replace(/'([^']*)'/g, "\u2018$1\u2019")
     .trim();
 }
