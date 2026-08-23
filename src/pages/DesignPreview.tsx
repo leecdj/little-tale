@@ -20,7 +20,7 @@ import { ChoiceCards } from "@/components/ChoiceCards";
 import { GameGlyph } from "@/components/GameGlyph";
 import { GLYPH_NAMES } from "@/lib/gameGlyphs";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
-import { selectAppendixWords } from "@/lib/appendix/selectAppendixWords";
+import { selectAppendixWords, appendixWordLanguage } from "@/lib/appendix/selectAppendixWords";
 import { appendixBackgroundsFor, appendixThemes } from "@/lib/appendix/wordDictionary";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
@@ -333,6 +333,8 @@ const AppendixHarness = () => {
   const [paid, setPaid] = useState(true);
   const [slot, setSlot] = useState(1);
   const [nonce, setNonce] = useState(0);
+  /** 책 언어 — 영어 사전이 있는 테마(가족)에서만 실제로 영어 판이 선다. */
+  const [lang, setLang] = useState<"ko" | "en">("ko");
   /** 뷰포트를 고르면 규격도 배치도 따라온다 — 데스크탑은 리프 2장, 모바일은 한 장에 둘 다. */
   const [vpIndex, setVpIndex] = useState(0);
   const viewport = VIEWPORTS[vpIndex];
@@ -342,13 +344,15 @@ const AppendixHarness = () => {
 
   // 테마를 바꾸면 배경도 그 테마 것으로 — 안 맞는 조합이면 낱말이 0이 된다.
   const activeBg = backgrounds.includes(bg) ? bg : (backgrounds[0] ?? "");
-  const wordSet = activeBg ? selectAppendixWords({ theme, background: activeBg, branch }) : null;
+  const wordSet = activeBg ? selectAppendixWords({ theme, background: activeBg, branch, language: lang }) : null;
+  /** «고른 언어»가 아니라 «나온 언어» — 미저작 테마는 한국어로 떨어진다. */
+  const wordLang = activeBg ? appendixWordLanguage({ theme, background: activeBg, branch, language: lang }) : "ko";
 
   const restart = () => { resetAppendixProgress(); setNonce((n) => n + 1); };
 
   const leaves = wordSet
     ? buildAppendixLeaves({
-        wordSet, authorName: name, mobileSpread: mobile, pageSide: pageSize, hasPaid: paid,
+        wordSet, wordLanguage: wordLang, authorName: name, mobileSpread: mobile, pageSide: pageSize, hasPaid: paid,
         onPayClick: () => window.alert("[QA] 결제 시트 자리"),
         /*
           맞힌 순간 "내 책 N쪽"이 뜨는지 보려면 본문이 있어야 한다. 실제 산문은 Edge
@@ -397,6 +401,11 @@ const AppendixHarness = () => {
         {[0, 1].map((br) => (
           <button key={br} type="button" className={`${pill} ${br === branch ? on : off}`}
             onClick={() => { setBranch(br); restart(); }}>분기 {br === 0 ? "A" : "B"}</button>
+        ))}
+        {/* 책 언어 — 영어 사전이 있는 테마에서만 실제로 영어 판이 선다(없으면 한국어로 떨어진다). */}
+        {(["ko", "en"] as const).map((lg) => (
+          <button key={lg} type="button" className={`${pill} ${lg === lang ? on : off}`}
+            onClick={() => { setLang(lg); restart(); }}>{lg === "ko" ? "한국어" : (wordLang === "en" ? "English" : "English(미저작)")}</button>
         ))}
         <button type="button" className={`${pill} ${paid ? on : off}`} onClick={() => setPaid((p) => !p)}>
           {paid ? "구매함" : "무료"}

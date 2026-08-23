@@ -1,7 +1,7 @@
 import { forwardRef, type ReactElement, type ReactNode } from "react";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 import type { AppendixWordSet, WordEntry } from "@/lib/appendix/appendixTypes";
-import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
+import { APPENDIX_SLOTS, appendixSlotsFor, type AppendixSlot } from "@/lib/appendix/appendixJourney";
 import { buildListenQuestions } from "@/lib/appendix/appendixQuestions";
 import { ListenAndFind } from "./ListenAndFind";
 import { AppendixStage } from "./AppendixStage";
@@ -10,6 +10,7 @@ import { AppendixMap } from "./AppendixMap";
 import { AppendixLockedCard } from "./AppendixLockedCard";
 import { ParentTalkCard } from "./ParentTalkCard";
 import { SyllableStack } from "./SyllableStack";
+import { RhymeCollect } from "./RhymeCollect";
 import { CollectedWords } from "./CollectedWords";
 import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
 
@@ -21,6 +22,13 @@ import { PAGE_SHELL } from "@/components/book/BookPages";
 export interface BuildAppendixLeavesArgs {
   /** 낱말 5개 세트 — 문항 생성에 필요해서 배열이 아니라 세트를 받는다. */
   wordSet: AppendixWordSet;
+  /**
+   * 이 세트가 **실제로 어느 언어인가**(`appendixWordLanguage`). 책 언어가 아니다 —
+   * 영어 책이어도 그 테마 영어 사전이 없으면 한국어 낱말로 떨어지므로, 화면은 «고른 언어»가
+   * 아니라 «나온 언어»를 봐야 놀이와 낱말이 어긋나지 않는다.
+   * 없으면 "ko" — 기존 호출부는 한 글자도 안 바뀐다.
+   */
+  wordLanguage?: "ko" | "en";
   authorName: string;
   mobileSpread: boolean;
   /**
@@ -114,7 +122,7 @@ const ACTIVITY_CLUE: Record<number, "word" | "gloss" | undefined> = {
  *    화면이 움직이는 것을 이 개편에서 전부 없앤다(같은 판정으로 자동재생·맥동·반짝임도 나갔다).
  *    펼치면 **바로 활동**이다.
  */
-function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, children }: {
+function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, slots, children }: {
   slot: number;
   hasPaid: boolean;
   onPayClick: () => void;
@@ -124,6 +132,11 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, c
   onSlotSelect?: (slot: number) => void;
   /** 완주 리캡(모은 다섯 줄)이 세울 낱말들 — 활동이 쓰던 것과 같은 다섯이다. */
   words?: readonly WordEntry[];
+  /**
+   * 완료 지도가 그릴 장 목록 — **낱말과 같은 언어**여야 한다.
+   * 없으면 한국어(기존 호출부 불변).
+   */
+  slots?: readonly AppendixSlot[];
   /** 그 장의 활동 — 슬롯 1·2 = ListenAndFind. */
   children: ReactNode;
 }) {
@@ -150,7 +163,7 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, c
                  2026-08-14 "이 글이랑 저기 사진 없애야 해"). 이 화면의 일은 **다음 장으로 보내는
                  것**인데, 그 위에 축하 문구와 방금 본 그림 다섯이 또 서서 지도를 아래로 밀고 있었다.
                  완주했다는 사실은 지도의 "방금 했어요" 칸이 이미 말한다. */}
-          <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={progress.solvedSlots}
+          <AppendixMap slots={slots ?? APPENDIX_SLOTS} solvedSlots={progress.solvedSlots}
             hasPaid={hasPaid} roomy={roomy}
             onSlotSelect={onSlotSelect} currentSlot={slot} />
         </>
@@ -160,7 +173,8 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, c
 }
 
 export function buildAppendixLeaves({
-  wordSet, authorName, mobileSpread, pageSide, hasPaid, onPayClick, storyPages, onGoToPage,
+  wordSet,
+  wordLanguage = "ko", authorName, mobileSpread, pageSide, hasPaid, onPayClick, storyPages, onGoToPage,
   appendixEntry, lockedPageCount = 0, tts,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
@@ -173,15 +187,18 @@ export function buildAppendixLeaves({
   */
   const narrow = pageSide < 340;
   /** 잠긴 장이 몇 개인가 — CTA 문구가 "낱말놀이 N개 열기"로 구체적이려면 필요하다. */
-  const lockedSlotCount = APPENDIX_SLOTS.filter((s) => !isSlotUnlocked(s.index, hasPaid)).length;
+  /* 장의 제목·서사가 낱말과 같은 언어여야 한다 — 낱말만 영어이고 안내가 한국어면 반쪽이다. */
+  const slots = appendixSlotsFor(wordLanguage);
+  const lockedSlotCount = slots.filter((s) => !isSlotUnlocked(s.index, hasPaid)).length;
   /* 슬롯 → 쪽 환산 — 레일과 완료 로드맵이 **같은 식**을 쓴다(두 벌이면 어긋난다). */
   const slotNav = onGoToPage && appendixEntry !== undefined
     ? (target: number) => onGoToPage(appendixEntry + target - 1)
     : undefined;
-  return APPENDIX_SLOTS.flatMap((slot) => {
+  return slots.flatMap((slot) => {
     // 낱말은 슬롯을 지날수록 자란다 — 슬롯 번호가 곧 성장 단계다(스펙 §4.1).
     const stage = (
       <AppendixStage
+        wordLanguage={wordLanguage}
         key={`apx-stage-${slot.index}`}
         words={words}
         // 레일과 삽화가 이 값을 따른다 — 장을 넘길 때마다 왼쪽 그림이 바뀐다.
@@ -219,7 +236,7 @@ export function buildAppendixLeaves({
             lockedPageCount={lockedPageCount} onPayClick={onPayClick} roomy={roomy} />
         ) : ACTIVITY_CLUE[slot.index] ? (
           <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
-            onSlotSelect={slotNav} roomy={roomy} words={words}>
+            onSlotSelect={slotNav} roomy={roomy} words={words} slots={slots}>
             {/* ⚠️ 문항은 **슬롯마다 따로** 만든다 — 한 배열을 공유하면 정답 자리가 겹쳐
                아이가 소리를 안 듣고 통과한다(`buildListenQuestions` 주석).
                슬롯 1은 낱말을 들려주고 맞히면 **책 문장**을 읽어주고, 슬롯 2는 뜻을 들려주고
@@ -245,9 +262,19 @@ export function buildAppendixLeaves({
            *    이건 아니다.
            */
           <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
-            onSlotSelect={slotNav} roomy={roomy} words={words}>
-            <SyllableStack wordSet={wordSet} seed={`${authorName}/${slot.index}`}
-              slotIndex={slot.index} roomy={roomy} narrow={narrow} />
+            onSlotSelect={slotNav} roomy={roomy} words={words} slots={slots}>
+            {/*
+              🔴 **영어 책은 운 모으기로 갈아 끼운다**(편집장 확정 2026-08-23).
+              글자 쌓기는 한글이라 성립하는 놀이다 — 네모 한 칸이 곧 한 소리라 조각이 눈에
+              보인다. 영어엔 그 단위가 없어서 그 자리에 **운**이 들어간다(`RhymeCollect`).
+              ⚠️ 판정은 `wordLanguage`가 한다 — «영어를 골랐다»가 아니라 «영어 낱말이 실제로
+                 있다»를 묻는다(미저작 테마는 한국어 사전으로 떨어지므로 글자 쌓기가 맞다).
+            */}
+            {wordLanguage === "en"
+              ? <RhymeCollect wordSet={wordSet} seed={`${authorName}/${slot.index}`}
+                  slotIndex={slot.index} roomy={roomy} narrow={narrow} />
+              : <SyllableStack wordSet={wordSet} seed={`${authorName}/${slot.index}`}
+                  slotIndex={slot.index} roomy={roomy} narrow={narrow} />}
           </SlotActivity>
         )}
       </AppendixSlotPage>

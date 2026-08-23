@@ -1,0 +1,178 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildRhymeRound, isRhymeMatch, isRoundDone, playableWords } from "./rhymeCollect.ts";
+import { RIME_BANK, isPlayableRime, rimeFamily } from "./rimeBank.ts";
+import { EN_DISTINCTIVE, EN_UNIVERSAL } from "./wordDictionaryEn.ts";
+import { selectAppendixWords, appendixWordLanguage } from "./selectAppendixWords.ts";
+import type { AppendixWordSet, WordEntry } from "./appendixTypes.ts";
+
+const W = (word: string, rime: string, id = word): WordEntry => ({
+  id, word, role: "distinctive", pos: "verb", gloss: `${word}!`,
+  syllables: [], onsetKey: word[0], partnerIds: [], rime,
+});
+const SET = (ws: WordEntry[]): AppendixWordSet => ({ distinctive: ws, universal: [], all: ws });
+
+test("판: 오늘의 소리는 그 책의 낱말이고, 정답은 같은 어미로 끝난다", () => {
+  const r = buildRhymeRound(SET([W("hop", "op"), W("flour", "")]), "s");
+  assert.ok(r);
+  assert.equal(r.anchor.word, "hop");
+  assert.equal(r.rime, "op");
+  assert.ok(r.answer.length >= 3, "모을 것이 셋 미만이면 판이 아니다");
+  for (const a of r.answer) assert.ok(isRhymeMatch(a, "op"), `${a}가 -op가 아니다`);
+});
+
+test("판: 오늘의 소리 자신은 모을 것에 안 들어간다 — 이미 화면에 서 있다", () => {
+  const r = buildRhymeRound(SET([W("hop", "op")]), "s")!;
+  assert.ok(!r.answer.some((a) => a.toLowerCase() === "hop"));
+});
+
+test("🔴 미끼에 정답이 섞이면 판이 거짓말을 한다", () => {
+  for (const [rime] of Object.entries(RIME_BANK)) {
+    const anchor = rimeFamily(rime)[0];
+    const r = buildRhymeRound(SET([W(anchor, rime)]), `seed-${rime}`);
+    if (!r) continue;
+    const lures = r.board.filter((b) => !r.answer.some((a) => a.toLowerCase() === b.toLowerCase()));
+    for (const l of lures) {
+      assert.ok(!isRhymeMatch(l, rime), `${rime} 판의 미끼 "${l}"이 정답과 같은 어미다`);
+    }
+  }
+});
+
+test("판: 모을 것이 전부 판 위에 있다 — 없는 것을 찾게 두지 않는다", () => {
+  const r = buildRhymeRound(SET([W("bell", "ell"), W("gate", "ate")]), "s")!;
+  for (const a of r.answer) {
+    assert.ok(r.board.some((b) => b.toLowerCase() === a.toLowerCase()), `${a}가 판에 없다`);
+  }
+});
+
+test("결정론(불변식 5): 같은 씨앗이면 같은 판, 다른 씨앗이면 다른 순서", () => {
+  const set = SET([W("hop", "op"), W("bell", "ell"), W("dry", "y")]);
+  assert.deepEqual(buildRhymeRound(set, "book-1")!.board, buildRhymeRound(set, "book-1")!.board);
+  const seeds = ["a", "b", "c", "d", "e"].map((s) => buildRhymeRound(set, s)!.board.join());
+  assert.ok(new Set(seeds).size > 1, "씨앗을 바꿔도 판이 똑같으면 섞기가 죽은 것이다");
+});
+
+test("운이 없는 낱말뿐이면 null — 아무것도 못 모으는 장을 내지 않는다", () => {
+  assert.equal(buildRhymeRound(SET([W("flour", ""), W("apron", "")]), "s"), null);
+});
+
+test("완료 판정은 대소문자를 안 가린다 — 화면이 대문자로 그릴 수 있다", () => {
+  const r = buildRhymeRound(SET([W("hop", "op")]), "s")!;
+  assert.equal(isRoundDone(r, r.answer.map((a) => a.toUpperCase())), true);
+  assert.equal(isRoundDone(r, r.answer.slice(1)), false);
+});
+
+test("은행: 한 가족은 넷 이상이어야 판이 선다", () => {
+  for (const [rime, ws] of Object.entries(RIME_BANK)) {
+    const playable = isPlayableRime(rime);
+    if (!playable) continue;
+    assert.ok(ws.length >= 4, `-${rime}: ${ws.length}개로는 고를 것이 없다`);
+  }
+});
+
+test("🔴 영어 사전의 rime은 은행에 실재하는 가족만 가리킨다", () => {
+  const all = [...Object.values(EN_DISTINCTIVE).flat(), ...EN_UNIVERSAL];
+  for (const w of all) {
+    if (!w.rime) continue;
+    assert.ok(RIME_BANK[w.rime], `${w.word}의 rime "-${w.rime}"이 은행에 없다`);
+    assert.ok(isRhymeMatch(w.word, w.rime), `${w.word}가 "-${w.rime}"으로 안 끝난다`);
+  }
+});
+
+test("🔴 한 배경 안에서 영어 낱말이 겹치지 않는다 — 한 책에 같은 낱말이 두 번 실린다", () => {
+  for (const [key, ws] of Object.entries(EN_DISTINCTIVE)) {
+    const words = ws.map((w) => w.word.toLowerCase());
+    assert.equal(new Set(words).size, words.length, `${key}에 중복: ${words.join(",")}`);
+  }
+});
+
+test("🔴 영어 사전의 id는 한국어판과 같아야 한다 — 그림 168장이 id로 매여 있다", async () => {
+  const { distinctiveWordsFor, universalWords } = await import("./wordDictionary.ts");
+  for (const [key, ws] of Object.entries(EN_DISTINCTIVE)) {
+    const [theme, background] = key.split("/");
+    const ko = [...distinctiveWordsFor(theme, background, 0), ...distinctiveWordsFor(theme, background, 1)];
+    const byId = new Map(ko.map((w) => [w.id, w]));
+    for (const w of ws) {
+      const k = byId.get(w.id);
+      assert.ok(k, `${w.id}가 한국어 사전에 없다 — 그림 파일도 없다는 뜻이다`);
+      /* 🔴 분기 꼬리표까지 같아야 «그 분기 책의 낱말»이 성립한다. 영어판에서 이게 빠져
+         마당 배경 넷이 두 분기에 다 실릴 뻔했다(검수 지적 2026-08-23). */
+      assert.equal(w.branch, k.branch, `${w.id}: 분기 꼬리표가 한국어판과 다르다`);
+    }
+  }
+  /* 🔴 **범용도 본다** — 처음엔 이 루프가 고유어만 돌아서, 새 id를 지어 붙인 범용 여섯이
+     그림 없이 나가는 것을 놓쳤다(매 책 다섯 중 둘). 테스트가 안 보는 곳이 터진다. */
+  const koU = new Set(universalWords().map((w) => w.id));
+  for (const w of EN_UNIVERSAL) {
+    assert.ok(koU.has(w.id), `${w.id}가 한국어 범용에 없다 — 그림이 없다`);
+  }
+});
+
+test("🔴 영어 책 8권이 뽑는 낱말에 **그림 파일이 실재**한다", async () => {
+  const { readdirSync } = await import("node:fs");
+  const art = new Set(readdirSync("public/assets/appendix").map((f) => f.replace(".webp", "")));
+  for (const background of Object.keys(EN_DISTINCTIVE).map((k) => k.split("/")[1])) {
+    for (const branch of [0, 1] as const) {
+      const set = selectAppendixWords({ theme: "family", background, branch, language: "en" })!;
+      for (const w of set.all) {
+        assert.ok(art.has(w.id), `${background}/${branch}의 ${w.word}(${w.id})에 그림이 없다`);
+      }
+    }
+  }
+});
+
+test("🔴 은행의 모든 낱말이 그 어미로 끝난다 — 소리로 묶으면 아이가 눈으로 못 찾는다", () => {
+  const bad: string[] = [];
+  for (const [rime, ws] of Object.entries(RIME_BANK)) {
+    for (const w of ws) if (!w.endsWith(rime)) bad.push(`-${rime}: ${w}`);
+  }
+  assert.deepEqual(bad, [],
+    "철자가 아니라 소리로 묶은 것이다 — 이 실패 모드로 tiptoe(-ow)·stomp(-op)·eight(-ate)가 세 번 걸렸다");
+});
+
+test("선택기: 영어 책이면 영어 낱말, 미저작 테마면 한국어로 떨어진다", () => {
+  const en = selectAppendixWords({ theme: "family", background: "거실 소파", branch: 0, language: "en" });
+  assert.ok(en && /^[A-Za-z]+$/.test(en.all[0].word), "영어 낱말이 안 나왔다");
+  assert.equal(appendixWordLanguage({ theme: "family", background: "거실 소파", branch: 0, language: "en" }), "en");
+
+  const fallback = selectAppendixWords({ theme: "adventure", background: "숲속 산책길", branch: 0, language: "en" });
+  assert.ok(fallback, "미저작 테마에서 부록이 통째로 사라지면 안 된다");
+  assert.equal(appendixWordLanguage({ theme: "adventure", background: "숲속 산책길", branch: 0, language: "en" }), "ko");
+
+  const ko = selectAppendixWords({ theme: "family", background: "거실 소파", branch: 0 });
+  assert.ok(ko && /[가-힣]/.test(ko.all[0].word), "언어를 안 주면 한국어여야 한다");
+});
+
+test("🔴 가족 8권 어느 책이든 3장이 선다 — 다섯 중 하나는 놀 수 있어야 한다", () => {
+  const backgrounds = Object.keys(EN_DISTINCTIVE).map((k) => k.split("/")[1]);
+  for (const background of backgrounds) {
+    for (const branch of [0, 1] as const) {
+      const set = selectAppendixWords({ theme: "family", background, branch, language: "en" });
+      assert.ok(set, `${background}/${branch} 세트가 비었다`);
+      assert.ok(playableWords(set).length > 0, `${background}/${branch}: 운 있는 낱말이 0개 — 3장이 사라진다`);
+      assert.ok(buildRhymeRound(set, `family/${background}/${branch}`), "판이 안 선다");
+    }
+  }
+});
+
+test("🔴 영어 서사는 이름이 없어도 문장이 성립한다", async () => {
+  const { APPENDIX_SLOTS_EN, APPENDIX_SLOTS, narrationFor, appendixSlotsFor } =
+    await import("./appendixJourney.ts");
+  for (const slot of APPENDIX_SLOTS_EN) {
+    const named = narrationFor(slot, "Byeoli");
+    const bare = narrationFor(slot, "");
+    assert.ok(!/\{이름\}/.test(named + bare), `${slot.index}: 토큰이 남았다`);
+    /* 처음엔 `out of {이름}'s book.`이라 이름이 비면 «out of book»(관사 누락)이 됐다(검수 지적).
+       소유격이 문장 끝에 오면 지웠을 때 구멍이 남는다 — 그 자리를 테스트가 지킨다. */
+    assert.ok(!/\bof book\b|\bwith \?|\s,|,\s*[!?.]/.test(bare), `${slot.index}: 이름을 지우니 문장이 깨진다 — "${bare}"`);
+    assert.match(bare, /[.!?]$/, `${slot.index}: 문장이 안 끝난다 — "${bare}"`);
+    assert.ok(!/[가-힣]/.test(named), `${slot.index}: 영어 서사에 한글이 있다`);
+    assert.ok(!/[가-힣]/.test(slot.title), `${slot.index}: 영어 장 이름에 한글이 있다`);
+  }
+  // 한국어 경로 무회귀 — 정규식을 늘렸으므로 함께 확인한다
+  for (const slot of APPENDIX_SLOTS) {
+    assert.ok(!/\{이름\}/.test(narrationFor(slot, "지우") + narrationFor(slot, "")));
+  }
+  assert.equal(appendixSlotsFor("en").length, APPENDIX_SLOTS.length, "장수가 언어마다 다르면 여정이 어긋난다");
+  assert.equal(appendixSlotsFor("ko"), APPENDIX_SLOTS);
+});

@@ -35,6 +35,7 @@ import { PageStrip } from "@/components/book/PageStrip";
 import { BookClosing, type BookClosingPhase } from "@/components/book/BookClosing";
 import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
+import { appendixWordLanguage } from "@/lib/appendix/selectAppendixWords";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
 import { restoreAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
@@ -1777,8 +1778,23 @@ const PreviewStory = () => {
     const theme = typeof storyData?.theme === "string" ? storyData.theme : "";
     const background = backgroundFromFactPack(storyData?.factPack);
     if (!theme || !background) return null;
-    return selectAppendixWords({ theme, background, branch: 0 });
-  }, [storyData?.theme, storyData?.factPack]);
+    /* 책 언어를 함께 넘긴다 — 그 언어 사전이 있으면 그 언어 낱말이, 없으면 한국어가 나온다
+       (본문 폴백과 같은 규칙). 어느 쪽으로 떨어졌는지는 아래 appendixLang이 말해 준다. */
+    return selectAppendixWords({ theme, background, branch: 0, language: storyData?.language });
+  }, [storyData?.theme, storyData?.factPack, storyData?.language]);
+
+  /**
+   * 부록이 **실제로** 어느 언어로 나가는가. 3장 놀이가 이 값으로 갈린다
+   * (한국어 = 글자 쌓기 · 영어 = 운 모으기 — ADR 없이 편집장 확정 2026-08-23).
+   * ⚠️ `storyData.language`를 직접 보면 안 된다 — 미저작 테마는 영어 책이어도 한국어 낱말이
+   *    나오므로, 그때 운 놀이를 세우면 한국어 낱말로 운을 맞추라는 판이 된다.
+   */
+  const appendixLang = useMemo(() => {
+    const theme = typeof storyData?.theme === "string" ? storyData.theme : "";
+    const background = backgroundFromFactPack(storyData?.factPack);
+    if (!theme || !background) return "ko" as const;
+    return appendixWordLanguage({ theme, background, branch: 0, language: storyData?.language });
+  }, [storyData?.theme, storyData?.factPack, storyData?.language]);
 
 
   /**
@@ -3361,6 +3377,7 @@ const PreviewStory = () => {
                     ...(hasAppendix
                       ? buildAppendixLeaves({
                           wordSet: appendixWords!,
+                          wordLanguage: appendixLang,
                           authorName,
                           mobileSpread,
                           /* 여백 분기의 축 — 뷰포트가 아니라 **리프의 짧은 변**.

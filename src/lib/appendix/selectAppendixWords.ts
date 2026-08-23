@@ -1,5 +1,6 @@
 import type { AppendixWordSet, WordEntry } from "./appendixTypes.ts";
 import { distinctiveWordsFor, universalWords } from "./wordDictionary.ts";
+import { enDistinctiveWordsFor, EN_UNIVERSAL } from "./wordDictionaryEn.ts";
 
 /** 스펙 D11 — 5낱말 = 고유 3 + 범용 2 */
 const DISTINCTIVE_COUNT = 3;
@@ -48,10 +49,22 @@ export function selectAppendixWords(input: {
   theme: string;
   background: string;
   branch: number;
+  /**
+   * 책 언어. 없거나 "ko"면 한국어 사전.
+   *
+   * ⚠️ **그 언어 사전이 없으면 조용히 한국어로 떨어진다** — 본문 폴백과 같은 규칙이다
+   * (`companionBook.ts`의 langFallback). 부록만 빈 채로 두면 책이 반쪽이 되고,
+   * 한국어라도 있는 편이 낫다는 판단이다. 어느 쪽으로 떨어졌는지는
+   * `appendixWordLanguage()`가 말해 주므로 화면이 그에 맞춰 문구를 고를 수 있다.
+   */
+  language?: string;
 }): AppendixWordSet | null {
   const { theme, background, branch } = input;
-  const distinctivePool = distinctiveWordsFor(theme, background, branch as 0 | 1);
-  const universalPool = universalWords();
+  const useEn = isEnglishSet(theme, background, branch as 0 | 1, input.language);
+  const distinctivePool = useEn
+    ? enDistinctiveWordsFor(theme, background, branch as 0 | 1)
+    : distinctiveWordsFor(theme, background, branch as 0 | 1);
+  const universalPool = useEn ? EN_UNIVERSAL : universalWords();
   if (distinctivePool.length < DISTINCTIVE_COUNT) return null;
   if (universalPool.length < UNIVERSAL_COUNT) return null;
 
@@ -59,6 +72,26 @@ export function selectAppendixWords(input: {
   const distinctive = pick(distinctivePool, DISTINCTIVE_COUNT, key);
   const universal = pick(universalPool, UNIVERSAL_COUNT, `${key}#u`);
   return { distinctive, universal, all: [...distinctive, ...universal] };
+}
+
+/**
+ * 이 (테마·배경·분기)에 **영어 낱말이 실제로 있는가.**
+ *
+ * 언어만 보고 정하면 안 된다 — 영어 책이어도 그 테마 사전이 아직 없으면
+ * 고유어 풀이 3개 미만이라 `selectAppendixWords`가 null을 내고 **부록이 통째로 사라진다**.
+ * 그래서 «영어를 골랐다»가 아니라 «영어로 낼 수 있다»를 묻는다.
+ */
+function isEnglishSet(theme: string, background: string, branch: 0 | 1, language?: string): boolean {
+  if (!language || language === "ko") return false;
+  return enDistinctiveWordsFor(theme, background, branch).length >= DISTINCTIVE_COUNT
+    && EN_UNIVERSAL.length >= UNIVERSAL_COUNT;
+}
+
+/** 부록이 실제로 어느 언어로 나가는가 — 화면 문구가 이걸 보고 고른다. */
+export function appendixWordLanguage(input: {
+  theme: string; background: string; branch: number; language?: string;
+}): "ko" | "en" {
+  return isEnglishSet(input.theme, input.background, input.branch as 0 | 1, input.language) ? "en" : "ko";
 }
 
 /**
