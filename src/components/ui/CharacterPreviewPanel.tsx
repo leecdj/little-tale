@@ -63,7 +63,7 @@ export const CharacterPreviewPanel = ({
               initial={{ scale: 0.7, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={popSpring}
-              className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-primary/40 bg-card p-1 sm:p-1.5 text-center text-[10px] sm:text-[11px] font-bold leading-tight break-keep text-foreground"
+              className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-primary/60 bg-card p-1 sm:p-1.5 text-center text-[10px] sm:text-[11px] font-bold leading-tight break-keep text-foreground"
             >
               {previewCustomType.slice(0, 12)}
             </m.span>
