@@ -645,11 +645,19 @@ const DesignPreview = () => {
       <section className="space-y-3">
         <h2 className="font-sans text-2xl">프리미티브</h2>
         <div className="flex flex-wrap gap-3">
-          <Button variant="hero" size="lg">hero (primary→peach)</Button>
-          <Button variant="cute" size="lg">cute (lilac→sky)</Button>
-          <Button variant="secondary" size="lg">secondary (mint)</Button>
-          <Button variant="default">default</Button>
-          <Button variant="outline">outline</Button>
+          {/* 배치3-A4(2026-08-23): 갤러리도 **실재하는 것만** 보여준다. 죽은 variant를
+              전시하면 다음 사람이 그걸 쓸 수 있는 선택지로 읽는다 — cute·secondary·mint·sky·
+              link·destructive 여섯은 제품 사용 0건이라 삭제됐다(이 갤러리가 유일한 호출부였다). */}
+          <Button variant="hero" size="lg">1계층 hero</Button>
+          <Button variant="default" size="lg">1계층 default (hero와 동일 문자열)</Button>
+          <Button variant="outline">2계층 outline</Button>
+          <Button variant="ghost">2계층 ghost</Button>
+          {/* 🔴 판정 대기 자리 — 아이콘 크기에서 1계층이 어떻게 보이는가.
+              원본 문법은 **아이콘 버튼을 2계층**에 두는데, 우리 책 리더의 "다음 장"
+              버튼 셋이 variant 미지정이라 이번 변경으로 1계층(그라데이션+글로우)이 됐다.
+              작은 정사각에서 글로우가 지저분한지는 눈으로 볼 일이라 여기 세워 둔다. */}
+          <Button size="icon" aria-label="1계층 아이콘 크기">→</Button>
+          <Button variant="outline" size="icon" aria-label="2계층 아이콘 크기">→</Button>
         </div>
         <Input placeholder="예: 별이 ⭐" />
         <div className="flex items-center gap-3">

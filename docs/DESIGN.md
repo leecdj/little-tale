@@ -251,7 +251,20 @@
 
 ### 7.1 Button `src/components/ui/button.tsx` **[유지 + 조정]**
 - `cva` 베이스: `inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 active:scale-[0.97] focus-visible:ring-2 ring-ring ring-offset-2` **[유지]**.
-- variant `default·outline·secondary·ghost·link·destructive·hero(from-primary to-peach)·cute(from-lilac to-sky)·mint·sky` **[유지]**.
+- 🔴 **variant는 셋이다 — 두 계층 + 컨트롤** **[확정 2026-08-23 · 미감 헌장 배치3-A4]**
+  | 이름 | 무엇 | 언제 |
+  |---|---|---|
+  | **1계층** `default` = `hero` | 코랄→피치 그라데이션 + 글로우 | **진행시키는 액션 전부.** 둘은 같은 `PRIMARY` 상수를 가리키므로 갈라질 수 없다(`button.test.tsx`가 강제) |
+  | **2계층** `outline` | 테두리 + `bg-card` 면 | 주액션 **옆에 나란히 서는** 보조(위저드 뒤로·부수 선택) — 면이 있어야 짝으로 읽힌다 |
+  | **컨트롤** `ghost` | **면 없음** | 아이콘·토글·헤더 뒤로 — 콘텐츠 위에 얹히는 조작부 |
+  - **왜 2계층과 컨트롤을 안 합쳤나** (원본 문법은 "보조는 크림 면 한 종"): `ghost` 28곳 중
+    **19곳이 `className`으로 색·배경을 직접 잡는다** — `ghost`가 투명해야 성립하는 자리들이다.
+    합치면 `border`·`shadow-sm`이 남아 그 19개가 테두리 상자가 된다. 특히 챗의 소리·음악 토글은
+    2026-08-05 편집장 지적("소리랑 배경음 버튼 색이 다르다")을 **hover를 상태 색으로 덮어** 푼
+    자리라, 면이 생기면 그 수정이 되살아난다. 편집장 판정 2026-08-23: **합치지 않고 규칙을 박는다.**
+  - **삭제됨**: `secondary`·`link`·`destructive`·`cute`·`mint`·`sky` — 제품 사용 0건이었다.
+    되살리려면 `button.test.tsx`를 먼저 고쳐야 하고, 그때 "왜 필요한가"를 적게 된다.
+    ⚠️ 토스트의 `variant: 'destructive'`는 `toastVariants`라는 **다른 축**이다(버튼과 무관).
 - size `sm·default·lg·xl·icon` **[유지]**.
 - **[조정]** 아이 대상 주요 CTA는 `font-extrabold`(800) + 컬러 그림자 + 큼직한 높이(h-12~14). 텍스트는 Quicksand.
 
