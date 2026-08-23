@@ -1,0 +1,260 @@
+/**
+ * check_en_word_level.ts — **영어 본문이 한국 아이가 아는 낱말로 쓰였는가**를 잰다.
+ *
+ * ## 왜 만들었나 (2026-08-23)
+ * 편집장이 세 번 "낱말이 너무 어렵다"고 했고 세 번 다 맞았다. 그런데 고칠 때마다
+ * **좋아졌는지 알 수가 없었다** — 자가 없었기 때문이다. 그래서 자를 먼저 세운다.
+ * (미감 헌장 배치1이 `charter_audit.browser.js`를 먼저 세운 것과 같은 순서다.)
+ *
+ * ## 자는 내가 만들지 않았다 — 공식 기준이 이미 있다
+ * **교육부 고시 제2022-33호 [별책 14] 영어과 교육과정 [별표 3] 기본 어휘.**
+ * 3,000개 중 **\*표 800개가 초등 권장**이고, 명세가 이렇게 못박는다:
+ *
+ * > 학습 또는 평가에서 사용되는 어휘는 초등학교 … **90% 이상을 기본 어휘 목록에서 사용**할 것을 권장한다.
+ *
+ * 목록 원본 = `docs/content/en-level/moe-basic-vocab.json`(출처·추출 오차 주석 포함).
+ *
+ * ## 왜 90%가 아니라 85%인가 (편집장 확정 2026-08-23)
+ * 90%는 **교과서 검정** 기준이지 그림책 기준이 아니다. 목록 밖 상위가
+ * `teddy · sofa · ladybug · flour · dough · cushion · windowsill`인데 **전부 그림에 그려져 있는 사물**이라,
+ * 이걸 바꾸면 그 이야기를 못 한다. 그래서 편집장이 고른 것은
+ * **85% + 사물 예외 등재**다 — 그림이 뜻을 알려 주는 사물 이름은 `STORY_OBJECTS`에 이름으로 올리고 뺀다.
+ *
+ * 🔴 **예외는 "어려워서" 넣는 게 아니라 "그림이 대신 말해 줘서" 넣는다.** 판정 기준이 그거다.
+ * 그림에 안 나오는 추상어(`obstacle`·`thankfully`)는 아무리 흔해도 예외가 될 수 없다.
+ *
+ * ## 명세가 정한 제외 (내 판단 아님 — 지침 5항)
+ * 고유 명사·호칭·**감탄사**·로마자화된 우리말·알파벳·단위명·약어·**기수/서수**는
+ * 기본 어휘로도, 새로 배워야 할 어휘로도 **세지 않는다**. 그래서 `Whoosh!`·`Wow!`·`one, two, three`는
+ * 공짜다 — 영어 그림책이 소리말로 그림을 그리는 방식이 이 규격과 충돌하지 않는다.
+ *
+ * ## 래칫
+ * `BASELINE`보다 낮아지면 실패한다. 좋아지면 **BASELINE을 올려** 되돌아가지 못하게 한다
+ * (`check_type_scale.mjs`가 임의 활자 수를 내리기만 하는 것과 같은 장치, 방향만 반대).
+ *
+ * 사용: node scripts/check_en_word_level.ts [--lang en] [--list] [--update]
+ */
+import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+
+/** 🔴 좋아지면 올린다. 내려서 통과시키지 않는다. */
+const BASELINE = 85.0;
+
+const VOCAB = "docs/content/en-level/moe-basic-vocab.json";
+const DIR = "docs/content/book-prose-candidates";
+
+/**
+ * **그림이 뜻을 알려 주는 사물**만 여기 온다. 이야기의 무대·소품이라 이름을 바꾸면 이야기가 바뀐다.
+ * ⚠️ 추상어·감정어·부사는 절대 여기 들어올 수 없다 — 그림이 대신 말해 주지 못하기 때문이다.
+ * 늘릴 때는 그 낱말이 **그 쪽 삽화에 실제로 그려져 있는지** 보고 넣는다.
+ */
+const STORY_OBJECTS = new Set([
+  // 집 안
+  "sofa", "cushion", "pillow", "blanket", "windowsill", "fridge", "oven", "apron", "shelf",
+  "closet", "hallway", "ceiling", "curtain", "rug", "drawer", "stool", "sleeve",
+  // 부엌·먹을거리
+  "flour", "dough", "lettuce", "tomato", "cookie", "pancake", "jam", "cupcake", "candle", "cutter",
+  // 놀잇감·잔치
+  "teddy", "ribbon", "balloon", "sticker", "crayon", "puzzle", "swing", "slide", "kite",
+  // 마당·생물
+  "yard", "ladybug", "puppy", "pup", "bug", "ant", "worm", "petal", "leaf", "twig", "sprinkler",
+  "antenna", "antennae", "feather", "nest",
+  // 사람 — 목록은 mother/father/grandmother로 적지만 그림책이 부르는 말은 이쪽이고,
+  //          한국 아이가 영어 시간에 먼저 만나는 형태이기도 하다.
+  "grandpa", "grandma", "mom", "dad", "mommy", "daddy",
+]);
+
+/** 명세 5항의 제외 — 감탄사·소리말. 그림책이 그림을 그리는 도구라 어휘로 세지 않는다. */
+const INTERJECTIONS = new Set([
+  "oh", "ah", "aha", "wow", "yippee", "ouch", "ow", "ugh", "shh", "shhh", "hmm", "huh", "hey",
+  "yay", "oops", "phew", "whew", "whoa", "yum", "aw", "eek", "uh", "um", "psst", "hooray", "ooh",
+  "whoosh", "thump", "woof", "poof", "plop", "pop", "crunch", "splash", "crash", "bang", "tap",
+  "knock", "buzz", "ding", "rustle", "squish", "squash", "meow", "moo", "tick", "tock", "clang",
+  "swish", "thud", "zoom", "vroom", "boing", "clink", "sizzle", "gurgle", "patter", "creak", "scrape",
+]);
+
+const NUMERALS = new Set([
+  "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+  "eleven", "twelve", "thirteen", "twenty", "thirty", "hundred", "thousand", "million", "billion",
+  "first", "second", "third",
+]);
+
+/** 아이가 지은 이름·등장인물 — 고유 명사라 명세가 세지 않는다. */
+const PROPER = new Set(["dangdang", "byeoli", "baduk", "starland", "gominyeong"]);
+
+/**
+ * 굴절 변이형 → 대표형. 명세 4항이 "대표형은 그 자체와 **모든 굴절 변이형**을 나타낸다"고 하므로
+ * `was`는 `be`로, `their`는 `they`로 세야 한다. 규칙 접미사로 안 잡히는 것만 적는다.
+ */
+const IRREGULAR: Record<string, string> = {
+  am: "be", are: "be", is: "be", was: "be", were: "be", been: "be", being: "be",
+  has: "have", had: "have", having: "have", does: "do", did: "do", done: "do", doing: "do",
+  went: "go", gone: "go", goes: "go", came: "come", got: "get", gotten: "get",
+  said: "say", saw: "see", seen: "see", made: "make", took: "take", taken: "take",
+  gave: "give", given: "give", found: "find", held: "hold", stood: "stand", sat: "sit",
+  ran: "run", felt: "feel", kept: "keep", left: "leave", told: "tell", thought: "think",
+  brought: "bring", began: "begin", broke: "break", broken: "break", caught: "catch",
+  chose: "choose", fell: "fall", flew: "fly", forgot: "forget", grew: "grow", heard: "hear",
+  hid: "hide", hidden: "hide", knew: "know", known: "know", lost: "lose", met: "meet",
+  paid: "pay", rode: "ride", rose: "rise", sang: "sing", slept: "sleep", spoke: "speak",
+  spent: "spend", stuck: "stick", swam: "swim", swung: "swing", threw: "throw", thrown: "throw",
+  woke: "wake", wore: "wear", won: "win", wrote: "write", written: "write", drew: "draw",
+  slid: "slide", shook: "shake", shaken: "shake", crept: "creep", knelt: "kneel",
+  drawn: "draw", ate: "eat", eaten: "eat", blew: "blow", blown: "blow", shone: "shine",
+  children: "child", feet: "foot", teeth: "tooth", men: "man", women: "woman", mice: "mouse",
+  me: "i", my: "i", mine: "i", myself: "i",
+  your: "you", yours: "you", yourself: "you", yourselves: "you",
+  him: "he", his: "he", himself: "he", her: "she", hers: "she", herself: "she",
+  its: "it", itself: "it", us: "we", our: "we", ours: "we", ourselves: "we",
+  them: "they", their: "they", theirs: "they", themselves: "they",
+  an: "a", these: "this", those: "that", wo: "will", ca: "can",
+  better: "good", best: "good", worse: "bad", worst: "bad", more: "many", most: "many",
+};
+
+/** 사물은 목록에 없으니 굴절 환원이 안 걸린다 — 복수·소유격을 직접 벗겨 본다. */
+function isStoryObject(w: string): boolean {
+  if (STORY_OBJECTS.has(w)) return true;
+  for (const [suf, add] of [["ies", "y"], ["es", ""], ["s", ""]] as const) {
+    if (w.endsWith(suf) && STORY_OBJECTS.has(w.slice(0, -suf.length) + add)) return true;
+  }
+  return false;
+}
+
+/**
+ * **손으로 검증한 합성어**만 목록 안으로 센다.
+ *
+ * ⚠️ 처음엔 «두 조각이 모두 목록 안이면 합성어»라는 **부분문자열 탐색**으로 짰다가 되돌렸다
+ * (검수 지적 2026-08-23). 그건 형태소 분석이 아니라 우연한 분할이라 `person`을 `per+son`으로,
+ * `soon`을 `so+on`으로 크레딧했다. 지금 8권에서는 23개 중 21개가 우연히 맞았지만,
+ * **남은 40권에서는 진짜 어려운 낱말이 쉬움으로 잘못 세어진다** — 자가 헐거워지는 방향의 오차라
+ * 더 나쁘다. 그래서 목록으로 못박고, 늘릴 때는 사람이 한 개씩 확인한다.
+ *
+ * 등재 기준: **두 조각이 모두 기본 어휘 목록 안이고, 뜻이 두 조각의 합으로 읽히는 것.**
+ * 아이가 `moon`과 `light`를 알면 `moonlight`를 새로 배울 필요가 없다 — 그게 이 예외의 근거다.
+ */
+const COMPOUNDS = new Set([
+  // 빛·때
+  "moonlight", "starlight", "sunlight", "sunshine", "goodnight", "birthday", "someday", "sometime", "sometimes",
+  // 자리·방향
+  "outside", "upside", "upstairs", "downstairs", "onto", "anywhere", "everywhere", "somewhere",
+  // 것·사람
+  "anything", "everything", "something",
+  "anyone", "everyone", "someone", "anybody", "everybody", "somebody",
+  "grandmother", "snowman",
+  // 집·몸
+  "doorbell", "bedroom", "bathroom", "playground", "fingernail", "tiptoe",
+  // 그 밖
+  "anyway", "cannot", "butterfly",
+  /** `may + be`. 형태소로도 성립하고, 아이가 가장 먼저 만나는 낱말 축에 든다. */
+]);
+
+interface Vocab { elem: string[]; mid: string[] }
+const vocab = JSON.parse(readFileSync(VOCAB, "utf8")) as Vocab;
+const ELEM = new Set(vocab.elem);
+const MID = new Set(vocab.mid);
+
+/** 낱말 → 대표형. 목록에 있는 형태를 찾으면 거기서 멈춘다. */
+function lemma(raw: string): string {
+  let w = raw.toLowerCase().replace(/’/g, "'");
+  if (w.endsWith("n't")) w = w.slice(0, -3);
+  if (w.includes("'")) w = w.split("'")[0] || w;
+  if (IRREGULAR[w]) w = IRREGULAR[w];
+  if (ELEM.has(w) || MID.has(w)) return w;
+  const rules: Array<[string, number, string]> = [
+    ["ies", 3, "y"], ["ied", 3, "y"], ["iest", 4, "y"], ["ier", 3, "y"],
+    ["ing", 3, ""], ["ed", 2, ""], ["es", 2, ""], ["s", 1, ""],
+    ["er", 2, ""], ["est", 3, ""], ["ly", 2, ""],
+  ];
+  for (const [suf, cut, add] of rules) {
+    if (w.endsWith(suf) && w.length - cut >= 2) {
+      for (const cand of [w.slice(0, -cut) + add, w.slice(0, -cut), w.slice(0, -cut) + "e"]) {
+        if (ELEM.has(cand) || MID.has(cand)) return cand;
+      }
+    }
+  }
+  // 자음 겹침(hopped → hop, running → run)
+  for (const suf of ["ing", "ed"]) {
+    if (w.endsWith(suf) && w.length > suf.length + 2 && w[w.length - suf.length - 1] === w[w.length - suf.length - 2]) {
+      const c = w.slice(0, -(suf.length + 1));
+      if (ELEM.has(c) || MID.has(c)) return c;
+    }
+  }
+  return w;
+}
+
+const langArg = process.argv.indexOf("--lang");
+const lang = langArg > 0 ? process.argv[langArg + 1] : "en";
+const dir = `${DIR}/${lang}`;
+if (!existsSync(dir)) { console.error(`후보 폴더가 없다: ${dir}`); process.exit(1); }
+
+let total = 0, inElem = 0, inMid = 0;
+const off = new Map<string, number>();
+const compounds = new Map<string, number>();
+const offWhere = new Map<string, string>();
+
+for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+  const book = file.replace("-15p.json", "");
+  const pages = (JSON.parse(readFileSync(`${dir}/${file}`, "utf8")) as { pages: string[] }).pages;
+  pages.forEach((page, pi) => {
+    // 슬롯 토큰과 이름 토큰은 본문이 아니다 — 아이가 고른 카드가 들어앉는 자리다.
+    // 토큰을 지운 자리에 소유격 `'s`가 홀로 남는다({주인공}'s → 's). 함께 지운다.
+    // ⚠️ 순서가 중요하다 — 토큰을 먼저 지우면 그 뒤에 붙은 소유격 규칙이 영영 안 걸린다
+    //    (실제로 그 버그로 `s`가 8회 어휘로 세어졌다).
+    const clean = page
+      .replace(/[’']s\b/g, "")      // 소유격은 낱말이 아니다 — 어디에 붙어 있든 먼저 뗀다
+      .replace(/%[A-Z0-9_]+%/g, " ")
+      .replace(/\{[^}]*\}/g, " ");
+    for (const raw of clean.match(/[A-Za-z][A-Za-z’']*/g) ?? []) {
+      const bare = raw.toLowerCase().replace(/’/g, "'").split("'")[0];
+      if (!bare) continue;
+      if (PROPER.has(bare) || INTERJECTIONS.has(bare) || NUMERALS.has(bare)) continue;
+      const l = lemma(raw);
+      if (isStoryObject(l) || isStoryObject(bare)) continue;  // 그림이 말해 주는 사물(복수형 포함)
+      total++;
+      if (ELEM.has(l)) inElem++;
+      else if (COMPOUNDS.has(l)) { inElem++; compounds.set(l, (compounds.get(l) ?? 0) + 1); }
+      else if (MID.has(l)) inMid++;
+      else {
+        off.set(l, (off.get(l) ?? 0) + 1);
+        if (!offWhere.has(l)) offWhere.set(l, `${book} ${pi + 1}쪽`);
+      }
+    }
+  });
+}
+
+const pct = (inElem / total) * 100;
+const withMid = ((inElem + inMid) / total) * 100;
+const ranked = [...off.entries()].sort((a, b) => b[1] - a[1]);
+
+console.log(`영어 본문 낱말 수준 — 교육부 초등 권장 어휘(별표 800) 기준`);
+console.log(`  어휘 토큰 ${total} · 초등 목록 안 ${pct.toFixed(1)}% · 중고 포함 ${withMid.toFixed(1)}%`);
+console.log(`  목록 밖 ${ranked.length}종 ${[...off.values()].reduce((a, b) => a + b, 0)}회`);
+console.log(`  기준선 ${BASELINE}% (편집장 확정 — 90%는 교과서 검정 기준이라 그림책엔 사물 예외를 둔다)`);
+
+if (process.argv.includes("--compounds")) {
+  console.log("\n합성어 규칙이 크레딧한 낱말:");
+  for (const [w, n] of [...compounds].sort((a, b) => b[1] - a[1])) {
+    console.log(`  ${String(n).padStart(3)}회  ${w}`);
+  }
+}
+
+if (process.argv.includes("--list")) {
+  console.log("\n목록 밖 낱말(빈도순):");
+  for (const [w, n] of ranked) console.log(`  ${String(n).padStart(3)}회  ${w.padEnd(18)} ${offWhere.get(w)}`);
+}
+
+if (process.argv.includes("--update")) {
+  const src = readFileSync("scripts/check_en_word_level.ts", "utf8");
+  writeFileSync("scripts/check_en_word_level.ts",
+    src.replace(/const BASELINE = [\d.]+;/, `const BASELINE = ${pct.toFixed(1)};`));
+  console.log(`\n기준선을 ${pct.toFixed(1)}%로 올렸다.`);
+  process.exit(0);
+}
+
+if (pct + 0.05 < BASELINE) {
+  console.error(`\n❌ 기준선 미달 — ${pct.toFixed(1)}% < ${BASELINE}%`);
+  console.error(`   목록 밖 상위: ${ranked.slice(0, 12).map(([w, n]) => `${w}(${n})`).join(", ")}`);
+  console.error(`   고치는 법: 목록 안 낱말로 바꾸거나, 그림이 뜻을 알려 주는 **사물**이면 STORY_OBJECTS에 등재.`);
+  console.error(`   ⚠️ 기준선을 내려서 통과시키지 말 것 — 그건 화면이 아니라 자를 고치는 것이다(판례 #4).`);
+  process.exit(1);
+}
+console.log(`\n✅ 통과 (${pct.toFixed(1)}% ≥ ${BASELINE}%)`);
