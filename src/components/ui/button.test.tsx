@@ -19,6 +19,24 @@ describe('Button 1계층', () => {
     expect(cls).not.toContain('bg-primary ');
   });
 
+  /**
+   * 2계층과 컨트롤은 **역할이 다르다** — 합치지 않기로 편집장이 판정했다(2026-08-23).
+   * `ghost`가 면을 얻으면 그 위에 색을 얹어 상태를 말하던 19곳이 테두리 상자가 된다.
+   * 규칙을 문서에만 두면 드리프트하므로 여기서 잠근다(`docs/DESIGN.md` §7.1).
+   */
+  it('2계층은 면이 있고, 컨트롤은 면이 없다', () => {
+    const outline = buttonVariants({ variant: 'outline' });
+    expect(outline).toContain('border');
+    expect(outline).toContain('bg-card');
+
+    const ghost = buttonVariants({ variant: 'ghost' });
+    // 평상시(hover 아님) 면이 없어야 한다 — `hover:bg-*`는 허용, 무조건부 `bg-*`는 금지.
+    const unconditional = ghost.split(/\s+/).filter((c) => /^bg-/.test(c));
+    expect(unconditional).toEqual([]);
+    expect(ghost).not.toContain('border');
+    expect(ghost).not.toContain('shadow');
+  });
+
   it('삭제한 여섯 종의 면이 되살아나지 않는다', () => {
     // destructive·link·mint·sky·cute·secondary는 제품 사용 0건이라 삭제됐다.
     // ⚠️ cva는 모르는 variant를 **조용히 무시**하고 base만 돌려준다 — 던지지 않는다.
