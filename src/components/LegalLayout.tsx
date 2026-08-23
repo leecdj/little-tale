@@ -47,7 +47,14 @@ export const LegalLayout = ({ title, children, showEffectiveDate = true }: Legal
           <p className="mt-2 text-sm text-muted-foreground">시행일: {LEGAL_EFFECTIVE_DATE}</p>
         )}
 
-        <div className="mt-8 space-y-8 text-[15px] leading-[1.8] text-foreground/90 break-keep">
+        {/* 🔴 임의값 15px → `text-base`(16) [2026-08-23 · 미감 헌장 배치3-B1].
+            이 한 줄이 약관·개인정보 지면의 **본문 전체**를 잡는다(렌더 72요소). 15는 Tailwind
+            스케일 밖(14/16 사이)이라 활자 게이트에 잡히던 값이고, 부모가 결제 전에 길게 읽는
+            지면이라 좁히기보다 **키우는 쪽**이 맞다. 대비는 8.73:1로 넉넉하다(실측).
+            ⚠️ `leading-[1.8]`은 임의값이지만 **그대로 둔다** — 한글 장문 가독을 위해 고른 값이고
+            Tailwind 눈금(relaxed 1.625 / loose 2.0)에 대응이 없다. 활자 크기와 달리 종수가
+            늘어나는 축도 아니다. 바꾸려면 눈으로 판정할 일이지 숫자로 맞출 일이 아니다. */}
+        <div className="mt-8 space-y-8 text-base leading-[1.8] text-foreground/90 break-keep">
           {children}
         </div>
       </main>
