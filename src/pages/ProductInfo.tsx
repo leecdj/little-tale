@@ -36,14 +36,18 @@ const ProductInfo = () => (
   <LegalLayout title="판매 상품 안내" showEffectiveDate={false}>
     <div className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6">
       <div className="flex items-baseline justify-between gap-3 border-b border-border/50 pb-4">
-        <p className="min-w-0 font-sans font-semibold text-foreground">
+        {/* `text-lg`(18) 명시 [2026-08-23 · 배치3-B1]. 종전엔 크기를 안 줘서 `LegalLayout`
+            본문(16)을 물려받았는데, 상품명과 가격은 이 지면의 **두 축**이라 위계가 같아야 한다.
+            가격이 이미 18이므로 상품명도 18로 맞춘다 — 그 결과 이 화면 활자가 12·14·18·24
+            **네 종**이 되어 헌장 정본 조합(메타/본문/제목/최상위)과 정확히 겹친다. */}
+        <p className="min-w-0 font-sans text-lg font-semibold text-foreground">
           {DIGITAL_STORY_PRODUCT.name}
         </p>
         {/* 부가세 포함 여부는 가격 옆에 붙인다 — 아래 표에 '판매 가격' 줄을 따로 두면
             같은 금액이 한 화면에 두 번 나와 어느 쪽이 청구액인지 흐려진다. */}
         <p className="whitespace-nowrap text-right">
           <span className="text-lg font-bold text-foreground">{DIGITAL_PRICE_LABEL}</span>
-          <span className="block text-[11px] font-normal text-muted-foreground">부가가치세 포함</span>
+          <span className="block text-xs font-normal text-muted-foreground">부가가치세 포함</span>
         </p>
       </div>
 
@@ -61,7 +65,10 @@ const ProductInfo = () => (
           책이 완성되지 않거나 페이지·삽화가 누락되는 등 회사의 문제로 정상 열람이 어려우면 전액
           환불해 드려요. 결제 즉시 전체가 열리는 디지털 상품이라 그 외에는 환불이 제한되니, 무료
           미리보기로 먼저 확인해 주세요.{" "}
-          <Link to="/terms" className="font-medium text-primary underline underline-offset-2">
+          {/* 🔴 `text-primary` → `text-primary-ink` [2026-08-23]. 코랄 본문은 흰 면에서 **3.00:1**로
+              AA 미달이었다(실측). 알파를 올려도 안 된다 — 코랄은 밝은 지면에서 3:1이 천장이다
+              (원장 판례 #9). 그래서 배치1이 만든 어두운 코랄 잉크를 쓴다: **5.51:1**. */}
+          <Link to="/terms" className="font-medium text-primary-ink underline underline-offset-2">
             이용약관 제8조에서 전문 보기
           </Link>
         </Row>
