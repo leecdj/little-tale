@@ -122,7 +122,7 @@ const ACTIVITY_CLUE: Record<number, "word" | "gloss" | undefined> = {
  *    화면이 움직이는 것을 이 개편에서 전부 없앤다(같은 판정으로 자동재생·맥동·반짝임도 나갔다).
  *    펼치면 **바로 활동**이다.
  */
-function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, slots, children }: {
+function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, slots, lang = "ko", children }: {
   slot: number;
   hasPaid: boolean;
   onPayClick: () => void;
@@ -137,6 +137,8 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, s
    * 없으면 한국어(기존 호출부 불변).
    */
   slots?: readonly AppendixSlot[];
+  /** 지도 문구의 언어 — 낱말과 같아야 한다. 없으면 "ko". */
+  lang?: "ko" | "en";
   /** 그 장의 활동 — 슬롯 1·2 = ListenAndFind. */
   children: ReactNode;
 }) {
@@ -163,7 +165,7 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, s
                  2026-08-14 "이 글이랑 저기 사진 없애야 해"). 이 화면의 일은 **다음 장으로 보내는
                  것**인데, 그 위에 축하 문구와 방금 본 그림 다섯이 또 서서 지도를 아래로 밀고 있었다.
                  완주했다는 사실은 지도의 "방금 했어요" 칸이 이미 말한다. */}
-          <AppendixMap slots={slots ?? APPENDIX_SLOTS} solvedSlots={progress.solvedSlots}
+          <AppendixMap slots={slots ?? APPENDIX_SLOTS} lang={lang} solvedSlots={progress.solvedSlots}
             hasPaid={hasPaid} roomy={roomy}
             onSlotSelect={onSlotSelect} currentSlot={slot} />
         </>
@@ -217,7 +219,7 @@ export function buildAppendixLeaves({
       />
     );
     const page = (
-      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy} narrow={narrow}
+      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy} narrow={narrow} lang={wordLanguage}
         /* 폰은 위 래퍼가 종이를 두른다 — 겹치지 않게 여기서는 뺀다. */
         withShell={!mobileSpread}>
         {/*
@@ -236,12 +238,12 @@ export function buildAppendixLeaves({
             lockedPageCount={lockedPageCount} onPayClick={onPayClick} roomy={roomy} />
         ) : ACTIVITY_CLUE[slot.index] ? (
           <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
-            onSlotSelect={slotNav} roomy={roomy} words={words} slots={slots}>
+            onSlotSelect={slotNav} roomy={roomy} words={words} slots={slots} lang={wordLanguage}>
             {/* ⚠️ 문항은 **슬롯마다 따로** 만든다 — 한 배열을 공유하면 정답 자리가 겹쳐
                아이가 소리를 안 듣고 통과한다(`buildListenQuestions` 주석).
                슬롯 1은 낱말을 들려주고 맞히면 **책 문장**을 읽어주고, 슬롯 2는 뜻을 들려주고
                **그림으로만** 고르게 한다(편집장 결정 2-A · 2026-08-06). */}
-            <ListenAndFind questions={buildListenQuestions(wordSet, slot.index)}
+            <ListenAndFind lang={wordLanguage} questions={buildListenQuestions(wordSet, slot.index)}
               clue={ACTIVITY_CLUE[slot.index]!} slotIndex={slot.index}
               pages={storyPages} roomy={roomy} narrow={narrow} tts={tts} />
           </SlotActivity>
@@ -250,7 +252,7 @@ export function buildAppendixLeaves({
            * 슬롯 4 — **질문하기**(집에서 찾아오기). 편집장 결정 2026-08-06.
            * 종전 슬롯 4 "낱말 쓰기"(WordPaint)는 폐지됐고, 질문하기가 5번에서 여기로 왔다.
            */
-          <ParentTalkCard words={words} authorName={authorName} roomy={roomy} narrow={narrow}
+          <ParentTalkCard words={words} authorName={authorName} roomy={roomy} narrow={narrow} wordLanguage={wordLanguage}
             pages={storyPages ?? []} />
         ) : (
           /*
@@ -262,7 +264,7 @@ export function buildAppendixLeaves({
            *    이건 아니다.
            */
           <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
-            onSlotSelect={slotNav} roomy={roomy} words={words} slots={slots}>
+            onSlotSelect={slotNav} roomy={roomy} words={words} slots={slots} lang={wordLanguage}>
             {/*
               🔴 **영어 책은 운 모으기로 갈아 끼운다**(편집장 확정 2026-08-23).
               글자 쌓기는 한글이라 성립하는 놀이다 — 네모 한 칸이 곧 한 소리라 조각이 눈에

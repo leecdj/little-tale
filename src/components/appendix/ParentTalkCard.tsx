@@ -2,12 +2,19 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { promptForWord, talkQuestionFor, todayWords } from "@/lib/appendix/parentTalk";
+import { promptForWordEn, talkQuestionForEn } from "@/lib/appendix/parentTalkEn";
 import { markSlotSolved, markWordSolved } from "@/lib/appendix/appendixBus";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
 import { ActivityBoard } from "./kit/ActivityBoard";
 import { WordCard } from "./kit/WordCard";
 
 export interface ParentTalkCardProps {
+  /**
+   * 낱말이 실제로 나온 언어. 이 장은 **부모가 소리 내어 건네는 말**이라 낱말과 같은 언어여야 한다 —
+   * 영어 낱말에 한국어 질문이 붙으면 부모가 두 언어를 섞어 읽게 된다.
+   * 없으면 "ko"(기존 호출부 불변).
+   */
+  wordLanguage?: "ko" | "en";
   words: readonly WordEntry[];
   authorName: string;
   pages: readonly { number: number; content?: string }[];
@@ -39,7 +46,7 @@ export interface ParentTalkCardProps {
  * (`docs/PRODUCT.md` 부모 카피 규칙), 질문은 부모가 아이에게 건네는 말이다.
  */
 export function ParentTalkCard({
-  words, authorName, pages, roomy = true, narrow = false, slotIndex = 4, className,
+  words, authorName, pages, roomy = true, narrow = false, slotIndex = 4, wordLanguage = "ko", className,
 }: ParentTalkCardProps) {
   const rows = todayWords(words, pages);
   /**
@@ -65,7 +72,10 @@ export function ParentTalkCard({
    *    "집에서 찾아와 볼까?"가 걸리는 식으로 품사와 어긋난 심부름이 나온다. 무엇을 시킬 수
    *    있는지는 자리가 아니라 낱말이 정한다.
    */
-  const prompt = picked ? promptForWord(picked) : null;
+  /* 갈래도 질문도 언어가 고른다 — 영어 사전은 품사를 noun·verb로 적어서
+     한국어 kindForPos에 넣으면 전부 share로 떨어진다(그게 영어판을 나눈 첫째 이유). */
+  const en = wordLanguage === "en";
+  const prompt = picked ? (en ? promptForWordEn(picked) : promptForWord(picked)) : null;
 
   /** 고르는 순간 이 장은 끝난 것으로 친다 — 정답이 없는 장이라 **참여가 곧 완주**다(결정 3-A). */
   const pick = (id: string) => {
@@ -187,7 +197,7 @@ export function ParentTalkCard({
             </div>
           </div>
           <div className={cn("mr-8 w-fit rounded-[16px] rounded-bl-[4px] bg-muted/70 px-3.5", compact ? "py-2" : "py-2.5")}>
-            <p className={cn("leading-snug break-keep", roomy ? "text-base" : "text-sm")}>{talkQuestionFor(prompt, authorName, picked)}</p>
+            <p className={cn("leading-snug break-keep", roomy ? "text-base" : "text-sm")}>{(en ? talkQuestionForEn : talkQuestionFor)(prompt, authorName, picked)}</p>
           </div>
         </section>
       ) : (
@@ -195,7 +205,9 @@ export function ParentTalkCard({
         <div className="flex min-h-0 flex-1 items-center">
           {/* 좁은 폰은 여백 한 치수 아래 — 라벨 두 줄 감김(+15px)과 합쳐 4px 넘치던 것 회수(실측 2026-08-07). */}
           <p className={cn("w-fit rounded-[12px] rounded-bl-[4px] bg-muted/40 px-3.5 text-sm text-muted-foreground", narrow ? "py-1.5" : "py-3")}>
-낱말을 하나 골라 보라고 해 주세요. 고른 낱말로 같이 할 일이 열려요.
+            {en
+              ? "Ask your child to pick one word. Something to do together will open up."
+              : "낱말을 하나 골라 보라고 해 주세요. 고른 낱말로 같이 할 일이 열려요."}
           </p>
         </div>
       )}

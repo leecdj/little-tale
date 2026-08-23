@@ -36,6 +36,13 @@ import { bookQuoteFor, clozeFor } from "@/lib/appendix/bookQuote";
 export type ClueKind = "word" | "gloss";
 
 export interface ListenAndFindProps {
+  /**
+   * 화면에 뜨는 말의 언어 — **낱말과 같아야 한다**(책 안에 인쇄되는 면).
+   * ⚠️ `CueButton`의 `label`은 이 축이 아니다 — 그건 화면에 안 나오는 스크린리더 문구이고,
+   *    조작하는 사람은 한국어 앱을 쓰는 부모다. **아이가 노는 면은 그 책의 언어,
+   *    부모가 조작·결제하는 면은 한국어**가 이 부록의 선이다.
+   */
+  lang?: "ko" | "en";
   questions: ListenQuestion[];
   /** 기본 word(슬롯 1). 같은 화면을 세 번 쓰지 않으려고 단서만 바꾼다. */
   clue?: ClueKind;
@@ -83,7 +90,7 @@ export interface ListenAndFindProps {
  * 오디오는 `q9/` 전역 캐시에서 온다(씨딩 완료 — `scripts/seed_appendix_tts.ts`).
  * 실패해도 조용하다 — 낱말은 글자로 화면에 있다.
  */
-export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, narrow = false, tts, onAllDone }: ListenAndFindProps) {
+export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, narrow = false, lang = "ko", tts, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   /** 방금 틀린 카드 — 흔들림 한 번(420ms) 뒤 스스로 지워진다(아래 `pick` 주석). */
@@ -624,7 +631,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                     {hit.after}
                   </p>
                   <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", narrow ? "text-[11px]" : "text-sm")}>
-                    내 책 {hit.page}쪽
+                    {lang === "en" ? `My book, p.${hit.page}` : `내 책 ${hit.page}쪽`}
                   </span>
                 </>
               ) : cloze ? (
@@ -679,14 +686,14 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                     {cloze.after}
                   </p>
                   <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", narrow ? "text-[11px]" : "text-sm")}>
-                    내 책 {cloze.page}쪽
+                    {lang === "en" ? `My book, p.${cloze.page}` : `내 책 ${cloze.page}쪽`}
                   </span>
                 </>
               ) : quote ? (
                 <>
                   <p data-testid="book-quote" className={cn("leading-snug", narrow ? "text-xs" : "text-lg")}>{quote.sentence}</p>
                   <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", narrow ? "text-[11px]" : "text-sm")}>
-                    내 책 {quote.page}쪽
+                    {lang === "en" ? `My book, p.${quote.page}` : `내 책 ${quote.page}쪽`}
                   </span>
                 </>
               ) : (
@@ -724,7 +731,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
             onClick={goNext}
             className="self-end min-h-[44px] rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
           >
-            다음
+            {lang === "en" ? "Next" : "다음"}
           </button>
         </div>
       )}
