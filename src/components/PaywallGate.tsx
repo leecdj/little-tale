@@ -66,7 +66,7 @@ export const LockedPagesTeaser = ({
           </div>
         ))}
         <div
-          className="aspect-[3/4] rounded-md border border-dashed border-primary/40 bg-primary/[0.07] flex flex-col items-center justify-center gap-0.5 text-primary animate-pop"
+          className="aspect-[3/4] rounded-md border border-dashed border-primary/60 bg-primary/[0.07] flex flex-col items-center justify-center gap-0.5 text-primary animate-pop"
           style={{ animationDelay: `${shots.length * 90}ms` }}
         >
           <Lock className={compact ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden />

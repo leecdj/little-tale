@@ -16,10 +16,11 @@
     "test:watch": "node --test --watch",
     "test:ui:watch": "vitest",
     "docs-lint": "node scripts/docs_lint.ts",
-    "verify": "npm test && npm run typecheck && npm run docs-lint && npm run backlog-verify && npm run type-scale && npm run en-level",
+    "verify": "npm test && npm run typecheck && npm run docs-lint && npm run backlog-verify && npm run type-scale && npm run border-scale && npm run en-level",
     "prepare": "husky",
     "backlog-verify": "node scripts/backlog_verify.ts",
     "type-scale": "node scripts/check_type_scale.mjs",
+    "border-scale": "node scripts/check_border_scale.mjs",
     "en-level": "node scripts/check_en_word_level.ts"
   },
   "dependencies": {
