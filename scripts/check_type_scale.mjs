@@ -29,9 +29,9 @@ import { join } from 'node:path';
 
 /**
  * 이 수보다 많아지면 실패. 줄면 이 값을 내린다(올리지 않는다).
- * 147 = 2026-08-23 배치3-B1 직후(배치2 직후는 148이었고, B1에서 `LegalLayout`의 본문
+ * 146 = 2026-08-23 배치3-B1 직후(배치2 직후는 148. B1이 두 건을 갚았다 — `LegalLayout`의 본문
  * 15px 한 줄을 `text-base`로 옮겨 1건 갚았다 — 그 한 줄이 약관·개인정보 지면의 본문 72요소를
- * 잡고 있었다). 최초 전수는 156이었고 그중 `/_design` 갤러리 3건은
+ * 잡고 있었고, `ProductInfo`의 부가세 문구 11px도 함께 갚았다). 최초 전수는 156이었고 그중 `/_design` 갤러리 3건은
  * 아래 SKIP_FILE로 빠졌으며, 배치1의 F3(랜딩 차별점 카피)에서 2건, 배치2의 F4
  * (`SelectableTile` 타일 라벨 10px)와 F6(`CharacterPreviewPanel` 킥커 11px)에서
  * 각 1건씩을 갚았다.
@@ -42,7 +42,7 @@ import { join } from 'node:path';
  * 게이트 수치는 149에 머물렀고, 주석 표기를 바꾸자 148로 내려갔다.
  * 수정 이력을 남길 때는 클래스명을 그대로 쓰지 말고 "임의값 11px"처럼 풀어 쓴다.
  */
-const BASELINE = 147;
+const BASELINE = 146;
 
 const ROOT = 'src';
 const SKIP_DIR = new Set(['_versions', 'node_modules']);
