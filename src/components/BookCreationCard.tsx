@@ -194,7 +194,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                   setCustomType(e.target.value);
                   if (e.target.value) setLocalCharacter({ ...localCharacter, type: undefined });
                 }}
-                className="border-dashed border-primary/20 bg-muted/30"
+                className="border-dashed border-primary/60 bg-muted/30"
                 placeholder="또는 직접 입력 (예: 꽃잎 옷을 입은 요정)"
                 maxLength={FREE_TEXT_MAX}
               />
@@ -270,7 +270,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                   setCustomSignatureItem(e.target.value);
                   setSelectedSignatureIndex(null);
                 }}
-                className="border-dashed border-primary/20 bg-muted/30"
+                className="border-dashed border-primary/60 bg-muted/30"
               />
             </div>
 
