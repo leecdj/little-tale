@@ -8,7 +8,12 @@ import { cn } from "@/lib/utils";
  * 1계층(주액션) 면 — `default`·`hero`가 공유하는 **단일 원본**.
  * 코랄→피치 그라데이션 + 글로우. 여기를 고치면 제품의 모든 주액션이 함께 움직인다.
  */
-const PRIMARY =
+/**
+ * ⚠️ **컴포넌트 밖에서도 이 상수를 쓴다.** 부록 게임처럼 `<Button>` 대신 raw `<button>`을
+ * 쓰는 자리가 있는데(레이아웃 계약이 달라서), 거기서 코랄 면을 **손으로 칠하면** 다음 통일에서
+ * 또 빠진다 — 실제로 A4 직후 그런 자리가 13곳 남아 있었다. 면이 필요하면 이걸 import 한다.
+ */
+export const PRIMARY =
   "bg-gradient-to-r from-hero-from to-hero-to text-hero-ink font-extrabold shadow-[0_6px_16px_hsl(12_80%_60%/.4)] hover:shadow-[0_8px_22px_hsl(12_80%_60%/.5)] hover:brightness-105";
 
 const buttonVariants = cva(
