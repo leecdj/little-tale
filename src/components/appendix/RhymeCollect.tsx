@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PRIMARY } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
 import { buildRhymeRound, isRhymeMatch, isRoundDone, playableWords, type RhymeRound } from "@/lib/appendix/rhymeCollect";
@@ -200,7 +201,7 @@ export function RhymeCollect({ wordSet, seed, slotIndex = 3, roomy = true, narro
               <button
                 type="button"
                 onClick={goNext}
-                className="min-h-[44px] rounded-xl bg-primary px-6 font-bold text-primary-foreground active:scale-95"
+                className={cn(PRIMARY, "min-h-[44px] rounded-xl px-6 active:scale-95")}
               >
                 {last ? "Done" : "Next"}
               </button>

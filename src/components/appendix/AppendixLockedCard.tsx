@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { PRIMARY } from "@/components/ui/button";
 import type { AppendixSlot } from "@/lib/appendix/appendixJourney";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { WordArtZoom } from "./WordArtZoom";
@@ -94,7 +95,8 @@ export function AppendixLockedCard({
           data-testid="appendix-unlock-cta"
           onClick={onPayClick}
           className={cn(
-            "w-full rounded-full bg-primary px-4 font-extrabold text-primary-foreground",
+            PRIMARY,
+            "w-full rounded-full px-4",
             "min-h-[44px] transition-transform duration-200 active:scale-[.98]",
             roomy ? "text-sm" : "text-[13px]",
           )}

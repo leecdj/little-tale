@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PRIMARY } from "@/components/ui/button";
 import confetti from "canvas-confetti";
 import { cn } from "@/lib/utils";
 import { confettiColors } from "@/lib/confettiColors";
@@ -722,7 +723,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
             type="button"
             data-testid="next-question"
             onClick={goNext}
-            className="self-end min-h-[44px] rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
+            className={cn(PRIMARY, "self-end min-h-[44px] rounded-full px-5 text-sm")}
           >
             다음
           </button>

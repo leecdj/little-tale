@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PRIMARY } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
 import { initStackAt, stackWordsFor, tapPiece, isStackDone, filledSyllables, type StackState } from "@/lib/appendix/syllableStack";
@@ -304,7 +305,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
             type="button"
             data-testid="next-word"
             onClick={goNext}
-            className="self-end min-h-[44px] rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
+            className={cn(PRIMARY, "self-end min-h-[44px] rounded-full px-5 text-sm")}
           >
             {last ? "다 했어요" : "다음"}
           </button>
