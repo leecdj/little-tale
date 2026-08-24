@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName, checkoutAccountAddress, CHECKOUT_ACCOUNT_NOTICE_TAIL, SERVICE_DELIVERY_PERIOD_LABEL, SERVICE_DELIVERY_PERIOD_DETAIL } from "@/lib/checkoutProduct";
@@ -380,6 +380,16 @@ const PreviewStory = () => {
     : FREE_PREVIEW_PAGES - 2; // free-drawing — 굽는 중
 
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(devPopupKey === "edit");
+  /**
+   * 🔴 **폰에서 쪽 썸네일 스트립은 접어 둔다** [2026-08-24 · 미감 헌장 배치3-F5 · 편집장 안 A].
+   * 하단 조작이 무료 10개 · 결제 후 **22개**였고, 그중 7개(결제 후 19개)가 "쪽을 옮긴다"는
+   * **한 가지 일**이었다 — 썸네일 스트립과 좌우 화살표가 같은 일을 두 방식으로 한다.
+   * 결제 후 스트립은 16칸 **가로 795px**라 390px 화면 밖까지 이어졌다(실측).
+   * 접으면 하단이 결제 전후 모두 **6개**로 고정된다. 잃는 것은 "쪽 건너뛰기에 한 번 더 누름"이다.
+   * ⚠️ **데스크탑은 접지 않는다** — 폭이 남는 자리에서 감추면 어포던스만 잃는다(배치2가 `sm:`로
+   * 폰만 정사각을 푼 것과 같은 판단).
+   */
+  const [pageNavOpen, setPageNavOpen] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   /** 취소 진행 상태 — 공유와 분리한다(같이 쓰면 취소 중에 "링크 만드는 중…"이 뜬다, 검수 지적). */
   const [isRevoking, setIsRevoking] = useState(false);
@@ -3087,8 +3097,8 @@ const PreviewStory = () => {
           {/* 🔴 `touch-target`(=min 44px)은 옆의 소리 버튼에만 붙어 있었다 — 같은 줄 세 버튼이
               36 / 44 / 36으로 섞여 있었다는 뜻이다(mobile-flow 감사 MOB-P1-007 실측).
               바가 `h-14`(56px)라 44는 그대로 들어가고, 아이콘 크기(w-4)는 안 건드린다. */}
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl touch-target short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm">
-            <ArrowLeft className="w-4 h-4" />
+          <Button variant="ghost" size="sm" aria-label="뒤로가기" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl touch-target short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm">
+            <ArrowLeft className="w-4 h-4" aria-hidden />
           </Button>
           <h1 className="text-base font-bold text-foreground short:hidden">{storyTitle}</h1>
           <div className="flex items-center gap-1.5">
@@ -3122,7 +3132,7 @@ const PreviewStory = () => {
             >
               <Music className="w-4 h-4" aria-hidden />
             </Button>
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl touch-target short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm" onClick={() => setIsEditDialogOpen(true)}>
+            <Button variant="ghost" size="sm" aria-label="제목·작가 수정" className="h-9 w-9 p-0 rounded-xl touch-target short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm" onClick={() => setIsEditDialogOpen(true)}>
               <Edit className="w-4 h-4" />
             </Button>
           </div>
@@ -3483,6 +3493,8 @@ const PreviewStory = () => {
                         칸 하나 = 쪽 하나라 목적지가 그림이고, 그래서 설명이 필요 없다 —
                         아이는 "7쪽"이 아니라 "공룡 나오는 데"로 기억한다.
                         `-my-1`은 칸의 py-1이 고정 바에서 세로를 더 먹는 것을 상쇄한다. */}
+                    {pageNavOpen && (
+                    <div id="page-nav-mobile">
                     <PageStrip
                       currentPage={readStoryPage}
                       storyPageCount={STORYBOOK_PAGE_COUNT}
@@ -3497,7 +3509,22 @@ const PreviewStory = () => {
                       onJump={handleBarJump}
                       className="-my-1"
                     />
+                    </div>
+                    )}
                     <div className="flex items-center gap-2">
+                      {/* 쪽 고르기 — 접힌 썸네일 스트립을 여는 하나의 자리.
+                          `aria-expanded`로 열림을 말하고 `aria-controls`로 무엇을 여는지 잇는다. */}
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setPageNavOpen((v) => !v)}
+                        aria-expanded={pageNavOpen}
+                        aria-controls="page-nav-mobile"
+                        aria-label={pageNavOpen ? "쪽 고르기 닫기" : "쪽 고르기"}
+                        className="rounded-full bg-card shadow-md shrink-0 h-11 w-11 touch-target-lg"
+                      >
+                        <LayoutGrid className="w-5 h-5" aria-hidden />
+                      </Button>
                       <Button
                         variant="outline"
                         size="icon"
