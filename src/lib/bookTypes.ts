@@ -224,7 +224,18 @@ export interface StoryChapter {
   imageUrl: string;
 }
 
-export type StoryLanguage = 'ko' | 'en' | 'ja' | 'zh' | 'es';
+/**
+ * 책을 **실제로 그 언어로 만들 수 있는** 언어만. 늘리는 절차 = `docs/content/theme-pipeline.md`.
+ *
+ * 🔴 **이 타입은 강제 지점이 아니다 — 안전의 근거로 쓰지 말 것**(검수 지적 2026-08-24).
+ * 좁혔을 때 typecheck가 통과한 것은 안전해서가 아니라 **실제 언어 값이 이 타입을 안 거치기
+ * 때문**이다: `HomePage`의 `useState('ko')`도 `StoryStudio`의 `location.state?.language`도
+ * 전부 `string`이고, 이 타입을 쓰는 곳은 아래 `StoryConfig.language` 하나뿐이다.
+ * 런타임 강제는 둘뿐 — 고르는 자리(`StoryDetailsCard.LANGUAGES`)와 Edge(`LANGUAGE_CONFIG` 키).
+ * 그래서 옛 세션이 `localStorage`에 들고 있던 `language:'ja'`는 선택기를 안 거치고 Edge까지
+ * 흘러가 **조용히 ko로 폴백**한다(기존 동작이라 새 위험은 아니지만, 「타입이 막아 준다」는 아니다).
+ */
+export type StoryLanguage = 'ko' | 'en';
 
 export interface StoryConfig {
   character: Character;

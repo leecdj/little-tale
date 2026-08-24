@@ -417,7 +417,11 @@ const AdminDashboard = () => {
               className="rounded-lg border border-border bg-card px-1.5 py-0.5 text-[11px] text-foreground"
             >
               <option value="">전체 시장</option>
-              {['ko', 'en', 'ja', 'zh', 'es', 'other'].map((m) => <option key={m} value={m}>{m}</option>)}
+              {/* 🔴 ja·zh·es는 뺐다(2026-08-24) — 제품이 둘만 열기도 하고, **프로덕션에 그 언어 책이
+                  0권**이라 남겨 둘 근거도 없다(실측: ko 19 · en 1 · 나머지 0). 과거 데이터 대비로
+                  남기면 «있으니 쓰는 값»으로 읽혀 다시 배선된다 — 이 리포가 LANGUAGE_CONFIG의
+                  pageCount에서 겪은 그 실패다. 되살릴 땐 그 언어 저작과 함께. */}
+              {['ko', 'en', 'other'].map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
         </div>

@@ -58,10 +58,6 @@
   - ⚠️ **`text-primary` 전수 스윕**이 여기 딸려온다(81곳 — `--primary-ink` 토큰은 배치1이 이미 만들어 뒀다).
   - **성공기준**: 각 화면 전/후 수치가 `docs/charter/BASELINE.md`에 기록되고 법1~법4 전부 PASS. `[확인법]` `grep -c "text-primary\b" src/pages/*.tsx src/components/*.tsx` 가 **10 미만** (현재 81), 그리고 `grep -c '"후"' docs/charter/BASELINE.md` 가 **5 이상** (현재 1). (L)
 - [ ] **[관측] 지연 SLI를 남은 구간으로 넓히고 SLO를 건다** — **[OBS-P1-006 · 편집장 채택 2026-08-15 B-3·B-6]** 1차로 `library`·`preview` 두 구간을 버킷 카운터로 배선했다(`perfTrackCore.ts` — 스키마 변경 0, 읽는 곳 = `DASHBOARD.md` §⑤). 남은 것 둘: ⑴ **챗·결제·완성본 배달** 구간 추가 ⑵ 28일 데이터가 쌓인 뒤 SLO 문서화(“p90 < Xms를 28일 롤링 99%” + 에러버짓 규칙). ⑵를 지금 하면 앵커 없는 숫자를 적게 되므로 **⑴ 배포 후 4주**가 착수선이다. `[확인법]` `SELECT DISTINCT stage FROM funnel_events WHERE stage LIKE 'lat_%'` 이 4개 구간 이상 (현재 **2**). (M)
-- [ ] **[신뢰] 랜딩의 "5개 언어" 약속을 실물에 맞춘다** — **[신규 2026-08-14 · 카드 문안 개정(PR#1209)에서 발견]** 랜딩이 다국어를 **3곳**에서 약속한다(`HomePage.tsx:360` 배지 · `:657` HOW IT WORKS 3단계의 desc·meta). 그런데 **라이브 경로에 언어 분기가 없다**: 책 본문을 조립하는 결정론 저작 `_shared/prompts/companionBook.ts`(515줄)에 language 참조 **0건**이고, `LANGUAGE_CONFIG` 소비처는 폴백 LLM 프롬프트 3곳뿐이다(`prompts/storybook.ts`·`summary.ts`·`storybook/toolDefinition.ts`) — 라이브 텍스트는 LLM이 만들지 않는다(메모리 `live-text-is-deterministic`). 부모가 5개 언어를 기대하고 결제하면 어긋나므로 **표시광고 축**이다. 카드3 리드에서는 이미 내렸다(PR#1209).
-  - ⚠️ **데스크탑에서만 보인다** — 390px에선 세 곳이 전부 숨는다(2026-08-14 브라우저 실측). 모바일로만 확인하면 **이미 고쳐진 줄 오독한다.**
-  - 결정 = ⒜ 문구를 내린다(S) ⒝ 언어를 배선한다 — 결정론 저작이라 6테마 × 언어만큼 **재저작이 딸려온다**(L, 견적 먼저). 런칭 창(08-27~09-03) 안에서는 ⒜가 현실적이다.
-  - **성공기준**: 랜딩이 약속하는 언어 수 = 실제로 나오는 언어 수. `[확인법]` `grep -c "5개 언어 지원\|다른 언어로도 들을 수 있어요" src/pages/HomePage.tsx` 가 **0** (현재 2줄 3건), 또는 `grep -c language supabase/functions/_shared/prompts/companionBook.ts` ≥1 (현재 **0**). (S / ⒝면 L)
 
 - [x] **[부록] 낱말 그림이 지연 로딩 때문에 빈 카드로 뜬다** — **구현 완료 2026-08-15(PR#1229 계열) · 결정 ⒜ 채택**. 원인은 에셋 누락이 아니라 `loading="lazy"`였다(CDP 실측 `complete:false · naturalWidth:0` — 안 불러왔으니 `onError`도 안 나서 대체 표시조차 안 걸렸다). 책 페이지는 화면 밖에 변형으로 놓여 있어 넘겨서 도착할 때까지 안 뜬다.
   - **전송량 실측(결정의 전제였던 것)**: 낱말 그림 168장 평균 **10.2KB**, 한 책이 쓰는 것은 **5장 ≈ 51KB**(네 슬롯이 같은 다섯 장을 돌려 쓴다). 지연시켜 아낄 값이 아니라 ⒜(lazy 제거)를 채택했다.

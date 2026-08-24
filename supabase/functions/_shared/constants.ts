@@ -44,18 +44,13 @@ export const LANGUAGE_CONFIG = {
     name: 'English',
     instruction: 'Write in English. Use simple, child-friendly language.',
   },
-  ja: {
-    name: '日本語',
-    instruction: '日本語で書いてください。子供向けの易しい表現を使用してください。',
-  },
-  zh: {
-    name: '中文',
-    instruction: '用简体中文写作。使用适合儿童的简单语言。',
-  },
-  es: {
-    name: 'Español',
-    instruction: 'Escribe en español. Usa lenguaje simple y apropiado para niños.',
-  }
+  /*
+   * 🔴 **ja·zh·es는 뺐다**(편집장 확정 2026-08-24). 값이 틀려서가 아니라 **«이미 있네»로 보여
+   * 배선되기 때문**이다 — 이 파일이 위에서 장수(pageCount)를 지운 것과 같은 이유다.
+   * 책 본문은 결정론 저작이라 언어마다 사람이 옮겨야 하고(`book-prose-candidates/<lang>/`),
+   * 부록은 그 언어의 사전과 놀이가 따로 필요하다. 그게 없으면 골라도 한국어 책이 나온다.
+   * 되살리는 절차 = `docs/content/theme-pipeline.md`(그때 프런트 `StoryLanguage`·`LANGUAGES`도 함께).
+   */
 } as const;
 
 export type BookLanguage = keyof typeof LANGUAGE_CONFIG;
