@@ -61,10 +61,11 @@ const FAM_SOFA_EN: WordEntry[] = [
   { id: "f-sofa-sonjeondeung", word: "light", role: "distinctive", pos: "noun", rime: "ight",
     gloss: "You hold it to see in the dark.",
     syllables: [], onsetKey: "l", partnerIds: ["f-sofa-jeonyeokbit"] },
+  /* 갈래 직접 지정 — `one still thing`은 물건을 못 고른다(검수 2026-08-23). */
   { id: "f-sofa-jeonyeokbit", word: "glow", role: "distinctive", pos: "noun", rime: "ow",
     gloss: "The soft warm light when the sun goes down.",
     syllables: [], onsetKey: "g", partnerIds: ["f-sofa-sonjeondeung"] },
-  { id: "f-sofa-kkomjjak", word: "still", role: "distinctive", pos: "adjective", rime: "ill",
+  { id: "f-sofa-kkomjjak", word: "still", role: "distinctive", pos: "adjective", talk: "share", rime: "ill",
     gloss: "Not moving at all. Can you hold still?",
     syllables: [], onsetKey: "s", partnerIds: ["f-sofa-salgeum"] },
 ];
@@ -106,10 +107,11 @@ const FAM_KITCHEN_EN: WordEntry[] = [
   { id: "f-kitchen-gosohan", word: "warm", role: "distinctive", pos: "adjective", rime: "arm",
     gloss: "The good smell of something just baked.",
     syllables: [], onsetKey: "s", partnerIds: ["f-kitchen-noreut"] },
+  /* 갈래 직접 지정 — `how you look`은 «생김새»로 읽힌다 — 언제 쓰는 말인지로(검수 2026-08-23). */
   { id: "f-kitchen-banjuk", word: "dough", role: "distinctive", pos: "noun", rime: "",
     gloss: "Flour and water, all squished together.",
     syllables: [], onsetKey: "d", partnerIds: ["f-kitchen-jomul"] },
-  { id: "f-kitchen-duribeon", word: "look", role: "distinctive", pos: "verb", rime: "ook",
+  { id: "f-kitchen-duribeon", word: "look", role: "distinctive", pos: "verb", talk: "share", rime: "ook",
     gloss: "You turn your head this way and that way.",
     syllables: [], onsetKey: "l", partnerIds: ["f-kitchen-apchima"] },
 ];
@@ -125,11 +127,14 @@ const FAM_YARD_EN: WordEntry[] = [
   { id: "f-yard-beodung", word: "wiggle", role: "distinctive", pos: "verb", branch: 0, rime: "",
     gloss: "You move and move to get out.",
     syllables: [], onsetKey: "w", partnerIds: ["f-yard-padak"] },
+  /* 갈래 직접 지정 — `how you rise`는 아이가 할 몸짓이 아니다(검수 2026-08-23). */
   { id: "f-yard-chagok", word: "stack", role: "distinctive", pos: "verb", rime: "",
     gloss: "You put them up, one on top of another.",
     syllables: [], onsetKey: "s", partnerIds: ["f-yard-jeopsi"] },
-  { id: "f-yard-morak", word: "rise", role: "distinctive", pos: "verb", rime: "",
-    gloss: "The warm white air goes up and up.",
+  /* 🔴 `rise`는 «how you rise?»도 «say rise»도 약했다(전수 낭독). 그림은 **김이 오르는 것**이라
+     그 사물 이름이 맞다 — 셀 수 없어서 관사가 안 붙는다(MASS_NOUNS). */
+  { id: "f-yard-morak", word: "steam", role: "distinctive", pos: "noun", rime: "",
+    gloss: "The warm white cloud that goes up from hot food.",
     syllables: [], onsetKey: "r", partnerIds: ["f-yard-teotbat"] },
   { id: "f-yard-padak", word: "flap", role: "distinctive", pos: "verb", rime: "ap",
     gloss: "Wings go up and down, fast!",
@@ -173,11 +178,14 @@ const FAM_BED_EN: WordEntry[] = [
   { id: "f-bed-nunkkeopul", word: "eye", role: "distinctive", pos: "noun", rime: "",
     gloss: "It opens and closes when you sleep.",
     syllables: [], onsetKey: "e", partnerIds: ["f-bed-heurit"] },
+  /* 갈래 직접 지정 — `one extra thing`은 «여분»으로 뜻이 샌다(검수 2026-08-23). */
   { id: "f-bed-euneunhi", word: "soft", role: "distinctive", pos: "adjective", rime: "",
     gloss: "Not too bright. The light spreads softly.",
     syllables: [], onsetKey: "s", partnerIds: ["f-bed-nunbora"] },
-  { id: "f-bed-yunanhi", word: "extra", role: "distinctive", pos: "adjective", rime: "",
-    gloss: "More than other days. Extra bright!",
+  /* 🔴 `extra`는 «여분»으로 읽히고 «When do you feel extra?»는 느낌말이 아니다(전수 낭독).
+     유난히는 «다른 때보다 더»라 아이 말로는 special이 가깝다. */
+  { id: "f-bed-yunanhi", word: "special", role: "distinctive", pos: "adjective", talk: "share", rime: "",
+    gloss: "More than other days. Something special!",
     syllables: [], onsetKey: "e", partnerIds: ["f-bed-euneunhi"] },
   { id: "f-bed-deongdara", word: "follow", role: "distinctive", pos: "verb", rime: "ow",
     gloss: "You do it too, because your friend did.",
@@ -207,22 +215,28 @@ const UNIVERSAL_EN: WordEntry[] = [
   { id: "u-kungkwang", word: "bump", role: "universal", pos: "sound", rime: "ump",
     gloss: "A big heavy sound. Bump, bump!",
     syllables: [], onsetKey: "b", partnerIds: [] },
-  { id: "u-dugeun", word: "beat", role: "universal", pos: "verb", rime: "eat",
-    gloss: "Your heart goes fast when you are excited.",
+  /* 🔴 `beat`(동사)이면 «how you beat?»가 되어 «때린다»로 읽힌다(검수 전수 대입).
+     두근두근은 몸으로 흉내 낼 것이 아니라 **마음 이야기**라 낱말째 바꾼다. */
+  /* 갈래 직접 지정 — 용감한 «물건»은 집에 없다 — 마음말이다(검수 2026-08-23). */
+  { id: "u-dugeun", word: "excited", role: "universal", pos: "adjective", talk: "share", rime: "",
+    gloss: "Your heart goes fast, like it is dancing.",
     syllables: [], onsetKey: "b", partnerIds: [] },
-  { id: "u-ssikssik", word: "brave", role: "universal", pos: "adjective", rime: "ave",
+  { id: "u-ssikssik", word: "brave", role: "universal", pos: "adjective", talk: "share", rime: "ave",
     gloss: "You are not afraid. You go and do it.",
     syllables: [], onsetKey: "b", partnerIds: [] },
+  /* 갈래 직접 지정 — 뿌듯한 «물건»은 집에 없다 — 마음말이다(검수 2026-08-23). */
   { id: "u-salmyeosi", word: "slow", role: "universal", pos: "adjective", rime: "ow",
     gloss: "Soft and slow, so nobody hears.",
     syllables: [], onsetKey: "s", partnerIds: [] },
-  { id: "u-ppudeus", word: "glad", role: "universal", pos: "adjective", rime: "ad",
+  { id: "u-ppudeus", word: "glad", role: "universal", pos: "adjective", talk: "share", rime: "ad",
     gloss: "Your heart feels full and happy.",
     syllables: [], onsetKey: "g", partnerIds: [] },
-  { id: "u-jumeok", word: "thank", role: "universal", pos: "verb", rime: "",
+  /* `thank` 하나는 목적어가 없어 어색하다 — 아이가 실제로 말하는 형태로. */
+  { id: "u-jumeok", word: "thank you", role: "universal", pos: "phrase", talk: "share", rime: "",
     gloss: "You say it when someone helps you.",
     syllables: [], onsetKey: "t", partnerIds: [] },
-  { id: "u-bulkkeun", word: "did", role: "universal", pos: "verb", rime: "id",
+  /* 🔴 `did` 하나면 «how you did?»로 시제가 깨진다(검수). 아이가 실제로 외치는 말로 바꾼다. */
+  { id: "u-bulkkeun", word: "did it", role: "universal", pos: "phrase", talk: "share", rime: "",
     gloss: "You tried and tried, and you did it!",
     syllables: [], onsetKey: "d", partnerIds: [] },
   { id: "u-banjjak", word: "bright", role: "universal", pos: "adjective", rime: "ight",

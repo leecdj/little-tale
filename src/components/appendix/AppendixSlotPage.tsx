@@ -6,6 +6,8 @@ import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 import { pieceColor } from "@/lib/rewardPieces";
 
 export interface AppendixSlotPageProps {
+  /** 쪽 꼬리표의 언어 — 책 안에 인쇄되는 면이라 낱말과 같아야 한다. 없으면 "ko". */
+  lang?: "ko" | "en";
   slot: AppendixSlot;
   authorName: string;
   /**
@@ -42,7 +44,7 @@ export interface AppendixSlotPageProps {
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**(`BookPages.tsx:11`).
  */
 export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps>(
-  ({ slot, authorName, roomy, narrow = false, withShell = true, children, className }, ref) => {
+  ({ slot, authorName, roomy, narrow = false, withShell = true, lang = "ko", children, className }, ref) => {
   /**
    * ⚠️ **이 면의 포인터를 플립북에서 격리한다** — 활동 상자가 아니라 **면 전체**다.
    *
@@ -145,7 +147,7 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
             data-testid="appendix-page-mark"
             className={cn("tracking-wide text-muted-foreground/70", roomy ? "text-xs" : "text-[10px]")}
           >
-            낱말놀이 {slot.index} / {APPENDIX_SLOTS.length}
+            {lang === "en" ? "Word play" : "낱말놀이"} {slot.index} / {APPENDIX_SLOTS.length}
           </span>
         </div>
       </div>

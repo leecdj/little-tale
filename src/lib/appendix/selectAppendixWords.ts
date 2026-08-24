@@ -1,6 +1,7 @@
 import type { AppendixWordSet, WordEntry } from "./appendixTypes.ts";
 import { distinctiveWordsFor, universalWords } from "./wordDictionary.ts";
 import { enDistinctiveWordsFor, EN_UNIVERSAL } from "./wordDictionaryEn.ts";
+import { isPlayableRime } from "./rimeBank.ts";
 
 /** 스펙 D11 — 5낱말 = 고유 3 + 범용 2 */
 const DISTINCTIVE_COUNT = 3;
@@ -70,7 +71,27 @@ export function selectAppendixWords(input: {
 
   const key = `${theme}/${background}/${branch}`;
   const distinctive = pick(distinctivePool, DISTINCTIVE_COUNT, key);
-  const universal = pick(universalPool, UNIVERSAL_COUNT, `${key}#u`);
+  let universal = pick(universalPool, UNIVERSAL_COUNT, `${key}#u`);
+
+  /**
+   * 🔴 **영어 책은 다섯 중 하나가 반드시 운을 가져야 한다** — 3장이 운 놀이이기 때문이다.
+   *
+   * 선택기는 해시로 뽑을 뿐 운을 모른다. 한국어는 데이터가 보장한다(U9 — 경로당 3음절+ 낱말
+   * 3개, 48경로 전부). 영어는 운 있는 낱말이 절반쯤이라 **운 없는 다섯이 실제로 나왔다**
+   * (포근한 침대 분기 B: eye·soft·special·count·excited → 3장이 통째로 사라진다).
+   *
+   * 그래서 그럴 때만 **범용 하나를 운 있는 것으로 바꾼다.** 고유어는 안 건드린다 —
+   * 그 책의 낱말이라 바꾸면 «이 책에서 나온 낱말»이 거짓이 된다. 범용은 어느 책에나
+   * 실릴 수 있는 자리라 바꿔도 그 약속이 안 깨진다.
+   * 교체 대상도 해시로 고르므로 결정론은 그대로다(불변식 5).
+   */
+  if (useEn && ![...distinctive, ...universal].some((w) => isPlayableRime(w.rime))) {
+    const playable = universalPool.filter((w) => isPlayableRime(w.rime));
+    if (playable.length) {
+      const swap = pick(playable, 1, `${key}#rime`)[0];
+      if (!universal.some((u) => u.id === swap.id)) universal = [universal[0], swap];
+    }
+  }
   return { distinctive, universal, all: [...distinctive, ...universal] };
 }
 

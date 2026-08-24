@@ -149,6 +149,9 @@ test("🔴 가족 8권 어느 책이든 3장이 선다 — 다섯 중 하나는 
     for (const branch of [0, 1] as const) {
       const set = selectAppendixWords({ theme: "family", background, branch, language: "en" });
       assert.ok(set, `${background}/${branch} 세트가 비었다`);
+      /* 🔴 이 단언이 실제로 잡았다 — 낱말 몇을 고치자 침대 분기 B가 운 0개가 됐고
+         그 책은 3장이 통째로 사라질 참이었다. 선택기가 그럴 때 범용 하나를 운 있는 것으로
+         바꾼다(`selectAppendixWords`). 데이터가 바뀌어도 이 불변식은 남는다. */
       assert.ok(playableWords(set).length > 0, `${background}/${branch}: 운 있는 낱말이 0개 — 3장이 사라진다`);
       assert.ok(buildRhymeRound(set, `family/${background}/${branch}`), "판이 안 선다");
     }

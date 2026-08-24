@@ -5,6 +5,12 @@ import { isSlotUnlocked } from "@/lib/appendix/appendixAccess";
 import { pieceColor } from "@/lib/rewardPieces";
 
 export interface AppendixMapProps {
+  /**
+   * 지도에 적히는 말의 언어 — **낱말과 같아야 한다**. 이 지도는 책 안에 인쇄되는 면이다.
+   * ⚠️ 결제 CTA(`AppendixLockedCard`)는 이 축이 아니다 — **아이가 노는 면은 그 책의 언어,
+   *    부모가 사는 면은 한국어**다(앱 자체가 한국어 서비스).
+   */
+  lang?: "ko" | "en";
   slots: readonly AppendixSlot[];
   solvedSlots: readonly number[];
   hasPaid: boolean;
@@ -44,7 +50,7 @@ export interface AppendixMapProps {
  * 잠긴 문은 **흐리지 않는다** — 흐림은 "품질이 낮다"는 신호다(§7.2 ③).
  * 잠긴 문을 탭하면 그 장으로 **간다**(아래 `acts` 주석) — 결제는 도착한 화면이 받는다.
  */
-export function AppendixMap({ slots, solvedSlots, hasPaid, onSlotSelect, currentSlot, roomy = false }: AppendixMapProps) {
+export function AppendixMap({ slots, solvedSlots, hasPaid, onSlotSelect, currentSlot, roomy = false, lang = "ko" }: AppendixMapProps) {
   const solved = new Set(solvedSlots);
 
   return (
@@ -126,7 +132,7 @@ export function AppendixMap({ slots, solvedSlots, hasPaid, onSlotSelect, current
               */}
               {!roomy ? null : isDone ? (
                 <span className={cn("block text-primary", roomy ? "text-sm" : "text-[11px]")}>
-                  {isHere ? "방금 했어요" : "했어요"}
+                  {lang === "en" ? (isHere ? "Just did it" : "Done") : (isHere ? "방금 했어요" : "했어요")}
                 </span>
               ) : !unlocked ? (
                 /* 문 뒤에 뭐가 있는지 한 줄 — 잠긴 장들이 하나로 뭉개지지 않게(레일 잠금 카드와 같은 문장). */
