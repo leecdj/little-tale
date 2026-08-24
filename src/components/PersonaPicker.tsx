@@ -39,7 +39,10 @@ export function PersonaPicker({
         aria-label="목소리 선택"
       >
         <div
-          className="inline-flex items-center gap-1 h-9 pl-2.5 pr-2 rounded-full bg-primary/10 text-primary"
+          /* 🔴 `text-primary` → `text-primary-ink` [2026-08-24]. 코랄 잉크가 자기 틴트 면
+             (`bg-primary/10`) 위에서 **2.71:1**로 AA 미달이었다(실측). 알파를 올려도 안 된다 —
+             코랄은 밝은 지면에서 3:1이 천장이다(원장 판례 #9). 어두운 코랄 잉크로 옮긴다. */
+          className="inline-flex items-center gap-1 h-9 pl-2.5 pr-2 rounded-full bg-primary/10 text-primary-ink"
           aria-current="true"
         >
           <span className="text-[11px] font-semibold whitespace-nowrap">{current.label}</span>
