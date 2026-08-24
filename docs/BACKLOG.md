@@ -49,6 +49,11 @@
   - ✅ **부록 영어판 완료**(PR#1270 + 후속) — 3장을 «운 맞는 낱말 모으기»로 새로 짓고(글자 쌓기는 한글이라 성립하는 놀이라 영어엔 그 단위가 없다), 네 장의 이름·서사·문구·부모 질문까지 영어로. **낱말 그림 168장은 한 장도 다시 안 구웠다** — 영어 낱말에 한국어와 같은 id를 붙였다. 선 = **아이가 노는 면은 그 책의 언어, 부모가 조작·결제하는 면은 한국어**.
   - **성공기준**: 48권 전부 영어 저작 + 폴백 0건, `en-level` 기준선 이상. `[확인법]` `ls docs/content/book-prose-candidates/en/*.json | wc -l` 가 **48** (현재 **8**). (L)
 
+- [ ] **[콘텐츠] 미리보기 티저가 영어 책에서도 한국어다 — 먼저 «티저는 누구의 언어인가»를 정한다** — **[신규 2026-08-24 · 파이프라인 감사에서 발견]** `previewTeaserProse.ts`는 파일 주석이 «**아이가 읽는** 티저 텍스트»라고 말하는데 **언어 인자가 아예 없다**(`deterministicTeaserProse({theme, variationSeed, goalOptionId, heroName})`). 영어를 고른 **가족 책도 결제 전 티저는 한국어**다.
+  - **결정이 저작보다 먼저다**: 부록이 그은 선은 «아이가 노는 면은 그 책의 언어, 부모가 조작·결제하는 면은 한국어»인데, 티저는 결제 **전**에 뜨지만 읽는 사람은 아이다. ⒜ 책의 언어로 옮긴다(24문장 × 언어) ⒝ 결제 전 카피로 보고 한국어 유지.
+  - ⚠️ 게이트(`check_theme_pipeline.ts`)에 칸으로 **안 세웠다** — 세우는 순간 영어 저작 0건이라 family가 반쪽이 되어 `--strict`가 `npm run verify`를 통째로 막는다. 결정 후 6번째 칸을 세운다.
+  - **성공기준**: 결정이 ADR 또는 이 항목에 기록되고, ⒜면 게이트에 칸이 선다. `[확인법]` `grep -c "language\|lang" supabase/functions/_shared/prompts/previewTeaserProse.ts` 가 **1 이상** (현재 **0**), 또는 이 항목에 ⒝ 결정이 적힌다. (S / ⒜면 M)
+
 - [ ] **[콘텐츠] 영어책이 LLM 폴백으로 떨어지면 **한국어**가 나온다** — **[신규 2026-08-24 · #1276 배포 실측에서 발견]** 위 항목(40권 미번역)과 **다른 경로**다. 저작 경로가 못 쓰일 때(storyId 없음·체크섬 드리프트·데이터 결손) `generate-story-pages`가 LLM 폴백으로 내려가는데, `bookLanguage=en`을 줘도 **본문 세 쪽이 100% 한국어**로 왔다(프로덕션 curl 2회, 쪽당 한글 75~98자, 영어 0자).
   - 🔴 **계측의 전제가 깨진다.** `book_llm_fallback_*` 카운터에 `bookLang`을 실은 이유가 "영어 책은 몇 %가 **덜 좋은 방법**으로 만들어지나"였는데(index.ts 주석), 실측은 덜 좋은 게 아니라 **다른 언어**다. 그 카운터를 품질 지표로 읽으면 오독한다.
   - 배선은 살아 있다 — `effectiveLanguage`가 `promptContext.language`로 들어가고 `LANGUAGE_CONFIG.en.instruction`("Write in English…")이 붙는다. **증상은 확정, 원인은 미확정**: 조립된 프롬프트를 안 봤다. 유력 가설 = sprout SYSTEM·예시가 한국어라 지시가 묻힌다(`generate-preview-pages`에 "(Example is Korean; write in the target language above.)"가 이미 있다).
