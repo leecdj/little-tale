@@ -248,9 +248,6 @@
  "family.ep0.title.0.2": {
   "bookFrag": "Dangdang's Surprise Birthday Party"
  },
- "family.ep0.summary.0": {
-  "bookFrag": "A red star on the living room calendar, today was Dangdang's birthday. {주인공} decided to secretly prepare a surprise party. {주인공} quietly overcame the squeaky floorboards and the footsteps approaching right up close! The day the fanfare sounded became a picture book just like that."
- },
  "family.ep0.title.1.0": {
   "bookFrag": "Can We Get the Teddy Bear Out?"
  },
@@ -259,9 +256,6 @@
  },
  "family.ep0.title.1.2": {
   "bookFrag": "The Teddy Bear of the Living Room Sofa"
- },
- "family.ep0.summary.1": {
-  "bookFrag": "The foot of the teddy bear was sticking out from under the sofa. {주인공} decided to get that teddy bear out. {주인공} overcame the squeaky floorboards and the darkened storage room filled with spilled boxes! The day the teddy bear popped out became a picture book just like that."
  },
  "family.ep1.title.0.0": {
   "bookFrag": "Will the Star Cookies Bake Well?"
@@ -272,9 +266,6 @@
  "family.ep1.title.0.2": {
   "bookFrag": "Star Cookies from the Cozy Kitchen"
  },
- "family.ep1.summary.0": {
-  "bookFrag": "On the kitchen shelf, {주인공} found a star-shaped cookie cutter. {주인공} decided to bake star cookies. {주인공} overcame the slippery floury floor and the edges of cookies that were turning black! The day {주인공} shared the star cookies became a picture book."
- },
  "family.ep1.title.1.0": {
   "bookFrag": "Can the Hanging Doll Be Saved?"
  },
@@ -283,9 +274,6 @@
  },
  "family.ep1.title.1.2": {
   "bookFrag": "Careful, Careful Doll Rescue Mission"
- },
- "family.ep1.summary.1": {
-  "bookFrag": "A tiger doll was dangling on top of the fridge. {주인공} decided to catch the doll. {주인공} overcame the slippery floury floor and the moment of slipping! The day {주인공} hugged the doll tight became a picture book."
  },
  "family.ep2.title.0.0": {
   "bookFrag": "Can the Ladybug Fly Again?"
@@ -296,9 +284,6 @@
  "family.ep2.title.0.2": {
   "bookFrag": "Help the Flightless Ladybug!"
  },
- "family.ep2.summary.0": {
-  "bookFrag": "In the yard, a ladybug was struggling upside down on a leaf. {주인공} decided to help the ladybug. {주인공} overcame the sinking garden soil and the breeze that pushed the leaf! The day the ladybug flew away became a picture book."
- },
  "family.ep2.title.1.0": {
   "bookFrag": "Can the Snack Be Delivered Safely?"
  },
@@ -307,9 +292,6 @@
  },
  "family.ep2.title.1.2": {
   "bookFrag": "Snack Delivery Beyond the Yard"
- },
- "family.ep2.summary.1": {
-  "bookFrag": "Grandmother made a warm snack. {주인공} decided to deliver the snack. {주인공} carefully crossed the sinking garden soil and the wind that jostled the plate! The day {주인공} safely delivered it to the neighbor became a picture book."
  },
  "family.ep3.title.0.0": {
   "bookFrag": "Will the Star Grant a Wish?"
@@ -320,9 +302,6 @@
  "family.ep3.title.0.2": {
   "bookFrag": "Wishing from a Cozy Bed"
  },
- "family.ep3.summary.0": {
-  "bookFrag": "Lying in a cozy bed, the stars outside the window shone brightly. {주인공} decided to make a wish to the star. {주인공} overcame the tangled blanket and the snowstorm that erased the stars! The day {주인공} whispered a wish became a picture book."
- },
  "family.ep3.title.1.0": {
   "bookFrag": "What Is the Secret of the Star Fragment?"
  },
@@ -331,8 +310,5 @@
  },
  "family.ep3.title.1.2": {
   "bookFrag": "The Special Secret of the Shining Fragment"
- },
- "family.ep3.summary.1": {
-  "bookFrag": "Under the pillow in a cozy bed, a small fragment sparkled. {주인공} decided to discover the secret of the fragment. {주인공} overcame the tangled blanket and the moment of slipping from the window sill! The day {주인공} discovered the fragment from the star became a picture book."
  }
 }

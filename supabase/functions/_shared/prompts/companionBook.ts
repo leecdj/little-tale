@@ -486,6 +486,10 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const roles = assignPageRoles(STORYBOOK_PAGE_COUNT);
   // [북 세계 규칙] childName 미사용 — 잔존 {이름} 토큰은 방어적으로 주인공으로 치환 (가드가 아이 이름 유출 0을 강제).
   const sub = (s: string) => subNameTokens(s, hero, hero);
+  /* 요약 전용 — **한국어 이름 그대로**. 요약은 책에 안 실리고 «제목 고르기» 팝업(진입 전)에만 뜨는데,
+     그 화면은 한국어라 음역 이름을 넣으면 «Byeoli이는»이 된다(조사가 한글이니까). 아래 summary_ko 참조. */
+  const heroKo = (input.heroName ?? "").trim() || "우리 친구";
+  const subKo = (s: string) => subNameTokens(s, heroKo, heroKo);
   // 조연 정체 — story-questions(초상 선생성)와 **같은 함수**로 파생한다. companionCast.ts 주석 참조.
   const cast = deriveCompanionCast(theme, input.allAnswers, input.variationSeed, input.heroName);
 
@@ -593,10 +597,21 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   };
 
   return {
-    // [번역 2026-08-22] 제목·요약도 **책에 인쇄된다**(표지·완주 화면). 본문만 옮겼더니 영어 책의
-    //   제목 셋이 전부 한국어로 남았고, 요약엔 로마자 이름에 한국어 조사가 붙어 «Byeoli이는»이 됐다.
-    summary_ko: sub(bookI18n(`${theme}.ep${seed}.summary.${bi}`, input.language)?.bookFrag
-      ?? bookSummaryFor(theme, seed, bi)),
+    /*
+     * [언어 경계 2026-08-24 · 편집장 확정] **동화책 진입이 경계다.**
+     *   진입 전(챗·미리보기·요약) = 한국어  ·  진입 후(본문·부록) = 그 책의 언어
+     *   예외 하나 = **제목 추천** — 영어 책이면 영어로 준다(아이가 고른 제목이 그 책 표지가 되니까).
+     *
+     * 그래서 요약은 **언어를 안 본다.** 전에 쓰던 `bookI18n(...summary...)` 조회를 뺐다 —
+     * 이 요약이 뜨는 곳은 «제목 고르기» 팝업 하나뿐이고(`StoryStudio.tsx:3215`, 전수 grep으로 확인),
+     * **책에는 안 실린다.** 위 2026-08-22 주석이 «표지·완주 화면에 인쇄된다»고 적어 뒀는데
+     * 소비처를 다시 세어 보니 사실이 아니었다(요약은 그 팝업 + 편집장 워크북뿐).
+     *
+     * 이름도 `subKo`로 **한글 원본**을 쓴다. `sub`(음역)를 쓰면 한국어 문장에 «Byeoli이는»이 된다.
+     */
+    summary_ko: subKo(bookSummaryFor(theme, seed, bi)),
+    /* 제목은 **그 책의 언어**다(위 경계의 예외) — 아이가 여기서 고른 것이 책 표지가 된다.
+       이름은 `sub`(음역)가 맞다: 영어 제목에 한글이 섞이면 영어 TTS가 그 자리에서 못 읽는다. */
     titleSuggestions: bookTitlesFor(theme, seed, bi)
       .map((t, i) => bookI18n(`${theme}.ep${seed}.title.${bi}.${i}`, input.language)?.bookFrag ?? t)
       .map(sub) as [string, string, string],

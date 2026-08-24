@@ -80,7 +80,10 @@ function collect(themes: string[]): Entry[] {
     (p.episodes ?? []).forEach((ep: { titles?: string[][]; summaries?: string[] }, seed: number) => {
       for (const br of [0, 1]) {
         (ep.titles?.[br] ?? []).forEach((t, i) => push(`${theme}.ep${seed}.title.${br}.${i}`, t, "bookFrag", "책 제목 — 그 언어 그림책 제목답게"));
-        push(`${theme}.ep${seed}.summary.${br}`, ep.summaries?.[br], "bookFrag", "완주 요약 — 부모가 읽는 한 문단");
+        /* 🔴 **요약은 안 옮긴다**(편집장 확정 2026-08-24 — 동화책 진입이 언어 경계, 진입 전은 한국어).
+           요약이 뜨는 곳은 «제목 고르기» 팝업 하나이고 그건 진입 **전** 화면이다.
+           옮기면 저작기가 안 읽는 데이터를 언어마다 8개씩 만든다(가족 en 8건이 그렇게 고아가 됐다).
+           제목은 예외라 위 줄에 남는다 — 아이가 고른 제목이 그 책 표지가 되니까. */
       }
     });
   }
