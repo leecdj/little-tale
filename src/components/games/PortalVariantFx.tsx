@@ -7,19 +7,30 @@
  * 반환한다 — 지금 라이브 경로가 한 픽셀도 안 바뀐다는 뜻이고, 런칭 전 실험이 제품
  * 경로를 건드리지 않게 하는 유일한 장치다.
  *
- * ## 타이밍을 GameStage에서 안 받아오는 이유
- * 포털은 마운트부터 `PORTAL_MS`(4초)까지의 **고정 의식**이다. 뜸 2초 → 문 열림 → 파문.
- * 그래서 모션 값을 배선해 결합도를 만들지 않고, 마운트 1회 타임라인으로 같은 격자를 따라간다.
- * 아이가 일찍 밀면 파문이 길어지지만(가변) 시안이 채우는 곳은 **뜸 구간**이라 영향이 없다.
+ * ## 타이밍 — 한 값만 GameStage에서 받는다 **[정정 2026-08-24]**
+ * 옛 주석: "시안이 채우는 곳은 뜸 구간이라 (아이가 일찍 밀어도) 영향이 없다."
+ * **틀렸다.** 뜸 구간이 곧 아이가 미는 구간이다. 실측에서 아이가 1,207ms에 밀자 파문은
+ * 열리는데 종이는 고정 2,000ms 스케줄을 지키느라 800ms 동안 그 위를 덮고 있었다
+ * (근거·수치 = `portalTiming.ts` §`paperTurnStart`).
+ * 그래서 `releaseAtMs` **한 값만** 받는다. 나머지(파문 마스크·불티·카드 소멸·PORTAL_MS 4초)는
+ * 여전히 GameStage 것이고 여기서 손대지 않는다 — 결합은 이 한 줄에서 멈춘다.
  *
  * ## 모션 감소
  * `useReducedMotion`이면 전부 렌더하지 않는다 — 이 레이어의 존재 이유가 움직임 자체다
  * (SceneInterstitial이 같은 이유로 조각을 아예 안 그린다).
  */
-import { useEffect, useState } from "react";
-import { m, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { m, useReducedMotion, useMotionValue, animate } from "motion/react";
 import { GEM_PATH, pieceColor } from "@/lib/rewardPieces";
-import { PORTAL_MS, PORTAL_POOL_MS, CARD_BREATH_MS } from "./portalTiming";
+import {
+  PORTAL_MS,
+  PORTAL_POOL_MS,
+  PORTAL_SNAP_MS,
+  CARD_BREATH_MS,
+  PAPER_COVER_MS,
+  PAPER_TURN_MS,
+  paperTurnStart,
+} from "./portalTiming";
 import { cutoutPortraitSprite } from "./spriteCutout";
 import { PORTAL_PAPER_GRADIENT, type PortalVariant } from "./portalVariants";
 
@@ -31,13 +42,20 @@ type Props = {
   cardRect?: { x: number; y: number; w: number; h: number };
   /** 아이가 만든 캐릭터 — 시안 ②만 쓴다. 없으면 ②는 렌더하지 않는다(초상 생성 실패 경로) */
   characterSrc?: string;
+  /**
+   * **아이가 문을 민 시각**(포털 시작 후 경과 ms). 아직 안 밀었으면 null.
+   * 시안 ⑤(종이)만 쓴다 — 종이가 넘어가는 시각이 이 값에 매달린다(`paperTurnStart`).
+   * ⚠️ 옛 구조는 이 값을 안 받아서 종이가 언제나 2000ms에 넘어갔고, 일찍 민 아이는
+   *    자기가 연 세계를 종이에 가려 못 봤다(실측 2026-08-24 — portalTiming §paperTurnStart).
+   */
+  releaseAtMs?: number | null;
 };
 
 const POOL_S = PORTAL_POOL_MS / 1000;
 const BREATH_S = CARD_BREATH_MS / 1000;
 const TOTAL_S = PORTAL_MS / 1000;
 
-export const PortalVariantFx = ({ variant, origin, cardRect, characterSrc }: Props) => {
+export const PortalVariantFx = ({ variant, origin, cardRect, characterSrc, releaseAtMs = null }: Props) => {
   const reduced = useReducedMotion();
 
   /**
@@ -204,13 +222,77 @@ export const PortalVariantFx = ({ variant, origin, cardRect, characterSrc }: Pro
    *
    * 편집장 판정: **"안 보여줘야 한다."** 카드는 원본 한 장만 보이고 깔끔하게 사라진다.
    *
-   * ⚠️ 알고 받는 대가 — 종이가 덮은 뒤(1.2s) 문이 열릴 때(2.0s)까지 **약 800ms가 빈 크림 페이지**다.
-   *    옛 주석이 막으려던 바로 그 구간이 되살아난다. 이 창을 채워야 한다면 카드를 되돌리지 말고
-   *    **종이 자신의 것**(접힘 자국·페이지 번호·삽화 테두리)으로 채운다 — 카드를 다시 그리는
-   *    순간 위의 두 장 문제가 그대로 재발한다.
+   * ## 빈 페이지를 무엇으로 채우나 **[실측 2026-08-24]**
+   * 종이가 덮은 뒤(1.2s) 문이 열릴 때까지가 **완전 정지**였다. 옛 주석은 이 대가를 800ms로
+   * 예고하며 "채워야 한다면 카드를 되돌리지 말고 **종이 자신의 것**으로 채운다"고 못박아 뒀다.
+   * 그 처방을 그대로 따른다 — 채우는 것은 **들린 모서리**다(`PortalPaper`).
+   * 빛으로 채우지 않는 이유는 이 판의 전제 그대로다: 종이와 빛이 같이 나면 둘 다 죽는다.
    */
+  return <PortalPaper releaseAtMs={releaseAtMs} />;
+};
+
+/**
+ * ⑤ 종이 — **넘어옴은 고정, 넘어감은 아이의 손에 매달린다.**
+ *
+ * ## 왜 별도 컴포넌트인가
+ * 넘어가는 시각이 런타임 값(`releaseAtMs`)이라 마운트 1회 키프레임으로는 못 쓴다.
+ * `animate` prop에 키프레임을 주면 **prop이 바뀔 때마다 타임라인이 재시작**하고
+ * (GameStage가 카드에서 이미 밟은 사고다 — "카드가 되살아나 게임 위에 얹혔다"),
+ * 그러면 다 넘어온 종이가 문 여는 순간 처음부터 다시 넘어온다.
+ * 그래서 GameStage의 hole·카드와 **같은 방식**으로 모션 값을 직접 몬다.
+ * 훅이 variant 분기 뒤에 오면 안 되므로 컴포넌트를 따로 뗀다.
+ */
+const PortalPaper = ({ releaseAtMs }: { releaseAtMs: number | null }) => {
+  const rotateY = useMotionValue(90);
+  const opacity = useMotionValue(0);
+  /**
+   * 대기 창을 **단조 플래그 둘**로 나타낸다 — `waiting` 불리언 하나로 두면
+   * 두 타이머(덮음 완료 / 퇴장 시작)가 **같은 ms에 도착**하고, 밀리초 이하 반올림으로
+   * 순서가 뒤집히면 `false → true` 순으로 실행돼 **모서리가 영영 안 걷힌다**
+   * (브라우저 실측 2026-08-24 — 넘어간 종이 위에 초대 신호가 계속 떠 있었다).
+   * 둘 다 한 방향으로만 바뀌면 도착 순서와 무관하게 결과가 같다.
+   */
+  const [covered, setCovered] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const mountedAtRef = useRef(0);
+
+  // ① 넘어온다 — 마운트 1회. 카드의 숨(0.5s)을 비워 두고 그 뒤 0.7s에 걸쳐 눕는다.
+  useEffect(() => {
+    mountedAtRef.current = performance.now();
+    const rot = animate(rotateY, [90, 90, 0], {
+      duration: PAPER_COVER_MS / 1000,
+      times: [0, CARD_BREATH_MS / PAPER_COVER_MS, 1],
+      ease: [0.45, 0, 0.25, 1],
+    });
+    const op = animate(opacity, [0, 1], { duration: CARD_BREATH_MS / 1000, ease: "easeOut" });
+    const flat = window.setTimeout(() => setCovered(true), PAPER_COVER_MS);
+    return () => { rot.stop(); op.stop(); window.clearTimeout(flat); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ② 넘어간다 — **아이가 민 그 순간부터**. 자동 경로면 releaseAtMs가 PORTAL_POOL_MS로 온다.
+  //    ⚠️ 재진입해도 안전해야 한다(가드 ref 금지) — 조기 return으로 막아 두면 cleanup이 한 번
+  //       돈 뒤 두 번째 실행이 아무것도 예약하지 않아 **종이가 영영 안 넘어간다**.
+  //       delay를 매번 현재 경과에서 다시 재므로 몇 번을 돌아도 도착 시각은 같다.
+  useEffect(() => {
+    if (releaseAtMs == null) return;
+    const startAt = paperTurnStart(releaseAtMs);
+    const delayMs = Math.max(0, startAt - (performance.now() - mountedAtRef.current));
+    const rot = animate(rotateY, -118, {
+      duration: PAPER_TURN_MS / 1000, delay: delayMs / 1000, ease: [0.45, 0, 0.25, 1],
+    });
+    const op = animate(opacity, 0, {
+      duration: PAPER_TURN_MS / 1000, delay: delayMs / 1000, ease: "easeIn",
+    });
+    // 모서리는 종이가 실제로 움직이기 시작할 때 걷는다 — 넘어가는 종이에 초대 신호가 남으면
+    //   "아직 밀어야 하나"로 읽힌다.
+    const stop = window.setTimeout(() => setLeaving(true), delayMs);
+    return () => { rot.stop(); op.stop(); window.clearTimeout(stop); };
+  }, [releaseAtMs, rotateY, opacity]);
+
   return (
     <m.div
+      data-fx="portal-paper"
       aria-hidden
       className="pointer-events-none fixed inset-0 z-[47]"
       style={{
@@ -227,16 +309,56 @@ export const PortalVariantFx = ({ variant, origin, cardRect, characterSrc }: Pro
         borderRight: "2px solid hsl(var(--gold) / 0.55)",
         boxShadow: "8px 0 34px hsl(28 30% 20% / 0.32)",
         backfaceVisibility: "hidden",
+        rotateY,
+        opacity,
       }}
-      initial={{ opacity: 0, rotateY: 90 }}
-      animate={{ opacity: [0, 1, 1, 1, 0, 0], rotateY: [90, 90, 0, 0, -118, -118] }}
-      transition={{
-        duration: TOTAL_S,
-        // 0 → 카드의 숨(0.5s) → 덮음(1.2s) → 문 열림(2.0s) → 넘어감(2.9s) → 끝(4.0s)
-        // ⚠️ times는 반드시 1에서 끝난다 — 중간에서 끝내면 남은 구간의 동작이 모호해진다
-        times: [0, BREATH_S / TOTAL_S, 1.2 / TOTAL_S, POOL_S / TOTAL_S, (POOL_S + 0.9) / TOTAL_S, 1],
-        ease: [0.45, 0, 0.25, 1],
-      }}
-    />
+    >
+      {covered && !leaving && <PaperCorner />}
+    </m.div>
   );
 };
+
+/**
+ * **들린 모서리 — "이 장은 넘길 수 있다".**
+ *
+ * ## 왜 이것인가 (편집장 판정 2026-08-24: "멈춘 것처럼 느리다")
+ * 종이 판은 「고인 빛」을 끈다(빛과 종이가 겹치면 둘 다 죽는다). 그런데 고인 빛은 장식이
+ * 아니라 **아이의 차례라는 유일한 신호**였다 — 끄고 나니 대기 창이 통째로 정지가 됐고,
+ * 아이는 밀 수 있다는 것을 모른 채 자동 열림(2.0s)까지 기다린다.
+ * 그래서 같은 신호를 **종이의 말**로 다시 낸다. 들린 모서리는 아이가 글자 없이 아는
+ * 유일한 "넘겨"다(프리리더에게 읽히는 지시는 문턱이다 — ADR-0016).
+ *
+ * ## 왜 오른쪽 아래인가
+ * 종이의 `transformOrigin`이 `left center`라 **자유단이 오른쪽**이다 — 실제로 들릴 수 있는
+ * 모서리가 거기다. 왼쪽에서 들리면 경첩이 들리는 그림이 된다. 폰에서는 엄지가 닿는 자리이기도 하다.
+ *
+ * ## 왜 1박(500ms) 주기인가
+ * 옛 고인 빛의 맥동과 같은 시계다(`PORTAL_SNAP_MS × 2`). 전주의 페달과 같은 격자 위에 있어야
+ * 소리와 그림이 남남이 되지 않는다.
+ *
+ * ⚠️ 변형(transform)만 쓴다 — 대기 창은 아이폰에서 재현된 구간이라(편집장 iPhone Safari)
+ *    전체화면 마스크·그림자 애니메이션을 여기에 더 얹지 않는다.
+ */
+const PaperCorner = () => (
+  <m.div
+    data-fx="paper-corner"
+    aria-hidden
+    className="pointer-events-none absolute bottom-0 right-0"
+    style={{
+      // 62px(첫 시안)은 390px 폭에서 **모서리에 난 흠집**으로 읽혔다(스크린샷 판정 2026-08-24).
+      //   페이지 귀퉁이로 읽히려면 화면 폭의 1/3은 돼야 한다.
+      width: "clamp(104px, 34vw, 200px)",
+      height: "clamp(104px, 34vw, 200px)",
+      transformOrigin: "bottom right",
+      // 들린 삼각형 = 뒤집힌 **뒷면**. 접힌 선(대각선)에서 가장 밝고 귀퉁이 끝으로 갈수록
+      //   무대 바닥색(--peach)이 비친다. 135deg가 접힌 선의 법선이라 그림이 접힘과 직교한다.
+      clipPath: "polygon(100% 0, 100% 100%, 0 100%)",
+      background:
+        "linear-gradient(135deg, hsl(var(--gold) / 0.6) 0%, hsl(var(--gold) / 0.6) 2%, hsl(var(--paper)) 4%, hsl(var(--paper)) 44%, color-mix(in srgb, hsl(var(--peach)) 48%, hsl(var(--paper))) 100%)",
+      filter: "drop-shadow(-5px -5px 10px hsl(28 30% 20% / 0.3))",
+    }}
+    initial={{ scale: 0.78, opacity: 0 }}
+    animate={{ scale: [0.78, 1, 0.78], opacity: [0.7, 1, 0.7] }}
+    transition={{ duration: (PORTAL_SNAP_MS * 2) / 1000, repeat: Infinity, ease: "easeInOut" }}
+  />
+);

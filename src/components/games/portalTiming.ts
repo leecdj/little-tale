@@ -167,3 +167,35 @@ export const RIPPLE = {
   /** 밝은 띠의 구멍 반지름 대비 오프셋(%p). inner<peak<outer<fade */
   ring: { inner: -2, peak: 4, outer: 16, fade: 24 },
 };
+
+/**
+ * **[종이 판] 종이가 화면을 다 덮는 시각.**
+ * 그 앞 0.5초(CARD_BREATH_MS)는 카드가 숨을 들이켜는 시간이라 비워 둔다 — 종이가 카드를
+ * 곧바로 가리면 아이가 **자기가 무엇을 골랐는지 보지 못한 채** 화면이 바뀐다.
+ */
+export const PAPER_COVER_MS = 1200;
+
+/** 종이가 반대로 돌아 나가는 데 걸리는 시간. 도착(PORTAL_MS)보다 먼저 끝나야 세계가 온전히 남는다 */
+export const PAPER_TURN_MS = 900;
+
+/**
+ * **종이가 넘어가기 시작하는 시각 = 아이가 문을 민 시각.**
+ *
+ * ## 왜 고정값이면 안 되나 (실측 2026-08-24)
+ * 옛 종이는 `releaseAt`과 무관하게 **언제나 2000ms**에 넘어갔다. 그런데 파문은 아이가 민
+ * 순간부터 열린다. 그래서 아이가 1,207ms에 밀면:
+ *   1,409ms 구멍 14% · 1,811ms 구멍 38% — **그 내내 종이는 불투명하고 평평했다.**
+ * 세계는 이미 열리고 있는데 종이 한 장이 800ms 동안 그것을 덮고 있었다.
+ * 아이 눈에는 **밀어도 아무 일도 안 일어난 것**이고, 편집장 판정이 정확히 그것이었다
+ * ("멈춘 것처럼 느리다", 2026-08-24). 일찍 밀수록 손해가 커지는 구조라 **벌**이기도 하다
+ * (ADR-0015 스테이크≠벌 위반).
+ *
+ * ## 계약
+ * 종이는 **덮은 뒤에만** 넘어간다 — 아직 다 넘어오지도 않은 종이가 되돌아가면
+ * 반쯤 선 종이가 흔들리는 그림이 된다. 그래서 하한이 `PAPER_COVER_MS`다.
+ * 가장 이른 탭(PORTAL_GATE_MS=1000ms)이면 200ms만 겹치고, 그 뒤로는 겹침이 0이다.
+ */
+export function paperTurnStart(releaseAtMs: number | null): number {
+  if (releaseAtMs == null) return PORTAL_POOL_MS;
+  return Math.max(PAPER_COVER_MS, releaseAtMs);
+}

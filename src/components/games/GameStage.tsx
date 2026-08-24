@@ -755,6 +755,10 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             origin={o}
             cardRect={portalCard?.from}
             characterSrc={characterSrc}
+            // [종이가 아이를 따라간다 2026-08-24] 파문이 아이의 탭에서 시작하므로 종이도 같은
+            //   시각에 넘어가야 한다. 고정 2000ms였을 때는 일찍 민 아이가 자기가 연 세계를
+            //   800ms 동안 종이에 가려 못 봤다("멈춘 것처럼 느리다"). 자동 경로면 2000ms로 온다.
+            releaseAtMs={spreadAt}
           />
         )}
 
