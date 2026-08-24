@@ -16,6 +16,15 @@
  * ⚠️ **품질은 안 센다.** 파일이 있는지, 개수가 맞는지, 규격 이름인지만 본다 —
  *    «좋은 책인가»는 편집장과 judge의 몫이고, 그걸 이 자가 대신하면 통과가 거짓이 된다.
  *
+ * ## 🔴 이 자가 아직 **못 세는 것** — 미리보기 티저 (2026-08-24 발견)
+ * `previewTeaserProse.ts`는 «아이가 읽는 티저 텍스트»(파일 주석)인데 **언어 인자가 아예 없다**
+ * (`deterministicTeaserProse({theme, variationSeed, goalOptionId, heroName})`). 그래서 영어를
+ * 고른 가족 책도 **결제 전 티저는 한국어**로 뜬다 — 이 표가 family를 ✅로 부르는데도 그렇다.
+ * 칸으로 세우지 **않은** 이유: 영어 저작이 0건이라 세우는 순간 family가 반쪽이 되어 `--strict`가
+ * `npm run verify`를 통째로 막는다. 그리고 그 전에 결정이 하나 필요하다 —
+ * **티저는 «책의 언어»인가 «결제 전 부모용 카피»인가**(부록이 그은 선: 아이가 노는 면은 그 책의
+ * 언어, 부모가 조작·결제하는 면은 한국어). 결정이 나면 여기 칸을 하나 더 세운다. BACKLOG에 등재.
+ *
  * 사용: node scripts/check_theme_pipeline.ts [--lang en] [--theme family] [--strict]
  *   기본은 **보고만** 한다(exit 0) — 미착수 테마가 많은 것은 결함이 아니라 진행 상태다.
  *   `--strict`는 «시작한 테마가 절반만 되어 있으면» 실패한다(반쪽이 라이브로 새는 것을 막는다).
@@ -32,7 +41,7 @@ const lang = arg("--lang") ?? "en";
 const onlyTheme = arg("--theme");
 const strict = argv.includes("--strict");
 
-interface Row { theme: string; ko: number; koStray: string[]; translated: number; extras: boolean; appendix: number; }
+interface Row { theme: string; ko: number; koStray: string[]; translated: number; palette: number; extras: boolean; appendix: number; }
 
 /** 그 테마의 한국어 저작본. 규격 이름(`<theme>-s<0-3><A|B>-15p.json`)만 센다. */
 function koBooks(theme: string): { count: number; stray: string[] } {
@@ -46,6 +55,11 @@ const src = {
     ? readFileSync("supabase/functions/_shared/prompts/companionSceneExtras.ts", "utf8") : "",
   appendix: existsSync("src/lib/appendix/wordDictionaryEn.ts")
     ? readFileSync("src/lib/appendix/wordDictionaryEn.ts", "utf8") : "",
+  /* [구멍 메움 2026-08-24] 산문만 세면 «✅ 8/8 번역»인데 **제목·요약·카드 조각이 한국어**인
+     책이 나간다 — 그 셋은 팔레트에서 오고 별도 파일에 산다. 정확히 이 게이트가 막으려던
+     «반쪽이 조용하다»라 산문과 같은 자리에서 센다. 생성기 = gen_palette_i18n.ts. */
+  palette: existsSync("supabase/functions/_shared/prompts/companionPaletteI18n.ts")
+    ? readFileSync("supabase/functions/_shared/prompts/companionPaletteI18n.ts", "utf8") : "",
 };
 
 const rows: Row[] = THEMES.filter((t) => !onlyTheme || t === onlyTheme).map((theme) => {
@@ -58,6 +72,8 @@ const rows: Row[] = THEMES.filter((t) => !onlyTheme || t === onlyTheme).map((the
     ko: ko.count,
     koStray: ko.stray,
     translated,
+    /** 팔레트 i18n — 그 테마 키(`"family.play.0"` 꼴)가 몇 개인가. 0이면 제목·요약이 한국어로 나간다. */
+    palette: (src.palette.match(new RegExp(`"${theme}\\.`, "g")) ?? []).length,
     /** 조연 등재 — 그 테마 이름이 표에 있는가(`FAMILY_S2_B_EXTRAS` 같은 상수). */
     extras: new RegExp(theme, "i").test(src.extras),
     /** 부록 그 언어 사전 — `"<theme>/배경"` 키가 몇 개인가(4배경이 목표). */
@@ -67,19 +83,20 @@ const rows: Row[] = THEMES.filter((t) => !onlyTheme || t === onlyTheme).map((the
 
 const mark = (ok: boolean, partial = false) => (ok ? "✅" : partial ? "◐" : "·");
 console.log(`테마 파이프라인 — 언어 ${lang}\n`);
-console.log("  테마         한국어  그림연출  번역   부록사전");
+console.log("  테마         한국어  그림연출  번역   팔레트  부록사전");
 for (const r of rows) {
   console.log(
     `  ${r.theme.padEnd(11)} ${mark(r.ko === BOOKS_PER_THEME)} ${String(r.ko).padStart(2)}/8` +
     `   ${mark(r.extras).padStart(4)}` +
     `     ${mark(r.translated === BOOKS_PER_THEME, r.translated > 0)} ${String(r.translated).padStart(2)}/8` +
-    `  ${mark(r.appendix === 4, r.appendix > 0)} ${r.appendix}/4` +
+    `  ${mark(r.palette > 0)} ${String(r.palette).padStart(3)}` +
+    `   ${mark(r.appendix === 4, r.appendix > 0)} ${r.appendix}/4` +
     (r.koStray.length ? `   ⚠️ 규격 밖 파일: ${r.koStray.join(", ")}` : ""),
   );
 }
 
-const done = rows.filter((r) => r.ko === BOOKS_PER_THEME && r.extras && r.translated === BOOKS_PER_THEME && r.appendix === 4);
-const started = rows.filter((r) => !done.includes(r) && (r.extras || r.translated > 0 || r.appendix > 0));
+const done = rows.filter((r) => r.ko === BOOKS_PER_THEME && r.extras && r.translated === BOOKS_PER_THEME && r.palette > 0 && r.appendix === 4);
+const started = rows.filter((r) => !done.includes(r) && (r.extras || r.translated > 0 || r.palette > 0 || r.appendix > 0));
 console.log(`\n  끝난 테마 ${done.length}/${rows.length}${done.length ? ` (${done.map((r) => r.theme).join(", ")})` : ""}`);
 if (started.length) console.log(`  🔴 시작했는데 안 끝난 테마 ${started.length}: ${started.map((r) => r.theme).join(", ")}`);
 console.log(`\n  다음 칸을 채우는 법 = docs/content/theme-pipeline.md`);
