@@ -72,7 +72,10 @@ const rows: Row[] = THEMES.filter((t) => !onlyTheme || t === onlyTheme).map((the
     ko: ko.count,
     koStray: ko.stray,
     translated,
-    /** 팔레트 i18n — 그 테마 키(`"family.play.0"` 꼴)가 몇 개인가. 0이면 제목·요약이 한국어로 나간다. */
+    /** 팔레트 i18n — 그 테마 키(`"family.play.0"` 꼴)가 몇 개인가. 0이면 제목·카드 조각이 한국어로 나간다.
+     *  ⚠️ **바닥선은 없다 — «0이 아니면 통과»다**(검수 지적 2026-08-24). 그래서 누가 절반을 지워도
+     *     이 자는 ✅라고 말한다. 바닥선을 안 건 이유: 테마마다 카드 수가 달라 한 숫자로 못 잠그고,
+     *     지금 표본이 family 하나뿐이라 잠글 값의 근거가 없다. 두 번째 테마가 끝나면 그때 정한다. */
     palette: (src.palette.match(new RegExp(`"${theme}\\.`, "g")) ?? []).length,
     /** 조연 등재 — 그 테마 이름이 표에 있는가(`FAMILY_S2_B_EXTRAS` 같은 상수). */
     extras: new RegExp(theme, "i").test(src.extras),
