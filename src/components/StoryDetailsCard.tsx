@@ -34,12 +34,22 @@ const THEMES = [
 
 // ⚠️ 국기는 DESIGN.md §9 이모지 금지의 **유일한 명시적 예외**(2026-07-26 사용자 확정).
 // 국가/언어 식별은 국기가 가장 빠르고, 대체할 자체 아이콘 세트가 없다. §9에 예외로 기록됨.
+/**
+ * 🔴 **한국어·영어 둘만 연다**(편집장 확정 2026-08-24).
+ *
+ * 종전엔 다섯이 떠 있었는데 **책을 실제로 그 언어로 만들 수 있는 것은 둘뿐**이었다 —
+ * 본문은 결정론 저작이라 언어마다 사람이 옮겨야 하고(`docs/content/book-prose-candidates/<lang>/`),
+ * 부록은 그 언어의 낱말 사전과 놀이가 따로 있어야 한다(`wordDictionaryEn.ts`).
+ * 나머지 셋은 고르면 **조용히 한국어 책이 나왔다** — 부모가 일본어를 기대하고 결제하는 자리라
+ * 표시광고 축이다. 지금은 못 만드는 것을 안 내건다.
+ *
+ * 되돌리는 법: 그 언어의 저작이 끝나면(절차 = `docs/content/theme-pipeline.md`) 여기에
+ * 한 줄 더하고 `bookTypes.ts`의 `StoryLanguage`와 `_shared/constants.ts`의
+ * `LANGUAGE_CONFIG`를 함께 늘린다. 셋이 어긋나면 화면이 약속을 어긴다.
+ */
 const LANGUAGES = [
   { value: 'ko', label: '한국어', flag: '🇰🇷' },
   { value: 'en', label: 'English', flag: '🇺🇸' },
-  { value: 'ja', label: '日本語', flag: '🇯🇵' },
-  { value: 'zh', label: '中文', flag: '🇨🇳' },
-  { value: 'es', label: 'Español', flag: '🇪🇸' },
 ];
 
 export const StoryDetailsCard = ({

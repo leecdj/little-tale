@@ -251,6 +251,13 @@ export const MARKET_UTC_OFFSET: Record<string, number> = {
  * (`companionBook.ts`에 language 분기 0건) 비한국어에서 폴백률 0%는 "잘 만들었다"가
  * 아니라 **"고른 언어와 다른 언어로 나갔다"**는 뜻이다 — 번역이 붙기 전까지
  * 그 열은 품질 신호가 아니다. 그래서 판정은 **비중(share)**으로만 한다.
+ *
+ * 🔴 **2026-08-24부터 이 계기는 ja·zh·es에 눈이 멀었다.** 그날 선택지를 한국어·영어 둘로
+ * 줄였기 때문이다(못 만드는 것을 안 내건다 — `StoryDetailsCard`의 `LANGUAGES` 주석).
+ * 고를 수 없으면 «안 고른다»는 데이터가 안 쌓인다 → 그 언어들의 share는 영원히 0이고,
+ * 0을 «수요 없음»으로 읽으면 **선택지를 닫아서 만든 0을 근거로 다시 안 여는** 순환이 된다.
+ * 그 언어를 다시 볼 때는 이 열이 아니라 **다른 신호**로 판단해야 한다(문의·유입 국가·직접 조사).
+ * 화면에서 묻는 방법(«다른 언어도 원해요»)은 편집장 판단 사항이라 만들지 않았다.
  */
 export function bookLangDemand(share: number | null): Verdict {
   if (share == null || !Number.isFinite(share)) return 'unknown';
