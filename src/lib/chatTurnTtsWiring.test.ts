@@ -22,14 +22,33 @@ const codeOnly = (src: string) =>
   src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 const hook = codeOnly(readFileSync(join(srcDir, "hooks/useBubbleSequencer.ts"), "utf8"));
 const cache = codeOnly(readFileSync(join(srcDir, "lib/turnAudioCache.ts"), "utf8"));
+const flagSrc = codeOnly(readFileSync(join(srcDir, "lib/chatTurnFlag.ts"), "utf8"));
+const q1 = codeOnly(readFileSync(join(srcDir, "lib/q1VoicePrefetch.ts"), "utf8"));
+const studio = codeOnly(readFileSync(join(srcDir, "pages/StoryStudio.tsx"), "utf8"));
 
 test("① 턴 모드 플래그는 기본 OFF — 명시적으로 «1»일 때만 켜진다", () => {
   assert.match(
-    hook,
-    /const TURN_MODE = import\.meta\.env\.VITE_CHAT_TTS_TURN === "1"/,
+    flagSrc,
+    /import\.meta\.env\.VITE_CHAT_TTS_TURN === "1"/,
     "기본값이 ON이 되면 되돌리기가 공짜가 아니게 된다",
   );
   assert.match(hook, /if \(TURN_MODE\)\s*\{\s*runTurn\(/, "playBubbles가 플래그로 전략을 갈라야 한다");
+  assert.match(hook, /isChatTurnTtsEnabled\(\)/, "훅도 단일 스위치를 봐야 한다");
+});
+
+/**
+ * 🔴 [회귀 2026-08-27] 선굽기가 플래그를 안 보고 있었다. 플래그 OFF인 프로덕션에서도
+ * 매 「이야기 시작」마다 Gemini 콜드 합성 1회를 태웠고(bucketId가 매번 새 UUID라 100% 미스),
+ * 그 오디오를 읽는 runTurn은 플래그 ON일 때만 돈다 — **아무도 안 듣는 소리에 돈을 썼다.**
+ * 게다가 await라 지금 살아 있는 버블별 워밍이 최대 7.3초 밀렸다.
+ */
+test("⑥ Q1 선굽기는 플래그 뒤에 있고, 공유 캐시를 거친다", () => {
+  const turnWarm = q1.indexOf("isChatTurnTtsEnabled()");
+  assert.ok(turnWarm > 0, "선굽기가 플래그를 보지 않는다 — 플래그 OFF에서도 합성비가 나간다");
+  assert.match(q1, /requestTurnAudio\s*\(/,
+    "raw fetch로 데우면 재생이 isTurnAudioInFlight로 인지하지 못해 대기 상한 분기가 죽는다");
+  // kind:"turn" 요청은 캐시 모듈에만 있어야 한다 — 여기서 직접 만들면 서킷브레이커·중복방지 밖이다
+  assert.ok(!/kind:\s*"turn"/.test(q1), "턴 요청 본문을 선굽기가 직접 만들면 안 된다");
 });
 
 test("② 턴 요청은 bubbles를 보낸다 — 조인된 스크립트를 클라이언트가 만들지 않는다", () => {
@@ -67,12 +86,19 @@ test("③ 턴 경로엔 배속·쉼이 없다 — 신축과 하드코딩 쉼을 
  * (q1VoicePrefetch가 같은 이유로 같은 경고를 달고 있다 — 2026-07-11 실사고.)
  * 이 어긋남은 **조용하다**: 타입도 테스트도 안 깨지고 합성비만 두 배가 된다.
  */
-test("⑤ 선굽기와 재생이 같은 storyId·childName 식을 쓴다", () => {
-  const studio = codeOnly(readFileSync(join(srcDir, "pages/StoryStudio.tsx"), "utf8"));
-  const prewarm = studio.slice(studio.indexOf("prewarmTurnAudio("), studio.indexOf("prewarmTurnAudio(") + 400);
-  assert.ok(prewarm.length > 0, "prewarmTurnAudio 호출을 찾지 못했다");
-  assert.match(prewarm, /currentStoryId \?\? ttsSessionIdRef\.current/,
-    "재생(useBubbleSequencer)과 같은 storyId 식이어야 한다");
-  assert.match(prewarm, /customCharacter\?\.authorName \?\? undefined/,
-    "재생과 같은 childName 식이어야 한다 — 이름 판정이 갈리면 스코프가 갈린다");
+test("⑤ 선굽기와 재생이 같은 storyId·childName 식을 쓴다 (양쪽을 서로 비교한다)", () => {
+  // 🔴 하드코딩 기대값과 비교하면 **한쪽만 드리프트할 때** 못 잡는다(검수 재현 2026-08-27:
+  //    재생 쪽만 바꿨더니 5/5 통과했다). 두 리터럴을 각각 뽑아 **서로** 비교한다.
+  const seqCall = studio.slice(studio.indexOf("useBubbleSequencer({"));
+  const seqStoryId = /storyId:\s*([^,\n]+)/.exec(seqCall)?.[1]?.trim();
+  const seqChildName = /childName:\s*([^,\n]+)/.exec(seqCall)?.[1]?.trim();
+  const preCall = studio.slice(studio.indexOf("prewarmTurnAudio("), studio.indexOf("prewarmTurnAudio(") + 400);
+  const preStoryId = /prewarmTurnAudio\(\s*([^,\n]+)/.exec(preCall)?.[1]?.trim();
+  const preChildName = /childName:\s*([^,\n}]+)/.exec(preCall)?.[1]?.trim();
+
+  assert.ok(seqStoryId && seqChildName && preStoryId && preChildName, "두 호출부의 식을 못 읽었다");
+  assert.equal(preStoryId, seqStoryId,
+    "선굽기와 재생의 storyId 식이 갈리면 워밍이 통째로 무효가 되고 이름 든 턴은 두 번 합성된다");
+  assert.equal(preChildName, seqChildName,
+    "childName 식이 갈리면 이름 판정이 갈려 캐시 스코프가 갈린다");
 });

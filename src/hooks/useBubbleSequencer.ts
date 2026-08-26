@@ -20,6 +20,7 @@ import {
   turnAudioWaitCapMs,
 } from "@/lib/bubbleScheduler";
 import { isTurnAudioInFlight, peekTurnAudio, requestTurnAudio } from "@/lib/turnAudioCache";
+import { isChatTurnTtsEnabled } from "@/lib/chatTurnFlag";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
 /**
@@ -64,8 +65,9 @@ function applyChatPlaybackRate(el: HTMLAudioElement): void {
  * 🔴 **플래그로 가른다** — 기본 OFF다. 켜면 Gemini 원테이크(턴 1콜, 오디오 1개)로,
  *    끄면 종전 Typecast 버블별 경로로 돈다. 두 전략이 코드에서 완전히 분리돼 있어
  *    되돌리기가 플래그 한 칸이다(ADR-0041 «되돌리기» 절).
+ *    판정은 `chatTurnFlag`에 한 곳으로 모았다 — 선굽기도 같은 답을 봐야 한다(그 주석 참조).
  */
-const TURN_MODE = import.meta.env.VITE_CHAT_TTS_TURN === "1";
+const TURN_MODE = isChatTurnTtsEnabled();
 
 /** 턴 오디오 응답 — offsets는 씨딩된 턴에만 있다(콜드 경로는 null이 정상). */
 interface TurnAudio {

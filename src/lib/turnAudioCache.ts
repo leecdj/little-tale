@@ -19,6 +19,13 @@ export interface TurnAudio {
 /** 클라 로컬 메모 키. **서버 캐시 키가 아니다** — 그건 서버가 bubbles로 유도한다(원본은 한 곳). */
 const localKey = (storyId: string, bubbles: readonly string[]) => `${storyId}|${bubbles.join("|")}`;
 
+/**
+ * 받아 둔 URL 상한 — 넘으면 가장 오래된 것부터 버린다(Map은 삽입 순서를 지킨다).
+ * 한 세션은 5~10건이라 평소엔 안 닿지만, 페이지 리로드 없이 여러 스토리를 도는 흐름
+ * (편집장 QA 등)에서는 무한 누적된다(검수 지적 2026-08-27). URL만 들고 있어 항목당
+ * 수십 바이트지만, 상한이 없는 캐시는 언젠가 문제를 만든다.
+ */
+const MAX_RESOLVED = 40;
 const resolved = new Map<string, TurnAudio>();
 const inFlight = new Map<string, Promise<TurnAudio | null>>();
 
@@ -75,6 +82,10 @@ export function requestTurnAudio(
         offsets: Array.isArray(data.offsets) ? data.offsets : null,
       };
       resolved.set(key, out);
+      if (resolved.size > MAX_RESOLVED) {
+        const oldest = resolved.keys().next().value;
+        if (oldest !== undefined) resolved.delete(oldest);
+      }
       return out;
     } catch {
       recordTtsFailure(0, Date.now(), attempt.token);

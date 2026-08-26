@@ -104,3 +104,13 @@ describe("turnAudioCache", () => {
     expect(order).toEqual(["start:가", "done:가", "start:나", "done:나"]);
   });
 });
+
+describe("turnAudioCache 상한", () => {
+  test("오래된 항목부터 버린다 — 상한 없는 캐시는 언젠가 문제를 만든다", async () => {
+    vi.stubGlobal("fetch", mockOk());
+    for (let i = 0; i < 45; i++) await requestTurnAudio(`s${i}`, ["가"]);
+    // 가장 오래된 것은 밀려났고, 최근 것은 남아 있다
+    expect(peekTurnAudio("s0", ["가"])).toBeNull();
+    expect(peekTurnAudio("s44", ["가"])?.audioUrl).toBe("https://cdn/x.mp3");
+  });
+});
