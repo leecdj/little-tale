@@ -135,6 +135,26 @@ async function transcribeWords(mp3: string): Promise<{ word: string; start: numb
   return Array.isArray(words) ? words : null;
 }
 
+/**
+ * 이미 올라가 있는가 — **재개 가능성의 전부**다.
+ *
+ * 왜 필요한가: 526턴 순차 씨딩은 ~80분이다. 중간에 끊기면(네트워크·크레딧 소진·손) 재실행이
+ * 처음부터 다시 굽게 되어 **이미 낸 돈을 두 번 낸다**. 키가 내용 주소라 존재 확인만으로
+ * 안전하게 건너뛸 수 있다 — 같은 스크립트면 같은 해시, 같은 오디오다.
+ * 조회 실패는 «없음»으로 흘린다(다시 굽는 쪽이 안전 — 덮어쓰기라 정확성은 안 깨진다).
+ */
+async function alreadySeeded(keyBase: string): Promise<boolean> {
+  for (const ext of ["mp3", "wav"]) {
+    try {
+      const res = await fetch(`${SUPA_URL}/storage/v1/object/info/story-tts/${keyBase}.${ext}`, {
+        headers: { Authorization: `Bearer ${SERVICE_KEY}` },
+      });
+      if (res.ok) return true;
+    } catch { /* 조회 실패 = 없음으로 본다 */ }
+  }
+  return false;
+}
+
 async function upload(key: string, body: Uint8Array | string, contentType: string) {
   const res = await fetch(`${SUPA_URL}/storage/v1/object/story-tts/${key}`, {
     method: "POST",
@@ -149,13 +169,18 @@ async function upload(key: string, body: Uint8Array | string, contentType: strin
 }
 
 const work = LIMIT > 0 ? items.slice(0, LIMIT) : items;
-let ok = 0, noOffsets = 0, failed = 0;
+let ok = 0, noOffsets = 0, failed = 0, skipped = 0;
 for (let i = 0; i < work.length; i++) {
   const it = work[i];
   const hash = await hashTextForCache(it.script);
   const keyBase = turnCacheKeyBase(hash); // 이름 무관 턴만 여기 오므로 전역 t1/
   const stem = `${OUT_DIR ?? "/tmp"}/${hash}`;
   try {
+    if (RUN && await alreadySeeded(keyBase)) {
+      skipped++;
+      if (skipped % 25 === 0 || i === work.length - 1) console.log(`  [${i + 1}/${work.length}] 이미 있음 — 건너뜀 (누적 ${skipped})`);
+      continue;
+    }
     const wav = await synthesizeTurn(GEMINI_KEY, it.script, CHAT_TURN_VOICE);
     writeFileSync(`${stem}.wav`, wav);
     ff(["-loglevel", "error", "-i", `${stem}.wav`, "-q:a", "4", `${stem}.mp3`]);
@@ -188,4 +213,4 @@ for (let i = 0; i < work.length; i++) {
     console.error(`  [${i + 1}/${work.length}] 실패: ${e instanceof Error ? e.message : e}`);
   }
 }
-console.log(`\n완료 — 성공 ${ok} · 오프셋 없음 ${noOffsets} · 실패 ${failed}${RUN ? " (업로드됨)" : OUT_DIR ? ` (로컬: ${OUT_DIR})` : ""}`);
+console.log(`\n완료 — 성공 ${ok} · 건너뜀 ${skipped} · 오프셋 없음 ${noOffsets} · 실패 ${failed}${RUN ? " (업로드됨)" : OUT_DIR ? ` (로컬: ${OUT_DIR})` : ""}`);
