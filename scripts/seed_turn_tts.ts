@@ -72,9 +72,15 @@ for (const theme of THEMES) {
         // 두 이름 쌍의 스크립트가 다르면 그 턴은 이름에 종속 → 전역 캐시 금지(런타임 스토리 스코프).
         if (scriptA !== turnScript(bubblesB)) nameBoundTurns++;
         else if (!turns.has(scriptA)) turns.set(scriptA, { bubbles: bubblesA, script: scriptA });
-        next.push(answers);
+        // 🔴 **선택지마다 frontier를 넓힌다.** 안 넓히면 상태가 빈 답변 하나뿐이라 이후 턴을
+        //    통째로 못 본다(2026-08-27에 실제로 그렇게 짜서 코퍼스를 과소 집계했다).
+        //    상태 dedupe(seen)가 폭발을 막고, 그래도 넘치면 가정이 틀린 것이므로 죽는다.
+        for (const c of tA.choices) {
+          next.push([...answers, { question: tA.questionBubble, answer: c.value, optionId: c.id }]);
+        }
       }
       frontier = next;
+      if (frontier.length > 2048) throw new Error(`frontier 폭주: ${frontier.length} (state dedupe 가정 재검토)`);
     }
   }
 }
