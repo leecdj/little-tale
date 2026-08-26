@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   CHAT_TURN_VOICE,
+  defaultBackoffMs,
+  sampleRateFromMimeType,
+  turnCacheIdentity,
   GeminiTtsNoAudioError,
   GeminiTtsNotConfiguredError,
   MAX_PERSONA_CHARS,
@@ -54,6 +57,45 @@ test("turnScript: 버블은 개행 하나로 잇는다 (캐시 정체성의 원�
   assert.equal(turnScript(["  가  "]), "가");
 });
 
+test("turnScript가 정규화까지 한다 — 호출부에 맡기면 씨더/서버가 갈라진다", () => {
+  // 물결표는 Typecast를 500으로 죽였던 문자고, 마크다운은 그대로 낭독된다.
+  assert.equal(turnScript(["괜찮니~?", "**좋아**"]), "괜찮니?\n좋아");
+  // 멱등 — 이미 정규화된 입력이 와도 결과가 안 바뀐다(이중 정규화 안전).
+  assert.equal(turnScript([turnScript(["괜찮니~?"])]), "괜찮니?");
+});
+
+test("turnCacheIdentity: 해시와 이름판정이 **같은 문자열**에서 나온다 (q9 사고 재발 방지)", async () => {
+  const storyId = "11111111-2222-3333-4444-555555555555";
+  // 이름이 **다른 버블**에 있어도 턴 전체가 이름 종속이다 — 버블 단위로 검사하면
+  // 그 턴이 전역 캐시로 새어 membership oracle이 살아난다(2026-07-30 적발된 그 벡터).
+  const withName = await turnCacheIdentity(["안녕!", "지우야, 가자."], { childName: "지우", storyId });
+  assert.equal(withName.nameBearing, true);
+  assert.ok(withName.keyBase.startsWith(`${storyId}/t-`), "이름 든 턴은 스토리 스코프");
+
+  const noName = await turnCacheIdentity(["안녕!", "같이 가자."], { childName: "지우", storyId });
+  assert.equal(noName.nameBearing, false);
+  assert.ok(noName.keyBase.startsWith("t1/"), "이름 없으면 전역 공유");
+
+  // 해시는 정규화된 스크립트에서 나온다 — 표기만 다른 입력은 같은 캐시를 맞춰야 한다
+  const a = await turnCacheIdentity(["괜찮니~?"], { storyId });
+  const b = await turnCacheIdentity(["괜찮니?"], { storyId });
+  assert.equal(a.hash, b.hash);
+  assert.equal(a.script, "괜찮니?");
+});
+
+test("표본율은 모델이 선언한 값을 쓴다 — 하드코딩만 두면 조용히 음높이가 틀어진다", () => {
+  assert.equal(sampleRateFromMimeType("audio/L16;codec=pcm;rate=24000"), 24000);
+  assert.equal(sampleRateFromMimeType("audio/L16;codec=pcm;rate=48000"), 48000);
+  assert.equal(sampleRateFromMimeType("audio/L16;codec=pcm"), 0, "없으면 0 — 호출부가 기본값");
+  assert.equal(sampleRateFromMimeType(""), 0);
+});
+
+test("재시도에 백오프가 있다 — 이미지와 같은 선불 지갑이라 연타가 곧 비용이다", () => {
+  assert.equal(defaultBackoffMs(0), 500);
+  assert.equal(defaultBackoffMs(1), 1500);
+  assert.ok(defaultBackoffMs(1) > defaultBackoffMs(0), "지수적으로 벌어진다");
+});
+
 test("연기 지시는 짧게 — 301자에서 Gemini가 0/7로 오디오를 못 냈다", () => {
   assert.ok(
     CHAT_TURN_VOICE.persona.length <= MAX_PERSONA_CHARS,
@@ -73,9 +115,11 @@ test("요청 본문: 연기 지시 + 빈 줄 + 본문, 오디오 모달리티, �
 
 test("응답 파싱: 오디오 파트를 찾고, 없으면 finishReason을 돌려준다", () => {
   const ok = audioFromResponse({
-    candidates: [{ content: { parts: [{ text: "무시" }, { inlineData: { data: "QUJD" } }] } }],
+    candidates: [{
+      content: { parts: [{ text: "무시" }, { inlineData: { data: "QUJD", mimeType: "audio/L16;rate=24000" } }] },
+    }],
   });
-  assert.deepEqual(ok, { ok: true, base64: "QUJD" });
+  assert.deepEqual(ok, { ok: true, base64: "QUJD", mimeType: "audio/L16;rate=24000" });
   assert.deepEqual(
     audioFromResponse({ candidates: [{ finishReason: "SAFETY", content: { parts: [] } }] }),
     { ok: false, finishReason: "SAFETY" },
@@ -123,6 +167,7 @@ test("429·5xx와 «오디오 없음»은 재시도한다", async () => {
   let calls = 0;
   const wav = await synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
     attempts: 3,
+    backoffMs: () => 0,
     fetchImpl: (() => {
       calls++;
       if (calls === 1) return Promise.resolve({ ok: false, status: 503, text: () => Promise.resolve("") });
@@ -144,6 +189,7 @@ test("재시도를 다 쓰면 «오디오 없음»으로 끝난다 — 호출부
     () =>
       synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
         attempts: 2,
+        backoffMs: () => 0,
         fetchImpl: (() =>
           Promise.resolve({
             ok: true,
@@ -152,4 +198,45 @@ test("재시도를 다 쓰면 «오디오 없음»으로 끝난다 — 호출부
       }),
     (e: Error) => e instanceof GeminiTtsNoAudioError && e.message.includes("SAFETY"),
   );
+});
+
+test("마지막 시도 뒤에는 자지 않는다 — 폴백 경로에 헛대기를 얹지 않기 위해", async () => {
+  // [회귀] 검수 실측: attempts=3 전부 실패 시 defaultBackoffMs(2)=4500ms를 뒤따를 재시도도
+  // 없이 그대로 잤다(총 6502ms). "음성 실패 → 텍스트 폴백"이 가장 지연에 민감한 지점이다.
+  const noAudio = () =>
+    Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve({ candidates: [{ finishReason: "SAFETY", content: { parts: [] } }] }),
+    });
+  const delays: number[] = [];
+  await assert.rejects(() =>
+    synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
+      attempts: 3,
+      backoffMs: (i) => { delays.push(i); return 0; },
+      fetchImpl: noAudio as unknown as typeof fetch,
+    })
+  );
+  assert.deepEqual(delays, [0, 1], "3번 시도 = 대기 2번. 마지막 실패 뒤 대기는 순수 낭비다");
+});
+
+test("HTTP 실패 경로도 마지막 시도 뒤에는 자지 않는다", async () => {
+  const down = () => Promise.resolve({ ok: false, status: 503, text: () => Promise.resolve("") });
+  const delays: number[] = [];
+  await assert.rejects(() =>
+    synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
+      attempts: 2,
+      backoffMs: (i) => { delays.push(i); return 0; },
+      fetchImpl: down as unknown as typeof fetch,
+    })
+  );
+  assert.deepEqual(delays, [0], "2번 시도 = 대기 1번");
+});
+
+test("성공하면 대기가 아예 없다", async () => {
+  const delays: number[] = [];
+  await synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
+    backoffMs: (i) => { delays.push(i); return 0; },
+    fetchImpl: (() => Promise.resolve(okResponse(48))) as unknown as typeof fetch,
+  });
+  assert.deepEqual(delays, []);
 });

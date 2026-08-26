@@ -168,6 +168,12 @@ export function turnCacheKeyBase(scriptHash: string): string {
 }
 
 /**
+ * 🔴 **프로덕션 호출부는 이 함수를 직접 부르지 말고 `turnCacheIdentity()`를 거칠 것.**
+ *    이름 판정을 버블 단위로 하면 옆 버블에 이름이 있는 턴이 전역 `t1/`로 새어 q9가 겪은
+ *    membership oracle 사고가 그대로 재발한다(2026-07-30 적발). `turnCacheIdentity`는
+ *    해시·이름판정·키를 **같은 문자열 하나에서** 내므로 그 실수를 할 수가 없다.
+ *    (이 함수를 export로 남기는 건 키 «모양»만 보는 순수 테스트를 위해서다.)
+ *
  * 이름이 든 턴은 전역 `t1/`이 아니라 **스토리 스코프**로 간다 — 근거는 questionAudioKey 주석
  * (공개 버킷 + 계산 가능한 키 = membership oracle, 게다가 전역은 삭제권 이행이 불가능).
  * `{storyId}/` 접두사라 storyDeletionPlan의 스토리 삭제에 자동으로 딸려 지워진다.

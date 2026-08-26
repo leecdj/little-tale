@@ -19,6 +19,7 @@
  */
 
 import { pcmToWav } from "./pcmWav.ts";
+import { hashTextForCache, isNameBearingText, normalizeTextForTts, turnAudioKeyBase } from "./ttsHelpers.ts";
 
 const MODEL = "gemini-2.5-flash-preview-tts";
 const ENDPOINT = (model: string, key: string) =>
@@ -48,6 +49,20 @@ export const CHAT_TURN_VOICE: GeminiTurnVoice = {
   persona: "일곱 살 아이가 옆에 앉은 친구에게 신나서 말을 거는 목소리로. 낭독하지 말고, 또랑또랑하게",
 };
 
+/**
+ * 재시도 간격 — 0.5s → 1.5s (지수).
+ *
+ * 🔴 지연 없는 연타를 금지하는 이유: 이 TTS는 **이미지 생성과 같은 Gemini 선불 지갑**을 쓴다
+ *    (ADR-0041). `generate-images`가 같은 계열의 사고를 이미 겪었다 — 외부 장애 중 재시도가
+ *    예산을 태워 영구 429가 됐다(`rateLimit.ts` 주석). 아픈 서비스를 3연타하면 회복을 늦추고
+ *    지갑 고갈을 앞당긴다. 우리 쪽 레이트리밋은 시도당 1회만 세므로 여기서 막아야 한다.
+ */
+export function defaultBackoffMs(attemptIndex: number): number {
+  return 500 * Math.pow(3, attemptIndex);
+}
+
+const sleep = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
+
 export class GeminiTtsNotConfiguredError extends Error {
   constructor() {
     super("GEMINI_API_KEY not configured");
@@ -70,9 +85,41 @@ export class GeminiTtsNoAudioError extends Error {
  * 합성에 실제로 넘어가는 문자열 (순수).
  * 🔴 이 함수가 **캐시 정체성의 원본**이다 — 씨더와 서버가 같은 문자열을 만들어야 같은 캐시다.
  *    버블 사이는 개행 하나. 개행을 바꾸면 문장 경계 무음의 길이가 달라져 분할까지 흔들린다.
+ *
+ * 🔴 **정규화를 여기서 한다** — 호출부에 맡기지 않는다(검수 지적 2026-08-27).
+ *    "해시 입력 = 합성에 넘기는 문자열"은 이 파이프라인의 불가침 계약인데(ttsCacheKey 주석),
+ *    정규화 시점을 호출부에 맡기면 씨더와 Edge가 서로 다르게 해서 **캐시가 영구 미스**되거나
+ *    마크다운·물결표가 그대로 낭독된다. 한 곳에서 하면 갈라질 수가 없다.
+ *    (`normalizeTextForTts`는 멱등이라 이미 정규화된 입력이 와도 무해하다.)
+ *    버블 **하나씩** 정규화한 뒤 잇는다 — 이어붙인 뒤 정규화하면 개행 주변이 뭉개진다.
+ *
+ * ⚠️ **이 함수의 출력을 다시 이 함수나 `normalizeTextForTts`에 넣지 말 것.** 이어붙인 뒤에는
+ *    개행이 `\s+([,.!?])` 규칙에 노출돼 버블 경계가 **조용히 사라진다**:
+ *    `turnScript(["안녕", "?너야?"])` → `"안녕\n?너야?"` → 재통과하면 `"안녕?너야?"`.
+ *    (검수 재현 2026-08-27. 현재 그런 경로는 없지만, 씨딩 후처리에서 밟기 쉬운 함정이다.)
  */
 export function turnScript(bubbles: readonly string[]): string {
-  return bubbles.map((b) => b.trim()).filter(Boolean).join("\n");
+  return bubbles.map((b) => normalizeTextForTts(b)).filter(Boolean).join("\n");
+}
+
+/**
+ * 턴 하나의 **캐시 정체성 일괄 계산** — 스크립트·해시·이름판정·키를 한 곳에서 낸다.
+ *
+ * 🔴 왜 따로 두나: 셋이 **같은 문자열에서** 나와야 한다. q9에서 실제로 터진 사고가 이것이다 —
+ *    해시는 (prev,text,next) 3-튜플로 뜨는데 이름 검사는 현재 버블만 해서, 이웃 버블에 이름이
+ *    있는 문장들이 전역 캐시로 새어 membership oracle이 되살아났다(2026-07-30 검수 적발).
+ *    호출부가 `isNameBearingText`를 **버블 단위로** 부르면 그 사고가 그대로 재발한다.
+ *    그래서 호출부에 선택권을 주지 않고 여기서 묶는다.
+ */
+export async function turnCacheIdentity(
+  bubbles: readonly string[],
+  opts: { childName?: string | null; storyId: string },
+): Promise<{ script: string; hash: string; nameBearing: boolean; keyBase: string }> {
+  const script = turnScript(bubbles);
+  const hash = await hashTextForCache(script);
+  // ⚠️ 해시 입력과 **같은 범위**를 검사한다 — 이 한 줄이 위 사고의 재발 방지선이다.
+  const nameBearing = isNameBearingText(script, opts.childName);
+  return { script, hash, nameBearing, keyBase: turnAudioKeyBase(hash, { nameBearing, storyId: opts.storyId }) };
 }
 
 /** 요청 본문 (순수 — 테스트가 모양을 고정한다). */
@@ -89,14 +136,28 @@ export function geminiTurnRequestBody(script: string, voice: GeminiTurnVoice): s
 /** 응답에서 base64 오디오를 꺼낸다. 없으면 finishReason을 돌려준다 (순수). */
 export function audioFromResponse(
   resp: unknown,
-): { ok: true; base64: string } | { ok: false; finishReason: string } {
+): { ok: true; base64: string; mimeType: string } | { ok: false; finishReason: string } {
   const cand = (resp as { candidates?: Array<Record<string, unknown>> })?.candidates?.[0];
   const parts = (cand?.content as { parts?: Array<Record<string, unknown>> } | undefined)?.parts ?? [];
   for (const p of parts) {
-    const data = (p as { inlineData?: { data?: unknown } }).inlineData?.data;
-    if (typeof data === "string" && data.length > 0) return { ok: true, base64: data };
+    const inline = (p as { inlineData?: { data?: unknown; mimeType?: unknown } }).inlineData;
+    const data = inline?.data;
+    if (typeof data === "string" && data.length > 0) {
+      return { ok: true, base64: data, mimeType: typeof inline?.mimeType === "string" ? inline.mimeType : "" };
+    }
   }
   return { ok: false, finishReason: String(cand?.finishReason ?? "unknown") };
+}
+
+/**
+ * `audio/L16;codec=pcm;rate=24000` 에서 표본율을 읽는다 (순수).
+ * 없으면 0 — 호출부가 기본값을 쓴다. 하드코딩만 두면 모델이 표본율을 바꾸는 날
+ * **조용히 음높이·속도가 틀어진다**(검수 지적 2026-08-27).
+ */
+export function sampleRateFromMimeType(mimeType: string): number {
+  const m = /(?:^|;)\s*rate=(\d+)/i.exec(mimeType ?? "");
+  const rate = m ? Number(m[1]) : 0;
+  return Number.isFinite(rate) && rate > 0 ? rate : 0;
 }
 
 function base64ToBytes(b64: string): Uint8Array {
@@ -116,11 +177,18 @@ export async function synthesizeTurn(
   apiKey: string | undefined,
   script: string,
   voice: GeminiTurnVoice = CHAT_TURN_VOICE,
-  opts: { attempts?: number; model?: string; fetchImpl?: typeof fetch } = {},
+  opts: {
+    attempts?: number;
+    model?: string;
+    fetchImpl?: typeof fetch;
+    /** 재시도 사이 대기(ms). 테스트가 0으로 덮어 빠르게 돈다. */
+    backoffMs?: (attemptIndex: number) => number;
+  } = {},
 ): Promise<Uint8Array> {
   if (!apiKey) throw new GeminiTtsNotConfiguredError();
   const attempts = opts.attempts ?? 3;
   const doFetch = opts.fetchImpl ?? fetch;
+  const backoff = opts.backoffMs ?? defaultBackoffMs;
   const body = geminiTurnRequestBody(script, voice);
   const url = ENDPOINT(opts.model ?? MODEL, apiKey);
   let lastReason = "unknown";
@@ -135,11 +203,19 @@ export async function synthesizeTurn(
         throw new Error(`Gemini TTS ${res.status}: ${(await res.text()).slice(0, 300)}`);
       }
       lastReason = `http_${res.status}`;
-      continue; // 429·5xx만 재시도
+      // 429·5xx만 재시도 — 지연 없이 연타하면 지갑을 더 태운다.
+      // ⚠️ **마지막 시도 뒤에는 자지 않는다.** 뒤따를 재시도가 없는데 자면 호출부의
+      //    "음성 실패 → 텍스트 폴백"만 그만큼 늦어진다(검수 실측: 헛대기 4.5초).
+      if (i < attempts - 1) await sleep(backoff(i));
+      continue;
     }
     const got = audioFromResponse(await res.json());
-    if (got.ok) return pcmToWav(base64ToBytes(got.base64));
+    if (got.ok) {
+      // 모델이 선언한 표본율을 쓴다. 없을 때만 규격 기본값(24kHz).
+      return pcmToWav(base64ToBytes(got.base64), sampleRateFromMimeType(got.mimeType) || undefined);
+    }
     lastReason = got.finishReason;
+    if (i < attempts - 1) await sleep(backoff(i)); // 위와 같은 이유
   }
   throw new GeminiTtsNoAudioError(lastReason);
 }
