@@ -80,6 +80,13 @@ let poolIdx = 0;
  *    챗만 감속(CHAT_PLAYBACK_RATE=0.9)하는데, 그 엘리먼트가 리셋 없이 다음 소비처로
  *    돌아가면 티저·힌트·부록까지 조용히 느려진다. 대여 계약 = "깨끗한 엘리먼트".
  */
+/**
+ * 🔴 **대여는 «깨끗한 엘리먼트»를 준다** — 핸들러를 남긴 채 넘기면 지나간 소비처의 콜백이
+ *    다음 재생에 붙어 산다. `ontimeupdate`만 빠져 있던 것을 2026-08-27 검수에서 잡았다.
+ *    챗 턴 원테이크(ADR-0041)가 `timeupdate`로 버블을 드러내면서 실제 위험이 됐다.
+ *    그 소비처의 seq 가드가 지금은 막아 주지만, 그건 **소비처가 우연히 방어적인 것**이지
+ *    풀이 계약을 지킨 게 아니다. 다음 소비처는 그만큼 방어적이지 않을 수 있다.
+ */
 export function acquireBlessedAudio(): HTMLAudioElement {
   if (pool.length === 0) return new Audio();
   const el = pool[poolIdx++ % pool.length];
@@ -87,6 +94,7 @@ export function acquireBlessedAudio(): HTMLAudioElement {
     el.pause();
     el.onended = null;
     el.onerror = null;
+    el.ontimeupdate = null; // ⚠️ 대여 계약 = «깨끗한 엘리먼트» — 근거는 acquireBlessedAudio 위 주석
     el.currentTime = 0;
     el.loop = false;
     el.playbackRate = 1; // ⚠️ 아래 주석 참조 — 대여는 항상 등속으로 시작한다
@@ -106,6 +114,7 @@ export function claimBlessedAudio(): HTMLAudioElement {
     el.pause();
     el.onended = null;
     el.onerror = null;
+    el.ontimeupdate = null; // ⚠️ 대여 계약 = «깨끗한 엘리먼트» — 근거는 acquireBlessedAudio 위 주석
     el.currentTime = 0;
     el.loop = false;
     el.playbackRate = 1; // 회전 대여와 같은 이유 — 챗이 남긴 감속을 물려받지 않는다
@@ -144,6 +153,7 @@ export function acquireBlessedSfx(): HTMLAudioElement | null {
     el.pause();
     el.onended = null;
     el.onerror = null;
+    el.ontimeupdate = null; // ⚠️ 대여 계약 = «깨끗한 엘리먼트» — 근거는 acquireBlessedAudio 위 주석
     el.currentTime = 0;
     el.loop = false;
   } catch { /* ignore */ }

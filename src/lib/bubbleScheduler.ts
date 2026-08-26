@@ -202,3 +202,50 @@ export function advanceGapMs(opts: { tapped: boolean; isLast: boolean }): number
  *    (Tanaka et al. 2011, Acoust. Sci. & Tech. 32(6)).
  */
 export const CHAT_PLAYBACK_RATE = 0.9;
+
+// ── 턴 원테이크 재생 (ADR-0041) ─────────────────────────────────────────────
+/**
+ * 오프셋이 없을 때의 **추정** 버블 경계 (순수).
+ *
+ * 씨딩된 턴은 Whisper 정렬로 만든 실측 오프셋을 갖지만, Edge 콜드 경로(아이 이름이 든 턴)는
+ * 정렬을 안 돌리므로 오프셋이 없다. 그때 글자수 비례로 나눈다 — 낭독 속도가 대체로
+ * 글자수에 비례한다는 어림이고, **정확하지 않다**. 정확한 값이 오면 항상 그쪽을 쓴다.
+ *
+ * ⚠️ 어림이라 버블이 조금 이르거나 늦게 뜬다. 그래도 «전부 한꺼번에 뜨는 것»보다는 낫고,
+ *    «틀린 실측 오프셋»보다도 낫다(그건 자막-음성 어긋남으로 보인다 — parseTurnOffsets 주석).
+ */
+export function estimateTurnOffsets(bubbles: readonly string[], totalSec: number): number[] {
+  const lens = bubbles.map((b) => Math.max(1, b.trim().length));
+  const total = lens.reduce((a, b) => a + b, 0);
+  const out: number[] = [];
+  let acc = 0;
+  for (let i = 0; i < lens.length; i++) {
+    out.push(i === 0 ? 0 : (acc / total) * totalSec);
+    acc += lens[i];
+  }
+  return out;
+}
+
+/**
+ * 재생 위치 t(초)에서 **드러나 있어야 할 버블 개수** (순수).
+ * reveal은 누적 count 계약이므로(onReveal), 되감기지 않도록 호출부가 최대값만 올린다.
+ */
+export function revealedCountAt(offsets: readonly number[], t: number): number {
+  let n = 1; // 재생이 시작되면 첫 버블은 항상 보인다
+  for (let i = 1; i < offsets.length; i++) {
+    if (t >= offsets[i]) n = i + 1;
+    else break;
+  }
+  return n;
+}
+
+/**
+ * 탭("빨리 가자")했을 때 건너뛸 지점 (순수).
+ * 다음 버블 경계로 seek한다. 마지막 버블이면 null — 호출부가 턴을 끝낸다.
+ */
+export function nextBoundaryAfter(offsets: readonly number[], t: number): number | null {
+  for (let i = 1; i < offsets.length; i++) {
+    if (offsets[i] > t + 0.05) return offsets[i];
+  }
+  return null;
+}

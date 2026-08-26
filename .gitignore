@@ -87,3 +87,6 @@ _versions/
 
 # 영어 부록 사전 **초안** — 사람이 그림을 보고 고친 뒤에야 사전으로 옮긴다(커밋 대상 아님)
 appendix-en-*.md
+
+# 스키마 테스트가 만드는 임시 프로브 (validateRequestBody.test.ts) — 크래시 시 남을 수 있다
+_schemaProbe.gen.ts

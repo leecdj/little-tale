@@ -110,3 +110,19 @@ test("character-portraits는 계획에 포함되지 않는다 (storyId 매핑 �
     false,
   );
 });
+
+test("[ADR-0041] 턴 원테이크 전역 캐시 t1/ 도 삭제 금지 — 유저 간 공유 자산", () => {
+  assert.equal(
+    isSafeToDelete({ bucket: "story-tts", prefix: "t1/", executor: "server" }),
+    false,
+  );
+  assert.equal(
+    isSafeToDelete({ bucket: "story-tts", prefix: "t1/abc/", executor: "server" }),
+    false,
+  );
+  // 대조: 이름이 든 턴은 스토리 프리픽스라 정상 삭제 대상이다
+  assert.equal(
+    isSafeToDelete({ bucket: "story-tts", prefix: "11111111-2222-3333-4444-555555555555/", executor: "server" }),
+    true,
+  );
+});

@@ -13,6 +13,7 @@
  */
 import { z } from "https://deno.land/x/zod@v3.25/mod.ts";
 import { corsHeaders } from "./constants.ts";
+import { missingFieldForKind } from "./ttsRequestShape.ts";
 
 /** 요청 본문 문자열 필드 상한 (공통) */
 export const REQUEST_MAX_STRING = 1000;
@@ -164,8 +165,16 @@ export const generateTtsBodySchema = z
       .union([z.number().int().min(0).max(50), z.literal("preview")])
       .optional(),
     persona: z.enum(["grandma", "grandpa", "mom", "dad", "child"]),
-    text: z.string().min(1).max(2000),
-    kind: z.enum(["page", "question"]).default("page"),
+    /** page·question 전용. turn은 `bubbles`가 원본이라 여기 안 쓴다(아래 superRefine이 강제). */
+    text: z.string().min(1).max(2000).optional(),
+    kind: z.enum(["page", "question", "turn"]).default("page"),
+    /**
+     * [ADR-0041] turn 전용 — 한 턴의 버블 **전부**. 서버가 이걸로 합성 스크립트를 만든다.
+     * 🔴 조인된 문자열을 클라이언트가 보내게 하지 않는 이유: 그러면 스크립트의 원본이
+     *    클라이언트와 서버 둘이 되어 씨더 해시와 갈라진다. 원본은 `turnScript(bubbles)` 하나다.
+     * 상한 8 = 실제 턴 최대(2~4)의 두 배 — 무한 스크립트로 합성비를 태우는 것만 막는다.
+     */
+    bubbles: z.array(z.string().min(1).max(2000)).min(1).max(8).optional(),
     // question kind 전용 — 같은 턴의 앞/뒤 버블 (smart 문맥 연기 + 문맥 포함 캐시 해시)
     prevText: z.string().max(2000).optional(),
     nextText: z.string().max(2000).optional(),
@@ -176,7 +185,23 @@ export const generateTtsBodySchema = z
      */
     childName: z.string().max(100).optional(),
   })
-  .strip();
+  .strip()
+  /**
+   * kind마다 필수 필드가 다르다. 판정은 `missingFieldForKind`(zod 밖 순수 함수)가 한다 —
+   * 이 파일은 node 테스트도 typecheck도 못 보는 사각지대라 로직을 두면 안 된다(그 주석 참조).
+   * ⚠️ 이 블록은 **generateTtsBodySchema에만** 붙는다. 다른 스키마엔 `kind`·`text`·`bubbles`가
+   *    아예 없어서 붙는 순간 모든 요청이 400이 된다(2026-08-27에 실제로 그랬다).
+   */
+  .superRefine((v, ctx) => {
+    const missing = missingFieldForKind(v.kind, v);
+    if (missing) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [missing],
+        message: missing === "bubbles" ? "bubbles required for turn kind" : "text required",
+      });
+    }
+  });
 
 export type StoryQuestionsBody = z.infer<typeof storyQuestionsBodySchema>;
 export type StoryHintsBody = z.infer<typeof storyHintsBodySchema>;

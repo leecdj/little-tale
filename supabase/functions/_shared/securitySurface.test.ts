@@ -331,3 +331,29 @@ test("[오염방지-meta] 가드 자가검증 — 질문 경로에 낚이지 않
   assert.ok(!constRe("normPage").test("  let normPage = normalizeTextForTts(text);"));
   assert.ok(constRe("normPage").test("  const normPage = normalizeTextForTts(text);"));
 });
+
+/**
+ * [ADR-0041] 챗 턴 원테이크 — 캐시 키 규율.
+ *
+ * `turnAudioKeyBase`를 직접 부르면 이름 판정을 해시 입력과 **다른 범위**로 하기 쉽고,
+ * 그 순간 q9가 겪은 사고가 재발한다(옆 버블에 이름이 있는 턴이 전역 `t1/`로 새어
+ * membership oracle이 살아남 — 2026-07-30 적발). `turnCacheIdentity()`는 스크립트·해시·
+ * 이름판정·키를 같은 문자열 하나에서 내므로 그 실수를 할 수가 없다.
+ * 검수 합의(2026-08-27): 호출부가 생기는 이 커밋에서 가드를 넣는다.
+ */
+test("[ADR-0041] generate-tts는 turnAudioKeyBase를 직접 부르지 않는다 — turnCacheIdentity를 거친다", () => {
+  const code = codeOnly(read("generate-tts/index.ts"));
+  assert.ok(
+    !/\bturnAudioKeyBase\s*\(/.test(code),
+    "turnAudioKeyBase 직접 호출 발견 — turnCacheIdentity()를 쓸 것(이름 판정 범위가 해시와 갈라진다)",
+  );
+  assert.match(code, /\bturnCacheIdentity\s*\(/, "턴 분기는 turnCacheIdentity로 키를 얻어야 한다");
+});
+
+test("[ADR-0041] 턴 합성은 캐시 미스 뒤에만 — 비용 가드가 합성 호출보다 앞선다", () => {
+  const code = codeOnly(read("generate-tts/index.ts"));
+  const guard = code.indexOf('enforceSynthesisRateLimit("turn"');
+  const synth = code.indexOf("synthesizeTurn(");
+  assert.ok(guard > 0 && synth > 0, "턴 가드와 합성 호출이 둘 다 있어야 한다");
+  assert.ok(guard < synth, "가드가 합성보다 뒤에 있으면 무제한 합성 경로가 열린다(P0-3과 같은 결함)");
+});

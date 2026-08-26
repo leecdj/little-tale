@@ -4,7 +4,7 @@
  * 삭제는 되돌릴 수 없고, 잘못 지우면 **다른 유저의 자산까지 파괴**할 수 있어
  * (아래 q9 참조) 대상 계산을 I/O에서 분리해 테스트로 잠근다.
  *
- * ⚠️ 절대 삭제 금지 — `story-tts/q9/`
+ * ⚠️ 절대 삭제 금지 — `story-tts/q9/` · `story-tts/t1/`(ADR-0041 턴 원테이크)
  *   전역 텍스트해시 TTS 캐시로 **전 유저가 공유**한다
  *   (supabase/functions/generate-tts/index.ts 의 q9 캐시히트 경로).
  *   한 유저의 삭제가 씨딩 코퍼스(1,372건)를 파괴하고 전체 합성비를 재발생시킨다.
@@ -101,6 +101,10 @@ export function isSafeToDelete(target: StorageDeletionTarget): boolean {
   if (!p.endsWith("/")) return false; // 프리픽스가 아니면 거부
   if (p.startsWith("q9/") || p === "q9/") return false; // 전역 TTS 캐시
   if (p.startsWith("q2/") || p.startsWith("q3/") || p.startsWith("q-")) return false; // 구 전역 캐시 잔재
+  // [ADR-0041] 턴 원테이크 전역 캐시. q9/와 같은 이유로 삭제 금지 —
+  // 유저 간 공유 자산이라 한 스토리를 지운다고 없애면 남의 음성이 사라진다.
+  // (이름이 든 턴은 `{storyId}/t-…`라 스토리 프리픽스로 정상 삭제된다.)
+  if (p.startsWith("t1/") || p === "t1/") return false;
   if (p.includes("..")) return false;
   if (p === "/" || p.trim() === "") return false;
   return true;
