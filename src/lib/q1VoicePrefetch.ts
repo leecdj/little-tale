@@ -1,6 +1,8 @@
 import type { Character } from "@/lib/bookTypes";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
+import { isChatTurnTtsEnabled } from "@/lib/chatTurnFlag";
+import { requestTurnAudio } from "@/lib/turnAudioCache";
 
 /**
  * q1VoicePrefetch — "이야기 시작" 클릭 순간 Q1 턴의 버블 오디오를 미리 데운다.
@@ -95,6 +97,31 @@ export function prefetchQ1Voice(args: {
       const bubbles = Array.isArray(d?.sayBubbles)
         ? d.sayBubbles.filter((b): b is string => typeof b === "string" && b.trim().length > 0)
         : [];
+      /**
+       * [ADR-0041 선굽기] Q1 턴 원테이크 캐시 데우기.
+       *
+       * 🔴 **플래그 게이트 필수** (2026-08-27 검수 적발). 게이트 없이 두었더니 플래그가
+       *    꺼진 프로덕션에서도 매 「이야기 시작」마다 Gemini 콜드 합성 1회를 태웠다 —
+       *    `bucketId`가 세션마다 새 UUID라 서버는 100% 캐시 미스이고(7.3초),
+       *    정작 그 오디오를 읽는 `runTurn`은 플래그 ON일 때만 돈다. **아무도 안 듣는 소리에
+       *    돈을 쓰고 있었다.** 지갑은 이미지 생성과 공유라 그 낭비가 곧 그림 429다.
+       *
+       * 🔴 **그리고 여기서 `await`하면 안 된다** — 아래 버블별 워밍(지금 살아 있는 경로)이
+       *    최대 7.3초 밀린다. 플래그가 켜지면 버블별 워밍은 죽은 경로이므로, 둘 다 하지 않고
+       *    **하나만** 한다.
+       *
+       * Q1은 세션에서 유일하게 «시작 시점에 확정되는» 콜드 턴이라 여기가 유일한 자리다
+       * (Q3·Q8은 직전 턴 재생 중에 StoryStudio가 굽는다).
+       * `requestTurnAudio`를 거치는 이유: 재생이 `isTurnAudioInFlight`로 이 굽기를 인지해야
+       * 대기 상한 8000ms 분기를 탄다. raw fetch로는 그 신호가 안 보인다(같은 검수 지적).
+       */
+      if (isChatTurnTtsEnabled()) {
+        if (bubbles.length > 0) {
+          await requestTurnAudio(bucketId, bubbles, { childName: character?.authorName ?? undefined });
+        }
+        return; // 턴 모드에선 버블별 워밍이 죽은 경로다 — 두 번 굽지 않는다
+      }
+
       // 순차 합성 — burst 완화 정책(PR #117)과 동일하게 한 번에 1건만.
       // prevText/nextText는 useBubbleSequencer의 본 재생과 동일해야 캐시 해시가 일치한다 (결정성 계약).
       for (let i = 0; i < bubbles.length; i++) {

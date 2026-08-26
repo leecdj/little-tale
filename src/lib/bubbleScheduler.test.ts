@@ -18,6 +18,7 @@ import {
   estimateTurnOffsets,
   revealedCountAt,
   nextBoundaryAfter,
+  turnAudioWaitCapMs,
 } from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
@@ -358,4 +359,15 @@ test("탭: 다음 버블 경계로 건너뛰고, 마지막이면 null(턴 종료
   assert.equal(nextBoundaryAfter(offsets, 5), 10.8);
   assert.equal(nextBoundaryAfter(offsets, 10.8), null, "마지막 버블에서 탭 = 턴 끝");
   assert.equal(nextBoundaryAfter([0], 0), null, "단일 버블 턴");
+});
+
+test("턴 대기 상한: 선굽기가 도는 중이면 길게, 아니면 짧게 끊는다", () => {
+  // 캐시 히트 왕복은 라이브 실측 0.50초 — 3초면 느린 모바일에도 6배 여유다.
+  assert.equal(turnAudioWaitCapMs({ prewarmInFlight: false }), 3000);
+  // 선굽기 중이면 «올지»가 아니라 «언제»의 문제다. 합성 7.3초를 덮어야 헛수고가 안 된다.
+  assert.equal(turnAudioWaitCapMs({ prewarmInFlight: true }), 8000);
+  assert.ok(
+    turnAudioWaitCapMs({ prewarmInFlight: true }) > 7300,
+    "콜드 합성 실측 7.3초를 못 덮으면 돈만 쓰고 소리는 못 듣는다",
+  );
 });

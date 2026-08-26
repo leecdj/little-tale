@@ -33,6 +33,7 @@ import {
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
 import { deriveGameStateV2 } from "../_shared/prompts/companionGameState.ts";
 import { renderAuthoredTurn } from "../_shared/prompts/companionTemplates.ts";
+import { nextTurnPrewarmCandidates } from "../_shared/prompts/turnPrewarm.ts";
 import { deriveCompanionCast } from "../_shared/prompts/companionCast.ts";
 import { coverArtFor } from "../_shared/prompts/companionCoverArt.ts";
 import { coverOnlyHelpeeFor } from "../_shared/prompts/companionCoverCrisis.ts";
@@ -234,10 +235,38 @@ serve(async (req) => {
       console.log("Generated question:", mapped.question.length, "chars");
       console.log(`[story-questions] TOTAL_ms=${Date.now() - t0} authored=1 garnish=${totalAttempts} level=${storyLevel} qNum=${currentQuestionNumber}`);
       // 순수 추가 필드 — 구 프론트는 무시하고, 신 프론트는 없으면 현행대로 동작한다(배포 순서 무관).
+      /**
+       * [ADR-0041 선굽기] **다음 턴**이 이름에 종속되면 그 후보 버블들을 함께 내려보낸다.
+       * 클라가 이번 턴이 재생되는 동안 미리 구워 두면 다음 턴이 캐시 히트가 된다.
+       *
+       * 팔레트가 서버에만 있어 클라는 «이 선택지를 고르면 다음 턴이 무엇인가»를 모른다.
+       * 이름 무관 턴은 씨딩 코퍼스가 덮으므로 후보가 비어 나가고(대부분의 턴), 실측상
+       * 채워지는 건 Q2→Q3·Q7→Q8 두 자리뿐이며 각각 2건이다.
+       */
+      const nextQ = currentQuestionNumber + 1;
+      const prewarmTurns = nextQ <= totalQ
+        ? nextTurnPrewarmCandidates(
+          {
+            deriveState: (answers) => deriveGameStateV2(answers as typeof previousAnswers, theme, seed),
+            render: ({ state, childName: cn, heroName: hn }) =>
+              renderAuthoredTurn({ q: nextQ, theme, seed, childName: cn, heroName: hn, state }),
+          },
+          {
+            childName: childName ?? "친구",
+            heroName: memChar.name ?? "주인공",
+            nextAnswerSets: turn.choices.map((c) => [
+              ...previousAnswers,
+              { question: turn.questionBubble, answer: c.value, optionId: c.id },
+            ]),
+          },
+        )
+        : [];
+
       return successResponse({
         ...mapped,
         ...(cast ? { cast } : {}),
         ...(coverHelpee ? { coverHelpee } : {}),
+        ...(prewarmTurns.length ? { prewarmTurns } : {}),
       });
     }
 
