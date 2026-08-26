@@ -13,6 +13,7 @@
  */
 import { z } from "https://deno.land/x/zod@v3.25/mod.ts";
 import { corsHeaders } from "./constants.ts";
+import { missingFieldForKind } from "./ttsRequestShape.ts";
 
 /** 요청 본문 문자열 필드 상한 (공통) */
 export const REQUEST_MAX_STRING = 1000;
@@ -82,20 +83,7 @@ export const storyHintsBodySchema = z
     totalQuestions: z.number().int().positive().optional(),
     childName: z.string().max(100).optional(),
   })
-  .strip()
-  /**
-   * kind마다 필수 필드가 다르다. 스키마 한 곳에서 강제해야 핸들러가 `text!` 같은
-   * 단언으로 새지 않는다.
-   */
-  .superRefine((v, ctx) => {
-    if (v.kind === "turn") {
-      if (!v.bubbles?.length) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bubbles"], message: "bubbles required for turn kind" });
-      }
-    } else if (!v.text) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["text"], message: "text required" });
-    }
-  });
+  .strip();
 
 export const chatSummaryTitlesBodySchema = z
   .object({
@@ -109,20 +97,7 @@ export const chatSummaryTitlesBodySchema = z
     /** [북 연동 2026-07-08] 아이(작가) 이름 — {이름} 슬롯 서버 치환용. raw 캐스팅에서 정식 편입. */
     childName: z.string().max(100).optional(),
   })
-  .strip()
-  /**
-   * kind마다 필수 필드가 다르다. 스키마 한 곳에서 강제해야 핸들러가 `text!` 같은
-   * 단언으로 새지 않는다.
-   */
-  .superRefine((v, ctx) => {
-    if (v.kind === "turn") {
-      if (!v.bubbles?.length) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bubbles"], message: "bubbles required for turn kind" });
-      }
-    } else if (!v.text) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["text"], message: "text required" });
-    }
-  });
+  .strip();
 
 export const generateStoryPagesBodySchema = z
   .object({
@@ -212,16 +187,19 @@ export const generateTtsBodySchema = z
   })
   .strip()
   /**
-   * kind마다 필수 필드가 다르다. 스키마 한 곳에서 강제해야 핸들러가 `text!` 같은
-   * 단언으로 새지 않는다.
+   * kind마다 필수 필드가 다르다. 판정은 `missingFieldForKind`(zod 밖 순수 함수)가 한다 —
+   * 이 파일은 node 테스트도 typecheck도 못 보는 사각지대라 로직을 두면 안 된다(그 주석 참조).
+   * ⚠️ 이 블록은 **generateTtsBodySchema에만** 붙는다. 다른 스키마엔 `kind`·`text`·`bubbles`가
+   *    아예 없어서 붙는 순간 모든 요청이 400이 된다(2026-08-27에 실제로 그랬다).
    */
   .superRefine((v, ctx) => {
-    if (v.kind === "turn") {
-      if (!v.bubbles?.length) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bubbles"], message: "bubbles required for turn kind" });
-      }
-    } else if (!v.text) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["text"], message: "text required" });
+    const missing = missingFieldForKind(v.kind, v);
+    if (missing) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [missing],
+        message: missing === "bubbles" ? "bubbles required for turn kind" : "text required",
+      });
     }
   });
 
