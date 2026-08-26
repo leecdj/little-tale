@@ -1,0 +1,185 @@
+/**
+ * seed_turn_tts.ts — 챗 **턴 원테이크** 음성 코퍼스를 굽는다 (ADR-0041).
+ *
+ * 기존 `seed_tts_corpus.ts`(Typecast 버블별 q9)를 **대체하지 않고 나란히 둔다** — q9는
+ * 플래그를 되돌렸을 때의 롤백 코퍼스다. 지우면 되돌리기가 공짜가 아니게 된다.
+ *
+ * 사용:
+ *   node scripts/seed_turn_tts.ts                      # 열거만 (규모·비용 확인)
+ *   node scripts/seed_turn_tts.ts --out <dir> --limit 3 # 로컬 산출물로 파이프라인 검증(업로드 X)
+ *   node scripts/seed_turn_tts.ts --run                 # 실제 씨딩(업로드)
+ *
+ * 🔴 `--run`은 **이미지와 같은 Gemini 선불 지갑**을 긁는다. 크레딧이 마르면 그림 생성이
+ *    전면 429다. 잔액·자동충전 한도를 확인하고 돌릴 것(ADR-0041 Consequences).
+ * 🔴 `--run`에는 `SUPABASE_SERVICE_ROLE_KEY`가 필요하다 — `story-tts` 버킷은 storage.objects
+ *    정책이 0건이라 익명 키로는 쓰기가 불가능하다(설계상 그렇다).
+ *
+ * 공정: 열거 → Gemini 원테이크 합성 → mp3 인코딩 → Whisper 정렬 → 무음 스냅 → 업로드.
+ * 정렬이 실패하면 그 턴은 **오프셋 없이** 올린다(프런트가 글자수 비례로 추정). 틀린
+ * 오프셋을 올리는 것보다 없는 편이 낫다 — 어긋난 자막은 없는 것보다 나쁘다.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { renderAuthoredTurn } from "../supabase/functions/_shared/prompts/companionTemplates.ts";
+import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/prompts/companionGameState.ts";
+import { hashTextForCache, turnCacheKeyBase } from "../supabase/functions/_shared/tts/ttsHelpers.ts";
+import { CHAT_TURN_VOICE, synthesizeTurn, turnScript } from "../supabase/functions/_shared/tts/geminiTurnTts.ts";
+import { offsetsFromWords, parseSilences, snapToSilence, type Silence } from "../supabase/functions/_shared/tts/turnAlign.ts";
+
+const THEMES = ["adventure", "magic", "friendship", "family", "growth", "nature"];
+const SEEDS = [0, 1, 2, 3];
+const QUESTIONS = 10; // sprout (companion은 sprout 전용)
+// 받침 유무 두 쌍 — 두 쌍의 출력이 같아야 «이름과 무관한 턴»이고, 그때만 전역 캐시에 올린다.
+const NAMES_A = { childName: "체가", heroName: "체나" };
+const NAMES_B = { childName: "첵강", heroName: "첵낭" };
+
+const env: Record<string, string> = {};
+if (existsSync(".env")) {
+  for (const line of readFileSync(".env", "utf8").split("\n")) {
+    const m = line.match(/^([A-Z_]+)=["']?([^"'\n]+)["']?/);
+    if (m) env[m[1]] = m[2];
+  }
+}
+const arg = (name: string): string | undefined => {
+  const i = process.argv.indexOf(name);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+};
+const RUN = process.argv.includes("--run");
+const OUT_DIR = arg("--out");
+const LIMIT = Number(arg("--limit") ?? 0) || 0;
+
+// ── 열거: 상태 dedupe BFS. 턴 단위이고, 이름에 종속된 턴은 제외한다 ──────────
+type TurnItem = { bubbles: string[]; script: string };
+const turns = new Map<string, TurnItem>(); // script → item (중복 제거)
+let nameBoundTurns = 0;
+
+for (const theme of THEMES) {
+  for (const seed of SEEDS) {
+    let frontier: QaPair[][] = [[]];
+    for (let q = 1; q <= QUESTIONS; q++) {
+      const next: QaPair[][] = [];
+      const seen = new Set<string>();
+      for (const answers of frontier) {
+        const state = deriveGameStateV2(answers, theme, seed);
+        const stateKey = JSON.stringify(state);
+        if (seen.has(stateKey)) continue;
+        seen.add(stateKey);
+        const tA = renderAuthoredTurn({ q, theme, seed, ...NAMES_A, state });
+        const tB = renderAuthoredTurn({ q, theme, seed, ...NAMES_B, state });
+        const bubblesA = [...tA.say, tA.questionBubble].map((t) => t.trim()).filter(Boolean);
+        const bubblesB = [...tB.say, tB.questionBubble].map((t) => t.trim()).filter(Boolean);
+        const scriptA = turnScript(bubblesA);
+        // 두 이름 쌍의 스크립트가 다르면 그 턴은 이름에 종속 → 전역 캐시 금지(런타임 스토리 스코프).
+        if (scriptA !== turnScript(bubblesB)) nameBoundTurns++;
+        else if (!turns.has(scriptA)) turns.set(scriptA, { bubbles: bubblesA, script: scriptA });
+        next.push(answers);
+      }
+      frontier = next;
+    }
+  }
+}
+
+const items = [...turns.values()];
+const chars = items.reduce((s, it) => s + it.script.length, 0);
+console.log(`턴 원테이크 코퍼스 — 이름 무관 ${items.length}턴 · ${chars.toLocaleString()}자`);
+console.log(`  (이름 종속 ${nameBoundTurns}턴은 씨딩 대상이 아니다 — 런타임에 스토리 스코프로 굽는다)`);
+if (!RUN && !OUT_DIR) {
+  console.log("\n[dry] --out <dir> 로 로컬 검증, --run 으로 실제 씨딩. 샘플 3턴:");
+  for (const it of items.slice(0, 3)) console.log("  ─ " + it.script.replace(/\n/g, " ⏎ ").slice(0, 90));
+  process.exit(0);
+}
+
+const GEMINI_KEY = process.env.GEMINI_API_KEY || env.GEMINI_API_KEY;
+const OPENAI_KEY = process.env.OPENAI_API_KEY || env.OPENAI_API_KEY;
+if (!GEMINI_KEY) { console.error("❌ GEMINI_API_KEY 없음"); process.exit(1); }
+
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPA_URL = env.VITE_SUPABASE_URL;
+if (RUN && (!SERVICE_KEY || !SUPA_URL)) {
+  console.error("❌ --run 에는 SUPABASE_SERVICE_ROLE_KEY + VITE_SUPABASE_URL 이 필요하다 (story-tts는 익명 쓰기 불가)");
+  process.exit(1);
+}
+if (OUT_DIR) mkdirSync(OUT_DIR, { recursive: true });
+
+const ff = (args: string[]) => execFileSync("ffmpeg", ["-y", ...args], { stdio: ["ignore", "pipe", "pipe"] });
+
+/** 무음 구간 — ⚠️ `-v error`를 쓰지 말 것. silencedetect는 info 레벨로 찍혀서 통째로 삼켜진다. */
+function silences(path: string): Silence[] {
+  const out = execFileSync(
+    "ffmpeg",
+    ["-i", path, "-af", "silencedetect=noise=-35dB:d=0.20", "-f", "null", "-"],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+  ) as unknown as string;
+  return parseSilences(out);
+}
+async function transcribeWords(mp3: string): Promise<{ word: string; start: number }[] | null> {
+  if (!OPENAI_KEY) return null;
+  const form = new FormData();
+  form.append("file", new Blob([readFileSync(mp3)]), "turn.mp3");
+  form.append("model", "whisper-1");
+  form.append("language", "ko");
+  form.append("response_format", "verbose_json");
+  form.append("timestamp_granularities[]", "word");
+  const res = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+    method: "POST", headers: { Authorization: `Bearer ${OPENAI_KEY}` }, body: form,
+  });
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => null);
+  const words = (data as { words?: { word: string; start: number }[] } | null)?.words;
+  return Array.isArray(words) ? words : null;
+}
+
+async function upload(key: string, body: Uint8Array | string, contentType: string) {
+  const res = await fetch(`${SUPA_URL}/storage/v1/object/story-tts/${key}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${SERVICE_KEY}`,
+      "Content-Type": contentType,
+      "x-upsert": "true",
+    },
+    body: typeof body === "string" ? body : (body as unknown as BodyInit),
+  });
+  if (!res.ok) throw new Error(`upload ${key}: ${res.status} ${(await res.text()).slice(0, 200)}`);
+}
+
+const work = LIMIT > 0 ? items.slice(0, LIMIT) : items;
+let ok = 0, noOffsets = 0, failed = 0;
+for (let i = 0; i < work.length; i++) {
+  const it = work[i];
+  const hash = await hashTextForCache(it.script);
+  const keyBase = turnCacheKeyBase(hash); // 이름 무관 턴만 여기 오므로 전역 t1/
+  const stem = `${OUT_DIR ?? "/tmp"}/${hash}`;
+  try {
+    const wav = await synthesizeTurn(GEMINI_KEY, it.script, CHAT_TURN_VOICE);
+    writeFileSync(`${stem}.wav`, wav);
+    ff(["-loglevel", "error", "-i", `${stem}.wav`, "-q:a", "4", `${stem}.mp3`]);
+
+    let offsets: number[] | null = null;
+    if (it.bubbles.length > 1) {
+      const words = await transcribeWords(`${stem}.mp3`);
+      const raw = words ? offsetsFromWords(it.bubbles, words) : null;
+      if (raw) {
+        let sil: Silence[] = [];
+        try { sil = silences(`${stem}.mp3`); } catch (e) { sil = parseSilences(String((e as { stderr?: unknown }).stderr ?? "")); }
+        // 10ms로 반올림 — 지각 한참 아래이고, 부동소수 잡음이 빠져 JSON이 안정적이 된다.
+        offsets = snapToSilence(raw, sil).map((n) => Math.round(n * 100) / 100);
+      }
+    } else {
+      offsets = [0];
+    }
+    if (!offsets) noOffsets++;
+
+    if (RUN) {
+      await upload(`${keyBase}.mp3`, readFileSync(`${stem}.mp3`), "audio/mpeg");
+      if (offsets) await upload(`${keyBase}.offsets.json`, JSON.stringify(offsets), "application/json");
+    }
+    if (OUT_DIR && offsets) writeFileSync(`${stem}.offsets.json`, JSON.stringify(offsets));
+    if (!OUT_DIR) { unlinkSync(`${stem}.wav`); unlinkSync(`${stem}.mp3`); }
+    ok++;
+    console.log(`  [${i + 1}/${work.length}] ${keyBase} · 버블 ${it.bubbles.length} · 오프셋 ${offsets ? offsets.map((n) => n.toFixed(2)).join(",") : "없음(추정 폴백)"}`);
+  } catch (e) {
+    failed++;
+    console.error(`  [${i + 1}/${work.length}] 실패: ${e instanceof Error ? e.message : e}`);
+  }
+}
+console.log(`\n완료 — 성공 ${ok} · 오프셋 없음 ${noOffsets} · 실패 ${failed}${RUN ? " (업로드됨)" : OUT_DIR ? ` (로컬: ${OUT_DIR})` : ""}`);
