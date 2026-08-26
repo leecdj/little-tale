@@ -82,7 +82,20 @@ export const storyHintsBodySchema = z
     totalQuestions: z.number().int().positive().optional(),
     childName: z.string().max(100).optional(),
   })
-  .strip();
+  .strip()
+  /**
+   * kind마다 필수 필드가 다르다. 스키마 한 곳에서 강제해야 핸들러가 `text!` 같은
+   * 단언으로 새지 않는다.
+   */
+  .superRefine((v, ctx) => {
+    if (v.kind === "turn") {
+      if (!v.bubbles?.length) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bubbles"], message: "bubbles required for turn kind" });
+      }
+    } else if (!v.text) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["text"], message: "text required" });
+    }
+  });
 
 export const chatSummaryTitlesBodySchema = z
   .object({
@@ -96,7 +109,20 @@ export const chatSummaryTitlesBodySchema = z
     /** [북 연동 2026-07-08] 아이(작가) 이름 — {이름} 슬롯 서버 치환용. raw 캐스팅에서 정식 편입. */
     childName: z.string().max(100).optional(),
   })
-  .strip();
+  .strip()
+  /**
+   * kind마다 필수 필드가 다르다. 스키마 한 곳에서 강제해야 핸들러가 `text!` 같은
+   * 단언으로 새지 않는다.
+   */
+  .superRefine((v, ctx) => {
+    if (v.kind === "turn") {
+      if (!v.bubbles?.length) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bubbles"], message: "bubbles required for turn kind" });
+      }
+    } else if (!v.text) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["text"], message: "text required" });
+    }
+  });
 
 export const generateStoryPagesBodySchema = z
   .object({
@@ -164,8 +190,16 @@ export const generateTtsBodySchema = z
       .union([z.number().int().min(0).max(50), z.literal("preview")])
       .optional(),
     persona: z.enum(["grandma", "grandpa", "mom", "dad", "child"]),
-    text: z.string().min(1).max(2000),
-    kind: z.enum(["page", "question"]).default("page"),
+    /** page·question 전용. turn은 `bubbles`가 원본이라 여기 안 쓴다(아래 superRefine이 강제). */
+    text: z.string().min(1).max(2000).optional(),
+    kind: z.enum(["page", "question", "turn"]).default("page"),
+    /**
+     * [ADR-0041] turn 전용 — 한 턴의 버블 **전부**. 서버가 이걸로 합성 스크립트를 만든다.
+     * 🔴 조인된 문자열을 클라이언트가 보내게 하지 않는 이유: 그러면 스크립트의 원본이
+     *    클라이언트와 서버 둘이 되어 씨더 해시와 갈라진다. 원본은 `turnScript(bubbles)` 하나다.
+     * 상한 8 = 실제 턴 최대(2~4)의 두 배 — 무한 스크립트로 합성비를 태우는 것만 막는다.
+     */
+    bubbles: z.array(z.string().min(1).max(2000)).min(1).max(8).optional(),
     // question kind 전용 — 같은 턴의 앞/뒤 버블 (smart 문맥 연기 + 문맥 포함 캐시 해시)
     prevText: z.string().max(2000).optional(),
     nextText: z.string().max(2000).optional(),
@@ -176,7 +210,20 @@ export const generateTtsBodySchema = z
      */
     childName: z.string().max(100).optional(),
   })
-  .strip();
+  .strip()
+  /**
+   * kind마다 필수 필드가 다르다. 스키마 한 곳에서 강제해야 핸들러가 `text!` 같은
+   * 단언으로 새지 않는다.
+   */
+  .superRefine((v, ctx) => {
+    if (v.kind === "turn") {
+      if (!v.bubbles?.length) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bubbles"], message: "bubbles required for turn kind" });
+      }
+    } else if (!v.text) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["text"], message: "text required" });
+    }
+  });
 
 export type StoryQuestionsBody = z.infer<typeof storyQuestionsBodySchema>;
 export type StoryHintsBody = z.infer<typeof storyHintsBodySchema>;

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   CHAT_TURN_VOICE,
+  parseTurnOffsets,
   defaultBackoffMs,
   sampleRateFromMimeType,
   turnCacheIdentity,
@@ -239,4 +240,39 @@ test("성공하면 대기가 아예 없다", async () => {
     fetchImpl: (() => Promise.resolve(okResponse(48))) as unknown as typeof fetch,
   });
   assert.deepEqual(delays, []);
+});
+
+
+// ── 버블 경계 오프셋 (ADR-0041 §5) ─────────────────────────────────────────
+// 어긋난 오프셋은 **자막과 음성이 어긋난 채** 아이에게 나간다. 의심스러우면 버린다(null).
+test("오프셋: 정상값은 그대로 통과한다", () => {
+  assert.deepEqual(parseTurnOffsets([0, 4.88, 10.8], 3), [0, 4.88, 10.8]);
+  assert.deepEqual(parseTurnOffsets([0], 1), [0]);
+});
+
+test("오프셋: 첫 값이 0이 아니면 버린다 — 첫 버블은 항상 처음부터다", () => {
+  assert.equal(parseTurnOffsets([0.5, 4.88], 2), null);
+});
+
+test("오프셋: 단조 증가가 아니면 버린다 — 같거나 뒤로 가면 경계가 아니다", () => {
+  assert.equal(parseTurnOffsets([0, 4.88, 4.88], 3), null, "같은 값");
+  assert.equal(parseTurnOffsets([0, 5.0, 3.0], 3), null, "뒤로 감");
+});
+
+test("오프셋: 개수가 버블 수와 다르면 버린다 — 한 칸만 밀려도 전부 어긋난다", () => {
+  assert.equal(parseTurnOffsets([0, 4.88], 3), null, "모자람");
+  assert.equal(parseTurnOffsets([0, 4.88, 10.8], 2), null, "남음");
+});
+
+test("오프셋: 숫자가 아니거나 유한하지 않으면 버린다", () => {
+  assert.equal(parseTurnOffsets([0, "4.88"], 2), null);
+  assert.equal(parseTurnOffsets([0, NaN], 2), null);
+  assert.equal(parseTurnOffsets([0, Infinity], 2), null);
+  assert.equal(parseTurnOffsets([0, -1], 2), null);
+});
+
+test("오프셋: 배열이 아니거나 비어 있으면 버린다 (씨딩 전·파싱 실패 경로)", () => {
+  assert.equal(parseTurnOffsets(null, 2), null);
+  assert.equal(parseTurnOffsets({ 0: 0 }, 2), null);
+  assert.equal(parseTurnOffsets([], 0), null, "버블 0개는 애초에 성립하지 않는다");
 });

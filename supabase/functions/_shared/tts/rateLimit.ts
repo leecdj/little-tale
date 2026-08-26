@@ -103,3 +103,27 @@ export function resolvePageLimits(get: (k: string) => string | undefined): Limit
     story: num("TTS_PAGE_STORY_MAX", 300),
   };
 }
+
+/**
+ * 챗 턴 원테이크(kind:turn) 한도. 질문·페이지와 **분리된 예산**이다 (ADR-0041).
+ *
+ * 왜 분리하나: 제공사가 다르고(Gemini) **지갑이 이미지와 공유**라, 이 경로가 폭주하면
+ * 음성이 아니라 **그림 생성이 429로 죽는다.** 예산을 섞으면 어느 쪽이 태웠는지도 못 가른다.
+ *
+ * 기본값 근거 — 정상 사용을 막지 않는 선에서 무한만 끊는다:
+ * - story 40: 한 세션의 턴 수는 sprout 10문항이 상한이고 재생은 캐시 히트(비용 0) → 4배 여유
+ * - ip 20/10분: 한 아이가 10분에 20턴을 새로 합성할 일은 없다(정상 세션 전체가 ~10턴)
+ * - global 5000/일: 질문(20000)보다 **낮게** 잡는다 — 턴 1건이 버블 N건을 대체하므로
+ *   같은 사용량이면 호출 수가 줄고, 무엇보다 이미지와 지갑을 나눠 쓰므로 천장이 더 낮아야 한다.
+ */
+export function resolveTurnLimits(get: (k: string) => string | undefined): Limits {
+  const num = (k: string, dflt: number) => {
+    const v = Number(get(k));
+    return Number.isFinite(v) && v > 0 ? v : dflt;
+  };
+  return {
+    global: num("TTS_TURN_GLOBAL_DAILY_MAX", 5000),
+    ip: num("TTS_TURN_IP_WINDOW_MAX", 20),
+    story: num("TTS_TURN_STORY_MAX", 40),
+  };
+}

@@ -11,10 +11,43 @@ import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
 import { ttsLanguageForText } from "../_shared/tts/ttsLanguage.ts";
 import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey, questionAudioKey, isNameBearingText } from "../_shared/tts/ttsHelpers.ts";
 import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
+import {
+  GeminiTtsNoAudioError,
+  GeminiTtsNotConfiguredError,
+  synthesizeTurn,
+  parseTurnOffsets,
+  turnCacheIdentity,
+} from "../_shared/tts/geminiTurnTts.ts";
 import { synthPlanForBubble } from "../_shared/tts/emotionForText.ts";
-import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits, resolvePageLimits, clientIpFromXff, type Limits } from "../_shared/tts/rateLimit.ts";
+import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits, resolvePageLimits, resolveTurnLimits, clientIpFromXff, type Limits } from "../_shared/tts/rateLimit.ts";
 
 const BUCKET = "story-tts";
+
+/**
+ * 턴 오디오 옆에 놓인 버블 경계 오프셋을 읽는다(씨딩이 만든다 — ADR-0041 §5).
+ *
+ * 없으면 null이고 그게 **정상**이다: Edge 콜드 경로는 정렬(Whisper)을 돌리지 않으므로
+ * 오프셋을 만들 수 없다. 프런트가 글자수 비례로 추정한다.
+ * 읽기·파싱 실패도 전부 null — 어긋난 오프셋은 없느니만 못하다(parseTurnOffsets 주석).
+ */
+async function readTurnOffsets(
+  supabase: { storage: { from: (b: string) => { download: (k: string) => Promise<{ data: Blob | null }> } } },
+  dir: string,
+  file: string,
+  listed: Array<{ name: string }> | null | undefined,
+  bubbleCount: number,
+): Promise<number[] | null> {
+  const name = `${file}.offsets.json`;
+  if (!listed?.some((o) => o.name === name)) return null;
+  try {
+    const { data } = await supabase.storage.from(BUCKET).download(`${dir}/${name}`);
+    if (!data) return null;
+    return parseTurnOffsets(JSON.parse(await data.text()), bubbleCount);
+  } catch (e) {
+    console.error("[generate-tts] turn offsets read failed — 추정으로 폴백:", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
 
 /**
  * Voice 읽어주기 V1 — text+persona → mp3(Storage 캐싱) → URL.
@@ -37,7 +70,7 @@ serve(async (req) => {
 
     const parsed = generateTtsBodySchema.safeParse(raw);
     if (!parsed.success) return responseFromZodError(parsed.error);
-    const { storyId, pageNumber, persona, text, kind, prevText, nextText, childName } = parsed.data;
+    const { storyId, pageNumber, persona, text, kind, prevText, nextText, childName, bubbles } = parsed.data;
     if (kind === "page" && !isPersona(persona)) return errorResponse("invalid persona", 400);
 
     const supabase = createClient(
@@ -58,7 +91,7 @@ serve(async (req) => {
      * 되돌리려면 이 함수의 두 catch/error 분기를 `return null`로 바꾸면 된다.
      */
     const enforceSynthesisRateLimit = async (
-      scope: "" | "page",
+      scope: "" | "page" | "turn",
       limits: Limits,
     ): Promise<Response | null> => {
       const now = new Date();
@@ -93,9 +126,69 @@ serve(async (req) => {
       }
     };
 
+    // ── 챗 턴 원테이크(Gemini · ADR-0041) ──────────────────────────────────
+    // 버블이 아니라 **턴**이 합성 단위다. Gemini는 호출마다 낭독을 리롤하므로 버블별로
+    // 구우면 "버블마다 다른 아이"가 된다. 버블 경계는 씨딩 때 만든 offsets가 알려준다.
+    if (kind === "turn") {
+      if (!bubbles?.length) return errorResponse("bubbles required for turn kind", 400);
+      /**
+       * 🔴 `turnCacheIdentity`를 반드시 거친다 — `turnAudioKeyBase`를 직접 부르지 말 것.
+       * 해시 입력과 이름 판정이 **같은 문자열**에서 나와야 한다(q9 membership oracle 재발 방지).
+       * 이 규율은 `_shared/securitySurface.test.ts`가 소스 검사로 강제한다.
+       */
+      const identity = await turnCacheIdentity(bubbles, { childName, storyId });
+      const slash = identity.keyBase.indexOf("/");
+      const dir = identity.keyBase.slice(0, slash);
+      const file = identity.keyBase.slice(slash + 1);
+
+      // list의 search는 **substring**이라 정확 이름 매칭으로 확정한다(page 경로와 같은 규율).
+      const { data: listed, error: listErr } = await supabase.storage.from(BUCKET).list(dir, { search: file });
+      if (listErr) {
+        // 조회 실패는 "미스"로 흘러가 재합성된다(정확성은 안전 — 같은 스크립트면 같은 키).
+        // 조용하면 원인 모를 합성비 증가로만 보이므로 흔적을 남긴다.
+        console.error("[generate-tts] turn cache list failed — treating as miss:", listErr.message);
+      }
+      // 씨딩은 mp3, Edge 콜드 경로는 WAV를 쓴다(ADR-0041 §4) — 가벼운 쪽을 먼저 고른다.
+      const hit = listed?.find((o) => o.name === `${file}.mp3`) ?? listed?.find((o) => o.name === `${file}.wav`);
+      if (hit) {
+        const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(`${dir}/${hit.name}`);
+        return successResponse({
+          audioUrl: pub.publicUrl,
+          cached: true,
+          offsets: await readTurnOffsets(supabase, dir, file, listed, bubbles.length),
+        });
+      }
+
+      // ── 비용 가드(캐시 미스 시에만 = 실제 합성 직전) ──
+      // scope="turn" — 질문·페이지와 **분리된 예산**. 이 경로는 이미지와 지갑을 공유하므로
+      // 폭주하면 음성이 아니라 그림 생성이 죽는다(resolveTurnLimits 주석).
+      const blocked = await enforceSynthesisRateLimit("turn", resolveTurnLimits((k) => Deno.env.get(k)));
+      if (blocked) return blocked;
+
+      let wav: Uint8Array;
+      try {
+        wav = await synthesizeTurn(Deno.env.get("GEMINI_API_KEY"), identity.script);
+      } catch (e) {
+        if (e instanceof GeminiTtsNotConfiguredError) return errorResponse("TTS_NOT_CONFIGURED", 501);
+        // 안전필터·모델 이상으로 오디오가 안 온 경우. 프런트는 텍스트로 폴백하므로
+        // 체인은 안 멈춘다 — 500(우리 버그)과 구분해 502로 낸다.
+        if (e instanceof GeminiTtsNoAudioError) return errorResponse("TTS_NO_AUDIO", 502);
+        throw e;
+      }
+      const wavKey = `${identity.keyBase}.wav`;
+      const { error: upErr } = await supabase.storage.from(BUCKET).upload(wavKey, wav, {
+        contentType: "audio/wav", upsert: true,
+      });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(wavKey);
+      // 콜드 경로엔 오프셋이 없다(정렬은 씨딩 때만 돈다) — 프런트가 글자수 비례로 추정한다.
+      return successResponse({ audioUrl: pub.publicUrl, cached: false, offsets: null });
+    }
+
     // ── 질문 읽어주기(Typecast child 고정, 글로벌 텍스트 해시 캐시) ──
     // 저작 결정론 텍스트(Sprout)는 유저 간 동일 → q2/{hash} 공유로 합성 비용이 코퍼스당 1회로 수렴.
     if (kind === "question") {
+      if (!text) return errorResponse("text required for question kind", 400);
       const normQ = normalizeTextForTts(text);
       const normPrev = normalizeTextForTts(prevText ?? "");
       const normNext = normalizeTextForTts(nextText ?? "");
@@ -151,6 +244,7 @@ serve(async (req) => {
 
     // ── 페이지 읽어주기(기존 Typecast 경로) ──
     if (pageNumber === undefined) return errorResponse("pageNumber required for page kind", 400);
+    if (!text) return errorResponse("text required for page kind", 400);
 
     // 합성 입력과 캐시 키를 **같은 문자열 하나**에서 유도한다 — 내용 주소화의 전제.
     // (근거·위협모델은 ttsCacheKey 주석. 여기서 갈라지면 보장이 사라진다.)

@@ -219,3 +219,25 @@ export async function synthesizeTurn(
   }
   throw new GeminiTtsNoAudioError(lastReason);
 }
+
+/**
+ * 씨딩이 남긴 버블 경계 오프셋(초)을 검증한다 (순수).
+ *
+ * 오프셋이 하나라도 어긋나면 **자막과 음성이 어긋난 채** 아이에게 나간다. 그래서
+ * 의심스러우면 고치지 말고 **버린다**(null) — 프런트는 글자수 비례 추정으로 폴백한다.
+ * 조용히 어긋나는 것보다 덜 정확해도 어긋나지 않는 쪽이 낫다.
+ *
+ * 계약: 길이 = 버블 수 · 첫 값 = 0(첫 버블은 항상 처음부터) · 단조 증가 · 유한한 음 아닌 수.
+ */
+export function parseTurnOffsets(raw: unknown, bubbleCount: number): number[] | null {
+  if (!Array.isArray(raw) || raw.length !== bubbleCount || bubbleCount < 1) return null;
+  const out: number[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const v = raw[i];
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return null;
+    if (i === 0 && v !== 0) return null;              // 첫 버블은 0에서 시작한다
+    if (i > 0 && v <= out[i - 1]) return null;        // 단조 증가 — 같거나 뒤로 가면 경계가 아니다
+    out.push(v);
+  }
+  return out;
+}
