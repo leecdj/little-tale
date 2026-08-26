@@ -1,6 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey, isNameBearingText, questionAudioKey} from "./ttsHelpers.ts";
+import {
+  ttsCacheKey,
+  normalizeTextForTts,
+  hashTextForCache,
+  hashBubbleWithContext,
+  questionCacheKey,
+  isNameBearingText,
+  questionAudioKey,
+  turnCacheKeyBase,
+  turnAudioKeyBase,
+} from "./ttsHelpers.ts";
 
 test("ttsCacheKey: 페이지 (교체 이력 없는 페르소나)", () => {
   assert.equal(ttsCacheKey("s1", 3, "grandma", "deadbeefdeadbeef"), "s1/3-grandma-deadbeefdeadbeef.mp3");
@@ -136,4 +146,23 @@ test("[P0-4 회귀] prevText에만 이름이 있어도 story-scope로 간다 —
     true,
     "해시 입력 전체를 보면 이름이 있다 — 서버는 이 범위로 판정해야 한다",
   );
+});
+
+// ── 턴 원테이크 캐시 키 (ADR-0041) ──────────────────────────────────────────
+test("턴 캐시 키: 확장자를 박지 않는다 — 씨딩은 mp3, Edge 콜드는 WAV", () => {
+  const base = turnCacheKeyBase("abc123");
+  assert.equal(base, "t1/abc123");
+  assert.ok(!base.includes("."), "확장자가 들어가면 mp3/WAV 이중 포맷이 깨진다");
+});
+
+test("턴 캐시 키: 이름이 들면 스토리 스코프 — 전역은 membership oracle이자 삭제 불가", () => {
+  const sid = "11111111-2222-3333-4444-555555555555";
+  assert.equal(turnAudioKeyBase("h", { nameBearing: false, storyId: sid }), "t1/h");
+  assert.equal(turnAudioKeyBase("h", { nameBearing: true, storyId: sid }), `${sid}/t-h`);
+  // 스토리 스코프 키는 `{storyId}/` 접두사여야 storyDeletionPlan이 같이 지운다
+  assert.ok(turnAudioKeyBase("h", { nameBearing: true, storyId: sid }).startsWith(`${sid}/`));
+});
+
+test("턴 네임스페이스는 q9와 겹치지 않는다 — q9는 롤백 경로로 남긴다", () => {
+  assert.ok(!turnCacheKeyBase("h").startsWith("q9/"));
 });

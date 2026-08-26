@@ -143,3 +143,38 @@ export function questionAudioKey(
 ): string {
   return opts.nameBearing ? `${opts.storyId}/q-${textHash}.mp3` : questionCacheKey(textHash);
 }
+
+// ── 턴 원테이크 음성 (ADR-0041 · Gemini) ────────────────────────────────────
+/**
+ * 챗 턴 음성의 캐시 버전. **q9와 별개 네임스페이스**다 — q9는 지우지 않는다(롤백 경로).
+ *
+ * t1 = 최초(2026-08-27, ADR-0041): Gemini `gemini-2.5-flash-preview-tts` · 목소리 `Leda`
+ *      · `CHAT_TURN_VOICE.persona` v1 · 버블을 개행 하나로 이은 스크립트.
+ *
+ * ⚠️ **목소리·페르소나·이어붙이는 방식 중 무엇이든 바꾸면 여기를 범프할 것.** 합성 파라미터는
+ *    해시 입력에 안 들어가므로(해시 입력 = 스크립트 문자열뿐), 범프를 빠뜨리면 옛 목소리가
+ *    캐시로 영구히 서빙된다. 한국어 child 교체 때 실제로 겪은 일이다.
+ */
+const TURN_VER = "t1";
+
+/**
+ * 턴 음성 캐시 경로의 **확장자 없는 base**.
+ *
+ * 확장자를 왜 안 박나: 씨딩은 로컬 ffmpeg로 mp3를, Edge 콜드 경로는 WAV를 쓴다(ADR-0041 §4).
+ * 읽는 쪽은 base로 list 해서 **먼저 발견된 확장자**를 그대로 서빙한다.
+ */
+export function turnCacheKeyBase(scriptHash: string): string {
+  return `${TURN_VER}/${scriptHash}`;
+}
+
+/**
+ * 이름이 든 턴은 전역 `t1/`이 아니라 **스토리 스코프**로 간다 — 근거는 questionAudioKey 주석
+ * (공개 버킷 + 계산 가능한 키 = membership oracle, 게다가 전역은 삭제권 이행이 불가능).
+ * `{storyId}/` 접두사라 storyDeletionPlan의 스토리 삭제에 자동으로 딸려 지워진다.
+ */
+export function turnAudioKeyBase(
+  scriptHash: string,
+  opts: { nameBearing: boolean; storyId: string },
+): string {
+  return opts.nameBearing ? `${opts.storyId}/t-${scriptHash}` : turnCacheKeyBase(scriptHash);
+}
