@@ -14,6 +14,9 @@ import {
   wantsLateAudioCatchUp,
   advanceGapMs,
   CHAT_PLAYBACK_RATE,
+  estimateTurnOffsets,
+  nextBoundaryAfter,
+  revealedCountAt,
 } from "@/lib/bubbleScheduler";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
@@ -51,6 +54,21 @@ function applyChatPlaybackRate(el: HTMLAudioElement): void {
     if (target.webkitPreservesPitch !== undefined) target.webkitPreservesPitch = true;
     el.playbackRate = CHAT_PLAYBACK_RATE;
   } catch { /* 미지원 — 등속 재생 */ }
+}
+
+/**
+ * 챗 낭독 턴 원테이크 모드 (ADR-0041).
+ *
+ * 🔴 **플래그로 가른다** — 기본 OFF다. 켜면 Gemini 원테이크(턴 1콜, 오디오 1개)로,
+ *    끄면 종전 Typecast 버블별 경로로 돈다. 두 전략이 코드에서 완전히 분리돼 있어
+ *    되돌리기가 플래그 한 칸이다(ADR-0041 «되돌리기» 절).
+ */
+const TURN_MODE = import.meta.env.VITE_CHAT_TTS_TURN === "1";
+
+/** 턴 오디오 응답 — offsets는 씨딩된 턴에만 있다(콜드 경로는 null이 정상). */
+interface TurnAudio {
+  audioUrl: string;
+  offsets: number[] | null;
 }
 
 interface UseBubbleSequencerProps {
@@ -120,6 +138,172 @@ export function useBubbleSequencer({
     tapRef.current?.();
   }, []);
 
+  /**
+   * 턴 원테이크 재생 (ADR-0041) — 오디오 **1개**, 이음매 0, 배속 0, 쉼 타이머 0.
+   *
+   * 종전 버블별 경로와 다른 점:
+   * - 합성 호출이 턴당 1회(버블당 N회 아님). Gemini는 호출마다 리롤하므로 통짜여야
+   *   «버블마다 다른 아이»가 안 된다.
+   * - reveal은 타이머가 아니라 **재생 위치**(timeupdate)가 정한다 — 소리와 글이 구조적으로 붙는다.
+   * - 문장 사이 쉼은 엔진이 스스로 넣은 것을 쓴다(BUBBLE_GAP_MS·CHAT_PLAYBACK_RATE 불필요).
+   *
+   * 🔴 **늦은 합류를 하지 않는다.** 대기 상한을 넘기면 그 턴은 통째로 텍스트 전용이고,
+   *    뒤늦게 도착한 오디오는 버린다(서버 캐시에는 남으므로 다음 세션엔 즉시 히트).
+   *    중간부터 끼워 넣으면 «글은 3번 버블인데 소리는 2번»이 되고, 그 어긋남이 바로
+   *    이번 작업이 없애려는 병이다. 콜드는 아이 이름이 든 턴뿐이라 프리페치로 줄인다.
+   */
+  const runTurn = useCallback(
+    (bubbles: string[], seq: number) => {
+      const base = import.meta.env.VITE_SUPABASE_URL;
+      const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      let revealed = 0;
+      /** reveal은 누적 count 계약 — 절대 되감지 않는다(되감으면 떴던 버블이 사라진다). */
+      const revealUpTo = (n: number) => {
+        if (n <= revealed || seqRef.current !== seq) return;
+        revealed = n;
+        onReveal(n);
+      };
+      let finished = false;
+      const finish = () => {
+        if (finished || seqRef.current !== seq) return;
+        finished = true;
+        tapRef.current = null;
+        // 축복 엘리먼트는 **여러 소비처가 돌려 쓴다** — 핸들러를 남기면 다음 소비처의 재생에
+        // 지나간 턴의 콜백이 붙는다(seq 가드가 막긴 하지만 남길 이유가 없다).
+        const el = audioRefs.current[0];
+        if (el) {
+          el.ontimeupdate = null;
+          el.onended = null;
+          el.onerror = null;
+          try { el.pause(); } catch { /* 이미 정리됨 */ }
+        }
+        revealUpTo(bubbles.length); // 안 보고 지나가는 버블 0
+        onAllDone();
+      };
+
+      /** 오디오 없이 글자수 비례로 진행 — 체인은 어떤 경우에도 완주한다. */
+      const runTextOnly = (from: number) => {
+        const step = (i: number) => {
+          if (seqRef.current !== seq || finished) return;
+          revealUpTo(i + 1);
+          const done = i === bubbles.length - 1;
+          const t = setTimeout(() => (done ? finish() : step(i + 1)), textOnlyDisplayMs(bubbles[i]));
+          timerRefs.current.push(t);
+          // 탭은 «빨리 가자»다 — 쉼 없이 즉시 다음으로.
+          tapRef.current = () => {
+            if (seqRef.current !== seq || finished) return;
+            clearTimeout(t);
+            if (done) finish();
+            else step(i + 1);
+          };
+        };
+        step(from);
+      };
+
+      if (!enabled || !isAudioUnlocked() || !base || !key) {
+        runTextOnly(0); // 읽어주기 OFF·미언락 = 소리를 원치 않은 것
+        return;
+      }
+      const attempt = acquireTtsAttempt();
+      if (!attempt.allowed) {
+        runTextOnly(0); // 연속 실패/429 차단 — 더 두드리지 않는다
+        return;
+      }
+
+      const fetched: Promise<TurnAudio | null> = fetch(`${base}/functions/v1/generate-tts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        // 🔴 조인된 스크립트를 보내지 않는다 — 서버가 bubbles로 만든다(원본은 한 곳).
+        body: JSON.stringify({ storyId, childName, kind: "turn", persona: "child", bubbles }),
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            recordTtsFailure(res.status, Date.now(), attempt.token);
+            return null;
+          }
+          recordTtsSuccess(attempt.token);
+          const data = (await res.json()) as Partial<TurnAudio> | null;
+          return typeof data?.audioUrl === "string"
+            ? { audioUrl: data.audioUrl, offsets: Array.isArray(data.offsets) ? data.offsets : null }
+            : null;
+        })
+        .catch(() => {
+          recordTtsFailure(0, Date.now(), attempt.token);
+          return null;
+        });
+
+      const cap = new Promise<null>((resolve) => {
+        const t = setTimeout(() => resolve(null), REVEAL_AUDIO_WAIT_CAP_MS);
+        timerRefs.current.push(t);
+      });
+
+      void Promise.race([fetched, cap]).then((audio) => {
+        if (seqRef.current !== seq || finished) return;
+        if (!audio) {
+          runTextOnly(0); // 상한 초과·실패 — 이 턴은 통째로 텍스트다(위 «늦은 합류 없음»)
+          return;
+        }
+        const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지
+        audioRefs.current[0] = el;
+        el.src = audio.audioUrl;
+
+        /** 실측 오프셋이 있으면 그것, 없으면 글자수 비례 추정(콜드 경로는 항상 없다). */
+        let offsets = audio.offsets;
+        const ensureOffsets = () => {
+          if (!offsets) {
+            const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 0;
+            if (dur > 0) offsets = estimateTurnOffsets(bubbles, dur);
+          }
+          return offsets;
+        };
+
+        el.ontimeupdate = () => {
+          if (seqRef.current !== seq || finished) return;
+          const o = ensureOffsets();
+          if (o) revealUpTo(revealedCountAt(o, el.currentTime));
+        };
+        el.onended = finish;
+        el.onerror = () => {
+          if (seqRef.current !== seq || finished) return;
+          // 재생이 깨졌다 — **지금 보고 있는 버블부터** 텍스트로 이어 간다(체인 완주).
+          // revealed는 «드러난 개수»라 현재 버블 인덱스는 revealed-1이다. revealed를 그대로
+          // 넘기면 지금 버블을 건너뛰어 아이가 못 읽고 지나간다.
+          runTextOnly(Math.max(0, revealed - 1));
+        };
+
+        el.play()
+          .then(() => {
+            if (seqRef.current !== seq || finished) {
+              el.pause();
+              return;
+            }
+            revealUpTo(1); // 소리와 첫 글이 같이 시작한다
+            // onended 미도착 안전망 — 브라우저 stall 등
+            const t = setTimeout(finish, BUBBLE_SAFETY_CAP_MS);
+            timerRefs.current.push(t);
+            tapRef.current = () => {
+              if (seqRef.current !== seq || finished) return;
+              const o = ensureOffsets();
+              const next = o ? nextBoundaryAfter(o, el.currentTime) : null;
+              if (next === null) {
+                try { el.pause(); } catch { /* 이미 정리됨 */ }
+                finish(); // 마지막 버블에서 탭 = 턴 끝
+                return;
+              }
+              el.currentTime = next; // 다음 버블 경계로 건너뛴다
+              if (o) revealUpTo(revealedCountAt(o, next));
+            };
+          })
+          .catch(() => {
+            // iOS 재생 거부 등 — 소리는 포기하고 글로 완주한다
+            if (seqRef.current === seq && !finished) runTextOnly(0);
+          });
+      });
+    },
+    [storyId, childName, enabled, onAllDone, onReveal],
+  );
+
   const playBubbles = useCallback(
     (bubbles: string[]) => {
       if (!bubbles.length) {
@@ -130,6 +314,12 @@ export function useBubbleSequencer({
       // 이전 시퀀스 정리 + seq 증가
       cleanup();
       const seq = seqRef.current; // cleanup 안에서 seqRef.current++ 했으므로 여기서 캡처
+
+      // [ADR-0041] 턴 원테이크 — 플래그 ON이면 아래 버블별 경로를 통째로 대체한다.
+      if (TURN_MODE) {
+        runTurn(bubbles, seq);
+        return;
+      }
 
       const base = import.meta.env.VITE_SUPABASE_URL;
       const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -400,7 +590,7 @@ export function useBubbleSequencer({
       // 첫 버블 시작 (reveal은 오디오 준비 후 — 그동안 StoryStudio 인라인 점 인디케이터가 유지됨)
       startBubble(0);
     },
-    [storyId, enabled, childName, onAllDone, onReveal, cleanup]
+    [storyId, enabled, childName, onAllDone, onReveal, cleanup, runTurn]
   );
 
   return { playBubbles, stop, skipCurrent };

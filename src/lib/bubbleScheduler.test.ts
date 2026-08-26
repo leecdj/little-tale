@@ -15,6 +15,9 @@ import {
   advanceGapMs,
   BUBBLE_GAP_MS,
   CHAT_PLAYBACK_RATE,
+  estimateTurnOffsets,
+  revealedCountAt,
+  nextBoundaryAfter,
 } from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
@@ -324,4 +327,35 @@ test("과감속 금지선 0.8 — 너무 느린 말도 이해를 떨어뜨린다
 
 test("배속은 쉼과 짝 — 쉼 0이면 감속 효과가 안 난다(Tanaka 2011)", () => {
   assert.ok(BUBBLE_GAP_MS >= 300, "쉼이 300ms 미만이면 감속의 전제가 깨진다");
+});
+
+// ── 턴 원테이크 재생 (ADR-0041) ─────────────────────────────────────────────
+test("추정 오프셋: 글자수 비례로 나누고 첫 버블은 항상 0", () => {
+  const o = estimateTurnOffsets(["가나다라", "마바"], 6); // 4:2 → 4초 지점에서 갈린다
+  assert.deepEqual(o, [0, 4]);
+  assert.equal(estimateTurnOffsets(["하나"], 3)[0], 0, "단일 버블도 0에서 시작");
+});
+
+test("추정 오프셋: 빈 버블도 0으로 나누지 않는다", () => {
+  const o = estimateTurnOffsets(["", "  ", "글"], 3);
+  assert.equal(o.length, 3);
+  assert.ok(o.every((v) => Number.isFinite(v)), "NaN이 새면 reveal이 통째로 멈춘다");
+  assert.equal(o[0], 0);
+});
+
+test("드러난 개수: 재생이 시작되면 첫 버블은 항상 보인다", () => {
+  const offsets = [0, 4.88, 10.8];
+  assert.equal(revealedCountAt(offsets, 0), 1);
+  assert.equal(revealedCountAt(offsets, 4.87), 1);
+  assert.equal(revealedCountAt(offsets, 4.88), 2, "경계에 닿으면 드러난다");
+  assert.equal(revealedCountAt(offsets, 11), 3);
+  assert.equal(revealedCountAt(offsets, 999), 3, "끝을 넘어도 개수를 넘지 않는다");
+});
+
+test("탭: 다음 버블 경계로 건너뛰고, 마지막이면 null(턴 종료)", () => {
+  const offsets = [0, 4.88, 10.8];
+  assert.equal(nextBoundaryAfter(offsets, 0), 4.88);
+  assert.equal(nextBoundaryAfter(offsets, 5), 10.8);
+  assert.equal(nextBoundaryAfter(offsets, 10.8), null, "마지막 버블에서 탭 = 턴 끝");
+  assert.equal(nextBoundaryAfter([0], 0), null, "단일 버블 턴");
 });
