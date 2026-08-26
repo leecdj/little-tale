@@ -86,6 +86,7 @@ import { isSummaryUsable, type SceneSpecLite } from "@/lib/previewAsync";
 import { buildPreviewOfferText } from "@/lib/previewOfferCopy";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
+import { prewarmTurnAudio } from "@/lib/turnAudioCache";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { MascotReaction } from "@/components/MascotReaction";
@@ -1163,6 +1164,12 @@ const StoryStudio = () => {
     inlineHints?: unknown,
     inlineHintType?: string,
     inlineSayBubbles?: string[],
+    /**
+     * [ADR-0041 선굽기] 서버가 알려 준 **다음 턴 후보**들. 이번 턴이 재생되는 동안 미리 굽는다.
+     * 팔레트가 서버에만 있어 클라는 스스로 계산할 수 없다(turnPrewarm.ts 참조).
+     * 실측상 채워지는 건 Q2→Q3·Q7→Q8 두 자리뿐이고 각각 2건이다 — 이름 무관 턴은 씨딩이 덮는다.
+     */
+    inlinePrewarmTurns?: string[][],
   ) => {
     const gen = ++branchHintsRequestGenRef.current;
     // companion ON: 선택지가 유일한 입력 수단이므로 새 질문마다 바로 표시
@@ -1175,6 +1182,18 @@ const StoryStudio = () => {
     // sayBubbles 수신 (companion-native 응답에만 존재)
     // D7: sayBubbles 없으면 choices 즉시 표시 (기존 동작 유지)
     //     sayBubbles 있으면 시퀀서가 완료 후 setChoicesReady(true) 호출
+    // 다음 턴 선굽기 — 실패는 조용히 무시한다(보너스이고, 본 흐름은 스스로 합성한다).
+    if (Array.isArray(inlinePrewarmTurns) && inlinePrewarmTurns.length > 0) {
+      // 🔴 **결정성 계약**: 아래 두 값은 `useBubbleSequencer`에 넘기는 것과 **글자 그대로 같아야**
+      //    한다. 다르면 선굽기가 데운 키를 재생이 조회하지 못해 워밍이 통째로 무효가 되고,
+      //    이름 든 턴은 스토리 스코프가 갈려 **같은 턴을 두 번 합성**한다(지갑은 이미지와 공유).
+      //    (q1VoicePrefetch가 같은 이유로 같은 경고를 달고 있다 — 2026-07-11 실사고.)
+      void prewarmTurnAudio(
+        currentStoryId ?? ttsSessionIdRef.current,
+        inlinePrewarmTurns,
+        { childName: customCharacter?.authorName ?? undefined },
+      ).catch(() => { /* 선굽기 실패는 무해 — 본 흐름이 스스로 합성한다 */ });
+    }
     if (Array.isArray(inlineSayBubbles) && inlineSayBubbles.length > 0) {
       setSayBubbles(inlineSayBubbles);
       // reveal/choicesReady 리셋은 useEffect(sayBubbles)에서 담당
@@ -1625,7 +1644,7 @@ const StoryStudio = () => {
         buildAiQuestionMessage(`ai-q-${nextQuestion}`, displayText, data.sayBubbles),
       ]);
       setCurrentQuestion(nextQuestion);
-      prefetchBranchHints(displayText, ctx, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
+      prefetchBranchHints(displayText, ctx, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined, Array.isArray(data.prewarmTurns) ? data.prewarmTurns : undefined);
       // Sprint 3.3 진단 — full latency (TTFB + parse)
       console.info(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
       return { ok: true };
@@ -2174,7 +2193,7 @@ const StoryStudio = () => {
       const data = await response.json();
       const displayText = stripChoiceLines((data.question || "").trim());
       setMessages([buildAiQuestionMessage("ai-q-1", displayText, data.sayBubbles)]);
-      prefetchBranchHints(displayText, [], data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
+      prefetchBranchHints(displayText, [], data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined, Array.isArray(data.prewarmTurns) ? data.prewarmTurns : undefined);
     } catch (error) {
       console.error("Error generating first question:", error);
       showFirstQuestionFailure(error);
@@ -2382,6 +2401,7 @@ const StoryStudio = () => {
         data.hints,
         data.hintType,
         Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined,
+        Array.isArray(data.prewarmTurns) ? data.prewarmTurns : undefined,
       );
       if (plan.questionNumber >= PORTRAIT_PREFETCH_AFTER_QUESTION) startPortraitPrefetch(data.cast);
       if (data.coverHelpee) startPortraitPrefetch({ helpee: data.coverHelpee });
@@ -2896,7 +2916,7 @@ const StoryStudio = () => {
         buildAiQuestionMessage(`ai-q-${nextQuestion}`, questionTextForDisplay, data.sayBubbles),
       ]);
       setCurrentQuestion(nextQuestion);
-      prefetchBranchHints(displayText, previousAnswers, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
+      prefetchBranchHints(displayText, previousAnswers, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined, Array.isArray(data.prewarmTurns) ? data.prewarmTurns : undefined);
       // [초상 선생성 2026-07-20] 조연 초상을 채팅 중에 미리 그려둔다 — 미리보기에서
       //   초상→페이지 이미지 2번 직렬 대기(~18초)를 없앤다. 설계 §4-A.
       //   data.cast가 없으면(구 edge 배포) 아무 일도 안 하고 현행대로 동작한다 → 배포 순서 무관.

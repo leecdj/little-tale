@@ -249,3 +249,23 @@ export function nextBoundaryAfter(offsets: readonly number[], t: number): number
   }
   return null;
 }
+
+/**
+ * 턴 원테이크의 오디오 대기 상한 (순수 · ADR-0041).
+ *
+ * 🔴 버블 모델의 `REVEAL_AUDIO_WAIT_CAP_MS`(6500)를 그대로 쓰면 안 된다 — 그 값은 Typecast
+ *    버블 합성(4.5~5.5s) 기준이고, 턴 통짜 콜드는 **7.3초**(라이브 실측)다. 검수 지적대로
+ *    새 지연 프로파일로 다시 유도한다.
+ *
+ * 유도:
+ * - **선굽기가 없을 때 3000ms**: 정상 경로는 씨딩·선굽기가 덮어 캐시 히트이고, 그 왕복은
+ *   라이브 실측 **0.50초**다. 3초면 느린 모바일에도 6배 여유다. 3초 안에 안 오면 그건
+ *   «캐시에 없다»는 뜻이고, 그때는 7초를 더 기다리는 것보다 **글을 먼저 보여 주는 편**이 낫다
+ *   (점 세 개를 7초 보는 것이 이 작업이 없애려던 증상이다).
+ * - **선굽기가 도는 중이면 8000ms**: 이때는 오디오가 «올지 안 올지»가 아니라 «언제 오는지»의
+ *   문제다. 합성 7.3초를 덮어야 그 굽기가 헛수고가 안 된다. 중간에 끊으면 돈은 쓰고
+ *   소리는 못 듣는다.
+ */
+export function turnAudioWaitCapMs(opts: { prewarmInFlight: boolean }): number {
+  return opts.prewarmInFlight ? 8000 : 3000;
+}

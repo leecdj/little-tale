@@ -17,7 +17,9 @@ import {
   estimateTurnOffsets,
   nextBoundaryAfter,
   revealedCountAt,
+  turnAudioWaitCapMs,
 } from "@/lib/bubbleScheduler";
+import { isTurnAudioInFlight, peekTurnAudio, requestTurnAudio } from "@/lib/turnAudioCache";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
 /**
@@ -205,36 +207,19 @@ export function useBubbleSequencer({
         runTextOnly(0); // 읽어주기 OFF·미언락 = 소리를 원치 않은 것
         return;
       }
-      const attempt = acquireTtsAttempt();
-      if (!attempt.allowed) {
-        runTextOnly(0); // 연속 실패/429 차단 — 더 두드리지 않는다
-        return;
-      }
-
-      const fetched: Promise<TurnAudio | null> = fetch(`${base}/functions/v1/generate-tts`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        // 🔴 조인된 스크립트를 보내지 않는다 — 서버가 bubbles로 만든다(원본은 한 곳).
-        body: JSON.stringify({ storyId, childName, kind: "turn", persona: "child", bubbles }),
-      })
-        .then(async (res) => {
-          if (!res.ok) {
-            recordTtsFailure(res.status, Date.now(), attempt.token);
-            return null;
-          }
-          recordTtsSuccess(attempt.token);
-          const data = (await res.json()) as Partial<TurnAudio> | null;
-          return typeof data?.audioUrl === "string"
-            ? { audioUrl: data.audioUrl, offsets: Array.isArray(data.offsets) ? data.offsets : null }
-            : null;
-        })
-        .catch(() => {
-          recordTtsFailure(0, Date.now(), attempt.token);
-          return null;
-        });
+      /**
+       * 🔴 **선굽기와 같은 캐시를 거친다**(turnAudioCache). 여기서 따로 fetch하면 굽는 중인
+       *    선굽기와 겹쳐 **같은 턴을 두 번 합성**한다 — 지갑은 이미지와 공유다.
+       */
+      const already = peekTurnAudio(storyId, bubbles);
+      // 대기 상한은 «선굽기가 도는 중인가»로 갈린다 — 근거는 turnAudioWaitCapMs 주석.
+      const capMs = turnAudioWaitCapMs({ prewarmInFlight: isTurnAudioInFlight(storyId, bubbles) });
+      const fetched: Promise<TurnAudio | null> = already
+        ? Promise.resolve(already)
+        : requestTurnAudio(storyId, bubbles, { childName });
 
       const cap = new Promise<null>((resolve) => {
-        const t = setTimeout(() => resolve(null), REVEAL_AUDIO_WAIT_CAP_MS);
+        const t = setTimeout(() => resolve(null), capMs);
         timerRefs.current.push(t);
       });
 

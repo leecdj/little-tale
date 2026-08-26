@@ -95,6 +95,28 @@ export function prefetchQ1Voice(args: {
       const bubbles = Array.isArray(d?.sayBubbles)
         ? d.sayBubbles.filter((b): b is string => typeof b === "string" && b.trim().length > 0)
         : [];
+      /**
+       * [ADR-0041 선굽기] **턴 원테이크 캐시도 함께 데운다.**
+       * Q1은 이름이 든 턴이라(「안녕 지우! 나는 별이야!」) 씨딩 코퍼스에 못 올라가고
+       * 매 세션 콜드다 — 세션에서 유일하게 «시작 시점에 확정되는» 콜드 턴이라
+       * 여기가 유일한 선굽기 자리다(Q3·Q8은 직전 턴 재생 중에 굽는다).
+       * 플래그가 꺼져 있어도 데워 둔다 — 켜는 순간 첫 턴부터 캐시 히트여야 한다.
+       * 실패는 무해하고, 아래 버블별 워밍(플래그 OFF 경로)은 그대로 둔다.
+       */
+      if (bubbles.length > 0) {
+        await fetch(`${base}/functions/v1/generate-tts`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            storyId: bucketId,
+            childName: character?.authorName ?? undefined,
+            kind: "turn",
+            persona: "child",
+            bubbles,
+          }),
+        }).catch(() => { /* 선굽기 실패는 무해 */ });
+      }
+
       // 순차 합성 — burst 완화 정책(PR #117)과 동일하게 한 번에 1건만.
       // prevText/nextText는 useBubbleSequencer의 본 재생과 동일해야 캐시 해시가 일치한다 (결정성 계약).
       for (let i = 0; i < bubbles.length; i++) {

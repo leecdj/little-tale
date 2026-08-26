@@ -21,6 +21,7 @@ const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const codeOnly = (src: string) =>
   src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 const hook = codeOnly(readFileSync(join(srcDir, "hooks/useBubbleSequencer.ts"), "utf8"));
+const cache = codeOnly(readFileSync(join(srcDir, "lib/turnAudioCache.ts"), "utf8"));
 
 test("① 턴 모드 플래그는 기본 OFF — 명시적으로 «1»일 때만 켜진다", () => {
   assert.match(
@@ -32,13 +33,23 @@ test("① 턴 모드 플래그는 기본 OFF — 명시적으로 «1»일 때만
 });
 
 test("② 턴 요청은 bubbles를 보낸다 — 조인된 스크립트를 클라이언트가 만들지 않는다", () => {
-  const body = hook.match(/kind: "turn"[^}]*\}/);
-  assert.ok(body, "kind:\"turn\" 요청 본문을 찾지 못했다");
+  const body = cache.match(/kind: "turn"[^}]*\}/);
+  assert.ok(body, 'kind:"turn" 요청 본문을 찾지 못했다');
   assert.match(body[0], /bubbles/, "bubbles를 보내야 서버가 스크립트의 유일한 원본이 된다");
+  for (const [name, src] of [["훅", hook], ["캐시", cache]] as const) {
+    assert.ok(!/turnScript\s*\(/.test(src), `${name}이 turnScript를 부르면 스크립트 원본이 둘이 된다 — 서버에만 둘 것`);
+  }
+});
+
+test("④ 훅은 generate-tts를 직접 부르지 않는다 — 선굽기와 겹치면 같은 턴을 두 번 합성한다", () => {
+  const turn = hook.slice(hook.indexOf("const runTurn"), hook.indexOf("const playBubbles"));
+  assert.ok(turn.length > 0, "runTurn 블록을 찾지 못했다");
   assert.ok(
-    !/turnScript\s*\(/.test(hook),
-    "프런트가 turnScript를 부르면 스크립트 원본이 둘이 된다 — 서버에만 둘 것",
+    !/fetch\s*\(/.test(turn),
+    "턴 경로가 직접 fetch하면 진행 중인 선굽기와 겹친다 — requestTurnAudio를 거칠 것(지갑은 이미지와 공유)",
   );
+  assert.match(turn, /requestTurnAudio\s*\(/, "공유 캐시를 거쳐야 진행 중 요청에 합류한다");
+  assert.match(turn, /turnAudioWaitCapMs\s*\(/, "대기 상한은 턴 프로파일로 다시 유도한 값을 써야 한다");
 });
 
 test("③ 턴 경로엔 배속·쉼이 없다 — 신축과 하드코딩 쉼을 없애는 게 목적이다", () => {
@@ -48,4 +59,20 @@ test("③ 턴 경로엔 배속·쉼이 없다 — 신축과 하드코딩 쉼을 
   assert.ok(!/advanceGapMs|BUBBLE_GAP_MS/.test(turn), "턴 경로에 하드코딩 쉼이 남아 있다");
   // reveal은 타이머가 아니라 재생 위치가 정한다 — 소리와 글이 구조적으로 붙는 지점.
   assert.match(turn, /ontimeupdate/, "턴 경로의 reveal은 timeupdate가 몰아야 한다");
+});
+
+/**
+ * 🔴 결정성 계약 — 선굽기가 데운 키와 재생이 조회하는 키가 **글자 그대로** 같아야 한다.
+ * 다르면 워밍이 통째로 무효가 되고, 이름 든 턴은 스토리 스코프가 갈려 같은 턴을 두 번 합성한다.
+ * (q1VoicePrefetch가 같은 이유로 같은 경고를 달고 있다 — 2026-07-11 실사고.)
+ * 이 어긋남은 **조용하다**: 타입도 테스트도 안 깨지고 합성비만 두 배가 된다.
+ */
+test("⑤ 선굽기와 재생이 같은 storyId·childName 식을 쓴다", () => {
+  const studio = codeOnly(readFileSync(join(srcDir, "pages/StoryStudio.tsx"), "utf8"));
+  const prewarm = studio.slice(studio.indexOf("prewarmTurnAudio("), studio.indexOf("prewarmTurnAudio(") + 400);
+  assert.ok(prewarm.length > 0, "prewarmTurnAudio 호출을 찾지 못했다");
+  assert.match(prewarm, /currentStoryId \?\? ttsSessionIdRef\.current/,
+    "재생(useBubbleSequencer)과 같은 storyId 식이어야 한다");
+  assert.match(prewarm, /customCharacter\?\.authorName \?\? undefined/,
+    "재생과 같은 childName 식이어야 한다 — 이름 판정이 갈리면 스코프가 갈린다");
 });
