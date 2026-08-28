@@ -808,6 +808,16 @@ const StoryStudio = () => {
   // 누적 한도 초과 시 모든 새 스토리의 읽어주기가 영구 429 (2026-07-11 무음 인시던트).
   // [보안 8단계 P0-4] 프리페치가 남긴 네임스페이스를 이어받는다 — 이름 든 문장은
   // `{storyId}/q-{hash}.mp3`로 스코프되므로 값이 다르면 캐시 워밍이 무효가 된다.
+  //
+  // 🔴 **음성 네임스페이스는 세션 내내 이 값 하나다** (2026-08-28 라이브 결함으로 확정).
+  //    종전엔 네 호출부가 `currentStoryId ?? ttsSessionIdRef.current`를 썼는데,
+  //    `currentStoryId`는 **세션 도중에 생긴다**(로그인 게이트 도입 후 Q1보다 먼저 생긴다).
+  //    그 순간 선굽기가 쓴 `q1pre-…`와 재생이 조회하는 `story_…`가 갈려
+  //    **Q1만 캐시 미스 → 콜드 7.3초 → 대기 상한 초과 → 무음**이 됐다
+  //    (Q2부터 멀쩡한 이유 = 이름 없는 턴은 전역 `t1/`이라 storyId와 무관).
+  //    스토리지에 같은 해시가 두 네임스페이스에 각각 합성된 흔적이 남아 그걸로 확정했다.
+  //    `sessionStorage`에 있어 로그인 리다이렉트(전체 페이지 로드)도 살아남는다.
+  //    ⚠️ 대가 = 이름 든 음성이 스토리 삭제로 회수되지 않는다(ADR-0041 Consequences·BACKLOG).
   const ttsSessionIdRef = useRef(
     (() => {
       try {
@@ -944,7 +954,7 @@ const StoryStudio = () => {
   const gameOfferDecidedRef = useRef(false);
 
   const questionAudio = useQuestionAudio({
-    storyId: currentStoryId ?? ttsSessionIdRef.current,
+    storyId: ttsSessionIdRef.current,
     enabled: readAloud,
     // [보안 8단계 P0-4] 이름 든 문장을 전역 TTS 캐시에서 분리하기 위한 판정용.
     childName: customCharacter?.authorName ?? undefined,
@@ -977,7 +987,7 @@ const StoryStudio = () => {
   };
   // D7: 버블 시퀀서 — companion ON + sayBubbles 있을 때만 활성화
   const bubbleSequencer = useBubbleSequencer({
-    storyId: currentStoryId ?? ttsSessionIdRef.current,
+    storyId: ttsSessionIdRef.current,
     enabled: readAloud,
     // [보안 8단계 P0-4] 이름 든 문장을 전역 TTS 캐시에서 분리하기 위한 판정용.
     childName: customCharacter?.authorName ?? undefined,
@@ -1198,7 +1208,7 @@ const StoryStudio = () => {
       //    이름 든 턴은 스토리 스코프가 갈려 **같은 턴을 두 번 합성**한다(지갑은 이미지와 공유).
       //    (q1VoicePrefetch가 같은 이유로 같은 경고를 달고 있다 — 2026-07-11 실사고.)
       void prewarmTurnAudio(
-        currentStoryId ?? ttsSessionIdRef.current,
+        ttsSessionIdRef.current,
         inlinePrewarmTurns,
         { childName: customCharacter?.authorName ?? undefined },
       ).catch(() => { /* 선굽기 실패는 무해 — 본 흐름이 스스로 합성한다 */ });
@@ -1447,7 +1457,7 @@ const StoryStudio = () => {
     //      낭독 대상이 아니다(finishPreviewCard의 재생 조건도 같은 값을 본다).
     prefetchTeaserNarration({
       enabled: readAloud,
-      storyId: currentStoryId ?? ttsSessionIdRef.current,
+      storyId: ttsSessionIdRef.current,
       childName: customCharacter?.authorName ?? undefined,
       text: summaryStoryText,
     });

@@ -87,33 +87,40 @@ test("③ 턴 경로엔 배속·쉼이 없다 — 신축과 하드코딩 쉼을 
  * (q1VoicePrefetch가 같은 이유로 같은 경고를 달고 있다 — 2026-07-11 실사고.)
  * 이 어긋남은 **조용하다**: 타입도 테스트도 안 깨지고 합성비만 두 배가 된다.
  */
-test("⑤ 음성 세 경로가 같은 storyId·childName 식을 쓴다 (서로 비교한다)", () => {
-  // 🔴 하드코딩 기대값과 비교하면 **한쪽만 드리프트할 때** 못 잡는다(검수 재현 2026-08-27).
-  //    그리고 두 곳만 비교하면 **세 번째가 무방비**다(검수 재현 2026-08-28: useQuestionAudio만
-  //    드리프트시켰더니 7/7 통과). 세 호출부를 전부 뽑아 서로 비교한다.
-  //    어긋나면 워밍이 무효가 되고 이름 든 항목은 스코프가 갈려 두 번 합성된다 — 조용한 종류다.
-  const pick = (from: number) => {
-    const seg = studio.slice(from, from + 400);
-    return {
-      storyId: /storyId:\s*([^,\n]+)/.exec(seg)?.[1]?.trim(),
-      childName: /childName:\s*([^,\n}]+)/.exec(seg)?.[1]?.trim(),
-    };
-  };
-  const seq = pick(studio.indexOf("useBubbleSequencer({"));
-  const qa = pick(studio.indexOf("useQuestionAudio({"));
-  const preAt = studio.indexOf("prewarmTurnAudio(");
-  const preSeg = studio.slice(preAt, preAt + 400);
-  const pre = {
-    storyId: /prewarmTurnAudio\(\s*([^,\n]+)/.exec(preSeg)?.[1]?.trim(),
-    childName: /childName:\s*([^,\n}]+)/.exec(preSeg)?.[1]?.trim(),
-  };
-  for (const [name, v] of Object.entries({ 버블시퀀서: seq, 한줄낭독: qa, 선굽기: pre })) {
-    assert.ok(v.storyId && v.childName, `${name} 호출부의 식을 못 읽었다`);
+test("⑤ 음성 네 경로가 **세션 고정** 네임스페이스를 쓴다 — 도중에 바뀌는 값 금지", () => {
+  /**
+   * 🔴 [라이브 결함 2026-08-28] 네 호출부가 `currentStoryId ?? ttsSessionIdRef.current`를 썼는데
+   * `currentStoryId`는 **세션 도중에 생긴다**(로그인 게이트 도입 후 Q1보다 먼저). 그 순간
+   * 선굽기가 쓴 `q1pre-…`와 재생이 조회하는 `story_…`가 갈려 **Q1만 무음**이 됐다
+   * (Q2부터 멀쩡 = 이름 없는 턴은 전역 t1/이라 storyId 무관). 스토리지에 같은 해시가 두
+   * 네임스페이스에 각각 합성된 흔적이 남아 확정했다.
+   *
+   * 앞선 두 라운드에서 «두 곳 비교 → 세 곳 비교»로 넓혔는데도 **네 번째(선굽기 모듈)** 에서
+   * 터졌다. 그래서 이제 «서로 같은가»가 아니라 **«도중에 안 바뀌는 값인가»** 를 본다 —
+   * 그게 진짜 계약이다.
+   */
+  const SITES = ["useQuestionAudio({", "useBubbleSequencer({", "prewarmTurnAudio(", "prefetchTeaserNarration({"];
+  for (const site of SITES) {
+    const at = studio.indexOf(site);
+    assert.ok(at > 0, `${site} 호출부를 찾지 못했다`);
+    const seg = studio.slice(at, at + 400);
+    const storyId = site === "prewarmTurnAudio("
+      ? /prewarmTurnAudio\(\s*([^,\n]+)/.exec(seg)?.[1]?.trim()
+      : /storyId:\s*([^,\n]+)/.exec(seg)?.[1]?.trim();
+    assert.equal(
+      storyId,
+      "ttsSessionIdRef.current",
+      `${site} 가 세션 고정 값을 안 쓴다 — 도중에 바뀌면 선굽기가 데운 캐시를 못 찾는다`,
+    );
+    const childName = /childName:\s*([^,\n}]+)/.exec(seg)?.[1]?.trim();
+    assert.equal(childName, "customCharacter?.authorName ?? undefined", `${site} 의 childName 식이 갈렸다`);
   }
-  assert.equal(qa.storyId, seq.storyId, "한 줄 낭독과 버블 낭독의 storyId 식이 갈렸다");
-  assert.equal(pre.storyId, seq.storyId, "선굽기와 재생의 storyId 식이 갈렸다");
-  assert.equal(qa.childName, seq.childName, "한 줄 낭독과 버블 낭독의 childName 식이 갈렸다");
-  assert.equal(pre.childName, seq.childName, "선굽기와 재생의 childName 식이 갈렸다");
+  // 🔴 세션 도중에 값이 바뀌는 원인 자체를 금지한다.
+  const code = studio.replace(/\/\/[^\n]*/g, "");
+  assert.ok(
+    !/currentStoryId\s*\?\?\s*ttsSessionIdRef/.test(code),
+    "TTS 네임스페이스에 currentStoryId를 섞으면 세션 도중에 값이 바뀐다 — 그게 Q1 무음의 원인이었다",
+  );
 });
 
 /**
