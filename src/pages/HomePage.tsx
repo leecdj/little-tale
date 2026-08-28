@@ -19,7 +19,7 @@ import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
-import { StoryVarietyShowcase } from '@/components/StoryVarietyShowcase';
+import { StoryVarietyShowcase, StoryVarietySubtitle } from '@/components/StoryVarietyShowcase';
 import { WaveDivider } from '@/components/WaveDivider';
 import { MomentsList } from '@/components/MomentsList';
 import { ChoiceDemo } from '@/components/ChoiceDemo';
@@ -590,7 +590,11 @@ const HomePage = () => {
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
               이런 동화책이 완성돼요
             </h2>
-            {/* 부제 삭제(편집장 2026-08-06) — 표지 스택이 곧 증거라 설명이 겹쳤다. */}
+            {/* [2026-08-06] 부제를 지웠었다 — 표지 스택이 곧 증거라 설명이 겹쳤기 때문.
+                [2026-08-29] **되살렸다.** 겹치지 않는 부제가 생겼다: 이 섹션이 이제
+                «완성본»만이 아니라 «조합의 폭»을 말하고, 그 폭은 표지만 봐서는 안 보인다.
+                형태는 「왜 Little Tale인가요?」 부제와 같은 종(`text-sm text-muted-foreground`). */}
+            <StoryVarietySubtitle />
           </div>
           {/* [2026-08-29 개편] 5권 회전 스택 → **좌 표지 3권 / 우 다양성 워딩 + 테마 6종** 2단.
               5→3은 2026-07-30 「5권 스택 유지」 판정을 뒤집는다. 근거: 이 섹션이 2단이 되면
