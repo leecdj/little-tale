@@ -87,23 +87,34 @@ test("③ 턴 경로엔 배속·쉼이 없다 — 신축과 하드코딩 쉼을 
  * (q1VoicePrefetch가 같은 이유로 같은 경고를 달고 있다 — 2026-07-11 실사고.)
  * 이 어긋남은 **조용하다**: 타입도 테스트도 안 깨지고 합성비만 두 배가 된다.
  */
-test("⑤ 선굽기와 재생이 같은 storyId·childName 식을 쓴다 (양쪽을 서로 비교한다)", () => {
-  // 🔴 하드코딩 기대값과 비교하면 **한쪽만 드리프트할 때** 못 잡는다(검수 재현 2026-08-27:
-  //    재생 쪽만 바꿨더니 5/5 통과했다). 두 리터럴을 각각 뽑아 **서로** 비교한다.
-  const seqCall = studio.slice(studio.indexOf("useBubbleSequencer({"));
-  const seqStoryId = /storyId:\s*([^,\n]+)/.exec(seqCall)?.[1]?.trim();
-  const seqChildName = /childName:\s*([^,\n]+)/.exec(seqCall)?.[1]?.trim();
-  const preCall = studio.slice(studio.indexOf("prewarmTurnAudio("), studio.indexOf("prewarmTurnAudio(") + 400);
-  const preStoryId = /prewarmTurnAudio\(\s*([^,\n]+)/.exec(preCall)?.[1]?.trim();
-  const preChildName = /childName:\s*([^,\n}]+)/.exec(preCall)?.[1]?.trim();
-
-  assert.ok(seqStoryId && seqChildName && preStoryId && preChildName, "두 호출부의 식을 못 읽었다");
-  assert.equal(preStoryId, seqStoryId,
-    "선굽기와 재생의 storyId 식이 갈리면 워밍이 통째로 무효가 되고 이름 든 턴은 두 번 합성된다");
-  assert.equal(preChildName, seqChildName,
-    "childName 식이 갈리면 이름 판정이 갈려 캐시 스코프가 갈린다");
+test("⑤ 음성 세 경로가 같은 storyId·childName 식을 쓴다 (서로 비교한다)", () => {
+  // 🔴 하드코딩 기대값과 비교하면 **한쪽만 드리프트할 때** 못 잡는다(검수 재현 2026-08-27).
+  //    그리고 두 곳만 비교하면 **세 번째가 무방비**다(검수 재현 2026-08-28: useQuestionAudio만
+  //    드리프트시켰더니 7/7 통과). 세 호출부를 전부 뽑아 서로 비교한다.
+  //    어긋나면 워밍이 무효가 되고 이름 든 항목은 스코프가 갈려 두 번 합성된다 — 조용한 종류다.
+  const pick = (from: number) => {
+    const seg = studio.slice(from, from + 400);
+    return {
+      storyId: /storyId:\s*([^,\n]+)/.exec(seg)?.[1]?.trim(),
+      childName: /childName:\s*([^,\n}]+)/.exec(seg)?.[1]?.trim(),
+    };
+  };
+  const seq = pick(studio.indexOf("useBubbleSequencer({"));
+  const qa = pick(studio.indexOf("useQuestionAudio({"));
+  const preAt = studio.indexOf("prewarmTurnAudio(");
+  const preSeg = studio.slice(preAt, preAt + 400);
+  const pre = {
+    storyId: /prewarmTurnAudio\(\s*([^,\n]+)/.exec(preSeg)?.[1]?.trim(),
+    childName: /childName:\s*([^,\n}]+)/.exec(preSeg)?.[1]?.trim(),
+  };
+  for (const [name, v] of Object.entries({ 버블시퀀서: seq, 한줄낭독: qa, 선굽기: pre })) {
+    assert.ok(v.storyId && v.childName, `${name} 호출부의 식을 못 읽었다`);
+  }
+  assert.equal(qa.storyId, seq.storyId, "한 줄 낭독과 버블 낭독의 storyId 식이 갈렸다");
+  assert.equal(pre.storyId, seq.storyId, "선굽기와 재생의 storyId 식이 갈렸다");
+  assert.equal(qa.childName, seq.childName, "한 줄 낭독과 버블 낭독의 childName 식이 갈렸다");
+  assert.equal(pre.childName, seq.childName, "선굽기와 재생의 childName 식이 갈렸다");
 });
-
 
 /**
  * [ADR-0041 ①②] 한 줄 낭독(힌트 카드 라벨 · 오퍼/피날레 폴백)도 턴 경로를 탄다.
