@@ -25,6 +25,7 @@ import {
   DEMO_WINDOWS,
   GESTURE_BY_GAME,
   cycleAt,
+  demoElapsedMs,
   demoFrame,
   demoHopY,
   demoObstacleX,
@@ -37,6 +38,7 @@ import {
   pulsesFor,
   shouldShowIntroDemo,
 } from "./introDemo.ts";
+import { GAME_OPEN_MS, DEMO_START_DELAY_MS } from "./gameStageTiming.ts";
 import type { GameId } from "../../lib/gameSlots.ts";
 
 test("총 길이는 구간의 합이다 — 한 구간만 바꾸고 총합을 안 고치는 사고 방지", () => {
@@ -327,4 +329,55 @@ test("목표물 자리는 화면 안이고 서로 안 겹친다 — 겹치면 '�
       assert.ok(dx >= 16, `목표물 ${i}·${j}의 가로 간격 ${dx}%p — 폭(16%)보다 좁아 겹친다`);
     }
   }
+});
+
+// ── [2026-08-28] 시연은 화면이 다 열린 뒤에 시작한다 ──────────────────────
+// 아이리스(450ms)로 진입이 짧아지면서 시연이 **열리는 도중에** 돌기 시작했다.
+// 아이가 화면을 갖는 순간 연기는 이미 4분의 1이 지나 있었다(편집장 관찰:
+// "들어가자마자 시연이 끝나는 경우도 있다"). 뜸 뒤부터 시계가 흐르는지 잠근다.
+
+test("[뜸] 시연 시계는 뜸이 끝난 뒤부터 흐른다 — 그 전에는 0(연기·어둠 없음)", () => {
+  assert.equal(demoElapsedMs(0, DEMO_START_DELAY_MS), 0);
+  assert.equal(demoElapsedMs(GAME_OPEN_MS, DEMO_START_DELAY_MS), 0, "아이리스가 열리는 동안에는 아직 0이어야 한다");
+  assert.equal(demoElapsedMs(DEMO_START_DELAY_MS - 1, DEMO_START_DELAY_MS), 0);
+  assert.equal(demoElapsedMs(DEMO_START_DELAY_MS, DEMO_START_DELAY_MS), 0, "뜸이 끝나는 순간이 연기의 t=0이다");
+  assert.equal(demoElapsedMs(DEMO_START_DELAY_MS + 300, DEMO_START_DELAY_MS), 300);
+});
+
+test("[뜸] 뜸은 아이리스보다 길다 — 안 그러면 열리는 도중에 연기가 시작된다", () => {
+  assert.ok(
+    DEMO_START_DELAY_MS > GAME_OPEN_MS,
+    `뜸 ${DEMO_START_DELAY_MS}ms ≤ 열림 ${GAME_OPEN_MS}ms — 화면이 다 열리기 전에 시연이 돈다`,
+  );
+});
+
+test("[뜸] 뜸 중 프레임은 어둠도 연기도 없다 — 오버레이는 떠 있되 아무 일도 없다", () => {
+  const f = demoFrame(demoElapsedMs(GAME_OPEN_MS, DEMO_START_DELAY_MS));
+  assert.equal(f.dim, 0, "뜸 중에 화면이 어두워지면 '시연이 이미 시작됐다'로 읽힌다");
+  assert.equal(f.act, 0);
+  assert.equal(f.done, false);
+});
+
+test("[뜸] 뜸을 안 걸면(0) 종전과 같다 — reduced·데모·검수 경로 회귀 0", () => {
+  assert.equal(demoElapsedMs(0, 0), 0);
+  assert.equal(demoElapsedMs(1200, 0), 1200);
+  // 음수를 넘겨도 시계가 미래에서 시작하지 않는다
+  assert.equal(demoElapsedMs(500, -1000), 500);
+});
+
+test("[뜸] 뜸은 시연보다 짧다 — 기다림이 본체보다 길면 안 된다", () => {
+  assert.ok(
+    DEMO_START_DELAY_MS < DEMO_MS,
+    `뜸 ${DEMO_START_DELAY_MS}ms ≥ 시연 ${DEMO_MS}ms — 보여주는 시간보다 기다리는 시간이 길다`,
+  );
+});
+
+test("[뜸] 첫 조작까지의 대기(뜸 + 시연)가 옛 흐름보다 짧다", () => {
+  // 옛 흐름 = 포털 4000ms + 시연 DEMO_MS. 아이리스(450ms)로 바꾸면서 줄인 몫을
+  // 뜸으로 되돌려 쓰는 것이므로, 합이 옛 값을 넘으면 개편의 목적이 사라진다.
+  const OLD_PORTAL_MS = 4000;
+  assert.ok(
+    DEMO_START_DELAY_MS + DEMO_MS < OLD_PORTAL_MS + DEMO_MS,
+    `대기 ${DEMO_START_DELAY_MS + DEMO_MS}ms — 옛 흐름(${OLD_PORTAL_MS + DEMO_MS}ms)보다 길다`,
+  );
 });

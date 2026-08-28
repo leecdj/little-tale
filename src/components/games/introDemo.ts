@@ -514,6 +514,20 @@ export const DEMO_CAPTION_SCRIM = {
  * ⚠️ "무입력 N초 뒤에만 튼다"(조건부 발동)는 **편집장이 '항상 튼다'로 기각**했다(2026-08-13).
  *    되살리려면 여기 조건을 늘리는 게 아니라 그 판정부터 다시 받는다.
  */
+/**
+ * 시연 시계 — **마운트가 아니라 뜸이 끝난 시각부터** 흐른다(편집장 판정 2026-08-28).
+ *
+ * 시연은 화면이 다 열린 뒤에 시작해야 한다. 그 전에는 0에 머물러 `demoFrame(0)`이 되므로
+ * 어둠도 연기도 없다 — 오버레이는 떠 있되 **아무 일도 일어나지 않는다**(스프라이트만 미리 굽는다).
+ * 뜸 값은 셸이 정한다(`gameStageTiming.DEMO_START_DELAY_MS`) — 여기는 산술만 소유한다.
+ *
+ * ⚠️ 순수 함수로 뽑은 이유: "언제부터 흐르나"가 이 변경의 전부이고, rAF·타이머 없이
+ *    테스트로 잠글 수 있어야 회귀(마운트 즉시 시작)를 잡는다.
+ */
+export function demoElapsedMs(sinceMountMs: number, startDelayMs: number): number {
+  return Math.max(0, sinceMountMs - Math.max(0, startDelayMs));
+}
+
 export function shouldShowIntroDemo(opts: { runId: number; reduced: boolean }): boolean {
   return opts.runId === 0 && !opts.reduced;
 }
