@@ -24,6 +24,28 @@
 
 ---
 
+## 🔴 실행 중 바뀐 것 — 아래 태스크 본문의 예시 코드보다 **이 절이 우선**이다
+
+플랜을 쓴 뒤 편집장 판정과 실측으로 다섯 가지가 바뀌었다(2026-08-29). 태스크 본문의 코드 조각은
+착수 시점 스냅샷이라 지금 코드와 다르다 — **실제 계약은 소스와 이 절이다.**
+
+| # | 플랜 원안 | 실제 | 왜 |
+|---|---|---|---|
+| 1 | 3슬롯 = `adventure.2` · `adventure.0` · `friendship.3` | **`nature.2` · `growth.2` · `adventure.0`** | 스틸을 보고 편집장이 교체. 엔진도 조작도 셋 다 갈린다(쓸기·박자 탭·폴짝)이고 주인공이 3편 중 2편에 선다 — 주인공을 렌더하는 엔진은 8개 중 `dodge`·`rhythm`·`slide` 셋뿐이다 |
+| 2 | 영상 한 벌 · `clipSrc(slot, ext)` | **가로·세로 두 벌** · `clipSrc(slot, variant, ext)` | 데스크탑 촬영본을 크롭해 모바일로 쓰려 했으나 **피하기가 무너진다** — 주인공이 화면 왼쪽 고정이고 장애물이 오른쪽에서 와서, 가운데를 자르면 주인공이·왼쪽을 자르면 장애물이 사라진다(실측) |
+| 3 | 세로 촬영 = 실기기 390×844 | **390×620** | 9:19.5면 랜딩 세로를 476px 먹는다. 게임이 `h-full`이라 짧은 프레임에 스스로 다시 배치한다 → 350px |
+| 4 | 배치 = 챗 시연 다음 | **챗 시연 다음** (그대로) | 한 번 부록 뒤로 옮겼다가 같은 날 되돌렸다. 옮긴 이유(«게임이 앞에 나오면 교육적인 것이 묻힌다»)는 **카피가 진다** — 그래서 제목이 «게임이 있다»가 아니라 «고르기만 하지 않아요»다 |
+| 6 | 주인공 = 새로 생성한 3D 초상 | **힌트 카드 823장의 그 아이**(`adventure.advance.2.webp`) | 옷은 같아도 머리색(진갈색 vs 주황)·화풍(3D vs 2D 플랫)이 달라 랜딩에서 다른 아이로 보였다. 생성기(`gen_capture_hero.mjs`)는 삭제 — 되살리려면 git |
+| 7 | 보증 줄 = «한 판은 45초…언제든 건너뛰기» | **«딱 한번, 24종 게임이 아이 선택에 따라 나와요»** (편집장 원문) | 시간·출구를 앞세우면 방어적으로 읽힌다(편집장). 시간 대신 **빈도**로 답한다 — «딱 한번»은 24슬롯이 전부 `afterQuestion: 5`라 참이다. 금칙 ④는 조건부로 남겼다(시간을 말하면 «한 판» 한정 강제) |
+| 9 | 제목 = AI 초안 | **«고르기만 하지 않아요. 직접 문제를 해결해요.»** (편집장 저작) | 바로 위 챗 시연이 «고르면 다른 책이 나온다»를 증명하므로, 제목이 그 선택을 손으로 받는다. 폰에서 어절이 아니라 **문장 경계**에서 끊기게 `titleParts`로 나눴다 |
+| 8 | 금칙 4종 | **5종** | «아이가 만든 주인공이 게임에 나와요»를 추가로 막는다 — 주인공을 렌더하는 엔진이 8개 중 셋뿐이라 **24슬롯 중 13개(54%)**에서만 참이다(실측) |
+| 10 | — | «게임이 아이 선택에 따라 나온다»에 대한 AI 이견은 **편집장이 기각** | seed가 랜덤이라 절반이 부정확하다는 이견을 냈고 «내가 준 문구 그대로»로 닫혔다. 기각 기록은 `gamePlayDemoCopy.ts`의 `guarantee` 주석 — **재론 금지** |
+| 5 | 썸네일 = 텍스트 알약 · 수치 = 알약 배지 | **포스터 썸네일 + 작은 점** · 수치 배지는 **삭제**(`badge` 필드·렌더·대조 테스트 셋 다) | 편집장 "안 이쁘다". 마감 언어가 «두꺼운 색 테두리 + 옅은 채움 금지 · 상태는 채움 강도로»다. 숫자 24는 보증 줄 안으로 들어가 한 페이지에 두 번 나오지 않게 했다 |
+
+그 밖에 캡처 하네스에서 잡은 버그 셋(playwright glob이 주소창 URL에 걸림 · `recordVideo.size`
+하드코딩 · 캔버스가 뷰포트보다 크면 업스케일 대신 회색)과 보안 화이트리스트 2회 재작성은
+각 커밋 메시지에 남겼다.
+
 ## File Structure
 
 | 파일 | 책임 |
@@ -58,7 +80,7 @@
 
 🔴 **프리픽스 검사로 하지 말 것** — 초안이 `startsWith("/")` · `!startsWith("//")` · `!includes("..")` 셋으로 막았는데 `/\\evil.example.com/x.png`가 **셋을 전부 통과했다**(reviewer 실측 2026-08-29). WHATWG URL은 http(s)에서 경로 선두의 `\\`를 `/`로 정규화하므로 브라우저는 그걸 외부 호스트로 읽는다. 문자열 규칙을 더하는 방식은 변형이 계속 나온다 — **브라우저와 같은 파서**에 태워 호스트가 바뀌는지로 판정한다.
 
-- [ ] **Step 1: 실패하는 테스트를 쓴다**
+- [x] **Step 1: 실패하는 테스트를 쓴다**
 
 `src/lib/qaCharacter.test.ts`:
 ```ts
@@ -115,12 +137,12 @@ test("정규화 결과를 다시 파싱해도 외부로 안 나간다 — 이중
 });
 ```
 
-- [ ] **Step 2: 실패를 확인한다**
+- [x] **Step 2: 실패를 확인한다**
 
 Run: `node --test src/lib/qaCharacter.test.ts`
 Expected: FAIL — `Cannot find module './qaCharacter.ts'`
 
-- [ ] **Step 3: 최소 구현**
+- [x] **Step 3: 최소 구현**
 
 `src/lib/qaCharacter.ts`:
 ```ts
@@ -159,12 +181,12 @@ export function characterFromSearch(search: string): string | null {
 }
 ```
 
-- [ ] **Step 4: 통과를 확인한다**
+- [x] **Step 4: 통과를 확인한다**
 
 Run: `node --test src/lib/qaCharacter.test.ts`
 Expected: PASS (7 tests)
 
-- [ ] **Step 5: `GameDemo.tsx`에 배선한다**
+- [x] **Step 5: `GameDemo.tsx`에 배선한다**
 
 `src/pages/GameDemo.tsx` — import에 추가하고, `DEMO_CHARACTER_SRC`를 넘기던 자리를 바꾼다:
 ```tsx
@@ -180,17 +202,17 @@ import { characterFromSearch } from "@/lib/qaCharacter";
 ```
 그리고 `<GameStage … characterSrc={DEMO_CHARACTER_SRC} …>`로 넘기던 곳을 **전부** `characterSrc={heroSrc}`로 바꾼다.
 
-- [ ] **Step 6: 호출부 전수 확인**
+- [x] **Step 6: 호출부 전수 확인**
 
 Run: `grep -n "DEMO_CHARACTER_SRC" src/pages/GameDemo.tsx`
 Expected: 선언 1곳 + 폴백 1곳만 남는다. `characterSrc=` 넘김에는 안 남아 있어야 한다.
 
-- [ ] **Step 7: 게이트**
+- [x] **Step 7: 게이트**
 
 Run: `npm run typecheck && node --test src/lib/qaCharacter.test.ts`
 Expected: 둘 다 클린
 
-- [ ] **Step 8: reviewer 1스폰 후 커밋**
+- [x] **Step 8: reviewer 1스폰 후 커밋**
 
 ```bash
 git add src/lib/qaCharacter.ts src/lib/qaCharacter.test.ts src/pages/GameDemo.tsx
@@ -213,7 +235,7 @@ git commit -m "feat(캡처): /game-demo에 ?character= 주인공 오버라이드
 
 **왜 실제 생성 규약을 따르는가**: 컷아웃(`cutoutPortraitSprite`)이 배경을 자가 판별해 **순백 배경**이면 `uniformBg` 경로(파스텔 몸통 보호)로 간다. 배경이 순백이 아니면 gradient 경로로 떨어져 예전 잠식 사고 계열로 돌아간다. 그래서 프롬프트는 `generate-character-images/index.ts`의 `GLOBAL_RULES`를 그대로 베낀다.
 
-- [ ] **Step 1: 생성기를 쓴다**
+- [x] **Step 1: 생성기를 쓴다**
 
 `scripts/gen_capture_hero.mjs` — `scripts/gen_character_art.mjs`의 `.env` 로더·Gemini 호출부를 그대로 복사하고, 출력 경로와 프롬프트만 바꾼다:
 ```js
@@ -259,12 +281,12 @@ pastel palette, no outlines.
 `.trim();
 ```
 
-- [ ] **Step 2: 돌린다**
+- [x] **Step 2: 돌린다**
 
 Run: `node scripts/gen_capture_hero.mjs`
 Expected: `scripts/capture/hero.webp` 생성, 콘솔에 크기 출력
 
-- [ ] **Step 3: 배경이 순백인지 확인한다**
+- [x] **Step 3: 배경이 순백인지 확인한다**
 
 Run:
 ```bash
@@ -273,7 +295,7 @@ ffmpeg -i scripts/capture/hero.webp -vf "crop=24:24:0:0" -f rawvideo -pix_fmt rg
 Expected: 좌상단 24×24가 전부 `ff ff ff` 근처. 아니면 프롬프트를 다시 돌린다(Gemini는 재시도로 갈린다).
 **이게 통과해야 `uniformBg` 경로가 열린다** — 여기서 실패하면 Task 3의 스틸에서 주인공이 뜯긴다.
 
-- [ ] **Step 4: 커밋**
+- [x] **Step 4: 커밋**
 
 ```bash
 git add scripts/gen_capture_hero.mjs scripts/capture/hero.webp
@@ -300,13 +322,13 @@ git commit -m "feat(캡처): 랜딩 영상용 주인공 초상 생성기 + 산�
 | `adventure.0` | dodge | 장애물이 다가올 때 탭(폴짝). 0.9초 주기 |
 | `friendship.3` | catch | 떠오르는 물건 위치를 탭. 0.5초 간격 |
 
-- [ ] **Step 1: playwright를 devDependency로 넣는다**
+- [x] **Step 1: playwright를 devDependency로 넣는다**
 
 ```bash
 npm i -D playwright && npx playwright install chromium
 ```
 
-- [ ] **Step 2: 캡처 스크립트를 쓴다**
+- [x] **Step 2: 캡처 스크립트를 쓴다**
 
 `scripts/capture_game.mjs`:
 ```js
@@ -388,29 +410,29 @@ await browser.close();
 console.log("완료 →", OUT);
 ```
 
-- [ ] **Step 3: `package.json`에 스크립트를 넣는다**
+- [x] **Step 3: `package.json`에 스크립트를 넣는다**
 
 ```json
 "capture:game": "node scripts/capture_game.mjs"
 ```
 
-- [ ] **Step 4: dev 서버를 띄우고 스틸을 뽑는다**
+- [x] **Step 4: dev 서버를 띄우고 스틸을 뽑는다**
 
 Run (터미널 A): `npm run dev`
 Run (터미널 B): `node scripts/capture_game.mjs --still`
 Expected: `scripts/capture/still-adventure.2.png` · `still-adventure.0.png` · `still-friendship.3.png` 3장
 
-- [ ] **Step 5: 주인공이 온전한지 본다 (게이트)**
+- [x] **Step 5: 주인공이 온전한지 본다 (게이트)**
 
 3장을 Read 도구로 직접 열어 확인한다. 보는 것: ①주인공이 화면에 있다 ②몸이 투명하게 뜯기지 않았다 ③배경이 슬롯의 세계(들판/새벽 오솔길/소풍 언덕)다.
 ❌ 뜯겼으면 Task 2 Step 3(순백 배경)으로 돌아간다 — 프롬프트 재시도.
 
-- [ ] **Step 6: 🔴 편집장 체크포인트**
+- [x] **Step 6: 🔴 편집장 체크포인트**
 
 스틸 3장을 아티팩트로 발행해 편집장 확인을 받는다. **여기서 슬롯을 바꾸겠다고 하면 `SHOTS` 배열만 고치고 Step 4로 돌아간다** — 영상을 찍기 전이라 비용이 작다.
 확인 없이 Task 4로 넘어가지 않는다.
 
-- [ ] **Step 7: 커밋** (산출물 png는 커밋하지 않는다 — 스틸은 확인용 중간물)
+- [x] **Step 7: 커밋** (산출물 png는 커밋하지 않는다 — 스틸은 확인용 중간물)
 
 ```bash
 echo "scripts/capture/still-*.png" >> .gitignore
@@ -431,13 +453,13 @@ git commit -m "feat(캡처): playwright 게임 캡처 하네스 — 3슬롯 스�
 - Consumes: `scripts/capture/raw-*.webm`(Task 3 `--video`)
 - Produces: 9개 파일. Task 5의 `gamePlayDemoCopy.ts`가 이 파일명을 그대로 참조한다.
 
-- [ ] **Step 1: 원본을 녹화한다**
+- [x] **Step 1: 원본을 녹화한다**
 
 Run (터미널 A): `npm run dev`
 Run (터미널 B): `node scripts/capture_game.mjs --video`
 Expected: `scripts/capture/` 에 webm 3편(playwright가 랜덤 이름으로 떨군다 — 콘솔 순서로 매칭)
 
-- [ ] **Step 2: 인코딩 단계를 스크립트에 추가한다**
+- [x] **Step 2: 인코딩 단계를 스크립트에 추가한다**
 
 `scripts/capture_game.mjs` 끝에, `--encode` 모드로:
 ```js
@@ -459,7 +481,7 @@ function encode(rawPath, slot) {
 }
 ```
 
-- [ ] **Step 3: 인코딩하고 예산을 잰다**
+- [x] **Step 3: 인코딩하고 예산을 잰다**
 
 Run:
 ```bash
@@ -471,11 +493,11 @@ for f in public/assets/landing-game/*.webm; do ffprobe -v error -show_entries fo
 Expected: webm 3편 합계 **≤ 1.8MB** · 각 길이 **≤ 12.0초** · jpg 각 **≤ 60KB**
 ❌ 넘으면 `-crf`를 34까지 올리거나 `-t`를 10으로 줄인다.
 
-- [ ] **Step 4: 포스터 3장을 눈으로 확인한다**
+- [x] **Step 4: 포스터 3장을 눈으로 확인한다**
 
 Read 도구로 `public/assets/landing-game/*.jpg` 3장을 연다. 주인공이 보이고 화면이 죽어 있지 않아야 한다. 아니면 `-ss` 값을 바꿔 다시 뽑는다.
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add public/assets/landing-game scripts/capture_game.mjs
@@ -496,7 +518,7 @@ git commit -m "feat(랜딩): 게임 시연 영상 3편 — adventure.2 · advent
 
 **왜 lib에 두는가**: 컴포넌트 안에 문자열을 박으면 금칙 검사가 jsdom 렌더를 거쳐야 한다. `AppendixDemo`가 같은 문제를 `appendixDemoBeats.ts`로 풀었다 — 값은 lib에, 가드는 `node --test`에.
 
-- [ ] **Step 1: 실패하는 테스트를 쓴다**
+- [x] **Step 1: 실패하는 테스트를 쓴다**
 
 `src/lib/gamePlayDemoCopy.test.ts`:
 ```ts
@@ -547,12 +569,12 @@ test("클립 3편의 슬롯 키가 전부 실존한다", () => {
 });
 ```
 
-- [ ] **Step 2: 실패를 확인한다**
+- [x] **Step 2: 실패를 확인한다**
 
 Run: `node --test src/lib/gamePlayDemoCopy.test.ts`
 Expected: FAIL — 모듈 없음
 
-- [ ] **Step 3: 최소 구현**
+- [x] **Step 3: 최소 구현**
 
 `src/lib/gamePlayDemoCopy.ts`:
 ```ts
@@ -599,12 +621,12 @@ export const clipSrc = (slot: string, ext: "webm" | "mp4" | "jpg") =>
   `/assets/landing-game/${slot}.${ext}`;
 ```
 
-- [ ] **Step 4: 통과를 확인한다**
+- [x] **Step 4: 통과를 확인한다**
 
 Run: `node --test src/lib/gamePlayDemoCopy.test.ts`
 Expected: PASS (6 tests)
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add src/lib/gamePlayDemoCopy.ts src/lib/gamePlayDemoCopy.test.ts
@@ -628,7 +650,7 @@ git commit -m "feat(랜딩): 게임 시연 카피 단일 출처 + 금칙 4종 �
 2. 3편을 순차 재생하고 **스스로 멈춘다** — 무한 자동재생은 WCAG 2.2.2 위반이고, 랜딩에 정지 버튼을 두는 건 과하다
 3. `prefers-reduced-motion: reduce`면 자동재생 0, 포스터 정지
 
-- [ ] **Step 1: 실패하는 테스트를 쓴다**
+- [x] **Step 1: 실패하는 테스트를 쓴다**
 
 `src/components/GamePlayDemo.test.tsx`:
 ```tsx
@@ -677,12 +699,12 @@ test('썸네일 3개가 있고 현재 편만 눌린 상태다 — 수동 전환�
 });
 ```
 
-- [ ] **Step 2: 실패를 확인한다**
+- [x] **Step 2: 실패를 확인한다**
 
 Run: `npx vitest run src/components/GamePlayDemo.test.tsx`
 Expected: FAIL — 모듈 없음
 
-- [ ] **Step 3: 구현한다**
+- [x] **Step 3: 구현한다**
 
 `src/components/GamePlayDemo.tsx`:
 ```tsx
@@ -786,12 +808,12 @@ export const GamePlayDemo = () => {
 };
 ```
 
-- [ ] **Step 4: 통과를 확인한다**
+- [x] **Step 4: 통과를 확인한다**
 
 Run: `npx vitest run src/components/GamePlayDemo.test.tsx`
 Expected: PASS (3 tests)
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add src/components/GamePlayDemo.tsx src/components/GamePlayDemo.test.tsx
@@ -810,7 +832,7 @@ git commit -m "feat(랜딩): GamePlayDemo — 영상 3편 순차 재생 후 정�
 - Consumes: `GamePlayDemo`(Task 6) · `GAME_DEMO_COPY`(Task 5)
 - Produces: 없음 (마지막 태스크)
 
-- [ ] **Step 1: 배치 전 세로를 잰다**
+- [x] **Step 1: 배치 전 세로를 잰다**
 
 브라우저 MCP로 `http://localhost:8080/` 를 390×844로 열고:
 ```js
@@ -818,7 +840,7 @@ document.documentElement.scrollHeight
 ```
 Expected: 숫자 하나. 이게 "전" 값이다 — 적어 둔다.
 
-- [ ] **Step 2: 섹션을 넣는다**
+- [x] **Step 2: 섹션을 넣는다**
 
 `src/pages/HomePage.tsx` import에 추가:
 ```tsx
@@ -860,12 +882,12 @@ import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
       <WaveDivider fillClass="fill-peach/25" flip />
 ```
 
-- [ ] **Step 3: 게이트를 돌린다**
+- [x] **Step 3: 게이트를 돌린다**
 
 Run: `npm run verify`
 Expected: 전부 클린. 실패하면 고치고 다시 돌린다.
 
-- [ ] **Step 4: 브라우저 실측 — 성공기준 S1~S4**
+- [x] **Step 4: 브라우저 실측 — 성공기준 S1~S4**
 
 390×844로 `/` 를 열고 각각 확인한다:
 - **S1** 섹션 DOM 순서: 챗 시연 다음, 샘플 앞
@@ -877,16 +899,16 @@ Expected: `이야기가 막힌 순간…`이 `이런 동화책이 완성돼요` 
 - **S2** 섹션까지 스크롤 → 3편이 차례로 재생되고 3편째에서 멈춘다
 - **S3** `Emulation.setEmulatedMedia`로 `prefers-reduced-motion: reduce` 켜고 새로고침 → 자동재생 0, 포스터 정지
 
-- [ ] **Step 5: 배치 후 세로를 재고 원장에 남긴다**
+- [x] **Step 5: 배치 후 세로를 재고 원장에 남긴다**
 
 같은 뷰포트에서 `document.documentElement.scrollHeight` 다시 잰다.
 `docs/charter/BASELINE.md`에 전/후와 증가분을 한 줄로 기록한다 — 화면을 개편하면 전후를 원장에 남기는 것이 이 리포의 규칙이다.
 
-- [ ] **Step 6: 피치 배경을 눈으로 판정받는다**
+- [x] **Step 6: 피치 배경을 눈으로 판정받는다**
 
 390px 스크린샷을 찍어 편집장에게 보인다. 과거 `bg-peach/25`가 "너무 주황"으로 반려된 이력이 있으므로(과정 섹션, 2026-08-06) **실화면에서 한 번 더 확인한다.** 반려되면 `bg-peach/25` → `bg-peach/18`로 낮추거나 크림(A안)으로 되돌린다 — 두 물결과 섹션, 세 곳을 같은 값으로.
 
-- [ ] **Step 7: reviewer 1스폰 후 커밋·푸시**
+- [x] **Step 7: reviewer 1스폰 후 커밋·푸시**
 
 ```bash
 git add src/pages/HomePage.tsx docs/charter/BASELINE.md
@@ -894,7 +916,7 @@ git commit -m "feat(랜딩): 게임 시연 섹션 배치 — 챗 시연 다음, 
 git push
 ```
 
-- [ ] **Step 8: PR을 머지 준비 상태로 바꾼다**
+- [x] **Step 8: PR을 머지 준비 상태로 바꾼다**
 
 PR #1304 본문의 "아직 머지하지 마세요"를 걷어내고, 실측 증거(S1~S4 결과 · 세로 전후 · 영상 무게)를 본문에 붙인다.
 ⚠️ **배포는 Vercel 자동배포다** — main 머지 후 프로덕션에서 영상 3편이 실제로 재생되는지 한 번 더 실측한다. Edge Function 배포는 없다.

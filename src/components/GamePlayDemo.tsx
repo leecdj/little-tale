@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { GAME_DEMO_CLIPS, clipSrc } from '@/lib/gamePlayDemoCopy';
+import { GAME_DEMO_CLIPS, clipSrc, type ClipVariant } from '@/lib/gamePlayDemoCopy';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +41,25 @@ export const GamePlayDemo = () => {
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /**
+   * 가로/세로 두 벌 중 이 화면의 것. **크롭이 아니라 따로 찍은 영상**이다 — 근거는
+   * `gamePlayDemoCopy.ts`의 `ClipVariant` 주석(피하기는 주인공과 장애물이 프레임 양 끝이라
+   * 가로를 잘라 세로를 만들 수 없다).
+   *
+   * ⚠️ 마운트 때 한 번만 정한다. 창 크기를 바꾸며 영상을 갈아 끼우면 재생이 끊기는데,
+   *    랜딩에서 그 상황은 드물고 어느 쪽을 봐도 같은 장면이다. `md`(768) 경계는
+   *    이 파일이 아니라 Tailwind 기본값과 같은 값이다.
+   * ⚠️ `<source media>`를 쓰지 않는 이유: 그 속성은 `<picture>`에서만 확실히 동작하고
+   *    `<video>`에서는 브라우저가 무시한다.
+   */
+  const [variant] = useState<ClipVariant>(() =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(min-width: 768px)').matches
+      ? 'wide'
+      : 'tall',
+  );
+
   useEffect(() => {
     if (!inView || reduced || stopped) return;
     const v = videos.current[index];
@@ -65,7 +84,17 @@ export const GamePlayDemo = () => {
     <div ref={ref} className="flex flex-col items-center gap-5">
       {/* 화면 카드 — 폰 세로 비율. 바닥은 무대와 같은 peach라 로딩 중에도 흰 구멍이 안 생긴다
           (`GameStage`가 아이리스 바깥을 같은 색으로 까는 것과 같은 이유). */}
-      <div className="relative w-[210px] sm:w-[240px] aspect-[9/19.5] overflow-hidden rounded-[22px] bg-peach shadow-xl">
+      {/* 지면 비율 = 그 영상의 비율. 세로는 9:14.3(390×620 촬영), 가로는 16:10(1440×900).
+          ⚠️ 세로를 실기기 비율(9:19.5)로 두면 폭 220px에서 높이가 476px가 되어 폰 랜딩에서
+             한 화면을 거의 다 먹는다. 620으로 찍어 350px로 줄였다(편집장 지적 2026-08-29). */}
+      <div
+        className={cn(
+          'relative overflow-hidden rounded-[22px] bg-peach shadow-xl',
+          variant === 'wide'
+            ? 'w-full max-w-[760px] aspect-[16/10]'
+            : 'w-[220px] aspect-[390/620]',
+        )}
+      >
         {GAME_DEMO_CLIPS.map((c, i) => (
           <video
             key={c.slot}
@@ -74,7 +103,7 @@ export const GamePlayDemo = () => {
               'absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none',
               i === index ? 'opacity-100' : 'opacity-0',
             )}
-            poster={clipSrc(c.slot, 'jpg')}
+            poster={clipSrc(c.slot, variant, 'jpg')}
             preload="none"
             muted
             playsInline
@@ -82,13 +111,21 @@ export const GamePlayDemo = () => {
             aria-label={c.alt}
             onEnded={() => handleEnded(i)}
           >
-            <source src={clipSrc(c.slot, 'webm')} type="video/webm" />
-            <source src={clipSrc(c.slot, 'mp4')} type="video/mp4" />
+            <source src={clipSrc(c.slot, variant, 'webm')} type="video/webm" />
+            <source src={clipSrc(c.slot, variant, 'mp4')} type="video/mp4" />
           </video>
         ))}
       </div>
 
-      <div className="flex gap-2">
+      {/* 게임 고르기 — **텍스트 알약이 아니라 그 게임의 실제 장면**이다(편집장 판정 2026-08-29
+          "게임 선택 배지가 안 이쁘다"). 포스터가 이미 있으므로 문자로 설명할 이유가 없다.
+
+          🔴 상태를 **테두리로 말하지 않는다.** 이 리포의 마감 언어는 «두꺼운 색 테두리 + 옅은
+             채움 조합 금지»(AppendixDemo 헤더 — 편집장 "촌스러움" 판정)이고, 상태는 **채움
+             강도**가 진다. 그래서 고른 것은 또렷하고 나머지는 물러난다. 무지개/코랄 정체성은
+             라벨 위 **작은 점 하나**에만 남긴다(같은 문서의 "작은 점·배지에만").
+          ⚠️ `ring`·`outline`으로 되돌리지 말 것 — 그게 정확히 반려된 모양이다. */}
+      <div className="flex items-start justify-center gap-2.5 sm:gap-3">
         {GAME_DEMO_CLIPS.map((c, i) => (
           <button
             key={c.slot}
@@ -96,11 +133,42 @@ export const GamePlayDemo = () => {
             aria-pressed={i === index}
             onClick={() => pick(i)}
             className={cn(
-              'rounded-xl bg-card px-3 py-2 text-xs font-semibold text-foreground shadow-sm transition motion-reduce:transition-none',
-              i === index ? 'ring-2 ring-primary' : 'opacity-70 hover:opacity-100',
+              'group flex w-[84px] sm:w-[104px] flex-col items-center gap-1.5 rounded-xl transition',
+              'motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4',
+              'focus-visible:outline-primary',
+              i === index ? 'opacity-100' : 'opacity-55 hover:opacity-85',
             )}
           >
-            {c.label}
+            <img
+              src={clipSrc(c.slot, variant, 'jpg')}
+              alt=""
+              aria-hidden
+              loading="lazy"
+              decoding="async"
+              className={cn(
+                'h-[52px] sm:h-[60px] w-full rounded-xl object-cover transition',
+                'motion-reduce:transition-none',
+                i === index ? 'shadow-md saturate-100' : 'shadow-sm saturate-[.65]',
+              )}
+            />
+            <span className="flex items-center gap-1">
+              {/* 무지개 정체성은 이 점 하나에만 — 고른 것에만 켜진다 */}
+              <span
+                aria-hidden
+                className={cn(
+                  'h-1.5 w-1.5 rounded-full transition motion-reduce:transition-none',
+                  i === index ? 'bg-primary' : 'bg-transparent',
+                )}
+              />
+              <span
+                className={cn(
+                  'text-[11px] sm:text-xs leading-tight break-keep',
+                  i === index ? 'font-bold text-foreground' : 'font-semibold text-muted-foreground',
+                )}
+              >
+                {c.label}
+              </span>
+            </span>
           </button>
         ))}
       </div>

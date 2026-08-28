@@ -37,7 +37,8 @@ test('영상 3편이 전부 muted·playsinline·preload=none — 랜딩 첫 화�
     expect(v.muted).toBe(true);
     expect(v.getAttribute('playsinline')).not.toBeNull();
     expect(v.getAttribute('preload')).toBe('none');
-    expect(v.getAttribute('poster')).toMatch(/\.jpg$/);
+    // 비율 이름이 경로에 들어간다 — 가로/세로를 크롭이 아니라 따로 찍기 때문
+    expect(v.getAttribute('poster')).toMatch(/\.(wide|tall)\.jpg$/);
     // 대체 텍스트 — 영상은 장식이 아니라 내용이다
     expect(v.getAttribute('aria-label')?.length).toBeGreaterThan(10);
   });
@@ -60,6 +61,43 @@ test('reduced-motion이면 재생하지 않는다 — 포스터로 정지한다'
   }));
   render(<GamePlayDemo />);
   expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+});
+
+/**
+ * 🔴 `wide` 분기는 jsdom에서 **저절로는 한 번도 안 돈다**(reviewer 지적 2026-08-29).
+ * jsdom에 `window.matchMedia`가 없어 컴포넌트의 `typeof === 'function'` 가드가 이를 삼키고,
+ * 모든 테스트가 `tall`로만 렌더된다. 뷰포트별 자산 분기는 브라우저 실측으로 증명했지만
+ * 회귀를 막으려면 여기서도 잠가야 한다.
+ */
+test('데스크탑 폭이면 가로 영상을 고른다 — 크롭이 아니라 따로 찍은 두 벌이다', () => {
+  stubMedia();
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: q.includes('min-width'), media: q,
+    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
+  }));
+  const { container } = render(<GamePlayDemo />);
+  container.querySelectorAll('video').forEach((v) => {
+    expect(v.getAttribute('poster')).toMatch(/\.wide\.jpg$/);
+    const srcs = [...v.querySelectorAll('source')].map((s) => s.getAttribute('src'));
+    srcs.forEach((s) => expect(s).toMatch(/\.wide\.(webm|mp4)$/));
+  });
+  // 지면 비율도 가로로 — 세로 카드 폭 고정 클래스가 남아 있으면 안 된다
+  const stage = container.querySelector('video')?.parentElement;
+  expect(stage?.className).toContain('aspect-[16/10]');
+  expect(stage?.className).not.toContain('aspect-[390/620]');
+});
+
+test('폰 폭이면 세로 영상을 고른다', () => {
+  stubMedia();
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: false, media: q,
+    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
+  }));
+  const { container } = render(<GamePlayDemo />);
+  container.querySelectorAll('video').forEach((v) => {
+    expect(v.getAttribute('poster')).toMatch(/\.tall\.jpg$/);
+  });
+  expect(container.querySelector('video')?.parentElement?.className).toContain('aspect-[390/620]');
 });
 
 test('썸네일 3개가 있고 현재 편만 눌린 상태다 — 수동 전환은 언제나 열려 있다', () => {

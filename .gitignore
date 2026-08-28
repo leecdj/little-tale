@@ -96,3 +96,4 @@ scripts/capture/*.png
 scripts/capture/still-*
 scripts/capture/raw-*
 scripts/capture/*.webm
+scripts/capture/*.jpg
