@@ -502,6 +502,53 @@ const RECIPES: Record<string, Recipe> = {
   // ⚠️ 1차 롤: Y 리본이 **새총 나뭇가지**로 읽혔다. 위에서 내려다본 시점 + 가장자리 잔풀로
   //    «길»임을 만든다(비탈길 그림과 같은 문법).
   "a-cave-gallimgil": { kind: "object", subject: `seen from above, one wide light-brown walking path that splits into two smaller winding paths going different ways, small tufts of green grass along all the edges showing it is a path on the ground; drawn LARGE and centered; NO child, NO signpost, NO trees` },
+
+  // ── [우정·가족 산문 정합 재정렬 2026-08-28] 5라운드 — 두 테마 사전을 검수 종결본에 맞춰 다시 짜며
+  //    새로 도달한 38낱말(우정 18·가족 20). 명사=사물, 그 밖=아이 연기. 글씨·편지는 NO TEXT 계약 준수.
+  "d-play-moraebat": { kind: "object", subject: `a patch of pale beige sand seen from slightly above, framed by a low wooden border, with a few tiny footprints pressed into it; drawn LARGE and centered; NO child, NO toys, NO scenery` },
+  "d-play-jeonggeuljim": { kind: "object", subject: `a small dome-shaped jungle gym made of crisscrossing pastel-blue metal bars, all bars joined in a neat lattice; drawn LARGE and centered; NO child, NO ground, NO scenery` },
+  "d-play-moksori": { kind: "actor", subject: `the child calling out with one hand cupped beside their open mouth, three small curved sound lines coming out of the mouth, bright eyes; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "d-play-kkakkung": { kind: "actor", subject: `the child playing peekaboo, both hands just pulled away from their face to the sides, a huge surprised-happy grin and wide eyes; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "d-hide-namutip": { kind: "object", subject: `one big fresh green leaf with a clear center vein and side veins, slightly curved, a short stem; drawn LARGE and centered; NO tree, NO child, NO scenery` },
+  "d-hide-moraeseong": { kind: "object", subject: `a small sandcastle with two rounded sand towers and a tiny paper flag on top, a seashell pressed into the front wall; drawn LARGE and centered; NO child, NO sea, NO scenery` },
+  "d-hide-ajiteu": { kind: "object", subject: `a cozy little wooden hideout hut with a round door, one small window and a tiny flag on the roof, a short ladder leaning at the door; drawn LARGE and centered; NO tree, NO child, NO scenery` },
+  "d-hide-gitbal": { kind: "object", subject: `a triangular sunny-yellow flag with a red edge on a thin wooden pole, fluttering to one side; drawn LARGE and centered; NO child, NO ground, NO scenery` },
+  "d-field-undongjang": { kind: "object", subject: `a small green sports field seen from above with one white chalk line across it and a white soccer ball near the line; drawn LARGE and centered; NO child, NO scenery beyond the field` },
+  "d-field-siwonhage": { kind: "actor", subject: `the child kicking a soccer ball hard, leg swung high, the ball flying away with a motion streak, a big proud grin; drawn LARGE; NO other characters, NO scenery` },
+  // ⚠️ 1차 롤: 머리 모양을 안 정하니 고양이 얼굴 물뿌리개가 나왔다 — 형태를 한 가지로 못박는다.
+  "d-field-seupeuringkeulleo": { kind: "object", subject: `a plain garden sprinkler — a small round silver metal head on a short straight pipe standing on a flat round base, spraying a wide fan of tiny blue water drops upward; a simple tool, NOT an animal, NO face; drawn LARGE and centered; NO child, NO grass, NO scenery` },
+  "d-field-gansik": { kind: "object", subject: `a small snack — one round golden cookie and two slices of fruit on a little plate; drawn LARGE and centered; NO child, NO table, NO scenery` },
+  "d-picnic-namutgaji": { kind: "object", subject: `one small brown tree branch with a few thin twigs and three green leaves; drawn LARGE and centered; NO tree, NO child, NO scenery` },
+  "d-picnic-dosirak": { kind: "object", subject: `a pale-yellow two-tier lunchbox with a white lid slightly open, showing rice and a strawberry inside; drawn LARGE and centered; NO child, NO mat, NO scenery` },
+  "d-picnic-pyeonanhage": { kind: "actor", subject: `the child leaning back with a relaxed calm smile, eyes gently closed, arms loose and shoulders down, totally at ease; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "d-picnic-bombaram": { kind: "actor", subject: `the child with hair and shirt gently blown to one side by a soft warm wind, eyes closed happily, three small curved wind lines and two pink petals floating past; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "d-picnic-yakgabang": { kind: "object", subject: `a small square first-aid bag, pale mint with a tiny red heart badge on the front and a short carry handle; drawn LARGE and centered; NO child, NO scenery` },
+  "d-picnic-gyaut": { kind: "actor", subject: `the child tilting their head clearly to one side with one finger touching their cheek, a curious puzzled expression; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "f-sofa-jjonggeut": { kind: "actor", subject: `the child cupping both hands behind their ears like perked-up animal ears, listening hard with wide alert eyes, two small motion arcs by the hands; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "f-sofa-marutbadak": { kind: "object", subject: `a square section of warm honey-brown wooden floorboards seen at a slight angle, smooth planks with soft shine, drawn as one flat tile; drawn LARGE and centered; NO child, NO furniture, NO scenery` },
+  "f-sofa-joyong": { kind: "actor", subject: `the child with one finger raised to their lips for shh, tiptoeing very softly, shoulders pulled up, a careful quiet expression; drawn LARGE; NO other characters, NO scenery` },
+  "f-sofa-sumbakkokjil": { kind: "actor", subject: `the child covering their eyes with both hands as if counting for hide-and-seek, a playful grin under the hands; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "f-sofa-salgeum": { kind: "actor", subject: `the child sneaking on tiptoe with knees lifted high and arms out for balance, a sly quiet smile; drawn LARGE; NO other characters, NO scenery` },
+  "f-kitchen-heumul": { kind: "object", subject: `a lump of soft pale dough drooping and slumping over the rim of a small bowl, all floppy and limp; drawn LARGE and centered; NO child, NO table, NO scenery` },
+  "f-kitchen-kongdak": { kind: "actor", subject: `the child pressing both hands over their chest, cheeks pink, eyes wide with excited nerves, three tiny curved beat lines by the hands; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "f-kitchen-obeun": { kind: "object", subject: `a small cream-colored kitchen oven with a glass door glowing warm orange inside and two round knobs on top; drawn LARGE and centered; NO child, NO counter, NO scenery` },
+  "f-kitchen-somae": { kind: "actor", subject: `the child pushing up the yellow sleeves of their top above the elbows with a determined ready face; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  // ⚠️ 1차 롤: 팔꿈치가 화면 밖으로 빠지고 손목을 가리켰다 — 팔꿈치를 보는 쪽으로 튀어나오게 못박는다.
+  "f-kitchen-palkkumchi": { kind: "actor", subject: `the child seen from the side, one arm bent sharply so the pointy ELBOW sticks out clearly toward the viewer, the other hand tapping the tip of that elbow, a curious look; the elbow is the biggest thing in the picture; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "f-kitchen-bangseok": { kind: "object", subject: `a square soft floor cushion, pale peach fabric with a small tassel at each corner, slightly puffy; drawn LARGE and centered; NO child, NO floor, NO scenery` },
+  "f-yard-jaeppalli": { kind: "actor", subject: `the child running very fast with motion lines streaming behind, one foot off the ground, arms pumping, a determined grin; drawn LARGE; NO other characters, NO scenery` },
+  "f-yard-sangchubat": { kind: "object", subject: `a small patch of leafy green lettuce heads growing in two neat rows of dark soil, drawn as one compact garden bed; drawn LARGE and centered; NO child, NO fence, NO scenery` },
+  "f-yard-geune": { kind: "object", subject: `a wooden swing seat hanging from two ropes that go straight up out of the frame, the seat swinging slightly; drawn LARGE and centered; NO child, NO frame, NO scenery` },
+  "f-bed-byeolbit": { kind: "object", subject: `one big soft yellow five-point star with a gentle round glow and three tiny stars around it; drawn LARGE and centered; NO sunburst rays, NO child, NO sky scenery` },
+  "f-bed-ibul": { kind: "object", subject: `a fluffy pale-blue quilt blanket folded softly, puffy stitched squares, one corner turned back; drawn LARGE and centered; NO child, NO bed, NO scenery` },
+  "f-bed-jikimi": { kind: "actor", subject: `the child standing tall with arms crossed and a proud protective smile, chin up, a tiny star peeking from their shirt pocket; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "f-bed-pyeonji": { kind: "object", subject: `a small cream envelope with a tiny star sticker sealing it and a folded note peeking out of the top; drawn LARGE and centered; NO writing, NO child, NO scenery` },
+  "f-bed-begae": { kind: "object", subject: `a plump white pillow with a soft dent in the middle, rounded puffy edges; drawn LARGE and centered; NO child, NO bed, NO scenery` },
+  "f-bed-geulssi": { kind: "actor", subject: `the child writing with a pencil on a small sheet of paper, the writing shown only as loose wavy scribble strokes (no real letters), tongue out in concentration; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  // 침대 B 풀에 3음절 낱말을 보태자(U9 게이트) 뽑힘이 창틀·동시에·빠짐없이로 옮겨 갔다.
+  "f-bed-changteul": { kind: "object", subject: `a square wooden window frame with four small panes of pale-blue glass and a narrow sill at the bottom, drawn as one flat piece; drawn LARGE and centered; NO child, NO curtain, NO scenery outside` },
+  "f-bed-dongsie": { kind: "actor", subject: `the child and a small round teddy bear both looking up at the same moment, heads turned the same way together, surprised happy faces; upper body only, drawn LARGE; NO scenery` },
+  "f-bed-ppajimeopsi": { kind: "actor", subject: `the child running one finger carefully along every line of a small paper, reading all of it without skipping, eyes wide and focused, the paper showing only wavy scribble strokes (no real letters); upper body only, drawn LARGE; NO other characters, NO scenery` },
 };
 
 mkdirSync(OUT, { recursive: true });
