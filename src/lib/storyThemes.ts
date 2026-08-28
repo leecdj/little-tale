@@ -11,6 +11,30 @@
  */
 import { seedScenesForTheme } from "./sceneProgress.ts";
 
+/**
+ * 배경 이름 프런트 미러 — 백엔드 `paletteV2For(theme).backgrounds`의 사본.
+ *
+ * 왜 사본인가: 팔레트는 Edge(Deno) 쪽 5천 줄짜리 저작 원장이고, 랜딩이 그걸 통째로 번들에
+ * 끌고 올 수는 없다. `backgroundSlots.ts`의 GOAL_PAIR가 세운 선례를 그대로 따른다 —
+ * **미러 테이블 + 크로스-바운더리 드리프트 가드 테스트**(storyThemes.test.ts가 백엔드에서
+ * 직접 import해 대조하므로, 팔레트에서 장소 이름을 바꾸면 CI가 여기를 깨뜨린다).
+ *
+ * 순서가 곧 시드 인덱스(0~3)다. SEED_SCENE_MAP의 씬 번호와 같은 축이다.
+ */
+const THEME_BACKGROUNDS: Readonly<Record<string, readonly string[]>> = {
+  adventure: ["숲속 산책길", "시냇가", "초록 언덕", "깜깜 동굴"],
+  magic: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
+  friendship: ["놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕"],
+  family: ["거실 소파", "고소한 부엌", "마당 그네", "포근한 침대"],
+  growth: ["도서관", "작은 무대", "미술 교실", "자전거 동산"],
+  nature: ["시냇가", "꽃밭", "큰 나무", "단풍 언덕"],
+};
+
+/** 그 테마의 배경 이름 넷. 미등록 테마는 빈 배열(배지가 안 그려질 뿐 깨지지 않는다). */
+export function backgroundNamesFor(theme: string): readonly string[] {
+  return THEME_BACKGROUNDS[theme] ?? [];
+}
+
 export type StoryTheme = {
   value: string;
   label: string;
