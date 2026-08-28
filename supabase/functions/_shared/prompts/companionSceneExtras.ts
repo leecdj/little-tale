@@ -57,10 +57,52 @@ const FAMILY_S2_B_EXTRAS: EpisodeSceneExtras = {
   // p13은 «바둑이를 만났던 대문»으로 **회상**이라 화면에 없다 — 등재하지 않는다.
 };
 
+// ── 모험 s0A(숲속 산책길 A · 보물 찾기) ──
+// p9~p11 내내 나무 아래에서 잠든 곰 — 이 책의 긴장 그 자체라 화면에 반드시 있다.
+// 시드0 조력자는 강아지·파랑새 회전이라 실루엣 충돌 없음. 크기를 캐스트와 확연히 가른다.
+const SLEEPING_BEAR: SceneExtra = {
+  name: "곰",
+  look:
+    "a huge sleeping brown bear curled at the base of the big tree — round heavy body, small ears, " +
+    "eyes closed, peaceful slow-breathing pose. Far larger than every SCENE CAST character, " +
+    "never awake, never standing",
+};
+const ADVENTURE_S0A_EXTRAS: EpisodeSceneExtras = {
+  9: [{ ...SLEEPING_BEAR, action: "sleeps under the tree, snoring softly" }],
+  11: [{ ...SLEEPING_BEAR, action: "still fast asleep while the children tiptoe away with the treasure box" }],
+  // p14 «곰 앞도 조용히 지나왔답니다»는 되짚기 회상 — 화면에 없다.
+};
+
+// ── 모험 s0B(숲속 산책길 B · 집 찾아주기) — p12 토끼 가족 재회 ──
+// helpee(아기 토끼)는 캐스트다. 부모는 아기와 확연히 다르게 — 어른 크기로 가른다.
+const RABBIT_MOM: SceneExtra = {
+  name: "토끼 엄마",
+  look:
+    "the baby rabbit's mother — an adult rabbit clearly taller than the baby rabbit in the SCENE CAST, " +
+    "soft beige fur, long upright ears, a tiny flower tucked by one ear",
+};
+const RABBIT_DAD: SceneExtra = {
+  name: "토끼 아빠",
+  look:
+    "the baby rabbit's father — the tallest rabbit in the scene, grey-brown fur, " +
+    "one ear gently folded, standing just behind the mother",
+};
+const ADVENTURE_S0B_EXTRAS: EpisodeSceneExtras = {
+  12: [
+    { ...RABBIT_MOM, action: "hugs the baby rabbit tight, then holds out a flower ring" },
+    { ...RABBIT_DAD, action: "wraps the family hug from behind" },
+  ],
+};
+
 /** [theme][seed][branch] — 미저작이면 undefined → 프롬프트 무변경(무회귀). */
 const SCENE_EXTRAS: Record<string, Record<number, Array<EpisodeSceneExtras | undefined>>> = {
   family: {
     2: [undefined, FAMILY_S2_B_EXTRAS],
+  },
+  // 모험 전수 판정 2026-08-28: s1A·s2B·s3B의 «토끼»는 전부 helpee(아기 토끼)=캐스트,
+  // s3A는 조역 0. 등장 조역은 아래 둘뿐이다.
+  adventure: {
+    0: [ADVENTURE_S0A_EXTRAS, ADVENTURE_S0B_EXTRAS],
   },
 };
 
