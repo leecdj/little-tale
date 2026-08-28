@@ -2,30 +2,31 @@ import { cn } from '@/lib/utils';
 import { STORY_THEMES, backgroundNamesFor, uniformBackgroundCount } from '@/lib/storyThemes';
 
 /**
- * 섹션 부제 — h2 「이런 동화책이 완성돼요」 바로 아래(편집장 2026-08-29).
- * 오른쪽 칼럼 리드였다가 제목 밑으로 올라왔다. 형태는 「왜 Little Tale인가요?」의 부제
- * (`text-sm text-muted-foreground`)와 **같은 것**을 쓴다 — 랜딩의 부제는 한 종류다.
+ * 테마 목록의 **머리말** — 「6가지 테마, 24개의 무대」 딱 그 한 마디.
  *
- * 🔴 "6"도 "4"도 **세어서** 넣는다. 한때 "여섯 … 네 곳"으로 박혀 있었고, 그러면 배경을
+ * ## 🔴 자리를 두 번 옮겼고, 세 번째로 제목 아래에 되돌리지 말 것
+ * [2026-08-29 ①] 오른쪽 칼럼 리드 → ② h2 「이런 동화책이 완성돼요」 아래 부제(«…아이의 선택에
+ * 따라 같은 무대도 다른 이야기가 돼요»까지 붙은 긴 문장) → ③ **편집장이 그 부제를 걷어내고
+ * 수만 남겨 여기로 내렸다**("이거 삭제 … 각 테마 정렬한 곳 상단에 그냥 적어두자").
+ * 이유는 자리에 있다: 이 수가 가리키는 물건(테마 여섯 줄 · 배지 스물넷)이 **바로 아래 있다.**
+ * 제목 밑에 두면 아직 안 보이는 것을 예고하는 문장이 되고, 여기 두면 목록의 이름표가 된다.
+ * 그래서 문장이 아니라 **명사구**이고 마침표가 없다.
+ *
+ * 🔴 "6"도 "24"도 **세어서** 넣는다. 한때 "여섯 … 네 곳"으로 박혀 있었고, 그러면 배경을
  * 하나 늘려도 verify는 초록불인 채 이 문장만 조용히 거짓이 된다(검수 FAIL, 2026-08-29).
- * 세는 책임을 HomePage로 옮기지 않으려고 컴포넌트째 내보낸다.
+ *
+ * 활자는 잠금값 안에서 고른다(`text-sm`) — 아래 배지가 `text-xs`라 한 종 위다.
+ * 잉크는 `text-foreground`: 14px에 `text-muted-foreground`를 쓰면 AA 하한에 붙는다(같은 사고가
+ * 아래 배지 주석에 있다 — 옅은 잉크 + 옅은 면을 겹치면 둘 다 옅어진다).
  */
-export const StoryVarietySubtitle = () => {
+const StoryVarietyCounts = () => {
   const perTheme = uniformBackgroundCount();
   /** 무대 총수 = 테마 × 테마당 배경. 이것도 **센다** — 6이나 4를 고치면 24가 따라 바뀐다. */
   const total = perTheme === null ? null : STORY_THEMES.length * perTheme;
   return (
-    <>
-      {/* 폰: 짧게. 긴 문장은 390에서 세 줄이 되고, 그 아래 배지 목록이 이미 폭을 말해 준다. */}
-      <p className="md:hidden text-sm text-muted-foreground break-keep">
-        {STORY_THEMES.length}가지 테마, 그리고 테마별 {perTheme ?? '여러'}개의 무대
-      </p>
-      {/* md(768) 이상: 총수와 «왜 다른 책이 되는가»까지 한 문장에(편집장 2026-08-29).
-          이 지면에선 한 줄에 들어가고, 마무리 두 줄을 걷어낸 자리를 이 문장이 대신 진다. */}
-      <p className="hidden md:block text-sm text-muted-foreground break-keep">
-        {STORY_THEMES.length}가지 테마, {total ?? '여러'}개의 무대. 아이의 선택에 따라 같은 무대도 다른 이야기가 돼요.
-      </p>
-    </>
+    <p className="mb-3 text-sm font-semibold text-foreground break-keep">
+      {STORY_THEMES.length}가지 테마, {total ?? '여러'}개의 무대
+    </p>
   );
 };
 
@@ -117,6 +118,7 @@ export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
 
       {/* ── 우: 테마 6종 · 배경 배지 ─────────────────────────────────── */}
       <div className="text-left">
+        <StoryVarietyCounts />
         {/* 테마 한 줄 = 작은 그림 + 이름 + 그 테마의 배경 넷(배지).
             배경 이름은 백엔드 팔레트의 미러이고 드리프트 가드가 CI에서 대조한다
             (storyThemes.ts) — 없는 장소를 광고하지 않기 위해서다. */}
@@ -165,6 +167,14 @@ export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
               </div>
               {/* 칩 면은 **피치**(`--peach`) — 이 섹션이 앉은 크림 바탕과 같은 난색 계열이라
                   민트(`--secondary`)로 두면 지면에서 혼자 튄다(편집장 2026-08-29).
+                  🔴 세기는 `/25` → **`/15`**(편집장 2026-08-29 "좀 더 흐리게 연하게, 너무 튀어").
+                     실측(peach 18 85% 72% 를 지면 40 30% 97% 위에 합성):
+                       · /25 = rgb(248,226,215) · 지면과의 거리 ΔRGB **37.8**
+                       · /15 = rgb(249,235,227) · 지면과의 거리 ΔRGB **22.7**  ← 지금 값
+                       · /10 = rgb(249,239,233) · 지면과의 거리 ΔRGB 15.1 (칩으로 안 읽히기 시작)
+                     **옅게 가는 방향은 글자 대비가 안전하다** — `text-foreground` 대비가 오히려
+                     10.00 → 10.67로 올라간다(면이 지면 쪽으로 밝아지므로). 위험한 방향은 반대,
+                     즉 **잉크를 옅게 하는 것**이다(아래 🔴).
                   🔴 글자는 반드시 `text-foreground`. `text-muted-foreground`로 뒀더니 칩 바탕 위에서
                   **3.14:1**(12px 요구 4.5:1)로 AA 미달이었다 — 실측 2026-08-29. 작은 글자에
                   옅은 잉크 + 옅은 면을 겹치면 둘 다 옅어진다(원장 F11과 같은 뿌리).
@@ -180,7 +190,7 @@ export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
                 {backgroundNamesFor(t.value).map((name) => (
                   <li
                     key={name}
-                    className="text-xs text-foreground bg-peach/25 rounded-full px-1.5 xl:px-2 py-0.5 whitespace-nowrap lg:text-center"
+                    className="text-xs text-foreground bg-peach/15 rounded-full px-1.5 xl:px-2 py-0.5 whitespace-nowrap lg:text-center"
                   >
                     {name}
                   </li>

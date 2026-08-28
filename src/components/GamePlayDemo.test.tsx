@@ -6,10 +6,13 @@ import { GAME_DEMO_CLIPS } from '@/lib/gamePlayDemoCopy';
 /**
  * 랜딩 게임 시연 회귀 가드.
  *
- * 무엇을 지키는가 (스펙 §3.2 계약 세 줄):
+ * 무엇을 지키는가:
  *  ① 뷰포트에 들어와야 시작한다 — 그전엔 네트워크 요청도 0건(`preload="none"`)
- *  ② 3편을 돌면 **스스로 멈춘다** — 무한 자동재생은 WCAG 2.2.2 위반
- *  ③ reduced-motion이면 자동재생 0, 포스터 정지
+ *  ② **고른 한 편만 무한히 돈다** — `loop` 켜짐 · `ended`로 자동 전환 **안 한다**
+ *     (편집장 판정 2026-08-29: "버튼이 눌린 것만 시연" · "끊기지 않고 무한재생하듯이".
+ *      종전 계약 «3편을 돌면 스스로 멈춘다»를 뒤집은 것이다 — 되돌리려면 편집장에게 묻는다.)
+ *  ③ reduced-motion이면 자동재생 0, 포스터 정지 — WCAG 2.2.2에 남은 완화가 ①·③ 둘뿐이라
+ *     이 둘은 **더 중요해졌다**
  *
  * ⚠️ jsdom은 `HTMLMediaElement.play/pause`를 구현하지 않는다(부르면 throw). 그래서 스텁한다 —
  *    "재생을 시도했는가"만 관찰하면 되고, 실제 디코딩은 여기서 검증할 대상이 아니다.
@@ -107,28 +110,52 @@ test('썸네일 3개가 있고 현재 편만 눌린 상태다 — 수동 전환�
   expect(container.querySelectorAll('button[aria-pressed="true"]')).toHaveLength(1);
 });
 
-test('마지막 편이 끝나면 멈춘다 — 무한 반복은 WCAG 2.2.2 위반이다', () => {
+test('영상이 무한 반복한다 — 시연이 "이미 끝난 정지 화면"으로 보이면 안 된다', () => {
   stubMedia();
   const { container } = render(<GamePlayDemo />);
   const vids = [...container.querySelectorAll('video')];
-  // 1편 → 2편 → 3편까지 자연 종료로 넘긴다
-  fireEvent.ended(vids[0]);
-  expect(container.querySelectorAll('button[aria-pressed="true"]')).toHaveLength(1);
-  fireEvent.ended(vids[1]);
-  const playsBefore = (HTMLMediaElement.prototype.play as unknown as { mock: { calls: unknown[] } }).mock.calls.length;
-  fireEvent.ended(vids[2]);   // 마지막 편 종료 → 여기서 멈춰야 한다
-  const playsAfter = (HTMLMediaElement.prototype.play as unknown as { mock: { calls: unknown[] } }).mock.calls.length;
-  expect(playsAfter).toBe(playsBefore);
+  expect(vids).toHaveLength(3);
+  // 속성과 프로퍼티를 **둘 다** 본다: JSX에서 `loop`가 빠져도 프로퍼티만 보면 못 잡는다
+  vids.forEach((v) => {
+    expect(v.hasAttribute('loop')).toBe(true);
+    expect(v.loop).toBe(true);
+  });
 });
 
-test('썸네일을 누르면 그 편으로 가고 자동 순환은 그만둔다 — 사람이 만졌으면 사람 것이다', () => {
+test('한 편이 끝나도 다음 편으로 넘어가지 않는다 — 편을 바꾸는 건 사람의 탭뿐이다', () => {
+  stubMedia();
+  const { container } = render(<GamePlayDemo />);
+  const vids = [...container.querySelectorAll('video')];
+  const thumbs = [...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')];
+  expect(thumbs[0].getAttribute('aria-pressed')).toBe('true');
+  // `loop`가 켜져 있어 실제 브라우저에선 오지도 않는 이벤트지만, 자동 전환 코드가
+  // 되살아나면 여기서 잡힌다(회귀 가드).
+  fireEvent.ended(vids[0]);
+  expect(thumbs[0].getAttribute('aria-pressed')).toBe('true');
+  expect(thumbs[1].getAttribute('aria-pressed')).toBe('false');
+  expect(container.querySelectorAll('button[aria-pressed="true"]')).toHaveLength(1);
+});
+
+test('썸네일을 누르면 그 편으로 갈아타고 그 편을 재생한다', () => {
   stubMedia();
   const { container } = render(<GamePlayDemo />);
   const thumbs = [...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')];
+  const before = (HTMLMediaElement.prototype.play as unknown as { mock: { calls: unknown[] } }).mock.calls.length;
   fireEvent.click(thumbs[2]);
   expect(thumbs[2].getAttribute('aria-pressed')).toBe('true');
+  expect(thumbs[0].getAttribute('aria-pressed')).toBe('false');
+  // 고른 편은 **재생을 시도해야** 한다 — 갈아타기만 하고 안 돌면 정지 화면이 된다
+  expect((HTMLMediaElement.prototype.play as unknown as { mock: { calls: unknown[] } }).mock.calls.length)
+    .toBeGreaterThan(before);
+});
+
+test('편을 바꾸면 지난 편은 멈추고 0으로 되감긴다 — 다시 골랐을 때 끝부분부터 돌면 안 된다', () => {
+  stubMedia();
+  const { container } = render(<GamePlayDemo />);
   const vids = [...container.querySelectorAll('video')];
-  const before = (HTMLMediaElement.prototype.play as unknown as { mock: { calls: unknown[] } }).mock.calls.length;
-  fireEvent.ended(vids[2]);
-  expect((HTMLMediaElement.prototype.play as unknown as { mock: { calls: unknown[] } }).mock.calls.length).toBe(before);
+  vids[0].currentTime = 5;
+  const thumbs = [...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')];
+  fireEvent.click(thumbs[1]);
+  expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+  expect(vids[0].currentTime).toBe(0);
 });
