@@ -8,8 +8,9 @@
  * 원칙:
  *  1. 어떤 경우에도 throw하지 않는다 — 직렬화(JSON.stringify)·스토리지 접근 전부 가드.
  *  2. 용량 초과 시 무거운 필드를 단계적으로 떨어뜨린다(덜 중요한 것부터):
- *     ① messages의 dataURL 티저(표지는 previewCoverImageUrl 키가 1차 소스) — 실제 있을 때만
- *     ② previewCoverImageUrl 폴백 키(표지 상실 감수)
+ *     ① messages의 dataURL 초상(portraitUrl) — 실제 있을 때만
+ *     ② previewCoverImageUrl 폴백 키 — ⚠️ [ADR-0045] **아무도 쓰지 않는다**(챗이 표지를 굽지
+ *        않으므로 이 키는 더 이상 기록되지 않는다). 옛 탭이 남긴 값만 걷는 무해한 단계로 남는다
  *     ③ visualAnchor의 dataURL(캐릭터 일관성 앵커 — 절대룰 #8, 최후에만)
  *  3. storyGenRequestBase(텍스트 생성 필수 바디)가 최우선 — 실패 시 표지를 비워서라도 기록.
  *  4. 끝내 못 쓴 키는 removeItem으로 비운다 — 같은 탭 이전 스토리의 stale 값이 남아
@@ -29,20 +30,20 @@ type MinimalStorage = Pick<Storage, "setItem" | "removeItem" | "getItem">;
 
 const isDataUrl = (v: unknown): v is string => typeof v === "string" && v.startsWith("data:");
 
-/** messages에서 base64 previewImageUrl만 제거한 새 배열 (https URL·다른 필드는 보존, 원본 비변형) */
-export function stripDataUrlPreviews<T extends { previewImageUrl?: string }>(
+/** messages에서 base64 portraitUrl만 제거한 새 배열 (https URL·다른 필드는 보존, 원본 비변형) */
+export function stripDataUrlPortraits<T extends { portraitUrl?: string }>(
   messages: readonly T[],
 ): T[] {
   return messages.map((m) =>
-    isDataUrl(m?.previewImageUrl) ? { ...m, previewImageUrl: undefined } : m,
+    isDataUrl(m?.portraitUrl) ? { ...m, portraitUrl: undefined } : m,
   );
 }
 
-/** messages에 제거 대상(base64 previewImageUrl)이 실제로 존재하는가 */
-export function hasDataUrlPreview(messages: unknown): boolean {
+/** messages에 제거 대상(base64 portraitUrl)이 실제로 존재하는가 */
+export function hasDataUrlPortrait(messages: unknown): boolean {
   return (
     Array.isArray(messages) &&
-    messages.some((m) => isDataUrl((m as { previewImageUrl?: unknown } | null)?.previewImageUrl))
+    messages.some((m) => isDataUrl((m as { portraitUrl?: unknown } | null)?.portraitUrl))
   );
 }
 
@@ -133,14 +134,14 @@ export function writeStoryHandoff(
   let wroteCreation = creationJson != null && trySet(storage, "storyCreationData", creationJson);
 
   // ① messages의 dataURL 티저 제거 — 실제로 있을 때만 (없으면 byte-동일 재시도 + 오진 라벨이 됨)
-  if (!wroteCreation && creationJson != null && hasDataUrlPreview(creation.messages)) {
+  if (!wroteCreation && creationJson != null && hasDataUrlPortrait(creation.messages)) {
     creation = {
       ...creation,
-      messages: stripDataUrlPreviews(
-        creation.messages as Array<{ previewImageUrl?: string }>,
+      messages: stripDataUrlPortraits(
+        creation.messages as Array<{ portraitUrl?: string }>,
       ),
     };
-    dropped.push("storyCreationData.messages.previewImageUrl(dataURL)");
+    dropped.push("storyCreationData.messages.portraitUrl(dataURL)");
     creationJson = safeStringify(creation);
     wroteCreation = creationJson != null && trySet(storage, "storyCreationData", creationJson);
   }

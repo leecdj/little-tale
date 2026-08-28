@@ -20,7 +20,7 @@ import type { FactPack } from "@/lib/bookTypes";
  *
  * ## 사용
  *   /my-library?_popup=delete
- *   /story-studio?_popup=title | exit | save | teaser-offer | teaser-wait | teaser-done
+ *   /story-studio?_popup=title | exit | save | reveal-offer | reveal-wait | reveal-done
  *   /story-studio/preview?_popup=edit | pay-gate | pay-checkout
  *
  * ⚠️ [③-B 2026-08-14] `pay-account`·`pay-claim` 키를 제거했다 — 그 두 화면(계정 생성 폼·
@@ -35,9 +35,9 @@ export type DevPopupKey =
   | "title"
   | "exit"
   | "save"
-  | "teaser-offer"
-  | "teaser-wait"
-  | "teaser-done"
+  | "reveal-offer"
+  | "reveal-wait"
+  | "reveal-done"
   | "edit"
   | "pay-gate"
   | "pay-checkout"
@@ -48,9 +48,9 @@ const KEYS: readonly DevPopupKey[] = [
   "title",
   "exit",
   "save",
-  "teaser-offer",
-  "teaser-wait",
-  "teaser-done",
+  "reveal-offer",
+  "reveal-wait",
+  "reveal-done",
   "edit",
   "pay-gate",
   "pay-checkout",
@@ -166,9 +166,8 @@ export const DEV_POPUP_SAMPLE = {
   summary:
     "루비는 숲에서 길을 잃은 아기 여우를 만났어요. 무서웠지만 손을 내밀었고, 둘은 함께 집으로 가는 길을 찾았답니다.",
   titleSuggestions: ["루비와 길 잃은 아기 여우", "숲속에서 만난 작은 친구", "루비의 용감한 하루"],
-  /** teaser-done: 티저 그림 공개(done) 카드 검수용 — 실제 생성 없이 팝인·빛 스윕만 본다 */
-  teaserImageUrl: "/assets/choice-cards/adventure.advance.2.webp",
-  teaserStoryText: "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠.",
+  /** reveal-done: 주인공 공개(done) 카드 검수용 — 실제 생성 없이 그려지는 연출·빛 스윕만 본다 */
+  portraitUrl: "/assets/choice-cards/adventure.advance.2.webp",
   // [회상 제거 2026-08-02] recall 키·recallMessages 샘플 삭제 — 조각 회상(S9)이 챗에서
   // 빠졌다. 조각 연출 검수는 미리보기 조각 극장(PR-2) 쪽 시임으로 옮긴다.
 } as const;

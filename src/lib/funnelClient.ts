@@ -141,19 +141,29 @@ export type ClientFunnelStage =
    */
   | 'bgm_silence_recovered'
   /**
-   * [미리보기 봉투 2026-08-04 · 결정 5-A] 티저 오퍼 계측. 계약·근거는 서버 화이트리스트
-   * (`_shared/clientFunnelStages.ts`)의 같은 블록 주석.
-   * `teaser_offered`가 분모, `opened`가 분자다 — 그 차이가 **그림을 못 본 아이**이고,
-   * `failed`는 그중 우리 잘못인 몫이다.
+   * [미리보기 봉투 2026-08-04 · 결정 5-A] 티저 오퍼 계측.
    *
-   * ⚠️ [1-C 2026-08-05] 선택 단계가 사라져 `teaser_skipped`는 더 이상 발사되지 않는다.
-   *    타입·화이트리스트에는 **남겨 둔다** — 캐시된 옛 번들이 아직 쏘고 있고, 서버에서 빼면
-   *    그 요청이 400 "unknown stage"가 된다(2026-08-01 실사고와 같은 모양).
+   * ⚠️ **은퇴했다**(ADR-0045 — 티저 폐지). 새 세션에서는 하나도 발화하지 않고, 자리는 아래
+   *    `reveal_*` 3종이 이어받는다. 지우지 않는 이유는 둘이다: 계기판의 과거 구간이 이 키를
+   *    읽고, 캐시된 옛 번들이 아직 쏜다(빼면 그 요청이 400 "unknown stage"가 된다 —
+   *    2026-08-01 실사고와 같은 모양).
    */
   | 'teaser_offered'
   | 'teaser_opened'
   | 'teaser_failed'
   | 'teaser_skipped'
+  /**
+   * [ADR-0045] 주인공 리빌 계측 — 위 `teaser_*` 3종을 **이름만 바꿔 이어받는다.**
+   * 계약·근거는 서버 화이트리스트(`_shared/clientFunnelStages.ts`)의 같은 블록 주석.
+   * `reveal_offered`가 분모(편지가 도착), `opened`가 분자(얼굴을 봤다), `failed`는 그
+   * 낙차 중 우리 잘못인 몫(초상 생성 실패).
+   *
+   * ⚠️ 위 `teaser_*` 4종은 **은퇴했지만 지우지 않는다** — 계기판의 과거 구간이 그 키를 읽고,
+   *    캐시된 옛 번들이 아직 쏜다(`pdf_downloaded`와 같은 규율).
+   */
+  | 'reveal_offered'
+  | 'reveal_opened'
+  | 'reveal_failed'
   /**
    * [페이월 위치 결정 2026-08-13] 미리보기까지 갔는데 **결제하지 않고 새 이야기를 시작**했다.
    *

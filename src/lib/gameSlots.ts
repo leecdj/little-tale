@@ -13,7 +13,7 @@
  * 관심사 분리(팔레트=대사 저작 / 슬롯=인터랙션 배치)이고, 팔레트는 4,000줄 파일이라
  * 다른 세션이 저작 중일 때 충돌한다. 나중에 합치고 싶으면 그때 합칠 수 있다(one-way 아님).
  */
-import { PREVIEW_OFFER_AFTER_QUESTION } from "./storyConstants.ts";
+import { CHARACTER_REVEAL_DEADLINE_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams, GameFullBgKey } from "../components/games/gameAssets.ts";
 
@@ -38,7 +38,7 @@ export type GameId = "sparkle" | "dodge" | "lure" | "rhythm" | "echo" | "catch" 
 export type GameSlot = {
   /**
    * 이 질문에 답한 직후 게임이 뜬다.
-   * 금지 구간은 Q4(티저)·Q10(인터스티셜) 둘뿐 — `isSlotAllowedAt` 참조.
+   * 금지 구간은 리빌 턴(Q1~Q2)·Q10(인터스티셜) 둘뿐 — `isSlotAllowedAt` 참조.
    * ⚠️ 초안 주석의 "Q2·Q6·Q8만 유효"는 **미검증 가정이었다**(2026-07-19 정정).
    *    실제 위기 비트는 **Q5·Q7**이고 코드는 이미 둘 다 허용한다.
    *    근거: `companionBeats.ts:9-20`, spec `2026-07-19-game-story-mapping.md` §1
@@ -145,15 +145,20 @@ export function resolveGameSlot(slot: GameSlot, cardIdx: 0 | 1 | null): GameSlot
 }
 
 /**
- * 슬롯을 둘 수 없는 질문.
- * - Q10: 인터스티셜(피날레 풀스크린)과 동시 개방 (`sceneProgress.ts` — completedSceneIndex===5)
- * - Q4: 미리보기 티저 **오퍼 턴** — Q4에 답한 직후 오퍼 카드가 뜨고 Q5가 보류된다
- *   (`PREVIEW_OFFER_AFTER_QUESTION`은 "요청 경계" 번호라 답한 질문 번호로는 -1).
- * 문서 규칙이 아니라 **코드 가드**다 — 24조합을 사람이 저작할 때 조용히 깨지는 걸 막는다.
+ * 이 질문에 답한 직후에 게임을 띄워도 되는가.
+ *
+ * 금지 구간 둘:
+ *  · **리빌 턴**(Q1~Q2) — 편지가 주인공을 데려오는 자리다(ADR-0045). 한 턴에 사건이 둘이면
+ *    아이는 둘 다 흘려보낸다. 리빌은 마감 자리(Q2)까지 언제든 열릴 수 있으므로 구간으로 막는다.
+ *  · **인터스티셜**(Q10) — 장면 전환이 그 자리를 이미 쓴다.
+ *
+ * [ADR-0045] 옛 금지 구간은 Q4(티저 편지)였다. 티저가 사라지면서 그 턴은 풀렸다 —
+ * 다만 저작된 슬롯은 전부 Q5라(`afterQuestion: 5` × 24) 이 변경으로 **실제 배치는 하나도
+ * 움직이지 않는다**. 게임은 몰입 뒤 Q5+에 놓는다는 규율(game-design)이 여전히 1차 게이트다.
  */
 export function isSlotAllowedAt(question: number): boolean {
   if (postAnswerPresentation(question) === "interstitial") return false;
-  if (question === PREVIEW_OFFER_AFTER_QUESTION - 1) return false;
+  if (question <= CHARACTER_REVEAL_DEADLINE_QUESTION) return false;
   return true;
 }
 
@@ -168,7 +173,7 @@ export function isSlotAllowedAt(question: number): boolean {
  * ## 저작 규칙 (T5a 역산 + 비트별 배치 리서치 — spec `2026-07-20-game-8-roster.md` §7)
  * 1. **게임을 비트의 성격에 맞춰 놓는다** — 액션(pop·dodge)은 위기1(Q5)·위기2(Q7),
  *    리듬은 상승(Q6). ⚠️ 게임은 몰입 뒤 Q5+에 놓는다(game-design 스킬). Q2는 너무 이르고,
- *    관찰 게임이 재미없어 폐기됐다. Q8(성공 축하)·Q4(티저)·Q10만 게임 금지.
+ *    관찰 게임이 재미없어 폐기됐다. Q8(성공 축하)·리빌 턴(Q1~Q2)·Q10만 게임 금지.
  * 2. **저작 대사가 이미 그 행동을 말하는 조합**을 고른다. 게임에 맞춰 대사를 고치지 않는다.
  *    → 24조합 실제 장애물 대사 명사 인덱스 + 라이브 슬롯 카피 실증 = 로스터 spec **§8**.
  * 3. 서사는 챗이 전담한다(ADR-0016) — 슬롯은 배치·스킨·변형 파라미터만 가진다.

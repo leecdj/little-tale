@@ -75,7 +75,7 @@ let poolIdx = 0;
  * 대여 시 이전 사용 흔적(핸들러·재생)을 지운다 — 소비처가 자기 핸들러를 다시 단다.
  *
  * 🔴 `playbackRate`도 지운다(2026-08-19). 이 풀은 **네 소비처가 공유**한다 —
- *    챗 버블(`useBubbleSequencer`)·티저 낭독(`teaserNarration`)이 회전 대여로,
+ *    챗 버블(`useBubbleSequencer`)이 회전 대여로,
  *    힌트 음성(`useQuestionAudio`)·부록(`useAppendixAudio`)이 전용 대여(claim)로 쓴다.
  *    챗만 감속(CHAT_PLAYBACK_RATE=0.9)하는데, 그 엘리먼트가 리셋 없이 다음 소비처로
  *    돌아가면 티저·힌트·부록까지 조용히 느려진다. 대여 계약 = "깨끗한 엘리먼트".

@@ -37,10 +37,13 @@ SELECT
     WHEN 'chat_gate_blocked'     THEN '  └ 로그인 벽에 막힘'
     WHEN 'chat_gate_returned'    THEN '  └ 로그인하고 돌아옴'
     WHEN 'chat_q1'               THEN '3. 첫 질문 답함'
-    WHEN 'teaser_offered'        THEN '   [후크] 편지가 도착함 ✉️'
-    WHEN 'teaser_opened'         THEN '   [후크]  └ 그림을 봄'
-    WHEN 'teaser_failed'         THEN '   [후크]  └ 끝내 못 만듦 ⚠️'
-    WHEN 'teaser_skipped'        THEN '   [후크]  └ (폐지) 나중에 볼래'
+    WHEN 'reveal_offered'        THEN '   [사건] 편지가 도착함 ✉️'
+    WHEN 'reveal_opened'         THEN '   [사건]  └ 주인공을 봄'
+    WHEN 'reveal_failed'         THEN '   [사건]  └ 끝내 못 만듦 ⚠️'
+    WHEN 'teaser_offered'        THEN '   [은퇴] (구) 티저 편지 도착'
+    WHEN 'teaser_opened'         THEN '   [은퇴] (구) 티저 그림 봄'
+    WHEN 'teaser_failed'         THEN '   [은퇴] (구) 티저 실패'
+    WHEN 'teaser_skipped'        THEN '   [은퇴] (구) 나중에 볼래'
     WHEN 'chat_q10'              THEN '4. 마지막 질문까지 감'
     WHEN 'preview_reached'       THEN '5. 미리보기 봄'
     WHEN 'paywall_shown'         THEN '6. 결제창 열림'
@@ -63,8 +66,10 @@ ORDER BY
     WHEN 'landing_view' THEN 1 WHEN 'story_start_clicked' THEN 2
     WHEN 'chat_gate_blocked' THEN 3 WHEN 'chat_gate_returned' THEN 4
     WHEN 'chat_q1' THEN 5
-    WHEN 'teaser_offered' THEN 6 WHEN 'teaser_opened' THEN 7
-    WHEN 'teaser_failed' THEN 8 WHEN 'teaser_skipped' THEN 8.5
+    WHEN 'reveal_offered' THEN 6 WHEN 'reveal_opened' THEN 7
+    WHEN 'reveal_failed' THEN 8
+    WHEN 'teaser_offered' THEN 8.1 WHEN 'teaser_opened' THEN 8.2
+    WHEN 'teaser_failed' THEN 8.3 WHEN 'teaser_skipped' THEN 8.4
     WHEN 'chat_q10' THEN 9
     WHEN 'preview_reached' THEN 10 WHEN 'paywall_shown' THEN 11
     WHEN 'account_created' THEN 12 WHEN 'payment_started' THEN 13
@@ -75,11 +80,13 @@ ORDER BY
 
 **읽는 법**: 위에서 아래로 숫자가 **뚝 떨어지는 곳**이 문제 지점입니다. 예를 들어 `5. 미리보기 봄`이 100인데 `6. 결제창 열림`이 5라면, 미리보기를 보고 95명이 그냥 나갔다는 뜻입니다.
 
-**[후크] 읽는 법** (2026-08-04 신설 · **2026-08-05 개정 ADR-0036**): 채팅 중간에 편지가 도착해 그림이 열리는 순간입니다. `도착함`이 분모, `그림을 봄`이 분자예요.
+**[사건] 읽는 법** (**2026-08-29 개정 ADR-0045**): Q1(늦어도 Q2)에 답하면 편지가 도착해 **아이가 만든 주인공**이 열립니다. `도착함`이 분모, `주인공을 봄`이 분자예요.
 
-⚠️ **2026-08-05부터 뜻이 바뀌었습니다.** 전에는 아이가 봉투를 **눌러야** 열려서, 분모와 분자의 차이가 "아무것도 안 하고 떠난 아이"(침묵)였습니다. 이제 편지는 탭 없이 도착해 스스로 열리므로 **그 차이는 곧 생성 실패**입니다 — 그 몫을 `끝내 못 만듦`이 직접 셉니다. 즉 `도착함 − 그림을 봄 ≈ 끝내 못 만듦`이 정상이고, **여기서 크게 벌어지면 계측이 새고 있다는 뜻**(이탈이 아니라 버그)입니다.
+편지는 탭 없이 도착해 스스로 열리므로 **분모와 분자의 차이는 곧 생성 실패**입니다 — 그 몫을 `끝내 못 만듦`이 직접 셉니다. 즉 `도착함 − 주인공을 봄 ≈ 끝내 못 만듦`이 정상이고, **여기서 크게 벌어지면 계측이 새고 있다는 뜻**(이탈이 아니라 버그)입니다.
 
-`나중에 볼래`(`teaser_skipped`)는 **더 이상 발사되지 않습니다.** 화이트리스트에만 남겨 둔 이유는 캐시된 옛 번들이 아직 쏘기 때문이고(빼면 400), 오늘 이후 새로 쌓이는 값은 그 잔재입니다.
+⚠️ **`teaser_*` 4종은 은퇴했습니다**(ADR-0045). 2026-08-29 이전 구간에서만 값이 있고, 그때의 뜻은 **다른 사건**입니다 — Q4에 뜨던 이야기 티저(그림 1장 + 산문 2문장)예요. `reveal_*`와 이어 붙여 한 줄로 읽지 마세요. 목록에 남긴 이유는 캐시된 옛 번들이 아직 쏘기 때문입니다(빼면 400).
+
+⚠️ **`5. 미리보기 봄`의 발화 시점도 바뀌었습니다**(ADR-0045). 전에는 "챗에서 구운 표지가 화면에 세팅된 순간"이었고, 지금은 "책이 그려질 수 있게 된 순간"(본문 페이지 배열 확보)입니다. 표지가 본문 1쪽 그림이 되면서 옛 신호는 **삽화 생성이 끝나야** 왔고, 그대로 두면 그림 전에 나간 아이가 분모에서 빠져 전환율이 실제보다 좋아 보입니다.
 
 ---
 

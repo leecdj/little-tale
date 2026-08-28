@@ -7,25 +7,14 @@ import {
   initialPreviewProgress,
   nextPreviewProgress,
 } from './previewProgress.ts';
-import { readFileSync } from 'node:fs';
 
-test('드리프트 가드 — 파이프라인 onStage 호출이 PREVIEW_STAGE 상수를 쓴다(숫자 하드코딩 0)', () => {
-  // 체크포인트가 두 파일에 따로 적히면 한쪽만 바뀔 때 진행바가 조용히 거짓이 된다.
-  const src = readFileSync(new URL('../pages/StoryStudio.tsx', import.meta.url), 'utf8');
-  const calls = src.match(/onStage\([^)]*\)/g) ?? [];
-  assert.ok(calls.length >= 3, `onStage 호출 3개 이상 기대, 실제 ${calls.length}`);
-  for (const c of calls) {
-    assert.ok(
-      /PREVIEW_STAGE\.(TEXT|IMAGE|DONE)/.test(c),
-      `숫자 하드코딩된 onStage 호출: ${c}`,
-    );
-  }
-  assert.deepEqual(
-    [PREVIEW_STAGE.TEXT, PREVIEW_STAGE.IMAGE, PREVIEW_STAGE.DONE],
-    [45, 55, 95],
-    '상수 값이 바뀌면 previewSegmentCeil 구간 경계 재검토 필요',
-  );
-});
+/**
+ * [ADR-0045] 옛 드리프트 가드(파이프라인 `onStage` 호출이 PREVIEW_STAGE 상수를 쓰는가)는
+ * **대상이 사라져** 삭제했다 — 단계를 보고하던 티저 파이프라인이 폐지됐고, 지금의 유일한
+ * 소비처(리빌 편지)는 `real = 0`만 넘긴다(초상 생성엔 중간 신호가 없다).
+ * 그래서 살아 있는 계약은 맨 아래 "착수 전 40 상한" 하나다 — 신호가 없을 때 절반을
+ * 주장하지 않는 것. 단계 상수는 신호 있는 파이프라인이 돌아올 때를 위해 남긴다.
+ */
 
 test('구간 천장 — 다음 실단계를 앞질러 주장하지 않는다', () => {
   assert.equal(previewSegmentCeil(0), 40); // 첫 실단계(45) 전

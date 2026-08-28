@@ -177,11 +177,6 @@ function resolveAuthorName(
   return fromCustom || fromStored || FALLBACK_AUTHOR_NAME;
 }
 
-function pickPreviewCoverUrl(storyData: { messages?: Array<{ previewImageUrl?: string }> } | null): string | undefined {
-  const fromMsg = storyData?.messages?.find((m) => typeof m.previewImageUrl === "string" && m.previewImageUrl.length > 10);
-  return fromMsg?.previewImageUrl;
-}
-
 const IMAGE_GEN_CONCURRENCY = 5; // 페이지 이미지 병렬 생성 수 (Gemini rate limit 안에서 속도↑)
 /** 첫 시도 실패 후 최대 재시도 횟수(총 시도 = 1 + 이 값). Gemini 503 과부하 대비 여유 */
 const IMAGE_GEN_MAX_RETRIES = 3;
@@ -280,7 +275,7 @@ const PreviewStory = () => {
   const barJumpSettleRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isMountedRef = useRef(true);
   /**
-   * [지연 SLI 2026-08-15] 이 화면에 들어온 시각. 표지가 실제로 뜬 시점(`preview_reached`)까지의
+   * [지연 SLI 2026-08-15] 이 화면에 들어온 시각. 책이 그려질 수 있게 된 시점(`preview_reached`)까지의
    * 간격이 **아이가 자기 그림을 보기까지 기다린 시간**이고, 그게 결제 앞 구간의 체감 전부다.
    *
    * `useRef(perfNow())`인 이유: 마운트 시점에 한 번만 굳는다. state로 두면 리렌더마다 갱신돼
@@ -407,34 +402,28 @@ const PreviewStory = () => {
   const [authorName, setAuthorName] = useState(
     devPopupKey || devStateKey ? DEV_POPUP_SAMPLE.authorName : FALLBACK_AUTHOR_NAME,
   );
-  // dev 검수 상태는 표지도 채운다 — 비워 두면 스트립 첫 칸이 "표지가 아직 안 그려졌다"로 읽혀
-  // 실제와 다른 인상을 준다(표지는 본문보다 먼저 굽는다).
-  const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(
-    () => (devStateKey ? DEV_POPUP_SAMPLE.teaserImageUrl : undefined),
-  );
   /**
-   * 🔴 표지의 **단일 출처** — 아이가 미리보기에서 본 그 그림(챗 Q4 티저).
+   * [ADR-0045] dev 검수 상태에서도 **표지를 미리 채우지 않는다.**
+   * 옛 주석은 "표지는 본문보다 먼저 굽는다"였는데 그 전제가 사라졌다 — 표지는 본문 1쪽
+   * 그림이다. 여기서 씨앗을 심으면 dev 화면만 실제와 다른 순서를 보여주고, 정작 검수해야 할
+   * "1쪽이 준비되면 표지가 채워지는가"를 못 본다. 아래 effect가 실경로 그대로 채운다.
+   */
+  const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(undefined);
+  /**
+   * 🔴 표지의 **단일 출처** — 본문 1쪽 그림 (ADR-0045 결정 1-A).
    *
    * ## 왜 함수 하나로 모으나 (편집장 지시 2026-08-13)
-   * 표지를 쓰는 자리가 셋인데(결제 직전 백업 · 결제 후 sync · 완성 저장) 셋 다
-   * **1페이지 삽화 우선**이었다. 그래서 결제 버튼을 누르는 순간 표지가 티저에서
-   * 본문 첫 장 그림으로 **바뀌었다**(실측: 미결제 row의 cover가 결제 시도 시각에
-   * page-1 URL로 교체됨). 아이가 "내 책 표지"로 본 그림과 산 책의 표지가 다른 그림이다.
+   * 표지를 쓰는 자리가 셋이다(결제 직전 백업 · 결제 후 sync · 완성 저장). 세 자리에 같은
+   * 규칙을 복붙하면 한 곳이 어긋나 **아이가 본 표지와 산 책의 표지가 달라진다** — 실제로
+   * 2026-08-13에 그 사고가 있었다(결제 버튼을 누르는 순간 표지가 바뀌었다). 여기서만 정한다.
    *
-   * 표지는 아이가 본 것이어야 한다 — 티저가 있으면 티저다. 1페이지 삽화는 티저가
-   * 끝내 안 만들어진 책(생성 실패)을 위한 폴백으로만 남긴다. 세 자리에 같은 우선순위를
-   * 복붙하면 다음에 또 한 곳이 어긋나므로 여기 한 곳에서만 정한다.
+   * [ADR-0045] 옛 규칙은 "챗 Q4 티저가 있으면 그것, 없으면 1쪽"이었다. 티저가 폐지되면서
+   * 우선순위가 사라지고 **1쪽 하나**만 남았다. 그래서 세 자리가 어긋날 여지도 함께 사라진다.
    *
-   * ⚠️ `http`만 통과시킨다 — 업로드 실패 폴백(`data:`)이 row에 실리면 행이 폭증한다.
+   * ⚠️ `http`만 통과시킨다 — 생성 직후 dataURL이 row에 실리면 행이 폭증한다.
    */
-  const coverUrlForPersist = (pageOneImageUrl?: string | null): string | null => {
-    const isHttp = (v: unknown): v is string => typeof v === "string" && v.startsWith("http");
-    const teaser = typeof sessionStorage !== "undefined"
-      ? sessionStorage.getItem("previewCoverImageUrl")
-      : null;
-    if (isHttp(teaser)) return teaser;
-    return isHttp(pageOneImageUrl) ? pageOneImageUrl : null;
-  };
+  const coverUrlForPersist = (pageOneImageUrl?: string | null): string | null =>
+    typeof pageOneImageUrl === "string" && pageOneImageUrl.startsWith("http") ? pageOneImageUrl : null;
   const [storyPages, setStoryPages] = useState<StoryPageRow[]>(
     () => (devStateKey ? devPreviewPages(devDoneImages, STORYBOOK_PAGE_COUNT) : []),
   );
@@ -871,7 +860,6 @@ const PreviewStory = () => {
     const storedStorybook = sessionStorage.getItem('generatedStorybook');
     const storedCharacter = sessionStorage.getItem('selectedCharacter');
     const storedStoryData = sessionStorage.getItem('storyCreationData');
-    const storedCover = sessionStorage.getItem('previewCoverImageUrl');
 
     let parsedStoryData: StoryCreationData | null = null;
     let parsedCharacter: { name?: string; authorName?: string } | null = null;
@@ -903,10 +891,8 @@ const PreviewStory = () => {
 
     setAuthorName(resolveAuthorName(parsedCharacter, parsedStoryData));
 
-    const coverFromSession =
-      (typeof storedCover === "string" && storedCover.length > 10 ? storedCover : undefined) ??
-      pickPreviewCoverUrl(parsedStoryData as { messages?: Array<{ previewImageUrl?: string }> } | null);
-    if (coverFromSession) setCoverImageUrl(coverFromSession);
+    // [ADR-0045] 세션에서 표지를 읽던 자리 — 챗이 표지를 굽지 않으므로 읽을 것이 없다.
+    //   표지는 본문 1쪽 그림이 준비되면 아래 effect가 채운다.
     
     // [진단 2026-07-14] 1,2페이지 이미지 자동생성 미작동 리포트 — 어느 분기가 타는지부터 확인
     console.info("[preview-img-diag] mount branch check", {
@@ -1150,12 +1136,33 @@ const PreviewStory = () => {
    * 호출부마다 심으면 한쪽을 빠뜨리거나 중복으로 센다. 상태를 보는 쪽에 한 번만 둔다.
    * 기존 `preview_cover_requested`(요청)와 달리 이건 **도달**이라 페이월 앞의 진짜 분모다.
    */
+  /**
+   * [ADR-0045] 표지 = **본문 1쪽 그림**. 챗이 표지를 굽지 않으므로 여기서 잇는다.
+   *
+   * 1쪽 삽화가 준비되는 순간 표지가 채워진다. 그 전까지 `CoverPage`는 제목·저자만 있는
+   * 글자 표지로 서 있다 — 빈 액자가 아니라 **완성된 다른 얼굴**이라 기다림이 결손으로 안 읽힌다.
+   * 한 번 정해지면 바꾸지 않는다(재생성으로 URL이 바뀌어도 아이가 본 표지를 유지).
+   */
   useEffect(() => {
-    if (!coverImageUrl) return;
+    if (coverImageUrl) return;
+    const pageOne = storyPages.find((pg) => pg.number === 1)?.imageUrl;
+    if (typeof pageOne === "string" && pageOne.length > 10) setCoverImageUrl(pageOne);
+  }, [storyPages, coverImageUrl]);
+
+  /**
+   * [ADR-0045] 미리보기 **도달** 계측 — 표지가 아니라 **책이 그려질 수 있게 된 시점**에 센다.
+   *
+   * 왜 옮겼나: 종전엔 `coverImageUrl`이 신호였고, 그때 표지는 챗에서 미리 구워 세션에 있었으므로
+   * 사실상 화면 진입과 같은 순간이었다. 표지가 1쪽 그림이 된 뒤로 그 신호는 **삽화 생성이
+   * 끝나야** 오므로, 그대로 두면 그림이 뜨기 전에 나간 아이가 분모에서 통째로 빠진다
+   * (페이월 앞 분모가 조용히 줄어든다 = 전환율이 실제보다 좋아 보인다).
+   */
+  useEffect(() => {
+    if (storyPages.length === 0) return;
     trackFunnel("preview_reached");
     /**
      * [지연 SLI 2026-08-15] 도달 **여부**만 세던 자리에서 도달 **시간**도 함께 센다.
-     * 같은 조건·같은 effect에 두는 이유는 위 주석과 같다 — 표지는 두 경로로 오므로
+     * 같은 조건·같은 effect에 두는 이유는 위 주석과 같다 — 책은 두 경로로 오므로
      * (DB 복원 / 세션) 호출부마다 심으면 한쪽을 빠뜨리거나 중복으로 센다.
      */
     trackLatency("preview", screenEnteredAtRef.current);
@@ -1166,7 +1173,11 @@ const PreviewStory = () => {
      * 소비처: `clearPerStorySession` → `new_chat_after_preview`(미리보기만 보고 새 챗으로 간 세션).
      */
     try { sessionStorage.setItem("previewReached", "1"); } catch { /* 계측은 본 흐름을 죽이지 않는다 */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 첫 도달 1회만(trackFunnel이 세션 1회 가드)
+  }, [storyPages.length]);
 
+  useEffect(() => {
+    if (!coverImageUrl) return;
     /**
      * 🔴 [2026-08-13] 지금 화면에 뜬 이 표지를 **책 row에 남긴다.**
      *
@@ -1175,17 +1186,18 @@ const PreviewStory = () => {
      * (제목·저자만 있는 글자 표지로 떨어진다 — `CoverPage`의 삽화 없는 분기).
      *
      * ## 왜 (DB 실측 2026-08-13: 미결제 진행중 8행 전부 `cover_image_url IS NULL`)
-     * 티저 표지는 챗 Q4에서 만들어 Storage에 올리지만(`uploadPreviewCover`), 그 **URL은
-     * sessionStorage(`previewCoverImageUrl`)에만** 적혔다(`StoryStudio.ensurePreviewSample`).
      * `stories.cover_image_url`에 쓰는 코드는 셋 다 **결제 시점**이다 —
      * `backupPagesBeforeCheckout`(결제 직전) · `syncPagesToDb`(결제 후) · `completeStory`.
-     * 그런데 책장에서 여는 `/preview/:id` 경로는 표지를 **DB 컬럼에서만** 읽고, 세션 폴백이
-     * 있는 아래 분기까지 내려오지 않는다(그 앞에서 return). ⇒ 결제 전 재열람 = 표지 영구 부재.
+     * 그래서 결제 전에 나간 책은 컬럼이 빈 채로 남고, 책장에서 여는 `/preview/:id` 경로는
+     * 표지를 **DB 컬럼에서만** 읽는다 ⇒ 결제 전 재열람 = 표지 영구 부재.
      * 파일은 Storage에 멀쩡히 남아 있으니 **잃어버린 것은 그림이 아니라 주소**다(고아 객체).
      *
+     * [ADR-0045] 표지가 1쪽 그림이 된 뒤로 이 백필이 **더 중요해졌다** — 옛 티저 표지는
+     * 세션에 폴백 키가 하나 더 있었지만, 이제 이 컬럼이 유일한 기록이다.
+     *
      * ## 왜 여기인가
-     * 표지는 두 경로로 온다(DB 복원 / 세션). 이 effect가 이미 그 둘이 합류하는 **유일한 지점**이라
-     * (위 계측이 같은 이유로 여기 있다) 호출부에 흩어 놓으면 한쪽을 빠뜨린다.
+     * 표지는 두 경로로 온다(DB 복원 / 1쪽 삽화). 이 effect가 그 둘이 합류하는 **유일한 지점**이라
+     * 호출부에 흩어 놓으면 한쪽을 빠뜨린다.
      *
      * ## 안전
      * - `.is('cover_image_url', null)`로 **비어 있을 때만** 채운다. DB에서 복원된 경우 0행 매칭

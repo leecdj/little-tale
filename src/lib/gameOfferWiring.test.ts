@@ -32,11 +32,12 @@ test("[0042] 카드 탭은 게임을 직접 띄우지 않는다 — setGameSlot�
 
 test("[0042] 보류 훅은 편지 보류 다음·Q6 fetch 앞에 있다 — 게임 중 story-questions 0회", () => {
   const fn = studio.slice(studio.indexOf("const handleSendMessage = async"));
-  const iPreview = fn.indexOf("nextQuestion === PREVIEW_OFFER_AFTER_QUESTION && !hasShownPreviewSample");
+  // [ADR-0045] 편지 보류 훅의 조건이 바뀌었다(Q4 상수 → 리빌 due 판정). 순서 계약은 그대로다.
+  const iPreview = fn.indexOf("!hasShownCharacterReveal && revealDue");
   const iGame = fn.indexOf('block: "game-offer"');
   const iFetch = fn.indexOf("functions/v1/story-questions");
-  assert.ok(iPreview > 0, "편지 보류 훅을 찾지 못했다");
-  assert.ok(iGame > iPreview, "게임 보류 훅이 편지 보류보다 앞이다(또는 없다)");
+  assert.ok(iPreview > 0, "리빌 보류 훅을 찾지 못했다");
+  assert.ok(iGame > iPreview, "게임 보류 훅이 리빌 보류보다 앞이다(또는 없다)");
   assert.ok(iFetch > iGame, "게임 보류 훅이 story-questions fetch 뒤에 있다 — Q6가 게임 중에 도착한다");
   const hook = fn.slice(iPreview, iFetch);
   assert.match(hook, /heldQuestionRef\.current = \{ question: nextQuestion, ctx: previousAnswers \}/, "보류 ref를 안 세운다");

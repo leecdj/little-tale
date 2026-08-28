@@ -124,7 +124,7 @@ test("(오퍼-1) 오퍼 카피를 낭독한다 — 직전 턴 버블이 남아 �
     readAloud: true,
     companionOn: true,
     sayBubblesActive: true, // 티저 삽입 직후 — 직전 턴 버블 배열이 남아 있다(낭독은 끝난 상태)
-    lastMessage: { text: copy, block: "preview-offer" },
+    lastMessage: { text: copy, block: "character-reveal" },
     lastSpoken: "",
   });
   // sayBubblesActive 게이트에 걸리면 안 된다 — 폴백 effect는 messages 변경 시에만 돌아
@@ -138,7 +138,7 @@ test("(오퍼-2) 오퍼는 sayBubbles 잔존 여부와 무관하게 낭독 → t
       readAloud: true,
       companionOn: true,
       sayBubblesActive,
-      lastMessage: { text: "편지로 보낼게!", block: "preview-offer" },
+      lastMessage: { text: "편지로 보낼게!", block: "character-reveal" },
       lastSpoken: "",
     });
     assert.equal(out, "편지로 보낼게!", String(sayBubblesActive));
@@ -151,7 +151,7 @@ test("(오퍼-3) 오퍼가 마지막이면 발화는 오퍼 자신뿐 — 앞 �
   const msgs = [
     { isAI: true, text: "Q4 질문" },
     { isAI: false, text: "아이 답" },
-    { isAI: true, text: "오퍼", block: "preview-offer" },
+    { isAI: true, text: "오퍼", block: "character-reveal" },
   ];
   const candidate = lastSpeechCandidate(msgs);
   assert.equal(candidate?.text, "오퍼"); // 앞 질문(Q4)이 아니라 오퍼에서 멈춘다
@@ -174,7 +174,7 @@ test("(오퍼-4) dedupe: 진행률 패치가 messages를 다시 바꿔도 같은
     readAloud: true,
     companionOn: true,
     sayBubblesActive: false,
-    lastMessage: { text: "편지로 보낼게!", block: "preview-offer" },
+    lastMessage: { text: "편지로 보낼게!", block: "character-reveal" },
     lastSpoken: "편지로 보낼게!",
   });
   assert.equal(out, null);
@@ -185,7 +185,7 @@ test("(S16-c) 불변식 유지: 오퍼라도 sayBubbles 보유면 재발화 금�
     readAloud: true,
     companionOn: true,
     sayBubblesActive: false,
-    lastMessage: { text: "오퍼", block: "preview-offer", sayBubbles: ["b1"] },
+    lastMessage: { text: "오퍼", block: "character-reveal", sayBubbles: ["b1"] },
     lastSpoken: "",
   });
   assert.equal(out, null);
@@ -209,7 +209,7 @@ test("(S16-e) readAloud OFF면 오퍼도 무음", () => {
     readAloud: false,
     companionOn: true,
     sayBubblesActive: false,
-    lastMessage: { text: "오퍼", block: "preview-offer" },
+    lastMessage: { text: "오퍼", block: "character-reveal" },
     lastSpoken: "",
   });
   assert.equal(out, null);
@@ -221,7 +221,7 @@ test("(S16-f) 후보: 마지막이 오퍼면 오퍼 반환(발화용이 아니�
   const msgs = [
     { isAI: true, text: "Q4" },
     { isAI: false, text: "답" },
-    { isAI: true, text: "오퍼", block: "preview-offer" },
+    { isAI: true, text: "오퍼", block: "character-reveal" },
   ];
   assert.equal(lastSpeechCandidate(msgs)?.text, "오퍼");
 });
@@ -244,7 +244,7 @@ test("(S16-i) OFF(비companion) 경로에서도 오퍼 낭독 — companion 게�
     readAloud: true,
     companionOn: false,
     sayBubblesActive: false,
-    lastMessage: { text: "편지로 보낼게!", block: "preview-offer" },
+    lastMessage: { text: "편지로 보낼게!", block: "character-reveal" },
     lastSpoken: "",
   });
   assert.equal(out, "편지로 보낼게!");

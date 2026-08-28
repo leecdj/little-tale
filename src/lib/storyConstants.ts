@@ -35,25 +35,30 @@ export const TOTAL_BOOK_PAGES = STORYBOOK_PAGE_COUNT + APPENDIX_PAGE_COUNT;
 
 /**
  * ⚠️ Model C(Phase 3A~): 질문은 전부 무료 — 이 상수는 **질문 결제게이트로 미사용**.
- *    결제는 PreviewStory(미리보기 후)에서. 아래 PREVIEW_* 두 경계만 유효.
+ *    결제는 PreviewStory(미리보기 후)에서.
  *    (구 의미: 무료 질문 한도. 호환 위해 상수/가드는 보존.)
  */
 export const FREE_QUESTION_LIMIT = 5;
 
 /**
- * 티저 **내용/프리페치 경계**: Q3에 답한 직후(=Q4 요청 시점) Q1~Q3 답변으로 생성을 착수한다.
- * 티저 내용은 항상 앞 3개 답변(`previewSampleKey`)이므로 이보다 이른 착수는 불가능하다.
+ * [ADR-0045] 주인공 리빌을 **시도하는 첫 자리** — Q1에 답한 직후.
+ *
+ * 초상은 챗에 들어오는 즉시 백그라운드로 굽는다(`StoryStudio` 진입 effect). Q1을 읽고 답하는
+ * 시간이 그 생성을 흡수하면 여기서 곧장 열린다 — 아이가 기다리는 화면을 한 번도 안 본다.
  */
-export const PREVIEW_AFTER_QUESTION = FREE_QUESTION_LIMIT - 1;
+export const CHARACTER_REVEAL_AFTER_QUESTION = 1;
 
 /**
- * 티저 **오퍼 표시 경계**: Q4에 답한 직후(=Q5 요청 시점) 오퍼 카드를 띄우고 Q5를 보류한다.
- * 프리페치(위)와 한 턴 벌린 이유 — 아이가 Q4를 읽고 답하는 시간이 생성(~18-23초)을 흡수해
- * 오퍼 탭 시 즉시 공개된다. 같은 턴에 띄우면 흡수 시간이 "카드 읽는 몇 초"뿐이라 진행바를 그대로 본다.
- * (설계: docs/superpowers/specs/2026-07-22-preview-teaser-timing-and-scenespec-design.md §1)
- * ⚠️ 이 턴(Q4에 답한 직후)은 `gameSlots.isSlotAllowedAt`가 게임 금지 구간으로 보호한다.
+ * [ADR-0045] 리빌 **마감 자리** — Q2에 답한 직후에는 준비 여부와 무관하게 편지를 띄운다.
+ *
+ * 초상이 아직이면 편지가 '그리는 중' 빛으로 기다린다(결정 3-A). 마감을 두는 이유는 리빌이
+ * "언제 올지 모르는 것"이 되지 않게 하기 위함이다 — 준비되는 첫 턴에 띄우면 Q5 게임 제안
+ * (ADR-0042)과 자리 다툼이 생긴다.
+ *
+ * ⚠️ 이 값을 올리면 `gameSlots.isSlotAllowedAt`의 금지 구간도 함께 넓어진다 — 리빌이 쓰는
+ *    턴에 게임이 겹치면 한 턴에 두 사건이 된다.
  */
-export const PREVIEW_OFFER_AFTER_QUESTION = PREVIEW_AFTER_QUESTION + 1;
+export const CHARACTER_REVEAL_DEADLINE_QUESTION = 2;
 
 /**
  * Model C: 무료로 일러스트를 노출하는 본문 페이지 수 (표지 = 1페이지 이미지 겸용).

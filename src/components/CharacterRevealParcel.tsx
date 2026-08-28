@@ -1,48 +1,53 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { GameGlyph } from "@/components/GameGlyph";
-import { ANNOUNCE_MS } from "@/lib/previewLetterTiming";
+import { ANNOUNCE_MS } from "@/lib/revealLetterTiming";
 
 /**
- * PreviewOfferParcel — 미리보기 오퍼의 "반딧불 봉투" (편집장 결정 1-E · 3-A · 4-B, 2026-08-04)
+ * CharacterRevealParcel — 주인공을 데려오는 "반딧불 봉투" (ADR-0045)
+ *
+ * 옛 이름은 `PreviewOfferParcel`이고, 나르던 것은 이야기 티저(그림 1장 + 산문 2문장)였다.
+ * 나르는 것만 **주인공 초상**으로 바뀌었다 — 봉투·빛·열림의 문법은 그대로다. 아래 주석의
+ * 결정들(1-C·1-E·3-A·3-B·4-B, ADR-0037)은 그 문법에 대한 것이라 여전히 유효하다.
  *
  * ## 왜 말풍선이 아닌가
  * 이 카드는 AI 말풍선과 **같은 크롬**(아바타·이름표·꼬리)으로 떴다. 아이 눈에는 질문 하나가 더
- * 온 것과 구별되지 않아, 무료→유료 퍼널의 첫 후크가 "이야기가 멈추고 뭘 시키는 자리"로 읽혔다.
+ * 온 것과 구별되지 않아, 이 사건이 "이야기가 멈추고 뭘 시키는 자리"로 읽혔다.
  * 그래서 챗의 문법을 통째로 버린다 — 아바타 없음, 꼬리 없음, 좌측 정렬 없음, 중앙 오브젝트.
  *
  * ## 두 단계가 하나의 사물이다 (결정 1-C · 3-B, 2026-08-05)
  *  - `generating` 편지가 **날아와 앉고**, 봉인이 숨쉬며(아직 안 열렸다), 봉투가 점점 밝아진다.
  *                 밝기가 곧 진행률(3-A) — 빛의 세기는 `--parcel-lit`(0~1)로 CSS가 보간한다.
- *  - `done`       봉투가 부풀며 금빛으로 사라지고, 같은 자리에서 그림이 올라온다.
+ *  - `done`       봉투가 부풀며 금빛으로 사라지고, 같은 자리에서 **주인공이 그려지듯 올라온다**
+ *                 (`ww-portrait-draw` — 위에서 아래로 훑으며 흐릿→또렷).
  *
- * ## 왜 `choice`가 사라졌나 (결정 1-C, 2026-08-05)
- * "눌러서 열어봐"(1-E)와 "나중에 볼래"(4-B)는 **아이가 탭해야만 그림을 본다**는 뜻이었다.
- * 그림은 어차피 Q3 답 직후부터 구워지고 있고(표지로 쓰인다) 탭이 아끼는 원가는 0인데,
- * 탭하지 않은 아이는 이 제품이 파는 것을 **한 번도 못 보고** 결제 화면까지 간다.
- * 그래서 봉투는 부르지 않아도 온다 — 탭 의식 대신 **도착 연출**이 그 사건을 맡는다.
+ * ## 왜 탭이 없나 (결정 1-C, 2026-08-05 · ADR-0045 결정 2)
+ * "눌러서 열어봐"와 "나중에 볼래"는 **아이가 탭해야만 본다**는 뜻이었다. 초상은 어차피 챗에
+ * 들어온 순간부터 구워지고 있고 탭이 아끼는 원가는 0인데, 탭하지 않은 아이는 자기가 만든
+ * 주인공을 **한 번도 못 보고** 이야기를 끝낸다. 그래서 봉투는 부르지 않아도 온다 —
+ * 탭 의식 대신 **도착 연출**이 그 사건을 맡는다. 문구 낭독이 그 앞에서 아이를 부른다.
  *
- * ## 왜 진행 버튼("계속 이야기하기")이 사라졌나 (ADR-0037, 2026-08-05)
- * 같은 논리의 마지막 한 걸음이다. 편지를 열라고도 안 시키면서 **닫으라고는 시키고 있었다** —
- * 그림을 다 본 아이가 다음으로 가려면 어른 말이 적힌 버튼을 눌러야 했다. 이제 카드는 끝을
- * 스스로 안다: 산문 낭독이 끝나면(소리가 없으면 읽을 만큼 지나면) `StoryStudio`가 다음 질문을
- * 배달한다. 2026-07-11에 자동 진행을 지웠던 이유는 "감상 시간 0초"였는데, 그 결함은 **즉시**
- * 넘어간 것이지 자동이라서가 아니었다 — 그래서 이번엔 "다 본 시점"이 신호다.
- * 되살리려면 그 ADR을 supersede할 것. 시간 계약 = `lib/previewLetterTiming.ts`.
+ * ## 왜 진행 버튼("계속 이야기하기")이 없나 (ADR-0037)
+ * 같은 논리의 마지막 한 걸음이다. 편지를 열라고도 안 시키면서 **닫으라고는 시키고 있었다**.
+ * 이제 카드는 끝을 스스로 안다: 얼굴을 보는 시간이 지나면 `StoryStudio`가 다음 질문을 배달한다
+ * (`revealAdvance`). 2026-07-11에 자동 진행을 지웠던 이유는 "감상 시간 0초"였는데, 그 결함은
+ * **즉시** 넘어간 것이지 자동이라서가 아니었다. 시간 계약 = `lib/revealLetterTiming.ts`.
  *
  * ⚠️ 빛만으로 진행률을 말하지 않는다 — `generating`은 `role="progressbar"`와 텍스트 라벨을
  *    함께 들고 있다. 저시력·스크린리더 사용자에게 "얼마나 됐는지"가 색으로만 남으면 안 된다.
  */
 
-export type PreviewOfferPhase = "generating" | "done";
+export type CharacterRevealPhase = "generating" | "done";
 
-export interface PreviewOfferParcelProps {
-  /** 개인화된 도착 문구(Q4 조력자 반영). done에서는 빈 문자열로 비워진다. */
+export interface CharacterRevealParcelProps {
+  /** 도착 문구(`CHARACTER_REVEAL_TEXT`). done에서는 빈 문자열로 비워진다. */
   text: string;
-  phase: PreviewOfferPhase;
-  previewProgress?: number;
-  previewProgressLabel?: string;
-  previewImageUrl?: string;
-  previewStoryText?: string;
+  phase: CharacterRevealPhase;
+  revealProgress?: number;
+  revealProgressLabel?: string;
+  /** 주인공 초상 URL. done인데 비어 있으면 카드는 문구만 남는다(빈 액자 금지). */
+  portraitUrl?: string;
+  /** 초상 아래 이름표 — 아이가 지은 **캐릭터** 이름이다(아이 이름 아님 · ADR-0043). */
+  characterName?: string;
 }
 
 /** 반딧불 3마리 — 개수가 늘면 "가끔 하나 떠오름"이 "입자 효과"가 된다(과자극 경계, S10과 같은 규율). */
@@ -64,7 +69,7 @@ const OPEN_MS = 520;
 /**
  * 편지 폭 — 모바일은 화면의 62%(≈240px), 데스크톱은 300px(편집장 결정 3-A, 2026-08-05).
  *
- * ⚠️ 상한을 그림(24rem=384px)보다 **작게** 유지한다. 같아지면 편지가 열려도 크기가 안 변해
+ * ⚠️ 상한을 초상(20rem=320px)보다 **작게** 유지한다. 같아지면 편지가 열려도 크기가 안 변해
  * 개봉이 "더 커지는 사건"이 아니라 단순 교체로 읽힌다(360px 안이 이 이유로 밀렸다).
  * 대기와 개봉 오버레이가 **같은 값**을 써야 봉투가 제자리에서 부푼다 — 그래서 상수다.
  */
@@ -142,14 +147,14 @@ const Parcel = ({ lit, breathing }: { lit: number; breathing: boolean }) => (
   </span>
 );
 
-export const PreviewOfferParcel = ({
+export const CharacterRevealParcel = ({
   text,
   phase,
-  previewProgress = 0,
-  previewProgressLabel,
-  previewImageUrl,
-  previewStoryText,
-}: PreviewOfferParcelProps) => {
+  revealProgress = 0,
+  revealProgressLabel,
+  portraitUrl,
+  characterName,
+}: CharacterRevealParcelProps) => {
   /**
    * 열리는 연출은 **기다림을 본 아이에게만** 보여준다. 복원(새로고침·책장 이어하기)으로 이미
    * done인 카드가 다시 마운트될 때 봉투가 한 번 더 터지면, 아이는 오지도 않은 편지가 열리는 걸
@@ -191,31 +196,32 @@ export const PreviewOfferParcel = ({
           <div
             className={`ww-parcel-arrive ${LETTER_W}`}
             role="progressbar"
-            aria-valuenow={Math.round(previewProgress)}
+            aria-valuenow={Math.round(revealProgress)}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="그림 만드는 중"
+            aria-label="주인공 그리는 중"
           >
             {/* 빛의 세기가 곧 진행률(3-A). 바닥값 0.2 — 0에서 시작하면 "꺼진 것"으로 보인다.
                 봉인은 대기 내내 숨쉰다(3-B) — 봉인된 채로 도착했으므로 "아직"이 사실이다. */}
-            <Parcel lit={0.2 + 0.8 * Math.min(1, Math.max(0, previewProgress / 100))} breathing />
+            <Parcel lit={0.2 + 0.8 * Math.min(1, Math.max(0, revealProgress / 100))} breathing />
           </div>
           <p className="text-sm font-medium text-muted-foreground">
-            {previewProgressLabel ?? "점점 밝아지고 있어…"}
+            {revealProgressLabel ?? "점점 밝아지고 있어…"}
           </p>
         </>
       )}
 
-      {phase === "done" && previewImageUrl && (
-        <div className="flex w-full max-w-[24rem] flex-col gap-3">
-          {/* [감사 P0-1] 그림 공개 = 이 제품이 파는 것의 첫 등장. 팝인 + 빛 스윕 1회로 "짜잔".
-              스윕은 1회만(무한 반복은 그림 읽기를 방해한다), reduced-motion에선 숨긴다. */}
+      {phase === "done" && portraitUrl && (
+        <div className="flex w-[76%] max-w-[20rem] flex-col gap-3">
+          {/* 초상 공개 = 아이가 만든 것의 첫 등장. 그려지듯 훑고(ww-portrait-draw) 빛이 한 번
+              지나간다(reveal-sweep). 둘 다 1회 — 무한 반복은 얼굴 보기를 방해한다.
+              ⚠️ 초상 비율은 3:4로 고정한다(생성 비율과 같다). object-cover로 늘리면 얼굴이 잘린다. */}
           <div className="relative">
             <figure className="animate-pop relative w-full overflow-hidden rounded-2xl">
               <img
-                src={previewImageUrl}
-                alt="이야기 미리보기 삽화"
-                className="block aspect-square w-full rounded-2xl border border-gold/50 object-cover shadow-lg"
+                src={portraitUrl}
+                alt={characterName ? `${characterName}의 모습` : "주인공 모습"}
+                className="ww-portrait-draw block aspect-[3/4] w-full rounded-2xl border border-gold/50 object-cover shadow-lg"
                 decoding="async"
               />
               <span
@@ -223,8 +229,8 @@ export const PreviewOfferParcel = ({
                 className="animate-reveal-sweep pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/55 to-transparent motion-reduce:hidden"
               />
             </figure>
-            {/* 봉투 → 그림. 같은 자리에서 봉투가 부풀며 사라져 "편지가 그림이 됐다"로 읽힌다.
-                absolute라 레이아웃을 밀지 않는다(그림 높이는 이미 확정돼 있다). */}
+            {/* 봉투 → 얼굴. 같은 자리에서 봉투가 부풀며 사라져 "편지가 주인공이 됐다"로 읽힌다.
+                absolute라 레이아웃을 밀지 않는다(초상 높이는 이미 확정돼 있다). */}
             {opening && (
               <span
                 aria-hidden
@@ -236,14 +242,11 @@ export const PreviewOfferParcel = ({
               </span>
             )}
           </div>
-          {previewStoryText ? (
-            /* [결정 2-B 2026-08-05] 하얀 패널을 뺀다 — 판을 깔면 글자가 아니라 **판**이 보이고,
-               그림 바로 아래에 또 하나의 사각형이 생겨 시선이 둘로 갈렸다(편집장 실사용 지적).
-               배경 없이 글자 자체로 도드라지게 한다: 굵기 + 종이색 밑빛 + 옅은 그림자
-               (그림책 표지 글자의 문법). 규칙은 `.ww-teaser-line` 한 곳에 있다. */
-            /* [2026-08-07 편집장] 크기만 +30%(17→22px·18→23px) — 폰트·굵기·행간·색·그림자 유지. */
+          {characterName ? (
+            /* 이름표 — 얼굴만으로는 "이 아이가 누구인지"가 안 붙는다. 판을 깔지 않고 글자
+               자체로 도드라지게 한다(옛 티저 산문과 같은 규율 `.ww-teaser-line`). */
             <p className="ww-teaser-line break-keep text-center text-[22px] font-bold leading-relaxed text-foreground sm:text-[23px]">
-              {previewStoryText}
+              {characterName}
             </p>
           ) : null}
           {/* [ADR-0037] 여기에 있던 진행 버튼이 사라졌다 — 사유는 파일 머리 주석. */}
