@@ -7,6 +7,7 @@ import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { PreviewOfferParcel } from "@/components/PreviewOfferParcel";
+import { GameOfferButtons } from "@/components/studio/GameOfferButtons";
 import { Button } from "@/components/ui/button";
 import { AVATAR_SIZE } from "@/components/ui/AvatarPortrait";
 import { BRAND_FACE_URL } from "@/components/ui/BrandFace";
@@ -43,14 +44,20 @@ interface StudioChatLogProps {
   containerRef: RefObject<HTMLDivElement>;
   /** [T5] Q1 생성 실패 버블의 "응, 다시!" — 없으면 버튼을 안 그린다(중간 턴 실패엔 카드가 복원되므로 불필요) */
   onRetryFirstQuestion?: () => void;
-  /** [ADR-0037] 티저 뒤 다음 질문 배달 실패의 "응, 다시!" — 진행 버튼이 사라진 자리의 유일한 탈출구 */
-  onRetryPreviewAdvance?: () => void;
+  /** [ADR-0037·0042] 보류된 다음 질문(편지 뒤·게임 뒤) 배달 실패의 "응, 다시!" — 진행 버튼이 사라진 자리의 유일한 탈출구 */
+  onRetryHeldQuestion?: () => void;
+  /** [ADR-0042] 게임 제안 버튼 게이트 = choicesReady(낭독 끝·읽기시간·상한). 카드와 같은 신호 */
+  gameOfferReady?: boolean;
+  /** [ADR-0042] 이미 골랐나 — 둘 다 disabled */
+  gameOfferDecided?: boolean;
+  onGameOfferPlay?: (offer: { question: number; cardIdx: 0 | 1 | null }) => void;
+  onGameOfferDecline?: () => void;
 }
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
     isLoading, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onRetryFirstQuestion,
-    onRetryPreviewAdvance } = props;
+    onRetryHeldQuestion, gameOfferReady = false, gameOfferDecided = false, onGameOfferPlay, onGameOfferDecline } = props;
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
@@ -87,6 +94,17 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           const aiDisplayName = character?.name || "이야기 친구";
 
           return messages.map((msg, idx) => {
+            // [ADR-0042] 게임 제안 — 일반 AI 버블(시퀀서 reveal)로 그리고, 낭독이 끝난 뒤 버튼을 붙인다.
+            const gameOfferButtons =
+              msg.block === "game-offer" && msg.gameOffer && idx === lastAiIdx && gameOfferReady &&
+              onGameOfferPlay && onGameOfferDecline ? (
+                <GameOfferButtons
+                  decided={gameOfferDecided}
+                  onPlay={() => onGameOfferPlay(msg.gameOffer!)}
+                  onSkip={onGameOfferDecline}
+                />
+              ) : null;
+
             if (msg.block === "preview-offer") {
               /* 저장분 정규화 — 옛 세션은 `choice`(2026-08-05 이전)를 들고 있고, 그 단계는
                  이제 없다. done이 아닌 값은 전부 대기로 본다(StoryStudio가 복원 시 재착수한다). */
@@ -130,6 +148,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                     /* 다음 버블 대기 — 마스코트 포함 공용 인디케이터 (첫 버블 대기 시에도 마스코트 노출) */
                     <TypingIndicator className="py-2" avatarUrl={aiAvatarUrl} onStage={onStage} />
                   )}
+                  {gameOfferButtons}
                 </div>
               );
             }
@@ -154,6 +173,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       onAvatarReveal={onPortraitReveal}
                     />
                   ))}
+                  {gameOfferButtons}
                 </div>
               );
             }
@@ -188,8 +208,8 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
             const retryHandler =
               msg.retryAction === "first-question"
                 ? onRetryFirstQuestion
-                : msg.retryAction === "preview-advance"
-                  ? onRetryPreviewAdvance
+                : msg.retryAction === "held-question"
+                  ? onRetryHeldQuestion
                   : undefined;
             if (retryHandler) {
               return (

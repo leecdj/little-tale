@@ -33,7 +33,6 @@ import { companionWrapUpText } from "@/lib/companionWrapUp";
 import { buildStoryQuestionPairsForApi } from "@/lib/storyQuestionPairs";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
 import { fallbackSpeechText, lastSpeechCandidate } from "@/lib/ttsFallbackGate";
-import { choiceCardArt } from "@/lib/choiceCardArt";
 import { shouldOpenTitleDialog } from "@/lib/finaleTitleGate";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
@@ -59,6 +58,8 @@ import {
   resolveReplayPlan,
   dropReplayedQuestion,
   hasUnconsumedPreviewOffer,
+  hasUnconsumedOffer,
+  heldQuestionNumber,
 } from "@/lib/storyResume";
 import { shouldGuardStudioExit, shouldInterceptBrowserBack } from "@/lib/studioExitGuard";
 import { shouldDuckBgm } from "@/lib/bgmDucking";
@@ -98,16 +99,16 @@ import { introGestureFor } from "@/components/games/introDemo";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
 import { gameSlotFor, resolveGameSlot, slotBgKey, type GameSlot } from "@/lib/gameSlots";
 import { prefetchGame, prefetchImage } from "@/components/games/registry";
-import { armGameMusicDelay, setGameMusicMuted } from "@/components/games/gameMusic";
+import { setGameMusicMuted } from "@/components/games/gameMusic";
 import { setGameAudioMuted } from "@/components/games/gameAudio";
-import { PORTAL_MS, PORTAL_POOL_MS } from "@/components/games/portalTiming";
+import { GAME_OFFER_TEXT } from "@/lib/gameOfferCopy";
 
 /**
- * [감사 P0-1] 미리보기 이동 전 BGM 페이드 시간. 게임 진입의 "뜸"(PORTAL_POOL_MS)과 같은
- * 길이를 쓴다 — 같은 fastFade 계수가 이 시간 안에 0에 닿도록 설계돼 있고(스펙 §2.5),
- * 소리가 물러나는 호흡을 앱 안에서 하나로 유지한다.
+ * [감사 P0-1] 미리보기 이동 전 BGM 페이드 시간. fastFade 계수(0.15/틱)가 400ms 안에 0에 닿으므로
+ * 그 뒤 여유를 조금 둔 값이다 — 옛 포털 뜸(2000ms)과 같은 숫자를 유지해 이동 리듬을 안 바꾼다
+ * (ADR-0042로 포털은 사라졌다).
  */
-const BGM_LEAVE_FADE_MS = PORTAL_POOL_MS;
+const BGM_LEAVE_FADE_MS = 2000;
 import { GAME_FULLBG_SRC } from "@/components/games/gameAssets";
 import { completedSceneIndex } from "@/lib/sceneProgress";
 import { stageSceneKey } from "@/lib/backgroundSlots";
@@ -195,13 +196,19 @@ export interface Message {
    *  ⚠️ portrait-reveal은 제거됐다 — 초상은 이제 메시지가 아니라 아바타 탭으로 공개한다
    *  (뜬금없는 등장 제거, 2026-07-31). 옛 저장본에 남아 있어도 block 있는 AI 메시지는
    *  질문으로 안 잡히므로 하위호환 안전. */
-  block?: "preview-offer" | "retry-notice" | "portrait-reveal";
+  block?: "preview-offer" | "game-offer" | "retry-notice" | "portrait-reveal";
   /**
-   * [T5] 이 실패 버블에 **재시도 버튼**을 붙인다. `block: "retry-notice"`만으로 분기하면 안 된다 —
+   * [T5·ADR-0037·ADR-0042] 이 실패 버블에 **재시도 버튼**을 붙인다. `block: "retry-notice"`만으로 분기하면 안 된다 —
    * 그 블록은 중간 턴 실패(`recoverTurnInWorld`)에도 쓰이는데 거긴 이전 카드가 복원돼 버튼이 불필요하다.
-   * 지금 값은 Q1 하나뿐이지만, "어떤 재시도인가"를 이름으로 들고 있어야 나중에 섞이지 않는다.
+   * `held-question` = 보류된 다음 질문(편지 뒤 Q5 · 게임 뒤 Q6) 배달이 끝내 실패한 자리 — 둘이 같은 flush를 쓴다.
+   * "어떤 재시도인가"를 이름으로 들고 있어야 나중에 섞이지 않는다.
    */
-  retryAction?: "first-question" | "preview-advance";
+  retryAction?: "first-question" | "held-question";
+  /**
+   * [ADR-0042] 게임 제안 블록의 입력 — 어느 질문 뒤의 제안인가 + 아이가 고른 카드 위치(변형 §11.2).
+   * 복원이 이걸로 슬롯을 다시 만든다(`resolveGameSlot(gameSlotFor(theme, seed, question), cardIdx)`).
+   */
+  gameOffer?: { question: number; cardIdx: 0 | 1 | null };
   previewPhase?: PreviewOfferPhase;
   previewProgress?: number;
   previewProgressLabel?: string;
@@ -723,9 +730,15 @@ const StoryStudio = () => {
     /** 파이프라인이 진행하며 갱신하는 실제 단계 — 대기 표시가 진짜 라벨을 읽는다. */
     stage: { label: string; progress: number };
   } | null>(null);
-  /** Q4 답 후 오퍼만 보여주고, 선택 뒤 story-questions(Q5) 호출에 쓸 컨텍스트 */
-  const pendingQuestionAfterPreviewRef = useRef<Array<{ question: string; answer: string }> | null>(null);
-  /** flushPendingQuestionAfterPreview 진행 중 가드 — 더블탭 이중 fetch 방지 */
+  /**
+   * [ADR-0037·ADR-0042] 보류된 **다음 질문** — 편지(Q4 답 → Q5 보류)와 게임 제안(Q5 답 → Q6 보류)이
+   * 같은 자리를 쓴다. 동시에 둘이 보류되는 일은 없다(Q4·Q5는 다른 턴). 1회성 — flush가 비운다.
+   * 새로고침으로 소실되면 `flushHeldQuestion`이 메시지 배열(`heldQuestionNumber`)과 answers로 되찾는다.
+   */
+  const heldQuestionRef = useRef<{ question: number; ctx: Array<{ question: string; answer: string }> } | null>(null);
+  /** 최신 `deliverHeldQuestion`을 담는다 — finishGame(빈 deps로 identity 고정, D8)이 이 ref로 부른다. */
+  const deliverHeldQuestionRef = useRef<((attempt?: number) => Promise<void>) | null>(null);
+  /** flushHeldQuestion 진행 중 가드 — 더블탭 이중 fetch 방지 */
   const flushingPendingQuestionRef = useRef(false);
   /**
    * [ADR-0037] 그림이 열린 뒤 다음 질문을 여는 **문**. 버튼이 사라진 자리를 이 게이트가 맡는다.
@@ -921,18 +934,12 @@ const StoryStudio = () => {
     if (bgmLeaveTimerRef.current !== null) window.clearTimeout(bgmLeaveTimerRef.current);
   }, []);
   /**
-   * [Phase 2] 포털 카드 — 탭한 카드의 그림과 시작 좌표(뷰포트). 카드가 문이 되는 연출의 입력.
-   * gameSlot과 수명이 같다(설정·해제 동시). 폴백 카드(id 없음)는 null — 빛 블룸만.
+   * [ADR-0042] 게임이 열려 있나 — finishGame의 1회성 가드(D8). 자동 복귀·피날레 탭·건너뛰기·오류가
+   * 겹쳐 두 번 불려도 Q6를 한 번만 배달한다. `setGameSlot(slot)` 직전에 true.
    */
-  const [portalCard, setPortalCard] = useState<{ src: string; from?: { x: number; y: number; w: number; h: number } } | null>(null);
-  /** 게임 종료 후 확정할 답변. 1회성 — flush하면 null로 비운다(계약 D8 재발화 방어) */
-  const pendingGameAnswerRef = useRef<{ value: string; display: string; question: number } | null>(null);
-  /**
-   * 최신 handleSendMessage를 담는다.
-   * finishGame은 identity를 고정해야 하는데(D8), 빈 deps는 첫 렌더 클로저를 가둔다.
-   * ref 경유로 "안정된 identity + 최신 상태" 둘 다 얻는다.
-   */
-  const handleSendMessageRef = useRef<((message: string, opts?: { source?: "hint"; displayLabel?: string }) => void) | null>(null);
+  const gameOpenRef = useRef(false);
+  /** [ADR-0042] 이번 제안에서 이미 골랐나(게임하기/건너뛰기) — 버튼 잠금 + 더블탭 방어. 새 제안이 뜨면 false. */
+  const [gameOfferDecided, setGameOfferDecided] = useState(false);
 
   const questionAudio = useQuestionAudio({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
@@ -1021,7 +1028,7 @@ const StoryStudio = () => {
 
   /**
    * [ADR-0037] 진행 게이트 언마운트 정리 — 위와 같은 이유의 타이머판이다. 남겨두면 화면을
-   * 떠난 뒤 상한 타이머가 터져 `flushPendingQuestionAfterPreview`가 돈다(유령 질문 + 유령 fetch).
+   * 떠난 뒤 상한 타이머가 터져 `flushHeldQuestion`이 돈다(유령 질문 + 유령 fetch).
    */
   useEffect(() => clearPreviewAdvance, []);
 
@@ -1083,9 +1090,9 @@ const StoryStudio = () => {
   });
 
   /**
-   * [파문] 카드가 반짝이기 시작하면(= 이 턴에 게임이 뜬다) 청크·배경을 미리 받는다.
-   * 현행 흰 플래시는 로딩을 가리는 커튼이기도 했는데 파문엔 그 구간이 없다.
-   * 슬롯은 탭 **전에** 이미 알 수 있다(`gameSlotFor`) — 그래서 여기서 준비가 끝난다.
+   * [ADR-0042] 슬롯이 있는 턴이 시작되면(= 이 턴에 답하면 게임 제안이 뜬다) 청크·배경을 미리 받는다.
+   * 아이리스(450ms)엔 로딩을 가릴 구간이 없다 — 슬롯은 탭 **전에** 이미 알 수 있으므로(`gameSlotFor`)
+   * 여기서 준비가 끝난다. 아이가 한마디를 듣고 버튼을 누르는 시간이 그 여유를 더 준다.
    */
   useEffect(() => {
     if (!isSproutLevel || !isCompanionChatEnabled()) return;
@@ -1547,8 +1554,8 @@ const StoryStudio = () => {
     };
   };
 
-  /** 오퍼 뒤 보류된 다음 질문(Q5) 해제 — 결과 반환. 실패 복구는 호출부
-   * (`deliverNextQuestionAfterPreview` — 조용한 1회 재시도 → 재시도 버튼) 소관이다(ADR-0037).
+  /** 보류된 다음 질문(편지 뒤 Q5 · 게임 뒤 Q6 — ADR-0042) 해제 — 결과 반환. 실패 복구는 호출부
+   * (`deliverHeldQuestion` — 조용한 1회 재시도 → 재시도 버튼) 소관이다(ADR-0037).
    *
    * 🔴 `error`를 함께 돌려주는 이유: 호출부가 **재시도로 풀릴 실패인지** 판정해야 한다
    *    (`shouldAutoRetryFirstQuestion`). boolean만 주면 혼잡(429)에도 자동 재시도가 돌아
@@ -1558,24 +1565,28 @@ const StoryStudio = () => {
    *
    * ctx 소스 2단: ① ref(세션 내 캐시) ② answers 상태 재구성 — 이어하기/새로고침 재진입 시
    * ref가 소실돼 진행이 무반응이 되는 고아 상태 방지 (2026-07-11 리뷰 지적). */
-  const flushPendingQuestionAfterPreview = React.useCallback(async (): Promise<FlushResult> => {
+  const flushHeldQuestion = React.useCallback(async (): Promise<FlushResult> => {
     if (flushingPendingQuestionRef.current) return { ok: false, busy: true }; // 더블탭 이중 fetch 가드
-    const nextAlreadyDelivered = messages.some((m) => m.id === `ai-q-${PREVIEW_OFFER_AFTER_QUESTION}`);
+    // 보류 번호: ref(세션 내) → 메시지 배열(새로고침 뒤). 둘 다 없으면 보류된 것이 없다.
+    const nextQuestion =
+      heldQuestionRef.current?.question ?? heldQuestionNumber(messages, PREVIEW_OFFER_AFTER_QUESTION);
+    if (nextQuestion === null) return { ok: true };
+    const nextAlreadyDelivered = messages.some((m) => m.id === `ai-q-${nextQuestion}`);
     const ctx =
-      pendingQuestionAfterPreviewRef.current ??
-      (!nextAlreadyDelivered && answers.length >= PREVIEW_OFFER_AFTER_QUESTION - 1
-        ? answers.slice(0, PREVIEW_OFFER_AFTER_QUESTION - 1)
+      heldQuestionRef.current?.ctx ??
+      (!nextAlreadyDelivered && answers.length >= nextQuestion - 1
+        ? answers.slice(0, nextQuestion - 1)
         : null);
-    if (!ctx) return { ok: nextAlreadyDelivered }; // 이미 Q5가 있으면 "성공" — 진행 상태만 정리
-    pendingQuestionAfterPreviewRef.current = null;
+    if (!ctx) return { ok: nextAlreadyDelivered }; // 이미 배달됐으면 "성공" — 진행 상태만 정리
+    const held = { question: nextQuestion, ctx };
+    heldQuestionRef.current = null;
     if (!character) {
-      pendingQuestionAfterPreviewRef.current = ctx;
+      heldQuestionRef.current = held;
       // 정체 불명으로 남긴다 = 자동 재시도 금지(fail-closed) — 캐릭터가 없는 건 2초로 안 풀린다.
       return { ok: false };
     }
 
     flushingPendingQuestionRef.current = true;
-    const nextQuestion = PREVIEW_OFFER_AFTER_QUESTION;
     setIsLoading(true);
     // Sprint 3.3 진단 — Q4 story-questions latency
     const tStart = performance.now();
@@ -1602,7 +1613,7 @@ const StoryStudio = () => {
       console.info(`[FE story-questions Q${nextQuestion}] TTFB=${(tFirstByte - tStart).toFixed(0)}ms`);
 
       if (!response.ok) {
-        pendingQuestionAfterPreviewRef.current = ctx;
+        heldQuestionRef.current = held;
         if (response.status === 429) {
           toast({
             title: "잠시만 기다려주세요",
@@ -1649,8 +1660,8 @@ const StoryStudio = () => {
       console.info(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
       return { ok: true };
     } catch (error) {
-      pendingQuestionAfterPreviewRef.current = ctx;
-      console.error("flushPendingQuestionAfterPreview:", error);
+      heldQuestionRef.current = held;
+      console.error("flushHeldQuestion:", error);
       toast({
         title: "연결 오류",
         description: toChildSafeMessage(error, "네트워크를 확인해주세요."),
@@ -1724,7 +1735,7 @@ const StoryStudio = () => {
     questionAudio.stop();
     setHasShownPreviewSample(true);
     setMessages((prev) => prev.filter((m) => m.id !== messageId));
-    void flushPendingQuestionAfterPreview();
+    void flushHeldQuestion();
   };
 
   /** 미리보기 결과를 카드에 확정 표시 (성공 경로 공통). */
@@ -1788,7 +1799,7 @@ const StoryStudio = () => {
         previewAdvanceRef.current = null;
         // 다음 질문 버블도 소리를 낸다 — 티저가 남아 있으면 두 목소리가 된다(2-B와 같은 이유).
         stopTeaserNarration();
-        void deliverNextQuestionAfterPreview();
+        void deliverHeldQuestion();
       },
     });
   };
@@ -1813,39 +1824,41 @@ const StoryStudio = () => {
    * ⚠️ `busy`는 실패가 아니다 — 다른 호출이 처리 중이라는 뜻이라 그 호출에 결과를 맡기고 빠진다.
    *    실패로 세면 더블탭에서 선행 호출이 성공하는 동안 재시도 안내가 떠 버린다.
    */
-  const deliverNextQuestionAfterPreview = async (attempt = 0): Promise<void> => {
-    const result = await flushPendingQuestionAfterPreview();
+  const deliverHeldQuestion = async (attempt = 0): Promise<void> => {
+    const result = await flushHeldQuestion();
     if (result.ok || result.busy) return;
     // attempt는 `shouldAutoRetryFirstQuestion`의 계약(0회차만 자동)에 맞춘 0-base다.
     if (shouldAutoRetryFirstQuestion(result.error, attempt)) {
       previewAdvanceRetryTimerRef.current = window.setTimeout(() => {
-        void deliverNextQuestionAfterPreview(attempt + 1);
+        void deliverHeldQuestion(attempt + 1);
       }, FIRST_QUESTION_AUTO_RETRY_DELAY_MS);
       return;
     }
     setMessages((prev) => {
       // 버튼을 여러 번 눌러 실패해도 안내가 쌓이지 않게 — 항상 한 장만 남는다.
-      const withoutNotice = prev.filter((m) => m.retryAction !== "preview-advance");
+      const withoutNotice = prev.filter((m) => m.retryAction !== "held-question");
       return [
         ...withoutNotice,
         {
-          id: `preview-advance-retry-${Date.now()}`,
+          id: `held-question-retry-${Date.now()}`,
           // 실패 원인은 flush 안에서 토스트로 이미 말했다. 여기 문구는 **아이 채널**이라
           // 원문·상태코드가 새지 않는 고정 문장을 쓴다(errorInWorld 화이트리스트 규율).
           text: toChildSafeMessage(null),
           isAI: true,
           block: "retry-notice" as const,
-          retryAction: "preview-advance" as const,
+          retryAction: "held-question" as const,
         },
       ];
     });
   };
+  // finishGame(빈 deps로 identity 고정, D8)이 최신 클로저를 부르게 한다 — 매 렌더 갱신.
+  deliverHeldQuestionRef.current = deliverHeldQuestion;
 
   /** 재시도 버튼 — 안내를 걷고 처음부터 다시 배달한다(다시 실패하면 안내가 되돌아온다). */
-  const retryPreviewAdvance = () => {
+  const retryHeldQuestion = () => {
     unlockAudioOnGesture(); // 탭 제스처 — 다음 질문 버블 자동재생 보장
-    setMessages((prev) => prev.filter((m) => m.retryAction !== "preview-advance"));
-    void deliverNextQuestionAfterPreview();
+    setMessages((prev) => prev.filter((m) => m.retryAction !== "held-question"));
+    void deliverHeldQuestion();
   };
 
   /** 게이트 해제 — 화면을 떠나거나, 다음 턴이 왔거나, 다시 무장할 때. 남은 타이머는 유령 질문이 된다. */
@@ -2204,7 +2217,7 @@ const StoryStudio = () => {
     }
   };
 
-  // [T5] 타이머·버튼이 최신 클로저를 부르도록 매 렌더 갱신 (finishGame ↔ handleSendMessageRef와 같은 패턴)
+  // [T5] 타이머·버튼이 최신 클로저를 부르도록 매 렌더 갱신 (finishGame ↔ deliverHeldQuestionRef와 같은 패턴)
   generateFirstQuestionRef.current = generateFirstQuestion;
 
   // [T5] 대기 중인 자동 재시도 타이머는 언마운트에서 정리한다 — 안 하면 떠난 화면에 setState한다.
@@ -2326,6 +2339,8 @@ const StoryStudio = () => {
       void replayPendingTurn(resume, replay);
       return;
     }
+    // [ADR-0042] 제안 상태로 복원되면 버튼은 낭독 없이 즉시(choicesReady 초기값 true). 잠금만 풀어 둔다.
+    if (hasUnconsumedOffer(resume.messages, "game-offer")) setGameOfferDecided(false);
     restoreSavedCards(resume);
   };
 
@@ -2487,37 +2502,49 @@ const StoryStudio = () => {
   // D2: 자유입력 제거 — message는 항상 선택지 value. source는 항상 "hint".
 
   /**
-   * [게임 배선] 게임 종료 — 피날레 홀드가 끝나 셸이 자동 복귀하는 시점(스킵 포함, ADR-0016).
-   * 여기서 비로소 **답변이 확정되고** 다음 질문 fetch가 시작된다 — 챗의 result가 해결을 말한다.
+   * [ADR-0042] 게임 종료 — 피날레 홀드 자동 복귀·피날레 탭·건너뛰기(게임 안)·렌더 오류 전부 여기로.
+   * 답은 **카드 탭 때 이미 확정**됐다(아이 버블·answers). 여기서 하는 일은 셸을 닫고 보류된 Q6를 배달하는 것뿐.
    *
-   * ⚠️ useCallback으로 identity를 고정한다 — 인라인 화살표로 넘기면 GameStage effect가
-   *    부모 리렌더마다 재발화하고, handleSendMessage가 부모를 리렌더시키므로
-   *    자기 자신을 다시 트리거하는 되먹임이 생긴다(계약 D8).
+   * ⚠️ useCallback 빈 deps로 identity를 고정한다 — 인라인 화살표로 넘기면 GameStage effect가
+   *    부모 리렌더마다 재발화하는 되먹임이 생긴다(계약 D8). 최신 클로저는 ref로 부른다
+   *    (빈 deps 클로저가 갇히면 stale 상태로 다음 질문을 계산하던 2026-07-19 버그의 재발 방지).
    */
   const finishGame = useCallback(() => {
-    const pending = pendingGameAnswerRef.current;
-    // 1회성 가드 — 재발화해도 두 번 확정되지 않는다(D8)
-    if (!pending) return;
-    pendingGameAnswerRef.current = null;
+    if (!gameOpenRef.current) return;
+    gameOpenRef.current = false;
     setGameSlot(null);
-    setPortalCard(null);
-    // [보상 순간 B] 게임 후 조각 순간은 여기서 1회. 게임은 홀수 질문(Q5)이라 보통 sc=null(마스코트 리액션).
-    //   방어적으로 장면 완성이면 MomentReward(중앙 조각 → 트래커).
-    const sc = completedSceneIndex(pending.question);
-    if (sc != null) {
-      setMoment(sc);
-      if (sc >= 5) interstitialOpenRef.current = true;
-    } else {
-      setReaction({ r: pickReaction() });
-    }
-    // ⚠️ ref로 최신 함수를 부른다. deps에 넣으면 finishGame identity가 매 렌더 바뀌어
-    //    D8 재발화 방어가 무너지고, 빈 deps로 두면 **첫 렌더의 클로저**가 갇혀
-    //    stale currentQuestion으로 다음 질문을 계산한다(2026-07-19 브라우저 검증에서
-    //    질문이 6 → 2로 되돌아가는 버그로 드러남). ref가 두 요구를 동시에 만족한다.
-    void handleSendMessageRef.current?.(pending.value, { source: "hint", displayLabel: pending.display });
+    void deliverHeldQuestionRef.current?.();
   }, []);
 
-  // ⚠️ 아래 정의 직후 handleSendMessageRef에 대입한다 — finishGame이 최신 클로저를 부르게 한다
+  /**
+   * [ADR-0042] [게임하기] — 제안 버블 아래 버튼. 슬롯은 제안 메시지의 (question, cardIdx)로 다시 만든다
+   * (복원 뒤에도 같은 슬롯·같은 카드 변형). 슬롯이 없어졌으면(테이블 변경) 조용히 이야기로 — 막히지 않는다.
+   * 열림 효과음은 없다 — 게임 BGM 첫 마디가 도착의 소리다(ADR-0016 개정 원칙 유지). 지연(armGameMusicDelay)도 없다.
+   */
+  const handleGameOfferPlay = (offer: { question: number; cardIdx: 0 | 1 | null }) => {
+    if (gameOfferDecided || gameSlot !== null) return;
+    unlockAudioOnGesture();
+    setGameOfferDecided(true);
+    const slot = gameSlotFor(storyTheme, variationSeed, offer.question);
+    if (!slot) {
+      void deliverHeldQuestion();
+      return;
+    }
+    gameOpenRef.current = true;
+    // [계측] 수락. `game_offered`가 분모, 이것과 `game_declined`가 분자다.
+    trackFunnel("game_started");
+    setGameSlot(resolveGameSlot(slot, offer.cardIdx));
+  };
+
+  /** [ADR-0042] [건너뛰기] — 게임 없이 Q6. `game_skipped`(게임 안에서 나감)와 다른 축으로 센다. */
+  const handleGameOfferDecline = () => {
+    if (gameOfferDecided) return;
+    unlockAudioOnGesture();
+    setGameOfferDecided(true);
+    trackFunnel("game_declined");
+    void deliverHeldQuestion();
+  };
+
   const handleSendMessage = async (
     message: string,
     opts?: { source?: "hint"; /** [R6] 채팅 버블에 보일 카드 display (API엔 message=value가 흐름) */ displayLabel?: string },
@@ -2819,7 +2846,7 @@ const StoryStudio = () => {
       //   그림 감상 시간 확보를 위한 보류 패턴(2026-07-11 결정)은 유지, 위치만 한 턴 뒤로.
       //   내용은 여전히 Q1~Q3(프리페치와 같은 지문) — Q4 답변은 티저에 안 들어간다(사용자 확정 2026-07-22).
       if (!hasPaid && nextQuestion === PREVIEW_OFFER_AFTER_QUESTION && !hasShownPreviewSample) {
-        pendingQuestionAfterPreviewRef.current = previousAnswers;
+        heldQuestionRef.current = { question: PREVIEW_OFFER_AFTER_QUESTION, ctx: previousAnswers };
         const previewQa = previousAnswers.slice(0, 3);
         previewEligibleAnswersRef.current = previewQa;
         // 프리페치 누락 방어(이어하기/새로고침 재진입 등) — 이미 착수됐으면 dedup으로 재사용.
@@ -2847,6 +2874,40 @@ const StoryStudio = () => {
         //   대개 프리페치가 이미 끝나 있어(Q3 착수) 즉시 `done`으로 넘어간다. 그때는 편지가
         //   비행 프레임만 스치고 그림으로 열린다 — 없던 대기를 새로 만들지 않는다.
         void handlePreviewOfferGenerate(previewOfferId);
+        return;
+      }
+
+      // [ADR-0042 게임 제안] 슬롯이 있는 질문에 답한 직후 — 다음 질문(Q6)을 보류하고 한마디 + 버튼.
+      //   편지 보류(위)와 같은 자리·같은 ref다. 답은 이미 확정됐다(아이 버블·answers) — 보류되는 건 fetch뿐이라
+      //   게임 중 TTS 중첩·autosave 오염 계약(타이밍 v3)이 그대로 지켜진다. 낭독은 일반 버블 경로(시퀀서)를
+      //   타고, 끝나면 choicesReady=true → 버튼이 뜬다(결정 3-B, 카드와 같은 게이트).
+      const answeredQuestion = nextQuestion - 1;
+      const offerSlot =
+        isSproutLevel && isCompanionChatEnabled() && opts?.source === "hint"
+          ? gameSlotFor(storyTheme, variationSeed, answeredQuestion)
+          : null;
+      if (offerSlot && !hasUnconsumedOffer(messages, "game-offer")) {
+        heldQuestionRef.current = { question: nextQuestion, ctx: previousAnswers };
+        // [§11.2 카드 변형] 표시 중이던 카드쌍에서의 위치(0=A, 1=B). 팔레트 출처(id 보유)일 때만 —
+        //   폴백 카드는 텍스트가 슬롯과 무관하므로 기본 연출(§11.4 회귀 0).
+        //   ⚠️ 암묵 계약: 백엔드 obstaclePlay pair는 위치 고정·비회전(companionTemplates branchHintPair).
+        const idx = pickedOptionId ? optionsBeforeSend.findIndex((o) => o.value === textToSend) : -1;
+        const cardIdx: 0 | 1 | null = idx === 0 || idx === 1 ? idx : null;
+        setGameOfferDecided(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `game-offer-q${answeredQuestion}-${Date.now()}`,
+            text: GAME_OFFER_TEXT,
+            isAI: true,
+            block: "game-offer",
+            sayBubbles: [GAME_OFFER_TEXT],
+            gameOffer: { question: answeredQuestion, cardIdx },
+          },
+        ]);
+        setSayBubbles([GAME_OFFER_TEXT]);
+        trackFunnel("game_offered");
+        setIsLoading(false);
         return;
       }
 
@@ -2948,7 +3009,6 @@ const StoryStudio = () => {
     }
   };
   // 매 렌더 최신 클로저로 갱신 — finishGame(identity 고정)이 이 ref를 통해 최신 상태를 본다
-  handleSendMessageRef.current = handleSendMessage;
 
   const questionProgressPercent = Math.round((currentQuestion / totalQuestions) * 100);
   const isPreviewGenerating = messages.some(
@@ -3681,7 +3741,11 @@ const StoryStudio = () => {
             messagesEndRef={messagesEndRef}
             containerRef={chatContainerRef}
             onRetryFirstQuestion={retryFirstQuestion}
-            onRetryPreviewAdvance={retryPreviewAdvance}
+            onRetryHeldQuestion={retryHeldQuestion}
+            gameOfferReady={choicesReady}
+            gameOfferDecided={gameOfferDecided}
+            onGameOfferPlay={handleGameOfferPlay}
+            onGameOfferDecline={handleGameOfferDecline}
           />
 
           {/* [보상 순간 B] 이야기 조각 트래커 — 하단 중앙, 입력영역 바로 위(아이 시선 안). 슬롯 5개.
@@ -3724,13 +3788,6 @@ const StoryStudio = () => {
                         theme={storyTheme}
                         disabled={isLoading || gameSlot !== null}
                         playSfx={sfx.play}
-                        // [Phase 3] 이 턴을 답하면 게임(포털)이 뜨는가 — 그때만 카드가 반짝여 기대를 예고.
-                        //   onSelect의 게임 게이트와 동일 조건(gameSlotFor 존재)이라 예고=실제가 어긋나지 않는다.
-                        anticipateGame={
-                          isSproutLevel &&
-                          isCompanionChatEnabled() &&
-                          gameSlotFor(storyTheme, variationSeed, currentQuestion) !== null
-                        }
                         // [S15 · 감사 D-1] 힌트 카드 라벨 낭독 — 읽어주기 ON일 때만.
                         //   탭=명시적 제스처라 auto 게이트 불필요(playQuestion auto=false).
                         //   [2026-08-04] 이미지 카드에도 배지가 뜬다(ChoiceCards 주석 참조) —
@@ -3750,63 +3807,8 @@ const StoryStudio = () => {
                           readAloud ? (labels) => { void questionAudio.prefetch(labels); } : undefined
                         }
                         onSelect={(option) => {
-                          // ── [게임 배선] 슬롯이 있으면 게임을 먼저 띄운다.
-                          //    ⚠️ handleSendMessage·setReaction을 **부르지 않는다** — 게임 중
-                          //    앱 상태를 정지시켜 TTS 중첩·조각 선행·autosave 오염을 원천 차단한다.
-                          //    (타이밍 계약 v3 §1)
-                          //    게이트는 GAME_SLOTS 테이블 하나뿐이다 — 비우면 게임이 안 뜬다.
-                          if (isSproutLevel && isCompanionChatEnabled()) {
-                            const slot = gameSlotFor(storyTheme, variationSeed, currentQuestion);
-                            // pendingGameAnswerRef 가드 = 이중 탭 방어(D9). 게임 턴엔 isLoading 인터록이 없다.
-                            if (slot && pendingGameAnswerRef.current === null) {
-                              // [§11.2 카드 변형] cardIdx = 표시 중 카드쌍에서의 위치(0=A, 1=B).
-                              //  - 팔레트 출처(id 보유)일 때만 variant 적용 — Q5 폴백 카드(id 없음)는
-                              //    텍스트가 슬롯과 무관하므로 기본 카피로 낸다(§11.4 회귀 0).
-                              //  - ⚠️ 암묵 계약: 백엔드 obstaclePlay pair는 위치 고정·비회전
-                              //    (companionTemplates.ts branchHintPair — options[0], options[1] 순서 보존).
-                              //    회전을 도입하면 이 인덱스가 카드와 어긋난다.
-                              const idx = option.id
-                                ? branchHintOptions.findIndex((o) => o.value === option.value)
-                                : -1;
-                              const cardIdx = idx === 0 || idx === 1 ? (idx as 0 | 1) : null;
-                              pendingGameAnswerRef.current = {
-                                value: option.value,
-                                display: option.display,
-                                question: currentQuestion,
-                              };
-                              // [Phase 2] 카드가 문이 된다 — 탭한 카드의 그림·현재 좌표를 포털에 넘긴다.
-                              //   카드 DOM은 오버레이가 떠도 챗에 남아 있어(형제 오버레이, D3) 여기서 읽으면 된다.
-                              //   폴백 카드(id 없음 → 그림 없음)는 null — 셸이 빛 블룸만으로 강하.
-                              const art = choiceCardArt(option);
-                              if (art.kind === "image") {
-                                const btn = document.querySelector(
-                                  `[data-choice-value="${option.value.replace(/["\\]/g, "\\$&")}"]`,
-                                );
-                                const tile = btn?.querySelector("img") ?? btn;
-                                const r = tile?.getBoundingClientRect();
-                                setPortalCard({
-                                  src: art.src,
-                                  from: r && r.width > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height } : undefined,
-                                });
-                              } else {
-                                setPortalCard(null);
-                              }
-                              // [파문] 게임 BGM을 포털 1마디 뒤로 미룬다 — 전주와 겹치지 않게.
-                              //  ⚠️ 여기(이벤트 핸들러)에서 걸어야 한다. GameStage의 effect는 늦다 —
-                              //     React는 자식 mount effect를 부모보다 먼저 실행하므로
-                              //     게임의 startGameMusic()이 이미 돌아버린다.
-                              //  reduced-motion은 포털이 450ms 하드컷이라 전주도 지연도 쓰지 않는다.
-                              const prefersReduced =
-                                typeof window !== "undefined" &&
-                                window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-                              armGameMusicDelay(prefersReduced ? 0 : PORTAL_MS);
-                              // [계측] 게임 시작. `game_skipped`와 짝으로 봐야 뜻이 생긴다 —
-                              // 건너뜀이 시작에 육박하면 24슬롯이 몰입 장치가 아니라 방해물이라는 뜻이다.
-                              trackFunnel("game_started");
-                              setGameSlot(resolveGameSlot(slot, cardIdx));
-                              return;
-                            }
-                          }
+                          // [ADR-0042] 카드 탭은 더 이상 게임을 띄우지 않는다 — 답이 먼저 확정되고(아래 handleSendMessage),
+                          //   슬롯이 있으면 그 안의 보류 훅이 한마디 + [게임하기][건너뛰기]를 띄운다.
                           if (isSproutLevel && isCompanionChatEnabled()) {
                             // [보상 순간 B] 장면 완성(Q2/4/6/8/10) → 중앙 조각 팡(MomentReward) → 하단 트래커에 꽂힘.
                             //   홀수 질문(장면 미완성)은 마스코트 리액션만.
@@ -3898,7 +3900,6 @@ const StoryStudio = () => {
               clearTone={GAME_CLEAR_TONE[gameSlot.game]}
               // 진입 시연 — 시범 범위(dodge) 밖이면 null이라 시연 단계가 아예 없다(introDemo.ts)
               introGesture={introGestureFor(gameSlot.game)}
-              portalCard={portalCard}
               onContinue={finishGame}
             />
           </GameErrorBoundary>

@@ -10,6 +10,8 @@ import {
   resolveReplayPlan,
   dropReplayedQuestion,
   hasUnconsumedPreviewOffer,
+  hasUnconsumedOffer,
+  heldQuestionNumber,
 } from './storyResume.ts';
 import { PREVIEW_OFFER_AFTER_QUESTION } from './storyConstants.ts';
 
@@ -293,4 +295,31 @@ test('미소비 오퍼: 오퍼가 아예 없으면 false (일반 턴 재생 막�
   assert.equal(hasUnconsumedPreviewOffer([Q('Q2'), U('숲으로')]), false);
   assert.equal(hasUnconsumedPreviewOffer([]), false);
   assert.equal(hasUnconsumedPreviewOffer(null), false);
+});
+
+// ── [ADR-0042] 게임 제안 오퍼 ──────────────────────────────────────────
+const GOFF = (question: number) => ({ text: '좋아! 그럼 지금 진짜로 같이 해 볼까?', isAI: true, block: 'game-offer', gameOffer: { question } });
+
+test('[ADR-0042] 게임 오퍼: 뒤에 질문이 없으면 미소비', () => {
+  assert.equal(hasUnconsumedOffer([Q('Q5'), U('폴짝'), GOFF(5)], 'game-offer'), true);
+  assert.equal(hasUnconsumedOffer([Q('Q5'), U('폴짝'), GOFF(5), Q('Q6')], 'game-offer'), false);
+  assert.equal(hasUnconsumedOffer([Q('Q5'), U('폴짝')], 'game-offer'), false);
+  // 블록별로 따로 본다 — 편지가 소비됐어도 게임 오퍼는 별개
+  assert.equal(hasUnconsumedOffer([BLK('편지'), Q('Q5'), U('폴짝'), GOFF(5)], 'preview-offer'), false);
+});
+
+test('[ADR-0042] 재생 금지: 미소비 게임 오퍼가 있으면 재생하지 않는다 — 버튼을 건너뛰면 아이의 거절권이 사라진다', () => {
+  const msgs = [Q('Q5'), U('폴짝'), GOFF(5)];
+  assert.equal(resolveReplayPlan(msgs, [{}, {}, {}, {}, {}], 10, OFFER_Q), null);
+});
+
+test('[ADR-0042] 보류 번호 복원: 편지는 오퍼 경계, 게임은 gameOffer.question + 1', () => {
+  assert.equal(heldQuestionNumber([Q('Q4'), U('토끼랑'), BLK('편지')], OFFER_Q), OFFER_Q);
+  assert.equal(heldQuestionNumber([Q('Q5'), U('폴짝'), GOFF(5)], OFFER_Q), 6);
+  // 재시도 안내가 오퍼 뒤에 있어도 오퍼가 진실이다
+  assert.equal(heldQuestionNumber([Q('Q5'), U('폴짝'), GOFF(5), { text: '다시?', isAI: true, block: 'retry-notice' }], OFFER_Q), 6);
+  // 다음 질문이 배달됐으면 보류가 없다
+  assert.equal(heldQuestionNumber([Q('Q5'), U('폴짝'), GOFF(5), Q('Q6')], OFFER_Q), null);
+  assert.equal(heldQuestionNumber([Q('Q2'), U('숲으로')], OFFER_Q), null);
+  assert.equal(heldQuestionNumber(null, OFFER_Q), null);
 });
