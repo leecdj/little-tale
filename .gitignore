@@ -90,3 +90,9 @@ appendix-en-*.md
 
 # 스키마 테스트가 만드는 임시 프로브 (validateRequestBody.test.ts) — 크래시 시 남을 수 있다
 _schemaProbe.gen.ts
+
+# 랜딩 게임 시연 캡처 중간물 — webp만 커밋한다(png는 1MB, 스틸·원본 영상은 확인용)
+scripts/capture/*.png
+scripts/capture/still-*
+scripts/capture/raw-*
+scripts/capture/*.webm
