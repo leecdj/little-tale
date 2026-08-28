@@ -35,6 +35,15 @@ const SEED_SCENE_MAP: Record<string, readonly [number, number, number, number]> 
   growth: [6, 7, 8, 9], // 시드: 도서관, 작은 무대, 미술 교실, 자전거 동산 (전부 신규 저작)
 };
 
+/**
+ * 그 테마의 시드 배경 전부(= 그 테마에서 이야기가 시작될 수 있는 «곳»의 목록).
+ * 랜딩이 "테마마다 배경 몇 곳"을 **세기 위해** 쓴다 — 숫자를 랜딩에 적어 두면 배경을
+ * 늘렸을 때 랜딩만 옛 숫자로 남는다. 미매핑 테마는 빈 배열.
+ */
+export function seedScenesForTheme(theme: string): readonly number[] {
+  return SEED_SCENE_MAP[theme] ?? [];
+}
+
 /** theme + variationSeed(0~3, 범위 밖은 ((s%4)+4)%4로 정규화) → 매칭 씬(1~5). 미매핑 테마는 null. */
 export function sceneIndexForSeed(theme: string, variationSeed: number): number | null {
   const map = SEED_SCENE_MAP[theme];

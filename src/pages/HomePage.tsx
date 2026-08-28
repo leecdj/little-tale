@@ -19,7 +19,7 @@ import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
-import { SampleSpreadStagger } from '@/components/SampleSpreadStagger';
+import { StoryVarietyShowcase, StoryVarietySubtitle } from '@/components/StoryVarietyShowcase';
 import { WaveDivider } from '@/components/WaveDivider';
 import { MomentsList } from '@/components/MomentsList';
 import { ChoiceDemo } from '@/components/ChoiceDemo';
@@ -590,10 +590,18 @@ const HomePage = () => {
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
               이런 동화책이 완성돼요
             </h2>
-            {/* 부제 삭제(편집장 2026-08-06) — 표지 스택이 곧 증거라 설명이 겹쳤다. */}
+            {/* [2026-08-06] 부제를 지웠었다 — 표지 스택이 곧 증거라 설명이 겹쳤기 때문.
+                [2026-08-29] **되살렸다.** 겹치지 않는 부제가 생겼다: 이 섹션이 이제
+                «완성본»만이 아니라 «조합의 폭»을 말하고, 그 폭은 표지만 봐서는 안 보인다.
+                형태는 「왜 Little Tale인가요?」 부제와 같은 종(`text-sm text-muted-foreground`). */}
+            <StoryVarietySubtitle />
           </div>
-          {/* 5장 유니크 클린 표지 — 스택 회전 애니메이션 유지(2026-07-30 사용자 판정). 중복 슬롯 금지. */}
-          <SampleSpreadStagger images={[storybookSample5, storybookSample2, storybookSample6, storybookSample3, storybookSample7]} />
+          {/* [2026-08-29 개편] 5권 회전 스택 → **좌 표지 3권 / 우 다양성 워딩 + 테마 6종** 2단.
+              5→3은 2026-07-30 「5권 스택 유지」 판정을 뒤집는다. 근거: 이 섹션이 2단이 되면
+              표지가 받는 폭이 절반(≈460px)인데 그 스택은 **최소 1008px**를 요구해
+              (SampleSpreadStagger.tsx 실측 주석) 구조적으로 양립하지 않는다.
+              표지 3장 = 신규 생성 클린 세트(5·6·7). 2·3은 히어로 스택이 계속 쓴다. */}
+          <StoryVarietyShowcase covers={[storybookSample5, storybookSample6, storybookSample7]} />
         </div>
       </section>
 
@@ -1035,7 +1043,7 @@ const HomePage = () => {
             아이의 상상이 한 권의 동화책이 되는 순간
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
-            무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 만들 수 있어요.
+            무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 시작할 수 있어요.
           </p>
           {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).
               "무료·결제 나중" 메시지는 바로 위 본문과 FAQ 가격 문항이 이미 전달한다. */}
