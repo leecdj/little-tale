@@ -167,7 +167,7 @@ gameOffer?: { question: number; cardIdx: 0 | 1 | null };
 - `msg.block === "game-offer"`는 **일반 AI 버블**로 렌더한다(편지처럼 별도 크롬 없음). 마지막 AI 메시지면 `sayBubbles` 순차 reveal 경로(:109-131)를 그대로 탄다.
 - 버튼은 `msg.block === "game-offer" && idx === lastAiIdx && choicesReady && !decided`일 때만 그 버블 아래에 뜬다. **`choicesReady`가 곧 결정 3-B다** — `useBubbleSequencer`가 낭독 끝(`audioEnded`)·텍스트 폴백 타이머(`BUBBLE_FALLBACK_TIMER_MS`)·오디오 대기 상한(`REVEAL_AUDIO_WAIT_CAP_MS`)을 이미 하나의 게이트로 들고 있고 끝에 `onAllDone → setChoicesReady(true)`를 준다(useBubbleSequencer.ts:38·83, StoryStudio.tsx:1184). 편지 게이트(`startPreviewAdvance`)를 다시 쓰지 않는 이유 = 그건 **버블 밖 낭독**(티저 산문)용이고, 한마디는 버블이라 카드와 같은 게이트가 정확하다. 새 게이트 코드 0줄.
 - `GameOfferButtons` — 새 컴포넌트(memo). 재시도 버튼(:186-215)의 정렬 규약을 그대로 따른다: AI 행 구조(`flex gap-2.5 sm:gap-3` + `AVATAR_SIZE` 스페이서) 미러, 가운데 정렬 금지. 
-  - `[게임하기]` = `Button size="lg"`(primary, `touch-target animate-pop`) · `[건너뛰기]` = `Button variant="ghost" size="lg"`. 크기 비대칭은 두지 않는다(결정 2-B는 부모도 한눈에 읽는 것이 목적).
+  - `[게임하기]` = `Button size="lg"`(primary, `touch-target animate-pop`) · `[건너뛰기]` = `Button variant="outline" size="lg"`(초안은 ghost였으나 무대 배경(사진) 위에서 글자만 남아 부모 눈에 안 띈다 — 구현 시 정정). 크기 비대칭은 두지 않는다(결정 2-B는 부모도 한눈에 읽는 것이 목적).
   - 탭 1회로 `disabled` — 둘 중 하나가 눌리면 둘 다 비활성(부모 컴포넌트 `decided` prop). `data-skip` 같은 계측 예외 속성은 불필요(챗 안이라 `game_first_input` 캡처 밖).
   - 라벨 낭독은 하지 않는다(카드 라벨 낭독은 선택 자체가 낭독인 경우고, 여기는 결정이 즉시 실행된다).
 - Props: `onGameOfferPlay(offer)`, `onGameOfferDecline()`, `gameOfferDecided: boolean`. 핸들러는 StoryStudio가 소유한다(§3.1).
@@ -201,7 +201,7 @@ TTS: 일반 버블 경로(`generate-tts` + 캐시)를 타므로 첫 세션만 �
 
 ### 3.6 오디오 브리지
 
-- 챗 BGM: `useBgm({ audible: gameSlot === null && !bgmLeaving, fastFade: gameSlot !== null || bgmLeaving })` 그대로. 빠른 페이드는 `FADE_STEP_FAST=0.15 × FADE_TICK_MS=200` → 최대 7틱 ≈ 1.4s. 아이리스(450ms)보다 길어 **게임 BGM 첫 마디와 챗곡 꼬리가 ≤1s 겹친다.** 이것은 이전 reduced-motion 경로(450ms 하드컷·지연 0)에서도 같았던 조건이다. 겹침을 0으로 만들려면 `FADE_STEP_FAST`를 0.35(3틱 ≈ 600ms)로 올린다 — 이 스펙은 **0.35 채택**하고 `bgmCore.test.ts:88`의 상한을 `PORTAL_POOL_MS`(2000) 대신 `GAME_OPEN_MS + FADE_TICK_MS`(650)로 바꾼다. 청감 판정은 편집장 몫(PLAYTEST-QUEUE).
+- 챗 BGM: `useBgm({ audible: gameSlot === null && !bgmLeaving, fastFade: gameSlot !== null || bgmLeaving })` 그대로. 빠른 페이드는 `FADE_STEP_FAST=0.15 × FADE_TICK_MS=200` → 데스크탑 0.30은 2틱 = **400ms**(bgmCore.ts 주석의 실측). 아이리스 450ms 안에 0에 닿으므로 **계수는 바꾸지 않는다** — 스펙 초안의 "1.4s → 0.35로 상향"은 계산 착오였다(15틱은 느린 계수 0.02의 값). `bgmCore.test.ts`의 상한만 `PORTAL_POOL_MS`(2000) → `GAME_OPEN_MS`(450)로 조인다. 청감 판정은 편집장 몫(PLAYTEST-QUEUE C).
 - 게임 BGM: `armGameMusicDelay(0)` → `startOffsetS(0) = 0.08` 리드(기존 비지연 경로 그대로). `gameMusic.test.ts`의 지연 산술 테스트는 유지(함수는 남는다), 호출부는 항상 0.
 
 ### 3.7 `ChoiceCards.tsx`
@@ -293,6 +293,20 @@ TTS: 일반 버블 경로(`generate-tts` + 캐시)를 타므로 첫 세션만 �
 **범위 밖(이번 PR에서 하지 않음)**: 슬롯별 에코 저작(결정 1-A로 접음, 승격 조건은 BACKLOG) · Q7 위기2 슬롯 · 게임 풀배경 재생성 · 버튼 라벨 낭독 · `/play`·`/game-demo` 가드(BACKLOG 별건).
 
 ---
+
+## 9. 실측 결과 (2026-08-28, 구현 후 — 헤드리스 CDP · 390×844 · worktree dev :8093)
+
+| # | 결과 | 증거 |
+|---|---|---|
+| S1 | Q5 탭 → 카드 사라짐(0.37s) → 아이 버블 → 한마디 버블(1.2s, 콜드 TTS 때 4.2s) → 버튼. 순서 확정 | `ab-shots.local/game-entry/report-A.json` offerTimeline · `s3-before-buttons.png` |
+| S3 | 버튼은 한마디 낭독이 끝난 뒤 — 버블 뒤 **3.85~4.0s**(낭독 길이)에 등장. 3회 실행 모두 동일 | report-A/B `s3` · `s3-buttons.png` |
+| S4 | [게임하기] 클릭 → 71ms 뒤 `iris-open` 마운트, clip-path `circle(9.5%→77.8% at 50% 50%)` 450ms, 포털 잔재 0, 시연(demo) 즉시 | report-A `s4.clipSamples` · `s4-iris-mid.png` |
+| S5 | Q5 탭 뒤 결정 전 `story-questions` 호출 **0** (A·B 모두). 게임 내 건너뛰기 → finishGame → Q6 배달(19s, 낭독 포함) | report-A `sqBeforeDecision=0` · `s2-after-game-q6.png` |
+| S2 | [건너뛰기] → `game_declined` 발화 + `story-questions` 200(52ms) → 에코·Q6 버블 → 카드(14.6s) | report-B · `s2-declined-result.png` |
+| S6 | 책장 이어하기(`resumeStory` state)로 복원 시 버튼 재노출·잠금 해제 확인 → 건너뛰기 → Q6 ✓. **브라우저 새로고침 자동복원은 안 됐다 — 기존 결함**(아래) | report-B `s6.restoredVia` · `s6-restored-buttons.png` |
+| S8 | `game_offered`·`game_declined` POST 발화 확인. 로컬 dev는 프로덕션 `track-funnel`을 치므로 배포 전까지 400(기대) — 머지 후 재배포·재실측 | report-A/B `funnelStages` |
+
+💡 **보너스 발견(이번 범위 밖, 기존 결함)**: `StoryStudio` 뒤로가기 가드가 `history.pushState({ ltGuard: true }, "")`로 React Router의 `history.state.key`를 덮어, 새로고침 뒤 `location.key`가 `'default'`가 되고 `resolveAutoResumeStoryId`가 항상 null → **챗 화면 새로고침 자동복원이 2026-07-30(가드 도입) 이후 죽어 있다.** 편지·게임 제안·일반 턴 전부 해당. 마커(`studio_auto_resume_v1`)와 로컬 저장은 정상. BACKLOG 등재.
 
 ## 8. 구현 순서 (writing-plans 입력)
 

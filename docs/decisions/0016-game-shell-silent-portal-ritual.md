@@ -4,7 +4,7 @@ status: accepted
 date: 2026-07-24
 topic: games, ux-journey
 supersedes:
-superseded-by:
+superseded-by: 0042 (결정 2·3만 — 카드탭=시작·포털 의식. 원칙 1·4·5는 살아 있다)
 ---
 
 # ADR-0016: 게임 셸은 서사를 말하지 않는다 — 챗 단일 화자 + 포털 의식 + 자동 복귀
