@@ -1043,7 +1043,7 @@ const HomePage = () => {
             아이의 상상이 한 권의 동화책이 되는 순간
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
-            무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 만들 수 있어요.
+            무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 시작할 수 있어요.
           </p>
           {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).
               "무료·결제 나중" 메시지는 바로 위 본문과 FAQ 가격 문항이 이미 전달한다. */}
