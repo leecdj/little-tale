@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-28
 topic: games, ux-journey
 supersedes: 0016 (결정 2·3 — 카드탭=시작 · 포털 의식. 원칙 1·4·5는 유지)
-superseded-by:
+superseded-by: 0044 (결정 1-A 공통 1줄 → 슬롯별 24줄. 나머지 결정은 유지)
 ---
 
 # ADR-0042: 챗이 묻고, 버튼이 연다 — 게임 진입에서 포털을 걷어낸다

@@ -4,23 +4,35 @@ import { GAME_OFFER_LINES, GAME_OFFER_FALLBACK, gameOfferTextFor } from "./gameO
 import { GAME_SLOTS } from "./gameSlots.ts";
 import { renderAuthoredTurn } from "../../supabase/functions/_shared/prompts/companionTemplates.ts";
 
-/** 한마디 **직전**에 아이가 들은 것 — ②위기·③질문 버블과 방금 고른 카드 2장. */
-function turnBefore(key: string) {
+/**
+ * 한마디 **직전**에 아이가 들은 것 — ②위기·③질문 버블과 방금 고른 카드 2장.
+ *
+ * ⚠️ Q5를 `state:{}`로 바로 렌더하면 **실제로는 일어날 수 없는 조합**을 검사하게 된다.
+ *   이 리포엔 정확히 그 전례가 있다(`scripts/render_chat_paths.ts` 헤더 — 손조합으로 검증했다가
+ *   "책이 깨졌다"는 틀린 결론, PR #295 자체 정정). 그래서 여기서도 Q1부터 직전 선택을 state로
+ *   넘기며 걸어온다. 분기는 목표 카드에서 갈리므로 **A만·B만 고르는 두 경로**가 두 갈래를 덮는다.
+ */
+function turnsBefore(key: string) {
   const [theme, seedStr] = key.split(".");
   const seed = Number(seedStr);
-  const t = renderAuthoredTurn({
-    q: GAME_SLOTS[key].afterQuestion,
-    theme,
-    seed,
-    childName: "민준",
-    heroName: "별이",
-    state: {},
-  }) as { say: string[]; questionBubble: string; choices: Array<{ display: string }> };
-  return {
-    crisis: t.say[t.say.length - 1],
-    question: t.questionBubble,
-    cards: t.choices.map((c) => c.display),
-  };
+  const at = GAME_SLOTS[key].afterQuestion;
+  return ([0, 1] as const).map((branch) => {
+    const state: { goalId?: string; helperId?: string; lastChoice?: string; lastOptionId?: string } = {};
+    let turn!: { say: string[]; questionBubble: string; choices: Array<{ id: string; display: string }> };
+    for (let q = 1; q <= at; q++) {
+      turn = renderAuthoredTurn({ q, theme, seed, childName: "민준", heroName: "별이", state }) as typeof turn;
+      const picked = turn.choices[branch] ?? turn.choices[0];
+      state.lastOptionId = picked.id;
+      state.lastChoice = picked.display;
+      if (/\.goal\./.test(picked.id)) state.goalId = picked.id;
+      if (/\.helper\./.test(picked.id)) state.helperId = picked.id;
+    }
+    return {
+      crisis: turn.say[turn.say.length - 1],
+      question: turn.questionBubble,
+      cards: turn.choices.map((c) => c.display),
+    };
+  });
 }
 
 test("[한마디] 슬롯과 전수 일치 — 슬롯을 늘리면서 줄을 잊을 수 없다", () => {
@@ -44,19 +56,20 @@ test("[한마디] 자기 슬롯의 위기·질문을 다시 서술하지 않는�
   //   맞았지만 슬롯별로 나뉜 지금은 «낙엽»·«동굴»을 부르는 것 자체를 막는다 — 그건 이 설계의 목적이다.
   //   막아야 할 것은 명사 재사용이 아니라 **사건 재진술**이라, 자기 슬롯 버블과의 3어절 연속 일치로 잰다.
   for (const [key, line] of Object.entries(GAME_OFFER_LINES)) {
-    const { crisis, question } = turnBefore(key);
     const w = line.split(/\s+/);
-    for (let i = 0; i + 2 < w.length; i++) {
-      const gram = w.slice(i, i + 3).join(" ");
-      assert.ok(!crisis.includes(gram), `${key}: 위기 버블을 되풀이한다 — "${gram}"`);
-      assert.ok(!question.includes(gram), `${key}: 질문 버블을 되풀이한다 — "${gram}"`);
+    for (const { crisis, question } of turnsBefore(key)) {
+      for (let i = 0; i + 2 < w.length; i++) {
+        const gram = w.slice(i, i + 3).join(" ");
+        assert.ok(!crisis.includes(gram), `${key}: 위기 버블을 되풀이한다 — "${gram}"`);
+        assert.ok(!question.includes(gram), `${key}: 질문 버블을 되풀이한다 — "${gram}"`);
+      }
     }
   }
 });
 
 test("[한마디] 아이가 방금 말한 카드 문구를 되풀이하지 않는다 — 아이 말풍선이 바로 위에 있다", () => {
   for (const [key, line] of Object.entries(GAME_OFFER_LINES)) {
-    for (const display of turnBefore(key).cards) {
+    for (const display of turnsBefore(key).flatMap((t) => t.cards)) {
       const body = display.replace(/^\S+\s+/, "").replace(/[!?]$/, "").trim();
       if (body.length <= 3) continue;
       assert.ok(!line.includes(body), `${key}: 카드 문구를 그대로 되풀이한다 — "${body}"`);
