@@ -66,6 +66,9 @@ const STORY_OBJECTS = new Set([
   "cave", "waterfall", "treasure", "bunny", "footprint", "pebble", "crystal",
   "reed", "dandelion", "clover", "thorn", "acorn", "puddle", "burrow",
   "raindrop", "droplet", "mist", "fluff",
+  // 우정 테마 (2026-08-28) — 놀이터·아지트·운동장·소풍 언덕의 무대·소품·생물(전부 삽화에 그려진다).
+  "mat", "sandcastle", "sandbox", "jungle", "gym", "seesaw", "ladder",
+  "lunchbox", "tag", "seashell", "squirrel", "foam",
 ]);
 
 /** 명세 5항의 제외 — 감탄사·소리말. 그림책이 그림을 그리는 도구라 어휘로 세지 않는다. */
@@ -77,6 +80,8 @@ const INTERJECTIONS = new Set([
   "swish", "thud", "zoom", "vroom", "boing", "clink", "sizzle", "gurgle", "patter", "creak", "scrape",
   // 모험 테마 (2026-08-28) — 본문에서 전부 감탄·소리말로만 쓰인다(동사형 rumbled·roared는 그대로 센다).
   "yoo", "hoo", "achoo", "yikes", "drip", "rumble", "roar", "hop", "brrr", "squeak",
+  // 우정 테마 (2026-08-28)
+  "sniffle", "whee", "aah", "peekaboo",
 ]);
 
 const NUMERALS = new Set([

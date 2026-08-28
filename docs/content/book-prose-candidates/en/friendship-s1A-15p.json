@@ -1,0 +1,24 @@
+{
+  "theme": "friendship",
+  "background": "나무 아지트",
+  "branch": 0,
+  "label": "friendship s1A",
+  "pages": [
+    "{주인공} came to the tree house.\nThey tapped the ladder steps and climbed up.\nThe wooden boards felt warm in the sun.\n“This is my secret base!”\nA soft wind whispered through the leaves.",
+    "{주인공} %PLAY_ACT%.\nThey waved their arms, flap flap.\n“The flag is dancing!”\nThe wind pushed the flag this way and that.\n{주인공} giggled.",
+    "Then from below, Pop!\nSomething made a noise under the tree house.\n{주인공} went down to see.\n{주인공} %APPROACH_ACT%.\nA seashell peeked out.\nNext to it was a little sandcastle.\n“Who made this?”",
+    "The sandcastle stopped at two floors.\nDry sand fell off.\n{주인공} looked at the castle.\n“Just a little more to build!”\nThen small footprints appeared.\nThey went toward the beach.",
+    "{주인공} was about to follow the footprints\nwhen %HELPER% came over.\n“I think the bottom of the castle might fall.”\n{주인공} touched the castle.\n“Then we need strong sand!”\n“There’s wet sand by the beach.”",
+    "They ran to the beach.\n“This sand is wet!”\n{주인공} grabbed some sand in both hands.\n%HELPER% gathered some sand too.\n“Let’s pack this under the castle!”",
+    "They carried the sand back.\nA squirrel family blocked the path!\n{주인공} stopped walking.\n“Don’t scare them.”\n{주인공} %OBSTACLE_ACT%.\nThe squirrel family moved out of the way.",
+    "They ran back to the sandcastle.\nThey pressed the sand down tight.\n{주인공} %MID_ACT%.\nThe sandcastle grew and grew.\n“It’s almost done!”\nThey put a flag on top.",
+    "At that moment, whoosh, the sea wind blew.\nA big wave rolled in.\nFoam reached up to the castle.\n“No! The castle will fall!”\nThe flag rocked back and forth.\n{주인공}'s heart went thump-thump.\n“How do I save it?”",
+    "{주인공} looked at %HELPER%.\n%SOL1_ACT%\nSplash! Splash!\nThe waves kept coming.\nBut the flag didn’t fall.\nThe sandcastle stayed strong.\n“Phew, we saved it!”",
+    "Someone ran over from the beach.\n“My sandcastle!”\nIt was the owner of the tiny footprints.\n“That’s the castle I was building. Thanks!”\n{주인공} smiled and asked,\n“Want to build more together?”\n“Yeah!”",
+    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n%HELPER% twirled around.\nThe three of them put the shell on top.\nThe top of the sandcastle was bright.\n“Our castle!”",
+    "{주인공} climbed up the tree house ladder.\nThey looked down below.\nAt first, the sandcastle had only two floors.\nNow it was a big, grand castle!\n“It’s so much better when we build together!”\nThe sea wind blew soft and slow.",
+    "The sun started to set.\n{주인공} thought about today.\n“We brought the wet sand,”\n“And we stopped the waves, too.”\n%HELPER% smiled big.\nTheir new friend smiled, too.",
+    "The evening light settled on the tree house.\n{주인공} looked at the sandcastle below.\n“Want to play again tomorrow?”\n“Yeah, let’s play together!”\n{주인공} waved their hand.\n“Goodnight, sandcastle.”"
+  ],
+  "language": "en"
+}

@@ -1,0 +1,24 @@
+{
+  "theme": "friendship",
+  "background": "잔디 운동장",
+  "branch": 1,
+  "label": "friendship s2B",
+  "pages": [
+    "The warm sun shone on the field of green grass.\n{주인공} stepped onto the field.\n“What should we play today?”\nKids started to gather one by one.",
+    "{주인공} %PLAY_ACT%.\nA ball rolled away.\n“Catch it, catch it!”\n{주인공} ran after the ball and caught it. Thump!\nThen a warm, good smell floated over.",
+    "{주인공} %APPROACH_ACT%.\nThey followed the good smell and found a little basket.\nIt was filled with bread and fruit pieces.\nA picnic mat was next to it.\n“It’s a picnic! Who left it here?”",
+    "{주인공} counted the snacks one by one.\nKids gathered around.\n“Let’s share and eat together!”\n“Share, share, let’s share!”\n{주인공} counted the snacks again.\n“Hmm... there might not be enough for everyone.”",
+    "{주인공} looked at their friends.\n“I’ll find a way to share!”\nJust then, %HELPER% came over.\n“Don’t worry, we’ll figure it out.”\n{주인공} said yes.\n“Okay! I’ll give it a try.”",
+    "{주인공} and %HELPER% spread out the mat.\nThey put the snack basket in the middle.\n“Let’s share one by one.”\nThe kids gathered in a circle on the mat.",
+    "Whoosh! The sprinkler sprayed water everywhere!\n{주인공} hugged the basket tight.\n“The snacks can’t get wet!”\n{주인공} %OBSTACLE_ACT%.\nThe snacks stayed dry and safe.",
+    "{주인공} put the basket back in the middle of the mat.\n{주인공} %MID_ACT%.\n“Here, take one each!”\nThe kids took turns grabbing snacks.\nSoon, the basket was all empty.",
+    "The friend at the back turned around quietly.\n“I’m okay. You eat first.”\n{주인공} looked at their friend.\n“No way, we have to eat together for a picnic!”\nBut the basket was all empty.\n“What should we do? Is there a way?”",
+    "{주인공} looked at %HELPER% and their empty-handed friend.\n%SOL1_ACT%\n“Wow, thanks!”\nNow their friend had a snack too.",
+    "Everyone had snacks in their hands!\nThey all shouted together,\n“Share, share, let’s share!”\nEveryone munched on the tasty snacks.\nThe green field was full of happy sounds.",
+    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n%HELPER% jumped with them.\nThe kids shared snacks and laughed.\n“It’s tastier when we eat together!”\nThe warm sunshine lit up everyone’s faces.",
+    "The sunshine lay soft on the grass.\nThe ball from before was right there too.\n{주인공} rolled the ball to their friend.\n“Your turn to catch!”\nThe friend caught the ball and giggled.\n“It’s so fun to eat and play together!”",
+    "The sun went down slow at the edge of the field.\n{주인공} thought about everything they did today.\n“We were missing one snack,”\n“but we could eat it all together.”\n{주인공} smiled proudly with %HELPER%.",
+    "The evening light came down on the grass.\nThe sprinkler stopped quietly too.\nWater drops on the grass were bright.\nA friend waved and said,\n“Let’s play again tomorrow!”\n“Yeah, see you tomorrow!”"
+  ],
+  "language": "en"
+}
