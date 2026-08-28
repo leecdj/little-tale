@@ -87,11 +87,14 @@ test("저작이 끝난 테마는 도달 가능한 낱말 전부에 그림이 있
  * [모험 산문 정합 재정렬 2026-08-28] 140 → **142**. 모험 v3 재저작·편집장 검수 종결본에 맞춰
  *   4배경 풀을 재정렬했다(신규 26·삭제 9·분기 태그 재배치 — wordDictionary.ts 블록 주석).
  *   새로 도달한 16낱말은 gen_appendix_art.ts 4라운드 블록으로 구웠다. 래칫이 네 번째로 잡았다.
+ * [우정·가족 산문 정합 재정렬 2026-08-28] 142 → **144**. 우정(검수 종결본)·가족(단계 신설 전에 지나간
+ *   테마) 8배경 풀을 산문 실재로 다시 짰다(신규 60여·삭제 35·분기 태그). 새로 도달한 41낱말을
+ *   5라운드 블록으로 구웠다. 래칫이 다섯 번째로 잡았다.
  */
 test("음성 대조 — 사전 전체를 요구하지는 않는다(도달 불가 낱말은 굽지 않는다)", () => {
   const all = allWordEntries();
   const reached = new Set(Object.entries(ART_DONE_THEMES).flatMap(([t, b]) => reachable(t, b).map((w) => w.id)));
   const notReached = all.filter((w) => !reached.has(w.id));
-  assert.equal(reached.size, 142, "도달 낱말 수가 바뀌었다 — 그림 규모를 다시 재야 한다");
+  assert.equal(reached.size, 144, "도달 낱말 수가 바뀌었다 — 그림 규모를 다시 재야 한다");
   assert.ok(notReached.length > 0, "도달 불가 낱말이 0이면 이 절약 자체가 성립하지 않는다");
 });

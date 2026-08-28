@@ -1,0 +1,24 @@
+{
+  "theme": "friendship",
+  "background": "놀이터",
+  "branch": 0,
+  "label": "friendship s0A",
+  "pages": [
+    "The afternoon sun danced on the playground.\n{주인공} jumped into the sandbox.\n“What should I play on today?”\nAn empty swing rocked and waved.",
+    "{주인공} %PLAY_ACT%.\nThen they climbed to the top of the slide.\n“I’m the zoom-zoom captain!”\nWhoosh! Down they slid.\nTheir happy sounds rolled all the way to the sandbox.",
+    "They were climbing up again when they heard a sniffle, sniffle.\n“Huh? Who’s crying?”\n{주인공} %APPROACH_ACT%.\nThey turned toward the sound.\nA friend had their face in their knees.\n“Are you okay?”",
+    "The friend whispered softly.\n“They don’t want to play with me.”\n{주인공} sat down next to them.\n“To get closer, reach out!”\n“Want to play together?”\nThe friend shook their head a little.",
+    "{주인공} hugged their knees tight.\n“Let’s hold hands and play together.”\nThen %HELPER% came over.\n“The jungle gym is quiet.”\n“Ask again softly.”",
+    "{주인공} leaned toward their friend.\n“Want to walk to the jungle gym together?”\nTheir friend stood up slowly.\nThe three of them walked side by side, one step, then another.\nTheir footprints lined up in a row.",
+    "But a big seesaw blocked the way!\nOne side went thump and rocked up and down.\n“How do we get across?”\n{주인공} %OBSTACLE_ACT%.\nThe three of them got past the seesaw safely.",
+    "The three stood in front of the jungle gym.\nTheir friend stopped for a moment.\n{주인공} %MID_ACT%.\n“To get closer, reach out!”\nThe two began climbing the jungle gym, one step at a time.",
+    "Whoops! In the middle of the jungle gym, their friend’s foot slipped!\n“Aah! I’m going to fall!”\nTheir friend grabbed the bar and did not let go.\n{주인공}'s heart went thump-thump-thump!\n“Hold on just a little longer!”",
+    "{주인공} reached out a hand with %HELPER% on the jungle gym.\n%SOL1_ACT%\nTheir friend let out a big breath.\n“Thanks, thank you so much!”\n“Phew!”",
+    "Now they stood in front of the swings.\n{주인공} reached out a soft, open hand.\n“To get closer, reach out!”\n“Want to play together?”\n“Yeah, let’s play together!”\nTheir hands held tight, even the pinkies.",
+    "“It’s more fun to swing together!”\n{주인공} %CELEBRATE_ACT%.\nFootprints popped in the sand.\nThe friend’s eyes were bright and happy.\n“Should we try one more time?”",
+    "The afternoon sun sat on the playground.\nThey passed the wobbly seesaw and the tall jungle gym.\n“At first, talking was the scariest part.”\n“But holding hands makes it not scary at all.”\n{주인공} felt their heart warm up.",
+    "The sunset spread over the playground.\n{주인공} looked at their held hands.\n“We held tight and climbed up one step at a time.”\n“When I waited, my friend grabbed my hand.”\n{주인공} smiled proudly.",
+    "The playground lights turned on one by one.\nFootprints stayed side by side in the sand.\nTheir friend held their hand tight.\n“Do you want to ride the seesaw tomorrow?”\n“Yeah, holding hands. Goodnight!”\n{주인공} waved softly to the playground."
+  ],
+  "language": "en"
+}

@@ -1,0 +1,24 @@
+{
+  "theme": "friendship",
+  "background": "잔디 운동장",
+  "branch": 0,
+  "label": "friendship s2A",
+  "pages": [
+    "Sunshine rolled all over the grass field.\n{주인공} stepped onto the field.\n“Wow, the field is so big!”\nA ball was sitting on the grass.",
+    "{주인공} %PLAY_ACT%.\nWhoosh! The ball rolled on the grass.\n“I’ll get it!”\nThe kids ran after the ball one by one.\n{주인공} ran too, waving their arms.",
+    "Just then, their foot caught a jump rope.\n“Huh? Who left this here?”\n{주인공} %APPROACH_ACT%.\nA friend was sitting there alone.\nThe friend looked up and then down again.\n“Hi...”",
+    "The friend’s fingers wiggled.\n“I’m always last...”\nThere was no room on the teams.\n{주인공} went to their friend.\n“Don’t be alone, come with us!”\nThe friend just moved their lips.",
+    "{주인공} stood right next to their friend.\n“It’s okay. I’ll go with you!”\nThen %HELPER% came over.\n“We can all go together.”\n“Let’s hold hands tight.”",
+    "The three of them walked along the white line.\nIn the distance, kids were kicking a ball.\n{주인공} asked their friend,\n“Do you like kicking the ball?”\nTheir friend said a small yes.\n“Yeah... I like it.”",
+    "Whoosh! The sprinkler sprayed water everywhere!\nA wall of water blocked the path.\n“Oh? We can’t go this way!”\n{주인공} %OBSTACLE_ACT%.\nThe three of them made it across the grass safely.",
+    "The team kids stood in front of them.\n{주인공} looked at the kids and said,\n“This is our friend to play with. Can they join us?”\n{주인공} %MID_ACT%.\nThe kids said yes with big smiles.",
+    "“You kick it first!”\nAll eyes were on the friend.\nThe friend could not move, like ice.\n“I... can’t do it.”\nThe kids whispered to each other.\nThe friend’s face turned red.",
+    "{주인공} and %HELPER% went over to the friend who could not move.\n“It’s okay. You can go slow.”\n%SOL1_ACT%\nThe friend’s shoulders relaxed.\n“Yeah, let’s try!”\nThe friend stood in front of the ball again.",
+    "The friend kicked the ball hard!\nThe ball flew through the air.\n“Wow! Great job!”\nThe kids shouted, “Hooray!”\nThe friend smiled big.\n“I can do it too!”",
+    "{주인공} %CELEBRATE_ACT%.\nThey held their friend’s hand and stood in the middle.\n“Playing together is so much fun!”\n“Yeah! Let’s keep playing together.”",
+    "{주인공} stood next to their friend.\n“You were alone before, right?”\nTheir friend smiled and said yes.\n“Now you have a friend to play with.”",
+    "The sun quietly went down.\n{주인공} thought about today.\n“We got past the water and kicked the ball.”\nTheir friend said with a smile,\n“I felt strong because you were with me.”",
+    "The evening light lay soft over the grass field.\nTheir friend rolled the ball.\n“Want to be on my team tomorrow?”\n“Yeah! Let’s meet again tomorrow.”\n{주인공} said with a smile.\n“Goodnight, grass field!”"
+  ],
+  "language": "en"
+}

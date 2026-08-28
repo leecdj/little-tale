@@ -94,6 +94,191 @@ const ADVENTURE_S0B_EXTRAS: EpisodeSceneExtras = {
   ],
 };
 
+// ── 우정 전수 등재 2026-08-28 ──
+// 우정은 여섯 시드 모두 helpee가 없어(팔레트 실측) 이야기의 상대역(외톨이 친구·아이들·
+// 다친 새·의사 선생님·돗자리 주인)이 전부 캐스트 밖이었다 — 등재 없이는 그림이 그들을
+// 금지한다(가족 바둑이와 같은 사고 유형, 책 전체 규모). 시드1 조력자(아기 고양이·참새)와
+// 다람쥐, 시드3 조력자(아기 오리)와 들새의 실루엣을 가른다.
+
+// s0(놀이터) — 두 분기가 같은 «울던 친구» 원형을 공유한다.
+const F_S0_FRIEND: SceneExtra = {
+  name: "울던 친구",
+  look:
+    "the lonely friend — a child with a short black bob and a coral-pink hoodie, " +
+    "slightly smaller than the hero, round teary eyes that slowly brighten through the story",
+};
+const FRIENDSHIP_S0A_EXTRAS: EpisodeSceneExtras = {
+  3: [{ ...F_S0_FRIEND, action: "sits with their face buried in their knees" }],
+  4: [{ ...F_S0_FRIEND, action: "speaks in a tiny voice, head down, then shakes their head" }],
+  5: [{ ...F_S0_FRIEND, action: "sits quietly nearby, still looking sad" }],
+  6: [{ ...F_S0_FRIEND, action: "slowly stands up and walks side by side" }],
+  7: [{ ...F_S0_FRIEND, action: "crosses past the seesaw carefully with the group" }],
+  8: [{ ...F_S0_FRIEND, action: "hesitates, then starts climbing the jungle gym one bar at a time" }],
+  9: [{ ...F_S0_FRIEND, action: "slips on the jungle gym and clings to a bar" }],
+  10: [{ ...F_S0_FRIEND, action: "breathes out in relief after being helped up" }],
+  11: [{ ...F_S0_FRIEND, action: "faces the hero by the swing and takes the offered hand" }],
+  12: [{ ...F_S0_FRIEND, action: "swings together, eyes sparkling" }],
+  13: [{ ...F_S0_FRIEND, action: "stands with the hero in the warm afternoon light" }],
+  14: [{ ...F_S0_FRIEND, action: "holds hands with the hero in the sunset glow" }],
+  15: [{ ...F_S0_FRIEND, action: "squeezes the hero's hand tight and smiles" }],
+};
+const FRIENDSHIP_S0B_EXTRAS: EpisodeSceneExtras = {
+  3: [{ ...F_S0_FRIEND, action: "sits with their face buried in their knees" }],
+  4: [{ ...F_S0_FRIEND, action: "speaks in a small voice, then shakes their head" }],
+  5: [{ ...F_S0_FRIEND, action: "silently looks over at the swing, then slowly stands" }],
+  6: [{ ...F_S0_FRIEND, action: "walks toward the swing, reaches out a hand, then lowers it" }],
+  7: [{ ...F_S0_FRIEND, action: "waits near the swing ahead of the group" }],
+  8: [{ ...F_S0_FRIEND, action: "sits glumly beside the swing, barely smiling" }],
+  9: [{ ...F_S0_FRIEND, action: "hangs their head, shoulders drooping" }],
+  10: [{ ...F_S0_FRIEND, action: "sits between the others and shares their real feelings" }],
+  11: [{ ...F_S0_FRIEND, action: "rides the swing while the hero gently pushes, laughing at last" }],
+  12: [{ ...F_S0_FRIEND, action: "face bright and happy at the swing" }],
+  13: [{ ...F_S0_FRIEND, action: "smiles confidently by the swing" }],
+  // p14는 되짚기 서술 뒤에 친구의 라이브 대사("기다려 줘서 고마워")가 이어진다 — 화면에 있다(reviewer 지적).
+  14: [{ ...F_S0_FRIEND, action: "stands close in the sunset, thanking the hero" }],
+  15: [{ ...F_S0_FRIEND, action: "looks at the hero and smiles goodnight" }],
+};
+
+// s1(나무 아지트) — 다람쥐 가족(걸림돌) + 분기별 새 친구.
+const F_SQUIRRELS: SceneExtra = {
+  name: "다람쥐 가족",
+  look:
+    "a squirrel family — one parent squirrel and two tiny baby squirrels, reddish-brown fur, " +
+    "fluffy tails, huddled together on the path; clearly wild animals, not companions",
+};
+const F_S1A_SANDFRIEND: SceneExtra = {
+  name: "모래성 친구",
+  look:
+    "the sandcastle's owner — a small child with sandy short hair, rolled-up pants and bare feet, " +
+    "cheeks dusted with sand",
+};
+const FRIENDSHIP_S1A_EXTRAS: EpisodeSceneExtras = {
+  7: [{ ...F_SQUIRRELS, action: "gathers in the middle of the path, then steps aside" }],
+  11: [{ ...F_S1A_SANDFRIEND, action: "comes running from the beach, calling out about the sandcastle" }],
+  12: [{ ...F_S1A_SANDFRIEND, action: "places a seashell on top of the castle together" }],
+  13: [{ ...F_S1A_SANDFRIEND, action: "admires the finished castle below the treehouse" }],
+  14: [{ ...F_S1A_SANDFRIEND, action: "laughs together in the fading light" }],
+  15: [{ ...F_S1A_SANDFRIEND, action: "waves goodnight beside the sandcastle" }],
+};
+const F_S1B_TREEFRIEND: SceneExtra = {
+  name: "나무 위 친구",
+  look:
+    "the child from the tree — wavy brown hair, a leaf-green shirt, quick shy eyes, " +
+    "a little smaller than the hero",
+};
+const FRIENDSHIP_S1B_EXTRAS: EpisodeSceneExtras = {
+  7: [{ ...F_SQUIRRELS, action: "gathers in the middle of the path, then happily steps aside" }],
+  10: [{ ...F_S1B_TREEFRIEND, action: "peeks out from between the branches above" }],
+  11: [{ ...F_S1B_TREEFRIEND, action: "climbs down carefully and nods yes" }],
+  12: [{ ...F_S1B_TREEFRIEND, action: "hops up and down with joy" }],
+  13: [{ ...F_S1B_TREEFRIEND, action: "writes their name in the empty spot on the shell" }],
+  15: [{ ...F_S1B_TREEFRIEND, action: "sits in the third chair, laughing with the others" }],
+};
+
+// s2(잔디 운동장) — 팀 아이들(군중) + 분기별 친구.
+const F_TEAMKIDS: SceneExtra = {
+  name: "팀 아이들",
+  look:
+    "three team kids in bright play clothes, drawn smaller in the background, " +
+    "each one different in hair and color, never identical",
+};
+const F_S2A_SHYFRIEND: SceneExtra = {
+  name: "수줍은 친구",
+  look:
+    "the shy new teammate — a child with two short pigtails and a sunny-yellow t-shirt, " +
+    "slightly smaller than the hero, bashful at first and beaming later",
+};
+const FRIENDSHIP_S2A_EXTRAS: EpisodeSceneExtras = {
+  2: [{ ...F_TEAMKIDS, action: "chase the rolling ball one after another" }],
+  3: [{ ...F_S2A_SHYFRIEND, action: "sits alone at the edge of the field, head lowered" }],
+  4: [{ ...F_S2A_SHYFRIEND, action: "fidgets, lips moving without words" },
+      { ...F_TEAMKIDS, action: "play in their spots across the field" }],
+  5: [{ ...F_S2A_SHYFRIEND, action: "stands up beside the hero" }],
+  6: [{ ...F_S2A_SHYFRIEND, action: "walks along the white line, nodding softly" },
+      { ...F_TEAMKIDS, action: "kick the ball far in the background" }],
+  7: [{ ...F_S2A_SHYFRIEND, action: "crosses the wet grass with the group" }],
+  8: [{ ...F_S2A_SHYFRIEND, action: "stands beside the hero in front of the team" },
+      { ...F_TEAMKIDS, action: "gather around, listening" }],
+  9: [{ ...F_S2A_SHYFRIEND, action: "freezes stiff, face turning red" },
+      { ...F_TEAMKIDS, action: "murmur among themselves" }],
+  10: [{ ...F_S2A_SHYFRIEND, action: "relaxes their shoulders and steps up to the ball again" }],
+  11: [{ ...F_S2A_SHYFRIEND, action: "kicks the ball hard and beams" },
+      { ...F_TEAMKIDS, action: "clap and cheer" }],
+  12: [{ ...F_S2A_SHYFRIEND, action: "stands in the middle holding the hero's hand" },
+      { ...F_TEAMKIDS, action: "celebrate around them" }],
+  13: [{ ...F_S2A_SHYFRIEND, action: "stands side by side with the hero, nodding" }],
+  14: [{ ...F_S2A_SHYFRIEND, action: "smiles and talks about the day" }],
+  15: [{ ...F_S2A_SHYFRIEND, action: "rolls the ball gently to the hero" }],
+};
+const F_S2B_LASTFRIEND: SceneExtra = {
+  name: "줄 끝 친구",
+  look:
+    "the last-in-line friend — a small child with round glasses and a striped shirt, " +
+    "quiet and polite, smaller than the hero",
+};
+const FRIENDSHIP_S2B_EXTRAS: EpisodeSceneExtras = {
+  1: [{ ...F_TEAMKIDS, action: "come gathering one by one onto the field" }],
+  2: [{ ...F_TEAMKIDS, action: "chase after the rolling ball" }],
+  4: [{ ...F_TEAMKIDS, action: "crowd around the snack basket, hands out" }],
+  6: [{ ...F_TEAMKIDS, action: "sit in a circle on the picnic mat" }],
+  8: [{ ...F_TEAMKIDS, action: "take snacks one by one in turn" }],
+  9: [{ ...F_S2B_LASTFRIEND, action: "quietly turns away with empty hands" },
+      { ...F_TEAMKIDS, action: "hold their snacks, looking over" }],
+  10: [{ ...F_S2B_LASTFRIEND, action: "receives a snack at last, eyes wide" }],
+  11: [{ ...F_S2B_LASTFRIEND, action: "holds up their snack with everyone" },
+      { ...F_TEAMKIDS, action: "cheer the sharing chant all together" }],
+  12: [{ ...F_TEAMKIDS, action: "share snacks and laugh in the warm light" }],
+  13: [{ ...F_S2B_LASTFRIEND, action: "catches the rolled ball and giggles" }],
+  15: [{ ...F_S2B_LASTFRIEND, action: "waves goodbye in the evening light" }],
+};
+
+// s3(소풍 언덕) — A: 다친 들새 + 의사 선생님 / B: 돗자리 주인 친구.
+// ⚠️ 시드3 조력자에 «아기 오리»가 있다 — 들새는 오리가 아니게 못박는다(실루엣 분리).
+const F_S3_BIRD: SceneExtra = {
+  name: "다친 들새",
+  look:
+    "a tiny wild songbird with soft brown feathers and one drooping wing — " +
+    "NOT a duck, no webbed feet, much smaller than every SCENE CAST animal",
+};
+const F_S3_DOCTOR: SceneExtra = {
+  name: "의사 선생님",
+  look:
+    "a kindly grown-up doctor on a picnic — a woman with hair in a low bun and small round glasses, " +
+    "a light white coat open over casual picnic clothes, carrying a small first-aid bag",
+};
+const FRIENDSHIP_S3A_EXTRAS: EpisodeSceneExtras = {
+  3: [{ ...F_S3_BIRD, action: "huddles small on the corner of the picnic mat" }],
+  4: [{ ...F_S3_BIRD, action: "blinks without moving, one wing drooping" }],
+  5: [{ ...F_S3_BIRD, action: "rests beside the children" }],
+  6: [{ ...F_S3_BIRD, action: "curls up and rests in the sheltered spot" }],
+  8: [{ ...F_S3_BIRD, action: "lifts its head a little" }],
+  9: [{ ...F_S3_BIRD, action: "tumbles down the hill in a fright" }],
+  10: [{ ...F_S3_BIRD, action: "is settled gently onto the picnic mat" }],
+  11: [{ ...F_S3_BIRD, action: "gets its wing splinted, looking up at the hero" },
+       { ...F_S3_DOCTOR, action: "kneels down and gently splints the wing with a twig" }],
+  12: [{ ...F_S3_BIRD, action: "blinks peacefully, resting" }],
+  13: [{ ...F_S3_BIRD, action: "sits up and stretches its wing a little" }],
+  // p15 "잘 자, 새야"가 새를 호격으로 부른다 — 퇴장이 서술된 적 없어 그 자리에 있다(reviewer 지적).
+  15: [{ ...F_S3_BIRD, action: "rests quietly nearby as evening comes" }],
+};
+const F_S3B_OWNER: SceneExtra = {
+  name: "돗자리 주인 친구",
+  look:
+    "the picnic mat's owner — a child in a sky-blue shirt with a small satchel, " +
+    "cradling a tiny brown wild bird gently in their arms (the bird is NOT a duck)",
+};
+const F_S3B_PICNICKID: SceneExtra = {
+  name: "소풍 온 아이",
+  look: "a picnicking child sitting on the grass nearby with their own lunchbox",
+};
+const FRIENDSHIP_S3B_EXTRAS: EpisodeSceneExtras = {
+  4: [{ ...F_S3B_PICNICKID, action: "looks up and answers, pointing to their own lunchbox" }],
+  10: [{ ...F_S3B_OWNER, action: "comes running from afar, calling out" }],
+  11: [{ ...F_S3B_OWNER, action: "stands holding the little bird, receiving the name tag" }],
+  12: [{ ...F_S3B_OWNER, action: "sits down at the picnic mat, relieved and grateful" }],
+  13: [{ ...F_S3B_OWNER, action: "packs up the bag and lunchbox happily" }],
+};
+
 /** [theme][seed][branch] — 미저작이면 undefined → 프롬프트 무변경(무회귀). */
 const SCENE_EXTRAS: Record<string, Record<number, Array<EpisodeSceneExtras | undefined>>> = {
   family: {
@@ -103,6 +288,12 @@ const SCENE_EXTRAS: Record<string, Record<number, Array<EpisodeSceneExtras | und
   // s3A는 조역 0. 등장 조역은 아래 둘뿐이다.
   adventure: {
     0: [ADVENTURE_S0A_EXTRAS, ADVENTURE_S0B_EXTRAS],
+  },
+  friendship: {
+    0: [FRIENDSHIP_S0A_EXTRAS, FRIENDSHIP_S0B_EXTRAS],
+    1: [FRIENDSHIP_S1A_EXTRAS, FRIENDSHIP_S1B_EXTRAS],
+    2: [FRIENDSHIP_S2A_EXTRAS, FRIENDSHIP_S2B_EXTRAS],
+    3: [FRIENDSHIP_S3A_EXTRAS, FRIENDSHIP_S3B_EXTRAS],
   },
 };
 

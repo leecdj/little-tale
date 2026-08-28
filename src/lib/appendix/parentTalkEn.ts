@@ -54,7 +54,7 @@ export function promptForWordEn(entry: TalkEntry): TalkPrompt {
  * **셀 수 없는 것들** — 관사를 안 붙인다. `a flour`·`a dough`·`a snow`가 나왔다(전수 낭독에서).
  * 문법 검사로는 안 걸린다(관사와 첫소리는 맞으니까) — **읽어 봐야 걸리는 자리**라 목록으로 둔다.
  */
-const MASS_NOUNS = new Set(["flour", "dough", "snow", "steam", "water", "milk", "rain", "sand", "bread", "rice"]);
+const MASS_NOUNS = new Set(["flour", "dough", "snow", "steam", "water", "milk", "rain", "sand", "bread", "rice", "lettuce", "foam", "grass", "dirt", "writing"]);
 
 /** 명사 앞자리 — 셀 수 없으면 관사 없이, 아니면 첫 소리에 맞는 관사와 함께. */
 export function nounPhrase(word: string): string {

@@ -1376,20 +1376,665 @@ The star pieces shone at the big star.
   },
   friendship: {
     0: [
-      null, // friendship s0A — 미번역
-      null, // friendship s0B — 미번역
+      [ // friendship s0A — 놀이터
+        /* p1 */ `The afternoon sun danced on the playground.
+{주인공} jumped into the sandbox.
+“What should I play on today?”
+An empty swing rocked and waved.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+Then they climbed to the top of the slide.
+“I’m the zoom-zoom captain!”
+Whoosh! Down they slid.
+Their happy sounds rolled all the way to the sandbox.`,
+        /* p3 */ `They were climbing up again when they heard a sniffle, sniffle.
+“Huh? Who’s crying?”
+{주인공} %APPROACH_ACT%.
+They turned toward the sound.
+A friend had their face in their knees.
+“Are you okay?”`,
+        /* p4 */ `The friend whispered softly.
+“They don’t want to play with me.”
+{주인공} sat down next to them.
+“To get closer, reach out!”
+“Want to play together?”
+The friend shook their head a little.`,
+        /* p5 */ `{주인공} hugged their knees tight.
+“Let’s hold hands and play together.”
+Then %HELPER% came over.
+“The jungle gym is quiet.”
+“Ask again softly.”`,
+        /* p6 */ `{주인공} leaned toward their friend.
+“Want to walk to the jungle gym together?”
+Their friend stood up slowly.
+The three of them walked side by side, one step, then another.
+Their footprints lined up in a row.`,
+        /* p7 */ `But a big seesaw blocked the way!
+One side went thump and rocked up and down.
+“How do we get across?”
+{주인공} %OBSTACLE_ACT%.
+The three of them got past the seesaw safely.`,
+        /* p8 */ `The three stood in front of the jungle gym.
+Their friend stopped for a moment.
+{주인공} %MID_ACT%.
+“To get closer, reach out!”
+The two began climbing the jungle gym, one step at a time.`,
+        /* p9 */ `Whoops! In the middle of the jungle gym, their friend’s foot slipped!
+“Aah! I’m going to fall!”
+Their friend grabbed the bar and did not let go.
+{주인공}'s heart went thump-thump-thump!
+“Hold on just a little longer!”`,
+        /* p10 */ `{주인공} reached out a hand with %HELPER% on the jungle gym.
+%SOL1_ACT%
+Their friend let out a big breath.
+“Thanks, thank you so much!”
+“Phew!”`,
+        /* p11 */ `Now they stood in front of the swings.
+{주인공} reached out a soft, open hand.
+“To get closer, reach out!”
+“Want to play together?”
+“Yeah, let’s play together!”
+Their hands held tight, even the pinkies.`,
+        /* p12 */ `“It’s more fun to swing together!”
+{주인공} %CELEBRATE_ACT%.
+Footprints popped in the sand.
+The friend’s eyes were bright and happy.
+“Should we try one more time?”`,
+        /* p13 */ `The afternoon sun sat on the playground.
+They passed the wobbly seesaw and the tall jungle gym.
+“At first, talking was the scariest part.”
+“But holding hands makes it not scary at all.”
+{주인공} felt their heart warm up.`,
+        /* p14 */ `The sunset spread over the playground.
+{주인공} looked at their held hands.
+“We held tight and climbed up one step at a time.”
+“When I waited, my friend grabbed my hand.”
+{주인공} smiled proudly.`,
+        /* p15 */ `The playground lights turned on one by one.
+Footprints stayed side by side in the sand.
+Their friend held their hand tight.
+“Do you want to ride the seesaw tomorrow?”
+“Yeah, holding hands. Goodnight!”
+{주인공} waved softly to the playground.`,
+      ],
+      [ // friendship s0B — 놀이터
+        /* p1 */ `The afternoon sun came down on the playground.
+{주인공} stood in the sandbox and looked around the playground.
+“What should I ride today?”
+The slide was bright in the sun.
+The swing waved hello.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+“Zoom, let’s go!”
+They slid down the slide.
+“One more time!”
+The wind tickled their cheeks.`,
+        /* p3 */ `{주인공} heard a sniffle.
+{주인공} %APPROACH_ACT%.
+A friend had their face buried in their knees.
+“Huh? Why are you crying?”`,
+        /* p4 */ `“No one wants to play with me...”
+the friend said in a small voice.
+{주인공} asked,
+“Do you want to play with me then?”
+The friend shook their head.
+The friend’s heart was closed tight.`,
+        /* p5 */ `{주인공} sat next to the friend.
+“It’s okay. I’ll stay here until you smile.”
+Then %HELPER% came over.
+“You can talk slowly if you want.”
+But the friend just looked at the swing.
+And slowly stood up.`,
+        /* p6 */ `The friend took small steps to the swing.
+{주인공} followed from behind.
+The friend stopped in front of the swing.
+They reached out, then pulled their hand back.
+{주인공} wondered why the friend did that.`,
+        /* p7 */ `“Let’s follow them!”
+On the way to the swing, there was a big seesaw.
+One side went thump and rocked.
+“Let’s cross carefully.”
+{주인공} %OBSTACLE_ACT%.
+They made it safely to the swing.`,
+        /* p8 */ `Their friend sat sadly by the swing.
+{주인공} %MID_ACT%.
+“Peekaboo! Smile delivery!”
+But their friend just gave a tiny smile.
+“Looks like their heart is still closed.”`,
+        /* p9 */ `{주인공} tried to make them laugh again.
+But their friend put their head down even lower.
+Their shoulders dropped even more.
+“Did I do something wrong?”
+{주인공} needed to know what was really in their heart.`,
+        /* p10 */ `{주인공} and %HELPER% sat quietly next to the friend.
+%SOL1_ACT%
+“The truth is, I’m sad because I can’t swing.”
+That was what their friend really felt.
+“Oh, I see. Thanks for telling me.”`,
+        /* p11 */ `“We’ll push you! Let’s ride together!”
+Their friend climbed onto the swing.
+{주인공} gave a gentle push.
+“Whee, I’m flying!”
+The friend’s happy voice filled the playground.`,
+        /* p12 */ `“We did it!”
+{주인공} %CELEBRATE_ACT%.
+%HELPER% danced around with them.
+Their friend’s face lit up.
+“Your eyes are so bright!”
+The swing smiled and rocked.`,
+        /* p13 */ `They saw the swing they first found.
+Their friend, who was once sad, now smiled big.
+“Thanks for asking first.”
+The three of them left footprints side by side in the sand.`,
+        /* p14 */ `The sunset spread over the playground.
+{주인공} thought about today.
+This time, they didn’t rush to make their friend laugh.
+They hugged their friend tight and waited.
+“Thanks for waiting for me.”
+“I’m glad you told me.”`,
+        /* p15 */ `The playground lights turned on one by one.
+The swing slowly came to a stop.
+Their friend looked at {주인공} and smiled.
+“Want to play again tomorrow?”
+“Yeah! Let’s play together.”
+“Goodnight, playground.”`,
+      ],
     ],
     1: [
-      null, // friendship s1A — 미번역
-      null, // friendship s1B — 미번역
+      [ // friendship s1A — 나무 아지트
+        /* p1 */ `{주인공} came to the tree house.
+They tapped the ladder steps and climbed up.
+The wooden boards felt warm in the sun.
+“This is my secret base!”
+A soft wind whispered through the leaves.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+They waved their arms, flap flap.
+“The flag is dancing!”
+The wind pushed the flag this way and that.
+{주인공} giggled.`,
+        /* p3 */ `Then from below, Pop!
+Something made a noise under the tree house.
+{주인공} went down to see.
+{주인공} %APPROACH_ACT%.
+A seashell peeked out.
+Next to it was a little sandcastle.
+“Who made this?”`,
+        /* p4 */ `The sandcastle stopped at two floors.
+Dry sand fell off.
+{주인공} looked at the castle.
+“Just a little more to build!”
+Then small footprints appeared.
+They went toward the beach.`,
+        /* p5 */ `{주인공} was about to follow the footprints
+when %HELPER% came over.
+“I think the bottom of the castle might fall.”
+{주인공} touched the castle.
+“Then we need strong sand!”
+“There’s wet sand by the beach.”`,
+        /* p6 */ `They ran to the beach.
+“This sand is wet!”
+{주인공} grabbed some sand in both hands.
+%HELPER% gathered some sand too.
+“Let’s pack this under the castle!”`,
+        /* p7 */ `They carried the sand back.
+A squirrel family blocked the path!
+{주인공} stopped walking.
+“Don’t scare them.”
+{주인공} %OBSTACLE_ACT%.
+The squirrel family moved out of the way.`,
+        /* p8 */ `They ran back to the sandcastle.
+They pressed the sand down tight.
+{주인공} %MID_ACT%.
+The sandcastle grew and grew.
+“It’s almost done!”
+They put a flag on top.`,
+        /* p9 */ `At that moment, whoosh, the sea wind blew.
+A big wave rolled in.
+Foam reached up to the castle.
+“No! The castle will fall!”
+The flag rocked back and forth.
+{주인공}'s heart went thump-thump.
+“How do I save it?”`,
+        /* p10 */ `{주인공} looked at %HELPER%.
+%SOL1_ACT%
+Splash! Splash!
+The waves kept coming.
+But the flag didn’t fall.
+The sandcastle stayed strong.
+“Phew, we saved it!”`,
+        /* p11 */ `Someone ran over from the beach.
+“My sandcastle!”
+It was the owner of the tiny footprints.
+“That’s the castle I was building. Thanks!”
+{주인공} smiled and asked,
+“Want to build more together?”
+“Yeah!”`,
+        /* p12 */ `“We did it!”
+{주인공} %CELEBRATE_ACT%.
+%HELPER% twirled around.
+The three of them put the shell on top.
+The top of the sandcastle was bright.
+“Our castle!”`,
+        /* p13 */ `{주인공} climbed up the tree house ladder.
+They looked down below.
+At first, the sandcastle had only two floors.
+Now it was a big, grand castle!
+“It’s so much better when we build together!”
+The sea wind blew soft and slow.`,
+        /* p14 */ `The sun started to set.
+{주인공} thought about today.
+“We brought the wet sand,”
+“And we stopped the waves, too.”
+%HELPER% smiled big.
+Their new friend smiled, too.`,
+        /* p15 */ `The evening light settled on the tree house.
+{주인공} looked at the sandcastle below.
+“Want to play again tomorrow?”
+“Yeah, let’s play together!”
+{주인공} waved their hand.
+“Goodnight, sandcastle.”`,
+      ],
+      [ // friendship s1B — 나무 아지트
+        /* p1 */ `The wind blew soft in the tree house.
+{주인공} climbed up the ladder.
+“I’m at our tree house!”
+Three chairs were lined up.
+But one chair was empty.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+The flag waved, and a seashell rolled.
+“Hey, what’s that?”
+The seashell stopped where a name was written.`,
+        /* p3 */ `{주인공} read each name.
+“One, two... only two names?”
+Next to them was an empty space.
+{주인공} %APPROACH_ACT%.
+“Who will write their name here?”`,
+        /* p4 */ `{주인공} tapped three chairs.
+“I’ll find one friend.”
+Then, they saw tiny footprints under the chair.
+“Oh? Footprints!”
+The footprints went to the ladder.`,
+        /* p5 */ `{주인공} climbed down the ladder.
+“Let’s find the owner of the footprints!”
+Then %HELPER% came over.
+The footprints had wet sand on them.
+“I think they went to the water!”`,
+        /* p6 */ `They followed the footprints to the water.
+Little footprints were all over the sand.
+“There are footprints here too!”
+%HELPER% looked ahead, and {주인공} followed behind.
+The footprints went on and on in the sand.`,
+        /* p7 */ `Then rustle, rustle, the leaves moved.
+A squirrel family was gathered in the middle of the path.
+“How do we get past?”
+{주인공} %OBSTACLE_ACT%.
+The squirrel family moved aside with a smile.
+“Now we can go through!”`,
+        /* p8 */ `Footprints appeared on the sand by the water.
+This time, happy sounds came from somewhere.
+{주인공} %MID_ACT%.
+“Friend, where are you?”
+The footprints went to a big tree.`,
+        /* p9 */ `But the footprints were gone in front of the tree.
+“Huh? Where did they go?”
+Just then, a swish-swish sound came from above.
+{주인공} looked up quickly.
+Something was moving between the leaves.`,
+        /* p10 */ `{주인공} and %HELPER% waited quietly under the tree.
+%SOL1_ACT%
+“There they are! Up in the tree!”
+A child peeked out between the branches.`,
+        /* p11 */ `The child climbed down the tree carefully.
+{주인공} smiled and held out their hand.
+“Want to play at our tree house?”
+The child said yes.
+“Yes! I want to play too.”
+The three of them went back to the tree house together.`,
+        /* p12 */ `“Found you! Third friend!”
+{주인공} %CELEBRATE_ACT%.
+%HELPER% danced around with them.
+The new friend jumped up and down.
+The tree house flag waved proudly.`,
+        /* p13 */ `Three chairs were lined up.
+{주인공} gave a seashell to the new friend.
+The new friend wrote their name in the empty spot, press, press.
+“Now I have my own spot!”
+The three of them smiled big.`,
+        /* p14 */ `The sun started to set.
+{주인공} thought about the day.
+They followed footprints, passed the squirrel family,
+and found the friend up in the tree.
+“It was more fun to look together!”
+%HELPER% said, “That’s right.”`,
+        /* p15 */ `The evening light came into the tree house.
+The three friends sat side by side.
+“Let’s play together tomorrow too!”
+“Yeah! What should we try tomorrow?”
+The flag fluttered.
+Happy sounds filled the tree house.`,
+      ],
     ],
     2: [
-      null, // friendship s2A — 미번역
-      null, // friendship s2B — 미번역
+      [ // friendship s2A — 잔디 운동장
+        /* p1 */ `Sunshine rolled all over the grass field.
+{주인공} stepped onto the field.
+“Wow, the field is so big!”
+A ball was sitting on the grass.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+Whoosh! The ball rolled on the grass.
+“I’ll get it!”
+The kids ran after the ball one by one.
+{주인공} ran too, waving their arms.`,
+        /* p3 */ `Just then, their foot caught a jump rope.
+“Huh? Who left this here?”
+{주인공} %APPROACH_ACT%.
+A friend was sitting there alone.
+The friend looked up and then down again.
+“Hi...”`,
+        /* p4 */ `The friend’s fingers wiggled.
+“I’m always last...”
+There was no room on the teams.
+{주인공} went to their friend.
+“Don’t be alone, come with us!”
+The friend just moved their lips.`,
+        /* p5 */ `{주인공} stood right next to their friend.
+“It’s okay. I’ll go with you!”
+Then %HELPER% came over.
+“We can all go together.”
+“Let’s hold hands tight.”`,
+        /* p6 */ `The three of them walked along the white line.
+In the distance, kids were kicking a ball.
+{주인공} asked their friend,
+“Do you like kicking the ball?”
+Their friend said a small yes.
+“Yeah... I like it.”`,
+        /* p7 */ `Whoosh! The sprinkler sprayed water everywhere!
+A wall of water blocked the path.
+“Oh? We can’t go this way!”
+{주인공} %OBSTACLE_ACT%.
+The three of them made it across the grass safely.`,
+        /* p8 */ `The team kids stood in front of them.
+{주인공} looked at the kids and said,
+“This is our friend to play with. Can they join us?”
+{주인공} %MID_ACT%.
+The kids said yes with big smiles.`,
+        /* p9 */ `“You kick it first!”
+All eyes were on the friend.
+The friend could not move, like ice.
+“I... can’t do it.”
+The kids whispered to each other.
+The friend’s face turned red.`,
+        /* p10 */ `{주인공} and %HELPER% went over to the friend who could not move.
+“It’s okay. You can go slow.”
+%SOL1_ACT%
+The friend’s shoulders relaxed.
+“Yeah, let’s try!”
+The friend stood in front of the ball again.`,
+        /* p11 */ `The friend kicked the ball hard!
+The ball flew through the air.
+“Wow! Great job!”
+The kids shouted, “Hooray!”
+The friend smiled big.
+“I can do it too!”`,
+        /* p12 */ `{주인공} %CELEBRATE_ACT%.
+They held their friend’s hand and stood in the middle.
+“Playing together is so much fun!”
+“Yeah! Let’s keep playing together.”`,
+        /* p13 */ `{주인공} stood next to their friend.
+“You were alone before, right?”
+Their friend smiled and said yes.
+“Now you have a friend to play with.”`,
+        /* p14 */ `The sun quietly went down.
+{주인공} thought about today.
+“We got past the water and kicked the ball.”
+Their friend said with a smile,
+“I felt strong because you were with me.”`,
+        /* p15 */ `The evening light lay soft over the grass field.
+Their friend rolled the ball.
+“Want to be on my team tomorrow?”
+“Yeah! Let’s meet again tomorrow.”
+{주인공} said with a smile.
+“Goodnight, grass field!”`,
+      ],
+      [ // friendship s2B — 잔디 운동장
+        /* p1 */ `The warm sun shone on the field of green grass.
+{주인공} stepped onto the field.
+“What should we play today?”
+Kids started to gather one by one.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+A ball rolled away.
+“Catch it, catch it!”
+{주인공} ran after the ball and caught it. Thump!
+Then a warm, good smell floated over.`,
+        /* p3 */ `{주인공} %APPROACH_ACT%.
+They followed the good smell and found a little basket.
+It was filled with bread and fruit pieces.
+A picnic mat was next to it.
+“It’s a picnic! Who left it here?”`,
+        /* p4 */ `{주인공} counted the snacks one by one.
+Kids gathered around.
+“Let’s share and eat together!”
+“Share, share, let’s share!”
+{주인공} counted the snacks again.
+“Hmm... there might not be enough for everyone.”`,
+        /* p5 */ `{주인공} looked at their friends.
+“I’ll find a way to share!”
+Just then, %HELPER% came over.
+“Don’t worry, we’ll figure it out.”
+{주인공} said yes.
+“Okay! I’ll give it a try.”`,
+        /* p6 */ `{주인공} and %HELPER% spread out the mat.
+They put the snack basket in the middle.
+“Let’s share one by one.”
+The kids gathered in a circle on the mat.`,
+        /* p7 */ `Whoosh! The sprinkler sprayed water everywhere!
+{주인공} hugged the basket tight.
+“The snacks can’t get wet!”
+{주인공} %OBSTACLE_ACT%.
+The snacks stayed dry and safe.`,
+        /* p8 */ `{주인공} put the basket back in the middle of the mat.
+{주인공} %MID_ACT%.
+“Here, take one each!”
+The kids took turns grabbing snacks.
+Soon, the basket was all empty.`,
+        /* p9 */ `The friend at the back turned around quietly.
+“I’m okay. You eat first.”
+{주인공} looked at their friend.
+“No way, we have to eat together for a picnic!”
+But the basket was all empty.
+“What should we do? Is there a way?”`,
+        /* p10 */ `{주인공} looked at %HELPER% and their empty-handed friend.
+%SOL1_ACT%
+“Wow, thanks!”
+Now their friend had a snack too.`,
+        /* p11 */ `Everyone had snacks in their hands!
+They all shouted together,
+“Share, share, let’s share!”
+Everyone munched on the tasty snacks.
+The green field was full of happy sounds.`,
+        /* p12 */ `“We did it!”
+{주인공} %CELEBRATE_ACT%.
+%HELPER% jumped with them.
+The kids shared snacks and laughed.
+“It’s tastier when we eat together!”
+The warm sunshine lit up everyone’s faces.`,
+        /* p13 */ `The sunshine lay soft on the grass.
+The ball from before was right there too.
+{주인공} rolled the ball to their friend.
+“Your turn to catch!”
+The friend caught the ball and giggled.
+“It’s so fun to eat and play together!”`,
+        /* p14 */ `The sun went down slow at the edge of the field.
+{주인공} thought about everything they did today.
+“We were missing one snack,”
+“but we could eat it all together.”
+{주인공} smiled proudly with %HELPER%.`,
+        /* p15 */ `The evening light came down on the grass.
+The sprinkler stopped quietly too.
+Water drops on the grass were bright.
+A friend waved and said,
+“Let’s play again tomorrow!”
+“Yeah, see you tomorrow!”`,
+      ],
     ],
     3: [
-      null, // friendship s3A — 미번역
-      null, // friendship s3B — 미번역
+      [ // friendship s3A — 소풍 언덕
+        /* p1 */ `The spring wind whooshed over Picnic Hill.
+{주인공} jumped onto the grass.
+“Wow, I can see everything from here!”
+A picnic mat and lunch boxes were spread out on the grass.
+Balloons floated up in the air.`,
+        /* p2 */ `{주인공} held the balloon string lightly.
+“Let’s see how high it goes!”
+The balloon floated up into the sky.
+“Wow, it’s going really high!”
+{주인공} %PLAY_ACT%.`,
+        /* p3 */ `Just then, one side of the mat wiggled.
+“Huh? What’s that?”
+{주인공} %APPROACH_ACT%.
+A little bird was curled up on the mat.
+“Birdie, why are you here?”`,
+        /* p4 */ `One of the bird’s wings was droopy.
+{주인공} got down low, soft and slow.
+“Are you okay? Does it hurt a lot?”
+The bird just blinked and didn’t move.
+“I think your wing is hurt...”`,
+        /* p5 */ `{주인공} squeezed their fist tight.
+“I’ll help you for sure!”
+Then %HELPER% came over.
+“Let’s let the bird rest here so it doesn’t get scared.”
+“Yeah! We’ll stay right here.”`,
+        /* p6 */ `{주인공} looked around the mat.
+“I’m worried it might be hurt.”
+They made a cozy spot for the bird.
+“Feeling a little better now?”
+The bird curled up and rested quietly.`,
+        /* p7 */ `Whoosh! The wind blew hard.
+The mat waved, and things flew up.
+“What if the bird gets scared?”
+{주인공} %OBSTACLE_ACT%.
+%HELPER% quickly held down the edge of the mat.`,
+        /* p8 */ `The wind got quiet.
+{주인공} %MID_ACT%.
+“Are you okay? The wind’s not blowing now.”
+The bird lifted its head a little.
+Then Crack! A branch broke.`,
+        /* p9 */ `The bird jumped and rolled away!
+Roll, roll, down the hill it went!
+“No, it’s dangerous with a hurt wing!”
+{주인공}'s heart went thump, thump, thump.
+“Let’s go after it, quick!”`,
+        /* p10 */ `{주인공} and %HELPER% ran down the hill.
+%SOL1_ACT%
+{주인공} got the picnic mat and spread it out.
+“Let’s rest here again.”
+They put the bird on the mat, soft and slow.`,
+        /* p11 */ `Just then, a doctor on a picnic came running.
+“What happened?”
+“Doctor, it’s a hurt bird!”
+The doctor used a little twig to fix the wing.
+The bird blinked and looked at {주인공}.
+“Phew, it’ll be okay now!”`,
+        /* p12 */ `“We did it!”
+{주인공} smiled bright.
+The bird blinked softly too.
+“You’re not hurting now, right?”
+{주인공} %CELEBRATE_ACT%.`,
+        /* p13 */ `After a little while, the bird stood up.
+It even spread its wings a bit.
+“Wow, it’s moving!”
+The picnic mat became a warm hug.`,
+        /* p14 */ `The sun went down behind the hill.
+{주인공} thought about the day.
+“At first, it didn’t move on the mat.”
+“Now it even moves its wings!”
+{주인공} and %HELPER% smiled together.`,
+        /* p15 */ `The evening light settled on the picnic hill.
+The wind was quiet too.
+“Good night, little bird. Rest well!”
+“Tomorrow, let’s fly even stronger.”`,
+      ],
+      [ // friendship s3B — 소풍 언덕
+        /* p1 */ `The spring wind blew soft on Picnic Hill.
+{주인공} stepped on the grass. Crunch, crunch.
+“Wow, the grass tickles my nose!”
+A colorful mat was spread out wide.
+Balloons rocked in the sky.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+“Let’s see how high it goes!”
+Up, up, up!
+The balloon floated high in the sky.
+“Wow! It’s going really high!”`,
+        /* p3 */ `One side of the picnic mat was a little bumpy.
+{주인공} %APPROACH_ACT%.
+“Huh? What’s under here?”
+They lifted it up and saw a lunchbox peeking out.
+“Looks like someone left it!”`,
+        /* p4 */ `{주인공} looked around for the owner.
+“Where’s the owner of this lunchbox?”
+They asked a kid nearby.
+“Is this your lunchbox?”
+“No, mine is right here.”
+{주인공} tilted their head.`,
+        /* p5 */ `{주인공} closed the lunchbox with care.
+“We have to find the owner.”
+Then %HELPER% came over on the grass.
+“Look, the grass is pressed down.”
+{주인공}'s eyes went bright.
+“Someone must have gone that way!”`,
+        /* p6 */ `The two sat side by side on the picnic mat.
+“Let’s wait here.”
+“Yeah! Let’s keep the owner’s things safe!”
+{주인공} looked around carefully.
+“Where did the owner go?”`,
+        /* p7 */ `Whoosh! A big wind blew hard.
+The things on the mat floated up.
+“Oh no! They’ll fly away!”
+{주인공} %OBSTACLE_ACT%.
+Phew, nothing got lost.`,
+        /* p8 */ `The wind stopped, and {주인공} looked by the mat.
+A little medicine bag was there.
+“Whose bag is this? It has a name tag!”
+{주인공} %MID_ACT%.
+The name tag had a little bird picture on it.
+“It must be a friend’s bag who takes care of birds!”`,
+        /* p9 */ `Then, whoosh! The wind blew again.
+The name tag on the bag flew away!
+“Oh no! It was the only clue!”
+{주인공} reached out with both hands but couldn’t catch it.
+The name tag fluttered down the hill.`,
+        /* p10 */ `{주인공} and %HELPER% ran down the hill.
+%SOL1_ACT%
+They held the name tag tight.
+“The bird picture is safe!”
+Then, a kid ran over from far away.
+“Have you seen my bag?”`,
+        /* p11 */ `The friend had a small bird in their arms.
+{주인공} held out the name tag.
+“Is this your bag?”
+“Yes! I was taking care of a hurt bird and forgot it.”
+{주인공} smiled wide.
+“The picnic mat and lunch are over there!”`,
+        /* p12 */ `“Thank you so much!”
+The friend sat in front of the picnic mat.
+The lunch was still there.
+“You even watched over my lunch!”
+{주인공} %CELEBRATE_ACT%.
+“I’m glad we found the owner.”`,
+        /* p13 */ `The friend packed up the bag and lunchbox.
+“Thanks to you, I can keep having my picnic.”
+{주인공} sat by the mat and smiled.
+The windy picnic hill was quiet again.`,
+        /* p14 */ `The sun was going down, and the grass was bright.
+{주인공} thought about the path they took today.
+“I started looking for who lost the lunchbox.”
+“And I ended up finding the bag too!”
+{주인공} felt so proud.`,
+        /* p15 */ `The evening light came down on Picnic Hill.
+{주인공} stepped on the grass. Crunch, crunch.
+%HELPER% asked in a small voice,
+“Want to play again tomorrow?”
+“Yeah, what will happen next?”
+“Goodbye, Picnic Hill!”`,
+      ],
     ],
   },
   growth: {
