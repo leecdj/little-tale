@@ -128,14 +128,17 @@ export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
                 className="w-14 h-14 shrink-0 rounded-lg object-cover border border-border/60"
               />
               <p className="text-xs font-semibold text-foreground w-8 shrink-0 pt-1">{t.label}</p>
-              {/* 🔴 배지 글자는 `text-foreground`. `text-muted-foreground`로 뒀더니 칩 바탕 위에서
+              {/* 칩 면은 **피치**(`--peach`) — 이 섹션이 앉은 크림 바탕과 같은 난색 계열이라
+                  민트(`--secondary`)로 두면 지면에서 혼자 튄다(편집장 2026-08-29).
+                  🔴 글자는 반드시 `text-foreground`. `text-muted-foreground`로 뒀더니 칩 바탕 위에서
                   **3.14:1**(12px 요구 4.5:1)로 AA 미달이었다 — 실측 2026-08-29. 작은 글자에
-                  옅은 잉크 + 옅은 면을 겹치면 둘 다 옅어진다(원장 F11과 같은 뿌리). */}
+                  옅은 잉크 + 옅은 면을 겹치면 둘 다 옅어진다(원장 F11과 같은 뿌리).
+                  면 색을 바꿀 때마다 **12px 기준 4.5:1을 다시 재라.** */}
               <ul className="min-w-0 flex flex-wrap gap-1">
                 {backgroundNamesFor(t.value).map((name) => (
                   <li
                     key={name}
-                    className="text-xs text-foreground bg-secondary/40 rounded-full px-2 py-0.5 whitespace-nowrap"
+                    className="text-xs text-foreground bg-peach/25 rounded-full px-2 py-0.5 whitespace-nowrap"
                   >
                     {name}
                   </li>
