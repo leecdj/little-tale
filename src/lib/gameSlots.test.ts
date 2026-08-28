@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gameSlotFor, isSlotAllowedAt, resolveGameSlot, slotBgKey, GAME_SLOTS } from "./gameSlots.ts";
-import { PREVIEW_OFFER_AFTER_QUESTION } from "./storyConstants.ts";
+import { CHARACTER_REVEAL_DEADLINE_QUESTION } from "./storyConstants.ts";
 
 test("슬롯이 없는 조합은 null — 호출부가 현행 경로를 탄다", () => {
   // ⚠️ P3가 24/24를 채우는 중 — 실존 (theme,seed)를 "빈 조합" 예시로 쓰면 저작될 때마다 깨진다.
@@ -44,21 +44,25 @@ test("Q10은 금지 — 인터스티셜(피날레 풀스크린)과 동시 개방
   assert.equal(isSlotAllowedAt(10), false);
 });
 
-test("Q4는 금지 — 티저 오퍼 턴(Q4에 답한 직후 오퍼 카드가 뜬다)", () => {
-  assert.equal(PREVIEW_OFFER_AFTER_QUESTION, 5, "전제: 오퍼는 Q4에 답한 직후(=Q5 요청 경계)");
-  assert.equal(isSlotAllowedAt(PREVIEW_OFFER_AFTER_QUESTION - 1), false);
-  assert.equal(isSlotAllowedAt(4), false);
+test("[ADR-0045] Q1~Q2는 금지 — 리빌 편지가 그 턴을 쓴다", () => {
+  assert.equal(CHARACTER_REVEAL_DEADLINE_QUESTION, 2, "전제: 리빌 마감은 Q2에 답한 직후");
+  assert.equal(isSlotAllowedAt(1), false);
+  assert.equal(isSlotAllowedAt(CHARACTER_REVEAL_DEADLINE_QUESTION), false);
 });
 
-test("금지는 Q4·Q10 둘뿐 — 위기 비트 Q5·Q7도 허용된다", () => {
+test("[ADR-0045] Q4는 이제 허용 — 티저가 사라져 그 턴이 풀렸다(저작 슬롯은 전부 Q5라 실배치 변화 0)", () => {
+  assert.equal(isSlotAllowedAt(4), true);
+});
+
+test("금지는 리빌 턴(Q1~Q2)·Q10뿐 — 위기 비트 Q5·Q7도 허용된다", () => {
   // 초안은 "Q2·Q6·Q8만 유효"라 적었으나 미검증 가정이었다(2026-07-19 정정).
   // 실제 위기 비트는 Q5(obstaclePlay)·Q7(crisisSingle)이고 코드는 이미 허용한다.
   // spec: docs/superpowers/specs/2026-07-19-game-story-mapping.md §1
-  for (const q of [2, 5, 6, 7, 8]) assert.equal(isSlotAllowedAt(q), true, `Q${q}`);
+  for (const q of [3, 4, 5, 6, 7, 8]) assert.equal(isSlotAllowedAt(q), true, `Q${q}`);
 });
 
 test("금지 구간에 슬롯을 저작해도 코드가 막는다 — 문서 규칙이 아니라 가드다", () => {
-  // 24조합을 사람이 저작할 때 Q4·Q10이 들어가면 조용히 깨진다.
+  // 24조합을 사람이 저작할 때 리빌 턴(Q1~Q2)·Q10이 들어가면 조용히 깨진다.
   // 그래서 규칙을 코드로 승격했다.
   const forbidden = { afterQuestion: 10, game: "sparkle" as const, reason: "" };
   const slots: Record<string, typeof forbidden> = { "test.0": forbidden };

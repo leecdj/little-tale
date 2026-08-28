@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-05
 topic: dialogue — 미리보기 오퍼(무료→유료 첫 후크)
 supersedes:
-superseded-by:
+superseded-by: 0045 (진행 게이트 신호 3→1 — 읽어줄 산문이 사라져 "보는 시간" 하나만 남았다. 버튼 폐기·멱등 게이트·"체인은 반드시 완주한다"는 그대로 유효)
 ---
 
 # ADR-0037: 카드는 자기가 언제 끝났는지 안다

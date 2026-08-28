@@ -1,10 +1,10 @@
 ---
 adr: 0022
-status: accepted
+status: superseded
 date: 2026-07-31
 topic: ux-journey, chat
 supersedes:
-superseded-by:
+superseded-by: 0045 (탭 어포던스 전면 은퇴 — 초상을 여는 문은 편지 하나. "호출되지 않은 등장"이라는 이 ADR의 문제의식은 음성 초대가 대신 갚는다)
 ---
 
 # ADR-0022: 초상 공개는 시스템이 알리지 않는다 — 아이가 아바타를 탭해서 연다

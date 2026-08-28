@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  stripDataUrlPreviews,
+  stripDataUrlPortraits,
   stripVisualAnchorDataUrl,
   writeStoryHandoff,
 } from "./sessionHandoff.ts";
@@ -49,8 +49,8 @@ const HTTPS_URL = "https://example.supabase.co/storage/v1/object/public/story-im
 const baseFixture = { finalTitle: "루나의 모험", theme: "magic" };
 const messagesFixture = [
   { text: "안녕!", isAI: true },
-  { text: "티저 완성", isAI: true, previewImageUrl: BIG_DATA_URL },
-  { text: "URL 티저", isAI: true, previewImageUrl: HTTPS_URL },
+  { text: "초상 완성", isAI: true, portraitUrl: BIG_DATA_URL },
+  { text: "URL 초상", isAI: true, portraitUrl: HTTPS_URL },
 ];
 const creationFixture = (extra: Record<string, unknown> = {}) => ({
   messages: messagesFixture,
@@ -58,14 +58,14 @@ const creationFixture = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-test("stripDataUrlPreviews: dataURL만 제거, https·다른 필드·원본 보존", () => {
-  const out = stripDataUrlPreviews(messagesFixture);
-  assert.equal(out[0].previewImageUrl, undefined);
-  assert.equal(out[1].previewImageUrl, undefined);
-  assert.equal(out[2].previewImageUrl, HTTPS_URL);
-  assert.equal(out[1].text, "티저 완성");
+test("stripDataUrlPortraits: dataURL만 제거, https·다른 필드·원본 보존", () => {
+  const out = stripDataUrlPortraits(messagesFixture);
+  assert.equal(out[0].portraitUrl, undefined);
+  assert.equal(out[1].portraitUrl, undefined);
+  assert.equal(out[2].portraitUrl, HTTPS_URL);
+  assert.equal(out[1].text, "초상 완성");
   // 원본 비변형(불변성)
-  assert.equal(messagesFixture[1].previewImageUrl, BIG_DATA_URL);
+  assert.equal(messagesFixture[1].portraitUrl, BIG_DATA_URL);
 });
 
 test("stripVisualAnchorDataUrl: visualAnchor.selectedImageUrl이 dataURL일 때만 제거", () => {
@@ -90,7 +90,7 @@ test("여유 예산: base+creation 전부 기록, dropped 없음", () => {
   assert.equal(r.wroteCreation, true);
   assert.deepEqual(r.dropped, []);
   const stored = JSON.parse(storage.getItem("storyCreationData")!);
-  assert.equal(stored.messages[1].previewImageUrl, BIG_DATA_URL); // 여유 있으면 그대로(현행 유지)
+  assert.equal(stored.messages[1].portraitUrl, BIG_DATA_URL); // 여유 있으면 그대로(현행 유지)
 });
 
 test("1단계 축소: messages의 dataURL 티저 제거로 기록 성공", () => {
@@ -99,11 +99,11 @@ test("1단계 축소: messages의 dataURL 티저 제거로 기록 성공", () =>
   storage.setItem("previewCoverImageUrl", BIG_DATA_URL);
   const r = writeStoryHandoff(storage, baseFixture, creationFixture());
   assert.equal(r.wroteCreation, true);
-  assert.deepEqual(r.dropped, ["storyCreationData.messages.previewImageUrl(dataURL)"]);
+  assert.deepEqual(r.dropped, ["storyCreationData.messages.portraitUrl(dataURL)"]);
   assert.equal(storage.has("previewCoverImageUrl"), true); // 표지 폴백은 보존
   const stored = JSON.parse(storage.getItem("storyCreationData")!);
-  assert.equal(stored.messages[1].previewImageUrl, undefined);
-  assert.equal(stored.messages[2].previewImageUrl, HTTPS_URL);
+  assert.equal(stored.messages[1].portraitUrl, undefined);
+  assert.equal(stored.messages[2].portraitUrl, HTTPS_URL);
 });
 
 test("2단계 축소: 표지 폴백(previewCoverImageUrl) 제거 후 기록 성공", () => {
@@ -175,13 +175,13 @@ test("리뷰: 쓰기 실패한 키는 removeItem — 이전 스토리 stale 값�
 test("리뷰: messages에 dataURL이 없으면 strip 라벨을 찍지 않는다(오진 로그 방지)", () => {
   const storage = new FakeStorage(200);
   const noDataUrlCreation = {
-    messages: [{ text: "안녕!", isAI: true }, { text: "URL만", isAI: true, previewImageUrl: HTTPS_URL }],
+    messages: [{ text: "안녕!", isAI: true }, { text: "URL만", isAI: true, portraitUrl: HTTPS_URL }],
     answers: [{ question: "q".repeat(300), answer: "a" }],
   };
   const r = writeStoryHandoff(storage, null, noDataUrlCreation);
   assert.equal(r.wroteCreation, false);
   assert.equal(
-    r.dropped.includes("storyCreationData.messages.previewImageUrl(dataURL)"),
+    r.dropped.includes("storyCreationData.messages.portraitUrl(dataURL)"),
     false,
   );
   assert.ok(r.dropped.includes("storyCreationData"));
@@ -198,10 +198,10 @@ test("리뷰: 순환 참조 등 직렬화 실패에도 throw하지 않는다(nev
   assert.ok(r.dropped.includes("storyCreationData"));
 });
 
-test("리뷰: hasDataUrlPreview — dataURL 존재 판별", () => {
-  const { hasDataUrlPreview } = handoffExports;
-  assert.equal(hasDataUrlPreview(messagesFixture), true);
-  assert.equal(hasDataUrlPreview([{ text: "x" }, { previewImageUrl: HTTPS_URL }]), false);
-  assert.equal(hasDataUrlPreview(null), false);
-  assert.equal(hasDataUrlPreview("not-array"), false);
+test("리뷰: hasDataUrlPortrait — dataURL 존재 판별", () => {
+  const { hasDataUrlPortrait } = handoffExports;
+  assert.equal(hasDataUrlPortrait(messagesFixture), true);
+  assert.equal(hasDataUrlPortrait([{ text: "x" }, { portraitUrl: HTTPS_URL }]), false);
+  assert.equal(hasDataUrlPortrait(null), false);
+  assert.equal(hasDataUrlPortrait("not-array"), false);
 });

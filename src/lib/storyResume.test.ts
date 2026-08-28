@@ -9,11 +9,10 @@ import {
   resolveCharacterPortraitUrl,
   resolveReplayPlan,
   dropReplayedQuestion,
-  hasUnconsumedPreviewOffer,
+  hasUnconsumedCharacterReveal,
   hasUnconsumedOffer,
   heldQuestionNumber,
 } from './storyResume.ts';
-import { PREVIEW_OFFER_AFTER_QUESTION } from './storyConstants.ts';
 
 test('pickResumeSource: 캐시가 더 최신이면 cache', () => {
   assert.equal(pickResumeSource({ cacheUpdatedAt: 200 }, { dbUpdatedAt: 100 }), 'cache');
@@ -224,12 +223,17 @@ test('🔴 [공유 게이트] 답변 완료 상태에서는 카드도 되살리�
 
 // ── resolveReplayPlan / dropReplayedQuestion — 미답변 턴 서버 재생 (안 C, 2026-08-04) ──
 // 스냅샷 복원을 대체하는 계획 수립. 답변 수 + 1이 곧 "아직 답하지 않은 턴"이다.
-// 상수는 복제하지 않고 원본을 읽는다 — 경계가 옮겨가면 이 테스트가 함께 따라간다.
-const OFFER_Q = PREVIEW_OFFER_AFTER_QUESTION;
+// [ADR-0045] 번호 인자는 사라졌다 — 판정은 **카드 존재**(hasUnconsumedCharacterReveal) 하나다.
+//   리빌은 자리가 고정이 아니라(Q1 뒤 또는 Q2 뒤) 번호로 경계를 잡을 수 없기 때문이다.
+/** 리빌 편지 카드 — 보류 번호를 스스로 들고 다닌다. */
+const RVL = (heldQuestion: number) => ({
+  text: '우리 동화의 주인공을 만나봐!', isAI: true, block: 'character-reveal',
+  characterReveal: { heldQuestion },
+});
 
 test('재생 계획: 답변 수 + 1을 다시 요청하고, 저장분의 그 질문은 걷어낸다', () => {
   const msgs = [Q('Q1'), U('숲으로'), Q('Q2 어디로 갈까?')];
-  const plan = resolveReplayPlan(msgs, [{}], 10, OFFER_Q);
+  const plan = resolveReplayPlan(msgs, [{}], 10);
   assert.deepEqual(plan, { questionNumber: 2, dropIndex: 2 });
   assert.deepEqual(dropReplayedQuestion(msgs, plan!.dropIndex), [Q('Q1'), U('숲으로')]);
 });
@@ -238,41 +242,42 @@ test('🔴 재생 계획: 이미 답한 질문만 남은 저장본도 다음 턴
   // 질문 대기 중 수동 저장(나가기·저장 버튼) = 마지막 AI 질문 뒤에 아이 답변이 있는 상태.
   // T3 가드가 스냅샷 복원을 막아 탭할 카드가 0장이던 죽은 화면 — 재생은 Q3을 새로 받아온다.
   const msgs = [Q('Q1'), U('숲으로'), Q('Q2'), U('토끼랑')];
-  const plan = resolveReplayPlan(msgs, [{}, {}], 10, OFFER_Q);
+  const plan = resolveReplayPlan(msgs, [{}, {}], 10);
   assert.deepEqual(plan, { questionNumber: 3, dropIndex: null });
   // dropIndex null = 걷어낼 질문 없음 → 저장분 그대로 두고 새 턴만 덧붙인다
   assert.deepEqual(dropReplayedQuestion(msgs, null), msgs);
 });
 
-test('🔴 재생 금지: 미리보기 오퍼 경계(다음 질문 = OFFER_Q)에서는 재생하지 않는다 — 전환 후크 보호', () => {
-  // Q4까지 답한 상태. 재생하면 오퍼를 건너뛰고 Q5를 배달해 무료 미리보기 후크가 사라진다.
-  const msgs = [Q('Q4'), U('토끼랑'), BLK('그림 보여줄까?')];
-  assert.equal(resolveReplayPlan(msgs, [{}, {}, {}, {}], 10, OFFER_Q), null);
+test('🔴 재생 금지: 미소비 리빌 편지가 남아 있으면 재생하지 않는다 — 사건을 건너뛰지 않는다', () => {
+  // 편지가 살아 있는 한 다음 질문 배달은 flushHeldQuestion 소관이다.
+  const msgs = [Q('Q1'), U('토끼랑'), RVL(2)];
+  assert.equal(hasUnconsumedCharacterReveal(msgs), true);
+  assert.equal(resolveReplayPlan(msgs, [{}], 10), null);
 });
 
-test('🔴 재생 금지: 미소비 오퍼가 남아 있으면 경계 밖이어도 재생하지 않는다', () => {
-  // 오퍼 카드가 살아 있는 한 다음 질문 배달은 flushHeldQuestion 소관이다.
-  const msgs = [Q('Q4'), U('토끼랑'), BLK('그림 보여줄까?')];
-  assert.equal(hasUnconsumedPreviewOffer(msgs), true);
-  assert.equal(resolveReplayPlan(msgs, [{}, {}, {}], 10, 99), null);
+test('🔴 [ADR-0045] 카드 없이 그 턴에서 저장된 세션은 **재생한다** — 사건 하나를 지키려다 이야기를 죽이지 않는다', () => {
+  // 옛 판정은 "다음 번호 = 오퍼 경계면 금지"라 이 상태에서 스냅샷 복원으로 떨어졌고,
+  // 그 스냅샷엔 탭할 카드가 0장이었다(입력창이 없는 제품 = 막다른 화면).
+  const msgs = [Q('Q1'), U('토끼랑')];
+  assert.deepEqual(resolveReplayPlan(msgs, [{}], 10), { questionNumber: 2, dropIndex: null });
 });
 
-test('재생 허용: 오퍼가 소비된 뒤(다음 질문 배달됨)에는 정상 재생', () => {
-  const msgs = [Q('Q4'), U('토끼랑'), BLK('그림 보여줄까?'), Q('Q5 게임 질문')];
-  assert.equal(hasUnconsumedPreviewOffer(msgs), false);
-  assert.deepEqual(resolveReplayPlan(msgs, [{}, {}, {}, {}], 10, 99), {
-    questionNumber: 5,
+test('재생 허용: 편지가 소비된 뒤(다음 질문 배달됨)에는 정상 재생', () => {
+  const msgs = [Q('Q1'), U('토끼랑'), RVL(2), Q('Q2 질문')];
+  assert.equal(hasUnconsumedCharacterReveal(msgs), false);
+  assert.deepEqual(resolveReplayPlan(msgs, [{}], 10), {
+    questionNumber: 2,
     dropIndex: 3,
   });
 });
 
 test('🔴 재생 금지: 완주 저장본은 제목 선택이 이어져야 한다 (재생하면 11번째 질문)', () => {
   const msgs = [Q('Q10 마지막'), U('안녕!')];
-  assert.equal(resolveReplayPlan(msgs, Array(10).fill({}), 10, OFFER_Q), null);
+  assert.equal(resolveReplayPlan(msgs, Array(10).fill({}), 10), null);
 });
 
 test('재생 계획: 답변 0개(Q1 화면)면 1번 턴을 재생한다', () => {
-  assert.deepEqual(resolveReplayPlan([Q('Q1 인사')], [], 10, OFFER_Q), {
+  assert.deepEqual(resolveReplayPlan([Q('Q1 인사')], [], 10), {
     questionNumber: 1,
     dropIndex: 0,
   });
@@ -280,7 +285,7 @@ test('재생 계획: 답변 0개(Q1 화면)면 1번 턴을 재생한다', () => 
 
 test('걷어내기: 질문 뒤에 남은 재시도 안내(block)까지 함께 자른다 — 재생된 질문이 마지막이어야 카드가 붙는다', () => {
   const msgs = [Q('Q3 질문'), { text: '다시 해볼까?', isAI: true, block: 'retry-notice' }];
-  const plan = resolveReplayPlan(msgs, [{}, {}], 10, OFFER_Q);
+  const plan = resolveReplayPlan(msgs, [{}, {}], 10);
   assert.deepEqual(plan, { questionNumber: 3, dropIndex: 0 });
   assert.deepEqual(dropReplayedQuestion(msgs, plan!.dropIndex), []);
 });
@@ -292,9 +297,9 @@ test('걷어내기: 범위 밖 인덱스는 원본 유지 (저장분과 화면�
 });
 
 test('미소비 오퍼: 오퍼가 아예 없으면 false (일반 턴 재생 막지 않음)', () => {
-  assert.equal(hasUnconsumedPreviewOffer([Q('Q2'), U('숲으로')]), false);
-  assert.equal(hasUnconsumedPreviewOffer([]), false);
-  assert.equal(hasUnconsumedPreviewOffer(null), false);
+  assert.equal(hasUnconsumedCharacterReveal([Q('Q2'), U('숲으로')]), false);
+  assert.equal(hasUnconsumedCharacterReveal([]), false);
+  assert.equal(hasUnconsumedCharacterReveal(null), false);
 });
 
 // ── [ADR-0042] 게임 제안 오퍼 ──────────────────────────────────────────
@@ -305,21 +310,26 @@ test('[ADR-0042] 게임 오퍼: 뒤에 질문이 없으면 미소비', () => {
   assert.equal(hasUnconsumedOffer([Q('Q5'), U('폴짝'), GOFF(5), Q('Q6')], 'game-offer'), false);
   assert.equal(hasUnconsumedOffer([Q('Q5'), U('폴짝')], 'game-offer'), false);
   // 블록별로 따로 본다 — 편지가 소비됐어도 게임 오퍼는 별개
-  assert.equal(hasUnconsumedOffer([BLK('편지'), Q('Q5'), U('폴짝'), GOFF(5)], 'preview-offer'), false);
+  assert.equal(hasUnconsumedOffer([RVL(2), Q('Q5'), U('폴짝'), GOFF(5)], 'character-reveal'), false);
 });
 
 test('[ADR-0042] 재생 금지: 미소비 게임 오퍼가 있으면 재생하지 않는다 — 버튼을 건너뛰면 아이의 거절권이 사라진다', () => {
   const msgs = [Q('Q5'), U('폴짝'), GOFF(5)];
-  assert.equal(resolveReplayPlan(msgs, [{}, {}, {}, {}, {}], 10, OFFER_Q), null);
+  assert.equal(resolveReplayPlan(msgs, [{}, {}, {}, {}, {}], 10), null);
 });
 
-test('[ADR-0042] 보류 번호 복원: 편지는 오퍼 경계, 게임은 gameOffer.question + 1', () => {
-  assert.equal(heldQuestionNumber([Q('Q4'), U('토끼랑'), BLK('편지')], OFFER_Q), OFFER_Q);
-  assert.equal(heldQuestionNumber([Q('Q5'), U('폴짝'), GOFF(5)], OFFER_Q), 6);
+test('[ADR-0042·0044] 보류 번호 복원: 둘 다 **메시지가 번호를 들고 있다**', () => {
+  // 🔴 리빌은 자리가 고정이 아니다 — Q1 뒤에 열렸으면 2, Q2 뒤면 3. 상수로 되찾으면
+  //    Q2에서 열린 리빌이 새로고침 뒤 Q2를 한 번 더 배달한다.
+  assert.equal(heldQuestionNumber([Q('Q1'), U('토끼랑'), RVL(2)]), 2);
+  assert.equal(heldQuestionNumber([Q('Q2'), U('토끼랑'), RVL(3)]), 3);
+  assert.equal(heldQuestionNumber([Q('Q5'), U('폴짝'), GOFF(5)]), 6);
   // 재시도 안내가 오퍼 뒤에 있어도 오퍼가 진실이다
-  assert.equal(heldQuestionNumber([Q('Q5'), U('폴짝'), GOFF(5), { text: '다시?', isAI: true, block: 'retry-notice' }], OFFER_Q), 6);
+  assert.equal(heldQuestionNumber([Q('Q5'), U('폴짝'), GOFF(5), { text: '다시?', isAI: true, block: 'retry-notice' }]), 6);
   // 다음 질문이 배달됐으면 보류가 없다
-  assert.equal(heldQuestionNumber([Q('Q5'), U('폴짝'), GOFF(5), Q('Q6')], OFFER_Q), null);
-  assert.equal(heldQuestionNumber([Q('Q2'), U('숲으로')], OFFER_Q), null);
-  assert.equal(heldQuestionNumber(null, OFFER_Q), null);
+  assert.equal(heldQuestionNumber([Q('Q5'), U('폴짝'), GOFF(5), Q('Q6')]), null);
+  assert.equal(heldQuestionNumber([Q('Q2'), U('숲으로')]), null);
+  assert.equal(heldQuestionNumber(null), null);
+  // 번호 없는 옛 저장본은 null — 조용히 보류 없음으로 떨어지고 answers 재구성 경로가 잇는다
+  assert.equal(heldQuestionNumber([Q('Q1'), U('토끼랑'), { text: '편지', isAI: true, block: 'character-reveal' }]), null);
 });

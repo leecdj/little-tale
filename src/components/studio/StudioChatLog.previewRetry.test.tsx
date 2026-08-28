@@ -78,15 +78,14 @@ test('두 재시도가 서로의 버튼을 훔치지 않는다 — Q1 실패는 
 
 test('done 카드에는 진행 버튼이 없다 — ADR-0037의 본문', () => {
   const doneCard: Message = {
-    id: 'preview-offer-1',
+    id: 'character-reveal-1',
     text: '',
     isAI: true,
-    block: 'preview-offer',
-    previewPhase: 'done',
-    previewImageUrl: '/assets/sample.webp',
-    previewStoryText: '루비는 숲길 끝에서 반짝이는 무언가를 보았어요.',
+    block: 'character-reveal',
+    revealPhase: 'done',
+    portraitUrl: '/assets/sample.webp',
   };
   render(<StudioChatLog {...props([doneCard])} />);
-  expect(screen.getByText(/루비는 숲길 끝에서/)).toBeTruthy();
+  expect(screen.getByAltText(/주인공 모습/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: /계속 이야기하기/ })).toBeNull();
 });

@@ -99,7 +99,9 @@ test("⑤ 음성 네 경로가 **세션 고정** 네임스페이스를 쓴다 �
    * 터졌다. 그래서 이제 «서로 같은가»가 아니라 **«도중에 안 바뀌는 값인가»** 를 본다 —
    * 그게 진짜 계약이다.
    */
-  const SITES = ["useQuestionAudio({", "useBubbleSequencer({", "prewarmTurnAudio(", "prefetchTeaserNarration({"];
+  // [ADR-0045] 네 번째 자리(`prefetchTeaserNarration`)는 사라졌다 — 티저 산문 낭독이 폐지됐다.
+  //   리빌 편지 문구는 questionAudio 폴백이 읽으므로 첫 자리에 이미 포함돼 있다.
+  const SITES = ["useQuestionAudio({", "useBubbleSequencer({", "prewarmTurnAudio("];
   for (const site of SITES) {
     const at = studio.indexOf(site);
     assert.ok(at > 0, `${site} 호출부를 찾지 못했다`);

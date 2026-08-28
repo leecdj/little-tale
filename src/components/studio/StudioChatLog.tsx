@@ -6,7 +6,7 @@
 import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
-import { PreviewOfferParcel } from "@/components/PreviewOfferParcel";
+import { CharacterRevealParcel } from "@/components/CharacterRevealParcel";
 import { GameOfferButtons } from "@/components/studio/GameOfferButtons";
 import { Button } from "@/components/ui/button";
 import { AVATAR_SIZE } from "@/components/ui/AvatarPortrait";
@@ -62,10 +62,10 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
 
-  // D7: 마지막 AI 메시지의 인덱스 (preview-offer 제외) — 버블 reveal 대상.
+  // D7: 마지막 AI 메시지의 인덱스 (character-reveal 제외) — 버블 reveal 대상.
   let lastAiIdx = -1;
   for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i].isAI && messages[i].block !== "preview-offer") {
+    if (messages[i].isAI && messages[i].block !== "character-reveal") {
       lastAiIdx = i;
       break;
     }
@@ -105,21 +105,20 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 />
               ) : null;
 
-            if (msg.block === "preview-offer") {
-              /* 저장분 정규화 — 옛 세션은 `choice`(2026-08-05 이전)를 들고 있고, 그 단계는
-                 이제 없다. done이 아닌 값은 전부 대기로 본다(StoryStudio가 복원 시 재착수한다). */
-              const phase = msg.previewPhase === "done" ? "done" : "generating";
+            if (msg.block === "character-reveal") {
+              /* 저장분 정규화 — done이 아닌 값은 전부 대기로 본다(StoryStudio가 복원 시 재착수한다). */
+              const phase = msg.revealPhase === "done" ? "done" : "generating";
               return (
                 /* [1-E 2026-08-04] 아바타·이름표를 넘기지 않는다 — 이 순간은 말풍선이 아니라
                    가운데 놓인 사물이다. 챗 크롬을 지우는 것이 "다르다"의 첫 번째 신호다. */
-                <PreviewOfferParcel
-                  key={msg.id ?? `preview-${idx}`}
+                <CharacterRevealParcel
+                  key={msg.id ?? `reveal-${idx}`}
                   text={msg.text}
                   phase={phase}
-                  previewProgress={msg.previewProgress}
-                  previewProgressLabel={msg.previewProgressLabel}
-                  previewImageUrl={msg.previewImageUrl}
-                  previewStoryText={msg.previewStoryText}
+                  revealProgress={msg.revealProgress}
+                  revealProgressLabel={msg.revealProgressLabel}
+                  portraitUrl={msg.portraitUrl}
+                  characterName={customCharacter?.name}
                 />
               );
             }

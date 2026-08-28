@@ -27,7 +27,6 @@ import {
   Music,
 } from "lucide-react";
 import { toChoiceOptions, type ChoiceOption } from "@/lib/choiceOptions";
-import { slimVisualAnchorForApi } from "@/lib/slimVisualAnchor";
 import { companionFallbackChoices } from "@/lib/companionBranchFallback";
 import { companionWrapUpText } from "@/lib/companionWrapUp";
 import { buildStoryQuestionPairsForApi } from "@/lib/storyQuestionPairs";
@@ -57,7 +56,7 @@ import {
   resolveCharacterPortraitUrl,
   resolveReplayPlan,
   dropReplayedQuestion,
-  hasUnconsumedPreviewOffer,
+  hasUnconsumedCharacterReveal,
   hasUnconsumedOffer,
   heldQuestionNumber,
 } from "@/lib/storyResume";
@@ -72,19 +71,18 @@ import {
   FIRST_QUESTION_AUTO_RETRY_DELAY_MS,
 } from "@/lib/errorInWorld";
 import { supabase } from "@/integrations/supabase/client";
-import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
-import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
+import { uploadAnchorImage } from "@/lib/uploadStoryImage";
+import { writeStoryHandoff, stripDataUrlPortraits } from "@/lib/sessionHandoff";
 import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import { bookAnswers } from "@/lib/companionAnswers";
 import type { Json } from "@/integrations/supabase/types";
-import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, PREVIEW_OFFER_AFTER_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
-import { initialPreviewProgress, nextPreviewProgress, PREVIEW_STAGE } from "@/lib/previewProgress";
+import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, CHARACTER_REVEAL_AFTER_QUESTION, CHARACTER_REVEAL_DEADLINE_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
+import { initialPreviewProgress, nextPreviewProgress } from "@/lib/previewProgress";
 import { worldMetaFromPreset } from "@/lib/bookTypes";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
-import { prefetchPortrait, takePrefetchedPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
-import { previewSampleKey, canReusePreviewSample } from "@/lib/previewSamplePrefetch";
-import { isSummaryUsable, type SceneSpecLite } from "@/lib/previewAsync";
-import { buildPreviewOfferText } from "@/lib/previewOfferCopy";
+import { prefetchPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
+import { CHARACTER_REVEAL_TEXT } from "@/lib/characterRevealCopy";
+import { isSummaryUsable } from "@/lib/previewAsync";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { prewarmTurnAudio } from "@/lib/turnAudioCache";
@@ -117,8 +115,6 @@ import { Label } from "@/components/ui/label";
 import { readPendingStoryStart } from '@/lib/pendingStoryStart';
 import { trackFunnel } from '@/lib/funnelClient';
 import { devPopup, DEV_POPUP_SAMPLE, type DevPopupKey } from "@/lib/devPopupPreview";
-import { shouldOfferPortraitReveal } from "@/lib/portraitReveal";
-import { PortraitRevealOverlay } from "@/components/studio/PortraitRevealOverlay";
 import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
 import { m } from "motion/react";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
@@ -126,28 +122,28 @@ import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
 import {
   LETTER_GLOW_MS,
   LETTER_SEQUENCE_MS,
-  OFFER_NARRATION_EXTRA_CAP_MS,
-  TEASER_STALL_CAP_MS,
+  REVEAL_LOOK_MS,
+  REVEAL_NARRATION_EXTRA_CAP_MS,
   TEXT_DELAY_MS,
   letterGlowProgress,
   letterGlowStart,
-  teaserReadMs,
-} from "@/lib/previewLetterTiming";
-import { startPreviewAdvance, type PreviewAdvanceHandle } from "@/lib/previewAdvance";
-import { cropFullBleed } from "@/lib/fullBleedCrop";
-import {
-  prefetchTeaserNarration,
-  playTeaserNarration,
-  stopTeaserNarration,
-} from "@/lib/teaserNarration";
+} from "@/lib/revealLetterTiming";
+import { startRevealAdvance, type RevealAdvanceHandle } from "@/lib/revealAdvance";
 
 /** [결정 1-C 2026-08-05] `choice`·`skipped` 제거 — 아이가 열지 않아도 편지는 온다. */
-type PreviewOfferPhase = "generating" | "done";
+type CharacterRevealPhase = "generating" | "done";
 
 /**
- * 말 → 편지 → 그림이 **순서대로** 일어나도록, 카드가 뜬 뒤 그림 공개까지 기다리는 최소 시간.
- * 값과 근거는 `lib/previewLetterTiming.ts` 하나에 있다(화면도 같은 파일을 읽는다).
- * 이보다 짧게 열면 아이는 편지를 본 적이 없다 — 프리페치가 끝나 있는 흔한 경우에 그림이
+ * 편지가 기다리는 동안의 라벨 — 빛만으로 진행률을 말하지 않는다는 계약(3-A)의 텍스트 절반.
+ * 티저 시절엔 파이프라인 단계가 라벨을 바꿔 줬지만(이야기 합성→그림), 초상 생성은 단계가
+ * 하나뿐이라 문구도 하나다. 저시력·스크린리더 사용자에게 "뭘 기다리는지"가 색으로만 남으면 안 된다.
+ */
+const REVEAL_WAIT_LABEL = "주인공을 그리고 있어요…";
+
+/**
+ * 말 → 편지 → 얼굴이 **순서대로** 일어나도록, 카드가 뜬 뒤 공개까지 기다리는 최소 시간.
+ * 값과 근거는 `lib/revealLetterTiming.ts` 하나에 있다(화면도 같은 파일을 읽는다).
+ * 이보다 짧게 열면 아이는 편지를 본 적이 없다 — 초상이 이미 준비된 흔한 경우에 그림이
  * 그냥 튀어나오던 것이 옛 동작이고, 결정 1-A·3-B가 바꾼 것이 바로 그것이다.
  */
 const waitForLetterArrival = (shownAt: number): Promise<void> => {
@@ -156,19 +152,7 @@ const waitForLetterArrival = (shownAt: number): Promise<void> => {
 };
 
 /**
- * [표지=목표 반영] 표지를 만들기 전에 **조연 초상을 기다리는 상한**(ms).
- *
- * 리드타임은 보통 충분하다 — 초상은 Q3 답변 직후 시작되고 표지는 Q4에 답한 뒤에 만들어지므로
- * 아이가 카드를 읽고 고르는 한 턴이 통째로 벌린다. 이 상한은 그 턴이 유난히 짧았거나
- * 초상 생성이 느릴 때만 걸린다.
- *
- * 왜 무한정 기다리지 않는가: 표지는 결제 후크이고 늦으면 후크 자체가 죽는다. 그리고 조연이
- * 빠진 표지는 **회귀가 아니라 현행 동작**이다 — 잃는 것이 작고 얻는 것(빠른 표지)이 크다.
- */
-const COVER_HELPEE_WAIT_MS = 6000;
-
-/**
- * 티저 뒤 다음 질문 배달의 결과 (ADR-0037).
+ * 리빌 뒤 다음 질문 배달의 결과 (ADR-0037).
  *
  * boolean이 아닌 이유는 호출부가 **재시도로 풀릴 실패인지**를 갈라야 하기 때문이다.
  * 세 갈래가 서로 다른 대응을 부른다:
@@ -191,12 +175,12 @@ export interface Message {
   apiText?: string;
   /** 힌트 카드 선택으로 만든 답변 — 채팅에서 카드(사진+글귀)로 렌더. id 없으면 테마 글리프 폴백 */
   hintCard?: { id?: string };
-  /** 4번째 질문 직후 채팅 안 미리보기 카드 / 에러 재시도 안내 —
-   *  둘 다 "질문 아님" 마킹(질문-답변 페어링·이어하기 복원이 block 유무로 질문을 판정).
-   *  ⚠️ portrait-reveal은 제거됐다 — 초상은 이제 메시지가 아니라 아바타 탭으로 공개한다
-   *  (뜬금없는 등장 제거, 2026-07-31). 옛 저장본에 남아 있어도 block 있는 AI 메시지는
-   *  질문으로 안 잡히므로 하위호환 안전. */
-  block?: "preview-offer" | "game-offer" | "retry-notice" | "portrait-reveal";
+  /** [ADR-0045] Q1(늦어도 Q2) 답변 직후의 주인공 리빌 편지 / 게임 제안 / 에러 재시도 안내 —
+   *  전부 "질문 아님" 마킹(질문-답변 페어링·이어하기 복원이 block 유무로 질문을 판정).
+   *  ⚠️ 옛 저장본의 `preview-offer`(티저 편지)·`portrait-reveal`은 이 유니온에서 빠졌지만,
+   *  block이 **있기만 하면** 질문으로 안 잡히므로 하위호환은 그대로다 — 옛 카드는 렌더만
+   *  안 될 뿐 복원 경로를 깨지 않는다(런칭 전이라 실사용 저장분도 없다). */
+  block?: "character-reveal" | "game-offer" | "retry-notice";
   /**
    * [T5·ADR-0037·ADR-0042] 이 실패 버블에 **재시도 버튼**을 붙인다. `block: "retry-notice"`만으로 분기하면 안 된다 —
    * 그 블록은 중간 턴 실패(`recoverTurnInWorld`)에도 쓰이는데 거긴 이전 카드가 복원돼 버튼이 불필요하다.
@@ -209,11 +193,16 @@ export interface Message {
    * 복원이 이걸로 슬롯을 다시 만든다(`resolveGameSlot(gameSlotFor(theme, seed, question), cardIdx)`).
    */
   gameOffer?: { question: number; cardIdx: 0 | 1 | null };
-  previewPhase?: PreviewOfferPhase;
-  previewProgress?: number;
-  previewProgressLabel?: string;
-  previewStoryText?: string;
-  previewImageUrl?: string;
+  revealPhase?: CharacterRevealPhase;
+  revealProgress?: number;
+  revealProgressLabel?: string;
+  /** [ADR-0045] 편지가 여는 주인공 초상 URL. done인데 비어 있으면 카드는 문구만 남는다. */
+  portraitUrl?: string;
+  /**
+   * [ADR-0045] 리빌 편지가 **보류한 다음 질문 번호**. 자리가 고정이 아니라(Q1 뒤 또는 Q2 뒤)
+   * 메시지가 직접 들고 있어야 새로고침 뒤 `heldQuestionNumber`가 되찾을 수 있다.
+   */
+  characterReveal?: { heldQuestion: number };
   /** companion-native: 질문을 나눠 보여줄 버블 (히스토리 유지용) */
   sayBubbles?: string[];
   /**
@@ -228,44 +217,43 @@ export interface Message {
 }
 
 /**
- * dev 시각 검수용 티저 시드 — `?_popup=teaser-offer|teaser-wait|teaser-done`.
+ * dev 시각 검수용 리빌 시드 — `?_popup=reveal-offer|reveal-wait|reveal-done`.
  * 프로덕션에서는 `devPopup()`이 항상 null이라 빈 배열이다(죽은 코드).
  * 세 얼굴을 각각 띄울 수 있어야 "편지 하나가 도착·대기·개봉을 잇는가"를 눈으로 볼 수 있다.
- * (`teaser-offer` = 막 도착한 순간 = 진행률 바닥. 선택 단계는 2026-08-05에 사라졌다.)
+ * (`reveal-offer` = 막 도착한 순간 = 진행률 바닥.)
  */
-function devPopupTeaserSeed(key: DevPopupKey | null): Message[] {
-  if (key === "teaser-offer") {
+function devPopupRevealSeed(key: DevPopupKey | null): Message[] {
+  if (key === "reveal-offer") {
     return [{
-      id: "dev-teaser",
-      text: buildPreviewOfferText("씩씩한 강아지랑 함께 가기"),
+      id: "dev-reveal",
+      text: CHARACTER_REVEAL_TEXT,
       isAI: true,
-      block: "preview-offer",
-      previewPhase: "generating",
-      previewProgress: 8,
-      previewProgressLabel: "편지가 도착했어!",
+      block: "character-reveal",
+      revealPhase: "generating",
+      revealProgress: 8,
+      revealProgressLabel: "편지가 도착했어!",
     }];
   }
-  if (key === "teaser-wait") {
+  if (key === "reveal-wait") {
     return [{
-      id: "dev-teaser",
-      text: buildPreviewOfferText("씩씩한 강아지랑 함께 가기"),
+      id: "dev-reveal",
+      text: CHARACTER_REVEAL_TEXT,
       isAI: true,
-      block: "preview-offer",
-      previewPhase: "generating",
-      previewProgress: 62,
-      previewProgressLabel: "그림을 그리고 있어!",
+      block: "character-reveal",
+      revealPhase: "generating",
+      revealProgress: 62,
+      revealProgressLabel: "주인공을 그리고 있어!",
     }];
   }
-  if (key === "teaser-done") {
+  if (key === "reveal-done") {
     return [{
-      id: "dev-teaser",
+      id: "dev-reveal",
       text: "",
       isAI: true,
-      block: "preview-offer",
-      previewPhase: "done",
-      previewProgress: 100,
-      previewImageUrl: DEV_POPUP_SAMPLE.teaserImageUrl,
-      previewStoryText: DEV_POPUP_SAMPLE.teaserStoryText,
+      block: "character-reveal",
+      revealPhase: "done",
+      revealProgress: 100,
+      portraitUrl: DEV_POPUP_SAMPLE.portraitUrl,
     }];
   }
   return [];
@@ -307,18 +295,6 @@ function getLastStoryQuestionMessage(msgs: Message[]): Message | null {
 }
 
 // buildStoryQuestionPairsForApi — src/lib/storyQuestionPairs.ts로 추출 (R6 apiText 지원 + 순수 테스트).
-
-/** 캐릭터 생성 초상(data URL) — Gemini 멀티모달 참조용 */
-function pickCharacterPortraitDataUrl(
-  visualBible: unknown,
-  customCharacter?: Character,
-): string | undefined {
-  const va = (visualBible as BookStoryBible | null)?.visualAnchor?.selectedImageUrl;
-  if (typeof va === "string" && va.startsWith("data:")) return va;
-  const av = customCharacter?.avatarImageUrl;
-  if (typeof av === "string" && av.startsWith("data:")) return av;
-  return undefined;
-}
 
 // Convert custom Character to BuiltInCharacter format
 const convertToBuiltInCharacter = (
@@ -549,10 +525,10 @@ const StoryStudio = () => {
   const storyLevel = (location.state?.level as string | undefined) ?? restoredStart?.level;
   
   const [messages, setMessages] = useState<Message[]>(() =>
-    // dev `?_popup=teaser-offer|teaser-wait|teaser-done` — 봉투 3단계를 실제 생성 없이 그대로 띄운다.
-    // 이 카드는 Q4 실플레이 + 이미지 생성을 거쳐야만 도달해 지금까지 화면 검수가 사실상 불가능했다
+    // dev `?_popup=reveal-offer|reveal-wait|reveal-done` — 봉투 3단계를 실제 생성 없이 그대로 띄운다.
+    // 이 카드는 실플레이 + 초상 생성을 거쳐야만 도달해 화면 검수가 사실상 불가능하다
     // (팝업 7종을 같은 이유로 devPopupPreview가 이미 해결했다 — 같은 패턴·같은 DEV 가드).
-    devPopupTeaserSeed(devPopup()),
+    devPopupRevealSeed(devPopup()),
   );
   const [isLoading, setIsLoading] = useState(true);
   const [currentQuestion, setCurrentQuestion] = useState(1);
@@ -602,13 +578,6 @@ const StoryStudio = () => {
         resolveCharacterPortraitUrl(customCharacter, storyBible),
       )
     : null;
-  /**
-   * [표지=목표 반영 2026-08-01] 표지에 세울 조연의 이름 + **초상 프리페치에 쓴 입력 그대로**.
-   * 티저가 `takePrefetchedPortrait("helpee", inputs)`로 꺼낼 때 입력이 한 글자라도 다르면
-   * null이 돌아온다(잘못 그려둔 조연 재사용 방지 계약). 그래서 계산식을 복제하지 않고 기억한다.
-   * null이면 이 세션은 표지에 조연을 세우지 않는다(사물 목표이거나 구 edge 배포).
-   */
-  const coverHelpeeRef = useRef<{ name: string; inputs: PortraitInputs } | null>(null);
   // Phase 2: DB write-through — 진행중 동화를 sessionStorage뿐 아니라 DB에도 영속화 (탭닫기/기기변경 복원용)
   const dbStoryIdRef = useRef<string | null>(null);
   const creatingDbRef = useRef(false);
@@ -668,13 +637,14 @@ const StoryStudio = () => {
     autoResumeStoryRef.current = saved?.messages?.length ? saved : null;
   }
 
-  // [S13] 초상 탄생 리빌 대기열 — 생성 성공 시 URL이 실리고, 조용한 순간(사고 시간)에
-  // 1회 챗 메시지로 데뷔한다(삽입 effect는 sfx 정의 뒤에). 실패/복원 세션은 null 유지 = 리빌 없음.
-  const [portraitRevealUrl, setPortraitRevealUrl] = useState<string | null>(null);
-  /** 아이가 초상을 한 번 열었는가 — 열고 나면 어포던스(빛)를 거둔다(다시 조르지 않는다) */
-  const [portraitOpened, setPortraitOpened] = useState(false);
-  /** 지금 초상 공개 오버레이가 떠 있는가 */
-  const [portraitOverlayOpen, setPortraitOverlayOpen] = useState(false);
+  /**
+   * [ADR-0045] 초상이 **지금 이미 준비돼 있는가** — 리빌 자리를 Q1로 당길지의 유일한 근거.
+   *
+   * state가 아니라 ref인 이유: 판정 지점이 `handleSendMessage` 안쪽, 여러 `await` 뒤다.
+   * state를 읽으면 그 클로저가 잡은 렌더 시점의 값이라, 답을 고르는 사이에 초상이 도착해도
+   * "아직 없음"으로 읽혀 리빌이 Q2로 밀린다(가장 흔한 타이밍이 정확히 그 창이다).
+   */
+  const portraitUrlRef = useRef<string | null>(null);
 
   // Task 2: 진입 시 백그라운드 초상 생성 (신규 스토리 전용 — 이어하기/재방문 시 스킵)
   // 초상 생성엔 원본 Character(customCharacter)를 쓴다 — character는 BuiltInCharacter라
@@ -704,35 +674,21 @@ const StoryStudio = () => {
     portraitPromiseRef.current = generatePortrait(c, portraitUuidRef.current, styleIdx)
       .then(({ url, appearance }) => {
         patchPortraitUrl(url, appearance);
-        // [S13 · 감사 C-2] 탄생 리빌 후보 등록 — **신규 생성 경로에서만**(복원·이어하기는
-        // 이 then을 안 탄다 = 재리빌 없음). 실제 삽입은 조용한 순간 게이트 effect가 한다.
-        // 실패는 이 then에 안 오므로 자동 fail-open — 리빌 없이 기존 폴백 경로 그대로.
-        setPortraitRevealUrl(url);
+        // [ADR-0045] "준비됨"의 기록 — 이 한 줄이 리빌을 Q1에서 열지 Q2로 미룰지를 가른다.
+        // 실패는 이 then에 안 오므로 ref는 null로 남고, 리빌은 마감 자리(Q2)에서 기다린다.
+        portraitUrlRef.current = url;
         return url;
       })
       .catch((e) => { console.warn("[portrait] background gen failed:", e); throw e; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customCharacter]);
 
-  /** 티저 오퍼(Q4 답 직후)에 쓸 Q&A 스냅샷 (답 3개 — 내용은 항상 Q1~Q3) */
-  const previewEligibleAnswersRef = useRef<Array<{ question: string; answer: string; optionId?: string }> | null>(null);
-  /** 이번 세션에서 이미 몰기 시작한 티저 카드 id — 복원 감시(아래 effect)의 중복 착수 방지. */
-  const drivenPreviewCardsRef = useRef<Set<string>>(new Set());
+  /** 이번 세션에서 이미 몰기 시작한 리빌 카드 id — 복원 감시(아래 effect)의 중복 착수 방지. */
+  const drivenRevealCardsRef = useRef<Set<string>>(new Set());
   /**
-   * [티저 선생성 2026-07-20 → 타이밍 이동 2026-07-22] Q3에 답한 직후 착수하고, 오퍼는 Q4 답변
-   * 후에 띄운다 — Q4를 읽고 답하는 시간이 생성(~18-23초)을 흡수해 오퍼 탭 시 즉시 공개된다.
-   * generate·skip 두 경로가 이 하나를 재사용(dedup) — 생성은 어차피 무조건 일어나므로 비용 0.
-   * key = 착수 시점 qa의 지문(동일 입력이면 재사용, 달라지면 새로).
-   */
-  const previewSamplePrefetchRef = useRef<{
-    key: string;
-    promise: Promise<{ storyText: string; imageUrl: string }>;
-    /** 파이프라인이 진행하며 갱신하는 실제 단계 — 대기 표시가 진짜 라벨을 읽는다. */
-    stage: { label: string; progress: number };
-  } | null>(null);
-  /**
-   * [ADR-0037·ADR-0042] 보류된 **다음 질문** — 편지(Q4 답 → Q5 보류)와 게임 제안(Q5 답 → Q6 보류)이
-   * 같은 자리를 쓴다. 동시에 둘이 보류되는 일은 없다(Q4·Q5는 다른 턴). 1회성 — flush가 비운다.
+   * [ADR-0037·0042·0044] 보류된 **다음 질문** — 리빌 편지(Q1 또는 Q2 답 → 다음 질문 보류)와
+   * 게임 제안(Q5 답 → Q6 보류)이 같은 자리를 쓴다. 동시에 둘이 보류되는 일은 없다
+   * (리빌은 Q2까지, 게임은 Q5). 1회성 — flush가 비운다.
    * 새로고침으로 소실되면 `flushHeldQuestion`이 메시지 배열(`heldQuestionNumber`)과 answers로 되찾는다.
    */
   const heldQuestionRef = useRef<{ question: number; ctx: Array<{ question: string; answer: string }> } | null>(null);
@@ -741,13 +697,14 @@ const StoryStudio = () => {
   /** flushHeldQuestion 진행 중 가드 — 더블탭 이중 fetch 방지 */
   const flushingPendingQuestionRef = useRef(false);
   /**
-   * [ADR-0037] 그림이 열린 뒤 다음 질문을 여는 **문**. 버튼이 사라진 자리를 이 게이트가 맡는다.
-   * 판정 로직은 `lib/previewAdvance.ts`(주입 가능·테스트가 네 경로를 실제로 실행한다).
+   * [ADR-0037·0044] 주인공이 열린 뒤 다음 질문을 여는 **문**. 버튼이 사라진 자리를 이 게이트가 맡는다.
+   * 판정 로직은 `lib/revealAdvance.ts`(주입 가능·테스트가 경로를 실제로 실행한다).
    */
-  const previewAdvanceRef = useRef<PreviewAdvanceHandle | null>(null);
+  const revealAdvanceRef = useRef<RevealAdvanceHandle | null>(null);
   /** 배달 실패 후 조용한 1회 재시도 타이머 — 언마운트에서 걷어야 유령 fetch가 안 남는다. */
-  const previewAdvanceRetryTimerRef = useRef<number | null>(null);
-  const [hasShownPreviewSample, setHasShownPreviewSample] = useState(false);
+  const revealAdvanceRetryTimerRef = useRef<number | null>(null);
+  /** 이 세션에서 리빌이 이미 일어났는가 — 두 번 열지 않는다(Q1에서 열렸으면 Q2에선 안 뜬다). */
+  const [hasShownCharacterReveal, setHasShownCharacterReveal] = useState(false);
   const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
 
   /** [변주시드] 0-3 — companion 재플레이 변주 (배경·goal/helper 후보 로테이션).
@@ -1023,26 +980,18 @@ const StoryStudio = () => {
     setChoicesReady(false);
     // 기존 질문 TTS 중단 (버블 TTS가 대체)
     questionAudio.stop();
-    // 새 턴이 시작되면 티저 낭독은 끝난 것으로 본다 — 두 목소리 금지(위 questionAudio.stop과 같은 이유).
-    stopTeaserNarration();
     // [ADR-0037] 다음 질문이 이미 왔다 = 게이트는 할 일을 마쳤다. 남은 타이머를 걷지 않으면
-    //   상한(30s)이 뒤늦게 터져 질문을 한 번 더 배달한다.
-    clearPreviewAdvance();
+    //   뒤늦게 터져 질문을 한 번 더 배달한다.
+    clearRevealAdvance();
     bubbleSequencer.playBubbles(sayBubbles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sayBubbles]);
 
   /**
-   * [2-B] 티저 낭독 언마운트 정리 — 이 모듈은 DOM이 아니라 축복 엘리먼트로 재생하므로
-   * 화면을 떠나도 소리가 따라온다(useQuestionAudio S20과 같은 유령 낭독 경로).
+   * [ADR-0037] 진행 게이트 언마운트 정리 — 남겨두면 화면을 떠난 뒤 타이머가 터져
+   * `flushHeldQuestion`이 돈다(유령 질문 + 유령 fetch).
    */
-  useEffect(() => stopTeaserNarration, []);
-
-  /**
-   * [ADR-0037] 진행 게이트 언마운트 정리 — 위와 같은 이유의 타이머판이다. 남겨두면 화면을
-   * 떠난 뒤 상한 타이머가 터져 `flushHeldQuestion`이 돈다(유령 질문 + 유령 fetch).
-   */
-  useEffect(() => clearPreviewAdvance, []);
+  useEffect(() => clearRevealAdvance, []);
 
 
   const lastSpokenRef = useRef<string>("");
@@ -1050,7 +999,7 @@ const StoryStudio = () => {
     // 순수 게이트가 발화 판정을 담당(ttsFallbackGate). 핵심 불변식: 버블 시퀀서가 낭독한
     // (sayBubbles 보유) 메시지는 폴백이 재발화하지 않는다 — 티저 삽입으로 sayBubbles가
     // 비워져 가드가 해제돼도 이전 질문이 다시 낭독되지 않도록.
-    // 후보 선택은 lastSpeechCandidate — 티저 오퍼(block: preview-offer)에서 순회를 멈추고,
+    // 후보 선택은 lastSpeechCandidate — 리빌 편지(block: character-reveal)에서 순회를 멈추고,
     //   오퍼 카피는 이 폴백이 낭독한다(2026-08-07 편집장 재확정, 연출 6.5초 연장과 한 쌍 —
     //   사유·이력은 ttsFallbackGate 머리 주석).
     //   (getLastStoryQuestionMessage는 답변 기록용이라 block 전부 제외 — 용도 분리).
@@ -1159,7 +1108,9 @@ const StoryStudio = () => {
     //   무료 구간(표지·p1~p4) 등장이 **0건**이었다(전부 p5 이후 = 결제 후에만 보인다).
     //   무조건 굽던 시절엔 미전환 무료 유저 1명당 초상 1장(≈51원)이 전액 손실이었다.
     //   생성은 PreviewStory가 결제 후 helper 등장 페이지를 그리기 직전에 lazy로 시작한다
-    //   (`ensureHelperPortraitStarted`). helpee는 표지·무료 구간에 실제로 나오므로 유지.
+    //   (`ensureHelperPortraitStarted`). helpee는 **무료 구간 본문**에 실제로 나오므로 유지한다
+    //   — 표지는 ADR-0045로 본문 1쪽 그림이 됐지만, 그 1쪽을 포함한 무료 페이지가 여전히
+    //   조연을 그린다(소비처 = PreviewStory `takePrefetchedPortrait("helpee", …)`).
     // helpee — ⚠️ PreviewStory는 traitByWorld를 주인공 세계관으로 해석하고 **world 컨텍스트를
     //   넘기지 않는다**. 여기서 다르게 부르면 다른 초상이 나와 재사용이 무의미해진다.
     if (c.helpee?.name) {
@@ -1167,10 +1118,6 @@ const StoryStudio = () => {
       const helpeeTrait = (c.helpee as { traitByWorld?: Record<string, string> }).traitByWorld?.[w]
         ?? c.helpee.trait ?? "";
       const inputs: PortraitInputs = { name: c.helpee.name, trait: helpeeTrait, artStyle };
-      // [표지=목표 반영] 티저가 같은 입력으로 초상을 꺼내려면 **바로 이 입력**을 기억해야 한다.
-      //   takePrefetchedPortrait는 입력이 하나라도 다르면 null을 준다(잘못 그려둔 조연 재사용 방지).
-      //   여기서 기록하면 티저 쪽이 계산식을 복제하지 않아도 되어 드리프트가 원천 차단된다.
-      coverHelpeeRef.current = { name: c.helpee.name, inputs };
       prefetchPortrait<HelperPortrait>("helpee", inputs, (i) =>
         generateHelperPortrait(i.name, i.trait, i.artStyle),
       );
@@ -1287,284 +1234,32 @@ const StoryStudio = () => {
     });
   };
 
-  /** Edge/OpenAI 요청 크기 제한 — data URL·거대 storyBible로 1MB+ 본문이 가면 500·타임아웃 */
-  const slimStoryBibleForPreviewApi = (bible: unknown): Record<string, unknown> | undefined => {
-    if (!bible || typeof bible !== "object") return undefined;
-    const b = bible as Record<string, unknown>;
-    const va = b.visualAnchor as Record<string, unknown> | undefined;
-    const slimVa = slimVisualAnchorForApi(va);
-    return {
-      characterName: typeof b.characterName === "string" ? b.characterName.slice(0, 120) : undefined,
-      characterType: typeof b.characterType === "string" ? b.characterType.slice(0, 120) : undefined,
-      visualAnchor: slimVa,
-      signatureItem: typeof b.signatureItem === "string" ? b.signatureItem.slice(0, 200) : undefined,
-      behaviorRules: Array.isArray(b.behaviorRules)
-        ? b.behaviorRules.slice(0, 12).map((x) => String(x).slice(0, 400))
-        : undefined,
-      consistencyRules: Array.isArray(b.consistencyRules)
-        ? b.consistencyRules.slice(0, 12).map((x) => String(x).slice(0, 400))
-        : undefined,
-    };
-  };
-
-  const slimPreviewAnswers = (qa: Array<{ question: string; answer: string }>) =>
-    qa.slice(0, 3).map(({ question, answer }) => ({
-      question: question.slice(0, 12_000),
-      answer: answer.slice(0, 12_000),
-    }));
-
-  const getPreviewReferenceImageUrl = (): string | undefined => {
-    const bible = storyBible?.visualAnchor?.selectedImageUrl;
-    if (bible && String(bible).trim().length > 0) {
-      const u = String(bible).trim();
-      if (u.startsWith("data:")) return undefined;
-      if (u.length > 500_000) return undefined;
-      return u;
-    }
-    const av = customCharacter?.avatarImageUrl;
-    if (av && String(av).trim().length > 0) {
-      const u = String(av).trim();
-      if (u.startsWith("data:")) return undefined;
-      if (u.length > 500_000) return undefined;
-      return u;
-    }
-    const rel = character?.imageUrl;
-    if (rel && typeof window !== "undefined") {
-      if (/^https?:\/\//i.test(rel)) return rel;
-      return rel.startsWith("/") ? `${window.location.origin}${rel}` : `${window.location.origin}/${rel}`;
-    }
-    return undefined;
-  };
-
-  /** 미리보기 전 초상 보장: 백그라운드 완료 await, 실패/부재 시 그 자리서 생성(폴백 B). */
-  const ensurePortraitReady = React.useCallback(async () => {
-    if (!customCharacter) return;
+  /**
+   * [ADR-0045] 주인공 초상 URL을 **보장**해서 돌려준다 — 리빌 편지가 열 대상.
+   *
+   * 세 갈래를 하나로 모은다: ①이미 있으면(이어하기·복원) 그대로 ②챗 진입 시 착수된 백그라운드
+   * 생성이 돌고 있으면 그걸 기다린다 ③둘 다 없으면(실패했거나 built-in 프리셋) 그 자리서 생성.
+   * ③까지 실패하면 던진다 — 호출부가 편지를 조용히 거두고 이야기를 잇는다(`abandonRevealCard`).
+   *
+   * 옛 `ensurePortraitReady`(void 반환)를 대체한다. URL을 돌려주는 이유는 소비처가 바뀌었기
+   * 때문이다 — 예전엔 "미리보기 생성 전에 초상이 있기만 하면" 됐지만, 이제 초상 자체가 화면에 뜬다.
+   */
+  const ensurePortraitUrl = React.useCallback(async (): Promise<string> => {
     const existing = (visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null)
       ?.visualAnchor?.selectedImageUrl;
-    if (existing && existing.trim().length > 0) return; // 이미 준비됨
-    // 백그라운드 Promise 있으면 그것을 기다림
+    if (existing && existing.trim().length > 0) return existing.trim();
     if (portraitPromiseRef.current) {
-      try { await portraitPromiseRef.current; return; }
+      try { return await portraitPromiseRef.current; }
       catch { /* 백그라운드 실패 → 아래 폴백 */ }
     }
-    // 폴백: 지금 생성(기존 미리보기 로딩 UI가 대기 표시)
+    if (!customCharacter) throw new Error("초상을 만들 캐릭터가 없어요");
+    // 폴백: 지금 생성(편지의 '그리는 중' 빛이 대기 표시).
     // 배정 전(null)이면 종전과 같은 기본 슬롯 0 — 이 경로는 화풍 통계에 기록하지 않는다.
     const styleIdx = portraitStyleIdxRef.current ?? 0;
     const { url, appearance } = await generatePortrait(customCharacter, portraitUuidRef.current, styleIdx);
     patchPortraitUrl(url, appearance);
+    return url;
   }, [customCharacter, patchPortraitUrl]);
-
-  /** Q1~Q3를 한 삽화 프롬프트로 합침 + 페이지 API + 이미지 API */
-  const runPreviewSamplePipeline = async (
-    qa: Array<{ question: string; answer: string; optionId?: string }>,
-    onStage: (label: string, progress: number) => void,
-  ): Promise<{ storyText: string; imageUrl: string }> => {
-    if (!character) throw new Error("캐릭터 정보가 필요해요");
-    if (qa.length < 3) throw new Error("질문/답 3개가 필요해요");
-
-    await ensurePortraitReady();
-
-    const anchorBible = visualAnchorBibleRef.current ?? storyBible;
-    const previewBiblePayload = slimStoryBibleForPreviewApi(anchorBible);
-    const referenceImageUrl = getPreviewReferenceImageUrl();
-    const rawReferenceImageDataUrl = pickCharacterPortraitDataUrl(anchorBible, customCharacter);
-    const referenceImageDataUrl = rawReferenceImageDataUrl
-      ? await downscaleDataUrl(rawReferenceImageDataUrl)
-      : rawReferenceImageDataUrl;
-    const characterForPreview =
-      toEdgeCharacterPayload(character, customCharacter) ?? {
-        name: character.name,
-        description: character.description,
-        personality: character.personality,
-        dream: character.dream,
-        traits: customCharacter?.traits,
-        ability: customCharacter?.ability,
-        signatureItem: customCharacter?.signatureItem,
-        accentColor: customCharacter?.accentColor,
-      };
-
-    // [표지=목표 반영 2026-08-01] 조연을 표지에 세울 **자격 심사**가 여기다.
-    //   참조 초상 없이 그리면 시그니처가 통째로 사라져(실측: 하늘색 스카프 소실) 표지와 본편
-    //   20p의 조연이 달라진다. 그래서 "초상을 실제로 손에 쥐었을 때"만 서버에 조연을 요청한다.
-    //   대기 상한을 두는 이유: 표지는 결제 후크라 늦으면 후크 자체가 죽는다 — 초상이 늦으면
-    //   조연을 포기하고 hero 단독으로 간다(현행 동작 = 안전한 폴백).
-    const coverHelpee = coverHelpeeRef.current;
-    const helpeePortrait = coverHelpee
-      ? await Promise.race([
-          takePrefetchedPortrait<HelperPortrait>("helpee", coverHelpee.inputs) ?? Promise.resolve(null),
-          new Promise<null>((r) => setTimeout(() => r(null), COVER_HELPEE_WAIT_MS)),
-        ]).catch(() => null)
-      : null;
-    const coverHelpeeReady = !!helpeePortrait?.url && !!coverHelpee;
-    if (coverHelpee && !coverHelpeeReady) {
-      console.info("[preview] 조연 초상 미확보 — 표지는 주인공 단독으로 진행");
-    }
-
-    onStage("이야기를 한 장면으로 모으는 중…", PREVIEW_STAGE.TEXT);
-    const previewRes = await fetchWithTimeout(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-preview-pages`,
-      {
-        method: "POST",
-        headers: await buildEdgeHeaders(),
-        body: JSON.stringify({
-          theme: storyTheme || "adventure",
-          bookLanguage: storyLanguage || "ko",
-          storyLevel: storyLevel || "sprout",
-          character: characterForPreview,
-          storyBible: previewBiblePayload,
-          allAnswers: slimPreviewAnswers(qa),
-          childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
-          // [결정론 티저] 글자(summaryStoryText)를 저작 테이블로 대체하기 위한 키.
-          //  - variationSeed: 배경/시드. goalOptionId: Q3 목표 카드 팔레트 id(/\.goal\.\d$/).
-          //  ⚠️ answers(리액트 state)가 아니라 이 파이프라인이 받은 qa에서 뽑는다 — Q3 답 직후
-          //     프리페치는 setAnswers 커밋 전 렌더 클로저라 answers엔 아직 Q3 목표가 없다(stale).
-          //     qa(=pendingAnswers 유래)는 optionId를 담아 온다. 없으면 백엔드가 LLM 폴백.
-          variationSeed,
-          goalOptionId: qa.find((a) => /\.goal\.\d$/.test(a.optionId ?? ""))?.optionId,
-          // 조연 참조 초상을 **손에 쥔 경우에만** 서버가 조연을 cast에 올린다(위 자격 심사).
-          ...(coverHelpeeReady ? { allowHelpee: true } : {}),
-        }),
-      },
-      45_000,
-    );
-    if (!previewRes.ok) {
-      let detail = "";
-      try {
-        const errBody = await previewRes.json();
-        detail = typeof errBody?.error === "string" ? errBody.error : "";
-      } catch {
-        /* ignore */
-      }
-      throw new Error(detail || `HTTP ${previewRes.status}`);
-    }
-
-    const previewData = await previewRes.json();
-    const summaryStoryText =
-      typeof previewData?.summaryStoryText === "string"
-        ? previewData.summaryStoryText.trim()
-        : "";
-    const rawScene =
-      typeof previewData?.sceneDescription === "string"
-        ? previewData.sceneDescription.trim()
-        : "";
-    if (!rawScene) throw new Error("프리뷰 데이터가 비어 있어요");
-
-    // [2-B 낭독 2026-08-04] 산문이 확정된 **바로 이 지점**에서 티저 낭독 합성을 착수한다.
-    //   아래 generate-images가 합성(콜드 4.5~5.5s)보다 길기 때문에, 그림이 뜨는 순간에는
-    //   음성이 이미 준비돼 있다 = "그림과 동시에". 그림이 뜬 뒤 합성을 시작하면 낭독은
-    //   항상 5초 늦게 붙는다(편집장이 관찰한 그 지연). 실패·미준비는 전부 무음 통과.
-    //   ⚠️ summaryStoryText가 빈 경우엔 하지 않는다 — 폴백(rawScene)은 영어 프롬프트 문자열이라
-    //      낭독 대상이 아니다(finishPreviewCard의 재생 조건도 같은 값을 본다).
-    prefetchTeaserNarration({
-      enabled: readAloud,
-      storyId: ttsSessionIdRef.current,
-      childName: customCharacter?.authorName ?? undefined,
-      text: summaryStoryText,
-    });
-
-    const previewSetting =
-      typeof previewData?.setting === "string" && previewData.setting.trim()
-        ? previewData.setting.trim()
-        : undefined;
-
-    // [SceneSpec] 서버(hero 단독 게이트 통과분)의 구조화 장면 — 본편 페이지와 동일하게
-    // generate-images에 전달하면 SCENE 산문 대신 CAST MANIFEST/SUBJECT LOCK/CROWD 블록이 실린다.
-    // generate-images가 isValidSceneSpec(all-or-nothing)으로 재검증 — 기각 시 아래 산문
-    // pageSceneDescription 경로로 폴백하므로, 금지규칙 접두는 그 폴백용으로 유지한다.
-    const previewSceneSpec =
-      previewData?.sceneSpec && typeof previewData.sceneSpec === "object"
-        ? (previewData.sceneSpec as SceneSpecLite)
-        : undefined;
-
-    const pageSceneDescription = `Single full-bleed children's storybook illustration. Exactly ONE protagonist (the Story Bible hero). No duplicate copies of the main character. No triptych, split panels, or repeated hero figures.\n\n${rawScene}`.slice(
-      0,
-      12_000,
-    );
-
-    onStage("그림을 그리고 있어!", PREVIEW_STAGE.IMAGE);
-    const imgRes = await fetchWithTimeout(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-images`,
-      {
-        method: "POST",
-        // [보안 P1-1] 세션 JWT — 서버가 호출자를 식별해야 유료 페이지 소유권을 검증할 수 있다.
-        headers: await buildEdgeHeaders(),
-        body: JSON.stringify({
-          type: "page",
-          pageNumber: 1,
-          pageSceneDescription,
-          character:
-            toEdgeCharacterPayload(character, customCharacter) ?? {
-              name: character.name,
-              description: character.description,
-              personality: character.personality,
-              dream: character.dream,
-            },
-          theme: storyTheme || "adventure",
-          ...(previewSetting ? { setting: previewSetting } : {}),
-          ...(previewSceneSpec ? { sceneSpec: previewSceneSpec } : {}),
-          // 표지에 조연이 올랐으면 **참조 초상을 반드시 함께** 보낸다 — cast에 조연이 있는데
-          //   참조가 없으면 buildSceneBlock이 순번 없는 "side character" 줄만 방출하고 모델이
-          //   외형을 지어낸다(본편과 다른 조연 = 표지 계약 위반). 위 자격 심사가 이 짝을 보장한다.
-          ...(coverHelpeeReady && helpeePortrait
-            ? {
-                helpeeAnchor: { name: coverHelpee!.name, appearance: helpeePortrait.appearance },
-                ...(helpeePortrait.url.startsWith("data:")
-                  ? { helpeeReferenceImageDataUrl: helpeePortrait.url }
-                  : { helpeeReferenceImageUrl: helpeePortrait.url }),
-              }
-            : {}),
-          referenceImageUrl,
-          referenceImageDataUrl,
-          storyBible: previewBiblePayload,
-          visualAnchorBible: previewBiblePayload,
-        }),
-      },
-      60_000,
-    );
-    if (!imgRes.ok) {
-      let detail = "";
-      try {
-        const errBody = await imgRes.json();
-        detail = typeof errBody?.error === "string" ? errBody.error : "";
-      } catch {
-        /* ignore */
-      }
-      throw new Error(detail || `이미지 생성 실패(HTTP ${imgRes.status})`);
-    }
-    const imgData = await imgRes.json();
-    const rawUrl = imgData?.imageUrl;
-    if (typeof rawUrl !== "string" || rawUrl.length < 10) {
-      throw new Error("이미지 응답 형식이 올바르지 않아요");
-    }
-    // 🔴 **업로드 전에** 흰 액자를 지운다. 이 그림은 미리보기 **표지**가 되어 Storage에 올라가고
-    // 공유 링크로도 나간다 — 여기서 안 자르면 액자가 그대로 박제된다(사유 = lib/fullBleedCrop.ts).
-    const url = await cropFullBleed(rawUrl);
-
-    // [세션 quota 수정] generate-images는 base64 dataURL(~2.4M자)을 반환 — 그대로 messages/
-    // sessionStorage/DB에 실으면 5MB quota·row 폭증. 생성 즉시 Storage 업로드 → 짧은 public URL로 치환.
-    // 업로드 실패 시 dataURL 폴백(핸드오프 안전쓰기 writeStoryHandoff가 방어).
-    let finalImageUrl = url;
-    if (url.startsWith("data:")) {
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const uid = sessionData.session?.user?.id;
-        if (uid) {
-          const storyKey = dbStoryIdRef.current ?? portraitUuidRef.current;
-          const up = await uploadPreviewCover(url, uid, storyKey);
-          if (up.ok) finalImageUrl = up.publicUrl;
-          else console.warn("[preview] 티저 표지 업로드 실패 — dataURL 폴백:", up);
-        }
-      } catch (e) {
-        console.warn("[preview] 티저 표지 업로드 중 오류 — dataURL 폴백:", e);
-      }
-    }
-
-    onStage("완료!", PREVIEW_STAGE.DONE);
-    return {
-      storyText: summaryStoryText || rawScene.slice(0, 800),
-      imageUrl: finalImageUrl,
-    };
-  };
 
   /** 보류된 다음 질문(편지 뒤 Q5 · 게임 뒤 Q6 — ADR-0042) 해제 — 결과 반환. 실패 복구는 호출부
    * (`deliverHeldQuestion` — 조용한 1회 재시도 → 재시도 버튼) 소관이다(ADR-0037).
@@ -1581,7 +1276,7 @@ const StoryStudio = () => {
     if (flushingPendingQuestionRef.current) return { ok: false, busy: true }; // 더블탭 이중 fetch 가드
     // 보류 번호: ref(세션 내) → 메시지 배열(새로고침 뒤). 둘 다 없으면 보류된 것이 없다.
     const nextQuestion =
-      heldQuestionRef.current?.question ?? heldQuestionNumber(messages, PREVIEW_OFFER_AFTER_QUESTION);
+      heldQuestionRef.current?.question ?? heldQuestionNumber(messages);
     if (nextQuestion === null) return { ok: true };
     const nextAlreadyDelivered = messages.some((m) => m.id === `ai-q-${nextQuestion}`);
     const ctx =
@@ -1703,114 +1398,61 @@ const StoryStudio = () => {
   };
 
   /**
-   * [티저 선생성] qa로 파이프라인을 착수(또는 진행 중이면 재사용)하고 프라미스를 돌려준다.
-   * Q3에 답한 직후 부르면 Q4를 읽고 답하는 시간이 생성 시간을 흡수한다(오퍼는 Q4 답변 후).
-   * generate·skip 둘 다 이걸 쓴다.
-   * onStage는 **첫 착수에만** 연결된다(프라미스는 하나) — 재사용 호출은 진행 상황을 못 받으므로,
-   * 소비처는 "완료면 즉시, 아니면 대기 표시"로 처리한다.
-   */
-  const ensurePreviewSample = (
-    qa: Array<{ question: string; answer: string; optionId?: string }>,
-  ): Promise<{ storyText: string; imageUrl: string }> => {
-    const key = previewSampleKey(qa);
-    const cached = previewSamplePrefetchRef.current;
-    if (canReusePreviewSample(cached?.key ?? null, qa)) return cached!.promise; // 진행 중/완료분 재사용
-    // 실제 단계를 stage에 기록 — 나중에 탭한 소비처가 진짜 라벨을 읽는다(합성 크롤만 보이지 않게).
-    const stage = { label: "", progress: 0 };
-    const promise = runPreviewSamplePipeline(qa, (label, progress) => {
-      stage.label = label;
-      stage.progress = progress;
-    });
-    previewSamplePrefetchRef.current = { key, promise, stage };
-    // 표지 폴백은 어느 경로로 만들어졌든 저장(스킵·생성 공통) — 실패해도 티저/책 진행엔 무해.
-    promise
-      .then((result) => {
-        try { sessionStorage.setItem("previewCoverImageUrl", result.imageUrl); }
-        catch (e) { console.warn("[preview] 표지 저장 실패(quota):", e); }
-      })
-      .catch((e) => console.warn("[preview] 미리보기 선생성 실패:", e));
-    return promise;
-  };
-
-  /**
-   * [결정 1-C 2026-08-05] 끝내 그림을 못 만든 경우 — **조용히** 카드를 거두고 다음 질문으로.
+   * [ADR-0045] 초상을 끝내 못 만든 경우 — **조용히** 편지를 거두고 다음 질문으로.
    *
-   * 옛 실패 경로는 빨간 토스트를 띄우고 카드를 `choice`로 되돌렸다. 선택 단계가 사라진 지금
-   * 되돌릴 곳이 없고, 무엇보다 **아이에게 에러를 읽히는 것 자체가 이 자리에서 가장 나쁜 결과**다
-   * (그림이 없으면 없는 대로 이야기는 계속돼야 한다). 표지는 이 실패와 무관하게 재시도된다.
+   * 아이에게 에러를 읽히는 것이 이 자리에서 가장 나쁜 결과다(초상이 없으면 없는 대로 이야기는
+   * 계속돼야 한다). 아바타는 이미 그 얼굴이거나 폴백이므로 잃는 정보도 없다.
    */
-  const abandonPreviewCard = (messageId: string) => {
-    trackFunnel("teaser_failed"); // 편지를 끝내 못 받은 아이 — offered 대비 비율이 이 경로의 실패율
-    // 카드가 사라지는데 오퍼 낭독("…편지로 보낼게!")만 남으면 유령 목소리다 — 명시적으로 끊는다.
-    //   다음 질문 버블이 곧 src를 갈아치우긴 하지만, 그 도착이 늦는 타이밍에 기대지 않는다
-    //   (finishPreviewCard의 stop()과 같은 규율).
+  const abandonRevealCard = (messageId: string) => {
+    trackFunnel("reveal_failed"); // 편지를 끝내 못 받은 아이 — offered 대비 비율이 이 경로의 실패율
+    // 카드가 사라지는데 문구 낭독("우리 동화의 주인공을 만나봐!")만 남으면 유령 목소리다 —
+    //   명시적으로 끊는다. 다음 질문 버블이 곧 src를 갈아치우긴 하지만 그 도착에 기대지 않는다.
     questionAudio.stop();
-    setHasShownPreviewSample(true);
+    setHasShownCharacterReveal(true);
     setMessages((prev) => prev.filter((m) => m.id !== messageId));
     void flushHeldQuestion();
   };
 
-  /** 미리보기 결과를 카드에 확정 표시 (성공 경로 공통). */
-  const finishPreviewCard = (messageId: string, result: { storyText: string; imageUrl: string }) => {
-    // [5-A · 1-C 개정] 이 후크의 분자. 탭이 사라졌으므로 "열었다"의 뜻이 **탭 → 실제로 그림을 봤다**로
-    //   옮겨간다(offered 대비 비율이 곧 "편지가 도착한 아이 중 그림까지 본 비율").
-    trackFunnel("teaser_opened");
-    setHasShownPreviewSample(true);
+  /** 주인공을 카드에 확정 표시 (성공 경로 공통). */
+  const finishRevealCard = (messageId: string, portraitUrl: string) => {
+    // 분자 — offered 대비 비율이 곧 "편지가 도착한 아이 중 얼굴까지 본 비율".
+    trackFunnel("reveal_opened");
+    setHasShownCharacterReveal(true);
     patchMessageById(messageId, {
-      previewPhase: "done",
-      previewProgress: 100,
-      previewProgressLabel: "완료",
-      previewStoryText: result.storyText,
-      previewImageUrl: result.imageUrl,
-      // done 카드 캡션 제거(2026-07-22) — 그림+티저 산문만 보여준다. 빈 문자열로 이전 오퍼 문구를 비운다
-      //   (PreviewOfferParcel이 text 비면 초대 <p>를 렌더하지 않음).
+      revealPhase: "done",
+      revealProgress: 100,
+      revealProgressLabel: "완료",
+      portraitUrl,
+      // done 카드에서는 초대 문구를 비운다 — 얼굴과 이름만 남는다
+      //   (CharacterRevealParcel이 text 비면 초대 <p>를 렌더하지 않음).
       text: "",
     });
-    // [감사 P0-1] 첫 "내 이야기 그림" 공개 — 서비스가 파는 것(그림)의 첫 등장이자 무료→유료
-    // 퍼널의 첫 후크인데 지금까지 무음·무모션(fade-in)이라 감정 볼륨이 보상 위계 최하위
-    // (카드 탭)보다 낮았다. 조각이 트래커에 박히는 순간과 같은 '반짝'을 준다 — 에셋 추가 0
-    // (기존 fragment-embed 재사용). 실패는 무음 통과(fail-open).
+    // [감사 P0-1] 첫 "내 주인공" 공개 — 아이가 만든 것의 첫 등장인데 무음·무모션이면
+    // 감정 볼륨이 보상 위계 최하위(카드 탭)보다 낮아진다. 조각이 트래커에 박히는 순간과 같은
+    // '반짝'을 준다 — 에셋 추가 0(기존 fragment-embed 재사용). 실패는 무음 통과(fail-open).
     sfx.play("fragment-embed");
-    // [2-B 낭독 2026-08-04] 그림이 확정된 이 순간에 티저 산문을 읽어준다. 합성은 파이프라인
-    //   중간(산문 확정 시점)에 이미 착수됐으므로 정상 경로에서는 대기가 없다 = 그림과 동시.
-    //   프리페치 안 된 텍스트(=산문이 비어 rawScene 폴백)는 모듈이 구조적으로 거른다.
-    // [2026-08-07 오퍼 낭독 재개] 오퍼 카피("…편지로 보낼게!")는 카드 등장 때 폴백이 읽고
-    //   (ttsFallbackGate), 공개는 그 낭독의 끝을 기다린 뒤에 온다(waitForIdle — 호출부 2곳).
-    //   그래서 정상 경로에서 이 stop()은 무음에 닿는다 — 상한에 걸린 stall(ended 유실)의
-    //   꼬리만 여기서 잘라 티저 산문과의 두 목소리를 막는다(D7 effect와 같은 규율).
+    // 상한에 걸린 stall(ended 유실)의 꼬리만 여기서 자른다 — 다음 질문 버블과 두 목소리 금지.
+    //   정상 경로에서는 `waitForIdle`이 이미 기다렸으므로 이 stop()은 무음에 닿는다.
     questionAudio.stop();
-    // [ADR-0037] 그 낭독의 **끝이 곧 다음 질문의 시작**이다 — 버튼은 여기서 사라졌다.
-    armPreviewAdvance(result.storyText);
+    // [ADR-0037] 얼굴을 보는 시간이 끝나면 다음 질문이 온다 — 버튼은 여기서 사라졌다.
+    armRevealAdvance();
   };
 
   /**
-   * [ADR-0037] 그림이 열린 뒤 다음 질문까지 — "계속 이야기하기" 버튼을 대신하는 게이트.
+   * [ADR-0037 → ADR-0045] 주인공이 열린 뒤 다음 질문까지 — "계속 이야기하기" 버튼을 대신하는 게이트.
    *
-   * ## 왜 신호가 셋인가
    * 2026-07-11에 자동 진행을 지운 이유는 **감상 시간이 0초**였기 때문이지 자동 진행 자체가
-   * 아니었다. 그래서 이번엔 "즉시"가 아니라 **아이가 다 본 시점**에 연다. 그 시점을 아는
-   * 가장 정확한 신호가 낭독의 끝이고, 소리가 없는 아이에게는 읽기 시간이 그 대역이다.
-   *
-   *   audioEnded  낭독이 끝났다 — 가장 정확하다(정상 경로)
-   *   timerFired  소리가 없다(읽어주기 OFF·TTS 실패·오디오 잠김) → `teaserReadMs`
-   *               또는 낭독이 시작됐는데 끝을 못 알린다 → `TEASER_STALL_CAP_MS`
-   *
-   * 게이트는 멱등이라(`createBubbleGate`) 어느 것이 먼저 와도 배달은 1회다. 버블 시퀀서와
-   * 같은 불변식을 이 자리에도 건다 — **체인은 반드시 완주한다.** 하나라도 빠지면 그 경로의
-   * 아이는 버튼도 없는 카드 앞에서 이야기가 끝난다.
+   * 아니었다. 그래서 "즉시"가 아니라 **아이가 본 뒤**에 연다. 리빌에는 읽어줄 산문이 없으므로
+   * 신호는 보는 시간 하나다(사유·이력 = `revealAdvance.ts`).
    */
-  const armPreviewAdvance = (storyText: string) => {
-    clearPreviewAdvance(); // 복원 재무장 등으로 두 벌이 겹치지 않게(타이머 누수 방지)
-    previewAdvanceRef.current = startPreviewAdvance({
-      playNarration: (onEnded) => playTeaserNarration(storyText, readAloud, onEnded),
-      readMs: teaserReadMs(storyText),
-      stallCapMs: TEASER_STALL_CAP_MS,
+  const armRevealAdvance = () => {
+    clearRevealAdvance(); // 복원 재무장 등으로 두 벌이 겹치지 않게(타이머 누수 방지)
+    revealAdvanceRef.current = startRevealAdvance({
+      lookMs: REVEAL_LOOK_MS,
       setTimer: (fn, ms) => window.setTimeout(fn, ms),
       clearTimer: (id) => window.clearTimeout(id),
       onAdvance: () => {
-        previewAdvanceRef.current = null;
-        // 다음 질문 버블도 소리를 낸다 — 티저가 남아 있으면 두 목소리가 된다(2-B와 같은 이유).
-        stopTeaserNarration();
+        revealAdvanceRef.current = null;
         void deliverHeldQuestion();
       },
     });
@@ -1841,7 +1483,7 @@ const StoryStudio = () => {
     if (result.ok || result.busy) return;
     // attempt는 `shouldAutoRetryFirstQuestion`의 계약(0회차만 자동)에 맞춘 0-base다.
     if (shouldAutoRetryFirstQuestion(result.error, attempt)) {
-      previewAdvanceRetryTimerRef.current = window.setTimeout(() => {
+      revealAdvanceRetryTimerRef.current = window.setTimeout(() => {
         void deliverHeldQuestion(attempt + 1);
       }, FIRST_QUESTION_AUTO_RETRY_DELAY_MS);
       return;
@@ -1874,20 +1516,20 @@ const StoryStudio = () => {
   };
 
   /** 게이트 해제 — 화면을 떠나거나, 다음 턴이 왔거나, 다시 무장할 때. 남은 타이머는 유령 질문이 된다. */
-  const clearPreviewAdvance = () => {
-    previewAdvanceRef.current?.cancel();
-    previewAdvanceRef.current = null;
-    if (previewAdvanceRetryTimerRef.current !== null) {
-      window.clearTimeout(previewAdvanceRetryTimerRef.current);
-      previewAdvanceRetryTimerRef.current = null;
+  const clearRevealAdvance = () => {
+    revealAdvanceRef.current?.cancel();
+    revealAdvanceRef.current = null;
+    if (revealAdvanceRetryTimerRef.current !== null) {
+      window.clearTimeout(revealAdvanceRetryTimerRef.current);
+      revealAdvanceRetryTimerRef.current = null;
     }
   };
 
   /**
-   * [2차 조정 2026-08-05] **그림이 이미 준비된 경우에도 편지가 빛나게 한다.**
+   * [2차 조정 2026-08-05] **대상이 이미 준비된 경우에도 편지가 빛나게 한다.**
    *
-   * 증상: 프리페치가 Q4 답변 시간 안에 끝나면(흔한 경우) 이 경로로 들어와 진행률을 한 번도
-   * 패치하지 않았다 — 편지는 바닥값(`lit` 0.2)으로 어둡게 떠 있다가 그냥 열렸다.
+   * 증상: 초상이 답변 시간 안에 다 그려지면(가장 흔한 경우) 이 경로로 들어와 진행률을 한 번도
+   * 패치하지 않는다 — 편지는 바닥값(`lit` 0.2)으로 어둡게 떠 있다가 그냥 열린다.
    * 아이 눈엔 "편지가 스쳐 지나간다"였고, 편집장이 라이브에서 정확히 그걸 지적했다.
    *
    * 그래서 여기서 빛을 **끝까지 올린다**. 정직성 계약(3-A: 빛 = 진행률)을 어기지 않는다 —
@@ -1904,8 +1546,8 @@ const StoryStudio = () => {
       const tick = () => {
         const now = Date.now();
         patchMessageById(messageId, {
-          previewPhase: "generating",
-          previewProgress: letterGlowProgress(now, shownAt),
+          revealPhase: "generating",
+          revealProgress: letterGlowProgress(now, shownAt),
         });
         if (now >= endAt) {
           window.clearInterval(iv);
@@ -1920,36 +1562,30 @@ const StoryStudio = () => {
   };
 
   /**
-   * 편지를 띄우고 그림이 올 때까지 지킨다 — 아이의 탭 없이 **카드가 뜨는 즉시** 호출된다(1-C).
+   * 편지를 띄우고 주인공이 올 때까지 지킨다 — 아이의 탭 없이 **카드가 뜨는 즉시** 호출된다(1-C).
    *
    * ⚠️ 오디오 언락을 여기서 하지 않는다. 옛 경로는 봉투 탭이 제스처였지만 이제 탭이 없다 —
-   *    대신 **직전 Q4 답변**(`handleSendMessage` 첫 줄 `unlockAudioOnGesture()`)이 이미 언락한
-   *    뒤라 티저 낭독(2-B)·다음 질문 버블은 그대로 소리를 낸다. 제스처 콜스택 밖에서 부르면
+   *    대신 **직전 답변**(`handleSendMessage` 첫 줄 `unlockAudioOnGesture()`)이 이미 언락한
+   *    뒤라 문구 낭독·다음 질문 버블은 그대로 소리를 낸다. 제스처 콜스택 밖에서 부르면
    *    iOS가 거부하므로 "부르면 손해는 없다"가 아니라 **부르지 않는 것이 맞다**.
    */
-  const handlePreviewOfferGenerate = async (
+  const handleCharacterRevealOpen = async (
     messageId: string,
     attempt = 1,
     progressFloor = 0,
     /** 카드가 화면에 붙은 시각 — 재시도가 순서 대기를 처음부터 다시 세지 않도록 넘겨받는다. */
     cardShownAt?: number,
   ) => {
-    if (attempt === 1) drivenPreviewCardsRef.current.add(messageId); // 복원 감시가 같은 카드를 또 몰지 않도록
-    const qa = previewEligibleAnswersRef.current;
-    if (!qa || qa.length < 3) {
-      // 아이에게 보여줄 것이 없다 — 안내 대신 조용히 접고 이야기를 잇는다(1-C와 같은 원칙).
-      console.warn("[preview] 답이 3개 미만이라 티저를 만들지 못했다");
-      abandonPreviewCard(messageId);
-      return;
-    }
+    if (attempt === 1) drivenRevealCardsRef.current.add(messageId); // 복원 감시가 같은 카드를 또 몰지 않도록
 
-    // [티저 선생성] Q3 답 직후(프리페치 경계) 착수된 프라미스를 재사용(없으면 지금 착수 = 폴백).
-    const promise = ensurePreviewSample(qa);
+    const promise = ensurePortraitUrl();
+    // 프라미스가 거부돼도 여기서 unhandled rejection이 되지 않게 한다 — 아래 race와 try 두 곳이
+    //   같은 프라미스를 보는데, race 쪽은 실패를 null로 삼키므로 핸들러가 하나뿐인 셈이 된다.
+    promise.catch(() => {});
 
-    // 이미 완성돼 있으면(프리페치가 Q4 답변 시간 안에 끝난 흔한 경우) 곧장 결과로 — 다만
-    // **말 → 편지 → 그림의 순서만큼은 보장한다**(LETTER_SEQUENCE_MS). 그림이 0초 만에
+    // 이미 준비돼 있으면(챗 진입 시 착수된 생성이 답변 시간 안에 끝난 흔한 경우) 곧장 결과로 —
+    // 다만 **말 → 편지 → 얼굴의 순서만큼은 보장한다**(LETTER_SEQUENCE_MS). 얼굴이 0초 만에
     // 튀어나오면 아이는 편지를 본 적이 없고, 이 자리의 사건성이 사라진다.
-    // 비용은 최대 2초이며 그 대가로 "내 편지가 왔다"가 매번 일어난다(결정 1-A·3-B).
     // (resolved 프라미스의 .then은 마이크로태스크라 setTimeout(0) 매크로태스크보다 먼저 실행된다.)
     const shownAt = cardShownAt ?? Date.now();
     const ready = await Promise.race([
@@ -1958,154 +1594,129 @@ const StoryStudio = () => {
     ]);
     if (ready) {
       await glowToFull(messageId, shownAt);
-      // [2026-08-07 편집장] 공개는 낭독 끝을 기다린다 — 카피("…편지로 보낼게!")가 문장
-      //   중간에 잘리지 않게. 낭독이 없으면(읽어주기 OFF·TTS 실패·잠금) busy가 아니라 즉시
-      //   통과하고, stall은 상한이 자른다. 최후 방어는 finishPreviewCard의 stop()이다.
-      await questionAudio.waitForIdle(OFFER_NARRATION_EXTRA_CAP_MS);
-      finishPreviewCard(messageId, ready);
+      // 공개는 낭독 끝을 기다린다 — 문구("우리 동화의 주인공을 만나봐!")가 문장 중간에 잘리지
+      //   않게. 낭독이 없으면(읽어주기 OFF·TTS 실패·잠금) 즉시 통과하고, stall은 상한이 자른다.
+      //   최후 방어는 finishRevealCard의 stop()이다.
+      await questionAudio.waitForIdle(REVEAL_NARRATION_EXTRA_CAP_MS);
+      finishRevealCard(messageId, ready);
       return;
     }
 
-    // 진행 중 — 라벨·진행률 모두 **파이프라인의 실단계**가 진실이다(previewProgress.ts).
-    //   실단계 체크포인트(45 이야기 합성 · 55 이미지 시작 · 95 완료)가 바닥을 끌어올리고,
-    //   크롤(+3/450ms)은 **현 구간 천장까지만** 보간한다 — 이미지 콜은 스트리밍 신호가
-    //   없어 구간 안 보간은 불가피하지만, 다음 실단계를 앞질러 주장하지는 않는다.
-    //   선생성(Q3 답 직후)이 이미 진행돼 있으면 그 지점(예: 55%)에서 시작 — 20%로 되감던
-    //   구 크롤의 거짓을 없앤다.
-    const liveStage = () => previewSamplePrefetchRef.current?.stage ?? { label: "", progress: 0 };
-    const liveLabel = () => liveStage().label || "그림 그리는 중이에요…";
-    // 재시도는 **되감지 않는다** — 아이 눈에 편지가 다시 어두워지면 "처음부터"로 읽힌다
-    // (진행률 단조 증가 계약, previewProgress.ts). 새 파이프라인이 그 값을 따라잡을 때까지 멈춰 있다.
-    let crawl = Math.max(progressFloor, initialPreviewProgress(liveStage().progress));
+    // 진행 중 — 초상 생성은 스트리밍 신호가 없으므로 실단계 체크포인트가 하나도 없다.
+    //   그래서 크롤은 "착수 전" 구간의 천장(`previewSegmentCeil(0)` = 40)까지만 올라가고
+    //   거기서 멈춘다 — **다음 실단계를 앞질러 주장하지 않는다**는 계약(previewProgress.ts)을
+    //   그대로 지킨다. 나머지 빛은 완료 순간 `finishRevealCard`가 100으로 채운다.
+    //   ⚠️ 재시도는 되감지 않는다 — 아이 눈에 편지가 다시 어두워지면 "처음부터"로 읽힌다.
+    let crawl = Math.max(progressFloor, initialPreviewProgress(0));
     patchMessageById(messageId, {
-      previewPhase: "generating",
-      previewProgress: Math.round(crawl),
-      previewProgressLabel: liveLabel(),
+      revealPhase: "generating",
+      revealProgress: Math.round(crawl),
+      revealProgressLabel: REVEAL_WAIT_LABEL,
     });
     const progressIv = window.setInterval(() => {
-      crawl = nextPreviewProgress(crawl, liveStage().progress);
+      crawl = nextPreviewProgress(crawl, 0);
       setMessages((prev) =>
         prev.map((m) =>
-          m.id === messageId && m.previewPhase === "generating"
-            ? { ...m, previewProgress: Math.round(crawl), previewProgressLabel: liveLabel() }
+          m.id === messageId && m.revealPhase === "generating"
+            ? { ...m, revealProgress: Math.round(crawl), revealProgressLabel: REVEAL_WAIT_LABEL }
             : m,
         ),
       );
     }, 450);
 
     try {
-      const result = await promise;
+      const url = await promise;
       await waitForLetterArrival(shownAt);
-      await questionAudio.waitForIdle(OFFER_NARRATION_EXTRA_CAP_MS); // 공개는 낭독 끝을 기다린다(빠른 경로와 같은 이유)
-      finishPreviewCard(messageId, result);
+      await questionAudio.waitForIdle(REVEAL_NARRATION_EXTRA_CAP_MS); // 공개는 낭독 끝을 기다린다(빠른 경로와 같은 이유)
+      finishRevealCard(messageId, url);
     } catch (e) {
-      console.warn(`[preview] 티저 생성 실패(${attempt}회차):`, e);
-      // 실패한 프라미스는 캐시에서 비워, 재시도가 새로 생성되게 한다.
-      previewSamplePrefetchRef.current = null;
+      console.warn(`[reveal] 초상 준비 실패(${attempt}회차):`, e);
+      // 실패한 프라미스는 비워, 재시도가 새로 생성되게 한다.
+      portraitPromiseRef.current = null;
       window.clearInterval(progressIv);
       // [1-C] 자동 재시도 1회 — 편지는 이미 화면에 떠 있으므로 아이 눈에는 계속 기다리는 것뿐이다.
       //   진행률은 되감지 않는다(단조 증가 계약) — 새 크롤이 현재 값에서 이어 붙는다.
       if (attempt === 1) {
         // 편지는 이미 그만큼 화면에 있었다 — `shownAt`을 넘겨 순서 대기를 다시 세지 않는다
         // (안 넘기면 재시도 성공 후 2초를 더 기다려 편지가 멈춘 것처럼 보인다).
-        await handlePreviewOfferGenerate(messageId, 2, crawl, shownAt);
+        await handleCharacterRevealOpen(messageId, 2, crawl, shownAt);
         return;
       }
-      abandonPreviewCard(messageId);
+      abandonRevealCard(messageId);
     } finally {
       window.clearInterval(progressIv);
     }
   };
 
-  /** 개발용: 채팅에 미리보기 카드 삽입 후 동일 파이프라인 */
-  const openDevPreviewOffer = () => {
-    const qa = answers.slice(0, 3);
-    if (qa.length < 3) {
-      toast({
-        title: "샘플을 쓰려면 답이 3개 필요해요",
-        variant: "warning",
-      });
-      return;
-    }
-    const id = `preview-offer-dev-${Date.now()}`;
-    previewEligibleAnswersRef.current = qa;
+  /** 개발용: 채팅에 리빌 편지 삽입 후 동일 경로 */
+  const openDevCharacterReveal = () => {
+    const id = `character-reveal-dev-${Date.now()}`;
     setMessages((prev) => [
       ...prev,
       {
         id,
-        text: buildPreviewOfferText(answers[PREVIEW_AFTER_QUESTION - 1]?.answer),
+        text: CHARACTER_REVEAL_TEXT,
         isAI: true,
-        block: "preview-offer",
-        previewPhase: "generating",
+        block: "character-reveal",
+        revealPhase: "generating",
       },
     ]);
     // 라이브와 같은 문법 — 검수 화면에서도 편지가 스스로 도착하고 스스로 열린다.
-    void handlePreviewOfferGenerate(id);
+    void handleCharacterRevealOpen(id);
   };
 
   /**
    * [1-C 복원 방어] 아직 안 열린 편지 카드를 **다시 몬다**.
    *
-   * 새로고침·책장 이어하기로 돌아오면 저장분에 미완성 오퍼 카드가 그대로 남는다(`generating`,
-   * 또는 2026-08-05 이전 세션의 `choice`). 그 카드를 굴리던 프라미스는 그 탭과 함께 죽었으므로
-   * 아무도 다시 시작하지 않는다 — 예전엔 "나중에 볼래" 링크가 유일한 탈출구였고, 그 링크를
-   * 없앤 지금 되살리지 않으면 **막다른 카드**가 된다(선택 단계를 지운 값이 여기서 청구된다).
+   * 새로고침·책장 이어하기로 돌아오면 저장분에 미완성 편지(`generating`)가 그대로 남는다.
+   * 그 카드를 굴리던 프라미스는 그 탭과 함께 죽었으므로 아무도 다시 시작하지 않는다 —
+   * 탭할 것이 없는 카드라 되살리지 않으면 **막다른 카드**가 된다.
    *
-   * `previewEligibleAnswersRef`는 복원되지 않으므로 답변 상태에서 다시 만든다.
+   * 재료는 답변이 아니라 **초상**이다(ADR-0045) — `ensurePortraitUrl`이 복원본의 시각앵커에서
+   * 꺼내거나, 없으면 그 자리서 다시 굽는다. 즉 옛 티저와 달리 "재료 부족으로 못 되살림"이 없다.
    */
   useEffect(() => {
-    // dev 팝업(`?_popup=teaser-*`)은 **정지 화면을 보라고** 심은 시드다 — 되살리면 그 자리에서
-    // 파이프라인이 돌아 검수 대상이 사라진다(생성 성공 시 done, 실패 시 카드 제거).
+    // dev 팝업(`?_popup=reveal-*`)은 **정지 화면을 보라고** 심은 시드다 — 되살리면 그 자리에서
+    // 경로가 돌아 검수 대상이 사라진다(성공 시 done, 실패 시 카드 제거).
     if (devPopupKey) return;
     const stale = messages.find(
       (msg) =>
-        msg.block === "preview-offer" &&
-        msg.previewPhase !== "done" &&
+        msg.block === "character-reveal" &&
+        msg.revealPhase !== "done" &&
         !!msg.id &&
-        !drivenPreviewCardsRef.current.has(msg.id),
+        !drivenRevealCardsRef.current.has(msg.id),
     );
     if (!stale?.id) return;
-    const qa = previewEligibleAnswersRef.current ?? answers.slice(0, 3);
-    if (qa.length < 3) {
-      // 재료가 없다 = 되살릴 수 없다. 막다른 카드로 두느니 접고 이야기를 잇는다.
-      console.warn("[preview] 복원된 티저 카드를 되살릴 답변이 부족하다");
-      abandonPreviewCard(stale.id);
-      return;
-    }
-    previewEligibleAnswersRef.current = qa;
-    void handlePreviewOfferGenerate(stale.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 핸들러는 매 렌더 새 클로저라 넣으면 매 렌더 재실행된다(가드는 drivenPreviewCardsRef)
-  }, [messages, answers, devPopupKey]);
+    void handleCharacterRevealOpen(stale.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 핸들러는 매 렌더 새 클로저라 넣으면 매 렌더 재실행된다(가드는 drivenRevealCardsRef)
+  }, [messages, devPopupKey]);
 
   /**
    * [ADR-0037 복원 방어] **이미 열렸지만 아직 소비되지 않은** 편지 카드를 다시 몬다.
    *
    * 위 감시가 막는 것은 `generating`으로 멈춘 카드다. 버튼이 있던 시절엔 `done` 카드가 복원돼도
-   * 탭이 탈출구였다 — 그 버튼을 없앤 지금, **그림까지 다 나온 카드**가 새 막다른 지점이다
-   * (아이가 그림을 보다가 새로고침하면 정확히 이 상태가 저장된다). 진행 게이트는 메모리에만
+   * 탭이 탈출구였다 — 그 버튼을 없앤 지금, **얼굴까지 다 나온 카드**가 새 막다른 지점이다
+   * (아이가 초상을 보다가 새로고침하면 정확히 이 상태가 저장된다). 진행 게이트는 메모리에만
    * 있었으므로 탭과 함께 죽는다.
    *
-   * "소비됨"의 판정은 저장 필드가 아니라 **메시지 배열**이 진실이다(`hasUnconsumedPreviewOffer`):
-   * 오퍼 뒤에 block 없는 AI 질문이 있으면 이미 배달된 것이다. 플래그를 따로 저장하면 자동저장이
+   * "소비됨"의 판정은 저장 필드가 아니라 **메시지 배열**이 진실이다(`hasUnconsumedCharacterReveal`):
+   * 편지 뒤에 block 없는 AI 질문이 있으면 이미 배달된 것이다. 플래그를 따로 저장하면 자동저장이
    * 그 순간에 안 돌았을 때 조용히 어긋난다.
-   *
-   * 복원 경로에는 낭독 슬롯이 없다(모듈 전역이 새로고침과 함께 비었다) → `armPreviewAdvance`가
-   * 알아서 읽기 시간 폴백으로 떨어진다.
    */
   useEffect(() => {
     if (devPopupKey) return;
     const opened = messages.find(
       (msg) =>
-        msg.block === "preview-offer" &&
-        msg.previewPhase === "done" &&
+        msg.block === "character-reveal" &&
+        msg.revealPhase === "done" &&
         !!msg.id &&
-        !drivenPreviewCardsRef.current.has(msg.id), // 이 세션이 몬 카드 = 게이트가 이미 살아 있다
+        !drivenRevealCardsRef.current.has(msg.id), // 이 세션이 몬 카드 = 게이트가 이미 살아 있다
     );
     if (!opened?.id) return;
-    if (!hasUnconsumedPreviewOffer(messages)) return; // 다음 질문이 이미 있다 = 소비됨
-    drivenPreviewCardsRef.current.add(opened.id); // 매 렌더 재무장 방지
-    armPreviewAdvance(opened.previewStoryText ?? "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 핸들러는 매 렌더 새 클로저(가드는 drivenPreviewCardsRef)
+    if (!hasUnconsumedCharacterReveal(messages)) return; // 다음 질문이 이미 있다 = 소비됨
+    drivenRevealCardsRef.current.add(opened.id); // 매 렌더 재무장 방지
+    armRevealAdvance();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 핸들러는 매 렌더 새 클로저(가드는 drivenRevealCardsRef)
   }, [messages, devPopupKey]);
 
   // Resume conversation after returning from payment
@@ -2340,12 +1951,7 @@ const StoryStudio = () => {
     //    companion 경로에만 있다(OFF/Strong은 gpt-4o가 질문을 새로 쓴다) — OFF에서 재생하면
     //    아이가 보던 질문이 **다른 문장으로 바뀌고** 유료 호출까지 붙는다. OFF는 스냅샷 그대로.
     const replay = isCompanionChatEnabled()
-      ? resolveReplayPlan(
-          resume.messages,
-          resume.answers,
-          totalQuestions,
-          PREVIEW_OFFER_AFTER_QUESTION,
-        )
+      ? resolveReplayPlan(resume.messages, resume.answers, totalQuestions)
       : null;
     if (replay) {
       void replayPendingTurn(resume, replay);
@@ -2851,26 +2457,19 @@ const StoryStudio = () => {
         ? pendingAnswers
         : buildStoryQuestionPairsForApi(messages, didRecordAnswer ? textToSend : null);
 
-      // [티저 프리페치 — 오퍼보다 한 턴 먼저] Q3에 답한 직후 Q1~Q3로 생성만 착수하고 Q4는 정상 전달.
-      //   아이가 Q4를 읽고 답하는 시간이 생성(~18-23초)을 흡수해, 오퍼(아래 경계) 탭 시 즉시 공개된다.
-      //   generate·skip 모두 이 프라미스를 재사용(previewSampleKey dedup)하므로 추가 비용 0
-      //   (생성은 어차피 무조건 일어난다). 설계: specs/2026-07-22-preview-teaser-timing-and-scenespec-design.md §1
-      if (!hasPaid && nextQuestion === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample && previousAnswers.length >= 3) {
-        void ensurePreviewSample(previousAnswers.slice(0, 3));
-      }
-
-      // [티저 오퍼] Q4에 답한 직후 — 다음 질문(Q5)을 보류하고 오퍼 카드를 띄운다.
-      //   그림 감상 시간 확보를 위한 보류 패턴(2026-07-11 결정)은 유지, 위치만 한 턴 뒤로.
-      //   내용은 여전히 Q1~Q3(프리페치와 같은 지문) — Q4 답변은 티저에 안 들어간다(사용자 확정 2026-07-22).
-      if (!hasPaid && nextQuestion === PREVIEW_OFFER_AFTER_QUESTION && !hasShownPreviewSample) {
-        heldQuestionRef.current = { question: PREVIEW_OFFER_AFTER_QUESTION, ctx: previousAnswers };
-        const previewQa = previousAnswers.slice(0, 3);
-        previewEligibleAnswersRef.current = previewQa;
-        // 프리페치 누락 방어(이어하기/새로고침 재진입 등) — 이미 착수됐으면 dedup으로 재사용.
-        if (previewQa.length >= 3) void ensurePreviewSample(previewQa);
-        const previewOfferId = `preview-offer-${Date.now()}`;
-        // [카피 개인화] Q4=조력자 답변(pendingAnswers 4번째)을 문구에만 반영 — 이미지 입력은 Q1~Q3 그대로.
-        const q4Answer = previousAnswers[PREVIEW_AFTER_QUESTION - 1]?.answer;
+      // [ADR-0045 주인공 리빌] Q1에 답한 직후 — 초상이 **이미 준비돼 있으면** 그 자리에서 편지를
+      //   띄운다. 아니면 마감 자리(Q2 답 직후)에서 준비 여부와 무관하게 띄우고, 편지가
+      //   '그리는 중' 빛으로 기다린다(결정 3-A). 어느 쪽이든 다음 질문은 보류된다.
+      //
+      //   ⚠️ 준비 판정은 **ref**를 읽는다(`portraitUrlRef`) — 이 지점은 여러 await 뒤라
+      //      state를 읽으면 답을 고르는 사이에 도착한 초상을 못 본다(가장 흔한 타이밍이 그 창이다).
+      const answeredForReveal = nextQuestion - 1;
+      const revealDue =
+        answeredForReveal === CHARACTER_REVEAL_DEADLINE_QUESTION ||
+        (answeredForReveal === CHARACTER_REVEAL_AFTER_QUESTION && portraitUrlRef.current !== null);
+      if (!hasShownCharacterReveal && revealDue && !hasUnconsumedCharacterReveal(messages)) {
+        heldQuestionRef.current = { question: nextQuestion, ctx: previousAnswers };
+        const revealId = `character-reveal-${Date.now()}`;
         // [2차 조정 2026-08-05] 답하자마자 문구가 붙으면 아이가 방금 고른 것을 볼 새가 없다.
         //   한 박자 쉰다 — `isLoading`이 아직 true라 그 동안 **타이핑 점**이 남아,
         //   빈 화면이 아니라 "친구가 뭔가 쓰는 중"으로 읽힌다.
@@ -2878,19 +2477,21 @@ const StoryStudio = () => {
         setMessages((prev) => [
           ...prev,
           {
-            id: previewOfferId,
-            text: buildPreviewOfferText(q4Answer),
+            id: revealId,
+            text: CHARACTER_REVEAL_TEXT,
             isAI: true,
-            block: "preview-offer",
-            previewPhase: "generating",
+            block: "character-reveal",
+            revealPhase: "generating",
+            // 자리가 고정이 아니므로 **보류 번호를 카드가 들고 간다** — 새로고침 뒤
+            //   `heldQuestionNumber`가 이걸로 되찾는다(ADR-0045).
+            characterReveal: { heldQuestion: nextQuestion },
           },
         ]);
-        trackFunnel("teaser_offered"); // [5-A] 이 후크의 분모 — opened와의 차이가 "그림을 못 본 아이"
+        trackFunnel("reveal_offered"); // 이 사건의 분모 — opened와의 차이가 "얼굴을 못 본 아이"
         setIsLoading(false);
-        // [1-C 2026-08-05] 묻지 않고 바로 착수한다 — 편지가 도착하는 그 순간이 곧 생성 시작이다.
-        //   대개 프리페치가 이미 끝나 있어(Q3 착수) 즉시 `done`으로 넘어간다. 그때는 편지가
-        //   비행 프레임만 스치고 그림으로 열린다 — 없던 대기를 새로 만들지 않는다.
-        void handlePreviewOfferGenerate(previewOfferId);
+        // [1-C 2026-08-05] 묻지 않고 바로 착수한다 — 편지가 도착하는 그 순간이 곧 공개 준비다.
+        //   대개 초상은 이미 준비돼 있어(챗 진입 시 착수) 연출만 지나면 열린다.
+        void handleCharacterRevealOpen(revealId);
         return;
       }
 
@@ -3032,13 +2633,13 @@ const StoryStudio = () => {
   // 매 렌더 최신 클로저로 갱신 — finishGame(identity 고정)이 이 ref를 통해 최신 상태를 본다
 
   const questionProgressPercent = Math.round((currentQuestion / totalQuestions) * 100);
-  const isPreviewGenerating = messages.some(
-    (m) => m.block === "preview-offer" && m.previewPhase === "generating",
+  const isRevealGenerating = messages.some(
+    (m) => m.block === "character-reveal" && m.revealPhase === "generating",
   );
   /** 질문 1~N(마지막 포함) 동안 힌트·직접입력 공존. 요약/제목 단계·결제 모달에서는 숨김 */
   const showBranchHintBulb =
     !isLoading &&
-    !isPreviewGenerating &&
+    !isRevealGenerating &&
     !showTitleSelection &&
     currentQuestion <= totalQuestions;
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -3157,7 +2758,7 @@ const StoryStudio = () => {
       ...((toEdgeCharacterPayload(character, customCharacter) ?? customCharacter ?? {}) as Record<string, unknown>),
       ...(customCharacter?.authorName?.trim() ? { authorName: customCharacter.authorName.trim() } : {}),
     } as unknown as Json,
-    messages: stripDataUrlPreviews(messages) as unknown as Json,
+    messages: stripDataUrlPortraits(messages) as unknown as Json,
     answers: answers as unknown as Json,
     currentQuestion,
     storyBible: (visualAnchorBibleRef.current ?? storyBible ?? null) as unknown as Json,
@@ -3646,15 +3247,8 @@ const StoryStudio = () => {
                   // 즉시 중단: 재생 중 오디오 정지 + 남은 버블 텍스트 전부 공개 + 선택지 표시
                   bubbleSequencer.stop();
                   questionAudio.stop();
-                  // 🔴 [검수 2026-08-04] 티저 낭독은 **별도 엘리먼트**로 재생된다(모듈 전역
-                  //   currentAudio). 위 두 stop()이 각자 들고 있는 엘리먼트와 다른 인스턴스라
-                  //   이 줄이 없으면 "읽어주기 끄기"를 눌러도 티저 낭독만 끝까지 흘러나온다 —
-                  //   버튼이 약속한 "즉시 중단"이 거짓이 된다.
-                  stopTeaserNarration();
-                  // [ADR-0037] 낭독을 끊으면 `ended`가 영영 안 온다 — 진행 게이트가 상한(30s)만
-                  //   바라보게 되어 아이는 버튼도 없는 카드 앞에 30초 갇힌다. 소리를 끈 아이는
-                  //   이제 **읽는 아이**이므로 읽기 시간 폴백으로 갈아탄다.
-                  previewAdvanceRef.current?.armReading();
+                  // [ADR-0045] 여기서 진행 게이트를 건드릴 것이 없다 — 리빌 게이트는 낭독이
+                  //   아니라 **보는 시간** 하나로 돌아가므로, 소리를 꺼도 다음 질문은 제 시각에 온다.
                   if (sayBubbles.length > 0) {
                     setRevealedBubbleCount(sayBubbles.length);
                     setChoicesReady(true);
@@ -3695,7 +3289,7 @@ const StoryStudio = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => openDevPreviewOffer()}
+                onClick={() => openDevCharacterReveal()}
                 className="h-9 px-2.5 rounded-xl"
               >
                 <ImageIcon className="w-4 h-4 mr-1" />
@@ -3738,7 +3332,10 @@ const StoryStudio = () => {
         onClick={() => bubbleSequencer.skipCurrent()}
       >
         <div className="flex-1 flex flex-col">
-          {/* Messages — [게임화 2단계-피벗] 모든 모드 StudioChatLog. 무대 모드는 채팅 UI 유지 + 풀스크린 테마 배경(StageBackdrop) */}
+          {/* Messages — [게임화 2단계-피벗] 모든 모드 StudioChatLog. 무대 모드는 채팅 UI 유지 + 풀스크린 테마 배경(StageBackdrop)
+              [ADR-0045 결정 2] `portraitRevealable`을 넘기지 않는다 — 초상을 여는 문은 편지 하나다.
+              문이 둘이면 4~8세에게 중복 신호이고, 편지가 이미 연 뒤에 아바타 빛이 남으면
+              "또 뭐가 있나" 하고 누르게 된다. */}
           <StudioChatLog
             messages={messages}
             sayBubbles={sayBubbles}
@@ -3748,17 +3345,6 @@ const StoryStudio = () => {
             theme={storyTheme}
             onStage={isStageMode}
             isLoading={isLoading}
-            portraitRevealable={shouldOfferPortraitReveal({
-              hasUrl: portraitRevealUrl !== null,
-              alreadyOpened: portraitOpened,
-              overlayActive: gameSlot !== null || interstitialScene !== null,
-            })}
-            onPortraitReveal={() => {
-              setPortraitOverlayOpen(true);
-              setPortraitOpened(true);
-              // 초상 공개음 폐지(2026-08-03) — 조각 박힘과 같은 파일이라 뜻이 다른 두 사건이
-              // 귀에 같은 일로 들렸다. 초상은 화면이 통째로 열리므로 소리가 없어도 사건이 선다.
-            }}
             messagesEndRef={messagesEndRef}
             containerRef={chatContainerRef}
             onRetryFirstQuestion={retryFirstQuestion}
@@ -3926,16 +3512,6 @@ const StoryStudio = () => {
           </GameErrorBoundary>
         </div>
       )}
-      {/* [초상 탭-공개] 아이가 아바타를 눌렀을 때만 열린다 — 챗 메시지 0(뜬금없는 등장 불가).
-          탭 애니웨어로 닫힘. 로드 실패 시 스스로 닫는다(빈 오버레이 금지). */}
-      {portraitOverlayOpen && portraitRevealUrl && (
-        <PortraitRevealOverlay
-          url={portraitRevealUrl}
-          name={character?.name}
-          onClose={() => setPortraitOverlayOpen(false)}
-        />
-      )}
-
       {interstitialScene !== null && (
         <SceneInterstitial
           theme={storyTheme || "adventure"}

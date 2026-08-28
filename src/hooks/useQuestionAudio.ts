@@ -187,7 +187,7 @@ export function useQuestionAudio(
   /**
    * 진행 중 낭독(합성 대기 포함)이 끝날 때까지 대기 — 없으면 즉시 통과. `capMs`는 ended
    * 유실·합성 stall의 안전망이고 정상 경로에서는 도달하지 않는다. 티저 오퍼가 그림 공개를
-   * 낭독 끝에 맞추는 자리에서 쓴다(상한 = previewLetterTiming의 단일 소스).
+   * 낭독 끝에 맞추는 자리에서 쓴다(상한 = revealLetterTiming의 단일 소스).
    */
   const waitForIdle = useCallback((capMs: number): Promise<void> => {
     if (!busyRef.current) return Promise.resolve();

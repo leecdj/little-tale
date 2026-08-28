@@ -1,7 +1,13 @@
 /**
- * coverHelpeeWiring.test.ts — 표지 조연 배선 가드.
+ * coverHelpeeWiring.test.ts — 조연 초상 배선 가드.
  *
- * 지키는 금지선 하나: **참조 초상 없이 조연을 표지에 그리지 않는다.**
+ * ⚠️ [ADR-0045] **프런트 쪽 표지 배선은 사라졌다.** 챗이 표지를 굽지 않기 때문이다
+ * (표지 = 본문 1쪽 그림). 그래서 옛 FE 가드 3종(allowHelpee 자격 심사 · helpeeAnchor 짝 ·
+ * 대기 상한)은 지킬 대상이 없어 삭제했다. 조연 초상 **프리페치 자체는 살아 있다** —
+ * 무료 구간(p3, `HELPEE_PAGES_DEFAULT`)이 조연을 그리고 그 소비처는 PreviewStory다.
+ * Edge 쪽 계약(아래)은 그대로 유효하다.
+ *
+ * 지키는 금지선 하나: **참조 초상 없이 조연을 그리지 않는다.**
  * 어기면 시그니처가 통째로 사라져(실측 2026-08-01: 아기 토끼의 하늘색 스카프 소실)
  * 표지의 조연과 본편 20p의 조연이 다른 인물이 된다 — 표지는 결제 결정이 서는 화면이다.
  *
@@ -34,33 +40,15 @@ test("[표지 조연] story-questions가 표지용 조연을 별도 필드로 �
   assert.match(questions, /coverOnlyHelpeeFor\(/, "표지 전용 조연 정의를 참조하지 않는다");
 });
 
-test("[표지 조연] 🔴 프런트는 초상을 확보했을 때만 allowHelpee를 켠다", () => {
-  assert.match(studio, /coverHelpeeReady/, "자격 심사 플래그가 없다");
-  assert.match(
-    studio,
-    /coverHelpeeReady\s*\?\s*\{\s*allowHelpee:\s*true\s*\}/,
-    "allowHelpee가 초상 확보 여부에 묶여 있지 않다 — 참조 없는 조연이 표지에 오를 수 있다",
-  );
-  // 확보 판정은 실제 이미지 URL 유무여야 한다(프라미스 존재만으로는 안 된다).
-  assert.match(studio, /helpeePortrait\?\.url/, "초상 URL로 확보를 판정하지 않는다");
+test("[조연 초상] 🔴 프리페치는 살아 있다 — 무료 구간(p3)이 조연을 그린다", () => {
+  assert.match(studio, /prefetchPortrait<HelperPortrait>\("helpee"/, "조연 초상 선생성이 끊겼다");
+  assert.match(studio, /startPortraitPrefetch\(\{ helpee: data\.coverHelpee \}\)/, "서버가 준 조연을 안 굽는다");
 });
 
-test("[표지 조연] 🔴 조연을 올릴 때 참조 이미지를 반드시 함께 보낸다", () => {
-  assert.match(studio, /helpeeAnchor:\s*\{\s*name:/, "helpeeAnchor를 안 보낸다");
-  assert.match(
-    studio,
-    /helpeeReferenceImageDataUrl|helpeeReferenceImageUrl/,
-    "참조 이미지를 안 보낸다 — 모델이 조연 외형을 지어낸다",
-  );
-  // anchor와 참조가 같은 조건 블록에서 나가야 짝이 깨지지 않는다.
-  const block = studio.slice(studio.indexOf("helpeeAnchor:"), studio.indexOf("helpeeAnchor:") + 600);
-  assert.match(block, /helpeeReferenceImage(DataUrl|Url)/, "anchor와 참조가 같은 블록에 있지 않다");
-});
-
-test("[표지 조연] 대기에 상한이 있다 (표지가 초상을 무한정 기다리지 않는다)", () => {
-  // 표지는 결제 후크다 — 늦으면 후크가 죽는다. 조연 없는 표지는 회귀가 아니라 현행 동작.
-  assert.match(studio, /COVER_HELPEE_WAIT_MS/, "대기 상한 상수가 없다");
-  assert.match(studio, /Promise\.race\(/, "타임아웃 경합이 없다 — 초상이 늦으면 표지가 막힌다");
+test("[ADR-0045] 챗은 표지를 굽지 않는다 — 표지 조연 배선이 되살아나지 않았는지 본다", () => {
+  for (const gone of ["coverHelpeeReady", "helpeeAnchor:", "COVER_HELPEE_WAIT_MS"]) {
+    assert.equal(studio.includes(gone), false, `${gone} 가 되살아났다 — 챗이 다시 표지를 굽고 있다`);
+  }
 });
 
 test("[표지 조연] generate-preview-pages가 allowHelpee를 장면 생성기까지 전달한다", () => {

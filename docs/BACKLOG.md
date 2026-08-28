@@ -136,6 +136,8 @@
   - [ ] **잔버그 묶음** — cross-turn 힌트 dedup · hint 후속(regex·hintType·maxChars) · hint-theme-v2 dead export·sprout 폴백 문장 · dodge 홀드 중 수집 무음 +1
   - `[확인법]` 하위 6개가 모두 닫힘. (M)
 
+- [ ] **[정리] 티저 저작·Edge 사장분을 걷는다** (ADR-0045 — 챗 티저 폐지의 뒷정리) — 소비처가 0이 된 것들: Edge `generate-preview-pages`(배포본도 함께 `functions delete`) · `_shared/prompts/previewTeaserProse|previewTeaserScene|companionCoverCrisis|companionCoverArt`(48조합 저작) · `previewProgress`의 단계 상수(살아 있는 호출은 `real=0` 하나) · `newStorySession`/`sessionHandoff`의 `previewCoverImageUrl` 잔여 단계 · `AvatarPortrait.revealable` 체인(제품 소비처 0, DesignPreview 하네스만 남음). ⚠️ **한 배치로, 저작 테이블은 마지막에** — 곤경 표지를 되살릴 결정이 나오면 그 테이블이 유일한 원본이다. `[확인법]` `rg 'generate-preview-pages|coverCrisisFor' src/ supabase/functions/` 0건 + `supabase functions list`에 없음. (M)
+
 ### 🎮 게임·마케팅
 
 - [ ] **[버그] 챗 화면 새로고침 자동복원이 죽어 있다** — 2026-08-28 ADR-0042 CDP 실측 중 발견(기존 결함, 2026-07-30 뒤로가기 가드 이후). `StoryStudio`의 `window.history.pushState({ ltGuard: true }, "")`가 React Router의 `history.state.key`를 덮어 새로고침 뒤 `location.key === 'default'` → `resolveAutoResumeStoryId`가 항상 null. 마커·로컬 저장은 정상이라 **책장 이어하기는 된다**. 처방 후보 = 가드 pushState에 기존 `history.state`(usr·key·idx) 병합. `[확인법]` `grep -c "pushState({ ltGuard: true }, \"\")" src/pages/StoryStudio.tsx` =0 (현재 **2** = 미수정, 정상). (S)
@@ -188,7 +190,7 @@
 - [ ] **STT 음성 답변** — 조건: Voice V2 착수 + 유아 발음 인식률 검증 통과.
 - [ ] **TTS 문장 타임스탬프 → 하이라이트 실동기** — 조건: Voice V2 (Decision C defer).
 - [ ] **카드↔게임 배경 화풍 격차 근본 해결** — 조건: **아이리스 진입(ADR-0042) 라이브 후에도** 격차 체감(아이/편집장 판정). 포털이 가리던 이음매가 이제 드러난다. 방향 = 게임 풀배경 13종 카드 계열 재생성.
-- [x] **[게임] 한마디를 슬롯별 24줄로 승격** — 완료(ADR-0044, 2026-08-29). ⚠️ **실제 트리거는 여기 적어둔 조건이 아니었다** — 시간 분포를 보기 전에 편집장이 라이브에서 카드↔엔진 불일치를 먼저 발견했고(«랄랄라 노래하자» 뒤에 메아리 길찾기), 전수 조사로 48장 중 9장 어긋남을 실증했다. 계측 조건을 걸어 둔 항목도 **다른 축의 증거로 앞당겨질 수 있다**는 사례. 저작 단위도 예상(카드별 48)이 아니라 슬롯별 24 — 한마디가 카드가 아니라 걸림돌을 부르므로 A/B가 한 줄을 공유한다.
+- [x] **[게임] 한마디를 슬롯별 24줄로 승격** — 완료(ADR-0045, 2026-08-29). ⚠️ **실제 트리거는 여기 적어둔 조건이 아니었다** — 시간 분포를 보기 전에 편집장이 라이브에서 카드↔엔진 불일치를 먼저 발견했고(«랄랄라 노래하자» 뒤에 메아리 길찾기), 전수 조사로 48장 중 9장 어긋남을 실증했다. 계측 조건을 걸어 둔 항목도 **다른 축의 증거로 앞당겨질 수 있다**는 사례. 저작 단위도 예상(카드별 48)이 아니라 슬롯별 24 — 한마디가 카드가 아니라 걸림돌을 부르므로 A/B가 한 줄을 공유한다.
 - [ ] **앵커 충돌 가드 (동물 부위 중복)** — 조건: 커스텀 설명 경유 재현 1건 실증. 재현법 = 동물 프리셋 + 귀 언급 커스텀 설명 1권 렌더.
 - [ ] **다중 조연 2명+ (3번째 참조)** — 조건: 🟣 QA 3건(LATER) 종결. 4참조 희석 리스크 미검증.
 - [ ] **C3.5 world 이미지 앵커** — 조건: 세계관 시각 불일치 실증(텍스트 world 블록은 이미 방출 중).

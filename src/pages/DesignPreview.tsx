@@ -26,6 +26,7 @@ import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE, IMMERSIVE_CHROME } from "@/lib/flipbookDims";
 import { DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
+import { CHARACTER_REVEAL_TEXT } from "@/lib/characterRevealCopy";
 import { PageStrip } from "@/components/book/PageStrip";
 import { PieceTheaterLoader, PieceGatherOverlay } from "@/components/book/PieceTheaterLoader";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
@@ -110,16 +111,14 @@ const ParcelHarness = ({ phase }: { phase: "generating" | "done" }) => {
           { id: "m1", text: "다리가 흔들려! 어떻게 건널까?", isAI: true },
           { id: "m2", text: "기어서 건너!", isAI: false },
           {
-            id: "teaser",
-            text: phase === "done" ? "" : "씩씩한 강아지랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장에 그렸어. 편지로 보낼게!",
+            id: "reveal",
+            text: phase === "done" ? "" : CHARACTER_REVEAL_TEXT,
             isAI: true,
-            block: "preview-offer",
-            previewPhase: phase,
-            previewProgress: phase === "generating" ? 62 : 100,
-            previewProgressLabel: phase === "generating" ? "그림을 그리고 있어!" : undefined,
-            previewImageUrl: phase === "done" ? DEV_POPUP_SAMPLE.teaserImageUrl : undefined,
-            previewStoryText:
-              phase === "done" ? "다람쥐는 흔들리는 다리 앞에서 숨을 크게 들이쉬었어요." : undefined,
+            block: "character-reveal",
+            revealPhase: phase,
+            revealProgress: phase === "generating" ? 62 : 100,
+            revealProgressLabel: phase === "generating" ? "주인공을 그리고 있어!" : undefined,
+            portraitUrl: phase === "done" ? DEV_POPUP_SAMPLE.portraitUrl : undefined,
           },
         ]}
         sayBubbles={[]}
@@ -136,7 +135,11 @@ const ParcelHarness = ({ phase }: { phase: "generating" | "done" }) => {
 };
 
 /** [초상 탭-공개] 하네스 — 아바타에 어포던스(빛)가 뜨고 탭하면 열리는지 진짜 StudioChatLog로 검수.
- *  옛 "리빌 카드" 목업은 제거(챗 메시지 삽입 방식 자체를 폐기). */
+ *
+ *  🔴 **이 어포던스는 라이브 챗에서 은퇴했다**(ADR-0045 결정 2 — 초상은 편지가 자동으로 연다).
+ *  하네스를 남기는 이유는 `AvatarPortrait.revealable`이 아직 살아 있는 **범용 능력**이기 때문이고
+ *  (다른 자리에서 다시 쓸 수 있다), 여기 보이는 것은 **제품 화면이 아니다** — 미감 검수에서
+ *  "챗이 이렇게 동작한다"로 읽지 말 것. 완전 제거는 BACKLOG 정리 항목. */
 const PortraitRevealHarness = ({ loading = false }: { loading?: boolean }) => {
   const endRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);

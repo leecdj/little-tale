@@ -1,10 +1,10 @@
 ---
 adr: 0033
-status: accepted
+status: superseded
 date: 2026-08-02
 topic: images
 supersedes:
-superseded-by:
+superseded-by: 0045 (전제 소멸 — 표지가 챗에서 사라지고 본문 1쪽 그림이 됐다. 48조합 저작 테이블은 코드에 남아 있으나 소비처 0)
 ---
 
 # ADR-0033: 미리보기 표지를 "놀이 장면"에서 "곤경/계기의 순간"으로 전환한다

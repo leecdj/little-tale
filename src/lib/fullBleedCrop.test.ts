@@ -55,11 +55,13 @@ test("③ 실패·비대상은 원본을 그대로 반환한다", () => {
   assert.ok(fn.includes("if (insetSmall <= 0) return dataUrl"), "액자가 없으면 재인코딩조차 하지 않아야 한다");
 });
 
-test("② 장면 이미지 두 경로에만 배선됐다 — 초상에는 안 붙는다", () => {
+test("② 장면 이미지 경로에만 배선됐다 — 초상에는 안 붙는다", () => {
   const preview = read("../pages/PreviewStory.tsx");
-  const studio = read("../pages/StoryStudio.tsx");
   assert.ok(preview.includes("cropFullBleed(url)"), "페이지 이미지 경로에 없다");
-  assert.ok(studio.includes("cropFullBleed(rawUrl)"), "표지 경로에 없다");
+  // [ADR-0045] 챗의 표지 경로가 사라졌다 — 챗은 장면 이미지를 굽지 않고, 표지는 본문 1쪽 그림이다
+  //   (그 1쪽은 위 PreviewStory 경로에서 이미 잘린다). 그래서 배선 지점은 하나다.
+  const studio = read("../pages/StoryStudio.tsx");
+  assert.equal(studio.includes("cropFullBleed"), false, "챗에 장면 이미지 경로가 되살아났다");
 
   // 초상 경로(generate-character-images 소비부)에는 절대 붙이지 않는다.
   for (const rel of ["castPortraits.ts", "helperPortrait.ts", "portraitGeneration.ts"]) {
@@ -73,11 +75,13 @@ test("② 장면 이미지 두 경로에만 배선됐다 — 초상에는 안 �
   }
 });
 
-test("🔴 표지는 **업로드 전에** 자른다 — 뒤에 자르면 Storage에 액자가 박제된다", () => {
-  const studio = read("../pages/StoryStudio.tsx");
-  const cropAt = studio.indexOf("cropFullBleed(rawUrl)");
-  const uploadAt = studio.indexOf("uploadPreviewCover", cropAt > 0 ? cropAt : 0);
-  assert.ok(cropAt > 0, "표지 크롭을 찾지 못했다");
+test("🔴 페이지 그림은 **업로드 전에** 자른다 — 뒤에 자르면 Storage에 액자가 박제된다", () => {
+  // [ADR-0045] 표지는 본문 1쪽 그림이고, 그 1쪽은 PreviewStory가 굽고 올린다.
+  //   공유 링크(og)로도 나가는 그림이라 순서가 어긋나면 액자가 그대로 박제된다.
+  const preview = read("../pages/PreviewStory.tsx");
+  const cropAt = preview.indexOf("cropFullBleed(url)");
+  assert.ok(cropAt > 0, "페이지 크롭을 찾지 못했다");
+  const uploadAt = preview.indexOf("uploadStoryImage", cropAt);
   if (uploadAt > 0) {
     assert.ok(cropAt < uploadAt, "크롭이 업로드보다 뒤에 있다 — 공유 링크로 액자가 나간다");
   }

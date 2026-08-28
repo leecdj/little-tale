@@ -354,14 +354,15 @@ export interface StoryCreationData {
   /** API로 전달되는 캐릭터 페이로드 (BuiltInCharacter 또는 커스텀 캐릭터) */
   character?: { id?: unknown; name: string; description?: string; personality?: string; dream?: string; [key: string]: unknown };
   customCharacter?: Character | null;
-  /** 챗 로그 스냅샷 — hintCard(카드 선택 답변 마킹)·block은 조각 극장(pieceTheater)이,
-   *  previewImageUrl(https만 — dataURL은 sessionHandoff가 strip)은 표지 폴백이 읽는다. */
+  /** 챗 로그 스냅샷 — hintCard(카드 선택 답변 마킹)·block은 조각 극장(pieceTheater)이 읽는다.
+   *  [ADR-0045] `previewImageUrl`(티저 표지)은 사라졌다 — 표지는 이제 본문 1쪽 그림이고,
+   *  챗이 만든 그림은 주인공 초상(`portraitUrl`, https만 — dataURL은 sessionHandoff가 strip)뿐이다. */
   messages?: Array<{
     text: string;
     isAI: boolean;
     hintCard?: { id?: string };
     block?: string;
-    previewImageUrl?: string;
+    portraitUrl?: string;
   }>;
   answers?: Array<{ question: string; answer: string }>;
   currentQuestion?: number;

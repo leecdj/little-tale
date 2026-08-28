@@ -46,11 +46,15 @@ test("🔴 [턴 재생] 복원이 resolveReplayPlan을 거친다", () => {
   );
 });
 
-test("🔴 [전환 후크] 재생 계획에 미리보기 오퍼 경계를 넘긴다", () => {
+test("🔴 [ADR-0045] 재생 계획은 **카드 존재**로 판정한다 — 번호 경계를 다시 넘기지 않는다", () => {
   const call = studio.match(/resolveReplayPlan\([\s\S]{0,240}?\)/)?.[0] ?? "";
-  assert.ok(
-    call.includes("PREVIEW_OFFER_AFTER_QUESTION"),
-    "오퍼 경계를 안 넘긴다 — 이어하기가 무료 미리보기 오퍼를 건너뛴다",
+  assert.ok(call.length > 0, "resolveReplayPlan 호출을 찾지 못했다");
+  // 리빌은 자리가 고정이 아니다(Q1 뒤 또는 Q2 뒤) — 번호로 경계를 잡으면 한쪽이 틀린다.
+  //   판정은 `hasUnconsumedCharacterReveal`(카드 존재) 하나이고, 그건 순수 함수 쪽 테스트가 본다.
+  assert.equal(
+    /AFTER_QUESTION/.test(call),
+    false,
+    "번호 경계를 다시 넘긴다 — 자리가 고정이 아니라 그 인자는 항상 한쪽을 틀리게 만든다",
   );
 });
 
