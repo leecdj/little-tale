@@ -4,45 +4,29 @@ import { readFileSync } from "node:fs";
 
 const SRC = readFileSync(new URL("./GameStage.tsx", import.meta.url), "utf8");
 
-test("현행 다이브 잔재가 남아 있지 않다 — 카드 확대가 화질 붕괴의 원인이었다", () => {
-  for (const gone of ["portalDiveGeom", "portal-card", "portal-flash", "portal-spark", "PORTAL_SPARKS"]) {
+// ── [ADR-0042] 문턱 의식이 없다 — 마운트 즉시 시연/플레이, 연출은 중앙 아이리스 하나 ──
+
+test("[0042] 포털 phase·연출·상수가 남아 있지 않다", () => {
+  for (const gone of ['"portal"', "portalTiming", "portalMotes", "PortalVariantFx", "portalVariants", "portalCard", "ripple-cover", "ripple-ring", "ripple-swallow", "portal-pool", "portal-gate", "portal-mote", "world-settle", "pushDoor", "sfxPortalPaper", "sfxPortalPool", "sfxPortalRise", "sfxPortalOpen", "maskImage"]) {
     assert.ok(!SRC.includes(gone), `${gone}이(가) 아직 남아 있다`);
   }
 });
 
-test("파문 2층(덮개·링)이 모두 렌더된다", () => {
-  for (const layer of ["ripple-cover", "ripple-ring"]) {
-    assert.ok(SRC.includes(layer), `${layer} 층이 없다`);
-  }
+test("[0042] 아이리스는 화면 한가운데에서 열린다 — 카드 좌표가 아니라 50% 50%", () => {
+  assert.ok(SRC.includes('data-fx="iris-open"'), "아이리스 루트가 없다");
+  assert.match(SRC, /clipPath:\s*"circle\(0% at 50% 50%\)"/, "시작 원이 중앙 0%가 아니다");
+  assert.match(SRC, /clipPath:\s*"circle\(78% at 50% 50%\)"/, "끝 원이 화면을 다 덮지 않는다(78% = 대각선 반 70.7% + 여유)");
+  assert.ok(SRC.includes('from "./gameStageTiming"'), "GAME_OPEN_MS를 gameStageTiming에서 안 가져온다");
+  assert.ok(!/const\s+GAME_OPEN_MS\s*=/.test(SRC), "GAME_OPEN_MS를 재선언했다");
 });
 
-test("포털 상수를 파일 안에서 다시 선언하지 않는다 — portalTiming.ts가 원본", () => {
-  assert.ok(!/const\s+PORTAL_MS\s*=/.test(SRC), "PORTAL_MS를 재선언했다");
-  assert.ok(!/const\s+PORTAL_REDUCED_MS\s*=/.test(SRC), "PORTAL_REDUCED_MS를 재선언했다");
-  assert.ok(SRC.includes('from "./portalTiming"'), "portalTiming을 import하지 않는다");
+test("[0042] reduced-motion은 즉시 — initial이 false", () => {
+  assert.match(SRC, /initial=\{reduced \? false : \{ clipPath/, "reduced에서 아이리스를 돌린다");
 });
 
-test("파문은 clip-path 3층 구성으로 되돌아가지 않는다 — 그 구성은 게임을 덮는다", () => {
-  assert.ok(!SRC.includes("ripple-world"), "투명 clip-path 층은 아무것도 하지 못한다");
-  assert.ok(!SRC.includes("RIPPLE_RADII"), "폐기된 3중 반지름 상수");
-  assert.ok(SRC.includes("maskImage"), "덮개에 마스크가 없으면 게임을 가리지 못한다");
-});
-
-// ── [숨 쉬는 세계] 포털이 걷히는 동안 드러나는 세계가 정지 프레임이 아니어야 한다 ──
-// 배경: `active` 게이트가 엔진 tick을 통째로 건너뛰므로(8게임 전부) 파문 2초 동안 t=0
-// 프레임이 그대로 드러났다. 엔진을 돌리면 407ms 사고가 재발하므로 **렌더 층만** 살린다.
-
-test("세계가 파문 원점을 축으로 내려앉는다 — 드러나는 그림이 정지 화면으로 읽히지 않게", () => {
-  assert.ok(SRC.includes("world-settle"), "세계 정착 래퍼가 없다");
-  assert.ok(/transformOrigin:\s*at/.test(SRC), "정착의 축이 파문 원점이 아니다 — 파문과 다른 방향으로 움직인다");
-  assert.ok(/animate=\{\{\s*scale:\s*1\s*\}\}/.test(SRC), "도착 시 scale이 1로 끝나지 않으면 게임이 확대된 채 시작한다");
-});
-
-test("엔진은 여전히 멈춘다 — 정착은 렌더 층이지 시뮬레이션이 아니다(407ms 사고 방지)", () => {
-  assert.ok(
-    /active=\{phase\s*!==\s*"portal"/.test(SRC),
-    "active 게이트가 사라지면 아이 도착 전에 세계가 시간을 소모한다",
-  );
+test("[0042] 열림 효과음이 없다 — 도착의 소리는 게임 BGM 첫 마디. 닫힘만 남는다", () => {
+  assert.ok(SRC.includes("sfxGameClose()"), "닫힘 소리가 사라졌다");
+  assert.ok(!SRC.includes("sfxPortalClose"), "옛 이름이 남아 있다");
 });
 
 /**
@@ -57,15 +41,19 @@ test("엔진은 여전히 멈춘다 — 정착은 렌더 층이지 시뮬레이�
  */
 test("시연 구간에도 엔진은 멈춘다 — 여기가 'AI가 대신 플레이'와의 경계선이다", () => {
   assert.ok(
-    /active=\{phase\s*!==\s*"portal"\s*&&\s*phase\s*!==\s*"demo"\}/.test(SRC),
+    /active=\{phase\s*!==\s*"demo"\}/.test(SRC),
     "시연 중 엔진이 돌면 아이의 판이 이미 진행된 채 시작된다(2026-07-23 폐기 판정 재발)",
   );
 });
 
-test("주인공을 렌더하는 게임은 포털 중 숨을 쉰다 — active에 묶여 있어야 한다", () => {
+test("[0042] 초기 phase는 마운트에서 정해진다 — 타이머를 기다리지 않는다", () => {
+  assert.match(SRC, /useState<GameStagePhase>\(\(\) =>/, "phase 초기값이 lazy initializer가 아니다(포털 타이머 잔재?)");
+});
+
+test("주인공을 렌더하는 게임은 정지 중 숨을 쉰다 — active에 묶여 있어야 한다", () => {
   for (const g of ["DodgeGame", "RhythmGame", "SlideGame"]) {
     const src = readFileSync(new URL(`./${g}.tsx`, import.meta.url), "utf8");
-    assert.ok(src.includes("ww-idle-breathe"), `${g}: 주인공이 포털 중 얼어붙는다`);
+    assert.ok(src.includes("ww-idle-breathe"), `${g}: 주인공이 시연 중 얼어붙는다`);
     assert.ok(
       /active \? "" : " ww-idle-breathe"/.test(src),
       `${g}: 숨쉬기가 active에 묶여 있지 않다 — 플레이 중에도 돌면 엔진 모션과 겹친다`,

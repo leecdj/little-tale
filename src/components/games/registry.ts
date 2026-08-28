@@ -23,7 +23,7 @@ import type { GameComponentProps } from "./GameStage";
  *
  * ## 왜 분리했나
  * 파문(빛의 파문) 연출에는 lazy 청크 로딩을 가릴 커튼(흰 플래시)이 없다.
- * 그래서 카드가 반짝이기 시작하는 시점(`anticipateGame`)에 **미리** 청크를 받아둔다.
+ * 그래서 슬롯이 있는 턴이 시작되는 시점(StoryStudio 프리페치 effect)에 **미리** 청크를 받아둔다.
  * 그러려면 `lazy` 컴포넌트가 아니라 import 함수 자체를 부를 수 있어야 한다.
  *
  * ⚠️ 타입 주석(`: Record<…>`)이 아니라 `satisfies`인 이유: 주석을 달면 각 항목의

@@ -58,7 +58,7 @@ test("GameStage: 상한이 계약 범위(10초 초과 ~ 60초 이하) 안에 있
 });
 
 test("GameStage: play 단계에서 상한 타이머가 걸리고 cleanup된다", () => {
-  // phase가 play일 때만 무장 — portal/clear에 걸면 의식·축하를 잘라먹는다
+  // phase가 play일 때만 무장 — demo/clear에 걸면 시연·축하를 잘라먹는다
   const idx = src.indexOf('if (phase !== "play") return;');
   assert.ok(idx > 0, "play 단계 가드가 없다");
 

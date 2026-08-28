@@ -1,37 +1,20 @@
 /**
- * [게임 여정] 무대 전환 셸 — 포털 → 플레이 → 피날레 → 자동 복귀 (ADR-0016)
+ * [게임 여정] 무대 전환 셸 — 아이리스 → (시연) → 플레이 → 피날레 → 자동 복귀 (ADR-0016·0042)
  *
  * ## 왜 intro/outro 화면이 없는가 (2026-07-23 구조 개편)
  * 초기 셸은 데모 시절 "챗 연결을 정적으로 모사"하려고 intro/outro 말풍선 화면을 가졌다.
  * 실제 챗(companion)이 배선된 지금, 그 대역이 남아 **같은 사건을 두 화자가 두 번** 말했다:
  * 위기는 챗 위기 버블이 이미 말했고(음성 포함), 해결은 복귀 직후 챗 result가 말한다.
  * 그래서 셸은 서사를 말하지 않는다 — **말은 챗이, 행동은 게임이** (ADR-0016).
- * 카드 문구가 "~하자!" 청유형이라 카드 탭 = 놀이 승낙이며, 별도 시작 버튼도 없다.
+ * 제안은 챗의 한마디가, 승낙은 [게임하기] 버튼이 받는다(ADR-0042) — 셸은 열릴 뿐이다.
  *
- * ## 문턱 의식 (portal) — 매번 같은 문법
- * 카드 탭 → 빛이 차오르며 포털 전주(sfxPortalOpen) → 빛이 걷히면 게임 세계.
- * 게임은 포털 **아래에 먼저 마운트**된다 — 파문이 걷히는 순간 이미 돌아가는 세계가
- * 드러나야 "교체"가 아니라 "변신"으로 들리기 때문이다(음악은 화면보다 먼저 오지 않는다 —
- * 전주와 게임 BGM 다운비트가 **같이** 도착하도록 맞춰져 있다). lazy 청크 로드도 이 2초가 흡수한다.
- * 복귀는 역방향 소리(sfxPortalClose)가 닫는 괄호를 친다. 연출은 게임/테마와 무관하게
- * 항상 동일하다 — 반복이 "이 소리 나오면 놀이다"라는 기대를 만든다.
- *
- * ## 빛의 파문 — 카드에서 세계가 피어난다 (2026-07-25 재설계, 마스크 구멍으로 정정)
- * 아이가 탭한 카드 자리를 원점으로 **덮개에 마스크로 구멍이 뚫리며** 게임이 드러나고,
- * 그 구멍 가장자리를 밝은 빛 띠가 타고 퍼진다. 화면이 하얘지는 순간이 한 번도 없다 —
- * 두 화풍(카드=플랫 스티커 / 게임 배경=페인팅)이 맞닿는 경계는 언제나 띠 아래에 있고,
- * 띠가 그 자리를 태우며 지나간다.
- * ⚠️ 최초 구현은 `clip-path circle()` 3층(세계<빛띠<번짐)이었다 — 그러나 clip-path는
- * 요소를 원 **안에만** 보이게 할 뿐 구멍을 뚫지 않는다. 그 구성은 반투명 덮개가 화면
- * 전체를 처음부터 덮은 채 원이 커지며 게임을 **하얗게 덮어가는** 정반대 그림이었다
- * (2026-07-25 브라우저 스크린샷으로 확증). 지금은 덮개에 `mask-image` 구멍을 내고
- * (`ripple-cover`), 그 구멍 가장자리 오프셋만큼 띠 그라디언트(`ripple-ring`)를 얹는
- * 2층 구성이다 — 반지름(구멍 크기) 하나가 마스크와 띠를 함께 몬다.
- * 카드는 **확대하지 않는다**(현행 다이브는 768px 카드를 데스크탑에서 2227px로 늘려
- * 2.9배 업스케일이었다). 뜸(1박) 동안 카드 자리에서 빛을 머금고 숨을 들이켠 뒤 파문이 나간다.
- * 드러나는 것은 정지 이미지가 아니라 **이미 마운트되어 돌아가는 게임 캔버스**라
- * 풀배경이 없는 게임(dodge의 패럴랙스 밴드)에도 그대로 적용된다.
- * 로딩을 가릴 커튼이 없으므로 프리페치는 StoryStudio가 탭 전에 끝낸다.
+ * ## 진입 — 중앙 아이리스 (ADR-0042, 2026-08-28)
+ * 챗에서 [게임하기]를 누르면 화면 한가운데 점에서 원이 커지며 게임(시연 또는 플레이)이 드러난다.
+ * 450ms(GAME_OPEN_MS), 열림 효과음 없음 — 도착의 소리는 게임 BGM 첫 마디다. 복귀는 sfxGameClose가 닫는다.
+ * 옛 포털(카드 소멸·빛 고임·파문·종이 4초)은 편집장 결정으로 전부 걷었다. 카드는 더 이상 문이 아니다 —
+ * 게임은 마운트 즉시 아이의 것이다(active는 demo에서만 false). 프리페치는 StoryStudio가 슬롯 턴 시작 때 끝낸다.
+ * clip-path로 **게임 자체를 원 안에** 보이게 한다 — 옛 "clip-path 불가"(2026-07-25)는 덮개에 구멍을
+ * 뚫는 그림에 한정된 말이었다. 여기는 덮개가 없다.
  *
  * ## 피날레는 가리지 않는다
  * 보상의 본체는 "해냈다!" 문구가 아니라 **아이가 바꾼 세상**(밝아진 아침, 완성된 길)이다.
@@ -58,28 +41,26 @@
 import { GameGlyph } from "@/components/GameGlyph";
 import { trackFunnel } from "@/lib/funnelClient";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { m, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, animate } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import confetti from "canvas-confetti";
-import { sfxPortalPool, sfxPortalPaper, sfxPortalRise, sfxPortalClose, unlockGameAudio } from "./gameAudio";
+import { sfxGameClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams, GameSpriteKey } from "./gameAssets";
-import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_SNAP_MS, PORTAL_CLOSE_MS, CARD_BREATH_MS, snapSpreadStart, RIPPLE, CARD_EXIT } from "./portalTiming";
-import { motePositions } from "./portalMotes";
-import { PortalVariantFx } from "./PortalVariantFx";
-import { DEFAULT_PORTAL_VARIANT, type PortalVariant } from "./portalVariants";
+import { GAME_OPEN_MS } from "./gameStageTiming";
 import { GameIntroDemo } from "./GameIntroDemo";
 import { shouldShowIntroDemo, type DemoGesture } from "./introDemo";
 
 
 /**
- * `demo` — 포털이 걷힌 뒤, 아이 차례 직전에 조작을 한 번 보여주는 구간(1.8초).
+ * `demo` — 마운트 직후, 아이 차례 직전에 조작을 한 번 보여주는 구간(1.8초).
  *   게임 세상은 이미 보이지만 **아직 돌지 않는다**(`active=false` 유지) — AI가 판을 대신
  *   플레이하지 않으므로 아이의 진행은 언제나 0에서 시작한다(2026-07-23 폐기 판정 준수).
  *   `introGesture`가 없으면 이 단계는 통째로 건너뛴다. 계약은 `introDemo.ts`.
+ *   포털 phase는 ADR-0042로 사라졌다 — 진입 연출(아이리스)은 phase가 아니라 루트의 마운트 애니다.
  */
-export type GameStagePhase = "portal" | "demo" | "play" | "clear";
+export type GameStagePhase = "demo" | "play" | "clear";
 
 /**
  * 게임 컴포넌트가 지켜야 할 계약. 어떤 게임이든 이것만 지키면 무대에 올라간다.
@@ -175,17 +156,6 @@ type GameStageProps = {
    * 스킵 시에도 호출된다. StoryStudio의 finishGame은 1회성 가드(D8)로 재발화에 안전하다.
    */
   onContinue?: () => void;
-  /**
-   * [Phase 2] 탭한 카드의 그림과 시작 좌표(뷰포트 기준 — 셸이 fixed inset-0이라 그대로 씀).
-   * 없으면(폴백 카드·데모) 빛 블룸만으로 강하. from이 없으면 중앙에서 작게 시작해 커진다.
-   */
-  portalCard?: { src: string; from?: { x: number; y: number; w: number; h: number } } | null;
-  /**
-   * [시안 비교] 문턱 연출 후보. 기본 `current` = **아무것도 얹지 않는다**(라이브 경로 불변).
-   * 나머지는 파문 위에 레이어를 한 겹 덧댈 뿐이며, 타이밍·마스크·불티에는 손대지 않는다.
-   * 갈아 끼우는 곳은 `/lab` 하나뿐이다(`portalVariants.ts` 참조).
-   */
-  portalVariant?: PortalVariant;
   /**
    * 계측을 보낼 것인가. 기본 `true`(실제 이야기 경로).
    *
@@ -286,177 +256,20 @@ const burst = () => {
   }
 };
 
-/**
- * 파문의 원점(뷰포트 % — clip-path circle()의 `at`에 그대로 들어간다).
- * 탭한 카드 중심이 원점이다. 좌표가 없으면(폴백 카드·데모) 화면 중앙보다 살짝 아래 —
- * 카드가 원래 있던 자리에 가깝다.
- */
-function portalOrigin(from?: { x: number; y: number; w: number; h: number }): { x: number; y: number } {
-  if (!from || from.w <= 0 || typeof window === "undefined") return { x: 50, y: 68 };
-  return {
-    x: Math.round(((from.x + from.w / 2) / window.innerWidth) * 100),
-    y: Math.round(((from.y + from.h / 2) / window.innerHeight) * 100),
-  };
-}
-
 export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, sparkleArt, rhythmArt,
-  echoArt, catchArt, leafArt, slideArt, variantParams, clearTone = "celebrate", onContinue, portalCard,
-  portalVariant = DEFAULT_PORTAL_VARIANT, countTelemetry = true, introGesture = null }: GameStageProps) => {
+  echoArt, catchArt, leafArt, slideArt, variantParams, clearTone = "celebrate", onContinue,
+  countTelemetry = true, introGesture = null }: GameStageProps) => {
   const reduced = useReducedMotion();
-  const [phase, setPhase] = useState<GameStagePhase>("portal");
+  // [ADR-0042] 문턱이 없다 — 마운트 순간 시연(있으면) 또는 플레이. 타이머로 기다리지 않는다.
+  //   ⚠️ runId는 여기서 항상 0이다 — "한 번 더"는 handleReplay가 phase를 직접 play로 되돌리므로 시연이 두 번 뜨지 않는다.
+  const [phase, setPhase] = useState<GameStagePhase>(() =>
+    introGesture && shouldShowIntroDemo({ runId: 0, reduced }) ? "demo" : "play",
+  );
   /** 다시 하기 세대 — 바뀌면 게임이 remount돼 처음부터 시작한다(A3) */
   const [runId, setRunId] = useState(0);
   /** "한 번 더"가 화면에 떴나 — 축하 뒤에 등장(REPLAY_REVEAL_MS) */
   const [replayShown, setReplayShown] = useState(false);
   const gentle = clearTone === "gentle";
-
-  // ── [빛의 파문] 구멍 반지름 하나가 덮개 마스크와 밝은 띠를 함께 몬다 ──
-  /**
-   * **드러난 면적**(0~1). 파문을 반지름이 아니라 면적으로 몬다.
-   *
-   * ## 왜 (2026-08-02 실측)
-   * 반지름을 선형·slow-in으로 몰면 **면적은 제곱으로 따라온다** — 초반이 거의 안 열린다.
-   * 실측: 2,000~2,500ms 동안 드러난 면적이 4%였고 2,500~3,500ms에 96%가 몰렸다.
-   * 사용자 판정도 같았다("4초가 긴 건 아닌데 느리다"). 길이가 아니라 **에너지가 한 곳에 몰린** 문제다.
-   * 면적을 선형으로 몰면 파문 2초 내내 세상이 **같은 속도로** 자란다.
-   * 반지름 = 끝값 × √면적 — 이 한 줄이 곡선 추측을 대신한다.
-   */
-  const reveal = useMotionValue(0);
-  const hole = useTransform(reveal, (v) => RIPPLE.hole[0] + (RIPPLE.hole[1] - RIPPLE.hole[0]) * Math.sqrt(v));
-  /**
-   * [삼킴] 박1 동안 카드 자리에서 자라나 이야기를 덮는 반지름. 파문(hole)의 역방향 —
-   * 같은 기하를 쓰되 마스크의 안팎이 반대다(안쪽이 불투명).
-   */
-  const swallow = useMotionValue(RIPPLE.hole[0]);
-  /** 이야기가 완전히 덮였나 — 이때부터 게임이 덮개 아래에서 보일 자격을 얻는다 */
-  const [swallowed, setSwallowed] = useState(false);
-  // [겹침 재발 방지 2026-07-26] 카드도 **모션 값 + 마운트 1회 구동**으로 돌린다.
-  //   `animate` prop에 키프레임 배열을 주면 매 리렌더마다 배열 identity가 바뀌어 motion이
-  //   애니메이션을 **재시작**한다. 카드 키프레임은 앞 25%에서 끝나므로, 그 뒤의 리렌더는
-  //   현재값(≈0)에서 첫 키프레임(1)을 향해 다시 차오르게 만든다 — 실측으로 391ms 0.07 →
-  //   1591ms 0.88로 **카드가 되살아나 게임 위에 얹혔다**. 셸은 피날레·리플레이 상태 때문에
-  //   포털 중에도 리렌더된다. hole이 이미 쓰던 방식으로 통일한다.
-  const cardOpacity = useMotionValue(CARD_EXIT.opacity[0]);
-  const cardScale = useMotionValue(CARD_EXIT.scale[0]);
-  /** 빛 번짐(px) — 사라지는 순간 가장 세다. "꺼지는" 게 아니라 "빛이 된다" */
-  const cardGlow = useMotionValue(0);
-  const cardShadow = useMotionTemplate`0 0 ${cardGlow}px hsl(var(--paper))`;
-  const o = portalOrigin(portalCard?.from);
-  const at = `${o.x}% ${o.y}%`;
-
-  /**
-   * [문은 아이가 연다] 파문이 시작된 시각(포털 시작 후 경과 ms). null이면 아직 대기 중.
-   * ⚠️ ref가 아니라 state — 대기 중에만 뜨는 「고인 빛」 렌더가 이 값을 봐야 한다.
-   */
-  const [spreadAt, setSpreadAt] = useState<number | null>(null);
-  /**
-   * [불티] 상행 음마다 하나씩, 그 순간 밝은 띠가 있는 자리에 뜬다. 릴리즈 때 한 번 계산한다 —
-   * 개수·시각·위치가 전부 파문 길이에서 나오므로 아이가 일찍 밀수록 불티도 많아진다.
-   */
-  const [motes, setMotes] = useState<{ i: number; delayMs: number; x: number; y: number; size: number }[]>([]);
-  /**
-   * 「고인 빛」이 떠 있나. **카드가 빛으로 풀리기 시작하는 박2(CARD_BREATH_MS)** 부터다 —
-   * 대기 창(PORTAL_GATE_MS)보다 앞이다.
-   *
-   * ## 왜 앞당겼나 (2026-08-02 실측)
-   * 삼킴(0~500ms)이 끝나고 파문이 실질적으로 시작할 때까지 **1,750ms 동안 화면이 정지**였다
-   * (250ms당 변화 0%가 일곱 칸 연속). 카드 페이드와 작은 글로우 맥동뿐이라 아무것도 자라지 않았다.
-   * 이제 빛이 박2부터 **계속 커지며** 그 구간을 채운다 — 카드가 풀린 빛이 고이는 그림이라
-   * 서사도 이어진다. 탭 가능 시각은 그대로 PORTAL_GATE_MS다(snapSpreadStart가 올려준다).
-   */
-  const [poolLit, setPoolLit] = useState(false);
-  /** 고인 빛의 성장(0~1) — 박2부터 자동 열림까지. 기다림이 "쌓임"으로 보이게 한다 */
-  const pool = useMotionValue(0);
-  /** 포털이 시작된 시각(performance.now). 탭 시각을 경과 ms로 환산하는 기준 */
-  const portalStartRef = useRef(0);
-  /** 이중 발화 방지 — 탭과 자동 타이머가 같은 프레임에 겹칠 수 있다 */
-  const releasedRef = useRef(false);
-
-  useEffect(() => {
-    if (reduced) return;
-    // 카드는 절대 시각에 묶여 있다(박1 숨 → 박2 소멸) — 뜸이 길어져도 늘어지지 않는다
-    const opts = { duration: PORTAL_MS / 1000, times: CARD_EXIT.times, ease: "easeOut" as const };
-    const cO = animate(cardOpacity, [...CARD_EXIT.opacity], opts);
-    const cS = animate(cardScale, [...CARD_EXIT.scale], opts);
-    const cG = animate(cardGlow, [8, 22, 40, 52], opts);
-    // [삼킴] 이야기가 카드 자리에서부터 덮인다. 파문보다 빠르게 — exit faster than enter.
-    const sw = animate(swallow, [RIPPLE.hole[0], RIPPLE.hole[1]], {
-      duration: PORTAL_CLOSE_MS / 1000,
-      ease: [0.32, 0, 0.67, 0],
-    });
-    const swDone = window.setTimeout(() => setSwallowed(true), PORTAL_CLOSE_MS);
-    // [고인 빛] 카드가 풀리기 시작하는 박2부터 자동 열림까지 계속 커진다 — 죽은 구간을 채운다
-    const pl = animate(pool, 1, {
-      duration: (PORTAL_POOL_MS - CARD_BREATH_MS) / 1000,
-      delay: CARD_BREATH_MS / 1000,
-      ease: "linear",
-    });
-    return () => { cO.stop(); cS.stop(); cG.stop(); sw.stop(); pl.stop(); window.clearTimeout(swDone); };
-    // 마운트 1회 의식
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  /**
-   * **문을 민다** — 아이의 탭(또는 자동 폴백)이 파문을 시작시킨다.
-   *
-   * 탭 시각은 8분음표 격자로 올림된다(`snapSpreadStart`): 손가락은 박자를 못 맞추지만
-   * 문은 언제나 박자에 맞춰 열리고, 도착(PORTAL_MS)은 어느 경로에서도 고정이라
-   * 게임 BGM 다운비트와 어긋나지 않는다 — 그 다운비트는 이미 게임 마운트 시점에
-   * 확정돼 있어(`startGameMusic`이 `takeStartDelay`를 소비) 나중에 옮길 수 없다.
-   * 남는 시간이 곧 파문 길이이므로, **일찍 밀수록 파문이 길고 상행이 더 높이 올라간다.**
-   */
-  const pushDoor = useCallback(() => {
-    if (releasedRef.current || reduced) return;
-    releasedRef.current = true;
-    const elapsed = performance.now() - portalStartRef.current;
-    const at = snapSpreadStart(elapsed);
-    // ⚠️ 스냅은 **올림**이라 격자 시각이 탭보다 최대 8분음표 뒤다. 그만큼 시작을 미뤄야
-    //    파문이 정확히 PORTAL_MS에 끝난다 — 즉시 시작하면 그 차이만큼 일찍 끝나
-    //    "도착 효과음이 없다"(전주 끝 = 다운비트)가 깨진다.
-    const lead = Math.max(0, at - elapsed);
-    const spreadMs = PORTAL_MS - at;
-    setSpreadAt(at);
-    sfxPortalRise(spreadMs, lead);
-    // [불티] 소리와 같은 격자에서 좌표를 뽑는다 — 음 하나 = 알갱이 하나, 같은 시각·같은 반지름
-    if (typeof window !== "undefined") {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const size = Math.round(Math.min(w, h) * 0.05);
-      setMotes(
-        motePositions(spreadMs, o.x, o.y, w, h, size).map((p) => ({
-          i: p.i,
-          delayMs: lead + p.atMs,
-          x: p.x,
-          y: p.y,
-          size,
-        })),
-      );
-    }
-    // ⚠️ 면적을 **선형**으로 몬다(ease 없음). 곡선은 hole의 √ 변환이 이미 갖고 있다 —
-    //    여기에 ease를 또 얹으면 그 둘이 곱해져 다시 한쪽으로 몰린다.
-    animate(reveal, 1, { duration: spreadMs / 1000, delay: lead / 1000, ease: "linear" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced]);
-
-  const holeEdge = useTransform(hole, (v) => v + RIPPLE.feather);
-  const ringIn   = useTransform(hole, (v) => Math.max(0, v + RIPPLE.ring.inner));
-  const ringPeak = useTransform(hole, (v) => v + RIPPLE.ring.peak);
-  const ringOut  = useTransform(hole, (v) => v + RIPPLE.ring.outer);
-  const ringFade = useTransform(hole, (v) => v + RIPPLE.ring.fade);
-
-  // [삼킴] 파문 마스크의 정확한 역: 안쪽이 불투명(#000)이고 바깥이 투명 → 덮개가 원점에서 자란다.
-  //   바깥이 투명해야 그 너머의 이야기 화면이 아직 보인다(그게 이 연출의 전부다).
-  const swallowEdge = useTransform(swallow, (v) => v + RIPPLE.feather);
-  const swallowMask = useMotionTemplate`radial-gradient(circle at ${at}, #000 ${swallow}%, transparent ${swallowEdge}%)`;
-
-  // [고인 빛] 반지름이 자란다 — 코어 3%→10%, 번짐 11%→34%. 파문(101%)에 비하면 여전히 작다:
-  //   덮개를 뚫는 게 아니라 그 위에서 빛이 모이는 그림이어야 한다.
-  const poolCore = useTransform(pool, (v) => 3 + v * 7);
-  const poolEdge = useTransform(pool, (v) => 11 + v * 23);
-  const poolBg = useMotionTemplate`radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--paper) / 0.6) ${poolCore}%, transparent ${poolEdge}%)`;
-
-  const coverMask = useMotionTemplate`radial-gradient(circle at ${at}, transparent ${hole}%, #000 ${holeEdge}%)`;
-  const ringBg = useMotionTemplate`radial-gradient(circle at ${at}, transparent ${ringIn}%, #fff ${ringPeak}%, hsl(var(--paper) / 0.55) ${ringOut}%, transparent ${ringFade}%)`;
 
   /**
    * [계측 · GAM-P0-001] 완주. `game_started`와 짝으로 읽어 **완주율**을 낸다.
@@ -478,7 +291,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     // [계측] 건너뛰기. `game_started`와 짝으로 읽는다 — 이 둘의 비율이
     // "24슬롯이 몰입 장치인가 방해물인가"에 답하는 유일한 숫자다.
     if (countTelemetry) trackFunnel("game_skipped");
-    sfxPortalClose();
+    sfxGameClose();
     onContinue?.();
   }, [onContinue, countTelemetry]);
 
@@ -504,35 +317,13 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
    */
   const handleClearTapContinue = useCallback(() => {
     if (phase !== "clear") return;
-    sfxPortalClose();
+    sfxGameClose();
     onContinue?.();
   }, [phase, onContinue]);
 
-  // ── 문턱: 여는 괄호 소리 + 빛 → 아이가 문을 민다 → 걷히면 플레이 ──
+  // [ADR-0042] 문턱이 없다 — 마운트에서 하는 일은 오디오 언락뿐. 게임 BGM 지연도 없다(도착의 소리 = 첫 마디).
   useEffect(() => {
     unlockGameAudio();
-    portalStartRef.current = performance.now();
-    // reduced-motion은 450ms 하드컷이라 4초짜리 전주를 얹으면 게임 음악과 겹친다
-    //   (이 경로는 지연도 걸지 않으므로 BGM이 즉시 시작한다).
-    // 종이 판이면 뜸을 종이 소리가 채운다 — 구 저역 페달(98Hz)은 실기기에서 안 들려
-    //   앞 2초가 무음으로 읽혔다(편집장 지적 "첫음과 두 번째 음 사이 공백").
-    if (!reduced) (portalVariant === "paper" ? sfxPortalPaper : sfxPortalPool)();
-    // 고인 빛 점등(박2) — 카드가 빛으로 풀리는 그 순간부터 빛이 고이기 시작한다
-    const gate = window.setTimeout(() => setPoolLit(true), CARD_BREATH_MS);
-    // 자동 폴백 — 안 눌러도 열린다. 기다림을 벌하지 않는다(ADR-0015)
-    const auto = window.setTimeout(pushDoor, PORTAL_POOL_MS);
-    // 포털이 걷히면 시연(있으면) → 플레이. 시연이 없으면 예전처럼 곧바로 플레이다.
-    //   ⚠️ runId는 여기서 항상 0이다(이 effect는 마운트 1회) — "한 번 더"는 아래 handleReplay가
-    //      phase를 직접 play로 되돌리므로 시연이 두 번 뜨지 않는다.
-    const next: GameStagePhase = introGesture && shouldShowIntroDemo({ runId: 0, reduced }) ? "demo" : "play";
-    const t = window.setTimeout(() => setPhase(next), reduced ? PORTAL_REDUCED_MS : PORTAL_MS);
-    return () => {
-      window.clearTimeout(gate);
-      window.clearTimeout(auto);
-      window.clearTimeout(t);
-    };
-    // 마운트 1회 의식 — reduced는 마운트 시점 값이면 충분
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ── 안전망: 무입력이어도 플레이는 반드시 끝난다(P0-7) ──
@@ -591,7 +382,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     // 축하가 먼저(REPLAY_REVEAL_MS), 그다음 "한 번 더" — 보상을 가리지 않는다
     const reveal = window.setTimeout(() => setReplayShown(true), REPLAY_REVEAL_MS);
     const t = window.setTimeout(() => {
-      sfxPortalClose();
+      sfxGameClose();
       onContinue?.();
     }, CLEAR_HOLD_MS);
     return () => {
@@ -601,16 +392,8 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   }, [phase, gentle, onContinue]);
 
   return (
-    // ⚠️ 박1(삼킴) 동안에는 셸 배경이 **투명해야** 한다 — 불투명하면 그 한 프레임에 이야기 화면이
-    //    통째로 잘려, 카드에서 빛이 번져 덮는 연출이 아무것도 덮을 게 없어진다(하드컷 재발).
-    //
-    // ## 왜 --background가 아니라 --peach인가 (편집장 판정 2026-08-13 "배경색이 너무 연해")
-    // 이 무대의 바닥은 앱 공용 `--background`(40 30% **97%** — 거의 흰 크림)였다. 그런데 바로 위에
-    // 덮이는 포털 덮개는 `paper → peach` 그라데이션이다(아래 :599·:622). 둘의 **온도가 안 맞아**,
-    // 게임 청크가 아직 안 붙은 로딩 구간에 창백한 크림 바닥이 그대로 드러났다 — 따뜻한 문을 열었는데
-    // 그 너머가 하얗다. 바닥을 덮개가 **착지하는 색**(peach)으로 맞추면 로딩 구간도 같은 세계가 된다.
-    // ⚠️ 토큰만 쓴다(하드코딩 hex 금지 — DESIGN.md). 더 진하게 가려면 `--peach` → `--primary`.
-    <div
+    <m.div
+      data-fx="iris-open"
       // [계측] 첫 조작 관측 — 캡처 단계라 게임의 stopPropagation을 우회한다. 규칙은 안 건드린다.
       onPointerDownCapture={noteFirstInput}
       /**
@@ -626,32 +409,20 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
        * `SkipButton`이 자기 파일에서 정한다(배지 마감은 그 파일이 단일 소유).
        */
       data-demo={phase === "demo" ? "on" : "off"}
-      className={`flex h-full w-full flex-col${swallowed || reduced ? " bg-[hsl(var(--peach))]" : ""}`}
+      // [ADR-0042] 아이리스 — 화면 한가운데 점에서 원이 커지며 게임이 드러난다. 끝 원 78%는 CSS circle()
+      //   백분율 기준(대각선/√2)에서 모서리까지 70.7%를 덮는 최소값 + 여유. 애니 뒤 clip-path는 그대로 둔다 —
+      //   화면 전체를 덮는 정적 원이라 비용이 없고, 값을 없애는 전환(none)은 보간이 안 된다.
+      //   바닥은 무대와 같은 peach — 청크가 늦게 붙는 기기에서 원 안이 흰 크림으로 비치지 않게(2026-08-13 판정 유지).
+      className="flex h-full w-full flex-col bg-[hsl(var(--peach))]"
+      initial={reduced ? false : { clipPath: "circle(0% at 50% 50%)" }}
+      animate={{ clipPath: "circle(78% at 50% 50%)" }}
+      transition={reduced ? { duration: 0 } : { duration: GAME_OPEN_MS / 1000, ease: "easeOut" }}
     >
       <div className="relative flex-1">
-        {/* 게임은 포털 아래에 먼저 마운트 — 파문이 걷히면 이미 돌아가는 세계가 드러나야 한다.
-            로드 중 빈 화면이 아니라 대기 문구를 주고, 실패는 GameErrorBoundary가 받는다. */}
-        {/* ── [숨 쉬는 세계] 포털 동안 드러나는 세계가 정지 화면으로 읽히지 않게 한다.
-             엔진은 그대로 멈춰 있다(active=false — 407ms 사고 방지). 움직이는 것은 **보여지는 방식**이다:
-             파문 원점을 축으로 살짝 부풀어 있던 세계가 도착까지 제자리로 내려앉는다.
-             원점이 축이라 "그 점에서 세상이 피어난다"는 파문의 서사와 같은 방향으로 움직인다.
-
-             ⚠️ transform은 조상에 걸리면 자손의 getBoundingClientRect를 바꾼다. 게임들은 그 값을
-                **탭 핸들러 안에서** 읽는데(sparkle·catch·echo·leaf·lure·slide), 포털 중에는 덮개가
-                포인터를 가져가므로 탭이 게임에 닿지 않는다. 그리고 이 래퍼는 phase가 play가 되는
-                바로 그 커밋에서 transform: none이 된다 — 첫 탭 시점엔 변형이 없다.
-                (이 불변식은 gameStageSource.test.ts가 지킨다.) ── */}
-        <m.div
-          data-fx="world-settle"
-          className="absolute inset-0"
-          // 박1 동안 게임은 마운트되어 있되 **보이지 않는다** — 삼킴 덮개 바깥은 아직 투명해서
-          //   여기가 보이면 이야기 대신 게임이 비친다(원점에서 세계가 드러난다는 순서가 깨진다).
-          //   visibility가 아니라 opacity: 레이아웃·디코딩을 그대로 두고 화면에만 안 낸다.
-          style={{ transformOrigin: at, opacity: swallowed || reduced ? 1 : 0 }}
-          initial={reduced ? false : { scale: 1.055 }}
-          animate={{ scale: 1 }}
-          transition={reduced ? { duration: 0 } : { duration: PORTAL_MS / 1000, ease: [0.22, 0.61, 0.36, 1] }}
-        >
+        {/* 게임은 마운트 즉시 아이의 것이다(ADR-0042) — 로드 중 빈 화면이 아니라 대기 문구를 주고,
+            실패는 GameErrorBoundary가 받는다. 이 래퍼에 transform을 걸지 않는다: 게임들이 탭 핸들러 안에서
+            getBoundingClientRect를 읽으므로 조상 transform은 첫 탭 좌표를 어긋나게 한다. */}
+        <div className="absolute inset-0">
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center">
@@ -668,164 +439,9 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
               스프라이트 컷아웃도 이 2초가 흡수한다). 도는 것만 미룬다. 근거는 GameComponentProps.active
               ⚠️ `demo`도 정지 구간이다 — 시연 동안 판이 돌면 **AI가 대신 플레이한 꼴**이 된다
                  (2026-07-23 폐기 판정). 세상은 보이되 아무것도 진행되지 않는다. */}
-          <Game key={runId} active={phase !== "portal" && phase !== "demo"} onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
+          <Game key={runId} active={phase !== "demo"} onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
         </Suspense>
-        </m.div>
-
-        {/* ── [빛의 파문] 덮개에 마스크로 구멍을 내 게임을 원점에서 드러내고,
-             그 가장자리를 밝은 띠가 타고 퍼진다. 화면이 하얘지는 순간이 없다.
-             ⚠️ clip-path는 요소를 원 **안에만** 보이게 할 뿐 구멍을 뚫지 못한다 —
-                그 구성은 게임을 덮어버려 폐기됐다(2026-07-25 브라우저 확증). ── */}
-        {/* ── [삼킴] 박1 — 덮개가 카드 자리에서 자라나 이야기를 덮는다. 파문의 정확한 역방향.
-             이 층이 생기기 전엔 카드 탭 **한 프레임**에 이야기가 잘렸다(오버레이가 불투명 z-50).
-             도착의 흰 플래시는 진작 없앴는데 출발의 하드컷은 남아 있었다.
-             바깥이 투명이라 아직 덮이지 않은 곳으로 이야기 화면이 그대로 보인다. ── */}
-        {phase === "portal" && !reduced && !swallowed && (
-          <m.div
-            data-fx="ripple-swallow"
-            aria-hidden
-            className="absolute inset-0 z-40"
-            style={{
-              background: `radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--peach)) 100%)`,
-              WebkitMaskImage: swallowMask,
-              maskImage: swallowMask,
-            }}
-          />
-        )}
-
-        {phase === "portal" && !reduced && swallowed && (
-          <>
-            <m.div
-              data-fx="ripple-cover"
-              aria-hidden
-              // [문은 아이가 연다] 덮개가 곧 문이다 — 어디를 눌러도 열린다(조준 없음).
-              //   대기 창 전이면 `snapSpreadStart`가 가장 이른 합법 시각(박3)으로 올려주므로
-              //   성급한 탭도 무시되지 않고 "가능한 가장 빨리" 열린다.
-              //   누르지 않아도 자동으로 열리므로(위 effect) 이 핸들러 없이도 기능은 온전하다 —
-              //   그래서 button이 아니라 장식 레이어로 둔다(스크린리더에 문턱을 만들지 않는다).
-              onPointerDown={pushDoor}
-              className="absolute inset-0 z-40"
-              style={{
-                // 덮개는 **불투명**이어야 한다 — 반투명이면 파문 전에 게임이 비쳐
-                //   "원점에서 세계가 드러난다"가 성립하지 않는다(구 3층의 glow 알파를
-                //   덮개로 잘못 옮겨 0.55였다, 2026-07-25 렌더 확인).
-                background: `radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--peach)) 100%)`,
-                WebkitMaskImage: coverMask,
-                maskImage: coverMask,
-              }}
-            />
-            {/* 🔴 종이 판은 빛 띠를 걷는다 — 이 시안의 전제가 "빛이 아니라 물건이 화면을
-                바꾼다"이므로, 종이와 빛이 같이 나면 두 문법이 겹쳐 둘 다 죽는다.
-                덮개 마스크(위)는 남는다 — 세계를 드러내는 것은 여전히 그 구멍이고,
-                종이가 그 위를 쓸고 지나가며 "넘겨서 열렸다"로 읽히게 한다. */}
-            {portalVariant !== "paper" && (
-              <m.div
-                data-fx="ripple-ring"
-                aria-hidden
-                className="pointer-events-none absolute inset-0 z-[45]"
-                style={{ background: ringBg }}
-              />
-            )}
-          </>
-        )}
-
-        {/* ── [문은 아이가 연다] 고인 빛 — 카드가 사라진 자리에서 맥동하며 손을 기다린다.
-             맥동 주기는 1박(2×8분음표)이라 전주의 G 페달과 같은 시계 위에 있다.
-             누르면 즉시, 안 누르면 박4 끝에 자동으로 열린다 — 기다림은 벌하지 않는다(ADR-0015).
-             글자·아이콘 없음: 프리리더에게 읽히는 지시는 문턱이다. ── */}
-        {phase === "portal" && !reduced && portalVariant !== "paper" && poolLit && spreadAt === null && (
-          <m.div
-            data-fx="portal-gate"
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-[46]"
-            initial={{ opacity: 0.45 }}
-            animate={{ opacity: [0.45, 1, 0.45] }}
-            transition={{ duration: (PORTAL_SNAP_MS * 2) / 1000, repeat: Infinity, ease: "easeInOut" }}
-            // 맥동(opacity)은 1박 주기로 "기다리는 중"을, 성장(반지름)은 "쌓이는 중"을 말한다.
-            // 둘이 같이 있어야 대기가 정지가 아니라 축적으로 읽힌다.
-            style={{ background: poolBg }}
-          />
-        )}
-
-        {/* ── [시안 레이어] `/lab`에서만 켜진다. `current`면 컴포넌트가 즉시 null을 돌려주므로
-             라이브 경로에는 노드도, 애니메이션도 추가되지 않는다. ── */}
-        {phase === "portal" && (
-          <PortalVariantFx
-            variant={portalVariant}
-            origin={o}
-            cardRect={portalCard?.from}
-            characterSrc={characterSrc}
-            // [종이가 아이를 따라간다 2026-08-24] 파문이 아이의 탭에서 시작하므로 종이도 같은
-            //   시각에 넘어가야 한다. 고정 2000ms였을 때는 일찍 민 아이가 자기가 연 세계를
-            //   800ms 동안 종이에 가려 못 봤다("멈춘 것처럼 느리다"). 자동 경로면 2000ms로 온다.
-            releaseAtMs={spreadAt}
-          />
-        )}
-
-        {/* ── [불티] 상행 음 하나 = 알갱이 하나. 그 음이 울리는 순간, 그 순간 밝은 띠가 있는 자리에.
-             파문이 균일하게 자라기만 하고 **사건이 없던** 자리를 채운다 — 소리와 그림이 같은
-             8분음표 격자·같은 반지름을 공유한다(신호=판정). 결정론이라 매번 같은 그림이다. ── */}
-        {phase === "portal" && !reduced && portalVariant !== "paper" && motes.map((mt) => (
-          <m.span
-            key={mt.i}
-            data-fx="portal-mote"
-            aria-hidden
-            className="pointer-events-none absolute z-[46] rounded-full"
-            style={{
-              left: mt.x,
-              top: mt.y,
-              width: mt.size,
-              height: mt.size,
-              // ⚠️ `--sun`은 **정의된 적 없는 유령 토큰**이다. 쓰면 `hsl( / 0.55)`가 되어
-              //    gradient 선언 **전체가 무효**가 되고 backgroundImage가 none이 된다 —
-              //    실측으로 불티가 통째로 투명하게 렌더됐다(2026-08-02). `--ink-soft` 사고와 같은 계열.
-              //    덮개(paper→peach)도 밝으므로 대비는 명도가 아니라 **채도**로 낸다: gold → primary.
-              background:
-                "radial-gradient(circle, hsl(var(--paper)) 0%, hsl(var(--gold)) 28%, hsl(var(--primary) / 0.42) 56%, transparent 72%)",
-            }}
-            initial={{ opacity: 0, scale: 0.25 }}
-            animate={{ opacity: [0, 1, 0], scale: [0.25, 1.5, 2.3] }}
-            transition={{ duration: 0.44, delay: mt.delayMs / 1000, ease: "easeOut", times: [0, 0.25, 1] }}
-          />
-        ))}
-
-        {/* ── [뜸] 탭한 카드 자리에서 빛이 고이고 숨을 들이켠다. **확대하지 않는다** —
-             원래 크기를 살짝 넘겼다 다시 움츠러드는 예비동작만. ── */}
-        {phase === "portal" && !reduced && portalCard?.from && (
-          <m.img
-            data-fx="portal-pool"
-            src={portalCard.src}
-            alt=""
-            aria-hidden
-            draggable={false}
-            // pointer-events-none — 카드가 남아 있는 동안의 탭도 문(덮개)으로 흘려보낸다
-            className="pointer-events-none absolute z-[47] rounded-xl object-cover"
-            // [겹침 제거 2026-07-26] 카드는 **구멍이 열리기 전에** 완전히 사라진다(CARD_EXIT).
-            //   불투명도·크기·빛 번짐을 전부 **모션 값**으로 돌린다 — `animate` prop이면 리렌더마다
-            //   재시작해 카드가 되살아난다(실측: 391ms 0.07 → 1591ms 0.88).
-            style={{
-              left: portalCard.from.x,
-              top: portalCard.from.y,
-              width: portalCard.from.w,
-              height: portalCard.from.h,
-              transformOrigin: "center center",
-              opacity: cardOpacity,
-              scale: cardScale,
-              boxShadow: cardShadow,
-            }}
-            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
-          />
-        )}
-
-        {/* ── reduced-motion — 연출 없이 게임을 가리다 phase 전환에 즉시 걷힌다 ── */}
-        {phase === "portal" && reduced && (
-          <div
-            data-fx="portal-reduced"
-            aria-hidden
-            className="absolute inset-0 z-40"
-            style={{ background: "hsl(var(--paper))" }}
-          />
-        )}
+        </div>
 
         {/* ── [진입 시연] 게임 세상 위에 조작을 한 번 보여준다(편집장 지시 2026-08-13) ──
              판은 정지해 있고(active=false) 여기는 순수 렌더다 — AI가 대신 플레이하지 않는다.
@@ -942,6 +558,6 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
           </m.div>
         )}
       </div>
-    </div>
+    </m.div>
   );
 };

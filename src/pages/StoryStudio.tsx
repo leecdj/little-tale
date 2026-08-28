@@ -3874,7 +3874,7 @@ const StoryStudio = () => {
            DOM에 남아 있어야 MomentReward의 좌표 조회가 정상이다(보상 순간 B). 게임은 홀수 질문(Q5)이라
            게임 직후 sceneIndex=null → 조각 순간 없음. 조각 연출은 게임 종료 후이니 z 충돌 없다.
            ⚠️ exit 애니메이션을 쓰지 않는다 — 셸이 남은 채 리렌더가 계속되면
-              D8의 1회성 가드가 뚫릴 수 있다(복귀의 닫는 괄호는 소리(sfxPortalClose)가 담당, ADR-0016). */}
+              D8의 1회성 가드가 뚫릴 수 있다(복귀의 닫는 신호는 소리(sfxGameClose)가 담당, ADR-0016·0042). */}
       {gameSlot !== null && (
         <div className="fixed inset-0 z-50">
           <GameErrorBoundary

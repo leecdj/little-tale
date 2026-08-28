@@ -118,7 +118,6 @@ const NotFound = lazyRoute(() => import("./pages/NotFound"));
 const SharedStory = lazyRoute(() => import("./pages/SharedStory"));
 const GameDemo = lazyRoute(() => import("./pages/GameDemo"));
 const PlayIndex = lazyRoute(() => import("./pages/PlayIndex"));
-const PortalLab = lazyRoute(() => import("./pages/PortalLab"));
 /**
  * 운영 계기판 — 관리자 1명만 여는 화면. **반드시 lazy**여야 한다:
  * recharts가 정적 임포트로 들어오면 차트 라이브러리가 전 사용자의 랜딩 번들에 실린다
@@ -324,17 +323,6 @@ const App = () => (
                 element={
                   <Suspense fallback={null}>
                     <PlayIndex />
-                  </Suspense>
-                }
-              />
-              {/* [시안 비교] 전환 연출·대기 문구를 **실제 컴포넌트로** 갈아 끼워 보는 랩.
-                  /play·/game-demo와 같은 이유로 DEV 게이트 없음(실기기에서 봐야 답이 나온다).
-                  어디서도 링크되지 않는다. 시안 목록 = components/games/portalVariants.ts */}
-              <Route
-                path="/lab"
-                element={
-                  <Suspense fallback={null}>
-                    <PortalLab />
                   </Suspense>
                 }
               />
