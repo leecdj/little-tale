@@ -105,7 +105,7 @@ function findRestoreQuestionMessage(
  *  게임(Q5)은 종료 시에야 답을 확정하므로 질문 뒤에 아이 메시지가 없다 → 정상 복원된다.)
  *
  * 카드를 안 깔아도 막다른 길이 아니다 — 그 상태엔 티저 오퍼 카드가 함께 복원되고,
- * `flushPendingQuestionAfterPreview`는 ref가 비어도 `answers`에서 컨텍스트를 되만든다.
+ * `flushHeldQuestion`은 ref가 비어도 `answers`에서 컨텍스트를 되만든다.
  */
 export function resolveRestoreChoicePrompt(
   messages: ResumeMessageLike[] | undefined | null,
@@ -145,7 +145,7 @@ export function resolveRestoreChoiceOptions(
  * 아직 **소비되지 않은 미리보기 오퍼**가 저장분에 들어 있는가.
  *
  * 오퍼(`block: "preview-offer"`)는 Q4 답변 직후 다음 질문을 보류하고 뜨는 전환 후크다.
- * 아이가 "계속 이야기하기"를 탭하면 `flushPendingQuestionAfterPreview`가 그제서야 다음 질문을
+ * 낭독이 끝나면(ADR-0037) `flushHeldQuestion`이 그제서야 다음 질문을
  * 배달한다 — 즉 오퍼 뒤에 **block 없는 AI 질문**이 있으면 이미 소비된 것이다.
  *
  * ⚠️ 재생(replay) 경로가 이걸 보고 비켜서야 한다. 안 그러면 이어하기가 오퍼를 건너뛰고

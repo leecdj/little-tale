@@ -251,7 +251,7 @@ test('🔴 재생 금지: 미리보기 오퍼 경계(다음 질문 = OFFER_Q)에
 });
 
 test('🔴 재생 금지: 미소비 오퍼가 남아 있으면 경계 밖이어도 재생하지 않는다', () => {
-  // 오퍼 카드가 살아 있는 한 다음 질문 배달은 flushPendingQuestionAfterPreview 소관이다.
+  // 오퍼 카드가 살아 있는 한 다음 질문 배달은 flushHeldQuestion 소관이다.
   const msgs = [Q('Q4'), U('토끼랑'), BLK('그림 보여줄까?')];
   assert.equal(hasUnconsumedPreviewOffer(msgs), true);
   assert.equal(resolveReplayPlan(msgs, [{}, {}, {}], 10, 99), null);

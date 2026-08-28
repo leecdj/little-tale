@@ -193,7 +193,7 @@ TTS: 일반 버블 경로(`generate-tts` + 캐시)를 타므로 첫 세션만 �
   animate={{ clipPath: "circle(75% at 50% 50%)" }}
   transition={{ duration: GAME_OPEN_MS / 1000, ease: "easeOut" }}
   ```
-  75% = 뷰포트 대각선 반을 넉넉히 덮는 값(circle 백분율은 `sqrt(w²+h²)/√2` 기준). 애니 종료 후 clip-path는 남아도 무해하나 `onAnimationComplete`에서 `clipPath: "none"`으로 정리한다(합성 레이어 비용). 이 용도의 clip-path는 정당하다 — ADR-0016 개정의 "clip-path 불가"는 **덮개에 구멍을 뚫는** 그림에 한정된 말이고, 여기는 **게임 자체를 원 안에 보이게** 하는 것이다.
+  끝 원 78%(구현값) = 뷰포트 대각선 반(70.7%)을 넉넉히 덮는 값(circle 백분율은 `sqrt(w²+h²)/√2` 기준). 애니 종료 후 clip-path는 그대로 둔다 — 화면 전체를 덮는 정적 원이라 비용이 없고, `none`으로의 전환은 보간이 안 된다(초안의 `onAnimationComplete` 정리는 구현에서 철회, reviewer 지적 반영). 이 용도의 clip-path는 정당하다 — ADR-0016 개정의 "clip-path 불가"는 **덮개에 구멍을 뚫는** 그림에 한정된 말이고, 여기는 **게임 자체를 원 안에 보이게** 하는 것이다.
 - 카드·덮개·링·고인 빛·불티·종이(`PortalVariantFx`)·`pushDoor`·`swallow`·`poolLit`·`spreadAt`·`motes`·`portalOrigin`·`cardOpacity/Scale/Glow` 전부 삭제. `portalCard`·`portalVariant` props 삭제.
 - 소리: 마운트 시 `unlockGameAudio()`만. `sfxPortalPaper/Pool/Open/Rise` 호출 제거. 복귀 3경로(자동·피날레 탭·스킵)의 `sfxPortalClose()`는 유지(짧은 닫힘 신호 — 이름은 `sfxGameClose`로 바꾸고 주석에 "여는 소리는 없다, 게임 BGM 첫 마디가 그 자리"를 적는다).
 - 타이밍 상수: `portalTiming.ts` 삭제 → `gameStageTiming.ts` 신설에 `GAME_OPEN_MS = 450`만. `CLEAR_HOLD_MS`·`REPLAY_REVEAL_MS`·`PLAY_MAX_MS`·`FIRST_INPUT_LATE_MS`는 GameStage 안에 그대로.

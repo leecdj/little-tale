@@ -940,6 +940,8 @@ const StoryStudio = () => {
   const gameOpenRef = useRef(false);
   /** [ADR-0042] 이번 제안에서 이미 골랐나(게임하기/건너뛰기) — 버튼 잠금 + 더블탭 방어. 새 제안이 뜨면 false. */
   const [gameOfferDecided, setGameOfferDecided] = useState(false);
+  /** 위 상태의 **동기** 거울 — 두 버튼이 같은 프레임에 눌려도(멀티터치) 상태 커밋 전에 두 핸들러가 모두 통과하지 못하게(reviewer 경고 2026-08-28). */
+  const gameOfferDecidedRef = useRef(false);
 
   const questionAudio = useQuestionAudio({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
@@ -2340,7 +2342,10 @@ const StoryStudio = () => {
       return;
     }
     // [ADR-0042] 제안 상태로 복원되면 버튼은 낭독 없이 즉시(choicesReady 초기값 true). 잠금만 풀어 둔다.
-    if (hasUnconsumedOffer(resume.messages, "game-offer")) setGameOfferDecided(false);
+    if (hasUnconsumedOffer(resume.messages, "game-offer")) {
+      gameOfferDecidedRef.current = false;
+      setGameOfferDecided(false);
+    }
     restoreSavedCards(resume);
   };
 
@@ -2522,7 +2527,8 @@ const StoryStudio = () => {
    * 열림 효과음은 없다 — 게임 BGM 첫 마디가 도착의 소리다(ADR-0016 개정 원칙 유지). 지연(armGameMusicDelay)도 없다.
    */
   const handleGameOfferPlay = (offer: { question: number; cardIdx: 0 | 1 | null }) => {
-    if (gameOfferDecided || gameSlot !== null) return;
+    if (gameOfferDecidedRef.current || gameOfferDecided || gameSlot !== null) return;
+    gameOfferDecidedRef.current = true;
     unlockAudioOnGesture();
     setGameOfferDecided(true);
     const slot = gameSlotFor(storyTheme, variationSeed, offer.question);
@@ -2538,7 +2544,8 @@ const StoryStudio = () => {
 
   /** [ADR-0042] [건너뛰기] — 게임 없이 Q6. `game_skipped`(게임 안에서 나감)와 다른 축으로 센다. */
   const handleGameOfferDecline = () => {
-    if (gameOfferDecided) return;
+    if (gameOfferDecidedRef.current || gameOfferDecided) return;
+    gameOfferDecidedRef.current = true;
     unlockAudioOnGesture();
     setGameOfferDecided(true);
     trackFunnel("game_declined");
@@ -2893,6 +2900,7 @@ const StoryStudio = () => {
         //   ⚠️ 암묵 계약: 백엔드 obstaclePlay pair는 위치 고정·비회전(companionTemplates branchHintPair).
         const idx = pickedOptionId ? optionsBeforeSend.findIndex((o) => o.value === textToSend) : -1;
         const cardIdx: 0 | 1 | null = idx === 0 || idx === 1 ? idx : null;
+        gameOfferDecidedRef.current = false;
         setGameOfferDecided(false);
         setMessages((prev) => [
           ...prev,
