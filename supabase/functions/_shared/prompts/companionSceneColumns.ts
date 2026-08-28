@@ -1104,12 +1104,12 @@ const FRI2_SPRINKLER =
 //   마르는 잔디(p11-12) → 간식 바구니 회수(p13) → 노을 운동장(p14-15).
 // 아이들·팀원은 전부 사람 → pin 불가(cast/action 몫). 간식 바구니는 p1·p13 프로즈 고정.
 const FRIENDSHIP_S2_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL, FRI2_BASKET_EDGE] },
+  1: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL] },
   2: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL] },
-  3: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET_EDGE] },
-  4: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET_EDGE] },
-  5: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET_EDGE] },
-  6: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET_EDGE] },
+  3: { scenery: FRI2_FIELD_EDGE, props: [] },
+  4: { scenery: FRI2_FIELD_EDGE, props: [] },
+  5: { scenery: FRI2_FIELD_EDGE, props: [] },
+  6: { scenery: FRI2_FIELD_EDGE, props: [] },
   7: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL] },
   8: { scenery: FRI2_FIELD_WET, props: [] },
   9: { scenery: FRI2_FIELD_WET, props: [] },
@@ -1121,7 +1121,7 @@ const FRIENDSHIP_S2_A_COLS: EpisodeSceneColumns = {
   15: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER] },
   16: { scenery: FRI2_FIELD_DRYING, props: [FRI2_BALL] },
   17: { scenery: FRI2_FIELD_DRYING, props: [FRI2_BALL] },
-  18: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BASKET] },
+  18: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL] },
   19: { scenery: FRI2_FIELD_DUSK, props: [FRI2_BALL] },
   20: { scenery: FRI2_FIELD_DUSK, props: [FRI2_BALL] },
 };
@@ -1188,8 +1188,6 @@ const FRI3_EMPTY_MAT =
 const FRI3_LUNCHBOX =
   "the lunchbox — a pale-yellow two-tier lunchbox with rounded corners and a white lid, " +
   "sitting on the empty picnic mat";
-const FRI3_BASKET =
-  "the bird basket — a small round woven basket lined with a soft cream cloth";
 
 // ── friendship 시드3 A분기(다친 새 도와주기 — 위기: 바람에 풀숲으로 떨어짐) ──
 // 무대 4단계: 언덕 꼭대기(p1-5) → 미끄러운 비탈(p6-7) → 나무 그늘(p8) → 깊은 풀숲(p9) →
@@ -1205,14 +1203,14 @@ const FRIENDSHIP_S3_A_COLS: EpisodeSceneColumns = {
   7: { scenery: FRI3_SLOPE, props: [] },
   8: { scenery: FRI3_SLOPE, props: [] },
   9: { scenery: FRI3_SLOPE, props: [] },
-  10: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
+  10: { scenery: FRI3_TREE_SHADE, props: [FRI3_EMPTY_MAT] },
   11: { scenery: FRI3_GRASS_CLOSE, props: [] },
   12: { scenery: FRI3_GRASS_CLOSE, props: [] },
-  13: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
-  14: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
-  15: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
-  16: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
-  17: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
+  13: { scenery: FRI3_TREE_SHADE, props: [FRI3_EMPTY_MAT] },
+  14: { scenery: FRI3_TREE_SHADE, props: [FRI3_EMPTY_MAT] },
+  15: { scenery: FRI3_TREE_SHADE, props: [FRI3_EMPTY_MAT] },
+  16: { scenery: FRI3_TREE_SHADE, props: [FRI3_EMPTY_MAT] },
+  17: { scenery: FRI3_TREE_SHADE, props: [FRI3_EMPTY_MAT] },
   18: { scenery: FRI3_FENCE, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
   19: { scenery: FRI3_HILL_DUSK, props: [FRI3_MATS] },
   20: { scenery: FRI3_HILL_DUSK, props: [FRI3_MATS] },
@@ -1239,7 +1237,7 @@ const FRIENDSHIP_S3_B_COLS: EpisodeSceneColumns = {
   15: { scenery: FRI3_FENCE, props: [FRI3_EMPTY_MAT] },
   16: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
   17: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  18: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
+  18: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
   19: { scenery: FRI3_HILL_DUSK, props: [FRI3_MATS] },
   20: { scenery: FRI3_HILL_DUSK, props: [FRI3_MATS] },
 };
