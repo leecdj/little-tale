@@ -23,6 +23,8 @@ import { StoryVarietyShowcase, StoryVarietySubtitle } from '@/components/StoryVa
 import { WaveDivider } from '@/components/WaveDivider';
 import { MomentsList } from '@/components/MomentsList';
 import { ChoiceDemo } from '@/components/ChoiceDemo';
+import { GamePlayDemo } from '@/components/GamePlayDemo';
+import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { AppendixDemo } from '@/components/AppendixDemo';
 import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
@@ -579,6 +581,53 @@ const HomePage = () => {
         </div>
       </section>
       <WaveDivider fillClass="fill-mint/20" flip />
+
+      {/* ========== GAME DEMO — 이야기 한가운데, 아이가 직접 해 보는 순간 ========== */}
+      {/* [2026-08-29] 랜딩의 **네 번째 시연**. 그전까지 랜딩에 «게임»이라는 말이 **0건**이었다.
+
+          🔴 자리 = 챗 시연 **바로 다음**. 제품의 시간 순서다 — 24슬롯이 전부 `afterQuestion: 5`라
+             아이는 책이 만들어지기 훨씬 전에 게임을 만난다. 그래서 랜딩의 순서가
+             ①아이가 말한다(챗) → ②그 안에서 직접 해본다(여기) → ③책이 된다 → ④낱말이 남는다가 된다.
+          ⚠️ **한 번 부록 뒤로 옮겼다가 되돌렸다**(편집장 2026-08-29, 같은 날 두 판정).
+             옮긴 이유는 «게임이 앞에 나오면 교육적인 것이 묻힌다»였고, 되돌린 뒤에는 그 부담을
+             **카피가 진다** — 그래서 이 섹션의 제목은 «게임이 있다»가 아니라 «읽기만 하지 않는다»를
+             말한다. 카피를 밋밋하게 바꾸면 옮겼던 이유가 되살아난다.
+
+          🔴 형식이 형제 셋과 달라야 한다 — 챗은 세로로 자라고, 부록은 제자리에서 장을 넘기고,
+             여기는 화면 하나가 통째로 갈린다. 근거·구현은 `GamePlayDemo.tsx` 헤더.
+
+          🔴 카피는 `gamePlayDemoCopy.ts`가 단일 출처다. **여기서 문구를 새로 쓰지 말 것** —
+             금칙 4종(배경 선택·학습효과·후기형식·무조건 종료 약속)을 `gamePlayDemoCopy.test.ts`가
+             지키는데, 그 가드는 이 파일의 한글 리터럴까지 훑는다. 문구를 직접 박으면 테스트가 깬다.
+
+          배경 = **피치**(편집장 결정 2026-08-29, 목업을 보고 B안). 게임 무대 바닥이 실제로
+          `bg-[hsl(var(--peach))]`라(GameStage) 섹션이 게임 세계의 색을 미리 입는다.
+          물결 채움은 위아래 모두 `fill-peach/25` — 두 물결 뒤가 페이지 배경(크림)이라
+          반투명 채움이 섹션과 같은 색으로 합성된다(`fillStyle` 불필요, `WaveDivider.tsx` 주석). */}
+      <WaveDivider fillClass="fill-peach/25" />
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-peach/25">
+        <div className="max-w-[1100px] mx-auto">
+          <div className="text-center mb-8 sm:mb-12">
+            {/* 제목은 **문장 경계**에서 끊는다 — 그냥 두면 폰에서 «직접 문제를 / 해결해요»로
+                어절에서 감긴다(실측 390). span을 block↔inline으로 토글하는 방식은 선언문 h2가
+                쓰는 것과 같다: 문장은 하나로 유지되어 낭독도 안 끊기고, 넓은 화면에서는 사이
+                공백이 자연스럽게 살아난다. 조각의 원본은 `gamePlayDemoCopy.ts`다. */}
+            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground break-keep">
+              {GAME_DEMO_COPY.titleParts.map((part, i) => (
+                <span key={part} className="block sm:inline">
+                  {i > 0 ? ' ' : ''}{part}
+                </span>
+              ))}
+            </h2>
+            {/* 보증 줄 — 부모가 "게임"에서 뒷걸음질 치는 것을 **빈도**로 막는다: 한 권에 게임이
+                정확히 하나다(24슬롯 전부 `afterQuestion: 5`). 효과("집중력이 는다")는 주장하지
+                않는다 — 근거를 요구한다. 문구 근거·고친 자리는 `gamePlayDemoCopy.ts` 주석. */}
+            <p className="mt-2 text-sm text-muted-foreground break-keep">{GAME_DEMO_COPY.guarantee}</p>
+          </div>
+          <GamePlayDemo />
+        </div>
+      </section>
+      <WaveDivider fillClass="fill-peach/25" flip />
 
       {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (스택 회전/스와이프) ========== */}
       {/* 귀속 카피 수정: pre-launch라 "아이들이 직접 만든"은 허위 귀속 — 결과물 약속형으로 전환.
