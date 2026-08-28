@@ -61,6 +61,11 @@ const STORY_OBJECTS = new Set([
   // 사람 — 목록은 mother/father/grandmother로 적지만 그림책이 부르는 말은 이쪽이고,
   //          한국 아이가 영어 시간에 먼저 만나는 형태이기도 하다.
   "grandpa", "grandma", "mom", "dad", "mommy", "daddy",
+  // 모험 테마 (2026-08-28) — 전부 그 쪽 삽화에 그려지는 무대·소품·생물이다.
+  // cave·waterfall은 무대(yard 판례), bunny는 helpee 아기 토끼(puppy 판례).
+  "cave", "waterfall", "treasure", "bunny", "footprint", "pebble", "crystal",
+  "reed", "dandelion", "clover", "thorn", "acorn", "puddle", "burrow",
+  "raindrop", "droplet", "mist", "fluff",
 ]);
 
 /** 명세 5항의 제외 — 감탄사·소리말. 그림책이 그림을 그리는 도구라 어휘로 세지 않는다. */
@@ -70,6 +75,8 @@ const INTERJECTIONS = new Set([
   "whoosh", "thump", "woof", "poof", "plop", "pop", "crunch", "splash", "crash", "bang", "tap",
   "knock", "buzz", "ding", "rustle", "squish", "squash", "meow", "moo", "tick", "tock", "clang",
   "swish", "thud", "zoom", "vroom", "boing", "clink", "sizzle", "gurgle", "patter", "creak", "scrape",
+  // 모험 테마 (2026-08-28) — 본문에서 전부 감탄·소리말로만 쓰인다(동사형 rumbled·roared는 그대로 센다).
+  "yoo", "hoo", "achoo", "yikes", "drip", "rumble", "roar", "hop", "brrr", "squeak",
 ]);
 
 const NUMERALS = new Set([

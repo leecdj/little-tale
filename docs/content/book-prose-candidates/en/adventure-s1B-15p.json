@@ -1,0 +1,24 @@
+{
+  "theme": "adventure",
+  "background": "시냇가",
+  "branch": 1,
+  "label": "adventure s1B",
+  "pages": [
+    "Sunshine danced by the stream.\n{주인공} jumped down to the water.\n“I hear water!”\nTrickle, trickle, the sound came from the woods.\n{주인공} decided to follow the sound.",
+    "{주인공} %PLAY_ACT%.\nSplash! Water droplets jumped from their toes.\n“Yikes, that’s cold!”\nThis time, a droplet landed on their nose!\n{주인공} giggled.",
+    "Another droplet! Pop!\nThis time it bounced from over there.\n{주인공} %APPROACH_ACT%.\nThe water was bright as it flowed into the forest.\n“Let’s follow the water!”",
+    "{주인공} went toward the water sound.\n“Follow the water, one step!”\nBut tall reeds swish-swish blocked the way.\n“Huh? I can’t see the path!”\nBeyond the reeds, the water sang out, big and strong.",
+    "Then %HELPER% came over.\n“I know this water sound!”\n{주인공} opened their eyes wide.\n“What is it?”\n“Follow the water, and you’ll find Rainbow Falls!”\n“Really? Let’s go together!”",
+    "{주인공} and %HELPER% slipped under the reeds.\nA narrow stream stretched ahead.\nBut suddenly, the water got deep.\n“Uh-oh! How do we go now?”\n{주인공} looked around the water’s edge.",
+    "Then, whoosh! A fish sprayed water.\nWater drops covered their eyes.\n“Ah! I can’t see anything!”\n{주인공} %OBSTACLE_ACT%.\nWhen the water settled, they saw the stones in the water.",
+    "“There are stones!”\n{주인공} jumped over each stone.\nPast the last stone, a big rock appeared.\n{주인공} %MID_ACT%.\nThen from behind the rock, ROAR! A big sound filled the air!\n“The rainbow waterfall must be close!”",
+    "{주인공} looked behind the big rock.\nThe path to the waterfall was right there.\nBut the path was all wet.\nThey took one step and whoosh! Their feet kept slipping.\n“Whoa!”\n{주인공} held onto the rock tight.",
+    "%HELPER% looked at the rock.\n%SOL1_ACT%\n“Step here!”\n{주인공} went up one step at a time, slow and quiet.",
+    "When {주인공} stepped on the last big rock,\nWHOOSH!\nA huge stream of water poured down!\nA rainbow appeared in the drops of water.\n“Wow!”\n“We found it! The rainbow waterfall!”",
+    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nCold drops landed on their cheek. Pop!\n“The waterfall kissed me!”\n{주인공} and %HELPER% giggled.\nThe rainbow stood tall and bright.",
+    "On the way back, the reeds showed up again.\n{주인공} got down low and saw a little gap.\n“We came in through here!”\nThey both slipped under the reeds.",
+    "{주인공} looked back.\nFar away, the rainbow waterfall was bright.\n“If you didn’t tell me, I couldn’t have found it!”\n%HELPER% said, “That’s right.”\n“We found it together!”\n{주인공} smiled big.",
+    "The first star came out above the forest.\nFrom far away, the waterfall sang its big song.\n{주인공} listened hard.\n“Where should we go next?”\n%HELPER% grinned.\nThey walked side by side along the stream."
+  ],
+  "language": "en"
+}

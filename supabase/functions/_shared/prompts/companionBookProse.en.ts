@@ -16,20 +16,698 @@ import { paletteV2For } from "./companionPalette.ts";
 const BOOK_PAGES: Record<string, Record<number, Array<string[] | null>>> = {
   adventure: {
     0: [
-      null, // adventure s0A — 미번역
-      null, // adventure s0B — 미번역
+      [ // adventure s0A — 숲속 산책길
+        /* p1 */ `Soft leaves covered the path.
+{주인공} stepped right in.
+“The air feels so nice!”
+Crunch! Crunch!
+The path made cookie sounds at every step.`,
+        /* p2 */ `{주인공} picked up a big armful of leaves.
+Whoosh! Up they went over their head.
+“It’s snowing, leaf snow!”
+{주인공} %PLAY_ACT%.
+“I’m the treasure hunt leader!”`,
+        /* p3 */ `Something poked {주인공}'s foot.
+“Ouch! What’s this?”
+{주인공} %APPROACH_ACT%.
+A little pebble appeared.
+“There’s a tree picture on it!”`,
+        /* p4 */ `{주인공} held the pebble up high.
+The picture looked just like the big tree in front.
+“It’s a treasure map!”
+They put the pebble in the tree’s low hole and shouted,
+“One, two, three! Open, treasure!”
+But only a shell came out.`,
+        /* p5 */ `{주인공} brushed off their empty hands.
+“I’ll find more trees like this!”
+Then %HELPER% came down the path.
+“I want to look too.”
+Their heart went thump, thump, thump.`,
+        /* p6 */ `They climbed up the hill.
+Crunch, crunch, they walked together.
+“What kind of treasure will it be?”
+“Will it be a bright treasure?”
+%HELPER% looked around, and {주인공} followed bravely.`,
+        /* p7 */ `The ground under the leaves was soft and sank down.
+{주인공}'s foot went right in.
+“Yikes, it ate my foot right up!”
+%HELPER% stopped quickly.
+“Let’s go to the edge.”
+{주인공} %OBSTACLE_ACT%.
+They both went to the edge.`,
+        /* p8 */ `They reached the big treasure tree.
+{주인공} %MID_ACT%.
+“The picture is the same!”
+“One, two, three! Open, treasure!”
+There was something bright in the high hole.
+“I can almost reach it!”
+They both looked up.`,
+        /* p9 */ `Then, Rumble, rumble.
+The sound got louder under the tree.
+A big bear was sleeping there.
+{주인공}'s heart went thump, thump!
+%HELPER% whispered.
+“Are you scared?”
+{주인공} whispered back that they were a little scared.`,
+        /* p10 */ `{주인공} and %HELPER% held their breath and put their heads together.
+“Let’s take the quiet path so the bear doesn’t wake up.”
+%SOL1_ACT%
+The bear kept snoring, still asleep.
+“Phew, we did it!”
+They smiled quietly at each other.`,
+        /* p11 */ `%HELPER% stood under the tree to help.
+{주인공} put the pebble up to the high hole.
+They used a tiny, tiny voice, so the bear wouldn’t wake up.
+“One, two, three! Open, treasure!”
+Click! The treasure box popped out.
+They hugged the box and walked away from the bear, quiet, quiet.`,
+        /* p12 */ `“We did it!”
+{주인공} %CELEBRATE_ACT%.
+Inside the box was an acorn crown.
+It was so bright and pretty.
+“We really did it.”
+{주인공} whispered softly.`,
+        /* p13 */ `They passed the place where they first met.
+This was where {주인공} picked up the pebble.
+“It all started here.”
+At first, it was just a tiny stone.
+Now, it was the key to the treasure box.
+{주인공} held the pebble tight.`,
+        /* p14 */ `{주인공} thought about everything today.
+They passed the sunken ground.
+They quietly went by the bear.
+“Thanks for helping me find the way!”
+“I had fun too.”
+They chatted and smiled proudly.`,
+        /* p15 */ `They reached the end of the path.
+The leaves went crunch, crunch, quietly.
+The acorn crown looked warm and bright.
+“What treasure will wait for us tomorrow?”
+“Goodnight, forest path.”
+{주인공} came home, hugged their pebble, and fell asleep.`,
+      ],
+      [ // adventure s0B — 숲속 산책길
+        /* p1 */ `Soft leaves covered the path.
+{주인공} walked into the forest path.
+“The air smells sweet!”
+Crunch! The path sounded like cookies.
+The sunshine danced and smiled.`,
+        /* p2 */ `{주인공} picked up leaves with both hands.
+“I’m the leaf queen!”
+{주인공} %PLAY_ACT%.
+Crunch, crunch!
+“Leaf snow is falling everywhere!”`,
+        /* p3 */ `“Hey! The bushes are shaking!”
+Then a little whimper came from the bushes.
+{주인공} %APPROACH_ACT%.
+A baby rabbit was huddled in the bushes.`,
+        /* p4 */ `The baby rabbit sniffled.
+“I lost my home...”
+There were tiny footprints on the wet dirt path.
+“Let’s follow the footprints!”
+But the footprints stopped at a puddle.`,
+        /* p5 */ `{주인공} squeezed their fists tight.
+“I’ll find your home, little rabbit!”
+Then %HELPER% came over.
+“There are footprints on that dirt too.”
+“Great, let’s all go that way!”`,
+        /* p6 */ `The three of them followed the footprints.
+{주인공} asked the rabbit,
+“What does your roof look like?”
+“It’s a green clover roof!”`,
+        /* p7 */ `The footprints went to a path full of leaves.
+As {주인공} took a step,
+Poof! Their foot slipped under the leaves.
+“Oh no, the leaves ate my foot up!”
+{주인공} %OBSTACLE_ACT%.
+The three of them followed the footprints again.`,
+        /* p8 */ `They followed the footprints again.
+Then, from far away, Rumble!
+“Let’s go before it rains!”
+{주인공} %MID_ACT%.
+Then they saw a carrot-shaped clock by the road.
+“I dropped it! It’s our house clock!”
+They were getting closer to the rabbit’s house.`,
+        /* p9 */ `Raindrops started to fall one by one.
+Plop, plop.
+Suddenly, the rain poured down hard.
+The stream swelled up and blocked the path.
+“Brrr.” The baby rabbit was cold and afraid.
+“Are you scared?”
+“A little...”
+“It’s okay. We’re together!”`,
+        /* p10 */ `{주인공} looked at %HELPER%.
+“Let’s find a way!”
+%SOL1_ACT%
+“Phew! Everyone’s safe!”`,
+        /* p11 */ `Footprints showed on the dirt across the way.
+{주인공} showed the way with %HELPER%.
+Finally, they saw the green clover roof.
+“It’s the baby bunny’s house!”
+The bunny opened the door and shouted.
+“Mom! I’m back!”`,
+        /* p12 */ `“We did it!”
+{주인공} %CELEBRATE_ACT%.
+The bunny family hugged the baby bunny tight.
+The bunny mom gave a flower ring.
+“Thank you for finding our baby bunny.”`,
+        /* p13 */ `The baby bunny stood at the clover house door.
+Their little hand waved goodbye.
+“Goodbye, {주인공}!”
+%HELPER% waved too.
+The bunny who was crying this morning
+was now smiling bright.`,
+        /* p14 */ `The way home was quiet.
+{주인공} thought about today.
+Their foot slipped under the leaves,
+and the stream blocked the path.
+“Thanks for helping find the bunny’s house.”
+“I liked being together too.”`,
+        /* p15 */ `The flower ring was bright on their finger.
+Swish, swish went the leaf path, just a little.
+“What footprints will wait for us tomorrow?”
+{주인공} closed their eyes slowly.
+“Goodnight!”`,
+      ],
     ],
     1: [
-      null, // adventure s1A — 미번역
-      null, // adventure s1B — 미번역
+      [ // adventure s1A — 시냇가
+        /* p1 */ `{주인공} walked along the water path.
+Splash, splash, the stream sang.
+“Today I’ll play by the stream!”
+The pebbles in the water caught the sunlight.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+As soon as they reached the edge, splash!
+“I’m the splish-splash water captain!”
+The water sprayed up.
+“It sounds like the water is clapping!”`,
+        /* p3 */ `Something soft touched their toes.
+“Huh? Who tickled me?”
+{주인공} %APPROACH_ACT%.
+In the grass, two round eyes looked out.
+A baby rabbit was curled up in a ball.`,
+        /* p4 */ `The baby rabbit wiped their tears and said,
+“I got scared by the big water noise and ran away. Then I lost my home.”
+“My home is by the big water noise.”
+{주인공} listened hard.
+“Let’s find the big water noise!”
+But all they heard was a little trickle sound.`,
+        /* p5 */ `{주인공} plopped down next to the baby rabbit.
+“I’ll find it for sure!”
+They said bravely.
+Just then, %HELPER% came to the water’s edge.
+“If you follow the stream, the sound will get louder.”
+“Great, let’s go together!”`,
+        /* p6 */ `%HELPER% looked between the rocks first.
+{주인공} asked the baby rabbit,
+“What’s your home like?”
+“It’s a round burrow.”
+The baby rabbit pointed ahead.
+{주인공} jumped along behind.`,
+        /* p7 */ `Whoosh!
+A playful fish sprayed water.
+A big splash blocked the way.
+“We have to get past this water!”
+{주인공} %OBSTACLE_ACT%.
+When the splash was gone, the path showed up again.`,
+        /* p8 */ `They went a bit more. ROAR! A big sound came.
+The water sound went thump, thump in their tummy.
+{주인공} %MID_ACT%.
+“I think it’s this sound!”
+The baby rabbit put its ears up.
+“It feels closer! But it’s not here.”
+From over there, the sound grew and grew.`,
+        /* p9 */ `But mist started to creep up.
+Everything turned foggy white.
+“I hear water from everywhere. Which way should we go?”
+The baby rabbit’s ears shook.
+{주인공} asked softly.
+“Are you scared?” “A little.”
+%HELPER% stayed close.`,
+        /* p10 */ `{주인공} and %HELPER% stopped walking.
+“Let’s look around slowly.”
+%SOL1_ACT%
+After a moment, they pointed the way.
+“That way! The big water sound!”
+The three of them walked in, quiet and slow.`,
+        /* p11 */ `Through the mist, whoosh, the water sound got clear.
+“That’s the sound! The big water sound!”
+The three followed the water sound.
+Behind the rock, a narrow path appeared.
+At the end of the path was a round cave.
+The baby bunny jumped up.
+“Mom! I’m here!”`,
+        /* p12 */ `“We did it!”
+{주인공} %CELEBRATE_ACT%.
+They jumped up and down, and the baby bunny turned and turned.
+A bright rainbow came up over the splash.
+The baby bunny gave them a pebble.
+“Thank you. It’s my thank-you gift.”`,
+        /* p13 */ `The evening light settled in front of the bunny burrow.
+The baby bunny looked at the waterfall and said,
+“At first, I was afraid of the whoosh sound.”
+“But that sound brought us home.”
+The stream went splash quietly beside them.`,
+        /* p14 */ `The stream going back was calm.
+{주인공} counted their steps today.
+Wet moss, strong water.
+Dry rocks, slow stream.
+“I found a way because of %HELPER%.”
+%HELPER% said, “That’s right.”`,
+        /* p15 */ `{주인공} sat next to %HELPER%.
+The small pebble in their hand was warm.
+“What kind of water sound will call me tomorrow?”
+“Goodnight, stream.”`,
+      ],
+      [ // adventure s1B — 시냇가
+        /* p1 */ `Sunshine danced by the stream.
+{주인공} jumped down to the water.
+“I hear water!”
+Trickle, trickle, the sound came from the woods.
+{주인공} decided to follow the sound.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+Splash! Water droplets jumped from their toes.
+“Yikes, that’s cold!”
+This time, a droplet landed on their nose!
+{주인공} giggled.`,
+        /* p3 */ `Another droplet! Pop!
+This time it bounced from over there.
+{주인공} %APPROACH_ACT%.
+The water was bright as it flowed into the forest.
+“Let’s follow the water!”`,
+        /* p4 */ `{주인공} went toward the water sound.
+“Follow the water, one step!”
+But tall reeds swish-swish blocked the way.
+“Huh? I can’t see the path!”
+Beyond the reeds, the water sang out, big and strong.`,
+        /* p5 */ `Then %HELPER% came over.
+“I know this water sound!”
+{주인공} opened their eyes wide.
+“What is it?”
+“Follow the water, and you’ll find Rainbow Falls!”
+“Really? Let’s go together!”`,
+        /* p6 */ `{주인공} and %HELPER% slipped under the reeds.
+A narrow stream stretched ahead.
+But suddenly, the water got deep.
+“Uh-oh! How do we go now?”
+{주인공} looked around the water’s edge.`,
+        /* p7 */ `Then, whoosh! A fish sprayed water.
+Water drops covered their eyes.
+“Ah! I can’t see anything!”
+{주인공} %OBSTACLE_ACT%.
+When the water settled, they saw the stones in the water.`,
+        /* p8 */ `“There are stones!”
+{주인공} jumped over each stone.
+Past the last stone, a big rock appeared.
+{주인공} %MID_ACT%.
+Then from behind the rock, ROAR! A big sound filled the air!
+“The rainbow waterfall must be close!”`,
+        /* p9 */ `{주인공} looked behind the big rock.
+The path to the waterfall was right there.
+But the path was all wet.
+They took one step and whoosh! Their feet kept slipping.
+“Whoa!”
+{주인공} held onto the rock tight.`,
+        /* p10 */ `%HELPER% looked at the rock.
+%SOL1_ACT%
+“Step here!”
+{주인공} went up one step at a time, slow and quiet.`,
+        /* p11 */ `When {주인공} stepped on the last big rock,
+WHOOSH!
+A huge stream of water poured down!
+A rainbow appeared in the drops of water.
+“Wow!”
+“We found it! The rainbow waterfall!”`,
+        /* p12 */ `“We did it!”
+{주인공} %CELEBRATE_ACT%.
+Cold drops landed on their cheek. Pop!
+“The waterfall kissed me!”
+{주인공} and %HELPER% giggled.
+The rainbow stood tall and bright.`,
+        /* p13 */ `On the way back, the reeds showed up again.
+{주인공} got down low and saw a little gap.
+“We came in through here!”
+They both slipped under the reeds.`,
+        /* p14 */ `{주인공} looked back.
+Far away, the rainbow waterfall was bright.
+“If you didn’t tell me, I couldn’t have found it!”
+%HELPER% said, “That’s right.”
+“We found it together!”
+{주인공} smiled big.`,
+        /* p15 */ `The first star came out above the forest.
+From far away, the waterfall sang its big song.
+{주인공} listened hard.
+“Where should we go next?”
+%HELPER% grinned.
+They walked side by side along the stream.`,
+      ],
     ],
     2: [
-      null, // adventure s2A — 미번역
-      null, // adventure s2B — 미번역
+      [ // adventure s2A — 초록 언덕
+        /* p1 */ `The morning wind came to the green hill.
+{주인공} went up the field of green grass.
+“Hello, sky!”
+Dandelions popped up their heads.
+The morning light smiled bright.`,
+        /* p2 */ `{주인공} sat in front of the dandelions.
+“I’m the fluff captain!”
+{주인공} %PLAY_ACT%.
+The fluff flew up, all white.
+“It tickles! Achoo!”`,
+        /* p3 */ `{주인공} ran through the grass and found something strange.
+“Huh? What’s that?”
+{주인공} %APPROACH_ACT%.
+Between the grass, there was an old piece of paper.
+“It’s a map! But it’s only half.”`,
+        /* p4 */ `{주인공} opened up the piece of paper.
+The map stopped right in the middle.
+“Where’s the rest?”
+Just then, another piece flew by in the wind.
+“Where are you going?”
+The piece flew up over the hill.`,
+        /* p5 */ `{주인공} looked up at the hill.
+“I need to find that piece to finish the map!”
+Just then, %HELPER% came over.
+“Let’s go up and look together!”
+{주인공} took a step, heart going thump thump.`,
+        /* p6 */ `They followed the paper up the hill.
+The grass showed where the paper had been.
+“What do you think is on the map?”
+“We’ll know when we get to the top.”
+Dandelions wobbled at their toes.`,
+        /* p7 */ `Whoosh! White dandelion fluff flew all around.
+Everything was fuzzy and white.
+“Achoo! My nose tickles!”
+{주인공} %OBSTACLE_ACT%.
+The path opened up beyond the white fluff.`,
+        /* p8 */ `At the top of the hill, there was a big rock.
+{주인공} %MID_ACT%.
+Then, a paper edge stuck out from under the rock.
+“Found it! It’s the second piece!”
+They put the two pieces together and the picture matched.
+But there was still one empty spot on the map.`,
+        /* p9 */ `Whoosh! The wind blew strong.
+The last piece was stuck in a magpie’s nest at the top of the tree!
+“Oh no, it’s too high!”
+Thump! {주인공}'s heart was pounding.
+“My knees are shaking.”`,
+        /* p10 */ `{주인공} and %HELPER% looked at the tree up and down.
+“We can get it together!”
+%SOL1_ACT%
+“Got it!” {주인공} caught it with both hands.`,
+        /* p11 */ `They spread the three pieces on the grass.
+{주인공} slipped the last piece into the empty spot.
+“It fits perfectly!”
+The three pieces joined into one map.
+A big X appeared right in the middle of the map.`,
+        /* p12 */ `“Huh? What’s this?”
+{주인공} looked closely at the map.
+“Could it be... treasure?”
+%HELPER% opened their eyes wide.
+“I think it’s a treasure map!”
+{주인공} %CELEBRATE_ACT%.`,
+        /* p13 */ `The wind blew soft and slow.
+The grass swayed quietly.
+{주인공} hugged the finished treasure map tight.
+“We didn’t find just a map piece...”
+{주인공} smiled wide.
+“It was a treasure map!”`,
+        /* p14 */ `On the way back, {주인공} opened the map again.
+“We passed the dandelion seeds, and the wind followed us...”
+“And we found the treasure map after all!”
+%HELPER% said, “That’s right.”
+“Next time, let’s find the X mark!”`,
+        /* p15 */ `Back home, {주인공} put the treasure map under their pillow.
+“Tomorrow, I’m going to find the treasure!”
+{주인공} hugged the map tight.
+They tried to close their eyes, but their heart went thump thump.
+“Where could the treasure be?”`,
+      ],
+      [ // adventure s2B — 초록 언덕
+        /* p1 */ `The morning wind blew soft on the green hill.
+{주인공} jumped up the field of green grass.
+“Wow, the sky is so big!”
+The dandelions sent their white seeds floating.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+“Dandelion captain, let’s go!”
+Whoosh! The seeds danced in the air.
+Then one seed landed on their nose.
+“Tickly! Achoo!”`,
+        /* p3 */ `That’s when it happened.
+“Squeak… squeak…”
+A little sound came from the bushes.
+“Huh? Who’s there?”
+{주인공} %APPROACH_ACT%.`,
+        /* p4 */ `In the bushes, a baby bunny was curled up.
+“My red kite flew away.”
+A tear dropped onto a leaf.
+{주인공} looked up at the sky.
+“Don’t worry. Let’s find it together!”
+The baby bunny said yes.`,
+        /* p5 */ `%HELPER% came over.
+Red pieces were on the ground.
+%HELPER% looked at the pieces.
+“They’re all pointing this way.”
+“Then let’s follow them!”`,
+        /* p6 */ `{주인공} went up the hill with %HELPER%.
+Hop, hop, hop, the baby bunny followed too.
+They went up a little and saw a red piece.
+“Look here!”
+{주인공} picked up the piece.
+Far away, another one caught the light.
+“There’s one over there too! Let’s go get it!”`,
+        /* p7 */ `But suddenly, whoosh!
+A cloud of dandelion fluff came by.
+“I can’t see ahead!”
+{주인공} %OBSTACLE_ACT%.
+When the cloud cleared, they saw the top.`,
+        /* p8 */ `The wind blew whoosh at the top.
+“Look over there! A red kite!”
+{주인공} %MID_ACT%.
+Then the kite flew whoosh to the thorn bush.
+“Oh no! Don’t go!”`,
+        /* p9 */ `Whoosh! The wind blew even harder.
+The red kite got stuck in the thorn bush.
+The kite string wrapped around the thorns.
+{주인공}'s heart went thump, thump.
+“Are you scared?”
+“Yeah... but we have to save it.”`,
+        /* p10 */ `{주인공} and %HELPER% stood in front of the thorn bush.
+“Slow, slow, let’s save the kite.”
+%SOL1_ACT%
+Plop!
+The kite fluttered down.`,
+        /* p11 */ `But the red tail was still stuck.
+“We have to get the tail too!”
+%HELPER% lifted a little branch.
+Whoosh, the tail came down.
+“Oh no! It’s torn!”
+The three tied the tail tight with grass.`,
+        /* p12 */ `“We did it!”
+{주인공} %CELEBRATE_ACT%.
+The baby bunny hugged the red kite tight.
+“Thank you! I can fly it again!”
+The red tail wiggled and danced.`,
+        /* p13 */ `The baby bunny held the kite string tight.
+“I won’t let go this time!”
+One step, two steps, the bunny ran.
+Whoosh! The wind blew.
+The red kite flew high, high in the sky.`,
+        /* p14 */ `On the way back, {주인공} said,
+“I’m glad we followed the red pieces.”
+%HELPER% smiled.
+“That’s how we found the kite.”
+{주인공} smiled big too.`,
+        /* p15 */ `The baby bunny waved from the bottom of the hill.
+“Come play again!”
+“Okay! Next time, let’s fly the kite together!”
+The red kite twirled in the sky.
+{주인공} waved and headed home.`,
+      ],
     ],
     3: [
-      null, // adventure s3A — 미번역
-      null, // adventure s3B — 미번역
+      [ // adventure s3A — 깜깜 동굴
+        /* p1 */ `The wind went whoosh at the mouth of the dark cave.
+{주인공} took a step inside.
+“Wow! It’s really deep in here!”
+A drop of water went plop.
+Plop. Plop.
+The cave said hello with tiny sounds.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+“Yoo-hoo!”
+“Yoo-hoo-hoo!”
+The sound danced around and came back.
+“Try to catch my voice!”
+{주인공} got excited and shouted again.`,
+        /* p3 */ `Just then, a bright light came from the wall!
+{주인공} %APPROACH_ACT%.
+There was a picture of a crystal room on the wall.
+“It’s a crystal room!”
+At the end of the picture, there was a tiny light.
+“What’s that?”`,
+        /* p4 */ `{주인공} shined their light on the picture.
+Little marks started to show up.
+{주인공} pressed one.
+Press!
+Nothing happened.
+“Huh? Why won’t it turn on?”`,
+        /* p5 */ `{주인공} looked inside the cave.
+“I’m going to find the crystal room!”
+%HELPER% came over. Tap, tap.
+“In deep places, you must listen well.”
+{주인공} listened hard.
+“Does the sound show the way?”
+“Yep. Let’s find the crystal room together!”`,
+        /* p6 */ `They went deeper into the cave.
+Pebbles rolled around. Clatter, clatter.
+“Whoa! It’s slippery!”
+{주인공} moved their feet carefully.
+One step, then another step.
+They finally got past the pebbles.`,
+        /* p7 */ `Oh no, the path broke into two ways!
+“Which way should we go?”
+“The big path has a long, long answer.”
+{주인공} %OBSTACLE_ACT%.
+An answer came back from the left.
+“The left must be deeper! Let’s go that way!”`,
+        /* p8 */ `{주인공} ran down the left path with %HELPER%.
+At the end of the dark path, a big room appeared.
+“We found it! The crystal room!”
+{주인공} %MID_ACT%.
+Then they shone the light.
+“Knock, knock, open up, door!”
+But the door didn’t open.`,
+        /* p9 */ `Whoosh!
+A strong wind blew.
+The light went out.
+“Oh no! It’s so dark!”
+They couldn’t see anything.
+Only the wind went Wooo~.
+{주인공} stood close to %HELPER%.`,
+        /* p10 */ `“Let’s follow the sound,” said {주인공}.
+{주인공} listened hard.
+Drip. Drip.
+“It’s water drops!”
+%SOL1_ACT%
+They reached the wall where the sound came from.
+A tiny light showed on the wall.`,
+        /* p11 */ `%HELPER% stopped right in their tracks.
+“Look, it’s shining!”
+{주인공} pressed the light mark.
+“One, two, three, light up bright!”
+Flash!
+The crystal room lit up bright.`,
+        /* p12 */ `“We did it!”
+{주인공} %CELEBRATE_ACT%.
+“Yahoo!”
+The sound ran to the end of the cave.
+The crystals filled the room with light.`,
+        /* p13 */ `They went back to the mouth of the cave.
+Drip. Drip.
+The first water drop sound came back.
+{주인공} looked back.
+“It was so dark at first. I was afraid...”
+This time, they smiled.
+“Now I’m not afraid of the cave sounds at all!”`,
+        /* p14 */ `On the way back, {주인공} said,
+“The cave’s answers showed us the way.”
+“And the water drops did too!”
+{주인공} smiled at %HELPER%.
+“We found it because we listened well.”`,
+        /* p15 */ `Stars came out above the cave.
+{주인공} waved to the cave.
+“Crystal room, we’ll come again!”
+“We’ll come again…”
+A small voice followed from far away.
+{주인공} went home with %HELPER%.`,
+      ],
+      [ // adventure s3B — 깜깜 동굴
+        /* p1 */ `It’s the mouth of a dark, dark cave.
+{주인공} stood on their tiptoes.
+“It’s really deep inside!”
+Drip. Drip.
+Water drops rang in the cave.`,
+        /* p2 */ `{주인공} %PLAY_ACT%.
+“Yoo-hoo!”
+“Yoo-hoo, yoo-hoo!”
+The sound danced around and came back.
+“Is my voice following me?”
+{주인공} giggled.`,
+        /* p3 */ `Then a blue light appeared inside the cave.
+{주인공} opened their eyes wide.
+“Huh? What’s that?”
+As they watched, the blue light came again.
+{주인공} %APPROACH_ACT%.`,
+        /* p4 */ `Then sniffle, sniffle, a tiny cry was heard.
+“My blue stone rolled away...”
+They followed the sound and found a baby bunny curled up.
+{주인공} pointed to where the blue light was.
+“Is that your blue stone?”
+The baby bunny said yes.`,
+        /* p5 */ `{주인공} got down low next to the baby bunny.
+“I’ll find it for you!”
+Then %HELPER% came to the mouth of the cave.
+“The deeper you go, the more you need to listen.”
+“Come with us!”
+{주인공} shouted.`,
+        /* p6 */ `The three of them held a lantern and went into the cave.
+Pebbles rolled under their feet.
+“Step on just the flat stones!”
+Tap, tap, tap. They made it across the pebbly ground.`,
+        /* p7 */ `Oh no, the path broke into two ways!
+“Which way is the blue stone?”
+“The big path has the long, long answer.”
+{주인공} %OBSTACLE_ACT%.
+From one side, the answer came back long and slow.
+“This way!”
+The three of them went toward the long answer.`,
+        /* p8 */ `They walked a little, and the path got wider.
+{주인공} %MID_ACT%.
+“Where could the blue stone be?”
+A small blue light showed by the water.
+“I think it’s over there!”`,
+        /* p9 */ `Just then, whoosh!
+The lantern went out.
+The three of them were afraid in the dark cave.
+“Are you scared?”
+“A little...”
+%HELPER% whispered.
+“Stay close. Let’s listen.”`,
+        /* p10 */ `{주인공} and %HELPER% got down low by the puddle.
+“Listen close, let’s hear the water.”
+Drip, drip. There! A blue light between the drops!
+“There it is!”
+%SOL1_ACT%
+“Phew! All safe!”`,
+        /* p11 */ `They put both hands around the blue stone.
+They wiped the cold water off with their sleeve.
+The blue stone was so bright!
+“My blue stone! I found it again!”
+The little bunny smiled wide.`,
+        /* p12 */ `“We did it!”
+{주인공} %CELEBRATE_ACT%.
+%HELPER% danced around with them.
+The little bunny twirled its ears.
+“Thank you for finding it!”
+The blue stone was bright as a star.`,
+        /* p13 */ `It’s time to head outside.
+Drip, drop, the water drops said hello.
+{주인공} smiled and said,
+“At first, I thought it was just water drops.”
+“They showed us the way in the dark.”
+From deep inside, a little voice said, “Yay!”`,
+        /* p14 */ `{주인공} thought about everything today.
+They picked flat stones in the rocky field.
+They listened to echoes at the fork in the road.
+“Even when we were afraid, we found a way.”
+“We found it together.”
+The three of them smiled proudly.`,
+        /* p15 */ `Outside the cave, stars came out in the night sky.
+The baby rabbit hugged the blue stone tight and waved.
+“Come play again next time!”
+{주인공} smiled brightly and waved back.
+“Goodbye, blue stone.”`,
+      ],
     ],
   },
   family: {

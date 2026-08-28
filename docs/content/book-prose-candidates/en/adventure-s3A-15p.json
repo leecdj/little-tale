@@ -1,0 +1,24 @@
+{
+  "theme": "adventure",
+  "background": "깜깜 동굴",
+  "branch": 0,
+  "label": "adventure s3A",
+  "pages": [
+    "The wind went whoosh at the mouth of the dark cave.\n{주인공} took a step inside.\n“Wow! It’s really deep in here!”\nA drop of water went plop.\nPlop. Plop.\nThe cave said hello with tiny sounds.",
+    "{주인공} %PLAY_ACT%.\n“Yoo-hoo!”\n“Yoo-hoo-hoo!”\nThe sound danced around and came back.\n“Try to catch my voice!”\n{주인공} got excited and shouted again.",
+    "Just then, a bright light came from the wall!\n{주인공} %APPROACH_ACT%.\nThere was a picture of a crystal room on the wall.\n“It’s a crystal room!”\nAt the end of the picture, there was a tiny light.\n“What’s that?”",
+    "{주인공} shined their light on the picture.\nLittle marks started to show up.\n{주인공} pressed one.\nPress!\nNothing happened.\n“Huh? Why won’t it turn on?”",
+    "{주인공} looked inside the cave.\n“I’m going to find the crystal room!”\n%HELPER% came over. Tap, tap.\n“In deep places, you must listen well.”\n{주인공} listened hard.\n“Does the sound show the way?”\n“Yep. Let’s find the crystal room together!”",
+    "They went deeper into the cave.\nPebbles rolled around. Clatter, clatter.\n“Whoa! It’s slippery!”\n{주인공} moved their feet carefully.\nOne step, then another step.\nThey finally got past the pebbles.",
+    "Oh no, the path broke into two ways!\n“Which way should we go?”\n“The big path has a long, long answer.”\n{주인공} %OBSTACLE_ACT%.\nAn answer came back from the left.\n“The left must be deeper! Let’s go that way!”",
+    "{주인공} ran down the left path with %HELPER%.\nAt the end of the dark path, a big room appeared.\n“We found it! The crystal room!”\n{주인공} %MID_ACT%.\nThen they shone the light.\n“Knock, knock, open up, door!”\nBut the door didn’t open.",
+    "Whoosh!\nA strong wind blew.\nThe light went out.\n“Oh no! It’s so dark!”\nThey couldn’t see anything.\nOnly the wind went Wooo~.\n{주인공} stood close to %HELPER%.",
+    "“Let’s follow the sound,” said {주인공}.\n{주인공} listened hard.\nDrip. Drip.\n“It’s water drops!”\n%SOL1_ACT%\nThey reached the wall where the sound came from.\nA tiny light showed on the wall.",
+    "%HELPER% stopped right in their tracks.\n“Look, it’s shining!”\n{주인공} pressed the light mark.\n“One, two, three, light up bright!”\nFlash!\nThe crystal room lit up bright.",
+    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n“Yahoo!”\nThe sound ran to the end of the cave.\nThe crystals filled the room with light.",
+    "They went back to the mouth of the cave.\nDrip. Drip.\nThe first water drop sound came back.\n{주인공} looked back.\n“It was so dark at first. I was afraid...”\nThis time, they smiled.\n“Now I’m not afraid of the cave sounds at all!”",
+    "On the way back, {주인공} said,\n“The cave’s answers showed us the way.”\n“And the water drops did too!”\n{주인공} smiled at %HELPER%.\n“We found it because we listened well.”",
+    "Stars came out above the cave.\n{주인공} waved to the cave.\n“Crystal room, we’ll come again!”\n“We’ll come again…”\nA small voice followed from far away.\n{주인공} went home with %HELPER%."
+  ],
+  "language": "en"
+}

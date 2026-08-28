@@ -1,0 +1,24 @@
+{
+  "theme": "adventure",
+  "background": "숲속 산책길",
+  "branch": 1,
+  "label": "adventure s0B",
+  "pages": [
+    "Soft leaves covered the path.\n{주인공} walked into the forest path.\n“The air smells sweet!”\nCrunch! The path sounded like cookies.\nThe sunshine danced and smiled.",
+    "{주인공} picked up leaves with both hands.\n“I’m the leaf queen!”\n{주인공} %PLAY_ACT%.\nCrunch, crunch!\n“Leaf snow is falling everywhere!”",
+    "“Hey! The bushes are shaking!”\nThen a little whimper came from the bushes.\n{주인공} %APPROACH_ACT%.\nA baby rabbit was huddled in the bushes.",
+    "The baby rabbit sniffled.\n“I lost my home...”\nThere were tiny footprints on the wet dirt path.\n“Let’s follow the footprints!”\nBut the footprints stopped at a puddle.",
+    "{주인공} squeezed their fists tight.\n“I’ll find your home, little rabbit!”\nThen %HELPER% came over.\n“There are footprints on that dirt too.”\n“Great, let’s all go that way!”",
+    "The three of them followed the footprints.\n{주인공} asked the rabbit,\n“What does your roof look like?”\n“It’s a green clover roof!”",
+    "The footprints went to a path full of leaves.\nAs {주인공} took a step,\nPoof! Their foot slipped under the leaves.\n“Oh no, the leaves ate my foot up!”\n{주인공} %OBSTACLE_ACT%.\nThe three of them followed the footprints again.",
+    "They followed the footprints again.\nThen, from far away, Rumble!\n“Let’s go before it rains!”\n{주인공} %MID_ACT%.\nThen they saw a carrot-shaped clock by the road.\n“I dropped it! It’s our house clock!”\nThey were getting closer to the rabbit’s house.",
+    "Raindrops started to fall one by one.\nPlop, plop.\nSuddenly, the rain poured down hard.\nThe stream swelled up and blocked the path.\n“Brrr.” The baby rabbit was cold and afraid.\n“Are you scared?”\n“A little...”\n“It’s okay. We’re together!”",
+    "{주인공} looked at %HELPER%.\n“Let’s find a way!”\n%SOL1_ACT%\n“Phew! Everyone’s safe!”",
+    "Footprints showed on the dirt across the way.\n{주인공} showed the way with %HELPER%.\nFinally, they saw the green clover roof.\n“It’s the baby bunny’s house!”\nThe bunny opened the door and shouted.\n“Mom! I’m back!”",
+    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe bunny family hugged the baby bunny tight.\nThe bunny mom gave a flower ring.\n“Thank you for finding our baby bunny.”",
+    "The baby bunny stood at the clover house door.\nTheir little hand waved goodbye.\n“Goodbye, {주인공}!”\n%HELPER% waved too.\nThe bunny who was crying this morning\nwas now smiling bright.",
+    "The way home was quiet.\n{주인공} thought about today.\nTheir foot slipped under the leaves,\nand the stream blocked the path.\n“Thanks for helping find the bunny’s house.”\n“I liked being together too.”",
+    "The flower ring was bright on their finger.\nSwish, swish went the leaf path, just a little.\n“What footprints will wait for us tomorrow?”\n{주인공} closed their eyes slowly.\n“Goodnight!”"
+  ],
+  "language": "en"
+}
