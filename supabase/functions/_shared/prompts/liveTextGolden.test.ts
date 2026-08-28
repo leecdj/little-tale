@@ -44,7 +44,8 @@ test("골든: 챗 턴(adventure/seed1/q3) = 2026-08-13 프로덕션 응답", () 
     "우리가 파란색이야 하니까, 이야기가 한 걸음 나아갔어!",
     "\"우리 집은 무지개 폭포 옆인데 길을 잃었어…\" 토끼가 훌쩍였어.",
   ]);
-  assert.equal(turn.questionBubble, "지우야, 어떤 모험을 떠날까?");
+  // [T6 적용 2026-08-28] 골든 갱신: Q3 호명 제거("지우야," → "우리"). 의도된 변경 — 이름은 Q1만.
+  assert.equal(turn.questionBubble, "우리 어떤 모험을 떠날까?");
   assert.deepEqual(
     turn.choices.map((c) => c.id),
     ["adventure.goal.1", "adventure.goal.2"],

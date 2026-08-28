@@ -233,7 +233,7 @@ export type SeedEpisode = {
   };
   /** Q7 큰 위기(단일) — challengeSets 인덱스 분기별 [A, B]. 그 세트의 2솔루션 = 동료A활약/동료B활약. */
   crisisSingle?: [number, number];
-  goalQuestion: string;                // Q3 질문 전체 ({이름:호격} 토큰 허용)
+  goalQuestion: string;                // Q3 질문 전체 (이름 토큰 금지 — 호명은 Q1만, T6 적용 2026-08-28)
   goalResults: [string, string];       // Q4 버블1 (선택한 도움 방식의 결과 — 상황 문맥 포함)
   glimpses: [string, string];          // Q6 버블2 (v2: 복선 — 전진 후 다음 위기 예고)
   /** Q6 질문·카드 — 이야기 소유 (여정 없는 이야기에 "어디로 가 볼까" 금지). 없으면 advance 풀 폴백. */
@@ -287,7 +287,7 @@ export type SeedEpisode = {
   echoChat?: [string?, string?];       // Q9 버블2 챗 버전
   farewells: [string, string];         // Q10 되짚기 버블
   // ── [북 연동 spec 2026-07-08 §①] 완주 후 산출물 — 에피소드(시드×A/B branch) 소유 ──
-  /** 완주 요약 — Dialog 팝업 본문. 4문장 (길이 계약은 titleRules.checkSummary가 원본), 선택 종속 내용(조력자·해결 방식) 금지. {이름}·{주인공} 토큰 허용.
+  /** 완주 요약 — Dialog 팝업 본문. 4문장 (길이 계약은 titleRules.checkSummary가 원본), 선택 종속 내용(조력자·해결 방식) 금지. {주인공} 토큰만 허용 — **{이름}는 Q1 인사 전용**(ADR-0043, titleRules.checkSummary도 금지).
    *
    *  ⚠️ **책 산문(`docs/content/book-prose-candidates/*-15p.json`)과 한 쌍이다.**
    *  산문을 재저작하면 여기도 같이 고쳐야 한다 — 2026-08-05에 20p→15p 재저작이 산문만 갈아타서
@@ -372,7 +372,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 지금 막 신나는 숲속 탐험을 떠나려던 참이야! 너랑 같이 가면 백배 더 신날 텐데!",
       question: "나랑 같이 가 줄래? 우리 어떻게 출발할까?",
     },
-  inviteChat: "막 신나는 탐험을 떠나려던 참이야! {이름:이도} 같이 가면 백배 더 신날 거야!",
+  inviteChat: "막 신나는 탐험을 떠나려던 참이야! 너도 같이 가면 백배 더 신날 거야!",
     playActions: [
       { id: "adventure.play.0", label: "신발 끈", qFrag: "신발 끈을 꽉 묶고 출발할까", display: "🥾 신발 끈 꽉 묶고 출발!", value: "신발 끈을 꽉 묶고 출발하기",
         bookFrag: "신발 끈을 꽉 묶고 씩씩하게 걸었어요",
@@ -400,7 +400,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "괜찮니~? 물으니까 아기 토끼가 빼꼼 고개를 내밀었어!" } ],
         situation: "\"집을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 빛나는 게 점점 더 커져! 보물인가 봐!",
         situationChat: "\"집 가는 길을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 끝엔 무언가 반짝여. 보물인가 봐!",
-        goalQuestion: "{이름:호격}, 어떤 모험을 떠날까?",
+        goalQuestion: "우리 어떤 모험을 떠날까?",
         crisisPick: [[0, 2], [0, 2]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [4, 5], // v2 Q7 단일 위기: A=곰 낮잠(cs4) / B=소나기 개울(cs5)
         goalResults: [
@@ -497,7 +497,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "이쪽이야~! 하고 외치자 나뭇잎 배가 물가로 천천히 다가왔어." } ],
         situation: "\"우리 집은 무지개 폭포 옆인데 길을 잃었어. 거기 무지개 구슬도 숨어 있어!\" 토끼가 훌쩍이며 말했어.",
         situationChat: "\"우리 집은 무지개 폭포 옆인데 길을 잃었어…\" 토끼가 훌쩍였어.",
-        goalQuestion: "{이름:호격}, 어떤 모험을 떠날까?",
+        goalQuestion: "우리 어떤 모험을 떠날까?",
         crisisPick: [[0, 3], [0, 3]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [7, 6], // bi0=안개(cs7) / bi1=미끌 바위(cs6)
         goalResults: [
@@ -596,7 +596,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "지도 조각을 손에 꼭 쥐고 토끼에게 달려갔어!" } ],
         situation: "토끼가 훌쩍훌쩍 울어. \"바람이 내 연을 데려갔어…\" 빨간 연이 저 멀리 멀어지고 있어. 손에 쥔 지도 조각도 나머지가 바람에 날아가는 중이야!",
         situationChat: "어? 토끼가 \"바람이 내 연을 데려갔어…\"라며 하늘을 가리키며 훌쩍여.",
-        goalQuestion: "{이름:호격}, 어떤 모험을 떠날까?",
+        goalQuestion: "우리 어떤 모험을 떠날까?",
         crisisPick: [[0, 2], [0, 2]], // [옛 폴백] 미사용
         crisisSingle: [8, 9], // bi0=까치 둥지(cs8) / bi1=가시나무 연줄(cs9)
         goalResults: [
@@ -694,7 +694,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "누구니~? 물으니 바위 뒤에서 아기 토끼가 빼꼼 나왔어!" } ],
         situation: "토끼가 \"내 반짝돌이 데굴데굴 굴러가 버렸어…\" 하고 울먹여. 그런데 동굴 벽에는 반짝반짝 빛나는 수정 방 그림이 있어!",
         situationChat: "\"내 반짝돌이 동굴 안에 굴러가 버렸어…\" 토끼가 울먹여. 동굴 벽에는 수정 방 그림이 있어!",
-        goalQuestion: "{이름:호격}, 어떤 모험을 떠날까?",
+        goalQuestion: "우리 어떤 모험을 떠날까?",
         crisisPick: [[0, 2], [0, 2]], // [옛 폴백] 미사용
         crisisSingle: [10, 11], // bi0=랜턴 꺼짐(cs10) / bi1=깊은 웅덩이(cs11)
         goalResults: [
@@ -1035,7 +1035,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "adventure.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      celebrateLead: "우아! 우리가 해냈어! {이름} 너 덕분이야! 어떻게 기뻐할까?",
+      celebrateLead: "우아! 우리가 해냈어! 네 덕분이야! 어떻게 기뻐할까?",
       restLead: "아직도 가슴이 콩닥콩닥해! 우리 잠깐 숨 고르자…",
       restTail: "어떻게 쉬어 갈까?",
       farewellQuestion: "아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
@@ -1055,10 +1055,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "우리가 마지막 조각을 딱 맞추니까 지도가 반짝! 완성됐어!",
     ],
     farewellByGoal: [
-      "오늘 정말 고마워, {이름}. 네 덕분에 보물을 찾았어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 아기 토끼가 집에 갔어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 무지개 폭포를 찾았어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 지도가 완성됐어.",
+      "오늘 정말 고마워. 네 덕분에 보물을 찾았어.",
+      "오늘 정말 고마워. 네 덕분에 아기 토끼가 집에 갔어.",
+      "오늘 정말 고마워. 네 덕분에 무지개 폭포를 찾았어.",
+      "오늘 정말 고마워. 네 덕분에 지도가 완성됐어.",
     ],
   },
   magic: {
@@ -1074,7 +1074,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 지금 막 신나는 마법 모험을 떠나려던 참이야! 너랑 같이 가면 백배 더 신날 텐데!",
       question: "나랑 같이 가 줄래? 출발을 어떻게 할까?",
     },
-  inviteChat: "방금 막 신나는 마법 모험을 떠나려 했어! {이름:이도} 함께 가면 백배 더 즐거울 거야!",
+  inviteChat: "방금 막 신나는 마법 모험을 떠나려 했어! 너도 함께 가면 백배 더 즐거울 거야!",
     playActions: [
       { id: "magic.play.0", bookFrag: "셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요", label: "점프 출발", qFrag: "셋 둘 하나 점프로 출발할까", display: "🚀 셋, 둘, 하나! 점프 출발!", value: "셋 둘 하나 점프로 출발하기",
         result: "셋, 둘, 하나 폴짝! 하늘로 솟구치듯 뛰었어!" },
@@ -1098,7 +1098,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "괜찮니~? 물으니 버섯 뒤에서 꼬마 요정이 고개를 빼꼼 꺼냈어!" } ],
         situation: "\"아기 별이 하늘에서 떨어졌는데… 다시 못 올려 줬어.\" 요정이 훌쩍훌쩍 울며 말했어.",
         situationChat: "\"아기 별이 하늘에서 떨어졌는데… 다시 못 올려 줬어.\" 요정이 훌쩍였어.",
-        goalQuestion: "{이름:호격}, 어떤 마법 모험을 떠날까?",
+        goalQuestion: "우리 어떤 마법 모험을 떠날까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [4, 5], // v2 Q7 단일 위기: A=하늘 너무 높음(cs4) / B=요정 엉엉 울음(cs5)
         goalResults: [
@@ -1190,7 +1190,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "왜 울어~? 물으니 요정이 눈물을 닦았어. 눈물 방울이 반짝반짝 빛났어." } ],
         situation: "\"소원 꽃이 쿨쿨 자서… 내 소원을 못 빌어.\" 요정이 훌쩍였어. 창문 앞 소원 꽃은 아직 새근새근 잠들어 있어.",
         situationChat: "\"소원 꽃이 잠들어서… 내 소원을 못 빌어.\" 요정이 눈물을 훔치며 말했어.",
-        goalQuestion: "{이름:호격}, 어떤 마법 모험을 떠날까?",
+        goalQuestion: "우리 어떤 마법 모험을 떠날까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용
         crisisSingle: [6, 7], // bi0=딸꾹질 반짝가루(cs6) / bi1=먹구름(cs7)
         goalResults: [
@@ -1288,7 +1288,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "가만히 귀 기울이니… 커다란 문 뒤에서 '쿵' 소리가 더 크게 들려!" } ],
         situation: "연잎 위 소원 꽃은 새근새근 잠들었고, 이끼 낀 커다란 문 뒤에선 쿵쿵 누가 두드려!",
         situationChat: "소원 꽃이 새근새근 자고 있는 것 같아. 어, 그런데 커다란 문 뒤에서 쿵쿵 누가 계속 두드려!",
-        goalQuestion: "{이름:호격}, 어떤 마법 모험을 떠날까?",
+        goalQuestion: "우리 어떤 마법 모험을 떠날까?",
         crisisPick: [[2, 3], [2, 3]], // [옛 폴백] 미사용
         crisisSingle: [8, 9], // bi0=연못 한가운데(cs8) / bi1=이끼 낀 자물쇠(cs9)
         goalResults: [
@@ -1385,7 +1385,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "꼭대기를 올려다보니 아기 별이 울고 있는 것 같아!" } ],
         situation: "꼭대기 아기 별이 훌쩍훌쩍 울며 말했어. \"빛이 꺼져서… 성문도 안 열려.\" 별과 문이 이어져 있나 봐!",
         situationChat: "그때 \"빛이 꺼져서… 성문이 안 열려.\" 불 꺼진 아기 별이 훌쩍였어. 어떻게 도와주지?",
-        goalQuestion: "{이름:호격}, 어떤 마법 모험을 떠날까?",
+        goalQuestion: "우리 어떤 마법 모험을 떠날까?",
         crisisPick: [[3, 0], [3, 0]], // [옛 폴백] 미사용
         crisisSingle: [10, 11], // bi0=배고픈 젤리곰(cs10) / bi1=미끄러운 사탕 벽(cs11)
         goalResults: [
@@ -1711,7 +1711,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "우리가 손을 대니까 철컥! 커다란 문이 스르르 열렸어!",
     ],
     frames: {
-      celebrateLead: "우리가 해냈어, 진짜 마법처럼! {이름} 너 덕분이야! 우리 어떻게 기뻐할까?",
+      celebrateLead: "우리가 해냈어, 진짜 마법처럼! 네 덕분이야! 우리 어떻게 기뻐할까?",
       restLead: "손끝이 아직 찌릿찌릿해! 우리 잠깐 쉬어 가자…",
       restTail: "뭐 하면서 쉬면 좋을까?",
       farewellQuestion: "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
@@ -1719,10 +1719,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     farewellSignal: "어느새 달님이 방긋 떠올랐어. 별들이 졸린 듯 깜빡깜빡… 이제 집에 갈 시간인가 봐.",
     farewellSignalChat: "어느새 달님이 방긋 떠올랐어… 집에 갈 시간인가 봐.",
     farewellByGoal: [
-      "저기 봐, 네가 켜 준 아기 별이 반짝반짝 인사해. 정말 고마워, {이름}!",
-      "저기 봐, 요정이 아직도 방글방글 웃고 있어. {이름} 덕분이야. 정말 고마워!",
-      "활짝 핀 소원 꽃이 우리한테 손을 흔들어. {이름}, 네가 깨워 준 꽃이야. 고마워!",
-      "열린 문틈으로 반짝이는 빛이 계속 흘러나와. {이름}, 네가 열어 준 문이야. 고마워!",
+      "저기 봐, 네가 켜 준 아기 별이 반짝반짝 인사해. 정말 고마워!",
+      "저기 봐, 요정이 아직도 방글방글 웃고 있어. 네 덕분이야. 정말 고마워!",
+      "활짝 핀 소원 꽃이 우리한테 손을 흔들어. 네가 깨워 준 꽃이야. 고마워!",
+      "열린 문틈으로 반짝이는 빛이 계속 흘러나와. 네가 열어 준 문이야. 고마워!",
     ],
   },
   // [완전저작 2026-07-07] family = 두 번째 저작 테마. 레지스터: 포근+장난 (집 안의 아늑한 소동 — "모험" 금지).
@@ -1740,7 +1740,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 지금 막 집에서 재미있는 놀이를 시작하려던 참이야! 너랑 같이 하면 백배 더 재밌을 텐데!",
       question: "나랑 같이 놀아 줄래? 어떻게 시작할까?",
     },
-  inviteChat: "오늘은 신나는 놀이를 할 거야! {이름:이도} 같이 하면 정말 재밌겠지!",
+  inviteChat: "오늘은 신나는 놀이를 할 거야! 너도 같이 하면 정말 재밌겠지!",
     playActions: [
       { id: "family.play.0", bookFrag: "손뼉을 짝짝 마주치며 신나게 놀았어요", label: "손뼉 짝짝", qFrag: "손뼉을 짝짝 치며 시작할까", display: "👏 손뼉 짝짝! 치고 시작!", value: "손뼉을 짝짝 치며 시작하기",
         result: "짝짝 손뼉 치며 놀이 시작! 손뼉 소리가 울려 퍼졌어." },
@@ -1764,7 +1764,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "달력을 자세히 보니… 오늘 우리 강아지 생일이야! 스티커가 반짝였어." } ],
         situation: "\"댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어. 소파 밑엔 곰인형이 꽉 끼었고, 마침 오늘은 강아지 댕댕이 생일이야!",
         situationChat: "\"강아지 생일인데 곰인형이 끼어버렸네!\" 엄마가 조용히 말했어.", // 첫 등장 종 설명(P13)
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [4, 5], // v2 Q7 단일 위기: A=풍선 날아감(cs4) / B=곰인형 소파 다리 낌(cs5)
         goalResults: [
@@ -1855,7 +1855,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "선반 위 쿠키 틀을 가만히 들여다보았어요",
             result: "쿠키 틀을 자세히 보니… 반짝반짝 별 모양이야!" } ],
         situation: "호랑이 인형이 떨어질 것만 같아! 도와줘야 할까, 아니면 맛있는 쿠키를 만들어야 할까?",
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [6, 7], // v2 Q7 단일 위기: bi0=오븐 타이머 실종(cs6) / bi1=떨어지는 호랑이 인형(cs7)
         goalResults: [
@@ -1956,7 +1956,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "할머니가 간식을 들고 있는데, 조금 무거워 보여!" } ],
         situation: "\"옆집에 간식 좀 갖다드릴래?\" 할머니가 웃으며 물으셨어. 그런데 잎사귀 위 무당벌레도 도움이 필요해!",
         situationChat: "무당벌레도, 할머니도 도움이 필요한 것 같아!",
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [8, 9], // v2 Q7 단일 위기: bi0=개미 떼(cs8) / bi1=옆집 개 바둑이(cs9)
         goalResults: [
@@ -2060,7 +2060,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "창밖을 올려다보니, 가장 밝은 별이 반짝이며 우리를 보고 있어!" } ],
         situation: "\"별님에게 소원 빌어 볼까?\" 할머니가 속삭이셨어. 그런데 베개 밑 별 조각도 뭔가 말하고 싶은 표정이야!",
         situationChat: "별 조각에는 비밀이 숨겨져 있는 것 같아. 할머니는 \"창밖 별님에게 소원을 빌어 볼까?\" 하고 살며시 속삭이셨어.", // 위치 한정어 유지(P10)
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [10, 11], // v2 Q7 단일 위기: bi0=구름이 별을 가림(cs10) / bi1=글씨가 흐릿·졸음(cs11)
         goalResults: [
@@ -2402,7 +2402,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "family.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      celebrateLead: "우리가 해냈어! {이름} 너 덕분이야! 우리 어떻게 기뻐할까?",
+      celebrateLead: "우리가 해냈어! 네 덕분이야! 우리 어떻게 기뻐할까?",
       restLead: "마음이 몽글몽글 따뜻해! 우리 잠깐 쉬어 가자…",
       restTail: "우리 뭐 하고 쉴까?",
       farewellQuestion: "아쉽다! 마지막으로 우리 뭐 하고 인사할까?",
@@ -2422,10 +2422,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "우리가 간식 쟁반을 살며시 내미니까 냠냠! 세상에서 제일 맛있대!",
     ],
     farewellByGoal: [
-      "오늘 정말 고마워, {이름}. 네 덕분에 온 가족이 활짝 웃었어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 곰인형이 집에 돌아왔어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 호랑이 인형이 구해졌어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 간식 배달 대성공이야.",
+      "오늘 정말 고마워. 네 덕분에 온 가족이 활짝 웃었어.",
+      "오늘 정말 고마워. 네 덕분에 곰인형이 집에 돌아왔어.",
+      "오늘 정말 고마워. 네 덕분에 호랑이 인형이 구해졌어.",
+      "오늘 정말 고마워. 네 덕분에 간식 배달 대성공이야.",
     ],
   },
   // [완전저작 2026-07-07] friendship = 네 번째 저작 테마. 레지스터: 공감+포근 (마음 돌봄 — 비명 대신 안타까움).
@@ -2444,7 +2444,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 지금 막 밖에서 신나게 놀려던 참이야! 너랑 같이 놀면 백배 더 재밌을 텐데!",
       question: "우리 뭐부터 하면 좋을까?",
     },
-  inviteChat: "막 밖에서 신나게 놀 준비 중이었어! {이름:이도} 같이 하면 재미난 일이 벌어질꺼야!",
+  inviteChat: "막 밖에서 신나게 놀 준비 중이었어! 너도 같이 하면 재미난 일이 벌어질꺼야!",
     playActions: [
       { id: "friendship.play.0", bookFrag: "하나, 둘, 셋 구호를 외치며 신나게 놀았어요", label: "손잡고 출발", qFrag: "손잡고 하나 둘 셋 시작할까", display: "🤝 손잡고 하나, 둘, 셋!", value: "손잡고 하나 둘 셋 시작하기",
         result: "하나, 둘, 셋! 손잡고 출발!" },
@@ -2470,7 +2470,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "그네가 텅 빈 채 끼익끼익 흔들려. 그런데 옆에서 친구가 모래성을 쌓다 말고 훌쩍훌쩍 울고 있어!" } ],
         situation: "\"다들 나랑 안 놀아 줘…\" 친구가 작게 말했어. 저만치 그네는 텅 빈 채 끼익끼익 흔들려.",
         situationChat: "\"다들 나랑 안 놀아 줘…\" 친구가 작은 목소리로 말했어.",
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [5, 4], // v2 Q7 단일 위기: bi0=정글짐 미끄러짐(cs5) / bi1=더 시무룩→속마음(cs4)
         goalResults: [
@@ -2563,7 +2563,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "주변을 둘러보니 조개껍데기가 떨어져 있어!" } ],
         situation: "셋이 만든 아지트인데 친구 하나가 안 보여. 저 아래 모래성도 누군가 짓다 만 것 같아!",
         situationChat: "조개껍데기를 따라가니 작은 모래성이 보여! 친구가 여기 있었던 것 같아.",
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [6, 7], // v2 Q7 단일 위기: bi0=파도가 성 덮침(cs6) / bi1=발자국 끊김·나무 위(cs7)
         goalResults: [
@@ -2665,7 +2665,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "친구에게 손을 흔들자 천천히 고개를 들었어." } ],
         situation: "\"나는 맨날 마지막이야…\" 그 친구가 고개를 숙인 채 작게 말했어. 저쪽엔 간식 바구니도 놓여 있어.",
         situationChat: "\"나만 맨날 마지막에 혼자 남아…\" 친구가 작은 목소리로 말했어.",
-        goalQuestion: "{이름:호격}, 친구를 어떻게 도와줄까?",
+        goalQuestion: "우리 친구를 어떻게 도와줄까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [8, 9], // v2 Q7 단일 위기: bi0=친구가 굳어 실망(cs8) / bi1=간식 하나 모자람(cs9)
         goalResults: [
@@ -2762,7 +2762,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         situation: "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정했어. 저쪽 빈 돗자리엔 도시락만 덩그러니 놓여 있고, 주인이 안 보여!",
         situationChat: "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정스럽게 말했어. 빈 돗자리 주인도 안 보여!",
         situationChatByExplore: ["새는 힘들어 보이고, 돗자리에는 누군가 급하게 떠난 흔적이 보여.", "저쪽 친구들은 날개를 다친 새를 걱정하고 있어!"],
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [10, 11], // v2 Q7 단일 위기: bi0=새가 굴러 도망(cs10) / bi1=이름표 날아감(cs11)
         goalResults: [
@@ -3113,7 +3113,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "friendship.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      celebrateLead: "웃음이 저절로 나와! {이름} 너 덕분이야! 기쁜 마음을 어떻게 표현할까?",
+      celebrateLead: "웃음이 저절로 나와! 네 덕분이야! 기쁜 마음을 어떻게 표현할까?",
       restLead: "자꾸자꾸 웃음이 나와! 우리 잠깐 쉬어 가자…",
       restTail: "같이 뭐 하면서 쉴까?",
       farewellQuestion: "아쉽다! 헤어지기 전에 우리 뭘 할까?"
@@ -3134,10 +3134,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "우리가 간식을 내미니까 다들 냠냠! 웃음이 활짝 피었어!",
     ],
     farewellByGoal: [
-      "오늘 정말 고마워, {이름}. 네 덕분에 새 친구가 생겼어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 친구가 다시 웃었어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 모래성이 완성됐어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 간식이 두 배로 맛있었어.",
+      "오늘 정말 고마워. 네 덕분에 새 친구가 생겼어.",
+      "오늘 정말 고마워. 네 덕분에 친구가 다시 웃었어.",
+      "오늘 정말 고마워. 네 덕분에 모래성이 완성됐어.",
+      "오늘 정말 고마워. 네 덕분에 간식이 두 배로 맛있었어.",
     ],
   },
   // [완전저작 2026-07-08] growth = 다섯 번째 저작 테마. 레지스터: 도전형 (설렘·떨림 → 연습 → 실수해도 괜찮아 → 해냄!).
@@ -3161,7 +3161,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 오늘 뭔가 새로운 걸 해내고 싶은 날이야! 너랑 같이라면 용기가 백배 날 텐데!",
       question: "나랑 같이 도전해 볼래? 우리 어떻게 시작할까?",
     },
-  inviteChat: "오늘은 뭔가 새로운 걸 해내고 싶어! {이름:이도} 같이라면 힘이 불끈 날 것 같아!",
+  inviteChat: "오늘은 뭔가 새로운 걸 해내고 싶어! 너랑 같이라면 힘이 불끈 날 것 같아!",
     playActions: [
       { id: "growth.play.0", bookFrag: "팔을 걷어붙이고 씩씩하게 시작했어요", label: "팔 걷기", qFrag: "팔을 걷어붙이고 시작할까", display: "💪 팔 걷어붙이고 시작!", value: "팔을 걷어붙이고 시작하기",
         result: "팔을 걷어붙이니까 힘이 불끈 나!" },
@@ -3185,7 +3185,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "새하얀 종이가 \"무엇을 써 볼까?\" 하고 속삭이는 것 같아!" } ],
         situation: "도서관은 쥐 죽은 듯 조용~ 두꺼운 책도, 새하얀 공책도 나를 기다려. 나 혼자 힘으로 해내는 도전이야!",
         situationChat: "재미있는 책도 있고, 새 공책도 있어! 오늘은 하나를 끝까지 해보자!",
-        goalQuestion: "{이름:호격}, 어떤 도전을 할까?",
+        goalQuestion: "우리 어떤 도전을 할까?",
         crisisPick: [[0, 1], [2, 3]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [16, 17], // v2 Q7 단일 위기: A=글씨 빽빽·지침(cs16) / B=머릿속 하얘짐(cs17)
         goalResults: [
@@ -3287,7 +3287,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         ],
         "situation": "이 작은 무대에 서면 노래도 부르고 춤도 출 수 있대. 우리도 무대 위에서 멋지게 해내고 싶어!",
         situationChat: "이 무대에 서면 노래도 춤도 할 수 있대. 나도 멋지게 해내고 싶어! 정말 흥미진진하지 않아?",
-        "goalQuestion": "{이름:호격}, 우리 무엇에 도전할까?",
+        "goalQuestion": "우리 무엇에 도전할까?",
         "crisisPick": [
           [
             4,
@@ -3414,7 +3414,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         ],
         "situation": "찰흙도 조물조물, 물감도 알록달록… 뭐든 될 수 있을 것 같아. 우리도 근사한 걸 만들어 내고 싶어!",
         situationChat: "찰흙도 재미있고 물감도 예뻐 보여! 오늘은 멋진 작품 하나를 만들어 보자!",
-        "goalQuestion": "{이름:호격}, 우리 뭐에 도전해 볼까?",
+        "goalQuestion": "우리 뭐에 도전해 볼까?",
         "crisisPick": [
           [
             8,
@@ -3542,7 +3542,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         ],
         "situation": "두발자전거를 타고 씽씽 멀리 달리는 모습을 보니까, 우리도 가슴이 두근두근… 뭔가 해내고 싶어!",
         situationChat: "씽씽 달리는 두발자전거도, 저 높은 언덕도 멋져 보여! 뭔가 해내고 싶어!", // 두 목표 셋업(P5 나열 제거 보완, judge 2026-07-16)
-        "goalQuestion": "{이름:호격}, 우리 뭐에 도전할까?",
+        "goalQuestion": "우리 뭐에 도전할까?",
         "crisisPick": [
           [
             12,
@@ -4321,7 +4321,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     farewellSignal: "어느새 해님이 집에 갈 준비를 하네. 오늘 도전은 여기까지인가 봐…",
     farewellSignalChat: "어느새 해님이 집에 갈 준비를 하네. 오늘 도전은 여기까지인가 봐…",
     frames: {
-      celebrateLead: "우리가 해냈어! 키가 쑥 자란 기분이야! {이름} 너 덕분이야! 우리 어떻게 기뻐할까?",
+      celebrateLead: "우리가 해냈어! 키가 쑥 자란 기분이야! 네 덕분이야! 우리 어떻게 기뻐할까?",
       restLead: "가슴이 콩콩, 아직 뿌듯해! 우리 잠깐 숨 고르자…",
       restTail: "어떻게 쉬면 좋을까?",
       farewellQuestion: "오늘 우리 정말 멋졌어! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
@@ -4344,14 +4344,14 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "우리가 언덕 끝까지 씽씽 달리니까 멀리멀리 도착했어요! 우리가 해냈어요!"
     ],
     farewellByGoal: [
-      "오늘 정말 고마워, {이름}. 네 덕분에 책 한 권을 끝까지 읽어냈어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 나만의 이야기를 끝까지 만들었어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 노래를 끝까지 해냈어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 춤을 끝까지 해냈어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 찰흙 인형을 완성했어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 그림을 끝까지 완성했어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 두발자전거를 씽 타게 됐어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 씽씽 멀리까지 달렸어."
+      "오늘 정말 고마워. 네 덕분에 책 한 권을 끝까지 읽어냈어.",
+      "오늘 정말 고마워. 네 덕분에 나만의 이야기를 끝까지 만들었어.",
+      "오늘 정말 고마워. 네 덕분에 노래를 끝까지 해냈어.",
+      "오늘 정말 고마워. 네 덕분에 춤을 끝까지 해냈어.",
+      "오늘 정말 고마워. 네 덕분에 찰흙 인형을 완성했어.",
+      "오늘 정말 고마워. 네 덕분에 그림을 끝까지 완성했어.",
+      "오늘 정말 고마워. 네 덕분에 두발자전거를 씽 타게 됐어.",
+      "오늘 정말 고마워. 네 덕분에 씽씽 멀리까지 달렸어."
     ],
   },
   // [완전저작 2026-07-08] nature = 여섯 번째 저작 테마. 레지스터: 감각 관찰형 (소리·냄새·촉감이 이끄는 산책, 고요한 경이).
@@ -4370,7 +4370,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 지금 막 자연 산책을 나가려던 참이야! 너랑 같이 가면 백배 더 신기할 텐데!",
       question: "나랑 같이 가 줄래? 어떻게 출발할까?",
     },
-  inviteChat: "방금 산책을 하려던 참이야! {이름:이도} 같이 가면 재미있는 일이 잔뜩 있을 거야!",
+  inviteChat: "방금 산책을 하려던 참이야! 너도 같이 가면 재미있는 일이 잔뜩 있을 거야!",
     playActions: [
       { id: "nature.play.0", bookFrag: "귀를 쫑긋 세우고 바람 소리를 들으며 놀았어요", label: "귀 쫑긋", qFrag: "귀를 쫑긋 세우고 출발할까", display: "👂 귀를 쫑긋! 세우고 출발!", value: "귀를 쫑긋 세우고 출발하기",
         result: "귀를 쫑긋! 새소리와 물소리가 와글와글 들려." },
@@ -4394,7 +4394,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "나무 위 둥지가 한쪽으로 기울어 있어! 새들이 금방이라도 집을 잃을 것 같아!" } ],
         situation: "풀숲엔 네잎클로버가 꼭꼭 숨었고, 나무 위 둥지는 아슬아슬 기울어져. 풀숲도 나무 위도 살펴볼 게 가득한 하루야!",
         situationChat: "풀숲도 나무 위도 살펴볼 게 가득해!",
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [4, 5], // v2 Q7 단일 위기: A=빽빽한 풀숲(cs4) / B=바람에 기우는 둥지(cs5)
         goalResults: [
@@ -4481,7 +4481,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "nature.explore.1.b", bookFrag: "풀숲에서 깜빡이는 빛 쪽으로 살금살금 다가갔어요", display: "✨ 깜빡이는 빛을 보자!", value: "깜빡이는 빛을 살펴보기",
             result: "풀숲에서 작은 불빛이 깜빡깜빡, 반딧불이가 숨어 있나 봐!" } ],
         situation: "잠든 소원 꽃도, 숨어 있는 반딧불이도~ 꽃밭엔 신기한 게 가득해!",
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[4, 2], [4, 2]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [6, 7], // v2 Q7 단일 위기: bi0=꽃잎 안 열림(cs6) / bi1=반딧불이 숨음(cs7)
         goalResults: [
@@ -4573,7 +4573,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "알록달록 단풍잎이 발밑에 모래처럼 쌓였어!" } ],
         situation: "발밑의 단풍잎도, 나무 구멍 속 꼬물이도~ 큰 나무 아래엔 놀거리가 가득해!",
         situationChat: "붉은 단풍잎도, 나무 구멍 속 꼬물이도~ 놀거리가 가득해! 무엇을 먼저 하지?",
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[8, 9], [8, 9]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [8, 9], // v2 Q7 단일 위기: bi0=흩어진 단풍잎(cs8) / bi1=겁먹은 아기 부엉이(cs9)
         goalResults: [
@@ -4667,7 +4667,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "nature.explore.3.b", bookFrag: "언덕 꼭대기 나무를 가만히 올려다보았어요", display: "🌳 반짝이는 나무를 보자!", value: "반짝이는 나무를 보기",
             result: "언덕 꼭대기 나무가 저 멀리서 반짝반짝 빛나! 햇살 때문에 더 빛나는 것 같아." } ],
         situation: "낙엽 더미도 궁금하고 저기 반짝이는 언덕도 가보고 싶어!",
-        goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
+        goalQuestion: "우리 어떤 미션을 할까?",
         crisisPick: [[10, 11], [10, 11]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [10, 11], // v2 Q7 단일 위기: bi0=낙엽에 파묻힌 고슴도치(cs10) / bi1=푹푹 꺼지는 낙엽 웅덩이(cs11)
         goalResults: [
@@ -5001,7 +5001,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     farewellSignal: "어느새 하늘이 주황빛으로 물들고, 새들도 집으로 돌아가네… 우리도 갈 시간인가 봐.",
     farewellSignalChat: "어느새 하늘이 주황빛이야… 우리도 갈 시간인가 봐.",
     frames: {
-      celebrateLead: "우리가 해냈어! 나뭇잎도 팔랑팔랑 춤추고 있어! {이름} 너 덕분이야! 우리 어떻게 기뻐할까?",
+      celebrateLead: "우리가 해냈어! 나뭇잎도 팔랑팔랑 춤추고 있어! 네 덕분이야! 우리 어떻게 기뻐할까?",
       restLead: "바람이 솔솔 시원해! 우리 잠깐 쉬어 가자…",
       restTail: "뭐 하면서 쉬다 갈까?",
       farewellQuestion: "오늘 산책 정말 신기했어! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
@@ -5019,10 +5019,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "마지막 잎을 꽂으니까 짠! 알록달록 단풍 왕관 완성!",
     ],
     farewellByGoal: [
-      "오늘 정말 고마워, {이름}. 네 덕분에 행운을 찾았어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 아기 새가 집에 갔어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 반딧불이와 친구가 됐어.",
-      "오늘 정말 고마워, {이름}. 네 덕분에 멋진 왕관이 생겼어.",
+      "오늘 정말 고마워. 네 덕분에 행운을 찾았어.",
+      "오늘 정말 고마워. 네 덕분에 아기 새가 집에 갔어.",
+      "오늘 정말 고마워. 네 덕분에 반딧불이와 친구가 됐어.",
+      "오늘 정말 고마워. 네 덕분에 멋진 왕관이 생겼어.",
     ],
   },
 };
@@ -5200,7 +5200,7 @@ export function climaxLineFor(theme: string, goalIndex: number): string {
 /** Q10 모험 되짚기 — 저작 farewellByGoal[gi] ?? 공통 감사문. */
 export function farewellLineFor(theme: string, goalIndex: number): string {
   return paletteV2For(theme).farewellByGoal?.[goalIndex] ??
-    "오늘 우리 모험 정말 최고였어. {이름}, 네 덕분이야. 정말 고마워!";
+    "오늘 우리 모험 정말 최고였어. 네 덕분이야. 정말 고마워!";
 }
 
 /** [Q1 초대] 테마별 초대 버블+출발 질문 — 미저작 테마는 테마 중립 폴백("모험" 단어 없음). */

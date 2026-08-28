@@ -63,23 +63,18 @@ function candidatesAfter(q: number, theme = "adventure", seed = 0): string[][] {
   });
 }
 
-test("[실측 잠금] Q2 뒤에는 후보 2개 — 다음이 Q3(이름 종속)이다", () => {
-  assert.equal(candidatesAfter(2).length, 2);
-});
-
-test("[실측 잠금] Q7 뒤에는 후보 2개 — 다음이 Q8(이름 종속)이다", () => {
-  assert.equal(candidatesAfter(7).length, 2);
-});
-
-test("[실측 잠금] 이름 무관 구간에서는 후보 0개 — 세션당 5콜을 지키는 근거", () => {
-  for (const q of [1, 3, 4, 5, 6]) {
-    assert.equal(candidatesAfter(q).length, 0, `Q${q + 1}은 이름 무관이라 씨딩이 덮는다`);
+/**
+ * [T6 적용 2026-08-28] Q3(goalQuestion)·Q8(celebrateLead)에서 아이 이름을 뺐다 — 호명은 Q1만.
+ * 그 결과 세션 중 이름 종속 «다음 턴»이 사라져 선굽기 예산이 5콜 → 0콜이 됐다(Q1은 첫 턴이라
+ * 선굽기 대상이 아니고, 나머지는 전역 씨딩 캐시가 덮는다). 이 테스트가 다시 >0으로 깨지면
+ * 저작이 챗 본문에 이름을 되살렸다는 뜻이다 — 씨딩 불가 턴이 늘어나니 저작부터 의심할 것.
+ * (프로브 이름 누설 규칙 자체는 위 fake 기반 테스트가 계속 잠근다.)
+ */
+test("[실측 잠금] 전 구간·전 테마 선굽기 후보 0개 — 이름은 Q1만(T6), 씨딩이 전부 덮는다", () => {
+  // 한 테마만 돌면 이번 growth 회귀(따옴표-키 3건)를 못 잡는다 — 반드시 6테마 전수.
+  for (const theme of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+    for (const q of [1, 2, 3, 4, 5, 6, 7]) {
+      assert.equal(candidatesAfter(q, theme).length, 0, `${theme} Q${q + 1}은 이름 무관이라 씨딩이 덮는다`);
+    }
   }
-});
-
-test("후보 버블은 실제 아이 이름으로 렌더된다 — 프로브 이름이 새면 캐시가 어긋난다", () => {
-  const out = candidatesAfter(2);
-  assert.ok(out.every((b) => !b.join("").includes("체가") && !b.join("").includes("첵강")),
-    "판정용 더미 이름이 결과에 남으면 안 된다");
-  assert.ok(out.some((b) => b.join("").includes("지우")), "이름 종속 턴이니 실제 이름이 들어야 한다");
 });
