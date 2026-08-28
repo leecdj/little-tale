@@ -8,6 +8,7 @@ import { ProgressStars } from '@/components/ui/ProgressStars';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { useAuth } from '@/hooks/useAuth';
+import { STORY_THEMES } from '@/lib/storyThemes';
 
 interface StoryDetailsCardProps {
   character: Character;
@@ -22,15 +23,11 @@ interface StoryDetailsCardProps {
 /**
  * 테마 타일 대표 이미지 = 그 테마 q1 배경(시드별 base 씬) 중 1장 (2026-07-22 사용자 확정).
  * 선정 기준: 작은 타일에서 즉독되는 오브젝트 + 6장 팔레트 상호 분리(보라산·핑크성·주황실내·초록놀이터·블루연못·로즈무대).
+ *
+ * 🔴 목록 본체는 `src/lib/storyThemes.ts`로 옮겼다 — 랜딩이 같은 목록을 쓰기 시작했고,
+ *    복제하면 테마 이름을 고칠 때 한쪽만 고쳐진다. 여기서는 읽기만 한다.
  */
-const THEMES = [
-  { value: 'adventure', label: '모험', image: '/assets/scenes/adventure-3.webp', description: '새로운 곳을 탐험해요' },
-  { value: 'magic', label: '마법', image: '/assets/scenes/magic-4.webp', description: '신비한 마법의 세계' },
-  { value: 'friendship', label: '우정', image: '/assets/scenes/friendship-1.webp', description: '친구와 함께하는 이야기' },
-  { value: 'family', label: '가족', image: '/assets/scenes/family-3.webp', description: '가족의 따뜻한 사랑' },
-  { value: 'growth', label: '성장', image: '/assets/scenes/growth-7.webp', description: '어려움을 극복해요' },
-  { value: 'nature', label: '자연', image: '/assets/scenes/nature-3.webp', description: '자연과 동물 친구들' },
-];
+const THEMES = STORY_THEMES;
 
 // ⚠️ 국기는 DESIGN.md §9 이모지 금지의 **유일한 명시적 예외**(2026-07-26 사용자 확정).
 // 국가/언어 식별은 국기가 가장 빠르고, 대체할 자체 아이콘 세트가 없다. §9에 예외로 기록됨.

@@ -19,7 +19,7 @@ import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
-import { SampleSpreadStagger } from '@/components/SampleSpreadStagger';
+import { StoryVarietyShowcase } from '@/components/StoryVarietyShowcase';
 import { WaveDivider } from '@/components/WaveDivider';
 import { MomentsList } from '@/components/MomentsList';
 import { ChoiceDemo } from '@/components/ChoiceDemo';
@@ -592,8 +592,12 @@ const HomePage = () => {
             </h2>
             {/* 부제 삭제(편집장 2026-08-06) — 표지 스택이 곧 증거라 설명이 겹쳤다. */}
           </div>
-          {/* 5장 유니크 클린 표지 — 스택 회전 애니메이션 유지(2026-07-30 사용자 판정). 중복 슬롯 금지. */}
-          <SampleSpreadStagger images={[storybookSample5, storybookSample2, storybookSample6, storybookSample3, storybookSample7]} />
+          {/* [2026-08-29 개편] 5권 회전 스택 → **좌 표지 3권 / 우 다양성 워딩 + 테마 6종** 2단.
+              5→3은 2026-07-30 「5권 스택 유지」 판정을 뒤집는다. 근거: 이 섹션이 2단이 되면
+              표지가 받는 폭이 절반(≈460px)인데 그 스택은 **최소 1008px**를 요구해
+              (SampleSpreadStagger.tsx 실측 주석) 구조적으로 양립하지 않는다.
+              표지 3장 = 신규 생성 클린 세트(5·6·7). 2·3은 히어로 스택이 계속 쓴다. */}
+          <StoryVarietyShowcase covers={[storybookSample5, storybookSample6, storybookSample7]} />
         </div>
       </section>
 
