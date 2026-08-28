@@ -108,14 +108,16 @@ test("🔴 영어 사전의 id는 한국어판과 같아야 한다 — 그림 16
   }
 });
 
-test("🔴 영어 책 8권이 뽑는 낱말에 **그림 파일이 실재**한다", async () => {
+test("🔴 영어 저작 테마의 전 책이 뽑는 낱말에 **그림 파일이 실재**한다", async () => {
   const { readdirSync } = await import("node:fs");
   const art = new Set(readdirSync("public/assets/appendix").map((f) => f.replace(".webp", "")));
-  for (const background of Object.keys(EN_DISTINCTIVE).map((k) => k.split("/")[1])) {
+  // [2026-08-28] family 하드코딩이었는데 adventure 저작으로 키가 늘며 테마를 키에서 읽게 고쳤다.
+  for (const key of Object.keys(EN_DISTINCTIVE)) {
+    const [theme, background] = key.split("/");
     for (const branch of [0, 1] as const) {
-      const set = selectAppendixWords({ theme: "family", background, branch, language: "en" })!;
+      const set = selectAppendixWords({ theme, background, branch, language: "en" })!;
       for (const w of set.all) {
-        assert.ok(art.has(w.id), `${background}/${branch}의 ${w.word}(${w.id})에 그림이 없다`);
+        assert.ok(art.has(w.id), `${key}/${branch}의 ${w.word}(${w.id})에 그림이 없다`);
       }
     }
   }
@@ -135,25 +137,26 @@ test("선택기: 영어 책이면 영어 낱말, 미저작 테마면 한국어�
   assert.ok(en && /^[A-Za-z]+$/.test(en.all[0].word), "영어 낱말이 안 나왔다");
   assert.equal(appendixWordLanguage({ theme: "family", background: "거실 소파", branch: 0, language: "en" }), "en");
 
-  const fallback = selectAppendixWords({ theme: "adventure", background: "숲속 산책길", branch: 0, language: "en" });
+  // [2026-08-28] 미저작 예시가 adventure였는데 adventure가 저작되며 growth로 바꿨다.
+  const fallback = selectAppendixWords({ theme: "growth", background: "도서관", branch: 0, language: "en" });
   assert.ok(fallback, "미저작 테마에서 부록이 통째로 사라지면 안 된다");
-  assert.equal(appendixWordLanguage({ theme: "adventure", background: "숲속 산책길", branch: 0, language: "en" }), "ko");
+  assert.equal(appendixWordLanguage({ theme: "growth", background: "도서관", branch: 0, language: "en" }), "ko");
 
   const ko = selectAppendixWords({ theme: "family", background: "거실 소파", branch: 0 });
   assert.ok(ko && /[가-힣]/.test(ko.all[0].word), "언어를 안 주면 한국어여야 한다");
 });
 
-test("🔴 가족 8권 어느 책이든 3장이 선다 — 다섯 중 하나는 놀 수 있어야 한다", () => {
-  const backgrounds = Object.keys(EN_DISTINCTIVE).map((k) => k.split("/")[1]);
-  for (const background of backgrounds) {
+test("🔴 영어 저작 테마 어느 책이든 3장이 선다 — 다섯 중 하나는 놀 수 있어야 한다", () => {
+  for (const key of Object.keys(EN_DISTINCTIVE)) {
+    const [theme, background] = key.split("/");
     for (const branch of [0, 1] as const) {
-      const set = selectAppendixWords({ theme: "family", background, branch, language: "en" });
-      assert.ok(set, `${background}/${branch} 세트가 비었다`);
+      const set = selectAppendixWords({ theme, background, branch, language: "en" });
+      assert.ok(set, `${key}/${branch} 세트가 비었다`);
       /* 🔴 이 단언이 실제로 잡았다 — 낱말 몇을 고치자 침대 분기 B가 운 0개가 됐고
          그 책은 3장이 통째로 사라질 참이었다. 선택기가 그럴 때 범용 하나를 운 있는 것으로
          바꾼다(`selectAppendixWords`). 데이터가 바뀌어도 이 불변식은 남는다. */
       assert.ok(playableWords(set).length > 0, `${background}/${branch}: 운 있는 낱말이 0개 — 3장이 사라진다`);
-      assert.ok(buildRhymeRound(set, `family/${background}/${branch}`), "판이 안 선다");
+      assert.ok(buildRhymeRound(set, `${key}/${branch}`), "판이 안 선다");
     }
   }
 });

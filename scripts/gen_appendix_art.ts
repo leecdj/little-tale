@@ -479,6 +479,29 @@ const RECIPES: Record<string, Recipe> = {
   "m-pond-munjibang": { kind: "object", subject: `a low wooden door sill bar lying across the bottom of an open doorway, a single smooth plank raised slightly above the floor, warm honey-brown; drawn LARGE and centered; NO child, NO door panel, NO wall, NO scenery` },
   "m-castle-satangseong": { kind: "object", subject: `a small fairy-tale castle built out of candy, with two round towers topped by swirled lollipop roofs and a striped candy-cane gate, pastel pink and mint; drawn LARGE and centered; NO child, NO ground, NO clouds, NO scenery` },
   "m-castle-deolkeong": { kind: "object", subject: `a heavy closed door shaking once, with three short curved shake marks on each side of it showing a single hard rattle; drawn LARGE and centered; NO child, NO wall, NO scenery` },
+
+  // ── [모험 산문 정합 재정렬 2026-08-28] 4라운드 — 사전 재정렬로 도달이 140→142로 움직였고,
+  //    새로 도달한 16낱말을 굽는다(wordArt.test.ts 래칫이 잡음). 명사=사물, 그 밖=아이 연기.
+  "a-forest-sanchaekgil": { kind: "object", subject: `a gently curving walking path drawn as a single soft ribbon of light-brown earth from bottom to top, with a few small orange and yellow fallen leaves resting on it; drawn LARGE and centered as the only subject; NO trees, NO child, NO sky, NO scenery` },
+  "a-forest-gaeulmul": { kind: "object", subject: `a small clear brook of bright blue water drawn as a short winding stream segment with tiny white ripple lines, three smooth round pebbles resting along its edge; drawn LARGE and centered; NO fish, NO child, NO trees, NO scenery` },
+  "a-forest-keullobeo": { kind: "object", subject: `a small bunch of three green clovers on thin stems, each clover made of exactly three round heart-shaped leaflets, fresh spring green; NOT four-leaf; drawn LARGE and centered; NO child, NO grass field, NO scenery` },
+  "a-stream-mulsori": { kind: "actor", subject: `the child cupping one hand behind an ear and leaning happily toward three curved blue sound lines with tiny water drops sparkling between them, listening closely; upper body only, drawn LARGE; NO other characters, NO river, NO scenery` },
+  "a-stream-mulbora": { kind: "object", subject: `a single burst of white water spray fanning upward like a small fountain, many little round blue and white droplets flying out from the top; drawn LARGE and centered; NO child, NO rocks, NO river, NO scenery` },
+  "a-stream-galdae": { kind: "object", subject: `three tall reed stalks standing upright side by side, long thin green leaves and soft fluffy light-brown seed heads at the top, gently curved; drawn LARGE and centered; NO water, NO child, NO scenery` },
+  "a-stream-sinaetga": { kind: "object", subject: `a small bright-blue stream drawn as a flowing ribbon with smooth round stones lining both of its edges and a few tiny grass tufts between the stones; drawn LARGE and centered; NO child, NO fish, NO trees, NO scenery` },
+  "a-stream-bawi": { kind: "object", subject: `one big rounded grey boulder sitting firmly, smooth with a few light speckles and one soft highlight on top; drawn LARGE and centered as the only subject; NO child, NO moss, NO water, NO scenery` },
+  "a-hill-majimak": { kind: "actor", subject: `the child proudly sliding the very last puzzle piece into a nearly finished three-piece puzzle held in front of them, two pieces already joined and one final piece in hand, a delighted focused expression; upper body only, drawn LARGE; NO table, NO other characters, NO scenery` },
+  "a-hill-bomuljido": { kind: "object", subject: `an old treasure map unrolled flat, soft cream paper with gently torn edges, a dotted path winding across it to a big red X mark, two corners curling up; drawn LARGE and centered; NO child, NO compass, NO scenery` },
+  "a-hill-bitalgil": { kind: "object", subject: `a sloped hill path drawn as one smooth light-brown ribbon rising diagonally from lower left to upper right, with three small tufts of green grass along its sides; drawn LARGE and centered; NO child, NO sky, NO trees, NO scenery` },
+  "a-hill-yeonjul": { kind: "object", subject: `a long curving kite string drawn as a single flowing line from a small wooden spool at the bottom up to a small red diamond kite at the top corner, the string clearly the main subject; drawn LARGE and centered; NO child, NO clouds, NO scenery` },
+  // ⚠️ 1차 롤: "한 손 하나·한 손 둘"을 시켰더니 양손 V(둘·둘)가 나왔다 — 손가락 개수 지시는
+  //    모델이 못 지킨다. 세기를 손가락이 아니라 **줄 선 사물을 가리키는 동작**으로 옮긴다.
+  "a-cave-hanadul": { kind: "actor", subject: `the child pointing with one index finger at the first of three small round stones lined up in a neat row in front of them, counting them in order, mouth open mid-count with a bright focused smile; drawn LARGE; NO other characters, NO scenery` },
+  "a-cave-deungbul": { kind: "object", subject: `a warm glowing hand lantern with a small steady flame inside its glass, a rounded metal frame and a curved carry handle on top, soft golden light; drawn LARGE and centered; NO child, NO cave, NO scenery` },
+  "a-cave-pyeongpyeonghan": { kind: "actor", subject: `the child sweeping one open palm flat and level through the air above a row of three flat smooth stepping stones, showing how even and flat they are, a calm pleased expression; drawn LARGE; NO water, NO other characters, NO scenery` },
+  // ⚠️ 1차 롤: Y 리본이 **새총 나뭇가지**로 읽혔다. 위에서 내려다본 시점 + 가장자리 잔풀로
+  //    «길»임을 만든다(비탈길 그림과 같은 문법).
+  "a-cave-gallimgil": { kind: "object", subject: `seen from above, one wide light-brown walking path that splits into two smaller winding paths going different ways, small tufts of green grass along all the edges showing it is a path on the ground; drawn LARGE and centered; NO child, NO signpost, NO trees` },
 };
 
 mkdirSync(OUT, { recursive: true });
