@@ -24,6 +24,7 @@ const hook = codeOnly(readFileSync(join(srcDir, "hooks/useBubbleSequencer.ts"), 
 const cache = codeOnly(readFileSync(join(srcDir, "lib/turnAudioCache.ts"), "utf8"));
 const flagSrc = codeOnly(readFileSync(join(srcDir, "lib/chatTurnFlag.ts"), "utf8"));
 const q1 = codeOnly(readFileSync(join(srcDir, "lib/q1VoicePrefetch.ts"), "utf8"));
+const qAudio = codeOnly(readFileSync(join(srcDir, "hooks/useQuestionAudio.ts"), "utf8"));
 const studio = codeOnly(readFileSync(join(srcDir, "pages/StoryStudio.tsx"), "utf8"));
 
 test("① 턴 모드 플래그는 기본 OFF — 명시적으로 «1»일 때만 켜진다", () => {
@@ -101,4 +102,21 @@ test("⑤ 선굽기와 재생이 같은 storyId·childName 식을 쓴다 (양쪽
     "선굽기와 재생의 storyId 식이 갈리면 워밍이 통째로 무효가 되고 이름 든 턴은 두 번 합성된다");
   assert.equal(preChildName, seqChildName,
     "childName 식이 갈리면 이름 판정이 갈려 캐시 스코프가 갈린다");
+});
+
+
+/**
+ * [ADR-0041 ①②] 한 줄 낭독(힌트 카드 라벨 · 오퍼/피날레 폴백)도 턴 경로를 탄다.
+ *
+ * 🔴 왜: 버블만 옮겼더니 같은 화면에서 «버블=Leda, 카드 라벨=Typecast child»가 되어
+ * **아이 목소리가 둘**이 됐다. 아이가 "누가 말하는 거지?"가 되는 건 이번 작업이 없애려던 문제다.
+ * 새 서버 분기를 만들지 않고 `kind:"turn"`에 버블 1개를 보낸다 — 캐시·서킷브레이커·
+ * 이중합성 방지를 그대로 물려받는다.
+ */
+test("⑦ 한 줄 낭독도 플래그 뒤에서 턴 경로를 탄다", () => {
+  assert.match(qAudio, /isChatTurnTtsEnabled\(\)/, "플래그를 봐야 되돌리기가 공짜다");
+  assert.match(qAudio, /requestTurnAudio\(\s*storyId,\s*\[text\]/,
+    "버블 1개짜리 턴으로 보내야 캐시·서킷브레이커를 공유한다");
+  // 플래그 OFF 경로(Typecast)는 그대로 남아 있어야 한다 — 되돌리기가 플래그 한 칸이려면
+  assert.match(qAudio, /kind: "question"/, "OFF 경로가 사라지면 되돌릴 수 없다");
 });

@@ -25,6 +25,7 @@ import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/pr
 import { hashTextForCache, turnCacheKeyBase } from "../supabase/functions/_shared/tts/ttsHelpers.ts";
 import { CHAT_TURN_VOICE, synthesizeTurn, turnScript } from "../supabase/functions/_shared/tts/geminiTurnTts.ts";
 import { offsetsFromWords, parseSilences, snapToSilence, type Silence } from "../supabase/functions/_shared/tts/turnAlign.ts";
+import { stripLeadingEmoji } from "../src/lib/choiceCardArt.ts";
 
 const THEMES = ["adventure", "magic", "friendship", "family", "growth", "nature"];
 const SEEDS = [0, 1, 2, 3];
@@ -51,6 +52,7 @@ const LIMIT = Number(arg("--limit") ?? 0) || 0;
 // ── 열거: 상태 dedupe BFS. 턴 단위이고, 이름에 종속된 턴은 제외한다 ──────────
 type TurnItem = { bubbles: string[]; script: string };
 const turns = new Map<string, TurnItem>(); // script → item (중복 제거)
+const labels = new Map<string, TurnItem>(); // 카드 라벨(버블 1개짜리 턴)
 let nameBoundTurns = 0;
 
 for (const theme of THEMES) {
@@ -72,6 +74,13 @@ for (const theme of THEMES) {
         // 두 이름 쌍의 스크립트가 다르면 그 턴은 이름에 종속 → 전역 캐시 금지(런타임 스토리 스코프).
         if (scriptA !== turnScript(bubblesB)) nameBoundTurns++;
         else if (!turns.has(scriptA)) turns.set(scriptA, { bubbles: bubblesA, script: scriptA });
+        // 카드 라벨 — 문맥 없이 한 줄씩. 두 이름 쌍의 렌더가 같은 것만(이름 든 라벨은 유저별).
+        for (let ci = 0; ci < tA.choices.length; ci++) {
+          const la = stripLeadingEmoji(tA.choices[ci].display);
+          if (!la.trim() || la !== stripLeadingEmoji(tB.choices[ci]?.display ?? "")) continue;
+          const ls = turnScript([la]);
+          if (ls && !labels.has(ls)) labels.set(ls, { bubbles: [la], script: ls });
+        }
         // 🔴 **선택지마다 frontier를 넓힌다.** 안 넓히면 상태가 빈 답변 하나뿐이라 이후 턴을
         //    통째로 못 본다(2026-08-27에 실제로 그렇게 짜서 코퍼스를 과소 집계했다).
         //    상태 dedupe(seen)가 폭발을 막고, 그래도 넘치면 가정이 틀린 것이므로 죽는다.
@@ -85,9 +94,17 @@ for (const theme of THEMES) {
   }
 }
 
-const items = [...turns.values()];
+/**
+ * [ADR-0041 ①] 힌트 카드 라벨도 **버블 하나짜리 턴**으로 씨딩한다.
+ *
+ * 왜 같이 굽나: 버블 낭독만 옮겼더니 같은 화면에서 «버블=Leda, 카드 라벨=Typecast child»가 되어
+ * 아이 목소리가 둘이 됐다. 라벨은 `useQuestionAudio`가 읽고, 그쪽도 이제 턴 경로를 탄다.
+ * 클라가 보내는 문자열은 `stripLeadingEmoji(option.display)` 그대로다 — 정규화는 turnScript가 한다.
+ * 이름이 든 라벨(두 이름 쌍의 렌더가 다른 것)은 전역 캐시 금지라 제외한다(버블과 같은 정책).
+ */
+const items = [...turns.values(), ...labels.values()];
 const chars = items.reduce((s, it) => s + it.script.length, 0);
-console.log(`턴 원테이크 코퍼스 — 이름 무관 ${items.length}턴 · ${chars.toLocaleString()}자`);
+console.log(`턴 원테이크 코퍼스 — 이름 무관 ${turns.size}턴 + 카드 라벨 ${labels.size}건 = ${items.length}건 · ${chars.toLocaleString()}자`);
 console.log(`  (이름 종속 ${nameBoundTurns}턴은 씨딩 대상이 아니다 — 런타임에 스토리 스코프로 굽는다)`);
 if (!RUN && !OUT_DIR) {
   console.log("\n[dry] --out <dir> 로 로컬 검증, --run 으로 실제 씨딩. 샘플 3턴:");

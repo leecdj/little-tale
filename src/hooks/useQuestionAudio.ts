@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { claimBlessedAudio, isAudioUnlocked } from "@/lib/audioUnlock";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
+import { isChatTurnTtsEnabled } from "@/lib/chatTurnFlag";
+import { requestTurnAudio } from "@/lib/turnAudioCache";
 
 /** 현재 질문 텍스트를 generate-tts(kind:question, child) 로 재생. seq 토큰으로 stale 취소.
  * 문맥(prevText/nextText) 미전달 — 이 훅은 버블 시퀀서가 없는 폴백/단건 경로라 턴 문맥이 없고,
@@ -70,6 +72,28 @@ export function useQuestionAudio(
     if (cached) return Promise.resolve(cached);
     const inFlight = inFlightRef.current.get(text);
     if (inFlight) return inFlight;
+
+    /**
+     * [ADR-0041] 한 줄 낭독도 **턴 경로**로 보낸다 — 버블 하나짜리 턴이 곧 한 줄이다.
+     *
+     * 🔴 왜: 이 훅이 읽는 것은 힌트 카드 라벨과 오퍼·피날레 폴백이다. 버블 낭독만 Leda로
+     *    옮겼더니 **같은 화면에서 아이 목소리가 둘**이 됐다(버블=Leda, 카드 라벨=Typecast child).
+     *    아이가 "누가 말하는 거지?"가 되는 건 이번 작업이 없애려던 바로 그 문제다.
+     *
+     * 새 서버 분기를 만들지 않는다 — `kind:"turn"`이 버블 1개를 이미 받는다. 캐시(t1/)·
+     * 서킷브레이커·이중합성 방지를 전부 그대로 물려받고, 씨딩도 같은 네임스페이스에 쌓인다.
+     * 플래그가 꺼져 있으면 아래 Typecast 경로가 그대로 돈다(되돌리기는 플래그 한 칸).
+     */
+    if (isChatTurnTtsEnabled()) {
+      const turnP = requestTurnAudio(storyId, [text], { childName }).then((a) => {
+        if (a?.audioUrl) urlCacheRef.current.set(text, a.audioUrl);
+        return a?.audioUrl ?? null;
+      });
+      inFlightRef.current.set(text, turnP);
+      void turnP.finally(() => { inFlightRef.current.delete(text); });
+      return turnP;
+    }
+
     // 연속 실패/429 세션 — 차단된 계정을 더 두드리지 않음. 허가 시 즉시 fetch(프로브 슬롯 점유).
     const attempt = acquireTtsAttempt();
     if (!attempt.allowed) return Promise.resolve(null);
