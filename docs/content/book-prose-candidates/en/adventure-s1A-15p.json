@@ -1,0 +1,24 @@
+{
+  "theme": "adventure",
+  "background": "시냇가",
+  "branch": 0,
+  "label": "adventure s1A",
+  "pages": [
+    "{주인공} walked along the water path.\nSplash, splash, the stream sang.\n“Today I’ll play by the stream!”\nThe pebbles in the water caught the sunlight.",
+    "{주인공} %PLAY_ACT%.\nAs soon as they reached the edge, splash!\n“I’m the splish-splash water captain!”\nThe water sprayed up.\n“It sounds like the water is clapping!”",
+    "Something soft touched their toes.\n“Huh? Who tickled me?”\n{주인공} %APPROACH_ACT%.\nIn the grass, two round eyes looked out.\nA baby rabbit was curled up in a ball.",
+    "The baby rabbit wiped their tears and said,\n“I got scared by the big water noise and ran away. Then I lost my home.”\n“My home is by the big water noise.”\n{주인공} listened hard.\n“Let’s find the big water noise!”\nBut all they heard was a little trickle sound.",
+    "{주인공} plopped down next to the baby rabbit.\n“I’ll find it for sure!”\nThey said bravely.\nJust then, %HELPER% came to the water’s edge.\n“If you follow the stream, the sound will get louder.”\n“Great, let’s go together!”",
+    "%HELPER% looked between the rocks first.\n{주인공} asked the baby rabbit,\n“What’s your home like?”\n“It’s a round burrow.”\nThe baby rabbit pointed ahead.\n{주인공} jumped along behind.",
+    "Whoosh!\nA playful fish sprayed water.\nA big splash blocked the way.\n“We have to get past this water!”\n{주인공} %OBSTACLE_ACT%.\nWhen the splash was gone, the path showed up again.",
+    "They went a bit more. ROAR! A big sound came.\nThe water sound went thump, thump in their tummy.\n{주인공} %MID_ACT%.\n“I think it’s this sound!”\nThe baby rabbit put its ears up.\n“It feels closer! But it’s not here.”\nFrom over there, the sound grew and grew.",
+    "But mist started to creep up.\nEverything turned foggy white.\n“I hear water from everywhere. Which way should we go?”\nThe baby rabbit’s ears shook.\n{주인공} asked softly.\n“Are you scared?” “A little.”\n%HELPER% stayed close.",
+    "{주인공} and %HELPER% stopped walking.\n“Let’s look around slowly.”\n%SOL1_ACT%\nAfter a moment, they pointed the way.\n“That way! The big water sound!”\nThe three of them walked in, quiet and slow.",
+    "Through the mist, whoosh, the water sound got clear.\n“That’s the sound! The big water sound!”\nThe three followed the water sound.\nBehind the rock, a narrow path appeared.\nAt the end of the path was a round cave.\nThe baby bunny jumped up.\n“Mom! I’m here!”",
+    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThey jumped up and down, and the baby bunny turned and turned.\nA bright rainbow came up over the splash.\nThe baby bunny gave them a pebble.\n“Thank you. It’s my thank-you gift.”",
+    "The evening light settled in front of the bunny burrow.\nThe baby bunny looked at the waterfall and said,\n“At first, I was afraid of the whoosh sound.”\n“But that sound brought us home.”\nThe stream went splash quietly beside them.",
+    "The stream going back was calm.\n{주인공} counted their steps today.\nWet moss, strong water.\nDry rocks, slow stream.\n“I found a way because of %HELPER%.”\n%HELPER% said, “That’s right.”",
+    "{주인공} sat next to %HELPER%.\nThe small pebble in their hand was warm.\n“What kind of water sound will call me tomorrow?”\n“Goodnight, stream.”"
+  ],
+  "language": "en"
+}

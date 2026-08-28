@@ -84,11 +84,14 @@ test("저작이 끝난 테마는 도달 가능한 낱말 전부에 그림이 있
  *   래칫이 세 번 다 잡았다 — 이 게이트가 없었으면 부록에 그림 없는 낱말이 조용히 실렸다.
  *   ⚠️ 곁가지 계약 둘도 같이 움직인다: 분기마다 고유어 **9개 이상**(wordDictionary.test.ts)과
  *      경로마다 3음절+ **3개 이상**(U9). 표제어를 뺄 땐 그 둘도 같이 본다.
+ * [모험 산문 정합 재정렬 2026-08-28] 140 → **142**. 모험 v3 재저작·편집장 검수 종결본에 맞춰
+ *   4배경 풀을 재정렬했다(신규 26·삭제 9·분기 태그 재배치 — wordDictionary.ts 블록 주석).
+ *   새로 도달한 16낱말은 gen_appendix_art.ts 4라운드 블록으로 구웠다. 래칫이 네 번째로 잡았다.
  */
 test("음성 대조 — 사전 전체를 요구하지는 않는다(도달 불가 낱말은 굽지 않는다)", () => {
   const all = allWordEntries();
   const reached = new Set(Object.entries(ART_DONE_THEMES).flatMap(([t, b]) => reachable(t, b).map((w) => w.id)));
   const notReached = all.filter((w) => !reached.has(w.id));
-  assert.equal(reached.size, 140, "도달 낱말 수가 바뀌었다 — 그림 규모를 다시 재야 한다");
+  assert.equal(reached.size, 142, "도달 낱말 수가 바뀌었다 — 그림 규모를 다시 재야 한다");
   assert.ok(notReached.length > 0, "도달 불가 낱말이 0이면 이 절약 자체가 성립하지 않는다");
 });
