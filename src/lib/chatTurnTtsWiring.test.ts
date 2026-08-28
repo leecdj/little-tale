@@ -24,6 +24,7 @@ const hook = codeOnly(readFileSync(join(srcDir, "hooks/useBubbleSequencer.ts"), 
 const cache = codeOnly(readFileSync(join(srcDir, "lib/turnAudioCache.ts"), "utf8"));
 const flagSrc = codeOnly(readFileSync(join(srcDir, "lib/chatTurnFlag.ts"), "utf8"));
 const q1 = codeOnly(readFileSync(join(srcDir, "lib/q1VoicePrefetch.ts"), "utf8"));
+const qAudio = codeOnly(readFileSync(join(srcDir, "hooks/useQuestionAudio.ts"), "utf8"));
 const studio = codeOnly(readFileSync(join(srcDir, "pages/StoryStudio.tsx"), "utf8"));
 
 test("① 턴 모드 플래그는 기본 OFF — 명시적으로 «1»일 때만 켜진다", () => {
@@ -86,19 +87,47 @@ test("③ 턴 경로엔 배속·쉼이 없다 — 신축과 하드코딩 쉼을 
  * (q1VoicePrefetch가 같은 이유로 같은 경고를 달고 있다 — 2026-07-11 실사고.)
  * 이 어긋남은 **조용하다**: 타입도 테스트도 안 깨지고 합성비만 두 배가 된다.
  */
-test("⑤ 선굽기와 재생이 같은 storyId·childName 식을 쓴다 (양쪽을 서로 비교한다)", () => {
-  // 🔴 하드코딩 기대값과 비교하면 **한쪽만 드리프트할 때** 못 잡는다(검수 재현 2026-08-27:
-  //    재생 쪽만 바꿨더니 5/5 통과했다). 두 리터럴을 각각 뽑아 **서로** 비교한다.
-  const seqCall = studio.slice(studio.indexOf("useBubbleSequencer({"));
-  const seqStoryId = /storyId:\s*([^,\n]+)/.exec(seqCall)?.[1]?.trim();
-  const seqChildName = /childName:\s*([^,\n]+)/.exec(seqCall)?.[1]?.trim();
-  const preCall = studio.slice(studio.indexOf("prewarmTurnAudio("), studio.indexOf("prewarmTurnAudio(") + 400);
-  const preStoryId = /prewarmTurnAudio\(\s*([^,\n]+)/.exec(preCall)?.[1]?.trim();
-  const preChildName = /childName:\s*([^,\n}]+)/.exec(preCall)?.[1]?.trim();
+test("⑤ 음성 세 경로가 같은 storyId·childName 식을 쓴다 (서로 비교한다)", () => {
+  // 🔴 하드코딩 기대값과 비교하면 **한쪽만 드리프트할 때** 못 잡는다(검수 재현 2026-08-27).
+  //    그리고 두 곳만 비교하면 **세 번째가 무방비**다(검수 재현 2026-08-28: useQuestionAudio만
+  //    드리프트시켰더니 7/7 통과). 세 호출부를 전부 뽑아 서로 비교한다.
+  //    어긋나면 워밍이 무효가 되고 이름 든 항목은 스코프가 갈려 두 번 합성된다 — 조용한 종류다.
+  const pick = (from: number) => {
+    const seg = studio.slice(from, from + 400);
+    return {
+      storyId: /storyId:\s*([^,\n]+)/.exec(seg)?.[1]?.trim(),
+      childName: /childName:\s*([^,\n}]+)/.exec(seg)?.[1]?.trim(),
+    };
+  };
+  const seq = pick(studio.indexOf("useBubbleSequencer({"));
+  const qa = pick(studio.indexOf("useQuestionAudio({"));
+  const preAt = studio.indexOf("prewarmTurnAudio(");
+  const preSeg = studio.slice(preAt, preAt + 400);
+  const pre = {
+    storyId: /prewarmTurnAudio\(\s*([^,\n]+)/.exec(preSeg)?.[1]?.trim(),
+    childName: /childName:\s*([^,\n}]+)/.exec(preSeg)?.[1]?.trim(),
+  };
+  for (const [name, v] of Object.entries({ 버블시퀀서: seq, 한줄낭독: qa, 선굽기: pre })) {
+    assert.ok(v.storyId && v.childName, `${name} 호출부의 식을 못 읽었다`);
+  }
+  assert.equal(qa.storyId, seq.storyId, "한 줄 낭독과 버블 낭독의 storyId 식이 갈렸다");
+  assert.equal(pre.storyId, seq.storyId, "선굽기와 재생의 storyId 식이 갈렸다");
+  assert.equal(qa.childName, seq.childName, "한 줄 낭독과 버블 낭독의 childName 식이 갈렸다");
+  assert.equal(pre.childName, seq.childName, "선굽기와 재생의 childName 식이 갈렸다");
+});
 
-  assert.ok(seqStoryId && seqChildName && preStoryId && preChildName, "두 호출부의 식을 못 읽었다");
-  assert.equal(preStoryId, seqStoryId,
-    "선굽기와 재생의 storyId 식이 갈리면 워밍이 통째로 무효가 되고 이름 든 턴은 두 번 합성된다");
-  assert.equal(preChildName, seqChildName,
-    "childName 식이 갈리면 이름 판정이 갈려 캐시 스코프가 갈린다");
+/**
+ * [ADR-0041 ①②] 한 줄 낭독(힌트 카드 라벨 · 오퍼/피날레 폴백)도 턴 경로를 탄다.
+ *
+ * 🔴 왜: 버블만 옮겼더니 같은 화면에서 «버블=Leda, 카드 라벨=Typecast child»가 되어
+ * **아이 목소리가 둘**이 됐다. 아이가 "누가 말하는 거지?"가 되는 건 이번 작업이 없애려던 문제다.
+ * 새 서버 분기를 만들지 않고 `kind:"turn"`에 버블 1개를 보낸다 — 캐시·서킷브레이커·
+ * 이중합성 방지를 그대로 물려받는다.
+ */
+test("⑦ 한 줄 낭독도 플래그 뒤에서 턴 경로를 탄다", () => {
+  assert.match(qAudio, /isChatTurnTtsEnabled\(\)/, "플래그를 봐야 되돌리기가 공짜다");
+  assert.match(qAudio, /requestTurnAudio\(\s*storyId,\s*\[text\]/,
+    "버블 1개짜리 턴으로 보내야 캐시·서킷브레이커를 공유한다");
+  // 플래그 OFF 경로(Typecast)는 그대로 남아 있어야 한다 — 되돌리기가 플래그 한 칸이려면
+  assert.match(qAudio, /kind: "question"/, "OFF 경로가 사라지면 되돌릴 수 없다");
 });
