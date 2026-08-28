@@ -110,7 +110,7 @@ const F_S0_FRIEND: SceneExtra = {
 const FRIENDSHIP_S0A_EXTRAS: EpisodeSceneExtras = {
   3: [{ ...F_S0_FRIEND, action: "sits with their face buried in their knees" }],
   4: [{ ...F_S0_FRIEND, action: "speaks in a tiny voice, head down, then shakes their head" }],
-  5: [{ ...F_S0_FRIEND, action: "sits quietly nearby, hugging their knees" }],
+  5: [{ ...F_S0_FRIEND, action: "sits quietly nearby, still looking sad" }],
   6: [{ ...F_S0_FRIEND, action: "slowly stands up and walks side by side" }],
   7: [{ ...F_S0_FRIEND, action: "crosses past the seesaw carefully with the group" }],
   8: [{ ...F_S0_FRIEND, action: "hesitates, then starts climbing the jungle gym one bar at a time" }],
@@ -134,6 +134,8 @@ const FRIENDSHIP_S0B_EXTRAS: EpisodeSceneExtras = {
   11: [{ ...F_S0_FRIEND, action: "rides the swing while the hero gently pushes, laughing at last" }],
   12: [{ ...F_S0_FRIEND, action: "face bright and happy at the swing" }],
   13: [{ ...F_S0_FRIEND, action: "smiles confidently by the swing" }],
+  // p14는 되짚기 서술 뒤에 친구의 라이브 대사("기다려 줘서 고마워")가 이어진다 — 화면에 있다(reviewer 지적).
+  14: [{ ...F_S0_FRIEND, action: "stands close in the sunset, thanking the hero" }],
   15: [{ ...F_S0_FRIEND, action: "looks at the hero and smiles goodnight" }],
 };
 
@@ -256,6 +258,8 @@ const FRIENDSHIP_S3A_EXTRAS: EpisodeSceneExtras = {
        { ...F_S3_DOCTOR, action: "kneels down and gently splints the wing with a twig" }],
   12: [{ ...F_S3_BIRD, action: "blinks peacefully, resting" }],
   13: [{ ...F_S3_BIRD, action: "sits up and stretches its wing a little" }],
+  // p15 "잘 자, 새야"가 새를 호격으로 부른다 — 퇴장이 서술된 적 없어 그 자리에 있다(reviewer 지적).
+  15: [{ ...F_S3_BIRD, action: "rests quietly nearby as evening comes" }],
 };
 const F_S3B_OWNER: SceneExtra = {
   name: "돗자리 주인 친구",
