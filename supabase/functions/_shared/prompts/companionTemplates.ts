@@ -144,7 +144,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         questionBubble = ep.goalQuestion;
       } else {
         say.push(goalIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
-        questionBubble = `{이름:호격}, 우리 ${qFragOf(A)}, ${qFragOf(B)}?`;
+        questionBubble = `우리 ${qFragOf(A)}, ${qFragOf(B)}?`;
       }
       pair = [toChoice(A), toChoice(B)];
       break;
@@ -217,7 +217,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     case 8: {
       say.push(ep?.climaxes ? (ep.climaxChat?.[bi] ?? ep.climaxes[bi]) : climaxLineFor(theme, gi));
       // celebrateLead는 전 테마 "어떻게 하지?" 의문 종결 — 단독으로 질문 버블 성립.
-      const lead = paletteV2For(theme).frames?.celebrateLead ?? "우리가 해냈어! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 하지?";
+      const lead = paletteV2For(theme).frames?.celebrateLead ?? "우리가 해냈어! 네 덕분이야! 이 기쁜 마음, 어떻게 하지?";
       verbTurn("celebrate", lead);
       break;
     }

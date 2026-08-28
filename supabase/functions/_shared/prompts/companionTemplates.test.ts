@@ -37,7 +37,9 @@ test("authored Q3 — 접근 결과(발견) + 상황 공개 + 상황형 질문",
   assert.match(t.say[0], /요정/);
   assert.match(t.say[0], /울|훌쩍/);
   assert.match(t.say[1], /아기 별이 하늘에서 떨어졌/);          // 상황 = 두 목표를 잇는 사건
-  assert.match(t.questionBubble, /^민준아, 어떤 마법 모험을 떠날까?/);
+  // [T6 적용 2026-08-28] 호명은 Q1만 — Q3 질문에서 이름 제거("우리 ~")
+  assert.match(t.questionBubble, /^우리 어떤 마법 모험을 떠날까?/);
+  assert.ok(!t.questionBubble.includes("민준"), "Q3 질문 버블에 아이 이름 금지(T6)");
 });
 
 test("authored 에피소드 B분기 — goal 선택에 따라 Q4·Q9·Q10 문장이 갈린다", async () => {
@@ -84,8 +86,10 @@ test("authored Q8 — 감정 선언 + climaxByGoal 콜백", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 8, state: { goalId: "magic.goal.0", lastOptionId: "magic.cs1.s0", lastChoice: "커다란 비눗방울을 타고 둥둥 건너가기" } });
-  // [B-1 2026-07-15] celebrateLead 테마화 — magic 리드 = "진짜 마법처럼!" (후렴 "너 덕분이야!"는 C2 유지)
-  assert.match(t.questionBubble, /^우리가 해냈어, 진짜 마법처럼! 민준 너 덕분이야!/);
+  // [B-1 2026-07-15] celebrateLead 테마화 — magic 리드 = "진짜 마법처럼!" (후렴 C2 유지)
+  // [T6 적용 2026-08-28] 호명은 Q1만 — 후렴에서 아이 이름 제거("네 덕분이야!"). 이름이 있으면 씨딩 불가(ADR-0043).
+  assert.match(t.questionBubble, /^우리가 해냈어, 진짜 마법처럼! 네 덕분이야!/);
+  assert.ok(!t.questionBubble.includes("민준"), "Q8 질문 버블에 아이 이름 금지(T6)");
   assert.match(t.say.join(" "), /아기 별/);                 // climaxByGoal[0] — Q2 단서 엔티티가 절정에서 닫힘 (판정#4: 명사 예산)
 });
 

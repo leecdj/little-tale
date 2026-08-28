@@ -287,12 +287,40 @@ test("저작 테마 — 저작 완전성 루브릭", () => {
     }
   }
   assert.equal(p.farewellActions?.length, 2);
+  // [T6 전수 가드 2026-08-28] Q8 축하 리드도 이름 금지 — 이름이 들면 그 턴이 씨딩 불가가 된다(ADR-0043)
+  assert.ok(!(p.frames?.celebrateLead ?? "").includes("{이름"), `[T6] celebrateLead에 아이 이름 토큰(${p.frames?.celebrateLead})`);
+
+  /**
+   * 🔴 [T6 확정 2026-08-28 편집장] **아이 이름은 Q1 인사 한 문장에서만 부른다.**
+   * 팔레트 전체를 훑어 `greetings`/`greetingsChat`(= "안녕 {이름}! 나는 …") 밖에서
+   * `{이름` 토큰이 나오면 실패시킨다. 필드 이름을 나열해 막는 방식은 새 필드가 생기면
+   * 뚫리므로, **화이트리스트 두 개만 두고 나머지는 전부 금지**한다.
+   * 비용 근거: 이름이 든 턴은 전역 씨딩이 불가라 유저마다 런타임 합성이 붙는다(ADR-0043).
+   */
+  {
+    const allow = new Set([p.greetings, p.greetingsChat].flatMap((v) => (v ?? []) as string[]));
+    const walk = (node: unknown, path: string): void => {
+      if (typeof node === "string") {
+        if (node.includes("{이름") && !allow.has(node)) {
+          assert.fail(`[T6] 인사 밖에서 아이 이름 호명: ${path} = ${node}`);
+        }
+        return;
+      }
+      if (Array.isArray(node)) return node.forEach((v, i) => walk(v, `${path}[${i}]`));
+      if (node && typeof node === "object") {
+        return Object.entries(node).forEach(([k, v]) => walk(v, `${path}.${k}`));
+      }
+    };
+    walk(p, theme);
+  }
   // [스토리 우선] 에피소드 4편 — 각 필드 저작 완결
   assert.equal(p.episodes?.length, 4);
   for (const ep of p.episodes!) {
     assert.ok(ep.sense.length > 0 && ep.situation.length > 0);
     assert.match(ep.senseQuestion, /\?$/);
     assert.match(ep.goalQuestion, /\?$/);
+    // [T6 전수 가드 2026-08-28] 호명은 Q1 인사 한 문장뿐 — 아래 전 테마 가드가 팔레트 전체를 훑는다.
+    assert.ok(!ep.goalQuestion.includes("{이름"), `[T6] goalQuestion에 아이 이름 토큰: ${ep.goalQuestion}`);
     for (const a of ep.approaches) { assert.match(a.value, /기$/); assert.ok(a.result.length > 0); }
     for (const arr of [ep.goalResults, ep.glimpses, ep.echoes, ep.farewells]) {
       assert.equal(arr.length, 2);
