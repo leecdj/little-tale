@@ -24,8 +24,6 @@ import { useSearchParams } from "react-router-dom";
 import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
 import { introGestureFor } from "@/components/games/introDemo";
-import { armGameMusicDelay } from "@/components/games/gameMusic";
-import { PORTAL_MS } from "@/components/games/portalTiming";
 import { GAME_SLOTS, resolveGameSlot, type GameId, type GameSlot } from "@/lib/gameSlots";
 
 const GAME_LABELS: Record<GameId, string> = {
@@ -65,32 +63,14 @@ const GameDemo = () => {
   const id: GameId = isGameId(raw) ? raw : "sparkle";
   const game: GameId = slot ? slot.game : id;
 
-  // [파문] 포털 전주와 게임 BGM이 겹치지 않게 다운비트를 1마디 뒤로 예약한다.
-  //   ⚠️ StoryStudio와 동일한 계약 — GameStage 마운트 **전에** 걸어야 한다
-  //      (React는 자식 mount effect를 부모보다 먼저 실행한다).
-  //   데모는 key 변경으로 재마운트되므로 매 재생 전에 다시 건다.
-  //   렌더 중 부수효과라 엄밀히는 순수하지 않지만, effect는 이미 늦어 이것이
-  //   계약을 만족하는 유일한 지점이다. 이 라우트는 dev/QA 전용이라 허용한다.
-  const prefersReduced =
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  armGameMusicDelay(prefersReduced ? 0 : PORTAL_MS);
-
   return (
     /**
      * ## 왜 여기에 배경색이 필요한가 (편집장 판정 2026-08-13 "화면 여전히 밝은데")
      *
-     * `GameStage`의 바닥은 포털 **박1 동안 일부러 투명**이다 — 카드에서 빛이 번져 이야기 화면을
-     * 덮는 연출이라, 불투명하면 그 한 프레임에 이야기가 통째로 잘린다(GameStage :538 하드컷 주석).
-     * 실제 아이 흐름(StoryStudio)에서는 그 투명함 뒤에 **이야기 화면**이 있어 문제가 없다.
-     *
-     * 그런데 이 검수 라우트는 **뒤에 아무것도 없다.** 그래서 그 구간에 `body`의
-     * `--background`(40 30% 97% = 거의 흰 크림)가 그대로 드러났다 — 실측: 화면 중앙 색이
-     * 0~900ms 동안 `rgb(250,248,245)`, 그 뒤에야 무대 바닥 peach로 바뀐다(2026-08-13 CDP 샘플링).
-     * 청크가 늦게 붙는 기기에서는 이 흰 구간이 몇 초로 늘어난다.
-     *
-     * 바닥을 무대와 **같은 따뜻한 색**으로 깔아 그 구멍을 메운다. 이야기 화면을 가리는 문제는
-     * 여기선 없다(가릴 이야기가 없다). 실제 흐름은 손대지 않는다 — 거기선 투명이 맞다.
+     * `GameStage` 루트가 아이리스(clip-path)로 열리는 450ms 동안 원 바깥은 이 컨테이너가 보인다 —
+     * 무대와 같은 peach로 깐다(ADR-0042). 실제 흐름(StoryStudio)에서는 그 자리에 이야기 화면이 비친다.
+     * 옛 포털 시절엔 청크 로드 구간에 `body`의 크림색이 드러나 흰 구멍으로 읽혔다(2026-08-13 CDP 샘플링) —
+     * 같은 이유로 여기 바닥도 무대 색이다.
      */
     <div className="fixed inset-0 overflow-hidden bg-[hsl(var(--peach))]">
       {/* slot 모드가 아닐 때만 게임 전환 칩을 보인다 — 판정용이라 게임을 안 가리게 하단 왼쪽 */}
@@ -126,30 +106,6 @@ const GameDemo = () => {
         /* 🔴 검수 라우트라 계측을 보내지 않는다 — 여기 플레이가 집계되면 완주율이 오염된다
            (짝이 되는 game_started가 없어 분모 없는 이벤트가 쌓인다, GameStage.countTelemetry). */
         countTelemetry={false}
-        // [Phase 2 검수 경로] slot+card 모드에선 실제 위기 카드 그림으로 포털 디졸브를 재현한다
-        //   (팔레트 id 규약: {theme}.ep{seed}.obstacle.{a|b} — ep 인덱스 == seed).
-        //   from 좌표는 챗이 없으니 생략 → 중앙에서 작게 시작해 커지는 변형.
-        portalCard={
-          slot && slotKey && cardIdx !== null
-            ? {
-                src: `/assets/choice-cards/${slotKey.split(".")[0]}.ep${slotKey.split(".")[1]}.obstacle.${cardIdx === 0 ? "a" : "b"}.webp`,
-                // [검증용 2026-07-26] `&from=1`이면 **챗 카드 자리를 흉내 낸 좌표**를 넣는다.
-                //   여기 좌표가 없으면 카드 레이어(portal-pool)가 아예 안 떠서, "카드가 게임과
-                //   겹친다" 같은 전환 결함을 데모에서 볼 수 없었다(사용자가 라이브에서 먼저 발견).
-                //   실제 챗은 카드 DOM에서 좌표를 캡처한다 — 여기선 하단 좌측 카드 위치를 근사한다.
-                ...(params.get("from") === "1"
-                  ? {
-                      from: {
-                        x: Math.round(window.innerWidth * 0.08),
-                        y: Math.round(window.innerHeight * 0.62),
-                        w: Math.round(window.innerWidth * 0.4),
-                        h: Math.round(window.innerWidth * 0.4),
-                      },
-                    }
-                  : {}),
-              }
-            : null
-        }
         game={gameComponentFor(game)}
         characterSrc={DEMO_CHARACTER_SRC}
         obstacleArt={slot?.obstacleArt}

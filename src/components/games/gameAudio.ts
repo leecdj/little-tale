@@ -12,8 +12,6 @@
  */
 
 // .ts 확장 명시 — node --test(ESM)가 이 모듈을 테스트에서 import할 수 있게 (엔진들과 동일 패턴)
-import { portalPoolSchedule, portalRiseSchedule } from "./portalIntro.ts";
-import { PORTAL_POOL_MS, PORTAL_SPREAD_MS } from "./portalTiming.ts";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -156,71 +154,6 @@ function noise(durMs: number, gain = 0.35, lowpassHz = 1200): void {
 }
 
 /**
- * 종이 결 한 겹 — 하이패스(고정) + 로우패스(스윕) 직렬로 "종이 대역"만 남긴다.
- * `noise()`는 로우패스 하나뿐이라 저역 럼블이 남아 종이가 아니라 바람으로 들린다.
- */
-function paperBurst(o: { atMs: number; durMs: number; gain: number; hp: number; lpFrom: number; lpTo: number }): void {
-  const c = ensure();
-  if (!c || !master || muted) return;
-  try {
-    const t0 = c.currentTime + o.atMs / 1000;
-    const dur = o.durMs / 1000;
-    const frames = Math.max(1, Math.floor(c.sampleRate * dur));
-    const buf = c.createBuffer(1, frames, c.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < frames; i++) d[i] = Math.random() * 2 - 1;
-    const src = c.createBufferSource();
-    src.buffer = buf;
-    const hp = c.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.setValueAtTime(o.hp, t0);
-    const lp = c.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.setValueAtTime(o.lpFrom, t0);
-    lp.frequency.exponentialRampToValueAtTime(Math.max(60, o.lpTo), t0 + dur);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(o.gain, t0 + Math.min(0.014, dur * 0.25));
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master);
-    src.start(t0);
-    src.stop(t0 + dur + 0.02);
-  } catch {
-    /* 무음 통과 */
-  }
-}
-
-/**
- * 포털 뜸 — **종이 판**(편집장 확정 2026-08-04, 시안 ⑤ "종이가 접힌다").
- *
- * ## 무엇을 고치는가
- * 구 뜸은 98Hz·196Hz 저역 페달 2초였다. 화성적으로는 도미넌트가 깔려 있었지만 **태블릿·
- * 노트북 스피커가 그 대역을 못 낸다** — 실기기에서 앞 2초가 통째로 무음으로 들렸고,
- * 편집장이 "첫음과 두 번째 음 사이 공백"으로 지적한 자리가 정확히 여기다.
- * 이제 그 2초를 **종이 소리**가 채운다: 집어 들고 · 넘기고 · 접히고 · 펼쳐진다.
- *
- * ## 계약은 그대로
- * 길이 2초(PORTAL_POOL_MS)·조성 무관(노이즈)·뒤이어 오는 펜타 상행과 다운비트는 불변이다.
- * 저역 페달은 **한 겹만 남긴다** — 화성 뿌리가 사라지면 상행이 붕 뜬다. 다만 들리는 몸통은
- * 이제 종이 쪽이다.
- */
-export function sfxPortalPaper(): void {
-  // 화성 뿌리 — 들리진 않아도 상행이 올라설 바닥이다(구 페달의 절반 세기)
-  tone({ from: 98, durMs: 2050, type: "sine", gain: 0.13 });
-  tone({ from: 196, durMs: 2050, type: "triangle", gain: 0.06 });
-  // ① 집어 든다 — 짧은 마찰 두 겹(결)
-  paperBurst({ atMs: 40, durMs: 170, gain: 0.30, hp: 850, lpFrom: 5400, lpTo: 1500 });
-  paperBurst({ atMs: 95, durMs: 80, gain: 0.13, hp: 1600, lpFrom: 6200, lpTo: 2600 });
-  // ② 넘긴다 — 조금 길게, 대역을 낮춰 "두꺼운 장"
-  paperBurst({ atMs: 620, durMs: 240, gain: 0.26, hp: 700, lpFrom: 4200, lpTo: 1100 });
-  // ③ 접힌다 — 저역 "딱". 이게 없으면 종이가 아니라 바람이다
-  paperBurst({ atMs: 1180, durMs: 70, gain: 0.22, hp: 90, lpFrom: 620, lpTo: 220 });
-  tone({ from: 320, to: 180, durMs: 90, type: "triangle", gain: 0.16, delayMs: 1180 });
-  // ④ 펼쳐진다 — 문이 열리는 순간까지 밝아지며 상행에 손을 넘긴다
-  paperBurst({ atMs: 1560, durMs: 460, gain: 0.20, hp: 600, lpFrom: 1400, lpTo: 6000 });
-}
-
-/**
  * 활강 바람 — **속도가 나는 소리**. 미끄럼틀 전용.
  *
  * 게임필 문헌의 공통 처방 중 하나가 "속도에 따라 볼륨이 오르는 소리"다. 화면만으로는 속도가
@@ -332,45 +265,11 @@ export function sfxBeatTick(): void {
 }
 
 /**
- * 포털 열림 — 이야기→게임 문턱 의식(ADR-0016)의 **여는 괄호**.
- * 매 게임 **같은 소리**여야 한다 — 반복이 "이 소리 나오면 놀이다"라는 기대를 만든다.
- *
- * ⚠️ 효과음이 아니라 **게임 BGM의 전주 1마디**다(스펙 2026-07-25 §2.4).
- *    조성·템포가 `gameMusic`(C major·BPM 120)과 같고, 마지막 음이 끝나는 자리에
- *    게임곡 첫 마디 C 화음이 들어온다. 그래서 **도착 반짝이 없다** — 있으면
- *    다운비트와 겹쳐 두 소리가 서로를 먹는다.
- *    음표 스케줄은 `portalIntro.ts`가 원본이고 테스트가 지킨다.
+ * 게임 닫힘 — 게임→이야기 복귀의 짧은 신호. 부드럽게 내려앉는 스윕. 복귀 직후 챗의 result 음성이 이어받는다.
+ * 여는 소리는 없다(ADR-0042) — 열림은 중앙 아이리스 450ms이고, 도착의 소리는 게임 BGM 첫 마디 그 자체다.
+ * 🔊 1.6배(편집장 판정 2026-08-03)는 유지 — 값은 청음으로 정해졌고 짝이 사라졌다고 되돌릴 근거가 없다.
  */
-export function sfxPortalOpen(): void {
-  sfxPortalPool();
-  sfxPortalRise(PORTAL_SPREAD_MS, PORTAL_POOL_MS);
-}
-
-/**
- * 전주 ① 뜸 — G 페달. 포털이 시작되는 순간 예약한다.
- * 릴리즈 시각은 아이의 손에 달려 있어 이 시점엔 아직 모른다(§sfxPortalRise).
- */
-export function sfxPortalPool(): void {
-  for (const n of portalPoolSchedule()) tone(n);
-}
-
-/**
- * 전주 ②③ 릴리즈 + 상행 — 문이 **실제로 열리는 순간** 예약한다.
- * `spreadMs`가 상행 음 개수를 정한다(일찍 밀수록 더 높이 올라간다).
- * `delayMs`는 지금부터의 상대 시각이라 추가 오프셋 없이 그대로 흘려보낸다.
- */
-export function sfxPortalRise(spreadMs: number, offsetMs = 0): void {
-  for (const n of portalRiseSchedule(spreadMs)) tone({ ...n, delayMs: n.delayMs + offsetMs });
-}
-
-/**
- * 포털 닫힘 — 게임→이야기 복귀의 **닫는 괄호**(여는 괄호의 역방향).
- * 부드럽게 내려앉는 스윕. 복귀 직후 챗의 result 음성이 이어받는다.
- *
- * 🔊 **1.6배**(편집장 판정 2026-08-03). 여는 괄호(포털 열림)는 4초를 들여 크게 여는데
- * 닫는 괄호가 −35.8dB로 작아 의식이 한쪽만 들렸다. 음정·길이는 그대로.
- */
-export function sfxPortalClose(): void {
+export function sfxGameClose(): void {
   tone({ from: 1174, to: 392, durMs: 620, type: "sine", gain: 0.41 });
   tone({ from: 784, durMs: 110, type: "triangle", gain: 0.32, delayMs: 500 });
 }

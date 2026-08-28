@@ -33,10 +33,12 @@ export function resolveAutoResumeStoryId(
 export interface ResumeMessageLike {
   text: string;
   isAI: boolean;
-  /** 미리보기 카드·재시도 안내 등 — 질문이 아님 */
+  /** 미리보기 카드·재시도 안내·게임 오퍼 등 — 질문이 아님 */
   block?: unknown;
   /** [T2] 그 질문에 실제로 표시했던 선택 카드 2장. 이어하기가 이걸 그대로 되살린다. */
   choices?: unknown;
+  /** [ADR-0042] 게임 오퍼가 붙은 질문 번호 — 보류된 다음 질문 = question + 1 */
+  gameOffer?: { question: number };
 }
 
 /**
@@ -103,7 +105,7 @@ function findRestoreQuestionMessage(
  *  게임(Q5)은 종료 시에야 답을 확정하므로 질문 뒤에 아이 메시지가 없다 → 정상 복원된다.)
  *
  * 카드를 안 깔아도 막다른 길이 아니다 — 그 상태엔 티저 오퍼 카드가 함께 복원되고,
- * `flushPendingQuestionAfterPreview`는 ref가 비어도 `answers`에서 컨텍스트를 되만든다.
+ * `flushHeldQuestion`은 ref가 비어도 `answers`에서 컨텍스트를 되만든다.
  */
 export function resolveRestoreChoicePrompt(
   messages: ResumeMessageLike[] | undefined | null,
@@ -143,19 +145,26 @@ export function resolveRestoreChoiceOptions(
  * 아직 **소비되지 않은 미리보기 오퍼**가 저장분에 들어 있는가.
  *
  * 오퍼(`block: "preview-offer"`)는 Q4 답변 직후 다음 질문을 보류하고 뜨는 전환 후크다.
- * 아이가 "계속 이야기하기"를 탭하면 `flushPendingQuestionAfterPreview`가 그제서야 다음 질문을
+ * 낭독이 끝나면(ADR-0037) `flushHeldQuestion`이 그제서야 다음 질문을
  * 배달한다 — 즉 오퍼 뒤에 **block 없는 AI 질문**이 있으면 이미 소비된 것이다.
  *
  * ⚠️ 재생(replay) 경로가 이걸 보고 비켜서야 한다. 안 그러면 이어하기가 오퍼를 건너뛰고
  *    다음 질문을 바로 배달해 **무료 미리보기 후크가 통째로 사라진다**(결제 전 유일한 전환 지점).
  */
-export function hasUnconsumedPreviewOffer(
+export type OfferBlock = 'preview-offer' | 'game-offer';
+
+/**
+ * 아직 **소비되지 않은 오퍼**(편지 또는 게임 제안 — ADR-0042)가 저장분에 들어 있는가.
+ * 오퍼 뒤에 **block 없는 AI 질문**이 있으면 이미 소비된 것이다 — 플래그가 아니라 메시지 배열이 진실.
+ */
+export function hasUnconsumedOffer(
   messages: ResumeMessageLike[] | undefined | null,
+  block: OfferBlock,
 ): boolean {
   const msgs = messages ?? [];
   let offerAt = -1;
   for (let i = msgs.length - 1; i >= 0; i--) {
-    if (msgs[i]?.block === 'preview-offer') { offerAt = i; break; }
+    if (msgs[i]?.block === block) { offerAt = i; break; }
   }
   if (offerAt === -1) return false;
   for (let j = offerAt + 1; j < msgs.length; j++) {
@@ -163,6 +172,37 @@ export function hasUnconsumedPreviewOffer(
     if (m?.isAI && !m.block) return false; // 다음 질문이 이미 배달됨 = 소비됨
   }
   return true;
+}
+
+/** 편지 전용 래퍼 — 기존 호출부·테스트 호환. */
+export function hasUnconsumedPreviewOffer(
+  messages: ResumeMessageLike[] | undefined | null,
+): boolean {
+  return hasUnconsumedOffer(messages, 'preview-offer');
+}
+
+/**
+ * [ADR-0042] 마지막 미소비 오퍼가 **보류한 다음 질문 번호**. 새로고침 뒤 `heldQuestionRef`가
+ * 비었을 때 `flushHeldQuestion`이 이걸로 번호를 되찾는다 — 편지는 오퍼 경계 상수,
+ * 게임은 `gameOffer.question + 1`. 마지막 AI가 질문(block 없음)이면 보류가 없다(null).
+ * 그 외 block(재시도 안내 등)은 건너뛰고 계속 본다.
+ */
+export function heldQuestionNumber(
+  messages: ResumeMessageLike[] | undefined | null,
+  previewOfferAtQuestion: number,
+): number | null {
+  const msgs = messages ?? [];
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const m = msgs[i];
+    if (!m?.isAI) continue;
+    if (!m.block) return null;
+    if (m.block === 'preview-offer') return previewOfferAtQuestion;
+    if (m.block === 'game-offer') {
+      const q = m.gameOffer?.question;
+      return typeof q === 'number' ? q + 1 : null;
+    }
+  }
+  return null;
 }
 
 /** 미답변 턴 재생 계획 (안 C). null이면 재생하지 않고 기존 복원 경로를 쓴다. */
@@ -206,6 +246,8 @@ export function resolveReplayPlan(
   const questionNumber = answered + 1;
   if (questionNumber === previewOfferAtQuestion) return null;
   if (hasUnconsumedPreviewOffer(messages)) return null;
+  // [ADR-0042] 게임 제안이 살아 있으면 재생하지 않는다 — 재생은 Q6를 곧장 요청해 [게임하기][건너뛰기]를 삼킨다.
+  if (hasUnconsumedOffer(messages, 'game-offer')) return null;
   return {
     questionNumber,
     dropIndex: findRestoreQuestionIndex(messages, answers, totalQuestions),

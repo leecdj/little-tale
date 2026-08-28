@@ -49,6 +49,9 @@ export const CLIENT_FUNNEL_STAGES = [
   //    계측이 있는 줄 알고 0건이 쌓였다. 클라 목록과 이 목록은 **한 쌍**이다 — 한쪽만 고치지 말 것.
   /** 미리보기 **도달**(표지가 실제로 화면에 뜬 시점). 페이월 앞의 진짜 분모. */
   "preview_reached",
+  /** [ADR-0042] 게임 제안(분모)·사전 거절. `game_started`·`game_skipped`와 함께 읽는다. */
+  "game_offered",
+  "game_declined",
   /** 게임 시작·건너뛰기. `game_skipped`가 `game_started`에 육박하면 게임이 방해물이라는 뜻. */
   "game_started",
   "game_skipped",

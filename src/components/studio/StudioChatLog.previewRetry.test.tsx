@@ -35,20 +35,20 @@ function props(messages: Message[], over: Record<string, unknown> = {}) {
 }
 
 const noticeMsg: Message = {
-  id: 'preview-advance-retry-1',
+  id: 'held-question-retry-1',
   text: '앗, 잠깐 멈췄네. 다시 해볼까?',
   isAI: true,
   block: 'retry-notice',
-  retryAction: 'preview-advance',
+  retryAction: 'held-question',
 };
 
 test('배달 실패 안내에 재시도 버튼이 그려지고, 누르면 핸들러가 불린다', () => {
-  const onRetryPreviewAdvance = vi.fn();
-  render(<StudioChatLog {...props([noticeMsg], { onRetryPreviewAdvance })} />);
+  const onRetryHeldQuestion = vi.fn();
+  render(<StudioChatLog {...props([noticeMsg], { onRetryHeldQuestion })} />);
 
   const btn = screen.getByRole('button', { name: RETRY_BTN });
   fireEvent.click(btn);
-  expect(onRetryPreviewAdvance).toHaveBeenCalledTimes(1);
+  expect(onRetryHeldQuestion).toHaveBeenCalledTimes(1);
 });
 
 test('핸들러가 없으면 버튼을 그리지 않는다 — 눌러도 아무 일 없는 버튼 금지', () => {
@@ -60,7 +60,7 @@ test('두 재시도가 서로의 버튼을 훔치지 않는다 — Q1 실패는 
   // 핸들러 선택을 `retryAction`으로 분기하도록 바꿨으므로, 한쪽만 넘겼을 때 다른 쪽
   // 버블이 그 버튼을 주워가면 아이가 엉뚱한 재시도를 부른다.
   const onRetryFirstQuestion = vi.fn();
-  const onRetryPreviewAdvance = vi.fn();
+  const onRetryHeldQuestion = vi.fn();
   const q1Msg: Message = {
     id: 'ai-q1-retry-1',
     text: '앗, 잠깐 멈췄네. 다시 해볼까?',
@@ -69,11 +69,11 @@ test('두 재시도가 서로의 버튼을 훔치지 않는다 — Q1 실패는 
     retryAction: 'first-question',
   };
   render(
-    <StudioChatLog {...props([q1Msg], { onRetryFirstQuestion, onRetryPreviewAdvance })} />,
+    <StudioChatLog {...props([q1Msg], { onRetryFirstQuestion, onRetryHeldQuestion })} />,
   );
   fireEvent.click(screen.getByRole('button', { name: RETRY_BTN }));
   expect(onRetryFirstQuestion).toHaveBeenCalledTimes(1);
-  expect(onRetryPreviewAdvance).not.toHaveBeenCalled();
+  expect(onRetryHeldQuestion).not.toHaveBeenCalled();
 });
 
 test('done 카드에는 진행 버튼이 없다 — ADR-0037의 본문', () => {

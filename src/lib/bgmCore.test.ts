@@ -19,7 +19,7 @@ import {
   resyncNextStart,
   BGM_STALL_S,
 } from "./bgmCore.ts";
-import { PORTAL_POOL_MS } from "../components/games/portalTiming.ts";
+import { GAME_OPEN_MS } from "../components/games/gameStageTiming.ts";
 
 test("bgmSrc: 테마 경로 + 미지/누락 폴백", () => {
   assert.equal(bgmSrc("magic"), "/bgm/magic.mp3");
@@ -85,7 +85,9 @@ test("loopStep: 다음 시작 간격 = 길이 − 오버랩 (오버랩≥길이 
   assert.equal(BGM_LOOP_CROSSFADE_S, 0.3); // 에셋 afade 규격과 동기
 });
 
-test("빠른 페이드는 데스크탑·모바일 모두 뜸(PORTAL_POOL_MS) 안에 0에 닿는다", () => {
+test("빠른 페이드는 데스크탑·모바일 모두 아이리스(GAME_OPEN_MS) 안에 0에 닿는다", () => {
+  // [ADR-0042] 포털 뜸(2000ms)이 사라지고 진입이 450ms 아이리스뿐이라, 챗곡 꼬리가 게임곡 첫 마디와
+  // 겹치지 않으려면 빠른 페이드가 이 안에 끝나야 한다(0.15 × 200ms 틱 → 실측 400ms).
   for (const base of [BGM_BASE_VOLUME, BGM_BASE_VOLUME_MOBILE]) {
     let v = base;
     let ticks = 0;
@@ -95,8 +97,8 @@ test("빠른 페이드는 데스크탑·모바일 모두 뜸(PORTAL_POOL_MS) 안
     }
     assert.equal(v, 0, `base ${base}가 0에 수렴하지 않았다`);
     assert.ok(
-      ticks * FADE_TICK_MS <= PORTAL_POOL_MS,
-      `base ${base}: ${ticks * FADE_TICK_MS}ms > 뜸 ${PORTAL_POOL_MS}ms`,
+      ticks * FADE_TICK_MS <= GAME_OPEN_MS,
+      `base ${base}: ${ticks * FADE_TICK_MS}ms > 아이리스 ${GAME_OPEN_MS}ms`,
     );
   }
 });

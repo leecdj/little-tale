@@ -280,7 +280,8 @@
      즉 이 클래스가 붙은 면의 배경이 그대로 좌우로 이동한다. 자체 그라데이션이 있는 면
      (예: hero 버튼 = coral→peach 2색)에 직접 쓰면 "빛이 훑는" 광택이 아니라 **면의 색이
      좌우로 출렁이는** 것으로 보인다(2026-07-29 PaywallGate CTA 실패 사례 — 실측 후 철회).
-     빛 띠가 필요하면 `ww-card-shimmer` + 흰 그라디언트 밴드 조합을 쓸 것(ChoiceCards 선례).
+     빛 띠가 필요하면 흰 그라디언트 밴드를 translateX로 훑는 전용 keyframes를 만들 것
+     (옛 ChoiceCards `ww-card-shimmer` 선례 — ADR-0042로 삭제됨).
      현재 소비처 0 — 반투명 하이라이트 레이어를 가진 면에만 붙인다. */
   @keyframes sheen {
     0% { background-position: 120% 0; }
@@ -289,16 +290,6 @@
   .animate-sheen {
     background-size: 200% 100%;
     animation: sheen 2.6s ease-in-out infinite;
-  }
-  /* [Phase 3] 게임 예고 반짝 — 빛줄기가 카드 위를 대각선으로 훑고, 긴 쉼 뒤 반복.
-     쉼이 길어야 "가끔 반짝"으로 읽히지, 계속 흐르면 로딩 스피너처럼 보인다. */
-  @keyframes ww-card-shimmer {
-    0% { transform: translateX(0) skewX(-18deg); }
-    18% { transform: translateX(360%) skewX(-18deg); }
-    100% { transform: translateX(360%) skewX(-18deg); }
-  }
-  .ww-card-shimmer {
-    animation: ww-card-shimmer 3.6s ease-in-out infinite;
   }
   /* [S10] 무대 빛입자 — 사고 시간(최장 체류)에 배경이 완전히 멎지 않게, 극저빈도로
      떠오르는 입자. 주기가 길어야(개당 16s+) "가끔 하나 떠오름"으로 읽힌다 — 과자극 경계.

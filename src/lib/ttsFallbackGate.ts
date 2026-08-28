@@ -31,7 +31,9 @@ export function lastSpeechCandidate<T extends { isAI: boolean; block?: string }>
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
     if (!m.isAI) continue;
-    if (!m.block || m.block === "preview-offer") return m;
+    // 게임 제안(game-offer)도 종료점이다 — sayBubbles를 가지므로 게이트가 무음 판정하고(불변식),
+    // 그 앞 질문이 후보로 올라오지 못하게 막는다(ADR-0042).
+    if (!m.block || m.block === "preview-offer" || m.block === "game-offer") return m;
   }
   return null;
 }

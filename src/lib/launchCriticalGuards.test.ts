@@ -231,6 +231,11 @@ test("[위험6] 계기판 스테이지 4종이 배선돼 있다 (사라지면 �
     "game_started가 사라졌다 — game_skipped와 짝이라 한쪽만 있으면 비율을 못 읽는다");
   assert.ok(stripComments(at("components", "games", "GameStage.tsx")).includes(`trackFunnel("game_skipped")`),
     "game_skipped가 사라졌다 — 24슬롯이 몰입인지 방해물인지 판정 불가");
+  // [ADR-0042] 오퍼 퍼널 — offered가 분모, started/declined가 분자. 하나라도 빠지면 수락률을 못 읽는다.
+  for (const stage of ["game_offered", "game_declined"]) {
+    assert.ok(stripComments(at("pages", "StoryStudio.tsx")).includes(`trackFunnel("${stage}")`),
+      `${stage}가 없다 — 게임 제안 퍼널(제안→수락/거절)이 분모 또는 분자를 잃는다`);
+  }
 
   // 광고별 분해: 출처 캡처가 landing_view **보다 먼저** 와야 첫 단계부터 광고별로 갈린다.
   const home = stripComments(at("pages", "HomePage.tsx"));

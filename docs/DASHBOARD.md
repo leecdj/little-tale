@@ -255,15 +255,24 @@ ORDER BY 결제 DESC;
 
 ```sql
 SELECT
-  SUM(CASE WHEN stage = 'game_started' THEN count ELSE 0 END) AS 게임시작,
-  SUM(CASE WHEN stage = 'game_skipped' THEN count ELSE 0 END) AS 건너뜀,
+  SUM(CASE WHEN stage = 'game_offered'  THEN count ELSE 0 END) AS 제안,
+  SUM(CASE WHEN stage = 'game_started'  THEN count ELSE 0 END) AS 게임시작,
+  SUM(CASE WHEN stage = 'game_declined' THEN count ELSE 0 END) AS 사전거절,
+  SUM(CASE WHEN stage = 'game_skipped'  THEN count ELSE 0 END) AS 중도건너뜀,
+  SUM(CASE WHEN stage = 'game_cleared'  THEN count ELSE 0 END) AS 완주,
   SUM(CASE WHEN stage = 'game_error_skipped' THEN count ELSE 0 END) AS 오류스킵,
   ROUND(
+    SUM(CASE WHEN stage = 'game_declined' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN stage = 'game_offered' THEN count ELSE 0 END), 0)
+  , 1) AS 사전거절률_퍼센트,
+  ROUND(
     SUM(CASE WHEN stage = 'game_skipped' THEN count ELSE 0 END) * 100.0
-    / NULLIF(SUM(CASE WHEN stage IN ('game_started','game_skipped') THEN count ELSE 0 END), 0)
-  , 1) AS 건너뜀비율_퍼센트
+    / NULLIF(SUM(CASE WHEN stage = 'game_started' THEN count ELSE 0 END), 0)
+  , 1) AS 중도건너뜀비율_퍼센트
 FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 ```
+
+**제안 → 게임시작 이 수락률입니다**(2026-08-28 ADR-0042 — 게임 앞에 [게임하기][건너뛰기]가 생겨 처음으로 "안 하겠다"를 시작 전에 셀 수 있게 됐습니다). 사전거절이 30%를 넘으면 게임이 이야기의 방해물이라는 뜻이고, 중도건너뜀이 높으면 게임 자체(조작·길이)가 문제입니다 — 고칠 곳이 다릅니다.
 
 **30% 초과** → 게임이 방해물일 수 있습니다. 24슬롯 재검토 신호.
 

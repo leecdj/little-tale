@@ -31,6 +31,17 @@ export type ClientFunnelStage =
    * [계측 2026-07-31] 게임. 24슬롯이 몰입 장치인지 이탈 지점인지 판정할 유일한 수단.
    * `game_skipped`가 `game_started`에 육박하면 게임이 방해물이라는 뜻이다.
    */
+  /**
+   * [ADR-0042 2026-08-28] 게임 **제안**(한마디 + [게임하기][건너뛰기]가 뜬 세션). 분모.
+   * `game_started`(수락)·`game_declined`(사전 거절)와 셋이 한 벌이다 —
+   * `declined/offered`가 높으면 24슬롯이 방해물이라는 뜻이고, 이제 처음으로 그걸 셀 수 있다.
+   */
+  | 'game_offered'
+  /**
+   * [ADR-0042] 게임 앞에서 [건너뛰기]를 눌렀다. `game_skipped`(게임 **안**에서 나감)와 다른 축 —
+   * 시작도 안 한 거절과 하다가 나간 이탈을 합치면 어느 쪽을 고칠지 알 수 없다.
+   */
+  | 'game_declined'
   | 'game_started'
   | 'game_skipped'
   /**

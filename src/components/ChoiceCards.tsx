@@ -45,12 +45,6 @@ interface ChoiceCardsProps {
   selectedValue?: string | null;
   playSfx?: (cue: SfxCue) => void;
   /**
-   * [ADR-0016 Phase 3] 이 카드를 고르면 게임(포털)으로 들어간다는 **기대 예고** —
-   * 켜지면 카드에 은은한 빛이 주기적으로 흐른다("이거 고르면 놀이다"를 몸으로 예고).
-   * 판정은 StoryStudio(gameSlotFor 존재)가 한다 — 여기선 렌더만.
-   */
-  anticipateGame?: boolean;
-  /**
    * [S15 · 감사 D-1] 폴백(글리프) 카드 한정 라벨 낭독 — 팔레트 아트가 없는 카드는 라벨이
    * 유일한 의미 전달자인데 비독해 아동은 못 읽는다. 있으면 폴백 카드에 스피커 배지를
    * 렌더하고 탭 시 라벨을 읽어준다(카드 본체 탭=선택은 그대로). 이미지 카드엔 안 뜬다.
@@ -71,7 +65,6 @@ export const ChoiceCards = ({
   disabled = false,
   selectedValue = null,
   playSfx,
-  anticipateGame = false,
   onSpeakLabel,
   onPrefetchLabels,
 }: ChoiceCardsProps) => {
@@ -111,17 +104,16 @@ export const ChoiceCards = ({
 
   // [S10] 무입력 넛지 — 옵션 세트당 1회. 발화 시점에 pickedRef로 "이미 골랐나" 재확인
   //   (타이머 예약 후 선택된 경우). disabled(로딩·게임 중)면 예약 안 함/취소.
-  //   anticipateGame 세트 제외 — 이미 shimmer가 주기적으로 시선을 끌고 있어 넛지까지
-  //   겹치면 이중 유인(과자극). 한 카드 세트에 시선 유도는 한 종류만.
+  //   (옛 게임 예고 반짝임은 ADR-0042로 사라졌다 — 카드는 더 이상 게임의 문이 아니다.)
   const [nudged, setNudged] = useState(false);
   useEffect(() => {
     setNudged(false);
-    if (disabled || anticipateGame || options.length < 2) return;
+    if (disabled || options.length < 2) return;
     const t = setTimeout(() => {
       if (!pickedRef.current) setNudged(true);
     }, IDLE_NUDGE_MS);
     return () => clearTimeout(t);
-  }, [optionsKey, disabled, anticipateGame, options.length]);
+  }, [optionsKey, disabled, options.length]);
 
   // [지연] 카드 등장 = 라벨 낭독 프리페치 시점. 세트당 1회(등장 SFX와 같은 계약).
   //   여기가 맞는 시점인 이유: 이 순간 버블 낭독이 끝나 TTS 파이프라인이 비어 있고,
@@ -152,7 +144,6 @@ export const ChoiceCards = ({
           disabled={disabled}
           isSelected={activeValue === option.value}
           anySelected={activeValue != null}
-          anticipateGame={anticipateGame}
           nudged={nudged}
           onSpeakLabel={onSpeakLabel}
           onPick={() => {
@@ -184,7 +175,6 @@ const ChoiceCard = ({
   disabled,
   isSelected,
   anySelected,
-  anticipateGame,
   nudged,
   onSpeakLabel,
   onPick,
@@ -196,7 +186,6 @@ const ChoiceCard = ({
   disabled: boolean;
   isSelected: boolean;
   anySelected: boolean;
-  anticipateGame: boolean;
   /** [S10] 무입력 넛지 발동 — 타일이 1회 손짓 (버튼 자체는 motion이 transform 소유라 타일에만) */
   nudged: boolean;
   /** [S15] 폴백 카드 라벨 낭독 — 있고 글리프 폴백일 때만 스피커 배지 */
@@ -285,17 +274,6 @@ const ChoiceCard = ({
         {isSelected && (
           <span className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Check className="h-4 w-4" />
-          </span>
-        )}
-        {/* [Phase 3] 기대 예고 반짝 — 게임으로 들어가는 카드에만. 선택 전·활성일 때만 흐르고
-            (선택 후엔 확대·체크가 주도, disabled 카드엔 예고가 어색), 대각선 빛줄기가
-            주기적으로 지나간다(motion-reduce는 정지). */}
-        {anticipateGame && !anySelected && !disabled && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden"
-          >
-            <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
           </span>
         )}
       </span>

@@ -291,7 +291,7 @@ test("[0037] 낭독의 끝이 다음 질문을 연다 — 그것이 버튼을 �
   assert.match(arm, /startPreviewAdvance\(\{/, "진행 게이트를 안 쓴다");
   assert.match(arm, /playNarration:.*playTeaserNarration\(storyText, readAloud, onEnded\)/s,
     "낭독을 게이트에 물리지 않는다 — 끝나도 다음 질문이 안 온다");
-  assert.match(arm, /flushPendingQuestionAfterPreview/, "게이트가 다음 질문을 배달하지 않는다");
+  assert.match(arm, /deliverHeldQuestion/, "게이트가 다음 질문을 배달하지 않는다");
   assert.match(arm, /stopTeaserNarration\(\)/, "배달 전에 낭독을 안 끊는다 — 다음 질문 버블과 두 목소리");
 });
 
@@ -367,8 +367,8 @@ test("[0037] 배달이 끝내 실패해도 탈출구가 있다 — 버튼이 하
   // 유일한 수동 재시도였다. 버튼을 없앤 지금 이 갈래가 없으면 429·402·네트워크 실패에서
   // 아이는 그림 앞에 갇히고 복구가 부모의 새로고침뿐이 된다(검수 FAIL로 실제 잡힌 결함).
   const deliver = studio.slice(
-    studio.indexOf("const deliverNextQuestionAfterPreview"),
-    studio.indexOf("const retryPreviewAdvance"),
+    studio.indexOf("const deliverHeldQuestion"),
+    studio.indexOf("const retryHeldQuestion"),
   );
   assert.ok(deliver.length > 0, "배달 헬퍼를 찾지 못했다 — 이 테스트를 먼저 고칠 것");
   assert.match(
@@ -381,12 +381,12 @@ test("[0037] 배달이 끝내 실패해도 탈출구가 있다 — 버튼이 하
     /result\.ok \|\| result\.busy/,
     "`busy`(다른 호출 처리 중)를 실패로 센다 — 더블탭에서 선행 호출이 성공하는 동안 안내가 뜬다",
   );
-  assert.match(deliver, /retryAction: "preview-advance"/, "끝내 실패했을 때의 재시도 버블이 없다");
+  assert.match(deliver, /retryAction: "held-question"/, "끝내 실패했을 때의 재시도 버블이 없다");
   // 버튼이 실제로 그려지는지 — 배선이 빠지면 버블만 뜨고 탈출구가 없다.
-  assert.match(chatLog, /msg\.retryAction === "preview-advance"/, "챗 로그가 이 재시도를 안 그린다");
-  assert.match(studio, /onRetryPreviewAdvance=\{retryPreviewAdvance\}/, "재시도 핸들러를 안 넘긴다");
+  assert.match(chatLog, /msg\.retryAction === "held-question"/, "챗 로그가 이 재시도를 안 그린다");
+  assert.match(studio, /onRetryHeldQuestion=\{retryHeldQuestion\}/, "재시도 핸들러를 안 넘긴다");
   // 안내가 쌓이면 아이 화면이 같은 말로 도배된다.
-  assert.match(deliver, /filter\(\(m\) => m\.retryAction !== "preview-advance"\)/, "안내 중복 제거가 없다");
+  assert.match(deliver, /filter\(\(m\) => m\.retryAction !== "held-question"\)/, "안내 중복 제거가 없다");
 });
 
 test("[0037] 게이트 타이머는 언마운트에서 걷힌다 — 유령 질문 금지", () => {
