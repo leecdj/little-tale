@@ -80,7 +80,7 @@
 
 ### 🗄️ 데이터·안정
 
-- [ ] **[데이터] 스토리지 고아를 한 배치로 회수한다** (AI 실행 / 사람 = 판단 1회) — **[4항목 병합 2026-08-13 — 같은 원인: 회수 경로 부재]** 진실 = `docs/history/sprint-log/2026-08-03-tts-namespace-leak.md`.
+- [ ] **[데이터] 스토리지 고아를 한 배치로 회수한다** (AI 실행 / 사람 = 판단 1회) — **[4항목 병합 2026-08-13 — 같은 원인: 회수 경로 부재]** 진실 = `docs/history/sprint-log/2026-08-03-tts-namespace-leak.md`. 🔴 **챗 TTS 전량이 이 항목 소관이다**(ADR-0041 검수 2026-08-28 확정) — 챗 음성 네임스페이스는 `ttsSessionId`이고 삭제 계획이 보는 `dbStoryId`와 애초에 다른 값이라, «스토리 행에 세션 id를 저장해 삭제로 회수» 처방으로도 **이미 쌓인 과거분은 매핑이 없어 못 찾는다.** 나이 기준 배치 회수가 이 카테고리의 실질적 유일한 안전망이다.
   - [ ] **원인 = 구조적 누수**: `q1pre-{uuid}`/`pre-{uuid}`는 챗 세션마다 `crypto.randomUUID()`로 새로 만드는 TTS 캐시 네임스페이스(`q1VoicePrefetch.ts:63`)인데 그 값이 sessionStorage에만 있어 **회수 경로가 0**이다. ⚠️ **증가율은 챗 진입자가 아니라 방문자 수에 비례한다** — 게이트에 막힌 방문자에게도 발급된다(실측).
   - [ ] **고칠 곳 = live 판정 축**: 세션 네임스페이스는 DB 기록이 없어 소유자 대조가 불가능 → **나이 기준**(`storage.objects.created_at`, 하한 ≥7일)으로. `purge-storage`가 못 잡는 건 버그가 아니라 설계다(`isPurgeableTtsPrefix`가 UUID 모양만 통과).
   - [ ] **동반 회수**: `character-portraits` 76(조연 초상 경로가 어디에도 기록 안 됨 — `storyDeletionPlan.ts:13-16`이 자인) · `story-images` 6 · 구 `q-*`/`q2/`/`q3/` 경로 · `*-child.mp3`
