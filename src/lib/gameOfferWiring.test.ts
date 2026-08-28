@@ -41,7 +41,10 @@ test("[0042] 보류 훅은 편지 보류 다음·Q6 fetch 앞에 있다 — 게�
   const hook = fn.slice(iPreview, iFetch);
   assert.match(hook, /heldQuestionRef\.current = \{ question: nextQuestion, ctx: previousAnswers \}/, "보류 ref를 안 세운다");
   assert.match(hook, /trackFunnel\("game_offered"\)/, "제안 계측이 없다 — 수락률 분모가 비었다");
-  assert.match(hook, /setSayBubbles\(\[GAME_OFFER_TEXT\]\)/, "한마디를 시퀀서에 안 넘긴다 — 낭독도, choicesReady 게이트도 없어진다");
+  // [2026-08-29] 한마디가 슬롯별로 갈리면서 상수 → `gameOfferTextFor(theme, seed)` 호출로 바뀌었다.
+  //   시퀀서에 넘기는 것이 이 검사의 목적이므로 **무엇을** 넘기는지가 아니라 넘기는지를 본다.
+  assert.match(hook, /const offerText = gameOfferTextFor\(storyTheme, variationSeed\)/, "슬롯별 한마디를 안 고른다 — 24슬롯이 다시 한 줄이 된다");
+  assert.match(hook, /setSayBubbles\(\[offerText\]\)/, "한마디를 시퀀서에 안 넘긴다 — 낭독도, choicesReady 게이트도 없어진다");
   assert.match(hook.slice(hook.indexOf('block: "game-offer"')), /return;/, "보류 뒤 return이 없다 — Q6 fetch가 이어진다");
 });
 

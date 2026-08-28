@@ -101,7 +101,7 @@ import { gameSlotFor, resolveGameSlot, slotBgKey, type GameSlot } from "@/lib/ga
 import { prefetchGame, prefetchImage } from "@/components/games/registry";
 import { setGameMusicMuted } from "@/components/games/gameMusic";
 import { setGameAudioMuted } from "@/components/games/gameAudio";
-import { GAME_OFFER_TEXT } from "@/lib/gameOfferCopy";
+import { gameOfferTextFor } from "@/lib/gameOfferCopy";
 
 /**
  * [감사 P0-1] 미리보기 이동 전 BGM 페이드 시간. fastFade 계수(0.15/틱)가 400ms 안에 0에 닿으므로
@@ -2912,18 +2912,21 @@ const StoryStudio = () => {
         const cardIdx: 0 | 1 | null = idx === 0 || idx === 1 ? idx : null;
         gameOfferDecidedRef.current = false;
         setGameOfferDecided(false);
+        // [한마디 2026-08-29] 슬롯마다 다른 한 줄 — 이 슬롯의 걸림돌을 부른다(gameOfferCopy).
+        //   카드가 아니라 걸림돌을 부르므로 A/B 어느 카드를 골랐든 참말이다.
+        const offerText = gameOfferTextFor(storyTheme, variationSeed);
         setMessages((prev) => [
           ...prev,
           {
             id: `game-offer-q${answeredQuestion}-${Date.now()}`,
-            text: GAME_OFFER_TEXT,
+            text: offerText,
             isAI: true,
             block: "game-offer",
-            sayBubbles: [GAME_OFFER_TEXT],
+            sayBubbles: [offerText],
             gameOffer: { question: answeredQuestion, cardIdx },
           },
         ]);
-        setSayBubbles([GAME_OFFER_TEXT]);
+        setSayBubbles([offerText]);
         trackFunnel("game_offered");
         setIsLoading(false);
         return;
