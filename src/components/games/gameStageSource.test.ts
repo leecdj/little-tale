@@ -46,6 +46,20 @@ test("시연 구간에도 엔진은 멈춘다 — 여기가 'AI가 대신 플레
   );
 });
 
+test("[뜸 2026-08-28] 시연은 아이리스가 다 열린 뒤에 시작한다 — 셸이 뜸을 넘긴다", () => {
+  assert.match(
+    SRC,
+    /startDelayMs=\{reduced \? 0 : DEMO_START_DELAY_MS\}/,
+    "시연 뜸을 안 넘긴다 — 450ms 열림 중에 연기가 돌아 '들어가자마자 끝나는' 판이 생긴다",
+  );
+  const demo = readFileSync(new URL("./GameIntroDemo.tsx", import.meta.url), "utf8");
+  assert.match(
+    demo,
+    /demoElapsedMs\(performance\.now\(\) - start, startDelayMs\)/,
+    "시연 시계가 마운트 즉시 흐른다 — 뜸이 무효가 된다",
+  );
+});
+
 test("[0042] 초기 phase는 마운트에서 정해진다 — 타이머를 기다리지 않는다", () => {
   assert.match(SRC, /useState<GameStagePhase>\(\(\) =>/, "phase 초기값이 lazy initializer가 아니다(포털 타이머 잔재?)");
 });

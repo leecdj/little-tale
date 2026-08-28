@@ -43,6 +43,7 @@ import {
   demoTapIndex,
   demoTapTarget,
   cycleAt,
+  demoElapsedMs,
   demoFrame,
   demoHopY,
   demoObstacleX,
@@ -69,6 +70,12 @@ type Props = {
   targetSprites?: GameSpriteKey[];
   /** 시연이 끝났거나 아이가 끼어들었을 때 — 셸이 play로 넘긴다 */
   onDone: () => void;
+  /**
+   * 연기가 **시작되기까지의 뜸**(ms, 기본 0). 이 시간 동안 시계는 0에 머문다 —
+   * 오버레이는 떠 있되 어둠도 연기도 없고, 스프라이트 컷아웃만 미리 끝난다.
+   * 셸이 아이리스가 다 열린 뒤로 미루는 데 쓴다(`gameStageTiming.DEMO_START_DELAY_MS`).
+   */
+  startDelayMs?: number;
 };
 
 /**
@@ -84,7 +91,7 @@ const SWEEP_LEAVES = [
 /** 스프라이트가 없는 게임(sparkle)의 목표물 — 게임이 실제로 그리는 것과 같은 빛 방울 */
 const GLOW_ORB = "radial-gradient(circle at 38% 34%, hsl(0 0% 100% / 0.95) 0%, hsl(48 100% 78% / 0.9) 34%, hsl(28 90% 62% / 0.55) 68%, transparent 78%)";
 
-export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetSprites, onDone }: Props) => {
+export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetSprites, onDone, startDelayMs = 0 }: Props) => {
   const [t, setT] = useState(0);
   const [hero, setHero] = useState<{ src: string; aspect: number } | null>(null);
   const doneRef = useRef(false);
@@ -126,7 +133,9 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
   useEffect(() => {
     const start = performance.now();
     const loop = () => {
-      const elapsed = performance.now() - start;
+      // [2026-08-28] 시계는 **뜸이 끝난 뒤부터** 흐른다 — 아이리스(450ms)가 열리는 동안
+      //   연기가 이미 지나가 버리던 것을 막는다(gameStageTiming.DEMO_START_DELAY_MS).
+      const elapsed = demoElapsedMs(performance.now() - start, startDelayMs);
       setT(elapsed);
       if (elapsed >= DEMO_MS) {
         finish();
@@ -138,7 +147,8 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-    // 마운트 1회 — onDone은 셸에서 안정적으로 내려온다
+    // 마운트 1회 — onDone은 셸에서 안정적으로 내려온다. startDelayMs도 마운트 시점 값이면 충분하다
+    // (셸이 판마다 새 key로 이 컴포넌트를 다시 태운다).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

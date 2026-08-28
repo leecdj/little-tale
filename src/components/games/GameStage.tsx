@@ -48,7 +48,7 @@ import { sfxGameClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams, GameSpriteKey } from "./gameAssets";
-import { GAME_OPEN_MS } from "./gameStageTiming";
+import { GAME_OPEN_MS, DEMO_START_DELAY_MS } from "./gameStageTiming";
 import { GameIntroDemo } from "./GameIntroDemo";
 import { shouldShowIntroDemo, type DemoGesture } from "./introDemo";
 
@@ -453,6 +453,9 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             gesture={introGesture}
             characterSrc={characterSrc}
             obstacleArt={obstacleArt}
+            /* [2026-08-28] 연기는 **아이리스가 다 열린 뒤**에 시작한다 — 450ms 열림 중에
+               시연이 돌아 "들어가자마자 끝나는" 판이 있었다(편집장 관찰). reduced는 즉시. */
+            startDelayMs={reduced ? 0 : DEMO_START_DELAY_MS}
             /**
              * 이 게임이 아이에게 **만지라고 내미는 것**의 그림.
              * 셸은 `GameId`를 모르므로(컴포넌트만 받는다) **어떤 아트 채널이 왔는지**로 고른다 —
