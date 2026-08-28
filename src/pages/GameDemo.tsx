@@ -25,6 +25,7 @@ import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
 import { introGestureFor } from "@/components/games/introDemo";
 import { GAME_SLOTS, resolveGameSlot, type GameId, type GameSlot } from "@/lib/gameSlots";
+import { characterFromSearch } from "@/lib/qaCharacter";
 
 const GAME_LABELS: Record<GameId, string> = {
   sparkle: "반짝이 팡 (마법)",
@@ -58,6 +59,14 @@ const GameDemo = () => {
   const baseSlot: GameSlot | undefined = slotKey ? GAME_SLOTS[slotKey] : undefined;
   const slot = baseSlot ? resolveGameSlot(baseSlot, cardIdx) : undefined;
 
+  /**
+   * 캡처용 주인공 오버라이드(`?character=`). 없으면 기본 힌트 카드 그림.
+   * 랜딩 영상은 "아이가 만든 주인공이 저기서 뛴다"가 설득력의 절반이라, 캡처는 진짜 초상을
+   * 태워야 한다. 화이트리스트(같은 출처 절대경로만)는 `qaCharacter.ts`가 소유한다 —
+   * 이 라우트는 DEV 게이트가 없는 공개 경로다.
+   */
+  const heroSrc = characterFromSearch(`?${params}`) ?? DEMO_CHARACTER_SRC;
+
   // ── game 모드 ──
   const raw = params.get("game");
   const id: GameId = isGameId(raw) ? raw : "sparkle";
@@ -74,8 +83,11 @@ const GameDemo = () => {
      */
     <div className="fixed inset-0 overflow-hidden bg-[hsl(var(--peach))]">
       {/* slot 모드가 아닐 때만 게임 전환 칩을 보인다 — 판정용이라 게임을 안 가리게 하단 왼쪽 */}
+      {/* `data-devchrome` = **검수 전용 UI** 표식. 랜딩 영상 캡처(scripts/capture_game.mjs)가
+          이 속성으로 숨긴다 — 홍보 영상에 "slot: adventure.0 → dodge" 칩이 찍히면 안 된다.
+          클래스명으로 잡으면 마감을 고칠 때마다 캡처가 조용히 깨지므로 속성으로 표시한다. */}
       {!slot && (
-        <div className="absolute bottom-1 left-2 z-[60] flex gap-1.5">
+        <div data-devchrome className="absolute bottom-1 left-2 z-[60] flex gap-1.5">
           {(Object.keys(GAME_LABELS) as GameId[]).map((g) => (
             <button
               key={g}
@@ -95,7 +107,7 @@ const GameDemo = () => {
 
       {/* slot 모드일 때 어떤 조합을 보는지 표시(검수 편의) */}
       {slot && (
-        <div className="absolute bottom-1 left-2 z-[60] rounded-full bg-[hsl(var(--paper)/0.85)] px-3 py-1.5 text-xs font-bold text-muted-foreground shadow">
+        <div data-devchrome className="absolute bottom-1 left-2 z-[60] rounded-full bg-[hsl(var(--paper)/0.85)] px-3 py-1.5 text-xs font-bold text-muted-foreground shadow">
           slot: {slotKey}
           {cardIdx !== null ? ` card${cardIdx === 0 ? "A" : "B"}` : ""} → {slot.game}
         </div>
@@ -107,7 +119,7 @@ const GameDemo = () => {
            (짝이 되는 game_started가 없어 분모 없는 이벤트가 쌓인다, GameStage.countTelemetry). */
         countTelemetry={false}
         game={gameComponentFor(game)}
-        characterSrc={DEMO_CHARACTER_SRC}
+        characterSrc={heroSrc}
         obstacleArt={slot?.obstacleArt}
         lureArt={slot?.lureArt}
         sparkleArt={slot?.sparkleArt}

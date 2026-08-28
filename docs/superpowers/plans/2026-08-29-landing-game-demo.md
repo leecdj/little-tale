@@ -56,6 +56,8 @@
 
 **왜 화이트리스트가 필요한가**: `/game-demo`는 DEV 게이트가 없는 공개 라우트다(그 파일 주석 — "아이와 실기기에서 열어봐야 답이 나온다"). 파라미터를 그대로 `<img src>`에 흘리면 임의의 외부 이미지를 우리 도메인 화면에 띄울 수 있다. **같은 출처 절대경로만** 받는다.
 
+🔴 **프리픽스 검사로 하지 말 것** — 초안이 `startsWith("/")` · `!startsWith("//")` · `!includes("..")` 셋으로 막았는데 `/\\evil.example.com/x.png`가 **셋을 전부 통과했다**(reviewer 실측 2026-08-29). WHATWG URL은 http(s)에서 경로 선두의 `\\`를 `/`로 정규화하므로 브라우저는 그걸 외부 호스트로 읽는다. 문자열 규칙을 더하는 방식은 변형이 계속 나온다 — **브라우저와 같은 파서**에 태워 호스트가 바뀌는지로 판정한다.
+
 - [ ] **Step 1: 실패하는 테스트를 쓴다**
 
 `src/lib/qaCharacter.test.ts`:
@@ -81,6 +83,36 @@ test("없거나 비면 null — 호출부가 기본 주인공을 쓴다", () => 
   assert.equal(characterFromSearch("?character="), null);
   assert.equal(characterFromSearch("?character=%20%20"), null);
 });
+
+/** 🔴 회귀 — 프리픽스 검사 셋을 전부 통과하던 실제 우회(reviewer 2026-08-29) */
+test("백슬래시 정규화 우회를 막는다 — 브라우저는 /\\host 를 //host 로 읽는다", () => {
+  assert.equal(characterFromSearch("?character=/\\evil.example.com/x.png"), null);
+  assert.equal(characterFromSearch("?character=/\\/evil.example.com/x.png"), null);
+});
+
+test("퍼센트 인코딩된 상위 이동도 막는다 — 정규화 뒤로 판정한다", () => {
+  // 같은 출처로 접히므로 **허용**이 맞다 — 파일시스템이 아니라 HTTP 경로다
+  assert.equal(characterFromSearch("?character=/%2e%2e/%2e%2e/etc/passwd"), "/etc/passwd");
+});
+
+test("정규화 결과를 돌려준다 — 소비부가 다시 해석할 여지를 없앤다", () => {
+  assert.equal(characterFromSearch("?character=/a/./b.png"), "/a/b.png");
+  assert.equal(characterFromSearch("?character=/assets/hero.webp?v=2"), "/assets/hero.webp?v=2");
+});
+
+/**
+ * 🔴 회귀 — 백슬래시 **없이** 뚫리던 이중 파싱 우회(reviewer 2차 실측 2026-08-29).
+ * `/..//evil…`은 1차 리졸브에서 origin이 그대로인데(path-absolute로 들어가 경로 중간의 `//`가
+ * authority로 안 읽힌다) dot-segment가 접히며 pathname이 `//evil…`이 된다. 그 반환값을
+ * 소비부(`img.src`)가 다시 파싱하면 protocol-relative로 외부 호스트가 된다.
+ */
+test("정규화 결과를 다시 파싱해도 외부로 안 나간다 — 이중 파싱 우회", () => {
+  assert.equal(characterFromSearch("?character=/..//evil.example.com/x.png"), null);
+  assert.equal(characterFromSearch("?character=/./..//evil.example.com/x.png"), null);
+  // ⚠️ 반대 케이스 — 슬래시가 **하나**면 같은 출처 경로로 접혀서 안전하다(실측).
+  //    위험 조건은 "호스트처럼 생긴 경로"가 아니라 **정규화 후 선두 슬래시 2개**뿐이다.
+  assert.equal(characterFromSearch("?character=/..\\evil.example.com/x.png"), "/evil.example.com/x.png");
+});
 ```
 
 - [ ] **Step 2: 실패를 확인한다**
@@ -102,18 +134,35 @@ Expected: FAIL — `Cannot find module './qaCharacter.ts'`
  *
  * `qaSeed.ts`와 같은 모양이다 — 검수 파라미터는 한 자리에 모아 둔다.
  */
+/**
+ * 판정 전용 기준 origin — 순수 함수로 두어야 node --test로 계약을 잠글 수 있다.
+ * 리졸브 알고리즘은 origin과 무관하므로 여기서 호스트가 안 바뀌면 실제 origin에서도 안 바뀐다.
+ */
+const PROBE_ORIGIN = "https://capture.invalid";
+
 export function characterFromSearch(search: string): string | null {
   const raw = new URLSearchParams(search).get("character")?.trim();
   if (!raw) return null;
-  if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("..")) return null;
-  return raw;
+  if (!raw.startsWith("/")) return null;
+  let u: URL;
+  try { u = new URL(raw, PROBE_ORIGIN); } catch { return null; }
+  if (u.origin !== PROBE_ORIGIN) return null;   // //host · /\host · 그 밖의 정규화 우회
+  if (u.pathname.includes("..")) return null;
+  const result = u.pathname + u.search;
+  // 🔴 왕복 자가검사 — 한 번의 리졸브만으로는 부족하다. `/..//evil.example.com/x.png`는
+  //    1차에서 origin이 그대로인데 pathname이 `//evil…`로 접혀, 소비부가 **다시 파싱하면**
+  //    protocol-relative로 외부 호스트가 된다(reviewer 실측 2026-08-29).
+  let again: URL;
+  try { again = new URL(result, PROBE_ORIGIN); } catch { return null; }
+  if (again.origin !== PROBE_ORIGIN) return null;
+  return result;
 }
 ```
 
 - [ ] **Step 4: 통과를 확인한다**
 
 Run: `node --test src/lib/qaCharacter.test.ts`
-Expected: PASS (3 tests)
+Expected: PASS (7 tests)
 
 - [ ] **Step 5: `GameDemo.tsx`에 배선한다**
 
