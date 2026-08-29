@@ -85,7 +85,8 @@ export const PAGE_MODEL_PRIMARY: ImageModel = IMAGE_MODELS.LITE;
  *    어긋난 책 > 빈 쪽이 있는 책. 상시 배정과 장애 시 임시 배정은 같은 저울이 아니다.
  * ② **같은 지갑을 쓴다.** 두 모델 다 `GEMINI_API_KEY`라, 이 제품이 실제로 겪은 장애
  *    (선불 지갑 고갈 → 프로젝트 전면 429)는 이 폴백으로 못 막는다. 막히는 건 「모델 하나가
- *    죽는」 클래스뿐이다. 교차 제공자 폴백은 BACKLOG 항목으로 분리했다 — 이 배정의 한계를
- *    모르고 지나가지 않도록 여기 적어 둔다.
+ *    죽는」 클래스뿐이다.
+ *    ✅ **그 한계는 2026-08-30에 닫혔다** — 3단(다른 제공사) = `imageCrossProvider.ts`.
+ *    즉 **이 파일은 «어느 모델»만 정한다.** «지갑이 통째로 죽으면」은 그쪽 파일이 답한다.
  */
 export const FALLBACK_MODEL: ImageModel = IMAGE_MODELS.FLASH;

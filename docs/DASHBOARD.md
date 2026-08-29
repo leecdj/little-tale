@@ -119,6 +119,23 @@ WHERE bucket = 'global:img:' || TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD');
 폴백이 돌기 시작하면 실단가가 위로 어긋납니다. 그리고 **초상**은 위 버킷과 별개로 세집니다 —
 새 설계에서 무료 구간(챗 Q3까지)에 아이가 보는 그림이 초상 1장이므로, **이게 곧 무료 구간 원가**입니다.
 
+그림을 그리는 자리는 셋입니다(`_shared/imageModels.ts` · `_shared/imageCrossProvider.ts`).
+
+| 단 | 무엇 | 장당 | 이 숫자가 오르면 |
+|---|---|---|---|
+| 1단 PRIMARY | `gemini-3.1-flash-lite-image` | 50원 | 정상 |
+| 2단 FALLBACK | `gemini-3.1-flash-image` | 97원 | 1단 모델이 흔들린다 |
+| 3단 교차 제공자 | `gpt-image-1-mini` (**다른 지갑**) | 본편 29원 · 초상 19원 | 🔴 **Gemini 지갑 자체가 죽었다** |
+
+3단은 **원가가 아니라 장애 신호로 읽습니다.** 값이 더 싼데도 그렇습니다 — 여기 숫자가 0이 아니면
+그날 Gemini 키·잔액·프로젝트에 문제가 있었다는 뜻입니다(실사고 이력: 선불 지갑 고갈 → 전면 429).
+
+> 3단 단가 근거(2026-08-30 실측 `usage`, 환율 1,450원/$): 본편은 참조 3장 최악값
+> (text 14 + image-in 4,608 + image-out 1,056 토큰 = $0.0200)이고, 참조 1장이면 18원입니다.
+> **일부러 위로 잡았습니다** — 이 절 자체가 «50원»을 낮게 잡았다가 생긴 것이라, 같은 실수를
+> 반대 방향으로 되풀이하지 않습니다. 초상은 참조가 없어 $0.0127입니다.
+> 요율 = text in $2.00 · image in $2.50 · image out $8.00 / 1M (OpenAI 공시).
+
 ```sql
 -- 오늘의 실단가 보정 + 무료 구간 원가.
 -- 스테이지는 «역할» 이름입니다(모델명 아님) — 모델을 또 바꿔도 이 쿼리는 그대로 삽니다.
@@ -133,16 +150,24 @@ WITH f AS (
 SELECT
   COALESCE((SELECT count FROM f WHERE stage = 'image_generated'), 0)      AS 본편_총장수,
   COALESCE((SELECT count FROM f WHERE stage = 'img_ok_fallback'), 0)      AS 본편_폴백장수,
+  COALESCE((SELECT count FROM f WHERE stage = 'img_ok_xprov'), 0)         AS 본편_교차제공자_장수,
   ROUND(
     COALESCE((SELECT count FROM f WHERE stage = 'img_ok_fallback'), 0) * 100.0
     / NULLIF((SELECT count FROM f WHERE stage = 'image_generated'), 0), 1)  AS 폴백률_퍼센트,
-  -- 실단가 = (총 − 폴백) × 50 + 폴백 × 97
+  -- 실단가 = (총 − 폴백 − 교차) × 50 + 폴백 × 97 + 교차 × 29
   (COALESCE((SELECT count FROM f WHERE stage = 'image_generated'), 0)
-   - COALESCE((SELECT count FROM f WHERE stage = 'img_ok_fallback'), 0)) * 50
+   - COALESCE((SELECT count FROM f WHERE stage = 'img_ok_fallback'), 0)
+   - COALESCE((SELECT count FROM f WHERE stage = 'img_ok_xprov'), 0)) * 50
   + COALESCE((SELECT count FROM f WHERE stage = 'img_ok_fallback'), 0) * 97
+  + COALESCE((SELECT count FROM f WHERE stage = 'img_ok_xprov'), 0) * 29
                                                                           AS 본편_실비용_원,
   COALESCE((SELECT count FROM f WHERE stage = 'img_ok_portrait'), 0)      AS 초상_장수,
-  COALESCE((SELECT count FROM f WHERE stage = 'img_ok_portrait'), 0) * 50 AS 무료구간_원가_원;
+  COALESCE((SELECT count FROM f WHERE stage = 'img_ok_portrait_xp'), 0)   AS 초상_교차제공자_장수,
+  -- 초상도 3단으로 나온 것은 19원 — 그 차이보다 **0이 아니라는 사실**이 먼저 읽혀야 한다.
+  (COALESCE((SELECT count FROM f WHERE stage = 'img_ok_portrait'), 0)
+   - COALESCE((SELECT count FROM f WHERE stage = 'img_ok_portrait_xp'), 0)) * 50
+  + COALESCE((SELECT count FROM f WHERE stage = 'img_ok_portrait_xp'), 0) * 19
+                                                                          AS 무료구간_원가_원;
 ```
 
 **읽는 법**
@@ -152,6 +177,7 @@ SELECT
 | 폴백률 1~10% | 실단가가 50→55원 쪽으로 올라갑니다. ②의 한도(666/1,333장)를 그만큼 내려 잡으세요 |
 | 폴백률 10% 초과 | 🔴 PRIMARY 모델이 자주 실패하고 있습니다. 원인 확인 필요 |
 | 초상 0인데 본편 > 0 | 🔴 초상 계측이 죽었습니다 — 초상 없이 본편이 나올 수는 없습니다 |
+| **교차제공자 장수 > 0** | 🔴 **Gemini 두 모델이 다 실패했습니다.** 모델 문제가 아니라 **지갑·키·프로젝트** 쪽입니다 — 먼저 Gemini 콘솔의 잔액/자동충전과 키 유효성을 봅니다(실사고: 선불 지갑 고갈 → 전면 429). 값이 커도 비용은 오히려 내려가니 **금액이 아니라 이 열의 존재 자체**를 경보로 읽으세요 |
 
 ⚠️ **두 카운터의 대소를 불변식으로 쓰지 마세요.** 초상 쪽에는 이탈자·다시 그리기·조연·조력자가
 전부 들어가고, 본편 쪽에도 **무료 미리보기 `FREE_PREVIEW_PAGES`장이 포함**됩니다

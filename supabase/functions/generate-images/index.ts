@@ -26,6 +26,12 @@ import {
   PAGE_MODEL_PRIMARY,
   FALLBACK_MODEL,
 } from "../_shared/imageModels.ts";
+import {
+  CROSS_PROVIDER_IMAGE_MODEL,
+  crossProviderAvailable,
+  crossProviderSizeFor,
+  generateImageCrossProvider,
+} from "../_shared/imageCrossProvider.ts";
 import { isValidSceneSpec } from "../_shared/prompts/companionSceneSpec.ts";
 import { logCtx } from "../_shared/logCtx.ts";
 
@@ -250,6 +256,9 @@ serve(async (req) => {
     if (!GEMINI_API_KEY) {
       throw new Error("GEMINI_API_KEY is not configured");
     }
+    // [3단 폴백 2026-08-30] **다른 지갑**. 없으면 조용히 2단까지만 돈다 —
+    //   시크릿 주입이 배포보다 늦어도 회귀가 0이 되도록 던지지 않는다.
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 
     const storyTheme = normalizeStoryTheme(typeof theme === "string" ? theme : undefined);
 
@@ -416,10 +425,40 @@ serve(async (req) => {
       return `data:image/png;base64,${fullBleedB64}`;
     };
 
+    /**
+     * 3단 폴백 — **다른 제공사**. 왜·무엇을 감수했는지는 `_shared/imageCrossProvider.ts` 헤더.
+     *
+     * 프롬프트는 그대로 쓴다. 이 제공사는 「준 것만 그리는」 성질이라 배경 서술이 필수인데,
+     * 우리 페이지 프롬프트는 `sceneSpec`의 FIXED SCENERY를 이미 갖고 있다(720/720쪽).
+     * 참조 초상도 그대로 넘긴다 — `baseParts`는 [주인공, helper?, helpee?] 순서로 고정돼 있고
+     * 그 순서가 곧 이 API의 `image[]` 순서가 된다.
+     */
+    const callCrossProviderImageAPI = async (): Promise<string> => {
+      const refs = baseParts
+        .filter((p): p is { inlineData: { mimeType: string; data: string } } => "inlineData" in p)
+        .map((p) => p.inlineData);
+      console.log(
+        `Generating image with cross-provider ${CROSS_PROVIDER_IMAGE_MODEL} (page=${pageNumber ?? type}, refs=${refs.length})`,
+      );
+      const url = await generateImageCrossProvider({
+        prompt,
+        // 화면비는 Gemini 경로와 **같은 출처**에서 읽는다 — 여기서 규격을 새로 쓰면
+        // 다음에 화면비를 바꿀 때 폴백만 조용히 어긋난다.
+        size: crossProviderSizeFor(
+          buildImageGenerationConfig(type === "cover" ? "cover" : "page").imageConfig.aspectRatio,
+        ),
+        apiKey: OPENAI_API_KEY as string,
+        references: refs,
+      });
+      console.log(`Image generated successfully with ${CROSS_PROVIDER_IMAGE_MODEL}`);
+      return url;
+    };
+
     let imageUrl: string;
-    // [원가 계측 2026-08-30] 폴백으로 나온 그림인지 기록한다. PRIMARY(LITE)와 FALLBACK(FLASH)의
-    //   단가가 2배 차이라(50원 vs 97원), 이 비율을 모르면 «장당 50원»이 폴백 0% 가정 위에만 선다.
-    let usedFallback = false;
+    // [원가 계측 2026-08-30] **어느 단이 그렸는지** 기록한다. 세 단의 단가가 전부 다르고
+    //   (LITE 50원 · FLASH 97원 · 교차 제공자 ~34원), 이 비율을 모르면 «장당 50원»이
+    //   폴백 0% 가정 위에만 선다. 계기판 쿼리는 `docs/DASHBOARD.md` ②-0.
+    let usedTier: "primary" | "fallback" | "xprov" = "primary";
     try {
       imageUrl = await callGeminiImageAPI(PAGE_MODEL_PRIMARY);
     } catch (primaryError) {
@@ -464,10 +503,35 @@ serve(async (req) => {
         );
         try {
           imageUrl = await callGeminiImageAPI(FALLBACK_MODEL);
-          usedFallback = true;
+          usedTier = "fallback";
         } catch (fallbackError) {
-          console.error(`Both models failed. Last error:`, fallbackError);
-          throw fallbackError;
+          // ── 3단: 다른 제공사 ──────────────────────────────────────────────
+          // 1·2단은 **같은 `GEMINI_API_KEY`**를 쓴다. 이 제품이 실제로 겪은 장애는 모델 하나가
+          // 죽는 게 아니라 선불 지갑 고갈 → 프로젝트 전면 429였고(memory `gemini-prepay-wallet-outage`),
+          // 그때 2단은 죽은 지갑을 한 번 더 두드릴 뿐이었다. 여기서 **지갑을 바꾼다.**
+          //
+          // 🔴 안전 차단이면 내려가지 않는다. 2단에 도달했다는 건 1단이 안전 차단이 **아니었다**는
+          //    뜻이지만, 2단은 다른 모델이라 자기 판정을 내릴 수 있다. 그걸 또 다른 제공사에 넘기면
+          //    «통과할 때까지 심판을 바꾸는» 구조가 된다 — `geminiSafety.isSafetyBlockedError` 주석의
+          //    규율(재시도 금지 클래스)은 제공사가 바뀌어도 같다.
+          //    ⚠️ [알려진 구멍] 이 경로는 아이가 끝내 그림 없는 페이지를 보는데도
+          //       `err_safety_blocked`를 세지 않는다(2026-08-30 이전부터). 지표 정의를 장애 대응
+          //       PR에서 바꾸면 계열의 과거 해석이 깨지므로 여기서 손대지 않고 BACKLOG로 분리했다.
+          if (isSafetyBlockedError(fallbackError) || !crossProviderAvailable(OPENAI_API_KEY)) {
+            console.error(`Both Gemini models failed. Last error:`, fallbackError);
+            throw fallbackError;
+          }
+          console.warn(
+            `Gemini 두 모델 모두 실패 — 교차 제공자(${CROSS_PROVIDER_IMAGE_MODEL})로 내려간다:`,
+            fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+          );
+          try {
+            imageUrl = await callCrossProviderImageAPI();
+            usedTier = "xprov";
+          } catch (crossProviderError) {
+            console.error(`3단(교차 제공자)까지 실패. Last error:`, crossProviderError);
+            throw crossProviderError;
+          }
         }
       }
     }
@@ -482,7 +546,10 @@ serve(async (req) => {
     //   ⚠️ 이 줄은 아래 image_generated **위**에 둔다. `rateLimit.test.ts`의 배선 가드가
     //   `image_generated`와 `recordSuccess`의 **문자 거리**로 인접성을 재기 때문이다(프록시).
     //   사이에 끼우면 의도는 그대로인데 가드가 깨진다.
-    if (usedFallback) bumpFunnel("img_ok_fallback");
+    if (usedTier === "fallback") bumpFunnel("img_ok_fallback");
+    // 3단은 **제공사가 갈린 사건**이라 폴백률과 따로 센다 — 여기 카운트가 0이 아니면
+    // 그날 Gemini 지갑에 문제가 있었다는 뜻이고, 그건 원가가 아니라 장애 신호다.
+    if (usedTier === "xprov") bumpFunnel("img_ok_xprov");
     // [원가 계측 2026-08-01] 실제로 **생성에 성공한** 이미지만 센다(요청 수 아님 — 실패·폴백은
     //   과금이 다르다). 지금까지 "무료 세션 한 건이 이미지를 몇 장 쓰는가"를 코드 경로로 추정만
     //   해 왔는데, 그 추정이 조연 초상 선생성 시점 같은 비용 결정의 유일한 근거였다.
