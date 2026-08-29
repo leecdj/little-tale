@@ -8,6 +8,7 @@ import type { MainCharacter, StoryTheme, ImageStoryBible } from "../types.ts";
 import { buildWorldBuildingPromptBlock } from "../worldBuilding.ts";
 import { buildPageLockSection } from "./pageLockSection.ts";
 import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
+import { arcRoleOfPage, type ArcRole } from "../pipeline/storyStructure.ts";
 import { createSideCharacter, buildSideCharacterLockBlocks } from "../pipeline/sideCharacterRegistry.ts";
 import type { PortraitAppearance } from "../pipelineTypes.ts";
 
@@ -304,10 +305,15 @@ const LIGHT_BY_PAGE: Partial<Record<number, string>> = {
  * 그림책이 감정을 말하는 가장 오래된 방법이고, 카메라(shot)와 달리 **주인공의 상대 크기**를 정한다.
  * 쪽 역할에만 의존하므로 전 테마에 그대로 듣는다.
  */
-const SCALE_BY_PAGE: Partial<Record<number, string>> = {
-  4: "the child is small against what they are facing — the thing they must deal with looms larger than them",
-  9: "the child is at their smallest in the whole book — the world towers, the moment is bigger than they are",
-  11: "the child fills the frame — this is the biggest they appear in the whole book",
+/**
+ * 🔴 쪽 «번호»가 아니라 «아크 역할»로 키잉한다 (10장 전환 Phase 2 · ADR-0047).
+ *    예전엔 `{4, 9, 11}` 리터럴이라 장수를 바꾸면 **아무 쪽과도 안 맞아 조용히 사라졌다** —
+ *    에러가 아니라 «크기 지시가 안 붙음»이다. 앵커에서 파생시키면 15장이든 10장이든 자동으로 맞는다.
+ */
+const SCALE_BY_ROLE: Record<ArcRole, string> = {
+  inciting: "the child is small against what they are facing — the thing they must deal with looms larger than them",
+  darkest: "the child is at their smallest in the whole book — the world towers, the moment is bigger than they are",
+  climax: "the child fills the frame — this is the biggest they appear in the whole book",
 };
 
 /** 그 쪽의 상대 크기. 미지정이면 빈 문자열(현행 동작). */
@@ -325,10 +331,11 @@ const SCALE_BY_PAGE: Partial<Record<number, string>> = {
  * 표정이 **사건 그 자체**인 쪽만 적는다(곤경 p4 · 위기 p9 · 절정 p11). 나머지 쪽은 감정과
  * 산문으로 충분하고, 전 쪽에 순간을 못 박으면 지시가 서로 싸운다.
  */
-const MOMENT_BY_PAGE: Partial<Record<number, string>> = {
-  4: "Draw the moment the trouble is HAPPENING — mid-event, caught in the middle of going wrong. Not the calm before, not the aftermath.",
-  9: "Draw the PEAK of the danger — it is happening right now, at its worst. Nobody is safe yet and nothing is resolved in this frame.",
-  11: "Draw the INSTANT it works — the effort is still in motion, bodies still mid-action. Not the calm celebration that follows.",
+/** 위 SCALE과 같은 이유로 역할 키다 — 쪽 번호를 박으면 장수 전환에서 조용히 사라진다. */
+const MOMENT_BY_ROLE: Record<ArcRole, string> = {
+  inciting: "Draw the moment the trouble is HAPPENING — mid-event, caught in the middle of going wrong. Not the calm before, not the aftermath.",
+  darkest: "Draw the PEAK of the danger — it is happening right now, at its worst. Nobody is safe yet and nothing is resolved in this frame.",
+  climax: "Draw the INSTANT it works — the effort is still in motion, bodies still mid-action. Not the calm celebration that follows.",
 };
 
 /**
@@ -402,7 +409,8 @@ const STAGING_BY_PAGE: Partial<Record<number, string>> = {
 
 
 export function buildMomentBlock(page?: number): string {
-  const sentence = page ? MOMENT_BY_PAGE[page] : undefined;
+  const role = page ? arcRoleOfPage(page) : undefined;
+  const sentence = role ? MOMENT_BY_ROLE[role] : undefined;
   if (!sentence) return "";
   return `
 ================================
@@ -414,7 +422,8 @@ Faces and bodies must read as that exact instant, not a posed picture of it.
 }
 
 export function buildScaleBlock(page?: number): string {
-  const sentence = page ? SCALE_BY_PAGE[page] : undefined;
+  const role = page ? arcRoleOfPage(page) : undefined;
+  const sentence = role ? SCALE_BY_ROLE[role] : undefined;
   if (!sentence) return "";
   return `
 ================================
@@ -441,40 +450,42 @@ The character design itself never changes; only how much of the frame they take 
  * "글자가 눈앞에서 흔들렸지요" · "손과 발이 따로 놀았답니다" · "모양이 자꾸 뭉개졌지요" —
  * 저작이 이미 내면을 몸으로 써 놓았고 그림만 안 쓰고 있었다. 없는 걸 지어내지 않는다.
  *
- * 키 = `${theme}:s{seed}{A|B}:p{page}`
+ * 키 = `${theme}:s{seed}{A|B}:{아크 역할}` — 역할은 `inciting`·`darkest`·`climax` 셋뿐이다.
+ *   쪽 «번호»를 키에 박으면 장수 전환에서 조용히 사라져서(2026-08-30) 역할 키로 바꿨다.
  */
 const INNER_VISION: Record<string, string> = {
   // ── 도서관 · 책 한 권 끝까지 읽기 ──
-  "growth:s0A:p4": "fine glowing threads rise out of the open book and tangle into a soft knot in the air above it",
-  "growth:s0A:p9": "the pages already read drift up and scatter like pale butterflies, carrying the place away",
-  "growth:s0A:p11": "the story pours out of the closed book and fills the room — a dragon, a boat, stars, all soft and glowing",
+  "growth:s0A:inciting": "fine glowing threads rise out of the open book and tangle into a soft knot in the air above it",
+  "growth:s0A:darkest": "the pages already read drift up and scatter like pale butterflies, carrying the place away",
+  "growth:s0A:climax": "the story pours out of the closed book and fills the room — a dragon, a boat, stars, all soft and glowing",
   // ── 도서관 · 나만의 이야기 만들기 ──
-  "growth:s0B:p4": "a thought-cloud hangs above the child, completely empty and grey",
-  "growth:s0B:p9": "loose pages lift off the notebook and blow away like pale petals",
-  "growth:s0B:p11": "tiny glowing scenes bloom into the air just above the open notebook — small soft shapes of light",
+  "growth:s0B:inciting": "a thought-cloud hangs above the child, completely empty and grey",
+  "growth:s0B:darkest": "loose pages lift off the notebook and blow away like pale petals",
+  "growth:s0B:climax": "tiny glowing scenes bloom into the air just above the open notebook — small soft shapes of light",
   // ── 작은 무대 · 노래 ──
-  "growth:s1A:p4": "music notes are caught in the child's throat, glowing faintly, unable to come out",
-  "growth:s1A:p9": "the few notes that escaped scatter into the dark and fade",
-  "growth:s1A:p11": "notes and warm light pour out and ripple across the whole stage and into the seats",
+  "growth:s1A:inciting": "music notes are caught in the child's throat, glowing faintly, unable to come out",
+  "growth:s1A:darkest": "the few notes that escaped scatter into the dark and fade",
+  "growth:s1A:climax": "notes and warm light pour out and ripple across the whole stage and into the seats",
   // ── 작은 무대 · 춤 ──
-  "growth:s1B:p4": "faint ribbons of light around the feet cross and tangle with each other",
-  "growth:s1B:p9": "the glowing beat-dots that mark the rhythm scatter apart in the dark",
-  "growth:s1B:p11": "a bright ribbon of light circles the child, tracing the spin they just made",
+  "growth:s1B:inciting": "faint ribbons of light around the feet cross and tangle with each other",
+  "growth:s1B:darkest": "the glowing beat-dots that mark the rhythm scatter apart in the dark",
+  "growth:s1B:climax": "a bright ribbon of light circles the child, tracing the spin they just made",
   // ── 미술 교실 · 찰흙 ──
-  "growth:s2A:p4": "the shape being made slumps and runs off the hands like soft melting clay",
-  "growth:s2A:p11": "a small warm light comes into the finished figure's eyes, as if it just woke up",
+  "growth:s2A:inciting": "the shape being made slumps and runs off the hands like soft melting clay",
+  "growth:s2A:climax": "a small warm light comes into the finished figure's eyes, as if it just woke up",
   // ── 미술 교실 · 그림 ──
-  "growth:s2B:p4": "the first brush stroke crawls off the paper and wriggles away like a loose thread",
-  "growth:s2B:p11": "the painted shapes lift a little off the paper and float just above it, glowing",
+  "growth:s2B:inciting": "the first brush stroke crawls off the paper and wriggles away like a loose thread",
+  "growth:s2B:climax": "the painted shapes lift a little off the paper and float just above it, glowing",
   // ── 자전거 동산 ──
-  "growth:s3A:p11": "the wheels leave a bright glowing trail on the path behind them",
-  "growth:s3B:p11": "the path already climbed glows behind and below, all the way down to the foot of the hill",
+  "growth:s3A:climax": "the wheels leave a bright glowing trail on the path behind them",
+  "growth:s3B:climax": "the path already climbed glows behind and below, all the way down to the foot of the hill",
 };
 
 /** 그 쪽의 내면 외화. 미저작이면 빈 문자열(현행 동작 — 전 테마 무회귀). */
 export function buildInnerVisionBlock(theme?: string, seed?: number, branch?: number, page?: number): string {
   if (theme === undefined || seed === undefined || branch === undefined || page === undefined) return "";
-  const vision = INNER_VISION[`${theme}:s${seed}${branch ? "B" : "A"}:p${page}`];
+  const visionRole = arcRoleOfPage(page);
+  const vision = visionRole ? INNER_VISION[`${theme}:s${seed}${branch ? "B" : "A"}:${visionRole}`] : undefined;
   if (!vision) return "";
   return `
 ================================

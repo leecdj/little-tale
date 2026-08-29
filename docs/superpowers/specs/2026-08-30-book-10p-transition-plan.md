@@ -66,7 +66,11 @@
   → 🔴 **접기가 5막을 죽이는 자리를 찾았다**: `getPageDistribution`을 기계적으로 접으면 p10이 **D(절정 대역)** 로 태깅되고 **Act 5가 통째로 사라진다**(옛 12 축하 = 20장 17 = D막이 그 쪽의 출처라서). 배치 ③의 `visualMood` 사고(«resolution이 한 번도 안 나왔다»)와 같은 모양. 9/10쪽은 접기가 맞고 **병합된 마지막 쪽만** F로 손으로 못 박았다(`MERGED_TAIL_PHASE`).
   → **가드**: `curves10.test.ts` 10건(절정 단독 최고·해법<절정·위기>고비·걸림돌 부정감정 금지·절정만 triumphant·병합 쪽 전이 표현·사람 전용 부위 금지·5막 전부 생존·병존 확인). 뮤테이션 7종 + 검수가 찾은 2종(p8 정확값·미등록 장수 침묵 폴백) 잡힘. **병합 쪽 «전이 표현» 검사는 프록시임을 코드에 명시**했다(낱말만 끼워도 통과 — 실제 품질은 편집장 몫, CLAUDE.md 계약/프록시 분류).
   → **15장 무변경 실증**: origin/main 대조로 `outline20` 전수 **360행 byte-동일**(6테마×2시드×2분기×15쪽 — 감정·긴장·표정·막·역할·인과·캐스트).
-- [ ] 이미지 연출표 직접 재저작: `image.ts` LIGHT/STAGING/LIGHT_CURVE×3/INNER_VISION 18키 · `companionSceneSpec.ts` SHOT/ANGLE/CROWD/HELPER·HELPEE 표 10개.
+- [~] **이미지 연출표** — 두 부류로 갈라 진행한다(실측: `image.ts` 쪽-키 4표 + `companionSceneSpec.ts` 11표 · 쪽 키 합 ~138).
+  - [x] **3a 앵커-키 표는 «복제»가 아니라 «파생»으로** (슬라이스 3a): `SCALE_BY_PAGE`·`MOMENT_BY_PAGE`·`INNER_VISION`(18키)의 키가 **정확히 앵커(4·9·11)** 였다 — 장수를 바꾸면 그 키가 아무 쪽과도 안 맞아 **에러 없이 조용히 사라진다**(«연출이 안 붙음»). 두 벌로 복제하면 드리프트가 열리므로 `arcRoleOfPage`(storyStructure)로 **역할 키잉**했다: 15장에서 byte-동일, 10장에서 자동으로 3·7·9. **이 세 표는 컷오버에 아무 작업도 필요 없다.**
+  - [ ] **3b 시퀀스 표는 직접 재저작**: `LIGHT_BY_PAGE`(15) · `LIGHT_CURVE` 3벌(AFTERNOON·family:s0·family:s3, 각 15) · `STAGING_BY_PAGE`(15) — 하루의 흐름·무대 배치라 접기가 아니라 10칸으로 다시 적는다.
+  - 📐 **«파생(role-derivation)» ≠ «접기(ratio-fold)»** — ADR-0047이 기각한 것은 쪽 번호를 **비율·포뮬러로 재매핑**하는 접기다(곡선이 어긋난다). 파생은 **편집장이 이미 손으로 확정한 앵커**(`PAGE_ANCHORS` 15·10 두 벌)를 **조인 키로 재사용**하는 것이라 새로 만드는 값이 없다. 표의 키가 정확히 앵커면 파생, 쪽마다 값이 다른 시퀀스면 직접 재저작 — 이 선으로 가른다.
+  - [ ] **3c `companionSceneSpec.ts` 11표**(쪽 키 102) — SHOT/ANGLE/CROWD/HELPER·HELPEE. `ANGLE_BY_PAGE`(3키)도 앵커-키라 3a와 같은 파생 대상인지 먼저 판정한다.
 - [ ] 테스트 재작성: `pageContract15.test.ts` 금지 정규식을 "15장 표현 금지"로 뒤집기 · `storyStructure.test` · `image.test` 15칸(`length===15`·`Set size 15`) · sceneSpec 무대 4단계 인덱스 배열(`seq[5]/[7]/[12]` 전환 자리) · 워크북 테스트 · `PageStrip.test` 하드코딩(15·16).
 - [ ] **저작 기준 문서 3종 개정**: `book-authoring-standard.md` §4 쪽별 역할 계약 · `story-ux-principles.md` 쪽별 표 · `book-structure-standard.md` 골격/테마 시그니처 6종(반복 엔진 p4·p8→p11을 새 앵커 p3·p6→p9 대역으로 재배치).
 - [ ] **스킬·렌즈·원장 개정**: `book-rewrite` SKILL(정렬 계약 p7~p11→p5~p9·토큰-쪽 대응·`-15p` 경로) · `book-lens-causality`(p13 회수 렌즈 → p10 마무리 워딩 렌즈) · `book-lens-slots`(p7/8/9→p5/6/7) · `editor-review-ledger.md` 쪽 번호 항목(p2 끝 낌새→p1 끝 · p13 새 정보 금지→폐지 · p10 리드인→p8).
