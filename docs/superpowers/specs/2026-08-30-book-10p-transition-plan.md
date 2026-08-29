@@ -1,0 +1,70 @@
+# 책 본문 15장→10장 전환 계획 (ADR-0047)
+
+> 상태: **Phase 0 완료**(파일럿 GO 2026-08-30) · Phase 1 착수 전.
+> 결정 원문 = [ADR-0047](../../decisions/0047-book-body-ten-pages.md).
+> 파일럿 실물 = family-s0A 편집판 아티팩트(세션 2026-08-30, 회신 v2 반영). 리포 커밋은 Phase 3에서.
+
+**목표**: 48권 전량이 10장 골격으로 라이브(코드·산문·연출·번역·부록 정합).
+**성공기준**: ①`npm run verify` + 진행판 6테마 green ②편집장 검수 종결 선언 ③§8.0 배포 후 라이브 실측(결정론 2회 curl byte-동일, 새 책 10/10장) ④부록·공유·결제 카피가 10장 기준으로 자동 추종 확인.
+
+---
+
+## 확정 골격 (family-s0A 파일럿 v2 기준)
+
+| 새 쪽 | 역할 | ← 옛 쪽 | 슬롯 토큰 |
+|---|---|---|---|
+| p1 | 무대+놀이 (낌새는 끝줄) | 1+2 병합 | `%PLAY_ACT%` |
+| p2 | 발견 | 3 | `%APPROACH_ACT%` |
+| p3 | 문제 | 4 | — |
+| p4 | 결심+조력자 | 5 | `%HELPER_가%` |
+| p5 | 이동+걸림돌 | 6+7 병합 | `%OBSTACLE_ACT%` ← **obstaclePlay** |
+| p6 | 고비 | 8 | `%MID_ACT%` ← **mids** |
+| p7 | 위기 | 9 | — ← **crisisSingle** |
+| p8 | 해법 | 10 | `%HELPER_와%`+`%SOL1_ACT%` |
+| p9 | 절정 | 11 | — |
+| p10 | 보상+마무리 | 12 + 마무리 1~2문장 | `%CELEBRATE_ACT%` |
+
+- 옛 13~15 삭제. 아크 앵커 이동: 곤경 4→**3** · 위기 9→**7** · 절정 11→**9** · 회수 13→**폐지**.
+- 병합 원칙: 슬롯 토큰 두 개가 한 쪽에 몰리지 않는다(테마별 병합 지점은 이 원칙으로 재판정 — family는 1+2·6+7이 유일 조합이었다).
+- **마무리 워딩 공정**: 각 권 p10 끝 1~2문장. AI가 옛 12~15에서 증류해 초안 → 편집장 편집판에서 전수 확정. 결 = 이야기 속 대상에게 반말 부름 + 미래 동행(1호: family s0A «댕댕아, 내년에도 그다음 해에도 늘 지금처럼 함께하자!»).
+
+## Phase 1 — 선행 무해화 (15장 상태에서 머지 가능, 컷오버 diff 축소)
+
+- [ ] **무음 게이트 봉인**: `check_book_prose.ts` p13(`pages[12]`)·p15(`pages[14]`) corpus 게이트가 장수 불일치 시 무음 통과 → 명시 실패로. `check_scene_data.ts`의 `1..15` 루프 4곳도 동일. `assignPageRoles`(storyStructure.ts:30-34)의 count≠15 비율 폴백 → throw 또는 명시 앵커 요구.
+- [ ] **접미사·장수 상수화**: `-15p.json` 리터럴(스크립트 10곳: gen_book_prose·check_book_prose·check_scene_data·check_theme_pipeline·book_workbook_map·translate_book_prose·check_en_word_level·gen_book_review_artifact·extract_scene_extras·gpt_rewrite_books)과 `pages.length !== 15` 하드코딩을 공용 상수 모듈로.
+- [ ] **지금도 깨진 잔재 수리**(전환 무관 버그): `generate-story-pages/index.ts:564` 절정 repair 밴드(15~17 — 구 20장 잔재, 현행 15장에서도 p15만 잡음) · `outlineValidators.ts:57` 리터럴 15 · `validateRequestBody.ts` `.max(20)` · `companionBookSheet.ts:61` `page===20` · `companionBook.ts:507` visualMood(`page<=17`)·`:509` CAUSAL 20칸 · `prompts/animation.ts` 20장 프롬프트 · `scripts/gen_book_preview.ts` 20p.
+- [ ] **심판·문서 잔재**: `book-gen-judge.md` "20페이지" 루브릭 · `.claude/audit/CONTEXT.md`(20페이지·무료4) · ADR-0019/0030/0034·decisions/README의 "20장" 표기 정정.
+
+## Phase 2 — 코드 골격 컷오버 (한 브랜치, 콘텐츠와 함께 원자 머지 전 준비)
+
+- [ ] 상수 2벌 플립: `src/lib/storyConstants.ts:22` + `_shared/storyPageCount.ts:11` (동기 테스트가 강제).
+- [ ] `pageMap15.ts` → 새 접기표: `PAGE_10_FROM_15 = [2,3,4,5,7,8,9,10,11,12]`(옛1→새1, 옛6→새5 흡수) + `PAGE_10_ROLES`.
+- [ ] 앵커 재설계: `storyStructure.ts` INCITING 4→3 · DARKEST 9→7 · CLIMAX 11→9 · CIRCLE_BACK 폐지, `climaxRange` 재산정, `outlineComposer` 5막 분포.
+- [ ] 프롬프트 밴드 재저작: `structureBlock.ts`(pp.13-15류) · `summary.ts` · `core.ts` · `constants.ts` arc5 6테마×5막 30문자열 · `beatEnricher.ts` "15페이지" 문구.
+- [ ] 긴장·표정 곡선: `companionBook.ts` TENSION/EMOTIONS/HERO_FACE 15칸 → 10칸 직접 재저작(접기 금지 선례).
+- [ ] 이미지 연출표 직접 재저작: `image.ts` LIGHT/STAGING/LIGHT_CURVE×3/INNER_VISION 18키 · `companionSceneSpec.ts` SHOT/ANGLE/CROWD/HELPER·HELPEE 표 10개.
+- [ ] 테스트 재작성: `pageContract15.test.ts` 금지 정규식을 "15장 표현 금지"로 뒤집기 · `storyStructure.test` · `image.test` 15칸 · sceneSpec 무대 4단계 인덱스 · 워크북 테스트.
+
+## Phase 3 — 콘텐츠 재저작 (테마 파이프라인 병행 불가 — 순차)
+
+- [ ] **미완 3테마 먼저** growth→magic→nature: 15p 초안을 원료로 10장 직접 저작(book-rewrite 스킬, 3렌즈는 개정 후) + 신규 검수.
+- [ ] **완료 3테마** family→adventure→friendship: 재압축, **변경점 중심 검수**(결정 3-A). 첫 테마(family)는 무작위 2권 전량 검수로 결함율 측정 — 결함 시 전량 검수로 승격.
+- [ ] 마무리 워딩 48건: AI 초안 일괄 → 편집장 편집판 전수 확정(위 공정).
+- [ ] 무대 컬럼 48벌(`companionSceneColumns.ts`) + `companionSceneExtras.ts` 재정렬 — 잔여 40경로 4단계 정합도 이때 10장 기준으로.
+- [ ] 영어: 완료 3테마 24권 재번역(`translate_book_prose.ts`, 어휘 래칫 85% 유지) — 미완 3테마 신규 번역은 기존 BACKLOG "[콘텐츠] 영어책" 항목과 합류.
+- [ ] 부록: `appendix_word_candidates.ts` 재정렬 + wordArt 도달 낱말 래칫(현 144) 재측정 + "부록 낱말이 산문에 실재" 전수 대조(기존 NEXT 항목과 합류).
+- [ ] 워크북 재생성(`gen_book_workbook.ts`) — 기존 15p baseline 폐기 선언.
+- [ ] 표지·티저·제목: 키가 페이지 비의존 — **사건이 바뀐 권만** 갱신.
+
+## Phase 4 — 검증·배포·정리
+
+- [ ] `npm run verify` + `npm run theme-pipeline` 6테마 green + book-gen-auditor 감사 + book-gen-judge(10장 루브릭) 표본 채점.
+- [ ] §8.0 배포: pull → `edge_deps` 전이 의존 전부 → `--project-ref your-project-ref` 배포 → functions list 확인 → 라이브 실측(결정론 2회 curl byte-동일 + 새 책 완주 10/10 + 부록 진입 p11).
+- [ ] 문서·지표 정리: 원가 문서의 "권당 21장" 모델 정정 · BACKLOG·진행판 갱신 · DEV-LESSONS에 "페이지 수 전환 체크리스트"(무음 게이트·접미사 정규식·혼용 불가) 등재.
+
+## 순서 제약·리스크
+
+- **테마 혼용 배포 불가**: 장수는 전역 상수 — 48권 전량 10장 전에 컷오버 금지. Phase 2+3 산출이 한 머지로 라이브에 도달해야 한다(브랜치 전략: Phase 1은 선행 머지, Phase 2~3은 통합 브랜치).
+- **`check_theme_pipeline --strict`**: 한 테마를 여러 PR로 쪼개면 verify가 붉어진다 — 접미사 상수화(Phase 1)에서 전환기 판정 규칙을 함께 정한다.
+- **배포 창**: 프런트(Vercel)·서버(Supabase) 근접 배포. pre-launch 트래픽 ~0 + 런칭 전 전면 리셋 계획이 호환 부담을 낮춘다.
+- **[확인 필요]** 릴스→책 그림 이식(C~H 잔여)의 페이지 커플링 — Phase 2 착수 전 확인.
