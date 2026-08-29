@@ -4,23 +4,55 @@
  *
  * ## 왜 이 방식인가
  * `/game-demo?slot=`이 **이미 실제 슬롯을 그대로 렌더한다**(그 파일 헤더 — 저작 검수용).
- * 별도 시연 하네스를 만들지 않고 진짜 화면을 녹화한다 — 시연이 제품보다 앞서가지 않는다.
+ * 별도 시연 하네스를 만들지 않고 진짜 화면을 찍는다 — 시연이 제품보다 앞서가지 않는다.
  * 게임을 고치면 같은 명령으로 다시 뽑으면 된다(자산 노후 대비 절차 = 스펙 §7).
  *
- * ## 주인공
- * 힌트 카드의 그 아이(`HERO_CARD`)를 `?character=`로 넘긴다 — 상세는 그 상수 주석.
- * 화이트리스트는 `src/lib/qaCharacter.ts`가 소유한다(같은 출처 절대경로만).
+ * ## 🔴 [2026-08-29 전면 교체] playwright 녹화 → **시간을 늦춰 화면을 연속으로 찍는다**
+ * 편집장 판정: "빛도 그렇고 어두웠다가 지지직거리고 화질이 굉장히 별로". 재보니 원인이 셋이었고
+ * **셋 다 옛 방식(`recordVideo`) 때문**이었다.
+ *
+ *  ① **지면보다 영상이 작았다.** `recordVideo`는 캔버스가 **CSS 뷰포트 크기에서 막힌다**
+ *     (`deviceScaleFactor`를 올려도 출력은 390×620). 아이폰은 CSS 1px을 3픽셀로 그리므로
+ *     220×350 자리에 **660×1050**이 필요한데 390×620을 늘려 쓰고 있었다(0.59배).
+ *     CDP `Page.startScreencast`도 같은 벽에 막힌다(실측). **`page.screenshot()`만 DPR을 따른다.**
+ *  ② **두 번 압축했다.** `recordVideo`는 이미 VP8 845kbps로 눌러 저장한다. 그걸 다시 VP9로
+ *     누르면 첫 압축의 얼룩이 두 번째 인코더에게 «디테일»로 보여서 비트를 거기에 쓴다.
+ *     스크린샷은 무손실(PNG)/준무손실(JPEG q95)이라 압축이 **한 번**이다.
+ *  ③ **압축이 «빛»부터 버렸다.** 방울 안의 별 반짝임(✦)은 작고 밝고 대비가 센 점 —
+ *     인코더가 가장 먼저 버린다. 배포본에서 사방별이 흰 얼룩이 돼 있었다.
+ *
+ * ## 🔴 fps 벽을 «게임 시계»로 넘는다 (이 파일의 핵심)
+ * 화면이 커지면 스크린샷이 느려진다 — 1584×990에서 초당 12~32장으로, 그대로 쓰면 **움직임이 끊긴다.**
+ * 그런데 게임은 시간을 **rAF의 `ts` 인자로만** 읽는다(`DodgeGame`·`SparkleGame`의 rAF 루프가
+ * `dt = Math.min(48, ts - last)`). 그래서 `requestAnimationFrame`을 감싸 **ts를 `TIME_SCALE`배로 흘려보내면**
+ * 게임이 그만큼 느리게 움직이고, 실제로 초당 R장을 찍어도 **게임 시간으로는 R/TIME_SCALE fps**가 된다.
+ * 그 fps로 재생하면 원래 속도 그대로, 더 부드럽게 돈다. 실측 1584×990에서 유효 **91fps**.
+ * ⚠️ `TIME_SCALE`을 너무 작게 잡지 말 것 — 게임의 `dt` clamp가 48ms라, 스크린샷 한 장에 걸리는
+ *    실제 시간 × SCALE이 48ms를 넘으면 게임 시간이 고르지 않게 흘러 **움직임이 튄다**.
+ * ⚠️ CSS transition/animation은 이 시계를 안 따른다(벽시계 그대로). 지금 걸리는 것은
+ *    dodge의 새벽 빛 `transition: opacity 420ms` 하나뿐이고, 서서히 밝아지는 연출이라 티가 안 난다.
+ *
+ * ## 성공 플래시는 **지우지 않는다**
+ * dodge는 장애물을 넘을 때마다 화면 전체가 흰색으로 14% 번쩍인다(`DodgeGame`의 `data-fx="flash"`, 180ms).
+ * 편집장이 본 "점프할 때마다 어두워졌다 환해졌다"의 절반이 이것이고 나머지 절반은 압축 펌핑이었다.
+ * 프레임 간 밝기 급변 비율 실측: **옛 배포본 13% · 새 방식 5% · 새 방식+플래시 제거 1%**.
+ * 이건 **아이의 성공에 대한 보상**이라 제품에서 지울 것이 아니다 — 그래서 게임은 안 건드린다.
+ * 다만 랜딩 영상은 아무도 안 누르는 채로 무한히 도는 자리라, 같은 번쩍임이 «보상»이 아니라
+ * «깜빡임»으로 읽힐 수 있다. 그건 재서 못 정하고 **눈으로 정할 판정**이라 `--noflash`를 뒀다.
+ * 기본은 **켜짐**(있는 그대로) — 끄는 건 편집장이 두 벌을 보고 고른 뒤에만.
  *
  * ## 사용
  *   npm run dev                              (다른 터미널, :8080)
  *   node scripts/capture_game.mjs --still    스틸 3장  → scripts/capture/still-<slot>.png
- *   node scripts/capture_game.mjs --video    원본 3편  → scripts/capture/raw-<slot>.webm
+ *   node scripts/capture_game.mjs --frames   프레임    → scripts/capture/frames-<variant>-<slot>/
  *   node scripts/capture_game.mjs --encode   배포본    → public/assets/landing-game/
+ *   ... --frames --noflash                   성공 플래시를 뺀 판(비교용, 위 «성공 플래시» 절)
+ *   (가로는 위 셋에 `--desktop`을 붙인다. 두 벌을 다 찍어야 한다 — 아래 VIEWPORT 주석)
  */
 import { chromium } from "playwright";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mkdirSync, existsSync, renameSync, unlinkSync, statSync } from "node:fs";
+import { mkdirSync, existsSync, rmSync, writeFileSync, statSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,31 +70,48 @@ const BASE = "http://localhost:8080";
 /** 데모 라우트에 넘길 값 — 화이트리스트(같은 출처 절대경로)를 통과한다 */
 const HERO_PATH = HERO_CARD;
 
+const DESKTOP = process.argv.includes("--desktop");
+const VARIANT = DESKTOP ? "wide" : "tall";
+/** 성공 플래시를 빼고 찍는다 — 비교용. 기본은 켜짐(있는 그대로). 근거 = 헤더 «성공 플래시» 절 */
+const NOFLASH = process.argv.includes("--noflash");
+
 /**
- * 뷰포트. 게임은 화면 전체를 덮으므로(`GameStage`가 `h-full w-full`) **찍는 뷰포트가 곧 화면 비율**이다.
- * - 기본(폰 세로 390×844): 실사용 주력 비율
- * - `--desktop`(1440×900): 랜딩 데스크탑에 그대로 넣고 모바일은 좌우를 크롭하는 안
+ * 뷰포트 · 픽셀 밀도 · 출력 폭.
+ *
+ * 게임은 화면 전체를 덮으므로(`GameStage`가 `h-full w-full`) **찍는 뷰포트가 곧 화면 비율**이고,
+ * 프레임이 바뀌면 스스로 다시 배치한다. 그래서 가로/세로를 크롭이 아니라 **따로 찍는다**
+ * (피하기는 주인공이 왼쪽 고정·장애물이 오른쪽에서 와서 가로를 잘라 세로를 못 만든다 — 실측).
+ *
+ * 🔴 `out`은 **랜딩 지면 × 그 화면의 픽셀 밀도**다. 지면을 바꾸면 여기도 같이 바꾼다.
+ *   · tall — 지면 220×350(`GamePlayDemo`), 아이폰 DPR 3 → 660×1050
+ *   · wide — 지면 760×475,               레티나 DPR 2 → 1520×950
+ * 촬영은 그보다 조금 크게(`dsf`) 잡아 **줄이면서** 선명도를 얻는다. 늘리면 아무것도 안 얻는다.
  * ⚠️ 게임 배경 자산에 가로 전용 버전은 **없다**(`gameAssets.ts` — wide 변형 0건).
  *    같은 그림이 늘어나거나 잘리므로, 어느 쪽이 성립하는지는 눈으로 판정해야 한다.
  */
 const LANDING_TALL_H = 620;
-const DESKTOP = process.argv.includes("--desktop");
-/**
- * `--tall N` — 세로 캡처의 높이를 바꿔 **랜딩이 먹는 세로**를 조절한다.
- * 실기기 비율(844)로 찍으면 9:19.5라 폭 210px일 때 높이가 455px가 되어 폰 랜딩에서
- * 한 화면을 거의 다 먹는다. 게임은 `h-full`이라 **프레임이 짧아지면 스스로 다시 배치**하므로,
- * 잘라내는 대신 짧은 프레임으로 찍는 것이 맞다(잘라내면 UI와 지평선이 함께 날아간다).
- */
 const tallArg = (() => { const i = process.argv.indexOf("--tall"); return i > -1 ? Number(process.argv[i + 1]) : null; })();
 const VIEWPORT = DESKTOP ? { width: 1440, height: 900 } : { width: 390, height: tallArg || LANDING_TALL_H };
-/** 랜딩용 세로 프레임 높이. 실기기(844)는 9:19.5라 랜딩 세로를 476px 먹는다 — 620이면 350px */
-const VARIANT = DESKTOP ? "wide" : "tall";
+const DSF = DESKTOP ? 1.1 : 2;
+const OUT_W = DESKTOP ? 1520 : 660;
+
+/**
+ * 게임 시계 배속. 작을수록 스크린샷 한 장당 게임이 덜 움직여 **부드러워지지만** 촬영이 오래 걸린다.
+ * 0.35 = 11초 클립 하나에 실제 31초. 위 헤더의 `dt` clamp(48ms) 주의.
+ */
+const TIME_SCALE = 0.35;
+/** 출력 fps. 옛 방식은 25였다 — 촬영이 25에 묶여 있었기 때문이고, 지금은 골라서 쓴다. */
+const FPS = 30;
+/** 아이리스(450) + 뜸(2000) + 진입 시연(3900) = 6350. 여유 포함 — 근거는 `gameStageTiming`·`introDemo`. */
+const SETTLE_GAME_MS = 7000;
+/** 클립 길이(게임 시간). 스펙 §3.4 "편당 ≤12초" */
+const PLAY_GAME_MS = 10_000;
 
 /**
  * 편집장 선택 3슬롯(2026-08-29). **순서가 곧 랜딩 재생 순서**이고
  * `src/lib/gamePlayDemoCopy.ts`의 `GAME_DEMO_CLIPS`와 같아야 한다.
  *
- * 탭 좌표는 뷰포트 **비율**(0~1)이다 — 해상도를 바꿔도 안 깨진다.
+ * `everyMs`는 **게임 시간** 기준이다(벽시계 아님) — 시계를 늦춰 찍으므로 실제 간격은 그 나누기 SCALE이다.
  * 제스처의 출처는 `src/pages/PlayIndex.tsx`의 `OP` 표다.
  */
 const SHOTS = [
@@ -77,23 +126,7 @@ const SHOTS = [
   { slot: "adventure.0", gesture: "tap", everyMs: 880, taps: [[0.5, 0.7]] },
 ];
 
-/**
- * 촬영을 시작하기 전에 **버리는** 앞 구간 — 인코딩에서 `-ss`로 잘려 나간다.
- *
- * 🔴 [2026-08-29 정정] 3600이었고 **모자랐다.** 편집장 판정 "게임 시연 안의 시연이 있는 장면은
- *    없애자" — nature.2 클립의 첫 1초가 어두워진 세상 + «쓱! 하면 모여!» 자막이었다.
- *    진입 시연은 다음 셋의 **합**이고, 셋 다 코드가 진실이다:
- *      GAME_OPEN_MS 450(아이리스) + DEMO_START_DELAY_MS 2000(뜸) + DEMO_MS 3900(연기 3400 +
- *      걷힘 500) = **6350ms**  ← `gameStageTiming.ts` · `introDemo.ts`
- *    3600은 그중 «뜸»까지만 덮었다. 7000 = 6350 + 마운트/디코드 여유.
- * ⚠️ 이 값을 줄이려면 위 세 상수를 **다시 더해 볼 것**. 진입 시연은 편집장이 별도로 넣은
- *    제품 기능이라(2026-08-13) 껐다 켤 스위치가 아니고, 랜딩 영상만 그 뒤부터 쓰는 것이다.
- */
-const SETTLE_MS = 7000;
-/** 한 편의 조작 길이 상한 — 스펙 §3.4 "편당 ≤12초" */
-const PLAY_MS = 11_000;
-
-const mode = process.argv.includes("--video") ? "video"
+const mode = process.argv.includes("--frames") ? "frames"
   : process.argv.includes("--encode") ? "encode" : "still";
 
 /**
@@ -109,53 +142,68 @@ if (slotsArg) {
   }
 }
 
+const framesDir = (variant, slot) => resolve(OUT, `frames-${variant}-${slot}${NOFLASH ? "-noflash" : ""}`);
+
 // ── 인코딩만 하는 경로 (브라우저 안 띄운다) ────────────────────────────────
 if (mode === "encode") {
-  mkdirSync(DIST, { recursive: true });
   /**
-   * 렌더 폭의 2배로 인코딩한다 — 가로는 랜딩에서 최대 760px, 세로는 220px에 그려진다.
-   * 그 이상은 눈에 안 보이고 무게만 는다(스펙 §3.4 예산).
+   * 🔴 `--noflash`는 **비교용**이라 배포 폴더에 못 쓴다(검수 지적 2026-08-29).
+   * 종전엔 출력 파일명이 `${slot}.${variant}`로 고정이라, 비교판을 찍고 그대로 `--encode --noflash`를
+   * 돌리면 **라이브 자산을 같은 이름으로 조용히 덮어썼다**. 표식도 경고도 없었다.
+   * 그래서 나가는 자리를 아예 가른다 — 비교판은 `scripts/capture/compare/`에만 떨어진다.
    */
-  // 녹화 캔버스가 뷰포트 크기라 그보다 키우면 흐려지기만 한다 — 세로는 원본 그대로 둔다.
-  const SCALE = { wide: 960, tall: 390 };
+  const DEST = NOFLASH ? resolve(OUT, "compare") : DIST;
+  if (NOFLASH) console.log("· --noflash = 비교용. 배포 폴더가 아니라", DEST.replace(ROOT + "/", ""), "에 쓴다");
+  mkdirSync(DEST, { recursive: true });
   /**
-   * VP9 CRF — 낮을수록 고화질. 가로가 세로보다 높은 이유는 **화면이 넓고 움직임이 많아서**다:
-   * 낙엽·물감처럼 화면 전체가 움직이는 장면이라 프레임 간 예측이 잘 안 먹는다.
-   * 값은 실측으로 잡았다(2026-08-29): 가로 34 = 합계 약 1.5MB로 예산(1.8MB) 안.
+   * VP9 CRF — 낮을수록 고화질. 옛 값은 가로 38 · 세로 35였는데, 그건 **세 편 합쳐 1.8MB**라는
+   * 예산 아래에서 고른 값이었다. 그 예산이 틀렸다 — 방문자는 **재생되는 한 편만** 내려받는다
+   * (`preload="none"`, 라이브 실측 폰 517KB·데스크탑 763KB). 그래서 편당으로 다시 잡았다.
+   * 40은 «새 촬영 경로 + 원래 해상도»에서 잰 값이다. 소스가 깨끗해져 같은 CRF라도 더 잘 나온다.
    */
-  const CRF = { wide: 38, tall: 35 };
-  const CRF_H264 = { wide: 30, tall: 28 };
+  const CRF = { wide: 43, tall: 40 };
+  const CRF_H264 = { wide: 33, tall: 30 };
+  /**
+   * 🔴 가로가 세로보다 CRF가 높은(=더 눌린) 이유는 **픽셀 수**다. 1520×950은 660×1050의 **2.1배**라
+   * 같은 CRF면 파일도 대략 그만큼 커진다. 게다가 가로는 같은 세계를 더 넓게 보여줘 움직이는
+   * 것이 많다(실측: 같은 CRF 40에서 세로 718KB · 가로 1309KB).
+   * 값의 근거 = 편당 1200KB 안에 드는 가장 낮은 CRF(실측 40→1309 · 42→1130 · 43→1050 · 44→982).
+   */
+  /** 포스터를 뽑을 자리(초). 첫 화면에 뜨는 정지 그림이라 **뭔가 일어나는 중**이어야 한다. */
+  const POSTER_AT = 3.4;
   let grand = 0;
   for (const variant of ["wide", "tall"]) {
-    let total = 0;
+    let sum = 0;
     for (const { slot } of SHOTS) {
-      const raw = resolve(OUT, `raw-${variant}-${slot}.webm`);
-      if (!existsSync(raw)) { console.log(`· 건너뜀 ${variant}/${slot} — 원본 없음`); continue; }
-      const vf = `scale=${SCALE[variant]}:-2`;
+      const dir = framesDir(variant, slot);
+      if (!existsSync(dir)) { console.log(`· ${variant} ${slot} 프레임 없음 — 건너뜀`); continue; }
+      const n = readdirSync(dir).filter((f) => f.endsWith(".jpg")).length;
+      const w = variant === "wide" ? 1520 : 660;
       const base = `${slot}.${variant}`;
-      // VP9: CRF가 낮을수록 고화질. 31은 랜딩용으로 충분하고 예산 안에 든다.
-      // 🔴 앞 `SETTLE_MS`를 잘라낸다 — 그 구간은 아이리스(450ms) + 대기 + **진입 시연**이다.
-      //    시연은 세상을 0.46으로 눌러 어둡게 만들므로(GameIntroDemo), 그대로 두면 랜딩 영상의
-      //    첫 3.6초가 흐린 튜토리얼이 된다. 랜딩이 팔 것은 아이가 **실제로 하는** 장면이다.
-      const START = String(SETTLE_MS / 1000);
-      execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", START, "-i", raw, "-t", "10", "-an", "-vf", vf,
-        "-c:v", "libvpx-vp9", "-crf", String(CRF[variant]), "-b:v", "0", resolve(DIST, `${base}.webm`)]);
-      // mp4 폴백 — Safari. faststart라야 첫 프레임이 빨리 뜬다.
-      execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", START, "-i", raw, "-t", "10", "-an", "-vf", vf,
+      const src = ["-framerate", String(FPS), "-i", resolve(dir, "f%04d.jpg")];
+      const vf = `scale=${w}:-2:flags=lanczos`;
+      execFileSync("ffmpeg", ["-v", "error", "-y", ...src, "-vf", vf, "-pix_fmt", "yuv420p",
+        "-c:v", "libvpx-vp9", "-crf", String(CRF[variant]), "-b:v", "0", "-row-mt", "1",
+        resolve(DEST, `${base}.webm`)]);
+      execFileSync("ffmpeg", ["-v", "error", "-y", ...src, "-vf", vf,
         "-c:v", "libx264", "-crf", String(CRF_H264[variant]), "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-        resolve(DIST, `${base}.mp4`)]);
-      // 포스터 = 플레이 시작 후 3.4초(게임이 한창인 프레임). 시연 구간이면 화면이 눌려 있어 못 쓴다.
-      execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", String(SETTLE_MS / 1000 + 3.4), "-i", raw,
-        "-frames:v", "1", "-vf", vf, "-q:v", "6", resolve(DIST, `${base}.jpg`)]);
-      const kb = (f) => Math.round(statSync(resolve(DIST, f)).size / 1024);
-      total += statSync(resolve(DIST, `${base}.webm`)).size;
-      console.log(`✓ ${base}  webm ${kb(`${base}.webm`)}KB · mp4 ${kb(`${base}.mp4`)}KB · jpg ${kb(`${base}.jpg`)}KB`);
+        resolve(DEST, `${base}.mp4`)]);
+      // 포스터 — webp 인코더가 없는 ffmpeg가 흔해서 jpg로 간다(`cwebp`를 따로 부르지 않는다)
+      execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", String(POSTER_AT), ...src, "-frames:v", "1",
+        "-vf", vf, "-q:v", "6", resolve(DEST, `${base}.jpg`)]);
+      const kb = (f) => Math.round(statSync(resolve(DEST, f)).size / 1024);
+      sum += kb(`${base}.webm`);
+      console.log(`✓ ${base}  ${n}프레임 · webm ${kb(`${base}.webm`)}KB · mp4 ${kb(`${base}.mp4`)}KB · jpg ${kb(`${base}.jpg`)}KB`);
     }
-    if (total) console.log(`  ${variant} webm 합계 ${Math.round(total / 1024)}KB (뷰포트당 예산 1800KB)`);
-    grand = Math.max(grand, total);
+    // 🔴 게이트는 **한 편**이다 — 세 편 합계가 아니다(위 CRF 주석의 근거).
+    const worst = SHOTS.map(({ slot }) => {
+      const f = resolve(DEST, `${slot}.${variant}.webm`);
+      return existsSync(f) ? Math.round(statSync(f).size / 1024) : 0;
+    }).reduce((a, b) => Math.max(a, b), 0);
+    console.log(`  ${variant} 가장 무거운 한 편 ${worst}KB (편당 예산 1200KB) · 세 편 합 ${sum}KB`);
+    grand = Math.max(grand, worst);
   }
-  // 뷰포트는 자기 비율만 내려받는다 — 예산은 합계가 아니라 **한 비율**에 건다
-  process.exit(grand > 1800 * 1024 ? 1 : 0);
+  process.exit(grand > 1200 ? 1 : 0);
 }
 
 // ── 브라우저 경로 ──────────────────────────────────────────────────────────
@@ -165,35 +213,43 @@ const browser = await chromium.launch();
 for (const shot of SHOTS) {
   const ctx = await browser.newContext({
     viewport: VIEWPORT,
-    deviceScaleFactor: 3,
+    deviceScaleFactor: DSF,
     // 시연은 모션이 있어야 성립한다 — 여기서 reduce면 게임이 정지 화면으로 찍힌다
     reducedMotion: "no-preference",
-    /**
-     * 🔴 녹화 캔버스 = **뷰포트와 정확히 같은 크기**.
-     *
-     * 두 번 틀렸다(2026-08-29). ①1170×2532로 하드코딩돼 데스크탑도 세로 캔버스에 들어갔다.
-     * ②그래서 뷰포트보다 **큰** 값을 줬더니, playwright는 페이지를 **업스케일하지 않고**
-     *   남는 자리를 회색으로 채운다 — 포스터의 내용이 정확히 1440/1920 = 0.75 자리만
-     *   차지했다. 즉 이 값의 상한은 뷰포트 CSS 크기다.
-     * 화질은 `deviceScaleFactor: 3`이 만든 래스터를 다운샘플해서 얻는다.
-     */
-    ...(mode === "video" ? { recordVideo: { dir: OUT, size: { ...VIEWPORT } } } : {}),
   });
+  /**
+   * 게임 시계를 늦춘다 — 이 파일 헤더 «fps 벽을 게임 시계로 넘는다» 참조.
+   * `addInitScript`라 **페이지 스크립트보다 먼저** 깔린다(rAF 루프가 시작되기 전).
+   */
+  await ctx.addInitScript((s) => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let virt = 0, lastReal = null;
+    window.requestAnimationFrame = (cb) => raf((ts) => {
+      if (lastReal === null) lastReal = ts;
+      virt += (ts - lastReal) * s; lastReal = ts; cb(virt);
+    });
+  }, TIME_SCALE);
+
   const page = await ctx.newPage();
   await page.goto(`${BASE}/game-demo?slot=${shot.slot}&character=${HERO_PATH}`, { waitUntil: "networkidle" });
   // 검수 전용 UI(슬롯 칩·게임 전환 칩)를 지운다 — 홍보 영상에 "slot: … → dodge"가 찍히면 안 된다.
   // 표식은 `GameDemo.tsx`의 `data-devchrome`이다(클래스명으로 잡으면 마감 수정마다 조용히 깨진다).
-  await page.addStyleTag({ content: "[data-devchrome]{display:none !important}" });
-  await page.waitForTimeout(SETTLE_MS);
+  await page.addStyleTag({ content: "[data-devchrome]{display:none !important}"
+    + (NOFLASH ? '[data-fx="flash"]{display:none !important}' : "") });
+
+  const t0 = Date.now();
+  const gameMs = () => (Date.now() - t0) * TIME_SCALE;
+  while (gameMs() < SETTLE_GAME_MS) await page.waitForTimeout(50);
 
   const px = ([x, y]) => [x * VIEWPORT.width, y * VIEWPORT.height];
   /**
    * 한 번의 조작. 엔진마다 제스처가 다르다 — 출처는 `src/pages/PlayIndex.tsx`의 `OP` 표다.
    * ⚠️ leaf는 **탭이 아니라 쓸기**다. 탭으로 찍으면 아무 일도 안 일어난 화면이 녹화된다.
    */
-  const act = async (i) => {
+  let strokeI = 0, tapI = 0;
+  const act = async () => {
     if (shot.gesture === "swipe") {
-      const [from, to] = shot.strokes[i % shot.strokes.length];
+      const [from, to] = shot.strokes[strokeI++ % shot.strokes.length];
       const [x0, y0] = px(from);
       const [x1, y1] = px(to);
       await page.mouse.move(x0, y0);
@@ -228,33 +284,41 @@ for (const shot of SHOTS) {
       });
       if (pt) await page.mouse.click(pt[0], pt[1]);
     } else {
-      const [x, y] = px(shot.taps[i % shot.taps.length]);
+      const [x, y] = px(shot.taps[tapI++ % shot.taps.length]);
       await page.mouse.click(x, y);
     }
-    await page.waitForTimeout(shot.everyMs);
   };
 
   if (mode === "still") {
-    // 조작을 두 번 넣어 **게임이 돌고 있는** 프레임을 찍는다 — 정지 화면은 판정에 못 쓴다
-    await act(0); await act(1); await act(2);
-    await page.screenshot({ path: resolve(OUT, `still-${VARIANT}${tallArg && tallArg !== LANDING_TALL_H ? `-${tallArg}` : ""}-${shot.slot}.png`) });
+    // 조작을 몇 번 넣어 **게임이 돌고 있는** 프레임을 찍는다 — 정지 화면은 판정에 못 쓴다
+    for (let i = 0; i < 3; i++) { await act(); await page.waitForTimeout(shot.everyMs / TIME_SCALE); }
+    await page.screenshot({ path: resolve(OUT, `still-${VARIANT}-${shot.slot}.png`) });
     console.log(`✓ 스틸 ${shot.slot}`);
     await ctx.close();
-  } else {
-    const until = Date.now() + PLAY_MS;
-    let i = 0;
-    while (Date.now() < until) await act(i++);
-    // ⚠️ 디렉터리 diff로 파일을 찾지 말 것 — playwright가 언제 flush하는지 보장이 없어
-    //    "0개 발견"으로 터진다(실측 2026-08-29). `page.video()`가 공식 경로다.
-    const vid = page.video();
-    if (!vid) throw new Error(`녹화가 켜지지 않았다 — ${shot.slot}`);
-    await ctx.close();   // recordVideo는 context가 닫혀야 파일이 flush된다
-    const src = await vid.path();
-    const dest = resolve(OUT, `raw-${VARIANT}-${shot.slot}.webm`);
-    if (existsSync(dest)) unlinkSync(dest);
-    renameSync(src, dest);
-    console.log(`✓ 녹화 ${shot.slot} → ${dest.replace(ROOT + "/", "")}`);
+    continue;
   }
+
+  /**
+   * 프레임을 **게임 시간 기준으로 고르게** 저장한다.
+   * 기계가 빠르든 느리든 `1000/FPS`(게임ms)마다 딱 한 장이므로, 재생 속도가 기계에 안 흔들린다.
+   * (벽시계 기준으로 찍으면 느린 기계에서 클립이 느려지고 빠른 기계에서 빨라진다.)
+   */
+  const dir = framesDir(VARIANT, shot.slot);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const STEP = 1000 / FPS;
+  let saved = 0, lastAct = SETTLE_GAME_MS - shot.everyMs;
+  while (gameMs() - SETTLE_GAME_MS < PLAY_GAME_MS) {
+    if (gameMs() - lastAct >= shot.everyMs) { await act(); lastAct = gameMs(); }
+    if (gameMs() - SETTLE_GAME_MS >= saved * STEP) {
+      writeFileSync(resolve(dir, `f${String(saved).padStart(4, "0")}.jpg`),
+        await page.screenshot({ type: "jpeg", quality: 95 }));
+      saved++;
+    }
+  }
+  const realS = (Date.now() - t0) / 1000;
+  console.log(`✓ ${shot.slot} ${saved}프레임 · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
+  await ctx.close();
 }
 await browser.close();
 console.log("완료 →", OUT.replace(ROOT + "/", ""));

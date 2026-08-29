@@ -97,3 +97,8 @@ scripts/capture/still-*
 scripts/capture/raw-*
 scripts/capture/*.webm
 scripts/capture/*.jpg
+# 🔴 위 줄들은 `scripts/capture/` **바로 아래**만 덮는다 — 한 단계 깊어지면 안 걸린다.
+#    2026-08-29에 촬영이 «연속 스크린샷»으로 바뀌며 `frames-<variant>-<slot>/` 하위 폴더가
+#    생겼고, 그 프레임 2,407장(823MB)이 커밋에 딸려 들어갔다(검수에서 잡힘).
+#    `git status`가 깨끗해 보이는 건 **이미 스테이징됐기 때문**이지 무시돼서가 아니다.
+scripts/capture/**
