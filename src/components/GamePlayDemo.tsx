@@ -120,7 +120,9 @@ export const GamePlayDemo = () => {
    *
    * ⚠️ 거절이 **아예 안 오고 조용히 멎는** 경로도 봤다(`rs 1` · `ns IDLE` · `paused false`인데
    *    `playing`도 `error`도 안 온다 — 그땐 빛이 무한히 돌며 «곧 움직인다»고 거짓말한다).
-   *    그래서 타이머 감시자가 **두 번째 그물**로 남아 있다.
+   *    그래서 타이머 감시자가 **두 번째 그물**로 남아 있다. 그 경로의 회복 시간은
+   *    **실측된 적이 없다**(위 17ms는 `AbortError` 경로의 값이다) — 그래서 감시자는
+   *    «언제 포기하나»를 스스로 판정하지 않고, 재시도의 실제 결과를 기다린다(아래 시도 세대).
    * ⚠️ **느린 회선을 죽이지 않도록** 감시자의 판정 조건이 좁다. `networkState === NETWORK_LOADING`이면
    *    «아직 받는 중»이라 **건드리지 않는다** — 여기서 `load()`를 부르면 받던 것을 끊고 처음부터
    *    다시 받는다(이 파일이 이미 한 번 밟은 사고다. 위 `preload` 주석의 «7.3s → 11.4s»).
@@ -135,6 +137,15 @@ export const GamePlayDemo = () => {
     /** 자동재생 차단은 다시 물어도 소용없다 — 감시자를 재우고 포스터로 둔다. */
     let blocked = false;
     let retried = false;
+    /**
+     * 🔴 **시도 세대** — 이게 없으면 재시도가 자기 자신을 «실패»로 판정한다(reviewer FAIL 2026-08-30).
+     * `retry()`의 `v.load()`는 **아직 안 끝난 이전 `play()` 약속을 `AbortError`로 거절시킨다.**
+     * 그 뒤늦은 거절이 옛 `catch`로 들어오면 그때 `retried`는 이미 참이라, **새로 건 재시도의
+     * 결과를 보지도 않고** 곧바로 포기(`blocked` · 빛 소등)로 넘어갔다. 즉 빛이 근거 없이 꺼지고
+     * 포기 판정이 증거 없이 내려진다 — 이 파일이 지키려는 «빛 = 곧 움직인다는 약속»을 깨는 자리다.
+     * 그래서 **최신 시도의 콜백만 상태를 바꾼다.** 지난 시도의 뒤늦은 정착은 버린다.
+     */
+    let attempt = 0;
 
     const retry = () => {
       retried = true;
@@ -144,8 +155,9 @@ export const GamePlayDemo = () => {
     };
 
     function kick() {
+      const mine = ++attempt;
       void v.play().catch((err: unknown) => {
-        if (!alive) return;
+        if (!alive || mine !== attempt) return;
         const name = err instanceof DOMException ? err.name : '';
         /**
          * 자동재생 차단(저전력 모드 등) — 포스터가 남으므로 화면이 죽지는 않는다.
@@ -165,13 +177,26 @@ export const GamePlayDemo = () => {
     }
     kick();
 
+    /**
+     * 🔴 **한 번 멎어 보인 것으로 다시 물지 않는다**(reviewer 경고 2026-08-30).
+     * 이 파일은 이미 «재로드가 느린 회선을 더 느리게 만든» 사고를 겪었다(위 `preload` 주석의
+     * 7.3s → 11.4s). 정상 버퍼링 중에도 `networkState`가 순간 IDLE로 보이는 창이 있어서,
+     * 그 한 틱을 «고장»으로 읽으면 받던 것을 끊고 처음부터 다시 받게 된다.
+     * 그래서 **연속 두 틱**이 같은 진단을 내야 다시 문다 — 3초는 아무것도 안 받으면서
+     * 재생도 못 하는 상태가 «일시적 흔들림»일 수 없는 길이다.
+     * ⚠️ 단, `v.error`가 이미 서 있으면 **확정된 실패**라 기다릴 이유가 없다 — 즉시 문다.
+     *    신고된 그 상태가 정확히 이것이었다(`error.code 3` = MEDIA_ERR_DECODE).
+     */
+    let stalledTicks = 0;
     const watchdog = window.setInterval(() => {
       if (!alive) return;
       if (blocked) { window.clearInterval(watchdog); return; }
       /** 첫 프레임이 왔고 돌고 있다 — 감시 끝. */
       if (v.readyState >= 3 && !v.paused) { window.clearInterval(watchdog); return; }
       /** 아직 받는 중이면 기다린다(느린 회선). 끊으면 더 느려진다. */
-      if (v.networkState === 2) return;
+      if (v.networkState === 2) { stalledTicks = 0; return; }
+      stalledTicks += 1;
+      if (v.error == null && stalledTicks < 2) return;
       if (retried) {
         /** 두 번 물어도 안 열린다 — 안 올 움직임을 약속하지 않는다. */
         window.clearInterval(watchdog);
@@ -203,6 +228,26 @@ export const GamePlayDemo = () => {
   const [started, setStarted] = useState(false);
   useEffect(() => { setStarted(false); }, [index]);
 
+  /**
+   * ## 🔴 «핑크 화면» — 지면 바닥이 포스터보다 먼저 보이던 것 (편집장 신고 2026-08-30)
+   * «앞에 게임 진입화면인지 핑크 화면이 1~2초 보이고 게임 시연이 보인다».
+   * **영상 탓이 아니다** — 세 편의 앞 1.6~2.2초를 필름스트립으로 폈더니 전부 곧바로 게임이다.
+   * 핑크는 지면 카드의 `bg-peach`이고, **포스터도 첫 프레임도 아직 안 칠해진 동안** 그 바닥이
+   * 그대로 보이는 것이다(그 위로 sheen이 훑으니 «무한 로딩»으로 읽힌다).
+   *
+   * 라이브 실측(느린 4G · 캐시 없음): 포스터가 navigationStart 기준 **3.8초**에 도착한다.
+   * 그런데 이 시연은 첫 화면에서 **868px 아래** — 손가락 한 번이다. **사람이 포스터보다 먼저
+   * 도착한다.** 신고된 «1~2초»가 정확히 그 간격이다.
+   *
+   * 원인은 «늦게 받는 것»이 아니라 **세 장을 다 받는 것**이었다. 보이는 포스터는 언제나 한 장인데
+   * 세 편 모두 `poster` 속성을 달고 있어 임계 경로에 3장(폰 186KB)이 올라가 있었다.
+   * → **고른 편만 먼저**, 나머지 둘은 그 편이 돌기 시작한 뒤에 받는다. 임계 경로가 1/3이 된다.
+   * ⚠️ 나머지를 **영영 안 받으면** 안 된다 — 썸네일을 눌렀을 때 그 자리에 또 핑크가 뜬다.
+   *    그래서 `warm`은 한 번 서면 내려오지 않는 걸쇠다(`started`는 편이 바뀔 때마다 풀린다).
+   */
+  const [warm, setWarm] = useState(false);
+  useEffect(() => { if (started) setWarm(true); }, [started]);
+
 
   /** 썸네일 탭 = 그 편으로. **편을 바꾸는 유일한 길**이다(자동 전환 없음) */
   const pick = (i: number) => setIndex(i);
@@ -231,7 +276,7 @@ export const GamePlayDemo = () => {
               'absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none',
               i === index ? 'opacity-100' : 'opacity-0',
             )}
-            poster={clipSrc(c.slot, variant, 'jpg')}
+            poster={i === index || warm ? clipSrc(c.slot, variant, 'jpg') : undefined}
             /**
              * 🔴 **명령형으로 만지면 안 된다.** `preload`를 JSX에 `"none"`으로 박아 두고 이펙트에서
              * `v.preload = 'auto'`로 올렸더니, 다음 리렌더에서 React가 `none`으로 **되돌려 놓고
