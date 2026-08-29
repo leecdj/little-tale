@@ -32,21 +32,29 @@
  * ⚠️ CSS transition/animation은 이 시계를 안 따른다(벽시계 그대로). 지금 걸리는 것은
  *    dodge의 새벽 빛 `transition: opacity 420ms` 하나뿐이고, 서서히 밝아지는 연출이라 티가 안 난다.
  *
- * ## 성공 플래시는 **지우지 않는다**
- * dodge는 장애물을 넘을 때마다 화면 전체가 흰색으로 14% 번쩍인다(`DodgeGame`의 `data-fx="flash"`, 180ms).
- * 편집장이 본 "점프할 때마다 어두워졌다 환해졌다"의 절반이 이것이고 나머지 절반은 압축 펌핑이었다.
- * 프레임 간 밝기 급변 비율 실측: **옛 배포본 13% · 새 방식 5% · 새 방식+플래시 제거 1%**.
- * 이건 **아이의 성공에 대한 보상**이라 제품에서 지울 것이 아니다 — 그래서 게임은 안 건드린다.
- * 다만 랜딩 영상은 아무도 안 누르는 채로 무한히 도는 자리라, 같은 번쩍임이 «보상»이 아니라
- * «깜빡임»으로 읽힐 수 있다. 그건 재서 못 정하고 **눈으로 정할 판정**이라 `--noflash`를 뒀다.
- * 기본은 **켜짐**(있는 그대로) — 끄는 건 편집장이 두 벌을 보고 고른 뒤에만.
+ * ## 🔴 성공 플래시는 **랜딩 영상에서만 뺀다** (편집장 판정 2026-08-29)
+ * 두 게임이 성공 순간 화면 전체를 흰색으로 번쩍인다 — `DodgeGame`(장애물 통과마다 14%·180ms)과
+ * `SparkleGame`. 표식은 둘 다 `data-fx="flash"`다.
+ * 편집장이 본 "점프할 때마다 어두워졌다 환해졌다"의 **절반이 이것**이고 나머지 절반은 압축
+ * 펌핑이었다. 프레임 간 밝기 급변 비율 실측: **옛 배포본 13% · 새 방식(플래시 유지) 8% ·
+ * 새 방식+플래시 제거 1%**. 두 벌을 만들어 보이고 편집장이 **«번쩍임만 뺀 것»을 골랐다.**
+ *
+ * 🔴 **게임은 안 건드린다.** 이 플래시는 아이가 해낸 순간의 보상이라 제품에서 지울 것이 아니다.
+ *    빠지는 곳은 **랜딩 영상 한 자리**뿐이고, 그 자리엔 누르는 아이가 없어서 같은 번쩍임이
+ *    «보상»이 아니라 «깜빡임»으로 읽힌다. 보상은 받는 사람이 있어야 보상이다.
+ * ⚠️ 랜딩은 이 영상을 «실제 게임 화면»이라고 말한다. 한 겹(180ms 흰 오버레이)을 뺐다는 사실을
+ *    여기 남긴다 — 세계도 주인공도 조작도 결과도 전부 실제 그대로다.
+ * 💡 덤으로 **파일이 20% 가벼워진다**(같은 설정 783 → 655KB). 화면 전체가 밝아졌다 돌아오면
+ *    인코더가 거기에 비트를 쓰느라 디테일에서 덜어내기 때문이다 — 즉 같은 무게로 더 선명해진다.
+ *
+ * 되돌리려면 `--flash`로 찍는다(그 판은 `scripts/capture/compare/`로만 나가고 배포본을 안 건드린다).
  *
  * ## 사용
  *   npm run dev                              (다른 터미널, :8080)
  *   node scripts/capture_game.mjs --still    스틸 3장  → scripts/capture/still-<slot>.png
  *   node scripts/capture_game.mjs --frames   프레임    → scripts/capture/frames-<variant>-<slot>/
  *   node scripts/capture_game.mjs --encode   배포본    → public/assets/landing-game/
- *   ... --frames --noflash                   성공 플래시를 뺀 판(비교용, 위 «성공 플래시» 절)
+ *   ... --frames --flash                     성공 플래시를 **켠** 판(비교용 — 배포본은 끈 판이다)
  *   (가로는 위 셋에 `--desktop`을 붙인다. 두 벌을 다 찍어야 한다 — 아래 VIEWPORT 주석)
  */
 import { chromium } from "playwright";
@@ -72,8 +80,13 @@ const HERO_PATH = HERO_CARD;
 
 const DESKTOP = process.argv.includes("--desktop");
 const VARIANT = DESKTOP ? "wide" : "tall";
-/** 성공 플래시를 빼고 찍는다 — 비교용. 기본은 켜짐(있는 그대로). 근거 = 헤더 «성공 플래시» 절 */
-const NOFLASH = process.argv.includes("--noflash");
+/**
+ * 성공 플래시를 **켜고** 찍는다 — 비교용. 기본(플래그 없음)은 **꺼짐 = 배포본**이다.
+ * 🔴 기본값이 «꺼짐»인 것이 편집장 판정이다(2026-08-29) — 근거는 헤더 «성공 플래시» 절.
+ *    플래그 이름이 `--noflash`가 아니라 `--flash`인 이유도 그것이다: **나가는 것이 기본**이어야
+ *    실수로 다른 판을 배포하지 않는다(옛 `--noflash`는 비교판이 배포본을 덮어쓸 수 있었다 — 검수 지적).
+ */
+const WITH_FLASH = process.argv.includes("--flash");
 
 /**
  * 뷰포트 · 픽셀 밀도 · 출력 폭.
@@ -142,18 +155,18 @@ if (slotsArg) {
   }
 }
 
-const framesDir = (variant, slot) => resolve(OUT, `frames-${variant}-${slot}${NOFLASH ? "-noflash" : ""}`);
+const framesDir = (variant, slot) => resolve(OUT, `frames-${variant}-${slot}${WITH_FLASH ? "-flash" : ""}`);
 
 // ── 인코딩만 하는 경로 (브라우저 안 띄운다) ────────────────────────────────
 if (mode === "encode") {
   /**
-   * 🔴 `--noflash`는 **비교용**이라 배포 폴더에 못 쓴다(검수 지적 2026-08-29).
-   * 종전엔 출력 파일명이 `${slot}.${variant}`로 고정이라, 비교판을 찍고 그대로 `--encode --noflash`를
-   * 돌리면 **라이브 자산을 같은 이름으로 조용히 덮어썼다**. 표식도 경고도 없었다.
+   * 🔴 비교판은 배포 폴더에 못 쓴다(검수 지적 2026-08-29).
+   * 종전엔 출력 파일명이 `${slot}.${variant}`로 고정이라, 비교판을 찍고 그대로 인코딩하면
+   * **라이브 자산을 같은 이름으로 조용히 덮어썼다**. 표식도 경고도 없었다.
    * 그래서 나가는 자리를 아예 가른다 — 비교판은 `scripts/capture/compare/`에만 떨어진다.
    */
-  const DEST = NOFLASH ? resolve(OUT, "compare") : DIST;
-  if (NOFLASH) console.log("· --noflash = 비교용. 배포 폴더가 아니라", DEST.replace(ROOT + "/", ""), "에 쓴다");
+  const DEST = WITH_FLASH ? resolve(OUT, "compare") : DIST;
+  if (WITH_FLASH) console.log("· --flash = 비교용. 배포 폴더가 아니라", DEST.replace(ROOT + "/", ""), "에 쓴다");
   mkdirSync(DEST, { recursive: true });
   /**
    * VP9 CRF — 낮을수록 고화질. 옛 값은 가로 38 · 세로 35였는데, 그건 **세 편 합쳐 1.8MB**라는
@@ -234,8 +247,14 @@ for (const shot of SHOTS) {
   await page.goto(`${BASE}/game-demo?slot=${shot.slot}&character=${HERO_PATH}`, { waitUntil: "networkidle" });
   // 검수 전용 UI(슬롯 칩·게임 전환 칩)를 지운다 — 홍보 영상에 "slot: … → dodge"가 찍히면 안 된다.
   // 표식은 `GameDemo.tsx`의 `data-devchrome`이다(클래스명으로 잡으면 마감 수정마다 조용히 깨진다).
+  /**
+   * 검수 전용 UI(`data-devchrome`)와 성공 플래시(`data-fx="flash"`)를 지운다.
+   * 앞은 홍보 영상에 "slot: … → dodge" 칩이 찍히면 안 되기 때문이고,
+   * 뒤는 편집장 판정이다(헤더 «성공 플래시» 절). **둘 다 속성으로 잡는다** —
+   * 클래스명으로 잡으면 마감을 고칠 때마다 캡처가 조용히 깨진다.
+   */
   await page.addStyleTag({ content: "[data-devchrome]{display:none !important}"
-    + (NOFLASH ? '[data-fx="flash"]{display:none !important}' : "") });
+    + (WITH_FLASH ? "" : '[data-fx="flash"]{display:none !important}') });
 
   const t0 = Date.now();
   const gameMs = () => (Date.now() - t0) * TIME_SCALE;
