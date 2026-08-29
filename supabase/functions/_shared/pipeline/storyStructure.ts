@@ -56,6 +56,26 @@ export const PAGE_ANCHORS: Record<number, { inciting: number; darkest: number; c
  *   켜는 자리는 «장수를 우리가 못 정하는» 호출부 하나뿐이다(chat-summary-titles의 LLM outline 길이).
  *   저작·프롬프트·연출처럼 장수가 우리 계약인 자리에서 켜면 봉인이 무의미해진다.
  */
+/**
+ * 아크 앵커 세 자리의 이름. 쪽 «번호»가 아니라 «역할»로 표를 키잉하기 위한 것이다.
+ *
+ * 🔴 왜 필요한가 (10장 전환 Phase 2): 연출표 몇 개가 `{4: …, 9: …, 11: …}`처럼
+ *    **앵커 쪽 번호를 리터럴로** 키에 박고 있었다(SCALE·MOMENT·INNER_VISION). 장수를 바꾸면
+ *    그 키들이 아무 쪽과도 안 맞아 **조용히 사라진다** — 에러가 아니라 «연출이 안 붙음»이다.
+ *    두 벌로 복제하는 대신 앵커에서 파생시키면 드리프트 자체가 불가능해진다.
+ */
+export type ArcRole = "inciting" | "darkest" | "climax";
+
+/** 그 쪽이 아크 앵커 셋 중 하나인가. 아니면 undefined. */
+export function arcRoleOfPage(page: number, count = STORYBOOK_PAGE_COUNT): ArcRole | undefined {
+  const a = PAGE_ANCHORS[count];
+  if (!a) return undefined;
+  if (page === a.inciting) return "inciting";
+  if (page === a.darkest) return "darkest";
+  if (page === a.climax) return "climax";
+  return undefined;
+}
+
 export function assignPageRoles(count = STORYBOOK_PAGE_COUNT, opts?: { allowUnanchored?: boolean }): PageRole[] {
   const anchors = PAGE_ANCHORS[count];
   if (!anchors && !opts?.allowUnanchored) {
