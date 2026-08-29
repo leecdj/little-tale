@@ -113,6 +113,53 @@ WHERE bucket = 'global:img:' || TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD');
 | 6만원 초과 | 🔴 예산 초과 페이스. 원인 확인 필요 |
 | 서버한도 소진율 80% 초과 | 🔴 곧 그림 생성이 실패합니다 |
 
+### ②-0. 위 «50원»이 맞는 값인가 — 폴백률과 무료 원가
+
+위 쿼리의 50원은 **모든 그림이 PRIMARY(lite)로 나왔다**는 가정입니다. 폴백(flash)은 **97원**이라,
+폴백이 돌기 시작하면 실단가가 위로 어긋납니다. 그리고 **초상**은 위 버킷과 별개로 세집니다 —
+새 설계에서 무료 구간(챗 Q3까지)에 아이가 보는 그림이 초상 1장이므로, **이게 곧 무료 구간 원가**입니다.
+
+```sql
+-- 오늘의 실단가 보정 + 무료 구간 원가.
+-- 스테이지는 «역할» 이름입니다(모델명 아님) — 모델을 또 바꿔도 이 쿼리는 그대로 삽니다.
+-- ⚠️ 반드시 SUM + GROUP BY. funnel_events PK는 (day, hour, stage, source, variant, market)라
+--    같은 stage가 시간·유입·시장별로 **여러 행**입니다. 안 합치면 스칼라 서브쿼리가
+--    "more than one row returned" 에러를 냅니다(이 문서 상단 관례와 같습니다).
+WITH f AS (
+  SELECT stage, SUM(count) AS count FROM funnel_events
+  WHERE day = (NOW() AT TIME ZONE 'UTC')::date
+  GROUP BY stage
+)
+SELECT
+  COALESCE((SELECT count FROM f WHERE stage = 'image_generated'), 0)      AS 본편_총장수,
+  COALESCE((SELECT count FROM f WHERE stage = 'img_ok_fallback'), 0)      AS 본편_폴백장수,
+  ROUND(
+    COALESCE((SELECT count FROM f WHERE stage = 'img_ok_fallback'), 0) * 100.0
+    / NULLIF((SELECT count FROM f WHERE stage = 'image_generated'), 0), 1)  AS 폴백률_퍼센트,
+  -- 실단가 = (총 − 폴백) × 50 + 폴백 × 97
+  (COALESCE((SELECT count FROM f WHERE stage = 'image_generated'), 0)
+   - COALESCE((SELECT count FROM f WHERE stage = 'img_ok_fallback'), 0)) * 50
+  + COALESCE((SELECT count FROM f WHERE stage = 'img_ok_fallback'), 0) * 97
+                                                                          AS 본편_실비용_원,
+  COALESCE((SELECT count FROM f WHERE stage = 'img_ok_portrait'), 0)      AS 초상_장수,
+  COALESCE((SELECT count FROM f WHERE stage = 'img_ok_portrait'), 0) * 50 AS 무료구간_원가_원;
+```
+
+**읽는 법**
+| 보이는 것 | 뜻 |
+|---|---|
+| 폴백률 0% | 정상. 위 ② 쿼리의 50원이 그대로 맞습니다 |
+| 폴백률 1~10% | 실단가가 50→55원 쪽으로 올라갑니다. ②의 한도(666/1,333장)를 그만큼 내려 잡으세요 |
+| 폴백률 10% 초과 | 🔴 PRIMARY 모델이 자주 실패하고 있습니다. 원인 확인 필요 |
+| 초상 0인데 본편 > 0 | 🔴 초상 계측이 죽었습니다 — 초상 없이 본편이 나올 수는 없습니다 |
+
+⚠️ **두 카운터의 대소를 불변식으로 쓰지 마세요.** 초상 쪽에는 이탈자·다시 그리기·조연·조력자가
+전부 들어가고, 본편 쪽에도 **무료 미리보기 `FREE_PREVIEW_PAGES`장이 포함**됩니다
+(`storyConstants.ts` — 결제 전에 굽습니다). 어느 쪽이 큰지는 이탈률에 달려 있어
+&ldquo;초상 < 본편이면 계측이 죽었다&rdquo; 같은 판정은 **틀립니다.**
+계측이 죽었는지는 **둘 중 하나가 0인데 다른 하나가 있는가**로 보세요 —
+초상 없이 본편이 나올 수는 없고, 그 반대도 정상 트래픽에선 오래 지속되지 않습니다.
+
 ### ②-1. 자동 경보 — 매일 이것만 봐도 됩니다
 
 한도의 **70% · 90% · 100%**에 닿는 순간이 자동으로 기록됩니다. 아래에 행이 뜨면 그날 그 선을 넘은 겁니다.
