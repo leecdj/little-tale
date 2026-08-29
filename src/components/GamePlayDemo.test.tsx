@@ -1,5 +1,5 @@
 import { test, expect, afterEach, vi } from 'vitest';
-import { render, cleanup, fireEvent } from '@testing-library/react';
+import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { GamePlayDemo } from './GamePlayDemo';
 import { GAME_DEMO_CLIPS } from '@/lib/gamePlayDemoCopy';
 
@@ -245,5 +245,95 @@ test('영상이 깨져도 빛을 끈다 — 같은 이유', () => {
   stubMedia();
   const { container } = render(<GamePlayDemo />);
   fireEvent.error(container.querySelectorAll('video')[0]);
+  expect(container.querySelector('.animate-sheen')).toBeNull();
+});
+
+/**
+ * 🔴 **한 편이 «영영 안 열리는» 경로** — 편집장 신고(2026-08-29): «처음 접속하면
+ * «민들레 꽃밭» 이 게임만 로딩 안 하고 랙 걸린 것처럼 멈춰 있는 경우가 있어».
+ *
+ * CDP로 재현한 실제 상태(390×844, 콜드): `readyState 1` · `networkState 1`(IDLE) ·
+ * `buffered 10.03`(다 받았다) · `error.code 3`(DECODE) · `paused false`.
+ * 즉 **받기는 끝났는데 재생을 못 하고, 브라우저가 스스로 다시 시도하지 않는다.**
+ * `error` 이벤트가 React 핸들러까지 오지 않아 `onError` 하나로는 못 막는다.
+ *
+ * 아래 셋이 그 처방의 계약이다. 특히 ②를 깨뜨리면 **느린 회선이 더 느려진다**
+ * (받던 것을 끊고 처음부터 다시 받는다 — 이 파일이 이미 밟은 사고).
+ */
+function stubMediaState(v: HTMLMediaElement, readyState: number, networkState: number) {
+  Object.defineProperty(v, 'readyState', { configurable: true, get: () => readyState });
+  Object.defineProperty(v, 'networkState', { configurable: true, get: () => networkState });
+  Object.defineProperty(v, 'paused', { configurable: true, get: () => false });
+}
+
+test('받기를 멈췄는데 재생이 안 되면 한 번 다시 문다 — load() 뒤 play()', () => {
+  vi.useFakeTimers();
+  stubMedia();
+  const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const { container } = render(<GamePlayDemo />);
+  const cur = container.querySelectorAll('video')[0];
+  // NETWORK_IDLE(1) + HAVE_METADATA(1) = 신고된 그 상태
+  stubMediaState(cur, 1, 1);
+  const before = (HTMLMediaElement.prototype.play as unknown as { mock: { calls: unknown[] } }).mock.calls.length;
+  act(() => { vi.advanceTimersByTime(1600); });
+  expect(load).toHaveBeenCalledTimes(1);
+  expect((HTMLMediaElement.prototype.play as unknown as { mock: { calls: unknown[] } }).mock.calls.length)
+    .toBeGreaterThan(before);
+  vi.useRealTimers();
+});
+
+test('아직 받는 중이면 건드리지 않는다 — 끊으면 느린 회선이 더 느려진다', () => {
+  vi.useFakeTimers();
+  stubMedia();
+  const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const { container } = render(<GamePlayDemo />);
+  // NETWORK_LOADING(2) — 느리지만 정상이다
+  stubMediaState(container.querySelectorAll('video')[0], 0, 2);
+  act(() => { vi.advanceTimersByTime(6000); });
+  expect(load).not.toHaveBeenCalled();
+  vi.useRealTimers();
+});
+
+test('두 번 물어도 안 열리면 빛을 끈다 — 안 올 움직임을 약속하지 않는다', () => {
+  vi.useFakeTimers();
+  stubMedia();
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const { container } = render(<GamePlayDemo />);
+  stubMediaState(container.querySelectorAll('video')[0], 1, 1);
+  expect(container.querySelector('.animate-sheen')).not.toBeNull();
+  // 🔴 `act`로 감싼다 — 타이머가 부른 setState는 감싸지 않으면 DOM에 안 반영돼
+  //    "빛이 안 꺼졌다"고 거짓 실패한다(테스트만의 사정이지 제품 동작이 아니다).
+  act(() => { vi.advanceTimersByTime(1600); });   // ① 다시 문다
+  expect(container.querySelector('.animate-sheen')).not.toBeNull();
+  act(() => { vi.advanceTimersByTime(1600); });   // ② 그래도 안 되면 포기
+  expect(container.querySelector('.animate-sheen')).toBeNull();
+  vi.useRealTimers();
+});
+
+/**
+ * 🔴 **거절의 이름을 봐야 한다.** 콜드 디코드 실패는 `AbortError`로 오는데(실측 2026-08-29,
+ * 캐시가 빈 오리진에서 `play()` 14ms 뒤 «interrupted by a call to pause()» + `error.code 3`),
+ * 종전 코드는 그것을 자동재생 차단과 한 덩어리로 읽고 **영구 포기**했다.
+ * 그 결과가 편집장이 본 «민들레 꽃밭만 멈춰 있다»이다.
+ */
+test('AbortError는 자동재생 차단이 아니다 — load()로 한 번 다시 문다', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play')
+    .mockImplementation(() => Promise.reject(new DOMException('interrupted', 'AbortError')));
+  render(<GamePlayDemo />);
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(play.mock.calls.length).toBeGreaterThan(1);   // 처음 + 다시 문 것
+});
+
+test('자동재생 차단(NotAllowedError)은 다시 물지 않는다 — 포스터로 남긴다', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'play')
+    .mockImplementation(() => Promise.reject(new DOMException('blocked', 'NotAllowedError')));
+  const { container } = render(<GamePlayDemo />);
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  expect(load).not.toHaveBeenCalled();
   expect(container.querySelector('.animate-sheen')).toBeNull();
 });
