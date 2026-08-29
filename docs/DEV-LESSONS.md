@@ -1172,5 +1172,12 @@ Cursor를 안 쓰기로 해도 **CLI 세션 둘이면 똑같이 부딪힌다.**
 - `npm test` = **두 러너**: `node --test`(순수 로직, `*.test.ts`) + `vitest run`(컴포넌트, `*.test.tsx`).
   경계는 확장자다 — `node --test`는 `.tsx`를 아예 수집하지 않는다(실측). supabase import 있는 파일은 node:test 불가 → 순수 로직만.
   ⚠️ `node --test`는 **`test/` 디렉토리 안의 모든 파일**을 테스트로 간주한다 — vitest 셋업 파일을 `src/test/`에 두면 "실패한 테스트"로 잡힌다(그래서 `src/vitestSetup.ts`).
+- **워크트리엔 `.env`가 없다** — `git worktree add`는 추적 파일만 가져온다(`.env`는 gitignore).
+  그 폴더에서 무엇을 돌리든 `VITE_SUPABASE_URL is not defined`로 죽는데, **죽는 모양이 제각각이라
+  매번 새 버그처럼 보인다**(2026-08-30 하루에 두 번): ⑴ `npm run verify` — 컴포넌트 테스트 10개가
+  한꺼번에 FAIL(코드 회귀처럼 읽힌다) ⑵ `capture_game.mjs` — 앱이 부팅에 실패했는데 촬영은 그것도
+  모르고 **스플래시 화면 1,200장**을 정상 종료로 찍어 냈다(프레임을 눈으로 열기 전엔 무증상).
+  → 워크트리를 만들면 **`cp .env <워크트리>/`를 같이 한다.** 커밋 위험은 없다(`.gitignore:19 .env*`).
+  ⑵는 촬영 스크립트에 fail-loud 가드를 넣어 막았지만, **가드가 없는 도구가 더 많다**는 것이 요지다.
 - git: `git checkout main`이 hang → `git branch -f main <branch>` + `git symbolic-ref HEAD refs/heads/main`.
 - 터미널에 인라인 `#` 주석 붙여넣기 금지(zsh가 인자로 먹음).
