@@ -10,7 +10,7 @@
  * ## 무엇을 보나 — 넷
  * ① **소품 실재**: 소품표가 가진 «운반 사물»이 그 책 산문에 한 번도 안 나오면 어긋남이다.
  *    (반대 방향은 안 본다 — 산문의 모든 명사를 소품으로 요구하면 오탐이 폭발한다.)
- * ② **무대 수**: 15쪽이 최소 3곳을 지나야 한다. 무대가 둘이면 «그림이 다 비슷하다»가 된다.
+ * ② **무대 수**: 본문 전체가 최소 3곳을 지나야 한다. 무대가 둘이면 «그림이 다 비슷하다»가 된다.
  * ③ **조역 미등재**: 산문이 부르는 인물(`extract_scene_extras`)이 `companionSceneExtras`에 없으면
  *    그 쪽에서 그 인물은 **그리지 말라고 명령**받는다(캐스트 밖 = 군중 금지).
  * ④ **연속 같은 무대 + 같은 카메라**: 두 쪽이 배경도 카메라도 같으면 한 장처럼 읽힌다.
@@ -28,6 +28,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { sceneColumnsFor } from "../supabase/functions/_shared/prompts/companionSceneColumns.ts";
 import { sceneExtrasFor } from "../supabase/functions/_shared/prompts/companionSceneExtras.ts";
 import { sceneSafe } from "../supabase/functions/_shared/prompts/companionSceneSpec.ts";
+import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
 
 const DIR = "docs/content/book-prose-candidates";
 const THEME_KO: Record<string, string> = {
@@ -55,6 +56,23 @@ const CARRIED: Array<[RegExp, string[]]> = [
 type Finding = { book: string; gate: string; detail: string };
 const findings: Finding[] = [];
 
+/**
+ * 쪽별 카메라 — `companionSceneSpec`의 SHOT 배치를 이 검사가 쓰는 만큼만 옮겨 적은 것.
+ *
+ * 🔴 **길이가 장수와 묶여 있다.** 장수를 바꾸면 이 표는 짧아진 채 남고, `SHOTS[p-1]`이
+ *    `undefined === undefined`로 **참**이 돼 «연속 동일»이 전 권에서 오탐으로 터지거나
+ *    (같은 무대일 때) 반대로 조용히 새는 자리가 생긴다. 그래서 여기서 명시 실패로 막는다.
+ */
+const SHOTS = ["establishing", "full", "medium", "close", "medium", "full", "close",
+  "establishing", "close", "medium", "full", "medium", "close", "medium", "establishing"];
+if (SHOTS.length !== STORYBOOK_PAGE_COUNT) {
+  console.error(
+    `✖ 카메라 표가 ${SHOTS.length}칸인데 계약은 ${STORYBOOK_PAGE_COUNT}장이다 — ` +
+    `장수를 바꿨으면 SHOTS를 그 장수로 다시 저작하라(접기 금지 · ADR-0047).`,
+  );
+  process.exit(1);
+}
+
 const themes = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const files = readdirSync(DIR)
   .filter((f) => f.endsWith("-15p.json"))
@@ -72,9 +90,21 @@ for (const f of files) {
   const cols = sceneColumnsFor(theme, seed, branch);
   if (!cols) continue; // 미저작 에피소드 — 프롬프트가 현행 유지라 검사 대상 아님
 
+  // ⓪ 장수 — 무음 봉인 (10장 전환 Phase 1 · ADR-0047)
+  // 아래 네 검사는 전부 `1..STORYBOOK_PAGE_COUNT`를 돈다. 장수가 다른 책이 오면 남는 쪽은
+  // 산문이 `undefined`(검사 안 됨)이고 모자란 쪽은 소품표가 `undefined`(검사 안 됨)라,
+  // **어긋남 0건**이 뜬다. 그건 «맞다»가 아니라 «안 봤다»다.
+  if (j.pages.length !== STORYBOOK_PAGE_COUNT) {
+    findings.push({
+      book: label, gate: "장수",
+      detail: `산문 ${j.pages.length}장 — 계약은 ${STORYBOOK_PAGE_COUNT}장. 쪽 단위 대조가 이 권을 건너뛴다`,
+    });
+    continue;
+  }
+
   // ① 소품 실재 — 표에 있는 운반 사물이 산문에 없다
   const props = new Set<string>();
-  for (let p = 1; p <= 15; p++) for (const s of cols[p]?.props ?? []) props.add(s);
+  for (let p = 1; p <= STORYBOOK_PAGE_COUNT; p++) for (const s of cols[p]?.props ?? []) props.add(s);
   for (const prop of props) {
     for (const [en, kos] of CARRIED) {
       if (!en.test(prop)) continue;
@@ -87,9 +117,9 @@ for (const f of files) {
   }
 
   // ② 무대 수
-  const stages = new Set(Array.from({ length: 15 }, (_, i) => cols[i + 1]?.scenery).filter(Boolean));
+  const stages = new Set(Array.from({ length: STORYBOOK_PAGE_COUNT }, (_, i) => cols[i + 1]?.scenery).filter(Boolean));
   if (stages.size < 3) {
-    findings.push({ book: label, gate: "무대 수", detail: `15쪽이 무대 ${stages.size}곳만 지난다 — 그림이 서로 닮는다(최소 3)` });
+    findings.push({ book: label, gate: "무대 수", detail: `${STORYBOOK_PAGE_COUNT}쪽이 무대 ${stages.size}곳만 지난다 — 그림이 서로 닮는다(최소 3)` });
   }
 
   // ③ 조역 미등재 — 산문이 부르는데 그리지 말라고 명령받는 인물
@@ -99,7 +129,7 @@ for (const f of files) {
   //    — 첫 실행에서 17건 중 12건이 이 오탐이었다. 개인으로 불리는 인물만 본다.
   const PEOPLE = ["엄마", "아빠", "할머니", "할아버지", "형", "누나", "언니", "오빠", "동생",
     "아저씨", "아주머니", "선생님"];
-  for (let p = 1; p <= 15; p++) {
+  for (let p = 1; p <= STORYBOOK_PAGE_COUNT; p++) {
     const registered = new Set((extras?.[p] ?? []).map((e) => e.name));
     // 🔴 **그림은 대사를 안 그린다.** 「이건 엄마 별, 이건 아빠 별!」은 언급이지 등장이 아니다 —
     //    첫 실행에서 이 다섯 건이 전부 대사였다. 판정은 서술문(sceneSafe)에서만 한다.
@@ -116,9 +146,7 @@ for (const f of files) {
   }
 
   // ④ 연속 같은 무대 + 같은 카메라
-  const SHOTS = ["establishing", "full", "medium", "close", "medium", "full", "close",
-    "establishing", "close", "medium", "full", "medium", "close", "medium", "establishing"];
-  for (let p = 2; p <= 15; p++) {
+  for (let p = 2; p <= STORYBOOK_PAGE_COUNT; p++) {
     if (cols[p]?.scenery && cols[p]?.scenery === cols[p - 1]?.scenery && SHOTS[p - 1] === SHOTS[p - 2]) {
       findings.push({ book: label, gate: "연속 동일", detail: `p${p - 1}·p${p} 무대도 카메라도 같다 — 두 쪽이 한 장처럼 읽힌다` });
     }

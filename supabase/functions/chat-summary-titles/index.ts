@@ -208,7 +208,10 @@ serve(async (req) => {
     // STORY_GEN_V2 — pageRole을 결정론적으로 덮어씀 (LLM 값 무시 → climax 정확히 p15).
     // flag OFF면 스킵 = 현 파이프라인 동일.
     if (storyGenV2 && Array.isArray(result.outline20) && result.outline20.length > 0) {
-      const roles = assignPageRoles(result.outline20.length);
+      // 🔴 `allowUnanchored` — **여기만** 켠다. outline 길이는 LLM이 정하므로 우리 계약이 아니고,
+      //    앵커표에 없는 길이(예: 14장)가 오면 throw = 생성 전면 실패가 된다. 여기서는 폴백이 옳다
+      //    (기존 동작 그대로). 저작·프롬프트처럼 장수가 우리 계약인 자리에서 켜면 봉인이 무의미해진다.
+      const roles = assignPageRoles(result.outline20.length, { allowUnanchored: true });
       result.outline20.forEach((o: { pageRole?: string }, i: number) => { o.pageRole = roles[i]; });
     }
 
