@@ -18,8 +18,19 @@ import type { Character } from "@/lib/bookTypes";
 // 메시지 타입은 StoryStudio에서 export한 기존 타입을 그대로 import (이름 무변경)
 import type { Message } from "@/pages/StoryStudio";
 
-/** companion 모드 작가(아이) 아바타 = 브랜드 얼굴(힌트 823장의 주인공). 경로는 BrandFace가 단일 소스. */
-const AUTHOR_FACE_URL = BRAND_FACE_URL;
+/**
+ * [ADR-0048] **밀리 = 왼쪽(화자) · 아이가 만든 초상 = 오른쪽(주인공).**
+ *
+ * 종전에는 반대였다 — 브랜드 얼굴이 «아이 본인의 아바타»였고(BrandFace 주석 "빨간머리 = 나"),
+ * 왼쪽 화자는 아이가 만든 캐릭터였다("나는 {주인공}이야"). 그 배치에서 밀리는 소유의 대상이
+ * 될 수 없다 — 아이는 자기 자신의 인형을 사지 않는다.
+ *
+ * 뒤집으면 역할이 이렇게 선다: **밀리는 말을 거는 친구, 아이 캐릭터는 이야기의 주인공.**
+ * 아이 캐릭터가 사라지는 게 아니라 오른쪽으로 옮겨 «나»의 자리를 갖는다.
+ */
+const MILLI_FACE_URL = BRAND_FACE_URL;
+/** 화자 이름 — 인사 문장("안녕! 나는 밀리야.")과 **반드시 같아야 한다**(companionPalette 가드가 문장 쪽을 잠근다). */
+const MILLI_NAME = "밀리";
 
 interface StudioChatLogProps {
   messages: Message[];
@@ -59,8 +70,11 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
     isLoading, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onRetryFirstQuestion,
     onRetryHeldQuestion, gameOfferReady = false, gameOfferDecided = false, onGameOfferPlay, onGameOfferDecline } = props;
   const companion = isCompanionChatEnabled();
-  // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
-  const aiAvatarUrl = companion ? character?.imageUrl : undefined;
+  // AI(왼쪽) 말풍선·로딩 인디케이터(입력 중 "...") 공용 = **밀리 고정**.
+  //   초상이 도착해도 안 바뀐다 — 화자는 처음부터 끝까지 한 사람이라야 아이가 «밀리»를 배운다.
+  const aiAvatarUrl = companion ? MILLI_FACE_URL : undefined;
+  /** 오른쪽(아이) 아바타 = 아이가 만든 캐릭터 초상. 아직 안 구워졌으면 undefined → 자리표 마스코트. */
+  const authorFaceUrl = companion ? character?.imageUrl : undefined;
 
   // D7: 마지막 AI 메시지의 인덱스 (character-reveal 제외) — 버블 reveal 대상.
   let lastAiIdx = -1;
@@ -91,7 +105,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           const showBubbleRevealForIdx = (idx: number) =>
             companion && sayBubbles.length > 0 && idx === lastAiIdx;
 
-          const aiDisplayName = character?.name || "이야기 친구";
+          const aiDisplayName = MILLI_NAME;
 
           return messages.map((msg, idx) => {
             // [ADR-0042] 게임 제안 — 일반 AI 버블(시퀀서 reveal)로 그리고, 낭독이 끝난 뒤 버튼을 붙인다.
@@ -188,8 +202,10 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 breatheAvatar={!indicatorVisible && msg.isAI && idx === lastAiIdx}
                 revealAvatar={!indicatorVisible && msg.isAI && idx === lastAiIdx && portraitRevealable}
                 onAvatarReveal={onPortraitReveal}
-                authorFaceUrl={!msg.isAI && companion ? AUTHOR_FACE_URL : undefined}
-                characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
+                authorFaceUrl={!msg.isAI && companion ? authorFaceUrl : undefined}
+                /* [ADR-0048] 오른쪽 이름표 = **주인공 이름**(아이가 지은 것). 종전의 작가 이름이 아니다 —
+                   작가 이름은 표지 바이라인에 그대로 남는다(ADR-0027 저자성). */
+                characterName={msg.isAI ? undefined : (companion ? (character?.name || "친구") : (character?.name || "나"))}
                 characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
                 hintCard={msg.isAI ? undefined : msg.hintCard}
                 theme={theme}
