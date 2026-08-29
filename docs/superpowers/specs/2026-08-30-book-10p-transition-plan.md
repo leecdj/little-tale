@@ -1,6 +1,6 @@
 # 책 본문 15장→10장 전환 계획 (ADR-0047)
 
-> 상태: **Phase 0 완료**(파일럿 GO 2026-08-30) · Phase 1 착수 전.
+> 상태: **Phase 0 완료**(파일럿 GO 2026-08-30) · **Phase 1 진행 중**(4배치 중 ① 무음 게이트 봉인 완료).
 > 결정 원문 = [ADR-0047](../../decisions/0047-book-body-ten-pages.md).
 > 파일럿 실물 = family-s0A 편집판 아티팩트(세션 2026-08-30, 회신 v2 반영). 리포 커밋은 Phase 3에서.
 
@@ -30,7 +30,8 @@
 
 ## Phase 1 — 선행 무해화 (15장 상태에서 머지 가능, 컷오버 diff 축소)
 
-- [ ] **무음 게이트 봉인**: `check_book_prose.ts` p13(`pages[12]`)·p15(`pages[14]`) corpus 게이트가 장수 불일치 시 무음 통과 → 명시 실패로. `check_scene_data.ts`의 `1..15` 루프 4곳도 동일. `assignPageRoles`(storyStructure.ts:30-34)의 count≠15 비율 폴백 → throw 또는 명시 앵커 요구.
+- [x] **무음 게이트 봉인** (PR 1/4): `check_book_prose.ts` p13(`pages[12]`)·p15(`pages[14]`) corpus 게이트가 장수 불일치 시 무음 통과 → 명시 실패로. `check_scene_data.ts`의 `1..15` 루프 4곳도 동일. `assignPageRoles`(storyStructure.ts:30-34)의 count≠15 비율 폴백 → throw 또는 명시 앵커 요구.
+  → **채택**: 명시 앵커표 `PAGE_ANCHORS` + 표에 없는 장수는 throw. 폴백은 `allowUnanchored`로만 열리고, 켠 자리는 **장수를 우리가 못 정하는 호출부 하나**(`chat-summary-titles` — LLM outline 길이, fail-open 유지)뿐. 게이트 둘은 «장수» BLOCK 신설 + 쪽 인덱스를 상수 기준으로. 회귀 0(현행 48권 출력 byte-동일) 실측.
 - [ ] **접미사·장수 상수화**: `-15p.json` 리터럴(스크립트 10곳: gen_book_prose·check_book_prose·check_scene_data·check_theme_pipeline·book_workbook_map·translate_book_prose·check_en_word_level·gen_book_review_artifact·extract_scene_extras·gpt_rewrite_books)과 `pages.length !== 15` 하드코딩, `gen_book_review_artifact.mjs`의 15칸 고정(`Array(15)`·`for i<15`), `translate_book_prose.ts:253`의 `of 15` 프롬프트를 공용 상수 모듈로.
 - [ ] **지금도 깨진 잔재 수리**(전환 무관 버그): `generate-story-pages/index.ts:564` 절정 repair 밴드(15~17 — 구 20장 잔재, 현행 15장에서도 p15만 잡음) · `outlineValidators.ts:57` 리터럴 15 · `validateRequestBody.ts` `.max(20)` · `companionBookSheet.ts:61` `page===20` · `companionBook.ts:507` visualMood(`page<=17`)·`:509` CAUSAL 20칸 · `prompts/animation.ts` 20장 프롬프트 · `scripts/gen_book_preview.ts` 20p.
 - [ ] **심판·문서 잔재**: `book-gen-judge.md` "20페이지" 루브릭 · `.claude/audit/CONTEXT.md`(20페이지·무료4) · ADR-0019/0030/0034·decisions/README의 "20장" 표기 정정.

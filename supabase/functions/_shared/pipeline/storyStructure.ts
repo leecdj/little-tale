@@ -21,17 +21,41 @@ export function climaxRange(level: StructLevel): [number, number] {
 }
 
 import type { PageRole } from "../types.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
+
+/**
+ * 장수별 **명시 앵커표**. 여기 없는 장수는 앵커가 «설계되지 않은» 장수다.
+ *
+ * 🔴 왜 표인가 (10장 전환 Phase 1, ADR-0047): 예전 코드는 `count === 15`가 아니면 곧바로
+ *    비율 폴백(0.2/0.6/0.75)으로 넘어갔다. 그래서 장수를 10으로 바꾸면 **아무 소리도 없이**
+ *    설계 앵커(곤경3·위기7·절정9) 대신 비율 앵커(2·6·8)가 배정된다 — 틀린 채로 통과한다.
+ *    장수 전환은 표에 줄을 **추가하는 일**이어야 하지, 폴백에 기대는 일이면 안 된다.
+ */
+export const PAGE_ANCHORS: Record<number, { inciting: number; darkest: number; climax: number; circleBack: number }> = {
+  15: { inciting: INCITING_PAGE, darkest: DARKEST_PAGE, climax: CLIMAX_PAGE, circleBack: CIRCLE_BACK_PAGE },
+};
 
 /**
  * 페이지별 dramatic 역할을 **결정론적으로** 배정 (LLM 의존 X → checkPageRole 과발동 방지).
- * 15p는 앵커(inciting4/darkest9/climax11/circleBack13)에 고정, 그 외는 비율 배분.
+ * 앵커표에 있는 장수는 그 앵커에 고정, 그 외는 **명시적으로 허용해야만** 비율 배분.
  * climax는 정확히 1페이지 → 재분열(과거 arc5·abilityArc가 서로 다른 절정을 가리키던 사고) 종결.
+ *
+ * @param opts.allowUnanchored 앵커표에 없는 장수를 비율 폴백으로 처리할지. **기본 false = throw.**
+ *   켜는 자리는 «장수를 우리가 못 정하는» 호출부 하나뿐이다(chat-summary-titles의 LLM outline 길이).
+ *   저작·프롬프트·연출처럼 장수가 우리 계약인 자리에서 켜면 봉인이 무의미해진다.
  */
-export function assignPageRoles(count = 15): PageRole[] {
-  const climaxP = count === 15 ? CLIMAX_PAGE : Math.max(2, Math.round(count * 0.75));
-  const darkestP = count === 15 ? DARKEST_PAGE : Math.max(2, Math.round(count * 0.6));
-  const incitingP = count === 15 ? INCITING_PAGE : Math.max(2, Math.round(count * 0.2));
-  const circleP = count === 15 ? CIRCLE_BACK_PAGE : Math.max(2, count - 1);
+export function assignPageRoles(count = STORYBOOK_PAGE_COUNT, opts?: { allowUnanchored?: boolean }): PageRole[] {
+  const anchors = PAGE_ANCHORS[count];
+  if (!anchors && !opts?.allowUnanchored) {
+    throw new Error(
+      `assignPageRoles: ${count}장 앵커가 PAGE_ANCHORS에 없다 — 장수를 바꿨으면 앵커(곤경·위기·절정·회수)를 ` +
+      `표에 명시하라. 비율 폴백은 설계 앵커와 조용히 어긋난다(ADR-0047).`,
+    );
+  }
+  const climaxP = anchors ? anchors.climax : Math.max(2, Math.round(count * 0.75));
+  const darkestP = anchors ? anchors.darkest : Math.max(2, Math.round(count * 0.6));
+  const incitingP = anchors ? anchors.inciting : Math.max(2, Math.round(count * 0.2));
+  const circleP = anchors ? anchors.circleBack : Math.max(2, count - 1);
   const roles: PageRole[] = [];
   for (let p = 1; p <= count; p++) {
     let role: PageRole;

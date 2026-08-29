@@ -8,6 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkProse, endingForm, linesOf, ALLOWED_TOKENS, checkCorpus } from "./check_book_prose.ts";
+import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
 
 /** 모든 차단 게이트를 통과하는 최소 산문 — nature/시냇가 20 표제어를 전부 담는다. */
 const CLEAN_PAGES = [
@@ -22,7 +23,13 @@ const CLEAN_PAGES = [
   `{주인공:이는} 잎을 살며시 들었어요.\n"넷!"\n"우리가 해냈다!"\n{주인공:이는} %CELEBRATE_ACT%.`,
   `"고마워!"\n마음이 뿌듯하게 차올랐어요.\n"잘 자!"`,
 ];
-const base = { theme: "nature", background: "시냇가", pages: CLEAN_PAGES };
+// 🔴 이 픽스처는 **게이트 로직용**이지 완본이 아니다(현행 계약보다 짧다). 그래서 장수 게이트를
+//    명시로 끈다 — 끄지 않으면 모든 로직 테스트가 «장수» 차단 하나로 뭉개진다. 라이브 경로
+//    (CLI --file/--all/--corpus·저작·번역)는 이 값을 넘기지 않으므로 봉인은 그대로다.
+const base = {
+  theme: "nature", background: "시냇가", pages: CLEAN_PAGES,
+  expectedPageCount: CLEAN_PAGES.length,
+};
 const gatesOf = (f: ReturnType<typeof checkProse>, lvl: "BLOCK" | "WARN") =>
   f.filter((x) => x.level === lvl).map((x) => x.gate);
 
@@ -36,6 +43,19 @@ test("부록 표제어 소실은 v4에서 경고다 — 차단 아님 (편집장
   const fs = checkProse({ ...base, pages: failing });
   assert.ok(!gatesOf(fs, "BLOCK").some((g) => g.startsWith("부록 낱말")), "차단이면 v4 계약 위반");
   assert.ok(gatesOf(fs, "WARN").includes("부록 낱말(뽑힌 5)"), "소실이 조용히 넘어가면 안 된다 — 경고 필수");
+});
+
+// ── 무음 봉인 (10장 전환 Phase 1 · ADR-0047) ──────────────────────────────────
+// 이 게이트가 없던 동안 장수가 몇이든 «차단 0건»이 떴다 — 쪽 번호로 집는 검사(p13 회수·p15 작별·
+// 조력자 p5)가 없는 쪽을 undefined로 읽고 조용히 건너뛰기 때문. «좋다»가 아니라 «안 봤다»였다.
+test("무음 봉인: 장수가 계약과 다르면 차단한다 (기본값 = 라이브 계약)", () => {
+  // expectedPageCount를 안 넘기면 라이브 계약과 대조한다 — CLEAN_PAGES는 그보다 짧다.
+  const gates = gatesOf(checkProse({ theme: "nature", background: "시냇가", pages: CLEAN_PAGES }), "BLOCK");
+  assert.ok(gates.includes("장수"), `짧은 책이 무음 통과하면 안 된다 (계약 ${STORYBOOK_PAGE_COUNT}장)`);
+});
+
+test("무음 봉인: 장수가 맞으면 장수 게이트는 안 뜬다", () => {
+  assert.ok(!gatesOf(checkProse(base), "BLOCK").includes("장수"), "명시한 장수와 같으면 통과");
 });
 
 test("따옴표 0 책은 차단한다 — 대사 표기 소실 (family-s2B 실사고 2026-08-07)", () => {
@@ -145,6 +165,15 @@ test("checkCorpus — 15장 첫 줄은 테마가 다르면 차단, 같은 테마
     ]),
     [],
   );
+});
+
+test("checkCorpus 무음 봉인: 장수가 다른 책은 조용히 빠지지 않고 차단된다", () => {
+  // 옛 동작: pages[12]가 undefined → `continue` → «중복 0건». 한 권도 안 본 결과였다.
+  const short = checkCorpus([
+    { label: "자연 s0A", pages: Array(10).fill("x") },
+    { label: "모험 s0A", pages: Array(10).fill("x") },
+  ]);
+  assert.equal(short.filter((f) => f.gate === "장수").length, 2, "두 권 다 명시 실패로 나와야 한다");
 });
 
 test("저작된 후보 전권은 13장 첫 줄이 겹치지 않는다 — 실제 파일 대조", async () => {

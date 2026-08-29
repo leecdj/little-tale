@@ -7,6 +7,7 @@ import {
   CLIMAX_PAGE,
   CIRCLE_BACK_PAGE,
   climaxRange,
+  PAGE_ANCHORS,
 } from "./storyStructure.ts";
 
 test("아크 앵커 상수 (단일 소스 — 15장, 감사 P0)", () => {
@@ -46,9 +47,25 @@ test("정합: assignPageRoles climax ∈ climaxRange (sprout·strong)", () => {
   }
 });
 
-test("assignPageRoles: 임의 길이도 climax 1개 + coda 끝", () => {
-  const roles = assignPageRoles(12);
+test("assignPageRoles: 명시 허용한 임의 길이도 climax 1개 + coda 끝", () => {
+  const roles = assignPageRoles(12, { allowUnanchored: true });
   assert.equal(roles.length, 12);
   assert.equal(roles.filter((r) => r === "climax").length, 1);
   assert.equal(roles[11], "coda");
+});
+
+// ── 무음 봉인 (10장 전환 Phase 1 · ADR-0047) ──────────────────────────────────
+// 예전엔 `count !== 15`가 곧바로 비율 폴백이라, 장수를 10으로 바꾸면 설계 앵커(3·7·9) 대신
+// 비율 앵커(2·6·8)가 **아무 소리 없이** 배정됐다. 이제는 표에 없는 장수 = 명시 실패다.
+test("무음 봉인: 앵커표에 없는 장수는 throw — 조용한 비율 폴백 금지", () => {
+  assert.throws(() => assignPageRoles(10), /PAGE_ANCHORS/);
+  assert.throws(() => assignPageRoles(20), /PAGE_ANCHORS/);
+});
+
+test("무음 봉인: 앵커표가 현행 장수를 실제로 덮는다", () => {
+  const anchors = PAGE_ANCHORS[15];
+  assert.ok(anchors, "현행 장수(15)의 앵커가 표에 없다 — 봉인이 전 호출부를 죽인다");
+  assert.deepEqual(anchors, {
+    inciting: INCITING_PAGE, darkest: DARKEST_PAGE, climax: CLIMAX_PAGE, circleBack: CIRCLE_BACK_PAGE,
+  });
 });

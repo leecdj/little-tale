@@ -18,6 +18,8 @@ import { distinctiveWordsFor, universalWords } from "../src/lib/appendix/wordDic
 import { selectAppendixWords } from "../src/lib/appendix/selectAppendixWords.ts";
 import { bookBodyProseFor, introProseFor, playProseFor } from "../supabase/functions/_shared/prompts/companionBookProse.ts";
 import { paletteV2For } from "../supabase/functions/_shared/prompts/companionPalette.ts";
+import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
+import { CIRCLE_BACK_PAGE } from "../supabase/functions/_shared/pipeline/storyStructure.ts";
 
 export type Finding = { level: "BLOCK" | "WARN"; gate: string; detail: string };
 
@@ -96,6 +98,12 @@ export function checkProse(input: {
   label?: string;
   /** 책 언어. 미지정은 'ko'. 다른 언어면 한국어 전용 검사를 끈다(위 주석). */
   language?: string;
+  /**
+   * 기대 장수. **미지정 = 라이브 계약(STORYBOOK_PAGE_COUNT)** — 실제 책은 전부 이 경로로 온다.
+   * 명시는 «완본이 아님을 아는» 게이트 로직 테스트 픽스처 전용이다. 저작·번역·전수 검사에서
+   * 이 값을 넘기면 봉인이 무의미해진다(그 순간 장수 불일치가 다시 무음이 된다).
+   */
+  expectedPageCount?: number;
 }): Finding[] {
   const { theme, background, branch } = input;
   const pages = input.pages.map(normalizeQuotes);
@@ -103,6 +111,18 @@ export function checkProse(input: {
   const full = pages.join("\n");
   const lines = pages.flatMap(linesOf);
   const narration = lines.filter((l) => endingForm(l) !== "대사");
+
+  // ── BLOCK 0. 장수 — 무음 봉인 (10장 전환 Phase 1 · ADR-0047) ──
+  // 이 게이트가 없던 동안 **장수가 몇이든 통과했다**: 쪽 인덱스를 쓰는 검사(p13 회수·p15 작별·
+  // 조력자 p5)는 없는 쪽을 `undefined`로 읽고 조용히 건너뛴다. 그래서 10장 후보를 넣으면
+  // «차단 0건»이 뜨는데, 그건 «좋다»가 아니라 «안 봤다»였다. 장수 불일치는 이제 명시 실패다.
+  const expected = input.expectedPageCount ?? STORYBOOK_PAGE_COUNT;
+  if (pages.length !== expected) {
+    out.push({
+      level: "BLOCK", gate: "장수",
+      detail: `${pages.length}장 — 계약은 ${expected}장. 쪽 번호를 쓰는 검사들이 없는 쪽을 조용히 건너뛴다`,
+    });
+  }
 
   // ── WARN(구 BLOCK 1). 부록 낱말 — 표준 v4에서 차단 해제 (편집장 2026-08-07) ──
   // 부록은 재저작 후 전면 개편 예정이라 저작을 낱말 계약으로 묶지 않는다. 다만 현행 라이브
@@ -443,35 +463,53 @@ export function checkProse(input: {
  */
 export function checkCorpus(rawBooks: Array<{ label: string; pages: string[] }>): Finding[] {
   const books = rawBooks.map((b) => ({ ...b, pages: b.pages.map(normalizeQuotes) }));
+  const out: Finding[] = [];
+
+  // ── BLOCK 0. 장수 — 무음 봉인 (10장 전환 Phase 1 · ADR-0047) ──
+  // 아래 두 검사는 **쪽 번호로** 책을 집는다(회수 쪽·작별 쪽). 장수가 다른 책은 그 자리가
+  // `undefined`라 `if (!first) continue`로 조용히 빠졌다 — 10장 후보 48권을 통째로 넣어도
+  // «중복 0건»이 뜬다. 그건 «안 겹친다»가 아니라 «한 권도 안 봤다»다. 이제 명시 실패로 낸다.
+  const sized = books.filter((b) => {
+    if (b.pages.length === STORYBOOK_PAGE_COUNT) return true;
+    out.push({
+      level: "BLOCK", gate: "장수",
+      detail: `${b.label} — ${b.pages.length}장(계약 ${STORYBOOK_PAGE_COUNT}장). 쪽 번호로 집는 대조에서 이 권은 빠진다`,
+    });
+    return false;
+  });
+
+  // ── 회수 쪽 첫 줄 — 책 간 중복 차단 ──
   const byOpener = new Map<string, string[]>();
-  for (const b of books) {
-    const first = (b.pages[12] ?? "").split("\n")[0]?.trim();
+  for (const b of sized) {
+    const first = (b.pages[CIRCLE_BACK_PAGE - 1] ?? "").split("\n")[0]?.trim();
     if (!first) continue;
     byOpener.set(first, [...(byOpener.get(first) ?? []), b.label]);
   }
-  const out: Finding[] = [...byOpener.entries()]
-    .filter(([, labels]) => labels.length > 1)
-    .map(([opener, labels]) => ({
-      level: "BLOCK" as const,
-      gate: "13장 첫 줄 중복",
-      detail: `"${opener}" — ${labels.join(", ")}`,
-    }));
+  for (const [opener, labels] of byOpener) {
+    if (labels.length > 1) {
+      out.push({
+        level: "BLOCK",
+        gate: `${CIRCLE_BACK_PAGE}장 첫 줄 중복`,
+        detail: `"${opener}" — ${labels.join(", ")}`,
+      });
+    }
+  }
 
-  // ── 15장(작별) 첫 줄 — 테마 간 중복 차단 (구조 기준 §3-③·§5 · 2026-08-05) ──
+  // ── 마지막 쪽(작별) 첫 줄 — 테마 간 중복 차단 (구조 기준 §3-③·§5 · 2026-08-05) ──
   // "저녁빛이 내려앉았어요…잘 자!"가 전 테마 공용 틀이었다(편집장 지적 "마지막 페이지도 그렇고").
   // 클로징은 테마 전용 문형이므로 **다른 테마끼리** 같은 첫 줄이면 템플릿이 새는 것이다.
   // 같은 테마 안(특히 같은 시드 A/B)의 공유는 저작 재량으로 남긴다.
-  const byP15 = new Map<string, Set<string>>();
-  for (const b of books) {
-    const first = (b.pages[14] ?? "").split("\n")[0]?.trim();
+  const byFarewell = new Map<string, Set<string>>();
+  for (const b of sized) {
+    const first = (b.pages[STORYBOOK_PAGE_COUNT - 1] ?? "").split("\n")[0]?.trim();
     if (!first) continue;
     const theme = b.label.split(/[\s.]/)[0];
-    byP15.set(first, (byP15.get(first) ?? new Set()).add(theme));
+    byFarewell.set(first, (byFarewell.get(first) ?? new Set()).add(theme));
   }
-  for (const [opener, themes] of byP15) {
+  for (const [opener, themes] of byFarewell) {
     if (themes.size > 1) {
       out.push({
-        level: "BLOCK", gate: "15장 첫 줄 테마 간 중복",
+        level: "BLOCK", gate: `${STORYBOOK_PAGE_COUNT}장 첫 줄 테마 간 중복`,
         detail: `"${opener}" — ${[...themes].join(", ")}`,
       });
     }
