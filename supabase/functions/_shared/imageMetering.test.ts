@@ -43,17 +43,27 @@ test("초상 성공을 센다 — 이게 없으면 무료 구간 원가가 계�
   );
 });
 
-test("초상은 PRIMARY·폴백 두 경로 모두에서 세어진다", () => {
+test("초상은 **모든** 성공 경로에서 총계가 세어진다", () => {
+  // 숫자를 박지 않는다. 단이 하나 늘 때마다 이 테스트를 «2→3»으로 고치는 식이면,
+  // 고치는 김에 계측을 빠뜨려도 통과한다(2026-08-30 3단 추가 때 실제로 2에 걸렸다).
+  // 대신 **불변식**을 잰다: 성공 반환 하나당 총계 계측 하나.
+  const returns = portraits.split("return img;").length - 1;
   const hits = portraits.split('bumpFunnel("img_ok_portrait")').length - 1;
+  assert.ok(returns >= 2, `성공 반환이 ${returns}개다 — 폴백 경로가 사라졌나`);
   assert.equal(
     hits,
-    2,
-    `img_ok_portrait가 ${hits}회다 — PRIMARY 성공과 폴백 성공 **둘 다**에서 세야 총계가 맞는다`,
+    returns,
+    `성공 반환 ${returns}개에 총계 계측은 ${hits}개다 — 어느 단이 성공하든 총계에 들어가야 한다`,
   );
   assert.match(
     portraits,
     /bumpFunnel\("img_ok_portrait_fb"\)/,
     "폴백 분자가 없다 — 단가가 2배 다른데 비율을 모르면 실단가를 못 낸다",
+  );
+  assert.match(
+    portraits,
+    /bumpFunnel\("img_ok_portrait_xp"\)/,
+    "교차 제공자 분자가 없다 — 이 값이 0이 아니면 Gemini 지갑이 죽은 것이라 장애 신호로 쓴다",
   );
 });
 
@@ -61,6 +71,11 @@ test("본편 이미지의 폴백 건수를 센다", () => {
   assert.match(pages, /bumpFunnel\("img_ok_fallback"\)/, "generate-images에 폴백 계측이 없다");
   // 총계는 기존 이름을 유지한다 — rateLimit.test.ts·coverHelpeeWiring.test.ts가 계약으로 고정.
   assert.match(pages, /bumpFunnel\("image_generated"\)/, "총계 스테이지 이름이 바뀌었다");
+  assert.match(
+    pages,
+    /bumpFunnel\("img_ok_xprov"\)/,
+    "교차 제공자 계측이 없다 — 3단이 도는데 계기판엔 1단 단가로 보인다",
+  );
 });
 
 test("스테이지 이름에 모델명을 박지 않는다 — 역할 이름만 쓴다", () => {

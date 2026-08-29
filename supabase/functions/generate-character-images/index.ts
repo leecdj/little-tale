@@ -11,6 +11,12 @@ import {
   CHARACTER_MODEL_PRIMARY,
   FALLBACK_MODEL,
 } from "../_shared/imageModels.ts";
+import {
+  CROSS_PROVIDER_IMAGE_MODEL,
+  crossProviderAvailable,
+  crossProviderSizeFor,
+  generateImageCrossProvider,
+} from "../_shared/imageCrossProvider.ts";
 import { extractCharacterAppearance } from "../_shared/pipeline/characterLock.ts";
 import type { PortraitAppearance } from "../_shared/pipelineTypes.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
@@ -215,7 +221,12 @@ Generate a single, centered character portrait with minimal background.
 async function generateImageWithOpenAI(
   prompt: string,
   styleHint: string,
-  apiKey: string
+  apiKey: string,
+  /**
+   * 3단 폴백(다른 제공사)용 키. **없으면 2단까지만 돈다** — 시크릿 주입이 배포보다 늦어도
+   * 회귀 0. 왜 이 단이 필요한지는 `_shared/imageCrossProvider.ts` 헤더.
+   */
+  crossProviderApiKey?: string,
 ): Promise<string> {
   const safeApiKey = (apiKey ?? "")
     .trim()
@@ -364,8 +375,40 @@ ${styleHint}
       bumpFunnel("img_ok_portrait_fb");
       return img;
     } catch (fallbackError) {
-      console.error(`Both models failed. Last error:`, fallbackError);
-      throw fallbackError;
+      // ── 3단: 다른 제공사 ────────────────────────────────────────────────────
+      // 1·2단이 **같은 `GEMINI_API_KEY`**라, 실사고였던 「선불 지갑 고갈 → 전면 429」는
+      // 여기까지 와야 막힌다(memory `gemini-prepay-wallet-outage`).
+      //
+      // 초상은 이 단이 특히 중요하다. 새 설계에서 **아이가 결제 전에 보는 유일한 그림**이고,
+      // 여기서 실패하면 무료 구간이 Q1에서 끊긴다 — 즉 지갑이 마르는 순간 제품이 죽는다.
+      //
+      // 🔴 안전 차단이면 내려가지 않는다 — 제공사를 바꿔 가며 판정을 다시 받는 구조가 되므로
+      //    (`geminiSafety.isSafetyBlockedError` 주석의 재시도 금지 클래스).
+      if (isSafetyBlockedError(fallbackError) || !crossProviderAvailable(crossProviderApiKey)) {
+        console.error(`Both Gemini models failed. Last error:`, fallbackError);
+        throw fallbackError;
+      }
+      console.warn(
+        `Gemini 두 모델 모두 실패 — 교차 제공자(${CROSS_PROVIDER_IMAGE_MODEL})로 내려간다:`,
+        fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+      );
+      try {
+        // 초상은 참조 없이 텍스트만으로 그린다(생성 원점) — 그래서 `references` 없음.
+        // 화면비는 GLOBAL_RULES가 요구하는 세로(실측 896×1200 = 3:4). 이 API에 3:4가 없어
+        // 2:3으로 조금 길어진다 — 장애 중 감수하는 열화(imageCrossProvider.ts 헤더 ①).
+        const img = await generateImageCrossProvider({
+          prompt: fullPrompt,
+          size: crossProviderSizeFor("3:4"),
+          apiKey: crossProviderApiKey as string,
+        });
+        console.log(`Image generated successfully with ${CROSS_PROVIDER_IMAGE_MODEL}`);
+        bumpFunnel("img_ok_portrait");
+        bumpFunnel("img_ok_portrait_xp");
+        return img;
+      } catch (crossProviderError) {
+        console.error(`3단(교차 제공자)까지 실패. Last error:`, crossProviderError);
+        throw crossProviderError;
+      }
     }
   }
 }
@@ -422,6 +465,9 @@ serve(async (req) => {
     if (!GEMINI_API_KEY) {
       throw new Error("GEMINI_API_KEY is not configured");
     }
+    // [3단 폴백 2026-08-30] **다른 지갑**. 없으면 조용히 2단까지만 돈다 —
+    //   시크릿 주입이 배포보다 늦어도 회귀가 0이 되도록 던지지 않는다.
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 
     let visualPrompt: string;
     
@@ -456,7 +502,7 @@ serve(async (req) => {
 
     if (typeof variantIndex === "number") {
       const idx = clampCharacterStyleVariantIndex(variantIndex);
-      const image = await generateImageWithOpenAI(visualPrompt, styleVariations[idx], GEMINI_API_KEY);
+      const image = await generateImageWithOpenAI(visualPrompt, styleVariations[idx], GEMINI_API_KEY, OPENAI_API_KEY);
       const appearance = await extractCharacterAppearance(image, characterName, GEMINI_API_KEY)
         .catch((err) => noteAppearanceFailure(idx, err));
       return new Response(
@@ -468,7 +514,7 @@ serve(async (req) => {
     // Backward compatible: generate all 3 images (병렬 호출, 결과는 슬롯 0→1→2 순서로 처리)
     const settled = await Promise.allSettled(
       styleVariations.map((style) =>
-        generateImageWithOpenAI(visualPrompt, style, GEMINI_API_KEY)
+        generateImageWithOpenAI(visualPrompt, style, GEMINI_API_KEY, OPENAI_API_KEY)
       ),
     );
 
