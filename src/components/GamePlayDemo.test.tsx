@@ -31,7 +31,7 @@ function stubMedia() {
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
 }
 
-test('영상 3편이 전부 muted·playsinline·preload=none — 랜딩 첫 화면을 안 무겁게 한다', () => {
+test('영상 3편이 전부 muted·playsinline — 대체 텍스트와 포스터도 있다', () => {
   stubMedia();
   const { container } = render(<GamePlayDemo />);
   const vids = container.querySelectorAll('video');
@@ -39,11 +39,41 @@ test('영상 3편이 전부 muted·playsinline·preload=none — 랜딩 첫 화�
   vids.forEach((v) => {
     expect(v.muted).toBe(true);
     expect(v.getAttribute('playsinline')).not.toBeNull();
-    expect(v.getAttribute('preload')).toBe('none');
     // 비율 이름이 경로에 들어간다 — 가로/세로를 크롭이 아니라 따로 찍기 때문
     expect(v.getAttribute('poster')).toMatch(/\.(wide|tall)\.jpg$/);
     // 대체 텍스트 — 영상은 장식이 아니라 내용이다
     expect(v.getAttribute('aria-label')?.length).toBeGreaterThan(10);
+  });
+});
+
+/**
+ * 🔴 랜딩 첫 화면을 안 무겁게 하는 계약이 **«전부 none»에서 «고른 한 편만»으로 좁혀졌다**
+ * (2026-08-29). 미리받기를 넣으면서 재생하는 편은 `preload="auto"`로 올라간다 —
+ * 세 편이 동시에 내려오지 않는다는 것이 지켜야 할 성질이고, 그건 «나머지 둘이 none»이다.
+ * (jsdom엔 IntersectionObserver가 없어 `inView`가 즉시 참이므로 여기선 «재생 중» 상태다.)
+ */
+test('내려받는 것은 고른 한 편뿐 — 나머지 둘은 preload=none이다', () => {
+  stubMedia();
+  const { container } = render(<GamePlayDemo />);
+  const vids = [...container.querySelectorAll('video')];
+  const auto = vids.filter((v) => v.getAttribute('preload') === 'auto');
+  expect(auto).toHaveLength(1);
+  expect(vids.filter((v) => v.getAttribute('preload') === 'none')).toHaveLength(2);
+  // 그 한 편은 지금 눌려 있는 편이어야 한다
+  const pressed = [...container.querySelectorAll('button[aria-pressed="true"]')][0];
+  expect(pressed?.textContent).toContain(GAME_DEMO_CLIPS[0].label);
+  expect(auto[0].getAttribute('poster')).toContain(GAME_DEMO_CLIPS[0].slot);
+});
+
+test('reduced-motion이면 아무것도 안 받는다 — 세 편 다 preload=none', () => {
+  stubMedia();
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: q.includes('reduce'), media: q,
+    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
+  }));
+  const { container } = render(<GamePlayDemo />);
+  [...container.querySelectorAll('video')].forEach((v) => {
+    expect(v.getAttribute('preload')).toBe('none');
   });
 });
 
@@ -158,4 +188,62 @@ test('편을 바꾸면 지난 편은 멈추고 0으로 되감긴다 — 다시 �
   fireEvent.click(thumbs[1]);
   expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
   expect(vids[0].currentTime).toBe(0);
+});
+
+/**
+ * 받는 동안의 신호 — 포스터만 떠 있으면 «사진»으로 읽혀 «로딩이 안 된다»가 된다
+ * (편집장 2026-08-29). 고장이 아니라 기다림이라, 스피너가 아니라 빛으로 알린다.
+ */
+test('첫 프레임이 오기 전엔 빛이 훑고, 재생이 시작되면 사라진다', () => {
+  stubMedia();
+  const { container } = render(<GamePlayDemo />);
+  const sheen = () => container.querySelector('.animate-sheen');
+  expect(sheen()).not.toBeNull();
+  const cur = container.querySelectorAll('video')[0];
+  fireEvent.playing(cur);
+  expect(sheen()).toBeNull();
+});
+
+test('편을 바꾸면 그 편이 시작될 때까지 빛이 다시 돈다', () => {
+  stubMedia();
+  const { container } = render(<GamePlayDemo />);
+  const vids = [...container.querySelectorAll('video')];
+  fireEvent.playing(vids[0]);
+  expect(container.querySelector('.animate-sheen')).toBeNull();
+  fireEvent.click([...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')][1]);
+  expect(container.querySelector('.animate-sheen')).not.toBeNull();
+  fireEvent.playing(vids[1]);
+  expect(container.querySelector('.animate-sheen')).toBeNull();
+});
+
+test('reduced-motion이면 빛도 안 돈다 — 그 화면은 처음부터 정지 그림이다', () => {
+  stubMedia();
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: q.includes('reduce'), media: q,
+    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
+  }));
+  const { container } = render(<GamePlayDemo />);
+  expect(container.querySelector('.animate-sheen')).toBeNull();
+});
+
+/**
+ * 🔴 자동재생이 막히면(iOS 저전력 등) `onPlaying`이 **영영 안 온다** — 그때 빛을 안 끄면
+ * «곧 움직인다»를 무한히 약속하며 거짓말을 한다(검수 지적 2026-08-29).
+ * 그 경로는 우리 `PLAYTEST-QUEUE` 세션 C가 이미 적어 둔 실제 상황이고, 옳은 화면은 정지 포스터다.
+ */
+test('자동재생이 막히면 빛을 끈다 — 안 올 움직임을 약속하지 않는다', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'play')
+    .mockImplementation(() => Promise.reject(new DOMException('blocked', 'NotAllowedError')));
+  const { container } = render(<GamePlayDemo />);
+  expect(container.querySelector('.animate-sheen')).not.toBeNull();
+  await new Promise((r) => setTimeout(r, 0));   // play()의 거절이 마이크로태스크로 도착한다
+  expect(container.querySelector('.animate-sheen')).toBeNull();
+});
+
+test('영상이 깨져도 빛을 끈다 — 같은 이유', () => {
+  stubMedia();
+  const { container } = render(<GamePlayDemo />);
+  fireEvent.error(container.querySelectorAll('video')[0]);
+  expect(container.querySelector('.animate-sheen')).toBeNull();
 });
