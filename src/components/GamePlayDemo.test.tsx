@@ -39,11 +39,32 @@ test('영상 3편이 전부 muted·playsinline — 대체 텍스트와 포스터
   vids.forEach((v) => {
     expect(v.muted).toBe(true);
     expect(v.getAttribute('playsinline')).not.toBeNull();
-    // 비율 이름이 경로에 들어간다 — 가로/세로를 크롭이 아니라 따로 찍기 때문
-    expect(v.getAttribute('poster')).toMatch(/\.(wide|tall)\.jpg$/);
     // 대체 텍스트 — 영상은 장식이 아니라 내용이다
     expect(v.getAttribute('aria-label')?.length).toBeGreaterThan(10);
   });
+  // 지금 보이는 편에는 포스터가 있어야 한다(비율 이름이 경로에 들어간다)
+  expect(vids[0].getAttribute('poster')).toMatch(/\.(wide|tall)\.jpg$/);
+});
+
+/**
+ * 🔴 «핑크 화면»의 원인은 늦게 받는 것이 아니라 **세 장을 다 받는 것**이었다
+ * (편집장 신고 2026-08-30 · 라이브 실측: 포스터 도착 3.8초 / 시연은 첫 화면 868px 아래).
+ * 보이는 포스터는 언제나 한 장인데 세 편이 다 `poster`를 달고 임계 경로를 셋으로 만들었다.
+ * ⚠️ 나머지를 **영영 안 받으면** 썸네일을 눌렀을 때 거기서 또 핑크가 뜬다 — 걸쇠가 풀리면 안 된다.
+ */
+test('포스터는 고른 편만 먼저 받는다 — 나머지는 그 편이 돌기 시작한 뒤', () => {
+  stubMedia();
+  const { container } = render(<GamePlayDemo />);
+  const vids = [...container.querySelectorAll('video')];
+  expect(vids.filter((v) => v.getAttribute('poster')).length).toBe(1);
+  expect(vids[0].getAttribute('poster')).toMatch(/\.jpg$/);
+
+  fireEvent.playing(vids[0]);
+  expect(vids.filter((v) => v.getAttribute('poster')).length).toBe(3);
+
+  // 편을 바꿔도 걸쇠는 안 풀린다 — `started`와 달리 한 번 서면 그대로다
+  fireEvent.click([...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')][1]);
+  expect(vids.filter((v) => v.getAttribute('poster')).length).toBe(3);
 });
 
 /**
@@ -110,10 +131,11 @@ test('데스크탑 폭이면 가로 영상을 고른다 — 크롭이 아니라 
   }));
   const { container } = render(<GamePlayDemo />);
   container.querySelectorAll('video').forEach((v) => {
-    expect(v.getAttribute('poster')).toMatch(/\.wide\.jpg$/);
     const srcs = [...v.querySelectorAll('source')].map((s) => s.getAttribute('src'));
     srcs.forEach((s) => expect(s).toMatch(/\.wide\.(webm|mp4)$/));
   });
+  // 포스터는 고른 편만 달고 있다(임계 경로 — 위 «포스터는 고른 편만» 참조)
+  expect(container.querySelector('video')?.getAttribute('poster')).toMatch(/\.wide\.jpg$/);
   // 지면 비율도 가로로 — 세로 카드 폭 고정 클래스가 남아 있으면 안 된다
   const stage = container.querySelector('video')?.parentElement;
   expect(stage?.className).toContain('aspect-[16/10]');
@@ -127,9 +149,7 @@ test('폰 폭이면 세로 영상을 고른다', () => {
     addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
   }));
   const { container } = render(<GamePlayDemo />);
-  container.querySelectorAll('video').forEach((v) => {
-    expect(v.getAttribute('poster')).toMatch(/\.tall\.jpg$/);
-  });
+  expect(container.querySelector('video')?.getAttribute('poster')).toMatch(/\.tall\.jpg$/);
   expect(container.querySelector('video')?.parentElement?.className).toContain('aspect-[390/620]');
 });
 
@@ -275,6 +295,10 @@ test('받기를 멈췄는데 재생이 안 되면 한 번 다시 문다 — load
   // NETWORK_IDLE(1) + HAVE_METADATA(1) = 신고된 그 상태
   stubMediaState(cur, 1, 1);
   const before = (HTMLMediaElement.prototype.play as unknown as { mock: { calls: unknown[] } }).mock.calls.length;
+  // 🔴 한 틱으로는 안 문다 — 정상 버퍼링 중 순간 IDLE을 «고장»으로 읽으면
+  //    받던 것을 끊고 처음부터 다시 받는다(이 파일이 이미 밟은 사고: 7.3s → 11.4s)
+  act(() => { vi.advanceTimersByTime(1600); });
+  expect(load).not.toHaveBeenCalled();
   act(() => { vi.advanceTimersByTime(1600); });
   expect(load).toHaveBeenCalledTimes(1);
   expect((HTMLMediaElement.prototype.play as unknown as { mock: { calls: unknown[] } }).mock.calls.length)
@@ -303,7 +327,7 @@ test('두 번 물어도 안 열리면 빛을 끈다 — 안 올 움직임을 약
   expect(container.querySelector('.animate-sheen')).not.toBeNull();
   // 🔴 `act`로 감싼다 — 타이머가 부른 setState는 감싸지 않으면 DOM에 안 반영돼
   //    "빛이 안 꺼졌다"고 거짓 실패한다(테스트만의 사정이지 제품 동작이 아니다).
-  act(() => { vi.advanceTimersByTime(1600); });   // ① 다시 문다
+  act(() => { vi.advanceTimersByTime(3200); });   // ① 두 틱 확정 뒤 다시 문다
   expect(container.querySelector('.animate-sheen')).not.toBeNull();
   act(() => { vi.advanceTimersByTime(1600); });   // ② 그래도 안 되면 포기
   expect(container.querySelector('.animate-sheen')).toBeNull();
@@ -336,4 +360,56 @@ test('자동재생 차단(NotAllowedError)은 다시 물지 않는다 — 포스
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
   expect(load).not.toHaveBeenCalled();
   expect(container.querySelector('.animate-sheen')).toBeNull();
+});
+
+
+/**
+ * 🔴 `v.error`가 서 있으면 **확정된 실패**다 — 두 틱을 기다릴 이유가 없다.
+ * 신고된 그 상태가 정확히 이것이었다(`error.code 3` = MEDIA_ERR_DECODE, CDP 실측 2026-08-29).
+ */
+test('디코드 실패가 확정돼 있으면 한 틱에 다시 문다', () => {
+  vi.useFakeTimers();
+  stubMedia();
+  const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const { container } = render(<GamePlayDemo />);
+  const v = container.querySelectorAll('video')[0];
+  stubMediaState(v, 1, 1);
+  Object.defineProperty(v, 'error', { configurable: true, get: () => ({ code: 3 }) });
+  act(() => { vi.advanceTimersByTime(1600); });
+  expect(load).toHaveBeenCalledTimes(1);
+  vi.useRealTimers();
+});
+
+/**
+ * 🔴 **재시도가 자기 자신을 «실패»로 판정하던 결함**(reviewer FAIL 2026-08-30).
+ * `retry()`의 `v.load()`는 스펙상 **아직 안 끝난 `play()` 약속을 `AbortError`로 거절시킨다.**
+ * 그 뒤늦은 거절이 옛 `catch`로 들어오면 그때 `retried`는 이미 참이라, 새로 건 재시도의 결과를
+ * 보지도 않고 곧바로 포기(빛 소등)로 넘어갔다.
+ *
+ * ⚠️ 종전 테스트가 이걸 못 잡은 이유는 `play`를 **즉시 이행**하는 모의객체를 썼기 때문이다.
+ *    그래서 여기서는 **영영 안 끝나는 약속**을 만들어 진짜 pending 상태를 재현한다.
+ */
+test('지난 시도의 뒤늦은 거절을 포기로 읽지 않는다 — 재시도 결과를 기다린다', async () => {
+  vi.useFakeTimers();
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  let rejectFirst: (e: unknown) => void = () => {};
+  let calls = 0;
+  const first = new Promise<void>((_, rej) => { rejectFirst = rej; });
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
+    calls += 1;
+    return calls === 1 ? first : new Promise<void>(() => {});   // 재시도도 아직 안 끝났다
+  });
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {
+    rejectFirst(new DOMException('interrupted', 'AbortError'));  // 스펙대로 옛 약속을 끊는다
+  });
+  const { container } = render(<GamePlayDemo />);
+  stubMediaState(container.querySelectorAll('video')[0], 1, 1);
+
+  await act(async () => { vi.advanceTimersByTime(3200); await Promise.resolve(); await Promise.resolve(); });
+
+  expect(HTMLMediaElement.prototype.load).toHaveBeenCalledTimes(1);
+  expect(calls).toBe(2);
+  // 🔴 재시도는 아직 안 끝났다 — 여기서 빛이 꺼지면 그게 회귀다
+  expect(container.querySelector('.animate-sheen')).not.toBeNull();
+  vi.useRealTimers();
 });
