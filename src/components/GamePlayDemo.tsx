@@ -13,6 +13,14 @@ import { cn } from '@/lib/utils';
 const STALL_RETRY_MS = 1500;
 
 /**
+ * 보이는 편의 버퍼가 끝내 안 차도 나머지 둘을 받기 시작하는 시각.
+ * 15초인 이유: 시연 한 편이 10초다. 그보다 오래 걸린다는 것은 회선이 느리다는 뜻이고,
+ * 그때는 **보이는 편을 먼저 지키는 쪽**이 맞다(끊기면 모두가 본다 / 탭은 누른 사람만 본다).
+ * 그래도 영영 안 서면 안 되므로 여기서 끊는다 — 걸쇠가 죽으면 탭이 다시 콜드가 된다.
+ */
+const WARM_FALLBACK_MS = 15000;
+
+/**
  * 랜딩 "게임 시연" — 아이가 게임에서 무엇을 하는지 **재생해서 보여준다.**
  *
  * 🔴 여기 나오는 영상은 **실제 제품 화면을 녹화한 것**이다(모션그래픽·연출 아님).
@@ -246,7 +254,32 @@ export const GamePlayDemo = () => {
    *    그래서 `warm`은 한 번 서면 내려오지 않는 걸쇠다(`started`는 편이 바뀔 때마다 풀린다).
    */
   const [warm, setWarm] = useState(false);
-  useEffect(() => { if (started) setWarm(true); }, [started]);
+  /**
+   * 🔴 걸쇠가 서는 시점은 «재생 시작»이 아니라 **«보이는 편을 끝까지 다 받은 뒤»**다.
+   * 처음엔 `started`(첫 프레임)에 걸었더니, 아직 받는 중인 첫 편과 나머지 둘이 **대역폭을 다퉜다** —
+   * 실측(Fast 4G · 캐시 빈 컨텍스트 · 실제 스크롤 속도): 보이는 편이 재생 중 **2번 끊겼다**.
+   *
+   * ⚠️ 그다음엔 `canplaythrough`에 걸었는데 **그것도 이르다** — 크롬은 **1.9초분만 받고도** 그 이벤트를
+   *    쏜다(«지금 속도면 끝까지 갈 수 있다»는 낙관적 추정이라, 회선이 흔들리면 그 추정이 깨진다).
+   *    실측: `canplaythrough` 179ms(버퍼 1.9초) / **실제로 10초를 다 받은 것은 4,820ms**.
+   * → 그래서 `buffered`가 **길이를 덮을 때까지** 기다린다. 추정이 아니라 사실이다.
+   * ⚠️ 그래도 **시간 폴백**을 둔다 — 느린 회선에서 버퍼가 영영 안 차면 걸쇠가 안 서고,
+   *    그러면 탭했을 때 콜드 다운로드가 돌아온다(고치려던 그 증상). 둘 다 못 가지는 구간이라
+   *    **보이는 편을 먼저 지키고**, 그 뒤엔 나머지를 받으러 간다.
+   */
+  useEffect(() => {
+    if (!started || warm) return;
+    const v = videos.current[index];
+    if (!v) return;
+    const full = () => v.duration > 0 && v.buffered.length > 0
+      && v.buffered.end(v.buffered.length - 1) >= v.duration - 0.5;
+    const latch = () => setWarm(true);
+    if (full()) { latch(); return; }
+    const onProgress = () => { if (full()) latch(); };
+    v.addEventListener('progress', onProgress);
+    const fallback = window.setTimeout(latch, WARM_FALLBACK_MS);
+    return () => { v.removeEventListener('progress', onProgress); window.clearTimeout(fallback); };
+  }, [started, warm, index]);
 
 
   /** 썸네일 탭 = 그 편으로. **편을 바꾸는 유일한 길**이다(자동 전환 없음) */
@@ -282,10 +315,23 @@ export const GamePlayDemo = () => {
              * `v.preload = 'auto'`로 올렸더니, 다음 리렌더에서 React가 `none`으로 **되돌려 놓고
              * 받던 것을 끊었다** — 미리받기를 넣었는데 오히려 느려졌다(실측: 느린 4G에서 7.3s → 11.4s).
              * 그래서 상태로 **그린다**. 고른 편만, 그리고 근처에 왔을 때만 `auto`다:
-             *   · 나머지 둘은 언제나 `none` — 세 편이 동시에 내려오지 않는다(테스트가 지킨다)
+             *   · **첫 편이 돌기 시작하면 나머지 둘도 받는다**(`warm` 걸쇠) — 아래 🔴
              *   · `reduced`면 재생을 안 하므로 받지도 않는다
+             *
+             * ## 🔴 «버벅거림 0»이 계약이다 (편집장 2026-08-30)
+             * «웹사이트 들어가면 끊김없이 바로 게임이 시작되고, 다음 게임을 클릭해도 끊김·버벅거림
+             * 없이 항상 일관되게». 종전 구조는 그걸 **구조적으로 못 지켰다** — 나머지 둘이 영영
+             * `none`이라 탭하는 순간 콜드 다운로드가 시작되고, 그 사이가 곧 버벅거림이다.
+             * 라이브 실측(2026-08-30, 캐시 빈 컨텍스트): «새벽 오솔길»을 처음 탭하면
+             * `readyState 1` · `error.code 3`으로 **얼어붙었다**.
+             *
+             * → 첫 편이 **첫 프레임을 그린 뒤** 나머지 둘을 받는다. 사람이 썸네일을 누르기까지는
+             *   최소 몇 초가 걸리므로, 그때는 이미 받아져 있다.
+             * ⚠️ **첫 화면 무게는 안 늘어난다** — 걸쇠가 서기 전(=시연이 아직 안 돌 때)에는
+             *    여전히 한 편뿐이다. 늘어나는 것은 «시연을 실제로 본 사람»의 그 다음 몇 초뿐이고,
+             *    그 사람은 이미 이 지면에 머무르기로 한 사람이다.
              */
-            preload={i === index && (near || inView) && !reduced ? 'auto' : 'none'}
+            preload={!reduced && (near || inView) && (i === index || warm) ? 'auto' : 'none'}
             muted
             loop
             playsInline
@@ -295,7 +341,15 @@ export const GamePlayDemo = () => {
             /* 파일이 깨졌거나 코덱이 없어도 빛을 끈다 — 위 catch와 같은 이유(안 올 움직임 약속 금지) */
             onError={() => { if (i === index) setStarted(true); }}
           >
-            <source src={clipSrc(c.slot, variant, 'webm')} type="video/webm" />
+            {/**
+              * 🔴 **mp4(H.264) 한 벌만 준다** (2026-08-30). 종전엔 webm(VP9)을 먼저 주고 mp4를 폴백으로 뒀다.
+              * 라이브에서 얼어붙던 것이 **전부 webm 쪽**이었다(`error.code 3` = MEDIA_ERR_DECODE,
+              * 파일은 다 받아 놓고 디코더가 넘어진다). H.264는 하드웨어 디코드 지원이 가장 넓고
+              * 사파리가 이미 쓰던 경로라 **검증된 길**이다.
+              * 💡 게다가 우리 인코딩에선 **mp4가 더 가볍다**(같은 촬영본 기준) — 화질을 안 내주고 얻는다.
+              * ⚠️ `*.webm` 파일은 **지우지 않고 남겨 둔다**. 되돌리기가 `<source>` 한 줄이어야지
+              *    재촬영이 되면 안 된다(`*.tall.*`을 남긴 것과 같은 이유).
+              */}
             <source src={clipSrc(c.slot, variant, 'mp4')} type="video/mp4" />
           </video>
         ))}

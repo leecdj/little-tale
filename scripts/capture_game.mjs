@@ -65,6 +65,10 @@
  *
  * ## 사용
  *   npm run dev                              (다른 터미널, :8080)
+ *   🔴 **촬영 중에는 `src/`를 고치지 말 것.** Vite HMR이 페이지를 갈아엎어 촬영이 죽는다
+ *      (`Execution context was destroyed` — 2026-08-30 실사고, 6편 중 2편째에서 중단).
+ *   🔴 **그 폴더에 `.env`가 있어야 한다.** 없으면 앱이 부팅에 실패하는데(`VITE_SUPABASE_URL is
+ *      not defined`) 촬영은 그것도 모르고 스플래시 화면을 찍는다 — 아래 fail-loud 가드가 막는다.
  *   node scripts/capture_game.mjs --still    스틸 3장  → scripts/capture/still-<slot>.png
  *   node scripts/capture_game.mjs --frames   프레임    → scripts/capture/frames-<variant>-<slot>/
  *   node scripts/capture_game.mjs --encode   배포본    → public/assets/landing-game/
@@ -116,6 +120,23 @@ const WITH_FLASH = process.argv.includes("--flash");
  */
 const shutterArg = (() => { const i = process.argv.indexOf("--shutter"); return i > -1 ? Number(process.argv[i + 1]) : 1; })();
 const SHUTTER = Number.isFinite(shutterArg) && shutterArg >= 1 && shutterArg <= 8 ? Math.round(shutterArg) : 1;
+
+/**
+ * `--angle <도>` — **셔터 각도**. 한 프레임 간격 중 셔터가 열려 있는 비율이다.
+ *
+ * 🔴 왜 생겼나(2026-08-30): 셔터를 넣었더니 편집장이 «새벽 오솔길이 어지럽다»고 했고,
+ *    보내온 화면에서 주인공이 **세로 줄무늬로 번져** 있었다. 원인은 노출 시간이 너무 길어서다 —
+ *    조각 4장을 **전부** 평균내면 셔터가 프레임 간격 내내 열려 있는 것(**360°**)이고,
+ *    그건 실사 카메라에서도 안 쓰는 값이다. **영화 표준은 180°**(간격의 절반).
+ *    빠르게 움직이는 것(점프하는 주인공)은 360°에서 두 배로 길게 번진다.
+ * 조각 N장 중 **마지막 M장**만 평균낸다: `M = round(N × 각도/360)`.
+ *   · 360° → M=N (프레임 간격 내내 열림 — 종전 값)
+ *   · 180° → M=N/2 (영화 표준)
+ *   ·  90° → M=N/4 (거의 안 번짐)
+ * 마지막 장들을 쓰는 이유: 노출이 **프레임 시각에서 끝나야** 움직임이 뒤로 끌린다(앞이 아니라).
+ */
+const angleArg = (() => { const i = process.argv.indexOf("--angle"); return i > -1 ? Number(process.argv[i + 1]) : 360; })();
+const ANGLE = Number.isFinite(angleArg) && angleArg > 0 && angleArg <= 360 ? angleArg : 360;
 
 /** `--only <slot>` — 한 편만 찍는다(실험·재촬영용). 제스처 설정은 그대로 쓴다. */
 const onlyArg = (() => { const i = process.argv.indexOf("--only"); return i > -1 ? process.argv[i + 1] : null; })();
@@ -249,9 +270,12 @@ if (mode === "encode") {
        * (N=1이면 이 셋이 통째로 빠져 옛 경로와 정확히 같다.)
        */
       const sub = readSub(dir);
+      /** 셔터 각도 → 조각 N장 중 마지막 몇 장을 평균낼지. 1이면 번짐 0(조각 하나만 고른다). */
+      const open = Math.min(sub, Math.max(1, Math.round(sub * ANGLE / 360)));
       const src = ["-framerate", String(FPS * sub), "-i", resolve(dir, "f%04d.jpg")];
       const blur = sub > 1
-        ? `tmix=frames=${sub}:weights='${Array(sub).fill(1).join(" ")}',select='eq(mod(n\\,${sub})\\,${sub - 1})',setpts=N/${FPS}/TB,`
+        ? (open > 1 ? `tmix=frames=${open}:weights='${Array(open).fill(1).join(" ")}',` : "")
+          + `select='eq(mod(n\\,${sub})\\,${sub - 1})',setpts=N/${FPS}/TB,`
         : "";
       const vf = `${blur}scale=${w}:-2:flags=lanczos`;
       execFileSync("ffmpeg", ["-v", "error", "-y", ...src, "-vf", vf, "-pix_fmt", "yuv420p",
@@ -264,12 +288,19 @@ if (mode === "encode") {
       execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", String(POSTER_AT), ...src, "-frames:v", "1",
         "-vf", vf, "-q:v", "6", resolve(DEST, `${base}.jpg`)]);
       const kb = (f) => Math.round(statSync(resolve(DEST, f)).size / 1024);
-      sum += kb(`${base}.webm`);
-      console.log(`✓ ${base}  ${n}조각(셔터 ${sub}) · webm ${kb(`${base}.webm`)}KB · mp4 ${kb(`${base}.mp4`)}KB · jpg ${kb(`${base}.jpg`)}KB`);
+      sum += kb(`${base}.mp4`);            // 실제로 나가는 파일(위 SERVED와 같은 축)
+      console.log(`✓ ${base}  ${n}조각(셔터 ${sub} · 각도 ${ANGLE}° → ${open}장 평균) · webm ${kb(`${base}.webm`)}KB · mp4 ${kb(`${base}.mp4`)}KB · jpg ${kb(`${base}.jpg`)}KB`);
     }
-    // 🔴 게이트는 **한 편**이다 — 세 편 합계가 아니다(위 CRF 주석의 근거).
+    /**
+     * 🔴 게이트는 **한 편**이다 — 세 편 합계가 아니다(위 CRF 주석의 근거).
+     * ⚠️ 재는 것은 **실제로 나가는 파일**이어야 한다. 2026-08-30에 랜딩이 webm을 버리고
+     *    mp4 한 벌만 주게 바뀌었는데 게이트가 webm을 계속 재고 있었다 —
+     *    그러면 «아무도 안 받는 파일»을 재고 진짜 무게는 안 보는 게이트가 된다.
+     *    `GamePlayDemo`의 `<source>`를 바꾸면 **여기 확장자도 같이 바꾼다.**
+     */
+    const SERVED = "mp4";
     const worst = SHOTS.map(({ slot }) => {
-      const f = resolve(DEST, `${slot}.${variant}.webm`);
+      const f = resolve(DEST, `${slot}.${variant}.${SERVED}`);
       return existsSync(f) ? Math.round(statSync(f).size / 1024) : 0;
     }).reduce((a, b) => Math.max(a, b), 0);
     console.log(`  ${variant} 가장 무거운 한 편 ${worst}KB (편당 예산 1200KB) · 세 편 합 ${sum}KB`);
