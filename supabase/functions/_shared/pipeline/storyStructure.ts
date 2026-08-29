@@ -13,11 +13,18 @@ export const CLIMAX_PAGE = 11;     // 클라이맥스 (절정)
 export const CIRCLE_BACK_PAGE = 13; // 첫 페이지 되울림 (회수)
 
 /**
- * 클라이맥스 검증 허용 범위. 새싹은 절정을 넓게 음미(10-12), 튼튼은 p11 고정.
+ * 클라이맥스 검증 허용 범위. 새싹은 절정을 넓게 음미, 튼튼은 절정 쪽 고정.
  * (그림책 연구: Sprout climax는 여러 페이지 길게.)
+ *
+ * [10장 전환 Phase 2] 값을 **앵커에서 파생**시킨다 — 15장 하드코딩 [10,12]/[11,11]을 그대로
+ * 재현하면서(테스트가 강제) 10장에서는 [8,9]/[9,9]가 나온다. 상한을 `count - 1`로 자르는 것이
+ * 중요하다: 10장에서 절정+1은 마지막 쪽(보상+마무리)이라 절정 허용범위에 들어가면 안 된다.
  */
-export function climaxRange(level: StructLevel): [number, number] {
-  return level === "sprout" ? [10, 12] : [11, 11];
+export function climaxRange(level: StructLevel, count = STORYBOOK_PAGE_COUNT): [number, number] {
+  const climax = PAGE_ANCHORS[count]?.climax ?? CLIMAX_PAGE;
+  return level === "sprout"
+    ? [climax - 1, Math.min(climax + 1, count - 1)]
+    : [climax, climax];
 }
 
 import type { PageRole } from "../types.ts";
@@ -31,8 +38,13 @@ import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
  *    설계 앵커(곤경3·위기7·절정9) 대신 비율 앵커(2·6·8)가 배정된다 — 틀린 채로 통과한다.
  *    장수 전환은 표에 줄을 **추가하는 일**이어야 하지, 폴백에 기대는 일이면 안 된다.
  */
-export const PAGE_ANCHORS: Record<number, { inciting: number; darkest: number; climax: number; circleBack: number }> = {
+export const PAGE_ANCHORS: Record<number, { inciting: number; darkest: number; climax: number; circleBack: number | null }> = {
   15: { inciting: INCITING_PAGE, darkest: DARKEST_PAGE, climax: CLIMAX_PAGE, circleBack: CIRCLE_BACK_PAGE },
+  // [10장 전환 Phase 2 · ADR-0047] **잠들어 있는 벌** — 상수가 15인 동안 아무도 이 줄을 안 읽는다.
+  // 곤경 4→3 · 위기 9→7 · 절정 11→9로 당겨지고, **회수는 앵커가 없다**(`null`):
+  // 옛 13(회수)·14(되짚기)·15(작별)가 새 p10 «보상+마무리» 하나로 접혔으므로 되울림 전용 쪽이
+  // 사라진 것이다. 접기표는 `pageMap10.ts`, 이 값과의 정합은 pageMap10.test.ts가 지킨다.
+  10: { inciting: 3, darkest: 7, climax: 9, circleBack: null },
 };
 
 /**
@@ -55,6 +67,8 @@ export function assignPageRoles(count = STORYBOOK_PAGE_COUNT, opts?: { allowUnan
   const climaxP = anchors ? anchors.climax : Math.max(2, Math.round(count * 0.75));
   const darkestP = anchors ? anchors.darkest : Math.max(2, Math.round(count * 0.6));
   const incitingP = anchors ? anchors.inciting : Math.max(2, Math.round(count * 0.2));
+  // `null` = 되울림 쪽이 없는 골격(10장). 그 골격에서는 "resolution" 역할이 배정되지 않는다 —
+  // 마지막 쪽 "coda"가 마무리를 통째로 맡는다. v2Validators는 climax 배치만 보므로 안전하다(실측).
   const circleP = anchors ? anchors.circleBack : Math.max(2, count - 1);
   const roles: PageRole[] = [];
   for (let p = 1; p <= count; p++) {
@@ -63,11 +77,11 @@ export function assignPageRoles(count = STORYBOOK_PAGE_COUNT, opts?: { allowUnan
     else if (p === climaxP) role = "climax";
     else if (p === darkestP) role = "darkest";
     else if (p === incitingP) role = "inciting";
-    else if (p === circleP) role = "resolution";
+    else if (circleP !== null && p === circleP) role = "resolution";
     else if (p < incitingP) role = "exposition";
     else if (p < darkestP) role = p < (incitingP + darkestP) / 2 ? "rising" : "attempt";
     else if (p < climaxP) role = "setback";
-    else role = p >= circleP ? "resolution" : "falling";
+    else role = (circleP !== null && p >= circleP) ? "resolution" : "falling";
     roles.push(role);
   }
   return roles;

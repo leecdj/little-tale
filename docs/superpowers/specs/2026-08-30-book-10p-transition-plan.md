@@ -54,8 +54,11 @@
 
 
 - [ ] ~~상수 2벌 플립~~ → **Phase 4로 이동**: `src/lib/storyConstants.ts:22` + `_shared/storyPageCount.ts:11`(동기 테스트가 강제). 두 벌 병존이라 이 한 줄이 **컷오버 그 자체**다 — 48권이 10장이 되기 전에는 누르지 않는다.
-- [ ] 새 접기표(**`pageMap15.ts`는 그대로 두고 옆에 추가**): `PAGE_10_FROM_15 = [2,3,4,5,7,8,9,10,11,12]`(옛1→새1, 옛6→새5 흡수) + `PAGE_10_ROLES`.
-- [ ] 앵커 재설계: `storyStructure.ts` INCITING 4→3 · DARKEST 9→7 · CLIMAX 11→9 · CIRCLE_BACK 폐지, `climaxRange` 재산정, `outlineComposer` 5막 분포.
+- [x] **새 접기표 + 앵커** (슬라이스 1 · `pageMap15.ts`는 그대로 두고 옆에 추가): `PAGE_10_FROM_15 = [2,3,4,5,7,8,9,10,11,12]`(옛1→새1, 옛6→새5 흡수) + `PAGE_10_ROLES`.
+- [x] **앵커 재설계** (슬라이스 1 — `outlineComposer` 5막 분포만 다음 슬라이스로): `storyStructure.ts` `PAGE_ANCHORS[10] = {곤경3·위기7·절정9·회수 null}`, `climaxRange`를 앵커 파생으로.
+  → **채택**: 신규 `pageMap10.ts`(`PAGE_10_FROM_15`·`PAGE_10_ROLES`·`PAGE_COUNT_10`·`PAGE_10_FROM_20`=20→15→10 합성) + `PAGE_ANCHORS`에 10장 줄. **회수는 `circleBack: null`** — 옛 13·14·15가 새 p10 하나로 접혀 되울림 전용 쪽이 사라졌다(`v2Validators`가 climax 배치만 보므로 «resolution 0개»가 안전함을 실측). `climaxRange`는 하드코딩 [10,12]/[11,11]을 **앵커 파생식으로** 바꿨는데 15장 값을 그대로 재현한다(테스트가 강제) — 10장은 [8,9]/[9,9]로, 상한을 `count-1`로 잘라 마지막 쪽(보상+마무리)을 절정 허용범위에서 뺐다.
+  → **가드**(전략 성립 조건): `pageMap10.test.ts` 8건 — 접기표 건전성·흡수된 옛 쪽 5개·합성 정합·**앵커↔역할표 대조**·역할 배정·climaxRange 파생·**병존 확인(상수가 아직 15, 15장 벌 생존)**. 런타임 소비처가 0인 동안 이 테스트가 소비처다.
+  → 💡 Phase 1의 무음 봉인이 이 확장을 **정확히 잡았다** — `assignPageRoles(10)`이 throw하지 않게 되며 봉인 테스트가 붉어졌다. 앵커표에 줄을 더하는 것은 «설계했다»는 선언이므로 의도된 변화다.
 - [ ] 프롬프트 밴드 재저작: `structureBlock.ts`(pp.13-15류) · `summary.ts` · `core.ts` · `constants.ts` arc5 6테마×5막 30문자열 · `beatEnricher.ts` "15페이지" 문구.
 - [ ] 긴장·표정 곡선: `companionBook.ts` TENSION/EMOTIONS/HERO_FACE 15칸 → 10칸 직접 재저작(접기 금지 선례).
 - [ ] 이미지 연출표 직접 재저작: `image.ts` LIGHT/STAGING/LIGHT_CURVE×3/INNER_VISION 18키 · `companionSceneSpec.ts` SHOT/ANGLE/CROWD/HELPER·HELPEE 표 10개.
