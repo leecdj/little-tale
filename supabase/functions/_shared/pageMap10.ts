@@ -15,7 +15,7 @@
  * 14 되짚기 · 15 작별(→새10 마무리). 아크 앵커는 곤경 4→3 · 위기 9→7 · 절정 11→9로 당겨지고
  * **회수 앵커는 없어진다**(그 자리가 사라졌으므로).
  */
-import { PAGE_15_FROM_20 } from "./pageMap15.ts";
+import { PAGE_15_FROM_20, PAGE_15_ROLES, PAGE_COUNT_15 } from "./pageMap15.ts";
 
 /** 새 n쪽(1-based)이 쓰는 **옛 15장** 쪽 번호. 흡수된 쪽은 목록에 없다. */
 export const PAGE_10_FROM_15: readonly number[] = [2, 3, 4, 5, 7, 8, 9, 10, 11, 12];
@@ -41,3 +41,15 @@ export const PAGE_10_ROLES: readonly string[] = [
  */
 export const PAGE_10_FROM_20: readonly number[] =
   PAGE_10_FROM_15.map((p15) => PAGE_15_FROM_20[p15 - 1]);
+
+/** 장수별 쪽 역할표. 쪽 «번호»가 아니라 «역할»로 무언가를 짚어야 할 때 쓴다. */
+export function pageRolesFor(count: number): readonly string[] {
+  if (count === PAGE_COUNT_10) return PAGE_10_ROLES;
+  if (count === PAGE_COUNT_15) return PAGE_15_ROLES;
+  throw new Error(`pageRolesFor: ${count}장 역할표가 없다 — 장수를 바꿨으면 등록하라(ADR-0047).`);
+}
+
+/** 그 역할을 맡은 쪽 번호(1-based). 없으면 0. 예: `pageWithRole(/이동/)` → 15장 6 · 10장 5. */
+export function pageWithRole(re: RegExp, count: number): number {
+  return pageRolesFor(count).findIndex((r) => re.test(r)) + 1;
+}
