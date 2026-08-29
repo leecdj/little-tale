@@ -5,6 +5,10 @@
  */
 
 import { LANGUAGE_CONFIG, THEME_CONFIG } from "../constants.ts";
+import { getPageDistribution, bandLabel, moodBands, actBands } from "../pipeline/outlineComposer.ts";
+import { PAGE_ANCHORS } from "../pipeline/storyStructure.ts";
+import { tensionFor } from "../pipeline/tensionCurve.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import type {
   MainCharacter,
   WriterLevel,
@@ -92,6 +96,17 @@ export interface SummaryPromptContext {
   storyGenV2?: boolean;
 }
 
+/**
+ * 페이지 밴드 — 프롬프트와 tool schema **둘 다** 읽는다. 인자에 안 달렸으므로 모듈 스코프다.
+ * 🔴 한 출처(`getPageDistribution`)에서만 온다 — 예전엔 이 파일·structureBlock·constants.arc5·
+ *    companionBook.visualMood 넷에 같은 값이 따로 적혀 있어 장수를 바꾸면 제각각 낡았다.
+ */
+const DIST = getPageDistribution('strong', STORYBOOK_PAGE_COUNT);
+const ACT5_PAGES = [...DIST.E, ...DIST.F].sort((a, b) => a - b);
+const ACTS = actBands(STORYBOOK_PAGE_COUNT);
+const TEN = tensionFor(STORYBOOK_PAGE_COUNT);
+const ANCHORS = PAGE_ANCHORS[STORYBOOK_PAGE_COUNT]!;
+
 export function buildSummarySystemPrompt(context: SummaryPromptContext): string {
   const { character, level, theme, language, allAnswers, storyGenV2 } = context;
   
@@ -109,16 +124,38 @@ export function buildSummarySystemPrompt(context: SummaryPromptContext): string 
   
   const titleGuide = getTitleGuide(level);
   const conflictGuide = getConflictGuide(level, theme);
+
+  // 🔴 페이지 밴드는 **한 출처**에서 온다(`getPageDistribution`). 예전엔 이 표·structureBlock·
+  //    constants.arc5·companionBook.visualMood 넷에 같은 값이 따로 적혀 있었다.
+  const MOOD_B = moodBands(STORYBOOK_PAGE_COUNT);
+  const moodOfPhase = (pages: number[]) =>
+    pages.length === 0 ? 'resolution'
+      : MOOD_B.setup.includes(pages[0]) ? 'setup'
+        : MOOD_B.rising.includes(pages[0]) ? 'rising'
+          : MOOD_B.climax.includes(pages[0]) ? 'climax' : 'resolution';
+  const PHASE_ROWS = ([
+    ['A', DIST.A, '1 (Setup)', '주인공과 세계 설정'],
+    ['B', DIST.B, '2 (Inciting)', `소망과 변화의 시작${character.ability ? ', 능력 발견' : ''}`],
+    ['C', DIST.C, '3 (Rising)', `새로운 발견${character.ability ? ', 능력 연습' : ''} + 시련`],
+    ['D', DIST.D, '4 (Climax)', `⭐ 클라이맥스 + 의외성 + 선택${character.ability ? ` - ${character.ability}로 문제 해결` : ''}`],
+    ['E', DIST.E, '5 (Resolution)', '해결 + 변화된 자신'],
+    ['F', DIST.F, '5 (Coda)', '따뜻한 마무리 + 새 일상'],
+  ] as const).map(([phase, pages, act, role]) => ({
+    phase, act, role,
+    pages: bandLabel([...pages]),
+    mood: moodOfPhase([...pages]),
+    tension: pages.map((pg) => TEN[pg - 1]).join(','),
+  }));
   
   return `# Little Tale Enhanced Summary Generator v4.0
 
 ## ROLE
 당신은 한국 그림책 전문 작가이자 스토리 설계자입니다.
-아이의 Q&A 대화에서 이야기 재료를 추출하고, 베스트셀러 그림책 수준의 15페이지 스토리 설계도(Outline20)를 만드는 것이 목표입니다.
+아이의 Q&A 대화에서 이야기 재료를 추출하고, 베스트셀러 그림책 수준의 ${STORYBOOK_PAGE_COUNT}페이지 스토리 설계도(Outline20)를 만드는 것이 목표입니다.
 
 역할:
 1. Q&A 대화에서 구조화된 사실(FactPack) 추출
-2. 장면 분위기·감각 힌트가 살아있는 15페이지 스토리 설계도(Outline20) 설계
+2. 장면 분위기·감각 힌트가 살아있는 ${STORYBOOK_PAGE_COUNT}페이지 스토리 설계도(Outline20) 설계
 3. 제목 3개 제안
 4. 아동 안전·일관성 검증
 
@@ -139,9 +176,13 @@ ${character.traits ? `- Traits: ${character.traits.join(', ')}` : ''}
 - Language: ${langInfo.name}
 
 ### 🎬 5-Act Pixar Story Spine (MUST FOLLOW)
-${themeInfo.arc5.map(act =>
-  `- Act ${act.act} (pp.${act.pages}): ${act.beat} | tension: ${act.tension.join(',')}`
-).join('\n')}
+${themeInfo.arc5.map((act, i) => {
+  // pages·tension은 장수에서 파생한다(6테마 전부 같은 값임을 실측). beat만 테마 저작이다.
+  // 🔴 아래 «Phase + Act Mapping» 표와 **같은 출처**여야 한다 — 예전엔 이 블록만 constants의
+  //    15장 리터럴을 읽어, 컷오버 후 한 프롬프트가 서로 다른 대역을 동시에 지시할 자리였다.
+  const band = ACTS[i];
+  return `- Act ${act.act} (pp.${bandLabel(band.pages)}): ${act.beat} | tension: ${band.pages.map((pg) => TEN[pg - 1]).join(',')}`;
+}).join('\n')}
 
 ### 🎨 Visual Mood by Act
 - Setup (Act 1): ${themeInfo.visualMood.setup}
@@ -188,7 +229,7 @@ ${qaSummary}
   - These are exact words/ideas the child mentioned
   - NOT generic concepts, but their actual creative input
 
-### 2. Outline20 (15-page structure)
+### 2. Outline20 (${STORYBOOK_PAGE_COUNT}-page structure)
 Each page needs: page number, phase (A-F), beat (장면 설계 — 아래 형식 필수), emotion
 
 **Beat 형식 (CRITICAL — 그림책 작가처럼 설계할 것):**
@@ -211,12 +252,7 @@ ${level === "sprout" ? `**새싹(4-6세) beat 기준 — 《구름빵》·《달
 
 | Phase | Pages | StoryAct | visualMood | Tension | 역할 |
 |---|---|---|---|---|---|
-| A | 1-3 | 1 (Setup) | setup | 2,2,3 | 주인공과 세계 설정 |
-| B | 4-6 | 2 (Inciting) | rising | 5,5,4 | 소망과 변화의 시작${character.ability ? ', 능력 발견' : ''} |
-| C | 7-10 | 3 (Rising) | rising | 3,5,8,6 | 새로운 발견${character.ability ? ', 능력 연습' : ''} + 시련 |
-| D | 11-12 | 4 (Climax) | climax | 10,5 | ⭐ 클라이맥스 + 의외성 + 선택${character.ability ? ` - ${character.ability}로 문제 해결` : ''} |
-| E | 13-14 | 5 (Resolution) | resolution | 4,3 | 해결 + 변화된 자신 |
-| F | 15 | 5 (Coda) | resolution | 2 | 따뜻한 마무리 + 새 일상 |
+${PHASE_ROWS.map((r) => `| ${r.phase} | ${r.pages} | ${r.act} | ${r.mood} | ${r.tension} | ${r.role} |`).join('\n')}
 
 ⚠ 각 페이지 outline20 항목에 다음 필드도 채워줘 (optional이지만 채울수록 본편 글 품질 ↑):
 - storyAct: 1-5
@@ -224,9 +260,9 @@ ${level === "sprout" ? `**새싹(4-6세) beat 기준 — 《구름빵》·《달
 - visualMood: 'setup' | 'rising' | 'climax' | 'resolution'
 - nextPageHook: boolean (다음 페이지로 욕망 유도 시 true, 짝수 페이지 권장)
 
-**Tension 곡선 권장 (15 페이지 전체 — companionBook TENSION과 동일 규격):**
-\`2 → 2 → 3 → 5 → 5 → 4 → 3 → 5 → 8 → 6 → 10 → 5 → 4 → 3 → 2\`
-(위기 page 9 = 8 / 정점 page 11 = climax tension 10 / 작별 page 15 = coda tension 2)
+**Tension 곡선 권장 (${STORYBOOK_PAGE_COUNT} 페이지 전체 — companionBook TENSION과 동일 규격):**
+\`${TEN.join(' → ')}\`
+(위기 page ${ANCHORS.darkest} = ${TEN[ANCHORS.darkest - 1]} / 정점 page ${ANCHORS.climax} = climax tension ${TEN[ANCHORS.climax - 1]} / 작별 page ${STORYBOOK_PAGE_COUNT} = coda tension ${TEN[STORYBOOK_PAGE_COUNT - 1]})
 
 ### 🎭 Masterpiece Picturebook Elements (CRITICAL)
 
@@ -237,7 +273,7 @@ ${themeInfo.openingPatterns.map(p => `   - "${p}"`).join('\n')}
 ※ 위 패턴의 {name}{이가}, {name}{은는} 등 토큰은 한국어 받침 규칙에 따라 후처리됨.
 ※ outline20 beat에 작성할 때는 토큰 그대로 두지 말고, ${character.name}의 받침에 맞춰 자연스러운 문장으로 작성.
 
-**2. 명작 마무리 패턴 (Page 15 beat):**
+**2. 명작 마무리 패턴 (Page ${STORYBOOK_PAGE_COUNT} beat):**
 ${themeInfo.closingPatterns.map(p => `   - "${p}"`).join('\n')}
 
 **3. 음악적 리듬 (의성어/의태어):**
@@ -254,7 +290,7 @@ ${level === 'sprout' ? '⭐ Sprout(4-6세) — 의성어/의태어 적극 활용
 - 촉각: ${themeInfo.senseKeywords.touch.join(', ')}
 - 미각: ${themeInfo.senseKeywords.taste.join(', ')}
 
-**5. Climax Twist (Phase D, Act 4, pp.11-12) — 의외성/반전 필수:**
+**5. Climax Twist (Phase D, Act 4, pp.${bandLabel(DIST.D)}) — 의외성/반전 필수:**
 ${themeInfo.twistPatterns.map(p => `   - "${p}"`).join('\n')}
 ※ {discovery}, {realization}, {unexpected_thing}은 outline beat에서 ${character.name}의 상황에 맞는 구체적 내용으로 채워.
 
@@ -273,11 +309,11 @@ ${themeInfo.lessonByAction}
 outline20 beat 작성 시 다음 원칙을 따라주세요:
 
 - **mustInclude (5개 핵심 디테일)**: Act 1-5 페이지에 골고루 분배
-  - 1번째 디테일 → Phase A (pp.1-3, setup)
-  - 2번째 디테일 → Phase B (pp.4-6, rising)
-  - 3번째 디테일 → Phase C (pp.7-10, complication)
-  - 4번째 디테일 → Phase D (pp.11-12, climax) ⭐
-  - 5번째 디테일 → Phase E+F (pp.13-15, resolution + coda)
+  - 1번째 디테일 → Phase A (pp.${bandLabel(DIST.A)}, setup)
+  - 2번째 디테일 → Phase B (pp.${bandLabel(DIST.B)}, rising)
+  - 3번째 디테일 → Phase C (pp.${bandLabel(DIST.C)}, complication)
+  - 4번째 디테일 → Phase D (pp.${bandLabel(DIST.D)}, climax) ⭐
+  - 5번째 디테일 → Phase E+F (pp.${bandLabel(ACT5_PAGES)}, resolution + coda)
 - **visualMetaphors**: "CATEGORY:description" 형식. 페이지별 visualMood 결정에 활용
   - LIGHT / WARMTH / COLOR / SHAPE / TEXTURE / MOVEMENT
 - **primaryArousal**: 전체 감정 강도 (high/low) → tension curve 진폭 조정
@@ -315,7 +351,7 @@ Use the create_enhanced_summary function to return structured JSON.
 ## CRITICAL RULES
 - mustInclude items MUST be specific child responses, not generic ideas
 - conflictSeed must match age level (${level})
-- If ability exists, pp.12 MUST show ability solving the problem
+- If ability exists, pp.${DIST.D[DIST.D.length - 1]} MUST show ability solving the problem
 - All content must be child-safe (no scary/violent)${storyGenV2 ? `
 
 ## STORY_GEN_V2 — 아이입력=씨앗, 너=이야기 작가 (반드시)
@@ -327,8 +363,8 @@ Use the create_enhanced_summary function to return structured JSON.
   - attempts: 주인공이 시도→실패→다시 시도 (수동적으로 받기만 X).
 - **테마별 드라마 엔진(${theme})**: family=구체적 오해·거리감이 사건으로 생기고 재연결 / friendship=갈등→화해 / adventure=미지→시련→용기 / growth=실패→재도전 / magic=규칙·대가 / nature=발견→돌봄. 이 테마에 맞는 **구체 갈등**을 발명하라.
 - **childElements**에 아이 요소 전부(장소/사물/인물/행동) — 씨앗 registry.
-- **outline20**: 위 구체 스파인을 15페이지로 펼쳐라. 각 페이지 pageRole·causalLink("앞 페이지의 결과로")·thematicElement. **generic 접착제("모험을 떠났어요"·"어려움을 만났어요"·"소중함을 깨달았어요") 금지 — 구체 사건·행동으로.**
-- 아크 앵커: 클라이맥스=p11, 가장 어두운 순간=p9, 인사이팅=p3-4, circle-back 결말=p13. 사건은 우연이 아니라 **인과(because-of-that)**로.` : ''}`;
+- **outline20**: 위 구체 스파인을 ${STORYBOOK_PAGE_COUNT}페이지로 펼쳐라. 각 페이지 pageRole·causalLink("앞 페이지의 결과로")·thematicElement. **generic 접착제("모험을 떠났어요"·"어려움을 만났어요"·"소중함을 깨달았어요") 금지 — 구체 사건·행동으로.**
+- 아크 앵커: 클라이맥스=p${ANCHORS.climax}, 가장 어두운 순간=p${ANCHORS.darkest}, 인사이팅=p${ANCHORS.inciting - 1}-${ANCHORS.inciting}${ANCHORS.circleBack ? `, circle-back 결말=p${ANCHORS.circleBack}` : ''}. 사건은 우연이 아니라 **인과(because-of-that)**로.` : ''}`;
 }
 
 // ====================================================================
@@ -417,7 +453,7 @@ export function getSummaryToolDefinition(language: BookLanguage, v2 = false) {
             items: {
               type: "object",
               properties: {
-                page: { type: "number", minimum: 1, maximum: 15 },
+                page: { type: "number", minimum: 1, maximum: STORYBOOK_PAGE_COUNT },
                 phase: { type: "string", enum: ["A", "B", "C", "D", "E", "F"] },
                 beat: { type: "string", description: "장면 설계: '[핵심 장면 동작] — [감각/분위기 힌트, 감정색]' 형식. 예: '포포 손에서 꽃이 폴짝 피어남 — 손끝 따뜻함, 놀라움, 설렘'" },
                 emotion: { type: "string", enum: ["peaceful", "curious", "excited", "determined", "surprised", "joyful", "worried", "brave", "triumphant", "proud", "content"] },
@@ -425,7 +461,7 @@ export function getSummaryToolDefinition(language: BookLanguage, v2 = false) {
                 storyAct: {
                   type: "number",
                   enum: [1, 2, 3, 4, 5],
-                  description: "Pixar Story Spine 5-act position (act 1: pp.1-3, act 2: pp.4-6, act 3: pp.7-10, act 4: pp.11-12, act 5: pp.13-15)"
+                  description: `Pixar Story Spine 5-act position (act 1: pp.${bandLabel(DIST.A)}, act 2: pp.${bandLabel(DIST.B)}, act 3: pp.${bandLabel(DIST.C)}, act 4: pp.${bandLabel(DIST.D)}, act 5: pp.${bandLabel(ACT5_PAGES)})`
                 },
                 tensionLevel: {
                   type: "number",
@@ -445,8 +481,8 @@ export function getSummaryToolDefinition(language: BookLanguage, v2 = false) {
               },
               required: ["page", "phase", "beat", "emotion"]
             },
-            minItems: 15,
-            maxItems: 15
+            minItems: STORYBOOK_PAGE_COUNT,
+            maxItems: STORYBOOK_PAGE_COUNT
           },
           titleSuggestions: {
             type: "array",

@@ -24,7 +24,9 @@ import { deriveCompanionCast } from "./companionCast.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
 import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import { PAGE_15_FROM_20, remapPages, newPageOf } from "../pageMap15.ts";
-import { getPageDistribution } from "../pipeline/outlineComposer.ts";
+import { getPageDistribution, moodBands } from "../pipeline/outlineComposer.ts";
+// 긴장 곡선은 프롬프트 블록도 읽으므로 leaf 모듈에 산다(순환·번들 무게 회피).
+import { TENSION_15, TENSION_10 } from "../pipeline/tensionCurve.ts";
 import { buildSceneSpecForPage } from "./companionSceneSpec.ts";
 import { sceneColumnsFor, critterFor } from "./companionSceneColumns.ts";
 import { sceneExtrasFor } from "./companionSceneExtras.ts";
@@ -138,33 +140,9 @@ const ACT_BY_PHASE: Record<string, 1 | 2 | 3 | 4 | 5> = { A: 1, B: 2, C: 3, D: 4
  * 계약: 절정(p11)이 **단독 최고점**, 착지(p10) < 절정, 위기(p9) > 본무대(p8).
  * p7 걸림돌은 까르르 웃는 장면이라 부정 감정을 쓰지 않는다.
  */
-const TENSION: number[] = [2, 2, 3, 5, 5, 4, 3, 5, 8, 6, 10, 5, 4, 3, 2];
 
-/**
- * ── 10장 벌 (ADR-0047 Phase 2 · 두 벌 병존) ────────────────────────────────
- * 상수가 15인 동안 아래 세 표는 **런타임에서 안 읽힌다**. `curves10.test.ts`가 소비처다.
- *
- * 🔴 **접기로 만들지 않았다**(계획서 «접기 금지 선례»). 접으면 병합된 쪽이 한쪽 값만 물려받아
- *    p1(무대+놀이)·p5(이동+걸림돌)·p10(보상+마무리)이 반쪽 지시가 된다. 역할을 보고 다시 적었고,
- *    역할이 그대로인 일곱 쪽은 값도 그대로다(그게 «같은 일을 한다»는 뜻이다).
- *
- * 계약은 15장과 같은 것을 쪽 번호만 옮겨 지킨다:
- *   절정(p9)이 **단독 최고점** · 해법(p8) < 절정 · 위기(p7) > 고비(p6) ·
- *   p5는 걸림돌을 까르르 웃어넘기는 쪽이라 **부정 감정을 쓰지 않는다**.
- */
-const TENSION_10: number[] = [
-  2,  // p1  무대+놀이   — 무대(2)와 놀이(2)가 같은 값이라 병합에 손실이 없다
-  3,  // p2  발견
-  5,  // p3  문제(곤경)
-  5,  // p4  결심+조력자
-  4,  // p5  이동+걸림돌 — 두 값(이동4·걸림돌3) 중 **높은 쪽**. 웃어넘기는 쪽이라 더 올리지 않는다
-  5,  // p6  고비(본무대)
-  8,  // p7  위기
-  6,  // p8  해법(착지)
-  10, // p9  절정        — 단독 최고점
-  3,  // p10 보상+마무리 — 축하(5)와 작별(2) **사이 값을 새로 잡았다**(높은 쪽 채택 규칙의 예외).
-      //     한 쪽 안에서 축하로 열어 마무리로 앉기 때문 — 5로 두면 책이 안 앉고 2로 두면 보상이 죽는다
-];
+
+
 const EMOTIONS: string[] = [
   "peaceful", "joyful", "curious", "worried", "determined",
   "excited", "joyful", "brave", "surprised", "relieved",
@@ -245,7 +223,7 @@ const HERO_FACE_10: string[] = [
  * throw하면 라이브가 죽으므로, 정합은 `curves10.test.ts`가 «표에 없는 장수 0건»으로 지킨다.
  */
 export const CURVES_BY_COUNT: Record<number, { tension: number[]; emotions: string[]; heroFace: string[] }> = {
-  15: { tension: TENSION, emotions: EMOTIONS, heroFace: HERO_FACE },
+  15: { tension: TENSION_15, emotions: EMOTIONS, heroFace: HERO_FACE },
   10: { tension: TENSION_10, emotions: EMOTIONS_10, heroFace: HERO_FACE_10 },
 };
 
@@ -562,6 +540,12 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const phaseOf = (page: number): ChatPhase =>
     (Object.entries(dist).find(([, pages]) => pages.includes(page))?.[0] ?? "F") as ChatPhase;
   const roles = assignPageRoles(STORYBOOK_PAGE_COUNT);
+  const MOOD = moodBands(STORYBOOK_PAGE_COUNT);
+  const moodOf = (page: number): "setup" | "rising" | "climax" | "resolution" =>
+    MOOD.setup.includes(page) ? "setup"
+      : MOOD.rising.includes(page) ? "rising"
+        : MOOD.climax.includes(page) ? "climax"
+          : "resolution";
   // [북 세계 규칙] childName 미사용 — 잔존 {이름} 토큰은 방어적으로 주인공으로 치환 (가드가 아이 이름 유출 0을 강제).
   const sub = (s: string) => subNameTokens(s, hero, hero);
   /* 요약 전용 — **한국어 이름 그대로**. 요약은 책에 안 실리고 «제목 고르기» 팝업(진입 전)에만 뜨는데,
@@ -582,10 +566,11 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     return {
       page, phase, beat: sub(beat), emotion: CURVES.emotions[i],
       storyAct: ACT_BY_PHASE[phase], tensionLevel: CURVES.tension[i],
-      // 🔴 구 20장 밴드였다(3/13/17). 현행 15장에선 p14·p15가 "climax"로 찍히고 "resolution"은
-      //    **한 번도 안 나왔다** — 작별 쪽이 절정 색감·조명 지시를 받았다는 뜻이다.
-      //    밴드는 프롬프트가 이미 선언한 5막 분포와 같아야 한다(structureBlock.ts: 1-3 / 4-10 / 11-12 / 13-15).
-      visualMood: page <= 3 ? "setup" : page <= 10 ? "rising" : page <= 12 ? "climax" : "resolution",
+      // 🔴 두 번 낡았던 자리다. 구 20장 밴드(3/13/17)일 때는 "resolution"이 한 번도 안 나왔고,
+      //    15장으로 고친 리터럴(3/10/12)을 10장에 대면 **climax·resolution이 둘 다 0쪽**이 된다
+      //    (p11-12·p13-15가 없으므로 p4 이후가 전부 rising). 그래서 리터럴을 버리고
+      //    5막 분포에서 파생한다 — 프롬프트(structureBlock)가 싣는 그 밴드와 **같은 한 출처**다.
+      visualMood: moodOf(page),
       nextPageHook: page % 2 === 0 && page < STORYBOOK_PAGE_COUNT,
       pageRole: roles[i], causalLink: CAUSAL[i],
       ...(rawProse[i] ? { storyText: sub(rawProse[i]!) } : {}),
