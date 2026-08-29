@@ -289,6 +289,30 @@ const LIGHT_BY_PAGE: Partial<Record<number, string>> = {
   15: "evening — soft blue twilight with a warm glow from lamps or windows, quiet and dim",
 };
 
+/**
+ * 10장 벌 (ADR-0047 Phase 2 슬라이스 3b · 두 벌 병존).
+ *
+ * 🔴 **접기로 못 만든다.** `PAGE_10_FROM_15`로 접으면 옛 13(sunset)·14(dusk)·15(evening)이
+ *    전부 빠져(새 p10이 흡수) **마지막 쪽이 «late afternoon»에서 끝난다** — 하루가 오후에
+ *    끝나는 책이 된다. 5막 분포에서 Act 5가 사라지던 것과 같은 기전이다.
+ *    그래서 아침→저녁 열 걸음으로 다시 적는다. 시각 어휘는 15장 벌의 것을 그대로 쓴다
+ *    (같은 시각이면 같은 문장 — 그게 «같은 빛»이라는 뜻이다).
+ *
+ * 앵커 정렬: 위기(p7)에 낮은 황금빛의 긴 그림자, 절정(p9)에 가장 극적인 노을, 마무리(p10)에 저녁.
+ */
+const LIGHT_BY_PAGE_10: Partial<Record<number, string>> = {
+  1: "early morning — low warm light coming from one side, long soft shadows stretching across the ground",
+  2: "mid morning — the light has risen, shorter shadows, clean bright air",
+  3: "late morning — bright open light from above, small tight shadows",
+  4: "midday — strong light straight overhead, crisp small shadows",
+  5: "early afternoon — the light tilting again, shadows beginning to lean",
+  6: "afternoon — slanted light, longer leaning shadows, slightly deeper colours",
+  7: "late afternoon — rich golden light low from one side, long dramatic shadows",
+  8: "late afternoon — the same golden light, warm and glowing",
+  9: "sunset — deep orange light very low, very long shadows, warm amber air",
+  10: "evening — soft blue twilight with a warm glow from lamps or windows, quiet and dim",
+};
+
 /** 그 쪽의 빛. 미지정이면 빈 문자열 — 현행(모델 기본값)과 동일하게 동작한다. */
 
 /**
@@ -406,6 +430,33 @@ const STAGING_BY_PAGE: Partial<Record<number, string>> = {
   14: "The two face each other in profile, close, filling the middle of the frame; the setting goes soft behind them.",
   15: "The whole place again from far off, the characters small and settled in it, the light low and long.",
 };
+
+/**
+ * 10장 벌 — 쪽 역할이 그대로인 **일곱 쪽**(2·3·4·6·7·8·9)은 문장도 그대로다. 병합된 세 쪽
+ * (p1 무대+놀이 · p5 이동+걸림돌 · p10 보상+마무리)만 새로 적었다.
+ */
+const STAGING_BY_PAGE_10: Partial<Record<number, string>> = {
+  // p1 = 옛 1(장소가 주인공)+2(주인공이 최근접, 놀이 중). 장소를 앞에 걸고 그 안에서 놀게 한다.
+  1: "Put something of this place in the NEAR foreground, overlapping the frame edge (a branch, a fence post, a pot). The character is further in and off to one side, caught mid-motion in play — the place frames them, not the other way round.",
+  2: "The thing being discovered sits LARGE in the near foreground; the character is behind it, leaning in toward it. Their eyes point at it, and that line leads the reader's eye too.",
+  3: "The trouble takes the middle of the frame and the character is small and low in it, hemmed in by what surrounds them.",
+  4: "The companion comes in from ONE SIDE at the frame edge and the main character turns toward them — do NOT line the two up side by side facing the camera.",
+  // p5 = 옛 6(길 위 깊이 배치)+7(걸림돌이 카메라와 인물 사이). 가는 중인데 앞이 막힌 한 장.
+  5: "Stagger them in DEPTH along the path — one nearest the camera and large at one side, the other further back and smaller — and put the obstacle ACROSS the frame between the camera and them, so the reader meets it first.",
+  6: "The new place fills the frame; the characters are small at one edge, just entering it.",
+  7: "Whatever threatens is NEAREST the camera and largest; the characters are further back and lower in the frame.",
+  8: "The characters gather close together on one side of the frame, and what they are dealing with sits on the other side — a gap of empty ground between them.",
+  9: "The main character is at the centre in the largest action of the whole book, arms and body at full stretch; anyone else is off to one side, watching.",
+  // p10 = 옛 12(흩어진 환호)+13(되찾은 것)+15(멀리서 본 장소). 되찾은 것을 앞에, 장소를 넓게.
+  //
+  // ⚠️ **옛 14(둘이 마주보는 클로즈 투샷)는 담지 못했다.** 클로즈 투샷과 와이드 확립샷은
+  //    카메라 언어가 상충해 한 프레임에 못 들어간다 — 넷 중 하나를 버려야 했고, 그림책의
+  //    마지막 장이 관습적으로 «장소를 넓게 되돌아보는 그림»이라 그쪽을 택했다(15장 p15가
+  //    정확히 그 그림이었다). 재회의 정서를 마지막 이미지로 살리려면 이 선택을 뒤집어야 한다 —
+  //    **저작 판정이라 편집장 몫**이고, 뒤집는 비용은 이 한 줄이다.
+  10: "The thing that was won or recovered sits in the near foreground; beyond it the characters are together at different distances, and the whole place opens out wide behind them in low long light — the closing wide shot of the book.",
+};
+
 
 
 export function buildMomentBlock(page?: number): string {
@@ -540,6 +591,20 @@ const AFTERNOON_CURVE: readonly string[] = [
   "evening — blue twilight with warm lamps or windows glowing, quiet and dim",
 ];
 
+/** 오후 반나절의 10장 벌 — 같은 이유로 접지 않고 열 걸음으로 다시 적는다(끝은 반드시 저녁). */
+const AFTERNOON_CURVE_10: readonly string[] = [
+  "early afternoon — bright light from high on one side, short crisp shadows, the air warm and clear",
+  "afternoon — the light tilting, shadows starting to lean",
+  "mid afternoon — light lower and warmer, shadows lengthening across the ground",
+  "late afternoon — golden light coming in low from one side, long soft shadows",
+  "late afternoon — the same golden light, everything edged in warm rim-light",
+  "late afternoon — deepening gold, the shadows now very long",
+  "early sunset — the light turned orange, colours rich and warm",
+  "sunset — deep orange light very low, long dramatic shadows, amber air",
+  "sunset — the same deep orange, the sky behind flaring pink",
+  "evening — blue twilight with warm lamps or windows glowing, quiet and dim",
+];
+
 const LIGHT_CURVE: Record<string, readonly string[]> = {
   // 오후에 열리는 이야기 — 도입 산문이 "오후 햇살"이라고 못박는다.
   "friendship:s0": AFTERNOON_CURVE,
@@ -582,9 +647,70 @@ const LIGHT_CURVE: Record<string, readonly string[]> = {
   ],
 };
 
+/**
+ * 10장 벌 — 테마별 예외 곡선. 각 곡선의 **양 끝(시작 시각·끝 시각)을 지키면서** 열 걸음으로 다시 적었다.
+ * family:s0는 «저녁 거실 → 어둑함 → 작은 빛 하나 → 램프 켠 방 → 잠자리»,
+ * family:s3는 «달빛 밤 → 폭풍의 흰빛 → 별 하나 → 잠들 준비»가 각각 지켜야 할 뼈대다.
+ */
+const LIGHT_CURVE_10: Record<string, readonly string[]> = {
+  "friendship:s0": AFTERNOON_CURVE_10,
+  "growth:s2": AFTERNOON_CURVE_10,
+  "family:s0": [
+    "early evening — low orange light slanting in long bars across the floor, warm and golden",
+    "early evening — the orange light deepening, shadows stretching longer",
+    "evening — the light thinning now, the far corners going soft and shadowy",
+    "evening — dimmer still, only a warm rim of light left at the window",
+    "evening — very little daylight left, the room lit mostly from a doorway behind",
+    "evening — nearly dark, one small light source close by and deep shadow beyond it",
+    "evening — dark, a single small beam picking out only what it touches",
+    "evening — the small beam steadier now, shapes emerging around it",
+    "evening — indoor lamps on, warm pools of yellow light, the window gone deep blue",
+    "night — soft lamplight dimmed low, only a small bedside glow left, everything deep and still",
+  ],
+  "family:s3": [
+    "night — cool blue moonlight at the window, a warm low lamp inside, stars sharp outside",
+    "night — dim, one small warm glow close by, everything past it deep blue",
+    "night — cool moonlight strong at the window, the room warm and dim behind",
+    "night — quiet blue light, edges of the room lost in the dark",
+    "night — the same hushed blue, one warm point of light nearby",
+    "night — starlight and moonlight reaching the sill, the rest of the room dark",
+    "night — the window gone white and glaring with storm, the room suddenly colourless",
+    "night — storm light still cold and bright at the window, the room in cold shadow",
+    "night — one brilliant star burning through the cleared window, a strong cool beam across the room",
+    "deep night — silver starlight settling to a faint moonglow, the room dim, warm, and ready for sleep",
+  ],
+};
+/**
+ * ── 장수별 연출표 선택기 (두 벌 병존) ──────────────────────────────────────
+ * 상수가 고른다. 15인 동안은 15장 벌이 그대로 나오고(라이브 무변경 실측), 컷오버 한 줄로
+ * 10장 벌이 깨어난다. 등록 안 된 장수는 **조용히 15장으로 떨어뜨리지 않는다** —
+ * `assignPageRoles`·`getPageDistribution`과 같은 규율(Phase 1이 봉인한 무음 패턴).
+ */
+export const LIGHT_TABLES: Record<number, { base: Partial<Record<number, string>>; curves: Record<string, readonly string[]> }> = {
+  15: { base: LIGHT_BY_PAGE, curves: LIGHT_CURVE },
+  10: { base: LIGHT_BY_PAGE_10, curves: LIGHT_CURVE_10 },
+};
+export const STAGING_TABLES: Record<number, Partial<Record<number, string>>> = {
+  15: STAGING_BY_PAGE,
+  10: STAGING_BY_PAGE_10,
+};
+
+function lightTablesFor(count: number) {
+  const t = LIGHT_TABLES[count];
+  if (!t) throw new Error(`lightTablesFor: ${count}장 빛 곡선이 LIGHT_TABLES에 없다 — 장수를 바꿨으면 기본 곡선과 테마 예외 곡선을 함께 등록하라(ADR-0047).`);
+  return t;
+}
+function stagingTableFor(count: number) {
+  const t = STAGING_TABLES[count];
+  if (!t) throw new Error(`stagingTableFor: ${count}장 무대 배치표가 STAGING_TABLES에 없다(ADR-0047).`);
+  return t;
+}
+
+
 export function buildLightBlock(page?: number, theme?: string, seed?: number): string {
-  const curve = theme !== undefined && seed !== undefined ? LIGHT_CURVE[`${theme}:s${seed}`] : undefined;
-  const sentence = page ? (curve?.[page - 1] ?? LIGHT_BY_PAGE[page]) : undefined;
+  const { base: lightBase, curves: lightCurves } = lightTablesFor(STORYBOOK_PAGE_COUNT);
+  const curve = theme !== undefined && seed !== undefined ? lightCurves[`${theme}:s${seed}`] : undefined;
+  const sentence = page ? (curve?.[page - 1] ?? lightBase[page]) : undefined;
   if (!sentence) return "";
   return `
 ================================
@@ -639,7 +765,7 @@ export function buildCameraBlock(shot?: string, angle?: string, page?: number): 
   const angleLine = angle ? ANGLE_SENTENCE[angle] : undefined;
   // [2026-08-22] 배치를 **카메라와 한 블록**에 둔다. 따로 떨어뜨렸더니 프롬프트 뒤쪽에서 묻혀
   //   p5·p6이 지시를 무시하고 앞 쪽과 같은 정면 투샷으로 나왔다(실측). 카메라 지시는 잘 지켜졌다.
-  const stagingLine = page !== undefined ? STAGING_BY_PAGE[page] : undefined;
+  const stagingLine = page !== undefined ? stagingTableFor(STORYBOOK_PAGE_COUNT)[page] : undefined;
   if (!sentence && !angleLine && !stagingLine) return "";
   return `
 ================================
