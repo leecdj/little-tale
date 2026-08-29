@@ -38,6 +38,23 @@ import { cn } from '@/lib/utils';
  */
 export const GamePlayDemo = () => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
+  /**
+   * **미리 받기 신호** — 재생보다 먼저 켜진다. 보이는 순간에야 내려받기 시작하면 포스터만
+   * 오래 떠 있어 «로딩이 안 된다»로 읽힌다(편집장 2026-08-29). 실측: 스크롤 도달 → 첫 프레임까지
+   * 빠른 4G 0.4초 · 보통 4G **1.8초** · 느린 4G **7.5초**.
+   *
+   * 🔴 700px인 이유 — 이 시연은 첫 화면 **아래로 1,032px(폰)·1,200px(데스크탑)** 지점에 있다(실측).
+   *    그보다 크게 잡으면 **페이지 로드 순간에 발화**해서 미리받기가 히어로(LCP) 위로 올라온다.
+   *    발화 조건은 `지면top < 뷰포트높이 + rootMargin`이라 **뷰포트가 클수록 위험**하다.
+   *    지금 값에서 실측한 안전 경계(검수 2026-08-29):
+   *      · 폰 — 뷰포트 높이 1,176px부터 발화. 실기기는 ≤950px이라 **물리적으로 도달 불가**
+   *      · 데스크탑 — 1,400px부터 발화(700·850·950·1080·1300 전부 요청 0건, 1450에서 1건).
+   *        QHD까지는 안전하고, 4K 100% 스케일링·세로 모니터 같은 드문 구성만 걸린다
+   *    랜딩 구조가 바뀌어 이 섹션이 위로 올라오면 **이 값을 다시 재서 줄일 것**.
+   * ⚠️ 두 게이트는 **다른 요소**를 본다: 미리받기는 바깥 컨테이너, 재생은 **영상 지면**(`ref`).
+   *    재생 게이트를 높이 0인 요소에 붙이면 `threshold: 0.2`가 영원히 안 켜져 시연이 죽는다.
+   */
+  const { ref: nearRef, inView: near } = useInViewOnce<HTMLDivElement>(0, '700px 0px');
   const [index, setIndex] = useState(0);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
 
@@ -74,22 +91,45 @@ export const GamePlayDemo = () => {
     const v = videos.current[index];
     if (!v) return;
     void v.play().catch(() => {
-      /* 자동재생 차단(저전력 모드 등) — 포스터가 남으므로 화면이 죽지는 않는다 */
+      /**
+       * 자동재생 차단(저전력 모드 등) — 포스터가 남으므로 화면이 죽지는 않는다.
+       * 🔴 **빛은 반드시 끈다.** 빛은 «곧 움직인다»는 약속인데 여기서는 움직임이 **영영 안 온다** —
+       *    `onPlaying`이 안 오므로 끄지 않으면 무한히 반짝이며 거짓말을 한다(검수 지적 2026-08-29).
+       *    우리 `PLAYTEST-QUEUE` 세션 C가 "저전력 모드면 iOS가 자동재생을 막는다"를 이미 적어 둔,
+       *    **실제로 일어나는 경로**다. 그때 옳은 화면은 «정지한 포스터»이고 그게 정상이다.
+       */
+      setStarted(true);
     });
     return () => { v.pause(); v.currentTime = 0; };
   }, [inView, reduced, index]);
+
+  /**
+   * 고른 편이 **실제로 첫 프레임을 그렸나.** 그전까지는 포스터가 떠 있는데, 포스터는 게임의
+   * 정지 화면이라 «곧 움직인다»가 아니라 «그냥 사진»으로 읽힌다 — 편집장 판정
+   * «웹사이트 들어가면 바로 게임이 로딩이 안 되는데?»(2026-08-29)가 그 상태였다.
+   *
+   * 🔴 **고장이 아니라 기다림이다.** 실측(보통 4G, 같은 서버 A/B): 영상이 화면에 들어온 뒤
+   *    첫 프레임까지 **빨리 훑으면 3.2초 · 천천히 내려가면 0.7~1.0초**. 크롬·사파리 둘 다
+   *    정상 재생하고 파일도 라이브와 바이트 동일이다. 660×1050 한 편이 718KB라 이건 물리다 —
+   *    더 줄이려면 화질을 되돌려야 하는데 그게 애초에 고친 것이다.
+   * 그래서 «받는 중»을 **말이 아니라 빛으로** 알린다(아래 sheen). 스피너는 이 지면의 언어가 아니다.
+   */
+  const [started, setStarted] = useState(false);
+  useEffect(() => { setStarted(false); }, [index]);
+
 
   /** 썸네일 탭 = 그 편으로. **편을 바꾸는 유일한 길**이다(자동 전환 없음) */
   const pick = (i: number) => setIndex(i);
 
   return (
-    <div ref={ref} className="flex flex-col items-center gap-5">
+    <div ref={nearRef} className="flex flex-col items-center gap-5">
       {/* 화면 카드 — 폰 세로 비율. 바닥은 무대와 같은 peach라 로딩 중에도 흰 구멍이 안 생긴다
           (`GameStage`가 아이리스 바깥을 같은 색으로 까는 것과 같은 이유). */}
       {/* 지면 비율 = 그 영상의 비율. 세로는 9:14.3(390×620 촬영), 가로는 16:10(1440×900).
           ⚠️ 세로를 실기기 비율(9:19.5)로 두면 폭 220px에서 높이가 476px가 되어 폰 랜딩에서
              한 화면을 거의 다 먹는다. 620으로 찍어 350px로 줄였다(편집장 지적 2026-08-29). */}
       <div
+        ref={ref}
         className={cn(
           'relative overflow-hidden rounded-[22px] bg-peach shadow-xl',
           variant === 'wide'
@@ -106,17 +146,36 @@ export const GamePlayDemo = () => {
               i === index ? 'opacity-100' : 'opacity-0',
             )}
             poster={clipSrc(c.slot, variant, 'jpg')}
-            preload="none"
+            /**
+             * 🔴 **명령형으로 만지면 안 된다.** `preload`를 JSX에 `"none"`으로 박아 두고 이펙트에서
+             * `v.preload = 'auto'`로 올렸더니, 다음 리렌더에서 React가 `none`으로 **되돌려 놓고
+             * 받던 것을 끊었다** — 미리받기를 넣었는데 오히려 느려졌다(실측: 느린 4G에서 7.3s → 11.4s).
+             * 그래서 상태로 **그린다**. 고른 편만, 그리고 근처에 왔을 때만 `auto`다:
+             *   · 나머지 둘은 언제나 `none` — 세 편이 동시에 내려오지 않는다(테스트가 지킨다)
+             *   · `reduced`면 재생을 안 하므로 받지도 않는다
+             */
+            preload={i === index && (near || inView) && !reduced ? 'auto' : 'none'}
             muted
             loop
             playsInline
             disablePictureInPicture
             aria-label={c.alt}
+            onPlaying={() => { if (i === index) setStarted(true); }}
+            /* 파일이 깨졌거나 코덱이 없어도 빛을 끈다 — 위 catch와 같은 이유(안 올 움직임 약속 금지) */
+            onError={() => { if (i === index) setStarted(true); }}
           >
             <source src={clipSrc(c.slot, variant, 'webm')} type="video/webm" />
             <source src={clipSrc(c.slot, variant, 'mp4')} type="video/mp4" />
           </video>
         ))}
+
+        {/* 받는 동안 — 포스터 위로 빛이 한 번씩 훑는다. «사진»과 «곧 움직일 것»을 가르는 신호다.
+            reduced-motion이면 애초에 재생을 안 하므로(위) 이 표시도 뜨지 않는다. */}
+        {!started && !reduced && (
+          <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
+            <span className="animate-sheen absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+          </span>
+        )}
       </div>
 
       {/* 게임 고르기 — **텍스트 알약이 아니라 그 게임의 실제 장면**이다(편집장 판정 2026-08-29
