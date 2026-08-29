@@ -103,7 +103,15 @@ export const ChoiceDemo = () => {
        🔴 lg 미만(2열이 깨져 데모 혼자 서는 폭)은 건드리지 않는다 — 거기서는 옆에 견줄
           대상이 없어 "컴팩트하다"는 판정 자체가 성립하지 않았다. */
     <div ref={ref} className="w-full max-w-[420px] lg:max-w-[470px] mx-auto">
-      <div className="bg-card rounded-2xl border border-border shadow-lg p-4 sm:p-[18px] lg:p-6">
+      {/* 지면 = **연한 민트**(편집장 2026-08-29: "하얀색 말고, 배경이 초록이니까 여기도 연한 초록으로").
+          🔴 알파(`bg-mint/10` 등)로는 이 방향이 안 나온다 — 이 카드는 민트 섹션 **위**에 있어서
+             민트를 얹을수록 섹션보다 **어두워진다**(실측: 섹션 rgb(229,239,232) vs mint/10 카드
+             rgb(220,235,226)). 그러면 그림자와 싸우는 «움푹 팬 카드»가 된다.
+             그래서 흰 카드에 민트를 **섞어** 불투명색으로 만든다 — 섹션보다 밝은 채로 초록을 띤다.
+             실측 rgb(240,248,244): 섹션보다 밝고(카드로 읽힌다) 흰색과는 거리 20(초록으로 보인다).
+          ⚠️ 안쪽 보기 카드는 `bg-card`(흰색) 그대로다 — 초록 지면 위 흰 카드라야 «고를 것»으로 선다.
+          하드코딩 값이 아니라 토큰 두 개를 섞는다(DESIGN.md). 글자 대비 11.49:1. */}
+      <div className="bg-[color-mix(in_srgb,hsl(var(--card))_86%,hsl(var(--mint)))] rounded-2xl border border-border shadow-lg p-4 sm:p-[18px] lg:p-6">
         {/* aria-live를 쓰지 않는다 — 5.2초마다 전체를 다시 낭독하면 스크린리더 사용자에게
             방해가 된다(WCAG 2.2.2). 내용은 DOM에 그대로 있어 순차 탐색으로 읽을 수 있고,
             reduced-motion에선 애초에 완성 상태로 정지한다. */}
