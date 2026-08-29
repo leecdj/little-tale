@@ -30,11 +30,17 @@ import { cn } from '@/lib/utils';
 const PHASE_AT = { question: 200, options: 700, picked: 1500, result: 1950 } as const;
 const CYCLE_MS = 3600;
 /**
- * 세트를 한 바퀴 돌면 멈춘다. 무한 반복은 **WCAG 2.2.2(Pause/Stop/Hide)** 위반이다 —
- * 5초 넘게 자동 갱신되는 콘텐츠엔 멈출 수단이 있어야 하는데, 랜딩에 정지 버튼을 두는 건
- * 과하다. 그래서 "스스로 멈춘다"로 푼다. 세 세트를 다 보여준 뒤 마지막 상태로 남는다.
+ * 🔴 **세트는 끊기지 않고 계속 돈다**(편집장 지시 2026-08-30 — "채팅 시연도 동일해,
+ *    계속 움직여야 해"). 마지막 세트 다음은 첫 세트다.
+ *
+ * 종전엔 `MAX_CYCLES`(= 세트 수)만큼만 돌고 마지막 상태로 멈췄다. **WCAG 2.2.2
+ * (Pause/Stop/Hide)** — 5초 넘게 자동 갱신되는 콘텐츠엔 멈출 수단이 있어야 하는데 랜딩에
+ * 정지 버튼을 두는 건 과하다고 보아, "스스로 멈춘다"로 풀었던 설계다. 무한 반복이 되면서
+ * 그 수단은 **reduced-motion 하나만 남았다**(아래 effect가 그때 타이머를 아예 안 돌리고
+ * 첫 세트의 완성 상태만 세운다). 부록 시연(`AppendixDemo`)도 같은 날 같이 뒤집혔고, 선례는
+ * 게임 시연(`GamePlayDemo`, 2026-08-29)이 먼저 밟았다 — 그 파일 머리에 이 거래의 근거가
+ * 가장 길게 적혀 있다. 세 시연의 규율은 언제나 같이 움직인다.
  */
-const MAX_CYCLES = CHOICE_DEMO_SETS.length;
 
 /**
  * 말하는 사람의 등장 — **얼굴과 버블이 한 덩어리로 온다**(편집장 2026-08-16).
@@ -79,10 +85,8 @@ export const ChoiceDemo = () => {
       ];
     };
     play();
-    let shown = 1;
     const cycle = window.setInterval(() => {
-      if (shown >= MAX_CYCLES) { clearInterval(cycle); return; }  // 한 바퀴 돌면 정지
-      shown += 1;
+      // `%`가 마지막 세트 다음을 첫 세트로 감는다 — 멈추는 조건은 없다(위 주석).
       setIndex((i) => (i + 1) % CHOICE_DEMO_SETS.length);
       play();
     }, CYCLE_MS);
