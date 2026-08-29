@@ -24,6 +24,7 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkProse, type Finding } from "./check_book_prose.ts";
 import { goalPairForSeed } from "../supabase/functions/_shared/prompts/companionPalette.ts";
+import { BOOK_PAGE_COUNT, proseFileName } from "./bookProseFiles.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = `${ROOT}/docs/content/book-prose-candidates`;
@@ -46,7 +47,7 @@ if (!theme) { console.error("사용: npx tsx scripts/gpt_rewrite_books.ts <theme
 const ROLES = ["무대", "놀이", "발견", "문제", "결심", "이동", "작은 위기+해결", "전진·단서", "큰 위기", "해결", "절정", "보상", "회수", "성장", "작별"];
 
 /** 1단 — 창작. 제약을 최소로 유지하는 것이 이 파이프라인의 존재 이유다. 여기에 규칙을 더하지 마라. */
-const STAGE1_SYS = `너는 4~8세 그림책 작가다. 부모가 소리 내어 읽어 주는 15쪽 동화를 최고로 재밌게 써라.
+const STAGE1_SYS = `너는 4~8세 그림책 작가다. 부모가 소리 내어 읽어 주는 ${BOOK_PAGE_COUNT}쪽 동화를 최고로 재밌게 써라.
 
 ## 스타일 — 견본에서 배워라 (편집장이 완벽 판정한 책이 사용자 메시지에 실려 있다)
 견본은 **다른 무대**의 책이다. 문장·소재·구호를 베끼지 말고, 다음 네 가지를 그대로 재현하라:
@@ -74,7 +75,7 @@ const STAGE1_SYS = `너는 4~8세 그림책 작가다. 부모가 소리 내어 �
 - 참고 원고의 위기·해결 방식은 유지하되 문장과 장면은 자유롭게 새로 써라.
 - 대시(—)와 "~처럼" 직유는 쓰지 않는다.
 
-JSON만: {"pages":["p1 전문(줄바꿈 \\n)", ... 15개]}`;
+JSON만: {"pages":["p1 전문(줄바꿈 \\n)", ... ${BOOK_PAGE_COUNT}개]}`;
 
 /** 2단 — 계약 맞춤. 창작을 존중한다: 문장 추가·삭제 최소, 치환과 직조만. */
 const STAGE2_SYS = `아래 원고에 기계 계약만 입혀라. **원고의 문장·장면·유머를 최대한 보존한다** — 새 내용 발명 금지.
@@ -97,7 +98,7 @@ const STAGE2_SYS = `아래 원고에 기계 계약만 입혀라. **원고의 문
 4. 문어체(살포시·사뿐히·은은하게) 금지, "~것 같았어요/듯했어요" 금지.
 5. 원고의 쪽끝 훅(질문·외침·낌새)과 리듬 낙차(짧은 줄)는 보존한다 — 계약을 입히다 지우지 않는다.
 
-JSON만: {"pages":["p1 전문", ... 15개]}`;
+JSON만: {"pages":["p1 전문", ... ${BOOK_PAGE_COUNT}개]}`;
 
 /** 통합 검수 패스(--inspect) — 가이드라인 최적화(편집장 2026-08-06 15:4x):
  * 결함 목록을 누적하지 않는다(제약 누적 = 판 나를 죽인 그 실수). 실지적 15결함을 접으면
@@ -136,7 +137,7 @@ const INSPECT_SYS = `너는 4~8세 그림책 검수원이다. 문체는 이미 �
 지켜라: %…%·{…} 토큰 원형·위치 · 무대·인물·위기 종류 유지 · 쪽당 4~7줄, 공백 제외 90자 ·
 서술은 존댓말, 대사와 서술 한 줄에 안 섞음 · 대시(—)·"~처럼" 직유 금지.
 
-JSON만: {"pages":["p1 전문(줄바꿈 \\n)", ... 15개]}`;
+JSON만: {"pages":["p1 전문(줄바꿈 \\n)", ... ${BOOK_PAGE_COUNT}개]}`;
 
 type Cand = { theme: string; background: string; branch: 0 | 1; label?: string; pages: string[] };
 
@@ -149,7 +150,7 @@ async function callGpt(messages: Array<{ role: string; content: string }>): Prom
   if (!res.ok) throw new Error(`OpenAI ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const j = await res.json();
   const parsed = JSON.parse(j.choices?.[0]?.message?.content ?? "");
-  if (!Array.isArray(parsed.pages) || parsed.pages.length !== 15 || parsed.pages.some((p: unknown) => typeof p !== "string")) {
+  if (!Array.isArray(parsed.pages) || parsed.pages.length !== BOOK_PAGE_COUNT || parsed.pages.some((p: unknown) => typeof p !== "string")) {
     throw new Error(`pages 형식 오류 (${Array.isArray(parsed.pages) ? parsed.pages.length : typeof parsed.pages})`);
   }
   return parsed.pages as string[];
@@ -159,7 +160,7 @@ async function callGpt(messages: Array<{ role: string; content: string }>): Prom
 function applyPages(path: string, before: string[], after: string[]): number {
   let raw = readFileSync(path, "utf8");
   let n = 0;
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < BOOK_PAGE_COUNT; i++) {
     if (before[i] === after[i]) continue;
     const lit = JSON.stringify(before[i]);
     const idx = raw.indexOf(lit);
@@ -168,7 +169,7 @@ function applyPages(path: string, before: string[], after: string[]): number {
     n++;
   }
   const check = JSON.parse(raw) as Cand;
-  for (let i = 0; i < 15; i++) if (check.pages[i] !== after[i]) throw new Error(`p${i + 1}: 되읽기 불일치`);
+  for (let i = 0; i < BOOK_PAGE_COUNT; i++) if (check.pages[i] !== after[i]) throw new Error(`p${i + 1}: 되읽기 불일치`);
   writeFileSync(path, raw);
   return n;
 }
@@ -176,7 +177,7 @@ function applyPages(path: string, before: string[], after: string[]): number {
 // [앵커 정렬 2026-08-06] 편집장 판정 "숲속 산책길(s0A)만 완벽" 원인 = 앵커 비대칭(예문·베이크오프·
 // 실편집이 전부 s0 소재). 처방 = s0A 전문을 견본으로 모든 생성에 주입 — 검사로 앵커 품질을 만들 수
 // 없고, 앵커는 생성에 넣어야 한다.
-const ANCHOR_PAGES: string[] = (JSON.parse(readFileSync(`${DIR}/adventure-s0A-15p.json`, "utf8")) as Cand).pages
+const ANCHOR_PAGES: string[] = (JSON.parse(readFileSync(`${DIR}/${proseFileName("adventure-s0A")}`, "utf8")) as Cand).pages
   .map((p) => p
     .replace(/\{주인공:이가\}/g, "별이가").replace(/\{주인공:이는\}/g, "별이는")
     .replace(/\{주인공:과와\}/g, "별이와").replace(/\{주인공[^}]*\}/g, "별이")
@@ -187,7 +188,7 @@ const keys = onlyKeys.length ? onlyKeys : ["s0A", "s0B", "s1A", "s1B", "s2A", "s
 const report: string[] = [];
 
 for (const key of keys) {
-  const path = `${DIR}/${theme}-${key}-15p.json`;
+  const path = `${DIR}/${proseFileName(`${theme}-${key}`)}`;
   if (!existsSync(path)) { report.push(`⛔ ${key}: 후보 없음`); continue; }
   const cand = JSON.parse(readFileSync(path, "utf8")) as Cand;
   const seed = Number(key[1]);
@@ -244,7 +245,7 @@ ${refPages.map((p, i) => `[p${i + 1} · ${ROLES[i]}]\n${p}`).join("\n\n")}`;
         lastErr = blocks.map((b) => `[${b.gate}] ${b.detail}`).join(" / ");
         console.error(`  ↻ ${key} 맞춤${attempt + 1} 차단 ${blocks.length}: ${lastErr.slice(0, 160)}`);
         messages.push({ role: "assistant", content: JSON.stringify({ pages: out }) });
-        messages.push({ role: "user", content: `게이트 차단. 아래 위반만 고쳐 15쪽 전체를 다시 출력(나머지 보존):\n${lastErr}` });
+        messages.push({ role: "user", content: `게이트 차단. 아래 위반만 고쳐 ${BOOK_PAGE_COUNT}쪽 전체를 다시 출력(나머지 보존):\n${lastErr}` });
       } catch (e) { lastErr = String(e).slice(0, 200); console.error(`  ✗ ${key} 맞춤${attempt + 1}: ${lastErr}`); }
     }
   } catch (e) { lastErr = String(e).slice(0, 200); console.error(`  ✗ ${key} 창작: ${lastErr}`); }

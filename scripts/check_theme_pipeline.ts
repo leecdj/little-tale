@@ -30,6 +30,7 @@
  *   `--strict`는 «시작한 테마가 절반만 되어 있으면» 실패한다(반쪽이 라이브로 새는 것을 막는다).
  */
 import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { PROSE_FILE_RE } from "./bookProseFiles.ts";
 
 const THEMES = ["family", "adventure", "friendship", "growth", "magic", "nature"] as const;
 const BOOKS_PER_THEME = 8;          // 4배경 × 2분기
@@ -43,10 +44,10 @@ const strict = argv.includes("--strict");
 
 interface Row { theme: string; ko: number; koStray: string[]; translated: number; palette: number; extras: boolean; appendix: number; }
 
-/** 그 테마의 한국어 저작본. 규격 이름(`<theme>-s<0-3><A|B>-15p.json`)만 센다. */
+/** 그 테마의 한국어 저작본. 규격 이름(`<theme>-s<0-3><A|B>-<장수>p.json`)만 센다 — 자[尺]는 `bookProseFiles`. */
 function koBooks(theme: string): { count: number; stray: string[] } {
   const all = readdirSync(DIR).filter((f) => f.startsWith(`${theme}-`) && f.endsWith(".json"));
-  const ok = /^[a-z]+-s[0-3][AB]-15p\.json$/;
+  const ok = PROSE_FILE_RE;
   return { count: all.filter((f) => ok.test(f)).length, stray: all.filter((f) => !ok.test(f)) };
 }
 

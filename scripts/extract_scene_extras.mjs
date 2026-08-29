@@ -27,11 +27,12 @@
  *   --emit-table : 승인된 후보를 **붙여넣을 수 있는 TS 블록**으로 낸다(companionSceneExtras.ts용).
  *                  외형(look)은 비워 두고 나온다 — 그건 저작이라 사람이 채운다.
  */
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { goalPairForSeed } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 import { sceneSafe } from "../supabase/functions/_shared/prompts/companionSceneSpec.ts";
+import { BOOK_PROSE_DIR, listProseFiles, proseKeyOf } from "./bookProseFiles.ts";
 
-const DIR = "docs/content/book-prose-candidates";
+const DIR = BOOK_PROSE_DIR;
 
 /** 사람을 가리키는 보통명사 — 이건 거의 언제나 «캐스트 밖 인물»이다. */
 const PEOPLE = [
@@ -71,14 +72,14 @@ const wordHit = (text, w) =>
   new RegExp(`(?<![가-힣])${w}(?:가|는|이|를|을|도|와|과|의|한테|에게|랑|야|아|님)?(?=[\\s.,!?…"”'’)])`).test(text);
 
 const themes = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const files = readdirSync(DIR).filter((f) => f.endsWith("-15p.json"))
+const files = listProseFiles(DIR)
   .filter((f) => themes.length === 0 || themes.some((t) => f.startsWith(`${t}-`)))
   .sort();
 
 const books = [];
 for (const f of files) {
   const j = JSON.parse(readFileSync(`${DIR}/${f}`, "utf8"));
-  const key = f.replace("-15p.json", "");
+  const key = proseKeyOf(f);
   const [theme, seedKey] = key.split("-");
   const seed = Number(seedKey.match(/s(\d)/)[1]);
   const branch = j.branch === 1 ? 1 : 0;

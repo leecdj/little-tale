@@ -177,10 +177,11 @@ test("checkCorpus 무음 봉인: 장수가 다른 책은 조용히 빠지지 않
 });
 
 test("저작된 후보 전권은 13장 첫 줄이 겹치지 않는다 — 실제 파일 대조", async () => {
-  const { readFileSync, readdirSync, existsSync } = await import("node:fs");
-  const dir = "docs/content/book-prose-candidates";
+  const { readFileSync, existsSync } = await import("node:fs");
+  const { BOOK_PROSE_DIR, listProseFiles } = await import("./bookProseFiles.ts");
+  const dir = BOOK_PROSE_DIR;
   if (!existsSync(dir)) return; // 후보가 아직 없으면 건너뛴다
-  const books = readdirSync(dir).filter((f) => f.endsWith("-15p.json")).map((f) => {
+  const books = listProseFiles(dir).map((f) => {
     const d = JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as { label?: string; pages: string[] };
     return { label: d.label ?? f, pages: d.pages };
   });

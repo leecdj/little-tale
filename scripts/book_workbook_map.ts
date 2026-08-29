@@ -14,7 +14,7 @@
  * 그 셋은 저작 자리가 각각 다른 TS 테이블이라 엑셀에서 빼면 AST 치환도 통째로 빠진다.
  * 여기 남는 경로는 하나다: **후보 JSON을 고치고 `gen_book_prose.ts`를 다시 돌린다.**
  *
- *   docs/content/book-prose-candidates/{theme}-s{seed}{A|B}-15p.json   ← 저작 원본(진실)
+ *   docs/content/book-prose-candidates/{theme}-s{seed}{A|B}-<장수>p.json   ← 저작 원본(진실)
  *   supabase/functions/_shared/prompts/companionBookProse.ts           ← 생성물(손대지 않는다)
  *
  * ⚠️ 본문에서 **사건 자체**를 바꾸면 제목·표지·티저가 어긋난다. 그건 워크북 밖에서 챙긴다.
@@ -24,6 +24,7 @@ import { createHash } from "node:crypto";
 import { PAGE_15_ROLES, PAGE_COUNT_15 } from "../supabase/functions/_shared/pageMap15.ts";
 import { paletteV2For, goalPairForSeed } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 import { subNameTokens } from "../supabase/functions/_shared/prompts/companionTemplates.ts";
+import { proseFileName } from "./bookProseFiles.ts";
 
 export const THEMES = ["adventure", "family", "friendship", "growth", "magic", "nature"] as const;
 export const THEME_KO: Record<string, string> = {
@@ -46,7 +47,7 @@ export const pageKey = (theme: string, seed: number, branch: Branch, page: numbe
   `${bookKey(theme, seed, branch)}.p${page}`;
 
 export const candPath = (theme: string, seed: number, branch: Branch): string =>
-  `${CAND_DIR}/${theme}-s${seed}${branchLetter(branch)}-15p.json`;
+  `${CAND_DIR}/${proseFileName(`${theme}-s${seed}${branchLetter(branch)}`)}`;
 
 export type Candidate = {
   theme: string;
