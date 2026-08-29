@@ -21,14 +21,28 @@
  *  ③ **압축이 «빛»부터 버렸다.** 방울 안의 별 반짝임(✦)은 작고 밝고 대비가 센 점 —
  *     인코더가 가장 먼저 버린다. 배포본에서 사방별이 흰 얼룩이 돼 있었다.
  *
- * ## 🔴 fps 벽을 «게임 시계»로 넘는다 (이 파일의 핵심)
- * 화면이 커지면 스크린샷이 느려진다 — 1584×990에서 초당 12~32장으로, 그대로 쓰면 **움직임이 끊긴다.**
- * 그런데 게임은 시간을 **rAF의 `ts` 인자로만** 읽는다(`DodgeGame`·`SparkleGame`의 rAF 루프가
- * `dt = Math.min(48, ts - last)`). 그래서 `requestAnimationFrame`을 감싸 **ts를 `TIME_SCALE`배로 흘려보내면**
- * 게임이 그만큼 느리게 움직이고, 실제로 초당 R장을 찍어도 **게임 시간으로는 R/TIME_SCALE fps**가 된다.
- * 그 fps로 재생하면 원래 속도 그대로, 더 부드럽게 돈다. 실측 1584×990에서 유효 **91fps**.
- * ⚠️ `TIME_SCALE`을 너무 작게 잡지 말 것 — 게임의 `dt` clamp가 48ms라, 스크린샷 한 장에 걸리는
- *    실제 시간 × SCALE이 48ms를 넘으면 게임 시간이 고르지 않게 흘러 **움직임이 튄다**.
+ * ## 🔴 게임 시계를 **직접 한 칸씩 민다** — 프레임 간격이 수학적으로 정확해진다
+ * [2026-08-30 교체] 편집장 신고: «첫 번째 게임에서 낙엽이 professional하게 움직이는 게 아니라
+ * **지직거리면서 끊기듯이** 움직인다». 압축 얼룩이 아니라 **프레임 간격** 문제였다.
+ *
+ * 옛 방식은 시계를 «실시간 × TIME_SCALE»로 흘려보내고, 촬영 루프가 게임 시간을 **폴링**하다가
+ * 목표(33.3ms)를 넘으면 한 장 찍었다. 그러면 실제로 찍히는 순간이 «목표 + 폴링·스크린샷 지연»이고
+ * **그 지연이 매 프레임 다르다.** 유효 91fps ≈ 한 장에 게임시간 11ms이므로 33.3ms 간격에
+ * **최대 ±11ms(±33%)의 흔들림**이 실린다. 재생은 정확히 33.3ms 간격으로 하니, 화면 속 물체가
+ * «빨랐다 느렸다»를 반복한다. 실측(인접 프레임 움직임량의 흔들림):
+ *   낙엽 **27.0%** · 홀씨 29.9% · 피하기 20.4% — **세 편에 다 있었다.**
+ * 🔴 낙엽만 눈에 띄는 이유는 **평균 움직임이 가장 작아서**다(1.02 vs 2.30 · 3.51).
+ *    느리고 일정한 움직임에서 타이밍 흔들림이 가장 잘 보인다. 나머지 둘은 터짐·점프 같은
+ *    불연속 사건이 흔들림을 가린다. 즉 «첫 편만의 문제»가 아니라 **첫 편이 드러낸 문제**다.
+ * 🔴 옛 방식엔 **시계가 둘**이었던 것도 있다 — 페이지 안의 `virt`(rAF가 돌 때만 전진)와
+ *    Node 쪽 `gameMs()`(`Date.now()` 추정). 스크린샷 동안 렌더가 멎으면 둘이 벌어진다.
+ *
+ * **고침**: 게임은 시간을 **rAF의 `ts` 인자로만** 읽는다(`leafEngine.ts:23` "Math.random/Date.now 없음",
+ * 각 게임의 rAF 루프가 `dt = Math.min(48, ts - last)`). 그러니 `ts`를 **우리가 정한 값**으로 먹인다:
+ * 한 프레임 찍을 때마다 `__advance(33.3)`으로 시계를 정확히 한 칸 밀고, 그 프레임이 그려진 뒤 찍는다.
+ * 시계가 **하나뿐이고 페이지가 진실**이므로 폴링도 추정도 없다 — **흔들림 0**.
+ * 덤으로 `TIME_SCALE` 절충(촬영이 3배 느려지던 것)이 통째로 사라진다.
+ * ⚠️ `dt` clamp가 48ms라 STEP(33.3ms)은 그 아래여야 한다. FPS를 20 아래로 낮추면 깨진다.
  * ⚠️ CSS transition/animation은 이 시계를 안 따른다(벽시계 그대로). 지금 걸리는 것은
  *    dodge의 새벽 빛 `transition: opacity 420ms` 하나뿐이고, 서서히 밝아지는 연출이라 티가 안 난다.
  *
@@ -109,10 +123,10 @@ const DSF = DESKTOP ? 1.1 : 2;
 const OUT_W = DESKTOP ? 1520 : 660;
 
 /**
- * 게임 시계 배속. 작을수록 스크린샷 한 장당 게임이 덜 움직여 **부드러워지지만** 촬영이 오래 걸린다.
- * 0.35 = 11초 클립 하나에 실제 31초. 위 헤더의 `dt` clamp(48ms) 주의.
+ * 한 프레임에 밀 게임 시간(ms) = `1000 / FPS`. 촬영 루프가 시계를 **이 값만큼만** 민다.
+ * 🔴 게임의 `dt` clamp(48ms)보다 작아야 한다 — 넘으면 게임이 시간을 잘라 먹어 실제보다 느려진다.
  */
-const TIME_SCALE = 0.35;
+const STEP_MS = () => 1000 / FPS;
 /** 출력 fps. 옛 방식은 25였다 — 촬영이 25에 묶여 있었기 때문이고, 지금은 골라서 쓴다. */
 const FPS = 30;
 /** 아이리스(450) + 뜸(2000) + 진입 시연(3900) = 6350. 여유 포함 — 근거는 `gameStageTiming`·`introDemo`. */
@@ -231,17 +245,34 @@ for (const shot of SHOTS) {
     reducedMotion: "no-preference",
   });
   /**
-   * 게임 시계를 늦춘다 — 이 파일 헤더 «fps 벽을 게임 시계로 넘는다» 참조.
+   * 게임 시계를 **우리가 쥔다** — 이 파일 헤더 «게임 시계를 직접 한 칸씩 민다» 참조.
    * `addInitScript`라 **페이지 스크립트보다 먼저** 깔린다(rAF 루프가 시작되기 전).
+   *
+   * 두 모드가 있다:
+   *  · `stepped = false`(기본) — 시계가 실시간을 그대로 따라간다. **정착 구간**(아이리스·뜸·
+   *    진입 시연)이 이 모드다. 거기엔 CSS transition과 `setTimeout`이 섞여 있어 실시간이 맞다.
+   *  · `stepped = true` — 시계가 `__advance()`로만 전진한다. **촬영 구간**이 이 모드다.
+   * `__advance`가 rAF 두 번을 기다리는 이유: 첫 번째에 게임이 계산하고, 두 번째에 그 결과가
+   * 그려진다. 그 뒤에 찍어야 «민 만큼 움직인 화면»이 담긴다.
    */
-  await ctx.addInitScript((s) => {
+  await ctx.addInitScript(() => {
     const raf = window.requestAnimationFrame.bind(window);
-    let virt = 0, lastReal = null;
+    let lastReal = null;
+    window.__t = 0;
+    window.__stepped = false;
     window.requestAnimationFrame = (cb) => raf((ts) => {
-      if (lastReal === null) lastReal = ts;
-      virt += (ts - lastReal) * s; lastReal = ts; cb(virt);
+      if (!window.__stepped) {
+        if (lastReal === null) lastReal = ts;
+        window.__t += ts - lastReal;
+        lastReal = ts;
+      }
+      cb(window.__t);
     });
-  }, TIME_SCALE);
+    window.__advance = (ms) => new Promise((res) => {
+      window.__t += ms;
+      raf(() => raf(() => res()));
+    });
+  });
 
   const page = await ctx.newPage();
   await page.goto(`${BASE}/game-demo?slot=${shot.slot}&character=${HERO_PATH}`, { waitUntil: "networkidle" });
@@ -257,8 +288,8 @@ for (const shot of SHOTS) {
     + (WITH_FLASH ? "" : '[data-fx="flash"]{display:none !important}') });
 
   const t0 = Date.now();
-  const gameMs = () => (Date.now() - t0) * TIME_SCALE;
-  while (gameMs() < SETTLE_GAME_MS) await page.waitForTimeout(50);
+  /** 정착 구간은 실시간 = 게임시간이다(위 init script의 `stepped = false`). */
+  await page.waitForTimeout(SETTLE_GAME_MS);
 
   const px = ([x, y]) => [x * VIEWPORT.width, y * VIEWPORT.height];
   /**
@@ -310,7 +341,7 @@ for (const shot of SHOTS) {
 
   if (mode === "still") {
     // 조작을 몇 번 넣어 **게임이 돌고 있는** 프레임을 찍는다 — 정지 화면은 판정에 못 쓴다
-    for (let i = 0; i < 3; i++) { await act(); await page.waitForTimeout(shot.everyMs / TIME_SCALE); }
+    for (let i = 0; i < 3; i++) { await act(); await page.waitForTimeout(shot.everyMs); }
     await page.screenshot({ path: resolve(OUT, `still-${VARIANT}-${shot.slot}.png`) });
     console.log(`✓ 스틸 ${shot.slot}`);
     await ctx.close();
@@ -318,25 +349,26 @@ for (const shot of SHOTS) {
   }
 
   /**
-   * 프레임을 **게임 시간 기준으로 고르게** 저장한다.
-   * 기계가 빠르든 느리든 `1000/FPS`(게임ms)마다 딱 한 장이므로, 재생 속도가 기계에 안 흔들린다.
-   * (벽시계 기준으로 찍으면 느린 기계에서 클립이 느려지고 빠른 기계에서 빨라진다.)
+   * 프레임을 **정확히 STEP(게임ms)마다** 저장한다 — 폴링도 추정도 없다.
+   * 시계를 한 칸 밀고 → 그 프레임이 그려지길 기다리고 → 찍는다. 기계가 빠르든 느리든
+   * 프레임 N의 게임 시각은 언제나 정확히 `N × STEP`이다(위 헤더 «게임 시계를 직접 한 칸씩 민다»).
    */
   const dir = framesDir(VARIANT, shot.slot);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const STEP = 1000 / FPS;
-  let saved = 0, lastAct = SETTLE_GAME_MS - shot.everyMs;
-  while (gameMs() - SETTLE_GAME_MS < PLAY_GAME_MS) {
-    if (gameMs() - lastAct >= shot.everyMs) { await act(); lastAct = gameMs(); }
-    if (gameMs() - SETTLE_GAME_MS >= saved * STEP) {
-      writeFileSync(resolve(dir, `f${String(saved).padStart(4, "0")}.jpg`),
-        await page.screenshot({ type: "jpeg", quality: 95 }));
-      saved++;
-    }
+  const STEP = STEP_MS();
+  const TOTAL = Math.round(PLAY_GAME_MS / STEP);
+  await page.evaluate(() => { window.__stepped = true; });
+  let lastAct = -shot.everyMs;
+  for (let n = 0; n < TOTAL; n++) {
+    const at = n * STEP;                       // 이 프레임의 게임 시각 — 오차 0
+    if (at - lastAct >= shot.everyMs) { await act(); lastAct = at; }
+    await page.evaluate((ms) => window.__advance(ms), STEP);
+    writeFileSync(resolve(dir, `f${String(n).padStart(4, "0")}.jpg`),
+      await page.screenshot({ type: "jpeg", quality: 95 }));
   }
   const realS = (Date.now() - t0) / 1000;
-  console.log(`✓ ${shot.slot} ${saved}프레임 · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
+  console.log(`✓ ${shot.slot} ${TOTAL}프레임 · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
   await ctx.close();
 }
 await browser.close();
