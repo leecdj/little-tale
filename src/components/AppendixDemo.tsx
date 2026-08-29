@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Volume2 } from 'lucide-react';
 import {
   DEMO_BEATS,
@@ -99,6 +99,12 @@ export const AppendixDemo = () => {
   /** 0=머리글 1=판 2=결과 */
   const [step, setStep] = useState(0);
   const timers = useRef<number[]>([]);
+  /**
+   * 사람이 레일을 한 번 누르면 자동 재생은 **거기서 끝난다**.
+   * ref인 이유: 이 값이 바뀌었다고 다시 그릴 것이 없고, 아래 예약 effect가 다시 도는 것을
+   * 막는 것이 목적이라 state로 두면 오히려 effect가 한 번 더 돌아 예약을 다시 깐다.
+   */
+  const taken = useRef(false);
 
   const reduced =
     typeof window !== 'undefined' &&
@@ -106,7 +112,7 @@ export const AppendixDemo = () => {
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => {
-    if (!inView || reduced) return;
+    if (!inView || reduced || taken.current) return;
     // 타이머를 **처음에 전부** 깔아 둔다 — 비트 안에서 다음 비트를 예약하는 방식은
     // 언마운트 뒤에 예약이 더 생겨 정리 배열을 빠져나갈 수 있다(정리 시점이 예약보다 앞선다).
     timers.current = DEMO_BEATS.flatMap((_, b) =>
@@ -116,6 +122,27 @@ export const AppendixDemo = () => {
     );
     return () => { timers.current.forEach(clearTimeout); timers.current = []; };
   }, [inView, reduced]);
+
+  /**
+   * 레일을 누르면 **그 장을 처음부터 다시 재생한다**(편집장 지시 2026-08-30 — "클릭하면
+   * 다시 그 부록 시연 페이지를 볼 수 있도록").
+   *
+   * 🔴 남은 자동 예약을 **먼저 걷는다.** 예약은 마운트 때 네 장 × 세 단계가 통째로 깔려 있어서
+   *    (위 effect의 근거 주석) 걷지 않으면 2.4초 뒤 다음 장이 사람이 고른 장을 덮어쓴다.
+   * 🔴 그 뒤로 자동 재생은 **되살아나지 않는다**(`taken`). 한 바퀴 돌면 스스로 멈추는 물건이라
+   *    (WCAG 2.2.2 근거는 파일 머리 주석) 사람이 개입한 뒤에 다시 흘러가면 그 규율이 깨진다.
+   *    "다시 보려고 눌렀는데 2.4초 만에 넘어간다"가 정확히 이 요청이 없애려는 경험이다.
+   */
+  const replay = (index: number) => {
+    taken.current = true;
+    timers.current.forEach(clearTimeout);
+    // 첫 단계(STEP_AT[0] = 0)는 예약이 아니라 지금 바로다 — 누른 즉시 장이 바뀌어야 한다.
+    timers.current = STEP_AT.slice(1).map((at, i) =>
+      window.setTimeout(() => setStep(i + 1), at),
+    );
+    setBeat(index);
+    setStep(0);
+  };
 
   if (reduced) {
     /* 모션을 끄면서 콘텐츠까지 감추면 안 된다 — 그건 정보 손실이다.
@@ -164,7 +191,7 @@ export const AppendixDemo = () => {
         {/* 왼쪽 종이 = 무대. 안쪽(책등) 모서리는 **직각** — 두 장이 각자 네 모서리를 둥글리면
             맞닿는 자리에 모래시계 이음매가 생긴다. 실제 책은 책등이 붙는다. */}
         <div className={cn(PAGE_SHELL_LEFT, 'w-1/2 rounded-r-none flex flex-col gap-4 p-6')}>
-          <Rail beat={beat} step={step} />
+          <Rail beat={beat} step={step} onPick={replay} />
           {/* [2026-08-16] 폭이 960으로 벌어지면서 **삽화 틀에 정사각 상한**을 건다(결정 1-A의 짝).
               종전엔 틀이 지면 폭을 다 써서 370×334(1.11:1)였고 정사각 원본(1024²)을 좌우로 10%
               잘라 먹고 있었다. 960에서는 432×334(1.29:1) = 23% 잘림이 된다 — 폭을 벌린 대가를
@@ -196,7 +223,7 @@ export const AppendixDemo = () => {
              320px 폭에서 질문하기 장의 내용이 이미 244px다(실측). 248을 내리는 순간 그 폭에서
              장이 넘어갈 때마다 카드가 위아래로 출렁인다. min-h가 막고 있는 게 정확히 그거다. */}
       <div className={cn(PAGE_SHELL, 'spread:hidden flex flex-col gap-3 sm:gap-3.5 p-4 sm:p-5')} aria-hidden>
-        <Rail beat={beat} step={step} />
+        <Rail beat={beat} step={step} onPick={replay} />
         {/* ⚠️ 삽화 원본은 **정사각(1024×1024)**이다. 좁은 화면에서 가로 띠(610×200 = 3:1)로
             깔았더니 `object-cover`가 위아래를 잘라 인물이 통째로 잘렸다(700px 실촬영).
             지면 폭을 다 쓰지 말고 **정사각 판으로 띄운다** — 카드뉴스 기준의 "카드로 띄운 그림"과
@@ -418,15 +445,35 @@ const PageFolio = ({ index }: { index: number }) => (
 );
 
 /**
- * 여정 레일 — 네 장의 진행. **테두리 없는 알약**이다(편집장 판정 2026-08-06: 두꺼운 색
- * 테두리 + 옅은 채움 = 촌스러움). 상태는 채움 강도와 배지가 말한다:
- * 끝낸 장 = 그 장의 조각색 배지에 **체크** + 옅은 색 채움 · 지금 장 = 색 배지에 번호 +
- * 더 옅은 채움 · 남은 장 = 회색. 한 바퀴가 끝나면 네 배지가 전부 체크다.
+ * 여정 레일 — 네 장의 진행이자 **네 장으로 가는 손잡이**. **테두리 없는 알약**이다
+ * (편집장 판정 2026-08-06: 두꺼운 색 테두리 + 옅은 채움 = 촌스러움). 상태는 채움 강도와
+ * 배지가 말한다: 끝낸 장 = 옅은 조각색 채움 · 지금 장 = 더 옅은 채움 · 남은 장 = 회색.
+ *
+ * 🔴 **누르면 그 장을 처음부터 다시 재생한다**(편집장 지시 2026-08-30). 시연은 한 바퀴를
+ *    돌고 스스로 멈추므로, 그 뒤에 "아까 그 장 다시"로 가는 길이 여기 말고는 없었다.
+ *    배지가 이미 «여기 놀이 넷이 있다»는 메뉴판 신호를 지고 있어(아래 배지 주석) 손잡이가
+ *    붙을 자리도 여기다.
+ * 🔴 **호버는 같은 색을 한 칸 더 채우는 것**으로 말한다 — 이 파일의 규율이 상태를 테두리가
+ *    아니라 채움 강도로 말하므로, "누를 수 있다"도 같은 말이어야 한 판에서 읽힌다.
+ *    들어갈 때만 150ms로 앞당긴다(500ms는 손가락보다 느려 «반응이 없다»로 읽힌다).
+ * 🔴 **`tabIndex={-1}`을 지우지 말 것.** 이 시연 층 전체가 `aria-hidden`이라 초점 가능한
+ *    요소가 그 안에 들어가면 WCAG 4.1.2 위반이다 — 같은 이유로 1장의 스피커도 진짜 `<button>`
+ *    (`CueButton`)을 안 쓰고 겉모습만 가져왔다(`ListenBeat` 주석). 잃는 것은 없다: 네 장은
+ *    어차피 자동으로 전부 지나가고, 보조기술에는 부모의 `sr-only` 요약이 네 장을 통째로
+ *    읽어 준다. 이 버튼은 **다시 보기 편의**지 콘텐츠에 닿는 유일한 길이 아니다.
  *
  * ⚠️ 칸 수를 클래스에 박지 않는다(`grid-cols-4` 금지) — 실제 레일이 같은 이유로 style을
  *    쓴다("장수가 바뀌었을 때 빈 칸 하나가 따라다녔다").
  */
-const Rail = ({ beat, step }: { beat: number; step: number }) => (
+const Rail = ({
+  beat,
+  step,
+  onPick,
+}: {
+  beat: number;
+  step: number;
+  onPick: (index: number) => void;
+}) => (
   <ol
     className="grid gap-1.5"
     style={{ gridTemplateColumns: `repeat(${DEMO_BEATS.length}, minmax(0, 1fr))` }}
@@ -434,42 +481,51 @@ const Rail = ({ beat, step }: { beat: number; step: number }) => (
     {DEMO_BEATS.map((b, i) => {
       const done = i < beat || (i === beat && step >= LAST.step);
       const now = i === beat && !done;
+      /* 채움 두 벌 — 평소와 호버. 호버 값은 «한 칸 더»이지 다른 색이 아니다(위 주석). */
+      const fill = done
+        ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
+        : now
+          ? `color-mix(in srgb, ${pieceColor(i)} 9%, hsl(var(--card)))`
+          : 'hsl(var(--muted) / .45)';
+      const fillHover = done
+        ? `color-mix(in srgb, ${pieceColor(i)} 26%, hsl(var(--card)))`
+        : now
+          ? `color-mix(in srgb, ${pieceColor(i)} 18%, hsl(var(--card)))`
+          : 'hsl(var(--muted) / .75)';
       return (
-        <li
-          key={b.slot}
-          className={cn(
-            /* 🔴 배지는 **왼쪽에 고정**, 이름은 남는 칸의 가운데(편집장 지시 2026-08-06 3차).
-               종전 `justify-center`는 이름 길이에 따라 배지가 좌우로 밀려 네 칸의 숫자가
-               한 줄에 안 맞았다. 칸 폭은 grid가 이미 균등하게 준다. */
-            'flex items-center gap-1 rounded-full px-1.5 py-1.5',
-            'transition-colors duration-500 ease-out',
-            /* 10.5px 라벨이라 옅게 두면 대비 기준을 못 넘는다 — 남은 칸도 `foreground/80`까지만
-               (`muted-foreground`는 실측 4.0, `/65`도 4.0으로 4.5 미달이었다). */
-            done || now ? 'text-foreground' : 'text-foreground/80',
-          )}
-          style={{
-            backgroundColor: done
-              ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
-              : now
-                ? `color-mix(in srgb, ${pieceColor(i)} 9%, hsl(var(--card)))`
-                : 'hsl(var(--muted) / .45)',
-          }}
-        >
-          {/* 배지 — 무지개 정체성이 남는 유일한 자리. 번호 = 연속 위치(`PageHeader` 주석).
-              🔴 **끝낸 칸도 숫자를 유지한다**(편집장 지시 2026-08-06 3차 — "체크표시 필요없고
-                 1234 유지"). 종전엔 지나간 칸이 체크로 바뀌어 네 칸의 숫자가 사라졌다.
-                 진행은 채움 강도와 배지 색이 이미 말한다.
-              🔴 **남은 칸 배지도 처음부터 제 조각색**(결정 1-A · 2026-08-06 — 실물 부록
-                 재마감과 동기. "여기 놀이 넷이 있다"는 메뉴판 신호를 배지가 맡는다.
-                 흰 숫자는 done 배지가 이미 쓰던 조합이라 대비 조건도 같다). */}
-          <span
-            className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums text-hero-ink"
-            style={{ backgroundColor: pieceColor(i) }}
+        /* `<li>`는 격자 칸일 뿐이고 알약은 버튼이 된다. `min-w-0`이 여기로 올라와야
+           안쪽 제목의 `truncate`가 산다(격자 칸의 기본 최소폭은 auto라 내용이 밀어낸다). */
+        <li key={b.slot} className="min-w-0">
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => onPick(i)}
+            className={cn(
+              'flex w-full items-center gap-1 rounded-full px-1.5 py-1.5',
+              'cursor-pointer select-none bg-[var(--rail-fill)] hover:bg-[var(--rail-fill-hover)]',
+              'transition-colors duration-500 ease-out hover:duration-150',
+              /* 10.5px 라벨이라 옅게 두면 대비 기준을 못 넘는다 — 남은 칸도 `foreground/80`까지만
+                 (`muted-foreground`는 실측 4.0, `/65`도 4.0으로 4.5 미달이었다). */
+              done || now ? 'text-foreground' : 'text-foreground/80',
+            )}
+            style={{ '--rail-fill': fill, '--rail-fill-hover': fillHover } as CSSProperties}
           >
-            {i + 1}
-          </span>
-          {/* ⚠️ 줄바꿈 금지 — 제목이 두 줄로 접히는 칸만 키가 자라 줄이 어긋난다 */}
-          <span className="min-w-0 flex-1 truncate text-center text-[10.5px] font-bold leading-none">{b.title}</span>
+            {/* 배지 — 무지개 정체성이 남는 유일한 자리. 번호 = 연속 위치(`PageHeader` 주석).
+                🔴 **끝낸 칸도 숫자를 유지한다**(편집장 지시 2026-08-06 3차 — "체크표시 필요없고
+                   1234 유지"). 종전엔 지나간 칸이 체크로 바뀌어 네 칸의 숫자가 사라졌다.
+                   진행은 채움 강도와 배지 색이 이미 말한다.
+                🔴 **남은 칸 배지도 처음부터 제 조각색**(결정 1-A · 2026-08-06 — 실물 부록
+                   재마감과 동기. "여기 놀이 넷이 있다"는 메뉴판 신호를 배지가 맡는다.
+                   흰 숫자는 done 배지가 이미 쓰던 조합이라 대비 조건도 같다). */}
+            <span
+              className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums text-hero-ink"
+              style={{ backgroundColor: pieceColor(i) }}
+            >
+              {i + 1}
+            </span>
+            {/* ⚠️ 줄바꿈 금지 — 제목이 두 줄로 접히는 칸만 키가 자라 줄이 어긋난다 */}
+            <span className="min-w-0 flex-1 truncate text-center text-[10.5px] font-bold leading-none">{b.title}</span>
+          </button>
         </li>
       );
     })}
