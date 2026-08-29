@@ -317,6 +317,20 @@ for (const shot of SHOTS) {
       window.__t += ms;
       raf(() => raf(() => res()));
     });
+
+    /**
+     * 🔴 **긴 벽시계 타이머를 늦춘다** — 안 그러면 셸의 안전망이 촬영 도중 새치기한다.
+     * `GameStage`의 P0-7 안전망은 `setTimeout(… , PLAY_MAX_MS = 45_000)`인데 **실제 벽시계**다.
+     * 그런데 셔터 4로 게임 10초를 찍는 데 실제로는 ~50초가 걸린다(스크린샷 IPC 왕복).
+     * 그래서 게임이 클리어되지도 않았는데 45초쯤에 `phase`가 `clear`로 넘어가고,
+     * 셸이 축하·완료 화면을 띄운다 — **그게 «뒤에 게임 끝나는 부분»의 진짜 정체였다**
+     * (reviewer FAIL 2026-08-30이 라이브 계측으로 잡았다. 같은 슬롯을 셔터 1로 찍으면
+     *  촬영이 4배 빨라 안전망이 안 걸리고 10초 전량이 나온다 — 즉 클립 길이가 기계 속도에 종속됐다).
+     * ⚠️ **30초 이상짜리만 늦춘다.** 게임 자기 피날레(1.4~2.0초)나 React 내부 타이머는
+     *    그대로 둬야 한다 — 그건 실제로 짧은 시간에 일어나야 하는 것들이다.
+     */
+    const st = window.setTimeout.bind(window);
+    window.setTimeout = (fn, ms, ...rest) => st(fn, typeof ms === "number" && ms >= 30000 ? ms * 60 : ms, ...rest);
   });
 
   const page = await ctx.newPage();
@@ -341,11 +355,11 @@ for (const shot of SHOTS) {
    * 2026-08-30 사고: 워크트리에 `.env`가 없어 앱이 부팅에 실패했는데(`VITE_SUPABASE_URL is not
    * defined`), 촬영은 그것도 모르고 **스플래시 화면 1,200장**을 정상 종료로 찍어 냈다.
    * 눈으로 프레임을 열어 보기 전엔 아무 신호도 없었다 — 조용한 실패가 배포본까지 갈 수 있는 자리다.
-   * `data-phase`는 `GameStage`가 마운트돼야만 생기므로 «게임이 떴다»의 최소 증거다.
+   * `data-stage-phase`는 `GameStage`가 마운트돼야만 생기므로 «게임이 떴다»의 최소 증거다.
    */
-  const phase0 = await page.evaluate(() => document.querySelector("[data-phase]")?.getAttribute("data-phase") ?? null);
+  const phase0 = await page.evaluate(() => document.querySelector("[data-stage-phase]")?.getAttribute("data-stage-phase") ?? null);
   if (phase0 === null) {
-    throw new Error(`[${shot.slot}] 정착 ${SETTLE_GAME_MS}ms 뒤에도 게임이 없다(data-phase 없음). `
+    throw new Error(`[${shot.slot}] 정착 ${SETTLE_GAME_MS}ms 뒤에도 게임이 없다(data-stage-phase 없음). `
       + `dev 서버가 앱을 못 띄웠을 수 있다 — 이 폴더에 .env가 있는지, ${BASE}가 그 폴더를 서빙하는지 확인할 것.`);
   }
 
@@ -422,7 +436,7 @@ for (const shot of SHOTS) {
    * 🔴 **«게임하는 부분»에서 끊는다**(편집장 2026-08-30 "게임 끝나는 부분도 짤려 있던데 … 게임하는
    * 부분만"). 클리어되면 그 앞에서 잘라 낸다.
    *
-   * ⚠️ **`data-phase`가 바뀌는 시점은 이미 늦다.** 각 게임은 클리어를 감지하면 **자기 피날레를
+   * ⚠️ **`data-stage-phase`가 바뀌는 시점은 이미 늦다.** 각 게임은 클리어를 감지하면 **자기 피날레를
    *    먼저 틀고**(무지개·물보라·별빛) 그게 끝난 뒤에야 `onClear()`를 부른다 — 셸의 국면은 그때 바뀐다.
    *    지연 실측(각 게임 컴포넌트의 `setTimeout(() => onClear(), …)`):
    *      lure 1400 · catch·echo·sparkle·dodge 1600 · leaf 1700 · slide 1800 · **rhythm 2000**
@@ -433,7 +447,7 @@ for (const shot of SHOTS) {
    *   피날레 구간이고, 그건 **안 쓰고 버린다**. 값은 8엔진 최대(2000)라 어느 슬롯을 넣어도 덮인다.
    * ⚠️ 클리어가 **아예 없으면**(상한까지 계속 play) 줄을 그대로 흘려보낸다 — 자를 피날레가 없으니까.
    * ⚠️ **셔터 경계에서만 끊는다** — 조각이 덜 모인 채 끝나면 마지막 출력 프레임의 번짐이 다르다.
-   * ⚠️ 표식은 `data-phase`다(`GameStage`가 내놓는다). 화면 모양으로 잡지 말 것 —
+   * ⚠️ 표식은 `data-stage-phase`다(`GameStage`가 내놓는다). 화면 모양으로 잡지 말 것 —
    *    마감을 고칠 때마다 촬영이 조용히 깨진다.
    */
   const FINALE_FRAMES = Math.ceil(FINALE_TRIM_MS / STEP / SHUTTER) * SHUTTER;
@@ -445,9 +459,9 @@ for (const shot of SHOTS) {
     const at = n * STEP;                       // 이 프레임의 게임 시각 — 오차 0
     if (at - lastAct >= shot.everyMs) { await act(); lastAct = at; }   // 제스처는 게임 시각 기준
     const phase = await page.evaluate((ms) => window.__advance(ms)
-      .then(() => document.querySelector("[data-phase]")?.getAttribute("data-phase") ?? null), STEP);
+      .then(() => document.querySelector("[data-stage-phase]")?.getAttribute("data-stage-phase") ?? null), STEP);
     /** 표식이 사라지면 «계속 play»로 넘기지 않는다 — 위 사고가 정확히 그 fail-open으로 숨었다. */
-    if (phase === null) throw new Error(`[${shot.slot}] 촬영 중 게임이 사라졌다(data-phase 없음, 프레임 ${n})`);
+    if (phase === null) throw new Error(`[${shot.slot}] 촬영 중 게임이 사라졌다(data-stage-phase 없음, 프레임 ${n})`);
     if (phase !== "play" && n % SHUTTER === 0) { stoppedAt = n; break; }
     queue.push({ n, buf: await page.screenshot({ type: "jpeg", quality: 95 }) });
     if (queue.length > FINALE_FRAMES) flush(queue.shift());
