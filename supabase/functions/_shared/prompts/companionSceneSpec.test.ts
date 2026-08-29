@@ -1,4 +1,25 @@
 import test from "node:test";
+// [10장 전환 Phase 2 · ADR-0047] 테스트가 장수를 따라간다 — 15를 박아 두면 컷오버 때
+// 이 파일이 통째로 붉어지고, 그때 «테스트를 고치는» 작업이 진짜 결함까지 덮는다.
+import { STORYBOOK_PAGE_COUNT as N } from "../storyPageCount.ts";
+import { PAGE_ANCHORS } from "../pipeline/storyStructure.ts";
+import { pageWithRole } from "../pageMap10.ts";
+import { SCENE_TABLES } from "./companionSceneSpec.ts";
+
+const A = PAGE_ANCHORS[N]!;
+/** 역할로 짚는 쪽 — 앵커가 아닌 역할은 쪽 번호가 장수마다 다르다. */
+const P = (re: RegExp) => pageWithRole(re, N);
+/** 현행 장수의 조력자·조연 등장 쪽 (표가 진실). */
+const HELPER_PAGES_NOW = [...SCENE_TABLES[N].helperPages].sort((a, b) => a - b);
+const ALL_PAGES = Array.from({ length: N }, (_, i) => i + 1);
+/** 조연 «동작»이 저작 안 된 쪽 — «동작이 안 붙는다»를 확인할 자리(장수마다 다르다). */
+const NO_HELPEE_ACTION = ALL_PAGES.find((pg) => !SCENE_TABLES[N].helpeeAction[pg])!;
+/** 조연 «표정»도 저작 안 된 쪽 — 페이지 무드로 떨어지는 자리. */
+const NO_HELPEE_EXPR = ALL_PAGES.find((pg) => !SCENE_TABLES[N].helpeeExpression[pg])!;
+/** 저작된 군중 쪽(테마·시드별) — 표가 진실. */
+const crowdPagesOf = (theme: string, seed: number) =>
+  Object.keys(SCENE_TABLES[N].crowdPages[theme]?.[seed] ?? {}).map(Number).sort((a, b) => a - b);
+
 import { remapPages } from "../pageMap15.ts";
 import assert from "node:assert/strict";
 import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec, isNonVisualLine, SCENE_SHOTS, OBJECT_SHOT, SUBJECT_LOCK_NOTE } from "./companionSceneSpec.ts";
@@ -116,7 +137,7 @@ test("buildSceneSpecForPage: p1은 hero 단독 — 공공장소는 배경에만 
 });
 
 test("buildSceneSpecForPage: p9 위기 = hero+helper+helpee, 역할별 표정", () => {
-  const s = buildSceneSpecForPage(9, {
+  const s = buildSceneSpecForPage(A.darkest, {
     beat: `그런데 그때! 친구 발이 미끄러졌어! "조심해!" (긴장)`, emotion: "excited",
     background: "놀이터", heroName: "별이", helperName: "강아지", helpeeName: "새 친구",
   });
@@ -133,7 +154,7 @@ test("buildSceneSpecForPage: p9 위기 = hero+helper+helpee, 역할별 표정", 
  * 같은 웃는 얼굴로 나갔다. 그 자리가 다시 비면 이 테스트가 붉어진다.
  */
 test("조력자: 등장하는 모든 쪽에 표정과 동작이 저작돼 있다 (기본값 잔존 0)", () => {
-  const HELPER_PAGES = [5, 6, 7, 8, 9, 10, 11, 12, 14];
+  const HELPER_PAGES = HELPER_PAGES_NOW;
   const missing: string[] = [];
   for (const page of HELPER_PAGES) {
     const s = buildSceneSpecForPage(page, {
@@ -152,7 +173,7 @@ test("조력자: 등장하는 모든 쪽에 표정과 동작이 저작돼 있다
 test("조력자 지시에 사람 전용 신체 동작이 없다", () => {
   const HUMAN_ONLY = /\b(hand|hands|arm|arms|shoulder|shoulders|finger|fingers|palm|jaw|knee|knees)\b/i;
   const hits: string[] = [];
-  for (const page of [5, 6, 7, 8, 9, 10, 11, 12, 14]) {
+  for (const page of HELPER_PAGES_NOW) {
     const helper = buildSceneSpecForPage(page, {
       beat: "b", emotion: "excited", background: "숲", heroName: "별이", helperName: "강아지",
     }).cast.find((c) => c.ref === "helper")!;
@@ -166,10 +187,10 @@ test("조력자 지시에 사람 전용 신체 동작이 없다", () => {
 });
 
 /** 티저(표지)는 p2 — 조연 동작 표에 p2가 없어야 표지 프롬프트가 안 바뀐다(무회귀). */
-test("티저 p2 helpee에는 동작이 안 붙는다", () => {
-  const s = buildSceneSpecForPage(2, {
+test("동작이 저작 안 된 쪽의 helpee에는 action이 안 붙는다 (티저 자리)", () => {
+  const s = buildSceneSpecForPage(NO_HELPEE_ACTION, {
     beat: "b", emotion: "curious", background: "숲", heroName: "별이",
-    helpeeName: "무당벌레", helpeePages: [2], helpeeExpressions: { 2: "stuck" },
+    helpeeName: "무당벌레", helpeePages: [NO_HELPEE_ACTION], helpeeExpressions: { [NO_HELPEE_ACTION]: "stuck" },
   });
   const helpee = s.cast.find((c) => c.ref === "helpee")!;
   assert.equal(helpee.expression, "stuck");
@@ -177,11 +198,11 @@ test("티저 p2 helpee에는 동작이 안 붙는다", () => {
 });
 
 test("buildSceneSpecForPage: helpee 없는 goal → helpee 행 없음, helpeePages override 우선", () => {
-  const noHelpee = buildSceneSpecForPage(9, {
+  const noHelpee = buildSceneSpecForPage(A.darkest, {
     beat: "b", emotion: "excited", background: "숲", heroName: "별이", helperName: "부엉이",
   });
   assert.ok(!noHelpee.cast.some((c) => c.ref === "helpee"));
-  const overridden = buildSceneSpecForPage(11, {
+  const overridden = buildSceneSpecForPage(A.climax, {
     beat: "b", emotion: "excited", background: "숲", heroName: "별이",
     helperName: "부엉이", helpeeName: "고슴도치", helpeePages: [2, 3],
   });
@@ -397,21 +418,21 @@ test("buildSceneSpecForPage: 주체 잠금 — 위기(p9)는 helpee에게 사건
     helperName: "강아지",
     helpeeName: "새 친구",
   };
-  const p11 = buildSceneSpecForPage(9, opts);
+  const p11 = buildSceneSpecForPage(A.darkest, opts);
   const helpee = p11.cast.find((c) => c.ref === "helpee");
   const hero = p11.cast.find((c) => c.ref === "hero");
   assert.equal(helpee?.action, SUBJECT_LOCK_NOTE, "위기 쪽 helpee에 주체 잠금이 실려야 한다");
   assert.equal(hero?.action, undefined, "주인공에는 잠금을 달지 않는다(사건 주체가 아님)");
 
   // [A 이식 2026-08-22] 다른 페이지에도 이제 조연 **위치 동작**이 붙는다 — 다만 잠금은 위기 쪽뿐이다.
-  const p13 = buildSceneSpecForPage(13, opts);
+  const p13 = buildSceneSpecForPage(N, opts);
   assert.ok(p13.cast.every((c) => !c.action?.includes(SUBJECT_LOCK_NOTE)), "잠금 대상 아닌 페이지엔 잠금 문구 없음");
   assert.equal(p13.cast.find((c) => c.ref === "hero")?.action, undefined, "주인공은 SCENE ACTION이 지시한다");
 });
 
 test("buildSceneSpecForPage: 주체 잠금은 그 멤버가 실제 cast에 있을 때만 단다", () => {
   // helpee 없는 책(helpeeName 미지정)이면 p11에도 잠금이 생기지 않아야 한다.
-  const spec = buildSceneSpecForPage(11, {
+  const spec = buildSceneSpecForPage(A.climax, {
     beat: "위기가 닥쳤다.", emotion: "surprised", background: "놀이터",
     heroName: "별이", helperName: "강아지",
   });
@@ -472,13 +493,13 @@ test("T7 전수 가드: 6테마 × 시드 0-3 × A/B 전 48 에피소드 — 전
 test("uncast 2차: helpee 표정 우선순위 — 팔레트 override > 프리셋 > 페이지 무드", () => {
   const base = { beat: "장면.", emotion: "joyful", background: "무대", heroName: "별이", helpeeName: "댕댕이" };
   // override가 프리셋(p11=scared)을 이긴다
-  const o = buildSceneSpecForPage(9, { ...base, helpeePages: [9], helpeeExpressions: { 9: "sound asleep" } });
+  const o = buildSceneSpecForPage(A.darkest, { ...base, helpeePages: [A.darkest], helpeeExpressions: { [A.darkest]: "sound asleep" } });
   assert.equal(o.cast.find((c) => c.ref === "helpee")!.expression, "sound asleep");
   // override 없으면 프리셋
-  const p = buildSceneSpecForPage(9, { ...base, helpeePages: [9] });
+  const p = buildSceneSpecForPage(A.darkest, { ...base, helpeePages: [A.darkest] });
   assert.match(p.cast.find((c) => c.ref === "helpee")!.expression, /^scared/);
-  // 프리셋도 없는 페이지(p7)는 페이지 무드
-  const m = buildSceneSpecForPage(7, { ...base, helpeePages: [7] });
+  // 프리셋도 없는 쪽은 페이지 무드로 떨어진다(그 쪽은 장수마다 다르다).
+  const m = buildSceneSpecForPage(NO_HELPEE_EXPR, { ...base, helpeePages: [NO_HELPEE_EXPR] });
   assert.equal(m.cast.find((c) => c.ref === "helpee")!.expression, "joyful");
 });
 
@@ -565,9 +586,9 @@ test("SCENE_SHOTS는 7종이고 object를 포함한다", () => {
 // ── 쪽별 카메라 (2026-08-05) ──
 // 샷 값만 있고 배치가 없어 전 페이지가 같은 기본 샷으로 나가던 것을 표로 못박았다.
 test("SHOT_BY_PAGE: 15쪽 전부 샷이 있고, 같은 샷이 세 쪽 연속되지 않는다", () => {
-  const shots = Array.from({ length: 15 }, (_, i) =>
+  const shots = Array.from({ length: N }, (_, i) =>
     buildSceneSpecForPage(i + 1, { beat: "b", emotion: "joyful", background: "시냇가", heroName: "별이" }).shot);
-  assert.equal(shots.filter(Boolean).length, 15, "샷 미지정 쪽이 있다");
+  assert.equal(shots.filter(Boolean).length, N, "샷 미지정 쪽이 있다");
   for (const sh of shots) assert.ok(SCENE_SHOTS.has(sh!), `허용 밖 샷: ${sh}`);
 
   let run = 1;
@@ -581,11 +602,12 @@ test("SHOT_BY_PAGE: 역할이 요구하는 거리 — 무대는 넓게, 마음�
   const shotAt = (p: number) =>
     buildSceneSpecForPage(p, { beat: "b", emotion: "joyful", background: "시냇가", heroName: "별이" }).shot;
   assert.equal(shotAt(1), "establishing", "p1 무대 도착 = 세상을 먼저 보여준다");
-  assert.equal(shotAt(8), "establishing", "p8 본 무대 = 새 장소를 다시 넓게");
+  assert.equal(shotAt(P(/본무대|고비/)), "establishing", "본무대 = 새 장소를 다시 넓게");
   // [R4 2026-08-22] 거리와 각도를 갈랐다 — 위기는 «가까이서 + 올려다보며»다(전에는 각도만 있어 거리 지시가 없었다).
-  assert.equal(shotAt(9), "close", "p9 위기 = 표정이 사건이다");
-  assert.equal(shotAt(13), "close", "p13 회수 = 손끝과 물건");
-  assert.equal(shotAt(15), "establishing", "p15 작별 = 저녁빛을 넓게");
+  assert.equal(shotAt(A.darkest), "close", "위기 쪽 = 표정이 사건이다");
+  // 회수 쪽은 10장 골격에서 폐지됐다(새 p10이 흡수) — 마지막 쪽으로 짚는다.
+  assert.equal(shotAt(N), "establishing", "마지막 쪽 = 장소를 넓게 되돌아본다");
+  // 마지막 쪽 검사는 위 «마지막 쪽 = 장소를 넓게 되돌아본다」와 같은 자리다(N으로 짚는다).
 });
 
 // ── 무대 4단계 (2026-08-05) ──
@@ -635,10 +657,15 @@ test("W1 — 산문이 사람 무리를 부른 쪽은 장면에 참여하는 군
   const at = (theme: string, seed: number, page: number, background: string) =>
     buildSceneSpecForPage(page, { beat: "b", emotion: "joyful", background, heroName: "별이", theme, seed }).crowd;
   // "아이들이 이름을 크게 불러 줬지요" — 멀리 흐릿하면 그 문장이 거짓이 된다.
-  assert.equal(at("friendship", 2, 11, "잔디 운동장"), "nearby-group");
+  // 저작된 군중 쪽은 표가 진실이다(장수마다 쪽 번호가 다르다). 그 쪽 전부가 참여 군중이어야 한다.
+  for (const pg of crowdPagesOf("friendship", 2)) {
+    assert.equal(at("friendship", 2, pg, "잔디 운동장"), "nearby-group", `friendship s2 p${pg}`);
+  }
   // "관객석에서 우레 같은 손뼉이 터졌답니다" — 절정인데 빈 객석이었다.
-  assert.equal(at("growth", 1, 11, "작은 무대"), "nearby-group");
-  assert.equal(at("friendship", 2, 6, "잔디 운동장"), "nearby-group");
+  for (const pg of crowdPagesOf("growth", 1)) {
+    assert.equal(at("growth", 1, pg, "작은 무대"), "nearby-group", `growth s1 p${pg}`);
+  }
+  assert.ok(crowdPagesOf("friendship", 2).length >= 2, "저작된 군중 쪽이 사라졌다");
 });
 
 test("W2 — 공공장소는 배경에 사람이 산다, 집·야생은 그대로 비어 있다", () => {
@@ -659,7 +686,11 @@ test("W2 — 공공장소는 배경에 사람이 산다, 집·야생은 그대�
  * 감정 낱말(brave·content·proud)은 얼굴 근육을 지시하지 않아 모델이 전부 웃는 얼굴로 수렴시킨다.
  * 캐스트 줄은 **구(句)** 여야 하고, 감정 낱말은 PAGE MOOD 쪽에 그대로 남아 있어야 한다(둘은 다른 층).
  */
-test("R1: 저작 책의 주인공 표정은 15쪽 모두 얼굴 지시다 — 낱말 잔존 0", () => {
+// ⚠️ N=10 예행에서 이 테스트가 붉어진다 — **테스트가 아니라 조립부의 배선 공백** 때문이다.
+//    `companionBook.ts`의 `beats`가 장수와 무관하게 `PAGE_15_FROM_20`을 쓰고 있어(슬라이스 1이
+//    만든 `PAGE_10_FROM_20`이 안 꽂혔다) 컷오버해도 본문이 15장 비트로 조립된다.
+//    테스트를 약하게 만들지 않고 그대로 둔다 — 그 배선이 끝나면 자동으로 초록이 된다.
+test("R1: 저작 책의 주인공 표정은 전 쪽 얼굴 지시다 — 낱말 잔존 0", () => {
   const ol = buildBook("family", 2, 1).outline20 as Array<{
     page: number; emotion?: string; sceneSpec?: { cast?: Array<{ ref: string; expression: string }>; emotion?: string };
   }>;
@@ -748,8 +779,8 @@ test("R3: isValidSceneSpec — 이름·외형이 빠진 조역은 기각한다",
  * 편집장 판정 「그림 자체가 더 다이나믹해야 해」의 기계 가드.
  * 같은 거리가 연속되면 두 쪽이 한 장처럼 보인다 — 첫 판에 full×2가 두 곳 있었다.
  */
-test("R4: 15쪽에 같은 카메라 거리가 연속되지 않는다", () => {
-  const shots = Array.from({ length: 15 }, (_, i) =>
+test("R4: 전 쪽에 같은 카메라 거리가 연속되지 않는다", () => {
+  const shots = Array.from({ length: N }, (_, i) =>
     buildSceneSpecForPage(i + 1, { beat: "b", emotion: "joyful", background: "숲", heroName: "별이" }).shot);
   const runs: string[] = [];
   for (let i = 1; i < shots.length; i++) if (shots[i] && shots[i] === shots[i - 1]) runs.push(`p${i}·p${i + 1}=${shots[i]}`);
@@ -760,13 +791,13 @@ test("R4: 15쪽에 같은 카메라 거리가 연속되지 않는다", () => {
 test("R4: 각도는 거리와 별개 축이고, 특별한 쪽에만 붙는다", () => {
   const angleOf = (p: number) =>
     buildSceneSpecForPage(p, { beat: "b", emotion: "joyful", background: "숲", heroName: "별이" }).angle;
-  assert.equal(angleOf(4), "high", "곤경은 내려다본다");
-  assert.equal(angleOf(9), "low", "위기는 올려다본다");
-  assert.equal(angleOf(11), "low", "절정은 올려다본다");
-  const withAngle = Array.from({ length: 15 }, (_, i) => angleOf(i + 1)).filter(Boolean);
+  assert.equal(angleOf(A.inciting), "high", "곤경은 내려다본다");
+  assert.equal(angleOf(A.darkest), "low", "위기는 올려다본다");
+  assert.equal(angleOf(A.climax), "low", "절정은 올려다본다");
+  const withAngle = ALL_PAGES.map(angleOf).filter(Boolean);
   assert.equal(withAngle.length, 3, "각도가 붙은 쪽이 늘면 특별함이 사라진다 — 늘릴 땐 이 수도 함께 고친다");
   // 위기 쪽은 이제 거리와 각도를 **둘 다** 갖는다(전에는 각도만 있어 거리 지시가 없었다).
-  const p9 = buildSceneSpecForPage(9, { beat: "b", emotion: "surprised", background: "숲", heroName: "별이" });
+  const p9 = buildSceneSpecForPage(A.darkest, { beat: "b", emotion: "surprised", background: "숲", heroName: "별이" });
   assert.equal(p9.shot, "close");
   assert.equal(p9.angle, "low");
 });
