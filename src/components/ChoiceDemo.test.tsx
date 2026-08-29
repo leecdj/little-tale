@@ -33,8 +33,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** ChoiceDemo.tsx의 CYCLE_MS와 같은 값 — 거기서 바꾸면 여기도 깨져서 알게 된다. */
-const CYCLE_MS = 3600;
+/**
+ * ChoiceDemo.tsx의 CYCLE_MS와 같은 값 — 거기서 바꾸면 여기도 깨져서 알게 된다.
+ * [2026-08-30] 3600 → 4200. 늘어난 600ms는 전부 **결과 문장을 읽는 시간**이다
+ * (`PHASE_AT`은 안 건드렸다 — 움직이는 속도는 2026-08-01 편집장 결정 그대로).
+ */
+const CYCLE_MS = 4200;
 
 function questionEl(container: HTMLElement): HTMLElement {
   const el = container.querySelector<HTMLElement>('p[class*="bg-sky"]');
