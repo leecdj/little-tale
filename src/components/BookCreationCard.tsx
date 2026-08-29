@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { prefetchQ1GreetingVoice } from '@/lib/q1VoicePrefetch';
 import { Character, CharacterType, CharacterWorldType, worldMetaFromPreset } from '@/lib/bookTypes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,6 +76,16 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
 
   const handleGoToPersonality = () => {
     if (!canProceedToPersonality) return;
+    /**
+     * [Q1 무음 2026-08-29] **여기가 Q1 인사를 굽기 시작하는 자리다.**
+     *
+     * 이 시점에 아이 이름과 주인공 이름이 둘 다 확정되고, 인사의 접두부
+     * («안녕 OO! 나는 XX!»)는 테마·시드와 무관하므로 **테마를 고르기 전에** 구울 수 있다.
+     * 남은 시그니처·색·테마 선택(실측 10~30초)이 콜드 합성 6~7초를 통째로 덮는다.
+     * 종전엔 «이야기 시작»에서야 굽기 시작해 10~12초가 재생 대기 상한 8초를 넘겨
+     * **Q1만 무음**이었다(라이브 결함). 실패해도 종전과 같아질 뿐이라 하방이 닫혀 있다.
+     */
+    prefetchQ1GreetingVoice({ character: localCharacter as Character });
     setCreationStep('personality');
   };
 

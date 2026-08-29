@@ -45,7 +45,8 @@ test("[0042] 보류 훅은 편지 보류 다음·Q6 fetch 앞에 있다 — 게�
   // [2026-08-29] 한마디가 슬롯별로 갈리면서 상수 → `gameOfferTextFor(theme, seed)` 호출로 바뀌었다.
   //   시퀀서에 넘기는 것이 이 검사의 목적이므로 **무엇을** 넘기는지가 아니라 넘기는지를 본다.
   assert.match(hook, /const offerText = gameOfferTextFor\(storyTheme, variationSeed\)/, "슬롯별 한마디를 안 고른다 — 24슬롯이 다시 한 줄이 된다");
-  assert.match(hook, /setSayBubbles\(\[offerText\]\)/, "한마디를 시퀀서에 안 넘긴다 — 낭독도, choicesReady 게이트도 없어진다");
+  // [Q1 무음 2026-08-29] 세터가 `applySayBubbles`로 바뀌었다 — 버블과 **음성 take 경계**를 항상 같이 세팅한다.
+  assert.match(hook, /applySayBubbles\(\[offerText\]\)/, "한마디를 시퀀서에 안 넘긴다 — 낭독도, choicesReady 게이트도 없어진다");
   assert.match(hook.slice(hook.indexOf('block: "game-offer"')), /return;/, "보류 뒤 return이 없다 — Q6 fetch가 이어진다");
 });
 

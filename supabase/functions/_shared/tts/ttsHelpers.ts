@@ -144,6 +144,31 @@ export function questionAudioKey(
   return opts.nameBearing ? `${opts.storyId}/q-${textHash}.mp3` : questionCacheKey(textHash);
 }
 
+/**
+ * [Q1 무음] 턴을 «이름 든 앞머리 / 이름 없는 꼬리»로 가르는 지점을 돌려준다(0 = 가르지 않는다).
+ *
+ * 왜 필요한가: 이름이 든 턴은 전역 씨딩이 불가라 **매 세션 콜드**로 구워진다(스토리 스코프).
+ * Q1이 그 유일한 턴인데, 인사를 접두부(이름·테마무관)와 장소(테마종속·이름없음)로 가르면
+ * **꼬리가 씨딩 대상이 되고 앞머리는 테마를 고르기 전에 미리 구울 수 있다**
+ * (분할의 근거 = companionPalette의 GREETING_CHAT_PREFIX 주석).
+ *
+ * 판정 규칙은 `isNameBearingText`와 **같은 함수**를 쓴다 — 갈라지면 씨더가 씨딩한 꼬리를
+ * 런타임이 다른 경계로 조회해 캐시가 통째로 빗나간다(ADR-0041에서 실제로 터진 결함 클래스).
+ *
+ * 0을 돌려주는 경우(=가르지 않는다):
+ *  · 이름이 2자 미만이거나 버블이 1개 — 가를 것이 없다
+ *  · 앞머리가 0이거나 전부다 — 나눠도 한쪽이 빈다
+ *  · **꼬리에 이름이 남아 있다** — 꼬리가 씨딩 불가라 나눌 이득이 없고 이음매만 는다
+ */
+export function nameHeadCount(bubbles: readonly string[], childName?: string | null): number {
+  if (bubbles.length < 2) return 0;
+  let head = 0;
+  while (head < bubbles.length && isNameBearingText(bubbles[head], childName)) head++;
+  if (head === 0 || head === bubbles.length) return 0;
+  if (bubbles.slice(head).some((b) => isNameBearingText(b, childName))) return 0;
+  return head;
+}
+
 // ── 턴 원테이크 음성 (ADR-0041 · Gemini) ────────────────────────────────────
 /**
  * 챗 턴 음성의 캐시 버전. **q9와 별개 네임스페이스**다 — q9는 지우지 않는다(롤백 경로).

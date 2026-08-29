@@ -10,7 +10,7 @@ import {
   qFragOf,
   resultOf,
   greetingFor,
-  greetingChatFor,
+  greetingChatPartsFor,
   poolFor,
   explorePairFor,
   crisisIntroFor,
@@ -101,7 +101,17 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   const gi = state.goalId ? goalIndexFromId(state.goalId) ?? 0 : 0;
   const ep = episodeFor(theme, seed);            // [스토리 우선] 시드 = 한 편의 이야기
   const bi = epGoalIdx(theme, seed, state.goalId); // 에피소드 A/B 분기
-  const say: string[] = [q === 1 ? (greetingChatFor(theme, seed) ?? greetingFor(theme, seed)) : resultBubble(state)];
+  /**
+   * [Q1 무음] Q1 인사는 **버블 둘**로 나뉜다 — 접두부(이름 종속·테마 무관) / 장소(테마 종속·이름 무관).
+   * 가른 이유와 불변식은 `GREETING_CHAT_PREFIX` 주석. 그래서 **Q1만 버블이 4개**이고,
+   * 간결 계약 가드도 Q1을 Q10과 같은 예외로 둔다(companionAuthoredRun.test.ts).
+   * 저작이 접두부 형태를 벗어나면 통짜 1개로 떨어져 종전과 같아진다(버블이 사라지지 않는다).
+   */
+  const say: string[] = (() => {
+    if (q !== 1) return [resultBubble(state)];
+    const parts = greetingChatPartsFor(theme, seed);
+    return parts.length ? parts : [greetingFor(theme, seed)];
+  })();
   let questionBubble = "";
   let pair: [RenderedChoice, RenderedChoice];
 

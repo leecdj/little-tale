@@ -486,9 +486,17 @@ export const SAMPLE_NAMES = { childName: "민준", heroName: "별이" } as const
 /** 그 턴을 실제로 렌더해 슬롯별 최종 문장을 돌려준다. */
 export function renderedSlots(input: { q: number; theme: string; seed: number; state: State }): Partial<Record<SlotKind, string>> {
   const t = renderAuthoredTurn({ ...input, ...SAMPLE_NAMES, state: input.state });
+  /**
+   * [Q1 무음 2026-08-29] 챗은 Q1 인사를 «접두부 | 장소» **두 버블**로 내보낸다(음성 take 경계).
+   * 그러나 워크북의 **편집 단위는 여전히 통짜 `greetingsChat` 한 문장**이다 — 팔레트 데이터를
+   * 안 쪼갠 이유와 같다(슬롯 ref가 그 모양이다). 그래서 여기서 다시 붙여 맵과 1:1로 맞춘다.
+   * 안 붙이면 «맵이 가리킨 원문 == 렌더러 출력» 대조가 드리프트로 잡힌다.
+   * bubble3 슬롯을 새로 만들지 않는 이유: 전 턴·전 시트·EDITABLE_SLOTS가 통째로 따라온다.
+   */
+  const say = input.q === 1 && t.say.length >= 3 ? [`${t.say[0]} ${t.say[1]}`, ...t.say.slice(2)] : t.say;
   return {
-    bubble1: t.say[0],
-    bubble2: t.say[1],
+    bubble1: say[0],
+    bubble2: say[1],
     question: t.questionBubble,
     cardA: t.choices[0].display,
     cardB: t.choices[1].display,

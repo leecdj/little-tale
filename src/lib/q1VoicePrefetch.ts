@@ -36,6 +36,85 @@ export const TTS_SESSION_ID_KEY = "ttsSessionId";
  * 로드로 소멸하는 것이 오히려 맞다 — 새 문서 = 새 이야기 시작.
  */
 let prefetchInFlight = false;
+/** 인사 접두부 선굽기가 도는 중인가 — 연타·재진입 가드(위와 별개 축이라 따로 센다). */
+let greetingPrefetchInFlight = false;
+
+/**
+ * 세션 TTS 네임스페이스를 **한 번만** 만들고 이후엔 재사용한다.
+ *
+ * 🔴 새로 만들면 안 되는 이유: 인사 접두부는 아이가 **이름을 입력한 직후**에 굽고, 나머지는
+ *    «이야기 시작»에서 굽는다. 두 시점이 서로 다른 버킷을 만들면 먼저 구운 접두부를
+ *    재생이 못 찾아 **Q1이 다시 콜드**가 된다 — ADR-0041에서 실제로 터진 결함 클래스
+ *    («세션 도중에 값이 바뀌는 네임스페이스»)를 여기서 반복하지 않는다.
+ */
+export function ensureTtsSessionId(): string {
+  try {
+    const existing = sessionStorage.getItem(TTS_SESSION_ID_KEY);
+    if (existing) return existing;
+  } catch { /* 프라이빗 모드 — 아래로 */ }
+  const id = `q1pre-${crypto.randomUUID()}`;
+  try {
+    sessionStorage.setItem(TTS_SESSION_ID_KEY, id);
+  } catch { /* 캐시 워밍만 못 받고 동작은 정상(각자 합성) */ }
+  return id;
+}
+
+/**
+ * [Q1 무음] 아이가 **이름 두 개를 입력한 직후** Q1 인사의 «접두부»만 미리 굽는다.
+ *
+ * 왜 여기인가: 접두부(«안녕 OO! 나는 XX!»)는 6테마×4시드 24개가 전부 동일해 **테마를 몰라도**
+ * 확정된다(불변식은 companionPalette의 GREETING_CHAT_PREFIX + 가드 테스트). 그래서 아이가
+ * 시그니처·색·테마를 고르는 10~30초를 통째로 굽는 시간으로 쓸 수 있다 —
+ * 종전엔 «이야기 시작»에서야 굽기 시작해 콜도 10~12초가 대기 상한 8초를 넘겼다(= Q1만 무음).
+ * **테마를 바꿔도 무관하다** — 접두부는 테마를 안 쓴다.
+ *
+ * 텍스트를 클라가 만들지 않는 이유: 인사에는 받침 조사(«토토야/별이야»)가 붙는다. 여기서
+ * 흉내 내면 서버 렌더와 한 글자만 갈려도 해시가 어긋나 **워밍이 통째로 무효**가 된다.
+ * 그래서 아무 테마로나 story-questions를 불러 **서버가 만든 접두부 그대로**(sayBubbles를
+ * 서버가 준 turnSplit으로 자른 것) 굽는다.
+ */
+export function prefetchQ1GreetingVoice(args: { character: Character | null }): void {
+  const { character } = args;
+  if (!isCompanionChatEnabled() || !isChatTurnTtsEnabled()) return;
+  if (!character?.authorName?.trim() || !character?.name?.trim()) return;
+  if (greetingPrefetchInFlight) return;
+  const base = import.meta.env.VITE_SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (!base || !key) return;
+
+  const bucketId = ensureTtsSessionId();
+  greetingPrefetchInFlight = true;
+  void (async () => {
+    try {
+      const headers = await buildEdgeHeaders();
+      const res = await fetch(`${base}/functions/v1/story-questions`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          previousAnswers: [],
+          currentQuestionNumber: 1,
+          totalQuestions: 10,
+          character,
+          // 접두부는 테마·시드와 무관하다(가드 테스트가 강제) — 자리를 채우는 값일 뿐이다.
+          storyTheme: "adventure",
+          storyLevel: "sprout",
+          childName: character.authorName ?? undefined,
+          variationSeed: 0,
+        }),
+      });
+      if (!res.ok) return;
+      const d = (await res.json()) as { sayBubbles?: unknown; turnSplit?: unknown };
+      const bubbles = Array.isArray(d?.sayBubbles)
+        ? d.sayBubbles.filter((b): b is string => typeof b === "string" && b.trim().length > 0)
+        : [];
+      const split = typeof d?.turnSplit === "number" ? d.turnSplit : 0;
+      // 경계가 없으면 굽지 않는다 — 통짜 턴을 여기서 구우면 테마가 달라질 때 통째로 헛돈다.
+      if (split <= 0 || split >= bubbles.length) return;
+      await requestTurnAudio(bucketId, bubbles.slice(0, split), { childName: character.authorName ?? undefined });
+    } catch { /* 선굽기는 보너스 — 실패해도 본 흐름이 스스로 합성한다 */ }
+    finally { greetingPrefetchInFlight = false; }
+  })();
+}
 
 export function prefetchQ1Voice(args: {
   character: Character | null;
@@ -67,12 +146,7 @@ export function prefetchQ1Voice(args: {
   // 이유: 이름이 든 문장은 이제 `{storyId}/q-{hash}.mp3`로 스코프되므로, 프리페치가 쓴 경로와
   // 실 재생이 조회하는 경로가 다르면 **캐시 워밍이 통째로 무효**가 된다(합성 2배 + 즉시재생 소실 +
   // 회수 불가능한 고아 오디오). 예전엔 질문 키가 전역 q9/라 두 값이 달라도 우연히 수렴했다.
-  const bucketId = `q1pre-${crypto.randomUUID()}`;
-  try {
-    sessionStorage.setItem(TTS_SESSION_ID_KEY, bucketId);
-  } catch {
-    // 프라이빗 모드 등 — 캐시 워밍만 못 받고 동작은 정상(각자 합성).
-  }
+  const bucketId = ensureTtsSessionId();
 
   prefetchInFlight = true;
   void (async () => {
@@ -93,7 +167,7 @@ export function prefetchQ1Voice(args: {
         }),
       });
       if (!res.ok) return;
-      const d = (await res.json()) as { sayBubbles?: unknown };
+      const d = (await res.json()) as { sayBubbles?: unknown; turnSplit?: unknown };
       const bubbles = Array.isArray(d?.sayBubbles)
         ? d.sayBubbles.filter((b): b is string => typeof b === "string" && b.trim().length > 0)
         : [];
@@ -116,8 +190,17 @@ export function prefetchQ1Voice(args: {
        * 대기 상한 8000ms 분기를 탄다. raw fetch로는 그 신호가 안 보인다(같은 검수 지적).
        */
       if (isChatTurnTtsEnabled()) {
-        if (bubbles.length > 0) {
-          await requestTurnAudio(bucketId, bubbles, { childName: character?.authorName ?? undefined });
+        /**
+         * [Q1 무음] 재생이 요청할 **구간 그대로** 굽는다. 통짜로 구우면 재생이 조회하는 키와
+         * 어긋나 워밍이 통째로 무효가 된다(서버가 내려준 turnSplit이 유일한 경계 — runTurn 주석).
+         * 접두부는 이름 입력 직후 이미 구워져 있어 보통 즉시 히트하고, 꼬리는 씨딩본을 맞힌다.
+         */
+        const split = typeof d?.turnSplit === "number" ? d.turnSplit : 0;
+        const segments = split > 0 && split < bubbles.length
+          ? [bubbles.slice(0, split), bubbles.slice(split)]
+          : [bubbles];
+        for (const seg of segments) {
+          if (seg.length) await requestTurnAudio(bucketId, seg, { childName: character?.authorName ?? undefined });
         }
         return; // 턴 모드에선 버블별 워밍이 죽은 경로다 — 두 번 굽지 않는다
       }

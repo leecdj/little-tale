@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { handleCors } from "../_shared/cors.ts";
 import { pingResponse } from "../_shared/pingProbe.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
+import { nameHeadCount } from "../_shared/tts/ttsHelpers.ts";
 import { getChatPhase, DEFAULT_GUIDED_QUESTION_COUNT } from "../_shared/types.ts";
 import {
   buildQuestionSystemPrompt,
@@ -262,11 +263,22 @@ serve(async (req) => {
         )
         : [];
 
+      /**
+       * [Q1 무음] 이 턴의 음성을 «앞머리 / 꼬리» 두 take으로 가를 지점(없으면 필드 자체를 안 싣는다).
+       *
+       * 서버가 판정해 내려보내는 이유: 같은 경계를 씨더와 프런트가 **각자 유도하면 갈린다** —
+       * 씨더가 구워 둔 꼬리를 프런트가 다른 경계로 조회해 캐시가 통째로 빗나가는 결함 클래스다
+       * (ADR-0041에서 실제로 터졌다). 판정은 `nameHeadCount` 한 곳에서만 나온다.
+       * 프런트가 이 필드를 모르면 종전대로 통짜 한 take으로 재생한다(하위 호환).
+       */
+      const turnSplit = nameHeadCount(sayBubbles, childName);
+
       return successResponse({
         ...mapped,
         ...(cast ? { cast } : {}),
         ...(coverHelpee ? { coverHelpee } : {}),
         ...(prewarmTurns.length ? { prewarmTurns } : {}),
+        ...(turnSplit ? { turnSplit } : {}),
       });
     }
 
