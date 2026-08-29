@@ -93,11 +93,13 @@ ORDER BY
 ## ② 오늘 돈이 얼마나 나갔나
 
 ```sql
--- 이미지 생성 장수 × 58원. 이미지가 전체 비용의 85%라 이게 사실상 전부입니다.
+-- 이미지 생성 장수 × 50원. 이미지가 전체 비용의 85%라 이게 사실상 전부입니다.
+-- (2026-08-30 모델 교체로 58→50원. gemini-3.1-flash-lite-image $0.0336/장 기준,
+--  옛 58원과 같은 «실사 방식»(부대 토큰 포함)으로 환산한 값입니다.)
 SELECT
   count AS 오늘_그림장수,
-  count * 58 AS 오늘_대략비용_원,
-  ROUND(count * 58 * 30 / 10000.0) AS 이_속도면_월_만원,
+  count * 50 AS 오늘_대략비용_원,
+  ROUND(count * 50 * 30 / 10000.0) AS 이_속도면_월_만원,
   ROUND(count * 100.0 / 3000, 1) AS 서버한도_소진율_퍼센트
 FROM tts_usage
 WHERE bucket = 'global:img:' || TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD');
@@ -170,7 +172,7 @@ generate-images → 429 RATE_LIMITED
 <details>
 <summary>그래도 하드 캡이 필요해지면 (대기열 도입 후)</summary>
 
-Supabase → Edge Functions → Secrets에 `IMG_RL_GLOBAL_DAILY_MAX`를 넣으면 그날부터 적용됩니다(재배포 불필요). 값 = `월예산 ÷ 30일 ÷ 58원` — 100만원이면 `574`, 200만원이면 `1149`.
+Supabase → Edge Functions → Secrets에 `IMG_RL_GLOBAL_DAILY_MAX`를 넣으면 그날부터 적용됩니다(재배포 불필요). 값 = `월예산 ÷ 30일 ÷ 50원` — 100만원이면 `666`, 200만원이면 `1333`.
 
 ⚠️ **대기열(`SCL-P0-002`)이 생긴 뒤에만** 하세요. 그전엔 429가 곧 이탈입니다.
 </details>

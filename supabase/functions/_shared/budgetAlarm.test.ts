@@ -33,11 +33,12 @@ test("한도 3000: 정확히 70·90·100% 지점에서만 울린다", () => {
 });
 
 test("예산 상향(월 100→200만원)에도 비례해 움직인다", () => {
-  // 월 100만원 = 일 33,333원 ÷ 58원 ≈ 574장 · 월 200만원 ≈ 1,149장
-  assert.deepEqual(alarmsAt(401, 574), [70], "574의 70% = 401(floor)");
-  assert.deepEqual(alarmsAt(574, 574), [100]);
-  assert.deepEqual(alarmsAt(804, 1149), [70], "1149의 70% = 804(floor)");
-  assert.deepEqual(alarmsAt(1149, 1149), [100]);
+  // 월 100만원 = 일 33,333원 ÷ 50원 ≈ 666장 · 월 200만원 ≈ 1,333장
+  // (장당 50원 = 2026-08-30 모델 교체 후. 이 숫자는 docs/DASHBOARD.md의 한도 안내와 같이 움직인다.)
+  assert.deepEqual(alarmsAt(466, 666), [70], "666의 70% = 466(floor)");
+  assert.deepEqual(alarmsAt(666, 666), [100]);
+  assert.deepEqual(alarmsAt(933, 1333), [70], "1333의 70% = 933(floor)");
+  assert.deepEqual(alarmsAt(1333, 1333), [100]);
 });
 
 test("비정상 입력은 조용히 무시한다 (경보가 본 흐름을 죽이지 않는다)", () => {

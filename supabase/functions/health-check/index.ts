@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { handleCors } from "../_shared/cors.ts";
 import { corsHeaders } from "../_shared/constants.ts";
 import { fetchWithTimeout } from "../_shared/fetchWithTimeout.ts";
-import { getImageModelUrl, FALLBACK_MODEL } from "../_shared/imageModels.ts";
+import { getImageModelUrl, PAGE_MODEL_PRIMARY } from "../_shared/imageModels.ts";
 import { GEMINI_SAFETY_SETTINGS } from "../_shared/geminiSafety.ts";
 
 // 임계 분리 — OpenAI 텍스트는 빠르고, Gemini 이미지는 정상도 최대 ~45s(generate-images 한도).
@@ -39,7 +39,12 @@ async function checkOpenAI(key: string): Promise<Probe> {
 async function checkGemini(key: string): Promise<Probe> {
   const t = Date.now();
   try {
-    const r = await fetchWithTimeout(getImageModelUrl(FALLBACK_MODEL), {
+    // 🔴 **실제 트래픽을 받는 모델을 찌른다** — PRIMARY다.
+    //    2026-08-30 이전에는 PRIMARY와 FALLBACK이 같은 값이라 어느 쪽을 넣든 같았고,
+    //    그래서 `FALLBACK_MODEL`로 쓰여 있었다. 모델이 갈린 지금 그대로 두면
+    //    **서빙 모델이 죽어도 ok가 나오고, 안 쓰는 폴백이 죽으면 degraded 오탐**이 난다.
+    //    (프로브는 실제 이미지를 1장 굽는다 = 과금. 그래서 둘 다 찌르지 않고 PRIMARY만 본다.)
+    const r = await fetchWithTimeout(getImageModelUrl(PAGE_MODEL_PRIMARY), {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       timeoutMs: GEMINI_TIMEOUT_MS,
