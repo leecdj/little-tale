@@ -55,10 +55,17 @@ test("변별력: 모든 턴 카드쌍의 선두 이모지 비중복 (이모지 �
   }
 });
 
-test("변주: 시드가 다르면 Q1 인사·탐색 명사쌍이 달라진다 (magic 저작 로테이션)", () => {
+test("변주: 시드가 다르면 Q1 장소·탐색 명사쌍이 달라진다 (magic 저작 로테이션)", () => {
   const s0 = playThrough("magic", 0, 0);
   const s1 = playThrough("magic", 1, 0);
-  assert.notEqual(s0[0].say[0], s1[0].say[0]);
+  /**
+   * [Q1 무음] 시드 변주는 say[0]이 아니라 **say[1](장소)** 에 있다 — say[0]은 24개 공통 접두부다.
+   * 그게 의도다: 접두부가 테마·시드와 무관해야 아이가 테마를 고르기 전에 미리 구울 수 있다
+   * (근거 = GREETING_CHAT_PREFIX 주석). 그래서 여기서 **둘 다** 본다 —
+   * 접두부는 «같아야» 하고 장소는 «달라야» 한다. 한쪽만 보면 분할이 뒤집혀도 통과한다.
+   */
+  assert.equal(s0[0].say[0], s1[0].say[0], "접두부는 시드와 무관해야 한다 — 달라지면 선굽기가 죽는다");
+  assert.notEqual(s0[0].say[1], s1[0].say[1], "장소는 시드마다 달라야 한다 — 변주가 사라졌다");
   assert.notEqual(s0[1].choices[0].display, s1[1].choices[0].display);
 });
 
@@ -69,7 +76,11 @@ test("간결 계약: 턴당 버블 ≤3 (Q10 ≤4) — 조립 = say + 질문 통
     for (const [i, t] of playThrough(theme, seed, pick).entries()) {
       const q = i + 1;
       const bubbles = t.say.length + 1; // + questionBubble (index.ts 조립과 동일 산식)
-      const max = q === 10 ? 4 : 3; // Q10 작별(신호+되짚기+훅)만 예외 — 사용자 확정
+      // Q10 작별(신호+되짚기+훅)과 **Q1 인사**만 예외 — 둘 다 사용자 확정.
+      //   Q1: 인사가 «접두부(이름·테마무관) + 장소(테마종속·이름없음)» 두 버블로 갈렸다.
+      //   문장을 새로 쓴 게 아니라 원래 한 버블 안에 있던 두 문장을 나눈 것이라 총량은 그대로다
+      //   (분할 이유 = GREETING_CHAT_PREFIX 주석: Q1 무음의 구조적 원인이 이 결합이었다).
+      const max = q === 1 || q === 10 ? 4 : 3;
       assert.ok(bubbles <= max, `${theme}/s${seed}/${pick} q${q} 버블 ${bubbles}개 > ${max}`);
     }
   }

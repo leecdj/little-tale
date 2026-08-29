@@ -5146,6 +5146,35 @@ export function greetingChatFor(theme: string, seed: number): string | undefined
   return p.greetingsChat?.[s];
 }
 
+/**
+ * [Q1 무음] 챗 인사의 **테마 무관 접두부**.
+ *
+ * 6테마 × 4시드 24개 `greetingsChat`가 전부 이 접두부로 시작한다(companionPalette.test.ts가 강제).
+ * 뒤따르는 «여긴 ○○이야.»만 테마·시드에 종속되고 **거기엔 변수가 0개**다. 이 경계가 해법이다:
+ *  · 접두부 = 두 이름만 필요 → 아이가 **테마를 고르기 전에**(생성 스텝1) 미리 구울 수 있다
+ *  · 장소 문장 = 이름이 없다 → **전역 씨딩** 대상이 되어 재생이 즉시 히트한다
+ * 종전엔 둘이 한 문장으로 붙어 있어 «이름 종속 + 테마 종속»이 겹쳤고, 그래서 Q1만 씨딩에서
+ * 통째로 빠져 매 세션 콜드 10~12초(대기 상한 8초 초과 = 무음)를 물었다.
+ *
+ * ⚠️ **팔레트 데이터는 통짜 문장 그대로 둔다.** 워크북 왕복 슬롯이 `greetingsChat[i]` 한 문장
+ *    모양이라(scripts/workbook_map.ts), 필드를 쪼개면 워크북·오버라이드·시트가 전부 따라온다.
+ *    분할은 **렌더 시점 파생**이고, 원본은 여기 한 곳이다.
+ */
+export const GREETING_CHAT_PREFIX = "안녕 {이름}! 나는 {주인공:이야}!";
+
+/**
+ * 챗 인사를 `[접두부, 장소]` 두 조각으로 가른다 (토큰 치환 **전**의 템플릿 기준).
+ * 접두부로 시작하지 않거나 장소가 비면 통짜 1개로 돌려준다 — 저작이 형태를 벗어나도
+ * 버블이 사라지지 않게 하는 폴백이다(가드 테스트가 정상 경로를 따로 잠근다).
+ */
+export function greetingChatPartsFor(theme: string, seed: number): string[] {
+  const full = greetingChatFor(theme, seed);
+  if (!full) return [];
+  if (!full.startsWith(GREETING_CHAT_PREFIX)) return [full];
+  const place = full.slice(GREETING_CHAT_PREFIX.length).trim();
+  return place ? [GREETING_CHAT_PREFIX, place] : [full];
+}
+
 /** Tier2 행동 풀 — 저작 풀 ?? GENERIC 스탬프. */
 export function poolFor(theme: string, kind: PoolKind): AuthoredOption[] {
   const authored = paletteV2For(theme)[POOL_FIELD[kind]] as AuthoredOption[] | undefined;

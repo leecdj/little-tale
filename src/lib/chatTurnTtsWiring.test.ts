@@ -140,3 +140,55 @@ test("⑦ 한 줄 낭독도 플래그 뒤에서 턴 경로를 탄다", () => {
   // 플래그 OFF 경로(Typecast)는 그대로 남아 있어야 한다 — 되돌리기가 플래그 한 칸이려면
   assert.match(qAudio, /kind: "question"/, "OFF 경로가 사라지면 되돌릴 수 없다");
 });
+
+/**
+ * [Q1 무음 2026-08-29] take 경계는 **서버가 정하고 클라는 받기만 한다.**
+ *
+ * 왜 이 계약이 중요한가: Q1은 이름이 들어 씨딩이 불가한 유일한 턴이었고, 그래서 매 세션
+ * 콜드 10~12초가 대기 상한 8초를 넘겨 **첫 화면이 통째로 무음**이었다. 인사를
+ * «접두부(이름·테마무관) | 장소·초대·질문(씨딩됨)»으로 가르면 풀리는데, 그 경계를
+ * 씨더·서버·프런트가 **각자 세면 갈린다** — 씨더가 구워 둔 꼬리를 프런트가 다른 경계로
+ * 조회해 캐시가 통째로 빗나간다(ADR-0041에서 실제로 터진 결함 클래스, 그때도 조용했다).
+ * 그래서 유도는 `nameHeadCount` 한 곳이고, 프런트는 `turnSplit`을 **그대로 실어 나른다.**
+ */
+test("⑧ take 경계는 서버가 준 turnSplit뿐 — 클라가 이름으로 다시 세지 않는다", () => {
+  assert.match(hook, /runTurn\(bubbles, seq, splitAt\)/, "playBubbles가 경계를 runTurn에 안 넘긴다");
+  assert.match(
+    hook,
+    /const cuts = splitAt > 0 && splitAt < bubbles\.length/,
+    "구간을 splitAt에서 유도하지 않는다 — 경계가 클라에서 다시 계산되면 씨딩분과 갈린다",
+  );
+  // 🔴 클라는 이름으로 경계를 **추론하지 않는다**. 하면 서버 규칙과 조용히 갈린다.
+  assert.ok(
+    !/nameHeadCount|childName\s*\)\s*\?\s*1/.test(hook),
+    "훅이 이름으로 경계를 스스로 세고 있다 — 원본이 둘이 된다",
+  );
+  // 버블과 경계는 **한 몸**으로 세팅된다(따로 두면 앞 턴 경계가 남아 엉뚱한 자리에서 갈린다).
+  // 원시 세터는 `applySayBubbles` 안에서 **딱 한 번**만 불린다 — 다른 곳에서 부르면
+  // 그 경로만 경계 없이 재생돼 조용히 통짜로 돌아간다.
+  const setters = studio.match(/\bsetSayBubbles\(/g) ?? [];
+  assert.equal(setters.length, 1, "원시 세터를 여러 곳에서 부른다 — applySayBubbles 하나로 모아야 한다");
+  const apply = studio.slice(studio.indexOf("const applySayBubbles"));
+  assert.ok(
+    apply.indexOf("setSayBubbles(") > 0 && apply.indexOf("setSayBubbles(") < 300,
+    "유일한 세터 호출이 applySayBubbles 안에 있지 않다",
+  );
+  assert.match(
+    studio,
+    /playBubbles\(sayBubbles, sayBubblesSplitRef\.current\)/,
+    "재생에 경계를 안 넘긴다 — Q1이 통짜 한 take으로 돌아가 다시 무음이 된다",
+  );
+});
+
+/**
+ * [Q1 무음] 선굽기 두 시점이 **같은 네임스페이스**를 쓴다.
+ * 접두부는 이름 확정 직후(BookCreationCard), 나머지는 «이야기 시작»에서 굽는다 —
+ * 버킷이 갈리면 먼저 구운 접두부를 재생이 못 찾아 Q1이 다시 콜드가 된다.
+ */
+test("⑨ 인사 접두부 선굽기가 이름 확정 시점에 걸려 있다", () => {
+  const card = codeOnly(readFileSync(join(srcDir, "components/BookCreationCard.tsx"), "utf8"));
+  const goAt = card.indexOf("const handleGoToPersonality");
+  assert.ok(goAt > 0, "이름 → 시그니처 전환 핸들러를 찾지 못했다");
+  const seg = card.slice(goAt, goAt + 900);
+  assert.match(seg, /prefetchQ1GreetingVoice\(/, "이름 확정 직후에 접두부를 굽지 않는다 — 리드타임이 사라진다");
+});

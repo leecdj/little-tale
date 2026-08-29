@@ -22,7 +22,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from "
 import { execFileSync } from "node:child_process";
 import { renderAuthoredTurn } from "../supabase/functions/_shared/prompts/companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/prompts/companionGameState.ts";
-import { hashTextForCache, turnCacheKeyBase } from "../supabase/functions/_shared/tts/ttsHelpers.ts";
+import { hashTextForCache, nameHeadCount, turnCacheKeyBase } from "../supabase/functions/_shared/tts/ttsHelpers.ts";
 import { CHAT_TURN_VOICE, synthesizeTurn, turnScript } from "../supabase/functions/_shared/tts/geminiTurnTts.ts";
 import { offsetsFromWords, parseSilences, snapToSilence, type Silence } from "../supabase/functions/_shared/tts/turnAlign.ts";
 import { stripLeadingEmoji } from "../src/lib/choiceCardArt.ts";
@@ -54,6 +54,8 @@ type TurnItem = { bubbles: string[]; script: string };
 const turns = new Map<string, TurnItem>(); // script → item (중복 제거)
 const labels = new Map<string, TurnItem>(); // 카드 라벨(버블 1개짜리 턴)
 let nameBoundTurns = 0;
+/** 이름 종속이지만 **꼬리는 이름이 없어** 씨딩한 턴 수 (Q1 인사 분할이 만든 경로). */
+let nameBoundTails = 0;
 
 for (const theme of THEMES) {
   for (const seed of SEEDS) {
@@ -72,7 +74,27 @@ for (const theme of THEMES) {
         const bubblesB = [...tB.say, tB.questionBubble].map((t) => t.trim()).filter(Boolean);
         const scriptA = turnScript(bubblesA);
         // 두 이름 쌍의 스크립트가 다르면 그 턴은 이름에 종속 → 전역 캐시 금지(런타임 스토리 스코프).
-        if (scriptA !== turnScript(bubblesB)) nameBoundTurns++;
+        if (scriptA !== turnScript(bubblesB)) {
+          /**
+           * [Q1 무음] 이름 종속 턴이라도 **이름 없는 꼬리는 씨딩한다.**
+           *
+           * Q1 인사가 «접두부(이름) | 장소·초대·질문(이름 없음)»으로 갈리면서 생긴 경로다.
+           * 꼬리를 구워 두면 런타임은 앞머리 한 조각(2.5초)만 콜드로 물고, 그것도 아이가
+           * 테마를 고르기 전에 미리 굽는다 — 종전엔 턴 전체 13초를 매 세션 콜드로 물었다.
+           *
+           * 🔴 경계는 `nameHeadCount` **한 곳**에서만 나온다. 여기서 따로 세면 런타임이
+           *    다른 경계로 조회해 씨딩분이 통째로 빗나간다(ADR-0041 결함 클래스).
+           */
+          const cut = nameHeadCount(bubblesA, NAMES_A.childName);
+          const tailA = cut ? bubblesA.slice(cut) : [];
+          const tailScript = tailA.length ? turnScript(tailA) : "";
+          if (tailScript && tailScript === turnScript(bubblesB.slice(cut))) {
+            if (!turns.has(tailScript)) turns.set(tailScript, { bubbles: tailA, script: tailScript });
+            nameBoundTails++;
+          } else {
+            nameBoundTurns++;
+          }
+        }
         else if (!turns.has(scriptA)) turns.set(scriptA, { bubbles: bubblesA, script: scriptA });
         // 카드 라벨 — 문맥 없이 한 줄씩. 두 이름 쌍의 렌더가 같은 것만(이름 든 라벨은 유저별).
         for (let ci = 0; ci < tA.choices.length; ci++) {
@@ -106,6 +128,7 @@ const items = [...turns.values(), ...labels.values()];
 const chars = items.reduce((s, it) => s + it.script.length, 0);
 console.log(`턴 원테이크 코퍼스 — 이름 무관 ${turns.size}턴 + 카드 라벨 ${labels.size}건 = ${items.length}건 · ${chars.toLocaleString()}자`);
 console.log(`  (이름 종속 ${nameBoundTurns}턴은 씨딩 대상이 아니다 — 런타임에 스토리 스코프로 굽는다)`);
+console.log(`  (그중 ${nameBoundTails}턴은 **이름 없는 꼬리**를 씨딩했다 — 런타임 콜드는 앞머리 한 조각뿐)`);
 if (!RUN && !OUT_DIR) {
   console.log("\n[dry] --out <dir> 로 로컬 검증, --run 으로 실제 씨딩. 샘플 3턴:");
   for (const it of items.slice(0, 3)) console.log("  ─ " + it.script.replace(/\n/g, " ⏎ ").slice(0, 90));

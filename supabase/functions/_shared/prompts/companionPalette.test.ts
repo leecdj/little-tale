@@ -272,6 +272,40 @@ test("optionById — 신규 풀 id 조회", async () => {
   assert.equal(byId("nope.play.9"), undefined);
 });
 
+/**
+ * 🔴 [Q1 무음] **챗 인사 24개는 전부 같은 접두부로 시작한다.**
+ *
+ * 이 불변식이 Q1 선굽기의 토대다: 접두부는 두 이름만 필요해 아이가 **테마를 고르기 전에**
+ * 구울 수 있고, 뒤따르는 장소 문장은 이름이 없어 전역 씨딩된다. 접두부가 한 개라도
+ * 어긋나면 그 테마·시드는 통짜 폴백으로 떨어져 **매 세션 콜드 10~12초 = 무음**으로 돌아간다
+ * (2026-08-29 라이브 결함이 정확히 그 상태였다).
+ *
+ * 실패가 **조용한** 종류라 가드가 필요하다 — 타입도 안 깨지고 렌더도 성공하며,
+ * 오직 «첫 소리가 안 난다»로만 드러난다. 저작이 인사를 손볼 때 여기서 걸린다.
+ */
+test("[Q1 무음] 챗 인사 24개가 전부 같은 접두부로 시작한다 — 선굽기의 토대", async () => {
+  const { PALETTES_V2, GREETING_CHAT_PREFIX, greetingChatPartsFor } = await import("./companionPalette.ts");
+  let n = 0;
+  for (const [theme, p] of Object.entries(PALETTES_V2)) {
+    const arr = (p as { greetingsChat?: string[] }).greetingsChat ?? [];
+    assert.equal(arr.length, 4, `${theme} greetingsChat 4개`);
+    arr.forEach((g, seed) => {
+      n++;
+      assert.ok(
+        g.startsWith(GREETING_CHAT_PREFIX),
+        `${theme}/s${seed} 인사가 접두부로 시작하지 않는다 → 통짜 폴백 = Q1 무음 복귀\n  «${g}»`,
+      );
+      const parts = greetingChatPartsFor(theme, seed);
+      assert.equal(parts.length, 2, `${theme}/s${seed} 접두부/장소 분할 실패`);
+      assert.ok(!parts[1].includes("{"), `${theme}/s${seed} 장소 문장에 토큰이 있다 — 씨딩 불가가 된다: ${parts[1]}`);
+      // 🔴 다시 붙이면 **원문과 글자 단위로 같아야** 한다 — 워크북(scripts/workbook_map.ts)이
+      //    통짜를 편집 단위로 쓰므로, 공백 하나만 어긋나도 «맵 드리프트»로 CI가 멎는다.
+      assert.equal(parts.join(" "), g, `${theme}/s${seed} 접두부+장소를 다시 붙여도 원문이 아니다`);
+    });
+  }
+  assert.equal(n, 24, "6테마 × 4시드");
+});
+
 test("저작 테마 — 저작 완전성 루브릭", () => {
   for (const theme of ["magic", "family", "adventure", "friendship", "growth", "nature"]) {
   const p = paletteV2For(theme);

@@ -10,6 +10,7 @@ import {
   questionAudioKey,
   turnCacheKeyBase,
   turnAudioKeyBase,
+  nameHeadCount,
 } from "./ttsHelpers.ts";
 
 test("ttsCacheKey: 페이지 (교체 이력 없는 페르소나)", () => {
@@ -165,4 +166,29 @@ test("턴 캐시 키: 이름이 들면 스토리 스코프 — 전역은 members
 
 test("턴 네임스페이스는 q9와 겹치지 않는다 — q9는 롤백 경로로 남긴다", () => {
   assert.ok(!turnCacheKeyBase("h").startsWith("q9/"));
+});
+
+/**
+ * [Q1 무음 2026-08-29] 턴 분할 경계 — 이 함수 하나가 **씨더·서버·프런트의 공통 원본**이다.
+ *
+ * 경계가 세 곳에서 따로 유도되면 씨더가 구워 둔 꼬리를 런타임이 다른 경계로 조회해
+ * 캐시가 통째로 빗나간다(ADR-0041에서 실제로 터진 결함 클래스). 그래서 여기서 규칙을 잠근다.
+ */
+test("nameHeadCount — 이름 든 앞머리만 떼고, 떼서 이득이 없으면 0", () => {
+  const Q1 = ["안녕 지은! 나는 토토야!", "여긴 숲속 산책길이야.", "막 신나는 탐험을 떠나려던 참이야!", "나랑 같이 가 줄래?"];
+  assert.equal(nameHeadCount(Q1, "지은"), 1, "Q1은 앞머리 1개 — 꼬리 3개가 씨딩된다");
+
+  // 이름 없는 턴(Q2~Q10)은 통째로 씨딩되므로 가를 이유가 없다.
+  assert.equal(nameHeadCount(Q1.slice(1), "지은"), 0);
+
+  // 🔴 꼬리에 이름이 남으면 꼬리도 씨딩 불가다 — 나눠 봐야 이음매만 늘고 얻는 게 없다.
+  assert.equal(nameHeadCount(["안녕 지은!", "잘 가 지은!"], "지은"), 0, "꼬리에 이름이 남는데 갈랐다");
+
+  // 전부가 앞머리이거나 버블이 하나면 나눌 수 없다.
+  assert.equal(nameHeadCount(["안녕 지은!"], "지은"), 0);
+  assert.equal(nameHeadCount(["안녕 지은!", "또 지은!"], "지은"), 0);
+
+  // 이름 판정은 isNameBearingText와 **같은 규칙**을 쓴다 — 1자 이름은 오탐이 커서 대상이 아니다.
+  assert.equal(nameHeadCount(["안녕 은!", "여긴 숲이야."], "은"), 0, "1자 이름까지 잡으면 전 문장이 이름 종속이 된다");
+  assert.equal(nameHeadCount(Q1, undefined), 0, "이름이 없으면 가르지 않는다");
 });

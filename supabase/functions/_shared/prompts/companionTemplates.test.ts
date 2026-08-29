@@ -5,12 +5,16 @@ test("authored Q1 — greeting + 낭독형 질문 + play 카드", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 1, state: {} });
+  // [Q1 무음] 버블1 = 접두부(두 이름) · 버블2 = 장소 · 버블3 = 초대. 이 분할이 계약이다 —
+  //   접두부에 **장소가 섞이면** 테마 종속이 되어 스텝1 선굽기가 무효가 되고 Q1이 다시 무음이 된다.
   assert.match(t.say[0], /^안녕 민준!/);
   assert.match(t.say[0], /별이/);
-  assert.ok(t.say.length >= 2, "초대 버블(버블2) 필요");        // [안1] 인사 → 초대
+  assert.ok(!/여긴|여기/.test(t.say[0]), "접두부에 장소가 섞였다 — 테마 종속이 되어 선굽기가 죽는다");
+  assert.ok(t.say.length >= 3, "인사(접두부) → 장소 → 초대 세 버블 필요");
+  assert.match(t.say[1], /여긴|여기/, "버블2 = 장소");
   // ⚠️ 계약은 "초대가 있다"이지 특정 낱말이 아니다 — 저작이 같이↔함께로 바뀌어도 계약은 산다
   //   (2026-08-03 워크북 v7: "같이 가면"→"함께 가면"에 이 줄이 걸렸다. 문구를 못 박으면 저작이 게이트에 묶인다)
-  assert.match(t.say[1], /같이|함께/);
+  assert.match(t.say[2], /같이|함께/);
   // 짧은 출발 질문(경량) — 어순은 저작 자유("어떻게 출발할까?" / "출발을 어떻게 할까?")
   assert.match(t.questionBubble, /(어떻게 (출발|시작)할까|(출발|시작)을 어떻게 할까)\?$/);
   assert.equal(t.choices.length, 2);

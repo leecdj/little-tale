@@ -85,7 +85,11 @@ interface UseBubbleSequencerProps {
 }
 
 interface UseBubbleSequencer {
-  playBubbles: (bubbles: string[]) => void;
+  /**
+   * @param splitAt [Q1 무음] 음성 take 경계 — **서버가 내려준** `turnSplit`(이름 든 앞머리 버블 수).
+   *   생략/0이면 종전대로 턴 통짜 한 take. 클라가 세지 않는 이유는 `runTurn` 주석 참조.
+   */
+  playBubbles: (bubbles: string[], splitAt?: number) => void;
   stop: () => void;
   /**
    * [감사 P1 A-1] 아이의 "다음" 요청 — 현재 버블을 즉시 완료 처리한다.
@@ -156,10 +160,30 @@ export function useBubbleSequencer({
    *    중간부터 끼워 넣으면 «글은 3번 버블인데 소리는 2번»이 되고, 그 어긋남이 바로
    *    이번 작업이 없애려는 병이다. 콜드는 아이 이름이 든 턴뿐이라 프리페치로 줄인다.
    */
+  /**
+   * [Q1 무음 2026-08-29] 턴 음성은 **한 take이 기본이고, 필요하면 둘로 갈린다**(`splitAt`).
+   *
+   * 왜 가르나: 아이 이름이 든 버블은 전역 씨딩이 불가해 **매 세션 콜드**로 구워진다(스토리 스코프).
+   * Q1이 그 유일한 턴이었고, 콜드 10~12초가 대기 상한 8초를 넘겨 «Q1만 무음»이 됐다.
+   * 이름 든 앞머리(«안녕 OO! 나는 XX!»)만 떼면 ⑴꼬리는 씨딩된 것을 즉시 히트하고
+   * ⑵앞머리는 아이가 테마를 고르기 전에 미리 구워 둘 수 있다(테마와 무관한 문장이라서).
+   *
+   * 🔴 경계를 **우리가 세지 않는다** — 서버가 `turnSplit`으로 내려준다. 씨더·런타임이 각자 세면
+   *    씨딩해 둔 꼬리를 다른 경계로 조회해 캐시가 통째로 빗나간다(ADR-0041에서 실제로 터진 결함).
+   *
+   * `splitAt`이 없으면 구간이 하나뿐이라 **종전과 같은 경로**를 탄다.
+   * 늦은 합류는 여전히 없다 — 구간 안에서 상한을 넘기면 그 지점부터 텍스트로 완주한다.
+   */
   const runTurn = useCallback(
-    (bubbles: string[], seq: number) => {
+    (bubbles: string[], seq: number, splitAt = 0) => {
       const base = import.meta.env.VITE_SUPABASE_URL;
       const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      /** 재생 구간 — 보통 하나, Q1처럼 이름 앞머리가 있으면 둘. */
+      const cuts = splitAt > 0 && splitAt < bubbles.length
+        ? [0, splitAt, bubbles.length]
+        : [0, bubbles.length];
+      const segments = cuts.slice(0, -1).map((from, i) => ({ from, to: cuts[i + 1] }));
 
       let revealed = 0;
       /** reveal은 누적 count 계약 — 절대 되감지 않는다(되감으면 떴던 버블이 사라진다). */
@@ -169,19 +193,20 @@ export function useBubbleSequencer({
         onReveal(n);
       };
       let finished = false;
+      /** 축복 엘리먼트는 여러 소비처가 돌려 쓴다 — 넘기기 전에 이 턴의 핸들러를 지운다. */
+      const releaseEl = () => {
+        const el = audioRefs.current[0];
+        if (!el) return;
+        el.ontimeupdate = null;
+        el.onended = null;
+        el.onerror = null;
+        try { el.pause(); } catch { /* 이미 정리됨 */ }
+      };
       const finish = () => {
         if (finished || seqRef.current !== seq) return;
         finished = true;
         tapRef.current = null;
-        // 축복 엘리먼트는 **여러 소비처가 돌려 쓴다** — 핸들러를 남기면 다음 소비처의 재생에
-        // 지나간 턴의 콜백이 붙는다(seq 가드가 막긴 하지만 남길 이유가 없다).
-        const el = audioRefs.current[0];
-        if (el) {
-          el.ontimeupdate = null;
-          el.onended = null;
-          el.onerror = null;
-          try { el.pause(); } catch { /* 이미 정리됨 */ }
-        }
+        releaseEl();
         revealUpTo(bubbles.length); // 안 보고 지나가는 버블 0
         onAllDone();
       };
@@ -209,90 +234,125 @@ export function useBubbleSequencer({
         runTextOnly(0); // 읽어주기 OFF·미언락 = 소리를 원치 않은 것
         return;
       }
+
+      const sliceOf = (si: number) => {
+        const s = segments[si];
+        return s ? bubbles.slice(s.from, s.to) : null;
+      };
       /**
        * 🔴 **선굽기와 같은 캐시를 거친다**(turnAudioCache). 여기서 따로 fetch하면 굽는 중인
-       *    선굽기와 겹쳐 **같은 턴을 두 번 합성**한다 — 지갑은 이미지와 공유다.
+       *    선굽기와 겹쳐 **같은 구간을 두 번 합성**한다 — 지갑은 이미지와 공유다.
        */
-      const already = peekTurnAudio(storyId, bubbles);
-      // 대기 상한은 «선굽기가 도는 중인가»로 갈린다 — 근거는 turnAudioWaitCapMs 주석.
-      const capMs = turnAudioWaitCapMs({ prewarmInFlight: isTurnAudioInFlight(storyId, bubbles) });
-      const fetched: Promise<TurnAudio | null> = already
-        ? Promise.resolve(already)
-        : requestTurnAudio(storyId, bubbles, { childName });
+      const askSegment = (si: number): Promise<TurnAudio | null> => {
+        const seg = sliceOf(si);
+        if (!seg?.length) return Promise.resolve(null);
+        const hit = peekTurnAudio(storyId, seg);
+        return hit ? Promise.resolve(hit) : requestTurnAudio(storyId, seg, { childName });
+      };
 
-      const cap = new Promise<null>((resolve) => {
-        const t = setTimeout(() => resolve(null), capMs);
-        timerRefs.current.push(t);
-      });
-
-      void Promise.race([fetched, cap]).then((audio) => {
+      const playSegment = (si: number) => {
         if (seqRef.current !== seq || finished) return;
-        if (!audio) {
-          runTextOnly(0); // 상한 초과·실패 — 이 턴은 통째로 텍스트다(위 «늦은 합류 없음»)
+        const s = segments[si];
+        const seg = sliceOf(si);
+        if (!s || !seg?.length) {
+          finish();
           return;
         }
-        const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지
-        audioRefs.current[0] = el;
-        el.src = audio.audioUrl;
+        /** 이 구간을 이미 넘겼나 — onended·안전망 타이머·탭이 겹쳐도 한 번만 넘어간다. */
+        let advanced = false;
+        const advance = () => {
+          if (advanced || seqRef.current !== seq || finished) return;
+          advanced = true;
+          playSegment(si + 1);
+        };
 
-        /** 실측 오프셋이 있으면 그것, 없으면 글자수 비례 추정(콜드 경로는 항상 없다). */
-        let offsets = audio.offsets;
-        const ensureOffsets = () => {
-          if (!offsets) {
-            const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 0;
-            if (dur > 0) offsets = estimateTurnOffsets(bubbles, dur);
+        // 대기 상한은 «선굽기가 도는 중인가»로 갈린다 — 근거는 turnAudioWaitCapMs 주석.
+        const capMs = turnAudioWaitCapMs({ prewarmInFlight: isTurnAudioInFlight(storyId, seg) });
+        const fetched = askSegment(si);
+        const cap = new Promise<null>((resolve) => {
+          const t = setTimeout(() => resolve(null), capMs);
+          timerRefs.current.push(t);
+        });
+
+        void Promise.race([fetched, cap]).then((audio) => {
+          if (seqRef.current !== seq || finished) return;
+          if (!audio) {
+            runTextOnly(s.from); // 상한 초과·실패 — 이 지점부터 텍스트로 완주(늦은 합류 없음)
+            return;
           }
-          return offsets;
-        };
+          releaseEl(); // 앞 구간 엘리먼트의 핸들러를 남기지 않는다
+          const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지
+          audioRefs.current[0] = el;
+          el.src = audio.audioUrl;
 
-        el.ontimeupdate = () => {
-          if (seqRef.current !== seq || finished) return;
-          const o = ensureOffsets();
-          if (o) revealUpTo(revealedCountAt(o, el.currentTime));
-        };
-        el.onended = finish;
-        el.onerror = () => {
-          if (seqRef.current !== seq || finished) return;
-          // 재생이 깨졌다 — **지금 보고 있는 버블부터** 텍스트로 이어 간다(체인 완주).
-          // revealed는 «드러난 개수»라 현재 버블 인덱스는 revealed-1이다. revealed를 그대로
-          // 넘기면 지금 버블을 건너뛰어 아이가 못 읽고 지나간다.
-          runTextOnly(Math.max(0, revealed - 1));
-        };
-
-        el.play()
-          .then(() => {
-            if (seqRef.current !== seq || finished) {
-              el.pause();
-              return;
+          /** 실측 오프셋이 있으면 그것, 없으면 글자수 비례 추정(콜드 경로는 항상 없다). */
+          let offsets = audio.offsets;
+          const ensureOffsets = () => {
+            if (!offsets) {
+              const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 0;
+              if (dur > 0) offsets = estimateTurnOffsets(seg, dur);
             }
-            revealUpTo(1); // 소리와 첫 글이 같이 시작한다
-            // onended 미도착 안전망 — 브라우저 stall 등
-            const t = setTimeout(finish, BUBBLE_SAFETY_CAP_MS);
-            timerRefs.current.push(t);
-            tapRef.current = () => {
-              if (seqRef.current !== seq || finished) return;
-              const o = ensureOffsets();
-              const next = o ? nextBoundaryAfter(o, el.currentTime) : null;
-              if (next === null) {
-                try { el.pause(); } catch { /* 이미 정리됨 */ }
-                finish(); // 마지막 버블에서 탭 = 턴 끝
+            return offsets;
+          };
+
+          el.ontimeupdate = () => {
+            if (seqRef.current !== seq || finished) return;
+            const o = ensureOffsets();
+            // 오프셋은 **구간 안** 기준이라 구간 시작을 더해야 전체 count가 된다.
+            if (o) revealUpTo(s.from + revealedCountAt(o, el.currentTime));
+          };
+          el.onended = advance;
+          el.onerror = () => {
+            if (seqRef.current !== seq || finished) return;
+            // 재생이 깨졌다 — **지금 보고 있는 버블부터** 텍스트로 이어 간다(체인 완주).
+            // revealed는 «드러난 개수»라 현재 버블 인덱스는 revealed-1이다.
+            runTextOnly(Math.max(s.from, revealed - 1));
+          };
+
+          el.play()
+            .then(() => {
+              if (seqRef.current !== seq || finished) {
+                el.pause();
                 return;
               }
-              el.currentTime = next; // 다음 버블 경계로 건너뛴다
-              if (o) revealUpTo(revealedCountAt(o, next));
-            };
-          })
-          .catch(() => {
-            // iOS 재생 거부 등 — 소리는 포기하고 글로 완주한다
-            if (seqRef.current === seq && !finished) runTextOnly(0);
-          });
-      });
+              revealUpTo(s.from + 1); // 소리와 첫 글이 같이 시작한다
+              /**
+               * 🔴 **파이프라이닝** — 이 구간이 울리는 동안 다음 구간을 굽는다.
+               * Q1 앞머리(2.4~2.7초)가 꼬리의 조회를 덮어, 씨딩 전이라도 콜드가 그만큼 가려진다.
+               * 옛 버블별 경로가 갖고 있던 성질인데 원테이크로 오며 사라졌던 것을 여기서 되살린다.
+               */
+              if (segments[si + 1]) void askSegment(si + 1);
+              // onended 미도착 안전망 — 브라우저 stall 등
+              const t = setTimeout(advance, BUBBLE_SAFETY_CAP_MS);
+              timerRefs.current.push(t);
+              tapRef.current = () => {
+                if (seqRef.current !== seq || finished) return;
+                const o = ensureOffsets();
+                const next = o ? nextBoundaryAfter(o, el.currentTime) : null;
+                if (next === null) {
+                  try { el.pause(); } catch { /* 이미 정리됨 */ }
+                  advance(); // 구간의 마지막 버블에서 탭 = 다음 구간(없으면 턴 끝)
+                  return;
+                }
+                el.currentTime = next; // 다음 버블 경계로 건너뛴다
+                revealUpTo(s.from + revealedCountAt(o, next));
+              };
+            })
+            .catch(() => {
+              // iOS 재생 거부 등 — 소리는 포기하고 글로 완주한다
+              if (seqRef.current === seq && !finished) runTextOnly(s.from);
+            });
+        });
+      };
+
+      playSegment(0);
     },
     [storyId, childName, enabled, onAllDone, onReveal],
   );
 
   const playBubbles = useCallback(
-    (bubbles: string[]) => {
+    /** `splitAt` = 서버가 내려준 `turnSplit`(이름 든 앞머리 길이). 0이면 종전대로 통짜 한 take. */
+    (bubbles: string[], splitAt = 0) => {
       if (!bubbles.length) {
         onAllDone();
         return;
@@ -304,7 +364,7 @@ export function useBubbleSequencer({
 
       // [ADR-0041] 턴 원테이크 — 플래그 ON이면 아래 버블별 경로를 통째로 대체한다.
       if (TURN_MODE) {
-        runTurn(bubbles, seq);
+        runTurn(bubbles, seq, splitAt);
         return;
       }
 
