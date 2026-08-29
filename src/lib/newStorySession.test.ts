@@ -61,7 +61,8 @@ test("dbStoryId를 지운다 — 새 이야기가 이전 책 row id를 읽는 �
 test("키 목록 계약 — 추가 시 이 테스트가 함께 갱신되도록 못박는다", () => {
   assert.deepEqual(
     [...PER_STORY_SESSION_KEYS],
-    ["hasPaid", "previewCoverImageUrl", "ttsSessionId", "dbStoryId", "previewReached"],
+    // ttsSessionId는 2026-08-29에 빠졌다 — 근거는 newStorySession.ts의 그 자리 주석.
+    ["hasPaid", "previewCoverImageUrl", "dbStoryId", "previewReached"],
   );
 });
 
