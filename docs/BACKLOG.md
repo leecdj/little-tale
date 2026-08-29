@@ -31,8 +31,6 @@
 
 - [ ] **[안정] 이미지 폴백을 «다른 지갑»으로 옮긴다 — 지금 폴백은 실사고 클래스를 못 막는다** — PRIMARY(LITE)와 FALLBACK(FLASH)이 **같은 `GEMINI_API_KEY`**를 쓴다. 그런데 이 제품이 실제로 겪은 장애는 모델 하나가 죽는 게 아니라 **선불 지갑 고갈 → 프로젝트 전면 429**였다(memory `gemini-prepay-wallet-outage`). 폴백은 generic catch라 429도 그리로 가고, **죽은 지갑을 한 번 더 두드린다.** 후보 = `gpt-image-1-mini`(OpenAI) — `OPENAI_API_KEY`가 이미 Edge에 있고, 폴백은 드물게 도는 경로라 **17초 지연이 허용되는 유일한 자리**이며 단가도 더 싸서 폴백 발동이 비용을 2배로 만들지 않는다. 비용 = API 형태가 달라 어댑터가 필요하고, `isSafetyBlockedError`가 Gemini 에러 모양에 묶여 있으며, 베이크오프 실측상 **배경 서술(scenery)을 반드시 넣어야** 한다(우리 파이프라인은 720/720쪽 갖고 있다). `[확인법]` `grep -c "OPENAI_API_KEY" supabase/functions/generate-images/index.ts` ≥1 (현재 0) (M)
 
-- [ ] **[이미지] `gemini-2.5-flash-image` 종료(2026-10-02)까지 하드코딩 12곳을 옮긴다** — 🔴 **외부 강제 마감이다.** 런타임 3함수는 `_shared/imageModels.ts` 상수 경유라 모델 교체(LITE 배정)로 이미 안전하지만, **오프라인 자산 생성기는 모델명을 파일에 박아 뒀다** — `scripts/` 9곳(`gen_choice_cards.ts`·`gen_book_cover.ts`·`gen_author_face.ts`·`gen_card_backgrounds.ts`·`gen_appendix_art.ts` + **`.mjs` 4개** `gen_game_assets`·`gen_character_art`·`bg-pipeline/bg_gen_from_spec`·`bg-pipeline/bg_base_scenes`) + `littletale-evals/` 3곳. 그날이 오면 **힌트 카드·표지·부록 그림을 새로 못 뽑는다**(기존 자산은 무사). 고침 = 각 파일의 `const MODEL`을 지우고 `_shared/imageModels.ts`의 `PAGE_MODEL_PRIMARY`를 임포트 — 그래야 다음 교체 때 또 안 샌다. `[확인법]` `grep -rln "gemini-2.5-flash-image" scripts/ littletale-evals/ | wc -l` 이 **0** (현재 12 — `.mjs`가 처음 세었을 때 빠져 8로 적었다가 검수에서 정정). (S)
-
 - [ ] **[QA] 실플레이 대기줄을 비운다** (사용자 실행 / AI가 절차 작성·수거) — 사람만 할 수 있는 확인을 **[`docs/PLAYTEST-QUEUE.md`](PLAYTEST-QUEUE.md)** 한 곳에 모았다. 준비물별로 묶여 있어 지금 가진 것(폰·아이·카드·외부계정)으로 고르면 된다. 통과면 체크박스만, 실패면 한 줄. AI가 세션 시작 때 수거해 닫는다. ⚠️ **여기에 사람 몫을 다시 적지 않는다.** `[확인법]` 그 파일의 미완 항목 수가 줄어든다. (S)
 
 ---

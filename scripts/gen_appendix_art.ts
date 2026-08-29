@@ -26,6 +26,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PAGE_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -42,7 +43,10 @@ const env = Object.fromEntries(
 );
 const API_KEY = env.GEMINI_API_KEY;
 if (!API_KEY) throw new Error(`GEMINI_API_KEY 없음 (${ENV_PATH})`);
-const MODEL = "gemini-2.5-flash-image";
+// [모델 상수화 2026-08-30] 자산 생성기가 모델명을 파일마다 박아 두면 런타임을 바꿔도
+// 여기가 안 따라온다 — 구 이미지 모델 종료(2026-10-02) 때 12곳이 한꺼번에 죽을 뻔했다
+// (DEV-LESSONS W29). 런타임과 같은 상수를 본다. 어느 모델인지는 imageModels.ts가 진실.
+const MODEL = PAGE_MODEL_PRIMARY;
 
 /**
  * 앵커에서 역설계한 화풍 — `gen_choice_cards.ts`의 STYLE과 같은 계열이되
