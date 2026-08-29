@@ -47,23 +47,22 @@ test('영상 3편이 전부 muted·playsinline — 대체 텍스트와 포스터
 });
 
 /**
- * 🔴 «핑크 화면»의 원인은 늦게 받는 것이 아니라 **세 장을 다 받는 것**이었다
- * (편집장 신고 2026-08-30 · 라이브 실측: 포스터 도착 3.8초 / 시연은 첫 화면 868px 아래).
- * 보이는 포스터는 언제나 한 장인데 세 편이 다 `poster`를 달고 임계 경로를 셋으로 만들었다.
- * ⚠️ 나머지를 **영영 안 받으면** 썸네일을 눌렀을 때 거기서 또 핑크가 뜬다 — 걸쇠가 풀리면 안 된다.
+ * 🔴 **포스터는 언제나 세 편 다.** 한때 «고른 편만»으로 줄였다가 되돌렸다(2026-08-30).
+ * 줄인 이유는 «임계 경로를 셋에서 하나로»였는데 **라이브에서 1바이트도 안 줄었다** —
+ * 그 세 jpg는 어차피 **썸네일이 받는다**(`initiatorType: "img"`, 셋 다 229ms 시작).
+ * 대신 안 고른 편에 **칠할 그림이 사라져서**, 그 편을 탭하면 맨 `bg-peach`가 1초 보였다 —
+ * 편집장 신고 «핑크 화면이 1초 나오고 시연이 보인다»가 그것이다. 증상을 더 키운 변경이었다.
+ * ⚠️ 「포스터를 줄여 임계 경로를 줄인다」로 다시 가지 말 것 — 썸네일이 같은 파일을 받는 한
+ *    아무것도 안 줄고 이 구멍만 다시 생긴다.
  */
-test('포스터는 고른 편만 먼저 받는다 — 나머지는 그 편이 돌기 시작한 뒤', () => {
+test('포스터는 언제나 세 편 다 — 콜드인 편을 눌러도 핑크가 아니라 그 게임이 보인다', () => {
   stubMedia();
   const { container } = render(<GamePlayDemo />);
   const vids = [...container.querySelectorAll('video')];
-  expect(vids.filter((v) => v.getAttribute('poster')).length).toBe(1);
-  expect(vids[0].getAttribute('poster')).toMatch(/\.jpg$/);
-
-  fireEvent.playing(vids[0]);
-  bufferFull(vids[0]); fireEvent.progress(vids[0]);   // 걸쇠는 «다 받았다»에 선다(아래 미리받기 테스트 참조)
   expect(vids.filter((v) => v.getAttribute('poster')).length).toBe(3);
+  vids.forEach((v) => expect(v.getAttribute('poster')).toMatch(/\.jpg$/));
 
-  // 편을 바꿔도 걸쇠는 안 풀린다 — `started`와 달리 한 번 서면 그대로다
+  // 편을 바꿔도 그대로 — 어느 편을 눌러도 칠할 그림이 있다
   fireEvent.click([...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')][1]);
   expect(vids.filter((v) => v.getAttribute('poster')).length).toBe(3);
 });
@@ -89,44 +88,26 @@ test('시연이 돌기 전엔 고른 한 편만 받는다 — 나머지 둘은 p
 });
 
 /**
- * 🔴 걸쇠는 «재생 시작»이 아니라 **«보이는 편을 다 받은 뒤»**에 선다.
- * 재생 시작에 걸었더니 아직 받는 중인 첫 편과 나머지 둘이 대역폭을 다퉈,
- * 보이는 편이 재생 중 2번 끊겼다(Fast 4G 실측 2026-08-30).
+ * 🔴 걸쇠는 **첫 프레임**에 선다. 두 번 더 늦췄다가 되돌렸다(2026-08-30).
+ * 「아직 받는 중인 첫 편과 나머지 둘이 대역폭을 다툰다」고 봤는데 **실측이 반증했다** —
+ * 첫 편의 `waiting` 셋이 전부 `currentTime 0`이었다(재생 직전 · 루프 경계 ×2, 버퍼 9.5~10초).
+ * **재생 중 진짜 끊김은 0.** 반대로 늦춘 대가는 컸다: 도착 직후 두 번째 편을 누르면
+ * 그 편이 아직 `preload="none"`이라 콜드 다운로드가 시작된다(신고된 «1초»).
+ * ⚠️ 늦추는 방향으로 다시 가려면 **`currentTime > 0`인 `waiting`을 먼저 실측할 것.**
+ *    횟수만 세면 시작 전·루프 경계까지 «끊김»으로 잘못 읽는다.
  */
-test('보이는 편을 다 받은 뒤에야 나머지 둘을 받는다 — 대역폭을 다투면 안 된다', () => {
+test('첫 프레임이 오면 나머지 둘도 받는다 — 도착 직후 탭해도 콜드가 아니어야 한다', () => {
   stubMedia();
   const { container } = render(<GamePlayDemo />);
   const vids = [...container.querySelectorAll('video')];
-
-  fireEvent.playing(vids[0]);
-  expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(1);   // 아직 아니다
-
-  // 🔴 `canplaythrough`로는 부족하다 — 크롬은 1.9초분만 받고도 그걸 쏜다(실측)
-  fireEvent.canPlayThrough(vids[0]);
   expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(1);
 
-  bufferFull(vids[0]); fireEvent.progress(vids[0]);
+  fireEvent.playing(vids[0]);
   expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(3);
 
   // 걸쇠는 편을 바꿔도 안 풀린다 — 풀리면 다음 탭에서 다시 콜드가 된다
   fireEvent.click([...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')][1]);
   expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(3);
-});
-
-/**
- * 🔴 `canplaythrough`가 **안 오는** 브라우저·상황이 있다. 그때 걸쇠가 영영 안 서면
- * 탭했을 때 콜드 다운로드가 돌아온다 — 고치려던 바로 그 증상이다. 시간 폴백이 그 자리다.
- */
-test('«끝까지 간다» 신호가 안 와도 결국 나머지를 받는다 — 걸쇠가 죽으면 안 된다', () => {
-  vi.useFakeTimers();
-  stubMedia();
-  const { container } = render(<GamePlayDemo />);
-  const vids = [...container.querySelectorAll('video')];
-  fireEvent.playing(vids[0]);
-  expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(1);
-  act(() => { vi.advanceTimersByTime(15100); });
-  expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(3);
-  vi.useRealTimers();
 });
 
 test('reduced-motion이면 아무것도 안 받는다 — 세 편 다 preload=none (걸쇠보다 우선)', () => {
@@ -183,7 +164,7 @@ test('데스크탑 폭이면 가로 영상을 고른다 — 크롭이 아니라 
     const srcs = [...v.querySelectorAll('source')].map((s) => s.getAttribute('src'));
     srcs.forEach((s) => expect(s).toMatch(/\.wide\.(webm|mp4)$/));
   });
-  // 포스터는 고른 편만 달고 있다(임계 경로 — 위 «포스터는 고른 편만» 참조)
+  // 포스터는 세 편 다 달려 있다 — 여기선 비율 이름만 본다
   expect(container.querySelector('video')?.getAttribute('poster')).toMatch(/\.wide\.jpg$/);
   // 지면 비율도 가로로 — 세로 카드 폭 고정 클래스가 남아 있으면 안 된다
   const stage = container.querySelector('video')?.parentElement;
@@ -329,15 +310,6 @@ test('영상이 깨져도 빛을 끈다 — 같은 이유', () => {
  * 아래 셋이 그 처방의 계약이다. 특히 ②를 깨뜨리면 **느린 회선이 더 느려진다**
  * (받던 것을 끊고 처음부터 다시 받는다 — 이 파일이 이미 밟은 사고).
  */
-/** 그 영상이 **끝까지 다 받아졌다**고 흉내 낸다 — 걸쇠 조건이 추정이 아니라 `buffered`라서 필요하다. */
-function bufferFull(v: HTMLMediaElement, seconds = 10) {
-  Object.defineProperty(v, 'duration', { configurable: true, get: () => seconds });
-  Object.defineProperty(v, 'buffered', {
-    configurable: true,
-    get: () => ({ length: 1, start: () => 0, end: () => seconds }) as unknown as TimeRanges,
-  });
-}
-
 function stubMediaState(v: HTMLMediaElement, readyState: number, networkState: number) {
   Object.defineProperty(v, 'readyState', { configurable: true, get: () => readyState });
   Object.defineProperty(v, 'networkState', { configurable: true, get: () => networkState });
