@@ -4,6 +4,15 @@ import { useInViewOnce } from '@/hooks/useInViewOnce';
 import { cn } from '@/lib/utils';
 
 /**
+ * 첫 프레임이 안 오면 다시 물기까지 기다리는 시간. 1.5초인 이유:
+ *  · **정상 콜드 시작보다 넉넉하다** — 실측 첫 프레임까지 빠른 4G 0.4s · 보통 4G 1.8s인데,
+ *    보통 4G는 그때 `networkState === NETWORK_LOADING`이라 이 감시자에 안 걸린다.
+ *  · **사람이 «고장»으로 판정하기 전이다** — 편집장이 «랙 걸린 것처럼»이라고 말한 구간이
+ *    수 초대였다. 3초로 두면 신고된 체감이 그대로 남는다.
+ */
+const STALL_RETRY_MS = 1500;
+
+/**
  * 랜딩 "게임 시연" — 아이가 게임에서 무엇을 하는지 **재생해서 보여준다.**
  *
  * 🔴 여기 나오는 영상은 **실제 제품 화면을 녹화한 것**이다(모션그래픽·연출 아님).
@@ -85,22 +94,99 @@ export const GamePlayDemo = () => {
   /**
    * **고른 한 편만** 돈다. 편이 바뀌면 지난 편은 `cleanup`에서 멈추고 0으로 되감긴다 —
    * 되감지 않으면 다시 골랐을 때 끝부분부터 재생돼 «다시 보여 달라»가 안 먹는다.
+   *
+   * ## 🔴 한 편이 **영영 안 열린다** — 콜드 디코드 실패, 그래서 한 번 다시 문다
+   * 편집장 신고(2026-08-29): «처음 접속하면 «민들레 꽃밭» 이 게임만 로딩 안 하고 랙 걸린 것처럼
+   * 멈춰 있는 경우가 있어». CDP로 재현했다(390×844, **캐시가 빈 오리진**):
+   *
+   *   `play()` → 14ms 뒤 **거절**: `AbortError — The play() request was interrupted by a call to pause()`
+   *   그때 요소 상태: `readyState 1` · `networkState 1`(IDLE) · **`error.code 3`(`MEDIA_ERR_DECODE`)**
+   *
+   * 우리 코드는 그 편을 `pause()`하지 않는다(스택 추적으로 확인 — 멈춘 것은 **직전 편**뿐이다).
+   * 크롬이 **디코더가 넘어지면 대기 중인 `play()` 약속을 이 문구로 거절**하는 것이고,
+   * 스스로 다시 시도하지도 않는다.
+   *
+   * 파일 탓이 아니다 — `ffprobe`로 세 편이 같은 규격(vp9 660×1050 30fps 10.033s)이고,
+   * 같은 편도 캐시가 더워진 뒤엔 15ms 만에 돈다. 걸리는 편은 **«아직 캐시에 없는 편»**이라
+   * 매번 다르다(측정 중 «오솔길»·«큰 나무»도 같은 상태에 빠졌다). 편집장에게 «민들레»로 보인
+   * 이유는 그것이 **첫 화면에서 미리받는 편(index 0)이 아니라 처음 탭하는 편**이기 때문이다.
+   *
+   * 🔴 **종전 코드는 이 거절을 «자동재생 차단»으로 읽고 영구 포기했다** — 모든 거절을 한 덩어리로
+   *    `catch`해 `setStarted(true)`만 했다. 그래서 화면에 남는 것이 «정지한 포스터»였고,
+   *    그게 편집장이 본 «멈춰 있는» 그림이다. 이제 **거절의 이름을 본다**:
+   *      · `NotAllowedError` = 진짜 자동재생 차단(iOS 저전력 등). 다시 물어도 안 열린다 → 포스터.
+   *      · 그 밖 = 디코더가 넘어진 것 → `load()`로 요소를 초기화하고 **한 번만** 다시 `play()`.
+   *        실측 회복 시간 **15ms**.
+   *
+   * ⚠️ 거절이 **아예 안 오고 조용히 멎는** 경로도 봤다(`rs 1` · `ns IDLE` · `paused false`인데
+   *    `playing`도 `error`도 안 온다 — 그땐 빛이 무한히 돌며 «곧 움직인다»고 거짓말한다).
+   *    그래서 타이머 감시자가 **두 번째 그물**로 남아 있다.
+   * ⚠️ **느린 회선을 죽이지 않도록** 감시자의 판정 조건이 좁다. `networkState === NETWORK_LOADING`이면
+   *    «아직 받는 중»이라 **건드리지 않는다** — 여기서 `load()`를 부르면 받던 것을 끊고 처음부터
+   *    다시 받는다(이 파일이 이미 한 번 밟은 사고다. 위 `preload` 주석의 «7.3s → 11.4s»).
+   *    다시 무는 것은 **받기를 멈췄는데도 재생할 수 없는** 상태뿐이고, 재시도는 두 경로 합쳐 **한 번**이다.
    */
   useEffect(() => {
     if (!inView || reduced) return;
     const v = videos.current[index];
     if (!v) return;
-    void v.play().catch(() => {
-      /**
-       * 자동재생 차단(저전력 모드 등) — 포스터가 남으므로 화면이 죽지는 않는다.
-       * 🔴 **빛은 반드시 끈다.** 빛은 «곧 움직인다»는 약속인데 여기서는 움직임이 **영영 안 온다** —
-       *    `onPlaying`이 안 오므로 끄지 않으면 무한히 반짝이며 거짓말을 한다(검수 지적 2026-08-29).
-       *    우리 `PLAYTEST-QUEUE` 세션 C가 "저전력 모드면 iOS가 자동재생을 막는다"를 이미 적어 둔,
-       *    **실제로 일어나는 경로**다. 그때 옳은 화면은 «정지한 포스터»이고 그게 정상이다.
-       */
-      setStarted(true);
-    });
-    return () => { v.pause(); v.currentTime = 0; };
+
+    let alive = true;
+    /** 자동재생 차단은 다시 물어도 소용없다 — 감시자를 재우고 포스터로 둔다. */
+    let blocked = false;
+    let retried = false;
+
+    const retry = () => {
+      retried = true;
+      /** jsdom엔 `load()`가 없다(테스트 환경) — 없으면 조용히 지나간다. */
+      try { v.load(); } catch { /* noop */ }
+      kick();
+    };
+
+    function kick() {
+      void v.play().catch((err: unknown) => {
+        if (!alive) return;
+        const name = err instanceof DOMException ? err.name : '';
+        /**
+         * 자동재생 차단(저전력 모드 등) — 포스터가 남으므로 화면이 죽지는 않는다.
+         * 🔴 **빛은 반드시 끈다.** 빛은 «곧 움직인다»는 약속인데 여기서는 움직임이 **영영 안 온다** —
+         *    `onPlaying`이 안 오므로 끄지 않으면 무한히 반짝이며 거짓말을 한다(검수 지적 2026-08-29).
+         *    우리 `PLAYTEST-QUEUE` 세션 C가 "저전력 모드면 iOS가 자동재생을 막는다"를 이미 적어 둔,
+         *    **실제로 일어나는 경로**다. 그때 옳은 화면은 «정지한 포스터»이고 그게 정상이다.
+         */
+        if (name === 'NotAllowedError' || retried) {
+          blocked = true;
+          setStarted(true);
+          return;
+        }
+        /** 그 밖의 거절 = 디코더가 넘어졌다(실측 `AbortError` + `error.code 3`) — 한 번 다시 문다. */
+        retry();
+      });
+    }
+    kick();
+
+    const watchdog = window.setInterval(() => {
+      if (!alive) return;
+      if (blocked) { window.clearInterval(watchdog); return; }
+      /** 첫 프레임이 왔고 돌고 있다 — 감시 끝. */
+      if (v.readyState >= 3 && !v.paused) { window.clearInterval(watchdog); return; }
+      /** 아직 받는 중이면 기다린다(느린 회선). 끊으면 더 느려진다. */
+      if (v.networkState === 2) return;
+      if (retried) {
+        /** 두 번 물어도 안 열린다 — 안 올 움직임을 약속하지 않는다. */
+        window.clearInterval(watchdog);
+        setStarted(true);
+        return;
+      }
+      retry();
+    }, STALL_RETRY_MS);
+
+    return () => {
+      alive = false;
+      window.clearInterval(watchdog);
+      v.pause();
+      v.currentTime = 0;
+    };
   }, [inView, reduced, index]);
 
   /**
