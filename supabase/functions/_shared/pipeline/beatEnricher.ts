@@ -66,7 +66,7 @@ export function buildEnricherRequestBody(messages: ChatMessage[]): Record<string
   };
 }
 
-const SYSTEM = `너는 4-6세(sprout) 그림책 편집자다. 15페이지 outline의 각 페이지 'beat'(줄거리 한 줄)를 '장면 지시서'로 다시 쓴다.
+const SYSTEM = `너는 4-6세(sprout) 그림책 편집자다. ${STORYBOOK_PAGE_COUNT}페이지 outline의 각 페이지 'beat'(줄거리 한 줄)를 '장면 지시서'로 다시 쓴다.
 
 목표: 각 beat를 [구체적 동작 + 감각 묘사(소리·냄새·촉감·빛) + 짧은 대사 또는 신체 반응] 형태의 현재형 장면 한 컷으로 바꾼다.
 
@@ -181,7 +181,7 @@ function coreStems(phrase: string): string[] {
 
 /**
  * enricher 출력 sanity 게이트. 하나라도 실패 시 index.ts가 원본 outline 유지(fail-open).
- *  - 정확히 15페이지(STORYBOOK_PAGE_COUNT)
+ *  - 정확히 STORYBOOK_PAGE_COUNT 페이지
  *  - 모든 beat 비어있지 않음(장면 지시서는 길다 — 4자 미만 = garbage)
  *  - mustInclude 소재 커버리지 ≥ 0.6 (아이 소재가 대부분 살아있어야)
  */

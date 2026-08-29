@@ -9,6 +9,8 @@
  */
 
 import { STYLE_KIT, EMOTION_GUIDE, THEME_CONFIG } from "../constants.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
+import { bandLabel } from "../pipeline/outlineComposer.ts";
 import { sanitizeFreeText, sanitizeName } from "../userTextGuard.ts";
 import type { 
   MainCharacter, 
@@ -21,6 +23,33 @@ import type {
 // ====================================================================
 // 🎭 CHARACTER CONSISTENCY RULES
 // ====================================================================
+
+/**
+ * 능력 아크(discovery → practice → mastery) — **5막 밴드와 다른 분해**다.
+ *
+ * 🔴 5막(setup/rising/climax/resolution)에서 파생할 수 없다: 15장 값이 1-5 / 6-9 / 10-12로
+ *    막 경계(3 / 6 / 10 / 12)와 안 맞는다. 그래서 파생이 아니라 **두 벌 병존**이다(ADR-0047 결정 1-A).
+ *
+ * 이 표는 `outlineBlock` → `buildStoryBibleSection`으로 **살아 있는 경로**를 탄다
+ * (companion flag-OFF 롤백·strong 레거시가 공유 — 절대룰 #5). 죽은 코드가 아니다.
+ *
+ * 10장 값: 마스터리가 **절정 앵커(p9)에서 닫히도록** 잡았다(15장도 mastery 10-12가 절정 11을 감싼다).
+ */
+const ABILITY_ARC_BY_COUNT: Record<number, { discovery: number[]; practice: number[]; mastery: number[] }> = {
+  15: { discovery: [1, 2, 3, 4, 5], practice: [6, 7, 8, 9], mastery: [10, 11, 12] },
+  10: { discovery: [1, 2, 3], practice: [4, 5, 6, 7], mastery: [8, 9] },
+};
+
+/** 테스트가 소비한다 — 10장 벌은 상수가 15인 동안 런타임에서 안 읽히므로. */
+export function abilityArcForTest(count: number) { return abilityArcFor(count); }
+
+function abilityArcFor(count: number) {
+  const a = ABILITY_ARC_BY_COUNT[count];
+  if (!a) throw new Error(`abilityArcFor: ${count}장 능력 아크가 ABILITY_ARC_BY_COUNT에 없다 — 5막에서 파생되지 않는 분해라 직접 등록해야 한다(ADR-0047).`);
+  return a;
+}
+
+const ABILITY_ARC = abilityArcFor(STORYBOOK_PAGE_COUNT);
 
 export function buildCharacterConsistencyRules(character: MainCharacter, level?: WriterLevel): string {
   // [CS-P0-004] 아이가 직접 입력한 값이라 프롬프트에 싣기 전 정제한다.
@@ -322,9 +351,9 @@ export function buildStoryBible(
       traits: character.traits || [],
       ability: character.ability,
       abilityArc: character.ability ? {
-        discovery: `pp.1-5: ${character.name} notices hints of ${character.ability} in small, natural ways`,
-        practice: `pp.6-9: ${character.name} tries to use ${character.ability}, experiences both success and failure`,
-        mastery: `pp.10-12: ${character.ability} becomes THE KEY to solving the main conflict`
+        discovery: `pp.${bandLabel(ABILITY_ARC.discovery)}: ${character.name} notices hints of ${character.ability} in small, natural ways`,
+        practice: `pp.${bandLabel(ABILITY_ARC.practice)}: ${character.name} tries to use ${character.ability}, experiences both success and failure`,
+        mastery: `pp.${bandLabel(ABILITY_ARC.mastery)}: ${character.ability} becomes THE KEY to solving the main conflict`
       } : undefined
     },
     voiceAndTone: {

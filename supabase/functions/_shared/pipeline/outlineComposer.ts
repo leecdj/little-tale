@@ -43,6 +43,41 @@ const MERGED_TAIL_PHASE: Record<number, Record<number, ChatPhase>> = {
   [PAGE_COUNT_10]: { [PAGE_COUNT_10]: "F" },
 };
 
+/**
+ * 5막 밴드 — 프롬프트가 «pp.1-3» 같은 문자열로 싣는 그 구간.
+ *
+ * 🔴 이 값들이 `structureBlock`·`summary`·`constants.arc5`·`companionBook.visualMood`에
+ *    **네 곳에 하드코딩**돼 있었다. 전부 `getPageDistribution`과 정확히 같은 값인데(실측)
+ *    따로 적혀 있어서, 장수를 바꾸면 넷이 제각각 낡는다. 10장에서 옛 밴드를 그대로 대면
+ *    **climax와 resolution이 둘 다 0쪽**이 된다(p11-12·p13-15가 없으므로) — p4 이후가 전부
+ *    rising인 책이다. 그래서 한 곳에서 파생시킨다.
+ *
+ * Act 1 = A · Act 2-3 = B+C · Act 4 = D · Act 5 = E+F (ACT_BY_PHASE와 같은 묶음).
+ */
+export function actBands(count = STORYBOOK_PAGE_COUNT): { act: 1 | 2 | 3 | 4 | 5; pages: number[] }[] {
+  const d = getPageDistribution("strong", count);
+  return [
+    { act: 1, pages: d.A },
+    { act: 2, pages: d.B },
+    { act: 3, pages: d.C },
+    { act: 4, pages: d.D },
+    { act: 5, pages: [...d.E, ...d.F].sort((a, b) => a - b) },
+  ];
+}
+
+/** 밴드를 프롬프트 표기로 — `[1,2,3]` → `"1-3"` · `[9]` → `"9"` · `[]` → `"—"`. */
+export function bandLabel(pages: number[]): string {
+  if (pages.length === 0) return "—";
+  return pages.length === 1 ? String(pages[0]) : `${pages[0]}-${pages[pages.length - 1]}`;
+}
+
+/** 네 개의 무드 구간(setup·rising·climax·resolution) — visualMood와 프롬프트가 같이 쓴다. */
+export function moodBands(count = STORYBOOK_PAGE_COUNT) {
+  const b = actBands(count);
+  const rising = [...b[1].pages, ...b[2].pages].sort((a, b2) => a - b2);
+  return { setup: b[0].pages, rising, climax: b[3].pages, resolution: b[4].pages };
+}
+
 export function getPageDistribution(
   _level: WriterLevel,
   count: number = STORYBOOK_PAGE_COUNT,
