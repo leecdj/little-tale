@@ -1,6 +1,6 @@
 # 책 본문 15장→10장 전환 계획 (ADR-0047)
 
-> 상태: **Phase 0 완료**(파일럿 GO 2026-08-30) · **Phase 1 진행 중**(4배치 중 ①무음 게이트 봉인 · ②접미사·장수 상수화 완료).
+> 상태: **Phase 0 완료**(파일럿 GO 2026-08-30) · **Phase 1 진행 중**(4배치 중 ①무음 게이트 봉인 · ②접미사·장수 상수화 · ③잔재 수리 완료).
 > 결정 원문 = [ADR-0047](../../decisions/0047-book-body-ten-pages.md).
 > 파일럿 실물 = family-s0A 편집판 아티팩트(세션 2026-08-30, 회신 v2 반영). 리포 커밋은 Phase 3에서.
 
@@ -34,7 +34,8 @@
   → **채택**: 명시 앵커표 `PAGE_ANCHORS` + 표에 없는 장수는 throw. 폴백은 `allowUnanchored`로만 열리고, 켠 자리는 **장수를 우리가 못 정하는 호출부 하나**(`chat-summary-titles` — LLM outline 길이, fail-open 유지)뿐. 게이트 둘은 «장수» BLOCK 신설 + 쪽 인덱스를 상수 기준으로. 회귀 0(현행 48권 출력 byte-동일) 실측.
 - [x] **접미사·장수 상수화** (PR 2/4): `-15p.json` 리터럴(스크립트 10곳: gen_book_prose·check_book_prose·check_scene_data·check_theme_pipeline·book_workbook_map·translate_book_prose·check_en_word_level·gen_book_review_artifact·extract_scene_extras·gpt_rewrite_books)과 `pages.length !== 15` 하드코딩, `gen_book_review_artifact.mjs`의 15칸 고정(`Array(15)`·`for i<15`), `translate_book_prose.ts:253`의 `of 15` 프롬프트를 공용 상수 모듈로.
   → **채택**: 신규 `scripts/bookProseFiles.ts`가 접미사·규격 정규식·장수를 전부 `STORYBOOK_PAGE_COUNT`에서 파생시킨다(소비처 10곳 배선, `-15p` 리터럴 0건). **전환기 판정 규칙**도 여기서 정했다 — `listProseFiles`가 «현행 접미사 0건인데 다른 장수 후보가 남아 있다»를 **throw**로 세운다. 이걸 안 두면 상수 플립 순간 전 검사가 «대상 0권»으로 조용히 초록이 된다(봉인한 무음과 같은 종류). 회귀 0(6개 스크립트 stdout·검수 HTML·`companionBookProse.ts` 생성물 byte-동일).
-- [ ] **지금도 깨진 잔재 수리**(전환 무관 버그): `generate-story-pages/index.ts:564` 절정 repair 밴드(15~17 — 구 20장 잔재, 현행 15장에서도 p15만 잡음) · `outlineValidators.ts:57` 리터럴 15 · `validateRequestBody.ts` `.max(20)` · `companionBookSheet.ts:61` `page===20` · `companionBook.ts:507` visualMood(`page<=17`)·`:509` CAUSAL 20칸 · `prompts/animation.ts` 20장 프롬프트 · `scripts/gen_book_preview.ts` 20p.
+- [x] **지금도 깨진 잔재 수리**(전환 무관 버그) (PR 3/4): `generate-story-pages/index.ts:564` 절정 repair 밴드(15~17 — 구 20장 잔재, 현행 15장에서도 p15만 잡음) · `outlineValidators.ts:57` 리터럴 15 · `validateRequestBody.ts` `.max(20)` · `companionBookSheet.ts:61` `page===20` · `companionBook.ts:507` visualMood(`page<=17`)·`:509` CAUSAL 20칸 · `prompts/animation.ts` 20장 프롬프트 · `scripts/gen_book_preview.ts` 20p.
+  → **채택**: 전부 상수·앵커에서 파생시켰다. 실제로 라이브에서 틀리고 있던 것 셋 — ①repair 밴드가 p15(**작별**)에 «짧고 강렬하게»를 지시하고 진짜 절정(p11)은 한 번도 안 잡았다(→`climaxRange`) ②`visualMood`가 p14·p15를 "climax"로 찍고 "resolution"은 **한 번도 안 나왔다**(→ structureBlock과 같은 밴드 1-3/4-10/11-12/13-15) ③`CAUSAL`이 20칸이라 앞 15칸만 소비됐는데 그게 **20장 아크 비트**였다(새 p12 축하가 "두 번째 위기가 터졌기 때문"을 받았다 → `PAGE_15_ROLES`에 맞춰 15칸 직접 재저작, 접기 금지). 회귀 테스트 신설(companionBook.test.ts). ⚠️ **배선 확인 결과 `prompts/animation.ts`는 소비처 0건**(배포 목록·config.toml 둘 다 없음) — 리터럴만 상수로 묶고 그 사실을 파일에 명시했다. 실제 정리는 Phase 2 «20장 좀비 정리». 💡 딸림 발견: `companionBookSheet`의 «저작/(조립)» 표기가 `page===20`이라 **p15가 `(조립)`로 잘못 찍히고 있었다** — p15 비트의 출처는 팔레트 `bookEnding`(p1의 `bookIntro`와 한 쌍인 책 전용 저작 필드)이라 챗 재사용이 아니다. 편집장에게 «이 칸을 고치면 챗에도 반영된다»고 거짓말하던 표기다. 시트 6장 재생성으로 정정(동기 가드가 잡았다).
 - [ ] **심판·문서 잔재**: `book-gen-judge.md` "20페이지" 루브릭 · `.claude/audit/CONTEXT.md`(20페이지·무료4) · ADR-0019/0030/0034·decisions/README의 "20장" 표기 정정.
 
 ## Phase 2 — 코드 골격 컷오버 (한 브랜치, 콘텐츠와 함께 원자 머지 전 준비)

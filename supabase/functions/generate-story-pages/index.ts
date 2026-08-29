@@ -19,6 +19,7 @@ import {
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { isStoryGenV2Enabled, isBeatEnrichEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { STORYBOOK_PAGE_COUNT } from "../_shared/storyPageCount.ts";
+import { climaxRange } from "../_shared/pipeline/storyStructure.ts";
 import {
   generateStoryPagesBodySchema,
   jsonBadRequest,
@@ -561,7 +562,11 @@ serve(async (req) => {
       if (targets.length > 0) {
         console.log(`[repair] targeting ${targets.length} pages:`, targets.map((t) => t.pageNumber));
         try {
-          const climaxTargets = targets.filter((t) => t.pageNumber >= 15 && t.pageNumber <= 17);
+          // 🔴 구 20장 잔재였다(15~17 = 그 시절 절정 밴드). 현행 15장에서는 p15 = **작별**이라
+          //    repair 프롬프트가 마무리 쪽에 «짧고 강렬하게, 6문장 이내»를 지시하고 진짜 절정(p11)은
+          //    한 번도 안 잡혔다. 밴드는 아크 앵커에서 가져온다(storyStructure가 단일 소스).
+          const [climaxLo, climaxHi] = climaxRange(storyLevel === "strong" ? "strong" : "sprout");
+          const climaxTargets = targets.filter((t) => t.pageNumber >= climaxLo && t.pageNumber <= climaxHi);
           const repairSystem =
             `당신은 한국 그림책 편집자입니다. 아래 페이지들만 각 "문제"를 해결하도록 다시 써주세요. ` +
             `다른 페이지·캐릭터·줄거리·연속성은 그대로 두고, 해당 페이지의 storyText만 ${storyLevel} 규칙에 맞춰 명작 수준으로 고쳐주세요. ` +

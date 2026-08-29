@@ -4,6 +4,8 @@
 
 import { THEME_CONFIG } from "../constants.ts";
 import type { MainCharacter, StoryTheme } from "../types.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
+import { CLIMAX_PAGE, DARKEST_PAGE } from "../pipeline/storyStructure.ts";
 
 // ============================================================
 // 타입 정의
@@ -54,6 +56,15 @@ export interface AnimationMusicMetadata {
 
 /**
  * 애니메이션과 배경음악 메타데이터 생성을 위한 시스템 프롬프트
+ *
+ * 🔴 **오늘 소비처가 없다**(2026-08-30 전수 확인): 이 파일의 export를 부르는 곳은
+ *    배럴 재수출(`prompts/index.ts`)뿐이고, `animation-music` Edge 함수는 배포 목록에도
+ *    `config.toml`에도 없다. 그래도 **장수 리터럴은 상수로 묶어 둔다** — 언젠가 배선하는
+ *    사람이 구 20장 아크를 그대로 물려받는 것이 이 배치가 고치는 사고 유형이다(ADR-0047).
+ *    프롬프트의 5막 밴드는 `structureBlock.ts:34-37`·`constants.ts` arc5·`companionBook.visualMood`가
+ *    **이미 선언한 분포**(1-3 / 4-10 / 11-12 / 13-15)와 같아야 한다. 절정이 두 쪽인 것이 그 분포의
+ *    계약이다. 지금은 그 분포가 세 곳에 각각 적혀 있어 여기가 네 번째다 — 단일 소스로 묶는 것은
+ *    계획서 Phase 2 «프롬프트 밴드 재저작» 몫이라 여기서는 같은 앵커에서 파생만 시킨다.
  */
 export function buildAnimationMusicSystemPrompt(
   theme: StoryTheme,
@@ -66,7 +77,7 @@ export function buildAnimationMusicSystemPrompt(
   // 페이지 요약 (처음 5개만)
   const pagesSummary = pages.slice(0, 5).map(p => 
     `Page ${p.pageNumber}: ${p.sceneLabel}`
-  ).join('\n') + `\n... (pages 6-20 continue the story)`;
+  ).join('\n') + `\n... (pages 6-${STORYBOOK_PAGE_COUNT} continue the story)`;
 
   return `You are creating animation and background music metadata for "Little Tale", a children's storybook app for ages 4-10.
 
@@ -76,16 +87,15 @@ export function buildAnimationMusicSystemPrompt(
 - Main Character: ${character.name}
   - Personality: ${character.personality}
   - Dream: ${character.dream}
-- Total Pages: 20
+- Total Pages: ${STORYBOOK_PAGE_COUNT}
 
 **Story Arc (based on page structure):**
 - Pages 1-3: Introduction/Setup
-- Pages 4-6: Adventure Begins
-- Pages 7-10: Small Events & Fun
-- Pages 11-14: Conflict/Challenge
-- Pages 15-17: Climax (most exciting moment)
-- Pages 18-19: Resolution
-- Page 20: Warm Ending
+- Pages 4-${DARKEST_PAGE - 1}: Adventure Begins
+- Pages ${DARKEST_PAGE}-${CLIMAX_PAGE - 1}: Conflict/Challenge
+- Pages ${CLIMAX_PAGE}-${CLIMAX_PAGE + 1}: Climax (most exciting moment)
+- Pages ${CLIMAX_PAGE + 2}-${STORYBOOK_PAGE_COUNT - 1}: Resolution
+- Page ${STORYBOOK_PAGE_COUNT}: Warm Ending
 
 **Pages Overview:**
 ${pagesSummary}
@@ -95,7 +105,7 @@ ${pagesSummary}
 ## 🎬 **Animation Metadata Requirements:**
 
 Create a scene-by-scene animation structure that:
-1. Uses all 20 page images as sequential scenes
+1. Uses all ${STORYBOOK_PAGE_COUNT} page images as sequential scenes
 2. Assigns appropriate duration to each scene (3-8 seconds)
 3. Maps each scene to its story phase (intro, adventure, conflict, climax, resolution, ending)
 4. Suggests transition types (fade, slide-left, slide-right)
@@ -103,11 +113,11 @@ Create a scene-by-scene animation structure that:
 
 **Duration Guidelines:**
 - Intro scenes (pages 1-3): 5-6 seconds each (let viewers settle in)
-- Adventure/events (pages 4-10): 4-5 seconds each
-- Conflict (pages 11-14): 4-5 seconds each (building tension)
-- Climax (pages 15-17): 6-8 seconds each (most important moments)
-- Resolution (pages 18-19): 5-6 seconds each
-- Ending (page 20): 7-8 seconds (warm closure)
+- Adventure/events (pages 4-${DARKEST_PAGE - 1}): 4-5 seconds each
+- Conflict (pages ${DARKEST_PAGE}-${CLIMAX_PAGE - 1}): 4-5 seconds each (building tension)
+- Climax (pages ${CLIMAX_PAGE}-${CLIMAX_PAGE + 1}): 6-8 seconds each (most important moments)
+- Resolution (pages ${CLIMAX_PAGE + 2}-${STORYBOOK_PAGE_COUNT - 1}): 5-6 seconds each
+- Ending (page ${STORYBOOK_PAGE_COUNT}): 7-8 seconds (warm closure)
 
 ---
 
@@ -183,8 +193,8 @@ export function getAnimationMusicToolDefinition() {
                   },
                   required: ["pageNumber", "imageUrl", "duration", "transition", "storyPhase"]
                 },
-                minItems: 20,
-                maxItems: 20
+                minItems: STORYBOOK_PAGE_COUNT,
+                maxItems: STORYBOOK_PAGE_COUNT
               },
               totalDuration: {
                 type: "number",
