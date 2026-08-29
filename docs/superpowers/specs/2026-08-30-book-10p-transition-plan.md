@@ -31,7 +31,7 @@
 ## Phase 1 — 선행 무해화 (15장 상태에서 머지 가능, 컷오버 diff 축소)
 
 - [ ] **무음 게이트 봉인**: `check_book_prose.ts` p13(`pages[12]`)·p15(`pages[14]`) corpus 게이트가 장수 불일치 시 무음 통과 → 명시 실패로. `check_scene_data.ts`의 `1..15` 루프 4곳도 동일. `assignPageRoles`(storyStructure.ts:30-34)의 count≠15 비율 폴백 → throw 또는 명시 앵커 요구.
-- [ ] **접미사·장수 상수화**: `-15p.json` 리터럴(스크립트 10곳: gen_book_prose·check_book_prose·check_scene_data·check_theme_pipeline·book_workbook_map·translate_book_prose·check_en_word_level·gen_book_review_artifact·extract_scene_extras·gpt_rewrite_books)과 `pages.length !== 15` 하드코딩을 공용 상수 모듈로.
+- [ ] **접미사·장수 상수화**: `-15p.json` 리터럴(스크립트 10곳: gen_book_prose·check_book_prose·check_scene_data·check_theme_pipeline·book_workbook_map·translate_book_prose·check_en_word_level·gen_book_review_artifact·extract_scene_extras·gpt_rewrite_books)과 `pages.length !== 15` 하드코딩, `gen_book_review_artifact.mjs`의 15칸 고정(`Array(15)`·`for i<15`), `translate_book_prose.ts:253`의 `of 15` 프롬프트를 공용 상수 모듈로.
 - [ ] **지금도 깨진 잔재 수리**(전환 무관 버그): `generate-story-pages/index.ts:564` 절정 repair 밴드(15~17 — 구 20장 잔재, 현행 15장에서도 p15만 잡음) · `outlineValidators.ts:57` 리터럴 15 · `validateRequestBody.ts` `.max(20)` · `companionBookSheet.ts:61` `page===20` · `companionBook.ts:507` visualMood(`page<=17`)·`:509` CAUSAL 20칸 · `prompts/animation.ts` 20장 프롬프트 · `scripts/gen_book_preview.ts` 20p.
 - [ ] **심판·문서 잔재**: `book-gen-judge.md` "20페이지" 루브릭 · `.claude/audit/CONTEXT.md`(20페이지·무료4) · ADR-0019/0030/0034·decisions/README의 "20장" 표기 정정.
 
@@ -43,7 +43,10 @@
 - [ ] 프롬프트 밴드 재저작: `structureBlock.ts`(pp.13-15류) · `summary.ts` · `core.ts` · `constants.ts` arc5 6테마×5막 30문자열 · `beatEnricher.ts` "15페이지" 문구.
 - [ ] 긴장·표정 곡선: `companionBook.ts` TENSION/EMOTIONS/HERO_FACE 15칸 → 10칸 직접 재저작(접기 금지 선례).
 - [ ] 이미지 연출표 직접 재저작: `image.ts` LIGHT/STAGING/LIGHT_CURVE×3/INNER_VISION 18키 · `companionSceneSpec.ts` SHOT/ANGLE/CROWD/HELPER·HELPEE 표 10개.
-- [ ] 테스트 재작성: `pageContract15.test.ts` 금지 정규식을 "15장 표현 금지"로 뒤집기 · `storyStructure.test` · `image.test` 15칸 · sceneSpec 무대 4단계 인덱스 · 워크북 테스트.
+- [ ] 테스트 재작성: `pageContract15.test.ts` 금지 정규식을 "15장 표현 금지"로 뒤집기 · `storyStructure.test` · `image.test` 15칸(`length===15`·`Set size 15`) · sceneSpec 무대 4단계 인덱스 배열(`seq[5]/[7]/[12]` 전환 자리) · 워크북 테스트 · `PageStrip.test` 하드코딩(15·16).
+- [ ] **저작 기준 문서 3종 개정**: `book-authoring-standard.md` §4 쪽별 역할 계약 · `story-ux-principles.md` 쪽별 표 · `book-structure-standard.md` 골격/테마 시그니처 6종(반복 엔진 p4·p8→p11을 새 앵커 p3·p6→p9 대역으로 재배치).
+- [ ] **스킬·렌즈·원장 개정**: `book-rewrite` SKILL(정렬 계약 p7~p11→p5~p9·토큰-쪽 대응·`-15p` 경로) · `book-lens-causality`(p13 회수 렌즈 → p10 마무리 워딩 렌즈) · `book-lens-slots`(p7/8/9→p5/6/7) · `editor-review-ledger.md` 쪽 번호 항목(p2 끝 낌새→p1 끝 · p13 새 정보 금지→폐지 · p10 리드인→p8).
+- [ ] **20장 좀비 정리**(지금 무해·배선되면 즉사): `_shared/types.ts` STORY_ACT_INFO(pages 15-17/18-20, 소비처 0건) · migrations의 `COMMENT ... 20 page objects` 3건 · `constants.ts` LANGUAGE_CONFIG.userMessage(PRD-P1-001 삭제 권고 — 이행 여부 이때 판정).
 
 ## Phase 3 — 콘텐츠 재저작 (테마 파이프라인 병행 불가 — 순차)
 
@@ -60,7 +63,8 @@
 
 - [ ] `npm run verify` + `npm run theme-pipeline` 6테마 green + book-gen-auditor 감사 + book-gen-judge(10장 루브릭) 표본 채점.
 - [ ] §8.0 배포: pull → `edge_deps` 전이 의존 전부 → `--project-ref your-project-ref` 배포 → functions list 확인 → 라이브 실측(결정론 2회 curl byte-동일 + 새 책 완주 10/10 + 부록 진입 p11).
-- [ ] 문서·지표 정리: 원가 문서의 "권당 21장" 모델 정정 · BACKLOG·진행판 갱신 · DEV-LESSONS에 "페이지 수 전환 체크리스트"(무음 게이트·접미사 정규식·혼용 불가) 등재.
+- [ ] 문서·지표 정리: 원가·부하 모델의 "권당 21장" 정정(`rateLimit.ts` 근거 주석 · `2026-07-31-scalability.md` · DASHBOARD 관련 서술) · `uxSfx.ts` 넘김음 판정 기준("열다섯 번째"→열한 번째) · BACKLOG·진행판 갱신 · DEV-LESSONS에 "페이지 수 전환 체크리스트"(무음 게이트·접미사 정규식·혼용 불가·`assignPageRoles` 폴백) 등재.
+- [ ] 상수 낡은 주석 일괄 정리: `previewImageProgress.ts:22,106`(20 스케일) · `imageSwap`·`newStorySession`·`pageImagePrompt` 등 "20장" 주석 다발 · `companionCoverArt.ts:15`·`companionCoverCrisis.ts:24`("본편 20p") — 동작 무관이라 컷오버 뒤 한 번에.
 
 ## 순서 제약·리스크
 
