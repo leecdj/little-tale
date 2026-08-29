@@ -30,7 +30,7 @@ import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
+import { BookOpen, ChevronRight, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import { supportMailtoUrl } from '@/lib/support';
@@ -352,31 +352,37 @@ const HomePage = () => {
 
               {/* Trust badges — 안전 배지는 모바일에서도 노출한다.
                   구 hidden sm:flex는 주 트래픽(모바일)에서 핵심 안심 요소를 숨겼다(2026-07-29 마케팅 감사 F13). */}
+              {/* [2026-08-29 편집장 확정] **배지는 세 장, 뷰포트 분기 없음.**
+                  구 상태는 배지 4장 중 「한국어·영어」만 `hidden sm:flex`로 모바일에서 빠져
+                  모바일 3장(안전·시간·연령) / 데스크탑 4장이었다. 어차피 모바일이 3장이면
+                  **어느 셋을 보여줄지**가 진짜 질문이고, 편집장이 「4~8세 맞춤」을 뺐다 —
+                  연령은 FAQ 「어떤 연령대에 적합한가요?」가 이미 답하고, 히어로에서 연령을
+                  못 박으면 범위 밖 부모를 첫 화면에서 돌려세운다. 「한국어·영어」는 반대로
+                  영어책 기대를 첫 화면에 세우는 값이라 두 뷰포트 모두에 올린다.
+                  결과: 분기가 사라져 모바일·데스크탑이 같은 셋을 본다(아래 실측 참조). */}
               <div className="mt-[30px] flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-secondary" />
                   <span>아이 안전 콘텐츠</span>
                 </div>
+                {/* [2026-08-29 편집장] 「약 10분 소요」 → 「15분 소요」. 같은 페이지의
+                    HOW IT WORKS 1단계 meta·FAQ 소요시간도 같은 판에서 15분으로 맞췄다 —
+                    셋이 어긋나면 첫 화면과 FAQ가 서로 다른 약속을 하게 된다. */}
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-secondary" />
-                  <span>약 10분 소요</span>
+                  <span>15분 소요</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <Heart className="w-4 h-4 text-secondary" />
-                  <span>4~8세 맞춤</span>
-                </div>
-                {/* [2026-07-31] 모바일에서만 숨긴다 — 배지 4개 합 461px > 가용 358px(390px 기기 실측)라
-                    2줄로 감겨 히어로 세로 예산을 먹었다. 하나를 빼면 1줄로 붙는다.
-                    **뺄 것은 "아이 안전 콘텐츠"가 아니라 이것**: 안전 배지는 모바일에서 숨겨져 있던 것을
-                    마케팅 감사 F13이 "주 트래픽에서 핵심 안심 요소를 숨긴다"고 지적해 되살린 항목이라
-                    다시 숨기면 그 회귀다. 반면 "5개 언어"는 같은 페이지 HOW IT WORKS 3단계에도 있어
-                    중복이다. 실측: 이걸 빼면 342px < 358px로 1줄에 들어간다. */}
                 {/* 🔴 「5개 언어」 → 「한국어·영어」(편집장 확정 2026-08-24).
                     다섯 중 **책을 실제로 그 언어로 만들 수 있는 것은 둘뿐**이었고 나머지 셋은
                     골라도 조용히 한국어 책이 나왔다 — 부모가 그걸 기대하고 결제하는 자리라
                     표시광고 축이다(BACKLOG 「랜딩의 5개 언어 약속」). 언어 선택 UI·타입·
                     Edge 설정도 같은 판에서 둘로 줄였다 — 넷이 어긋나면 약속이 또 벌어진다. */}
-                <div className="hidden sm:flex items-center gap-1.5">
+                {/* ⚠️ 폭 예산 — 390px 기기 가용폭 **358px**(2026-07-31 실측 유효). 세 장 합
+                    = 119 + 77 + 88 + 간격 20×2 = **324px**로 1줄에 든다(2026-08-29 CDP 재실측,
+                    여유 34px). **좁은 축은 390이 아니라 360px(갤럭시)** — 거기선 가용 328px에
+                    324px라 여유가 4px뿐이다(같은 판 실측). 즉 지금이 상한이다. 배지를 더 넣거나
+                    문구를 늘리면 2줄로 감겨 히어로 세로 예산을 먹으니, 바꿀 때 360px에서 잰다. */}
+                <div className="flex items-center gap-1.5">
                   <Languages className="w-4 h-4 text-secondary" />
                   <span>한국어·영어</span>
                 </div>
@@ -476,7 +482,7 @@ const HomePage = () => {
           왜 이 자리인가: Meta 콜드 트래픽 부모의 첫 질문은 "이게 뭐 하는 건데?"인데,
           3단계 다이어그램보다 **시연이 그걸 훨씬 빨리 증명**한다. 그리고 주장(선언문) →
           결과물(샘플) → 방법(과정) → 근거(왜)로 계단이 선다.
-          대가: "3단계·약 10분"이라는 불안 해소 정보가 아래로 밀린다. 다만 **"약 10분 소요"는
+          대가: "3단계·15분"이라는 불안 해소 정보가 아래로 밀린다. 다만 **"15분 소요"는
           히어로 배지에 이미 있어** 손실이 작다고 봤다(그 배지를 빼면 이 판단이 흔들린다).
 
           논지 순서도 맞다: 선언문이 **주장**이고 "왜"의 4카드가 **근거**인데,
@@ -741,7 +747,7 @@ const HomePage = () => {
                    (제목↔설명). 그리고 2단계 "아름다운"은 금지 목록(특별한·소중한·마법 같은)과 같은 결의 광고체.
                    각 설명이 제목이 못 하는 말 하나씩만 하게 좁혔다: 1=짓는 행위, 2=표지 작가
                    이름(표지 바이라인 실기능 — "내가 작가야!" 순간과 같은 축), 3=목소리·언어. */
-                { num: '1', title: '이야기를 만들어요', desc: '캐릭터를 고르고 AI 친구와 대화하며 우리 아이만의 이야기를 지어요.', meta: '약 10분' },
+                { num: '1', title: '이야기를 만들어요', desc: '캐릭터를 고르고 AI 친구와 대화하며 우리 아이만의 이야기를 지어요.', meta: '약 15분' },
                 { num: '2', title: '동화책이 완성돼요', desc: '장면마다 그림이 그려지고, 표지에는 아이 이름이 작가로 새겨져요.', meta: '자동 생성' },
                 /* 🔴 「다양한 언어」 → 「한국어·영어」(2026-08-24) — 위 배지와 같은 이유. 실물이 둘이다. */
                 { num: '3', title: '읽고, 듣고, 영어로도 즐겨요', desc: '원하는 목소리가 책을 읽어 주고, 영어 책으로도 만들 수 있어요.', meta: '한국어·영어' },
@@ -1022,7 +1028,7 @@ const HomePage = () => {
               // 부모-아이 대화 프레임과 끊겼다(인스타 유입 부모가 "부모는 빠지세요"로 읽는다).
               // "그래서 어떻게 됐어?"는 마케팅 시그니처 질문(여러 편 반복·각인) — 랜딩 첫 상륙.
               { q: '부모가 함께해야 하나요?', a: '아이 혼자서도 즐길 수 있어요. AI 친구가 질문을 읽어주고 선택을 도와줘요. 곁에서 "그래서 어떻게 됐어?" 한마디만 보태 주면, 아이의 이야기가 훨씬 커져요.' },
-              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '약 10분 정도 걸려요. 중간에 멈춰도 답할 때마다 자동으로 저장되니, 책장의 "만들던 이야기"에서 언제든 이어서 만들 수 있어요.' },
+              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '약 15분 정도 걸려요. 중간에 멈춰도 답할 때마다 자동으로 저장되니, 책장의 "만들던 이야기"에서 언제든 이어서 만들 수 있어요.' },
               /* [TRU-P0-002] 구 답변("안전한 콘텐츠만 생성되도록 설계되어 있어요")은 경쟁사가 전부
                  쓰는 문장이라 정보량이 0이었다 — 무엇을 막는지 말하지 않으면 "구체적으로 못 말하는
                  건 없다는 뜻인가"로 읽힌다. 우리가 가진 가장 강한 카드는 **아이가 자유 텍스트를
