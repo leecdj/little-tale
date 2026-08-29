@@ -334,3 +334,37 @@ test("EMOTIONS/TENSION: v2 페이지맵 정렬 — 놀이 페이지는 밝고, �
   assert.equal(EMOTIONS_FOR_TEST.length, STORYBOOK_PAGE_COUNT);
   assert.equal(TENSION_FOR_TEST.length, STORYBOOK_PAGE_COUNT);
 });
+
+// ── 구 20장 밴드 잔재 (10장 전환 Phase 1-③ · ADR-0047) ─────────────────────────
+// CAUSAL(인과)·visualMood(색감·조명)는 **길이가 남아돌아** 틀린 값이 아무 신호 없이 실렸다.
+// CAUSAL은 20칸이라 앞 15칸만 소비되며 그 15칸이 20장 아크의 비트였고(새 p12 축하가
+// "두 번째 위기가 터졌기 때문"을 받았다), visualMood 밴드는 3/13/17이라 p14·p15가
+// "climax"로 찍히고 "resolution"이 한 번도 안 나왔다. 둘 다 프롬프트 표(outlineBlock)에 실린다.
+test("아웃라인 인과·무드가 15장 규격이다 — 구 20장 밴드 잔재 회귀 방지", () => {
+  const allAnswers = playAnswers("adventure", 0, 0);
+  const book = buildAuthoredBookOutputs({ theme: "adventure", variationSeed: 0, allAnswers, heroName: "별이" });
+  const rows = book.outline20 as Array<{ page: number; causalLink?: string; visualMood?: string }>;
+
+  // ① 인과가 쪽마다 실재한다(길이 부족이면 undefined가 샌다)
+  assert.equal(rows.length, STORYBOOK_PAGE_COUNT);
+  for (const r of rows) {
+    assert.ok((r.causalLink ?? "").length > 0, `p${r.page} causalLink 비어 있음`);
+  }
+
+  // ② 인과 표가 15장 아크를 가리킨다 — 20장 시절 "두 번째 위기"는 새 규격에 없는 사건이다
+  const causal = rows.map((r) => r.causalLink ?? "");
+  assert.ok(!causal.some((c) => c.includes("두 번째 위기")), "20장 아크 비트가 남아 있다");
+  assert.match(causal[10], /위기를 해결/, "p11 절정의 인과는 위기 해결이어야 한다");
+
+  // ③ 무드 밴드가 5막 분포(structureBlock: 1-3 / 4-10 / 11-12 / 13-15)와 같다
+  const moodOf = (page: number) => rows[page - 1].visualMood;
+  assert.equal(moodOf(3), "setup");
+  assert.equal(moodOf(4), "rising");
+  assert.equal(moodOf(10), "rising");
+  assert.equal(moodOf(11), "climax");
+  assert.equal(moodOf(12), "climax");
+  assert.equal(moodOf(13), "resolution");
+  // 마지막 쪽(작별)이 절정 색감을 받으면 안 된다 — 이번 회귀의 핵심
+  assert.equal(moodOf(STORYBOOK_PAGE_COUNT), "resolution");
+  assert.ok(rows.some((r) => r.visualMood === "resolution"), "resolution이 한 번도 안 나오면 밴드가 낡았다");
+});

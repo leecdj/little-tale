@@ -8,6 +8,7 @@
  * 필드 미채움도 여기서 잡힘(foreshadowMissing 등). 임계·블랙리스트는 타 테마 false-positive 실측 후 튜닝.
  */
 import { DARKEST_PAGE, CLIMAX_PAGE } from "../storyStructure.ts";
+import { STORYBOOK_PAGE_COUNT } from "../../storyPageCount.ts";
 
 export interface OutlineIssue {
   check: string;
@@ -54,7 +55,7 @@ export function checkForeshadowPayoff(outline: OutlineItem[]): OutlineIssue | nu
   }
   const paysOffLate = plants.some((p) => {
     const pp = p.foreshadowing?.payoffPage ?? 0;
-    return pp >= CLIMAX_PAGE - 1 && pp <= 15;
+    return pp >= CLIMAX_PAGE - 1 && pp <= STORYBOOK_PAGE_COUNT;
   });
   if (!paysOffLate) {
     return { check: "foreshadowPayoffPlacement", severity: "gate", message: `복선이 절정 부근(p${CLIMAX_PAGE}±)에서 회수되지 않음 — payoffPage를 마지막 1/3로` };

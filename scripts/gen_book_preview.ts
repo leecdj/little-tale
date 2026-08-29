@@ -19,6 +19,7 @@ import {
 } from "../supabase/functions/_shared/prompts/index.ts";
 import { validatePages } from "../supabase/functions/_shared/pipeline/pageWriter.ts";
 import type { MainCharacter, WriterLevel, StoryTheme, BookLanguage, FactPack } from "../supabase/functions/_shared/types.ts";
+import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
 
 // ── .env 로드 (없으면 셸 env) ──
 if (!process.env.OPENAI_API_KEY && existsSync(".env")) {
@@ -90,7 +91,7 @@ const res = await fetch("https://api.openai.com/v1/chat/completions", {
     model: "gpt-4o",
     messages: [
       { role: "system", content: systemPrompt },
-      { role: "user", content: "위 Outline20과 mustInclude의 방향·소재를 따라 20페이지 동화책을 생성하세요. storyText는 sprout/strong 규칙으로 재창작하고, 아이 답변 문장을 그대로 복사하지 마세요. 모든 이미지 프롬프트에 Character Anchor와 Style Kit를 복사하세요." },
+      { role: "user", content: `위 Outline20과 mustInclude의 방향·소재를 따라 ${STORYBOOK_PAGE_COUNT}페이지 동화책을 생성하세요. storyText는 sprout/strong 규칙으로 재창작하고, 아이 답변 문장을 그대로 복사하지 마세요. 모든 이미지 프롬프트에 Character Anchor와 Style Kit를 복사하세요.` },
     ],
     tools: [toolDefinition],
     tool_choice: { type: "function", function: { name: "create_storybook" } },
@@ -112,7 +113,7 @@ const report = validatePages(result.pages, level);
 const L: string[] = [];
 L.push(`# 책 미리보기 — ${theme} 시드${seed} ${pickArg.toUpperCase()} · 《${finalTitle}》`);
 L.push("");
-L.push(`> 실제 파이프라인(gpt-4o·동일 프롬프트·STORY_GEN_V2 ON)으로 생성한 20페이지 산문. repair 미적용 원본.`);
+L.push(`> 실제 파이프라인(gpt-4o·동일 프롬프트·STORY_GEN_V2 ON)으로 생성한 ${STORYBOOK_PAGE_COUNT}페이지 산문. repair 미적용 원본.`);
 L.push(`> 요약(팝업): ${book.summary_ko}`);
 L.push(`> 검증: 평균 ${report.averageScore.toFixed(0)}점 · 60점 미만 ${result.pages.length - report.passedPages}페이지${report.globalIssues.length ? " · " + report.globalIssues.join(" / ") : ""}`);
 L.push("");

@@ -8,6 +8,7 @@ import { renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "./companionGameState.ts";
 import { buildAuthoredBookOutputs } from "./companionBook.ts";
 import { episodeFor, paletteV2For } from "./companionPalette.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 
 function playAnswers(theme: string, seed: number, pick: 0 | 1): QaPair[] {
   const answers: QaPair[] = [];
@@ -53,12 +54,12 @@ export function buildCompanionBookSheet(theme: string): string {
       L.push("");
       for (const t of book.titleSuggestions) L.push(`- ${t}`);
       L.push("");
-      L.push("### 아웃라인 20p (LLM 장면 지시서 — 산문은 LLM이 씀)");
+      L.push(`### 아웃라인 ${STORYBOOK_PAGE_COUNT}p (LLM 장면 지시서 — 산문은 LLM이 씀)`);
       L.push("");
       L.push("| p | phase | beat |");
       L.push("|---|---|---|");
       for (const row of book.outline20 as Array<{ page: number; phase: string; beat: string }>) {
-        const authored = row.page === 1 || row.page === 20 || ep?.beatOverrides?.[row.page];
+        const authored = row.page === 1 || row.page === STORYBOOK_PAGE_COUNT || ep?.beatOverrides?.[row.page];
         L.push(`| ${row.page} | ${row.phase} | ${authored ? "" : "(조립) "}${row.beat.replace(/\|/g, "\\|")} |`);
       }
       L.push("");

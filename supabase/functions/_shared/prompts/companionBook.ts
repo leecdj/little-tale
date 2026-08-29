@@ -457,27 +457,32 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     }
   }
 
+  /**
+   * `causalLink` — 「앞 쪽의 결과로 이 쪽이 벌어진다」. 아웃라인 표(outlineBlock)가 그대로 프롬프트에 싣는다.
+   *
+   * 🔴 **20칸으로 남아 있던 구 규격 표였다.** 소비는 `CAUSAL[i]`(i=0..14)라 앞 15칸만 쓰였는데,
+   *    그 15칸은 **20장 아크의 비트**였다 — 새 p12(축하)가 "신나게 가던 길에 두 번째 위기가 터졌기
+   *    때문"을 받고, 새 p13~15(회수·되짚기·작별)가 각각 도구·해결·목표 문장을 받았다.
+   *    길이가 남아돌아 `undefined`조차 안 나므로 **아무 신호 없이** 틀린 인과가 실렸다.
+   *    옛 표를 접지 않고 `PAGE_15_ROLES`(pageMap15.ts)에 맞춰 15칸을 직접 다시 적는다
+   *    — 접기는 역할이 어긋난다(옛 16 "목표가 이루어졌기 때문"이 새 p11 절정 자리로 왔다).
+   */
   const CAUSAL: string[] = [
-    "이야기의 시작",
-    "무대에 도착했기 때문",
-    "놀던 중 낯선 낌새를 느꼈기 때문",
-    "낌새를 따라가 상황을 마주했기 때문",
-    "상황을 보고 돕기로 마음먹었기 때문",
-    "목표를 결심했기 때문",
-    "혼자보다 함께가 든든하기 때문",
-    "길을 나섰기 때문",
-    "긴장이 현실이 됐기 때문",
-    "포기하지 않고 방법을 찾았기 때문",
-    "위기를 넘어 한 걸음 나아갔기 때문",
-    "신나게 가던 길에 두 번째 위기가 터졌기 때문",
-    "바닥이 꺼진 위기에 도구를 꺼내 맞섰기 때문",
-    "도구가 위기를 해결해 줬기 때문",
-    "주인공의 행동이 목표를 닫았기 때문",
-    "목표가 이루어졌기 때문",
-    "기쁨을 나누고 싶기 때문",
-    "신나게 논 뒤의 여운 때문",
-    "오늘 하루를 되짚었기 때문",
-    "작별의 시간이 왔기 때문",
+    "이야기의 시작",                                  // p1  무대 도착
+    "무대에 도착했기 때문",                            // p2  놀이
+    "놀던 중 낯선 낌새를 느꼈기 때문",                  // p3  발견
+    "낌새를 따라가 상황을 마주했기 때문",               // p4  곤경
+    "상황을 보고 돕기로 마음먹었기 때문",               // p5  결심·조력자
+    "혼자보다 함께가 든든하기 때문",                    // p6  이동
+    "길을 나섰기 때문",                                // p7  걸림돌
+    "걸림돌을 웃어넘기고 계속 나아갔기 때문",           // p8  본무대
+    "본무대에 닿자 긴장이 현실이 됐기 때문",            // p9  위기
+    "포기하지 않고 도구를 꺼내 맞섰기 때문",            // p10 착지
+    "도구가 위기를 해결해 줬기 때문",                   // p11 절정
+    "주인공의 행동이 목표를 닫았기 때문",               // p12 축하
+    "기쁨이 처음 그 자리를 다시 떠올리게 했기 때문",     // p13 회수
+    "신나게 논 뒤의 여운 때문",                        // p14 되짚기
+    "오늘 하루를 되짚었기 때문",                        // p15 작별
   ];
 
   const dist = getPageDistribution("strong");
@@ -504,7 +509,10 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     return {
       page, phase, beat: sub(beat), emotion: EMOTIONS[i],
       storyAct: ACT_BY_PHASE[phase], tensionLevel: TENSION[i],
-      visualMood: page <= 3 ? "setup" : page <= 13 ? "rising" : page <= 17 ? "climax" : "resolution",
+      // 🔴 구 20장 밴드였다(3/13/17). 현행 15장에선 p14·p15가 "climax"로 찍히고 "resolution"은
+      //    **한 번도 안 나왔다** — 작별 쪽이 절정 색감·조명 지시를 받았다는 뜻이다.
+      //    밴드는 프롬프트가 이미 선언한 5막 분포와 같아야 한다(structureBlock.ts: 1-3 / 4-10 / 11-12 / 13-15).
+      visualMood: page <= 3 ? "setup" : page <= 10 ? "rising" : page <= 12 ? "climax" : "resolution",
       nextPageHook: page % 2 === 0 && page < STORYBOOK_PAGE_COUNT,
       pageRole: roles[i], causalLink: CAUSAL[i],
       ...(rawProse[i] ? { storyText: sub(rawProse[i]!) } : {}),

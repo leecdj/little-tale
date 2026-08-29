@@ -14,6 +14,7 @@
 import { z } from "https://deno.land/x/zod@v3.25/mod.ts";
 import { corsHeaders } from "./constants.ts";
 import { missingFieldForKind } from "./ttsRequestShape.ts";
+import { STORYBOOK_PAGE_COUNT } from "./storyPageCount.ts";
 
 /** 요청 본문 문자열 필드 상한 (공통) */
 export const REQUEST_MAX_STRING = 1000;
@@ -121,8 +122,8 @@ export const generateStoryPagesBodySchema = z
     // 미지정=전체 15장(현 동작). 지정 시 그 범위만 생성.
     pageRange: z
       .object({
-        start: z.number().int().min(1).max(20),
-        end: z.number().int().min(1).max(20),
+        start: z.number().int().min(1).max(STORYBOOK_PAGE_COUNT),
+        end: z.number().int().min(1).max(STORYBOOK_PAGE_COUNT),
       })
       .refine((r) => r.start <= r.end, { message: "pageRange.start must be <= end" })
       .optional(),
@@ -131,7 +132,7 @@ export const generateStoryPagesBodySchema = z
     priorPages: z
       .array(
         z.object({
-          pageNumber: z.number().int().min(1).max(20),
+          pageNumber: z.number().int().min(1).max(STORYBOOK_PAGE_COUNT),
           storyText: z.string().max(2000),
         }),
       )
