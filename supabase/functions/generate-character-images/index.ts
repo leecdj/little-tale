@@ -329,8 +329,17 @@ ${styleHint}
     return `data:${mime};base64,${b64}`;
   };
 
+  // [원가 계측 2026-08-30] 초상은 **성공을 한 번도 센 적이 없었다** — 이 함수의 bumpFunnel은
+  //   `err_safety_blocked` 둘뿐이었다. 새 설계에서 무료 구간(챗 Q3까지)에 아이가 보는 그림이
+  //   초상 1장이므로, 그동안 **무료 구간 원가 전체가 계기판에 0으로 보였다**.
+  //   여기(공용 호출 래퍼)에서 세면 단일 variantIndex 경로와 3장 배치 경로가 함께 잡힌다 —
+  //   배치는 실제로 3장을 굽고 3번 과금되므로 3으로 세는 게 맞다.
+  //   ⚠️ 스테이지 이름은 **역할**이지 모델명이 아니다. 모델명을 박으면 다음 교체 때 또 샌다
+  //   (2026-08-30에 하드코딩 12곳으로 실제로 겪었다 — DEV-LESSONS W29).
   try {
-    return await callGeminiAPI(CHARACTER_MODEL_PRIMARY);
+    const img = await callGeminiAPI(CHARACTER_MODEL_PRIMARY);
+    bumpFunnel("img_ok_portrait");
+    return img;
   } catch (primaryError) {
     // [CS-P0-001] 안전 차단은 재시도 금지 클래스 — 사유는 `geminiSafety.isSafetyBlockedError` 주석.
     if (isSafetyBlockedError(primaryError)) {
@@ -348,7 +357,12 @@ ${styleHint}
       primaryError instanceof Error ? primaryError.message : String(primaryError),
     );
     try {
-      return await callGeminiAPI(FALLBACK_MODEL);
+      const img = await callGeminiAPI(FALLBACK_MODEL);
+      // 폴백도 **성공한 이미지**다 — 총계(img_ok_portrait)에 넣고, 그중 몇 장이 폴백이었는지를
+      // 따로 센다. 두 모델의 단가가 다르므로(50원 vs 97원) 이 비율이 곧 실단가 보정 계수다.
+      bumpFunnel("img_ok_portrait");
+      bumpFunnel("img_ok_portrait_fb");
+      return img;
     } catch (fallbackError) {
       console.error(`Both models failed. Last error:`, fallbackError);
       throw fallbackError;

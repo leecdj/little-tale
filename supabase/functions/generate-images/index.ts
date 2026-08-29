@@ -417,6 +417,9 @@ serve(async (req) => {
     };
 
     let imageUrl: string;
+    // [원가 계측 2026-08-30] 폴백으로 나온 그림인지 기록한다. PRIMARY(LITE)와 FALLBACK(FLASH)의
+    //   단가가 2배 차이라(50원 vs 97원), 이 비율을 모르면 «장당 50원»이 폴백 0% 가정 위에만 선다.
+    let usedFallback = false;
     try {
       imageUrl = await callGeminiImageAPI(PAGE_MODEL_PRIMARY);
     } catch (primaryError) {
@@ -461,6 +464,7 @@ serve(async (req) => {
         );
         try {
           imageUrl = await callGeminiImageAPI(FALLBACK_MODEL);
+          usedFallback = true;
         } catch (fallbackError) {
           console.error(`Both models failed. Last error:`, fallbackError);
           throw fallbackError;
@@ -469,6 +473,16 @@ serve(async (req) => {
     }
 
     console.log(`${type} image generated successfully`);
+    // [폴백 비율 2026-08-30] 총계(image_generated)는 그대로 두고 **그중 폴백이 몇 건인지만**
+    //   따로 센다 — PRIMARY와 FALLBACK의 단가가 2배 차이라(50원 vs 97원) 이 비율이 없으면
+    //   «장당 50원»이 폴백 0% 가정 위에만 선다.
+    //     실단가 = (image_generated − img_ok_fallback) × 50원 + img_ok_fallback × 97원
+    //   ⚠️ 스테이지 이름은 **역할**이지 모델명이 아니다 — 모델명을 박으면 다음 교체 때 또 샌다
+    //   (2026-08-30 하드코딩 12곳으로 실제로 겪었다 · DEV-LESSONS W29).
+    //   ⚠️ 이 줄은 아래 image_generated **위**에 둔다. `rateLimit.test.ts`의 배선 가드가
+    //   `image_generated`와 `recordSuccess`의 **문자 거리**로 인접성을 재기 때문이다(프록시).
+    //   사이에 끼우면 의도는 그대로인데 가드가 깨진다.
+    if (usedFallback) bumpFunnel("img_ok_fallback");
     // [원가 계측 2026-08-01] 실제로 **생성에 성공한** 이미지만 센다(요청 수 아님 — 실패·폴백은
     //   과금이 다르다). 지금까지 "무료 세션 한 건이 이미지를 몇 장 쓰는가"를 코드 경로로 추정만
     //   해 왔는데, 그 추정이 조연 초상 선생성 시점 같은 비용 결정의 유일한 근거였다.
