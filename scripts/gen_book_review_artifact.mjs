@@ -32,9 +32,10 @@
  * 워크북(엑셀) 파이프라인은 백업 경로로 남아 있다(gen/apply_book_workbook).
  */
 import { execSync } from "node:child_process";
-import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { BOOK_PAGE_COUNT, listProseFiles, proseFileName, proseFileReFor, proseKeyOf } from "./bookProseFiles.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ALL_THEMES = ["family", "adventure", "friendship", "growth", "magic", "nature"];
@@ -83,22 +84,21 @@ const render = (raw) => {
 
 const dir = `docs/content/book-prose-candidates`;
 /** 한 테마의 규격 이름 후보들. 규격 밖 파일은 게이트도 생성기도 안 읽는다. */
-const keysOf = (theme) => readdirSync(`${ROOT}/${dir}`)
-  .filter((f) => new RegExp(`^${theme}-s[0-3][AB]-15p\\.json$`).test(f))
-  .map((f) => f.match(/-(s\d[AB])-15p\.json$/)[1])
-  .sort();
+const keysOf = (theme) => listProseFiles(`${ROOT}/${dir}`)
+  .filter((f) => proseFileReFor(theme).test(f))
+  .map((f) => proseKeyOf(f).split("-")[1]);
 
 const books = [];
 for (const theme of THEMES) {
   const keys = keysOf(theme);
   if (!keys.length) { console.error(`후보 없음: ${theme}`); process.exit(1); }
   for (const key of keys) {
-    const path = `${dir}/${theme}-${key}-15p.json`;
+    const path = `${dir}/${proseFileName(`${theme}-${key}`)}`;
     const neu = JSON.parse(readFileSync(`${ROOT}/${path}`, "utf8"));
     let oldP = null;
     if (OLD_REF) {
       try { oldP = JSON.parse(execSync(`git -C ${ROOT} show ${OLD_REF}:${path}`, { encoding: "utf8" })).pages; }
-      catch { oldP = Array(15).fill("(비교 기준에 없음)"); }
+      catch { oldP = Array(BOOK_PAGE_COUNT).fill("(비교 기준에 없음)"); }
     }
     books.push({ theme, key, id: `${theme}/${key}`, background: neu.background, oldP, newP: neu.pages, done: DONE.has(`${theme}/${key}`) });
   }
@@ -118,7 +118,7 @@ let dots = "", sections = "";
 books.forEach((b, bi) => {
   dots += `<button class="dot${bi === firstOpen ? " on" : ""}${b.done ? " done" : ""}" data-b="${bi}" data-t="${b.theme}"${b.theme === books[firstOpen].theme ? "" : " hidden"}>${b.key}${b.done ? "<em>✓</em>" : ""}<i class="v"></i></button>`;
   let rows = "";
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < BOOK_PAGE_COUNT; i++) {
     const changed = OLD_REF && b.oldP[i] !== b.newP[i];
     rows += `<div class="prow${changed ? " chg" : ""}">
       <div class="pn">p${i + 1}<small>${ROLES[i]}</small>${changed ? "<em>변경</em>" : ""}

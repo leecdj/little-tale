@@ -24,13 +24,14 @@
  * 사용: node scripts/check_scene_data.ts [테마…]     (기본 = 48권 전수)
  * 종료 코드: 0 = 통과 · 1 = 어긋남 있음
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { sceneColumnsFor } from "../supabase/functions/_shared/prompts/companionSceneColumns.ts";
 import { sceneExtrasFor } from "../supabase/functions/_shared/prompts/companionSceneExtras.ts";
 import { sceneSafe } from "../supabase/functions/_shared/prompts/companionSceneSpec.ts";
 import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
+import { BOOK_PROSE_DIR, listProseFiles, proseKeyOf } from "./bookProseFiles.ts";
 
-const DIR = "docs/content/book-prose-candidates";
+const DIR = BOOK_PROSE_DIR;
 const THEME_KO: Record<string, string> = {
   family: "가족", adventure: "모험", friendship: "우정", growth: "성장", magic: "마법", nature: "자연",
 };
@@ -74,14 +75,12 @@ if (SHOTS.length !== STORYBOOK_PAGE_COUNT) {
 }
 
 const themes = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const files = readdirSync(DIR)
-  .filter((f) => f.endsWith("-15p.json"))
-  .filter((f) => themes.length === 0 || themes.some((t) => f.startsWith(`${t}-`)))
-  .sort();
+const files = listProseFiles(DIR)
+  .filter((f) => themes.length === 0 || themes.some((t) => f.startsWith(`${t}-`)));
 
 for (const f of files) {
   const j = JSON.parse(readFileSync(`${DIR}/${f}`, "utf8")) as { branch?: number; pages: string[] };
-  const key = f.replace("-15p.json", "");
+  const key = proseKeyOf(f);
   const [theme, seedKey] = key.split("-");
   const seed = Number(seedKey.match(/s(\d)/)![1]);
   const branch = j.branch === 1 ? 1 : 0;

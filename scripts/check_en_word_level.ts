@@ -35,6 +35,7 @@
  * 사용: node scripts/check_en_word_level.ts [--lang en] [--list] [--update]
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+import { proseKeyOf } from "./bookProseFiles.ts";
 
 /** 🔴 좋아지면 올린다. 내려서 통과시키지 않는다. */
 const BASELINE = 85.0;
@@ -204,7 +205,7 @@ const compounds = new Map<string, number>();
 const offWhere = new Map<string, string>();
 
 for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
-  const book = file.replace("-15p.json", "");
+  const book = proseKeyOf(file);
   const pages = (JSON.parse(readFileSync(`${dir}/${file}`, "utf8")) as { pages: string[] }).pages;
   pages.forEach((page, pi) => {
     // 슬롯 토큰과 이름 토큰은 본문이 아니다 — 아이가 고른 카드가 들어앉는 자리다.

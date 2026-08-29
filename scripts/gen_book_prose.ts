@@ -1,12 +1,13 @@
 /**
  * gen_book_prose.ts — 후보 JSON 48권 → companionBookProse.ts 생성.
  *
- * 저작은 docs/content/book-prose-candidates/*-15p.json 에서 하고(게이트가 그 파일을 본다),
+ * 저작은 docs/content/book-prose-candidates/*-<장수>p.json 에서 하고(게이트가 그 파일을 본다),
  * 엔진이 읽는 테이블은 여기서 만든다. **손으로 두 곳을 고치지 않는다** — 후보를 고치고 이걸 돌린다.
  *
  *   node scripts/gen_book_prose.ts
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { BOOK_PAGE_COUNT, PROSE_SUFFIX, proseFileName } from "./bookProseFiles.ts";
 
 const THEMES = ["adventure", "family", "friendship", "growth", "magic", "nature"] as const;
 /**
@@ -25,12 +26,12 @@ const OUT = LANG === "ko"
 const q = (s: string) => "`" + s.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${") + "`";
 
 let out = `/**
- * companionBookProse.ts — 책 15장 결정론 저작 테이블 (LLM 0콜).
+ * companionBookProse.ts — 책 ${BOOK_PAGE_COUNT}장 결정론 저작 테이블 (LLM 0콜).
  *
- * ⚠️ **생성물이다.** 손으로 고치지 말 것 — 저작은 ${DIR}/*-15p.json 에서 하고
+ * ⚠️ **생성물이다.** 손으로 고치지 말 것 — 저작은 ${DIR}/*${PROSE_SUFFIX} 에서 하고
  *    \`node scripts/gen_book_prose.ts\` 로 다시 만든다. 게이트도 그 후보 파일을 본다.
  *
- * 48경로(6테마 × 4시드 × 2분기) × 15장.
+ * 48경로(6테마 × 4시드 × 2분기) × ${BOOK_PAGE_COUNT}장.
  * 규격(2026-08-04 확정): 4막 15장 · 무대 4단계 · 후렴 3자리 · 13장 회수.
  *
  * p1·p2도 **분기별로 다르다** — p1 마지막 줄이 아이가 고른 목표를 가리키고(24시드 전부),
@@ -38,7 +39,7 @@ let out = `/**
  */
 import { paletteV2For } from "./companionPalette.ts";
 
-/** [theme][seed][branch] = 15장. 미저작이면 null. */
+/** [theme][seed][branch] = ${BOOK_PAGE_COUNT}장. 미저작이면 null. */
 const BOOK_PAGES: Record<string, Record<number, Array<string[] | null>>> = {
 `;
 const missing: string[] = [];
@@ -47,11 +48,11 @@ for (const th of THEMES) {
   for (let s = 0; s < 4; s++) {
     out += `    ${s}: [\n`;
     for (const br of ["A", "B"]) {
-      const path = `${DIR}/${th}-s${s}${br}-15p.json`;
+      const path = `${DIR}/${proseFileName(`${th}-s${s}${br}`)}`;
       // 언어판은 옮긴 책만 있다 — 없으면 **null로 비워** 조립부가 한국어로 폴백하게 둔다.
       if (!existsSync(path)) { out += `      null, // ${th} s${s}${br} — 미번역\n`; missing.push(`${th} s${s}${br}`); continue; }
       const d = JSON.parse(readFileSync(path, "utf8")) as { pages: string[]; background: string };
-      if (d.pages.length !== 15) throw new Error(`${th} s${s}${br}: ${d.pages.length}장 (15 아님)`);
+      if (d.pages.length !== BOOK_PAGE_COUNT) throw new Error(`${th} s${s}${br}: ${d.pages.length}장 (${BOOK_PAGE_COUNT} 아님)`);
       out += `      [ // ${th} s${s}${br} — ${d.background}\n`;
       d.pages.forEach((p, i) => { out += `        /* p${i + 1} */ ${q(p)},\n`; });
       out += `      ],\n`;

@@ -554,11 +554,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ok = report(`${c.label ?? argv[1]}${c.language && c.language !== "ko" ? ` (${c.language})` : ""}`, checkProse(c));
   } else if (argv[0] === "--corpus") {
     // 후보 디렉터리 전권을 읽어 **책 사이** 결함을 본다.
-    const { readFileSync, readdirSync } = await import("node:fs");
-    const dir = argv[1] ?? "docs/content/book-prose-candidates";
-    const books = readdirSync(dir).filter((f) => f.endsWith("-15p.json")).sort().map((f) => {
+    const { readFileSync } = await import("node:fs");
+    const { BOOK_PROSE_DIR, listProseFiles, proseKeyOf } = await import("./bookProseFiles.ts");
+    const dir = argv[1] ?? BOOK_PROSE_DIR;
+    const books = listProseFiles(dir).map((f) => {
       const d = JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as { label?: string; pages: string[] };
-      return { label: d.label ?? f.replace("-15p.json", ""), pages: d.pages };
+      return { label: d.label ?? proseKeyOf(f), pages: d.pages };
     });
     ok = report(`전권 대조 (${books.length}권)`, checkCorpus(books));
   } else if (argv[0] === "--all") {

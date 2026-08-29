@@ -25,9 +25,10 @@
  *   node scripts/translate_book_prose.ts en family --only s2B     # 한 권만
  *   OPENAI_API_KEY 필요(.env 자동 로드). 산출 = docs/content/book-prose-candidates/<lang>/
  */
-import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { BOOK_PAGE_COUNT, BOOK_PROSE_DIR, listProseFiles } from "./bookProseFiles.ts";
 
-const DIR = "docs/content/book-prose-candidates";
+const DIR = BOOK_PROSE_DIR;
 
 /** 옮긴 뒤에도 살아 있어야 하는 것 — 이 목록이 곧 계약이다. */
 const ACT_TOKENS = ["%PLAY_ACT%", "%APPROACH_ACT%", "%OBSTACLE_ACT%", "%MID_ACT%", "%CELEBRATE_ACT%", "%SOL1_ACT%"];
@@ -173,8 +174,7 @@ const KNOWN_BRACE = /^\{(주인공|이름)(:[^}]*)?\}$/;
 const stripStrayBraces = (t: string): string =>
   t.replace(/\{[^{}]{1,40}\}/g, (m) => (KNOWN_BRACE.test(m) ? m : m.slice(1, -1)));
 
-const files = readdirSync(DIR)
-  .filter((f) => f.endsWith("-15p.json"))
+const files = listProseFiles(DIR)
   .filter((f) => rest.length === 0 || rest.some((t) => f.startsWith(`${t}-`)))
   .filter((f) => !only || f.includes(`-${only}-`))
   .sort();
@@ -250,7 +250,7 @@ for (const f of files) {
   for (let i = 0; i < src.pages.length; i++) {
     const ko = src.pages[i];
     // 앞 쪽을 문맥으로 준다 — 이어지는 이야기라 대명사·시제가 흔들리면 안 된다.
-    const ctx = `This is page ${i + 1} of 15 of one continuous story.${i > 0 ? `\nThe page before said:\n${pages[i - 1]}` : ""}`;
+    const ctx = `This is page ${i + 1} of ${BOOK_PAGE_COUNT} of one continuous story.${i > 0 ? `\nThe page before said:\n${pages[i - 1]}` : ""}`;
     let en = stripStrayBraces(subNames(await translatePage(ko, ctx)));
     // 토큰 패리티 — 한 번 고쳐 달라고 다시 묻고, 그래도 안 맞으면 남겨서 사람이 본다.
     if (tokenMismatch(ko, en)) {
