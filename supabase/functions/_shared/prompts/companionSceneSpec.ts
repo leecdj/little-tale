@@ -1,8 +1,16 @@
 /**
  * companionSceneSpec.ts — 이미지 장면 구조화(SceneSpec) 순수 조립기.
  * spec: docs/superpowers/specs/2026-07-17-scene-spec-image-pipeline-design.md
- * beat(산문·검수용)와 병렬 방출 — 이미지 경로만 이걸 소비. import 0(순수 함수).
+ * beat(산문·검수용)와 병렬 방출 — 이미지 경로만 이걸 소비.
+ *
+ * ⚠️ **«import 0»이 더 이상 참이 아니다**(10장 전환 Phase 2 · ADR-0047). 아크 앵커 두 자리
+ *    (`ANGLE_BY_ROLE`·`SUBJECT_BY_ROLE`)가 쪽 «번호»를 박고 있어 장수 전환에서 조용히 사라졌는데,
+ *    그걸 막으려면 앵커를 알아야 한다. 새로 들인 둘은 **순수 leaf 모듈**이다 —
+ *    `storyPageCount`(상수 하나) · `storyStructure`(앵커표 + 순수 함수, I/O 없음).
+ *    함수들은 여전히 순수하다. 무거운 것·부작용 있는 것은 앞으로도 들이지 않는다.
  */
+import { arcRoleOfPage, type ArcRole } from "../pipeline/storyStructure.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 
 // 단일 소스: 이 리터럴 배열에서 런타임 Set(검증용)과 유니온 타입(컴파일러 강제)을 둘 다 파생시킨다 —
 // 새 ref/crowd 추가 시 여기 한 곳만 고치면 타입과 검증기가 함께 갱신된다(손복제 드리프트 방지).
@@ -226,6 +234,21 @@ const HELPEE_PAGES_DEFAULT = [3, 4, 5, 6, 8, 9, 10, 11, 12, 13];
 const CROWD_BY_PAGE: Partial<Record<number, SceneCrowd>> = { 12: "distant-few" }; // 축하 = 멀리 몇몇
 
 /**
+ * ── 10장 벌 (ADR-0047 Phase 2 슬라이스 3c · 두 벌 병존) ───────────────────
+ *
+ * 🔴 **접기로 만들면 조력자·조연이 마지막 쪽에서 사라진다.** `PAGE_10_FROM_15`가 옛 13(회수)·
+ *    14(되짚기)를 버리는데 **거기 둘이 있다** — 조력자는 옛 14가 마지막 등장이고 조연은 옛 13이다.
+ *    접으면 새 p10(보상+마무리)에 아무도 없는 그림이 나온다. 5막 소멸·빛 곡선 절단과 같은 기전이
+ *    **네 번째**로 나온 자리다. 그래서 역할로 다시 짚어 적는다.
+ *
+ * 쪽 대응: 무대+놀이 p1 · 발견 p2 · 문제 p3 · 결심+조력자 p4 · 이동+걸림돌 p5 ·
+ *          고비 p6 · 위기 p7 · 해법 p8 · 절정 p9 · 보상+마무리 p10(옛 12·13·14·15가 여기로).
+ */
+const HELPER_PAGES_10 = new Set([4, 5, 6, 7, 8, 9, 10]);
+const HELPEE_PAGES_DEFAULT_10 = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+const CROWD_BY_PAGE_10: Partial<Record<number, SceneCrowd>> = { 10: "distant-few" }; // 축하가 접힌 쪽
+
+/**
  * 쪽별 카메라 (2026-08-05).
  *
  * ## 왜 필요한가
@@ -256,14 +279,29 @@ const SHOT_BY_PAGE: Partial<Record<number, SceneShot>> = {
   15: "establishing",//  작별 — 저녁빛을 넓게
 };
 
+/** 10장 벌 — 역할이 요구하는 거리는 그대로 두고, 같은 샷이 이웃하지 않게 다시 배치했다. */
+const SHOT_BY_PAGE_10: Partial<Record<number, SceneShot>> = {
+  1: "establishing", //  무대+놀이 — 장소가 주인공이다(무대배치도 «장소가 감싼다»로 적혀 있다)
+  2: "medium",       //  발견 — 다가가서 본다
+  3: "close",        //  문제 — 표정이 사건이다
+  4: "medium",       //  결심+조력자 — 둘이 나란히
+  5: "full",         //  이동+걸림돌 — 길 위의 몸과 앞을 막는 것을 한 화면에
+  6: "establishing", //  고비(본무대) — 새 장소를 다시 넓게
+  7: "close",        //  위기 — 표정이 사건이다. 위협의 크기는 각도(low)가 만든다
+  8: "medium",       //  해법(착지) — 함께 버티는 거리
+  9: "full",         //  절정 — 해내는 순간의 전신
+  10: "establishing",//  보상+마무리 — 장소를 넓게 되돌아보며 닫는다
+};
+
 /**
  * [R4 2026-08-22] 쪽별 **각도**. 없는 쪽이 기본(눈높이)이다 — 전 쪽에 각도를 주면 특별함이 사라진다.
  * 곤경은 위에서 내려다봐 작고 갇히게, 위기·절정은 아래에서 올려다봐 크고 압도적으로.
  */
-const ANGLE_BY_PAGE: Partial<Record<number, SceneAngle>> = {
-  4: "high",  //  곤경 — 작고 갇힌 느낌
-  9: "low",   //  위기 — 위협을 크게
-  11: "low",  //  절정 — 해내는 순간을 크게
+// 키가 정확히 아크 앵커였다 → **파생**(3a 기준: 키가 앵커면 파생, 시퀀스면 직접 재저작).
+export const ANGLE_BY_ROLE: Record<ArcRole, SceneAngle> = {
+  inciting: "high",  //  곤경 — 작고 갇힌 느낌
+  darkest: "low",    //  위기 — 위협을 크게
+  climax: "low",     //  절정 — 해내는 순간을 크게
 };
 
 /**
@@ -336,6 +374,55 @@ const HELPER_ACTION_BY_PAGE: Record<number, string> = {
   14: "faces the main character up close",
 };
 
+/**
+ * 10장 벌 — 역할이 그대로인 쪽은 문장도 그대로다. **병합된 두 쪽만** 새로 적었다:
+ *   p5 = 옛 6(길 위)+7(걸림돌 앞에 멈춤) · p10 = 옛 12(환호)+13(되찾음)+14(마주봄)
+ * 조력자·조연이 마지막 쪽에 **반드시 남아야 한다** — 접기로 만들면 여기서 둘 다 증발한다.
+ */
+const HELPEE_EXPRESSION_BY_PAGE_10: Record<number, string> = {
+  2: "sad and stuck, eyes searching for help",
+  3: "sad, the trouble plain on the face",
+  4: "hopeful, watching the main character decide",
+  5: "hopeful, still waiting to be helped",
+  6: "worried, the trouble not over yet",
+  7: "scared, caught in the danger",
+  8: "relieved, the fear starting to leave the face",
+  9: "joyful, freed at last",
+  // p10 = 옛 12(축하하는 기쁨)+13(안전하게 자리잡은 평온)이 한 쪽에. 기쁨이 가라앉는 얼굴로 적는다.
+  10: "joyful and settling into calm, safe beside the main character at last",
+};
+const HELPEE_ACTION_BY_PAGE_10: Record<number, string> = {
+  2: "is exactly where SCENE ACTION says, in the state it describes",
+  3: "the trouble in SCENE ACTION is happening to THIS character",
+  4: "stays where the trouble is, in view of the main character",
+  5: "stays in view, still needing help",
+  6: "is in this new place, still in trouble",
+  8: "is being helped, exactly as SCENE ACTION describes",
+  9: "is helped free, exactly as SCENE ACTION describes",
+  // p10 = 옛 12(곁에서 축하)+13(곁에서 안전)이 한 쪽에.
+  10: "celebrates beside the main character and stays close, safe at last",
+};
+const HELPER_EXPRESSION_BY_PAGE_10: Record<number, string> = {
+  4: "attentive, eyes on the main character while listening to the problem",
+  // p5 = 옛 6(앞을 보며 나아감)+7(걸림돌에 놀라 멈춤). 가던 중에 멈춰 선 한 얼굴로 적는다.
+  5: "eager along the way, then pulled up short by the obstacle — body low and braced",
+  6: "curious, taking in the new place",
+  7: "alarmed, eyes wide at the danger",
+  8: "steady and determined, holding on beside the main character",
+  9: "breath held, eyes locked on what the main character is doing",
+  // p10 = 옛 12(환호)+14(마주보는 뿌듯함). 환호가 가라앉아 눈이 마주치는 얼굴.
+  10: "beaming, then softening into pride — eyes meeting the main character's",
+};
+const HELPER_ACTION_BY_PAGE_10: Record<number, string> = {
+  4: "arrives at the main character's side and stays there",
+  5: "travels alongside the main character and halts with them at the obstacle",
+  6: "stands at the main character's side, facing the new place",
+  7: "presses close to the main character, turned toward the danger",
+  8: "takes part in what SCENE ACTION describes, right beside the main character",
+  9: "stays close and watches — the main character is the one acting here",
+  10: "celebrates right beside the main character, then stays close facing them",
+};
+
 // ── 주체 잠금(SUBJECT LOCK) — 주객전도 방지 ──
 // 문제: SCENE ACTION은 산문이라 행위 주체가 문법으로만 표시된다. 주인공은 참조 초상이 붙어 가장
 //   강하게 앵커링돼 있어, 모델이 남의 행동을 주인공에게 옮겨 그린다.
@@ -344,7 +431,10 @@ const HELPER_ACTION_BY_PAGE: Record<number, string> = {
 //   "이 사건은 이 인물에게 일어난다 + 주인공에게 옮기지 말 것"을 못 박는다(사전 명시 > 사후 재롤).
 // 페이지 번호는 15장 규격 기준(p9 = 위기 = helpee에게 사건 발생) — 내용이 아니라
 //   **역할 구조**만 고정하므로 테마가 달라도 성립한다.
-const SUBJECT_BY_PAGE: Partial<Record<number, SceneCastRef>> = { 9: "helpee" };
+// 위 주석이 스스로 «내용이 아니라 **역할 구조**만 고정한다»고 적어 뒀다 — 그러면 키도 역할이어야 한다.
+// 쪽 번호(9)를 박으면 장수 전환에서 조용히 사라진다(3a와 같은 판정 · ADR-0047).
+// `Partial`이 맞다 — 이 표는 **위기 한 역할만** 채운다(나머지 쪽은 주인공이 주체다).
+export const SUBJECT_BY_ROLE: Partial<Record<ArcRole, SceneCastRef>> = { darkest: "helpee" };
 /** [곤경 표지 2026-08-02] previewTeaserScene도 같은 주체 잠금 문구를 쓴다 — 표지 곤경 장면에서
  *  조연의 울음·끼임이 주인공에게 옮겨 그려지는 것을 막는 근거가 본편과 동일하기 때문(export). */
 export const SUBJECT_LOCK_NOTE =
@@ -379,6 +469,55 @@ const CROWD_PAGES: Record<string, Record<number, Partial<Record<number, SceneCro
   },
 };
 
+/** 10장 벌 — 같은 사건이 있는 쪽으로 옮겼다(모래밭 6→5 · 팀나눔 1→1 · 이름 불러줌 11→9 · 소리 3→2). */
+const CROWD_PAGES_10: Record<string, Record<number, Partial<Record<number, SceneCrowd>>>> = {
+  friendship: {
+    1: { 5: "nearby-group" },                                      // 모래밭이 아이들로 북적북적
+    2: { 1: "nearby-group", 5: "nearby-group", 9: "nearby-group" }, // 팀을 나눔 · 소복하게 모임 · 이름을 불러 줌
+    3: { 1: "nearby-group", 2: "nearby-group" },                    // 옹기종기 모여 앉음 · 아이들 사이에서 소리
+  },
+  growth: {
+    1: { 9: "nearby-group" },                                      // 관객석에서 우레 같은 손뼉 — 절정
+  },
+};
+
+/**
+ * ── 장수별 장면표 선택기 (두 벌 병존) ──────────────────────────────────────
+ * 상수가 고른다. 등록 안 된 장수는 **조용히 15장으로 떨어뜨리지 않는다** —
+ * `assignPageRoles`·`getPageDistribution`·`lightTablesFor`와 같은 규율(Phase 1이 봉인한 무음 패턴).
+ * 상수가 15인 동안 10장 벌은 런타임에서 안 읽히므로 `sceneSpec10.test.ts`가 소비처다.
+ */
+export const SCENE_TABLES: Record<number, {
+  helperPages: ReadonlySet<number>;
+  helpeePages: readonly number[];
+  crowdByPage: Partial<Record<number, SceneCrowd>>;
+  crowdPages: Record<string, Record<number, Partial<Record<number, SceneCrowd>>>>;
+  shotByPage: Partial<Record<number, SceneShot>>;
+  helpeeExpression: Record<number, string>;
+  helpeeAction: Record<number, string>;
+  helperExpression: Record<number, string>;
+  helperAction: Record<number, string>;
+}> = {
+  15: {
+    helperPages: HELPER_PAGES, helpeePages: HELPEE_PAGES_DEFAULT, crowdByPage: CROWD_BY_PAGE,
+    crowdPages: CROWD_PAGES, shotByPage: SHOT_BY_PAGE,
+    helpeeExpression: HELPEE_EXPRESSION_BY_PAGE, helpeeAction: HELPEE_ACTION_BY_PAGE,
+    helperExpression: HELPER_EXPRESSION_BY_PAGE, helperAction: HELPER_ACTION_BY_PAGE,
+  },
+  10: {
+    helperPages: HELPER_PAGES_10, helpeePages: HELPEE_PAGES_DEFAULT_10, crowdByPage: CROWD_BY_PAGE_10,
+    crowdPages: CROWD_PAGES_10, shotByPage: SHOT_BY_PAGE_10,
+    helpeeExpression: HELPEE_EXPRESSION_BY_PAGE_10, helpeeAction: HELPEE_ACTION_BY_PAGE_10,
+    helperExpression: HELPER_EXPRESSION_BY_PAGE_10, helperAction: HELPER_ACTION_BY_PAGE_10,
+  },
+};
+
+function sceneTablesFor(count: number) {
+  const t = SCENE_TABLES[count];
+  if (!t) throw new Error(`sceneTablesFor: ${count}장 장면표가 SCENE_TABLES에 없다 — 장수를 바꿨으면 조력자·조연 등장 쪽과 표현·동작을 함께 등록하라. 특히 **마지막 쪽에 둘이 남아 있는지** 확인하라(ADR-0047).`);
+  return t;
+}
+
 /** W2 대상 — 사람이 오가는 곳(배경 이름 기준). 집·야생·마법 공간은 뺀다. */
 const PUBLIC_PLACES = new Set([
   "놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕",   // 우정
@@ -387,10 +526,11 @@ const PUBLIC_PLACES = new Set([
 
 /** 그 쪽의 군중. W1(저작) > W2(공공장소 상시) > 기존 축하 쪽 > none. */
 function crowdFor(page: number, theme?: string, seed?: number, background?: string): SceneCrowd {
-  const authored = theme !== undefined && seed !== undefined ? CROWD_PAGES[theme]?.[seed]?.[page] : undefined;
+  const T = sceneTablesFor(STORYBOOK_PAGE_COUNT);
+  const authored = theme !== undefined && seed !== undefined ? T.crowdPages[theme]?.[seed]?.[page] : undefined;
   if (authored) return authored;
   if (background && PUBLIC_PLACES.has(background)) return "distant-few";
-  return CROWD_BY_PAGE[page] ?? "none";
+  return T.crowdByPage[page] ?? "none";
 }
 
 export function buildSceneSpecForPage(page: number, opts: {
@@ -437,27 +577,29 @@ export function buildSceneSpecForPage(page: number, opts: {
   extras?: SceneExtra[];
 }): SceneSpec {
   const cast: SceneCastMember[] = [{ ref: "hero", name: opts.heroName, expression: opts.heroFace ?? opts.emotion }];
-  if (opts.helperName && HELPER_PAGES.has(page)) {
+  const S = sceneTablesFor(STORYBOOK_PAGE_COUNT);
+  if (opts.helperName && S.helperPages.has(page)) {
     cast.push({
       ref: "helper",
       name: opts.helperName,
-      expression: HELPER_EXPRESSION_BY_PAGE[page] ?? "cheerful",
-      ...(HELPER_ACTION_BY_PAGE[page] ? { action: HELPER_ACTION_BY_PAGE[page] } : {}),
+      expression: S.helperExpression[page] ?? "cheerful",
+      ...(S.helperAction[page] ? { action: S.helperAction[page] } : {}),
     });
   }
-  const helpeePages = opts.helpeePages?.length ? opts.helpeePages : HELPEE_PAGES_DEFAULT;
+  const helpeePages = opts.helpeePages?.length ? opts.helpeePages : S.helpeePages;
   if (opts.helpeeName && helpeePages.includes(page)) {
     cast.push({
       ref: "helpee",
       name: opts.helpeeName,
-      expression: opts.helpeeExpressions?.[page] ?? HELPEE_EXPRESSION_BY_PAGE[page] ?? opts.emotion,
+      expression: opts.helpeeExpressions?.[page] ?? S.helpeeExpression[page] ?? opts.emotion,
       // 티저(p2)는 이 표에 없어 동작이 안 붙는다 — 표지 프롬프트 무회귀.
-      ...(HELPEE_ACTION_BY_PAGE[page] ? { action: HELPEE_ACTION_BY_PAGE[page] } : {}),
+      ...(S.helpeeAction[page] ? { action: S.helpeeAction[page] } : {}),
     });
   }
   // 주체 잠금 — 사건의 주체가 주인공이 아닌 페이지에서만, 그 멤버가 실제 cast에 있을 때만 단다.
   // 위치 동작이 이미 붙어 있으면 **뒤에 잇는다** — 둘은 다른 것을 막는다(어디 있나 / 누구의 사건인가).
-  const subject = SUBJECT_BY_PAGE[page];
+  const pageRole = arcRoleOfPage(page);
+  const subject = pageRole ? SUBJECT_BY_ROLE[pageRole] : undefined;
   if (subject && subject !== "hero") {
     const member = cast.find((c) => c.ref === subject);
     if (member) member.action = member.action ? `${member.action} — ${SUBJECT_LOCK_NOTE}` : SUBJECT_LOCK_NOTE;
@@ -470,8 +612,8 @@ export function buildSceneSpecForPage(page: number, opts: {
     place: opts.background,
     crowd: crowdFor(page, opts.theme, opts.seed, opts.background),
     // 카메라 — 쪽 역할이 요구하는 거리. 미지정 쪽은 키를 생략해 현행 기본 샷을 유지한다.
-    ...(SHOT_BY_PAGE[page] ? { shot: SHOT_BY_PAGE[page] } : {}),
-    ...(ANGLE_BY_PAGE[page] ? { angle: ANGLE_BY_PAGE[page] } : {}),
+    ...(S.shotByPage[page] ? { shot: S.shotByPage[page] } : {}),
+    ...(pageRole ? { angle: ANGLE_BY_ROLE[pageRole] } : {}),
     emotion: opts.emotion,
     // 키 자체를 생략해 미저작 에피소드의 wire 페이로드를 현행과 동일하게 유지
     ...(opts.extras?.length ? { extras: opts.extras } : {}),
