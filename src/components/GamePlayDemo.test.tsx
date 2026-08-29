@@ -60,6 +60,7 @@ test('포스터는 고른 편만 먼저 받는다 — 나머지는 그 편이 �
   expect(vids[0].getAttribute('poster')).toMatch(/\.jpg$/);
 
   fireEvent.playing(vids[0]);
+  bufferFull(vids[0]); fireEvent.progress(vids[0]);   // 걸쇠는 «다 받았다»에 선다(아래 미리받기 테스트 참조)
   expect(vids.filter((v) => v.getAttribute('poster')).length).toBe(3);
 
   // 편을 바꿔도 걸쇠는 안 풀린다 — `started`와 달리 한 번 서면 그대로다
@@ -68,12 +69,13 @@ test('포스터는 고른 편만 먼저 받는다 — 나머지는 그 편이 �
 });
 
 /**
- * 🔴 랜딩 첫 화면을 안 무겁게 하는 계약이 **«전부 none»에서 «고른 한 편만»으로 좁혀졌다**
- * (2026-08-29). 미리받기를 넣으면서 재생하는 편은 `preload="auto"`로 올라간다 —
- * 세 편이 동시에 내려오지 않는다는 것이 지켜야 할 성질이고, 그건 «나머지 둘이 none»이다.
+ * 🔴 계약이 두 단으로 좁혀졌다(2026-08-30, 편집장 «버벅거림 0»):
+ *  ① 시연이 **아직 안 돌 때** — 받는 것은 고른 한 편뿐. 첫 화면 무게를 지키는 자리다.
+ *  ② 첫 편이 **첫 프레임을 그린 뒤** — 나머지 둘도 받는다. 그래야 썸네일을 눌렀을 때
+ *     콜드 다운로드가 없다(그 사이가 곧 «버벅거림»이었다 — 라이브에서 얼어붙는 것까지 봤다).
  * (jsdom엔 IntersectionObserver가 없어 `inView`가 즉시 참이므로 여기선 «재생 중» 상태다.)
  */
-test('내려받는 것은 고른 한 편뿐 — 나머지 둘은 preload=none이다', () => {
+test('시연이 돌기 전엔 고른 한 편만 받는다 — 나머지 둘은 preload=none', () => {
   stubMedia();
   const { container } = render(<GamePlayDemo />);
   const vids = [...container.querySelectorAll('video')];
@@ -86,7 +88,48 @@ test('내려받는 것은 고른 한 편뿐 — 나머지 둘은 preload=none이
   expect(auto[0].getAttribute('poster')).toContain(GAME_DEMO_CLIPS[0].slot);
 });
 
-test('reduced-motion이면 아무것도 안 받는다 — 세 편 다 preload=none', () => {
+/**
+ * 🔴 걸쇠는 «재생 시작»이 아니라 **«보이는 편을 다 받은 뒤»**에 선다.
+ * 재생 시작에 걸었더니 아직 받는 중인 첫 편과 나머지 둘이 대역폭을 다퉈,
+ * 보이는 편이 재생 중 2번 끊겼다(Fast 4G 실측 2026-08-30).
+ */
+test('보이는 편을 다 받은 뒤에야 나머지 둘을 받는다 — 대역폭을 다투면 안 된다', () => {
+  stubMedia();
+  const { container } = render(<GamePlayDemo />);
+  const vids = [...container.querySelectorAll('video')];
+
+  fireEvent.playing(vids[0]);
+  expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(1);   // 아직 아니다
+
+  // 🔴 `canplaythrough`로는 부족하다 — 크롬은 1.9초분만 받고도 그걸 쏜다(실측)
+  fireEvent.canPlayThrough(vids[0]);
+  expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(1);
+
+  bufferFull(vids[0]); fireEvent.progress(vids[0]);
+  expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(3);
+
+  // 걸쇠는 편을 바꿔도 안 풀린다 — 풀리면 다음 탭에서 다시 콜드가 된다
+  fireEvent.click([...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')][1]);
+  expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(3);
+});
+
+/**
+ * 🔴 `canplaythrough`가 **안 오는** 브라우저·상황이 있다. 그때 걸쇠가 영영 안 서면
+ * 탭했을 때 콜드 다운로드가 돌아온다 — 고치려던 바로 그 증상이다. 시간 폴백이 그 자리다.
+ */
+test('«끝까지 간다» 신호가 안 와도 결국 나머지를 받는다 — 걸쇠가 죽으면 안 된다', () => {
+  vi.useFakeTimers();
+  stubMedia();
+  const { container } = render(<GamePlayDemo />);
+  const vids = [...container.querySelectorAll('video')];
+  fireEvent.playing(vids[0]);
+  expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(1);
+  act(() => { vi.advanceTimersByTime(15100); });
+  expect(vids.filter((v) => v.getAttribute('preload') === 'auto')).toHaveLength(3);
+  vi.useRealTimers();
+});
+
+test('reduced-motion이면 아무것도 안 받는다 — 세 편 다 preload=none (걸쇠보다 우선)', () => {
   stubMedia();
   vi.stubGlobal('matchMedia', (q: string) => ({
     matches: q.includes('reduce'), media: q,
@@ -98,12 +141,18 @@ test('reduced-motion이면 아무것도 안 받는다 — 세 편 다 preload=no
   });
 });
 
-test('webm과 mp4 두 소스를 준다 — Safari 폴백', () => {
+/**
+ * 🔴 webm(VP9)을 뺐다(2026-08-30). 라이브에서 얼어붙던 것이 **전부 webm 쪽**이었다
+ * (`error.code 3` = MEDIA_ERR_DECODE — 파일은 다 받아 놓고 디코더가 넘어진다).
+ * H.264는 하드웨어 디코드 지원이 가장 넓고 사파리가 이미 쓰던 검증된 경로다.
+ * 되살릴 일이 생기면 `<source>` 한 줄이다 — `*.webm` 파일은 그대로 남겨 뒀다.
+ */
+test('mp4 한 벌만 준다 — VP9 디코드 실패 경로를 없앴다', () => {
   stubMedia();
   const { container } = render(<GamePlayDemo />);
   container.querySelectorAll('video').forEach((v) => {
     const types = [...v.querySelectorAll('source')].map((s) => s.getAttribute('type'));
-    expect(types).toEqual(['video/webm', 'video/mp4']);
+    expect(types).toEqual(['video/mp4']);
   });
 });
 
@@ -280,6 +329,15 @@ test('영상이 깨져도 빛을 끈다 — 같은 이유', () => {
  * 아래 셋이 그 처방의 계약이다. 특히 ②를 깨뜨리면 **느린 회선이 더 느려진다**
  * (받던 것을 끊고 처음부터 다시 받는다 — 이 파일이 이미 밟은 사고).
  */
+/** 그 영상이 **끝까지 다 받아졌다**고 흉내 낸다 — 걸쇠 조건이 추정이 아니라 `buffered`라서 필요하다. */
+function bufferFull(v: HTMLMediaElement, seconds = 10) {
+  Object.defineProperty(v, 'duration', { configurable: true, get: () => seconds });
+  Object.defineProperty(v, 'buffered', {
+    configurable: true,
+    get: () => ({ length: 1, start: () => 0, end: () => seconds }) as unknown as TimeRanges,
+  });
+}
+
 function stubMediaState(v: HTMLMediaElement, readyState: number, networkState: number) {
   Object.defineProperty(v, 'readyState', { configurable: true, get: () => readyState });
   Object.defineProperty(v, 'networkState', { configurable: true, get: () => networkState });
