@@ -145,6 +145,15 @@ const OUT_W = DESKTOP ? 1520 : 660;
  * 🔴 게임의 `dt` clamp(48ms)보다 작아야 한다 — 넘으면 게임이 시간을 잘라 먹어 실제보다 느려진다.
  */
 const STEP_MS = () => 1000 / FPS;
+
+/**
+ * 클리어 앞에서 잘라 낼 길이(ms) — **게임 자기 피날레의 길이**다.
+ * 각 게임은 클리어를 감지하면 피날레(무지개·물보라·별빛)를 틀고 그게 끝난 뒤 `onClear()`를 부른다.
+ * 실측: lure 1400 · catch·echo·sparkle·dodge 1600 · leaf 1700 · slide 1800 · **rhythm 2000**.
+ * 8엔진 최대값을 쓴다 — 어느 슬롯을 시연에 넣어도 피날레가 안 새어 나온다.
+ * 대가는 짧은 엔진에서 진짜 플레이 0.2~0.6초를 더 버리는 것이고, 그쪽이 안전한 방향이다.
+ */
+const FINALE_TRIM_MS = 2000;
 /** 출력 fps. 옛 방식은 25였다 — 촬영이 25에 묶여 있었기 때문이고, 지금은 골라서 쓴다. */
 const FPS = 30;
 /** 아이리스(450) + 뜸(2000) + 진입 시연(3900) = 6350. 여유 포함 — 근거는 `gameStageTiming`·`introDemo`. */
@@ -411,13 +420,25 @@ for (const shot of SHOTS) {
   await page.evaluate(() => { window.__stepped = true; });
   /**
    * 🔴 **«게임하는 부분»에서 끊는다**(편집장 2026-08-30 "게임 끝나는 부분도 짤려 있던데 … 게임하는
-   * 부분만"). `GameStage`의 국면이 `play`를 벗어나면(= 클리어돼 피날레로 넘어가면) 거기서 멈춘다.
-   * 실제로 «가을 큰 나무»가 10초 안에 클리어돼 뒤쪽에 완료 상태가 담겨 있었다(점수 배지가 사라지고
-   * 진행 막대가 비는 프레임들).
+   * 부분만"). 클리어되면 그 앞에서 잘라 낸다.
+   *
+   * ⚠️ **`data-phase`가 바뀌는 시점은 이미 늦다.** 각 게임은 클리어를 감지하면 **자기 피날레를
+   *    먼저 틀고**(무지개·물보라·별빛) 그게 끝난 뒤에야 `onClear()`를 부른다 — 셸의 국면은 그때 바뀐다.
+   *    지연 실측(각 게임 컴포넌트의 `setTimeout(() => onClear(), …)`):
+   *      lure 1400 · catch·echo·sparkle·dodge 1600 · leaf 1700 · slide 1800 · **rhythm 2000**
+   *    편집장이 «민들레 판 뒤에 무지개가 보인다»고 한 것이 정확히 이 창이다
+   *    (`SparkleGame.tsx:519` `{cleared && finale === "rainbow" && …}`).
+   * → 그래서 **쓰기를 `FINALE_TRIM_MS`만큼 늦춘다.** 한 장 찍으면 바로 안 쓰고 줄을 세워 두었다가,
+   *   그만큼 지난 뒤에도 여전히 `play`일 때만 꺼내 쓴다. 클리어되는 순간 줄에 남은 것이 곧
+   *   피날레 구간이고, 그건 **안 쓰고 버린다**. 값은 8엔진 최대(2000)라 어느 슬롯을 넣어도 덮인다.
+   * ⚠️ 클리어가 **아예 없으면**(상한까지 계속 play) 줄을 그대로 흘려보낸다 — 자를 피날레가 없으니까.
    * ⚠️ **셔터 경계에서만 끊는다** — 조각이 덜 모인 채 끝나면 마지막 출력 프레임의 번짐이 다르다.
    * ⚠️ 표식은 `data-phase`다(`GameStage`가 내놓는다). 화면 모양으로 잡지 말 것 —
    *    마감을 고칠 때마다 촬영이 조용히 깨진다.
    */
+  const FINALE_FRAMES = Math.ceil(FINALE_TRIM_MS / STEP / SHUTTER) * SHUTTER;
+  const queue = [];                            // 아직 안 쓴 프레임 — 피날레면 통째로 버려진다
+  const flush = (f) => writeFileSync(resolve(dir, `f${String(f.n).padStart(4, "0")}.jpg`), f.buf);
   let lastAct = -shot.everyMs;
   let n = 0, stoppedAt = null;
   for (; n < TOTAL; n++) {
@@ -428,14 +449,18 @@ for (const shot of SHOTS) {
     /** 표식이 사라지면 «계속 play»로 넘기지 않는다 — 위 사고가 정확히 그 fail-open으로 숨었다. */
     if (phase === null) throw new Error(`[${shot.slot}] 촬영 중 게임이 사라졌다(data-phase 없음, 프레임 ${n})`);
     if (phase !== "play" && n % SHUTTER === 0) { stoppedAt = n; break; }
-    writeFileSync(resolve(dir, `f${String(n).padStart(4, "0")}.jpg`),
-      await page.screenshot({ type: "jpeg", quality: 95 }));
+    queue.push({ n, buf: await page.screenshot({ type: "jpeg", quality: 95 }) });
+    if (queue.length > FINALE_FRAMES) flush(queue.shift());
   }
+  /** 클리어가 없었으면 줄에 남은 것도 진짜 플레이다 — 흘려보낸다. */
+  if (stoppedAt === null) for (const f of queue) flush(f);
+  const kept = stoppedAt === null ? n : Math.max(0, stoppedAt - queue.length);
   if (stoppedAt !== null) {
-    console.log(`  · ${shot.slot} 게임이 ${(stoppedAt * STEP / 1000).toFixed(1)}초에 끝나 거기서 끊었다`);
+    console.log(`  · ${shot.slot} 게임이 ${(stoppedAt * STEP / 1000).toFixed(1)}초에 끝나 `
+      + `피날레 ${(queue.length * STEP / 1000).toFixed(1)}초를 버리고 ${(kept * STEP / 1000).toFixed(1)}초만 남겼다`);
   }
   const realS = (Date.now() - t0) / 1000;
-  console.log(`✓ ${shot.slot} ${n}프레임(셔터 ${SHUTTER}) · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
+  console.log(`✓ ${shot.slot} ${kept}프레임(셔터 ${SHUTTER}) · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
   await ctx.close();
 }
 await browser.close();
