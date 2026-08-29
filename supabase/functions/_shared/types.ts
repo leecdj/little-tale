@@ -421,17 +421,11 @@ export function getChatPhaseInfo(level: WriterLevel) {
   return level === 'sprout' ? CHAT_PHASE_INFO_SPROUT : CHAT_PHASE_INFO_STRONG;
 }
 
-export const STORY_ACT_INFO: Record<StoryAct, {
-  pages: number[];
-  focus: string;
-  koreanDesc: string;
-}> = {
-  1: { pages: [1, 2, 3, 4], focus: 'Introduction', koreanDesc: '도입: 평범한 세계' },
-  2: { pages: [5, 6, 7, 8], focus: 'Rising Action', koreanDesc: '상승: 모험의 시작' },
-  3: { pages: [9, 10, 11, 12, 13, 14], focus: 'Trials', koreanDesc: '중간점: 발견과 도전' },
-  4: { pages: [15, 16, 17], focus: 'Climax', koreanDesc: '갈등: 진짜 도전' },
-  5: { pages: [18, 19, 20], focus: 'Resolution', koreanDesc: '결말: 새로운 시작' }
-};
+// [10장 전환 Phase 2 · ADR-0047] `STORY_ACT_INFO`를 **삭제했다.**
+//   구 20장 막-쪽 표(1-4 / 5-8 / 9-14 / 15-17 / 18-20)였고 **소비처가 0건**이었다(전수 grep).
+//   지금 무해하지만 배선되는 순간 즉사하는 좀비다 — 5막 쪽 배분의 단일 소스는
+//   `pipeline/outlineComposer.ts`의 `actBands`(장수에서 파생)다. 막 정보가 다시 필요하면
+//   거기서 가져오고, 여기에 두 번째 표를 만들지 않는다.
 
 // ====================================================================
 // 🔧 UTILITY FUNCTIONS
@@ -476,31 +470,11 @@ export function getChatPhase(
   return "F";
 }
 
-/**
- * 페이지 번호로 StoryAct 결정
- */
-export function getStoryAct(pageNumber: number): StoryAct {
-  if (pageNumber <= 4) return 1;
-  if (pageNumber <= 8) return 2;
-  if (pageNumber <= 14) return 3;
-  if (pageNumber <= 17) return 4;
-  return 5;
-}
-
-/**
- * 페이지 번호로 감정 결정
- */
-export function getEmotionForPage(p: number): string {
-  if (p <= 2) return 'peaceful';
-  if (p <= 3) return 'curious';
-  if (p <= 6) return p % 2 === 0 ? 'determined' : 'excited';
-  if (p <= 10) return p % 2 === 0 ? 'surprised' : 'joyful';
-  if (p <= 12) return 'worried';
-  if (p <= 14) return 'brave';
-  if (p <= 17) return 'triumphant';
-  if (p <= 19) return 'proud';
-  return 'content';
-}
+// [10장 전환 Phase 2 · ADR-0047] `getStoryAct`·`getEmotionForPage`도 **삭제했다.**
+//   `STORY_ACT_INFO`와 같은 20장 좀비 삼형제였다(막 경계 4/8/14/17 · 감정 경계 …17/19).
+//   셋 다 소비처 0건이었는데 처음엔 하나만 지웠다 — 검수가 «전수라면서 옆의 동형을 놓쳤다»고
+//   잡았다. 대체재: 막 = `actBands`(outlineComposer) · 감정 = `CURVES_BY_COUNT`(companionBook).
+//   둘 다 장수에서 파생되므로 여기에 세 번째 표를 만들지 않는다.
 
 // Re-export for convenience
 export type { BookLanguage, StoryTheme };

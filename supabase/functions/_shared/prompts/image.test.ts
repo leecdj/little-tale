@@ -3,6 +3,24 @@ import assert from "node:assert/strict";
 import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock, buildMomentBlock, buildContinuityBlock } from "./image.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
 import type { ImageStoryBible } from "../types.ts";
+// 🔴 테스트가 장수를 **따라간다**(ADR-0047 Phase 2). 15를 박아 두면 컷오버 때 이 파일이
+//    한꺼번에 붉어지고, 그때 «테스트를 고치는» 작업이 진짜 결함까지 덮는다.
+import { STORYBOOK_PAGE_COUNT as N } from "../storyPageCount.ts";
+import { PAGE_ANCHORS } from "../pipeline/storyStructure.ts";
+import { pageWithRole } from "../pageMap10.ts";
+
+
+
+/** 아크 앵커 셋(곤경·위기·절정) — 연출이 붙는 쪽. */
+const A = PAGE_ANCHORS[N]!;
+/** 앵커가 아닌 쪽 표본 — «여기엔 안 붙어야 한다»를 확인할 때 쓴다. */
+const NON_ANCHOR = Array.from({ length: N }, (_, i) => i + 1)
+  .filter((p) => p !== A.inciting && p !== A.darkest && p !== A.climax);
+/** 역할로 짚는 쪽 — 앵커가 아닌 역할(이동 등)은 쪽 번호가 장수마다 다르다. */
+const P = (re: RegExp) => pageWithRole(re, N);
+/** 앵커도 역할도 아닌 «아무 쪽» — «여기엔 안 붙어야 한다» 검사용. */
+const PLAIN = NON_ANCHOR[NON_ANCHOR.length - 1];
+
 
 const minimalBible: ImageStoryBible = {
   characterName: "루비",
@@ -447,10 +465,10 @@ test("알 수 없는 샷 값은 CAMERA 블록을 만들지 않는다 — 조용�
 // 실측: 15장에서 실제로 변하는 축이 감정 12·소품 11·카메라 5·장소 4인데 **빛은 1**이었다.
 // storyBible 경로는 조명을 아예 안 줘서 모델 기본값(황금시간대)으로 15장이 통일됐다.
 test("LIGHT — 15쪽 전부 빛이 있고 하루가 앞으로 간다", () => {
-  const lines = Array.from({ length: 15 }, (_, i) => buildLightBlock(i + 1));
-  assert.equal(lines.filter(Boolean).length, 15, "빛 미지정 쪽이 있다");
+  const lines = Array.from({ length: N }, (_, i) => buildLightBlock(i + 1));
+  assert.equal(lines.filter(Boolean).length, N, "빛 미지정 쪽이 있다");
   assert.match(lines[0], /morning/, "p1은 아침");
-  assert.match(lines[14], /evening|twilight/, "p15는 저녁");
+  assert.match(lines[N - 1], /evening|twilight/, "마지막 쪽은 저녁");
   // 같은 문장이 세 쪽 연속이면 시간이 멈춘 것으로 읽힌다.
   let run = 1;
   for (let i = 1; i < lines.length; i++) {
@@ -471,23 +489,23 @@ test("LIGHT — 밤에 시작하는 이야기는 아침이라고 말하지 않�
     assert.doesNotMatch(p1, /morning/, `family s${seed} p1이 아침이라고 말한다`);
     assert.match(p1, /evening|night/, `family s${seed} p1은 저녁이거나 밤이어야 한다`);
     // 곡선을 갈아 끼워도 15쪽 전부 채워져야 한다 — 중간이 비면 그 쪽만 다른 하루가 된다.
-    for (let p = 1; p <= 15; p++) {
+    for (let p = 1; p <= N; p++) {
       assert.ok(buildLightBlock(p, "family", seed), `family s${seed} p${p} 빛 없음`);
     }
-    assert.match(buildLightBlock(15, "family", seed), /night/, `family s${seed} p15는 밤`);
+    assert.match(buildLightBlock(N, "family", seed), /night/, `family s${seed} 마지막 쪽은 밤`);
   }
   // 오후에 여는 이야기도 아침이라고 말하면 안 된다 — "놀이터에 오후 햇살이 내려앉았어요".
   for (const [theme, seed] of [["friendship", 0], ["growth", 2]] as const) {
     assert.match(buildLightBlock(1, theme, seed), /afternoon/, `${theme} s${seed} p1은 오후`);
-    assert.match(buildLightBlock(15, theme, seed), /evening|twilight/, `${theme} s${seed} p15는 저녁`);
-    for (let p = 1; p <= 15; p++) assert.ok(buildLightBlock(p, theme, seed), `${theme} s${seed} p${p} 빛 없음`);
+    assert.match(buildLightBlock(N, theme, seed), /evening|twilight/, `${theme} s${seed} 마지막 쪽은 저녁`);
+    for (let p = 1; p <= N; p++) assert.ok(buildLightBlock(p, theme, seed), `${theme} s${seed} p${p} 빛 없음`);
   }
   // 나머지는 손대지 않는다 — 기본 곡선과 완전히 같아야 한다(무회귀).
   const OVERRIDDEN = new Set(["family:s0", "family:s3", "friendship:s0", "growth:s2"]);
   for (const theme of ["nature", "adventure", "magic", "growth", "friendship", "family"]) {
     for (let seed = 0; seed < 4; seed++) {
       if (OVERRIDDEN.has(`${theme}:s${seed}`)) continue;
-      for (let p = 1; p <= 15; p++) {
+      for (let p = 1; p <= N; p++) {
         assert.equal(buildLightBlock(p, theme, seed), buildLightBlock(p), `${theme} s${seed} p${p} 회귀`);
       }
     }
@@ -496,7 +514,7 @@ test("LIGHT — 밤에 시작하는 이야기는 아침이라고 말하지 않�
 
 test("IMAGINED — 상상 쪽은 p6 하나뿐이고, 본문에 나온 것만 그린다", () => {
   assert.ok(buildImaginationBlock(6), "p6(이동)에 상상 블록");
-  for (const p of [1, 5, 7, 11, 15]) assert.equal(buildImaginationBlock(p), "", `p${p}엔 없어야 한다`);
+  for (const p of [1, 5, 7, A.climax, N]) assert.equal(buildImaginationBlock(p), "", `p${p}엔 없어야 한다`);
   const b = buildImaginationBlock(6);
   assert.match(b, /translucent|transparent/, "환상은 반투명");
   assert.match(b, /copy them exactly, add nothing/, "본문 밖을 지어내지 않는다 — 그림≠본문 방지");
@@ -523,29 +541,29 @@ test("HIDDEN FRIEND — 곁가지 생물은 배경이지 배역이 아니다", (
 // 성장은 위기 4개가 전부 내면 상태라 그림이 조용했다(다른 테마는 4/4가 몸으로 일어나는 사건).
 // 위기를 바꾸는 대신 **내면을 보이게** 만든다 — 그게 이 테마의 정체성이다.
 test("SCALE — 곤경·위기는 작게, 절정은 크게", () => {
-  assert.match(buildScaleBlock(4), /small against/);
-  assert.match(buildScaleBlock(9), /smallest in the whole book/);
-  assert.match(buildScaleBlock(11), /fills the frame/);
-  for (const p of [1, 2, 6, 13, 15]) assert.equal(buildScaleBlock(p), "", `p${p}엔 없어야 한다`);
-  assert.match(buildScaleBlock(11), /not the camera distance/, "카메라와 다른 축임을 못박는다");
+  assert.match(buildScaleBlock(A.inciting), /small against/);
+  assert.match(buildScaleBlock(A.darkest), /smallest in the whole book/);
+  assert.match(buildScaleBlock(A.climax), /fills the frame/);
+  for (const p of NON_ANCHOR) assert.equal(buildScaleBlock(p), "", `p${p}엔 없어야 한다`);
+  assert.match(buildScaleBlock(A.climax), /not the camera distance/, "카메라와 다른 축임을 못박는다");
 });
 
 test("FEELING MADE VISIBLE — 성장 8권에 저작돼 있고, 다른 테마는 현행", () => {
   // 성장 8경로 전부 최소 한 쪽은 외화가 있다(절정 p11).
   for (let seed = 0; seed < 4; seed++) for (const br of [0, 1]) {
-    assert.ok(buildInnerVisionBlock("growth", seed, br, 11), `growth s${seed}${br ? "B" : "A"} p11 외화 없음`);
+    assert.ok(buildInnerVisionBlock("growth", seed, br, A.climax), `growth s${seed}${br ? "B" : "A"} 절정 외화 없음`);
   }
   // 내면이 위기인 시드(도서관·무대)는 곤경·위기 쪽도 있다.
   for (const seed of [0, 1]) for (const br of [0, 1]) {
-    assert.ok(buildInnerVisionBlock("growth", seed, br, 4), `growth s${seed} p4`);
-    assert.ok(buildInnerVisionBlock("growth", seed, br, 9), `growth s${seed} p9`);
+    assert.ok(buildInnerVisionBlock("growth", seed, br, A.inciting), `growth s${seed} 곤경`);
+    assert.ok(buildInnerVisionBlock("growth", seed, br, A.darkest), `growth s${seed} 위기`);
   }
   // 다른 테마는 안 건드린다 — 위기가 이미 몸으로 일어난다.
   for (const theme of ["nature", "adventure", "magic", "family", "friendship"]) {
-    assert.equal(buildInnerVisionBlock(theme, 0, 0, 4), "", `${theme}은 대상이 아니다`);
+    assert.equal(buildInnerVisionBlock(theme, 0, 0, A.inciting), "", `${theme}은 대상이 아니다`);
   }
   assert.equal(buildInnerVisionBlock(undefined, undefined, undefined, undefined), "");
-  assert.match(buildInnerVisionBlock("growth", 0, 0, 4), /translucent/, "감정은 반투명 — 진짜와 구분");
+  assert.match(buildInnerVisionBlock("growth", 0, 0, A.inciting), /translucent/, "감정은 반투명 — 진짜와 구분");
 });
 
 /**
@@ -567,7 +585,7 @@ test("저작 지시문은 글자를 그리라고 말할 수 없다 — 부정 �
     for (let seed = 0; seed < 4; seed++) for (const br of [0, 1]) {
       const path = `${theme} s${seed}${br ? "B" : "A"}`;
       // 외화 지시문 — 블록 골격(translucent 등)이 아니라 저작한 한 줄만 본다.
-      for (let page = 1; page <= 15; page++) {
+      for (let page = 1; page <= N; page++) {
         const vision = buildInnerVisionBlock(theme, seed, br, page);
         if (vision) check(`${path} p${page} 외화`, vision.split("\n")[3] ?? "");
       }
@@ -596,14 +614,17 @@ test("무대 4단계 — 48경로 전부, 그리고 출발·본무대·마무리
       const cols = sceneColumnsFor(theme, seed, br);
       assert.ok(cols, `${path} 무대 테이블 없음`);
       const byPage: (string | undefined)[] = [];
-      for (let p = 1; p <= 15; p++) byPage.push(cols?.[p]?.scenery);
-      assert.equal(byPage.filter(Boolean).length, 15, `${path} 무대 미지정 쪽이 있다`);
+      for (let p = 1; p <= N; p++) byPage.push(cols?.[p]?.scenery);
+      assert.equal(byPage.filter(Boolean).length, N, `${path} 무대 미지정 쪽이 있다`);
       const stages = new Set(byPage);
       if (stages.size < 4) thin.push(`${path}: ${stages.size}단계`);
       // 출발(p1)과 위기(p9)가 같은 무대면 이야기가 한 자리에 멈춰 있는 것이다.
       // p15는 검사하지 않는다 — **제자리로 돌아오는 것이 이 책들의 형태**이고(가족 s3은 침실 하나로
       // 열고 닫는다), 그 쪽의 변화는 무대가 아니라 빛 곡선이 진다.
-      assert.notEqual(byPage[0], byPage[8], `${path}: 출발과 위기가 같은 무대`);
+      // ⚠️ 이 검사는 `companionSceneColumns`(48권 × 쪽 무대 콘텐츠)에 걸려 있다.
+      // 그 표는 **Phase 3에서 10장으로 재정렬**되므로(계획서 «무대 컬럼 48벌»), 컷오버 전
+      // N=10 예행에서는 붉어지는 것이 정상이다 — 테스트를 약하게 만들지 않고 그대로 둔다.
+      assert.notEqual(byPage[0], byPage[A.darkest - 1], `${path}: 출발과 위기가 같은 무대`);
     }
   }
   assert.deepEqual(thin, [], `무대가 4단계 미만인 경로:\n${thin.join("\n")}`);
@@ -611,11 +632,11 @@ test("무대 4단계 — 48경로 전부, 그리고 출발·본무대·마무리
 
 // ── [B 이식 2026-08-22] 사건의 어느 순간을 그리나 ──
 test("buildMomentBlock: 곤경·위기·절정에만 순간을 못 박는다", () => {
-  for (const page of [4, 9, 11]) {
+  for (const page of [A.inciting, A.darkest, A.climax]) {
     assert.match(buildMomentBlock(page), /MOMENT — WHICH INSTANT OF THIS PAGE/, `p${page} 순간 블록 누락`);
   }
   // 나머지 쪽은 감정·산문으로 충분하다 — 전 쪽에 순간을 못 박으면 지시끼리 싸운다.
-  for (const page of [1, 2, 5, 8, 12, 13, 15]) {
+  for (const page of NON_ANCHOR) {
     assert.equal(buildMomentBlock(page), "", `p${page}에 순간 블록이 붙었다`);
   }
   assert.equal(buildMomentBlock(undefined), "");
@@ -629,12 +650,12 @@ test("buildPageImagePrompt: 위기 쪽 프롬프트에 순간 지시가 실린�
     ],
     action: "별이가 미끄러지는 친구를 붙잡는다", place: "놀이터", crowd: "none", emotion: "excited",
   };
-  const p9 = buildPageImagePrompt(character, 9, "산문", undefined, undefined, { sceneSpec: spec });
+  const p9 = buildPageImagePrompt(character, A.darkest, "산문", undefined, undefined, { sceneSpec: spec });
   assert.match(p9, /PEAK of the danger/);
   assert.match(p9, /alarmed, eyes wide at the danger/, "조력자 표정이 프롬프트에 실린다");
   assert.match(p9, /presses close to the main character/, "조력자 동작이 프롬프트에 실린다");
-  const p13 = buildPageImagePrompt(character, 13, "산문", undefined, undefined, { sceneSpec: spec });
-  assert.doesNotMatch(p13, /WHICH INSTANT OF THIS PAGE/, "회수 쪽엔 순간 블록 없음");
+  const pPlain = buildPageImagePrompt(character, PLAIN, "산문", undefined, undefined, { sceneSpec: spec });
+  assert.doesNotMatch(pPlain, /WHICH INSTANT OF THIS PAGE/, "앵커가 아닌 쪽엔 순간 블록 없음");
 });
 
 // ── [R2 2026-08-22] 이 쪽의 새 것 ──
@@ -704,14 +725,14 @@ test("buildCameraBlock: 거리는 숫자로, 각도는 따로 실린다", () => 
 });
 
 test("카메라 블록: 15쪽 전부에 배치가 있고, 쪽마다 다르다", () => {
-  const all = Array.from({ length: 15 }, (_, i) => buildCameraBlock("medium", undefined, i + 1));
-  assert.equal(all.filter(Boolean).length, 15, "배치가 빈 쪽이 있으면 그 쪽만 앞 쪽을 따라 그린다");
+  const all = Array.from({ length: N }, (_, i) => buildCameraBlock("medium", undefined, i + 1));
+  assert.equal(all.filter(Boolean).length, N, "배치가 빈 쪽이 있으면 그 쪽만 앞 쪽을 따라 그린다");
   const staging = all.map((b) => b.split("\n").find((l) => !/^=|^medium shot|^These proportions|^Never letterbox|^if the framing|^The art style|^Only the camera|^CAMERA/.test(l)));
-  assert.equal(new Set(staging).size, 15, "같은 배치 문장이 두 쪽에 쓰이면 두 쪽이 닮는다");
-  assert.match(all[5], /Stagger them in DEPTH/, "p6 이동 = 깊이로 가른다(뒷모습은 모델이 거부 — 실측 2회)");
-  assert.match(all[8], /NEAREST the camera/, "p9 위기 = 위협이 카메라에 제일 가깝다");
+  assert.equal(new Set(staging).size, N, "같은 배치 문장이 두 쪽에 쓰이면 두 쪽이 닮는다");
+  assert.match(all[P(/이동/) - 1], /Stagger them in DEPTH/, "이동 쪽 = 깊이로 가른다(뒷모습은 모델이 거부 — 실측 2회)");
+  assert.match(all[A.darkest - 1], /NEAREST the camera/, "위기 쪽 = 위협이 카메라에 제일 가깝다");
   assert.equal(buildCameraBlock(undefined, undefined, undefined), "");
-  assert.equal(buildCameraBlock(undefined, undefined, 99), "");
+  assert.equal(buildCameraBlock(undefined, undefined, N + 90), "");
 });
 
 test("buildSceneBlock: 배치가 카메라 블록 **안에** 실린다 — 따로 두면 뒤에서 묻힌다", () => {
@@ -719,9 +740,9 @@ test("buildSceneBlock: 배치가 카메라 블록 **안에** 실린다 — 따�
     cast: [{ ref: "hero", name: "별이", expression: "eyes wide" }],
     action: "장면", place: "마당", crowd: "none", emotion: "joyful", shot: "full",
   };
-  const p = buildPageImagePrompt(character, 6, "산문", undefined, undefined, { sceneSpec: spec });
+  const p = buildPageImagePrompt(character, P(/이동/), "산문", undefined, undefined, { sceneSpec: spec });
   assert.match(p, /CAMERA — THIS PAGE ONLY/);
-  assert.match(p, /Stagger them in DEPTH/, "p6 배치가 카메라 블록에 들어온다");
+  assert.match(p, /Stagger them in DEPTH/, "이동 쪽 배치가 카메라 블록에 들어온다");
   assert.doesNotMatch(p, /STAGING — WHERE THEY STAND IN THE FRAME/, "독립 블록은 걷어냈다");
   assert.match(p, /face must stay\nclearly visible/, "얼굴 규칙은 그대로 — 깊이로 가르므로 싸우지 않는다");
 });
