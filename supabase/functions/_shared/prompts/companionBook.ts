@@ -139,6 +139,32 @@ const ACT_BY_PHASE: Record<string, 1 | 2 | 3 | 4 | 5> = { A: 1, B: 2, C: 3, D: 4
  * p7 걸림돌은 까르르 웃는 장면이라 부정 감정을 쓰지 않는다.
  */
 const TENSION: number[] = [2, 2, 3, 5, 5, 4, 3, 5, 8, 6, 10, 5, 4, 3, 2];
+
+/**
+ * ── 10장 벌 (ADR-0047 Phase 2 · 두 벌 병존) ────────────────────────────────
+ * 상수가 15인 동안 아래 세 표는 **런타임에서 안 읽힌다**. `curves10.test.ts`가 소비처다.
+ *
+ * 🔴 **접기로 만들지 않았다**(계획서 «접기 금지 선례»). 접으면 병합된 쪽이 한쪽 값만 물려받아
+ *    p1(무대+놀이)·p5(이동+걸림돌)·p10(보상+마무리)이 반쪽 지시가 된다. 역할을 보고 다시 적었고,
+ *    역할이 그대로인 일곱 쪽은 값도 그대로다(그게 «같은 일을 한다»는 뜻이다).
+ *
+ * 계약은 15장과 같은 것을 쪽 번호만 옮겨 지킨다:
+ *   절정(p9)이 **단독 최고점** · 해법(p8) < 절정 · 위기(p7) > 고비(p6) ·
+ *   p5는 걸림돌을 까르르 웃어넘기는 쪽이라 **부정 감정을 쓰지 않는다**.
+ */
+const TENSION_10: number[] = [
+  2,  // p1  무대+놀이   — 무대(2)와 놀이(2)가 같은 값이라 병합에 손실이 없다
+  3,  // p2  발견
+  5,  // p3  문제(곤경)
+  5,  // p4  결심+조력자
+  4,  // p5  이동+걸림돌 — 두 값(이동4·걸림돌3) 중 **높은 쪽**. 웃어넘기는 쪽이라 더 올리지 않는다
+  5,  // p6  고비(본무대)
+  8,  // p7  위기
+  6,  // p8  해법(착지)
+  10, // p9  절정        — 단독 최고점
+  3,  // p10 보상+마무리 — 축하(5)와 작별(2) **사이 값을 새로 잡았다**(높은 쪽 채택 규칙의 예외).
+      //     한 쪽 안에서 축하로 열어 마무리로 앉기 때문 — 5로 두면 책이 안 앉고 2로 두면 보상이 죽는다
+];
 const EMOTIONS: string[] = [
   "peaceful", "joyful", "curious", "worried", "determined",
   "excited", "joyful", "brave", "surprised", "relieved",
@@ -178,6 +204,53 @@ const HERO_FACE: string[] = [
   "chin slightly raised, eyes warm and level on the other character, a wide closed-mouth smile",
   "eyes half-closed and calm, a small quiet smile, body settled and still",
 ];
+
+/** 10장 벌 — 위 EMOTIONS와 같은 규칙. 역할이 같은 쪽은 낱말도 같다. */
+const EMOTIONS_10: string[] = [
+  "joyful",      // p1  무대+놀이   — 놀이가 이 쪽의 사건이다(무대 peaceful은 배경으로 남는다)
+  "curious",     // p2  발견
+  "worried",     // p3  문제
+  "determined",  // p4  결심+조력자
+  "joyful",      // p5  이동+걸림돌 — 부정 감정 금지 계약이 걸린 쪽
+  "brave",       // p6  고비
+  "surprised",   // p7  위기        — 「그런데 그때!」 깜짝 멈춤
+  "relieved",    // p8  해법        — 절정보다 먼저 터지면 안 된다(triumphant 금지)
+  "triumphant",  // p9  절정
+  "content",     // p10 보상+마무리 — 15장 회수(p13)의 낱말을 그대로 쓴다. 축하(joyful)는 들뜸이
+                 //     남고 작별(peaceful)은 보상을 지운다 — 셋 중 이 쪽이 «해내고 앉은» 얼굴이다
+];
+
+/** 10장 벌 — 위 HERO_FACE와 같은 규칙(눈썹·눈·입 + 몸). 병합된 세 쪽만 새로 적었다. */
+const HERO_FACE_10: string[] = [
+  // p1 무대+놀이 — 옛 1(둘러보기)과 2(웃음)를 한 얼굴에. 둘러보다가 웃음이 터진 순간으로 적는다.
+  "eyes wide and taking the whole place in, then squeezed into happy crescents — mouth open mid-laugh, the whole body already in motion",
+  "eyebrows lifted high, eyes locked on one spot, mouth a small open O, head pushed forward to see",       // p2 발견
+  "eyebrows pulled together and up in the middle, mouth pressed into a small tight line, eyes down on the trouble", // p3 문제
+  "eyebrows straight and low, chin lifted, mouth closed firm, eyes steady on what comes next",             // p4 결심+조력자
+  // p5 이동+걸림돌 — 옛 6(나아가는 몸)과 7(웃어넘김)을 한 얼굴에. 가던 몸이 막힌 채로 웃는다.
+  "eyes shut tight with the fun of it, mouth wide in a laugh, body still leaning into the going but braced against what is in the way",
+  "chin up, eyes fixed on the new place, mouth set — standing tall and squared to it",                     // p6 고비
+  "eyebrows shot up, eyes round and wide, mouth open in a gasp, the whole body pulled back a beat",        // p7 위기
+  "eyebrows released, eyes softening, breath going out through a half-open mouth, shoulders dropping",     // p8 해법
+  "eyes blazing wide, mouth open in a shout, the whole body stretched into the effort",                    // p9 절정
+  // p10 보상+마무리 — 옛 12~15(환호·되찾음·마주봄·고요)를 한 얼굴에. 환호가 잦아든 뒤의 얼굴로 적는다.
+  "eyes crinkled from cheering and now half-closed and calm, a small closed smile resting on what was won, body settled and still",
+];
+
+/**
+ * ── 장수별 곡선 선택기 (두 벌 병존) ──────────────────────────────────────
+ * 상수가 고른다. 15인 동안은 15장 벌이 그대로 나오고(라이브 무변경), 컷오버 한 줄로 10장 벌이
+ * 깨어난다. **테스트가 두 벌 모두를 소비한다** — 10장 벌이 잠든 동안 검증하는 유일한 길이다.
+ * 표에 없는 장수는 15장 벌로 떨어지지 않고 **비어 있게 두지 않는다** — 앵커표와 달리 여기서
+ * throw하면 라이브가 죽으므로, 정합은 `curves10.test.ts`가 «표에 없는 장수 0건»으로 지킨다.
+ */
+export const CURVES_BY_COUNT: Record<number, { tension: number[]; emotions: string[]; heroFace: string[] }> = {
+  15: { tension: TENSION, emotions: EMOTIONS, heroFace: HERO_FACE },
+  10: { tension: TENSION_10, emotions: EMOTIONS_10, heroFace: HERO_FACE_10 },
+};
+
+/** 이 빌드가 쓰는 곡선. 조립부는 이것만 읽는다. */
+const CURVES = CURVES_BY_COUNT[STORYBOOK_PAGE_COUNT] ?? CURVES_BY_COUNT[15];
 
 /** Q2 탐색 카드 ↔ Q3 목표 짝 — **책 주입 전용**(챗·카드 그림 불변).
  *
@@ -485,7 +558,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     "오늘 하루를 되짚었기 때문",                        // p15 작별
   ];
 
-  const dist = getPageDistribution("strong");
+  const dist = getPageDistribution("strong", STORYBOOK_PAGE_COUNT);
   const phaseOf = (page: number): ChatPhase =>
     (Object.entries(dist).find(([, pages]) => pages.includes(page))?.[0] ?? "F") as ChatPhase;
   const roles = assignPageRoles(STORYBOOK_PAGE_COUNT);
@@ -507,8 +580,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     const page = i + 1;
     const phase = phaseOf(page);
     return {
-      page, phase, beat: sub(beat), emotion: EMOTIONS[i],
-      storyAct: ACT_BY_PHASE[phase], tensionLevel: TENSION[i],
+      page, phase, beat: sub(beat), emotion: CURVES.emotions[i],
+      storyAct: ACT_BY_PHASE[phase], tensionLevel: CURVES.tension[i],
       // 🔴 구 20장 밴드였다(3/13/17). 현행 15장에선 p14·p15가 "climax"로 찍히고 "resolution"은
       //    **한 번도 안 나왔다** — 작별 쪽이 절정 색감·조명 지시를 받았다는 뜻이다.
       //    밴드는 프롬프트가 이미 선언한 5막 분포와 같아야 한다(structureBlock.ts: 1-3 / 4-10 / 11-12 / 13-15).
@@ -527,9 +600,9 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               prevAction: i > 0 && rawProse[i - 1] ? sub(rawProse[i - 1]!) : undefined,
               // [R3] 그 쪽 산문이 부르는 조역 — 캐스트 밖이지만 그려야 하는 인물.
               extras: sceneExtras?.[page],
-              emotion: EMOTIONS[i],
+              emotion: CURVES.emotions[i],
               // [R1] 캐스트 줄에 실릴 주인공 얼굴 지시. 감정 낱말은 PAGE MOOD로 그대로 간다.
-              heroFace: HERO_FACE[i],
+              heroFace: CURVES.heroFace[i],
               background: state.background,
               heroName: hero,
               helperName: helperLabel,

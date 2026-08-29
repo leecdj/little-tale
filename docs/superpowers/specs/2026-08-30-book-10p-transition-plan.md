@@ -55,12 +55,17 @@
 
 - [ ] ~~상수 2벌 플립~~ → **Phase 4로 이동**: `src/lib/storyConstants.ts:22` + `_shared/storyPageCount.ts:11`(동기 테스트가 강제). 두 벌 병존이라 이 한 줄이 **컷오버 그 자체**다 — 48권이 10장이 되기 전에는 누르지 않는다.
 - [x] **새 접기표 + 앵커** (슬라이스 1 · `pageMap15.ts`는 그대로 두고 옆에 추가): `PAGE_10_FROM_15 = [2,3,4,5,7,8,9,10,11,12]`(옛1→새1, 옛6→새5 흡수) + `PAGE_10_ROLES`.
-- [x] **앵커 재설계** (슬라이스 1 — `outlineComposer` 5막 분포만 다음 슬라이스로): `storyStructure.ts` `PAGE_ANCHORS[10] = {곤경3·위기7·절정9·회수 null}`, `climaxRange`를 앵커 파생으로.
+- [x] **앵커 재설계** (슬라이스 1·2): `storyStructure.ts` `PAGE_ANCHORS[10] = {곤경3·위기7·절정9·회수 null}`, `climaxRange`를 앵커 파생으로.
   → **채택**: 신규 `pageMap10.ts`(`PAGE_10_FROM_15`·`PAGE_10_ROLES`·`PAGE_COUNT_10`·`PAGE_10_FROM_20`=20→15→10 합성) + `PAGE_ANCHORS`에 10장 줄. **회수는 `circleBack: null`** — 옛 13·14·15가 새 p10 하나로 접혀 되울림 전용 쪽이 사라졌다(`v2Validators`가 climax 배치만 보므로 «resolution 0개»가 안전함을 실측). `climaxRange`는 하드코딩 [10,12]/[11,11]을 **앵커 파생식으로** 바꿨는데 15장 값을 그대로 재현한다(테스트가 강제) — 10장은 [8,9]/[9,9]로, 상한을 `count-1`로 잘라 마지막 쪽(보상+마무리)을 절정 허용범위에서 뺐다.
   → **가드**(전략 성립 조건): `pageMap10.test.ts` 8건 — 접기표 건전성·흡수된 옛 쪽 5개·합성 정합·**앵커↔역할표 대조**·역할 배정·climaxRange 파생·**병존 확인(상수가 아직 15, 15장 벌 생존)**. 런타임 소비처가 0인 동안 이 테스트가 소비처다.
   → 💡 Phase 1의 무음 봉인이 이 확장을 **정확히 잡았다** — `assignPageRoles(10)`이 throw하지 않게 되며 봉인 테스트가 붉어졌다. 앵커표에 줄을 더하는 것은 «설계했다»는 선언이므로 의도된 변화다.
 - [ ] 프롬프트 밴드 재저작: `structureBlock.ts`(pp.13-15류) · `summary.ts` · `core.ts` · `constants.ts` arc5 6테마×5막 30문자열 · `beatEnricher.ts` "15페이지" 문구.
-- [ ] 긴장·표정 곡선: `companionBook.ts` TENSION/EMOTIONS/HERO_FACE 15칸 → 10칸 직접 재저작(접기 금지 선례).
+  ⚠️ **여기에 `companionBook.ts`의 `visualMood` 리터럴 밴드(`page<=3/10/12`)를 반드시 포함한다** — 슬라이스 2가 5막 분포에서 고친 것과 **똑같은 «Act 5 소멸» 사고가 그대로 재발할 자리**다(10장에서 `page<=12`면 p10까지 전부 climax로 찍혀 resolution이 0개가 된다). 배치 ③이 15장에서 이미 한 번 고친 필드이기도 하다.
+- [x] **긴장·표정 곡선 + 5막 분포** (슬라이스 2): `companionBook.ts` TENSION/EMOTIONS/HERO_FACE 10칸 직접 재저작 + `outlineComposer` 10장 분포.
+  → **채택**: `CURVES_BY_COUNT` 선택기로 두 벌 병존(상수가 고른다). 곡선은 **접지 않고 역할 기준으로 다시 적었다** — 역할이 그대로인 일곱 쪽은 값도 그대로고, 병합된 세 쪽(p1 무대+놀이 · p5 이동+걸림돌 · p10 보상+마무리)만 새로 저작했다.
+  → 🔴 **접기가 5막을 죽이는 자리를 찾았다**: `getPageDistribution`을 기계적으로 접으면 p10이 **D(절정 대역)** 로 태깅되고 **Act 5가 통째로 사라진다**(옛 12 축하 = 20장 17 = D막이 그 쪽의 출처라서). 배치 ③의 `visualMood` 사고(«resolution이 한 번도 안 나왔다»)와 같은 모양. 9/10쪽은 접기가 맞고 **병합된 마지막 쪽만** F로 손으로 못 박았다(`MERGED_TAIL_PHASE`).
+  → **가드**: `curves10.test.ts` 10건(절정 단독 최고·해법<절정·위기>고비·걸림돌 부정감정 금지·절정만 triumphant·병합 쪽 전이 표현·사람 전용 부위 금지·5막 전부 생존·병존 확인). 뮤테이션 7종 + 검수가 찾은 2종(p8 정확값·미등록 장수 침묵 폴백) 잡힘. **병합 쪽 «전이 표현» 검사는 프록시임을 코드에 명시**했다(낱말만 끼워도 통과 — 실제 품질은 편집장 몫, CLAUDE.md 계약/프록시 분류).
+  → **15장 무변경 실증**: origin/main 대조로 `outline20` 전수 **360행 byte-동일**(6테마×2시드×2분기×15쪽 — 감정·긴장·표정·막·역할·인과·캐스트).
 - [ ] 이미지 연출표 직접 재저작: `image.ts` LIGHT/STAGING/LIGHT_CURVE×3/INNER_VISION 18키 · `companionSceneSpec.ts` SHOT/ANGLE/CROWD/HELPER·HELPEE 표 10개.
 - [ ] 테스트 재작성: `pageContract15.test.ts` 금지 정규식을 "15장 표현 금지"로 뒤집기 · `storyStructure.test` · `image.test` 15칸(`length===15`·`Set size 15`) · sceneSpec 무대 4단계 인덱스 배열(`seq[5]/[7]/[12]` 전환 자리) · 워크북 테스트 · `PageStrip.test` 하드코딩(15·16).
 - [ ] **저작 기준 문서 3종 개정**: `book-authoring-standard.md` §4 쪽별 역할 계약 · `story-ux-principles.md` 쪽별 표 · `book-structure-standard.md` 골격/테마 시그니처 6종(반복 엔진 p4·p8→p11을 새 앵커 p3·p6→p9 대역으로 재배치).
