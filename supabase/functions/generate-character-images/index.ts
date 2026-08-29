@@ -52,6 +52,24 @@ function buildCharacterVisualPrompt(character: CharacterInput): string {
     const signatureItem = sanitizeFreeText(character.signatureItem);
     const accentColor = sanitizeFreeText(character.accentColor);
     const safeName = sanitizeName(character.name) || "주인공";
+
+    // ⚠️ STRICT의 "No duplicated or extra body parts"는 아래 타일 경로(VISUAL ANCHOR)에만
+    //    있던 줄이다. 두 경로는 **둘 다 라이브**다 — 아이가 "주인공 종류" 타일
+    //    (`characterCreation.ts` CHARACTER_TYPES 10종)을 누르면 characterType이 human/animal/
+    //    fantasy가 되어 아래로 가고, "또는 직접 입력"에 자유입력하면 custom이 되어 여기로 온다.
+    //    그 자유입력 경로에만 이 줄이 없어서, "토끼"를 직접 입력하면 귀가 4개로 나왔다
+    //    (2026-08-30 실측: 선 귀 2개 + 늘어진 귀 2개. 같은 개념을 타일로 고르면 정상).
+    //    초상은 전 페이지에 참조로 붙으므로 결함 하나가 본문 삽화 전부에 복사된다(절대룰 #8).
+    //    수정 확인: 같은 "토끼" 자유입력을 이 줄이 든 프롬프트로 3회 재시행 → 3/3 귀 2개
+    //    (2026-08-30, gemini-3.1-flash-image. 시그니처 아이템·메인 컬러·순백 배경도 정상).
+    //
+    //    ⚠️ 금지형으로만 쓸 것 — "exactly one pair of ears" 같은 요구형은 귀가 없는 개념
+    //    (유령·로봇·구름·사물)에 없던 귀를 만든다.
+    //    ⚠️ 검토한 위험: custom은 개념이 열려 있어 **부위가 원래 여럿인 개념**을 아이가 쓸 수
+    //    있고, "extra legs/eyes"가 그걸 누를 수 있다. 이 줄을 넣은 프롬프트로 실측했다
+    //    (2026-08-30, gemini-3.1-flash-image): "문어" → 다리 8개 유지 · "눈이 세 개인 귀여운
+    //    괴물" → 눈 3개 유지 · "다리가 여덟 개인 아기 거미" → 다리 8개 유지. 위 VISUAL NOTES의
+    //    "Match the user's concept"이 이긴다. 문구를 좁히자는 제안이 오면 이 실측부터 다시 할 것.
     return `
 Children's picture book illustration of a main character.
 
@@ -82,6 +100,7 @@ VISUAL NOTES:
 
 STRICT:
 - Do NOT infer personality or backstory from traits not shown here
+- No duplicated or extra body parts: never a second pair of ears, never extra ears/arms/legs/eyes
 - Full body, head-to-toe, centered; plain white background only
 - NO text, NO watermarks, NO UI
 `.trim();
