@@ -61,22 +61,30 @@ test('세트가 바뀌면 이전 질문 노드는 버려진다 — 재사용하�
   expect(first.isConnected).toBe(false);
 });
 
-test('세 세트를 다 보여준 뒤 멈춘다 — 무한 반복은 WCAG 2.2.2 위반', () => {
+/**
+ * 🔴 이 테스트는 **뒤집힌 계약**이다. 종전 이름은 "세 세트를 다 보여준 뒤 멈춘다 — 무한
+ *    반복은 WCAG 2.2.2 위반"이었고, 정확히 반대를 잠그고 있었다. 편집장이 2026-08-30에
+ *    "채팅 시연도 계속 움직여야 해"로 뒤집었다(근거·대가는 `ChoiceDemo.tsx`의 사이클 주석 —
+ *    정지 수단은 이제 reduced-motion 하나다). 되돌리려면 그 주석부터 읽을 것.
+ */
+test('세 세트를 다 보여준 뒤 첫 세트로 돌아온다 — 시연은 끊기지 않는다', () => {
   vi.useFakeTimers();
   const { container } = render(<ChoiceDemo />);
 
+  const lap = () => {
+    const seen: string[] = [];
+    for (let i = 0; i < CHOICE_DEMO_SETS.length; i++) {
+      seen.push(questionEl(container).textContent ?? '');
+      act(() => { vi.advanceTimersByTime(CYCLE_MS); });
+    }
+    return seen;
+  };
+
   act(() => { vi.advanceTimersByTime(300); });
-  const seen = new Set<string>([questionEl(container).textContent ?? '']);
+  const first = lap();
+  // 한 바퀴에 세트가 전부 나온다(빠진 것도, 겹친 것도 없다)
+  expect(new Set(first).size).toBe(CHOICE_DEMO_SETS.length);
 
-  // 세트 수만큼 더 돌리면 전부 나온다
-  for (let i = 1; i < CHOICE_DEMO_SETS.length; i++) {
-    act(() => { vi.advanceTimersByTime(CYCLE_MS); });
-    seen.add(questionEl(container).textContent ?? '');
-  }
-  expect(seen.size).toBe(CHOICE_DEMO_SETS.length);
-
-  // 한 바퀴를 다 돈 뒤에는 더 이상 바뀌지 않는다
-  const settled = questionEl(container).textContent;
-  act(() => { vi.advanceTimersByTime(CYCLE_MS * 2); });
-  expect(questionEl(container).textContent).toBe(settled);
+  // 🔴 두 번째 바퀴가 같은 순서로 이어진다 — 여기서 멈추면 종전 계약으로 되돌아간 것이다
+  expect(lap()).toEqual(first);
 });
