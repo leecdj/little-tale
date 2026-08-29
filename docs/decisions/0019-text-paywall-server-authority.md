@@ -16,8 +16,8 @@ superseded-by:
 
 ### 지금 무슨 일이 일어나는가
 
-미리보기 화면은 **결제 전에** 본문 20장을 전부 만들어 브라우저에 넣어 둔다.
-`PreviewStory`의 `runBackgroundText()`가 3~20장 텍스트를 백그라운드로 생성해
+미리보기 화면은 **결제 전에** 본문 전량(`STORYBOOK_PAGE_COUNT` — 결정 당시 20장)을 전부 만들어 브라우저에 넣어 둔다.
+`PreviewStory`의 `runBackgroundText()`가 무료 구간 다음부터 마지막 장까지 텍스트를 백그라운드로 생성해
 `sessionStorage.generatedStorybook`에 저장한다. 잠금은 `previewAsync.ts`의 **순수 클라이언트 함수**뿐이고,
 렌더 단계에서 조기 return으로 가려질 뿐이다.
 
@@ -25,7 +25,7 @@ superseded-by:
 
 1. **정직한 사용자도** DevTools → Application → Session Storage에서 결말 포함 전문을 볼 수 있다.
    결제 버튼을 누른 적이 없어도 거기 있다.
-2. **제3자는** `generate-story-pages`를 인증 없이 호출해 임의 동화 20장을 받는다
+2. **제3자는** `generate-story-pages`를 인증 없이 호출해 임의 동화 한 권을 통째로 받는다
    (`verify_jwt = false`, 함수 내 결제·인증 검사 0건).
 
 대조군: **그림은 서버가 진짜로 막는다**(`generate-images`의 402 fail-closed + 소유권 대조, 4단계에서 강화).
@@ -42,7 +42,7 @@ enrich 120s + 생성 110s + repair 30s = **최대 260초**(그래서 Supabase Pr
 
 ### 제약
 
-- 무료 구간(표지 + `FREE_PREVIEW_PAGES`=4장)은 **절대 막지 않는다**(절대룰 #6). 전환 후크다.
+- 무료 구간(표지 + `FREE_PREVIEW_PAGES`장 — 값은 `storyConstants.ts`가 진실, 결정 당시 4장)은 **절대 막지 않는다**(절대룰 #6). 전환 후크다.
 - `stories.pages` 컬럼이 이미 있고 완성 시 저장된다(`PreviewStory.tsx:1754`) — 서버 보관 경로가 이미 존재한다.
 - 결제는 아직 mock이다(10단계 대기). 이 결정은 Toss 오픈 **전에** 정해져야 배선을 한 번에 끝낼 수 있다.
 
@@ -61,7 +61,7 @@ enrich 120s + 생성 110s + repair 30s = **최대 260초**(그래서 Supabase Pr
 ### B안 — 서버 게이트, 결제 후 생성
 
 `generate-story-pages`에 `generate-images`와 동일한 402 게이트를 이식한다.
-무료 구간은 무검증 유지, 5장 이상은 소유권 + `payment_status='paid'` 확인.
+무료 구간은 무검증 유지, 그 다음 장부터는 소유권 + `payment_status='paid'` 확인.
 
 - **장점**: 유출이 완전히 닫힌다. 구현이 가장 단순하고 참조 구현(4단계)이 이미 있다.
 - **단점**: **결제 직후 대기가 생긴다**(전형 수십 초, 최악 260초).
@@ -99,7 +99,7 @@ enrich 120s + 생성 110s + repair 30s = **최대 260초**(그래서 Supabase Pr
 
 ### 구현 계약 (착수 시 지켜야 할 것)
 
-1. **무료 구간은 지금과 완전히 동일하다** — 표지 + `FREE_PREVIEW_PAGES`(4)장은 무검증으로
+1. **무료 구간은 지금과 완전히 동일하다** — 표지 + `FREE_PREVIEW_PAGES`장은 무검증으로
    클라이언트에 그대로 간다(절대룰 #6). 이 경로를 건드리면 전환 후크가 깨진다.
 2. `generate-story-pages`는 유료 범위 응답을 **클라이언트에 반환하지 않는다.**
    `stories.pages`에 쓰고 `{ persisted: true, pageCount }` 수준의 확인만 돌려준다.
