@@ -12,7 +12,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PAGE_10_FROM_15, PAGE_10_FROM_20, PAGE_10_ROLES, PAGE_COUNT_10 } from "./pageMap10.ts";
+import { PAGE_10_FROM_15, PAGE_10_FROM_20, PAGE_10_ROLES, PAGE_COUNT_10, beatSourcesFor, newPageOfFor, remapPagesFor } from "./pageMap10.ts";
 import { PAGE_15_FROM_20, PAGE_15_ROLES, PAGE_COUNT_15 } from "./pageMap15.ts";
 import { PAGE_ANCHORS, assignPageRoles, climaxRange } from "./pipeline/storyStructure.ts";
 import { STORYBOOK_PAGE_COUNT } from "./storyPageCount.ts";
@@ -118,4 +118,107 @@ test("병존: 상수는 아직 15이고 15장 벌이 그대로다 — 10장 벌�
   assert.equal(PAGE_15_FROM_20.length, PAGE_COUNT_15);
   assert.ok(PAGE_ANCHORS[PAGE_COUNT_15], "15장 앵커가 사라지면 라이브가 죽는다");
   assert.deepEqual(assignPageRoles().length, PAGE_COUNT_15, "기본 인자가 여전히 15장을 낸다");
+});
+
+// ── 비트 출처표 (ADR-0047 Phase 2) ──────────────────────────────────────
+// 🔴 이 절이 존재하는 이유: `PAGE_10_FROM_20`을 만들어 놓고 **조립부에 안 꽂았다.**
+//    `companionBook.ts`가 `PAGE_15_FROM_20`을 장수와 무관하게 쓰고 있어서, 컷오버해도
+//    본문이 15장 비트로 조립될 상태였다(2026-08-30 N=10 예행에서 발견). 위 테스트들은
+//    «합성이 맞는가»만 보고 **«쓰이는가»는 안 봤다** — orphan 룰을 «테스트가 소비처다»로
+//    우회한 셈이다. 그래서 여기서는 **조립부의 산출물**을 본다.
+test("비트 출처: 15장 표가 옛 조립(PAGE_15_FROM_20 + p10에 14 이어붙임)을 그대로 재현한다", () => {
+  const expected = [...PAGE_15_FROM_20].map((o) => (o === 13 ? [13, 14] : [o]));
+  assert.deepEqual(beatSourcesFor(PAGE_COUNT_15).map((s) => [...s]), expected,
+    "15장 조립이 바뀌면 라이브 책의 비트가 바뀐다");
+});
+
+test("비트 출처: 10장은 병합 세 자리를 갖고 마지막 쪽은 이어 붙이지 않는다", () => {
+  const s10 = beatSourcesFor(PAGE_COUNT_10).map((s) => [...s]);
+  assert.equal(s10.length, PAGE_COUNT_10);
+  const merged = s10.map((src, i) => (src.length > 1 ? i + 1 : 0)).filter(Boolean);
+  assert.deepEqual(merged, [1, 5, 8], "병합 자리는 무대+놀이 · 이동+걸림돌 · 해법(도구+목표) 셋이다");
+  // 마지막 쪽은 축하 하나만 받는다 — 옛 회수·되짚기·작별을 이으면 한 쪽이 안 읽힌다.
+  // 마무리 1~2문장은 Phase 3에서 **새로 저작**한다(계획서 «마무리 워딩 48건»).
+  assert.equal(s10[PAGE_COUNT_10 - 1].length, 1, "마지막 쪽에 옛 비트를 여럿 잇지 않는다");
+});
+
+test("비트 출처: 아이가 고른 넷(배경·목표·조력자·도구)이 두 장수 모두에서 살아남는다", () => {
+  // 20장 번호 기준 mustInclude 커버리지 계약(pageMap15.ts 머리주석) — 하나라도 빠지면
+  // 아이가 고른 것이 책에서 사라진다. 15장이 p10에 13+14를 이어 붙인 이유가 이것이다.
+  for (const count of [PAGE_COUNT_15, PAGE_COUNT_10]) {
+    const flat = beatSourcesFor(count).flat();
+    for (const [what, legacyPage] of [["배경", 1], ["목표", 5], ["조력자", 7], ["도구", 13]] as const) {
+      assert.ok(flat.includes(legacyPage), `${count}장: ${what}(옛20 p${legacyPage})가 어느 쪽에도 안 실린다`);
+    }
+  }
+});
+
+test("비트 출처: 등록 안 된 장수는 throw", () => {
+  assert.throws(() => beatSourcesFor(12), /BEAT_SOURCES_BY_COUNT|비트 출처표/);
+});
+
+test("배선: 조립부가 출처표를 **실제로 쓴다** — 만들고 안 꽂는 재발 방지", async () => {
+  const { buildAuthoredBookOutputs } = await import("./prompts/companionBook.ts");
+  const { renderAuthoredTurn } = await import("./prompts/companionTemplates.ts");
+  const { deriveGameStateV2 } = await import("./prompts/companionGameState.ts");
+  const answers: Array<{ question: string; answer: string; optionId: string }> = [];
+  for (let q = 1; q <= 10; q++) {
+    const t = renderAuthoredTurn({ q, theme: "adventure", seed: 0, childName: "민준", heroName: "별이",
+      state: deriveGameStateV2(answers, "adventure", 0) } as never) as never as
+      { questionBubble: string; choices: Array<{ value: string; id: string }> };
+    answers.push({ question: t.questionBubble, answer: t.choices[0].value, optionId: t.choices[0].id });
+  }
+  const book = buildAuthoredBookOutputs({ theme: "adventure", variationSeed: 0, allAnswers: answers, heroName: "별이" } as never) as
+    never as { outline20: Array<{ page: number; beat: string }> };
+
+  // ① 쪽 수가 출처표 길이와 같다 — 조립부가 다른 표를 쓰면 여기서 갈린다.
+  assert.equal(book.outline20.length, beatSourcesFor(STORYBOOK_PAGE_COUNT).length,
+    "조립부가 출처표가 아닌 다른 표로 쪽을 만든다");
+  // ② 병합된 쪽의 비트가 단일 쪽보다 길다 — 이어 붙임이 실제로 일어났다는 관측 가능한 흔적.
+  const sources = beatSourcesFor(STORYBOOK_PAGE_COUNT);
+  const mergedIdx = sources.findIndex((s) => s.length > 1);
+  assert.ok(mergedIdx >= 0, "출처표에 병합 자리가 없다");
+  const singleIdx = sources.findIndex((s) => s.length === 1);
+  assert.ok(book.outline20[mergedIdx].beat.length > book.outline20[singleIdx].beat.length,
+    `병합 쪽 p${mergedIdx + 1}의 비트가 단일 쪽 p${singleIdx + 1}보다 짧다 — 이어 붙임이 안 일어났다`);
+  // ③ 모든 쪽에 비트가 실린다.
+  for (const o of book.outline20) assert.ok(o.beat?.length > 5, `p${o.page} 비트가 비었다`);
+});
+
+test("배선(소스): 조립부가 접기표를 직접 읽지 않는다 — 런타임으로는 못 잡는 자리", async () => {
+  // ⚠️ 바로 위 «배선» 테스트는 **배선 원복을 못 잡는다**(뮤테이션 실측 2026-08-30):
+  //    상수가 15인 동안 옛 구현과 새 구현의 산출물이 byte-동일이라 런타임에서 구분이 안 된다.
+  //    로드타임 상수 아키텍처의 한계다. 그래서 **소스를 본다** — 3a에서 같은 방식이 통했다.
+  const { readFileSync } = await import("node:fs");
+  const raw = readFileSync("supabase/functions/_shared/prompts/companionBook.ts", "utf8");
+  // 주석은 걷어낸다 — 이 검사는 «코드가 무엇을 부르나»를 보는 것이지 글자를 세는 것이 아니다.
+  // (실제로 내 설명 주석이 이 검사에 걸렸다 2026-08-30 — 검사가 자기 자신의 해설을 잡았다.)
+  const src = raw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  assert.match(src, /beatSourcesFor\(STORYBOOK_PAGE_COUNT\)/,
+    "조립부가 비트 출처표를 안 쓴다 — 컷오버해도 본문이 옛 장수 비트로 조립된다");
+  assert.doesNotMatch(src, /PAGE_15_FROM_20/,
+    "조립부 코드에 15장 접기표가 남아 있다 — 장수를 안 따라간다");
+  assert.doesNotMatch(src, /MERGED_INTO_P10/,
+    "병합 규칙이 조립부에 박혀 있다 — 규칙은 출처표에 산다");
+  // 같은 기전의 두 번째 자리 — 조연 등장 쪽 재매핑도 15장 전용 함수를 쓰면 안 된다.
+  // ⚠️ 뒤에 `\(`를 요구하면 **alias import로 우회된다**(검수 실측 2026-08-30:
+  //    `import { remapPages as _r } from "../pageMap15.ts"`로 바꾸면 18건 전부 통과하면서
+  //    버그가 재발했다). 식별자 자체를 금지해 import 절에서 잡는다 — 주석은 이미 걷어냈다.
+  assert.doesNotMatch(src, /\bremapPages\b|\bnewPageOf\b/,
+    "조립부가 15장 전용 재매핑을 쓴다(별칭 포함) — 10장에서 조연이 엉뚱한 쪽에 붙는다");
+});
+
+test("재매핑: 15장은 옛 함수와 같은 답, 10장은 접기표를 따른다", async () => {
+  const { newPageOf, remapPages } = await import("./pageMap15.ts");
+  // 15장에서는 옛 함수와 **완전히 같아야** 한다 — 라이브 조연 등장 쪽이 바뀌면 안 된다.
+  for (let legacy = 1; legacy <= 20; legacy++) {
+    assert.equal(newPageOfFor(legacy, PAGE_COUNT_15), newPageOf(legacy), `옛20 p${legacy}`);
+  }
+  assert.deepEqual(remapPagesFor([3, 4, 9, 13, 18], PAGE_COUNT_15), remapPages([3, 4, 9, 13, 18]));
+  // 10장은 10장 범위 안으로 떨어진다.
+  for (let legacy = 1; legacy <= 20; legacy++) {
+    const p = newPageOfFor(legacy, PAGE_COUNT_10);
+    assert.ok(p >= 1 && p <= PAGE_COUNT_10, `옛20 p${legacy} → p${p} (10장 밖)`);
+  }
+  assert.throws(() => newPageOfFor(1, 12), /접기표가 없다/);
 });

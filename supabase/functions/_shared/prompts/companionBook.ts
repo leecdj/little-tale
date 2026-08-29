@@ -23,7 +23,7 @@ import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./c
 import { deriveCompanionCast } from "./companionCast.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
 import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
-import { PAGE_15_FROM_20, remapPages, newPageOf } from "../pageMap15.ts";
+import { beatSourcesFor, newPageOfFor, remapPagesFor } from "../pageMap10.ts";
 import { getPageDistribution, moodBands } from "../pipeline/outlineComposer.ts";
 // 긴장 곡선은 프롬프트 블록도 읽으므로 leaf 모듈에 산다(순환·번들 무게 회피).
 import { TENSION_15, TENSION_10 } from "../pipeline/tensionCurve.ts";
@@ -325,7 +325,10 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   // [북 세계 규칙] 주어 = 주인공. 챗 재료는 전부 bookSafe를 거친다 (금지 유입 폐기 + "우리"→주인공).
   //   아이의 선택(pickedValue "-기")은 주인공의 행동으로 넘어온다. 챗 작별 카드(pickedValue(9))는 아이와의
   //   인사라 북 미사용. farewells/farewellByGoal(호명·감사)도 북 금지 — p19는 주인공 여운으로 조립.
-  // mustInclude 커버리지 계약: background(p1)·goal(p5)·helper(p7)·item1(p10)·item2(p13)를 원문 그대로 포함.
+  // mustInclude 커버리지 계약(옛 20장 쪽 번호): background(p1)·goal(p5)·helper(p7)·item(p13)를 원문 그대로 포함.
+  //   ⚠️ 「item1(p10)·item2(p13)」은 낡은 표기였다(검수 2026-08-30) — 라이브는 `isV2`가 항상 참이라
+  //   `deriveInjectedMustIncludeV2`의 **4축**(item 단일)이 진실이고, item1/item2 분리는 비-v2 죽은 경로다.
+  //   이 넷이 두 장수 모두에서 살아남는지는 `pageMap10.test.ts`가 `BEAT_SOURCES_BY_COUNT`로 지킨다.
   // [산문 검수 루프 2026-07-08] 연출 지시어("— 긴장 예고"류)는 본문으로 받아써지는 유출 확인 → 비트에서 제거
   //   (무드는 emotion·tensionLevel 필드가 전달). 대사 부족(-15p 주범) → 위기 비명·결심 외침을 따옴표 대사로 명시.
   //   조력자 죽은 명사[J2] → p8 동행·p12 반응·p17 함께 축하로 재등장. p16↔p17 중복 → 폭발/나눔으로 분리.
@@ -397,13 +400,16 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
    * 새 p10(착지)은 그 둘을 한 쪽에 담으므로 비트도 **이어 붙인다.** 하나만 고르면 아이가
    * 고른 것 중 하나가 책에서 사라진다(2026-08-04 실측: 13만 쓰면 목표, 14만 쓰면 도구가 빠졌다).
    */
-  const MERGED_INTO_P10 = 14;
-  const beats = PAGE_15_FROM_20.map((legacyPage) => {
-    const base = ep?.beatOverrides?.[legacyPage]?.[bi] ?? legacyBeats[legacyPage - 1];
-    if (legacyPage !== 13) return base;
-    const merged = ep?.beatOverrides?.[MERGED_INTO_P10]?.[bi] ?? legacyBeats[MERGED_INTO_P10 - 1];
-    return [base, merged].filter(Boolean).join(" ");
-  });
+  // 🔴 예전엔 여기 `PAGE_15_FROM_20` + `MERGED_INTO_P10 = 14` 한 줄이 박혀 있어 **장수를 안
+  //    따라갔다** — 컷오버해도 본문이 15장 비트로 조립되던 자리다(2026-08-30 N=10 예행에서 발견).
+  //    출처표는 `pageMap10.ts`의 `BEAT_SOURCES_BY_COUNT`가 진실이고, 병합 규칙(한 쪽이 옛 여러
+  //    쪽의 비트를 이어 받는 것)도 거기 산다. 15장 결과는 옛 코드와 byte-동일이다(테스트가 강제).
+  const beats = beatSourcesFor(STORYBOOK_PAGE_COUNT).map((sources) =>
+    sources
+      .map((legacyPage) => ep?.beatOverrides?.[legacyPage]?.[bi] ?? legacyBeats[legacyPage - 1])
+      .filter(Boolean)
+      .join(" "),
+  );
 
   // ── 결정론 최종 산문(storyText) — rawBeats 병렬. null=미저작(→소비자 LLM 폴백). ──
   // 존댓말 저작, 팔레트 슬롯 유지, 연출지시/메타라벨 없음. Phase B에서 페이지·테마별로 채운다.
@@ -600,10 +606,10 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               branch: bi,
               // 팔레트의 helpee.pages는 **옛 20장 번호**로 저작돼 있다(2026-08-04 전환).
               // 버려진 쪽은 remapPages가 가장 가까운 남은 쪽에 붙인다 — 안 그러면 조연이 책에서 증발한다.
-              helpeePages: goalOpt.helpee?.pages ? remapPages(goalOpt.helpee.pages) : undefined,
+              helpeePages: goalOpt.helpee?.pages ? remapPagesFor(goalOpt.helpee.pages, STORYBOOK_PAGE_COUNT) : undefined,
               // 팔레트 expressions도 **옛 20장 키**다(helpee.pages와 같은 사정). 키를 새 쪽으로 옮긴다.
               helpeeExpressions: goalOpt.helpee?.expressions
-                ? Object.fromEntries(Object.entries(goalOpt.helpee.expressions).map(([k, v]) => [newPageOf(Number(k)), v]))
+                ? Object.fromEntries(Object.entries(goalOpt.helpee.expressions).map(([k, v]) => [newPageOfFor(Number(k), STORYBOOK_PAGE_COUNT), v]))
                 : undefined,
               scenery: sceneCols?.[page]?.scenery,
               props: sceneCols?.[page]?.props,
