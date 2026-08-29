@@ -11,6 +11,7 @@
 import { STYLE_KIT, EMOTION_GUIDE, THEME_CONFIG } from "../constants.ts";
 import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import { bandLabel } from "../pipeline/outlineComposer.ts";
+import { climaxBandLabel } from "../pipeline/storyStructure.ts";
 import { sanitizeFreeText, sanitizeName } from "../userTextGuard.ts";
 import type { 
   MainCharacter, 
@@ -507,7 +508,7 @@ ${traitSections}
 ### ⚠️ 성격 일관성 규칙 (MUST)
 1. **모든 대화**에서 위 말투 스타일 반영
 2. **문제 상황**에서 성격에 맞는 반응
-3. **클라이맥스(pp.10-12)**에서 성격의 긍정적 측면이 빛남
+3. **클라이맥스(pp.${climaxBandLabel()})**에서 성격의 긍정적 측면이 빛남
 4. **성장 포인트**가 이야기 결말에 자연스럽게 녹아듦
 `.trim();
 }

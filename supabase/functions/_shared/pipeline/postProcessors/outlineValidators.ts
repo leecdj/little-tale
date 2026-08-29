@@ -7,7 +7,7 @@
  * severity: "gate" = repair 트리거(계약, 게이밍 어려움) · "log" = 로깅만(프록시, 게이밍 가능 — 객관 패널 권고).
  * 필드 미채움도 여기서 잡힘(foreshadowMissing 등). 임계·블랙리스트는 타 테마 false-positive 실측 후 튜닝.
  */
-import { DARKEST_PAGE, CLIMAX_PAGE } from "../storyStructure.ts";
+import { anchorsFor } from "../storyStructure.ts";
 import { STORYBOOK_PAGE_COUNT } from "../../storyPageCount.ts";
 
 export interface OutlineIssue {
@@ -49,16 +49,19 @@ export function checkConflictConcreteness(conflict: string | undefined): Outline
  *  설계 결정(reviewer[경고]): sprout에도 gate 적용. 근거 = S2에서 손-outline(별이/가족=sprout, 복선 O)=6.03,
  *  자동(복선 X)=3.25 — 복선이 sprout에도 도움. 비용(조건부 20s repair)은 A′ N=4에서 실측·재검토. */
 export function checkForeshadowPayoff(outline: OutlineItem[]): OutlineIssue | null {
+  // 🔴 절정 쪽은 **장수마다 다르다**(15장 p11 · 10장 p9). 벌거벗은 CLIMAX_PAGE를 읽으면
+  //    10장에서 "p10에서만 회수"를 요구하게 된다 — 마지막 쪽(보상+마무리)이 유일한 정답이 된다.
+  const climax = anchorsFor().climax;
   const plants = outline.filter((p) => (p.foreshadowing?.hint ?? "").trim().length > 0);
   if (plants.length === 0) {
-    return { check: "foreshadowMissing", severity: "gate", message: `복선(foreshadowing.hint)이 하나도 없음 — 씨앗 하나를 심고 p${CLIMAX_PAGE} 부근에서 회수하라` };
+    return { check: "foreshadowMissing", severity: "gate", message: `복선(foreshadowing.hint)이 하나도 없음 — 씨앗 하나를 심고 p${climax} 부근에서 회수하라` };
   }
   const paysOffLate = plants.some((p) => {
     const pp = p.foreshadowing?.payoffPage ?? 0;
-    return pp >= CLIMAX_PAGE - 1 && pp <= STORYBOOK_PAGE_COUNT;
+    return pp >= climax - 1 && pp <= STORYBOOK_PAGE_COUNT;
   });
   if (!paysOffLate) {
-    return { check: "foreshadowPayoffPlacement", severity: "gate", message: `복선이 절정 부근(p${CLIMAX_PAGE}±)에서 회수되지 않음 — payoffPage를 마지막 1/3로` };
+    return { check: "foreshadowPayoffPlacement", severity: "gate", message: `복선이 절정 부근(p${climax}±)에서 회수되지 않음 — payoffPage를 마지막 1/3로` };
   }
   return null;
 }
@@ -75,9 +78,10 @@ export function checkEndingMoralizing(outline: OutlineItem[]): OutlineIssue | nu
 
 /** darkest 페이지 beat이 축하·환희인가 (log only — 프록시라 게이트 아님). */
 export function checkDarkestBeat(outline: OutlineItem[]): OutlineIssue | null {
-  const darkest = outline.find((p) => p.page === DARKEST_PAGE);
+  const darkestPage = anchorsFor().darkest;
+  const darkest = outline.find((p) => p.page === darkestPage);
   if (darkest && CELEBRATION.test(darkest.beat ?? "")) {
-    return { check: "darkestBeatPositive", severity: "log", page: DARKEST_PAGE, message: `가장 어두운 순간(p${DARKEST_PAGE})에 축하·환희 어휘 — 역할과 모순 가능(확인)` };
+    return { check: "darkestBeatPositive", severity: "log", page: darkestPage, message: `가장 어두운 순간(p${darkestPage})에 축하·환희 어휘 — 역할과 모순 가능(확인)` };
   }
   return null;
 }

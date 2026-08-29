@@ -21,7 +21,7 @@ export const CIRCLE_BACK_PAGE = 13; // 첫 페이지 되울림 (회수)
  * 중요하다: 10장에서 절정+1은 마지막 쪽(보상+마무리)이라 절정 허용범위에 들어가면 안 된다.
  */
 export function climaxRange(level: StructLevel, count = STORYBOOK_PAGE_COUNT): [number, number] {
-  const climax = PAGE_ANCHORS[count]?.climax ?? CLIMAX_PAGE;
+  const climax = anchorsFor(count).climax;
   return level === "sprout"
     ? [climax - 1, Math.min(climax + 1, count - 1)]
     : [climax, climax];
@@ -65,6 +65,33 @@ export const PAGE_ANCHORS: Record<number, { inciting: number; darkest: number; c
  *    두 벌로 복제하는 대신 앵커에서 파생시키면 드리프트 자체가 불가능해진다.
  */
 export type ArcRole = "inciting" | "darkest" | "climax";
+
+/**
+ * 그 장수의 아크 앵커. **표에 없으면 던진다** — `assignPageRoles`와 같은 규약이다.
+ *
+ * 🔴 왜 함수인가: 벌거벗은 `CLIMAX_PAGE`(=11)는 «15장의» 절정이다. 그걸 그대로 읽는 코드는
+ *    상수를 10으로 뒤집어도 계속 11을 말한다 — 프롬프트가 없는 쪽을 가리키고, 게이트가
+ *    엉뚱한 쪽에서 회수를 요구한다(2026-08-30 N=10 예행에서 8개 소비처가 이 모양이었다).
+ *    앵커를 읽어야 하는 자리는 상수가 아니라 이 함수를 쓴다.
+ */
+export function anchorsFor(count = STORYBOOK_PAGE_COUNT) {
+  const a = PAGE_ANCHORS[count];
+  if (!a) {
+    throw new Error(
+      `anchorsFor: ${count}장 앵커가 PAGE_ANCHORS에 없다 — 장수를 바꿨으면 앵커를 «설계해» 등록하라(ADR-0047).`,
+    );
+  }
+  return a;
+}
+
+/**
+ * 절정 허용 밴드를 프롬프트에 실을 문자열로. 15장 새싹 → `"10-12"` · 10장 → `"8-9"`.
+ * 호출부가 `pp.` 접두사를 그대로 들고 있게 두어, 15장에서 산출물이 **byte-동일**하다.
+ */
+export function climaxBandLabel(count = STORYBOOK_PAGE_COUNT, level: StructLevel = "sprout"): string {
+  const [lo, hi] = climaxRange(level, count);
+  return lo === hi ? `${lo}` : `${lo}-${hi}`;
+}
 
 /** 그 쪽이 아크 앵커 셋 중 하나인가. 아니면 undefined. */
 export function arcRoleOfPage(page: number, count = STORYBOOK_PAGE_COUNT): ArcRole | undefined {
