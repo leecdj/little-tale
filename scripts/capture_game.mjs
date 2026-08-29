@@ -74,7 +74,7 @@
 import { chromium } from "playwright";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mkdirSync, existsSync, rmSync, writeFileSync, statSync, readdirSync } from "node:fs";
+import { mkdirSync, existsSync, rmSync, writeFileSync, readFileSync, statSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -101,6 +101,24 @@ const VARIANT = DESKTOP ? "wide" : "tall";
  *    실수로 다른 판을 배포하지 않는다(옛 `--noflash`는 비교판이 배포본을 덮어쓸 수 있었다 — 검수 지적).
  */
 const WITH_FLASH = process.argv.includes("--flash");
+
+/**
+ * `--shutter N` — **가짜 셔터**. 출력 한 프레임을 만들 때 게임 시간을 N등분해 N장을 찍고
+ * 인코딩에서 **평균낸다**. 즉 «1/30초 동안 열려 있던 셔터»를 흉내 낸다.
+ *
+ * 🔴 왜 필요한가(2026-08-30): 시계를 정확히 밀어도 편집장이 «여전히 끊긴다»고 판정했다.
+ *    남은 원인은 타이밍이 아니라 **모션 블러가 0**이라는 것이다. 우리 프레임은 스크린샷,
+ *    즉 **셔터 속도 무한대**다. 필름은 프레임마다 노출 시간만큼 번져 있어서 느리고 작은 것이
+ *    부드럽게 이어져 보이는데, 스크린샷 연속은 그게 없어 «한 칸씩 튀는» 계단으로 읽힌다.
+ *    낙엽처럼 **작고 대비 높고 느린** 것이 이 계단에 가장 취약하다.
+ * ⚠️ 시계가 정확해진 **다음에만** 쓸 수 있다 — 흔들리는 프레임을 평균내면 번짐이 고르지 않다.
+ * 비용은 촬영 시간 N배(파일 무게는 거의 안 변한다 — 오히려 번짐이 압축을 돕는다).
+ */
+const shutterArg = (() => { const i = process.argv.indexOf("--shutter"); return i > -1 ? Number(process.argv[i + 1]) : 1; })();
+const SHUTTER = Number.isFinite(shutterArg) && shutterArg >= 1 && shutterArg <= 8 ? Math.round(shutterArg) : 1;
+
+/** `--only <slot>` — 한 편만 찍는다(실험·재촬영용). 제스처 설정은 그대로 쓴다. */
+const onlyArg = (() => { const i = process.argv.indexOf("--only"); return i > -1 ? process.argv[i + 1] : null; })();
 
 /**
  * 뷰포트 · 픽셀 밀도 · 출력 폭.
@@ -169,7 +187,16 @@ if (slotsArg) {
   }
 }
 
+if (onlyArg) {
+  const keep = SHOTS.filter((s) => s.slot === onlyArg);
+  if (!keep.length) { console.error(`--only ${onlyArg}: SHOTS에 없는 슬롯`); process.exit(1); }
+  SHOTS.length = 0; SHOTS.push(...keep);
+}
+
 const framesDir = (variant, slot) => resolve(OUT, `frames-${variant}-${slot}${WITH_FLASH ? "-flash" : ""}`);
+/** 그 프레임 폴더가 몇 등분으로 찍혔나. 촬영이 적고 인코딩이 읽는다 — 섞이면 번짐이 깨진다. */
+const subFile = (dir) => resolve(dir, "shutter.txt");
+const readSub = (dir) => { try { return Math.max(1, parseInt(readFileSync(subFile(dir), "utf8"), 10) || 1); } catch { return 1; } };
 
 // ── 인코딩만 하는 경로 (브라우저 안 띄운다) ────────────────────────────────
 if (mode === "encode") {
@@ -207,8 +234,17 @@ if (mode === "encode") {
       const n = readdirSync(dir).filter((f) => f.endsWith(".jpg")).length;
       const w = variant === "wide" ? 1520 : 660;
       const base = `${slot}.${variant}`;
-      const src = ["-framerate", String(FPS), "-i", resolve(dir, "f%04d.jpg")];
-      const vf = `scale=${w}:-2:flags=lanczos`;
+      /**
+       * 셔터 N이면 입력이 N배 fps로 들어와, `tmix`가 N장을 평균내고 `select`가 그중 마지막만 남긴다.
+       * 그게 «1/FPS초 동안 열려 있던 셔터»다. `setpts`로 시간축을 다시 FPS에 맞춘다.
+       * (N=1이면 이 셋이 통째로 빠져 옛 경로와 정확히 같다.)
+       */
+      const sub = readSub(dir);
+      const src = ["-framerate", String(FPS * sub), "-i", resolve(dir, "f%04d.jpg")];
+      const blur = sub > 1
+        ? `tmix=frames=${sub}:weights='${Array(sub).fill(1).join(" ")}',select='eq(mod(n\\,${sub})\\,${sub - 1})',setpts=N/${FPS}/TB,`
+        : "";
+      const vf = `${blur}scale=${w}:-2:flags=lanczos`;
       execFileSync("ffmpeg", ["-v", "error", "-y", ...src, "-vf", vf, "-pix_fmt", "yuv420p",
         "-c:v", "libvpx-vp9", "-crf", String(CRF[variant]), "-b:v", "0", "-row-mt", "1",
         resolve(DEST, `${base}.webm`)]);
@@ -220,7 +256,7 @@ if (mode === "encode") {
         "-vf", vf, "-q:v", "6", resolve(DEST, `${base}.jpg`)]);
       const kb = (f) => Math.round(statSync(resolve(DEST, f)).size / 1024);
       sum += kb(`${base}.webm`);
-      console.log(`✓ ${base}  ${n}프레임 · webm ${kb(`${base}.webm`)}KB · mp4 ${kb(`${base}.mp4`)}KB · jpg ${kb(`${base}.jpg`)}KB`);
+      console.log(`✓ ${base}  ${n}조각(셔터 ${sub}) · webm ${kb(`${base}.webm`)}KB · mp4 ${kb(`${base}.mp4`)}KB · jpg ${kb(`${base}.jpg`)}KB`);
     }
     // 🔴 게이트는 **한 편**이다 — 세 편 합계가 아니다(위 CRF 주석의 근거).
     const worst = SHOTS.map(({ slot }) => {
@@ -356,19 +392,20 @@ for (const shot of SHOTS) {
   const dir = framesDir(VARIANT, shot.slot);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const STEP = STEP_MS();
+  const STEP = STEP_MS() / SHUTTER;              // 셔터 N등분 — 평균낼 조각들
   const TOTAL = Math.round(PLAY_GAME_MS / STEP);
+  writeFileSync(subFile(dir), String(SHUTTER));
   await page.evaluate(() => { window.__stepped = true; });
   let lastAct = -shot.everyMs;
   for (let n = 0; n < TOTAL; n++) {
     const at = n * STEP;                       // 이 프레임의 게임 시각 — 오차 0
-    if (at - lastAct >= shot.everyMs) { await act(); lastAct = at; }
+    if (at - lastAct >= shot.everyMs) { await act(); lastAct = at; }   // 제스처는 게임 시각 기준
     await page.evaluate((ms) => window.__advance(ms), STEP);
     writeFileSync(resolve(dir, `f${String(n).padStart(4, "0")}.jpg`),
       await page.screenshot({ type: "jpeg", quality: 95 }));
   }
   const realS = (Date.now() - t0) / 1000;
-  console.log(`✓ ${shot.slot} ${TOTAL}프레임 · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
+  console.log(`✓ ${shot.slot} ${TOTAL}프레임(셔터 ${SHUTTER}) · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
   await ctx.close();
 }
 await browser.close();
