@@ -87,6 +87,7 @@ import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { prewarmTurnAudio } from "@/lib/turnAudioCache";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
+import { bubbleSequenceRestarts } from "@/lib/bubbleSequenceGate";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { MascotReaction } from "@/components/MascotReaction";
 import { pickReaction, type Reaction } from "@/lib/mascotReaction";
@@ -755,9 +756,23 @@ const StoryStudio = () => {
    * 앞 턴의 경계가 남아 엉뚱한 자리에서 갈린다.
    */
   const sayBubblesSplitRef = useRef(0);
+  /** 시퀀서가 지금 물고 있는 버블 묶음 — 재시작 판정의 기준(아래 effect가 갱신한다). */
+  const prevSayBubblesRef = useRef<string[]>([]);
   /** 버블 묶음과 take 경계를 **함께** 갈아끼운다. 버블만 바꾸는 경로를 만들지 말 것. */
   const applySayBubbles = (bubbles: string[], splitAt = 0) => {
     sayBubblesSplitRef.current = splitAt;
+    // [번쩍임 2026-08-29] 카드 게이트는 **버블이 바뀌는 이 커밋에서** 닫는다. 예전처럼
+    //   아래 effect(=페인트 뒤)에서 닫으면, 응답이 도착한 커밋이 isLoading=false·새 카드 2장·
+    //   choicesReady=true(직전 턴 잔상)를 동시에 갖게 돼 **다음 턴 카드가 1~2프레임 그려졌다
+    //   사라진다** — 하단 슬래브 높이가 통째로 튀어 대화가 «번쩍»한다. 판정은 effect와
+    //   같은 함수로 한다(bubbleSequenceGate 머리 주석 = 왜 같아야 하는지).
+    if (bubbleSequenceRestarts({
+      companionOn: isCompanionChatEnabled(),
+      next: bubbles,
+      playing: prevSayBubblesRef.current,
+    })) {
+      setChoicesReady(false);
+    }
     setSayBubbles(bubbles);
   };
   /** D7: 지금까지 reveal된 버블 수 (0 = 없음, 1..N = 순차 노출). sayBubbles 없으면 무관. */
@@ -975,21 +990,19 @@ const StoryStudio = () => {
   });
 
   // D7: sayBubbles가 새로 바뀌면 시퀀서 시작 (companion ON이고 버블 있을 때)
-  const prevSayBubblesRef = useRef<string[]>([]);
   useEffect(() => {
-    if (!isCompanionChatEnabled()) return;
-    // sayBubbles 배열이 실제로 바뀌었는지 확인 (stringified 비교)
-    const prev = prevSayBubblesRef.current;
-    if (
-      sayBubbles.length === 0 ||
-      (sayBubbles.length === prev.length && sayBubbles.every((b, i) => b === prev[i]))
-    ) {
+    // 재시작 판정은 applySayBubbles와 **같은 함수**로 한다 — 카드 게이트를 닫는 쪽(applySayBubbles)과
+    //   여는 쪽(시퀀서 onAllDone)의 조건이 갈리면 게이트가 닫힌 채 굳는다.
+    if (!bubbleSequenceRestarts({
+      companionOn: isCompanionChatEnabled(),
+      next: sayBubbles,
+      playing: prevSayBubblesRef.current,
+    })) {
       return;
     }
     prevSayBubblesRef.current = sayBubbles;
-    // 새 버블 도착 → reveal 초기화 + choices 숨김
+    // 새 버블 도착 → reveal 초기화 (choices 숨김은 applySayBubbles가 이미 같은 커밋에서 했다)
     setRevealedBubbleCount(0);
-    setChoicesReady(false);
     // 기존 질문 TTS 중단 (버블 TTS가 대체)
     questionAudio.stop();
     // [ADR-0037] 다음 질문이 이미 왔다 = 게이트는 할 일을 마쳤다. 남은 타이머를 걷지 않으면
@@ -3397,7 +3410,11 @@ const StoryStudio = () => {
           <div className={`safe-bottom ${isStageMode ? "" : "bg-card/95 backdrop-blur-sm border-t border-border/50"}`}>
             <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-3 short:py-2">
               {/* D7: choicesReady = 마지막 버블 완료 후 choices 카드 표시 허가 */}
-              {showBranchHintBulb && branchHintsOpen && choicesReady && (
+              {/* [빈 카드칸 2026-08-29] 로더도 카드도 없는 상태(리빌 편지 직후: 게이트는 열렸는데
+                  카드는 아직 0장)에서 예전엔 빈 grid가 mb-3만큼 하단을 밀고 4초 서 있었다.
+                  보여줄 것이 있을 때만 컨테이너를 그린다 — 아래 두 분기의 조건과 한 쌍이다. */}
+              {showBranchHintBulb && branchHintsOpen && choicesReady &&
+                (branchHintsFetching || branchHintOptions.length === 2) && (
                 <div className="mb-3 short:mb-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {branchHintsFetching && branchHintOptions.length < 2 ? (
                     <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground flex items-center gap-2">
