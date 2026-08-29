@@ -19,7 +19,7 @@ import { selectAppendixWords } from "../src/lib/appendix/selectAppendixWords.ts"
 import { bookBodyProseFor, introProseFor, playProseFor } from "../supabase/functions/_shared/prompts/companionBookProse.ts";
 import { paletteV2For } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
-import { CIRCLE_BACK_PAGE } from "../supabase/functions/_shared/pipeline/storyStructure.ts";
+import { anchorsFor } from "../supabase/functions/_shared/pipeline/storyStructure.ts";
 
 export type Finding = { level: "BLOCK" | "WARN"; gate: string; detail: string };
 
@@ -461,7 +461,14 @@ export function checkProse(input: {
  * 13장(회수)만 본다 — 여기는 각 책이 **제 감정을 착지시키는** 자리라 겹치면 템플릿으로 읽힌다.
  * p1·p2·p7·p14·p15는 같은 시드 안에서 **일부러** 공유하므로 대상이 아니다.
  */
-export function checkCorpus(rawBooks: Array<{ label: string; pages: string[] }>): Finding[] {
+export function checkCorpus(
+  rawBooks: Array<{ label: string; pages: string[] }>,
+  /**
+   * 회수 쪽 번호. **기본값이 진실**(그 장수의 앵커) — 인자는 «회수가 없는 장수»의 분기를
+   * 상수를 뒤집지 않고도 테스트가 밟게 하려고 열어 둔 자리다. 프로덕션은 안 넘긴다.
+   */
+  opts?: { circleBack?: number | null },
+): Finding[] {
   const books = rawBooks.map((b) => ({ ...b, pages: b.pages.map(normalizeQuotes) }));
   const out: Finding[] = [];
 
@@ -479,19 +486,33 @@ export function checkCorpus(rawBooks: Array<{ label: string; pages: string[] }>)
   });
 
   // ── 회수 쪽 첫 줄 — 책 간 중복 차단 ──
-  const byOpener = new Map<string, string[]>();
-  for (const b of sized) {
-    const first = (b.pages[CIRCLE_BACK_PAGE - 1] ?? "").split("\n")[0]?.trim();
-    if (!first) continue;
-    byOpener.set(first, [...(byOpener.get(first) ?? []), b.label]);
-  }
-  for (const [opener, labels] of byOpener) {
-    if (labels.length > 1) {
-      out.push({
-        level: "BLOCK",
-        gate: `${CIRCLE_BACK_PAGE}장 첫 줄 중복`,
-        detail: `"${opener}" — ${labels.join(", ")}`,
-      });
+  // 🔴 10장 골격엔 회수 쪽이 **없다**(ADR-0047 — 옛 p13 폐지). 벌거벗은 CIRCLE_BACK_PAGE(=13)를
+  //    읽으면 10장에서 `pages[12]`가 undefined라 `first`가 빈 값이 되고, 이 게이트가
+  //    **한 권도 안 보고 조용히 통과**한다. 대상이 없다는 사실은 말하게 한다.
+  const circleBack = opts && Object.prototype.hasOwnProperty.call(opts, "circleBack")
+    ? (opts.circleBack ?? null)
+    : anchorsFor().circleBack;
+  if (circleBack === null) {
+    out.push({
+      level: "WARN",
+      gate: "회수 쪽 첫 줄 중복",
+      detail: `${STORYBOOK_PAGE_COUNT}장 골격엔 회수 쪽이 없다 — 이 게이트는 대상이 없어 건너뛴다(무음 통과 아님)`,
+    });
+  } else {
+    const byOpener = new Map<string, string[]>();
+    for (const b of sized) {
+      const first = (b.pages[circleBack - 1] ?? "").split("\n")[0]?.trim();
+      if (!first) continue;
+      byOpener.set(first, [...(byOpener.get(first) ?? []), b.label]);
+    }
+    for (const [opener, labels] of byOpener) {
+      if (labels.length > 1) {
+        out.push({
+          level: "BLOCK",
+          gate: `${circleBack}장 첫 줄 중복`,
+          detail: `"${opener}" — ${labels.join(", ")}`,
+        });
+      }
     }
   }
 

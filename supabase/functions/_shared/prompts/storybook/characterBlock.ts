@@ -11,6 +11,7 @@
  */
 
 import type { MainCharacter } from "../../types.ts";
+import { climaxBandLabel } from "../../pipeline/storyStructure.ts";
 
 export function buildCharacterAnchorBlock(input: {
   character: MainCharacter;
@@ -31,7 +32,7 @@ Character Details:
 - Name: ${character.name}
 - Personality: ${character.personality}
 - Dream: ${character.dream}
-${character.ability ? `- ⭐ Special Ability: ${character.ability} (MUST be key to solving climax on pp.10-12)` : ''}
+${character.ability ? `- ⭐ Special Ability: ${character.ability} (MUST be key to solving climax on pp.${climaxBandLabel()})` : ''}
 
 ${worldContext}
 

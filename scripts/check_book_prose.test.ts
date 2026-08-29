@@ -187,3 +187,25 @@ test("저작된 후보 전권은 13장 첫 줄이 겹치지 않는다 — 실제
   });
   assert.deepEqual(checkCorpus(books), [], "13장 첫 줄 중복");
 });
+
+// ── 회수 앵커가 없는 장수 (10장 골격 · ADR-0047) ──────────────────────────────
+// 10장은 회수 쪽이 폐지됐다. 그러면 `pages[circleBack - 1]`이 undefined라 이 게이트가
+// **한 권도 안 보고 통과**한다 — Phase 1이 봉인한 바로 그 무음이다. 대상이 없다는 사실을
+// 말하게 했고, 그 «말함»을 여기서 지킨다(상수를 안 뒤집고 분기만 밟는다).
+test("checkCorpus — 회수 쪽이 없는 장수는 조용히 통과하지 않고 «대상 없음»을 말한다", () => {
+  const books = [
+    { label: "a", pages: Array.from({ length: STORYBOOK_PAGE_COUNT }, () => "같은 첫 줄.\n둘째 줄.") },
+    { label: "b", pages: Array.from({ length: STORYBOOK_PAGE_COUNT }, () => "같은 첫 줄.\n둘째 줄.") },
+  ];
+  // 대조군도 앵커를 **명시**한다 — 라이브 상수에 매어 두면 이 테스트가 장수를 따라가지 못한다.
+  const withAnchor = checkCorpus(books, { circleBack: 2 });
+  assert.ok(withAnchor.some((f) => f.level === "BLOCK" && /첫 줄 중복/.test(f.gate)),
+    "회수 앵커가 있으면 중복을 BLOCK으로 잡아야 한다(대조군)");
+
+  const noAnchor = checkCorpus(books, { circleBack: null });
+  assert.equal(noAnchor.filter((f) => f.level === "BLOCK" && /첫 줄 중복/.test(f.gate)).length, 0);
+  const said = noAnchor.filter((f) => /회수 쪽 첫 줄 중복/.test(f.gate));
+  assert.equal(said.length, 1, "대상 없음을 한 번은 말해야 한다 — 조용히 빠지면 무음이다");
+  assert.equal(said[0].level, "WARN");
+  assert.match(said[0].detail, /대상이 없어 건너뛴다/);
+});

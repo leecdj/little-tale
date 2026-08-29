@@ -7,7 +7,8 @@
  * chat-summary-titles에서 validateOutline 결과 비교로 수행(page repair의 mergeByScore와 동형).
  */
 import type { OutlineIssue } from "./outlineValidators.ts";
-import { DARKEST_PAGE } from "../storyStructure.ts";
+import { anchorsFor } from "../storyStructure.ts";
+import { STORYBOOK_PAGE_COUNT } from "../../storyPageCount.ts";
 
 export interface OutlineRepairPatch {
   conflict?: string; // storySpine.conflict 교체 (구체 사건)
@@ -37,13 +38,15 @@ export function buildOutlineRepairInstruction(issues: OutlineIssue[], pageNumber
   const lines = gate.map((i) => `- ${i.message}`);
   const fmt: string[] = [];
   if (checks.has("conflictAbstract") || checks.has("conflictMissing")) fmt.push(`"conflict":"누가/무엇 때문에/왜의 구체 사건"`);
-  if (checks.has("foreshadowMissing") || checks.has("foreshadowPayoffPlacement")) fmt.push(`"foreshadowing":{"page":N,"hint":"아이 씨앗 하나","payoffPage":11}`);
+  // 예시 payoffPage·절정 쪽은 **그 장수의 절정**이어야 한다 — 10장에 p11을 예시로 주면 없는 쪽을 시킨다.
+  const climax = anchorsFor().climax;
+  if (checks.has("foreshadowMissing") || checks.has("foreshadowPayoffPlacement")) fmt.push(`"foreshadowing":{"page":N,"hint":"아이 씨앗 하나","payoffPage":${climax}}`);
   if (checks.has("endingMoralizing")) fmt.push(`"endingBeat":"장면·행동형 결말(교훈 직서 금지)"`);
   const pages = pageNumbers?.length ? `\n복선(foreshadowing.page)은 아래 페이지 중 하나여야 한다: ${pageNumbers.join(", ")}` : "";
   return (
-    `아래 15페이지 동화 설계(outline)에 구조 문제가 있다. **이야기 소재·캐릭터·장소는 절대 바꾸지 말고**, ` +
+    `아래 ${STORYBOOK_PAGE_COUNT}페이지 동화 설계(outline)에 구조 문제가 있다. **이야기 소재·캐릭터·장소는 절대 바꾸지 말고**, ` +
     `아래 문제된 부분만 고쳐서 JSON으로 반환하라(아래 명시된 키만):\n${lines.join("\n")}${pages}\n\n` +
-    `규칙: 갈등은 "누가/무엇 때문에/왜"의 구체 사건. 복선은 아이가 만든 씨앗 하나를 심어 절정(p11±)에서 회수. 결말은 교훈 직서 금지(장면·행동으로).\n` +
+    `규칙: 갈등은 "누가/무엇 때문에/왜"의 구체 사건. 복선은 아이가 만든 씨앗 하나를 심어 절정(p${climax}±)에서 회수. 결말은 교훈 직서 금지(장면·행동으로).\n` +
     `반환 형식: {${fmt.join(",")}}`
   );
 }
@@ -74,7 +77,7 @@ export function applyOutlineRepair(
     last.beat = patch.endingBeat.trim();
   }
   if (patch.darkestBeat?.trim() && on("darkestBeatPositive")) {
-    const d = o.find((p) => p.page === DARKEST_PAGE);
+    const d = o.find((p) => p.page === anchorsFor().darkest);
     if (d) d.beat = patch.darkestBeat.trim();
   }
   return { outline: o, factPack: fp };

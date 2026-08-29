@@ -13,7 +13,8 @@
  */
 
 import type { PageOutline, FactPack, StoryBible, MainCharacter } from "../../types.ts";
-import { INCITING_PAGE, DARKEST_PAGE, CLIMAX_PAGE, CIRCLE_BACK_PAGE } from "../../pipeline/storyStructure.ts";
+import { anchorsFor } from "../../pipeline/storyStructure.ts";
+import { STORYBOOK_PAGE_COUNT } from "../../storyPageCount.ts";
 
 /**
  * outline20 표 (L388-395, L607)
@@ -115,16 +116,24 @@ function buildBackboneBlock(factPack: FactPack): string {
   const seeds = factPack.childElements ?? [];
   const personality = factPack.protagonistPersonality;
   if (!spine && seeds.length === 0 && !personality) return '';
+  // 🔴 등뼈의 쪽 번호는 **그 장수의 앵커**다. 리터럴로 두면 10장에서 «절정은 p11»이라고
+  //    시키게 되고, 그건 없는 쪽이다. 회수 앵커는 10장 골격에서 폐지됐으므로(ADR-0047),
+  //    그 장수에 회수 쪽이 없으면 «되울림»을 요구하지 않고 마지막 쪽의 여운만 남긴다 —
+  //    없는 쪽을 가리키는 것도, 요구를 조용히 지우는 것도 아니게.
+  const A = anchorsFor();
+  const codaLine = A.circleBack !== null
+    ? `- 여운(p${A.circleBack}, 첫 장면 되울림): ${spine?.coda ?? ''}`
+    : `- 여운(p${STORYBOOK_PAGE_COUNT}, 마지막 쪽): ${spine?.coda ?? ''}`;
   const spineBlock = spine ? `
 ## 🦴 STORY BACKBONE (등뼈 — 이 기승전결 순서대로 쓰되, 문장은 네가 창작)
-- 기(목표, p1-3): ${spine.goal} · 배경: ${spine.setup}
-- 발단(p${INCITING_PAGE}): ${spine.incitingIncident}
+- 기(목표, p1-${A.inciting - 1}): ${spine.goal} · 배경: ${spine.setup}
+- 발단(p${A.inciting}): ${spine.incitingIncident}
 - 승(갈등): ${spine.conflict}
 - 시련(시도): ${(spine.attempts ?? []).join(' → ')}
-- 가장 어두운 순간(p${DARKEST_PAGE}): 절정 직전 최대 위기
-- 전(절정, p${CLIMAX_PAGE}에서 일어남): ${spine.climax}
+- 가장 어두운 순간(p${A.darkest}): 절정 직전 최대 위기
+- 전(절정, p${A.climax}에서 일어남): ${spine.climax}
 - 결(해소): ${spine.payoff}
-- 여운(p${CIRCLE_BACK_PAGE}, 첫 장면 되울림): ${spine.coda}` : '';
+${codaLine}` : '';
   const seedsBlock = seeds.length ? `
 ## 🌱 STORY SEEDS (아이가 만든 재료 — 반드시 플롯을 끌 것. 장식·나열 금지)
 ${seeds.join(', ')}` : '';

@@ -4,7 +4,7 @@
  * flag ON에서만 pageWriter/repair 게이트에 합류(B9). 레벨별 세트(새싹 4 / 튼튼 전체).
  */
 import { THEME_PALETTE } from "../../themePalette.ts";
-import { climaxRange, CLIMAX_PAGE } from "../storyStructure.ts";
+import { climaxRange, anchorsFor } from "../storyStructure.ts";
 import type { PageRole } from "../../types.ts";
 
 export interface V2Page { pageNumber: number; storyText: string; pageRole?: PageRole }
@@ -88,7 +88,8 @@ export function checkPageRole(pages: V2Page[], level: "sprout" | "strong"): V2Is
   const [lo, hi] = climaxRange(level);
   const misplaced = climaxPages.filter((n) => n < lo || n > hi);
   if (climaxPages.length > 0 && misplaced.length === 0) return null;
-  if (climaxPages.length === 0) return { check: "pageRole", pages: [CLIMAX_PAGE], message: `클라이맥스 페이지 없음 — p${CLIMAX_PAGE} 부근에 climax role 배치` };
+  const climax = anchorsFor().climax;
+  if (climaxPages.length === 0) return { check: "pageRole", pages: [climax], message: `클라이맥스 페이지 없음 — p${climax} 부근에 climax role 배치` };
   return { check: "pageRole", pages: misplaced, message: `클라이맥스 위치 이탈(허용 p${lo}-${hi})` };
 }
 
