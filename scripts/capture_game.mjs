@@ -327,6 +327,19 @@ for (const shot of SHOTS) {
   /** 정착 구간은 실시간 = 게임시간이다(위 init script의 `stepped = false`). */
   await page.waitForTimeout(SETTLE_GAME_MS);
 
+  /**
+   * 🔴 **게임이 진짜 떠 있는지 확인하고 넘어간다.** 없으면 여기서 죽는다.
+   * 2026-08-30 사고: 워크트리에 `.env`가 없어 앱이 부팅에 실패했는데(`VITE_SUPABASE_URL is not
+   * defined`), 촬영은 그것도 모르고 **스플래시 화면 1,200장**을 정상 종료로 찍어 냈다.
+   * 눈으로 프레임을 열어 보기 전엔 아무 신호도 없었다 — 조용한 실패가 배포본까지 갈 수 있는 자리다.
+   * `data-phase`는 `GameStage`가 마운트돼야만 생기므로 «게임이 떴다»의 최소 증거다.
+   */
+  const phase0 = await page.evaluate(() => document.querySelector("[data-phase]")?.getAttribute("data-phase") ?? null);
+  if (phase0 === null) {
+    throw new Error(`[${shot.slot}] 정착 ${SETTLE_GAME_MS}ms 뒤에도 게임이 없다(data-phase 없음). `
+      + `dev 서버가 앱을 못 띄웠을 수 있다 — 이 폴더에 .env가 있는지, ${BASE}가 그 폴더를 서빙하는지 확인할 것.`);
+  }
+
   const px = ([x, y]) => [x * VIEWPORT.width, y * VIEWPORT.height];
   /**
    * 한 번의 조작. 엔진마다 제스처가 다르다 — 출처는 `src/pages/PlayIndex.tsx`의 `OP` 표다.
@@ -396,16 +409,33 @@ for (const shot of SHOTS) {
   const TOTAL = Math.round(PLAY_GAME_MS / STEP);
   writeFileSync(subFile(dir), String(SHUTTER));
   await page.evaluate(() => { window.__stepped = true; });
+  /**
+   * 🔴 **«게임하는 부분»에서 끊는다**(편집장 2026-08-30 "게임 끝나는 부분도 짤려 있던데 … 게임하는
+   * 부분만"). `GameStage`의 국면이 `play`를 벗어나면(= 클리어돼 피날레로 넘어가면) 거기서 멈춘다.
+   * 실제로 «가을 큰 나무»가 10초 안에 클리어돼 뒤쪽에 완료 상태가 담겨 있었다(점수 배지가 사라지고
+   * 진행 막대가 비는 프레임들).
+   * ⚠️ **셔터 경계에서만 끊는다** — 조각이 덜 모인 채 끝나면 마지막 출력 프레임의 번짐이 다르다.
+   * ⚠️ 표식은 `data-phase`다(`GameStage`가 내놓는다). 화면 모양으로 잡지 말 것 —
+   *    마감을 고칠 때마다 촬영이 조용히 깨진다.
+   */
   let lastAct = -shot.everyMs;
-  for (let n = 0; n < TOTAL; n++) {
+  let n = 0, stoppedAt = null;
+  for (; n < TOTAL; n++) {
     const at = n * STEP;                       // 이 프레임의 게임 시각 — 오차 0
     if (at - lastAct >= shot.everyMs) { await act(); lastAct = at; }   // 제스처는 게임 시각 기준
-    await page.evaluate((ms) => window.__advance(ms), STEP);
+    const phase = await page.evaluate((ms) => window.__advance(ms)
+      .then(() => document.querySelector("[data-phase]")?.getAttribute("data-phase") ?? null), STEP);
+    /** 표식이 사라지면 «계속 play»로 넘기지 않는다 — 위 사고가 정확히 그 fail-open으로 숨었다. */
+    if (phase === null) throw new Error(`[${shot.slot}] 촬영 중 게임이 사라졌다(data-phase 없음, 프레임 ${n})`);
+    if (phase !== "play" && n % SHUTTER === 0) { stoppedAt = n; break; }
     writeFileSync(resolve(dir, `f${String(n).padStart(4, "0")}.jpg`),
       await page.screenshot({ type: "jpeg", quality: 95 }));
   }
+  if (stoppedAt !== null) {
+    console.log(`  · ${shot.slot} 게임이 ${(stoppedAt * STEP / 1000).toFixed(1)}초에 끝나 거기서 끊었다`);
+  }
   const realS = (Date.now() - t0) / 1000;
-  console.log(`✓ ${shot.slot} ${TOTAL}프레임(셔터 ${SHUTTER}) · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
+  console.log(`✓ ${shot.slot} ${n}프레임(셔터 ${SHUTTER}) · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
   await ctx.close();
 }
 await browser.close();
