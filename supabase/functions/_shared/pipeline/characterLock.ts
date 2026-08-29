@@ -18,6 +18,29 @@ import { GEMINI_SAFETY_SETTINGS, detectSafetyBlock, safetyBlockedError } from ".
 // ─── Vision API 외모 추출 ────────────────
 
 /**
+ * 초상에서 외형을 읽어내는 모델.
+ *
+ * 🔴 **아이가 기다리는 시간의 절반이 여기 있다.** 2026-08-30 실측: 초상 생성 총 15~17초 중
+ * 이미지 생성은 ~3초이고 이 Vision 호출이 **7.7~12.1초**였다. 이미지 모델을 3배 빠른 것으로
+ * 바꾸고도(PR #1336) 총 대기가 25%밖에 안 줄어든 이유가 이것이었다.
+ *
+ * `gemini-2.5-flash` → `gemini-3.1-flash-lite`: 8종 표본 평균 **11,949ms → 3,942ms (3.0배)**.
+ * 초상 총 대기가 15~17초 → 약 8초가 된다.
+ *
+ * 품질은 사람이 판정했다(2026-08-30 편집장 통과) — 아이가 자유입력할 법한 8종
+ * (토끼·공룡·유니콘·로봇·아기고양이·곰·요정·우주비행사) × 화풍 3종을 섞어 두 모델의 외형 JSON을
+ * 필드별로 나란히 놓고 봤다. 7개 필드 전부 채워졌고 JSON 파싱 실패 0건이었다.
+ *
+ * ⚠️ **왜 사람이 판정해야 했나**: 이 JSON은 `visualAnchor.appearance`가 되어 본문 삽화
+ * **전 페이지 프롬프트에 실린다**(절대룰 #8). 나빠져도 에러가 안 난다 — 페이지마다 얼굴이
+ * 조금씩 어긋날 뿐이라 실패율·지연 같은 기계 지표로는 안 잡힌다. 다음에 이 모델을 또 바꾼다면
+ * 같은 방식으로 사람 게이트를 다시 거칠 것.
+ *
+ * 되돌리기: 이 상수 한 줄 + Edge 배포(전이 의존 전부 · 절대룰 #3).
+ */
+export const APPEARANCE_VISION_MODEL = "gemini-3.1-flash-lite";
+
+/**
  * Portrait 이미지 URL/base64 → 외모 JSON
  * Gemini Vision API 활용
  */
@@ -32,7 +55,7 @@ export async function extractCharacterAppearance(
   // URL은 네트워크 오류 메시지·중간 프록시·로그에 그대로 남는다. Deno의 fetch 실패 메시지는
   // URL 전문을 포함하고 호출부가 그걸 console.error로 찍어, Edge 로그에 키가 평문으로 남을 수 있었다.
   // 이 저장소의 다른 Gemini 호출부 3곳은 전부 x-goog-api-key 헤더를 쓴다 — 여기만 예외였다.
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${APPEARANCE_VISION_MODEL}:generateContent`;
 
   // portraitData → inline_data 형식 변환
   let imageData: { mimeType: string; data: string };
