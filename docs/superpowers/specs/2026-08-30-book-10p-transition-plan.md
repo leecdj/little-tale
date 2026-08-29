@@ -55,7 +55,7 @@
 - [ ] 마무리 워딩 48건: AI 초안 일괄 → 편집장 편집판 전수 확정(위 공정).
 - [ ] 무대 컬럼 48벌(`companionSceneColumns.ts`) + `companionSceneExtras.ts` 재정렬 — 잔여 40경로 4단계 정합도 이때 10장 기준으로.
 - [ ] 영어: 완료 3테마 24권 재번역(`translate_book_prose.ts`, 어휘 래칫 85% 유지) — 미완 3테마 신규 번역은 기존 BACKLOG "[콘텐츠] 영어책" 항목과 합류.
-- [ ] 부록: `appendix_word_candidates.ts` 재정렬 + wordArt 도달 낱말 래칫(현 144) 재측정 + "부록 낱말이 산문에 실재" 전수 대조(기존 NEXT 항목과 합류).
+- [ ] 부록: `appendix_word_candidates.ts` 재정렬 + wordArt 도달 낱말 래칫(현 144) 재측정 + "부록 낱말이 산문에 실재" 전수 대조(기존 NEXT 항목과 합류). ⚠️ **낱말이 갈리는 만큼 후속이 따라온다** — 그 낱말의 그림(wordArt)과 부록 TTS 씨딩(`seed_appendix_tts.ts`, 사전 기반)이 딸림 작업이다. 래칫 발화 시 규모를 재고 이 판에서 함께 처리한다. 미완 3테마의 영어 부록 사전(0/4)·팔레트 i18n(0)은 theme-pipeline 4·5단계 그대로 — 진행판 green 성공기준이 강제하므로 별도 체크박스 없이도 못 지나간다.
 - [ ] 워크북 재생성(`gen_book_workbook.ts`) — 기존 15p baseline 폐기 선언.
 - [ ] 표지·티저·제목: 키가 페이지 비의존 — **사건이 바뀐 권만** 갱신.
 
@@ -65,6 +65,13 @@
 - [ ] §8.0 배포: pull → `edge_deps` 전이 의존 전부 → `--project-ref your-project-ref` 배포 → functions list 확인 → 라이브 실측(결정론 2회 curl byte-동일 + 새 책 완주 10/10 + 부록 진입 p11).
 - [ ] 문서·지표 정리: 원가·부하 모델의 "권당 21장" 정정(`rateLimit.ts` 근거 주석 · `2026-07-31-scalability.md` · DASHBOARD 관련 서술) · `uxSfx.ts` 넘김음 판정 기준("열다섯 번째"→열한 번째) · BACKLOG·진행판 갱신 · DEV-LESSONS에 "페이지 수 전환 체크리스트"(무음 게이트·접미사 정규식·혼용 불가·`assignPageRoles` 폴백) 등재.
 - [ ] 상수 낡은 주석 일괄 정리: `previewImageProgress.ts:22,106`(20 스케일) · `imageSwap`·`newStorySession`·`pageImagePrompt` 등 "20장" 주석 다발 · `companionCoverArt.ts:15`·`companionCoverCrisis.ts:24`("본편 20p") — 동작 무관이라 컷오버 뒤 한 번에.
+
+## 이 계획이 하지 않는 것 (경계 — 빠뜨린 게 아니라 안 하는 것)
+
+- **책 낭독 TTS 씨딩**(kind:"page") — 재저작 중 보류가 편집장 결정(2026-08-28, BACKLOG). 이 전환이 끝나면 "10장 기준으로 씨딩 가능한 상태"가 되는 것이지, 씨딩 자체는 별도 결정(전역 캐시화 검토 포함).
+- **③ 미리보기 재저작** — 6테마 재저작 이니셔티브의 3단계. `⏳재저작-책` 토큰이 이 전환 완료로 성립하면 그때 승격(BACKLOG 트리거 규칙대로).
+- **편집장 몫** — 검수 라운드 회신 · 마무리 워딩 48건 확정(AI 초안 위 수정) · 각 Phase PR 머지 버튼. AI가 대신 못 하는 유일한 축.
+- **표지·티저·제목 재저작** — 키가 페이지 비의존이라 기본은 불변. 재압축으로 **사건 자체가 바뀐 권만** 그때 갱신(전수 재저작 아님).
 
 ## 순서 제약·리스크
 
