@@ -58,8 +58,19 @@ test("assignPageRoles: 명시 허용한 임의 길이도 climax 1개 + coda 끝"
 // 예전엔 `count !== 15`가 곧바로 비율 폴백이라, 장수를 10으로 바꾸면 설계 앵커(3·7·9) 대신
 // 비율 앵커(2·6·8)가 **아무 소리 없이** 배정됐다. 이제는 표에 없는 장수 = 명시 실패다.
 test("무음 봉인: 앵커표에 없는 장수는 throw — 조용한 비율 폴백 금지", () => {
-  assert.throws(() => assignPageRoles(10), /PAGE_ANCHORS/);
+  // ⚠️ 10은 더 이상 여기 못 쓴다 — Phase 2가 앵커표에 10장 줄을 넣었다(pageMap10.test.ts가 지킨다).
+  //    봉인이 살아 있다는 것은 «표에 없는 장수»로 확인한다.
+  assert.throws(() => assignPageRoles(12), /PAGE_ANCHORS/);
   assert.throws(() => assignPageRoles(20), /PAGE_ANCHORS/);
+});
+
+// 이 테스트가 이 커밋에서 한 번 붉어졌다 — Phase 1의 봉인이 Phase 2의 확장을 정확히 잡은 것이다.
+// 앵커표에 줄을 더하는 것은 «설계했다»는 선언이므로, 더한 장수는 throw 목록에서 빠져야 한다.
+test("무음 봉인: 앵커를 «설계한» 장수만 통과한다 (현재 15·10)", () => {
+  assert.deepEqual(Object.keys(PAGE_ANCHORS).map(Number).sort((a, b) => a - b), [10, 15]);
+  for (const count of [10, 15]) {
+    assert.doesNotThrow(() => assignPageRoles(count), `${count}장은 앵커가 있는데 throw한다`);
+  }
 });
 
 test("무음 봉인: 앵커표가 현행 장수를 실제로 덮는다", () => {
