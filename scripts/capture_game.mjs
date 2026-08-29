@@ -21,14 +21,28 @@
  *  ③ **압축이 «빛»부터 버렸다.** 방울 안의 별 반짝임(✦)은 작고 밝고 대비가 센 점 —
  *     인코더가 가장 먼저 버린다. 배포본에서 사방별이 흰 얼룩이 돼 있었다.
  *
- * ## 🔴 fps 벽을 «게임 시계»로 넘는다 (이 파일의 핵심)
- * 화면이 커지면 스크린샷이 느려진다 — 1584×990에서 초당 12~32장으로, 그대로 쓰면 **움직임이 끊긴다.**
- * 그런데 게임은 시간을 **rAF의 `ts` 인자로만** 읽는다(`DodgeGame`·`SparkleGame`의 rAF 루프가
- * `dt = Math.min(48, ts - last)`). 그래서 `requestAnimationFrame`을 감싸 **ts를 `TIME_SCALE`배로 흘려보내면**
- * 게임이 그만큼 느리게 움직이고, 실제로 초당 R장을 찍어도 **게임 시간으로는 R/TIME_SCALE fps**가 된다.
- * 그 fps로 재생하면 원래 속도 그대로, 더 부드럽게 돈다. 실측 1584×990에서 유효 **91fps**.
- * ⚠️ `TIME_SCALE`을 너무 작게 잡지 말 것 — 게임의 `dt` clamp가 48ms라, 스크린샷 한 장에 걸리는
- *    실제 시간 × SCALE이 48ms를 넘으면 게임 시간이 고르지 않게 흘러 **움직임이 튄다**.
+ * ## 🔴 게임 시계를 **직접 한 칸씩 민다** — 프레임 간격이 수학적으로 정확해진다
+ * [2026-08-30 교체] 편집장 신고: «첫 번째 게임에서 낙엽이 professional하게 움직이는 게 아니라
+ * **지직거리면서 끊기듯이** 움직인다». 압축 얼룩이 아니라 **프레임 간격** 문제였다.
+ *
+ * 옛 방식은 시계를 «실시간 × TIME_SCALE»로 흘려보내고, 촬영 루프가 게임 시간을 **폴링**하다가
+ * 목표(33.3ms)를 넘으면 한 장 찍었다. 그러면 실제로 찍히는 순간이 «목표 + 폴링·스크린샷 지연»이고
+ * **그 지연이 매 프레임 다르다.** 유효 91fps ≈ 한 장에 게임시간 11ms이므로 33.3ms 간격에
+ * **최대 ±11ms(±33%)의 흔들림**이 실린다. 재생은 정확히 33.3ms 간격으로 하니, 화면 속 물체가
+ * «빨랐다 느렸다»를 반복한다. 실측(인접 프레임 움직임량의 흔들림):
+ *   낙엽 **27.0%** · 홀씨 29.9% · 피하기 20.4% — **세 편에 다 있었다.**
+ * 🔴 낙엽만 눈에 띄는 이유는 **평균 움직임이 가장 작아서**다(1.02 vs 2.30 · 3.51).
+ *    느리고 일정한 움직임에서 타이밍 흔들림이 가장 잘 보인다. 나머지 둘은 터짐·점프 같은
+ *    불연속 사건이 흔들림을 가린다. 즉 «첫 편만의 문제»가 아니라 **첫 편이 드러낸 문제**다.
+ * 🔴 옛 방식엔 **시계가 둘**이었던 것도 있다 — 페이지 안의 `virt`(rAF가 돌 때만 전진)와
+ *    Node 쪽 `gameMs()`(`Date.now()` 추정). 스크린샷 동안 렌더가 멎으면 둘이 벌어진다.
+ *
+ * **고침**: 게임은 시간을 **rAF의 `ts` 인자로만** 읽는다(`leafEngine.ts:23` "Math.random/Date.now 없음",
+ * 각 게임의 rAF 루프가 `dt = Math.min(48, ts - last)`). 그러니 `ts`를 **우리가 정한 값**으로 먹인다:
+ * 한 프레임 찍을 때마다 `__advance(33.3)`으로 시계를 정확히 한 칸 밀고, 그 프레임이 그려진 뒤 찍는다.
+ * 시계가 **하나뿐이고 페이지가 진실**이므로 폴링도 추정도 없다 — **흔들림 0**.
+ * 덤으로 `TIME_SCALE` 절충(촬영이 3배 느려지던 것)이 통째로 사라진다.
+ * ⚠️ `dt` clamp가 48ms라 STEP(33.3ms)은 그 아래여야 한다. FPS를 20 아래로 낮추면 깨진다.
  * ⚠️ CSS transition/animation은 이 시계를 안 따른다(벽시계 그대로). 지금 걸리는 것은
  *    dodge의 새벽 빛 `transition: opacity 420ms` 하나뿐이고, 서서히 밝아지는 연출이라 티가 안 난다.
  *
@@ -60,7 +74,7 @@
 import { chromium } from "playwright";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mkdirSync, existsSync, rmSync, writeFileSync, statSync, readdirSync } from "node:fs";
+import { mkdirSync, existsSync, rmSync, writeFileSync, readFileSync, statSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -89,6 +103,24 @@ const VARIANT = DESKTOP ? "wide" : "tall";
 const WITH_FLASH = process.argv.includes("--flash");
 
 /**
+ * `--shutter N` — **가짜 셔터**. 출력 한 프레임을 만들 때 게임 시간을 N등분해 N장을 찍고
+ * 인코딩에서 **평균낸다**. 즉 «1/30초 동안 열려 있던 셔터»를 흉내 낸다.
+ *
+ * 🔴 왜 필요한가(2026-08-30): 시계를 정확히 밀어도 편집장이 «여전히 끊긴다»고 판정했다.
+ *    남은 원인은 타이밍이 아니라 **모션 블러가 0**이라는 것이다. 우리 프레임은 스크린샷,
+ *    즉 **셔터 속도 무한대**다. 필름은 프레임마다 노출 시간만큼 번져 있어서 느리고 작은 것이
+ *    부드럽게 이어져 보이는데, 스크린샷 연속은 그게 없어 «한 칸씩 튀는» 계단으로 읽힌다.
+ *    낙엽처럼 **작고 대비 높고 느린** 것이 이 계단에 가장 취약하다.
+ * ⚠️ 시계가 정확해진 **다음에만** 쓸 수 있다 — 흔들리는 프레임을 평균내면 번짐이 고르지 않다.
+ * 비용은 촬영 시간 N배(파일 무게는 거의 안 변한다 — 오히려 번짐이 압축을 돕는다).
+ */
+const shutterArg = (() => { const i = process.argv.indexOf("--shutter"); return i > -1 ? Number(process.argv[i + 1]) : 1; })();
+const SHUTTER = Number.isFinite(shutterArg) && shutterArg >= 1 && shutterArg <= 8 ? Math.round(shutterArg) : 1;
+
+/** `--only <slot>` — 한 편만 찍는다(실험·재촬영용). 제스처 설정은 그대로 쓴다. */
+const onlyArg = (() => { const i = process.argv.indexOf("--only"); return i > -1 ? process.argv[i + 1] : null; })();
+
+/**
  * 뷰포트 · 픽셀 밀도 · 출력 폭.
  *
  * 게임은 화면 전체를 덮으므로(`GameStage`가 `h-full w-full`) **찍는 뷰포트가 곧 화면 비율**이고,
@@ -109,10 +141,19 @@ const DSF = DESKTOP ? 1.1 : 2;
 const OUT_W = DESKTOP ? 1520 : 660;
 
 /**
- * 게임 시계 배속. 작을수록 스크린샷 한 장당 게임이 덜 움직여 **부드러워지지만** 촬영이 오래 걸린다.
- * 0.35 = 11초 클립 하나에 실제 31초. 위 헤더의 `dt` clamp(48ms) 주의.
+ * 한 프레임에 밀 게임 시간(ms) = `1000 / FPS`. 촬영 루프가 시계를 **이 값만큼만** 민다.
+ * 🔴 게임의 `dt` clamp(48ms)보다 작아야 한다 — 넘으면 게임이 시간을 잘라 먹어 실제보다 느려진다.
  */
-const TIME_SCALE = 0.35;
+const STEP_MS = () => 1000 / FPS;
+
+/**
+ * 클리어 앞에서 잘라 낼 길이(ms) — **게임 자기 피날레의 길이**다.
+ * 각 게임은 클리어를 감지하면 피날레(무지개·물보라·별빛)를 틀고 그게 끝난 뒤 `onClear()`를 부른다.
+ * 실측: lure 1400 · catch·echo·sparkle·dodge 1600 · leaf 1700 · slide 1800 · **rhythm 2000**.
+ * 8엔진 최대값을 쓴다 — 어느 슬롯을 시연에 넣어도 피날레가 안 새어 나온다.
+ * 대가는 짧은 엔진에서 진짜 플레이 0.2~0.6초를 더 버리는 것이고, 그쪽이 안전한 방향이다.
+ */
+const FINALE_TRIM_MS = 2000;
 /** 출력 fps. 옛 방식은 25였다 — 촬영이 25에 묶여 있었기 때문이고, 지금은 골라서 쓴다. */
 const FPS = 30;
 /** 아이리스(450) + 뜸(2000) + 진입 시연(3900) = 6350. 여유 포함 — 근거는 `gameStageTiming`·`introDemo`. */
@@ -155,7 +196,16 @@ if (slotsArg) {
   }
 }
 
+if (onlyArg) {
+  const keep = SHOTS.filter((s) => s.slot === onlyArg);
+  if (!keep.length) { console.error(`--only ${onlyArg}: SHOTS에 없는 슬롯`); process.exit(1); }
+  SHOTS.length = 0; SHOTS.push(...keep);
+}
+
 const framesDir = (variant, slot) => resolve(OUT, `frames-${variant}-${slot}${WITH_FLASH ? "-flash" : ""}`);
+/** 그 프레임 폴더가 몇 등분으로 찍혔나. 촬영이 적고 인코딩이 읽는다 — 섞이면 번짐이 깨진다. */
+const subFile = (dir) => resolve(dir, "shutter.txt");
+const readSub = (dir) => { try { return Math.max(1, parseInt(readFileSync(subFile(dir), "utf8"), 10) || 1); } catch { return 1; } };
 
 // ── 인코딩만 하는 경로 (브라우저 안 띄운다) ────────────────────────────────
 if (mode === "encode") {
@@ -193,8 +243,17 @@ if (mode === "encode") {
       const n = readdirSync(dir).filter((f) => f.endsWith(".jpg")).length;
       const w = variant === "wide" ? 1520 : 660;
       const base = `${slot}.${variant}`;
-      const src = ["-framerate", String(FPS), "-i", resolve(dir, "f%04d.jpg")];
-      const vf = `scale=${w}:-2:flags=lanczos`;
+      /**
+       * 셔터 N이면 입력이 N배 fps로 들어와, `tmix`가 N장을 평균내고 `select`가 그중 마지막만 남긴다.
+       * 그게 «1/FPS초 동안 열려 있던 셔터»다. `setpts`로 시간축을 다시 FPS에 맞춘다.
+       * (N=1이면 이 셋이 통째로 빠져 옛 경로와 정확히 같다.)
+       */
+      const sub = readSub(dir);
+      const src = ["-framerate", String(FPS * sub), "-i", resolve(dir, "f%04d.jpg")];
+      const blur = sub > 1
+        ? `tmix=frames=${sub}:weights='${Array(sub).fill(1).join(" ")}',select='eq(mod(n\\,${sub})\\,${sub - 1})',setpts=N/${FPS}/TB,`
+        : "";
+      const vf = `${blur}scale=${w}:-2:flags=lanczos`;
       execFileSync("ffmpeg", ["-v", "error", "-y", ...src, "-vf", vf, "-pix_fmt", "yuv420p",
         "-c:v", "libvpx-vp9", "-crf", String(CRF[variant]), "-b:v", "0", "-row-mt", "1",
         resolve(DEST, `${base}.webm`)]);
@@ -206,7 +265,7 @@ if (mode === "encode") {
         "-vf", vf, "-q:v", "6", resolve(DEST, `${base}.jpg`)]);
       const kb = (f) => Math.round(statSync(resolve(DEST, f)).size / 1024);
       sum += kb(`${base}.webm`);
-      console.log(`✓ ${base}  ${n}프레임 · webm ${kb(`${base}.webm`)}KB · mp4 ${kb(`${base}.mp4`)}KB · jpg ${kb(`${base}.jpg`)}KB`);
+      console.log(`✓ ${base}  ${n}조각(셔터 ${sub}) · webm ${kb(`${base}.webm`)}KB · mp4 ${kb(`${base}.mp4`)}KB · jpg ${kb(`${base}.jpg`)}KB`);
     }
     // 🔴 게이트는 **한 편**이다 — 세 편 합계가 아니다(위 CRF 주석의 근거).
     const worst = SHOTS.map(({ slot }) => {
@@ -231,17 +290,48 @@ for (const shot of SHOTS) {
     reducedMotion: "no-preference",
   });
   /**
-   * 게임 시계를 늦춘다 — 이 파일 헤더 «fps 벽을 게임 시계로 넘는다» 참조.
+   * 게임 시계를 **우리가 쥔다** — 이 파일 헤더 «게임 시계를 직접 한 칸씩 민다» 참조.
    * `addInitScript`라 **페이지 스크립트보다 먼저** 깔린다(rAF 루프가 시작되기 전).
+   *
+   * 두 모드가 있다:
+   *  · `stepped = false`(기본) — 시계가 실시간을 그대로 따라간다. **정착 구간**(아이리스·뜸·
+   *    진입 시연)이 이 모드다. 거기엔 CSS transition과 `setTimeout`이 섞여 있어 실시간이 맞다.
+   *  · `stepped = true` — 시계가 `__advance()`로만 전진한다. **촬영 구간**이 이 모드다.
+   * `__advance`가 rAF 두 번을 기다리는 이유: 첫 번째에 게임이 계산하고, 두 번째에 그 결과가
+   * 그려진다. 그 뒤에 찍어야 «민 만큼 움직인 화면»이 담긴다.
    */
-  await ctx.addInitScript((s) => {
+  await ctx.addInitScript(() => {
     const raf = window.requestAnimationFrame.bind(window);
-    let virt = 0, lastReal = null;
+    let lastReal = null;
+    window.__t = 0;
+    window.__stepped = false;
     window.requestAnimationFrame = (cb) => raf((ts) => {
-      if (lastReal === null) lastReal = ts;
-      virt += (ts - lastReal) * s; lastReal = ts; cb(virt);
+      if (!window.__stepped) {
+        if (lastReal === null) lastReal = ts;
+        window.__t += ts - lastReal;
+        lastReal = ts;
+      }
+      cb(window.__t);
     });
-  }, TIME_SCALE);
+    window.__advance = (ms) => new Promise((res) => {
+      window.__t += ms;
+      raf(() => raf(() => res()));
+    });
+
+    /**
+     * 🔴 **긴 벽시계 타이머를 늦춘다** — 안 그러면 셸의 안전망이 촬영 도중 새치기한다.
+     * `GameStage`의 P0-7 안전망은 `setTimeout(… , PLAY_MAX_MS = 45_000)`인데 **실제 벽시계**다.
+     * 그런데 셔터 4로 게임 10초를 찍는 데 실제로는 ~50초가 걸린다(스크린샷 IPC 왕복).
+     * 그래서 게임이 클리어되지도 않았는데 45초쯤에 `phase`가 `clear`로 넘어가고,
+     * 셸이 축하·완료 화면을 띄운다 — **그게 «뒤에 게임 끝나는 부분»의 진짜 정체였다**
+     * (reviewer FAIL 2026-08-30이 라이브 계측으로 잡았다. 같은 슬롯을 셔터 1로 찍으면
+     *  촬영이 4배 빨라 안전망이 안 걸리고 10초 전량이 나온다 — 즉 클립 길이가 기계 속도에 종속됐다).
+     * ⚠️ **30초 이상짜리만 늦춘다.** 게임 자기 피날레(1.4~2.0초)나 React 내부 타이머는
+     *    그대로 둬야 한다 — 그건 실제로 짧은 시간에 일어나야 하는 것들이다.
+     */
+    const st = window.setTimeout.bind(window);
+    window.setTimeout = (fn, ms, ...rest) => st(fn, typeof ms === "number" && ms >= 30000 ? ms * 60 : ms, ...rest);
+  });
 
   const page = await ctx.newPage();
   await page.goto(`${BASE}/game-demo?slot=${shot.slot}&character=${HERO_PATH}`, { waitUntil: "networkidle" });
@@ -257,8 +347,21 @@ for (const shot of SHOTS) {
     + (WITH_FLASH ? "" : '[data-fx="flash"]{display:none !important}') });
 
   const t0 = Date.now();
-  const gameMs = () => (Date.now() - t0) * TIME_SCALE;
-  while (gameMs() < SETTLE_GAME_MS) await page.waitForTimeout(50);
+  /** 정착 구간은 실시간 = 게임시간이다(위 init script의 `stepped = false`). */
+  await page.waitForTimeout(SETTLE_GAME_MS);
+
+  /**
+   * 🔴 **게임이 진짜 떠 있는지 확인하고 넘어간다.** 없으면 여기서 죽는다.
+   * 2026-08-30 사고: 워크트리에 `.env`가 없어 앱이 부팅에 실패했는데(`VITE_SUPABASE_URL is not
+   * defined`), 촬영은 그것도 모르고 **스플래시 화면 1,200장**을 정상 종료로 찍어 냈다.
+   * 눈으로 프레임을 열어 보기 전엔 아무 신호도 없었다 — 조용한 실패가 배포본까지 갈 수 있는 자리다.
+   * `data-stage-phase`는 `GameStage`가 마운트돼야만 생기므로 «게임이 떴다»의 최소 증거다.
+   */
+  const phase0 = await page.evaluate(() => document.querySelector("[data-stage-phase]")?.getAttribute("data-stage-phase") ?? null);
+  if (phase0 === null) {
+    throw new Error(`[${shot.slot}] 정착 ${SETTLE_GAME_MS}ms 뒤에도 게임이 없다(data-stage-phase 없음). `
+      + `dev 서버가 앱을 못 띄웠을 수 있다 — 이 폴더에 .env가 있는지, ${BASE}가 그 폴더를 서빙하는지 확인할 것.`);
+  }
 
   const px = ([x, y]) => [x * VIEWPORT.width, y * VIEWPORT.height];
   /**
@@ -310,7 +413,7 @@ for (const shot of SHOTS) {
 
   if (mode === "still") {
     // 조작을 몇 번 넣어 **게임이 돌고 있는** 프레임을 찍는다 — 정지 화면은 판정에 못 쓴다
-    for (let i = 0; i < 3; i++) { await act(); await page.waitForTimeout(shot.everyMs / TIME_SCALE); }
+    for (let i = 0; i < 3; i++) { await act(); await page.waitForTimeout(shot.everyMs); }
     await page.screenshot({ path: resolve(OUT, `still-${VARIANT}-${shot.slot}.png`) });
     console.log(`✓ 스틸 ${shot.slot}`);
     await ctx.close();
@@ -318,25 +421,60 @@ for (const shot of SHOTS) {
   }
 
   /**
-   * 프레임을 **게임 시간 기준으로 고르게** 저장한다.
-   * 기계가 빠르든 느리든 `1000/FPS`(게임ms)마다 딱 한 장이므로, 재생 속도가 기계에 안 흔들린다.
-   * (벽시계 기준으로 찍으면 느린 기계에서 클립이 느려지고 빠른 기계에서 빨라진다.)
+   * 프레임을 **정확히 STEP(게임ms)마다** 저장한다 — 폴링도 추정도 없다.
+   * 시계를 한 칸 밀고 → 그 프레임이 그려지길 기다리고 → 찍는다. 기계가 빠르든 느리든
+   * 프레임 N의 게임 시각은 언제나 정확히 `N × STEP`이다(위 헤더 «게임 시계를 직접 한 칸씩 민다»).
    */
   const dir = framesDir(VARIANT, shot.slot);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const STEP = 1000 / FPS;
-  let saved = 0, lastAct = SETTLE_GAME_MS - shot.everyMs;
-  while (gameMs() - SETTLE_GAME_MS < PLAY_GAME_MS) {
-    if (gameMs() - lastAct >= shot.everyMs) { await act(); lastAct = gameMs(); }
-    if (gameMs() - SETTLE_GAME_MS >= saved * STEP) {
-      writeFileSync(resolve(dir, `f${String(saved).padStart(4, "0")}.jpg`),
-        await page.screenshot({ type: "jpeg", quality: 95 }));
-      saved++;
-    }
+  const STEP = STEP_MS() / SHUTTER;              // 셔터 N등분 — 평균낼 조각들
+  const TOTAL = Math.round(PLAY_GAME_MS / STEP);
+  writeFileSync(subFile(dir), String(SHUTTER));
+  await page.evaluate(() => { window.__stepped = true; });
+  /**
+   * 🔴 **«게임하는 부분»에서 끊는다**(편집장 2026-08-30 "게임 끝나는 부분도 짤려 있던데 … 게임하는
+   * 부분만"). 클리어되면 그 앞에서 잘라 낸다.
+   *
+   * ⚠️ **`data-stage-phase`가 바뀌는 시점은 이미 늦다.** 각 게임은 클리어를 감지하면 **자기 피날레를
+   *    먼저 틀고**(무지개·물보라·별빛) 그게 끝난 뒤에야 `onClear()`를 부른다 — 셸의 국면은 그때 바뀐다.
+   *    지연 실측(각 게임 컴포넌트의 `setTimeout(() => onClear(), …)`):
+   *      lure 1400 · catch·echo·sparkle·dodge 1600 · leaf 1700 · slide 1800 · **rhythm 2000**
+   *    편집장이 «민들레 판 뒤에 무지개가 보인다»고 한 것이 정확히 이 창이다
+   *    (`SparkleGame.tsx:519` `{cleared && finale === "rainbow" && …}`).
+   * → 그래서 **쓰기를 `FINALE_TRIM_MS`만큼 늦춘다.** 한 장 찍으면 바로 안 쓰고 줄을 세워 두었다가,
+   *   그만큼 지난 뒤에도 여전히 `play`일 때만 꺼내 쓴다. 클리어되는 순간 줄에 남은 것이 곧
+   *   피날레 구간이고, 그건 **안 쓰고 버린다**. 값은 8엔진 최대(2000)라 어느 슬롯을 넣어도 덮인다.
+   * ⚠️ 클리어가 **아예 없으면**(상한까지 계속 play) 줄을 그대로 흘려보낸다 — 자를 피날레가 없으니까.
+   * ⚠️ **셔터 경계에서만 끊는다** — 조각이 덜 모인 채 끝나면 마지막 출력 프레임의 번짐이 다르다.
+   * ⚠️ 표식은 `data-stage-phase`다(`GameStage`가 내놓는다). 화면 모양으로 잡지 말 것 —
+   *    마감을 고칠 때마다 촬영이 조용히 깨진다.
+   */
+  const FINALE_FRAMES = Math.ceil(FINALE_TRIM_MS / STEP / SHUTTER) * SHUTTER;
+  const queue = [];                            // 아직 안 쓴 프레임 — 피날레면 통째로 버려진다
+  const flush = (f) => writeFileSync(resolve(dir, `f${String(f.n).padStart(4, "0")}.jpg`), f.buf);
+  let lastAct = -shot.everyMs;
+  let n = 0, stoppedAt = null;
+  for (; n < TOTAL; n++) {
+    const at = n * STEP;                       // 이 프레임의 게임 시각 — 오차 0
+    if (at - lastAct >= shot.everyMs) { await act(); lastAct = at; }   // 제스처는 게임 시각 기준
+    const phase = await page.evaluate((ms) => window.__advance(ms)
+      .then(() => document.querySelector("[data-stage-phase]")?.getAttribute("data-stage-phase") ?? null), STEP);
+    /** 표식이 사라지면 «계속 play»로 넘기지 않는다 — 위 사고가 정확히 그 fail-open으로 숨었다. */
+    if (phase === null) throw new Error(`[${shot.slot}] 촬영 중 게임이 사라졌다(data-stage-phase 없음, 프레임 ${n})`);
+    if (phase !== "play" && n % SHUTTER === 0) { stoppedAt = n; break; }
+    queue.push({ n, buf: await page.screenshot({ type: "jpeg", quality: 95 }) });
+    if (queue.length > FINALE_FRAMES) flush(queue.shift());
+  }
+  /** 클리어가 없었으면 줄에 남은 것도 진짜 플레이다 — 흘려보낸다. */
+  if (stoppedAt === null) for (const f of queue) flush(f);
+  const kept = stoppedAt === null ? n : Math.max(0, stoppedAt - queue.length);
+  if (stoppedAt !== null) {
+    console.log(`  · ${shot.slot} 게임이 ${(stoppedAt * STEP / 1000).toFixed(1)}초에 끝나 `
+      + `피날레 ${(queue.length * STEP / 1000).toFixed(1)}초를 버리고 ${(kept * STEP / 1000).toFixed(1)}초만 남겼다`);
   }
   const realS = (Date.now() - t0) / 1000;
-  console.log(`✓ ${shot.slot} ${saved}프레임 · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
+  console.log(`✓ ${shot.slot} ${kept}프레임(셔터 ${SHUTTER}) · ${Math.round(VIEWPORT.width * DSF)}x${Math.round(VIEWPORT.height * DSF)} · 실촬영 ${realS.toFixed(0)}s`);
   await ctx.close();
 }
 await browser.close();
