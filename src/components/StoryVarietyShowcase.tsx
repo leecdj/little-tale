@@ -184,9 +184,17 @@ export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
                      · lg 이상 = **2열 그리드로 2줄 고정**. 우측을 280px로 묶어 남는 폭을 표지에 준다.
                        `flex-wrap`으로 두면 «모험»만 3+1로 접혀 줄 끝이 들쭉날쭉했다 — 그래서 grid다.
                        칸을 채우고(`stretch` 기본) 글자를 가운데 두어 2×2가 격자로 읽히게 한다.
+                  🔴 lg 이상에서 `lg:flex-1`이 **여섯 줄의 배지를 같은 크기로 묶는다**(편집장 2026-08-29
+                     "마지막 테마 크기만 다른 것 같은데"). 이게 없으면 각 `ul`이 제 내용만큼만 넓어져
+                     칸(`1fr`)이 줄마다 달라진다 — 실측: 다섯 줄은 73.9~74.8px인데 «자연»(시냇가·꽃밭·
+                     큰 나무·단풍 언덕)만 **63.0px**였다. 이름이 가장 짧은 줄이 혼자 작아 보이는 것이라
+                     내용을 고쳐서는 못 막는다. `flex-1`로 남는 폭(280 − 썸네일 72 − 간격 8 = 200px)을
+                     전부 받으면 여섯 줄이 **모두 98.0px**로 같아진다. 배경 이름이 바뀌어도 안 흔들린다.
+                     ⚠️ 이 값은 우측 칼럼 280px과 썸네일 72px에 매여 있다 — 둘 중 하나를 고치면
+                        가장 긴 «하늘 사탕성»이 칸 안에 드는지 다시 잰다.
                   좌우 여백은 `px-1.5`가 기본이고 `xl`에서만 넓힌다 — 1024에서 `px-2`로 뒀을 때
                   가장 긴 «가족»(거실 소파·고소한 부엌·마당 그네·포근한 침대)이 접혔던 값이다. */}
-              <ul className="min-w-0 flex flex-wrap gap-1 lg:grid lg:grid-cols-2">
+              <ul className="min-w-0 flex flex-wrap gap-1 lg:flex-1 lg:grid lg:grid-cols-2">
                 {backgroundNamesFor(t.value).map((name) => (
                   <li
                     key={name}
