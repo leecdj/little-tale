@@ -36,6 +36,7 @@ import { buildAuthoredBookOutputs } from "../supabase/functions/_shared/prompts/
 import { buildPageImagePrompt, storyBibleReadyForImagePrompt } from "../supabase/functions/_shared/prompts/image.ts";
 import { extractCharacterAppearance } from "../supabase/functions/_shared/pipeline/characterLock.ts";
 import { CHARACTER_IMAGE_STYLE_VARIANT_HINTS } from "../supabase/functions/_shared/characterImageStyles.ts";
+import { PAGE_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -70,7 +71,7 @@ const env = ENV_PATH
 const KEY = env.GEMINI_API_KEY ?? process.env.GEMINI_API_KEY ?? "";
 if (!DRY && !KEY) throw new Error("GEMINI_API_KEY 없음 (.env 또는 셸 env)");
 
-const IMG_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent";
+const IMG_URL = `https://generativelanguage.googleapis.com/v1beta/models/${PAGE_MODEL_PRIMARY}:generateContent`;
 const JUDGE_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
 /** 6테마 전수 — seed 0 고정(결정론 저작이라 같은 답변이면 같은 책). */

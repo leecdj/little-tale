@@ -3,7 +3,9 @@
  *
  * 왜: StoryBook 표지의 "이야기 풍경 쌓기"(해→언덕→길→나무→완성)를 플랫 파스텔 그림책 래스터로.
  *    조각을 모을수록 표지에 요소가 하나씩 늘어난다(state 1..4). state 0(빈 표지)은 그림 없음.
- * 화풍 일관성: gen_choice_cards.ts와 동일 파이프라인(gemini-2.5-flash-image + 참조 첨부).
+ * 화풍 일관성: gen_choice_cards.ts와 동일 파이프라인(같은 이미지 모델 + 참조 첨부).
+ *   모델명은 여기 적지 않는다 — `_shared/imageModels.ts`의 PAGE_MODEL_PRIMARY가 진실이고,
+ *   두 스크립트가 그 하나를 본다. 이름을 문서에 복제하면 교체 때 또 어긋난다.
  *    **체인 생성** — state1은 씬 배경(flat 세계·팔레트 앵커)을 참조, state2..4는 직전 .new.webp를
  *    참조로 "같은 장면에 요소 하나만 추가" → 증분 일관성(선택카드가 캐릭터 유지하는 원리).
  * 안전: 라이브(book-cover-N.webp)를 덮지 않고 book-cover-N.new.webp로 낸다 → 육안 승인 후 교체.
@@ -17,6 +19,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PAGE_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -38,7 +41,10 @@ const env = Object.fromEntries(
 );
 const API_KEY = env.GEMINI_API_KEY;
 if (!API_KEY) throw new Error(`GEMINI_API_KEY 없음 (${ENV_PATH})`);
-const MODEL = "gemini-2.5-flash-image";
+// [모델 상수화 2026-08-30] 자산 생성기가 모델명을 파일마다 박아 두면 런타임을 바꿔도
+// 여기가 안 따라온다 — 구 이미지 모델 종료(2026-10-02) 때 12곳이 한꺼번에 죽을 뻔했다
+// (DEV-LESSONS W29). 런타임과 같은 상수를 본다. 어느 모델인지는 imageModels.ts가 진실.
+const MODEL = PAGE_MODEL_PRIMARY;
 
 // 플랫 파스텔 그림책 STYLE — gen_choice_cards.ts:35-39 변형(스티커 테두리 대신 풍경이 프레임을 채움).
 const STYLE =

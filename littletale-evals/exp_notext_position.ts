@@ -34,6 +34,7 @@ import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/pr
 import { buildAuthoredBookOutputs } from "../supabase/functions/_shared/prompts/companionBook.ts";
 import { buildPageImagePrompt, storyBibleReadyForImagePrompt, NO_TEXT_BLOCK } from "../supabase/functions/_shared/prompts/image.ts";
 import { CHARACTER_IMAGE_STYLE_VARIANT_HINTS } from "../supabase/functions/_shared/characterImageStyles.ts";
+import { PAGE_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -67,7 +68,7 @@ const env = ENV_PATH
 const KEY = env.GEMINI_API_KEY ?? process.env.GEMINI_API_KEY ?? "";
 if (!DRY && !KEY) throw new Error("GEMINI_API_KEY 없음 (.env 또는 셸 env)");
 
-const IMG_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent";
+const IMG_URL = `https://generativelanguage.googleapis.com/v1beta/models/${PAGE_MODEL_PRIMARY}:generateContent`;
 const JUDGE_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
 /** 1차에서 글자가 실제로 나온 페이지 — 저작 소품이 글자를 부르는 대표 2종. */

@@ -35,6 +35,7 @@ import { buildAuthoredBookOutputs } from "../supabase/functions/_shared/prompts/
 import { buildPageImagePrompt, storyBibleReadyForImagePrompt } from "../supabase/functions/_shared/prompts/image.ts";
 import { extractCharacterAppearance } from "../supabase/functions/_shared/pipeline/characterLock.ts";
 import { CHARACTER_IMAGE_STYLE_VARIANT_HINTS } from "../supabase/functions/_shared/characterImageStyles.ts";
+import { PAGE_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -71,7 +72,7 @@ const env = ENV_PATH
 const KEY = env.GEMINI_API_KEY ?? process.env.GEMINI_API_KEY ?? "";
 if (!DRY && !KEY) throw new Error("GEMINI_API_KEY 없음 (.env 또는 셸 env)");
 
-const IMG_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent";
+const IMG_URL = `https://generativelanguage.googleapis.com/v1beta/models/${PAGE_MODEL_PRIMARY}:generateContent`;
 const JUDGE_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
 /** 어른 호칭 — M1 판정 대상. 라벨에 이 중 하나가 들어가면 "어른으로 그려져야 한다". */

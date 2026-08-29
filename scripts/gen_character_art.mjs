@@ -18,6 +18,7 @@
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PAGE_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -39,7 +40,10 @@ const API_KEY = env.GEMINI_API_KEY;
 if (!API_KEY) throw new Error("GEMINI_API_KEY 없음");
 
 // imageModels.ts 주석 근거: preview 모델은 503·45s 타임아웃이 잦아 stable GA를 쓴다.
-const MODEL = "gemini-2.5-flash-image";
+// [모델 상수화 2026-08-30] 자산 생성기가 모델명을 파일마다 박아 두면 런타임을 바꿔도
+// 여기가 안 따라온다 — 구 이미지 모델 종료(2026-10-02) 때 12곳이 한꺼번에 죽을 뻔했다
+// (DEV-LESSONS W29). 런타임과 같은 상수를 본다. 어느 모델인지는 imageModels.ts가 진실.
+const MODEL = PAGE_MODEL_PRIMARY;
 
 /**
  * 크로마키 색 — **지배색군마다 다르다.** 하나로 고정하면 안 된다.

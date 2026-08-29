@@ -11,6 +11,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { PAGE_MODEL_PRIMARY } from "../../supabase/functions/_shared/imageModels.ts";
 const ENV = fileURLToPath(new URL("../../.env", import.meta.url));
 const SC = fileURLToPath(new URL("../../public/assets/scenes", import.meta.url));
 const key = () => { for (const l of readFileSync(ENV, "utf8").split("\n")) { const m = l.match(/^GEMINI_API_KEY=["']?([^"'\n]+)["']?/); if (m) return m[1]; } throw new Error("no key"); };
@@ -111,7 +112,7 @@ export const BASE_SPEC = {
 
 async function one(aspect, refFile, prompt, out) {
   const parts = [{ inlineData: { mimeType: "image/webp", data: readFileSync(`${SC}/${refFile}`).toString("base64") } }, { text: prompt }];
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent`, {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${PAGE_MODEL_PRIMARY}:generateContent`, {
     method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key() },
     body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: aspect } } }),
     signal: AbortSignal.timeout(120000),

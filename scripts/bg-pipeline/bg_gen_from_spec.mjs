@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { SHOT_SPEC } from "./bg_shot_spec.mjs";
+import { PAGE_MODEL_PRIMARY } from "../../supabase/functions/_shared/imageModels.ts";
 // 리포 루트 기준(스크립트 = scripts/bg-pipeline/) — 절대경로 하드코딩 제거(포터블).
 const ENV = fileURLToPath(new URL("../../.env", import.meta.url));
 const SC = fileURLToPath(new URL("../../public/assets/scenes", import.meta.url));
@@ -45,8 +46,8 @@ for (const [g, goal] of Object.entries(spec.goals)) {
     const s = goal[act];
     const prompt = `${STYLE_BASE}\n\nWORLD: ${spec.world}\nSHOT: ${s.shot}\nSUBJECT: ${s.subject}`;
     const base = `p-${theme}-s${seed}-g${g}-${act}`;
-    if (which === "mobile" || which === "both") await one("gemini-2.5-flash-image", "3:4", `${spec.ref}.webp`, prompt, `${base}-m.png`);
-    if (which === "desktop" || which === "both") await one("gemini-2.5-flash-image", "16:9", `${spec.ref}-wide.webp`, prompt, `${base}-d.png`); // Phase 0: Pro 드리프트 → flash 16:9 + 2× 업스케일
+    if (which === "mobile" || which === "both") await one(PAGE_MODEL_PRIMARY, "3:4", `${spec.ref}.webp`, prompt, `${base}-m.png`);
+    if (which === "desktop" || which === "both") await one(PAGE_MODEL_PRIMARY, "16:9", `${spec.ref}-wide.webp`, prompt, `${base}-d.png`); // Phase 0: Pro 드리프트 → flash 16:9 + 2× 업스케일
   }
 }
 console.log("done", specKey, which);
