@@ -19,21 +19,26 @@ import { cn } from '@/lib/utils';
  *    (`GameStage`가 `h-full w-full`). 그래서 지면은 폰 세로 비율 하나로 고정이다.
  *    ⚠️ 기기 흉내(베젤·노치)는 만들지 않는다. 이건 "화면"이지 "기기"가 아니다.
  *
- * ⚠️ 자동 재생인 이유는 `ChoiceDemo`와 같다 — 클릭을 요구하면 대부분 누르지 않아 시연이
- *    없는 것과 같아진다. 대신 셋으로 방어한다:
+ * ## 재생 규칙 — **한 편만, 끊기지 않고** (편집장 판정 2026-08-29)
+ * 종전엔 세 편이 차례로 이어 재생되고 한 바퀴 뒤 멈췄다. 편집장이 둘 다 뒤집었다:
+ * «한 번에 이어가는 게 아니라 **버튼이 눌린 것만** 시연» · «계속 움직여야 해, **무한재생하듯이**».
+ *  - `loop` — 고른 한 편이 끝나면 되감아 다시 돈다. 랜딩을 스치듯 보는 사람에게 시연이
+ *    "이미 끝난 정지 화면"으로 보이던 문제를 없앤다.
+ *  - `onEnded` 자동 전환 **없음** — 편을 바꾸는 건 사람의 탭뿐이다. 그래서 썸네일이 장식이
+ *    아니라 실제 조작이 되고, 보고 싶은 한 편에 머물 수 있다.
+ *
+ * ⚠️ **WCAG 2.2.2와의 거래를 알고 한다.** 5초 넘게 자동으로 움직이는 콘텐츠엔 멈출 수단이
+ *    있어야 하는데, 무한 루프로 가면서 종전의 «한 바퀴 뒤 정지»가 사라졌다(`ChoiceDemo`의
+ *    `MAX_CYCLES`가 푼 방식). 남은 완화는 둘이고, 그게 이 화면의 방어 전부다:
  *    (a) **뷰포트에 들어와야** 시작한다(`useInViewOnce`). `preload="none"`이라 그전엔 네트워크
  *        요청도 0건이다 — 랜딩 첫 화면(LCP)에 영상 무게가 얹히지 않는다.
- *    (b) 3편을 돌면 **스스로 멈춘다.** 무한 자동재생은 **WCAG 2.2.2** 위반인데(5초 넘게 자동
- *        갱신되는 콘텐츠엔 멈출 수단이 있어야 한다) 랜딩에 정지 버튼을 두는 건 과하다.
- *        `ChoiceDemo`가 `MAX_CYCLES`로 푼 것과 같은 해법이다.
- *    (c) `prefers-reduced-motion: reduce`면 아예 재생하지 않고 포스터로 정지한다.
- *    썸네일 탭은 언제나 열려 있고, 사람이 만지면 자동 순환을 그만둔다.
+ *    (b) `prefers-reduced-motion: reduce`면 **아예 재생하지 않고** 포스터로 정지한다 —
+ *        움직임에 취약한 사용자에게 이 화면은 애초에 정지 그림이다.
+ *    되살릴 일이 생기면 정지 버튼이 아니라 `loop`를 떼는 쪽이 이 리포의 선례에 가깝다.
  */
 export const GamePlayDemo = () => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
   const [index, setIndex] = useState(0);
-  /** 한 바퀴(3편)를 다 보여줬거나 사람이 만졌나 — 그 뒤로는 자동 전환을 하지 않는다 */
-  const [stopped, setStopped] = useState(false);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
 
   const reduced =
@@ -60,25 +65,22 @@ export const GamePlayDemo = () => {
       : 'tall',
   );
 
+  /**
+   * **고른 한 편만** 돈다. 편이 바뀌면 지난 편은 `cleanup`에서 멈추고 0으로 되감긴다 —
+   * 되감지 않으면 다시 골랐을 때 끝부분부터 재생돼 «다시 보여 달라»가 안 먹는다.
+   */
   useEffect(() => {
-    if (!inView || reduced || stopped) return;
+    if (!inView || reduced) return;
     const v = videos.current[index];
     if (!v) return;
     void v.play().catch(() => {
       /* 자동재생 차단(저전력 모드 등) — 포스터가 남으므로 화면이 죽지는 않는다 */
     });
-    return () => v.pause();
-  }, [inView, reduced, stopped, index]);
+    return () => { v.pause(); v.currentTime = 0; };
+  }, [inView, reduced, index]);
 
-  /** 한 편이 끝나면 다음으로. 마지막이면 멈춘다 — 되감아 다시 돌리지 않는다 */
-  const handleEnded = (i: number) => {
-    if (i !== index) return;                       // 지난 편의 늦은 이벤트는 무시
-    if (i + 1 >= GAME_DEMO_CLIPS.length) { setStopped(true); return; }
-    setIndex(i + 1);
-  };
-
-  /** 썸네일 탭 = 그 편으로. 사람이 골랐으면 그 뒤 순환은 사람 몫이다 */
-  const pick = (i: number) => { setStopped(true); setIndex(i); };
+  /** 썸네일 탭 = 그 편으로. **편을 바꾸는 유일한 길**이다(자동 전환 없음) */
+  const pick = (i: number) => setIndex(i);
 
   return (
     <div ref={ref} className="flex flex-col items-center gap-5">
@@ -106,10 +108,10 @@ export const GamePlayDemo = () => {
             poster={clipSrc(c.slot, variant, 'jpg')}
             preload="none"
             muted
+            loop
             playsInline
             disablePictureInPicture
             aria-label={c.alt}
-            onEnded={() => handleEnded(i)}
           >
             <source src={clipSrc(c.slot, variant, 'webm')} type="video/webm" />
             <source src={clipSrc(c.slot, variant, 'mp4')} type="video/mp4" />

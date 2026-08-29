@@ -69,14 +69,27 @@ const SHOTS = [
   // leaf — "쓸기": 로스터 **유일한 비-탭 제스처**. 낙엽을 쓸어 중앙 더미로 모은다
   { slot: "nature.2", gesture: "swipe", everyMs: 520,
     strokes: [[[0.22, 0.62], [0.5, 0.72]], [[0.78, 0.6], [0.5, 0.72]], [[0.3, 0.8], [0.52, 0.7]], [[0.7, 0.82], [0.5, 0.7]]] },
-  // rhythm — "박자 탭": 빛이 발판에 앉는 순간 톡. 발판이 아래쪽 띠를 따라 온다
-  { slot: "growth.2", gesture: "tap", everyMs: 700, taps: [[0.5, 0.66]] },
+  // sparkle — "톡": 민들레 홀씨를 터뜨린다(nature.1, 편집장 교체 2026-08-29).
+  // 🔴 고정 좌표로는 **거의 못 맞힌다** — 홀씨는 drift로 흘러다닌다(실측: 눈대중 6점으로 10초에
+  //    0~1개 터짐 = 아무 일도 안 일어나는 영상). 그래서 좌표를 짐작하지 않고 **DOM에서 읽는다**.
+  { slot: "nature.1", gesture: "probe", everyMs: 420 },
   // dodge — "폴짝": 어디를 눌러도 점프라 위치는 고정, 리듬만 맞춘다
   { slot: "adventure.0", gesture: "tap", everyMs: 880, taps: [[0.5, 0.7]] },
 ];
 
-/** 아이리스(450ms) + 진입 시연(2000ms 지연 + 연기)이 끝나고 아이 차례가 될 때까지 */
-const SETTLE_MS = 3600;
+/**
+ * 촬영을 시작하기 전에 **버리는** 앞 구간 — 인코딩에서 `-ss`로 잘려 나간다.
+ *
+ * 🔴 [2026-08-29 정정] 3600이었고 **모자랐다.** 편집장 판정 "게임 시연 안의 시연이 있는 장면은
+ *    없애자" — nature.2 클립의 첫 1초가 어두워진 세상 + «쓱! 하면 모여!» 자막이었다.
+ *    진입 시연은 다음 셋의 **합**이고, 셋 다 코드가 진실이다:
+ *      GAME_OPEN_MS 450(아이리스) + DEMO_START_DELAY_MS 2000(뜸) + DEMO_MS 3900(연기 3400 +
+ *      걷힘 500) = **6350ms**  ← `gameStageTiming.ts` · `introDemo.ts`
+ *    3600은 그중 «뜸»까지만 덮었다. 7000 = 6350 + 마운트/디코드 여유.
+ * ⚠️ 이 값을 줄이려면 위 세 상수를 **다시 더해 볼 것**. 진입 시연은 편집장이 별도로 넣은
+ *    제품 기능이라(2026-08-13) 껐다 켤 스위치가 아니고, 랜딩 영상만 그 뒤부터 쓰는 것이다.
+ */
+const SETTLE_MS = 7000;
 /** 한 편의 조작 길이 상한 — 스펙 §3.4 "편당 ≤12초" */
 const PLAY_MS = 11_000;
 
@@ -187,6 +200,33 @@ for (const shot of SHOTS) {
       await page.mouse.down();
       for (let s = 1; s <= 8; s++) await page.mouse.move(x0 + ((x1 - x0) * s) / 8, y0 + ((y1 - y0) * s) / 8);
       await page.mouse.up();
+    } else if (shot.gesture === "probe") {
+      /**
+       * **살아 있는 목표물의 자리를 화면에서 읽어** 그 자리를 톡.
+       * 출처는 게임이 이미 내보내는 검수 훅이다 — `SparkleGame.tsx`의
+       * `[data-game-probe="sparkle"]`이 `data-alive`에 안 터진 방울의 `[x, y]`를 싣는다.
+       * 좌표계는 **퍼센트**이고 y는 `bottom` 기준이다(`left:${x}% bottom:${y}%`, 같은 파일) —
+       * 그래서 화면 y는 `(1 - y/100)`로 뒤집는다.
+       * 벌(`[data-cloud]`)은 피한다: 누르면 터지는 게 아니라 감전이라, 시연이 실패 장면이 된다.
+       */
+      const pt = await page.evaluate(() => {
+        const probe = document.querySelector('[data-game-probe="sparkle"]');
+        const stage = probe?.parentElement;
+        if (!probe || !stage) return null;
+        const r = stage.getBoundingClientRect();
+        let alive = [];
+        try { alive = JSON.parse(probe.getAttribute("data-alive") || "[]"); } catch { return null; }
+        if (!alive.length) return null;
+        const bees = [...document.querySelectorAll("[data-cloud]")].map((el) => {
+          const b = el.getBoundingClientRect();
+          return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.max(b.width, b.height) / 2 + 28 };
+        });
+        const pts = alive.map(([x, y]) => ({ x: r.left + (x / 100) * r.width, y: r.top + (1 - y / 100) * r.height }));
+        const safe = pts.filter((p) => bees.every((b) => Math.hypot(p.x - b.x, p.y - b.y) > b.r));
+        const pick = (safe.length ? safe : pts)[0];
+        return [pick.x, pick.y];
+      });
+      if (pt) await page.mouse.click(pt[0], pt[1]);
     } else {
       const [x, y] = px(shot.taps[i % shot.taps.length]);
       await page.mouse.click(x, y);

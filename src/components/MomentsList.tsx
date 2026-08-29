@@ -30,8 +30,16 @@ export const MomentsList = () => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
   return (
     <div ref={ref}>
-      {/* 킥커 — `text-primary`(면 색)로 2.55:1이었다. 글자용 코랄로 내린다(2026-08-23). */}
-      <p className="text-sm font-semibold tracking-[0.14em] text-primary-ink mb-3">그래서 이런 게 남아요</p>
+      {/* 킥커 — 잉크를 **두 번** 옮겼다.
+          ① `text-primary`(면 색)는 2.55:1이라 글자용 코랄 `--primary-ink`로 내렸다(2026-08-23).
+          ② 코랄 → **딥그린**(편집장 2026-08-29 "이거는 초록색 톤으로, 배경이 초록이니까").
+             이 킥커만 이 초록 섹션에서 유일한 난색이라 섹션 밖 물건처럼 떠 있었다.
+             `--secondary-foreground`는 `--secondary`(=이 섹션의 민트)의 **짝 잉크**라
+             새 값을 만들지 않고 팔레트 안에서 해결된다.
+          🔴 실측(섹션 바탕 = mint/20 위 크림 = rgb(229,239,232)):
+             · primary-ink(코랄) 4.67:1 → · secondary-foreground(딥그린) **10.78:1**  ← 지금 값
+             · `--mint`(면 색) 1.58:1 — 초록이라고 이걸 쓰면 안 읽힌다(①과 같은 사고). */}
+      <p className="text-sm font-semibold tracking-[0.14em] text-secondary-foreground mb-3">그래서 이런 게 남아요</p>
       <div>
         {MOMENTS.map((m, i) => (
           <div

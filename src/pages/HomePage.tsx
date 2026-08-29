@@ -19,7 +19,7 @@ import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
-import { StoryVarietyShowcase, StoryVarietySubtitle } from '@/components/StoryVarietyShowcase';
+import { StoryVarietyShowcase } from '@/components/StoryVarietyShowcase';
 import { WaveDivider } from '@/components/WaveDivider';
 import { MomentsList } from '@/components/MomentsList';
 import { ChoiceDemo } from '@/components/ChoiceDemo';
@@ -590,8 +590,9 @@ const HomePage = () => {
              ①아이가 말한다(챗) → ②그 안에서 직접 해본다(여기) → ③책이 된다 → ④낱말이 남는다가 된다.
           ⚠️ **한 번 부록 뒤로 옮겼다가 되돌렸다**(편집장 2026-08-29, 같은 날 두 판정).
              옮긴 이유는 «게임이 앞에 나오면 교육적인 것이 묻힌다»였고, 되돌린 뒤에는 그 부담을
-             **카피가 진다** — 그래서 이 섹션의 제목은 «게임이 있다»가 아니라 «읽기만 하지 않는다»를
-             말한다. 카피를 밋밋하게 바꾸면 옮겼던 이유가 되살아난다.
+             **카피가 진다** — 그래서 이 섹션의 제목은 «게임이 있다»가 아니라
+             «고르기만 하지 않아요. 직접 문제를 해결해요.»다. 카피를 밋밋하게 바꾸면 옮겼던
+             이유가 되살아난다.
 
           🔴 형식이 형제 셋과 달라야 한다 — 챗은 세로로 자라고, 부록은 제자리에서 장을 넘기고,
              여기는 화면 하나가 통째로 갈린다. 근거·구현은 `GamePlayDemo.tsx` 헤더.
@@ -600,12 +601,16 @@ const HomePage = () => {
              금칙 4종(배경 선택·학습효과·후기형식·무조건 종료 약속)을 `gamePlayDemoCopy.test.ts`가
              지키는데, 그 가드는 이 파일의 한글 리터럴까지 훑는다. 문구를 직접 박으면 테스트가 깬다.
 
-          배경 = **피치**(편집장 결정 2026-08-29, 목업을 보고 B안). 게임 무대 바닥이 실제로
-          `bg-[hsl(var(--peach))]`라(GameStage) 섹션이 게임 세계의 색을 미리 입는다.
-          물결 채움은 위아래 모두 `fill-peach/25` — 두 물결 뒤가 페이지 배경(크림)이라
-          반투명 채움이 섹션과 같은 색으로 합성된다(`fillStyle` 불필요, `WaveDivider.tsx` 주석). */}
-      <WaveDivider fillClass="fill-peach/25" />
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-peach/25">
+          배경 = **기본(크림)** — 바로 아래 «이런 동화책이 완성돼요»와 **같은 바탕**이다
+          (편집장 2026-08-29: "게임 배경색을 그 섹션 배경색과 동일하게").
+          🔴 그래서 **위아래 물결도 없다.** 물결은 두 색 사이의 이음매인데 이 섹션과 아래
+             섹션이 같은 색이면 이을 것이 없고, 그 자리에 남은 `fill-peach/25`는 이음매가
+             아니라 **크림 위에 뜬 주황 띠**로 읽힌다(같은 사고가 §과정 섹션에도 있었다 —
+             "내용 없는 크림 띠 56px" 주석). 민트(챗 시연)에서 크림으로 내려오는 이음매는
+             바로 위 `fill-mint/20 flip` 하나가 이미 맡고 있다.
+          ⚠️ 한때 피치였다(2026-08-29 목업 B안, 게임 무대 바닥이 `--peach`라는 근거). 되돌리려면
+             물결 두 개를 **같이** 되살려야 한다 — 하나만 되살리면 이음매가 한쪽만 생긴다. */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-12">
             {/* 제목은 **문장 경계**에서 끊는다 — 그냥 두면 폰에서 «직접 문제를 / 해결해요»로
@@ -627,7 +632,6 @@ const HomePage = () => {
           <GamePlayDemo />
         </div>
       </section>
-      <WaveDivider fillClass="fill-peach/25" flip />
 
       {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (스택 회전/스와이프) ========== */}
       {/* 귀속 카피 수정: pre-launch라 "아이들이 직접 만든"은 허위 귀속 — 결과물 약속형으로 전환.
@@ -636,14 +640,15 @@ const HomePage = () => {
       <section ref={samplesRef} id="samples" className="scroll-mt-20 px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-12">
-            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
+            {/* `mb-2`가 있었다 — 부제와의 간격이었고, 그 부제를 걷어낸 지금은 빈 여백이다 */}
+            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground">
               이런 동화책이 완성돼요
             </h2>
-            {/* [2026-08-06] 부제를 지웠었다 — 표지 스택이 곧 증거라 설명이 겹쳤기 때문.
-                [2026-08-29] **되살렸다.** 겹치지 않는 부제가 생겼다: 이 섹션이 이제
-                «완성본»만이 아니라 «조합의 폭»을 말하고, 그 폭은 표지만 봐서는 안 보인다.
-                형태는 「왜 Little Tale인가요?」 부제와 같은 종(`text-sm text-muted-foreground`). */}
-            <StoryVarietySubtitle />
+            {/* 🔴 부제 없음 — **두 번 지웠다.** [2026-08-06] 표지 스택이 곧 증거라 설명이
+                겹쳐서, [2026-08-29] 되살렸다가 편집장이 다시 걷어냈다("이거 삭제").
+                수(6·24)는 사라진 게 아니라 **자리를 옮겼다** — 테마 목록 바로 위, 그 수가
+                가리키는 물건 옆으로(`StoryVarietyShowcase`의 `StoryVarietyCounts`).
+                제목 아래에 세 번째로 되살리지 말 것. */}
           </div>
           {/* [2026-08-29 개편] 5권 회전 스택 → **좌 표지 3권 / 우 다양성 워딩 + 테마 6종** 2단.
               5→3은 2026-07-30 「5권 스택 유지」 판정을 뒤집는다. 근거: 이 섹션이 2단이 되면
