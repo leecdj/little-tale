@@ -126,9 +126,13 @@ export const ChatBubble = ({
       )}
     >
       {isAI && (
+        /* [ADR-0048] 왼쪽 = 밀리. **이미 얼굴 컷이라 줌을 끈다** — 켜면 1.6배가 더 들어가
+           이마와 턱이 잘린다. 종전에 여기 줌이 켜져 있던 건 왼쪽이 «전신 장면 초상»이던 시절의
+           설정이고, 스왑과 함께 반대쪽으로 옮겨갔다. */
         <AvatarPortrait
           imageUrl={aiImageUrl}
           alt={aiName || "이야기 친구"}
+          zoom={false}
           breathe={breatheAvatar}
           revealable={revealAvatar}
           onReveal={onAvatarReveal}
@@ -182,12 +186,13 @@ export const ChatBubble = ({
         (characterImageUrl ? (
           <AvatarPortrait imageUrl={characterImageUrl} alt={characterName || "캐릭터"} />
         ) : (
-          /* 작가(아이) 아바타 — 브랜드 얼굴이 있으면 줌 없이(이미 얼굴), 없으면 자리표 마스코트.
-             companion 경로에선 항상 얼굴이 온다(StudioChatLog). 폴백은 flag-OFF 롤백 경로용. */
+          /* [ADR-0048] 오른쪽 = 아이가 만든 **전신 장면 초상**이라 얼굴 줌을 켠다.
+             종전엔 여기가 브랜드 얼굴(이미 얼굴 컷)이라 zoom={false}였다 — 스왑과 함께 뒤집힌다.
+             ⚠️ 지금 줌은 고정 1.6배·상단 22% 기준이라 캐릭터 프레이밍이 다르면 얼굴이 잘리거나
+                몸이 비친다(편집장 지적). 초상별 얼굴 박스로 가는 것은 별도 작업 — AvatarPortrait 주석. */
           <AvatarPortrait
             imageUrl={authorFaceUrl}
-            alt={characterName || "작가"}
-            zoom={false}
+            alt={characterName || "주인공"}
           />
         ))}
     </div>
