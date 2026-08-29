@@ -20,25 +20,34 @@ test("🔒 prefetchQ1Voice에 in-flight 가드가 있다", () => {
   assert.match(src, /finally\s*\{[\s\S]*prefetchInFlight = false/, "해제가 finally에 있어야 한다");
 });
 
-test("🔒 TTS 네임스페이스는 한 번만 만들고 **덮어쓰지 않는다** (연타·이중 선굽기 방지)", () => {
+test("🔒 TTS 네임스페이스는 **값이 정한다** — 호출 순서·정리 시점에 안 흔들린다", () => {
   /**
-   * [Q1 무음 2026-08-29] 종전 계약은 «연타 가드가 bucketId 생성보다 앞에 있다»였다.
-   * 이제 선굽기가 **두 시점**에서 돈다 — 이름 확정 직후(인사 접두부)와 «이야기 시작»(나머지).
-   * 그래서 «가드가 앞이냐»보다 강한 계약으로 바꾼다: **네임스페이스를 덮어쓰는 경로 자체를 금지**한다.
-   * 덮어쓰면 먼저 구운 접두부를 재생이 못 찾아 Q1이 다시 콜드가 된다(ADR-0041 결함 클래스).
+   * [Q1 무음 회귀 2026-08-29] 계약이 두 번 바뀌었다.
+   * ① 옛 계약 «연타 가드가 bucketId 생성보다 앞» → 선굽기가 두 시점으로 늘며 부족해졌다.
+   * ② 그다음 «setItem은 한 곳뿐» → 그것도 부족했다. `clearPerStorySession`이 사이에 끼어
+   *    스텝1에서 구운 접두부를 지웠고 **Q1이 다시 무음**이 됐다(라이브 재현).
+   * 그래서 이제 «누가 먼저 부르나»가 아니라 **«값이 정한다»**를 검사한다 —
+   *   · 규칙은 `ttsSessionId.ts` 한 파일에만 있다(다른 곳에서 세션 키를 쓰면 실패)
+   *   · 정리 목록에 다시 들어가면 실패(그게 이번 결함의 직접 원인이다)
+   * 동작 자체는 `ttsSessionId.test.ts`가 실행으로 잠근다.
    */
-  const src = read("./q1VoicePrefetch.ts");
-  // setItem은 ensureTtsSessionId 안에 **딱 한 번**만 있어야 한다.
-  const writes = src.match(/sessionStorage\.setItem\(TTS_SESSION_ID_KEY/g) ?? [];
-  assert.equal(writes.length, 1, "네임스페이스를 쓰는 곳이 둘 이상이다 — 나중 것이 앞 선굽기를 고아로 만든다");
-  const ensure = src.slice(src.indexOf("export function ensureTtsSessionId"));
-  assert.ok(
-    ensure.indexOf("getItem(TTS_SESSION_ID_KEY)") < ensure.indexOf("setItem(TTS_SESSION_ID_KEY"),
-    "기존 값을 먼저 읽지 않는다 — 두 번째 호출이 새 네임스페이스를 만들어 덮어쓴다",
-  );
+  const ns = read("./ttsSessionId.ts");
+  assert.equal((ns.match(/sessionStorage\.setItem\(TTS_SESSION_ID_KEY/g) ?? []).length, 1,
+    "네임스페이스를 쓰는 곳이 둘 이상이다 — 나중 것이 앞 선굽기를 고아로 만든다");
+  assert.match(ns, /crypto\.randomUUID\(\)/, "이름에서 유도하면 membership oracle이 되살아난다");
+
+  const pre = read("./q1VoicePrefetch.ts");
+  assert.ok(!/sessionStorage\.(set|remove)Item\(TTS_SESSION_ID_KEY/.test(pre),
+    "선굽기가 네임스페이스를 직접 쓴다 — 규칙이 두 곳으로 갈렸다");
+
+  const clear = read("./newStorySession.ts");
+  const keys = clear.slice(clear.indexOf("PER_STORY_SESSION_KEYS"), clear.indexOf("] as const"));
+  assert.ok(!/"ttsSessionId"/.test(keys),
+    "정리 목록에 ttsSessionId가 다시 들어갔다 — 스텝1에서 구운 접두부가 고아가 되고 Q1이 무음이 된다");
+
   // 연타 가드는 여전히 각 선굽기의 첫 관문이어야 한다(story-questions 다발 발사 방지).
   for (const [fn, guard] of [["prefetchQ1Voice", "prefetchInFlight"], ["prefetchQ1GreetingVoice", "greetingPrefetchInFlight"]] as const) {
-    const body = src.slice(src.indexOf(`export function ${fn}`));
+    const body = pre.slice(pre.indexOf(`export function ${fn}`));
     const guardAt = body.indexOf(`if (${guard}) return;`);
     const fetchAt = body.indexOf("fetch(");
     assert.ok(guardAt > 0 && fetchAt > 0, `${fn}: 가드와 fetch가 모두 있어야 한다`);

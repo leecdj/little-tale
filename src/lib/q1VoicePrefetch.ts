@@ -3,6 +3,7 @@ import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { isChatTurnTtsEnabled } from "@/lib/chatTurnFlag";
 import { requestTurnAudio } from "@/lib/turnAudioCache";
+import { ensureTtsSessionId as ensureNs } from "@/lib/ttsSessionId";
 
 /**
  * q1VoicePrefetch — "이야기 시작" 클릭 순간 Q1 턴의 버블 오디오를 미리 데운다.
@@ -21,7 +22,8 @@ import { requestTurnAudio } from "@/lib/turnAudioCache";
  * 실패는 전부 조용히 무시 — 프리페치는 보너스, 본 흐름은 스스로 합성한다.
  */
 /** 프리페치와 StoryStudio가 **같은 TTS 캐시 네임스페이스**를 쓰도록 넘기는 세션 키. */
-export const TTS_SESSION_ID_KEY = "ttsSessionId";
+// 네임스페이스 규칙은 `ttsSessionId.ts` 한 곳이다 — 순서 의존을 없앤 이유는 그 파일 주석 참조.
+export { TTS_SESSION_ID_KEY, ensureTtsSessionId } from "@/lib/ttsSessionId";
 
 /**
  * [감사 PRD-P0-001] 진행 중 배치가 있으면 새 배치를 시작하지 않는다.
@@ -39,25 +41,6 @@ let prefetchInFlight = false;
 /** 인사 접두부 선굽기가 도는 중인가 — 연타·재진입 가드(위와 별개 축이라 따로 센다). */
 let greetingPrefetchInFlight = false;
 
-/**
- * 세션 TTS 네임스페이스를 **한 번만** 만들고 이후엔 재사용한다.
- *
- * 🔴 새로 만들면 안 되는 이유: 인사 접두부는 아이가 **이름을 입력한 직후**에 굽고, 나머지는
- *    «이야기 시작»에서 굽는다. 두 시점이 서로 다른 버킷을 만들면 먼저 구운 접두부를
- *    재생이 못 찾아 **Q1이 다시 콜드**가 된다 — ADR-0041에서 실제로 터진 결함 클래스
- *    («세션 도중에 값이 바뀌는 네임스페이스»)를 여기서 반복하지 않는다.
- */
-export function ensureTtsSessionId(): string {
-  try {
-    const existing = sessionStorage.getItem(TTS_SESSION_ID_KEY);
-    if (existing) return existing;
-  } catch { /* 프라이빗 모드 — 아래로 */ }
-  const id = `q1pre-${crypto.randomUUID()}`;
-  try {
-    sessionStorage.setItem(TTS_SESSION_ID_KEY, id);
-  } catch { /* 캐시 워밍만 못 받고 동작은 정상(각자 합성) */ }
-  return id;
-}
 
 /**
  * [Q1 무음] 아이가 **이름 두 개를 입력한 직후** Q1 인사의 «접두부»만 미리 굽는다.
@@ -82,7 +65,8 @@ export function prefetchQ1GreetingVoice(args: { character: Character | null }): 
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return;
 
-  const bucketId = ensureTtsSessionId();
+  // 🔴 이름 쌍을 넘긴다 — 여기가 «새 이야기가 시작되는 자리»라 쌍이 바뀌면 네임스페이스도 갈려야 한다.
+  const bucketId = ensureNs({ childName: character.authorName, heroName: character.name });
   greetingPrefetchInFlight = true;
   void (async () => {
     try {
@@ -146,7 +130,8 @@ export function prefetchQ1Voice(args: {
   // 이유: 이름이 든 문장은 이제 `{storyId}/q-{hash}.mp3`로 스코프되므로, 프리페치가 쓴 경로와
   // 실 재생이 조회하는 경로가 다르면 **캐시 워밍이 통째로 무효**가 된다(합성 2배 + 즉시재생 소실 +
   // 회수 불가능한 고아 오디오). 예전엔 질문 키가 전역 q9/라 두 값이 달라도 우연히 수렴했다.
-  const bucketId = ensureTtsSessionId();
+  // 인자 없이 부른다 = «있는 값 그대로». 스텝1이 구운 접두부의 네임스페이스를 이어받는 자리다.
+  const bucketId = ensureNs();
 
   prefetchInFlight = true;
   void (async () => {
