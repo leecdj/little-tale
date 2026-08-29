@@ -10,7 +10,7 @@ import {
   qFragOf,
   resultOf,
   greetingFor,
-  greetingChatPartsFor,
+  greetingChatFor,
   poolFor,
   explorePairFor,
   crisisIntroFor,
@@ -102,16 +102,12 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   const ep = episodeFor(theme, seed);            // [스토리 우선] 시드 = 한 편의 이야기
   const bi = epGoalIdx(theme, seed, state.goalId); // 에피소드 A/B 분기
   /**
-   * [Q1 무음] Q1 인사는 **버블 둘**로 나뉜다 — 접두부(이름 종속·테마 무관) / 장소(테마 종속·이름 무관).
-   * 가른 이유와 불변식은 `GREETING_CHAT_PREFIX` 주석. 그래서 **Q1만 버블이 4개**이고,
-   * 간결 계약 가드도 Q1을 Q10과 같은 예외로 둔다(companionAuthoredRun.test.ts).
-   * 저작이 접두부 형태를 벗어나면 통짜 1개로 떨어져 종전과 같아진다(버블이 사라지지 않는다).
+   * [ADR-0048] Q1 인사는 **버블 하나**다. 화자가 밀리로 고정되며 인사에서 토큰이 사라져
+   * 통짜 한 문장이 그대로 전역 씨딩되므로, ADR-0046의 «접두부 | 장소» 분할을 은퇴시켰다.
+   * 그래서 Q1은 `[인사 · 초대 · 질문]` 3버블이고 **간결 계약의 Q1 예외가 없다**.
+   * 되살릴 일이 생기면(= 인사에 다시 변수를 넣으면) ADR-0046을 먼저 읽을 것 — 변수 하나로 Q1 무음이 재발한다.
    */
-  const say: string[] = (() => {
-    if (q !== 1) return [resultBubble(state)];
-    const parts = greetingChatPartsFor(theme, seed);
-    return parts.length ? parts : [greetingFor(theme, seed)];
-  })();
+  const say: string[] = [q !== 1 ? resultBubble(state) : (greetingChatFor(theme, seed) ?? greetingFor(theme, seed))];
   let questionBubble = "";
   let pair: [RenderedChoice, RenderedChoice];
 

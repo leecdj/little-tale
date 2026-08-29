@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-29
 topic: voice
 supersedes:
-superseded-by:
+superseded-by: 0048
 ---
 
 # ADR-0046: Q1 인사를 «접두부 | 장소»로 갈라, 이름 든 조각만 이름 입력 직후에 굽는다

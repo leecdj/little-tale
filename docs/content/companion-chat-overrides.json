@@ -173,19 +173,19 @@
   },
   {
     "key": "adventure.greetingsChat[0]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 숲속 산책길이야."
+    "value": "안녕! 나는 밀리야. 여긴 숲속 산책길이야."
   },
   {
     "key": "adventure.greetingsChat[1]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 시냇가야."
+    "value": "안녕! 나는 밀리야. 여긴 시냇가야."
   },
   {
     "key": "adventure.greetingsChat[2]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 초록 언덕이야."
+    "value": "안녕! 나는 밀리야. 여긴 초록 언덕이야."
   },
   {
     "key": "adventure.greetingsChat[3]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 깜깜 동굴 앞이야."
+    "value": "안녕! 나는 밀리야. 여긴 깜깜 동굴 앞이야."
   },
   {
     "key": "adventure.inviteChat",
@@ -373,19 +373,19 @@
   },
   {
     "key": "family.greetingsChat[0]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리 집 거실이야."
+    "value": "안녕! 나는 밀리야. 여긴 우리 집 거실이야."
   },
   {
     "key": "family.greetingsChat[1]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리 집 부엌이야."
+    "value": "안녕! 나는 밀리야. 여긴 우리 집 부엌이야."
   },
   {
     "key": "family.greetingsChat[2]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리 집 마당이야. 바람이 살랑살랑 불고 있어."
+    "value": "안녕! 나는 밀리야. 여긴 우리 집 마당이야. 바람이 살랑살랑 불고 있어."
   },
   {
     "key": "family.greetingsChat[3]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 포근한 침대 방이야."
+    "value": "안녕! 나는 밀리야. 여긴 포근한 침대 방이야."
   },
   {
     "key": "family.inviteChat",
@@ -581,19 +581,19 @@
   },
   {
     "key": "friendship.greetingsChat[0]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 놀이터야."
+    "value": "안녕! 나는 밀리야. 여긴 놀이터야."
   },
   {
     "key": "friendship.greetingsChat[1]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리만의 나무 아지트야."
+    "value": "안녕! 나는 밀리야. 여긴 우리만의 나무 아지트야."
   },
   {
     "key": "friendship.greetingsChat[2]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 잔디 운동장이야. 바람이 살랑살랑 불고 있어."
+    "value": "안녕! 나는 밀리야. 여긴 잔디 운동장이야. 바람이 살랑살랑 불고 있어."
   },
   {
     "key": "friendship.greetingsChat[3]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여기 소풍 언덕에서 바람이 솔솔 불고 있어."
+    "value": "안녕! 나는 밀리야. 여기 소풍 언덕에서 바람이 솔솔 불고 있어."
   },
   {
     "key": "friendship.inviteChat",
@@ -797,19 +797,19 @@
   },
   {
     "key": "growth.greetingsChat[0]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 조용한 도서관이야."
+    "value": "안녕! 나는 밀리야. 여긴 조용한 도서관이야."
   },
   {
     "key": "growth.greetingsChat[1]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 작은 무대야."
+    "value": "안녕! 나는 밀리야. 여긴 작은 무대야."
   },
   {
     "key": "growth.greetingsChat[2]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 햇살 가득한 미술 교실이야."
+    "value": "안녕! 나는 밀리야. 여긴 햇살 가득한 미술 교실이야."
   },
   {
     "key": "growth.greetingsChat[3]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 바람이 솔솔 부는 자전거 동산이야."
+    "value": "안녕! 나는 밀리야. 여긴 바람이 솔솔 부는 자전거 동산이야."
   },
   {
     "key": "growth.inviteChat",
@@ -981,19 +981,19 @@
   },
   {
     "key": "magic.greetingsChat[0]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여기 마법 숲에 온 걸 환영해!"
+    "value": "안녕! 나는 밀리야. 여기 마법 숲에 온 걸 환영해!"
   },
   {
     "key": "magic.greetingsChat[1]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 마법사 탑이야. 하늘 끝까지 닿을 것 같은 탑이지!"
+    "value": "안녕! 나는 밀리야. 여긴 마법사 탑이야. 하늘 끝까지 닿을 것 같은 탑이지!"
   },
   {
     "key": "magic.greetingsChat[2]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 물방울이 반짝이는 연못이야."
+    "value": "안녕! 나는 밀리야. 여긴 물방울이 반짝이는 연못이야."
   },
   {
     "key": "magic.greetingsChat[3]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 하늘 사탕성이야. 구름이 솜사탕처럼 푹신해!"
+    "value": "안녕! 나는 밀리야. 여긴 하늘 사탕성이야. 구름이 솜사탕처럼 푹신해!"
   },
   {
     "key": "magic.inviteChat",
@@ -1117,19 +1117,19 @@
   },
   {
     "key": "nature.greetingsChat[0]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여기 시냇물이 졸졸 흐르고 있어."
+    "value": "안녕! 나는 밀리야. 여기 시냇물이 졸졸 흐르고 있어."
   },
   {
     "key": "nature.greetingsChat[1]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여기 알록달록 꽃들이 가득한 꽃밭이야."
+    "value": "안녕! 나는 밀리야. 여기 알록달록 꽃들이 가득한 꽃밭이야."
   },
   {
     "key": "nature.greetingsChat[2]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 아주아주 큰 나무 아래야."
+    "value": "안녕! 나는 밀리야. 여긴 아주아주 큰 나무 아래야."
   },
   {
     "key": "nature.greetingsChat[3]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 단풍 언덕이야. 나무들이 빨갛고 노랗게 물들었어."
+    "value": "안녕! 나는 밀리야. 여긴 단풍 언덕이야. 나무들이 빨갛고 노랗게 물들었어."
   },
   {
     "key": "nature.inviteChat",
