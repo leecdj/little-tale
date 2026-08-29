@@ -32,7 +32,7 @@
   **폐기된 후보** (재론 금지 — 근거 = north-star 감사 §A-2): ~~A. 완주~~ / ~~B. 공동 저작~~ / ~~C. 재창작~~. A를 폐기한 이유는 틀려서가 아니라 **판정력이 없어서**다 — 모든 기능이 "완주에 기여한다"고 주장 가능해 아무것도 못 거른다. 완주는 North Star가 아니라 **NSM의 재료**다.
   **런칭 후 재검토 1건**: A′ "동화를 읽는 아이에서, **자기 동화를 가진** 아이로." — "가진"을 넣으면 결제·책장·공유가 NEUTRAL에서 CORE로 올라온다. 재구매·책장 전략을 세울 때 다시 본다.
 - **North Star Metric**: 🟡 **AI 초안 — 확정 필요.** (North Star 문장은 확정됐으나 지표는 아직이다.)
-  - **NSM = 주간 "완성·소유된 책" 수** — 정의: `payment_confirmed` **AND** 본문 20페이지 생성 완료. 결제만으로 세지 않는 이유 = 돈은 받았는데 책이 안 나온 건은 North Star상 실패다.
+  - **NSM = 주간 "완성·소유된 책" 수** — 정의: `payment_confirmed` **AND** 본문 전량(`STORYBOOK_PAGE_COUNT`) 생성 완료. 결제만으로 세지 않는 이유 = 돈은 받았는데 책이 안 나온 건은 North Star상 실패다.
   - ⚠️ **이 NSM은 North Star의 "만드는"을 못 센다** (north-star 감사 `NS-P0-002`). 완주와 결제만 세므로 **어른이 아이 없이 클릭해도 똑같이 오른다.** 아래 가드레일 ①이 선택이 아니라 필수인 이유다.
   - **가드레일 지표(Goodhart 방지, `CLAUDE.md` 계약 vs 프록시 규율)** — 짝으로 둘 것:
     ① **아이 고유 입력 반영 수 / 책** (챗 10턴 중 실제로 책 본문을 바꾼 선택 수). 구현 힌트 = `deriveGameStateV2`가 이미 배경·목표·동료·해결방법 4축을 뽑으므로 **폴백을 안 탄 개수**(0~4)를 세면 된다. PII 0. ⚠️ 별건으로 만들지 말고 `ANL-P0-001`(코호트) 실행 시 같은 배관에 얹는다.
@@ -68,7 +68,7 @@
 
 1. `/` — HomePage (랜딩: 히어로 → 만드는 과정 → 차별점 4 → 샘플 → FAQ 9 → CTA)
 2. `/story-studio/:id?` — StoryStudio (캐릭터 선택/생성 → 챗 Q1~Q10 → 중간 미니게임 → **Q4 답변 직후 티저 오퍼**)
-3. `/story-studio/preview` · `/preview/:id` — PreviewStory (표지 + 무료 본문 `FREE_PREVIEW_PAGES`=4장, 나머지 텍스트는 백그라운드)
+3. `/story-studio/preview` · `/preview/:id` — PreviewStory (표지 + 무료 본문 `FREE_PREVIEW_PAGES`장, 나머지 텍스트는 백그라운드)
 4. 인라인 페이월 → Toss 결제 (`create-payment-order` → `confirm-payment` / `toss-webhook`)
 5. `/payment/success` · `/payment/fail`
 6. 전체 책 뷰어(플립북 + PDF) + 결제 후 3문항 만족도 서베이(`PostPaySurvey`)
@@ -91,10 +91,10 @@
   - **Story Palette / 팔레트** — 테마별 전량 저작된 대사·선택지·책 산문 원장. 실체 = `_shared/prompts/companionBookProse.ts`(213KB) + `companionBook.ts` + `companionPalette.ts`(5,087줄) + 워크북(`workbooks-v6/*.xlsx`)로 왕복 편집. ⚠️ **`storybook/` 하위가 아니라 `prompts/` 직하다** — 경로 오기로 grep 0건이 "없음"으로 오독된 이력(`NS-P2-001`).
   - **choice card** — 챗 선택지 버튼의 그림 카드. `/assets/choice-cards/{option.id}.webp`. 문구와 그림이 **한 쌍**이라 카피 수정 시 그림도 재생성해야 한다.
   - **티저(teaser)** — Q4 직후 보여주는 미리보기 1장면. ADR-0023으로 **결정론 생성**(텍스트 LLM 0콜).
-  - **Outline20 / STORYBOOK_PAGE_COUNT** — 완성 책 본문 20페이지. 질문 수와 별개.
+  - **Outline20 / STORYBOOK_PAGE_COUNT** — 완성 책 본문 장수. **이름의 «20»은 옛 규격 잔재**이고 실제 값은 `src/lib/storyConstants.ts`가 진실이다(2026-08-04 15장 전환, 10장 전환은 ADR-0047 진행 중). 질문 수와 별개.
   - **StoryBible / visualAnchor** — Vision으로 뽑은 캐릭터 외형 락. 전 페이지 이미지 프롬프트에 주입(`characterLock.ts` → `image.ts`).
   - **helpee / cast** — 페이지에 등장하는 조연. Q8부터 초상 선생성(`PORTRAIT_PREFETCH_AFTER_QUESTION`).
-  - **Model C** — Freemium 구조: 질문 전부 무료 → 티저 → 표지+4페이지 무료 → 인라인 결제 → 전체 책.
+  - **Model C** — Freemium 구조: 질문 전부 무료 → 티저 → 표지+`FREE_PREVIEW_PAGES`페이지 무료 → 인라인 결제 → 전체 책.
   - **Fly On** — 이 리포에서 해당 용어 확인 안 됨 (템플릿 예시로 추정).
 - **AI가 생성하는 것**:
   - 텍스트 **OpenAI `gpt-4o`** — `story-questions`, `story-hints`, `generate-story-pages`, `generate-preview-pages`, `chat-summary-titles`, `_shared/pipeline/storyAnalyzer.ts`, `health-check`. ⚠️ prompt caching 활성이라 모델 변경 금지(절대룰 #2).
@@ -135,7 +135,7 @@
 
 ## 6. 비즈니스
 
-- **현재 가격 정책**: 디지털 책 **1권 9,900원 단건**(`DIGITAL_STORY_PRICE_KRW = 9900`, `DIGITAL_STORY_PRODUCT.price = 9900`). 무료 범위 = 질문 10개 전부 + 티저 + 표지 + 본문 4페이지(`FREE_PREVIEW_PAGES = 4`). 구독 없음. 실물책 가격 코드 없음(v2, `ENABLE_PHYSICAL_GOODS=false`).
+- **현재 가격 정책**: 디지털 책 **1권 9,900원 단건**(`DIGITAL_STORY_PRICE_KRW = 9900`, `DIGITAL_STORY_PRODUCT.price = 9900`). 무료 범위 = 질문 10개 전부 + 티저 + 표지 + 본문 `FREE_PREVIEW_PAGES`페이지(값은 `storyConstants.ts`가 진실 — 2026-08-04에 4→3으로 내렸다). 구독 없음. 실물책 가격 코드 없음(v2, `ENABLE_PHYSICAL_GOODS=false`).
   - **런칭프로모 6,900원은 폐기됐다**(2026-07-31 편집장 — `docs/PRODUCT.md` 가격 항. 재론 금지). 사유 = 6,900원이면 손익분기 전환율이 **6.97%**로 오른다(9,900원은 4.66%). 코드 배선은 처음부터 0건이라 폐기가 문서 정리로 끝났다.
   - 리퍼럴 무료 1권은 계획으로 유지되나 **코드에 배선 0건** — 미구현. ⚠️ 추천 성사 쌍의 실효가 4,950원 = 실질 할인.
   - **손익분기 전환율**: 원가 실사(2026-07-30) 역산 = **4.66%** (`410 / (0.97×가격 − 812)`). `docs/PRODUCT.md`의 3.2%는 2026-07-11 값으로 실사보다 앞선다 — **두 수가 어긋나며 확정은 `/audit:ai-cost`**. 가격별: 9,900→4.66% · 14,900→3.01% · 19,900→2.22%.

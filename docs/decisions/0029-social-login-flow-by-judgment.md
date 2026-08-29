@@ -64,7 +64,7 @@ https://littletale.co.kr/?error=server_error&error_code=identity_already_exists
 1. **`redirectTo`는 항상 지정한다.** 안 주면 GoTrue가 Site URL(랜딩)로 되돌린다.
 2. **복귀 실패는 앱 루트가 잡는다**(`useOAuthReturn`). 착지점이 로그인 화면이라는 보장이 없으므로
    `usePendingTermsConsent`와 같은 자리여야 한다.
-3. **결제 화면(`PreviewStory`)은 `link` 고정을 유지한다.** 거기 온 사람은 정의상 20페이지를
+3. **결제 화면(`PreviewStory`)은 `link` 고정을 유지한다.** 거기 온 사람은 정의상 책 한 권을
    만드는 중이라 세션 교체가 곧 소실이다. 대신 왕복 표식을 남겨 실패해도 결제 화면으로 돌아온다.
 
 `signin`이 선택될 때는 이메일 로그인에 이미 걸려 있는 `anonymousLossWarning`을 **그대로 재사용**
