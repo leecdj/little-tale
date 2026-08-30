@@ -163,6 +163,14 @@ export function checkProse(input: {
   if (lostSlots.length) {
     out.push({ level: "BLOCK", gate: "선택 슬롯", detail: `${lostSlots.join(", ")} 없음 — 아이 선택이 책에 반영되지 않는다` });
   }
+  // 🔴 `%PLAY_ACT%`는 위 BLOCK에서 빠져 있다(«한 쪽에만 오는 슬롯»이라). 그래서 **아이가 Q1에서 고른
+  //    놀이가 통째로 사라져도 차단 0으로 통과**한다 — 실제로 growth s0A·s0B 두 권이 그 상태로
+  //    48권 안에 있었다(2026-08-30 슬롯 렌즈가 잡았다. 게이트는 한 번도 말한 적이 없다).
+  //    빼는 것이 의도라면 `DROP_SLOT`에 등록되어야 하고, 그건 조립부가 아는 사실이라 여기선 못 본다 —
+  //    그래서 차단이 아니라 **경고**다. 「없음」이 보이면 의도인지 사고인지 사람이 판정한다.
+  if (!full.includes("%PLAY_ACT%")) {
+    out.push({ level: "WARN", gate: "놀이 슬롯", detail: "%PLAY_ACT% 없음 — 아이가 고른 놀이가 책에 안 나온다(의도면 DROP_SLOT 등록 확인)" });
+  }
   const strayToken = full.match(/%[A-Z0-9_가-힣]+%/g)?.filter((t) => !ALLOWED_TOKENS.includes(t as never));
   if (strayToken?.length) {
     out.push({ level: "BLOCK", gate: "미허용 토큰", detail: `${[...new Set(strayToken)].join(", ")} — 원시 문자열이 책에 샌다` });
@@ -473,8 +481,10 @@ export function checkCorpus(
    * 회수 쪽 번호. **기본값이 진실**(그 장수의 앵커) — 인자는 «회수가 없는 장수»의 분기를
    * 상수를 뒤집지 않고도 테스트가 밟게 하려고 열어 둔 자리다. 프로덕션은 안 넘긴다.
    */
-  opts?: { circleBack?: number | null },
+  opts?: { circleBack?: number | null; pageCount?: number },
 ): Finding[] {
+  // 전환기에는 «저작 중인 장수»가 라이브 계약과 다르다 — 명시가 없으면 라이브 계약이다.
+  const expected = opts?.pageCount ?? STORYBOOK_PAGE_COUNT;
   const books = rawBooks.map((b) => ({ ...b, pages: b.pages.map(normalizeQuotes) }));
   const out: Finding[] = [];
 
@@ -483,10 +493,10 @@ export function checkCorpus(
   // `undefined`라 `if (!first) continue`로 조용히 빠졌다 — 10장 후보 48권을 통째로 넣어도
   // «중복 0건»이 뜬다. 그건 «안 겹친다»가 아니라 «한 권도 안 봤다»다. 이제 명시 실패로 낸다.
   const sized = books.filter((b) => {
-    if (b.pages.length === STORYBOOK_PAGE_COUNT) return true;
+    if (b.pages.length === expected) return true;
     out.push({
       level: "BLOCK", gate: "장수",
-      detail: `${b.label} — ${b.pages.length}장(계약 ${STORYBOOK_PAGE_COUNT}장). 쪽 번호로 집는 대조에서 이 권은 빠진다`,
+      detail: `${b.label} — ${b.pages.length}장(계약 ${expected}장). 쪽 번호로 집는 대조에서 이 권은 빠진다`,
     });
     return false;
   });
@@ -497,12 +507,12 @@ export function checkCorpus(
   //    **한 권도 안 보고 조용히 통과**한다. 대상이 없다는 사실은 말하게 한다.
   const circleBack = opts && Object.prototype.hasOwnProperty.call(opts, "circleBack")
     ? (opts.circleBack ?? null)
-    : anchorsFor().circleBack;
+    : anchorsFor(expected).circleBack;
   if (circleBack === null) {
     out.push({
       level: "WARN",
       gate: "회수 쪽 첫 줄 중복",
-      detail: `${STORYBOOK_PAGE_COUNT}장 골격엔 회수 쪽이 없다 — 이 게이트는 대상이 없어 건너뛴다(무음 통과 아님)`,
+      detail: `${expected}장 골격엔 회수 쪽이 없다 — 이 게이트는 대상이 없어 건너뛴다(무음 통과 아님)`,
     });
   } else {
     const byOpener = new Map<string, string[]>();
@@ -528,7 +538,7 @@ export function checkCorpus(
   // 같은 테마 안(특히 같은 시드 A/B)의 공유는 저작 재량으로 남긴다.
   const byFarewell = new Map<string, Set<string>>();
   for (const b of sized) {
-    const first = (b.pages[STORYBOOK_PAGE_COUNT - 1] ?? "").split("\n")[0]?.trim();
+    const first = (b.pages[expected - 1] ?? "").split("\n")[0]?.trim();
     if (!first) continue;
     const theme = b.label.split(/[\s.]/)[0];
     byFarewell.set(first, (byFarewell.get(first) ?? new Set()).add(theme));
@@ -536,7 +546,7 @@ export function checkCorpus(
   for (const [opener, themes] of byFarewell) {
     if (themes.size > 1) {
       out.push({
-        level: "BLOCK", gate: `${STORYBOOK_PAGE_COUNT}장 첫 줄 테마 간 중복`,
+        level: "BLOCK", gate: `${expected}장 첫 줄 테마 간 중복`,
         detail: `"${opener}" — ${[...themes].join(", ")}`,
       });
     }
@@ -591,12 +601,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // 후보 디렉터리 전권을 읽어 **책 사이** 결함을 본다.
     const { readFileSync } = await import("node:fs");
     const { BOOK_PROSE_DIR, listProseFiles, proseKeyOf } = await import("./bookProseFiles.ts");
-    const dir = argv[1] ?? BOOK_PROSE_DIR;
-    const books = listProseFiles(dir).map((f) => {
+    // `--pages N` = **저작 중인 장수**. 없으면 라이브 계약 — 전환기에는 이 인자가 없으면
+    // 10쪽 후보를 «한 권도 안 보고» 초록이 난다(`--file`과 같은 함정, ADR-0047).
+    const pi = argv.indexOf("--pages");
+    const pageCount = pi > 0 ? Number(argv[pi + 1]) : undefined;
+    const dir = argv[1] && !argv[1].startsWith("--") ? argv[1] : BOOK_PROSE_DIR;
+    if (pageCount) console.log(`ℹ 저작 중인 규격 ${pageCount}장으로 대조한다 (라이브 계약은 ${STORYBOOK_PAGE_COUNT}장)`);
+    const books = listProseFiles(dir, pageCount).map((f) => {
       const d = JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as { label?: string; pages: string[] };
-      return { label: d.label ?? proseKeyOf(f), pages: d.pages };
+      return { label: d.label ?? proseKeyOf(f, pageCount), pages: d.pages };
     });
-    ok = report(`전권 대조 (${books.length}권)`, checkCorpus(books));
+    ok = report(`전권 대조 (${books.length}권)`, checkCorpus(books, pageCount ? { pageCount } : undefined));
   } else if (argv[0] === "--all") {
     const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
     for (const t of THEMES) for (let s = 0; s < 4; s++) for (const b of [0, 1]) {

@@ -31,12 +31,19 @@ export const proseFileReFor = (theme: string) =>
   new RegExp(String.raw`^${theme}-s[0-3][AB]-${BOOK_PAGE_COUNT}p\.json$`);
 
 /** `family-s0A` → `family-s0A` + 접미사 */
-export const proseFileName = (key: string) => `${key}${PROSE_SUFFIX}`;
+/**
+ * 후보 파일 이름. `count`를 주면 **그 장수의 이름**을 만든다.
+ *
+ * 🔴 전환기에는 기본값이 답이 아니다(2026-08-30). Phase 3는 **10쪽 후보를 저작하는데**
+ *    라이브 계약은 아직 15쪽이라, 기본값을 쓰면 `-15p.json`이 나와 옛 파일을 덮어쓴다.
+ *    저작 도구는 `proseFileName(key, 10)`처럼 **저작 중인 장수를 명시**한다.
+ */
+export const proseFileName = (key: string, count: number = BOOK_PAGE_COUNT) => `${key}-${count}p.json`;
 
 /** `family-s0A<접미사>` → `family-s0A` */
-export const proseKeyOf = (file: string) => file.replace(PROSE_SUFFIX, "");
+export const proseKeyOf = (file: string, count: number = BOOK_PAGE_COUNT) => file.replace(`-${count}p.json`, "");
 
-export const isProseFile = (file: string) => file.endsWith(PROSE_SUFFIX);
+export const isProseFile = (file: string, count: number = BOOK_PAGE_COUNT) => file.endsWith(`-${count}p.json`);
 
 /**
  * 그 후보 파일이 **스스로 밝히는** 장수. `family-s0A-10p.json` → 10.
@@ -64,21 +71,25 @@ const pageCountInName = (file: string) => Number(file.match(/-(\d+)p\.json$/)?.[
  *    그건 통과가 아니라 안 본 것이다. 그래서 **다른 장수 접미사의 후보가 남아 있는데 현행
  *    규격이 0건이면 던진다.** 한 테마를 여러 PR로 쪼개도(일부만 개명) 여기서 잡힌다.
  */
-export function listProseFiles(dir: string = BOOK_PROSE_DIR): string[] {
+export function listProseFiles(dir: string = BOOK_PROSE_DIR, count: number = BOOK_PAGE_COUNT): string[] {
+  const suffix = `-${count}p.json`;
   const all = readdirSync(dir).filter((f) => f.endsWith(".json"));
-  const current = all.filter(isProseFile).sort();
-  const stale = all.filter((f) => !isProseFile(f) && pageCountInName(f) > 0);
-  if (current.length === 0 && stale.length > 0) {
+  const current = all.filter((f) => f.endsWith(suffix)).sort();
+  const stale = all.filter((f) => !f.endsWith(suffix) && pageCountInName(f) > 0);
+  // 🔴 «저작 중인 장수»를 명시로 넘긴 호출(Phase 3)은 다른 장수 후보가 남아 있는 것이 **정상**이다
+  //    — 두 벌 병존이 그 모양이다. 이 경고·throw는 «라이브 계약»으로 도는 호출에만 뜬다.
+  const transitional = count !== BOOK_PAGE_COUNT;
+  if (current.length === 0 && stale.length > 0 && !transitional) {
     throw new Error(
-      `${dir}: 현행 규격(${PROSE_SUFFIX}) 후보가 0건인데 다른 장수 후보가 ${stale.length}건 있다 ` +
-      `(예: ${stale.slice(0, 3).join(", ")}). 장수 상수를 ${BOOK_PAGE_COUNT}로 바꿨으면 후보 파일 이름도 ` +
+      `${dir}: 현행 규격(${suffix}) 후보가 0건인데 다른 장수 후보가 ${stale.length}건 있다 ` +
+      `(예: ${stale.slice(0, 3).join(", ")}). 장수 상수를 ${count}로 바꿨으면 후보 파일 이름도 ` +
       `함께 옮겨라 — 이대로면 전 검사가 «대상 0권»으로 조용히 초록이 된다(ADR-0047).`,
     );
   }
-  if (stale.length > 0) {
+  if (stale.length > 0 && !transitional) {
     console.warn(
       `⚠️  ${dir}: 규격 밖 장수 후보 ${stale.length}건이 남아 있다 (${stale.slice(0, 3).join(", ")}) — ` +
-      `현행 ${PROSE_SUFFIX} ${current.length}건만 검사한다. 전환 중이면 나머지도 옮겨라.`,
+      `현행 ${suffix} ${current.length}건만 검사한다. 전환 중이면 나머지도 옮겨라.`,
     );
   }
   return current;
