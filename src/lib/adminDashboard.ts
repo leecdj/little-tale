@@ -350,6 +350,10 @@ export const STAGE_LABEL: Record<string, string> = {
   err_payment: '결제 실패',
   err_image: '그림 실패',
   err_book: '책 생성 실패',
+  // [2026-08-13에 경보 등급이 됐는데 라벨이 없었다 — 아래 [양쪽] 가드가 2026-08-30에 잡았다]
+  //   조치가 둘로 갈리는 단계라 라벨에 그 갈림을 넣는다: 진짜 부적절한 입력이었나,
+  //   아니면 필터가 정상 위기 비트(어두운 동굴·늑대)를 헛짚었나.
+  err_safety_blocked: '안전 차단 — 입력이 부적절했나 필터가 헛짚었나 확인',
   budget_img_70: '그림 예산 70%',
   budget_img_90: '그림 예산 90%',
   budget_img_100: '그림 예산 100%',
@@ -367,6 +371,17 @@ export const STAGE_LABEL: Record<string, string> = {
   crash_congestion: '혼잡 — 한도 도달',
   crash_server: '서버 5xx(우리 잘못)',
   crash_unknown: '정체 불명 — 조사 필요',
+  /**
+   * [2026-08-30] 이름은 성공(`img_ok_*`)인데 이 화면에 뜨는 뜻은 **「Gemini 두 모델이 다
+   * 실패했다」**이다. 그래서 위 `crash_*`와 같은 규칙으로 «조치»가 읽히게 쓴다 —
+   * 「교차 제공자 폴백 사용」이라고 쓰면 비개발자에게는 아무 지시도 아니다.
+   *
+   * ⚠️ 여기 빠지면 `stageLabel`이 원문을 흘려 화면에 `img_ok_xprov`가 그대로 뜬다.
+   *    Slack 문구(`_shared/alertPolicy.ts`의 `alertHeadline`)만 넣고 이쪽을 빠뜨렸던 것을
+   *    검수가 잡았다(2026-08-30) — 같은 목적의 레지스트리가 둘이라 생기는 사고다.
+   */
+  img_ok_xprov: '🔴 Gemini 그림 실패 — 잔액·키 확인',
+  img_ok_portrait_xp: '🔴 Gemini 초상 실패 — 잔액·키 확인',
 };
 
 export const stageLabel = (stage: string) => STAGE_LABEL[stage] ?? stage;
