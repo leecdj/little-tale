@@ -34,6 +34,7 @@ import { defaultReadAloud } from "@/lib/questionReadAloud";
 import { fallbackSpeechText, lastSpeechCandidate } from "@/lib/ttsFallbackGate";
 import { shouldOpenTitleDialog } from "@/lib/finaleTitleGate";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
+import { useReopenKey } from "@/hooks/useReopenKey";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
 import { unlockAudioOnGesture, isAudioUnlocked, armUnlockOnFirstGesture } from "@/lib/audioUnlock";
 import { ChatSoundNotice } from "@/components/ChatSoundNotice";
@@ -122,6 +123,12 @@ import { CheckoutSheet } from "@/components/CheckoutSheet";
 import { resolvePayGate } from "@/lib/payStepGate";
 import { CHAT_PAY_RETURN_KEY, serializeChatPayReturn } from "@/lib/chatPayReturn";
 import { canOpenChatCheckout } from "@/lib/chatCheckoutGate";
+import {
+  CHAT_CHECKOUT_SAVE_PENDING_TITLE_PENDING_EDITOR,
+  CHAT_CHECKOUT_SAVE_PENDING_DESC_PENDING_EDITOR,
+  CHAT_CHECKOUT_OPEN_FAILED_TITLE_PENDING_EDITOR,
+  CHAT_CHECKOUT_OPEN_FAILED_DESC_PENDING_EDITOR,
+} from "@/lib/paywallCopy";
 import { devPopup, DEV_POPUP_SAMPLE, type DevPopupKey } from "@/lib/devPopupPreview";
 import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
 import { m } from "motion/react";
@@ -613,6 +620,23 @@ const StoryStudio = () => {
   const [chatPaywallOpen, setChatPaywallOpen] = useState(false);
   /** 페이월 패널에서 부모가 결제로 넘어갔는가 — 시트(`CheckoutSheet`)의 open. */
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  /**
+   * [Fix round 2 — Important] `openChatCheckout`이 `saveProgressToDb()`를 기다리는 동안 —
+   * 참이면 `ChatPaywall`의 결제 버튼이 스피너로 바뀌고 눌리지 않는다. 이 state가 없던
+   * 동안엔(Fix round 1이 그 await를 추가했을 때) 그 대기가 화면에 전혀 안 보였다 — 느린
+   * 회선에서 버튼이 죽은 것처럼 보이고, 재탭은 `openingChatCheckoutRef` 가드가 조용히
+   * 삼켰다. 돈을 쓰기로 결정하는 그 순간의 무반응이 가장 비싼 실패 모양이다.
+   */
+  const [chatCheckoutPending, setChatCheckoutPending] = useState(false);
+  /**
+   * [Fix round 2 — "also fix"] `CheckoutSheet`를 재오픈 때만 강제 리마운트하는 key.
+   * `useLayoutEffect`(그 파일)가 명시적으로 나열한 셋(`adultVerified`·`payEmailError`·
+   * `requiresConsent`)은 이미 페인트 전에 리셋되지만, 나열되지 않은 `agreedTerms`·`isPaying`은
+   * 그 효과 밖이다 — 재오픈 시 남아 있으면 안 되는데 아무도 지우지 않는다. `key`는 나열이
+   * 아니라 **인스턴스 자체**를 새로 만들어 이 축을 한 줄로 덮는다(닫힘 전이는 건드리지
+   * 않는다 — `useReopenKey` 상단 주석).
+   */
+  const checkoutRemountKey = useReopenKey(checkoutOpen);
   /**
    * 🔴 페이월에 **막힌 그 질문**. 결제가 끝나면 이걸 `heldQuestionRef`로 올려
    * `flushHeldQuestion`이 같은 요청을 다시 쏜다 — 재개 경로를 새로 만들지 않는다.
@@ -2982,6 +3006,15 @@ const StoryStudio = () => {
    *    시트를 연다(`chatCheckoutGate.ts`). row 생성이 끝내 실패하면(프로필 미해석 등) 시트를
    *    열지 않고 페이월 화면을 그대로 유지한다 — 부모가 버튼을 다시 누를 수 있는, **복구 가능한
    *    상태**로 남긴다.
+   *
+   * 🔴 [Fix round 2 — Important] **그 await엔 화면이 없었다.** round 1이 `saveProgressToDb()`를
+   *    기다리게 만들었는데, `ChatPaywall`의 버튼엔 대기 상태가 없어 느린 회선에서 부모가 버튼을
+   *    눌러도 몇 초간 **아무 반응이 없었다** — 돈을 쓰기로 결정하는 바로 그 순간의 무반응이다.
+   *    재탭도 위 `openingChatCheckoutRef` 가드가 조용히 삼켰다(에러도, 안내도 없이). 그리고
+   *    `saveProgress`·`saveProgressToDb`가 (PostgREST 오류는 삼키지만) 클라이언트 예외로
+   *    throw하면 그 예외가 아무 데도 안 잡혀 버튼은 "고장난 것처럼" 죽은 채 남았다.
+   *    지금은 ① `chatCheckoutPending`으로 버튼을 스피너로 바꾸고 재탭 자체를 못 누르게
+   *    하며(`disabled`) ② 전체를 `catch`로 감싸 throw도 복구 가능한 토스트로 뜨게 한다.
    */
   const openChatCheckout = async () => {
     // 🔴 세션 해석 전에는 열지 않는다 — `resolvePayGate`가 `wait`을 주는 창이다.
@@ -2997,9 +3030,11 @@ const StoryStudio = () => {
     }
     // 더블탭 가드 — 아래 await 도중 다시 눌리면 row 생성 요청이 두 벌 나갈 수 있다
     // (`saveProgressToDb`의 `creatingDbRef` 가드가 있지만, 그 가드를 거치지 않고 이
-    // 함수가 두 번 겹쳐 도는 것 자체를 여기서 막는다).
+    // 함수가 두 번 겹쳐 도는 것 자체를 여기서 막는다). 버튼 자체가 `chatCheckoutPending`
+    // 으로 비활성화되므로 이 ref는 그 반영이 늦는 한 프레임을 막는 백스톱이다.
     if (openingChatCheckoutRef.current) return;
     openingChatCheckoutRef.current = true;
+    setChatCheckoutPending(true);
     try {
       // 떠나기 전에 이야기를 남긴다. 자동저장이 이미 돌았더라도 한 번 더 부른다 —
       // 마지막 답변 직후의 저장이 실패했을 수 있고, 그 손실이 여기서는 "결제했는데
@@ -3010,9 +3045,10 @@ const StoryStudio = () => {
       saveProgress();
       await saveProgressToDb();
       if (!canOpenChatCheckout(dbStoryIdRef.current)) {
+        // 🟡 편집장 확인 대기 — 문구 원본은 paywallCopy.ts(CHAT_CHECKOUT_SAVE_PENDING_*).
         toast({
-          title: "이야기를 저장하는 중이에요",
-          description: "잠시 후 결제 버튼을 다시 눌러주세요.",
+          title: CHAT_CHECKOUT_SAVE_PENDING_TITLE_PENDING_EDITOR,
+          description: CHAT_CHECKOUT_SAVE_PENDING_DESC_PENDING_EDITOR,
           variant: "destructive",
         });
         return; // 페이월 화면 유지 — chatPaywallOpen은 안 건드린다(복구 가능한 상태).
@@ -3032,8 +3068,20 @@ const StoryStudio = () => {
         console.warn("[chat-paywall] 복귀 표식 기록 실패 — 결제는 계속:", e);
       }
       setCheckoutOpen(true);
+    } catch (e) {
+      // 🔴 [Fix round 2] saveProgress·saveProgressToDb가 throw하면(클라 예외·페이로드 오류 —
+      //    PostgREST 오류 자체는 각 함수가 이미 삼킨다) 여기서 잡아 **말한다**. 안 잡으면
+      //    unhandled rejection으로 죽어 버튼이 이유 없이 고장난 것처럼 보인다.
+      console.error("[chat-paywall] 결제 화면 진입 실패:", e);
+      // 🟡 편집장 확인 대기 — 문구 원본은 paywallCopy.ts(CHAT_CHECKOUT_OPEN_FAILED_*).
+      toast({
+        title: CHAT_CHECKOUT_OPEN_FAILED_TITLE_PENDING_EDITOR,
+        description: CHAT_CHECKOUT_OPEN_FAILED_DESC_PENDING_EDITOR,
+        variant: "destructive",
+      });
     } finally {
       openingChatCheckoutRef.current = false;
+      setChatCheckoutPending(false);
     }
   };
 
@@ -3620,6 +3668,7 @@ const StoryStudio = () => {
                 <ChatPaywall
                   portraitUrl={resolveCharacterPortraitUrl(customCharacter, storyBible)}
                   onPay={openChatCheckout}
+                  pending={chatCheckoutPending}
                   onDismiss={() => {
                     // 계측(chat_paywall_dismissed)은 ChatPaywall이 이미 보낸다 — 여기서 또
                     // 보내면 같은 탭 하나가 두 번 세어진다.
@@ -3743,6 +3792,7 @@ const StoryStudio = () => {
           생략되지만, 그 순간은 이미 챗으로 복귀하는 더 큰 화면 전환이 겹치는 자리라 무해하다. */}
       {(chatPaywallOpen || checkoutOpen) && (
         <CheckoutSheet
+          key={checkoutRemountKey}
           open={checkoutOpen}
           onOpenChange={setCheckoutOpen}
           resolveStoryId={() => dbStoryIdRef.current}

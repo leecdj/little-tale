@@ -11,6 +11,7 @@
  * 이것이 유일한 시각 자산이다.
  */
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { ParentGate, type ParentGateProblem } from "./ParentGate";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { CHAT_PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
@@ -26,11 +27,20 @@ export const ChatPaywall = ({
   onPay,
   onDismiss,
   problem,
+  pending = false,
 }: {
   portraitUrl?: string;
   onPay: () => void;
   onDismiss: () => void;
   problem?: ParentGateProblem;
+  /**
+   * [Fix round 2] 결제 버튼을 누른 뒤 `openChatCheckout`이 DB 저장을 기다리는 동안(§Critical
+   * 수정 이후 이 await가 생겼다) — 참이면 버튼이 **눌러도 반응 없는 채로 몇 초 서 있는**
+   * 상태가 된다. 부모가 지갑을 여는 그 순간에 "고장났나"로 읽히면 안 되고, 재탭도
+   * 조용히 삼키지 말고 버튼 자체가 눌리지 않는 걸로 보여야 한다(`CheckoutSheet`의
+   * `isPaying` 패턴과 동일 — 이 컴포넌트만 없었다).
+   */
+  pending?: boolean;
 }) => {
   const [passed, setPassed] = useState(false);
 
@@ -53,9 +63,21 @@ export const ChatPaywall = ({
         <button
           type="button"
           onClick={onPay}
-          className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+          disabled={pending}
+          aria-busy={pending}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-70"
         >
-          {CHAT_PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
+          {/* [Fix round 2] CheckoutSheet.tsx의 isPaying 패턴과 동일 — 텍스트만 바뀌는 게
+              아니라 스피너로 "지금 뭔가 하고 있다"를 준다. 이 자리는 부모가 돈을 쓰기로
+              결정하는 그 순간이라 무반응이 가장 비싼 실패 모양이다. */}
+          {pending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              처리 중…
+            </>
+          ) : (
+            <>{CHAT_PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}</>
+          )}
         </button>
       ) : (
         <ParentGate

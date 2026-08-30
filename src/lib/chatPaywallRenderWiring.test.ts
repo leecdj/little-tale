@@ -196,3 +196,130 @@ test("⑧ [Important 1] CheckoutSheet 재오픈 리셋은 useLayoutEffect다(use
       "useLayoutEffect여야 한다(재오픈 리셋 타이밍이 그 이유)",
   );
 });
+
+/**
+ * [Fix round 2 — Important] "그 await엔 화면이 없었다" — `saveProgressToDb()`가 도는 동안
+ * `ChatPaywall`이 pending 상태를 받지 못하면 버튼이 무반응으로 보이고, 재탭은
+ * `openingChatCheckoutRef`가 조용히 삼킨다. `pending` prop 배선 자체를 잠근다(버튼의
+ * disabled/스피너 계약은 `ChatPaywall.test.tsx`가 실렌더로 본다).
+ */
+test("⑨ [Fix round 2] openChatCheckout이 chatCheckoutPending을 세우고 ChatPaywall에 넘긴다", () => {
+  assert.ok(
+    studio.includes("const [chatCheckoutPending, setChatCheckoutPending] = useState(false);"),
+    "chatCheckoutPending state를 못 찾았다",
+  );
+  assert.ok(
+    studio.includes("pending={chatCheckoutPending}"),
+    "ChatPaywall에 pending prop이 배선돼 있지 않다 — 버튼이 대기 상태를 못 받는다",
+  );
+
+  const iOpen = studio.indexOf("const openChatCheckout = async");
+  const end = studio.indexOf("\n  };", iOpen);
+  const fn = studio.slice(iOpen, end);
+  const iTry = fn.indexOf("try {");
+  const iSetPendingTrue = fn.indexOf("setChatCheckoutPending(true)");
+  const iFinally = fn.indexOf("} finally {");
+  assert.ok(iTry >= 0 && iSetPendingTrue >= 0 && iFinally >= 0, "try/pending(true)/finally 중 못 찾은 것이 있다");
+  assert.ok(
+    iSetPendingTrue < iTry,
+    "setChatCheckoutPending(true)가 try 블록 진입 전에 없다 — await 시작 전에 대기 상태가 서야 " +
+      "그 사이의 무반응 창이 없어진다",
+  );
+  const finallyBody = fn.slice(iFinally);
+  assert.ok(
+    finallyBody.includes("setChatCheckoutPending(false)"),
+    "finally 블록이 setChatCheckoutPending(false)로 되돌리지 않는다 — 성공하든 실패하든 버튼이 " +
+      "영원히 처리 중으로 멈춘다",
+  );
+});
+
+/**
+ * [Fix round 2 — Important] "throw하면 조용히 죽는다" — `saveProgress`·`saveProgressToDb`가
+ * (PostgREST 오류가 아니라) 클라이언트 예외로 throw하면 `catch` 없이는 unhandled rejection이라
+ * 버튼이 이유 없이 고장난 것처럼 보인다. try 전체를 감싸는 catch가 있고 그 안에서 복구
+ * 가능한 토스트를 띄우는지 잠근다.
+ */
+test("⑩ [Fix round 2] openChatCheckout의 throw 경로가 조용히 죽지 않는다", () => {
+  const iOpen = studio.indexOf("const openChatCheckout = async");
+  const end = studio.indexOf("\n  };", iOpen);
+  const fn = studio.slice(iOpen, end);
+  const iTryStart = fn.indexOf("try {");
+  const iCatch = fn.indexOf("} catch (e) {", iTryStart);
+  const iFinally = fn.indexOf("} finally {", iCatch);
+  assert.ok(iTryStart >= 0, "try 블록을 못 찾았다");
+  assert.ok(
+    iCatch > iTryStart,
+    "try 본문을 감싸는 최상위 catch가 없다 — saveProgress/saveProgressToDb가 throw하면 " +
+      "unhandled rejection으로 죽어 버튼이 원인 없이 고장난 것처럼 보인다",
+  );
+  assert.ok(iFinally > iCatch, "catch 뒤에 finally가 없다 — pending·더블탭 가드가 실패 시 안 풀릴 수 있다");
+  const catchBody = fn.slice(iCatch, iFinally);
+  assert.ok(
+    catchBody.includes("toast({") && catchBody.includes("CHAT_CHECKOUT_OPEN_FAILED_TITLE_PENDING_EDITOR"),
+    "catch 블록이 복구 가능한 토스트를 띄우지 않는다 — 실패가 화면에 전혀 안 보인다",
+  );
+});
+
+test("⑪ [Fix round 2] CheckoutSheet는 재오픈 때만 리마운트된다(key={open} 그대로 쓰지 않는다)", () => {
+  const iMount = studio.indexOf("<CheckoutSheet");
+  assert.ok(iMount > 0, "CheckoutSheet 마운트 지점을 못 찾았다");
+  // props는 태그 **뒤**에 온다 — open={checkoutOpen} 전까지만 본다(다음 엘리먼트로 안 넘어가게).
+  const iOpenProp = studio.indexOf("open={checkoutOpen}", iMount);
+  assert.ok(iOpenProp > iMount, "open={checkoutOpen} prop을 못 찾았다");
+  const tagOpening = studio.slice(iMount, iOpenProp);
+  assert.ok(
+    /key=\{checkoutRemountKey\}/.test(tagOpening),
+    "CheckoutSheet에 key={checkoutRemountKey}가 없다 — agreedTerms·isPaying처럼 " +
+      "useLayoutEffect가 나열하지 않은 state가 재오픈 시 남는다",
+  );
+  assert.ok(
+    !/key=\{checkoutOpen\}/.test(tagOpening) && !/key=\{open\}/.test(tagOpening),
+    "CheckoutSheet의 key가 open 값 그대로다 — 그러면 **닫힐 때도** 리마운트되어 " +
+      "DialogContent의 닫힘 애니메이션(fade/zoom/slide-out)이 잘린다. useReopenKey를 거쳐야 " +
+      "열리는 전이에서만 바뀐다",
+  );
+  assert.ok(
+    studio.includes("const checkoutRemountKey = useReopenKey(checkoutOpen);"),
+    "checkoutRemountKey가 useReopenKey(checkoutOpen)로 계산되지 않는다",
+  );
+});
+
+/**
+ * [Fix round 2 — PreviewStory 영향 확인] `useReopenKey`는 `open`이 false→true로 바뀔 때만
+ * 리마운트를 만든다. Toss 위젯 결제창이 떠 있는 동안 `open`이 그대로면(=닫혔다 다시 켜지는
+ * 전이가 없으면) 결제 도중 리마운트가 끼어들 수 없다 — 그 전제를 여기서 소스로 확인한다.
+ * `CheckoutSheet`는 `PreviewStory`·`StoryStudio` 공용 단일 구현이라 한 번만 확인하면 된다.
+ */
+test("⑫ [Fix round 2] Toss 위젯 redirect 분기는 open을 안 건드린다 — 결제 도중 리마운트 불가", () => {
+  const sheet = codeOnly(readFileSync(join(srcDir, "components", "CheckoutSheet.tsx"), "utf8"));
+  const iRedirect = sheet.indexOf("if (pay.redirected) {");
+  assert.ok(iRedirect > 0, "pay.redirected 분기를 못 찾았다 — Toss 위젯 리다이렉트 처리가 사라졌는가?");
+  const blockEnd = sheet.indexOf("\n      }", iRedirect);
+  assert.ok(blockEnd > iRedirect, "pay.redirected 블록의 닫는 '}'를 못 찾았다");
+  const block = sheet.slice(iRedirect, blockEnd);
+  assert.ok(
+    !block.includes("onOpenChange("),
+    "pay.redirected 분기가 onOpenChange를 부른다 — 결제창이 떠 있는 동안 open이 꺼졌다 다시 " +
+      "켜지면 useReopenKey가 리마운트를 만들어 진행 중이던 결제 상태(isPaying 등)를 날릴 수 있다",
+  );
+});
+
+test("⑬ [Fix round 2] PreviewStory의 CheckoutSheet도 같은 재오픈 key를 쓴다", () => {
+  const preview = codeOnly(readFileSync(join(srcDir, "pages", "PreviewStory.tsx"), "utf8"));
+  assert.ok(
+    preview.includes("const checkoutRemountKey = useReopenKey(showPayModal);"),
+    "PreviewStory가 checkoutRemountKey를 useReopenKey(showPayModal)로 계산하지 않는다",
+  );
+  const iMount = preview.indexOf("<CheckoutSheet");
+  const iOpenProp = preview.indexOf("open={showPayModal}", iMount);
+  assert.ok(iMount > 0 && iOpenProp > iMount, "PreviewStory의 CheckoutSheet 마운트를 못 찾았다");
+  const tagOpening = preview.slice(iMount, iOpenProp);
+  assert.ok(
+    /key=\{checkoutRemountKey\}/.test(tagOpening),
+    "PreviewStory의 CheckoutSheet에 key={checkoutRemountKey}가 없다",
+  );
+  assert.ok(
+    !/key=\{showPayModal\}/.test(tagOpening),
+    "PreviewStory의 CheckoutSheet key가 showPayModal 값 그대로다 — 닫힘 애니메이션이 잘린다",
+  );
+});

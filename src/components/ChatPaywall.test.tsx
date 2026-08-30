@@ -112,6 +112,58 @@ describe("ChatPaywall", () => {
     expect(container).toBeTruthy();
   });
 
+  /**
+   * [Fix round 2 — Important] `openChatCheckout`이 DB 저장을 기다리는 동안 버튼이 죽은
+   * 것처럼 보이던 결함의 재발 방지. `pending`은 StoryStudio가 그 await 동안 참으로 준다.
+   */
+  it("[Fix round 2] pending이면 버튼이 비활성화되고 처리 중 문구·스피너로 바뀐다", () => {
+    const onPay = vi.fn();
+    render(
+      <ChatPaywall
+        onPay={onPay}
+        onDismiss={vi.fn()}
+        problem={{ a: 27, b: 15, answer: 42 }}
+        pending
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    const pay = screen.getByRole("button", { name: /처리 중/ });
+    expect(pay.hasAttribute("disabled")).toBe(true);
+    expect(pay.getAttribute("aria-busy")).toBe("true");
+    // 원래 CTA 문구("… 받기")는 이 순간 화면에 없다 — 텍스트 교체이지 겹쳐 그린 것이 아니다.
+    expect(screen.queryByText(/받기/)).toBeNull();
+  });
+
+  it("[Fix round 2] pending 중 클릭은 onPay를 부르지 않는다 — 재탭이 조용히 삼켜지는 대신 애초에 안 눌린다", () => {
+    const onPay = vi.fn();
+    render(
+      <ChatPaywall
+        onPay={onPay}
+        onDismiss={vi.fn()}
+        problem={{ a: 27, b: 15, answer: 42 }}
+        pending
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    fireEvent.click(screen.getByRole("button", { name: /처리 중/ }));
+    // disabled 버튼은 네이티브로 클릭 이벤트를 안 낸다 — onPay가 아예 안 불린다(더블탭도
+    // 마찬가지로 도달하지 못한다). "조용히 삼킨다"가 아니라 "애초에 못 누른다"가 계약이다.
+    expect(onPay).not.toHaveBeenCalled();
+  });
+
+  it("[Fix round 2] pending을 안 넘기면(기본값) 버튼이 비활성화되지 않는다", () => {
+    render(
+      <ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
+    );
+    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    const pay = screen.getByRole("button", { name: /받기/ });
+    expect(pay.hasAttribute("disabled")).toBe(false);
+    expect(screen.queryByText(/처리 중/)).toBeNull();
+  });
+
   it("[Fix round 1] 부모 게이트 통과 시 chat_paywall_gate_passed를 보낸다", () => {
     render(
       <ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,

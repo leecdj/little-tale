@@ -67,6 +67,7 @@ import { trackFunnel } from "@/lib/funnelClient";
 import { trackLatency, perfNow } from "@/lib/perfTrack";
 import { resolvePayGate } from "@/lib/payStepGate";
 import { useAuth } from "@/hooks/useAuth";
+import { useReopenKey } from "@/hooks/useReopenKey";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { preloadDecoded } from "@/lib/imageSwap";
 import { mergeCastPortrait, readCastPortrait, type CastRef } from "@/lib/castPortraits";
@@ -2055,6 +2056,16 @@ const PreviewStory = () => {
   /** 세션 확정 전에 눌린 결제 CTA를 기억해 두는 자리 — 확정되면 아래 effect가 대신 연다. */
   const payModalPendingRef = useRef(false);
   const [showPayModal, setShowPayModal] = useState(devPopupKey?.startsWith("pay") ?? false);
+  /**
+   * [Fix round 2 — "also fix", CheckoutSheet 공용] 재오픈에서만 `CheckoutSheet`를 강제
+   * 리마운트하는 key — `useReopenKey` 상단 주석 참조. `showPayModal`이 true→false로
+   * 바뀌는 유일한 경로는 `handleCheckoutPaid`(mock 성공)뿐이고 Toss 위젯 경로는 성공/취소
+   * 모두 `open`을 그대로 둔다(`handlePayment` 안 `paymentWidgetMode` 분기 — 언로드되거나
+   * `isPaying`만 내린다) — 즉 결제창이 떠 있는 동안은 이 값이 리마운트를 유발할 리엔트리
+   * 자체가 없다. `showPayModal`이 false→true로 바뀌는 곳은 `openPayModal` 한 곳뿐이라
+   * (아래) 이 훅이 만드는 리마운트도 그 지점 하나로 좁혀진다.
+   */
+  const checkoutRemountKey = useReopenKey(showPayModal);
   // [③-B 2026-08-14] 결제는 이제 **한 단계**다 — 계정 생성 단계(`account`)가 사라졌기 때문.
   // 익명 가입이 API 422로 막혀 있고 `signInAnonymously` 호출부가 0건이라 그 단계에 도달할
   // 세션이 생기지 않는다(근거 = `payStepGate.ts` 헤더). 결제 시트에 오는 사람은 항상 로그인
@@ -4070,6 +4081,7 @@ const PreviewStory = () => {
              쓰므로, 되돌리는 순간 주문 발급·이중과금 방어·심사 문구가 두 벌이 된다
              (근거는 `CheckoutSheet.tsx` 상단 주석). 이 화면에서만 다른 것은 아래 콜백 3개뿐이다. */}
       <CheckoutSheet
+        key={checkoutRemountKey}
         open={showPayModal}
         /* 결제 진행 중 닫기 차단(`isPaying`)은 시트가 스스로 한다 — 종전 인라인 가드와 동일. */
         onOpenChange={setShowPayModal}

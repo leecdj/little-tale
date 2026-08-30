@@ -46,6 +46,24 @@ export const CHAT_PAYWALL_CTA_ACTION = isChatPaywallCopyEnabled()
   ? CHAT_PAYWALL_CTA_ACTION_ON_PENDING_EDITOR
   : PAYWALL_CTA_ACTION;
 
+/**
+ * 🟡 편집장 확인 대기 — [Fix round 1] `StoryStudio.openChatCheckout`이 DB row 생성을
+ * 못 미더워하며 페이월 화면에 남을 때 뜨는 방어 토스트. 실제로 뜰 일은 드물다(정상
+ * 네트워크에선 `saveProgressToDb`가 곧바로 성공한다) — 그래도 부모가 볼 수 있는 **새
+ * 문구**라 이 파일의 다른 PENDING_EDITOR 상수와 같은 표시를 남긴다. 값만 여기 있어
+ * 한 줄 교체로 끝난다 — 호출부는 이 상수만 참조하고 리터럴을 복제하지 않는다.
+ */
+export const CHAT_CHECKOUT_SAVE_PENDING_TITLE_PENDING_EDITOR = "이야기를 저장하는 중이에요";
+export const CHAT_CHECKOUT_SAVE_PENDING_DESC_PENDING_EDITOR = "잠시 후 결제 버튼을 다시 눌러주세요.";
+
+/**
+ * 🟡 편집장 확인 대기 — [Fix round 2] `saveProgress`·`saveProgressToDb`가 (드물게) 값을
+ * 반환하지 않고 throw할 때 뜨는 방어 토스트. 위와 같은 이유로 새 문구다 — 값이 없어야
+ * "무반응 버튼"이 아니라 "실패했다고 말하는 버튼"이 된다(Fix round 2 Important).
+ */
+export const CHAT_CHECKOUT_OPEN_FAILED_TITLE_PENDING_EDITOR = "결제 화면을 열지 못했어요";
+export const CHAT_CHECKOUT_OPEN_FAILED_DESC_PENDING_EDITOR = "잠시 후 다시 눌러주세요.";
+
 /** 말풍선 호칭: "{이름} 작가님". 이름이 없거나 폴백이면 "우리 작가님"("어린 작가 작가님" 방지). */
 export function paywallAuthorLabel(authorName?: string): string {
   const name = authorName?.trim();
