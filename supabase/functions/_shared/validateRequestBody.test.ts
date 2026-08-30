@@ -64,3 +64,29 @@ test("generate-tts: kind별 필수 필드 — turn은 bubbles, 나머지는 text
   // kind 기본값은 page — text가 있어야 한다
   assert.equal(mod.generateTtsBodySchema.safeParse({ ...base, text: "본문", pageNumber: 1 }).success, true);
 });
+
+// [Q3 페이월] storyId는 게이트의 소유권 대조 대상 — 선택 필드지만 uuid가 아니면 거절해야
+// 한다(게이트 조회에 임의 문자열이 들어가면 안 된다). 위 파일 헤더 설명대로 스키마는
+// `mod`(probe로 로드한 실제 파일)에서 가져온다 — 여기서 직접 `import { storyQuestionsBodySchema }
+// from "./validateRequestBody.ts"`를 쓰면 Deno https zod import를 node가 못 읽어 즉시 깨진다.
+const Q3_BASE = {
+  previousAnswers: [],
+  currentQuestionNumber: 4,
+  character: { name: "토끼" },
+};
+
+test("storyQuestions: storyId는 선택이고 uuid여야 한다", () => {
+  assert.equal(mod.storyQuestionsBodySchema.safeParse(Q3_BASE).success, true, "없어도 통과해야 한다");
+
+  const withId = mod.storyQuestionsBodySchema.safeParse({
+    ...Q3_BASE, storyId: "0f9d3c2a-1111-4222-8333-444455556666",
+  });
+  assert.equal(withId.success, true);
+  assert.equal(withId.success && withId.data.storyId, "0f9d3c2a-1111-4222-8333-444455556666");
+
+  assert.equal(
+    mod.storyQuestionsBodySchema.safeParse({ ...Q3_BASE, storyId: "not-a-uuid" }).success,
+    false,
+    "uuid가 아니면 거절해야 한다 — 게이트 조회에 임의 문자열이 들어가면 안 된다",
+  );
+});

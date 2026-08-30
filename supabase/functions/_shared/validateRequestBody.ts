@@ -67,6 +67,8 @@ export const storyQuestionsBodySchema = z
     childName: z.string().max(100).optional(),
     /** [변주시드] 0-3 — companion 재플레이 변주 (시작 배경·goal/helper 후보 로테이션). */
     variationSeed: z.number().int().min(0).max(3).optional(),
+    /** [Q3 페이월] 결제 게이트의 소유권 대조 대상. 없으면 서버가 최근 in-progress로 폴백한다. */
+    storyId: z.string().uuid().optional(),
     // [보안 2026-07-28 M-4] scenePlan·planOnly 제거. planOnly는 무인증 24회 호출로 6테마 전
     // 에피소드 설계도를 반환했고, scenePlan은 받기만 하고 읽는 코드가 0건이었다(orphan).
     // 프런트 배선은 d49c8caf에서 이미 제거됨. `.strip()`이라 구 클라가 보내도 무시된다.

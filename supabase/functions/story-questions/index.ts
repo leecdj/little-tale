@@ -1,4 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  isPaidGatedQuestion,
+  verifyChatPaid,
+  CHAT_PAYWALL_ERROR,
+} from "../_shared/chatPaywallGate.ts";
 import { handleCors } from "../_shared/cors.ts";
 import { pingResponse } from "../_shared/pingProbe.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
@@ -30,6 +36,7 @@ import {
   isDialogueEnrichmentEnabled,
   isCompanionChatEnabled,
   isCompanionLlmEnabled,
+  isChatPaywallQ3Enabled,
 } from "../_shared/featureFlags.ts";
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
 import { deriveGameStateV2 } from "../_shared/prompts/companionGameState.ts";
@@ -95,6 +102,35 @@ serve(async (req) => {
     //    잘못된 요청은 위 zod에서 이미 걸러졌으므로 예산을 소모하지 않는다.
     const rlBlocked = await guardPaidCall(req, "llm-chat", CHAT_LLM_LIMITS_DEFAULT, "CHAT_RL");
     if (rlBlocked) return rlBlocked;
+
+    // ── [Q3 페이월] 유료 구간 게이트 — 레이트리밋 직후, 유료 LLM 호출 **전**.
+    //    플래그 OFF면 이 블록 전체가 no-op이고 현행과 byte-동일하다.
+    if (isPaidGatedQuestion(parsedBody.data.currentQuestionNumber, isChatPaywallQ3Enabled())) {
+      const paywalled = () => errorResponse(CHAT_PAYWALL_ERROR, 403);
+
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+      if (!supabaseUrl || !serviceKey || !anonKey) {
+        console.error("[story-questions] paywall gate: env missing — fail closed");
+        return paywalled();
+      }
+
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+      });
+      const { data: { user }, error: userErr } = await userClient.auth.getUser();
+      // 세션이 없으면 결제 상태를 알 수 없다 → 미결제로 본다(fail closed).
+      if (userErr || !user) return paywalled();
+
+      const verdict = await verifyChatPaid(
+        createClient(supabaseUrl, serviceKey),
+        user.id,
+        parsedBody.data.storyId,
+      );
+      // 미결제·미소유·조회실패를 **같은 응답**으로 준다 — 책의 존재를 노출하지 않는다.
+      if (!verdict.ok) return paywalled();
+    }
 
     const {
       previousAnswers,
