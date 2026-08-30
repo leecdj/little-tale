@@ -4,11 +4,15 @@
  * (책 페이지엔 아이 미등장). 이 모듈은 결제 게이트 UI에서만 import한다.
  */
 
+import { isChatPaywallCopyEnabled } from "./chatPaywallFlag.ts";
+
 /** 작가명 미입력 폴백의 단일 소스 — PreviewStory(resolveAuthorName·초기 state)가 import해 사용 */
 export const FALLBACK_AUTHOR_NAME = "어린 작가";
 
 /**
  * 결제 CTA 동작 문구의 **단일 소스**. 가격은 붙이는 쪽에서 `DIGITAL_PRICE_LABEL`로 이어 붙인다.
+ * 지금 소비자는 셋(`ChatPaywall.tsx` · `PaywallGate.tsx`→`BookPages.tsx` · `PreviewStory.tsx`
+ * 인라인 해금 버튼) — [Q3 페이월 Fix round 3] 스윕에서 실제로 세 곳임을 확인했다.
  *
  * 🔴 [MON-P0-001] 왜 상수로 뽑았나 — 페이월 CTA가 **두 곳**에 있었고(잠금 지면 패널 +
  * 이미지 진행바 옆 해제 버튼), 화자 교체 때 한 곳만 고쳐 문구가 갈라졌다(라이브 실측으로 발견).
@@ -17,8 +21,22 @@ export const FALLBACK_AUTHOR_NAME = "어린 작가";
  * ⚠️ "끝까지 읽어주기"로 되돌리지 말 것 — 부모가 읽어준다는 뜻으로도, **아이가 조르는
  * 말로도** 읽힌다. 결제 시트 타이틀(PreviewStory "전체 동화책 받기")과 같은 말을 쓴다.
  * (`checkoutProduct.ts`의 가치 스택 "N가지 목소리로 끝까지 읽어주기"는 **기능 설명**이라 별개다.)
+ *
+ * [Q3 페이월 2026-08-30] OFF(미리보기 모델)는 결제 순간 완성된 책 전체를 즉시 건네므로
+ * "전체 동화책 받기"가 그대로 참이다 — 바꾸지 않는다. ON(Q3)은 결제 순간 책이 아직 없고
+ * 남은 대화만 열리므로, 같은 문구를 쓰면 버튼이 바로 위 패널 문장("이야기를 끝까지 만들고
+ * 동화책 한 권으로 완성하려면 결제가 필요합니다")과 정면으로 모순된다.
  */
-export const PAYWALL_CTA_ACTION = "전체 동화책 받기";
+/**
+ * 🟡 편집장 확인 대기 — 이 줄이 ON 문구의 유일한 원본이다. 패널 문장을 그대로 반사해
+ * "무엇을 받는지"(책)와 "언제"(끝까지 만든 뒤)를 함께 말하되 즉시 인도를 암시하지 않는다.
+ * 편집장이 다른 표현을 확정하면 이 한 줄만 바꾸면 된다 — 나머지 조립 로직은 안 건드린다.
+ */
+const PAYWALL_CTA_ACTION_ON_PENDING_EDITOR = "끝까지 만들고 책 받기";
+
+export const PAYWALL_CTA_ACTION = isChatPaywallCopyEnabled()
+  ? PAYWALL_CTA_ACTION_ON_PENDING_EDITOR
+  : "전체 동화책 받기";
 
 /** 말풍선 호칭: "{이름} 작가님". 이름이 없거나 폴백이면 "우리 작가님"("어린 작가 작가님" 방지). */
 export function paywallAuthorLabel(authorName?: string): string {
