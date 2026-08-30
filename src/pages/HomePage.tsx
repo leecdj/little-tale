@@ -368,7 +368,7 @@ const HomePage = () => {
                   못 박으면 범위 밖 부모를 첫 화면에서 돌려세운다. 「한국어·영어」는 반대로
                   영어책 기대를 첫 화면에 세우는 값이라 두 뷰포트 모두에 올린다.
                   결과: 분기가 사라져 모바일·데스크탑이 같은 셋을 본다(아래 실측 참조). */}
-              <div className="mt-11 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-base text-muted-foreground">
+              <div className="mt-11 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-base sm:font-bold text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-primary-ink" />
                   <span>아이 안전 콘텐츠</span>
@@ -408,6 +408,8 @@ const HomePage = () => {
                        랜딩 전반을 한 계단 올리면서 이 배지도 16px로 올렸다가 **편집장이 모바일만
                        물렸다** — 16px에서는 세 장 합이 318.1px라 20px 간격으로 390에서도 2줄이 되고,
                        1줄을 지키려면 간격을 4px까지 좁혀야 했다(실측). 데스크탑은 폭이 남아 16px 그대로다.
+                    🔴 **`sm:font-bold`도 같은 이유로 데스크탑 전용이다**(편집장 2026-08-30).
+                       굵기는 폭을 늘린다 — 여유 1.4px인 360px에서 볼드를 걸면 즉시 2줄이 된다.
                        즉 **모바일 14는 «안 키운 것»이 아니라 «키울 자리가 없는 것»이다.** */}
               </div>
 
