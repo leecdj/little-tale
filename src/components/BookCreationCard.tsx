@@ -158,7 +158,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 그대로라 키보드·스크린리더 사용자가 다른 순서를 겪는다. 전 폭 동일 순서로 간다. */}
             {/* Character name */}
             <div className="space-y-2.5">
-              <Label htmlFor="character-name" className="text-sm font-semibold text-foreground">주인공 이름</Label>
+              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">주인공 이름</Label>
               <Input
                 id="character-name"
                 placeholder="예: 루비, 코코, 별이"
@@ -172,7 +172,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
 
             {/* Character type grid — 5 columns, generous touch targets */}
             <div className="space-y-2.5">
-              <Label className="text-sm font-semibold text-foreground">주인공 종류</Label>
+              <Label className="text-base font-semibold text-foreground">주인공 종류</Label>
               {/* [2026-08-16] 데스크탑만 **그림 32 → 40 · 라벨 12 → 14px**(편집장 지시).
                   93px 타일 안에서 내용이 50px밖에 안 써서 그림이 작아 보였다 — 글리프 작화 원칙도
                   "40px 안팎에서 읽혀야 한다"(CharacterGlyph.tsx 주석)로 40이 원래 기준선이다.
@@ -193,7 +193,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                     }}
                     icon={<CharacterGlyph name={value} className="h-7 w-7 sm:h-10 sm:w-10" />}
                     label={label}
-                    labelClassName="sm:text-sm"
+                    labelClassName="text-sm sm:text-base"
                     className="sm:aspect-square sm:p-2"
                     style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
                   />
@@ -222,7 +222,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                  "작가 이름은 맨 아래"라는 이 결정 자체는 그대로다.)
                 표지 바이라인("작가: OO")으로 흐르는 값이라 필드 자체는 그대로 유지. */}
             <div className="space-y-2.5">
-              <Label htmlFor="author-name" className="text-sm font-semibold text-foreground">작가 이름</Label>
+              <Label htmlFor="author-name" className="text-base font-semibold text-foreground">작가 이름</Label>
               <Input
                 id="author-name"
                 placeholder="예: 민준, 서아"
@@ -250,7 +250,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
           <>
             {/* Signature item */}
             <div className="space-y-2.5">
-              <Label className="text-sm font-semibold text-foreground">
+              <Label className="text-base font-semibold text-foreground">
                 시그니처 아이템
               </Label>
               <div className="grid grid-cols-5 gap-2">
@@ -289,7 +289,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
 
             {/* Accent color */}
             <div className="space-y-2.5">
-              <Label className="text-sm font-semibold text-foreground">
+              <Label className="text-base font-semibold text-foreground">
                 좋아하는 색
               </Label>
               {/* [2026-08-14] 모바일만 **5열 고정 그리드 = 정확히 2줄**(편집장 지시).
@@ -309,7 +309,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                     // [2026-08-14] 폰에서만 한 단계 작게(14→12px, 편집장 지시). 58px 칸에
                     // 14px 두 글자는 좌우 여백이 거의 안 남아 칩이 꽉 찬 상자로 읽혔다.
                     // 버튼 className으로는 못 바꾼다 — 글자는 자식 span의 `text-sm`이다.
-                    labelClassName="text-xs sm:text-sm"
+                    labelClassName="text-sm sm:text-base"
                     icon={<span className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full", c.className)} />}
                     label={c.value}
                   />

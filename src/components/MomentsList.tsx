@@ -54,7 +54,7 @@ export const MomentsList = () => {
             <span className="w-[30px] h-[30px] rounded-[9px] bg-card shadow-md grid place-items-center shrink-0">
               <m.icon className="w-[15px] h-[15px] text-secondary" strokeWidth={1.75} aria-hidden />
             </span>
-            <p className="self-center text-[14.5px] leading-snug text-foreground/85 break-keep">{m.text}</p>
+            <p className="self-center text-base leading-snug text-foreground/85 break-keep">{m.text}</p>
           </div>
         ))}
       </div>

@@ -98,7 +98,7 @@ export const CharacterPreviewPanel = ({
               ⚠️ 이 주석에 `text-`+`[11px]` 형태를 **문자 그대로 쓰지 않는다** —
               `scripts/check_type_scale.mjs`가 주석·코드를 구분하지 않아 자기 자신을 세고,
               방금 갚은 1건이 상쇄돼 게이트 수치가 안 줄어든다(2026-08-23 실제로 그랬다). */}
-          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">내 주인공</span>
+          <span className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">내 주인공</span>
           <p className={cn(
             'truncate text-lg sm:text-xl font-bold leading-tight',
             name?.trim() ? 'text-foreground' : 'text-muted-foreground',
