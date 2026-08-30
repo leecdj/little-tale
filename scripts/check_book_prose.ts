@@ -43,7 +43,17 @@ const HELPER_KO = ["%HELPER_가%", "%HELPER_와%"] as const;
 /** voice-bible I4 문어체 + 편집장 지적(2026-08-04) 누적. */
 const ARCHAIC = ["사뿐히", "살포시", "은은하게", "고즈넉", "나부시"];
 
-/** 직유·추측 종결 — 4~8세에겐 장면을 한 겹 멀게 한다. */
+/**
+ * 직유·추측 종결 — 4~8세에겐 장면을 한 겹 멀게 한다.
+ *
+ * 🔴 **시간 지시는 직유가 아니다.** 「지금처럼」·「이처럼」·「여느 때처럼」은 «무엇을 무엇에
+ *    빗대는» 말이 아니라 «그때와 같이»를 가리키는 말이다. 이 예외가 필요해진 계기는
+ *    ADR-0047 §4가 **편집장 확정 «1호»**로 못박은 마무리 문장이다 —
+ *    «댕댕아, 내년에도 그다음 해에도 늘 지금처럼 함께하자!»
+ *    게이트(프록시)가 편집장 결정(권위)을 막으면 틀린 것은 게이트다. 다만 넓히지 않는다 —
+ *    시간 지시 셋만 빼고, 「모래처럼」 같은 진짜 직유는 그대로 막는다(테스트가 지킨다).
+ */
+const HEDGE_TIME = /(?:지금|이|여느 때)처럼/g;
 const HEDGE = /[가-힣]+처럼\s|것 같았어요|같았답니다|듯했어요/g;
 
 /** 곡선 따옴표를 직선으로 — 분석 전용, 원문은 불변. 신판 산문이 곡선(“ ”)과 직선을
@@ -320,7 +330,7 @@ export function checkProse(input: {
   if (conv.length) out.push({ level: "BLOCK", gate: "검수 계약", detail: conv.join(" / ") });
   const archaic = ARCHAIC.filter((w) => full.includes(w));
   if (archaic.length) out.push({ level: "BLOCK", gate: "문어체", detail: `${archaic.join(", ")} — voice-bible I4` });
-  const hedge = full.match(HEDGE);
+  const hedge = full.replace(HEDGE_TIME, "").match(HEDGE);
   if (hedge?.length) out.push({ level: "BLOCK", gate: "직유·추측", detail: `${[...new Set(hedge)].join(" / ")} (${hedge.length}건)` });
 
   // ── BLOCK 4. 존댓말 종결 — 서술문 기준(대사·체언 감탄은 면제) ──

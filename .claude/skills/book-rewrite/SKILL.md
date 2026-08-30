@@ -61,10 +61,18 @@ p9 = 절정(방법 비특정)**. 해법 카드에 `bookFrag`가 없거나
 ```bash
 npx tsx scripts/check_book_prose.ts --file docs/content/book-prose-candidates/<theme>-<k>-10p.json  # 8권 전수, 차단 0까지
 npx tsx scripts/check_book_prose.ts --corpus   # 책 사이 결함
+npm run recompress-audit <theme>               # 🔴 재압축이면 필수 — 병합에서 «흘린 줄» 전수
 node scripts/scan_safety_axes.ts               # 위험행동 4축(모방·낙하·섭취·낯선 사람) — 리포트 전용
 node scripts/gen_book_prose.ts                 # 리포 산문 테이블 동기화 (잊으면 정합 테스트가 잡는다)
 npm run verify
 ```
+
+🔴 **재압축(15→10)이면 `recompress-audit`을 눈으로 다 읽는다.** 이 전환에서 **같은 사고가
+열 번** 났다 — 두 쪽을 접으며 **결과 문장은 남기고 원인 문장만 지운 것**(「또 미끄러질
+뻔했어요」는 남기고 「바닥이 미끄럽다」를 지움 / 「눈이다!」는 남기고 「낙엽을 뿌렸다」를 지움).
+사람 렌즈 셋을 돌려야 겨우 잡혔고 매번 다 잡히지도 않았다. 이 명령은 옳고 그름을 판정하지
+않는다 — **흘린 줄을 전부 보여 줘서 «봤는가»를 강제한다.** 흘린 줄이 뒤 쪽에서 지목당하면
+그게 결함이다.
 
 **위험행동 4축은 저작 시점에 지킨다** (2026-08-13 · 편집장 결정 3-A). 라이브 책·챗은 결정론이라
 **프롬프트 금칙이 닿지 않는다** — 아이가 읽는 문장을 지키는 자리는 저작 공정뿐이다. 쓰기 전에
