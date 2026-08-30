@@ -367,27 +367,29 @@ const HomePage = () => {
                   표지는 데려오지 않는다: "모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안
                   늘어진다"는 기존 결정(아래 주석)을 지키고 **문구만** 둔다.
                   자리는 배지 바로 아래 — 히어로 카드(생성 폼)보다 위여야 «먼저 구경»이 성립한다.
-                  🔴 **면은 흰 카드(`--card`), 잉크는 코랄(`--primary-ink`).** 색 면을 두 번 물렸다:
-                     ① `--primary` 워시 → 지면·CTA와 같은 코랄이 세 번 겹쳐 첫 화면이 분홍으로 읽혔다.
-                     ② `--peach/20` → 이 페이지의 **승인된 피치 칩은 전부 `text-foreground` 잉크**와
-                        짝이고(무대 배지 `/15` · 과정 메타 `/20`), 거기에 코랄 잉크를 얹으면 팔레트에
-                        없는 조합이 된다. 편집장 판정 2026-08-30: 둘 다 «톤앤매너에 안 맞다».
-                     결론은 **면에서 색을 뺀 것**이다. 흰 카드 + 소프트 섀도는 히어로가 이미 쓰는
-                     어휘(생성 카드)이고, 색은 잉크 한 곳에만 남아 누를 것이 하나로 읽힌다.
-                  🔴 **색 면을 다시 쓰려면 «짝 잉크» 규칙을 지킨다** — 면과 잉크는 같은 계열의 쌍이다
-                     (민트면 `--mint-foreground`, 스카이면 `--sky-foreground`). 이 규칙은
-                     `MomentsList` 킥커가 세운 것이고, 어기면 대비부터 무너진다.
-                  🔴 대비: 코랄 잉크(182,67,32) / 흰 면 = **5.55:1** — 피치 면에서의 4.56:1보다
-                     1픽셀도 안 키우고 한 단계 여유가 생겼다. */}
+                  🔴 **면은 민트(`--mint/30`), 잉크는 그 짝(`--mint-foreground`)** — 편집장 확정
+                     2026-08-30. 후보 5종을 실제 히어로 지면에 렌더해 고른 값이고 **대비 10.03:1**이다.
+                  🔴 **따뜻한 면을 두 번 물렸다. 되살리지 말 것.**
+                     ① `--primary` 워시 → 지면·상단바 CTA·h1 둘째 줄까지 코랄이 네 번 겹쳐 첫 화면이
+                        분홍으로 읽혔다.
+                     ② `--peach/20` + 코랄 잉크 → 이 페이지의 **승인된 피치 칩은 전부
+                        `text-foreground` 잉크**와 짝이라(무대 배지 `/15` · 과정 메타 `/20`) 팔레트에
+                        없는 조합이었다. 대비도 4.56:1로 후보 중 최저였다.
+                  🔴 **«짝 잉크» 규칙** — 색 면을 쓸 때 면과 잉크는 같은 계열의 쌍이어야 한다
+                     (민트면 `--mint-foreground`, 스카이면 `--sky-foreground`). `MomentsList` 킥커가
+                     세운 규칙이고, ②가 정확히 이걸 어긴 조합이었다. 면 색을 바꿀 때 잉크를 그대로
+                     두면 대비부터 무너진다.
+                  🔴 히어로에서 **유일한 찬색**이다. 그래서 코랄 CTA와 안 싸우고 눈에 먼저 걸린다 —
+                     의도된 것이니 «히어로 톤에서 튄다»는 이유로 되돌리지 말 것. */}
               <button
                 type="button"
                 onClick={scrollToSamples}
-                className="lg:hidden mx-auto sm:mx-0 mt-[30px] flex w-fit items-center gap-1.5 rounded-full bg-card px-5 py-2.5 text-base font-semibold text-primary-ink shadow-sm ring-1 ring-primary/15 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
+                className="lg:hidden mx-auto sm:mx-0 mt-14 flex w-fit items-center gap-1.5 rounded-full bg-mint/30 px-5 py-2.5 text-base font-semibold text-mint-foreground transition-colors hover:bg-mint/45 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
               >
                 Little Tale로 만든 샘플 동화책 보기
                 <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
               </button>
-              <div className="mt-5 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-base text-muted-foreground">
+              <div className="mt-3 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-base text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-secondary" />
                   <span>아이 안전 콘텐츠</span>
@@ -485,7 +487,7 @@ const HomePage = () => {
                   {/* 코랄은 유지하되 **글자용 토큰**으로 (2026-08-23). `text-primary`는 면 색이라
                       12px 글자로 쓰면 종이 위 2.83:1이었다 — 클릭 어포던스를 주려던 색이
                       정작 안 읽혔다. `--primary-ink`는 같은 코랄 계열의 어두운 값이다. */}
-                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-card px-5 py-2.5 text-base sm:text-lg font-semibold text-primary-ink shadow-sm ring-1 ring-primary/15 transition-shadow group-hover:shadow-md">
+                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-mint/30 px-5 py-2.5 text-base sm:text-lg font-semibold text-mint-foreground transition-colors group-hover:bg-mint/45">
                     Little Tale로 만든 샘플 동화책 보기
                     <ChevronRight className="w-[18px] h-[18px] transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </p>
