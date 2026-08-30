@@ -370,7 +370,7 @@ const HomePage = () => {
                   결과: 분기가 사라져 모바일·데스크탑이 같은 셋을 본다(아래 실측 참조). */}
               <div className="mt-11 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-base text-muted-foreground">
                 <div className="flex items-center gap-1.5">
-                  <Shield className="w-4 h-4 text-secondary" />
+                  <Shield className="w-4 h-4 text-primary-ink" />
                   <span>아이 안전 콘텐츠</span>
                 </div>
                 {/* 🔴 「5개 언어」 → 「한국어·영어」(편집장 확정 2026-08-24).
@@ -379,7 +379,7 @@ const HomePage = () => {
                     표시광고 축이다(BACKLOG 「랜딩의 5개 언어 약속」). 언어 선택 UI·타입·
                     Edge 설정도 같은 판에서 둘로 줄였다 — 넷이 어긋나면 약속이 또 벌어진다. */}
                 <div className="flex items-center gap-1.5">
-                  <Languages className="w-4 h-4 text-secondary" />
+                  <Languages className="w-4 h-4 text-primary-ink" />
                   <span>한국어·영어</span>
                 </div>
                 {/* [2026-08-30 편집장] 「약 15분 소요」 → **「모바일·PC」**(세 장 유지, 자리 교체).
@@ -394,7 +394,7 @@ const HomePage = () => {
                     ⚠️ 아이콘은 `MonitorSmartphone` — 한 아이콘 안에 모니터와 폰이 같이 있어
                        «둘 다»를 글자보다 먼저 말한다(`Smartphone` 하나면 PC 쪽이 안 읽힌다). */}
                 <div className="flex items-center gap-1.5">
-                  <MonitorSmartphone className="w-4 h-4 text-secondary" />
+                  <MonitorSmartphone className="w-4 h-4 text-primary-ink" />
                   <span>모바일·PC</span>
                 </div>
                 {/* ⚠️ 폭 예산 — 세 장 합 = 118.5 + 88.2 + **79.9** + 간격 20×2 = **326.6px**
@@ -419,17 +419,21 @@ const HomePage = () => {
                   늘어진다"는 기존 결정(아래 주석)을 지키고 **문구만** 둔다.
                   자리는 **신뢰 배지 바로 아래**(편집장 2026-08-30 — 한 번 배지 위로 올렸다가
                   되돌렸다). 히어로 카드(생성 폼)보다는 위여야 «먼저 구경»이 성립한다.
-                  🔴 **면·잉크가 뷰포트마다 다르다 — 실수가 아니라 편집장 확정이다**(2026-08-30).
-                     · 모바일(이 버튼)  = 민트 `--mint/30` + 짝 잉크 `--mint-foreground` · 대비 10.25:1
-                     · 데스크탑(아래 표지 캡션) = 피치 `--peach/20` + `--foreground` · 대비 10.37:1
-                     **자리가 다르기 때문이다.** 데스크탑 알약은 표지 3권 **바로 아래**라 민트를
-                     얹으면 색이 네 번째로 쌓여 튄다. 모바일은 그 자리가 크림 여백이라 민트가
-                     첫 색이고, 히어로에서 유일한 찬색이라 오히려 눈에 걸린다.
-                     🔴 «같은 버튼이니 색을 통일하자»는 제안은 **한 번 올렸다가 물렸다.**
-                        통일하려면 표지 스택 위에서 민트가 견디는지부터 본다.
+                  🔴 **히어로 신뢰 블록은 한 톤이다 — 아이콘 3 + 이 배지 + 데스크탑 캡션 배지**
+                     (편집장 확정 2026-08-30, 후보 4안을 한 덩어리로 렌더해 고른 값):
+                     · 아이콘 = `text-primary-ink`(진한 피치) — 종전 `text-secondary`(민트)
+                     · 배지 면 = `--peach/20` · 배지 잉크 = `--hero-ink`(깊은 코코아)
+                     · **두 뷰포트 같은 값이다.** 모바일만 민트로 두던 분기는 여기서 사라졌다.
+                  🔴 **잉크가 `--primary-ink`(코랄)가 아니라 `--hero-ink`인 이유는 대비다.**
+                     피치 면 위에서 코랄 잉크는 **4.56:1**(AA 4.5, 여유 0.06)이라 알파를 한 칸만
+                     올려도 미달로 떨어진다. 코코아로 내리면 **12.15:1** — 보기엔 거의 같은데
+                     여유가 세 배가 된다. `--hero-ink`는 코랄 CTA 위 글자가 쓰는 짝 잉크라
+                     새 값을 만든 것도 아니다.
                   🔴 **«짝 잉크» 규칙** — 색 면을 쓸 때 면과 잉크는 같은 계열의 쌍이어야 한다.
-                     `--peach/20` + 코랄 잉크(팔레트에 없는 조합·대비 4.56:1)를 한 번 올렸다가
-                     물린 자리다. 면을 바꾸면 잉크도 그 계열의 짝으로 같이 옮긴다.
+                     면을 바꾸면 잉크도 그 계열의 짝으로 **같이** 옮긴다. 면만 갈아 끼우면
+                     대비부터 무너진다(위 4.56:1이 그 사고였다).
+                  🔴 물린 안 둘: `--primary` 워시(코랄이 첫 화면에 네 번 쌓임) · 민트(모바일에선
+                     좋았지만 데스크탑에선 표지 3권 위로 색이 네 번째로 얹혀 튄다).
                   🔴 **따뜻한 면을 두 번 물렸다. 되살리지 말 것.**
                      ① `--primary` 워시 → 지면·상단바 CTA·h1 둘째 줄까지 코랄이 네 번 겹쳐 첫 화면이
                         분홍으로 읽혔다.
@@ -445,7 +449,7 @@ const HomePage = () => {
               <button
                 type="button"
                 onClick={scrollToSamples}
-                className="lg:hidden mx-auto sm:mx-0 mt-3 flex w-fit items-center gap-1.5 rounded-full bg-mint/30 px-5 py-2.5 text-base font-semibold text-mint-foreground transition-colors hover:bg-mint/45 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
+                className="lg:hidden mx-auto sm:mx-0 mt-3 flex w-fit items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-base font-semibold text-hero-ink transition-colors hover:bg-peach/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
               >
                 Little Tale로 만든 샘플 동화책 보기
                 <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
@@ -506,7 +510,7 @@ const HomePage = () => {
                   {/* 코랄은 유지하되 **글자용 토큰**으로 (2026-08-23). `text-primary`는 면 색이라
                       12px 글자로 쓰면 종이 위 2.83:1이었다 — 클릭 어포던스를 주려던 색이
                       정작 안 읽혔다. `--primary-ink`는 같은 코랄 계열의 어두운 값이다. */}
-                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-base sm:text-lg font-semibold text-foreground transition-colors group-hover:bg-peach/35">
+                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-base sm:text-lg font-semibold text-hero-ink transition-colors group-hover:bg-peach/35">
                     Little Tale로 만든 샘플 동화책 보기
                     <ChevronRight className="w-[18px] h-[18px] transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </p>
