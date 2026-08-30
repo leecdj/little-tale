@@ -306,7 +306,17 @@ const DROP_SLOT = new Set<string>([
 
 const APPROACH_GOAL: Record<string, ReadonlyArray<0 | 1 | null>> = {
   "family:0": [1, 0], "family:1": [1, 0], "family:2": [0, 1], "family:3": [1, 0],
-  "adventure:2": [0, 1],
+  // [전수 감사 2026-08-30 · 편집장 «목표와 무관한 Q2 탐색 카드를 책에서 뺀다»를 전 테마로 실시]
+  //   미등재 7곳(adventure:0·1·3 · friendship:0 · growth:1 · magic:0·1)을 산문과 대조한 결과
+  //   **진짜 목표 연동은 둘뿐**이었다. 나머지 다섯은 두 카드가 두 목표 모두에 성립한다 —
+  //   넣으면 «맞는 선택이 조용히 사라진다»(이 표의 원래 경고).
+  //   · adventure:0 카드b «"안녕?" 하고 조심조심» → 조약돌(사물)에 인사는 안 맞고 아기 토끼에만 맞다
+  //   · adventure:1 카드b «"여기야, 여기!" 하고 크게 외치며» → 물은 안 듣는다, 아기 토끼에만 맞다
+  //   · 무관으로 판정한 다섯: magic:0 아기 별이 «웅크리고·깜빡깜빡»이라 인사가 성립 ·
+  //     magic:1 봉오리도 «훌쩍이고» 있어 «왜 울어?»가 성립 · friendship:0 두 권 다 놀이터에
+  //     그네가 있고 두 권 다 우는 친구가 나온다 · adventure:3 둘 다 사물 찾기에 대상 없는 접근 ·
+  //     growth:1 «무대 위/아래»는 목표가 아니라 위치 선택
+  "adventure:0": [null, 1], "adventure:1": [null, 0], "adventure:2": [0, 1],
   "friendship:1": [1, null], "friendship:2": [0, null], "friendship:3": [0, 1],
   // [2026-08-30] growth:3 등재 — 카드a=«두발자전거 앞으로 다가가»(목표0 두발자전거 타기) ·
   //   카드b=«언덕 위를 가만히 올려다보았어요»(목표1 언덕 오르기)로 **명백히 목표 연동**인데
