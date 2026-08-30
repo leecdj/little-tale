@@ -45,6 +45,8 @@ SELECT
     WHEN 'teaser_failed'         THEN '   [은퇴] (구) 티저 실패'
     WHEN 'teaser_skipped'        THEN '   [은퇴] (구) 나중에 볼래'
     WHEN 'chat_q10'              THEN '4. 마지막 질문까지 감'
+    WHEN 'chat_paywall_shown'    THEN '5a. 챗 페이월 열림'
+    WHEN 'chat_paywall_gate_passed' THEN '5b. 부모 확인 통과'
     WHEN 'preview_reached'       THEN '5. 미리보기 봄'
     WHEN 'paywall_shown'         THEN '6. 결제창 열림'
     WHEN 'account_created'       THEN '7. 계정 만듦'
@@ -71,6 +73,7 @@ ORDER BY
     WHEN 'teaser_offered' THEN 8.1 WHEN 'teaser_opened' THEN 8.2
     WHEN 'teaser_failed' THEN 8.3 WHEN 'teaser_skipped' THEN 8.4
     WHEN 'chat_q10' THEN 9
+    WHEN 'chat_paywall_shown' THEN 9 WHEN 'chat_paywall_gate_passed' THEN 9.5
     WHEN 'preview_reached' THEN 10 WHEN 'paywall_shown' THEN 11
     WHEN 'account_created' THEN 12 WHEN 'payment_started' THEN 13
     WHEN 'payment_confirmed' THEN 14 WHEN 'book_completed' THEN 15

@@ -15,6 +15,7 @@ import { ParentGate, type ParentGateProblem } from "./ParentGate";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { RefundNotice } from "./TermsConsent";
+import { trackFunnel } from "@/lib/funnelClient";
 
 /** [편집장 확정 2026-08-30 O4] 부모에게 말한다. 아이 이름을 넣지 않는다. */
 export const CHAT_PAYWALL_COPY =
@@ -57,7 +58,14 @@ export const ChatPaywall = ({
           {PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
         </button>
       ) : (
-        <ParentGate onPass={() => setPassed(true)} problem={problem} />
+        <ParentGate
+          onPass={() => {
+            setPassed(true);
+            // 부모 게이트 통과 = 어른이 실제로 관여했다. shown 대비 비율이 게이트 난이도의 실측이다.
+            void trackFunnel("chat_paywall_gate_passed");
+          }}
+          problem={problem}
+        />
       )}
 
       <RefundNotice />
@@ -67,7 +75,11 @@ export const ChatPaywall = ({
           실효 높이가 약 16px였다(Apple HIG 44pt / Material 48dp 미달). */}
       <button
         type="button"
-        onClick={onDismiss}
+        onClick={() => {
+          // "나중에 할게요". dismissed/shown이 높으면 Q3이 이르다는 뜻이다.
+          void trackFunnel("chat_paywall_dismissed");
+          onDismiss();
+        }}
         className="inline-flex min-h-[44px] items-center justify-center px-2 text-xs text-muted-foreground underline underline-offset-2"
       >
         나중에 할게요
