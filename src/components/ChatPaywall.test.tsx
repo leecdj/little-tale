@@ -15,10 +15,28 @@ afterEach(cleanup);
 const setup = (over = {}) =>
   render(<ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} {...over} />);
 
+/**
+ * 말풍선 꼬리 판정 — 특정 리터럴(`rounded-[18px_...]`) 하나가 아니라 "그 모양"을 잡는다.
+ * Tailwind 임의값 `rounded-[TL_TR_BR_BL]`은 CSS border-radius 4-value 문법을 그대로 옮긴 것이라,
+ * 네 코너 값이 서로 다르면(비대칭) 그게 곧 말풍선 꼬리 모양이다 — 숫자가 18이든 20이든 5든 4든
+ * 상관없다. 대칭(rounded-2xl류 키워드, 혹은 rounded-[12px]처럼 단일 값)은 통과시킨다.
+ */
+function hasAsymmetricBracketRadius(html: string): boolean {
+  for (const m of html.matchAll(/rounded-\[([^\]]+)\]/g)) {
+    const corners = m[1].split(/[_\s]+/).filter(Boolean);
+    if (corners.length > 1 && new Set(corners).size > 1) return true;
+  }
+  return false;
+}
+
 describe("ChatPaywall", () => {
-  it("부모 게이트를 통과하기 전에는 결제 버튼이 없다", () => {
-    setup();
-    expect(screen.queryByRole("button", { name: /결제|받기/ })).toBeNull();
+  it("부모 게이트를 통과하기 전에는 결제 버튼이 DOM에 없다 — 숨김이 아니라 부재", () => {
+    // queryByRole은 접근성 트리 기준이라 display:none·hidden 속성으로 "숨긴" 버튼도
+    // 이미 배제한다 — "마운트 안 함"과 "숨김"을 구분하지 못한다. 실제 DOM 노드 자체가
+    // 없는지는 innerHTML 텍스트 검색으로 확인해야, CSS로 숨기는 회귀를 잡아낸다.
+    const { container } = setup();
+    expect(container.innerHTML).not.toMatch(/받기/);
+    expect(Array.from(container.querySelectorAll("button"))).toHaveLength(2); // 확인 · 나중에 할게요
     expect(screen.getByLabelText("답")).toBeTruthy();
   });
 
@@ -35,14 +53,38 @@ describe("ChatPaywall", () => {
     expect(container).toBeTruthy();
   });
 
-  it("말풍선 라운딩을 쓰지 않는다 — 꼬리가 붙으면 캐릭터의 말이 된다", () => {
+  it("말풍선 라운딩을 쓰지 않는다 — 리터럴이 아니라 비대칭 코너 모양 자체를 잡는다", () => {
     const { container } = setup();
     expect(container.innerHTML).not.toMatch(/rounded-\[18px/);
+    expect(hasAsymmetricBracketRadius(container.innerHTML)).toBe(false);
+  });
+
+  it("초상은 완전한 원(rounded-full)이 아니다 — 그게 이 레포의 아바타 신호다", () => {
+    // AvatarPortrait.tsx가 원형 크롬으로 "AI 얼굴"을 표시한다(챗 아바타 공용 크롬).
+    // 페이월 초상이 같은 rounded-full을 쓰면 문구와 무관하게 "캐릭터가 말을 건다"는
+    // 신호로 읽힌다(MON-P0-001이 뜯어낸 바로 그 신호).
+    const { container } = render(
+      <ChatPaywall
+        portraitUrl="https://example.com/hero.png"
+        onPay={vi.fn()}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const img = container.querySelector("img");
+    expect(img).toBeTruthy();
+    expect(img?.className ?? "").not.toMatch(/rounded-full/);
   });
 
   it("아이 이름으로 부르지 않는다", () => {
     setup();
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/작가님/);
+  });
+
+  it("나중에 할게요를 누르면 onDismiss가 불린다", () => {
+    const onDismiss = vi.fn();
+    render(<ChatPaywall onPay={vi.fn()} onDismiss={onDismiss} />);
+    fireEvent.click(screen.getByRole("button", { name: "나중에 할게요" }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

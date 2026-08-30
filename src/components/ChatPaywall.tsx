@@ -62,10 +62,13 @@ export const ChatPaywall = ({
 
       <RefundNotice />
 
+      {/* 🔴 탭 영역 44px 이상 — TermsConsent.tsx:49-51의 처방과 동일: 글자 크기(text-xs)는
+          그대로 두고 min-h+padding으로 탭 높이만 키운다. patch 전엔 무패딩 text-xs로
+          실효 높이가 약 16px였다(Apple HIG 44pt / Material 48dp 미달). */}
       <button
         type="button"
         onClick={onDismiss}
-        className="text-xs text-muted-foreground underline underline-offset-2"
+        className="inline-flex min-h-[44px] items-center justify-center px-2 text-xs text-muted-foreground underline underline-offset-2"
       >
         나중에 할게요
       </button>
