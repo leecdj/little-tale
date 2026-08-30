@@ -11,7 +11,6 @@ import { CURVES_BY_COUNT } from "./companionBook.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
 import { PAGE_ANCHORS } from "../pipeline/storyStructure.ts";
 import { PAGE_COUNT_10, PAGE_10_ROLES } from "../pageMap10.ts";
-import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 
 const C10 = CURVES_BY_COUNT[PAGE_COUNT_10];
 const A10 = PAGE_ANCHORS[PAGE_COUNT_10]!;
@@ -97,8 +96,9 @@ test("5막: 10장 분포가 모든 막을 덮고 마지막 쪽이 마무리(F)�
 });
 
 // ── 병존 ────────────────────────────────────────────────────────────────
-test("병존: 상수는 아직 15이고 15장 곡선이 그대로다", () => {
-  assert.equal(STORYBOOK_PAGE_COUNT, 15, "상수가 플립됐다 — 48권이 10장이 되기 전에는 누르지 않는다");
+// 컷오버 걸쇠(상수가 아직 15인가)는 **`pageMap10.test.ts` 한 곳**이 진다 — 여기서 또 재면
+// 컷오버가 7개 파일을 붉히고, 그 무더기를 치우는 동안 진짜 결함이 섞여 들어간다.
+test("병존: 15장 곡선이 그대로다 (걸쇠는 pageMap10.test.ts)", () => {
   const c15 = CURVES_BY_COUNT[15];
   assert.deepEqual(c15.tension, [2, 2, 3, 5, 5, 4, 3, 5, 8, 6, 10, 5, 4, 3, 2], "15장 긴장 곡선이 바뀌었다");
   assert.equal(c15.emotions.length, 15);

@@ -4,6 +4,7 @@ import {
   checkCausality, checkUtilization, checkOverRepetition, checkThematicDrift,
   checkEndingDiversity, checkPageRole, validatePagesV2, v2IssueCountByPage, type V2Page,
 } from "./v2Validators.ts";
+import { anchorsFor } from "../storyStructure.ts";
 
 const P = (n: number, t: string, role?: string): V2Page => ({ pageNumber: n, storyText: t, pageRole: role as never });
 
@@ -76,8 +77,9 @@ test("checkEndingDiversity: 3연속 동일 종결 fail", () => {
 
 test("checkPageRole(strong): climax 위치 이탈/누락 잡음", () => {
   assert.ok(checkPageRole([P(1, "x")], "strong")); // climax 없음
-  assert.equal(checkPageRole([P(11, "x", "climax")], "strong"), null); // p11 정상 (15장 앵커)
-  assert.ok(checkPageRole([P(5, "x", "climax")], "strong")); // 이탈
+  const climax = anchorsFor().climax;
+  assert.equal(checkPageRole([P(climax, "x", "climax")], "strong"), null); // 그 장수의 절정은 정상
+  assert.ok(checkPageRole([P(climax - 6, "x", "climax")], "strong")); // 이탈
 });
 
 test("validatePagesV2: 새싹=pageRole 제외, 튼튼=포함", () => {

@@ -8,12 +8,17 @@ import {
   checkEnrichSanity,
   enrichTimeoutForRange,
 } from "./beatEnricher.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
+import { anchorsFor } from "./storyStructure.ts";
 
 const mk = (page: number, beat: string, extra: Record<string, unknown> = {}) => ({
   page, beat, phase: "A", tensionLevel: 2, pageRole: "exposition", emotion: "peaceful", ...extra,
 });
-const outline20 = Array.from({ length: 15 }, (_, i) =>
-  mk(i + 1, `요약 beat ${i + 1}`, i === 11 ? { pageRole: "darkest" } : {}));
+// 🔴 픽스처 길이는 **현행 장수**여야 한다 — `checkEnrichSanity`가 길이를 계약으로 보므로,
+//    15를 박아 두면 컷오버 때 「검증기가 틀렸다」로 읽히는 실패가 4건 난다. 원인은 픽스처다.
+//    darkest 표시도 앵커에서 만든다(옛 픽스처는 i===11, 즉 p12로 앵커 p9와도 어긋나 있었다).
+const outline20 = Array.from({ length: STORYBOOK_PAGE_COUNT }, (_, i) =>
+  mk(i + 1, `요약 beat ${i + 1}`, i + 1 === anchorsFor().darkest ? { pageRole: "darkest" } : {}));
 const factPack = { mustInclude: ["과일 가게야", "노래하는 포도야", "엄마 생각나", "작은 요정이야", "따뜻하게 안아줘"] };
 
 // ── request body: gpt-5.5 fast settings, NO temperature ──
@@ -39,7 +44,7 @@ test("system prompt carries the core craft rules", () => {
 test("user prompt includes every original beat text", () => {
   const { user } = buildBeatEnricherMessages(outline20, factPack);
   assert.match(user, /요약 beat 1\b/);
-  assert.match(user, /요약 beat 15\b/);
+  assert.match(user, new RegExp(`요약 beat ${STORYBOOK_PAGE_COUNT}\\b`));   // 마지막 쪽까지 실린다
   assert.match(user, /과일 가게/);          // materials from factPack
 });
 
@@ -47,9 +52,9 @@ test("user prompt includes every original beat text", () => {
 test("mergeEnrichedBeats replaces ONLY beat, preserves all other fields", () => {
   const enriched = outline20.map((o) => ({ page: o.page, beat: `장면 ${o.page}` }));
   const merged = mergeEnrichedBeats(outline20, enriched);
-  assert.equal(merged.length, 15);
+  assert.equal(merged.length, STORYBOOK_PAGE_COUNT);
   let drift = 0;
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < STORYBOOK_PAGE_COUNT; i++) {
     assert.equal(merged[i].beat, `장면 ${i + 1}`);
     for (const k of Object.keys(outline20[i])) {
       if (k !== "beat" && JSON.stringify((outline20[i] as Record<string, unknown>)[k]) !== JSON.stringify((merged[i] as Record<string, unknown>)[k])) drift++;
@@ -78,8 +83,8 @@ test("sanity passes on a well-formed enrichment covering the materials", () => {
   const r = checkEnrichSanity(merged, factPack.mustInclude);
   assert.equal(r.ok, true, r.reason);
 });
-test("sanity fails when not exactly 15 pages", () => {
-  const merged = mergeEnrichedBeats(outline20, goodEnriched()).slice(0, 14);
+test("sanity fails when the page count is not the contract", () => {
+  const merged = mergeEnrichedBeats(outline20, goodEnriched()).slice(0, STORYBOOK_PAGE_COUNT - 1);
   assert.equal(checkEnrichSanity(merged, factPack.mustInclude).ok, false);
 });
 test("sanity fails when a beat is empty/whitespace", () => {
@@ -105,9 +110,9 @@ test("range mode: user prompt asks to output ONLY the requested pages, full outl
   const { user } = buildBeatEnricherMessages(outline20, factPack, { start: 1, end: 2 });
   assert.match(user, /p1~p2/);            // requested range is named
   assert.match(user, /그 페이지들만/);     // output-only-range instruction
-  assert.match(user, /요약 beat 15/);      // full outline still present for plot/style context
+  assert.match(user, new RegExp(`요약 beat ${STORYBOOK_PAGE_COUNT}`));  // full outline still present for plot/style context
 });
-test("no range: still asks for all 15 (backward compatible)", () => {
+test("no range: still asks for the whole book (backward compatible)", () => {
   const { user } = buildBeatEnricherMessages(outline20, factPack);
   assert.doesNotMatch(user, /그 페이지들만/); // no range restriction
   assert.match(user, /요약 beat 1\b/);

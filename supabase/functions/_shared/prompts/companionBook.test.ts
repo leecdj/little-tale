@@ -4,12 +4,22 @@
 import { test } from "node:test";
 import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import assert from "node:assert/strict";
-import { bookSummaryFor, bookTitlesFor, buildAuthoredBookOutputs } from "./companionBook.ts";
+import { bookSummaryFor, bookTitlesFor, buildAuthoredBookOutputs, causalForTest } from "./companionBook.ts";
 import { bookBodyProseFor } from "./companionBookProse.ts";
 import { checkTitleSet } from "./titleRules.ts";
 import { subNameTokens, renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
-import { getPageDistribution } from "../pipeline/outlineComposer.ts";
+import { getPageDistribution, moodBands } from "../pipeline/outlineComposer.ts";
+import { anchorsFor } from "../pipeline/storyStructure.ts";
+import { pageWithRole, remapPagesFor } from "../pageMap10.ts";
+import { goalPairForSeed } from "./companionPalette.ts";
+
+// 🔴 쪽 번호를 박지 않는다 — 계약은 «절정 쪽이 긴장 최고»이지 «p11이 최고»가 아니다.
+//    15를 박아 두면 컷오버 때 이 파일이 붉어지는데 원인은 조립부가 아니라 픽스처다(ADR-0047).
+const A = anchorsFor();
+const N = STORYBOOK_PAGE_COUNT;
+const P_OBSTACLE = pageWithRole(/걸림돌/, N);   // 15장 7 · 10장 5
+const P_LANDING = A.climax - 1;                 // 착지(해법) — 절정 직전
 import {
   episodeFor, epGoalIdx, goalIndexFromId, paletteV2For, challengeSetV2For,
 } from "./companionPalette.ts";
@@ -244,10 +254,14 @@ test("[증분2→Step7②] friendship helpee 등장 페이지 — 전달 경로�
   assert.equal(h!.appearancePages, undefined, "죽은 폴백 통로는 더 이상 방출하지 않는다");
   const ol = out.outline20 as Array<{ page: number; sceneSpec?: { cast?: Array<{ ref: string }> } }>;
   const castPages = ol.filter((o) => o.sceneSpec?.cast?.some((c) => c.ref === "helpee")).map((o) => o.page);
-  // [15장 전환 2026-08-04] 팔레트 helpee.pages는 옛 20장 번호라 remapPages를 거친다(pageMap15.ts).
-  // 옛 [3,4,5,10,11,12,13,14,15,16,17,18,20] → 새 번호. 조연이 빠지지 않았는지 **개수와 구간**으로 본다.
-  assert.deepEqual(castPages, [3, 4, 5, 8, 9, 10, 11, 12, 13, 15], "cast 기준 실등장(v2, 15장)");
-  assert.ok(castPages.includes(3) && castPages.includes(15), "조연이 발견 쪽과 마지막 쪽에 모두 남는다");
+  // 팔레트 helpee.pages는 옛 20장 번호다. 기대값을 손으로 적지 않고 **조립부와 같은 함수**로 만든다 —
+  // 15장 배열을 박아 두면 컷오버 때 「조립부가 틀렸다」로 읽히는 실패가 난다(원인은 테스트다).
+  const helpeePages = goalPairForSeed("friendship", 0).find((g) => g.id === "friendship.goal.1")?.helpee?.pages ?? [];
+  assert.ok(helpeePages.length > 0, "팔레트가 helpee.pages를 잃었다 — 이 가드가 무의미해진다");
+  assert.deepEqual(castPages, remapPagesFor(helpeePages, STORYBOOK_PAGE_COUNT), "cast 기준 실등장(v2)");
+  // 조연이 **발견 쪽과 마지막 쪽**에 모두 남는지 — 쪽 번호가 아니라 위치로 본다.
+  assert.ok(castPages[0] <= anchorsFor().inciting, "조연이 발견 쪽에 없다");
+  assert.equal(castPages[castPages.length - 1], STORYBOOK_PAGE_COUNT, "조연이 마지막 쪽에 없다");
 });
 
 test("[traitByWorld] friendship helpee — keyCharacters에 2벌 패스스루", () => {
@@ -282,10 +296,12 @@ test("[SceneSpec] v2 outline20 방출 — 캐스트 규칙·글자오염원 제�
   });
   const rows = (out.outline20 as Array<{ page: number; sceneSpec?: { cast: Array<{ ref: string; name: string }>; action: string; crowd: string } }>);
   const p1 = rows.find((r) => r.page === 1)!.sceneSpec!;
-  const p11 = rows.find((r) => r.page === 11)!.sceneSpec!;
+  const climaxRow = rows.find((r) => r.page === A.climax);
+  assert.ok(climaxRow, `절정 쪽(p${A.climax}) 행이 없다 — 조립부가 그 장수를 안 낸다`);
+  const pClimax = climaxRow!.sceneSpec!;
   assert.deepEqual(p1.cast.map((c) => c.ref), ["hero"]);
-  assert.deepEqual(p11.cast.map((c) => c.ref), ["hero", "helper", "helpee"]);
-  assert.equal(p11.cast[2].name, "새 친구");
+  assert.deepEqual(pClimax.cast.map((c) => c.ref), ["hero", "helper", "helpee"]);
+  assert.equal(pClimax.cast[2].name, "새 친구");
   for (const r of rows) {
     assert.ok(r.sceneSpec, `p${r.page} sceneSpec 존재`);
     assert.ok(!/["“”(）)]/.test(r.sceneSpec!.action), `p${r.page} action에 따옴표·괄호 0`);
@@ -300,8 +316,8 @@ test("[SceneSpec] 옛 템플릿(비 v2)은 sceneSpec 미방출", () => {
     allAnswers: [{ question: "q", answer: "x", optionId: "growth.goal.0" }],
   });
   const rows = (out.outline20 as Array<{ page: number; sceneSpec?: { cast: Array<{ ref: string }> } }>);
-  const p11 = rows.find((r) => r.page === 11)!.sceneSpec;
-  if (p11) assert.ok(!p11.cast.some((c) => c.ref === "helpee"), "growth는 helpee 없음(자기성취형)");
+  const climaxSpec = rows.find((r) => r.page === A.climax)?.sceneSpec;
+  if (climaxSpec) assert.ok(!climaxSpec.cast.some((c) => c.ref === "helpee"), "growth는 helpee 없음(자기성취형)");
 });
 
 test("EMOTIONS/TENSION: v2 페이지맵 정렬 — 놀이 페이지는 밝고, 위기·절정에서 긴장 최고", () => {
@@ -314,22 +330,23 @@ test("EMOTIONS/TENSION: v2 페이지맵 정렬 — 놀이 페이지는 밝고, �
   const EMOTIONS_FOR_TEST = rows.map((r) => r.emotion);
   const TENSION_FOR_TEST = rows.map((r) => r.tensionLevel);
 
-  // [15장 전환 2026-08-04] 쪽 번호가 바뀌었다 — 역할로 다시 짚는다(pageMap15.ts).
-  //   p7 걸림돌 · p9 위기 · p10 착지 · p11 절정
-  // p7 걸림돌·놀이 = 까르르 웃는 장면 → 부정 감정 금지
-  assert.ok(!["worried", "scared", "sad"].includes(EMOTIONS_FOR_TEST[6]), "p7 놀이 장면에 부정 감정 금지");
-  // p9 위기도입("그런데 그때!" 깜짝 멈춤) → 놀람 계열
-  assert.equal(EMOTIONS_FOR_TEST[8], "surprised");
-  // p11 절정 = 긴장 최고점 (단독 최대)
-  assert.equal(Math.max(...TENSION_FOR_TEST), TENSION_FOR_TEST[10]);
-  assert.equal(TENSION_FOR_TEST.filter((t) => t === TENSION_FOR_TEST[10]).length, 1, "절정이 단독 최고점");
-  // p10 착지 < p11 절정 (한 장 이르게 터지지 않는다 — 이번 회귀의 핵심)
-  assert.ok(TENSION_FOR_TEST[9] < TENSION_FOR_TEST[10]);
-  assert.notEqual(EMOTIONS_FOR_TEST[9], "triumphant");
-  // 위기(p9)가 직전 본무대(p8)보다 긴장 높다
-  assert.ok(TENSION_FOR_TEST[8] > TENSION_FOR_TEST[7]);
-  // p10 착지 = 휴, 다행이야 감정(beat의 "휴, 다행이야" 지시와 정렬)
-  assert.equal(EMOTIONS_FOR_TEST[9], "relieved");
+  // [10장 전환 2026-08-30] 쪽 번호가 또 바뀔 자리다 — **역할·앵커로** 짚는다.
+  //   걸림돌 = pageWithRole · 위기 = anchors.darkest · 착지 = 절정−1 · 절정 = anchors.climax
+  const at = (page: number) => page - 1;
+  // 걸림돌·놀이 = 까르르 웃는 장면 → 부정 감정 금지
+  assert.ok(!["worried", "scared", "sad"].includes(EMOTIONS_FOR_TEST[at(P_OBSTACLE)]), "놀이 장면에 부정 감정 금지");
+  // 위기도입("그런데 그때!" 깜짝 멈춤) → 놀람 계열
+  assert.equal(EMOTIONS_FOR_TEST[at(A.darkest)], "surprised");
+  // 절정 = 긴장 최고점 (단독 최대)
+  assert.equal(Math.max(...TENSION_FOR_TEST), TENSION_FOR_TEST[at(A.climax)]);
+  assert.equal(TENSION_FOR_TEST.filter((t) => t === TENSION_FOR_TEST[at(A.climax)]).length, 1, "절정이 단독 최고점");
+  // 착지 < 절정 (한 장 이르게 터지지 않는다 — 이번 회귀의 핵심)
+  assert.ok(TENSION_FOR_TEST[at(P_LANDING)] < TENSION_FOR_TEST[at(A.climax)]);
+  assert.notEqual(EMOTIONS_FOR_TEST[at(P_LANDING)], "triumphant");
+  // 위기가 직전 본무대보다 긴장 높다
+  assert.ok(TENSION_FOR_TEST[at(A.darkest)] > TENSION_FOR_TEST[at(A.darkest - 1)]);
+  // 착지 = 휴, 다행이야 감정(beat의 "휴, 다행이야" 지시와 정렬)
+  assert.equal(EMOTIONS_FOR_TEST[at(P_LANDING)], "relieved");
   // 길이 불변
   assert.equal(EMOTIONS_FOR_TEST.length, STORYBOOK_PAGE_COUNT);
   assert.equal(TENSION_FOR_TEST.length, STORYBOOK_PAGE_COUNT);
@@ -340,7 +357,7 @@ test("EMOTIONS/TENSION: v2 페이지맵 정렬 — 놀이 페이지는 밝고, �
 // CAUSAL은 20칸이라 앞 15칸만 소비되며 그 15칸이 20장 아크의 비트였고(새 p12 축하가
 // "두 번째 위기가 터졌기 때문"을 받았다), visualMood 밴드는 3/13/17이라 p14·p15가
 // "climax"로 찍히고 "resolution"이 한 번도 안 나왔다. 둘 다 프롬프트 표(outlineBlock)에 실린다.
-test("아웃라인 인과·무드가 15장 규격이다 — 구 20장 밴드 잔재 회귀 방지", () => {
+test("아웃라인 인과·무드가 현행 장수 규격이다 — 낡은 밴드 잔재 회귀 방지", () => {
   const allAnswers = playAnswers("adventure", 0, 0);
   const book = buildAuthoredBookOutputs({ theme: "adventure", variationSeed: 0, allAnswers, heroName: "별이" });
   const rows = book.outline20 as Array<{ page: number; causalLink?: string; visualMood?: string }>;
@@ -354,17 +371,41 @@ test("아웃라인 인과·무드가 15장 규격이다 — 구 20장 밴드 잔
   // ② 인과 표가 15장 아크를 가리킨다 — 20장 시절 "두 번째 위기"는 새 규격에 없는 사건이다
   const causal = rows.map((r) => r.causalLink ?? "");
   assert.ok(!causal.some((c) => c.includes("두 번째 위기")), "20장 아크 비트가 남아 있다");
-  assert.match(causal[10], /위기를 해결/, "p11 절정의 인과는 위기 해결이어야 한다");
+  assert.match(causal[A.climax - 1], /위기를 해결/, `절정(p${A.climax})의 인과는 위기 해결이어야 한다`);
 
-  // ③ 무드 밴드가 5막 분포(structureBlock: 1-3 / 4-10 / 11-12 / 13-15)와 같다
+  // ③ 무드 밴드가 5막 분포와 **같은 한 출처**에서 온다(structureBlock이 싣는 그 밴드).
+  //    밴드 경계를 숫자로 베껴 적지 않는다 — 그게 이 파일이 두 번 낡았던 이유다.
   const moodOf = (page: number) => rows[page - 1].visualMood;
-  assert.equal(moodOf(3), "setup");
-  assert.equal(moodOf(4), "rising");
-  assert.equal(moodOf(10), "rising");
-  assert.equal(moodOf(11), "climax");
-  assert.equal(moodOf(12), "climax");
-  assert.equal(moodOf(13), "resolution");
+  const MB = moodBands(N);
+  for (const [band, pages] of Object.entries(MB)) {
+    for (const pg of pages as number[]) assert.equal(moodOf(pg), band, `p${pg}는 ${band} 밴드다`);
+  }
+  assert.deepEqual(
+    [...MB.setup, ...MB.rising, ...MB.climax, ...MB.resolution].sort((x, y) => x - y),
+    Array.from({ length: N }, (_, i) => i + 1),
+    "밴드 넷이 전 쪽을 빠짐없이 한 번씩 덮어야 한다",
+  );
   // 마지막 쪽(작별)이 절정 색감을 받으면 안 된다 — 이번 회귀의 핵심
   assert.equal(moodOf(STORYBOOK_PAGE_COUNT), "resolution");
   assert.ok(rows.some((r) => r.visualMood === "resolution"), "resolution이 한 번도 안 나오면 밴드가 낡았다");
+});
+
+// ── 인과표 두 벌 (10장 전환 슬라이스 9 · ADR-0047) ─────────────────────────────
+// 15칸 표를 10장에서 잘라 쓰면 **새 절정(p9) 자리에 15장 «위기» 문장**이 온다. 길이가
+// 남아돌아 undefined조차 안 나므로 무신호다 — 20칸 시절과 똑같은 사고 모양이다.
+test("인과표: 장수마다 길이가 곧 계약이고, 절정 쪽 인과는 «위기 해결»이다", () => {
+  for (const count of [10, 15]) {
+    const c = causalForTest(count);
+    assert.equal(c.length, count, `${count}장 인과표 길이`);
+    assert.ok(c.every((x) => x.trim().length > 0), `${count}장 인과표에 빈 칸`);
+    assert.match(c[anchorsFor(count).climax - 1], /위기를 해결/, `${count}장 절정 인과`);
+    assert.ok(!c.some((x) => x.includes("두 번째 위기")), `${count}장에 20장 아크 잔재`);
+  }
+  // 접기 금지 실증 — 15장 앞 10칸을 그대로 쓰면 절정 자리가 «위기»가 된다(그래서 직접 저작했다)
+  assert.doesNotMatch(causalForTest(15)[anchorsFor(10).climax - 1], /위기를 해결/);
+});
+
+test("인과표: 등록 안 된 장수는 throw — 잘라 쓰기 금지", () => {
+  assert.throws(() => causalForTest(12), /CAUSAL_BY_COUNT/);
+  assert.throws(() => causalForTest(20), /CAUSAL_BY_COUNT/);
 });

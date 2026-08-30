@@ -11,7 +11,6 @@ import assert from "node:assert/strict";
 import { SCENE_TABLES, ANGLE_BY_ROLE, SUBJECT_BY_ROLE } from "./companionSceneSpec.ts";
 import { PAGE_ANCHORS, arcRoleOfPage } from "../pipeline/storyStructure.ts";
 import { PAGE_COUNT_10, PAGE_10_ROLES } from "../pageMap10.ts";
-import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 
 const T10 = SCENE_TABLES[PAGE_COUNT_10];
 const A10 = PAGE_ANCHORS[PAGE_COUNT_10]!;
@@ -114,8 +113,9 @@ test("무음 금지: 등록 안 된 장수는 조용히 15장으로 떨어지지
   assert.equal(SCENE_TABLES[20], undefined);
 });
 
-test("병존: 상수는 아직 15이고 15장 벌이 그대로다", () => {
-  assert.equal(STORYBOOK_PAGE_COUNT, 15);
+// 컷오버 걸쇠(상수가 아직 15인가)는 **`pageMap10.test.ts` 한 곳**이 진다 — 여기서 또 재면
+// 컷오버가 7개 파일을 붉히고, 그 무더기를 치우는 동안 진짜 결함이 섞여 들어간다.
+test("병존: 15장 벌이 그대로다 (걸쇠는 pageMap10.test.ts)", () => {
   const T15 = SCENE_TABLES[15];
   assert.equal(T15.helperPages.size, 9);
   assert.equal(T15.helpeePages.length, 10);

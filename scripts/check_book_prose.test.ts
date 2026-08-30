@@ -9,6 +9,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkProse, endingForm, linesOf, ALLOWED_TOKENS, checkCorpus } from "./check_book_prose.ts";
 import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
+import { anchorsFor } from "../supabase/functions/_shared/pipeline/storyStructure.ts";
+
+// 🔴 코퍼스 픽스처는 **현행 장수 길이**로 짓는다 — 길이가 계약과 다르면 `sized` 필터가 그 권을
+//    «장수» BLOCK으로 걷어내서, 정작 재려던 중복 게이트가 한 권도 안 보게 된다.
+//    회수 쪽은 장수마다 다르고 10장엔 아예 없으므로(ADR-0047) 인자로 **명시**한다.
+const N = STORYBOOK_PAGE_COUNT;
+const CB = anchorsFor().circleBack ?? N - 1;   // 회수 쪽이 없는 장수에서도 «어느 쪽» 중복인지는 재야 한다
+/**
+ * n쪽짜리 책. `at`에 준 쪽만 지정 문장, 나머지는 자리표.
+ * `salt`는 **책마다 자리표를 다르게** 만든다 — 안 넣으면 두 책의 회수 쪽이 우연히 같아져
+ * 재려던 게이트 말고 다른 게이트가 함께 터진다(실제로 그렇게 2건이 났다).
+ */
+const book = (at: Record<number, string>, salt = "") =>
+  Array.from({ length: N }, (_, i) => at[i + 1] ?? `x${i + 1}${salt}`);
 
 /** 모든 차단 게이트를 통과하는 최소 산문 — nature/시냇가 20 표제어를 전부 담는다. */
 const CLEAN_PAGES = [
@@ -50,7 +64,10 @@ test("부록 표제어 소실은 v4에서 경고다 — 차단 아님 (편집장
 // 조력자 p5)가 없는 쪽을 undefined로 읽고 조용히 건너뛰기 때문. «좋다»가 아니라 «안 봤다»였다.
 test("무음 봉인: 장수가 계약과 다르면 차단한다 (기본값 = 라이브 계약)", () => {
   // expectedPageCount를 안 넘기면 라이브 계약과 대조한다 — CLEAN_PAGES는 그보다 짧다.
-  const gates = gatesOf(checkProse({ theme: "nature", background: "시냇가", pages: CLEAN_PAGES }), "BLOCK");
+  // 계약보다 **한 쪽 짧게** 만든다 — CLEAN_PAGES 길이를 그대로 쓰면 장수에 따라 우연히 계약과
+  // 같아져(10장에서 실제로 그랬다) 이 테스트가 «봉인이 없다»고 오독한다.
+  const short = Array.from({ length: STORYBOOK_PAGE_COUNT - 1 }, (_, i) => CLEAN_PAGES[i] ?? "시냇물이 반짝였어요.");
+  const gates = gatesOf(checkProse({ theme: "nature", background: "시냇가", pages: short }), "BLOCK");
   assert.ok(gates.includes("장수"), `짧은 책이 무음 통과하면 안 된다 (계약 ${STORYBOOK_PAGE_COUNT}장)`);
 });
 
@@ -129,40 +146,40 @@ test("허용 토큰 목록이 companionBook.ts 치환과 같다", () => {
 
 // ── 책 사이 검사 (2026-08-04 편집장 지적) ──
 // 한 권씩 보면 전부 통과하는데, 32권이 죄다 "이제 갈 시간이었어요."로 13장을 열고 있었다.
-test("checkCorpus — 13장 첫 줄이 겹치는 책이 있으면 차단한다", () => {
+test("checkCorpus — 회수 쪽 첫 줄이 겹치는 책이 있으면 차단한다", () => {
   const dup = checkCorpus([
-    { label: "자연 s0A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n뒷줄", "y", "z1"] },
-    { label: "모험 s0A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n다른 뒷줄", "y", "z2"] },
-  ]);
+    { label: "자연 s0A", pages: book({ [CB]: "집으로 돌아가는 길이었어요.\n뒷줄", [N]: "z1" }) },
+    { label: "모험 s0A", pages: book({ [CB]: "집으로 돌아가는 길이었어요.\n다른 뒷줄", [N]: "z2" }) },
+  ], { circleBack: CB });
   assert.equal(dup.length, 1);
-  assert.equal(dup[0].gate, "13장 첫 줄 중복");
+  assert.equal(dup[0].gate, `${CB}장 첫 줄 중복`);
   assert.match(dup[0].detail, /자연 s0A, 모험 s0A/);
 
   // 음성 대조 — 첫 줄이 다르면 뒷줄이 같아도 통과한다
   assert.deepEqual(
     checkCorpus([
-      { label: "A s0A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n같은 뒷줄", "y", "z1"] },
-      { label: "B s0A", pages: [...Array(12).fill("x"), "언덕을 내려가는 길이었어요.\n같은 뒷줄", "y", "z2"] },
-    ]),
+      { label: "A s0A", pages: book({ [CB]: "집으로 돌아가는 길이었어요.\n같은 뒷줄", [N]: "z1" }) },
+      { label: "B s0A", pages: book({ [CB]: "언덕을 내려가는 길이었어요.\n같은 뒷줄", [N]: "z2" }) },
+    ], { circleBack: CB }),
     [],
   );
 });
 
-test("checkCorpus — 15장 첫 줄은 테마가 다르면 차단, 같은 테마 안은 허용 (구조 기준 §3-③)", () => {
+test("checkCorpus — 마지막 쪽 첫 줄은 테마가 다르면 차단, 같은 테마 안은 허용 (구조 기준 §3-③)", () => {
   // 다른 테마가 같은 클로징으로 열림 = 공용 틀이 새는 것 → 차단
   const cross = checkCorpus([
-    { label: "adventure s2A", pages: [...Array(12).fill("x"), "a", "y", "언덕에 저녁빛이 내려앉았어요.\n잘 자!"] },
-    { label: "friendship s3A", pages: [...Array(12).fill("x"), "b", "y", "언덕에 저녁빛이 내려앉았어요.\n잘 가!"] },
-  ]);
+    { label: "adventure s2A", pages: book({ [N]: "언덕에 저녁빛이 내려앉았어요.\n잘 자!" }, "-a") },
+    { label: "friendship s3A", pages: book({ [N]: "언덕에 저녁빛이 내려앉았어요.\n잘 가!" }, "-f") },
+  ], { circleBack: CB });
   assert.equal(cross.length, 1);
-  assert.equal(cross[0].gate, "15장 첫 줄 테마 간 중복");
+  assert.equal(cross[0].gate, `${N}장 첫 줄 테마 간 중복`);
 
   // 같은 테마 안(같은 시드 A/B 공유)은 저작 재량 → 통과
   assert.deepEqual(
     checkCorpus([
-      { label: "adventure s0A", pages: [...Array(12).fill("x"), "a", "y", "산책길에 저녁빛이 내려앉았어요."] },
-      { label: "adventure s0B", pages: [...Array(12).fill("x"), "b", "y", "산책길에 저녁빛이 내려앉았어요."] },
-    ]),
+      { label: "adventure s0A", pages: book({ [N]: "산책길에 저녁빛이 내려앉았어요." }, "-a") },
+      { label: "adventure s0B", pages: book({ [N]: "산책길에 저녁빛이 내려앉았어요." }, "-b") },
+    ], { circleBack: CB }),
     [],
   );
 });
@@ -170,8 +187,8 @@ test("checkCorpus — 15장 첫 줄은 테마가 다르면 차단, 같은 테마
 test("checkCorpus 무음 봉인: 장수가 다른 책은 조용히 빠지지 않고 차단된다", () => {
   // 옛 동작: pages[12]가 undefined → `continue` → «중복 0건». 한 권도 안 본 결과였다.
   const short = checkCorpus([
-    { label: "자연 s0A", pages: Array(10).fill("x") },
-    { label: "모험 s0A", pages: Array(10).fill("x") },
+    { label: "자연 s0A", pages: Array(N - 1).fill("x") },
+    { label: "모험 s0A", pages: Array(N - 1).fill("x") },
   ]);
   assert.equal(short.filter((f) => f.gate === "장수").length, 2, "두 권 다 명시 실패로 나와야 한다");
 });
