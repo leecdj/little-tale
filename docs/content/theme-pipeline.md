@@ -36,7 +36,8 @@ adventure 번역 1권 → exit 1). 즉 **2~4단계는 한 브랜치에 모아 �
 `book-rewrite` 스킬 + 반려 원장 `docs/content/editor-review-ledger.md`.
 편집장 검수를 통과한 뒤에 아래로 내려간다. **여기가 끝나기 전에 번역하면 두 번 번역한다.**
 
-산출: `docs/content/book-prose-candidates/<theme>-s[0-3][AB]-15p.json` 8개
+산출: `docs/content/book-prose-candidates/<theme>-s[0-3][AB]-<장수>p.json` 8개
+(접미사를 손으로 적지 말 것 — `scripts/bookProseFiles.ts`의 `proseFileName()`이 현행 장수에서 만든다)
 ⚠️ 파일 이름이 규격을 벗어나면 게이트·생성기가 **못 읽는다**(`nature-s0A-v5.json`이 그랬다).
 
 ```bash

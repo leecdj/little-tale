@@ -10,6 +10,8 @@ import assert from "node:assert/strict";
 import { checkProse, endingForm, linesOf, ALLOWED_TOKENS, checkCorpus } from "./check_book_prose.ts";
 import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
 import { anchorsFor } from "../supabase/functions/_shared/pipeline/storyStructure.ts";
+import { pageWithRole } from "../supabase/functions/_shared/pageMap10.ts";
+import { declaredPageCountOf } from "./bookProseFiles.ts";
 
 // 🔴 코퍼스 픽스처는 **현행 장수 길이**로 짓는다 — 길이가 계약과 다르면 `sized` 필터가 그 권을
 //    «장수» BLOCK으로 걷어내서, 정작 재려던 중복 게이트가 한 권도 안 보게 된다.
@@ -225,4 +227,47 @@ test("checkCorpus — 회수 쪽이 없는 장수는 조용히 통과하지 않�
   assert.equal(said.length, 1, "대상 없음을 한 번은 말해야 한다 — 조용히 빠지면 무음이다");
   assert.equal(said[0].level, "WARN");
   assert.match(said[0].detail, /대상이 없어 건너뛴다/);
+});
+
+// ── 조력자 합류 쪽은 «결심» 역할에서 파생한다 (10장 전환 슬라이스 10 · ADR-0047) ─────────
+// 🔴 이 게이트는 `i < 4` · `firstHelper !== 5` **리터럴**이었다. 문서만 「p1~3 차단·p4 합류」로
+//    고쳤더니 코드는 여전히 p5를 요구해서, **10쪽 정상 저작이 «조기 등장»으로 차단**될 뻔했다
+//    (검수가 잡았다). 자리는 역할표가 말한다 — 15장 p5 · 10장 p4.
+const helperBook = (join: number, count: number) =>
+  Array.from({ length: count }, (_, i) =>
+    i + 1 >= join ? `별이는 %HELPER_와% 함께 걸었어요.\n둘은 웃었어요.` : "별이는 혼자 걸었어요.\n바람이 불었어요.");
+
+test("조력자 게이트: 계약 쪽부터의 등장은 통과, 그 앞은 차단 — 15장·10장 둘 다", () => {
+  for (const [count, join] of [[15, 5], [10, 4]] as const) {
+    assert.equal(pageWithRole(/결심/, count), join, `${count}장 결심 쪽`);
+
+    const ok = gatesOf(checkProse({ theme: "nature", background: "시냇가", pages: helperBook(join, count), expectedPageCount: count }), "BLOCK");
+    assert.ok(!ok.includes("조력자 조기 등장"), `${count}장: p${join} 합류가 차단됐다`);
+
+    const early = checkProse({ theme: "nature", background: "시냇가", pages: helperBook(join - 1, count), expectedPageCount: count });
+    const hit = early.filter((f) => f.gate === "조력자 조기 등장");
+    assert.equal(hit.length, 1, `${count}장: p${join - 1} 조기 등장을 못 잡았다`);
+    assert.match(hit[0].detail, new RegExp(`p${join - 1}에 %HELPER%`));
+    assert.match(hit[0].detail, new RegExp(`p${join}\\(결심\\)부터`));
+  }
+});
+
+// ── 한 권 검사는 파일 이름이 밝힌 규격을 쓴다 ────────────────────────────────
+// 🔴 없으면 전환기에 10쪽 후보가 내용과 무관하게 «장수» BLOCK을 받아 «차단 0»에 못 닿는다 —
+//    Phase 3의 첫 명령(`--file …-10p.json`)이 곧바로 막힌다.
+test("declaredPageCountOf: 파일 이름이 규격을 밝힌다", () => {
+  assert.equal(declaredPageCountOf("family-s0A-10p.json"), 10);
+  assert.equal(declaredPageCountOf("family-s0A-15p.json"), 15);
+  assert.equal(declaredPageCountOf("docs/content/book-prose-candidates/adventure-s3B-10p.json"), 10);
+  assert.equal(declaredPageCountOf("nature-s0A-v5.json"), undefined, "규격을 안 밝히면 undefined — 호출부가 라이브 계약으로 떨어진다");
+});
+
+test("무음 봉인 유지: 이름이 밝힌 규격과 내용이 다르면 여전히 차단된다", () => {
+  // 이름 기반 판정이 «우회로»가 아님을 못박는다 — 10쪽이라 이름 붙이고 9쪽을 넣으면 잡힌다.
+  const gates = gatesOf(checkProse({
+    theme: "nature", background: "시냇가",
+    pages: Array.from({ length: 9 }, () => "시냇물이 반짝였어요.\n별이가 웃었어요."),
+    expectedPageCount: declaredPageCountOf("nature-s0A-10p.json"),
+  }), "BLOCK");
+  assert.ok(gates.includes("장수"), "이름과 내용이 어긋나면 장수 게이트가 잡아야 한다");
 });

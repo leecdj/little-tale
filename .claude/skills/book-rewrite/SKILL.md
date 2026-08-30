@@ -34,16 +34,19 @@ for(let s=0;s<4;s++){
     console.log(' s'+s+(bi?'B':'A'),'crisis:',cs.crisis); cs.solutions.forEach((x:any)=>console.log('   ',x.id,x.item,'|',x.bookFrag??x.result));}
 }"
 ```
-정렬 계약: **p7 = 그 시드의 obstaclePlay 장면 · p8 = 그 분기의 mids 장면 · p9 = crisisSingle의
-crisis · p10 = 리드인+%SOL1_ACT% · p11 = 절정(방법 비특정)**. 해법 카드에 `bookFrag`가 없거나
+정렬 계약(**10쪽** · 2026-08-30 ADR-0047): **p5 = 그 시드의 obstaclePlay 장면 ·
+p6 = 그 분기의 mids 장면 · p7 = crisisSingle의 crisis · p8 = 리드인+%SOL1_ACT% ·
+p9 = 절정(방법 비특정)**. 해법 카드에 `bookFrag`가 없거나
 구판 장면을 전제하면 **책 주입용 bookFrag를 함께 저작**한다(챗 문구·카드 그림 불변).
 
-### 1. 직접 저작 (8권 × 15쪽) — 표준 v4 + 원장 전 항목 준수
-토큰 계약: `%PLAY_ACT%`(p2) `%APPROACH_ACT%`(p3) `%OBSTACLE_ACT%`(p7) `%MID_ACT%`(p8)
-`%HELPER_와%`+`%SOL1_ACT%`(p10, 리드인은 권마다 다른 협력 동작) `%CELEBRATE_ACT%`(p12)
-`%HELPER_가%`(p5+) `{주인공:이가/이는/과와/을를}`. 조력자는 시드마다 회전(사람/동물) —
+### 1. 직접 저작 (8권 × **10쪽**) — 표준 v4 + 원장 전 항목 준수
+토큰 계약: `%PLAY_ACT%`(p1) `%APPROACH_ACT%`(p2) `%OBSTACLE_ACT%`(p5) `%MID_ACT%`(p6)
+`%HELPER_와%`+`%SOL1_ACT%`(p8, 리드인은 권마다 다른 협력 동작) `%CELEBRATE_ACT%`(p10)
+`%HELPER_가%`(p4+) `{주인공:이가/이는/과와/을를}`. 조력자는 시드마다 회전(사람/동물) —
 **신체·소지품 중립 서술**(강아지가 손뼉 못 친다). 구호·후렴은 **후보 5개 만들고 택1**
-(실제 쓰는 한국어만 — '반짝짝' 사고 방지). 저작 대상 = `docs/content/book-prose-candidates/<theme>-s{0..3}{A,B}-15p.json`.
+(실제 쓰는 한국어만 — '반짝짝' 사고 방지). 저작 대상 = `docs/content/book-prose-candidates/<theme>-s{0..3}{A,B}-10p.json`.
+**파일명 접미사를 손으로 적지 말 것** — `scripts/bookProseFiles.ts`의 `proseFileName()`이
+현행 장수에서 만든다(컷오버 전엔 `-10p`가 라이브에서 안 읽히는 것이 정상이다).
 
 ### 2. 3렌즈 감사 (병렬 서브에이전트)
 `.claude/agents/book-lens-causality.md`(인과) · `book-lens-korean.md`(입말) ·
@@ -55,7 +58,7 @@ crisis · p10 = 리드인+%SOL1_ACT% · p11 = 절정(방법 비특정)**. 해법
 
 ### 3. 게이트·검증
 ```bash
-npx tsx scripts/check_book_prose.ts --file docs/content/book-prose-candidates/<theme>-<k>-15p.json  # 8권 전수, 차단 0까지
+npx tsx scripts/check_book_prose.ts --file docs/content/book-prose-candidates/<theme>-<k>-10p.json  # 8권 전수, 차단 0까지
 npx tsx scripts/check_book_prose.ts --corpus   # 책 사이 결함
 node scripts/scan_safety_axes.ts               # 위험행동 4축(모방·낙하·섭취·낯선 사람) — 리포트 전용
 node scripts/gen_book_prose.ts                 # 리포 산문 테이블 동기화 (잊으면 정합 테스트가 잡는다)
