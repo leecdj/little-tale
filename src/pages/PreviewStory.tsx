@@ -2066,6 +2066,28 @@ const PreviewStory = () => {
    * (아래) 이 훅이 만드는 리마운트도 그 지점 하나로 좁혀진다.
    */
   const checkoutRemountKey = useReopenKey(showPayModal);
+  /**
+   * 🔴 [Fix round 3 — 2026-08-31] **결제 시트를 열어 본 적이 있는가** — 마운트 래치.
+   *
+   * merge-base에서는 시트가 이 화면 안에 **인라인**이라 `useAuth` 구독이 페이지 하나뿐이었다.
+   * Task 8의 컴포넌트 추출로 `CheckoutSheet`가 자기 `useAuth()`를 갖게 됐는데(그 훅은 컨텍스트가
+   * 아니라 **컴포넌트마다 자기 state**다 — 위 주석), 시트를 무조건 마운트해 두면 **미리보기를
+   * 여는 모든 세션**이 결제와 무관하게 `getSession()` 한 번 + `onAuthStateChange` 구독 하나를
+   * 더 연다. 결제 시트를 한 번도 안 여는 세션이 다수라 그 비용이 기본값이 된다.
+   * `StoryStudio`는 같은 이유로 `(chatPaywallOpen || checkoutOpen)` 조건부 마운트를 쓴다.
+   *
+   * 🔴 **`{showPayModal && …}`로 하지 않는 이유** — 닫는 순간 언마운트되어 `DialogContent`의
+   *    닫힘 전환(`data-[state=closed]:animate-out …`, duration-200)이 재생 기회 없이 잘린다.
+   *    `useReopenKey`가 «닫힐 때는 리마운트하지 않는다»로 지켜 낸 바로 그 성질이다. 그래서
+   *    래치는 **한 번 켜지면 안 꺼진다** — `StoryStudio`에서 `chatPaywallOpen`이 시트가 닫힌
+   *    뒤에도 참으로 남아 같은 역할을 하는 것과 같은 모양이다.
+   *
+   * 렌더 중에 올리는 이유: effect로 미루면 시트가 열리는 그 커밋에 아직 마운트되지 않아
+   * 한 프레임 늦게 뜬다. `useReopenKey`와 같은 react.dev 패턴("Adjusting some state when a
+   * prop changes")이라 같은 렌더 안에서 반영된다.
+   */
+  const [checkoutEverOpened, setCheckoutEverOpened] = useState(showPayModal);
+  if (showPayModal && !checkoutEverOpened) setCheckoutEverOpened(true);
   // [③-B 2026-08-14] 결제는 이제 **한 단계**다 — 계정 생성 단계(`account`)가 사라졌기 때문.
   // 익명 가입이 API 422로 막혀 있고 `signInAnonymously` 호출부가 0건이라 그 단계에 도달할
   // 세션이 생기지 않는다(근거 = `payStepGate.ts` 헤더). 결제 시트에 오는 사람은 항상 로그인
@@ -4080,6 +4102,10 @@ const PreviewStory = () => {
           🔴 여기에 결제 시트를 다시 인라인하지 말 것. 챗 페이월(`StoryStudio`)이 같은 컴포넌트를
              쓰므로, 되돌리는 순간 주문 발급·이중과금 방어·심사 문구가 두 벌이 된다
              (근거는 `CheckoutSheet.tsx` 상단 주석). 이 화면에서만 다른 것은 아래 콜백 3개뿐이다. */}
+      {/* 🔴 조건부 마운트 — 근거는 `checkoutEverOpened` 선언부 주석(플래그와 무관한 축이다:
+          결제 시트를 안 여는 세션에 useAuth 구독 하나 + Radix 루트 하나를 얹지 않는다).
+          한 번 열면 계속 마운트돼 있으므로 닫힘 애니메이션은 종전대로 끝까지 돈다. */}
+      {checkoutEverOpened && (
       <CheckoutSheet
         key={checkoutRemountKey}
         open={showPayModal}
@@ -4097,6 +4123,7 @@ const PreviewStory = () => {
         onAlreadyPaid={handleAlreadyPaidOrder}
         onPaid={handleCheckoutPaid}
       />
+      )}
     </div>
   );
 };

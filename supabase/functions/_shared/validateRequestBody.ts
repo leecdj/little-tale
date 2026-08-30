@@ -67,7 +67,16 @@ export const storyQuestionsBodySchema = z
     childName: z.string().max(100).optional(),
     /** [변주시드] 0-3 — companion 재플레이 변주 (시작 배경·goal/helper 후보 로테이션). */
     variationSeed: z.number().int().min(0).max(3).optional(),
-    /** [Q3 페이월] 결제 게이트의 소유권 대조 대상. 없으면 서버가 최근 in-progress로 폴백한다. */
+    /**
+     * [Q3 페이월] 결제 게이트의 소유권 대조 대상.
+     *
+     * 🔴 [Fix round 3 — 2026-08-31 주석 정정] 종전 주석 *"없으면 서버가 최근 in-progress로
+     * 폴백한다"* 는 **코드와 반대**였다. 그 폴백은 라운드 1에서 실제 우회로로 판명돼 제거됐다 —
+     * `chatPaywallGate.verifyChatPaid`는 이제 `storyId`가 없으면 소유권 조회에 들어가기 전에
+     * `{ ok:false, reason:"no-story-id" }`로 **fail-closed**한다(다른 책의 결제를 빌려 쓰던
+     * 경로였다). 스키마에서 `optional()`인 것은 구 클라이언트 호환 때문이지 폴백이 있어서가
+     * 아니다 — **안 보내면 q>=4가 막힌다.** 근거·사고 경위는 `chatPaywallGate.ts`의 같은 함수 주석.
+     */
     storyId: z.string().uuid().optional(),
     // [보안 2026-07-28 M-4] scenePlan·planOnly 제거. planOnly는 무인증 24회 호출로 6테마 전
     // 에피소드 설계도를 반환했고, scenePlan은 받기만 하고 읽는 코드가 0건이었다(orphan).
