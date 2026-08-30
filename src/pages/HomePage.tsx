@@ -367,19 +367,22 @@ const HomePage = () => {
                   표지는 데려오지 않는다: "모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안
                   늘어진다"는 기존 결정(아래 주석)을 지키고 **문구만** 둔다.
                   자리는 배지 바로 아래 — 히어로 카드(생성 폼)보다 위여야 «먼저 구경»이 성립한다.
-                  🔴 **알약 면은 피치, 잉크는 코랄(`--primary-ink`).** 처음엔 면을 `--primary` 워시로
-                     깔았는데 편집장이 «톤앤매너에 안 맞다»고 물렸다 — 지면·CTA와 같은 코랄이 세 번
-                     겹쳐 첫 화면이 분홍으로 읽혔다. 피치는 이 페이지가 칩에 이미 쓰는 면이다.
-                  🔴 **면 알파는 `/20`이 상한이다.** 코랄 잉크(182,67,32)를 피치 면 위에 올리면
-                     합성 대비가 `/20`에서 **4.56:1**(AA 4.5 통과, 여유 0.06)이고 `/25`면 4.47로
-                     **떨어진다**(CDP 실측 2026-08-30). 진하게 보이고 싶으면 알파가 아니라 잉크를
-                     바꾼다 — 알파를 올리면 면이 밝아지는 게 아니라 잉크와 가까워진다.
-                  🔴 잉크를 `text-foreground`로 두지 않는 이유: 그러면 과정 4단계의 메타 칩(같은 피치
-                     면 + foreground 잉크)과 구분이 사라져 **누를 수 있는 것이 라벨로 읽힌다.** */}
+                  🔴 **면은 흰 카드(`--card`), 잉크는 코랄(`--primary-ink`).** 색 면을 두 번 물렸다:
+                     ① `--primary` 워시 → 지면·CTA와 같은 코랄이 세 번 겹쳐 첫 화면이 분홍으로 읽혔다.
+                     ② `--peach/20` → 이 페이지의 **승인된 피치 칩은 전부 `text-foreground` 잉크**와
+                        짝이고(무대 배지 `/15` · 과정 메타 `/20`), 거기에 코랄 잉크를 얹으면 팔레트에
+                        없는 조합이 된다. 편집장 판정 2026-08-30: 둘 다 «톤앤매너에 안 맞다».
+                     결론은 **면에서 색을 뺀 것**이다. 흰 카드 + 소프트 섀도는 히어로가 이미 쓰는
+                     어휘(생성 카드)이고, 색은 잉크 한 곳에만 남아 누를 것이 하나로 읽힌다.
+                  🔴 **색 면을 다시 쓰려면 «짝 잉크» 규칙을 지킨다** — 면과 잉크는 같은 계열의 쌍이다
+                     (민트면 `--mint-foreground`, 스카이면 `--sky-foreground`). 이 규칙은
+                     `MomentsList` 킥커가 세운 것이고, 어기면 대비부터 무너진다.
+                  🔴 대비: 코랄 잉크(182,67,32) / 흰 면 = **5.55:1** — 피치 면에서의 4.56:1보다
+                     1픽셀도 안 키우고 한 단계 여유가 생겼다. */}
               <button
                 type="button"
                 onClick={scrollToSamples}
-                className="lg:hidden mx-auto sm:mx-0 mt-[30px] flex w-fit items-center gap-1.5 rounded-full bg-peach/20 px-4 py-2 text-base font-semibold text-primary-ink transition-colors hover:bg-peach/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
+                className="lg:hidden mx-auto sm:mx-0 mt-[30px] flex w-fit items-center gap-1.5 rounded-full bg-card px-5 py-2.5 text-base font-semibold text-primary-ink shadow-sm ring-1 ring-primary/15 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
               >
                 Little Tale로 만든 샘플 동화책 보기
                 <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
@@ -482,7 +485,7 @@ const HomePage = () => {
                   {/* 코랄은 유지하되 **글자용 토큰**으로 (2026-08-23). `text-primary`는 면 색이라
                       12px 글자로 쓰면 종이 위 2.83:1이었다 — 클릭 어포던스를 주려던 색이
                       정작 안 읽혔다. `--primary-ink`는 같은 코랄 계열의 어두운 값이다. */}
-                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-4 py-2 text-base sm:text-lg font-semibold text-primary-ink transition-colors group-hover:bg-peach/35">
+                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-card px-5 py-2.5 text-base sm:text-lg font-semibold text-primary-ink shadow-sm ring-1 ring-primary/15 transition-shadow group-hover:shadow-md">
                     Little Tale로 만든 샘플 동화책 보기
                     <ChevronRight className="w-[18px] h-[18px] transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </p>
