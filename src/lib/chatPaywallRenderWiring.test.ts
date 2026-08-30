@@ -13,8 +13,12 @@
  *     생기는 순간 그 성질이 깨진다(예: "테스트하려고" 임시로 연 코드가 남는 사고).
  *  ② **입력 영역 대체**: 페이월이 떠 있는 동안 선택 카드가 함께 서 있으면 그게 곧 우회로다
  *     (카드 탭 = 다음 턴 요청). 두 카드 분기에 `!chatPaywallOpen`이 걸려 있어야 한다.
- *  ③ **재개는 flushHeldQuestion 하나**: 결제 성공 후 story-questions를 **새로** 부르는 코드가
- *     생기면 403 분기·재시도 가드·프리페치가 두 벌이 된다.
+ *  ③ **재개는 deliverHeldQuestion 하나**: 결제 성공 후 story-questions를 **새로** 부르는
+ *     코드가 생기면 403 분기·재시도 가드·프리페치가 두 벌이 된다. [Fix round 1 — Important 2]
+ *     `flushHeldQuestion`을 직접 부르지 않는 이유 — 그건 실패를 토스트로만 알리고 그친다.
+ *     결제 직후엔 이미 `chatPaywallOpen`이 꺼져 입력창이 복귀해 있어, 토스트가 사라지면
+ *     부모에게 재시도 수단이 없다. `deliverHeldQuestion`은 같은 flush를 부르되 실패 시
+ *     재시도 버블(`retryAction: "held-question"`)을 세운다(ADR-0037).
  *  ④ **막힌 턴 보존**: 세 호출부가 `chatPaywallHeldRef`를 세워야 결제 후 재개할 번호가 있다.
  *     Q3 답변 직후의 페이월은 `heldQuestionNumber`(블록 메시지 전용)로 되도출되지 않는다.
  */
@@ -61,15 +65,21 @@ test("② 페이월이 떠 있으면 선택 카드가 함께 서지 않는다 (�
   assert.ok(studio.includes("<CheckoutSheet"), "CheckoutSheet가 마운트돼 있지 않다 — 결제로 갈 길이 없다");
 });
 
-test("③ 결제 후 재개는 flushHeldQuestion 하나다 — 새 story-questions 호출을 만들지 않는다", () => {
+test("③ 결제 후 재개는 deliverHeldQuestion 하나다 — 새 story-questions 호출을 만들지 않는다", () => {
   const iResume = studio.indexOf("const resumeChatAfterPayment");
   assert.ok(iResume > 0, "resumeChatAfterPayment를 못 찾았다");
   const body = studio.slice(iResume, iResume + 1600);
   const end = body.indexOf("\n  };");
   const fn = end > 0 ? body.slice(0, end) : body;
   assert.ok(
-    fn.includes("flushHeldQuestion()"),
-    "재개가 flushHeldQuestion을 부르지 않는다 — 재개 경로를 새로 만들면 403 분기가 두 벌이 된다",
+    fn.includes("deliverHeldQuestion()"),
+    "재개가 deliverHeldQuestion을 부르지 않는다 — flushHeldQuestion을 직접 부르면 결제 후 " +
+      "재개가 실패했을 때 부모에게 재시도 수단이 없다(토스트만 뜨고 사라진다, Fix round 1 Important 2)",
+  );
+  assert.ok(
+    !fn.includes("flushHeldQuestion()"),
+    "재개가 flushHeldQuestion을 직접 부른다 — deliverHeldQuestion을 거치지 않으면 실패 시 " +
+      "재시도 버블이 안 뜬다",
   );
   assert.ok(
     !fn.includes("functions/v1/story-questions"),
@@ -107,5 +117,82 @@ test("⑤ 결제 복귀 표식은 챗이 심고 착지가 소비한다 — 오�
   assert.ok(
     !landing.includes("clearPerStorySession"),
     "착지가 clearPerStorySession을 부른다 — 방금 세운 hasPaid·dbStoryId를 지워 결제가 무효화된다",
+  );
+});
+
+/**
+ * [Fix round 1 — Critical] DB row 없이는 결제 시트를 열지 않는다.
+ *
+ * 독립 검수자 지적: `openChatCheckout`이 `dbStoryIdRef.current`를 확인하지 않고
+ * `setCheckoutOpen(true)`를 부르면, storyId 없는 `createPaymentOrder`가 서버에서 **아무
+ * in-progress 행이나** 골라 결제를 그 책에 붙인다 — `chatPaywallGate.ts`의 `verifyChatPaid`가
+ * storyId 없으면 즉시 fail-closed로 막아 둔 바로 그 우회로를 클라이언트가 자청해서 여는 것.
+ * `canOpenChatCheckout`의 순수 판정 계약은 `chatCheckoutGate.test.ts`가 본다 — 여기서는
+ * **호출부 순서**(await 뒤 · setCheckoutOpen 앞)만 잠근다.
+ */
+test("⑥ [Critical] openChatCheckout — DB row 없이는 시트를 열지 않는다", () => {
+  const iOpen = studio.indexOf("const openChatCheckout = async");
+  assert.ok(iOpen > 0, "openChatCheckout을 못 찾았다 — async 함수가 아니게 되돌아갔는가?");
+  const end = studio.indexOf("\n  };", iOpen);
+  assert.ok(end > iOpen, "openChatCheckout 본문의 끝(\\n  };)을 못 찾았다");
+  const fn = studio.slice(iOpen, end);
+
+  const iAwaitSave = fn.indexOf("await saveProgressToDb()");
+  const guardLiteral = "if (!canOpenChatCheckout(dbStoryIdRef.current)) {";
+  const iGuard = fn.indexOf(guardLiteral);
+  const iSetCheckout = fn.indexOf("setCheckoutOpen(true)");
+  assert.ok(iAwaitSave >= 0, "openChatCheckout이 saveProgressToDb를 기다리지 않는다(await 없음) — dbStoryIdRef가 아직 null일 때 시트가 열릴 수 있다");
+  assert.ok(
+    iGuard >= 0,
+    "openChatCheckout에 'if (!canOpenChatCheckout(dbStoryIdRef.current)) {' 가드가 없다 — " +
+      "부정(!)이 빠지거나 조건이 바뀌면 이 리터럴 검사가 잡는다",
+  );
+  assert.ok(iSetCheckout >= 0, "openChatCheckout이 setCheckoutOpen(true)를 부르지 않는다");
+  assert.ok(
+    iAwaitSave < iGuard && iGuard < iSetCheckout,
+    `순서가 어긋났다 — await(${iAwaitSave}) → 가드(${iGuard}) → setCheckoutOpen(${iSetCheckout}) ` +
+      `순이어야 한다. 가드가 setCheckoutOpen보다 뒤에 있으면 시트가 이미 열린 뒤에 판정하는 것이라 무의미하다`,
+  );
+  // 가드 블록 안에서 setCheckoutOpen에 닿지 않고 return해야 한다 — 다음 '}'까지 사이에 return이
+  // 있고, 그 return이 setCheckoutOpen보다 앞이어야 "실패하면 시트를 안 연다"가 성립한다.
+  const guardBodyEnd = fn.indexOf("\n      }", iGuard);
+  assert.ok(guardBodyEnd > iGuard, "가드 if 블록의 닫는 '}'를 못 찾았다");
+  const guardBody = fn.slice(iGuard + guardLiteral.length, guardBodyEnd);
+  assert.ok(
+    guardBody.includes("return"),
+    "canOpenChatCheckout 가드가 실패 시 return하지 않는다 — 검증 결과를 무시하고 계속 진행할 수 있다",
+  );
+  assert.ok(
+    guardBodyEnd < iSetCheckout,
+    "가드 블록이 setCheckoutOpen(true) **뒤**에 있다 — 시트가 이미 열린 뒤에 판정하는 것이라 무의미하다",
+  );
+});
+
+test("⑦ [Also address] flags OFF ⇒ CheckoutSheet는 아예 마운트되지 않는다", () => {
+  const iMount = studio.indexOf("<CheckoutSheet");
+  assert.ok(iMount > 0, "CheckoutSheet 마운트 지점을 못 찾았다");
+  const before = studio.slice(Math.max(0, iMount - 120), iMount);
+  assert.ok(
+    before.includes("(chatPaywallOpen || checkoutOpen) && ("),
+    "CheckoutSheet가 (chatPaywallOpen || checkoutOpen) 조건 없이 무조건 마운트된다 — 플래그가 " +
+      "꺼져 있어도 매 챗 세션마다 CheckoutSheet의 useAuth 구독 + Radix Dialog 루트가 추가로 선다 " +
+      "(렌더된 DOM은 동일해도 런타임은 다르다 — '플래그 OFF ⇒ 동일'의 실질적 위반)",
+  );
+});
+
+test("⑧ [Important 1] CheckoutSheet 재오픈 리셋은 useLayoutEffect다(useEffect 금지)", () => {
+  const sheet = codeOnly(readFileSync(join(srcDir, "components", "CheckoutSheet.tsx"), "utf8"));
+  const iReset = sheet.indexOf("const prevOpenRef = useRef(open);");
+  assert.ok(iReset > 0, "prevOpenRef 초기화를 못 찾았다");
+  const after = sheet.slice(iReset, iReset + 120);
+  assert.ok(
+    after.includes("useLayoutEffect(() => {"),
+    "재오픈 리셋이 useLayoutEffect가 아니다 — useEffect는 페인트 전 완료를 보장하지 않아 " +
+      "재오픈 시 STEP 2(결제 버튼)가 한 프레임 노출될 수 있다(감사 P0-3 축)",
+  );
+  assert.ok(
+    !sheet.includes("useEffect("),
+    "CheckoutSheet가 useEffect를 다시 쓰기 시작했다 — 이 파일의 유일한 effect는 " +
+      "useLayoutEffect여야 한다(재오픈 리셋 타이밍이 그 이유)",
   );
 });

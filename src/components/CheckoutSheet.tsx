@@ -26,7 +26,7 @@
  * 🔴 추출 시 계약: **동작 변경 0.** 문구·클래스·게이트 판정·순서를 그대로 옮겼다.
  *    "정리"하고 싶은 것이 보이면 별도 커밋으로. 이 파일은 심사 통과 문구를 담고 있다.
  */
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -137,9 +137,19 @@ export const CheckoutSheet = ({
    * 🔴 `useRef(open)`으로 시작하는 이유 — 마운트 시점에 이미 열려 있는 경우(dev 검수 키
    *    `?popup=pay-checkout`)를 초기화 대상에서 뺀다. 마운트를 전이로 세면 그 검수 키가
    *    세우려던 상태(어른확인 통과)를 컴포넌트가 곧바로 되돌린다.
+   *
+   * 🔴 [Fix round 1 — Important 1] **`useEffect`가 아니라 `useLayoutEffect`다.** 종전
+   *    `useEffect`는 커밋 이후 **비동기로**(페인트 뒤) 실행된다는 보장만 있다 — React 18은
+   *    passive effect가 페인트 전에 반드시 끝난다고 약속하지 않는다. 그 창에서, 같은
+   *    페이지 세션 안에서 시트를 다시 열면 `open`이 true로 바뀐 렌더가 **아직 리셋되지
+   *    않은 이전 상태**(`adultVerified` true·`requiresConsent` false·`payEmailError` 잔존)
+   *    로 먼저 커밋돼 결제 버튼이 있는 STEP 2가 한 프레임 노출된 뒤에야 어른 확인
+   *    화면으로 되돌아갈 수 있었다 — 정확히 감사 P0-3(어른 확인 없이 결제 버튼 노출)이
+   *    막으려는 그 창이다. `useLayoutEffect`는 커밋 직후·페인트 **전**에 동기로 실행되므로
+   *    브라우저가 그 중간 프레임을 그릴 기회 자체가 없다("동작 변경 0"의 유일한 위반이었다).
    */
   const prevOpenRef = useRef(open);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const wasOpen = prevOpenRef.current;
     prevOpenRef.current = open;
     if (!open || wasOpen) return;
@@ -323,6 +333,28 @@ export const CheckoutSheet = ({
           ) : (
             /* ── STEP 2 · 결제 시트 (로그인 유저는 이 단계만 — 이메일 재입력 없음) ── */
             <>
+              {/*
+                🔴 [Fix round 1 — Important 3, 2026-08-31] **DialogTitle·DialogDescription·
+                서비스 제공기간(아래)도 CheckoutValueStack과 같은 결함이다** — task-8-report.md의
+                "CheckoutValueStack 재확인"과 완전히 같은 축을 이 세 곳이 함께 겪는다.
+
+                "전체 동화책 받기" / "전체 N페이지 삽화를 완성해 내 책장에 저장합니다"는 결제
+                즉시 완성된 책 전체가 열린다는 **레거시 즉시인도 모델**의 문장이다. 이 시트가
+                `StoryStudio`(Q4 챗 페이월)에서도 열리게 된 뒤로는, 결제하는 순간 책이 아직
+                존재하지 않는(Q1~Q3만 답한) 상태에서도 같은 문장이 뜬다 — `PAYWALL_CTA_ACTION`이
+                라운드 3~5에서 겪은 것과 같은 오도. 서비스 제공기간 문구도 "구매 즉시 이용 가능"
+                전제로 쓰여 있어 같은 문제를 안는다.
+
+                고치지 않은 이유는 CheckoutValueStack과 동일: ① `VITE_CHAT_PAYWALL_Q3` OFF에서는
+                이 시트가 `PreviewStory`(책이 이미 존재하는 화면)에서만 열려 오늘과 동일 ②
+                소비자 카피 교체는 편집장 확인이 선행 조건(`paywallCopy.ts`의 CTA 분기 전례) —
+                이 세션에서 새 문구를 짓지 않는다.
+
+                🟡 **편집장 확인 대기** — `VITE_CHAT_PAYWALL_Q3`를 켜기 전에 이 셋도
+                `PAYWALL_CTA_ACTION`/`CHAT_PAYWALL_CTA_ACTION`과 같은 패턴으로 화면별로
+                쪼개거나(레거시 화면은 이 문장 그대로, `ChatPaywall` 경유는 진행 상태를 반영하는
+                새 문장으로) 편집장이 재저작해야 한다. 그 전까지 플래그를 켜면 안 된다.
+              */}
               <DialogHeader>
                 <DialogTitle>전체 동화책 받기</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
@@ -357,7 +389,9 @@ export const CheckoutSheet = ({
                   </div>
                   {/* 🔴 서비스 제공기간 — 토스 가맹 심사 요건("구매자가 인지할 수 있도록 상품
                       페이지 내에 명확히 기재"). 랜딩 '판매 상품 안내'와 **같은 상수**를 쓴다.
-                      여기가 실제 구매 화면이라, 랜딩에만 있으면 결제 직전엔 다시 안 보인다. */}
+                      여기가 실제 구매 화면이라, 랜딩에만 있으면 결제 직전엔 다시 안 보인다.
+                      🟡 [Fix round 1 — Important 3] 이 문구도 위 DialogTitle과 같은 "즉시인도"
+                      전제 — 편집장 확인 대기, 위 STEP 2 상단 주석 참조. */}
                   <p className="mt-2 border-t border-border/50 pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
                     <span className="font-medium text-foreground/80">서비스 제공기간</span>{" "}
                     {SERVICE_DELIVERY_PERIOD_LABEL} — {SERVICE_DELIVERY_PERIOD_DETAIL}

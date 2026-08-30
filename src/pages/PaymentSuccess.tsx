@@ -34,15 +34,28 @@ const PaymentSuccess = () => {
   const [state, setState] = useState<"confirming" | "failed">("confirming");
   const ranRef = useRef(false);
   /**
-   * 이 결제가 챗에서 시작했는가 — **첫 렌더에 한 번** 읽는다. 대기 문구가 "곧 책이 열려요"
-   * 인지 "곧 이야기로 돌아가요"인지를 정한다. 표식 소비(삭제)는 승인 성공 후에만 한다:
-   * 승인이 실패하면 재시도 버튼이 남는데, 그때도 복귀 자리를 알고 있어야 한다.
+   * 이 결제가 챗에서 시작했다는 **표식**(마커) — 첫 렌더에 한 번 읽는다. 표식 소비(삭제)는
+   * 승인 성공 후에만 한다: 승인이 실패하면 재시도 버튼이 남는데, 그때도 복귀 자리를 알고
+   * 있어야 한다. 마커 자체는 "챗에서 시작했다"만 말하고 "이 결제와 같은 책이다"는 아직
+   * 모른다 — 그 대조(`chatPayReturnMatches`)는 `confirmed.storyId`가 나온 뒤에야 된다.
    */
   const chatReturnRef = useRef(
     parseChatPayReturn(
       (() => { try { return sessionStorage.getItem(CHAT_PAY_RETURN_KEY); } catch { return null; } })(),
     ),
   );
+  /**
+   * 대기 문구가 "곧 책이 열려요"인지 "곧 이야기로 돌아가요"인지 — **최선의 추측으로
+   * 시작해 실제 판정으로 갱신**한다.
+   *
+   * 🔴 [Fix round 1 — Minor 1] 종전엔 `chatReturnRef.current`의 **존재 여부**만 보고 문구를
+   *    고정했다 — 마커에 dbStoryId가 있는데 이 결제의 `confirmed.storyId`와 **다르면**
+   *    (`chatPayReturnMatches`가 false), 실제로는 `/preview/:id`(책)로 갈 것이면서 화면은
+   *    끝까지 "곧 이야기로 돌아가요"를 보여줬다. 초기값은 마커 존재 여부로 즉시 보여주고
+   *    (대개 맞는 추측이라 깜빡임을 피한다), `runConfirm`이 실제 대조 결과를 알게 되는 즉시
+   *    `setShowChatReturnCopy`로 고쳐 쓴다.
+   */
+  const [showChatReturnCopy, setShowChatReturnCopy] = useState(!!chatReturnRef.current);
 
   const runConfirm = useCallback(async () => {
     setState("confirming");
@@ -74,14 +87,21 @@ const PaymentSuccess = () => {
     if (confirmed.storyId) sessionStorage.setItem("dbStoryId", confirmed.storyId);
     sessionStorage.setItem("hasPaid", "true");
 
-    // ── 챗에서 시작한 결제: 책이 아니라 **이야기로** 돌아간다 ──
+    // ── 챗에서 시작한 결제인가 — 이 결제의 실제 대상과 대조해 지금 판정한다 ──
     // 대조(`chatPayReturnMatches`)를 거치는 이유는 같은 탭에서 경로가 갈렸을 때의 오배송
     // 방지다 — 표식은 남았는데 실제 결제는 다른 책이었던 경우(그 함수 주석).
-    if (chatPayReturnMatches(chatReturnRef.current, confirmed.storyId)) {
+    const isChatReturn = chatPayReturnMatches(chatReturnRef.current, confirmed.storyId);
+    // 🔴 [Fix round 1 — Minor 1] 판정이 끝나면(맞았든 틀렸든) 마커를 **여기서** 소진한다.
+    //    맞았으면 다시 쓸 일이 없고, 틀렸으면 애초에 이 결제의 것이 아니었다 — 어느 쪽이든
+    //    남겨 두면 이 탭의 다음 결제가 이번 마커(다른 책 것)를 또 물고 온다. 화면 문구도
+    //    최선의 추측이 아니라 이 판정에 맞춘다.
+    if (chatReturnRef.current) {
+      try { sessionStorage.removeItem(CHAT_PAY_RETURN_KEY); } catch { /* 정리성 — 실패 무해 */ }
+    }
+    setShowChatReturnCopy(isChatReturn);
+    if (isChatReturn) {
       const saved = getSavedStories().find((x) => x.id === chatReturnRef.current!.savedId);
       if (saved) {
-        // 표식은 한 번만 쓴다 — 남겨 두면 이 탭의 다음 결제까지 챗으로 끌고 간다.
-        try { sessionStorage.removeItem(CHAT_PAY_RETURN_KEY); } catch { /* 정리성 — 실패 무해 */ }
         // 책장 '이어 만들기'와 **같은 입구**(MyLibrary.handleContinue)다. 다만 그쪽이 부르는
         // 🔴 `clearPerStorySession`은 부르지 않는다 — 그 정리가 방금 세운 hasPaid·dbStoryId를
         //    지워, 결제하고도 서버 게이트에 다시 막히는 상태로 되돌린다.
@@ -154,9 +174,11 @@ const PaymentSuccess = () => {
       <p className="text-lg font-bold text-foreground">결제를 확인하고 있어요…</p>
       {/* [Q3 챗 페이월] 챗에서 결제한 부모에게 "곧 책이 열려요"는 거짓이다 — 책은 아이가
           이야기를 끝까지 만든 **뒤에** 만들어진다. 표식이 없으면(오늘의 모든 결제) 문구도
-          오늘 그대로다. */}
+          오늘 그대로다. [Fix round 1 — Minor 1] 마커 **존재**가 아니라 실제 대조 결과
+          (`showChatReturnCopy`)로 고른다 — 다른 책 결제에 마커가 우연히 남아 있어도
+          "이야기로 돌아가요"를 보여준 채 실제로는 책으로 보내는 불일치를 없앤다. */}
       <p className="text-sm text-muted-foreground">
-        {chatReturnRef.current ? "잠시만요, 곧 이야기로 돌아가요." : "잠시만요, 곧 책이 열려요."}
+        {showChatReturnCopy ? "잠시만요, 곧 이야기로 돌아가요." : "잠시만요, 곧 책이 열려요."}
       </p>
     </div>
   );

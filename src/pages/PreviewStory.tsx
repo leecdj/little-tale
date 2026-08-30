@@ -2042,7 +2042,15 @@ const PreviewStory = () => {
   // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
   // loading을 함께 받는다 — 이걸 안 보면 세션 해석 전 창에 결제 시트가 잘못된 단계로 열린다(P0-5).
   // [Task 8 추출] `user`는 더 이상 여기서 안 읽는다 — 계정 주소 고지(ADR-0031 오타 방어)는
-  // `CheckoutSheet`가 같은 `useAuth`로 직접 읽는다(같은 컨텍스트라 값도 같다).
+  // `CheckoutSheet`가 같은 `useAuth`로 직접 읽는다.
+  // 🔴 [Fix round 1 — Minor 2, 정정] "같은 컨텍스트라 값도 같다"는 틀렸다 — `useAuth`는
+  //    React context가 아니라 **컴포넌트마다 자기 state를 갖는 평범한 훅**이다(`useAuth.ts`:
+  //    `useState` + 자체 `getSession()` + 자체 `onAuthStateChange` 구독). 즉 이 화면과
+  //    `CheckoutSheet`는 **서로 다른 두 구독**을 각자 연다 — "같은 컨텍스트"가 아니라
+  //    "같은 소스(supabase session)를 각자 조회해 같은 값에 수렴"이다. SIGNED_IN 시
+  //    `ensureChildProfileForCurrentUser()`가 두 번 불리는 게 그 증거인데, 그 함수 자체가
+  //    in-flight 중복을 합치는 가드(`auth.ts`의 `ensureInFlight`)를 갖고 있어 오늘은 무해하다.
+  //    무해함이 이 구조를 정당화하지는 않는다 — 진짜 context로 옮기는 건 별도 리팩터.
   const { isLoggedIn, loading: authLoading } = useAuth();
   /** 세션 확정 전에 눌린 결제 CTA를 기억해 두는 자리 — 확정되면 아래 effect가 대신 연다. */
   const payModalPendingRef = useRef(false);
