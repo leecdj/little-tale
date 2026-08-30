@@ -305,7 +305,15 @@ const HomePage = () => {
                   구 "1,200+명" 배지는 pre-launch 허위 표시(표시광고법 리스크)라 제거
                   (2026-07-29 마케팅 감사 F1). 실측 수치가 생기면 서버 카운터 기반으로 복원한다. */}
 
-              <h1 className="font-sans text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.2] tracking-tight text-foreground text-center sm:text-left">
+              {/* ⚠️ **행간은 반드시 크기와 한 유틸로 묶는다(`text-…/[1.25]`).** 종전엔 `leading-[1.2]`를
+                  따로 달았는데 Tailwind가 `sm:text-4xl`의 line-height(40px)를 **뒤에 emit**해서
+                  데스크탑에선 선언한 1.2가 통째로 무시되고 있었다 — 44px 글자에 행간 40px.
+                  그 결과 아래 그라데이션 줄이 **글자가 잘려 보였다**: `bg-clip-text`는 배경을
+                  «요소 상자» 안에만 칠하는데 상자가 40px, 글리프 실제 높이는 55px이라
+                  위아래 각 ~1.1px이 안 칠해졌다(ㅇ·ㄷ의 둥근 부분이 평평하게 깎여 보인다).
+                  1.25 = 글리프 높이(ascent 44 + descent 11 = 55px)를 정확히 담는 최소값이다.
+                  🔴 크기를 바꾸면 이 비율을 **같이** 옮긴다. 행간만 따로 달면 또 무시된다. */}
+              <h1 className="font-sans text-3xl/[1.25] sm:text-4xl/[1.25] lg:text-[2.75rem]/[1.25] font-bold tracking-tight text-foreground text-center sm:text-left">
                 <span
                   className="inline-block animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
@@ -313,7 +321,7 @@ const HomePage = () => {
                   동화를 읽는 아이에서,
                 </span>
                 <span
-                  className="block mt-2 animate-fade-in motion-reduce:animate-none bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent"
+                  className="block animate-fade-in motion-reduce:animate-none bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent"
                   style={{ animationDelay: '150ms', animationFillMode: 'backwards' }}
                 >
                   동화를 만드는 아이로.
@@ -367,8 +375,13 @@ const HomePage = () => {
                   표지는 데려오지 않는다: "모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안
                   늘어진다"는 기존 결정(아래 주석)을 지키고 **문구만** 둔다.
                   자리는 배지 바로 아래 — 히어로 카드(생성 폼)보다 위여야 «먼저 구경»이 성립한다.
-                  🔴 **면은 민트(`--mint/30`), 잉크는 그 짝(`--mint-foreground`)** — 편집장 확정
-                     2026-08-30. 후보 5종을 실제 히어로 지면에 렌더해 고른 값이고 **대비 10.03:1**이다.
+                  🔴 **면은 피치(`--peach/20`), 잉크는 그 짝(`--foreground`)** — 편집장 확정
+                     2026-08-30, 실측 대비 **10.4:1**. 민트를 한 번 거쳐 왔다: 후보 판정판에서
+                     민트를 골랐는데 데스크탑에 얹고 보니 **표지 3권 바로 아래라 색이 네 번째로
+                     쌓여** 튀었다(모바일은 그 자리가 비어 있어 안 튄다). 피치는 히어로의 난색
+                     계열이라 표지 위에서 조용하다.
+                  🔴 **뷰포트마다 색을 가르지 않는다.** 같은 버튼이 폰에선 민트, PC에선 피치면
+                     정체성이 둘로 갈린다 — 데스크탑에서 고른 값을 모바일에도 같이 태운다.
                   🔴 **따뜻한 면을 두 번 물렸다. 되살리지 말 것.**
                      ① `--primary` 워시 → 지면·상단바 CTA·h1 둘째 줄까지 코랄이 네 번 겹쳐 첫 화면이
                         분홍으로 읽혔다.
@@ -384,7 +397,7 @@ const HomePage = () => {
               <button
                 type="button"
                 onClick={scrollToSamples}
-                className="lg:hidden mx-auto sm:mx-0 mt-14 flex w-fit items-center gap-1.5 rounded-full bg-mint/30 px-5 py-2.5 text-base font-semibold text-mint-foreground transition-colors hover:bg-mint/45 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
+                className="lg:hidden mx-auto sm:mx-0 mt-14 flex w-fit items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-base font-semibold text-foreground transition-colors hover:bg-peach/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
               >
                 Little Tale로 만든 샘플 동화책 보기
                 <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
@@ -487,7 +500,7 @@ const HomePage = () => {
                   {/* 코랄은 유지하되 **글자용 토큰**으로 (2026-08-23). `text-primary`는 면 색이라
                       12px 글자로 쓰면 종이 위 2.83:1이었다 — 클릭 어포던스를 주려던 색이
                       정작 안 읽혔다. `--primary-ink`는 같은 코랄 계열의 어두운 값이다. */}
-                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-mint/30 px-5 py-2.5 text-base sm:text-lg font-semibold text-mint-foreground transition-colors group-hover:bg-mint/45">
+                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-base sm:text-lg font-semibold text-foreground transition-colors group-hover:bg-peach/35">
                     Little Tale로 만든 샘플 동화책 보기
                     <ChevronRight className="w-[18px] h-[18px] transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </p>
