@@ -1262,10 +1262,25 @@ node scripts/edge_deps.ts supabase/functions/_shared/chatPaywallGate.ts \
       화면별로 쪼개거나(레거시 화면은 그대로, `ChatPaywall` 경유는 새 문장) 편집장이 재저작.
       근거 주석 = `CheckoutSheet.tsx` STEP 2 상단 · `checkoutProduct.ts`.
 - [ ] **`_PENDING_EDITOR` 상수 전수 확정** — `grep -rn "_PENDING_EDITOR" src/`가 진실.
-      현재 넷: `CHAT_PAYWALL_CTA_ACTION_ON_PENDING_EDITOR`("끝까지 만들고 책 받기" — **결제
-      결정이 일어나는 그 버튼**) · `CHAT_CHECKOUT_SAVE_PENDING_*`(저장 대기 가드 토스트) ·
-      `CHAT_CHECKOUT_OPEN_FAILED_*`(결제 화면 열기 실패 토스트). 전부 AI가 임시로 지은 문구라
-      편집장 확인 없이는 부모에게 보이면 안 된다. 확정되면 그 상수 한 줄씩만 바꾼다.
+      현재 다섯: `CHAT_PAYWALL_CTA_ACTION_ON_PENDING_EDITOR`("끝까지 만들고 책 받기" — **결제
+      결정이 일어나는 그 버튼**) · `CHAT_CHECKOUT_SAVE_PENDING_TITLE/DESC_PENDING_EDITOR`(저장
+      대기 가드 토스트, 2개) · `CHAT_CHECKOUT_OPEN_FAILED_TITLE/DESC_PENDING_EDITOR`(결제 화면
+      열기 실패 토스트, 2개). 전부 AI가 임시로 지은 문구라 편집장 확인 없이는 부모에게 보이면
+      안 된다. 확정되면 그 상수 한 줄씩만 바꾼다.
+- [ ] **부모 게이트 재무장 사각지대 — `canOpenChatCheckout` 실패 시** — `chatPaywallGateKey`
+      (`useReopenKey(!checkoutOpen)`, `StoryStudio.tsx:661`)는 **시트가 닫히는 전이**에서만
+      올라간다(선언부 주석 근거). 부모가 덧셈을 풀어 `ChatPaywall`의 `passed`가 true가 된 뒤
+      `openChatCheckout`이 `canOpenChatCheckout(dbStoryIdRef.current)`에서 실패하면
+      (`StoryStudio.tsx:3135` — 예: DB row 생성이 아직 안 끝남) 시트는 **한 번도 안 열려서**
+      `checkoutOpen`이 true였던 적이 없다 → 재무장 key가 그대로고, `ChatPaywall` 인스턴스도
+      죽지 않아 `passed`가 true로 남는다. 즉 ₩9,900 결제 버튼이 **재확인 없이 노출된 채**
+      방치된다 — 코드 주석은 이 상태를 "부모가 버튼을 다시 누를 수 있는 복구 가능한 상태"라
+      부르지만, 그 창에서 화면을 만지는 사람이 아이일 위험은 이 재무장 key 자체를 만든 이유와
+      같다. 나중에 `canOpenChatCheckout`이 성공해 시트가 열리면 `adultVerifiedInitially`
+      (`StoryStudio.tsx:3896`)를 그대로 물려받아 **두 번째 확인도 없이** 통과한다. 의도적으로
+      선택된 경로다(지금 고치자는 게 아니다) — 켤 때 편집장이 의식적으로 판정할 것: 이 실패
+      창이 실제로 얼마나 자주·얼마나 길게 열리는지, 그리고 그동안 버튼이 노출된 채 방치되는
+      위험을 감수할지 아니면 (예: `passed`도 함께 리셋하는) 별도 처방을 먼저 넣을지.
 - [ ] **편집장 실기기 육안 판정** — **실제 챗 로그 위에 얹힌** 페이월을 폰에서 본다.
       task-8의 스크린샷 3장은 `ChatPaywall` **단독 중앙 렌더**라 배치가 다르다(하네스 한계,
       `task-8-report.md`에 명시). 볼 것: 주인공 초상 + 안내 카드가 세로로 붙어 있는 배치가
