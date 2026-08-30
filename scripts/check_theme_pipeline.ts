@@ -31,6 +31,7 @@
  */
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { PROSE_FILE_RE } from "./bookProseFiles.ts";
+import { PAGE_ANCHORS } from "../supabase/functions/_shared/pipeline/storyStructure.ts";
 
 const THEMES = ["family", "adventure", "friendship", "growth", "magic", "nature"] as const;
 const BOOKS_PER_THEME = 8;          // 4배경 × 2분기
@@ -42,13 +43,28 @@ const lang = arg("--lang") ?? "en";
 const onlyTheme = arg("--theme");
 const strict = argv.includes("--strict");
 
-interface Row { theme: string; ko: number; koStray: string[]; translated: number; palette: number; extras: boolean; appendix: number; }
+interface Row { theme: string; ko: number; koStray: string[]; koOther: string[]; translated: number; palette: number; extras: boolean; appendix: number; }
 
 /** 그 테마의 한국어 저작본. 규격 이름(`<theme>-s<0-3><A|B>-<장수>p.json`)만 센다 — 자[尺]는 `bookProseFiles`. */
-function koBooks(theme: string): { count: number; stray: string[] } {
+/**
+ * 진행 칸은 **라이브 계약 장수**로 센다. 「규격 밖」은 *아무 장수도 아닌* 이름만 가리킨다.
+ *
+ * 🔴 왜 (10장 전환 · 2026-08-30): 두 벌 병존에서는 **설계된 다른 장수의 후보가 옆에 사는 것이
+ *    정상**이다(Phase 3가 10쪽을 저작하는 동안 라이브는 15쪽). 그걸 「규격 밖」으로 막으면
+ *    `--strict`가 붉어져 **저작을 시작하는 순간 verify가 죽는다.** 반대로 `nature-s0A-v5.json`
+ *    처럼 장수를 아예 안 밝힌 이름은 여전히 «게이트·생성기가 못 읽는» 진짜 사고다.
+ *    설계된 장수 = `PAGE_ANCHORS`의 키(골격이 있는 장수만 «설계됐다»고 본다).
+ */
+const DESIGNED_COUNTS = new Set(Object.keys(PAGE_ANCHORS).map(Number));
+function koBooks(theme: string): { count: number; stray: string[]; other: string[] } {
   const all = readdirSync(DIR).filter((f) => f.startsWith(`${theme}-`) && f.endsWith(".json"));
   const ok = PROSE_FILE_RE;
-  return { count: all.filter((f) => ok.test(f)).length, stray: all.filter((f) => !ok.test(f)) };
+  const declared = (f: string) => Number(f.match(/-(\d+)p\.json$/)?.[1] ?? 0);
+  return {
+    count: all.filter((f) => ok.test(f)).length,
+    stray: all.filter((f) => !ok.test(f) && !DESIGNED_COUNTS.has(declared(f))),
+    other: all.filter((f) => !ok.test(f) && DESIGNED_COUNTS.has(declared(f))),
+  };
 }
 
 const src = {
@@ -72,6 +88,7 @@ const rows: Row[] = THEMES.filter((t) => !onlyTheme || t === onlyTheme).map((the
     theme,
     ko: ko.count,
     koStray: ko.stray,
+    koOther: ko.other,
     translated,
     /** 팔레트 i18n — 그 테마 키(`"family.play.0"` 꼴)가 몇 개인가. 0이면 제목·카드 조각이 한국어로 나간다.
      *  ⚠️ **바닥선은 없다 — «0이 아니면 통과»다**(검수 지적 2026-08-24). 그래서 누가 절반을 지워도
@@ -95,6 +112,7 @@ for (const r of rows) {
     `     ${mark(r.translated === BOOKS_PER_THEME, r.translated > 0)} ${String(r.translated).padStart(2)}/8` +
     `  ${mark(r.palette > 0)} ${String(r.palette).padStart(3)}` +
     `   ${mark(r.appendix === 4, r.appendix > 0)} ${r.appendix}/4` +
+    (r.koOther.length ? `   ◐ 다른 장수 후보 ${r.koOther.length}건(전환 중 — 정상)` : "") +
     (r.koStray.length ? `   ⚠️ 규격 밖 파일: ${r.koStray.join(", ")}` : ""),
   );
 }
