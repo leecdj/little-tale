@@ -53,3 +53,27 @@ test("paywallCopy.ts: 두 상수가 실제로 다른 값을 낼 수 있다 (합�
   // ChatPaywall.test.tsx의 렌더 테스트가 이미 담당한다(round 1~3).
   assert.equal(mod.CHAT_PAYWALL_CTA_ACTION, mod.PAYWALL_CTA_ACTION);
 });
+
+/**
+ * [Fix round 5 · Finding 1] 위 네 assert는 전부 **소비처**(PaywallGate.tsx·PreviewStory.tsx·
+ * ChatPaywall.tsx)만 본다. `paywallCopy.ts` 안에서 누군가 `PAYWALL_CTA_ACTION` 자체를 다시
+ * `isChatPaywallCopyEnabled() ? ... : ...`로 되돌려도(round 4 이전 상태로 회귀) 소비처
+ * 파일은 한 글자도 안 바뀌므로 위 네 assert는 전부 그대로 통과한다 — 이 가드가 막으려던
+ * 바로 그 회귀를 놓친다. 그래서 **정의 자체**를 본다: 대입식이 플래그를 참조하지 않는
+ * 순수 문자열 리터럴인지 정규식으로 확인한다.
+ */
+test("paywallCopy.ts: PAYWALL_CTA_ACTION 정의 자체가 무조건 리터럴이다 (round4 이전으로 재분기 재발 방지)", () => {
+  const src = read("lib/paywallCopy.ts");
+  const m = src.match(/export const PAYWALL_CTA_ACTION = ([^\n;]*);/);
+  assert.ok(m, "PAYWALL_CTA_ACTION 정의를 못 찾았다 — 이름이 바뀌었거나 여러 줄 대입으로 바뀌었다");
+  const initializer = m![1].trim();
+  assert.match(
+    initializer,
+    /^"[^"]*"$/,
+    `PAYWALL_CTA_ACTION 정의가 순수 문자열 리터럴이 아니다(삼항·함수호출 등으로 바뀜): ${initializer}`,
+  );
+  assert.ok(
+    !initializer.includes("isChatPaywallCopyEnabled"),
+    "PAYWALL_CTA_ACTION 정의가 문구 플래그를 참조한다 — 레거시 상수는 플래그를 몰라야 한다(round 4 WHY)",
+  );
+});
