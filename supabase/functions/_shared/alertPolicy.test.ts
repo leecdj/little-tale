@@ -126,6 +126,43 @@ test("[경보] 단위가 «명»이 아닌 단계는 사건 수로 읽힌다 —
   assert.match(alertHeadline("err_safety_blocked", 3), /3명/);
 });
 
+/**
+ * 🔴 **가드가 죽은 함수를 지키던 사고를 막는다** (2026-08-30).
+ *
+ * `admin_error_feed`는 오버로드가 둘이었다 — `(INT)`와 `(INT, DATE, DATE)`.
+ * 화면(`src/lib/adminDashboard.ts`의 `fetchErrorFeed`)은 `{p_days, p_from, p_to}`를 보내므로
+ * **3-인자만** 부르는데, 세 개의 마이그레이션이 수리를 1-인자 쪽에 넣었다
+ * (err_safety_blocked · crash_% · img_ok_xprov). 셋 다 화면에 안 닿았다.
+ *
+ * 왜 안 걸렸나: 이 파일을 포함한 테스트 셋이 「가장 최신 정의」만 찾았고 그게 계속 1-인자였다.
+ * **가드는 통과하는데 화면은 안 바뀌는** 상태 = 계약이 아니라 프록시였다.
+ *
+ * 그래서 이제 «최신 정의가 화면이 부르는 그 시그니처인가»를 함께 잠근다.
+ */
+test("🔴 [단일진실] 최신 admin_error_feed가 화면이 부르는 시그니처다 — 오버로드가 갈리면 수리가 화면에 안 닿는다", () => {
+  const sql = latestErrorFeedSql();
+  const defs = [...sql.matchAll(/FUNCTION public\.admin_error_feed\s*\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.ok(defs.length > 0, "admin_error_feed 정의를 찾지 못했다");
+  // 화면은 p_days·p_from·p_to 셋을 보낸다(adminDashboard.ts). 최신 정의가 그걸 받아야 한다.
+  const body = defs.find((d) => d.includes("p_days"));
+  assert.ok(body, "인자 이름이 있는 정의를 찾지 못했다");
+  for (const arg of ["p_days", "p_from", "p_to"]) {
+    assert.ok(body.includes(arg), `최신 정의가 ${arg}를 안 받는다 — 화면이 부르는 것은 3-인자판이다`);
+  }
+});
+
+test("🔴 [단일진실] 유입경로 접미사를 벗기고 심각도를 판정한다 — err_payment__insta가 info면 안 된다", () => {
+  // 라이브 3-인자 본문에는 SPLIT_PART가 없어 접미사가 붙은 결제 실패가 info로 표시됐다
+  // (2026-08-30 실측). Slack 쪽은 baseStage()가 벗기므로 화면만 갈려 있었다.
+  const sql = latestErrorFeedSql();
+  const caseBlock = sql.slice(sql.indexOf("CASE"), sql.indexOf("END"));
+  assert.ok(
+    caseBlock.includes("SPLIT_PART"),
+    "심각도 CASE가 접미사를 안 벗긴다 — 화면과 Slack(baseStage)이 갈린다",
+  );
+  assert.equal(severityOf("err_payment__insta"), "critical", "정책 쪽 전제 확인");
+});
+
 test("🔴 [동기화] 심각도 분류가 admin_error_feed SQL과 같다 — 화면과 Slack이 갈리면 안 된다", () => {
   const sql = latestErrorFeedSql();
   // admin_error_feed의 CASE 두 줄을 뽑아 목록을 비교한다.
