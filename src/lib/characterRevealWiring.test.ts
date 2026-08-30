@@ -221,7 +221,9 @@ test("[3-A] 편지는 초상보다 작다 — 열릴 때 커져야 '사건'이 �
   assert.ok(w, "편지 폭 상수가 없다 — 대기와 개봉이 다른 크기면 봉투가 제자리에서 안 부푼다");
   const desktop = /sm:max-w-\[([\d.]+)rem\]/.exec(w![1]);
   assert.ok(desktop, "데스크톱 상한이 없다");
-  const portrait = /max-w-\[(\d+)rem\] flex-col/.exec(parcel);
+  // ⚠️ 앵커는 초상 컨테이너의 폭 상한이다. 2026-08-30에 이름표가 액자 **안으로** 들어가며
+  //    바깥 flex 래퍼가 사라졌다(`flex-col`이 없어졌다) — 불변식은 그대로고 찾는 자리만 옮겼다.
+  const portrait = /w-\[76%\] max-w-\[(\d+)rem\]/.exec(parcel);
   assert.ok(portrait, "초상 폭 상한을 찾지 못했다");
   assert.ok(
     Number(desktop![1]) < Number(portrait![1]),

@@ -104,6 +104,8 @@ export default {
           hi: "hsl(var(--hardcover-hi))",
         },
         gold: "hsl(var(--gold))",
+        /* 밀리 아바타 배경과 같은 크림 — 사유·실측은 index.css의 `--milli-cream` 주석 */
+        "milli-cream": "hsl(var(--milli-cream))",
         "hero-from": "hsl(var(--hero-from))",
         "hero-to": "hsl(var(--hero-to))",
         "hero-ink": "hsl(var(--hero-ink))",

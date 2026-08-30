@@ -1451,7 +1451,7 @@ const StoryStudio = () => {
    */
   const abandonRevealCard = (messageId: string) => {
     trackFunnel("reveal_failed"); // 편지를 끝내 못 받은 아이 — offered 대비 비율이 이 경로의 실패율
-    // 카드가 사라지는데 문구 낭독("우리 동화의 주인공을 만나봐!")만 남으면 유령 목소리다 —
+    // 카드가 사라지는데 문구 낭독("작가님의 동화 주인공을 만나봐!")만 남으면 유령 목소리다 —
     //   명시적으로 끊는다. 다음 질문 버블이 곧 src를 갈아치우긴 하지만 그 도착에 기대지 않는다.
     questionAudio.stop();
     setHasShownCharacterReveal(true);
@@ -1640,7 +1640,7 @@ const StoryStudio = () => {
     ]);
     if (ready) {
       await glowToFull(messageId, shownAt);
-      // 공개는 낭독 끝을 기다린다 — 문구("우리 동화의 주인공을 만나봐!")가 문장 중간에 잘리지
+      // 공개는 낭독 끝을 기다린다 — 문구("작가님의 동화 주인공을 만나봐!")가 문장 중간에 잘리지
       //   않게. 낭독이 없으면(읽어주기 OFF·TTS 실패·잠금) 즉시 통과하고, stall은 상한이 자른다.
       //   최후 방어는 finishRevealCard의 stop()이다.
       await questionAudio.waitForIdle(REVEAL_NARRATION_EXTRA_CAP_MS);
@@ -3461,8 +3461,23 @@ const StoryStudio = () => {
                         // [지연] 카드가 뜨는 순간 두 라벨을 순차로 미리 합성 — 탭은 캐시에서 즉시 난다.
                         //   프리페치가 채우는 캐시와 위 playQuestion이 조회하는 캐시가 같아야 하므로
                         //   문자열이 정확히 일치해야 한다(둘 다 stripLeadingEmoji(display) — ChoiceCards가 보장).
+                        //
+                        // [ADR-0045 · 2026-08-30] 리빌 문구도 **여기서** 같이 굽는다.
+                        //   편지가 열리는 시각의 실제 바닥은 초상이 아니라 이 문구의 **낭독 끝**이다
+                        //   (`waitForIdle`). 그런데 종전에는 카드가 화면에 붙는 순간에야 합성이
+                        //   시작돼, 첫 아이는 발화 전에 합성 1.9초를 통째로 기다렸다(실측).
+                        //   카드가 뜬 뒤 아이가 고르는 몇 초가 그 합성을 흡수한다.
+                        //   ⚠️ 라벨보다 **뒤**에 붙인다 — prefetch는 순차라, 앞에 두면 아이가
+                        //      곧바로 탭했을 때 카드 낭독이 이 문구 뒤로 밀린다.
+                        //   ⚠️ 이미 리빌을 본 뒤에는 넣지 않는다(캐시 히트라 무해하지만, 의도를 코드로).
                         onPrefetchLabels={
-                          readAloud ? (labels) => { void questionAudio.prefetch(labels); } : undefined
+                          readAloud
+                            ? (labels) => {
+                                void questionAudio.prefetch(
+                                  hasShownCharacterReveal ? labels : [...labels, CHARACTER_REVEAL_TEXT],
+                                );
+                              }
+                            : undefined
                         }
                         onSelect={(option) => {
                           // [ADR-0042] 카드 탭은 더 이상 게임을 띄우지 않는다 — 답이 먼저 확정되고(아래 handleSendMessage),

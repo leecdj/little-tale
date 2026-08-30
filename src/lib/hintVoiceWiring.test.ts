@@ -24,10 +24,18 @@ const studio = codeOnly(readFileSync(join(srcDir, "pages", "StoryStudio.tsx"), "
 const hook = codeOnly(readFileSync(join(srcDir, "hooks", "useQuestionAudio.ts"), "utf8"));
 
 test("[힌트 낭독] StoryStudio가 카드에 프리페치를 넘긴다 — 없으면 탭이 다시 합성을 기다린다", () => {
-  assert.match(
-    studio,
-    /onPrefetchLabels=\{\s*readAloud\s*\?\s*\(labels\)\s*=>\s*\{\s*void\s+questionAudio\.prefetch\(labels\)/,
-    "onPrefetchLabels 배선이 없다 — 힌트 라벨이 탭 시점에 합성된다(지연 회귀)",
+  const at = studio.indexOf("onPrefetchLabels={");
+  assert.ok(at >= 0, "onPrefetchLabels 배선이 없다 — 힌트 라벨이 탭 시점에 합성된다(지연 회귀)");
+  const call = /questionAudio\.prefetch\(\s*([\s\S]*?)\)/.exec(studio.slice(at, at + 500));
+  assert.ok(call, "onPrefetchLabels 안에서 prefetch를 부르지 않는다");
+  assert.match(call![1], /labels/, "프리페치가 카드 라벨을 안 넘긴다");
+  // ⚠️ 인자가 `labels` 하나여야 하는 것은 아니다 — 2026-08-30부터 리빌 문구를 **뒤에** 덧붙인다.
+  //    지켜야 하는 계약은 "라벨이 맨 앞"뿐이다: prefetch는 순차라 앞자리가 곧 우선순위이고,
+  //    라벨보다 먼저 굽는 문장이 생기면 아이가 곧바로 탭했을 때 카드 낭독이 그만큼 밀린다.
+  assert.equal(
+    /\[\s*(?!\.\.\.labels)[^\]]*?,\s*\.\.\.labels/.test(call![1]),
+    false,
+    `라벨보다 먼저 굽는 문장이 있다 — 탭이 그만큼 밀린다: ${call![1]}`,
   );
 });
 

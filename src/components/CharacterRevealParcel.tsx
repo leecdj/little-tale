@@ -46,7 +46,7 @@ export interface CharacterRevealParcelProps {
   revealProgressLabel?: string;
   /** 주인공 초상 URL. done인데 비어 있으면 카드는 문구만 남는다(빈 액자 금지). */
   portraitUrl?: string;
-  /** 초상 아래 이름표 — 아이가 지은 **캐릭터** 이름이다(아이 이름 아님 · ADR-0043). */
+  /** 초상 **안** 아래 이름표 — 아이가 지은 **캐릭터** 이름이다(아이 이름 아님 · ADR-0043). */
   characterName?: string;
 }
 
@@ -212,43 +212,49 @@ export const CharacterRevealParcel = ({
       )}
 
       {phase === "done" && portraitUrl && (
-        <div className="flex w-[76%] max-w-[20rem] flex-col gap-3">
+        <div className="relative w-[76%] max-w-[20rem]">
           {/* 초상 공개 = 아이가 만든 것의 첫 등장. 그려지듯 훑고(ww-portrait-draw) 빛이 한 번
               지나간다(reveal-sweep). 둘 다 1회 — 무한 반복은 얼굴 보기를 방해한다.
               ⚠️ 초상 비율은 3:4로 고정한다(생성 비율과 같다). object-cover로 늘리면 얼굴이 잘린다. */}
-          <div className="relative">
-            <figure className="animate-pop relative w-full overflow-hidden rounded-2xl">
-              <img
-                src={portraitUrl}
-                alt={characterName ? `${characterName}의 모습` : "주인공 모습"}
-                className="ww-portrait-draw block aspect-[3/4] w-full rounded-2xl border border-gold/50 object-cover shadow-lg"
-                decoding="async"
-              />
-              <span
-                aria-hidden
-                className="animate-reveal-sweep pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/55 to-transparent motion-reduce:hidden"
-              />
-            </figure>
-            {/* 봉투 → 얼굴. 같은 자리에서 봉투가 부풀며 사라져 "편지가 주인공이 됐다"로 읽힌다.
-                absolute라 레이아웃을 밀지 않는다(초상 높이는 이미 확정돼 있다). */}
-            {opening && (
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-0 flex items-center justify-center motion-reduce:hidden"
-              >
-                <span className={`ww-parcel-open block ${LETTER_W}`}>
-                  <Parcel lit={1} breathing={false} />
+          <figure className="animate-pop relative w-full overflow-hidden rounded-2xl">
+            <img
+              src={portraitUrl}
+              alt={characterName ? `${characterName}의 모습` : "주인공 모습"}
+              className="ww-portrait-draw block aspect-[3/4] w-full rounded-2xl border border-gold/50 object-cover shadow-lg"
+              decoding="async"
+            />
+            <span
+              aria-hidden
+              className="animate-reveal-sweep pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/55 to-transparent motion-reduce:hidden"
+            />
+            {characterName ? (
+              /* 이름표 — 얼굴만으로는 "이 아이가 누구인지"가 안 붙는다.
+                 [편집장 2026-08-30] 액자 **밖 아래**에서 **안쪽 아래**로 들어왔다. 밖에 있으면
+                 초상과 이름이 두 덩어리로 읽혀 "그림 + 캡션"이 되는데, 이 순간에 필요한 것은
+                 한 장의 사물(= 이름이 새겨진 초상)이다. 챗은 스크롤되므로 밖의 캡션은 그림과
+                 따로 잘리기도 한다.
+                 판은 여전히 깔지 않는다 — 빛으로 바닥을 밝히고(`from-paper`) 글자는 종이색
+                 halo로 세운다(`.ww-teaser-line`, 무대 이름표와 같은 규율). 어두운 초상에서도
+                 밝은 초상에서도 같은 세기로 읽힌다. */
+              <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-2xl bg-gradient-to-t from-paper/85 via-paper/40 to-transparent px-3 pb-3 pt-10">
+                <span className="ww-teaser-line block break-keep text-center text-[22px] font-bold leading-tight text-foreground sm:text-[23px]">
+                  {characterName}
                 </span>
+              </figcaption>
+            ) : null}
+          </figure>
+          {/* 봉투 → 얼굴. 같은 자리에서 봉투가 부풀며 사라져 "편지가 주인공이 됐다"로 읽힌다.
+              absolute라 레이아웃을 밀지 않는다(초상 높이는 이미 확정돼 있다). */}
+          {opening && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 flex items-center justify-center motion-reduce:hidden"
+            >
+              <span className={`ww-parcel-open block ${LETTER_W}`}>
+                <Parcel lit={1} breathing={false} />
               </span>
-            )}
-          </div>
-          {characterName ? (
-            /* 이름표 — 얼굴만으로는 "이 아이가 누구인지"가 안 붙는다. 판을 깔지 않고 글자
-               자체로 도드라지게 한다(옛 티저 산문과 같은 규율 `.ww-teaser-line`). */
-            <p className="ww-teaser-line break-keep text-center text-[22px] font-bold leading-relaxed text-foreground sm:text-[23px]">
-              {characterName}
-            </p>
-          ) : null}
+            </span>
+          )}
           {/* [ADR-0037] 여기에 있던 진행 버튼이 사라졌다 — 사유는 파일 머리 주석. */}
         </div>
       )}

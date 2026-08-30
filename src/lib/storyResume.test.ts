@@ -227,7 +227,7 @@ test('🔴 [공유 게이트] 답변 완료 상태에서는 카드도 되살리�
 //   리빌은 자리가 고정이 아니라(Q1 뒤 또는 Q2 뒤) 번호로 경계를 잡을 수 없기 때문이다.
 /** 리빌 편지 카드 — 보류 번호를 스스로 들고 다닌다. */
 const RVL = (heldQuestion: number) => ({
-  text: '우리 동화의 주인공을 만나봐!', isAI: true, block: 'character-reveal',
+  text: '작가님의 동화 주인공을 만나봐!', isAI: true, block: 'character-reveal',
   characterReveal: { heldQuestion },
 });
 
