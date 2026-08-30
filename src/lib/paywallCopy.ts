@@ -10,33 +10,41 @@ import { isChatPaywallCopyEnabled } from "./chatPaywallFlag.ts";
 export const FALLBACK_AUTHOR_NAME = "어린 작가";
 
 /**
- * 결제 CTA 동작 문구의 **단일 소스**. 가격은 붙이는 쪽에서 `DIGITAL_PRICE_LABEL`로 이어 붙인다.
- * 지금 소비자는 셋(`ChatPaywall.tsx` · `PaywallGate.tsx`→`BookPages.tsx` · `PreviewStory.tsx`
- * 인라인 해금 버튼) — [Q3 페이월 Fix round 3] 스윕에서 실제로 세 곳임을 확인했다.
- *
- * 🔴 [MON-P0-001] 왜 상수로 뽑았나 — 페이월 CTA가 **두 곳**에 있었고(잠금 지면 패널 +
- * 이미지 진행바 옆 해제 버튼), 화자 교체 때 한 곳만 고쳐 문구가 갈라졌다(라이브 실측으로 발견).
- * 두 버튼은 같은 결제를 열므로 문구가 달라질 이유가 없다.
- *
- * ⚠️ "끝까지 읽어주기"로 되돌리지 말 것 — 부모가 읽어준다는 뜻으로도, **아이가 조르는
- * 말로도** 읽힌다. 결제 시트 타이틀(PreviewStory "전체 동화책 받기")과 같은 말을 쓴다.
- * (`checkoutProduct.ts`의 가치 스택 "N가지 목소리로 끝까지 읽어주기"는 **기능 설명**이라 별개다.)
- *
- * [Q3 페이월 2026-08-30] OFF(미리보기 모델)는 결제 순간 완성된 책 전체를 즉시 건네므로
- * "전체 동화책 받기"가 그대로 참이다 — 바꾸지 않는다. ON(Q3)은 결제 순간 책이 아직 없고
- * 남은 대화만 열리므로, 같은 문구를 쓰면 버튼이 바로 위 패널 문장("이야기를 끝까지 만들고
- * 동화책 한 권으로 완성하려면 결제가 필요합니다")과 정면으로 모순된다.
+ * 🔴 [Q3 페이월 Fix round 4 — 왜 CTA 상수가 둘로 갈렸나] round 3까지는 이 상수 하나를
+ * 셋(`ChatPaywall.tsx` · `PaywallGate.tsx`→`BookPages.tsx` · `PreviewStory.tsx` 인라인
+ * 해금 버튼)이 공유하며 `isChatPaywallCopyEnabled()`로 함께 분기했다. 그런데
+ * `chatPaywallFlag.ts`가 못박은 켜는 순서는 **프런트(문구) 먼저 → Edge(게이트) 나중**이다.
+ * 그 순서가 만드는 창(문구 플래그 ON, 실제 결제 게이트는 아직 OFF) 동안 `PaywallGate`·
+ * `PreviewStory`는 여전히 옛 모델로 살아 있다 — 결제하면 그 순간 완성된 책 전체가
+ * 즉시 나온다. 그런데 공유 상수가 ON을 가리키면 이 두 화면도 "끝까지 만들고 책 받기"를
+ * 보여주게 되어, **실제로는 즉시 나오는 책을 아직 안 나온 것처럼 말하는 거짓 라벨**이
+ * 그 창 동안 라이브에 뜬다. 그래서 화면별로 상수를 쪼갠다:
+ *   - `PAYWALL_CTA_ACTION`  — `PaywallGate`·`PreviewStory`(레거시 즉시인도 경로) 전용.
+ *     **플래그를 아예 보지 않는다.** 두 소비처의 import를 안 건드리려고 이름을 그대로
+ *     남겼다 — 이름을 정리하는 것보다 그 두 화면의 diff를 0으로 유지하는 쪽이 값지다.
+ *   - `CHAT_PAYWALL_CTA_ACTION` — `ChatPaywall.tsx`(Q3 신모델) 전용. 이쪽만 플래그로 분기한다.
+ * ⚠️ **나중에 합치지 말 것** — 합쳐도 되는 유일한 조건은 `PaywallGate`·`PreviewStory`가
+ * 새 모델에서 **진짜로 도달 불가능**해졌다고 확인된 뒤뿐이다(Task 8 통합 이후 재검토 대상).
+ * 그 전까지 합치면 이 주석이 막으려던 바로 그 창이 다시 열린다.
  */
+
+/** 레거시 결제 CTA — 결제 즉시 완성된 책 전체를 건네는 미리보기 모델에서 항상 참이다. */
+export const PAYWALL_CTA_ACTION = "전체 동화책 받기";
+
 /**
- * 🟡 편집장 확인 대기 — 이 줄이 ON 문구의 유일한 원본이다. 패널 문장을 그대로 반사해
- * "무엇을 받는지"(책)와 "언제"(끝까지 만든 뒤)를 함께 말하되 즉시 인도를 암시하지 않는다.
+ * 🟡 편집장 확인 대기 — `ChatPaywall.tsx` 전용 ON 문구의 유일한 원본. 패널 문장("이야기를
+ * 끝까지 만들고 동화책 한 권으로 완성하려면 결제가 필요합니다")을 그대로 반사해 "무엇을
+ * 받는지"(책)와 "언제"(끝까지 만든 뒤)를 함께 말하되 즉시 인도를 암시하지 않는다.
  * 편집장이 다른 표현을 확정하면 이 한 줄만 바꾸면 된다 — 나머지 조립 로직은 안 건드린다.
  */
-const PAYWALL_CTA_ACTION_ON_PENDING_EDITOR = "끝까지 만들고 책 받기";
+const CHAT_PAYWALL_CTA_ACTION_ON_PENDING_EDITOR = "끝까지 만들고 책 받기";
 
-export const PAYWALL_CTA_ACTION = isChatPaywallCopyEnabled()
-  ? PAYWALL_CTA_ACTION_ON_PENDING_EDITOR
-  : "전체 동화책 받기";
+/** `ChatPaywall.tsx` 전용 CTA. OFF(문구 플래그 미설정)면 레거시와 같은 문구를 쓴다 —
+ * ChatPaywall 자체가 서버 게이트가 켜졌을 때만 뜨는 화면이라 실제로 이 갈래를 타는 건
+ * 수동 렌더(테스트 등)뿐이지만, 그 경우도 "오늘과 같은 문구"를 보여주는 게 안전하다. */
+export const CHAT_PAYWALL_CTA_ACTION = isChatPaywallCopyEnabled()
+  ? CHAT_PAYWALL_CTA_ACTION_ON_PENDING_EDITOR
+  : PAYWALL_CTA_ACTION;
 
 /** 말풍선 호칭: "{이름} 작가님". 이름이 없거나 폴백이면 "우리 작가님"("어린 작가 작가님" 방지). */
 export function paywallAuthorLabel(authorName?: string): string {

@@ -185,3 +185,32 @@ test('페이월 CTA는 부모 어휘를 쓴다 (결제 시트 타이틀과 통�
   // "읽어주기"는 아이가 조르는 말로도 읽힌다
   expect(cta.textContent).not.toContain('읽어주기');
 });
+
+// ── [Q3 페이월 Fix round 4] 레거시 CTA는 플래그를 아예 보지 않는다 ─────────────
+// 왜 필요한가: round 3까지는 이 CTA 상수를 ChatPaywall과 공유해 플래그로 분기했다.
+// `chatPaywallFlag.ts`가 못박은 켜는 순서(프런트 문구 먼저 → Edge 게이트 나중)가 만드는
+// 창 동안은 문구 플래그가 ON이어도 이 화면(PaywallGate)은 여전히 "결제 즉시 책 전체 인도"
+// 모델로 살아 있다 — 공유 상수였다면 그 창에서 이 버튼이 "끝까지 만들고 책 받기"를 잘못
+// 보여줬을 것이다. 지금은 `PAYWALL_CTA_ACTION`이 플래그를 참조하지 않으므로, 플래그를
+// 강제로 ON으로 목(mock)해도 이 버튼은 움직이면 안 된다 — 주장이 아니라 이 테스트가 증명한다.
+import { vi, afterAll } from 'vitest';
+
+afterAll(() => {
+  vi.doUnmock('@/lib/chatPaywallFlag');
+  vi.resetModules();
+});
+
+test('[Fix round 4] 문구 플래그를 ON으로 목해도 CTA는 그대로 "전체 동화책 받기"다', async () => {
+  vi.doMock('@/lib/chatPaywallFlag', () => ({ isChatPaywallCopyEnabled: () => true }));
+  const { PaywallCtaPanel: PaywallCtaPanelWithFlagOn } = await import('./PaywallGate');
+  render(
+    <PaywallCtaPanelWithFlagOn
+      freePages={FREE_PREVIEW_PAGES}
+      totalPages={STORYBOOK_PAGE_COUNT}
+      freeShots={SHOTS}
+    />,
+  );
+  const cta = screen.getByRole('button');
+  expect(cta.textContent).toContain('전체 동화책 받기');
+  expect(cta.textContent).not.toContain('끝까지 만들고 책 받기');
+});

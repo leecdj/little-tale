@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { ParentGate, type ParentGateProblem } from "./ParentGate";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
-import { PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
+import { CHAT_PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { RefundNotice } from "./TermsConsent";
 import { trackFunnel } from "@/lib/funnelClient";
 
@@ -55,7 +55,7 @@ export const ChatPaywall = ({
           onClick={onPay}
           className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
         >
-          {PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
+          {CHAT_PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
         </button>
       ) : (
         <ParentGate
