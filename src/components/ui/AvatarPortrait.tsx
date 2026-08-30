@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mascot } from "@/components/ui/Mascot";
 import { cn } from "@/lib/utils";
+import { detectFaceTransform, type FaceTransform } from "@/lib/faceCrop";
 
 /**
  * 채팅 아바타 공용 — 초상 있으면 마스코트와 같은 원형 + 얼굴(상단) 줌, 없으면 마스코트 폴백.
@@ -29,7 +30,13 @@ interface AvatarPortraitProps {
   /** 초상 이미지 URL. 없거나·아직 안 떴거나·실패하면 마스코트 폴백. */
   imageUrl?: string;
   alt?: string;
-  /** 얼굴 줌 — 전신 장면 초상은 true(얼굴 확대), 이미 얼굴 프레임인 이미지(작가 얼굴)는 false. */
+  /**
+   * 얼굴 줌 — 전신 초상은 true(얼굴만 확대), 이미 얼굴 컷인 이미지(밀리)는 false.
+   *
+   * true면 먼저 **초상을 실제로 재서** 얼굴 정사각형을 구한다(`faceCrop.ts`). 못 구하면
+   * 종전 고정 줌(`scale 1.6` · `origin center 22%`)으로 떨어진다 — 그 값은 캐릭터마다
+   * 얼굴이 잘리거나 몸이 비쳤고, 그게 이 계측을 넣은 이유다(편집장 지적 2026-08-30).
+   */
   zoom?: boolean;
   /**
    * [S10] 초상 숨쉬기(animate-breathe) — **활성 아바타에만** 켠다(TypingIndicator·마지막 AI
@@ -61,6 +68,8 @@ export const AvatarPortrait = ({
 }: AvatarPortraitProps) => {
   const [status, setStatus] = useState<"pending" | "loaded" | "failed">("pending");
   const imgRef = useRef<HTMLImageElement>(null);
+  /** 실측 얼굴 변환. null = 아직 못 쟀거나 실패 → 고정 줌 폴백. */
+  const [face, setFace] = useState<FaceTransform | null>(null);
 
   useEffect(() => {
     setStatus("pending");
@@ -69,6 +78,20 @@ export const AvatarPortrait = ({
     const el = imgRef.current;
     if (el?.complete && el.naturalWidth > 0) setStatus("loaded");
   }, [imageUrl]);
+
+  // 얼굴 재기 — zoom을 쓰는 자리에서만. 비동기라 늦게 와도 되고, 오면 고정 줌을 대체한다.
+  // ⚠️ 언마운트 후 setState 방지 — 아바타는 스크롤백에서 자주 사라진다.
+  useEffect(() => {
+    setFace(null);
+    if (!zoom || !imageUrl) return;
+    let alive = true;
+    void detectFaceTransform(imageUrl).then((t) => {
+      if (alive) setFace(t);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [zoom, imageUrl]);
 
   // 탭-공개 어포던스는 초상이 실제로 그려진 뒤에만 — 마스코트 상태에서 "열 수 있다"고
   // 알리면 열 것이 없다. onReveal이 없으면 신호도 안 띄운다(소비처가 결정).
@@ -119,7 +142,14 @@ export const AvatarPortrait = ({
           alt={alt}
           onLoad={() => setStatus("loaded")}
           onError={() => setStatus("failed")}
-          className={cn("h-full w-full object-cover", zoom && "scale-[1.6] origin-[center_22%]")}
+          /* 실측이 오면 그 값으로, 아니면 종전 고정 줌으로. 둘을 CSS 클래스와 style로 가른 이유는
+             실측값이 캐릭터마다 달라 Tailwind 클래스로 표현할 수 없기 때문이다(JIT는 동적 값을 못 굽는다). */
+          className={cn("h-full w-full object-cover", zoom && !face && "scale-[1.6] origin-[center_22%]")}
+          style={
+            face
+              ? { transform: `scale(${face.scale}) translate(${face.tx}%, ${face.ty}%)` }
+              : undefined
+          }
           loading="lazy"
         />
       </div>
