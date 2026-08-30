@@ -23,6 +23,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
+import { MILLI_HERO_RUNNING } from "@/lib/gameHero";
 import { introGestureFor } from "@/components/games/introDemo";
 import { GAME_SLOTS, resolveGameSlot, type GameId, type GameSlot } from "@/lib/gameSlots";
 import { characterFromSearch } from "@/lib/qaCharacter";
@@ -42,7 +43,8 @@ const GAME_LABELS: Record<GameId, string> = {
  * 주인공 스프라이트. 실제 배선 시엔 아이가 만든 캐릭터(`character.imageUrl`,
  * 순백 배경으로 생성됨 — generate-character-images/index.ts:176)로 대체된다.
  */
-const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
+/** 시연 주인공 = 게임 본편과 **같은 밀리**. 경로를 복제하지 않는다 — 단일 소스는 `gameHero.ts`. */
+const DEMO_CHARACTER_SRC = MILLI_HERO_RUNNING;
 
 const isGameId = (v: string | null): v is GameId =>
   v === "sparkle" || v === "dodge" || v === "lure" || v === "rhythm" || v === "echo" || v === "catch" || v === "leaf" || v === "slide";

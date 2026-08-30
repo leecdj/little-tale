@@ -76,6 +76,7 @@ import { writeStoryHandoff, stripDataUrlPortraits } from "@/lib/sessionHandoff";
 import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import { bookAnswers } from "@/lib/companionAnswers";
 import type { Json } from "@/integrations/supabase/types";
+import { milliHeroFor } from "@/lib/gameHero";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, CHARACTER_REVEAL_AFTER_QUESTION, CHARACTER_REVEAL_DEADLINE_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
 import { initialPreviewProgress, nextPreviewProgress } from "@/lib/previewProgress";
 import { worldMetaFromPreset } from "@/lib/bookTypes";
@@ -3536,7 +3537,10 @@ const StoryStudio = () => {
               slideArt={gameSlot.slideArt}
               variantParams={gameSlot.variantParams}
               game={gameComponentFor(gameSlot.game)}
-              characterSrc={character?.imageUrl}
+              /* [ADR-0048 후속] 게임 주인공 = **밀리**(아이 캐릭터 아님, 편집장 확정 2026-08-30).
+                 게임마다 자세가 달라야 하므로 그림은 `gameHero.ts` 한 곳에서 고른다 —
+                 달리는 밀리가 기본이고, 표에 등록된 게임만 다른 자세로 떨어진다. */
+              characterSrc={milliHeroFor(gameSlot.game)}
               obstacleArt={gameSlot.obstacleArt}
               lureArt={gameSlot.lureArt}
               clearTone={GAME_CLEAR_TONE[gameSlot.game]}
