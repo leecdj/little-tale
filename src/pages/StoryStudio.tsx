@@ -116,6 +116,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { readPendingStoryStart } from '@/lib/pendingStoryStart';
 import { trackFunnel } from '@/lib/funnelClient';
+import { isChatPaywallResponse } from "@/lib/chatPaywallResponse";
 import { devPopup, DEV_POPUP_SAMPLE, type DevPopupKey } from "@/lib/devPopupPreview";
 import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
 import { m } from "motion/react";
@@ -597,6 +598,12 @@ const StoryStudio = () => {
     : null;
   // Phase 2: DB write-through — 진행중 동화를 sessionStorage뿐 아니라 DB에도 영속화 (탭닫기/기기변경 복원용)
   const dbStoryIdRef = useRef<string | null>(null);
+  /**
+   * [Q3 챗 페이월] `story-questions` 403(chat_paywall_required) 수신 시 연다.
+   * 🔴 이 상태가 true인 동안 재시도·폴백 분기(`recoverTurnInWorld`·`companionFallbackChoices`)로
+   *    빠지면 안 된다 — 그게 이 게이트를 무력화하는 우회로다. 화면은 Task 4·5에서 마운트된다.
+   */
+  const [chatPaywallOpen, setChatPaywallOpen] = useState(false);
   const creatingDbRef = useRef(false);
   // Phase 2: MyLibrary '이어하기'로 들어온 진행중 동화 복원을 1회만 수행
   const didResumeRef = useRef(false);
@@ -1358,6 +1365,7 @@ const StoryStudio = () => {
             storyLevel: storyLevel || "sprout",
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
             variationSeed,
+            ...(dbStoryIdRef.current ? { storyId: dbStoryIdRef.current } : {}),
           }),
         },
         45_000,
@@ -1366,6 +1374,19 @@ const StoryStudio = () => {
       console.info(`[FE story-questions Q${nextQuestion}] TTFB=${(tFirstByte - tStart).toFixed(0)}ms`);
 
       if (!response.ok) {
+        if (await isChatPaywallResponse(response)) {
+          // 🔴 폴백·재시도 금지 — 여기서 recoverTurnInWorld()나 폴백 카드로 빠지면
+          //    아이가 결제 없이 진행하거나 무한 재시도에 갇힌다. `ok: true`로 돌려주는 이유:
+          //    이 결과는 `deliverHeldQuestion`(1544 부근)도 소비하는데, `ok: false`면 그쪽이
+          //    "다시 시도" 버블을 **추가로** 띄운다 — 결제 모달 뒤에 재시도 버튼이 깔리는
+          //    이중 UI가 된다. 여기서 이미 화면을 다 보여줬으니 그쪽엔 "처리 끝"으로 보고한다.
+          //    heldQuestionRef도 세우지 않는다 — 세우면 이 질문이 다음 flush 시도 때
+          //    조용히 다시 403을 받는다(메시지 배열에서 재도출 가능하므로 안전하게 버릴 수 있다).
+          setChatPaywallOpen(true);
+          setIsLoading(false);
+          void trackFunnel("chat_paywall_shown");
+          return { ok: true };
+        }
         heldQuestionRef.current = held;
         if (response.status === 429) {
           toast({
@@ -2062,11 +2083,23 @@ const StoryStudio = () => {
               typeof resume.variationSeed === "number"
                 ? ((resume.variationSeed % 4) + 4) % 4
                 : undefined,
+            ...(dbStoryIdRef.current ? { storyId: dbStoryIdRef.current } : {}),
           }),
         },
         45_000,
       );
-      if (!response.ok) throw new Error(`story-questions ${response.status}`);
+      if (!response.ok) {
+        if (await isChatPaywallResponse(response)) {
+          // 🔴 폴백·재시도 금지 — 여기서 `throw`로 떨어지면 아래 catch가 `restoreSavedCards(resume)`로
+          //    스냅샷 강등(=폴백 카드 경로)한다. 결제 게이트 응답에 그 강등을 태우면 새로고침으로
+          //    Q7까지 직행하며 결제 없이 진행할 수 있다 — 이 분기가 막는 바로 그 우회로다.
+          setChatPaywallOpen(true);
+          setIsLoading(false);
+          void trackFunnel("chat_paywall_shown");
+          return;
+        }
+        throw new Error(`story-questions ${response.status}`);
+      }
       const data = await response.json();
       const displayText = stripChoiceLines((data.question || "").trim());
       if (!displayText) throw new Error("empty question");
@@ -2595,12 +2628,22 @@ const StoryStudio = () => {
             storyLevel: storyLevel || 'sprout',
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
             variationSeed,
+            ...(dbStoryIdRef.current ? { storyId: dbStoryIdRef.current } : {}),
           }),
         },
         45_000
       );
 
       if (!response.ok) {
+        if (await isChatPaywallResponse(response)) {
+          // 🔴 폴백·재시도 금지 — 여기서 recoverTurnInWorld()나 폴백 카드로 빠지면
+          //    아이가 결제 없이 진행하거나 무한 재시도에 갇힌다. 그 대신 결제 모달을 연다.
+          setChatPaywallOpen(true);
+          setIsLoading(false);
+          void trackFunnel("chat_paywall_shown");
+          return;
+        }
+
         if (response.status === 429) {
           toast({
             title: "잠시만 기다려주세요",
