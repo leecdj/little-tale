@@ -95,6 +95,37 @@ test("[경보] 문구는 원인이 아니라 **무엇이 막혔는지**를 앞�
   assert.match(line, /3명/, "규모를 같이 보여준다");
 });
 
+test("🔴 [교차폴백] Gemini 전면 실패는 3건째에 사람을 부른다 — 폴백이 지운 알람을 되살린 자리", () => {
+  // 3단 폴백(PR#1349) 전에는 Gemini가 죽으면 err_image가 올라 경보가 울렸다. 폴백이 조용히
+  // 성공시키면서 그 신호가 사라졌다 — 제품은 안 죽는데 아무도 모르게 안 죽는다.
+  for (const stage of ["img_ok_xprov", "img_ok_portrait_xp"]) {
+    assert.equal(severityOf(stage), "warning", `${stage}가 info면 Slack이 영원히 조용하다`);
+    assert.equal(shouldAlert(stage, 1), false, "일시적 5xx 하나로 깨우지 않는다");
+    assert.equal(shouldAlert(stage, 2), false);
+    assert.equal(shouldAlert(stage, 3), true, "셋이면 일시적 실패가 아니라 지갑·키다");
+  }
+});
+
+test("🔴 [교차폴백] 정상 카운터는 절대 경보가 되지 않는다 — 늑대 방지", () => {
+  // 이 둘은 평상시에도 계속 오르는 원가 카운터다. 승격하면 경보가 매일 울려 아무도 안 본다.
+  // (마이그레이션이 `img\_ok\_%` 와일드카드 대신 두 단계만 명시한 이유와 같은 불변식.)
+  for (const stage of ["img_ok_portrait", "img_ok_fallback", "image_generated"]) {
+    assert.equal(severityOf(stage), "info", `${stage}가 경보로 승격되면 매일 울린다`);
+    assert.equal(shouldAlert(stage, 3), false);
+    assert.equal(shouldAlert(stage, 100), false);
+  }
+});
+
+test("[경보] 단위가 «명»이 아닌 단계는 사건 수로 읽힌다 — 규모를 열 배로 오해하지 않게", () => {
+  // Edge에서 bumpFunnel로 직접 세는 단계는 세션이 아니라 사건이다. 한 사람이 그림 열 장을
+  // 만들면 열이 오른다 — "10명"이라 쓰면 경보를 읽는 사람이 규모를 오해한다.
+  assert.match(alertHeadline("img_ok_xprov", 4), /4장/);
+  assert.match(alertHeadline("img_ok_portrait_xp", 5), /5장/);
+  // 세션 기반 단계는 종전대로 "명" — 기존 문구를 이 커밋이 바꾸지 않는다.
+  assert.match(alertHeadline("err_login", 3), /3명/);
+  assert.match(alertHeadline("err_safety_blocked", 3), /3명/);
+});
+
 test("🔴 [동기화] 심각도 분류가 admin_error_feed SQL과 같다 — 화면과 Slack이 갈리면 안 된다", () => {
   const sql = latestErrorFeedSql();
   // admin_error_feed의 CASE 두 줄을 뽑아 목록을 비교한다.
