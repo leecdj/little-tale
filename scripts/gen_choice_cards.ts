@@ -19,6 +19,8 @@ import { PAGE_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
 const CARDS = resolve(ROOT, "public/assets/choice-cards");
+/** 카드 한 변(px) — 코퍼스 819/823장이 이 값이다. 모델 출력 크기와 무관하게 여기로 맞춘다. */
+const CARD_PX = 768;
 
 // .env — 워크트리엔 없을 수 있어 메인 repo(../../.env)까지 탐색
 const ENV_PATH = [resolve(ROOT, ".env"), resolve(ROOT, "../../.env")].find(existsSync);
@@ -44,6 +46,11 @@ const STYLE =
 
 // 재생성 대상 (누적): id → 새 장면 영어 설명. 참조 = 현재 같은 id webp.
 const TARGETS: Record<string, string> = {
+  // [조력자 몸 조건 2026-08-30] 「목말」은 태워 줄 몸을 요구한다 — 이 시드 조력자는 강아지 또는
+  // 할머니이고 전진 카드는 조력자 게이팅이 없다. 카드 둘 다 «아이 혼자 하는 동작»으로 바꿨다.
+  // 어른이 그림에서 빠져야 한다 — 산문만 고치고 그림을 두면 아이는 그림을 본다.
+  "family.ep2.mid1.b":
+    "the same red-haired child in a yellow sweater from the reference image, now ALONE with NO adult and NO grown-up anywhere, jumping UP with BOTH FEET clearly off the ground in a big springy leap beside the tall grey gatepost, one arm stretched high reaching toward the round white doorbell button, hair and sweater lifting with the jump, small bounce motion lines under the feet, joyful determined expression; keep the exact same scene as the reference — the wooden garden gate on the left, the grey doorbell post, the flowerpots with pink and yellow and blue flowers on the right, the woven basket of snacks on the grass, the green hills and soft pastel sky; ABSOLUTELY NO adult, NO shoulders, NO piggyback, NO one carrying the child, NO ladder, NO step stool — the child is jumping unaided. CRITICAL: do NOT draw any white outline, halo, glow, cut-out border or sticker edge around the child or any object — the child must sit directly on the background exactly like the reference image, with only the normal thin brown ink line art",
   // [카드 동사↔조작 정합 2026-07-24] growth.3 "피해/천천히"→"점프", nature.3 "풍덩/날리기"→"쓸어모으기/풍덩", family.3 B "쓸어내기"→"톡"
   "growth.ep3.obstacle.a":
     "the same red-haired child in a yellow raincoat and red boots running on foot and leaping HIGH and BIG over a patch of round grey pebbles on a bright green grassy hill, BOTH FEET off the ground mid big powerful jump, arms up with energy, a small red flag on the hill in the background; bold energetic mood. ABSOLUTELY NO bicycle, no bike, the child is on foot jumping",
@@ -264,7 +271,10 @@ async function genWithBackground(id: string, sibling: string, subject: string, k
   if (!b64) throw new Error(`${id}: 이미지 파트 없음 — ${JSON.stringify(json).slice(0, 200)}`);
   const png = resolve(CARDS, `${id}.new.png`);
   writeFileSync(png, Buffer.from(b64, "base64"));
-  execSync(`cwebp -quiet -q 82 "${png}" -o "${resolve(CARDS, `${id}.new.webp`)}"`);
+  // 🔴 카드 코퍼스는 768×768이다. 모델이 1024를 돌려주면 그대로 들어가고, 이 스크립트엔
+  // 리사이즈가 없었다 — 그래서 **이미 4장이 1024로 섞여 있다**(2026-08-30 실측).
+  // 여기서 못박는다: 나가는 카드는 언제나 CARD_PX.
+  execSync(`cwebp -quiet -q 82 -resize ${CARD_PX} ${CARD_PX} "${png}" -o "${resolve(CARDS, `${id}.new.webp`)}"`);
   execSync(`rm -f "${png}"`);
   return `${Math.round(Buffer.from(b64, "base64").length / 1024)}KB ${Date.now() - t0}ms`;
 }
@@ -294,7 +304,7 @@ async function gen(id: string, subject: string): Promise<string> {
   const png = resolve(CARDS, `${id}.new.png`);
   writeFileSync(png, Buffer.from(b64, "base64"));
   const outWebp = resolve(CARDS, `${id}.new.webp`);
-  execSync(`cwebp -quiet -q 82 "${png}" -o "${outWebp}"`);
+  execSync(`cwebp -quiet -q 82 -resize ${CARD_PX} ${CARD_PX} "${png}" -o "${outWebp}"`);
   execSync(`rm -f "${png}"`);
   return `${Math.round(Buffer.from(b64, "base64").length / 1024)}KB ${Date.now() - t0}ms`;
 }

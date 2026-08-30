@@ -38,7 +38,7 @@ const TABLE: Record<string, Record<string, BookI18n>> = {
     "family.ep2.mid0.a": { bookFrag: "gently held the leaf to stop it from shaking" },
     "family.ep2.mid0.b": { bookFrag: "waited quietly until the wind stopped" },
     "family.ep2.mid1.a": { bookFrag: "stood on tiptoe on the step" },
-    "family.ep2.mid1.b": { bookFrag: "rode on shoulders and stretched out both hands" },
+    "family.ep2.mid1.b": { bookFrag: "jumped up and stretched out a hand" },
     "family.explore.3.a": { bookFrag: "lifted the pillow slightly and looked underneath" },
     "family.explore.3.b": { bookFrag: "approached the window and looked up at the night sky" },
     "family.ep3.obstacle.a": { bookFrag: "blew the feathers away with a puff and moved forward" },
