@@ -368,45 +368,7 @@ const HomePage = () => {
                   못 박으면 범위 밖 부모를 첫 화면에서 돌려세운다. 「한국어·영어」는 반대로
                   영어책 기대를 첫 화면에 세우는 값이라 두 뷰포트 모두에 올린다.
                   결과: 분기가 사라져 모바일·데스크탑이 같은 셋을 본다(아래 실측 참조). */}
-
-              {/* [2026-08-30 편집장] **모바일·태블릿 전용 샘플 진입점.**
-                  아래 표지 스택이 `lg` 전용이라 1024 미만에는 「이런 동화책이 완성돼요」로 가는 길이
-                  히어로에 **하나도 없었다** — 데스크탑만 표지를 눌러 내려갈 수 있었다.
-                  표지는 데려오지 않는다: "모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안
-                  늘어진다"는 기존 결정(아래 주석)을 지키고 **문구만** 둔다.
-                  자리는 배지 바로 아래 — 히어로 카드(생성 폼)보다 위여야 «먼저 구경»이 성립한다.
-                  🔴 **면·잉크가 뷰포트마다 다르다 — 실수가 아니라 편집장 확정이다**(2026-08-30).
-                     · 모바일(이 버튼)  = 민트 `--mint/30` + 짝 잉크 `--mint-foreground` · 대비 10.25:1
-                     · 데스크탑(아래 표지 캡션) = 피치 `--peach/20` + `--foreground` · 대비 10.37:1
-                     **자리가 다르기 때문이다.** 데스크탑 알약은 표지 3권 **바로 아래**라 민트를
-                     얹으면 색이 네 번째로 쌓여 튄다. 모바일은 그 자리가 크림 여백이라 민트가
-                     첫 색이고, 히어로에서 유일한 찬색이라 오히려 눈에 걸린다.
-                     🔴 «같은 버튼이니 색을 통일하자»는 제안은 **한 번 올렸다가 물렸다.**
-                        통일하려면 표지 스택 위에서 민트가 견디는지부터 본다.
-                  🔴 **«짝 잉크» 규칙** — 색 면을 쓸 때 면과 잉크는 같은 계열의 쌍이어야 한다.
-                     `--peach/20` + 코랄 잉크(팔레트에 없는 조합·대비 4.56:1)를 한 번 올렸다가
-                     물린 자리다. 면을 바꾸면 잉크도 그 계열의 짝으로 같이 옮긴다.
-                  🔴 **따뜻한 면을 두 번 물렸다. 되살리지 말 것.**
-                     ① `--primary` 워시 → 지면·상단바 CTA·h1 둘째 줄까지 코랄이 네 번 겹쳐 첫 화면이
-                        분홍으로 읽혔다.
-                     ② `--peach/20` + 코랄 잉크 → 이 페이지의 **승인된 피치 칩은 전부
-                        `text-foreground` 잉크**와 짝이라(무대 배지 `/15` · 과정 메타 `/20`) 팔레트에
-                        없는 조합이었다. 대비도 4.56:1로 후보 중 최저였다.
-                  🔴 **«짝 잉크» 규칙** — 색 면을 쓸 때 면과 잉크는 같은 계열의 쌍이어야 한다
-                     (민트면 `--mint-foreground`, 스카이면 `--sky-foreground`). `MomentsList` 킥커가
-                     세운 규칙이고, ②가 정확히 이걸 어긴 조합이었다. 면 색을 바꿀 때 잉크를 그대로
-                     두면 대비부터 무너진다.
-                  🔴 히어로에서 **유일한 찬색**이다. 그래서 코랄 CTA와 안 싸우고 눈에 먼저 걸린다 —
-                     의도된 것이니 «히어로 톤에서 튄다»는 이유로 되돌리지 말 것. */}
-              <button
-                type="button"
-                onClick={scrollToSamples}
-                className="lg:hidden mx-auto sm:mx-0 mt-11 flex w-fit items-center gap-1.5 rounded-full bg-mint/30 px-5 py-2.5 text-base font-semibold text-mint-foreground transition-colors hover:bg-mint/45 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
-              >
-                Little Tale로 만든 샘플 동화책 보기
-                <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
-              </button>
-              <div className="mt-3 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-base text-muted-foreground">
+              <div className="mt-11 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-base text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-secondary" />
                   <span>아이 안전 콘텐츠</span>
@@ -448,6 +410,46 @@ const HomePage = () => {
                        1줄을 지키려면 간격을 4px까지 좁혀야 했다(실측). 데스크탑은 폭이 남아 16px 그대로다.
                        즉 **모바일 14는 «안 키운 것»이 아니라 «키울 자리가 없는 것»이다.** */}
               </div>
+
+
+              {/* [2026-08-30 편집장] **모바일·태블릿 전용 샘플 진입점.**
+                  아래 표지 스택이 `lg` 전용이라 1024 미만에는 「이런 동화책이 완성돼요」로 가는 길이
+                  히어로에 **하나도 없었다** — 데스크탑만 표지를 눌러 내려갈 수 있었다.
+                  표지는 데려오지 않는다: "모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안
+                  늘어진다"는 기존 결정(아래 주석)을 지키고 **문구만** 둔다.
+                  자리는 **신뢰 배지 바로 아래**(편집장 2026-08-30 — 한 번 배지 위로 올렸다가
+                  되돌렸다). 히어로 카드(생성 폼)보다는 위여야 «먼저 구경»이 성립한다.
+                  🔴 **면·잉크가 뷰포트마다 다르다 — 실수가 아니라 편집장 확정이다**(2026-08-30).
+                     · 모바일(이 버튼)  = 민트 `--mint/30` + 짝 잉크 `--mint-foreground` · 대비 10.25:1
+                     · 데스크탑(아래 표지 캡션) = 피치 `--peach/20` + `--foreground` · 대비 10.37:1
+                     **자리가 다르기 때문이다.** 데스크탑 알약은 표지 3권 **바로 아래**라 민트를
+                     얹으면 색이 네 번째로 쌓여 튄다. 모바일은 그 자리가 크림 여백이라 민트가
+                     첫 색이고, 히어로에서 유일한 찬색이라 오히려 눈에 걸린다.
+                     🔴 «같은 버튼이니 색을 통일하자»는 제안은 **한 번 올렸다가 물렸다.**
+                        통일하려면 표지 스택 위에서 민트가 견디는지부터 본다.
+                  🔴 **«짝 잉크» 규칙** — 색 면을 쓸 때 면과 잉크는 같은 계열의 쌍이어야 한다.
+                     `--peach/20` + 코랄 잉크(팔레트에 없는 조합·대비 4.56:1)를 한 번 올렸다가
+                     물린 자리다. 면을 바꾸면 잉크도 그 계열의 짝으로 같이 옮긴다.
+                  🔴 **따뜻한 면을 두 번 물렸다. 되살리지 말 것.**
+                     ① `--primary` 워시 → 지면·상단바 CTA·h1 둘째 줄까지 코랄이 네 번 겹쳐 첫 화면이
+                        분홍으로 읽혔다.
+                     ② `--peach/20` + 코랄 잉크 → 이 페이지의 **승인된 피치 칩은 전부
+                        `text-foreground` 잉크**와 짝이라(무대 배지 `/15` · 과정 메타 `/20`) 팔레트에
+                        없는 조합이었다. 대비도 4.56:1로 후보 중 최저였다.
+                  🔴 **«짝 잉크» 규칙** — 색 면을 쓸 때 면과 잉크는 같은 계열의 쌍이어야 한다
+                     (민트면 `--mint-foreground`, 스카이면 `--sky-foreground`). `MomentsList` 킥커가
+                     세운 규칙이고, ②가 정확히 이걸 어긴 조합이었다. 면 색을 바꿀 때 잉크를 그대로
+                     두면 대비부터 무너진다.
+                  🔴 히어로에서 **유일한 찬색**이다. 그래서 코랄 CTA와 안 싸우고 눈에 먼저 걸린다 —
+                     의도된 것이니 «히어로 톤에서 튄다»는 이유로 되돌리지 말 것. */}
+              <button
+                type="button"
+                onClick={scrollToSamples}
+                className="lg:hidden mx-auto sm:mx-0 mt-3 flex w-fit items-center gap-1.5 rounded-full bg-mint/30 px-5 py-2.5 text-base font-semibold text-mint-foreground transition-colors hover:bg-mint/45 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
+              >
+                Little Tale로 만든 샘플 동화책 보기
+                <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
+              </button>
               {/* 완성 동화책 증거 — 그림책을 파는 첫 화면에 그림이 0장이던 문제(2026-07-25 감사 L·1).
                   새 아트를 만들지 않고 기존 샘플 자산(3번째 섹션)을 히어로로 끌어올린다.
                   데스크탑 전용: 모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안 늘어진다.
