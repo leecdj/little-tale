@@ -41,8 +41,13 @@ import { join } from 'node:path';
  * 세어져** 방금 갚은 1건이 상쇄된다. 배치2에서 실제로 그랬다 — F6이 코드에서는 갚혔는데
  * 게이트 수치는 149에 머물렀고, 주석 표기를 바꾸자 148로 내려갔다.
  * 수정 이력을 남길 때는 클래스명을 그대로 쓰지 말고 "임의값 11px"처럼 풀어 쓴다.
+ *
+ * 141 = 2026-08-30 랜딩 활자 확대(편집장 회신)에서 5건을 갚았다 — 랜딩이 쓰던
+ * 임의값 11px 두 곳(왜 Little Tale 킥커·혜택 칩), 14.5px 두 곳(선언문 도입줄·MomentsList
+ * 여섯 줄), 15px 한 곳(왜 Little Tale 본문)이 전부 표준 스케일로 올라갔다.
+ * 목업 내부(ChoiceDemo 말풍선 등)의 같은 값은 범위 밖이라 그대로 남아 있다.
  */
-const BASELINE = 146;
+const BASELINE = 141;
 
 const ROOT = 'src';
 const SKIP_DIR = new Set(['_versions', 'node_modules']);

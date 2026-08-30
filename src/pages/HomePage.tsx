@@ -305,7 +305,7 @@ const HomePage = () => {
                   구 "1,200+명" 배지는 pre-launch 허위 표시(표시광고법 리스크)라 제거
                   (2026-07-29 마케팅 감사 F1). 실측 수치가 생기면 서버 카운터 기반으로 복원한다. */}
 
-              <h1 className="font-sans text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.2] tracking-tight text-foreground">
+              <h1 className="font-sans text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.2] tracking-tight text-foreground text-center sm:text-left">
                 <span
                   className="inline-block animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
@@ -360,7 +360,31 @@ const HomePage = () => {
                   못 박으면 범위 밖 부모를 첫 화면에서 돌려세운다. 「한국어·영어」는 반대로
                   영어책 기대를 첫 화면에 세우는 값이라 두 뷰포트 모두에 올린다.
                   결과: 분기가 사라져 모바일·데스크탑이 같은 셋을 본다(아래 실측 참조). */}
-              <div className="mt-[30px] flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+
+              {/* [2026-08-30 편집장] **모바일·태블릿 전용 샘플 진입점.**
+                  아래 표지 스택이 `lg` 전용이라 1024 미만에는 「이런 동화책이 완성돼요」로 가는 길이
+                  히어로에 **하나도 없었다** — 데스크탑만 표지를 눌러 내려갈 수 있었다.
+                  표지는 데려오지 않는다: "모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안
+                  늘어진다"는 기존 결정(아래 주석)을 지키고 **문구만** 둔다.
+                  자리는 배지 바로 아래 — 히어로 카드(생성 폼)보다 위여야 «먼저 구경»이 성립한다.
+                  🔴 **알약 면은 피치, 잉크는 코랄(`--primary-ink`).** 처음엔 면을 `--primary` 워시로
+                     깔았는데 편집장이 «톤앤매너에 안 맞다»고 물렸다 — 지면·CTA와 같은 코랄이 세 번
+                     겹쳐 첫 화면이 분홍으로 읽혔다. 피치는 이 페이지가 칩에 이미 쓰는 면이다.
+                  🔴 **면 알파는 `/20`이 상한이다.** 코랄 잉크(182,67,32)를 피치 면 위에 올리면
+                     합성 대비가 `/20`에서 **4.56:1**(AA 4.5 통과, 여유 0.06)이고 `/25`면 4.47로
+                     **떨어진다**(CDP 실측 2026-08-30). 진하게 보이고 싶으면 알파가 아니라 잉크를
+                     바꾼다 — 알파를 올리면 면이 밝아지는 게 아니라 잉크와 가까워진다.
+                  🔴 잉크를 `text-foreground`로 두지 않는 이유: 그러면 과정 4단계의 메타 칩(같은 피치
+                     면 + foreground 잉크)과 구분이 사라져 **누를 수 있는 것이 라벨로 읽힌다.** */}
+              <button
+                type="button"
+                onClick={scrollToSamples}
+                className="lg:hidden mx-auto sm:mx-0 mt-[30px] flex w-fit items-center gap-1.5 rounded-full bg-peach/20 px-4 py-2 text-base font-semibold text-primary-ink transition-colors hover:bg-peach/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
+              >
+                Little Tale로 만든 샘플 동화책 보기
+                <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
+              </button>
+              <div className="mt-5 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-base text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-secondary" />
                   <span>아이 안전 콘텐츠</span>
@@ -394,15 +418,14 @@ const HomePage = () => {
                     · 390px 기기: 가용 358px → 1줄 ✅ (여유 31.4px)
                     · 360px 기기(갤럭시): 가용 328px → **1줄** ✅ (여유 **1.4px**)
                     · 320px 기기: 가용 288.1px → 2줄(행 높이 48px) — 종전과 같다
-                    🔴 이 교체가 360px의 2줄을 없앴다(48 → 20px, 히어로가 28px 짧아진다). 종전
-                       「약 15분 소요」(94.1px)가 예산을 14.2px 넘겨 갤럭시에서 배지가 감겼던 것을
-                       편집장이 그 대가로 받아들이고 있었는데, 이번 교체로 그 빚이 사라졌다.
                     🔴 **여유가 1.4px다 — 360px에서는 사실상 딱 맞다.** 배지를 더 넣거나 문구를
-                       한 글자라도 늘리면 갤럭시가 즉시 2줄로 돌아간다. **바꿀 때 360과 390 둘 다에서
-                       잰다.** 1줄을 지키며 여유를 만드는 유일한 값은 `gap-x-5`(20) → `gap-x-3`(12)이다
-                       (310.6 / 328). 지금은 간격을 지키고 1.4px로 선다. */}
+                       한 글자라도 늘리면 갤럭시가 즉시 2줄로 돌아간다. **바꿀 때 360과 390 둘 다에서 잰다.**
+                    🔴 **이 줄이 `text-sm sm:text-base`인 이유가 폭 예산이다**(2026-08-30 편집장 확대).
+                       랜딩 전반을 한 계단 올리면서 이 배지도 16px로 올렸다가 **편집장이 모바일만
+                       물렸다** — 16px에서는 세 장 합이 318.1px라 20px 간격으로 390에서도 2줄이 되고,
+                       1줄을 지키려면 간격을 4px까지 좁혀야 했다(실측). 데스크탑은 폭이 남아 16px 그대로다.
+                       즉 **모바일 14는 «안 키운 것»이 아니라 «키울 자리가 없는 것»이다.** */}
               </div>
-
               {/* 완성 동화책 증거 — 그림책을 파는 첫 화면에 그림이 0장이던 문제(2026-07-25 감사 L·1).
                   새 아트를 만들지 않고 기존 샘플 자산(3번째 섹션)을 히어로로 끌어올린다.
                   데스크탑 전용: 모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안 늘어진다.
@@ -459,9 +482,9 @@ const HomePage = () => {
                   {/* 코랄은 유지하되 **글자용 토큰**으로 (2026-08-23). `text-primary`는 면 색이라
                       12px 글자로 쓰면 종이 위 2.83:1이었다 — 클릭 어포던스를 주려던 색이
                       정작 안 읽혔다. `--primary-ink`는 같은 코랄 계열의 어두운 값이다. */}
-                  <p className="mt-3.5 inline-flex items-center gap-1 text-xs font-medium text-primary-ink">
+                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-4 py-2 text-base sm:text-lg font-semibold text-primary-ink transition-colors group-hover:bg-peach/35">
                     Little Tale로 만든 샘플 동화책 보기
-                    <ChevronRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                    <ChevronRight className="w-[18px] h-[18px] transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </p>
                 </button>
               </div>
@@ -550,7 +573,7 @@ const HomePage = () => {
           <p
             style={{ animationDelay: '0ms' }}
             className={cn(
-              'hidden md:block text-sm sm:text-[14.5px] text-muted-foreground leading-[1.7] break-keep',
+              'hidden md:block text-base text-muted-foreground leading-[1.7] break-keep',
               stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
             )}
           >
@@ -574,7 +597,7 @@ const HomePage = () => {
           <h2
             style={{ animationDelay: '90ms' }}
             className={cn(
-              'md:mt-4 font-sans text-xl sm:text-2xl font-semibold leading-[1.5] tracking-tight text-foreground break-keep',
+              'md:mt-4 font-sans text-2xl sm:text-3xl font-semibold leading-[1.5] tracking-tight text-foreground break-keep',
               stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
             )}
           >
@@ -642,7 +665,7 @@ const HomePage = () => {
                 어절에서 감긴다(실측 390). span을 block↔inline으로 토글하는 방식은 선언문 h2가
                 쓰는 것과 같다: 문장은 하나로 유지되어 낭독도 안 끊기고, 넓은 화면에서는 사이
                 공백이 자연스럽게 살아난다. 조각의 원본은 `gamePlayDemoCopy.ts`다. */}
-            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground break-keep">
+            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground break-keep">
               {GAME_DEMO_COPY.titleParts.map((part, i) => (
                 <span key={part} className="block sm:inline">
                   {i > 0 ? ' ' : ''}{part}
@@ -652,7 +675,7 @@ const HomePage = () => {
             {/* 보증 줄 — 부모가 "게임"에서 뒷걸음질 치는 것을 **빈도**로 막는다: 한 권에 게임이
                 정확히 하나다(24슬롯 전부 `afterQuestion: 5`). 효과("집중력이 는다")는 주장하지
                 않는다 — 근거를 요구한다. 문구 근거·고친 자리는 `gamePlayDemoCopy.ts` 주석. */}
-            <p className="mt-2 text-sm text-muted-foreground break-keep">{GAME_DEMO_COPY.guarantee}</p>
+            <p className="mt-2 text-base sm:text-lg text-muted-foreground break-keep">{GAME_DEMO_COPY.guarantee}</p>
           </div>
           <GamePlayDemo />
         </div>
@@ -666,7 +689,7 @@ const HomePage = () => {
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-12">
             {/* `mb-2`가 있었다 — 부제와의 간격이었고, 그 부제를 걷어낸 지금은 빈 여백이다 */}
-            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground">
+            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
               이런 동화책이 완성돼요
             </h2>
             {/* 🔴 부제 없음 — **두 번 지웠다.** [2026-08-06] 표지 스택이 곧 증거라 설명이
@@ -705,7 +728,7 @@ const HomePage = () => {
                 🔴 이 섹션 카피에 "책에 나온 낱말" 금지 — 부록 낱말은 본문 추출이 아니라
                    테마·배경 기반 선택(`selectAppendixWords`). 승인 표현은 "이 책 전용",
                    금지어 원본 = `checkoutProduct.ts`의 `APPENDIX_WORD_BANNED_PHRASES`. */}
-            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground">
+            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
               책을 덮어도, 낱말놀이가 남아요
             </h2>
           </div>
@@ -738,7 +761,7 @@ const HomePage = () => {
              되돌릴 때 함께 살아나야 하기 때문. 위아래 WaveDivider는 남긴다(둘을 지우면
              하늘색↔민트가 직선으로 맞붙는다). */}
       <section className="hidden sm:block px-4 sm:px-6 py-[72px] sm:py-24">
-        <div className="max-w-[1100px] mx-auto">
+        <div className="max-w-[1100px] lg:max-w-[1200px] mx-auto">
           {/* 제목-단계 간격 +30%(36/48→48/64px, 편집장 2026-08-06) */}
           <div className="text-center mb-12 sm:mb-16">
             {/* 부제 삭제(편집장 2026-08-06) — 단계 넷이 곧 설명이다. */}
@@ -747,7 +770,7 @@ const HomePage = () => {
                 여덟 개인데 하나만 커지면 그건 위계가 아니라 예외다 — 읽는 사람은 "여기가
                 더 중요한가?"를 묻게 되는데 그럴 이유가 없다.
                 랜딩 활자 종수도 이것 때문에 모바일 6종·데스크탑 7종이었다. */}
-            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground">
+            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
               우리 아이가 동화책을 만드는 과정
             </h2>
           </div>
@@ -756,10 +779,10 @@ const HomePage = () => {
             {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 — 섹션이 피치가 되며 선도 피치 계열 */}
             {/* 원의 중심 = 지름의 절반. 이 선은 `lg`부터만 뜨고 그 구간의 원은 58px이므로 29px.
                 ⚠️ 원 크기를 바꾸면 이 값도 같이 옮긴다(안 옮기면 선이 번호를 가로지른다). */}
-            <div className="hidden lg:block absolute top-[29px] left-[12.5%] right-[12.5%] h-0.5 bg-peach/40" aria-hidden />
+            <div className="hidden lg:block absolute top-[29px] left-[11.5%] right-[11.5%] h-0.5 bg-peach/40" aria-hidden />
 
             {/* 칸 사이도 함께 넓힌다 — 원만 키우고 간격을 두면 넷이 서로 붙어 보인다. */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-12 sm:gap-y-14 sm:gap-x-10 lg:gap-x-14">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-12 sm:gap-y-14 sm:gap-x-10 lg:gap-x-8">
               {[
                 /* [2026-08-07 브랜드 정합] 1~3단계 설명 재작성. 구 문안은 반복어 군집이 있었다 —
                    "완성해요/완성돼요" 3회(1 설명·2 제목·2 설명), "우리 아이만의" 2회, "즐겨요/즐길 수" 2회
@@ -792,9 +815,9 @@ const HomePage = () => {
                   <div className="relative z-10 flex-shrink-0 w-14 h-14 sm:w-[68px] sm:h-[68px] lg:w-[58px] lg:h-[58px] rounded-full bg-card ring-4 sm:ring-[5px] lg:ring-4 ring-peach/30 shadow-md flex items-center justify-center text-2xl sm:text-[28px] lg:text-2xl font-bold text-primary">
                     {item.num}
                   </div>
-                  <div className="flex-1 sm:mt-6 sm:max-w-[15rem]">
-                    <h3 className="text-base font-semibold text-foreground mb-2">{item.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+                  <div className="flex-1 sm:mt-6 sm:max-w-[15rem] lg:max-w-[17.5rem]">
+                    <h3 className="text-2xl font-semibold text-foreground mb-2">{item.title}</h3>
+                    <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">{item.desc}</p>
                     {/* `/70` → `/80` [2026-08-23]. 피치 틴트 위 4.47:1로 AA 미달이었다(실측).
                         `/80`은 5.89:1 — 알파 한 칸이 값을 두 배 가까이 움직인다. */}
                     <span className="inline-block mt-5 text-xs font-medium rounded-full bg-peach/20 text-foreground/80 px-3 py-1">
@@ -837,10 +860,10 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-12 sm:py-[88px] bg-mint/20">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-6 sm:mb-8">
-            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
+            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground mb-2">
               왜 Little Tale인가요?
             </h2>
-            <p className="text-sm text-muted-foreground">그냥 "AI가 만들어 주는 동화"가 아니에요.</p>
+            <p className="text-base sm:text-lg text-muted-foreground">그냥 "AI가 만들어 주는 동화"가 아니에요.</p>
           </div>
 
           {/* [2026-07-31 개편] 박스 카드 → **무박스**. 카드 배경·테두리·그림자·상단 코랄 바·
@@ -996,20 +1019,20 @@ const HomePage = () => {
                   )}
                 />
                 <div>
-                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-mint-foreground mb-1">
+                  <p className="flex items-center gap-1.5 text-sm font-medium text-mint-foreground mb-1">
                     {item.icon}
                     {item.eyebrow}
                   </p>
-                  <h3 className="text-base sm:text-lg text-foreground leading-snug break-keep">{item.title}</h3>
+                  <h3 className="text-2xl text-foreground leading-snug break-keep">{item.title}</h3>
                   {/* leading-relaxed(1.625) → 1.78. 행간이 좁으면 짧은 단락도 빽빽해 보인다. */}
-                  <p className="mt-3 text-sm sm:text-[15px] text-foreground/80 leading-[1.78] break-keep max-w-[38ch]">
+                  <p className="mt-3 text-base sm:text-lg text-foreground/80 leading-[1.78] break-keep max-w-[38ch]">
                     {item.lead}
                   </p>
                   {/* [2026-08-06] 칩도 초록 계열 — 섹션이 mint가 되며 "한 섹션 한 색" 규율을
                       초록으로 통일한다(룰·아이브로우·칩 전부 mint-foreground/mint 톤).
                       이력: 세이지 칩 → 중립 --muted(07-31) → 보라 → 초록(같은 날 정정).
                       토큰만 사용(DESIGN.md 하드코딩 hex 금지). */}
-                  <span className="inline-block mt-3.5 text-[11px] rounded-full bg-mint/30 text-mint-foreground px-2.5 py-1">
+                  <span className="inline-block mt-3.5 text-sm rounded-full bg-mint/30 text-mint-foreground px-2.5 py-1">
                     {item.benefit}
                   </span>
                 </div>
@@ -1035,7 +1058,7 @@ const HomePage = () => {
       {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-2xl mx-auto">
-          <h2 className="font-sans text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
+          <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
           <div className="space-y-3">
             {/* 반론 해소 순서로 배열 — 가격·환불·데이터·중단이 빠져 있던 것을 확장(2026-07-29 마케팅 감사 F12·F6).
                 🔒 무료 미리보기 "페이지 수"는 숫자로 쓰지 않는다(수량은 화면이 진실 — TermsConsent 불변식과 동일).
@@ -1099,10 +1122,10 @@ const HomePage = () => {
                       ⚠️ 16px 유지는 **편집장 확정**이고, 조건이 붙어 있다 — 질문 길이 예산 약 20자
                       (위 배열 주석에 근거와 반례). 예산을 넘기면 카드 하나만 2줄이 되어 반려
                       사유가 되살아나므로, 문구를 늘릴 때는 390px에서 카드 높이를 직접 재라. */}
-                  <h3 className="font-semibold text-foreground text-base">{faq.q}</h3>
+                  <h3 className="font-semibold text-foreground text-base sm:text-lg">{faq.q}</h3>
                   <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-open:rotate-180" />
                 </summary>
-                <p className="text-sm text-muted-foreground leading-relaxed px-4 sm:px-5 pb-4 sm:pb-5 -mt-1">{faq.a}</p>
+                <p className="text-base text-muted-foreground leading-relaxed px-4 sm:px-5 pb-4 sm:pb-5 -mt-1">{faq.a}</p>
               </details>
             ))}
           </div>
@@ -1118,10 +1141,10 @@ const HomePage = () => {
               390px에서 한 줄이 지면보다 길었고, 바로 아래 문장과 버튼이 할 말을 이미 한다.
               nowrap을 푸는 대신 감추는 이유: 두 줄로 접으면 최종 CTA가 제목·부제·버튼 3층이
               되어 폰에서 버튼이 접힌 화면 밖으로 밀린다. */}
-          <h2 className="hidden sm:block font-sans text-xl sm:text-2xl font-semibold mb-3 text-foreground whitespace-nowrap">
+          <h2 className="hidden sm:block font-sans text-2xl sm:text-3xl font-semibold mb-3 text-foreground whitespace-nowrap">
             아이의 상상이 한 권의 동화책이 되는 순간
           </h2>
-          <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
+          <p className="text-base sm:text-lg text-muted-foreground mb-6 leading-relaxed">
             무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 시작할 수 있어요.
           </p>
           {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).

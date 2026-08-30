@@ -15,7 +15,8 @@ import { STORY_THEMES, backgroundNamesFor, uniformBackgroundCount } from '@/lib/
  * 🔴 "6"도 "24"도 **세어서** 넣는다. 한때 "여섯 … 네 곳"으로 박혀 있었고, 그러면 배경을
  * 하나 늘려도 verify는 초록불인 채 이 문장만 조용히 거짓이 된다(검수 FAIL, 2026-08-29).
  *
- * 활자는 잠금값 안에서 고른다(`text-sm`) — 아래 배지가 `text-xs`라 한 종 위다.
+ * 활자는 아래 무대 이름 배지보다 한 종 위를 유지한다(리드 16 · 배지 14 — 2026-08-30 확대 전에는
+ * 14/12였다). 위계가 값이지 값 자체가 값이 아니다.
  * 잉크는 `text-foreground`: 14px에 `text-muted-foreground`를 쓰면 AA 하한에 붙는다(같은 사고가
  * 아래 배지 주석에 있다 — 옅은 잉크 + 옅은 면을 겹치면 둘 다 옅어진다).
  */
@@ -24,7 +25,7 @@ const StoryVarietyCounts = () => {
   /** 무대 총수 = 테마 × 테마당 배경. 이것도 **센다** — 6이나 4를 고치면 24가 따라 바뀐다. */
   const total = perTheme === null ? null : STORY_THEMES.length * perTheme;
   return (
-    <p className="mb-3 text-sm font-semibold text-foreground break-keep">
+    <p className="mb-3 text-base font-semibold text-foreground break-keep">
       {STORY_THEMES.length}가지 테마, {total ?? '여러'}개의 무대
     </p>
   );
@@ -74,8 +75,11 @@ interface StoryVarietyShowcaseProps {
  *
  * ## 활자
  * 랜딩 활자 종수는 **잠금값**(모바일 5 · 데스크탑 6, charter/BASELINE.md 판례 #8)이라
- * 새 크기를 만들 수 없다. 여기 쓰는 것은 전부 기존 종: `text-lg`(18) · `text-sm`(14) ·
- * `text-xs`(12). 🔴 `text-base`(16)는 **랜딩에 없는 종**이라 쓰면 잠금이 깨진다.
+ * 새 크기를 만들 수 없다. 여기 쓰는 것은 전부 기존 종: 18 · 16 · 14다.
+ * 🔴 **구 주석은 16을 금지했는데 그 근거가 뒤집혔다**(2026-08-30 편집장 확대). 16은 이제
+ *    히어로 신뢰 배지·FAQ 답변이 쓰는 종이라 랜딩에 존재한다. 반대로 이 섹션에서 12는
+ *    사라졌다 — 한 단계씩 올리라는 지시였다. **잠금 판정은 값 목록이 아니라 상단 뷰포트
+ *    실측**이므로, 이 파일을 고칠 때는 목록을 외우지 말고 charter_audit를 다시 돌린다.
  */
 export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
   return (
@@ -161,7 +165,7 @@ export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
                        흰 글자가 AA를 넘도록 잡은 값이다 — 옅게 바꾸려면 6장 전부 실측하고 바꿀 것.
                        `pb-1.5`는 글자를 아래 모서리에서 띄운 값(편집장 "너무 하단에 붙어 있어").
                        글자를 더 올리면 그라데이션이 옅은 구간으로 들어가므로 **올릴 때마다 다시 잰다.** */}
-                <span className="absolute inset-x-0 bottom-0 pt-5 pb-1.5 bg-gradient-to-t from-black/80 via-black/55 to-transparent text-center text-xs font-semibold text-white leading-tight">
+                <span className="absolute inset-x-0 bottom-0 pt-5 pb-1.5 bg-gradient-to-t from-black/80 via-black/55 to-transparent text-center text-sm font-semibold text-white leading-tight">
                   {t.label}
                 </span>
               </div>
@@ -198,7 +202,7 @@ export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
                 {backgroundNamesFor(t.value).map((name) => (
                   <li
                     key={name}
-                    className="text-xs text-foreground bg-peach/15 rounded-full px-1.5 xl:px-2 py-0.5 whitespace-nowrap lg:text-center"
+                    className="text-xs sm:text-sm text-foreground bg-peach/15 rounded-full px-1.5 xl:px-2 py-0.5 whitespace-nowrap lg:text-center"
                   >
                     {name}
                   </li>
