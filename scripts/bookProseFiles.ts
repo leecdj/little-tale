@@ -38,6 +38,21 @@ export const proseKeyOf = (file: string) => file.replace(PROSE_SUFFIX, "");
 
 export const isProseFile = (file: string) => file.endsWith(PROSE_SUFFIX);
 
+/**
+ * 그 후보 파일이 **스스로 밝히는** 장수. `family-s0A-10p.json` → 10.
+ *
+ * 🔴 왜 필요한가 (10장 전환 · 2026-08-30): 전환기에는 **라이브 계약(15)과 저작 중인 규격(10)이
+ *    다르다.** `--file`로 한 권을 검사할 때 라이브 상수로 장수를 재면 10장 후보가 내용과
+ *    무관하게 «장수» BLOCK을 받아 **차단 0에 영원히 못 닿는다** — Phase 3의 첫 명령이 막힌다.
+ *    파일 이름은 그 파일의 규격 선언이므로, 한 권 검사는 그 선언을 기준으로 한다.
+ *    (이름과 내용이 어긋나면 장수 게이트가 여전히 잡는다 — 우회로가 아니다.)
+ * 이름이 규격을 안 밝히면 `undefined` — 호출부가 라이브 계약으로 떨어뜨린다.
+ */
+export function declaredPageCountOf(file: string): number | undefined {
+  const m = file.match(/-(\d+)p\.json$/);
+  return m ? Number(m[1]) : undefined;
+}
+
 /** 이름에 박힌 장수를 읽는다 — 접미사가 안 따라온 파일을 지목하기 위한 것. */
 const pageCountInName = (file: string) => Number(file.match(/-(\d+)p\.json$/)?.[1] ?? 0);
 

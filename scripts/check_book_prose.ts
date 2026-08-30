@@ -20,6 +20,7 @@ import { bookBodyProseFor, introProseFor, playProseFor } from "../supabase/funct
 import { paletteV2For } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
 import { anchorsFor } from "../supabase/functions/_shared/pipeline/storyStructure.ts";
+import { pageWithRole } from "../supabase/functions/_shared/pageMap10.ts";
 
 export type Finding = { level: "BLOCK" | "WARN"; gate: string; detail: string };
 
@@ -167,19 +168,24 @@ export function checkProse(input: {
     out.push({ level: "BLOCK", gate: "미허용 토큰", detail: `${[...new Set(strayToken)].join(", ")} — 원시 문자열이 책에 샌다` });
   }
 
-  // ── BLOCK 2-a2. 조력자 합류 = p5 고정 (전 48권 불변식, 2026-08-06 실측 48/48) ──
-  // p1~p4는 조력자 미등장 구간: p1·p2는 빌드가 %HELPER%를 치환하지 않아 원시 토큰이 책에 새고
-  // (companionBookProse.test.ts 누수 게이트), p3·p4에 등장하면 크램핑(후속 소재 유출)이다.
-  for (let i = 0; i < 4 && i < pages.length; i++) {
+  // ── BLOCK 2-a2. 조력자 합류 = **결심 쪽** 고정 (전 48권 불변식, 2026-08-06 실측 48/48) ──
+  // 그 앞은 조력자 미등장 구간: 첫 쪽들은 빌드가 %HELPER%를 치환하지 않아 원시 토큰이 책에 새고
+  // (companionBookProse.test.ts 누수 게이트), 그 사이 쪽에 등장하면 크램핑(후속 소재 유출)이다.
+  //
+  // 🔴 쪽 번호를 박지 않는다(2026-08-30 · ADR-0047). 15장은 p5, 10장은 **p4**다 —
+  //    `i < 4`·`!== 5`로 박아 두면 10장 후보에서 정상 저작이 «조기 등장»으로 차단된다.
+  //    자리는 역할표가 말한다(`pageRolesFor`의 «결심»).
+  const joinPage = pageWithRole(/결심/, expected) || 5;
+  for (let i = 0; i < joinPage - 1 && i < pages.length; i++) {
     if (pages[i].includes("%HELPER")) {
-      out.push({ level: "BLOCK", gate: "조력자 조기 등장", detail: `p${i + 1}에 %HELPER% — 조력자 합류는 p5(결심)부터` });
+      out.push({ level: "BLOCK", gate: "조력자 조기 등장", detail: `p${i + 1}에 %HELPER% — 조력자 합류는 p${joinPage}(결심)부터` });
     }
   }
   // 세션 임시 스크립트로 돌리던 구조 재감사의 코드화(게이트 구조화 2026-08-06). 늦은 합류·부재는
-  // 새 저작에서만 나는 사고라 WARN — 기존 48권 계약(p5)과 다르면 사람이 본다.
+  // 새 저작에서만 나는 사고라 WARN — 계약 쪽과 다르면 사람이 본다.
   const firstHelper = pages.findIndex((p) => p.includes("%HELPER")) + 1;
-  if (firstHelper !== 5) {
-    out.push({ level: "WARN", gate: "조력자 합류", detail: firstHelper === 0 ? "조력자 미등장 — 전 48권은 p5 합류" : `첫 등장 p${firstHelper} — 전 48권은 p5` });
+  if (firstHelper !== joinPage) {
+    out.push({ level: "WARN", gate: "조력자 합류", detail: firstHelper === 0 ? `조력자 미등장 — 계약은 p${joinPage} 합류` : `첫 등장 p${firstHelper} — 계약은 p${joinPage}` });
   }
 
   // ── WARN. 시그니처 의식 반복 (§5 반복 엔진 — 프록시라 차단하지 않는다) ──
@@ -571,8 +577,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (argv[0] === "--file") {
     const { readFileSync } = await import("node:fs");
     // 번역판 후보 JSON은 `language` 필드를 갖고 있다(translate_book_prose가 넣는다).
-    const c = JSON.parse(readFileSync(argv[1], "utf8")) as { theme: string; background: string; branch?: 0 | 1; pages: string[]; label?: string; language?: string };
-    ok = report(`${c.label ?? argv[1]}${c.language && c.language !== "ko" ? ` (${c.language})` : ""}`, checkProse(c));
+    const { declaredPageCountOf } = await import("./bookProseFiles.ts");
+    const c = JSON.parse(readFileSync(argv[1], "utf8")) as { theme: string; background: string; branch?: 0 | 1; pages: string[]; label?: string; language?: string; expectedPageCount?: number };
+    // 🔴 한 권 검사는 **그 파일이 이름으로 밝힌 장수**를 기준으로 한다. 전환기에는 라이브 계약(15)과
+    //    저작 중인 규격(10)이 다르고, 라이브 상수로 재면 10장 후보가 내용과 무관하게 «장수» BLOCK을
+    //    받아 «차단 0»에 영원히 못 닿는다. 이름이 규격을 안 밝히면 라이브 계약으로 떨어진다.
+    const declared = c.expectedPageCount ?? declaredPageCountOf(argv[1]);
+    if (declared && declared !== STORYBOOK_PAGE_COUNT) {
+      console.log(`ℹ 파일이 밝힌 규격 ${declared}장으로 검사한다 (라이브 계약은 ${STORYBOOK_PAGE_COUNT}장 — 전환 중)`);
+    }
+    ok = report(`${c.label ?? argv[1]}${c.language && c.language !== "ko" ? ` (${c.language})` : ""}`, checkProse({ ...c, expectedPageCount: declared }));
   } else if (argv[0] === "--corpus") {
     // 후보 디렉터리 전권을 읽어 **책 사이** 결함을 본다.
     const { readFileSync } = await import("node:fs");
