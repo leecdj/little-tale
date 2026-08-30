@@ -186,7 +186,15 @@ test("🔴 [양쪽] 경보 등급 단계는 /admin에도 사람 말이 있다 �
     new URL("../../../src/lib/adminDashboard.ts", import.meta.url),
     "utf8",
   );
-  const table = src.slice(src.indexOf("export const STAGE_LABEL"));
+  // 🔴 **경계를 닫는다.** EOF까지 자르면 뒤따르는 `THEME_LABEL` 등의 키까지 주워
+  //    「라벨이 있다」고 오판할 수 있다 — 이 커밋이 DEV-LESSONS에 적은 규칙①
+  //    (정의가 아니라 소비를 기준으로 **정확히** 잠근다)을 가드 자신이 어기고 있었다
+  //    (검수 지적, 2026-08-30). 지금은 이름이 안 겹쳐 무증상이지만 설계상 구멍이다.
+  const from = src.indexOf("export const STAGE_LABEL");
+  assert.ok(from > 0, "STAGE_LABEL을 찾지 못했다 — 화면 라벨 레지스트리가 사라졌나");
+  const end = src.indexOf("\n};", from);
+  assert.ok(end > from, "STAGE_LABEL의 끝(`};`)을 찾지 못했다");
+  const table = src.slice(from, end);
   const labelled = new Set([...table.matchAll(/^\s{2}([a-z0-9_]+):/gm)].map((m) => m[1]));
   for (const stage of [...CRITICAL_STAGES, ...WARNING_STAGES]) {
     assert.ok(
