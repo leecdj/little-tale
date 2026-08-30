@@ -9,6 +9,9 @@
  * 🔴 왜 `fallbackPaymentStatus: "any"`인가 — 이 게이트가 결제 상태를 **직접** 판정한다.
  * 해석 단계에서 unpaid로 좁히면 결제된 책이 "없는 책"이 되고, paid로 좁히면 미결제 책이
  * 404가 되어 **페이월이 아니라 오류**로 보인다. 해석은 넓게, 판정은 여기서.
+ * ⚠️ [Fix round 1 — Finding 1] 이 인자는 storyId가 **있을 때**만 실행되는 경로에 대한
+ * 설명이다 — storyId가 없으면 아래 `verifyChatPaid`가 `resolveOwnedStoryId`를 아예
+ * 부르지 않고 그 앞에서 fail-closed로 끊는다. 이유는 `verifyChatPaid` 주석 참고.
  */
 import { resolveOwnedStoryId } from "./storyOwnership.ts";
 
@@ -22,7 +25,7 @@ type DbClient = Parameters<typeof resolveOwnedStoryId>[0];
 
 export type PaywallVerdict =
   | { ok: true }
-  | { ok: false; reason: "not-owned" | "unpaid" | "lookup-failed" };
+  | { ok: false; reason: "not-owned" | "unpaid" | "lookup-failed" | "no-story-id" };
 
 export function isPaidGatedQuestion(q: number, flagOn: boolean): boolean {
   if (!flagOn) return false;
@@ -58,6 +61,22 @@ export async function verifyChatPaid(
   userId: string,
   storyId: string | undefined,
 ): Promise<PaywallVerdict> {
+  // 🔴 [Fix round 1 — Finding 1] storyId 없으면 **여기서** fail-closed. `resolveOwnedStoryId`에
+  // 위임하지 않는다 — 그 함수는 storyId가 없으면 유저의 가장 최근 `in-progress` 책으로
+  // "넓게" 해석하는데(`fallbackPaymentStatus: "any"` — 필터 없음), 실제로 이 경로가 뚫렸다:
+  // `createInProgressStory`가 DB row 생성에 실패하면(프로필 id 없음 등, `chatEntryGate.ts:26`)
+  // 지금 플레이 중인 책은 DB에 없고, 그런데 그 유저가 **다른** 책을 이미 결제해서 그 책이
+  // (정상적으로) `payment_status='paid'`인 채 `in-progress`로 남아 있으면(`storyOwnership.ts`
+  // 주석이 이 상태를 정상으로 취급), 폴백이 그 오래된 결제 책을 골라 이번 신규 책이 그 결제를
+  // 빌려 쓴다 — q>=4가 공짜가 되는 실제 우회로.
+  //
+  // storyId를 모르면 "그 책"의 결제 상태를 검증할 방법이 없다 — 어떤 책을 볼지도 모르는데
+  // 결제됐다고 판정할 근거가 없다. 그리고 "책 row가 없다"는 "결제된 적이 없다"와 동치다 —
+  // 결제는 언제나 어떤 책 row에 대해 일어나기 때문이다(결제 성공 시 그 row의
+  // `payment_status`를 `paid`로 세운다 — row 자체가 없으면 결제도 없다).
+  // 그래서 storyId 부재는 소유권 조회 없이 즉시 미결제로 판정한다.
+  if (!storyId) return { ok: false, reason: "no-story-id" };
+
   const owned = await resolveOwnedStoryId(admin, userId, storyId, { fallbackPaymentStatus: "any" });
   if (!owned.ok) return { ok: false, reason: "not-owned" };
 

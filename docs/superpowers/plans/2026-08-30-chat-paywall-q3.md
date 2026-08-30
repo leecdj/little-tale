@@ -1227,7 +1227,15 @@ node scripts/edge_deps.ts supabase/functions/_shared/chatPaywallGate.ts \
   supabase/functions/_shared/featureFlags.ts supabase/functions/_shared/validateRequestBody.ts \
   supabase/functions/_shared/clientFunnelStages.ts
 # 위가 뱉은 함수 전부를 --project-ref your-project-ref 로 배포
+# (실행하면 chat-summary-titles·generate-story-pages·generate-tts·story-hints·
+#  story-questions·track-funnel 6개가 나온다 — 아래는 그중 놓치기 쉬운 한 곳을 못박아 둔다)
 ```
+
+🔴 **`track-funnel`을 빠뜨리지 않는다.** `supabase/functions/_shared/clientFunnelStages.ts`는
+`track-funnel`의 의존 파일이다 — 이 함수를 재배포하지 않으면 이번에 추가한 퍼널 스테이지 3종
+(`chat_paywall_shown`·`chat_paywall_gate_passed`·`chat_paywall_dismissed`)이 배포된 `track-funnel`의
+낡은 화이트리스트엔 없어서 **"unknown stage"로 조용히 400 거부**된다 — `clientFunnelStages.ts`
+자신의 주석이 2026-08-01에 기록한 것과 같은 실패 모양이다.
 
 🔴 **플래그는 켜지 않는다.** 토스 회신 전까지 `CHAT_PAYWALL_Q3`·`VITE_CHAT_PAYWALL_Q3` 둘 다 미설정.
 배포 후 실측 = "플래그 OFF에서 챗 Q1~Q10이 정상 진행되고 결제 화면 문구가 현행과 같다".

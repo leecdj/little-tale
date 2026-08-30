@@ -56,9 +56,21 @@ test("[Q3 페이월] nextQ 선언 → 억제 판정 → prewarm 계산 → 실�
 
 test("[Q3 페이월] prewarmTurns 대입식이 억제 판정 결과를 실제로 소비한다", () => {
   const stmt = src.slice(prewarmComputeIdx, prewarmCallIdx);
-  assert.match(
-    stmt,
-    /!nextQSuppressed/,
-    "prewarmTurns 조건식이 억제 판정을 안 쓴다 — 계산만 하고 버려지면 억제가 아니다",
+  // 🔴 [Fix round 1 — Finding 2, 독립 검수자 지적] 부분 문자열(`/!nextQSuppressed/`)만 보면
+  // `&&`→`||` 스왑을 못 잡는다 — `nextQ <= totalQ || !nextQSuppressed`로 바뀌어도
+  // `!nextQSuppressed`라는 substring은 그대로 남아 이 검사를 통과해 버린다. `||`면 이미
+  // 총문항을 넘겼거나(nextQ > totalQ) 억제 대상이 아니기만 해도 렌더가 나가 — 유료 구간
+  // 억제가 사실상 무력화된다. 전체 리터럴 조건식을 그대로 고정해서 스왑·재배치를 함께 잡는다.
+  assert.ok(
+    stmt.includes("const prewarmTurns = nextQ <= totalQ && !nextQSuppressed"),
+    "prewarmTurns 조건식이 'nextQ <= totalQ && !nextQSuppressed'와 글자 그대로 다르다 — " +
+      "&&→|| 스왑이나 조건 재배치를 부분 문자열 검사는 못 잡는다",
+  );
+  // 두 번째 인자가 뒤집히면(`!isChatPaywallQ3Enabled()`) 플래그 OFF일 때 억제가 걸리고
+  // ON일 때 억제가 풀리는 정반대 결과가 된다 — 위 substring 검사로는 이 축을 못 본다.
+  assert.doesNotMatch(
+    src,
+    /!\s*isChatPaywallQ3Enabled/,
+    "isChatPaywallQ3Enabled()가 부정된 채로 쓰였다 — 페이월 판정 전체가 뒤집힌다(OFF에서 게이트, ON에서 무게이트)",
   );
 });

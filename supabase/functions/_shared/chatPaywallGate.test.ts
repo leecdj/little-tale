@@ -1,9 +1,11 @@
 /**
- * Q3 페이월 게이트 계약. 여기서 잠그는 것 넷:
+ * Q3 페이월 게이트 계약. 여기서 잠그는 것 다섯:
  *   ① 플래그 OFF면 어떤 q도 게이트되지 않는다(현행 byte-동일 보증)
  *   ② q>=4만 게이트된다 (무료 구간 Q1~Q3)
  *   ③ 결제 상태를 **직접** 본다 — 소유권 통과 ≠ 결제 통과
  *   ④ [Fix round 1] 판정 불능(정수 아닌 q)은 fail-closed — 무료로 흘려보내지 않는다
+ *   ⑤ [Fix round 1 — Finding 1] storyId 없으면 fail-closed — "최근 in-progress 책"으로
+ *      폴백해 그 책의 결제 상태를 빌려 쓰지 않는다(실제 우회로였다)
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -108,9 +110,23 @@ test("남의 책이면 미결제와 같은 결과를 준다 — 존재를 노출
   assert.equal(v.ok, false);
 });
 
-test("storyId 없으면 최근 in-progress로 폴백하고 그 책의 결제 상태를 본다", async () => {
-  const v = await verifyChatPaid(makeAdmin([UNPAID], PROFILES), "u1", undefined);
-  assert.equal(v.ok, false);
-  const v2 = await verifyChatPaid(makeAdmin([PAID], PROFILES), "u1", undefined);
-  assert.deepEqual(v2, { ok: true });
-});
+test(
+  "[Fix round 1 — Finding 1] storyId 없으면 fail-closed다 — 최근 in-progress로 절대 폴백하지 않는다",
+  async () => {
+    // 🔴 이 테스트가 잠그는 것: storyId 없이 호출됐을 때, 유저가 **다른** 책을 이미 paid로
+    // 갖고 있어도(`resolveOwnedStoryId`의 옛 "any" 폴백이 그 책을 골랐을 상황) 통과시키면
+    // 안 된다. 그 폴백이 실제 우회로였다(reviewer Finding 1, `chatEntryGate.ts:26` +
+    // `storyOwnership.ts:26-28` 조합) — DB row 없는 신규 책이 유저의 오래된 paid 책의
+    // 결제 상태를 빌려 쓴다. 이 테스트가 사라지거나 완화되면 그 회귀를 다시 못 잡는다.
+    const v = await verifyChatPaid(makeAdmin([UNPAID], PROFILES), "u1", undefined);
+    assert.equal(v.ok, false);
+    assert.equal(v.ok === false && v.reason, "no-story-id");
+
+    // 핵심 회귀 케이스: 유저가 PAID 책을 갖고 있어도 storyId가 없으면 여전히 막혀야 한다.
+    // fail-closed가 없으면(=예전처럼 resolveOwnedStoryId에 위임하면) 이 두 번째 호출이
+    // { ok: true }를 돌려준다 — 그게 정확히 Finding 1이 지목한 무료 통과다.
+    const v2 = await verifyChatPaid(makeAdmin([PAID], PROFILES), "u1", undefined);
+    assert.equal(v2.ok, false);
+    assert.equal(v2.ok === false && v2.reason, "no-story-id");
+  },
+);
