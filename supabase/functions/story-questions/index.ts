@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   isPaidGatedQuestion,
+  isPrewarmSuppressed,
   verifyChatPaid,
   CHAT_PAYWALL_ERROR,
 } from "../_shared/chatPaywallGate.ts";
@@ -281,7 +282,15 @@ serve(async (req) => {
        * 채워지는 건 Q2→Q3·Q7→Q8 두 자리뿐이며 각각 2건이다.
        */
       const nextQ = currentQuestionNumber + 1;
-      const prewarmTurns = nextQ <= totalQ
+      // 🔴 [Q3 페이월 Fix round 1 — Finding 1] prewarm도 콘텐츠 경로다. 여기서 다음 턴
+      // (q=nextQ)의 버블 **원문**을 실제로 렌더해 이번(현재 질문) 응답에 실어 보낸다 — 본문
+      // 게이트는 currentQuestionNumber만 보므로 nextQ가 유료 구간이면 그 원문이 결제 없이
+      // 새 나간다. 오늘은 이름 종속 문항이 Q1뿐이라 nextQ>=4에서 후보가 항상 비어 우연히
+      // 무해하지만, 저작이 바뀌어 Q4 버블에 이름 토큰이 들어가는 순간 새는 경로가 된다.
+      // `isPrewarmSuppressed`를 "이미 항상 비니까"로 지우지 말 것 — 플래그 OFF면 이 판정은
+      // 항상 false라 아래 조건식은 `nextQ <= totalQ`와 byte-동일하게 남는다.
+      const nextQSuppressed = isPrewarmSuppressed(nextQ, isChatPaywallQ3Enabled());
+      const prewarmTurns = nextQ <= totalQ && !nextQSuppressed
         ? nextTurnPrewarmCandidates(
           {
             deriveState: (answers) => deriveGameStateV2(answers as typeof previousAnswers, theme, seed),

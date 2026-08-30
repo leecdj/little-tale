@@ -26,8 +26,31 @@ export type PaywallVerdict =
 
 export function isPaidGatedQuestion(q: number, flagOn: boolean): boolean {
   if (!flagOn) return false;
-  if (!Number.isInteger(q)) return false;
+  // 🔴 [Fix round 1] 정수가 아닌 q는 fail-**closed**로 막는다(=게이트한다), 흘려보내지 않는다.
+  // 오늘은 이 분기가 사실상 도달 불가다 — `validateRequestBody.ts`의 `storyQuestionsBodySchema`가
+  // `currentQuestionNumber: z.number().int()`로 정수 아닌 값을 이미 400에서 걷어낸다. 하지만
+  // 그 전제는 이 파일 밖에 있고 안정적이지 않다 — 형제 스키마 `storyHintsBodySchema`의 동급
+  // 필드는 이미 `z.union([zStr, z.number()])`로 느슨해졌다. zod 쪽이 조용히 같은 방향으로
+  // 풀리면, "판정 불능 = 무료 통과"였던 옛 동작은 결제 없이 q>=4 콘텐츠가 새는 경로가 된다.
+  // 페이월의 기본값은 fail-closed다 — 판정 불능은 안전한 쪽(막음)으로 떨어져야 한다.
+  if (!Number.isInteger(q)) return true;
   return q >= CHAT_PAYWALL_FIRST_PAID_Q;
+}
+
+/**
+ * [Fix round 1 — Finding 1] prewarm 억제 — story-questions가 **다음** 턴(nextQ)의 버블
+ * 원문을 미리 렌더해 이번 응답에 실어 보내기 전에 반드시 거친다.
+ *
+ * 🔴 prewarm은 메타데이터가 아니라 **콘텐츠 배달 경로**다. 본문 게이트(`isPaidGatedQuestion`을
+ * `currentQuestionNumber`에 적용하는 호출부)는 **현재** 질문만 본다 — nextQ가 유료 구간이면
+ * 그 원문이 이번(무료) 응답에 얹혀 새 나간다. 오늘은 이름 종속 문항이 Q1뿐이라
+ * (`turnPrewarm.ts` 실측 잠금) nextQ>=4에서 후보가 항상 비어 **우연히** 무해하지만, 저작이
+ * 바뀌어 Q4 버블에 `{이름}`/`{주인공}`이 들어가는 순간 결제 없이 유료 턴이 새는 경로가 된다.
+ * 이름을 따로 붙인 이유 — 호출부에서 "이건 페이월 억제다"가 보여야 나중에 누군가
+ * "어차피 항상 빈 배열인데" 하고 **최적화로 지우지 않는다.**
+ */
+export function isPrewarmSuppressed(nextQ: number, flagOn: boolean): boolean {
+  return isPaidGatedQuestion(nextQ, flagOn);
 }
 
 export async function verifyChatPaid(
