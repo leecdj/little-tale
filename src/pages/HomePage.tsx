@@ -328,36 +328,6 @@ const HomePage = () => {
                 </span>
               </h1>
 
-              {/* [2026-07-31] 2문장 2줄 → 1문장. 구 둘째 줄("AI 친구와 함께 우리 아이만의 동화책을
-                  만들어 보세요")은 첫 줄의 재탕이라 버렸다.
-                  첫 줄의 결함도 함께 고쳤다 — "만들고 … 완성합니다"는 사실상 같은 뜻이라 삼단의
-                  마지막 마디가 힘을 못 받았다. 착지에 결과물("한 권의 그림책으로")을 주면
-                  반복이 아니라 변환(이야기→그림책)이 된다. 삼단 리듬 자체는 그대로 유지.
-
-                  ⚠️ **폭 예산 = 499px** — 데스크탑 좌측 컬럼의 실폭이고(max-w-6xl·gap-14·1fr/1.1fr에서
-                  계산되며 컨테이너가 max-w-6xl로 잠겨 이보다 넓어지지 않는다), `max-w-lg`(512)가 아니라
-                  이 컬럼이 진짜 제약이다. 즉 **max-w-*를 넓혀도 1줄이 안 된다.**
-                  18px Gowun Dodum 실측(2026-08-07, 현행 문장): 438px — 여유 61px. 구 문장은
-                  488px(여유 11px)로 빠듯했다. 문구를 고칠 때 반드시 브라우저에서 재실측할 것. */}
-              {/* [2026-08-07 브랜드 정합] 구 문장("아이가 직접 이야기를 만들고, 고르고, 그림책
-                  한 권으로 완성해요")은 헤드라인의 기계적 재탕이었다 — 무엇이 어떻게 책이 되는지가
-                  없었다. 마케팅 보이스 기준(little-tale-marketing brand/voice.md: 추상 의미부여
-                  대신 구체 장면)으로 **대답→장면→책** 변환 사슬을 문장에 그대로 태운다.
-                  카드뉴스의 "한 줄이 장면이 되면"과 같은 축이라 유입 연속성도 잇는다. */}
-              {/* [2026-08-14] 모바일에서만 숨긴다(편집장 지시) — 히어로 세로 예산을 CTA에 준다.
-                  데스크탑(sm↑)에서는 그대로 유지. 문장을 지운 게 아니라 뷰포트 분기다. */}
-              {/* ⚠️ **`sm:text-lg`(18)을 유지한다 — 크기로 법1을 맞추려 들지 말 것.**
-                  1280 상단 뷰포트에서 18px을 쓰는 요소는 이 줄 **하나**뿐이라(모바일은 숨겨져
-                  애초에 안 걸린다) 이걸 20으로 올리면 로고·데모 프롬프트 칸에 흡수돼 활자
-                  종수가 6→5로 떨어진다. 실제로 그 편집이 한 번 올라왔다가 되돌아갔다.
-                  **편집장이 그 길을 물리쳤다**(2026-08-23): 상한을 5로 두고 지면을 깎는 안 대신
-                  **현재값으로 잠그고 내리기만 하는 안**을 골랐다(원장 판례 #8).
-                  즉 데스크탑 6종은 결함이 아니라 잠긴 천장이다 — 숫자를 맞추려고 이 줄을
-                  움직이지 않는다. 바꾸려면 편집장에게 다시 묻는다. */}
-              <p className="hidden sm:block mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
-                아이의 대답이 장면이 되고, 장면이 모여 동화책 한 권이 돼요.
-              </p>
-
               {/* Trust badges — 안전 배지는 모바일에서도 노출한다.
                   구 hidden sm:flex는 주 트래픽(모바일)에서 핵심 안심 요소를 숨겼다(2026-07-29 마케팅 감사 F13). */}
               {/* [2026-08-29 편집장 확정] **배지는 세 장, 뷰포트 분기 없음.**
@@ -510,7 +480,7 @@ const HomePage = () => {
                   {/* 코랄은 유지하되 **글자용 토큰**으로 (2026-08-23). `text-primary`는 면 색이라
                       12px 글자로 쓰면 종이 위 2.83:1이었다 — 클릭 어포던스를 주려던 색이
                       정작 안 읽혔다. `--primary-ink`는 같은 코랄 계열의 어두운 값이다. */}
-                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-base sm:text-lg font-semibold text-hero-ink transition-colors group-hover:bg-peach/35">
+                  <p className="mt-8 inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-base sm:text-lg font-semibold text-hero-ink transition-colors group-hover:bg-peach/35">
                     Little Tale로 만든 샘플 동화책 보기
                     <ChevronRight className="w-[18px] h-[18px] transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </p>
@@ -718,7 +688,7 @@ const HomePage = () => {
           <div className="text-center mb-8 sm:mb-12">
             {/* `mb-2`가 있었다 — 부제와의 간격이었고, 그 부제를 걷어낸 지금은 빈 여백이다 */}
             <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
-              이런 동화책이 완성돼요
+              이런 동화책이 완성돼요.
             </h2>
             {/* 🔴 부제 없음 — **두 번 지웠다.** [2026-08-06] 표지 스택이 곧 증거라 설명이
                 겹쳐서, [2026-08-29] 되살렸다가 편집장이 다시 걷어냈다("이거 삭제").
@@ -757,7 +727,7 @@ const HomePage = () => {
                    테마·배경 기반 선택(`selectAppendixWords`). 승인 표현은 "이 책 전용",
                    금지어 원본 = `checkoutProduct.ts`의 `APPENDIX_WORD_BANNED_PHRASES`. */}
             <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
-              책을 덮어도, 낱말놀이가 남아요
+              책을 덮어도, 낱말놀이가 남아요.
             </h2>
           </div>
           <AppendixDemo />

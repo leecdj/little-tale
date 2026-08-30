@@ -55,7 +55,7 @@ export const GAME_DEMO_COPY = {
    * 박혀 있어 **문구를 다른 위반 형태로 바꾸면 가드가 다시 산다.**
    * **다음 세션이 «정확하지 않다»며 조용히 고치지 말 것** — 그건 이 판정을 뒤집는 일이다.
    */
-  guarantee: "딱 한번, 24종 게임이 아이 선택에 따라 나와요",
+  guarantee: "딱 한번, 24종 게임이 아이 선택에 따라 나와요.",
 } as const;
 
 export type GameDemoClip = {
