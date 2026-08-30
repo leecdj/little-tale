@@ -1,0 +1,74 @@
+/**
+ * Q3 페이월 — 챗 한가운데에서 뜨는 결제 패널.
+ *
+ * ⚠️ 화자는 **부모**다. `PaywallGate.tsx:96-106`의 계약을 그대로 이식한다:
+ *   - 캐릭터 아바타 금지
+ *   - 말풍선 라운딩(rounded-[18px_18px_18px_5px]) 금지 — 꼬리가 붙는 순간 캐릭터의 말이 된다
+ *   - 아이 호칭("{이름} 작가님") 금지
+ * 근거: docs/audits/2026-07-31-monetization.md MON-P0-001 (EU AI Act Art.5(1)(b) pester-power)
+ *
+ * 감정 연출은 주인공 초상(ADR-0045 리빌 편지)이 담당한다 — 무료 구간이 사라져
+ * 이것이 유일한 시각 자산이다.
+ */
+import { useState } from "react";
+import { ParentGate, type ParentGateProblem } from "./ParentGate";
+import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
+import { PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
+import { RefundNotice } from "./TermsConsent";
+
+/** [편집장 확정 2026-08-30 O4] 부모에게 말한다. 아이 이름을 넣지 않는다. */
+export const CHAT_PAYWALL_COPY =
+  "여기까지가 무료 체험이에요. 이야기를 끝까지 만들고 동화책 한 권으로 완성하려면 결제가 필요합니다.";
+
+export const ChatPaywall = ({
+  portraitUrl,
+  onPay,
+  onDismiss,
+  problem,
+}: {
+  portraitUrl?: string;
+  onPay: () => void;
+  onDismiss: () => void;
+  problem?: ParentGateProblem;
+}) => {
+  const [passed, setPassed] = useState(false);
+
+  return (
+    <div className="flex w-full flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+      {portraitUrl && (
+        <img
+          src={portraitUrl}
+          alt=""
+          className="h-32 w-24 rounded-xl object-cover"
+        />
+      )}
+
+      {/* 안내 카드 — 말풍선이 아니다. 라운딩은 rounded-2xl만 쓴다. */}
+      <p className="w-full rounded-2xl border border-border bg-background px-3.5 py-2.5 text-center text-sm leading-snug text-ink break-keep">
+        {CHAT_PAYWALL_COPY}
+      </p>
+
+      {passed ? (
+        <button
+          type="button"
+          onClick={onPay}
+          className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+        >
+          {PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
+        </button>
+      ) : (
+        <ParentGate onPass={() => setPassed(true)} problem={problem} />
+      )}
+
+      <RefundNotice />
+
+      <button
+        type="button"
+        onClick={onDismiss}
+        className="text-xs text-muted-foreground underline underline-offset-2"
+      >
+        나중에 할게요
+      </button>
+    </div>
+  );
+};
