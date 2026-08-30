@@ -47,6 +47,7 @@ SELECT
     WHEN 'chat_q10'              THEN '4. 마지막 질문까지 감'
     WHEN 'chat_paywall_shown'    THEN '5a. 챗 페이월 열림'
     WHEN 'chat_paywall_gate_passed' THEN '5b. 부모 확인 통과'
+    WHEN 'chat_paywall_dismissed'   THEN '  └ 나중에 할게요'
     WHEN 'preview_reached'       THEN '5. 미리보기 봄'
     WHEN 'paywall_shown'         THEN '6. 결제창 열림'
     WHEN 'account_created'       THEN '7. 계정 만듦'
@@ -77,6 +78,9 @@ ORDER BY
     -- 'chat_paywall_shown'이 'chat_q10'보다 **먼저**(p < q) 나온다 — "4. 마지막 질문까지
     -- 감"보다 위에 "챗 페이월 열림"이 찍히는 순서 역전. 9.1/9.2로 확실히 뒤에 둔다.
     WHEN 'chat_paywall_shown' THEN 9.1 WHEN 'chat_paywall_gate_passed' THEN 9.2
+    -- [Fix round 2] dismissed에 라벨·서수가 없어 ELSE stage / ELSE 99로 떨어져 표 맨 아래,
+    -- 형제 둘과 뚝 떨어진 자리에 찍히고 있었다. gate_passed 바로 뒤에 붙인다.
+    WHEN 'chat_paywall_dismissed' THEN 9.3
     WHEN 'preview_reached' THEN 10 WHEN 'paywall_shown' THEN 11
     WHEN 'account_created' THEN 12 WHEN 'payment_started' THEN 13
     WHEN 'payment_confirmed' THEN 14 WHEN 'book_completed' THEN 15

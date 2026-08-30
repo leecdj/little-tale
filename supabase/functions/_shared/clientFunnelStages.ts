@@ -49,7 +49,9 @@ export const CLIENT_FUNNEL_STAGES = [
    * 영원히 가를 수 없게 된다.
    *
    *   shown       : 결제 화면이 떴다 = 이 페이월의 분모
-   *   gate_passed : 결제를 마치고 챗으로 복귀했다 = 통과한 수
+   *   gate_passed : [Fix round 2 정정 2026-08-30] 부모 게이트(간단한 산수 문제)를 통과해
+   *                 결제 버튼이 드러났다 — 아직 결제 전이다(실제 결제는 `payment_confirmed`가
+   *                 잡는다). `shown` 대비 비율이 게이트 난이도의 실측치다.
    *   dismissed   : 결제 없이 닫았다(뒤로가기 등) — `shown - gate_passed`의 정체를 직접 센다
    *
    * ⚠️ `gate_passed`·`dismissed`는 결제 화면이 아직 어디에도 마운트되지 않아(후속 태스크에서

@@ -134,7 +134,9 @@ export type ClientFunnelStage =
    * 셋으로 나눈 이유는 `game_offered/started/skipped`·`appendix_opened/slot_cleared/finished`
    * 신설 때와 같다 — 완주(=결제 후 복귀)를 뺄셈으로 대체할 수 없다.
    *   shown         : 결제 화면이 떴다 = 이 페이월의 분모
-   *   gate_passed   : 결제를 마치고 챗으로 복귀했다 = 통과한 수
+   *   gate_passed   : [Fix round 2 정정 2026-08-30] 부모 게이트(간단한 산수 문제)를 통과해
+   *                   결제 버튼이 드러났다 — 아직 결제 전이다(실제 결제는 `payment_confirmed`가
+   *                   잡는다). `shown` 대비 비율이 게이트 난이도의 실측치다.
    *   dismissed     : 결제 없이 닫았다(뒤로가기 등) — `shown - gate_passed`의 정체를 직접 센다
    *
    * ⚠️ Task 3(이 커밋)은 `shown`만 쏜다 — 화면이 아직 없다(Task 4·5에서 생긴다). `gate_passed`·
