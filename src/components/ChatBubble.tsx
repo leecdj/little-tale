@@ -146,12 +146,21 @@ export const ChatBubble = ({
             ⚠️ 이 위험은 0.78 시점 주석에 이미 적어뒀는데 농도를 올리며 확인하지 않았다.
             → 무대에서는 얇은 유리 칩을 깔아 **배경이 무엇이든 같은 세기로** 읽히게 한다.
             말풍선(thick)보다 얇은 regular를 쓰는 이유: 이름표는 보조 정보라
-            본문보다 강해지면 시선이 분산된다 — "집중은 채팅에" 원칙. */}
+            본문보다 강해지면 시선이 분산된다 — "집중은 채팅에" 원칙.
+
+            [편집장 2026-08-30] **밀리 이름표만 유리에서 크림 노랑으로.** 왼쪽 아바타 배경과
+            같은 값(`--milli-cream`, author-face.webp 실측 #fbedd0)이라 이름표가 얼굴에
+            붙는다 — 화자가 색으로 먼저 읽힌다. 유리는 배경을 비추므로 장면마다 다른 색이
+            됐고, 그래서 이름표가 «누구»가 아니라 «어디»를 말하고 있었다.
+            ⚠️ 아이(오른쪽) 이름표는 유리 그대로다. 둘 다 색을 가지면 대비가 사라지고,
+               오른쪽은 코랄 말풍선이 이미 «나»를 말한다.
+            ⚠️ 무대(onStage) 한정 — flag OFF 폴백 경로의 렌더는 그대로다(절대룰 #6). */}
         {displayName && (
           <span
             className={cn(
               "text-sm font-medium px-1 text-foreground w-fit",
-              onStage && "material-regular rounded-full px-2 py-0.5 shadow-sm",
+              onStage && "rounded-full px-2 py-0.5 shadow-sm",
+              onStage && (isAI ? "bg-milli-cream border border-gold/40" : "material-regular"),
               !isAI && "text-right self-end",
             )}
           >
