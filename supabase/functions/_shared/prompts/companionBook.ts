@@ -538,8 +538,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const en = input.language === "en";
   const introP = (en ? introProseEn(theme, state.background, bi) : null) ?? introProseFor(theme, state.background, bi);
   const playP = (en ? playProseEn(theme, state.background, bi) : null) ?? playProseFor(theme, state.background, bi);
-  if (introP) rawProse[0] = introP;
-  if (playP) rawProse[1] = fillChoiceSlots(playP);
+  // p1·p2 주입은 아래 `fillSlots` 정의 뒤로 옮겼다 — 10장 계약이 %PLAY_ACT%(p1)·%APPROACH_ACT%(p2)를
+  // 이 두 쪽으로 당겼는데, 여기서는 치환도 드롭도 안 걸려 **원시 토큰이 책에 그대로 인쇄된다**.
   // p3-15(본문) 저작 — (theme, seed, branch) 테이블. 조력자·도구 슬롯은 josa 정확히 주입(이미지-텍스트 정합).
   //   미저작 (seed,branch)=null → 해당 범위 폴백.
   // [2026-07-30 감사 F3] %ITEM1%/%ITEM1_을%/%ITEM2%/%ITEM2_을%/%SOL2_ACT% 치환 삭제 —
@@ -547,9 +547,14 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   //   토큰 어휘는 choiceSlotCoverage.test.ts의 화이트리스트 가드가 강제한다 — 새 토큰을 저작에
   //   쓰려면 여기 치환과 그 화이트리스트를 함께 갱신할 것(안 하면 원시 %TOKEN%이 책에 샌다).
   const body = (en ? bookBodyProseEn(theme, seed, bi) : null) ?? bookBodyProseFor(theme, seed, bi);
-  if (body) {
-    // [탐색 정합 2026-08-08] 목표와 무관한 Q2 탐색은 p3에서 **줄째로** 뺀다(APPROACH_GOAL 주석 참조).
+  {
+    // [탐색 정합 2026-08-08] 목표와 무관한 Q2 탐색을 **줄째로** 뺀다(APPROACH_GOAL 주석 참조).
     //   토큰만 비우면 "{주인공:이는} ." 이 남는다 → 줄 단위로 거른다. 마지막 한 줄이면 남긴다(빈 쪽 방지).
+    //
+    // 🔴 **이 블록은 `if (body)` 안에 있었다**(=p3 이후만). 15장에서는 `%APPROACH_ACT%`가 p3이라
+    //    안 터졌지만, 10장 계약은 그 토큰을 **p2**로 당긴다 — 그러면 등재해 둔 드롭이 **한 건도
+    //    발동하지 않는다.** 반대 목표 사물을 정면으로 가리키는 문장이 그대로 실린다
+    //    (슬롯 렌즈 2026-08-30). 그래서 p1·p2도 같은 필터를 타게 밖으로 끌어올렸다.
     const dropApproach = ((): boolean => {
       const m = /\.explore\.\d+\.([ab])$/.exec(input.allAnswers[1]?.optionId ?? "");
       if (!m) return false; // 폴백 문구는 목표 무관 → 유지
@@ -578,8 +583,16 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
         || (input.language && input.language !== "ko"
           ? "found a way through together!"   // degraded 경로 — 아이템 낱말도 한국어라 담지 않는다
           : sol1.bookFrag || bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`));
-    for (let i = 0; i < body.length && 2 + i < rawProse.length; i++) {
-      rawProse[2 + i] = fillSlots(body[i]);
+    // 🔴 p1·p2도 **같은 필터**를 탄다. 옛 코드는 p1을 치환 없이(`rawProse[0] = introP`),
+    //    p2를 `fillChoiceSlots`만(드롭 없이) 넣었다. 15장에선 그 두 쪽에 아이 선택 토큰이
+    //    없어서 무해했지만, 10장은 %PLAY_ACT%를 p1로 %APPROACH_ACT%를 p2로 당긴다 —
+    //    그대로 두면 p1에 원시 «%PLAY_ACT%»가 인쇄되고 탐색 드롭이 죽는다(ADR-0047).
+    if (introP) rawProse[0] = fillSlots(introP);
+    if (playP) rawProse[1] = fillSlots(playP);
+    if (body) {
+      for (let i = 0; i < body.length && 2 + i < rawProse.length; i++) {
+        rawProse[2 + i] = fillSlots(body[i]);
+      }
     }
   }
 
