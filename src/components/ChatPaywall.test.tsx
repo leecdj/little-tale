@@ -24,15 +24,66 @@ const setup = (over = {}) =>
   render(<ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} {...over} />);
 
 /**
- * 말풍선 꼬리 판정 — 특정 리터럴(`rounded-[18px_...]`) 하나가 아니라 "그 모양"을 잡는다.
- * Tailwind 임의값 `rounded-[TL_TR_BR_BL]`은 CSS border-radius 4-value 문법을 그대로 옮긴 것이라,
- * 네 코너 값이 서로 다르면(비대칭) 그게 곧 말풍선 꼬리 모양이다 — 숫자가 18이든 20이든 5든 4든
- * 상관없다. 대칭(rounded-2xl류 키워드, 혹은 rounded-[12px]처럼 단일 값)은 통과시킨다.
+ * 말풍선 꼬리 판정 — 특정 리터럴이 아니라 **그 모양**을 잡는다.
+ *
+ * Tailwind로 같은 모양을 만드는 길이 둘이다:
+ *   ① 한 유틸의 4-값 임의값 — `rounded-[18px_18px_18px_5px]` (CSS border-radius 문법 그대로)
+ *   ② 코너별 유틸 조합    — `rounded-tl-[18px] rounded-tr-[18px] rounded-br-[18px] rounded-bl-[5px]`
+ *   ②' 기본값 + 한 코너 덮어쓰기 — `rounded-2xl rounded-bl-[5px]` (가장 짧은 꼬리 레시피)
+ *
+ * 🔴 [Task 8] 종전 판정은 ①만 봤다. 검수자가 ②를 그대로 주입했더니 **전 테스트가 초록으로
+ *    통과**했다 — 화면엔 꼬리 달린 말풍선이 서 있는데도. 그러면 이 판정은 MON-P0-001이
+ *    뜯어낸 구조(부모 화자)를 지키지 못한다. 세 길을 모두 본다.
+ *
+ * 판정 단위는 **class 속성 하나**다(요소별). 문서 전체를 한 문자열로 훑으면 서로 다른 요소의
+ * 코너 값이 섞여 오탐이 난다.
  */
+const CORNER_SPAN: Record<string, readonly string[]> = {
+  tl: ["tl"], tr: ["tr"], br: ["br"], bl: ["bl"],
+  t: ["tl", "tr"], b: ["bl", "br"], l: ["tl", "bl"], r: ["tr", "br"],
+  // 논리 속성(RTL 대응) — Tailwind의 s/e는 각각 시작/끝 모서리 두 개다.
+  s: ["tl", "bl"], e: ["tr", "br"],
+  ss: ["tl"], se: ["tr"], es: ["bl"], ee: ["br"],
+};
+const ALL_CORNERS = ["tl", "tr", "br", "bl"] as const;
+
+/** class 문자열 하나가 비대칭 라운딩(=말풍선 꼬리)을 만드는가. */
+export function classListHasAsymmetricRadius(cls: string): boolean {
+  const corner: Record<string, string | undefined> = {};
+  let base: string | undefined;
+
+  for (const token of cls.split(/\s+/).filter(Boolean)) {
+    const m = /^rounded(?:-([a-z]{1,2}))?-?(\[[^\]]*\]|[a-z0-9]+)?$/.exec(token);
+    if (!m) continue;
+    const [, seg, rawValue] = m;
+    const value = rawValue ?? "DEFAULT"; // 맨 `rounded` = 기본 반경
+    if (!seg) {
+      // ① 한 유틸에 4-값이 들어온 임의값: `rounded-[18px_18px_18px_5px]`
+      if (value.startsWith("[")) {
+        const parts = value.slice(1, -1).split(/[_\s]+/).filter(Boolean);
+        if (parts.length > 1 && new Set(parts).size > 1) return true;
+      }
+      base = value;
+      continue;
+    }
+    const span = CORNER_SPAN[seg];
+    if (!span) { base = value; continue; } // `rounded-full`·`rounded-lg` 같은 키워드
+    for (const c of span) corner[c] = value;
+  }
+
+  const specified = ALL_CORNERS.filter((c) => corner[c] !== undefined);
+  if (specified.length === 0) return false;
+  const values = new Set(specified.map((c) => corner[c]!));
+  // ② 지정된 코너끼리 값이 다르면 비대칭
+  if (values.size > 1) return true;
+  // ②' 일부 코너만 덮어쓰고 나머지는 기본값 — 값이 다르면 그것도 꼬리다
+  if (specified.length < ALL_CORNERS.length && base !== undefined && !values.has(base)) return true;
+  return false;
+}
+
 function hasAsymmetricBracketRadius(html: string): boolean {
-  for (const m of html.matchAll(/rounded-\[([^\]]+)\]/g)) {
-    const corners = m[1].split(/[_\s]+/).filter(Boolean);
-    if (corners.length > 1 && new Set(corners).size > 1) return true;
+  for (const m of html.matchAll(/class="([^"]*)"/g)) {
+    if (classListHasAsymmetricRadius(m[1])) return true;
   }
   return false;
 }
@@ -76,6 +127,39 @@ describe("ChatPaywall", () => {
     const { container } = setup();
     expect(container.innerHTML).not.toMatch(/rounded-\[18px/);
     expect(hasAsymmetricBracketRadius(container.innerHTML)).toBe(false);
+  });
+
+  /**
+   * 🔴 [Task 8] **판정기 자신의 시험.** 위 단언은 "false가 나온다"만 확인하므로, 판정기가
+   * 아무것도 못 잡는 상태여도 초록이다 — 실제로 그랬다(코너별 유틸을 주입한 검수자가
+   * 전 테스트 통과를 확인했다). 잡아야 하는 모양을 여기서 직접 먹여 본다.
+   */
+  it("[Task 8] 판정기가 말풍선 꼬리 3형태를 모두 잡는다 — 초록이 무의미해지지 않게", () => {
+    const BUBBLE = [
+      // ① 4-값 임의값(종전에도 잡던 형태)
+      "rounded-[18px_18px_18px_5px]",
+      // ② 코너별 유틸 조합 — 검수자가 주입해 초록으로 통과했던 바로 그 형태
+      "rounded-tl-[18px] rounded-tr-[18px] rounded-br-[18px] rounded-bl-[5px]",
+      // ②' 기본값 + 한 코너만 덮어쓰기(가장 짧은 꼬리 레시피)
+      "rounded-2xl rounded-bl-[5px]",
+      // 숫자가 달라도 모양은 같다
+      "rounded-tl-lg rounded-tr-lg rounded-br-lg rounded-bl-sm",
+    ];
+    for (const cls of BUBBLE) {
+      expect(classListHasAsymmetricRadius(cls), `못 잡음: ${cls}`).toBe(true);
+    }
+
+    const SAFE = [
+      "rounded-2xl border border-border bg-card p-5", // 이 컴포넌트가 실제로 쓰는 것
+      "rounded-[12px]",
+      "rounded-xl object-cover",
+      "rounded-tl-lg rounded-tr-lg rounded-br-lg rounded-bl-lg", // 네 코너가 같으면 대칭
+      "rounded", // 기본 반경
+      "rounded-full", // 원형은 별도 단언(아래)이 따로 본다
+    ];
+    for (const cls of SAFE) {
+      expect(classListHasAsymmetricRadius(cls), `오탐: ${cls}`).toBe(false);
+    }
   });
 
   it("초상은 완전한 원(rounded-full)이 아니다 — 그게 이 레포의 아바타 신호다", () => {

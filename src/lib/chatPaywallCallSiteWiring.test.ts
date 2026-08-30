@@ -81,6 +81,32 @@ for (const { name, body } of sites) {
     );
   });
 
+  /**
+   * 🔴 [Task 8 — 부분 문자열 검사의 사각] 아래 순서 검사와 블록 검사는 **조건을 뒤집어도**
+   * 전부 통과한다. `if (!(await isChatPaywallResponse(response)))`로 바꾸면
+   * `isChatPaywallResponse(response)`라는 substring이 같은 자리에 그대로 남아 indexOf가
+   * 같은 값을 주고, 블록 안의 `setChatPaywallOpen(true)`·`trackFunnel` 검사도 그대로다.
+   * 그런데 실제 동작은 정반대다 — 403에는 아무 일도 안 일어나고(그대로 흘러 429·402·폴백
+   * 경로로 떨어진다) **정상 응답에서** 결제 모달이 뜬다.
+   *
+   * 형제 가드 `supabase/functions/story-questions/prewarmPaywallWiring.test.ts`가 같은 사각을
+   * `doesNotMatch(/!\s*isChatPaywallQ3Enabled/)`로 막고 있다 — 여기 그 짝을 둔다.
+   * 부정형 금지(파일 전체)와 **조건식 리터럴 고정**(호출부별) 둘 다 건다: 앞은 `!`를,
+   * 뒤는 `||` 스왑·`&&` 추가·await 제거 같은 재배치를 잡는다.
+   */
+  test(`[Task 8] ${name} — 403 판정이 부정되지 않았다(조건식 리터럴 고정)`, () => {
+    const iFetch = body.indexOf("functions/v1/story-questions");
+    const iPaywall = body.indexOf("isChatPaywallResponse(response)", iFetch);
+    assert.ok(iPaywall >= 0, `${name}에 isChatPaywallResponse 분기가 없다`);
+    // 판정 앞뒤를 통째로 고정한다 — `if (await …)` 정확히 이 형태만 통과한다.
+    const around = body.slice(Math.max(0, iPaywall - 60), iPaywall + 40);
+    assert.ok(
+      around.includes("if (await isChatPaywallResponse(response)) {"),
+      `${name}의 403 판정이 'if (await isChatPaywallResponse(response)) {'와 글자 그대로 다르다 — ` +
+        `부정(!)·연산자 스왑·await 제거는 substring 검사로는 안 잡힌다. 실제 자리: …${around}…`,
+    );
+  });
+
   test(`[Q3 페이월 Fix round 1] ${name} — 403 분기가 429·402·throw보다 앞이다`, () => {
     const iFetch = body.indexOf("functions/v1/story-questions");
     const iPaywall = body.indexOf("isChatPaywallResponse(response)", iFetch);
@@ -138,3 +164,21 @@ for (const { name, body } of sites) {
     );
   });
 }
+
+/**
+ * 🔴 [Task 8] 파일 전체 부정형 금지 — 위 리터럴 고정이 호출부별로 거는 것과 같은 축을
+ * **한 번 더, 넓게** 건다. 세 호출부 밖(예: 새로 생긴 네 번째 호출부, 헬퍼 함수)에서
+ * 판정을 뒤집어 쓰는 것도 여기서 걸린다. 형제 가드:
+ * `supabase/functions/story-questions/prewarmPaywallWiring.test.ts`의 같은 이름 단언.
+ *
+ * ⚠️ 정당한 부정형이 생기면(예: `const notPaywall = !(await isChatPaywallResponse(r))`)
+ *    이 테스트를 지우지 말고 그 자리를 이름 있는 상수로 바꿔 의도를 드러낼 것.
+ */
+test("[Task 8] isChatPaywallResponse가 부정된 채로 쓰이지 않는다 — 뒤집히면 게이트가 정반대가 된다", () => {
+  assert.doesNotMatch(
+    studio,
+    /!\s*\(?\s*await\s+isChatPaywallResponse/,
+    "isChatPaywallResponse가 부정(!)돼 있다 — 403은 폴백·재시도로 떨어지고, " +
+      "정상 응답에서 결제 모달이 뜬다(게이트가 통째로 뒤집힌다)",
+  );
+});
