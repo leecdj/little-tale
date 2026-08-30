@@ -117,6 +117,10 @@ import { Label } from "@/components/ui/label";
 import { readPendingStoryStart } from '@/lib/pendingStoryStart';
 import { trackFunnel } from '@/lib/funnelClient';
 import { isChatPaywallResponse } from "@/lib/chatPaywallResponse";
+import { ChatPaywall } from "@/components/ChatPaywall";
+import { CheckoutSheet } from "@/components/CheckoutSheet";
+import { resolvePayGate } from "@/lib/payStepGate";
+import { CHAT_PAY_RETURN_KEY, serializeChatPayReturn } from "@/lib/chatPayReturn";
 import { devPopup, DEV_POPUP_SAMPLE, type DevPopupKey } from "@/lib/devPopupPreview";
 import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
 import { m } from "motion/react";
@@ -470,7 +474,9 @@ async function resolveBranchChoices(
 const StoryStudio = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { isLoggedIn } = useAuth();
+  // loading을 함께 받는다 — 결제 시트를 여는 판정(`resolvePayGate`)이 세션 해석 전에는
+  // 로그인 여부를 false로 계산하기 때문이다(PreviewStory의 감사 P0-5와 같은 축).
+  const { isLoggedIn, loading: authLoading } = useAuth();
   const location = useLocation();
   // ⚠️ searchParams는 dev 전용 theme 오버라이드(:385)가 계속 쓴다 — 지우지 말 것.
   //    `?character=` 읽기는 프리셋 삭제(2026-07-31)로 함께 제거됐다.
@@ -604,6 +610,22 @@ const StoryStudio = () => {
    *    빠지면 안 된다 — 그게 이 게이트를 무력화하는 우회로다. 화면은 Task 4·5에서 마운트된다.
    */
   const [chatPaywallOpen, setChatPaywallOpen] = useState(false);
+  /** 페이월 패널에서 부모가 결제로 넘어갔는가 — 시트(`CheckoutSheet`)의 open. */
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  /**
+   * 🔴 페이월에 **막힌 그 질문**. 결제가 끝나면 이걸 `heldQuestionRef`로 올려
+   * `flushHeldQuestion`이 같은 요청을 다시 쏜다 — 재개 경로를 새로 만들지 않는다.
+   *
+   * `heldQuestionRef`에 곧바로 담지 않는 이유(Task 3의 계약을 그대로 지킨다): 그 ref는
+   * 리빌·게임이 끝나면 **결제와 무관하게** flush된다. 결제 전에 담아 두면 그 flush가
+   * 조용히 다시 403을 받아, 아이 화면엔 아무 일도 안 일어난 채 요청만 나간다.
+   * 결제 성공이라는 단 하나의 사건에서만 옮겨 담는다.
+   *
+   * ⚠️ 메시지 배열에서 되도출할 수 없는 자리다 — `heldQuestionNumber`는 마지막 AI 메시지가
+   *    블록(리빌 편지·게임 제안)일 때만 번호를 준다. Q3 답변 직후의 페이월은 그 조건이
+   *    아니라서, 여기 안 담아 두면 결제 후 재개할 번호를 아무도 모른다.
+   */
+  const chatPaywallHeldRef = useRef<{ question: number; ctx: Array<{ question: string; answer: string }> } | null>(null);
   const creatingDbRef = useRef(false);
   // Phase 2: MyLibrary '이어하기'로 들어온 진행중 동화 복원을 1회만 수행
   const didResumeRef = useRef(false);
@@ -1382,6 +1404,10 @@ const StoryStudio = () => {
           //    이중 UI가 된다. 여기서 이미 화면을 다 보여줬으니 그쪽엔 "처리 끝"으로 보고한다.
           //    heldQuestionRef도 세우지 않는다 — 세우면 이 질문이 다음 flush 시도 때
           //    조용히 다시 403을 받는다(메시지 배열에서 재도출 가능하므로 안전하게 버릴 수 있다).
+          // [Task 8] 막힌 턴을 담아 둔다 — 결제가 끝나면 `flushHeldQuestion`이 이 번호로
+          //   같은 요청을 다시 쏜다(재개 경로 신설 금지). 이 자리는 메시지 배열에서
+          //   되도출되지 않는다 — `heldQuestionNumber`는 블록 메시지에서만 번호를 준다.
+          chatPaywallHeldRef.current = held;
           setChatPaywallOpen(true);
           setIsLoading(false);
           void trackFunnel("chat_paywall_shown");
@@ -2093,6 +2119,10 @@ const StoryStudio = () => {
           // 🔴 폴백·재시도 금지 — 여기서 `throw`로 떨어지면 아래 catch가 `restoreSavedCards(resume)`로
           //    스냅샷 강등(=폴백 카드 경로)한다. 결제 게이트 응답에 그 강등을 태우면 새로고침으로
           //    Q7까지 직행하며 결제 없이 진행할 수 있다 — 이 분기가 막는 바로 그 우회로다.
+          // [Task 8] 막힌 턴을 담아 둔다 — 결제가 끝나면 `flushHeldQuestion`이 이 번호로
+          //   같은 요청을 다시 쏜다(재개 경로 신설 금지). 이 자리는 메시지 배열에서
+          //   되도출되지 않는다 — `heldQuestionNumber`는 블록 메시지에서만 번호를 준다.
+          chatPaywallHeldRef.current = { question: plan.questionNumber, ctx: qa };
           setChatPaywallOpen(true);
           setIsLoading(false);
           void trackFunnel("chat_paywall_shown");
@@ -2638,6 +2668,10 @@ const StoryStudio = () => {
         if (await isChatPaywallResponse(response)) {
           // 🔴 폴백·재시도 금지 — 여기서 recoverTurnInWorld()나 폴백 카드로 빠지면
           //    아이가 결제 없이 진행하거나 무한 재시도에 갇힌다. 그 대신 결제 모달을 연다.
+          // [Task 8] 막힌 턴을 담아 둔다 — 결제가 끝나면 `flushHeldQuestion`이 이 번호로
+          //   같은 요청을 다시 쏜다(재개 경로 신설 금지). 이 자리는 메시지 배열에서
+          //   되도출되지 않는다 — `heldQuestionNumber`는 블록 메시지에서만 번호를 준다.
+          chatPaywallHeldRef.current = { question: nextQuestion, ctx: previousAnswers };
           setChatPaywallOpen(true);
           setIsLoading(false);
           void trackFunnel("chat_paywall_shown");
@@ -2920,6 +2954,79 @@ const StoryStudio = () => {
       }
       await dbSaveProgress(dbStoryIdRef.current, buildProgressPayload());
     }
+  };
+
+  /* ─────────────────────── [Q3 챗 페이월] 결제 진입과 재개 ─────────────────────── */
+
+  /**
+   * 페이월 패널의 결제 버튼 — **부모 게이트를 이미 통과한 뒤**에만 눌린다(`ChatPaywall`).
+   *
+   * 🔴 여기서 하는 일이 결제 그 자체는 아니다. 주문 발급·토스·승인은 전부
+   *    `CheckoutSheet`가 소유한다(결제 경로 한 벌). 이 함수의 몫은 셋:
+   *    ① 세션 방어(`resolvePayGate`) ② **떠나기 전에 이야기를 저장** ③ 돌아올 자리 표식.
+   *
+   * ② 와 ③ 이 없으면 토스 결제창은 페이지를 통째로 언로드하고, 승인 착지
+   * (`/payment/success`)는 이 챗이 존재했다는 사실조차 모른다 — 부모는 결제하고
+   * **아직 한 쪽도 없는 책**으로 떨어진다(`chatPayReturn.ts` 상단 주석).
+   */
+  const openChatCheckout = () => {
+    // 🔴 세션 해석 전에는 열지 않는다 — `resolvePayGate`가 `wait`을 주는 창이다.
+    //    ADR-0026이 챗 진입에 로그인을 요구하므로 Q4 시점엔 사실상 항상 `ok`지만,
+    //    방어를 지우면 그 전제가 바뀌는 날 조용히 뚫린다. `wait`은 아무것도 안 하고
+    //    돌아간다(예약하지 않는다) — 아이가 아니라 부모가 누르는 버튼이라 한 번 더
+    //    누르는 것이 자연스럽고, PreviewStory처럼 예약 effect를 하나 더 들일 값을 못 한다.
+    const gate = resolvePayGate({ authLoading, isLoggedIn });
+    if (gate === "wait") return;
+    if (gate === "login") {
+      navigate(`/login?returnTo=${encodeURIComponent("/story-studio")}`);
+      return;
+    }
+    // 떠나기 전에 이야기를 남긴다. 자동저장이 이미 돌았더라도 한 번 더 부른다 —
+    // 마지막 답변 직후의 저장이 실패했을 수 있고, 그 손실이 여기서는 "결제했는데
+    // 이야기가 없다"가 된다. 로컬(즉시) → DB(왕복) 순서는 다른 저장 호출부와 같다.
+    saveProgress();
+    void saveProgressToDb();
+    // 돌아올 자리. `savedId`는 방금 `saveProgress`가 세운 로컬 기록 id다.
+    try {
+      const savedId = currentStoryIdRef.current;
+      if (savedId) {
+        sessionStorage.setItem(
+          CHAT_PAY_RETURN_KEY,
+          serializeChatPayReturn({
+            savedId,
+            ...(dbStoryIdRef.current ? { dbStoryId: dbStoryIdRef.current } : {}),
+          }),
+        );
+      }
+    } catch (e) {
+      // 표식 실패는 결제를 막지 않는다 — 착지가 종전 경로(책)로 갈 뿐이다.
+      console.warn("[chat-paywall] 복귀 표식 기록 실패 — 결제는 계속:", e);
+    }
+    setCheckoutOpen(true);
+  };
+
+  /**
+   * 결제 완료(mock 경로 = 토스 키 미주입). 토스 경로는 여기 오지 않는다 —
+   * 페이지가 언로드되고 `/payment/success` 착지가 위 표식을 보고 챗으로 되돌린다.
+   *
+   * 🔴 **재개는 `flushHeldQuestion` 하나뿐이다.** 서버는 이제 `payment_status='paid'`를
+   *    보므로 같은 요청이 통과한다. 여기서 fetch를 새로 쓰면 403 분기·재시도 가드·
+   *    프리페치가 전부 두 벌이 된다.
+   */
+  const resumeChatAfterPayment = () => {
+    setCheckoutOpen(false);
+    setChatPaywallOpen(false);
+    // 이 세션의 다른 화면(미리보기 등)이 결제 상태를 읽는 자리 — 시트가 sessionStorage에
+    // 이미 세웠고, 이 컴포넌트의 state도 맞춰 둔다.
+    setHasPaid(true);
+    // 막혔던 턴을 `heldQuestionRef`로 올린다 — flush가 소비하면서 비운다.
+    if (chatPaywallHeldRef.current) {
+      heldQuestionRef.current = chatPaywallHeldRef.current;
+      chatPaywallHeldRef.current = null;
+    }
+    // 표식은 이 탭에서 쓸 일이 끝났다(리다이렉트가 없었으므로 착지도 없다).
+    try { sessionStorage.removeItem(CHAT_PAY_RETURN_KEY); } catch { /* 정리성 — 실패 무해 */ }
+    void flushHeldQuestion();
   };
 
   // Auto-save every answer
@@ -3468,11 +3575,30 @@ const StoryStudio = () => {
               없으므로 기존 흰 면을 그대로 둔다. */}
           <div className={`safe-bottom ${isStageMode ? "" : "bg-card/95 backdrop-blur-sm border-t border-border/50"}`}>
             <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-3 short:py-2">
+              {/* [Q3 챗 페이월] 결제 게이트가 뜨면 **입력 영역을 대체한다** — 카드가 남아 있으면
+                  그게 곧 우회로다(카드 탭 = 다음 턴 요청). 아래 두 분기에 `!chatPaywallOpen`을
+                  건 것과 한 쌍이며, 서버 403 없이는 이 상태가 되지 않으므로 플래그 OFF에서는
+                  이 블록도 아래 조건도 오늘과 동작이 같다.
+                  🔴 화자는 **부모**다 — 아바타·말풍선·아이 호칭 금지(ChatPaywall 상단 주석). */}
+              {chatPaywallOpen && (
+                <ChatPaywall
+                  portraitUrl={resolveCharacterPortraitUrl(customCharacter, storyBible)}
+                  onPay={openChatCheckout}
+                  onDismiss={() => {
+                    // 계측(chat_paywall_dismissed)은 ChatPaywall이 이미 보낸다 — 여기서 또
+                    // 보내면 같은 탭 하나가 두 번 세어진다.
+                    // 나가기 전에 저장한다 — 안 그러면 "나중에 할게요"가 이야기를 버리는 버튼이 된다.
+                    saveProgress();
+                    void saveProgressToDb();
+                    navigate("/my-library");
+                  }}
+                />
+              )}
               {/* D7: choicesReady = 마지막 버블 완료 후 choices 카드 표시 허가 */}
               {/* [빈 카드칸 2026-08-29] 로더도 카드도 없는 상태(리빌 편지 직후: 게이트는 열렸는데
                   카드는 아직 0장)에서 예전엔 빈 grid가 mb-3만큼 하단을 밀고 4초 서 있었다.
                   보여줄 것이 있을 때만 컨테이너를 그린다 — 아래 두 분기의 조건과 한 쌍이다. */}
-              {showBranchHintBulb && branchHintsOpen && choicesReady &&
+              {!chatPaywallOpen && showBranchHintBulb && branchHintsOpen && choicesReady &&
                 (branchHintsFetching || branchHintOptions.length === 2) && (
                 <div className="mb-3 short:mb-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {branchHintsFetching && branchHintOptions.length < 2 ? (
@@ -3535,7 +3661,7 @@ const StoryStudio = () => {
               )}
               {/* 읽어주기 토글은 헤더로 이동(위) — 하단 전용 바 제거로 채팅 공간 확보(2026-07-24 사용자).
                   companion OFF에서만 갈래 힌트 전구 유지. companion ON(무대)은 이 행 자체가 사라진다. */}
-              {showBranchHintBulb && !isCompanionChatEnabled() && (
+              {!chatPaywallOpen && showBranchHintBulb && !isCompanionChatEnabled() && (
                 <div className="flex gap-2 items-end">
                   <Button
                     type="button"
@@ -3562,6 +3688,25 @@ const StoryStudio = () => {
           </div>
         </div>
       </div>
+      {/* [Q3 챗 페이월] 결제 시트 — 미리보기 화면과 **같은 컴포넌트**다(결제 경로 한 벌).
+          어른 확인은 ChatPaywall이 이미 받았으므로 통과 상태로 연다(같은 덧셈 두 번 금지).
+          storyId는 ref로 준다 — sessionStorage의 dbStoryId는 **이전 이야기의 것**일 수 있다
+          (이 화면은 핸드오프 때만 그 키를 쓴다). 백업 콜백은 넘기지 않는다: 아직 책이 없다. */}
+      <CheckoutSheet
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        resolveStoryId={() => dbStoryIdRef.current}
+        storyTitle={storyTitle}
+        authorName={customCharacter?.authorName}
+        adultVerifiedInitially
+        onAlreadyPaid={() => {
+          // 서버가 "이미 결제된 책"이라고 답한 경우 — 결제창은 안 열렸다. 시트를 닫고
+          // 그대로 이야기를 잇는다(책으로 보내지 않는다 — 그 책은 아직 안 쓰였다).
+          toast({ title: "이미 결제된 이야기예요", description: "이어서 만들어 볼게요." });
+          resumeChatAfterPayment();
+        }}
+        onPaid={resumeChatAfterPayment}
+      />
       {reaction && <MascotReaction reaction={reaction.r} imageUrl={character?.imageUrl} />}
       {/* [보상 순간 B] 장면 완성 순간 — 중앙에서 조각이 팡(파티클·링·라벨) → 하단 트래커 슬롯으로 날아가 꽂힘.
           착지 순간: '반짝'음 + 트래커 채움. 5번째(Q10)는 착지 후 책 탄생(SceneInterstitial)으로 이어진다. */}

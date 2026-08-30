@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { confirmPayment } from "@/lib/storyPersistence";
 import { trackFunnel } from "@/lib/funnelClient";
 import { supportMailtoUrl } from "@/lib/support";
+import { CHAT_PAY_RETURN_KEY, parseChatPayReturn, chatPayReturnMatches } from "@/lib/chatPayReturn";
+import { getSavedStories } from "@/lib/storyStorage";
 // [사운드 팔레트 ⑧ · DESIGN §12] 결제 성공 차임
 import { sfxPaymentSuccess } from "@/lib/uxSfx";
 
@@ -17,12 +19,30 @@ import { sfxPaymentSuccess } from "@/lib/uxSfx";
  *
  * 승인 성공 시 handlePayment의 mock 경로와 동일한 세션 상태(dbStoryId·hasPaid)를 만들고
  * /preview/:id로 복귀한다 — 리다이렉트로 in-memory 상태가 날아갔으므로 저장본 복원 경로를 탄다.
+ *
+ * ## [Q3 챗 페이월 2026-08-30] 착지가 둘로 갈린다 — 앞 페이즈의 전제를 뒤집는다
+ * 이 화면을 "옛 미리보기 플로우 전용"으로 본 판정은 **틀렸다**: `payments.ts`가 `successUrl`을
+ * `${origin}/payment/success`로 **하드코딩**하므로 챗(Q4)에서 시작한 결제도 여기 도착한다.
+ * 그런데 그 부모를 `/preview/:id`로 보내면 **아직 한 쪽도 안 쓰인 책**이 열린다 —
+ * 아이가 답한 것은 Q1~Q3뿐이라 본문이 없다. 그래서 챗이 남긴 표식(`chatPayReturn.ts`)이
+ * 있고 그 표식이 이 결제와 같은 책을 가리킬 때만 **챗으로** 돌려보낸다.
+ * 표식이 없으면(=오늘의 모든 결제) 아래 흐름은 한 글자도 다르지 않다.
  */
 const PaymentSuccess = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [state, setState] = useState<"confirming" | "failed">("confirming");
   const ranRef = useRef(false);
+  /**
+   * 이 결제가 챗에서 시작했는가 — **첫 렌더에 한 번** 읽는다. 대기 문구가 "곧 책이 열려요"
+   * 인지 "곧 이야기로 돌아가요"인지를 정한다. 표식 소비(삭제)는 승인 성공 후에만 한다:
+   * 승인이 실패하면 재시도 버튼이 남는데, 그때도 복귀 자리를 알고 있어야 한다.
+   */
+  const chatReturnRef = useRef(
+    parseChatPayReturn(
+      (() => { try { return sessionStorage.getItem(CHAT_PAY_RETURN_KEY); } catch { return null; } })(),
+    ),
+  );
 
   const runConfirm = useCallback(async () => {
     setState("confirming");
@@ -53,6 +73,35 @@ const PaymentSuccess = () => {
     // mock 경로(handlePayment)와 동일한 세션 상태 — 이후 유료 이미지 요청이 게이트를 통과한다
     if (confirmed.storyId) sessionStorage.setItem("dbStoryId", confirmed.storyId);
     sessionStorage.setItem("hasPaid", "true");
+
+    // ── 챗에서 시작한 결제: 책이 아니라 **이야기로** 돌아간다 ──
+    // 대조(`chatPayReturnMatches`)를 거치는 이유는 같은 탭에서 경로가 갈렸을 때의 오배송
+    // 방지다 — 표식은 남았는데 실제 결제는 다른 책이었던 경우(그 함수 주석).
+    if (chatPayReturnMatches(chatReturnRef.current, confirmed.storyId)) {
+      const saved = getSavedStories().find((x) => x.id === chatReturnRef.current!.savedId);
+      if (saved) {
+        // 표식은 한 번만 쓴다 — 남겨 두면 이 탭의 다음 결제까지 챗으로 끌고 간다.
+        try { sessionStorage.removeItem(CHAT_PAY_RETURN_KEY); } catch { /* 정리성 — 실패 무해 */ }
+        // 책장 '이어 만들기'와 **같은 입구**(MyLibrary.handleContinue)다. 다만 그쪽이 부르는
+        // 🔴 `clearPerStorySession`은 부르지 않는다 — 그 정리가 방금 세운 hasPaid·dbStoryId를
+        //    지워, 결제하고도 서버 게이트에 다시 막히는 상태로 되돌린다.
+        navigate("/story-studio/new", {
+          replace: true,
+          state: {
+            character: saved.customCharacter || saved.character,
+            title: saved.storyTitle,
+            theme: saved.storyTheme,
+            language: saved.storyLanguage,
+            resumeStory: saved,
+          },
+        });
+        return;
+      }
+      // 저장분이 사라졌다(다른 기기·세션 정리). 결제는 유효하므로 종전 착지로 떨어진다 —
+      // 책장에서 이어할 수 있다. 조용히 넘기지 않고 남긴다.
+      console.warn("[chat-paywall] 복귀할 로컬 저장분을 못 찾았다 — 종전 착지로 진행");
+    }
+
     navigate(confirmed.storyId ? `/preview/${confirmed.storyId}` : "/story-studio/preview", {
       replace: true,
     });
@@ -103,7 +152,12 @@ const PaymentSuccess = () => {
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
       <GameGlyph name="sparkle" className="h-16 w-16 animate-pulse text-primary" aria-hidden />
       <p className="text-lg font-bold text-foreground">결제를 확인하고 있어요…</p>
-      <p className="text-sm text-muted-foreground">잠시만요, 곧 책이 열려요.</p>
+      {/* [Q3 챗 페이월] 챗에서 결제한 부모에게 "곧 책이 열려요"는 거짓이다 — 책은 아이가
+          이야기를 끝까지 만든 **뒤에** 만들어진다. 표식이 없으면(오늘의 모든 결제) 문구도
+          오늘 그대로다. */}
+      <p className="text-sm text-muted-foreground">
+        {chatReturnRef.current ? "잠시만요, 곧 이야기로 돌아가요." : "잠시만요, 곧 책이 열려요."}
+      </p>
     </div>
   );
 };
