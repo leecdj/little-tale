@@ -72,6 +72,5 @@ test("무음 금지: 리터럴 쪽 키가 소스에 남아 있지 않다", async
   assert.doesNotMatch(src, /:p(4|9|11)":/, "INNER_VISION 키에 쪽 번호가 남아 있다 — 장수 전환에서 조용히 사라진다");
 });
 
-test("병존: 상수는 아직 15", () => {
-  assert.equal(STORYBOOK_PAGE_COUNT, 15);
-});
+// 걸쇠(상수가 아직 15인가)는 `pageMap10.test.ts`가 진다 — 여기서 또 재면 컷오버가
+// 7개 파일을 붉히고, 그 무더기를 치우는 동안 진짜 결함이 섞여 들어간다.

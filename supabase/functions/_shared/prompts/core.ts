@@ -44,7 +44,8 @@ const ABILITY_ARC_BY_COUNT: Record<number, { discovery: number[]; practice: numb
 /** 테스트가 소비한다 — 10장 벌은 상수가 15인 동안 런타임에서 안 읽히므로. */
 export function abilityArcForTest(count: number) { return abilityArcFor(count); }
 
-function abilityArcFor(count: number) {
+/** 능력 아크 단일 소스. `characterBlock`의 ABILITY ARC RULES도 **이 표에서** 문장을 만든다. */
+export function abilityArcFor(count: number) {
   const a = ABILITY_ARC_BY_COUNT[count];
   if (!a) throw new Error(`abilityArcFor: ${count}장 능력 아크가 ABILITY_ARC_BY_COUNT에 없다 — 5막에서 파생되지 않는 분해라 직접 등록해야 한다(ADR-0047).`);
   return a;

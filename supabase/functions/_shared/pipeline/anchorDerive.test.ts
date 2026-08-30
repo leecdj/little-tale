@@ -18,7 +18,6 @@ import {
   anchorsFor, climaxBandLabel, climaxRange, PAGE_ANCHORS,
   INCITING_PAGE, DARKEST_PAGE, CLIMAX_PAGE, CIRCLE_BACK_PAGE,
 } from "./storyStructure.ts";
-import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 
 const ROOTS = ["supabase/functions", "src", "scripts"];
 /** 벌거벗은 상수를 **써도 되는** 곳. 이유 없이 늘리지 말 것 — 늘리는 순간 봉인이 약해진다. */
@@ -110,7 +109,8 @@ test("파생 이동: N=10에서 앵커가 10장 골격을 가리킨다", () => {
   assert.equal(climaxBandLabel(10, "strong"), "9");
 });
 
-test("병존: 라이브 상수는 아직 15이고 두 벌이 다 온전하다", () => {
-  assert.equal(STORYBOOK_PAGE_COUNT, 15, "컷오버는 Phase 4다 — 여기서 뒤집지 않는다");
+// 컷오버 걸쇠(상수가 아직 15인가)는 **`pageMap10.test.ts` 한 곳**이 진다 — 여기서 또 재면
+// 컷오버가 7개 파일을 붉히고, 그 무더기를 치우는 동안 진짜 결함이 섞여 들어간다.
+test("병존: 앵커 두 벌이 다 온전하다 (걸쇠는 pageMap10.test.ts)", () => {
   assert.deepEqual(Object.keys(PAGE_ANCHORS).map(Number).sort((x, y) => x - y), [10, 15]);
 });

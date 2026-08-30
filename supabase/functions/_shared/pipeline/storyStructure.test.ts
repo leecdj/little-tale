@@ -16,9 +16,13 @@ test("아크 앵커 상수 (단일 소스 — 15장, 감사 P0)", () => {
   assert.equal(CLIMAX_PAGE, 11);
   assert.equal(CIRCLE_BACK_PAGE, 13);
 });
-test("climaxRange: 새싹 [10,12], 튼튼 [11,11]", () => {
-  assert.deepEqual(climaxRange("sprout"), [10, 12]);
-  assert.deepEqual(climaxRange("strong"), [11, 11]);
+// 장수를 **명시**한다 — 기본값(라이브 상수)을 쓰면 컷오버 때 이 테스트가 「값이 틀렸다」로
+// 붉어지는데, 실은 틀린 게 아니라 장수가 바뀐 것이다. 그 오독이 진짜 결함을 덮는다.
+test("climaxRange: 15장 새싹 [10,12]·튼튼 [11,11] · 10장 [8,9]·[9,9]", () => {
+  assert.deepEqual(climaxRange("sprout", 15), [10, 12]);
+  assert.deepEqual(climaxRange("strong", 15), [11, 11]);
+  assert.deepEqual(climaxRange("sprout", 10), [8, 9]);
+  assert.deepEqual(climaxRange("strong", 10), [9, 9]);
 });
 test("앵커 순서 정합: inciting < darkest < climax < circleback", () => {
   assert.ok(INCITING_PAGE < DARKEST_PAGE);
@@ -39,11 +43,13 @@ test("assignPageRoles(15): 앵커 정확 배치 + climax 정확히 1개", () => 
 
 // [감사 P0 재발 방지] 배정된 climax가 검증 허용범위 안 — 어긋나면 STORY_GEN_V2 게이트가
 // 100% 오탐("클라이맥스 위치 이탈")을 낸다. 15장 전환에서 실제로 있었던 이원화.
-test("정합: assignPageRoles climax ∈ climaxRange (sprout·strong)", () => {
-  const climaxPage = assignPageRoles(15).findIndex((r) => r === "climax") + 1;
+test("정합: assignPageRoles climax ∈ climaxRange (등록된 장수 전부 × sprout·strong)", () => {
+  for (const count of Object.keys(PAGE_ANCHORS).map(Number)) {
+  const climaxPage = assignPageRoles(count).findIndex((r) => r === "climax") + 1;
   for (const level of ["sprout", "strong"] as const) {
-    const [lo, hi] = climaxRange(level);
-    assert.ok(climaxPage >= lo && climaxPage <= hi, `${level}: climax p${climaxPage} ∉ [${lo},${hi}]`);
+    const [lo, hi] = climaxRange(level, count);
+    assert.ok(climaxPage >= lo && climaxPage <= hi, `${count}장 ${level}: climax p${climaxPage} ∉ [${lo},${hi}]`);
+  }
   }
 });
 

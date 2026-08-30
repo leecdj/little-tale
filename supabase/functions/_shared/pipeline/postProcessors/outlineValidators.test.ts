@@ -7,6 +7,13 @@ import {
   checkDarkestBeat,
   validateOutline,
 } from "./outlineValidators.ts";
+import { anchorsFor } from "../storyStructure.ts";
+import { STORYBOOK_PAGE_COUNT } from "../../storyPageCount.ts";
+
+// 🔴 픽스처의 쪽 번호는 **그 장수의 앵커**에서 만든다. 15를 박아 두면 컷오버 때 이 파일이
+//    붉어지는데 원인은 검증기가 아니라 픽스처다 — 그 오독이 진짜 결함을 덮는다(ADR-0047).
+const A = anchorsFor();
+const LAST = STORYBOOK_PAGE_COUNT;
 
 // ── conflict concreteness (gate) ──
 test("checkConflictConcreteness flags an abstract short conflict", () => {
@@ -38,7 +45,7 @@ test("checkConflictConcreteness passes a concrete event conflict", () => {
 // ── foreshadow plant ∧ payoff (gate) ──
 test("checkForeshadowPayoff passes when a plant pays off near the climax", () => {
   const outline = [
-    { page: 1, foreshadowing: { hint: "엄마가 흥얼거리는 노래", payoffPage: 15 } },
+    { page: 1, foreshadowing: { hint: "엄마가 흥얼거리는 노래", payoffPage: LAST } },
     { page: 2 },
   ];
   assert.equal(checkForeshadowPayoff(outline), null);
@@ -68,13 +75,13 @@ test("checkEndingMoralizing passes a scene coda", () => {
 
 // ── darkest beat (log only — gameable, per panel) ──
 test("checkDarkestBeat flags celebration on the darkest page but as log severity", () => {
-  const outline = [{ page: 9, beat: "노래에 맞춰 가족이 신나게 춤을 춰요" }];
+  const outline = [{ page: A.darkest, beat: "노래에 맞춰 가족이 신나게 춤을 춰요" }];
   const iss = checkDarkestBeat(outline);
   assert.equal(iss?.check, "darkestBeatPositive");
   assert.equal(iss?.severity, "log");
 });
 test("checkDarkestBeat passes a genuinely dark beat", () => {
-  const outline = [{ page: 9, beat: "조용한 집, 식어 버린 저녁, 엄마의 걱정 어린 얼굴" }];
+  const outline = [{ page: A.darkest, beat: "조용한 집, 식어 버린 저녁, 엄마의 걱정 어린 얼굴" }];
   assert.equal(checkDarkestBeat(outline), null);
 });
 
@@ -96,9 +103,9 @@ test("validateOutline returns no gate issues for a coherent outline", () => {
     storySpine: { conflict: "별이가 노래하는 포도에 빠져 저녁 약속에 늦어 엄마가 걱정하고 서먹해졌다" },
   };
   const outline = [
-    { page: 1, foreshadowing: { hint: "엄마가 흥얼거리는 노래", payoffPage: 15 }, beat: "아침 부엌" },
-    { page: 12, beat: "조용한 집, 식어 버린 저녁, 엄마의 걱정 어린 얼굴" },
-    { page: 20, beat: "창가에 놓인 마법의 꽃이 은은히 빛나고, 노래가 집 안에 번진다" },
+    { page: 1, foreshadowing: { hint: "엄마가 흥얼거리는 노래", payoffPage: LAST }, beat: "아침 부엌" },
+    { page: A.darkest, beat: "조용한 집, 식어 버린 저녁, 엄마의 걱정 어린 얼굴" },
+    { page: LAST, beat: "창가에 놓인 마법의 꽃이 은은히 빛나고, 노래가 집 안에 번진다" },
   ];
   assert.equal(validateOutline(outline, factPack).filter((i) => i.severity === "gate").length, 0);
 });

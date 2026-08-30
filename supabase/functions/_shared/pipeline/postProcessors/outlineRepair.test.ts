@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyOutlineRepair, buildOutlineRepairInstruction } from "./outlineRepair.ts";
+import { STORYBOOK_PAGE_COUNT } from "../../storyPageCount.ts";
 import { validateOutline } from "./outlineValidators.ts";
+
+// 픽스처 쪽 번호는 현행 장수에서 만든다 — 15를 박으면 컷오버 때 검증기가 아니라 픽스처가 붉어진다.
+const LAST = STORYBOOK_PAGE_COUNT;
 
 test("applyOutlineRepair replaces conflict without mutating the original", () => {
   const factPack = { storySpine: { conflict: "용기 부족" } };
@@ -29,13 +33,13 @@ test("a full patch clears all gate issues on a broken outline", () => {
   const factPack = { storySpine: { conflict: "용기 부족" } };
   const outline = [
     { page: 4, beat: "포도 발견" },
-    { page: 12, beat: "가족이 춤을 춰요" },
-    { page: 20, beat: "가족의 소중함을 깨달았어요" },
+    { page: LAST - 3, beat: "가족이 춤을 춰요" },
+    { page: LAST, beat: "가족의 소중함을 깨달았어요" },
   ];
   assert.ok(validateOutline(outline, factPack).filter((i) => i.severity === "gate").length > 0);
   const out = applyOutlineRepair(outline, factPack, {
     conflict: "별이가 노래하는 포도에 빠져 저녁 약속에 늦어 엄마가 걱정하고 서먹해졌다",
-    foreshadowing: { page: 4, hint: "어디서 들어본 가락", payoffPage: 15 },
+    foreshadowing: { page: 4, hint: "어디서 들어본 가락", payoffPage: LAST },
     endingBeat: "창가에 놓인 마법의 꽃이 은은히 빛나고 노래가 집 안에 번진다",
   });
   assert.equal(validateOutline(out.outline, out.factPack).filter((i) => i.severity === "gate").length, 0);

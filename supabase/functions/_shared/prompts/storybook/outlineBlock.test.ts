@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildOutlineSection, buildFactPackSection } from "./outlineBlock.ts";
+import { anchorsFor } from "../../pipeline/storyStructure.ts";
 
 const outline = [
   { page: 1, phase: "A", beat: "도입", emotion: "peaceful", storyAct: 1, pageRole: "exposition", causalLink: "", thematicElement: "가족 아침" },
@@ -31,11 +32,13 @@ const FP = {
   childElements: ["포도", "요정"], protagonistPersonality: "용감하고 다정함",
 } as never;
 
-test("buildFactPackSection v2: 등뼈+씨앗+성격 + climax가 p11 앵커", () => {
+// 앵커 쪽 번호를 박지 않는다 — 등뼈가 그 장수의 앵커를 가리키는지가 계약이지, «p11»이 계약이 아니다.
+test("buildFactPackSection v2: 등뼈+씨앗+성격 + climax/inciting이 그 장수의 앵커", () => {
   const out = buildFactPackSection({ factPack: FP, v2: true });
+  const A = anchorsFor();
   assert.match(out, /STORY BACKBONE/);
-  assert.match(out, /p11[^\n]*가족을 다시 모음/); // climax ↔ p11 매핑 (15장 앵커)
-  assert.match(out, /p4[^\n]*노래하는 포도 발견/);  // inciting ↔ p4
+  assert.match(out, new RegExp(`p${A.climax}[^\\n]*가족을 다시 모음`));
+  assert.match(out, new RegExp(`p${A.inciting}[^\\n]*노래하는 포도 발견`));
   assert.match(out, /STORY SEEDS/);
   assert.match(out, /포도, 요정/);
   assert.match(out, /용감하고 다정함/);

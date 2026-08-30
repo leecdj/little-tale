@@ -28,6 +28,8 @@ import { buildOutlineRepairInstruction } from "../supabase/functions/_shared/pip
 import { validateOutline, checkForeshadowPayoff, checkDarkestBeat } from "../supabase/functions/_shared/pipeline/postProcessors/outlineValidators.ts";
 import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
 import { buildFactPackSection } from "../supabase/functions/_shared/prompts/storybook/outlineBlock.ts";
+import { buildAuthoredBookOutputs } from "../supabase/functions/_shared/prompts/companionBook.ts";
+import { paletteV2For } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 
 const THEMES = ["adventure", "family", "friendship", "growth", "magic", "nature"];
 const N = STORYBOOK_PAGE_COUNT;
@@ -87,6 +89,29 @@ for (const theme of THEMES) {
   }
 }
 
+// 🔴 **조립부(companionBook)** — 위 프롬프트 경로는 이 파일을 한 번도 안 지난다. 인과표·곡선·
+//    비트접기가 전부 여기서 합쳐지므로, 전 경로(6테마 × 4시드 × 2분기 × 전 쪽)를 훑는다.
+let bookMarkers = 0;
+for (const theme of THEMES) {
+  const backgrounds = paletteV2For(theme)?.backgrounds ?? [];
+  for (let seed = 0; seed < 4; seed++) {
+    for (const branch of [0, 1]) {
+      const goal = paletteV2For(theme)?.goals?.[0];
+      const book = buildAuthoredBookOutputs({
+        theme, variationSeed: seed, heroName: "별이",
+        allAnswers: [{ question: "q", answer: "a", optionId: goal?.id ?? `${theme}.goal.0` },
+                     { question: "b", answer: `${branch}`, optionId: `${theme}.branch.${branch}` }],
+        background: backgrounds[seed],
+      } as never);
+      const rows = (book.outline20 ?? []) as Array<Record<string, unknown>>;
+      for (const r of rows) {
+        out.push(`### book/${theme}/${seed}/${branch}/p${r.page} ${JSON.stringify(r)}`);
+        if (typeof r.causalLink === "string" && r.causalLink.length > 0) bookMarkers++;
+      }
+    }
+  }
+}
+
 // 리페어 지시문 — 게이트 조합 전수
 const CHECKS = ["foreshadowMissing", "foreshadowPayoffPlacement", "endingMoralizing", "conflictConcreteness"];
 for (let m = 1; m < 1 << CHECKS.length; m++) {
@@ -114,8 +139,9 @@ for (let p = 1; p <= N; p++) {
 }
 out.push(`### validateOutline\n${JSON.stringify(validateOutline(Array.from({ length: N }, (_, i) => ({ page: i + 1, beat: `p${i + 1}` })) as never))}`);
 
+if (bookMarkers < 400) { console.error(`✖ 프로브 자가검사: 조립부 인과 마커 ${bookMarkers}건 — 조립 경로를 안 지났다`); process.exit(6); }
 if (spineMarkers < 20) { console.error(`✖ 프로브 자가검사: 등뼈 마커 ${spineMarkers}건 — 바뀐 등뼈 블록을 안 지났다`); process.exit(5); }
 if (markers < 60) { console.error(`✖ 프로브 자가검사: 마커 ${markers}건 — 바뀐 표를 안 지났다`); process.exit(4); }
 if (out.length < 100) { console.error(`✖ 프로브 자가검사: 표본 ${out.length}행 — 하한 미달`); process.exit(3); }
-console.error(`자가검사 ✔ 마커 ${markers} · 등뼈 ${spineMarkers} · 표본 ${out.length}행`);
+console.error(`자가검사 ✔ 마커 ${markers} · 등뼈 ${spineMarkers} · 조립 ${bookMarkers} · 표본 ${out.length}행`);
 console.log(out.join("\n"));

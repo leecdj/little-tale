@@ -23,11 +23,24 @@
  * - `look` = EN 외형 한 줄. **조력자와 확연히 달라야 한다** — 같은 종이면 크기·색·표식을 갈라 적는다
  *   (시중 그림책 작법: 체형·색이 비슷한 둘은 시각적 혼동을 만든다).
  * - `action` = 그 쪽에서 하는 일. 산문이 이미 말하므로 **짧게**, 산문과 다투지 않게.
- * - 페이지 번호는 **15장 기준**(옛 20장 매핑 없음).
+ * - 페이지 번호는 **그 장수 기준**이고, 표는 장수마다 따로 산다(`SCENE_EXTRAS_BY_COUNT`).
+ *
+ * ## 🔴 왜 접기(remap)가 아니라 «장수별 저작»인가 (10장 전환 · ADR-0047)
+ * 조역은 **산문이 부르는 인물**이다. 쪽 번호는 그 산문 사건이 선 자리이지 좌표가 아니다.
+ * 15장 키를 10장 책에 그대로 대면 옛 p9(위기)·p10(착지) 조역이 새 p9(**절정**)·p10(**마무리**)에
+ * 서고, 옛 p12(할아버지)는 **아무 신호 없이 사라진다** — 이 전환이 막으려는 무음 사고 그대로다.
+ * 기계적 재매핑도 답이 아니다: 흡수된 쪽(옛 13~15)의 조역을 어느 쪽으로 옮길지는 **저작 판단**이고,
+ * 10장 산문 자체가 Phase 3에서 새로 저작된다. 그래서 그 장수 표가 없으면 **없다고 답한다** —
+ * 이 파일의 원래 계약(«미저작 에피소드 = undefined = 프롬프트 무변경»)과 같은 규약이다.
+ * 그 «없음»은 조용하지 않다: `scripts/check_scene_data.ts` 게이트 ③(조역 미등재)이 산문이 부르는
+ * 인물마다 어긋남을 낸다 — 단 **이 스크립트는 CI에 안 걸린다**(콘텐츠 저작 때 손으로 돌린다).
+ * 즉 «시끄러움»은 저작 시점 보장이지 커밋 게이트가 아니다. 10장 조역 저작은 Phase 3 «무대 컬럼 48벌»과 한 묶음이다.
  */
 import type { SceneExtra } from "./companionSceneSpec.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
+import { PAGE_COUNT_15 } from "../pageMap15.ts";
 
-/** 페이지(1..15) → 그 쪽에 실제로 서 있는 조역들. */
+/** 페이지(1..그 장수) → 그 쪽에 실제로 서 있는 조역들. */
 export type EpisodeSceneExtras = Partial<Record<number, SceneExtra[]>>;
 
 // ── 가족 s2B(마당 그네 · 간식 배달) ──
@@ -297,6 +310,21 @@ const SCENE_EXTRAS: Record<string, Record<number, Array<EpisodeSceneExtras | und
   },
 };
 
-export function sceneExtrasFor(theme: string, seed: number, branch: number): EpisodeSceneExtras | undefined {
-  return SCENE_EXTRAS[theme]?.[seed]?.[branch];
+/**
+ * 장수별 조역 표. 위 `SCENE_EXTRAS`의 쪽 번호는 **15장 산문** 기준이다.
+ * 10장 벌은 Phase 3에서 10장 산문과 함께 저작한다 — 여기 줄이 생기기 전까지 10장 책은 조역이 없다.
+ */
+const SCENE_EXTRAS_BY_COUNT: Record<number, typeof SCENE_EXTRAS> = {
+  [PAGE_COUNT_15]: SCENE_EXTRAS,
+};
+
+export function sceneExtrasFor(
+  theme: string,
+  seed: number,
+  branch: number,
+  count: number = STORYBOOK_PAGE_COUNT,
+): EpisodeSceneExtras | undefined {
+  // 그 장수 표가 없으면 «없다»고 답한다. 15장 키를 다른 장수에 대는 것보다 **낫다** —
+  // 틀린 쪽에 인물을 세우는 대신 안 세우고, 그 사실은 check_scene_data 게이트 ③이 낸다.
+  return SCENE_EXTRAS_BY_COUNT[count]?.[theme]?.[seed]?.[branch];
 }

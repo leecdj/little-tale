@@ -20,7 +20,8 @@ const NO_HELPEE_EXPR = ALL_PAGES.find((pg) => !SCENE_TABLES[N].helpeeExpression[
 const crowdPagesOf = (theme: string, seed: number) =>
   Object.keys(SCENE_TABLES[N].crowdPages[theme]?.[seed] ?? {}).map(Number).sort((a, b) => a - b);
 
-import { remapPages } from "../pageMap15.ts";
+import { remapPagesFor } from "../pageMap10.ts";
+import { sceneExtrasFor } from "./companionSceneExtras.ts";
 import assert from "node:assert/strict";
 import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec, isNonVisualLine, SCENE_SHOTS, OBJECT_SHOT, SUBJECT_LOCK_NOTE } from "./companionSceneSpec.ts";
 import { renderAuthoredTurn } from "./companionTemplates.ts";
@@ -73,9 +74,11 @@ test("전수 가드: helpee가 있는 책은 cast의 helpee 등장 페이지가 
     // 기존 length>0 만으로는 pages 오기입(1차 p9 누락류)을 못 잡는다(설명 "정확히 일치"와 구현 불일치였음).
     const goalOpt = goalPairForSeed(theme, seed)[pick];
     if (goalOpt.helpee?.pages?.length) {
-      // [15장 전환 2026-08-04] 팔레트 pages는 **옛 20장 번호**다. 조립부와 같은 표를 통과시켜 비교한다.
-      assert.deepEqual(castPages, remapPages(goalOpt.helpee.pages),
-        `${theme}/s${seed}/${pick}: cast 등장 페이지 ≠ 팔레트 pages(15장 재매핑)`);
+      // 팔레트 pages는 **옛 20장 번호**다. 조립부와 **같은 함수**로 통과시켜 비교한다 —
+      // `remapPages`(pageMap15 고정)를 쓰면 컷오버 때 조립부는 10장으로 가는데 테스트만 15장에
+      // 남아, 「조립부가 틀렸다」로 읽히는 실패가 난다(원인은 테스트다).
+      assert.deepEqual(castPages, remapPagesFor(goalOpt.helpee.pages, N),
+        `${theme}/s${seed}/${pick}: cast 등장 페이지 ≠ 팔레트 pages(현행 장수 재매핑)`);
     }
     checked++;
   }
@@ -742,18 +745,37 @@ test("R2: prevAction도 sceneSafe를 통과한다 — 대사·소리가 그대�
  * 편집장 실지적 — p9 본문은 «옆집 강아지 바둑이»가 뛰어오르는 장면인데 캐스트엔 없어서
  * «다른 동물 금지»가 그리지 말라고 명령하고 있었다. 그 자리가 다시 비면 이 테스트가 붉어진다.
  */
-test("R3: 가족 s2B — 산문이 부르는 조역이 그 쪽 spec에 실린다", () => {
+test("R3: 가족 s2B — 산문이 부르는 조역이 그 쪽 spec에 실린다 (조역이 저작된 장수)", () => {
+  // 🔴 조역 표는 **그 장수 산문** 기준이고 15장 벌만 저작돼 있다(ADR-0047 · Phase 3에서 10장 저작).
+  //    저작 안 된 장수에서는 extras가 통째로 없는 것이 계약이므로, 이 케이스는 그때 아래 테스트가 본다.
+  if (!sceneExtrasFor("family", 2, 1, N)) {
+    assert.ok(true, `${N}장 조역 미저작 — 이 계약은 «미저작 = extras 없음» 쪽이 본다`);
+    return;
+  }
   const ol = buildBook("family", 2, 1).outline20 as Array<{
     page: number; sceneSpec?: { extras?: Array<{ name: string; look: string; action?: string }> };
   }>;
   const byPage = new Map(ol.map((o) => [o.page, o.sceneSpec?.extras ?? []]));
-  assert.deepEqual(byPage.get(9)!.map((e) => e.name), ["바둑이"], "위기 쪽에 바둑이가 서야 한다");
-  assert.deepEqual(byPage.get(10)!.map((e) => e.name), ["바둑이"]);
-  assert.deepEqual(byPage.get(12)!.map((e) => e.name), ["옆집 할아버지"]);
-  // 회상으로만 불리는 쪽(p13 «바둑이를 만났던 대문»)은 등재하지 않는다 — 화면에 없다.
-  assert.deepEqual(byPage.get(13), []);
-  for (const e of [...byPage.get(9)!, ...byPage.get(12)!]) {
-    assert.ok(e.look.trim().length > 20, `${e.name}: 외형 한 줄이 있어야 초상 없이 그린다`);
+  // 쪽 번호가 아니라 **표가 말하는 쪽**을 본다 — 표와 조립부가 같은 쪽을 가리키는지가 계약이다.
+  const table = sceneExtrasFor("family", 2, 1, N)!;
+  const pagesWith = (who: string) =>
+    Object.entries(table).filter(([, es]) => es?.some((e) => e.name === who)).map(([pg]) => Number(pg));
+  for (const who of ["바둑이", "옆집 할아버지"]) {
+    const expect = pagesWith(who);
+    assert.ok(expect.length > 0, `${who}가 표에 없다`);
+    for (const pg of expect) {
+      assert.ok(byPage.get(pg)!.some((e) => e.name === who), `p${pg}에 ${who}가 서야 한다`);
+    }
+    const actual = ol.filter((o) => (o.sceneSpec?.extras ?? []).some((e) => e.name === who)).map((o) => o.page);
+    assert.deepEqual(actual, expect, `${who}: 표와 조립부가 같은 쪽을 가리켜야 한다`);
+  }
+  // 표에 없는 쪽엔 아무도 없다 — 회상으로만 불리는 쪽(«바둑이를 만났던 대문»)이 여기 걸린다.
+  const listed = new Set(Object.keys(table).map(Number));
+  for (const o of ol) {
+    if (!listed.has(o.page)) assert.deepEqual(o.sceneSpec?.extras ?? [], [], `p${o.page}는 표에 없다`);
+  }
+  for (const es of Object.values(table)) {
+    for (const e of es ?? []) assert.ok(e.look.trim().length > 20, `${e.name}: 외형 한 줄이 있어야 초상 없이 그린다`);
   }
 });
 
