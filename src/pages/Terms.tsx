@@ -18,6 +18,7 @@ import { Link } from "react-router-dom";
 import { LegalLayout, LegalList, LegalSection } from "@/components/LegalLayout";
 import { BUSINESS_INFO } from "@/lib/businessInfo";
 import { supportMailtoUrl } from "@/lib/support";
+import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
 
 const Terms = () => (
   <LegalLayout title="이용약관">
@@ -114,8 +115,11 @@ const Terms = () => (
 
     <LegalSection heading="제8조 (청약철회 및 환불)">
       <p>
-        서비스가 제공하는 동화책은 <strong>디지털 콘텐츠</strong>이며, 결제가 완료되는 즉시 이용자에게
-        전체 콘텐츠의 열람 권한이 부여되어 <strong>제공이 개시</strong>됩니다.
+        서비스가 제공하는 동화책은 <strong>디지털 콘텐츠</strong>이며,{" "}
+        {isChatPaywallCopyEnabled()
+          ? "결제가 완료되는 즉시 이용자에게 남은 이야기 만들기와 완성될 동화책 전체의 이용 권한이 부여되어 "
+          : "결제가 완료되는 즉시 이용자에게 전체 콘텐츠의 열람 권한이 부여되어 "}
+        <strong>제공이 개시</strong>됩니다.
       </p>
 
       <p className="font-semibold text-foreground">① 청약철회가 제한되는 경우</p>
@@ -124,9 +128,20 @@ const Terms = () => (
         <strong>결제 완료로 콘텐츠의 제공이 개시된 이후에는 청약철회가 제한됩니다.</strong>
       </p>
       <p>
-        회사는 이용자가 결제 전에 완성될 동화책의 내용을 확인할 수 있도록{" "}
-        <strong>무료 미리보기를 제공</strong>하며, 결제 화면에서 위 환불 제한 사실을 안내합니다.
-        이용자는 무료 미리보기를 통해 구매 여부를 충분히 판단하신 후 결제해 주시기 바랍니다.
+        {isChatPaywallCopyEnabled() ? (
+          <>
+            회사는 이용자가 결제 전에 서비스의 내용을 확인할 수 있도록{" "}
+            <strong>이야기 만들기 대화의 앞부분을 무료로 제공</strong>하며, 결제 화면에서 위 환불 제한
+            사실을 안내합니다. 이용자는 무료 구간을 통해 구매 여부를 충분히 판단하신 후 결제해 주시기
+            바랍니다.
+          </>
+        ) : (
+          <>
+            회사는 이용자가 결제 전에 완성될 동화책의 내용을 확인할 수 있도록{" "}
+            <strong>무료 미리보기를 제공</strong>하며, 결제 화면에서 위 환불 제한 사실을 안내합니다.
+            이용자는 무료 미리보기를 통해 구매 여부를 충분히 판단하신 후 결제해 주시기 바랍니다.
+          </>
+        )}
       </p>
 
       <p className="font-semibold text-foreground">② 회사의 책임으로 환불하는 경우</p>
@@ -136,7 +151,9 @@ const Terms = () => (
       </p>
       <LegalList
         items={[
-          "결제한 동화책이 완성되지 않은 경우",
+          isChatPaywallCopyEnabled()
+            ? "회사의 귀책사유로 결제한 동화책이 완성되지 않은 경우"
+            : "결제한 동화책이 완성되지 않은 경우",
           "동화책의 페이지나 삽화가 누락된 경우",
           "기술적 장애로 콘텐츠를 열람하거나 내려받을 수 없는 경우",
           "표시·광고된 내용과 실제로 제공된 콘텐츠가 현저히 다른 경우",

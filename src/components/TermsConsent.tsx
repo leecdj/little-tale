@@ -5,6 +5,7 @@
  * 동의 문구·환불 고지를 각 화면에 따로 적으면 한쪽만 고쳐지므로 여기 한 곳에 둔다.
  */
 import { Link } from "react-router-dom";
+import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
 
 /**
  * 🔴 환불 제한 고지 (설계 §3-4b — 성공기준 S8)
@@ -23,13 +24,30 @@ import { Link } from "react-router-dom";
  *   ② 제공 개시 후 환불 제한 (17조 6항이 요구하는 바로 그 표시)
  *   ③ 무료 미리보기 안내 (17조 6항 ②요건 = 시험 사용 제공을 소비자에게 알리는 부분)
  * ⚠️ 더 줄이려면 ③부터가 아니라 **줄이지 말 것** — 셋 다 각자 이유가 있다.
+ *
+ * [Q3 페이월 2026-08-30] `isChatPaywallCopyEnabled()`로 분기. OFF(현행)는 "결제하면 전체가
+ * 바로 열린다"를 말하지만, Q3 모델은 결제 시점에 **남은 이야기**만 열리고 책은 나중에
+ * 완성된다 — OFF 문구를 그대로 두면 심사 중인 현행 사이트에는 맞고, 켰을 때는 틀린 설명이
+ * 된다. 두 갈래 모두 세 요소(① 회사 귀책 전액 환불 ② 제공 개시 후 제한 ③ 시험 사용 안내)를
+ * 유지하고 숫자는 어느 쪽에도 없다 — 이유는 파일 상단 주석.
  */
 export const RefundNotice = () => (
   <p className="rounded-lg bg-muted/50 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-    책이 잘못 만들어지면 <strong className="text-foreground/80">전액 환불</strong>해 드려요.
-    결제하면 전체가 바로 열려 그 외에는{" "}
-    <strong className="text-foreground/80">환불이 제한</strong>되니, 무료 미리보기로 먼저
-    확인해 주세요.
+    {isChatPaywallCopyEnabled() ? (
+      <>
+        그림이 빠지는 등 책이 잘못 만들어지면 <strong className="text-foreground/80">전액 환불</strong>해
+        드려요. 결제 즉시 다음 이야기가 열리므로{" "}
+        <strong className="text-foreground/80">단순 변심 환불은 제한</strong>돼요. 결제 전 무료 대화로
+        먼저 확인해 주세요.
+      </>
+    ) : (
+      <>
+        책이 잘못 만들어지면 <strong className="text-foreground/80">전액 환불</strong>해 드려요.
+        결제하면 전체가 바로 열려 그 외에는{" "}
+        <strong className="text-foreground/80">환불이 제한</strong>되니, 무료 미리보기로 먼저
+        확인해 주세요.
+      </>
+    )}
   </p>
 );
 

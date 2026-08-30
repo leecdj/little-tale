@@ -1,6 +1,7 @@
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
 import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { PERSONA_UI } from "./voicePersonas.ts";
+import { isChatPaywallCopyEnabled } from "./chatPaywallFlag.ts";
 
 /** 현재 판매: 디지털 동화책만 (실물 인쇄 없음) */
 /**
@@ -36,8 +37,16 @@ export type DigitalCheckoutProduct = typeof DIGITAL_STORY_PRODUCT;
  * 되는 구간이 실제로 존재한다. 지연 시의 구제는 약관 제8조 ②(회사 귀책 전액 환불)가 맡는다.
  */
 export const SERVICE_DELIVERY_PERIOD_LABEL = "결제 즉시";
-export const SERVICE_DELIVERY_PERIOD_DETAIL =
+
+/** [Q3 페이월 O1] 결제 시점에 책이 아직 없다 — "전체 동화책이 열려요"가 거짓이 된다. */
+const DELIVERY_DETAIL_CHAT_PAYWALL =
+  "결제와 동시에 남은 이야기가 모두 열려요. 이야기를 마치면 동화책이 완성되고, 삽화 생성까지 통상 5분 이내에 완료됩니다.";
+const DELIVERY_DETAIL_PREVIEW =
   "결제와 동시에 전체 동화책이 열려요. 삽화 생성까지 통상 5분 이내에 완료됩니다.";
+
+export const SERVICE_DELIVERY_PERIOD_DETAIL = isChatPaywallCopyEnabled()
+  ? DELIVERY_DETAIL_CHAT_PAYWALL
+  : DELIVERY_DETAIL_PREVIEW;
 
 /** UI 공용 가격 라벨 — 결제 게이트·리본이 같은 표기를 쓰는 단일 소스 */
 export const DIGITAL_PRICE_LABEL = `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString("ko-KR")}`;
