@@ -34,6 +34,7 @@ import { BookOpen, ChevronRight, ChevronDown, Shield, MonitorSmartphone, Languag
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import { supportMailtoUrl } from '@/lib/support';
+import { isChatPaywallCopyEnabled } from '@/lib/chatPaywallFlag';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
 import storybookSample3 from '@/assets/storybook-sample-3.jpg';
 // 5·6·7 = 2026-07-30 실제 표지 파이프라인(generate-images type:cover)으로 신규 생성한 클린 표지.
@@ -1087,7 +1088,18 @@ const HomePage = () => {
                  포함한다 — 얼굴로 좁히면 질문이 우리 차별점을 과소진술한다(reviewer 2건 독립 지적).
                  편집장이 재가한 것은 "16px 유지 + 길이를 줄인다"이고 길이는 20자로 동일하다. */
               { q: '주인공 모습이 페이지마다 달라지나요?', a: '주인공의 모습을 참조 그림으로 고정해, 모든 페이지에서 같은 모습으로 그려지도록 만들고 있어요. 무료 미리보기에서 직접 확인해 보세요.' },
-              { q: '환불이 되나요?', a: '책이 완성되지 않거나 페이지가 누락되는 등 회사의 문제로 정상 열람이 어려운 경우에는 전액 환불해 드려요. 결제 즉시 전체 책이 열리는 디지털 상품이라 그 외에는 환불이 제한되니, 무료 미리보기로 충분히 확인한 뒤 결제해 주세요.' },
+              {
+                q: '환불이 되나요?',
+                /**
+                 * [Q3 페이월 2026-08-30] Terms.tsx 8조와 같은 사실을 말해야 한다 — 결제 즉시
+                 * 열리는 건 "전체 책"이 아니라 "남은 이야기"다(ON). 8조 ON 문장과 같은 어휘
+                 * ("남은 이야기 만들기와 완성될 동화책 전체" / "이야기 만들기 대화의 앞부분")를
+                 * 그대로 재사용 — 새 표현을 만들지 않는다.
+                 */
+                a: isChatPaywallCopyEnabled()
+                  ? '책이 완성되지 않거나 페이지가 누락되는 등 회사의 문제로 정상 열람이 어려운 경우에는 전액 환불해 드려요. 결제 즉시 남은 이야기 만들기와 완성될 동화책 전체의 이용 권한이 열리는 상품이라 그 외에는 환불이 제한되니, 이야기 만들기 대화의 앞부분에서 충분히 확인한 뒤 결제해 주세요.'
+                  : '책이 완성되지 않거나 페이지가 누락되는 등 회사의 문제로 정상 열람이 어려운 경우에는 전액 환불해 드려요. 결제 즉시 전체 책이 열리는 디지털 상품이라 그 외에는 환불이 제한되니, 무료 미리보기로 충분히 확인한 뒤 결제해 주세요.',
+              },
               { q: '아이의 개인정보는 안전한가요?', a: '수집하는 정보를 최소한으로 유지하고, 광고·행태 추적 도구는 사용하지 않아요. 자세한 내용은 하단의 개인정보 처리방침에서 확인할 수 있어요.' },
               { q: '만든 동화책은 어디에서 볼 수 있나요?', a: '완성된 동화책은 언제든 내 책장에서 다시 읽을 수 있어요. 원하는 목소리를 선택해 읽거나 들을 수도 있어요.' },
             ].map((faq, i) => (

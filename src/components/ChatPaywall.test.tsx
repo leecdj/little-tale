@@ -6,11 +6,19 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { ChatPaywall } from "./ChatPaywall";
+import { trackFunnel } from "@/lib/funnelClient";
+
+// funnelClient는 supabase 클라이언트를 거쳐 실제 네트워크를 친다(voidfire-and-forget) —
+// 이 파일은 "어떤 스테이지가 불렸는가"만 보면 되므로 모듈 전체를 목(mock)한다.
+vi.mock("@/lib/funnelClient", () => ({ trackFunnel: vi.fn() }));
 
 // globals: false(vite.config.ts) — testing-library가 테스트 간 자동 unmount를 하지 않는다.
 // 없으면 이 파일처럼 render()를 여러 번 호출할 때 이전 렌더의 DOM(중복 id·중복 role)이
 // 남아 뒤 테스트가 엉뚱하게 실패하거나 통과한다(PaywallGate.test.tsx와 동일 관례).
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.mocked(trackFunnel).mockClear();
+});
 
 const setup = (over = {}) =>
   render(<ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} {...over} />);
@@ -53,6 +61,17 @@ describe("ChatPaywall", () => {
     expect(container).toBeTruthy();
   });
 
+  it("[Fix round 1] 부모 게이트 통과 시 chat_paywall_gate_passed를 보낸다", () => {
+    render(
+      <ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
+    );
+    expect(trackFunnel).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    expect(trackFunnel).toHaveBeenCalledTimes(1);
+    expect(trackFunnel).toHaveBeenCalledWith("chat_paywall_gate_passed");
+  });
+
   it("말풍선 라운딩을 쓰지 않는다 — 리터럴이 아니라 비대칭 코너 모양 자체를 잡는다", () => {
     const { container } = setup();
     expect(container.innerHTML).not.toMatch(/rounded-\[18px/);
@@ -85,6 +104,17 @@ describe("ChatPaywall", () => {
     const onDismiss = vi.fn();
     render(<ChatPaywall onPay={vi.fn()} onDismiss={onDismiss} />);
     fireEvent.click(screen.getByRole("button", { name: "나중에 할게요" }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("[Fix round 1] 나중에 할게요를 누르면 chat_paywall_dismissed도 보낸다", () => {
+    const onDismiss = vi.fn();
+    render(<ChatPaywall onPay={vi.fn()} onDismiss={onDismiss} />);
+    expect(trackFunnel).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "나중에 할게요" }));
+    expect(trackFunnel).toHaveBeenCalledTimes(1);
+    expect(trackFunnel).toHaveBeenCalledWith("chat_paywall_dismissed");
+    // 계측이 onDismiss 자체를 대체하면 안 된다 — 둘 다 불려야 한다(계측 실패해도 흐름은 진행).
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

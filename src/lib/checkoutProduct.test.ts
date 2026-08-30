@@ -11,6 +11,8 @@ import {
   CHECKOUT_VALUE_LINE,
   CHECKOUT_VOLUME_PAREN,
   APPENDIX_WORD_BANNED_PHRASES,
+  SERVICE_DELIVERY_PERIOD_LABEL,
+  SERVICE_DELIVERY_PERIOD_DETAIL,
 } from "./checkoutProduct.ts";
 import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
@@ -237,4 +239,28 @@ test("🔒 결제 시트가 계정 주소를 실제로 렌더한다", async () =
   const src = readFileSync(new URL("../pages/PreviewStory.tsx", import.meta.url), "utf8");
   assert.match(src, /checkoutAccountAddress\(user\?\.email\)/, "계정 주소 고지 배선이 사라졌다");
   assert.match(src, /CHECKOUT_ACCOUNT_NOTICE_TAIL/, "문구 단일 소스를 우회했다");
+});
+
+/**
+ * 🔒 [Q3 페이월 Fix round 1 · Finding 2] OFF 동결 — 이 테스트는 `VITE_CHAT_PAYWALL_Q3`를
+ * 켜는 커밋이 나가기 전까지 값이 그대로여야 함을 잠근다.
+ *
+ * 왜 필요한가: 지금 결제대행사 가맹 심사가 라이브 사이트를 대상으로 진행 중이다. 이전
+ * 검증(변형 비교)은 이 세션이 실행하고 지운 임시 파일이라 `npm test`에 아무 흔적도 안
+ * 남았다 — 그 뒤 개발자가 문구를 살짝 고쳐도 아무 테스트도 못 잡는다. 리터럴을 여기 얼려
+ * 심사 기간 동안의 회귀를 CI가 잡게 한다.
+ *
+ * 이 파일은 `node --test`(Vite 밖)로 실행되므로 `import.meta.env`가 `undefined`다 —
+ * `isChatPaywallCopyEnabled()`가 항상 OFF로 평가되어, 아래 값은 자연히 "플래그 미설정"
+ * 경로를 검증한다(`chatPaywallFlag.ts`의 옵셔널 체이닝이 그래서 필요하다).
+ *
+ * 🔓 얼림 해제 조건: `VITE_CHAT_PAYWALL_Q3`를 켜는 커밋 — 그 커밋에서 이 값 자체가
+ * 새 문구로 바뀌므로, 이 assert도 그 커밋 안에서 함께 갱신한다.
+ */
+test("🔒 [OFF 동결] SERVICE_DELIVERY_PERIOD_LABEL·DETAIL이 가맹 심사 기간 동안 고정된다", () => {
+  assert.equal(SERVICE_DELIVERY_PERIOD_LABEL, "결제 즉시");
+  assert.equal(
+    SERVICE_DELIVERY_PERIOD_DETAIL,
+    "결제와 동시에 전체 동화책이 열려요. 삽화 생성까지 통상 5분 이내에 완료됩니다.",
+  );
 });

@@ -73,7 +73,10 @@ ORDER BY
     WHEN 'teaser_offered' THEN 8.1 WHEN 'teaser_opened' THEN 8.2
     WHEN 'teaser_failed' THEN 8.3 WHEN 'teaser_skipped' THEN 8.4
     WHEN 'chat_q10' THEN 9
-    WHEN 'chat_paywall_shown' THEN 9 WHEN 'chat_paywall_gate_passed' THEN 9.5
+    -- 🔴 [Fix round 1] chat_q10과 같은 9를 쓰면 ORDER BY가 동률을 stage 알파벳순으로 갈라
+    -- 'chat_paywall_shown'이 'chat_q10'보다 **먼저**(p < q) 나온다 — "4. 마지막 질문까지
+    -- 감"보다 위에 "챗 페이월 열림"이 찍히는 순서 역전. 9.1/9.2로 확실히 뒤에 둔다.
+    WHEN 'chat_paywall_shown' THEN 9.1 WHEN 'chat_paywall_gate_passed' THEN 9.2
     WHEN 'preview_reached' THEN 10 WHEN 'paywall_shown' THEN 11
     WHEN 'account_created' THEN 12 WHEN 'payment_started' THEN 13
     WHEN 'payment_confirmed' THEN 14 WHEN 'book_completed' THEN 15
