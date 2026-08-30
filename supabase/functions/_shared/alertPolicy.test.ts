@@ -141,11 +141,19 @@ test("[경보] 단위가 «명»이 아닌 단계는 사건 수로 읽힌다 —
  */
 test("🔴 [단일진실] 최신 admin_error_feed가 화면이 부르는 시그니처다 — 오버로드가 갈리면 수리가 화면에 안 닿는다", () => {
   const sql = latestErrorFeedSql();
-  const defs = [...sql.matchAll(/FUNCTION public\.admin_error_feed\s*\(([^)]*)\)/g)].map((m) => m[1]);
-  assert.ok(defs.length > 0, "admin_error_feed 정의를 찾지 못했다");
-  // 화면은 p_days·p_from·p_to 셋을 보낸다(adminDashboard.ts). 최신 정의가 그걸 받아야 한다.
-  const body = defs.find((d) => d.includes("p_days"));
-  assert.ok(body, "인자 이름이 있는 정의를 찾지 못했다");
+  const defs = [...sql.matchAll(/FUNCTION public\.admin_error_feed\s*\(([^)]*)\)/g)]
+    .map((m) => m[1])
+    // DROP/REVOKE/GRANT/COMMENT 줄은 타입만 적는다(`INT, DATE, DATE`) — 정의가 아니다.
+    .filter((d) => d.includes("p_days"));
+  // 🔴 **유일성을 먼저 잠근다.** `find()`로 첫 매치만 보면, 한 파일이 올바른 3-인자를 먼저
+  //    쓰고 1-인자 오버로드를 뒤에 또 만들어도 통과한다 — 이 테스트가 막으려던 사고
+  //    그 자체가 다시 열린다(검수가 합성 재현으로 실증, 2026-08-30).
+  assert.equal(
+    defs.length,
+    1,
+    `최신 마이그레이션이 admin_error_feed를 ${defs.length}번 정의한다 — 오버로드가 갈리면 수리가 화면에 안 닿는다`,
+  );
+  const body = defs[0];
   for (const arg of ["p_days", "p_from", "p_to"]) {
     assert.ok(body.includes(arg), `최신 정의가 ${arg}를 안 받는다 — 화면이 부르는 것은 3-인자판이다`);
   }
@@ -161,6 +169,31 @@ test("🔴 [단일진실] 유입경로 접미사를 벗기고 심각도를 판�
     "심각도 CASE가 접미사를 안 벗긴다 — 화면과 Slack(baseStage)이 갈린다",
   );
   assert.equal(severityOf("err_payment__insta"), "critical", "정책 쪽 전제 확인");
+});
+
+/**
+ * 🔴 **같은 목적의 레지스트리가 둘이라 생기는 사고를 막는다** (2026-08-30).
+ *
+ * 경보 단계의 «사람 말»은 두 군데 있다 — Slack은 `alertHeadline`, 화면은
+ * `src/lib/adminDashboard.ts`의 `STAGE_LABEL`. `img_ok_xprov`를 warning으로 올리면서
+ * Slack 문구만 넣고 화면 쪽을 빠뜨렸고, `/admin`에 **`img_ok_xprov`라는 영문 원문이 그대로**
+ * 뜨는 상태였다(검수 [심각]). `stageLabel`이 없는 키를 원문으로 흘리기 때문이다.
+ *
+ * 그 파일은 프런트라 node에서 임포트하면 `VITE_*` 검사에 걸려 죽는다 — 텍스트로 읽는다.
+ */
+test("🔴 [양쪽] 경보 등급 단계는 /admin에도 사람 말이 있다 — 없으면 화면에 snake_case가 뜬다", () => {
+  const src = readFileSync(
+    new URL("../../../src/lib/adminDashboard.ts", import.meta.url),
+    "utf8",
+  );
+  const table = src.slice(src.indexOf("export const STAGE_LABEL"));
+  const labelled = new Set([...table.matchAll(/^\s{2}([a-z0-9_]+):/gm)].map((m) => m[1]));
+  for (const stage of [...CRITICAL_STAGES, ...WARNING_STAGES]) {
+    assert.ok(
+      labelled.has(stage),
+      `STAGE_LABEL에 ${stage}가 없다 — /admin 경보 배너에 영문 원문이 그대로 뜬다`,
+    );
+  }
 });
 
 test("🔴 [동기화] 심각도 분류가 admin_error_feed SQL과 같다 — 화면과 Slack이 갈리면 안 된다", () => {
