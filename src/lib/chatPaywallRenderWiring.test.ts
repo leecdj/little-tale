@@ -182,18 +182,35 @@ test("⑦ [Also address] flags OFF ⇒ CheckoutSheet는 아예 마운트되지 �
 
 test("⑧ [Important 1] CheckoutSheet 재오픈 리셋은 useLayoutEffect다(useEffect 금지)", () => {
   const sheet = codeOnly(readFileSync(join(srcDir, "components", "CheckoutSheet.tsx"), "utf8"));
-  const iReset = sheet.indexOf("const prevOpenRef = useRef(open);");
-  assert.ok(iReset > 0, "prevOpenRef 초기화를 못 찾았다");
-  const after = sheet.slice(iReset, iReset + 120);
-  assert.ok(
-    after.includes("useLayoutEffect(() => {"),
-    "재오픈 리셋이 useLayoutEffect가 아니다 — useEffect는 페인트 전 완료를 보장하지 않아 " +
-      "재오픈 시 STEP 2(결제 버튼)가 한 프레임 노출될 수 있다(감사 P0-3 축)",
-  );
+  const iReset = sheet.indexOf("useLayoutEffect(() => {");
+  assert.ok(iReset > 0, "useLayoutEffect 리셋을 못 찾았다");
   assert.ok(
     !sheet.includes("useEffect("),
     "CheckoutSheet가 useEffect를 다시 쓰기 시작했다 — 이 파일의 유일한 effect는 " +
       "useLayoutEffect여야 한다(재오픈 리셋 타이밍이 그 이유)",
+  );
+  /**
+   * 🔴 [Fix round 3 — Critical 1] 마운트-전이 감지를 **되살리지 못하게** 잠근다.
+   * 부모가 `key={useReopenKey(open)}`으로 여는 전이마다 리마운트시키므로, 이 컴포넌트는
+   * 실제 합성에서 **항상 `open=true`로 새로 마운트**된다 — `useRef(open)` 기반 "이전 open"은
+   * 마운트 시점에 이미 true라 열림 본문을 영원히 건너뛴다(동의 조회 0회 · 체크박스 상시 노출).
+   * 실렌더 증명은 `checkoutSheetReopenKeyComposition.test.tsx`가 하고, 여기서는 그 패턴이
+   * 소스에 다시 들어오는 것을 막는다.
+   */
+  assert.ok(
+    !sheet.includes("prevOpenRef"),
+    "CheckoutSheet에 prevOpenRef(마운트-전이 감지)가 되살아났다 — key 리마운트와 겹치면 " +
+      "열림 본문이 한 번도 실행되지 않는다(hasAgreedToCurrentTerms 0회 = 재동의 강요)",
+  );
+  const effectHead = sheet.slice(iReset, iReset + 200);
+  assert.ok(
+    /useLayoutEffect\(\(\) => \{\s*if \(!open\) return;/.test(effectHead),
+    "리셋 effect의 조기 반환이 'if (!open) return;' 하나가 아니다 — 조건이 늘면 " +
+      "리마운트와 이중으로 세게 되어 열림 1회당 1회 계약이 깨진다",
+  );
+  assert.ok(
+    sheet.includes("void hasAgreedToCurrentTerms().then("),
+    "동의 이력 조회가 리셋 경로에서 사라졌다 — requiresConsent가 fail-closed true에 고정된다",
   );
 });
 
@@ -322,4 +339,84 @@ test("⑬ [Fix round 2] PreviewStory의 CheckoutSheet도 같은 재오픈 key를
     !/key=\{showPayModal\}/.test(tagOpening),
     "PreviewStory의 CheckoutSheet key가 showPayModal 값 그대로다 — 닫힘 애니메이션이 잘린다",
   );
+  /**
+   * [Fix round 3] 결제 시트를 **한 번도 안 여는 세션**에 useAuth 구독 + Radix 루트를 얹지
+   * 않는다(⑦이 StoryStudio에서 잠근 것과 같은 축). 래치라 닫힘 애니메이션은 그대로다 —
+   * `{showPayModal && …}`로 바꾸면 그 전환이 잘린다.
+   */
+  assert.ok(
+    preview.includes("const [checkoutEverOpened, setCheckoutEverOpened] = useState(showPayModal);"),
+    "PreviewStory에 결제 시트 마운트 래치(checkoutEverOpened)가 없다",
+  );
+  assert.ok(
+    preview.slice(Math.max(0, iMount - 120), iMount).includes("{checkoutEverOpened && ("),
+    "PreviewStory의 CheckoutSheet가 checkoutEverOpened 조건 없이 무조건 마운트된다",
+  );
+  assert.ok(
+    !preview.includes("{showPayModal && ("),
+    "마운트 조건이 showPayModal 그대로다 — 닫는 순간 언마운트되어 DialogContent의 닫힘 " +
+      "전환(duration-200)이 재생 기회 없이 잘린다(useReopenKey가 지켜 낸 성질)",
+  );
+});
+
+/**
+ * [Fix round 3 — Important 3] 부모 게이트는 **1회용이 아니다.**
+ * 「부모가 덧셈을 풀고 → 시트가 열리고 → 부모가 취소」하면 `ChatPaywall`의 `passed`가 true로
+ * 남아 결제 버튼이 노출된 채 화면에 서 있다 — 다음에 만지는 사람은 대개 아이다.
+ * merge-base의 `PreviewStory`가 열 때마다 `adultVerified`를 리셋한 것과 같은 장치를
+ * 챗 경로에도 세운다. 실렌더 증명은 `chatPaywallGateRearm.test.tsx`.
+ */
+test("⑭ [Important 3] 결제 시트가 닫히면 ChatPaywall의 부모 게이트가 다시 무장한다", () => {
+  assert.ok(
+    studio.includes("const chatPaywallGateKey = useReopenKey(!checkoutOpen);"),
+    "chatPaywallGateKey가 useReopenKey(!checkoutOpen)로 계산되지 않는다 — 부정(!)이 빠지면 " +
+      "「시트가 열리는」 전이에서 리마운트되어 결제 뒤에서 게이트가 흔들리고, 정작 닫힐 때는 " +
+      "재무장하지 않는다(정확히 반대 동작)",
+  );
+  const iMount = studio.indexOf("<ChatPaywall");
+  assert.ok(iMount > 0, "ChatPaywall 마운트 지점을 못 찾았다");
+  const iPortrait = studio.indexOf("portraitUrl=", iMount);
+  assert.ok(iPortrait > iMount, "ChatPaywall의 portraitUrl prop을 못 찾았다");
+  assert.ok(
+    /key=\{chatPaywallGateKey\}/.test(studio.slice(iMount, iPortrait)),
+    "ChatPaywall에 key={chatPaywallGateKey}가 없다 — 부모가 결제 시트를 취소해도 게이트가 " +
+      "풀린 채 남아, 아이가 ₩9,900 결제 시트에 원탭으로 닿는다(감사 P0-3)",
+  );
+});
+
+/**
+ * [Fix round 3 — 계측 단위] 챗 페이월 3단이 **같은 dedup 스코프**로 세는지.
+ * `trackFunnel`의 기본 키는 단계 이름(=탭 세션 단위)이라, 한 탭에서 두 이야기가 페이월을
+ * 만나면 분모(`shown`)는 잠겨 안 세고 분자(`gate_passed`)는 세어 통과율이 거짓이 된다.
+ * 계측은 **소급 수정이 불가능**하므로 배선 자체를 잠근다.
+ */
+test("⑮ [계측] chat_paywall 3단이 같은 dedup 스코프를 쓴다", () => {
+  assert.ok(
+    studio.includes("const trackChatPaywallShown = () => {"),
+    "trackChatPaywallShown 헬퍼가 없다 — 세 403 분기가 각자 계측하면 스코프 갱신을 " +
+      "빠뜨리는 분기가 생긴다",
+  );
+  const shownCalls = studio.match(/trackChatPaywallShown\(\)/g) ?? [];
+  assert.equal(
+    shownCalls.length,
+    3, // 403 분기 3곳(정의부는 `= () => {` 라 이 정규식에 안 걸린다)
+    `trackChatPaywallShown 호출이 ${shownCalls.length}곳이다 — 403 분기 3곳이어야 한다`,
+  );
+  assert.ok(
+    !/void trackFunnel\("chat_paywall_shown"\)/.test(studio),
+    "dedup 키 없는 trackFunnel(\"chat_paywall_shown\")이 남아 있다 — 그러면 그 발화만 " +
+      "탭 세션 단위로 잠겨 분모가 다른 것을 센다",
+  );
+  assert.ok(
+    studio.includes("funnelScope={chatPaywallFunnelScopeRef.current}"),
+    "ChatPaywall에 funnelScope가 배선되지 않았다 — 분자(gate_passed·dismissed)가 분모와 " +
+      "다른 단위로 세어진다(producer만 있고 consumer 0건과 같은 모양의 조용한 오류)",
+  );
+  const paywall = codeOnly(readFileSync(join(srcDir, "components", "ChatPaywall.tsx"), "utf8"));
+  for (const stage of ["chat_paywall_gate_passed", "chat_paywall_dismissed"]) {
+    assert.ok(
+      paywall.includes(`funnelScope ? \`${stage}:\${funnelScope}\` : undefined`),
+      `${stage}가 funnelScope를 dedup 키로 쓰지 않는다`,
+    );
+  }
 });

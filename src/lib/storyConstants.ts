@@ -37,6 +37,18 @@ export const TOTAL_BOOK_PAGES = STORYBOOK_PAGE_COUNT + APPENDIX_PAGE_COUNT;
  * ⚠️ Model C(Phase 3A~): 질문은 전부 무료 — 이 상수는 **질문 결제게이트로 미사용**.
  *    결제는 PreviewStory(미리보기 후)에서.
  *    (구 의미: 무료 질문 한도. 호환 위해 상수/가드는 보존.)
+ *
+ * 🔴 **은퇴 상수. 새로 읽지 말 것** (2026-08-31, Q3 챗 페이월 Fix round 3).
+ *    소비부가 0곳이다 — 아래 자기 정합성 가드만 이 값을 본다. 마지막 소비처였던
+ *    `StoryStudio.tsx`의 `const freeQuestionLimit = …`는 대입만 하고 읽지 않았고,
+ *    그래서 지웠다(그 자리 주석에 경위).
+ *
+ *    ⚠️ **무료 구간의 진실은 이제 여기가 아니다.** Q3 챗 페이월이 켜지면 경계는
+ *    `supabase/functions/_shared/chatPaywallGate.ts`의 `CHAT_PAYWALL_FIRST_PAID_Q = 4`
+ *    (첫 **유료** 질문) 하나다 — 서버가 대본을 쥐고 있어 그쪽만이 집행력을 갖는다.
+ *    이 상수의 5와 그 4는 **뜻도 단위도 다르다**(한도 vs 첫 유료 번호). 둘을 한 축으로
+ *    읽으면 무료 구간을 하나 더 준 것으로 오해한다. 지우지 않은 이유는 딱 하나 —
+ *    가드가 sprout 문항 수와의 관계를 여전히 못박고 있어 삭제가 곧 그 가드의 삭제라서다.
  */
 export const FREE_QUESTION_LIMIT = 5;
 

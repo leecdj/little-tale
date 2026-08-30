@@ -28,11 +28,22 @@ export const ChatPaywall = ({
   onDismiss,
   problem,
   pending = false,
+  funnelScope,
 }: {
   portraitUrl?: string;
   onPay: () => void;
   onDismiss: () => void;
   problem?: ParentGateProblem;
+  /**
+   * 🔴 [Fix round 3 — 계측 단위] 이 페이월 노출의 dedup 스코프. 부모(`StoryStudio`)가
+   * `chat_paywall_shown`을 쏠 때 얼린 값을 그대로 받아, 분자(`gate_passed`·`dismissed`)가
+   * **분모와 같은 단위**로 세지게 한다. 없으면 `trackFunnel`의 기본 키(단계 이름 = 탭 세션
+   * 단위)로 떨어져, 한 탭에서 두 이야기가 페이월을 만났을 때 분자·분모가 서로 다른 것을
+   * 센다(근거 = `StoryStudio`의 `chatPaywallFunnelScopeRef` 주석).
+   * 선택 인자인 이유: 이 컴포넌트를 단독으로 렌더하는 테스트·검수 하네스가 있고,
+   * 그 경우 종전 동작(단계 이름 dedup)이 안전한 기본값이다.
+   */
+  funnelScope?: string;
   /**
    * [Fix round 2] 결제 버튼을 누른 뒤 `openChatCheckout`이 DB 저장을 기다리는 동안(§Critical
    * 수정 이후 이 await가 생겼다) — 참이면 버튼이 **눌러도 반응 없는 채로 몇 초 서 있는**
@@ -84,7 +95,11 @@ export const ChatPaywall = ({
           onPass={() => {
             setPassed(true);
             // 부모 게이트 통과 = 어른이 실제로 관여했다. shown 대비 비율이 게이트 난이도의 실측이다.
-            void trackFunnel("chat_paywall_gate_passed");
+            // dedup 스코프는 분모(shown)와 **같은 것**을 쓴다 — 근거는 funnelScope prop 주석.
+            void trackFunnel(
+              "chat_paywall_gate_passed",
+              funnelScope ? `chat_paywall_gate_passed:${funnelScope}` : undefined,
+            );
           }}
           problem={problem}
         />
@@ -99,7 +114,10 @@ export const ChatPaywall = ({
         type="button"
         onClick={() => {
           // "나중에 할게요". dismissed/shown이 높으면 Q3이 이르다는 뜻이다.
-          void trackFunnel("chat_paywall_dismissed");
+          void trackFunnel(
+            "chat_paywall_dismissed",
+            funnelScope ? `chat_paywall_dismissed:${funnelScope}` : undefined,
+          );
           onDismiss();
         }}
         className="inline-flex min-h-[44px] items-center justify-center px-2 text-xs text-muted-foreground underline underline-offset-2"

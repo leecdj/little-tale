@@ -78,7 +78,7 @@ import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, 
 import { bookAnswers } from "@/lib/companionAnswers";
 import type { Json } from "@/integrations/supabase/types";
 import { milliHeroFor } from "@/lib/gameHero";
-import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, CHARACTER_REVEAL_AFTER_QUESTION, CHARACTER_REVEAL_DEADLINE_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
+import { getQuestionCountForLevel, CHARACTER_REVEAL_AFTER_QUESTION, CHARACTER_REVEAL_DEADLINE_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
 import { initialPreviewProgress, nextPreviewProgress } from "@/lib/previewProgress";
 import { worldMetaFromPreset } from "@/lib/bookTypes";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
@@ -638,6 +638,28 @@ const StoryStudio = () => {
    */
   const checkoutRemountKey = useReopenKey(checkoutOpen);
   /**
+   * 🔴 [Fix round 3 — Important 3, 2026-08-31] **부모 게이트를 다시 무장시키는 key.**
+   *
+   * `ChatPaywall`의 `passed`는 한 번 true가 되면 그 인스턴스가 살아 있는 동안 돌아오지
+   * 않았다. 그런데 `chatPaywallOpen`은 결제 성공(`resumeChatAfterPayment`) 말고는 꺼지지
+   * 않으므로, **부모가 덧셈을 풀고 → 시트가 열리고 → 부모가 취소**하면 페이월이 결제 버튼을
+   * 드러낸 채 그대로 남는다. 그다음 화면을 만지는 사람은 대개 아이이고, 한 번 탭하면
+   * ₩9,900 결제 시트다 — 이 기능이 존재하는 이유(감사 P0-3 · MON-P0-001) 자체가 무효가
+   * 된다. merge-base의 `PreviewStory`가 **열 때마다** `adultVerified`를 리셋한 것이 정확히
+   * 이걸 막으려는 장치였는데(P0-3), 챗 경로에는 그 대응물이 없었다.
+   *
+   * `useReopenKey(!checkoutOpen)` = 「**시트가 닫히는** 전이」에서만 증가한다:
+   *   - 시트가 열릴 때(`checkoutOpen` false→true)는 `!checkoutOpen`이 true→false라 그대로 —
+   *     결제 시트 뒤에서 페이월이 리마운트되며 상태가 흔들리는 일이 없다.
+   *   - 시트가 닫힐 때(취소·ESC·바깥 탭)만 올라가 `ChatPaywall`이 새 인스턴스로 서고,
+   *     `passed`가 false로 돌아가 덧셈을 다시 받는다.
+   *   - 결제 성공은 `chatPaywallOpen`까지 함께 꺼져 어차피 언마운트다(무해).
+   *   - `canOpenChatCheckout` 실패(시트를 못 연 경우)는 `checkoutOpen`이 true가 된 적이
+   *     없으므로 리셋도 없다 — 부모가 버튼을 다시 누를 수 있는 복구 가능 상태 그대로다.
+   * 플래그 OFF에서는 `chatPaywallOpen`이 켜지지 않아 `ChatPaywall` 자체가 안 선다.
+   */
+  const chatPaywallGateKey = useReopenKey(!checkoutOpen);
+  /**
    * 🔴 페이월에 **막힌 그 질문**. 결제가 끝나면 이걸 `heldQuestionRef`로 올려
    * `flushHeldQuestion`이 같은 요청을 다시 쏜다 — 재개 경로를 새로 만들지 않는다.
    *
@@ -651,6 +673,37 @@ const StoryStudio = () => {
    *    아니라서, 여기 안 담아 두면 결제 후 재개할 번호를 아무도 모른다.
    */
   const chatPaywallHeldRef = useRef<{ question: number; ctx: Array<{ question: string; answer: string }> } | null>(null);
+  /**
+   * 🔴 [Fix round 3 — 계측 단위, 2026-08-31] 챗 페이월 3단(`shown`·`gate_passed`·`dismissed`)이
+   * **같은 단위로 세지도록** 묶는 dedup 스코프. 값은 «이 이야기» 하나다.
+   *
+   * 무엇이 문제였나 — `trackFunnel`의 기본 dedup 키는 **단계 이름**이라 잠금 단위가 «탭 세션»이다
+   * (`funnelClient.ts` — `SENT_KEY_PREFIX + (dedupKey ?? stage)`). 그래서 한 탭에서 이야기 A의
+   * 페이월을 보고 그만둔 뒤 이야기 B를 만들어 페이월을 다시 만나면, `shown`은 잠겨 있어 **안
+   * 세고** `gate_passed`는 (아직 안 쏘였으므로) 센다 — 분모 1 · 분자 1 = 통과율 100%인데
+   * 실제로는 두 번 보고 한 번 푼 것이다. **분자와 분모가 다른 것을 세는** 상태였다.
+   * (같은 이야기를 새로고침·이어하기로 다시 여는 경우는 종전 키로도 이미 1회였다 —
+   *  sessionStorage 잠금이 그 재진입을 흡수한다. 그건 회귀가 아니라 유지된다.)
+   *
+   * 스코프는 **페이월이 뜨는 순간 얼려서** 세 단계가 같은 문자열을 쓴다. 열린 뒤에 DB row가
+   * 생겨(`saveProgressToDb`) `dbStoryIdRef`가 채워져도 분자만 다른 스코프로 새지 않는다.
+   * 폴백 순서: DB row id → 로컬 저장 id → `"new"`(둘 다 없는 첫 턴 — 종전과 같은 탭 단위).
+   *
+   * ⚠️ 여전히 **하한**이다(`new_chat_after_preview`와 같은 규율): 잠금이 sessionStorage라
+   *    탭을 닫았다 다시 들어오면 같은 이야기라도 다시 센다. 그건 dedup 키로 못 고친다 —
+   *    `docs/DASHBOARD.md`의 읽는 법에 그대로 적어 뒀다.
+   */
+  const chatPaywallFunnelScopeRef = useRef<string>("chat_paywall:new");
+  /**
+   * 페이월 노출 계측 — **403 분기 셋이 공유하는 유일한 자리**.
+   * 스코프를 얼리는 것과 발화가 한 줄에 묶여 있어야 한다: 갈라 두면 세 분기 중 하나가
+   * 스코프 갱신을 빠뜨려 분모가 이전 이야기의 키로 잠긴다.
+   */
+  const trackChatPaywallShown = () => {
+    chatPaywallFunnelScopeRef.current =
+      `chat_paywall:${dbStoryIdRef.current ?? currentStoryIdRef.current ?? "new"}`;
+    void trackFunnel("chat_paywall_shown", `chat_paywall_shown:${chatPaywallFunnelScopeRef.current}`);
+  };
   /** [Fix round 1 — Critical] `openChatCheckout` 더블탭 가드 — DB row 생성 대기 중 재진입 방지. */
   const openingChatCheckoutRef = useRef(false);
   const creatingDbRef = useRef(false);
@@ -1116,7 +1169,19 @@ const StoryStudio = () => {
   }, [messages, readAloud]);
 
   const totalQuestions = getQuestionCountForLevel(writerLevel);
-  const freeQuestionLimit = FREE_QUESTION_LIMIT;
+  /**
+   * 🔴 [Fix round 3 — 2026-08-31] `const freeQuestionLimit = FREE_QUESTION_LIMIT;`를 지웠다.
+   *
+   * 읽는 곳이 **0곳**이었다(대입만 있고 소비 0 — Model C 전환 때 게이트가 미리보기로
+   * 옮겨가며 남은 잔해다). 그런데 이 브랜치가 «무료 구간»이라는 개념을 되살리면서,
+   * 화면에 «무료 질문 한도 = 5»가 살아 있는 것처럼 보이는 상태가 됐다 —
+   * 실제 경계는 서버 상수 `CHAT_PAYWALL_FIRST_PAID_Q = 4`(첫 유료 질문) 하나다.
+   * 죽은 5와 살아 있는 4가 같은 화면에 있으면 다음 사람이 어느 쪽을 고칠지 알 수 없다.
+   *
+   * **상수 자체는 안 지웠다** — `storyConstants.ts`에 자기 정합성 가드(sprout 문항 수보다
+   * 작아야 한다)와 함께 남아 있고, 그 파일에 은퇴 표시를 적었다. 여기서 지운 것은
+   * «이 화면이 그 값을 쓴다»는 **거짓 신호**뿐이다.
+   */
   const isSproutLevel = ageGroup === '4-6';
 
   // [게임화 2단계] 무대 모드 — sprout+companion 한정 (스펙 §4)
@@ -1437,7 +1502,7 @@ const StoryStudio = () => {
           chatPaywallHeldRef.current = held;
           setChatPaywallOpen(true);
           setIsLoading(false);
-          void trackFunnel("chat_paywall_shown");
+          trackChatPaywallShown();
           return { ok: true };
         }
         heldQuestionRef.current = held;
@@ -2152,7 +2217,7 @@ const StoryStudio = () => {
           chatPaywallHeldRef.current = { question: plan.questionNumber, ctx: qa };
           setChatPaywallOpen(true);
           setIsLoading(false);
-          void trackFunnel("chat_paywall_shown");
+          trackChatPaywallShown();
           return;
         }
         throw new Error(`story-questions ${response.status}`);
@@ -2701,7 +2766,7 @@ const StoryStudio = () => {
           chatPaywallHeldRef.current = { question: nextQuestion, ctx: previousAnswers };
           setChatPaywallOpen(true);
           setIsLoading(false);
-          void trackFunnel("chat_paywall_shown");
+          trackChatPaywallShown();
           return;
         }
 
@@ -3025,7 +3090,30 @@ const StoryStudio = () => {
     const gate = resolvePayGate({ authLoading, isLoggedIn });
     if (gate === "wait") return;
     if (gate === "login") {
-      navigate(`/login?returnTo=${encodeURIComponent("/story-studio")}`);
+      /**
+       * 🔴 [Fix round 3 — 2026-08-31] returnTo가 `/story-studio`였다. 그 주소는 **새 이야기**다
+       * (`App.tsx`: `:id?`라 id 없는 진입도 "새 이야기"로 게이트한다). 즉 로그인하고 돌아오면
+       * Q3까지 만든 이야기가 아니라 **빈 챗**이 뜬다 — 이 화면의 복원은 URL이 아니라
+       * `location.state.resumeStory`나 같은 내비게이션 엔트리의 자동복원 마커가 옮기는데
+       * (`storyResume.ts` — 하드 내비게이션은 `location.key === "default"`라 자동복원이
+       * 꺼진다), 로그인 왕복은 그 둘을 다 잃는다.
+       *
+       * 그래서 **책장으로 보낸다.** `MyLibrary`의 「이어하기」가 `resumeStory` state를 실어
+       * 이 화면을 다시 열어 주는, 이 상황에서 유일하게 실재하는 복구 경로다
+       * (`MyLibrary.handleContinue`). `PreviewStory`의 같은 분기도 "책 id가 없으면 책장으로"로
+       * 되어 있어 화면 간 규율도 맞는다.
+       *
+       * 떠나기 전에 저장한다 — 저장 없이 나가면 책장에 이어할 것이 없다("나중에 할게요"
+       * 경로가 같은 이유로 저장한다). 자동저장이 이미 돌았어도 마지막 답변 직후의 저장이
+       * 실패했을 수 있고, 그 손실이 여기서는 "로그인했더니 이야기가 사라졌다"가 된다.
+       *
+       * ⚠️ 도달성은 낮다 — ADR-0026이 챗 진입에 로그인을 요구하므로 Q3 시점엔 사실상 항상
+       *    세션이 있다. 그래도 **복구 경로가 아예 없는 것**과 낮은 확률로 책장에 떨어지는
+       *    것은 다르다.
+       */
+      saveProgress();
+      void saveProgressToDb();
+      navigate(`/login?returnTo=${encodeURIComponent("/my-library")}`);
       return;
     }
     // 더블탭 가드 — 아래 await 도중 다시 눌리면 row 생성 요청이 두 벌 나갈 수 있다
@@ -3666,9 +3754,16 @@ const StoryStudio = () => {
                   🔴 화자는 **부모**다 — 아바타·말풍선·아이 호칭 금지(ChatPaywall 상단 주석). */}
               {chatPaywallOpen && (
                 <ChatPaywall
+                  /* 🔴 [Fix round 3 — Important 3] 결제 시트가 닫히면 부모 게이트를 다시 세운다.
+                     이 key가 없으면 「부모가 풀고 → 취소」한 뒤 아이가 결제 버튼 원탭에 닿는다
+                     (`chatPaywallGateKey` 선언부 주석이 근거). */
+                  key={chatPaywallGateKey}
                   portraitUrl={resolveCharacterPortraitUrl(customCharacter, storyBible)}
                   onPay={openChatCheckout}
                   pending={chatCheckoutPending}
+                  /* 분자(gate_passed·dismissed)를 분모(shown)와 같은 단위로 센다 —
+                     근거는 `chatPaywallFunnelScopeRef` 선언부 주석. */
+                  funnelScope={chatPaywallFunnelScopeRef.current}
                   onDismiss={() => {
                     // 계측(chat_paywall_dismissed)은 ChatPaywall이 이미 보낸다 — 여기서 또
                     // 보내면 같은 탭 하나가 두 번 세어진다.

@@ -172,7 +172,35 @@ describe("ChatPaywall", () => {
     fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
     fireEvent.click(screen.getByRole("button", { name: "확인" }));
     expect(trackFunnel).toHaveBeenCalledTimes(1);
-    expect(trackFunnel).toHaveBeenCalledWith("chat_paywall_gate_passed");
+    // dedup 키 없이 단독 렌더하면 종전 동작(단계 이름 dedup) — 하네스·검수용 기본값이다.
+    expect(trackFunnel).toHaveBeenCalledWith("chat_paywall_gate_passed", undefined);
+  });
+
+  /**
+   * [Fix round 3 — 계측 단위] 분자(gate_passed·dismissed)가 분모(shown)와 **같은 스코프**로
+   * 세지는지. `trackFunnel`의 기본 키는 단계 이름(=탭 세션 단위)이라, 한 탭에서 두 이야기가
+   * 페이월을 만나면 분모는 잠겨 안 세고 분자만 세어 통과율이 거짓이 된다.
+   */
+  it("[Fix round 3] funnelScope를 받으면 그 스코프를 dedup 키로 쓴다", () => {
+    render(
+      <ChatPaywall
+        onPay={vi.fn()}
+        onDismiss={vi.fn()}
+        problem={{ a: 27, b: 15, answer: 42 }}
+        funnelScope="chat_paywall:story-1"
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    expect(trackFunnel).toHaveBeenCalledWith(
+      "chat_paywall_gate_passed",
+      "chat_paywall_gate_passed:chat_paywall:story-1",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "나중에 할게요" }));
+    expect(trackFunnel).toHaveBeenCalledWith(
+      "chat_paywall_dismissed",
+      "chat_paywall_dismissed:chat_paywall:story-1",
+    );
   });
 
   it("말풍선 라운딩을 쓰지 않는다 — 리터럴이 아니라 비대칭 코너 모양 자체를 잡는다", () => {
@@ -249,7 +277,7 @@ describe("ChatPaywall", () => {
     expect(trackFunnel).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "나중에 할게요" }));
     expect(trackFunnel).toHaveBeenCalledTimes(1);
-    expect(trackFunnel).toHaveBeenCalledWith("chat_paywall_dismissed");
+    expect(trackFunnel).toHaveBeenCalledWith("chat_paywall_dismissed", undefined);
     // 계측이 onDismiss 자체를 대체하면 안 된다 — 둘 다 불려야 한다(계측 실패해도 흐름은 진행).
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });

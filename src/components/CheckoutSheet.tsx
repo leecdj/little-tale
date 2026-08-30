@@ -26,7 +26,7 @@
  * 🔴 추출 시 계약: **동작 변경 0.** 문구·클래스·게이트 판정·순서를 그대로 옮겼다.
  *    "정리"하고 싶은 것이 보이면 별도 커밋으로. 이 파일은 심사 통과 문구를 담고 있다.
  */
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -134,9 +134,35 @@ export const CheckoutSheet = ({
    * 하던 일을 그대로 옮긴 것이다(계측 `paywall_shown`만 부모에 남겼다 — 그건 시트가 아니라
    * "CTA를 눌렀다"의 계측이라 화면마다 스테이지 이름이 다르다).
    *
-   * 🔴 `useRef(open)`으로 시작하는 이유 — 마운트 시점에 이미 열려 있는 경우(dev 검수 키
-   *    `?popup=pay-checkout`)를 초기화 대상에서 뺀다. 마운트를 전이로 세면 그 검수 키가
-   *    세우려던 상태(어른확인 통과)를 컴포넌트가 곧바로 되돌린다.
+   * 🔴 [Fix round 3 — Critical 1, 2026-08-31] **`prevOpenRef`(닫힘→열림 전이 감지)를 걷어냈다.**
+   *
+   *    라운드 2가 `key={useReopenKey(open)}`을 붙이면서 이 가드가 **자기 자신을 죽였다.**
+   *    `useReopenKey`는 `open`이 false→true로 바뀌는 **바로 그 렌더에서** key를 올리므로
+   *    (react.dev "Adjusting some state when a prop changes" 패턴 — effect 한 틱 뒤가 아니다),
+   *    부모의 실제 모양(key + open이 같이 바뀐다)에서는 이 컴포넌트가 **항상 `open=true`로
+   *    새로 마운트**된다. 그러면 `useRef(open)`은 마운트 시점에 이미 `true`이고,
+   *    `if (!open || wasOpen) return`의 `wasOpen`이 매번 참이라 **열림 전이 본문이 한 번도
+   *    실행되지 않았다** — `hasAgreedToCurrentTerms()` 호출 0회, `requiresConsent`가
+   *    fail-closed 초기값 `true`에 고정. 라이브(플래그 OFF, 심사 중)에서 이미 동의한
+   *    재방문 구매자가 **결제 때마다 약관 체크박스를 다시 체크**했고(merge-base가 일부러
+   *    감추던 것 — 재동의 강요 = 전환율 손실), `recordTermsAgreement()`가 결제 경로에
+   *    네트워크 왕복을 한 번 더 얹었다. "플래그 OFF ⇒ merge-base와 동일"의 실제 위반.
+   *
+   *    두 처방 중 **가드 삭제**를 골랐다(다른 안 = key를 두고 조회를 마운트 시점으로 옮기기):
+   *      ① key가 이미 "열림 1회 = 인스턴스 1개"를 보장한다. 그 위에 전이 감지를 또 두면
+   *         **같은 사실을 두 곳이 각자 세는 것**이라, 오늘처럼 한쪽이 다른 쪽을 무효화해도
+   *         타입·테스트 어디에도 안 걸린다. 세는 곳을 하나로 줄이는 것이 근본 수정이다.
+   *      ② 이 가드가 지키려던 유일한 사례(마운트 시점에 이미 열린 dev 검수 키
+   *         `?popup=pay-checkout`)는 **`adultVerifiedInitially` 시드가 이미 덮는다** —
+   *         그 키는 `adultVerifiedInitially={devPopupKey === "pay-checkout"}`로 들어오므로
+   *         본문이 돌아도 `setAdultVerified(true)`가 되어 검수 상태가 그대로 선다.
+   *         (`?popup=pay-gate`는 seed가 false라 게이트 화면 — 역시 의도대로다.)
+   *         오히려 가드가 있을 때 그 키는 동의 조회조차 못 해 체크박스가 늘 떠 있었다.
+   *      ③ 부모가 key를 떼는 날에도 동작이 맞다 — `open` false→true 리렌더에서 이 effect가
+   *         다시 돌아 같은 초기화를 한다(`[open, adultVerifiedInitially]` deps).
+   *    남은 계약: **열림 1회당 `hasAgreedToCurrentTerms()` 정확히 1회.**
+   *    부모 합성(key + open 동시 전환)을 통과하는 실렌더 증명 =
+   *    `checkoutSheetReopenKeyComposition.test.tsx`.
    *
    * 🔴 [Fix round 1 — Important 1] **`useEffect`가 아니라 `useLayoutEffect`다.** 종전
    *    `useEffect`는 커밋 이후 **비동기로**(페인트 뒤) 실행된다는 보장만 있다 — React 18은
@@ -148,11 +174,8 @@ export const CheckoutSheet = ({
    *    막으려는 그 창이다. `useLayoutEffect`는 커밋 직후·페인트 **전**에 동기로 실행되므로
    *    브라우저가 그 중간 프레임을 그릴 기회 자체가 없다("동작 변경 0"의 유일한 위반이었다).
    */
-  const prevOpenRef = useRef(open);
   useLayoutEffect(() => {
-    const wasOpen = prevOpenRef.current;
-    prevOpenRef.current = open;
-    if (!open || wasOpen) return;
+    if (!open) return;
     setPayEmailError("");
     // 시트를 열 때마다 어른 확인을 다시 받는다 — 세션에 남기면 아이가 나중에 혼자
     // 다시 열었을 때 게이트가 사라진다(억지력 목적상 열림 단위가 맞다).

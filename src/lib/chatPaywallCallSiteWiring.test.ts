@@ -158,9 +158,18 @@ for (const { name, body } of sites) {
       paywallBlock.includes("setChatPaywallOpen(true)"),
       `${name}의 403 분기가 결제 모달을 열지 않는다`,
     );
+    // [Fix round 3 — 계측 단위] 발화는 공용 헬퍼 `trackChatPaywallShown()`을 거친다 —
+    // 그 헬퍼가 dedup 스코프(이야기 단위)를 얼리고 나서 쏜다. 세 분기가 각자 trackFunnel을
+    // 직접 부르면 스코프 갱신을 빠뜨린 분기가 생기고, 그 분기의 분모만 이전 이야기 키로
+    // 잠긴다. 스코프 배선 자체는 `chatPaywallRenderWiring.test.ts` ⑮가 본다.
     assert.ok(
-      /trackFunnel\(\s*"chat_paywall_shown"\s*\)/.test(paywallBlock),
-      `${name}의 403 분기가 chat_paywall_shown을 계측하지 않는다`,
+      paywallBlock.includes("trackChatPaywallShown()"),
+      `${name}의 403 분기가 chat_paywall_shown을 계측하지 않는다(trackChatPaywallShown 미호출)`,
+    );
+    assert.ok(
+      !/trackFunnel\(\s*"chat_paywall_shown"/.test(paywallBlock),
+      `${name}의 403 분기가 trackFunnel("chat_paywall_shown")을 직접 부른다 — dedup 스코프를 ` +
+        `건너뛰어 분모가 탭 세션 단위로 잠긴다(분자와 다른 것을 센다)`,
     );
   });
 }
