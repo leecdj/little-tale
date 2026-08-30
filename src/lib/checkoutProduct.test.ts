@@ -236,7 +236,8 @@ test("🔒 계정 주소 고지가 '다른 계정으로 로그인'을 지시하�
 
 test("🔒 결제 시트가 계정 주소를 실제로 렌더한다", async () => {
   const { readFileSync } = await import("node:fs");
-  const src = readFileSync(new URL("../pages/PreviewStory.tsx", import.meta.url), "utf8");
+  // [2026-08-30 Task 8] 결제 시트가 `PreviewStory` 인라인에서 `components/CheckoutSheet.tsx`로 옮겨졌다(2026-08-30 Task 8 — 챗 페이월이 같은 시트를 써야 해서. 근거는 그 파일 상단 주석).
+  const src = readFileSync(new URL("../components/CheckoutSheet.tsx", import.meta.url), "utf8");
   assert.match(src, /checkoutAccountAddress\(user\?\.email\)/, "계정 주소 고지 배선이 사라졌다");
   assert.match(src, /CHECKOUT_ACCOUNT_NOTICE_TAIL/, "문구 단일 소스를 우회했다");
 });

@@ -86,7 +86,14 @@ test("track-funnel Edge가 화이트리스트를 거쳐 bumpFunnel을 부른다"
  * (출처가 0이면 `docs/DASHBOARD.md`의 쿼리가 조용히 0을 반환한다).
  */
 test("계기판 3단계가 클라이언트 어딘가에서 발화된다 (출처 0 = 대시보드가 조용히 0)", () => {
-  const emitters = ["src/pages/PreviewStory.tsx", "src/pages/Login.tsx", "src/pages/HomePage.tsx"];
+  // [2026-08-30 Task 8] payment_started 발화는 결제 시트와 함께 `CheckoutSheet.tsx`로 옮겨졌다
+  // (결제 시트가 `PreviewStory` 인라인에서 `components/CheckoutSheet.tsx`로 옮겨졌다(2026-08-30 Task 8 — 챗 페이월이 같은 시트를 써야 해서. 근거는 그 파일 상단 주석)).
+  const emitters = [
+    "src/pages/PreviewStory.tsx",
+    "src/components/CheckoutSheet.tsx",
+    "src/pages/Login.tsx",
+    "src/pages/HomePage.tsx",
+  ];
   const joined = emitters.map((f) => read(join(repoRoot, f))).join("\n");
   for (const s of STAGES) {
     assert.ok(
@@ -111,7 +118,8 @@ test("🚫 [③-B] 결제 시트가 계정을 만들지 않는다 — 계정은 
 });
 
 test("payment_started가 Toss 분기 밖에 있다 (mock 프로덕션에서도 계측된다)", () => {
-  const src = read(join(repoRoot, "src/pages/PreviewStory.tsx"));
+  // [2026-08-30 Task 8] 결제 순서가 `CheckoutSheet.tsx` 한 곳에 있으므로 이 순서 검사도 거기서 한다.
+  const src = read(join(repoRoot, "src/components/CheckoutSheet.tsx"));
   const startedAt = src.indexOf('trackFunnel("payment_started")');
   const tossBranchAt = src.indexOf("VITE_TOSS_CLIENT_KEY");
   assert.ok(startedAt > 0 && tossBranchAt > 0, "앵커를 찾지 못했다");

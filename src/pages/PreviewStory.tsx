@@ -3,8 +3,8 @@ import { BrandFace } from "@/components/ui/BrandFace";
 import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
-import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName, checkoutAccountAddress, CHECKOUT_ACCOUNT_NOTICE_TAIL, SERVICE_DELIVERY_PERIOD_LABEL, SERVICE_DELIVERY_PERIOD_DETAIL } from "@/lib/checkoutProduct";
-import { CheckoutValueStack } from "@/components/CheckoutValueStack";
+import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
+import { CheckoutSheet } from "@/components/CheckoutSheet";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
@@ -45,13 +45,7 @@ import { loadTheaterPieces, saveTheaterPieces } from "@/lib/theaterPieceStore";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import { DEFAULT_PERSONA, type Persona } from "@/lib/voicePersonas";
-import { confirmPayment, createPaymentOrder, isAlreadyPaidOrder, completeStory as dbCompleteStory, mergePagesToDb } from "@/lib/storyPersistence";
-import {
-  requestPayment,
-  openTossPaymentWindow,
-  usesPaymentWidget,
-  validateTermsConsent,
-} from "@/lib/payments";
+import { completeStory as dbCompleteStory, mergePagesToDb } from "@/lib/storyPersistence";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import {
@@ -72,9 +66,6 @@ import { cameFromLibrary } from "@/lib/previewEntry";
 import { trackFunnel } from "@/lib/funnelClient";
 import { trackLatency, perfNow } from "@/lib/perfTrack";
 import { resolvePayGate } from "@/lib/payStepGate";
-import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
-import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
-import { ParentalGate } from "@/components/ParentalGate";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { preloadDecoded } from "@/lib/imageSwap";
@@ -2050,8 +2041,9 @@ const PreviewStory = () => {
   // Model C (Phase 3A): 인라인 mock 결제. /checkout으로 navigate 안 함 → PreviewStory 마운트 유지 →
   // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
   // loading을 함께 받는다 — 이걸 안 보면 세션 해석 전 창에 결제 시트가 잘못된 단계로 열린다(P0-5).
-  // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어) — 게이트 판정은 아래 셋으로 한다.
-  const { user, isLoggedIn, loading: authLoading } = useAuth();
+  // [Task 8 추출] `user`는 더 이상 여기서 안 읽는다 — 계정 주소 고지(ADR-0031 오타 방어)는
+  // `CheckoutSheet`가 같은 `useAuth`로 직접 읽는다(같은 컨텍스트라 값도 같다).
+  const { isLoggedIn, loading: authLoading } = useAuth();
   /** 세션 확정 전에 눌린 결제 CTA를 기억해 두는 자리 — 확정되면 아래 effect가 대신 연다. */
   const payModalPendingRef = useRef(false);
   const [showPayModal, setShowPayModal] = useState(devPopupKey?.startsWith("pay") ?? false);
@@ -2060,24 +2052,6 @@ const PreviewStory = () => {
   // 세션이 생기지 않는다(근거 = `payStepGate.ts` 헤더). 결제 시트에 오는 사람은 항상 로그인
   // 상태이고, 아니면 `resolvePayGate`가 `login`으로 돌려보낸다.
   // 🚫 `payStep` 상태를 되살리지 마라 — 갈래가 하나면 상태가 아니라 착각의 원천이다.
-  /**
-   * [감사 P0-3] 어른 확인(parental gate) 통과 여부 — 결제 시트 앞의 아동 오결제 방지.
-   * 로그인-재방문 유저는 CTA→"결제하기" 원탭이라(동의 이력 있으면 체크박스도 생략)
-   * 아이 혼자 결제가 가능했다. 계정 생성 경로는 4필드 타이핑이 어른 확인을 겸하므로
-   * handleAccountSubmit 성공 시 통과 처리. dev 키 "pay-checkout"은 결제 시트 자체를
-   * 검수하는 키라 통과 상태로 시작한다(게이트 화면 검수는 "pay-gate").
-   */
-  const [adultVerified, setAdultVerified] = useState(devPopupKey === "pay-checkout");
-  /**
-   * 결제위젯 모드인가 — 주입된 클라이언트 키가 결정한다(`payments.ts` 상단 주석).
-   * 빌드 타임 상수라 렌더마다 값이 흔들리지 않는다.
-   */
-  const paymentWidgetMode = usesPaymentWidget();
-  // [③-B 2026-08-14] 옛 주석은 dev 검수 키 `pay-claim`을 가리켰다 — 그 키와 화면 모두 제거됐다.
-  // 문장을 판정할 수 없다 — DEV_POPUP_SAMPLE 관례대로 실값 길이대의 샘플을 넣는다.
-  const [agreedTerms, setAgreedTerms] = useState(false);
-  const [payEmailError, setPayEmailError] = useState("");
-  const [isPaying, setIsPaying] = useState(false);
   /** "이미 가입된 이메일" 감지 후 그 자리에서 비밀번호를 받는 인라인 승계 모드 (P0-1).
       내보내지 않는 것이 핵심 — 나가면 20분 만든 이야기가 남의 것이 되어 결제가 404로 끝난다. */
   /** [감사 P0-1] 결제 해금 축하 오버레이 — 결제 confirm 직후 1회. */
@@ -2086,12 +2060,6 @@ const PreviewStory = () => {
   useEffect(() => () => {
     if (unlockCelebrationTimerRef.current !== null) window.clearTimeout(unlockCelebrationTimerRef.current);
   }, []);
-  /**
-   * 이 결제에서 약관 동의를 받아야 하는가.
-   * 기본 true(fail-closed) — 조회가 끝나기 전이나 실패했을 때 동의를 건너뛰면
-   * 동의 없는 결제가 생긴다. 반대 비용은 이미 동의한 유저의 체크 한 번뿐이다.
-   */
-  const [requiresConsent, setRequiresConsent] = useState(true);
 
   /** 구매 CTA 진입점 — 로그인 상태면 결제 시트, 아니면 로그인으로 보낸다. */
   const openPayModal = () => {
@@ -2111,18 +2079,9 @@ const PreviewStory = () => {
       navigate(`/login?returnTo=${encodeURIComponent(back)}`);
       return;
     }
-    setPayEmailError("");
-    // 시트를 열 때마다 어른 확인을 다시 받는다 — 세션에 남기면 아이가 나중에 혼자
-    // 다시 열었을 때 게이트가 사라진다(억지력 목적상 열림 단위가 맞다).
-    setAdultVerified(false);
     setShowPayModal(true);
     // 가입 벽 손실의 분모 — 여기까지 온 사람 중 몇 명이 결제로 가는지가 재설계의 유일한 근거다.
     trackFunnel("paywall_shown");
-
-    // 이력을 조회해 이미 동의했으면 체크박스를 생략한다(재동의 강요 = 전환율 손실).
-    // [③-B] 옛 코드엔 "익명은 항상 신규 동의 대상" 갈래가 앞에 있었다 — 익명이 사라져 제거.
-    setRequiresConsent(true); // 조회 완료 전까지 fail-closed
-    void hasAgreedToCurrentTerms().then((agreed) => setRequiresConsent(!agreed));
   };
 
   // [P0-5] 세션 확정 전에 눌린 CTA를 여기서 이어받는다. 사용자에게는 "눌렀더니 조금 뒤 열렸다"로
@@ -2257,145 +2216,38 @@ const PreviewStory = () => {
     generateAllImages(storyPagesRef.current);
   };
 
-  // 결제(2단계 / 로그인 유저는 유일 단계) — 게이트웨이는 payments.requestPayment 단일 진입점 경유.
   /**
-   * [P0-1] 인라인 승계 — "이미 가입된 이메일"에서 나가지 않고 결제까지 잇는다.
-   * 순서·인가 근거는 `src/lib/claimStory.ts` 주석 참조(익명 세션이 살아 있을 때 티켓 발급).
+   * [Task 8 · 결제 시트 추출 2026-08-30] 종전 `handlePayment`의 본문(어른 확인 → 동의 게이트 →
+   * 중복 제출 가드 → 주문 발급 → 토스/mock → confirm)은 **한 줄도 바뀌지 않고**
+   * `CheckoutSheet.tsx`로 옮겨갔다. 여기 남은 둘은 "이 화면에서만 다른 후속"이다.
+   * 🚫 결제 순서를 여기로 되가져오지 말 것 — 그 순간 챗 페이월과 경로가 갈린다.
    */
-  const handlePayment = async () => {
-    setPayEmailError("");
 
-    // [감사 P0-3] 이중 방어 — 게이트 화면이 렌더 분기로 결제 버튼을 가리지만,
-    // 상태 꼬임·미래 리팩터로 버튼이 노출돼도 requestPayment까지는 못 간다.
-    if (!adultVerified) {
-      setPayEmailError("부모님 확인이 필요해요.");
-      return;
-    }
-
-    // 🔴 동의 게이트 — 로그인 유저는 계정 만들기 단계를 건너뛰므로 이 경로가 **유일한** 관문이다.
-    // 과거엔 이 검사가 없어 로그인 유저가 동의 없이 결제했다(설계 §1-5 결함 3).
-    const consent = validateTermsConsent({ agreedTerms, requiresConsent });
-    if (!consent.ok) {
-      setPayEmailError(consent.error ?? "약관에 동의해주세요");
-      return;
-    }
-
-    // ⚠️ 중복 제출 가드는 **첫 await보다 앞**에 둔다. 아래 동의 기록이 네트워크 왕복이라,
-    // 이 줄이 그 뒤로 가면 왕복하는 동안 결제 버튼이 살아 있어 더블클릭에 이중 결제가 난다
-    // (mock 단계에선 무해하지만 Toss 실결제가 붙는 순간 실제 이중 과금이 된다).
-    setIsPaying(true);
-    // 결제창까지 **도달한** 수. mock/Toss 공통 지점에 둔다 — Toss 분기 안에 두면
-    // 키 미주입인 현 프로덕션에서 영원히 0이라 라이브 전 계측이 통째로 죽는다.
-    trackFunnel("payment_started");
-
-    // 계정은 이미 존재하므로(로그인 상태) 유령 기록 위험이 없다 — 동의한 그 시점에 남긴다.
-    // 결제 성공 여부와 무관하다: 동의는 결제의 결과가 아니라 결제의 전제다.
-    if (requiresConsent) {
-      const rec = await recordTermsAgreement();
-      if (!rec.ok) console.error("[legal] 동의 이력 기록 실패(결제는 계속):", rec.error);
-      else setRequiresConsent(false);
-    }
-
-    // ── Toss 실결제(키 주입 시) — 서버 주문 발급 → 결제창 리다이렉트 ──
-    // 승인은 /payment/success 착지가 confirm-payment로 마친다(이 함수는 여기서 끝).
-    // 키 미주입(현 프로덕션)이면 이 블록은 통째로 건너뛰어 아래 mock 경로 그대로다.
-
-    const tossClientKey = import.meta.env?.VITE_TOSS_CLIENT_KEY as string | undefined;
-    if (tossClientKey) {
-      const order = await createPaymentOrder(sessionStorage.getItem("dbStoryId") ?? undefined);
-      if (!order.ok) {
-        // 🔴 이미 산 책이면 **결제창을 열지 않고 그 책으로 보낸다**(서버 409 already_paid).
-        // 이 경로가 실제로 도달하는 이유: 결제 후 빈 책 착지(R4)·오래 켜둔 탭·다른 기기에서
-        // 화면이 "미결제"로 보이면 결제 버튼이 다시 뜬다. 고객이 "책이 안 보여서 다시 결제"하는
-        // 것이 가장 흔한 이중과금 시나리오다 — 라이브 키에선 실제 이중 청구가 된다.
-        if (isAlreadyPaidOrder(order)) {
-          if (order.paidStoryId) sessionStorage.setItem("dbStoryId", order.paidStoryId);
-          sessionStorage.setItem("hasPaid", "true");
-          setHasPaidDigital(true); // 이 화면의 잠금도 즉시 풀어 "산 책인데 잠겨 있음"을 없앤다
-          setIsPaying(false);
-          toast({
-            title: "이미 구매하신 책이에요",
-            description: "결제는 다시 하지 않으셔도 돼요. 책을 열어 드릴게요.",
-          });
-          navigate(order.paidStoryId ? `/preview/${order.paidStoryId}` : "/my-library", {
-            replace: true,
-          });
-          return;
-        }
-        setPayEmailError("주문을 만들지 못했어요. 잠시 후 다시 시도해주세요.");
-        setIsPaying(false);
-        return;
-      }
-      // 리다이렉트 착지(/payment/success·fail)가 이 값으로 이야기를 복원한다 —
-      // 서버가 해석한 row id라 legacy(no-dbStoryId) 세션에서도 안전하다.
-      sessionStorage.setItem("dbStoryId", order.storyId);
-      // 🔴 떠나기 전에 책을 DB에 넣는다 — 이게 없으면 복귀 시 빈 책이다(위 함수 주석 참조).
-      // await로 기다린다: 결제창이 뜨면 이 탭은 언로드되어 fire-and-forget은 유실될 수 있다.
-      await backupPagesBeforeCheckout(order.storyId);
-      // 위젯이면 토스가 결제수단 팝업을 띄우고, 아니면(_ck_ 키) 종전 결제창으로 간다.
-      // 어느 쪽이든 청구액의 진실은 서버 원장이고, confirm-payment가 승인 응답과 대조한다.
-      const pay = paymentWidgetMode
-        ? await openTossPaymentWindow({
-            amount: order.amount, // 서버 원장 금액 — 표시가와 어긋나면 pricingSync 가드가 CI에서 잡는다
-            orderId: order.orderId,
-            orderName: checkoutOrderName(storyTitle),
-          })
-        : await requestPayment({
-            storyId: order.storyId,
-            amount: order.amount,
-            orderName: checkoutOrderName(storyTitle),
-            order: { orderId: order.orderId, amount: order.amount },
-          });
-      if (pay.redirected) {
-        // 🔴 위젯 결제창은 **떠 있기만 하고 페이지는 그대로**다. 결제를 누르면 그때 언로드된다.
-        //    구매자가 창을 그냥 닫으면 알 방법이 없으므로(닫힘 이벤트 없음) 버튼을 되살린다 —
-        //    안 그러면 "결제 처리 중..."에 갇혀 다시 결제할 수 없다.
-        //    결제창 경로(_ck_)는 즉시 리다이렉트라 이 줄이 실행돼도 화면이 곧 사라진다.
-        if (paymentWidgetMode) setIsPaying(false);
-        return;
-      }
-      setPayEmailError(pay.error || "결제창을 열지 못했어요. 잠시 후 다시 시도해주세요.");
-      setIsPaying(false);
-      return;
-    }
-
-    const paidStoryIdForPayment = sessionStorage.getItem("dbStoryId");
-    const pay = await requestPayment({
-      storyId: paidStoryIdForPayment,
-      amount: DIGITAL_STORY_PRODUCT.price,
-      // [F8] 주문명 개인화는 제목까지만 — 아이 이름은 제3자(토스) 결제 기록에
-      // 전파되므로 넣지 않는다(checkoutOrderName 주석 참조). 화면 표기와 의도적으로 다르다.
-      orderName: checkoutOrderName(storyTitle),
+  /**
+   * 서버 409 already_paid — 결제창은 열리지 않았고 세션 상태(dbStoryId·hasPaid)는 시트가
+   * 이미 세웠다. 이 화면의 몫은 잠금을 풀고 산 책으로 보내는 것이다.
+   * 🔴 이 경로가 실제로 도달하는 이유: 결제 후 빈 책 착지(R4)·오래 켜둔 탭·다른 기기에서
+   *    화면이 "미결제"로 보이면 결제 버튼이 다시 뜬다. "책이 안 보여서 다시 결제"가 가장 흔한
+   *    이중과금 시나리오다 — 라이브 키에선 실제 이중 청구가 된다.
+   */
+  const handleAlreadyPaidOrder = (paidStoryId: string | null) => {
+    setHasPaidDigital(true); // 이 화면의 잠금도 즉시 풀어 "산 책인데 잠겨 있음"을 없앤다
+    toast({
+      title: "이미 구매하신 책이에요",
+      description: "결제는 다시 하지 않으셔도 돼요. 책을 열어 드릴게요.",
     });
-    if (!pay.ok) {
-      setPayEmailError(pay.error || "결제에 실패했어요. 잠시 후 다시 시도해주세요.");
-      setIsPaying(false);
-      return;
-    }
+    navigate(paidStoryId ? `/preview/${paidStoryId}` : "/my-library", {
+      replace: true,
+    });
+  };
 
-    // 결제 표시(payment_status=paid) — 서버측 confirm-payment(service role)가 유일 경로.
-    // dbStoryId 있으면 그 row, 없으면 서버가 유저의 in-progress row를 해석해 마킹한다.
-    // ⚠️ 서버 confirm이 성공하기 전엔 클라를 "결제됨"으로 올리지 않는다 — 먼저 올리면 confirm 실패 시
-    // 유저는 "결제 완료"를 보는데 유료 이미지가 전부 서버 게이트 402로 막히는 침묵 고장이 된다.
-    // (TODO Toss: 실결제 붙이면 requestPayment 성공 = 과금 완료라 여기 실패는 환불/재승인 플로우 필요.)
-    let confirmed = await confirmPayment(paidStoryIdForPayment ?? undefined);
-    if (!confirmed.ok) confirmed = await confirmPayment(paidStoryIdForPayment ?? undefined); // 일시 오류 재시도 1회
-    if (!confirmed.ok) {
-      setPayEmailError("결제 확인에 실패했어요. 잠시 후 '결제하기'를 다시 눌러주세요.");
-      setIsPaying(false);
-      return; // 모달 유지 — hasPaid 미설정으로 서버·클라 상태 일관(양쪽 다 미결제)
-    }
-    // 레거시(no-dbStoryId) 결제: 서버가 마킹한 row id를 회수해 저장 — 이게 없으면 이후
-    // 유료 페이지 이미지 요청(storyId 필수)이 서버 게이트 402에 막혀 결제하고도 그림을 못 받는다.
-    if (!paidStoryIdForPayment && confirmed.storyId) {
-      sessionStorage.setItem("dbStoryId", confirmed.storyId);
-    }
-    sessionStorage.setItem("hasPaid", "true");
-
-    // [감사 P0-2③] 해금은 즉시, 복구는 백그라운드 — confirm 성공 시점에 모달을 닫는다.
-    // 과거엔 텍스트 복구·완성 영속을 이 자리에서 await해 "결제 처리 중..."이 최악 수 분 고정됐다.
+  /**
+   * mock 경로(토스 키 미주입) 결제 완료 후속.
+   * [감사 P0-2③] 해금은 즉시, 복구는 백그라운드 — confirm 성공 시점에 모달을 닫는다.
+   * 과거엔 텍스트 복구·완성 영속을 이 자리에서 await해 "결제 처리 중..."이 최악 수 분 고정됐다.
+   */
+  const handleCheckoutPaid = () => {
     setHasPaidDigital(true);
-    setIsPaying(false);
     setShowPayModal(false);
     // [감사 P0-1] 해금의 환희 — 여정 최대 전환점(부모가 돈을 내고 아이의 책이 전부 열리는
     // 순간)의 피드백이 toast 한 줄이라, 챗 중간의 장면 완성(컨페티 더블 버스트)보다 감정
@@ -4205,154 +4057,26 @@ const PreviewStory = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Inline Payment Dialog (Model C) — 익명: 계정(step 1)→결제(step 2), 로그인: 결제만. 결제는 mock, Toss는 Phase 3D */}
-      <Dialog
+      {/* Inline Payment Dialog (Model C) — 시트 본체는 `CheckoutSheet`가 **단일 구현**이다.
+          🔴 여기에 결제 시트를 다시 인라인하지 말 것. 챗 페이월(`StoryStudio`)이 같은 컴포넌트를
+             쓰므로, 되돌리는 순간 주문 발급·이중과금 방어·심사 문구가 두 벌이 된다
+             (근거는 `CheckoutSheet.tsx` 상단 주석). 이 화면에서만 다른 것은 아래 콜백 3개뿐이다. */}
+      <CheckoutSheet
         open={showPayModal}
-        onOpenChange={(o) => { if (!isPaying) setShowPayModal(o); }}
-      >
-        <DialogContent
-          /* 🔴 결제위젯이 붙으면 시트가 결제수단 목록만큼 길어져 390×844에서 버튼이 화면 밖으로
-             나간다(중심 배치라 넘친 만큼이 위아래로 잘린다). dvh를 쓰는 이유: 모바일 주소창이
-             접혔다 펴질 때 vh는 갱신되지 않아 잘린 채로 굳는다. */
-          className="max-h-[85dvh] overflow-y-auto sm:max-w-[360px]"
-          onOpenAutoFocus={(e) => e.preventDefault()}
-        >
-          {!adultVerified ? (
-            /* ── STEP 1.5 · 어른 확인 (로그인 fast-path 전용 — 감사 P0-3) ──
-                계정 생성 경로는 4필드 타이핑이 어른 확인을 겸하므로 이 화면을 안 거친다. */
-            <>
-              <DialogHeader>
-                <DialogTitle>전체 동화책 받기</DialogTitle>
-                {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
-                    체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
-                    (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
-                <DialogDescription className="sr-only">
-                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.
-                </DialogDescription>
-              </DialogHeader>
-              <ParentalGate onVerified={() => setAdultVerified(true)} />
-              <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowPayModal(false)}
-                  className="w-full h-11 text-muted-foreground"
-                >
-                  취소
-                </Button>
-              </DialogFooter>
-            </>
-          ) : (
-            /* ── STEP 2 · 결제 시트 (로그인 유저는 이 단계만 — 이메일 재입력 없음) ── */
-            <>
-              <DialogHeader>
-                <DialogTitle>전체 동화책 받기</DialogTitle>
-                {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
-                    체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
-                    (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
-                <DialogDescription className="sr-only">
-                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.
-                </DialogDescription>
-              </DialogHeader>
-              {/* grid-cols-[minmax(0,1fr)] — DialogContent와 같은 이유(그 주석 참조). 중첩 grid라
-                  바깥만 고쳐도 이 트랙이 다시 min-content로 벌어져 카드가 우측으로 넘친다. */}
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-2 py-3">
-                {/* [정렬] 이전에는 좌(이름+설명) ↔ 우(가격) 좌우 배치라, 390px에서 설명이 2줄로
-                    감기면 가격이 두 줄 사이에 어정쩡하게 걸렸다. 가격을 제품명과 같은 baseline에
-                    두고 설명은 아래 전폭으로 내린다 — 감기든 말든 가격 정렬이 흔들리지 않는다. */}
-                <div className="rounded-xl border border-border/60 bg-card px-4 py-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    {/* [F8] 일반 상품명 대신 아이의 작품명 — "《제목》 — {이름} 작가의 동화책".
-                        truncate 유지: 제목이 길어도 가격 정렬이 안 흔들린다.
-                        ⚠️ min-w-0 필수 — flex item의 기본 min-width:auto는 min-content(=nowrap
-                        통짜 제목 폭)라, 없으면 truncate가 **한 번도 작동하지 않고** 카드를 밀어낸다. */}
-                    <p className="min-w-0 font-medium text-foreground text-sm truncate">
-                      {checkoutDisplayName(storyTitle, authorName)}
-                    </p>
-                    <p className="font-bold text-foreground whitespace-nowrap">
-                      ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()}
-                    </p>
-                  </div>
-                  {/* [F8] 한 줄 설명 → 수량화 가치 스택. 문구 단일 소스 = checkoutProduct */}
-                  <div className="mt-2">
-                    <CheckoutValueStack />
-                  </div>
-                  {/* 🔴 서비스 제공기간 — 토스 가맹 심사 요건("구매자가 인지할 수 있도록 상품
-                      페이지 내에 명확히 기재"). 랜딩 '판매 상품 안내'와 **같은 상수**를 쓴다.
-                      여기가 실제 구매 화면이라, 랜딩에만 있으면 결제 직전엔 다시 안 보인다. */}
-                  <p className="mt-2 border-t border-border/50 pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
-                    <span className="font-medium text-foreground/80">서비스 제공기간</span>{" "}
-                    {SERVICE_DELIVERY_PERIOD_LABEL} — {SERVICE_DELIVERY_PERIOD_DETAIL}
-                  </p>
-                </div>
-
-                {/* 🔴 결제수단은 이 시트에 **그리지 않는다** — '결제하기'를 누르면 토스가
-                    결제창 팝업으로 띄운다(`openTossPaymentWindow`). 근거는 그 함수 주석.
-                    한때 주문서형 위젯으로 여기에 결제수단 6종 + 카드사 목록 + 토스 약관을
-                    인라인으로 그렸는데, 모달 스크롤이 1,165px이 되어 편집장이 반려했다.
-                    되돌리려거든 그 무게부터 감당할 것. */}
-
-                {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다. */}
-                <RefundNotice />
-
-                {/* [ADR-0031 §이메일 검증] 오타 방어의 실물 — 근거는 checkoutProduct의 주석.
-                    결제 버튼 바로 위여야 한다: 상품 카드 옆에 두면 "무엇을 사는가"에 섞여 읽히고,
-                    주소는 **결제를 누르기 직전**에 봐야 자각으로 이어진다. */}
-                {checkoutAccountAddress(user?.email) && (
-                  <p className="text-xs leading-relaxed text-muted-foreground break-keep">
-                    이 책은{" "}
-                    <span className="font-semibold text-foreground break-all">
-                      {checkoutAccountAddress(user?.email)}
-                    </span>{" "}
-                    {CHECKOUT_ACCOUNT_NOTICE_TAIL}
-                  </p>
-                )}
-
-                {/* 로그인 유저는 계정 만들기 단계를 건너뛰므로 동의 체크박스가 여기에 있어야 한다.
-                    이미 현재 버전에 동의한 유저에게는 표시하지 않는다(재동의 강요 방지). */}
-                {requiresConsent && (
-                  <TermsAgreementCheckbox
-                    checked={agreedTerms}
-                    onChange={(checked) => { setAgreedTerms(checked); if (payEmailError) setPayEmailError(""); }}
-                  />
-                )}
-
-                {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
-              </div>
-              <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
-                <Button
-                  variant="hero"
-                  size="lg"
-                  onClick={handlePayment}
-                  disabled={isPaying}
-                  className="w-full font-sans font-bold"
-                >
-                  {/* [감사 P2] 진행 표시가 텍스트 교체뿐이라 "멈춘 화면"으로 읽혔다. 지금은 mock이라
-                      짧지만 Toss 실결제가 붙으면 수 초 정적이 된다 — 돈을 낸 직후라 가장 비싼 정적이다.
-                      스피너는 기능성 모션이라 reduced-motion에서도 유지된다(index.css 정책). */}
-                  {isPaying ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
-                      결제 처리 중...
-                    </>
-                  ) : (
-                    `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하기`
-                  )}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowPayModal(false)}
-                  disabled={isPaying}
-                  className="w-full h-11 text-muted-foreground"
-                >
-                  취소
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+        /* 결제 진행 중 닫기 차단(`isPaying`)은 시트가 스스로 한다 — 종전 인라인 가드와 동일. */
+        onOpenChange={setShowPayModal}
+        /* 🔴 렌더 시점이 아니라 **누를 때** 읽는다 — 종전 인라인 코드와 같은 시점이다.
+           렌더 값으로 굳히면 그 사이 채워진 dbStoryId를 놓쳐 주문이 다른 책에 붙는다. */
+        resolveStoryId={() => sessionStorage.getItem("dbStoryId")}
+        storyTitle={storyTitle}
+        authorName={authorName}
+        /* dev 검수 키 "pay-checkout"은 결제 시트 **자체**를 보는 키라 어른확인을 통과한 채 연다
+           (게이트 화면 검수는 "pay-gate"). 종전 `adultVerified` 초기값과 같은 식이다. */
+        adultVerifiedInitially={devPopupKey === "pay-checkout"}
+        onBeforeCheckoutRedirect={backupPagesBeforeCheckout}
+        onAlreadyPaid={handleAlreadyPaidOrder}
+        onPaid={handleCheckoutPaid}
+      />
     </div>
   );
 };

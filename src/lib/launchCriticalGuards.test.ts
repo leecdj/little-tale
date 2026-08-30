@@ -168,7 +168,11 @@ test("[위험3-b] llm-chat·llm-book 호출부가 publishable 키를 Authorizati
 test("[위험4] 동의 기록(recordTermsAgreement)이 가입·결제·리다이렉트 복귀 3경로에 모두 배선돼 있다", () => {
   const callers: Array<[string, string]> = [
     ["이메일 가입", at("pages", "Login.tsx")],
-    ["결제 화면", at("pages", "PreviewStory.tsx")],
+    // [2026-08-30 Task 8] 결제 시트가 `PreviewStory` 인라인에서 `components/CheckoutSheet.tsx`로 옮겨졌다(2026-08-30 Task 8 — 챗 페이월이 같은 시트를 써야 해서. 근거는 그 파일 상단 주석).
+    // 경로를 옮겨 적는 이유: 이 가드가 지키는 것은 "결제 경로에 동의 기록이 있다"이지
+    // "PreviewStory에 있다"가 아니다. 시트가 한 벌이 되면서 **두 화면(미리보기·챗 페이월)의
+    // 결제가 이 한 파일을 통과**하므로, 여기만 지키면 두 경로가 함께 지켜진다.
+    ["결제 시트", at("components", "CheckoutSheet.tsx")],
     ["소셜 리다이렉트 복귀", at("hooks", "usePendingTermsConsent.ts")],
   ];
   for (const [name, src] of callers) {

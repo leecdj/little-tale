@@ -106,7 +106,9 @@ test("[ADR-0028] 익명 세션에는 동의를 기록하지 않는다 — 유령
 });
 
 test("[ADR-0028] 결제 화면의 동의 체크박스는 남아 있다 — 기존 소셜 가입자를 계속 잡는다", () => {
-  const preview = codeOnly("pages/PreviewStory.tsx");
-  assert.match(preview, /requiresConsent/, "결제 화면의 동의 조건이 사라졌다");
-  assert.match(preview, /recordTermsAgreement\(\)/, "결제 경로의 동의 기록이 사라졌다");
+  // [2026-08-30 Task 8] 결제 시트가 `PreviewStory` 인라인에서 `components/CheckoutSheet.tsx`로 옮겨졌다(2026-08-30 Task 8 — 챗 페이월이 같은 시트를 써야 해서. 근거는 그 파일 상단 주석).
+  // 동의 조건·기록은 시트와 함께 옮겨갔다 — 지키려는 계약은 그대로다.
+  const sheet = codeOnly("components/CheckoutSheet.tsx");
+  assert.match(sheet, /requiresConsent/, "결제 화면의 동의 조건이 사라졌다");
+  assert.match(sheet, /recordTermsAgreement\(\)/, "결제 경로의 동의 기록이 사라졌다");
 });
