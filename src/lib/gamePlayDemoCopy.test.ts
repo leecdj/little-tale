@@ -63,7 +63,7 @@ const BACKGROUND_CLAIM = /배경.{0,6}(고르|골라|고를|골랐|정하|정해
  *    다른 위반 형태로 바꿔도 예외가 따라가서 가드가 조용히 무력해진다.
  */
 const GAME_PICK_CLAIM = /(\d+\s*종|\d+\s*가지|게임).{0,12}(아이|네)\s*선택|(아이|네)\s*(선택|고른 것|고름)에?\s*(따라|맞춰).{0,8}게임/;
-const EDITOR_APPROVED_GUARANTEE = "딱 한번, 24종 게임이 아이 선택에 따라 나와요";
+const EDITOR_APPROVED_GUARANTEE = "딱 한번, 24종 게임이 아이 선택에 따라 나와요.";
 
 
 test("금칙 ① 아이가 배경을 고른다는 서술 — seed는 랜덤이다(qaSeed.ts:3)", () => {
