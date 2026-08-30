@@ -23,7 +23,8 @@
     "border-scale": "node scripts/check_border_scale.mjs",
     "en-level": "node scripts/check_en_word_level.ts",
     "theme-pipeline": "node scripts/check_theme_pipeline.ts --strict",
-    "capture:game": "node scripts/capture_game.mjs"
+    "capture:game": "node scripts/capture_game.mjs",
+    "recompress-audit": "npx tsx scripts/check_recompression.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
