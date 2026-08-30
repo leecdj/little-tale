@@ -318,16 +318,40 @@ const HomePage = () => {
                   «요소 상자» 안에만 칠하는데 상자가 40px, 글리프 실제 높이는 55px이라
                   위아래 각 ~1.1px이 안 칠해졌다(ㅇ·ㄷ의 둥근 부분이 평평하게 깎여 보인다).
                   1.25 = 글리프 높이(ascent 44 + descent 11 = 55px)를 정확히 담는 최소값이다.
-                  🔴 크기를 바꾸면 이 비율을 **같이** 옮긴다. 행간만 따로 달면 또 무시된다. */}
-              <h1 className="font-sans text-3xl/[1.25] sm:text-4xl/[1.25] lg:text-[2.75rem]/[1.25] font-bold tracking-tight text-foreground text-center sm:text-left">
+                  🔴 크기를 바꾸면 이 비율을 **같이** 옮긴다. 행간만 따로 달면 또 무시된다.
+
+                  [2026-08-30] **한 단씩 키웠다** (편집장 지시). 30 → 36(모바일) · 44 → 48(데스크탑).
+                  `sm:text-4xl`은 지웠다 — 새 base가 같은 36이라 중복이었다. 임의값
+                  `lg:text-[2.75rem]`도 표준 토큰 `text-5xl`로 갚았다.
+
+                  ⚠️ **«2줄 유지»가 이 크기의 상한을 정한다.** 두 줄 다 한 행에 들어가야 한다.
+                  실측 줄바꿈 한계(줄2 「동화를 만드는 아이로.」가 더 길다):
+                    · 데스크탑 **1024가 최악**(lg 시작점이자 가장 좁은 열 = 438px). 좌측 열은
+                      max-w-6xl에 잠겨 1280·1440에서 499px로 넓어지므로 1024만 통과하면 된다.
+                      48px → 425px(여유 13) · **50px에서 깨진다.** 즉 48이 마지막 칸이다.
+                    · 모바일 390 = 358px 가용 · 36px → 319px(여유 39) · 40px에서 깨진다.
+                      360(갤럭시)에서도 여유 9px로 버틴다.
+                  🔴 **알려진 한계 — 320px 폭에서는 36px이 3줄이 된다**(가용 288 < 319).
+                     헌장 기준 뷰포트가 390/1280이고(`docs/charter/BASELINE.md`) 320은 그 밖이라
+                     받아들인 값이다. 되살리려면 `min-[360px]:` 분기를 쓰되, 그러면 320은 30px로 남는다.
+                  즉 위아래 양쪽이 다 막혀 있다 — **더 키우려면 문구를 줄이거나 열을 넓혀야 한다.**
+
+                  [2026-08-30 편집장 판정 D] «좀더 볼드» — `font-extrabold`로는 안 된다.
+                  Gowun Dodum은 굵기축이 없어 `font-bold`가 이미 합성이고 합성은 700에서 멈춘다
+                  (800·900의 렌더 폭이 700과 같다, 실측). 그래서 굵기 속성이 아니라 **윤곽 한 겹**으로
+                  간다 — `.ww-hero-weight`(줄1) · `.ww-hero-weight-grad`(줄2). 두 줄에 클래스가
+                  갈리는 이유와 대비 근거는 `src/index.css`의 그 규칙 주석에 있다.
+                  🔴 줄2에 `.ww-hero-weight`(currentColor)를 쓰면 **아무 일도 안 일어난다** —
+                     `text-transparent`라 그림자까지 투명해진다. 두 클래스를 바꿔 달지 말 것. */}
+              <h1 className="font-sans text-4xl/[1.25] lg:text-5xl/[1.25] font-bold tracking-tight text-foreground text-center sm:text-left">
                 <span
-                  className="inline-block animate-fade-in motion-reduce:animate-none"
+                  className="ww-hero-weight inline-block animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
                 >
                   동화를 읽는 아이에서,
                 </span>
                 <span
-                  className="block animate-fade-in motion-reduce:animate-none bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent"
+                  className="ww-hero-weight-grad block animate-fade-in motion-reduce:animate-none bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent"
                   style={{ animationDelay: '150ms', animationFillMode: 'backwards' }}
                 >
                   동화를 만드는 아이로.
@@ -864,10 +888,12 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-12 sm:py-[88px] bg-mint/20">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-6 sm:mb-8">
-            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground mb-2">
+            {/* [2026-08-30] 부제(「그냥 "AI가 만들어 주는 동화"가 아니에요.」)를 걷어냈다 — 편집장
+                지시, 두 뷰포트 모두. h2의 `mb-2`도 같이 뗀다: 그 부제와의 간격이었으므로 남기면
+                빈 여백이 된다(같은 파일 「이런 동화책이 완성돼요.」에서 이미 밟은 자리다). */}
+            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
               왜 Little Tale인가요?
             </h2>
-            <p className="text-base sm:text-lg text-muted-foreground">그냥 "AI가 만들어 주는 동화"가 아니에요.</p>
           </div>
 
           {/* [2026-07-31 개편] 박스 카드 → **무박스**. 카드 배경·테두리·그림자·상단 코랄 바·

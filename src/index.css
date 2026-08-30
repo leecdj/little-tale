@@ -458,6 +458,37 @@
       0 0 16px hsl(var(--paper)),
       0 2px 10px hsl(var(--foreground) / 0.2);
   }
+
+  /* [2026-08-30 편집장 판정 D] 히어로 h1 «좀더 볼드» — 굵기 속성으로는 불가능해서 획을 부풀린다.
+     한글 서체 Gowun Dodum에는 굵기축이 없다(400 한 벌, DESIGN.md §서체). 지금 걸린 `font-bold`도
+     이미 브라우저 합성이고 **합성은 700에서 멈춘다** — 800·900을 걸면 폭이 386.98px로 700과
+     완전히 같다(48px 실측). 그래서 더 굵게 보이게 하는 길은 윤곽을 한 겹 얹는 것뿐이다.
+     `-webkit-text-stroke`는 한글 받침 속공간이 메워져 못 쓴다(바로 위 .ww-teaser-line이 같은
+     이유로 그림자를 쓴다).
+     🔴 **히어로 제목 전용.** 작은 글자에 퍼뜨리면 속공간이 메워진다. */
+  .ww-hero-weight {
+    text-shadow:
+      0.6px 0 0 currentColor,
+      -0.6px 0 0 currentColor,
+      0 0.6px 0 currentColor,
+      0 -0.6px 0 currentColor;
+  }
+  /* 둘째 줄은 `bg-clip-text`로 글자 속을 그라데이션이 채우고 `color`는 transparent다.
+     ⚠️ 그래서 `currentColor`를 쓰면 그림자까지 투명해져 **아무 일도 일어나지 않는다**(실측:
+     rgba(0,0,0,0)). 코랄 토큰을 직접 준다.
+     ⚠️ 이 윤곽은 가운데 peach 구간을 코랄 쪽으로 당겨 **그라데이션을 평평하게 만든다.** 알고
+     고른 값이다 — 지면 대비가 coral 2.83:1 / peach 1.96:1(둘 다 AA 큰글자 3:1 미달, 이 변경
+     이전부터)이라, 평평해지는 방향이 곧 **최악값이 1.96 → 2.83으로 올라가는** 방향이다.
+     peach로 윤곽을 주면 그라데이션은 더 살지만 대비는 반대로 나빠진다 — 그래서 안 쓴다.
+     💡 줄2의 AA 미달 자체는 이 변경이 만든 게 아니라 **기존 결함**이고, 헌장 감사기는 그라데이션
+        배경 텍스트를 대비 계산에서 제외하므로 잡지 못한다(그 도구의 «알려진 사각»). 별건. */
+  .ww-hero-weight-grad {
+    text-shadow:
+      0.6px 0 0 hsl(var(--primary)),
+      -0.6px 0 0 hsl(var(--primary)),
+      0 0.6px 0 hsl(var(--primary)),
+      0 -0.6px 0 hsl(var(--primary));
+  }
   /* 열리는 순간 — 봉투가 한 번 부풀며 금빛이 번지고 사라진다. 그림(animate-pop)이 같은
      자리에서 올라오므로 둘이 겹쳐 "편지가 그림이 됐다"로 읽힌다. 1회 재생 후 소멸. */
   @keyframes ww-parcel-open {
