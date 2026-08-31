@@ -64,8 +64,19 @@ function opaqueBounds(ctx: CanvasRenderingContext2D, w: number, h: number) {
   return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
 }
 
-function cutout(src: string, maxRemoved: number, mode: CutoutMode | "auto"): Promise<CutoutResult> {
-  const key = `${src}|${maxRemoved}|${mode}`;
+/**
+ * 처리 해상도 상한(긴 변, px).
+ *
+ * 🔴 `320`은 **게임 스프라이트** 기준값이다("스프라이트 표시 크기의 2배면 충분"). 리빌 카드는
+ *    주인공이 프레임 높이의 0.85를 차지하고(`heroPlacement`) 카드가 최대 320px이라, 3배 DPR
+ *    폰에서 실제 필요 픽셀이 ~800이다 — 320으로 깎으면 **2~3배 확대**되어 윤곽이 뭉갠다.
+ *    그래서 상한을 호출부가 정한다. 비용은 걱정만큼 크지 않다(실측 537×720 전체 처리 14ms).
+ */
+const DEFAULT_MAX_DIM = 320;
+
+function cutout(src: string, maxRemoved: number, mode: CutoutMode | "auto", maxDim: number): Promise<CutoutResult> {
+  // ⚠️ 해상도도 캐시 키에 들어가야 한다 — 안 넣으면 게임이 먼저 320으로 구운 것을 카드가 그대로 받는다.
+  const key = `${src}|${maxRemoved}|${mode}|${maxDim}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -80,8 +91,8 @@ function cutout(src: string, maxRemoved: number, mode: CutoutMode | "auto"): Pro
       // (호출부가 ok=false면 배경째 둥근 스티커 프레임으로 깔끔히 감싼다). 로스터 전 게임 공통 개선.
       const natFallback: CutoutResult = { src, aspect: img.width && img.height ? img.width / img.height : 1, ok: false };
       try {
-        // 처리 비용은 픽셀 수에 비례 — 긴 변 320px로 다운스케일(스프라이트 표시 크기의 2배면 충분)
-        const scale = Math.min(1, 320 / Math.max(img.width, img.height));
+        // 처리 비용은 픽셀 수에 비례 — 긴 변을 `maxDim`으로 다운스케일(기본값 사유는 위 상수 주석)
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
         const w = Math.max(1, Math.round(img.width * scale));
         const h = Math.max(1, Math.round(img.height * scale));
         const cv = document.createElement("canvas");
@@ -129,7 +140,7 @@ function cutout(src: string, maxRemoved: number, mode: CutoutMode | "auto"): Pro
  * 실패(CORS·미지원·전부 지워짐)하면 원본 src를 그대로 돌려준다 — 게임은 계속된다.
  */
 export function cutoutSprite(src: string, maxRemoved: number = MAX_REMOVED_RATIO): Promise<CutoutResult> {
-  return cutout(src, maxRemoved, "gradient");
+  return cutout(src, maxRemoved, "gradient", DEFAULT_MAX_DIM);
 }
 
 /**
@@ -138,6 +149,9 @@ export function cutoutSprite(src: string, maxRemoved: number = MAX_REMOVED_RATIO
  * 그라데이션 배경(데모의 카드 입력·레거시) → 기존 gradient 경로 그대로.
  * 히어로/포털은 반드시 이걸 쓴다. 실패 시 원본 폴백 동일.
  */
-export function cutoutPortraitSprite(src: string): Promise<CutoutResult> {
-  return cutout(src, MAX_REMOVED_RATIO, "auto");
+export function cutoutPortraitSprite(
+  src: string,
+  opts?: { maxDim?: number },
+): Promise<CutoutResult> {
+  return cutout(src, MAX_REMOVED_RATIO, "auto", opts?.maxDim ?? DEFAULT_MAX_DIM);
 }

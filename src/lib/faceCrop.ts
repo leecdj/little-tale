@@ -61,6 +61,10 @@ const HEADROOM_RATIO = 0.13;
  * 1이면 «정사각형에 딱 맞는» 크롭이고, 원에서는 그게 곧 «머리 위가 잘린» 크롭이다.
  */
 export const FACE_PAD_RATIO = 1.15;
+/** 정수리 띠 = 콘텐츠 높이의 이 비율. 귀·뿔·모자가 들어갈 만큼만 얕게. */
+export const CROWN_RATIO = 0.18;
+/** 정수리가 원 안쪽으로 이만큼(한 변 대비)은 더 들어와 있어야 «닿았다»로 안 읽힌다. */
+const CROWN_MARGIN = 0.02;
 
 export interface Box {
   x: number;
@@ -94,6 +98,11 @@ export function faceSquare(
   band: { left: number; right: number },
   imageW: number,
   imageH: number,
+  /**
+   * 정수리 좌우 범위(`scanPortrait().crown`). 주면 «머리 위가 원에 안 닿는» 위치를 **계산으로**
+   * 정한다. 없으면 종전 고정 여유(`HEADROOM_RATIO`)로 떨어진다 — 옛 호출부 호환.
+   */
+  crown?: { left: number; right: number },
 ): Box {
   const bandH = Math.max(1, Math.round(content.h * HEAD_BAND_RATIO));
   const bandW = Math.max(1, band.right - band.left + 1);
@@ -101,9 +110,31 @@ export function faceSquare(
   const side = Math.min(Math.round(Math.max(bandW, bandH) * FACE_PAD_RATIO), imageW, imageH);
   const cx = (band.left + band.right) / 2;
 
+  /**
+   * 🔴 위 여유를 **고정 비율로 주면 안 된다** (2026-08-31 편집장 "원 안에 캐릭터가 crop돼서
+   * 위에 귀가 잘렸는데").
+   *
+   * 크롭은 정사각형인데 놓이는 자리는 **원**이다. 원의 위쪽은 가운데만 깊고 좌우로 갈수록
+   * 급히 얕아진다 — 그래서 «머리 위 13%»가 얼굴이 좁은 캐릭터에는 충분하고 **귀·뿔·모자가
+   * 넓게 벌어진 캐릭터에는 모자란다.** 필요한 여유는 캐릭터마다 다르다.
+   *
+   * 그래서 정수리 반폭 `k`(한 변 대비)로부터 필요한 깊이를 **푼다**. 원의 중심에서 수평으로
+   * `k`만큼 떨어진 곳의 원 윗변은 위에서 `u = 0.5 − √(0.25 − k²)` 깊이에 있다. 정수리가
+   * 거기보다 얕으면 잘린다 → 여유를 그만큼(+여유분) 준다.
+   *   · 정수리가 좁으면(k→0) u→0 → 종전과 비슷하게 얕은 여유
+   *   · 정수리가 넓으면(k→0.5) u→0.5 → 머리를 원 한가운데까지 내려 앉힌다
+   */
+  let headroom = HEADROOM_RATIO;
+  if (crown) {
+    const crownHalf = Math.max(Math.abs(crown.left - cx), Math.abs(crown.right - cx));
+    const k = Math.min(0.499, crownHalf / side);
+    const needed = 0.5 - Math.sqrt(Math.max(0, 0.25 - k * k)) + CROWN_MARGIN;
+    headroom = Math.max(HEADROOM_RATIO, needed);
+  }
+
   // 위 여유를 주되 이미지 밖으로 나가지 않게 조인다. 좌우도 같은 이유로 clamp.
   const rawX = cx - side / 2;
-  const rawY = content.y - side * HEADROOM_RATIO;
+  const rawY = content.y - side * headroom;
   const x = Math.round(Math.min(Math.max(rawX, 0), imageW - side));
   const y = Math.round(Math.min(Math.max(rawY, 0), imageH - side));
   return { x, y, w: side, h: side };
@@ -137,7 +168,7 @@ export function scanPortrait(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-): { content: Box; band: { left: number; right: number } } | null {
+): { content: Box; band: { left: number; right: number }; crown: { left: number; right: number } } | null {
   const opaque = (x: number, y: number) => {
     const i = (y * w + x) * 4;
     if (data[i + 3] < 24) return false; // 투명은 배경
@@ -170,9 +201,28 @@ export function scanPortrait(
       if (x > br) br = x;
     }
   }
+  /**
+   * 정수리 띠 — 콘텐츠 **맨 위 `CROWN_RATIO`**의 좌우 범위. 귀·뿔·모자·리본이 여기 있다.
+   *
+   * 🔴 왜 따로 재나: 원 안에서 «머리 위가 잘린다»를 풀려면 **가장 위쪽이 얼마나 넓은가**를
+   *    알아야 한다. 머리 띠 전체 폭(`band`)은 볼·어깨까지 포함해 너무 넓고, 그걸로 계산하면
+   *    귀가 얇은 캐릭터까지 과하게 축소된다. 잘리는 것은 «맨 위»뿐이므로 «맨 위»만 잰다.
+   */
+  const crownBottom = top + content.h * CROWN_RATIO;
+  let cl = w;
+  let cr = -1;
+  for (let y = top; y <= crownBottom && y < h; y += STEP) {
+    for (let x = 0; x < w; x += STEP) {
+      if (!opaque(x, y)) continue;
+      if (x < cl) cl = x;
+      if (x > cr) cr = x;
+    }
+  }
+  const crown = cr < 0 ? { left: content.x, right: content.x + content.w - 1 } : { left: cl, right: cr };
+
   // 띠가 비는 일은 없지만(콘텐츠 top이 띠 안이다) 방어적으로 콘텐츠 폭으로 떨어뜨린다.
-  if (br < 0) return { content, band: { left: content.x, right: content.x + content.w - 1 } };
-  return { content, band: { left: bl, right: br } };
+  if (br < 0) return { content, band: { left: content.x, right: content.x + content.w - 1 }, crown };
+  return { content, band: { left: bl, right: br }, crown };
 }
 
 const cache = new Map<string, Promise<FaceTransform | null>>();
@@ -205,7 +255,7 @@ export function detectFaceTransform(src: string): Promise<FaceTransform | null> 
         const { data } = ctx.getImageData(0, 0, w, h);
         const scan = scanPortrait(data, w, h);
         if (!scan) return resolve(null);
-        resolve(transformFor(faceSquare(scan.content, scan.band, w, h), w, h));
+        resolve(transformFor(faceSquare(scan.content, scan.band, w, h, scan.crown), w, h));
       } catch {
         resolve(null); // 오염된 캔버스(CORS) 포함 — 조용히 폴백
       }

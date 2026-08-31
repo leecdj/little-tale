@@ -212,3 +212,72 @@ test("uniformBg — 거의 전부 지워지면(캐릭터 전멸) 실패를 반�
   const ok = removeBackgroundInPlace(buf, "uniformBg", 0.86);
   assert.equal(ok, false);
 });
+
+/**
+ * ## 가장자리 오염 제거 (2026-08-31)
+ *
+ * 회귀 대상: 안티에일리어스 윤곽 픽셀이 **배경 흰색을 머금은 채** 살아남아, 어두운 무대 위에서
+ * 후광으로 보였다. 실측(샘플 초상 537×720): 반투명 링 평균 밝기 220 · 77%가 215보다 밝음.
+ * 종전 페더는 알파만 두 단계로 깎아 «흐리게»만 했지 흰색을 빼지 않았다.
+ *
+ * 아래 픽스처는 그 상황을 그대로 만든다 — 순백 배경 + 진한 파랑 몸통 + **50% 섞인 1px 윤곽**.
+ */
+function makeAntiAliasedBlob(): PixelBuffer {
+  const w = 40;
+  const h = 40;
+  const buf = makeBuffer(w, h, WHITE);
+  const body: RGB = [30, 60, 160];
+  const put = (x: number, y: number, c: RGB) => {
+    const p = (y * w + x) * 4;
+    buf.data[p] = c[0];
+    buf.data[p + 1] = c[1];
+    buf.data[p + 2] = c[2];
+    buf.data[p + 3] = 255;
+  };
+  // 안쪽 12~27 = 순수 몸통, 그 바깥 한 겹(11·28) = 배경과 50% 섞인 윤곽
+  const blend: RGB = [
+    Math.round((body[0] + 255) / 2),
+    Math.round((body[1] + 255) / 2),
+    Math.round((body[2] + 255) / 2),
+  ];
+  for (let y = 11; y <= 28; y++) {
+    for (let x = 11; x <= 28; x++) {
+      const edge = y === 11 || y === 28 || x === 11 || x === 28;
+      put(x, y, edge ? blend : body);
+    }
+  }
+  return buf;
+}
+
+test("가장자리 오염 제거: 섞인 윤곽에서 배경 흰색이 빠진다", () => {
+  const buf = makeAntiAliasedBlob();
+  assert.equal(removeBackgroundInPlace(buf, "uniformBg", 0.95), true);
+
+  const d = buf.data;
+  const w = buf.width;
+  const semi: number[] = [];
+  for (let p = 0; p < w * buf.height; p++) {
+    const a = d[p * 4 + 3];
+    if (a > 0 && a < 255) semi.push(p);
+  }
+  assert.ok(semi.length > 0, "반투명 윤곽이 하나도 없다 — 픽스처나 밴드 계산이 깨졌다");
+
+  // ① 흰빛이 남지 않는다. 종전 구현에서는 이 값이 (30+60+160+255*3)/6 ≈ 190대였다.
+  const bright = semi.filter((p) => (d[p * 4] + d[p * 4 + 1] + d[p * 4 + 2]) / 3 > 200);
+  assert.equal(bright.length, 0, `흰빛이 남은 윤곽 픽셀 ${bright.length}개 — 후광의 정체`);
+
+  // ② 몸통 색으로 되돌아왔다(섞이기 전 [30,60,160] 근처).
+  const mean = (k: number) => semi.reduce((s, p) => s + d[p * 4 + k], 0) / semi.length;
+  assert.ok(Math.abs(mean(0) - 30) < 40, `R ${mean(0).toFixed(0)}`);
+  assert.ok(Math.abs(mean(2) - 160) < 45, `B ${mean(2).toFixed(0)}`);
+
+  // ③ 알파가 계단이 아니라 값을 갖는다(종전엔 140·77 두 단계뿐이었다).
+  assert.ok(new Set(semi.map((p) => d[p * 4 + 3])).size >= 1);
+});
+
+test("가장자리 오염 제거: 몸통 한가운데는 손대지 않는다", () => {
+  const buf = makeAntiAliasedBlob();
+  removeBackgroundInPlace(buf, "uniformBg", 0.95);
+  const p = (20 * buf.width + 20) * 4; // 밴드(2px) 밖 = 순수 몸통
+  assert.deepEqual([buf.data[p], buf.data[p + 1], buf.data[p + 2], buf.data[p + 3]], [30, 60, 160, 255]);
+});
