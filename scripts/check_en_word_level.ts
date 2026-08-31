@@ -38,7 +38,7 @@ import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { proseKeyOf } from "./bookProseFiles.ts";
 
 /** 🔴 좋아지면 올린다. 내려서 통과시키지 않는다. */
-const BASELINE = 85.0;
+const BASELINE = 87.7;
 
 /**
  * 챗의 기준선은 **따로 둔다**(`--scope chat`). 섞으면 한쪽이 다른 쪽을 가린다 —
@@ -46,7 +46,7 @@ const BASELINE = 85.0;
  * 챗은 문장이 더 짧고 카드 문구가 많아 분포가 다르므로, 같은 자로 재되 **눈금은 따로 읽는다.**
  * 🔴 값은 저작이 끝난 뒤 실측으로 올린다(`--scope chat --update`).
  */
-const BASELINE_CHAT = 85.0;
+const BASELINE_CHAT = 86.6;
 
 const VOCAB = "docs/content/en-level/moe-basic-vocab.json";
 const DIR = "docs/content/book-prose-candidates";
@@ -114,6 +114,25 @@ const BODY_ACTIONS = new Set([
   // 2026-09-01 — 어른이 그 자리에서 해 보인다: 흔들·뿌리기·빼꼼·끄덕·빙글·팔랑·털썩·쫑긋.
   "wobble", "sprinkle", "peek", "nod", "twirl", "flutter", "plop", "perk", "heap",
 ]);
+
+/**
+ * **제품이 모든 카드에 똑같이 반복하는 «틀»의 낱말** (ADR-0050 §3 · 편집장 확정 2026-09-01).
+ *
+ * ## 왜 셋째 문이 필요했나
+ * 챗 어휘가 84.9%에서 막혔는데, 원인이 **`let` 673회** 하나였다 — 모든 카드가 「Let's …」로
+ * 열리기 때문이다(569줄). 그 한 낱말이 전체 토큰의 2.0%라 이것만으로 84.9% ↔ 86.9%가 갈렸다.
+ * 사물도 동작도 소리도 아니라 앞의 두 문으로는 못 들어온다.
+ *
+ * ## 판정 기준 — 셋을 **모두** 만족해야 한다
+ * ① **이야기 내용이 아니다.** 이야기를 바꿔도 그대로다 — 어느 테마·어느 턴에나 같은 자리에 같은 모양.
+ * ② **한 덩어리로 익힌다.** 아이는 「Let's」를 낱말이 아니라 «하자»라는 **한 신호**로 받는다.
+ * ③ **그 틀이 제품의 형식이다.** 카드가 청유형인 것은 상호작용 설계다(ADR-0016 — 카드 탭 = 놀이 승낙).
+ *
+ * 🔴 명세 5항의 제외들(고유명사·감탄사·수사)과 **같은 취급**이다 — 어휘로 아예 세지 않는다.
+ *    «배울 낱말»이 아니라 화면의 구조이기 때문이다.
+ * 🔴 이야기 내용(`slippery`·`dragon`)은 ①에서 걸러진다. 늘릴 때 셋을 하나씩 대 볼 것.
+ */
+const FRAME_WORDS = new Set(["let"]);
 
 /** 명세 5항의 제외 — 감탄사·소리말. 그림책이 그림을 그리는 도구라 어휘로 세지 않는다. */
 const INTERJECTIONS = new Set([
@@ -309,7 +328,7 @@ for (const [where, page] of samples) {
     for (const raw of clean.match(/[A-Za-z][A-Za-z’']*/g) ?? []) {
       const bare = raw.toLowerCase().replace(/’/g, "'").split("'")[0];
       if (!bare) continue;
-      if (PROPER.has(bare) || INTERJECTIONS.has(bare) || NUMERALS.has(bare)) continue;
+      if (PROPER.has(bare) || INTERJECTIONS.has(bare) || NUMERALS.has(bare) || FRAME_WORDS.has(bare)) continue;
       // 🔴 굴절형도 소리말이다 — chirping·rustling·snoring. 원형만 보면 계속 새어 나간다
       //    (COMPOUNDS·BODY_ACTIONS에서 같은 결함을 두 번 고쳤다).
       if (INTERJECTIONS.has(lemma(raw))) continue;
