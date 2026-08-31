@@ -114,49 +114,58 @@ export const GAME_OFFER_FALLBACK = "좋아! 그럼 지금 진짜로 같이 해 �
  * 영어로 같은 호흡을 담으면 **45~53자**다. 그래서 상한은 **55자**로 다시 세웠다 —
  * 자를 옮긴 게 아니라 **같은 소리 길이를 다른 언어에서 잰 값**이다.
  * ⚠️ 넘기면 낭독이 길어져 버튼이 늦게 뜬다. 늘리려면 실측부터.
+ *
+ * ## 🔴 «should we really»를 쓰지 않는다 (편집장 지적 2026-09-01)
+ * 첫 판은 「좋아, 그럼 **진짜로** 같이 …해 볼까?」를 `Okay, should we really …?`로 옮겼다.
+ * 낱말은 맞는데 **말이 하는 일이 반대**가 됐다 — 한국어 「진짜로」는 «말만 하지 말고 이제
+ * 실제로 하자»는 신남인데, 영어 `should we really …?`는 **망설임·의심**으로 읽힌다
+ * (「정말 그래도 될까?」). 이 한마디의 존재 이유가 정확히 «말에서 행동으로»(ADR-0042)인데
+ * 그걸 뒤집은 것이다.
+ * → `Ready? Let's … for real!`. `Ready?`가 「좋아, 그럼」의 전환을, `for real`이 「진짜로」를,
+ *   `Let's`가 「같이」를 맡는다. 스물네 줄이 같은 틀인 것은 한국어와 같은 설계다(형식 반복 = 자산).
  */
 export const GAME_OFFER_LINES_EN: Readonly<Record<string, string>> = {
   // ── adventure ──
-  "adventure.0": "Okay, should we really go over the leaf pile?",
-  "adventure.1": "Okay, should we really go past the fish?",
-  "adventure.2": "Okay, should we really go past the flying seeds?",
+  "adventure.0": "Ready? Let's climb over the leaf pile for real!",
+  "adventure.1": "Ready? Let's swim past the fish for real!",
+  "adventure.2": "Ready? Let's move past the flying seeds for real!",
   /** ⚠️ `echo`를 쓰지 않는다 — 초등 권장 어휘 밖이고, 예외를 늘리는 대신 아이가 아는 말로 적었다.
    *  게임이 «메아리»를 보여 주므로 낱말이 그 일을 안 해도 된다(ADR-0050의 사물 예외와 같은 논리). */
-  "adventure.3": "Okay, should we really send our voice far away?",
+  "adventure.3": "Ready? Let's send our voice far away for real!",
 
   // ── magic ──
-  "magic.0": "Okay, should we really go past the mushroom field?",
-  "magic.1": "Okay, should we really go down the slide?",
-  "magic.2": "Okay, should we really go past the rainbow bubbles?",
-  "magic.3": "Okay, should we really go past the jelly path?",
+  "magic.0": "Ready? Let's cross the mushroom field for real!",
+  "magic.1": "Ready? Let's slide all the way down for real!",
+  "magic.2": "Ready? Let's move past the rainbow bubbles for real!",
+  "magic.3": "Ready? Let's cross the jelly path for real!",
 
   // ── family ──
-  "family.0": "Okay, should we really cross the slippery floor?",
-  "family.1": "Okay, should we really clean up the flour?",
-  "family.2": "Okay, should we really get past the water?",
-  "family.3": "Okay, should we really clear the flying feathers?",
+  "family.0": "Ready? Let's cross the slippery floor for real!",
+  "family.1": "Ready? Let's clean up the flour for real!",
+  "family.2": "Ready? Let's get past the water for real!",
+  "family.3": "Ready? Let's clear the flying feathers for real!",
 
   // ── friendship ──
-  "friendship.0": "Okay, should we really hop over the seesaw?",
-  "friendship.1": "Okay, should we really calm the squirrel down?",
-  "friendship.2": "Okay, should we really go past the water?",
-  "friendship.3": "Okay, should we really catch the things?",
+  "friendship.0": "Ready? Let's hop over the seesaw for real!",
+  "friendship.1": "Ready? Let's calm the squirrel down for real!",
+  "friendship.2": "Ready? Let's cross the water for real!",
+  "friendship.3": "Ready? Let's catch the things for real!",
 
   // ── growth ──
-  "growth.0": "Okay, should we really go past the book cart?",
-  "growth.1": "Okay, should we really go past the curtain?",
-  "growth.2": "Okay, should we really cross the paint puddle?",
-  "growth.3": "Okay, should we really go past the small stones?",
+  "growth.0": "Ready? Let's get past the book cart for real!",
+  "growth.1": "Ready? Let's slip past the curtain for real!",
+  "growth.2": "Ready? Let's cross the paint puddle for real!",
+  "growth.3": "Ready? Let's walk past the small stones for real!",
 
   // ── nature ──
-  "nature.0": "Okay, should we really go past the mud?",
-  "nature.1": "Okay, should we really go past the seed cloud?",
-  "nature.2": "Okay, should we really touch the leaves?",
-  "nature.3": "Okay, should we really touch the leaves?",
+  "nature.0": "Ready? Let's cross the mud for real!",
+  "nature.1": "Ready? Let's move past the seed cloud for real!",
+  "nature.2": "Ready? Let's touch the leaves for real!",
+  "nature.3": "Ready? Let's touch the leaves for real!",
 };
 
 /** 영어 폴백 — 한국어와 같은 자리(슬롯을 못 찾았을 때). */
-export const GAME_OFFER_FALLBACK_EN = "Okay! Should we really try it together now?";
+export const GAME_OFFER_FALLBACK_EN = "Ready? Let's really do it together!";
 
 /**
  * 그 슬롯의 한마디. 표에 없으면 폴백 — 호출부는 항상 문자열을 받는다.

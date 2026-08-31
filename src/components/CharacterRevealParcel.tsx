@@ -3,6 +3,7 @@ import { GameGlyph } from "@/components/GameGlyph";
 import { ANNOUNCE_MS } from "@/lib/revealLetterTiming";
 import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 import { StagedPortrait } from "@/components/studio/StagedPortrait";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 
 /**
  * CharacterRevealParcel — 주인공을 데려오는 "반딧불 봉투" (ADR-0045)
@@ -41,6 +42,8 @@ import { StagedPortrait } from "@/components/studio/StagedPortrait";
 export type CharacterRevealPhase = "generating" | "done";
 
 export interface CharacterRevealParcelProps {
+  /** [영어 챗] 서버가 정한 언어 — **보이는 문구만** 갈린다. `alt`는 한국어 유지(편집장 결정). */
+  language?: string;
   /** 도착 문구(`CHARACTER_REVEAL_TEXT`). done에서는 빈 문자열로 비워진다. */
   text: string;
   phase: CharacterRevealPhase;
@@ -169,6 +172,7 @@ export const CharacterRevealParcel = ({
   characterName,
   stageSceneSrc,
   stageSceneFallbackSrc,
+  language,
 }: CharacterRevealParcelProps) => {
   /**
    * 열리는 연출은 **기다림을 본 아이에게만** 보여준다. 복원(새로고침·책장 이어하기)으로 이미
@@ -221,7 +225,7 @@ export const CharacterRevealParcel = ({
             <Parcel lit={0.2 + 0.8 * Math.min(1, Math.max(0, revealProgress / 100))} breathing />
           </div>
           <p className="text-sm font-medium text-muted-foreground">
-            {revealProgressLabel ?? "점점 밝아지고 있어…"}
+            {revealProgressLabel ?? "{chatShellCopy(language).revealBrightening}"}
           </p>
         </>
       )}

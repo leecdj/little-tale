@@ -3287,6 +3287,7 @@ const StoryStudio = () => {
           그때 비로소 Q1이 시작된다(위 첫 질문 effect). 정상 경로에서는 뜨지 않는다. */}
       {needsStartGesture && (
         <ChatStartGate
+          language={chatLanguageRef.current}
           characterName={customCharacter?.name}
           onStart={() => {
             // ⚠️ 언락을 **먼저** — 제스처 콜스택 안에서 실행돼야 iOS가 허용한다.
@@ -3301,7 +3302,7 @@ const StoryStudio = () => {
           ⚠️ 관문이 떠 있는 동안은 렌더하지 않는다 — 배너는 z-60이라 관문(z-100) **뒤에 가려진 채**
           6초 자동소멸 타이머가 돌아, 아이가 늦게 탭하면 넛지를 한 번도 못 보고 소진된다.
           빨리 탭하면 반대로 관문 문구("소리가 나와요")와 배너 문구가 곧바로 겹친다. */}
-      {readAloud && !needsStartGesture && <ChatSoundNotice />}
+      {readAloud && !needsStartGesture && <ChatSoundNotice language={chatLanguageRef.current} />}
 
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
@@ -3738,6 +3739,7 @@ const StoryStudio = () => {
               문이 둘이면 4~8세에게 중복 신호이고, 편지가 이미 연 뒤에 아바타 빛이 남으면
               "또 뭐가 있나" 하고 누르게 된다. */}
           <StudioChatLog
+              language={chatLanguageRef.current}
             /* [무대 위의 주인공] 리빌 편지가 초상을 **지금 그 무대 위에** 세운다.
                배경 키는 화면 뒤 배경막(StageBackdrop)이 쓰는 것과 **같은 함수**에서 온다 —
                다르면 편지 속 무대와 아이가 실제로 서 있는 무대가 어긋난다. */
@@ -4027,6 +4029,7 @@ const StoryStudio = () => {
       )}
       {interstitialScene !== null && (
         <SceneInterstitial
+          language={chatLanguageRef.current}
           theme={storyTheme || "adventure"}
           sceneIndex={interstitialScene}
           /* [2026-08-01 CEO] 무대와 **같은 배경**을 이어받는다 — 아이가 있던 그 장소에서

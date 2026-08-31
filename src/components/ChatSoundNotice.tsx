@@ -14,6 +14,7 @@
 import { useEffect, useState } from "react";
 import { X, Volume2 } from "lucide-react";
 import { unlockAudioOnGesture } from "@/lib/audioUnlock";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 
 const DISMISS_KEY = "lt-chat-sound-notice-dismissed";
 const AUTO_DISMISS_MS = 6000;
@@ -35,7 +36,8 @@ const storeDismissed = () => {
   }
 };
 
-export const ChatSoundNotice = () => {
+export const ChatSoundNotice = ({ language }: { language?: string } = {}) => {
+  const c = chatShellCopy(language);
   const [dismissed, setDismissed] = useState(
     () => typeof window === "undefined" || isDismissedStored(),
   );
@@ -70,7 +72,7 @@ export const ChatSoundNotice = () => {
           <Volume2 className="w-4 h-4" aria-hidden />
         </span>
         <p className="break-keep text-sm font-semibold text-foreground">
-          친구 목소리가 나와요 · 볼륨을 켜주세요
+          {c.soundNoticeChat}
         </p>
         <button
           onClick={dismiss}

@@ -14,15 +14,24 @@
 import { memo } from "react";
 import { Button } from "@/components/ui/button";
 import { AVATAR_SIZE } from "@/components/ui/AvatarPortrait";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 
 type Props = {
   /** 이미 골랐나 — true면 둘 다 disabled */
   decided: boolean;
   onPlay: () => void;
   onSkip: () => void;
+  /**
+   * [영어 챗 2026-09-01] 이 판의 언어 — **서버가 정한 값**이다.
+   * 편집장 정정: 「버튼은 한국어로 둬도 된다」였다가 이 두 개를 보고 뒤집혔다.
+   * 경계는 «버튼이냐»가 아니라 **«누가 읽느냐»** — 이건 아이가 누른다.
+   */
+  language?: string;
 };
 
-export const GameOfferButtons = memo(({ decided, onPlay, onSkip }: Props) => (
+export const GameOfferButtons = memo(({ decided, onPlay, onSkip, language }: Props) => {
+  const c = chatShellCopy(language);
+  return (
   <div className="flex gap-2.5 sm:gap-3" data-game-offer="buttons">
     <div aria-hidden className="shrink-0" style={{ width: AVATAR_SIZE }} />
     <div className="flex flex-wrap gap-2">
@@ -33,7 +42,7 @@ export const GameOfferButtons = memo(({ decided, onPlay, onSkip }: Props) => (
         onClick={onPlay}
         className="touch-target animate-pop shadow-md hover:shadow-lg"
       >
-        게임하기
+        {c.playGame}
       </Button>
       <Button
         type="button"
@@ -43,9 +52,10 @@ export const GameOfferButtons = memo(({ decided, onPlay, onSkip }: Props) => (
         onClick={onSkip}
         className="touch-target animate-pop"
       >
-        건너뛰기
+        {c.skipGame}
       </Button>
     </div>
-  </div>
-));
+    </div>
+  );
+});
 GameOfferButtons.displayName = "GameOfferButtons";
