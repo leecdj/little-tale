@@ -51,6 +51,12 @@ export interface StagedPortraitProps {
    * 래스터 경합으로 **일부 칸이 흰 칸으로 그려진다**(2026-08-31 실측: 23칸 중 2칸).
    */
   sceneSrc: string;
+  /**
+   * 그 무대 파일이 없을 때 쓸 배경(보통 테마 벽지). 이것마저 실패하면 **무대를 포기하고**
+   * 종전 순백 카드로 진다 — 배경 없는 프레임에 주인공만 떠 있는 화면은 만들지 않는다.
+   * (씬별 파일이 없을 수 있다는 전제는 `sceneProgress`의 폴백 규약과 같다 — ADR-0008.)
+   */
+  sceneFallbackSrc?: string;
   alt?: string;
   className?: string;
   /** 대조 시트에서 배치를 눈으로 맞출 때만 켠다 — 지면선·중심선을 그린다. */
@@ -75,6 +81,7 @@ type SpriteState =
 export const StagedPortrait = ({
   portraitUrl,
   sceneSrc,
+  sceneFallbackSrc,
   alt = "주인공",
   className,
   showGuides = false,
@@ -82,6 +89,14 @@ export const StagedPortrait = ({
   wash = DEFAULT_WASH,
 }: StagedPortraitProps) => {
   const [sprite, setSprite] = useState<SpriteState>({ phase: "loading" });
+  /** 0=무대, 1=폴백 배경, 2=배경 없음(순백 카드로 진다) */
+  const [bgStep, setBgStep] = useState<0 | 1 | 2>(0);
+
+  useEffect(() => {
+    setBgStep(0);
+  }, [sceneSrc, sceneFallbackSrc]);
+
+  const bgSrc = bgStep === 0 ? sceneSrc : bgStep === 1 ? sceneFallbackSrc : undefined;
 
   useEffect(() => {
     let alive = true;
@@ -104,7 +119,7 @@ export const StagedPortrait = ({
   const box = heroBoxStyle(place);
 
   // 폴백·대기: 종전 순백 카드와 **픽셀이 같아야** 한다(회귀 0). 비율·fit 계약을 그대로 쓴다.
-  if (sprite.phase !== "staged") {
+  if (sprite.phase !== "staged" || !bgSrc) {
     return (
       <div
         className={cn("relative w-full overflow-hidden rounded-2xl bg-card", className)}
@@ -130,13 +145,15 @@ export const StagedPortrait = ({
       {/* 무대 — 프레임은 3:4(0.750), 세로 무대 에셋은 0.730이라 위아래가 아주 조금 잘린다.
           편집장 결정 D3-A: 레이아웃을 건드리지 않는 쪽. `<picture>`도 가로 소스도 없다(위 주석). */}
       <img
-        src={sceneSrc}
+        key={bgSrc}
+        src={bgSrc}
         alt=""
         aria-hidden
         className="absolute inset-0 h-full w-full object-cover"
         style={{ filter: washFilter(wash), transform: `scale(${SCENE_OVERSCAN})` }}
         decoding="async"
         loading="lazy"
+        onError={() => setBgStep((n) => (n === 0 && sceneFallbackSrc ? 1 : 2))}
       />
 
       {/* 주인공 — 상자는 **키**로만 서고 폭은 스프라이트가 정한다(긴 귀·넓은 몸 모두 안전).

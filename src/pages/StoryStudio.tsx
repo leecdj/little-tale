@@ -112,8 +112,8 @@ import { gameOfferTextFor } from "@/lib/gameOfferCopy";
  */
 const BGM_LEAVE_FADE_MS = 2000;
 import { GAME_FULLBG_SRC } from "@/components/games/gameAssets";
-import { completedSceneIndex } from "@/lib/sceneProgress";
 import { stageSceneKey } from "@/lib/backgroundSlots";
+import { completedSceneIndex, sceneBgSrc, sceneBgSrcForScene } from "@/lib/sceneProgress";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { readPendingStoryStart } from '@/lib/pendingStoryStart';
@@ -3716,6 +3716,23 @@ const StoryStudio = () => {
               문이 둘이면 4~8세에게 중복 신호이고, 편지가 이미 연 뒤에 아바타 빛이 남으면
               "또 뭐가 있나" 하고 누르게 된다. */}
           <StudioChatLog
+            /* [무대 위의 주인공] 리빌 편지가 초상을 **지금 그 무대 위에** 세운다.
+               배경 키는 화면 뒤 배경막(StageBackdrop)이 쓰는 것과 **같은 함수**에서 온다 —
+               다르면 편지 속 무대와 아이가 실제로 서 있는 무대가 어긋난다. */
+            stageSceneSrc={
+              isStageMode
+                ? sceneBgSrcForScene(
+                    storyTheme || "adventure",
+                    stageSceneKey({
+                      theme: storyTheme || "adventure",
+                      seed: variationSeed,
+                      answers,
+                      question: currentQuestion,
+                    }),
+                  )
+                : undefined
+            }
+            stageSceneFallbackSrc={isStageMode ? sceneBgSrc(storyTheme || "adventure") : undefined}
             messages={messages}
             sayBubbles={sayBubbles}
             revealedBubbleCount={revealedBubbleCount}

@@ -63,12 +63,19 @@ interface StudioChatLogProps {
   gameOfferDecided?: boolean;
   onGameOfferPlay?: (offer: { question: number; cardIdx: 0 | 1 | null }) => void;
   onGameOfferDecline?: () => void;
+  /**
+   * [무대 위의 주인공] 지금 아이가 서 있는 무대 배경 — **리빌 편지 한 곳에만** 쓴다.
+   * 말풍선·아바타는 이 값을 보지 않는다(아바타는 순백 원판이 계약이다 · `faceCrop`).
+   */
+  stageSceneSrc?: string;
+  stageSceneFallbackSrc?: string;
 }
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
     isLoading, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onRetryFirstQuestion,
-    onRetryHeldQuestion, gameOfferReady = false, gameOfferDecided = false, onGameOfferPlay, onGameOfferDecline } = props;
+    onRetryHeldQuestion, gameOfferReady = false, gameOfferDecided = false, onGameOfferPlay, onGameOfferDecline,
+    stageSceneSrc, stageSceneFallbackSrc } = props;
   const companion = isCompanionChatEnabled();
   // AI(왼쪽) 말풍선·로딩 인디케이터(입력 중 "...") 공용 = **밀리 고정**.
   //   초상이 도착해도 안 바뀐다 — 화자는 처음부터 끝까지 한 사람이라야 아이가 «밀리»를 배운다.
@@ -133,6 +140,8 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   revealProgressLabel={msg.revealProgressLabel}
                   portraitUrl={msg.portraitUrl}
                   characterName={customCharacter?.name}
+                  stageSceneSrc={stageSceneSrc}
+                  stageSceneFallbackSrc={stageSceneFallbackSrc}
                 />
               );
             }
