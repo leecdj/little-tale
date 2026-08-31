@@ -4014,6 +4014,10 @@ const StoryStudio = () => {
               obstacleArt={gameSlot.obstacleArt}
               lureArt={gameSlot.lureArt}
               clearTone={GAME_CLEAR_TONE[gameSlot.game]}
+              /* [영어 챗 P5] 게임 화면의 글자 다섯 개도 이 판의 언어를 따른다.
+                 🔴 `storyLanguage`가 아니라 **서버가 정한 언어**다 — 플래그는 Edge 시크릿이라
+                    프런트가 모른다(챗 문구에서 같은 함정을 재현해 잡았다). */
+              language={chatLanguageRef.current}
               // 진입 시연 — 시범 범위(dodge) 밖이면 null이라 시연 단계가 아예 없다(introDemo.ts)
               introGesture={introGestureFor(gameSlot.game)}
               onContinue={finishGame}

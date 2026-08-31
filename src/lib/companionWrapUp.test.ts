@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { companionWrapUpText, WRAP_UP_THEMES, WRAP_UP_THEMES_EN } from "./companionWrapUp.ts";
 
 test("6개 저작 테마 전부 서로 다른 마무리 문구 (전 테마 '모험' 획일 회귀 방지)", () => {
@@ -70,4 +71,16 @@ test("[마무리·EN] 언어로 갈린다 — en만 영어, 나머지는 전부 
 test("[마무리·EN] 모르는 테마는 영어 바닥값 — 빈 문장이 뜨지 않는다", () => {
   const line = companionWrapUpText("no-such-theme", "Minjun", "en");
   assert.ok(line.includes("the time with you"), line);
+});
+
+test("[마무리] 호출부가 **서버 판정 언어**를 넘긴다 — `storyLanguage`로 되돌리면 플래그 OFF에서 갈린다", () => {
+  // 🔴 `gameOfferTextFor`엔 이 가드가 있었는데 여기만 없었다(검수 지적 2026-09-01).
+  //    프런트는 `EN_CHAT`을 모른다 — 아이가 고른 값으로 갈리면 플래그 OFF일 때
+  //    서버는 한국어 마무리를 기대하는데 프런트만 영어를 말한다.
+  const studio = readFileSync("src/pages/StoryStudio.tsx", "utf8");
+  assert.match(
+    studio,
+    /companionWrapUpText\(storyTheme, wrapChildName, chatLanguageRef\.current\)/,
+    "챗 마지막 문장이 서버 판정 언어를 안 쓴다",
+  );
 });

@@ -45,6 +45,7 @@ import { m, useReducedMotion } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import confetti from "canvas-confetti";
 import { sfxGameClose, unlockGameAudio } from "./gameAudio";
+import { gameStageCopy } from "./gameStageCopy.ts";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams, GameSpriteKey } from "./gameAssets";
@@ -70,6 +71,11 @@ export type GameComponentProps = {
   onClear: () => void;
   onSkip: () => void;
   characterSrc?: string;
+  /**
+   * [영어 챗 P5] 이 판의 언어 — 셸이 그대로 내려 준다. 게임 대부분은 안 읽는다(무언극).
+   * 읽는 것은 화면에 글자가 있는 게임뿐이다(미끄럼틀 플레어). 기본 없음 = 한국어.
+   */
+  language?: string;
   /**
    * **아이의 화면이 되었는가.** false면 게임은 그려지되 시뮬레이션을 진행하지 않는다.
    * 기본 true — 이 값을 안 읽는 게임·데모·테스트는 옛 동작 그대로다.
@@ -151,6 +157,14 @@ type GameStageProps = {
    * 값은 `registry.ts`의 `GAME_CLEAR_TONE`이 게임별로 정한다.
    */
   clearTone?: "celebrate" | "gentle";
+  /**
+   * [영어 챗 P5] 이 판을 어느 언어로 보여 줄까 — **서버가 정한 값**(`chatLanguage`)이 온다.
+   *
+   * 🔴 아이가 고른 `storyLanguage`를 넘기면 안 된다. `EN_CHAT`은 Edge 시크릿이라 프런트가
+   *    모르고, 플래그 OFF일 때 챗은 한국어인데 게임 축하만 영어가 된다.
+   * 없으면 한국어 — 데모 화면(`GameDemo.tsx`)·테스트는 옛 동작 그대로다.
+   */
+  language?: string;
   /**
    * 피날레 홀드가 끝나 이야기로 돌아가는 시점에 호출된다(자동 — 버튼 없음).
    * 스킵 시에도 호출된다. StoryStudio의 finishGame은 1회성 가드(D8)로 재발화에 안전하다.
@@ -257,7 +271,7 @@ const burst = () => {
 };
 
 export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, sparkleArt, rhythmArt,
-  echoArt, catchArt, leafArt, slideArt, variantParams, clearTone = "celebrate", onContinue,
+  echoArt, catchArt, leafArt, slideArt, variantParams, clearTone = "celebrate", language, onContinue,
   countTelemetry = true, introGesture = null }: GameStageProps) => {
   const reduced = useReducedMotion();
   // [ADR-0042] 문턱이 없다 — 마운트 순간 시연(있으면) 또는 플레이. 타이머로 기다리지 않는다.
@@ -270,6 +284,8 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   /** "한 번 더"가 화면에 떴나 — 축하 뒤에 등장(REPLAY_REVEAL_MS) */
   const [replayShown, setReplayShown] = useState(false);
   const gentle = clearTone === "gentle";
+  /** 이 화면의 글자 다섯 개 — 표는 `gameStageCopy.ts` 한 곳이다. */
+  const copy = gameStageCopy(language);
 
   /**
    * [계측 · GAM-P0-001] 완주. `game_started`와 짝으로 읽어 **완주율**을 낸다.
@@ -440,7 +456,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             <div className="flex h-full items-center justify-center">
               {/* --ink-soft는 어디에도 정의된 적 없는 유령 토큰이었다(hsl(var()) 무효 → 부모 색 상속).
                   보조 상태 문구의 정식 토큰인 muted-foreground로 교체 (배경은 :308 --background). */}
-              <p className="text-lg font-bold text-muted-foreground">준비 중…</p>
+              <p className="text-lg font-bold text-muted-foreground">{copy.loading}</p>
             </div>
           }
         >
@@ -451,7 +467,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
               스프라이트 컷아웃도 이 2초가 흡수한다). 도는 것만 미룬다. 근거는 GameComponentProps.active
               ⚠️ `demo`도 정지 구간이다 — 시연 동안 판이 돌면 **AI가 대신 플레이한 꼴**이 된다
                  (2026-07-23 폐기 판정). 세상은 보이되 아무것도 진행되지 않는다. */}
-          <Game key={runId} active={phase !== "demo"} onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
+          <Game key={runId} active={phase !== "demo"} onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} language={language} />
         </Suspense>
         </div>
 
@@ -532,10 +548,10 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
                      `1em`으로 글자를 따라가게 한다(위 fontSize clamp와 한 몸). */}
               {gentle ? (
                 <span className="inline-flex items-center gap-[0.3em]">
-                  다 모여서 친구가 됐어! 해냈어!
+                  {copy.clearGentle}
                   <GameGlyph name="heart" className="h-[1em] w-[1em] shrink-0" />
                 </span>
-              ) : "해냈다!"}
+              ) : copy.clear}
             </m.p>
 
             {/* ── [A3] 한 번 더 — 글자 없이, 밝게. 안 누르면 예전처럼 자동 복귀한다.
