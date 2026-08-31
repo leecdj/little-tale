@@ -19,8 +19,14 @@ import { walkChatStrings } from "../supabase/functions/_shared/prompts/chatI18nK
 import { chatKindOf } from "./chatKind.ts";
 import { turnOf, TURN_ROLE } from "./chatTurn.ts";
 
-const [theme = "family", seedArg = "0", outPath] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+/** 여러 테마를 한 판에 낸다 — 주소가 여섯이면 검수가 흩어진다. 마지막 인자가 .json이면 출력 경로. */
+const rawArgs = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const outPath = rawArgs.at(-1)?.endsWith(".json") ? rawArgs.pop() : undefined;
+const seedArg = rawArgs.find((a) => /^\d$/.test(a)) ?? "0";
+const THEMES = rawArgs.filter((a) => !/^\d$/.test(a));
+if (!THEMES.length) THEMES.push("family");
 const seed = Number(seedArg);
+let theme = THEMES[0];
 const AUTHORED = "docs/content/chat-i18n/en.json";
 
 const ko = new Map(walkChatStrings().map((e) => [e.key, e.ko]));
@@ -96,6 +102,27 @@ for (const t of [...byTurn.keys()].sort((a, b) => (a === 0 ? 99 : a) - (b === 0 
   sets.push({ id: TURN_NAME[t], label: `${fields.length}칸`, fields });
 }
 
+const groups: unknown[] = [];
+for (const t of THEMES) {
+  theme = t;
+  const sets2: unknown[] = [];
+  const byTurn2 = new Map<number, string[]>();
+  for (const key of keysForSeed()) {
+    const tn = turnOf(key);
+    if (!byTurn2.has(tn)) byTurn2.set(tn, []);
+    byTurn2.get(tn)!.push(key);
+  }
+  for (const tn of [...byTurn2.keys()].sort((a, b) => (a === 0 ? 99 : a) - (b === 0 ? 99 : b))) {
+    const fields = byTurn2.get(tn)!.map((key) => {
+      const kind = chatKindOf(key);
+      const src = ko.get(key)!;
+      return { slot: key, hint: `[${kind}] ${src}`, rows: src.length > 40 || kind === "summary" ? 3 : 1, value: en[key]?.en ?? "" };
+    });
+    sets2.push({ id: TURN_NAME[tn], label: `${fields.length}칸`, fields });
+  }
+  groups.push({ title: `${t} · 시드${seed} — 한 판 전체`, sets: sets2 });
+}
+
 const data = {
   meta: {
     eyebrow: `영어 챗 초벌 · ${theme} 시드${seed}`,
@@ -104,11 +131,10 @@ const data = {
       + "회색 글씨가 지금 한국어 원문이고, 칸에 든 것이 영어 초벌입니다.",
     tokenNote: "{이름} · {주인공}",
   },
-  groups: [{ title: `${theme} 시드${seed} — 한 판 전체`, sets }],
+  groups,
 };
 
-const path = outPath ?? `/tmp/chat-review-${theme}-${seed}.json`;
+const path = outPath ?? `/tmp/chat-review-${THEMES.join("-")}-${seed}.json`;
 writeFileSync(path, JSON.stringify(data, null, 1) + "\n");
-const n = sets.reduce((a, s) => a + (s as { fields: unknown[] }).fields.length, 0);
-const empty = Object.values(data.groups[0].sets).flatMap((s) => (s as { fields: { value: string }[] }).fields).filter((f) => !f.value).length;
-console.log(`${path} — ${sets.length}턴 · ${n}칸${empty ? ` · 미번역 ${empty}칸` : ""}`);
+const n = groups.reduce((a, g) => a + (g as { sets: { fields: unknown[] }[] }).sets.reduce((b, s) => b + s.fields.length, 0), 0);
+console.log(`${path} — ${THEMES.length}테마 · ${n}칸`);
