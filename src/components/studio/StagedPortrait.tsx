@@ -4,39 +4,45 @@
  * ## 왜 «합성»이 아니라 «겹치기»인가
  * 초상의 순백 배경은 장식이 아니라 **기계 넷이 읽는 계약**이다 — 아바타 얼굴 크롭
  * (`faceCrop.scanPortrait`), 게임 스티커 누끼(`spriteCutoutCore`), Vision 외모 추출
- * (`pipeline/characterLock`), 페이지 삽화 참조(절대룰 #8). 배경을 그려 넣는 순간 넷이
- * 동시에, **에러 없이** 오작동한다.
+ * (`pipeline/characterLock`), 페이지 삽화 참조(절대룰 #8). 배경을 생성 단계에서 그려 넣으면
+ * 넷이 동시에, **에러 없이** 오작동한다.
  *
  * 그래서 원판은 손대지 않는다. 화면에서만 배경을 깔고 그 위에 누끼를 얹는다:
  *
  *   원판(순백 3:4) ──누끼──▶ 투명 스프라이트 ──+ 무대 배경──▶ 이 컴포넌트
  *         └──────────── 기계 넷은 여기만 읽는다 ────────────┘
  *
- * 캐릭터가 문자 그대로 **같은 픽셀**이라 「크기·포즈 그대로 유지」가 규칙이 아니라
- * 구조로 보장된다. 저장하는 파일은 0장이다(D2-A).
+ * ## 🔴 캐릭터는 **원판에 있던 그 자리·그 크기 그대로** 선다
+ * (편집장 2026-08-31: "캐릭터 길이를 늘리지 말고 그냥 캐릭터 그 자체로 두자".)
+ *
+ * 한때 이 컴포넌트는 «지면선·주인공 키»를 받아 캐릭터를 무대에 맞춰 세웠다. 그건 두 가지를
+ * 깨뜨린다 — ①«같은 픽셀이라 크기가 그대로 보장된다»는 이 설계의 근거 자체가 사라지고
+ * ②무대 137장마다 지면선을 맞추는 노동이 따라온다.
+ * 지금은 누끼가 «원판 안에서 차지하던 자리»(`CutoutResult.box`)를 그대로 쓴다. 무대판이 하는
+ * 일은 **흰 배경을 무대로 바꾸는 것뿐**이고, 그래서 순백 카드와 무대판에서 캐릭터가 한 픽셀도
+ * 움직이지 않는다.
+ *
+ * ⚠️ 옛 초상(정사각·세로로 긴 것)도 순백 카드와 **같은 방식**(`object-contain`)으로 자리를
+ *    잡아야 두 화면이 어긋나지 않는다. 그래서 contain 사각형을 직접 계산해 그 안에 앉힌다.
  *
  * ## 실패는 조용히 진다 (D6-A)
  * 누끼가 실패하면(흰 토끼·흰 옷 — 색으로 분리 불가능한 영역) `cutoutPortraitSprite`가
- * `ok:false`와 **원본 src**를 돌려준다. 그때 이 컴포넌트는 무대를 포기하고 종전 순백
- * 카드를 그대로 렌더한다. 반쯤 뜯긴 주인공은 화면에 나가지 않는다.
- *
- * ## 아직 아무 화면에도 배선하지 않았다
- * 1단계 산출물은 이 컴포넌트와 `/_design`의 전수 대조 시트뿐이다. 어느 화면까지 무대판을
- * 쓸지(D5)는 대조 시트를 보고 정한다.
+ * `ok:false`와 **원본 src**를 돌려준다. 무대 배경도 못 불러오면 마찬가지다. 그때 이 컴포넌트는
+ * 무대를 포기하고 종전 순백 카드를 그대로 렌더한다 — 반쯤 뜯긴 주인공도, 빈 액자도 안 나간다.
  */
 import { useEffect, useState } from "react";
 import { cutoutPortraitSprite } from "@/components/games/spriteCutout";
-import {
-  placementFor,
-  heroBoxStyle,
-  washFilter,
-  DEFAULT_WASH,
-  SCENE_OVERSCAN,
-  type SceneWash,
-  type HeroPlacement,
-} from "@/lib/heroPlacement";
+import { washFilter, DEFAULT_WASH, SCENE_OVERSCAN, type SceneWash } from "@/lib/sceneWash";
 import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
+import { heroRectInFrame, type HeroPlacedBox } from "@/lib/heroRect";
 import { cn } from "@/lib/utils";
+
+/**
+ * 이 카드가 요구하는 스프라이트 해상도(긴 변).
+ * 카드 최대 320px × DPR 3 ≈ 960 — 넉넉히 1024로 잡는다(원본이 더 작으면 원본 그대로).
+ * 기본값 320은 **게임 스프라이트** 기준이라 이 크기에서 뭉갠다(`spriteCutout` 주석).
+ */
+const CARD_SPRITE_MAX_DIM = 1024;
 
 export interface StagedPortraitProps {
   /** 초상 **원판** URL(순백). 누끼는 이 컴포넌트가 뜬다. */
@@ -59,24 +65,20 @@ export interface StagedPortraitProps {
   sceneFallbackSrc?: string;
   alt?: string;
   className?: string;
-  /** 대조 시트에서 배치를 눈으로 맞출 때만 켠다 — 지면선·중심선을 그린다. */
-  showGuides?: boolean;
-  /** 배치 덮어쓰기 — 대조 시트의 슬라이더 전용. 제품 호출부는 넘기지 않는다. */
-  placeOverride?: HeroPlacement;
-  /** 워시 덮어쓰기 — 같은 이유. */
+  /** 워시 덮어쓰기 — 대조 시트의 슬라이더 전용. 제품 호출부는 넘기지 않는다. */
   wash?: SceneWash;
 }
 
-/**
- * 이 카드가 요구하는 스프라이트 해상도(긴 변).
- * 카드 최대 320px × 주인공 0.85 × DPR 3 ≈ 816 — 넉넉히 1024로 잡는다(원본이 더 작으면 원본 그대로).
- */
-const CARD_SPRITE_MAX_DIM = 1024;
-
 type SpriteState =
   | { phase: "loading" }
-  | { phase: "staged"; src: string }
+  | ({ phase: "staged"; src: string } & HeroPlacedBox)
   | { phase: "plain" };
+
+/** 프레임(3:4) 비율 — CSS 문자열 하나에서 숫자를 뽑아 계산에도 같은 값을 쓴다. */
+const FRAME_ASPECT = (() => {
+  const [fw, fh] = PORTRAIT_ASPECT_CSS.split("/").map((n) => Number(n.trim()));
+  return fw / fh;
+})();
 
 export const StagedPortrait = ({
   portraitUrl,
@@ -84,8 +86,6 @@ export const StagedPortrait = ({
   sceneFallbackSrc,
   alt = "주인공",
   className,
-  showGuides = false,
-  placeOverride,
   wash = DEFAULT_WASH,
 }: StagedPortraitProps) => {
   const [sprite, setSprite] = useState<SpriteState>({ phase: "loading" });
@@ -101,22 +101,26 @@ export const StagedPortrait = ({
   useEffect(() => {
     let alive = true;
     setSprite({ phase: "loading" });
-    // 카드용 해상도 — 기본 320은 게임 스프라이트 기준이라 이 크기에서 뭉갠다(`spriteCutout` 주석).
-    void cutoutPortraitSprite(portraitUrl, { maxDim: CARD_SPRITE_MAX_DIM }).then((r) => {
-      if (!alive) return;
-      // ⚠️ `ok:false`면 `r.src`는 **원본**이다(누끼 계약). 그걸 무대에 얹으면 흰 사각형이
-      //    배경 위에 붙는다 — 그래서 무대를 포기하고 순백 카드로 떨어진다.
-      setSprite(r.ok ? { phase: "staged", src: r.src } : { phase: "plain" });
-    }).catch(() => {
-      if (alive) setSprite({ phase: "plain" });
-    });
+    void cutoutPortraitSprite(portraitUrl, { maxDim: CARD_SPRITE_MAX_DIM })
+      .then((r) => {
+        if (!alive) return;
+        // ⚠️ `ok:false`면 `r.src`는 **원본**이다(누끼 계약). 그걸 무대에 얹으면 흰 사각형이
+        //    배경 위에 붙는다 — 그래서 무대를 포기하고 순백 카드로 떨어진다.
+        if (!r.ok || r.box.w <= 0 || r.box.h <= 0) {
+          setSprite({ phase: "plain" });
+          return;
+        }
+        // 원판 종횡비를 되짚는다: aspect = (box.w·W)/(box.h·H) → W/H = aspect·box.h/box.w
+        const srcAspect = (r.aspect * r.box.h) / r.box.w;
+        setSprite({ phase: "staged", src: r.src, box: r.box, srcAspect });
+      })
+      .catch(() => {
+        if (alive) setSprite({ phase: "plain" });
+      });
     return () => {
       alive = false;
     };
   }, [portraitUrl]);
-
-  const place = placeOverride ?? placementFor(sceneSrc);
-  const box = heroBoxStyle(place);
 
   // 폴백·대기: 종전 순백 카드와 **픽셀이 같아야** 한다(회귀 0). 비율·fit 계약을 그대로 쓴다.
   if (sprite.phase !== "staged" || !bgSrc) {
@@ -136,6 +140,8 @@ export const StagedPortrait = ({
     );
   }
 
+  const rect = heroRectInFrame(sprite, FRAME_ASPECT);
+
   return (
     <div
       className={cn("relative w-full overflow-hidden rounded-2xl bg-card", className)}
@@ -143,7 +149,7 @@ export const StagedPortrait = ({
       data-staged="scene"
     >
       {/* 무대 — 프레임은 3:4(0.750), 세로 무대 에셋은 0.730이라 위아래가 아주 조금 잘린다.
-          편집장 결정 D3-A: 레이아웃을 건드리지 않는 쪽. `<picture>`도 가로 소스도 없다(위 주석). */}
+          편집장 결정 D3-A: 레이아웃을 건드리지 않는 쪽. */}
       <img
         key={bgSrc}
         src={bgSrc}
@@ -156,43 +162,35 @@ export const StagedPortrait = ({
         onError={() => setBgStep((n) => (n === 0 && sceneFallbackSrc ? 1 : 2))}
       />
 
-      {/* 주인공 — 상자는 **키**로만 서고 폭은 스프라이트가 정한다(긴 귀·넓은 몸 모두 안전).
-          `width:auto` + 절대배치 = shrink-to-fit이라 상자 폭이 곧 캐릭터 폭이 된다.
-          그래서 접지 그림자를 상자 안에 두면 캐릭터마다 알맞은 폭으로 따라온다. */}
-      <div className="absolute" style={{ ...box, width: "auto" }}>
+      {/* 주인공 — 원판에서 차지하던 사각형 그대로. 늘리지도 줄이지도 않는다. */}
+      <div
+        className="absolute"
+        style={{
+          left: `${rect.left * 100}%`,
+          top: `${rect.top * 100}%`,
+          width: `${rect.width * 100}%`,
+          height: `${rect.height * 100}%`,
+        }}
+      >
+        {/* 접지 그림자 — 없으면 «배경 위에 붙인 스티커»로 읽힌다. 상자 폭이 곧 캐릭터 폭이라
+            비율로 두면 긴 귀 토끼와 통통한 곰 모두 알맞은 크기가 된다. */}
         <span
           aria-hidden
-          className="absolute left-1/2 bottom-0 block -translate-x-1/2 translate-y-1/2 rounded-[50%]"
+          className="absolute bottom-0 left-1/2 block -translate-x-1/2 translate-y-1/2 rounded-[50%]"
           style={{
             width: "88%",
-            paddingTop: "18%",
-            background: "radial-gradient(closest-side, hsl(var(--ink) / .34), transparent)",
+            paddingTop: "16%",
+            background: "radial-gradient(closest-side, hsl(var(--ink) / .3), transparent)",
           }}
         />
         <img
           src={sprite.src}
           alt={alt}
-          className="relative block h-full w-auto"
+          className="relative block h-full w-full"
           style={{ filter: "drop-shadow(0 2px 6px hsl(var(--ink) / .22))" }}
           decoding="async"
         />
       </div>
-
-      {/* 배치 검수 가이드 — 대조 시트 전용. 제품 화면에서는 절대 켜지 않는다. */}
-      {showGuides && (
-        <>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[hsl(var(--primary))]"
-            style={{ top: `${place.groundY * 100}%` }}
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute bottom-0 top-0 border-l border-dashed border-[hsl(var(--primary))] opacity-50"
-            style={{ left: `${place.heroX * 100}%` }}
-          />
-        </>
-      )}
     </div>
   );
 };

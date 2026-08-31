@@ -41,7 +41,16 @@ export type CutoutResult = {
   /** 트림 후 종횡비(w/h) — 스프라이트 박스를 캐릭터 비율에 맞추는 데 쓴다 */
   aspect: number;
   ok: boolean;
+  /**
+   * 캐릭터가 **원판 안에서 차지하던 자리**(0~1 정규화). 트림하면 이 정보가 사라지는데,
+   * 「캐릭터를 원래 크기·자리 그대로 두라」(편집장 2026-08-31)를 지키려면 그게 필요하다.
+   * 실패(`ok:false`)면 트림이 없으므로 전체 프레임이다.
+   */
+  box: { x: number; y: number; w: number; h: number };
 };
+
+/** 트림 전 = 원판 전체 */
+const FULL_BOX = { x: 0, y: 0, w: 1, h: 1 };
 
 /** 불투명 픽셀의 바운딩 박스 — 여백을 잘라 스프라이트가 박스를 꽉 채우게 한다 */
 function opaqueBounds(ctx: CanvasRenderingContext2D, w: number, h: number) {
@@ -81,7 +90,7 @@ function cutout(src: string, maxRemoved: number, mode: CutoutMode | "auto", maxD
   if (hit) return hit;
 
   const task = new Promise<CutoutResult>((resolve) => {
-    const fallback: CutoutResult = { src, aspect: 1, ok: false };
+    const fallback: CutoutResult = { src, aspect: 1, ok: false, box: FULL_BOX };
     if (typeof document === "undefined") return resolve(fallback);
 
     const img = new Image();
@@ -89,7 +98,7 @@ function cutout(src: string, maxRemoved: number, mode: CutoutMode | "auto", maxD
     img.onload = () => {
       // 실패 폴백은 원본을 **자연 비율**로 넘긴다 — aspect:1로 뭉개면 캐릭터가 찌그러져 "깨짐"으로 보인다
       // (호출부가 ok=false면 배경째 둥근 스티커 프레임으로 깔끔히 감싼다). 로스터 전 게임 공통 개선.
-      const natFallback: CutoutResult = { src, aspect: img.width && img.height ? img.width / img.height : 1, ok: false };
+      const natFallback: CutoutResult = { src, aspect: img.width && img.height ? img.width / img.height : 1, ok: false, box: FULL_BOX };
       try {
         // 처리 비용은 픽셀 수에 비례 — 긴 변을 `maxDim`으로 다운스케일(기본값 사유는 위 상수 주석)
         const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
@@ -122,7 +131,13 @@ function cutout(src: string, maxRemoved: number, mode: CutoutMode | "auto", maxD
         const octx = out.getContext("2d");
         if (!octx) return resolve(natFallback);
         octx.drawImage(cv, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h);
-        resolve({ src: out.toDataURL("image/png"), aspect: b.w / b.h, ok: true });
+        resolve({
+          src: out.toDataURL("image/png"),
+          aspect: b.w / b.h,
+          ok: true,
+          // 다운스케일 전 원판 기준으로 정규화 — 호출부는 원본 크기를 몰라도 된다.
+          box: { x: b.x / w, y: b.y / h, w: b.w / w, h: b.h / h },
+        });
       } catch {
         resolve(natFallback);
       }
