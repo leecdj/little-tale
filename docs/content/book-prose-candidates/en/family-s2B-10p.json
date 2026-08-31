@@ -4,7 +4,7 @@
  "branch": 1,
  "label": "family s2B",
  "pages": [
-  "The sun spread wide in the yard.\nA yummy smell floated over from the kitchen window.\n{주인공} hopped onto the swing.\n{주인공} %PLAY_ACT%.\nThe swing whooshed up to the sky.\n“I’m the boss of the yard!”\nThen a voice came from the kitchen window.\n“{주인공}, can you come here for a moment?”",
+  "The sun spread wide in the yard.\nA good smell floated over from the kitchen window.\n{주인공} hopped onto the swing.\n{주인공} %PLAY_ACT%.\nThe swing whooshed up to the sky.\n“I’m the boss of the yard!”\nThen a voice came from the kitchen window.\n“{주인공}, can you come here for a moment?”",
   "{주인공} %APPROACH_ACT%.\nA plate was under the kitchen window.\nWarm steam puffed up from under the cover.\n“Can you take a snack to the neighbor Grandpa?”\n“Yes! I’ll deliver it!”",
   "{주인공} held the plate with both hands.\nIt was warm and heavy.\nTook one step,\nWobble!\nThe plate tipped to one side.\n{주인공} fast held the plate steady.\n“Gotta be slow.”",
   "“Take it slow.”\n{주인공} held the plate tight.\nThen %HELPER% came out to the yard and went first to the garden.\n“Great! Going through the garden will be faster!”\n{주인공} watched the plate and stepped onto the garden path.",

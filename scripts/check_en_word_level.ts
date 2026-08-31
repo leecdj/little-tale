@@ -40,6 +40,14 @@ import { proseKeyOf } from "./bookProseFiles.ts";
 /** 🔴 좋아지면 올린다. 내려서 통과시키지 않는다. */
 const BASELINE = 85.0;
 
+/**
+ * 챗의 기준선은 **따로 둔다**(`--scope chat`). 섞으면 한쪽이 다른 쪽을 가린다 —
+ * 책 본문이 좋아지면서 챗이 나빠져도 합계는 그대로일 수 있다.
+ * 챗은 문장이 더 짧고 카드 문구가 많아 분포가 다르므로, 같은 자로 재되 **눈금은 따로 읽는다.**
+ * 🔴 값은 저작이 끝난 뒤 실측으로 올린다(`--scope chat --update`).
+ */
+const BASELINE_CHAT = 85.0;
+
 const VOCAB = "docs/content/en-level/moe-basic-vocab.json";
 const DIR = "docs/content/book-prose-candidates";
 
@@ -69,7 +77,35 @@ const STORY_OBJECTS = new Set([
   "raindrop", "droplet", "mist", "fluff",
   // 우정 테마 (2026-08-28) — 놀이터·아지트·운동장·소풍 언덕의 무대·소품·생물(전부 삽화에 그려진다).
   "mat", "sandcastle", "sandbox", "jungle", "gym", "seesaw", "ladder",
+  // 가족 (2026-08-31) — 카드에 🐧 이모지가 찍혀 있다. **이모지가 곧 그림**이라 사물 예외 기준 그대로다.
+  //   어휘를 맞추려다 "bird"로 바뀌어 있었다 — ADR-0040이 경고한 «쉽게 만들다 그림을 죽이는» 바로 그 경우.
+  "penguin",
   "lunchbox", "tag", "seashell", "squirrel", "foam",
+]);
+
+/**
+ * **몸으로 보여줄 수 있는 동작**만 여기 온다 (ADR-0050 · 편집장 확정 2026-08-31).
+ *
+ * ## 왜 사물 예외만으로는 부족했나
+ * ADR-0040의 사물 예외는 «그림이 뜻을 알려 준다»가 근거다. 그런데 이 제품의 절반은 **동작**이다 —
+ * 카드가 «손뼉 짝짝», «콕콕 간지럽히기»를 말한다. `clap`을 피하려다 실제로
+ * `start by hitting hands together`가 나왔다(2026-08-31 실측). 자를 지키려고 영어를 버린 것이다.
+ *
+ * ## 판정 기준 — 셋을 **모두** 만족해야 한다
+ * ① **동사다.** 형용사·추상명사는 못 들어온다(`tasty`·`squeaky`·`slippery`는 그래서 기각).
+ * ② **읽어 주는 어른이 그 자리에서 한 동작·한 소리로 보여줄 수 있다.**
+ *    그게 사물 예외의 «그림»에 대응하는 장치다 — 몸이 그림 노릇을 한다.
+ * ③ 이야기가 실제로 그 동작을 시킨다(카드나 행동 비트에 있다).
+ *
+ * 🔴 «아이가 알 것 같아서» 넣지 않는다. **보여줄 수 있어서** 넣는다. 그 차이가 이 목록을 지킨다.
+ */
+const BODY_ACTIONS = new Set([
+  "clap", "tickle", "poke", "flap", "wiggle", "hum", "tilt",
+  // 2026-08-31 추가 — 어른이 두 걸음이면 보여 준다(펭귄 걸음). 카드 🐧가 그 동작을 시킨다.
+  "waddle", "pat",
+  // 2026-08-31 — 전부 어른이 한 동작으로 보여 준다. 눈을 깜빡이고, 꼬리를 흔드는 시늉을 하고,
+  //   손으로 물을 튀기고, 어깨를 들썩이며 웃는다. 이야기가 실제로 그 동작을 시킨다.
+  "blink", "wag", "splash", "giggle",
 ]);
 
 /** 명세 5항의 제외 — 감탄사·소리말. 그림책이 그림을 그리는 도구라 어휘로 세지 않는다. */
@@ -83,6 +119,10 @@ const INTERJECTIONS = new Set([
   "yoo", "hoo", "achoo", "yikes", "drip", "rumble", "roar", "hop", "brrr", "squeak",
   // 우정 테마 (2026-08-28)
   "sniffle", "whee", "aah", "peekaboo",
+  // 챗 소리말 (2026-08-31) — 노랫말·구령 조각이라 어휘가 아니다.
+  "la", "ta", "da", "ho", "heave", "dong", "sniff",
+  // 동물 울음·웃음소리 (2026-08-31) — 그림책이 소리로 그림을 그리는 도구다.
+  "chirp", "quack", "haha", "hehe", "puff", "moo", "baa", "oink", "hiss", "purr",
 ]);
 
 const NUMERALS = new Set([
@@ -92,7 +132,10 @@ const NUMERALS = new Set([
 ]);
 
 /** 아이가 지은 이름·등장인물 — 고유 명사라 명세가 세지 않는다. */
-const PROPER = new Set(["dangdang", "byeoli", "baduk", "starland", "gominyeong"]);
+const PROPER = new Set(["dangdang", "byeoli", "baduk", "starland", "gominyeong",
+  /** 동행 캐릭터 이름(밀리) — 챗의 화자다. 고유명사라 어휘로 세지 않는다(ADR-0048). */
+  "milli",
+]);
 
 /**
  * 굴절 변이형 → 대표형. 명세 4항이 "대표형은 그 자체와 **모든 굴절 변이형**을 나타낸다"고 하므로
@@ -102,6 +145,8 @@ const IRREGULAR: Record<string, string> = {
   am: "be", are: "be", is: "be", was: "be", were: "be", been: "be", being: "be",
   has: "have", had: "have", having: "have", does: "do", did: "do", done: "do", doing: "do",
   went: "go", gone: "go", goes: "go", came: "come", got: "get", gotten: "get",
+  became: "become", becomes: "become", becoming: "become",
+  drank: "drink", drunk: "drink", lit: "light",
   said: "say", saw: "see", seen: "see", made: "make", took: "take", taken: "take",
   gave: "give", given: "give", found: "find", held: "hold", stood: "stand", sat: "sit",
   ran: "run", felt: "feel", kept: "keep", left: "leave", told: "tell", thought: "think",
@@ -171,16 +216,20 @@ function lemma(raw: string): string {
   if (w.endsWith("n't")) w = w.slice(0, -3);
   if (w.includes("'")) w = w.split("'")[0] || w;
   if (IRREGULAR[w]) w = IRREGULAR[w];
-  if (ELEM.has(w) || MID.has(w)) return w;
+  if (ELEM.has(w) || MID.has(w) || COMPOUNDS.has(w) || BODY_ACTIONS.has(w)) return w;
   const rules: Array<[string, number, string]> = [
     ["ies", 3, "y"], ["ied", 3, "y"], ["iest", 4, "y"], ["ier", 3, "y"],
+    /** happily → happy. `-ly`(2자)보다 **먼저** 걸려야 한다 — 뒤에 두면 `happi`가 되고 안 걸린다. */
+    ["ily", 3, "y"],
     ["ing", 3, ""], ["ed", 2, ""], ["es", 2, ""], ["s", 1, ""],
     ["er", 2, ""], ["est", 3, ""], ["ly", 2, ""],
   ];
   for (const [suf, cut, add] of rules) {
     if (w.endsWith(suf) && w.length - cut >= 2) {
       for (const cand of [w.slice(0, -cut) + add, w.slice(0, -cut), w.slice(0, -cut) + "e"]) {
-        if (ELEM.has(cand) || MID.has(cand)) return cand;
+        // COMPOUNDS·BODY_ACTIONS도 본다 — 원형은 등재됐는데 굴절형(`tiptoed`·`tickled`)이
+        // 목록 밖으로 세어지던 결함. 예외를 열고도 그 낱말이 계속 잡히면 자를 의심할 것.
+        if (ELEM.has(cand) || MID.has(cand) || COMPOUNDS.has(cand) || BODY_ACTIONS.has(cand)) return cand;
       }
     }
   }
@@ -188,7 +237,7 @@ function lemma(raw: string): string {
   for (const suf of ["ing", "ed"]) {
     if (w.endsWith(suf) && w.length > suf.length + 2 && w[w.length - suf.length - 1] === w[w.length - suf.length - 2]) {
       const c = w.slice(0, -(suf.length + 1));
-      if (ELEM.has(c) || MID.has(c)) return c;
+      if (ELEM.has(c) || MID.has(c) || COMPOUNDS.has(c) || BODY_ACTIONS.has(c)) return c;
     }
   }
   return w;
@@ -196,18 +245,38 @@ function lemma(raw: string): string {
 
 const langArg = process.argv.indexOf("--lang");
 const lang = langArg > 0 ? process.argv[langArg + 1] : "en";
-const dir = `${DIR}/${lang}`;
-if (!existsSync(dir)) { console.error(`후보 폴더가 없다: ${dir}`); process.exit(1); }
+const scopeArg = process.argv.indexOf("--scope");
+/** book = 책 본문 후보(기본) · chat = 챗 문구 저작(`docs/content/chat-i18n`). */
+const scope = scopeArg > 0 ? process.argv[scopeArg + 1] : "book";
+if (scope !== "book" && scope !== "chat") { console.error(`--scope는 book|chat`); process.exit(1); }
+
+/** 재는 대상 = [어디서 왔나, 그 텍스트]. 책은 쪽 단위, 챗은 문구 단위. */
+const samples: Array<[string, string]> = [];
+if (scope === "book") {
+  const dir = `${DIR}/${lang}`;
+  if (!existsSync(dir)) { console.error(`후보 폴더가 없다: ${dir}`); process.exit(1); }
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+    const book = proseKeyOf(file);
+    const pages = (JSON.parse(readFileSync(`${dir}/${file}`, "utf8")) as { pages: string[] }).pages;
+    pages.forEach((page, pi) => samples.push([`${book} ${pi + 1}쪽`, page]));
+  }
+} else {
+  const f = `docs/content/chat-i18n/${lang}.json`;
+  if (!existsSync(f)) { console.error(`챗 저작이 없다: ${f}`); process.exit(1); }
+  const data = JSON.parse(readFileSync(f, "utf8")) as Record<string, { ko?: string; en?: string } | string>;
+  for (const [key, raw] of Object.entries(data)) {
+    const text = typeof raw === "string" ? raw : raw?.[lang as "en"] ?? raw?.en;
+    if (typeof text === "string" && text.trim()) samples.push([key, text]);
+  }
+}
 
 let total = 0, inElem = 0, inMid = 0;
 const off = new Map<string, number>();
 const compounds = new Map<string, number>();
 const offWhere = new Map<string, string>();
 
-for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
-  const book = proseKeyOf(file);
-  const pages = (JSON.parse(readFileSync(`${dir}/${file}`, "utf8")) as { pages: string[] }).pages;
-  pages.forEach((page, pi) => {
+for (const [where, page] of samples) {
+  {
     // 슬롯 토큰과 이름 토큰은 본문이 아니다 — 아이가 고른 카드가 들어앉는 자리다.
     // 토큰을 지운 자리에 소유격 `'s`가 홀로 남는다({주인공}'s → 's). 함께 지운다.
     // ⚠️ 순서가 중요하다 — 토큰을 먼저 지우면 그 뒤에 붙은 소유격 규칙이 영영 안 걸린다
@@ -222,32 +291,43 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
       if (PROPER.has(bare) || INTERJECTIONS.has(bare) || NUMERALS.has(bare)) continue;
       const l = lemma(raw);
       if (isStoryObject(l) || isStoryObject(bare)) continue;  // 그림이 말해 주는 사물(복수형 포함)
+      if (BODY_ACTIONS.has(l) || BODY_ACTIONS.has(bare)) continue;  // 몸이 보여 주는 동작(ADR-0050)
       total++;
       if (ELEM.has(l)) inElem++;
       else if (COMPOUNDS.has(l)) { inElem++; compounds.set(l, (compounds.get(l) ?? 0) + 1); }
       else if (MID.has(l)) inMid++;
       else {
         off.set(l, (off.get(l) ?? 0) + 1);
-        if (!offWhere.has(l)) offWhere.set(l, `${book} ${pi + 1}쪽`);
+        if (!offWhere.has(l)) offWhere.set(l, where);
       }
     }
-  });
+  }
 }
 
 const pct = (inElem / total) * 100;
 const withMid = ((inElem + inMid) / total) * 100;
 const ranked = [...off.entries()].sort((a, b) => b[1] - a[1]);
 
-console.log(`영어 본문 낱말 수준 — 교육부 초등 권장 어휘(별표 800) 기준`);
+const LIMIT = scope === "chat" ? BASELINE_CHAT : BASELINE;
+console.log(`영어 ${scope === "chat" ? "챗 문구" : "본문"} 낱말 수준 — 교육부 초등 권장 어휘(별표 800) 기준`);
 console.log(`  어휘 토큰 ${total} · 초등 목록 안 ${pct.toFixed(1)}% · 중고 포함 ${withMid.toFixed(1)}%`);
 console.log(`  목록 밖 ${ranked.length}종 ${[...off.values()].reduce((a, b) => a + b, 0)}회`);
-console.log(`  기준선 ${BASELINE}% (편집장 확정 — 90%는 교과서 검정 기준이라 그림책엔 사물 예외를 둔다)`);
+console.log(`  기준선 ${LIMIT}% (편집장 확정 — 90%는 교과서 검정 기준이라 그림책엔 사물 예외를 둔다)`);
 
 if (process.argv.includes("--compounds")) {
   console.log("\n합성어 규칙이 크레딧한 낱말:");
   for (const [w, n] of [...compounds].sort((a, b) => b[1] - a[1])) {
     console.log(`  ${String(n).padStart(3)}회  ${w}`);
   }
+}
+
+/** `--json` = 기계가 읽는다. 다음 공정(어려운 낱말 다시 옮기기)이 stdout을 파싱하지 않게. */
+if (process.argv.includes("--json")) {
+  console.log(JSON.stringify({
+    scope, lang, total, pct: Number(pct.toFixed(2)), limit: LIMIT,
+    off: ranked.map(([w, n]) => ({ word: w, n, where: offWhere.get(w) })),
+  }));
+  process.exit(pct + 0.05 < LIMIT ? 1 : 0);
 }
 
 if (process.argv.includes("--list")) {
@@ -257,17 +337,20 @@ if (process.argv.includes("--list")) {
 
 if (process.argv.includes("--update")) {
   const src = readFileSync("scripts/check_en_word_level.ts", "utf8");
+  // 그 scope의 상수만 올린다 — 책을 재고 챗 눈금을 올리면 자가 헐거워진다.
+  const name = scope === "chat" ? "BASELINE_CHAT" : "BASELINE";
   writeFileSync("scripts/check_en_word_level.ts",
-    src.replace(/const BASELINE = [\d.]+;/, `const BASELINE = ${pct.toFixed(1)};`));
-  console.log(`\n기준선을 ${pct.toFixed(1)}%로 올렸다.`);
+    src.replace(new RegExp(`const ${name} = [\\d.]+;`), `const ${name} = ${pct.toFixed(1)};`));
+  console.log(`\n${name} 기준선을 ${pct.toFixed(1)}%로 올렸다.`);
   process.exit(0);
 }
 
-if (pct + 0.05 < BASELINE) {
-  console.error(`\n❌ 기준선 미달 — ${pct.toFixed(1)}% < ${BASELINE}%`);
+if (pct + 0.05 < LIMIT) {
+  console.error(`\n❌ 기준선 미달 — ${pct.toFixed(1)}% < ${LIMIT}%`);
   console.error(`   목록 밖 상위: ${ranked.slice(0, 12).map(([w, n]) => `${w}(${n})`).join(", ")}`);
-  console.error(`   고치는 법: 목록 안 낱말로 바꾸거나, 그림이 뜻을 알려 주는 **사물**이면 STORY_OBJECTS에 등재.`);
+  console.error(`   고치는 법: 목록 안 낱말로 바꾸거나 · 그림이 뜻을 알려 주는 **사물**이면 STORY_OBJECTS ·`);
+  console.error(`             어른이 몸으로 보여줄 수 있는 **동사**면 BODY_ACTIONS(ADR-0050). 형용사는 둘 다 안 된다.`);
   console.error(`   ⚠️ 기준선을 내려서 통과시키지 말 것 — 그건 화면이 아니라 자를 고치는 것이다(판례 #4).`);
   process.exit(1);
 }
-console.log(`\n✅ 통과 (${pct.toFixed(1)}% ≥ ${BASELINE}%)`);
+console.log(`\n✅ 통과 (${pct.toFixed(1)}% ≥ ${LIMIT}%)`);

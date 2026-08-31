@@ -1,24 +1,24 @@
 {
-  "theme": "adventure",
-  "background": "초록 언덕",
-  "branch": 0,
-  "label": "adventure s2A",
-  "pages": [
-    "The morning wind came to the green hill.\n{주인공} went up the field of green grass.\n“Hello, sky!”\nDandelions popped up their heads.\nThe morning light smiled bright.",
-    "{주인공} sat in front of the dandelions.\n“I’m the fluff captain!”\n{주인공} %PLAY_ACT%.\nThe fluff flew up, all white.\n“It tickles! Achoo!”",
-    "{주인공} ran through the grass and found something strange.\n“Huh? What’s that?”\n{주인공} %APPROACH_ACT%.\nBetween the grass, there was an old piece of paper.\n“It’s a map! But it’s only half.”",
-    "{주인공} opened up the piece of paper.\nThe map stopped right in the middle.\n“Where’s the rest?”\nJust then, another piece flew by in the wind.\n“Where are you going?”\nThe piece flew up over the hill.",
-    "{주인공} looked up at the hill.\n“I need to find that piece to finish the map!”\nJust then, %HELPER% came over.\n“Let’s go up and look together!”\n{주인공} took a step, heart going thump thump.",
-    "They followed the paper up the hill.\nThe grass showed where the paper had been.\n“What do you think is on the map?”\n“We’ll know when we get to the top.”\nDandelions wobbled at their toes.",
-    "Whoosh! White dandelion fluff flew all around.\nEverything was fuzzy and white.\n“Achoo! My nose tickles!”\n{주인공} %OBSTACLE_ACT%.\nThe path opened up beyond the white fluff.",
-    "At the top of the hill, there was a big rock.\n{주인공} %MID_ACT%.\nThen, a paper edge stuck out from under the rock.\n“Found it! It’s the second piece!”\nThey put the two pieces together and the picture matched.\nBut there was still one empty spot on the map.",
-    "Whoosh! The wind blew strong.\nThe last piece was stuck in a magpie’s nest at the top of the tree!\n“Oh no, it’s too high!”\nThump! {주인공}'s heart was pounding.\n“My knees are shaking.”",
-    "{주인공} and %HELPER% looked at the tree up and down.\n“We can get it together!”\n%SOL1_ACT%\n“Got it!” {주인공} caught it with both hands.",
-    "They spread the three pieces on the grass.\n{주인공} slipped the last piece into the empty spot.\n“It fits perfectly!”\nThe three pieces joined into one map.\nA big X appeared right in the middle of the map.",
-    "“Huh? What’s this?”\n{주인공} looked closely at the map.\n“Could it be... treasure?”\n%HELPER% opened their eyes wide.\n“I think it’s a treasure map!”\n{주인공} %CELEBRATE_ACT%.",
-    "The wind blew soft and slow.\nThe grass swayed quietly.\n{주인공} hugged the finished treasure map tight.\n“We didn’t find just a map piece...”\n{주인공} smiled wide.\n“It was a treasure map!”",
-    "On the way back, {주인공} opened the map again.\n“We passed the dandelion seeds, and the wind followed us...”\n“And we found the treasure map after all!”\n%HELPER% said, “That’s right.”\n“Next time, let’s find the X mark!”",
-    "Back home, {주인공} put the treasure map under their pillow.\n“Tomorrow, I’m going to find the treasure!”\n{주인공} hugged the map tight.\nThey tried to close their eyes, but their heart went thump thump.\n“Where could the treasure be?”"
-  ],
-  "language": "en"
+ "theme": "adventure",
+ "background": "초록 언덕",
+ "branch": 0,
+ "label": "adventure s2A",
+ "pages": [
+  "The morning wind came to the green hill.\n{주인공} went up the field of green grass.\n“Hello, sky!”\nDandelions popped up their heads.\nThe morning light smiled bright.",
+  "{주인공} sat in front of the dandelions.\n“I’m the fluff captain!”\n{주인공} %PLAY_ACT%.\nThe fluff flew up, all white.\n“It tickles! Achoo!”",
+  "{주인공} ran through the grass and found something strange.\n“Huh? What’s that?”\n{주인공} %APPROACH_ACT%.\nBetween the grass, there was an old piece of paper.\n“It’s a map! But it’s only half.”",
+  "{주인공} opened up the piece of paper.\nThe map stopped right in the middle.\n“Where’s the rest?”\nJust then, another piece flew by in the wind.\n“Where are you going?”\nThe piece flew up over the hill.",
+  "{주인공} looked up at the hill.\n“I need to find that piece to finish the map!”\nJust then, %HELPER% came over.\n“Let’s go up and look together!”\n{주인공} took a step, heart going thump thump.",
+  "They followed the paper up the hill.\nThe grass showed where the paper had been.\n“What do you think is on the map?”\n“We’ll know when we get to the top.”\nDandelions wobbled at their toes.",
+  "Whoosh! White dandelion fluff flew all around.\nEverything was not clear and white.\n“Achoo! My nose tickles!”\n{주인공} %OBSTACLE_ACT%.\nThe path opened up beyond the white fluff.",
+  "At the top of the hill, there was a big rock.\n{주인공} %MID_ACT%.\nThen, a paper edge stuck out from under the rock.\n“Found it! It’s the second piece!”\nThey put the two pieces together and the picture matched.\nBut there was still one empty spot on the map.",
+  "Whoosh! The wind blew strong.\nThe last piece was stuck in a magpie’s nest at the top of the tree!\n“Oh no, it’s too high!”\nThump! {주인공}'s heart was pounding.\n“My knees are shaking.”",
+  "{주인공} and %HELPER% looked at the tree up and down.\n“We can get it together!”\n%SOL1_ACT%\n“Got it!” {주인공} caught it with both hands.",
+  "They spread the three pieces on the grass.\n{주인공} slipped the last piece into the empty spot.\n“It fits perfectly!”\nThe three pieces joined into one map.\nA big X appeared right in the middle of the map.",
+  "“Huh? What’s this?”\n{주인공} looked closely at the map.\n“Could it be... treasure?”\n%HELPER% opened their eyes wide.\n“I think it’s a treasure map!”\n{주인공} %CELEBRATE_ACT%.",
+  "The wind blew soft and slow.\nThe grass swayed quietly.\n{주인공} hugged the finished treasure map tight.\n“We didn’t find just a map piece...”\n{주인공} smiled wide.\n“It was a treasure map!”",
+  "On the way back, {주인공} opened the map again.\n“We passed the dandelion seeds, and the wind followed us...”\n“And we found the treasure map after all!”\n%HELPER% said, “That’s right.”\n“Next time, let’s find the X mark!”",
+  "Back home, {주인공} put the treasure map under their pillow.\n“Tomorrow, I’m going to find the treasure!”\n{주인공} hugged the map tight.\nThey tried to close their eyes, but their heart went thump thump.\n“Where could the treasure be?”"
+ ],
+ "language": "en"
 }

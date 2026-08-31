@@ -4,7 +4,7 @@
  "branch": 1,
  "label": "adventure s0B",
  "pages": [
-  "Fluffy leaves covered the path.\n{주인공} stepped into the forest path.\n“The air smells sweet!”\n{주인공} picked up a big bunch of leaves and tossed them.\n{주인공} %PLAY_ACT%.\n“The leaves are falling like snow!”",
+  "Soft leaves covered the path.\n{주인공} stepped into the forest path.\n“The air smells sweet!”\n{주인공} picked up a big bunch of leaves and tossed them.\n{주인공} %PLAY_ACT%.\n“The leaves are falling like snow!”",
   "“Huh? The bushes are moving over there!”\nThen a little whimper came from the bushes.\n{주인공} %APPROACH_ACT%.\nInside the bushes, a baby rabbit was curled up.",
   "The baby rabbit sniffled.\n“I lost my home…”\nThere were tiny footprints on the wet dirt path.\n“Let’s follow the footprints!”\nBut the footprints stopped at a big puddle.",
   "{주인공} squeezed both fists tight.\n“I’ll find your home, bunny!”\nJust then, %HELPER% came over.\n“There are footprints over there, too.”\n“Great, let’s all go that way!”",

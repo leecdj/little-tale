@@ -4,7 +4,7 @@
  "branch": 1,
  "label": "family s1B",
  "pages": [
-  "The kitchen smelled yummy.\nA bag of flour was on the table.\n{주인공} %PLAY_ACT%.\n{주인공} crawled under the table.\n“It’s a perfect hiding spot!”",
+  "The kitchen smelled good.\nA bag of flour was on the table.\n{주인공} %PLAY_ACT%.\n{주인공} crawled under the table.\n“It’s a perfect hiding spot!”",
   "Then a rustling sound came from the top of the fridge.\n{주인공} %APPROACH_ACT%.\nA striped tail peeked out from the fridge’s shadow.\n“It’s the tiger doll! How did it get up there?”\nThe tiger doll was teetering on the edge.",
   "{주인공} stood on tiptoe and reached out.\n“Tiger, tiger, come to me!”\nBut {주인공}'s fingers only poked the air.\nThe tiger doll wobbled even more.\n“If it falls, it might get hurt. What should I do?”",
   "{주인공} rolled up {주인공}'s sleeves.\n“I’ll get you down safely!”\nThen %HELPER% came over to the chair.\n“We can use the chair to reach!”\n“But be sure to watch your step!”",

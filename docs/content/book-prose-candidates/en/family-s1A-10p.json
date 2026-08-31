@@ -4,16 +4,16 @@
  "branch": 0,
  "label": "family s1A",
  "pages": [
-  "The kitchen smelled yummy.\nA white flour bag sat on the table.\n{주인공} %PLAY_ACT%.\nTap! A white dot landed on {주인공}'s nose!\n“I’m a flour snowman!”",
+  "The kitchen smelled good.\nA white flour bag sat on the table.\n{주인공} %PLAY_ACT%.\nTap! A white dot landed on {주인공}'s nose!\n“I’m a flour snowman!”",
   "Just then, a star-shaped cookie cutter caught {주인공}'s eye.\n{주인공} %APPROACH_ACT%.\nOn tiptoe, {주인공} grabbed the star cutter.\n“I’ll make star cookies with this!”\nThe mixing bowl and oven were ready too.\n“We’ll bake them and share with everyone!”",
   "{주인공} stirred the dough around and around.\nBut the dough stuck to {주인공}'s hands.\n“The star shapes keep falling apart!”\nThe stars {주인공} made got all floppy.\n“If it stays like this, they won’t be star cookies, just cookies. What should I do?”",
   "{주인공} rolled up {주인공}'s sleeves.\n“I won’t give up. I’ll make star shapes for sure!”\nJust then, %HELPER% came into the kitchen.\nThe two of them squished and squashed the dough together.\nThe dough got a little firmer.\n“Great, let’s squish and squash some more!”",
   "The two of them pressed and squished the dough.\nWith the star cutter, poke! The star shape was clear this time.\nThen the flour bag on the table went pop!\nA white flour cloud floated all over the kitchen.\n{주인공} %OBSTACLE_ACT%.\nThe kitchen was clean again.",
   "The star dough went into the oven.\n“Now we just need to time it, but oh no! The timer is gone!”\n{주인공} %MID_ACT%.\nThe timer was nowhere to be found.\n“How can we bake without a timer?”",
   "The stars in the oven puffed up more and more.\n“If we leave them too long, they’ll burn!”\n“If we take them out too soon, they won’t be done!”\n{주인공}'s heart went thump-thump.\n“Is there a way to count the time?”",
-  "{주인공} and %HELPER% had a great idea.\n“That’s it! We can count ourselves!”\n%SOL1_ACT%\nWhen the oven door opened, a yummy smell whooshed out.\nThe stars were golden brown, baked just right!\n“Phew, we did it just in time!”",
+  "{주인공} and %HELPER% had a great idea.\n“That’s it! We can count ourselves!”\n%SOL1_ACT%\nWhen the oven door opened, a good smell whooshed out.\nThe stars were golden brown, baked just right!\n“Phew, we did it just in time!”",
   "{주인공} stacked the star cookies on a plate.\n“Golden star cookies, all done!”\nCrunch!\nThe first piece was split in half to share.\n“This is the yummiest star ever!”",
-  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe star cookies lined up, all shiny on the plate.\n“This one’s Mom’s star, this one’s Dad’s star, and this one’s my star!”\n“Next time, let’s make moon shapes together!”"
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe star cookies lined up, all bright on the plate.\n“This one’s Mom’s star, this one’s Dad’s star, and this one’s my star!”\n“Next time, let’s make moon shapes together!”"
  ],
  "language": "en",
  "sourceKo": [

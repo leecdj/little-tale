@@ -6,13 +6,13 @@
  "pages": [
   "It’s the entrance to a dark cave.\n{주인공} stood on tiptoe.\nDrip. Drip. Water drops echoed in the cave.\n{주인공} %PLAY_ACT%.\n“Yoo-hoo!”\n“Yoo-hoo, yoo-hoo!” The echo twirled back.\n“Is my voice following me?”",
   "Then a blue light shone inside the cave.\n{주인공} opened big wide eyes.\n“Huh? What’s that?”\nThe light twinkled again as {주인공} looked closer.\n{주인공} %APPROACH_ACT%.",
-  "Then, sniffle, a tiny sob was heard.\n“My shiny stone rolled away...”\nFollowing the sound, there was a baby rabbit all curled up.\n{주인공} pointed to where the blue light was.\n“Is that light your shiny stone?”\nThe baby rabbit nodded.",
+  "Then, sniffle, a tiny sob was heard.\n“My bright stone rolled away...”\nFollowing the sound, there was a baby rabbit all curled up.\n{주인공} pointed to where the blue light was.\n“Is that light your bright stone?”\nThe baby rabbit nodded.",
   "{주인공} crouched down next to the baby rabbit.\n“I’ll find it for you!”\nJust then, %HELPER% came to the cave entrance.\n“The deeper you go, the more you need to listen.”\n“Come with us!”\n{주인공} shouted.",
   "The three of them went in with a lantern.\nThe pebbles rolled under their feet.\n“Step on the flat stones only!”\nTap, tap, tap. They made it across safely.\nOh no, the path went two ways!\n“The side with the long echo is the big path.”\n{주인공} %OBSTACLE_ACT%.\nThe echo came back long from one side.",
-  "{주인공} and %HELPER% walked a little more, and the path got wider.\nShiny dust was sprinkled on the ground.\n{주인공} %MID_ACT%.\n“Where could the shiny stone be?”\nA blue light flickered by the water.\n“I think it’s over there!”",
-  "{주인공} followed the blue light and found a deep puddle.\nSplash! The shiny stone was at the bottom.\n{주인공} reached out a hand.\n“Oh no, I can’t reach!”\nThe baby rabbit’s ears drooped.",
+  "{주인공} and %HELPER% walked a little more, and the path got wider.\nBright dust was sprinkled on the ground.\n{주인공} %MID_ACT%.\n“Where could the bright stone be?”\nA blue light flickered by the water.\n“I think it’s over there!”",
+  "{주인공} followed the blue light and found a deep puddle.\nSplash! The bright stone was at the bottom.\n{주인공} reached out a hand.\n“Oh no, I can’t reach!”\nThe baby rabbit’s ears drooped.",
   "{주인공} and %HELPER% sat by the puddle.\n“Listen close, let’s hear the water first.”\nDrip, drip. The blue light flickered between the drops!\n“There it is!”\n%SOL1_ACT%\n“Phew, we did it!”",
-  "{주인공} held the shiny stone in both hands.\nWiped the cold water off with a sleeve.\nThe blue stone sparkled bright!\n“My shiny stone! I found you again!”\nThe baby rabbit gave a big smile.",
+  "{주인공} held the bright stone in both hands.\nWiped the cold water off with a sleeve.\nThe blue stone sparkled bright!\n“My bright stone! I found you again!”\nThe baby rabbit gave a big smile.",
   "“We found it!”\n{주인공} %CELEBRATE_ACT%.\nThe baby rabbit hugged the blue stone tight.\n“Thank you for finding it!”\n“Baby rabbit, let’s play outside the cave next time!”"
  ],
  "language": "en",

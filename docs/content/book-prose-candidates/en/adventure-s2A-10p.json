@@ -4,7 +4,7 @@
  "branch": 0,
  "label": "adventure s2A",
  "pages": [
-  "The morning breeze came to the green hill.\n{주인공} puffed up the grassy field.\n“Hello, sky!”\n{주인공} %PLAY_ACT%.\nSitting by a dandelion, {주인공} blew. The fluffy seeds flew up.\n“It tickles! Achoo!”",
+  "The morning breeze came to the green hill.\n{주인공} puffed up the grassy field.\n“Hello, sky!”\n{주인공} %PLAY_ACT%.\nSitting by a dandelion, {주인공} blew. The soft seeds flew up.\n“It tickles! Achoo!”",
   "As {주인공} ran through the grass, {주인공} found an old piece of paper.\n“Huh? What’s this?”\n{주인공} %APPROACH_ACT%.\n“It’s a map! But it’s only half.”\nThe edges were torn and ragged.",
   "{주인공} opened up the piece of paper.\nThe map picture stopped right in the middle.\n“Where’s the rest?”\nJust then, another piece fluttered in the wind.\n“Where are you going?”\nThe piece flew up over the hill.",
   "{주인공} looked up at the hill.\n“I need to find that to finish the map!”\nJust then, %HELPER% came over.\n“Let’s go up and look for it together!”\n{주인공} took a big, excited step.",

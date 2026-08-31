@@ -396,7 +396,7 @@ The grass showed where the paper had been.
 “We’ll know when we get to the top.”
 Dandelions wobbled at their toes.`,
         /* p7 */ `Whoosh! White dandelion fluff flew all around.
-Everything was fuzzy and white.
+Everything was not clear and white.
 “Achoo! My nose tickles!”
 {주인공} %OBSTACLE_ACT%.
 The path opened up beyond the white fluff.`,
@@ -561,7 +561,7 @@ Nothing happened.
         /* p6 */ `They went deeper into the cave.
 Pebbles rolled around. Clatter, clatter.
 “Whoa! It’s slippery!”
-{주인공} moved their feet carefully.
+{주인공} moved their feet slowly.
 One step, then another step.
 They finally got past the pebbles.`,
         /* p7 */ `Oh no, the path broke into two ways!
@@ -1308,7 +1308,7 @@ But behind it, tiny words shone.
 “Wow, a letter from Starland!”`,
         /* p4 */ `{주인공} held the star piece in both hands.
 “What does it say?”
-But the words were too fuzzy.
+But the words were too not clear.
 {주인공} squinted but could not see.
 “How do I find out what it says?”`,
         /* p5 */ `{주인공} went to the window.
@@ -1330,7 +1330,7 @@ When the feathers stopped, the star piece shone again.`,
         /* p8 */ `{주인공} quickly picked up the star piece.
 “This time I will read it!”
 {주인공} %MID_ACT%.
-The fuzzy words were clear for a bit.
+The not clear words were clear for a bit.
 “‘Your star is.’ I can’t see the rest!”
 But then the words went away again.`,
         /* p9 */ `Night was slowly getting darker.
@@ -1491,7 +1491,7 @@ They reached out, then pulled their hand back.
         /* p7 */ `“Let’s follow them!”
 On the way to the swing, there was a big seesaw.
 One side went thump and rocked.
-“Let’s cross carefully.”
+“Let’s cross slowly.”
 {주인공} %OBSTACLE_ACT%.
 They made it safely to the swing.`,
         /* p8 */ `Their friend sat sadly by the swing.
@@ -1682,7 +1682,7 @@ Something was moving between the leaves.`,
 %SOL1_ACT%
 “There they are! Up in the tree!”
 A child peeked out between the branches.`,
-        /* p11 */ `The child climbed down the tree carefully.
+        /* p11 */ `The child climbed down the tree slowly.
 {주인공} smiled and held out their hand.
 “Want to play at our tree house?”
 The child said yes.
@@ -1983,7 +1983,7 @@ Then %HELPER% came over on the grass.
         /* p6 */ `The two sat side by side on the picnic mat.
 “Let’s wait here.”
 “Yeah! Let’s keep the owner’s things safe!”
-{주인공} looked around carefully.
+{주인공} looked around slowly.
 “Where did the owner go?”`,
         /* p7 */ `Whoosh! A big wind blew hard.
 The things on the mat floated up.

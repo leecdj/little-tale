@@ -1,24 +1,24 @@
 {
-  "theme": "friendship",
-  "background": "놀이터",
-  "branch": 1,
-  "label": "friendship s0B",
-  "pages": [
-    "The afternoon sun came down on the playground.\n{주인공} stood in the sandbox and looked around the playground.\n“What should I ride today?”\nThe slide was bright in the sun.\nThe swing waved hello.",
-    "{주인공} %PLAY_ACT%.\n“Zoom, let’s go!”\nThey slid down the slide.\n“One more time!”\nThe wind tickled their cheeks.",
-    "{주인공} heard a sniffle.\n{주인공} %APPROACH_ACT%.\nA friend had their face buried in their knees.\n“Huh? Why are you crying?”",
-    "“No one wants to play with me...”\nthe friend said in a small voice.\n{주인공} asked,\n“Do you want to play with me then?”\nThe friend shook their head.\nThe friend’s heart was closed tight.",
-    "{주인공} sat next to the friend.\n“It’s okay. I’ll stay here until you smile.”\nThen %HELPER% came over.\n“You can talk slowly if you want.”\nBut the friend just looked at the swing.\nAnd slowly stood up.",
-    "The friend took small steps to the swing.\n{주인공} followed from behind.\nThe friend stopped in front of the swing.\nThey reached out, then pulled their hand back.\n{주인공} wondered why the friend did that.",
-    "“Let’s follow them!”\nOn the way to the swing, there was a big seesaw.\nOne side went thump and rocked.\n“Let’s cross carefully.”\n{주인공} %OBSTACLE_ACT%.\nThey made it safely to the swing.",
-    "Their friend sat sadly by the swing.\n{주인공} %MID_ACT%.\n“Peekaboo! Smile delivery!”\nBut their friend just gave a tiny smile.\n“Looks like their heart is still closed.”",
-    "{주인공} tried to make them laugh again.\nBut their friend put their head down even lower.\nTheir shoulders dropped even more.\n“Did I do something wrong?”\n{주인공} needed to know what was really in their heart.",
-    "{주인공} and %HELPER% sat quietly next to the friend.\n%SOL1_ACT%\n“The truth is, I’m sad because I can’t swing.”\nThat was what their friend really felt.\n“Oh, I see. Thanks for telling me.”",
-    "“We’ll push you! Let’s ride together!”\nTheir friend climbed onto the swing.\n{주인공} gave a gentle push.\n“Whee, I’m flying!”\nThe friend’s happy voice filled the playground.",
-    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n%HELPER% danced around with them.\nTheir friend’s face lit up.\n“Your eyes are so bright!”\nThe swing smiled and rocked.",
-    "They saw the swing they first found.\nTheir friend, who was once sad, now smiled big.\n“Thanks for asking first.”\nThe three of them left footprints side by side in the sand.",
-    "The sunset spread over the playground.\n{주인공} thought about today.\nThis time, they didn’t rush to make their friend laugh.\nThey hugged their friend tight and waited.\n“Thanks for waiting for me.”\n“I’m glad you told me.”",
-    "The playground lights turned on one by one.\nThe swing slowly came to a stop.\nTheir friend looked at {주인공} and smiled.\n“Want to play again tomorrow?”\n“Yeah! Let’s play together.”\n“Goodnight, playground.”"
-  ],
-  "language": "en"
+ "theme": "friendship",
+ "background": "놀이터",
+ "branch": 1,
+ "label": "friendship s0B",
+ "pages": [
+  "The afternoon sun came down on the playground.\n{주인공} stood in the sandbox and looked around the playground.\n“What should I ride today?”\nThe slide was bright in the sun.\nThe swing waved hello.",
+  "{주인공} %PLAY_ACT%.\n“Zoom, let’s go!”\nThey slid down the slide.\n“One more time!”\nThe wind tickled their cheeks.",
+  "{주인공} heard a sniffle.\n{주인공} %APPROACH_ACT%.\nA friend had their face buried in their knees.\n“Huh? Why are you crying?”",
+  "“No one wants to play with me...”\nthe friend said in a small voice.\n{주인공} asked,\n“Do you want to play with me then?”\nThe friend shook their head.\nThe friend’s heart was closed tight.",
+  "{주인공} sat next to the friend.\n“It’s okay. I’ll stay here until you smile.”\nThen %HELPER% came over.\n“You can talk slowly if you want.”\nBut the friend just looked at the swing.\nAnd slowly stood up.",
+  "The friend took small steps to the swing.\n{주인공} followed from behind.\nThe friend stopped in front of the swing.\nThey reached out, then pulled their hand back.\n{주인공} wondered why the friend did that.",
+  "“Let’s follow them!”\nOn the way to the swing, there was a big seesaw.\nOne side went thump and rocked.\n“Let’s cross slowly.”\n{주인공} %OBSTACLE_ACT%.\nThey made it safely to the swing.",
+  "Their friend sat sadly by the swing.\n{주인공} %MID_ACT%.\n“Peekaboo! Smile delivery!”\nBut their friend just gave a tiny smile.\n“Looks like their heart is still closed.”",
+  "{주인공} tried to make them laugh again.\nBut their friend put their head down even lower.\nTheir shoulders dropped even more.\n“Did I do something wrong?”\n{주인공} needed to know what was really in their heart.",
+  "{주인공} and %HELPER% sat quietly next to the friend.\n%SOL1_ACT%\n“The truth is, I’m sad because I can’t swing.”\nThat was what their friend really felt.\n“Oh, I see. Thanks for telling me.”",
+  "“We’ll push you! Let’s ride together!”\nTheir friend climbed onto the swing.\n{주인공} gave a gentle push.\n“Whee, I’m flying!”\nThe friend’s happy voice filled the playground.",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n%HELPER% danced around with them.\nTheir friend’s face lit up.\n“Your eyes are so bright!”\nThe swing smiled and rocked.",
+  "They saw the swing they first found.\nTheir friend, who was once sad, now smiled big.\n“Thanks for asking first.”\nThe three of them left footprints side by side in the sand.",
+  "The sunset spread over the playground.\n{주인공} thought about today.\nThis time, they didn’t rush to make their friend laugh.\nThey hugged their friend tight and waited.\n“Thanks for waiting for me.”\n“I’m glad you told me.”",
+  "The playground lights turned on one by one.\nThe swing slowly came to a stop.\nTheir friend looked at {주인공} and smiled.\n“Want to play again tomorrow?”\n“Yeah! Let’s play together.”\n“Goodnight, playground.”"
+ ],
+ "language": "en"
 }
