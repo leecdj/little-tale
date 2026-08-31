@@ -89,3 +89,25 @@ test("[틀 문구] 챗 화면 컴포넌트에 굳은 한글이 없다", () => {
     `챗 화면에 굳은 한글이 있다 — chatShellCopy.ts로 옮겨라:\n  ${leaks.join("\n  ")}`,
   );
 });
+
+/**
+ * 리빌 문구 **호출부**가 표를 부르는지 — `gameOfferWiring`·`companionWrapUp`과 같은 패턴.
+ *
+ * 검수 경고 2026-09-01: 지금은 정확하지만 **되돌려도 잡을 자가 없다.**
+ * 이 스프린이 실제로 겪은 사고가 정확히 그것이다 — 화면에 뜨는 글자가 상수로 굳어 있었고,
+ * 나는 도달 불가능한 폴백만 번역해 놓고 「다 잡았다」고 보고할 뻔했다.
+ */
+test("[틀 문구] 리빌 문구 호출부가 표를 부른다 — 하드코딩으로 되돌리면 잡는다", () => {
+  const studio = readFileSync("src/pages/StoryStudio.tsx", "utf8");
+  // 🔴 상수가 아니라 함수여야 한다 — 상수는 언어를 못 따른다.
+  assert.match(studio, /const revealWaitLabel = \(language\?: string\) =>/, "리빌 대기 문구가 함수가 아니다");
+  assert.doesNotMatch(studio, /const REVEAL_WAIT_LABEL\s*=/, "상수가 되살아났다 — 언어를 못 따른다");
+  // 세 자리 전부 서버 판정 언어를 쓴다(`storyLanguage`면 플래그 OFF에서 갈린다).
+  // ⚠️ `letterArrived`는 **dev 하네스에만** 있다(`?_popup=reveal-offer`). 프로덕션 경로가 아니다 —
+  //    가드를 쓰다 이걸 «프로덕션 3자리»로 잘못 알고 있었다는 걸 테스트가 반증했다. 사실을 적는다.
+  assert.match(studio, /revealProgressLabel: shell\.letterArrived/, "dev 하네스 편지 문구가 표를 안 쓴다");
+  assert.match(studio, /revealProgressLabel: chatShellCopy\(chatLanguageRef\.current\)\.revealDone/, "완료 문구가 하드코딩이다");
+  const waits = studio.match(/revealProgressLabel: revealWaitLabel\(chatLanguageRef\.current\)/g) ?? [];
+  // ⚠️ **두 자리**다 — 최초 patch와 interval tick. 하나만 고치면 크롤 도중 한국어로 돌아간다.
+  assert.equal(waits.length, 2, `리빌 대기 문구 배선이 ${waits.length}자리 (2여야 한다 — 최초 + 크롤 tick)`);
+});
