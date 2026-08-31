@@ -15,6 +15,8 @@ import {
 import { subNameTokens } from "./companionTemplates.ts";
 import { nameForBookLanguage } from "../romanizeKorean.ts";
 import { bookI18n } from "./companionPaletteI18n.ts";
+import { chatI18n } from "./companionChatI18n.ts";
+import { resolveChatLanguage } from "../chatLanguage.ts";
 import { introProseFor, playProseFor, bookBodyProseFor } from "./companionBookProse.ts";
 import {
   introProseFor as introProseEn, playProseFor as playProseEn, bookBodyProseFor as bookBodyProseEn,
@@ -757,14 +759,33 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
      *   진입 전(챗·미리보기·요약) = 한국어  ·  진입 후(본문·부록) = 그 책의 언어
      *   예외 하나 = **제목 추천** — 영어 책이면 영어로 준다(아이가 고른 제목이 그 책 표지가 되니까).
      *
-     * 그래서 요약은 **언어를 안 본다.** 전에 쓰던 `bookI18n(...summary...)` 조회를 뺐다 —
-     * 이 요약이 뜨는 곳은 «제목 고르기» 팝업 하나뿐이고(`StoryStudio.tsx:3215`, 전수 grep으로 확인),
-     * **책에는 안 실린다.** 위 2026-08-22 주석이 «표지·완주 화면에 인쇄된다»고 적어 뒀는데
-     * 소비처를 다시 세어 보니 사실이 아니었다(요약은 그 팝업 + 편집장 워크북뿐).
+     * 🔴 **[영어 챗 P5 · 2026-08-31 편집장 «요약=A»로 뒤집혔다]** 위 경계는 옛 결정이다.
      *
-     * 이름도 `subKo`로 **한글 원본**을 쓴다. `sub`(음역)를 쓰면 한국어 문장에 «Byeoli이는»이 된다.
+     * 경계가 «동화책 진입»이었던 것은 챗이 한국어였기 때문이다. 챗·카드가 영어로 진행되는데
+     * 그 대화의 요약만 한국어로 뜨면 **아이가 방금 나눈 이야기를 못 알아본다** — 경계가
+     * 화면 한가운데를 지나가 버린다. 그래서 요약도 그 책의 언어를 따른다.
+     *
+     * 조회는 `bookI18n`이 아니라 **`chatI18n`**이다 — 요약 원문은 팔레트 에피소드의
+     * `summaries`이고 그건 챗 저작 표에 산다(`{theme}.episodes.{seed}.summaries.{bi}`, 48건).
+     * 없으면 한국어 원문으로 떨어진다(폴백 계약은 책과 같다).
+     *
+     * 이름은 언어를 따라 갈린다: 한국어면 `subKo`(한글 원본 — `sub`를 쓰면 «Byeoli이는»이 된다),
+     * 영어면 `sub`(음역 — 영어 문장에 한글이 섞이면 영어 TTS가 그 자리에서 못 읽는다).
+     * 조사 문제가 «영어로도 한글 이름을 쓸 이유»였는데, **영어 문장에는 조사가 없다.**
+     *
+     * 소비처는 여전히 «제목 고르기» 팝업 하나다(`StoryStudio.tsx`) — 책에는 안 실린다.
+     *
+     * 🔴 **`bookLang`을 그대로 쓰면 안 된다** — 플래그가 OFF인데도 요약만 영어로 바뀐다.
+     *    오늘도 «챗은 한국어 · 책은 영어»인 아이가 있고, 그 아이의 요약은 지금 한국어다.
+     *    `resolveChatLanguage`(강등 판정 단일 지점)를 통과시켜 **플래그 OFF면 `ko`로 떨어뜨린다** —
+     *    그래야 이 변경이 플래그 뒤에 머문다. 자가 검토에서 잡았다(2026-09-01).
      */
-    summary_ko: subKo(bookSummaryFor(theme, seed, bi)),
+    summary_ko: ((): string => {
+      const lang = resolveChatLanguage(bookLang);
+      const text = chatI18n(`${theme}.episodes.${seed}.summaries.${bi}`, lang)
+        ?? bookSummaryFor(theme, seed, bi);
+      return (lang === "ko" ? subKo : sub)(text);
+    })(),
     /* 제목은 **그 책의 언어**다(위 경계의 예외) — 아이가 여기서 고른 것이 책 표지가 된다.
        이름은 `sub`(음역)가 맞다: 영어 제목에 한글이 섞이면 영어 TTS가 그 자리에서 못 읽는다. */
     titleSuggestions: bookTitlesFor(theme, seed, bi)

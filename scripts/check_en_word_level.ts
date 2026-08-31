@@ -349,6 +349,22 @@ if (scope === "book") {
     const text = typeof raw === "string" ? raw : raw?.[lang as "en"] ?? raw?.en;
     if (typeof text === "string" && text.trim()) samples.push([key, text]);
   }
+  /**
+   * [영어 챗 P5] 챗 화면 문구가 저작 표에만 있는 게 아니다 — **프런트 복사본**으로 사는 것이
+   * 둘 있다(팔레트가 서버에만 있어 프런트가 import를 못 한다는 이 리포의 기존 관례).
+   * 게이트가 표만 보면 이 문구들은 **아무도 재지 않는다** — 어려운 낱말이 여기로 새면 조용하다.
+   * 아이가 읽는 글자면 어디 살든 같은 자로 잰다.
+   * ⚠️ 새 프런트 영어 문구를 만들면 여기에 더한다. 안 더하면 그 문구는 측정 밖이다.
+   */
+  if (lang === "en") {
+    const { GAME_OFFER_LINES_EN, GAME_OFFER_FALLBACK_EN } = await import("../src/lib/gameOfferCopy.ts");
+    for (const [k, v] of Object.entries(GAME_OFFER_LINES_EN)) samples.push([`ui.gameOffer.${k}`, v as string]);
+    samples.push(["ui.gameOffer.fallback", GAME_OFFER_FALLBACK_EN]);
+    const { companionWrapUpText, WRAP_UP_THEMES_EN } = await import("../src/lib/companionWrapUp.ts");
+    for (const t of WRAP_UP_THEMES_EN as string[]) {
+      samples.push([`ui.wrapUp.${t}`, companionWrapUpText(t, undefined, "en")]);
+    }
+  }
 }
 
 let total = 0, inElem = 0, inMid = 0;

@@ -102,8 +102,76 @@ export const GAME_OFFER_LINES: Readonly<Record<string, string>> = {
  */
 export const GAME_OFFER_FALLBACK = "좋아! 그럼 지금 진짜로 같이 해 볼까?";
 
-/** 그 슬롯의 한마디. 표에 없으면 폴백 — 호출부는 항상 문자열을 받는다. */
-export function gameOfferTextFor(theme: string | undefined, seed: number | undefined): string {
-  if (!theme || seed === undefined) return GAME_OFFER_FALLBACK;
-  return GAME_OFFER_LINES[`${theme}.${seed}`] ?? GAME_OFFER_FALLBACK;
+/**
+ * [영어 챗 P5 · T23] 같은 스물네 슬롯의 영어 한마디.
+ *
+ * **번역이 아니라 같은 계약을 영어로 지킨 것**이다 — 부르는 것은 카드가 아니라 그 슬롯의
+ * 걸림돌이고(어느 카드를 골랐든 참말), 「게임」이라는 낱말은 버튼의 말이라 여기 없다.
+ *
+ * ## 길이 상한을 다시 쟀다
+ * 한국어 상한 30자는 **낭독 길이** 때문이다(한마디가 끝나야 [게임하기]가 뜬다 — ADR-0042 §9).
+ * 글자 수는 언어마다 소리 길이가 달라서 그대로 못 쓴다. 한국어 평균 27자 ≈ 12음절인데
+ * 영어로 같은 호흡을 담으면 **45~53자**다. 그래서 상한은 **55자**로 다시 세웠다 —
+ * 자를 옮긴 게 아니라 **같은 소리 길이를 다른 언어에서 잰 값**이다.
+ * ⚠️ 넘기면 낭독이 길어져 버튼이 늦게 뜬다. 늘리려면 실측부터.
+ */
+export const GAME_OFFER_LINES_EN: Readonly<Record<string, string>> = {
+  // ── adventure ──
+  "adventure.0": "Okay, should we really go over the leaf pile?",
+  "adventure.1": "Okay, should we really go past the fish?",
+  "adventure.2": "Okay, should we really go past the flying seeds?",
+  /** ⚠️ `echo`를 쓰지 않는다 — 초등 권장 어휘 밖이고, 예외를 늘리는 대신 아이가 아는 말로 적었다.
+   *  게임이 «메아리»를 보여 주므로 낱말이 그 일을 안 해도 된다(ADR-0050의 사물 예외와 같은 논리). */
+  "adventure.3": "Okay, should we really send our voice far away?",
+
+  // ── magic ──
+  "magic.0": "Okay, should we really go past the mushroom field?",
+  "magic.1": "Okay, should we really go down the slide?",
+  "magic.2": "Okay, should we really go past the rainbow bubbles?",
+  "magic.3": "Okay, should we really go past the jelly path?",
+
+  // ── family ──
+  "family.0": "Okay, should we really cross the slippery floor?",
+  "family.1": "Okay, should we really clean up the flour?",
+  "family.2": "Okay, should we really get past the water?",
+  "family.3": "Okay, should we really clear the flying feathers?",
+
+  // ── friendship ──
+  "friendship.0": "Okay, should we really hop over the seesaw?",
+  "friendship.1": "Okay, should we really calm the squirrel down?",
+  "friendship.2": "Okay, should we really go past the water?",
+  "friendship.3": "Okay, should we really catch the things?",
+
+  // ── growth ──
+  "growth.0": "Okay, should we really go past the book cart?",
+  "growth.1": "Okay, should we really go past the curtain?",
+  "growth.2": "Okay, should we really cross the paint puddle?",
+  "growth.3": "Okay, should we really go past the small stones?",
+
+  // ── nature ──
+  "nature.0": "Okay, should we really go past the mud?",
+  "nature.1": "Okay, should we really go past the seed cloud?",
+  "nature.2": "Okay, should we really touch the leaves?",
+  "nature.3": "Okay, should we really touch the leaves?",
+};
+
+/** 영어 폴백 — 한국어와 같은 자리(슬롯을 못 찾았을 때). */
+export const GAME_OFFER_FALLBACK_EN = "Okay! Should we really try it together now?";
+
+/**
+ * 그 슬롯의 한마디. 표에 없으면 폴백 — 호출부는 항상 문자열을 받는다.
+ *
+ * `language`는 **책 언어**다(step3에서 아이가 고른 것). 모르는 언어·`ko`·빈 값은 전부
+ * 한국어로 떨어진다 — 이 자리는 렌더 직전이라 «없으면 조용히 한국어»가 유일하게 안전한 바닥이다.
+ */
+export function gameOfferTextFor(
+  theme: string | undefined,
+  seed: number | undefined,
+  language?: string,
+): string {
+  const en = language === "en";
+  const fallback = en ? GAME_OFFER_FALLBACK_EN : GAME_OFFER_FALLBACK;
+  if (!theme || seed === undefined) return fallback;
+  const table = en ? GAME_OFFER_LINES_EN : GAME_OFFER_LINES;
+  return table[`${theme}.${seed}`] ?? fallback;
 }

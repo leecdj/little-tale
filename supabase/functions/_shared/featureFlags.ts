@@ -50,8 +50,13 @@ export function isCompanionChatEnabled(env?: EnvLike): boolean {
  * OFF(기본) = 현행 byte-동일 — step3에서 English를 골라도 챗은 한국어다(책만 영어).
  * ON = `language`가 저작 조립까지 내려가 그 언어 문구를 고른다. env EN_CHAT=on.
  *
- * 🔴 **켜는 시점은 영어 책 24권 번역 완료 뒤**(편집장 결정 2026-08-31 «켜기=A»).
- *    지금 켜면 growth·magic·nature는 영어로 대화하고 **한국어 책**을 받는다.
+ * 🔴 **켜는 순서가 있다 — 플래그가 먼저면 화면에서 언어가 갈린다.**
+ *    ①저작 표가 실린 코드 배포 → ②`EN_CHAT=on`. 거꾸로 하면 표가 빈 채로 영어 경로를 타서
+ *    Q4가 「Just then, 마법사 할머니 and 아기 유니콘 came over!」가 된다(2026-09-01 실측 재현).
+ *    조립 프레임은 저작 표가 아니라 **언어**로 갈리기 때문이다(`companionChatFramesEn.ts`).
+ *
+ * 📌 옛 조건(«영어 책 24권 번역 완료 뒤»)은 **충족됐다** — 48권 전량 번역이 main에 있다(2026-08-31).
+ *    편집장 지시 2026-09-01: 런칭 전이니 직접 보겠다 → **켠다.**
  */
 export function isEnChatEnabled(env?: EnvLike): boolean {
   return readFlag(env, "EN_CHAT");
