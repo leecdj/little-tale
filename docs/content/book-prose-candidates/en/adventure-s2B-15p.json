@@ -1,24 +1,24 @@
 {
-  "theme": "adventure",
-  "background": "초록 언덕",
-  "branch": 1,
-  "label": "adventure s2B",
-  "pages": [
-    "The morning wind blew soft on the green hill.\n{주인공} jumped up the field of green grass.\n“Wow, the sky is so big!”\nThe dandelions sent their white seeds floating.",
-    "{주인공} %PLAY_ACT%.\n“Dandelion captain, let’s go!”\nWhoosh! The seeds danced in the air.\nThen one seed landed on their nose.\n“Tickly! Achoo!”",
-    "That’s when it happened.\n“Squeak… squeak…”\nA little sound came from the bushes.\n“Huh? Who’s there?”\n{주인공} %APPROACH_ACT%.",
-    "In the bushes, a baby bunny was curled up.\n“My red kite flew away.”\nA tear dropped onto a leaf.\n{주인공} looked up at the sky.\n“Don’t worry. Let’s find it together!”\nThe baby bunny said yes.",
-    "%HELPER% came over.\nRed pieces were on the ground.\n%HELPER% looked at the pieces.\n“They’re all pointing this way.”\n“Then let’s follow them!”",
-    "{주인공} went up the hill with %HELPER%.\nHop, hop, hop, the baby bunny followed too.\nThey went up a little and saw a red piece.\n“Look here!”\n{주인공} picked up the piece.\nFar away, another one caught the light.\n“There’s one over there too! Let’s go get it!”",
-    "But suddenly, whoosh!\nA cloud of dandelion fluff came by.\n“I can’t see ahead!”\n{주인공} %OBSTACLE_ACT%.\nWhen the cloud cleared, they saw the top.",
-    "The wind blew whoosh at the top.\n“Look over there! A red kite!”\n{주인공} %MID_ACT%.\nThen the kite flew whoosh to the thorn bush.\n“Oh no! Don’t go!”",
-    "Whoosh! The wind blew even harder.\nThe red kite got stuck in the thorn bush.\nThe kite string wrapped around the thorns.\n{주인공}'s heart went thump, thump.\n“Are you scared?”\n“Yeah... but we have to save it.”",
-    "{주인공} and %HELPER% stood in front of the thorn bush.\n“Slow, slow, let’s save the kite.”\n%SOL1_ACT%\nPlop!\nThe kite fluttered down.",
-    "But the red tail was still stuck.\n“We have to get the tail too!”\n%HELPER% lifted a little branch.\nWhoosh, the tail came down.\n“Oh no! It’s torn!”\nThe three tied the tail tight with grass.",
-    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe baby bunny hugged the red kite tight.\n“Thank you! I can fly it again!”\nThe red tail wiggled and danced.",
-    "The baby bunny held the kite string tight.\n“I won’t let go this time!”\nOne step, two steps, the bunny ran.\nWhoosh! The wind blew.\nThe red kite flew high, high in the sky.",
-    "On the way back, {주인공} said,\n“I’m glad we followed the red pieces.”\n%HELPER% smiled.\n“That’s how we found the kite.”\n{주인공} smiled big too.",
-    "The baby bunny waved from the bottom of the hill.\n“Come play again!”\n“Okay! Next time, let’s fly the kite together!”\nThe red kite twirled in the sky.\n{주인공} waved and headed home."
-  ],
-  "language": "en"
+ "theme": "adventure",
+ "background": "초록 언덕",
+ "branch": 1,
+ "label": "adventure s2B",
+ "pages": [
+  "The morning wind blew soft on the green hill.\n{주인공} jumped up the field of green grass.\n“Wow, the sky is so big!”\nThe dandelions sent their white seeds floating.",
+  "{주인공} %PLAY_ACT%.\n“Dandelion captain, let’s go!”\nWhoosh! The seeds danced in the air.\nThen one seed landed on their nose.\n“Tickly! Achoo!”",
+  "That’s when it happened.\n“Squeak… squeak…”\nA little sound came from the bushes.\n“Huh? Who’s there?”\n{주인공} %APPROACH_ACT%.",
+  "In the bushes, a baby bunny was curled up.\n“My red kite flew away.”\nA tear dropped onto a leaf.\n{주인공} looked up at the sky.\n“Don’t worry. Let’s find it together!”\nThe baby bunny said yes.",
+  "%HELPER% came over.\nRed pieces were on the ground.\n%HELPER% looked at the pieces.\n“They’re all pointing this way.”\n“Then let’s follow them!”",
+  "{주인공} went up the hill with %HELPER%.\nHop, hop, hop, the baby bunny followed too.\nThey went up a little and saw a red piece.\n“Look here!”\n{주인공} picked up the piece.\nFar away, another one caught the light.\n“There’s one over there too! Let’s go get it!”",
+  "But all at once, whoosh!\nA cloud of dandelion fluff came by.\n“I can’t see ahead!”\n{주인공} %OBSTACLE_ACT%.\nWhen the cloud cleared, they saw the top.",
+  "The wind blew whoosh at the top.\n“Look over there! A red kite!”\n{주인공} %MID_ACT%.\nThen the kite flew whoosh to the thorn bush.\n“Oh no! Don’t go!”",
+  "Whoosh! The wind blew even harder.\nThe red kite got stuck in the thorn bush.\nThe kite string wrapped around the thorns.\n{주인공}'s heart went thump, thump.\n“Are you scared?”\n“Yeah... but we have to save it.”",
+  "{주인공} and %HELPER% stood in front of the thorn bush.\n“Slow, slow, let’s save the kite.”\n%SOL1_ACT%\nPlop!\nThe kite fluttered down.",
+  "But the red tail was still stuck.\n“We have to get the tail too!”\n%HELPER% lifted a little branch.\nWhoosh, the tail came down.\n“Oh no! It’s torn!”\nThe three tied the tail tight with grass.",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe baby bunny hugged the red kite tight.\n“Thank you! I can fly it again!”\nThe red tail wiggled and danced.",
+  "The baby bunny held the kite string tight.\n“I won’t let go this time!”\nOne step, two steps, the bunny ran.\nWhoosh! The wind blew.\nThe red kite flew high, high in the sky.",
+  "On the way back, {주인공} said,\n“I’m glad we followed the red pieces.”\n%HELPER% smiled.\n“That’s how we found the kite.”\n{주인공} smiled big too.",
+  "The baby bunny waved from the bottom of the hill.\n“Come play again!”\n“Okay! Next time, let’s fly the kite together!”\nThe red kite twirled in the sky.\n{주인공} waved and headed home."
+ ],
+ "language": "en"
 }

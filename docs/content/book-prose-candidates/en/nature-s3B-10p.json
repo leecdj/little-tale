@@ -1,0 +1,31 @@
+{
+ "theme": "nature",
+ "background": "단풍 언덕",
+ "branch": 1,
+ "label": "nature s3B",
+ "pages": [
+  "Clatter, clatter, the dry seeds shook in the wind.\n{주인공} stood on the leaf hill.\nRed leaves were everywhere.\n{주인공} %PLAY_ACT%.\nTossed the leaves up to the sky.\n“It’s snowing, red snow!”",
+  "Just then, a gold light sparkled at the top of the hill.\n“Oh? There’s a yellow light over there!”\n{주인공} %APPROACH_ACT%.\nA big gold tree peeked through the branches.\nEven from far away, it was bright and pretty.\n{주인공}'s heart went thump, thump with excitement.",
+  "{주인공} took big steps toward the shiny tree.\n“One step, two steps, to the gold tree!”\nBut each step made the leaves sink down.\n“One step, two steps, to the gold tree!”\n{주인공} shouted again but slipped and slid!\nThe leaves were piled too high.",
+  "{주인공} sat down on the hill path.\n“But I’ll still climb to the top!”\nThen %HELPER% came out from the bushes.\n“I know the rocky path!”\n“Great! Let’s go together!”",
+  "The two of them walked on the rocky path.\nBut in the middle, leaves piled up again.\n{주인공} went plop, and %HELPER% went plop too!\n“Oh no! My foot hid in the leaves!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled and laughed.",
+  "The gold tree is right there!\nTo reach the gold tree, they had to cross a puddle.\n{주인공} %MID_ACT%.\n“One step, two steps, to the gold tree!”\nOne step, and plop!\n{주인공}'s foot sank again.",
+  "Plop, plop, the more {주인공} stepped, the more it sank.\nThe gold tree still shimmered.\n“How do we get across?”\n%HELPER% whispered.\n“If we can’t walk, there must be another way!”",
+  "{주인공} and %HELPER% stood side by side in front of the puddle.\n%SOL1_ACT%\nWhen {주인공} looked back, the puddle was far behind.\n“We’re almost there!”\nThe gold light shimmered right in front of {주인공}.",
+  "{주인공} climbed the last hill.\n“One step, two steps, to the gold tree!”\nOne, two, three.\nFinally, the two of them reached the top.\nThe gold leaves sparkled all at once.",
+  "“Wow! We finally made it to the gold tree!”\n{주인공} %CELEBRATE_ACT%.\nA gold leaf landed in {주인공}'s hand.\n“Thank you, gold tree.”\n“We’ll come back again next year!”"
+ ],
+ "language": "en",
+ "sourceKo": [
+  "달그락달그락, 마른 씨앗이 바람에 흔들렸어요.\n{주인공:이가} 단풍 언덕에 섰지요.\n빨간 잎이 사방에 가득했어요.\n{주인공:이는} %PLAY_ACT%.\n낙엽을 하늘로 훌훌 뿌렸지요.\n“눈이다, 빨간 눈!”",
+  "그때 언덕 꼭대기에서 황금빛이 반짝 빛났어요.\n“어? 저기 노란 빛이 나!”\n{주인공:이는} %APPROACH_ACT%.\n나뭇가지 사이로 커다란 황금빛 나무가 보였지요.\n멀리서 봐도 눈부시고 예뻤답니다.\n{주인공} 마음이 두근두근 콩닥거렸어요.",
+  "{주인공:이는} 반짝이는 나무 쪽으로 성큼 갔어요.\n“한 발, 두 발, 황금 나무로!”\n하지만 발을 디딜 때마다 낙엽이 푹 꺼졌지요.\n“한 발, 두 발, 황금 나무로!”\n다시 외쳤지만 또 주르르 미끄러졌어요!\n낙엽이 너무 수북했어요.",
+  "{주인공:이는} 언덕길에 쪼그려 앉았어요.\n“그래도 꼭대기까지 씩씩하게 올라갈 거야!”\n그때 풀숲에서 %HELPER_가% 나타났지요.\n“나 바위 길을 알아!”\n“좋아! 우리 같이 가자!”",
+  "둘은 바위 길을 따라 걸어갔어요.\n하지만 길 한가운데에 낙엽이 또 수북했지요.\n{주인공:이가} 푹, %HELPER_가% 함께 푹!\n“어라? 내 발이 낙엽 속으로 숨었네!”\n{주인공:이는} %OBSTACLE_ACT%.\n둘은 깔깔 웃었답니다.",
+  "황금빛 나무가 코앞이에요.\n황금 나무로 건너가려면 웅덩이를 지나야 했지요.\n{주인공:이는} %MID_ACT%.\n“한 발, 두 발, 황금 나무로!”\n한 발 내딛자 푹!\n발이 다시 쑥 빠졌답니다.",
+  "푹, 푹, 밟을수록 꺼졌지요.\n황금빛 나무는 여전히 반짝였답니다.\n“어떻게 건너지?”\n%HELPER_가% 속삭였지요.\n“걸어갈 수 없다면, 다른 수가 있을 거야!”",
+  "{주인공:이는} %HELPER_와% 웅덩이 앞에 나란히 섰어요.\n%SOL1_ACT%\n뒤돌아보니 웅덩이가 저만치 멀어져 있었지요.\n“이제 코앞이야!”\n황금빛이 눈앞에서 넘실거렸답니다.",
+  "{주인공:이는} 마지막 비탈을 올랐어요.\n“한 발, 두 발, 황금 나무로!”\n하나, 둘, 셋.\n드디어 둘은 꼭대기에 올라섰지요.\n금빛 잎이 한꺼번에 반짝였어요.",
+  "“와! 우리가 드디어 황금 나무에 왔어!”\n{주인공:이는} %CELEBRATE_ACT%.\n황금빛 잎 하나가 손에 내려앉았지요.\n“고마워, 황금빛 나무야.”\n“내년에도 우리 같이 또 올게!”"
+ ]
+}

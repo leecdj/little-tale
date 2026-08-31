@@ -4,16 +4,16 @@
  "branch": 0,
  "label": "adventure s1A",
  "pages": [
-  "{주인공} got to the stream.\nSplash, splash, the water sang.\n“Today I’ll play by the stream!”\n{주인공} %PLAY_ACT%.\nSplash! Water droplets jumped up.\n“It sounds like the water is clapping!”",
+  "{주인공} reached to the stream.\nSplash, splash, the water sang.\n“Today I’ll play by the stream!”\n{주인공} %PLAY_ACT%.\nSplash! Water drops jumped up.\n“It sounds like the water is clapping!”",
   "Something soft touched {주인공}'s toes.\n“Huh? Who tickled me?”\n{주인공} %APPROACH_ACT%.\nRound eyes blinked from the bushes.\nA baby rabbit was curled up in a ball.",
-  "The baby rabbit wiped its tears and said,\n“I got scared by the loud water sound and ran away. Then I lost my home.”\n“Our home is next to the big water sound.”\n{주인공} perked up {주인공}'s ears.\n“Let’s find the big water sound!”\nBut all they could hear was a little trickling sound.",
-  "{주인공} plopped down next to the baby rabbit.\n“I’ll find it for sure!”\n{주인공} said bravely.\nJust then, %HELPER% came to the water’s edge.\n“If we follow the stream, the sound will get louder.”\n“Great, let’s go together!”",
-  "%HELPER% went first and looked between the rocks.\n“What does your home look like?”\n“It’s a round burrow.”\nThen whoosh! A fish sprayed water.\nThe splash hid the path.\n{주인공} %OBSTACLE_ACT%.\nWhen the splash cleared, the path appeared.",
+  "The baby rabbit wiped its tears and said,\n“I got scared by the loud water sound and ran away. Then I lost my home.”\n“Our home is next to the big water sound.”\n{주인공} perked up both ears.\n“Let’s find the big water sound!”\nBut all they could hear was a little trickling sound.",
+  "{주인공} sat down next to the baby rabbit.\n“I’ll find it for sure!”\n{주인공} spoke bravely.\nJust then, %HELPER% walked to the water’s edge.\n“If we go with the stream, the sound will get louder.”\n“Great, let’s go together!”",
+  "%HELPER% went first and looked between the rocks.\n“What does your home look like?”\n“It’s a round burrow.”\nAll at once, whoosh! A fish sprayed water.\nThe splash hid the path.\n{주인공} %OBSTACLE_ACT%.\nWhen the splash cleared, the path appeared.",
   "{주인공} and %HELPER% went a little further, and ROAR, a big sound came.\n{주인공} %MID_ACT%.\n“Is this the sound?”\nThe baby rabbit perked up its ears.\n“It sounds closer! But it’s not here.”\nFrom over there, an even bigger ROAR echoed.",
   "Then mist started to creep up.\nEverything turned all white and foggy.\n“The water sound is everywhere. Which way should we go?”\nThe baby rabbit’s ears shook.\n{주인공} asked softly,\n“Are you scared?” “A little.”\n%HELPER% stayed close.",
-  "{주인공} stopped with %HELPER%.\n“Let’s look slowly.”\n%SOL1_ACT%\n“That way! The big water sound!”\nThe three of them tiptoed slowly.",
+  "{주인공} stopped with %HELPER%.\n“Let’s look slowly.”\n%SOL1_ACT%\n“That way! The big water sound!”\nThe three of them walked slowly.",
   "Through the mist, the water sound got louder.\n“That’s the sound! The big water sound!”\nThe three of them followed the water sound.\nA narrow path appeared behind the rock.\nAt the end of the path was a round cave.\nThe baby rabbit hopped up.\n“Mom! I’m here!”",
-  "“We found it!”\n{주인공} %CELEBRATE_ACT%.\nA rainbow sparkled over the splash.\nThe baby rabbit gave a pebble as a gift.\n“Little rabbit, if you get lost again, we’ll help you!”"
+  "“We got it!”\n{주인공} %CELEBRATE_ACT%.\nA rainbow sparkled over the splash.\nThe baby rabbit gave a rock as a gift.\n“Little rabbit, if you get lost again, we’ll help you!”"
  ],
  "language": "en",
  "sourceKo": [

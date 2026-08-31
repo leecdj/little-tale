@@ -1,0 +1,31 @@
+{
+ "theme": "growth",
+ "background": "작은 무대",
+ "branch": 0,
+ "label": "growth s1A",
+ "pages": [
+  "The little stage lights turned on.\n{주인공} walked between the seats.\nEmpty chairs were lined up neatly.\n{주인공} %PLAY_ACT%.\n“Today, I’m going to sing!”",
+  "{주인공} %APPROACH_ACT%.\nThe seats came into view.\n“What if I sing from here?”\n{주인공} took a big breath.\n{주인공}'s heart went thump-thump.",
+  "{주인공} opened wide to sing.\nBut no sound came out.\n“Uh-oh, where did my voice go?”\nNot a peep came out.\n{주인공}’s heart went boom-boom.\n“What if I can’t sing?”",
+  "{주인공} sat at the edge of the stage.\n{주인공} squeezed both fists tight.\n“I will sing in front of everyone.”\nThen %HELPER% came over.\n“Start small, one step at a time.”\n{주인공} nodded slowly.",
+  "The two of them headed to the middle of the stage.\nThen the long curtain slid down.\nThe way was all covered up.\n“Oh no, the curtain blocked the way!”\n{주인공} %OBSTACLE_ACT%.\nThe curtain wiggled, and {주인공} giggled.",
+  "{주인공} finally stood in the middle of the stage.\n{주인공} %MID_ACT%.\n%HELPER% tapped the beat.\nThen a very tiny sound came out.\n“My voice is back!”\nJust then, a big light shone on {주인공}'s face.",
+  "The bright light made everything white.\n{주인공} blinked and blinked.\n“Oh no! I can’t remember any words!”\n{주인공}'s mouth moved with no sound.\n“How do I sing now?”\n%HELPER% whispered nearby.\n“It’s okay, the song won’t run away.”",
+  "{주인공} and %HELPER% took a deep breath together.\n%SOL1_ACT%\nThe bright light wasn’t scary anymore.\n{주인공} took a breath and stood tall.\n“I can do it now.”",
+  "{주인공} looked ahead.\nSang the first line clearly.\nThe next line followed.\nAll the way to the last line!\nClap, clap, clap! The audience cheered.",
+  "“I did it!”\n{주인공} %CELEBRATE_ACT%.\nThe lights spun around the stage.\nThe floor sparkled and shone.\n“Thank you, stage.”\n“Let’s sing here together next time!”"
+ ],
+ "language": "en",
+ "sourceKo": [
+  "작은 무대에 조명이 켜졌어요.\n{주인공:이는} 관객석 사이를 걸었지요.\n빈 의자들이 나란히 놓여 있었어요.\n{주인공:이는} %PLAY_ACT%.\n“오늘은 내가 노래할 거야!”",
+  "{주인공:이는} %APPROACH_ACT%.\n관객석이 한눈에 들어왔지요.\n“여기서 노래하면 어떨까?”\n{주인공:이는} 숨을 크게 들이마셨어요.\n가슴이 두근두근 뛰었답니다.",
+  "{주인공:이가} 입을 열었어요.\n그런데 목이 꼭 잠겼지요.\n“어? 목소리가 어디 갔지?”\n아무 소리도 안 나왔답니다.\n가슴이 쿵쾅쿵쾅 뛰었어요.\n“못 부르면 어떡하지?”",
+  "{주인공:이는} 무대 끝에 앉았어요.\n주먹을 꼭 쥐었지요.\n“여러 사람 앞에서 꼭 노래 부를 거야.”\n그때 %HELPER_가% 다가왔어요.\n“작게 하나씩 시작하면 돼.”\n{주인공:이는} 살며시 고개를 끄덕였답니다.",
+  "둘은 무대 가운데로 향했어요.\n그때 긴 커튼 자락이 스르륵 내려왔지요.\n가는 길이 폭 가려졌어요.\n“앗, 커튼이 길을 막았어!”\n{주인공:이는} %OBSTACLE_ACT%.\n커튼이 살랑 흔들리자 깔깔 웃었지요.",
+  "드디어 무대 한가운데에 섰어요.\n{주인공:이는} %MID_ACT%.\n%HELPER_가% 톡톡 박자를 맞춰 줬지요.\n그러자 아주 작은 소리가 나왔어요.\n“목소리가 나왔다!”\n그때 커다란 조명이 얼굴로 확 쏟아졌답니다.",
+  "눈이 부셔 앞이 새하얘졌어요.\n{주인공:이가} 눈을 깜빡깜빡했지요.\n“어? 가사가 하나도 생각 안 나!”\n입만 뻐끔뻐끔 움직였어요.\n“이제 어떻게 불러?”\n%HELPER_가% 곁에서 속삭였어요.\n“괜찮아, 노래는 도망 안 가.”",
+  "{주인공:이는} %HELPER_와% 숨을 맞춰 쉬었어요.\n%SOL1_ACT%\n눈부신 빛도 더는 무섭지 않았어요.\n{주인공:이는} 숨을 고르고 어깨를 폈어요.\n“이제 할 수 있어.”",
+  "{주인공:이가} 앞을 보았어요.\n첫 소절을 또렷하게 불렀지요.\n다음 소절도 이어졌어요.\n마지막 소절까지 쭉!\n짝짝짝! 관객석에서 박수가 터졌어요.",
+  "“내가 해냈다!”\n{주인공:이는} %CELEBRATE_ACT%.\n조명이 무대를 한 바퀴 돌았지요.\n바닥이 반짝반짝 빛났어요.\n“고마워, 무대야.”\n“다음에도 여기서 같이 노래하자!”"
+ ]
+}

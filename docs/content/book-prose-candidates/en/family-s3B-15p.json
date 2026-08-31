@@ -11,7 +11,7 @@
   "{주인공} went to the window.\n“It’ll be clearer in the moonlight!”\nJust then, %HELPER% came over.\n“Let’s read it together. Two pairs of eyes are better than one.”\n“Great, let’s find the star’s secret!”",
   "They sat side by side at the window.\n%HELPER% put a soft pillow behind them.\nThey placed the star piece in the middle of the windowsill.\nTiny letters shone in the moonlight.\n“Shall we read it?”",
   "Then, thump!\nThe pillow behind them burst.\nFeathers flew everywhere, and they could not see.\n“I can’t see the star piece!”\n{주인공} %OBSTACLE_ACT%.\nWhen the feathers stopped, the star piece shone again.",
-  "{주인공} quickly picked up the star piece.\n“This time I will read it!”\n{주인공} %MID_ACT%.\nThe blurry words came clear for a moment.\n“‘Your star is.’ I can’t see the rest!”\nBut then the words went away again.",
+  "{주인공} fast picked up the star piece.\n“This time I will read it!”\n{주인공} %MID_ACT%.\nThe blurry words came clear for a moment.\n“‘Your star is.’ I can’t see the rest!”\nBut then the words went away again.",
   "Night was slowly getting darker.\n{주인공}’s eyes kept closing.\nThe letters were hard to see.\n“I really want to read it before I fall asleep...”\n%HELPER% looked at {주인공}.\n“Are you sleepy?”\n“A little... but I’ll finish it.”",
   "{주인공} touched foreheads with %HELPER%.\n“One, two, three. Let's see together.”\n%SOL1_ACT%\nThe letters were clear now!\n“I can see it!”",
   "{주인공} and %HELPER% read the letter together.\n“Your star is waiting outside the window!”\nBoth of them jumped and looked up at the window.\nIn the night sky, one big star was shining bright.\nThe star piece moved toward that star.\n“That's your home!”",

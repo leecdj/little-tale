@@ -5,7 +5,7 @@
  "label": "family s1B",
  "pages": [
   "The kitchen smelled delicious.\nA bag of flour and a bowl sat on the table.\n{주인공} walked back and forth, waiting for snack time.\nThe smell made {주인공}'s tummy rumble.",
-  "{주인공} %PLAY_ACT%.\nUnder the table, {주인공} crawled quietly.\n“This is a perfect hiding spot!”\nA sound came from the fridge.\n{주인공} looked up quickly.\n“Huh? What's that noise?”",
+  "{주인공} %PLAY_ACT%.\nUnder the table, {주인공} crawled quietly.\n“This is a perfect hiding spot!”\nA sound came from the fridge.\n{주인공} looked up fast.\n“Huh? What's that noise?”",
   "{주인공} %APPROACH_ACT%.\n{주인공} stood on tiptoe in front of the fridge.\nA tail showed in the dark.\n“It's my tiger toy! How did it get up there?”\nThe tiger toy moved at the edge.",
   "{주인공} stood on tiptoe and stretched out a hand.\n“Tiger, tiger, come to me!”\nBut fingers only touched air.\nThe tiger toy moved more.\n“If it falls, it'll get hurt. What should I do?”",
   "{주인공} rolled up their sleeves.\n“I’ll get you down safe, I promise!”\nJust then, %HELPER% came over.\n“Let’s use a chair to reach it.”\n“But watch your step!”",
