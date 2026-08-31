@@ -131,6 +131,19 @@ for (const [key, v] of Object.entries(data)) {
       bad.push({ key, kind, why: "{주인공}과 서술 «I»가 한 문구에 같이 있다 (배우가 둘로 갈린다)", en });
     }
   }
+  /**
+   * 🔴 **카드 그림문자는 번역에서 사라지면 안 된다.**
+   * 한국어 카드는 「🦄 아기 유니콘이랑 같이 가자!」처럼 **그림 하나 + 말 한 줄**이다.
+   * 그 그림이 4~8세에게는 글자보다 먼저 읽히는 신호인데, 영어판 **249장에서 통째로 사라져
+   * 있었다**(라이브 실측 2026-09-01 — 같은 카드가 한국어 아이에겐 그림, 영어 아이에겐 맨 글자).
+   * 818장 중 569장은 지켜졌으니 «없애기로 한 것»도 아니었다 — 그냥 샜다.
+   */
+  if (kind === "display" && v.ko) {
+    const lead = /^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]+/u;
+    if (lead.test(v.ko) && !lead.test(en)) {
+      bad.push({ key, kind, why: "한국어 카드엔 있는 그림문자가 영어에서 사라졌다", en });
+    }
+  }
   if (kind === "question") {
     if (!en.endsWith("?")) bad.push({ key, kind, why: "물음표로 안 끝난다", en });
   }
