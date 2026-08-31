@@ -16,7 +16,7 @@
     "test:watch": "node --test --watch",
     "test:ui:watch": "vitest",
     "docs-lint": "node scripts/docs_lint.ts",
-    "verify": "npm test && npm run typecheck && npm run docs-lint && npm run backlog-verify && npm run type-scale && npm run border-scale && npm run en-level && npm run theme-pipeline",
+    "verify": "npm test && npm run typecheck && npm run docs-lint && npm run backlog-verify && npm run type-scale && npm run border-scale && npm run en-level && npm run en-level-chat && npm run chat-shape && npm run theme-pipeline",
     "prepare": "husky",
     "backlog-verify": "node scripts/backlog_verify.ts",
     "type-scale": "node scripts/check_type_scale.mjs",
@@ -24,7 +24,9 @@
     "en-level": "node scripts/check_en_word_level.ts",
     "theme-pipeline": "node scripts/check_theme_pipeline.ts --strict",
     "capture:game": "node scripts/capture_game.mjs",
-    "recompress-audit": "npx tsx scripts/check_recompression.ts"
+    "recompress-audit": "npx tsx scripts/check_recompression.ts",
+    "en-level-chat": "node scripts/check_en_word_level.ts --scope chat",
+    "chat-shape": "node scripts/check_chat_shape.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

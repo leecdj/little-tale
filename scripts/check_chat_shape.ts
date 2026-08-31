@@ -1,0 +1,91 @@
+/**
+ * check_chat_shape.ts — 영어 챗 저작이 **문장 모양 계약**을 지키는지 잰다.
+ *
+ * ## 왜 필요한가 (2026-08-31)
+ * 조각은 프레임 **한가운데**에 꽂힌다. 뜻이 맞아도 모양이 틀리면 비문이 된다:
+ *   `We ${value}!`            ← value가 원형이면 "We hug tight and say goodnight!"… 는 되지만
+ *                                대문자로 시작하면 "We Hug tight…!"가 된다
+ *   `Should we ${qFrag}?`     ← qFrag가 과거형이면 "Should we tiptoed past the sofa?"
+ *   `This is ${background}.`  ← 배경이 문장이면 "This is The living room is here."
+ *
+ * 의미 감사(`audit_chat_en.ts`)가 뜻을 고치면서 모양을 깨뜨린 일이 실제로 있었다
+ * (value 134개 중 34개가 과거형이 아니게 됨). 그래서 **뜻과 모양을 따로 잰다.**
+ *
+ * 사용: node scripts/check_chat_shape.ts [lang] [--list]
+ */
+import { readFileSync, existsSync } from "node:fs";
+import { chatKindOf } from "./chatKind.ts";
+
+const lang = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "en";
+const FILE = `docs/content/chat-i18n/${lang}.json`;
+if (!existsSync(FILE)) { console.error(`저작이 없다: ${FILE}`); process.exit(1); }
+
+/** 불규칙 과거형 — `-ed`로 안 끝나는 것만. */
+const PAST = new Set(["was", "were", "had", "did", "went", "came", "got", "said", "saw", "made", "took",
+  "gave", "found", "held", "stood", "sat", "ran", "felt", "kept", "left", "told", "thought", "brought",
+  "began", "broke", "caught", "chose", "fell", "flew", "forgot", "grew", "heard", "hid", "knew", "lost",
+  "met", "paid", "rode", "rose", "sang", "slept", "spoke", "spent", "stuck", "swam", "swung", "threw",
+  "woke", "wore", "won", "wrote", "drew", "slid", "shook", "crept", "knelt", "ate", "blew", "shone",
+  "put", "let", "cut", "hit", "set", "read", "lit", "hung", "dug", "spun", "leapt", "sped",
+  // 원형과 과거형이 같은 동사 — 이걸 빼면 «spread the blanket»이 원형으로 오판된다.
+  "spread", "shut", "split", "burst", "cost", "hurt", "quit", "cast", "beat"]);
+
+/** 첫 «동사» — 앞에 붙은 부사(-ly)를 건너뛴다. «softly held»를 원형으로 오판하던 자리다. */
+const first = (s: string) => {
+  const ws = s.trim().toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z]/g, "")).filter(Boolean);
+  for (const w of ws) { if (!w.endsWith("ly")) return w; }
+  return ws[0] ?? "";
+};
+const isPast = (s: string) => { const w = first(s); return w.endsWith("ed") || PAST.has(w); };
+/** 이모지·따옴표를 건너뛴 첫 «글자»가 대문자인가. */
+const startsUpper = (s: string) => {
+  const m = s.trim().match(/[A-Za-z]/);
+  return !!m && m[0] === m[0].toUpperCase();
+};
+
+type Bad = { key: string; kind: string; why: string; en: string };
+const bad: Bad[] = [];
+const data = JSON.parse(readFileSync(FILE, "utf8")) as Record<string, { ko: string; en?: string }>;
+let checked = 0;
+
+for (const [key, v] of Object.entries(data)) {
+  const en = v.en?.trim();
+  if (!en) continue;
+  const kind = chatKindOf(key);
+  checked++;
+  if (kind === "value") {
+    // `We ___!` 자리 — 과거형 동사구, 문장 한가운데라 소문자로 시작한다
+    if (!isPast(en)) bad.push({ key, kind, why: "과거형이 아니다 (We ___! 자리)", en });
+    else if (startsUpper(en)) bad.push({ key, kind, why: "문장 한가운데인데 대문자로 시작한다", en });
+  } else if (kind === "qFrag") {
+    // `Should we ___?` 자리 — 동사원형구
+    if (isPast(en)) bad.push({ key, kind, why: "과거형이다 (Should we ___? 자리)", en });
+    else if (startsUpper(en)) bad.push({ key, kind, why: "문장 한가운데인데 대문자로 시작한다", en });
+  } else if (kind === "background") {
+    // `This is ___.` 자리 — 명사구
+    if (/[.!?]$/.test(en)) bad.push({ key, kind, why: "문장이다 (This is ___. 자리엔 명사구)", en });
+    else if (startsUpper(en)) bad.push({ key, kind, why: "문장 한가운데인데 대문자로 시작한다", en });
+  } else if (kind === "question") {
+    if (!en.endsWith("?")) bad.push({ key, kind, why: "물음표로 안 끝난다", en });
+  }
+  // 토큰 보존은 종류를 안 가린다
+  const koTokens = (v.ko.match(/\{[^}]*\}/g) ?? []).map((t) => t.replace(/:[^}]*/, ""));
+  for (const t of new Set(koTokens)) {
+    if (!en.includes(t)) bad.push({ key, kind, why: `이름 토큰 ${t}가 사라졌다`, en });
+  }
+}
+
+console.log(`영어 챗 모양 계약 — ${checked}개 검사 · 어긋남 ${bad.length}개`);
+if (bad.length && process.argv.includes("--list")) {
+  const byWhy = new Map<string, Bad[]>();
+  for (const b of bad) { const k = b.why.replace(/\{[^}]*\}/, "{토큰}"); (byWhy.get(k) ?? byWhy.set(k, []).get(k)!).push(b); }
+  for (const [why, list] of byWhy) {
+    console.log(`\n  ${why} — ${list.length}개`);
+    for (const b of list.slice(0, 8)) console.log(`    ${b.key}\n      ${b.en.slice(0, 70)}`);
+  }
+}
+if (bad.length) {
+  console.error(`\n❌ 모양 계약 위반 ${bad.length}개 — 프레임에 꽂으면 비문이 된다`);
+  process.exit(1);
+}
+console.log("\n✅ 통과");

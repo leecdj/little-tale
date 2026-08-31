@@ -718,33 +718,11 @@ The baby rabbit hugged the blue stone tight and waved.
 Plop!
 {주인공} buried their face between the cushions.
 Beside {주인공}, the dog slept.`,
-        /* p2 */ `{주인공} %PLAY_ACT%.
-The cushions made a castle.
-“This is my cushion castle!”
-“Dangdang is our castle guard!”
-A red star on the calendar caught {주인공}'s eye.`,
-        /* p3 */ `{주인공} %APPROACH_ACT%.
-On the calendar, a big star was drawn.
-“Huh? What’s that star?”
-Under the red star, it said ‘Dangdang’s Birthday!’
-“Today is the day!”
-Dangdang’s tail went back and forth on the sofa.`,
-        /* p4 */ `“It’s Dangdang’s birthday, and I have nothing ready!”
-{주인공} looked around the living room.
-No party hats, no ribbons in sight.
-“If we don’t have these, we can’t have a party. What do I do?”
-Dangdang’s ears went up.
-Shh! If he hears, it won’t be a surprise party.`,
-        /* p5 */ `{주인공} made a fist.
-“I’ll get everything ready and surprise him!”
-Just then, %HELPER% walked over.
-“There’s a party box from last year in the shed.”
-“Let’s grab it while Dangdang’s asleep!”`,
-        /* p6 */ `The two headed down the hallway to the shed.
-The wood floor was slippery!
-“If it thumps, Dangdang wakes up.”
-{주인공} held the wall and walked slowly.
-Dangdang slept on the sofa, still dreaming.`,
+        /* p2 */ `The cushions made a castle. “This is my cushion castle!” “The puppy is our castle guard!” A red star on the calendar caught {주인공}'s eye.`,
+        /* p3 */ `On the calendar, a big star was drawn. “Huh? What’s that star?” Under the red star, it said ‘the Puppy's Birthday!’ “Today is the day!” The puppy's tail went back and forth on the sofa.`,
+        /* p4 */ `“It’s the puppy's birthday, and I have nothing ready!” {주인공} looked around the living room. No party hats, no ribbons in sight. “If we don’t have these, we can’t have a party. What do I do?” The puppy's ears went up. Shh! If he hears, it won’t be a surprise party.`,
+        /* p5 */ `{주인공} made a fist. “I’ll get everything ready and surprise him!” Just then, %HELPER% walked over. “There’s a party box from last year in the shed.” “Let’s grab it while the puppy's asleep!”`,
+        /* p6 */ `The two headed down the hallway to the shed. The wood floor was slippery! “If it thumps, the puppy wakes up.” {주인공} held the wall and walked slowly. The puppy slept on the sofa, still dreaming.`,
         /* p7 */ `Whoosh!
 {주인공} almost fell down.
 “There must be a quiet way across.”
@@ -765,22 +743,9 @@ The pup's ears moved and he stood up.`,
 “Whew, got it!”
 They quickly tied the balloon next to the box.
 They looked and shared a grin.`,
-        /* p11 */ `Party hats, ribbons, and balloons all ready!
-Patter, patter, came footsteps.
-They turned to see Dangdang rubbing his eyes!
-“One, two, three, happy birthday, Dangdang!”
-Dangdang's tail wagged, whoosh!`,
-        /* p12 */ `“We did it!”
-{주인공} %CELEBRATE_ACT%.
-They placed a party hat on Dangdang’s head.
-They tied a ribbon around his neck, too.
-“The best birthday pup in the world!”
-Dangdang licked {주인공}’s hand.`,
-        /* p13 */ `The party was over, and {주인공} stood by the calendar.
-“Thank you, red star!”
-The fort and the floor helped us.
-Dangdang put his chin on {주인공}'s knee.
-{주인공} gave Dangdang a big hug.`,
+        /* p11 */ `Party hats, ribbons, and balloons all ready! Patter, patter, came footsteps. They turned to see the puppy rubbing his eyes! “One, two, three, happy birthday, the puppy!” The puppy's tail wagged, whoosh!`,
+        /* p12 */ `“We did it!” {주인공} %CELEBRATE_ACT%. They placed a party hat on the puppy's head. They tied a ribbon around his neck, too. “The best birthday pup in the world!” The puppy licked {주인공}’s hand.`,
+        /* p13 */ `The party was over, and {주인공} stood by the calendar. “Thank you, red star!” The fort and the floor helped us. The puppy put his chin on {주인공}'s knee. {주인공} gave the puppy a big hug.`,
         /* p14 */ `{주인공} fixed the party hat. It was not straight.
 “I was afraid of the dark room, but I did it.”
 “I was not afraid with you.”
