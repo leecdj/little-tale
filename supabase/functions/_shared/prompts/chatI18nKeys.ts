@@ -29,6 +29,12 @@ const NOT_CHAT = new Set([
   "crisis",                                 // factPack·이미지용 (챗은 crisisIntro/Question을 쓴다)
   "helpee",                                 // 캐스트·초상 (helpeeName은 bookI18n 담당)
   "crisisPick", "crisisSingle",             // 인덱스
+  /**
+   * 🔴 `humanForm`은 **enum**이다(`"kin" | "peer"`) — 초상 생성이 `=== "kin"`으로 비교한다.
+   *    번역하면 그 비교가 조용히 깨진다("kin" → "family member"). 문장처럼 생겼다고 문장이 아니다.
+   *    (2026-08-31 어휘 게이트가 `kin`을 «어려운 낱말»로 지목해서 드러났다.)
+   */
+  "humanForm",
 ]);
 
 export type ChatI18nEntry = {

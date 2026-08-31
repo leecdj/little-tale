@@ -25,6 +25,7 @@ import {
   type SlideState,
 } from "./slideEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { gameStageCopy } from "./gameStageCopy.ts";
 import { heroRim } from "./spriteLegibility";
 import { SkipButton } from "./SkipButton";
 import { GAME_FULLBG_SRC, type SlideArt } from "./gameAssets";
@@ -39,6 +40,8 @@ type SlideGameProps = {
   onClear: () => void;
   onSkip: () => void;
   characterSrc?: string;
+  /** [영어 챗 P5] 셸이 내려 주는 언어 — 이 게임은 화면에 글자가 있다(플레어 두 개). */
+  language?: string;
   /** 슬롯 스킨(ST-F) — 배경(vivid 마법 탑). 없으면 마법 숲 */
   slideArt?: SlideArt;
 };
@@ -133,7 +136,9 @@ const MOTES = Array.from({ length: 13 }, (_, i) => ({
 /** 속도 줄기(바람) — 고정 x, t·속도로 아래로 흐른다. 결정적 */
 const STREAKS = Array.from({ length: 10 }, (_, i) => ({ x: 8 + ((i * 53) % 84), off: (i * 31) % 100, len: 10 + (i % 3) * 6, w: 2 + (i % 2) }));
 
-export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, slideArt }: SlideGameProps) => {
+export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, slideArt, language }: SlideGameProps) => {
+  /** 이 게임의 유일한 글자 — 표는 `gameStageCopy.ts`. */
+  const copy = gameStageCopy(language);
   // 루프가 매 프레임 읽는 최신 active. **effect 의존성으로 넣지 않는다** —
   // 넣으면 포털이 걷힐 때 effect가 재생성돼 음악·rAF가 다시 시작된다.
   const activeRef = useRef(active);
@@ -691,7 +696,7 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
             style={{ left: `${Math.min(78, flare.x + 10)}%`, bottom: `${flare.y}%`, transform: "translate(-50%, 50%)", color: flare.big ? "hsl(320 92% 60%)" : "hsl(200 92% 52%)", fontSize: flare.big ? 28 : 20, textShadow: "0 2px 6px hsl(0 0% 100% / 0.8)", animation: "slideFlare 0.5s ease-out forwards" }}
             aria-hidden
           >
-            {flare.big ? "부스트!" : "씽!"}
+            {flare.big ? copy.flareBig : copy.flareSmall}
           </div>
         )}
 

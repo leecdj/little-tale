@@ -323,12 +323,26 @@ serve(async (req) => {
        */
       const turnSplit = nameHeadCount(sayBubbles, childName);
 
+      /**
+       * [영어 챗 P5] **이 턴을 실제로 어느 언어로 지었는지**를 프런트에 알려 준다.
+       *
+       * 프런트에도 아이에게 보이는 문구가 몇 개 남아 있다(게임 앞 한마디·Q10 마무리 —
+       * 팔레트가 서버에만 있어 프런트 복사본으로 산다). 그런데 프런트는 `EN_CHAT` 플래그를
+       * **모른다** — 시크릿은 Edge에만 있다. 그래서 프런트가 아이가 고른 `language`로 갈리면
+       * 🔴 **플래그 OFF일 때 Edge는 한국어를 보내는데 프런트만 영어**가 된다(실측으로 확인).
+       *
+       * 강등 판정은 `resolveChatLanguage` 한 곳에서만 내리고, 그 **결과**를 실어 보낸다.
+       * 「같은 판정을 양쪽이 각자 유도하면 갈린다」는 바로 위 `turnSplit`과 같은 이유다.
+       *
+       * `ko`면 필드를 아예 안 싣는다 — 한국어 응답은 바이트 동일하게 남는다.
+       */
       return successResponse({
         ...mapped,
         ...(cast ? { cast } : {}),
         ...(coverHelpee ? { coverHelpee } : {}),
         ...(prewarmTurns.length ? { prewarmTurns } : {}),
         ...(turnSplit ? { turnSplit } : {}),
+        ...(chatLanguage !== "ko" ? { chatLanguage } : {}),
       });
     }
 
