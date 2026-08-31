@@ -9,7 +9,7 @@
   "{주인공} opened up the piece of paper.\nThe map picture stopped right in the middle.\n“Where’s the rest?”\nJust then, another piece fluttered in the wind.\n“Where are you going?”\nThe piece flew up over the hill.",
   "{주인공} looked up at the hill.\n“I need to find that to finish the map!”\nJust then, %HELPER% came over.\n“Let’s go up and look for it together!”\n{주인공} took a big, happy step.",
   "The two of them went after the paper piece up the hill.\n“What do you think is on the map?”\n“We’ll know when we get to the top.”\nWhoosh! Dandelion fluff spun in and blocked the way.\n“Achoo! My nose is so tickly!”\n{주인공} %OBSTACLE_ACT%.\nBeyond the white fluff, the way opened up again.",
-  "At the top of the hill, there was a big rock.\n{주인공} %MID_ACT%.\nThen a piece of paper peeked out from under the rock.\n“Found it! It’s the second piece!”\nThe two pieces fit together and made a picture.\nBut there was still one empty spot on the map.",
+  "At the top of the hill, there was a big rock.\n{주인공} %MID_ACT%.\nJust then, a piece of paper peeked out from under the rock.\n“Found it! It’s the second piece!”\nThe two pieces fit together and made a picture.\nBut there was still one empty spot on the map.",
   "Whoosh! The wind blew hard.\nThe last piece was stuck in a nest at the top of the tree!\n“Ah, it’s too high!”\n{주인공}'s heart went thump, thump, thump.\n“My knees are wobbly.”",
   "{주인공} and %HELPER% looked slowly at the tree.\n“We can get it together!”\n%SOL1_ACT%\n“Got it!” {주인공} caught it with both hands.",
   "The three pieces were spread out on the grass.\n{주인공} put the last piece into the empty spot.\n“It fits just right!”\nThe three pieces joined into one map.\nA big X showed up in the middle of the map.",

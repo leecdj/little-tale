@@ -5,8 +5,8 @@
  "label": "adventure s3B",
  "pages": [
   "It’s the door to a dark cave.\n{주인공} stood on tippy toes.\nDrip. Drip. Water drops bounced in the cave.\n{주인공} %PLAY_ACT%.\n“Yoo-hoo!”\n“Yoo-hoo, yoo-hoo!” The sound came back.\n“Is my voice chasing me?”",
-  "Then a blue light shone inside the cave.\n{주인공} opened big wide eyes.\n“Huh? What’s that?”\nThe light twinkled again as {주인공} looked closer.\n{주인공} %APPROACH_ACT%.",
-  "Then, sniff, a little cry was heard.\n“My bright stone rolled away...”\nFollowing the sound, there was a baby rabbit all curled up.\n{주인공} pointed to where the blue light was.\n“Is that light your bright stone?”\nThe baby rabbit nodded.",
+  "Just then, a blue light shone inside the cave.\n{주인공} opened big wide eyes.\n“Huh? What’s that?”\nThe light twinkled again as {주인공} looked closer.\n{주인공} %APPROACH_ACT%.",
+  "Just then, sniff, a little cry was heard.\n“My bright stone rolled away...”\nFollowing the sound, there was a baby rabbit all curled up.\n{주인공} pointed to where the blue light was.\n“Is that light your bright stone?”\nThe baby rabbit nodded.",
   "{주인공} crouched down next to the baby rabbit.\n“I’ll find it for you!”\nJust then, %HELPER% came to the cave entrance.\n“The deeper you go, the more you need to listen.”\n“Come with us!”\n{주인공} shouted.",
   "The three of them went in with a lantern.\nThe pebbles rolled under their feet.\n“Step on the flat stones only!”\nTap, tap, tap. They made it across safely.\nOh no, the path split into two!\n“The side with the long echo is the big path.”\n{주인공} %OBSTACLE_ACT%.\nThe echo came back long from one side.",
   "{주인공} and %HELPER% walked a little bit, and the path got bigger.\nBright dust was spread on the ground.\n{주인공} %MID_ACT%.\n“Where could the bright stone be?”\nA blue light danced by the water.\n“I think it’s over there!”",

@@ -7,10 +7,10 @@
   "Trickle, trickle, the stream flowed by.\n{주인공} came to the water by the stone bridge.\n“Wow, it’s all sparkly!”\n{주인공} %PLAY_ACT%.\nSplash! A fish swam between {주인공}'s toes.\n“Oh, that tickles!”",
   "Just then, the bushes over there shimmered with green light.\n“Oh? It’s a green light.”\n{주인공} %APPROACH_ACT%.\nThere was a small clover patch where it shimmered.\n“Wow, so many leaves!”\n{주인공}'s heart went thump, thump, thump.",
   "{주인공} picked a leaf.\n“One, two, three!”\nPicked another one.\n“One, two, three!”\n{주인공} whispered.\n“One, two, three, four! Four-leaf, come out!”\nBut they were all three leaves.",
-  "{주인공} sat in front of the grass.\n“I will find it for sure!”\nThen %HELPER% came.\n“There’s a big clover patch across.”\n“Really?”\nThe two of them jumped up.",
+  "{주인공} sat in front of the grass.\n“I will find it for sure!”\nJust then, %HELPER% came over.\n“There’s a big clover patch across.”\n“Really?”\nThe two of them jumped up.",
   "The path across was all muddy.\nSquish, squish, feet got stuck.\n“My foot disappeared!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled and kept going.",
-  "{주인공} and %HELPER% reached the big clover field.\n{주인공} %MID_ACT%.\n“One, two, three, four! Four-leaf, come out!”\n“Stopped at three again!”\nThere were only three-leaf clovers everywhere.\nThen, rustle, a sound came from behind.",
-  "Rustle, rustle.\nThe tall grass wrapped around the two of them.\nThe way back was gone.\n“Where are we?”\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered,\n“We can find the way again.”",
+  "{주인공} and %HELPER% reached the big clover field.\n{주인공} %MID_ACT%.\n“One, two, three, four! Four-leaf, come out!”\n“Stopped at three again!”\nThere were only three-leaf clovers everywhere.\nJust then, rustle, a sound came from behind.",
+  "Rustle, rustle.\nThe tall grass wrapped around the two of them.\nThe way back was gone.\n“Where are we?”\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered.\n“We can find the way again.”",
   "{주인공} and %HELPER% stood back to back.\n%SOL1_ACT%\n“It has to be here!”\nThe two of them searched nose to the ground.\nBut they kept finding only three-leaf clovers.",
   "%HELPER% all at once stopped still.\n{주인공} crouched down beside %HELPER%.\nA leaf peeked out in the sunlight.\n“One, two, three, four! Four-leaf, come out!”\n“Four!”\nIt was a four-leaf clover.",
   "“Four leaves!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} held the four-leaf clover tight.\nThe four leaves smiled in {주인공}'s hand.\n“Thank you, clover.”\n“Let’s come back and find more next time!”"

@@ -352,7 +352,7 @@ const TABLE: Record<string, Record<string, BookI18n>> = {
     "growth.explore.3.b": { bookFrag: "looked up quietly at the hill" },
     "growth.ep3.obstacle.a": { bookFrag: "took big strides and jumped over the pebbles" },
     "growth.ep3.obstacle.b": { bookFrag: "hopped lightly over each pebble" },
-    "growth.ep3.mid0.a": { bookFrag: "got on the seat, sat up tall, and looked straight ahead" },
+    "growth.ep3.mid0.a": { bookFrag: "sat up tall and looked straight ahead" },
     "growth.ep3.mid0.b": { bookFrag: "pressed down hard on the pedals with both feet" },
     "growth.ep3.mid1.a": { bookFrag: "climbed the hill slowly in a zigzag" },
     "growth.ep3.mid1.b": { bookFrag: "climbed the hill, taking breaks to rest" },
