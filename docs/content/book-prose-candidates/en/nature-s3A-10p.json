@@ -1,0 +1,31 @@
+{
+ "theme": "nature",
+ "background": "단풍 언덕",
+ "branch": 0,
+ "label": "nature s3A",
+ "pages": [
+  "{주인공} reached the top of Maple Hill.\n“Wow, the leaves are all red!”\n{주인공} %PLAY_ACT%.\n{주인공} tossed a bunch of leaves into the air.\n“It’s snowing, red snow!”",
+  "Just then, a pile of leaves wiggled.\n{주인공} stopped right away.\n“Huh? What just moved?”\n{주인공} %APPROACH_ACT%.\nA pointy spike peeked through the rustling leaves.",
+  "{주인공} got down low and moved the leaves.\n“It’s okay, I’ll save you!”\nBut the leaves were piled too high.\nNo matter how much {주인공} cleared, the leaves never ended.\n“Hmm? It’s too deep, I can’t reach!”",
+  "{주인공} clasped both hands tight.\n“I will find it for sure!”\nThen %HELPER% showed up.\n“This pile goes all the way down the hill.”\n“Okay, let’s go down together!”",
+  "The two of them went down the hill.\nPoof! {주인공}'s foot sank into the leaves.\n“Whoa! My foot disappeared!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled as they cleared the path.",
+  "{주인공} and %HELPER% reached the pile of leaves at the bottom of the hill.\n{주인공} %MID_ACT%.\n“Rustle, rustle, I hear a sound!”\nA tiny nose peeked out from the leaves.\nIt was the baby hedgehog!\nThen whoosh, the wind came.",
+  "Whoosh, whoosh.\nThe wind covered the hedgehog with leaves again.\nThe tiny nose disappeared.\n“Oh no, it’s buried even deeper!”\n%HELPER% whispered.\n“It’s okay, let’s softly dig it out.”",
+  "{주인공} and %HELPER% went up to the pile of leaves.\n%SOL1_ACT%\n“Phew, it’s out!”\nThe hedgehog blinked its eyes.",
+  "{주인공} crouched down next to the hedgehog.\n“Were you scared? It’s okay!”\n{주인공} softly took off the leaves stuck on the hedgehog’s spikes.\nOne, two, three!\nThe hedgehog stretched and gave a big smile.",
+  "“We saved the hedgehog!”\n{주인공} %CELEBRATE_ACT%.\nThe hedgehog spun around happily.\nA red leaf popped off its spike.\n“You’re okay now, hedgehog!”\n“I’ll help you again next time!”"
+ ],
+ "language": "en",
+ "sourceKo": [
+  "{주인공:이가} 단풍 언덕 꼭대기에 도착했어요.\n“와, 잎이 온통 빨개!”\n{주인공:이는} %PLAY_ACT%.\n낙엽을 한 움큼 하늘로 훌훌 뿌렸지요.\n“눈이다, 빨간 눈!”",
+  "그때 수북한 낙엽 한쪽이 꿈틀거렸어요.\n{주인공:이가} 걸음을 딱 멈췄지요.\n“어? 방금 뭐가 움직였지?”\n{주인공:이는} %APPROACH_ACT%.\n들썩이는 잎 사이로 뾰족한 가시가 언뜻 보였답니다.",
+  "{주인공:이가} 쪼그려 앉아 낙엽을 치웠어요.\n“괜찮아, 내가 구해 줄게!”\n하지만 낙엽이 너무 수북했지요.\n아무리 치워도 끝이 없었어요.\n“으응? 깊어서 손이 닿지 않아!”",
+  "{주인공:이는} 두 손을 꼭 모았어요.\n“꼭 내가 찾아낼 거야!”\n그때 %HELPER_가% 나타났지요.\n“이 더미는 언덕 아래까지 이어져 있어.”\n“좋아, 같이 아래로 가 보자!”",
+  "둘은 언덕길을 내려갔어요.\n푹! {주인공}의 발이 낙엽에 쑥 빠졌지요.\n“어라? 내 발이 쏙 빠졌네!”\n{주인공:이는} %OBSTACLE_ACT%.\n둘은 깔깔 웃으며 길을 치웠답니다.",
+  "언덕 아래 낙엽 더미에 다다랐어요.\n{주인공:이는} %MID_ACT%.\n“바스락바스락, 소리가 나!”\n낙엽 사이로 작은 코가 빼꼼 나타났지요.\n아기 고슴도치였어요!\n그때 휘잉, 바람이 왔답니다.",
+  "휘잉, 휘잉.\n바람이 낙엽으로 고슴도치를 다시 수북이 덮었어요.\n작은 코가 쏙 사라졌지요.\n“안 돼, 더 깊이 파묻혔어!”\n%HELPER_가% 속삭였어요.\n“괜찮아, 살살 파헤쳐 보자.”",
+  "{주인공:이는} %HELPER_와% 낙엽 더미 앞으로 다가갔어요.\n%SOL1_ACT%\n“휴, 나왔다!”\n고슴도치가 눈을 끔뻑끔뻑 떴지요.",
+  "{주인공:이가} 곁에 쪼그려 앉았어요.\n“많이 놀랐지? 괜찮아!”\n가시에 걸린 잎을 하나씩 톡톡 떼어 주었지요.\n하나, 둘, 셋!\n고슴도치가 몸을 펴고 방긋 웃었답니다.",
+  "“우리가 고슴도치를 구했어!”\n{주인공:이는} %CELEBRATE_ACT%.\n고슴도치가 신나서 뱅글 돌았지요.\n빨간 잎 하나가 가시에서 톡 떨어졌어요.\n“이제 괜찮아, 고슴도치야!”\n“다음에도 내가 구해 줄게!”"
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "theme": "growth",
+ "background": "자전거 동산",
+ "branch": 1,
+ "label": "growth s3B",
+ "pages": [
+  "A cool breeze blew at the bike hill.\n{주인공} stood at the bottom of the hill.\nThe grass swayed softly.\n{주인공} %PLAY_ACT% in the grass.\n“I can do anything today!”",
+  "Then {주인공} saw the top of the hill past the bike.\n{주인공} %APPROACH_ACT%.\nThe hill stretched up and up.\n“Can I get all the way up there?”\nA tree stood at the top.\n“It’s really far. Wow!”",
+  "{주인공} pushed the pedals hard.\n“One turn, another turn! To the top!”\nDing ding!\nBut the wheels kept slipping back.\n{주인공} didn’t get far and had to stop.\n“What if I can’t make it up?”",
+  "{주인공} held the bike and stood still.\n{주인공} made a tight fist.\n“I will get to the top!”\nThen %HELPER% came over.\n“Let’s take it step by step, not all at once.”",
+  "The two of them moved toward the hill again.\nBut right in the middle of the path was a big patch of pebbles.\nBumpy, clink clank!\n“Bike, let’s go slowly here.”\n{주인공} %OBSTACLE_ACT%.\n%HELPER% followed, pulling the bike.",
+  "After the pebbles, the real uphill path began.\n{주인공} %MID_ACT%.\n“One turn, another turn! To the top!”\nThe bike slowly went up.\n“It’s going up!”\nThen {주인공}'s legs got tired.",
+  "The pedals felt as heavy as rocks.\n{주인공} got off the bike slowly.\n“My legs have no strength left.”\n“I guess this is it.”\nWhen {주인공} got upset, %HELPER% stood right there too.\n“Don’t just look up there, look right in front of you.”",
+  "%SOL1_ACT%\n“Phew, what a relief!”\n{주인공} stood next to %HELPER% and held the handle tight again.\nThen {주인공} got back on the seat.\nThe wheels went around and around.",
+  "{주인공} looked up.\n“Wow! The big tree is right there!”\n“Around and around! To the top!”\n{주인공} pedaled with spirit.\nFinally, {주인공} reached the tree.\n“I made it up the hill!”",
+  "“I did it!”\n{주인공} %CELEBRATE_ACT%.\nThe hill spread out below.\n{주인공} parked the bike next to the tree.\n“Thanks, bike.”\n“Let’s climb this hill again tomorrow!”"
+ ],
+ "language": "en",
+ "sourceKo": [
+  "자전거 동산에 시원한 바람이 불었어요.\n{주인공:이가} 언덕길 아래에 섰지요.\n풀잎이 살랑살랑 흔들렸어요.\n{주인공:이는} 풀밭에서 %PLAY_ACT%.\n\"오늘은 뭐든 할 수 있어!\"",
+  "그때 두발자전거 너머로 언덕 꼭대기가 눈에 들어왔답니다.\n{주인공:이는} %APPROACH_ACT%.\n언덕 오르막은 위로 쭉 이어졌지요.\n\"저 위까지 갈 수 있을까?\"\n꼭대기에 나무 한 그루가 서 있었어요.\n\"진짜 멀다. 우와!\"",
+  "{주인공:이가} 페달을 힘껏 밟았어요.\n\"한 바퀴, 또 한 바퀴! 꼭대기까지!\"\n딸랑딸랑!\n그런데 바퀴가 자꾸 뒤로 밀렸지요.\n몇 바퀴 가지도 못하고 멈춰 버렸지요.\n\"못 오르면 어떡하지?\"",
+  "{주인공:이는} 자전거를 붙잡고 섰어요.\n주먹을 꼭 쥐었지요.\n\"꼭대기까지 꼭 갈 거야!\"\n그때 %HELPER_가% 곁으로 다가왔답니다.\n\"한 번에 말고, 나누어서 차근차근 가자.\"",
+  "둘은 언덕을 향해 다시 움직였어요.\n그런데 길 한가운데 자갈밭이 쫙 펼쳐졌지요.\n울퉁불퉁, 자그락자그락!\n\"자전거야, 여기선 조심조심 건너자.\"\n{주인공:이는} %OBSTACLE_ACT%.\n%HELPER_가% 자전거를 끌고 뒤따라왔어요.",
+  "자갈밭을 지나자 본격적인 오르막길이 시작되었어요.\n{주인공:이는} %MID_ACT%.\n\"한 바퀴, 또 한 바퀴! 꼭대기까지!\"\n자전거가 조금씩 위로 올라갔어요.\n\"올라간다!\"\n그때 다리에서 힘이 스르르 빠졌답니다.",
+  "페달이 바위만큼 무거워졌어요.\n{주인공:이가} 자전거에서 터덜터덜 내려섰지요.\n\"다리에 힘이 하나도 없어.\"\n\"여기까지인가 봐.\"\n{주인공:이가} 속상해하자, %HELPER_가% 곁에 나란히 섰어요.\n\"저 위만 보지 말고, 바로 앞만 봐.\"",
+  "%SOL1_ACT%\n\"휴, 다행이야!\"\n{주인공:이는} %HELPER_와% 나란히 서서 손잡이를 다시 꼭 쥐었어요.\n그리고 안장에 올랐지요.\n바퀴가 한 바퀴, 또 한 바퀴 굴렀답니다.",
+  "{주인공:이가} 고개를 번쩍 들었어요.\n\"와! 커다란 나무가 바로 앞이야!\"\n\"한 바퀴, 또 한 바퀴! 꼭대기까지!\"\n{주인공:이는} 씩씩하게 페달을 밟았지요.\n드디어 나무 아래에 닿았어요.\n\"내가 언덕을 다 올라왔어!\"",
+  "\"내가 해냈다!\"\n{주인공:이는} %CELEBRATE_ACT%.\n동산이 발아래로 넓게 펼쳐졌지요.\n자전거를 나무 옆에 가지런히 세웠어요.\n\"고마워, 자전거야.\"\n\"내일도 우리 같이 이 언덕에 오르자!\""
+ ]
+}

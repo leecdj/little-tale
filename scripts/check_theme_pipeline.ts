@@ -126,7 +126,18 @@ for (const r of rows) {
 }
 
 const done = rows.filter((r) => r.ko === BOOKS_PER_THEME && r.extras && r.translated === BOOKS_PER_THEME && r.palette > 0 && r.appendix === 4);
-const started = rows.filter((r) => !done.includes(r) && (r.extras || r.translated > 0 || r.palette > 0 || r.appendix > 0));
+/**
+ * «시작했다»에서 **팔레트 i18n은 뺀다** (2026-09-01).
+ *
+ * 이 게이트가 막는 것은 «반쪽이 라이브로 새는 것»이다. 그런데 팔레트만 옮긴 상태는 이제 **못 샌다** —
+ * 조립부가 «그 언어 산문이 있는 권»에서만 그 언어를 쓰도록 바뀌었다(`companionBook.ts`의 `bookLang`,
+ * 테스트 `langFallbackWhole.test.ts`가 48경로 전수로 잠근다). 전에는 산문이 한국어로 폴백해도 카드
+ * 조각만 영어로 들어가 **한 쪽에 두 언어가 섞였고**, 그때 이 열을 «시작»으로 세는 것이 옳았다.
+ *
+ * 🔴 자를 느슨하게 한 것이 아니라 **재던 위험이 사라진 것**이다 — 위 테스트가 없어지면 이 예외도
+ *    함께 되돌려야 한다. 나머지 열(그림연출·번역·부록)은 그대로 «시작»으로 센다.
+ */
+const started = rows.filter((r) => !done.includes(r) && (r.extras || r.translated > 0 || r.appendix > 0));
 console.log(`\n  끝난 테마 ${done.length}/${rows.length}${done.length ? ` (${done.map((r) => r.theme).join(", ")})` : ""}`);
 if (started.length) console.log(`  🔴 시작했는데 안 끝난 테마 ${started.length}: ${started.map((r) => r.theme).join(", ")}`);
 console.log(`\n  다음 칸을 채우는 법 = docs/content/theme-pipeline.md`);

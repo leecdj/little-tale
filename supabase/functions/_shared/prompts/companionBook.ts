@@ -334,9 +334,6 @@ const APPROACH_GOAL: Record<string, ReadonlyArray<0 | 1 | null>> = {
 
 export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBookOutputs {
   const theme = input.theme || "adventure";
-  // [번역 2026-08-22] 이름은 **음역**한다 — 아이가 지은 이름을 뜻으로 옮기면 다른 캐릭터가 되고,
-  //   한글을 그대로 두면 영어 TTS가 그 자리에서 못 읽는다. 한국어 책은 쓴 글자 그대로.
-  const hero = nameForBookLanguage((input.heroName ?? "").trim() || "우리 친구", input.language);
   const state = deriveGameStateV2(input.allAnswers, theme, input.variationSeed);
   const palette = paletteV2For(theme);
 
@@ -386,11 +383,31 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     return (opt?.result ?? "").trim();
   };
 
+  const en = input.language === "en";
+  /**
+   * 🔴 **언어 폴백은 권 단위로 전부거나 전무여야 한다** (2026-09-01 · 파이프라인 게이트가 잡음).
+   * 산문은 폴백해 한국어인데 카드 조각(`bookI18n`)만 영어면 **한 쪽에 두 언어가 섞인다** —
+   * 「별이는 밭에서 놀았어요 / The puppy piled up a little hill of dirt」. 팔레트 i18n을 세 테마에
+   * 먼저 넣자마자 이 상태가 실재했다(그 테마 산문은 아직 그 언어가 없다).
+   * 그래서 «그 언어 산문이 실제로 있는가»를 먼저 보고, 없으면 조각도 한국어를 쓴다.
+   */
+  const langBody = en ? bookBodyProseEn(theme, seed, bi) : null;
+  const langIntro = en ? introProseEn(theme, state.background, bi) : null;
+  /** 이 권을 그 언어로 낼 수 있는가 — 본문이 있어야 한다. 조각만 옮겨진 상태는 «반쪽»이라 안 쓴다. */
+  const bookLang = langBody ? input.language : undefined;
+  /**
+   * [번역 2026-08-22] 이름은 **음역**한다 — 아이가 지은 이름을 뜻으로 옮기면 다른 캐릭터가 되고,
+   *   한글을 그대로 두면 영어 TTS가 그 자리에서 못 읽는다. 한국어 책은 쓴 글자 그대로.
+   * 🔴 **`bookLang`을 본다**(2026-09-01) — 산문이 한국어로 폴백한 권에서 이름만 음역하면
+   *   「Byeoli이가」처럼 로마자 이름에 한국어 조사가 붙는다. 그 권은 이름도 한국어다.
+   */
+  const hero = nameForBookLanguage((input.heroName ?? "").trim() || "우리 친구", bookLang);
+
   const mustInclude = deriveInjectedMustIncludeV2(input.allAnswers, theme, input.variationSeed);
   const goalLabel = state.goal ?? goalOpt.label;
   // [번역] 조력자·구조 대상 이름도 책에 인쇄된다. 보통명사는 번역, 고유명은 음역해 둔 표를 쓴다.
   //   `state.helper`(아이 선택 라벨)보다 언어판이 우선 — 그 값이 곧 한국어 라벨이기 때문이다.
-  const helperLabel = bookI18n(helperOpt.id, input.language)?.label ?? state.helper ?? helperOpt.label;
+  const helperLabel = bookI18n(helperOpt.id, bookLang)?.label ?? state.helper ?? helperOpt.label;
 
   // ── 아웃라인 비트 20행 — 스펙 §② 턴→페이지 맵 (getPageDistribution 정렬) ──
   // beat는 LLM 장면 지시서(아이 비노출) — 저작 문장 + 팔레트 명사 조립. 대시 허용.
@@ -501,8 +518,9 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     "차근차근 나아갔어요": "kept going, step by step",
     "폴짝폴짝 뛰며 기뻐했어요": "hopped up and down with joy",
   };
+  /** 🔴 폴백도 **권 단위 언어**를 따른다 — `input.language`를 직접 보면 미번역 권에 영어가 샌다(2026-09-01). */
   const langFallback = (ko: string): string =>
-    (input.language === "en" ? FALLBACK_EN[ko] : undefined) ?? ko;
+    (bookLang === "en" ? FALLBACK_EN[ko] : undefined) ?? ko;
 
   const actOf = (turn: number, kind: RegExp, fallbackKo: string): string => {
     const fallback = langFallback(fallbackKo);
@@ -513,10 +531,10 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     if (!kind.test(id)) return fallback;
     const opt = optionById(id) as AuthoredOption | undefined;
     // [번역] 그 언어의 책 조각이 있으면 그것을 쓴다 — 없으면 한국어 저작으로 폴백(무회귀).
-    const i18n = bookI18n(id, input.language)?.bookFrag;
+    const i18n = bookI18n(id, bookLang)?.bookFrag;
     if (i18n) return i18n;
     // 언어판이 없으면 **한국어 저작으로 내려가지 않는다** — 그 쪽만 한국어가 되느니 폴백이 낫다.
-    if (input.language && input.language !== "ko") return fallback;
+    if (bookLang && bookLang !== "ko") return fallback;
     if (opt?.bookFrag) return opt.bookFrag;
     // [폴백 안전화 2026-07-13] 챗 result는 다음 턴을 끄는 훅("어? 그런데 어디서 소리가 들려")을 달고 있다.
     //   그대로 책에 넣으면 챗이즘이 샌다(파일럿에서 실측) → 훅 문장을 떨어내고 남은 절만 쓴다.
@@ -538,8 +556,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
    * 빈 책으로 나가는 것보다 낫고, 폴백했다는 사실은 `gen_book_prose --lang`이 미번역 목록으로 알린다.
    * 챗은 언제나 한국어라 이 분기는 책 조립에만 걸린다.
    */
-  const en = input.language === "en";
-  const introP = (en ? introProseEn(theme, state.background, bi) : null) ?? introProseFor(theme, state.background, bi);
+  const introP = langIntro ?? introProseFor(theme, state.background, bi);
   const playP = (en ? playProseEn(theme, state.background, bi) : null) ?? playProseFor(theme, state.background, bi);
   // p1·p2 주입은 아래 `fillSlots` 정의 뒤로 옮겼다 — 10장 계약이 %PLAY_ACT%(p1)·%APPROACH_ACT%(p2)를
   // 이 두 쪽으로 당겼는데, 여기서는 치환도 드롭도 안 걸려 **원시 토큰이 책에 그대로 인쇄된다**.
@@ -549,7 +566,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   //   골든템플릿 v2 전면 적용 후 48개 저작 배열 어디에도 없는 죽은 토큰(센서스 0건).
   //   토큰 어휘는 choiceSlotCoverage.test.ts의 화이트리스트 가드가 강제한다 — 새 토큰을 저작에
   //   쓰려면 여기 치환과 그 화이트리스트를 함께 갱신할 것(안 하면 원시 %TOKEN%이 책에 샌다).
-  const body = (en ? bookBodyProseEn(theme, seed, bi) : null) ?? bookBodyProseFor(theme, seed, bi);
+  const body = langBody ?? bookBodyProseFor(theme, seed, bi);
   {
     // [탐색 정합 2026-08-08] 목표와 무관한 Q2 탐색을 **줄째로** 뺀다(APPROACH_GOAL 주석 참조).
     //   토큰만 비우면 "{주인공:이는} ." 이 남는다 → 줄 단위로 거른다. 마지막 한 줄이면 남긴다(빈 쪽 방지).
@@ -582,8 +599,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       // %SOL1_ACT% = 아이가 고른 solution의 행동절(존댓말). bookFrag(책 전용 저작) > result 존댓말화 > item 폴백.
       // [v4.1 2026-08-07] 챗 result가 구판 책 장면을 전제해 신판과 충돌(렌즈 감사 8/8권) → 책 전용 필드 우선.
       // [번역] 해법 조각도 책에 인쇄된다 — 언어판 > 한국어 저작 > 결과문 존댓말화 > 아이템 폴백.
-      .replaceAll("%SOL1_ACT%", bookI18n(sol1.id, input.language)?.bookFrag
-        || (input.language && input.language !== "ko"
+      .replaceAll("%SOL1_ACT%", bookI18n(sol1.id, bookLang)?.bookFrag
+        || (bookLang && bookLang !== "ko"
           ? "found a way through together!"   // degraded 경로 — 아이템 낱말도 한국어라 담지 않는다
           : sol1.bookFrag || bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`));
     // 🔴 p1·p2도 **같은 필터**를 탄다. 옛 코드는 p1을 치환 없이(`rawProse[0] = introP`),
@@ -593,7 +610,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     // [번역 2026-08-31] 조사 없는 언어는 조력자 라벨이 «the puppy»처럼 관사째 들어와 줄 첫머리에
     //   소문자로 설 수 있다(「%HELPER% tiptoed over」 → 「the puppy tiptoed over」). 한국어는 대소문자가
     //   없어 무해하므로 언어판에서만 줄 첫 글자를 세운다. 토큰·따옴표로 시작하는 줄은 그대로.
-    const finish = (s: string): string => (input.language && input.language !== "ko")
+    const finish = (s: string): string => (bookLang && bookLang !== "ko")
       ? s.split("\n").map((l) => l.replace(/^([a-z])/, (c) => c.toUpperCase())).join("\n")
       : s;
     if (introP) rawProse[0] = finish(fillSlots(introP));
@@ -663,7 +680,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               background: state.background,
               heroName: hero,
               helperName: helperLabel,
-              helpeeName: bookI18n(goalOpt.id, input.language)?.helpeeName ?? goalOpt.helpee?.name,
+              helpeeName: bookI18n(goalOpt.id, bookLang)?.helpeeName ?? goalOpt.helpee?.name,
               // [V1] 곁가지 생물 — 사건과 무관하게 배경에 사는 작은 존재(시드당 1종).
               critter: critterFor(theme, seed) ?? undefined,
               // [W1·G1] 저작된 군중 쪽·내면 외화 조회에 쓴다.
@@ -751,7 +768,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     /* 제목은 **그 책의 언어**다(위 경계의 예외) — 아이가 여기서 고른 것이 책 표지가 된다.
        이름은 `sub`(음역)가 맞다: 영어 제목에 한글이 섞이면 영어 TTS가 그 자리에서 못 읽는다. */
     titleSuggestions: bookTitlesFor(theme, seed, bi)
-      .map((t, i) => bookI18n(`${theme}.ep${seed}.title.${bi}.${i}`, input.language)?.bookFrag ?? t)
+      .map((t, i) => bookI18n(`${theme}.ep${seed}.title.${bi}.${i}`, bookLang)?.bookFrag ?? t)
       .map(sub) as [string, string, string],
     outline20,
     factPack,

@@ -1,0 +1,31 @@
+{
+ "theme": "magic",
+ "background": "하늘 사탕성",
+ "branch": 0,
+ "label": "magic s3A",
+ "pages": [
+  "In front of the sky candy castle, fluffy clouds puffed up.\n{주인공} touched the candy castle wall.\n“Strawberry flavor!”\n{주인공} %PLAY_ACT%.\nHee hee, laughing floated up to the clouds.",
+  "Just then, a clunking sound came from the castle gate.\n{주인공} %APPROACH_ACT%.\nThe big door was shut tight.\n“Huh? Is someone inside?”\nAnother clunking sound came from behind the door.",
+  "{주인공} pushed the castle door with both hands.\n“One, two, three! Open, candy door!”\nOnly a sweet smell floated out.\nThe stubborn door didn’t budge.\n“How do I get in?”",
+  "{주인공} plopped down in front of the door.\n“I’ll still try to open it!”\nJust then, %HELPER% came over.\n“There’s a small side door into the castle.”\n“Cross the front yard, and you’ll find it. Let’s go!”",
+  "The two of them crossed the front yard.\nBut the whole yard was jelly!\nStep, boing, up they bounced!\n“My bottom keeps going up!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled and laughed.",
+  "{주인공} and %HELPER% saw the small side door across the yard.\n{주인공} %MID_ACT%.\n“One, two, three! Open, candy door!”\nThump, thump, footsteps came closer.\n“Will it open? Will it open?”\nThe door opened just a tiny bit.",
+  "Oh no! A big jelly bear is sitting by the door!\n“I heard a noise and came to open the door…”\n“But my tummy rumbled, and I sat down because I was so hungry.”\n%HELPER% whispered.\n“Let’s share some food with our hungry friend first.”",
+  "%SOL1_ACT%\nThe jelly bear gobbled it up, yum yum!\nIts tummy got round, and {주인공} smiled at %HELPER%.\n“Thanks! Now I feel strong!”",
+  "The jelly bear jumped up, feeling strong.\n“One, two, three! Heave-ho!”\nThe jelly bear lifted the heavy door handle with all its might.\nCreak! The big castle door swung wide open,\nAnd a sweet breeze whooshed out!",
+  "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nA dazzling candy garden spread out before them.\nThe three picked candies and shared them.\n“Thanks, jelly bear!”\n“Let’s all eat yummy candy together next time, too!”"
+ ],
+ "language": "en",
+ "sourceKo": [
+  "하늘 사탕성 앞에 구름이 뭉게뭉게 피었어요.\n{주인공:이가} 사탕 성벽을 톡 만졌지요.\n\"딸기 맛이야!\"\n{주인공:이는} %PLAY_ACT%.\n까르르, 웃음소리가 구름까지 올라갔어요.",
+  "그때 성문 쪽에서 덜커덩 소리가 났답니다.\n{주인공:이는} %APPROACH_ACT%.\n커다란 문은 꽁꽁 닫혀 있었지요.\n“어? 안에 누가 있나?”\n문 뒤에서 또 덜커덩 소리가 났답니다.",
+  "{주인공:이는} 두 손으로 성문을 밀어 보았어요.\n\"하나, 둘, 셋! 열려라, 사탕문!\"\n달콤한 냄새만 솔솔 새어 나왔어요.\n심술 난 문은 꿈쩍도 안 했지요.\n\"어떻게 들어가지?\"",
+  "{주인공:이는} 성문 앞에 털썩 앉았어요.\n\"그래도 꼭 열어 볼 거야!\"\n그때 %HELPER_가% 다가왔지요.\n\"성 안으로 들어가는 작은 옆문이 있어.\"\n\"앞마당을 건너면 나와. 가 보자!\"",
+  "둘은 앞마당을 가로질러 갔어요.\n그런데 앞마당 바닥이 온통 젤리였지요!\n한 발 디디자 뿌잉, 몸이 통통 튕겨 올랐어요.\n\"엉덩이가 자꾸 하늘로 가!\"\n{주인공:이는} %OBSTACLE_ACT%.\n둘은 깔깔 웃음이 터졌답니다.",
+  "앞마당 건너 작은 옆문이 보였어요.\n{주인공:이는} %MID_ACT%.\n\"하나, 둘, 셋! 열려라, 사탕문!\"\n안에서 쿵쿵 발소리가 다가왔지요.\n\"나올까? 나올까?\"\n문이 아주 조금 빼꼼 열렸답니다.",
+  "어라? 커다란 젤리곰이 문 앞에 털썩 주저앉아 있어요!\n\"소리를 듣고 문을 열어 주려고 나왔는데……\"\n\"꼬르르륵, 배가 너무 고파서 그만 주저앉고 말았어.\"\n%HELPER_가% 속삭였어요.\n\"배고픈 친구에겐 먹을 것을 먼저 나눠 주자.\"",
+  "%SOL1_ACT%\n젤리곰이 냠냠, 순식간에 먹어 치웠지요.\n배가 동그랗게 부르자 {주인공:이는} %HELPER_와% 마주 보고 웃었어요.\n\"고마워! 이제 힘이 나!\"",
+  "기운을 차린 젤리곰이 벌떡 일어났어요.\n\"하나, 둘, 셋! 영차!\"\n젤리곰이 무거운 문고리를 힘껏 들어 올렸지요.\n끼이익! 커다란 성문이 활짝 열리고\n달콤한 바람이 훅 쏟아져 나왔답니다.",
+  "\"마법이 통했다!\"\n{주인공:이는} %CELEBRATE_ACT%.\n눈부신 사탕 정원이 한눈에 펼쳐졌지요.\n셋은 사탕을 하나씩 따서 나눠 먹었답니다.\n\"고마워, 젤리곰아!\"\n\"다음에도 우리 다 같이 맛있는 사탕 먹자!\""
+ ]
+}
