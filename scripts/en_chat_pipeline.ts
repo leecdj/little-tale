@@ -46,10 +46,15 @@ const gatePasses = (out: string) => /✅/.test(out) && !/❌/.test(out);
 for (const theme of themes) {
   console.log(`\n${"═".repeat(58)}\n  ${theme}\n${"═".repeat(58)}`);
 
+  // `--skip-translate` = 이미 옮긴 테마의 **감사만** 다시 돈다(세션이 끊겨 중간에 멈췄을 때).
+  if (process.argv.includes("--skip-translate")) {
+    console.log("\n  ① 옮긴다 — 건너뜀(--skip-translate)");
+  } else {
   console.log("\n  ① 옮긴다");
   run("translate_chat.ts", [lang, theme]);
   //  모델이 배치를 통째로 안 돌려주는 일이 있다 — 빠진 것만 두 번 더 부른다.
   for (let i = 0; i < 2; i++) run("translate_chat.ts", [lang, theme, "--missing"], true);
+  }
 
   console.log("\n  ② 사건이 같은가");
   run("audit_chat_en.ts", [lang, theme]);
