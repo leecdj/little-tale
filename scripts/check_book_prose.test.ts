@@ -271,3 +271,20 @@ test("무음 봉인 유지: 이름이 밝힌 규격과 내용이 다르면 여�
   }), "BLOCK");
   assert.ok(gates.includes("장수"), "이름과 내용이 어긋나면 장수 게이트가 잡아야 한다");
 });
+
+// [주인공 대명사 2026-08-31] 영어 판 — 주인공에게 they를 쓰면 차단, 두 이름이 같은 줄에 있으면 통과.
+import { test as _t2 } from "node:test";
+import _a2 from "node:assert/strict";
+import { checkProse as _cbp } from "./check_book_prose.ts";
+_t2("영어: 주인공에게 대명사를 붙이면 차단한다 — 성별을 모르는 인물이다", () => {
+  const f = _cbp({ theme: "family", background: "거실 소파", pages: ["No matter how hard {주인공} looked, they could not read it.\n{주인공} %PLAY_ACT%.", ...Array(9).fill("{주인공} walked on.")], language: "en", expectedPageCount: 10 } as never);
+  _a2.ok(f.some((x) => x.gate === "주인공 대명사" && x.level === "BLOCK"), JSON.stringify(f.map((x) => x.gate)));
+});
+_t2("영어: 「They stacked cushions」 — 그 쪽에서 아무도 이름으로 안 불렸으면 차단한다", () => {
+  const f = _cbp({ theme: "family", background: "거실 소파", pages: ["The living room was cozy.\nThey stacked cushions to build a castle.\n{주인공} %PLAY_ACT%.", ...Array(9).fill("{주인공} walked on.")], language: "en", expectedPageCount: 10 } as never);
+  _a2.ok(f.some((x) => x.gate === "주인 없는 They" && x.level === "BLOCK"), JSON.stringify(f.map((x) => x.gate)));
+});
+_t2("영어: 앞줄이 둘을 이름으로 불렀으면 뒤의 They는 통과한다", () => {
+  const f = _cbp({ theme: "family", background: "거실 소파", pages: ["{주인공} and Mom tiptoed down the hall.\nThey almost went thump!\n{주인공} %PLAY_ACT%.", ...Array(9).fill("{주인공} walked on.")], language: "en", expectedPageCount: 10 } as never);
+  _a2.ok(!f.some((x) => x.gate === "주인공 대명사" || x.gate === "주인 없는 They"), JSON.stringify(f.map((x) => x.gate)));
+});

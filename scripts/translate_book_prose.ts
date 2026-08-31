@@ -23,7 +23,13 @@
  * 사용:
  *   node scripts/translate_book_prose.ts <lang> <테마…>          # 예: en family
  *   node scripts/translate_book_prose.ts en family --only s2B     # 한 권만
+ *   node scripts/translate_book_prose.ts en family --pages 10     # 저작 중인 장수를 명시(컷오버 전 10쪽)
  *   OPENAI_API_KEY 필요(.env 자동 로드). 산출 = docs/content/book-prose-candidates/<lang>/
+ *
+ * ## 원문 스냅샷 (2026-08-31 · 챗 영어화 세션의 실사고에서 가져옴)
+ * 출력에 쪽별 `sourceKo`(번역 당시 한국어)를 함께 저장한다. 한국어가 뒤에 바뀌면 옛 영어가 새 한국어에
+ * **조용히 재부착**된다 — orphan보다 나쁜 «확신에 찬 오역». 생성기(gen_book_prose --lang en)가
+ * 현행 한국어와 대조해 다르면 그 쪽을 버리고 stale로 보고한다. 조용히 버리지 않는 것이 요점이다.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { BOOK_PAGE_COUNT, BOOK_PROSE_DIR, listProseFiles } from "./bookProseFiles.ts";
@@ -62,10 +68,13 @@ RHYTHM
 - Sound words use English spelling and stand alone: Whoosh! Thump! Splash! Pop! Crash!
   Never romanised Korean.
 
-🔴 THE HERO HAS NO GENDER — the child invented this character and it may be a girl.
-- Korean marks no gender, English forces a pronoun. Use THEY/THEM/THEIR for {주인공}, or simply
-  repeat {주인공}. Never he/him/his or she/her for the hero.
-- (Named animals like Dangdang keep whatever the Korean gives them; this rule is about {주인공}.)
+🔴 THE HERO HAS NO GENDER AND GETS NO PRONOUN — the child invented this character; we do not know
+if it is a girl, a boy, or a bear. And to a five-year-old, "they" means several people.
+- NEVER write he/she/him/his/her/they/them/their for {주인공}. Repeat {주인공} instead — picture books
+  do this all the time ("Pete ran. Pete jumped."). Possessive is {주인공}'s.
+- When {주인공} acts together with someone, NAME BOTH ("{주인공} and Mom tiptoed") or say "the two of them".
+  A bare "They…" line is forbidden even for two people — the listener cannot see who "they" is.
+- Named grown-ups keep their natural pronoun (Mom … her). Animals are "it". This rule is about {주인공}.
 - Measured 2026-08-23: the live English books said "he/him/his" 9 times and "she/her" 0 times.
 
 🔴 EVERY LINE NEEDS A SUBJECT. A grown-up writes "Made it across and got the tool." for effect;
@@ -128,6 +137,11 @@ function tokenMismatch(ko: string, en: string): string | null {
 const [lang, ...rest] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const onlyIdx = process.argv.indexOf("--only");
 const only = onlyIdx > 0 ? process.argv[onlyIdx + 1] : undefined;
+const pagesIdx = process.argv.indexOf("--pages");
+/** 저작 중인 장수. 미지정 = 라이브 계약. 컷오버 전 10쪽 저작은 반드시 `--pages 10`으로 명시한다. */
+const PAGES = pagesIdx > 0 ? Number(process.argv[pagesIdx + 1]) : BOOK_PAGE_COUNT;
+if (!Number.isInteger(PAGES) || PAGES < 1) { console.error("--pages 는 양의 정수"); process.exit(1); }
+if (PAGES !== BOOK_PAGE_COUNT) console.log(`ℹ 저작 장수 ${PAGES}쪽 (라이브 계약 ${BOOK_PAGE_COUNT}쪽 — 전환 중)`);
 if (!lang || !STYLE[lang]) {
   console.error(`사용: node scripts/translate_book_prose.ts <${Object.keys(STYLE).join("|")}> <테마…> [--only s2B]`);
   process.exit(1);
@@ -173,8 +187,11 @@ const subNames = (t: string): string => NAME_MAP.reduce((acc, [ko, en]) => acc.s
 const KNOWN_BRACE = /^\{(주인공|이름)(:[^}]*)?\}$/;
 const stripStrayBraces = (t: string): string =>
   t.replace(/\{[^{}]{1,40}\}/g, (m) => (KNOWN_BRACE.test(m) ? m : m.slice(1, -1)));
+/** 안전망 치환이 줄머리에 소문자(the puppy)를 남길 수 있다 — 줄의 첫 글자만 대문자로. 토큰·따옴표로 시작하면 그대로. */
+const capLines = (t: string): string =>
+  t.split("\n").map((l) => l.replace(/^([a-z])/, (c) => c.toUpperCase())).join("\n");
 
-const files = listProseFiles(DIR)
+const files = listProseFiles(DIR, PAGES)
   .filter((f) => rest.length === 0 || rest.some((t) => f.startsWith(`${t}-`)))
   .filter((f) => !only || f.includes(`-${only}-`))
   .sort();
@@ -182,10 +199,14 @@ const files = listProseFiles(DIR)
 const outDir = `${DIR}/${lang}`;
 mkdirSync(outDir, { recursive: true });
 
+const NAME_RULES = NAME_MAP.length
+  ? `\n🔴 NAMES — write these EXACTLY (they are how the rest of the book refers to them):\n${NAME_MAP.map(([ko, en]) => `- ${ko} → ${en}`).join("\n")}\n- Korean pet-names like 댕댕이 are COMMON NOUNS, not proper names. Never invent a transliteration (no "Dangdang").\n`
+  : "";
+
 const SYSTEM = `You translate a deterministic Korean picture book into ${lang}.
 
 ${STYLE[lang]}
-
+${NAME_RULES}
 🔴 PLACEHOLDERS — the book breaks without them:
 - Keep every %..._ACT% placeholder EXACTLY as written, in a position where the sentence still works
   once an action phrase is substituted there. Never translate or rename them.
@@ -224,6 +245,12 @@ function tidy(text: string): string {
     .split("\n")
     .map((l) => l.replace(/[ \t]+$/g, "").trim())
     .filter((l) => l.length > 0)   // 모델이 줄 사이에 빈 줄을 넣는다 — 줄 수가 배가 된다(5→9 실측)
+    /**
+     * 🔴 사용자 메시지의 구분자를 **첫 줄로 되받아 적는다**(2026-08-31 실측, 가족·모험 20쪽).
+     * 권 전체를 문맥으로 주면서 프롬프트가 길어지자 생긴 습관이다 — 그 한 줄 때문에 모든 쪽이
+     * «줄 수 +1»이 됐고, 재질의를 해도 같은 자리에서 또 붙였다. 게이트가 아니라 여기서 걷는다.
+     */
+    .filter((l) => !/^-{2,}\s*PAGE\s*-{2,}$/i.test(l) && !/^\[?p\d+\]?$/i.test(l))
     .join("\n")
     .replace(/"([^"]*)"/g, "\u201c$1\u201d")   // 직선 → 곡선(한국어 저작과 같은 표기)
     /**
@@ -247,14 +274,27 @@ for (const f of files) {
   const pages: string[] = [];
   const issues: string[] = [];
   console.log(`\n── ${f}`);
+  // 🔴 권 전체를 문맥으로 준다(2026-08-31 편집장 지적). 앞 쪽만 주면 「소리 나면 들키는데!」의 주어를 몰라
+  //    「we'll be found out」처럼 옮긴다 — 들키는 상대(댕댕이)는 3쪽 뒤에 있다. 옮길 쪽은 하나지만 읽는 건 권 전체다.
+  const brief = `WHOLE BOOK (Korean, ${src.pages.length} pages) — read it all before translating any page:\n` +
+    src.pages.map((p, i) => `[p${i + 1}]\n${p}`).join("\n\n");
   for (let i = 0; i < src.pages.length; i++) {
     const ko = src.pages[i];
-    // 앞 쪽을 문맥으로 준다 — 이어지는 이야기라 대명사·시제가 흔들리면 안 된다.
-    const ctx = `This is page ${i + 1} of ${BOOK_PAGE_COUNT} of one continuous story.${i > 0 ? `\nThe page before said:\n${pages[i - 1]}` : ""}`;
-    let en = stripStrayBraces(subNames(await translatePage(ko, ctx)));
+    const ctx = `${brief}\n\nYou are translating page ${i + 1} of ${PAGES}.${i > 0 ? `\nYour translation of the page before:\n${pages[i - 1]}` : ""}`;
+    let en = capLines(stripStrayBraces(subNames(await translatePage(ko, ctx))));
+    /**
+     * 줄 수 패리티 — 한 줄 = 한 그림이라 **줄 수가 계약**이다.
+     * 2026-08-31: 주인공 대명사를 금지하자(이름 반복) 모델이 문장을 쪼개 6줄이 7줄이 됐다(가족·모험 20쪽).
+     * 토큰과 같은 방식으로 한 번 되묻는다 — 그래도 안 맞으면 남겨서 사람이 본다.
+     */
+    const koLines = ko.split("\n").length;
+    if (en.split("\n").length !== koLines) {
+      en = capLines(stripStrayBraces(subNames(await translatePage(ko,
+        `${ctx}\n\nYour previous attempt had ${en.split("\n").length} lines, but this page must have EXACTLY ${koLines} lines — one Korean line becomes exactly one English line. Do not split a line into two, and do not merge two lines into one. Repeating {주인공} instead of a pronoun must happen INSIDE the existing line.`))));
+    }
     // 토큰 패리티 — 한 번 고쳐 달라고 다시 묻고, 그래도 안 맞으면 남겨서 사람이 본다.
     if (tokenMismatch(ko, en)) {
-      en = stripStrayBraces(subNames(await translatePage(ko, `${ctx}\n\nYour previous attempt lost or changed a placeholder. Required placeholders: ${tokenPrint(ko) || "(none)"}`)));
+      en = capLines(stripStrayBraces(subNames(await translatePage(ko, `${ctx}\n\nYour previous attempt lost or changed a placeholder. Required placeholders: ${tokenPrint(ko) || "(none)"}`))));
     }
     const mismatch = tokenMismatch(ko, en);
     if (mismatch) issues.push(`p${i + 1} 토큰 불일치 — ${mismatch}`);
@@ -263,7 +303,7 @@ for (const f of files) {
     process.stdout.write(`  ✓ p${i + 1}`);
   }
   console.log("");
-  writeFileSync(outPath, JSON.stringify({ ...src, language: lang, pages }, null, 1).replace(/\n\s\s"pages"/, '\n "pages"') + "\n");
+  writeFileSync(outPath, JSON.stringify({ ...src, language: lang, pages, sourceKo: src.pages }, null, 1).replace(/\n\s\s"pages"/, '\n "pages"') + "\n");
   console.log(`  저장: ${outPath}`);
   if (issues.length) { console.log(`  ⚠️ ${issues.length}건 — 사람이 봐야 한다`); issues.forEach((x) => console.log(`     ${x}`)); }
 }

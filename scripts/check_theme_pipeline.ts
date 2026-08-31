@@ -43,7 +43,7 @@ const lang = arg("--lang") ?? "en";
 const onlyTheme = arg("--theme");
 const strict = argv.includes("--strict");
 
-interface Row { theme: string; ko: number; koStray: string[]; koOther: string[]; translated: number; palette: number; extras: boolean; appendix: number; }
+interface Row { theme: string; ko: number; koStray: string[]; koOther: string[]; translated: number; enOther: string[]; palette: number; extras: boolean; appendix: number; }
 
 /** 그 테마의 한국어 저작본. 규격 이름(`<theme>-s<0-3><A|B>-<장수>p.json`)만 센다 — 자[尺]는 `bookProseFiles`. */
 /**
@@ -82,14 +82,21 @@ const src = {
 const rows: Row[] = THEMES.filter((t) => !onlyTheme || t === onlyTheme).map((theme) => {
   const ko = koBooks(theme);
   const langDir = `${DIR}/${lang}`;
-  const translated = existsSync(langDir)
-    ? readdirSync(langDir).filter((f) => f.startsWith(`${theme}-`) && f.endsWith(".json")).length : 0;
+  /** 번역본도 한국어와 **같은 자**로 센다 — 라이브 장수만 «번역됨»이고, 설계된 다른 장수(10쪽 저작 중)는
+   *  «전환 중 — 정상»이다. 2026-08-31 실측: 영어 10쪽 첫 권을 넣자 `family 9/8`이 되어 `--strict`가
+   *  «반쪽»으로 verify를 죽였다 — 한국어 쪽이 2026-08-30에 겪은 것과 같은 병. */
+  const enAll = existsSync(langDir)
+    ? readdirSync(langDir).filter((f) => f.startsWith(`${theme}-`) && f.endsWith(".json")) : [];
+  const declaredEn = (f: string) => Number(f.match(/-(\d+)p\.json$/)?.[1] ?? 0);
+  const translated = enAll.filter((f) => PROSE_FILE_RE.test(f)).length;
+  const enOther = enAll.filter((f) => !PROSE_FILE_RE.test(f) && DESIGNED_COUNTS.has(declaredEn(f)));
   return {
     theme,
     ko: ko.count,
     koStray: ko.stray,
     koOther: ko.other,
     translated,
+    enOther,
     /** 팔레트 i18n — 그 테마 키(`"family.play.0"` 꼴)가 몇 개인가. 0이면 제목·카드 조각이 한국어로 나간다.
      *  ⚠️ **바닥선은 없다 — «0이 아니면 통과»다**(검수 지적 2026-08-24). 그래서 누가 절반을 지워도
      *     이 자는 ✅라고 말한다. 바닥선을 안 건 이유: 테마마다 카드 수가 달라 한 숫자로 못 잠그고,
@@ -113,6 +120,7 @@ for (const r of rows) {
     `  ${mark(r.palette > 0)} ${String(r.palette).padStart(3)}` +
     `   ${mark(r.appendix === 4, r.appendix > 0)} ${r.appendix}/4` +
     (r.koOther.length ? `   ◐ 다른 장수 후보 ${r.koOther.length}건(전환 중 — 정상)` : "") +
+    (r.enOther.length ? ` · ${lang} ${r.enOther.length}건` : "") +
     (r.koStray.length ? `   ⚠️ 규격 밖 파일: ${r.koStray.join(", ")}` : ""),
   );
 }

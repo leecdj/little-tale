@@ -466,6 +466,35 @@ export function checkProse(input: {
   if ((input.language ?? "ko") !== "ko") {
     const dropped = out.filter((f) => KO_ONLY_GATES.has(f.gate)).length;
     const kept = out.filter((f) => !KO_ONLY_GATES.has(f.gate));
+    /**
+     * [주인공 대명사 2026-08-31 · 편집장 지적] 주인공은 성별을 모르고(아이가 지은 인물), 다섯 살에게
+     * «they»는 «여럿»이다 — 「They stacked cushions」는 별이 혼자인데 강아지까지 같이 한 것으로 들린다.
+     * 규칙: 주인공은 대명사 없이 이름을 반복한다. 둘이 함께면 둘 다 이름을 부르거나 «the two of them».
+     * 게이트: 줄이 They로 시작하거나, 같은 줄에 «and»로 이어진 두 주어 없이 they/them/their가 서면 차단.
+     * (「{주인공} and Mom held their breath」처럼 두 이름이 같은 줄에 있으면 their가 누구인지 보인다.)
+     * he/she/him/his는 어른(Mom … her)이 쓸 수 있어 경고만 — 주인공에게 붙었는지는 사람이 본다.
+     */
+    const heroPron: string[] = [];
+    const orphanThey: string[] = [];
+    const hePron: string[] = [];
+    /** 이 쪽에서 «여럿»이 이미 이름으로 불렸는가 — 그 뒤의 they는 누구인지 보인다. */
+    const NAMES_GROUP = /\b(and)\b|the (two|three|four) of them|둘|셋/i;
+    pages.forEach((pg, i) => {
+      let grouped = false;
+      pg.split("\n").forEach((l) => {
+        const t = l.trim();
+        // (a) 주인공에게 붙은 대명사 — 편집장이 잡은 그 결함. 성별을 모르는 인물에 대명사를 쓰면 안 된다.
+        const withOther = /\band\b/i.test(t) || /%HELPER/.test(t);   // 같은 줄에 다른 배우가 있으면 they가 누구인지 보인다
+        if (/\{주인공\}/.test(t) && !withOther && /\b(they|them|their|theirs|themselves)\b/i.test(t)) heroPron.push(`p${i + 1} 「${t.slice(0, 46)}」`);
+        // (b) 이 쪽에서 아직 아무도 «여럿»으로 불리지 않았는데 They로 문장을 연다 — 누구인지 알 길이 없다.
+        else if (/^(They|Their|Them)\b/.test(t) && !grouped) orphanThey.push(`p${i + 1} 「${t.slice(0, 46)}」`);
+        if (NAMES_GROUP.test(t)) grouped = true;
+        if (/\b(he|she|him|his|hers)\b/.test(t)) hePron.push(`p${i + 1} 「${t.slice(0, 46)}」`);
+      });
+    });
+    if (heroPron.length) kept.push({ level: "BLOCK", gate: "주인공 대명사", detail: `주인공은 성별을 모른다 — 대명사 대신 이름을 반복한다: ${heroPron.slice(0, 4).join(" · ")}${heroPron.length > 4 ? ` 외 ${heroPron.length - 4}` : ""}` });
+    if (orphanThey.length) kept.push({ level: "BLOCK", gate: "주인 없는 They", detail: `그 쪽에서 아무도 이름으로 안 불렸는데 They로 연다 — 누구인지 안 보인다: ${orphanThey.slice(0, 4).join(" · ")}${orphanThey.length > 4 ? ` 외 ${orphanThey.length - 4}` : ""}` });
+    if (hePron.length) kept.push({ level: "WARN", gate: "he/she 확인", detail: `주인공에게 붙었으면 반려 — ${hePron.slice(0, 3).join(" · ")}` });
     kept.push({
       level: "WARN", gate: "검수 계약",
       detail: `${input.language} 판 — 한국어 전용 검사 ${dropped}건을 **안 봤다**(분량·어미·부사·의성어·부록 낱말). 그 언어 기준은 실측 전이다`,

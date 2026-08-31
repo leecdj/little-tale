@@ -590,11 +590,17 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     //    p2를 `fillChoiceSlots`만(드롭 없이) 넣었다. 15장에선 그 두 쪽에 아이 선택 토큰이
     //    없어서 무해했지만, 10장은 %PLAY_ACT%를 p1로 %APPROACH_ACT%를 p2로 당긴다 —
     //    그대로 두면 p1에 원시 «%PLAY_ACT%»가 인쇄되고 탐색 드롭이 죽는다(ADR-0047).
-    if (introP) rawProse[0] = fillSlots(introP);
-    if (playP) rawProse[1] = fillSlots(playP);
+    // [번역 2026-08-31] 조사 없는 언어는 조력자 라벨이 «the puppy»처럼 관사째 들어와 줄 첫머리에
+    //   소문자로 설 수 있다(「%HELPER% tiptoed over」 → 「the puppy tiptoed over」). 한국어는 대소문자가
+    //   없어 무해하므로 언어판에서만 줄 첫 글자를 세운다. 토큰·따옴표로 시작하는 줄은 그대로.
+    const finish = (s: string): string => (input.language && input.language !== "ko")
+      ? s.split("\n").map((l) => l.replace(/^([a-z])/, (c) => c.toUpperCase())).join("\n")
+      : s;
+    if (introP) rawProse[0] = finish(fillSlots(introP));
+    if (playP) rawProse[1] = finish(fillSlots(playP));
     if (body) {
       for (let i = 0; i < body.length && 2 + i < rawProse.length; i++) {
-        rawProse[2 + i] = fillSlots(body[i]);
+        rawProse[2 + i] = finish(fillSlots(body[i]));
       }
     }
   }
