@@ -14,6 +14,9 @@ import { BrandFace, BRAND_FACE_URL } from "@/components/ui/BrandFace";
 import { AvatarPortrait, REVEAL_HINT_MS } from "@/components/ui/AvatarPortrait";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import { PortraitRevealOverlay } from "@/components/studio/PortraitRevealOverlay";
+import { StagedPortrait } from "@/components/studio/StagedPortrait";
+import { allSceneAssets, SCENE_THEMES, type SceneTheme } from "@/lib/sceneInventory";
+import { DEFAULT_PLACEMENT, DEFAULT_WASH, PLACEMENT_EXCEPTIONS } from "@/lib/heroPlacement";
 import type { BuiltInCharacter } from "@/lib/characterModels";
 import { ChatBubble } from "@/components/ChatBubble";
 import { ChoiceCards } from "@/components/ChoiceCards";
@@ -130,6 +133,157 @@ const ParcelHarness = ({ phase }: { phase: "generating" | "done" }) => {
         messagesEndRef={endRef}
         containerRef={containerRef}
       />
+    </div>
+  );
+};
+
+/**
+ * [무대 위의 주인공 · 1단] 배치 전수 대조 시트.
+ *
+ * 편집장 결정 D4-C: 무대별 표를 미리 쓰지 않고 **공통 기본값 하나로 시작해, 어긋나는 것만**
+ * `heroPlacement.PLACEMENT_EXCEPTIONS`에 적는다. 그 «어긋남»은 코드로 못 찾는다 — 137장을
+ * 한 화면에 깔고 눈으로 훑는 이 시트가 유일한 판정 수단이다.
+ *
+ * 보는 법: 발이 땅에 닿았나 · 머리가 잘렸나 · 배경의 주인공(동굴 입구·큰 나무)을 가렸나 ·
+ * 어두운 무대에서 실루엣이 먹혔나. 걸리는 칸의 **키**를 적어 두면 그게 예외 표의 한 줄이 된다.
+ */
+const SAMPLE_PORTRAIT = "/assets/design/sample-portrait.jpg";
+
+const Dial = ({ label, value, min, max, step, onChange, fmt }: {
+  label: string; value: number; min: number; max: number; step: number;
+  onChange: (v: number) => void; fmt?: (v: number) => string;
+}) => (
+  <label className="flex min-w-[9.5rem] flex-col gap-1 text-xs font-medium text-muted-foreground">
+    <span className="flex justify-between gap-2">
+      {label}
+      <b className="font-mono text-foreground">{fmt ? fmt(value) : value}</b>
+    </span>
+    <input
+      type="range"
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      className="accent-primary"
+    />
+  </label>
+);
+
+const StageContactSheet = () => {
+  const [portrait, setPortrait] = useState(SAMPLE_PORTRAIT);
+  const [draft, setDraft] = useState(SAMPLE_PORTRAIT);
+  const [theme, setTheme] = useState<SceneTheme | "all">("adventure");
+  const [guides, setGuides] = useState(false);
+  const [place, setPlace] = useState(DEFAULT_PLACEMENT);
+  const [wash, setWash] = useState(DEFAULT_WASH);
+  const [copied, setCopied] = useState(false);
+  const assets = allSceneAssets().filter((a) => theme === "all" || a.theme === theme);
+
+  const snippet = [
+    "export const DEFAULT_PLACEMENT: HeroPlacement = {",
+    `  groundY: ${place.groundY},`,
+    `  heroH: ${place.heroH},`,
+    `  heroX: ${place.heroX},`,
+    "};",
+    "export const DEFAULT_WASH: SceneWash = {",
+    `  blurPx: ${wash.blurPx},`,
+    `  saturate: ${wash.saturate},`,
+    `  brightness: ${wash.brightness},`,
+    "};",
+  ].join("\n");
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+            초상 원판 URL (순백 배경)
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={() => setPortrait(draft.trim() || SAMPLE_PORTRAIT)}
+              className="w-[24rem] max-w-full rounded-lg border border-border bg-card px-2 py-1 text-sm"
+              placeholder="Storage 공개 URL을 붙여 넣으면 그 아이로 봅니다"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+            테마
+            <select
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as SceneTheme | "all")}
+              className="rounded-lg border border-border bg-card px-2 py-1 text-sm"
+            >
+              <option value="all">전부 ({allSceneAssets().length}장)</option>
+              {SCENE_THEMES.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} />
+            지면선
+          </label>
+        </div>
+
+        <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border/50 pt-3">
+          <Dial label="배경 흐림" value={wash.blurPx} min={0} max={16} step={0.5}
+            onChange={(v) => setWash({ ...wash, blurPx: v })} fmt={(v) => `${v}px`} />
+          <Dial label="배경 채도" value={wash.saturate} min={0} max={1.2} step={0.02}
+            onChange={(v) => setWash({ ...wash, saturate: v })} />
+          <Dial label="배경 밝기" value={wash.brightness} min={0.8} max={1.4} step={0.02}
+            onChange={(v) => setWash({ ...wash, brightness: v })} />
+          <Dial label="주인공 키" value={place.heroH} min={0.3} max={0.95} step={0.01}
+            onChange={(v) => setPlace({ ...place, heroH: v })} />
+          <Dial label="지면 높이" value={place.groundY} min={0.6} max={1} step={0.01}
+            onChange={(v) => setPlace({ ...place, groundY: v })} />
+          <button
+            type="button"
+            onClick={() => {
+              setPlace(DEFAULT_PLACEMENT);
+              setWash(DEFAULT_WASH);
+              setCopied(false);
+            }}
+            className="h-8 self-end rounded-full border border-border px-3 text-xs font-semibold"
+          >
+            기본값으로
+          </button>
+        </div>
+
+        <details className="border-t border-border/50 pt-2">
+          <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
+            지금 값을 코드로 ({copied ? "복사됨" : "펼치기"})
+          </summary>
+          <textarea
+            readOnly
+            value={snippet}
+            onFocus={(e) => { e.currentTarget.select(); setCopied(true); }}
+            className="mt-2 h-[9.5rem] w-full rounded-lg border border-border bg-card p-2 font-mono text-[11px] leading-relaxed"
+          />
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            마음에 드는 값이 나오면 이 상자를 눌러 전체 선택 → 복사해서 보내 주세요.
+            예외 {Object.keys(PLACEMENT_EXCEPTIONS).length}건 · 이 화면 {assets.length}장
+          </p>
+        </details>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+        {assets.map((a) => (
+          <figure key={a.key} className="space-y-1">
+            <StagedPortrait
+              portraitUrl={portrait}
+              sceneSrc={a.src}
+              showGuides={guides}
+              placeOverride={place}
+              wash={wash}
+              alt={a.key}
+            />
+            <figcaption className="truncate text-[11px] text-muted-foreground" title={a.key}>
+              {a.key}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
     </div>
   );
 };
@@ -748,6 +902,17 @@ const DesignPreview = () => {
           (chatEntryGate는 조건 없이 켜져 있다) 계정 없이는 열 수 없다. 여기서는 진짜 StudioChatLog에
           진짜 메시지를 넣어 세 단계를 나란히 본다 — 마크업 복제 0. 판정 질문은 하나다:
           **앞뒤 말풍선과 같은 것으로 읽히는가, 다른 사물로 읽히는가.** */}
+      {/* [무대 위의 주인공 · 1단 2026-08-31] 아직 **어느 화면에도 배선하지 않았다**(D5 미정).
+          여기서 정하는 것은 기능이 아니라 «주인공이 무대 어디에 얼마나 크게 서는가» 하나다. */}
+      <section className="space-y-3">
+        <h2 className="font-sans text-2xl">무대 위의 주인공 — 배치 전수 대조</h2>
+        <p className="text-sm text-muted-foreground break-keep">
+          초상 <b>원판은 그대로 두고</b> 누끼만 떠서 무대 위에 세운다(D1-B). 누끼가 실패하면 종전
+          순백 카드로 조용히 진다 — 흰 캐릭터는 색으로 분리가 안 되므로 그 칸은 무대가 안 보이는 게 정상이다.
+        </p>
+        <StageContactSheet />
+      </section>
+
       <section className="space-y-3">
         <h2 className="font-sans text-2xl">미리보기 편지 2단계 (도착·대기 · 공개)</h2>
         <div className="grid gap-3 lg:grid-cols-3">
