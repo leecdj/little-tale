@@ -8,6 +8,7 @@
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { BOOK_PAGE_COUNT, PROSE_SUFFIX, proseFileName } from "./bookProseFiles.ts";
+import { classifyEnBook } from "./enBookSnapshot.ts";
 
 const THEMES = ["adventure", "family", "friendship", "growth", "magic", "nature"] as const;
 /**
@@ -43,6 +44,9 @@ import { paletteV2For } from "./companionPalette.ts";
 const BOOK_PAGES: Record<string, Record<number, Array<string[] | null>>> = {
 `;
 const missing: string[] = [];
+/** [스냅샷 2026-08-31] 한국어가 바뀐 뒤 옛 번역이 재부착되는 것을 막는다 — stale은 굽지 않고 여기 모아 보고한다. */
+const stale: string[] = [];
+const unsnapshotted: string[] = [];
 for (const th of THEMES) {
   out += `  ${th}: {\n`;
   for (let s = 0; s < 4; s++) {
@@ -51,8 +55,20 @@ for (const th of THEMES) {
       const path = `${DIR}/${proseFileName(`${th}-s${s}${br}`)}`;
       // 언어판은 옮긴 책만 있다 — 없으면 **null로 비워** 조립부가 한국어로 폴백하게 둔다.
       if (!existsSync(path)) { out += `      null, // ${th} s${s}${br} — 미번역\n`; missing.push(`${th} s${s}${br}`); continue; }
-      const d = JSON.parse(readFileSync(path, "utf8")) as { pages: string[]; background: string };
+      const d = JSON.parse(readFileSync(path, "utf8")) as { pages: string[]; background: string; sourceKo?: string[] };
       if (d.pages.length !== BOOK_PAGE_COUNT) throw new Error(`${th} s${s}${br}: ${d.pages.length}장 (${BOOK_PAGE_COUNT} 아님)`);
+      if (LANG !== "ko") {
+        // 언어판은 «지금 한국어»를 옮긴 것이어야 한다. 원본이 바뀌었으면 이 권은 비워 한국어로 폴백시킨다.
+        const koPath = `${BASE_DIR}/${proseFileName(`${th}-s${s}${br}`)}`;
+        const ko = existsSync(koPath) ? (JSON.parse(readFileSync(koPath, "utf8")) as { pages: string[] }).pages : [];
+        const v = classifyEnBook(d, ko);
+        if (v.kind === "stale") {
+          out += `      null, // ${th} s${s}${br} — 🔴 stale: 한국어 p${v.pages.join("·p")} 변경 후 미번역\n`;
+          stale.push(`${th} s${s}${br} (p${v.pages.join(",")})`);
+          continue;
+        }
+        if (v.kind === "unsnapshotted") unsnapshotted.push(`${th} s${s}${br}`);
+      }
       out += `      [ // ${th} s${s}${br} — ${d.background}\n`;
       d.pages.forEach((p, i) => { out += `        /* p${i + 1} */ ${q(p)},\n`; });
       out += `      ],\n`;
