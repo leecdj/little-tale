@@ -17,6 +17,7 @@ import { renderAuthoredTurn } from "../supabase/functions/_shared/prompts/compan
 import { goalPairForSeed, helperPairForSeed } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 import { walkChatStrings } from "../supabase/functions/_shared/prompts/chatI18nKeys.ts";
 import { chatKindOf } from "./chatKind.ts";
+import { turnOf, TURN_ROLE } from "./chatTurn.ts";
 
 const [theme = "family", seedArg = "0", outPath] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const seed = Number(seedArg);
@@ -25,30 +26,6 @@ const AUTHORED = "docs/content/chat-i18n/en.json";
 const ko = new Map(walkChatStrings().map((e) => [e.key, e.ko]));
 const en: Record<string, { ko?: string; en?: string }> =
   existsSync(AUTHORED) ? JSON.parse(readFileSync(AUTHORED, "utf8")) : {};
-
-/**
- * 키 → 그 문장이 나오는 턴.
- *
- * ⚠️ 처음엔 렌더러를 턴마다 돌려 «조회한 키»로 나누려 했는데 안 된다 — 렌더러는 에피소드를
- *    **통째로** 지역화해서 Q1이 전 키를 다 조회한다. 그래서 이름으로 판정한다.
- *    이건 **표시 순서일 뿐**이라 어긋나도 버그가 아니고, 모르는 것은 «그 밖»으로 모인다.
- */
-function turnOf(key: string): number {
-  const k = key.replace(/^[a-z]+\./, "");                 // 테마 접두 제거
-  const ep = k.replace(/^episodes\.\d+\./, "");           // 에피소드 접두 제거
-  if (/^(greetings|greetingsChat|invite|inviteChat)/.test(k) || /^play\.\d/.test(k)) return 1;
-  if (/^(sense|senseChat|senseQuestion|approaches)/.test(ep) || /^explore\./.test(k) || /^ep\d+\.approach/.test(k)) return 2;
-  if (/^(situation|situationChat|situationChatByExplore|goalQuestion)/.test(ep) || /^goal\.\d/.test(k)) return 3;
-  if (/^(goalResults|goalResultsChat)/.test(ep) || /^helper\.\d/.test(k) || /^frames\.helper/.test(k)) return 4;
-  if (/^obstaclePlay\./.test(ep) || /^ep\d+\.obstacle\./.test(k)) return 5;
-  if (/^(glimpses|glimpseChat|mids|midQuestions)/.test(ep) || /^advance\.\d/.test(k) || /^ep\d+\.mid\d/.test(k)) return 6;
-  if (/^(challengeSets|cs\d)/.test(k) || /^crisisIntros/.test(ep)) return 7;
-  if (/^(climaxes|climaxChat)/.test(ep) || /^frames\.celebrate/.test(k) || /^celebrate\.\d/.test(k)) return 8;
-  if (/^(echoes|echoChat)/.test(ep) || /^closing\.rest/.test(ep) || /^frames\.rest/.test(k) || /^rest\.\d/.test(k) || /^ep\d+\.rest\d/.test(k)) return 9;
-  if (/farewell/i.test(k) || /^closing\.farewell/.test(ep) || /^ep\d+\.bye\d/.test(k)) return 10;
-  if (/^backgrounds\./.test(k)) return 1;
-  return 0;                                                // 그 밖
-}
 
 /**
  * 그 시드가 **실제로 쓰는** 키만.
@@ -88,11 +65,9 @@ function keysForSeed(): string[] {
   });
 }
 
-const TURN_NAME: Record<number, string> = {
-  1: "Q1 · 인사와 초대", 2: "Q2 · 낌새", 3: "Q3 · 상황과 목표", 4: "Q4 · 조력자",
-  5: "Q5 · 걸림돌 놀이", 6: "Q6 · 나아가기", 7: "Q7 · 큰 위기", 8: "Q8 · 절정",
-  9: "Q9 · 여운", 10: "Q10 · 작별", 0: "그 밖 (턴 판정 안 됨 — 순서만 모름, 저작은 필요)",
-};
+const TURN_NAME: Record<number, string> = Object.fromEntries(
+  Object.entries(TURN_ROLE).map(([n, r]) => [n, r.name]),
+) as Record<number, string>;
 
 const byTurn = new Map<number, string[]>();
 for (const key of keysForSeed()) {

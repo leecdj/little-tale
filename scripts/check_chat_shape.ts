@@ -15,6 +15,7 @@
  */
 import { readFileSync, existsSync } from "node:fs";
 import { chatKindOf } from "./chatKind.ts";
+import { turnOf } from "./chatTurn.ts";
 
 const lang = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "en";
 const FILE = `docs/content/chat-i18n/${lang}.json`;
@@ -68,6 +69,16 @@ for (const [key, v] of Object.entries(data)) {
   } else if (kind === "question") {
     if (!en.endsWith("?")) bad.push({ key, kind, why: "물음표로 안 끝난다", en });
   }
+  /**
+   * 🔴 **작별 대목(Q10)에서 «인사»는 goodbye다.**
+   * 한 줄만 떼어 보면 「인사하자」는 hi도 맞아서, 한 줄씩 보는 감사도 대목 단위 감사도
+   * 이걸 놓쳤다(2026-08-31 편집장이 잡음 — 「이마를 콩 맞대고 인사하자」→ `say hi`).
+   * 기계 판정이 두 번 놓친 부류라 **규칙으로 고정한다.**
+   */
+  if (turnOf(key) === 10 && /\b(say|said|saying)\s+(hi|hello)\b/i.test(en)) {
+    bad.push({ key, kind, why: "작별 대목인데 인사말이 hi/hello다 (goodbye여야 한다)", en });
+  }
+
   // 토큰 보존은 종류를 안 가린다
   const koTokens = (v.ko.match(/\{[^}]*\}/g) ?? []).map((t) => t.replace(/:[^}]*/, ""));
   for (const t of new Set(koTokens)) {
