@@ -29,7 +29,7 @@
  },
  "family.greetings.3": {
   "ko": "안녕! 나는 밀리야. 여긴 포근한 침대 방이야. 이불이 구름처럼 몽실몽실해!",
-  "en": "Hi! I'm Milli. This is the bedroom. The blanket is fluffy like a cloud!"
+  "en": "Hi! I'm Milli. This is the bedroom. The blanket is soft like a cloud!"
  },
  "family.greetingsChat.0": {
   "ko": "안녕! 나는 밀리야. 여긴 우리 집 거실이야.",
@@ -197,7 +197,7 @@
  },
  "family.episodes.0.obstaclePlay.bubble": {
   "ko": "살금살금 가는데 양말 때문에 마룻바닥이 너무 미끄러워! 쿵 소리가 나면 낮잠 자는 댕댕이가 깨 버릴 거야!",
-  "en": "As we tiptoe, our socks make the floor too slippery! Thud, and the sleeping puppy will wake up!"
+  "en": "As we tiptoe, our socks make the floor too smooth! Thud, and the sleeping puppy will wake up!"
  },
  "family.ep0.mid1.b.result": {
   "ko": "낚싯대로 살살 걸었어. 앗!",
@@ -221,7 +221,7 @@
  },
  "family.episodes.0.climaxes.0": {
   "ko": "\"생일 축하해!!\" 짠~ 다 같이 나타났어! 댕댕이 꼬리가 붕붕 흔들렸어!",
-  "en": "\"Happy Birthday!!\" Ta-da~ Everyone appeared! The puppy's tail went whoosh, whoosh!"
+  "en": "\"Happy Birthday!!\" Ta-da~ Everyone came! The puppy's tail went whoosh, whoosh!"
  },
  "family.episodes.0.climaxes.1": {
   "ko": "\"찾았다!!\" 먼지 폭폭 털어 주니 곰인형이 다시 뽀송뽀송! 꼬옥 안아 줬어.",
@@ -241,7 +241,7 @@
  },
  "family.episodes.0.echoes.1": {
   "ko": "곰인형을 소파에 앉히니 딱 어울려! 그때 댕댕이가 생일 모자를 쓰고 나타났어. 다 같이 노래를 불러 줬어!",
-  "en": "We sat the teddy on the sofa, and it looks perfect! Then the puppy appeared wearing a birthday hat. We all sang a song!"
+  "en": "We sat the teddy on the sofa, and it looks perfect! Then the puppy came wearing a birthday hat. We all sang a song!"
  },
  "family.episodes.0.echoChat.0": {
   "ko": "촛불도 불었어! 그러다 갑자기 강아지가 소파 밑으로 쏙 가더니 곰인형을 물고 나왔어!",
@@ -249,7 +249,7 @@
  },
  "family.episodes.0.echoChat.1": {
   "ko": "곰인형을 소파에 앉히니 너무 귀여워! 그때 강아지도 생일 모자를 쓰고 나타났어!",
-  "en": "We sat the teddy on the sofa, so cute! Then the puppy appeared wearing a birthday hat!"
+  "en": "We sat the teddy on the sofa, so cute! Then the puppy came wearing a birthday hat!"
  },
  "family.episodes.0.closing.rest.0.question": {
   "ko": "곰인형을 어떻게 할까?",
@@ -357,11 +357,11 @@
  },
  "family.episodes.0.summaries.0": {
   "ko": "거실 달력에 붙은 빨간 별, 오늘은 댕댕이 생일이었어. {주인공:이는} 몰래 깜짝 파티를 준비하기로 했지. 삐이익 우는 마룻바닥도, 코앞까지 다가온 발소리도 살금살금 넘겼어! 팡파레가 울린 오늘이 그대로 그림책이 됐어.",
-  "en": "A red star on the living room calendar showed it was the puppy's birthday today. {주인공} decided to prepare a surprise party. {주인공} tiptoed past the squeaky floor and the footsteps that came close! The day of the party turned into a picture book."
+  "en": "A red star on the living room calendar showed it was the puppy's birthday today. {주인공} decided to prepare a surprise party. {주인공} tiptoed past the creaky floor and the steps that came close! The day of the party turned into a picture book."
  },
  "family.episodes.0.summaries.1": {
   "ko": "소파 밑에서 곰인형 발이 삐죽 나와 있었어. {주인공:이는} 그 곰인형을 꺼내 주기로 했지. 삐이익 우는 마룻바닥도, 쏟아진 상자에 캄캄해진 창고도 헤쳐 냈어! 곰인형이 쏙 빠져나온 오늘이 그대로 그림책이 됐어.",
-  "en": "The teddy bear's foot was sticking out from under the sofa. {주인공} decided to pull out the teddy bear. {주인공} got past the squeaky floor and the dark room filled with boxes! The day the teddy bear popped out became a picture book."
+  "en": "The teddy bear's foot was sticking out from under the sofa. {주인공} decided to pull out the teddy bear. {주인공} got past the creaky floor and the dark room filled with boxes! The day the teddy bear popped out became a picture book."
  },
  "family.episodes.1.sense": {
   "ko": "냉장고 위에 호랑이 인형이 대롱대롱 매달려 있어! 선반엔 반짝이는 쿠키 틀도 보여!",
@@ -369,7 +369,7 @@
  },
  "family.episodes.1.senseChat": {
   "ko": "어? 냉장고 위에 호랑이 인형이 매달려 있어! 선반엔 쿠키 틀도 반짝여!",
-  "en": "Oh? A tiger toy is hanging on top of the fridge! The cookie cutters are shining on the shelf!"
+  "en": "Oh? A tiger toy is hanging on top of the fridge! The cookie cutters are bright on the shelf!"
  },
  "family.episodes.1.senseQuestion": {
   "ko": "뭘 먼저 살펴볼까?",
@@ -421,7 +421,7 @@
  },
  "family.ep1.mid1.b.result": {
   "ko": "의자를 딛고 손을 쭉 뻗으려 했지만~",
-  "en": "Tried to stand on the chair and stretch out a hand, but~"
+  "en": "Tried to stand on the chair and reach out a hand, but~"
  },
  "family.episodes.1.glimpses.0": {
   "ko": "반죽을 별 모양으로 꾹꾹 눌렀어! 그런데 오븐 타이머가 어디로 갔는지 안 보여…",
@@ -441,7 +441,7 @@
  },
  "family.episodes.1.climaxes.0": {
   "ko": "오븐 문을 여니~ 별 쿠키가 노릇노릇, 반짝반짝! 고소한 냄새가 온 집 안에 솔솔 퍼졌어!",
-  "en": "We opened the oven door~ Star cookies were golden and bright! The nice smell spread all over the house!"
+  "en": "We opened the oven door~ Star cookies were brown and bright! The nice smell spread all over the house!"
  },
  "family.episodes.1.climaxes.1": {
   "ko": "먼지를 툭툭 털어 주고 호랑이 인형을 꼬옥 안아 줬어! 이제 떨어질 걱정 없는 폭신한 의자 위에 사뿐 앉혀 주니 호랑이 인형이 방긋 웃는 것 같았어!",
@@ -449,7 +449,7 @@
  },
  "family.episodes.1.climaxChat.0": {
   "ko": "오븐을 여니~ 별 쿠키가 노릇노릇하게 구워졌어! 맛있는 냄새가 솔솔 퍼져 나가!",
-  "en": "We opened the oven~ Star cookies were golden brown! The nice smell spread out!"
+  "en": "We opened the oven~ Star cookies were brown! The nice smell spread out!"
  },
  "family.episodes.1.climaxChat.1": {
   "ko": "호랑이 인형을 꼭 안아 폭신한 의자에 앉혀 줬어!",
@@ -577,11 +577,11 @@
  },
  "family.episodes.1.summaries.0": {
   "ko": "부엌 선반에서 별 모양 쿠키 틀을 찾았어. {주인공:이는} 별 쿠키를 굽기로 했지. 밀가루로 미끄러운 발판도, 새까맣게 타 가던 쿠키 가장자리도 끝내 헤쳐 냈어! 별 쿠키를 나눠 먹은 오늘이 그대로 그림책이 됐어.",
-  "en": "A star cookie cutter was found on the kitchen shelf. {주인공} decided to bake star cookies. {주인공} got through the slippery flour floor and the burnt cookie edges! The day we shared star cookies became a picture book."
+  "en": "A star cookie cutter was found on the kitchen shelf. {주인공} decided to bake star cookies. {주인공} got through the flour floor and the dark cookie edges! The day we shared star cookies became a picture book."
  },
  "family.episodes.1.summaries.1": {
   "ko": "냉장고 위에 호랑이 인형이 대롱대롱 매달려 있었어. {주인공:이는} 그 인형을 받아 주기로 했지. 밀가루로 미끄러운 발판도, 기우뚱 미끄러진 순간도 끝내 붙잡았어! 인형을 폭 안은 오늘이 그대로 그림책이 됐어.",
-  "en": "A tiger toy was hanging above the fridge. {주인공} decided to catch it. The floor was slippery with flour, and one foot slid away! {주인공} held on and caught the toy! The day we hugged the toy became a picture book."
+  "en": "A tiger toy was hanging above the fridge. {주인공} decided to catch it. The floor was slippery with flour, and one foot slipped away! {주인공} held on and caught the toy! The day we hugged the toy became a picture book."
  },
  "family.episodes.2.sense": {
   "ko": "어? 무당벌레가 잎사귀 위에서 버둥버둥 몸부림쳐! 저쪽에선 할머니가 부르는 소리도 들려.",
@@ -649,7 +649,7 @@
  },
  "family.episodes.2.glimpses.0": {
   "ko": "무당벌레를 찾았어! 그런데 잎사귀가 자꾸 흔들려서 다가가기 힘들어.",
-  "en": "We found the ladybug! But the leaf keeps shaking, making it hard to get close."
+  "en": "We found the ladybug! But the leaf keeps moving, making it hard to get close."
  },
  "family.episodes.2.glimpses.1": {
   "ko": "바구니를 들고 옆집에 도착했어! 그런데 대문이 너무 높아서 초인종에 손이 안 닿아!",
@@ -805,7 +805,7 @@
  },
  "family.episodes.2.summaries.1": {
   "ko": "할머니가 따끈따끈한 간식을 만들어 주셨어. {주인공:이는} 그 간식을 배달하기로 했지. 푹푹 꺼지는 텃밭 흙도, 접시를 들썩인 바람도 조심조심 건넜어! 옆집에 무사히 전한 오늘이 그대로 그림책이 됐어.",
-  "en": "Grandma made a warm snack. {주인공} decided to deliver the snack. {주인공} carefully crossed the sinking garden soil and the wind that moved the plate! The day {주인공} safely delivered it to the neighbor became a picture book."
+  "en": "Grandma made a warm snack. {주인공} decided to deliver the snack. {주인공} crossed the soft garden soil and the wind that moved the plate! The day {주인공} safely delivered it to the neighbor became a picture book."
  },
  "family.episodes.3.sense": {
   "ko": "어? 베개 밑에서 뭔가 반짝 빛나! 창밖엔 별들이 유난히 초롱초롱해.",
@@ -993,11 +993,11 @@
  },
  "family.episodes.3.climaxes.0": {
   "ko": "별빛이 이불 위로 환하게 쏟아졌어! {주인공:이는} 두 손을 모으고 마음속 소원을 가만히 빌었어. \"소원을 들었단다~\" 별님이 살며시 속삭이며 한 번 더 반짝였어!",
-  "en": "Starlight poured brightly over the blanket! {주인공} put hands together and made a wish quietly. \"I heard your wish~\" the star whispered softly and twinkled again!"
+  "en": "Starlight poured brightly over the blanket! {주인공} put hands together and made a wish quietly. \"I heard your wish~\" the star whispered softly and shone again!"
  },
  "family.episodes.3.climaxes.1": {
   "ko": "마지막 글자를 읽는 순간, 별 조각이 환하게 빛났어! \"사랑하는 아이에게, 좋은 꿈 꾸렴~\" 별에서 온 편지였지 뭐야! 마음이 몽글몽글 따뜻해졌어.",
-  "en": "As soon as the last letter was read, the star piece shone brightly! \"To the sweet child, have nice dreams~\" It was a letter from the star! The heart felt warm and fuzzy."
+  "en": "As soon as the last letter was read, the star piece shone brightly! \"To the sweet child, have nice dreams~\" It was a letter from the star! The heart felt warm and soft."
  },
  "family.episodes.3.climaxChat.0": {
   "ko": "별빛이 이불 위로 쏟아졌어! 두 손 모으고 소원을 빌자 \"소원을 들었단다~\" 별님이 속삭여 줬어.",
@@ -1009,11 +1009,11 @@
  },
  "family.episodes.3.echoes.0": {
   "ko": "별빛이 이불 위로 살짝 내려앉았어! 그때 베개 밑 별 조각도 덩달아 은은히 빛났어. 무슨 비밀이 적혀 있는 걸까?",
-  "en": "Starlight softly settled on the blanket! Then the star piece under the pillow shone gently too. What secret could be written there?"
+  "en": "Starlight softly settled on the blanket! Then the star piece under the pillow shone softly too. What secret could be written there?"
  },
  "family.episodes.3.echoes.1": {
   "ko": "별 조각을 창가에 살짝 올려 뒀어. 그러자 창밖 별들이 다 같이 반짝반짝 화답했어! 빌지 않은 소원까지 들어준 것만 같았어.",
-  "en": "The star piece was softly placed on the window edge. Then the stars outside twinkled back! It felt like they granted even secret wishes."
+  "en": "The star piece was softly placed on the window edge. Then the stars outside shone back! It felt like they granted even secret wishes."
  },
  "family.episodes.3.echoChat.0": {
   "ko": "베개 밑 별 조각도 함께 반짝반짝 빛났어.",
@@ -1037,7 +1037,7 @@
  },
  "family.ep3.rest0.a.result": {
   "ko": "별 조각이 손안에서 포근하게 반짝였어.",
-  "en": "The star piece shone warmly in our hand."
+  "en": "The star piece shined warmly in our hand."
  },
  "family.ep3.rest0.b.display": {
   "ko": "👀 무슨 글자가 있나 살펴보자!",
@@ -1137,7 +1137,7 @@
  },
  "family.goal.0.qFrag": {
   "ko": "몰래 깜짝 파티를 열까",
-  "en": "have a surprise party"
+  "en": "have a secret party"
  },
  "family.goal.0.display": {
   "ko": "🎉 강아지 생일 파티를 열자!",
@@ -1297,7 +1297,7 @@
  },
  "family.helper.0.introFrag": {
   "ko": "엄마가 빼꼼 고개를 내밀었어",
-  "en": "Mom peeked in."
+  "en": "Mom looked in."
  },
  "family.helper.0.qFrag": {
   "ko": "엄마랑 손잡고 같이 할까",
@@ -1513,7 +1513,7 @@
  },
  "family.cs3.s1.result": {
   "ko": "야광별이 반짝반짝! 별빛 길을 따라 무사히 걸어갔어!",
-  "en": "The stars went twinkle! We walked safely along the starlight path!"
+  "en": "The stars went twinkle! We walked safely along the star path!"
  },
  "family.challengeSets.4.crisisIntro": {
   "ko": "재빨리 준비물을 숨기고 숨을 죽였는데, 그만 풍선이 삐이익~ 소리를 내며 날아가 버렸어!",
@@ -1537,7 +1537,7 @@
  },
  "family.cs4.s0.result": {
   "ko": "엄마랑 풍선을 잡았어. 강아지는 계속 꾸벅꾸벅 졸고 있어!",
-  "en": "We caught the balloon with Mom. The puppy is nodding off!"
+  "en": "We caught the balloon with Mom. The puppy is falling asleep!"
  },
  "family.cs4.s1.display": {
   "ko": "🙌 아빠 목말을 타자!",
@@ -1573,11 +1573,11 @@
  },
  "family.cs4.s3.result": {
   "ko": "쭈욱! 아빠가 긴 막대를 뻗어 풍선 끈에 톡 걸었어!",
-  "en": "Whoosh! Dad reached out with a long stick and hooked the balloon string!"
+  "en": "Whoosh! Dad reached out with a long stick and caught the balloon string!"
  },
  "family.challengeSets.5.crisisIntro": {
   "ko": "쭉 뻗어 꺼내 보려는데, 앗! 곰인형이 소파 다리에 단단히 걸렸어! 살살 당겨도 꿈쩍 안 해!",
-  "en": "We reached out to take it, but oh no! The teddy bear got stuck on the sofa leg! It won't budge even when we pull!"
+  "en": "We reached out to take it, but oh no! The teddy bear got stuck on the sofa leg! It won't move even when we pull!"
  },
  "family.challengeSets.5.crisisIntroChat": {
   "ko": "곰인형이 소파 다리에 걸려버렸어! 당겨도 꿈쩍 안 해!",
@@ -1717,7 +1717,7 @@
  },
  "family.challengeSets.9.crisisIntro": {
   "ko": "그때 바구니 속 쿠키 냄새를 맡고 옆집 바둑이가 컹컹! 코를 킁킁대며 대문으로 달려 나왔어!",
-  "en": "Then the neighbor's puppy smelled the cookies in the basket and barked! It sniffed and ran to the gate!"
+  "en": "Then the neighbor's puppy smelled the cookies in the basket and barked! It smelled and ran to the gate!"
  },
  "family.challengeSets.9.crisisIntroChat": {
   "ko": "쿠키 냄새를 맡은 옆집 강아지가 대문으로 달려 나왔어!",
@@ -1737,7 +1737,7 @@
  },
  "family.cs9.s0.result": {
   "ko": "손을 흔들며 인사하니, 옆집 강아지도 꼬리를 살랑살랑 흔들었어!",
-  "en": "When we waved, the neighbor's puppy shook its tail! Wag, wag!"
+  "en": "When we waved, the neighbor's puppy moved its tail! Wag, wag!"
  },
  "family.cs9.s1.display": {
   "ko": "🍪 할머니랑 쿠키를 주자!",
@@ -1773,7 +1773,7 @@
  },
  "family.cs9.s3.result": {
   "ko": "할머니가 시원한 우유를 그릇에 쪼르르 따라 주자, 강아지가 할짝할짝 마시며 조용해졌어!",
-  "en": "When Grandma poured cool milk into a bowl, the puppy drank it up! Slurp, slurp!"
+  "en": "When Grandma poured cool milk into a bowl, the puppy drank it up! Yum, yum!"
  },
  "family.challengeSets.10.crisisIntro": {
   "ko": "구름이 꼼짝을 안 해! 별빛이 점점 희미해져. 소원 빌 시간이 얼마 없어!",
@@ -1793,7 +1793,7 @@
  },
  "family.celebrate.0.result": {
   "ko": "씰룩씰룩 엉덩이 춤을 추니 온 가족 웃음소리가 집 안에 가득 찼어!",
-  "en": "Shake, shake! The whole family filled the house with laughter!"
+  "en": "Shake, shake! The whole family filled the house with happy sounds!"
  },
  "family.celebrate.1.label": {
   "ko": "만세 점프",
@@ -1917,7 +1917,7 @@
  },
  "family.rest.3.label": {
   "ko": "손잡고 걷기",
-  "en": "walking hand in hand"
+  "en": "holding hands"
  },
  "family.rest.3.qFrag": {
   "ko": "손잡고 집 안을 천천히 걸을까",
@@ -2005,7 +2005,7 @@
  },
  "family.climaxByGoal.1": {
   "ko": "우리가 구석을 살짝 들여다보니까 곰인형이 빼꼼! 드디어 찾았다!",
-  "en": "We peeked into the corner, and the teddy bear popped out! We found it at last!"
+  "en": "We looked into the corner, and the teddy bear popped out! We found it at last!"
  },
  "family.climaxByGoal.2": {
   "ko": "우리가 두 팔을 쭉 뻗으니까 호랑이 인형이 폭 안겼어! 구출 성공!",
@@ -2245,7 +2245,7 @@
  },
  "family.episodes.0.obstaclePlay.bubbleChat": {
   "ko": "앗, 양말 때문에 거실이 미끄덩거려! 쿵 소리가 나면 강아지가 깰지도 몰라!",
-  "en": "Oh no, the living room is slippery because of the socks! If there's a loud sound, the puppy might wake up!"
+  "en": "Oh no, the living room is smooth because of the socks! If there's a loud sound, the puppy might wake up!"
  },
  "family.episodes.0.obstaclePlay.question": {
   "ko": "미끄러운 거실을 어떻게 걷지?",
@@ -2265,15 +2265,15 @@
  },
  "family.ep0.obstacle.b.display": {
   "ko": "🐧 펭귄처럼 뒤꿈치로 쫑쫑!",
-  "en": "🐧 Waddle on your heels like a penguin!"
+  "en": "🐧 Waddle on your toes like a penguin!"
  },
  "family.ep0.obstacle.b.value": {
   "ko": "펭귄처럼 뒤꿈치로 건너기",
-  "en": "waddled on heels like a penguin"
+  "en": "waddled on toes like a penguin"
  },
  "family.ep0.obstacle.b.result": {
   "ko": "뒤꿈치를 콩콩! 펭귄처럼 쫑쫑 걸으니 미끄러지지 않았어. 우스워서 깔깔 웃음이 났어!",
-  "en": "Tap, tap went our heels! We waddled like a penguin and did not slip. It looked so funny that we laughed and laughed!"
+  "en": "Tap, tap went our toes! We waddled like a penguin and did not fall. It looked so funny that we laughed and laughed!"
  },
  "family.episodes.0.obstaclePlay.echoes.0.0": {
   "ko": "맨발로 살금살금 건넜어. 이제 파티 준비를 시작하자!",
@@ -2585,7 +2585,7 @@
  },
  "family.cs5.s2.result": {
   "ko": "쓱쓱! 엄마랑 빗자루를 밀어 넣으니 곰인형이 쏙 빠져나왔어!",
-  "en": "Swish, swish! We pushed the broom with Mom, and the teddy popped out!"
+  "en": "Swish, swish! We pushed with Mom, and the teddy popped out!"
  },
  "family.cs5.s3.display": {
   "ko": "💪 아빠랑 소파를 들자!",
@@ -2634,5 +2634,2613 @@
  "family.cs6.s1.result": {
   "ko": "왈! 왈! 강아지가 오븐 앞에서 딱 세 번 소리치니 딩동! 완벽한 타이밍이야!",
   "en": "Woof! Woof! The puppy barked three times in front of the oven. Ding dong! Perfect timing!"
+ },
+ "adventure.backgrounds.0": {
+  "ko": "숲속 산책길",
+  "en": "the forest path"
+ },
+ "adventure.backgrounds.1": {
+  "ko": "시냇가",
+  "en": "the stream"
+ },
+ "adventure.backgrounds.2": {
+  "ko": "초록 언덕",
+  "en": "the green hill"
+ },
+ "adventure.backgrounds.3": {
+  "ko": "깜깜 동굴",
+  "en": "the dark cave"
+ },
+ "adventure.greetings.0": {
+  "ko": "안녕! 나는 밀리야. 여긴 숲속 산책길이야. 새들이 짹짹, 나뭇잎이 사락사락 노래해!",
+  "en": "Hi! I'm Milli. This is the forest path. Birds sing, and leaves rustle a song!"
+ },
+ "adventure.greetings.1": {
+  "ko": "안녕! 나는 밀리야. 여긴 시냇가야. 시냇물이 졸졸졸, 물고기가 뻐끔뻐끔 인사해!",
+  "en": "Hi! I'm Milli. This is the stream. The stream sings, and fish greet us with bubbles!"
+ },
+ "adventure.greetings.2": {
+  "ko": "안녕! 나는 밀리야. 여긴 초록 언덕이야. 바람이 솔솔, 풀잎이 간질간질해!",
+  "en": "Hi! I'm Milli. This is the green hill. The wind whispers, and the grass tickles!"
+ },
+ "adventure.greetings.3": {
+  "ko": "안녕! 나는 밀리야. 여긴 깜깜 동굴 앞이야. 동굴 속에서 우웅, 신기한 소리가 나!",
+  "en": "Hi! I'm Milli. This is the dark cave. A strange sound hums inside!"
+ },
+ "adventure.greetingsChat.0": {
+  "ko": "안녕! 나는 밀리야. 여긴 숲속 산책길이야.",
+  "en": "Hi! I'm Milli. This is the forest path."
+ },
+ "adventure.greetingsChat.1": {
+  "ko": "안녕! 나는 밀리야. 여긴 시냇가야.",
+  "en": "Hi! I'm Milli. This is the stream."
+ },
+ "adventure.greetingsChat.2": {
+  "ko": "안녕! 나는 밀리야. 여긴 초록 언덕이야.",
+  "en": "Hi! I'm Milli. This is the green hill."
+ },
+ "adventure.greetingsChat.3": {
+  "ko": "안녕! 나는 밀리야. 여긴 깜깜 동굴 앞이야.",
+  "en": "Hi! I'm Milli. This is the dark cave."
+ },
+ "adventure.invite.bubble": {
+  "ko": "나 지금 막 신나는 숲속 탐험을 떠나려던 참이야! 너랑 같이 가면 백배 더 신날 텐데!",
+  "en": "I'm just about to start an exciting forest adventure! It will be a hundred times more fun with you!"
+ },
+ "adventure.invite.question": {
+  "ko": "나랑 같이 가 줄래? 우리 어떻게 출발할까?",
+  "en": "Will you come with me? How should we start?"
+ },
+ "adventure.inviteChat": {
+  "ko": "막 신나는 탐험을 떠나려던 참이야! 너도 같이 가면 백배 더 신날 거야!",
+  "en": "I'm just about to start an exciting adventure! It will be a hundred times more fun with you!"
+ },
+ "adventure.play.0.label": {
+  "ko": "신발 끈",
+  "en": "shoe strings"
+ },
+ "adventure.play.0.qFrag": {
+  "ko": "신발 끈을 꽉 묶고 출발할까",
+  "en": "tie our shoe strings tight and start"
+ },
+ "adventure.play.0.display": {
+  "ko": "🥾 신발 끈 꽉 묶고 출발!",
+  "en": "🥾 Tie shoe strings tight and go!"
+ },
+ "adventure.play.0.value": {
+  "ko": "신발 끈을 꽉 묶고 출발하기",
+  "en": "tied our shoe strings tight and started"
+ },
+ "adventure.play.0.result": {
+  "ko": "신발 끈을 꽉 묶었어! 발걸음이 가벼워졌어.",
+  "en": "We tied our shoe strings tight! Our steps feel lighter."
+ },
+ "adventure.play.1.label": {
+  "ko": "배낭 메기",
+  "en": "bag"
+ },
+ "adventure.play.1.qFrag": {
+  "ko": "배낭을 메고 씩씩하게 출발할까",
+  "en": "put on our bag and start strong"
+ },
+ "adventure.play.1.display": {
+  "ko": "🎒 배낭 메고 씩씩하게 출발!",
+  "en": "🎒 Put on bag and go strong!"
+ },
+ "adventure.play.1.value": {
+  "ko": "배낭을 메고 씩씩하게 출발하기",
+  "en": "put on our bag and started strong"
+ },
+ "adventure.play.1.result": {
+  "ko": "배낭을 둘러메고 출발!",
+  "en": "We put on our bag and set off! Strong!"
+ },
+ "adventure.play.2.label": {
+  "ko": "야호 외치기",
+  "en": "shouting Yay"
+ },
+ "adventure.play.2.qFrag": {
+  "ko": "야호 하고 외치고 출발할까",
+  "en": "shout Yay and start"
+ },
+ "adventure.play.2.display": {
+  "ko": "📣 야호~ 하고 외치고 출발!",
+  "en": "📣 Shout Yay and go!"
+ },
+ "adventure.play.2.value": {
+  "ko": "야호 하고 외치고 출발하기",
+  "en": "shouted Yay and started"
+ },
+ "adventure.play.2.result": {
+  "ko": "야호~! 하고 외치니 숲이 우리 목소리에 인사하는 것 같아!",
+  "en": "Yay! The forest seems to greet us!"
+ },
+ "adventure.play.3.label": {
+  "ko": "폴짝 출발",
+  "en": "Hop and start"
+ },
+ "adventure.play.3.qFrag": {
+  "ko": "폴짝 뛰며 출발할까",
+  "en": "hop and start"
+ },
+ "adventure.play.3.display": {
+  "ko": "🐸 폴짝 뛰며 출발!",
+  "en": "🐸 Hop and start!"
+ },
+ "adventure.play.3.value": {
+  "ko": "폴짝 뛰며 출발하기",
+  "en": "jumped and started"
+ },
+ "adventure.play.3.result": {
+  "ko": "폴짝! 신나게 출발했어!",
+  "en": "Jump! We started happily!"
+ },
+ "adventure.episodes.0.sense": {
+  "ko": "어? 낑낑… 풀숲에서 울음소리가 들려.",
+  "en": "Huh? Squeak… I hear a cry from the bushes."
+ },
+ "adventure.episodes.0.senseQuestion": {
+  "ko": "풀숲을 어떻게 살펴볼까?",
+  "en": "How should we check the bushes?"
+ },
+ "adventure.explore.0.a.display": {
+  "ko": "🤫 살금살금 다가가자!",
+  "en": "🤫 Let's tiptoe closer!"
+ },
+ "adventure.explore.0.a.value": {
+  "ko": "살금살금 다가가 보기",
+  "en": "tiptoed closer"
+ },
+ "adventure.explore.0.a.result": {
+  "ko": "살금살금 풀숲을 살펴보니 아기 토끼가 있어!",
+  "en": "We tiptoed to the bushes and found a baby rabbit!"
+ },
+ "adventure.explore.0.b.display": {
+  "ko": "📣 괜찮니~? 물어보자!",
+  "en": "📣 Ask if it's okay!"
+ },
+ "adventure.explore.0.b.value": {
+  "ko": "괜찮니 하고 물어보기",
+  "en": "asked if it's okay"
+ },
+ "adventure.explore.0.b.result": {
+  "ko": "괜찮니~? 물으니까 아기 토끼가 빼꼼 고개를 내밀었어!",
+  "en": "Are you okay? The baby rabbit looked out!"
+ },
+ "adventure.episodes.0.situation": {
+  "ko": "\"집을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 빛나는 게 점점 더 커져! 보물인가 봐!",
+  "en": "\"I lost my home…\" The rabbit cries. Something bright is getting big! It might be treasure!"
+ },
+ "adventure.episodes.0.situationChat": {
+  "ko": "\"집 가는 길을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 끝엔 무언가 반짝여. 보물인가 봐!",
+  "en": "\"I lost my way home…\" The rabbit cries. Something is shining at the end! It might be treasure!"
+ },
+ "adventure.episodes.0.goalQuestion": {
+  "ko": "우리 어떤 모험을 떠날까?",
+  "en": "What adventure should we go on?"
+ },
+ "adventure.episodes.0.goalResults.0": {
+  "ko": "좋아, 보물 찾으러 출발! 토끼네 집도 보이면 알려 주자.",
+  "en": "Great, let's find the treasure! If we see the rabbit's home, let's tell them, hop hop!"
+ },
+ "adventure.episodes.0.goalResults.1": {
+  "ko": "좋아, 걱정 마! 우리가 집 찾아 줄게. 토끼가 등에 폭 업혔어.",
+  "en": "Great, don't worry! We'll find your home. The rabbit is on our back, hop hop!"
+ },
+ "adventure.episodes.0.obstaclePlay.bubble": {
+  "ko": "푹! 발이 낙엽 더미에 쏙 빠졌어! 간지러워서 깔깔 웃음이 나!",
+  "en": "Poof! Our feet fell into a pile of leaves! It tickles, and we laugh!"
+ },
+ "adventure.episodes.0.obstaclePlay.bubbleChat": {
+  "ko": "앗, 그런데 발이 낙엽 더미에 푹 빠졌어!",
+  "en": "Oops, our feet fell into a pile of leaves!"
+ },
+ "adventure.episodes.0.obstaclePlay.question": {
+  "ko": "어떻게 나오지?",
+  "en": "How should we get out?"
+ },
+ "adventure.ep0.obstacle.a.display": {
+  "ko": "🐸 폴짝 뛰어나오자!",
+  "en": "🐸 Jump out like a frog!"
+ },
+ "adventure.ep0.obstacle.a.value": {
+  "ko": "폴짝 뛰어나오기",
+  "en": "jumped out like a frog"
+ },
+ "adventure.ep0.obstacle.a.result": {
+  "ko": "폴짝! 개구리처럼 뛰어나왔어!",
+  "en": "Boing! We jumped out like a frog!"
+ },
+ "adventure.ep0.obstacle.b.display": {
+  "ko": "🌀 데굴데굴 굴러 나오자!",
+  "en": "🌀 Roll out like a leaf!"
+ },
+ "adventure.ep0.obstacle.b.value": {
+  "ko": "데굴데굴 굴러 나오기",
+  "en": "rolled out like a leaf"
+ },
+ "adventure.ep0.obstacle.b.result": {
+  "ko": "데굴데굴~ 낙엽을 굴러 쏙 빠져나왔어!",
+  "en": "Roll, roll~ We rolled out like a leaf!"
+ },
+ "adventure.episodes.0.obstaclePlay.echoes.0.0": {
+  "ko": "폴짝! 개구리처럼 뛰어나왔어!",
+  "en": "Boing! We jumped out like a frog!"
+ },
+ "adventure.episodes.0.obstaclePlay.echoes.0.1": {
+  "ko": "데굴데굴~ 낙엽에서 굴러 쏙 빠져나왔어!",
+  "en": "Roll, roll~ We rolled out from the leaves!"
+ },
+ "adventure.episodes.0.obstaclePlay.echoes.1.0": {
+  "ko": "폴짝 뛰어나오니 토끼가 처음으로 씨익 웃었어!",
+  "en": "When we jumped out, the rabbit smiled for the first time!"
+ },
+ "adventure.episodes.0.obstaclePlay.echoes.1.1": {
+  "ko": "데굴데굴 굴러 나오니 토끼가 웃음을 터뜨렸어!",
+  "en": "When we rolled out, the rabbit started to laugh!"
+ },
+ "adventure.episodes.0.mids.0.question": {
+  "ko": "저 쪽으로 어떻게 다가가지?",
+  "en": "How should we get closer?"
+ },
+ "adventure.ep0.mid0.a.display": {
+  "ko": "🐾 발소리를 죽여 가자!",
+  "en": "🐾 Tiptoe quietly!"
+ },
+ "adventure.ep0.mid0.a.value": {
+  "ko": "발소리 죽여 가기",
+  "en": "tiptoed quietly"
+ },
+ "adventure.ep0.mid0.a.result": {
+  "ko": "사뿐사뿐… 발소리도 새소리처럼 가벼워! 드디어 보물 앞에 도착했어!",
+  "en": "Tiptoe, tiptoe… Our steps are as light as bird songs! We finally reached the treasure!"
+ },
+ "adventure.ep0.mid0.b.display": {
+  "ko": "👣 바짝 붙어서 가자!",
+  "en": "👣 Stick close together!"
+ },
+ "adventure.ep0.mid0.b.value": {
+  "ko": "바짝 붙어서 가기",
+  "en": "stuck close together"
+ },
+ "adventure.ep0.mid0.b.result": {
+  "ko": "바짝 붙으니까 마음도 든든해! 드디어 보물 앞에 도착했어!",
+  "en": "Sticking close makes us feel brave! We finally reached the treasure!"
+ },
+ "adventure.episodes.0.mids.1.question": {
+  "ko": "비 오기 전에 어떻게 가지?",
+  "en": "How should we go before it rains?"
+ },
+ "adventure.ep0.mid1.a.display": {
+  "ko": "🏃 후다닥 달려가자!",
+  "en": "🏃 Run quickly!"
+ },
+ "adventure.ep0.mid1.a.value": {
+  "ko": "후다닥 달려가기",
+  "en": "ran quickly"
+ },
+ "adventure.ep0.mid1.a.result": {
+  "ko": "후다닥! 숲속 길을 씽씽 달렸어!",
+  "en": "Zoom! We ran quickly through the forest path!"
+ },
+ "adventure.ep0.mid1.b.display": {
+  "ko": "☂️ 잎사귀 우산을 쓰고 가자!",
+  "en": "☂️ Use a leaf umbrella!"
+ },
+ "adventure.ep0.mid1.b.value": {
+  "ko": "잎사귀 우산 쓰고 가기",
+  "en": "used a leaf umbrella"
+ },
+ "adventure.ep0.mid1.b.result": {
+  "ko": "잎사귀 우산을 쓰고 총총 걸었어!",
+  "en": "We used a leaf umbrella and walked quickly."
+ },
+ "adventure.episodes.0.glimpses.0": {
+  "ko": "그 빛이 점점 커지고 있어! 어? 커다란 그림자가 휙 지나갔어.",
+  "en": "The light is getting big! Oh? A big shadow went by."
+ },
+ "adventure.episodes.0.glimpses.1": {
+  "ko": "찾았다, 조약돌 길! 집까지 안내해 줄 거야. 그런데 하늘에서 우르릉 소리가 나!",
+  "en": "Found it, the pebble path! It will guide us home. But there's a rumble in the sky!"
+ },
+ "adventure.episodes.0.glimpseChat.0": {
+  "ko": "보물이 점점 가까워지고 있어! 어? 그런데 커다란 그림자가 보여.",
+  "en": "The treasure is getting closer! Oh? But a big shadow is there."
+ },
+ "adventure.episodes.0.glimpseChat.1": {
+  "ko": "길에서 토끼 발자국을 찾았어! 그런데 하늘에서 우르릉 소리가 나!",
+  "en": "Found rabbit footprints on the path! But there's a rumble in the sky!"
+ },
+ "adventure.episodes.0.climaxes.0": {
+  "ko": "두구두구… 나무 구멍에 손을 쏙 넣었어! 반짝, 보물 상자를 찾았다!!",
+  "en": "Dugudugu… I put my hand into the tree hole! Shine, we found the treasure box!!"
+ },
+ "adventure.episodes.0.climaxes.1": {
+  "ko": "\"엄마~!\" 클로버 지붕 집에서 토끼 가족이 우르르 나왔어! 꼬옥 안아 줬어.",
+  "en": "\"Mom~!\" The rabbit family rushed out of the clover-roofed house! They hugged us tightly."
+ },
+ "adventure.episodes.0.climaxChat.0": {
+  "ko": "나무 구멍에 손을 쏙 넣어 보물 상자를 찾았어!",
+  "en": "I put my hand into the tree hole and found the treasure box!"
+ },
+ "adventure.episodes.0.climaxChat.1": {
+  "ko": "\"엄마~ 나왔어~!\" 토끼 가족이 우르르 나와 꼬옥 안아 줬어!",
+  "en": "\"Mom~ I'm out~!\" The rabbit family rushed out and hugged us tightly!"
+ },
+ "adventure.episodes.0.echoes.0": {
+  "ko": "상자를 여니 반짝반짝 도토리 왕관이 나왔어! 돌아오는 길, 토끼가 폴짝! \"우리 집 찾았어!\" 손을 흔들었어.",
+  "en": "We opened the box and a bright acorn crown came out! On the way back, the rabbit jumped and waved! \"I found my home!\""
+ },
+ "adventure.episodes.0.echoes.1": {
+  "ko": "토끼 엄마가 꽃반지를 선물해 줬어! 아까 그 반짝임은 아침 이슬 맺힌 거미줄이었어. 보석처럼 반짝여!",
+  "en": "The rabbit mom gave a flower ring as a gift! The shine earlier was a string with morning water. It shines like a stone!"
+ },
+ "adventure.episodes.0.echoChat.0": {
+  "ko": "보물 상자에서 도토리 왕관이 나왔어! 나무 옆에서 토끼 집도 찾았어!",
+  "en": "An acorn crown came out of the treasure chest! Found the rabbit house next to the tree!"
+ },
+ "adventure.episodes.0.echoChat.1": {
+  "ko": "토끼 엄마가 꽃반지를 선물해 줬어!",
+  "en": "The rabbit mom gave a flower ring as a gift!"
+ },
+ "adventure.episodes.0.closing.rest.0.question": {
+  "ko": "도토리 왕관을 누구한테 씌워 줄까?",
+  "en": "Who should we put the acorn crown on?"
+ },
+ "adventure.ep0.rest0.a.display": {
+  "ko": "🐰 토끼한테 씌워 주자!",
+  "en": "Let's put it on the rabbit!"
+ },
+ "adventure.ep0.rest0.a.value": {
+  "ko": "토끼한테 왕관 씌워 주기",
+  "en": "put the crown on the rabbit"
+ },
+ "adventure.ep0.rest0.a.result": {
+  "ko": "토끼 머리에 씌우니 폴짝폴짝 행복해했어!",
+  "en": "When we put it on the rabbit's head, it was happy and jumped around!"
+ },
+ "adventure.ep0.rest0.b.display": {
+  "ko": "👑 우리가 써 보자!",
+  "en": "Let's try it on!"
+ },
+ "adventure.ep0.rest0.b.value": {
+  "ko": "우리도 왕관 써 보기",
+  "en": "tried the crown on us"
+ },
+ "adventure.ep0.rest0.b.result": {
+  "ko": "머리에 왕관을 쓰니 왕이 된 기분이야!",
+  "en": "With the crown on our head, we feel like a king!"
+ },
+ "adventure.episodes.0.closing.rest.1.question": {
+  "ko": "꽃반지로 뭘 하지?",
+  "en": "What should we do with the flower ring?"
+ },
+ "adventure.ep0.rest1.a.display": {
+  "ko": "💍 손가락에 쏙 껴 보자!",
+  "en": "Let's slip it on a finger!"
+ },
+ "adventure.ep0.rest1.a.value": {
+  "ko": "꽃반지 손가락에 껴 보기",
+  "en": "slipped the flower ring on a finger"
+ },
+ "adventure.ep0.rest1.a.result": {
+  "ko": "손가락에 쏙! 꽃잎이 살랑살랑 흔들렸어.",
+  "en": "Slip it on a finger! The petals moved softly."
+ },
+ "adventure.ep0.rest1.b.display": {
+  "ko": "🌸 향기를 맡아 보자!",
+  "en": "Let's smell it!"
+ },
+ "adventure.ep0.rest1.b.value": {
+  "ko": "꽃반지 향기 맡아 보기",
+  "en": "smelled the flower ring"
+ },
+ "adventure.ep0.rest1.b.result": {
+  "ko": "킁킁! 달콤한 꽃 향기가 코끝에 가득 찼어.",
+  "en": "Sniff sniff! The sweet flower smell filled the tip of my nose."
+ },
+ "adventure.episodes.0.closing.farewell.0.question": {
+  "ko": "토끼랑 어떻게 인사할까?",
+  "en": "How should we say goodbye to the rabbit?"
+ },
+ "adventure.ep0.bye0.a.display": {
+  "ko": "🐰 코를 콩! 맞대자!",
+  "en": "Touch noses!"
+ },
+ "adventure.ep0.bye0.a.value": {
+  "ko": "코를 콩 맞대고 인사하기",
+  "en": "touched noses to say hello"
+ },
+ "adventure.ep0.bye0.b.display": {
+  "ko": "👋 손인사를 하자!",
+  "en": "👋 Wave hello!"
+ },
+ "adventure.ep0.bye0.b.value": {
+  "ko": "손 흔들며 잘 가라고 인사하기",
+  "en": "waved goodbye"
+ },
+ "adventure.episodes.0.closing.farewell.1.question": {
+  "ko": "토끼 가족한테 어떻게 인사할까?",
+  "en": "How should we say goodbye to the rabbit family?"
+ },
+ "adventure.ep0.bye1.a.display": {
+  "ko": "💍 꽃반지를 흔들며 인사하자!",
+  "en": "💍 Wave the flower ring to say hello!"
+ },
+ "adventure.ep0.bye1.a.value": {
+  "ko": "꽃반지 흔들며 인사하기",
+  "en": "waved the flower ring to say hello"
+ },
+ "adventure.ep0.bye1.b.display": {
+  "ko": "🤗 다 같이 꼬옥 안아 주자!",
+  "en": "🤗 Give a big hug!"
+ },
+ "adventure.ep0.bye1.b.value": {
+  "ko": "다 같이 꼬옥 안아 주기",
+  "en": "gave a big hug"
+ },
+ "adventure.episodes.0.farewells.0": {
+  "ko": "어? 왕관 안쪽에 글씨가 보여! '다음 보물은 시냇가에…' 가슴이 두근두근 뛰어!",
+  "en": "Oh? I see writing inside the crown! 'Next treasure is by the stream…' My heart is racing!"
+ },
+ "adventure.episodes.0.farewells.1": {
+  "ko": "토끼가 귓속말했어. \"시냇가 무지개 폭포에 비밀이 숨어 있어…\" 가슴이 두근두근 뛰어!",
+  "en": "The rabbit whispered. 'There's a secret at the rainbow waterfall by the stream…' My heart is racing!"
+ },
+ "adventure.episodes.0.summaries.0": {
+  "ko": "숲속 산책길 끝 커다란 나무에서 무언가 반짝였어. {주인공:이는} 그 반짝임을 찾아 나섰지. 푹푹 빠지는 낙엽 더미도, 나무 아래 잠든 커다란 곰도 살금살금 지나왔어! 도토리 왕관을 찾아낸 오늘이 그대로 그림책이 됐어.",
+  "en": "At the end of the forest path, something shone near a big tree. {주인공} went to find the shine. We tiptoed past the deep leaf piles and the big sleeping bear under the tree! Finding the acorn crown became a picture book today."
+ },
+ "adventure.episodes.0.summaries.1": {
+  "ko": "산책길 덤불에서 집 잃은 아기 토끼가 훌쩍였어. {주인공:이가} 토끼네 집을 찾아 주기로 했지. 푹푹 빠지는 낙엽 더미도, 불어난 개울물도 씩씩하게 건넜어! 토끼 가족을 만난 오늘이 그대로 그림책이 됐어.",
+  "en": "In the bush by the path, a lost baby rabbit was crying. {주인공} decided to help find the rabbit's home. {주인공} bravely crossed the deep leaf piles and the high stream! Meeting the rabbit family became a picture book today."
+ },
+ "adventure.episodes.1.sense": {
+  "ko": "어? 나뭇잎 배를 탄 아기 토끼가 훌쩍훌쩍 울며 떠내려와!",
+  "en": "Oh? A baby rabbit on a leaf boat is floating by, crying!"
+ },
+ "adventure.episodes.1.senseChat": {
+  "ko": "어? 저기 나뭇잎 배를 탄 아기 토끼가 훌쩍훌쩍 울며 떠내려와! 물결에 흔들려서 토끼가 불안해 보여.",
+  "en": "Oh? There’s a baby rabbit on a leaf boat floating by, crying! The rabbit looks worried, moving with the waves."
+ },
+ "adventure.episodes.1.senseQuestion": {
+  "ko": "무엇을 할까?",
+  "en": "What should we do?"
+ },
+ "adventure.explore.1.a.display": {
+  "ko": "🙌 손을 뻗어 잡자!",
+  "en": "🙌 Reach out and grab!"
+ },
+ "adventure.explore.1.a.value": {
+  "ko": "손을 뻗어 잡기",
+  "en": "reached out and grabbed"
+ },
+ "adventure.explore.1.a.result": {
+  "ko": "손을 쭉 뻗어 아기 토끼의 나뭇잎 배를 물가로 살며시 데려왔어.",
+  "en": "Reached out and softly brought the baby rabbit's leaf boat to the shore."
+ },
+ "adventure.explore.1.b.display": {
+  "ko": "📣 이쪽이야~ 외치자!",
+  "en": "📣 Call out, 'This way!'"
+ },
+ "adventure.explore.1.b.value": {
+  "ko": "이쪽이야 하고 외치기",
+  "en": "called out, 'This way!'"
+ },
+ "adventure.explore.1.b.result": {
+  "ko": "이쪽이야~! 하고 외치자 나뭇잎 배가 물가로 천천히 다가왔어.",
+  "en": "Called out, 'This way!' and the leaf boat slowly came to the water's edge."
+ },
+ "adventure.episodes.1.situation": {
+  "ko": "\"우리 집은 무지개 폭포 옆인데 길을 잃었어. 거기 무지개 구슬도 숨어 있어!\" 토끼가 훌쩍이며 말했어.",
+  "en": "'Our home is by the rainbow waterfall, but I got lost. There's a rainbow ball hidden there too!' the rabbit said, crying."
+ },
+ "adventure.episodes.1.situationChat": {
+  "ko": "\"우리 집은 무지개 폭포 옆인데 길을 잃었어…\" 토끼가 훌쩍였어.",
+  "en": "Our home is next to the rainbow waterfall, but I'm lost..."
+ },
+ "adventure.episodes.1.goalQuestion": {
+  "ko": "우리 어떤 모험을 떠날까?",
+  "en": "What adventure should we go on?"
+ },
+ "adventure.episodes.1.goalResults.0": {
+  "ko": "좋아, 집까지 데려다줄게! 토끼가 고마워하며 손을 꼭 잡았어.",
+  "en": "Alright, I'll take you home! The rabbit held my hand tight, hop hop!"
+ },
+ "adventure.episodes.1.goalResults.1": {
+  "ko": "좋아, 무지개 폭포로! 토끼도 같은 길이라며 기쁘게 따라왔어.",
+  "en": "Okay, to the rainbow waterfall! The rabbit happily followed, hop hop!"
+ },
+ "adventure.episodes.1.obstaclePlay.bubble": {
+  "ko": "푸슛! 장난꾸러기 물고기가 물을 뿜었어! 물보라 때문에 앞이 안 보여, 이 물길을 지나가야 하는데!",
+  "en": "Whoosh! A silly fish sprayed water! We can't see ahead because of the spray, but we need to get through this water!"
+ },
+ "adventure.episodes.1.obstaclePlay.bubbleChat": {
+  "ko": "앗, 그런데 푸슛! 장난꾸러기 물고기들이 물을 뿜으며 장난을 쳐서 앞이 안 보여!",
+  "en": "Oh no, whoosh! Silly fish are spraying water, making it hard to see!"
+ },
+ "adventure.episodes.1.obstaclePlay.question": {
+  "ko": "물고기들을 어떻게 지나가지?",
+  "en": "How do we get past the fish?"
+ },
+ "adventure.ep1.obstacle.a.display": {
+  "ko": "💦 물장구로 맞받아치자!",
+  "en": "💦 Splash back!"
+ },
+ "adventure.ep1.obstacle.a.value": {
+  "ko": "물장구로 맞받아치기",
+  "en": "splashed back"
+ },
+ "adventure.ep1.obstacle.a.result": {
+  "ko": "첨벙첨벙! 물장구로 맞받아치며 지나갔어! 깔깔깔!",
+  "en": "Splash splash! We splashed back and got through! Ha ha ha!"
+ },
+ "adventure.ep1.obstacle.b.display": {
+  "ko": "💧 물방울을 튀기자!",
+  "en": "💧 Splash water drops!"
+ },
+ "adventure.ep1.obstacle.b.value": {
+  "ko": "물방울을 팡팡 튀기며 가기",
+  "en": "splashed water drops"
+ },
+ "adventure.ep1.obstacle.b.result": {
+  "ko": "팡팡! 물방울을 신나게 튀기며 지나갔어! 깔깔깔!",
+  "en": "Pop pop! We splashed water drops and got through happily! Ha ha ha!"
+ },
+ "adventure.episodes.1.obstaclePlay.echoes.0.0": {
+  "ko": "첨벙첨벙! 물장구를 치자 물고기들이 깜짝 놀라며 물속으로 사라졌어!",
+  "en": "Splash splash! As we splashed, the fish got surprised and went under the water!"
+ },
+ "adventure.episodes.1.obstaclePlay.echoes.0.1": {
+  "ko": "팡팡! 물방울을 튀기자 물고기들이 깜짝 놀라며 물속으로 사라졌어!",
+  "en": "Pop pop! As we made water drops, the fish got surprised and went under the water!"
+ },
+ "adventure.episodes.1.obstaclePlay.echoes.1.0": {
+  "ko": "첨벙첨벙! 물장구에 물고기가 놀라서 사라졌어!",
+  "en": "Splash splash! The fish got scared by the water and went away!"
+ },
+ "adventure.episodes.1.obstaclePlay.echoes.1.1": {
+  "ko": "팡팡! 물방울을 튀기니 물고기가 놀라서 사라졌어!",
+  "en": "Pop pop! The fish got scared by the water drops and went away!"
+ },
+ "adventure.episodes.1.mids.0.question": {
+  "ko": "앞이 잘 안 보여! 어떻게 가야 할까?",
+  "en": "We can't see well! How should we go?"
+ },
+ "adventure.ep1.mid0.a.display": {
+  "ko": "🏃 후다닥 서두르자!",
+  "en": "🏃 Let's hurry up!"
+ },
+ "adventure.ep1.mid0.a.value": {
+  "ko": "후다닥 서두르기",
+  "en": "hurried up quickly"
+ },
+ "adventure.ep1.mid0.a.result": {
+  "ko": "후다닥! 물가를 따라 씽씽 달렸어!",
+  "en": "Zoom! We ran quickly along the water's edge!"
+ },
+ "adventure.ep1.mid0.b.display": {
+  "ko": "🤝 토끼 손 잡고 천천히 가자!",
+  "en": "🤝 Hold the rabbit's hand and go slowly!"
+ },
+ "adventure.ep1.mid0.b.value": {
+  "ko": "토끼 손 꼭 잡고 가기",
+  "en": "held the rabbit's hand tight"
+ },
+ "adventure.ep1.mid0.b.result": {
+  "ko": "토끼 손을 꼭 잡고 물가를 따라 조심조심 걸었어!",
+  "en": "We held the rabbit's hand tight and walked slowly along the water's edge!"
+ },
+ "adventure.episodes.1.mids.1.question": {
+  "ko": "폭포가 가까이 있나 봐! 어떻게 다가가지?",
+  "en": "The waterfall seems close! How should we get closer?"
+ },
+ "adventure.ep1.mid1.a.display": {
+  "ko": "💪 용감하게 성큼성큼!",
+  "en": "💪 Walk bravely!"
+ },
+ "adventure.ep1.mid1.a.value": {
+  "ko": "용감하게 성큼성큼 걷기",
+  "en": "walked bravely"
+ },
+ "adventure.ep1.mid1.a.result": {
+  "ko": "성큼성큼! 씩씩하게 다가가 보자!",
+  "en": "Step by step! Let's go bravely!"
+ },
+ "adventure.ep1.mid1.b.display": {
+  "ko": "🎵 노래 부르며 가자!",
+  "en": "🎵 Let's go singing!"
+ },
+ "adventure.ep1.mid1.b.value": {
+  "ko": "노래 부르며 가기",
+  "en": "went singing"
+ },
+ "adventure.ep1.mid1.b.result": {
+  "ko": "랄랄라~ 노래를 부르며 다가가 보자!",
+  "en": "La la la~ Let's go singing!"
+ },
+ "adventure.episodes.1.glimpses.0": {
+  "ko": "폭포 소리가 들리기 시작했어! 그런데 하얀 구름이 스르르 내려와…",
+  "en": "The waterfall sound started! But a white cloud softly came down..."
+ },
+ "adventure.episodes.1.glimpses.1": {
+  "ko": "물빛이 일곱 빛깔로 변해 가! 그런데 콰르릉… 폭포 소리가 점점 커져.",
+  "en": "The water is turning into seven colors! But rumble... the waterfall sound is getting louder."
+ },
+ "adventure.episodes.1.glimpseChat.0": {
+  "ko": "어? 저기서 폭포 소리가 들려! 그런데 하얀 안개도 스르르 내려와.",
+  "en": "Oh? I hear the waterfall sound! But a white mist softly came down."
+ },
+ "adventure.episodes.1.glimpseChat.1": {
+  "ko": "어? 콰르릉… 폭포 소리가 커지고 있어! 물안개가 얼굴에 살짝 닿았어.",
+  "en": "Oh? Rumble... the waterfall sound is getting louder! The mist touched my face a little."
+ },
+ "adventure.episodes.1.climaxes.0": {
+  "ko": "콰아아! 폭포 옆 집에서 \"우리 아가~!\" 토끼 가족이 우르르 달려 나왔어!",
+  "en": "Whoosh! From the house by the waterfall, the rabbit family ran out saying, \"Our baby~!\""
+ },
+ "adventure.episodes.1.climaxes.1": {
+  "ko": "폭포 커튼을 지나니… 우와!! 무지개 구슬이 반짝반짝 빛나고 있어!",
+  "en": "Through the waterfall curtain... Wow!! Rainbow balls are shining brightly!"
+ },
+ "adventure.episodes.1.climaxChat.0": {
+  "ko": "찾았다! 폭포 옆에서 \"우리 아가~!\" 하며 토끼 가족이 달려 나왔어!",
+  "en": "We found it! By the waterfall, the rabbit family ran out saying, \"Our baby~!\""
+ },
+ "adventure.episodes.1.climaxChat.1": {
+  "ko": "무지개 폭포로 다가가니… 무지개 구슬이 반짝반짝 빛나고 있어!",
+  "en": "As we got closer to the rainbow waterfall... Rainbow balls are shining bright!"
+ },
+ "adventure.episodes.1.echoes.0": {
+  "ko": "해님이 쨍 비쳤어! 폭포에 무지개가 떴어. 물보라 사이로 무언가 반짝, 저게 무지개 구슬인가 봐!",
+  "en": "The sun shone bright! A rainbow appeared on the waterfall. Something shines in the mist, maybe it's a rainbow ball!"
+ },
+ "adventure.episodes.1.echoes.1": {
+  "ko": "구슬을 비추니 사방에 무지개가 쫙 펼쳐졌어! 토끼도 바로 옆 자기 집으로 쏙 들어갔어!",
+  "en": "The balls shone and rainbows spread everywhere! The rabbit quickly went into its house!"
+ },
+ "adventure.episodes.1.echoChat.0": {
+  "ko": "폭포에 무지개가 떴어!",
+  "en": "A rainbow appeared on the waterfall!"
+ },
+ "adventure.episodes.1.echoChat.1": {
+  "ko": "구슬을 비추니 사방에 무지개가 쫙 펼쳐졌어!",
+  "en": "The balls shone, and rainbows spread everywhere! Whoosh!"
+ },
+ "adventure.episodes.1.closing.rest.0.question": {
+  "ko": "폭포 앞에서 뭘 해 볼까?",
+  "en": "What should we do in front of the waterfall?"
+ },
+ "adventure.ep1.rest0.a.display": {
+  "ko": "🌈 무지개를 따라 그리자!",
+  "en": "🌈 Draw the rainbow!"
+ },
+ "adventure.ep1.rest0.a.value": {
+  "ko": "손가락으로 무지개 따라 그리기",
+  "en": "traced the rainbow with a finger"
+ },
+ "adventure.ep1.rest0.a.result": {
+  "ko": "손가락으로 쭉! 무지개 모양을 그대로 따라 그렸어.",
+  "en": "With a finger, I traced the rainbow shape. Swish!"
+ },
+ "adventure.ep1.rest0.b.display": {
+  "ko": "💦 폭포 물에 손을 담그자!",
+  "en": "💦 Put a hand in the waterfall!"
+ },
+ "adventure.ep1.rest0.b.value": {
+  "ko": "폭포 물에 손 담가 보기",
+  "en": "put a hand in the waterfall"
+ },
+ "adventure.ep1.rest0.b.result": {
+  "ko": "손끝이 시원해! 물방울이 반짝반짝 튀었어.",
+  "en": "My fingers feel cool! Water drops went shine, shine!"
+ },
+ "adventure.episodes.1.closing.rest.1.question": {
+  "ko": "무지개 구슬을 어떻게 할까?",
+  "en": "What should we do with the rainbow ball?"
+ },
+ "adventure.ep1.rest1.a.display": {
+  "ko": "👀 구슬 안을 들여다보자!",
+  "en": "👀 Let's look inside the ball!"
+ },
+ "adventure.ep1.rest1.a.value": {
+  "ko": "구슬 안 들여다보기",
+  "en": "looked inside the ball"
+ },
+ "adventure.ep1.rest1.a.result": {
+  "ko": "안을 들여다보니 작은 무지개가 빙글빙글 돌아!",
+  "en": "Inside, a little rainbow went around! Whee!"
+ },
+ "adventure.ep1.rest1.b.display": {
+  "ko": "🐰 토끼한테 비춰 보자!",
+  "en": "🐰 Let's shine it on the rabbit!"
+ },
+ "adventure.ep1.rest1.b.value": {
+  "ko": "토끼한테 구슬 비춰 주기",
+  "en": "shone the ball on the rabbit"
+ },
+ "adventure.ep1.rest1.b.result": {
+  "ko": "토끼 털이 무지개색으로 반짝 빛났어! 폴짝폴짝 뛰며 좋아했어.",
+  "en": "The rabbit's fur shone in rainbow colors! It jumped, hop, hop, with joy!"
+ },
+ "adventure.episodes.1.closing.farewell.0.question": {
+  "ko": "토끼 가족이 배웅 나왔어. 어떻게 인사할까?",
+  "en": "The rabbit family came to say goodbye. How should we say goodbye?"
+ },
+ "adventure.ep1.bye0.a.display": {
+  "ko": "🌈 무지개 보며 손 흔들자!",
+  "en": "🌈 Let's wave at the rainbow!"
+ },
+ "adventure.ep1.bye0.a.value": {
+  "ko": "무지개 보며 손 흔들기",
+  "en": "waved at the rainbow"
+ },
+ "adventure.ep1.bye0.b.display": {
+  "ko": "🤗 하나씩 꼬옥 안아 주자!",
+  "en": "🤗 Let's give each one a big hug!"
+ },
+ "adventure.ep1.bye0.b.value": {
+  "ko": "하나씩 꼬옥 안아 주기",
+  "en": "gave each one a big hug"
+ },
+ "adventure.episodes.1.closing.farewell.1.question": {
+  "ko": "토끼 집도 찾았어. 어떻게 인사할까?",
+  "en": "We found the rabbit's home. How should we say goodbye?"
+ },
+ "adventure.ep1.bye1.a.display": {
+  "ko": "🌈 무지개를 한 번 더 만들자!",
+  "en": "🌈 Let's make a rainbow again!"
+ },
+ "adventure.ep1.bye1.a.value": {
+  "ko": "무지개 한 번 더 만들어 주기",
+  "en": "made a rainbow again"
+ },
+ "adventure.ep1.bye1.b.display": {
+  "ko": "👋 물가에서 손을 흔들자!",
+  "en": "👋 Let's wave by the water!"
+ },
+ "adventure.ep1.bye1.b.value": {
+  "ko": "물가에서 손 흔들기",
+  "en": "waved by the water"
+ },
+ "adventure.episodes.1.farewells.0": {
+  "ko": "토끼가 나뭇잎 배를 선물해 줬어! \"초록 언덕 개울까지 갈 수 있어~\" 하고 웃었어.",
+  "en": "The rabbit gave us a leaf boat! It said, 'You can go to the green hill stream~' and smiled."
+ },
+ "adventure.episodes.1.farewells.1": {
+  "ko": "어? 구슬 속에 초록 언덕이 비쳐! 다음 모험 장소인가 봐, 가슴이 두근두근 뛰어!",
+  "en": "Oh? The green hill is in the ball! It must be the next adventure place, my heart is going fast!"
+ },
+ "adventure.episodes.1.summaries.0": {
+  "ko": "나뭇잎 배를 탄 아기 토끼가 시냇물에 떠내려왔어. {주인공:이는} 그 토끼를 집까지 데려다주기로 했지. 미끄러운 이끼 바위도, 세찬 물살도 조심조심 건넜어! 무지개 폭포 옆 집을 찾은 오늘이 그대로 그림책이 됐어.",
+  "en": "A baby rabbit on a leaf boat floated down the stream. {주인공} decided to take the rabbit home. {주인공} crossed wet rocks and strong currents slowly! Finding the house by the rainbow waterfall became a picture book today."
+ },
+ "adventure.episodes.1.summaries.1": {
+  "ko": "저 멀리서 콰아아 폭포 소리가 들려왔어. {주인공:이는} 무지개 폭포를 찾아 나섰지. 미끄러운 이끼 바위도, 세차게 흐르는 물살도 조심조심 건넜어! 물보라 위 무지개를 만난 오늘이 그대로 그림책이 됐어.",
+  "en": "From far away, the waterfall made a loud sound. {주인공} set out to find the rainbow waterfall. {주인공} crossed wet rocks and strong water slowly! Meeting the rainbow above the spray became a picture book today."
+ },
+ "adventure.episodes.2.sense": {
+  "ko": "팔랑~ 종이가 얼굴에 착 붙었어! 지도 조각이야! 저기선 토끼가 \"내 연~!\" 하고 울어.",
+  "en": "Flap~ A piece of paper stuck to my face! It's a map piece! Over there, a rabbit is crying, 'My kite~!'"
+ },
+ "adventure.episodes.2.senseChat": {
+  "ko": "팔랑~ 지도 조각이 나뭇가지에 걸려 있어! 그런데 저기선 토끼가 코를 훌쩍이며 울고 있어.",
+  "en": "Flap~ A map piece is on a branch! But over there, a rabbit is crying."
+ },
+ "adventure.episodes.2.senseQuestion": {
+  "ko": "뭘 먼저 살펴보지?",
+  "en": "What should we check first?"
+ },
+ "adventure.explore.2.a.display": {
+  "ko": "🗺️ 조각을 자세히 보자!",
+  "en": "🗺️ Let's look closely at the piece!"
+ },
+ "adventure.explore.2.a.value": {
+  "ko": "지도 조각을 자세히 보기",
+  "en": "looked closely at the map piece"
+ },
+ "adventure.explore.2.a.result": {
+  "ko": "요리조리 살펴보니… 보물 지도 조각이야! 나머지는 바람에 날아가고 있어.",
+  "en": "We looked around... It's a treasure map piece! The rest is flying away in the wind."
+ },
+ "adventure.explore.2.b.display": {
+  "ko": "🏃 토끼에게 달려가자!",
+  "en": "🏃 Let's run to the rabbit!"
+ },
+ "adventure.explore.2.b.value": {
+  "ko": "토끼에게 달려가기",
+  "en": "ran to the rabbit"
+ },
+ "adventure.explore.2.b.result": {
+  "ko": "지도 조각을 손에 꼭 쥐고 토끼에게 달려갔어!",
+  "en": "Held the map piece tight and ran to the rabbit!"
+ },
+ "adventure.episodes.2.situation": {
+  "ko": "토끼가 훌쩍훌쩍 울어. \"바람이 내 연을 데려갔어…\" 빨간 연이 저 멀리 멀어지고 있어. 손에 쥔 지도 조각도 나머지가 바람에 날아가는 중이야!",
+  "en": "The rabbit cries. 'The wind took my kite…' The red kite is flying far away. The rest of the map piece in your hand is also flying away in the wind!"
+ },
+ "adventure.episodes.2.situationChat": {
+  "ko": "어? 토끼가 \"바람이 내 연을 데려갔어…\"라며 하늘을 가리키며 훌쩍여.",
+  "en": "Oh? The rabbit is crying, saying, \"The wind took my kite…\" and pointing at the sky."
+ },
+ "adventure.episodes.2.goalQuestion": {
+  "ko": "우리 어떤 모험을 떠날까?",
+  "en": "What adventure should we go on?"
+ },
+ "adventure.episodes.2.goalResults.0": {
+  "ko": "좋아, 지도 조각을 모아 보물을 찾자!",
+  "en": "Great, let's gather the map pieces and find the treasure, rustle rustle!"
+ },
+ "adventure.episodes.2.goalResults.1": {
+  "ko": "좋아, 연아 기다려~! 우리가 꼭 찾아줄게!",
+  "en": "Okay, wait for us, kite! We'll find you, whoosh!"
+ },
+ "adventure.episodes.2.obstaclePlay.bubble": {
+  "ko": "후~! 민들레 홀씨가 새하얗게 몰려와 앞을 가려! 코에 붙어 간지러워, 에취!",
+  "en": "Whoosh! Dandelion seeds are flying in and blocking the way! They tickle your nose, achoo!"
+ },
+ "adventure.episodes.2.obstaclePlay.bubbleChat": {
+  "ko": "앗, 그런데 민들레 씨가 바람에 날려와 앞을 가려! 코끝이 간지러워, 에취!",
+  "en": "Oh no, dandelion seeds are flying in and blocking the way! They tickle your nose, achoo!"
+ },
+ "adventure.episodes.2.obstaclePlay.question": {
+  "ko": "어떻게 지나가지?",
+  "en": "How should we get past?"
+ },
+ "adventure.ep2.obstacle.a.display": {
+  "ko": "🌬️ 후~ 불며 달리자!",
+  "en": "🌬️ Let's blow and run!"
+ },
+ "adventure.ep2.obstacle.a.value": {
+  "ko": "후 불며 달리기",
+  "en": "blew and ran"
+ },
+ "adventure.ep2.obstacle.a.result": {
+  "ko": "후~! 홀씨를 불며 달리니 구름 속을 나는 것 같아! 깔깔깔!",
+  "en": "Whoosh! Blew the seeds while running, it felt like flying through clouds!"
+ },
+ "adventure.ep2.obstacle.b.display": {
+  "ko": "🦋 나비처럼 홀씨 사이를 지나가자!",
+  "en": "🦋 Let's go through like a butterfly!"
+ },
+ "adventure.ep2.obstacle.b.value": {
+  "ko": "나비처럼 홀씨 사이를 지나가기",
+  "en": "went through like a butterfly"
+ },
+ "adventure.ep2.obstacle.b.result": {
+  "ko": "나비처럼 살랑살랑~ 홀씨 사이를 사뿐 지나갔어! 깔깔깔!",
+  "en": "Went like a butterfly~ Passed through the seeds lightly!"
+ },
+ "adventure.episodes.2.obstaclePlay.echoes.0.0": {
+  "ko": "후~! 홀씨를 불며 달리니 주변이 뿌옇게 변했어! 마치 구름 속을 나는 기분이야!",
+  "en": "Whoosh! Blew the seeds while running, everything turned white! It feels like flying through clouds!"
+ },
+ "adventure.episodes.2.obstaclePlay.echoes.0.1": {
+  "ko": "나비처럼 살랑살랑~ 홀씨 사이를 지나가니 마치 춤추는 것 같아!",
+  "en": "We went through the seeds like a butterfly, and it felt like dancing!"
+ },
+ "adventure.episodes.2.obstaclePlay.echoes.1.0": {
+  "ko": "후~! 홀씨를 불며 달리니 토끼가 에취! 하며 웃었어!",
+  "en": "Whoosh! Blew the seeds while running, and the rabbit laughed!"
+ },
+ "adventure.episodes.2.obstaclePlay.echoes.1.1": {
+  "ko": "나비처럼 살랑살랑 지나가니 토끼가 즐거운지 웃었어!",
+  "en": "Went through like a butterfly, and the rabbit laughed happily!"
+ },
+ "adventure.episodes.2.mids.0.question": {
+  "ko": "마지막 조각은 어떻게 찾지?",
+  "en": "How should we find the last piece?"
+ },
+ "adventure.ep2.mid0.a.display": {
+  "ko": "👀 높은 곳을 살펴보자!",
+  "en": "👀 Let's look up high!"
+ },
+ "adventure.ep2.mid0.a.value": {
+  "ko": "높은 곳을 살펴보기",
+  "en": "looked from a high place"
+ },
+ "adventure.ep2.mid0.a.result": {
+  "ko": "두리번두리번… 있다! 저기!",
+  "en": "Look around... There it is!"
+ },
+ "adventure.ep2.mid0.b.display": {
+  "ko": "👂 바람 소리를 따라가자!",
+  "en": "👂 Follow the wind sound!"
+ },
+ "adventure.ep2.mid0.b.value": {
+  "ko": "바람 소리를 따라가기",
+  "en": "followed the wind sound"
+ },
+ "adventure.ep2.mid0.b.result": {
+  "ko": "귀 쫑긋… 바람 소리를 따라가니, 저기 있다!",
+  "en": "Ears up... We followed the sound of the wind, and there it is!"
+ },
+ "adventure.episodes.2.mids.1.question": {
+  "ko": "연이 위험해! 어떻게 다가가지?",
+  "en": "The kite is in danger! How should we get closer?"
+ },
+ "adventure.ep2.mid1.a.display": {
+  "ko": "🏃 전속력으로 달리자!",
+  "en": "🏃 Run as fast as we can!"
+ },
+ "adventure.ep2.mid1.a.value": {
+  "ko": "전속력으로 달리기",
+  "en": "ran as fast as we could"
+ },
+ "adventure.ep2.mid1.a.result": {
+  "ko": "슈웅~! 바람보다 빨리 달렸어!",
+  "en": "Whoosh~! We ran faster than the wind!"
+ },
+ "adventure.ep2.mid1.b.display": {
+  "ko": "🤫 바람 멈추기를 기다리자!",
+  "en": "🤫 Wait for the wind to stop!"
+ },
+ "adventure.ep2.mid1.b.value": {
+  "ko": "바람이 잦아들 때 다가가기",
+  "en": "approached when the wind stopped"
+ },
+ "adventure.ep2.mid1.b.result": {
+  "ko": "바람이 잦아들 때를 살짝 기다렸다 다가갔어!",
+  "en": "We waited a bit for the wind to calm down and then got closer!"
+ },
+ "adventure.episodes.2.glimpses.0": {
+  "ko": "찾았다, 두 번째 조각! 이제 마지막 하나만 찾으면 돼! 그런데 바람이 휘이잉~ 세져.",
+  "en": "Found it, the second piece! We just need to find one more! But the wind is getting stronger, whoosh~."
+ },
+ "adventure.episodes.2.glimpses.1": {
+  "ko": "빨간 연이 보여! 그런데 휘이잉~ 연이 나무 쪽으로 끌려가!",
+  "en": "I see the red kite! But whoosh~ it's being pulled towards the tree!"
+ },
+ "adventure.episodes.2.glimpseChat.0": {
+  "ko": "찾았다, 두 번째 조각! 이제 마지막 하나만 찾으면 돼!",
+  "en": "Found it, the second piece! We just need to find one more!"
+ },
+ "adventure.episodes.2.glimpseChat.1": {
+  "ko": "어? 빨간 연이 보이는데, 바람에 휘말려 나무 쪽으로 점점 끌려가고 있어!",
+  "en": "Oh? I see the red kite, and it's being pulled towards the tree by the wind!"
+ },
+ "adventure.episodes.2.climaxes.0": {
+  "ko": "착착착~ 지도가 완성됐어! 별 표시 바위 아래에서… 반짝, 황금 열쇠다!!",
+  "en": "Snap snap snap~ The map is complete! Under the rock with the star mark... Shine, it's a bright key!"
+ },
+ "adventure.episodes.2.climaxes.1": {
+  "ko": "팔랑~ 연이 다시 하늘로 날아올랐어! \"내 연이 돌아왔어!!\" 다 같이 높이높이 날렸어!",
+  "en": "Flap~ The kite flew back into the sky! \"My kite is back!!\" Everyone flew it high up!"
+ },
+ "adventure.episodes.2.climaxChat.0": {
+  "ko": "지도 완성! 지도에 적힌 대로 바위 아래를 가보니… 반짝, 황금 열쇠다!",
+  "en": "The map is complete! We went under the rock as the map said... Shine, it's a bright key!"
+ },
+ "adventure.episodes.2.climaxChat.1": {
+  "ko": "토끼가 \"내 연이 돌아왔어!\" 하고 기뻐서 깡충깡충 뛰었어! 연이 다시 하늘 높이 날아올랐어!",
+  "en": "The rabbit was so happy, saying 'My kite is back!' and jumped around! The kite flew high into the sky again!"
+ },
+ "adventure.episodes.2.echoes.0": {
+  "ko": "열쇠가 햇빛에 반짝반짝 빛나! 내려오는 길, 토끼 연도 나뭇가지에서 찾아 돌려주니 폴짝폴짝 좋아해!",
+  "en": "The key shines in the sunlight! On the way down, we found the rabbit's kite on a tree branch and returned it. The rabbit jumped, jump, jump, with joy!"
+ },
+ "adventure.episodes.2.echoes.1": {
+  "ko": "어? 연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 하고 건네줬어.",
+  "en": "Oh? There's a map piece on the kite's tail! The rabbit said, 'It's your gift!' and gave it to you."
+ },
+ "adventure.episodes.2.echoChat.0": {
+  "ko": "황금 열쇠가 반짝반짝 빛나!",
+  "en": "The bright key shines, shine, shine!"
+ },
+ "adventure.episodes.2.echoChat.1": {
+  "ko": "어? 연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 하며 방긋 웃으며 건네줬어.",
+  "en": "Oh? There's a map piece on the kite's tail! The rabbit said, \"It's your gift!\" and gave it with a big smile."
+ },
+ "adventure.episodes.2.closing.rest.0.question": {
+  "ko": "이걸로 무엇을 해볼까?",
+  "en": "What should we do with this?"
+ },
+ "adventure.ep2.rest0.a.display": {
+  "ko": "🔑 두 손으로 꼭 쥐어 보자!",
+  "en": "🔑 Hold it tight with both hands!"
+ },
+ "adventure.ep2.rest0.a.value": {
+  "ko": "열쇠를 두 손으로 쥐어 보기",
+  "en": "held the key with both hands"
+ },
+ "adventure.ep2.rest0.a.result": {
+  "ko": "두 손에 꼭! 놓칠까 봐 손에 힘이 들어갔어.",
+  "en": "Held it tight! You held it hard so it wouldn't fall."
+ },
+ "adventure.ep2.rest0.b.display": {
+  "ko": "☀️ 햇빛에 비춰 보자!",
+  "en": "Shine it in the sunlight!"
+ },
+ "adventure.ep2.rest0.b.value": {
+  "ko": "열쇠를 햇빛에 비춰 보기",
+  "en": "shone the key in the sunlight"
+ },
+ "adventure.ep2.rest0.b.result": {
+  "ko": "햇빛에 비추니 열쇠가 눈이 부시게 반짝여!",
+  "en": "In the sunlight, the key shone brightly!"
+ },
+ "adventure.episodes.2.closing.rest.1.question": {
+  "ko": "지도 조각으로 뭘 해보지?",
+  "en": "What should we do with the map piece?"
+ },
+ "adventure.ep2.rest1.a.display": {
+  "ko": "🗺️ 무슨 그림인지 펼쳐 보자!",
+  "en": "Open it to see the picture!"
+ },
+ "adventure.ep2.rest1.a.value": {
+  "ko": "지도 조각 펼쳐 보기",
+  "en": "opened the map piece"
+ },
+ "adventure.ep2.rest1.a.result": {
+  "ko": "펼쳐 보니 꼬불꼬불 길이 그려져 있어! 보물 지도인가 봐. 다음에도 함께 떠나자!",
+  "en": "Opened it and saw a winding path! It looks like a treasure map. Let's go together next time!"
+ },
+ "adventure.ep2.rest1.b.display": {
+  "ko": "🎒 주머니에 쏙 넣어 두자!",
+  "en": "Put it into the pocket!"
+ },
+ "adventure.ep2.rest1.b.value": {
+  "ko": "지도 조각 주머니에 넣기",
+  "en": "put the map piece in the pocket"
+ },
+ "adventure.ep2.rest1.b.result": {
+  "ko": "주머니에 쏙! 다음에 꺼내 볼 생각에 두근두근해.",
+  "en": "Put it in! I'm excited to take it out next time."
+ },
+ "adventure.episodes.2.closing.farewell.0.question": {
+  "ko": "우리 어떻게 인사할까?",
+  "en": "How should we say goodbye?"
+ },
+ "adventure.ep2.bye0.a.display": {
+  "ko": "👋 언덕 아래까지 서로 바래다주자!",
+  "en": "Let's walk each other to the bottom of the hill!"
+ },
+ "adventure.ep2.bye0.a.value": {
+  "ko": "언덕 아래까지 바래다주기",
+  "en": "walked each other to the bottom of the hill"
+ },
+ "adventure.ep2.bye0.b.display": {
+  "ko": "🐰 함께 손 잡고 흔들자!",
+  "en": "🐰 Hold hands and shake them!"
+ },
+ "adventure.ep2.bye0.b.value": {
+  "ko": "앞발 잡고 흔들기",
+  "en": "held front hands and shook"
+ },
+ "adventure.episodes.2.closing.farewell.1.question": {
+  "ko": "토끼랑 어떻게 헤어질까?",
+  "en": "How should we say goodbye to the rabbit?"
+ },
+ "adventure.ep2.bye1.a.display": {
+  "ko": "🪁 함께 연을 날리자!",
+  "en": "Let's fly a kite together!"
+ },
+ "adventure.ep2.bye1.a.value": {
+  "ko": "함께 연 날리기",
+  "en": "flew a kite together"
+ },
+ "adventure.ep2.bye1.b.display": {
+  "ko": "👋 언덕 위에서 손을 흔들자!",
+  "en": "Wave from the top of the hill!"
+ },
+ "adventure.ep2.bye1.b.value": {
+  "ko": "언덕 위에서 손 흔들기",
+  "en": "waved from the top of the hill"
+ },
+ "adventure.episodes.2.farewells.0": {
+  "ko": "이 열쇠는 어디 문을 열까? 지도 뒷면에 동굴 그림이 있어! 가슴이 두근두근 뛰어!",
+  "en": "What door does this key open? There's a cave picture on the back of the map! My heart is beating fast!"
+ },
+ "adventure.episodes.2.farewells.1": {
+  "ko": "지도 조각 뒷면에 동굴 그림이 있어! 다음 모험 예고인가 봐, 가슴이 두근두근 뛰어!",
+  "en": "There's a cave picture on the back of the map piece! It looks like a hint for the next adventure, my heart is beating fast!"
+ },
+ "adventure.episodes.2.summaries.0": {
+  "ko": "언덕 풀 사이에 낡은 종이 조각들이 흩어져 있었어. {주인공:이는} 그 조각을 모아 보기로 했지. 따끔한 가시덤불도, 나무 꼭대기에 걸린 조각도 되찾았어! 보물 지도를 완성한 오늘이 그대로 그림책이 됐어.",
+  "en": "Old paper pieces were in the hill grass. {주인공} decided to gather them. {주인공} got the pieces from the bushes and the tree tops! Today, completing the treasure map became a picture book."
+ },
+ "adventure.episodes.2.summaries.1": {
+  "ko": "아기 토끼가 놓친 빨간 연이 하늘로 날아가 버렸어. {주인공:이는} 그 연을 되찾아 주기로 했지. 따끔한 가시덤불도, 나무 꼭대기에 걸린 연줄도 조심조심 풀어냈어! 연이 구름 옆에서 춤춘 오늘이 그대로 그림책이 됐어.",
+  "en": "A baby bunny lost its red kite, and it flew up into the sky. {주인공} decided to get the kite back. {주인공} freed the kite string from the bushes and the tree tops! Today, the kite danced next to the clouds and became a picture book."
+ },
+ "adventure.episodes.3.sense": {
+  "ko": "어른어른…? 안쪽에서 뭔가 빛났어! 바위 뒤에선 훌쩍훌쩍 울음소리가 들려!",
+  "en": "Bright, bright...? Something was shining inside! From behind the rock, there was a sound of crying!"
+ },
+ "adventure.episodes.3.senseChat": {
+  "ko": "어? 저기 뭔가 빛났어! 바위 뒤에선 훌쩍훌쩍 울음소리가 들려!",
+  "en": "Oh? Something was shining over there! From behind the rock, there was a sound of crying!"
+ },
+ "adventure.episodes.3.senseQuestion": {
+  "ko": "무엇을 할까?",
+  "en": "What should we do?"
+ },
+ "adventure.explore.3.a.display": {
+  "ko": "🤫 살금살금 다가가자!",
+  "en": "🤫 Let's tiptoe closer!"
+ },
+ "adventure.explore.3.a.value": {
+  "ko": "살금살금 다가가 보기",
+  "en": "tiptoed closer"
+ },
+ "adventure.explore.3.a.result": {
+  "ko": "살금살금… 바위 뒤에 아기 토끼가 있어!",
+  "en": "Tiptoe... A baby bunny is behind the rock!"
+ },
+ "adventure.explore.3.b.display": {
+  "ko": "📣 누구니~? 물어보자!",
+  "en": "📣 Who are you~? Let's ask!"
+ },
+ "adventure.explore.3.b.value": {
+  "ko": "누구니 하고 물어보기",
+  "en": "asked who it is"
+ },
+ "adventure.explore.3.b.result": {
+  "ko": "누구니~? 물으니 바위 뒤에서 아기 토끼가 빼꼼 나왔어!",
+  "en": "Who are you~? When asked, a baby bunny came out from behind the rock!"
+ },
+ "adventure.episodes.3.situation": {
+  "ko": "토끼가 \"내 반짝돌이 데굴데굴 굴러가 버렸어…\" 하고 울먹여. 그런데 동굴 벽에는 반짝반짝 빛나는 수정 방 그림이 있어!",
+  "en": "The bunny cries, \"My bright stone rolled away...\" But on the cave wall, there's a picture of a crystal room!"
+ },
+ "adventure.episodes.3.situationChat": {
+  "ko": "\"내 반짝돌이 동굴 안에 굴러가 버렸어…\" 토끼가 울먹여. 동굴 벽에는 수정 방 그림이 있어!",
+  "en": "\"My bright stone rolled into the cave...\" the bunny cries. On the cave wall, there's a picture of a crystal room!"
+ },
+ "adventure.episodes.3.goalQuestion": {
+  "ko": "우리 어떤 모험을 떠날까?",
+  "en": "What adventure should we go on?"
+ },
+ "adventure.episodes.3.goalResults.0": {
+  "ko": "좋아, 벽 그림을 따라 수정 방으로! 토끼도 같이 가기로 했어.",
+  "en": "Great, let's follow the wall picture to the crystal room! The bunny decided to come along too, hop hop!"
+ },
+ "adventure.episodes.3.goalResults.1": {
+  "ko": "좋아, 반짝돌을 찾아 주자! 토끼가 귀를 쫑긋 세우며 일어났어.",
+  "en": "Great, let's find the bright stone! The bunny lifted its ears and stood up, hop hop!"
+ },
+ "adventure.episodes.3.obstaclePlay.bubble": {
+  "ko": "앗, 동굴이 두 갈래야! 어느 쪽으로 가야 할지 모르겠어. 큰 길일수록 메아리가 길게 울린대!",
+  "en": "Oh no, the cave goes two ways! We don't know which way to go. They say the big path has a long sound!"
+ },
+ "adventure.episodes.3.obstaclePlay.bubbleChat": {
+  "ko": "앗, 동굴이 두 갈래야! 어디로 가야 할지 모르겠어.",
+  "en": "Oh no, the cave goes in two ways! We don't know where to go."
+ },
+ "adventure.episodes.3.obstaclePlay.question": {
+  "ko": "메아리를 울려 길을 찾아보자! 뭐라고 외칠까?",
+  "en": "Let's make a sound to find the way! What should we shout?"
+ },
+ "adventure.ep3.obstacle.a.display": {
+  "ko": "📣 사랑해~ 외치자!",
+  "en": "📣 Let's shout I love you~!"
+ },
+ "adventure.ep3.obstacle.a.value": {
+  "ko": "사랑해 하고 외치기",
+  "en": "shouted I love you"
+ },
+ "adventure.ep3.obstacle.a.result": {
+  "ko": "사랑해~! 메아리가 길게 울려 퍼지며 큰 길을 알려 줬어! 마음까지 몽글몽글해!",
+  "en": "I love you~! The sound spread far and showed the big path! It made us feel warm inside!"
+ },
+ "adventure.ep3.obstacle.b.display": {
+  "ko": "🎵 랄랄라~ 노래하자!",
+  "en": "🎵 Let's sing La la la~!"
+ },
+ "adventure.ep3.obstacle.b.value": {
+  "ko": "랄랄라 노래하기",
+  "en": "sang la la la"
+ },
+ "adventure.ep3.obstacle.b.result": {
+  "ko": "랄랄라~ 동굴이 다 같이 따라 부르며 큰 길을 알려 줬어! 깔깔 웃음이 나!",
+  "en": "La la la~! The cave sang along and showed the big path! It made us laugh!"
+ },
+ "adventure.episodes.3.obstaclePlay.echoes.0.0": {
+  "ko": "사랑해~! 메아리가 더 크게 들리는 길로 가 보자!",
+  "en": "I love you~! Let's go where the sound is louder!"
+ },
+ "adventure.episodes.3.obstaclePlay.echoes.0.1": {
+  "ko": "랄랄라~ 소리가 길게 울린 쪽이 큰 길이야!",
+  "en": "La la la~ The sound is longer in that way!"
+ },
+ "adventure.episodes.3.obstaclePlay.echoes.1.0": {
+  "ko": "사랑해! 메아리에 토끼도 처음으로 씨익 웃었어!",
+  "en": "I love you! The rabbit smiled for the first time at the sound!"
+ },
+ "adventure.episodes.3.obstaclePlay.echoes.1.1": {
+  "ko": "랄랄라~ 노래하니 토끼도 따라 흥얼거렸어!",
+  "en": "La la la~ When I sang, the rabbit hummed along!"
+ },
+ "adventure.episodes.3.mids.0.question": {
+  "ko": "조금 어둑한걸? 어떻게 지나갈까?",
+  "en": "It's a bit dark. How should we go?"
+ },
+ "adventure.ep3.mid0.a.display": {
+  "ko": "👣 바짝 붙어서 가자!",
+  "en": "👣 Let's stick close!"
+ },
+ "adventure.ep3.mid0.a.value": {
+  "ko": "바짝 붙어서 가기",
+  "en": "stuck close together."
+ },
+ "adventure.ep3.mid0.a.result": {
+  "ko": "바짝 붙으니까 든든해!",
+  "en": "Sticking close feels safe!"
+ },
+ "adventure.ep3.mid0.b.display": {
+  "ko": "💪 씩씩하게 가자!",
+  "en": "💪 Let's walk bravely!"
+ },
+ "adventure.ep3.mid0.b.value": {
+  "ko": "씩씩하게 가기",
+  "en": "walked bravely"
+ },
+ "adventure.ep3.mid0.b.result": {
+  "ko": "가슴을 쭉 펴고 씩씩하게 걸으니 겁이 하나도 안 나!",
+  "en": "Walking bravely with my chest out, I wasn't scared at all!"
+ },
+ "adventure.episodes.3.mids.1.question": {
+  "ko": "어떻게 가볼까?",
+  "en": "How should we go?"
+ },
+ "adventure.ep3.mid1.a.display": {
+  "ko": "👣 자국을 따라가 보자!",
+  "en": "👣 Let's follow the footprints!"
+ },
+ "adventure.ep3.mid1.a.value": {
+  "ko": "빛 가루 자국 따라가기",
+  "en": "followed the light path"
+ },
+ "adventure.ep3.mid1.a.result": {
+  "ko": "걸어가 보니 깊은 웅덩이 앞에 도착했어!",
+  "en": "We walked and arrived at a deep puddle!"
+ },
+ "adventure.ep3.mid1.b.display": {
+  "ko": "👂 물소리를 따라가자!",
+  "en": "👂 Let's follow the water sound!"
+ },
+ "adventure.ep3.mid1.b.value": {
+  "ko": "물소리를 따라가기",
+  "en": "followed the water sound"
+ },
+ "adventure.ep3.mid1.b.result": {
+  "ko": "첨벙첨벙 물소리를 따라 걸어갔어!",
+  "en": "We walked, following the water sound!"
+ },
+ "adventure.episodes.3.glimpses.0": {
+  "ko": "저 앞에 살며시 빛나는 빛이 보여! 그런데 랜턴이 깜빡… 깜빡? 이상해.",
+  "en": "I see a light ahead! But the light is blink... blink? Strange."
+ },
+ "adventure.episodes.3.glimpses.1": {
+  "ko": "어른어른… 바닥에 빛 가루 자국이 있어! 그런데 어디선가 첨벙, 물소리가 나!",
+  "en": "Shiny, shiny... There's a light mark on the ground! But I hear splash, splash, water from somewhere!"
+ },
+ "adventure.episodes.3.glimpseChat.0": {
+  "ko": "어? 저 앞에 빛이 보여! 그런데 랜턴이 깜빡깜빡 이상해.",
+  "en": "Oh? I see a light ahead! But the light is flash flash, strange."
+ },
+ "adventure.episodes.3.glimpseChat.1": {
+  "ko": "반짝반짝… 바닥에 반짝돌 가루가 있어! 어디선가 첨벙, 물소리도 들려!",
+  "en": "Shiny, shiny... There's bright stone dust on the ground! I hear splash, splash, water too!"
+ },
+ "adventure.episodes.3.climaxes.0": {
+  "ko": "모퉁이를 도니… 우와아!! 수정 방이다! 온통 반짝반짝, 별빛 궁전 같아!",
+  "en": "Turning the corner... Wow!! It's a crystal room! It's all bright, like a starlight palace!"
+ },
+ "adventure.episodes.3.climaxes.1": {
+  "ko": "반짝돌을 목에 걸자 화아악! 동굴이 별밤처럼 반짝반짝해졌어!",
+  "en": "When we put the bright stone around our neck, whoosh! The cave shone like a night with stars!"
+ },
+ "adventure.episodes.3.climaxChat.0": {
+  "ko": "저기 수정 방이다! 별빛 궁전 같아!",
+  "en": "There's the crystal room! It looks like a starlight palace!"
+ },
+ "adventure.episodes.3.echoes.0": {
+  "ko": "수정 하나가 톡, 선물처럼 떨어졌어! 저기 바닥엔 토끼 반짝돌도 반짝반짝 빛나! 토끼가 폴짝폴짝 뛰어!",
+  "en": "A crystal dropped like a gift! A bunny's bright stone shines on the floor! The bunny jumps around!"
+ },
+ "adventure.episodes.3.echoes.1": {
+  "ko": "토끼가 반짝돌 조각을 나눠 주며 \"우정의 빛이야!\" 하고 웃었어. 그 빛에 저 안쪽 수정 방도 반짝반짝 빛나!",
+  "en": "The bunny shared pieces of the bright stone and said, \"It's the light of friends!\" The crystal room inside shone brightly!"
+ },
+ "adventure.episodes.3.echoChat.0": {
+  "ko": "수정 하나가 톡 떨어졌어!",
+  "en": "A crystal dropped!"
+ },
+ "adventure.episodes.3.echoChat.1": {
+  "ko": "토끼가 고맙다며 반짝돌 조각을 하나 나눠 줬어!",
+  "en": "The bunny shared a piece of the bright stone to say thank you!"
+ },
+ "adventure.episodes.3.closing.rest.0.question": {
+  "ko": "이걸로 뭘 해 볼까?",
+  "en": "What should we do with this?"
+ },
+ "adventure.ep3.rest0.a.display": {
+  "ko": "💎 손바닥에 올려 보자!",
+  "en": "💎 Put it on your hand!"
+ },
+ "adventure.ep3.rest0.a.value": {
+  "ko": "수정을 손바닥에 올려 보기",
+  "en": "put the crystal on your hand"
+ },
+ "adventure.ep3.rest0.a.result": {
+  "ko": "손바닥 위에서 반짝였어! 안에 작은 별이 든 것 같아.",
+  "en": "It shone in your hand! It looks like there's a little star inside."
+ },
+ "adventure.ep3.rest0.b.display": {
+  "ko": "🌑 어두운 쪽을 비춰 보자!",
+  "en": "Shine it on the dark side!"
+ },
+ "adventure.ep3.rest0.b.value": {
+  "ko": "수정으로 어두운 쪽 비춰 보기",
+  "en": "shone the crystal on the dark side"
+ },
+ "adventure.ep3.rest0.b.result": {
+  "ko": "어두운 구석까지 환하게 밝아졌어!",
+  "en": "The dark corner lit up brightly!"
+ },
+ "adventure.episodes.3.closing.rest.1.question": {
+  "ko": "반짝돌 조각으로 뭘 할까?",
+  "en": "What should we do with the bright stone piece?"
+ },
+ "adventure.ep3.rest1.a.display": {
+  "ko": "✨ 주머니에 넣어 두자!",
+  "en": "Put it in your pocket!"
+ },
+ "adventure.ep3.rest1.a.value": {
+  "ko": "반짝돌 주머니에 넣기",
+  "en": "put the bright stone in your pocket"
+ },
+ "adventure.ep3.rest1.a.result": {
+  "ko": "주머니가 반짝반짝! 별주머니가 됐어.",
+  "en": "Your pocket shines! It became a star pocket."
+ },
+ "adventure.ep3.rest1.b.display": {
+  "ko": "🌟 머리 위로 높이 들자!",
+  "en": "Hold it up high over your head!"
+ },
+ "adventure.ep3.rest1.b.value": {
+  "ko": "반짝돌 높이 들어 보기",
+  "en": "held the bright stone up high"
+ },
+ "adventure.ep3.rest1.b.result": {
+  "ko": "높이 드니까 천장이 반짝반짝 빛나!",
+  "en": "When you held it high, the ceiling shone!"
+ },
+ "adventure.episodes.3.closing.farewell.0.question": {
+  "ko": "우리가 어떻게 인사할까?",
+  "en": "How should we say goodbye?"
+ },
+ "adventure.ep3.bye0.a.display": {
+  "ko": "💎 수정을 들어 반짝이며 인사하자!",
+  "en": "Hold the crystal and wave goodbye!"
+ },
+ "adventure.ep3.bye0.a.value": {
+  "ko": "수정을 들어 반짝 인사하기",
+  "en": "waved the crystal and said goodbye"
+ },
+ "adventure.ep3.bye0.b.display": {
+  "ko": "🤗 꼬옥 안고 인사하자!",
+  "en": "Give a big hug and say goodbye!"
+ },
+ "adventure.ep3.bye0.b.value": {
+  "ko": "꼬옥 안고 인사하기",
+  "en": "gave a big hug and said goodbye"
+ },
+ "adventure.episodes.3.closing.farewell.1.question": {
+  "ko": "우리 어떻게 인사할까?",
+  "en": "How should we say goodbye?"
+ },
+ "adventure.ep3.bye1.a.display": {
+  "ko": "✨ 반짝돌 흔들며 인사하자!",
+  "en": "✨ Wave the bright stone and say goodbye!"
+ },
+ "adventure.ep3.bye1.a.value": {
+  "ko": "반짝돌 흔들며 인사하기",
+  "en": "waved the bright stone and said goodbye"
+ },
+ "adventure.ep3.bye1.b.display": {
+  "ko": "👋 동굴 앞까지 배웅하자!",
+  "en": "👋 Let's walk to the front of the cave to say goodbye!"
+ },
+ "adventure.ep3.bye1.b.value": {
+  "ko": "동굴 앞까지 배웅하기",
+  "en": "walked to the front of the cave"
+ },
+ "adventure.episodes.3.farewells.0": {
+  "ko": "수정을 비추니 무지개 글씨가 떠올라! '다음 열쇠는 숲속에…' 가슴이 두근두근 뛰어!",
+  "en": "The crystal shows rainbow letters! 'Next key in the forest...' My heart is beating!"
+ },
+ "adventure.episodes.3.farewells.1": {
+  "ko": "반짝돌 조각이 콩닥콩닥 빛나! \"숲속 산책길도 환히 비춰 줄게~\" 토끼가 속삭였어.",
+  "en": "The bright stone piece shines! 'I'll light up the forest path~' whispered the rabbit."
+ },
+ "adventure.episodes.3.summaries.0": {
+  "ko": "깜깜한 동굴 안쪽에서 무언가 어른어른 빛났어. {주인공:이는} 그 빛을 찾아내기로 했지. 데굴데굴 구르는 자갈밭도, 툭 꺼져 버린 등불도 씩씩하게 헤쳐 냈어! 천장 가득 수정이 빛난 오늘이 그대로 그림책이 됐어.",
+  "en": "Something shone deep inside the dark cave. {주인공} decided to find that light. {주인공} bravely passed the rolling pebbles and the light that went out! The shining crystals on the ceiling made today a picture book."
+ },
+ "adventure.episodes.3.summaries.1": {
+  "ko": "아기 토끼의 반짝돌이 동굴 바닥으로 데굴데굴 굴러갔어. {주인공:이는} 그 반짝돌을 찾아 주기로 했지. 울퉁불퉁 자갈밭도, 툭 꺼져 버린 등불도 씩씩하게 헤쳐 냈어! 파란 반짝돌을 되찾은 오늘이 그대로 그림책이 됐어.",
+  "en": "The baby rabbit's bright stone rolled on the cave floor. {주인공} decided to find that bright stone. {주인공} bravely passed the bumpy pebbles and the light that went out! Finding the blue bright stone made today a picture book."
+ },
+ "adventure.goal.0.label": {
+  "ko": "보물 찾기",
+  "en": "Treasure Hunt"
+ },
+ "adventure.goal.0.qFrag": {
+  "ko": "반짝이는 보물을 찾으러 갈까",
+  "en": "go find the bright treasure"
+ },
+ "adventure.goal.0.display": {
+  "ko": "💎 반짝이는 보물을 찾자!",
+  "en": "💎 Let's find the bright treasure!"
+ },
+ "adventure.goal.0.value": {
+  "ko": "반짝이는 보물을 찾으러 가기",
+  "en": "went to find the bright treasure."
+ },
+ "adventure.goal.0.result": {
+  "ko": "좋아, 보물을 찾으러 가자! 가슴이 두근두근!",
+  "en": "Great, let's find the treasure! My heart is beating!"
+ },
+ "adventure.goal.1.label": {
+  "ko": "아기 토끼 구출",
+  "en": "Save the Baby Rabbit"
+ },
+ "adventure.goal.1.qFrag": {
+  "ko": "아기 토끼를 도와줄까",
+  "en": "help the baby rabbit"
+ },
+ "adventure.goal.1.display": {
+  "ko": "🐰 아기 토끼를 도와주자!",
+  "en": "🐰 Let's help the baby rabbit!"
+ },
+ "adventure.goal.1.value": {
+  "ko": "길 잃은 아기 토끼를 도와주기",
+  "en": "helped the lost baby rabbit."
+ },
+ "adventure.goal.1.result": {
+  "ko": "좋아, 아기 토끼를 도와주자! 걱정 마, 우리가 있잖아!",
+  "en": "Great, let's help the baby rabbit! Don't worry, we're here!"
+ },
+ "adventure.goal.2.label": {
+  "ko": "무지개 폭포",
+  "en": "Rainbow Waterfall"
+ },
+ "adventure.goal.2.qFrag": {
+  "ko": "무지개 폭포를 찾아가 볼까",
+  "en": "go find the rainbow waterfall"
+ },
+ "adventure.goal.2.display": {
+  "ko": "🌈 무지개 폭포를 찾아가자!",
+  "en": "🌈 Let's find the rainbow waterfall!"
+ },
+ "adventure.goal.2.value": {
+  "ko": "무지개 폭포를 찾아가기",
+  "en": "went to find the rainbow waterfall."
+ },
+ "adventure.goal.2.result": {
+  "ko": "좋아, 무지개 폭포로 출발! 어떤 모습일까, 두근두근!",
+  "en": "Great, let's go to the rainbow waterfall! I wonder what it looks like. Thump, thump!"
+ },
+ "adventure.goal.3.label": {
+  "ko": "지도 조각 모으기",
+  "en": "Collect Map Pieces"
+ },
+ "adventure.goal.3.qFrag": {
+  "ko": "지도 조각을 모아 볼까",
+  "en": "collect the map pieces"
+ },
+ "adventure.goal.3.display": {
+  "ko": "🗺️ 지도 조각을 모으자!",
+  "en": "🗺️ Let's collect the map pieces!"
+ },
+ "adventure.goal.3.value": {
+  "ko": "찢어진 지도 조각을 모아 붙이기",
+  "en": "put together the map pieces"
+ },
+ "adventure.goal.3.result": {
+  "ko": "좋아, 지도 조각을 모으자! 탐험가처럼 척척!",
+  "en": "Great, let's gather the map pieces! Tap, tap, like explorers!"
+ },
+ "adventure.goal.4.label": {
+  "ko": "연 되찾기",
+  "en": "get the kite"
+ },
+ "adventure.goal.4.qFrag": {
+  "ko": "바람에 날아간 연을 찾아 줄까",
+  "en": "find the kite blown away by the wind"
+ },
+ "adventure.goal.4.display": {
+  "ko": "🪁 연을 찾아주자!",
+  "en": "Let's find the kite!"
+ },
+ "adventure.goal.4.value": {
+  "ko": "바람에 날아간 빨간 연을 되찾아 주기",
+  "en": "got the red kite blown away by the wind"
+ },
+ "adventure.goal.4.result": {
+  "ko": "좋아, 연아 기다려~! 토끼가 우리 손을 꼭 잡았어.",
+  "en": "Great, wait for us, kite! The rabbit held our hand tight. Hug!"
+ },
+ "adventure.goal.5.label": {
+  "ko": "수정 방 찾기",
+  "en": "find the crystal room"
+ },
+ "adventure.goal.5.qFrag": {
+  "ko": "반짝이는 수정 방을 찾아볼까",
+  "en": "look for the bright crystal room"
+ },
+ "adventure.goal.5.display": {
+  "ko": "💎 수정 방을 찾자!",
+  "en": "Let's find the crystal room!"
+ },
+ "adventure.goal.5.value": {
+  "ko": "동굴 속 반짝이는 수정 방을 찾아내기",
+  "en": "found the bright crystal room in the cave"
+ },
+ "adventure.goal.5.result": {
+  "ko": "좋아, 벽 그림을 따라 수정 방으로! 가슴이 두근두근!",
+  "en": "Great, follow the wall pictures to the crystal room! My heart is beating fast!"
+ },
+ "adventure.goal.6.label": {
+  "ko": "반짝돌 찾기",
+  "en": "Finding the bright stone"
+ },
+ "adventure.goal.6.qFrag": {
+  "ko": "굴러가 버린 반짝돌을 찾아 줄까",
+  "en": "find the bright stone that rolled away"
+ },
+ "adventure.goal.6.display": {
+  "ko": "✨ 반짝돌을 찾아 주자!",
+  "en": "Let's find the bright stone!"
+ },
+ "adventure.goal.6.value": {
+  "ko": "데굴데굴 굴러간 반짝돌을 찾아 주기",
+  "en": "found the bright stone that rolled away"
+ },
+ "adventure.goal.6.result": {
+  "ko": "좋아, 반짝돌을 찾아 주자! 조금만 기다려!",
+  "en": "Great, let's find the bright stone! Just a moment!"
+ },
+ "adventure.helper.0.label": {
+  "ko": "강아지",
+  "en": "the puppy"
+ },
+ "adventure.helper.0.introFrag": {
+  "ko": "강아지가 멍멍! 꼬리를 흔들며 달려왔어",
+  "en": "The puppy barked! It ran over shaking its tail."
+ },
+ "adventure.helper.0.qFrag": {
+  "ko": "씩씩한 강아지랑 같이 갈까",
+  "en": "go with the brave puppy"
+ },
+ "adventure.helper.0.display": {
+  "ko": "🐶 강아지랑 같이 가자!",
+  "en": "Let's go with the puppy!"
+ },
+ "adventure.helper.0.value": {
+  "ko": "씩씩한 강아지랑 함께 가기",
+  "en": "went with the brave puppy"
+ },
+ "adventure.helper.0.result": {
+  "ko": "강아지가 앞장서서 킁킁! 길 냄새를 맡아 줬어.",
+  "en": "The puppy went first, sniff sniff! It smelled the path!"
+ },
+ "adventure.helper.1.label": {
+  "ko": "파랑새",
+  "en": "the bird"
+ },
+ "adventure.helper.1.introFrag": {
+  "ko": "파랑새가 포르르 날아와 어깨에 앉았어",
+  "en": "The bird flew over and sat on the shoulder, flap flap!"
+ },
+ "adventure.helper.1.qFrag": {
+  "ko": "하늘을 나는 파랑새랑 같이 갈까",
+  "en": "go with the bird"
+ },
+ "adventure.helper.1.display": {
+  "ko": "🐦 파랑새랑 같이 가자!",
+  "en": "Let's go with the bird!"
+ },
+ "adventure.helper.1.value": {
+  "ko": "하늘을 나는 파랑새랑 함께 가기",
+  "en": "went with the bird"
+ },
+ "adventure.helper.1.result": {
+  "ko": "파랑새가 포르르! 하늘에서 길을 알려 줬어!",
+  "en": "The bird flew! It showed the way from the sky!"
+ },
+ "adventure.helper.2.label": {
+  "ko": "다람쥐",
+  "en": "the squirrel"
+ },
+ "adventure.helper.2.introFrag": {
+  "ko": "다람쥐가 포록 나무에서 내려왔어",
+  "en": "The squirrel came down from the tree."
+ },
+ "adventure.helper.2.qFrag": {
+  "ko": "재빠른 다람쥐랑 같이 갈까",
+  "en": "go with the quick squirrel"
+ },
+ "adventure.helper.2.display": {
+  "ko": "🐿️ 다람쥐랑 같이 가자!",
+  "en": "Let's go with the squirrel!"
+ },
+ "adventure.helper.2.value": {
+  "ko": "재빠른 다람쥐랑 함께 가기",
+  "en": "went with the quick squirrel"
+ },
+ "adventure.helper.2.result": {
+  "ko": "다람쥐가 폴짝폴짝 앞장섰어! 숲길은 자기가 다 안대!",
+  "en": "The squirrel jumped ahead! It knows the forest path well."
+ },
+ "adventure.helper.3.label": {
+  "ko": "모험가 친구",
+  "en": "the adventurer friend"
+ },
+ "adventure.helper.3.introFrag": {
+  "ko": "배낭을 멘 모험가 친구가 손을 흔들며 왔어",
+  "en": "The adventurer friend with a bag waved and came over."
+ },
+ "adventure.helper.3.qFrag": {
+  "ko": "모험가 친구랑 같이 갈까",
+  "en": "go with the adventurer friend"
+ },
+ "adventure.helper.3.display": {
+  "ko": "🤠 모험가 친구랑 같이 가자!",
+  "en": "Let's go with the adventurer friend!"
+ },
+ "adventure.helper.3.value": {
+  "ko": "용감한 모험가 친구랑 함께 가기",
+  "en": "went with the brave adventurer friend"
+ },
+ "adventure.helper.3.result": {
+  "ko": "모험가 친구가 배낭에서 망원경을 꺼내 줬어. 멀리까지 볼 수 있어 든든해!",
+  "en": "The explorer friend took out a spyglass from the bag. It's nice to see far away!"
+ },
+ "adventure.challengeSets.0.crisisIntro": {
+  "ko": "한창 가는데 푹! 발이 진흙 구덩이에 빠져 버렸어!",
+  "en": "As we went along, splat! Our foot got stuck in a mud hole!"
+ },
+ "adventure.challengeSets.0.crisisQuestion": {
+  "ko": "발이 안 빠져! 이 진흙 구덩이, 어떻게 나가지?",
+  "en": "My foot is stuck! How do we get out of this mud hole?"
+ },
+ "adventure.cs0.s0.display": {
+  "ko": "🪢 밧줄을 꽉 잡고 나오자!",
+  "en": "Let's hold the rope tight and get out!"
+ },
+ "adventure.cs0.s0.value": {
+  "ko": "밧줄을 꽉 잡고 영차 빠져나오기",
+  "en": "held the rope tight and pulled out"
+ },
+ "adventure.cs0.s0.result": {
+  "ko": "밧줄을 꽉 잡고 영차영차! 진흙에서 쑥 빠져나왔어!",
+  "en": "Held the rope tight and heave-ho! Got out of the mud!"
+ },
+ "adventure.cs0.s1.display": {
+  "ko": "🌿 긴 나뭇가지를 잡자!",
+  "en": "Let's grab the long branch!"
+ },
+ "adventure.cs0.s1.value": {
+  "ko": "긴 나뭇가지를 잡고 폴짝 빠져나오기",
+  "en": "grabbed the long branch and jumped out"
+ },
+ "adventure.cs0.s1.result": {
+  "ko": "긴 나뭇가지를 잡고 폴짝! 진흙에서 빠져나왔어!",
+  "en": "Grabbed the long branch and hop! Got out of the mud!"
+ },
+ "adventure.challengeSets.1.crisisIntro": {
+  "ko": "그때 잉잉! 아기 곰이 길 한복판에 앉아 울고 있어!",
+  "en": "Just then, cry! A baby bear is sitting in the middle of the path, crying!"
+ },
+ "adventure.challengeSets.1.crisisQuestion": {
+  "ko": "우는 아기 곰, 어떻게 달래 주지?",
+  "en": "How can we calm the crying baby bear?"
+ },
+ "adventure.cs1.s0.display": {
+  "ko": "🎵 자장가를 불러 주자!",
+  "en": "🎵 Sing a soft song!"
+ },
+ "adventure.cs1.s0.value": {
+  "ko": "자장가를 불러서 아기 곰을 스르르 재우기",
+  "en": "sang a soft song to put the baby bear to sleep"
+ },
+ "adventure.cs1.s0.result": {
+  "ko": "자장자장 노래하니까 아기 곰이 쿨쿨 잠들었어!",
+  "en": "The baby bear fell asleep when we sang the sleep song!"
+ },
+ "adventure.cs1.s1.display": {
+  "ko": "🍯 꿀단지를 나눠 주자!",
+  "en": "🍯 Share the honey pot!"
+ },
+ "adventure.cs1.s1.value": {
+  "ko": "꿀단지를 나눠 주고 아기 곰이랑 친구 되기",
+  "en": "shared the honey pot and made friends with the baby bear"
+ },
+ "adventure.cs1.s1.result": {
+  "ko": "꿀을 나눠 주니까 아기 곰이 냠냠, 방긋 웃었어!",
+  "en": "The baby bear ate the honey and smiled when we shared it!"
+ },
+ "adventure.challengeSets.2.crisisIntro": {
+  "ko": "가는 길에 그만, 따가운 가시덤불이 앞을 콕콕 막아섰어!",
+  "en": "Oh no, a thorn bush is blocking our way!"
+ },
+ "adventure.challengeSets.2.crisisQuestion": {
+  "ko": "따가운 가시덤불, 어떻게 지나가지?",
+  "en": "How do we get past the thorn bush?"
+ },
+ "adventure.cs2.s0.display": {
+  "ko": "🧤 두꺼운 장갑으로 눕히자!",
+  "en": "🧤 Lay it down with thick gloves!"
+ },
+ "adventure.cs2.s0.value": {
+  "ko": "두꺼운 장갑으로 가시를 살살 눕히기",
+  "en": "put down the thorns with thick gloves"
+ },
+ "adventure.cs2.s0.result": {
+  "ko": "두꺼운 장갑으로 살살 눕히니까 길이 열렸어!",
+  "en": "The path opened when we put down the thorns!"
+ },
+ "adventure.cs2.s1.display": {
+  "ko": "🍃 커다란 나뭇잎을 덮자!",
+  "en": "🍃 Cover it with a big leaf!"
+ },
+ "adventure.cs2.s1.value": {
+  "ko": "커다란 나뭇잎을 덮어서 길을 만들기",
+  "en": "covered it with a big leaf to make a path"
+ },
+ "adventure.cs2.s1.result": {
+  "ko": "커다란 나뭇잎을 덮으니까 폭신한 길이 생겼어!",
+  "en": "A soft path appeared when we covered it with a big leaf!"
+ },
+ "adventure.challengeSets.3.crisisIntro": {
+  "ko": "어라? 커다란 바위 언덕이 길을 떡하니 막고 있어!",
+  "en": "Oh? A big rock hill is blocking the way!"
+ },
+ "adventure.challengeSets.3.crisisQuestion": {
+  "ko": "이 바위 언덕, 어떻게 넘어가지?",
+  "en": "How do we get over this rock hill?"
+ },
+ "adventure.cs3.s0.display": {
+  "ko": "🗺️ 지도에서 다른 길을 찾자!",
+  "en": "🗺️ Find another way on the map!"
+ },
+ "adventure.cs3.s0.value": {
+  "ko": "보물 지도에서 돌아가는 길을 찾기",
+  "en": "found a way around on the treasure map"
+ },
+ "adventure.cs3.s0.result": {
+  "ko": "지도를 살펴보니까 옆으로 빙 돌아가는 길이 있었어! 찾았다!",
+  "en": "We found a way around when we looked at the map! Found it!"
+ },
+ "adventure.cs3.s1.display": {
+  "ko": "🪜 돌계단을 하나씩 오르자!",
+  "en": "🪜 Climb the stone steps one by one!"
+ },
+ "adventure.cs3.s1.value": {
+  "ko": "돌계단을 하나씩 밟고 씩씩하게 오르기",
+  "en": "climbed the stone steps bravely"
+ },
+ "adventure.cs3.s1.result": {
+  "ko": "돌계단을 하나씩 영차영차! 씩씩하게 올라갔어!",
+  "en": "We climbed up the stone steps, one by one, breathing hard!"
+ },
+ "adventure.challengeSets.4.crisisIntro": {
+  "ko": "드르렁~ 쿨쿨! 보물 나무 앞에서 커다란 곰이 낮잠 중이야! 깨우면 큰일 나!",
+  "en": "Snore~ Zzz! A big bear is sleeping in front of the treasure tree! Don't wake it up!"
+ },
+ "adventure.challengeSets.4.crisisIntroChat": {
+  "ko": "보물 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩 깔렸어. 밟으면 곰이 깰지도 몰라!",
+  "en": "A bear is sleeping in front of the treasure! The ground is covered with leaves. If we step on them, the bear might wake up!"
+ },
+ "adventure.challengeSets.4.crisisQuestion": {
+  "ko": "곰을 깨우지 않고 어떻게 지나가지?",
+  "en": "How can we pass without waking the bear?"
+ },
+ "adventure.cs4.s0.display": {
+  "ko": "🐶 강아지랑 다른 길을 찾자!",
+  "en": "🐶 Find another way with the puppy!"
+ },
+ "adventure.cs4.s0.value": {
+  "ko": "강아지랑 몰래 지나가기",
+  "en": "went past with the puppy"
+ },
+ "adventure.cs4.s0.result": {
+  "ko": "킁킁, 강아지가 폭신한 이끼 길을 찾았어!",
+  "en": "Sniff, sniff, the puppy found a soft path!"
+ },
+ "adventure.cs4.s1.display": {
+  "ko": "🐦 파랑새랑 넘어가자!",
+  "en": "🐦 Go over with the bird!"
+ },
+ "adventure.cs4.s1.value": {
+  "ko": "파랑새랑 위로 넘기",
+  "en": "went over with the bird"
+ },
+ "adventure.cs4.s1.result": {
+  "ko": "파랑새가 우리를 태우고 곰 위로 사뿐 넘어갔어!",
+  "en": "The bird carried us over the bear!"
+ },
+ "adventure.cs4.s2.display": {
+  "ko": "🍂 강아지랑 낙엽을 치우자!",
+  "en": "🍂 Clear the leaves with the puppy!"
+ },
+ "adventure.cs4.s2.value": {
+  "ko": "강아지랑 낙엽 치우기",
+  "en": "cleared leaves with the puppy"
+ },
+ "adventure.cs4.s2.result": {
+  "ko": "킁킁, 강아지가 바스락거리는 낙엽을 코로 살살 밀어 치웠어!",
+  "en": "Sniff, sniff, the puppy pushed the dry leaves away with his nose!"
+ },
+ "adventure.cs4.s3.display": {
+  "ko": "🎵 파랑새랑 자장가를 부르자!",
+  "en": "🎵 Sing a song with the bird!"
+ },
+ "adventure.cs4.s3.value": {
+  "ko": "파랑새랑 자장가 부르기",
+  "en": "sang a song with the bird"
+ },
+ "adventure.cs4.s3.result": {
+  "ko": "파랑새가 자장가를 불러 주자 곰이 더 깊이 쿨쿨 잠들었어!",
+  "en": "The bird sang a song, and the bear fell into a deeper sleep!"
+ },
+ "adventure.challengeSets.5.crisisIntro": {
+  "ko": "쏴아아! 소나기에 개울물이 콸콸 불어났어! 토끼네 집은 개울 건너편이야!",
+  "en": "Whoosh! The stream got high with the rain! The rabbit's house is across the stream!"
+ },
+ "adventure.challengeSets.5.crisisIntroChat": {
+  "ko": "그런데 그때 계곡물이 콸콸 불어났어! 토끼네 집은 건너편인데!",
+  "en": "But then the stream got high! The rabbit's house is on the other side!"
+ },
+ "adventure.challengeSets.5.crisisQuestion": {
+  "ko": "물을 어떻게 건너지?",
+  "en": "How do we cross the water?"
+ },
+ "adventure.cs5.s0.display": {
+  "ko": "🐶 강아지랑 다리를 찾자!",
+  "en": "🐶 Find a bridge with the puppy!"
+ },
+ "adventure.cs5.s0.value": {
+  "ko": "강아지랑 통나무 다리 찾기",
+  "en": "found a log bridge with the puppy"
+ },
+ "adventure.cs5.s0.result": {
+  "ko": "강아지가 통나무 다리를 찾았어! 영차영차, 건넜다!",
+  "en": "The puppy found a log bridge! Heave-ho, we crossed!"
+ },
+ "adventure.cs5.s1.display": {
+  "ko": "🐦 파랑새한테 부탁하자!",
+  "en": "🐦 Ask the bird for help!"
+ },
+ "adventure.cs5.s1.value": {
+  "ko": "파랑새한테 부탁하기",
+  "en": "asked the bird for help"
+ },
+ "adventure.cs5.s1.result": {
+  "ko": "파랑새가 우리를 태우고 물가 건너편에 사뿐 내려 줬어!",
+  "en": "The bird carried us to the other side of the water!"
+ },
+ "adventure.cs5.s2.display": {
+  "ko": "🪨 강아지랑 징검돌을 밟자!",
+  "en": "🪨 Step on the stones with the puppy!"
+ },
+ "adventure.cs5.s2.value": {
+  "ko": "강아지랑 징검돌 밟고 건너기",
+  "en": "crossed the stepping stones with the puppy"
+ },
+ "adventure.cs5.s2.result": {
+  "ko": "강아지가 징검돌을 앞장서서 밟아 줬어! 폴짝폴짝, 건넜다!",
+  "en": "The puppy went first on the stepping stones! Hop, hop, we crossed!"
+ },
+ "adventure.cs5.s3.display": {
+  "ko": "💧 파랑새랑 얕은 곳을 찾자!",
+  "en": "💧 Let's find a low spot with the bird!"
+ },
+ "adventure.cs5.s3.value": {
+  "ko": "파랑새랑 얕은 물길 찾기",
+  "en": "found a low stream with the bird"
+ },
+ "adventure.cs5.s3.result": {
+  "ko": "파랑새가 높이 날아 얕은 물길을 짚어 줬어! 첨벙첨벙, 건넜다!",
+  "en": "The bird flew high and showed a low stream! Splash, we crossed!"
+ },
+ "adventure.challengeSets.6.crisisIntro": {
+  "ko": "콰아아! 무지개 폭포다! 그런데 폭포 뒤로 가는 바위가 미끌미끌해!",
+  "en": "Whoosh! It's a rainbow waterfall! But the rocks behind it are so wet!"
+ },
+ "adventure.challengeSets.6.crisisIntroChat": {
+  "ko": "무지개 폭포다! 어? 그런데 바로 앞 바위가 미끌미끌해!",
+  "en": "It's a rainbow waterfall! Oh? But the rocks right in front are wet!"
+ },
+ "adventure.challengeSets.6.crisisQuestion": {
+  "ko": "미끄러지지 않고 어떻게 폭포로 가지?",
+  "en": "How can we get to the waterfall without slipping?"
+ },
+ "adventure.cs6.s0.display": {
+  "ko": "🐦 숨은 길을 찾아보자!",
+  "en": "🐦 Let's find a hidden path!"
+ },
+ "adventure.cs6.s0.value": {
+  "ko": "파랑새랑 숨은 길 찾기",
+  "en": "found a hidden path with the bird"
+ },
+ "adventure.cs6.s0.result": {
+  "ko": "포르르! 파랑새가 바위 사이 비밀 길을 찾았어!",
+  "en": "Flap! The bird found a secret path between the rocks!"
+ },
+ "adventure.cs6.s1.display": {
+  "ko": "🐿️ 다람쥐랑 마른 바위를 찾자!",
+  "en": "🐿️ Let's find a dry rock with the squirrel!"
+ },
+ "adventure.cs6.s1.value": {
+  "ko": "다람쥐 따라 바위 폴짝 건너기",
+  "en": "jumped over rocks with the squirrel"
+ },
+ "adventure.cs6.s1.result": {
+  "ko": "다람쥐가 마른 바위만 콕콕 짚어 폭포 뒤까지 데려다줬어!",
+  "en": "The squirrel pointed out only dry rocks and took us behind the waterfall!"
+ },
+ "adventure.cs6.s2.display": {
+  "ko": "🪶 파랑새랑 날아가자!",
+  "en": "🪶 Let's fly with the bird!"
+ },
+ "adventure.cs6.s2.value": {
+  "ko": "파랑새 날개를 잡고 건너기",
+  "en": "held onto the bird's wings and crossed"
+ },
+ "adventure.cs6.s2.result": {
+  "ko": "파랑새가 날개를 쭉 뻗어 함께 날게 해 줬어!",
+  "en": "The bird stretched out its wings and let us fly together!"
+ },
+ "adventure.cs6.s3.display": {
+  "ko": "🌿 다람쥐랑 이끼를 걷어내자!",
+  "en": "🌿 Let's clear the plants with the squirrel!"
+ },
+ "adventure.cs6.s3.value": {
+  "ko": "다람쥐랑 이끼 걷어내기",
+  "en": "cleared the plants with the squirrel"
+ },
+ "adventure.cs6.s3.result": {
+  "ko": "다람쥐가 미끄러운 이끼를 걷어내 발 디딜 자리를 만들어 줬어!",
+  "en": "The squirrel cleared the wet plants and made a place to step!"
+ },
+ "adventure.challengeSets.7.crisisIntro": {
+  "ko": "뭉게뭉게~ 안개가 뿌예! 폭포가 어느 쪽인지 하나도 모르겠어!",
+  "en": "Puff puff~ The mist is thick! We can't see where the waterfall is!"
+ },
+ "adventure.challengeSets.7.crisisIntroChat": {
+  "ko": "안개가 여전히 자욱해! 폭포가 어느 쪽인지 하나도 모르겠어!",
+  "en": "The mist is still thick! We can't tell where the waterfall is!"
+ },
+ "adventure.challengeSets.7.crisisQuestion": {
+  "ko": "어떻게 방향을 찾지?",
+  "en": "How can we find the way?"
+ },
+ "adventure.cs7.s0.display": {
+  "ko": "🐦 하늘에서 찾아보자!",
+  "en": "🐦 Let's look from the sky!"
+ },
+ "adventure.cs7.s0.value": {
+  "ko": "파랑새랑 하늘에서 길 찾기",
+  "en": "found the way in the sky with the bird"
+ },
+ "adventure.cs7.s0.result": {
+  "ko": "파랑새가 안개 위로 날아올라, 하늘을 누비며 폭포 쪽을 콕 집어줬어!",
+  "en": "The bird flew above the mist and pointed to the waterfall!"
+ },
+ "adventure.cs7.s1.display": {
+  "ko": "🌰 도토리 자국을 따라가자!",
+  "en": "🌰 Let's follow the acorn path!"
+ },
+ "adventure.cs7.s1.value": {
+  "ko": "다람쥐랑 도토리 자국 따라가기",
+  "en": "followed the acorn path with the squirrel"
+ },
+ "adventure.cs7.s1.result": {
+  "ko": "다람쥐가 도토리 자국을 따라가며 길을 찾고 있어!",
+  "en": "The squirrel is following the acorn path to find the way!"
+ },
+ "adventure.cs7.s2.display": {
+  "ko": "💦 물소리를 찾아보자!",
+  "en": "Let's find the water sound!"
+ },
+ "adventure.cs7.s2.value": {
+  "ko": "파랑새랑 물소리 듣기",
+  "en": "listened to the water sound with the bird"
+ },
+ "adventure.cs7.s2.result": {
+  "ko": "파랑새가 귀를 쫑긋 세우고, 콸콸 물소리가 나는 쪽을 콕 집어줬어!",
+  "en": "The bird lifted its ears and pointed to the loud water sound!"
+ },
+ "adventure.cs7.s3.display": {
+  "ko": "🐿️ 다람쥐랑 나무 표식을 찾자!",
+  "en": "Let's find the tree marks with the squirrel!"
+ },
+ "adventure.cs7.s3.value": {
+  "ko": "다람쥐랑 나무 표식 찾기",
+  "en": "found the tree marks with the squirrel"
+ },
+ "adventure.cs7.s3.result": {
+  "ko": "다람쥐가 나무마다 새겨진 표식을 살펴보며 길을 찾고 있어!",
+  "en": "The squirrel is looking at the marks on each tree to find the way!"
+ },
+ "adventure.challengeSets.8.crisisIntro": {
+  "ko": "휘잉! 마지막 조각이 나무 꼭대기 까치 둥지에 콕 박혔어! 너무 높아서 손이 안 닿아!",
+  "en": "Whoosh! The last piece is stuck in the bird's nest at the top of the tree! It's too high to reach!"
+ },
+ "adventure.challengeSets.8.crisisIntroChat": {
+  "ko": "그런데 그때! 휘잉~ 마지막 조각이 까치 둥지에 콕! 너무 높아 손이 안 닿아!",
+  "en": "But just then! Whoosh~ The last piece is stuck in the bird's nest! It's too high to reach!"
+ },
+ "adventure.challengeSets.8.crisisQuestion": {
+  "ko": "저 높은 둥지에서 어떻게 가져오지?",
+  "en": "How can we get it from that high nest?"
+ },
+ "adventure.cs8.s0.display": {
+  "ko": "🐿️ 나무를 오르자!",
+  "en": "Let's climb the tree!"
+ },
+ "adventure.cs8.s0.value": {
+  "ko": "다람쥐랑 나무를 슝슝 오르기",
+  "en": "climbed the tree with the squirrel"
+ },
+ "adventure.cs8.s0.result": {
+  "ko": "다람쥐가 나무를 슝슝 올라가 부탁하니, 까치가 조각을 톡 건네줬어!",
+  "en": "The squirrel went up the tree and asked, and the bird gave the piece!"
+ },
+ "adventure.cs8.s1.display": {
+  "ko": "🤠 모험가랑 밧줄을 던지자!",
+  "en": "Let's throw the rope with the adventurer!"
+ },
+ "adventure.cs8.s1.value": {
+  "ko": "모험가 친구랑 밧줄 던지기",
+  "en": "threw the rope with the adventurer friend"
+ },
+ "adventure.cs8.s1.result": {
+  "ko": "휙! 모험가 친구가 밧줄을 나뭇가지에 걸어 조각을 꺼내 줬어!",
+  "en": "Whoosh! The adventurer friend put the rope on the branch and got the piece!"
+ },
+ "adventure.cs8.s2.display": {
+  "ko": "🌰 도토리랑 바꾸자!",
+  "en": "Let's trade with an acorn!"
+ },
+ "adventure.cs8.s2.value": {
+  "ko": "다람쥐랑 도토리로 바꾸기",
+  "en": "traded an acorn with the squirrel"
+ },
+ "adventure.cs8.s2.result": {
+  "ko": "다람쥐가 도토리를 내밀자, 까치가 신나서 지도 조각과 바꿔 줬어!",
+  "en": "The squirrel gave an acorn, and the bird happily traded it for the map piece!"
+ },
+ "adventure.cs8.s3.display": {
+  "ko": "🪜 모험가랑 사다리를 놓자!",
+  "en": "Let's set up the ladder with the adventurer!"
+ },
+ "adventure.cs8.s3.value": {
+  "ko": "모험가 친구랑 사다리 놓기",
+  "en": "set up the ladder with the adventurer friend"
+ },
+ "adventure.cs8.s3.result": {
+  "ko": "모험가 친구가 사다리를 펴 나무에 걸었어! 조심조심 올라가 조각을 꺼냈어!",
+  "en": "The adventurer friend set up the ladder on the tree! We climbed up slowly and got the piece!"
+ },
+ "adventure.challengeSets.9.crisisIntro": {
+  "ko": "아앗! 연줄이 가시나무에 칭칭 감겼어! 바람에 찢어질 것 같아!",
+  "en": "Oh no! The kite string is caught in the thorn bush! It might tear in the wind!"
+ },
+ "adventure.challengeSets.9.crisisIntroChat": {
+  "ko": "그런데 그때! 연이 가시나무에 칭칭 감겨버렸어! 찢어질까 봐 조마조마해!",
+  "en": "But then! The kite got caught in the thorn bush! We were worried it might tear!"
+ },
+ "adventure.challengeSets.9.crisisQuestion": {
+  "ko": "따가운 가시나무에서 어떻게 구하지?",
+  "en": "How can we save it from the thorn bush?"
+ },
+ "adventure.cs9.s0.display": {
+  "ko": "🐿️ 매듭을 살살 풀자!",
+  "en": "🐿️ Let's untie it slowly!"
+ },
+ "adventure.cs9.s0.value": {
+  "ko": "다람쥐랑 매듭 살살 풀기",
+  "en": "untied it slowly with the squirrel"
+ },
+ "adventure.cs9.s0.result": {
+  "ko": "다람쥐가 가시 사이로 쏙 들어가 매듭을 사르르 풀었어!",
+  "en": "The squirrel went through the thorns and opened it slowly!"
+ },
+ "adventure.cs9.s1.display": {
+  "ko": "🤠 밧줄로 당기자!",
+  "en": "🤠 Let's pull with the rope!"
+ },
+ "adventure.cs9.s1.value": {
+  "ko": "모험가 친구랑 밧줄로 당기기",
+  "en": "pulled with the rope with the adventurer"
+ },
+ "adventure.cs9.s1.result": {
+  "ko": "휙! 모험가 친구가 밧줄을 연에 걸어 가시나무에서 빼내 줬어!",
+  "en": "Whoosh! The adventurer friend tied the rope to the kite and pulled it out of the thorn bush!"
+ },
+ "adventure.cs9.s2.display": {
+  "ko": "🍃 가지를 눌러보자!",
+  "en": "🍃 Let's press the branch!"
+ },
+ "adventure.cs9.s2.value": {
+  "ko": "다람쥐랑 가시 가지 젖히기",
+  "en": "pressed the thorn branch with the squirrel"
+ },
+ "adventure.cs9.s2.result": {
+  "ko": "다람쥐가 따가운 가시를 조심조심 눌러줬어! 그 틈으로 연줄을 쏙 빼냈어!",
+  "en": "The squirrel pressed the thorn branches slowly! The kite string came out through the space!"
+ },
+ "adventure.cs9.s3.display": {
+  "ko": "🧤 장갑을 끼고 빼내자!",
+  "en": "🧤 Let's wear gloves and pull it out!"
+ },
+ "adventure.cs9.s3.value": {
+  "ko": "모험가 친구랑 가죽 장갑 끼기",
+  "en": "wore gloves with the adventurer"
+ },
+ "adventure.cs9.s3.result": {
+  "ko": "모험가 친구가 가죽 장갑을 끼고 가시를 꾹 눌러 줘서 연을 빼냈어!",
+  "en": "The friend wore gloves and pressed the thorns hard to take out the kite!"
+ },
+ "adventure.challengeSets.10.crisisIntro": {
+  "ko": "픽~! 랜턴이 꺼졌어! 사방이 깜깜깜, 아무것도 안 보여!",
+  "en": "Pop! The light went out! It's pitch dark, and we can't see anything!"
+ },
+ "adventure.challengeSets.10.crisisIntroChat": {
+  "ko": "그런데 그때 픽! 랜턴이 꺼졌어! 사방이 깜깜해!",
+  "en": "But then, pop! The light went out! It's so dark!"
+ },
+ "adventure.challengeSets.10.crisisQuestion": {
+  "ko": "뭘 해야 할까?",
+  "en": "What should we do?"
+ },
+ "adventure.cs10.s0.display": {
+  "ko": "🤠 등불을 밝히자!",
+  "en": "🤠 Let's light the lamp!"
+ },
+ "adventure.cs10.s0.value": {
+  "ko": "모험가 친구랑 등불 켜기",
+  "en": "turned on the lamp with the adventurer friend"
+ },
+ "adventure.cs10.s0.result": {
+  "ko": "모험가 친구가 배낭에서 등불을 꺼내 탁 켰어! 동굴이 다시 환해졌어!",
+  "en": "The adventurer friend took out a lamp from the bag and click! The cave lit up again!"
+ },
+ "adventure.cs10.s1.display": {
+  "ko": "🐶 냄새로 길을 찾자!",
+  "en": "🐶 Let's find the way by smell!"
+ },
+ "adventure.cs10.s1.value": {
+  "ko": "강아지랑 냄새로 길 찾기",
+  "en": "found the way by smell with the puppy"
+ },
+ "adventure.cs10.s1.result": {
+  "ko": "강아지가 킁킁~ 냄새를 맡으며 깜깜한 동굴을 안내해 줬어!",
+  "en": "The puppy smelled around, sniff sniff, and guided us through the dark cave!"
+ },
+ "adventure.cs10.s2.display": {
+  "ko": "✨ 반딧불을 모으자!",
+  "en": "✨ Let's gather the light bugs!"
+ },
+ "adventure.cs10.s2.value": {
+  "ko": "모험가 친구랑 반딧불 모으기",
+  "en": "gathered bugs with the adventurer friend"
+ },
+ "adventure.cs10.s2.result": {
+  "ko": "모험가 친구가 유리병에 반딧불을 살살 모았어! 병이 반짝여서 동굴이 환해졌어!",
+  "en": "The adventurer friend gathered bugs in a glass bottle! The bottle shone, and whoosh, it lit up the cave!"
+ },
+ "adventure.cs10.s3.display": {
+  "ko": "🐾 강아지 꼬리를 잡고 가자!",
+  "en": "🐾 Let's hold the puppy's tail!"
+ },
+ "adventure.cs10.s3.value": {
+  "ko": "강아지 꼬리를 잡고 걷기",
+  "en": "held the puppy's tail and walked"
+ },
+ "adventure.cs10.s3.result": {
+  "ko": "강아지가 꼬리를 살랑 내밀어 줬어! 꼬리를 꼭 잡고 한 발씩 나아갔어!",
+  "en": "The puppy moved its tail for us! We held on tight and took one step at a time, step by step!"
+ },
+ "adventure.challengeSets.11.crisisIntro": {
+  "ko": "퐁당! 반짝돌이 깊은 웅덩이 바닥에 있어! 손이 안 닿아!",
+  "en": "Splash! The light stone is at the bottom of the deep puddle! We can't reach it!"
+ },
+ "adventure.challengeSets.11.crisisIntroChat": {
+  "ko": "반짝돌이 웅덩이 바닥에 있네. 손이 안 닿아!",
+  "en": "The light stone is at the bottom of the puddle. We can't reach it!"
+ },
+ "adventure.challengeSets.11.crisisQuestion": {
+  "ko": "차가운 물속에서 어떻게 꺼낼까?",
+  "en": "How can we get it out of the cold water?"
+ },
+ "adventure.cs11.s0.display": {
+  "ko": "🎣 낚싯대로 낚아 올리자!",
+  "en": "🎣 Let's fish it out with a stick!"
+ },
+ "adventure.cs11.s0.value": {
+  "ko": "모험가 친구랑 낚싯대로 낚기",
+  "en": "fished with the adventurer friend"
+ },
+ "adventure.cs11.s0.result": {
+  "ko": "휙~ 모험가 친구가 낚싯대를 던져 반짝돌에 걸었어! 조심조심 끌어올렸어!",
+  "en": "Whoosh~ The adventurer friend cast the stick and caught the light stone! We pulled it in slowly!"
+ },
+ "adventure.cs11.s1.display": {
+  "ko": "🐶 헤엄쳐서 가져오자!",
+  "en": "🐶 Let's swim to get it!"
+ },
+ "adventure.cs11.s1.value": {
+  "ko": "강아지랑 첨벙 헤엄치기",
+  "en": "swam with the puppy"
+ },
+ "adventure.cs11.s1.result": {
+  "ko": "강아지가 첨벙~ 웅덩이로 뛰어들어 반짝돌을 입에 물고 올라왔어!",
+  "en": "Splash! The puppy jumped into the puddle and brought the light stone back in its mouth!"
+ },
+ "adventure.cs11.s2.display": {
+  "ko": "🤠 모험가랑 물을 퍼내자!",
+  "en": "🤠 Let's take out the water with the adventurer!"
+ },
+ "adventure.cs11.s2.value": {
+  "ko": "모험가 친구랑 양동이로 물 퍼내기",
+  "en": "took water out with the adventurer friend"
+ },
+ "adventure.cs11.s2.result": {
+  "ko": "모험가 친구가 양동이로 물을 쓱쓱 퍼냈어! 바닥이 드러나자 반짝돌이 보였어!",
+  "en": "The friend took the water out with a bucket, swish swish! When the bottom showed, we saw the bright stone!"
+ },
+ "adventure.cs11.s3.display": {
+  "ko": "🪵 나뭇가지로 건지자!",
+  "en": "🪵 Let's use a stick to get it!"
+ },
+ "adventure.cs11.s3.value": {
+  "ko": "강아지랑 나뭇가지로 건지기",
+  "en": "got with a stick and the puppy"
+ },
+ "adventure.cs11.s3.result": {
+  "ko": "강아지가 긴 나뭇가지를 물어다 줬어! 쭉 뻗어 반짝돌을 건져 올렸어!",
+  "en": "The puppy brought us a long stick! We reached out, stretch, and lifted the light stone!"
+ },
+ "adventure.advance.0.label": {
+  "ko": "살금살금",
+  "en": "Tiptoeing"
+ },
+ "adventure.advance.0.qFrag": {
+  "ko": "살금살금 걸어가 볼까",
+  "en": "tiptoe over"
+ },
+ "adventure.advance.0.display": {
+  "ko": "🤫 살금살금 걸어가자!",
+  "en": "🤫 Let's tiptoe over!"
+ },
+ "adventure.advance.0.value": {
+  "ko": "살금살금 걸어가기",
+  "en": "tiptoed quietly"
+ },
+ "adventure.advance.0.result": {
+  "ko": "살금살금, 발소리를 죽이고 걸으니까 어느새 성큼 가까워졌어!",
+  "en": "Tiptoe, tiptoe, we walked quietly and got closer before we knew it!"
+ },
+ "adventure.advance.1.label": {
+  "ko": "폴짝폴짝",
+  "en": "Hop hop"
+ },
+ "adventure.advance.1.qFrag": {
+  "ko": "폴짝폴짝 뛰어가 볼까",
+  "en": "hop over like a frog"
+ },
+ "adventure.advance.1.display": {
+  "ko": "🐸 폴짝폴짝 뛰어가자!",
+  "en": "Let's hop like a frog!"
+ },
+ "adventure.advance.1.value": {
+  "ko": "폴짝폴짝 뛰어가기",
+  "en": "jumped over like a frog"
+ },
+ "adventure.advance.1.result": {
+  "ko": "폴짝폴짝! 낙엽을 바스락바스락 밟으며 금방 가까워졌어!",
+  "en": "Hop, hop! We got closer, crunch crunch through the leaves!"
+ },
+ "adventure.advance.2.label": {
+  "ko": "씩씩하게",
+  "en": "bravely"
+ },
+ "adventure.advance.2.qFrag": {
+  "ko": "씩씩하게 달려가 볼까",
+  "en": "run bravely"
+ },
+ "adventure.advance.2.display": {
+  "ko": "🏃 씩씩하게 달려가자!",
+  "en": "Let's run bravely!"
+ },
+ "adventure.advance.2.value": {
+  "ko": "씩씩하게 달려가기",
+  "en": "ran bravely"
+ },
+ "adventure.advance.2.result": {
+  "ko": "씩씩하게 달리니까 바람이 씽씽! 금세 가까워졌어!",
+  "en": "Whoosh! Running bravely, we got closer fast, whoosh!"
+ },
+ "adventure.advance.3.label": {
+  "ko": "탐험 노래",
+  "en": "adventure song"
+ },
+ "adventure.advance.3.qFrag": {
+  "ko": "탐험 노래 부르며 가 볼까",
+  "en": "sing the adventure song"
+ },
+ "adventure.advance.3.display": {
+  "ko": "🎵 탐험 노래 부르며 가자!",
+  "en": "🎵 Let's go singing the adventure song!"
+ },
+ "adventure.advance.3.value": {
+  "ko": "탐험 노래를 부르며 가기",
+  "en": "went singing the adventure song"
+ },
+ "adventure.advance.3.result": {
+  "ko": "랄랄라 탐험 노래! 부르다 보니 어느새 성큼 다가왔어!",
+  "en": "La la la, adventure song! Singing brought us closer, la la la!"
+ },
+ "adventure.celebrate.0.label": {
+  "ko": "야호",
+  "en": "yay"
+ },
+ "adventure.celebrate.0.qFrag": {
+  "ko": "야호 하고 외칠까",
+  "en": "shout yay"
+ },
+ "adventure.celebrate.0.display": {
+  "ko": "📣 야호~ 하고 외치자!",
+  "en": "📣 Let's shout yay!"
+ },
+ "adventure.celebrate.0.value": {
+  "ko": "야호 하고 신나게 외치기",
+  "en": "shouted yay with joy"
+ },
+ "adventure.celebrate.0.result": {
+  "ko": "야호~! 메아리가 신나게 대답해 줬어!",
+  "en": "Yay! The sound answered back happily!"
+ },
+ "adventure.celebrate.1.label": {
+  "ko": "만세 점프",
+  "en": "hooray jump"
+ },
+ "adventure.celebrate.1.qFrag": {
+  "ko": "폴짝폴짝 만세 점프를 할까",
+  "en": "do a hooray jump"
+ },
+ "adventure.celebrate.1.display": {
+  "ko": "🙌 만세 점프를 하자!",
+  "en": "Let's do a hooray jump!"
+ },
+ "adventure.celebrate.1.value": {
+  "ko": "폴짝폴짝 만세 점프하기",
+  "en": "did a hooray jump"
+ },
+ "adventure.celebrate.1.result": {
+  "ko": "만세! 폴짝 뛰니까 기분이 하늘까지 올라갈 것 같아!",
+  "en": "Hooray! Jumping made us feel like we could touch the sky!"
+ },
+ "adventure.celebrate.2.label": {
+  "ko": "엉덩이 춤",
+  "en": "wiggle dance"
+ },
+ "adventure.celebrate.2.qFrag": {
+  "ko": "엉덩이 춤을 출까",
+  "en": "do a wiggle dance"
+ },
+ "adventure.celebrate.2.display": {
+  "ko": "🍑 엉덩이 춤을 추자!",
+  "en": "Let's do a bottom dance!"
+ },
+ "adventure.celebrate.2.value": {
+  "ko": "엉덩이 춤을 추기",
+  "en": "did a bottom dance"
+ },
+ "adventure.celebrate.2.result": {
+  "ko": "씰룩씰룩 엉덩이 춤을 추자! 웃음이 빵 터져 나왔어!",
+  "en": "Wiggle wiggle, we did a bottom dance! We started to laugh!"
+ },
+ "adventure.celebrate.3.label": {
+  "ko": "하이파이브",
+  "en": "high five"
+ },
+ "adventure.celebrate.3.qFrag": {
+  "ko": "짝 하이파이브를 할까",
+  "en": "give a high five"
+ },
+ "adventure.celebrate.3.display": {
+  "ko": "🖐️ 하이파이브를 하자!",
+  "en": "Let's do a high five!"
+ },
+ "adventure.celebrate.3.value": {
+  "ko": "짝 소리 나게 하이파이브하기",
+  "en": "gave a loud high five"
+ },
+ "adventure.celebrate.3.result": {
+  "ko": "짝! 소리가 시원하게 울려 퍼졌어!",
+  "en": "Clap! The sound was loud!"
+ },
+ "adventure.rest.0.label": {
+  "ko": "나무 그늘",
+  "en": "the shade of the tree"
+ },
+ "adventure.rest.0.qFrag": {
+  "ko": "나무 그늘에 앉아 쉴까",
+  "en": "sit and rest in the shade of the tree"
+ },
+ "adventure.rest.0.display": {
+  "ko": "🌳 나무 그늘에 앉아 쉬자!",
+  "en": "Let's sit and rest in the shade of the tree!"
+ },
+ "adventure.rest.0.value": {
+  "ko": "나무 그늘에 앉아 쉬기",
+  "en": "sat and rested in the shade of the tree"
+ },
+ "adventure.rest.0.result": {
+  "ko": "나무 그늘에 앉으니까 바람이 솔솔, 시원해…",
+  "en": "We sat under the tree, and the wind was cool..."
+ },
+ "adventure.rest.1.label": {
+  "ko": "풀밭에 눕기",
+  "en": "lying on the grass"
+ },
+ "adventure.rest.1.qFrag": {
+  "ko": "풀밭에 벌러덩 누울까",
+  "en": "lie down on the grass"
+ },
+ "adventure.rest.1.display": {
+  "ko": "🍃 풀밭에 벌러덩 눕자!",
+  "en": "Let's lie down on the grass!"
+ },
+ "adventure.rest.1.value": {
+  "ko": "풀밭에 벌러덩 누워 쉬기",
+  "en": "lay down on the grass and rest"
+ },
+ "adventure.rest.1.result": {
+  "ko": "풀밭에 벌러덩! 구름이 뭉게뭉게 흘러가…",
+  "en": "We lay on the grass! The clouds floated by..."
+ },
+ "adventure.rest.2.label": {
+  "ko": "곁에 앉기",
+  "en": "sitting close together"
+ },
+ "adventure.rest.2.qFrag": {
+  "ko": "곁에 꼭 붙어 앉을까",
+  "en": "sit close together"
+ },
+ "adventure.rest.2.display": {
+  "ko": "🤗 곁에 꼭 붙어 앉자!",
+  "en": "Let's sit close together!"
+ },
+ "adventure.rest.2.value": {
+  "ko": "곁에 꼭 붙어 앉아 쉬기",
+  "en": "sat close together and rested"
+ },
+ "adventure.rest.2.result": {
+  "ko": "곁에 꼭 붙어 앉으니까 마음이 몽글몽글 따뜻해…",
+  "en": "We sat close together, and it felt warm..."
+ },
+ "adventure.rest.3.label": {
+  "ko": "손잡고 걷기",
+  "en": "holding hands and walking"
+ },
+ "adventure.rest.3.qFrag": {
+  "ko": "손잡고 천천히 걸을까",
+  "en": "hold hands and walk slowly"
+ },
+ "adventure.rest.3.display": {
+  "ko": "🌼 손잡고 천천히 걷자!",
+  "en": "🌼 Let's walk slowly, holding hands!"
+ },
+ "adventure.rest.3.value": {
+  "ko": "손잡고 천천히 걷기",
+  "en": "walked slowly, holding hands"
+ },
+ "adventure.rest.3.result": {
+  "ko": "손잡고 천천히 걸으니까 숲이 온통 포근해…",
+  "en": "Walking slowly, holding hands, the forest feels so warm..."
+ },
+ "adventure.farewell.0.label": {
+  "ko": "약속",
+  "en": "a promise"
+ },
+ "adventure.farewell.0.display": {
+  "ko": "🌈 또 탐험하자고 약속하자!",
+  "en": "🌈 Let's promise to go on an adventure again!"
+ },
+ "adventure.farewell.0.value": {
+  "ko": "또 탐험하자고 약속하기",
+  "en": "promised to go on an adventure again"
+ },
+ "adventure.farewell.1.label": {
+  "ko": "포옹",
+  "en": "a hug"
+ },
+ "adventure.farewell.1.display": {
+  "ko": "🤗 꼬옥 안아 주자!",
+  "en": "🤗 Let's give a big hug!"
+ },
+ "adventure.farewell.1.value": {
+  "ko": "꼬옥 안아 주기",
+  "en": "gave a big hug"
+ },
+ "adventure.frames.celebrateLead": {
+  "ko": "우아! 우리가 해냈어! 네 덕분이야! 어떻게 기뻐할까?",
+  "en": "Wow! We did it! Thanks to you! How should we play?"
+ },
+ "adventure.frames.restLead": {
+  "ko": "아직도 가슴이 콩닥콩닥해! 우리 잠깐 숨 고르자…",
+  "en": "My heart is still beating fast! Let's catch our breath for a moment..."
+ },
+ "adventure.frames.restTail": {
+  "ko": "어떻게 쉬어 갈까?",
+  "en": "How should we take a break?"
+ },
+ "adventure.frames.farewellQuestion": {
+  "ko": "아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
+  "en": "Oh no! Before we part, what should we do one last time?"
+ },
+ "adventure.frames.helperTail": {
+  "ko": "둘 다 우리랑 같이 가고 싶대!",
+  "en": "Both want to come with us!"
+ },
+ "adventure.farewellSignal": {
+  "ko": "어느새 해님이 산 너머로 쏙 숨으려고 해. 하늘이 주황빛으로 물들었어… 집에 갈 시간인가 봐.",
+  "en": "The sun is starting to hide behind the mountains. The sky is turning orange... I guess it's time to go home."
+ },
+ "adventure.farewellSignalChat": {
+  "ko": "어느새 하늘이 주황빛으로 물들었어. 모험은 끝났지만, 다음에도 또 신나는 일이 기다리고 있을 거야.",
+  "en": "The sky has turned orange. The adventure is over, but fun things wait next time."
+ },
+ "adventure.transitions.S3": {
+  "ko": "그렇게 신나는 탐험이 이어지고 있었어. 바로 그때!",
+  "en": "The exciting adventure was happening. Just then!"
+ },
+ "adventure.transitions.S4": {
+  "ko": "이제 거의 다 왔어! 마지막 고개를 넘는데, 어라?",
+  "en": "We're almost there! As we cross the last hill, oh?"
+ },
+ "adventure.transitions.S5": {
+  "ko": "탐험을 마친 우리는 처음 만난 곳으로 돌아왔어.",
+  "en": "After the adventure, we returned to where we met at first."
+ },
+ "adventure.climaxByGoal.0": {
+  "ko": "우리가 나무 구멍에 손을 쏙 넣으니까 반짝! 보물 상자를 찾았다!",
+  "en": "We reached into the tree hole and, wow! We found a treasure chest!"
+ },
+ "adventure.climaxByGoal.1": {
+  "ko": "우리가 집을 찾아 주니까 아기 토끼가 폴짝! 가족 품에 안겼어!",
+  "en": "We helped the baby bunny find its way home, and hop! It was in its family's arms!"
+ },
+ "adventure.climaxByGoal.2": {
+  "ko": "우리가 마지막 언덕을 넘으니까 촤아! 무지개 폭포가 눈앞에 펼쳐졌어!",
+  "en": "We crossed the last hill and whoosh! A rainbow waterfall appeared before us!"
+ },
+ "adventure.climaxByGoal.3": {
+  "ko": "우리가 마지막 조각을 딱 맞추니까 지도가 반짝! 완성됐어!",
+  "en": "We fit the last piece, and the map shone! It was complete!"
+ },
+ "adventure.farewellByGoal.0": {
+  "ko": "오늘 정말 고마워. 네 덕분에 보물을 찾았어.",
+  "en": "Thank you so much today. Thanks to you, we found the treasure."
+ },
+ "adventure.farewellByGoal.1": {
+  "ko": "오늘 정말 고마워. 네 덕분에 아기 토끼가 집에 갔어.",
+  "en": "Thank you so much today. Thanks to you, the baby bunny went home."
+ },
+ "adventure.farewellByGoal.2": {
+  "ko": "오늘 정말 고마워. 네 덕분에 무지개 폭포를 찾았어.",
+  "en": "Thank you so much today. Thanks to you, we found the rainbow waterfall."
+ },
+ "adventure.farewellByGoal.3": {
+  "ko": "오늘 정말 고마워. 네 덕분에 지도가 완성됐어.",
+  "en": "Thank you so much today. Thanks to you, the map was completed."
  }
 }
