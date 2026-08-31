@@ -8,9 +8,9 @@
   "Just then, a tiny flower by both feet caught {주인공}’s eye.\n{주인공} %APPROACH_ACT%.\nThe little flower kept its petals shut tight.\n“Huh? Why aren’t you blooming?”\n{주인공} bent down and brought the nose close.\n“Maybe it’s sleeping.”",
   "{주인공} softly shook the little flower.\n“One, two, three! Wake up, little flower!”\nThe petals didn’t move at all.\n“Just a little more!”\nEven with another shake, the petals stayed shut tight.",
   "{주인공} sat on the grass and made a fist.\n“I will make it bloom!”\nThen %HELPER% came over.\n“That flower needs the wish flower to bloom.”\n“The wish flower is deeper in the garden.”\nThe two of them jumped up.",
-  "The two of them went down the narrow flower path.\nThen the path turned all white.\nDandelion seeds whooshed everywhere.\n“I can’t see ahead!”\n{주인공} %OBSTACLE_ACT%.\nFinally, the flower path showed up again.",
+  "The two of them went into the narrow flower path.\nThen the path turned all white.\nDandelion seeds whooshed away.\n“I can’t see ahead!”\n{주인공} %OBSTACLE_ACT%.\nFinally, the flower path showed up again.",
   "{주인공} and %HELPER% reached the middle of the flower garden.\nIn the center was a big wish flower.\n{주인공} %MID_ACT%.\n“One, two, three! Wish flower, wake up!”\nBut the petals stayed tightly shut.",
-  "The big flower was very quiet.\n“Why won’t it open?”\nThe sun was going down.\n{주인공}'s heart went thump-thump.\n%HELPER% whispered,\n“Every flower likes something different.”",
+  "The big flower was very quiet.\n“Why won’t it open?”\nThe sun was going down.\n{주인공}'s heart went thump, thump!\n%HELPER% whispered,\n“Every flower likes something different.”",
   "{주인공} and %HELPER% got really close to the wish flower.\n%SOL1_ACT%\nA rosy light peeked through the petals.\n“Just a little more!”\n{주인공} held the breath.",
   "{주인공} put the hands together.\n“One, two, three! Wish flower, wake up!”\nSwoosh! The petals opened wide.\nA sweet smell filled the air.\n“It’s blooming!”\nThe flower garden lit up.",
   "“We woke it up!”\n{주인공} %CELEBRATE_ACT%.\nThe wish flower swayed softly.\nThe little flower by {주인공}'s feet opened wide too.\n“Thank you, wish flower.”\n“Let’s smell the flowers together tomorrow!”"

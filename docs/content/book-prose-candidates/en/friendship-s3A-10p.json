@@ -7,7 +7,7 @@
   "The spring breeze blew softly on Picnic Hill.\n{주인공} hopped onto the grass.\n“Wow, I can see everything from here!”\n{주인공} held the balloon string and let go.\nThe balloon floated up into the sky.\n“Wow, it’s going so high!”\n{주인공} %PLAY_ACT%.",
   "Just then, one side of the picnic blanket wiggled.\n“Huh? What’s that?”\n{주인공} %APPROACH_ACT%.\nA little bird was huddled on the blanket.\n“Birdie, why are you here?”",
   "One of the bird’s wings was drooping.\n{주인공} got down low.\n“Are you okay? Does it hurt a lot?”\nThe bird just blinked and didn’t move.\n“I think your wing is hurt….”",
-  "{주인공} squeezed a fist tight.\n“I’ll help you for sure!”\nJust then, %HELPER% came by.\n“Let’s let the bird rest here so it won’t get scared.”\n“Yeah! We’ll stay right here too.”",
+  "{주인공} squeezed both fists tight.\n“I’ll help you for sure!”\nJust then, %HELPER% came by.\n“Let’s let the bird rest here so it won’t get scared.”\n“Yeah! We’ll stay right here too.”",
   "{주인공} made a cozy spot for the bird.\n“Feeling a bit better now?”\nThe bird curled up and rested quietly.\nWhoosh! The mat flapped, and things floated up!\n“What if the bird gets scared?”\n{주인공} %OBSTACLE_ACT%.",
   "The wind calmed down.\n{주인공} %MID_ACT%.\n“Are you okay? The wind stopped now.”\nThe bird lifted its head a little.\nSnap! A branch broke with a loud crack.",
   "The bird got scared and rolled over!\nIt tumbled down the hill to get away!\n“No, it’s dangerous with your hurt wing!”\n{주인공}'s heart went thump, thump, thump.\n“Let’s hurry and follow!”",

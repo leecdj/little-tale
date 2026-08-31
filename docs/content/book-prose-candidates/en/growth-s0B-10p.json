@@ -7,7 +7,7 @@
   "Morning light peeked into the library.\n{주인공} went between the bookshelves.\n“Shh, the books are sleeping!”\n{주인공} %PLAY_ACT%.\n“Today, I’m the library teacher!”",
   "Just then, a white notebook caught {주인공}'s eye.\n{주인공} %APPROACH_ACT%.\nFrom the first page to the last, it was all blank.\n{주인공} softly touched the paper with a fingertip.\n“Should I write my story here?”\nThe notebook quietly waited.",
   "{주인공} held the pencil tight.\n“One, two, three! Story, pop!”\nBut {주인공}'s hand stopped and wouldn’t move.\nThe notebook was still all blank.\n“What if I can’t make a story?”",
-  "{주인공} made a fist.\n“I’ll make my story anyway.”\nThen %HELPER% stood by.\n“It’s okay, let’s start with just one line.”\n{주인공} nodded.",
+  "{주인공} squeezed both fists tight.\n“I’ll make my story anyway.”\nThen %HELPER% stood by.\n“It’s okay, let’s start with just one line.”\n{주인공} nodded.",
   "The two of them carried the notebook to the window.\nBut a book cart was in the way.\nThe wheels creaked, low and slow.\n“Quiet, quiet, no noise!”\n{주인공} %OBSTACLE_ACT%.\n%HELPER% tiptoed across behind.",
   "By the window, {주인공} and %HELPER% sat side by side.\n{주인공} %MID_ACT%.\nIdeas started to gather, one by one.\nA line of sunshine, a line about the cart, a line of laughing.\n“One, two, three! Story, pop!”\nWords came out from the pencil tip, one by one.\nBut then the pencil stopped at the fourth line.",
   "{주인공}'s mind went all blank.\nEven blanker than the notebook.\n“What should I write next?”\nThe pencil wouldn’t move.\n“What if I can’t write again?”\n%HELPER% said softly,\n“Let’s find it together.”",

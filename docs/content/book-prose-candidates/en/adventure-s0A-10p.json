@@ -5,7 +5,7 @@
  "label": "adventure s0A",
  "pages": [
   "Soft leaves covered the path.\n{주인공} walked right in.\nCrunch! Crunch! with every step!\n{주인공} picked up a big bunch of leaves and threw them high.\n“It’s snowing, leaf snow!”\n{주인공} %PLAY_ACT%.\n“I’m the treasure hunting boss!”",
-  "Something touched {주인공}'s foot while playing.\n“Oh? What’s this?”\n{주인공} %APPROACH_ACT%.\nA little rock appeared.\n“There’s a tree picture on it!”",
+  "Something touched {주인공}'s foot while playing.\n“Huh? What’s this?”\n{주인공} %APPROACH_ACT%.\nA little rock appeared.\n“There’s a tree picture on it!”",
   "{주인공} held the pebble up high.\nThe picture looked just like the big tree ahead.\n“It’s a treasure map!”\n{주인공} put the pebble in the tree’s low hole and shouted,\n“One, two, three! Open, treasure!”\nBut only a shell came out.",
   "{주인공} brushed off empty hands.\n“I’ll find more trees like this!”\nJust then, %HELPER% came down the path.\n“I want to look too.”\n{주인공}'s heart went thump, thump!",
   "The two of them climbed the hill.\nCrunch, crunch, the leaves sang.\nThe ground under the leaves was soft, and {주인공}'s foot sank in.\n“Whoa, it swallowed my foot!”\n“Let’s move to the edge.”\n{주인공} %OBSTACLE_ACT%.\nThe two of them moved to the edge.",

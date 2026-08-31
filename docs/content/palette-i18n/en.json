@@ -192,16 +192,16 @@
   "bookFrag": "Grandma sprinkled sweet flower petals, and the ants followed the smell!"
  },
  "family.cs9.s0": {
-  "bookFrag": "{주인공} gave a friendly little nod, and Baduk wagged its tail!"
+  "bookFrag": "{주인공} gave a friendly little nod, and the dog next door wagged its tail!"
  },
  "family.cs9.s1": {
-  "bookFrag": "Grandma held out a cookie, and Baduk ate it up and went quiet!"
+  "bookFrag": "Grandma held out a cookie, and the dog next door ate it up and went quiet!"
  },
  "family.cs9.s2": {
-  "bookFrag": "{주인공} rolled a soft ball, and Baduk ran after it, happy as can be!"
+  "bookFrag": "{주인공} rolled a soft ball, and the dog next door ran after it, happy as can be!"
  },
  "family.cs9.s3": {
-  "bookFrag": "Grandma poured some cool milk, and Baduk lapped it up and calmed down!"
+  "bookFrag": "Grandma poured some cool milk, and the dog next door lapped it up and calmed down!"
  },
  "family.cs10.s0": {
   "bookFrag": "Grandma waved the flashlight beam across the sky, and the clouds slowly moved out of the way!"
@@ -228,7 +228,7 @@
   "bookFrag": "{주인공} took a sip of warm milk, and their eyes went wide awake!"
  },
  "family.celebrate.0": {
-  "bookFrag": "danced a wiggly bottom dance"
+  "bookFrag": "did a happy wiggle dance"
  },
  "family.celebrate.1": {
   "bookFrag": "raised both arms and jumped up and down in a hooray jump"
@@ -327,7 +327,7 @@
   "bookFrag": "crept up quietly"
  },
  "adventure.explore.0.b": {
-  "bookFrag": "approached cautiously saying 'Hello?'"
+  "bookFrag": "said “Hello?” and carefully stepped closer"
  },
  "adventure.ep0.obstacle.a": {
   "bookFrag": "leaped out like a frog"
@@ -402,7 +402,7 @@
   "bookFrag": "held breath and approached cautiously"
  },
  "adventure.ep3.obstacle.a": {
-  "bookFrag": "shouted loudly, 'I love you!'"
+  "bookFrag": "shouted “I love you!” out loud"
  },
  "adventure.ep3.obstacle.b": {
   "bookFrag": "sang a lalala song"
@@ -537,13 +537,13 @@
   "bookFrag": "The puppy brought a long stick, and {주인공} reached out and fished up the sparkly stone!"
  },
  "adventure.celebrate.0": {
-  "bookFrag": "\"Yahoo~!\" they shouted loudly, echoing all around"
+  "bookFrag": "shouted “Yahoo~!” so loudly it rang all around"
  },
  "adventure.celebrate.1": {
   "bookFrag": "raised both arms high and jumped for joy"
  },
  "adventure.celebrate.2": {
-  "bookFrag": "wiggled their bottom in a happy dance"
+  "bookFrag": "did a happy wiggle dance"
  },
  "adventure.celebrate.3": {
   "bookFrag": "gave a big, loud high five"
@@ -843,13 +843,13 @@
   "bookFrag": "The puppy parted the grass, and the name tag was caught in the grass"
  },
  "friendship.celebrate.0": {
-  "bookFrag": "high-fived all together, clap!"
+  "bookFrag": "high-fived all together with a loud clap"
  },
  "friendship.celebrate.1": {
   "bookFrag": "raised both arms and jumped up and down"
  },
  "friendship.celebrate.2": {
-  "bookFrag": "wiggled their bottom in a happy dance"
+  "bookFrag": "did a happy wiggle dance"
  },
  "friendship.celebrate.3": {
   "bookFrag": "held hands and spun around and around"
@@ -927,7 +927,7 @@
   "bookFrag": "THE SECRET OF THE OWNERLESS PICNIC MAT"
  },
  "growth.play.0": {
-  "bookFrag": "rolled up {주인공}'s sleeves and started bravely"
+  "bookFrag": "rolled up both sleeves and started bravely"
  },
  "growth.play.1": {
   "bookFrag": "took a deep breath and started carefully"
@@ -948,7 +948,7 @@
   "bookFrag": "crawled flat under the cart"
  },
  "growth.ep0.obstacle.b": {
-  "bookFrag": "held {주인공}'s breath and hopped past the cart"
+  "bookFrag": "held still, hardly breathing, and hopped past the cart"
  },
  "growth.ep0.mid0.a": {
   "bookFrag": "looked at the picture and quietly guessed the meaning"
@@ -975,7 +975,7 @@
   "bookFrag": "spun around and slipped through the curtains"
  },
  "growth.ep1.mid0.a": {
-  "bookFrag": "took a deep breath and cleared {주인공}'s throat"
+  "bookFrag": "took a deep breath and gave a small ahem"
  },
  "growth.ep1.mid0.b": {
   "bookFrag": "sang each line clearly and precisely"
@@ -1008,7 +1008,7 @@
   "bookFrag": "looked out the window and chose what to draw"
  },
  "growth.ep2.mid1.b": {
-  "bookFrag": "quietly recalled {주인공}'s favorite thing"
+  "bookFrag": "quietly thought of a favorite thing"
  },
  "growth.explore.3.a": {
   "bookFrag": "approached the bicycle and gently touched it"
@@ -1023,7 +1023,7 @@
   "bookFrag": "hopped lightly over each pebble"
  },
  "growth.ep3.mid0.a": {
-  "bookFrag": "lifted {주인공}'s head and looked straight ahead"
+  "bookFrag": "got on the seat, sat up tall, and looked straight ahead"
  },
  "growth.ep3.mid0.b": {
   "bookFrag": "pressed down hard on the pedals with both feet"
@@ -1050,19 +1050,19 @@
   "bookFrag": "{주인공} took turns reading a page with a friend. The pages rustled as they turned once more."
  },
  "growth.cs16.s1": {
-  "bookFrag": "The teacher mouthed each line together with {주인공}. {주인공}'s sleepy eyes suddenly opened wide."
+  "bookFrag": "The teacher mouthed each line together with {주인공}, and those sleepy eyes opened wide."
  },
  "growth.cs16.s2": {
   "bookFrag": "{주인공} read each line, pointing at the letters with a friend. The blurred letters became clear again."
  },
  "growth.cs16.s3": {
-  "bookFrag": "{주인공} stretched out with the teacher. {주인공}'s body felt refreshed and eyes became bright and alert."
+  "bookFrag": "{주인공} stretched out with the teacher and felt fresh all over, eyes wide awake."
  },
  "growth.cs17.s0": {
   "bookFrag": "{주인공} continued the conversation, taking turns saying a word with a friend. The stuck story began to flow smoothly again."
  },
  "growth.cs17.s1": {
-  "bookFrag": "The teacher asked, “What comes next?” {주인공}'s mind, once blank, suddenly sparked with ideas."
+  "bookFrag": "The teacher asked, “What comes next?” Suddenly the blank mind sparked with ideas."
  },
  "growth.cs17.s2": {
   "bookFrag": "{주인공} drew what came to mind with a friend. The stuck story began to roll again."
@@ -1086,7 +1086,7 @@
   "bookFrag": "The teacher tapped the beat with gestures beside {주인공}. The tangled steps matched perfectly again."
  },
  "growth.cs19.s1": {
-  "bookFrag": "The buddy held {주인공}'s hands tightly. {주인공}'s swaying body regained balance."
+  "bookFrag": "The buddy held both hands tightly, and the wobbly body found its balance again."
  },
  "growth.cs19.s2": {
   "bookFrag": "{주인공} counted the beat with the teacher, “One, two, three!” The tangled steps matched the beat perfectly."
@@ -1095,7 +1095,7 @@
   "bookFrag": "{주인공} matched movements with the buddy as if looking in a mirror. The tangled dance unraveled smoothly."
  },
  "growth.cs20.s0": {
-  "bookFrag": "{주인공} pressed {주인공}'s arms and legs firmly with the buddy on both sides. The limbs stuck tightly to the body."
+  "bookFrag": "{주인공} and the buddy pressed the arms and legs firmly from both sides. The limbs stuck tightly to the body."
  },
  "growth.cs20.s1": {
   "bookFrag": "The brother said, “This is how you insert it!” and slipped in a thin rod. The limbs stayed firmly attached without shaking."
@@ -1143,7 +1143,7 @@
   "bookFrag": "The friend rode alongside, right next to {주인공}!\nTogether they rolled straight ahead!"
  },
  "growth.celebrate.0": {
-  "bookFrag": "shouted excitedly once more, “I did it, I did it!”"
+  "bookFrag": "happily shouted “I did it, I did it!” one more time"
  },
  "growth.celebrate.1": {
   "bookFrag": "raised both arms high and did a joyful jump"
@@ -1242,7 +1242,7 @@
   "bookFrag": "tiptoed closer"
  },
  "magic.explore.0.b": {
-  "bookFrag": "approached cautiously, saying 'Hello?'"
+  "bookFrag": "said “Hello?” and carefully stepped closer"
  },
  "magic.ep0.obstacle.a": {
   "bookFrag": "hopped across using the mushrooms as stepping stones"
@@ -1266,7 +1266,7 @@
   "bookFrag": "approached quietly and sat by the windowsill"
  },
  "magic.explore.1.b": {
-  "bookFrag": "asked gently, 'Why are you crying?'"
+  "bookFrag": "asked “Why are you crying?” in a gentle voice"
  },
  "magic.ep1.obstacle.a": {
   "bookFrag": "slid down the slide stairs with a whoosh"
@@ -1293,7 +1293,7 @@
   "bookFrag": "came close to the big door and examined it quietly"
  },
  "magic.ep2.obstacle.a": {
-  "bookFrag": "popped the rainbow bubbles with a 'pop pop'"
+  "bookFrag": "popped the rainbow bubbles with a 'pop pop' sound"
  },
  "magic.ep2.obstacle.b": {
   "bookFrag": "blew a big bubble with a 'whoo' and floated forward"
@@ -1326,7 +1326,7 @@
   "bookFrag": "knocked on the door"
  },
  "magic.ep3.mid0.b": {
-  "bookFrag": "called out loudly, 'Is anyone there?'"
+  "bookFrag": "called out “Is anyone there?” in a big voice"
  },
  "magic.ep3.mid1.a": {
   "bookFrag": "climbed up the candy wall"
@@ -1452,7 +1452,7 @@
   "bookFrag": "The unicorn made candy steps on the slippery wall. The two climbed up step by step"
  },
  "magic.celebrate.0": {
-  "bookFrag": "wiggled and danced a happy bottom dance"
+  "bookFrag": "wiggled and did a happy dance"
  },
  "magic.celebrate.1": {
   "bookFrag": "raised both arms high and jumped for joy"
@@ -1461,7 +1461,7 @@
   "bookFrag": "spun around together, laughing"
  },
  "magic.celebrate.3": {
-  "bookFrag": "gave a big high-five, clap!"
+  "bookFrag": "gave a high five with a loud clap"
  },
  "magic.ep0.title.0.0": {
   "bookFrag": "Can We Relight the Baby Star?"
@@ -1536,7 +1536,7 @@
   "bookFrag": "The Secret of the Darkened Baby Star"
  },
  "nature.play.0": {
-  "bookFrag": "perked up {주인공}'s ears and played while listening to the sound of the wind"
+  "bookFrag": "perked up both ears and played, listening to the sound of the wind"
  },
  "nature.play.1": {
   "bookFrag": "sniffed the scent of grass and played excitedly"
@@ -1545,7 +1545,7 @@
   "bookFrag": "tiptoed quietly and played excitedly"
  },
  "nature.play.3": {
-  "bookFrag": "stretched {주인공}'s body and played excitedly"
+  "bookFrag": "stretched up tall and played excitedly"
  },
  "nature.explore.0.a": {
   "bookFrag": "stepped towards the clover meadow"
@@ -1554,7 +1554,7 @@
   "bookFrag": "looked up at the tree where the sound came from"
  },
  "nature.ep0.obstacle.a": {
-  "bookFrag": "took off {주인공}'s shoes and walked through the squishy mud"
+  "bookFrag": "took off both shoes and walked through the squishy mud"
  },
  "nature.ep0.obstacle.b": {
   "bookFrag": "stepped on broad leaves like stepping stones and passed through"
@@ -1590,7 +1590,7 @@
   "bookFrag": "sang a gentle song to the flower"
  },
  "nature.ep1.mid1.a": {
-  "bookFrag": "held {주인공}'s breath and waited quietly"
+  "bookFrag": "held still, hardly breathing, and waited quietly"
  },
  "nature.ep1.mid1.b": {
   "bookFrag": "searched for a dark spot under the shade of a tree"
@@ -1599,7 +1599,7 @@
   "bookFrag": "gently peered into the hole in the tree"
  },
  "nature.explore.2.b": {
-  "bookFrag": "carefully looked at the pile of fallen leaves at {주인공}'s feet"
+  "bookFrag": "carefully looked down at the pile of fallen leaves"
  },
  "nature.ep2.obstacle.a": {
   "bookFrag": "swept up the fallen leaves and piled them into a big leaf mountain"
@@ -1617,7 +1617,7 @@
   "bookFrag": "shone a flashlight gently into the hole in the tree"
  },
  "nature.ep2.mid1.b": {
-  "bookFrag": "perked up {주인공}'s ears and listened to the sounds inside the tree hole"
+  "bookFrag": "perked up both ears and listened to the sounds inside the tree hole"
  },
  "nature.explore.3.a": {
   "bookFrag": "gently looked into the pile of fallen leaves"
@@ -1632,7 +1632,7 @@
   "bookFrag": "leaped into the soft pile of leaves"
  },
  "nature.ep3.mid0.a": {
-  "bookFrag": "perked up {주인공}'s ears with a buddy and listened carefully"
+  "bookFrag": "perked up both ears with a buddy and listened carefully"
  },
  "nature.ep3.mid0.b": {
   "bookFrag": "gently sifted through the leaves with care"
@@ -1773,7 +1773,7 @@
   "bookFrag": "spun around and around, so happy"
  },
  "nature.celebrate.3": {
-  "bookFrag": "gave a big high-five, clap!"
+  "bookFrag": "shouted “Yahoo~!” loud enough to reach the sky"
  },
  "nature.ep0.title.0.0": {
   "bookFrag": "Where Could the Four-Leaf Clover Be?"
