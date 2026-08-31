@@ -5,6 +5,7 @@
 // 📢 문구 수정 시: 읽어주기 오디오는 텍스트 해시 캐시(generate-tts q2 글로벌)라 자동 재합성 — 별도 작업 불필요.
 import { josa } from "../koreanJosa.ts";
 import { framesFor, KO_FRAMES as KO, type ChatFrames } from "./companionChatFrames.ts";
+import { localize, localizeText, type ChatLookup } from "./companionChatLocalize.ts";
 import type { AuthoredOption, AuthoredSolution, ExploreNoun, SeedApproach, FarewellOption } from "./companionPalette.ts";
 import {
   paletteV2For,
@@ -26,6 +27,8 @@ import {
   inviteFor,
   farewellSignalFor,
   episodeFor,
+  episodeIndexFor,
+  backgroundIndexFor,
   epGoalIdx,
   epHelperIdx,
   solutionsForHelper,
@@ -73,14 +76,27 @@ export type AuthoredTurnInput = {
    *    같은 브랜치에서 이어 붙으므로 main에 죽은 필드로 도착하지 않는다.
    */
   language?: string;
+  /**
+   * [테스트 seam] 번역 조회를 갈아 끼운다. **운영은 절대 넘기지 않는다** — 기본값이 생성 테이블이다.
+   * 왜 필요한가: 빈 테이블로는 «안 배선됨»과 «안 번역됨»을 구분할 수 없다.
+   * 모든 키에 라틴 문자를 돌려주는 가짜 표를 넣고 렌더하면, 한글이 남는 자리가
+   * 곧 **배선이 빠진 자리**다(`chatI18nWiring.test.ts`).
+   */
+  i18nLookup?: ChatLookup;
 };
 export type AuthoredTurn = { say: string[]; questionBubble: string; choices: [RenderedChoice, RenderedChoice] };
 
 /** 직전 선택의 저작 결과문 — optionId 조회 실패(레거시)면 -기→-니까 결정론 변환. */
-function resultBubble(state: AuthoredTurnInput["state"], F: ChatFrames): string {
+function resultBubble(
+  state: AuthoredTurnInput["state"],
+  F: ChatFrames,
+  loc: <T>(o: T) => T,
+): string {
   if (state.lastOptionId) {
-    const opt = optionById(state.lastOptionId) as { value: string; result?: string } | undefined;
-    // [영어 챗 P1] 저작 result가 있으면 그것이 곧 그 언어의 문장이다(P2 테이블이 채운다).
+    const raw = optionById(state.lastOptionId) as { value: string; result?: string } | undefined;
+    // [영어 챗 P2] 카드 id로 그 언어의 result/value를 먼저 찾는다.
+    const opt = raw ? loc(raw) : undefined;
+    // [영어 챗 P1] 저작 result가 있으면 그것이 곧 그 언어의 문장이다.
     //   없을 때만 프레임이 인과문을 짓는다 — 여기가 언어별로 갈리는 자리.
     if (opt) return opt.result ?? F.resultCausal(opt.value);
   }
@@ -91,19 +107,30 @@ function resultBubble(state: AuthoredTurnInput["state"], F: ChatFrames): string 
 
 /** [폴백 · 테스트 가능] Q9 여운 질문 — ep.closing 미저작 시드의 안전망.
  *  restLead는 "…" 비의문 종결이라 꼬리로 의문 종결(/\?$/ 불변식)을 보장한다. */
-export function framesRestQuestion(theme: string, F: ChatFrames = KO): string {
-  const frames = paletteV2For(theme).frames;
+export function framesRestQuestion(
+  theme: string,
+  F: ChatFrames = KO,
+  frames = paletteV2For(theme).frames,
+): string {
   const lead = frames?.restLead ?? F.restLead();
   return `${lead} ${frames?.restTail ?? F.restTail()}`;
 }
 
 /** [폴백 · 테스트 가능] Q10 작별 질문 — ep.closing 미저작 시드의 안전망. */
-export function framesFarewellQuestion(theme: string, F: ChatFrames = KO): string {
-  return paletteV2For(theme).frames?.farewellQuestion ?? F.farewellQuestion();
+export function framesFarewellQuestion(
+  theme: string,
+  F: ChatFrames = KO,
+  frames = paletteV2For(theme).frames,
+): string {
+  return frames?.farewellQuestion ?? F.farewellQuestion();
 }
 
-const toChoice = (o: AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach | FarewellOption): RenderedChoice =>
-  ({ display: o.display, value: o.value, id: o.id });
+type AnyOption = AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach | FarewellOption;
+/** 카드 → 렌더 결과. **id는 원본 그대로** — 저장된 답·책 조립이 이 id로 대조한다(번역해선 안 된다). */
+const toChoiceWith = (o: AnyOption, loc: <T>(x: T) => T): RenderedChoice => {
+  const l = loc(o);
+  return { display: l.display, value: l.value, id: o.id };
+};
 
 export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   const { q, theme, seed, childName, heroName, state } = input;
@@ -111,9 +138,30 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   const F = framesFor(input.language);
   /** 질문 조각 — 저작 qFrag가 있으면 그대로, 없으면 **그 언어의** 폴백.
    *  한국어는 `-기 → -ㄹ까` 어미 변환, 영어는 value 그대로(동사원형구 계약). */
-  const qf = (o: AuthoredOption) => F.qFragFallback(o);
+  /**
+   * [영어 챗 P2] 팔레트 조각을 그 언어 문구로 바꾼다. 한국어면 **원래 객체 그대로**라
+   * 한국어 경로는 이 줄이 없는 것과 완전히 같다(720턴 지문이 증인).
+   * `path`는 키 앞머리 — id를 가진 카드는 path와 무관하게 자기 id로 조회된다.
+   */
+  const L = <T,>(node: T, path: string): T => localize(node, path, input.language, input.i18nLookup);
+  /** 카드 하나 — id 키로 조회되므로 path가 필요 없다. */
+  const LO = <T,>(o: T): T => L(o, "");
+  /** 문자열 하나 — 팔레트 헬퍼가 통째로 돌려주는 자리(인사·초대·작별 신호). */
+  const LS = (s: string | undefined, key: string) => localizeText(s, key, input.language, input.i18nLookup);
+  /** 위기 세트 — 팔레트 배열에서 제 인덱스를 찾아 키를 만든다(인덱스 계산을 두 번 하지 않는다). */
+  const LCS = <T,>(set: T): T => {
+    const i = paletteV2For(theme).challengeSets.indexOf(set as never);
+    return i >= 0 ? L(set, `${theme}.challengeSets.${i}`) : set;
+  };
+  /** 이 턴의 카드 변환 — 지역화를 물린 `toChoiceWith`. */
+  const toChoice = (o: AnyOption): RenderedChoice => toChoiceWith(o, LO);
+  const qf = (o: AuthoredOption) => F.qFragFallback(LO(o));
   const gi = state.goalId ? goalIndexFromId(state.goalId) ?? 0 : 0;
-  const ep = episodeFor(theme, seed);            // [스토리 우선] 시드 = 한 편의 이야기
+  const epIdx = episodeIndexFor(theme, seed);
+  const bgIdx = backgroundIndexFor(theme, seed);   // 인사는 배경 축(에피소드 축과 다르다)
+  /** 테마 프레임(여운·작별·축하·조력자 문구) — 그 언어 판. */
+  const FR = L(paletteV2For(theme).frames, `${theme}.frames`);
+  const ep = L(episodeFor(theme, seed), `${theme}.episodes.${epIdx}`); // [스토리 우선] 시드 = 한 편의 이야기
   const bi = epGoalIdx(theme, seed, state.goalId); // 에피소드 A/B 분기
   /**
    * [ADR-0048] Q1 인사는 **버블 하나**다. 화자가 밀리로 고정되며 인사에서 토큰이 사라져
@@ -121,7 +169,8 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
    * 그래서 Q1은 `[인사 · 초대 · 질문]` 3버블이고 **간결 계약의 Q1 예외가 없다**.
    * 되살릴 일이 생기면(= 인사에 다시 변수를 넣으면) ADR-0046을 먼저 읽을 것 — 변수 하나로 Q1 무음이 재발한다.
    */
-  const say: string[] = [q !== 1 ? resultBubble(state, F) : (greetingChatFor(theme, seed) ?? greetingFor(theme, seed, F))];
+  const say: string[] = [q !== 1 ? resultBubble(state, F, LO) : (LS(greetingChatFor(theme, seed), `${theme}.greetingsChat.${bgIdx}`)
+        ?? LS(greetingFor(theme, seed, F), `${theme}.greetings.${bgIdx}`) as string)];
   let questionBubble = "";
   let pair: [RenderedChoice, RenderedChoice];
 
@@ -136,8 +185,8 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   switch (q) {
     case 1: {
       // [안1 — 초대] 인사 → 초대 버블 → 짧은 출발 질문(경량 — 카드가 답을 담당). 레지스터 단어는 테마 저작.
-      const inv = inviteFor(theme);
-      say.push(paletteV2For(theme).inviteChat ?? inv.bubble);
+      const inv = L(inviteFor(theme), `${theme}.invite`);
+      say.push(LS(paletteV2For(theme).inviteChat, `${theme}.inviteChat`) ?? inv.bubble);
       const [A, B] = rotatedPairV2(poolFor(theme, "play"), seed);
       questionBubble = inv.question;
       pair = [toChoice(A), toChoice(B)];
@@ -174,9 +223,9 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       // [간결 계약 2026-07-15] 후보 상세(introFrag·qFrag)는 카드 몫 — 단 동료★체호프의 총 셋업(둘 다
       //   나를 원한다)은 1문장 압축으로 유지 (완전 삭제 = 관계적 지분 손실, immersion judge 판정).
       const [A, B] = helperPairForSeed(theme, seed);
-      const tail = paletteV2For(theme).frames?.helperTail ?? F.helperTail();
-      say.push(F.helperArrival(A.label, B.label, tail));
-      questionBubble = paletteV2For(theme).frames?.helperLead ?? F.helperLead();
+      const tail = FR?.helperTail ?? F.helperTail();
+      say.push(F.helperArrival(LO(A).label, LO(B).label, tail));
+      questionBubble = FR?.helperLead ?? F.helperLead();
       pair = [toChoice(A), toChoice(B)];
       break;
     }
@@ -193,8 +242,8 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         // 위기 = 분기별 단일 세트(crisisSingle). 도입은 세트 자체가 소유.
         // [동료 커플링 fix 2026-07-13] 카드쌍 = **Q4에서 고른 동료의 방법 2개**(solutionsForHelper).
         //   예전엔 solutions[0]/[1] = 동료A/동료B라 안 고른 동료가 위기 해결에 끼어들었다.
-        const set = paletteV2For(theme).challengeSets[ep.crisisSingle?.[bi] ?? 0]
-          ?? challengeSetV2For(theme, gi, 1);
+        const set = LCS(paletteV2For(theme).challengeSets[ep.crisisSingle?.[bi] ?? 0]
+          ?? challengeSetV2For(theme, gi, 1));
         const hi = epHelperIdx(theme, seed, state.helperId);
         const [solA, solB] = solutionsForHelper(set, hi);
         say.push(set.crisisIntroChat ?? crisisIntroFor(set) ?? transitionFor(theme, "S4"));
@@ -204,9 +253,9 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       }
       // [옛 2위기] Q5=위기1 / Q7=위기2 — 에피소드 crisisPick 우선, 없으면 목표 인덱스 페어링.
       const which = q === 5 ? 0 : 1;
-      const set = ep
+      const set = LCS(ep
         ? paletteV2For(theme).challengeSets[ep.crisisPick[bi][which]] ?? challengeSetV2For(theme, gi, which)
-        : challengeSetV2For(theme, gi, which);
+        : challengeSetV2For(theme, gi, which));
       // [연결어 최우선] 원인 포함 분기별 도입 > 세트 도입 > 범용 이음새
       const intro = ep?.crisisIntros?.[bi]?.[which] ?? crisisIntroFor(set);
       if (intro) say.push(intro);
@@ -237,7 +286,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     case 8: {
       say.push(ep?.climaxes ? (ep.climaxChat?.[bi] ?? ep.climaxes[bi]) : climaxLineFor(theme, gi));
       // celebrateLead는 전 테마 "어떻게 하지?" 의문 종결 — 단독으로 질문 버블 성립.
-      const lead = paletteV2For(theme).frames?.celebrateLead ?? F.celebrateLead();
+      const lead = FR?.celebrateLead ?? F.celebrateLead();
       verbTurn("celebrate", lead);
       break;
     }
@@ -250,21 +299,24 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         pair = [toChoice(ep.closing.rest[bi].options[0]), toChoice(ep.closing.rest[bi].options[1])];
         break;
       }
-      verbTurn("rest", framesRestQuestion(theme, F));
+      verbTurn("rest", framesRestQuestion(theme, F, FR));
       break;
     }
     default: { // Q10 작별 — 작별 신호(세계의 저녁) → 질문
       // [사용자 검수 2026-07-16] 되짚기·다음-테마 훅 버블(farewells)은 챗에서 삭제 — 짧아도
       //   이야기에 필요 없는 예고로 판정(전 테마 일괄). 팔레트 farewells 원문은 보존(되돌리기 용이).
       // [시드별 작별 2026-07-20] 시드마다 시각이 달라 테마 공통이 시간을 거꾸로 돌릴 수 있다 → 시드 우선.
-      say.push(ep?.farewellSignalChat ?? paletteV2For(theme).farewellSignalChat ?? farewellSignalFor(theme));
+      say.push(ep?.farewellSignalChat
+        ?? LS(paletteV2For(theme).farewellSignalChat, `${theme}.farewellSignalChat`)
+        ?? LS(paletteV2For(theme).farewellSignal, `${theme}.farewellSignal`)
+        ?? F.farewellSignal());
       // [에필로그 소유 2026-07-18] 작별 = 이야기의 그 엔티티와 하는 인사(J2) — 범용 몸동작 2장 폴백을 대체.
       if (ep?.closing) {
         questionBubble = ep.closing.farewell[bi].question;
         pair = [toChoice(ep.closing.farewell[bi].options[0]), toChoice(ep.closing.farewell[bi].options[1])];
         break;
       }
-      questionBubble = framesFarewellQuestion(theme, F);
+      questionBubble = framesFarewellQuestion(theme, F, FR);
       const pool = poolFor(theme, "farewell");
       pair = [toChoice(pool[0]), toChoice(pool[1])];
     }

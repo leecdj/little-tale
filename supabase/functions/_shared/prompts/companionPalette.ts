@@ -5240,6 +5240,20 @@ export function inviteFor(theme: string): { bubble: string; question: string } {
 }
 
 /** [스토리 우선] 시드 에피소드 — 저작된 테마만 (미저작 → undefined → 렌더러가 부품 폴백). */
+/** [영어 챗 P2] 그 시드가 쓰는 **배경 인덱스** — 인사(greetings/greetingsChat)가 이 축으로 갈린다.
+ *  `greetingFor`와 같은 정규화(배경 길이 기준). 에피소드 축과 다르니 섞어 쓰지 말 것. */
+export function backgroundIndexFor(theme: string, seed: number): number {
+  const n = paletteV2For(theme).backgrounds.length;
+  return n ? ((Math.trunc(seed) % n) + n) % n : 0;
+}
+
+/** [영어 챗 P2] 그 시드가 실제로 쓰는 에피소드 **배열 인덱스** — 번역 키 앞머리에 쓴다.
+ *  `episodeFor`와 같은 정규화를 쓴다(두 곳이 갈라지면 키가 어긋난다). 에피소드가 없으면 0. */
+export function episodeIndexFor(theme: string, seed: number): number {
+  const n = paletteV2For(theme).episodes?.length ?? 0;
+  return n ? ((Math.trunc(seed) % n) + n) % n : 0;
+}
+
 export function episodeFor(theme: string, seed: number): SeedEpisode | undefined {
   const eps = paletteV2For(theme).episodes;
   if (!eps?.length) return undefined;

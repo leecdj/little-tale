@@ -67,6 +67,7 @@ export const EN_FRAMES: ChatFrames = {
   restTail: () => "What should we do to rest?",
 
   farewellQuestion: () => "I do not want to go yet! Before we say goodbye, what should we do?",
+  farewellSignal: () => "The sky has turned sunset orange. It must be time to go home...",
 
   /**
    * 영어엔 «-기 → -ㄹ까» 같은 어미 변환이 없다. 저작 qFrag가 없으면 value를 그대로 쓴다

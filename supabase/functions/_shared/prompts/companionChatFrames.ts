@@ -46,6 +46,8 @@ export type ChatFrames = {
   restTail(): string;
   /** Q10 작별 폴백. */
   farewellQuestion(): string;
+  /** Q10 작별 신호 폴백 — 테마에 farewellSignal이 없을 때. */
+  farewellSignal(): string;
   /** 저작 qFrag 없을 때의 질문 조각 — 한국어는 어미 변환, 영어는 value 그대로. */
   qFragFallback(o: { qFrag?: string; value: string; label: string }): string;
   /** Q1 인사 폴백 — 저작 greeting이 없는 시드. */
@@ -82,6 +84,7 @@ export const KO_FRAMES: ChatFrames = {
   restLead: () => "휴우, 신나게 놀았더니 조금 졸려…",
   restTail: () => "뭐 하면서 쉴까?",
   farewellQuestion: () => "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
+  farewellSignal: () => "어느새 하늘이 노을빛으로 물들었어. 이제 집에 갈 시간인가 봐…",
   qFragFallback: (o) => o.qFrag ?? endingToLkka(o.value) ?? `${o.label} 할까`,
   greetingFallback: (bg) => `안녕! 나는 밀리야. 여긴 ${josa(bg, "이야/야")}. 오늘 여기서 신나는 모험을 하자!`,
 };
