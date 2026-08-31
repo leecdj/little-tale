@@ -73,6 +73,11 @@ ${role}
 - Vocabulary must stay simple (a Korean elementary curriculum's words). If a line gets hard,
   **split it into two short sentences** — never delete an action, an object, or a sound.
 - Keep {이름} / {주인공} exactly. Keep a leading emoji exactly. Milli is a name.
+- 🔴 **한국어에 없는 것을 더하지 않는다.** 소리말도 마찬가지다 — 「알려 주자」에 `hop hop!`을
+  붙이면 없던 소리가 생긴다(실제로 adventure 여섯 줄에 토끼 뛰는 소리가 지어져 있었다).
+  한국어에 소리말이 있으면 살리고, 없으면 만들지 않는다.
+- 🔴 **대명사는 가리킬 것이 같은 줄에 있어야 한다.** `let's tell them`은 누구인지 없다 —
+  한국어가 「토끼」를 말하면 영어도 `the rabbit`이라고 부른다.
 
 # OUTPUT
 Each line has a NUMBER. Return ONLY a flat JSON object:

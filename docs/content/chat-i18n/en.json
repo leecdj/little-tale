@@ -2821,11 +2821,11 @@
  },
  "adventure.episodes.0.goalResults.0": {
   "ko": "좋아, 보물 찾으러 출발! 토끼네 집도 보이면 알려 주자.",
-  "en": "Great, let's find the treasure! If we see the rabbit's home, let's tell them, hop hop!"
+  "en": "Great, let's find the treasure! If we see the rabbit's home, let's tell the rabbit!"
  },
  "adventure.episodes.0.goalResults.1": {
   "ko": "좋아, 걱정 마! 우리가 집 찾아 줄게. 토끼가 등에 폭 업혔어.",
-  "en": "Great, don't worry! We'll find your home. The rabbit is on our back, hop hop!"
+  "en": "Great, don't worry! We'll find your home. The rabbit is on our back!"
  },
  "adventure.episodes.0.obstaclePlay.bubble": {
   "ko": "푹! 발이 낙엽 더미에 쏙 빠졌어! 간지러워서 깔깔 웃음이 나!",
@@ -3145,11 +3145,11 @@
  },
  "adventure.episodes.1.goalResults.0": {
   "ko": "좋아, 집까지 데려다줄게! 토끼가 고마워하며 손을 꼭 잡았어.",
-  "en": "Alright, I'll take you home! The rabbit held my hand tight, hop hop!"
+  "en": "Alright, I'll take you home! The rabbit held my hand tight!"
  },
  "adventure.episodes.1.goalResults.1": {
   "ko": "좋아, 무지개 폭포로! 토끼도 같은 길이라며 기쁘게 따라왔어.",
-  "en": "Okay, to the rainbow waterfall! The rabbit happily followed, hop hop!"
+  "en": "Okay, to the rainbow waterfall! The rabbit happily followed!"
  },
  "adventure.episodes.1.obstaclePlay.bubble": {
   "ko": "푸슛! 장난꾸러기 물고기가 물을 뿜었어! 물보라 때문에 앞이 안 보여, 이 물길을 지나가야 하는데!",
@@ -3793,11 +3793,11 @@
  },
  "adventure.episodes.3.goalResults.0": {
   "ko": "좋아, 벽 그림을 따라 수정 방으로! 토끼도 같이 가기로 했어.",
-  "en": "Great, let's follow the wall picture to the crystal room! The bunny decided to come along too, hop hop!"
+  "en": "Great, let's follow the wall picture to the crystal room! The bunny decided to come along too!"
  },
  "adventure.episodes.3.goalResults.1": {
   "ko": "좋아, 반짝돌을 찾아 주자! 토끼가 귀를 쫑긋 세우며 일어났어.",
-  "en": "Great, let's find the bright stone! The bunny lifted its ears and stood up, hop hop!"
+  "en": "Great, let's find the bright stone! The bunny lifted its ears and stood up!"
  },
  "adventure.episodes.3.obstaclePlay.bubble": {
   "ko": "앗, 동굴이 두 갈래야! 어느 쪽으로 가야 할지 모르겠어. 큰 길일수록 메아리가 길게 울린대!",
@@ -7317,7 +7317,7 @@
  },
  "friendship.challengeSets.8.crisisQuestion": {
   "ko": "용기를 낼 수 있게 어떻게 도울까?",
-  "en": "How can we help them be brave?"
+  "en": "How can we help our friend be brave?"
  },
  "friendship.cs8.s0.display": {
   "ko": "🐦 참새랑 응원을 하자!",
