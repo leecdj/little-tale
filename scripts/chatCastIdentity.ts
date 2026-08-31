@@ -40,6 +40,12 @@ export const CAST: Array<{ ko: RegExp; en: RegExp; label: string }> = [
   { ko: /파랑새/, en: /\bblue bird\b/i, label: "파랑새 → blue bird" },
   { ko: /참새/, en: /\blittle bird\b/i, label: "참새 → little bird" },
   /**
+   * 🔴 **댕댕이는 «the puppy»다** — 편집장 확정. 음역(`Dangdang`)이 아니다.
+   * 한 번 고쳤는데 **자연스러움 재저작이 여섯 줄에서 되살렸다**(2026-09-01) — 아무 게이트도
+   * 그걸 안 봤기 때문이다. 이름 하나가 조용히 돌아오는 건 이 리포에서 두 번째다.
+   */
+  { ko: /댕댕이/, en: /\bpupp(y|ies)\b/i, label: "댕댕이 → the puppy (Dangdang 금지)" },
+  /**
    * 🔴 **까치·까마귀는 아직 이름이 없다.** `magpie`·`crow`가 초등 권장 어휘 밖이라
    *    「어떤 쉬운 말로 부를까」가 저작 판단이고, 그건 편집장 몫이다(8건).
    *    판정이 오면 여기에 규칙으로 넣는다. 그 전까지 «없는 것»으로 두지 않고
