@@ -122,6 +122,17 @@ for (const [key, v] of Object.entries(data)) {
     }
   }
 
+  /**
+   * 🔴 **주인공은 성별이 없다.** 아이가 지은 캐릭터라 he/she/they 중 무엇인지 아무도 모른다.
+   * 그래서 대명사로 부르지 않고 **이름을 반복**한다(편집장 지적 — 책 세션 2026-08-31).
+   * 챗은 밀리가 «we/you»로 말해 대체로 안전하지만, 3인칭 서술(요약)이 새는 자리다.
+   * ⚠️ they/them이 **사물이나 조력자 둘**을 가리키는 것은 정상이라, `{주인공}`이 같은 줄에
+   *    있을 때만 본다 — 그 줄에서 대명사가 누구를 가리키는지 기계가 가릴 수 없기 때문이다.
+   */
+  if (/\{주인공\}/.test(en) && /\b(he|she|his|her|him|hers|their|theirs)\b/i.test(en)) {
+    bad.push({ key, kind, why: "주인공을 대명사로 부른다 (성별을 모른다 — 이름을 반복할 것)", en });
+  }
+
   // 토큰 보존은 종류를 안 가린다
   const koTokens = (v.ko.match(/\{[^}]*\}/g) ?? []).map((t) => t.replace(/:[^}]*/, ""));
   for (const t of new Set(koTokens)) {

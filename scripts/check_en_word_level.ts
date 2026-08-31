@@ -77,6 +77,11 @@ const STORY_OBJECTS = new Set([
   "raindrop", "droplet", "mist", "fluff",
   // 우정 테마 (2026-08-28) — 놀이터·아지트·운동장·소풍 언덕의 무대·소품·생물(전부 삽화에 그려진다).
   "mat", "sandcastle", "sandbox", "jungle", "gym", "seesaw", "ladder",
+  // 성장·마법·자연 (2026-09-01) — 전부 그 장면·카드에 그려지는 사물·생물이다.
+  "hedgehog", "spider", "web", "vine", "clay", "pedal", "mic", "cloth", "maple", "dew", "pollen",
+  // 2026-09-01 — 중고 등급이지만 **그 장면·카드에 그려지는 사물**이다(사물 예외의 기준 그대로).
+  //   ⚠️ 여기 오는 것은 «어려워서»가 아니라 «그림이 대신 말해 줘서»다. 추상어는 못 온다.
+  "leaf", "rainbow", "castle", "frog", "nest",
   // 가족 (2026-08-31) — 카드에 🐧 이모지가 찍혀 있다. **이모지가 곧 그림**이라 사물 예외 기준 그대로다.
   //   어휘를 맞추려다 "bird"로 바뀌어 있었다 — ADR-0040이 경고한 «쉽게 만들다 그림을 죽이는» 바로 그 경우.
   "penguin",
@@ -106,6 +111,8 @@ const BODY_ACTIONS = new Set([
   // 2026-08-31 — 전부 어른이 한 동작으로 보여 준다. 눈을 깜빡이고, 꼬리를 흔드는 시늉을 하고,
   //   손으로 물을 튀기고, 어깨를 들썩이며 웃는다. 이야기가 실제로 그 동작을 시킨다.
   "blink", "wag", "splash", "giggle",
+  // 2026-09-01 — 어른이 그 자리에서 해 보인다: 흔들·뿌리기·빼꼼·끄덕·빙글·팔랑·털썩·쫑긋.
+  "wobble", "sprinkle", "peek", "nod", "twirl", "flutter", "plop", "perk", "heap",
 ]);
 
 /** 명세 5항의 제외 — 감탄사·소리말. 그림책이 그림을 그리는 도구라 어휘로 세지 않는다. */
@@ -123,6 +130,10 @@ const INTERJECTIONS = new Set([
   "la", "ta", "da", "ho", "heave", "dong", "sniff",
   // 동물 울음·웃음소리 (2026-08-31) — 그림책이 소리로 그림을 그리는 도구다.
   "chirp", "quack", "haha", "hehe", "puff", "moo", "baa", "oink", "hiss", "purr",
+  // 2026-09-01 — 개구리·올빼미 울음, 딸꾹질, 코골이, 빗소리. 전부 그림책이 소리로 그림을 그리는 도구다.
+  "ribbit", "croak", "hoot", "hic", "snore", "gulp", "rattle", "pitter", "ha",
+  // 2026-09-01 — 새 지저귐·말발굽·놀래키는 소리. 전부 그림책이 소리로 그리는 도구.
+  "tweet", "clop", "boo", "clatter", "yip",
 ]);
 
 const NUMERALS = new Set([
@@ -147,6 +158,7 @@ const IRREGULAR: Record<string, string> = {
   went: "go", gone: "go", goes: "go", came: "come", got: "get", gotten: "get",
   became: "become", becomes: "become", becoming: "become",
   drank: "drink", drunk: "drink", lit: "light",
+  rang: "ring", rung: "ring", lying: "lie", lain: "lie",
   said: "say", saw: "see", seen: "see", made: "make", took: "take", taken: "take",
   gave: "give", given: "give", found: "find", held: "hold", stood: "stand", sat: "sit",
   ran: "run", felt: "feel", kept: "keep", left: "leave", told: "tell", thought: "think",
@@ -210,13 +222,22 @@ const vocab = JSON.parse(readFileSync(VOCAB, "utf8")) as Vocab;
 const ELEM = new Set(vocab.elem);
 const MID = new Set(vocab.mid);
 
-/** 낱말 → 대표형. 목록에 있는 형태를 찾으면 거기서 멈춘다. */
+/**
+ * 🔴 **«이 낱말을 아는가»는 여기 한 곳에서만 판정한다.**
+ * 집합을 하나 늘릴 때마다 `lemma()` 안 세 자리에 각각 넣어야 했고, 그래서 같은 결함을
+ * **네 번** 냈다 — COMPOUNDS(tiptoed) · BODY_ACTIONS(tickled) · INTERJECTIONS(tweeting).
+ * 원형은 등재됐는데 굴절형이 목록 밖으로 세어지는, 자가 헐거워지는 방향의 오차다.
+ */
+const known = (w: string) =>
+  ELEM.has(w) || MID.has(w) || COMPOUNDS.has(w) || BODY_ACTIONS.has(w) || INTERJECTIONS.has(w);
+
+/** 낱말 → 대표형. 아는 형태를 찾으면 거기서 멈춘다. */
 function lemma(raw: string): string {
   let w = raw.toLowerCase().replace(/’/g, "'");
   if (w.endsWith("n't")) w = w.slice(0, -3);
   if (w.includes("'")) w = w.split("'")[0] || w;
   if (IRREGULAR[w]) w = IRREGULAR[w];
-  if (ELEM.has(w) || MID.has(w) || COMPOUNDS.has(w) || BODY_ACTIONS.has(w)) return w;
+  if (known(w)) return w;
   const rules: Array<[string, number, string]> = [
     ["ies", 3, "y"], ["ied", 3, "y"], ["iest", 4, "y"], ["ier", 3, "y"],
     /** happily → happy. `-ly`(2자)보다 **먼저** 걸려야 한다 — 뒤에 두면 `happi`가 되고 안 걸린다. */
@@ -229,7 +250,7 @@ function lemma(raw: string): string {
       for (const cand of [w.slice(0, -cut) + add, w.slice(0, -cut), w.slice(0, -cut) + "e"]) {
         // COMPOUNDS·BODY_ACTIONS도 본다 — 원형은 등재됐는데 굴절형(`tiptoed`·`tickled`)이
         // 목록 밖으로 세어지던 결함. 예외를 열고도 그 낱말이 계속 잡히면 자를 의심할 것.
-        if (ELEM.has(cand) || MID.has(cand) || COMPOUNDS.has(cand) || BODY_ACTIONS.has(cand)) return cand;
+        if (known(cand)) return cand;
       }
     }
   }
@@ -237,7 +258,7 @@ function lemma(raw: string): string {
   for (const suf of ["ing", "ed"]) {
     if (w.endsWith(suf) && w.length > suf.length + 2 && w[w.length - suf.length - 1] === w[w.length - suf.length - 2]) {
       const c = w.slice(0, -(suf.length + 1));
-      if (ELEM.has(c) || MID.has(c) || COMPOUNDS.has(c) || BODY_ACTIONS.has(c)) return c;
+      if (known(c)) return c;
     }
   }
   return w;
@@ -289,6 +310,9 @@ for (const [where, page] of samples) {
       const bare = raw.toLowerCase().replace(/’/g, "'").split("'")[0];
       if (!bare) continue;
       if (PROPER.has(bare) || INTERJECTIONS.has(bare) || NUMERALS.has(bare)) continue;
+      // 🔴 굴절형도 소리말이다 — chirping·rustling·snoring. 원형만 보면 계속 새어 나간다
+      //    (COMPOUNDS·BODY_ACTIONS에서 같은 결함을 두 번 고쳤다).
+      if (INTERJECTIONS.has(lemma(raw))) continue;
       const l = lemma(raw);
       if (isStoryObject(l) || isStoryObject(bare)) continue;  // 그림이 말해 주는 사물(복수형 포함)
       if (BODY_ACTIONS.has(l) || BODY_ACTIONS.has(bare)) continue;  // 몸이 보여 주는 동작(ADR-0050)
