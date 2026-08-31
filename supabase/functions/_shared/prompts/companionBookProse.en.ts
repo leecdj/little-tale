@@ -396,7 +396,7 @@ The grass showed where the paper had been.
 “We’ll know when we get to the top.”
 Dandelions wobbled at their toes.`,
         /* p7 */ `Whoosh! White dandelion fluff flew all around.
-Everything was fuzzy and white.
+Everything went white and soft, like a cloud.
 “Achoo! My nose tickles!”
 {주인공} %OBSTACLE_ACT%.
 The path opened up beyond the white fluff.`,
@@ -561,7 +561,7 @@ Nothing happened.
         /* p6 */ `They went deeper into the cave.
 Pebbles rolled around. Clatter, clatter.
 “Whoa! It’s slippery!”
-{주인공} moved their feet carefully.
+{주인공} moved their feet slowly.
 One step, then another step.
 They finally got past the pebbles.`,
         /* p7 */ `Oh no, the path broke into two ways!
@@ -721,30 +721,30 @@ Beside {주인공}, the dog slept.`,
         /* p2 */ `{주인공} %PLAY_ACT%.
 The cushions made a castle.
 “This is my cushion castle!”
-“Dangdang is our castle guard!”
+“The puppy is our castle guard!”
 A red star on the calendar caught {주인공}'s eye.`,
         /* p3 */ `{주인공} %APPROACH_ACT%.
 On the calendar, a big star was drawn.
 “Huh? What’s that star?”
-Under the red star, it said ‘Dangdang’s Birthday!’
+Under the red star, it said ‘Puppy’s Birthday!’
 “Today is the day!”
-Dangdang’s tail went back and forth on the sofa.`,
-        /* p4 */ `“It’s Dangdang’s birthday, and I have nothing ready!”
+The puppy’s tail went back and forth on the sofa.`,
+        /* p4 */ `“It’s the puppy’s birthday, and I have nothing ready!”
 {주인공} looked around the living room.
 No party hats, no ribbons in sight.
 “If we don’t have these, we can’t have a party. What do I do?”
-Dangdang’s ears went up.
+The puppy’s ears went up.
 Shh! If he hears, it won’t be a surprise party.`,
         /* p5 */ `{주인공} made a fist.
 “I’ll get everything ready and surprise him!”
 Just then, %HELPER% walked over.
 “There’s a party box from last year in the shed.”
-“Let’s grab it while Dangdang’s asleep!”`,
+“Let’s grab it while the puppy’s asleep!”`,
         /* p6 */ `The two headed down the hallway to the shed.
 The wood floor was slippery!
-“If it thumps, Dangdang wakes up.”
+“If it thumps, the puppy wakes up.”
 {주인공} held the wall and walked slowly.
-Dangdang slept on the sofa, still dreaming.`,
+The puppy slept on the sofa, still dreaming.`,
         /* p7 */ `Whoosh!
 {주인공} almost fell down.
 “There must be a quiet way across.”
@@ -767,20 +767,20 @@ They quickly tied the balloon next to the box.
 They looked and shared a grin.`,
         /* p11 */ `Party hats, ribbons, and balloons all ready!
 Patter, patter, came footsteps.
-They turned to see Dangdang rubbing his eyes!
-“One, two, three, happy birthday, Dangdang!”
-Dangdang's tail wagged, whoosh!`,
+They turned to see the puppy rubbing his eyes!
+“One, two, three, happy birthday, puppy!”
+The puppy's tail wagged, whoosh!`,
         /* p12 */ `“We did it!”
 {주인공} %CELEBRATE_ACT%.
-They placed a party hat on Dangdang’s head.
+They placed a party hat on the puppy’s head.
 They tied a ribbon around his neck, too.
 “The best birthday pup in the world!”
-Dangdang licked {주인공}’s hand.`,
+The puppy licked {주인공}’s hand.`,
         /* p13 */ `The party was over, and {주인공} stood by the calendar.
 “Thank you, red star!”
 The fort and the floor helped us.
-Dangdang put his chin on {주인공}'s knee.
-{주인공} gave Dangdang a big hug.`,
+The puppy put his chin on {주인공}'s knee.
+{주인공} gave the puppy a big hug.`,
         /* p14 */ `{주인공} fixed the party hat. It was not straight.
 “I was afraid of the dark room, but I did it.”
 “I was not afraid with you.”
@@ -1308,7 +1308,7 @@ But behind it, tiny words shone.
 “Wow, a letter from Starland!”`,
         /* p4 */ `{주인공} held the star piece in both hands.
 “What does it say?”
-But the words were too fuzzy.
+But the words were too blurry to read.
 {주인공} squinted but could not see.
 “How do I find out what it says?”`,
         /* p5 */ `{주인공} went to the window.
@@ -1330,7 +1330,7 @@ When the feathers stopped, the star piece shone again.`,
         /* p8 */ `{주인공} quickly picked up the star piece.
 “This time I will read it!”
 {주인공} %MID_ACT%.
-The fuzzy words were clear for a bit.
+The blurry words came clear for a moment.
 “‘Your star is.’ I can’t see the rest!”
 But then the words went away again.`,
         /* p9 */ `Night was slowly getting darker.
@@ -1491,7 +1491,7 @@ They reached out, then pulled their hand back.
         /* p7 */ `“Let’s follow them!”
 On the way to the swing, there was a big seesaw.
 One side went thump and rocked.
-“Let’s cross carefully.”
+“Let’s cross slowly.”
 {주인공} %OBSTACLE_ACT%.
 They made it safely to the swing.`,
         /* p8 */ `Their friend sat sadly by the swing.
@@ -1682,7 +1682,7 @@ Something was moving between the leaves.`,
 %SOL1_ACT%
 “There they are! Up in the tree!”
 A child peeked out between the branches.`,
-        /* p11 */ `The child climbed down the tree carefully.
+        /* p11 */ `The child climbed down the tree slowly.
 {주인공} smiled and held out their hand.
 “Want to play at our tree house?”
 The child said yes.
@@ -1983,7 +1983,7 @@ Then %HELPER% came over on the grass.
         /* p6 */ `The two sat side by side on the picnic mat.
 “Let’s wait here.”
 “Yeah! Let’s keep the owner’s things safe!”
-{주인공} looked around carefully.
+{주인공} looked around slowly.
 “Where did the owner go?”`,
         /* p7 */ `Whoosh! A big wind blew hard.
 The things on the mat floated up.

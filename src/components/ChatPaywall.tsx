@@ -17,6 +17,7 @@ import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { CHAT_PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { RefundNotice } from "./TermsConsent";
 import { trackFunnel } from "@/lib/funnelClient";
+import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 
 /** [편집장 확정 2026-08-30 O4] 부모에게 말한다. 아이 이름을 넣지 않는다. */
 export const CHAT_PAYWALL_COPY =
@@ -58,10 +59,13 @@ export const ChatPaywall = ({
   return (
     <div className="flex w-full flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
       {portraitUrl && (
+        /* 비율·담는 방식은 리빌 편지와 같은 상수(`portraitAspect.ts`) — 종전 `h-32 w-24`는
+           3:4를 픽셀로 다시 적은 것이라, 생성 비율이 바뀌자 여기서도 얼굴이 잘렸다. */
         <img
           src={portraitUrl}
           alt=""
-          className="h-32 w-24 rounded-xl object-cover"
+          className={`h-32 rounded-xl bg-card ${PORTRAIT_FIT_CLASS}`}
+          style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
         />
       )}
 

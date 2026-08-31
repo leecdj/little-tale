@@ -26,12 +26,15 @@ export const TypingIndicator = ({ className, avatarUrl, onStage = false }: Typin
     {/* [2026-08-01] 말풍선 면을 ChatBubble(AI)와 **한 규칙으로** 맞춘다 — 재질·테두리·라운드 3개 전부.
         종전엔 무대에서 AI 버블만 유리(material-thick)고 이 "…"은 불투명 bg-card라, 같은 화자의
         같은 면이 "…"→첫 버블로 넘어가는 순간 배경이 바뀌었다. 라운드도 12/6이라 버블(18/5)과 달랐다.
-        ⚠️ 값을 바꾸려면 ChatBubble.tsx의 AI 분기와 **함께** 바꿀 것 — 두 곳이 같아야 하는 게 요점이다. */}
+        ⚠️ 값을 바꾸려면 ChatBubble.tsx의 AI 분기와 **함께** 바꿀 것 — 두 곳이 같아야 하는 게 요점이다.
+        [편집장 2026-08-31] 밀리 말풍선이 크림이 되면서 이 "…"만 흰 유리로 남아 있었다 —
+        같은 화자의 같은 면이 "…"→첫 버블에서 **색이 바뀌는** 그 결함이 다시 난 것이다.
+        그래서 `material-thick-milli`로 함께 옮긴다. */}
     <div
       className={cn(
         "px-4 py-3 shadow-sm border rounded-[18px_18px_18px_5px]",
         onStage
-          ? "material-thick border-white/60 shadow-[inset_0_1px_0_hsl(var(--card)/.7)]"
+          ? "material-thick-milli border-white/60 shadow-[inset_0_1px_0_hsl(var(--card)/.7)]"
           : "bg-card border-border/60",
       )}
     >

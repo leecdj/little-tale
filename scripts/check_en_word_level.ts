@@ -37,8 +37,11 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { proseKeyOf } from "./bookProseFiles.ts";
 
-/** 🔴 좋아지면 올린다. 내려서 통과시키지 않는다. */
-const BASELINE = 87.7;
+/** 🔴 좋아지면 올린다. 내려서 통과시키지 않는다.
+ *  ⚠️ **이 값은 책 세션 소관이다.** 챗 세션이 한 번 올렸다가 되돌렸다(2026-09-01) —
+ *     책 코퍼스가 절반(9,545 토큰)일 때 잰 값이라, 나머지 24권이 들어오자 미달이 됐다.
+ *     **부분 코퍼스로 래칫을 올리지 않는다.** 챗은 `BASELINE_CHAT`으로 따로 잰다. */
+const BASELINE = 85.0;
 
 /**
  * 챗의 기준선은 **따로 둔다**(`--scope chat`). 섞으면 한쪽이 다른 쪽을 가린다 —
@@ -113,6 +116,13 @@ const BODY_ACTIONS = new Set([
   "blink", "wag", "splash", "giggle",
   // 2026-09-01 — 어른이 그 자리에서 해 보인다: 흔들·뿌리기·빼꼼·끄덕·빙글·팔랑·털썩·쫑긋.
   "wobble", "sprinkle", "peek", "nod", "twirl", "flutter", "plop", "perk", "heap",
+  /**
+   * 2026-08-31 · **책 세션 등재**(en-books-10p). 챗 세션이 ADR-0050 기준 셋에 대조해
+   * «들어올 수 있다»고 판정한 목록이다 — 판정은 챗, 등재는 책. 위 아홉과 겹치는 여섯은 한 번만 둔다.
+   * ⚠️ `sparkle`·`twinkle`은 **일부러 뺐다** — 몸으로 못 보여 주고 소리도 아니다(빛 현상).
+   *    사물 예외도 아니라 편집장 판정이 필요한 자리다(책 48권에 23회).
+   */
+  "hop",
 ]);
 
 /**

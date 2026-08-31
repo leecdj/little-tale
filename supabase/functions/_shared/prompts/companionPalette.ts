@@ -1301,7 +1301,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           question: "무지개 방울을 어떻게 지나갈까?",
           options: [
             { id: "magic.ep2.obstacle.a", display: "💦 뿅뿅 터뜨리며 가자!", value: "방울을 뿅뿅 터뜨리며 가기",
-              bookFrag: "무지개 방울을 뿅뿅 터뜨리며 나아갔어요",
+              bookFrag: "무지개 방울을 뿅뿅 터뜨렸어요",
               result: "뿅뿅! 무지개 방울을 터뜨리며 지나갔어! 깔깔깔!" },
             { id: "magic.ep2.obstacle.b", display: "🫧 후~ 크게 불며 가자!", value: "방울을 후 크게 불며 가기",
               bookFrag: "후우 방울을 크게 불어 둥실 띄우며 나아갔어요",
@@ -2660,7 +2660,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "무엇을 할까?",
         approaches: [
           { id: "friendship.explore.2.a", display: "🙋 친구에게 가 보자!", value: "그 친구에게 가 보기",
-            bookFrag: "마지막에 남은 친구에게 다가가 보았어요",
+            bookFrag: "혼자 있는 친구에게 다가가 보았어요",
             result: "다가가 보니 친구가 고개를 푹 숙인 채 서 있었어. 작은 한숨 소리가 들렸어." },
           // [결정1 2026-08-03] v7이 display만 "손 흔들기"로 옮기고 value·bookFrag·이모지·그림이
           //   옛 "간식 바구니"에 남아 4중 불일치였다. result가 이미 손 흔들기를 전제하므로 그쪽으로 통일.
@@ -2699,7 +2699,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               bookFrag: "친구에게 공을 살짝 패스해 주었어요", result: "공을 살짝 패스했지만~" } ] },
           { question: "어떻게 하면 좋을까?", options: [
             { id: "friendship.ep2.mid1.a", display: "🍬 내 몫을 나눠주자!", value: "내 몫을 나눠주기",
-              bookFrag: "내 몫 간식을 선뜻 나눠 주려 했어요", result: "내 몫을 주려고 주머니를 뒤적뒤적했는데, 아뿔싸! 주머니가 텅 비었어." },
+              bookFrag: "내 몫 간식을 선뜻 나눠 주었어요", result: "내 몫을 주려고 주머니를 뒤적뒤적했는데, 아뿔싸! 주머니가 텅 비었어." },
             { id: "friendship.ep2.mid1.b", display: "🔍 더 있는지 찾아보자!", value: "더 있는지 찾아보기",
               bookFrag: "간식이 더 있는지 여기저기 찾아보았어요", result: "더 있는지 찾아봤지만, 아뿔싸! 바구니가 텅 비었어!" } ] } ],
         glimpses: [
@@ -3034,7 +3034,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "friendship.cs9.s0", display: "🐦 참새랑 물어다 주자!", value: "참새랑 간식 물어다 주기", item: "간식 한 톨",
             result: "참새가 저쪽 풀숲에서 간식 한 톨을 찾아 물어다 친구에게 건넸어!",
-            bookFrag: "참새가 풀숲에서 간식 한 톨을 찾아 물어다 친구 앞에 톡 놓아 주었어요!" },
+            bookFrag: "참새가 풀숲에서 산딸기를 찾아 친구 앞에 톡 놓아 주었어요!" },
           { id: "friendship.cs9.s1", display: "🦆 오리랑 주변을 찾아보자!", value: "아기 오리랑 주변 찾아보기", item: "주변",
             result: "아기 오리가 뒤뚱뒤뚱 주변을 살펴보다가, 풀숲 사이에 남은 간식 하나를 발견했어!",
             bookFrag: "아기 오리가 뒤뚱뒤뚱 살펴보다 풀숲 사이 남은 간식 하나를 찾아냈어요!" },

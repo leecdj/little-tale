@@ -58,6 +58,7 @@ import {
   resolveReplayPlan,
   dropReplayedQuestion,
   hasUnconsumedCharacterReveal,
+  hasDeliveredCharacterReveal,
   hasUnconsumedOffer,
   heldQuestionNumber,
 } from "@/lib/storyResume";
@@ -111,8 +112,8 @@ import { gameOfferTextFor } from "@/lib/gameOfferCopy";
  */
 const BGM_LEAVE_FADE_MS = 2000;
 import { GAME_FULLBG_SRC } from "@/components/games/gameAssets";
-import { completedSceneIndex } from "@/lib/sceneProgress";
 import { stageSceneKey } from "@/lib/backgroundSlots";
+import { completedSceneIndex, sceneBgSrc, sceneBgSrcForScene } from "@/lib/sceneProgress";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { readPendingStoryStart } from '@/lib/pendingStoryStart';
@@ -2061,6 +2062,10 @@ const StoryStudio = () => {
     savedAt?: number;
   }) => {
     if (resume.messages?.length) setMessages(resume.messages);
+    // [2026-08-31 검수] 편지가 이미 배달된 이야기면 그 사실을 복원한다 — 이 플래그는
+    //   «아이가 이미 만난 얼굴인가»이고, 마스코트 리액션이 그 판정으로 열린다.
+    //   복원이 이걸 빠뜨리면 새로고침 한 번에 Q3·Q5·Q7·Q9 리액션이 세션 내내 죽는다(무증상).
+    if (hasDeliveredCharacterReveal(resume.messages)) setHasShownCharacterReveal(true);
     if (resume.currentQuestion) {
       setCurrentQuestion(resume.currentQuestion);
       setPiecesFilled(piecesForQuestion(resume.currentQuestion)); // 이어하기: 트래커 초기 채움
@@ -3711,6 +3716,23 @@ const StoryStudio = () => {
               문이 둘이면 4~8세에게 중복 신호이고, 편지가 이미 연 뒤에 아바타 빛이 남으면
               "또 뭐가 있나" 하고 누르게 된다. */}
           <StudioChatLog
+            /* [무대 위의 주인공] 리빌 편지가 초상을 **지금 그 무대 위에** 세운다.
+               배경 키는 화면 뒤 배경막(StageBackdrop)이 쓰는 것과 **같은 함수**에서 온다 —
+               다르면 편지 속 무대와 아이가 실제로 서 있는 무대가 어긋난다. */
+            stageSceneSrc={
+              isStageMode
+                ? sceneBgSrcForScene(
+                    storyTheme || "adventure",
+                    stageSceneKey({
+                      theme: storyTheme || "adventure",
+                      seed: variationSeed,
+                      answers,
+                      question: currentQuestion,
+                    }),
+                  )
+                : undefined
+            }
+            stageSceneFallbackSrc={isStageMode ? sceneBgSrc(storyTheme || "adventure") : undefined}
             messages={messages}
             sayBubbles={sayBubbles}
             revealedBubbleCount={revealedBubbleCount}
@@ -3845,7 +3867,14 @@ const StoryStudio = () => {
                               // Q10(5번째): 책 탄생 인터스티셜은 조각 착지 후(onLanded) 뜨지만, 완료멘트 지연
                               //   계약(revealFinale @ ~L1730)이 interstitialOpenRef를 동기적으로 요구하므로 지금 세운다.
                               if (sc >= 5) interstitialOpenRef.current = true;
-                            } else {
+                            } else if (hasShownCharacterReveal) {
+                              // [편집장 2026-08-31] **리빌 전에는 리액션이 얼굴을 먼저 보여주지 않는다.**
+                              //   리액션은 `character.imageUrl`을 원형으로 띄우는데, Q1 답 직후는
+                              //   그 초상이 아직 없거나(백그라운드 생성) 방금 붙은 참이라
+                              //   «하얀 동그라미»가 튀었다. 그리고 바로 다음 박자에 같은 얼굴을
+                              //   편지가 제대로 데려온다(ADR-0045) — 리허설이 본편을 앞질렀던 셈이다.
+                              //   그래서 조건은 «Q1인가»가 아니라 «아이가 이미 만난 얼굴인가»로 건다.
+                              //   (리빌은 Q1 또는 마감 Q2에 뜨므로, 이 게이트는 Q3부터 열린다.)
                               setReaction({ r: pickReaction() });
                             }
                           }

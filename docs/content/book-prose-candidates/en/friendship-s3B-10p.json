@@ -1,0 +1,31 @@
+{
+ "theme": "friendship",
+ "background": "소풍 언덕",
+ "branch": 1,
+ "label": "friendship s3B",
+ "pages": [
+  "The spring breeze blew gently on Picnic Hill.\n{주인공} stepped on the grass. Step, step.\n“Wow, the grass tickles my nose!”\n{주인공} %PLAY_ACT%.\nThen a colorful mat caught {주인공}'s eye.\nIt was spread out wide with no owner around.",
+  "One side of the mat was a little bumpy.\n{주인공} %APPROACH_ACT%.\n“Huh? What’s under here?”\n{주인공} peeked and saw a lunchbox.\n“Looks like someone left it!”",
+  "{주인공} looked around for the owner.\n“Where’s the lunchbox owner?”\n{주인공} asked a kid nearby.\n“Is this your lunchbox?”\n“No, mine is right here.”\n{주인공} tilted {주인공}'s head.",
+  "{주인공} gently covered the lunchbox.\n“We have to find the owner.”\nJust then, %HELPER% came over the grass.\n“Look, the grass is pressed down there.”\n{주인공}'s eyes sparkled.\n“Someone must have gone that way!”",
+  "The two of them sat side by side by the picnic mat.\n“Let’s wait here.”\n“Yeah! Let’s keep the owner’s things safe!”\nWhoosh! The wind blew hard, and the things floated up.\n“Oh no! They’re going to fly away!”\n{주인공} %OBSTACLE_ACT%.\nPhew, nothing was lost.",
+  "The wind stopped, and {주인공} looked around the picnic mat.\nA small first-aid bag was there.\n“Whose bag is this? It has a name tag!”\n{주인공} %MID_ACT%.\nThe tag had a little bird picture on it.\n“Maybe it belongs to a friend who takes care of birds!”",
+  "Whoosh! The wind blew again.\nThe name tag on the bag flew away!\n“Oh no! It’s the only clue!”\n{주인공} reached out with both hands but couldn’t catch it.\nThe name tag fluttered down the hill.",
+  "{주인공} and %HELPER% ran down the hill.\n%SOL1_ACT%\n{주인공} held the name tag tight.\n“Safe and sound!”\nThen a child ran over from far away.\n“Did you see my bag?”",
+  "The friend was holding a little bird gently.\n{주인공} held out the name tag.\n“Is this bag yours?”\n“Yeah! I was taking care of an injured bird and forgot it.”\n{주인공} smiled wide.\n“The picnic mat and lunch box are over there too!”",
+  "“We did it together!”\n{주인공} %CELEBRATE_ACT%.\nThe friend sat in front of the picnic mat.\n“You even watched my lunch box! Thank you so much!”\n“Picnic hill, let’s meet here again tomorrow!”"
+ ],
+ "language": "en",
+ "sourceKo": [
+  "소풍 언덕에 봄바람이 살랑 불었어요.\n{주인공:이가} 잔디를 사박사박 밟았지요.\n“와, 풀 냄새가 코를 간질여!”\n{주인공:이는} %PLAY_ACT%.\n그때 알록달록 돗자리가 눈에 들어왔어요.\n주인도 없이 활짝 펼쳐져 있었지요.",
+  "그때 돗자리 한쪽이 살짝 볼록 솟아 있었어요.\n{주인공:이는} %APPROACH_ACT%.\n“어? 여기 뭐가 있지?”\n들춰 보니 도시락이 빼꼼 보였어요.\n“누가 두고 갔나 봐!”",
+  "{주인공:이는} 주인을 찾아 두리번거렸어요.\n“이 도시락 주인 어디 있지?”\n곁에 있던 아이에게 물었지요.\n“혹시 네 도시락이야?”\n“아니, 내 건 여기 있어.”\n{주인공:이는} 고개를 갸웃했어요.",
+  "{주인공:이는} 도시락을 살짝 덮어 두었어요.\n“주인을 꼭 찾아 주자.”\n그때 %HELPER_가% 잔디 위로 다가왔어요.\n“저기 풀잎이 눌려 있어.”\n{주인공} 눈이 반짝반짝 빛났지요.\n“누군가 저쪽으로 갔나 봐!”",
+  "둘은 돗자리 곁에 나란히 앉았어요.\n“우리 여기서 기다려 보자.”\n“응! 주인 물건을 지켜 주자!”\n그때 휘이잉! 바람이 세게 불어 물건들이 두둥실 떠올랐어요.\n“어? 날아가겠다!”\n{주인공:이는} %OBSTACLE_ACT%.\n휴, 하나도 잃지 않았지요.",
+  "바람이 멎자 {주인공:이는} 돗자리 옆을 살펴봤어요.\n작은 약가방 하나가 놓여 있었지요.\n“이건 누구 가방이지? 이름표가 달려 있어!”\n{주인공:이는} %MID_ACT%.\n이름표에는 작은 새 그림이 그려져 있었어요.\n“새를 돌보는 친구 가방인가 봐!”",
+  "그때 휘잉! 바람이 다시 불었어요.\n가방에 달린 이름표가 훌렁 날아갔지요!\n“앗! 하나뿐인 단서인데!”\n{주인공:이가} 두 손을 쭉 뻗었지만 잡지 못했어요.\n이름표는 언덕 아래로 팔랑팔랑 날아갔답니다.",
+  "{주인공:이는} %HELPER_와% 언덕 아래로 달려갔어요.\n%SOL1_ACT%\n되찾은 이름표를 꼭 쥐었지요.\n“무사하다!”\n그때 멀리서 한 아이가 달려왔어요.\n“혹시 내 가방 봤니?”",
+  "품에 작은 새를 살며시 안은 친구였어요.\n{주인공:이가} 이름표를 내밀었지요.\n“이 가방, 네 거니?”\n“응! 다친 새를 돌보다가 깜빡 두고 갔어.”\n{주인공:이가} 활짝 웃었어요.\n“돗자리도 도시락도 저기 있어!”",
+  "“같이 해냈다!”\n{주인공:이는} %CELEBRATE_ACT%.\n친구가 돗자리 앞에 앉았어요.\n“내 도시락까지 지켜 줬구나! 정말 고마워!”\n“소풍 언덕아, 내일도 우리 여기서 만나자!”"
+ ]
+}

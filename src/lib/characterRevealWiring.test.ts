@@ -320,3 +320,21 @@ test("[0045] 티저 파이프라인이 되살아나지 않았다 — 챗의 이�
     assert.equal(studio.includes(gone), false, `${gone} 가 되살아났다 — 챗이 다시 그림을 굽는다`);
   }
 });
+
+/**
+ * [2026-08-31 검수 FAIL → 가드] 복원 경로가 «편지를 이미 받았다»를 되살리는가.
+ *
+ * `hasShownCharacterReveal`은 `useState(false)`로 시작해 편지가 열리거나 포기될 때만 true가
+ * 된다. 그 사실을 복원이 안 이어받으면, 이 플래그로 열리는 마스코트 리액션이 **새로고침
+ * 한 번에 세션 내내 죽는다** — 에러도 계측도 없다. 위치가 계약이라 소스로 잠근다.
+ */
+test('restoreFromSavedStory가 리빌 배달 사실을 복원한다', () => {
+  const at = studio.indexOf('const restoreFromSavedStory');
+  assert.ok(at > 0, 'restoreFromSavedStory를 못 찾았다 — 이름이 바뀌었으면 이 가드도 고칠 것');
+  const body = studio.slice(at, at + 3000);
+  assert.match(
+    body,
+    /hasDeliveredCharacterReveal\(resume\.messages\)[\s\S]{0,80}setHasShownCharacterReveal\(true\)/,
+    '복원 시 hasShownCharacterReveal을 메시지에서 되살려야 한다',
+  );
+});

@@ -185,6 +185,25 @@ export function hasUnconsumedCharacterReveal(
 }
 
 /**
+ * 리빌 편지가 **이 이야기에 이미 배달된 적이 있는가** (소비 여부와 무관).
+ *
+ * 🔴 왜 필요한가 [2026-08-31]: `hasShownCharacterReveal`은 `useState(false)`로 시작해
+ * 편지가 열리거나 포기될 때만 true가 된다. 그래서 **새로고침·이어하기로 복원하면 그 사실이
+ * 사라진다.** 종전에는 그 망각이 무해했지만(낭독 프리페치 목록만 갈렸다), 이제 이 플래그가
+ * «아이가 이미 만난 얼굴인가»를 판정해 마스코트 리액션을 연다 — 복원 뒤 세션 내내
+ * 리액션이 조용히 죽는다(검수 지적). 그래서 플래그가 아니라 **메시지 배열이 진실**이라는
+ * 이 파일의 규율(`hasUnconsumedOffer` 주석)을 여기에도 적용한다.
+ *
+ * ⚠️ 실패로 **거둬진** 편지(`abandonRevealCard`가 메시지를 지운다)는 false로 남는다 —
+ *    맞는 값이다. 그 경우 초상이 끝내 없으므로 리액션이 띄울 얼굴도 없다.
+ */
+export function hasDeliveredCharacterReveal(
+  messages: ResumeMessageLike[] | undefined | null,
+): boolean {
+  return (messages ?? []).some((m) => m?.block === 'character-reveal');
+}
+
+/**
  * [ADR-0042·0044] 마지막 미소비 오퍼가 **보류한 다음 질문 번호**. 새로고침 뒤
  * `heldQuestionRef`가 비었을 때 `flushHeldQuestion`이 이걸로 번호를 되찾는다.
  * 마지막 AI가 질문(block 없음)이면 보류가 없다(null). 그 외 block(재시도 안내 등)은

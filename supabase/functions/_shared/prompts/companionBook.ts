@@ -317,7 +317,10 @@ const APPROACH_GOAL: Record<string, ReadonlyArray<0 | 1 | null>> = {
   //     그네가 있고 두 권 다 우는 친구가 나온다 · adventure:3 둘 다 사물 찾기에 대상 없는 접근 ·
   //     growth:1 «무대 위/아래»는 목표가 아니라 위치 선택
   "adventure:0": [null, 1], "adventure:1": [null, 0], "adventure:2": [0, 1],
-  "friendship:1": [1, null], "friendship:2": [0, null], "friendship:3": [0, 1],
+    // [2026-08-31 편집장] friendship:2 카드b «먼저 손을 흔들어» → 목표0(팀에 껴 주기)으로 등재.
+  //   s2B(간식 나누기)에 «친구에게 손을 흔들었어요»가 그대로 실려 목표와 어긋났다. 이제 두 탐색
+  //   카드 모두 목표0이라 s2B에서는 탐색 줄이 늘 빠진다 — 둘 다 «친구»를 향한 카드라 설계대로다.
+  "friendship:1": [1, null], "friendship:2": [0, 0], "friendship:3": [0, 1],
   // [2026-08-30] growth:3 등재 — 카드a=«두발자전거 앞으로 다가가»(목표0 두발자전거 타기) ·
   //   카드b=«언덕 위를 가만히 올려다보았어요»(목표1 언덕 오르기)로 **명백히 목표 연동**인데
   //   표에 없어서, 어긋난 탐색 줄이 드롭 없이 들어왔다(s3A: 언덕을 올려다본 직후 자전거 종·
@@ -587,11 +590,17 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     //    p2를 `fillChoiceSlots`만(드롭 없이) 넣었다. 15장에선 그 두 쪽에 아이 선택 토큰이
     //    없어서 무해했지만, 10장은 %PLAY_ACT%를 p1로 %APPROACH_ACT%를 p2로 당긴다 —
     //    그대로 두면 p1에 원시 «%PLAY_ACT%»가 인쇄되고 탐색 드롭이 죽는다(ADR-0047).
-    if (introP) rawProse[0] = fillSlots(introP);
-    if (playP) rawProse[1] = fillSlots(playP);
+    // [번역 2026-08-31] 조사 없는 언어는 조력자 라벨이 «the puppy»처럼 관사째 들어와 줄 첫머리에
+    //   소문자로 설 수 있다(「%HELPER% tiptoed over」 → 「the puppy tiptoed over」). 한국어는 대소문자가
+    //   없어 무해하므로 언어판에서만 줄 첫 글자를 세운다. 토큰·따옴표로 시작하는 줄은 그대로.
+    const finish = (s: string): string => (input.language && input.language !== "ko")
+      ? s.split("\n").map((l) => l.replace(/^([a-z])/, (c) => c.toUpperCase())).join("\n")
+      : s;
+    if (introP) rawProse[0] = finish(fillSlots(introP));
+    if (playP) rawProse[1] = finish(fillSlots(playP));
     if (body) {
       for (let i = 0; i < body.length && 2 + i < rawProse.length; i++) {
-        rawProse[2 + i] = fillSlots(body[i]);
+        rawProse[2 + i] = finish(fillSlots(body[i]));
       }
     }
   }

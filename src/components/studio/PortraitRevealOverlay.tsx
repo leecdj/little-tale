@@ -13,6 +13,7 @@
  */
 import { useState } from "react";
 import { m } from "motion/react";
+import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 
 interface PortraitRevealOverlayProps {
   url: string;
@@ -43,10 +44,13 @@ export const PortraitRevealOverlay = ({ url, name, onClose }: PortraitRevealOver
         transition={{ type: "spring", stiffness: 260, damping: 20 }}
         className="w-full max-w-[280px] overflow-hidden rounded-3xl border-4 border-card bg-card shadow-2xl"
       >
+        {/* 비율·담는 방식은 리빌 편지와 같은 상수 — 여기만 다르면 같은 초상이 두 화면에서
+            다르게 잘린다(`portraitAspect.ts`). */}
         <img
           src={url}
           alt={name ? `${name}의 모습` : "주인공 모습"}
-          className="aspect-[3/4] w-full object-cover"
+          className={`w-full bg-card ${PORTRAIT_FIT_CLASS}`}
+          style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
           onError={() => setFailed(true)}
         />
         {name && (

@@ -1,0 +1,196 @@
+/**
+ * StagedPortrait — 주인공을 **무대 배경 위에** 세운 초상 카드 (편집장 결정 D1-B, 2026-08-31).
+ *
+ * ## 왜 «합성»이 아니라 «겹치기»인가
+ * 초상의 순백 배경은 장식이 아니라 **기계 넷이 읽는 계약**이다 — 아바타 얼굴 크롭
+ * (`faceCrop.scanPortrait`), 게임 스티커 누끼(`spriteCutoutCore`), Vision 외모 추출
+ * (`pipeline/characterLock`), 페이지 삽화 참조(절대룰 #8). 배경을 생성 단계에서 그려 넣으면
+ * 넷이 동시에, **에러 없이** 오작동한다.
+ *
+ * 그래서 원판은 손대지 않는다. 화면에서만 배경을 깔고 그 위에 누끼를 얹는다:
+ *
+ *   원판(순백 3:4) ──누끼──▶ 투명 스프라이트 ──+ 무대 배경──▶ 이 컴포넌트
+ *         └──────────── 기계 넷은 여기만 읽는다 ────────────┘
+ *
+ * ## 🔴 캐릭터는 **원판에 있던 그 자리·그 크기 그대로** 선다
+ * (편집장 2026-08-31: "캐릭터 길이를 늘리지 말고 그냥 캐릭터 그 자체로 두자".)
+ *
+ * 한때 이 컴포넌트는 «지면선·주인공 키»를 받아 캐릭터를 무대에 맞춰 세웠다. 그건 두 가지를
+ * 깨뜨린다 — ①«같은 픽셀이라 크기가 그대로 보장된다»는 이 설계의 근거 자체가 사라지고
+ * ②무대 137장마다 지면선을 맞추는 노동이 따라온다.
+ * 지금은 누끼가 «원판 안에서 차지하던 자리»(`CutoutResult.box`)를 그대로 쓴다. 무대판이 하는
+ * 일은 **흰 배경을 무대로 바꾸는 것뿐**이고, 그래서 순백 카드와 무대판에서 캐릭터가 한 픽셀도
+ * 움직이지 않는다.
+ *
+ * ⚠️ 옛 초상(정사각·세로로 긴 것)도 순백 카드와 **같은 방식**(`object-contain`)으로 자리를
+ *    잡아야 두 화면이 어긋나지 않는다. 그래서 contain 사각형을 직접 계산해 그 안에 앉힌다.
+ *
+ * ## 실패는 조용히 진다 (D6-A)
+ * 누끼가 실패하면(흰 토끼·흰 옷 — 색으로 분리 불가능한 영역) `cutoutPortraitSprite`가
+ * `ok:false`와 **원본 src**를 돌려준다. 무대 배경도 못 불러오면 마찬가지다. 그때 이 컴포넌트는
+ * 무대를 포기하고 종전 순백 카드를 그대로 렌더한다 — 반쯤 뜯긴 주인공도, 빈 액자도 안 나간다.
+ */
+import { useEffect, useState } from "react";
+import { cutoutPortraitSprite } from "@/components/games/spriteCutout";
+import { washFilter, DEFAULT_WASH, SCENE_OVERSCAN, type SceneWash } from "@/lib/sceneWash";
+import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
+import { heroRectInFrame, type HeroPlacedBox } from "@/lib/heroRect";
+import { cn } from "@/lib/utils";
+
+/**
+ * 이 카드가 요구하는 스프라이트 해상도(긴 변).
+ * 카드 최대 320px × DPR 3 ≈ 960 — 넉넉히 1024로 잡는다(원본이 더 작으면 원본 그대로).
+ * 기본값 320은 **게임 스프라이트** 기준이라 이 크기에서 뭉갠다(`spriteCutout` 주석).
+ */
+const CARD_SPRITE_MAX_DIM = 1024;
+
+export interface StagedPortraitProps {
+  /** 초상 **원판** URL(순백). 누끼는 이 컴포넌트가 뜬다. */
+  portraitUrl: string;
+  /**
+   * 무대 배경 경로 — `sceneProgress.sceneBgSrcForScene()`가 만든 **세로** 값.
+   *
+   * 🔴 가로(`-wide`) 변형은 **받지 않는다.** 그건 화면 전체를 덮는 무대 배경막
+   * (`StageBackdrop`)의 것이고, 이 카드는 어느 뷰포트에서도 3:4 세로다(D3-A).
+   * 데스크탑에서 가로 에셋을 물리면 ①2688×1536(≈4MP)을 300px 칸에 부어 넣고
+   * ②그 가로 구도의 대부분을 3:4로 잘라내며 ③대조 시트처럼 여러 장을 동시에 깔면
+   * 래스터 경합으로 **일부 칸이 흰 칸으로 그려진다**(2026-08-31 실측: 23칸 중 2칸).
+   */
+  sceneSrc: string;
+  /**
+   * 그 무대 파일이 없을 때 쓸 배경(보통 테마 벽지). 이것마저 실패하면 **무대를 포기하고**
+   * 종전 순백 카드로 진다 — 배경 없는 프레임에 주인공만 떠 있는 화면은 만들지 않는다.
+   * (씬별 파일이 없을 수 있다는 전제는 `sceneProgress`의 폴백 규약과 같다 — ADR-0008.)
+   */
+  sceneFallbackSrc?: string;
+  alt?: string;
+  className?: string;
+  /** 워시 덮어쓰기 — 대조 시트의 슬라이더 전용. 제품 호출부는 넘기지 않는다. */
+  wash?: SceneWash;
+}
+
+type SpriteState =
+  | { phase: "loading" }
+  | ({ phase: "staged"; src: string } & HeroPlacedBox)
+  | { phase: "plain" };
+
+/** 프레임(3:4) 비율 — CSS 문자열 하나에서 숫자를 뽑아 계산에도 같은 값을 쓴다. */
+const FRAME_ASPECT = (() => {
+  const [fw, fh] = PORTRAIT_ASPECT_CSS.split("/").map((n) => Number(n.trim()));
+  return fw / fh;
+})();
+
+export const StagedPortrait = ({
+  portraitUrl,
+  sceneSrc,
+  sceneFallbackSrc,
+  alt = "주인공",
+  className,
+  wash = DEFAULT_WASH,
+}: StagedPortraitProps) => {
+  const [sprite, setSprite] = useState<SpriteState>({ phase: "loading" });
+  /** 0=무대, 1=폴백 배경, 2=배경 없음(순백 카드로 진다) */
+  const [bgStep, setBgStep] = useState<0 | 1 | 2>(0);
+
+  useEffect(() => {
+    setBgStep(0);
+  }, [sceneSrc, sceneFallbackSrc]);
+
+  const bgSrc = bgStep === 0 ? sceneSrc : bgStep === 1 ? sceneFallbackSrc : undefined;
+
+  useEffect(() => {
+    let alive = true;
+    setSprite({ phase: "loading" });
+    void cutoutPortraitSprite(portraitUrl, { maxDim: CARD_SPRITE_MAX_DIM })
+      .then((r) => {
+        if (!alive) return;
+        // ⚠️ `ok:false`면 `r.src`는 **원본**이다(누끼 계약). 그걸 무대에 얹으면 흰 사각형이
+        //    배경 위에 붙는다 — 그래서 무대를 포기하고 순백 카드로 떨어진다.
+        if (!r.ok || r.box.w <= 0 || r.box.h <= 0) {
+          setSprite({ phase: "plain" });
+          return;
+        }
+        // 원판 종횡비를 되짚는다: aspect = (box.w·W)/(box.h·H) → W/H = aspect·box.h/box.w
+        const srcAspect = (r.aspect * r.box.h) / r.box.w;
+        setSprite({ phase: "staged", src: r.src, box: r.box, srcAspect });
+      })
+      .catch(() => {
+        if (alive) setSprite({ phase: "plain" });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [portraitUrl]);
+
+  // 폴백·대기: 종전 순백 카드와 **픽셀이 같아야** 한다(회귀 0). 비율·fit 계약을 그대로 쓴다.
+  if (sprite.phase !== "staged" || !bgSrc) {
+    return (
+      <div
+        className={cn("relative w-full overflow-hidden rounded-2xl bg-card", className)}
+        style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
+        data-staged="plain"
+      >
+        <img
+          src={portraitUrl}
+          alt={alt}
+          className={cn("block h-full w-full rounded-2xl", PORTRAIT_FIT_CLASS)}
+          decoding="async"
+        />
+      </div>
+    );
+  }
+
+  const rect = heroRectInFrame(sprite, FRAME_ASPECT);
+
+  return (
+    <div
+      className={cn("relative w-full overflow-hidden rounded-2xl bg-card", className)}
+      style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
+      data-staged="scene"
+    >
+      {/* 무대 — 프레임은 3:4(0.750), 세로 무대 에셋은 0.730이라 위아래가 아주 조금 잘린다.
+          편집장 결정 D3-A: 레이아웃을 건드리지 않는 쪽. */}
+      <img
+        key={bgSrc}
+        src={bgSrc}
+        alt=""
+        aria-hidden
+        className="absolute inset-0 h-full w-full object-cover"
+        style={{ filter: washFilter(wash), transform: `scale(${SCENE_OVERSCAN})` }}
+        decoding="async"
+        loading="lazy"
+        onError={() => setBgStep((n) => (n === 0 && sceneFallbackSrc ? 1 : 2))}
+      />
+
+      {/* 주인공 — 원판에서 차지하던 사각형 그대로. 늘리지도 줄이지도 않는다. */}
+      <div
+        className="absolute"
+        style={{
+          left: `${rect.left * 100}%`,
+          top: `${rect.top * 100}%`,
+          width: `${rect.width * 100}%`,
+          height: `${rect.height * 100}%`,
+        }}
+      >
+        {/* 접지 그림자 — 없으면 «배경 위에 붙인 스티커»로 읽힌다. 상자 폭이 곧 캐릭터 폭이라
+            비율로 두면 긴 귀 토끼와 통통한 곰 모두 알맞은 크기가 된다. */}
+        <span
+          aria-hidden
+          className="absolute bottom-0 left-1/2 block -translate-x-1/2 translate-y-1/2 rounded-[50%]"
+          style={{
+            width: "88%",
+            paddingTop: "16%",
+            background: "radial-gradient(closest-side, hsl(var(--ink) / .3), transparent)",
+          }}
+        />
+        <img
+          src={sprite.src}
+          alt={alt}
+          className="relative block h-full w-full"
+          style={{ filter: "drop-shadow(0 2px 6px hsl(var(--ink) / .22))" }}
+          decoding="async"
+        />
+      </div>
+    </div>
+  );
+};

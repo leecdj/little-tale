@@ -10,6 +10,7 @@ import {
   resolveReplayPlan,
   dropReplayedQuestion,
   hasUnconsumedCharacterReveal,
+  hasDeliveredCharacterReveal,
   hasUnconsumedOffer,
   heldQuestionNumber,
 } from './storyResume.ts';
@@ -332,4 +333,34 @@ test('[ADR-0042·0044] 보류 번호 복원: 둘 다 **메시지가 번호를 �
   assert.equal(heldQuestionNumber(null), null);
   // 번호 없는 옛 저장본은 null — 조용히 보류 없음으로 떨어지고 answers 재구성 경로가 잇는다
   assert.equal(heldQuestionNumber([Q('Q1'), U('토끼랑'), { text: '편지', isAI: true, block: 'character-reveal' }]), null);
+});
+
+/**
+ * [2026-08-31 검수] 복원 뒤 «아이가 이미 얼굴을 만났는가».
+ * 이 판정이 빠지면 새로고침 한 번에 마스코트 리액션이 세션 내내 죽는다(무증상 회귀).
+ */
+test('hasDeliveredCharacterReveal: 리빌 카드가 있으면 true — 소비 여부와 무관', () => {
+  const opened = [
+    { isAI: true, text: '질문1' },
+    { isAI: false, text: '답' },
+    { isAI: true, text: '', block: 'character-reveal' },
+    { isAI: true, text: '질문2' }, // 이미 소비됨
+  ];
+  assert.equal(hasDeliveredCharacterReveal(opened), true);
+  assert.equal(hasUnconsumedCharacterReveal(opened), false); // 두 판정은 서로 다른 질문이다
+
+  const pending = [
+    { isAI: true, text: '질문1' },
+    { isAI: true, text: '작가님의 동화 주인공을 만나봐!', block: 'character-reveal' },
+  ];
+  assert.equal(hasDeliveredCharacterReveal(pending), true);
+});
+
+test('hasDeliveredCharacterReveal: 카드가 없으면 false — 거둬진 편지 포함', () => {
+  // abandonRevealCard가 메시지를 지운 뒤의 모습 = 초상이 끝내 없다 = 리액션이 띄울 얼굴도 없다
+  assert.equal(hasDeliveredCharacterReveal([{ isAI: true, text: '질문1' }, { isAI: false, text: '답' }]), false);
+  assert.equal(hasDeliveredCharacterReveal([]), false);
+  assert.equal(hasDeliveredCharacterReveal(undefined), false);
+  // 다른 블록(게임 제안)에 오탐하지 않는다
+  assert.equal(hasDeliveredCharacterReveal([{ isAI: true, text: '', block: 'game-offer' }]), false);
 });

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { ANNOUNCE_MS } from "@/lib/revealLetterTiming";
+import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
+import { StagedPortrait } from "@/components/studio/StagedPortrait";
 
 /**
  * CharacterRevealParcel — 주인공을 데려오는 "반딧불 봉투" (ADR-0045)
@@ -48,6 +50,17 @@ export interface CharacterRevealParcelProps {
   portraitUrl?: string;
   /** 초상 **안** 아래 이름표 — 아이가 지은 **캐릭터** 이름이다(아이 이름 아님 · ADR-0043). */
   characterName?: string;
+  /**
+   * [무대 위의 주인공 2026-08-31] 지금 아이가 서 있는 무대 배경. 주면 초상이 **그 무대 위에**
+   * 선다(누끼 + 배경 겹치기 — `StagedPortrait`). 없으면 종전 순백 카드 그대로.
+   *
+   * 왜 이 카드만인가: 여기가 아이가 «내 주인공»을 처음 만나는 자리이고, 그때 주인공이
+   * 흰 방이 아니라 **이야기 안에** 서 있어야 «이 이야기의 주인공»으로 읽힌다.
+   * 아바타 원은 무대를 쓰지 않는다 — 얼굴 크롭이 순백 배경을 읽어 캐릭터를 찾기 때문이다.
+   */
+  stageSceneSrc?: string;
+  /** 그 무대 파일이 없을 때의 배경(테마 벽지). 둘 다 실패하면 순백 카드로 진다. */
+  stageSceneFallbackSrc?: string;
 }
 
 /** 반딧불 3마리 — 개수가 늘면 "가끔 하나 떠오름"이 "입자 효과"가 된다(과자극 경계, S10과 같은 규율). */
@@ -154,6 +167,8 @@ export const CharacterRevealParcel = ({
   revealProgressLabel,
   portraitUrl,
   characterName,
+  stageSceneSrc,
+  stageSceneFallbackSrc,
 }: CharacterRevealParcelProps) => {
   /**
    * 열리는 연출은 **기다림을 본 아이에게만** 보여준다. 복원(새로고침·책장 이어하기)으로 이미
@@ -215,14 +230,42 @@ export const CharacterRevealParcel = ({
         <div className="relative w-[76%] max-w-[20rem]">
           {/* 초상 공개 = 아이가 만든 것의 첫 등장. 그려지듯 훑고(ww-portrait-draw) 빛이 한 번
               지나간다(reveal-sweep). 둘 다 1회 — 무한 반복은 얼굴 보기를 방해한다.
-              ⚠️ 초상 비율은 3:4로 고정한다(생성 비율과 같다). object-cover로 늘리면 얼굴이 잘린다. */}
-          <figure className="animate-pop relative w-full overflow-hidden rounded-2xl">
-            <img
-              src={portraitUrl}
-              alt={characterName ? `${characterName}의 모습` : "주인공 모습"}
-              className="ww-portrait-draw block aspect-[3/4] w-full rounded-2xl border border-gold/50 object-cover shadow-lg"
-              decoding="async"
-            />
+              ⚠️ 액자 비율은 **생성 비율과 같은 상수**에서 온다(`portraitAspect.ts`) — 예전엔
+                 `aspect-[3/4]`가 여기 하드코딩돼 있었고, 모델이 바뀌어 초상이 784×1360이 되자
+                 `object-cover`가 위아래를 잘라냈다(2026-08-31 편집장 지적).
+                 칸은 그대로 **미리 잡아** 두고(로드 전 레이아웃 점프 방지) 안쪽만 contain으로
+                 담는다 — 비율이 맞는 초상에선 종전과 픽셀이 같고, 옛 초상만 여백이 남는다.
+                 ⚠️ 여백은 **순백**(`bg-card` = 0 0% 100%)이다. `--paper`(따뜻한 미색)를 깔았더니
+                    초상 자신의 배경(생성 규약이 «pure white #FFFFFF»)과 톤이 갈려 액자 안에
+                    색 이음매가 보였다(편집장 2026-08-31 실화면 지적). 채움색은 취향이 아니라
+                    **초상 배경과 같은 값**이어야 이음매가 사라진다. */}
+          <figure
+            className={
+              stageSceneSrc
+                ? "animate-pop relative w-full"
+                : "animate-pop relative w-full overflow-hidden rounded-2xl bg-card"
+            }
+            style={stageSceneSrc ? undefined : { aspectRatio: PORTRAIT_ASPECT_CSS }}
+          >
+            {stageSceneSrc ? (
+              /* 무대판 — 액자(비율·테두리·그림자)는 StagedPortrait이 들고 있다. 여기서 한 번 더
+                 감싸면 비율 상자가 이중이 되어 높이가 어긋난다. 그리는 연출(ww-portrait-draw)은
+                 이제 초상 한 장이 아니라 **카드 전체**에 걸린다 — 무대까지 함께 그려지듯 뜬다. */
+              <StagedPortrait
+                portraitUrl={portraitUrl}
+                sceneSrc={stageSceneSrc}
+                sceneFallbackSrc={stageSceneFallbackSrc}
+                alt={characterName ? `${characterName}의 모습` : "주인공 모습"}
+                className="ww-portrait-draw border border-gold/50 shadow-lg"
+              />
+            ) : (
+              <img
+                src={portraitUrl}
+                alt={characterName ? `${characterName}의 모습` : "주인공 모습"}
+                className={`ww-portrait-draw block h-full w-full rounded-2xl border border-gold/50 ${PORTRAIT_FIT_CLASS} shadow-lg`}
+                decoding="async"
+              />
+            )}
             <span
               aria-hidden
               className="animate-reveal-sweep pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/55 to-transparent motion-reduce:hidden"
