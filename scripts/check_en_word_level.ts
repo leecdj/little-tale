@@ -37,7 +37,10 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { proseKeyOf } from "./bookProseFiles.ts";
 
-/** 🔴 좋아지면 올린다. 내려서 통과시키지 않는다. */
+/** 🔴 좋아지면 올린다. 내려서 통과시키지 않는다.
+ *  ⚠️ **이 값은 책 세션 소관이다.** 챗 세션이 한 번 올렸다가 되돌렸다(2026-09-01) —
+ *     책 코퍼스가 절반(9,545 토큰)일 때 잰 값이라, 나머지 24권이 들어오자 미달이 됐다.
+ *     **부분 코퍼스로 래칫을 올리지 않는다.** 챗은 `BASELINE_CHAT`으로 따로 잰다. */
 const BASELINE = 85.0;
 
 /**
@@ -46,7 +49,7 @@ const BASELINE = 85.0;
  * 챗은 문장이 더 짧고 카드 문구가 많아 분포가 다르므로, 같은 자로 재되 **눈금은 따로 읽는다.**
  * 🔴 값은 저작이 끝난 뒤 실측으로 올린다(`--scope chat --update`).
  */
-const BASELINE_CHAT = 85.0;
+const BASELINE_CHAT = 86.6;
 
 const VOCAB = "docs/content/en-level/moe-basic-vocab.json";
 const DIR = "docs/content/book-prose-candidates";
@@ -83,6 +86,11 @@ const STORY_OBJECTS = new Set([
   "raindrop", "droplet", "mist", "fluff",
   // 우정 테마 (2026-08-28) — 놀이터·아지트·운동장·소풍 언덕의 무대·소품·생물(전부 삽화에 그려진다).
   "mat", "sandcastle", "sandbox", "jungle", "gym", "seesaw", "ladder",
+  // 성장·마법·자연 (2026-09-01) — 전부 그 장면·카드에 그려지는 사물·생물이다.
+  "hedgehog", "spider", "web", "vine", "clay", "pedal", "mic", "cloth", "maple", "dew", "pollen",
+  // 2026-09-01 — 중고 등급이지만 **그 장면·카드에 그려지는 사물**이다(사물 예외의 기준 그대로).
+  //   ⚠️ 여기 오는 것은 «어려워서»가 아니라 «그림이 대신 말해 줘서»다. 추상어는 못 온다.
+  "leaf", "rainbow", "castle", "frog", "nest",
   // 가족 (2026-08-31) — 카드에 🐧 이모지가 찍혀 있다. **이모지가 곧 그림**이라 사물 예외 기준 그대로다.
   //   어휘를 맞추려다 "bird"로 바뀌어 있었다 — ADR-0040이 경고한 «쉽게 만들다 그림을 죽이는» 바로 그 경우.
   "penguin",
@@ -112,11 +120,11 @@ const BODY_ACTIONS = new Set([
   // 2026-08-31 — 전부 어른이 한 동작으로 보여 준다. 눈을 깜빡이고, 꼬리를 흔드는 시늉을 하고,
   //   손으로 물을 튀기고, 어깨를 들썩이며 웃는다. 이야기가 실제로 그 동작을 시킨다.
   "blink", "wag", "splash", "giggle",
+  // 2026-09-01 — 어른이 그 자리에서 해 보인다: 흔들·뿌리기·빼꼼·끄덕·빙글·팔랑·털썩·쫑긋.
+  "wobble", "sprinkle", "peek", "nod", "twirl", "flutter", "plop", "perk", "heap",
   /**
-   * 2026-08-31 · **책 세션 추가**(en-books-10p). 챗 영어화 세션이 ADR-0050 기준 셋에 대조해
-   * «들어올 수 있다»고 판정해 준 목록 그대로다 — 판정은 그쪽, 등재는 여기서 한다.
-   * 전부 어른이 그 자리에서 한 동작으로 **보여 줄 수 있다**: 깡충 뛰고, 빼꼼 보고, 고개를 끄덕이고,
-   * 손을 팔랑이고, 귀를 쫑긋 세우고, 빙글 돌고, 털썩 앉는다. 이야기가 실제로 그 동작을 시킨다.
+   * 2026-08-31 · **책 세션 등재**(en-books-10p). 챗 세션이 ADR-0050 기준 셋에 대조해
+   * «들어올 수 있다»고 판정한 목록이다 — 판정은 챗, 등재는 책. 위 아홉과 겹치는 여섯은 한 번만 둔다.
    * ⚠️ `sparkle`·`twinkle`은 **일부러 뺐다** — 몸으로 못 보여 주고 소리도 아니다(빛 현상).
    *    사물 예외도 아니라 편집장 판정이 필요한 자리다(책 48권에 23회).
    */
@@ -140,6 +148,26 @@ const BODY_ACTIONS = new Set([
  */
 const LIGHT_WORDS = new Set(["sparkle", "twinkle", "glow", "shine", "shimmer"]);
 
+/**
+ * **제품이 모든 카드에 똑같이 반복하는 «틀»의 낱말** (ADR-0050 §3 · 편집장 확정 2026-09-01).
+ *
+ * ## 왜 셋째 문이 필요했나
+ * 챗 어휘가 84.9%에서 막혔는데, 원인이 **`let` 673회** 하나였다 — 모든 카드가 「Let's …」로
+ * 열리기 때문이다(569줄). 그 한 낱말이 전체 토큰의 2.0%라 이것만으로 84.9% ↔ 86.9%가 갈렸다.
+ * 사물도 동작도 소리도 아니라 앞의 두 문으로는 못 들어온다.
+ *
+ * ## 판정 기준 — 셋을 **모두** 만족해야 한다
+ * ① **이야기 내용이 아니다.** 이야기를 바꿔도 그대로다 — 어느 테마·어느 턴에나 같은 자리에 같은 모양.
+ * ② **한 덩어리로 익힌다.** 아이는 「Let's」를 낱말이 아니라 «하자»라는 **한 신호**로 받는다.
+ * ③ **그 틀이 제품의 형식이다.** 카드가 청유형인 것은 상호작용 설계다(ADR-0016 — 카드 탭 = 놀이 승낙).
+ *
+ * 🔴 명세 5항의 제외들(고유명사·감탄사·수사)과 **같은 취급**이다 — 어휘로 아예 세지 않는다.
+ *    «배울 낱말»이 아니라 화면의 구조이기 때문이다.
+ * 🔴 이야기 내용(`slippery`·`dragon`)은 ①에서 걸러진다. 늘릴 때 셋을 하나씩 대 볼 것.
+ */
+const FRAME_WORDS = new Set(["let"]);
+// ⚠️ 이 집합은 **축약형(`Let's`)일 때만** 걸린다 — 위 스캔 루프의 `/['’]s$/` 검사 참조.
+
 /** 명세 5항의 제외 — 감탄사·소리말. 그림책이 그림을 그리는 도구라 어휘로 세지 않는다. */
 const INTERJECTIONS = new Set([
   "oh", "ah", "aha", "wow", "yippee", "ouch", "ow", "ugh", "shh", "shhh", "hmm", "huh", "hey",
@@ -155,6 +183,10 @@ const INTERJECTIONS = new Set([
   "la", "ta", "da", "ho", "heave", "dong", "sniff",
   // 동물 울음·웃음소리 (2026-08-31) — 그림책이 소리로 그림을 그리는 도구다.
   "chirp", "quack", "haha", "hehe", "puff", "moo", "baa", "oink", "hiss", "purr",
+  // 2026-09-01 — 개구리·올빼미 울음, 딸꾹질, 코골이, 빗소리. 전부 그림책이 소리로 그림을 그리는 도구다.
+  "ribbit", "croak", "hoot", "hic", "snore", "gulp", "rattle", "pitter", "ha",
+  // 2026-09-01 — 새 지저귐·말발굽·놀래키는 소리. 전부 그림책이 소리로 그리는 도구.
+  "tweet", "clop", "boo", "clatter", "yip",
 ]);
 
 const NUMERALS = new Set([
@@ -179,6 +211,7 @@ const IRREGULAR: Record<string, string> = {
   went: "go", gone: "go", goes: "go", came: "come", got: "get", gotten: "get",
   became: "become", becomes: "become", becoming: "become",
   drank: "drink", drunk: "drink", lit: "light",
+  rang: "ring", rung: "ring", lying: "lie", lain: "lie",
   said: "say", saw: "see", seen: "see", made: "make", took: "take", taken: "take",
   gave: "give", given: "give", found: "find", held: "hold", stood: "stand", sat: "sit",
   ran: "run", felt: "feel", kept: "keep", left: "leave", told: "tell", thought: "think",
@@ -242,13 +275,22 @@ const vocab = JSON.parse(readFileSync(VOCAB, "utf8")) as Vocab;
 const ELEM = new Set(vocab.elem);
 const MID = new Set(vocab.mid);
 
-/** 낱말 → 대표형. 목록에 있는 형태를 찾으면 거기서 멈춘다. */
+/**
+ * 🔴 **«이 낱말을 아는가»는 여기 한 곳에서만 판정한다.**
+ * 집합을 하나 늘릴 때마다 `lemma()` 안 세 자리에 각각 넣어야 했고, 그래서 같은 결함을
+ * **네 번** 냈다 — COMPOUNDS(tiptoed) · BODY_ACTIONS(tickled) · INTERJECTIONS(tweeting).
+ * 원형은 등재됐는데 굴절형이 목록 밖으로 세어지는, 자가 헐거워지는 방향의 오차다.
+ */
+const known = (w: string) =>
+  ELEM.has(w) || MID.has(w) || COMPOUNDS.has(w) || BODY_ACTIONS.has(w) || INTERJECTIONS.has(w) || LIGHT_WORDS.has(w);
+
+/** 낱말 → 대표형. 아는 형태를 찾으면 거기서 멈춘다. */
 function lemma(raw: string): string {
   let w = raw.toLowerCase().replace(/’/g, "'");
   if (w.endsWith("n't")) w = w.slice(0, -3);
   if (w.includes("'")) w = w.split("'")[0] || w;
   if (IRREGULAR[w]) w = IRREGULAR[w];
-  if (ELEM.has(w) || MID.has(w) || COMPOUNDS.has(w) || BODY_ACTIONS.has(w) || LIGHT_WORDS.has(w)) return w;
+  if (known(w)) return w;
   const rules: Array<[string, number, string]> = [
     ["ies", 3, "y"], ["ied", 3, "y"], ["iest", 4, "y"], ["ier", 3, "y"],
     /** happily → happy. `-ly`(2자)보다 **먼저** 걸려야 한다 — 뒤에 두면 `happi`가 되고 안 걸린다. */
@@ -261,7 +303,7 @@ function lemma(raw: string): string {
       for (const cand of [w.slice(0, -cut) + add, w.slice(0, -cut), w.slice(0, -cut) + "e"]) {
         // COMPOUNDS·BODY_ACTIONS도 본다 — 원형은 등재됐는데 굴절형(`tiptoed`·`tickled`)이
         // 목록 밖으로 세어지던 결함. 예외를 열고도 그 낱말이 계속 잡히면 자를 의심할 것.
-        if (ELEM.has(cand) || MID.has(cand) || COMPOUNDS.has(cand) || BODY_ACTIONS.has(cand) || LIGHT_WORDS.has(cand)) return cand;
+        if (known(cand)) return cand;
       }
     }
   }
@@ -276,7 +318,7 @@ function lemma(raw: string): string {
   for (const suf of ["ing", "ed", "er", "est", "y"]) {
     if (w.endsWith(suf) && w.length > suf.length + 2 && w[w.length - suf.length - 1] === w[w.length - suf.length - 2]) {
       const c = w.slice(0, -(suf.length + 1));
-      if (ELEM.has(c) || MID.has(c) || COMPOUNDS.has(c) || BODY_ACTIONS.has(c) || LIGHT_WORDS.has(c)) return c;
+      if (known(c)) return c;
     }
   }
   return w;
@@ -307,6 +349,22 @@ if (scope === "book") {
     const text = typeof raw === "string" ? raw : raw?.[lang as "en"] ?? raw?.en;
     if (typeof text === "string" && text.trim()) samples.push([key, text]);
   }
+  /**
+   * [영어 챗 P5] 챗 화면 문구가 저작 표에만 있는 게 아니다 — **프런트 복사본**으로 사는 것이
+   * 둘 있다(팔레트가 서버에만 있어 프런트가 import를 못 한다는 이 리포의 기존 관례).
+   * 게이트가 표만 보면 이 문구들은 **아무도 재지 않는다** — 어려운 낱말이 여기로 새면 조용하다.
+   * 아이가 읽는 글자면 어디 살든 같은 자로 잰다.
+   * ⚠️ 새 프런트 영어 문구를 만들면 여기에 더한다. 안 더하면 그 문구는 측정 밖이다.
+   */
+  if (lang === "en") {
+    const { GAME_OFFER_LINES_EN, GAME_OFFER_FALLBACK_EN } = await import("../src/lib/gameOfferCopy.ts");
+    for (const [k, v] of Object.entries(GAME_OFFER_LINES_EN)) samples.push([`ui.gameOffer.${k}`, v as string]);
+    samples.push(["ui.gameOffer.fallback", GAME_OFFER_FALLBACK_EN]);
+    const { companionWrapUpText, WRAP_UP_THEMES_EN } = await import("../src/lib/companionWrapUp.ts");
+    for (const t of WRAP_UP_THEMES_EN as string[]) {
+      samples.push([`ui.wrapUp.${t}`, companionWrapUpText(t, undefined, "en")]);
+    }
+  }
 }
 
 let total = 0, inElem = 0, inMid = 0;
@@ -321,13 +379,23 @@ for (const [where, page] of samples) {
     // ⚠️ 순서가 중요하다 — 토큰을 먼저 지우면 그 뒤에 붙은 소유격 규칙이 영영 안 걸린다
     //    (실제로 그 버그로 `s`가 8회 어휘로 세어졌다).
     const clean = page
-      .replace(/[’']s\b/g, "")      // 소유격은 낱말이 아니다 — 어디에 붙어 있든 먼저 뗀다
+      // 소유격은 낱말이 아니다 — 어디에 붙어 있든 먼저 뗀다.
+      // 🔴 단 `let's`는 **비껴간다** — 그건 소유격이 아니라 축약형이고, 여기서 지우면
+      //    뒤에서 «틀의 let(Let's)»과 «내용의 let(Don't let it go)»을 못 가른다(검수 지적 2026-09-01).
+      .replace(/(?<!\blet)[’']s\b/gi, "")
       .replace(/%[A-Z0-9_]+%/g, " ")
       .replace(/\{[^}]*\}/g, " ");
     for (const raw of clean.match(/[A-Za-z][A-Za-z’']*/g) ?? []) {
       const bare = raw.toLowerCase().replace(/’/g, "'").split("'")[0];
       if (!bare) continue;
       if (PROPER.has(bare) || INTERJECTIONS.has(bare) || NUMERALS.has(bare)) continue;
+      // 🔴 틀 낱말은 **축약형일 때만** 뺀다 — `Let's`는 카드의 틀이지만
+      //    「Don't let the balloons go pop!」의 let은 **이야기 내용**이다(ADR-0050 §3 기준 ①).
+      //    검수 지적 2026-09-01: bare만 보면 그 둘을 못 가른다(673회 중 12회가 내용이었다).
+      if (FRAME_WORDS.has(bare) && /['’]s$/i.test(raw)) continue;
+      // 🔴 굴절형도 소리말이다 — chirping·rustling·snoring. 원형만 보면 계속 새어 나간다
+      //    (COMPOUNDS·BODY_ACTIONS에서 같은 결함을 두 번 고쳤다).
+      if (INTERJECTIONS.has(lemma(raw))) continue;
       const l = lemma(raw);
       if (isStoryObject(l) || isStoryObject(bare)) continue;  // 그림이 말해 주는 사물(복수형 포함)
       if (BODY_ACTIONS.has(l) || BODY_ACTIONS.has(bare)) continue;  // 몸이 보여 주는 동작(ADR-0050)

@@ -883,6 +883,22 @@ const StoryStudio = () => {
    * 앞 턴의 경계가 남아 엉뚱한 자리에서 갈린다.
    */
   const sayBubblesSplitRef = useRef(0);
+  /**
+   * [영어 챗 P5] **서버가 이 턴을 실제로 어느 언어로 지었나**(응답 `chatLanguage`).
+   *
+   * 🔴 아이가 고른 `storyLanguage`로 갈리면 안 된다 — `EN_CHAT` 플래그는 **Edge 시크릿**이라
+   * 프런트가 모른다. 플래그 OFF면 서버는 한국어를 보내는데 프런트 문구만 영어가 되어
+   * 한 화면에서 언어가 갈린다(실측 재현 2026-09-01: 「Just then, 마법사 할머니 and …」).
+   * 그래서 판정은 서버 한 곳에서만 하고 프런트는 **결과를 받아 쓴다**.
+   *
+   * 상태가 아니라 ref인 이유는 `sayBubblesSplitRef`와 같다 — 렌더 직전 문구를 고를 때만
+   * 읽고, deps에 넣으면 같은 턴이 두 번 그려진다. 필드가 없으면 `ko`(하위 호환).
+   */
+  const chatLanguageRef = useRef<string>("ko");
+  /** 서버가 준 언어를 받아 둔다 — 응답을 푸는 모든 자리에서 부른다. */
+  const applyChatLanguage = (v: unknown) => {
+    chatLanguageRef.current = typeof v === "string" && v.trim() ? v.trim() : "ko";
+  };
   /** 시퀀서가 지금 물고 있는 버블 묶음 — 재시작 판정의 기준(아래 effect가 갱신한다). */
   const prevSayBubblesRef = useRef<string[]>([]);
   /** 버블 묶음과 take 경계를 **함께** 갈아끼운다. 버블만 바꾸는 경로를 만들지 말 것. */
@@ -1550,6 +1566,7 @@ const StoryStudio = () => {
         buildAiQuestionMessage(`ai-q-${nextQuestion}`, displayText, data.sayBubbles),
       ]);
       setCurrentQuestion(nextQuestion);
+      applyChatLanguage((data as { chatLanguage?: unknown }).chatLanguage);
       prefetchBranchHints(displayText, ctx, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined, Array.isArray(data.prewarmTurns) ? data.prewarmTurns : undefined, typeof data.turnSplit === "number" ? data.turnSplit : undefined);
       // Sprint 3.3 진단 — full latency (TTFB + parse)
       console.info(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
@@ -2018,6 +2035,7 @@ const StoryStudio = () => {
       const data = await response.json();
       const displayText = stripChoiceLines((data.question || "").trim());
       setMessages([buildAiQuestionMessage("ai-q-1", displayText, data.sayBubbles)]);
+      applyChatLanguage((data as { chatLanguage?: unknown }).chatLanguage);
       prefetchBranchHints(displayText, [], data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined, Array.isArray(data.prewarmTurns) ? data.prewarmTurns : undefined, typeof data.turnSplit === "number" ? data.turnSplit : undefined);
     } catch (error) {
       console.error("Error generating first question:", error);
@@ -2241,6 +2259,9 @@ const StoryStudio = () => {
       ]);
       setCurrentQuestion(plan.questionNumber);
       setPiecesFilled(piecesForQuestion(plan.questionNumber));
+      // [영어 챗 P5] 복원 경로도 같은 자리에서 받는다 — 빠뜨리면 새로고침 뒤 한 턴 동안
+      //   프런트 문구만 한국어로 돌아간다(서버 버블은 영어인데).
+      applyChatLanguage((data as { chatLanguage?: unknown }).chatLanguage);
       prefetchBranchHints(
         displayText,
         qa,
@@ -2484,7 +2505,7 @@ const StoryStudio = () => {
         // [테마 정합 2026-07-18] 전 테마가 "모험"이라 말하던 하드코딩 제거 — family(집)·growth(도전)에
         //   어긋났다. 아이가 챗에서 보는 진짜 마지막 문장이라 테마별로 갈린다 (companionWrapUp.ts).
         const finalWrapUpText = isCompanionChatEnabled()
-          ? companionWrapUpText(storyTheme, wrapChildName)
+          ? companionWrapUpText(storyTheme, wrapChildName, chatLanguageRef.current)
           : character
           ? `${character.name}와 함께한 모험이 따뜻하게 마무리됐어. 이제 우리 이야기를 예쁜 동화책으로 정리해볼게.`
           : "우리의 모험이 따뜻하게 마무리됐어. 이제 이야기를 예쁜 동화책으로 정리해볼게.";
@@ -2726,7 +2747,7 @@ const StoryStudio = () => {
         setGameOfferDecided(false);
         // [한마디 2026-08-29] 슬롯마다 다른 한 줄 — 이 슬롯의 걸림돌을 부른다(gameOfferCopy).
         //   카드가 아니라 걸림돌을 부르므로 A/B 어느 카드를 골랐든 참말이다.
-        const offerText = gameOfferTextFor(storyTheme, variationSeed);
+        const offerText = gameOfferTextFor(storyTheme, variationSeed, chatLanguageRef.current);
         setMessages((prev) => [
           ...prev,
           {
@@ -2825,6 +2846,7 @@ const StoryStudio = () => {
         buildAiQuestionMessage(`ai-q-${nextQuestion}`, questionTextForDisplay, data.sayBubbles),
       ]);
       setCurrentQuestion(nextQuestion);
+      applyChatLanguage((data as { chatLanguage?: unknown }).chatLanguage);
       prefetchBranchHints(displayText, previousAnswers, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined, Array.isArray(data.prewarmTurns) ? data.prewarmTurns : undefined, typeof data.turnSplit === "number" ? data.turnSplit : undefined);
       // [초상 선생성 2026-07-20] 조연 초상을 채팅 중에 미리 그려둔다 — 미리보기에서
       //   초상→페이지 이미지 2번 직렬 대기(~18초)를 없앤다. 설계 §4-A.
@@ -3992,6 +4014,10 @@ const StoryStudio = () => {
               obstacleArt={gameSlot.obstacleArt}
               lureArt={gameSlot.lureArt}
               clearTone={GAME_CLEAR_TONE[gameSlot.game]}
+              /* [영어 챗 P5] 게임 화면의 글자 다섯 개도 이 판의 언어를 따른다.
+                 🔴 `storyLanguage`가 아니라 **서버가 정한 언어**다 — 플래그는 Edge 시크릿이라
+                    프런트가 모른다(챗 문구에서 같은 함정을 재현해 잡았다). */
+              language={chatLanguageRef.current}
               // 진입 시연 — 시범 범위(dodge) 밖이면 null이라 시연 단계가 아예 없다(introDemo.ts)
               introGesture={introGestureFor(gameSlot.game)}
               onContinue={finishGame}
