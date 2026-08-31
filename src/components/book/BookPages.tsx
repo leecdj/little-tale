@@ -12,6 +12,7 @@
  */
 import { Fragment, forwardRef, useState } from "react";
 import { PAGE_SHELL, PAGE_SHELL_LEFT, PAGE_SHELL_RIGHT } from "./pageShell";
+import { PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 import { Lock, RefreshCw } from "lucide-react";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 import { Button } from "@/components/ui/button";
@@ -99,11 +100,17 @@ export const ImagePage = forwardRef<HTMLDivElement, {
       <div className="w-full h-full overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center">
         {isLocked ? (
           portraitUrl ? (
-            <div className="relative w-full h-full">
+            /* [2026-08-31 검수] 이 잠금 페이지도 **같은 초상·같은 결함**을 갖고 있었다.
+               종이 한 장은 정사각(`computeSquareFlipDims`가 pageW===pageH)인데 초상은
+               세로로 길다 — `object-cover`면 세로가 잘려 «머리 없는 몸통»이 남는다.
+               초상이 순정 3:4가 되어도 정사각 안에서는 위아래 25%가 잘리므로, 이 자리에서는
+               비율과 무관하게 **자르지 않는 쪽**(contain)이 유일하게 안전한 선택이다.
+               여백은 초상 배경과 같은 순백으로 채워 이음매를 없앤다(`portraitAspect.ts`). */
+            <div className="relative w-full h-full bg-card">
               <img
                 src={portraitUrl}
                 alt={characterName ? `${characterName} 초상` : "주인공 초상"}
-                className="w-full h-full object-cover"
+                className={`w-full h-full ${PORTRAIT_FIT_CLASS}`}
               />
               <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background/85 to-transparent pointer-events-none" aria-hidden />
               <span className="absolute bottom-3 left-1/2 -translate-x-1/2 text-xs font-semibold text-foreground bg-card/85 border border-border/60 rounded-full px-3 py-1 shadow-sm break-keep whitespace-nowrap">

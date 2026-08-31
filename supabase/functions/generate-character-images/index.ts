@@ -17,6 +17,10 @@ import {
   crossProviderSizeFor,
   generateImageCrossProvider,
 } from "../_shared/imageCrossProvider.ts";
+import {
+  PORTRAIT_ASPECT_RATIO,
+  buildPortraitGenerationConfig,
+} from "../_shared/prompts/imageGenerationConfig.ts";
 import { extractCharacterAppearance } from "../_shared/pipeline/characterLock.ts";
 import type { PortraitAppearance } from "../_shared/pipelineTypes.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
@@ -240,7 +244,7 @@ async function generateImageWithOpenAI(
   const GLOBAL_RULES = `
 GLOBAL NON-NEGOTIABLE RULES (must follow exactly):
 1) CANVAS & POSE
-- Vertical portrait 1024x1792 (NOT square/landscape)
+- Vertical 3:4 portrait canvas (NOT square, NOT landscape)
 - FULL BODY, head-to-toe, centered, upright standing (NOT rotated)
 - Feet near bottom edge, head near top edge; character fills ~80% of frame
 
@@ -297,8 +301,10 @@ ${styleHint}
             role: "user",
             parts: [{ text: fullPrompt }],
           }],
-          // 레퍼런스(refeel-api)와 동일 — 이미지 출력 모드 명시 (없으면 모델이 출력모드 헷갈려 hang 가능)
-          generationConfig: { responseModalities: ["IMAGE"] },
+          // 화면비는 **API가 강제**한다 — 산문("Vertical 3:4")만으로는 모델이 바뀌는 순간
+          // 조용히 어긋난다(2026-08-29 실측: 구 모델 1024×1024 → 신 모델 784×1360, 어느 쪽도
+          // 화면이 선언한 3:4가 아니었다). responseModalities는 종전과 같다(hang 방지).
+          generationConfig: buildPortraitGenerationConfig(),
           // [보안 6단계 P0-5] 안전 설정 명시 — 근거는 geminiSafety.ts
           safetySettings: GEMINI_SAFETY_SETTINGS,
         }),
@@ -394,11 +400,13 @@ ${styleHint}
       );
       try {
         // 초상은 참조 없이 텍스트만으로 그린다(생성 원점) — 그래서 `references` 없음.
-        // 화면비는 GLOBAL_RULES가 요구하는 세로(실측 896×1200 = 3:4). 이 API에 3:4가 없어
-        // 2:3으로 조금 길어진다 — 장애 중 감수하는 열화(imageCrossProvider.ts 헤더 ①).
+        // 화면비는 Gemini 경로와 **같은 출처**에서 읽는다(generate-images와 같은 규율) —
+        // 여기서 규격을 새로 쓰면 다음에 화면비를 바꿀 때 폴백만 조용히 어긋난다.
+        // 이 API에 3:4가 없어 2:3으로 조금 길어진다 — 장애 중 감수하는 열화
+        // (imageCrossProvider.ts 헤더 ①).
         const img = await generateImageCrossProvider({
           prompt: fullPrompt,
-          size: crossProviderSizeFor("3:4"),
+          size: crossProviderSizeFor(PORTRAIT_ASPECT_RATIO),
           apiKey: crossProviderApiKey as string,
         });
         console.log(`Image generated successfully with ${CROSS_PROVIDER_IMAGE_MODEL}`);
