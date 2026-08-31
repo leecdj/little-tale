@@ -11,8 +11,8 @@
   "The two of them tiptoed to find something to reach under the sofa.\nBut {주인공}'s socked feet kept slipping on the floor.\n“Crash! If I fall, the teddy bear will be even more scared.”\n{주인공} %OBSTACLE_ACT%.",
   "{주인공} went back to the sofa.\nEven reaching out, {주인공} couldn’t touch the teddy bear.\n{주인공} %MID_ACT%.\nThe teddy bear wiggled, moving a little!\n“Just a bit more!”",
   "But the teddy bear got stuck on the sofa leg!\nEven pulling softly, it didn’t budge.\n“Oh no, it’s stuck even tighter!”\n“It’s okay. The two of us can do it.”",
-  "{주인공} nodded at %HELPER%.\n“One, two, three! Come out, bear!”\n%SOL1_ACT%\n{주인공} fast hugged the teddy bear.",
-  "{주인공} hugged the teddy bear tight.\n“Saved you! Now it’s not so scary.”\n{주인공} brushed the teddy bear’s fur.\n%HELPER% smiled big next to {주인공}.",
+  "{주인공} nodded at %HELPER%.\n“One, two, three! Come out, bear!”\n%SOL1_ACT%\n{주인공} scooped the teddy bear up in a hug.",
+  "{주인공} hugged the teddy bear tight.\n“We got you out! It’s not scary now.”\n{주인공} brushed the teddy bear’s fur.\n%HELPER% smiled big next to {주인공}.",
   "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} put the teddy bear on the highest cushion.\n“From today, you are the king of the castle!”\n“Teddy, let’s guard this castle together tomorrow too!”"
  ],
  "language": "en",

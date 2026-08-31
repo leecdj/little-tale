@@ -11,7 +11,7 @@
   "The two of them tiptoed to the hallway by the storage room.\nBut the floor was so slippery!\nWhoosh!\nThey almost went thump!\n“There must be a way to cross quietly.”\n{주인공} %OBSTACLE_ACT%.\nWithout a sound, {주인공} softly crossed the hallway.",
   "{주인공} and %HELPER% found the party box in the storage room and came back.\nThen there was a rustling sound by the sofa.\n“Is the puppy waking up?”\n{주인공} %MID_ACT%.\nPhew! The puppy started snoring again.",
   "Now they just needed to blow up the balloons.\nBut oh no, the balloon slipped from {주인공}'s hand!\nWhoosh! The balloon floated up to the ceiling.\n“Gotta catch it. If it pops, the puppy will hear!”\nThe puppy’s ears wiggled and twitched.",
-  "{주인공} and %HELPER% held their breath and looked at each other.\n%SOL1_ACT%\n“Phew, got it!”\n{주인공} fast tied the balloon next to the box.\nThe two of them looked at each other and smiled quietly.",
+  "{주인공} and %HELPER% held their breath and looked at each other.\n%SOL1_ACT%\n“Phew, got it!”\n{주인공} tied the balloon next to the box, quick as a wink.\nThe two of them looked at each other and smiled quietly.",
   "The party hats, ribbons, and balloons are all ready!\nTap, tap, tap, went the footsteps.\n{주인공} turned around and saw the puppy rubbing its eyes!\n“One, two, three, happy birthday, puppy!”\nThe puppy wagged its tail.",
   "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} put a party hat on the puppy’s head.\n“You’re the best birthday puppy ever!”\nThe puppy licked {주인공}'s hand.\n“Puppy, let’s always be together, next year and every year after!”"
  ],

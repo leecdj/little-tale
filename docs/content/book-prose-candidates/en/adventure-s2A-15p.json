@@ -10,7 +10,7 @@
   "{주인공} opened up the piece of paper.\nThe map stopped right in the middle.\n“Where’s the rest?”\nJust then, another piece flew by in the wind.\n“Where are you going?”\nThe piece flew up over the hill.",
   "{주인공} looked up at the hill.\n“I need to find that piece to finish the map!”\nJust then, %HELPER% came over.\n“Let’s go up and look together!”\n{주인공} took a step, heart going thump thump.",
   "They followed the paper up the hill.\nThe grass showed where the paper had been.\n“What do you think is on the map?”\n“We’ll know when we get to the top.”\nDandelions wobbled at their toes.",
-  "Whoosh! White dandelion fluff flew all around.\nEverything was not clear and white.\n“Achoo! My nose tickles!”\n{주인공} %OBSTACLE_ACT%.\nThe path opened up beyond the white fluff.",
+  "Whoosh! White dandelion fluff flew all around.\nEverything went white and soft, like a cloud.\n“Achoo! My nose tickles!”\n{주인공} %OBSTACLE_ACT%.\nThe path opened up beyond the white fluff.",
   "At the top of the hill, there was a big rock.\n{주인공} %MID_ACT%.\nThen, a paper edge stuck out from under the rock.\n“Found it! It’s the second piece!”\nThey put the two pieces together and the picture matched.\nBut there was still one empty spot on the map.",
   "Whoosh! The wind blew strong.\nThe last piece was stuck in a magpie’s nest at the top of the tree!\n“Oh no, it’s too high!”\nThump! {주인공}'s heart was pounding.\n“My knees are shaking.”",
   "{주인공} and %HELPER% looked at the tree up and down.\n“We can get it together!”\n%SOL1_ACT%\n“Got it!” {주인공} caught it with both hands.",

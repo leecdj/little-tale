@@ -396,7 +396,7 @@ The grass showed where the paper had been.
 “We’ll know when we get to the top.”
 Dandelions wobbled at their toes.`,
         /* p7 */ `Whoosh! White dandelion fluff flew all around.
-Everything was not clear and white.
+Everything went white and soft, like a cloud.
 “Achoo! My nose tickles!”
 {주인공} %OBSTACLE_ACT%.
 The path opened up beyond the white fluff.`,
@@ -1308,7 +1308,7 @@ But behind it, tiny words shone.
 “Wow, a letter from Starland!”`,
         /* p4 */ `{주인공} held the star piece in both hands.
 “What does it say?”
-But the words were too not clear.
+But the words were too blurry to read.
 {주인공} squinted but could not see.
 “How do I find out what it says?”`,
         /* p5 */ `{주인공} went to the window.
@@ -1330,7 +1330,7 @@ When the feathers stopped, the star piece shone again.`,
         /* p8 */ `{주인공} quickly picked up the star piece.
 “This time I will read it!”
 {주인공} %MID_ACT%.
-The not clear words were clear for a bit.
+The blurry words came clear for a moment.
 “‘Your star is.’ I can’t see the rest!”
 But then the words went away again.`,
         /* p9 */ `Night was slowly getting darker.
