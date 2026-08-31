@@ -61,6 +61,12 @@ export interface StagedPortraitProps {
   wash?: SceneWash;
 }
 
+/**
+ * 이 카드가 요구하는 스프라이트 해상도(긴 변).
+ * 카드 최대 320px × 주인공 0.85 × DPR 3 ≈ 816 — 넉넉히 1024로 잡는다(원본이 더 작으면 원본 그대로).
+ */
+const CARD_SPRITE_MAX_DIM = 1024;
+
 type SpriteState =
   | { phase: "loading" }
   | { phase: "staged"; src: string }
@@ -80,7 +86,8 @@ export const StagedPortrait = ({
   useEffect(() => {
     let alive = true;
     setSprite({ phase: "loading" });
-    void cutoutPortraitSprite(portraitUrl).then((r) => {
+    // 카드용 해상도 — 기본 320은 게임 스프라이트 기준이라 이 크기에서 뭉갠다(`spriteCutout` 주석).
+    void cutoutPortraitSprite(portraitUrl, { maxDim: CARD_SPRITE_MAX_DIM }).then((r) => {
       if (!alive) return;
       // ⚠️ `ok:false`면 `r.src`는 **원본**이다(누끼 계약). 그걸 무대에 얹으면 흰 사각형이
       //    배경 위에 붙는다 — 그래서 무대를 포기하고 순백 카드로 떨어진다.

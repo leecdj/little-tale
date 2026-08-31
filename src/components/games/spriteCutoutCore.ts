@@ -84,8 +84,40 @@ const UNIFORM_TOLERANCE_STRICT = 12;
  * 하한 근거: 정상 초상의 초과분은 소프트 엣지 링(1~2px 둘레)뿐 — 320px 기준 실측 2~3.6%.
  */
 const UNIFORM_EXTRA_MAX = 0.05;
-/** 경계 소프트닝 폭(px) — 계단현상 완화. gradient 모드와 동일 값 */
+/** 경계 소프트닝 폭(px) — 계단현상 완화. gradient 모드 전용(uniformBg는 아래 «오염 제거»가 대신한다) */
 const FEATHER = 2;
+
+/**
+ * ## 가장자리 «오염 제거» (uniformBg 전용, 2026-08-31)
+ *
+ * 🔴 무엇이 문제였나: flood fill은 시드색에서 `UNIFORM_TOLERANCE`(28) 안만 지운다. 그런데
+ * 캐릭터 윤곽의 안티에일리어스 픽셀은 **캐릭터색과 배경색이 섞인 값**이라 그 거리 밖에 있고,
+ * 그래서 «배경 흰색을 머금은 채» 살아남았다. 종전 페더는 그 픽셀의 알파만 0.55씩 두 번 깎아
+ * (255→140→77) **흐리게 만들 뿐 흰색을 빼지 않았다.**
+ *
+ * 흰 카드 위에서는 흰 테두리가 안 보인다. 그런데 무대판은 배경을 무채색·어둡게 깔아
+ * (`heroPlacement.DEFAULT_WASH` = saturate .28 · brightness .9) 주인공을 색으로 띄우므로,
+ * 그 테두리가 **후광**으로 읽힌다(편집장 "누끼 잘 따야겠다").
+ * 실측(샘플 초상 537×720): 반투명 링 2,092px · **평균 밝기 220 · 77%가 215보다 밝음.**
+ *
+ * ## 어떻게 고치나
+ * 섞인 픽셀은 `C = α·F + (1−α)·W`다(W=배경 시드색). α를 알면 원래 색 `F`를 되돌릴 수 있다:
+ *   `F = (C − (1−α)·W) / α`
+ * α는 **시드색에서 얼마나 멀어졌는가**로 추정한다 — `UNIFORM_TOLERANCE`에서 0, `ALPHA_FULL`에서 1.
+ * 결과는 ①흰빛이 빠진 진짜 캐릭터 색 ②두 단계가 아닌 **연속 알파**(계단 사라짐)다.
+ *
+ * ⚠️ 캐릭터 자신이 흰색에 가까운 부위는 α가 낮게 추정돼 반투명해진다. 그건 색 정보만으로는
+ *    분리 불가능한 영역이고(파일 헤더의 «흰 몸 + 흰 배경»), 초과 제거 가드가 이미 그 클래스를
+ *    통째로 실패시킨다. 여기서는 폭 `EDGE_BAND`(2px) 띠로 범위를 묶어 피해를 가둔다.
+ * ⚠️ gradient 모드에는 걸지 않는다 — 배경이 그라데이션이라 되돌릴 «하나의 W»가 없다.
+ */
+const EDGE_BAND = 2;
+/**
+ * 이웃 «진짜 색»이 배경에서 이만큼도 안 떨어져 있으면 분리를 포기한다.
+ * 흰 배경 위의 흰 캐릭터 — 색 정보만으로는 α를 나눌 수 없는 영역이라, 억지로 나누면
+ * 몸이 반투명해진다. 그 경우 픽셀을 **손대지 않고** 둔다(종전 동작 = 불투명 유지).
+ */
+const REF_MIN_DIST = 24;
 
 function colorDist(d: Uint8ClampedArray, a: number, b: number): number {
   const dr = d[a] - d[b];
@@ -183,7 +215,13 @@ export function removeBackgroundInPlace(
 
   for (let p = 0; p < total; p++) if (visited[p]) d[p * 4 + 3] = 0;
 
-  // 경계 페더링 — 지워진 픽셀에 인접한 남은 픽셀의 알파를 낮춘다(기존 동작과 동일)
+  if (mode === "uniformBg") {
+    decontaminateEdge(buf);
+    return true;
+  }
+
+  // gradient 모드 경계 페더링 — 지워진 픽셀에 인접한 남은 픽셀의 알파를 낮춘다(기존 동작과 동일).
+  // 되돌릴 «하나의 배경색»이 없어 오염 제거를 못 쓴다(위 주석).
   for (let pass = 0; pass < FEATHER; pass++) {
     const soft: number[] = [];
     for (let y = 1; y < h - 1; y++) {
@@ -199,4 +237,124 @@ export function removeBackgroundInPlace(
   }
 
   return true;
+}
+
+/** 네 모서리 3×3 패치의 평균 = 되돌릴 배경색 W. 한 점이 아니라 패치인 이유는 `classifyBackground`와 같다. */
+function seedColor(buf: PixelBuffer): [number, number, number] {
+  const { data: d, width: w, height: h } = buf;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let n = 0;
+  for (const [x0, y0] of [[0, 0], [w - 3, 0], [0, h - 3], [w - 3, h - 3]]) {
+    for (let dy = 0; dy < 3; dy++) {
+      for (let dx = 0; dx < 3; dx++) {
+        const p = (Math.min(h - 1, Math.max(0, y0 + dy)) * w + Math.min(w - 1, Math.max(0, x0 + dx))) * 4;
+        r += d[p];
+        g += d[p + 1];
+        b += d[p + 2];
+        n++;
+      }
+    }
+  }
+  return [r / n, g / n, b / n];
+}
+
+/**
+ * 알파 0인 픽셀에서 `EDGE_BAND` 안에 있는 남은 픽셀의 **배경색을 빼고 알파를 연속으로** 만든다.
+ * 사유·수식은 위 «가장자리 오염 제거» 주석.
+ */
+export function decontaminateEdge(buf: PixelBuffer): void {
+  const { data: d, width: w, height: h } = buf;
+  const [wr, wg, wb] = seedColor(buf);
+
+  // 투명 픽셀까지의 거리(밴드 안만) — BFS 한 번으로 두께를 정확히 센다.
+  const dist = new Int16Array(w * h).fill(-1);
+  const queue: number[] = [];
+  for (let p = 0; p < w * h; p++) {
+    if (d[p * 4 + 3] === 0) {
+      dist[p] = 0;
+      queue.push(p);
+    }
+  }
+  for (let qi = 0; qi < queue.length; qi++) {
+    const p = queue[qi];
+    if (dist[p] >= EDGE_BAND) continue;
+    const x = p % w;
+    const y = (p / w) | 0;
+    const nb = [
+      x > 0 ? p - 1 : -1,
+      x < w - 1 ? p + 1 : -1,
+      y > 0 ? p - w : -1,
+      y < h - 1 ? p + w : -1,
+    ];
+    for (const q of nb) {
+      if (q < 0 || dist[q] !== -1) continue;
+      dist[q] = dist[p] + 1;
+      queue.push(q);
+    }
+  }
+
+  /**
+   * α는 «시드색에서 얼마나 멀어졌나»를 **이웃의 진짜 색**으로 정규화해 구한다.
+   *
+   * 🔴 상수 문턱(예: 90)으로 자르면 안 된다 — 진한 캐릭터는 반쯤 섞인 픽셀도 흰색에서
+   *    150 넘게 떨어져 «불투명»으로 판정되고(테스트로 실증), 연한 캐릭터는 반대로 몸이
+   *    반투명해진다. **같은 50% 혼합이라도 캐릭터 색에 따라 거리가 다르다.**
+   *    그래서 기준을 «이 자리의 진짜 색이 배경에서 얼마나 떨어져 있나»로 잡는다:
+   *      α = dist(C, W) / dist(F_ref, W)
+   *
+   * 안쪽에서 바깥으로(밴드 깊은 쪽부터) 훑으며, 한 단계 안쪽 이웃의 색을 기준으로 쓴다.
+   * 가장 깊은 층의 기준은 **밴드 밖 = 손대지 않은 진짜 몸통**이고, 그 다음 층부터는 이미
+   * 오염이 제거된 값이라 기준으로 삼아도 일관된다.
+   */
+  const distTo = (i: number, r: number, g: number, b: number) =>
+    Math.sqrt((d[i] - r) ** 2 + (d[i + 1] - g) ** 2 + (d[i + 2] - b) ** 2);
+
+  for (let band = EDGE_BAND; band >= 1; band--) {
+    for (let p = 0; p < w * h; p++) {
+      if (dist[p] !== band) continue;
+      const x = p % w;
+      const y = (p / w) | 0;
+      // 한 단계 안쪽(=밴드 번호가 크거나, 밴드 밖 −1) 이웃의 평균색 = 이 자리의 «진짜 색» 추정
+      let rr = 0;
+      let rg = 0;
+      let rb = 0;
+      let rn = 0;
+      const nb = [
+        x > 0 ? p - 1 : -1,
+        x < w - 1 ? p + 1 : -1,
+        y > 0 ? p - w : -1,
+        y < h - 1 ? p + w : -1,
+      ];
+      for (const q of nb) {
+        if (q < 0) continue;
+        const dq = dist[q];
+        if (dq !== -1 && dq <= band) continue; // 같은 층이거나 더 바깥 = 기준이 못 된다
+        rr += d[q * 4];
+        rg += d[q * 4 + 1];
+        rb += d[q * 4 + 2];
+        rn++;
+      }
+      if (rn === 0) continue; // 기준이 없다 = 판단 근거 없음 → 그대로 둔다
+      rr /= rn;
+      rg /= rn;
+      rb /= rn;
+
+      const i = p * 4;
+      const refDist = Math.sqrt((rr - wr) ** 2 + (rg - wg) ** 2 + (rb - wb) ** 2);
+      if (refDist < REF_MIN_DIST) continue; // 흰 몸 + 흰 배경 — 분리 불가(위 상수 주석)
+
+      const a = Math.min(1, Math.max(0, distTo(i, wr, wg, wb) / refDist));
+      if (a <= 0) {
+        d[i + 3] = 0;
+        continue;
+      }
+      // F = (C − (1−α)·W) / α — 섞여 들어간 배경색을 빼낸다
+      d[i] = Math.min(255, Math.max(0, Math.round((d[i] - (1 - a) * wr) / a)));
+      d[i + 1] = Math.min(255, Math.max(0, Math.round((d[i + 1] - (1 - a) * wg) / a)));
+      d[i + 2] = Math.min(255, Math.max(0, Math.round((d[i + 2] - (1 - a) * wb) / a)));
+      d[i + 3] = Math.round(a * 255);
+    }
+  }
 }
