@@ -37,6 +37,9 @@ import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGE_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts";
+// Q3 목표쌍 — 백엔드 GOAL_PAIR_INDEX의 프런트 미러(드리프트는 backgroundSlots 가드가 CI에서 막는다).
+// 여기서 표를 다시 적지 않는다: 목표쌍이 바뀌면 카드가 엉뚱한 장소에 구워진다.
+import { GOAL_PAIR } from "../src/lib/backgroundSlots.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -174,6 +177,85 @@ const NO_TEXT =
  *   이야기의 언덕을 가르는 건 언덕의 유무가 아니라 땅의 질감·소품·원경의 깊이다.
  */
 const HILL_NATIVE = new Set(["adventure.2", "family.2", "friendship.2", "friendship.3", "growth.3"]);
+
+/**
+ * Q3 목표 카드 전용 규칙.
+ *
+ * 왜 따로인가: 나머지 23장은 **아이가 무언가 하는 그림**이라 규칙이 전부 "the child"로 쓰여 있다.
+ *   목표 카드에는 아이가 없다 — 보물 상자·아기 별·처음 보는 친구처럼 «고르는 대상» 하나만 있다.
+ *   그 문장들을 그대로 주면 모델이 없던 주인공을 그려 넣는다(카드의 뜻이 "이미 하고 있다"로 뒤집힌다).
+ *
+ * 또 하나: 목표 카드는 두 장이 나란히 떠서 **서로 구별돼야** 고를 수 있다. 배경이 같은 장소이므로
+ *   구별은 대상이 맡는다 — 그래서 대상을 크게, 화면의 주인으로 못 박는다.
+ */
+const goalSceneRules = (hillNative: boolean) =>
+  // 🔴 파일럿 반려(2026-09-01, magic.goal.2·friendship.goal.0) — 목록 한 줄로는 안 빠졌다.
+  //   액션 카드는 인물을 다시 그리느라 테두리가 함께 사라지는데, 목표 카드는 대상을 그대로
+  //   베끼므로 **테두리까지 대상의 일부로** 베낀다. 규칙이 아니라 «참조를 어떻게 읽을지»로 준다.
+  `FIRST, ABOUT THE REFERENCE: the subject in it was cut out as a sticker and pasted on a blank plate, ` +
+  `so it is wrapped in a thick white band that follows its silhouette, and it may float above a pale oval ` +
+  `shadow. That white band and that plate are NOT part of the subject — they are packaging. Strip them off. ` +
+  `The new picture has no white band, no cream halo, no cut-out edge and no die-cut sticker rim anywhere ` +
+  `around the subject.\n` +
+  // 🔴 검수 반려 2차(family.goal.6 노란 별·goal.7 크림 베개·growth.goal.1 흰 책·friendship.goal.3 솜사탕)
+  //   — 대상 자체가 옅은 색이면 모델이 흰 띠를 «대상의 밝은 가장자리»로 읽고 보존한다. 색으로
+  //   구분하지 말고 «모양»으로 구분하라고 준다: 실루엣을 그대로 따라 도는 균일한 폭의 띠 = 포장.
+  `This holds even when the subject itself is pale — a cream pillow, a white page, a yellow star, a pink ` +
+  `cotton candy. Do not judge by color: any band of uniform width that traces the outline all the way ` +
+  `around is packaging and must go. The subject's own edge is its drawn outline, nothing more.\n\n` +
+  `Draw the subject INSIDE this place, as one single illustration:\n` +
+  // 🔴 파일럿 반려 — friendship.goal.0의 배경만 3D 렌더로 나왔다(매끈한 미끄럼틀·볼륨 구름·입체 잔디).
+  //   대상은 2D인데 배경이 3D면 «붙여 놓은 것»으로 읽혀 교체의 목적이 통째로 사라진다.
+  `- the place is drawn in the SAME flat 2D cartoon style as the subject: the same thick rounded outlines, ` +
+  `the same flat cel shading, the same pastel palette. This is a hand-drawn picture book page, NOT a 3D ` +
+  `render — no glossy plastic surfaces, no volumetric clouds, no photographic depth-of-field blur\n` +
+  // 🔴 파일럿 반려 — magic.goal.2의 소원 꽃이 돌바닥 위 허공에 떠 있었다(원본이 언덕 위에 떠 있던 자세).
+  `- the subject touches the ground of this place: a stem is rooted in it, a base or feet or wheels rest on ` +
+  `it, a hanging thing hangs from something drawn in the picture. It never floats in mid-air over the floor. ` +
+  // 🔴 편집장 반려(2026-09-01, family.goal.6) — 하늘의 별이 침대 위 방 안에 놓였다. 접지 규칙을
+  //   예외 없이 주면 «하늘에 있어야 하는 것»까지 바닥에 내려앉는다.
+  `The one exception is a subject that belongs to the sky — a star, the moon, a cloud, a kite in flight: ` +
+  `it hangs in the sky of this place, seen through a window or overhead, and nothing underneath pretends ` +
+  `to hold it up\n` +
+  // 🔴 검수 반려 2차 — 지도 조각·책·솜사탕이 바닥 위 허공에 멈춰 있었다. 원본이 빈 판 위에 띄워
+  //   그린 자세를 그대로 옮긴 것이다. 작고 납작한 사물일수록 잘 난다.
+  `- small or flat things — sheets of paper, a book, a card, a leaf, a scoop of food — lie FLAT on a real ` +
+  `surface here (the ground, a table, a mat, a rock) or lean against something drawn in the picture, with ` +
+  `their shadow directly beneath where they touch. They never hover a hand's width above the floor\n` +
+  `- the subject rests on the actual ground of the place and casts a real shadow onto it\n` +
+  `- the light and color of the place fall on the subject\n` +
+  `- the place continues behind and around it with real depth, not as a flat backdrop\n` +
+  `- ABSOLUTELY NO white sticker outline and NO cut-out edge around the subject. The subject is ` +
+  `painted into the scene, never pasted on top of it.\n` +
+  // 원본은 배경이 없어서 대상 밑에 «디딜 것»을 함께 그려 넣었다(둔덕·연한 원반·흙판).
+  // 그걸 소품으로 알고 보존하면 새 땅 위에 바닥이 두 겹이 된다 — 액션 카드에서 전수 발생한 사고와 같다.
+  `- CRITICAL: in the reference, whatever the subject is resting on — a green mound, a pale oval disc of ` +
+  `ground, a slab of soil, a patch of grass — is NOT a prop. It is leftover from the old blank background. ` +
+  `Delete it completely and let the subject rest directly on the real ground that already belongs to this place.\n` +
+  (hillNative
+    ? `- this place really is outdoors on green ground, so grass belongs here — but it must read as THIS place ` +
+      `and not as an empty backdrop. Give the ground real texture and depth: tufts and blades, worn patches, ` +
+      `small stones, wildflowers. Draw every single thing named in the place description above, clearly and at ` +
+      `a readable size. Put a real landscape in the distance behind it. CRITICAL: do NOT draw the subject on a ` +
+      `bare smooth green mound against a flat pastel gradient sky with one small white cloud in the corner and ` +
+      `nothing else in the frame — that empty filler hill is exactly what this picture is replacing\n` +
+      `- there is exactly ONE hill or slope of ground in this picture, never a second smaller mound under the ` +
+      `subject drawn on top of it\n`
+    : `- no green grassy mound under it, no plain pastel sky gradient, no small white cloud\n`) +
+  // 🔴 이 카드는 «아직 하지 않은 일»을 고르는 카드다. 주인공이 들어오면 이미 하고 있는 그림이 된다.
+  `- THE MAIN CHARACTER MUST NOT APPEAR. Our stories' hero is a child with bright orange-red curly hair, a ` +
+  `yellow raincoat and red rubber boots. This card shows only the goal itself, before anyone has reached it. ` +
+  `Do NOT draw that child anywhere in this picture.\n` +
+  `- COUNT THE SUBJECTS: the new picture contains exactly the same characters, creatures and objects as the ` +
+  `reference — same number, same kind, same design, same colors, same face and expression. Never add a person ` +
+  `or an animal the reference does not show, and never drop one.\n` +
+  `- the subject is the hero of this frame: draw it large and roughly centred, filling a good part of the ` +
+  `picture, instantly readable when the card is shown small on a phone\n` +
+  // 🔴 검수 반려 2차(magic.goal.3) — 세로로 긴 대상을 정사각에 넣으면서 위쪽 절반이 빈 크림색으로 남았다.
+  //   NO_FRAME은 «테두리»를 막지 «빈 하늘»을 못 막는다. 채움을 따로 요구한다.
+  `- the place fills the WHOLE square, corner to corner: above the subject there is more of this place ` +
+  `(its ceiling, canopy, sky with real clouds, far wall), never a bare flat wash of empty cream or pastel. ` +
+  `Every one of the four corners contains something that belongs to this place.`;
 
 const sceneRules = (hillNative: boolean) =>
   `Draw the child INSIDE this place, as one single illustration:\n` +
@@ -910,6 +992,55 @@ const NOTES: Record<string, string> = {
     "steady, while the child holds the same vine with both hands and swings across the gap, feet off the " +
     "ground, hair and coat streaming back with speed lines. They are CROSSING BY HOLDING THE VINE — this is " +
     "not tightrope walking and nobody is balancing on top of a rope",
+  // ── Q3 목표 카드 (검수 반려 2026-09-01) ──
+  // 🔴 편집장 — "별이 창밖에 있어야지, 창밖에 있는 별한테 소원 비는 것처럼"
+  "family.goal.6":
+    "a cozy child's bedroom at night, seen from inside. A large window fills the upper middle of the " +
+    "picture, and BEYOND the glass is the deep blue night sky where the big yellow star hangs high and " +
+    "bright, its little white cloud tail curling beneath it and its three small companion stars scattered " +
+    "around it in the dark. Its glow spills through the window into the room. The bed and its patchwork " +
+    "quilt sit in the lower part of the picture EMPTY and tidy — nothing rests on them. CRITICAL: the star " +
+    "is a star in the night sky, OUTSIDE the room, beyond the window. It is NOT in the bedroom, NOT on the " +
+    "bed, NOT touching the quilt, the floor or any furniture, and nothing is standing on the bedding. " +
+    "The star keeps exactly the plain face-less design it has in the reference: a smooth yellow five-point " +
+    "star with a soft highlight. Do NOT give it eyes, a mouth, cheeks or any facial features",
+  // 🔴 편집장 — "폭포 자체가 무지개니까 그 위에 무지개는 필요 없어" (원본부터 무지개가 둘이었다)
+  "adventure.goal.2":
+    "a tall waterfall at the head of the stream, where the FALLING WATER ITSELF is the rainbow: bands of " +
+    "red, orange, yellow, green and blue pour straight down the grey rock face and land in a clear pool " +
+    "that runs on into the stream in the foreground. Reeds, wildflowers, smooth wet stones and the running " +
+    "water fill the banks and foreground. CRITICAL — the reference draws the rainbow TWICE. Remove the " +
+    "second one: there is NO arched rainbow, NO bow or curve of colour in front of the falls, and NO white " +
+    "cotton cloud puffs at its ends or base. The waterfall is the only rainbow anywhere in this picture. " +
+    "Where the water lands there are NO round cartoon cloud puffs — instead the surface breaks into light " +
+    "ripples and a little fine spray, drawn as thin curved water lines on the pool, never as a solid white " +
+    "cloud shape",
+  // 원본이 빈 판 위에 «떠 있는» 자세로 그려 둔 탓에 새 장소에서도 허공에 멈춰 있었다.
+  "adventure.goal.3":
+    "four torn pieces of an old treasure map lying scattered FLAT on the windy green hilltop grass — one " +
+    "caught against a rock, one half-hidden in the tall grass, one pinned under a small stone, one just " +
+    "settling onto the ground with a few blades of grass bent under it. Each piece rests on the ground with " +
+    "its own small shadow directly beneath it. NOTHING is floating in the air",
+  "growth.goal.1":
+    "an open notebook resting ON the wooden library table in the foreground: the table top is drawn large " +
+    "and clearly, running across the bottom of the picture, and the notebook sits squarely on that wood " +
+    "with its lower edge in contact with the surface and a soft shadow spreading from underneath it onto " +
+    "the table. A yellow pencil lies ON the open right-hand page, flat against the paper. Behind the table " +
+    "the library shelves rise up and fill the rest of the frame. CRITICAL: the notebook is NOT hovering in " +
+    "the air, there is NO gap between the notebook and the table, and there is NO white band, halo or " +
+    "cut-out edge tracing around the notebook or the pencil — their outline is only the thin drawn ink line",
+  "friendship.goal.3":
+    "a picnic mat spread flat on the grass of the sports field with the snacks resting ON it — an ice cream " +
+    "cone lying on its side on the mat, cookies and wrapped candies set down beside it, a wicker basket at " +
+    "the edge of the mat. Every snack touches the mat and casts its own small shadow there. NOTHING hovers " +
+    "above the mat",
+  // 세로로 긴 문을 정사각에 넣느라 위쪽이 빈 크림색으로 남았다 — 연못 세계를 위까지 채운다.
+  "magic.goal.3":
+    "the huge old mossy stone door standing at the far bank of the sparkling magic pond, its base sitting " +
+    "in the wet mossy stones at the water's edge, chains crossed over it. Behind and ABOVE the door the " +
+    "enchanted world continues all the way to the top of the picture — overhanging branches and leaves, " +
+    "floating glowing droplets, a bright sky between them. Lily pads and still shining water fill the " +
+    "foreground. No empty flat cream space anywhere, least of all above the door",
   "magic.cs11.s1":
     "the unicorn stands with its horn pointed upward and a wide bright rainbow arcs OUT OF THE HORN, sweeping " +
     "up to the top of the castle like a ramp, and the child rides UP along that rainbow, seated on it and " +
@@ -917,9 +1048,43 @@ const NOTES: Record<string, string> = {
     "start at the horn and reach the top — nobody is jumping",
 };
 
-type Zone = "day" | "mid" | "midB" | "crisisA" | "crisisB" | "dusk";
+type Zone = "day" | "mid" | "midB" | "crisisA" | "crisisB" | "dusk" | "goal";
 
-/** 세계 하나가 가진 카드 24장 + 각 카드가 쓸 앵커 구역. */
+/**
+ * Q3 목표 카드의 **소유 시드** — id → seed.
+ *
+ * 왜 필요한가: 목표 카드는 `GOAL_PAIR`로 시드에 묶이는데 **일부는 두 시드에서 함께 쓰인다**
+ *   (adventure.goal.1 = s0 숲길·s1 시냇가 / magic.goal.0~3 = 회전이라 넷 다 두 시드).
+ *   파일은 id당 하나뿐이라 장소도 하나만 가질 수 있다. 먼저 나오는 시드를 소유자로 못 박아
+ *   배치를 돌릴 때마다 같은 장소가 나오게 한다(안 그러면 나중 시드가 앞 시드를 덮어쓴다).
+ *
+ * ⚠️ 소유되지 않은 쪽 시드에서는 그 카드가 **다른 장소**로 뜬다. 5장 10슬롯이 그렇다 —
+ *   전 슬롯을 맞추려면 시드 변형 파일(`{id}@s{n}.webp`)과 프런트 배선이 필요하다(편집장 판정 대기).
+ */
+const GOAL_OWNER = new Map<string, number>();
+for (let seed = 0; seed < 4; seed++) {
+  for (const t of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+    for (const id of GOAL_PAIR[`${t}.${seed}`] ?? []) if (!GOAL_OWNER.has(id)) GOAL_OWNER.set(id, seed);
+  }
+}
+/**
+ * 목표 카드가 day가 아닌 구역을 쓰는 예외 — id → 구역.
+ *
+ * 🔴 검수 반려 2차(friendship.goal.2) — 모래성이 **나무 아지트 마루 위**에 그려졌다. friendship.1은
+ *   아지트에서 시작해 모래밭으로 옮겨 가는 세계라(WORLDS의 mid) 모래성은 모래밭에 있다.
+ *   Q3 목표 카드는 «지금 서 있는 곳»이 아니라 «그 목표가 있는 곳»을 그려야 읽힌다 — 대부분은
+ *   그 둘이 같아서 day면 되지만, 세계가 도중에 옮겨 가면 갈라진다.
+ */
+const GOAL_PLACE: Record<string, Zone> = {
+  "friendship.goal.2": "mid", // 모래성 = 아지트가 아니라 아래 모래밭
+};
+
+/** 이 시드가 소유한 Q3 목표 카드(0~2장). 공유 카드는 앞선 시드가 가져간다. */
+function goalCardsOf(theme: string, seed: number): string[] {
+  return (GOAL_PAIR[`${theme}.${seed}`] ?? []).filter((id) => GOAL_OWNER.get(id) === seed);
+}
+
+/** 세계 하나가 가진 카드 24장 + Q3 목표 카드 + 각 카드가 쓸 앵커 구역. */
 function cardsOf(theme: string, seed: number): Array<{ id: string; zone: Zone }> {
   const [csA, csB] = CRISIS[`${theme}.${seed}`];
   const out: Array<{ id: string; zone: Zone }> = [];
@@ -937,6 +1102,9 @@ function cardsOf(theme: string, seed: number): Array<{ id: string; zone: Zone }>
     `${theme}.ep${seed}.rest1.a`, `${theme}.ep${seed}.rest1.b`);
   push("dusk", `${theme}.ep${seed}.bye0.a`, `${theme}.ep${seed}.bye0.b`,
     `${theme}.ep${seed}.bye1.a`, `${theme}.ep${seed}.bye1.b`);
+  // Q3 목표 카드 — 배경은 Q2 탐색과 같은 곳(day). 아이가 Q1~Q2에서 보고 있던 그 장소다.
+  //   구역을 따로 두는 이유: 기존 24장 계약(570장 배치)을 건드리지 않고 `--zone goal`로만 굽기 위해서다.
+  push("goal", ...goalCardsOf(theme, seed));
   return out;
 }
 
@@ -1069,13 +1237,43 @@ function whiteMargins(pngPath: string, w: number, h: number): Margins {
  * @param minPct 변마다 최소로 잘라낼 비율(생성 직후 0.02 — 잰 여백이 0이어도 얇은 흔적을 턴다).
  *   `--trim`처럼 이미 승인된 그림을 손볼 때는 0을 줘서 **잰 만큼만** 자른다(공연히 확대하지 않는다).
  */
+/**
+ * 생성 결과의 실제 크기 — **형식을 가정하지 않는다**.
+ *
+ * 🔴 2026-09-01 실측: 모델이 PNG가 아니라 **JPEG**를 돌려준다. 예전 코드는 PNG IHDR 자리를
+ *   그대로 읽어(`readUInt32BE(16)/(20)`) 1024×1024를 `1311×2146767235`로 읽었고, 그 숫자가
+ *   cwebp의 `-crop` 인자로 들어가 "Cannot crop picture"로 전량 실패했다. 생성은 성공하고
+ *   후처리만 죽는 모양이라 실패 메시지가 원인을 안 가리킨다.
+ *   형식을 못 알아보면 크기를 0으로 돌려 **자르기를 건너뛴다** — 틀린 숫자로 자르느니 안 자른다.
+ */
+function imageSize(b: Buffer): { w: number; h: number } {
+  // PNG — 8바이트 시그니처 + 4길이 + 4타입(IHDR) → 폭@16 높이@20 (big-endian)
+  if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  // JPEG — SOF 마커(C0~CF 중 C4·C8·CC 제외)에 높이@+5 폭@+7
+  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let p = 2;
+    while (p + 9 < b.length) {
+      if (b[p] !== 0xff) { p++; continue; }
+      const m = b[p + 1];
+      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { p += 2; continue; }
+      if (m === 0xda) break; // 스캔 시작 — 여기부터는 마커가 아니라 압축 데이터다
+      const len = b.readUInt16BE(p + 2);
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+        return { w: b.readUInt16BE(p + 7), h: b.readUInt16BE(p + 5) };
+      }
+      p += 2 + len;
+    }
+  }
+  return { w: 0, h: 0 };
+}
+
 function writeWebp(png: Buffer, outPath: string, opts: { minPct?: number; trim?: boolean } = {}) {
-  const tmp = `${outPath}.tmp.png`;
+  const isPng = png.length > 8 && png.readUInt32BE(0) === 0x89504e47;
+  const tmp = `${outPath}.tmp.${isPng ? "png" : "jpg"}`;
   writeFileSync(tmp, png);
   const args = ["-quiet", "-q", "82"];
-  if (opts.trim) {
-    // PNG IHDR: 8바이트 시그니처 + 4길이 + 4타입 → 폭@16 높이@20 (big-endian)
-    const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+  const { w, h } = imageSize(png);
+  if (opts.trim && w > 0 && h > 0) {
     const m = whiteMargins(tmp, w, h);
     const floorX = Math.round(w * (opts.minPct ?? 0)), floorY = Math.round(h * (opts.minPct ?? 0));
     const l = Math.max(m.l, floorX), r = Math.max(m.r, floorX);
@@ -1101,10 +1299,25 @@ async function genCard(theme: string, seed: number, id: string, zone: Zone, forc
   if (!existsSync(selfPath)) throw new Error(`원본 없음: ${id}.webp`);
   // mid 미저작 세계는 day를 쓴다 — 이야기가 안 움직이는 세계가 대부분이다.
   const w = WORLDS[`${theme}.${seed}`];
-  const place = w?.[zone] ?? (zone === "midB" ? w?.mid : undefined) ?? w?.day;
+  const place = zone === "goal"
+    ? (w?.[GOAL_PLACE[id] ?? "day"] ?? w?.day)
+    : w?.[zone] ?? (zone === "midB" ? w?.mid : undefined) ?? w?.day;
   if (!place) throw new Error(`${theme}.${seed}.${zone}: WORLDS에 장소 없음`);
-  const prompt =
-    `${STYLE_ONLY}\n\n` +
+  const prompt = zone === "goal"
+    ? `${STYLE_ONLY}\n\n` +
+      `One reference image is attached. It shows the SUBJECT of this card — a thing, a creature or a person — ` +
+      `sitting on a plain empty pastel hill. That hill is filler, not a place.\n\n` +
+      `Redraw the SAME SUBJECT, unchanged, in this real place:\n${place}.\n\n` +
+      cardContext(theme, id) +
+      `Keep from the reference, unchanged: the subject's shape, design, colors, face and expression, and every ` +
+      `object it carries or is part of` +
+      (NOTES[id] ? `.\n\n` : `, exactly as they are.\n\n`) +
+      (NOTES[id]
+        ? `IMPORTANT — the reference image gets this subject wrong. Keep the same art style, but draw this ` +
+          `instead: ${NOTES[id]}.\n\n`
+        : "") +
+      `${goalSceneRules(HILL_NATIVE.has(`${theme}.${seed}`))}\n${NO_FRAME}\n${NO_TEXT}`
+    : `${STYLE_ONLY}\n\n` +
     `One reference image is attached. It shows a child, sometimes with a companion animal or person, ` +
     `doing something with some props.\n\n` +
     `Redraw it as a single new illustration set in this place:\n${place}.\n\n` +
@@ -1143,7 +1356,7 @@ async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
   }));
 }
 
-const ZONES: Zone[] = ["day", "mid", "midB", "crisisA", "crisisB", "dusk"];
+const ZONES: Zone[] = ["day", "mid", "midB", "crisisA", "crisisB", "dusk", "goal"];
 const failures: string[] = [];
 
 /** 어떤 카드든 그 카드가 속한 세계·구역을 찾는다 (--ids로 낱장을 지정할 때 필요). */
@@ -1321,7 +1534,11 @@ if (trimArg) {
   const targets = worldArg ? [parseWorld(worldArg)] : flag("all") ? ALL : [];
   if (!targets.length && !idsArg) {
     console.log("사용법: --world <theme:seed> | --all | --ids <파일> | --sheet <theme:seed> | --apply <theme:seed|all>");
-    console.log(`배경 대상 ${ALL.length}세계 · 카드 ${ALL.length * 24 - KEEP.size}장 (랜딩 시연 ${KEEP.size}장 제외)`);
+    // 세지 말고 물어본다 — 구역이 늘 때마다 곱셈식이 조용히 틀린다(옛 `× 24`가 그랬다).
+    const nAll = ALL.reduce((n, [t, s]) => n + cardsOf(t, s).filter((c) => !KEEP.has(c.id)).length, 0);
+    const nGoal = ALL.reduce((n, [t, s]) => n + cardsOf(t, s).filter((c) => c.zone === "goal").length, 0);
+    console.log(`배경 대상 ${ALL.length}세계 · 카드 ${nAll}장 (랜딩 시연 ${KEEP.size}장 제외) — 그중 Q3 목표 ${nGoal}장`);
+    console.log(`Q3 목표만: --all --zone goal`);
     process.exit(1);
   }
   const zoneArg = val("zone") as Zone | undefined;
