@@ -163,8 +163,10 @@ export type LoadedSprite = { src: string; aspect: number };
  * 조합별 장애물 아트 오버라이드 — 슬롯이 자기 이야기의 명사에 맞는 스프라이트를 지정한다
  * (로스터 spec §2 "에셋 테마"). dodge가 소비: 없으면 기본 rock(low)·gate(high).
  * - `highOpening`: high 스프라이트의 개구부(아래에서부터 비어 있는) 비율. gate는 0.76.
- *   `GATE_H = DUCK_GAP / highOpening`이라, 스프라이트의 판이 숙이기 통과선에 오도록 시각 정렬한다
- *   (collision은 이진이라 이 값은 "거짓말처럼 보이지 않게" 하는 **시각 정렬용**).
+ *   ⚠️ 옛 주석의 `GATE_H = DUCK_GAP / highOpening`은 **더는 사실이 아니다**(2026-09-01).
+ *   아치 높이는 이제 `dodgeGeometry.ts`가 **숙인 주인공에서 유도**한다 — 주인공 폭에 상한이
+ *   걸려 작아지면 아치도 따라 줄어야 하는데, 고정 `DUCK_GAP` 기준이면 아치만 홀로 커졌다.
+ *   이 값이 하는 일은 그대로다: 스프라이트의 어디까지가 «지나갈 구멍»인지 알려 준다.
  */
 export type ObstacleArt = {
   low?: GameSpriteKey;

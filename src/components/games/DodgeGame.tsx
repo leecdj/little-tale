@@ -714,6 +714,11 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
           // ⚠️ 판정과 같은 계산에서 온다(`dodgeGeometry.ts`). 폭 상한이 **판정 기하의 지배항**이라
           //    여기서 임의로 키우면 «넘을 수 없는 크기»가 다시 만들어진다.
           height: `${geo ? geo.heroH : HERO_H_PCT}%`,
+          // ⚠️ 기하가 아직 없으면(스테이지 크기 미측정 첫 프레임) **폭을 지정하지 않는다** —
+          //    아래 img가 그때는 `w-auto`라 내재 종횡비로 자기 폭을 정한다(옛 동작 그대로).
+          //    여기서 폭을 비운 채 img에 `w-full`을 주면 «부모 폭 미확정 ← 자식이 부모의 100%»
+          //    순환이 된다(검수 지적 2026-09-01). 장애물 분기가 `max-content`로 같은 구멍을
+          //    막고 있는 것과 짝을 맞춘다.
           width: geo ? `${geo.heroW}%` : undefined,
           // idle·스쿼시·숙이기·기울기를 한 transform으로. ⚠️ transition을 두지 않는다 —
           // idle 연속 운동이 transition에 걸리면 뭉개지고, 없애면 조작도 더 즉각적이다(A축 이득).
@@ -728,7 +733,12 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
         {hero ? (
           /* [숨 쉬는 세계] 포털 중(active=false)엔 엔진이 멈춰 주인공이 얼어붙는다 —
              안쪽 img만 숨 쉬게 한다(래퍼 transform은 엔진 스냅샷 소유. index.css 주석 참조). */
-          <img src={hero.src} alt="" draggable={false} className={`h-full w-full object-contain object-bottom${active ? "" : " ww-idle-breathe"}`} />
+          <img
+            src={hero.src}
+            alt=""
+            draggable={false}
+            className={`h-full object-contain object-bottom ${geo ? "w-full" : "w-auto"}${active ? "" : " ww-idle-breathe"}`}
+          />
         ) : (
           <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
         )}

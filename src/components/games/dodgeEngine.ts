@@ -616,7 +616,7 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     }
     nextCollectX -= speed * dt;
     if (nextCollectX <= SPAWN_X) {
-      movedC.push({ id: nextCollectId, x: 105, y: COLLECT_Y, collected: false });
+      movedC.push({ id: nextCollectId, x: SPAWN_X, y: COLLECT_Y, collected: false });
       nextCollectId += 1;
       nextCollectX = SPAWN_X + COLLECT_SPAWN_GAP;
     }
