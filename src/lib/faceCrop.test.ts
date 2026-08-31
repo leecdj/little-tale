@@ -2,6 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { faceSquare, transformFor, scanPortrait, HEAD_BAND_RATIO, FACE_PAD_RATIO } from "./faceCrop.ts";
 
+/** 정사각 크롭을 원에 넣었을 때, 한 점이 원 안인가 */
+function insideCircle(f: { x: number; y: number; w: number }, px: number, py: number): boolean {
+  const cx = f.x + f.w / 2;
+  const cy = f.y + f.w / 2;
+  return Math.hypot(px - cx, py - cy) <= f.w / 2;
+}
+
 /** 흰 배경 위에 사각 블롭 하나를 그린 RGBA 버퍼 — 캔버스 없이 스캔을 시험한다. */
 function synth(w: number, h: number, blob: { x: number; y: number; w: number; h: number }) {
   const d = new Uint8ClampedArray(w * h * 4);
@@ -164,4 +171,46 @@ test("[회귀] 정사각 초상(1024×1024)도 같은 계약을 지킨다", () =
   assert.ok(Math.abs(r.x) < 1e-9, `x=${r.x}`);
   assert.ok(Math.abs(r.y) < 1e-9, `y=${r.y}`);
   assert.ok(Math.abs(r.filled - 1) < 1e-9, `filled=${r.filled}`);
+});
+
+/**
+ * 🔴 [2026-08-31 편집장] "circle 안에 캐릭터가 crop돼서 위에 귀가 잘렸는데".
+ *
+ * 원인은 «머리 위 여유»가 **고정 비율**이었다는 것이다. 원의 위쪽은 가운데만 깊고 좌우로
+ * 갈수록 급히 얕아지므로, 필요한 여유는 «정수리가 얼마나 넓은가»에 따라 다르다.
+ * 좁은 얼굴에 맞춘 13%는 귀·뿔·모자가 벌어진 캐릭터에서 모자란다.
+ *
+ * 이 테스트가 잠그는 것은 숫자가 아니라 **«정수리가 원 안에 있다»**이다.
+ */
+test("[회귀] 정수리가 넓어도 원 밖으로 안 나간다 (귀·뿔·모자)", () => {
+  const content = { x: 200, y: 100, w: 600, h: 700 };
+  const band = { left: 200, right: 799 };
+  const wideCrown = { left: 262, right: 737 }; // 정수리 폭 476 — 긴 귀가 벌어진 캐릭터
+
+  const fixed = faceSquare(content, band, 1024, 1024); // 종전(고정 13%)
+  const solved = faceSquare(content, band, 1024, 1024, wideCrown); // 신규(정수리 기반)
+
+  // 종전 규칙에서는 정수리 양 끝이 원 밖이다 = 편집장이 본 «잘린 귀»
+  assert.ok(
+    !insideCircle(fixed, wideCrown.left, content.y) || !insideCircle(fixed, wideCrown.right, content.y),
+    "픽스처가 약하다 — 종전 규칙에서도 안 잘리면 이 테스트는 아무것도 안 잠근다",
+  );
+  // 신규 규칙에서는 둘 다 원 안이다
+  assert.ok(insideCircle(solved, wideCrown.left, content.y), "정수리 왼쪽 끝이 원 밖");
+  assert.ok(insideCircle(solved, wideCrown.right, content.y), "정수리 오른쪽 끝이 원 밖");
+});
+
+test("[무해] 정수리가 좁으면 종전과 같은 결과 — 얼굴을 괜히 줄이지 않는다", () => {
+  const content = { x: 300, y: 90, w: 420, h: 850 };
+  const band = { left: 300, right: 719 };
+  const narrowCrown = { left: 430, right: 590 }; // 폭 161 — 사람 아이의 머리
+  const fixed = faceSquare(content, band, 1024, 1024);
+  const solved = faceSquare(content, band, 1024, 1024, narrowCrown);
+  assert.deepEqual(solved, fixed, "좁은 정수리에서 결과가 달라지면 얼굴이 이유 없이 작아진다");
+});
+
+test("scanPortrait가 정수리 띠도 낸다 — 없으면 위 계산이 폴백으로 조용히 떨어진다", () => {
+  const r = scanPortrait(synth(60, 60, { x: 20, y: 10, w: 20, h: 40 }), 60, 60);
+  assert.ok(r?.crown, "crown이 없다");
+  assert.ok(r!.crown.right >= r!.crown.left, "정수리 범위가 뒤집혔다");
 });
