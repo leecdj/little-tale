@@ -4,16 +4,16 @@
  "branch": 0,
  "label": "family s2A",
  "pages": [
-  "The sun shone warmly in the yard.\n{주인공} hopped out to the garden by the swing.\nThe lettuce and cherry tomatoes were growing tall.\n{주인공} %PLAY_ACT%.\nThey swung high up into the sky.\n“Wow, so high!”",
-  "Then, there was a rustling sound in the garden.\nThe lettuce leaves rustled and shook.\n{주인공} %APPROACH_ACT%.\nOh no! A ladybug was upside down.\nIts six legs wiggled and wiggled.\n“Oh no! It can’t get up!”",
-  "{주인공} gently reached out a finger.\n“Want to grab on here?”\nBut the ladybug wiggled its legs even more.\n“Oh, maybe hands are scary.”\n{주인공} quickly pulled their hand back.",
-  "{주인공} got down low in front of the ladybug.\n“Don’t be scared. I’ll help you.”\nThen %HELPER% heard and came over.\n“What if we put something under it to flip it over?”\n“Great! Let’s look for a big leaf!”",
-  "The two looked around the lettuce patch.\n“Why did the ladybug flip over?”\n“Maybe the wind played a trick.”\nThey found a big leaf.\nThen whoosh! The sprinkler sprayed water across the path.\n“We have to carry the leaf through!”\n{주인공} %OBSTACLE_ACT%.\nThey got past the water safely.",
-  "They carried the big leaf to the ladybug.\n{주인공} %MID_ACT%.\nThey gently placed the big leaf on the ground.\nThe ladybug wiggled onto the leaf.\n“Just a little more!”\nFinally, it stood tall on the leaf.",
-  "That’s when a line of ants came marching in!\nThey headed straight for the ladybug.\nThe ladybug got scared and wiggled again.\n“No! It’s going to flip over again!”\n“We have to stop the ants!”",
-  "{주인공} and %HELPER% jumped in quickly.\n%SOL1_ACT%\n“Wow, it worked!”\n“Phew, we did it.”\nThe ladybug stayed still on the big leaf.",
-  "{주인공} gently placed the big leaf on the dirt.\nThe ladybug wiggled and wiggled.\nOne step, two steps, it came off the leaf.\nIt stood up and raised its feelers.\n“Wow! It stood up!”",
-  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe ladybug fluttered its wings and flew up, flap, flap.\nIts red back sparkled in the sunlight.\n“Ladybug, come play in our garden again!”"
+  "The sun was shining warmly in the yard.\n{주인공} hopped over to the garden by the swing.\nThe lettuce and cherry tomatoes were growing big and tall.\n{주인공} %PLAY_ACT%.\n{주인공} swung up high into the sky.\n“Wow, it’s so high!”",
+  "Then there was a rustling sound in the garden.\nThe lettuce leaves were shaking, rustle, rustle.\n{주인공} %APPROACH_ACT%.\nOh no! A ladybug was upside down.\nIts six legs were wiggling, wiggle, wiggle.\n“Oh no! It can’t get up!”",
+  "{주인공} reached out a finger softly.\n“Want to grab on here?”\nBut the ladybug wiggled its legs even faster.\n“Oh, I guess my hand is so scary.”\n{주인공} fast pulled the hand back.",
+  "{주인공} crouched down in front of the ladybug.\n“Don’t be scared. I’ll help you.”\nJust then, %HELPER% heard the sound and came over.\n“What can we put under it to flip it over?”\n“Great! Let’s find a big leaf!”",
+  "The two of them looked around the lettuce patch.\n“Why did the ladybug flip over?”\n“Maybe the wind played a big trick.”\nThey found a big leaf.\nWhoosh! The sprinkler sprayed across the path.\n“We have to get past with the leaf!”\n{주인공} %OBSTACLE_ACT%.\n{주인공} made it past the water spray safely.",
+  "{주인공} went to the ladybug with the big leaf.\n{주인공} %MID_ACT%.\n{주인공} placed the big leaf softly on the ground.\nThe ladybug wiggled onto the leaf.\n“Just a little more!”\nFinally, it stood tall on the leaf.",
+  "Then a line of ants came marching in!\nThe ants headed straight for the ladybug.\nThe ladybug got scared and wiggled again.\n“Oh no! It might flip over again!”\n“We have to stop the ants!”",
+  "{주인공} and %HELPER% jumped into action.\n%SOL1_ACT%\n“Wow, it worked!”\n“Phew, it’s all good now.”\nThe ladybug stayed still on the big leaf.",
+  "{주인공} softly placed the big leaf on the ground.\nThe ladybug wiggled and wiggled.\nOne step, two steps, it came off the leaf.\nIt stood up straight and perked up its antennae.\n“Wow! It stood up!”",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe ladybug fluttered its wings and flew up.\nIts red back sparkled in the sunlight.\n“Ladybug, come visit our garden again!”"
  ],
  "language": "en",
  "sourceKo": [

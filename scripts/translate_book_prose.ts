@@ -68,10 +68,13 @@ RHYTHM
 - Sound words use English spelling and stand alone: Whoosh! Thump! Splash! Pop! Crash!
   Never romanised Korean.
 
-🔴 THE HERO HAS NO GENDER — the child invented this character and it may be a girl.
-- Korean marks no gender, English forces a pronoun. Use THEY/THEM/THEIR for {주인공}, or simply
-  repeat {주인공}. Never he/him/his or she/her for the hero.
-- (Animals and helpers use the NAMES list below — e.g. the puppy, the kitten; this rule is about {주인공}.)
+🔴 THE HERO HAS NO GENDER AND GETS NO PRONOUN — the child invented this character; we do not know
+if it is a girl, a boy, or a bear. And to a five-year-old, "they" means several people.
+- NEVER write he/she/him/his/her/they/them/their for {주인공}. Repeat {주인공} instead — picture books
+  do this all the time ("Pete ran. Pete jumped."). Possessive is {주인공}'s.
+- When {주인공} acts together with someone, NAME BOTH ("{주인공} and Mom tiptoed") or say "the two of them".
+  A bare "They…" line is forbidden even for two people — the listener cannot see who "they" is.
+- Named grown-ups keep their natural pronoun (Mom … her). Animals are "it". This rule is about {주인공}.
 - Measured 2026-08-23: the live English books said "he/him/his" 9 times and "she/her" 0 times.
 
 🔴 EVERY LINE NEEDS A SUBJECT. A grown-up writes "Made it across and got the tool." for effect;
@@ -242,6 +245,12 @@ function tidy(text: string): string {
     .split("\n")
     .map((l) => l.replace(/[ \t]+$/g, "").trim())
     .filter((l) => l.length > 0)   // 모델이 줄 사이에 빈 줄을 넣는다 — 줄 수가 배가 된다(5→9 실측)
+    /**
+     * 🔴 사용자 메시지의 구분자를 **첫 줄로 되받아 적는다**(2026-08-31 실측, 가족·모험 20쪽).
+     * 권 전체를 문맥으로 주면서 프롬프트가 길어지자 생긴 습관이다 — 그 한 줄 때문에 모든 쪽이
+     * «줄 수 +1»이 됐고, 재질의를 해도 같은 자리에서 또 붙였다. 게이트가 아니라 여기서 걷는다.
+     */
+    .filter((l) => !/^-{2,}\s*PAGE\s*-{2,}$/i.test(l) && !/^\[?p\d+\]?$/i.test(l))
     .join("\n")
     .replace(/"([^"]*)"/g, "\u201c$1\u201d")   // 직선 → 곡선(한국어 저작과 같은 표기)
     /**
@@ -265,11 +274,24 @@ for (const f of files) {
   const pages: string[] = [];
   const issues: string[] = [];
   console.log(`\n── ${f}`);
+  // 🔴 권 전체를 문맥으로 준다(2026-08-31 편집장 지적). 앞 쪽만 주면 「소리 나면 들키는데!」의 주어를 몰라
+  //    「we'll be found out」처럼 옮긴다 — 들키는 상대(댕댕이)는 3쪽 뒤에 있다. 옮길 쪽은 하나지만 읽는 건 권 전체다.
+  const brief = `WHOLE BOOK (Korean, ${src.pages.length} pages) — read it all before translating any page:\n` +
+    src.pages.map((p, i) => `[p${i + 1}]\n${p}`).join("\n\n");
   for (let i = 0; i < src.pages.length; i++) {
     const ko = src.pages[i];
-    // 앞 쪽을 문맥으로 준다 — 이어지는 이야기라 대명사·시제가 흔들리면 안 된다.
-    const ctx = `This is page ${i + 1} of ${PAGES} of one continuous story.${i > 0 ? `\nThe page before said:\n${pages[i - 1]}` : ""}`;
+    const ctx = `${brief}\n\nYou are translating page ${i + 1} of ${PAGES}.${i > 0 ? `\nYour translation of the page before:\n${pages[i - 1]}` : ""}`;
     let en = capLines(stripStrayBraces(subNames(await translatePage(ko, ctx))));
+    /**
+     * 줄 수 패리티 — 한 줄 = 한 그림이라 **줄 수가 계약**이다.
+     * 2026-08-31: 주인공 대명사를 금지하자(이름 반복) 모델이 문장을 쪼개 6줄이 7줄이 됐다(가족·모험 20쪽).
+     * 토큰과 같은 방식으로 한 번 되묻는다 — 그래도 안 맞으면 남겨서 사람이 본다.
+     */
+    const koLines = ko.split("\n").length;
+    if (en.split("\n").length !== koLines) {
+      en = capLines(stripStrayBraces(subNames(await translatePage(ko,
+        `${ctx}\n\nYour previous attempt had ${en.split("\n").length} lines, but this page must have EXACTLY ${koLines} lines — one Korean line becomes exactly one English line. Do not split a line into two, and do not merge two lines into one. Repeating {주인공} instead of a pronoun must happen INSIDE the existing line.`))));
+    }
     // 토큰 패리티 — 한 번 고쳐 달라고 다시 묻고, 그래도 안 맞으면 남겨서 사람이 본다.
     if (tokenMismatch(ko, en)) {
       en = capLines(stripStrayBraces(subNames(await translatePage(ko, `${ctx}\n\nYour previous attempt lost or changed a placeholder. Required placeholders: ${tokenPrint(ko) || "(none)"}`))));
