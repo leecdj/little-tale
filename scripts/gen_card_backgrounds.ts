@@ -211,7 +211,12 @@ const goalSceneRules = (hillNative: boolean) =>
   `render — no glossy plastic surfaces, no volumetric clouds, no photographic depth-of-field blur\n` +
   // 🔴 파일럿 반려 — magic.goal.2의 소원 꽃이 돌바닥 위 허공에 떠 있었다(원본이 언덕 위에 떠 있던 자세).
   `- the subject touches the ground of this place: a stem is rooted in it, a base or feet or wheels rest on ` +
-  `it, a hanging thing hangs from something drawn in the picture. It never floats in mid-air over the floor\n` +
+  `it, a hanging thing hangs from something drawn in the picture. It never floats in mid-air over the floor. ` +
+  // 🔴 편집장 반려(2026-09-01, family.goal.6) — 하늘의 별이 침대 위 방 안에 놓였다. 접지 규칙을
+  //   예외 없이 주면 «하늘에 있어야 하는 것»까지 바닥에 내려앉는다.
+  `The one exception is a subject that belongs to the sky — a star, the moon, a cloud, a kite in flight: ` +
+  `it hangs in the sky of this place, seen through a window or overhead, and nothing underneath pretends ` +
+  `to hold it up\n` +
   // 🔴 검수 반려 2차 — 지도 조각·책·솜사탕이 바닥 위 허공에 멈춰 있었다. 원본이 빈 판 위에 띄워
   //   그린 자세를 그대로 옮긴 것이다. 작고 납작한 사물일수록 잘 난다.
   `- small or flat things — sheets of paper, a book, a card, a leaf, a scoop of food — lie FLAT on a real ` +
@@ -988,6 +993,28 @@ const NOTES: Record<string, string> = {
     "ground, hair and coat streaming back with speed lines. They are CROSSING BY HOLDING THE VINE — this is " +
     "not tightrope walking and nobody is balancing on top of a rope",
   // ── Q3 목표 카드 (검수 반려 2026-09-01) ──
+  // 🔴 편집장 — "별이 창밖에 있어야지, 창밖에 있는 별한테 소원 비는 것처럼"
+  "family.goal.6":
+    "a cozy child's bedroom at night, seen from inside. A large window fills the upper middle of the " +
+    "picture, and BEYOND the glass is the deep blue night sky where the big yellow star hangs high and " +
+    "bright, its little white cloud tail curling beneath it and its three small companion stars scattered " +
+    "around it in the dark. Its glow spills through the window into the room. The bed and its patchwork " +
+    "quilt sit in the lower part of the picture EMPTY and tidy — nothing rests on them. CRITICAL: the star " +
+    "is a star in the night sky, OUTSIDE the room, beyond the window. It is NOT in the bedroom, NOT on the " +
+    "bed, NOT touching the quilt, the floor or any furniture, and nothing is standing on the bedding. " +
+    "The star keeps exactly the plain face-less design it has in the reference: a smooth yellow five-point " +
+    "star with a soft highlight. Do NOT give it eyes, a mouth, cheeks or any facial features",
+  // 🔴 편집장 — "폭포 자체가 무지개니까 그 위에 무지개는 필요 없어" (원본부터 무지개가 둘이었다)
+  "adventure.goal.2":
+    "a tall waterfall at the head of the stream, where the FALLING WATER ITSELF is the rainbow: bands of " +
+    "red, orange, yellow, green and blue pour straight down the grey rock face and land in a clear pool " +
+    "that runs on into the stream in the foreground. Reeds, wildflowers, smooth wet stones and the running " +
+    "water fill the banks and foreground. CRITICAL — the reference draws the rainbow TWICE. Remove the " +
+    "second one: there is NO arched rainbow, NO bow or curve of colour in front of the falls, and NO white " +
+    "cotton cloud puffs at its ends or base. The waterfall is the only rainbow anywhere in this picture. " +
+    "Where the water lands there are NO round cartoon cloud puffs — instead the surface breaks into light " +
+    "ripples and a little fine spray, drawn as thin curved water lines on the pool, never as a solid white " +
+    "cloud shape",
   // 원본이 빈 판 위에 «떠 있는» 자세로 그려 둔 탓에 새 장소에서도 허공에 멈춰 있었다.
   "adventure.goal.3":
     "four torn pieces of an old treasure map lying scattered FLAT on the windy green hilltop grass — one " +
