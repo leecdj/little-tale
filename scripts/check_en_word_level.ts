@@ -143,6 +143,7 @@ const BODY_ACTIONS = new Set([
  * 🔴 이야기 내용(`slippery`·`dragon`)은 ①에서 걸러진다. 늘릴 때 셋을 하나씩 대 볼 것.
  */
 const FRAME_WORDS = new Set(["let"]);
+// ⚠️ 이 집합은 **축약형(`Let's`)일 때만** 걸린다 — 위 스캔 루프의 `/['’]s$/` 검사 참조.
 
 /** 명세 5항의 제외 — 감탄사·소리말. 그림책이 그림을 그리는 도구라 어휘로 세지 않는다. */
 const INTERJECTIONS = new Set([
@@ -332,13 +333,20 @@ for (const [where, page] of samples) {
     // ⚠️ 순서가 중요하다 — 토큰을 먼저 지우면 그 뒤에 붙은 소유격 규칙이 영영 안 걸린다
     //    (실제로 그 버그로 `s`가 8회 어휘로 세어졌다).
     const clean = page
-      .replace(/[’']s\b/g, "")      // 소유격은 낱말이 아니다 — 어디에 붙어 있든 먼저 뗀다
+      // 소유격은 낱말이 아니다 — 어디에 붙어 있든 먼저 뗀다.
+      // 🔴 단 `let's`는 **비껴간다** — 그건 소유격이 아니라 축약형이고, 여기서 지우면
+      //    뒤에서 «틀의 let(Let's)»과 «내용의 let(Don't let it go)»을 못 가른다(검수 지적 2026-09-01).
+      .replace(/(?<!\blet)[’']s\b/gi, "")
       .replace(/%[A-Z0-9_]+%/g, " ")
       .replace(/\{[^}]*\}/g, " ");
     for (const raw of clean.match(/[A-Za-z][A-Za-z’']*/g) ?? []) {
       const bare = raw.toLowerCase().replace(/’/g, "'").split("'")[0];
       if (!bare) continue;
-      if (PROPER.has(bare) || INTERJECTIONS.has(bare) || NUMERALS.has(bare) || FRAME_WORDS.has(bare)) continue;
+      if (PROPER.has(bare) || INTERJECTIONS.has(bare) || NUMERALS.has(bare)) continue;
+      // 🔴 틀 낱말은 **축약형일 때만** 뺀다 — `Let's`는 카드의 틀이지만
+      //    「Don't let the balloons go pop!」의 let은 **이야기 내용**이다(ADR-0050 §3 기준 ①).
+      //    검수 지적 2026-09-01: bare만 보면 그 둘을 못 가른다(673회 중 12회가 내용이었다).
+      if (FRAME_WORDS.has(bare) && /['’]s$/i.test(raw)) continue;
       // 🔴 굴절형도 소리말이다 — chirping·rustling·snoring. 원형만 보면 계속 새어 나간다
       //    (COMPOUNDS·BODY_ACTIONS에서 같은 결함을 두 번 고쳤다).
       if (INTERJECTIONS.has(lemma(raw))) continue;

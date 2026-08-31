@@ -103,7 +103,18 @@ for (const [key, v] of Object.entries(data)) {
     // `This is ___.` 자리 — 명사구
     if (/[.!?]$/.test(en)) bad.push({ key, kind, why: "문장이다 (This is ___. 자리엔 명사구)", en });
     else if (startsUpper(en)) bad.push({ key, kind, why: "문장 한가운데인데 대문자로 시작한다", en });
-  } else if (kind === "question") {
+  }
+  /**
+   * 🔴 **문장 한가운데 꽂히는 조각은 종결부호로 끝나지 않는다.**
+   * `We ${value}!`·`Should we ${qFrag}?`·`This is ${background}.` 자리라
+   * 조각이 마침표를 달고 오면 «We held the bear's hand tight.! …»가 된다.
+   * ⚠️ 지금까지 안 터진 것은 계약이 아니라 **우연**이었다 — 형제 `result`가 가리거나
+   *    Q10이 마지막 턴이라 다음 렌더가 없었다(검수 지적 2026-09-01).
+   */
+  if ((kind === "value" || kind === "qFrag" || kind === "background") && /[.!?]$/.test(en)) {
+    bad.push({ key, kind, why: "종결부호로 끝난다 (프레임에 꽂으면 구두점이 겹친다)", en });
+  }
+  if (kind === "question") {
     if (!en.endsWith("?")) bad.push({ key, kind, why: "물음표로 안 끝난다", en });
   }
   /**
@@ -140,6 +151,20 @@ for (const [key, v] of Object.entries(data)) {
    */
   if (SPOKEN_PROSE.has(kind) && /\bWhen (I|we|you) (shine|look|open|push|pull|touch|press|blow|throw|shake|turn|lift|drop|hold|see|go|come|run|walk|jump|say|call|find)\b/i.test(en)) {
     bad.push({ key, kind, why: "서술이 현재형 When 절이다 (발견의 박자가 죽는다 — 과거로)", en });
+  }
+
+  /**
+   * **카드 문구 길이** — 실측으로 정한 상한이다(추정 아님).
+   *
+   * 카드는 한국어 최장 **24자** 기준으로 설계됐는데 영어는 최장 **57자**로 2.4배다.
+   * 그래서 브라우저로 직접 쟀다(2026-09-01, `/_design` · 최장 4장 · 390×844와 1440×900):
+   *   `scrollHeight === clientHeight` — **잘림 0**. 카드가 세로로 늘어 3줄까지 받아낸다.
+   *
+   * 그래서 «자르지 마라»가 아니라 «**재 본 데까지만**»이 상한이다. 65자는 실측 57에
+   * 여유를 둔 값 — 넘으면 4줄이 되어 카드 높이가 다시 커지므로 그때 또 재야 한다.
+   */
+  if (kind === "display" && en.length > 65) {
+    bad.push({ key, kind, why: `카드 문구가 ${en.length}자 (실측 상한 65 — 넘으면 브라우저로 다시 잴 것)`, en });
   }
 
   // 토큰 보존은 종류를 안 가린다

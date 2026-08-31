@@ -3861,7 +3861,7 @@
  },
  "adventure.ep3.mid0.a.value": {
   "ko": "바짝 붙어서 가기",
-  "en": "stuck close together."
+  "en": "stuck close together"
  },
  "adventure.ep3.mid0.a.result": {
   "ko": "바짝 붙으니까 든든해!",
@@ -4077,7 +4077,7 @@
  },
  "adventure.goal.0.value": {
   "ko": "반짝이는 보물을 찾으러 가기",
-  "en": "went to find the bright treasure."
+  "en": "went to find the bright treasure"
  },
  "adventure.goal.0.result": {
   "ko": "좋아, 보물을 찾으러 가자! 가슴이 두근두근!",
@@ -4097,7 +4097,7 @@
  },
  "adventure.goal.1.value": {
   "ko": "길 잃은 아기 토끼를 도와주기",
-  "en": "helped the lost baby rabbit."
+  "en": "helped the lost baby rabbit"
  },
  "adventure.goal.1.result": {
   "ko": "좋아, 아기 토끼를 도와주자! 걱정 마, 우리가 있잖아!",
@@ -4117,7 +4117,7 @@
  },
  "adventure.goal.2.value": {
   "ko": "무지개 폭포를 찾아가기",
-  "en": "went to find the rainbow waterfall."
+  "en": "went to find the rainbow waterfall"
  },
  "adventure.goal.2.result": {
   "ko": "좋아, 무지개 폭포로 출발! 어떤 모습일까, 두근두근!",
@@ -7049,7 +7049,7 @@
  },
  "friendship.cs3.s0.value": {
   "ko": "솜사탕을 나눠 주고 간식 돌려받기",
-  "en": "shared cotton candy and got the snack back."
+  "en": "shared cotton candy and got the snack back"
  },
  "friendship.cs3.s0.result": {
   "ko": "솜사탕을 나눠 주니까 까마귀가 간식을 톡! 돌려줬어!",
@@ -7061,7 +7061,7 @@
  },
  "friendship.cs3.s1.value": {
   "ko": "고운 노래를 불러서 살살 부탁하기",
-  "en": "sang a sweet song and asked softly."
+  "en": "sang a sweet song and asked softly"
  },
  "friendship.cs3.s1.result": {
   "ko": "고운 노래를 부르니까 까마귀가 스르륵 간식을 돌려줬어!",
@@ -7633,7 +7633,7 @@
  },
  "friendship.celebrate.0.qFrag": {
   "ko": "다 같이 하이파이브를 할까",
-  "en": "should we all high five?"
+  "en": "should we all high five"
  },
  "friendship.celebrate.0.display": {
   "ko": "🖐️ 다 같이 하이파이브를 하자!",
@@ -9837,7 +9837,7 @@
  },
  "growth.cs7.s0.value": {
   "ko": "박자 방울을 흔들며 세어 보기",
-  "en": "shook the beat bell and counted."
+  "en": "shook the beat bell and counted"
  },
  "growth.cs7.s0.result": {
   "ko": "박자 방울을 흔들며 세어 보니까 발걸음이 음악에 딱 맞았어!",
@@ -9849,7 +9849,7 @@
  },
  "growth.cs7.s1.value": {
   "ko": "박자 방울 소리에 맞춰 발을 굴러 보기",
-  "en": "stepped to the beat bell sound."
+  "en": "stepped to the beat bell sound"
  },
  "growth.cs7.s1.result": {
   "ko": "박자 방울 소리에 맞춰 발을 굴러 보니까 발걸음이 음악에 딱 맞았어!",
@@ -9869,7 +9869,7 @@
  },
  "growth.cs8.s0.value": {
   "ko": "물그릇에 찰흙을 살짝 담그기",
-  "en": "put the dough into the water bowl."
+  "en": "put the dough into the water bowl"
  },
  "growth.cs8.s0.result": {
   "ko": "물그릇에 살짝 담그니까 찰흙이 촉촉해지면서 다시 말랑말랑해졌어!",
@@ -12317,7 +12317,7 @@
  },
  "magic.ep3.rest1.a.value": {
   "ko": "손등을 볼에 대 보기",
-  "en": "touched the cheek with the hand."
+  "en": "touched the cheek with the hand"
  },
  "magic.ep3.rest1.a.result": {
   "ko": "볼에 톡! 대 보니 볼에도 작은 별빛이 반짝였어!",
@@ -12345,7 +12345,7 @@
  },
  "magic.ep3.bye0.a.value": {
   "ko": "젤리곰 손 꼬옥 잡기",
-  "en": "held the bear's hand tight."
+  "en": "held the bear's hand tight"
  },
  "magic.ep3.bye0.b.display": {
   "ko": "👋 성문 앞에서 손을 흔들자!",
@@ -12353,7 +12353,7 @@
  },
  "magic.ep3.bye0.b.value": {
   "ko": "성문 앞에서 손 흔들기",
-  "en": "waved at the castle gate."
+  "en": "waved at the castle gate"
  },
  "magic.episodes.3.closing.farewell.1.question": {
   "ko": "아기 별한테 어떻게 인사할까?",
@@ -12365,7 +12365,7 @@
  },
  "magic.ep3.bye1.a.value": {
   "ko": "별 도장 들어 보이기",
-  "en": "showed the star stamp."
+  "en": "showed the star stamp"
  },
  "magic.ep3.bye1.b.display": {
   "ko": "👐 두 손 흔들며 인사하자!",
@@ -12373,7 +12373,7 @@
  },
  "magic.ep3.bye1.b.value": {
   "ko": "두 손 흔들며 인사하기",
-  "en": "waved both hands to say goodbye."
+  "en": "waved both hands to say goodbye"
  },
  "magic.episodes.3.farewells.0": {
   "ko": "아기 별이 하늘에서 깜빡깜빡 빛났어. \"마법 숲에서 또 만나~\" 하고 인사했어!",
@@ -13865,7 +13865,7 @@
  },
  "nature.ep0.rest0.a.value": {
   "ko": "네잎클로버 주머니에 넣기",
-  "en": "put the four-leaf clover in the pocket."
+  "en": "put the four-leaf clover in the pocket"
  },
  "nature.ep0.rest0.a.result": {
   "ko": "주머니에 행운을 데리고 가는 기분이야.",
@@ -14837,7 +14837,7 @@
  },
  "nature.ep3.rest1.b.value": {
   "ko": "황금빛 잎 손바닥에 올려 두기",
-  "en": "placed the bright leaf on the hand."
+  "en": "placed the bright leaf on the hand"
  },
  "nature.ep3.rest1.b.result": {
   "ko": "손바닥 위에서 잎이 살랑살랑 춤추듯 흔들렸어!",
