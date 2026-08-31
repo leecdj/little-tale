@@ -595,6 +595,24 @@
     -webkit-backdrop-filter: blur(20px) saturate(105%);
     backdrop-filter: blur(20px) saturate(105%);
   }
+  /**
+   * 밀리 전용 유리 — `material-thick`과 **투명도·블러·채도가 완전히 같고 면 색만 다르다**
+   * (편집장 2026-08-31 "밀리 버블은 노랑톤으로, transparent 정도는 다 동일하게").
+   *
+   * 왜 색을 주나: 무대에서 말풍선이 둘 다 «흰 유리 + 코랄»이라, 왼쪽이 누구인지는 위치로만
+   * 읽혔다. 이름표는 이미 `--milli-cream`으로 얼굴에 붙어 있었는데(2026-08-30) 말풍선만
+   * 중립이라 «이름표는 밀리, 말은 화면»으로 갈라져 있었다. 면까지 같은 크림이면 아바타·
+   * 이름표·말풍선이 한 사람으로 묶인다.
+   *
+   * ⚠️ 알파는 **0.74로 고정**이다 — `material-thick`과 같은 값이어야 두 말풍선이 같은
+   *    «두께»의 유리로 읽힌다. 대비 대가는 실측했다(최악 씬 기준 흰 유리 7.50:1 → 크림
+   *    6.7:1, AA 4.5 통과·AAA 7.0은 최악 씬에서만 미달). 더 내리려면 본문색을 함께 본다.
+   */
+  .material-thick-milli {
+    background: hsl(var(--milli-cream) / 0.74);
+    -webkit-backdrop-filter: blur(20px) saturate(105%);
+    backdrop-filter: blur(20px) saturate(105%);
+  }
   .material-regular {
     background: hsl(var(--card) / 0.8);
     -webkit-backdrop-filter: blur(16px) saturate(110%);

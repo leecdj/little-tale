@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { ANNOUNCE_MS } from "@/lib/revealLetterTiming";
+import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 
 /**
  * CharacterRevealParcel — 주인공을 데려오는 "반딧불 봉투" (ADR-0045)
@@ -215,12 +216,23 @@ export const CharacterRevealParcel = ({
         <div className="relative w-[76%] max-w-[20rem]">
           {/* 초상 공개 = 아이가 만든 것의 첫 등장. 그려지듯 훑고(ww-portrait-draw) 빛이 한 번
               지나간다(reveal-sweep). 둘 다 1회 — 무한 반복은 얼굴 보기를 방해한다.
-              ⚠️ 초상 비율은 3:4로 고정한다(생성 비율과 같다). object-cover로 늘리면 얼굴이 잘린다. */}
-          <figure className="animate-pop relative w-full overflow-hidden rounded-2xl">
+              ⚠️ 액자 비율은 **생성 비율과 같은 상수**에서 온다(`portraitAspect.ts`) — 예전엔
+                 `aspect-[3/4]`가 여기 하드코딩돼 있었고, 모델이 바뀌어 초상이 784×1360이 되자
+                 `object-cover`가 위아래를 잘라냈다(2026-08-31 편집장 지적).
+                 칸은 그대로 **미리 잡아** 두고(로드 전 레이아웃 점프 방지) 안쪽만 contain으로
+                 담는다 — 비율이 맞는 초상에선 종전과 픽셀이 같고, 옛 초상만 여백이 남는다.
+                 ⚠️ 여백은 **순백**(`bg-card` = 0 0% 100%)이다. `--paper`(따뜻한 미색)를 깔았더니
+                    초상 자신의 배경(생성 규약이 «pure white #FFFFFF»)과 톤이 갈려 액자 안에
+                    색 이음매가 보였다(편집장 2026-08-31 실화면 지적). 채움색은 취향이 아니라
+                    **초상 배경과 같은 값**이어야 이음매가 사라진다. */}
+          <figure
+            className="animate-pop relative w-full overflow-hidden rounded-2xl bg-card"
+            style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
+          >
             <img
               src={portraitUrl}
               alt={characterName ? `${characterName}의 모습` : "주인공 모습"}
-              className="ww-portrait-draw block aspect-[3/4] w-full rounded-2xl border border-gold/50 object-cover shadow-lg"
+              className={`ww-portrait-draw block h-full w-full rounded-2xl border border-gold/50 ${PORTRAIT_FIT_CLASS} shadow-lg`}
               decoding="async"
             />
             <span

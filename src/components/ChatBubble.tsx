@@ -179,8 +179,14 @@ export const ChatBubble = ({
                     "text-card-foreground rounded-[18px_18px_18px_5px] border",
                     // 무대에서는 유리 — 장면이 비쳐 "무대 안에서 대화하는" 느낌이 된다.
                     // 테두리를 흰빛으로 올려 유리 가장자리의 빛을 만든다(머티리얼 관례).
+                    //
+                    // [편집장 2026-08-31] 면 색만 크림으로 — 투명도·블러는 `material-thick`과
+                    // 동일하다(`material-thick-milli`, index.css). 이름표·아바타와 같은 노랑이라
+                    // 왼쪽 말풍선이 «밀리의 말»로 색부터 읽힌다. 테두리(흰빛 유리 가장자리)와
+                    // 안쪽 하이라이트는 그대로 둔다 — 바꾼 것은 «채팅버블색만».
+                    // ⚠️ 무대 한정. flag OFF 폴백 경로(bg-card)는 손대지 않는다(절대룰 #6).
                     onStage
-                      ? "material-thick border-white/60 shadow-[inset_0_1px_0_hsl(var(--card)/.7)]"
+                      ? "material-thick-milli border-white/60 shadow-[inset_0_1px_0_hsl(var(--card)/.7)]"
                       : "bg-card border-border/60",
                   )
                 : "bg-primary text-primary-foreground rounded-[20px_20px_6px_20px] shadow-[0_4px_12px_hsl(12_80%_60%/.25)]",
