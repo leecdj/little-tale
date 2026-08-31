@@ -29,7 +29,7 @@
  },
  "family.greetings.3": {
   "ko": "안녕! 나는 밀리야. 여긴 포근한 침대 방이야. 이불이 구름처럼 몽실몽실해!",
-  "en": "Hi! I'm Milli. This is the bedroom. The blanket is soft like a cloud!"
+  "en": "Hi! I'm Milli. This is the bedroom. The blanket is fluffy like a cloud!"
  },
  "family.greetingsChat.0": {
   "ko": "안녕! 나는 밀리야. 여긴 우리 집 거실이야.",
@@ -41,7 +41,7 @@
  },
  "family.greetingsChat.2": {
   "ko": "안녕! 나는 밀리야. 여긴 우리 집 마당이야. 바람이 살랑살랑 불고 있어.",
-  "en": "Hi! I'm Milli. This is our yard. The wind is blowing softly."
+  "en": "Hi! I'm Milli. This is our yard. The wind is blowing whoosh, whoosh!"
  },
  "family.greetingsChat.3": {
   "ko": "안녕! 나는 밀리야. 여긴 포근한 침대 방이야.",
@@ -77,7 +77,7 @@
  },
  "family.play.0.result": {
   "ko": "짝짝 손뼉 치며 놀이 시작! 손뼉 소리가 울려 퍼졌어.",
-  "en": "Clap clap, the game started! The sound of hands filled the room."
+  "en": "Clap, clap, the game started! The sound of hands filled the room!"
  },
  "family.play.1.label": {
   "ko": "폴짝 점프",
@@ -97,7 +97,7 @@
  },
  "family.play.1.result": {
   "ko": "폴짝! 놀이 시작! 발소리가 바닥에 경쾌하게 울렸어.",
-  "en": "Hop! The game started! The sound of feet happily filled the floor."
+  "en": "Hop! The game started! Our feet went tap, tap on the floor."
  },
  "family.play.2.label": {
   "ko": "하이파이브",
@@ -141,7 +141,7 @@
  },
  "family.episodes.0.sense": {
   "ko": "어? 소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝! 둘 다 궁금해!",
-  "en": "Oh? A teddy bear's foot sticks out from under the sofa, and a red star sticker shines on the calendar! I'm curious about both!"
+  "en": "Oh? A teddy bear's foot sticks out from under the sofa, and a red star sticker shines on the calendar! We are curious about both!"
  },
  "family.episodes.0.senseChat": {
   "ko": "어? 저기 소파 밑에 곰인형 발이 쏙 나와 있고, 달력엔 반짝이는 스티커가 붙어 있어!",
@@ -161,7 +161,7 @@
  },
  "family.explore.0.a.result": {
   "ko": "곰인형이 꽉 껴서 안 움직여! 소파 밑은 너무 어두워서 그림자만 보여.",
-  "en": "The teddy bear is stuck and won't move! It's too dark under the sofa, only shadows show."
+  "en": "The teddy bear is stuck and won't move! It's too dark under the sofa, and we can only see shadows."
  },
  "family.explore.0.b.display": {
   "ko": "📅 달력을 자세히 보자!",
@@ -173,7 +173,7 @@
  },
  "family.explore.0.b.result": {
   "ko": "달력을 자세히 보니… 오늘 우리 강아지 생일이야! 스티커가 반짝였어.",
-  "en": "Looking closely at the calendar… It's our puppy's birthday today! The sticker was shining."
+  "en": "Looking closely at the calendar… It's our puppy's birthday today! The sticker was shining bright."
  },
  "family.episodes.0.situation": {
   "ko": "\"댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어. 소파 밑엔 곰인형이 꽉 끼었고, 마침 오늘은 강아지 댕댕이 생일이야!",
@@ -185,11 +185,11 @@
  },
  "family.episodes.0.goalQuestion": {
   "ko": "우리 어떤 미션을 할까?",
-  "en": "What mission should we choose?"
+  "en": "What mission should we do?"
  },
  "family.episodes.0.goalResults.0": {
   "ko": "좋아, 강아지 몰래 파티를 준비하자! 쉿, 조용히 움직이자. 풍선 소리가 들리지 않게!",
-  "en": "Great, let's prepare a surprise party for the puppy! Shh, let's move quietly. Don't let the balloons make noise!"
+  "en": "Great, let's prepare a surprise party for the puppy! Shh, let's move quietly. Don't let the balloons go pop!"
  },
  "family.episodes.0.goalResults.1": {
   "ko": "좋아, 곰인형을 구해 주자! 손전등을 찾아와서 어둠 속을 비춰 보자.",
@@ -197,15 +197,15 @@
  },
  "family.episodes.0.obstaclePlay.bubble": {
   "ko": "살금살금 가는데 양말 때문에 마룻바닥이 너무 미끄러워! 쿵 소리가 나면 낮잠 자는 댕댕이가 깨 버릴 거야!",
-  "en": "As we tiptoe, the socks make the floor too smooth! If there's a thud, the sleeping puppy will wake up!"
+  "en": "As we tiptoe, our socks make the floor too slippery! Thud, and the sleeping puppy will wake up!"
  },
  "family.ep0.mid1.b.result": {
   "ko": "낚싯대로 살살 걸었어. 앗!",
-  "en": "Tiptoed with the fishing stick. Oops!"
+  "en": "We tiptoed with the fishing stick. Oops!"
  },
  "family.episodes.0.glimpses.0": {
   "ko": "풍선이랑 색종이를 꺼냈어! 그런데 댕댕이 발소리가 저벅저벅 다가와!",
-  "en": "Got out balloons and colored paper! But the puppy's steps are coming closer!"
+  "en": "We got out balloons and colored paper! But the puppy's steps are coming closer!"
  },
  "family.episodes.0.glimpses.1": {
   "ko": "소파 밑이 너무 깜깜해! 손전등을 비추니~ 곰인형이 저 끝에 꽉 끼어 있어.",
@@ -213,7 +213,7 @@
  },
  "family.episodes.0.glimpseChat.0": {
   "ko": "풍선이랑 색종이를 꺼냈어! 풍선을 후 불고 하트를 접자.",
-  "en": "Got out balloons and colored paper! Let's blow up the balloons and fold a heart."
+  "en": "We got out balloons and colored paper! Let's blow up the balloons and fold a heart."
  },
  "family.episodes.0.glimpseChat.1": {
   "ko": "소파 밑을 손전등으로 비추니 곰인형이 저 끝에 꽉 끼어 있어!",
@@ -221,35 +221,35 @@
  },
  "family.episodes.0.climaxes.0": {
   "ko": "\"생일 축하해!!\" 짠~ 다 같이 나타났어! 댕댕이 꼬리가 붕붕 흔들렸어!",
-  "en": "\"Happy Birthday!!\" Ta-da~ Everyone appeared! The puppy's tail wagged a lot!"
+  "en": "\"Happy Birthday!!\" Ta-da~ Everyone appeared! The puppy's tail went whoosh, whoosh!"
  },
  "family.episodes.0.climaxes.1": {
   "ko": "\"찾았다!!\" 먼지 폭폭 털어 주니 곰인형이 다시 뽀송뽀송! 꼬옥 안아 줬어.",
-  "en": "\"Found it!!\" After dusting it off, the teddy was soft again! Gave it a big hug."
+  "en": "\"Found it!!\" We dusted it off, and the teddy was soft again! We gave it a big hug."
  },
  "family.episodes.0.climaxChat.0": {
   "ko": "드디어 파티 준비 끝! \"생일 축하해!!\" 짜잔~ 강아지가 기쁜가 봐. 꼬리를 살랑 흔들어!",
-  "en": "Finally, the party is ready! \"Happy Birthday!!\" Ta-da~ The puppy looks happy. It wags its tail!"
+  "en": "Finally, the party is ready! \"Happy Birthday!!\" Ta-da~ The puppy looks happy. Its tail goes swish, swish!"
  },
  "family.episodes.0.climaxChat.1": {
   "ko": "\"찾았다!\" 먼지를 톡톡 털고, 곰인형을 꼬옥 안아 줬어!",
-  "en": "\"Found it!\" Dusted it off and gave the teddy a big hug!"
+  "en": "\"Found it!\" We dusted it off and gave the teddy a big hug!"
  },
  "family.episodes.0.echoes.0": {
   "ko": "촛불을 후 불어 껐어! 그때 소파 밑에서 곰인형이 쏙 나왔어. \"여기 있었네!\" 반갑게 웃었어.",
-  "en": "Blew out the candles! Then the teddy popped out from under the sofa. \"There you are!\" I smiled happily."
+  "en": "We blew out the candles! Then the teddy popped out from under the sofa. \"There you are!\" We laughed and laughed."
  },
  "family.episodes.0.echoes.1": {
   "ko": "곰인형을 소파에 앉히니 딱 어울려! 그때 댕댕이가 생일 모자를 쓰고 나타났어. 다 같이 노래를 불러 줬어!",
-  "en": "Sat the teddy on the sofa, and it looks perfect! Then the puppy appeared wearing a birthday hat. We all sang a song!"
+  "en": "We sat the teddy on the sofa, and it looks perfect! Then the puppy appeared wearing a birthday hat. We all sang a song!"
  },
  "family.episodes.0.echoChat.0": {
   "ko": "촛불도 불었어! 그러다 갑자기 강아지가 소파 밑으로 쏙 가더니 곰인형을 물고 나왔어!",
-  "en": "Blew out the candles too! Suddenly, the puppy went under the sofa and came out with the teddy!"
+  "en": "We blew out the candles too! Suddenly, the puppy went under the sofa and came out with the teddy!"
  },
  "family.episodes.0.echoChat.1": {
   "ko": "곰인형을 소파에 앉히니 너무 귀여워! 그때 강아지도 생일 모자를 쓰고 나타났어!",
-  "en": "Sat the teddy on the sofa, so cute! Then the puppy appeared wearing a birthday hat!"
+  "en": "We sat the teddy on the sofa, so cute! Then the puppy appeared wearing a birthday hat!"
  },
  "family.episodes.0.closing.rest.0.question": {
   "ko": "곰인형을 어떻게 할까?",
@@ -305,7 +305,7 @@
  },
  "family.ep0.rest1.b.result": {
   "ko": "곰인형 손을 잡으니 살랑살랑! 춤추는 기분이야.",
-  "en": "Held the teddy bear's hand and swish swish! It felt like dancing."
+  "en": "We held the teddy bear's hand and swish swish! It felt like dancing."
  },
  "family.episodes.0.closing.farewell.0.question": {
   "ko": "곰인형이랑 어떻게 인사할까?",
@@ -329,7 +329,7 @@
  },
  "family.episodes.0.closing.farewell.1.question": {
   "ko": "곰인형이랑 어떻게 인사할까?",
-  "en": "How should we greet the teddy bear?"
+  "en": "How should we say goodbye to the teddy bear?"
  },
  "family.ep0.bye1.a.display": {
   "ko": "🧸 이마를 콩 맞대고 인사하자!",
@@ -353,11 +353,11 @@
  },
  "family.episodes.0.farewells.1": {
   "ko": "곰인형이 폭신한 손을 흔들며 배웅했어. \"내일은 부엌에 놀러 갈까~\" 두근두근, 마음이 설렜어!",
-  "en": "The teddy bear waved its soft hand to say goodbye. \"Shall we visit the kitchen tomorrow~\" Thump thump, my heart was excited!"
+  "en": "The teddy bear waved its soft hand to say goodbye. 'Shall we visit the kitchen tomorrow~' Thump thump, we felt excited!"
  },
  "family.episodes.0.summaries.0": {
   "ko": "거실 달력에 붙은 빨간 별, 오늘은 댕댕이 생일이었어. {주인공:이는} 몰래 깜짝 파티를 준비하기로 했지. 삐이익 우는 마룻바닥도, 코앞까지 다가온 발소리도 살금살금 넘겼어! 팡파레가 울린 오늘이 그대로 그림책이 됐어.",
-  "en": "A red star on the living room calendar showed it was the puppy's birthday today. {주인공} decided to prepare a surprise party. {주인공} tiptoed past the loud floor and the steps that came close! The day of the party turned into a picture book."
+  "en": "A red star on the living room calendar showed it was the puppy's birthday today. {주인공} decided to prepare a surprise party. {주인공} tiptoed past the squeaky floor and the footsteps that came close! The day of the party turned into a picture book."
  },
  "family.episodes.0.summaries.1": {
   "ko": "소파 밑에서 곰인형 발이 삐죽 나와 있었어. {주인공:이는} 그 곰인형을 꺼내 주기로 했지. 삐이익 우는 마룻바닥도, 쏟아진 상자에 캄캄해진 창고도 헤쳐 냈어! 곰인형이 쏙 빠져나온 오늘이 그대로 그림책이 됐어.",
@@ -369,7 +369,7 @@
  },
  "family.episodes.1.senseChat": {
   "ko": "어? 냉장고 위에 호랑이 인형이 매달려 있어! 선반엔 쿠키 틀도 반짝여!",
-  "en": "Oh? A tiger toy is hanging on top of the fridge! Cookie cutters are shining on the shelf!"
+  "en": "Oh? A tiger toy is hanging on top of the fridge! The cookie cutters are shining on the shelf!"
  },
  "family.episodes.1.senseQuestion": {
   "ko": "뭘 먼저 살펴볼까?",
@@ -397,7 +397,7 @@
  },
  "family.explore.1.b.result": {
   "ko": "쿠키 틀을 자세히 보니… 반짝반짝 별 모양이야!",
-  "en": "Looked closely at the cookie cutters… They're star-shaped!"
+  "en": "We looked closely at the cookie cutters… They're star-shaped and shining!"
  },
  "family.ep1.mid1.a.display": {
   "ko": "🧺 바구니로 받치자!",
@@ -441,23 +441,23 @@
  },
  "family.episodes.1.climaxes.0": {
   "ko": "오븐 문을 여니~ 별 쿠키가 노릇노릇, 반짝반짝! 고소한 냄새가 온 집 안에 솔솔 퍼졌어!",
-  "en": "Opened the oven door~ Star cookies were golden and bright! The nice smell spread all over the house!"
+  "en": "We opened the oven door~ Star cookies were golden and bright! The nice smell spread all over the house!"
  },
  "family.episodes.1.climaxes.1": {
   "ko": "먼지를 툭툭 털어 주고 호랑이 인형을 꼬옥 안아 줬어! 이제 떨어질 걱정 없는 폭신한 의자 위에 사뿐 앉혀 주니 호랑이 인형이 방긋 웃는 것 같았어!",
-  "en": "Dusted off the tiger toy and hugged it tight! Placed it softly on a soft chair, and it looked like the tiger toy smiled!"
+  "en": "We dusted off the tiger toy and hugged it tight! We placed it softly on a soft chair, and it looked like the tiger toy smiled!"
  },
  "family.episodes.1.climaxChat.0": {
   "ko": "오븐을 여니~ 별 쿠키가 노릇노릇하게 구워졌어! 맛있는 냄새가 솔솔 퍼져 나가!",
-  "en": "Opened the oven~ Star cookies were golden brown! The nice smell spread out!"
+  "en": "We opened the oven~ Star cookies were golden brown! The nice smell spread out!"
  },
  "family.episodes.1.climaxChat.1": {
   "ko": "호랑이 인형을 꼭 안아 폭신한 의자에 앉혀 줬어!",
-  "en": "Hugged the tiger toy and placed it on a soft chair!"
+  "en": "We hugged the tiger toy and placed it on a soft chair!"
  },
  "family.episodes.1.echoes.0": {
   "ko": "쿠키에 별 설탕을 콕콕 뿌렸어! 그때 냉장고 위 호랑이 인형이 쏙 미끄러져 내려왔지 뭐야. \"너도 쿠키가 궁금했구나!\" 반갑게 안아 줬어.",
-  "en": "Put star sugar on the cookies! Then the tiger toy slid down from the fridge. \"You were curious about the cookies too!\" Hugged it happily."
+  "en": "We put star sugar on the cookies! Then the tiger toy slid down from the fridge. \"You were curious about the cookies too!\" We hugged it happily."
  },
  "family.episodes.1.echoes.1": {
   "ko": "호랑이 인형에게 고소한 냄새를 살짝 맡게 해 줬어! 그때 오븐에서 딩동~ 몰래 구워지던 별 쿠키가 접시에 한가득 나왔어!",
@@ -465,7 +465,7 @@
  },
  "family.episodes.1.echoChat.0": {
   "ko": "쿠키에 별 설탕을 콕콕 뿌렸어!",
-  "en": "Put star sugar on the cookies!"
+  "en": "Tap, tap! We put star sugar on the cookies!"
  },
  "family.episodes.1.echoChat.1": {
   "ko": "호랑이 인형이 이제야 편안하게 앉아 있어.",
@@ -549,7 +549,7 @@
  },
  "family.episodes.1.closing.farewell.1.question": {
   "ko": "호랑이 인형에게 어떻게 인사할까?",
-  "en": "How should we greet the tiger toy?"
+  "en": "How should we say goodbye to the tiger toy?"
  },
  "family.ep1.bye1.a.display": {
   "ko": "🐯 앞발을 흔들어 주자!",
@@ -569,19 +569,19 @@
  },
  "family.episodes.1.farewells.0": {
   "ko": "쿠키 하나를 예쁘게 포장했어. \"이건 마당에 계신 할머니께 갖다드릴까~\" 두근두근, 벌써 내일이 기다려져!",
-  "en": "We wrapped a cookie nicely. \"Should we give this to Grandma in the yard~\" My heart is excited, I can't wait for tomorrow!"
+  "en": "We wrapped a cookie nicely. 'Should we give this to Grandma in the yard~' Thump thump, we can't wait for tomorrow!"
  },
  "family.episodes.1.farewells.1": {
   "ko": "호랑이 인형이 손을 흔들며 \"다음엔 마당에도 놀러 가고 싶어~\" 하고 말했어. 두근두근, 마음이 설렜어!",
-  "en": "The tiger toy waved and said, \"Next time, I want to play in the yard too~\" My heart was excited!"
+  "en": "The tiger toy waved and said, 'Next time, I want to play in the yard too~' Thump thump, we felt excited!"
  },
  "family.episodes.1.summaries.0": {
   "ko": "부엌 선반에서 별 모양 쿠키 틀을 찾았어. {주인공:이는} 별 쿠키를 굽기로 했지. 밀가루로 미끄러운 발판도, 새까맣게 타 가던 쿠키 가장자리도 끝내 헤쳐 냈어! 별 쿠키를 나눠 먹은 오늘이 그대로 그림책이 됐어.",
-  "en": "A star cookie cutter was found on the kitchen shelf. {주인공} decided to bake star cookies. {주인공} got through the slippery flour floor and the dark cookie edges! Today, sharing star cookies became a picture book."
+  "en": "A star cookie cutter was found on the kitchen shelf. {주인공} decided to bake star cookies. {주인공} got through the slippery flour floor and the burnt cookie edges! The day we shared star cookies became a picture book."
  },
  "family.episodes.1.summaries.1": {
   "ko": "냉장고 위에 호랑이 인형이 대롱대롱 매달려 있었어. {주인공:이는} 그 인형을 받아 주기로 했지. 밀가루로 미끄러운 발판도, 기우뚱 미끄러진 순간도 끝내 붙잡았어! 인형을 폭 안은 오늘이 그대로 그림책이 됐어.",
-  "en": "A tiger toy was hanging above the fridge. {주인공} decided to catch it. The floor was slippery with flour, and one foot slid away! {주인공} held on and caught the toy! Today, hugging the toy became a picture book."
+  "en": "A tiger toy was hanging above the fridge. {주인공} decided to catch it. The floor was slippery with flour, and one foot slid away! {주인공} held on and caught the toy! The day we hugged the toy became a picture book."
  },
  "family.episodes.2.sense": {
   "ko": "어? 무당벌레가 잎사귀 위에서 버둥버둥 몸부림쳐! 저쪽에선 할머니가 부르는 소리도 들려.",
@@ -633,7 +633,7 @@
  },
  "family.ep2.mid1.a.result": {
   "ko": "발판 위에 올라가 손을 쭉 뻗어 보는데~",
-  "en": "Stood on the stool and reached out our hand."
+  "en": "We stood on the stool and reached out our hand."
  },
  "family.ep2.mid1.b.display": {
   "ko": "🦘 폴짝 뛰어서 눌러 보자!",
@@ -645,7 +645,7 @@
  },
  "family.ep2.mid1.b.result": {
   "ko": "폴짝 뛰어올라 초인종에 손을 쭉 뻗는데~",
-  "en": "Jumped up and reached for the doorbell."
+  "en": "We jumped up and reached for the doorbell."
  },
  "family.episodes.2.glimpses.0": {
   "ko": "무당벌레를 찾았어! 그런데 잎사귀가 자꾸 흔들려서 다가가기 힘들어.",
@@ -669,7 +669,7 @@
  },
  "family.episodes.2.climaxes.1": {
   "ko": "끼익~ 대문이 열리고 옆집 할아버지가 나오셨어! \"고맙구나~\" 간식 바구니를 받아 들고 활짝 웃으셨어!",
-  "en": "Creak~ The gate opened and the neighbor grandpa came out! \"Thank you~\" He took the snack basket and smiled brightly!"
+  "en": "Creak~ The gate opened, and the neighbor grandpa came out! \"Thank you~\" He took the snack basket and smiled brightly!"
  },
  "family.episodes.2.climaxChat.0": {
   "ko": "무당벌레를 살짝 뒤집어 주니 훨훨 날아올랐어!",
@@ -753,7 +753,7 @@
  },
  "family.episodes.2.closing.farewell.0.question": {
   "ko": "무당벌레한테 어떻게 인사할까?",
-  "en": "How should we greet the ladybug?"
+  "en": "How should we say goodbye to the ladybug?"
  },
  "family.ep2.bye0.a.display": {
   "ko": "🐞 또 놀러 오라고 말해 주자!",
@@ -793,11 +793,11 @@
  },
  "family.episodes.2.farewells.0": {
   "ko": "무당벌레가 침대 방 창문 쪽으로 훨훨 날아갔어! \"저기서 또 만나~\" 두근두근, 마음이 설렜어!",
-  "en": "The ladybug flew towards the bedroom window! 'See you there~' Your heart felt excited!"
+  "en": "The ladybug flew towards the bedroom window! 'See you there~' Thump thump, we felt excited!"
  },
  "family.episodes.2.farewells.1": {
   "ko": "사탕 봉지에 폭신한 그림이 그려져 있었어! \"포근한 침대에서 만나자~\" 두근두근, 마음이 설렜어!",
-  "en": "The candy bag had a soft picture! 'Meet you on the soft bed!' Your heart felt excited!"
+  "en": "The candy bag had a soft picture! 'Meet you on the soft bed!' Thump thump, we felt excited!"
  },
  "family.episodes.2.summaries.0": {
   "ko": "마당 잎사귀에서 무당벌레가 뒤집힌 채 버둥거렸어. {주인공:이는} 그 무당벌레를 도와주기로 했지. 푹푹 꺼지는 텃밭 흙도, 잎 끝으로 밀어낸 바람도 헤쳐 냈어! 무당벌레가 훨훨 난 오늘이 그대로 그림책이 됐어.",
@@ -857,7 +857,7 @@
  },
  "family.episodes.3.goalQuestion": {
   "ko": "우리 어떤 미션을 할까?",
-  "en": "What mission should we do?"
+  "en": "What mission should we choose?"
  },
  "family.episodes.3.goalResults.0": {
   "ko": "좋아, 별님에게 소원을 빌자! 창문을 열고 \"부모님이 건강하게 해 주세요\" 하고 외치자.",
@@ -961,7 +961,7 @@
  },
  "family.ep3.mid1.a.result": {
   "ko": "돋보기로 보니 글씨가 조금 더 커졌지만 여전히 안 보여.",
-  "en": "The letters got a bit larger with the glass, but still can't see."
+  "en": "The letters got a bit larger with the glass, but we still can't see."
  },
  "family.ep3.mid1.b.display": {
   "ko": "💡 손전등을 비추자!",
@@ -973,35 +973,35 @@
  },
  "family.ep3.mid1.b.result": {
   "ko": "손전등을 반짝 비추니 글씨가 조금 더 환해졌지만 여전히 안 보여.",
-  "en": "The light made the letters a bit brighter, but still can't see."
+  "en": "The light made the letters a bit brighter, but we still can't see."
  },
  "family.episodes.3.glimpses.0": {
   "ko": "창가에 앉아 하늘을 올려다봤어. 그런데 제일 밝은 별 하나가 구름 뒤에 쏙 숨어 버렸어!",
-  "en": "Sat by the window and looked up at the sky. But the brightest star hid behind a cloud!"
+  "en": "We sat by the window and looked up at the sky. But the brightest star hid behind a cloud!"
  },
  "family.episodes.3.glimpses.1": {
   "ko": "별 조각을 자세히 보니 작은 글씨가 적혀 있어! 그런데 너무 작아서 잘 안 보여.",
-  "en": "Looked closely at the star piece and saw tiny letters! But they're too small to read."
+  "en": "We looked closely at the star piece and saw tiny letters! But they're too small to read."
  },
  "family.episodes.3.glimpseChat.0": {
   "ko": "하늘을 올려다봤어. 그런데 제일 밝은 별이 구름 뒤에 쏙 숨어 버렸어!",
-  "en": "Looked up at the sky. But the brightest star hid behind a cloud!"
+  "en": "We looked up at the sky. But the brightest star hid behind a cloud!"
  },
  "family.episodes.3.glimpseChat.1": {
   "ko": "별 조각에 작은 글씨가 적혀 있어! 그런데 너무 작아서 잘 안 보여…",
-  "en": "There are tiny letters on the star piece! But they're too small to read…"
+  "en": "There are tiny letters on the star piece! But they're too small to read."
  },
  "family.episodes.3.climaxes.0": {
   "ko": "별빛이 이불 위로 환하게 쏟아졌어! {주인공:이는} 두 손을 모으고 마음속 소원을 가만히 빌었어. \"소원을 들었단다~\" 별님이 살며시 속삭이며 한 번 더 반짝였어!",
-  "en": "Starlight poured brightly over the blanket! {주인공} put hands together and made a wish quietly. \"I heard your wish~\" the star whispered softly and shone again!"
+  "en": "Starlight poured brightly over the blanket! {주인공} put hands together and made a wish quietly. \"I heard your wish~\" the star whispered softly and twinkled again!"
  },
  "family.episodes.3.climaxes.1": {
   "ko": "마지막 글자를 읽는 순간, 별 조각이 환하게 빛났어! \"사랑하는 아이에게, 좋은 꿈 꾸렴~\" 별에서 온 편지였지 뭐야! 마음이 몽글몽글 따뜻해졌어.",
-  "en": "As soon as the last letter was read, the star piece shone brightly! \"To the sweet child, have nice dreams~\" It was a letter from the star! The heart felt warm and soft."
+  "en": "As soon as the last letter was read, the star piece shone brightly! \"To the sweet child, have nice dreams~\" It was a letter from the star! The heart felt warm and fuzzy."
  },
  "family.episodes.3.climaxChat.0": {
   "ko": "별빛이 이불 위로 쏟아졌어! 두 손 모으고 소원을 빌자 \"소원을 들었단다~\" 별님이 속삭여 줬어.",
-  "en": "Starlight poured over the blanket! {주인공} put hands together and made a wish. \"I heard your wish~\" whispered the star."
+  "en": "Starlight poured over the blanket! {주인공} put hands together and made a wish. \"I heard your wish~\" the star whispered softly."
  },
  "family.episodes.3.climaxChat.1": {
   "ko": "마지막 글자를 읽는 순간, 별 조각이 환하게 반짝였어! \"좋은 꿈 꾸렴~\" 별님이 남긴 편지였어!",
@@ -1049,7 +1049,7 @@
  },
  "family.ep3.rest0.b.result": {
   "ko": "\"넌 할 수 있어!\"라는 글씨가 반짝이고 있어.",
-  "en": "The words \"You can do it!\" shone on it."
+  "en": "The words 'You can do it!' are shining on it."
  },
  "family.episodes.3.closing.rest.1.question": {
   "ko": "별 조각이랑 뭘 해 볼까?",
@@ -1081,7 +1081,7 @@
  },
  "family.episodes.3.closing.farewell.0.question": {
   "ko": "별님한테 어떻게 인사할까?",
-  "en": "How should we greet the star?"
+  "en": "How should we say goodbye to the star?"
  },
  "family.ep3.bye0.a.display": {
   "ko": "🌟 창밖으로 손 흔들자!",
@@ -1125,11 +1125,11 @@
  },
  "family.episodes.3.summaries.0": {
   "ko": "포근한 침대에 누웠는데 창밖 별들이 유난히 초롱초롱했어. {주인공:이는} 별님에게 소원을 빌기로 했지. 자꾸 엉키는 이불도, 별을 지운 눈보라도 끝내 헤쳐 냈어! 소원을 속삭인 오늘이 그대로 그림책이 됐어.",
-  "en": "The stars outside were shining brightly as {주인공} lay in the warm bed. {주인공} decided to make a wish to the stars. The blanket that kept getting twisted and the snow that hid the stars were finally cleared! The day of whispering wishes became a picture book."
+  "en": "The stars outside were shining brightly as {주인공} lay in the warm bed. {주인공} decided to make a wish to the stars. The blanket that kept getting twisted and the snow that hid the stars were finally cleared! The day we whispered wishes became a picture book."
  },
  "family.episodes.3.summaries.1": {
   "ko": "포근한 침대 베개 밑에서 작은 조각이 반짝 빛났어. {주인공:이는} 그 조각의 비밀을 찾아보기로 했지. 자꾸 엉키는 이불도, 창틀에서 미끄러진 순간도 끝내 붙잡았어! 별에서 온 조각을 알아본 오늘이 그대로 그림책이 됐어.",
-  "en": "A small piece shone under the warm bed pillow. {주인공} decided to find out the secret of the piece. The blanket that kept getting twisted and the slip from the window edge were finally caught! The day of finding out the piece from the star became a picture book."
+  "en": "A small piece shone under the warm bed pillow. {주인공} decided to find out the secret of the piece. The blanket that kept getting twisted and the slip from the window edge were finally caught! The day we found out the piece from the star became a picture book."
  },
  "family.goal.0.label": {
   "ko": "깜짝 파티",
@@ -1337,7 +1337,7 @@
  },
  "family.helper.1.result": {
   "ko": "아빠가 우리 머리를 쓰다듬어 줬어.",
-  "en": "Dad touched our heads."
+  "en": "Dad patted our heads."
  },
  "family.helper.2.label": {
   "ko": "강아지",
@@ -1437,7 +1437,7 @@
  },
  "family.cs1.s0.result": {
   "ko": "담요를 펼치니까 폭! 장난감들이 담요 위로 포옥 내려앉았어!",
-  "en": "Spread the blanket, whoosh! The toys landed softly on it!"
+  "en": "We spread the blanket, whoosh! The toys landed softly on it!"
  },
  "family.cs1.s1.display": {
   "ko": "🛋️ 폭신한 쿠션으로 받치자!",
@@ -1501,7 +1501,7 @@
  },
  "family.cs3.s0.result": {
   "ko": "케이크 초를 켜니까 방이 몽글몽글 밝아졌어!",
-  "en": "The room became softly bright when we lit the cake candle!"
+  "en": "When we lit the cake candle, the room became softly bright!"
  },
  "family.cs3.s1.display": {
   "ko": "⭐ 야광별 스티커를 따라가자!",
@@ -1513,7 +1513,7 @@
  },
  "family.cs3.s1.result": {
   "ko": "야광별이 반짝반짝! 별빛 길을 따라 무사히 걸어갔어!",
-  "en": "The stars shined! We walked safely along the starlight path!"
+  "en": "The stars went twinkle! We walked safely along the starlight path!"
  },
  "family.challengeSets.4.crisisIntro": {
   "ko": "재빨리 준비물을 숨기고 숨을 죽였는데, 그만 풍선이 삐이익~ 소리를 내며 날아가 버렸어!",
@@ -1537,7 +1537,7 @@
  },
  "family.cs4.s0.result": {
   "ko": "엄마랑 풍선을 잡았어. 강아지는 계속 꾸벅꾸벅 졸고 있어!",
-  "en": "We caught the balloon with Mom. The puppy is falling asleep!"
+  "en": "We caught the balloon with Mom. The puppy is nodding off!"
  },
  "family.cs4.s1.display": {
   "ko": "🙌 아빠 목말을 타자!",
@@ -1561,7 +1561,7 @@
  },
  "family.cs4.s2.result": {
   "ko": "엄마랑 바구니를 덮어 풍선을 가뒀어. 강아지는 계속 꿈나라에 빠져 있어!",
-  "en": "We trapped the balloon with a basket. The puppy is still dreaming!"
+  "en": "We covered the balloon with a basket with Mom. The puppy is still dreaming!"
  },
  "family.cs4.s3.display": {
   "ko": "🎣 아빠랑 긴 막대로 잡자!",
@@ -1573,11 +1573,11 @@
  },
  "family.cs4.s3.result": {
   "ko": "쭈욱! 아빠가 긴 막대를 뻗어 풍선 끈에 톡 걸었어!",
-  "en": "Whoosh! Dad reached out with a long stick and caught the balloon string!"
+  "en": "Whoosh! Dad reached out with a long stick and hooked the balloon string!"
  },
  "family.challengeSets.5.crisisIntro": {
   "ko": "쭉 뻗어 꺼내 보려는데, 앗! 곰인형이 소파 다리에 단단히 걸렸어! 살살 당겨도 꿈쩍 안 해!",
-  "en": "We reached out to take it, but oh no! The teddy bear got stuck on the sofa leg! It won't move even when we pull!"
+  "en": "We reached out to take it, but oh no! The teddy bear got stuck on the sofa leg! It won't budge even when we pull!"
  },
  "family.challengeSets.5.crisisIntroChat": {
   "ko": "곰인형이 소파 다리에 걸려버렸어! 당겨도 꿈쩍 안 해!",
@@ -1689,7 +1689,7 @@
  },
  "family.cs8.s1.result": {
   "ko": "톡톡! 할머니가 꿀 방울을 길가에 두자, 개미들이 줄줄이 그쪽으로 갔어!",
-  "en": "Plop! When Grandma put honey drops on the path, the ants went there in a line!"
+  "en": "Plop! Grandma put honey drops on the path, and the ants went there in a line!"
  },
  "family.cs8.s2.display": {
   "ko": "🍃 강아지랑 잎으로 덮어 보자!",
@@ -1713,7 +1713,7 @@
  },
  "family.cs8.s3.result": {
   "ko": "할머니가 향긋한 꽃잎을 솔솔 뿌리자, 개미들이 향기를 따라 갔어!",
-  "en": "When Grandma spread the sweet petals, the ants followed the smell!"
+  "en": "When Grandma spread the sweet petals, the ants followed the smell! Sniff, sniff!"
  },
  "family.challengeSets.9.crisisIntro": {
   "ko": "그때 바구니 속 쿠키 냄새를 맡고 옆집 바둑이가 컹컹! 코를 킁킁대며 대문으로 달려 나왔어!",
@@ -1721,7 +1721,7 @@
  },
  "family.challengeSets.9.crisisIntroChat": {
   "ko": "쿠키 냄새를 맡은 옆집 강아지가 대문으로 달려 나왔어!",
-  "en": "The neighbor's puppy smelled the cookies and ran to the gate!"
+  "en": "The neighbor's puppy smelled the cookies and ran to the gate! Woof, woof!"
  },
  "family.challengeSets.9.crisisQuestion": {
   "ko": "옆집 강아지를 어떻게 달래지?",
@@ -1737,7 +1737,7 @@
  },
  "family.cs9.s0.result": {
   "ko": "손을 흔들며 인사하니, 옆집 강아지도 꼬리를 살랑살랑 흔들었어!",
-  "en": "When we waved goodbye, the neighbor's puppy shook its tail!"
+  "en": "When we waved, the neighbor's puppy shook its tail! Wag, wag!"
  },
  "family.cs9.s1.display": {
   "ko": "🍪 할머니랑 쿠키를 주자!",
@@ -1761,7 +1761,7 @@
  },
  "family.cs9.s2.result": {
   "ko": "말랑 공을 데굴데굴 굴려 주니, 옆집 강아지가 신나게 공을 따라갔어!",
-  "en": "When we rolled the soft ball, the neighbor's puppy chased it happily!"
+  "en": "When we rolled the soft ball, the neighbor's puppy chased it! Woof, woof!"
  },
  "family.cs9.s3.display": {
   "ko": "🥛 할머니랑 우유를 주자!",
@@ -1773,7 +1773,7 @@
  },
  "family.cs9.s3.result": {
   "ko": "할머니가 시원한 우유를 그릇에 쪼르르 따라 주자, 강아지가 할짝할짝 마시며 조용해졌어!",
-  "en": "When Grandma poured cool milk into a bowl, the puppy drank it up and got quiet!"
+  "en": "When Grandma poured cool milk into a bowl, the puppy drank it up! Slurp, slurp!"
  },
  "family.challengeSets.10.crisisIntro": {
   "ko": "구름이 꼼짝을 안 해! 별빛이 점점 희미해져. 소원 빌 시간이 얼마 없어!",
@@ -1793,7 +1793,7 @@
  },
  "family.celebrate.0.result": {
   "ko": "씰룩씰룩 엉덩이 춤을 추니 온 가족 웃음소리가 집 안에 가득 찼어!",
-  "en": "Shake, shake! The whole family filled the house with happy sounds!"
+  "en": "Shake, shake! The whole family filled the house with laughter!"
  },
  "family.celebrate.1.label": {
   "ko": "만세 점프",
@@ -1813,7 +1813,7 @@
  },
  "family.celebrate.1.result": {
   "ko": "만세! 폴짝 뛰니까 기분이 천장까지 올라갈 것 같아!",
-  "en": "Hooray! Jumping up feels like reaching the ceiling!"
+  "en": "Hooray! Jumping up feels like touching the ceiling!"
  },
  "family.celebrate.2.label": {
   "ko": "하이파이브",
@@ -1833,7 +1833,7 @@
  },
  "family.celebrate.2.result": {
   "ko": "짝! 하이파이브 소리에 모두들 함께 웃었어!",
-  "en": "High five! Everyone laughed at the sound!"
+  "en": "Clap! Everyone laughed at the high five sound!"
  },
  "family.celebrate.3.label": {
   "ko": "데굴데굴",
@@ -2005,7 +2005,7 @@
  },
  "family.climaxByGoal.1": {
   "ko": "우리가 구석을 살짝 들여다보니까 곰인형이 빼꼼! 드디어 찾았다!",
-  "en": "We looked into the corner and saw the teddy bear! We found it at last!"
+  "en": "We peeked into the corner, and the teddy bear popped out! We found it at last!"
  },
  "family.climaxByGoal.2": {
   "ko": "우리가 두 팔을 쭉 뻗으니까 호랑이 인형이 폭 안겼어! 구출 성공!",
@@ -2041,7 +2041,7 @@
  },
  "family.cs6.s2.result": {
   "ko": "짝짝짝! 아빠랑 손뼉을 백 번 치니 딩동, 오븐이 울렸어! 완벽한 타이밍이야!",
-  "en": "After one hundred hand taps with Dad, ding dong, the oven made a sound! Perfect timing!"
+  "en": "Clap, clap, clap! After one hundred hand taps with Dad, ding dong, the oven made a sound! Perfect timing!"
  },
  "family.challengeSets.10.crisisQuestion": {
   "ko": "어떻게 해야 별을 볼 수 있을까?",
@@ -2057,7 +2057,7 @@
  },
  "family.cs10.s0.result": {
   "ko": "할머니랑 손전등을 하늘로 비추니, 구름이 스르르 걷혔어!",
-  "en": "When we shone the light with Grandma, the clouds slowly moved away!"
+  "en": "When we shone the light with Grandma, whoosh, the clouds slowly moved away!"
  },
  "family.cs10.s1.display": {
   "ko": "🌬️ 엄마랑 후~ 입김 불자!",
@@ -2069,7 +2069,7 @@
  },
  "family.cs10.s1.result": {
   "ko": "엄마랑 후~ 하고 입김을 부니 구름이 천천히 움직이기 시작했어!",
-  "en": "When we blew with Mom, the clouds started to move slowly!"
+  "en": "When we blew with Mom, whoosh, the clouds started to move slowly!"
  },
  "family.cs10.s2.display": {
   "ko": "📖 할머니랑 별 이야기를 들려주자!",
@@ -2081,7 +2081,7 @@
  },
  "family.cs10.s2.result": {
   "ko": "할머니랑 별 이야기를 소리 내어 읽으니, 구름도 귀 기울이며 스르르 비켜났어!",
-  "en": "When we read star stories with Grandma, the clouds listened and moved away!"
+  "en": "When we read star stories with Grandma, the clouds listened and whoosh, they moved away!"
  },
  "family.cs10.s3.display": {
   "ko": "🪟 엄마랑 창문을 활짝 열자!",
@@ -2093,7 +2093,7 @@
  },
  "family.cs10.s3.result": {
   "ko": "엄마랑 창문을 활짝 여니 밤바람이 구름을 밀어냈어!",
-  "en": "When we opened the window with Mom, the night wind pushed the clouds away!"
+  "en": "When we opened the window with Mom, whoosh, the night wind pushed the clouds away!"
  },
  "family.challengeSets.11.crisisIntro": {
   "ko": "여전히 흐릿흐릿 잘 안 보여! 눈이 스르르 감기려고 해. 잠들기 전에 꼭 읽고 싶은데!",
@@ -2173,7 +2173,7 @@
  },
  "family.advance.0.result": {
   "ko": "살금살금, 발소리를 죽이고 걸으니까 성큼 가까워졌어!",
-  "en": "Tiptoe, tiptoe, we got much closer quietly!"
+  "en": "Tiptoe, tiptoe, we got much closer!"
  },
  "family.advance.1.label": {
   "ko": "폴짝폴짝",
@@ -2261,35 +2261,35 @@
  },
  "family.ep0.obstacle.a.result": {
   "ko": "양말을 쏙 벗으니 발바닥이 착착! 소리 없이 살금살금 건넜어. 간지러워서 깔깔 웃음이 났어!",
-  "en": "Took off the socks, and the feet went tap tap! Tiptoed quietly without a sound. It was so tickly, so we laughed!"
+  "en": "We took off our socks, and our feet went tap tap! We tiptoed quietly without a sound. It was so tickly, so we laughed!"
  },
  "family.ep0.obstacle.b.display": {
   "ko": "🐧 펭귄처럼 뒤꿈치로 쫑쫑!",
-  "en": "🐧 Walk like a bird!"
+  "en": "🐧 Waddle on your heels like a penguin!"
  },
  "family.ep0.obstacle.b.value": {
   "ko": "펭귄처럼 뒤꿈치로 건너기",
-  "en": "walked like a bird"
+  "en": "waddled on heels like a penguin"
  },
  "family.ep0.obstacle.b.result": {
   "ko": "뒤꿈치를 콩콩! 펭귄처럼 쫑쫑 걸으니 미끄러지지 않았어. 우스워서 깔깔 웃음이 났어!",
-  "en": "Walked like a bird! Walked without slipping. It was so funny, so we laughed!"
+  "en": "Tap, tap went our heels! We waddled like a penguin and did not slip. It looked so funny that we laughed and laughed!"
  },
  "family.episodes.0.obstaclePlay.echoes.0.0": {
   "ko": "맨발로 살금살금 건넜어. 이제 파티 준비를 시작하자!",
-  "en": "Tiptoed quietly. Now let's start the party!"
+  "en": "We tiptoed quietly. Now let's start the party!"
  },
  "family.episodes.0.obstaclePlay.echoes.0.1": {
   "ko": "펭귄처럼 쫑쫑 건넜어. 이제 파티 준비를 시작하자!",
-  "en": "Walked like a bird. Now let's start the party!"
+  "en": "We waddled like a penguin! Now let's start the party!"
  },
  "family.episodes.0.obstaclePlay.echoes.1.0": {
   "ko": "맨발로 살금살금 건너서 소파 앞에 도착했어.",
-  "en": "Tiptoed with bare feet and reached the sofa."
+  "en": "We tiptoed with bare feet and reached the sofa."
  },
  "family.episodes.0.obstaclePlay.echoes.1.1": {
   "ko": "펭귄처럼 쫑쫑 건너서 소파 앞에 도착했어.",
-  "en": "Walked like a bird and reached the sofa."
+  "en": "We waddled like a penguin and reached the sofa."
  },
  "family.episodes.0.mids.0.question": {
   "ko": "어? 강아지가 깼나 봐. 이리로 오고 있어! 어떻게 숨기지?",
@@ -2305,7 +2305,7 @@
  },
  "family.ep0.mid0.a.result": {
   "ko": "재빨리 상자에 쏙 숨기고, 아무렇지 않은 척했어.",
-  "en": "Quickly hid in the box and acted like nothing happened."
+  "en": "We quickly hid in the box and acted like nothing happened."
  },
  "family.ep0.mid0.b.display": {
   "ko": "🛋️ 소파 뒤로 숨자!",
@@ -2317,11 +2317,11 @@
  },
  "family.ep0.mid0.b.result": {
   "ko": "살금살금 소파 뒤에 숨어서 숨죽이고 기다렸어.",
-  "en": "Tiptoed behind the sofa and waited quietly."
+  "en": "We tiptoed behind the sofa and waited quietly."
  },
  "family.episodes.0.mids.1.question": {
   "ko": "손이 안 닿아! 어떻게 꺼내지?",
-  "en": "I can't reach! How should we get it?"
+  "en": "We can't reach! How should we get it?"
  },
  "family.ep0.mid1.a.display": {
   "ko": "🧹 막대로 살살 밀자!",
@@ -2333,7 +2333,7 @@
  },
  "family.ep0.mid1.a.result": {
   "ko": "막대를 쭉 뻗었어. 앗!",
-  "en": "Stretched out the stick. Oh no!"
+  "en": "We stretched out the stick. Oh no!"
  },
  "family.ep0.mid1.b.display": {
   "ko": "🎣 낚싯대로 걸자!",
@@ -2345,7 +2345,7 @@
  },
  "family.episodes.1.situation": {
   "ko": "호랑이 인형이 떨어질 것만 같아! 도와줘야 할까, 아니면 맛있는 쿠키를 만들어야 할까?",
-  "en": "The tiger toy looks like it might fall! Should we help, or make delicious cookies?"
+  "en": "The tiger toy looks like it might fall! Should we help it, or make delicious cookies?"
  },
  "family.episodes.1.goalQuestion": {
   "ko": "우리 어떤 미션을 할까?",
@@ -2381,7 +2381,7 @@
  },
  "family.ep1.obstacle.a.result": {
   "ko": "톡톡! 떠오른 밀가루를 하나도 안 놓치고 잡았어. 콜록콜록 기침하다 깔깔 웃음이 났어!",
-  "en": "Tap-tap! Caught all the floating flour. We coughed and then laughed!"
+  "en": "Tap-tap! We caught all the floating flour. We coughed and then laughed!"
  },
  "family.ep1.obstacle.b.display": {
   "ko": "👻 유령처럼 휘휘 잡자!",
@@ -2393,7 +2393,7 @@
  },
  "family.ep1.obstacle.b.result": {
   "ko": "우우~ 유령처럼 팔을 휘저으며 밀가루를 다 잡았어! 다들 까르르 웃었어!",
-  "en": "Moved our arms like a ghost and caught all the flour! Everyone laughed!"
+  "en": "We moved our arms like a ghost and caught all the flour! Everyone laughed!"
  },
  "family.episodes.1.obstaclePlay.echoes.0.0": {
   "ko": "톡톡 밀가루를 그릇에 담고, 쿠키 반죽 앞에 도착했어!",
@@ -2401,7 +2401,7 @@
  },
  "family.episodes.1.obstaclePlay.echoes.0.1": {
   "ko": "유령처럼 휘휘 밀가루를 잡아 담고, 쿠키 반죽 앞에 도착했어!",
-  "en": "We moved like a ghost to catch the flour and reached the cookie dough."
+  "en": "Whoosh! We caught the flour like a ghost and reached the cookie dough!"
  },
  "family.episodes.1.obstaclePlay.echoes.1.0": {
   "ko": "톡톡 밀가루를 담으며 냉장고 앞에 도착했어!",
@@ -2425,7 +2425,7 @@
  },
  "family.ep1.mid0.a.result": {
   "ko": "서랍을 열어 봐도~ 앗, 없어!",
-  "en": "Opened the drawer~ Oh no, it's not here!"
+  "en": "We opened the drawer~ Oh no, it's not here!"
  },
  "family.ep1.mid0.b.display": {
   "ko": "👂 똑딱 소리를 찾아보자!",
@@ -2437,7 +2437,7 @@
  },
  "family.ep1.mid0.b.result": {
   "ko": "귀를 쫑긋, 똑딱 소리를 찾아봐도~ 앗, 안 들려!",
-  "en": "Ears up, but oh no, can't hear it!"
+  "en": "We put our ears up, but oh no, can't hear it!"
  },
  "family.episodes.1.mids.1.question": {
   "ko": "어떻게 하지?",
@@ -2585,7 +2585,7 @@
  },
  "family.cs5.s2.result": {
   "ko": "쓱쓱! 엄마랑 빗자루를 밀어 넣으니 곰인형이 쏙 빠져나왔어!",
-  "en": "Swish, swish! We pushed with Mom and the teddy came out!"
+  "en": "Swish, swish! We pushed the broom with Mom, and the teddy popped out!"
  },
  "family.cs5.s3.display": {
   "ko": "💪 아빠랑 소파를 들자!",
@@ -2597,7 +2597,7 @@
  },
  "family.cs5.s3.result": {
   "ko": "영차! 아빠가 소파를 살짝 드니 곰인형이 나왔어!",
-  "en": "Heave-ho! Dad lifted the sofa and the teddy came out!"
+  "en": "Heave-ho! Dad lifted the sofa a little, and the teddy came out!"
  },
  "family.challengeSets.6.crisisIntro": {
   "ko": "오븐 속 쿠키가 타 버릴지도 몰라! 그런데 시간을 잴 방법이 하나도 없어!",

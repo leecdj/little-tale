@@ -77,6 +77,9 @@ const STORY_OBJECTS = new Set([
   "raindrop", "droplet", "mist", "fluff",
   // 우정 테마 (2026-08-28) — 놀이터·아지트·운동장·소풍 언덕의 무대·소품·생물(전부 삽화에 그려진다).
   "mat", "sandcastle", "sandbox", "jungle", "gym", "seesaw", "ladder",
+  // 가족 (2026-08-31) — 카드에 🐧 이모지가 찍혀 있다. **이모지가 곧 그림**이라 사물 예외 기준 그대로다.
+  //   어휘를 맞추려다 "bird"로 바뀌어 있었다 — ADR-0040이 경고한 «쉽게 만들다 그림을 죽이는» 바로 그 경우.
+  "penguin",
   "lunchbox", "tag", "seashell", "squirrel", "foam",
 ]);
 
@@ -98,6 +101,8 @@ const STORY_OBJECTS = new Set([
  */
 const BODY_ACTIONS = new Set([
   "clap", "tickle", "poke", "flap", "wiggle", "hum", "tilt",
+  // 2026-08-31 추가 — 어른이 두 걸음이면 보여 준다(펭귄 걸음). 카드 🐧가 그 동작을 시킨다.
+  "waddle", "pat",
 ]);
 
 /** 명세 5항의 제외 — 감탄사·소리말. 그림책이 그림을 그리는 도구라 어휘로 세지 않는다. */

@@ -44,6 +44,24 @@ const startsUpper = (s: string) => {
   return !!m && m[0] === m[0].toUpperCase();
 };
 
+
+/**
+ * 밀리가 **말하는** 줄 — 영어는 주어를 못 지운다.
+ * 한국어는 「살금살금 건넜어」로 끝나지만 영어 «Tiptoed quietly.»는 파편이다.
+ * (편집장 지적 2026-08-31 — 「Walked like a bird! Walked without slipping.」)
+ */
+const SPOKEN_PROSE = new Set(["result", "bubble", "greeting", "summary"]);
+/** 주어 없이 바로 과거동사로 시작하는 문장을 잡는다. 따옴표 안 외침("Found it!")은 정상이다. */
+const BARE_PAST = /^(walked|took|tiptoed|held|got|went|ran|jumped|looked|pulled|pushed|blew|caught|opened|closed|climbed|hid|waited|shook|turned|spread|placed|brought|carried|dropped|picked|reached|stepped|started|made|gave|found|sat|stood|moved|covered|lifted|rolled|swung|waved|patted|peeked|sniffed|wagged|smiled|laughed|shouted|called|sang|danced|clapped|hopped|slid|bowed|waddled|blew|threw|flew|hung|put)\b/i;
+function barePastSentences(en: string): string[] {
+  return en.split(/(?<=[.!?])\s+/)
+    .map((x) => x.trim())
+    .filter((x) => x && !/^["'“”‘’]/.test(x))          // 따옴표로 열리면 인용 — 파편이 아니다
+    // 🔴 이름 토큰({주인공}·{이름})이 앞에 오면 **그게 주어다** — 벗겨내면 오탐이 난다.
+    .filter((x) => !/^\{[^}]*\}/.test(x.trim()))
+    .filter((x) => BARE_PAST.test(x.replace(/^[^A-Za-z{]*/, "")));
+}
+
 type Bad = { key: string; kind: string; why: string; en: string };
 const bad: Bad[] = [];
 const data = JSON.parse(readFileSync(FILE, "utf8")) as Record<string, { ko: string; en?: string }>;
@@ -77,6 +95,12 @@ for (const [key, v] of Object.entries(data)) {
    */
   if (turnOf(key) === 10 && /\b(say|said|saying)\s+(hi|hello)\b/i.test(en)) {
     bad.push({ key, kind, why: "작별 대목인데 인사말이 hi/hello다 (goodbye여야 한다)", en });
+  }
+
+  if (SPOKEN_PROSE.has(kind)) {
+    for (const frag of barePastSentences(en)) {
+      bad.push({ key, kind, why: "주어 없이 과거동사로 시작한다 (영어는 주어를 못 지운다)", en: frag });
+    }
   }
 
   // 토큰 보존은 종류를 안 가린다
