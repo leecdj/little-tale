@@ -60,6 +60,8 @@ test("[틀 문구] 챗 화면 컴포넌트에 굳은 한글이 없다", () => {
     "src/components/ChatStartGate.tsx",
     "src/components/ChatSoundNotice.tsx",
     "src/components/SceneInterstitial.tsx",
+    // 🔴 검수가 여기 빠진 걸 잡았다 — 리빌 문구가 이 파일 밖(StoryStudio 상수)에 살았다.
+    "src/components/CharacterRevealParcel.tsx",
   ];
   const strip = (s: string) => {
     let o = "", i = 0;

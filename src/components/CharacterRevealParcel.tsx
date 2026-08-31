@@ -225,7 +225,7 @@ export const CharacterRevealParcel = ({
             <Parcel lit={0.2 + 0.8 * Math.min(1, Math.max(0, revealProgress / 100))} breathing />
           </div>
           <p className="text-sm font-medium text-muted-foreground">
-            {revealProgressLabel ?? "{chatShellCopy(language).revealBrightening}"}
+            {revealProgressLabel ?? chatShellCopy(language).revealBrightening}
           </p>
         </>
       )}

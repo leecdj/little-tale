@@ -43,8 +43,19 @@ export type ChatShellCopy = {
   /** 장면 사이 */
   sceneBirth: string;
   tapToContinue: string;
-  /** 편지(주인공 리빌) — `alt`는 여기 없다. a11y는 한국어 유지가 결정이다. */
+  /**
+   * 편지(주인공 리빌) — `alt`는 여기 없다. a11y는 한국어 유지가 결정이다.
+   * 🔴 `revealBrightening`은 **폴백**이다. 화면에 실제로 뜨는 것은 아래 셋이고,
+   *    호출부가 `revealProgressLabel`로 직접 꽂는다(검수 지적 2026-09-01 —
+   *    폴백만 번역해 놓고 «다 잡았다»고 보고할 뻔했다. 그 폴백은 도달조차 불가능했다).
+   */
   revealBrightening: string;
+  /** 초상을 그리는 동안 계속 뜨는 문구 — 리빌 대기의 «진짜» 글자다. */
+  revealDrawing: string;
+  /** 다 그렸을 때 */
+  revealDone: string;
+  /** 편지가 도착한 순간 (ADR-0045 «편지가 주인공을 데려온다») */
+  letterArrived: string;
   /** 그림 만드는 중 */
   sketching: string;
   coloring: string;
@@ -69,6 +80,9 @@ const KO: ChatShellCopy = {
   sceneBirth: "다섯 조각이 모여 책이 태어나요!",
   tapToContinue: "탭하면 계속",
   revealBrightening: "점점 밝아지고 있어…",
+  revealDrawing: "주인공을 그리고 있어요…",
+  revealDone: "완료",
+  letterArrived: "편지가 도착했어!",
   sketching: "스케치하는 중...",
   coloring: "색칠하는 중...",
   finishing: "마무리 중...",
@@ -94,6 +108,9 @@ const EN: ChatShellCopy = {
   sceneBirth: "Five pieces come together and make a book!",
   tapToContinue: "Tap to go on",
   revealBrightening: "It is getting brighter…",
+  revealDrawing: "Drawing your hero…",
+  revealDone: "All done!",
+  letterArrived: "A letter came for you!",
   sketching: "Drawing lines...",
   coloring: "Adding color...",
   finishing: "Almost done...",

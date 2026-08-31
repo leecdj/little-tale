@@ -145,6 +145,7 @@ import {
   letterGlowStart,
 } from "@/lib/revealLetterTiming";
 import { startRevealAdvance, type RevealAdvanceHandle } from "@/lib/revealAdvance";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 
 /** [결정 1-C 2026-08-05] `choice`·`skipped` 제거 — 아이가 열지 않아도 편지는 온다. */
 type CharacterRevealPhase = "generating" | "done";
@@ -154,7 +155,12 @@ type CharacterRevealPhase = "generating" | "done";
  * 티저 시절엔 파이프라인 단계가 라벨을 바꿔 줬지만(이야기 합성→그림), 초상 생성은 단계가
  * 하나뿐이라 문구도 하나다. 저시력·스크린리더 사용자에게 "뭘 기다리는지"가 색으로만 남으면 안 된다.
  */
-const REVEAL_WAIT_LABEL = "주인공을 그리고 있어요…";
+/**
+ * 🔴 상수로 두면 언어를 못 따른다 — 함수로 바꾼다(검수 지적 2026-09-01).
+ * 이 문구는 리빌 대기 **내내** 뜨는 진짜 글자다. 컴포넌트 안의 폴백을 번역해 놓고
+ * 「다 잡았다」고 보고할 뻔했는데, 그 폴백은 호출부가 항상 값을 채워 넣어 **도달 불가능**이었다.
+ */
+const revealWaitLabel = (language?: string) => chatShellCopy(language).revealDrawing;
 
 /**
  * 말 → 편지 → 얼굴이 **순서대로** 일어나도록, 카드가 뜬 뒤 공개까지 기다리는 최소 시간.
@@ -238,7 +244,8 @@ export interface Message {
  * 세 얼굴을 각각 띄울 수 있어야 "편지 하나가 도착·대기·개봉을 잇는가"를 눈으로 볼 수 있다.
  * (`reveal-offer` = 막 도착한 순간 = 진행률 바닥.)
  */
-function devPopupRevealSeed(key: DevPopupKey | null): Message[] {
+function devPopupRevealSeed(key: DevPopupKey | null, language?: string): Message[] {
+  const shell = chatShellCopy(language);
   if (key === "reveal-offer") {
     return [{
       id: "dev-reveal",
@@ -247,7 +254,7 @@ function devPopupRevealSeed(key: DevPopupKey | null): Message[] {
       block: "character-reveal",
       revealPhase: "generating",
       revealProgress: 8,
-      revealProgressLabel: "편지가 도착했어!",
+      revealProgressLabel: shell.letterArrived,
     }];
   }
   if (key === "reveal-wait") {
@@ -562,6 +569,9 @@ const StoryStudio = () => {
     // dev `?_popup=reveal-offer|reveal-wait|reveal-done` — 봉투 3단계를 실제 생성 없이 그대로 띄운다.
     // 이 카드는 실플레이 + 초상 생성을 거쳐야만 도달해 화면 검수가 사실상 불가능하다
     // (팝업 7종을 같은 이유로 devPopupPreview가 이미 해결했다 — 같은 패턴·같은 DEV 가드).
+    // ⚠️ 언어를 안 넘긴다 = 한국어. 이 자리는 **첫 렌더**라 서버 응답(`chatLanguage`)이 아직 없고,
+    //    아이가 아니라 개발자만 보는 하네스다(`?_popup=`, DEV 가드). 추측한 언어로 그리면
+    //    «검수용 화면»과 «실제 화면»이 달라져 하네스가 거짓말을 한다.
     devPopupRevealSeed(devPopup()),
   );
   const [isLoading, setIsLoading] = useState(true);
@@ -1626,7 +1636,7 @@ const StoryStudio = () => {
     patchMessageById(messageId, {
       revealPhase: "done",
       revealProgress: 100,
-      revealProgressLabel: "완료",
+      revealProgressLabel: chatShellCopy(chatLanguageRef.current).revealDone,
       portraitUrl,
       // done 카드에서는 초대 문구를 비운다 — 얼굴과 이름만 남는다
       //   (CharacterRevealParcel이 text 비면 초대 <p>를 렌더하지 않음).
@@ -1816,14 +1826,14 @@ const StoryStudio = () => {
     patchMessageById(messageId, {
       revealPhase: "generating",
       revealProgress: Math.round(crawl),
-      revealProgressLabel: REVEAL_WAIT_LABEL,
+      revealProgressLabel: revealWaitLabel(chatLanguageRef.current),
     });
     const progressIv = window.setInterval(() => {
       crawl = nextPreviewProgress(crawl, 0);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === messageId && m.revealPhase === "generating"
-            ? { ...m, revealProgress: Math.round(crawl), revealProgressLabel: REVEAL_WAIT_LABEL }
+            ? { ...m, revealProgress: Math.round(crawl), revealProgressLabel: revealWaitLabel(chatLanguageRef.current) }
             : m,
         ),
       );
