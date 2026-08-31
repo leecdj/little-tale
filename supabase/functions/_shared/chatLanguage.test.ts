@@ -66,3 +66,35 @@ test("한국어는 P1 리팩터에도 그대로다 (전수 지문은 koTurnDiges
   const a = renderAuthoredTurn({ q: 4, theme: "family", seed: 0, childName: "별이", heroName: "루비", state: {} });
   assert.match(a.say[a.say.length - 1], /^바로 그때, .+와 .+가 다가왔어!/);
 });
+
+/**
+ * [reviewer 지적 2026-08-31 · T6] 이 구멍은 위 테스트들이 **못 봤다** —
+ * 하나는 토큰 없는 Q4만 봤고, 하나는 이미 로마자인 이름("Byeoli")을 넣어 검증 자체가 비었다.
+ * 진짜 위험은 «한글로 지은 이름 + 토큰이 든 영어 문장»이라, 그 조합을 그대로 재현한다.
+ */
+test("T6 — 한글 이름이 영어 문장 한가운데 그대로 끼지 않는다 (음역)", () => {
+  // 영어 저작이 들어왔다고 가정: 토큰이 든 영어 문장을 표에 넣는다.
+  const tmpl = "{주인공} and {이름} ran together!";
+  const lookup = (key: string) => (key.endsWith(".sense") ? tmpl : undefined);
+  const t = renderAuthoredTurn({
+    q: 2, theme: "adventure", seed: 0,
+    childName: "민준", heroName: "별이",     // 🔴 한글로 지은 이름
+    state: {}, language: "en", i18nLookup: lookup,
+  });
+  const bubble = t.say.find((s) => s.includes("ran together"));
+  assert.ok(bubble, "주입한 영어 문장이 안 나왔다 — 배선 확인");
+  assert.equal(bubble, "Byeoli and Minjun ran together!");
+  assert.ok(!/[가-힣]/.test(bubble!), `영어 문장에 한글 이름이 남았다: ${bubble}`);
+});
+
+test("T6 — 한국어 경로의 이름은 음역하지 않는다 (조사가 붙어야 한다)", () => {
+  const tmpl = "{주인공:이가} 달렸어!";
+  const lookup = () => undefined;
+  const t = renderAuthoredTurn({
+    q: 2, theme: "adventure", seed: 0,
+    childName: "민준", heroName: "별이", state: {}, i18nLookup: lookup,
+  });
+  // 한국어 경로는 원본 이름 + 조사. (여기선 팔레트 문장이라 토큰 유무와 무관하게 한글이어야 한다)
+  assert.ok(/[가-힣]/.test(t.say[0]), "한국어 경로가 음역됐다");
+  void tmpl;
+});

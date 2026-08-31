@@ -70,8 +70,15 @@ export const EN_FRAMES: ChatFrames = {
   farewellSignal: () => "The sky has turned sunset orange. It must be time to go home...",
 
   /**
-   * 영어엔 «-기 → -ㄹ까» 같은 어미 변환이 없다. 저작 qFrag가 없으면 value를 그대로 쓴다
-   * — 그 자리가 `Should we ___?`라 동사원형구면 그대로 성립한다.
+   * 영어엔 «-기 → -ㄹ까» 같은 어미 변환이 없다. 저작 `qFrag`가 있으면 그것을 쓴다.
+   *
+   * 🔴 **없으면 `value`로 떨어지는데, 그건 비문이 될 수 있다** —
+   *    `value`는 과거형 계약이라 «Should we tiptoed past the sofa?»가 된다(reviewer 2026-08-31).
+   *    한국어는 어미 변환으로 이 자리를 메우지만 영어엔 그런 장치가 없다.
+   *
+   *    그래서 이 폴백은 **안전망이 아니라 마지막 수단**이고, 진짜 방어는 저작 게이트다:
+   *    «한국어에 qFrag가 있는 카드는 영어에도 qFrag가 있어야 한다»를
+   *    `chatI18nCoverage.test.ts`가 강제한다. 폴백이 실제로 도는 상황 = 게이트가 뚫린 상황.
    */
   qFragFallback: (o) => o.qFrag ?? o.value,
 

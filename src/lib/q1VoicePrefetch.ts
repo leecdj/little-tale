@@ -56,6 +56,16 @@ let greetingPrefetchInFlight = false;
  * 그래서 아무 테마로나 story-questions를 불러 **서버가 만든 접두부 그대로**(sayBubbles를
  * 서버가 준 turnSplit으로 자른 것) 굽는다.
  */
+/**
+ * ⚠️ [영어 챗] 여기엔 `language`가 없다 — **이 시점엔 아직 못 고른다.**
+ * 이 프리페치는 캐릭터 만들기 화면(step2)에서 도는데, 언어는 step3에서 고른다.
+ * 그래서 영어 세션은 이 «접두부 데우기» 한 건을 못 받는다(한국어를 데워 놓고 영어를 재생하므로
+ * 캐시 미스 → 콜드 합성). **소리가 틀리지는 않는다** — 재생은 화면에 도착한 텍스트의 해시로
+ * 조회하므로 엉뚱한 언어가 들리지 않는다. 지연만 는다.
+ * 고치려면 언어 선택을 step2로 당기거나 이 프리페치를 step3 뒤로 미뤄야 하는데, 둘 다
+ * 이 브랜치 밖의 UX 변경이다. 영어 낭독은 어차피 씨딩을 안 하기로 했으므로(편집장 2026-08-31)
+ * 지금은 사실만 적어 둔다.
+ */
 export function prefetchQ1GreetingVoice(args: { character: Character | null }): void {
   const { character } = args;
   if (!isCompanionChatEnabled() || !isChatTurnTtsEnabled()) return;
@@ -105,8 +115,11 @@ export function prefetchQ1Voice(args: {
   theme: string;
   level: string;
   variationSeed: number;
+  /** [영어 챗] step3에서 고른 언어. **결정성 계약** — StoryStudio Q1 요청과 같아야 캐시가 맞는다.
+   *  안 실으면 영어 세션은 한국어 Q1을 데우고 실제 재생은 영어라 캐시가 100% 빗나간다. */
+  language?: string;
 }): void {
-  const { character, theme, level, variationSeed } = args;
+  const { character, theme, level, variationSeed, language } = args;
   // Sprout + companion ON만 결정론 — 아니면 story-questions가 LLM 경로로 빠져 gpt-4o 콜만 낭비
   // (읽어주기 토글은 세션 상태로 전환돼 여기선 판단 불가 — Sprout 새 세션은 항상 ON이라 무조건 데움)
   if (level !== "sprout" || !isCompanionChatEnabled()) return;
@@ -148,6 +161,7 @@ export function prefetchQ1Voice(args: {
           storyTheme: theme,
           storyLevel: level,
           childName: character?.authorName ?? undefined, // StoryStudio Q1 요청과 동일해야 함 (결정성 계약)
+          language: language || "ko",                     // 같은 이유 — 언어가 다르면 텍스트가 다르다
           variationSeed,
         }),
       });

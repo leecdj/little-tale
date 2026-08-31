@@ -81,13 +81,13 @@ P0~P2는 문구를 한 글자도 안 바꾼다 — 저작은 P3부터.
 - `liveTextGolden.test.ts` 그대로 통과
 - **en을 보내도 출력이 ko와 byte-동일**(테이블이 비어 있으므로) — 새 테스트로 고정
 
-- [ ] **T1** `StoryStudio.tsx`의 `story-questions`·`story-hints` fetch 바디에
+- [x] **T1** `StoryStudio.tsx`의 `story-questions`·`story-hints` fetch 바디에
       `language: storyLanguage ?? 'ko'` 추가(`storyLanguage`는 `:556`에 이미 있다)
-- [ ] **T2** `story-questions/index.ts` 요청 스키마에 `language` 추가(zod) →
+- [x] **T2** `story-questions/index.ts` 요청 스키마에 `language` 추가(zod) →
       `AuthoredTurnInput`에 `language?: string` 추가 → `renderAuthoredTurn`까지 전달
-- [ ] **T3** `featureFlags.ts`에 `isEnChatEnabled()`. **Edge 한 곳에서만** flag OFF 시
+- [x] **T3** `featureFlags.ts`에 `isEnChatEnabled()`. **Edge 한 곳에서만** flag OFF 시
       `language`를 `'ko'`로 강등한다(프런트·Edge 이중 판정 금지)
-- [ ] **T4** 회귀 테스트: 같은 입력에 `language: 'en'` / 없음 두 번 렌더 → 결과 동일
+- [x] **T4** 회귀 테스트: 같은 입력에 `language: 'en'` / 없음 두 번 렌더 → 결과 동일
 
 ## P1 — 영어 조립 경로
 
@@ -99,11 +99,11 @@ P0~P2는 문구를 한 글자도 안 바꾼다 — 저작은 P3부터.
 - ko 경로 byte-동일
 - en 경로에 아직 한글이 남는 것은 **정상**(팔레트가 한국어 — P3이 채운다)
 
-- [ ] **T5** 인라인 12곳에 영어 빌더: `resultBubble` 2 · Q2 탐색 폴백 · Q3 목표 폴백 ·
+- [x] **T5** 인라인 12곳에 영어 빌더: `resultBubble` 2 · Q2 탐색 폴백 · Q3 목표 폴백 ·
       **Q4 조력자 등장(상시)** · Q6 목적지·폴백 · Q8 축하 폴백 · `framesRest/Farewell` · `VERB_FALLBACK`
-- [ ] **T6** 이름: 영어 경로는 `nameForBookLanguage(name, 'en')` 음역(책과 같은 계약).
+- [x] **T6** 이름: 영어 경로는 `nameForBookLanguage(name, 'en')` 음역(책과 같은 계약).
       `{이름:호격}` 류 조사 토큰은 영어에서 호격 없이 이름만
-- [ ] **T7** josa 호출 0건 가드 테스트
+- [x] **T7** josa 호출 0건 가드 테스트
 
 ## P2 — 챗 i18n 테이블
 
@@ -113,12 +113,15 @@ P0~P2는 문구를 한 글자도 안 바꾼다 — 저작은 P3부터.
 - 빈 `en.json`으로 `npm run verify` 통과 · 라이브 영향 0(전량 폴백)
 - 팔레트를 걸어 나온 키 집합 ⊇ `en.json` 키 집합 (누락 감지 테스트)
 
-- [ ] **T8** `scripts/gen_chat_i18n.ts` — `docs/content/chat-i18n/<lang>.json` →
+- [x] **T8** `scripts/gen_chat_i18n.ts` — `docs/content/chat-i18n/<lang>.json` →
       `companionChatI18n.ts`. `gen_palette_i18n.ts`와 **같은 계약**(저작=JSON, 소비=생성 TS)
-- [ ] **T9** 키 규약: 카드류는 **기존 `id` 그대로**(전부 id를 갖고 있다).
+- [x] **T8b** 🔴 저작 JSON은 `{ "<키>": { "ko": "<그때의 한국어>", "en": "<번역>" } }`로 적는다.
+      생성기가 `ko`를 지금 팔레트와 대조해 **다르면 그 줄을 버린다**(+ 목록 보고).
+      경로 키가 재배열로 다른 문장을 가리키게 되는 «확신에 찬 오역»을 막는 장치다(reviewer 지적).
+- [x] **T9** 키 규약: 카드류는 **기존 `id` 그대로**(전부 id를 갖고 있다).
       에피소드 버블은 **경로 키**(`family.0.mids.1.question`). 경로는 팔레트를 걸어 만든다(손으로 안 적는다)
-- [ ] **T10** 소비 배선: `renderAuthoredTurn`이 문자열을 쓰기 직전 `chatI18n(key, language) ?? 한국어`
-- [ ] **T11** 키 누락 감지 테스트
+- [x] **T10** 소비 배선: `renderAuthoredTurn`이 문자열을 쓰기 직전 `chatI18n(key, language) ?? 한국어`
+- [x] **T11** 키 누락 감지 테스트
 
 ## P3 — 파일럿: 가족 한 테마
 
@@ -181,6 +184,26 @@ P0~P2는 문구를 한 글자도 안 바꾼다 — 저작은 P3부터.
       첫 버블까지 걸린 시간을 재어 기록(목소리 교체 세션의 입력값). **굽지 않는다.**
 
 ---
+
+## 검수 회신 반영 (reviewer 조건부 PASS → 2026-08-31)
+
+- [x] `q1VoicePrefetch.ts`의 story-questions 호출에 `language` 배선.
+      **호출부는 5곳이 아니라 7곳이었다** — `childName`으로 셌을 때 이 파일 2곳을 놓쳤다.
+      `prefetchQ1GreetingVoice`는 **step2에서 돌아 언어를 아직 모른다** — 고칠 수 없어
+      한계를 코드에 적었다(소리는 안 틀리고 캐시만 빗나간다).
+- [x] **T6 이름 음역 구현** — 플랜에 적어 놓고 안 했었다. 한글 이름 + 토큰 조합의
+      재현 테스트를 함께 달았다(기존 테스트 둘은 이 구멍을 못 보고 있었다).
+- [x] `story-hints`의 `language` **제거** — producer만 있고 consumer 0(orphan).
+      그 함수는 저작 팔레트를 안 쓰는 LLM 잔존 경로다. 이유를 스키마에 적었다.
+- [x] `qFragFallback` 시제 비문("Should we tiptoed…?") — 런타임으로는 못 고치니
+      **저작 게이트**로 막는다(한국어에 qFrag가 있으면 영어에도 필수).
+- [x] 경로 키 드리프트 → **원문 스냅샷 대조**(T8b).
+- [ ] **ADR** — 언어 경계 변경(2026-08-24 확정을 대체)은 P5에서 `theme-pipeline.md`
+      수정과 함께 발행한다. flag ON 전에 반드시.
+- [ ] 머지 후 배포 — `edge_deps` 전이 의존 **6개**:
+      `chat-summary-titles · generate-preview-pages · generate-story-pages · generate-tts ·
+      story-hints · story-questions`. 배포 후 curl로 «flag OFF면 language가 무시되고 ko로
+      떨어진다»를 실측.
 
 ## 되돌리기
 

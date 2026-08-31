@@ -387,10 +387,6 @@ async function fetchStoryBranchChoices(
     previousAnswers: Array<{ question: string; answer: string }>;
     currentQuestionNumber?: number;
     totalQuestions?: number;
-    /** [영어 챗 P0] 아이가 step3에서 고른 언어. 힌트 카드 문구가 이 언어로 나온다.
-     *  ⚠️ 여기서 flag를 보지 않는다 — 강등 판정은 **Edge 한 곳**이다. 프런트도 보면
-     *     두 곳이 서로 다른 답을 낼 수 있다(같은 세션에 한국어 질문 + 영어 카드). */
-    storyLanguage?: string;
   },
 ): Promise<{ hintsList: [ChoiceOption, ChoiceOption]; hintType: BranchHintType }> {
   const {
@@ -401,7 +397,6 @@ async function fetchStoryBranchChoices(
     previousAnswers,
     currentQuestionNumber,
     totalQuestions,
-    storyLanguage,
   } = params;
   const base = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -430,7 +425,7 @@ async function fetchStoryBranchChoices(
           currentQuestionNumber,
           totalQuestions,
           childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
-          language: storyLanguage || "ko",
+          // language 없음 — story-hints는 저작 팔레트를 안 쓰는 LLM 잔존 경로다(스키마 주석 참조).
         }),
       },
       25_000,
@@ -464,8 +459,6 @@ type BranchChoicesContext = {
   previousAnswers: Array<{ question: string; answer: string }>;
   currentQuestionNumber?: number;
   totalQuestions?: number;
-  /** [영어 챗 P0] step3 선택 언어. */
-  storyLanguage?: string;
 };
 
 /** story-hints 결과 또는 기본 선택지(마지막 질문 포함 동일). */
@@ -484,7 +477,6 @@ async function resolveBranchChoices(
     previousAnswers: ctx.previousAnswers,
     currentQuestionNumber: ctx.currentQuestionNumber,
     totalQuestions: ctx.totalQuestions,
-    storyLanguage: ctx.storyLanguage,
   });
 }
 
@@ -1403,7 +1395,6 @@ const StoryStudio = () => {
       previousAnswers: previousAnswersForCtx,
       currentQuestionNumber: qn,
       totalQuestions,
-      storyLanguage,
     };
     void resolveBranchChoices(questionPlain, ctx).then((res) => {
       if (gen !== branchHintsRequestGenRef.current) return;

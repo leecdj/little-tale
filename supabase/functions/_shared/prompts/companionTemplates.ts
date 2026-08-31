@@ -6,6 +6,7 @@
 import { josa } from "../koreanJosa.ts";
 import { framesFor, KO_FRAMES as KO, type ChatFrames } from "./companionChatFrames.ts";
 import { localize, localizeText, type ChatLookup } from "./companionChatLocalize.ts";
+import { nameForBookLanguage } from "../romanizeKorean.ts";
 import type { AuthoredOption, AuthoredSolution, ExploreNoun, SeedApproach, FarewellOption } from "./companionPalette.ts";
 import {
   paletteV2For,
@@ -323,7 +324,15 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   }
 
   // {이름:호격}·{주인공:이야}는 받침 판정이 필요해 치환 시점에 josa 적용 (토큰에 josa 선적용 금지).
-  const sub = (s: string) => F.subNames(s, childName, heroName);
+  /**
+   * [영어 챗 P1·T6] 이름은 **음역**한다 — 책이 이미 쓰는 계약과 같다(`romanizeKorean.ts`).
+   * 왜: ①영어 문장 한가운데 한글이 박히면 부모가 소리 내어 읽다 끊긴다 ②**영어 TTS가
+   * 그 자리에서 못 읽는다**(그게 그 파일이 생긴 이유다). 뜻이 아니라 소리를 옮기므로
+   * 아이가 지은 이름이 다른 이름이 되지 않는다(별이 → Byeoli).
+   * 한국어면 `nameForBookLanguage`가 원본을 그대로 돌려준다.
+   */
+  const nm = (n: string) => nameForBookLanguage(n, input.language);
+  const sub = (s: string) => F.subNames(s, nm(childName), nm(heroName));
   return {
     say: say.map(sub),
     questionBubble: sub(questionBubble),
