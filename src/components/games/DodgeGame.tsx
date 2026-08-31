@@ -25,6 +25,7 @@ import {
   isDucking,
   isAirborne,
   isCleared,
+  withGeom,
   DODGE_TARGET,
   HERO_X,
   DUCK_GAP,
@@ -42,6 +43,8 @@ import { ComboBadge } from "./ComboBadge";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 import { GAME_FULLBG_SRC, useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt, type GameVariantParams, type DodgeGlow } from "./gameAssets";
+import { dodgeGeometry, type DodgeGeometry } from "./dodgeGeometry";
+import { aspectOf } from "./hitGeometry";
 import { cutoutPortraitSprite } from "./spriteCutout";
 // DESIGN.md §9 — 시스템 컨트롤 아이콘은 lucide 단일 세트(이모지 금지)
 import { ArrowBigDown, ArrowBigUp } from "lucide-react";
@@ -58,7 +61,9 @@ const CLEAR_HOLD_MS = 1600;
 /**
  * high 장애물(아치·시소)의 기본 개구부 비율 — 스프라이트 아래에서부터 비어 있는 몫.
  * `gate.webp`는 컷아웃 후 개구부가 전체 높이의 **약 76%**다(원본 1024px 아치 190~830 /
- * 개구부 345~830). `GATE_H = DUCK_GAP / 개구부`여야 개구부 상단이 숙이기 통과 높이와 맞는다.
+ * 개구부 345~830). ⚠️ 이 «개구부 몫»만 여기 남고, **아치 높이는 `dodgeGeometry.ts`가 숙인
+ * 주인공에서 유도한다**(2026-09-01) — 옛 `DUCK_GAP / 개구부` 고정식은 주인공에 폭 상한이
+ * 걸리는 순간 아치만 홀로 커졌다.
  * 슬롯이 다른 스프라이트를 쓰면 `obstacleArt.highOpening`으로 덮는다(시소는 판 위치가 달라 ~0.55).
  * ⚠️ 초안은 48%로 잘못 재서 개구부가 주인공 키보다 커졌고, **서 있어도 지나갈 것처럼
  *    보이는데 규칙상 피격**이라는 거짓말이 됐다.
@@ -150,6 +155,9 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
   const trail = variantParams?.dodgeTrail;
   // 점프 전용 슬롯(시소 등)은 숙이기 장애물을 안 낸다(§10.1). 마운트 시 고정(슬롯 상수라 안정적)
   const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly, pattern: obstacleArt?.dodgePattern, collect: obstacleArt?.dodgeCollect }));
+  const worldRef = useRef<HTMLDivElement | null>(null);
+  /** 스테이지 높이/너비 — 그림 치수와 판정 폭이 **둘 다** 여기서 나온다(dodgeGeometry.ts) */
+  const [stageAspect, setStageAspect] = useState(0);
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
@@ -175,13 +183,49 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
   const art = useGameSprites(spriteKeys);
   const lowSprite = art[lowKey];
   const highSprite = art[highKey];
-  // high 스프라이트 높이 — 개구부 상단이 숙이기 통과선에 오도록(시소는 highOpening으로 조정)
-  const gateH = Math.round(DUCK_GAP / (obstacleArt?.highOpening ?? DEFAULT_HIGH_OPENING));
+  const highOpening = obstacleArt?.highOpening ?? DEFAULT_HIGH_OPENING;
+  /**
+   * 그림 치수 + 판정 폭 — **한 계산에서 같이 나온다**(2026-09-01).
+   * 옛 코드는 CSS가 자기 치수를 따로 정하고 엔진이 고정 상수로 판정해 폰에서 5.3배 어긋났다.
+   * 스프라이트가 아직 안 왔으면 null을 넘겨 기본 종횡비로 계산한다 — 도착하면 다시 계산된다.
+   */
+  const geo = useMemo<DodgeGeometry | null>(
+    () =>
+      stageAspect > 0
+        ? dodgeGeometry(
+            stageAspect,
+            hero,
+            lowSprite ? { aspect: lowSprite.aspect, key: lowKey } : null,
+            highSprite ? { aspect: highSprite.aspect, key: highKey } : null,
+            highOpening,
+          )
+        : null,
+    [stageAspect, hero, lowSprite, highSprite, lowKey, highKey, highOpening],
+  );
   const bg = useGameBackgrounds();
   // [B5] 슬롯별 세로 풀블리드 배경(선택). 없으면 옛 가로 밴드 경로 그대로 — 회귀 0
   const fullBgSrc = obstacleArt?.bg ? GAME_FULLBG_SRC[obstacleArt.bg] : null;
   // 세상 축적 ⑤ — 슬롯이 종류를 안 고르면 세계가 안 변한다(옛 dodgeDawn 미지정과 같은 동작)
   const glow = obstacleArt?.dodgeGlow ? WORLD_GLOW[obstacleArt.dodgeGlow] : null;
+
+  // ⚠️ effect 의존성으로 넣지 않는다 — 넣으면 스프라이트가 도착할 때마다 rAF·음악이 재시작된다
+  //    (`activeRef`와 같은 이유). 루프는 매 프레임 최신 값을 ref로 읽는다.
+  const geoRef = useRef<DodgeGeometry | null>(geo);
+  geoRef.current = geo;
+
+  /** 스테이지 크기를 관찰한다 — 회전·창 크기 변경에도 그림과 판정이 함께 따라간다 */
+  useEffect(() => {
+    const el = worldRef.current;
+    if (!el) return;
+    const read = () => {
+      const box = el.getBoundingClientRect();
+      if (box.width > 0 && box.height > 0) setStageAspect(aspectOf(box));
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     unlockGameAudio();
@@ -233,7 +277,9 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
       // 탭 전환·스크롤로 dt가 튀면 장애물이 순간이동해 억울한 피격이 난다 → clamp
       const dt = last === null ? 16.67 : Math.min(48, ts - last);
 
-      const prev = stateRef.current;
+      // 판정 폭을 그림에서 받아 붙인다. 값이 안 바뀌면 같은 객체가 돌아온다(withGeom).
+      const g = geoRef.current;
+      const prev = g ? withGeom(stateRef.current, g) : stateRef.current;
       const next = tick(prev, dt);
       stateRef.current = next;
 
@@ -257,7 +303,7 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
         // 방금 주인공을 지난 장애물 자리에서 터진다
         setBursts((prevB) => [
           ...prevB.slice(-4),
-          { id, xPct: HERO_X, yPct: FLOOR_H + HERO_H_PCT * 0.5, combo: next.combo },
+          { id, xPct: HERO_X, yPct: FLOOR_H + (geoRef.current?.heroH ?? HERO_H_PCT) * 0.5, combo: next.combo },
         ]);
         // 콤보에 따라 피치가 오른다 — "쌓인다"는 느낌
         sfxStar(1 + Math.min(COMBO_MAX, next.combo) * 0.06);
@@ -395,6 +441,7 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
              버튼이 바닥 밴드와 낮은 장애물(바위)을 통째로 가려 아이가 뭘 피하는지 못 봤다
              (브라우저 검증 2026-07-19). 월드와 조작은 형제 레이어여야 한다. */}
       <div
+        ref={worldRef}
         className="relative flex-1 overflow-hidden bg-gradient-to-b from-[hsl(var(--sky))] via-[hsl(var(--accent)/0.5)] to-[hsl(var(--peach)/0.4)]"
         onPointerDown={jumpOnly ? handleWorldTap : undefined}
         role={jumpOnly ? "button" : undefined}
@@ -555,7 +602,9 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
         </div>
       ))}
       {obstacles.map((o) => {
-        const dim = o.resolved ? 0.4 : 1;
+        // 판정이 끝나도 아직 앞에 있으면 그대로 그린다 — 다가오는 장애물이 흐려지면
+        // «이미 지나갔다»로 잘못 읽힌다(새 판정은 겹침 시작에 결론이 나므로 훨씬 이르다).
+        const dim = o.resolved && o.x < HERO_X ? 0.4 : 1;
         if (o.kind === "low") {
           return (
             <div
@@ -566,20 +615,11 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
               style={{
                 left: `${o.x}%`,
                 bottom: `${FLOOR_H}%`,
-                // ⚠️ 높이 기준. 폭 기준으로 잡으면 데스크탑에서 부푼다(engine 주석 참조)
-                height: `${ROCK_H_PCT}%`,
-                // ⚠️ width:auto인 absolute 요소는 **가용 폭(컨테이너폭 − left)** 으로 shrink-to-fit
-                //    된다. 장애물은 화면 밖(left 105%)에서 스폰되므로 가용 폭이 음수→0으로 클램프돼
-                //    스프라이트가 납작해진 채 들어왔다가 펴졌다(24슬롯 육안 감사 2026-07-26, growth.3).
-                //    max-content는 가용 폭과 무관하게 콘텐츠 고유 폭을 쓴다.
-                width: "max-content",
-                // ⚠️⚠️ 높이는 **화면 높이 %**, 스폰 간격은 **화면 폭 %** — 단위가 서로 다르다.
-                //    그래서 세로로 긴 폰에서 장애물만 폭발한다: 390×844에서 284px = **화면 폭의 73%**
-                //    (데스크톱 1440×900에선 21%). 간격이 31~62%이니 폰에서는 장애물이 간격보다 넓어
-                //    **항상 겹쳐 보였다**(사용자 판정 2026-07-26 "두 개가 붙어 있잖아").
-                //    폭에 상한을 두면 폰에서만 줄어든다(데스크톱 21% < 38%라 무영향).
-                //    충돌은 y·타이밍으로만 판정하므로 규칙 불변 — ROCK_H_PCT의 "시각 전용" 계약 그대로.
-                maxWidth: "38%",
+                // ⚠️ 치수는 **판정과 같은 계산**에서 온다(`dodgeGeometry.ts`). 여기서 따로 정하면
+                //    그림과 판정이 다시 갈라진다 — 그게 2026-09-01에 고친 병이다.
+                //    폭은 %화면폭, 높이는 %화면높이. 상한이 걸리면 높이도 같이 줄어 온다.
+                height: `${geo ? geo.lowH : ROCK_H_PCT}%`,
+                width: geo ? `${geo.lowW}%` : "max-content",
                 transform: "translateX(-50%)",
                 opacity: dim,
                 filter: "drop-shadow(0 3px 6px hsl(var(--ink) / 0.25))",
@@ -587,7 +627,9 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
             >
               {lowSprite ? (
                 // 상한 안에서 비율 유지 — 폰에선 폭이 먼저 걸려 높이가 함께 줄어든다
-                <img src={lowSprite.src} alt="" draggable={false} className="h-full max-w-full w-auto object-contain" />
+                // object-bottom — 남는 세로 공간이 생겨도 **바닥에 붙는다**. 옛 코드는 폭 상한만
+                // 걸고 높이를 그대로 둬서 자갈 무더기가 폰에서 28px 떠 있었다.
+                <img src={lowSprite.src} alt="" draggable={false} className="h-full w-full object-contain object-bottom" />
               ) : (
                 <div className="aspect-square h-full rounded-xl bg-[hsl(var(--ink)/0.35)]" />
               )}
@@ -598,7 +640,7 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
         // ⚠️ 초안은 구름을 천장까지 세로로 쌓았는데 "구름 기둥"으로 보여
         //    피할 것이 아니라 장식 벽으로 읽혔다(주은 판정 2026-07-19).
         //    아치는 통로가 그림 안에 있어서 "여기로 지나가되 낮다"가 자명하다.
-        // 높이 GATE_H는 아치 개구부 상단이 DUCK_GAP에 오도록 잡았다
+        // 높이는 숙인 주인공 + 여유에서 되나눈 값이다(dodgeGeometry.ts)
         // (원본 이미지에서 개구부가 전체 높이의 약 48%).
         return (
           <div
@@ -609,16 +651,17 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
             style={{
               left: `${o.x}%`,
               bottom: `${FLOOR_H}%`,
-              height: `${gateH}%`,
-              // 위 low와 같은 이유 — 화면 밖 스폰 시 폭이 0으로 클램프되는 걸 막는다
-              width: "max-content",
+              // 아치 높이는 **숙인 주인공에서 유도**된다(`dodgeGeometry.ts`) — 주인공이 상한에
+              // 걸려 작아지면 아치도 같이 준다. 고정값이면 폰에서 아치만 남아 부푼다.
+              height: `${geo ? geo.highH : Math.round(DUCK_GAP / highOpening)}%`,
+              width: geo ? `${geo.highW}%` : "max-content",
               transform: "translateX(-50%)",
               opacity: dim,
               filter: "drop-shadow(0 4px 8px hsl(var(--ink) / 0.25))",
             }}
           >
             {highSprite ? (
-              <img src={highSprite.src} alt="" draggable={false} className="h-full w-auto" />
+              <img src={highSprite.src} alt="" draggable={false} className="h-full w-full object-contain object-bottom" />
             ) : (
               <div className="h-full w-full rounded-t-full border-[10px] border-b-0 border-[hsl(var(--ink)/0.35)]" />
             )}
@@ -664,8 +707,10 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
           // 피격 시 뒤로 밀렸다 돌아온다 — 부딪혔다는 게 눈에 보여야 한다
           left: `${HERO_X - knockback}%`,
           bottom: `${FLOOR_H + y}%`,
-          // ⚠️ 높이 기준. 폭 기준이면 데스크탑에서 아치의 3.85배가 된다
-          height: `${HERO_H_PCT}%`,
+          // ⚠️ 판정과 같은 계산에서 온다(`dodgeGeometry.ts`). 폭 상한이 **판정 기하의 지배항**이라
+          //    여기서 임의로 키우면 «넘을 수 없는 크기»가 다시 만들어진다.
+          height: `${geo ? geo.heroH : HERO_H_PCT}%`,
+          width: geo ? `${geo.heroW}%` : undefined,
           // idle·스쿼시·숙이기·기울기를 한 transform으로. ⚠️ transition을 두지 않는다 —
           // idle 연속 운동이 transition에 걸리면 뭉개지고, 없애면 조작도 더 즉각적이다(A축 이득).
           // roll 변형(A.0-5): 지상에서만 몸이 데굴 회전(중심축) — 점프하면 바로 서서 읽기를 지킨다.
@@ -679,7 +724,7 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
         {hero ? (
           /* [숨 쉬는 세계] 포털 중(active=false)엔 엔진이 멈춰 주인공이 얼어붙는다 —
              안쪽 img만 숨 쉬게 한다(래퍼 transform은 엔진 스냅샷 소유. index.css 주석 참조). */
-          <img src={hero.src} alt="" draggable={false} className={`h-full w-auto${active ? "" : " ww-idle-breathe"}`} />
+          <img src={hero.src} alt="" draggable={false} className={`h-full w-full object-contain object-bottom${active ? "" : " ww-idle-breathe"}`} />
         ) : (
           <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
         )}
@@ -785,7 +830,7 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
       {showTapPulse && !reduced && (
         <div
           className="pointer-events-none absolute z-[9]"
-          style={{ left: `${HERO_X}%`, bottom: `${FLOOR_H + HERO_H_PCT * 0.5}%`, transform: "translate(-50%, 50%)" }}
+          style={{ left: `${HERO_X}%`, bottom: `${FLOOR_H + (geo?.heroH ?? HERO_H_PCT) * 0.5}%`, transform: "translate(-50%, 50%)" }}
           aria-hidden
         >
           {/* 히어로에 은은한 숨쉬기 글로우 — "여길 탭하면 폴짝"만, 대신 안 눌러줌 */}
