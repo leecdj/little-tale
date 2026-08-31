@@ -1,0 +1,31 @@
+{
+ "theme": "family",
+ "background": "마당 그네",
+ "branch": 0,
+ "label": "family s2A",
+ "pages": [
+  "The sun shone warmly in the yard.\n{주인공} hopped out to the garden by the swing.\nThe lettuce and cherry tomatoes were growing tall.\n{주인공} %PLAY_ACT%.\nThey swung high up into the sky.\n“Wow, so high!”",
+  "Then, there was a rustling sound in the garden.\nThe lettuce leaves rustled and shook.\n{주인공} %APPROACH_ACT%.\nOh no! A ladybug was upside down.\nIts six legs wiggled and wiggled.\n“Oh no! It can’t get up!”",
+  "{주인공} gently reached out a finger.\n“Want to grab on here?”\nBut the ladybug wiggled its legs even more.\n“Oh, maybe hands are scary.”\n{주인공} quickly pulled their hand back.",
+  "{주인공} got down low in front of the ladybug.\n“Don’t be scared. I’ll help you.”\nThen %HELPER% heard and came over.\n“What if we put something under it to flip it over?”\n“Great! Let’s look for a big leaf!”",
+  "The two looked around the lettuce patch.\n“Why did the ladybug flip over?”\n“Maybe the wind played a trick.”\nThey found a big leaf.\nThen whoosh! The sprinkler sprayed water across the path.\n“We have to carry the leaf through!”\n{주인공} %OBSTACLE_ACT%.\nThey got past the water safely.",
+  "They carried the big leaf to the ladybug.\n{주인공} %MID_ACT%.\nThey gently placed the big leaf on the ground.\nThe ladybug wiggled onto the leaf.\n“Just a little more!”\nFinally, it stood tall on the leaf.",
+  "That’s when a line of ants came marching in!\nThey headed straight for the ladybug.\nThe ladybug got scared and wiggled again.\n“No! It’s going to flip over again!”\n“We have to stop the ants!”",
+  "{주인공} and %HELPER% jumped in quickly.\n%SOL1_ACT%\n“Wow, it worked!”\n“Phew, we did it.”\nThe ladybug stayed still on the big leaf.",
+  "{주인공} gently placed the big leaf on the dirt.\nThe ladybug wiggled and wiggled.\nOne step, two steps, it came off the leaf.\nIt stood up and raised its feelers.\n“Wow! It stood up!”",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe ladybug fluttered its wings and flew up, flap, flap.\nIts red back sparkled in the sunlight.\n“Ladybug, come play in our garden again!”"
+ ],
+ "language": "en",
+ "sourceKo": [
+  "마당에 햇살이 따뜻하게 비쳤어요.\n{주인공:이가} 그네 옆 텃밭으로 폴짝 나왔지요.\n상추와 방울토마토가 쑥쑥 자라고 있었어요.\n{주인공:이는} %PLAY_ACT%.\n그네를 타고 하늘 높이 올라갔지요.\n“우와, 높다!”",
+  "그때 텃밭에서 바스락 소리가 났답니다.\n상추 잎이 바스락바스락 흔들렸어요.\n{주인공:이가} %APPROACH_ACT%.\n어머! 무당벌레 한 마리가 뒤집혀 있었어요.\n여섯 다리를 파닥파닥 움직였지요.\n“어떡해! 못 일어나나 봐.”",
+  "{주인공:이가} 손가락을 살짝 내밀었어요.\n“여기 잡아 볼래?”\n그런데 무당벌레는 다리를 더 바쁘게 움직였어요.\n“아, 손은 무서운가 봐.”\n{주인공:이가} 손을 얼른 거두었지요.",
+  "{주인공:이는} 무당벌레 앞에 쪼그려 앉았어요.\n“겁내지 마. 꼭 도와줄게.”\n그때 %HELPER_가% 소리를 듣고 왔지요.\n“밑에 뭘 넣어 주면 뒤집을 수 있을까?”\n“좋아! 넓은 잎을 찾아보자!”",
+  "둘은 상추밭을 살폈어요.\n“무당벌레는 왜 뒤집혔을까?”\n“바람이 세게 장난쳤나 봐.”\n넓은 잎을 찾았지요.\n그때 촤아! 스프링클러 물줄기가 길을 가로막았어요.\n“잎을 들고 지나가야 하는데!”\n{주인공:이는} %OBSTACLE_ACT%.\n물줄기를 무사히 지났어요.",
+  "넓은 잎을 들고 무당벌레 곁으로 갔어요.\n{주인공:이는} %MID_ACT%.\n넓은 잎을 흙바닥에 살짝 두었지요.\n무당벌레가 꿈틀꿈틀 잎 위로 올라왔어요.\n“조금만 더!”\n마침내 잎 위에 우뚝 올라섰어요.",
+  "그때 개미 떼가 줄지어 몰려왔어요!\n무당벌레 쪽으로 곧장 다가왔지요.\n무당벌레가 깜짝 놀라 다시 버둥거렸어요.\n“안 돼! 또 뒤집히겠어!”\n“개미들이 못 오게 해야 해!”",
+  "{주인공:이는} %HELPER_와% 재빨리 나섰어요.\n%SOL1_ACT%\n“우아, 통했다!”\n“휴, 이제 됐다.”\n무당벌레도 넓은 잎 위에서 가만히 있었어요.",
+  "{주인공:이가} 넓은 잎을 흙바닥에 살며시 내려놓았어요.\n무당벌레가 꿈틀꿈틀 움직였지요.\n한 발, 두 발, 잎 밖으로 내려왔어요.\n몸을 바로 세우더니 더듬이를 쫑긋 세웠답니다.\n“우와! 일어났다!”",
+  "“우리가 해냈다!”\n{주인공:이는} %CELEBRATE_ACT%.\n무당벌레가 날개를 파르르 떨더니 팔랑팔랑 날아올랐지요.\n빨간 등이 햇살에 반짝였어요.\n“무당벌레야, 다음에도 우리 텃밭에 놀러 와!”"
+ ]
+}
