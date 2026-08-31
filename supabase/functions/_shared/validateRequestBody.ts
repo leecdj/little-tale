@@ -65,6 +65,9 @@ export const storyQuestionsBodySchema = z
     storyTheme: zStr.optional(),
     storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
     childName: z.string().max(100).optional(),
+    /** [영어 챗 P0] step3에서 아이가 고른 책 언어. 서버가 `resolveChatLanguage`로
+     *  강등 판정한다 — 여기서는 **받기만** 한다(모르는 값은 그쪽이 "ko"로 떨어뜨린다). */
+    language: zStr.optional(),
     /** [변주시드] 0-3 — companion 재플레이 변주 (시작 배경·goal/helper 후보 로테이션). */
     variationSeed: z.number().int().min(0).max(3).optional(),
     /**
@@ -94,6 +97,9 @@ export const storyHintsBodySchema = z
     currentQuestionNumber: z.number().int().positive().optional(),
     totalQuestions: z.number().int().positive().optional(),
     childName: z.string().max(100).optional(),
+    /** [영어 챗 P0] step3에서 아이가 고른 책 언어. 서버가 `resolveChatLanguage`로
+     *  강등 판정한다 — 여기서는 **받기만** 한다(모르는 값은 그쪽이 "ko"로 떨어뜨린다). */
+    language: zStr.optional(),
   })
   .strip();
 

@@ -65,6 +65,14 @@ export type AuthoredTurnInput = {
   childName: string; heroName: string;
   // helperId = [동료 커플링 fix 2026-07-13] Q7 카드쌍을 고른 동료의 방법으로 좁히는 데 필요.
   state: { goalId?: string; helperId?: string; lastChoice?: string; lastOptionId?: string };
+  /**
+   * [영어 챗 P0] 이 턴을 어느 말로 조립할까. 서버가 `resolveChatLanguage`로 확정해 넘긴다
+   * (flag OFF면 언제나 "ko"). 없으면 "ko" — 구 호출부·테스트가 그대로 돈다.
+   *
+   * ⚠️ **P0에서는 아직 아무도 읽지 않는다.** 읽는 쪽은 P1(영어 조립 경로)·P2(chatI18n 조회)다.
+   *    같은 브랜치에서 이어 붙으므로 main에 죽은 필드로 도착하지 않는다.
+   */
+  language?: string;
 };
 export type AuthoredTurn = { say: string[]; questionBubble: string; choices: [RenderedChoice, RenderedChoice] };
 

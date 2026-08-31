@@ -61,6 +61,7 @@ import {
 } from "../_shared/validateRequestBody.ts";
 import { guardPaidCall, CHAT_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import { resolveStoryLevel } from "../_shared/storyLevelPolicy.ts";
+import { resolveChatLanguage } from "../_shared/chatLanguage.ts";
 
 /**
  * Story Questions Generator v4.1
@@ -143,10 +144,14 @@ serve(async (req) => {
       storyLevel: rawStoryLevel,
       childName,
       variationSeed,
+      language: rawLanguage,
     } = parsedBody.data;
     // [보안 P1-8] 연령 레벨은 서버가 확정한다 — 클라 값을 그대로 쓰면 "strong" 한 줄로
     // LLM 0콜 경로가 최대비용 경로로 바뀐다. 근거는 storyLevelPolicy.ts.
     const storyLevel = resolveStoryLevel(rawStoryLevel);
+    // [영어 챗 P0] 챗 언어도 **서버가 확정한다**(storyLevel과 같은 이유 — 클라 값을 그대로
+    //   믿으면 flag를 우회한다). flag OFF면 여기서 "ko"로 떨어져 현행과 byte-동일해진다.
+    const chatLanguage = resolveChatLanguage(rawLanguage);
     const totalQ =
       typeof totalQuestions === "number" && totalQuestions > 0
         ? totalQuestions
@@ -202,7 +207,7 @@ serve(async (req) => {
       const turn = renderAuthoredTurn({
         q: currentQuestionNumber, theme, seed,
         childName: childName ?? "친구", heroName: memChar.name ?? "주인공",
-        state: stateV2,
+        state: stateV2, language: chatLanguage,
       });
       let say = turn.say;
       if (isCompanionLlmEnabled()) {
@@ -295,7 +300,7 @@ serve(async (req) => {
           {
             deriveState: (answers) => deriveGameStateV2(answers as typeof previousAnswers, theme, seed),
             render: ({ state, childName: cn, heroName: hn }) =>
-              renderAuthoredTurn({ q: nextQ, theme, seed, childName: cn, heroName: hn, state }),
+              renderAuthoredTurn({ q: nextQ, theme, seed, childName: cn, heroName: hn, state, language: chatLanguage }),
           },
           {
             childName: childName ?? "친구",

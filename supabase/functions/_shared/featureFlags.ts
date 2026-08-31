@@ -46,6 +46,18 @@ export function isCompanionChatEnabled(env?: EnvLike): boolean {
 }
 
 /**
+ * [영어 챗 ADR 대기 · 2026-08-31] 챗·카드·게임 지시문을 **책 언어로** 내보내는 토글.
+ * OFF(기본) = 현행 byte-동일 — step3에서 English를 골라도 챗은 한국어다(책만 영어).
+ * ON = `language`가 저작 조립까지 내려가 그 언어 문구를 고른다. env EN_CHAT=on.
+ *
+ * 🔴 **켜는 시점은 영어 책 24권 번역 완료 뒤**(편집장 결정 2026-08-31 «켜기=A»).
+ *    지금 켜면 growth·magic·nature는 영어로 대화하고 **한국어 책**을 받는다.
+ */
+export function isEnChatEnabled(env?: EnvLike): boolean {
+  return readFlag(env, "EN_CHAT");
+}
+
+/**
  * [완전저작 spec 2026-07-07 §⑥] companion 저작 버블 위 LLM 양념 버블(additive) 토글.
  * OFF(기본) = 챗 턴 외부 콜 0 (완전 저작). ON = 저작 조립 후 감정 한 마디 버블 1개 추가 시도
  * (실패·검증 불통과 시 조용히 생략 — 폴백 불필요). env COMPANION_LLM=on.
