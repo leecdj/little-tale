@@ -10,9 +10,9 @@
   "{주인공} climbed down the ladder slowly.\n“Let’s find who made the footprints!”\nJust then, %HELPER% came over.\nThe footprints had wet sand on them.\n“It looks like they went to the water!”",
   "The two of them followed the footprints to the water.\n“There are footprints here too!”\n%HELPER% looked ahead and {주인공} followed behind.\nThen the leaves rustled.\nA squirrel family was gathered in the middle of the path.\n{주인공} %OBSTACLE_ACT%.\nThe squirrel family happily moved aside.",
   "Footprints appeared again on the sandy shore.\nThis time, giggles came from somewhere.\n{주인공} %MID_ACT%.\n“Friend, where are you?”\nThe footprints led to a big tree.",
-  "But in front of the tree, the footprints stopped.\n“Huh? Where did they go?”\nThen a rustling sound came from above.\n{주인공} looked up quickly.\nSomething moved a little between the leaves.",
+  "But in front of the tree, the footprints stopped.\n“Huh? Where did they go?”\nThen a rustling sound came from above.\n{주인공} looked up fast.\nSomething moved a little between the leaves.",
   "{주인공} and %HELPER% looked at the tree.\n%SOL1_ACT%\n“There it is! Up in the tree!”\nA child peeked out from between the branches.",
-  "The child climbed down the tree carefully.\n{주인공} smiled and reached out a hand.\n“Wanna play in our hideout?”\nThe child nodded.\n“Yeah! I wanted to play too.”\nThe three of them went back to the hideout together.",
+  "The child climbed down the tree slowly.\n{주인공} smiled and reached out a hand.\n“Wanna play in our hideout?”\nThe child nodded.\n“Yeah! I wanted to play too.”\nThe three of them went back to the hideout together.",
   "“Found a friend!”\n{주인공} %CELEBRATE_ACT%.\nThe new friend pressed their name into the empty spot on the shell.\nThen plopped into the empty chair.\n“Hey friend, let’s play together again tomorrow!”"
  ],
  "language": "en",

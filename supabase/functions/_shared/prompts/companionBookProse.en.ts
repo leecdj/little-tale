@@ -51,7 +51,7 @@ Crunch, crunch, they walked together.
         /* p7 */ `The ground under the leaves was soft and sank down.
 {주인공}'s foot went right in.
 “Yikes, it ate my foot right up!”
-%HELPER% stopped quickly.
+%HELPER% stopped fast.
 “Let’s go to the edge.”
 {주인공} %OBSTACLE_ACT%.
 They both went to the edge.`,
@@ -98,7 +98,7 @@ They passed the sunken ground.
 They quietly went by the bear.
 “Thanks for helping me find the way!”
 “I had fun too.”
-They chatted and smiled proudly.`,
+They chatted and smiled proud and tall.`,
         /* p15 */ `They reached the end of the path.
 The leaves went crunch, crunch, quietly.
 The acorn crown looked warm and bright.
@@ -150,7 +150,7 @@ Then they saw a carrot-shaped clock by the road.
 They were getting closer to the rabbit’s house.`,
         /* p9 */ `Raindrops started to fall one by one.
 Plop, plop.
-Suddenly, the rain poured down hard.
+All at once, the rain poured down hard.
 The stream swelled up and blocked the path.
 “Brrr.” The baby rabbit was cold and afraid.
 “Are you scared?”
@@ -308,7 +308,7 @@ Beyond the reeds, the water sang out, big and strong.`,
 “Really? Let’s go together!”`,
         /* p6 */ `{주인공} and %HELPER% slipped under the reeds.
 A narrow stream stretched ahead.
-But suddenly, the water got deep.
+But all at once, the water got deep.
 “Uh-oh! How do we go now?”
 {주인공} looked around the water’s edge.`,
         /* p7 */ `Then, whoosh! A fish sprayed water.
@@ -476,7 +476,7 @@ They went up a little and saw a red piece.
 {주인공} picked up the piece.
 Far away, another one caught the light.
 “There’s one over there too! Let’s go get it!”`,
-        /* p7 */ `But suddenly, whoosh!
+        /* p7 */ `But all at once, whoosh!
 A cloud of dandelion fluff came by.
 “I can’t see ahead!”
 {주인공} %OBSTACLE_ACT%.
@@ -701,7 +701,7 @@ They picked flat stones in the rocky field.
 They listened to echoes at the fork in the road.
 “Even when we were afraid, we found a way.”
 “We found it together.”
-The three of them smiled proudly.`,
+The three of them smiled proud and tall.`,
         /* p15 */ `Outside the cave, stars came out in the night sky.
 The baby rabbit hugged the blue stone tight and waved.
 “Come play again next time!”
@@ -763,7 +763,7 @@ The pup's ears moved and he stood up.`,
         /* p10 */ `{주인공} and %HELPER% looked at each other quietly.
 %SOL1_ACT%
 “Whew, got it!”
-They quickly tied the balloon next to the box.
+They fast tied the balloon next to the box.
 They looked and shared a grin.`,
         /* p11 */ `Party hats, ribbons, and balloons all ready!
 Patter, patter, came footsteps.
@@ -807,7 +807,7 @@ Then something rustled under the castle gate.
 The teddy bear was under the sofa.
 It was stuck tight, with its feet sticking out.
 “Oh no, you got trapped playing hide and seek!”
-{주인공} gently took the teddy.
+{주인공} softly took the teddy.
 “Hold on, I’ll get you out!”`,
         /* p4 */ `{주인공} grabbed the teddy bear's feet and pulled.
 “One, two, three! Out you come, bear!”
@@ -842,7 +842,7 @@ It would not move, even when pulled.
         /* p10 */ `{주인공} and %HELPER% said yes.
 “One, two, three! Come out, bear!”
 %SOL1_ACT%
-{주인공} quickly hugged the teddy bear tight.`,
+{주인공} fast hugged the teddy bear tight.`,
         /* p11 */ `{주인공} hugged the teddy bear tight in their arms.
 “Saved you! Not scared now.”
 They brushed the teddy bear's fur.
@@ -851,7 +851,7 @@ They brushed the teddy bear's fur.
 {주인공} %CELEBRATE_ACT%.
 They put the teddy on top of the cushion.
 “From today, you're the king of the castle!”
-The teddy bear proudly looked over the living room.`,
+The teddy bear proud and tall looked over the living room.`,
         /* p13 */ `{주인공} looked under the sofa again.
 Before, it seemed so dark and far away.
 Now, there was only the empty spot where the teddy bear had been.
@@ -924,7 +924,7 @@ They opened the oven. A warm smell whooshed out.
 The star cookies were yellow and just right!
 “Whew, perfect timing!”`,
         /* p11 */ `{주인공} put the star cookies on a plate.
-“Golden star cookies, all done!”
+“Gold star cookies, all done!”
 Crunch!
 They split the first piece and shared it.
 “The yummiest star in the world!”`,
@@ -961,7 +961,7 @@ The smell made {주인공}'s tummy rumble.`,
 Under the table, {주인공} crawled quietly.
 “This is a perfect hiding spot!”
 A sound came from the fridge.
-{주인공} looked up quickly.
+{주인공} looked up fast.
 “Huh? What's that noise?”`,
         /* p3 */ `{주인공} %APPROACH_ACT%.
 {주인공} stood on tiptoe in front of the fridge.
@@ -1045,13 +1045,13 @@ Then a sound came from the garden.
         /* p3 */ `The lettuce leaves moved softly.
 {주인공} %APPROACH_ACT%.
 Oh no! A ladybug was upside down.
-Its six legs moved quickly.
+Its six legs moved fast.
 “Oh no! It can't get up!”`,
         /* p4 */ `{주인공} reached out a finger slowly.
 “Want to grab on?”
 The ladybug moved its legs faster.
 “Oh, my hand is scary.”
-{주인공} quickly pulled the hand away.`,
+{주인공} fast pulled the hand away.`,
         /* p5 */ `{주인공} bent down to the ladybug.
 “Don’t be scared. I’ll help you.”
 Just then, %HELPER% heard the sound and came over.
@@ -1074,7 +1074,7 @@ They softly touched the leaf's tip to the ground.
 The ladybug moved up onto the leaf.
 “Just a little more!”
 Finally, it stood tall on the leaf.`,
-        /* p9 */ `Suddenly, ants came in a line!
+        /* p9 */ `All at once, ants came in a line!
 They headed straight for the ladybug.
 The ladybug moved in surprise.
 “Oh no! It will fall over again!”
@@ -1131,7 +1131,7 @@ It felt warm and heavy.
 With one step forward,
 Whoops!
 The plate tipped to one side.
-{주인공} quickly held it steady.
+{주인공} fast held it steady.
 “Be careful.”`,
         /* p5 */ `“Slow and steady,” {주인공} said.
 {주인공} held the plate tight.
@@ -1145,7 +1145,7 @@ Just then, %HELPER% came out to the yard.
 “Yep, it's steaming!”
 {주인공} held the plate close to their belly.`,
         /* p7 */ `Then whoosh!
-The sprinkler suddenly sprayed water.
+The sprinkler all at once sprayed water.
 Water blocked the garden path.
 “The plate can't get wet!”
 {주인공} %OBSTACLE_ACT%.
@@ -1327,7 +1327,7 @@ Feathers flew everywhere, and they could not see.
 “I can’t see the star piece!”
 {주인공} %OBSTACLE_ACT%.
 When the feathers stopped, the star piece shone again.`,
-        /* p8 */ `{주인공} quickly picked up the star piece.
+        /* p8 */ `{주인공} fast picked up the star piece.
 “This time I will read it!”
 {주인공} %MID_ACT%.
 The blurry words came clear for a moment.
@@ -1448,7 +1448,7 @@ They passed the wobbly seesaw and the tall jungle gym.
 {주인공} looked at their held hands.
 “We held tight and climbed up one step at a time.”
 “When I waited, my friend grabbed my hand.”
-{주인공} smiled proudly.`,
+{주인공} smiled proud and tall.`,
         /* p15 */ `The playground lights turned on one by one.
 Footprints stayed side by side in the sand.
 Their friend held their hand tight.
@@ -1676,7 +1676,7 @@ The footprints went to a big tree.`,
         /* p9 */ `But the footprints were gone in front of the tree.
 “Huh? Where did they go?”
 Just then, a swish-swish sound came from above.
-{주인공} looked up quickly.
+{주인공} looked up fast.
 Something was moving between the leaves.`,
         /* p10 */ `{주인공} and %HELPER% waited quietly under the tree.
 %SOL1_ACT%
@@ -1692,7 +1692,7 @@ The three of them went back to the tree house together.`,
 {주인공} %CELEBRATE_ACT%.
 %HELPER% danced around with them.
 The new friend jumped up and down.
-The tree house flag waved proudly.`,
+The tree house flag waved proud and tall.`,
         /* p13 */ `Three chairs were lined up.
 {주인공} gave a seashell to the new friend.
 The new friend wrote their name in the empty spot, press, press.
@@ -1866,7 +1866,7 @@ The friend caught the ball and giggled.
 {주인공} thought about everything they did today.
 “We were missing one snack,”
 “but we could eat it all together.”
-{주인공} smiled proudly with %HELPER%.`,
+{주인공} smiled proud and tall with %HELPER%.`,
         /* p15 */ `The evening light came down on the grass.
 The sprinkler stopped quietly too.
 Water drops on the grass were bright.
@@ -1911,7 +1911,7 @@ The bird curled up and rested quietly.`,
 The mat waved, and things flew up.
 “What if the bird gets scared?”
 {주인공} %OBSTACLE_ACT%.
-%HELPER% quickly held down the edge of the mat.`,
+%HELPER% fast held down the edge of the mat.`,
         /* p8 */ `The wind got quiet.
 {주인공} %MID_ACT%.
 “Are you okay? The wind’s not blowing now.”

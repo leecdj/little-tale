@@ -1,24 +1,24 @@
 {
-  "theme": "adventure",
-  "background": "깜깜 동굴",
-  "branch": 1,
-  "label": "adventure s3B",
-  "pages": [
-    "It’s the mouth of a dark, dark cave.\n{주인공} stood on their tiptoes.\n“It’s really deep inside!”\nDrip. Drip.\nWater drops rang in the cave.",
-    "{주인공} %PLAY_ACT%.\n“Yoo-hoo!”\n“Yoo-hoo, yoo-hoo!”\nThe sound danced around and came back.\n“Is my voice following me?”\n{주인공} giggled.",
-    "Then a blue light appeared inside the cave.\n{주인공} opened their eyes wide.\n“Huh? What’s that?”\nAs they watched, the blue light came again.\n{주인공} %APPROACH_ACT%.",
-    "Then sniffle, sniffle, a tiny cry was heard.\n“My blue stone rolled away...”\nThey followed the sound and found a baby bunny curled up.\n{주인공} pointed to where the blue light was.\n“Is that your blue stone?”\nThe baby bunny said yes.",
-    "{주인공} got down low next to the baby bunny.\n“I’ll find it for you!”\nThen %HELPER% came to the mouth of the cave.\n“The deeper you go, the more you need to listen.”\n“Come with us!”\n{주인공} shouted.",
-    "The three of them held a lantern and went into the cave.\nPebbles rolled under their feet.\n“Step on just the flat stones!”\nTap, tap, tap. They made it across the pebbly ground.",
-    "Oh no, the path broke into two ways!\n“Which way is the blue stone?”\n“The big path has the long, long answer.”\n{주인공} %OBSTACLE_ACT%.\nFrom one side, the answer came back long and slow.\n“This way!”\nThe three of them went toward the long answer.",
-    "They walked a little, and the path got wider.\n{주인공} %MID_ACT%.\n“Where could the blue stone be?”\nA small blue light showed by the water.\n“I think it’s over there!”",
-    "Just then, whoosh!\nThe lantern went out.\nThe three of them were afraid in the dark cave.\n“Are you scared?”\n“A little...”\n%HELPER% whispered.\n“Stay close. Let’s listen.”",
-    "{주인공} and %HELPER% got down low by the puddle.\n“Listen close, let’s hear the water.”\nDrip, drip. There! A blue light between the drops!\n“There it is!”\n%SOL1_ACT%\n“Phew! All safe!”",
-    "They put both hands around the blue stone.\nThey wiped the cold water off with their sleeve.\nThe blue stone was so bright!\n“My blue stone! I found it again!”\nThe little bunny smiled wide.",
-    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n%HELPER% danced around with them.\nThe little bunny twirled its ears.\n“Thank you for finding it!”\nThe blue stone was bright as a star.",
-    "It’s time to head outside.\nDrip, drop, the water drops said hello.\n{주인공} smiled and said,\n“At first, I thought it was just water drops.”\n“They showed us the way in the dark.”\nFrom deep inside, a little voice said, “Yay!”",
-    "{주인공} thought about everything today.\nThey picked flat stones in the rocky field.\nThey listened to echoes at the fork in the road.\n“Even when we were afraid, we found a way.”\n“We found it together.”\nThe three of them smiled proudly.",
-    "Outside the cave, stars came out in the night sky.\nThe baby rabbit hugged the blue stone tight and waved.\n“Come play again next time!”\n{주인공} smiled brightly and waved back.\n“Goodbye, blue stone.”"
-  ],
-  "language": "en"
+ "theme": "adventure",
+ "background": "깜깜 동굴",
+ "branch": 1,
+ "label": "adventure s3B",
+ "pages": [
+  "It’s the mouth of a dark, dark cave.\n{주인공} stood on their tiptoes.\n“It’s really deep inside!”\nDrip. Drip.\nWater drops rang in the cave.",
+  "{주인공} %PLAY_ACT%.\n“Yoo-hoo!”\n“Yoo-hoo, yoo-hoo!”\nThe sound danced around and came back.\n“Is my voice following me?”\n{주인공} giggled.",
+  "Then a blue light appeared inside the cave.\n{주인공} opened their eyes wide.\n“Huh? What’s that?”\nAs they watched, the blue light came again.\n{주인공} %APPROACH_ACT%.",
+  "Then sniffle, sniffle, a tiny cry was heard.\n“My blue stone rolled away...”\nThey followed the sound and found a baby bunny curled up.\n{주인공} pointed to where the blue light was.\n“Is that your blue stone?”\nThe baby bunny said yes.",
+  "{주인공} got down low next to the baby bunny.\n“I’ll find it for you!”\nThen %HELPER% came to the mouth of the cave.\n“The deeper you go, the more you need to listen.”\n“Come with us!”\n{주인공} shouted.",
+  "The three of them held a lantern and went into the cave.\nPebbles rolled under their feet.\n“Step on just the flat stones!”\nTap, tap, tap. They made it across the pebbly ground.",
+  "Oh no, the path broke into two ways!\n“Which way is the blue stone?”\n“The big path has the long, long answer.”\n{주인공} %OBSTACLE_ACT%.\nFrom one side, the answer came back long and slow.\n“This way!”\nThe three of them went toward the long answer.",
+  "They walked a little, and the path got wider.\n{주인공} %MID_ACT%.\n“Where could the blue stone be?”\nA small blue light showed by the water.\n“I think it’s over there!”",
+  "Just then, whoosh!\nThe lantern went out.\nThe three of them were afraid in the dark cave.\n“Are you scared?”\n“A little...”\n%HELPER% whispered.\n“Stay close. Let’s listen.”",
+  "{주인공} and %HELPER% got down low by the puddle.\n“Listen close, let’s hear the water.”\nDrip, drip. There! A blue light between the drops!\n“There it is!”\n%SOL1_ACT%\n“Phew! All safe!”",
+  "They put both hands around the blue stone.\nThey wiped the cold water off with their sleeve.\nThe blue stone was so bright!\n“My blue stone! I found it again!”\nThe little bunny smiled wide.",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n%HELPER% danced around with them.\nThe little bunny twirled its ears.\n“Thank you for finding it!”\nThe blue stone was bright as a star.",
+  "It’s time to head outside.\nDrip, drop, the water drops said hello.\n{주인공} smiled and said,\n“At first, I thought it was just water drops.”\n“They showed us the way in the dark.”\nFrom deep inside, a little voice said, “Yay!”",
+  "{주인공} thought about everything today.\nThey picked flat stones in the rocky field.\nThey listened to echoes at the fork in the road.\n“Even when we were afraid, we found a way.”\n“We found it together.”\nThe three of them smiled proud and tall.",
+  "Outside the cave, stars came out in the night sky.\nThe baby rabbit hugged the blue stone tight and waved.\n“Come play again next time!”\n{주인공} smiled brightly and waved back.\n“Goodbye, blue stone.”"
+ ],
+ "language": "en"
 }

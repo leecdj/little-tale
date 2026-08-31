@@ -1,24 +1,24 @@
 {
-  "theme": "adventure",
-  "background": "숲속 산책길",
-  "branch": 0,
-  "label": "adventure s0A",
-  "pages": [
-    "Soft leaves covered the path.\n{주인공} stepped right in.\n“The air feels so nice!”\nCrunch! Crunch!\nThe path made cookie sounds at every step.",
-    "{주인공} picked up a big armful of leaves.\nWhoosh! Up they went over their head.\n“It’s snowing, leaf snow!”\n{주인공} %PLAY_ACT%.\n“I’m the treasure hunt leader!”",
-    "Something poked {주인공}'s foot.\n“Ouch! What’s this?”\n{주인공} %APPROACH_ACT%.\nA little pebble appeared.\n“There’s a tree picture on it!”",
-    "{주인공} held the pebble up high.\nThe picture looked just like the big tree in front.\n“It’s a treasure map!”\nThey put the pebble in the tree’s low hole and shouted,\n“One, two, three! Open, treasure!”\nBut only a shell came out.",
-    "{주인공} brushed off their empty hands.\n“I’ll find more trees like this!”\nThen %HELPER% came down the path.\n“I want to look too.”\nTheir heart went thump, thump, thump.",
-    "They climbed up the hill.\nCrunch, crunch, they walked together.\n“What kind of treasure will it be?”\n“Will it be a bright treasure?”\n%HELPER% looked around, and {주인공} followed bravely.",
-    "The ground under the leaves was soft and sank down.\n{주인공}'s foot went right in.\n“Yikes, it ate my foot right up!”\n%HELPER% stopped quickly.\n“Let’s go to the edge.”\n{주인공} %OBSTACLE_ACT%.\nThey both went to the edge.",
-    "They reached the big treasure tree.\n{주인공} %MID_ACT%.\n“The picture is the same!”\n“One, two, three! Open, treasure!”\nThere was something bright in the high hole.\n“I can almost reach it!”\nThey both looked up.",
-    "Then, Rumble, rumble.\nThe sound got louder under the tree.\nA big bear was sleeping there.\n{주인공}'s heart went thump, thump!\n%HELPER% whispered.\n“Are you scared?”\n{주인공} whispered back that they were a little scared.",
-    "{주인공} and %HELPER% held their breath and put their heads together.\n“Let’s take the quiet path so the bear doesn’t wake up.”\n%SOL1_ACT%\nThe bear kept snoring, still asleep.\n“Phew, we did it!”\nThey smiled quietly at each other.",
-    "%HELPER% stood under the tree to help.\n{주인공} put the pebble up to the high hole.\nThey used a tiny, tiny voice, so the bear wouldn’t wake up.\n“One, two, three! Open, treasure!”\nClick! The treasure box popped out.\nThey hugged the box and walked away from the bear, quiet, quiet.",
-    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nInside the box was an acorn crown.\nIt was so bright and pretty.\n“We really did it.”\n{주인공} whispered softly.",
-    "They passed the place where they first met.\nThis was where {주인공} picked up the pebble.\n“It all started here.”\nAt first, it was just a tiny stone.\nNow, it was the key to the treasure box.\n{주인공} held the pebble tight.",
-    "{주인공} thought about everything today.\nThey passed the sunken ground.\nThey quietly went by the bear.\n“Thanks for helping me find the way!”\n“I had fun too.”\nThey chatted and smiled proudly.",
-    "They reached the end of the path.\nThe leaves went crunch, crunch, quietly.\nThe acorn crown looked warm and bright.\n“What treasure will wait for us tomorrow?”\n“Goodnight, forest path.”\n{주인공} came home, hugged their pebble, and fell asleep."
-  ],
-  "language": "en"
+ "theme": "adventure",
+ "background": "숲속 산책길",
+ "branch": 0,
+ "label": "adventure s0A",
+ "pages": [
+  "Soft leaves covered the path.\n{주인공} stepped right in.\n“The air feels so nice!”\nCrunch! Crunch!\nThe path made cookie sounds at every step.",
+  "{주인공} picked up a big armful of leaves.\nWhoosh! Up they went over their head.\n“It’s snowing, leaf snow!”\n{주인공} %PLAY_ACT%.\n“I’m the treasure hunt leader!”",
+  "Something poked {주인공}'s foot.\n“Ouch! What’s this?”\n{주인공} %APPROACH_ACT%.\nA little pebble appeared.\n“There’s a tree picture on it!”",
+  "{주인공} held the pebble up high.\nThe picture looked just like the big tree in front.\n“It’s a treasure map!”\nThey put the pebble in the tree’s low hole and shouted,\n“One, two, three! Open, treasure!”\nBut only a shell came out.",
+  "{주인공} brushed off their empty hands.\n“I’ll find more trees like this!”\nThen %HELPER% came down the path.\n“I want to look too.”\nTheir heart went thump, thump, thump.",
+  "They climbed up the hill.\nCrunch, crunch, they walked together.\n“What kind of treasure will it be?”\n“Will it be a bright treasure?”\n%HELPER% looked around, and {주인공} followed bravely.",
+  "The ground under the leaves was soft and sank down.\n{주인공}'s foot went right in.\n“Yikes, it ate my foot right up!”\n%HELPER% stopped fast.\n“Let’s go to the edge.”\n{주인공} %OBSTACLE_ACT%.\nThey both went to the edge.",
+  "They reached the big treasure tree.\n{주인공} %MID_ACT%.\n“The picture is the same!”\n“One, two, three! Open, treasure!”\nThere was something bright in the high hole.\n“I can almost reach it!”\nThey both looked up.",
+  "Then, Rumble, rumble.\nThe sound got louder under the tree.\nA big bear was sleeping there.\n{주인공}'s heart went thump, thump!\n%HELPER% whispered.\n“Are you scared?”\n{주인공} whispered back that they were a little scared.",
+  "{주인공} and %HELPER% held their breath and put their heads together.\n“Let’s take the quiet path so the bear doesn’t wake up.”\n%SOL1_ACT%\nThe bear kept snoring, still asleep.\n“Phew, we did it!”\nThey smiled quietly at each other.",
+  "%HELPER% stood under the tree to help.\n{주인공} put the pebble up to the high hole.\nThey used a tiny, tiny voice, so the bear wouldn’t wake up.\n“One, two, three! Open, treasure!”\nClick! The treasure box popped out.\nThey hugged the box and walked away from the bear, quiet, quiet.",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nInside the box was an acorn crown.\nIt was so bright and pretty.\n“We really did it.”\n{주인공} whispered softly.",
+  "They passed the place where they first met.\nThis was where {주인공} picked up the pebble.\n“It all started here.”\nAt first, it was just a tiny stone.\nNow, it was the key to the treasure box.\n{주인공} held the pebble tight.",
+  "{주인공} thought about everything today.\nThey passed the sunken ground.\nThey quietly went by the bear.\n“Thanks for helping me find the way!”\n“I had fun too.”\nThey chatted and smiled proud and tall.",
+  "They reached the end of the path.\nThe leaves went crunch, crunch, quietly.\nThe acorn crown looked warm and bright.\n“What treasure will wait for us tomorrow?”\n“Goodnight, forest path.”\n{주인공} came home, hugged their pebble, and fell asleep."
+ ],
+ "language": "en"
 }

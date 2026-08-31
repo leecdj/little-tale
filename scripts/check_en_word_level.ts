@@ -60,6 +60,12 @@ const DIR = "docs/content/book-prose-candidates";
  * 늘릴 때는 그 낱말이 **그 쪽 삽화에 실제로 그려져 있는지** 보고 넣는다.
  */
 const STORY_OBJECTS = new Set([
+  /**
+   * 2026-08-31 · 책 세션(en-books-10p). 6테마 48권 영어를 옮기며 나온 사물 — 전부 **그림에 그려져 있고**
+   * 그 그림이 뜻을 알려 준다. 바꾸면 그 이야기를 못 한다(마법 테마는 요정이 주인공의 상대다).
+   */
+  "fairy", "fist", "clover", "acorn", "lantern", "kite", "hedgehog", "firefly", "unicorn", "dragon",
+  "pond", "owl", "jelly", "cave", "crystal", "vine", "puddle",
   // 집 안
   "sofa", "cushion", "pillow", "blanket", "windowsill", "fridge", "oven", "apron", "shelf",
   "closet", "hallway", "ceiling", "curtain", "rug", "drawer", "stool", "sleeve",
@@ -122,8 +128,25 @@ const BODY_ACTIONS = new Set([
    * ⚠️ `sparkle`·`twinkle`은 **일부러 뺐다** — 몸으로 못 보여 주고 소리도 아니다(빛 현상).
    *    사물 예외도 아니라 편집장 판정이 필요한 자리다(책 48권에 23회).
    */
-  "hop",
+  "hop", "peek", "nod", "flutter", "perk", "twirl", "plop",
+  /** 2026-08-31 · 같은 기준(어른이 그 자리에서 보여 준다) — 주먹을 쥐고, 몸을 뒤뚱거린다. */
+  "squeeze", "wobble",
 ]);
+
+/**
+ * [빛 2026-09-01 · 편집장 결정] ADR-0040 어휘 상한의 **셋째 문**.
+ *
+ * `sparkle`·`twinkle`은 ADR-0050의 몸 동작이 아니다 — 몸으로 보여 줄 수 없고, 소리말도 아니고,
+ * 그림에 그려진 «사물»도 아니다. 그래서 기존 예외 셋 어디에도 안 들어간다.
+ *
+ * 그런데 **여섯 테마가 전부 이 감각 위에 서 있다** — 반짝 연못의 물빛, 수정 방, 별 조각, 반딧불,
+ * 황금 나무, 마법 가루. 책 48권에 66회다. 다른 말로 풀면 «그 장면의 그림과 글이 어긋난다».
+ * 편집장 판정(2026-09-01): **등재한다.**
+ *
+ * 🔴 이 예외를 늘리지 말 것. 여기 들어올 수 있는 것은 «그림 자체가 뜻을 알려 주는 **빛의 움직임**»
+ *    뿐이고, 그 판정은 편집장이 한다. 형용사(shiny·fuzzy)는 이미 기각된 적이 있다 — 재론 금지.
+ */
+const LIGHT_WORDS = new Set(["sparkle", "twinkle", "glow", "shine", "shimmer"]);
 
 /**
  * **제품이 모든 카드에 똑같이 반복하는 «틀»의 낱말** (ADR-0050 §3 · 편집장 확정 2026-09-01).
@@ -259,7 +282,7 @@ const MID = new Set(vocab.mid);
  * 원형은 등재됐는데 굴절형이 목록 밖으로 세어지는, 자가 헐거워지는 방향의 오차다.
  */
 const known = (w: string) =>
-  ELEM.has(w) || MID.has(w) || COMPOUNDS.has(w) || BODY_ACTIONS.has(w) || INTERJECTIONS.has(w);
+  ELEM.has(w) || MID.has(w) || COMPOUNDS.has(w) || BODY_ACTIONS.has(w) || INTERJECTIONS.has(w) || LIGHT_WORDS.has(w);
 
 /** 낱말 → 대표형. 아는 형태를 찾으면 거기서 멈춘다. */
 function lemma(raw: string): string {
@@ -284,8 +307,15 @@ function lemma(raw: string): string {
       }
     }
   }
-  // 자음 겹침(hopped → hop, running → run)
-  for (const suf of ["ing", "ed"]) {
+  /**
+   * 자음 겹침 — `ing`·`ed`만 보고 있어 **비교급·최상급·형용사화가 새고 있었다**
+   * (`bigger`→`bigg`, `doggy`→`dogg`). 실측 2026-09-01: `bigger`·`doggy`·`foggy`·`muddy`·`sunny`가
+   * 목록 밖으로 세어지고 있었는데 전부 목록 안 낱말의 활용형이다. 자가 헐거운 게 아니라
+   * **빡빡한** 방향의 오차라 조용했다 — 그래서 더 오래 안 보였다.
+   * ⚠️ `wobbly`는 이 규칙으로 **안 잡힌다**(겹자음이 아니라 `wobble`+`-y`의 e-탈락이다).
+   *    처음에 예시로 적었다가 검수자가 실측으로 반증했다 — 남겨 둔다, 다음 사람이 또 그렇게 읽지 않도록.
+   */
+  for (const suf of ["ing", "ed", "er", "est", "y"]) {
     if (w.endsWith(suf) && w.length > suf.length + 2 && w[w.length - suf.length - 1] === w[w.length - suf.length - 2]) {
       const c = w.slice(0, -(suf.length + 1));
       if (known(c)) return c;
@@ -353,6 +383,7 @@ for (const [where, page] of samples) {
       const l = lemma(raw);
       if (isStoryObject(l) || isStoryObject(bare)) continue;  // 그림이 말해 주는 사물(복수형 포함)
       if (BODY_ACTIONS.has(l) || BODY_ACTIONS.has(bare)) continue;  // 몸이 보여 주는 동작(ADR-0050)
+      if (LIGHT_WORDS.has(l) || LIGHT_WORDS.has(bare)) continue;    // 그림이 보여 주는 빛의 움직임(편집장 2026-09-01)
       total++;
       if (ELEM.has(l)) inElem++;
       else if (COMPOUNDS.has(l)) { inElem++; compounds.set(l, (compounds.get(l) ?? 0) + 1); }

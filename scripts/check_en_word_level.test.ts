@@ -62,8 +62,26 @@ test("사물 예외는 **그림이 말해 주는 것**만 — 추상어·부사�
                           "scary", "yummy", "blurry", "suddenly"]) {
     assert.ok(!S.has(abstract), `${abstract}는 삽화가 대신 말해 주지 못한다 — 예외가 될 수 없다`);
   }
+  /**
+   * `-ly`는 부사의 표지이지만 **사물 이름에도 붙는다** — `firefly`·`jelly`·`butterfly`.
+   * 2026-09-01에 반딧불이와 젤리를 등재하다 이 가드에 걸렸다. 가드의 뜻(«부사를 도피처로 쓰지 마라»)은
+   * 옳으므로 **목록을 늘리는 대신 판정을 제대로 만든다**: 부사는 `-ly`를 떼면 **형용사가 남는다.**
+   *   gently → gentle ✓ · suddenly → sudden ✓ · happily → happy ✓   (전부 기본 어휘 안 → 부사다)
+   *   firefly → firef ✗ · jelly → jel ✗ · butterfly → butterf ✗      (남는 게 없다 → 사물이다)
+   * 🔴 허용 목록으로 열지 말 것 — 그러면 다음 낱말마다 목록이 늘고 가드가 도피처가 된다.
+   */
+  const VOCAB = JSON.parse(readFileSync("docs/content/en-level/moe-basic-vocab.json", "utf8")) as { elem: string[]; mid: string[] };
+  const WORDS = new Set([...VOCAB.elem, ...VOCAB.mid]);
+  const stemOfAdverb = (w: string): string | undefined => {
+    if (!w.endsWith("ly")) return undefined;
+    for (const cand of [w.slice(0, -2), w.slice(0, -2) + "e", w.slice(0, -3) + "y"]) {
+      if (cand.length >= 3 && WORDS.has(cand)) return cand;
+    }
+    return undefined;
+  };
   for (const w of S) {
-    assert.ok(!/ly$/.test(w), `${w}: 부사는 사물이 아니다`);
+    const stem = stemOfAdverb(w);
+    assert.ok(!stem, `${w}: -ly를 떼면 «${stem}»가 남는다 — 부사는 사물이 아니다`);
   }
 });
 

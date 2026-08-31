@@ -8,7 +8,7 @@
   "Over there, a friend was sitting alone under the tree.\n“Oh? Sitting alone?”\n{주인공} %APPROACH_ACT%.\nThe friend looked up a little, then looked down again.\n“Hi…” the friend said softly.",
   "The friend’s fingers wiggled.\n“I’m always last…”\nThere was no room on the kids’ team.\n{주인공} walked over to the friend.\n“Don’t stay alone. Come with us!”\nThe friend moved lips but didn’t answer.",
   "{주인공} stood right next to the friend.\n“It’s okay. I’ll go with you!”\nThen %HELPER% hopped over.\n“The three of us can go together.”\n“Let’s stick side by side.”",
-  "The three of them walked along the white line.\n“Do you like kicking the ball?”\nThe friend gave a little nod.\nThen whoosh! The sprinkler sprayed across the path.\n“Oh no! We can’t go this way!”\n{주인공} %OBSTACLE_ACT%.\nThe three of them made it safely across the grass.",
+  "The three of them walked along the white line.\n“Do you like kicking the ball?”\nThe friend gave a little nod.\nAll at once, whoosh! The sprinkler sprayed across the path.\n“Oh no! We can’t go this way!”\n{주인공} %OBSTACLE_ACT%.\nThe three of them made it safely across the grass.",
   "In front of the team, all three of them stood together.\n{주인공} looked at the kids and said,\n“This is our friend who wants to play with us. Is it okay if we play together?”\n{주인공} %MID_ACT%.\nThe kids nodded happily.",
   "“You kick it first!”\nAll eyes were on the friend.\nThe friend froze like ice.\n“I… can’t do it.”\nThe kids whispered to each other.\nThe friend’s face turned red.",
   "{주인공} and %HELPER% went to the frozen friend.\n“It’s okay. You can go slow.”\n%SOL1_ACT%\n“Yeah, let’s try!”\nThe friend’s voice got stronger.",

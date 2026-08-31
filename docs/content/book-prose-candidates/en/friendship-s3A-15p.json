@@ -1,24 +1,24 @@
 {
-  "theme": "friendship",
-  "background": "소풍 언덕",
-  "branch": 0,
-  "label": "friendship s3A",
-  "pages": [
-    "The spring wind whooshed over Picnic Hill.\n{주인공} jumped onto the grass.\n“Wow, I can see everything from here!”\nA picnic mat and lunch boxes were spread out on the grass.\nBalloons floated up in the air.",
-    "{주인공} held the balloon string lightly.\n“Let’s see how high it goes!”\nThe balloon floated up into the sky.\n“Wow, it’s going really high!”\n{주인공} %PLAY_ACT%.",
-    "Just then, one side of the mat wiggled.\n“Huh? What’s that?”\n{주인공} %APPROACH_ACT%.\nA little bird was curled up on the mat.\n“Birdie, why are you here?”",
-    "One of the bird’s wings was droopy.\n{주인공} got down low, soft and slow.\n“Are you okay? Does it hurt a lot?”\nThe bird just blinked and didn’t move.\n“I think your wing is hurt...”",
-    "{주인공} squeezed their fist tight.\n“I’ll help you for sure!”\nThen %HELPER% came over.\n“Let’s let the bird rest here so it doesn’t get scared.”\n“Yeah! We’ll stay right here.”",
-    "{주인공} looked around the mat.\n“I’m worried it might be hurt.”\nThey made a cozy spot for the bird.\n“Feeling a little better now?”\nThe bird curled up and rested quietly.",
-    "Whoosh! The wind blew hard.\nThe mat waved, and things flew up.\n“What if the bird gets scared?”\n{주인공} %OBSTACLE_ACT%.\n%HELPER% quickly held down the edge of the mat.",
-    "The wind got quiet.\n{주인공} %MID_ACT%.\n“Are you okay? The wind’s not blowing now.”\nThe bird lifted its head a little.\nThen Crack! A branch broke.",
-    "The bird jumped and rolled away!\nRoll, roll, down the hill it went!\n“No, it’s dangerous with a hurt wing!”\n{주인공}'s heart went thump, thump, thump.\n“Let’s go after it, quick!”",
-    "{주인공} and %HELPER% ran down the hill.\n%SOL1_ACT%\n{주인공} got the picnic mat and spread it out.\n“Let’s rest here again.”\nThey put the bird on the mat, soft and slow.",
-    "Just then, a doctor on a picnic came running.\n“What happened?”\n“Doctor, it’s a hurt bird!”\nThe doctor used a little twig to fix the wing.\nThe bird blinked and looked at {주인공}.\n“Phew, it’ll be okay now!”",
-    "“We did it!”\n{주인공} smiled bright.\nThe bird blinked softly too.\n“You’re not hurting now, right?”\n{주인공} %CELEBRATE_ACT%.",
-    "After a little while, the bird stood up.\nIt even spread its wings a bit.\n“Wow, it’s moving!”\nThe picnic mat became a warm hug.",
-    "The sun went down behind the hill.\n{주인공} thought about the day.\n“At first, it didn’t move on the mat.”\n“Now it even moves its wings!”\n{주인공} and %HELPER% smiled together.",
-    "The evening light settled on the picnic hill.\nThe wind was quiet too.\n“Good night, little bird. Rest well!”\n“Tomorrow, let’s fly even stronger.”"
-  ],
-  "language": "en"
+ "theme": "friendship",
+ "background": "소풍 언덕",
+ "branch": 0,
+ "label": "friendship s3A",
+ "pages": [
+  "The spring wind whooshed over Picnic Hill.\n{주인공} jumped onto the grass.\n“Wow, I can see everything from here!”\nA picnic mat and lunch boxes were spread out on the grass.\nBalloons floated up in the air.",
+  "{주인공} held the balloon string lightly.\n“Let’s see how high it goes!”\nThe balloon floated up into the sky.\n“Wow, it’s going really high!”\n{주인공} %PLAY_ACT%.",
+  "Just then, one side of the mat wiggled.\n“Huh? What’s that?”\n{주인공} %APPROACH_ACT%.\nA little bird was curled up on the mat.\n“Birdie, why are you here?”",
+  "One of the bird’s wings was droopy.\n{주인공} got down low, soft and slow.\n“Are you okay? Does it hurt a lot?”\nThe bird just blinked and didn’t move.\n“I think your wing is hurt...”",
+  "{주인공} squeezed their fist tight.\n“I’ll help you for sure!”\nThen %HELPER% came over.\n“Let’s let the bird rest here so it doesn’t get scared.”\n“Yeah! We’ll stay right here.”",
+  "{주인공} looked around the mat.\n“I’m worried it might be hurt.”\nThey made a cozy spot for the bird.\n“Feeling a little better now?”\nThe bird curled up and rested quietly.",
+  "Whoosh! The wind blew hard.\nThe mat waved, and things flew up.\n“What if the bird gets scared?”\n{주인공} %OBSTACLE_ACT%.\n%HELPER% fast held down the edge of the mat.",
+  "The wind got quiet.\n{주인공} %MID_ACT%.\n“Are you okay? The wind’s not blowing now.”\nThe bird lifted its head a little.\nThen Crack! A branch broke.",
+  "The bird jumped and rolled away!\nRoll, roll, down the hill it went!\n“No, it’s dangerous with a hurt wing!”\n{주인공}'s heart went thump, thump, thump.\n“Let’s go after it, quick!”",
+  "{주인공} and %HELPER% ran down the hill.\n%SOL1_ACT%\n{주인공} got the picnic mat and spread it out.\n“Let’s rest here again.”\nThey put the bird on the mat, soft and slow.",
+  "Just then, a doctor on a picnic came running.\n“What happened?”\n“Doctor, it’s a hurt bird!”\nThe doctor used a little twig to fix the wing.\nThe bird blinked and looked at {주인공}.\n“Phew, it’ll be okay now!”",
+  "“We did it!”\n{주인공} smiled bright.\nThe bird blinked softly too.\n“You’re not hurting now, right?”\n{주인공} %CELEBRATE_ACT%.",
+  "After a little while, the bird stood up.\nIt even spread its wings a bit.\n“Wow, it’s moving!”\nThe picnic mat became a warm hug.",
+  "The sun went down behind the hill.\n{주인공} thought about the day.\n“At first, it didn’t move on the mat.”\n“Now it even moves its wings!”\n{주인공} and %HELPER% smiled together.",
+  "The evening light settled on the picnic hill.\nThe wind was quiet too.\n“Good night, little bird. Rest well!”\n“Tomorrow, let’s fly even stronger.”"
+ ],
+ "language": "en"
 }
