@@ -114,6 +114,23 @@ for (const [key, v] of Object.entries(data)) {
   if ((kind === "value" || kind === "qFrag" || kind === "background") && /[.!?]$/.test(en)) {
     bad.push({ key, kind, why: "종결부호로 끝난다 (프레임에 꽂으면 구두점이 겹친다)", en });
   }
+  /**
+   * 🔴 **한 문구 안에서 같은 사람을 두 이름으로 부르지 않는다.**
+   * `{주인공}`이 든 문구에 서술 «I»가 같이 있으면 아이가 읽을 때 배우가 둘로 갈린다:
+   * 「As I turned the pages … {주인공} stopped … I could not move」— 세 문장, 한 사람, 두 이름.
+   *
+   * 왜 생겼나: 인칭 패스가 «밀리가 «나»라고 말한다»(편집장 판정)를 서술에 적용했는데,
+   * `{주인공}` 토큰이 든 문구는 **배우가 주인공이지 밀리가 아니다**. 패스가 그 구분을 안 했다.
+   * 30건이 게이트를 다 통과한 채 살아 있었다 — 모양도 어휘도 멀쩡했기 때문이다.
+   *
+   * ⚠️ **따옴표 안은 뺀다** — 「"I heard your wish~" the star whispered」의 «I»는 별님이다.
+   */
+  {
+    const narration = en.replace(/"[^"]*"/g, " ");
+    if (en.includes("{주인공}") && /\b(?:I|my|me|myself)\b/.test(narration)) {
+      bad.push({ key, kind, why: "{주인공}과 서술 «I»가 한 문구에 같이 있다 (배우가 둘로 갈린다)", en });
+    }
+  }
   if (kind === "question") {
     if (!en.endsWith("?")) bad.push({ key, kind, why: "물음표로 안 끝난다", en });
   }
