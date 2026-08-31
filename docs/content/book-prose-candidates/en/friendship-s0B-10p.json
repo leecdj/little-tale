@@ -10,7 +10,7 @@
   "{주인공} sat down next to the friend.\n“It’s okay. I’ll stay here until you smile.”\nJust then, %HELPER% came over.\n“You can talk slowly if you want.”\nBut the friend just looked at the swing.\nAnd slowly stood up.",
   "The friend took steps toward the swing.\nThen stopped right in front of it.\nReached out a hand, then put it down.\n{주인공} tried to follow, but a big seesaw was in the way.\nOne side went thump and wobbled.\n{주인공} %OBSTACLE_ACT%.\nMade it safely to the swing.",
   "By the swing sat the friend, looking sad.\n{주인공} %MID_ACT%.\n“Peekaboo! It’s a giggle delivery!”\nBut the friend just gave a tiny smile.\n“Looks like the smile door is still closed.”",
-  "Tried to make the friend laugh again,\nBut the friend hung their head low.\nThe friend’s shoulders drooped even more.\n“Did I do something wrong?”\n{주인공} needed to know the real reason.",
+  "Tried to make the friend laugh again.\nBut the friend hung their head low.\nThe friend’s shoulders drooped even more.\n“Did I do something wrong?”\n{주인공} needed to know the real reason.",
   "{주인공} %HELPER% sat quietly next to the friend.\n%SOL1_ACT%\n“I was upset because I couldn’t swing.”\nThat was the friend’s real feeling.\n“Oh, I see. Thanks for telling me.”",
   "“Then we’ll give you a push! Let’s swing together!”\nThe friend softly got on the swing.\n{주인공} gave a soft push.\n“Wow, flying, flying!”\nThe friend’s laughing spread across the playground.",
   "“You finally laughed!”\n{주인공} %CELEBRATE_ACT%.\nThe friend’s face lit up.\n“Thanks for waiting.”\n“Friend, let’s play together tomorrow too!”"

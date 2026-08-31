@@ -10,7 +10,7 @@
   "{주인공} sat down in front of the door.\n“I’ll make sure to open it!”\nJust then, %HELPER% came over.\n“If we look closely, we’ll find a way to open it.”\n“Let’s check it out together!”",
   "Just then, bubbles popped up by the water.\nA rainbow curtain of bubbles covered the door.\n“The door has a bubble curtain now!”\n{주인공} %OBSTACLE_ACT%.\nThere was giggling from inside the door.",
   "{주인공} stood close to the door again.\n{주인공} %MID_ACT%.\n“Knock, knock, knock! Door, door, open up!”\nThe door rattled, just a little bit.\n“Huh? Something’s stuck, I think!”",
-  "The keyhole was full of green moss.\nMoss was stuck in the door crack too, so the door didn’t move.\n“How do we open this?”\n%HELPER% said quietly,\n“Let’s clear the moss first.”",
+  "The keyhole was full of green moss.\nMoss was stuck in the door crack too, so the door didn’t move.\n“How do we open this?”\n%HELPER% said quietly.\n“Let’s clear the moss first.”",
   "{주인공} and %HELPER% peeked into the keyhole together.\n%SOL1_ACT%\nClunk! The door wobbled a little.\n“I think it’s going to open now!”\nCheers came from inside the door.",
   "{주인공} grabbed the doorknob with both hands.\n“Knock, knock, knock! Door, door, open up!”\nCreeeeak.\nThe big, mossy door slowly opened.\nThe gatekeeper raised both arms in the air.",
   "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nThe gatekeeper jumped out and smiled big.\n“So nice to meet you, gatekeeper!”\n“Now come out and play all you want!”"

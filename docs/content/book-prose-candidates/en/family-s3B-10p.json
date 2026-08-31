@@ -4,7 +4,7 @@
  "branch": 1,
  "label": "family s3B",
  "pages": [
-  "The night breeze tapped on the window.\n{주인공} hopped onto the bed.\nMoonlight softly landed on the blanket.\n{주인공} %PLAY_ACT%.\n{주인공} pulled the blanket all the way over and played star games.\n“This is the quiet, quiet room of stars!”",
+  "The night breeze tapped on the window.\n{주인공} hopped onto the bed.\nMoonlight softly landed on the mat.\n{주인공} %PLAY_ACT%.\n{주인공} pulled the blanket all the way over and played star games.\n“This is the quiet, quiet room of stars!”",
   "Something bright sparkled under the pillow!\n{주인공} %APPROACH_ACT%.\nA twinkle peeked through the blanket.\nOut came a tiny star piece, as small as a fingernail.\nBut behind the piece, tiny letters sparkled.\n“Wow, is this a letter from the star world?”",
   "{주인공} held the star piece in both hands.\n“What does it say?”\nBut the letters were too blurry.\nNo matter how hard {주인공} looked, the letters would not come clear.\n“How can I find out what it says?”",
   "{주인공} moved to the window.\n“It will show better in the moonlight!”\nJust then, %HELPER% came over.\n“Let’s read it together. Two can see better than one.”\n“Okay, let’s solve the star’s secret!”",

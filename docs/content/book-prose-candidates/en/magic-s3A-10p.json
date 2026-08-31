@@ -4,16 +4,16 @@
  "branch": 0,
  "label": "magic s3A",
  "pages": [
-  "Fluffy clouds puffed up in front of the sky candy castle.\n{주인공} touched the candy castle wall.\n“Strawberry flavor!”\n{주인공} %PLAY_ACT%.\nHee hee, laughing floated up to the clouds.",
+  "Fluffy clouds puffed up in front of the sky candy castle.\n{주인공} touched the candy castle wall.\n“It tastes like strawberries!”\n{주인공} %PLAY_ACT%.\nHee hee! {주인공}’s laughter floated up to the clouds.",
   "Just then, a clunking sound came from the castle gate.\n{주인공} %APPROACH_ACT%.\nThe big door was shut tight.\n“Huh? Is someone inside?”\nAnother clunking sound came from behind the door.",
   "{주인공} pushed the castle door with both hands.\n“One, two, three! Open, candy door!”\nOnly a sweet smell floated out.\nThe stubborn door didn’t budge.\n“How do I get in?”",
   "{주인공} plopped down in front of the door.\n“I’m still going to open it!”\nJust then, %HELPER% came over.\n“There’s a small side door into the castle.”\n“Cross the front yard, and you’ll find it. Let’s go!”",
-  "The two of them crossed the front yard.\nBut the whole yard was jelly!\nOne step, and boing! {주인공} bounced right up.\n“My bottom keeps going up!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled.",
+  "The two of them crossed the front yard.\nBut the whole yard was jelly!\nOne step, and boing! {주인공} bounced right up.\n“My bottom keeps bouncing up!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled.",
   "{주인공} and %HELPER% saw the small side door across the yard.\n{주인공} %MID_ACT%.\n“One, two, three! Open, candy door!”\nThump, thump, footsteps came closer.\n“Will it open? Will it open?”\nThe door opened just a tiny bit.",
   "Oh no! A big jelly bear is sitting by the door!\n“I heard a noise and came to open the door…”\n“But my tummy rumbled, and I sat down because I was so hungry.”\n%HELPER% whispered.\n“Let’s share some food with our hungry friend first.”",
-  "%SOL1_ACT%\nThe jelly bear gobbled it up, yum yum!\nIts tummy got round, and {주인공} smiled at %HELPER%.\n“Thanks! Now I feel strong!”",
-  "The jelly bear jumped up, feeling strong.\n“One, two, three! Heave-ho!”\nThe jelly bear lifted the heavy door handle with all its might.\nCreak! The big castle door swung wide open,\nAnd a sweet breeze whooshed out!",
-  "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nA dazzling candy garden spread out before them.\nThe three picked candies and shared them.\n“Thanks, jelly bear!”\n“Let’s all eat yummy candy together next time, too!”"
+  "%SOL1_ACT%\nThe jelly bear gobbled it up, yum yum!\nIts tummy grew round and full, and {주인공} smiled at %HELPER%.\n“Thanks! Now I feel strong!”",
+  "The jelly bear jumped up, feeling strong.\n“One, two, three! Heave-ho!”\nThe jelly bear lifted the heavy door handle with all its might.\nCreak! The big castle door swung wide open.\nA sweet breeze whooshed out!",
+  "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nA dazzling candy garden spread out before them.\nThe three picked a candy each and shared them.\n“Thanks, jelly bear!”\n“Let’s all eat yummy candy together next time, too!”"
  ],
  "language": "en",
  "sourceKo": [
