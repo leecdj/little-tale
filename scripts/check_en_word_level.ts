@@ -103,6 +103,9 @@ const BODY_ACTIONS = new Set([
   "clap", "tickle", "poke", "flap", "wiggle", "hum", "tilt",
   // 2026-08-31 추가 — 어른이 두 걸음이면 보여 준다(펭귄 걸음). 카드 🐧가 그 동작을 시킨다.
   "waddle", "pat",
+  // 2026-08-31 — 전부 어른이 한 동작으로 보여 준다. 눈을 깜빡이고, 꼬리를 흔드는 시늉을 하고,
+  //   손으로 물을 튀기고, 어깨를 들썩이며 웃는다. 이야기가 실제로 그 동작을 시킨다.
+  "blink", "wag", "splash", "giggle",
 ]);
 
 /** 명세 5항의 제외 — 감탄사·소리말. 그림책이 그림을 그리는 도구라 어휘로 세지 않는다. */
@@ -118,6 +121,8 @@ const INTERJECTIONS = new Set([
   "sniffle", "whee", "aah", "peekaboo",
   // 챗 소리말 (2026-08-31) — 노랫말·구령 조각이라 어휘가 아니다.
   "la", "ta", "da", "ho", "heave", "dong", "sniff",
+  // 동물 울음·웃음소리 (2026-08-31) — 그림책이 소리로 그림을 그리는 도구다.
+  "chirp", "quack", "haha", "hehe", "puff", "moo", "baa", "oink", "hiss", "purr",
 ]);
 
 const NUMERALS = new Set([

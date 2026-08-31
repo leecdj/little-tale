@@ -10,6 +10,7 @@
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { chatKindOf } from "./chatKind.ts";
+import { turnOf } from "./chatTurn.ts";
 
 const lang = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "en";
 const FILE = `docs/content/chat-i18n/${lang}.json`;
@@ -30,11 +31,21 @@ const PAST = new Set(["was","were","had","did","went","came","got","said","saw",
   "fell","flew","forgot","grew","heard","hid","knew","lost","met","paid","rode","rose","sang","slept","spoke",
   "spent","stuck","swam","swung","threw","woke","wore","won","wrote","drew","slid","shook","crept","knelt",
   "ate","blew","shone","put","let","cut","hit","set","read","lit","hung","dug","spun","leapt","sped",
-  "spread","shut","split","burst","cost","hurt","quit","cast","beat"]);
+  "spread","shut","split","burst","cost","hurt","quit","cast","beat",
+  // -ed로 안 끝나는 과거형을 더 채운다 — 빠지면 «과거형이 아니다»로 오탐이 난다.
+  "laid","paid","fled","held","meant","felt","built","sent","lent","bent","swept","wept","dealt","knelt","leant"]);
 /** 첫 «동사» — 앞에 붙은 부사(-ly)를 건너뛴다. «softly held»를 원형으로 오판하던 자리다. */
+/** 원형과 과거형이 같은 동사 — 시제를 **판정할 수 없다**. 어느 쪽으로 쓰든 옳다. */
+const INVARIANT = new Set(["put","cut","set","hit","let","read","spread","shut","split","burst","cost","hurt","quit","cast","beat",
+  // "lay"는 «lie(눕다)의 과거»이면서 «lay(놓다)의 원형»이다 — 문맥 없이는 못 가른다.
+  "lay"]);
 const first = (s: string) => {
-  const ws = s.trim().toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z]/g, "")).filter(Boolean);
-  for (const w of ws) { if (!w.endsWith("ly")) return w; }
+  const ws = s.trim().toLowerCase().split(/[\s-]+/).map((w) => w.replace(/[^a-z]/g, "")).filter(Boolean);
+  /** 동사 앞에 올 수 있는 것들 — 부사(-ly)·수량사·소리말. 이걸 동사로 오인하면 오탐이 난다
+   *  («all waved our hands»의 all, «heave-ho lifted»의 heave). */
+  const SKIP = new Set(["all", "both", "then", "so", "just", "now", "also", "even", "again",
+    "together", "up", "down", "off", "out", "away", "back", "heave", "ho", "ta", "da", "la"]);
+  for (const w of ws) { if (!w.endsWith("ly") && !SKIP.has(w)) return w; }
   return ws[0] ?? "";
 };
 const isPast = (s: string) => { const w = first(s); return w.endsWith("ed") || PAST.has(w); };
@@ -112,4 +123,82 @@ for (let i = 0; i < rows.length; i += 20) {
   process.stdout.write(`\r  ${Math.min(i + 20, rows.length)}/${rows.length}`);
 }
 console.log(`\n② 시제 고침: ${fixed}개`);
+
+// ── ③ 주어 (언어 판단) ────────────────────────────────────────────────────────
+//  밀리가 **말하는** 줄은 영어 문장이라 주어가 있어야 한다. 한국어는 지워도 되지만 영어는 안 된다.
+//  🔴 가족 때는 임시 스크립트로 했다가 **파이프라인에 안 넣어서** adventure가 20건을 안고 끝났다.
+const SPOKEN_PROSE = new Set(["result", "bubble", "greeting", "summary"]);
+const BARE_PAST = /^(walked|took|tiptoed|held|got|went|ran|jumped|looked|pulled|pushed|blew|caught|opened|closed|climbed|hid|waited|shook|turned|spread|placed|brought|carried|dropped|picked|reached|stepped|started|made|gave|found|sat|stood|moved|covered|lifted|rolled|swung|waved|patted|peeked|sniffed|wagged|smiled|laughed|shouted|called|sang|danced|clapped|hopped|slid|bowed|waddled|threw|flew|hung|put)\b/i;
+
+const bareRows: Array<{ key: string; ko: string; en: string }> = [];
+for (const [key, v] of Object.entries(data)) {
+  const en = v.en?.trim(); if (!en) continue;
+  if (!SPOKEN_PROSE.has(chatKindOf(key))) continue;
+  const frag = en.split(/(?<=[.!?])\s+/).map((x) => x.trim())
+    .filter((x) => x && !/^["'“”‘’]/.test(x) && !/^\{[^}]*\}/.test(x))
+    .filter((x) => BARE_PAST.test(x.replace(/^[^A-Za-z{]*/, "")));
+  if (frag.length) bareRows.push({ key, ko: v.ko, en });
+}
+console.log(`③ 주어를 채울 것: ${bareRows.length}개`);
+
+const SUBJ_SYSTEM = `Milli, a companion character, is talking OUT LOUD to a child about what the two
+of them just did.
+
+🔴 One thing is wrong: **a sentence has no subject.** Korean drops subjects; English cannot.
+   "Got out balloons and colored paper!"  →  "We got out balloons and colored paper!"
+
+Add the missing subject — almost always **We** (Milli and the child did it together), sometimes the
+thing itself if the Korean says so. Change NOTHING else: same events, same words, same sound words,
+same order, same emoji, keep {이름}/{주인공} exactly.
+
+Each input has a NUMBER. Return ONLY a flat JSON object keyed by those numbers:
+{"1": "...", "2": "..."}. Return every number. No prose, no fence.`;
+
+async function fixSubjects(batch: Array<{ key: string; ko: string; en: string }>): Promise<Record<string, string>> {
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${KEY}` },
+    body: JSON.stringify({
+      model: MODEL, temperature: 0, response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: SUBJ_SYSTEM },
+        { role: "user", content: batch.map((b, i) => `${i + 1}. KOREAN: ${b.ko}\n   ENGLISH: ${b.en}`).join("\n") },
+      ],
+    }),
+  });
+  if (!r.ok) throw new Error(`OpenAI ${r.status}`);
+  const raw = JSON.parse((await r.json()).choices?.[0]?.message?.content ?? "{}") as Record<string, unknown>;
+  const out: Record<string, string> = {};
+  batch.forEach((b, i) => { const v = raw[String(i + 1)]; if (typeof v === "string" && v.trim()) out[b.key] = v.trim(); });
+  return out;
+}
+
+let subjFixed = 0;
+for (let i = 0; i < bareRows.length; i += 12) {
+  const batch = bareRows.slice(i, i + 12);
+  try {
+    const got = await fixSubjects(batch);
+    for (const b of batch) { const v = got[b.key]; if (v && v !== b.en) { data[b.key] = { ...data[b.key], en: v, [lang]: v }; subjFixed++; } }
+  } catch (e) { console.error(`  주어 배치 실패: ${(e as Error).message}`); }
+}
+console.log(`③ 주어 채움: ${subjFixed}개`);
+
+
+// ── ④ 작별 대목의 인사말 (기계 규칙) ─────────────────────────────────────────
+//  Q10은 헤어지는 자리라 「인사」는 goodbye다. 한 줄만 떼면 hi도 맞아서 **LLM이 두 번 놓쳤다**
+//  (가족에서 편집장이 잡음). 열거 가능한 부류라 판정을 모델에 맡기지 않는다.
+const HELLO_AT_FAREWELL = /\b(say|said|saying)\s+(hi|hello)\b/gi;
+let byeFixed = 0;
+for (const [key, v] of Object.entries(data)) {
+  if (turnOf(key) !== 10) continue;
+  const en = v.en?.trim(); if (!en) continue;
+  HELLO_AT_FAREWELL.lastIndex = 0;
+  if (!HELLO_AT_FAREWELL.test(en)) continue;
+  HELLO_AT_FAREWELL.lastIndex = 0;
+  const fixed = en.replace(HELLO_AT_FAREWELL, (_m, verb) => `${verb} goodbye`);
+  data[key] = { ...data[key], en: fixed, [lang]: fixed };
+  byeFixed++;
+}
+console.log(`④ 작별 인사말 → goodbye: ${byeFixed}개`);
+
 writeFileSync(FILE, JSON.stringify(data, null, 1) + "\n");

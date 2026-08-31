@@ -29,12 +29,22 @@ const PAST = new Set(["was", "were", "had", "did", "went", "came", "got", "said"
   "woke", "wore", "won", "wrote", "drew", "slid", "shook", "crept", "knelt", "ate", "blew", "shone",
   "put", "let", "cut", "hit", "set", "read", "lit", "hung", "dug", "spun", "leapt", "sped",
   // 원형과 과거형이 같은 동사 — 이걸 빼면 «spread the blanket»이 원형으로 오판된다.
-  "spread", "shut", "split", "burst", "cost", "hurt", "quit", "cast", "beat"]);
+  "spread","shut","split","burst","cost","hurt","quit","cast","beat",
+  // -ed로 안 끝나는 과거형을 더 채운다 — 빠지면 «과거형이 아니다»로 오탐이 난다.
+  "laid","paid","fled","held","meant","felt","built","sent","lent","bent","swept","wept","dealt","knelt","leant"]);
 
 /** 첫 «동사» — 앞에 붙은 부사(-ly)를 건너뛴다. «softly held»를 원형으로 오판하던 자리다. */
+/** 원형과 과거형이 같은 동사 — 시제를 **판정할 수 없다**. 어느 쪽으로 쓰든 옳다. */
+const INVARIANT = new Set(["put","cut","set","hit","let","read","spread","shut","split","burst","cost","hurt","quit","cast","beat",
+  // "lay"는 «lie(눕다)의 과거»이면서 «lay(놓다)의 원형»이다 — 문맥 없이는 못 가른다.
+  "lay"]);
 const first = (s: string) => {
-  const ws = s.trim().toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z]/g, "")).filter(Boolean);
-  for (const w of ws) { if (!w.endsWith("ly")) return w; }
+  const ws = s.trim().toLowerCase().split(/[\s-]+/).map((w) => w.replace(/[^a-z]/g, "")).filter(Boolean);
+  /** 동사 앞에 올 수 있는 것들 — 부사(-ly)·수량사·소리말. 이걸 동사로 오인하면 오탐이 난다
+   *  («all waved our hands»의 all, «heave-ho lifted»의 heave). */
+  const SKIP = new Set(["all", "both", "then", "so", "just", "now", "also", "even", "again",
+    "together", "up", "down", "off", "out", "away", "back", "heave", "ho", "ta", "da", "la"]);
+  for (const w of ws) { if (!w.endsWith("ly") && !SKIP.has(w)) return w; }
   return ws[0] ?? "";
 };
 const isPast = (s: string) => { const w = first(s); return w.endsWith("ed") || PAST.has(w); };
@@ -54,7 +64,11 @@ const SPOKEN_PROSE = new Set(["result", "bubble", "greeting", "summary"]);
 /** 주어 없이 바로 과거동사로 시작하는 문장을 잡는다. 따옴표 안 외침("Found it!")은 정상이다. */
 const BARE_PAST = /^(walked|took|tiptoed|held|got|went|ran|jumped|looked|pulled|pushed|blew|caught|opened|closed|climbed|hid|waited|shook|turned|spread|placed|brought|carried|dropped|picked|reached|stepped|started|made|gave|found|sat|stood|moved|covered|lifted|rolled|swung|waved|patted|peeked|sniffed|wagged|smiled|laughed|shouted|called|sang|danced|clapped|hopped|slid|bowed|waddled|blew|threw|flew|hung|put)\b/i;
 function barePastSentences(en: string): string[] {
-  return en.split(/(?<=[.!?])\s+/)
+  // ⚠️ «…»·«...»는 문장 끝이 아니라 **한 문장 안의 뜸**이다. 여기서 자르면
+  //    «we... took the ball out!»의 뒷조각이 주어 없는 문장으로 오인된다.
+  return en.replace(/\.{3}|…/g, "\u0001")
+    .split(/(?<=[.!?])\s+/)
+    .map((x) => x.replace(/\u0001/g, "…"))
     .map((x) => x.trim())
     .filter((x) => x && !/^["'“”‘’]/.test(x))          // 따옴표로 열리면 인용 — 파편이 아니다
     // 🔴 이름 토큰({주인공}·{이름})이 앞에 오면 **그게 주어다** — 벗겨내면 오탐이 난다.
@@ -72,13 +86,15 @@ for (const [key, v] of Object.entries(data)) {
   if (!en) continue;
   const kind = chatKindOf(key);
   checked++;
+  const bare = first(en);
+  const undecidable = INVARIANT.has(bare);   // 시제를 판정할 수 없는 동사
   if (kind === "value") {
     // `We ___!` 자리 — 과거형 동사구, 문장 한가운데라 소문자로 시작한다
-    if (!isPast(en)) bad.push({ key, kind, why: "과거형이 아니다 (We ___! 자리)", en });
+    if (!undecidable && !isPast(en)) bad.push({ key, kind, why: "과거형이 아니다 (We ___! 자리)", en });
     else if (startsUpper(en)) bad.push({ key, kind, why: "문장 한가운데인데 대문자로 시작한다", en });
   } else if (kind === "qFrag") {
     // `Should we ___?` 자리 — 동사원형구
-    if (isPast(en)) bad.push({ key, kind, why: "과거형이다 (Should we ___? 자리)", en });
+    if (!undecidable && isPast(en)) bad.push({ key, kind, why: "과거형이다 (Should we ___? 자리)", en });
     else if (startsUpper(en)) bad.push({ key, kind, why: "문장 한가운데인데 대문자로 시작한다", en });
   } else if (kind === "background") {
     // `This is ___.` 자리 — 명사구

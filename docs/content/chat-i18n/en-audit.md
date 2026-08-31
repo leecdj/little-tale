@@ -1,112 +1,127 @@
-# 영어 챗 번역 대조 보고 (en · adventure)
+# 영어 챗 번역 대조 보고 (en · friendship)
 
-한국어 원문과 한 줄씩 대조해 **105건**을 고쳤다 (전체 652건).
+한국어 원문과 한 줄씩 대조해 **120건**을 고쳤다 (전체 662건).
 자동 판정이므로 **편집장 검수 대상**이다 — 특히 «왜»가 납득되는지 봐 주세요.
 
 | 키 | 한국어 | 전 | 후 | 왜 |
 |---|---|---|---|---|
-| `adventure.play.1.label` | 배낭 메기 | wearing a backpack | **backpack** | 명사구로 번역해야 합니다 |
-| `adventure.play.1.result` | 배낭을 둘러메고 출발! | We put on our backpack and started! | **We put on our backpack and started boldly!** | 씩씩하게 출발했다는 의미가 빠졌습니다 |
-| `adventure.play.2.label` | 야호 외치기 | Shout Yahoo | **shouting Yahoo** | 명사구로 번역해야 합니다 |
-| `adventure.play.3.label` | 폴짝 출발 | Hop and go | **Hop and start** | 출발은 start를 의미합니다. |
-| `adventure.play.3.display` | 🐸 폴짝 뛰며 출발! | 🐸 Hop and go! | **🐸 Hop and start!** | 출발은 start를 의미합니다. |
-| `adventure.episodes.0.goalResults.0` | 좋아, 보물 찾으러 출발! 토끼네 집도 보이면 알려 주자. | Great, let's find the treasure! If we see the rabbit's home, we'll tell it. | **Great, let's find the treasure! If we see the rabbit's home, let's tell it.** | 명령문으로 번역해야 합니다 |
-| `adventure.ep0.mid0.b.value` | 바짝 붙어서 가기 | stuck close together | **stick close together** | 현재형으로 되어야 합니다 |
-| `adventure.ep0.mid1.a.value` | 후다닥 달려가기 | ran quickly | **run quickly** | 현재형으로 되어야 합니다 |
-| `adventure.ep0.mid1.b.value` | 잎사귀 우산 쓰고 가기 | used a leaf umbrella | **use a leaf umbrella** | 현재형으로 되어야 합니다 |
-| `adventure.ep0.mid1.b.result` | 잎사귀 우산을 쓰고 총총 걸었어! | We used a leaf umbrella and walked quickly! | **We used a leaf umbrella and walked quickly.** | 마침표로 끝나야 합니다 |
-| `adventure.episodes.0.glimpseChat.0` | 보물이 점점 가까워지고 있어! 어? 그런데 커다란 그림자가 보여. | The treasure is getting closer! Oh? But I see a big shadow. | **The treasure is getting closer! Oh? But a big shadow is visible.** | 그림자가 보여. |
-| `adventure.episodes.0.climaxes.0` | 두구두구… 나무 구멍에 손을 쏙 넣었어! 반짝, 보물 상자를 찾았다!! | Dugudugu… I put my hand into the tree hole! Sparkle, found the treasure chest!! | **Dugudugu… I put my hand into the tree hole! Sparkle, I found the treasure chest!** | 보물 상자를 찾았다!! |
-| `adventure.episodes.0.echoes.0` | 상자를 여니 반짝반짝 도토리 왕관이 나왔어! 돌아오는 길, 토끼가 폴짝! "우리 집 찾았어!" 손을 흔들었어. | Opened the box and a sparkling acorn crown came out! On the way back, the rabbit hopped! "We found our home!" It waved. | **Opened the box and a sparkling acorn crown came out! On the way back, the rabbit hopped! "We found our home!" It waved its hand.** | 손을 흔들었어. |
-| `adventure.ep0.rest0.a.result` | 토끼 머리에 씌우니 폴짝폴짝 행복해했어! | When we put it on the rabbit's head, it hopped happily! | **When we put it on the rabbit's head, it was happy and hopped around!** | 행복해했어는 hopped happily가 아니라 행복하고 폴짝폴짝 뛰었다는 의미입니다. |
-| `adventure.ep0.rest1.a.result` | 손가락에 쏙! 꽃잎이 살랑살랑 흔들렸어. | Slip it on a finger! The petals gently swayed. | **Slip it on a finger! The petals swayed gently.** | 살랑살랑 흔들렸어는 gently swayed가 맞습니다. |
-| `adventure.ep0.rest1.b.result` | 킁킁! 달콤한 꽃 향기가 코끝에 가득 찼어. | Sniff sniff! The sweet smell of flowers filled the air. | **Sniff sniff! The sweet flower scent filled the tip of my nose.** | 코끝에 가득 찼어는 filled the tip of my nose가 맞습니다. |
-| `adventure.ep0.bye0.a.display` | 🐰 코를 콩! 맞대자! | 👃 Touch noses! | **Touch noses!** | 코를 콩! 맞대자는 Touch noses!가 맞습니다. |
-| `adventure.ep0.bye0.a.value` | 코를 콩 맞대고 인사하기 | touched noses to say hello | **Touch noses to say hello** | 코를 콩 맞대고 인사하기는 Touch noses to say hello가 맞습니다. |
-| `adventure.ep0.bye0.b.value` | 손 흔들며 잘 가라고 인사하기 | waved goodbye | **waved goodbye with a hand** | 손 흔들며 잘 가라고 인사하기 |
-| `adventure.ep0.bye1.a.display` | 💍 꽃반지를 흔들며 인사하자! | 💍 Wave the flower ring! | **💍 Wave the flower ring to say hello!** | 꽃반지를 흔들며 인사하자 |
-| `adventure.ep0.bye1.a.value` | 꽃반지 흔들며 인사하기 | waved the flower ring | **waved the flower ring to say hello** | 꽃반지 흔들며 인사하기 |
-| `adventure.explore.1.b.value` | 이쪽이야 하고 외치기 | called out, 'This way!' | **call out, 'This way!'** | '외치기'는 현재형이어야 해요. |
-| `adventure.ep1.obstacle.a.value` | 물장구로 맞받아치기 | splashed back | **splash back** | '맞받아치기'는 현재형이어야 해요. |
-| `adventure.ep1.obstacle.b.display` | 💧 물방울을 튀기자! | 💧 Sprinkle water drops! | **💧 Splash water drops!** | 동작이 물방울을 튀기는 것임 |
-| `adventure.ep1.obstacle.b.value` | 물방울을 팡팡 튀기며 가기 | sprinkled water drops | **splashed water drops** | 동작이 물방울을 튀기는 것임 |
-| `adventure.episodes.1.obstaclePlay.echoes.0.0` | 첨벙첨벙! 물장구를 치자 물고기들이 깜짝 놀라며 물속으로 사라졌어! | Splash splash! The fish got surprised and disappeared underwater! | **Splash splash! As we splashed, the fish got surprised and disappeared underwater!** | 물장구를 치는 동작이 빠짐 |
-| `adventure.episodes.1.obstaclePlay.echoes.0.1` | 팡팡! 물방울을 튀기자 물고기들이 깜짝 놀라며 물속으로 사라졌어! | Pop pop! The fish got surprised and disappeared underwater! | **Pop pop! As we splashed water drops, the fish got surprised and disappeared underwater!** | 물방울을 튀기는 동작이 빠짐 |
-| `adventure.episodes.1.obstaclePlay.echoes.1.0` | 첨벙첨벙! 물장구에 물고기가 놀라서 사라졌어! | Splash splash! The fish got scared and vanished! | **Splash splash! The fish got scared by the splashing and vanished!** | 물장구에 놀란 것임 |
-| `adventure.episodes.1.obstaclePlay.echoes.1.1` | 팡팡! 물방울을 튀기니 물고기가 놀라서 사라졌어! | Pop pop! The fish got scared and vanished! | **Pop pop! The fish got scared by the splashing water drops and vanished!** | 물방울 튀기는 것에 놀란 것임 |
-| `adventure.ep1.mid0.a.display` | 🏃 후다닥 서두르자! | 🏃 Hurry up! | **🏃 Let's hurry up!** | 제안하는 문장임 |
-| `adventure.ep1.mid0.a.value` | 후다닥 서두르기 | hurried up | **hurried up quickly** | 서두르는 동작을 강조함 |
-| `adventure.ep1.mid1.a.display` | 💪 용감하게 성큼성큼! | 💪 Walk bravely! | **💪 Stride bravely!** | 성큼성큼은 성큼성큼 걷다를 의미합니다. |
-| `adventure.ep1.mid1.a.value` | 용감하게 성큼성큼 걷기 | Walked bravely | **Strided bravely** | 성큼성큼 걷기를 과거형으로 번역해야 합니다. |
-| `adventure.ep1.mid1.a.result` | 성큼성큼! 씩씩하게 다가가 보자! | Step by step! Let's go boldly! | **Stride by stride! Let's go boldly!** | 성큼성큼은 성큼성큼 걷다를 의미합니다. |
-| `adventure.ep1.mid1.b.display` | 🎵 노래 부르며 가자! | 🎵 Sing a song! | **🎵 Let's go singing!** | 노래 부르며 가자는 노래를 부르며 가다를 의미합니다. |
-| `adventure.ep1.mid1.b.value` | 노래 부르며 가기 | Sang a song | **Went singing** | 노래 부르며 가기를 과거형으로 번역해야 합니다. |
-| `adventure.episodes.1.glimpses.1` | 물빛이 일곱 빛깔로 변해 가! 그런데 콰르릉… 폭포 소리가 점점 커져. | The water turned into seven colors! But rumble... the waterfall sound got louder. | **The water is turning into seven colors! But rumble... the waterfall sound is getting louder.** | 변해 가는 진행형을 반영해야 합니다. |
-| `adventure.episodes.1.echoes.1` | 구슬을 비추니 사방에 무지개가 쫙 펼쳐졌어! 토끼도 바로 옆 자기 집으로 쏙 들어갔어! | The beads shone and rainbows spread everywhere! The rabbit went right into its house! | **The beads shone and rainbows spread everywhere! The rabbit quickly went into its house!** | 빠르게 들어갔다는 의미가 누락됨 |
-| `adventure.ep1.rest1.a.value` | 구슬 안 들여다보기 | looked inside the marble | **Look inside the marble** | 기본형으로 수정 필요 |
-| `adventure.episodes.1.closing.farewell.1.question` | 토끼 집도 찾았어. 어떻게 인사할까? | We found the rabbit's home. How should we say goodbye? | **We found the rabbit's home. How should we greet them?** | 인사 방법에 대한 질문 |
-| `adventure.explore.2.b.value` | 토끼에게 달려가기 | ran to the rabbit | **run to the rabbit** | 현재형으로 써야 합니다 |
-| `adventure.ep2.obstacle.a.result` | 후~! 홀씨를 불며 달리니 구름 속을 나는 것 같아! 깔깔깔! | Whoosh! Blew the seeds while running, it felt like flying through clouds! Giggle! | **Whoosh! Blew the seeds while running, it felt like flying through clouds! Laughed!** | 웃었어를 번역하지 않았어요. |
-| `adventure.ep2.mid0.a.result` | 두리번두리번… 있다! 저기! | Peek peek... There it is! | **Look around... There it is!** | 두리번두리번은 'look around'로 번역됩니다. |
-| `adventure.ep2.mid0.b.result` | 귀 쫑긋… 바람 소리를 따라가니, 저기 있다! | Listen closely... We followed the wind sound, and there it is! | **Ears perked up... We followed the wind sound, and there it is!** | 귀 쫑긋은 'ears perked up'로 번역됩니다. |
-| `adventure.ep2.mid1.b.value` | 바람이 잦아들 때 다가가기 | approach when the wind calms down | **approach when the wind stops** | 바람이 잦아들 때는 'when the wind stops'로 번역됩니다. |
-| `adventure.episodes.2.glimpseChat.1` | 어? 빨간 연이 보이는데, 바람에 휘말려 나무 쪽으로 점점 끌려가고 있어! | Oh? I see the red kite, but it's being pulled towards the tree by the wind! | **Oh? I see the red kite, and it's being pulled towards the tree by the wind!** | 하지만이 아니라 그리고로 연결해야 합니다. |
-| `adventure.episodes.2.climaxChat.0` | 지도 완성! 지도에 적힌 대로 바위 아래를 가보니… 반짝, 황금 열쇠다! | Map complete! We went under the rock as the map said... Sparkle, it's a golden key! | **The map is complete! We went under the rock as the map said... Sparkle, it's a golden key!** | 지도 완성!을 The map is complete!로 번역해야 합니다. |
-| `adventure.ep2.bye0.a.value` | 언덕 아래까지 바래다주기 | walked to the bottom of the hill | **walked each other to the bottom of the hill** | 서로 바래다주는 의미를 포함해야 함 |
-| `adventure.ep2.bye0.b.value` | 앞발 잡고 흔들기 | shook paws | **shook front paws** | 앞발을 잡고 흔드는 것을 명확히 해야 함 |
-| `adventure.episodes.2.summaries.0` | 언덕 풀 사이에 낡은 종이 조각들이 흩어져 있었어. {주인공:이는} 그 조각을 모아 보기로 했지. 따끔한 가시덤불도, 나무 꼭대기에 걸린 조각도 되찾았어! 보물 지도를 완성한 오늘이 그대로 그림책이 됐어. | Old paper pieces were scattered among the hill grass. {주인공} decided to gather them. {주인공} got the pieces from the thorny bushes and the tree tops! Today, completing the treasure map became a picture book. | **Old paper pieces were scattered among the hill grass. {주인공} decided to gather them. {주인공} retrieved the pieces from the thorny bushes and the tree tops! Today, completing the treasure map became a picture book.** | 되찾았어의 의미가 누락됨 |
-| `adventure.explore.3.a.value` | 살금살금 다가가 보기 | Tiptoed closer | **tiptoed closer** | 동사 시제가 맞지 않음 |
-| `adventure.explore.3.b.value` | 누구니 하고 물어보기 | Asked who it is | **asked who it is** | 동사 시제가 맞지 않음 |
-| `adventure.episodes.3.obstaclePlay.bubbleChat` | 앗, 동굴이 두 갈래야! 어디로 가야 할지 모르겠어. | Oh no, the cave splits in two! We don't know which way to go. | **Oh no, the cave splits in two! We don't know where to go.** | 어디로 가야 할지 모르겠어. |
-| `adventure.episodes.3.obstaclePlay.echoes.0.1` | 랄랄라~ 소리가 길게 울린 쪽이 큰 길이야! | La la la~ The sound echoes longer on the big road! | **La la la~ The sound echoes longer in that direction!** | 큰 길이야는 방향을 의미합니다. |
-| `adventure.ep3.mid1.a.value` | 빛 가루 자국 따라가기 | followed the light trail | **followed the trail of light** | 빛 가루 자국을 명확히 번역해야 합니다. |
-| `adventure.episodes.3.echoes.0` | 수정 하나가 톡, 선물처럼 떨어졌어! 저기 바닥엔 토끼 반짝돌도 반짝반짝 빛나! 토끼가 폴짝폴짝 뛰어! | A crystal dropped like a gift! The bunny's sparkle stone shines on the floor! The bunny hops around! | **A crystal dropped like a gift! A bunny's sparkle stone shines on the floor! The bunny hops around!** | 소유격이 잘못되었음 |
-| `adventure.ep3.rest0.a.display` | 💎 손바닥에 올려 보자! | Put it in your hand! | **Put it on your palm!** | 손바닥에 올려 보자와 일치하지 않음 |
-| `adventure.ep3.rest0.a.value` | 수정을 손바닥에 올려 보기 | put the crystal in your hand | **put the crystal on your palm** | 손바닥에 올려 보기와 일치하지 않음 |
-| `adventure.ep3.bye0.a.display` | 💎 수정을 들어 반짝이며 인사하자! | Wave the crystal and say goodbye! | **Hold the crystal and wave goodbye!** | 수정을 들어 반짝이며 인사하자와 일치하지 않음 |
-| `adventure.ep3.bye0.a.value` | 수정을 들어 반짝 인사하기 | wave the crystal and say goodbye | **waved the crystal and said goodbye** | 과거 시제로 수정 필요 |
-| `adventure.ep3.bye1.a.value` | 반짝돌 흔들며 인사하기 | Waved the shiny stone. | **waved the sparkle stone and said goodbye** | 과거 시제로 수정 필요 |
-| `adventure.ep3.bye1.b.display` | 👋 동굴 앞까지 배웅하자! | 👋 Let's walk to the cave! | **👋 Let's walk to the front of the cave!** | 동굴 앞까지 배웅하는 내용이 빠짐 |
-| `adventure.ep3.bye1.b.value` | 동굴 앞까지 배웅하기 | Walked to the cave. | **walked to the front of the cave** | 동굴 앞까지 배웅하는 내용이 빠짐 |
-| `adventure.episodes.3.summaries.0` | 깜깜한 동굴 안쪽에서 무언가 어른어른 빛났어. {주인공:이는} 그 빛을 찾아내기로 했지. 데굴데굴 구르는 자갈밭도, 툭 꺼져 버린 등불도 씩씩하게 헤쳐 냈어! 천장 가득 수정이 빛난 오늘이 그대로 그림책이 됐어. | Something glimmered deep inside the dark cave. {주인공} decided to find that light. {주인공} bravely passed the rolling pebbles and the flickering lantern! The shining crystals on the ceiling made today a picture book. | **Something glimmered deep inside the dark cave. {주인공} decided to find that light. {주인공} bravely passed the rolling pebbles and the lantern that went out! The shining crystals on the ceiling made today a picture book.** | 등불이 꺼진 것을 반영해야 함 |
-| `adventure.episodes.3.summaries.1` | 아기 토끼의 반짝돌이 동굴 바닥으로 데굴데굴 굴러갔어. {주인공:이는} 그 반짝돌을 찾아 주기로 했지. 울퉁불퉁 자갈밭도, 툭 꺼져 버린 등불도 씩씩하게 헤쳐 냈어! 파란 반짝돌을 되찾은 오늘이 그대로 그림책이 됐어. | The baby rabbit's shiny stone rolled on the cave floor. {주인공} decided to find that shiny stone. {주인공} bravely passed the bumpy pebbles and the flickering lantern! Finding the blue shiny stone made today a picture book. | **The baby rabbit's shiny stone rolled on the cave floor. {주인공} decided to find that shiny stone. {주인공} bravely passed the bumpy pebbles and the lantern that went out! Finding the blue shiny stone made today a picture book.** | 등불이 꺼진 것을 반영해야 함 |
-| `adventure.goal.0.value` | 반짝이는 보물을 찾으러 가기 | Went to find the shiny treasure. | **Go to find the shiny treasure.** | 현재 시제로 수정 필요 |
-| `adventure.goal.1.value` | 길 잃은 아기 토끼를 도와주기 | Helped the lost baby rabbit. | **Help the lost baby rabbit.** | 현재 시제로 수정 필요 |
-| `adventure.goal.2.value` | 무지개 폭포를 찾아가기 | Went to find the rainbow waterfall. | **Go to find the rainbow waterfall.** | 현재 시제로 수정 필요 |
-| `adventure.goal.2.result` | 좋아, 무지개 폭포로 출발! 어떤 모습일까, 두근두근! | Great, let's go to the rainbow waterfall! I wonder what it looks like, thump thump! | **Great, let's go to the rainbow waterfall! I wonder what it looks like, my heart is thumping!** | 두근두근을 심장이 뛰는 것으로 수정 필요 |
-| `adventure.goal.4.label` | 연 되찾기 | find the kite | **retrieve the kite** | 되찾기와 find는 다름 |
-| `adventure.helper.1.value` | 하늘을 나는 파랑새랑 함께 가기 | went with the bluebird flying in the sky | **go with the bluebird flying in the sky** | 현재형으로 써야 합니다 |
-| `adventure.helper.2.result` | 다람쥐가 폴짝폴짝 앞장섰어! 숲길은 자기가 다 안대! | The squirrel hopped ahead! It knows the forest path well! | **The squirrel hopped ahead! It knows the forest path well.** | 문장 끝에 마침표가 필요해 |
-| `adventure.cs1.s0.value` | 자장가를 불러서 아기 곰을 스르르 재우기 | Sang a lullaby to put the baby bear to sleep | **sang a lullaby to put the baby bear to sleep** | 동사 시제가 일치하지 않음 |
-| `adventure.cs1.s1.value` | 꿀단지를 나눠 주고 아기 곰이랑 친구 되기 | Shared the honey jar and made friends with the baby bear | **shared the honey jar and made friends with the baby bear** | 동사 시제가 일치하지 않음 |
-| `adventure.cs4.s0.value` | 강아지랑 몰래 지나가기 | Sneaked past with the puppy | **Sneak past with the puppy** | 현재형으로 써야 합니다 |
-| `adventure.cs4.s1.value` | 파랑새랑 위로 넘기 | Went over with the bluebird | **Go over with the bluebird** | 현재형으로 써야 합니다 |
-| `adventure.cs4.s2.value` | 강아지랑 낙엽 치우기 | Cleared leaves with the puppy | **Clear leaves with the puppy** | 현재형으로 써야 합니다 |
-| `adventure.cs4.s3.value` | 파랑새랑 자장가 부르기 | Sang a lullaby with the bluebird | **Sing a lullaby with the bluebird** | 현재형으로 써야 합니다 |
-| `adventure.cs5.s0.value` | 강아지랑 통나무 다리 찾기 | Found a log bridge with the puppy | **Find a log bridge with the puppy** | 현재 시제로 수정 필요 |
-| `adventure.cs5.s1.value` | 파랑새한테 부탁하기 | Asked the bluebird for help | **Ask the bluebird for help** | 현재 시제로 수정 필요 |
-| `adventure.cs5.s2.value` | 강아지랑 징검돌 밟고 건너기 | Crossed stepping stones with the puppy | **Cross stepping stones with the puppy** | 현재 시제로 수정 필요 |
-| `adventure.cs5.s3.value` | 파랑새랑 얕은 물길 찾기 | found a shallow stream with the bluebird | **Find a shallow stream with the bluebird** | 현재 시제로 수정 필요 |
-| `adventure.cs7.s0.value` | 파랑새랑 하늘에서 길 찾기 | found the way from the sky with the bluebird | **found the way in the sky with the bluebird** | 하늘에서 길 찾기와 일치하지 않음 |
-| `adventure.challengeSets.8.crisisIntroChat` | 그런데 그때! 휘잉~ 마지막 조각이 까치 둥지에 콕! 너무 높아 손이 안 닿아! | But then! Whoosh~ The last piece is stuck in the magpie's nest! It's too high to reach! | **But then! Whoosh~ The last piece is stuck in the magpie's nest at the top of the tree! It's too high to reach!** | 나무 꼭대기 위치가 누락됨 |
-| `adventure.cs8.s0.value` | 다람쥐랑 나무를 슝슝 오르기 | zoom up the tree with the squirrel | **climb the tree with the squirrel** | 다람쥐랑 나무를 오르기와 일치하지 않음 |
-| `adventure.cs8.s2.value` | 다람쥐랑 도토리로 바꾸기 | trade with an acorn with the squirrel | **trade an acorn with the squirrel** | 도토리로 바꾸기와 일치하지 않음 |
-| `adventure.advance.0.label` | 살금살금 | Tiptoe | **Tiptoeing** | 명사구로 번역해야 합니다 |
-| `adventure.advance.0.value` | 살금살금 걸어가기 | Tiptoed quietly | **Tiptoeing quietly** | 현재형 동사구로 수정 필요 |
-| `adventure.advance.0.result` | 살금살금, 발소리를 죽이고 걸으니까 어느새 성큼 가까워졌어! | Tiptoe, we walked quietly and got closer before we knew it! | **Tiptoeing, we walked quietly and got closer before we knew it!** | 살금살금 걸어가는 동작을 강조해야 함 |
-| `adventure.advance.1.qFrag` | 폴짝폴짝 뛰어가 볼까 | hop over | **hop over like a frog** | 개구리처럼 뛰어가는 동작을 포함해야 함 |
-| `adventure.advance.1.value` | 폴짝폴짝 뛰어가기 | hopped like a frog | **hopped over like a frog** | 개구리처럼 뛰어가는 동작을 포함해야 함 |
-| `adventure.advance.1.result` | 폴짝폴짝! 낙엽을 바스락바스락 밟으며 금방 가까워졌어! | Hop, hop! We got closer, crunching the leaves! | **Hop, hop! We got closer, crunching through the leaves!** | 낙엽을 밟는 소리를 강조해야 함 |
-| `adventure.advance.2.result` | 씩씩하게 달리니까 바람이 씽씽! 금세 가까워졌어! | Whoosh! Running bravely got us closer fast! | **Whoosh! Running bravely, we got closer fast!** | 달리는 동작을 강조해야 함 |
-| `adventure.advance.3.display` | 🎵 탐험 노래 부르며 가자! | Let's sing the explorer song! | **Let's go singing the explorer song!** | 탐험 노래 부르며 가자와 일치하지 않음 |
-| `adventure.advance.3.value` | 탐험 노래를 부르며 가기 | sang the explorer song | **went singing the explorer song** | 탐험 노래를 부르며 가기와 일치하지 않음 |
-| `adventure.celebrate.1.result` | 만세! 폴짝 뛰니까 기분이 하늘까지 올라갈 것 같아! | Hooray! Jumping made us feel like we're flying! | **Hooray! Jumping made us feel like we could reach the sky!** | 기분이 하늘까지 올라갈 것 같아와 일치하지 않음 |
-| `adventure.celebrate.2.display` | 🍑 엉덩이 춤을 추자! | Let's do a peachy dance! | **Let's do a bottom dance!** | 엉덩이 춤은 'peachy dance'가 아니라 'bottom dance'입니다. |
-| `adventure.celebrate.2.value` | 엉덩이 춤을 추기 | did a peachy dance | **did a bottom dance** | 엉덩이 춤은 'peachy dance'가 아니라 'bottom dance'입니다. |
-| `adventure.celebrate.2.result` | 씰룩씰룩 엉덩이 춤을 추자! 웃음이 빵 터져 나왔어! | Wiggle wiggle, we did a peachy dance! We burst into laughter! | **Wiggle wiggle, we did a bottom dance! We burst into laughter!** | 엉덩이 춤은 'peachy dance'가 아니라 'bottom dance'입니다. |
-| `adventure.celebrate.3.result` | 짝! 소리가 시원하게 울려 퍼졌어! | Clap! The sound echoed nicely! | **Clap! The sound echoed loudly!** | 시원하게는 'nicely'가 아니라 'loudly'입니다. |
-| `adventure.rest.0.display` | 🌳 나무 그늘에 앉아 쉬자! | Let's rest under the tree! | **Let's sit and rest in the shade of the tree!** | 원문에 'sit and rest'가 포함되어 있습니다. |
-| `adventure.farewellSignal` | 어느새 해님이 산 너머로 쏙 숨으려고 해. 하늘이 주황빛으로 물들었어… 집에 갈 시간인가 봐. | The sun is starting to hide behind the mountains. The sky is turning orange... Is it time to go home? | **The sun is starting to hide behind the mountains. The sky is turning orange... I guess it's time to go home.** | 추측을 나타내는 표현이 필요함 |
-| `adventure.climaxByGoal.0` | 우리가 나무 구멍에 손을 쏙 넣으니까 반짝! 보물 상자를 찾았다! | We reached into the tree hole and sparkle! Found a treasure chest! | **We reached into the tree hole and, sparkle! We found a treasure chest!** | 주어가 필요함 |
-| `adventure.farewellByGoal.2` | 오늘 정말 고마워. 네 덕분에 무지개 폭포를 찾았어. | Thank you so much today. We found the rainbow waterfall because of you. | **Thank you so much today. Thanks to you, we found the rainbow waterfall.** | 원문과 일치하지 않음 |
-| `adventure.farewellByGoal.3` | 오늘 정말 고마워. 네 덕분에 지도가 완성됐어. | Thank you so much today. We finished the map because of you. | **Thank you so much today. Thanks to you, the map was completed.** | 원문과 일치하지 않음 |
+| `friendship.inviteChat` | 막 밖에서 신나게 놀 준비 중이었어! 너도 같이 하면 재미난 일이 벌어질꺼야! | I was getting ready to play outside! If you join, exciting things will happen! | **I was getting ready to play outside! If you join, something exciting will happen!** | 재미난 일이 벌어질꺼야는 단수형이다. |
+| `friendship.play.0.label` | 손잡고 출발 | Hold hands and go | **Hold hands and start** | 출발은 'go'가 아니라 'start'로 번역해야 합니다 |
+| `friendship.play.0.qFrag` | 손잡고 하나 둘 셋 시작할까 | hold hands and start on three | **hold hands and start on one, two, three** | '하나 둘 셋'을 번역에서 빠뜨렸습니다 |
+| `friendship.play.0.value` | 손잡고 하나 둘 셋 시작하기 | held hands and started on three | **held hands and started on one, two, three** | '하나 둘 셋'을 번역에서 빠뜨렸습니다 |
+| `friendship.play.0.result` | 하나, 둘, 셋! 손잡고 출발! | One, two, three! We held hands and went! | **One, two, three! We held hands and started!** | '출발'은 'went'가 아니라 'started'로 번역해야 합니다 |
+| `friendship.play.1.qFrag` | 폴짝 뛰며 시작할까 | start with a hop | **start with a hop and jump** | '뛰며'가 번역에서 빠졌습니다 |
+| `friendship.play.1.display` | 🐸 폴짝! 뛰며 시작! | 🐸 Hop! Start jumping! | **🐸 Hop! Start with a jump!** | '뛰며'를 'with a jump'로 번역해야 합니다 |
+| `friendship.play.1.value` | 폴짝 뛰며 시작하기 | started with a hop | **started with a hop and jump** | '뛰며'가 번역에서 빠졌습니다 |
+| `friendship.episodes.0.obstaclePlay.bubbleChat` | 앗, 그때 커다란 시소가 우리 앞을 가로막았어! 큰일이야. | Oh no, a big seesaw blocked our way! What should we do? | **Oh no, a big seesaw blocked our way! It's a big problem.** | 큰일이야를 번역하지 않았어요 |
+| `friendship.episodes.0.obstaclePlay.echoes.1.0` | 시소를 슝 뛰어넘어 친구 옆에 앉았어! 친구가 놀란 눈으로 우리를 보고 있어. | We whooshed over the seesaw and sat next to our friend! Our friend looked at us with surprised eyes. | **We whooshed over the seesaw and sat next to our friend! Our friend is looking at us with surprised eyes.** | 현재 진행형으로 번역해야 합니다 |
+| `friendship.episodes.0.glimpses.0` | 친구가 정글짐을 가리켰어. "끝까지 건너고 싶은데… 다리가 후들후들 떨려서 못 가겠어." 목소리가 떨렸어. | A friend pointed to the jungle gym. "I want to go all the way across, but my legs are shaking." The voice was trembling. | **A friend pointed to the jungle gym. "I want to go all the way across, but my legs are shaking too much to move." The voice was trembling.** | 다리가 후들후들 떨려서 못 가겠어. |
+| `friendship.ep0.rest0.a.value` | 나란히 앉아 그네 타기 | Sat side by side and swung | **Sat side by side and swung on the swing** | 그네 타기라는 동작이 빠졌어요 |
+| `friendship.episodes.0.closing.farewell.1.question` | 친구랑 어떻게 인사할까? | How should we say goodbye to a friend? | **How should we greet a friend?** | 인사하는 방법을 묻고 있음 |
+| `friendship.explore.1.b.value` | 주변을 둘러보기 | Looked around | **Look around** | 현재형으로 수정 필요 |
+| `friendship.explore.1.b.result` | 주변을 둘러보니 조개껍데기가 떨어져 있어! | Looked around and found seashells scattered! | **Looked around and found seashells scattered.** | 문장부호 수정 필요 |
+| `friendship.ep1.obstacle.a.result` | 꽃잎을 살짝 놓아 주니 다람쥐 가족이 킁킁 냄새 맡았어! 깔깔, 좋아하며 길을 살짝 비켜 줬어! | We gave a flower petal, and the squirrel family sniffed it! They laughed and moved aside a bit! | **We gently gave a flower petal, and the squirrel family sniffed it! They laughed and moved aside a bit!** | 살짝 놓아 주니 is gently gave |
+| `friendship.ep1.obstacle.b.result` | 도토리를 살며시 놓아 주니 다람쥐 가족이 냠냠 물었어! 깔깔, 반갑게 길을 터 줬어! | We gave an acorn, and the squirrel family nibbled it! They happily cleared the path! | **We gently gave an acorn, and the squirrel family nibbled it! They happily cleared the path!** | 살며시 놓아 주니 is gently gave |
+| `friendship.episodes.1.obstaclePlay.echoes.0.0` | 꽃잎을 건네자 다람쥐 가족이 향긋한 냄새를 맡고 웃었어. 길을 비켜 줬어. | We gave a flower petal, and the squirrel family smelled it and laughed. They moved aside. | **We gave a flower petal, and the squirrel family smelled the sweet scent and laughed. They moved aside.** | 향긋한 냄새를 맡고 is smelled the sweet scent |
+| `friendship.episodes.1.obstaclePlay.echoes.0.1` | 도토리를 나눠주자 다람쥐 가족이 냠냠 먹고 기분 좋게 길을 비켜 줬어. | We shared acorns, and the squirrel family nibbled them and happily moved aside. | **We shared an acorn, and the squirrel family nibbled it and happily moved aside.** | 도토리를 나눠주자 is shared an acorn |
+| `friendship.ep1.mid0.a.value` | 조개껍데기 벽을 쌓기 | Built a seashell wall | **Build a seashell wall** | 쌓기 is build |
+| `friendship.ep1.mid0.b.value` | 물길을 돌려 막기 | Redirected the water | **Redirect the water** | 돌려 막기 is redirect |
+| `friendship.episodes.1.glimpses.0` | 모래밭에 도착! 그런데 짓다 만 성이 파도에 자꾸 무너져! | We arrived at the sandy beach! But the half-built castle keeps falling in the waves! | **We arrived at the sandy beach! But the half-built castle keeps collapsing in the waves!** | 무너져 is 'collapsing', not 'falling'. |
+| `friendship.episodes.1.glimpseChat.0` | 모래밭 도착! 꼭대기엔 작은 깃발도 있네. 그런데 짓다 만 성이 파도에 자꾸 무너져! | We arrived at the sandy beach! There's a little flag on top. But the half-built castle keeps falling in the waves! | **We arrived at the sandy beach! There's a little flag on top. But the half-built castle keeps collapsing in the waves!** | 무너져 is 'collapsing', not 'falling'. |
+| `friendship.episodes.1.climaxes.0` | 영차, 마지막 모래를 꾹 얹자 성이 우뚝 솟았어! 깃발이 펄럭펄럭 높이 나부꼈지! 그런데 깃발에 세 번째 친구가 누구였는지 적혀 있지 뭐야! 마음이 두근두근했어. | Heave-ho, we pressed the last sand down and the castle stood tall! The flag fluttered high! But the flag had the name of the third friend! Our hearts were excited. | **Heave-ho, we pressed the last sand down and the castle stood tall! The flag fluttered high! But the flag had the name of the third friend on it! Our hearts were pounding.** | 두근두근했어 is 'pounding', not 'excited'. |
+| `friendship.ep1.rest0.a.value` | 깃발 성 꼭대기에 꽂기 | stick the flag on top of the castle | **stuck the flag on top of the castle** | 과거 시제로 써야 해요 |
+| `friendship.ep1.rest0.a.result` | 꾹! 깃발이 바람에 펄럭펄럭 흔들려. | Pop! The flag fluttered in the wind. | **Pop! The flag fluttered and flapped in the wind.** | 깃발이 펄럭펄럭 흔들렸다는 것을 반영해야 해요 |
+| `friendship.ep1.rest0.b.result` | 비스듬히 꽂으니 성이 더 근사해 보여! | The flag makes the castle look even better! | **Tilting it made the castle look even better!** | 비스듬히 꽂았다는 것을 반영해야 해요 |
+| `friendship.ep1.rest1.a.value` | 조개껍데기 하나씩 만져 보기 | Touched the seashells one by one | **touched the seashells one by one** | 과거 시제로 써야 해요 |
+| `friendship.ep1.rest1.b.display` | 🐚 귀에 대고 소리를 들어 보자! | 🐚 Let's listen to the sound with our ears! | **🐚 Let's listen to the sound by putting them to our ears!** | 귀에 대고 소리를 듣는다는 것을 반영해야 해요 |
+| `friendship.ep1.rest1.b.value` | 조개껍데기 귀에 대고 소리 듣기 | Listened to the sound with the seashell to the ear | **Listened to the sound with a seashell to the ear** | 부정관사 필요 |
+| `friendship.ep1.bye1.b.value` | 다 같이 손 흔들기 | All waved hands | **All waved our hands** | 소유격 필요 |
+| `friendship.episodes.1.farewells.0` | 조개껍데기 하나를 주머니에 쏙 넣었어. "잔디 운동장에도 놀러 갈까~" 두근두근, 마음이 설렜어! | I put a seashell in my pocket. "Should we visit the grassy field too?" My heart was excited! | **I put a seashell in my pocket. 'Should we visit the grassy field too?' My heart was pounding with excitement!** | 두근두근의 의미가 빠짐 |
+| `friendship.episodes.1.farewells.1` | 새 친구가 손을 흔들며 말했어. "잔디 운동장에서 또 만나자~" 두근두근, 마음이 설렜어! | A new friend waved and said, "Let's meet at the grassy field again." My heart was excited! | **A new friend waved and said, 'Let's meet at the grassy field again.' My heart was pounding with excitement!** | 두근두근의 의미가 빠짐 |
+| `friendship.episodes.1.summaries.0` | 나무 아지트 아래 모래성이 반쯤 무너져 있었어. {주인공:이는} 그 모래성을 끝까지 쌓기로 했지. 삐걱이는 사다리 발판도, 폭삭 무너진 탑도 다시 세워 냈어! 제일 큰 모래성을 완성한 오늘이 그대로 그림책이 됐어. | Under the tree hideout, the sandcastle was half-collapsed. {주인공} decided to finish building it. {주인공} fixed the creaky ladder steps and rebuilt the fallen tower! Today, the biggest sandcastle became a storybook. | **Under the tree hideout, the sandcastle was half-collapsed. {주인공} decided to finish building it. {주인공} fixed the creaky ladder steps and rebuilt the fallen tower! Today, the biggest sandcastle became a picture book.** | 그림책의 의미가 잘못됨 |
+| `friendship.episodes.1.summaries.1` | 나무 아지트 판자엔 우리 셋이 만든 곳이라 적혀 있었어. {주인공:이는} 사라진 친구를 찾아보기로 했지. 삐걱이는 사다리 발판도, 발밑이 푹 꺼진 모래 구덩이도 헤쳐 냈어! 셋이 다시 모인 오늘이 그대로 그림책이 됐어. | On the tree hideout board, it said we three made this place. {주인공} decided to look for the missing friend. {주인공} got through the creaky ladder steps and the sunken sand pit! Today, when the three met again, it became a storybook. | **On the tree hideout board, it said we three made this place. {주인공} decided to look for the missing friend. {주인공} got through the creaky ladder steps and the sunken sand pit! Today, when the three gathered again, it became a picture book.** | 그림책이 됐어는 picture book이 맞음. |
+| `friendship.ep2.mid0.a.value` | 웃으며 손을 내밀기 | smiled and reached out | **smiled and reached out a hand** | 손을 내밀기라는 동작이 빠졌어요 |
+| `friendship.ep2.mid0.a.result` | 웃으며 손을 쓱 내밀었지만~ | Smiled and reached out, but~ | **Smiled and reached out a hand, but~** | 손을 내밀었지만이라는 동작이 빠졌어요 |
+| `friendship.episodes.2.glimpses.0` | 친구에게 다가가 팀에 오라고 했더니 친구가 머뭇머뭇, 선뜻 대답을 못 해. | I asked a friend to join the team, but they hesitated. | **I asked a friend to join the team, but they hesitated and couldn't answer right away.** | 선뜻 대답을 못 했다는 부분이 빠졌어요 |
+| `friendship.episodes.2.climaxes.0` | 친구가 용기를 내 공을 뻥 찼어! 다음 패스는 대성공이었지! "나이스!!" 팀 전체가 함께 소리쳤어! 맨날 마지막에 남던 친구가 이제 어엿한 우리 팀이 됐어! | A friend kicked the ball with courage! The next pass was a big success! "Nice!" the whole team cheered. The friend who was always last is now part of our team! | **A friend kicked the ball with courage! The next pass was a big success! "Nice!" the whole team cheered. The friend who was always last is now a proud part of our team!** | 이제 어엿한 우리 팀이 됐어 |
+| `friendship.episodes.2.climaxes.1` | 간식이 모두에게 골고루 돌아갔어! 마지막 친구도 활짝 웃으며 냠냠 맛있게 먹었지! 이제 아무도 빠짐없이 나눠 가진 거야. | Snacks were shared with everyone! The last friend smiled and ate happily! Now everyone has a share. | **Snacks were shared with everyone! The last friend smiled wide and ate happily! Now everyone has a share.** | 활짝 웃으며 |
+| `friendship.episodes.2.climaxChat.1` | 간식이 모두에게 돌아갔어! 다 같이 냠냠 먹으며 활짝 웃었어! | Snacks were shared with everyone! We all ate and smiled together! | **Snacks were shared with everyone! We all smiled wide and ate together!** | 활짝 웃었어 |
+| `friendship.ep2.rest0.a.value` | 공 한 번 더 차 보기 | kicked the ball again | **kick the ball again** | 기본형 동사 필요 |
+| `friendship.ep2.rest1.b.result` | "잘 먹었습니다!" 모두 함께 외치며 웃었어. | "Thank you for the meal!" Everyone shouted together and laughed. | **"We ate well!" Everyone shouted together and laughed.** | "잘 먹었습니다"를 직역해야 합니다 |
+| `friendship.ep2.bye1.a.value` | 한 명씩 손 잡아 주기 | shook hands with each one | **held hands with each one** | 손 잡아 주기와 일치하지 않음 |
+| `friendship.episodes.2.farewells.1` | 친구가 손을 흔들며 말했어. "소풍 언덕에서 만나자!" 두근두근, 마음이 설렜어! | A friend waved and said, "Let's meet at Picnic Hill!" My heart went thump thump with excitement! | **A friend waved and said, "Let's meet at Picnic Hill!" Thump thump, {주인공}'s heart was excited!** | 주인공의 마음이 설렜다는 것을 반영해야 함 |
+| `friendship.episodes.3.senseChat` | 어? 친구들이 빈 돗자리에 모여서 걱정스러운 얼굴로 무언가를 보고 있어. | Oh? Friends are gathered on the empty mat, looking worried about something. | **Oh? Friends are gathered around the empty mat, looking worried about something.** | 빈 돗자리에 모여 있다는 것을 반영해야 함 |
+| `friendship.explore.3.a.value` | 친구들 쪽을 살펴보기 | look over to the friends | **look over at the friends** | 친구들 쪽을 살펴보는 것을 반영해야 함 |
+| `friendship.explore.3.b.result` | 돗자리를 살펴보니, 도시락만 덩그러니 놓여 있고 다친 새가 있어. | Checking the mat, only a lunchbox is there, and a hurt bird. | **Checked the mat, only a lunchbox was there, and a hurt bird.** | 과거 시제로 변경 필요 |
+| `friendship.episodes.3.situationChatByExplore.0` | 새는 힘들어 보이고, 돗자리에는 누군가 급하게 떠난 흔적이 보여. | The bird looks tired, and there are signs someone left the mat in a hurry. | **The bird looks weak, and there are signs someone left the mat in a hurry.** | 새가 힘들어 보임을 반영해야 함 |
+| `friendship.episodes.3.goalQuestion` | 우리 어떤 미션을 할까? | What mission should we do? | **What mission should we choose?** | 미션을 선택하는 것에 대한 질문 |
+| `friendship.episodes.3.glimpseChat.0` | 새의 날개가 다친 것 같아. 겁을 먹고 자꾸 뒷걸음질 쳐! | The bird's wing seems hurt. It's scared and keeps backing away! | **The bird's wing seems hurt. It's scared and keeps trying to run away!** | 뒷걸음질 치는 행동이 도망가려는 시도로 번역되어야 해 |
+| `friendship.episodes.3.echoChat.1` | 수의사 선생님이 새를 돌봐 줘서 고맙다며 도시락을 나눠 줬어! | The vet thanked us for caring for the bird and shared a lunchbox! | **The vet thanked us for taking care of the bird and shared a lunchbox!** | 새를 돌봐 줘서 고맙다며 |
+| `friendship.ep3.rest0.b.value` | 바구니째 살며시 드리기 | Gave it with the basket | **Gave it gently with the basket** | 살며시 드리기 |
+| `friendship.ep3.bye0.a.value` | 꾸벅 인사하고 새를 부탁하기 | Bowed and asked the vet to take care of the bird | **Bowed and asked to take care of the bird** | 수의사 선생님 is not mentioned in the Korean |
+| `friendship.ep3.bye1.a.display` | 🤝 새를 잘 부탁한다고 손을 잡자! | 🤝 Shake hands to take care of the bird! | **🤝 Shake hands and ask to take care of the bird!** | 손을 잡자 and 새를 잘 부탁한다고 are separate actions |
+| `friendship.ep3.bye1.a.value` | 새를 잘 부탁한다고 손 잡기 | Shook hands to take care of the bird | **Shook hands and asked to take care of the bird** | 손 잡기 and 새를 잘 부탁한다고 are separate actions |
+| `friendship.episodes.3.summaries.0` | 소풍 언덕에서 친구들이 날개 다친 작은 새를 걱정하고 있었어. {주인공:이는} 그 새를 돌봐 주기로 했지. 미끄러운 비탈 풀도, 새를 놀래킨 거센 바람도 조심조심 넘겼어! 둥지에 새를 옮긴 오늘이 그대로 그림책이 됐어. | On Picnic Hill, friends were worried about a little bird with a hurt wing. {주인공} decided to take care of the bird. {주인공} carefully passed the slippery grass and the strong wind that scared the bird! Today, moving the bird to the nest became a picture book. | **On Picnic Hill, friends were worried about a little bird with a hurt wing. {주인공} decided to take care of the bird. {주인공} carefully passed the slippery grass and the strong wind that scared the bird! Moving the bird to the nest today became a picture book.** | 오늘이 그대로 그림책이 됐어 is about moving the bird, not the whole day |
+| `friendship.episodes.3.summaries.1` | 소풍 언덕에 주인 없는 돗자리가 덩그러니 놓여 있었어. {주인공:이는} 그 주인을 찾아 주기로 했지. 미끄러운 비탈 풀도, 돗자리를 두둥실 띄운 바람도 붙잡았어! 도시락을 함께 연 오늘이 그대로 그림책이 됐어. | On Picnic Hill, an ownerless mat was left alone. {주인공} decided to find its owner. {주인공} caught the slippery grass and the wind that lifted the mat! Today, opening the lunchbox together became a picture book. | **On Picnic Hill, an ownerless mat was left alone. {주인공} decided to find its owner. {주인공} caught the slippery grass and the wind that lifted the mat! Opening the lunchbox together today became a picture book.** | 오늘이 그대로 그림책이 됐어 is about opening the lunchbox, not the whole day |
+| `friendship.goal.0.qFrag` | 새 친구한테 먼저 다가가 볼까 | go to the new friend first | **approach the new friend first** | 다가가다의 의미를 반영하지 않음 |
+| `friendship.goal.0.value` | 새 친구랑 손잡고 놀기 | Played holding hands with the new friend | **Played while holding hands with the new friend** | 놀기의 의미를 반영하지 않음 |
+| `friendship.goal.0.result` | 좋아, 새 친구한테 다가가 보자! 두근두근, 떨리지만 우리가 함께잖아! | Great, let's go to the new friend! Thump thump, it's exciting but we're together! | **Great, let's approach the new friend! Thump thump, it's exciting but we're together!** | 다가가다의 의미를 반영하지 않음 |
+| `friendship.goal.5.display` | 🤝 우리 팀에 초대하자! | 🤝 Let's invite to our team! | **🤝 Let's invite the last friend!** | 마지막에 남은 친구를 명시하지 않음 |
+| `friendship.goal.6.result` | 좋아, 다친 새를 도와주자! 놀라지 않게 조심조심 다가가 볼까? | Great, let's help the injured bird! Should we approach carefully so it doesn't get scared? | **Great, let's help the injured bird! Let's approach carefully so it doesn't get scared.** | 조심조심 다가가자는 제안이 빠짐 |
+| `friendship.goal.7.result` | 좋아, 돗자리 주인을 찾아보자! 단서를 하나씩 살펴볼까? | Okay, let's find the owner of the mat! Should we look at the clues one by one? | **Okay, let's find the owner of the mat! Let's look at the clues one by one.** | 단서를 살펴보자는 제안이 빠짐 |
+| `friendship.helper.1.value` | 야옹야옹 아기 고양이랑 함께 하기 | went with the meowing kitten | **went with the kitten** | 야옹야옹은 생략 가능하며, 아기 고양이랑 함께 하다의 의미를 유지해야 함 |
+| `friendship.helper.2.value` | 짹짹 참새랑 함께 하기 | went with the chirping sparrow | **went with the sparrow** | 짹짹은 생략 가능하며, 참새랑 함께 하다의 의미를 유지해야 함 |
+| `friendship.cs0.s0.value` | 폴짝 뛰어서 모자를 잡기 | Jumped and grabbed the hat | **jumped and grabbed the hat** | 동사 형태가 잘못됨 |
+| `friendship.cs3.s0.value` | 솜사탕을 나눠 주고 간식 돌려받기 | Shared cotton candy and got the snack back | **Shared cotton candy and got the snack back.** | 문장 끝에 마침표가 필요해요. |
+| `friendship.cs3.s1.value` | 고운 노래를 불러서 살살 부탁하기 | Sang a sweet song and asked gently | **Sang a sweet song and asked gently.** | 문장 끝에 마침표가 필요해요. |
+| `friendship.cs4.s1.value` | 고양이랑 꼭 안아 주기 | Hugged tightly with the cat | **Hugged our friend tightly with the cat** | 친구를 안아주는 것이므로 'our friend'를 추가해야 해요. |
+| `friendship.cs4.s2.value` | 강아지랑 나란히 앉아 기다리기 | Sat and waited quietly with the puppy | **Sat and waited side by side with the puppy** | 조용히 나란히 앉아 기다리기 |
+| `friendship.cs4.s2.result` | 강아지와 함께 조용히 옆에서 기다려 줬어. 친구가 용기를 내서 말했어. "사실은… 그네를 못 타서 속상했어." | We waited quietly with the puppy. Our friend bravely spoke. "Actually... I was upset because I couldn't swing." | **We waited quietly beside the puppy. Our friend bravely spoke. "Actually... I was upset because I couldn't swing."** | 옆에서 기다려 줬어 |
+| `friendship.challengeSets.5.crisisIntro` | 한 칸씩 건너는데~ 정글짐 중간에서 친구 발이 미끄러졌어! 얼른 붙잡지 않으면 큰일이야! | We were skipping a step, and our friend's foot slipped in the jungle gym! We need to catch them quickly! | **We were skipping a step, and our friend's foot slipped in the middle of the jungle gym! We need to catch them quickly!** | 정글짐 중간에서 |
+| `friendship.cs5.s0.value` | 강아지랑 영차 끌어올리기 | lifted with the puppy | **Heave-ho lifted with the puppy** | 영차 끌어올리기 |
+| `friendship.cs5.s1.value` | 고양이랑 영차 끌어올리기 | lifted with the cat | **Heave-ho lifted with the cat** | 영차 끌어올리기 |
+| `friendship.cs5.s2.value` | 강아지랑 모래 쿠션 쌓아 주기 | made a sand cushion with the puppy | **built a sand cushion with the puppy** | 동작이 '쌓다'로 되어 있음 |
+| `friendship.challengeSets.6.crisisIntro` | 파도가 더 세져서 애써 막은 것도 와르르 무너졌어! 성 꼭대기 깃발이 아슬아슬해! | The waves got stronger and knocked down what we built! The flag on top is wobbly! | **The waves got stronger and what we built collapsed! The flag on top is wobbly!** | 무너졌다는 표현이 빠짐 |
+| `friendship.challengeSets.6.crisisIntroChat` | 앗, 그럼에도 파도에 성이 와르르 부서질 것 같아! 꼭대기 깃발이 아슬아슬해! | Oh no, the waves might break the castle! The flag on top is wobbly! | **Oh no, the castle might collapse from the waves! The flag on top is wobbly!** | 부서질 것 같다는 표현이 빠짐 |
+| `friendship.cs6.s2.result` | 아기 고양이랑 앞발로 튼튼한 모래벽을 쌓았어! 파도가 와도 성이 끄떡없어! | We built a strong sand wall with the kitten's paws! The castle stayed strong against the waves! | **We built a strong sand wall with the kitten's paws! The wall stayed strong against the waves!** | 성이 아니라 모래벽이에요 |
+| `friendship.cs6.s3.display` | 🍃 참새랑 나뭇잎 지붕을 덮자! | Let's cover with leaves with the sparrow! | **Let's cover the roof with leaves and the sparrow!** | 지붕을 덮는 것이에요 |
+| `friendship.cs6.s3.value` | 참새랑 나뭇잎 지붕 덮기 | Covered the roof with the sparrow and leaves | **covered the roof with leaves and the sparrow** | 지붕을 덮는 것이에요 |
+| `friendship.cs7.s0.display` | 🐱 고양이랑 나무를 타자! | Climb the tree with the cat! | **Let's climb the tree with the cat!** | 명령문 형태여야 해요 |
+| `friendship.cs7.s0.value` | 고양이랑 나무 타기 | Climbed the tree with the cat | **climbed the tree with the cat** | 동사 시제가 과거형이어야 해요 |
+| `friendship.cs7.s1.value` | 참새랑 하늘에서 찾기 | Searched from the sky with the sparrow | **searched from the sky with the sparrow** | 동사 시제가 과거형이어야 해요 |
+| `friendship.cs7.s2.result` | 아기 고양이가 나뭇가지에 걸린 털실을 발견했어! 털실을 따라가니 친구가 숨어 있었어! | The kitten found yarn caught in the branches! Following the yarn, found a hiding friend! | **The kitten found yarn caught in the branches! Following the yarn, they found a hiding friend!** | 주어 생략 오류 |
+| `friendship.cs7.s3.value` | 참새랑 노래로 부르기 | Called with a song with the sparrow | **Sang with the sparrow** | 동사 시제 오류 |
+| `friendship.cs8.s2.display` | 👏 참새랑 박수를 쳐 주자! | 👏 Clap with the sparrow! | **👏 Let's clap with the sparrow!** | 명령문이 아니라 제안문입니다 |
+| `friendship.cs8.s2.result` | 참새가 짹짹 박수를 치자 친구가 씩 웃으며 다시 공을 바라봤어. 마음이 조금 더 가벼워진 것 같아! | The sparrow chirped and clapped, and the friend smiled and looked at the ball again. They felt a bit lighter! | **The sparrow chirped and clapped, and the friend smiled and looked at the ball again. It felt like their heart was a bit lighter!** | 마음이 가벼워진 느낌을 표현해야 합니다 |
+| `friendship.cs8.s3.display` | 🪶 오리 날개로 토닥여 주자! | 🪶 Pat with the duck's wings! | **🪶 Let's pat with the duck's wings!** | 명령문이 아니라 제안문입니다 |
+| `friendship.cs8.s3.result` | 아기 오리가 포근한 날개로 친구를 토닥여 주자 친구가 용기를 내며 미소를 지었어. | The baby duck patted the friend with cozy wings, and the friend smiled with courage. | **The baby duck patted the friend with cozy wings, and the friend smiled bravely.** | 용기를 내며 미소를 지었다는 표현이 필요합니다 |
+| `friendship.cs9.s0.display` | 🐦 참새랑 물어다 주자! | 🐦 Bring it with the sparrow! | **🐦 Let's bring it with the sparrow!** | 명령문이 아니라 제안문입니다 |
+| `friendship.cs9.s1.display` | 🦆 오리랑 주변을 찾아보자! | 🦆 Look around with the duck! | **🦆 Let's look around with the duck!** | 명령문이 아니라 제안문입니다 |
+| `friendship.challengeSets.10.crisisIntro` | 그런데 새가 화들짝 놀라 언덕 아래로 데굴데굴 굴러 도망갔어! 얼른 뒤쫓지 않으면 놓쳐 버려! | But the bird got startled and rolled down the hill! If we don't chase quickly, we'll lose it! | **But the bird got startled and rolled down the hill! If we don't chase it quickly, we'll lose it!** | 놓쳐 버려!의 의미 전달 |
+| `friendship.cs10.s2.display` | 🪶 오리랑 넓은 날개로 안아 주자! | Let's hug with the duck's wide wings! | **Let's hug the duck with wide wings!** | 오리랑 안아 주자 |
+| `friendship.cs11.s0.value` | 아기 오리랑 날아간 그림 찾기 | found the blown-away picture with the duckling | **find the blown-away picture with the duckling** | 찾기 |
+| `friendship.cs11.s2.value` | 아기 오리랑 풀숲 뒤지기 | searched the bushes with the duckling | **searched the bushes with the duck** | 아기 오리랑 is 'with the duck'. |
+| `friendship.cs11.s2.result` | 아기 오리가 부리로 풀숲을 헤치니 그림이 풀숲 사이에 콕 걸려 있었어! | The duckling pushed through the bushes with its beak and found the picture stuck there! | **The duckling pushed through the bushes with its beak, and the picture was stuck there!** | 그림이 풀숲 사이에 콕 걸려 있었어 is 'the picture was stuck there'. |
+| `friendship.cs11.s3.result` | 강아지가 풀숲을 헤치니 그림이 풀숲 사이에 콕 걸려 있었어! | The puppy pushed through the bushes and found the picture stuck there! | **The puppy pushed through the bushes, and the picture was stuck there!** | 그림이 풀숲 사이에 콕 걸려 있었어 is 'the picture was stuck there'. |
+| `friendship.advance.0.qFrag` | 살금살금 걸어가 볼까 | tiptoe over | **tiptoe** | 걸어가 볼까 is 'tiptoe'. |
+| `friendship.advance.1.qFrag` | 폴짝폴짝 뛰어가 볼까 | hop over | **hop** | 뛰어가 볼까 is 'hop'. |
+| `friendship.celebrate.0.qFrag` | 다 같이 하이파이브를 할까 | Should we all do a high five? | **Should we all high five?** | 불필요한 'do'를 제거해야 합니다. |
+| `friendship.celebrate.0.display` | 🖐️ 다 같이 하이파이브를 하자! | Let's all do a high five! | **Let's all high five!** | 불필요한 'do'를 제거해야 합니다. |
+| `friendship.celebrate.0.value` | 다 같이 하이파이브하기 | Did a big high five together | **did a big high five together** | 현재형을 과거형으로 바꿔야 합니다. |
+| `friendship.celebrate.1.label` | 만세 점프 | Raise-the-roof jump | **High jump** | 만세 점프는 높이 뛰는 동작을 의미합니다. |
+| `friendship.celebrate.1.qFrag` | 폴짝폴짝 만세 점프를 할까 | do a raise-the-roof jump | **do a high jump** | 만세 점프는 높이 뛰는 동작을 의미합니다. |
+| `friendship.celebrate.1.display` | 🙌 만세 점프를 하자! | 🙌 Let's do a raise-the-roof jump! | **🙌 Let's do a high jump!** | 만세 점프는 높이 뛰는 동작을 의미합니다. |
+| `friendship.celebrate.1.value` | 폴짝폴짝 만세 점프하기 | Did a raise-the-roof jump | **Did a high jump** | 만세 점프는 높이 뛰는 동작을 의미합니다. |
+| `friendship.rest.0.label` | 잔디에 눕기 | Lie on the grass | **Lying on the grass** | 명사구로 번역해야 합니다 |
+| `friendship.rest.0.result` | 잔디에 벌러덩! 구름이 뭉게뭉게 흘러가… | Plop on the grass! The clouds float by like fluffy pillows... | **Plopped on the grass! The clouds floated by like fluffy pillows...** | 과거 시제로 번역해야 합니다 |
+| `friendship.rest.1.label` | 나무 그늘 | Shady tree | **Shade under the tree** | 명사구로 번역해야 합니다 |
+| `friendship.rest.1.value` | 나무 그늘에 앉아 쉬기 | sat under the tree to rest | **Sat under the shady tree to rest** | 형용사를 포함해야 합니다 |
+| `friendship.rest.1.result` | 나무 그늘에 앉으니까 바람이 솔솔, 시원해… | The breeze is cool under the tree… | **The breeze was cool under the tree...** | 과거 시제로 번역해야 합니다 |
+| `friendship.rest.2.label` | 곁에 앉기 | sit close | **Sitting close** | 명사구로 번역해야 합니다 |
+| `friendship.rest.2.result` | 곁에 꼭 붙어 앉으니까 마음이 몽글몽글 따뜻해… | Sitting close makes my heart warm… | **Sitting close makes my heart feel warm and fuzzy.** | 몽글몽글 따뜻해를 번역하지 않음 |
+| `friendship.rest.3.label` | 손잡고 걷기 | walk holding hands | **walking holding hands** | 명사구로 번역해야 함 |
+| `friendship.rest.3.result` | 손잡고 천천히 걸으니까 웃음이 잔잔하게 번져… | Walking slowly makes us smile… | **Walking slowly makes smiles spread gently.** | 웃음이 잔잔하게 번져를 번역하지 않음 |
+| `friendship.farewellSignal` | 어느새 하늘이 노을빛으로 물들었어. 친구들도 하나둘 손을 흔들며 집에 가… 우리도 갈 시간인가 봐. | The sky turned sunset colors. Friends wave goodbye one by one… Is it time for us to go too? | **The sky turned sunset colors. Friends waved goodbye one by one… Is it time for us to go too?** | 시제가 과거형이어야 함 |
+| `friendship.farewellSignalChat` | 어느새 하늘이 노을빛으로 물들었네. 다음엔 어떤 모험이 기다리고 있을까, 기대돼! | The sky turned sunset colors. What adventure is next, I wonder! | **The sky turned sunset colors. I wonder what adventure is next!** | 문장 순서가 바뀌었음 |
+| `friendship.farewellByGoal.3` | 오늘 정말 고마워. 네 덕분에 간식이 두 배로 맛있었어. | Thank you so much today. Thanks to you, the snacks were twice as tasty. | **Thank you so much for today. Thanks to you, the snacks were twice as tasty.** | 전치사 'for'가 필요함. |
+| `friendship.ep1.rest0.b.value` | 깃발 모래 위에 비스듬히 꽂기 | stuck the flag in the sand | **stuck the flag slantwise in the sand** | 비스듬히 꽂는 동작이 빠짐. |

@@ -9,12 +9,12 @@
  *   ② 사건이 같은가   audit_chat_en         — 「졸고 있어」가 `tired`가 되던 자리
  *   ③ 그 자리에 맞나  audit_chat_context    — Q10 작별인데 `say hi`, 「바로 그때!」→`Then suddenly!`
  *   ④ 밀리답게 들리나 audit_chat_voice      — 주어 없는 문장·사라진 소리말
- *   ⑤ 모양            fix_chat_shape        — value=과거형 / qFrag=원형
- *   ⑥ 어휘            simplify_chat_en      — 초등 권장 85%
+ *   ⑤ 어휘            simplify_chat_en      — 초등 권장 85%
+ *   ⑥ 모양            fix_chat_shape        — 시제·주어·대소문자 (어휘가 깨뜨린 것을 마지막에 여민다)
  *   ⑦ 게이트          shape · word-level · 한글 누출
  *
  * ⑤⑥이 뒤인 이유: 뜻과 목소리가 정해진 **다음에** 다듬어야 다듬다 뜻을 잃지 않는다.
- * ⑥이 ⑤를 깨면 다시 ⑤를 돌린다(아래 재시도).
+ * 🔴 그리고 **모양이 마지막**이다 — 어휘를 고치면 주어·시제가 깨지므로, 여미는 쪽이 뒤에 와야 한다.
  *
  * 사용: node scripts/en_chat_pipeline.ts <lang> <theme…>
  *       node scripts/en_chat_pipeline.ts en adventure friendship
@@ -62,8 +62,10 @@ for (const theme of themes) {
 
   console.log("\n  ⑤⑥ 모양 → 어휘 (서로 되돌리므로 붙는 데까지 반복)");
   for (let round = 1; round <= 3; round++) {
-    run("fix_chat_shape.ts", [lang], true);
+    // 🔴 **어휘를 먼저, 모양을 나중에.** 반대로 하면 simplify가 모양을 깨뜨린 채 라운드가 끝난다
+    //    (adventure가 그렇게 25건을 안고 나갔다 — 2026-08-31).
     run("simplify_chat_en.ts", [lang, "--rounds=3"], true);
+    run("fix_chat_shape.ts", [lang], true);
     run("gen_chat_i18n.ts", [], true);
     const shape = run("check_chat_shape.ts", [lang], true);
     const words = run("check_en_word_level.ts", ["--scope", "chat", "--lang", lang], true);
