@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { walkChatStrings } from "./chatI18nKeys.ts";
+import { walkChatStrings, questionSlotCardIds } from "./chatI18nKeys.ts";
 import { chatI18nSize } from "./companionChatI18n.ts";
 
 const DIR = "docs/content/chat-i18n";
@@ -56,33 +56,79 @@ test("키 목록이 팔레트에서 자동으로 나온다 — 손으로 적은 
 });
 
 /**
- * [reviewer 2026-08-31] 영어 `qFragFallback`은 `qFrag`가 없으면 과거형 `value`를
- * `Should we ___?`에 꽂아 **비문**을 만든다("Should we tiptoed past the sofa?").
- * 런타임 폴백으로는 못 고치니(영어엔 어미 변환이 없다) **저작 단계에서 막는다.**
+ * [reviewer 2026-08-31 · 재검수 반영] 영어 `qFragFallback`은 `qFrag`가 없으면
+ * 과거형 `value`를 `Should we ___?`에 꽂아 **비문**을 만든다("Should we tiptoed…?").
+ * 영어엔 어미 변환이 없어 런타임으로 못 고치니 **저작 단계에서 막는다.**
  *
- * 지금은 표가 비어 있어 조용하지만, P3가 카드를 옮기기 시작하면 이 게이트가 바로 문다.
+ * ## 초판 게이트가 틀렸던 이유
+ * 처음엔 범위를 «한국어에 qFrag가 있는 카드»(163장)로 잡았다. 지금 팔레트에서는
+ * 그게 도달 집합과 겹쳐서 **우연히** 맞았지만, 근거가 «한국어가 어떻게 저작됐나»여서
+ * 팔레트가 바뀌면 조용히 어긋난다. 그래서 렌더러가 실제로 먹이는 것과 **같은 출처**에서
+ * 세도록 고쳤다(`questionSlotCardIds()`).
+ *
+ * ⚠️ 반증 기록: reviewer는 «value-only 카드 660장이 사각지대»라 했으나, 그 660장은
+ *    `qf()`에 **닿지 않는다**(호출부 2곳 = goals·advance 풀뿐, 실측 67장). 범위 수정은
+ *    오늘의 버그를 고친 게 아니라 **근거를 우연에서 구성으로** 바꾼 것이다.
  */
-test("영어 저작 게이트 — 한국어에 qFrag가 있는 카드는 영어에도 qFrag가 있어야 한다", () => {
+const qFragOf = (valueKey: string) => `${valueKey.slice(0, -".value".length)}.qFrag`;
+const translated = (data: Record<string, unknown>, k: string): boolean => {
+  const v = data[k];
+  if (typeof v === "string") return v.trim().length > 0;
+  if (v && typeof v === "object") {
+    const en = (v as Record<string, unknown>).en;
+    return typeof en === "string" && en.trim().length > 0;
+  }
+  return false;
+};
+
+/** 게이트 본체 — 테스트가 합성 fixture로 레드-그린을 증명할 수 있도록 순수 함수로 뽑았다. */
+function missingQFrag(data: Record<string, unknown>): string[] {
+  const slot = questionSlotCardIds();
+  const out: string[] = [];
+  for (const key of Object.keys(data)) {
+    if (!key.endsWith(".value") || !translated(data, key)) continue;
+    const id = key.slice(0, -".value".length);
+    if (!slot.has(id)) continue;                       // 질문 슬롯에 안 꽂히는 카드는 qFrag가 필요 없다
+    if (!translated(data, qFragOf(key))) out.push(qFragOf(key));
+  }
+  return out;
+}
+
+test("게이트가 실제로 문다 — 합성 fixture 레드-그린 (그린인 채로 두면 도는지조차 모른다)", () => {
+  const slotId = [...questionSlotCardIds()][0];
+  assert.ok(slotId, "질문 슬롯 카드가 하나도 없다 — 도달성 계산이 깨졌다");
+
+  // 🔴 RED: 질문 슬롯 카드의 value만 옮기고 qFrag를 안 옮기면 → 잡혀야 한다
+  const bad = { [`${slotId}.value`]: { en: "tiptoed past the sofa" } };
+  assert.deepEqual(missingQFrag(bad), [`${slotId}.qFrag`], "게이트가 비문 케이스를 놓쳤다");
+
+  // 🟢 GREEN: qFrag를 함께 옮기면 통과
+  const good = {
+    [`${slotId}.value`]: { en: "tiptoed past the sofa" },
+    [`${slotId}.qFrag`]: { en: "tiptoe past the sofa" },
+  };
+  assert.deepEqual(missingQFrag(good), []);
+
+  // 질문 슬롯이 **아닌** 카드는 qFrag 없이도 통과 — 과잉 저작을 강요하지 않는다
+  const notSlot = { "family.cs4.s0.value": { en: "held their breath" } };
+  assert.deepEqual(missingQFrag(notSlot), []);
+});
+
+test("영어 저작 게이트 — 질문 슬롯 카드는 value를 옮기면 qFrag도 옮겨야 한다", () => {
   const f = `${DIR}/en.json`;
   if (!existsSync(f)) return;
   const data = JSON.parse(readFileSync(f, "utf8")) as Record<string, unknown>;
-  const has = (k: string) => {
-    const v = data[k];
-    if (typeof v === "string") return v.trim().length > 0;
-    if (v && typeof v === "object") {
-      const en = (v as Record<string, unknown>).en;
-      return typeof en === "string" && en.trim().length > 0;
-    }
-    return false;
-  };
-  const koQFrag = new Set(walkChatStrings().filter((e) => e.key.endsWith(".qFrag")).map((e) => e.key));
-  const missing: string[] = [];
-  for (const key of Object.keys(data)) {
-    if (!key.endsWith(".value") || !has(key)) continue;
-    const q = `${key.slice(0, -".value".length)}.qFrag`;
-    if (koQFrag.has(q) && !has(q)) missing.push(q);
-  }
+  const missing = missingQFrag(data);
   assert.equal(missing.length, 0,
-    `value는 옮겼는데 qFrag를 안 옮긴 카드 ${missing.length}개 — «Should we tiptoed…?» 비문이 된다\n  `
+    `질문 슬롯 카드인데 qFrag를 안 옮겼다 ${missing.length}개 — «Should we tiptoed…?» 비문이 된다\n  `
     + missing.slice(0, 15).join("\n  "));
+});
+
+/** 위 게이트가 기대는 전제 — 깨지면 영어 저작 부담이 조용히 늘어난다. */
+test("전제 확인 — qf()가 닿는 카드는 전부 한국어 qFrag를 갖는다", () => {
+  const koQFrag = new Set(walkChatStrings().filter((e) => e.key.endsWith(".qFrag")).map((e) => e.key));
+  const bare = [...questionSlotCardIds()].filter((id) => !koQFrag.has(`${id}.qFrag`));
+  assert.equal(bare.length, 0,
+    `한국어도 qFrag 없이 어미변환에 기대는 질문 슬롯 카드 ${bare.length}개 — 영어는 그 장치가 없다\n  `
+    + bare.slice(0, 10).join("\n  "));
 });

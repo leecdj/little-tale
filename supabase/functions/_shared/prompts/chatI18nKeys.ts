@@ -17,7 +17,7 @@
  * 책 조각·이미지 지시·조립 소품은 챗이 읽지 않는다. 뽑으면 번역 비용만 늘고
  * 어휘 게이트가 엉뚱한 낱말로 오염된다.
  */
-import { PALETTES_V2 } from "./companionPalette.ts";
+import { PALETTES_V2, goalPairForSeed, poolFor } from "./companionPalette.ts";
 
 /** 챗이 읽지 않는 필드 — 책·이미지·조립 전용. */
 const NOT_CHAT = new Set([
@@ -117,4 +117,31 @@ export function walkChatStrings(): ChatI18nEntry[] {
     });
   }
   return out;
+}
+
+/**
+ * **질문 슬롯에 꽂히는 카드들** — `Should we ___, or ___?` 자리에 들어가는 카드.
+ *
+ * ## 왜 따로 세나
+ * 영어에는 한국어의 `-기 → -ㄹ까` 같은 어미 변환이 없다. 그래서 이 자리에 들어가는 카드는
+ * **동사원형구(`qFrag`)가 반드시 있어야** 한다 — 없으면 과거형 `value`가 그대로 꽂혀
+ * «Should we tiptoed past the sofa?»가 된다(reviewer 지적 2026-08-31).
+ *
+ * ## 범위를 «한국어에 qFrag가 있는 카드»로 잡으면 안 된다
+ * 초판 게이트가 그렇게 잡았는데, 그건 **우연히** 맞았다 — 지금 팔레트에서 두 집합이
+ * 겹칠 뿐이고, 팔레트가 바뀌면 조용히 어긋난다. 그래서 렌더러가 실제로 먹이는 것과
+ * **같은 출처**에서 센다.
+ *
+ * ⚠️ `companionTemplates.ts`에서 `qf(...)` 호출부를 늘리면 **여기도 함께 고친다.**
+ *    지금은 두 곳: Q3 목표 폴백(goals) · Q6 목적지 질문(advance 풀).
+ */
+export function questionSlotCardIds(): Set<string> {
+  const ids = new Set<string>();
+  for (const theme of Object.keys(PALETTES_V2)) {
+    for (let seed = 0; seed < 4; seed++) {
+      for (const o of goalPairForSeed(theme, seed)) ids.add(o.id);   // Q3 목표 폴백
+    }
+    for (const o of poolFor(theme, "advance")) ids.add(o.id);        // Q6 목적지 질문
+  }
+  return ids;
 }

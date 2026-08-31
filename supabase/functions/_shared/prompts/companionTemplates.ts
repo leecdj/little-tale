@@ -138,7 +138,9 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   // [영어 챗 P1] 이 턴을 조립할 언어. 서버가 이미 강등 판정을 마친 값이 온다(`resolveChatLanguage`).
   const F = framesFor(input.language);
   /** 질문 조각 — 저작 qFrag가 있으면 그대로, 없으면 **그 언어의** 폴백.
-   *  한국어는 `-기 → -ㄹ까` 어미 변환, 영어는 value 그대로(동사원형구 계약). */
+   *  한국어는 `-기 → -ㄹ까` 어미 변환, 영어는 어미 변환이 없어 `qFrag`가 필수다.
+   *  🔴 **이 함수에 새 카드 출처를 먹이면 `chatI18nKeys.ts`의 `questionSlotCardIds()`도
+   *     함께 고친다** — 영어 저작 게이트가 그 목록으로 «qFrag 필수»를 강제한다. */
   /**
    * [영어 챗 P2] 팔레트 조각을 그 언어 문구로 바꾼다. 한국어면 **원래 객체 그대로**라
    * 한국어 경로는 이 줄이 없는 것과 완전히 같다(720턴 지문이 증인).

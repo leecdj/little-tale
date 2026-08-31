@@ -17,6 +17,7 @@
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from "node:fs";
 import { walkChatStrings } from "../supabase/functions/_shared/prompts/chatI18nKeys.ts";
+import { classifyEntry, type AuthoredEntry } from "./chatI18nFilter.ts";
 
 const DIR = "docs/content/chat-i18n";
 const OUT = "supabase/functions/_shared/prompts/companionChatI18n.ts";
@@ -24,8 +25,6 @@ const q = (s: string) => JSON.stringify(s);
 
 /** 지금 팔레트의 «키 → 한국어 원문». 저작이 그때 본 원문과 대조한다. */
 const LIVE = new Map(walkChatStrings().map((e) => [e.key, e.ko]));
-
-type Authored = { ko?: string; en?: string; [k: string]: unknown };
 
 if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true });
 const langs = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -51,19 +50,14 @@ const TABLE: Record<string, Record<string, string>> = {
 `;
 for (const f of use) {
   const lang = f.replace(".json", "");
-  const data = JSON.parse(readFileSync(`${DIR}/${f}`, "utf8")) as Record<string, Authored | string>;
+  const data = JSON.parse(readFileSync(`${DIR}/${f}`, "utf8")) as Record<string, AuthoredEntry>;
   out += `  ${q(lang)}: {\n`;
   for (const [key, raw] of Object.entries(data)) {
-    const entry: Authored = typeof raw === "string" ? { en: raw } : raw;
-    const text = typeof entry[lang] === "string" ? (entry[lang] as string) : entry.en;
-    if (typeof text !== "string" || !text.trim()) continue;      // 빈 칸 = 아직 안 옮김 → 폴백
-    const live = LIVE.get(key);
-    if (live === undefined) { orphan.push(key); continue; }      // 팔레트에서 사라진 키
-    if (entry.ko !== undefined && entry.ko !== live) {           // 원문이 바뀌었다 → 버린다
-      stale.push(key);
-      continue;
-    }
-    out += `    ${q(key)}: ${q(text.trim())},\n`;
+    const v = classifyEntry(key, raw as AuthoredEntry, lang, LIVE);
+    if (v.kind === "empty") continue;                 // 아직 안 옮김 → 한국어 폴백(정상)
+    if (v.kind === "orphan") { orphan.push(key); continue; }
+    if (v.kind === "stale") { stale.push(key); continue; }
+    out += `    ${q(key)}: ${q(v.text)},\n`;
     total++;
   }
   out += `  },\n`;
