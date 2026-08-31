@@ -46,11 +46,12 @@ const STYLE =
 
 // 재생성 대상 (누적): id → 새 장면 영어 설명. 참조 = 현재 같은 id webp.
 const TARGETS: Record<string, string> = {
-  // [조력자 몸 조건 2026-08-30] 「목말」은 태워 줄 몸을 요구한다 — 이 시드 조력자는 강아지 또는
-  // 할머니이고 전진 카드는 조력자 게이팅이 없다. 카드 둘 다 «아이 혼자 하는 동작»으로 바꿨다.
-  // 어른이 그림에서 빠져야 한다 — 산문만 고치고 그림을 두면 아이는 그림을 본다.
-  "family.ep2.mid1.b":
-    "the same red-haired child in a yellow sweater from the reference image, now ALONE with NO adult and NO grown-up anywhere, jumping UP with BOTH FEET clearly off the ground in a big springy leap beside the tall grey gatepost, one arm stretched high reaching toward the round white doorbell button, hair and sweater lifting with the jump, small bounce motion lines under the feet, joyful determined expression; keep the exact same scene as the reference — the wooden garden gate on the left, the grey doorbell post, the flowerpots with pink and yellow and blue flowers on the right, the woven basket of snacks on the grass, the green hills and soft pastel sky; ABSOLUTELY NO adult, NO shoulders, NO piggyback, NO one carrying the child, NO ladder, NO step stool — the child is jumping unaided. CRITICAL: do NOT draw any white outline, halo, glow, cut-out border or sticker edge around the child or any object — the child must sit directly on the background exactly like the reference image, with only the normal thin brown ink line art",
+  // [조력자 몸 조건 2026-08-31] 전진 카드는 조력자 게이팅이 없는데 이 카드가 «손»을 불렀다.
+  // adventure 조력자에 파랑새·강아지가 들어간다 → 「바짝 붙어서」로 바꿨고 그림도 따라온다.
+  // (짝 카드 ep0.mid0.b는 원래 손을 안 잡고 나란히 걷는 그림이라 그대로 둔다)
+  "adventure.ep3.mid0.a":
+    "the same red-haired child in a yellow raincoat and red boots and the same cream-coloured bunny with a green neckerchief, in the same grey cave with the bright opening behind them and the same rock shapes and lighting. IMPORTANT CHANGE FROM THE REFERENCE: they are NOT touching at all. The child holds the pink crystals with BOTH hands together in front of their own chest, both of the child's arms bent inward and clearly away from the bunny. The bunny stands on all four paws on the ground, both front paws flat on the cave floor, NOT raised, NOT extended sideways. There is a small visible gap of empty cave floor between the child and the bunny. Both face forward with calm brave smiles, standing shoulder to shoulder. ABSOLUTELY NO holding hands, NO clasped hands, NO paw touching the child, NO arm reaching sideways, NO contact of any kind between them. Do NOT draw any white outline, halo, cut-out border or sticker edge",
+
   // [카드 동사↔조작 정합 2026-07-24] growth.3 "피해/천천히"→"점프", nature.3 "풍덩/날리기"→"쓸어모으기/풍덩", family.3 B "쓸어내기"→"톡"
   "growth.ep3.obstacle.a":
     "the same red-haired child in a yellow raincoat and red boots running on foot and leaping HIGH and BIG over a patch of round grey pebbles on a bright green grassy hill, BOTH FEET off the ground mid big powerful jump, arms up with energy, a small red flag on the hill in the background; bold energetic mood. ABSOLUTELY NO bicycle, no bike, the child is on foot jumping",

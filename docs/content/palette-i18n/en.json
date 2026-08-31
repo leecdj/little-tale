@@ -339,7 +339,7 @@
   "bookFrag": "walked softly, muffling footsteps"
  },
  "adventure.ep0.mid0.b": {
-  "bookFrag": "held hands tightly and walked side by side"
+  "bookFrag": "stayed close together and walked side by side"
  },
  "adventure.ep0.mid1.a": {
   "bookFrag": "ran swiftly along the walking path"
@@ -351,7 +351,7 @@
   "bookFrag": "reached out a hand and approached gently"
  },
  "adventure.explore.1.b": {
-  "bookFrag": "shouted 'Here, here!' loudly and approached"
+  "bookFrag": "called out 'Who's there?' and stepped closer carefully"
  },
  "adventure.ep1.obstacle.a": {
   "bookFrag": "splashed through the water with a paddle"
@@ -408,7 +408,7 @@
   "bookFrag": "sang a lalala song"
  },
  "adventure.ep3.mid0.a": {
-  "bookFrag": "held hands tightly and took one step at a time"
+  "bookFrag": "stayed close together and took one step at a time"
  },
  "adventure.ep3.mid0.b": {
   "bookFrag": "walked bravely with chest out"
@@ -657,7 +657,7 @@
   "bookFrag": "put on a puppet show with hands"
  },
  "friendship.explore.1.a": {
-  "bookFrag": "read the graffiti on the wooden plank up close"
+  "bookFrag": "read the written names up close"
  },
  "friendship.explore.1.b": {
   "bookFrag": "looked around the hideout carefully"
@@ -705,7 +705,7 @@
   "bookFrag": "searched here and there for more snacks"
  },
  "friendship.explore.3.a": {
-  "bookFrag": "tiptoed towards where the friends were gathered"
+  "bookFrag": "tiptoed towards where something was moving"
  },
  "friendship.explore.3.b": {
   "bookFrag": "went towards the empty picnic mat left alone"

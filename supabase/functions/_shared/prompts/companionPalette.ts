@@ -424,8 +424,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { question: "저 쪽으로 어떻게 다가가지?", options: [
             { id: "adventure.ep0.mid0.a", display: "🐾 발소리를 죽여 가자!", value: "발소리 죽여 가기",
               bookFrag: "발소리를 죽이고 사뿐사뿐 걸었어요", result: "사뿐사뿐… 발소리도 새소리처럼 가벼워! 드디어 보물 앞에 도착했어!" },
-            { id: "adventure.ep0.mid0.b", display: "🤝 손을 꼭 잡고 가자!", value: "손 꼭 잡고 가기",
-              bookFrag: "서로 손을 꼭 잡고 나란히 걸었어요", result: "손을 꼭 잡고 마음도 든든해! 드디어 보물 앞에 도착했어!" } ] },
+            { id: "adventure.ep0.mid0.b", display: "👣 바짝 붙어서 가자!", value: "바짝 붙어서 가기",
+              bookFrag: "서로 바짝 붙어 나란히 걸었어요", result: "바짝 붙으니까 마음도 든든해! 드디어 보물 앞에 도착했어!" } ] },
           { question: "비 오기 전에 어떻게 가지?", options: [
             { id: "adventure.ep0.mid1.a", display: "🏃 후다닥 달려가자!", value: "후다닥 달려가기",
               bookFrag: "후다닥 산책길을 씽씽 달렸어요", result: "후다닥! 숲속 길을 씽씽 달렸어!" },
@@ -493,7 +493,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "손을 쭉 뻗어 살며시 다가가 보았어요",
             result: "손을 쭉 뻗어 아기 토끼의 나뭇잎 배를 물가로 살며시 데려왔어." },
           { id: "adventure.explore.1.b", display: "📣 이쪽이야~ 외치자!", value: "이쪽이야 하고 외치기",
-            bookFrag: "\"여기야, 여기!\" 하고 크게 외치며 다가갔어요",
+            bookFrag: "\"거기 누구야?\" 하고 조심조심 다가갔어요",
             result: "이쪽이야~! 하고 외치자 나뭇잎 배가 물가로 천천히 다가왔어." } ],
         situation: "\"우리 집은 무지개 폭포 옆인데 길을 잃었어. 거기 무지개 구슬도 숨어 있어!\" 토끼가 훌쩍이며 말했어.",
         situationChat: "\"우리 집은 무지개 폭포 옆인데 길을 잃었어…\" 토끼가 훌쩍였어.",
@@ -717,8 +717,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             ["사랑해! 메아리에 토끼도 처음으로 씨익 웃었어!", "랄랄라~ 노래하니 토끼도 따라 흥얼거렸어!"] ] },
         mids: [
           { question: "조금 어둑한걸? 어떻게 지나갈까?", options: [
-            { id: "adventure.ep3.mid0.a", display: "🤝 손 꼭 잡고 가자!", value: "손 꼭 잡고 가기",
-              bookFrag: "서로 손을 꼭 잡고 한 걸음씩 걸었어요", result: "손을 꼭 잡으니까 든든해!" },
+            { id: "adventure.ep3.mid0.a", display: "👣 바짝 붙어서 가자!", value: "바짝 붙어서 가기",
+              bookFrag: "서로 바짝 붙어 한 걸음씩 걸었어요", result: "바짝 붙으니까 든든해!" },
             { id: "adventure.ep3.mid0.b", display: "💪 씩씩하게 가자!", value: "씩씩하게 가기",
               bookFrag: "가슴을 쭉 펴고 씩씩하게 걸었어요", result: "가슴을 쭉 펴고 씩씩하게 걸으니 겁이 하나도 안 나!" } ] },
           { question: "어떻게 가볼까?", options: [
@@ -2561,7 +2561,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "무엇을 먼저 살펴볼까?",
         approaches: [
           { id: "friendship.explore.1.a", display: "📝 낙서를 자세히 보자!", value: "낙서를 자세히 읽기",
-            bookFrag: "나무판자의 낙서를 코앞에서 자세히 읽어 보았어요",
+            bookFrag: "적힌 이름을 코앞에서 자세히 읽어 보았어요",
             result: "나무에 \"먼저 가서 기다릴게\"라고 적혀 있어! 옆에는 조개껍데기가 여기저기 널려 있어." },
           { id: "friendship.explore.1.b", display: "👀 주변을 둘러보자!", value: "주변을 둘러보기",
             bookFrag: "아지트 주변을 요리조리 둘러보았어요",
@@ -2759,7 +2759,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "무엇을 해볼까?",
         approaches: [
           { id: "friendship.explore.3.a", display: "👀 친구들한테 가 보자!", value: "친구들 쪽을 살펴보기",
-            bookFrag: "친구들이 모여 있는 쪽으로 살금살금 다가가 보았어요",
+            bookFrag: "움직이는 쪽으로 살금살금 다가가 보았어요",
             result: "친구들 쪽으로 가니 다친 새가 빈 돗자리에 앉아 있어!" },
           { id: "friendship.explore.3.b", display: "🧺 빈 돗자리를 살펴보자!", value: "빈 돗자리를 살펴보기",
             bookFrag: "덩그러니 놓인 빈 돗자리 쪽으로 가 보았어요",
