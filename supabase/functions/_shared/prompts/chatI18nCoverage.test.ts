@@ -132,3 +132,20 @@ test("전제 확인 — qf()가 닿는 카드는 전부 한국어 qFrag를 갖�
     `한국어도 qFrag 없이 어미변환에 기대는 질문 슬롯 카드 ${bare.length}개 — 영어는 그 장치가 없다\n  `
     + bare.slice(0, 10).join("\n  "));
 });
+
+/**
+ * [reviewer 선택 제안 2026-08-31] `questionSlotCardIds()`가 «렌더러와 같은 출처»인 것은
+ * **주석으로만** 고정돼 있었다. 나중에 `qf()` 호출부가 하나 더 생기고 그 카드 풀이 우연히
+ * 한국어 qFrag를 이미 갖고 있으면, 목록 갱신을 깜빡해도 오늘은 조용히 통과한다.
+ *
+ * 그래서 호출부 수를 잠근다. 늘리는 것 자체를 막는 게 아니라 **같이 고치라고 알리는** 장치다.
+ */
+test("qf() 호출부는 두 곳뿐 — 늘리면 questionSlotCardIds()도 함께 고쳐야 한다", () => {
+  const src = readFileSync("supabase/functions/_shared/prompts/companionTemplates.ts", "utf8");
+  // 정의부(`const qf = `)는 빼고 **호출**만 센다.
+  const calls = src.split("\n").filter((l) => /\bqf\(/.test(l) && !/const qf\s*=/.test(l));
+  assert.equal(calls.length, 2,
+    `qf() 호출부가 ${calls.length}곳이다(기대 2곳). 새 카드 출처를 먹인다면\n` +
+    "chatI18nKeys.ts의 questionSlotCardIds()에 그 풀을 추가하고 이 숫자를 갱신할 것.\n  " +
+    calls.map((l) => l.trim()).join("\n  "));
+});
