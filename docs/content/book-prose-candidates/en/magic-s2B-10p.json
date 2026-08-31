@@ -4,7 +4,7 @@
  "branch": 1,
  "label": "magic s2B",
  "pages": [
-  "In the sparkling pond, the morning water shimmered.\n{주인공} tiptoed to the water’s edge.\n“The water is a mirror!”\n{주인공} %PLAY_ACT%.\n“The water is singing!”",
+  "The morning water shimmered on the sparkling pond.\n{주인공} tiptoed to the water’s edge.\n“The water is a mirror!”\n{주인공} %PLAY_ACT%.\n“The water is singing!”",
   "Just then, a loud thump came from the big mossy door.\nThe thumping was coming from inside the door.\n{주인공} %APPROACH_ACT%.\n{주인공} softly touched the cold doorknob.\n“Oh? I hear something inside!”",
   "Someone inside the door shouted.\n“The lock is stuck. I’m the gatekeeper!”\n{주인공} put both hands together and shouted.\n“Knock, knock, knock! Door, door, open up!”\nBut the door didn’t budge at all.",
   "{주인공} sat down in front of the door.\n“I’ll make sure to open it!”\nThen %HELPER% came over.\n“If we look closely, we’ll find a way to open it.”\n“Let’s check it out together!”",

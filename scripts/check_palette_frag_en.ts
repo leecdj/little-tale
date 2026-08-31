@@ -25,10 +25,13 @@ export type FragViolation = { id: string; frag: string; why: string };
 export function checkFragments(rows: Record<string, { bookFrag?: string }>): FragViolation[] {
   const out: FragViolation[] = [];
   for (const [id, v] of Object.entries(rows)) {
-    if (!VERB_PHRASE_ID.test(id)) continue;
     const s = (v?.bookFrag ?? "").trim();
     if (!s) continue;
     const why: string[] = [];
+    /* 「이름 두 번」은 **모든 조각**에 적용된다 — 통짜 문단(cs*)도 아이가 읽는 문장이다.
+       실측: 술어 슬롯 2건만 보고 있었는데 cs*에 4건이 더 있었다(2026-09-01). */
+    if (/\{주인공\}['’]s/.test(s)) why.push("주인공 소유격");
+    if (!VERB_PHRASE_ID.test(id)) { if (why.length) out.push({ id, frag: s, why: why.join("·") }); continue; }
     // ② 템플릿이 마침표를 붙인다 — 조각이 문장부호로 끝나면 「!”.」·「?'.」가 된다.
     if (/[.!?…”"'’]$/.test(s)) why.push("끝 문장부호");
     // ① {주인공}이 이미 주어다. 조각이 주어를 또 들고 오면 「Byeoli … they shouted」가 된다.
@@ -47,9 +50,9 @@ if (import.meta.main) {
   const path = "docs/content/palette-i18n/en.json";
   const rows = JSON.parse(readFileSync(path, "utf8")) as Record<string, { bookFrag?: string }>;
   const bad = checkFragments(rows);
-  const n = Object.keys(rows).filter((k) => VERB_PHRASE_ID.test(k)).length;
+  const n = Object.keys(rows).length;
   for (const b of bad) console.log(`  🔴 ${b.id}  [${b.why}]\n      ${b.frag}`);
-  console.log(`${path} — 술어 조각 ${n}개 검사 · 위반 ${bad.length}`);
+  console.log(`${path} — 조각 ${n}개 검사(술어 계약은 그중 ${Object.keys(rows).filter((k) => VERB_PHRASE_ID.test(k)).length}개) · 위반 ${bad.length}`);
   if (bad.length) {
     console.log("계약: 조각은 «{주인공} ⟦조각⟧.» 자리에 꽂히는 술어다 — 주어도 마침표도 조각의 몫이 아니다.");
     process.exit(1);

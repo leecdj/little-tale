@@ -37,3 +37,21 @@ test("실물 en.json은 계약을 지킨다", () => {
   const rows = JSON.parse(readFileSync("docs/content/palette-i18n/en.json", "utf8"));
   assert.deepEqual(checkFragments(rows), []);
 });
+
+/**
+ * [이름 두 번 2026-09-01 · 편집장 지적] 「Byeoli rolled up Byeoli's sleeves」.
+ * 주인공은 성별을 몰라 대명사를 못 쓰는데, 그 자리에 이름을 또 넣으면 사람이 둘로 읽힌다.
+ * 🔴 처음엔 술어 슬롯만 검사했다가 **cs*(통짜 문단)에 4건을 놓쳤다** — 그래서 전 조각으로 넓혔다.
+ */
+test("이름+소유격은 술어 슬롯이 아니라 **모든 조각**에서 잡는다", () => {
+  const bad = checkFragments({
+    "growth.play.0": { bookFrag: "rolled up {주인공}'s sleeves and started bravely" },
+    "growth.cs16.s3": { bookFrag: "{주인공} stretched out with the teacher. {주인공}'s body felt refreshed." },
+  });
+  assert.equal(bad.length, 2, "통짜 문단(cs*)도 아이가 읽는 문장이다 — 계약 밖이 아니다");
+  for (const b of bad) assert.match(b.why, /주인공 소유격/);
+});
+
+test("소유격이 없는 통짜 문단은 그대로 통과한다 — 문단에 술어 계약을 씌우면 안 된다", () => {
+  assert.deepEqual(checkFragments({ "family.cs4.s1": { bookFrag: "Dad reached up high and grabbed the balloon!" } }), []);
+});

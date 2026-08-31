@@ -5,7 +5,7 @@
  "label": "growth s1A",
  "pages": [
   "The little stage lights turned on.\n{주인공} walked between the seats.\nEmpty chairs were lined up neatly.\n{주인공} %PLAY_ACT%.\n“Today, I’m going to sing!”",
-  "{주인공} %APPROACH_ACT%.\nThe seats came into view.\n“What if I sing from here?”\n{주인공} took a big breath.\n{주인공}'s heart went thump-thump.",
+  "{주인공} %APPROACH_ACT%.\nThe seats came into view.\n“What if I sing from here?”\n{주인공} took a big breath.\n{주인공}'s heart went thump, thump!",
   "{주인공} opened wide to sing.\nBut no sound came out.\n“Uh-oh, where did my voice go?”\nNot a peep came out.\n{주인공}’s heart went boom-boom.\n“What if I can’t sing?”",
   "{주인공} sat at the edge of the stage.\n{주인공} squeezed both fists tight.\n“I will sing in front of everyone.”\nThen %HELPER% came over.\n“Start small, one step at a time.”\n{주인공} nodded slowly.",
   "The two of them headed to the middle of the stage.\nThen the long curtain slid down.\nThe way was all covered up.\n“Oh no, the curtain blocked the way!”\n{주인공} %OBSTACLE_ACT%.\nThe curtain wiggled, and {주인공} giggled.",

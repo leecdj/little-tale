@@ -6,7 +6,7 @@
  "pages": [
   "The evening light stretched across the living room sofa.\n{주인공} hugged a cushion and jumped onto the sofa.\n{주인공} %PLAY_ACT%.\nStack, stack, stack went the cushions, building a castle.\n“Cushion castle all done! I am the castle guard!”",
   "Just then, there was a rustling sound under the castle gate.\n{주인공} %APPROACH_ACT%.\n{주인공} softly held the teddy bear.\nIt was stuck, with only its feet peeking out.\n“Oh no, you got trapped playing hide and seek!”\n{주인공} looked under the sofa and saw the teddy bear wasn’t moving.\n“Hang on, I’ll get you out!”",
-  "{주인공} grabbed the teddy bear’s feet and pulled.\n“One, two, three! Out you come, bear!”\nHeave-ho!\nBut {주인공}'s hands just slipped off.\nIt was too dark under the sofa to see inside.\n“How do I get you out?”",
+  "{주인공} grabbed the teddy bear’s feet and pulled.\n“One, two, three! Come out, bear!”\nHeave-ho!\nBut {주인공}'s hands just slipped off.\nIt was too dark under the sofa to see inside.\n“How do I get you out?”",
   "{주인공} rolled up both sleeves.\n“I’ll get you out today for sure!”\nJust then, %HELPER% quietly came over.\n“Let’s find a way to get it out together.”\n“Okay, let’s get some tools first!”",
   "The two of them walked to find something to get under the couch.\nBut {주인공}'s socked toes kept sliding on the floor.\n“Crash! If I fall, the teddy bear will be even more scared.”\n{주인공} %OBSTACLE_ACT%.",
   "{주인공} went back to the couch.\nEven reaching out, {주인공} couldn’t touch the teddy bear.\n{주인공} %MID_ACT%.\nThe teddy bear moved, moving a little!\n“Just a little more!”",

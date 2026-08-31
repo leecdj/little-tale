@@ -4,7 +4,7 @@
  "branch": 0,
  "label": "magic s0A",
  "pages": [
-  "In the magic forest, silver mist spread all around.\n{주인공} popped out from between the trees.\n{주인공} gathered stardust in both hands.\nThe sparkly dust stuck to {주인공}'s hands.\n{주인공} %PLAY_ACT%.\n“My hands are magic hands!”",
+  "A silver mist spread all through the magic forest.\n{주인공} popped out from between the trees.\n{주인공} gathered stardust in both hands.\nThe sparkly dust stuck to {주인공}'s hands.\n{주인공} %PLAY_ACT%.\n“My hands are magic hands!”",
   "The bushes flickered softly.\nThe closer {주인공} got, the dimmer the light became.\n“Huh? Is someone breathing?”\n{주인공} %APPROACH_ACT%.\nThe baby star was curled up in the grass.\nIts whole body had turned gray.",
   "“I fell from the sky,”\nThe baby star said in a tiny, sad voice.\n{주인공} held it with both hands and shouted,\n“Twinkle, twinkle, light up!”\nBut the hands stayed quiet.\n“How can I make it shine?”",
   "{주인공} sat next to the baby star.\n“I won’t leave you alone.”\n“I’ll make sure your light shines!”\nJust then, %HELPER% came through the mist.\n%HELPER% whispered,\n“A star needs to be in its place to shine.”\n“Let’s follow the stardust.”",
