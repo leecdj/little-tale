@@ -470,6 +470,31 @@ test("기본은 수집물 없음(회귀) — collect 프리셋만 뜬다", () =>
   assert.equal(s.collected, 0);
 });
 
+test("수집물도 SPAWN_X에서 태어난다 — 장애물과 같은 경계에서 걸어 들어온다", () => {
+  // 🔴 회귀 고정(2026-09-01): SPAWN_X를 105→135로 옮길 때 **여기만 리터럴 105로 남아**
+  //    별이 화면 안에서 불쑥 나타났다(검수 지적). 임계값·리셋값은 상수를 따라갔는데
+  //    실제로 push되는 x만 안 따라간 형태라, 상수를 또 옮기면 같은 자리가 다시 빠진다.
+  let s = createDodgeState({ jumpOnly: true, collect: true });
+  const born: number[] = [];
+  let seen = 0;
+  for (let i = 0; i < 400 && born.length < 2; i++) {
+    s = tick(s, 16.67);
+    for (const c of s.collectibles) {
+      if (c.id > seen) {
+        seen = c.id;
+        born.push(c.x);
+      }
+    }
+  }
+  assert.ok(born.length >= 1, "수집물이 하나도 안 태어났다");
+  for (const x of born) {
+    assert.ok(
+      Math.abs(x - SPAWN_X) < 1.5,
+      `수집물이 x=${x.toFixed(1)}에서 태어났다 — SPAWN_X(${SPAWN_X})를 안 따라간다`,
+    );
+  }
+});
+
 test("collect 프리셋 — 수집물이 정점 높이(COLLECT_Y)에 뜬다", () => {
   let s = createDodgeState({ jumpOnly: true, collect: true });
   for (let i = 0; i < 400; i++) s = tick(s, 16.67);
