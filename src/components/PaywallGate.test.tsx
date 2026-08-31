@@ -185,3 +185,44 @@ test('페이월 CTA는 부모 어휘를 쓴다 (결제 시트 타이틀과 통�
   // "읽어주기"는 아이가 조르는 말로도 읽힌다
   expect(cta.textContent).not.toContain('읽어주기');
 });
+
+// ── [Q3 페이월 Fix round 4] 레거시 CTA는 플래그를 아예 보지 않는다 ─────────────
+// 왜 필요한가: round 3까지는 이 CTA 상수를 ChatPaywall과 공유해 플래그로 분기했다.
+// `chatPaywallFlag.ts`가 못박은 켜는 순서(프런트 문구 먼저 → Edge 게이트 나중)가 만드는
+// 창 동안은 문구 플래그가 ON이어도 이 화면(PaywallGate)은 여전히 "결제 즉시 책 전체 인도"
+// 모델로 살아 있다 — 공유 상수였다면 그 창에서 이 버튼이 "끝까지 만들고 책 받기"를 잘못
+// 보여줬을 것이다. 지금은 `PAYWALL_CTA_ACTION`이 플래그를 참조하지 않으므로, 플래그를
+// 강제로 ON으로 목(mock)해도 이 버튼은 움직이면 안 된다 — 주장이 아니라 이 테스트가 증명한다.
+//
+// 🔴 [Fix round 5 · Finding 2 수정] 이 파일 3번째 줄이 `./PaywallGate`를 **정적** import한다.
+// 그 시점에 `PaywallGate.tsx`→`paywallCopy.ts`→`chatPaywallFlag.ts`까지 전부 한 번
+// 로드·캐시된다. 그 뒤 테스트 안에서 `vi.doMock` + `await import('./PaywallGate')`만
+// 하면, 동적 import가 specifier 캐시를 그대로 재사용해 **이미 캐시된, mock 이전 인스턴스**를
+// 돌려준다 — 목이 등록만 되고 한 번도 적용되지 않은 채 "그대로다"가 참이 되어, 이 테스트는
+// 플래그를 진짜로 켜 본 적 없이 통과했다(독립 검수자가 격리 probe로 재현). `vi.resetModules()`
+// 를 **doMock보다 먼저** 불러 캐시를 비워야, 그다음 doMock + 동적 import가 실제로 새
+// 모듈 그래프를 만들고 그 안에서 mock이 적용된다.
+import { vi, afterAll } from 'vitest';
+
+afterAll(() => {
+  vi.doUnmock('@/lib/chatPaywallFlag');
+  vi.resetModules();
+});
+
+test('[Fix round 4] 문구 플래그를 ON으로 목해도 CTA는 그대로 "전체 동화책 받기"다', async () => {
+  // 순서가 핵심이다 — resetModules로 캐시를 비운 뒤에 doMock을 등록해야, 뒤이은 동적
+  // import가 파일 3번째 줄의 정적 import가 남긴 캐시가 아니라 mock이 적용된 새 인스턴스를 준다.
+  vi.resetModules();
+  vi.doMock('@/lib/chatPaywallFlag', () => ({ isChatPaywallCopyEnabled: () => true }));
+  const { PaywallCtaPanel: PaywallCtaPanelWithFlagOn } = await import('./PaywallGate');
+  render(
+    <PaywallCtaPanelWithFlagOn
+      freePages={FREE_PREVIEW_PAGES}
+      totalPages={STORYBOOK_PAGE_COUNT}
+      freeShots={SHOTS}
+    />,
+  );
+  const cta = screen.getByRole('button');
+  expect(cta.textContent).toContain('전체 동화책 받기');
+  expect(cta.textContent).not.toContain('끝까지 만들고 책 받기');
+});

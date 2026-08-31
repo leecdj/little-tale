@@ -184,10 +184,13 @@ test("환불 신청 경로의 상호참조가 실제 조 번호와 맞는다", (
 test("결제 시점 환불 고지가 결제 모달에 배선돼 있다", () => {
   // 고지가 없으면 환불 제한 자체가 무효(17조 6항) — 컴포넌트가 실제로 소비되는지 확인한다.
   // producer만 있고 consumer 0건 = orphan = 실패.
-  const preview = readFileSync(join(pagesDir, "PreviewStory.tsx"), "utf8");
-  assert.ok(preview.includes("<RefundNotice />"), "결제 모달에 RefundNotice가 렌더되지 않는다");
+  // [2026-08-30 Task 8] 결제 시트가 `PreviewStory` 인라인에서 `components/CheckoutSheet.tsx`로 옮겨졌다(2026-08-30 Task 8 — 챗 페이월이 같은 시트를 써야 해서. 근거는 그 파일 상단 주석).
+  // 🔴 시트가 한 벌이라 이 검사도 한 곳이면 충분하다 — 되레 강해졌다: 챗 페이월에서 시작한
+  //    결제도 **같은 파일**을 지나므로, 여기 고지가 살아 있으면 두 경로 모두 살아 있다.
+  const sheet = readFileSync(join(pagesDir, "..", "components", "CheckoutSheet.tsx"), "utf8");
+  assert.ok(sheet.includes("<RefundNotice />"), "결제 모달에 RefundNotice가 렌더되지 않는다");
   assert.ok(
-    preview.includes("TermsAgreementCheckbox"),
+    sheet.includes("TermsAgreementCheckbox"),
     "결제 모달에 약관 동의 체크박스가 배선되지 않았다",
   );
 });

@@ -1,0 +1,121 @@
+/**
+ * chatPaywallFlow.test.tsx — [Task 8] 챗 페이월 **한 벌 흐름**: 패널 → 부모 게이트 → 결제 시트.
+ *
+ * ## 왜 이 파일이 필요한가 (수동 시나리오를 대신하는 범위)
+ * 브리프의 수동 검증은 `CHAT_PAYWALL_Q3`(Edge env)를 켜고 실기 브라우저로 걷는 것이다.
+ * 그 플래그는 **서버**에 있고 로컬에 Docker가 없어(supabase 로컬 스택 불가) 이 환경에서는
+ * 켤 수 없다. 대신 그 플래그가 만드는 **관측 가능한 결과**(=클라이언트가 403을 받았을 때의
+ * 화면과 그 다음 행동)를 여기서 실제 렌더로 걷는다. 서버 판정 자체는
+ * `chatPaywallGate.test.ts`가, 403 배선은 `chatPaywallCallSiteWiring.test.ts`가 이미 잠근다.
+ *
+ * 여기서 지키는 것:
+ *   ③ 부모 게이트 **오답이면 결제 버튼이 DOM에 없다**(숨김이 아니라 부재)
+ *   ③' 정답이어야 결제 진입이 열린다 — 그리고 그때 시트는 **어른 확인을 다시 묻지 않는다**
+ *      (같은 덧셈을 연달아 두 번 시키지 않는다)
+ *   문구 플래그 ON에서 CTA가 새 모델 문구로 바뀐다(그리고 그것이 유일한 변화다)
+ */
+import { useState } from "react";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { ChatPaywall } from "./ChatPaywall";
+import { CheckoutSheet } from "./CheckoutSheet";
+
+vi.mock("@/lib/funnelClient", () => ({ trackFunnel: vi.fn() }));
+vi.mock("@/lib/legalConsent", () => ({
+  hasAgreedToCurrentTerms: vi.fn(async () => false),
+  recordTermsAgreement: vi.fn(async () => ({ ok: true })),
+}));
+vi.mock("@/hooks/useAuth", () => ({
+  useAuth: () => ({ user: { email: "parent@example.com" }, isAnonymous: false, isLoggedIn: true, loading: false }),
+}));
+
+const PROBLEM = { a: 27, b: 15, answer: 42 };
+
+/** StoryStudio가 마운트하는 것과 **같은 조합**을 세운다(그 화면의 두 줄을 그대로 옮긴 것). */
+const StudioPair = () => {
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  return (
+    <MemoryRouter>
+      <ChatPaywall
+        problem={PROBLEM}
+        onPay={() => setCheckoutOpen(true)}
+        onDismiss={() => {}}
+      />
+      <CheckoutSheet
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        resolveStoryId={() => "db-1"}
+        adultVerifiedInitially
+        onAlreadyPaid={() => {}}
+        onPaid={() => {}}
+      />
+    </MemoryRouter>
+  );
+};
+
+beforeEach(() => { vi.unstubAllEnvs(); });
+afterEach(cleanup);
+
+describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => {
+  it("③ 오답이면 결제 버튼이 **DOM에 없다** — 그리고 오답 문구가 뜬다", () => {
+    const { container } = render(<StudioPair />);
+    fireEvent.change(screen.getByLabelText("답"), { target: { value: "41" } });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    expect(screen.getByText("답이 맞지 않아요.")).toBeTruthy();
+    // 숨김이 아니라 부재 — CSS로 가리는 회귀를 잡으려면 innerHTML을 봐야 한다.
+    expect(container.innerHTML).not.toMatch(/받기/);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("③ 오답을 여러 번 넣어도 결제로 못 간다", () => {
+    const { container } = render(<StudioPair />);
+    for (const wrong of ["1", "40", "43", "420"]) {
+      fireEvent.change(screen.getByLabelText("답"), { target: { value: wrong } });
+      fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    }
+    expect(container.innerHTML).not.toMatch(/받기/);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("③' 정답이면 결제 버튼이 뜨고, 누르면 시트가 **어른 확인 없이** 결제 단계로 열린다", async () => {
+    render(<StudioPair />);
+    fireEvent.change(screen.getByLabelText("답"), { target: { value: String(PROBLEM.answer) } });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+
+    fireEvent.click(screen.getByRole("button", { name: /받기/ }));
+    const dialog = await waitFor(() => {
+      const el = document.querySelector('[role="dialog"]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    // 어른 확인(STEP 1.5)을 또 묻지 않는다 — 방금 패널에서 받았다.
+    expect(dialog.textContent).not.toMatch(/보호자 확인이 필요해요/);
+    // 결제 단계의 필수 고지가 전부 서 있다(심사 요건 — 시트가 한 벌이라는 것의 실증).
+    expect(dialog.textContent).toMatch(/서비스 제공기간/);
+    expect(dialog.textContent).toMatch(/환불이 제한/);
+    expect(dialog.textContent).toMatch(/결제하기/);
+  });
+
+  it("문구 플래그 ON이면 CTA만 새 모델 문구로 바뀐다 (패널 본문은 그대로)", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
+    const [{ ChatPaywall: OnPaywall }, { CHAT_PAYWALL_CTA_ACTION }] = await Promise.all([
+      import("./ChatPaywall"),
+      import("@/lib/paywallCopy"),
+    ]);
+    expect(CHAT_PAYWALL_CTA_ACTION).toBe("끝까지 만들고 책 받기");
+    render(
+      <MemoryRouter>
+        <OnPaywall problem={PROBLEM} onPay={() => {}} onDismiss={() => {}} />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText("답"), { target: { value: String(PROBLEM.answer) } });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    expect(screen.getByRole("button", { name: /끝까지 만들고 책 받기/ })).toBeTruthy();
+    // 즉시 인도를 암시하는 옛 문구가 CTA에 남아 있으면 안 된다.
+    expect(screen.queryByRole("button", { name: /^전체 동화책 받기/ })).toBeNull();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+});

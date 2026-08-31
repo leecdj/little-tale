@@ -45,6 +45,9 @@ SELECT
     WHEN 'teaser_failed'         THEN '   [은퇴] (구) 티저 실패'
     WHEN 'teaser_skipped'        THEN '   [은퇴] (구) 나중에 볼래'
     WHEN 'chat_q10'              THEN '4. 마지막 질문까지 감'
+    WHEN 'chat_paywall_shown'    THEN '5a. 챗 페이월 열림'
+    WHEN 'chat_paywall_gate_passed' THEN '5b. 부모 확인 통과'
+    WHEN 'chat_paywall_dismissed'   THEN '  └ 나중에 할게요'
     WHEN 'preview_reached'       THEN '5. 미리보기 봄'
     WHEN 'paywall_shown'         THEN '6. 결제창 열림'
     WHEN 'account_created'       THEN '7. 계정 만듦'
@@ -71,6 +74,13 @@ ORDER BY
     WHEN 'teaser_offered' THEN 8.1 WHEN 'teaser_opened' THEN 8.2
     WHEN 'teaser_failed' THEN 8.3 WHEN 'teaser_skipped' THEN 8.4
     WHEN 'chat_q10' THEN 9
+    -- 🔴 [Fix round 1] chat_q10과 같은 9를 쓰면 ORDER BY가 동률을 stage 알파벳순으로 갈라
+    -- 'chat_paywall_shown'이 'chat_q10'보다 **먼저**(p < q) 나온다 — "4. 마지막 질문까지
+    -- 감"보다 위에 "챗 페이월 열림"이 찍히는 순서 역전. 9.1/9.2로 확실히 뒤에 둔다.
+    WHEN 'chat_paywall_shown' THEN 9.1 WHEN 'chat_paywall_gate_passed' THEN 9.2
+    -- [Fix round 2] dismissed에 라벨·서수가 없어 ELSE stage / ELSE 99로 떨어져 표 맨 아래,
+    -- 형제 둘과 뚝 떨어진 자리에 찍히고 있었다. gate_passed 바로 뒤에 붙인다.
+    WHEN 'chat_paywall_dismissed' THEN 9.3
     WHEN 'preview_reached' THEN 10 WHEN 'paywall_shown' THEN 11
     WHEN 'account_created' THEN 12 WHEN 'payment_started' THEN 13
     WHEN 'payment_confirmed' THEN 14 WHEN 'book_completed' THEN 15
@@ -85,6 +95,16 @@ ORDER BY
 편지는 탭 없이 도착해 스스로 열리므로 **분모와 분자의 차이는 곧 생성 실패**입니다 — 그 몫을 `끝내 못 만듦`이 직접 셉니다. 즉 `도착함 − 주인공을 봄 ≈ 끝내 못 만듦`이 정상이고, **여기서 크게 벌어지면 계측이 새고 있다는 뜻**(이탈이 아니라 버그)입니다.
 
 ⚠️ **`teaser_*` 4종은 은퇴했습니다**(ADR-0045). 2026-08-29 이전 구간에서만 값이 있고, 그때의 뜻은 **다른 사건**입니다 — Q4에 뜨던 이야기 티저(그림 1장 + 산문 2문장)예요. `reveal_*`와 이어 붙여 한 줄로 읽지 마세요. 목록에 남긴 이유는 캐시된 옛 번들이 아직 쏘기 때문입니다(빼면 400).
+
+**[챗 페이월 5a·5b] 읽는 법** (플래그를 켠 뒤에만 값이 생깁니다): `5a. 챗 페이월 열림`이 분모,
+`5b. 부모 확인 통과`가 분자입니다 — 이 비율이 **부모 게이트(두 자리 덧셈)의 난이도 실측치**이고,
+`└ 나중에 할게요`가 그 낙차 중 "봤지만 안 하기로 한" 몫입니다.
+
+⚠️ **세 값의 단위는 「한 브라우저 세션의 한 이야기」 1회입니다.** 같은 이야기를 새로고침·이어하기로
+다시 열어도 한 번만 세지만(dedup 스코프에 이야기 id가 들어갑니다), **탭을 닫았다가 다시 들어오면
+같은 이야기라도 다시 셉니다** — 잠금이 sessionStorage에 있기 때문입니다. 그래서 `5a`는 **하한이 아니라
+상한 쪽으로 새는 값**이고(재방문이 분모를 키웁니다), `5b/5a`는 **실제 통과율의 하한**으로 읽어야
+합니다. `new_chat_after_preview`와 같은 규율입니다.
 
 ⚠️ **`5. 미리보기 봄`의 발화 시점도 바뀌었습니다**(ADR-0045). 전에는 "챗에서 구운 표지가 화면에 세팅된 순간"이었고, 지금은 "책이 그려질 수 있게 된 순간"(본문 페이지 배열 확보)입니다. 표지가 본문 1쪽 그림이 되면서 옛 신호는 **삽화 생성이 끝나야** 왔고, 그대로 두면 그림 전에 나간 아이가 분모에서 빠져 전환율이 실제보다 좋아 보입니다.
 

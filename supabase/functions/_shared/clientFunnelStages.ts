@@ -38,6 +38,31 @@ export const CLIENT_FUNNEL_STAGES = [
    * `chat_gate_blocked` 대비 비율 = **게이트 회수율**. 낮으면 게이트가 이탈을 만든 것이다.
    */
   "chat_gate_returned",
+  /**
+   * [Q3 챗 페이월 2026-08-30] 챗 중(Q4+) 결제 게이트 3단. 클라 쪽 근거는
+   * `src/lib/funnelClient.ts`의 같은 이름 주석이 원본이다.
+   *
+   * 왜 아래 `paywall_shown`과 합치지 않나: 그건 **미리보기를 다 본 뒤**에 뜨는 페이월이고
+   * (분모=`preview_reached`, 아이가 이야기를 손에 쥔 뒤 결제를 청하는 모델), 이건 그
+   * 반대 시점 — 아이가 아직 이야기를 만드는 **챗 한복판**(Q4 답변 시도)에서 멈춰 세운다.
+   * 시점이 정반대인 두 페이월 모델을 한 카운터로 합치면 "어느 쪽이 전환에 기여했나"를
+   * 영원히 가를 수 없게 된다.
+   *
+   *   shown       : 결제 화면이 떴다 = 이 페이월의 분모
+   *   gate_passed : [Fix round 2 정정 2026-08-30] 부모 게이트(간단한 산수 문제)를 통과해
+   *                 결제 버튼이 드러났다 — 아직 결제 전이다(실제 결제는 `payment_confirmed`가
+   *                 잡는다). `shown` 대비 비율이 게이트 난이도의 실측치다.
+   *   dismissed   : 결제 없이 닫았다(뒤로가기 등) — `shown - gate_passed`의 정체를 직접 센다
+   *
+   * ⚠️ `gate_passed`·`dismissed`는 결제 화면이 아직 어디에도 마운트되지 않아(후속 태스크에서
+   *    붙는다) 이번 배포에서는 발화하지 않는다. 그래도 셋을 지금 함께 올리는 이유는 이 목록과
+   *    `src/lib/funnelClient.ts`의 `ClientFunnelStage`가 어긋나면 조용히 400이 되기
+   *    때문이다(2026-08-01 실사고와 같은 모양) — 나중에 하나씩 추가하면 그때마다
+   *    두 파일을 함께 고치는 걸 잊을 위험이 반복된다.
+   */
+  "chat_paywall_shown",
+  "chat_paywall_gate_passed",
+  "chat_paywall_dismissed",
   /** 결제 모달이 열렸다 = 유저가 지갑 앞에 섰다. 가입 벽 손실의 **분모**. */
   "paywall_shown",
   /** 익명 → 이메일 계정 업그레이드 성공. 가입 벽을 **통과한** 수. */

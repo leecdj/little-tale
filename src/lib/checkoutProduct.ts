@@ -1,6 +1,7 @@
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
 import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { PERSONA_UI } from "./voicePersonas.ts";
+import { isChatPaywallCopyEnabled } from "./chatPaywallFlag.ts";
 
 /** 현재 판매: 디지털 동화책만 (실물 인쇄 없음) */
 /**
@@ -36,8 +37,16 @@ export type DigitalCheckoutProduct = typeof DIGITAL_STORY_PRODUCT;
  * 되는 구간이 실제로 존재한다. 지연 시의 구제는 약관 제8조 ②(회사 귀책 전액 환불)가 맡는다.
  */
 export const SERVICE_DELIVERY_PERIOD_LABEL = "결제 즉시";
-export const SERVICE_DELIVERY_PERIOD_DETAIL =
+
+/** [Q3 페이월 O1] 결제 시점에 책이 아직 없다 — "전체 동화책이 열려요"가 거짓이 된다. */
+const DELIVERY_DETAIL_CHAT_PAYWALL =
+  "결제와 동시에 남은 이야기가 모두 열려요. 이야기를 마치면 동화책이 완성되고, 삽화 생성까지 통상 5분 이내에 완료됩니다.";
+const DELIVERY_DETAIL_PREVIEW =
   "결제와 동시에 전체 동화책이 열려요. 삽화 생성까지 통상 5분 이내에 완료됩니다.";
+
+export const SERVICE_DELIVERY_PERIOD_DETAIL = isChatPaywallCopyEnabled()
+  ? DELIVERY_DETAIL_CHAT_PAYWALL
+  : DELIVERY_DETAIL_PREVIEW;
 
 /** UI 공용 가격 라벨 — 결제 게이트·리본이 같은 표기를 쓰는 단일 소스 */
 export const DIGITAL_PRICE_LABEL = `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString("ko-KR")}`;
@@ -122,6 +131,23 @@ export const APPENDIX_WORD_BANNED_PHRASES: readonly string[] = [
   "이야기에 나온",
 ];
 
+/**
+ * 🔴 [Task 8 재확인 2026-08-31] 이 목록의 "전체 공개" 프레이밍은 **레거시 즉시인도 모델**
+ * 전제다 — 결제 시점에 책이 이미 완성돼 있어 결제가 그 자리에서 전량을 연다.
+ *
+ * `CheckoutSheet.tsx`가 `PreviewStory` 전용이던 동안은 그 전제가 참이었다. Task 8이
+ * `CheckoutSheet`를 `StoryStudio`(챗 페이월, Q4)와 공유하게 되면서 **이 컴포넌트가 그리는
+ * 값 스택도 Q4 결제 화면에 함께 뜬다** — 그런데 Q4 시점엔 책이 존재하지 않는다(Q1~Q3만
+ * 답한 상태). "전체 공개"는 그 순간 즉시 언락을 약속하는 것처럼 읽혀 `PAYWALL_CTA_ACTION`
+ * 이 라운드 3~5에서 겪은 것과 같은 종류의 오도다(`paywallCopy.ts` 상단 주석).
+ *
+ * 아직 고치지 않은 이유: ① `VITE_CHAT_PAYWALL_Q3`가 꺼져 있는 한 이 문구는 오늘과 똑같이
+ * `PreviewStory`에서만 보인다(무해) ② 소비자 카피 변경은 이 플랜 전체가 편집장 확인을
+ * 거쳤다(CTA 라운드 3 "ON 문구는 편집장 확인 필요"와 같은 축) — 여기서 임의로 새 문구를
+ * 짓지 않는다. 플래그를 켜기 전에 반드시: `PAYWALL_CTA_ACTION`처럼 화면별로 쪼개거나
+ * (`ChatPaywall`이 쓰는 결제 시트엔 진행 상태를 반영하는 문구로), CheckoutSheet가 호출부를
+ * 구분해 값 스택 자체를 다르게 그리게 한다. 이 상태로 플래그를 켜면 안 된다.
+ */
 export const CHECKOUT_VALUE_STACK: readonly string[] = [
   `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장, 전체 공개`,
   `교육 부록 낱말놀이 ${APPENDIX_PAGE_COUNT}장 — 이 책 전용`,

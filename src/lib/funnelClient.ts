@@ -120,6 +120,34 @@ export type ClientFunnelStage =
    * 그림 결손이 아니라 **챗 턴 폴백률**을 센다.
    */
   | 'hint_card_art_missing'
+  /**
+   * [Q3 챗 페이월 2026-08-30] 챗 중(Q4+) 결제 게이트 3단 — 아래 `paywall_shown`과
+   * **의도적으로 합치지 않는다.**
+   *
+   * `paywall_shown`은 **미리보기를 다 본 뒤**에 뜨는 페이월이다(분모=`preview_reached`,
+   * 아이가 이야기를 손에 쥔 뒤 결제를 청하는 모델). 이건 그 반대 시점이다 — 아이가 아직
+   * 이야기를 만드는 **챗 한복판**(Q4 답변 시도)에서 멈춰 세운다. 둘을 한 카운터로 합치면
+   * "미리보기 후 페이월"과 "챗 중 페이월"이 뒤섞여 어느 모델이 전환에 어떻게 기여하는지
+   * 영원히 구분할 수 없게 된다 — 그건 지금 결정할 문제가 아니라 **나중에 데이터로 갈릴
+   * 질문**이고, 카운터를 나눠야만 그 질문에 답할 수 있다.
+   *
+   * 셋으로 나눈 이유는 `game_offered/started/skipped`·`appendix_opened/slot_cleared/finished`
+   * 신설 때와 같다 — 완주(=결제 후 복귀)를 뺄셈으로 대체할 수 없다.
+   *   shown         : 결제 화면이 떴다 = 이 페이월의 분모
+   *   gate_passed   : [Fix round 2 정정 2026-08-30] 부모 게이트(간단한 산수 문제)를 통과해
+   *                   결제 버튼이 드러났다 — 아직 결제 전이다(실제 결제는 `payment_confirmed`가
+   *                   잡는다). `shown` 대비 비율이 게이트 난이도의 실측치다.
+   *   dismissed     : 결제 없이 닫았다(뒤로가기 등) — `shown - gate_passed`의 정체를 직접 센다
+   *
+   * ⚠️ Task 3(이 커밋)은 `shown`만 쏜다 — 화면이 아직 없다(Task 4·5에서 생긴다). `gate_passed`·
+   *    `dismissed`는 그 화면이 붙는 후속 태스크에서 발화하지만, 세 값을 **지금 한꺼번에**
+   *    선언한다 — 서버 화이트리스트(`_shared/clientFunnelStages.ts`)와 항상 한 쌍으로
+   *    맞아야 하는데(2026-08-01 "목록에 없는 단계 = 조용한 400" 실사고), 나중에 하나씩
+   *    추가하면 그때마다 두 파일을 함께 고치는 걸 잊을 위험이 반복된다.
+   */
+  | 'chat_paywall_shown'
+  | 'chat_paywall_gate_passed'
+  | 'chat_paywall_dismissed'
   | 'paywall_shown'
   | 'account_created'
   | 'payment_started'

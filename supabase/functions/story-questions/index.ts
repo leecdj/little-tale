@@ -1,4 +1,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  isPaidGatedQuestion,
+  isPrewarmSuppressed,
+  verifyChatPaid,
+  CHAT_PAYWALL_ERROR,
+} from "../_shared/chatPaywallGate.ts";
 import { handleCors } from "../_shared/cors.ts";
 import { pingResponse } from "../_shared/pingProbe.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
@@ -30,6 +37,7 @@ import {
   isDialogueEnrichmentEnabled,
   isCompanionChatEnabled,
   isCompanionLlmEnabled,
+  isChatPaywallQ3Enabled,
 } from "../_shared/featureFlags.ts";
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
 import { deriveGameStateV2 } from "../_shared/prompts/companionGameState.ts";
@@ -95,6 +103,35 @@ serve(async (req) => {
     //    잘못된 요청은 위 zod에서 이미 걸러졌으므로 예산을 소모하지 않는다.
     const rlBlocked = await guardPaidCall(req, "llm-chat", CHAT_LLM_LIMITS_DEFAULT, "CHAT_RL");
     if (rlBlocked) return rlBlocked;
+
+    // ── [Q3 페이월] 유료 구간 게이트 — 레이트리밋 직후, 유료 LLM 호출 **전**.
+    //    플래그 OFF면 이 블록 전체가 no-op이고 현행과 byte-동일하다.
+    if (isPaidGatedQuestion(parsedBody.data.currentQuestionNumber, isChatPaywallQ3Enabled())) {
+      const paywalled = () => errorResponse(CHAT_PAYWALL_ERROR, 403);
+
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+      if (!supabaseUrl || !serviceKey || !anonKey) {
+        console.error("[story-questions] paywall gate: env missing — fail closed");
+        return paywalled();
+      }
+
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+      });
+      const { data: { user }, error: userErr } = await userClient.auth.getUser();
+      // 세션이 없으면 결제 상태를 알 수 없다 → 미결제로 본다(fail closed).
+      if (userErr || !user) return paywalled();
+
+      const verdict = await verifyChatPaid(
+        createClient(supabaseUrl, serviceKey),
+        user.id,
+        parsedBody.data.storyId,
+      );
+      // 미결제·미소유·조회실패를 **같은 응답**으로 준다 — 책의 존재를 노출하지 않는다.
+      if (!verdict.ok) return paywalled();
+    }
 
     const {
       previousAnswers,
@@ -245,7 +282,15 @@ serve(async (req) => {
        * 채워지는 건 Q2→Q3·Q7→Q8 두 자리뿐이며 각각 2건이다.
        */
       const nextQ = currentQuestionNumber + 1;
-      const prewarmTurns = nextQ <= totalQ
+      // 🔴 [Q3 페이월 Fix round 1 — Finding 1] prewarm도 콘텐츠 경로다. 여기서 다음 턴
+      // (q=nextQ)의 버블 **원문**을 실제로 렌더해 이번(현재 질문) 응답에 실어 보낸다 — 본문
+      // 게이트는 currentQuestionNumber만 보므로 nextQ가 유료 구간이면 그 원문이 결제 없이
+      // 새 나간다. 오늘은 이름 종속 문항이 Q1뿐이라 nextQ>=4에서 후보가 항상 비어 우연히
+      // 무해하지만, 저작이 바뀌어 Q4 버블에 이름 토큰이 들어가는 순간 새는 경로가 된다.
+      // `isPrewarmSuppressed`를 "이미 항상 비니까"로 지우지 말 것 — 플래그 OFF면 이 판정은
+      // 항상 false라 아래 조건식은 `nextQ <= totalQ`와 byte-동일하게 남는다.
+      const nextQSuppressed = isPrewarmSuppressed(nextQ, isChatPaywallQ3Enabled());
+      const prewarmTurns = nextQ <= totalQ && !nextQSuppressed
         ? nextTurnPrewarmCandidates(
           {
             deriveState: (answers) => deriveGameStateV2(answers as typeof previousAnswers, theme, seed),
