@@ -425,6 +425,7 @@ async function fetchStoryBranchChoices(
           currentQuestionNumber,
           totalQuestions,
           childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+          // language 없음 — story-hints는 저작 팔레트를 안 쓰는 LLM 잔존 경로다(스키마 주석 참조).
         }),
       },
       25_000,
@@ -1478,6 +1479,7 @@ const StoryStudio = () => {
             storyTheme: storyTheme || "adventure",
             storyLevel: storyLevel || "sprout",
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+            language: storyLanguage || "ko",
             variationSeed,
             ...(dbStoryIdRef.current ? { storyId: dbStoryIdRef.current } : {}),
           }),
@@ -1976,6 +1978,7 @@ const StoryStudio = () => {
             storyTheme: storyTheme,
             storyLevel: storyLevel || 'sprout',
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+            language: storyLanguage || "ko",
             variationSeed,
           }),
         },
@@ -2197,6 +2200,7 @@ const StoryStudio = () => {
             storyTheme: replayTheme,
             storyLevel: resume.storyLevel || "sprout",
             childName: isCompanionChatEnabled() ? (resume.customCharacter?.authorName ?? undefined) : undefined,
+            language: resume.storyLanguage || storyLanguage || "ko",
             variationSeed:
               typeof resume.variationSeed === "number"
                 ? ((resume.variationSeed % 4) + 4) % 4
@@ -2749,6 +2753,7 @@ const StoryStudio = () => {
             storyTheme: storyTheme || 'adventure',
             storyLevel: storyLevel || 'sprout',
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+            language: storyLanguage || "ko",
             variationSeed,
             ...(dbStoryIdRef.current ? { storyId: dbStoryIdRef.current } : {}),
           }),

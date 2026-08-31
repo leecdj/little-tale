@@ -5133,13 +5133,20 @@ export function resultOf(o: { value: string; result?: string }): string {
   return `우리가 ${causal}, 이야기가 두근두근 나아갔어!`;
 }
 
-/** Q1 인사 버블 — 저작 greetings[seed] ?? 배경 기반 기계 인사. 토큰 0개(정적) — ADR-0048. */
-export function greetingFor(theme: string, seed: number): string {
+/** Q1 인사 버블 — 저작 greetings[seed] ?? 배경 기반 기계 인사. 토큰 0개(정적) — ADR-0048.
+ *  [영어 챗 P1] `frames`를 주면 **기계 인사만** 그 언어로 짓는다(저작 인사는 그대로).
+ *  기본값이 한국어라 기존 호출부(companionSheet 등)는 한 글자도 안 바뀐다. */
+export function greetingFor(
+  theme: string,
+  seed: number,
+  frames?: { greetingFallback(background: string): string },
+): string {
   const p = paletteV2For(theme);
   const n = p.backgrounds.length;
   const s = ((Math.trunc(seed) % n) + n) % n;
   const authored = p.greetings?.[s];
   if (authored) return authored;
+  if (frames) return frames.greetingFallback(p.backgrounds[s]);
   return `안녕! 나는 밀리야. 여긴 ${josa(p.backgrounds[s], "이야/야")}. 오늘 여기서 신나는 모험을 하자!`;
 }
 
@@ -5233,6 +5240,20 @@ export function inviteFor(theme: string): { bubble: string; question: string } {
 }
 
 /** [스토리 우선] 시드 에피소드 — 저작된 테마만 (미저작 → undefined → 렌더러가 부품 폴백). */
+/** [영어 챗 P2] 그 시드가 쓰는 **배경 인덱스** — 인사(greetings/greetingsChat)가 이 축으로 갈린다.
+ *  `greetingFor`와 같은 정규화(배경 길이 기준). 에피소드 축과 다르니 섞어 쓰지 말 것. */
+export function backgroundIndexFor(theme: string, seed: number): number {
+  const n = paletteV2For(theme).backgrounds.length;
+  return n ? ((Math.trunc(seed) % n) + n) % n : 0;
+}
+
+/** [영어 챗 P2] 그 시드가 실제로 쓰는 에피소드 **배열 인덱스** — 번역 키 앞머리에 쓴다.
+ *  `episodeFor`와 같은 정규화를 쓴다(두 곳이 갈라지면 키가 어긋난다). 에피소드가 없으면 0. */
+export function episodeIndexFor(theme: string, seed: number): number {
+  const n = paletteV2For(theme).episodes?.length ?? 0;
+  return n ? ((Math.trunc(seed) % n) + n) % n : 0;
+}
+
 export function episodeFor(theme: string, seed: number): SeedEpisode | undefined {
   const eps = paletteV2For(theme).episodes;
   if (!eps?.length) return undefined;

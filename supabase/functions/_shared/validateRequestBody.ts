@@ -65,6 +65,9 @@ export const storyQuestionsBodySchema = z
     storyTheme: zStr.optional(),
     storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
     childName: z.string().max(100).optional(),
+    /** [영어 챗 P0] step3에서 아이가 고른 책 언어. 서버가 `resolveChatLanguage`로
+     *  강등 판정한다 — 여기서는 **받기만** 한다(모르는 값은 그쪽이 "ko"로 떨어뜨린다). */
+    language: zStr.optional(),
     /** [변주시드] 0-3 — companion 재플레이 변주 (시작 배경·goal/helper 후보 로테이션). */
     variationSeed: z.number().int().min(0).max(3).optional(),
     /**
@@ -94,6 +97,14 @@ export const storyHintsBodySchema = z
     currentQuestionNumber: z.number().int().positive().optional(),
     totalQuestions: z.number().int().positive().optional(),
     childName: z.string().max(100).optional(),
+    /**
+     * [영어 챗 2026-08-31] 여기엔 `language`가 **일부러 없다.**
+     * `story-hints`는 저작 팔레트를 안 쓰는 **LLM 경로**이고, companion+sprout가 켜져 있으면
+     * 프런트가 이 fetch 자체를 건너뛴다(`StoryStudio.tsx` 인라인 힌트). 즉 flag-OFF/Strong
+     * 롤백 전용 잔존 경로다. 받기만 하고 안 읽는 필드를 두면 «배선됐다»는 착각이 남는다 —
+     * 이 리포는 같은 실수(`scenePlan`)를 이미 한 번 걷어냈다.
+     * 영어 힌트 카드는 저작 카드(`renderAuthoredTurn`)가 담당한다.
+     */
   })
   .strip();
 
