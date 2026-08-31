@@ -16,7 +16,7 @@ import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import { PortraitRevealOverlay } from "@/components/studio/PortraitRevealOverlay";
 import { StagedPortrait } from "@/components/studio/StagedPortrait";
 import { allSceneAssets, SCENE_THEMES, type SceneTheme } from "@/lib/sceneInventory";
-import { DEFAULT_PLACEMENT, DEFAULT_WASH, PLACEMENT_EXCEPTIONS } from "@/lib/heroPlacement";
+import { DEFAULT_WASH } from "@/lib/sceneWash";
 import type { BuiltInCharacter } from "@/lib/characterModels";
 import { ChatBubble } from "@/components/ChatBubble";
 import { ChoiceCards } from "@/components/ChoiceCards";
@@ -174,18 +174,11 @@ const StageContactSheet = () => {
   const [portrait, setPortrait] = useState(SAMPLE_PORTRAIT);
   const [draft, setDraft] = useState(SAMPLE_PORTRAIT);
   const [theme, setTheme] = useState<SceneTheme | "all">("adventure");
-  const [guides, setGuides] = useState(false);
-  const [place, setPlace] = useState(DEFAULT_PLACEMENT);
   const [wash, setWash] = useState(DEFAULT_WASH);
   const [copied, setCopied] = useState(false);
   const assets = allSceneAssets().filter((a) => theme === "all" || a.theme === theme);
 
   const snippet = [
-    "export const DEFAULT_PLACEMENT: HeroPlacement = {",
-    `  groundY: ${place.groundY},`,
-    `  heroH: ${place.heroH},`,
-    `  heroX: ${place.heroX},`,
-    "};",
     "export const DEFAULT_WASH: SceneWash = {",
     `  blurPx: ${wash.blurPx},`,
     `  saturate: ${wash.saturate},`,
@@ -220,10 +213,6 @@ const StageContactSheet = () => {
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} />
-            지면선
-          </label>
         </div>
 
         <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border/50 pt-3">
@@ -233,14 +222,9 @@ const StageContactSheet = () => {
             onChange={(v) => setWash({ ...wash, saturate: v })} />
           <Dial label="배경 밝기" value={wash.brightness} min={0.8} max={1.4} step={0.02}
             onChange={(v) => setWash({ ...wash, brightness: v })} />
-          <Dial label="주인공 키" value={place.heroH} min={0.3} max={0.95} step={0.01}
-            onChange={(v) => setPlace({ ...place, heroH: v })} />
-          <Dial label="지면 높이" value={place.groundY} min={0.6} max={1} step={0.01}
-            onChange={(v) => setPlace({ ...place, groundY: v })} />
           <button
             type="button"
             onClick={() => {
-              setPlace(DEFAULT_PLACEMENT);
               setWash(DEFAULT_WASH);
               setCopied(false);
             }}
@@ -262,7 +246,7 @@ const StageContactSheet = () => {
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
             마음에 드는 값이 나오면 이 상자를 눌러 전체 선택 → 복사해서 보내 주세요.
-            예외 {Object.keys(PLACEMENT_EXCEPTIONS).length}건 · 이 화면 {assets.length}장
+이 화면 {assets.length}장 · 캐릭터는 원판에 있던 자리·크기 그대로 선다(편집장 확정)
           </p>
         </details>
       </div>
@@ -273,8 +257,6 @@ const StageContactSheet = () => {
             <StagedPortrait
               portraitUrl={portrait}
               sceneSrc={a.src}
-              showGuides={guides}
-              placeOverride={place}
               wash={wash}
               alt={a.key}
             />
