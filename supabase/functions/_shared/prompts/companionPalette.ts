@@ -5133,13 +5133,20 @@ export function resultOf(o: { value: string; result?: string }): string {
   return `우리가 ${causal}, 이야기가 두근두근 나아갔어!`;
 }
 
-/** Q1 인사 버블 — 저작 greetings[seed] ?? 배경 기반 기계 인사. 토큰 0개(정적) — ADR-0048. */
-export function greetingFor(theme: string, seed: number): string {
+/** Q1 인사 버블 — 저작 greetings[seed] ?? 배경 기반 기계 인사. 토큰 0개(정적) — ADR-0048.
+ *  [영어 챗 P1] `frames`를 주면 **기계 인사만** 그 언어로 짓는다(저작 인사는 그대로).
+ *  기본값이 한국어라 기존 호출부(companionSheet 등)는 한 글자도 안 바뀐다. */
+export function greetingFor(
+  theme: string,
+  seed: number,
+  frames?: { greetingFallback(background: string): string },
+): string {
   const p = paletteV2For(theme);
   const n = p.backgrounds.length;
   const s = ((Math.trunc(seed) % n) + n) % n;
   const authored = p.greetings?.[s];
   if (authored) return authored;
+  if (frames) return frames.greetingFallback(p.backgrounds[s]);
   return `안녕! 나는 밀리야. 여긴 ${josa(p.backgrounds[s], "이야/야")}. 오늘 여기서 신나는 모험을 하자!`;
 }
 

@@ -3,11 +3,11 @@
  * spec 2026-07-06 § ③ → [완전저작 spec 2026-07-07 §③] LLM 슬롯·Tier 렌더러 소멸, renderAuthoredTurn이 대체.
  */
 // 📢 문구 수정 시: 읽어주기 오디오는 텍스트 해시 캐시(generate-tts q2 글로벌)라 자동 재합성 — 별도 작업 불필요.
-import { josa, kiToNikka } from "../koreanJosa.ts";
+import { josa } from "../koreanJosa.ts";
+import { framesFor, KO_FRAMES as KO, type ChatFrames } from "./companionChatFrames.ts";
 import type { AuthoredOption, AuthoredSolution, ExploreNoun, SeedApproach, FarewellOption } from "./companionPalette.ts";
 import {
   paletteV2For,
-  qFragOf,
   resultOf,
   greetingFor,
   greetingChatFor,
@@ -77,28 +77,29 @@ export type AuthoredTurnInput = {
 export type AuthoredTurn = { say: string[]; questionBubble: string; choices: [RenderedChoice, RenderedChoice] };
 
 /** 직전 선택의 저작 결과문 — optionId 조회 실패(레거시)면 -기→-니까 결정론 변환. */
-function resultBubble(state: AuthoredTurnInput["state"]): string {
+function resultBubble(state: AuthoredTurnInput["state"], F: ChatFrames): string {
   if (state.lastOptionId) {
     const opt = optionById(state.lastOptionId) as { value: string; result?: string } | undefined;
-    if (opt) return resultOf(opt);
+    // [영어 챗 P1] 저작 result가 있으면 그것이 곧 그 언어의 문장이다(P2 테이블이 채운다).
+    //   없을 때만 프레임이 인과문을 짓는다 — 여기가 언어별로 갈리는 자리.
+    if (opt) return opt.result ?? F.resultCausal(opt.value);
   }
   const last = (state.lastChoice ?? "").trim();
-  if (!last) return "우리의 모험이 두근두근 이어지고 있어!";
-  const causal = kiToNikka(last) ?? `${last} 하니까`;
-  return `우리가 ${causal}, 이야기가 한 걸음 나아갔어!`;
+  if (!last) return F.resultIdle();
+  return F.resultCausal(last);
 }
 
 /** [폴백 · 테스트 가능] Q9 여운 질문 — ep.closing 미저작 시드의 안전망.
  *  restLead는 "…" 비의문 종결이라 꼬리로 의문 종결(/\?$/ 불변식)을 보장한다. */
-export function framesRestQuestion(theme: string): string {
+export function framesRestQuestion(theme: string, F: ChatFrames = KO): string {
   const frames = paletteV2For(theme).frames;
-  const lead = frames?.restLead ?? "휴우, 신나게 놀았더니 조금 졸려…";
-  return `${lead} ${frames?.restTail ?? "뭐 하면서 쉴까?"}`;
+  const lead = frames?.restLead ?? F.restLead();
+  return `${lead} ${frames?.restTail ?? F.restTail()}`;
 }
 
 /** [폴백 · 테스트 가능] Q10 작별 질문 — ep.closing 미저작 시드의 안전망. */
-export function framesFarewellQuestion(theme: string): string {
-  return paletteV2For(theme).frames?.farewellQuestion ?? "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
+export function framesFarewellQuestion(theme: string, F: ChatFrames = KO): string {
+  return paletteV2For(theme).frames?.farewellQuestion ?? F.farewellQuestion();
 }
 
 const toChoice = (o: AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach | FarewellOption): RenderedChoice =>
@@ -106,6 +107,11 @@ const toChoice = (o: AuthoredOption | AuthoredSolution | ExploreNoun | SeedAppro
 
 export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   const { q, theme, seed, childName, heroName, state } = input;
+  // [영어 챗 P1] 이 턴을 조립할 언어. 서버가 이미 강등 판정을 마친 값이 온다(`resolveChatLanguage`).
+  const F = framesFor(input.language);
+  /** 질문 조각 — 저작 qFrag가 있으면 그대로, 없으면 **그 언어의** 폴백.
+   *  한국어는 `-기 → -ㄹ까` 어미 변환, 영어는 value 그대로(동사원형구 계약). */
+  const qf = (o: AuthoredOption) => F.qFragFallback(o);
   const gi = state.goalId ? goalIndexFromId(state.goalId) ?? 0 : 0;
   const ep = episodeFor(theme, seed);            // [스토리 우선] 시드 = 한 편의 이야기
   const bi = epGoalIdx(theme, seed, state.goalId); // 에피소드 A/B 분기
@@ -115,7 +121,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
    * 그래서 Q1은 `[인사 · 초대 · 질문]` 3버블이고 **간결 계약의 Q1 예외가 없다**.
    * 되살릴 일이 생기면(= 인사에 다시 변수를 넣으면) ADR-0046을 먼저 읽을 것 — 변수 하나로 Q1 무음이 재발한다.
    */
-  const say: string[] = [q !== 1 ? resultBubble(state) : (greetingChatFor(theme, seed) ?? greetingFor(theme, seed))];
+  const say: string[] = [q !== 1 ? resultBubble(state, F) : (greetingChatFor(theme, seed) ?? greetingFor(theme, seed, F))];
   let questionBubble = "";
   let pair: [RenderedChoice, RenderedChoice];
 
@@ -145,7 +151,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         break;
       }
       const { a, b } = explorePairFor(theme, seed);
-      questionBubble = `어, 뭐지? ${josa(a.noun, "이네/네")}! ${b.noun}도 있어! 우리 어디로 먼저 뛰어갈까?`;
+      questionBubble = F.exploreQuestion(a.noun, b.noun);
       pair = [toChoice(a), toChoice(b)];
       break;
     }
@@ -158,7 +164,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         questionBubble = ep.goalQuestion;
       } else {
         say.push(goalIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
-        questionBubble = `우리 ${qFragOf(A)}, ${qFragOf(B)}?`;
+        questionBubble = F.goalQuestion(qf(A), qf(B));
       }
       pair = [toChoice(A), toChoice(B)];
       break;
@@ -168,9 +174,9 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       // [간결 계약 2026-07-15] 후보 상세(introFrag·qFrag)는 카드 몫 — 단 동료★체호프의 총 셋업(둘 다
       //   나를 원한다)은 1문장 압축으로 유지 (완전 삭제 = 관계적 지분 손실, immersion judge 판정).
       const [A, B] = helperPairForSeed(theme, seed);
-      const tail = paletteV2For(theme).frames?.helperTail ?? "둘 다 우리를 돕고 싶대!";
-      say.push(`바로 그때, ${josa(A.label, "과/와")} ${josa(B.label, "이/가")} 다가왔어! ${tail}`);
-      questionBubble = paletteV2For(theme).frames?.helperLead ?? "누구랑 같이 갈까?";
+      const tail = paletteV2For(theme).frames?.helperTail ?? F.helperTail();
+      say.push(F.helperArrival(A.label, B.label, tail));
+      questionBubble = paletteV2For(theme).frames?.helperLead ?? F.helperLead();
       pair = [toChoice(A), toChoice(B)];
       break;
     }
@@ -222,16 +228,16 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         pair = [toChoice(ep.mids[bi].options[0]), toChoice(ep.mids[bi].options[1])];
       } else if (ep?.midQuestions) { // [연결어] 목적지 명시 질문 + 이동 풀 카드
         const [A, B] = rotatedPairV2(poolFor(theme, "advance"), seed);
-        questionBubble = `${ep.midQuestions[bi]} ${qFragOf(A)}, ${qFragOf(B)}?`;
+        questionBubble = F.midQuestion(ep.midQuestions[bi], qf(A), qf(B));
         pair = [toChoice(A), toChoice(B)];
       } else {
-        verbTurn("advance", "우리 어떻게 가 볼까?");
+        verbTurn("advance", F.advanceQuestion());
       }
       break;
     case 8: {
       say.push(ep?.climaxes ? (ep.climaxChat?.[bi] ?? ep.climaxes[bi]) : climaxLineFor(theme, gi));
       // celebrateLead는 전 테마 "어떻게 하지?" 의문 종결 — 단독으로 질문 버블 성립.
-      const lead = paletteV2For(theme).frames?.celebrateLead ?? "우리가 해냈어! 네 덕분이야! 이 기쁜 마음, 어떻게 하지?";
+      const lead = paletteV2For(theme).frames?.celebrateLead ?? F.celebrateLead();
       verbTurn("celebrate", lead);
       break;
     }
@@ -244,7 +250,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         pair = [toChoice(ep.closing.rest[bi].options[0]), toChoice(ep.closing.rest[bi].options[1])];
         break;
       }
-      verbTurn("rest", framesRestQuestion(theme));
+      verbTurn("rest", framesRestQuestion(theme, F));
       break;
     }
     default: { // Q10 작별 — 작별 신호(세계의 저녁) → 질문
@@ -258,14 +264,14 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         pair = [toChoice(ep.closing.farewell[bi].options[0]), toChoice(ep.closing.farewell[bi].options[1])];
         break;
       }
-      questionBubble = framesFarewellQuestion(theme);
+      questionBubble = framesFarewellQuestion(theme, F);
       const pool = poolFor(theme, "farewell");
       pair = [toChoice(pool[0]), toChoice(pool[1])];
     }
   }
 
   // {이름:호격}·{주인공:이야}는 받침 판정이 필요해 치환 시점에 josa 적용 (토큰에 josa 선적용 금지).
-  const sub = (s: string) => subNameTokens(s, childName, heroName);
+  const sub = (s: string) => F.subNames(s, childName, heroName);
   return {
     say: say.map(sub),
     questionBubble: sub(questionBubble),

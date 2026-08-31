@@ -24,21 +24,45 @@ test("flag ON — 저작이 열린 언어만 통과, 나머지는 ko", () => {
 });
 
 /**
- * P0의 계약: **배선만 하고 문구는 안 바꾼다.**
- * 이 테스트가 깨지는 순간 = 영어 저작이 실제로 붙는 순간(P2 이후)이고,
- * 그때는 이 테스트를 «달라져야 한다»로 뒤집어야 한다 — 조용히 지우지 말 것.
+ * [P1에서 뒤집힘 — 2026-08-31]
+ * P0에서는 «en과 ko가 byte-동일»이 계약이었다(배선만 하고 문구는 안 바꾼다).
+ * P1이 영어 조립 경로를 붙이면서 **그 계약이 끝났다.** 이제 계약은 반대다 —
+ * 렌더러가 스스로 짓는 자리는 영어로 나와야 한다.
+ *
+ * ⚠️ 팔레트는 아직 한국어라 en 출력에 **한글이 남는 것이 정상**이다(P2·P3이 채운다).
+ *    «한글 0자»를 요구하는 것은 P6의 누출 가드이지 여기가 아니다.
  */
-test("P0 — language를 실어도 렌더 결과가 한 글자도 안 바뀐다", () => {
-  for (const theme of ["family", "adventure", "friendship", "growth", "magic", "nature"]) {
+test("P1 — Q4 조력자 등장은 en에서 영어로 조립된다 (상시 경로, 전 테마·전 시드)", () => {
+  for (const theme of ["adventure", "family", "friendship", "growth", "magic", "nature"]) {
     for (let seed = 0; seed < 4; seed++) {
-      for (let q = 1; q <= 10; q++) {
-        const base = { theme, seed, q, childName: "별이", heroName: "루비", state: {} };
-        const ko = renderAuthoredTurn(base);
-        const en = renderAuthoredTurn({ ...base, language: "en" });
-        assert.deepEqual(en.say, ko.say, `${theme}.${seed} q${q} say`);
-        assert.equal(en.questionBubble, ko.questionBubble, `${theme}.${seed} q${q} question`);
-        assert.deepEqual(en.choices, ko.choices, `${theme}.${seed} q${q} choices`);
-      }
+      const base = { theme, seed, q: 4, childName: "별이", heroName: "루비", state: {} };
+      const ko = renderAuthoredTurn(base);
+      const en = renderAuthoredTurn({ ...base, language: "en" });
+      const koBubble = ko.say[ko.say.length - 1];
+      const enBubble = en.say[en.say.length - 1];
+      assert.match(enBubble, /^Just then, /, `${theme}.${seed} — 영어 조립이 안 걸렸다`);
+      assert.notEqual(enBubble, koBubble, `${theme}.${seed} — en이 ko와 같다`);
+      assert.match(koBubble, /^바로 그때, /, `${theme}.${seed} — 한국어가 움직였다`);
     }
   }
+});
+
+test("P1 — 이름 토큰이 en에서 조사 없이 치환된다", () => {
+  // 조사가 붙으면 "Ruby이가"가 된다. 영어 프레임은 이름만 꽂는다.
+  for (const theme of ["family", "magic"]) {
+    for (let q = 1; q <= 10; q++) {
+      const en = renderAuthoredTurn({
+        q, theme, seed: 0, childName: "Byeoli", heroName: "Ruby", state: {},
+      });
+      const blob = [...en.say, en.questionBubble, ...en.choices.map((c) => c.display)].join(" ");
+      assert.ok(!/\{[^}]*\}/.test(blob), `${theme} q${q} — 미치환 토큰이 남았다: ${blob}`);
+      assert.ok(!/(Ruby|Byeoli)[가-힣]/.test(blob),
+        `${theme} q${q} — 영어 이름에 한글 조사가 붙었다: ${blob}`);
+    }
+  }
+});
+
+test("한국어는 P1 리팩터에도 그대로다 (전수 지문은 koTurnDigest.test.ts)", () => {
+  const a = renderAuthoredTurn({ q: 4, theme: "family", seed: 0, childName: "별이", heroName: "루비", state: {} });
+  assert.match(a.say[a.say.length - 1], /^바로 그때, .+와 .+가 다가왔어!/);
 });
