@@ -26,6 +26,7 @@ import {
   isAirborne,
   isCleared,
   withGeom,
+  jumpLeadX,
   DODGE_TARGET,
   HERO_X,
   DUCK_GAP,
@@ -461,6 +462,9 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
         data-hits={snapshot.hits}
         data-t={Math.round(t)}
         data-firstx={firstUnresolved ? Math.round(firstUnresolved.x) : ""}
+        /* 촬영·검수 하네스가 «언제 눌러야 하는가»를 여기서 읽는다(엔진 `jumpLeadX` 주석).
+           하네스가 물리를 흉내 내면 튜닝을 바꿀 때마다 조용히 어긋난다. */
+        data-tapat={Math.round(jumpLeadX(snapshot))}
         data-pattern={obstacleArt?.dodgePattern ?? "even"}
         data-nextspawnx={Math.round(snapshot.nextSpawnX)}
         data-collected={snapshot.collected}

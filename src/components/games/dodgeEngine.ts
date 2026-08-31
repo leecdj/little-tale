@@ -425,6 +425,39 @@ export function difficultyAt(cleared: number) {
   return { speed: 72, gap: 92 }; //               반응 1.32s · 간격 1.28s
 }
 
+/**
+ * 통과선 `clearY`까지 올라가는 데 걸리는 시간(초). 상승 구간이라 `GRAV_UP`만 본다.
+ * `tick`과 **같은 적분**을 쓴다 — 닫힌 해로 근사하면 정점 반중력(`APEX_V`)을 빠뜨린다.
+ *
+ * 누가 쓰나: 완주 가능성 테스트의 봇과 **촬영 하네스**. 둘 다 «언제 눌러야 하는가»를
+ * 알아야 하는데, 그 답을 각자 계산하면 물리를 바꿀 때마다 조용히 어긋난다
+ * (실제로 어긋났다 — `dodgeEngine.test.ts`의 옛 «26%p 창»).
+ */
+export function timeToClearY(clearY: number): number {
+  let y = 0.02;
+  let vy = JUMP_V0;
+  let t = 0;
+  const dt = 1 / 600;
+  while (y < clearY && vy > 0 && t < 5) {
+    vy -= GRAV_UP * (Math.abs(vy) < APEX_V ? 0.5 : 1) * dt;
+    y += vy * dt;
+    t += dt;
+  }
+  return t;
+}
+
+/**
+ * **지금 점프하면 겹침이 시작될 때 통과선 위에 있게 되는** 장애물 x(화면 폭 %).
+ * 장애물이 이 x보다 가까워졌는데 아직 땅이면 «지금 눌러야 한다».
+ *
+ * 게임이 이 값을 `data-tapat`으로 내보내고 촬영 하네스가 그대로 읽는다 — sparkle이
+ * `data-alive`로 목표물 자리를 내보내는 것과 같은 계약이다. 하네스가 물리를 흉내 내지 않는다.
+ */
+export function jumpLeadX(s: DodgeState): number {
+  const clearY = s.geom?.lowClearY ?? JUMP_CLEAR_Y;
+  return HERO_X + halfSpanFor(s, "low") + timeToClearY(clearY) * difficultyAt(s.cleared).speed;
+}
+
 /** 지금 숙인 상태인가 */
 export function isDucking(s: DodgeState): boolean {
   return s.t < s.duckUntil;
