@@ -13,7 +13,7 @@
   "Raindrops started to fall one by one.\nPlop, plop.\nAll at the same time, a heavy rain came down.\nThe stream got bigger and blocked the way.\nThe baby rabbit shivered and shook.\n“Are you scared?”\n“A little…”\n“It’s okay. We’re together!”",
   "{주인공} looked at %HELPER%.\n“Let’s find a way!”\n%SOL1_ACT%\n“Phew! Everyone’s safe!”",
   "There were clear footprints on the other side.\n{주인공} and %HELPER% went ahead.\nFinally, a green clover roof appeared.\n“It’s the baby rabbit’s house!”\nThe rabbit opened the door and shouted,\n“Mom! I’m back!”",
-  "“We found it!”\n{주인공} did %CELEBRATE_ACT%.\nThe rabbit family hugged the baby rabbit close.\nThe rabbit mom gave a flower ring as a present.\n“Baby rabbit, let’s play together next time!”"
+  "“We made it!”\n{주인공} did %CELEBRATE_ACT%.\nThe rabbit family hugged the baby rabbit close.\nThe rabbit mom gave a flower ring as a present.\n“Baby rabbit, let’s play together next time!”"
  ],
  "language": "en",
  "sourceKo": [

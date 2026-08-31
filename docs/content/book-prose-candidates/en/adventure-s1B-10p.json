@@ -13,7 +13,7 @@
   "{주인공} looked behind the rock.\nThe path to the waterfall was right there.\nBut the path was all wet.\nStep ahead, slip! {주인공} kept slipping.\n“Whoa!”",
   "{주인공} held on the rock tight.\n%SOL1_ACT%\n“This way!”\n{주인공} went slowly behind the waterfall.",
   "As {주인공} got behind the waterfall,\nWhoosh!\nA big stream of water came down!\nA rainbow showed up in the sunny drops.\n“Wow!”\n“We got it! The rainbow waterfall!”",
-  "“We found it!”\n{주인공} %CELEBRATE_ACT%.\nA cold drop landed on {주인공}'s face!\n“The waterfall gave me a kiss!”\n“Waterfall, let’s meet again next time!”"
+  "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nA cold drop landed on {주인공}'s face!\n“The waterfall gave me a kiss!”\n“Waterfall, let’s meet again next time!”"
  ],
  "language": "en",
  "sourceKo": [

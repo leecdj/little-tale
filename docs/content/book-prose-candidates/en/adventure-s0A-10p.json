@@ -13,7 +13,7 @@
   "Then Rrrr, rrrr.\nThe sound got louder under the tree.\nA big bear was sleeping there.\n{주인공}'s heart went thump, thump!\n%HELPER% whispered.\n“Are you scared?”\n{주인공} whispered back, a little scared.",
   "{주인공} held still with %HELPER% and put their heads together.\n“Let’s find a way so the bear doesn’t wake up.”\n%SOL1_ACT%\nThe bear kept sleeping.\n“Phew, we did it!”\nThe two of them smiled quietly.",
   "%HELPER% checked the bear from under the tree.\n{주인공} got up to the high hole with the pebble.\nIn a small voice, so the bear didn’t wake up,\n“One, two, three! Open, treasure!”\nClick! The treasure box jumped out!\nThe two of them hugged the box and walked far away from the bear.",
-  "“We found it!”\n{주인공} %CELEBRATE_ACT%.\nInside the box, an acorn crown sparkled.\n“Thanks for helping me find the way!”\n“Trail, I’ll come back tomorrow!”"
+  "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nInside the box, an acorn crown sparkled.\n“Thanks for helping me find the way!”\n“Trail, I’ll come back tomorrow!”"
  ],
  "language": "en",
  "sourceKo": [

@@ -13,7 +13,7 @@
   "Whoosh! The wind blew hard.\nThe last piece was stuck in a nest at the top of the tree!\n“Ah, it’s too high!”\n{주인공}'s heart went thump, thump, thump.\n“My knees are wobbly.”",
   "{주인공} and %HELPER% looked slowly at the tree.\n“We can get it together!”\n%SOL1_ACT%\n“Got it!” {주인공} caught it with both hands.",
   "The three pieces were spread out on the grass.\n{주인공} put the last piece into the empty spot.\n“It fits just right!”\nThe three pieces joined into one map.\nA big X showed up in the middle of the map.",
-  "“We found it!”\n{주인공} %CELEBRATE_ACT%.\n“Wow... this must be a treasure map!”\n{주인공} held the map close.\n“Map, tomorrow we’ll find the treasure together!”"
+  "“We made it!”\n{주인공} %CELEBRATE_ACT%.\n“Wow... this must be a treasure map!”\n{주인공} held the map close.\n“Map, tomorrow we’ll find the treasure together!”"
  ],
  "language": "en",
  "sourceKo": [
