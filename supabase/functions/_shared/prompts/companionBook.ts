@@ -637,6 +637,20 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
           : "resolution";
   // [북 세계 규칙] childName 미사용 — 잔존 {이름} 토큰은 방어적으로 주인공으로 치환 (가드가 아이 이름 유출 0을 강제).
   const sub = (s: string) => subNameTokens(s, hero, hero);
+  /* 🔴 [2026-09-01] 조사 토큰은 **한국어 산문에서만** 조사다. `{주인공:이는}`이 영어 쪽에 남아 있으면
+     josa()가 음역 이름 뒤에 한글을 붙여 «Byeoli이는 looked at the nest quietly.»가 된다 — 아래
+     summary_ko 주석이 요약에서 이미 겪은 바로 그 사고인데, 번역본이 생기면서 **본문에도** 생겼다.
+     실측(2026-09-01 렌더 전수): nature-s0B 4줄 · friendship-s0B 1줄 × 두 선택 = 10줄.
+     후보 JSON을 고치는 것만으로는 다음 번역이 또 넣는다 — 그래서 «언어»에서도 끊는다.
+     (검사기 쪽 방어는 check_book_prose.ts의 「조사 토큰」 게이트가 한 쌍으로 맡는다.)
+
+     🔴 **적용 범위 = 저작 산문뿐이다.** 한 번 `sub()` 전체에 걸었다가 회귀를 냈다(검수 FAIL):
+     맨 토큰 뒤 한글까지 지우려고 `/\{주인공\} ?[가-힣]+/`를 붙였더니 `[가-힣]+`가 조사와 어절을
+     구별 못 해 **beat의 첫 어절을 통째로 삼켰다** — 「별이가 외친다」→「Byeoli.」 동사 소실 포함
+     360개 중 155개(43%). beat는 한국어 무대지시이고 이미지 프롬프트로 들어간다(절대룰 #8의 그 경로).
+     교훈: 조사를 «떼는» 일은 그 줄이 실제로 그 언어일 때만 뜻이 있다. 산문만이 그렇다. */
+  const subProse = (s: string) =>
+    subNameTokens(bookLang && bookLang !== "ko" ? s.replace(/\{주인공:[^}]*\}/g, "{주인공}") : s, hero, hero);
   /* 요약 전용 — **한국어 이름 그대로**. 요약은 책에 안 실리고 «제목 고르기» 팝업(진입 전)에만 뜨는데,
      그 화면은 한국어라 음역 이름을 넣으면 «Byeoli이는»이 된다(조사가 한글이니까). 아래 summary_ko 참조. */
   const heroKo = (input.heroName ?? "").trim() || "우리 친구";
@@ -662,16 +676,16 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       visualMood: moodOf(page),
       nextPageHook: page % 2 === 0 && page < STORYBOOK_PAGE_COUNT,
       pageRole: roles[i], causalLink: CAUSAL[i],
-      ...(rawProse[i] ? { storyText: sub(rawProse[i]!) } : {}),
+      ...(rawProse[i] ? { storyText: subProse(rawProse[i]!) } : {}),
       // [SceneSpec 2026-07-17] 이미지 경로 전용 구조화 장면 — beat(산문·검수용)와 병렬. v2만.
       ...(isV2
         ? {
             sceneSpec: buildSceneSpecForPage(page, {
               beat: sub(beat),
               // [D19] 결정론 산문이 있으면 그림도 그것을 본다(없으면 beat 폴백).
-              storyText: rawProse[i] ? sub(rawProse[i]!) : undefined,
+              storyText: rawProse[i] ? subProse(rawProse[i]!) : undefined,
               // [R2] 앞 쪽 본문 — «이 쪽의 새 것»을 프롬프트가 알아보게 하는 비교 대상(p1은 없다).
-              prevAction: i > 0 && rawProse[i - 1] ? sub(rawProse[i - 1]!) : undefined,
+              prevAction: i > 0 && rawProse[i - 1] ? subProse(rawProse[i - 1]!) : undefined,
               // [R3] 그 쪽 산문이 부르는 조역 — 캐스트 밖이지만 그려야 하는 인물.
               extras: sceneExtras?.[page],
               emotion: CURVES.emotions[i],

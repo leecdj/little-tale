@@ -492,6 +492,15 @@ export function checkProse(input: {
         if (/\b(he|she|him|his|hers)\b/.test(t)) hePron.push(`p${i + 1} 「${t.slice(0, 46)}」`);
       });
     });
+    /* [조사 토큰 2026-09-01 · 렌더 전수에서 발견] `{주인공:이는}`은 **한국어에서만** 조사다.
+       영어 판에 남으면 josa()가 음역 이름 뒤에 한글을 붙여 「Byeoli이는 looked at the nest quietly.」가 된다.
+       실측: nature-s0B 4줄 · friendship-s0B 1줄. 엔진 쪽 방어(companionBook의 dropJosa)와 한 쌍이다 —
+       엔진은 라이브를 지키고, 이 게이트는 «다음 번역이 또 넣는 것»을 막는다. */
+    const josaTok: string[] = [];
+    pages.forEach((pg, i) => {
+      for (const m of pg.matchAll(/\{주인공:[^}]*\}/g)) josaTok.push(`p${i + 1} 「${m[0]}」`);
+    });
+    if (josaTok.length) kept.push({ level: "BLOCK", gate: "조사 토큰", detail: `조사는 한국어 전용 — ${input.language} 판에선 {주인공}만 쓴다: ${josaTok.slice(0, 4).join(" · ")}${josaTok.length > 4 ? ` 외 ${josaTok.length - 4}` : ""}` });
     if (heroPron.length) kept.push({ level: "BLOCK", gate: "주인공 대명사", detail: `주인공은 성별을 모른다 — 대명사 대신 이름을 반복한다: ${heroPron.slice(0, 4).join(" · ")}${heroPron.length > 4 ? ` 외 ${heroPron.length - 4}` : ""}` });
     if (orphanThey.length) kept.push({ level: "BLOCK", gate: "주인 없는 They", detail: `그 쪽에서 아무도 이름으로 안 불렸는데 They로 연다 — 누구인지 안 보인다: ${orphanThey.slice(0, 4).join(" · ")}${orphanThey.length > 4 ? ` 외 ${orphanThey.length - 4}` : ""}` });
     if (hePron.length) kept.push({ level: "WARN", gate: "he/she 확인", detail: `주인공에게 붙었으면 반려 — ${hePron.slice(0, 3).join(" · ")}` });

@@ -409,3 +409,96 @@ test("인과표: 등록 안 된 장수는 throw — 잘라 쓰기 금지", () =>
   assert.throws(() => causalForTest(12), /CAUSAL_BY_COUNT/);
   assert.throws(() => causalForTest(20), /CAUSAL_BY_COUNT/);
 });
+
+/**
+ * [조사 토큰 2026-09-01 · reviewer 지적] 조사는 **한국어 산문에서만** 조사다.
+ *
+ * 실측 사고: 영어 후보 JSON에 `{주인공:이는}`이 남아 있었고 josa()가 음역 이름 뒤에 한글을 붙였다 —
+ * 「Byeoli이는 looked at the nest quietly.」(자연 s0B 4줄 · 우정 s0B 1줄).
+ * 후보 JSON은 고쳤지만 **다음 번역이 또 넣는다.** 그래서 엔진(subProse)이 언어에서도 끊는다.
+ *
+ * 🔴 그리고 이 파일이 존재하는 진짜 이유: 첫 수정이 **회귀를 냈다**(검수 FAIL).
+ * 조사를 더 넓게 지우려고 `/\{주인공\} ?[가-힣]+/`를 붙였더니 `[가-힣]+`가 조사와 어절을 구별 못 해
+ * beat의 첫 어절을 통째로 삼켰다 — 「별이가 외친다」→「Byeoli.」 **동사째 소실 포함 155/360(43%)**.
+ * 그런데 그때도 테스트 27개가 전부 초록이었다: 자가 「로마자+한글 **직결**」만 재서
+ * 「단어가 **사라짐**」은 구조적으로 못 봤기 때문이다(「Byeoli 논다」는 사이에 공백이 있다).
+ * → 그래서 아래 첫 테스트는 «없어야 할 것»이 아니라 **«KO와 EN의 어절 수»를 대조**한다.
+ */
+{
+  const heroKo = "별이";
+  const LATIN_THEN_HANGUL = /[A-Za-z][가-힣]/;
+  const words = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
+  const THEMES6 = ["family", "adventure", "friendship", "growth", "magic", "nature"] as const;
+
+  /** 48경로(6테마×4시드×2분기)를 KO/EN 두 벌로 짓고 한 번만 잰다 — 아래 세 테스트가 나눠 쓴다. */
+  const scan = (() => {
+    let eaten = 0, bodyLeak = 0, beatMixed = 0, pages = 0;
+    const samples: string[] = [];
+    for (const theme of THEMES6) {
+      for (let seed = 0; seed < 4; seed++) {
+        for (const pick of [0, 1] as const) {
+          const allAnswers = playAnswers(theme, seed, pick);
+          const base = { theme, variationSeed: seed, allAnswers, childName: "민준", heroName: heroKo };
+          const ko = buildAuthoredBookOutputs(base);
+          const en = buildAuthoredBookOutputs({ ...base, language: "en" });
+          const kr = ko.outline20 as Array<{ beat: string; storyText?: string }>;
+          const er = en.outline20 as Array<{ beat: string; storyText?: string }>;
+          kr.forEach((k, i) => {
+            const e = er[i];
+            pages++;
+            if (words(e.beat) < words(k.beat)) {
+              eaten++;
+              if (samples.length < 3) samples.push(`${theme} s${seed}${pick ? "B" : "A"} p${i + 1}: 「${k.beat}」 → 「${e.beat}」`);
+            }
+            if (LATIN_THEN_HANGUL.test(e.storyText ?? "")) bodyLeak++;
+            if (LATIN_THEN_HANGUL.test(e.beat)) beatMixed++;
+          });
+        }
+      }
+    }
+    return { eaten, bodyLeak, beatMixed, pages, samples };
+  })();
+
+  test("🔴 영어판이 한국어판의 어절을 삼키지 않는다 — 이 자가 없어서 43% 손실이 초록으로 지나갔다", () => {
+    assert.equal(scan.eaten, 0,
+      `영어판 beat가 한국어판보다 짧다 = 치환이 단어를 먹었다\n  ${scan.samples.join("\n  ")}`);
+  });
+
+  test("영어 책 본문은 로마자 이름 뒤에 한글이 안 붙는다 — 48경로 전수", () => {
+    assert.equal(scan.bodyLeak, 0, "아이가 읽는 글에 두 언어가 섞였다 — 조사가 새고 있다");
+    assert.ok(scan.pages > 400, `표본이 너무 작다: ${scan.pages}쪽`);
+  });
+
+  /**
+   * 🔴 자를 좁혀 통과시킨 것이 **아니다** — 자가 재는 대상을 정직하게 적은 것이다.
+   *   · `storyText`(아이가 읽는 글) — 위 테스트가 48경로 전수 **0건**으로 고정. 이번 수정의 계약.
+   *   · `beat`(내부 무대지시. 한국어 문장인데 이름·조력자 라벨이 영어) — 245건. 아이에게 안 보이고
+   *     이미지 프롬프트로만 간다. **이건 이번 수정 이전부터 있던 상태다.**
+   * 본문 계약을 beat까지 늘려 「실패」로 만들지도, beat를 조용히 빼서 「통과」로 만들지도 않는다.
+   * 숫자를 박아 두면 늘 때(새 누수)도 줄 때(누군가 무대지시 번역 시작)도 깨진다.
+   */
+  test("무대지시(beat)의 언어 혼재는 아직 245건이다 — 고친 게 아니라 «지금 이렇다»를 박아 둔다", () => {
+    assert.equal(scan.beatMixed, 245,
+      "무대지시의 언어 혼재가 변했다 — 늘었으면 새 누수, 줄었으면 무대지시 번역이 시작된 것이다");
+  });
+
+  test("한국어 책은 조사가 그대로다 — subProse가 한국어를 건드리면 안 된다", () => {
+    const book = buildAuthoredBookOutputs({
+      theme: "family", variationSeed: 0, allAnswers: playAnswers("family", 0, 0), childName: "민준", heroName: heroKo,
+    });
+    const all = (book.outline20 as Array<{ storyText?: string }>).map((r) => r.storyText ?? "").join("\n");
+    assert.match(all, new RegExp(`${heroKo}(는|가|를|와|도)`), "한국어 책에서 조사가 사라졌다");
+  });
+
+  test("그 언어 산문이 없는 권은 한국어로 폴백하고, 그때도 이름과 조사가 한국어다", () => {
+    // growth는 이 시점 현행 장수 영어판이 없다 → langBody null → bookLang undefined → 한국어 폴백.
+    const book = buildAuthoredBookOutputs({
+      theme: "growth", variationSeed: 0, allAnswers: playAnswers("growth", 0, 0),
+      childName: "민준", heroName: heroKo, language: "en",
+    });
+    const all = (book.outline20 as Array<{ storyText?: string }>).map((r) => r.storyText ?? "").join("\n");
+    assert.ok(!LATIN_THEN_HANGUL.test(all), "폴백 권에서 로마자+한글이 섞였다 — 이름이 음역돼 버렸다");
+    assert.match(all, new RegExp(`${heroKo}(는|가|를|와|도)`),
+      "폴백은 한국어 책이다 — 이름도 조사도 한국어여야 한다(언어는 권 단위로 전부거나 전무)");
+  });
+}
