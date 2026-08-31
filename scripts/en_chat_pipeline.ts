@@ -9,7 +9,8 @@
  *   ② 사건이 같은가   audit_chat_en         — 「졸고 있어」가 `tired`가 되던 자리
  *   ③ 그 자리에 맞나  audit_chat_context    — Q10 작별인데 `say hi`, 「바로 그때!」→`Then suddenly!`
  *   ④ 밀리답게 들리나 audit_chat_voice      — 주어 없는 문장·사라진 소리말
- *   ⑤ 인칭            fix_chat_person       — 밀리는 «나»다. 질문·카드는 안 건드린다(공동 제안)
+ *   ⑤ 연결어미        audit_chat_connective — 「-니」를 When으로 직역하면 발견이 조건문이 된다
+ *   ⑥ 인칭            fix_chat_person       — 밀리는 «나»다. 질문·카드는 안 건드린다(공동 제안)
  *   ⑥ 어휘            simplify_chat_en      — 초등 권장 게이트
  *   ⑦ 모양            fix_chat_shape        — 시제·주어·대소문자 (어휘가 깨뜨린 것을 마지막에 여민다)
  *   ⑧ 게이트          shape · word-level · 한글 누출
@@ -66,7 +67,10 @@ for (const theme of themes) {
   console.log("\n  ④ 밀리답게 들리나");
   run("audit_chat_voice.ts", [lang, theme]);
 
-  console.log("\n  ⑤ 인칭 — 밀리는 «나»라고 말한다");
+  console.log("\n  ⑤ 연결어미 — 「When…」 직역을 푼다");
+  run("audit_chat_connective.ts", [lang, theme]);
+
+  console.log("\n  ⑥ 인칭 — 밀리는 «나»라고 말한다");
   run("fix_chat_person.ts", [lang]);
 
   console.log("\n  ⑥⑦ 모양 → 어휘 (서로 되돌리므로 붙는 데까지 반복)");

@@ -133,6 +133,15 @@ for (const [key, v] of Object.entries(data)) {
     bad.push({ key, kind, why: "주인공을 대명사로 부른다 (성별을 모른다 — 이름을 반복할 것)", en });
   }
 
+  /**
+   * 🔴 **서술은 과거다.** 한국어 「-니·-더니·-자」는 «했더니 이런 게 있더라»는 **발견**을 여는데,
+   * `When A, B`(현재형)로 옮기면 «그럴 때마다 그렇다»는 일반 규칙이 된다 — 이야기가 설명문이 된다.
+   * (편집장 지적 2026-09-01 — 「손전등을 비추니」 → `When I shine the light, the teddy is stuck`)
+   */
+  if (SPOKEN_PROSE.has(kind) && /\bWhen (I|we|you) (shine|look|open|push|pull|touch|press|blow|throw|shake|turn|lift|drop|hold|see|go|come|run|walk|jump|say|call|find)\b/i.test(en)) {
+    bad.push({ key, kind, why: "서술이 현재형 When 절이다 (발견의 박자가 죽는다 — 과거로)", en });
+  }
+
   // 토큰 보존은 종류를 안 가린다
   const koTokens = (v.ko.match(/\{[^}]*\}/g) ?? []).map((t) => t.replace(/:[^}]*/, ""));
   for (const t of new Set(koTokens)) {

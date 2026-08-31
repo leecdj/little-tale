@@ -209,7 +209,7 @@
  },
  "family.episodes.0.glimpses.1": {
   "ko": "소파 밑이 너무 깜깜해! 손전등을 비추니~ 곰인형이 저 끝에 꽉 끼어 있어.",
-  "en": "It's so dark under the sofa! When I shine the light, the teddy is stuck at the end."
+  "en": "It's so dark under the sofa! I shone the light — and there was the teddy, stuck way at the end!"
  },
  "family.episodes.0.glimpseChat.0": {
   "ko": "풍선이랑 색종이를 꺼냈어! 풍선을 후 불고 하트를 접자.",
@@ -217,7 +217,7 @@
  },
  "family.episodes.0.glimpseChat.1": {
   "ko": "소파 밑을 손전등으로 비추니 곰인형이 저 끝에 꽉 끼어 있어!",
-  "en": "When I shine the light under the sofa, the teddy is stuck at the end!"
+  "en": "I shone the light under the sofa — and there was the teddy, stuck way at the end!"
  },
  "family.episodes.0.climaxes.0": {
   "ko": "\"생일 축하해!!\" 짠~ 다 같이 나타났어! 댕댕이 꼬리가 붕붕 흔들렸어!",
@@ -1577,11 +1577,11 @@
  },
  "family.challengeSets.5.crisisIntro": {
   "ko": "쭉 뻗어 꺼내 보려는데, 앗! 곰인형이 소파 다리에 단단히 걸렸어! 살살 당겨도 꿈쩍 안 해!",
-  "en": "I reached out to take it, but oh no! The teddy bear got stuck on the sofa leg! It won't move even when I pull!"
+  "en": "I reached out to take it — oh no! The teddy bear got stuck on the sofa leg! It wouldn't move even when I pulled!"
  },
  "family.challengeSets.5.crisisIntroChat": {
   "ko": "곰인형이 소파 다리에 걸려버렸어! 당겨도 꿈쩍 안 해!",
-  "en": "The teddy bear got stuck on the sofa leg! It won't move even when I pull!"
+  "en": "The teddy bear got stuck on the sofa leg! It wouldn't move even when I pulled!"
  },
  "family.cs6.s3.display": {
   "ko": "🐾 강아지랑 발소리로 세자!",
@@ -2057,7 +2057,7 @@
  },
  "family.cs10.s0.result": {
   "ko": "할머니랑 손전등을 하늘로 비추니, 구름이 스르르 걷혔어!",
-  "en": "When I shone the light with Grandma, whoosh, the clouds slowly moved away!"
+  "en": "I shone the light with Grandma, and whoosh, the clouds slowly moved away!"
  },
  "family.cs10.s1.display": {
   "ko": "🌬️ 엄마랑 후~ 입김 불자!",
@@ -2997,7 +2997,7 @@
  },
  "adventure.ep0.rest0.a.result": {
   "ko": "토끼 머리에 씌우니 폴짝폴짝 행복해했어!",
-  "en": "When I put it on the rabbit's head, it was happy and jumped around!"
+  "en": "I put it on the rabbit's head — and it was happy and jumped around!"
  },
  "adventure.ep0.rest0.b.display": {
   "ko": "👑 우리가 써 보자!",
@@ -3929,7 +3929,7 @@
  },
  "adventure.episodes.3.climaxes.1": {
   "ko": "반짝돌을 목에 걸자 화아악! 동굴이 별밤처럼 반짝반짝해졌어!",
-  "en": "When I put the bright stone around my neck, whoosh! The cave shone like a night with stars!"
+  "en": "I put the bright stone around my neck — whoosh! The cave shone like a night with stars!"
  },
  "adventure.episodes.3.climaxChat.0": {
   "ko": "저기 수정 방이다! 별빛 궁전 같아!",
@@ -4361,7 +4361,7 @@
  },
  "adventure.cs1.s1.result": {
   "ko": "꿀을 나눠 주니까 아기 곰이 냠냠, 방긋 웃었어!",
-  "en": "The baby bear ate the honey and smiled when I shared it!"
+  "en": "When I shared the honey, the baby bear ate it and smiled!"
  },
  "adventure.challengeSets.2.crisisIntro": {
   "ko": "가는 길에 그만, 따가운 가시덤불이 앞을 콕콕 막아섰어!",
@@ -4381,7 +4381,7 @@
  },
  "adventure.cs2.s0.result": {
   "ko": "두꺼운 장갑으로 살살 눕히니까 길이 열렸어!",
-  "en": "The path opened when I put down the thorns!"
+  "en": "I put down the thorns with thick gloves — and the path opened!"
  },
  "adventure.cs2.s1.display": {
   "ko": "🍃 커다란 나뭇잎을 덮자!",
@@ -9713,7 +9713,7 @@
  },
  "growth.cs3.s0.result": {
   "ko": "이야기 카드를 차례로 놓으니까… 이야기가 딱 순서대로 정리됐어요!",
-  "en": "When I put the story cards in order... the story was perfectly arranged!"
+  "en": "I put the story cards in order — and the story was perfectly arranged!"
  },
  "growth.cs3.s1.display": {
   "ko": "1️⃣ 처음-가운데-끝을 짚어보자!",
@@ -11805,7 +11805,7 @@
  },
  "magic.episodes.2.obstaclePlay.bubble": {
   "ko": "통통! 물방울을 만지니 뿅! 무지개 방울이 잔뜩 부풀어 앞을 가려 버렸어!",
-  "en": "Pop! When I touched the water drops, poof! Rainbow bubbles grew and blocked my way!"
+  "en": "Pop! I touched the water drops, poof! Rainbow bubbles grew and blocked my way!"
  },
  "magic.episodes.2.obstaclePlay.bubbleChat": {
   "ko": "앗, 그런데무지개 방울이 잔뜩 부풀어 우리 앞을 가려 버렸어!",
@@ -14129,7 +14129,7 @@
  },
  "nature.episodes.1.glimpses.0": {
   "ko": "가까이 다가가 보니, 소원 꽃이 꽃잎을 꼭 다문 채 잠들어 있어.",
-  "en": "When I got closer, the wish flower was asleep with its petals closed tight."
+  "en": "I got closer, and the wish flower was asleep with its petals closed tight."
  },
  "nature.episodes.1.glimpses.1": {
   "ko": "빛이 점점 가까워져! 그런데 아직 환해서 반딧불이가 자꾸 숨어 버려.",
