@@ -145,10 +145,26 @@ export const StoryDetailsCard = ({
         {/* Language */}
         <div className="space-y-2.5">
           <Label className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-            <Globe className="w-4 h-4 text-primary" /> 동화책 언어
+            <Globe className="w-4 h-4 text-primary" /> 이야기 언어
           </Label>
-          <p className="text-xs text-muted-foreground">
-            질문은 한국어로 진행돼요. 완성된 책은 선택한 언어로 만들어져요.
+          {/*
+            🔴 **«동화책 언어»가 아니다** (편집장 확정 2026-09-01 · ADR-0049 EN_CHAT).
+            영어를 고르면 **밀리의 말·힌트 카드·게임 화면까지** 그 언어로 나온다 —
+            경계가 「동화책 진입」이 아니라 「이야기 전체」로 옮겨졌다.
+            구 문구 「질문은 한국어로 진행돼요」는 정면으로 틀린 말이 됐다.
+
+            ⚠️ 이 문구는 `EN_CHAT` 플래그와 **한 몸**이다. 플래그를 끄면 챗이 한국어로 돌아가
+               이 문장이 다시 거짓이 된다. 끄는 사람은 이 두 줄도 함께 되돌릴 것.
+
+            📏 **문구는 편집장 확정**(2026-09-01). 길이는 320px에서 2줄이 되지만
+               구 문구도 320에서 2줄이었으니 회귀가 아니다 — 실측값은 커밋 메시지에 있다.
+               ⚠️ 여기를 손대면 **320px부터 재라.** 이 자리는 320에서 먼저 깨진다.
+          */}
+          {/* `text-balance` — 문구는 편집장 확정이라 **낱말을 안 바꾸고 모양만** 고쳤다.
+              320px에서 마지막 줄이 «나와요.» 하나로 남는 위도우가 생기는데(채움 13%),
+              balance면 두 줄이 고르게 나뉜다(51%). 360·390·500은 원래 1줄이라 변화 없다. */}
+          <p className="text-xs text-muted-foreground text-balance">
+            아이와 나누는 대화도, 완성된 동화책도 고른 언어로 나와요.
           </p>
           <div className="flex flex-wrap gap-2">
             {LANGUAGES.map((lang) => (
