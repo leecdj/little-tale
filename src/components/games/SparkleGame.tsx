@@ -39,6 +39,8 @@ type SparkleGameProps = {
   active?: boolean;
   onClear: () => void;
   onSkip: () => void;
+  /** 화면 글자의 언어 — 셸이 서버 판정값(`chatLanguage`)을 내려 준다. 없으면 한국어. */
+  language?: string;
   characterSrc?: string;
   /** 슬롯별 스킨(ST-B) — 목표물 룩(spray/fluff)·배경. 없으면 무지개 방울·밤하늘 */
   sparkleArt?: SparkleArt;
@@ -71,7 +73,7 @@ const BG_STARS = Array.from({ length: 14 }, (_, i) => ({
 // 위험물 스프라이트는 슬롯 스킨(sparkleArt.hazard)이 정한다 — 기본 bomb(먹구름, 밤하늘 전용).
 // R6: 물보라=복어·홀씨밭=벌(사용자 판정 — "천둥은 물·언덕과 안 맞아"). 키 배열은 useMemo로 고정.
 
-export const SparkleGame = memo(({ active = true, onClear, onSkip, sparkleArt, variantParams }: SparkleGameProps) => {
+export const SparkleGame = memo(({ active = true, onClear, onSkip, sparkleArt, variantParams, language }: SparkleGameProps) => {
   // 루프가 매 프레임 읽는 최신 active. **effect 의존성으로 넣지 않는다** —
   // 넣으면 포털이 걷힐 때 effect가 재생성돼 음악·rAF가 다시 시작된다.
   const activeRef = useRef(active);
@@ -536,7 +538,7 @@ export const SparkleGame = memo(({ active = true, onClear, onSkip, sparkleArt, v
       )}
 
       {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
-      <SkipButton onSkip={onSkip} />
+      <SkipButton onSkip={onSkip} language={language} />
 
       {/* 온보딩 손(§13.4) — 첫 방울 시연 동안 타깃 방울을 검지로 따라가다 톡(2번째부턴 X) */}
       {pulseTarget && !reduced && (

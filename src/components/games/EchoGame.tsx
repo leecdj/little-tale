@@ -36,6 +36,8 @@ type EchoGameProps = {
   active?: boolean;
   onClear: () => void;
   onSkip: () => void;
+  /** 화면 글자의 언어 — 셸이 서버 판정값(`chatLanguage`)을 내려 준다. 없으면 한국어. */
+  language?: string;
   characterSrc?: string;
   /** 슬롯 스킨(ST-D) — 배경·발광석·바위. 없으면 깜깜 동굴·수정·바위 */
   echoArt?: EchoArt;
@@ -46,7 +48,7 @@ type EchoGameProps = {
 /** 메아리 빛 파동 한 겹 — 톡 지점에서 퍼져 나간다(어둠을 잠깐 밝힌다) */
 type Ripple = { id: number; x: number; y: number; at: number; kind: "echo" | "lit" | "zap" };
 
-export const EchoGame = memo(({ active = true, onClear, onSkip, echoArt }: EchoGameProps) => {
+export const EchoGame = memo(({ active = true, onClear, onSkip, echoArt, language }: EchoGameProps) => {
   // 루프가 매 프레임 읽는 최신 active. **effect 의존성으로 넣지 않는다** —
   // 넣으면 포털이 걷힐 때 effect가 재생성돼 음악·rAF가 다시 시작된다.
   const activeRef = useRef(active);
@@ -288,7 +290,7 @@ export const EchoGame = memo(({ active = true, onClear, onSkip, echoArt }: EchoG
         })}
 
       {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
-      <SkipButton onSkip={onSkip} />
+      <SkipButton onSkip={onSkip} language={language} />
 
       {/* 온보딩 손(§13.4) — 첫 발광석 시연 동안 다음 돌을 검지로 가리키다 톡(2번째부턴 X) */}
       {pulseTarget && !reduced && (

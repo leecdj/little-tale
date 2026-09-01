@@ -27,8 +27,6 @@ import {
   DEMO_BEAT_PADS,
   DEMO_BLUR_PX,
   DEMO_CAPTION_SCRIM,
-  DEMO_COPY,
-  DEMO_HANDOFF,
   DEMO_PUSH,
   DEMO_DIM,
   DEMO_FLOOR_H,
@@ -54,6 +52,7 @@ import {
 import { HERO_X, HERO_H_PCT, ROCK_H_PCT } from "./dodgeEngine";
 import { useGameSprites, type GameSpriteKey, type ObstacleArt } from "./gameAssets";
 import { cutoutPortraitSprite } from "./spriteCutout";
+import { gameStageCopy } from "./gameStageCopy";
 import { sfxJump, sfxStar } from "./gameAudio";
 
 type Props = {
@@ -76,6 +75,11 @@ type Props = {
    * 셸이 아이리스가 다 열린 뒤로 미루는 데 쓴다(`gameStageTiming.DEMO_START_DELAY_MS`).
    */
   startDelayMs?: number;
+  /**
+   * 시연 문구의 언어 — **서버가 정한 값**(`chatLanguage`)을 셸이 내려 준다.
+   * 안 넘기면 한국어다. 넘기지 않으면 영어 챗에서 시연만 한국어로 남는다(2026-09-01 편집장 지적).
+   */
+  language?: string;
 };
 
 /**
@@ -91,7 +95,7 @@ const SWEEP_LEAVES = [
 /** 스프라이트가 없는 게임(sparkle)의 목표물 — 게임이 실제로 그리는 것과 같은 빛 방울 */
 const GLOW_ORB = "radial-gradient(circle at 38% 34%, hsl(0 0% 100% / 0.95) 0%, hsl(48 100% 78% / 0.9) 34%, hsl(28 90% 62% / 0.55) 68%, transparent 78%)";
 
-export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetSprites, onDone, startDelayMs = 0 }: Props) => {
+export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetSprites, onDone, startDelayMs = 0, language }: Props) => {
   const [t, setT] = useState(0);
   const [hero, setHero] = useState<{ src: string; aspect: number } | null>(null);
   const doneRef = useRef(false);
@@ -159,10 +163,11 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
   const obstacleX = demoObstacleX(cycle);
   const tapIndex = demoTapIndex(act);
   /**
-   * 연기 중에는 **중계**, 걷히는 동안에만 **지시**(`DEMO_HANDOFF`).
-   * 명령이 통하지 않는 창에서 명령하지 않는다 — 근거는 introDemo.DEMO_COPY 주석(발견 2-2).
+   * 연기 중에는 **중계**, 걷히는 동안에만 **지시**(`gameStageCopy.demoHandoff`).
+   * 명령이 통하지 않는 창에서 명령하지 않는다 — 근거는 gameStageCopy.demo 주석(발견 2-2).
    */
-  const line = handoff ? DEMO_HANDOFF : DEMO_COPY[gesture];
+  const copy = gameStageCopy(language);
+  const line = handoff ? copy.demoHandoff : copy.demo[gesture];
 
   // ── 효과음(편집장 선택 ③ "효과음만") — 파문이 뜰 때 톡, 발이 뜰 때 폴짝 ──
   useEffect(() => {
@@ -497,7 +502,7 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
 
       {/* ── 한 줄 문구 (편집장 2026-08-13, 마감 재작업 2026-08-14) ──
            ⚠️ 이건 **보조 채널**이다 — 4~8세는 상당수가 못 읽는다. 규칙은 위 장면이 가르치고
-              여기는 읽는 아이·옆의 부모에게 얹는 것이다(introDemo.DEMO_COPY 주석).
+              여기는 읽는 아이·옆의 부모에게 얹는 것이다(gameStageCopy.demo 주석).
 
            ## 🔴 알약(배지)을 걷었다 — 편집장 "배지라서 이상해"(2026-08-14)
            종전 문구는 `paper/0.92` 알약 + 그림자였다. 그런데 같은 화면의 **「건너뛰기」가

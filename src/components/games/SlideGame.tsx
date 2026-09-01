@@ -718,7 +718,7 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
       `}</style>
 
       {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
-      <SkipButton onSkip={onSkip} />
+      <SkipButton onSkip={onSkip} language={language} />
 
       {/* 피날레 — 온 슬라이드 무지개 완성 플래시(세상 변화). "해냈다" 축하는 셸(GameStage)이 담당 —
           다른 게임과 동일하게 게임 내부 성공 문구·별점 없음(사용자 판정 2026-07-24). */}
