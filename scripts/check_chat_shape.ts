@@ -82,8 +82,37 @@ function barePastSentences(en: string): string[] {
     .filter((x) => x && !/^["'“”‘’]/.test(x))          // 따옴표로 열리면 인용 — 파편이 아니다
     // 🔴 이름 토큰({주인공}·{이름})이 앞에 오면 **그게 주어다** — 벗겨내면 오탐이 난다.
     .filter((x) => !/^\{[^}]*\}/.test(x.trim()))
-    .filter((x) => BARE_PAST.test(x.replace(/^[^A-Za-z{]*/, "")));
+    /**
+     * 🔴 **동사 앞에 붙은 부사·소리말을 건너뛰고 본다** (검수 지적 2026-09-01).
+     * 옛 판은 문장 맨 앞의 구두점만 벗기고 그 자리에서 `^` 앵커로 봤다. 그래서
+     * 「Woo~ Waved my arms…」·「Quickly hid my things…」처럼 **동사가 첫 낱말이 아니면**
+     * 주어가 없어도 통과했다 — 네 줄이 그렇게 살아남았다.
+     * 바로 위 `first()`는 이미 같은 SKIP 처리를 하고 있었는데 여기만 안 했다.
+     */
+    .filter((x) => BARE_PAST.test(stripLead(x)));
 }
+
+/**
+ * 문장 앞의 «동사가 아닌 것»을 걷어낸다 — 구두점·이모지, 그리고 부사(-ly)·소리말·접속부사.
+ * ⚠️ 이름 토큰은 **걷어내지 않는다**. 그건 주어이고, 벗기면 주어 없는 문장으로 오인된다
+ *    (그래서 위 filter가 `{…}`로 시작하는 문장을 먼저 뺀다).
+ */
+function stripLead(x: string): string {
+  let t = x.replace(/^[^A-Za-z{]*/, "");
+  for (;;) {
+    const m = t.match(/^([A-Za-z]+)[^A-Za-z]*/);
+    if (!m) return t;
+    const w = m[1].toLowerCase();
+    if (!w.endsWith("ly") && !LEAD_SKIP.has(w)) return t;
+    t = t.slice(m[0].length);
+  }
+}
+
+/** 동사 앞에 올 수 있는 말 — 부사(-ly는 규칙으로)·소리말·접속부사. `first()`의 SKIP과 같은 뜻이다. */
+const LEAD_SKIP = new Set(["all", "both", "then", "so", "just", "now", "also", "even", "again",
+  "together", "up", "down", "off", "out", "away", "back", "heave", "ho", "ta", "da", "la",
+  "woo", "whoa", "wow", "oh", "ah", "aha", "yay", "oops", "phew", "whoosh", "splash", "boing",
+  "hop", "tap", "pat", "swish", "thud", "pop", "crunch", "zoom", "whee", "yippee", "hooray"]);
 
 type Bad = { key: string; kind: string; why: string; en: string };
 const bad: Bad[] = [];
@@ -170,6 +199,12 @@ for (const [key, v] of Object.entries(data)) {
       [/\bwe['’]m\b/i, "we'm (we're)"],
       [/\bwe am\b/i, "we am (we are)"],
       [/\bthey['’]s\b/i, "they's (they're)"],
+      /**
+       * 🔴 `Shall`은 **내 저작 프롬프트가 스스로 금지한 말**이다(「adult, formal English.
+       * Never use it」). 그런데 아홉 곳이 그대로 나갔다 — 검수가 다섯을 짚었고 훑어 보니 아홉이었다.
+       * 프롬프트에 적은 금칙은 지켜지지 않는다. **기계가 봐야 지켜진다.**
+       */
+      [/\bShall (I|we|you)\b/i, "Shall — 4~8세 영어가 아니다 (Want to…? / Should we…?)"],
     ] as const;
     for (const [rx, why] of bad2) {
       if (rx.test(en)) bad.push({ key, kind, why: `주어-동사 불일치: ${why}`, en });

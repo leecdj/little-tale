@@ -353,7 +353,7 @@
   },
   "family.episodes.0.farewells.1": {
     "ko": "곰인형이 폭신한 손을 흔들며 배웅했어. \"내일은 부엌에 놀러 갈까~\" 두근두근, 마음이 설렜어!",
-    "en": "The teddy bear waved its soft hand goodbye. \"Shall we play in the kitchen tomorrow?\" My heart fluttered!"
+    "en": "The teddy bear waved its soft hand goodbye. \"Want to play in the kitchen tomorrow?\" My heart went thump thump!"
   },
   "family.episodes.0.summaries.0": {
     "ko": "거실 달력에 붙은 빨간 별, 오늘은 댕댕이 생일이었어. {주인공:이는} 몰래 깜짝 파티를 준비하기로 했지. 삐이익 우는 마룻바닥도, 코앞까지 다가온 발소리도 살금살금 넘겼어! 팡파레가 울린 오늘이 그대로 그림책이 됐어.",
@@ -569,7 +569,7 @@
   },
   "family.episodes.1.farewells.0": {
     "ko": "쿠키 하나를 예쁘게 포장했어. \"이건 마당에 계신 할머니께 갖다드릴까~\" 두근두근, 벌써 내일이 기다려져!",
-    "en": "Wrapped a cookie nicely. \"Shall we take this to grandma in the yard?\" I'm already excited for tomorrow!"
+    "en": "I wrapped a cookie nicely. \"Want to take this to grandma in the yard?\" I'm already waiting for tomorrow!"
   },
   "family.episodes.1.farewells.1": {
     "ko": "호랑이 인형이 손을 흔들며 \"다음엔 마당에도 놀러 가고 싶어~\" 하고 말했어. 두근두근, 마음이 설렜어!",
@@ -1517,7 +1517,7 @@
   },
   "family.challengeSets.4.crisisIntro": {
     "ko": "재빨리 준비물을 숨기고 숨을 죽였는데, 그만 풍선이 삐이익~ 소리를 내며 날아가 버렸어!",
-    "en": "Quickly hid my things and held my breath, but the balloon went squeak and flew away!"
+    "en": "I quickly hid my things and held my breath, but the balloon went squeak and flew away!"
   },
   "family.challengeSets.4.crisisIntroChat": {
     "ko": "앗, 근데 그만 풍선이 삐이익~ 날아가 버렸어!",
@@ -2305,7 +2305,7 @@
   },
   "family.ep0.mid0.a.result": {
     "ko": "재빨리 상자에 쏙 숨기고, 아무렇지 않은 척했어.",
-    "en": "Quickly hid in the box, pretending nothing happened."
+    "en": "I quickly hid in the box and pretended nothing happened."
   },
   "family.ep0.mid0.b.display": {
     "ko": "🛋️ 소파 뒤로 숨자!",
@@ -2393,11 +2393,11 @@
   },
   "family.ep1.obstacle.b.result": {
     "ko": "우우~ 유령처럼 팔을 휘저으며 밀가루를 다 잡았어! 다들 까르르 웃었어!",
-    "en": "Woo~ Waved my arms like a ghost and caught all the flour! Everyone giggled!"
+    "en": "Woo~ I waved my arms like a ghost and caught all the flour! Everyone giggled!"
   },
   "family.episodes.1.obstaclePlay.echoes.0.0": {
     "ko": "톡톡 밀가루를 그릇에 담고, 쿠키 반죽 앞에 도착했어!",
-    "en": "Tap tap, put the flour in the bowl, and reached the cookie dough!"
+    "en": "Tap tap, I put the flour in the bowl and reached the cookie dough!"
   },
   "family.episodes.1.obstaclePlay.echoes.0.1": {
     "ko": "유령처럼 휘휘 밀가루를 잡아 담고, 쿠키 반죽 앞에 도착했어!",
@@ -2405,7 +2405,7 @@
   },
   "family.episodes.1.obstaclePlay.echoes.1.0": {
     "ko": "톡톡 밀가루를 담으며 냉장고 앞에 도착했어!",
-    "en": "Tap tap, put the flour in the bowl, and reached the fridge!"
+    "en": "Tap tap, I put the flour in the bowl and reached the fridge!"
   },
   "family.episodes.1.obstaclePlay.echoes.1.1": {
     "ko": "유령처럼 휘휘 밀가루를 잡으며 냉장고 앞에 도착했어!",
@@ -6013,7 +6013,7 @@
   },
   "friendship.episodes.1.farewells.0": {
     "ko": "조개껍데기 하나를 주머니에 쏙 넣었어. \"잔디 운동장에도 놀러 갈까~\" 두근두근, 마음이 설렜어!",
-    "en": "I put a seashell into my pocket. 'Shall we visit the field too~' My heart was excited!"
+    "en": "I put a seashell into my pocket. 'Want to visit the field too?' My heart was excited!"
   },
   "friendship.episodes.1.farewells.1": {
     "ko": "새 친구가 손을 흔들며 말했어. \"잔디 운동장에서 또 만나자~\" 두근두근, 마음이 설렜어!",
@@ -6481,7 +6481,7 @@
   },
   "friendship.ep3.mid0.a.result": {
     "ko": "빵 조각을 살살 놓아 주었지만~",
-    "en": "Softly placed the bread, but~"
+    "en": "I softly placed the bread, but~"
   },
   "friendship.ep3.mid0.b.display": {
     "ko": "🤫 조용히 지켜보자!",
@@ -13953,7 +13953,7 @@
   },
   "nature.episodes.0.farewells.0": {
     "ko": "클로버 잎에 이슬이 또르르 맺혔어. \"꽃밭에도 놀러 갈까~\" 소곤소곤, 마음이 두근거려!",
-    "en": "Dew drops on the clover leaf. 'Shall we visit the flower garden too?' it whispered, making my hearts flutter!"
+    "en": "Dew drops on the clover leaf. 'Want to visit the flower garden too?' it whispered, and my heart went thump thump!"
   },
   "nature.episodes.0.farewells.1": {
     "ko": "깃털이 바람에 팔랑 날렸어. \"꽃밭으로 데려다줄게~\" 소곤소곤, 마음이 두근거려!",
@@ -14885,11 +14885,11 @@
   },
   "nature.episodes.3.farewells.0": {
     "ko": "도토리를 주머니에 쏙 넣었어. \"시냇가에도 놀러 갈까~\" 하고 속삭이는 것 같아!",
-    "en": "I put the acorn into my pocket. It whispered, \"Shall we visit the stream too?\""
+    "en": "I put the acorn into my pocket. It whispered, \"Want to visit the stream too?\""
   },
   "nature.episodes.3.farewells.1": {
     "ko": "황금 잎이 반짝반짝 빛났어. \"시냇가 물 위에도 비춰 볼까~\" 하고 속삭이는 것 같아!",
-    "en": "The bright leaf sparkled brightly. It whispered, \"Shall we shine over the stream too?\""
+    "en": "The bright leaf sparkled brightly. It whispered, \"Want to shine over the stream too?\""
   },
   "nature.episodes.3.summaries.0": {
     "ko": "언덕 낙엽 더미에서 무언가 꼬물꼬물 움직였어. {주인공:이는} 낙엽 속에 숨은 고슴도치를 꺼내 주기로 했지. 푹 꺼지는 웅덩이도, 다시 쌓이는 낙엽도 헤쳐 나갔어! 고슴도치가 무사히 나온 오늘이 그대로 그림책이 됐어.",
@@ -14997,7 +14997,7 @@
   },
   "nature.goal.4.result": {
     "ko": "좋아, 소원 꽃을 깨워 주자! 꽃잎을 살살 만져 볼까?",
-    "en": "Okay, let's wake the wish flower! Shall I softly touch the petals?"
+    "en": "Okay, let's wake the wish flower! Should we touch the petals softly?"
   },
   "nature.goal.5.label": {
     "ko": "아기 부엉이 도와주기",
@@ -15017,7 +15017,7 @@
   },
   "nature.goal.5.result": {
     "ko": "좋아, 나무 구멍 속을 살펴보자! 조심조심 다가가 볼까?",
-    "en": "Alright, let's peek inside! Shall I tiptoe closer?"
+    "en": "Alright, let's peek inside! Should we tiptoe closer?"
   },
   "nature.goal.6.label": {
     "ko": "고슴도치 구하기",
@@ -15037,7 +15037,7 @@
   },
   "nature.goal.6.result": {
     "ko": "좋아, 낙엽 더미 속을 살펴보자! 살금살금 다가가 볼까?",
-    "en": "Okay, let's look through the leaves! Shall I go quietly?"
+    "en": "Okay, let's look through the leaves! Should we go quietly?"
   },
   "nature.goal.7.label": {
     "ko": "황금빛 나무 찾아가기",
