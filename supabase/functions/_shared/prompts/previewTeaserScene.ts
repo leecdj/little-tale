@@ -34,13 +34,18 @@
 import { epGoalIdx, optionById } from "./companionPalette.ts";
 import { deterministicTeaserProse, teaserStageBeat } from "./previewTeaserProse.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
+import { pageWithRole } from "../pageMap10.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import { buildSceneSpecForPage, SUBJECT_LOCK_NOTE, type SceneSpec } from "./companionSceneSpec.ts";
 import { coverArtFor } from "./companionCoverArt.ts";
 import { coverCrisisFor, type CoverCrisisScene } from "./companionCoverCrisis.ts";
 import { subNameTokens } from "./companionTemplates.ts";
 
-/** 티저 그림 장면의 페이지 앵커 = 책 p2(놀이). EMOTIONS[1]과 같은 무드를 쓴다. */
-const TEASER_PAGE = 2;
+/** 티저 그림 장면의 페이지 앵커 = 책의 **놀이 쪽**. 그 쪽 무드(joyful)를 함께 쓴다. */
+/* 🔴 [10장 2026-09-01] 벌거벗은 2였다. 티저의 앵커는 «쪽 번호»가 아니라 «놀이 쪽»이다 —
+   15장에선 놀이가 p2지만 **10장에선 p1**(역할표 `무대+놀이`)이라 그대로 두면 티저가
+   엉뚱한 쪽의 무대를 집는다. 앵커 상수 파생화(슬라이스 8)와 같은 자리, 같은 처방. */
+const TEASER_PAGE = pageWithRole(/놀이/, STORYBOOK_PAGE_COUNT);
 const TEASER_EMOTION = "joyful";
 /**
  * 표지에 조연이 설 때의 표정 — **명시하지 않으면 주인공과 같은 joyful로 폴백한다.**
