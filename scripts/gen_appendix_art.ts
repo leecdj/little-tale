@@ -835,6 +835,26 @@ const RECIPES: Record<string, Recipe> = {
    * 영어 낱말이 한국어 글에 있을 리 없어 필터가 즉시 폴백했고, 영어의 진짜 경로가 한 번도
    * 안 돌았다. 언어별 소스로 고치자 도달이 228 → 238이 되고 이 한 장이 드러났다.
    */
+  /* ══ 9라운드 — 영어 사전 3테마를 저작하자 도달권에 들어온 4개 (2026-09-01) ═══════
+   * 영어는 id를 한국어와 공유하므로 «새 낱말»은 아니지만, 영어 선택기가 뽑는 다섯이 달라서
+   * 한국어에서는 도달 밖이던 넷이 들어왔다. 그림이 없으면 영어 부록에 글자만 남는다. */
+  "n-hill-ungdeongi": { kind: "object", subject:
+    `a shallow dip in the ground seen from slightly above, an oval hollow holding a little rainwater ` +
+    `with three fallen autumn leaves floating on it, the rim soft and earthy; ` +
+    `drawn large and centered; NO child, NO landscape` },
+  "m-forest-chorong": { kind: "actor", subject:
+    `the child looking up with both eyes wide open and shining, a small bright highlight in each eye ` +
+    `and four little four-point sparkles around the head, an eager wondering smile; ` +
+    `upper body only, centered; NO rays, NO scenery` },
+  "m-forest-simuruk": { kind: "actor", subject:
+    `the child sulking with the lower lip pushed out, eyebrows pulled down in the middle, ` +
+    `cheeks puffed slightly and face turned a little away, arms crossed loosely; ` +
+    `upper body only, centered; gentle and not frightening; NO tears, NO other person` },
+  "m-tower-ttalkkuk": { kind: "actor", subject:
+    `the child caught mid-hiccup: shoulders jumping up, eyes wide in surprise, one hand flat on the chest ` +
+    `and mouth open in a small round O, with two short curved jolt marks beside the shoulders; ` +
+    `upper body only, centered; NO letters, NO food` },
+
   "f-sofa-buseureok": { kind: "object", subject:
     `two crumpled sheets of paper with soft rounded creases and folded corners, one leaning against the other, ` +
     `warm cream paper, and four small curved sound arcs rising from the top edge; ` +

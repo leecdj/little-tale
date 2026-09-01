@@ -6,6 +6,7 @@ import { wordArtSrc, journeyArtSrc } from "./wordArt.ts";
 import { readFileSync } from "node:fs";
 import { selectAppendixWords } from "./selectAppendixWords.ts";
 import { allWordEntries } from "./wordDictionary.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyConstants.ts";
 import { EN_DISTINCTIVE } from "./wordDictionaryEn.ts";
 import {
   bookBodyProseFor, introProseFor, playProseFor,
@@ -158,6 +159,13 @@ test("음성 대조 — 사전 전체를 요구하지는 않는다(도달 불가
   const all = allWordEntries();
   const reached = new Set(Object.entries(ART_DONE_THEMES).flatMap(([t, b]) => reachable(t, b).map((w) => w.id)));
   const notReached = all.filter((w) => !reached.has(w.id));
-  assert.equal(reached.size, 238, "도달 낱말 수가 바뀌었다 — 그림 규모를 다시 재야 한다");
+  /**
+   * ⚠️ **장수마다 값이 다르다**(10장 컷오버 2026-09-01). 라이브 산문이 짧아지면 그 책에 실재하는
+   * 낱말이 줄고, `prose` 필터가 고르는 다섯도 달라진다 — 238(15장) → 236(10장). 줄었다고
+   * 그림을 지우지 않는다(15장 벌은 롤백 경로다). 두 값을 다 적어 어느 쪽에서든 «변했다»를 잡는다.
+   */
+  const REACH_BY_COUNT: Record<number, number> = { 15: 238, 10: 236 };
+  assert.equal(reached.size, REACH_BY_COUNT[STORYBOOK_PAGE_COUNT],
+    "도달 낱말 수가 바뀌었다 — 그림 규모를 다시 재야 한다");
   assert.ok(notReached.length > 0, "도달 불가 낱말이 0이면 이 절약 자체가 성립하지 않는다");
 });

@@ -39,6 +39,7 @@
 import type { SceneExtra } from "./companionSceneSpec.ts";
 import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import { PAGE_COUNT_15 } from "../pageMap15.ts";
+import { PAGE_COUNT_10 } from "../pageMap10.ts";
 
 /** 페이지(1..그 장수) → 그 쪽에 실제로 서 있는 조역들. */
 export type EpisodeSceneExtras = Partial<Record<number, SceneExtra[]>>;
@@ -311,12 +312,226 @@ const SCENE_EXTRAS: Record<string, Record<number, Array<EpisodeSceneExtras | und
 };
 
 /**
- * 장수별 조역 표. 위 `SCENE_EXTRAS`의 쪽 번호는 **15장 산문** 기준이다.
- * 10장 벌은 Phase 3에서 10장 산문과 함께 저작한다 — 여기 줄이 생기기 전까지 10장 책은 조역이 없다.
+ * 장수별 조역 표. `SCENE_EXTRAS`는 **15장 산문** 기준, `SCENE_EXTRAS_10`은 10장 산문 기준이다.
+ * 등록되지 않은 장수는 조역이 없다(원래 계약 — 미저작 = undefined = 프롬프트 무변경).
  */
+
+/* ══ 10장 조역 표 (2026-09-01 · ADR-0047 컷오버) ═════════════════════════════
+ * 🔴 **15장 표를 접어 온 것이 아니다.** 10장 산문은 Phase 3에서 새로 저작됐고, 그래서 조역도
+ *    다르다 — 예컨대 15장 우정 s0A·s0B를 채우던 «울던 친구»는 10장 산문에 아예 없다.
+ *    `node scripts/extract_scene_extras.mjs <테마>`를 6테마에 돌려 **10장 산문이 실제로 부르는
+ *    인물**만 등재했다.
+ *
+ * 등재 기준은 파일 상단 그대로 — «등장»만, «언급»은 아니다:
+ *   · family s2B p2의 할머니는 **부엌 창에서 목소리만** 난다 → 화면에 없다 → 등재 안 함.
+ *   · friendship s2A·s2B의 «수줍은 친구»·«친구»는 helpee라 캐스트 안이다 → 여기 없다.
+ *   · 스크립트가 «검토»로 표시한 것(토끼?·다람쥐?·새?)은 대부분 helpee 자신이라 **사람 판정 대기**다.
+ *     그 판정 전까지는 등재하지 않는다 — 잘못 넣으면 한 화면에 같은 동물이 둘이 된다(바둑이 사고).
+ */
+
+
+/** 자연 s2B p10 — 아기 부엉이의 엄마. helpee(아기 부엉이)와 크기로 확연히 가른다. */
+const N_S2B_OWL_MOM: SceneExtra = {
+  name: "엄마 부엉이",
+  look:
+    "the baby owl's mother — a large adult owl, clearly bigger than the baby owl in the SCENE CAST, " +
+    "warm brown feathers, wide round eyes, wings opened to hold the baby",
+};
+
+const FAMILY_S2_B_EXTRAS_10: EpisodeSceneExtras = {
+  7: [{ ...BADUGI, action: "bursts out barking, nose up at the plate, jumping so it wobbles" }],
+  8: [{ ...BADUGI, action: "keeps its eyes fixed on the plate, then slowly calms down" }],
+  10: [{ ...GRANDPA, action: "takes the plate in both hands and holds out a candy" }],
+};
+
+const ADVENTURE_S0B_EXTRAS_10: EpisodeSceneExtras = {
+  10: [
+    { ...RABBIT_MOM, action: "holds out a flower ring as a gift, the baby rabbit hugged close" },
+    { ...RABBIT_DAD, action: "wraps both arms around the baby rabbit beside the mother" },
+  ],
+};
+
+
+
+
+/* ── 아래 다섯은 **검수가 찾아냈다**(2026-09-01). `extract_scene_extras.mjs`의 탐지 사전이
+      좁아서(붙여쓴 복합어 「젤리곰」·역할명사 「문지기」·제외어 「아이」) 「0건」을 보고했고,
+      나는 그 0을 «실측»이라고 확정했다. 스크립트는 후보 추출기이지 판정자가 아니다. */
+
+/** 우정 s3B p8-9 — 잃어버린 가방의 주인. 다친 새를 품에 안고 있다. */
+const F_S3B_BAGOWNER: SceneExtra = {
+  name: "가방 주인 아이",
+  look:
+    "another child who lost their bag — a small child in a light jacket, " +
+    "cradling a tiny injured bird against their chest with both hands",
+};
+
+/** 마법 s2B p9-10 — 연못 성문의 문지기. 조력자와 겹치지 않게 문 크기에 맞춰 크게. */
+const M_S2B_GATEKEEPER: SceneExtra = {
+  name: "문지기",
+  look:
+    "the pond gate's gatekeeper — a friendly round figure taller than every child in the SCENE CAST, " +
+    "mossy green cloak, a big round key hanging at the belt, wide cheerful face",
+};
+
+/** 마법 s3A p7-10 — 성문 앞의 젤리곰. 조력자가 동물로 뽑혀도 헷갈리지 않게 «젤리»를 못박는다. */
+const M_S3A_JELLYBEAR: SceneExtra = {
+  name: "젤리곰",
+  look:
+    "a huge candy jelly bear — a bear made of translucent glossy amber jelly, wobbly and soft-edged, " +
+    "far larger than every character in the SCENE CAST, never furry, never a real animal",
+};
+
+
+
+
+const MAGIC_S2B_EXTRAS_10: EpisodeSceneExtras = {
+  9: [{ ...M_S2B_GATEKEEPER, action: "throws both arms up as the mossy gate swings open" }],
+  10: [{ ...M_S2B_GATEKEEPER, action: "runs out through the open gate, beaming" }],
+};
+
+/* ── 아래 일곱은 **재검수가 또 찾아냈다**(2026-09-01 2라운드). 이번엔 스크립트 탓이 아니다:
+      15장 벌에 **이미 저작·승인돼 있던 인물**을 10장 벌로 옮기며 대조를 안 했다. 새 인물을 찾는
+      데만 그물을 던지고, 있던 표와의 1:1 대조를 빼먹은 것이다. 그래서 「울던 친구」(s0 전 쪽)·
+      「다친 들새」(s3A의 문자 그대로 주인공)처럼 **가장 쉬운 항목**이 통째로 빠졌다.
+      재발 방지 = `companionSceneExtras.test.ts`의 «15장에 있는 인물은 10장에도 있다» 대조. */
+
+const FRIENDSHIP_S0A_EXTRAS_10: EpisodeSceneExtras = {
+  2: [{ ...F_S0_FRIEND, action: "sits with their face buried in their knees, crying quietly" }],
+  3: [{ ...F_S0_FRIEND, action: "speaks in a tiny voice, head down, then shakes their head" }],
+  4: [{ ...F_S0_FRIEND, action: "hugs their knees, still sitting apart" }],
+  5: [{ ...F_S0_FRIEND, action: "stands up slowly and walks along beside the others" }],
+  6: [{ ...F_S0_FRIEND, action: "hesitates in front of the jungle gym, then starts to climb" }],
+  7: [{ ...F_S0_FRIEND, action: "slips halfway up and clings to a bar with both hands" }],
+  8: [{ ...F_S0_FRIEND, action: "breathes out in relief after being helped" }],
+  9: [{ ...F_S0_FRIEND, action: "takes the offered hand, little fingers hooked together" }],
+  10: [{ ...F_S0_FRIEND, action: "holds the hero's hand tight on the sand, smiling" }],
+};
+
+const FRIENDSHIP_S0B_EXTRAS_10: EpisodeSceneExtras = {
+  2: [{ ...F_S0_FRIEND, action: "sits with their face buried in their knees, sniffling" }],
+  3: [{ ...F_S0_FRIEND, action: "answers in a small voice, then shakes their head" }],
+  4: [{ ...F_S0_FRIEND, action: "looks over at the swing without a word, then slowly stands" }],
+  5: [{ ...F_S0_FRIEND, action: "walks to the swing, reaches out a hand, then lowers it again" }],
+  6: [{ ...F_S0_FRIEND, action: "sits glumly beside the swing, barely smiling" }],
+  7: [{ ...F_S0_FRIEND, action: "hangs their head, shoulders drooping further" }],
+  8: [{ ...F_S0_FRIEND, action: "sits between the others and finally says the real feeling out loud" }],
+  9: [{ ...F_S0_FRIEND, action: "rides the swing while the hero pushes gently, laughing at last" }],
+  10: [{ ...F_S0_FRIEND, action: "face bright and open, thanking the hero" }],
+};
+
+const FRIENDSHIP_S2A_EXTRAS_10_FULL: EpisodeSceneExtras = {
+  1: [{ ...F_TEAMKIDS, action: "run after the rolling ball all together" }],
+  2: [{ ...F_S2A_SHYFRIEND, action: "sits alone in the tree shade, lifting their head then lowering it" }],
+  3: [{ ...F_S2A_SHYFRIEND, action: "fidgets with their fingertips, lips moving without words" },
+      { ...F_TEAMKIDS, action: "stand in a full team with no empty place left" }],
+  4: [{ ...F_S2A_SHYFRIEND, action: "stands up beside the hero" }],
+  5: [{ ...F_S2A_SHYFRIEND, action: "walks along the white line, nodding softly" }],
+  6: [{ ...F_S2A_SHYFRIEND, action: "stands beside the hero in front of the team" },
+      { ...F_TEAMKIDS, action: "nod yes, making room in the line" }],
+  7: [{ ...F_S2A_SHYFRIEND, action: "freezes stiff, face turning red" },
+      { ...F_TEAMKIDS, action: "murmur to each other, all eyes turned one way" }],
+  8: [{ ...F_S2A_SHYFRIEND, action: "finds their voice again beside the hero" }],
+  9: [{ ...F_S2A_SHYFRIEND, action: "kicks the ball hard and beams" },
+      { ...F_TEAMKIDS, action: "clap and cheer with their arms up" }],
+  10: [{ ...F_S2A_SHYFRIEND, action: "stands hand in hand with the hero at the center" }],
+};
+
+const FRIENDSHIP_S2B_EXTRAS_10_FULL: EpisodeSceneExtras = {
+  1: [{ ...F_TEAMKIDS, action: "play together across the grass" }],
+  3: [{ ...F_TEAMKIDS, action: "crowd in close around the snacks" }],
+  4: [{ ...F_TEAMKIDS, action: "wait and watch, hoping for a turn" }],
+  6: [{ ...F_TEAMKIDS, action: "come up one at a time and take a snack from the basket" }],
+  7: [{ ...F_S2B_LASTFRIEND, action: "quietly turns away at the back of the line, empty-handed" }],
+  8: [{ ...F_S2B_LASTFRIEND, action: "receives a snack at last, eyes wide" }],
+};
+
+const FRIENDSHIP_S1A_EXTRAS_10_FULL: EpisodeSceneExtras = {
+  5: [{ ...F_SQUIRRELS, action: "gathers in the middle of the path, then steps aside" }],
+  9: [{ ...F_S1A_SANDFRIEND, action: "comes running from the beach, calling out about the sandcastle" }],
+  10: [{ ...F_S1A_SANDFRIEND, action: "places a seashell on the castle top together with the others" }],
+};
+
+const FRIENDSHIP_S1B_EXTRAS_10_FULL: EpisodeSceneExtras = {
+  5: [{ ...F_SQUIRRELS, action: "gathers in the middle of the path, then happily steps aside" }],
+  8: [{ ...F_S1B_TREEFRIEND, action: "peeks out from between the branches above" }],
+  9: [{ ...F_S1B_TREEFRIEND, action: "climbs down carefully and takes the offered hand" }],
+  10: [{ ...F_S1B_TREEFRIEND, action: "writes their name in the empty spot on the shell, then sits down" }],
+};
+
+const FRIENDSHIP_S3A_EXTRAS_10_FULL: EpisodeSceneExtras = {
+  2: [{ ...F_S3_BIRD, action: "huddles on the picnic mat, wing tucked in" }],
+  3: [{ ...F_S3_BIRD, action: "sits still with one wing drooping, only blinking" }],
+  /* p4 서술문엔 새가 안 나오지만 **조력자가 「새가 놀라지 않게 여기서 쉬게 하자」고 말한다** —
+     그 자리에 있다는 뜻이다. 15장 벌도 같은 자리를 등재했다(검수 지적 2026-09-01).
+     서술문 유무만 보면 «중간 한 쪽에서만 사라지는» 그림이 나온다. */
+  4: [{ ...F_S3_BIRD, action: "rests where it was found, wing still drooping" }],
+  5: [{ ...F_S3_BIRD, action: "curls into a round shape and rests" }],
+  6: [{ ...F_S3_BIRD, action: "lifts its head a little" }],
+  7: [{ ...F_S3_BIRD, action: "startles and tumbles away down the slope" }],
+  8: [{ ...F_S3_BIRD, action: "is lifted carefully onto the spread-out mat" }],
+  9: [{ ...F_S3_DOCTOR, action: "kneels and sets a small twig along the bird's wing" },
+      { ...F_S3_BIRD, action: "lies still, blinking up at the hero" }],
+  10: [{ ...F_S3_BIRD, action: "moves its wing a little and blinks" }],
+};
+
+const FRIENDSHIP_S3B_EXTRAS_10_FULL: EpisodeSceneExtras = {
+  3: [{ ...F_S3B_PICNICKID, action: "looks up from their own lunch and answers" }],
+  8: [{ ...F_S3B_BAGOWNER, action: "runs up from far off, calling out about a lost bag" }],
+  9: [{ ...F_S3B_BAGOWNER, action: "holds the small bird close while reaching for the name tag" }],
+};
+
+const ADVENTURE_S0A_EXTRAS_10: EpisodeSceneExtras = {
+  7: [{ ...SLEEPING_BEAR, action: "sleeps under the tree, snoring softly" }],
+  8: [{ ...SLEEPING_BEAR, action: "stays fast asleep while the two put their heads together" }],
+  9: [{ ...SLEEPING_BEAR, action: "still fast asleep while they tiptoe away with the box" }],
+};
+
+const MAGIC_S3A_EXTRAS_10: EpisodeSceneExtras = {
+  7: [{ ...M_S3A_JELLYBEAR, action: "slumps down in front of the gate, too hungry to stand" }],
+  8: [{ ...M_S3A_JELLYBEAR, action: "gobbles up the food, tummy going round" }],
+  9: [{ ...M_S3A_JELLYBEAR, action: "stands up and heaves the heavy gate handle upward" }],
+  10: [{ ...M_S3A_JELLYBEAR, action: "shares candy with the others in the open garden" }],
+};
+
+const NATURE_S2B_EXTRAS_10: EpisodeSceneExtras = {
+  10: [{ ...N_S2B_OWL_MOM, action: "opens both wings and gathers the baby owl to her chest" }],
+};
+
+/** 10장 벌 — 위 «등장만» 기준으로 6권. 나머지 42권은 조역이 없다(스크립트 실측). */
+const SCENE_EXTRAS_10: Record<string, Record<number, Array<EpisodeSceneExtras | undefined>>> = {
+  family: { 2: [undefined, FAMILY_S2_B_EXTRAS_10] },
+  adventure: { 0: [ADVENTURE_S0A_EXTRAS_10, ADVENTURE_S0B_EXTRAS_10] },
+  friendship: {
+    0: [FRIENDSHIP_S0A_EXTRAS_10, FRIENDSHIP_S0B_EXTRAS_10],
+    1: [FRIENDSHIP_S1A_EXTRAS_10_FULL, FRIENDSHIP_S1B_EXTRAS_10_FULL],
+    2: [FRIENDSHIP_S2A_EXTRAS_10_FULL, FRIENDSHIP_S2B_EXTRAS_10_FULL],
+    3: [FRIENDSHIP_S3A_EXTRAS_10_FULL, FRIENDSHIP_S3B_EXTRAS_10_FULL],
+  },
+  magic: {
+    2: [undefined, MAGIC_S2B_EXTRAS_10],
+    3: [MAGIC_S3A_EXTRAS_10, undefined],
+  },
+  nature: { 2: [undefined, NATURE_S2B_EXTRAS_10] },
+  /* 🔴 **빈 표는 «아직 안 했다»가 아니라 «부를 인물이 없다»는 뜻이다.**
+     `extract_scene_extras.mjs`를 두 테마에 돌린 결과(2026-09-01): 각각 **8권 전수 · 캐스트 밖
+     인물 0권 · 0쪽**. 성장은 도서관·무대·미술실·자전거 동산이라 사람이 안 나오고, 마법은
+     조력자 자신이 그 세계의 인물이라 그렇다. 비워 두면 진행판(`check_theme_pipeline`)이 이 둘을
+     영원히 «반쪽»으로 읽는다 — 실측한 0을 데이터로 적어 그 오독을 끊는다.
+     ⚠️ **magic은 여기서 뺐다**(검수 2026-09-01) — 스크립트가 0이라 했지만 실제로는 문지기·젤리곰이
+     화면에 있었다. 지금 남은 것은 growth 하나이고, 그것은 8권 전문을 **사람이 읽어** 확인했다:
+     도서관·무대·미술실·자전거 동산이라 캐스트 밖 인물이 등장하는 장면이 없다. */
+  growth: {},
+};
+
 const SCENE_EXTRAS_BY_COUNT: Record<number, typeof SCENE_EXTRAS> = {
   [PAGE_COUNT_15]: SCENE_EXTRAS,
+  [PAGE_COUNT_10]: SCENE_EXTRAS_10,
 };
+
+/** 테스트 전용 — 두 장수 표를 **이름 단위로 대조**하려면 표 자체가 보여야 한다.
+ *  `companionSceneExtras.test.ts`가 「15장에 선 인물은 10장에도 선다」를 이걸로 검사한다. */
+export const SCENE_EXTRAS_FOR_TEST: Record<number, typeof SCENE_EXTRAS> = SCENE_EXTRAS_BY_COUNT;
 
 export function sceneExtrasFor(
   theme: string,

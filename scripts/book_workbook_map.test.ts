@@ -4,7 +4,7 @@
  * 챗 워크북의 workbook_map.test.ts와 같은 목적: 맵과 저작 원본이 어긋나면 편집장이 고친 문장이
  * 다른 자리에 들어가거나 조용히 사라진다. 여기서 넷을 못 박는다.
  *
- *   ① 전수     — 6테마 × 8권 × 15쪽이 빠짐없이 있다
+ *   ① 전수     — 6테마 × 8권 × **라이브 장수**가 빠짐없이 있다
  *   ② 정합     — 후보 JSON(저작 원본) == companionBookProse(엔진이 읽는 생성물)
  *   ③ 기준값   — 노란 칸이 빠짐없이 지문에 오르고, 무해한 차이는 수정으로 세지 않는다
  *   ④ 대표칸   — 같은 문장을 쓰는 쪽이 한 곳으로 묶인다
@@ -18,17 +18,20 @@ import {
   THEMES, bodyRows, loadCandidate, booksOf,
   editableCells, fingerprint, normalizeCell, bodyMasters,
 } from "./book_workbook_map.ts";
-import { PAGE_COUNT_15 } from "../supabase/functions/_shared/pageMap15.ts";
+/* 🔴 [컷오버 2026-09-01] 여기가 `PAGE_COUNT_15`를 못 박고 있었다 — 워크북은 **라이브 장수**를
+   따라가야 한다(후보 파일 이름부터 `proseFileName()`이 현행 장수로 만든다). 15를 박아 두면
+   컷오버 날 「6테마 × 8권 × 15쪽」이 통째로 붉어지고, 그 무더기를 치우는 동안 진짜 결함이 섞인다. */
+import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
 import {
   introProseFor, playProseFor, bookBodyProseFor,
 } from "../supabase/functions/_shared/prompts/companionBookProse.ts";
 
 const BOOKS_PER_THEME = 8;   // 4시드 × 목표 A/B
 
-test("① 전수 — 6테마 × 8권 × 15쪽", () => {
+test("① 전수 — 6테마 × 8권 × 라이브 장수", () => {
   for (const theme of THEMES) {
     assert.equal(booksOf(theme).length, BOOKS_PER_THEME, `${theme} 권 수`);
-    assert.equal(bodyRows(theme).length, BOOKS_PER_THEME * PAGE_COUNT_15, `${theme} 본문 행 수`);
+    assert.equal(bodyRows(theme).length, BOOKS_PER_THEME * STORYBOOK_PAGE_COUNT, `${theme} 본문 행 수`);
 
     // 행키는 유일해야 한다 — 겹치면 apply가 엉뚱한 쪽에 쓴다.
     const keys = bodyRows(theme).map((r) => r.rowKey);
@@ -42,7 +45,7 @@ test("② 정합 — 후보 JSON(저작 원본) == companionBookProse(생성물)
     for (const b of booksOf(theme)) {
       const cand = loadCandidate(theme, b.seed, b.branch);
       assert.ok(cand, `${b.key}: 후보 JSON 없음`);
-      assert.equal(cand!.pages.length, PAGE_COUNT_15, `${b.key}: 쪽 수`);
+      assert.equal(cand!.pages.length, STORYBOOK_PAGE_COUNT, `${b.key}: 쪽 수`);
 
       const bg = cand!.background;
       const fromTable = [

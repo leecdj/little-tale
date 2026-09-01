@@ -54,11 +54,21 @@ export function promptForWordEn(entry: TalkEntry): TalkPrompt {
  * **셀 수 없는 것들** — 관사를 안 붙인다. `a flour`·`a dough`·`a snow`가 나왔다(전수 낭독에서).
  * 문법 검사로는 안 걸린다(관사와 첫소리는 맞으니까) — **읽어 봐야 걸리는 자리**라 목록으로 둔다.
  */
-const MASS_NOUNS = new Set(["flour", "dough", "snow", "steam", "water", "milk", "rain", "sand", "bread", "rice", "lettuce", "foam", "grass", "dirt", "writing"]);
+const MASS_NOUNS = new Set(["flour", "dough", "snow", "steam", "water", "milk", "rain", "sand", "bread", "rice", "lettuce", "foam", "grass", "dirt", "writing",
+  /* [3테마 영어 부록 2026-09-01] 새 표제어에서 `a paint`·`a mud`·`a clay`가 나왔다(검수 실행 검증). */
+  "paint", "clay", "gravel", "stardust", "moss", "glitter", "mud", "paper", "laughter", "teasing"]);
 
-/** 명사 앞자리 — 셀 수 없으면 관사 없이, 아니면 첫 소리에 맞는 관사와 함께. */
+/**
+ * 명사 앞자리 — 셀 수 없으면 관사 없이, 아니면 첫 소리에 맞는 관사와 함께.
+ *
+ * 🔴 **복합어는 끝 단어로도 본다**(2026-09-01). 정확일치만 보던 옛 판정은 `tall grass`를 놓쳤다 —
+ * `grass`는 이미 목록에 있었는데 **문자열이 달라서** `a tall grass`가 나갔다. 영어의 가산성은
+ * 머리 단어(마지막 명사)가 정한다.
+ */
 export function nounPhrase(word: string): string {
-  return MASS_NOUNS.has(word.trim().toLowerCase()) ? word : `${articleFor(word)} ${word}`;
+  const w = word.trim().toLowerCase();
+  const head = w.split(/\s+/).at(-1) ?? w;
+  return MASS_NOUNS.has(w) || MASS_NOUNS.has(head) ? word : `${articleFor(word)} ${word}`;
 }
 
 /**
