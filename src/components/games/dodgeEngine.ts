@@ -132,17 +132,34 @@ export const ROCK_H_PCT = 14;
 export const DUCK_SCALE_Y = 0.52;
 
 /**
- * 숙이기 지속(ms). 누르면 이 시간 동안 낮아진다.
+ * 숙이기가 **얼마나 가는가는 상수가 아니라 세계가 정한다** (2026-09-01 재설계).
  *
- * 620→1450 (2026-09-01). 점프와 달리 숙이기는 물리 곡선이 아니라 **타이머**라서, 이 값이
- * 곧 «숙인 채로 지나갈 수 있는 폭»이다(= DUCK_MS × speed). 판정을 그림에 맞추자 620ms로는
- * 아치 겹침 폭을 못 덮는 게 드러났다 — `dodgeGeometry.test.ts`의 «숙이고 있는 동안 아치를
- * 다 지나간다»가 필요한 최솟값을 잡아 준다(가장 빡빡한 조합에서 121% 초과였다).
+ * ## 무엇이 문제였나 (편집장 실플레이)
+ * 옛 구조는 고정 타이머였다(620→1450ms). 1450은 «가장 느린 구간 × 폰 × 가장 넓은 아치»가
+ * 요구한 최댓값이라, 그 한 조합 말고는 **전부 과했다**:
+ *   - 데스크탑은 아치를 다 지나가는 데 0.25~0.58초 → **0.9~1.2초를 지나간 뒤에도 숙인 채**.
+ *   - 막판 장애물 간격은 1.28초(cluster·sprint는 1.23초)인데 타이머는 1.45초 → **한 번
+ *     숙이면 다음 장애물이 몸에 닿을 때까지 숙인 채**였다. 게다가 종류가 2개씩 교대라
+ *     아치가 둘 연달아 오면 **한 번 눌러 둘 다 공짜 통과** — 게임이 묻기를 그만둔다.
  *
- * 길게 느껴지지만 **갇히지 않는다** — `jump()`가 숙이기를 즉시 취소하므로, 다음 장애물이
- * 낮은 것이면 그냥 뛰면 된다. 높은 장애물을 쓰는 슬롯은 growth.0 하나뿐이다.
+ * ## 새 구조 — 숙임은 «아치가 몸을 다 지나가면» 끝난다
+ *   - `duckMsFor()`가 **앞에 있는 가장 가까운 장애물**을 보고 상한을 잡는다. 아치면 그것이
+ *     몸을 완전히 지나갈 때까지(일찍 눌러도 아치가 올 때까지 숙인 채 기다린다), 아니면 짧은 자세만.
+ *   - `tick()`이 그 아치가 실제로 몸을 다 지나가는 **프레임에** 숙임을 끝낸다(이벤트 종료).
+ *
+ * 그래서 «지나간 뒤의 꼬리»가 구조적으로 사라지고, 다음 장애물은 언제나 **선 주인공**을
+ * 만난다. 타이머 하나를 튜닝해 덮던 것을 기하가 정하게 바꾼 것이라, 앞으로 속도·크기·간격을
+ * 만져도 다시 어긋나지 않는다(전수 계약 = `dodgeEngine.test.ts` · `dodgeGeometry.test.ts`).
  */
-export const DUCK_MS = 1450;
+/** 아치가 몸을 다 지나간 뒤 숙인 자세를 유지하는 꼬리(ms) — 일어서기가 아치에 물리지 않을 만큼만 */
+export const DUCK_TAIL_MS = 120;
+/**
+ * 숙일 대상이 앞에 없을 때의 짧은 «들었다» 자세(ms).
+ *
+ * 헛눌림에 아무 반응이 없으면 버튼이 죽은 것처럼 보인다. 대신 **다음 장애물까지는 절대 못
+ * 닿는 길이**여야 한다(가장 좁은 간격 1.23초) — 안 그러면 헛눌림이 다음 아치를 공짜로 덮는다.
+ */
+export const DUCK_PEEK_MS = 420;
 
 /** 부딪힌 뒤 무적(ms) — 한 장애물에 연속으로 맞지 않게 */
 export const HIT_COOLDOWN_MS = 700;
@@ -478,10 +495,34 @@ export function jump(s: DodgeState): DodgeState {
   return { ...s, y: 0.02, vy: JUMP_V0, duckUntil: -1, jumpBufferedAt: -9999 };
 }
 
-/** 숙이기. 공중에서는 안 먹는다 */
+/**
+ * 이번 숙이기가 살아 있어야 할 시간(ms) — **앞에 있는 장애물이 정한다**(상수 주석 참조).
+ *
+ * 앞의 «가장 가까운» 장애물 **하나만** 본다. 그게 아치면 그것이 몸을 완전히 지나갈 때까지,
+ * 아니면(없거나 낮은 것이면) 짧은 자세만. 그 뒤에 오는 것은 이번 숙이기의 몫이 아니다 —
+ * 이 «하나만»이 «한 번 눌러 아치 둘을 통과»를 구조적으로 막는다.
+ *
+ * ⚠️ 남은 거리를 **가장 느린 구간 속도**로 나눈다. 피격으로 칸이 깎여 난이도가 한 칸
+ *    내려가면(속도↓) 아치가 예상보다 늦게 지나가는데, 현재 속도로 잡으면 그 사이 아치
+ *    **안에서** 일어서게 된다. 실제 종료는 `tick`이 «지나가는 프레임»에 내므로 이 값은
+ *    그때까지 살아 있기만 하면 되는 **상한**이다 — 길게 잡아도 꼬리가 남지 않는다.
+ */
+export function duckMsFor(s: DodgeState): number {
+  let nearest: Obstacle | null = null;
+  for (const o of s.obstacles) {
+    if (o.x < HERO_X - halfSpanFor(s, o.kind)) continue; // 이미 몸을 지나갔다
+    if (!nearest || o.x < nearest.x) nearest = o;
+  }
+  if (!nearest || nearest.kind !== "high") return DUCK_PEEK_MS;
+  const passX = HERO_X - halfSpanFor(s, "high"); // 이 x보다 왼쪽이면 몸을 다 지나간 것
+  const slowest = difficultyAt(0).speed; // 난이도는 단조 증가 — 0번째가 가장 느리다
+  return Math.max(DUCK_PEEK_MS, ((nearest.x - passX) / slowest) * 1000 + DUCK_TAIL_MS);
+}
+
+/** 숙이기. 공중에서는 안 먹는다. 길이는 앞의 아치가 정한다(`duckMsFor`) */
 export function duck(s: DodgeState): DodgeState {
   if (isAirborne(s)) return s;
-  return { ...s, duckUntil: s.t + DUCK_MS };
+  return { ...s, duckUntil: s.t + duckMsFor(s) };
 }
 
 /**
@@ -540,6 +581,8 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
   let hitStopAt = s.hitStopAt;
   const next: Obstacle[] = [];
   const mid: DodgeState = { ...s, t, y };
+  // 이번 프레임에 아치가 몸을 다 지나갔는가 — 숙임을 여기서 끝낸다(고정 타이머 잔상 제거)
+  let archJustPassed = false;
 
   for (const o of s.obstacles) {
     const x = o.x - speed * dt;
@@ -549,6 +592,8 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     const half = halfSpanFor(s, o.kind);
     const overlapping = Math.abs(x - HERO_X) <= half;
     const passedHero = x < HERO_X - half;
+    // 이 프레임에 «넘어간» 아치만 잡는다(이미 지나간 것은 다시 안 잡는다)
+    if (o.kind === "high" && passedHero && !(o.x < HERO_X - half)) archJustPassed = true;
 
     if (!resolved) {
       // 몸이 겹치기 시작한 프레임을 기록한다 — 유예의 기준점.
@@ -580,6 +625,11 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     }
     if (x > -20) next.push({ ...o, x, resolved, enteredAt });
   }
+
+  // --- 숙임 종료 ---
+  // 아치가 몸을 다 지나갔으면 꼬리만 남기고 곧바로 끝낸다 — 다음 장애물은 **선 주인공**을 만난다.
+  // (`Math.min`이라 점프가 취소한 숙임(-1)이나 이미 더 짧은 종료를 늘리지 않는다.)
+  const duckUntil = archJustPassed ? Math.min(s.duckUntil, t + DUCK_TAIL_MS) : s.duckUntil;
 
   // --- 스폰 ---
   let nextSpawnX = s.nextSpawnX - speed * dt;
@@ -630,6 +680,7 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     t,
     y,
     vy,
+    duckUntil,
     obstacles: next,
     cleared,
     hits,

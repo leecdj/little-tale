@@ -11,13 +11,15 @@ import {
   isCleared,
   difficultyAt,
   patternGapMul,
+  halfSpanFor,
   COLLECT_Y,
   COLLECT_R,
   DODGE_TARGET,
   HERO_X,
   SPAWN_X,
   JUMP_CLEAR_Y,
-  DUCK_MS,
+  DUCK_TAIL_MS,
+  DUCK_PEEK_MS,
   HIT_STOP_MS,
   COMBO_MAX,
   JUMP_BUFFER_MS,
@@ -30,6 +32,9 @@ import {
   ROCK_H_PCT,
   DUCK_SCALE_Y,
   type DodgeState,
+  type DodgeGeom,
+  type DodgePattern,
+  type ObstacleKind,
 } from "./dodgeEngine.ts";
 
 /** dt를 쪼개 n프레임 돌린다(60fps 가정) */
@@ -216,10 +221,119 @@ test("공중에서는 점프도 숙이기도 안 먹는다 — 규칙이 하나�
   assert.equal(duck(air).duckUntil, air.duckUntil, "공중에서 숙여졌다");
 });
 
-test("숙이기는 DUCK_MS 뒤 풀린다", () => {
+test("숙일 아치가 앞에 없으면 짧게 숙였다 풀린다 — 헛눌림이 다음 아치를 덮지 않게", () => {
   const s = duck(createDodgeState());
-  assert.ok(isDucking(s));
-  assert.ok(!isDucking(run(s, DUCK_MS + 100)), "숙인 채로 굳었다");
+  assert.ok(isDucking(s), "버튼이 죽은 것처럼 보인다");
+  assert.ok(!isDucking(run(s, DUCK_PEEK_MS + 100)), "숙인 채로 굳었다");
+  // 가장 좁은 장애물 간격(1.23초)보다 확실히 짧아야 헛눌림이 다음 것을 공짜로 덮지 않는다
+  assert.ok(DUCK_PEEK_MS < 1230, `짧은 자세가 ${DUCK_PEEK_MS}ms — 다음 장애물까지 닿는다`);
+});
+
+test("아치가 몸을 다 지나가면 숙임이 곧바로 풀린다 — 지나간 뒤의 꼬리가 없다", () => {
+  const fails: string[] = [];
+  for (const cleared of [0, 4, 7]) {
+    for (const leadS of [0, 0.4, 1.0]) {
+      const r = duckRun({ cleared, leadS });
+      const tag = `cleared${cleared}/${leadS}s먼저`;
+      if (r.standUpAfterMs === null) fails.push(`${tag}: 아치가 지나갔는데 끝내 안 섰다`);
+      // 한 프레임(16.67ms)의 이산 오차는 허용 — 그 이상은 «꼬리»다
+      else if (r.standUpAfterMs > DUCK_TAIL_MS + 17) fails.push(`${tag}: ${Math.round(r.standUpAfterMs)}ms 더 숙이고 있었다`);
+    }
+  }
+  assert.deepEqual(fails, [], `아치가 지나간 뒤에도 숙인 채였다:\n  ${fails.join("\n  ")}`);
+});
+
+test("아치가 둘 연달아 와도 한 번 눌러 둘 다 통과할 수 없다 — 게임이 다시 묻는다", () => {
+  // 종류는 2개씩 교대라(id 3·4 = high) **연속 아치가 실제로 난다.**
+  // 옛 고정 타이머는 막판 간격(1.28초)보다 길어 한 번 누르면 둘 다 공짜였다.
+  let { s } = duckRun({ cleared: 7, nextKind: "high" });
+  assert.equal(s.hits, 0, "첫 아치에서 이미 맞았다 — 시나리오가 틀렸다");
+  for (let i = 0; i < 90; i++) s = tick(s, 16.67); // 둘째 아치가 몸을 지나가도록
+  assert.equal(s.hits, 1, "두 번째 아치를 안 눌렀는데 통과했다 — 게임이 묻기를 그만뒀다");
+});
+
+/**
+ * [숙이기 계약 시뮬레이션] 아치 하나 + «다음 장애물» 하나를 놓고 **한 번만** 숙인다.
+ *
+ * 왜 산술이 아니라 시뮬레이션인가: 숙이기 길이는 상수가 아니라 **세계가 정한다**(속도·겹침
+ * 폭·간격). 숫자로 잠그면 다음에 물리를 만질 때 또 조용히 어긋난다 — 엔진을 그대로 돌려
+ * «그 순간 서 있었나»를 본다.
+ */
+function duckRun(opts: {
+  cleared?: number;
+  pattern?: DodgePattern;
+  nextKind?: ObstacleKind;
+  /** 아치가 몸에 닿기 몇 초 «전»에 누르는가(0 = 닿는 순간 = 가장 늦은 책임 시점) */
+  leadS?: number;
+  geom?: DodgeGeom | null;
+}) {
+  const cleared = opts.cleared ?? 0;
+  const pattern = opts.pattern ?? "even";
+  const nextKind = opts.nextKind ?? "low";
+  const { speed, gap } = difficultyAt(cleared);
+  const base: DodgeState = { ...createDodgeState({ pattern }), cleared, geom: opts.geom ?? null };
+  const highHalf = halfSpanFor(base, "high");
+  const nextHalf = halfSpanFor(base, nextKind);
+  const archX = HERO_X + highHalf + (opts.leadS ?? 0) * speed;
+  let s: DodgeState = {
+    ...base,
+    // 엔진 스폰을 멀리 밀어 둔다 — 이 시나리오는 놓아 둔 두 장애물만 본다
+    nextSpawnX: 99999,
+    obstacles: [
+      { id: 1, x: archX, kind: "high", resolved: false, enteredAt: -1 },
+      {
+        id: 2,
+        x: archX + gap * patternGapMul(pattern, 1, cleared),
+        kind: nextKind,
+        resolved: false,
+        enteredAt: -1,
+      },
+    ],
+  };
+  s = duck(s);
+  let duckedThroughArch = true; // 아치가 몸에 걸쳐 있는 내내 숙인 채였는가
+  let archPassedAt: number | null = null;
+  let standUpAfterMs: number | null = null; // 아치가 지나간 뒤 몇 ms 만에 섰나
+  let duckingAtNext: boolean | null = null; // 다음 장애물이 몸에 닿는 순간 아직 숙이고 있나
+  for (let i = 0; i < 900; i++) {
+    s = tick(s, 16.67);
+    const arch = s.obstacles.find((o) => o.id === 1);
+    const nxt = s.obstacles.find((o) => o.id === 2);
+    if (arch && Math.abs(arch.x - HERO_X) <= highHalf && !isDucking(s)) duckedThroughArch = false;
+    if (archPassedAt === null && (!arch || arch.x < HERO_X - highHalf)) archPassedAt = s.t;
+    if (archPassedAt !== null && standUpAfterMs === null && !isDucking(s)) {
+      standUpAfterMs = s.t - archPassedAt;
+    }
+    if (nxt && duckingAtNext === null && Math.abs(nxt.x - HERO_X) <= nextHalf) {
+      duckingAtNext = isDucking(s);
+    }
+    if (duckingAtNext !== null) break;
+  }
+  return { s, duckedThroughArch, standUpAfterMs, duckingAtNext };
+}
+
+/**
+ * ⚠️ **이 게임에서 가장 오래 산 결함이다** (편집장 실플레이 2026-09-01).
+ * 숙이기가 고정 타이머(1450ms)였는데, 막판 장애물 간격은 1.28초다 — 즉 마지막 구간에서는
+ * 한 번 숙이면 **다음 장애물이 몸에 닿을 때까지 숙인 채**였다. 게다가 종류가 2개씩 교대라
+ * 아치가 둘 연달아 오면 한 번 눌러 둘 다 공짜로 통과했다(게임이 묻기를 그만둔다).
+ */
+test("숙이기는 다음 장애물까지 살아남지 않는다 — 아치가 지나가면 다시 선다", () => {
+  const fails: string[] = [];
+  for (const cleared of [0, 4, 7]) {
+    for (const pattern of ["even", "cluster", "sprint"] as DodgePattern[]) {
+      for (const nextKind of ["low", "high"] as ObstacleKind[]) {
+        for (const leadS of [0, 0.4, 1.0]) {
+          const r = duckRun({ cleared, pattern, nextKind, leadS });
+          const tag = `cleared${cleared}/${pattern}/다음=${nextKind}/${leadS}s먼저`;
+          if (!r.duckedThroughArch) fails.push(`${tag}: 아치를 지나는 도중에 일어섰다`);
+          if (r.duckingAtNext === null) fails.push(`${tag}: 다음 장애물까지 못 갔다(시나리오 오류)`);
+          else if (r.duckingAtNext) fails.push(`${tag}: 다음 장애물이 몸에 닿는데 아직 숙이고 있다`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(fails, [], `숙임이 다음 장애물까지 살아남았다:\n  ${fails.join("\n  ")}`);
 });
 
 test("점프는 숙이기를 취소한다 — 잘못 눌렀을 때 만회할 길", () => {
