@@ -15,12 +15,16 @@ import {
   COLLECT_R,
   DODGE_TARGET,
   HERO_X,
+  SPAWN_X,
   JUMP_CLEAR_Y,
   DUCK_MS,
   HIT_STOP_MS,
   COMBO_MAX,
   JUMP_BUFFER_MS,
+  LATE_JUMP_GRACE_MS,
   JUMP_V0,
+  GRAV_UP,
+  HIT_HALF_W,
   DUCK_GAP,
   HERO_H_PCT,
   ROCK_H_PCT,
@@ -38,7 +42,7 @@ function run(s: DodgeState, ms: number, step = 16.67): DodgeState {
 /** 특정 종류의 장애물을 주인공 바로 앞에 놓은 상태를 만든다 */
 function withObstacleAtHero(kind: "low" | "high"): DodgeState {
   const s = createDodgeState();
-  return { ...s, obstacles: [{ id: 99, x: HERO_X, kind, resolved: false }] };
+  return { ...s, obstacles: [{ id: 99, x: HERO_X, kind, resolved: false, enteredAt: -1 }] };
 }
 
 /** 회피하지 않은 채 장애물이 주인공을 완전히 지나가게 해 피격을 만든다(관대한 판정).
@@ -66,9 +70,11 @@ test("피격 시 히트스톱이 켜지고 월드가 잠깐 멎는다 — 충격
 
 test("히트스톱은 HIT_STOP_MS 뒤 풀린다 — 영영 멎으면 안 된다", () => {
   const hit = tick(withObstacleAtHero("low"), 16.67);
-  // 정지시간을 넘겨 진행시키면 다시 흐른다
+  // 정지시간을 넘겨 진행시키면 다시 흐른다.
+  // ⚠️ 피격은 겹침 시작 **+ LATE_JUMP_GRACE_MS** 뒤에 난다(2026-09-01 판정 재설계) —
+  //    유예를 안 세면 아직 피격 전이라 «안 움직인다»를 히트스톱으로 오독한다.
   let s = hit;
-  for (let e = 0; e < HIT_STOP_MS + 40; e += 16.67) s = tick(s, 16.67);
+  for (let e = 0; e < LATE_JUMP_GRACE_MS + HIT_STOP_MS + 60; e += 16.67) s = tick(s, 16.67);
   const before = s.obstacles[0]?.x ?? 0;
   const moved = tick(s, 16.67).obstacles[0]?.x ?? 0;
   assert.ok(before - moved > 0.1, "히트스톱이 안 풀렸다 — 월드가 계속 멎어 있다");
@@ -76,15 +82,15 @@ test("히트스톱은 HIT_STOP_MS 뒤 풀린다 — 영영 멎으면 안 된다"
 
 test("연속 통과가 콤보를 쌓고 피격이 끊는다", () => {
   // 낮은 장애물을 점프로 두 번 통과
-  let s: DodgeState = { ...createDodgeState(), obstacles: [{ id: 1, x: HERO_X, kind: "low", resolved: false }], y: JUMP_CLEAR_Y + 2 };
+  let s: DodgeState = { ...createDodgeState(), obstacles: [{ id: 1, x: HERO_X, kind: "low", resolved: false, enteredAt: -1 }], y: JUMP_CLEAR_Y + 2 };
   s = tick(s, 16.67);
   assert.equal(s.combo, 1);
-  s = { ...s, obstacles: [{ id: 2, x: HERO_X, kind: "low" as const, resolved: false }], y: JUMP_CLEAR_Y + 2 };
+  s = { ...s, obstacles: [{ id: 2, x: HERO_X, kind: "low" as const, resolved: false, enteredAt: -1 }], y: JUMP_CLEAR_Y + 2 };
   s = tick(s, 16.67);
   assert.equal(s.combo, 2, "연속 통과인데 콤보가 안 쌓였다");
 
   // 이제 부딪히면 0 — 회피 안 한 채 완전히 지나가게 한다
-  s = { ...s, obstacles: [{ id: 3, x: HERO_X, kind: "low" as const, resolved: false }], y: 0 };
+  s = { ...s, obstacles: [{ id: 3, x: HERO_X, kind: "low" as const, resolved: false, enteredAt: -1 }], y: 0 };
   for (let i = 0; i < 60 && s.hits === 0; i++) s = tick(s, 16.67);
   assert.equal(s.combo, 0, "피격인데 콤보가 안 끊겼다");
 });
@@ -92,7 +98,7 @@ test("연속 통과가 콤보를 쌓고 피격이 끊는다", () => {
 test("콤보는 COMBO_MAX에서 멈춘다", () => {
   let s: DodgeState = createDodgeState();
   for (let i = 0; i < COMBO_MAX + 5; i++) {
-    s = { ...s, obstacles: [{ id: 100 + i, x: HERO_X, kind: "low" as const, resolved: false }], y: JUMP_CLEAR_Y + 2 };
+    s = { ...s, obstacles: [{ id: 100 + i, x: HERO_X, kind: "low" as const, resolved: false, enteredAt: -1 }], y: JUMP_CLEAR_Y + 2 };
     s = tick(s, 16.67);
   }
   assert.equal(s.combo, COMBO_MAX, `콤보가 ${s.combo}까지 올라 상한을 넘었다`);
@@ -102,7 +108,7 @@ test("관대한 판정: 겹친 구간 중 한 프레임이라도 회피하면 �
   // 장애물이 히어로 밴드를 지나는 동안, 아이가 그 사이 어느 순간에 점프 정점에 있으면 통과.
   // (밴드 진입 첫 프레임에 딱 맞출 필요가 없다 — 그게 옛 버그였다.)
   // 장애물을 앞쪽(다가오는 중)에 둔다 — 실제론 미리 보고 뛴다
-  let s: DodgeState = { ...createDodgeState(), obstacles: [{ id: 99, x: HERO_X + 24, kind: "low", resolved: false }] };
+  let s: DodgeState = { ...createDodgeState(), obstacles: [{ id: 99, x: HERO_X + 24, kind: "low", resolved: false, enteredAt: -1 }] };
   s = jump(s); // 다가오는 걸 보고 미리 점프
   let cleared = false;
   for (let i = 0; i < 90; i++) {
@@ -273,7 +279,7 @@ test("장애물 종류가 교대한다 — 같은 조작만 반복하지 않는�
 test("난이도는 오르되 반응시간이 1.4초 밑으로 안 떨어진다", () => {
   for (const c of [0, 5, 11]) {
     const { speed } = difficultyAt(c);
-    const reactionS = (105 - HERO_X) / speed;
+    const reactionS = (SPAWN_X - HERO_X) / speed;
     assert.ok(reactionS >= 1.4, `cleared=${c}에서 반응시간 ${reactionS.toFixed(2)}s — 4~8세에 짧다`);
   }
 });
@@ -365,16 +371,31 @@ test("기본(jumpOnly 아님)은 low·high 둘 다 낸다 (회귀)", () => {
 // ─────────────────────────── [ST-G G-1] 장애물 리듬 프리셋 ───────────────────────────
 
 /**
- * 오토플레이 봇 — 접근 low 장애물이 있으면 **매 프레임 탭**(연타하는 아이 모델).
- * 땅이면 즉시 점프, 공중이면 버퍼(JUMP_BUFFER)로 착지 순간 재점프 → 짝(클러스터)도 넘는다.
+ * 통과선까지 올라가는 데 걸리는 시간(초) — 상승 구간이라 `GRAV_UP`만 본다.
+ * `y = v0·t − ½g·t²` 를 `y = JUMP_CLEAR_Y` 로 풀어 **작은 근**(올라가며 처음 넘는 순간).
+ *
+ * ⚠️ 상수에서 유도한다 — 숫자로 박지 않는다. 옛 봇은 «장애물이 26%p 안»이라는 하드코딩
+ *    창을 썼는데, 그 26은 옛 점프(v0 112·중력 250)에 맞춘 값이었다. 2026-09-01에 체공을
+ *    1.3배로 늘리자 창이 맞지 않아 봇이 **연타 바운스에 위상 고정**돼 «cluster 완주 불가»를
+ *    보고했다 — 게임이 아니라 자[尺]가 낡은 것이었다. 유도값이면 물리를 바꿔도 따라온다.
+ */
+const T_TO_CLEAR = (JUMP_V0 - Math.sqrt(JUMP_V0 * JUMP_V0 - 2 * GRAV_UP * JUMP_CLEAR_Y)) / GRAV_UP;
+
+/**
+ * 오토플레이 봇 — **사람처럼 한 번씩 누른다.**
+ * 땅에 있을 때, 다음 장애물이 «지금 뛰면 겹침 시작 시점에 통과선 위»가 되는 거리에 오면 한 번 점프.
+ * 리드 거리 = 통과선 도달 시간 × 현재 속도 (난이도에 따라 스스로 늘어난다).
  */
 function autoPlay(s0: DodgeState, maxMs = 90000, step = 16.67): DodgeState {
   let s = s0;
   for (let e = 0; e < maxMs && !isCleared(s); e += step) {
-    const threat = s.obstacles.find(
-      (o) => !o.resolved && o.kind === "low" && o.x > HERO_X - 2 && o.x < HERO_X + 26,
-    );
-    if (threat) s = jump(s);
+    if (!isAirborne(s)) {
+      const lead = T_TO_CLEAR * difficultyAt(s.cleared).speed;
+      const next = s.obstacles
+        .filter((o) => !o.resolved && o.kind === "low" && o.x > HERO_X)
+        .sort((a, b) => a.x - b.x)[0];
+      if (next && next.x - (HERO_X + HIT_HALF_W) <= lead) s = jump(s);
+    }
     s = tick(s, step);
   }
   return s;
@@ -447,6 +468,31 @@ test("기본은 수집물 없음(회귀) — collect 프리셋만 뜬다", () =>
   for (let i = 0; i < 400; i++) s = tick(s, 16.67);
   assert.equal(s.collectibles.length, 0, "collect 아닌데 수집물이 떴다");
   assert.equal(s.collected, 0);
+});
+
+test("수집물도 SPAWN_X에서 태어난다 — 장애물과 같은 경계에서 걸어 들어온다", () => {
+  // 🔴 회귀 고정(2026-09-01): SPAWN_X를 105→135로 옮길 때 **여기만 리터럴 105로 남아**
+  //    별이 화면 안에서 불쑥 나타났다(검수 지적). 임계값·리셋값은 상수를 따라갔는데
+  //    실제로 push되는 x만 안 따라간 형태라, 상수를 또 옮기면 같은 자리가 다시 빠진다.
+  let s = createDodgeState({ jumpOnly: true, collect: true });
+  const born: number[] = [];
+  let seen = 0;
+  for (let i = 0; i < 400 && born.length < 2; i++) {
+    s = tick(s, 16.67);
+    for (const c of s.collectibles) {
+      if (c.id > seen) {
+        seen = c.id;
+        born.push(c.x);
+      }
+    }
+  }
+  assert.ok(born.length >= 1, "수집물이 하나도 안 태어났다");
+  for (const x of born) {
+    assert.ok(
+      Math.abs(x - SPAWN_X) < 1.5,
+      `수집물이 x=${x.toFixed(1)}에서 태어났다 — SPAWN_X(${SPAWN_X})를 안 따라간다`,
+    );
+  }
 });
 
 test("collect 프리셋 — 수집물이 정점 높이(COLLECT_Y)에 뜬다", () => {

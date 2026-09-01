@@ -92,7 +92,13 @@ const DIST = resolve(ROOT, "public/assets/landing-game");
  *    옷은 같아도 머리색(진갈색 vs 주황)과 화풍(3D vs 2D 플랫)이 달라 다른 아이로 보였다.
  */
 const HERO_CARD = "/assets/choice-cards/adventure.advance.2.webp";
-const BASE = "http://localhost:8080";
+/**
+ * 촬영 대상 서버. 기본 8080이지만 **다른 세션이 그 포트를 쓰고 있을 수 있다** —
+ * 그러면 남의 워크트리를 찍는다(2026-09-01: 8080·8081이 다른 세션 차지). 반드시
+ * `npm run dev`가 출력한 포트를 확인하고, 다르면 `CAPTURE_BASE`로 넘긴다.
+ *   CAPTURE_BASE=http://localhost:8082 node scripts/capture_game.mjs --frames --only adventure.0
+ */
+const BASE = process.env.CAPTURE_BASE || "http://localhost:8080";
 /** 데모 라우트에 넘길 값 — 화이트리스트(같은 출처 절대경로)를 통과한다 */
 const HERO_PATH = HERO_CARD;
 
@@ -198,7 +204,12 @@ const SHOTS = [
   //    0~1개 터짐 = 아무 일도 안 일어나는 영상). 그래서 좌표를 짐작하지 않고 **DOM에서 읽는다**.
   { slot: "nature.1", gesture: "probe", everyMs: 420 },
   // dodge — "폴짝": 어디를 눌러도 점프라 위치는 고정, 리듬만 맞춘다
-  { slot: "adventure.0", gesture: "tap", everyMs: 880, taps: [[0.5, 0.7]] },
+  // dodge — "폴짝": 어디를 눌러도 점프라 **위치는 고정, 타이밍이 전부**다.
+  // 🔴 고정 간격(옛 880ms)으로는 못 찍는다 — 장애물 간격이 난이도 구간마다 다르고
+  //    (1.71→1.28초) 튜닝을 바꾸면 통째로 어긋난다. 실제로 2026-09-01 재튜닝에서 어긋났다.
+  //    그래서 게임이 내보내는 `data-tapat`(지금 뛰어야 하는 장애물 x)을 읽어 그때만 누른다.
+  //    everyMs는 «폴링 주기»지 탭 간격이 아니다.
+  { slot: "adventure.0", gesture: "dodgeProbe", everyMs: 60, taps: [[0.5, 0.7]] },
 ];
 
 const mode = process.argv.includes("--frames") ? "frames"
@@ -436,6 +447,25 @@ for (const shot of SHOTS) {
         return [pick.x, pick.y];
       });
       if (pt) await page.mouse.click(pt[0], pt[1]);
+    } else if (shot.gesture === "dodgeProbe") {
+      /**
+       * **게임이 계산한 «지금 눌러야 하는 거리»를 그대로 읽는다**(`dodgeEngine.jumpLeadX`).
+       * 하네스가 점프 물리를 흉내 내지 않으므로, 체공·속도·장애물 크기를 다시 튜닝해도
+       * 촬영이 따라온다. sparkle이 `data-alive`를 읽는 것과 같은 계약.
+       * 공중이면 안 누른다 — 버퍼에 쌓여 착지 직후 엉뚱하게 다시 뛴다.
+       */
+      const should = await page.evaluate(() => {
+        const probe = document.querySelector('[data-game-probe="dodge"]');
+        const hero = document.querySelector("[data-hero]");
+        if (!probe || !hero || hero.getAttribute("data-hero") === "air") return false;
+        const fx = parseFloat(probe.getAttribute("data-firstx") || "");
+        const at = parseFloat(probe.getAttribute("data-tapat") || "");
+        return Number.isFinite(fx) && Number.isFinite(at) && fx <= at;
+      });
+      if (should) {
+        const [x, y] = px(shot.taps[0]);
+        await page.mouse.click(x, y);
+      }
     } else {
       const [x, y] = px(shot.taps[tapI++ % shot.taps.length]);
       await page.mouse.click(x, y);
