@@ -4669,11 +4669,11 @@
   },
   "adventure.challengeSets.8.crisisIntro": {
     "ko": "휘잉! 마지막 조각이 나무 꼭대기 까치 둥지에 콕 박혔어! 너무 높아서 손이 안 닿아!",
-    "en": "Whoosh! The last piece got stuck in the bird's nest at the top of the tree! It's too high to reach!"
+    "en": "Whoosh! The last piece got stuck in the magpie's nest at the top of the tree! It's too high to reach!"
   },
   "adventure.challengeSets.8.crisisIntroChat": {
     "ko": "그런데 그때! 휘잉~ 마지막 조각이 까치 둥지에 콕! 너무 높아 손이 안 닿아!",
-    "en": "But then! Whoosh~ The last piece landed in the bird's nest! It's too high to reach!"
+    "en": "But then! Whoosh~ The last piece landed in the magpie's nest! It's too high to reach!"
   },
   "adventure.challengeSets.8.crisisQuestion": {
     "ko": "저 높은 둥지에서 어떻게 가져오지?",
@@ -4689,7 +4689,7 @@
   },
   "adventure.cs8.s0.result": {
     "ko": "다람쥐가 나무를 슝슝 올라가 부탁하니, 까치가 조각을 톡 건네줬어!",
-    "en": "The squirrel climbed up the tree and asked the bird, who happily gave me the piece!"
+    "en": "The squirrel climbed up the tree and asked the magpie, who happily gave me the piece!"
   },
   "adventure.cs8.s1.display": {
     "ko": "🤠 모험가랑 밧줄을 던지자!",
@@ -4713,7 +4713,7 @@
   },
   "adventure.cs8.s2.result": {
     "ko": "다람쥐가 도토리를 내밀자, 까치가 신나서 지도 조각과 바꿔 줬어!",
-    "en": "The squirrel offered an acorn, and the bird happily traded it for the map piece!"
+    "en": "The squirrel offered an acorn, and the magpie happily traded it for the map piece!"
   },
   "adventure.cs8.s3.display": {
     "ko": "🪜 모험가랑 사다리를 놓자!",
@@ -7037,11 +7037,11 @@
   },
   "friendship.challengeSets.3.crisisIntro": {
     "ko": "그때 푸드덕! 까마귀가 간식 하나를 물고 날아가 버렸어!",
-    "en": "Just then, flap flap! A bird flew off with a snack in its beak!"
+    "en": "Just then, flap flap! A crow flew off with a snack in its beak!"
   },
   "friendship.challengeSets.3.crisisQuestion": {
     "ko": "까마귀한테 간식을 어떻게 돌려받지?",
-    "en": "How do we get the snack back from the bird?"
+    "en": "How do we get the snack back from the crow?"
   },
   "friendship.cs3.s0.display": {
     "ko": "🍭 솜사탕을 나눠 주자!",
@@ -7053,7 +7053,7 @@
   },
   "friendship.cs3.s0.result": {
     "ko": "솜사탕을 나눠 주니까 까마귀가 간식을 톡! 돌려줬어!",
-    "en": "The bird gave the snack back with a peck when I shared the cotton candy!"
+    "en": "The crow gave the snack back with a peck when I shared the cotton candy!"
   },
   "friendship.cs3.s1.display": {
     "ko": "🎶 고운 노래로 부탁하자!",
@@ -7065,7 +7065,7 @@
   },
   "friendship.cs3.s1.result": {
     "ko": "고운 노래를 부르니까 까마귀가 스르륵 간식을 돌려줬어!",
-    "en": "The bird slowly gave the snack back when I sang a sweet song!"
+    "en": "The crow slowly gave the snack back when I sang a sweet song!"
   },
   "friendship.challengeSets.4.crisisIntro": {
     "ko": "웃겨 주려 했는데~ 친구가 오히려 더 시무룩해졌어! 진짜 속마음을 알아야 할 것 같아.",

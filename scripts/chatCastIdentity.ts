@@ -46,15 +46,18 @@ export const CAST: Array<{ ko: RegExp; en: RegExp; label: string }> = [
    */
   { ko: /댕댕이/, en: /\bpupp(y|ies)\b/i, label: "댕댕이 → the puppy (Dangdang 금지)" },
   /**
-   * 🔴 **까치·까마귀는 아직 이름이 없다.** `magpie`·`crow`가 초등 권장 어휘 밖이라
-   *    「어떤 쉬운 말로 부를까」가 저작 판단이고, 그건 편집장 몫이다(8건).
-   *    판정이 오면 여기에 규칙으로 넣는다. 그 전까지 «없는 것»으로 두지 않고
-   *    아래 `PENDING`에 남겨 보고서에 계속 뜨게 한다 — 조용히 잊히지 않도록.
+   * 편집장 판정 2026-09-01: 「저 어휘 괜찮아」 — `magpie`·`crow`를 **그대로 쓴다.**
+   * 초등 권장 어휘 밖이지만 ADR-0050의 사물 예외와 같은 근거다 — **카드 그림이 그 새를 보여 준다.**
+   * 그 전까지 둘 다 `the bird`였는데, adventure엔 파랑새·friendship엔 참새가 이미 있어
+   * **같은 테마 안에서 새가 겹쳤다.** 이름을 주는 쪽이 아이에게 더 분명하다.
    */
+  { ko: /까치/, en: /\bmagpies?\b/i, label: "까치 → magpie" },
+  { ko: /까마귀/, en: /\bcrows?\b/i, label: "까마귀 → crow" },
 ];
 
-/** 편집장 판정 대기 — 게이트를 통과시키되 «남아 있다»고 말한다. */
-export const PENDING = [
-  { ko: /까치/, now: "the bird", label: "까치 — magpie가 목록 밖이라 부를 이름 미정" },
-  { ko: /까마귀/, now: "the bird", label: "까마귀 — crow가 목록 밖이라 부를 이름 미정" },
-];
+/**
+ * 편집장 판정 대기 — 게이트를 통과시키되 «남아 있다»고 말한다.
+ * 지금은 비어 있다(까치·까마귀는 2026-09-01에 판정이 나와 위 `CAST`로 올라갔다).
+ * 새로 «부를 이름이 없는» 인물이 생기면 여기 넣어 보고서에 계속 뜨게 한다 — 조용히 잊히지 않도록.
+ */
+export const PENDING: Array<{ ko: RegExp; now: string; label: string }> = [];

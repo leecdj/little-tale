@@ -86,6 +86,11 @@ const STORY_OBJECTS = new Set([
    */
   "fairy", "fist", "clover", "acorn", "lantern", "kite", "hedgehog", "firefly", "unicorn", "dragon",
   "pond", "owl", "jelly", "cave", "crystal", "vine", "puddle",
+  /**
+   * 2026-09-01 · 편집장 「저 어휘 괜찮아」. 카드 그림이 그 새를 보여 준다 —
+   * 둘 다 `the bird`로 두면 **같은 테마 안에서 새가 겹친다**(모험엔 파랑새, 우정엔 참새가 있다).
+   */
+  "magpie", "crow",
   // 집 안
   "sofa", "cushion", "pillow", "blanket", "windowsill", "fridge", "oven", "apron", "shelf",
   "closet", "hallway", "ceiling", "curtain", "rug", "drawer", "stool", "sleeve",
