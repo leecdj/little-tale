@@ -173,6 +173,11 @@ async function buildNameMap(lang: string): Promise<Array<[string, string]>> {
     for (const v of Object.values(o)) walk(v);
   };
   walk(PALETTES_V2);
+  /* 🔴 반려동물 이름은 팔레트의 label/helpeeName 어디에도 없다 — 산문에만 산다.
+     그래서 자동 수집이 못 잡고, 첫 판은 둘 다 「the puppy」로 눌러 **인물을 지웠다**
+     (편집장 원어민 검수 2026-09-01: 「7쪽 이후에는 바둑이라는 고유 캐릭터가 사라진다」).
+     한 곳에 적어 두고 `check_en_consistency.ts`의 `NAME_MAP`이 결과를 상시 검사한다. */
+  if (lang === "en") pairs.push(["바둑이", "Badugi"], ["댕댕이", "Dangdang"]);
   // 긴 이름부터 — 「호랑이 인형」이 「인형」보다 먼저 걸려야 한다.
   return [...new Map(pairs).entries()].sort((a, b) => b[0].length - a[0].length);
 }
@@ -200,13 +205,37 @@ const outDir = `${DIR}/${lang}`;
 mkdirSync(outDir, { recursive: true });
 
 const NAME_RULES = NAME_MAP.length
-  ? `\n🔴 NAMES — write these EXACTLY (they are how the rest of the book refers to them):\n${NAME_MAP.map(([ko, en]) => `- ${ko} → ${en}`).join("\n")}\n- Korean pet-names like 댕댕이 are COMMON NOUNS, not proper names. Never invent a transliteration (no "Dangdang").\n`
+  ? `\n🔴 NAMES — write these EXACTLY (they are how the rest of the book refers to them):\n${NAME_MAP.map(([ko, en]) => `- ${ko} → ${en}`).join("\n")}\n- A Korean pet name IS a proper name. 바둑이 → Badugi. 댕댕이 → Dangdang. Romanise it and keep it.\n  (An earlier pass flattened them to "the puppy" and the character DISAPPEARED from page 7 on —\n  the helper dog and the neighbour's dog became one animal. Editor's native review, 2026-09-01.)\n`
   : "";
 
 const SYSTEM = `You translate a deterministic Korean picture book into ${lang}.
 
 ${STYLE[lang]}
 ${NAME_RULES}
+🔴 THIS IS NOT A WORD-FOR-WORD TASK
+Read the WHOLE book first and understand **what happens**. Then write what an English picture-book
+writer would actually put on the page at that moment.
+**The events must match. The words need not.**
+
+WHAT WENT WRONG LAST TIME — a native picture-book editor read six of these books and found
+8–10 of these per book. Do not repeat them:
+- 「뒤가 허전해졌어요」 became "the back felt empty" — in English that is a physical description of
+  someone's back. The Korean means a feeling that something behind is suddenly gone.
+- 「오늘을 담았어요」 became "saving the day" — an English idiom meaning «rescued everyone from
+  disaster». The Korean means «held this day, like a photograph».
+- 「훌쩍」 became "cried" — far too strong. It is a sniffle.
+- 「속마음」 became "secret" — in English that makes it deliberately hidden. It is what is on the mind.
+- 「나타났어요」 became "showed up" — casual, as if by accident. Say came into view / appeared.
+- 「앞장서서」 became "went first" — that is turn order. It means led the way.
+- 「무사하다!」 became "Safe and sound!" — an adult idiom. A child says "Everyone's okay!"
+- 「자전거 동산」 became "bike hill" — invented compound. Name it like a place: Bike Hill.
+- 「손잡이」 on a bicycle became "the handle". It is the handlebars.
+- 「뿌듯하게 웃었어요」 became "smiled proud and tall" — proud is not an adverb here.
+- 「~하고 씩씩하게 시작했어요」 + a place became "started bravely in the grass" — the place has to
+  come first in English, or the reader asks «started what, inside the grass?»
+Korean sentence order and Korean discourse markers are not words. They are tone and focus.
+Render the TONE in English and let the word order be English.
+
 🔴 PLACEHOLDERS — the book breaks without them:
 - Keep every %..._ACT% placeholder EXACTLY as written, in a position where the sentence still works
   once an action phrase is substituted there. Never translate or rename them.

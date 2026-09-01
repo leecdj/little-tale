@@ -5,15 +5,15 @@
  "label": "adventure s1B",
  "pages": [
   "The sun sparkled by the stream.\n{주인공} jumped down to the water.\n{주인공} %PLAY_ACT%.\nSplash! A drop landed on {주인공}'s nose!\n“Wow, that’s cold!”",
-  "Then trickle, trickle, a water sound came from inside the forest.\nAnother drop!\nThis time it splashed from over there.\n{주인공} %APPROACH_ACT%.\nThe water sparkled and flowed deeper into the forest.\n“Let’s follow the water!”",
-  "{주인공} went to the water sound.\n“One step, follow the water!”\nBut the tall reeds swish, blocked the way.\n“Huh? I can’t see the path!”\nBeyond the reeds, whoosh, the water sound came.",
-  "Just then, %HELPER% came over.\n“I know this water sound!”\n{주인공} opened big wide eyes.\n“What is it?”\n“Follow the water sound, and you’ll find the rainbow waterfall!”\n“Really? Let’s go together!”",
-  "{주인공} and %HELPER% went under the tall reeds.\nThe narrow stream went to deeper water.\n“Oh? How do we go from here?”\nAll at once, whoosh! A fish sprayed water.\nDrops covered {주인공}'s eyes.\n{주인공} %OBSTACLE_ACT%.\nWhen the water stopped, stones showed in the stream.",
-  "“There are stones here!”\n{주인공} jumped over every stone.\nPast the last stone, a big rock showed up.\n{주인공} %MID_ACT%.\nNext behind the rock, ROAR! A big sound echoed!\n“The rainbow waterfall must be close!”",
+  "Just then, trickle, trickle, a water sound came from inside the forest.\nAnother drop!\nThis time it splashed from over there.\n{주인공} %APPROACH_ACT%.\nThe water sparkled and flowed deeper into the forest.\n“Let’s follow the water!”",
+  "{주인공} went toward the sound of the water.\n“Follow the water, one step!”\nBut the tall reeds swished and blocked the way.\n“Huh? I can’t see the path!”\nBeyond the reeds, the water roared.",
+  "Just then, %HELPER% came over.\n“I know this water sound!”\n{주인공} opened big wide eyes.\n“What is it?”\n“Follow the sound of the water, and you’ll find the rainbow waterfall!”\n“Really? Let’s go together!”",
+  "{주인공} and %HELPER% went under the tall reeds.\nThe narrow stream led to deeper water.\n“Oh? How do we go from here?”\nAll at once, whoosh! A fish sprayed water.\nDrops covered {주인공}'s eyes.\n{주인공} %OBSTACLE_ACT%.\nWhen the water settled, stones appeared in the stream.",
+  "“There are stones here!”\n{주인공} jumped over every stone.\nPast the last stone, a big rock came into view.\n{주인공} %MID_ACT%.\nThen from behind the rock, ROAR! A big sound echoed!\n“The rainbow waterfall must be close!”",
   "{주인공} looked behind the rock.\nThe path to the waterfall was right there.\nBut the path was all wet.\nStep ahead, slip! {주인공} kept slipping.\n“Whoa!”",
   "{주인공} held on the rock tight.\n%SOL1_ACT%\n“This way!”\n{주인공} went slowly behind the waterfall.",
-  "As {주인공} got behind the waterfall,\nWhoosh!\nA big stream of water came down!\nA rainbow showed up in the sunny drops.\n“Wow!”\n“We got it! The rainbow waterfall!”",
-  "“We found it!”\n{주인공} %CELEBRATE_ACT%.\nA cold drop landed on {주인공}'s face!\n“The waterfall gave me a kiss!”\n“Waterfall, let’s meet again next time!”"
+  "As {주인공} got behind the waterfall…\nWhoosh!\nA big stream of water came down!\nA rainbow appeared in the sunny drops.\n“Wow!”\n“We found it! The rainbow waterfall!”",
+  "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nA cold drop landed on {주인공}'s face!\n“The waterfall gave me a kiss!”\n“Waterfall, let’s meet again next time!”"
  ],
  "language": "en",
  "sourceKo": [

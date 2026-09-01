@@ -279,6 +279,8 @@ function isStoryObject(w: string): boolean {
  * 아이가 `moon`과 `light`를 알면 `moonlight`를 새로 배울 필요가 없다 — 그게 이 예외의 근거다.
  */
 const COMPOUNDS = new Set([
+  // 자전거 손잡이. handle+bars 둘 다 목록 안 — 「handle」로 쓰면 영어가 아니다(편집장 검수 2026-09-01).
+  "handlebars",
   // 빛·때
   "moonlight", "starlight", "sunlight", "sunshine", "goodnight", "birthday", "someday", "sometime", "sometimes",
   // 자리·방향

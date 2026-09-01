@@ -517,6 +517,25 @@ export function checkProse(input: {
         }
       });
     });
+    /* [끝 부호 2026-09-01 · 원어민 판정] 줄이 문장부호 없이 끝나면 그림책 지면에 문장이 안 닫힌 채 나온다.
+       실측: 마침표 누락 10줄 + 앞줄이 쉼표로 끝나고 다음 줄이 대문자 And/But로 여는 자리 7곳.
+       (한국어 판은 어미로 닫히니 이 검사는 다른 언어 전용이다.) */
+    const openEnd: string[] = [];
+    pages.forEach((pg, i) => {
+      const L = pg.split("\n").map((x) => x.trim());
+      L.forEach((t, j) => {
+        if (!t || t.length <= 10 || /%/.test(t)) return;
+        if (!/[.!?…”"’']$/.test(t)) openEnd.push(`p${i + 1} 「${t.slice(0, 44)}」`);
+        else if (/,$/.test(t) && /^(And|But|Then)\b/.test(L[j + 1] ?? "")) openEnd.push(`p${i + 1} 「${t.slice(0, 30)}」+「${(L[j + 1] ?? "").slice(0, 16)}」`);
+      });
+    });
+    if (openEnd.length) kept.push({ level: "BLOCK", gate: "끝 부호", detail: `문장이 안 닫힌 줄 — ${openEnd.slice(0, 3).join(" · ")}${openEnd.length > 3 ? ` 외 ${openEnd.length - 3}` : ""}` });
+    /* [형용사가 부사 자리 2026-09-01] `rode steady`·`piled up soft`·`smiled bright`.
+       영어에서 이 자리는 부사다 — 그림책이라도 틀린 것은 틀린 것이다(원어민 판정). */
+    const flatAdv: string[] = [];
+    const FLAT = /\b(spun|smiled|rode|piled|walked|ran|jumped|played|sang|moved|sat|stood|flew|rolled)\b(?:\s+up)?\s+(strong|proud|steady|soft|quiet|quick|slow|happy|nice|neat|careful|joyful|gentle)\b(?!\w)/i;
+    pages.forEach((pg, i) => pg.split("\n").forEach((l) => { const m = FLAT.exec(l.trim()); if (m) flatAdv.push(`p${i + 1} 「${m[0]}」`); }));
+    if (flatAdv.length) kept.push({ level: "BLOCK", gate: "형용사가 부사 자리", detail: `-ly를 붙이거나 문장을 고친다: ${flatAdv.slice(0, 3).join(" · ")}` });
     if (twiceInLine.length) kept.push({ level: "BLOCK", gate: "이름 두 번", detail: `한 줄에 이름+소유격 — 소유격을 없앤다(both sleeves / sat up tall): ${twiceInLine.slice(0, 3).join(" · ")}` });
     if (openPhrase.length) kept.push({ level: "WARN", gate: "첫 줄 전치사구", detail: `그림책 첫 문장은 주어가 먼저 선다 — ${openPhrase.join(" · ")}` });
     if (heroPron.length) kept.push({ level: "BLOCK", gate: "주인공 대명사", detail: `주인공은 성별을 모른다 — 대명사 대신 이름을 반복한다: ${heroPron.slice(0, 4).join(" · ")}${heroPron.length > 4 ? ` 외 ${heroPron.length - 4}` : ""}` });

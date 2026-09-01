@@ -4,16 +4,16 @@
  "branch": 0,
  "label": "magic s2A",
  "pages": [
-  "The morning light sparkled on the pond.\n{주인공} stood by the water.\n“The water looks like a mirror!”\n{주인공} %PLAY_ACT%.\nPop! A water bubble jumped around.\n“The water answered!”",
+  "The morning light sparkled on the pond.\n{주인공} stood by the water.\n“The water looks like a mirror!”\n{주인공} %PLAY_ACT%.\nPop! A water bubble bounced around.\n“The water answered!”",
   "Just then, the wish flower on a lily pad in the middle of the pond looked droopy.\n{주인공} %APPROACH_ACT%.\nThe petals shivered a little.\n“Oh? It looks tired.”\nThe wish flower bowed even lower.",
   "{주인공} scooped up water with one hand.\n{주인공} splashed it far, far away.\n“Wish flower, drink up and bloom big!”\nSplash! The water fell in front of the flower.\nThe petals stayed tightly closed.",
-  "{주인공} kneeled by the water.\n“How can I make the flower bloom?”\nJust then, %HELPER% came to the water’s edge.\n“That flower needs water from the middle of the pond to bloom.”\n“Let’s find a way to get closer!”",
+  "{주인공} kneeled by the water.\n“How can I make the flower bloom?”\nJust then, %HELPER% approached the water's edge.\n“That flower needs water from the middle of the pond to bloom.”\n“Let’s find a way to get closer!”",
   "The two of them walked along the water’s edge.\n%HELPER% led the way, looking for a path.\nThen, Pop! Pop! Rainbow bubbles puffed up everywhere.\n“The bubbles are in the way!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled between the bubbles.",
   "{주인공} %MID_ACT%.\nFinally, {주인공} reached the end of the water’s edge.\n“Wish flower, drink up and bloom big!”\nThe petals wiggled just a bit.\nBut the flower was still far away.\n“We need to get closer!”",
-  "The water was deep, with no path to step on.\n“How do we get over there?”\nThe ripples just went splash, splash in reply.\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered,\n“If there’s no path, we can make one.”",
+  "The water was deep, with no path to step on.\n“How do we get over there?”\nThe ripples just went splash, splash in reply.\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered.\n“If there’s no path, we can make one.”",
   "%SOL1_ACT%\n{주인공} and %HELPER% finally reached the lily pad in the middle of the pond.\nThe wish flower was right in front of them.\n“Hello, I’m here now!”",
   "In front of the flower, {주인공} put both hands together.\n{주인공} scooped up water from the middle of the pond.\n“Wish flower, drink up and bloom big!”\nSplash!\nThe wish flower lifted its head high.\nBloom! The pond lit up bright.",
-  "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nSparkles floated from the petals.\nThe waves shimmered and shone.\n“Thank you, wish flower.”\n“Let’s make flowers bloom together next time, too!”"
+  "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nSparkles floated from the petals.\nThe waves shimmered and shone.\n“Thank you, wish flower.”\n“Next time, let’s make flowers bloom together again!”"
  ],
  "language": "en",
  "sourceKo": [

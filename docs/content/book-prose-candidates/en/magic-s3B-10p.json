@@ -5,12 +5,12 @@
  "label": "magic s3B",
  "pages": [
   "Fluffy clouds puffed up in front of the sky candy castle.\n{주인공} touched the candy castle wall.\n“It’s a strawberry wall!”\n{주인공} %PLAY_ACT%.\n“I’m the candy castle boss!”",
-  "Then the twinkling light at the top of the castle went out.\nFrom the top, there was a sniffle sound.\n“Huh? Who’s crying?”\n{주인공} %APPROACH_ACT%.\nThe star decoration lost its light and was shivering.\nIts whole body turned a shadowy gray.",
+  "Just then, the twinkling light at the top of the castle went out.\nFrom the top, there was a sniffle sound.\n“Huh? Who’s crying?”\n{주인공} %APPROACH_ACT%.\nThe star decoration lost its light and was shivering.\nIts whole body turned a shadowy gray.",
   "The baby star spoke softly.\n“I’m so sleepy. My light won’t shine.”\n{주인공} put both hands together and shouted.\n“Hands together, hearts together! Shine, sparkle!”\nBut the star stayed cold, and only a rumbling sound came.",
   "{주인공} looked up at the top.\n“I won’t leave you alone. I’ll help you shine!”\nJust then, %HELPER% came over.\n“When stars are hungry, their light goes out.”\n“Let’s climb up to the top of the wall!”",
   "The two of them picked up candy and filled their pockets.\nBut the front yard was all squishy jelly.\nWith every step, they bounced up and down.\n“The ground wants to play with me!”\n{주인공} %OBSTACLE_ACT%.\n%HELPER% followed right behind.",
   "Finally, they reached the bottom of the castle wall.\n{주인공} %MID_ACT%.\n“Hands together, hearts together! Shine, sparkle!”\nThe baby star’s light flickered just a little.\n“We have to hurry to the top!”\nBut the top was so very high.",
-  "The candy wall was shiny and slippery.\nThere was nowhere to hold, nowhere to step.\n“I can’t climb up! I keep sliding down!”\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered,\n“There’s always a way. Let’s find it together.”",
+  "The candy wall was shiny and slippery.\nThere was nowhere to hold, nowhere to step.\n“I can’t climb up! I keep sliding down!”\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered.\n“There’s always a way. Let’s find it together.”",
   "%SOL1_ACT%\n{주인공} and %HELPER% finally reached the top.\n“Wow, the sky is so close!”\nThe baby star blinked happily.",
   "{주인공} fed the baby star candy from the pocket, one by one.\nThe baby star’s cheeks turned rosy.\n“Hands together, hearts together! Shine, sparkle!”\nZap!\nThe baby star lit up brightly.",
   "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nThe starlight flowed down the castle wall.\nThe whole candy castle sparkled and shone.\n“Don’t be hungry, just smile bright, baby star!”\n“Let’s twinkle together again tomorrow night!”"

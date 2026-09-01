@@ -7,11 +7,11 @@
   "The morning sun looked into the library.\n{주인공} walked between the bookshelves.\n“Shh, this is a quiet land.”\n{주인공} %PLAY_ACT%.\nGrabbed the empty book cart, swish, swish!\n“I’m the library teacher!”",
   "A big book caught {주인공}'s eye.\n{주인공} %APPROACH_ACT%.\nThe shiny title on the cover sparkled.\n“Wow, it’s so thick.”\nIt was heavy with both hands.\nThe pages were full of words.",
   "{주인공} read the first line.\nEverything looked all wobbly.\n“How many pages so far?”\nNot even one page yet!\n“One page, then another! Let’s read to the end!”\nBut the book was still hard.",
-  "{주인공} sat at the desk.\n{주인공} squeezed both fists tight.\n“I’m going to read this whole book!”\nThen %HELPER% came over.\n“Reading it all at once might be hard.”\n“Let’s turn one page at a time.”",
+  "{주인공} sat at the desk.\n{주인공} squeezed both fists tight.\n“I’m going to read this whole book!”\nJust then, %HELPER% came over.\n“Reading it all at once might be hard.”\n“Let’s turn one page at a time.”",
   "The two of them headed to the window seat.\nBut a big book cart was in the way.\nThe wheels went squeak, squeak!\n“Shh, we have to be quiet!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled softly.",
   "{주인공} and %HELPER% at last sat at the window seat.\nBut a hard word popped up.\n{주인공} %MID_ACT%.\n“Aha, that’s what it means!”\n“One page, then another! Let’s read to the end!”\nThe pages went rustle, rustle.\nNext {주인공}'s eyelids started to droop.",
   "{주인공}‘s fingers felt heavy on the page.\nThe words looked more and more crowded.\n{주인공}’s eyes started to close.\n“We still have half left... should we give up?”\n%HELPER% whispered.\n“Just a little more, let’s read together.”",
-  "{주인공} and %HELPER% tapped each other’s shoulders.\n%SOL1_ACT%\n“Phew, now we can finish it!”\nThe pages left got smaller, one by one.\n“How many pages so far?”\nFinally, only the last page was left.",
+  "{주인공} and %HELPER% tapped each other’s shoulders.\n%SOL1_ACT%\n“Phew, now we can finish it!”\nThe pages left got smaller, one by one.\n“How many pages so far?”\nAt last, only the final page remained.",
   "{주인공} opened the last page.\n%HELPER% nodded.\n“One page, then another! Let’s read to the end!”\n{주인공} read the last line slowly.\nThud! The big book closed.\n“I read it all the way to the end!”",
   "“I did it!”\n{주인공} %CELEBRATE_ACT%.\nBut it’s the library, so very quietly!\n{주인공} patted the book cover.\n“Thank you, book.”\n“I’ll come see you tomorrow and the next day!”"
  ],
