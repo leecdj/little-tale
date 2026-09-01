@@ -14,7 +14,7 @@
  * 차단(BLOCK) = 이거 깨지면 제품이 거짓말을 하거나 테스트가 붉어진다.
  * 경고(WARN)  = 문체 드리프트 감시. 좋은 예외를 죽이지 않으려고 차단하지 않는다.
  */
-import { distinctiveWordsFor, universalWords } from "../src/lib/appendix/wordDictionary.ts";
+import { distinctiveWordsFor, sharedWordEntries } from "../src/lib/appendix/wordDictionary.ts";
 import { selectAppendixWords } from "../src/lib/appendix/selectAppendixWords.ts";
 import { bookBodyProseFor, introProseFor, playProseFor } from "../supabase/functions/_shared/prompts/companionBookProse.ts";
 import { paletteV2For } from "../supabase/functions/_shared/prompts/companionPalette.ts";
@@ -135,11 +135,21 @@ export function checkProse(input: {
     });
   }
 
-  // ── WARN(구 BLOCK 1). 부록 낱말 — 표준 v4에서 차단 해제 (편집장 2026-08-07) ──
-  // 부록은 재저작 후 전면 개편 예정이라 저작을 낱말 계약으로 묶지 않는다. 다만 현행 라이브
-  // 부록이 아직 이 낱말을 참조하므로 **소실 현황은 경고로 가시화**한다 — 재생성본 배포는
-  // 부록 개편(또는 실재 낱말 기반 선별)과 함께 가야 한다. 부록 개편 시 이 게이트 재결정.
-  const dict = [...distinctiveWordsFor(theme, background, branch), ...universalWords()];
+  /* ── BLOCK 1. 부록 낱말 — **차단 복구** (2026-09-01 · 부록 개편 A′ 이관과 함께) ──
+   *
+   * 2026-08-07에 «재저작 후 전면 개편 예정»이라며 WARN으로 내렸고, 「부록 개편 시 재결정」
+   * 이라고 적어 두었다. 그 개편이 지금이다. 경고로 내려둔 13개월(실제로는 3주) 동안 아무도
+   * 읽지 않았고, 라이브에서 아이가 받는 5낱말 중 24%가 그 책에 없는 상태로 굳었다.
+   * 경고는 읽히지 않는다 — 저작이 부록을 깨면 여기서 멈춰야 한다.
+   *
+   * 낱말이 산문에서 사라졌다면 고칠 곳은 둘 중 하나다:
+   *   ① 그 낱말을 산문에 되살린다(원래 그 장면이 있었다면)
+   *   ② `node scripts/appendix_pool_repair.ts`로 사전을 산문에 맞춘다
+   */
+  const dict = distinctiveWordsFor(theme, background, branch);
+  /* 부사류 경고의 **면제 목록**은 더 넓다 — 정서·태도 낱말은 어느 배경에서든 부록에 실릴 수
+     있으므로, 그 배경에 아직 안 꽂혔다는 이유로 저작을 막으면 두 게이트가 서로를 잠근다. */
+  const exempt = [...dict, ...sharedWordEntries()];
   const sel = selectAppendixWords({ theme, background, branch: branch ?? 0 });
   if (!sel) {
     out.push({ level: "WARN", gate: "낱말사전", detail: `${theme}/${background} 사전 없음 — 낱말 게이트 건너뜀` });
@@ -147,13 +157,14 @@ export function checkProse(input: {
     const missing = sel.all.filter((w) => !full.includes(w.word));
     if (missing.length) {
       out.push({
-        level: "WARN", gate: "부록 낱말(뽑힌 5)",
-        detail: `${missing.length}/5 소실 → ${missing.map((w) => w.word).join(", ")} (v4: 차단 아님 — 부록 개편 전 배포 시 부록과 정합 필요)`,
+        level: "BLOCK", gate: "부록 낱말(뽑힌 5)",
+        detail: `${missing.length}/5 소실 → ${missing.map((w) => w.word).join(", ")}` +
+          ` — 부록이 «네 책에서 나온 낱말»이라고 말한다. 산문에 되살리거나 scripts/appendix_pool_repair.ts로 사전을 맞출 것`,
       });
     }
     const long = sel.all.filter((w) => w.syllables.length >= 3 && full.includes(w.word));
     if (long.length < 3) {
-      out.push({ level: "WARN", gate: "3음절+", detail: `살아있는 3음절+ 낱말 ${long.length}개 (부록 조각게임 기준 3)` });
+      out.push({ level: "BLOCK", gate: "3음절+", detail: `살아있는 3음절+ 낱말 ${long.length}개 — 부록 조각 게임(U9)이 3개를 요구한다` });
     }
   }
 
@@ -381,7 +392,7 @@ export function checkProse(input: {
   if (shortRatio < 0.3) out.push({ level: "WARN", gate: "짧은 문장", detail: `${(shortRatio * 100).toFixed(0)}% (권장 ≥30%)` });
 
   // ── WARN 3. 부사류 — 단 부록 표제어는 면제(가르치기로 한 단어다) ──
-  const dictWords = new Set(dict.map((w) => w.word));
+  const dictWords = new Set(exempt.map((w) => w.word));
   const advs = (full.match(/[가-힣]{1,3}(하게|스레|스럽게)(?=[\s.,!?])/g) ?? []).filter((a) => !dictWords.has(a));
   if (advs.length) out.push({ level: "WARN", gate: "부사류", detail: `${[...new Set(advs)].join(", ")} — 표제어가 아니면 동작으로 바꾼다` });
 

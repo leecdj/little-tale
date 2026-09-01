@@ -3,8 +3,16 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { wordArtSrc, journeyArtSrc } from "./wordArt.ts";
+import { readFileSync } from "node:fs";
 import { selectAppendixWords } from "./selectAppendixWords.ts";
 import { allWordEntries } from "./wordDictionary.ts";
+import { EN_DISTINCTIVE } from "./wordDictionaryEn.ts";
+import {
+  bookBodyProseFor, introProseFor, playProseFor,
+} from "../../../supabase/functions/_shared/prompts/companionBookProse.ts";
+import {
+  bookBodyProseFor as bookBodyProseEn, introProseFor as introProseEn, playProseFor as playProseEn,
+} from "../../../supabase/functions/_shared/prompts/companionBookProse.en.ts";
 
 const PUBLIC = resolve(import.meta.dirname, "../../../public");
 const fileFor = (src: string) => resolve(PUBLIC, src.replace(/^\//, ""));
@@ -22,16 +30,61 @@ const ART_DONE_THEMES: Record<string, string[]> = {
   growth: ["도서관", "작은 무대", "미술 교실", "자전거 동산"],
 };
 
-/** 그 테마에서 선택기가 실제로 뽑는 낱말 전부(분기 A·B 합집합). */
+/**
+ * 그 테마에서 선택기가 **실제로** 뽑는 낱말 전부.
+ *
+ * 🔴 **런타임이 부르는 방식 그대로 부른다**(2026-09-01 검수 지적으로 고침).
+ *
+ * 종전엔 `(분기 b의 풀, 키 …/b)`만 돌렸다. 그런데 런타임은 분기를 몰라서
+ * **키는 늘 `…/0`이면서 풀은 그 책 본문으로 걸러진다**(`PreviewStory`가 `branch: 0` + `prose`).
+ * `pick()`이 해시라 키가 같아도 풀이 다르면 다른 다섯이 나오므로, 그 조합에서만 뽑히는 낱말이
+ * 생긴다 — 실측 **20개였고 전부 그림이 없었다.** 게이트는 초록이었다. 자가 달랐기 때문이다.
+ *
+ * 그래서 세 경로를 전부 센다:
+ *   ① 본문 없이 분기 0·1 — 로딩 중 폴백과 `DesignPreview`(여기는 분기를 넘긴다)
+ *   ② 라이브 장수의 그 분기 책 본문 — 지금 아이가 받는 경로
+ *   ③ 10장 후보 본문 — 컷오버를 눌렀을 때의 경로
+ * 그리고 영어 사전이 있는 배경은 영어로도 한 번 더 돈다(그림을 id로 공유한다).
+ */
+/**
+ * 🔴 **언어마다 그 언어의 산문을 읽는다**(2026-09-01 검수 지적으로 고침).
+ * 처음엔 `language: "en"`으로 부르면서 **한국어 산문**을 넘겼다 — 영어 낱말이 한국어 글에
+ * 있을 리 없으니 필터가 즉시 폴백해, 영어의 진짜 prose 경로가 **한 번도 실행되지 않았다.**
+ * 초록이었지만 영어는 검사 밖이었다. 이 파일에서 두 번째로 같은 종류의 결함이다.
+ */
+const PROSE_DIR = "docs/content/book-prose-candidates";
+const liveBook = (theme: string, bg: string, seed: number, branch: 0 | 1, lang: string) => {
+  const [intro, play, body] = lang === "en"
+    ? [introProseEn(theme, bg, branch), playProseEn(theme, bg, branch), bookBodyProseEn(theme, seed, branch)]
+    : [introProseFor(theme, bg, branch), playProseFor(theme, bg, branch), bookBodyProseFor(theme, seed, branch)];
+  const s = [intro, play, ...(body ?? [])].filter(Boolean).join(" ");
+  return s.length ? s : null;
+};
+const candidateBook = (theme: string, seed: number, branch: 0 | 1, count: number, lang: string): string | null => {
+  try {
+    const dir = lang === "en" ? `${PROSE_DIR}/en` : PROSE_DIR;
+    const f = `${dir}/${theme}-s${seed}${branch === 0 ? "A" : "B"}-${count}p.json`;
+    return (JSON.parse(readFileSync(f, "utf8")).pages as string[]).join(" ");
+  } catch { return null; }
+};
+
 function reachable(theme: string, bgs: string[]) {
   const m = new Map<string, ReturnType<typeof allWordEntries>[number]>();
-  for (const bg of bgs) {
-    for (const branch of [0, 1]) {
-      const set = selectAppendixWords({ theme, background: bg, branch });
-      if (!set) continue;
-      for (const w of set.all) m.set(w.id, w);
+  const take = (set: ReturnType<typeof selectAppendixWords>) => {
+    if (set) for (const w of set.all) m.set(w.id, w);
+  };
+  bgs.forEach((bg, seed) => {
+    const langs = EN_DISTINCTIVE[`${theme}/${bg}`] ? ["ko", "en"] : ["ko"];
+    for (const language of langs) {
+      for (const branch of [0, 1] as const) {
+        take(selectAppendixWords({ theme, background: bg, branch, language }));            // ①
+        const live = liveBook(theme, bg, seed, branch, language);                          // ②
+        if (live) take(selectAppendixWords({ theme, background: bg, branch: 0, language, prose: live }));
+        const p10 = candidateBook(theme, seed, branch, 10, language);                      // ③
+        if (p10) take(selectAppendixWords({ theme, background: bg, branch: 0, language, prose: p10 }));
+      }
     }
-  }
+  });
   return [...m.values()];
 }
 
@@ -90,11 +143,21 @@ test("저작이 끝난 테마는 도달 가능한 낱말 전부에 그림이 있
  * [우정·가족 산문 정합 재정렬 2026-08-28] 142 → **144**. 우정(검수 종결본)·가족(단계 신설 전에 지나간
  *   테마) 8배경 풀을 산문 실재로 다시 짰다(신규 60여·삭제 35·분기 태그). 새로 도달한 41낱말을
  *   5라운드 블록으로 구웠다. 래칫이 다섯 번째로 잡았다.
+ * [부록 A′ 이관 2026-09-01] 144 → **228**. 두 가지가 겹쳐 늘었다.
+ *   ⑴ 「범용어」 칸을 없애고 다섯 개 전부를 그 책의 낱말로 바꿨다(편집장 회신) — 한 책이 배경 풀에서
+ *      3개가 아니라 **5개**를 뽑는다. 여기까지가 67장(6라운드).
+ *   ⑵ 🔴 **그리고 이 함수가 런타임과 다른 자를 쓰고 있었다**(검수 지적). 위 `reachable` 주석 참조 —
+ *      런타임의 «키는 0, 풀은 본문으로 거른 것» 조합을 한 번도 안 세고 있었다. 자를 맞추자
+ *      **20개가 더 드러났고 전부 그림이 없었다**(7라운드). 게이트는 그동안 초록이었다.
+ *   ⑶ 그리고 **영어는 검사되고 있지 않았다**(재검수 지적). `language: "en"`으로 부르면서 한국어
+ *      산문을 넘겨 필터가 즉시 폴백했다 — 같은 파일에서 「자가 다르다」가 두 번 났다.
+ *      언어별 소스로 고치니 **228 → 238**, 한 장(`a-hill-hwolhwol` 훨훨)이 더 드러났다(8라운드).
+ *   ⚠️ 이 수를 손으로 낮춰 통과시키지 말 것 — 낮추는 순간 그림 없는 낱말이 조용히 부록에 실린다.
  */
 test("음성 대조 — 사전 전체를 요구하지는 않는다(도달 불가 낱말은 굽지 않는다)", () => {
   const all = allWordEntries();
   const reached = new Set(Object.entries(ART_DONE_THEMES).flatMap(([t, b]) => reachable(t, b).map((w) => w.id)));
   const notReached = all.filter((w) => !reached.has(w.id));
-  assert.equal(reached.size, 144, "도달 낱말 수가 바뀌었다 — 그림 규모를 다시 재야 한다");
+  assert.equal(reached.size, 238, "도달 낱말 수가 바뀌었다 — 그림 규모를 다시 재야 한다");
   assert.ok(notReached.length > 0, "도달 불가 낱말이 0이면 이 절약 자체가 성립하지 않는다");
 });

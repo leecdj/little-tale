@@ -14,7 +14,7 @@
  * 선례: `scripts/seed_tts_corpus.ts` (429 페이싱·재시도 패턴을 그대로 따른다)
  */
 import { readFileSync, existsSync } from "node:fs";
-import { distinctiveWordsFor, universalWords } from "../src/lib/appendix/wordDictionary.ts";
+import { distinctiveWordsFor } from "../src/lib/appendix/wordDictionary.ts";
 import { appendixAudioTexts, appendixTtsBody } from "../src/lib/appendix/appendixAudio.ts";
 
 /**
@@ -43,9 +43,16 @@ if (existsSync(".env")) {
 const base = env.VITE_SUPABASE_URL;
 const key = env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
+/**
+ * ⚠️ **id로 중복을 없앤다.** 정서·태도 낱말(옛 「범용어」)은 2026-09-01부터 여러 배경 풀에
+ * 같은 id로 들어간다 — 그대로 세면 같은 클립을 몇 번씩 굽고 크레딧이 그만큼 샌다.
+ */
 const words = [
-  ...Object.entries(THEME_BG).flatMap(([t, bgs]) => bgs.flatMap((bg) => distinctiveWordsFor(t, bg))),
-  ...universalWords(),
+  ...new Map(
+    Object.entries(THEME_BG)
+      .flatMap(([t, bgs]) => bgs.flatMap((bg) => distinctiveWordsFor(t, bg)))
+      .map((w) => [w.id, w] as const),
+  ).values(),
 ];
 const texts = appendixAudioTexts(words);
 const chars = texts.reduce((a, t) => a + t.length, 0);

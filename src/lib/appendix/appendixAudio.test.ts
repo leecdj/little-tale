@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { appendixStoryTtsBody, appendixTtsBody, appendixAudioTexts } from "./appendixAudio.ts";
-import { allWordEntries, distinctiveWordsFor, universalWords } from "./wordDictionary.ts";
+import { allWordEntries, distinctiveWordsFor } from "./wordDictionary.ts";
 
 test("TTS 본문은 kind=question·persona=child — 전역 캐시(q9/) 조건이다", () => {
   const b = appendixTtsBody("졸졸졸");
@@ -54,7 +54,6 @@ test("테마당 씨딩 크레딧이 예산 안이다 — 1글자 = 1크레딧(�
   const perTheme = appendixAudioTexts([
     ...distinctiveWordsFor("nature", "시냇가"), ...distinctiveWordsFor("nature", "꽃밭"),
     ...distinctiveWordsFor("nature", "큰 나무"), ...distinctiveWordsFor("nature", "단풍 언덕"),
-    ...universalWords(),
   ]);
   const chars = perTheme.reduce((a, t) => a + t.length, 0);
   assert.ok(chars < 3000, `크레딧 ${chars}자 — 예산(3000) 초과`);
