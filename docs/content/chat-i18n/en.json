@@ -153,7 +153,7 @@
   },
   "family.explore.0.a.display": {
     "ko": "🧸 곰인형을 살펴보자!",
-    "en": "🧸 Let's check the teddy bear!"
+    "en": "🧸 Let's pull the teddy bear!"
   },
   "family.explore.0.a.value": {
     "ko": "곰인형을 당겨 보기",
@@ -257,7 +257,7 @@
   },
   "family.ep0.rest0.a.display": {
     "ko": "🧸 먼지를 폭폭 털어 주자!",
-    "en": "🧸 Let's dust it off!"
+    "en": "🧸 Let's dust it off — puff puff!"
   },
   "family.ep0.rest0.a.value": {
     "ko": "곰인형 먼지 털어 주기",
@@ -269,7 +269,7 @@
   },
   "family.ep0.rest0.b.display": {
     "ko": "🎂 파티 자리에 앉혀 주자!",
-    "en": "🎂 Let's sit it at the party!"
+    "en": "🎂 Let's sit the teddy bear at the party!"
   },
   "family.ep0.rest0.b.value": {
     "ko": "곰인형을 파티 자리에 앉히기",
@@ -333,11 +333,11 @@
   },
   "family.ep0.bye1.a.display": {
     "ko": "🧸 이마를 콩 맞대고 인사하자!",
-    "en": "🧸 Let's touch heads and say goodbye!"
+    "en": "🧸 Let's touch heads with a boop and say goodbye!"
   },
   "family.ep0.bye1.a.value": {
     "ko": "이마를 콩 맞대고 인사하기",
-    "en": "touched heads and said goodbye"
+    "en": "touched heads with a boop and said goodbye"
   },
   "family.ep0.bye1.b.display": {
     "ko": "👐 두 손을 마주 잡고 인사하자!",
@@ -401,11 +401,11 @@
   },
   "family.ep1.mid1.a.display": {
     "ko": "🧺 바구니로 받치자!",
-    "en": "🧺 Catch it with a basket!"
+    "en": "🧺 Support it with a basket!"
   },
   "family.ep1.mid1.a.value": {
     "ko": "바구니로 받치기",
-    "en": "caught it with the basket"
+    "en": "supported it with the basket"
   },
   "family.ep1.mid1.a.result": {
     "ko": "바구니를 대려고 했지만~",
@@ -509,7 +509,7 @@
   },
   "family.ep1.rest1.a.value": {
     "ko": "포근한 담요 덮어 주기",
-    "en": "covered with a soft blanket"
+    "en": "covered them with a soft blanket"
   },
   "family.ep1.rest1.a.result": {
     "ko": "폭! 담요를 덮어 주니 호랑이 인형이 솔솔 잠드는 것 같아.",
@@ -553,11 +553,11 @@
   },
   "family.ep1.bye1.a.display": {
     "ko": "🐯 앞발을 흔들어 주자!",
-    "en": "🐯 Wiggle its front foot!"
+    "en": "🐯 Wiggle its front foot — wiggle wiggle!"
   },
   "family.ep1.bye1.a.value": {
     "ko": "앞발 살랑살랑 흔들어 주기",
-    "en": "wiggled its front foot"
+    "en": "wiggled its front foot wiggle wiggle"
   },
   "family.ep1.bye1.b.display": {
     "ko": "👋 잘 자라고 손을 흔들자!",
@@ -637,11 +637,11 @@
   },
   "family.ep2.mid1.b.display": {
     "ko": "🦘 폴짝 뛰어서 눌러 보자!",
-    "en": "🦘 Jump up and try pressing it!"
+    "en": "🦘 Hop up and try pressing it!"
   },
   "family.ep2.mid1.b.value": {
     "ko": "폴짝 뛰어올라 누르기",
-    "en": "jumped up and pressed"
+    "en": "hopped up and pressed"
   },
   "family.ep2.mid1.b.result": {
     "ko": "폴짝 뛰어올라 초인종에 손을 쭉 뻗는데~",
@@ -701,11 +701,11 @@
   },
   "family.ep2.rest0.a.display": {
     "ko": "👀 어디로 가는지 바라보자!",
-    "en": "👀 Watch where it goes!"
+    "en": "👀 Let's follow it with our eyes!"
   },
   "family.ep2.rest0.a.value": {
     "ko": "무당벌레 눈으로 따라가기",
-    "en": "followed the ladybug with my eyes"
+    "en": "followed it with my eyes"
   },
   "family.ep2.rest0.a.result": {
     "ko": "무당벌레가 훨훨~ 담장 너머로 날아가고 있어.",
@@ -729,11 +729,11 @@
   },
   "family.ep2.rest1.a.display": {
     "ko": "🍬 주머니에 쏙 넣어 두자!",
-    "en": "🍬 Put it in the pocket!"
+    "en": "🍬 Put it in my pocket!"
   },
   "family.ep2.rest1.a.value": {
     "ko": "사탕 주머니에 넣기",
-    "en": "put candy in the pocket"
+    "en": "put candy in my pocket"
   },
   "family.ep2.rest1.a.result": {
     "ko": "주머니에 쏙! 달콤한 냄새가 솔솔 나.",
@@ -745,7 +745,7 @@
   },
   "family.ep2.rest1.b.value": {
     "ko": "사탕 바로 입에 넣기",
-    "en": "put candy in my mouth"
+    "en": "ate the candy right away"
   },
   "family.ep2.rest1.b.result": {
     "ko": "쏙! 입안이 새콤달콤해졌어.",
@@ -777,11 +777,11 @@
   },
   "family.ep2.bye1.a.display": {
     "ko": "🙇 허리를 굽혀 꾸벅 인사하자!",
-    "en": "🙇 Bow and say goodbye!"
+    "en": "🙇 Bow and say goodbye — bow-bow!"
   },
   "family.ep2.bye1.a.value": {
     "ko": "허리 굽혀 꾸벅 인사하기",
-    "en": "bowed and said goodbye"
+    "en": "bowed and said goodbye — bow-bow"
   },
   "family.ep2.bye1.b.display": {
     "ko": "👋 대문 앞에서 손을 흔들자!",
@@ -837,11 +837,11 @@
   },
   "family.explore.3.b.display": {
     "ko": "✨ 창밖을 보자!",
-    "en": "✨ Let's look outside the window!"
+    "en": "✨ Let's look outside!"
   },
   "family.explore.3.b.value": {
     "ko": "창밖 별을 올려다보기",
-    "en": "looked up at the stars outside"
+    "en": "looked outside"
   },
   "family.explore.3.b.result": {
     "ko": "창밖을 올려다보니, 가장 밝은 별이 반짝이며 우리를 보고 있어!",
@@ -881,11 +881,11 @@
   },
   "family.ep3.obstacle.a.display": {
     "ko": "🪶 깃털을 후 불자!",
-    "en": "🪶 Blow the feathers away!"
+    "en": "🪶 Blow the feathers away — whoosh!"
   },
   "family.ep3.obstacle.a.value": {
     "ko": "깃털을 후 불며 지나가기",
-    "en": "blew the feathers away"
+    "en": "blew the feathers away with a whoosh"
   },
   "family.ep3.obstacle.a.result": {
     "ko": "후우~! 깃털을 불어 헤치며 나아갔어. 깔깔 웃음이 멈추지 않았어!",
@@ -893,11 +893,11 @@
   },
   "family.ep3.obstacle.b.display": {
     "ko": "🖐️ 깃털을 톡톡 날리자!",
-    "en": "🖐️ Tap the feathers away!"
+    "en": "🖐️ Tap tap the feathers away!"
   },
   "family.ep3.obstacle.b.value": {
     "ko": "깃털을 톡톡 날리며 지나가기",
-    "en": "tapped the feathers away"
+    "en": "tapped the feathers away, tap tap"
   },
   "family.ep3.obstacle.b.result": {
     "ko": "톡톡! 깃털을 건드리니 사뿐사뿐 날아올랐어. 깔깔 웃음이 멈추지 않았어!",
@@ -953,11 +953,11 @@
   },
   "family.ep3.mid1.a.display": {
     "ko": "🔍 돋보기로 자세히 보자!",
-    "en": "🔍 Look closely with a glass!"
+    "en": "🔍 Look closely with a magnifying glass!"
   },
   "family.ep3.mid1.a.value": {
     "ko": "돋보기로 자세히 보기",
-    "en": "looked closely with a glass"
+    "en": "looked closely with a magnifying glass"
   },
   "family.ep3.mid1.a.result": {
     "ko": "돋보기로 보니 글씨가 조금 더 커졌지만 여전히 안 보여.",
@@ -1033,7 +1033,7 @@
   },
   "family.ep3.rest0.a.value": {
     "ko": "별 조각 손에 쥐고 있어 보기",
-    "en": "held the star piece in my hand"
+    "en": "held the star piece in my hand and stayed still"
   },
   "family.ep3.rest0.a.result": {
     "ko": "별 조각이 손안에서 포근하게 반짝였어.",
@@ -1069,11 +1069,11 @@
   },
   "family.ep3.rest1.b.display": {
     "ko": "✨ 손으로 살살 닦아 주자!",
-    "en": "✨ Wipe it with our hand!"
+    "en": "✨ Wipe the star piece gently!"
   },
   "family.ep3.rest1.b.value": {
     "ko": "별 조각 살살 닦아 주기",
-    "en": "wiped the star piece"
+    "en": "wiped the star piece gently"
   },
   "family.ep3.rest1.b.result": {
     "ko": "쓱쓱 닦아 주니, 별 조각이 더 맑은 빛을 냈어.",
@@ -1141,7 +1141,7 @@
   },
   "family.goal.0.display": {
     "ko": "🎉 강아지 생일 파티를 열자!",
-    "en": "🎉 Let's have a puppy party!"
+    "en": "🎉 Let's throw a surprise party!"
   },
   "family.goal.0.value": {
     "ko": "가족 몰래 깜짝 파티를 열기",
@@ -1233,7 +1233,7 @@
   },
   "family.goal.5.label": {
     "ko": "무당벌레 구하기",
-    "en": "Ladybug Help"
+    "en": "Upside-Down Ladybug Help"
   },
   "family.goal.5.qFrag": {
     "ko": "뒤집힌 무당벌레를 도와줄까",
@@ -1241,7 +1241,7 @@
   },
   "family.goal.5.display": {
     "ko": "🐞 무당벌레를 구해 주자!",
-    "en": "🐞 Let's help the ladybug!"
+    "en": "🐞 Let's help the upside-down ladybug!"
   },
   "family.goal.5.value": {
     "ko": "뒤집힌 무당벌레를 구해 주기",
@@ -1305,11 +1305,11 @@
   },
   "family.helper.0.display": {
     "ko": "👩 엄마랑 같이 하자!",
-    "en": "👩 Let's do it with Mom!"
+    "en": "👩 Let's hold hands with Mom!"
   },
   "family.helper.0.value": {
     "ko": "다정한 엄마랑 함께 하기",
-    "en": "did it with kind Mom"
+    "en": "held hands with kind Mom"
   },
   "family.helper.0.result": {
     "ko": "엄마가 우리 머리를 쓰다듬어 줬어.",
@@ -1341,7 +1341,7 @@
   },
   "family.helper.2.label": {
     "ko": "강아지",
-    "en": "The puppy"
+    "en": "the puppy"
   },
   "family.helper.2.introFrag": {
     "ko": "강아지가 꼬리를 살랑살랑 흔들며 달려왔어",
@@ -1409,7 +1409,7 @@
   },
   "family.cs0.s1.display": {
     "ko": "🛋️ 소파 뒤로 살금살금 숨자!",
-    "en": "🛋️ Tiptoe behind the sofa!"
+    "en": "🛋️ Tiptoe quietly behind the sofa!"
   },
   "family.cs0.s1.value": {
     "ko": "소파 뒤로 살금살금 숨기",
@@ -1529,11 +1529,11 @@
   },
   "family.cs4.s0.display": {
     "ko": "🤫 엄마랑 살금 잡자!",
-    "en": "🤫 Let's tiptoe with Mom!"
+    "en": "🤫 Let's tiptoe quietly with Mom!"
   },
   "family.cs4.s0.value": {
     "ko": "엄마랑 살금살금 잡기",
-    "en": "tiptoed with Mom"
+    "en": "tiptoed quietly with Mom"
   },
   "family.cs4.s0.result": {
     "ko": "엄마랑 풍선을 잡았어. 강아지는 계속 꾸벅꾸벅 졸고 있어!",
@@ -1585,11 +1585,11 @@
   },
   "family.cs6.s3.display": {
     "ko": "🐾 강아지랑 발소리로 세자!",
-    "en": "🐾 Count with puppy steps!"
+    "en": "🐾 Count with puppy steps — patter patter!"
   },
   "family.cs6.s3.value": {
     "ko": "강아지랑 발소리로 시간 세기",
-    "en": "counted time with puppy steps"
+    "en": "counted time with puppy steps — patter patter"
   },
   "family.cs6.s3.result": {
     "ko": "타닥타닥! 강아지랑 발소리를 백 번 세니 딩동! 완벽한 타이밍이야!",
@@ -1693,11 +1693,11 @@
   },
   "family.cs8.s2.display": {
     "ko": "🍃 강아지랑 잎으로 덮어 보자!",
-    "en": "🍃 Let's cover them with leaves with the puppy!"
+    "en": "🍃 Let's cover them with the leaves with the puppy!"
   },
   "family.cs8.s2.value": {
     "ko": "강아지랑 잎사귀로 덮기",
-    "en": "covered them with leaves with the puppy"
+    "en": "covered them with the leaves with the puppy"
   },
   "family.cs8.s2.result": {
     "ko": "강아지가 커다란 잎사귀를 물어다 개미 길 위에 살짝 덮었어! 개미들이 방향을 틀었어!",
@@ -1733,7 +1733,7 @@
   },
   "family.cs9.s0.value": {
     "ko": "강아지랑 인사하기",
-    "en": "waved to the puppy"
+    "en": "waved hello to the puppy"
   },
   "family.cs9.s0.result": {
     "ko": "손을 흔들며 인사하니, 옆집 강아지도 꼬리를 살랑살랑 흔들었어!",
@@ -1753,11 +1753,11 @@
   },
   "family.cs9.s2.display": {
     "ko": "🎾 공을 데굴데굴 굴리자!",
-    "en": "🎾 Roll a ball!"
+    "en": "🎾 Roll the ball to the puppy!"
   },
   "family.cs9.s2.value": {
     "ko": "강아지랑 말랑 공을 굴리기",
-    "en": "rolled a ball to the puppy"
+    "en": "rolled the ball to the puppy"
   },
   "family.cs9.s2.result": {
     "ko": "말랑 공을 데굴데굴 굴려 주니, 옆집 강아지가 신나게 공을 따라갔어!",
@@ -1785,11 +1785,11 @@
   },
   "family.celebrate.0.display": {
     "ko": "🍑 엉덩이 춤을 추자!",
-    "en": "🍑 Let's do the wiggle dance!"
+    "en": "🍑 Let's do a wiggle dance!"
   },
   "family.celebrate.0.value": {
     "ko": "엉덩이 춤을 추기",
-    "en": "did the wiggle dance"
+    "en": "did a wiggle dance"
   },
   "family.celebrate.0.result": {
     "ko": "씰룩씰룩 엉덩이 춤을 추니 온 가족 웃음소리가 집 안에 가득 찼어!",
@@ -1797,19 +1797,19 @@
   },
   "family.celebrate.1.label": {
     "ko": "만세 점프",
-    "en": "Jump for joy"
+    "en": "Hooray Jump"
   },
   "family.celebrate.1.qFrag": {
     "ko": "폴짝폴짝 만세 점프를 할까",
-    "en": "jump for joy"
+    "en": "do a hop-hop hooray jump"
   },
   "family.celebrate.1.display": {
     "ko": "🙌 만세 점프를 하자!",
-    "en": "🙌 Let's jump for joy!"
+    "en": "🙌 Let's do a hooray jump!"
   },
   "family.celebrate.1.value": {
     "ko": "폴짝폴짝 만세 점프하기",
-    "en": "jumped for joy"
+    "en": "did a hop-hop hooray jump"
   },
   "family.celebrate.1.result": {
     "ko": "만세! 폴짝 뛰니까 기분이 천장까지 올라갈 것 같아!",
@@ -1829,7 +1829,7 @@
   },
   "family.celebrate.2.value": {
     "ko": "짝 소리 나게 하이파이브하기",
-    "en": "gave a high five"
+    "en": "gave a loud high five"
   },
   "family.celebrate.2.result": {
     "ko": "짝! 하이파이브 소리에 모두들 함께 웃었어!",
@@ -1881,15 +1881,15 @@
   },
   "family.rest.1.qFrag": {
     "ko": "이불 속에 쏙 들어가 볼까",
-    "en": "go under the blanket"
+    "en": "go snuggly under the blanket"
   },
   "family.rest.1.display": {
     "ko": "🛏️ 이불 속에 쏙 들어가자!",
-    "en": "🛏️ Let's go under the blanket!"
+    "en": "🛏️ Let's go snuggly under the blanket!"
   },
   "family.rest.1.value": {
     "ko": "이불 속에 쏙 들어가 쉬기",
-    "en": "went under the blanket to rest"
+    "en": "went snuggly under the blanket to rest"
   },
   "family.rest.1.result": {
     "ko": "이불 속에 쏙! 구름처럼 폭신폭신해…",
@@ -1897,7 +1897,7 @@
   },
   "family.rest.2.label": {
     "ko": "꼭 껴안기",
-    "en": "Hugging tight"
+    "en": "Big Hug"
   },
   "family.rest.2.qFrag": {
     "ko": "꼭 껴안고 쉴까",
@@ -1905,11 +1905,11 @@
   },
   "family.rest.2.display": {
     "ko": "🤗 꼭 껴안고 쉬자!",
-    "en": "🤗 Let's hug and rest!"
+    "en": "🤗 Let's give a big hug and rest!"
   },
   "family.rest.2.value": {
     "ko": "꼭 껴안고 쉬기",
-    "en": "gave a big hug to rest"
+    "en": "gave a big hug and rested"
   },
   "family.rest.2.result": {
     "ko": "꼭 껴안으니까 마음이 몽글몽글 따뜻해…",
@@ -1925,7 +1925,7 @@
   },
   "family.rest.3.display": {
     "ko": "🌼 손잡고 천천히 걷자!",
-    "en": "🌼 Let's walk slowly, hand in hand!"
+    "en": "🌼 Let's walk slowly, holding hands!"
   },
   "family.rest.3.value": {
     "ko": "손잡고 천천히 걷기",
@@ -1941,7 +1941,7 @@
   },
   "family.farewell.0.display": {
     "ko": "🌈 또 같이 놀자고 약속하자!",
-    "en": "🌈 Promise to play together again!"
+    "en": "🌈 Let's promise to play together again!"
   },
   "family.farewell.0.value": {
     "ko": "또 같이 놀자고 약속하기",
@@ -2033,7 +2033,7 @@
   },
   "family.cs6.s2.display": {
     "ko": "👏 아빠랑 손뼉으로 세자!",
-    "en": "👏 Count with claps with Dad!"
+    "en": "👏 Count time with claps with Dad!"
   },
   "family.cs6.s2.value": {
     "ko": "아빠랑 손뼉을 치며 시간 세기",
@@ -2049,11 +2049,11 @@
   },
   "family.cs10.s0.display": {
     "ko": "🔦 할머니랑 손전등 켜자!",
-    "en": "🔦 Turn on the light with Grandma!"
+    "en": "🔦 Turn on the flashlight with Grandma!"
   },
   "family.cs10.s0.value": {
     "ko": "할머니랑 손전등을 비추기",
-    "en": "shone the light with Grandma"
+    "en": "shone the flashlight with Grandma"
   },
   "family.cs10.s0.result": {
     "ko": "할머니랑 손전등을 하늘로 비추니, 구름이 스르르 걷혔어!",
@@ -2061,11 +2061,11 @@
   },
   "family.cs10.s1.display": {
     "ko": "🌬️ 엄마랑 후~ 입김 불자!",
-    "en": "🌬️ Blow with Mom!"
+    "en": "🌬️ Blow with Mom — whoo!"
   },
   "family.cs10.s1.value": {
     "ko": "엄마랑 입김을 후 불기",
-    "en": "blew with Mom"
+    "en": "blew with Mom — whoo"
   },
   "family.cs10.s1.result": {
     "ko": "엄마랑 후~ 하고 입김을 부니 구름이 천천히 움직이기 시작했어!",
@@ -2077,7 +2077,7 @@
   },
   "family.cs10.s2.value": {
     "ko": "할머니랑 별 이야기를 읽기",
-    "en": "read a star story with Grandma"
+    "en": "told a star story with Grandma"
   },
   "family.cs10.s2.result": {
     "ko": "할머니랑 별 이야기를 소리 내어 읽으니, 구름도 귀 기울이며 스르르 비켜났어!",
@@ -2121,7 +2121,7 @@
   },
   "family.cs11.s1.display": {
     "ko": "🗣️ 엄마한테 읽어 달라 하자!",
-    "en": "🗣️ Let's ask Mom to read it!"
+    "en": "🗣️ Let's read with Mom!"
   },
   "family.cs11.s1.value": {
     "ko": "엄마랑 목소리를 바꿔 가며 읽기",
@@ -2145,7 +2145,7 @@
   },
   "family.cs11.s3.display": {
     "ko": "🥛 엄마랑 우유를 먼저 마시자!",
-    "en": "🥛 Let's drink milk with Mom first!"
+    "en": "🥛 Let's drink warm milk with Mom first!"
   },
   "family.cs11.s3.value": {
     "ko": "엄마랑 따뜻한 우유를 한 모금 마시기",
@@ -2181,15 +2181,15 @@
   },
   "family.advance.1.qFrag": {
     "ko": "폴짝폴짝 뛰어가 볼까",
-    "en": "hop like a frog"
+    "en": "hop hop over there"
   },
   "family.advance.1.display": {
     "ko": "🐸 폴짝폴짝 뛰어가자!",
-    "en": "🐸 Let's hop like a frog!"
+    "en": "🐸 Hop hop!"
   },
   "family.advance.1.value": {
     "ko": "폴짝폴짝 뛰어가기",
-    "en": "hopped like a frog"
+    "en": "hopped hop hop over there"
   },
   "family.advance.1.result": {
     "ko": "폴짝폴짝! 신나게 뛰니까 금방 가까워졌어!",
@@ -2201,15 +2201,15 @@
   },
   "family.advance.2.qFrag": {
     "ko": "양말 스케이트로 슝 가 볼까",
-    "en": "slide with sock skates"
+    "en": "zoom with sock skates"
   },
   "family.advance.2.display": {
     "ko": "🧦 양말 스케이트로 슝!",
-    "en": "🧦 Let's slide with sock skates!"
+    "en": "🧦 Zoom with sock skates!"
   },
   "family.advance.2.value": {
     "ko": "양말 스케이트로 미끄러져 가기",
-    "en": "slid with sock skates"
+    "en": "zoomed with sock skates"
   },
   "family.advance.2.result": {
     "ko": "슝! 양말 스케이트를 타니까 순식간에 갔어!",
@@ -2221,15 +2221,15 @@
   },
   "family.advance.3.qFrag": {
     "ko": "콧노래 부르며 가 볼까",
-    "en": "hum a tune"
+    "en": "hum a tune as we go"
   },
   "family.advance.3.display": {
     "ko": "🎵 콧노래 부르며 가자!",
-    "en": "🎵 Let's hum a tune!"
+    "en": "🎵 Let's hum a tune as we go!"
   },
   "family.advance.3.value": {
     "ko": "콧노래를 부르며 가기",
-    "en": "hummed a tune"
+    "en": "hummed a tune as we went"
   },
   "family.advance.3.result": {
     "ko": "흥얼흥얼 콧노래를 부르니까 발걸음이 가벼워졌어!",
@@ -2241,7 +2241,7 @@
   },
   "family.celebrate.0.qFrag": {
     "ko": "엉덩이 춤을 출까",
-    "en": "do the wiggle dance"
+    "en": "do a wiggle dance"
   },
   "family.episodes.0.obstaclePlay.bubbleChat": {
     "ko": "앗, 양말 때문에 거실이 미끄덩거려! 쿵 소리가 나면 강아지가 깰지도 몰라!",
@@ -2253,11 +2253,11 @@
   },
   "family.ep0.obstacle.a.display": {
     "ko": "🧦 양말 벗고 맨발로 콩콩!",
-    "en": "🧦 Take off socks and tiptoe!"
+    "en": "🧦 Take off socks and tiptoe hop-hop!"
   },
   "family.ep0.obstacle.a.value": {
     "ko": "양말 벗고 맨발로 건너기",
-    "en": "took off socks and tiptoed across"
+    "en": "took off socks and tiptoed hop-hop across"
   },
   "family.ep0.obstacle.a.result": {
     "ko": "양말을 쏙 벗으니 발바닥이 착착! 소리 없이 살금살금 건넜어. 간지러워서 깔깔 웃음이 났어!",
@@ -2265,7 +2265,7 @@
   },
   "family.ep0.obstacle.b.display": {
     "ko": "🐧 펭귄처럼 뒤꿈치로 쫑쫑!",
-    "en": "🐧 Waddle like a penguin!"
+    "en": "🐧 Waddle like a penguin — waddle waddle!"
   },
   "family.ep0.obstacle.b.value": {
     "ko": "펭귄처럼 뒤꿈치로 건너기",
@@ -2373,11 +2373,11 @@
   },
   "family.ep1.obstacle.a.display": {
     "ko": "❄️ 그릇에 담자!",
-    "en": "❄️ Put it into the bowl!"
+    "en": "❄️ Tap tap, put it into the bowl!"
   },
   "family.ep1.obstacle.a.value": {
     "ko": "톡톡 잡아 그릇에 담기",
-    "en": "put it into the bowl"
+    "en": "tapped it in and put it into the bowl"
   },
   "family.ep1.obstacle.a.result": {
     "ko": "톡톡! 떠오른 밀가루를 하나도 안 놓치고 잡았어. 콜록콜록 기침하다 깔깔 웃음이 났어!",
@@ -2385,11 +2385,11 @@
   },
   "family.ep1.obstacle.b.display": {
     "ko": "👻 유령처럼 휘휘 잡자!",
-    "en": "👻 Grab it like a ghost!"
+    "en": "👻 Swish swish, grab it like a ghost!"
   },
   "family.ep1.obstacle.b.value": {
     "ko": "유령처럼 휘저어 잡기",
-    "en": "grabbed it like a ghost"
+    "en": "grabbed it like a ghost, swish swish"
   },
   "family.ep1.obstacle.b.result": {
     "ko": "우우~ 유령처럼 팔을 휘저으며 밀가루를 다 잡았어! 다들 까르르 웃었어!",
@@ -2497,11 +2497,11 @@
   },
   "family.ep2.obstacle.a.display": {
     "ko": "💦 첨벙첨벙 뛰어가자!",
-    "en": "💦 Splash through the water!"
+    "en": "💦 Splash splash through the water!"
   },
   "family.ep2.obstacle.a.value": {
     "ko": "물방울을 맞으며 뛰어가기",
-    "en": "ran through the water drops"
+    "en": "splashed through the water drops"
   },
   "family.ep2.obstacle.a.result": {
     "ko": "첨벙첨벙! 물방울을 맞으며 뛰어갔어. 온몸이 촉촉, 깔깔 웃음이 났어!",
@@ -2565,11 +2565,11 @@
   },
   "family.cs5.s1.display": {
     "ko": "🧸 아빠랑 쏙 밀자!",
-    "en": "🧸 Push it out with Dad!"
+    "en": "🧸 Push it out with Dad — whoosh!"
   },
   "family.cs5.s1.value": {
     "ko": "아빠랑 쏙 밀기",
-    "en": "pushed it out with Dad"
+    "en": "pushed it out with Dad — whoosh"
   },
   "family.cs5.s1.result": {
     "ko": "영차! 아빠랑 쏙 밀어내니 곰인형이 나왔어!",
@@ -2577,11 +2577,11 @@
   },
   "family.cs5.s2.display": {
     "ko": "🧹 엄마랑 빗자루로 밀자!",
-    "en": "🧹 Use a brush with Mom!"
+    "en": "🧹 Use a broom with Mom!"
   },
   "family.cs5.s2.value": {
     "ko": "엄마랑 빗자루로 밀기",
-    "en": "used a brush with Mom"
+    "en": "used a broom with Mom"
   },
   "family.cs5.s2.result": {
     "ko": "쓱쓱! 엄마랑 빗자루를 밀어 넣으니 곰인형이 쏙 빠져나왔어!",
@@ -2613,7 +2613,7 @@
   },
   "family.cs6.s0.display": {
     "ko": "🎵 아빠랑 노래로 세자!",
-    "en": "🎵 Count with songs with Dad!"
+    "en": "🎵 Count time with songs with Dad!"
   },
   "family.cs6.s0.value": {
     "ko": "아빠랑 노래를 부르며 시간 세기",
@@ -2697,19 +2697,19 @@
   },
   "adventure.play.0.label": {
     "ko": "신발 끈",
-    "en": "Shoe strings"
+    "en": "Shoelaces"
   },
   "adventure.play.0.qFrag": {
     "ko": "신발 끈을 꽉 묶고 출발할까",
-    "en": "tie our shoe strings tight and go"
+    "en": "tie our shoelaces tight and go"
   },
   "adventure.play.0.display": {
     "ko": "🥾 신발 끈 꽉 묶고 출발!",
-    "en": "🥾 Tie shoe strings tight and go!"
+    "en": "🥾 Tie shoelaces tight and go!"
   },
   "adventure.play.0.value": {
     "ko": "신발 끈을 꽉 묶고 출발하기",
-    "en": "tied my shoe strings tight and set off"
+    "en": "tied my shoelaces tight and set off"
   },
   "adventure.play.0.result": {
     "ko": "신발 끈을 꽉 묶었어! 발걸음이 가벼워졌어.",
@@ -2717,19 +2717,19 @@
   },
   "adventure.play.1.label": {
     "ko": "배낭 메기",
-    "en": "Wearing a bag"
+    "en": "Backpack on"
   },
   "adventure.play.1.qFrag": {
     "ko": "배낭을 메고 씩씩하게 출발할까",
-    "en": "wear our bag and start off"
+    "en": "put on our backpacks and set off"
   },
   "adventure.play.1.display": {
     "ko": "🎒 배낭 메고 씩씩하게 출발!",
-    "en": "🎒 Wear bag and start off!"
+    "en": "🎒 Backpack on — let's go!"
   },
   "adventure.play.1.value": {
     "ko": "배낭을 메고 씩씩하게 출발하기",
-    "en": "wore my bag and set off"
+    "en": "put on my backpack and set off"
   },
   "adventure.play.1.result": {
     "ko": "배낭을 둘러메고 출발!",
@@ -2745,7 +2745,7 @@
   },
   "adventure.play.2.display": {
     "ko": "📣 야호~ 하고 외치고 출발!",
-    "en": "📣 Shout yay and start!"
+    "en": "📣 Yay! Shout and start!"
   },
   "adventure.play.2.value": {
     "ko": "야호 하고 외치고 출발하기",
@@ -2761,11 +2761,11 @@
   },
   "adventure.play.3.qFrag": {
     "ko": "폴짝 뛰며 출발할까",
-    "en": "hop and start our journey"
+    "en": "hop hop and start our journey"
   },
   "adventure.play.3.display": {
     "ko": "🐸 폴짝 뛰며 출발!",
-    "en": "🐸 Hop and start!"
+    "en": "🐸 Hop hop and start!"
   },
   "adventure.play.3.value": {
     "ko": "폴짝 뛰며 출발하기",
@@ -2797,11 +2797,11 @@
   },
   "adventure.explore.0.b.display": {
     "ko": "📣 괜찮니~? 물어보자!",
-    "en": "📣 Let's ask if it's okay!"
+    "en": "📣 Let's ask, are you okay?"
   },
   "adventure.explore.0.b.value": {
     "ko": "괜찮니 하고 물어보기",
-    "en": "asked if it was okay"
+    "en": "asked if they were okay"
   },
   "adventure.explore.0.b.result": {
     "ko": "괜찮니~? 물으니까 아기 토끼가 빼꼼 고개를 내밀었어!",
@@ -2841,11 +2841,11 @@
   },
   "adventure.ep0.obstacle.a.display": {
     "ko": "🐸 폴짝 뛰어나오자!",
-    "en": "🐸 Jump out like a frog!"
+    "en": "🐸 Hop-hop, jump out like a frog!"
   },
   "adventure.ep0.obstacle.a.value": {
     "ko": "폴짝 뛰어나오기",
-    "en": "jumped out like a frog"
+    "en": "hopped and jumped out like a frog, hop hop"
   },
   "adventure.ep0.obstacle.a.result": {
     "ko": "폴짝! 개구리처럼 뛰어나왔어!",
@@ -2853,11 +2853,11 @@
   },
   "adventure.ep0.obstacle.b.display": {
     "ko": "🌀 데굴데굴 굴러 나오자!",
-    "en": "🌀 Roll out like a ball!"
+    "en": "🌀 Roll out like a ball — tumble tumble!"
   },
   "adventure.ep0.obstacle.b.value": {
     "ko": "데굴데굴 굴러 나오기",
-    "en": "rolled out like a ball"
+    "en": "rolled out like a ball — tumble tumble"
   },
   "adventure.ep0.obstacle.b.result": {
     "ko": "데굴데굴~ 낙엽을 굴러 쏙 빠져나왔어!",
@@ -2913,11 +2913,11 @@
   },
   "adventure.ep0.mid1.a.display": {
     "ko": "🏃 후다닥 달려가자!",
-    "en": "🏃 Run quickly!"
+    "en": "🏃 Zoom zoom — run quickly!"
   },
   "adventure.ep0.mid1.a.value": {
     "ko": "후다닥 달려가기",
-    "en": "ran quickly"
+    "en": "zoomed zoomed and ran quickly"
   },
   "adventure.ep0.mid1.a.result": {
     "ko": "후다닥! 숲속 길을 씽씽 달렸어!",
@@ -3001,7 +3001,7 @@
   },
   "adventure.ep0.rest0.b.display": {
     "ko": "👑 우리가 써 보자!",
-    "en": "👑 Let's try it on!"
+    "en": "👑 Let's try on the crown!"
   },
   "adventure.ep0.rest0.b.value": {
     "ko": "우리도 왕관 써 보기",
@@ -3017,11 +3017,11 @@
   },
   "adventure.ep0.rest1.a.display": {
     "ko": "💍 손가락에 쏙 껴 보자!",
-    "en": "💍 Slip it on a finger!"
+    "en": "💍 Slip it on a finger — pop!"
   },
   "adventure.ep0.rest1.a.value": {
     "ko": "꽃반지 손가락에 껴 보기",
-    "en": "put the flower ring on a finger"
+    "en": "put the flower ring on a finger — pop"
   },
   "adventure.ep0.rest1.a.result": {
     "ko": "손가락에 쏙! 꽃잎이 살랑살랑 흔들렸어.",
@@ -3029,7 +3029,7 @@
   },
   "adventure.ep0.rest1.b.display": {
     "ko": "🌸 향기를 맡아 보자!",
-    "en": "🌸 Smell the flower!"
+    "en": "🌸 Smell the flower ring!"
   },
   "adventure.ep0.rest1.b.value": {
     "ko": "꽃반지 향기 맡아 보기",
@@ -3045,11 +3045,11 @@
   },
   "adventure.ep0.bye0.a.display": {
     "ko": "🐰 코를 콩! 맞대자!",
-    "en": "🐰 Touch noses!"
+    "en": "🐰 Touch noses — boop!"
   },
   "adventure.ep0.bye0.a.value": {
     "ko": "코를 콩 맞대고 인사하기",
-    "en": "touched noses to say goodbye"
+    "en": "touched noses with a boop to say goodbye"
   },
   "adventure.ep0.bye0.b.display": {
     "ko": "👋 손인사를 하자!",
@@ -3065,19 +3065,19 @@
   },
   "adventure.ep0.bye1.a.display": {
     "ko": "💍 꽃반지를 흔들며 인사하자!",
-    "en": "💍 Wave the flower ring!"
+    "en": "💍 Wave the flower ring and say goodbye!"
   },
   "adventure.ep0.bye1.a.value": {
     "ko": "꽃반지 흔들며 인사하기",
-    "en": "waved the flower ring"
+    "en": "waved the flower ring and said goodbye"
   },
   "adventure.ep0.bye1.b.display": {
     "ko": "🤗 다 같이 꼬옥 안아 주자!",
-    "en": "🤗 Give a big group hug!"
+    "en": "🤗 Give a big, warm group hug!"
   },
   "adventure.ep0.bye1.b.value": {
     "ko": "다 같이 꼬옥 안아 주기",
-    "en": "gave a big group hug"
+    "en": "gave a big, warm group hug"
   },
   "adventure.episodes.0.farewells.0": {
     "ko": "어? 왕관 안쪽에 글씨가 보여! '다음 보물은 시냇가에…' 가슴이 두근두근 뛰어!",
@@ -3177,11 +3177,11 @@
   },
   "adventure.ep1.obstacle.b.display": {
     "ko": "💧 물방울을 튀기자!",
-    "en": "💧 Splash water droplets!"
+    "en": "💧 Splash water droplets — pop pop!"
   },
   "adventure.ep1.obstacle.b.value": {
     "ko": "물방울을 팡팡 튀기며 가기",
-    "en": "splashed water droplets"
+    "en": "splashed water droplets pop pop"
   },
   "adventure.ep1.obstacle.b.result": {
     "ko": "팡팡! 물방울을 신나게 튀기며 지나갔어! 깔깔깔!",
@@ -3209,11 +3209,11 @@
   },
   "adventure.ep1.mid0.a.display": {
     "ko": "🏃 후다닥 서두르자!",
-    "en": "🏃 Hurry along!"
+    "en": "🏃 Zoom, hurry along!"
   },
   "adventure.ep1.mid0.a.value": {
     "ko": "후다닥 서두르기",
-    "en": "hurried along"
+    "en": "dashed quickly"
   },
   "adventure.ep1.mid0.a.result": {
     "ko": "후다닥! 물가를 따라 씽씽 달렸어!",
@@ -3225,7 +3225,7 @@
   },
   "adventure.ep1.mid0.b.value": {
     "ko": "토끼 손 꼭 잡고 가기",
-    "en": "held the rabbit's hand tightly"
+    "en": "held the rabbit's hand tightly and went slowly"
   },
   "adventure.ep1.mid0.b.result": {
     "ko": "토끼 손을 꼭 잡고 물가를 따라 조심조심 걸었어!",
@@ -3237,11 +3237,11 @@
   },
   "adventure.ep1.mid1.a.display": {
     "ko": "💪 용감하게 성큼성큼!",
-    "en": "💪 Walk bravely!"
+    "en": "💪 Walk bravely — stomp stomp!"
   },
   "adventure.ep1.mid1.a.value": {
     "ko": "용감하게 성큼성큼 걷기",
-    "en": "walked bravely"
+    "en": "walked bravely, stomp stomp"
   },
   "adventure.ep1.mid1.a.result": {
     "ko": "성큼성큼! 씩씩하게 다가가 보자!",
@@ -3329,7 +3329,7 @@
   },
   "adventure.ep1.rest0.b.value": {
     "ko": "폭포 물에 손 담가 보기",
-    "en": "put hands in the waterfall"
+    "en": "put our hands in the waterfall"
   },
   "adventure.ep1.rest0.b.result": {
     "ko": "손끝이 시원해! 물방울이 반짝반짝 튀었어.",
@@ -3341,11 +3341,11 @@
   },
   "adventure.ep1.rest1.a.display": {
     "ko": "👀 구슬 안을 들여다보자!",
-    "en": "👀 Peek inside the stone!"
+    "en": "👀 Peek inside the marble!"
   },
   "adventure.ep1.rest1.a.value": {
     "ko": "구슬 안 들여다보기",
-    "en": "peeked inside the stone"
+    "en": "peeked inside the marble"
   },
   "adventure.ep1.rest1.a.result": {
     "ko": "안을 들여다보니 작은 무지개가 빙글빙글 돌아!",
@@ -3357,7 +3357,7 @@
   },
   "adventure.ep1.rest1.b.value": {
     "ko": "토끼한테 구슬 비춰 주기",
-    "en": "shined the stone on the rabbit"
+    "en": "shined the bead on the rabbit"
   },
   "adventure.ep1.rest1.b.result": {
     "ko": "토끼 털이 무지개색으로 반짝 빛났어! 폴짝폴짝 뛰며 좋아했어.",
@@ -3377,11 +3377,11 @@
   },
   "adventure.ep1.bye0.b.display": {
     "ko": "🤗 하나씩 꼬옥 안아 주자!",
-    "en": "🤗 Give each one a big hug!"
+    "en": "🤗 Give each one a big squeeze hug!"
   },
   "adventure.ep1.bye0.b.value": {
     "ko": "하나씩 꼬옥 안아 주기",
-    "en": "gave each one a big hug"
+    "en": "gave each one a big squeeze hug"
   },
   "adventure.episodes.1.closing.farewell.1.question": {
     "ko": "토끼 집도 찾았어. 어떻게 인사할까?",
@@ -3433,7 +3433,7 @@
   },
   "adventure.explore.2.a.display": {
     "ko": "🗺️ 조각을 자세히 보자!",
-    "en": "🗺️ Let's look closely at the piece!"
+    "en": "🗺️ Let's look closely at the map piece!"
   },
   "adventure.explore.2.a.value": {
     "ko": "지도 조각을 자세히 보기",
@@ -3489,7 +3489,7 @@
   },
   "adventure.ep2.obstacle.a.display": {
     "ko": "🌬️ 후~ 불며 달리자!",
-    "en": "🌬️ Blow and run fast!"
+    "en": "🌬️ Whoo! Blow and run fast!"
   },
   "adventure.ep2.obstacle.a.value": {
     "ko": "후 불며 달리기",
@@ -3665,7 +3665,7 @@
   },
   "adventure.ep2.rest1.a.display": {
     "ko": "🗺️ 무슨 그림인지 펼쳐 보자!",
-    "en": "🗺️ Spread it out and see the picture!"
+    "en": "🗺️ Spread out the map piece!"
   },
   "adventure.ep2.rest1.a.value": {
     "ko": "지도 조각 펼쳐 보기",
@@ -3677,11 +3677,11 @@
   },
   "adventure.ep2.rest1.b.display": {
     "ko": "🎒 주머니에 쏙 넣어 두자!",
-    "en": "🎒 Put it in the pocket!"
+    "en": "🎒 Put it in the pocket — zip!"
   },
   "adventure.ep2.rest1.b.value": {
     "ko": "지도 조각 주머니에 넣기",
-    "en": "put the map piece in the pocket"
+    "en": "put the map piece in the pocket — zip"
   },
   "adventure.ep2.rest1.b.result": {
     "ko": "주머니에 쏙! 다음에 꺼내 볼 생각에 두근두근해.",
@@ -3857,7 +3857,7 @@
   },
   "adventure.ep3.mid0.a.display": {
     "ko": "👣 바짝 붙어서 가자!",
-    "en": "👣 Let's stick close together!"
+    "en": "👣 Stick close together!"
   },
   "adventure.ep3.mid0.a.value": {
     "ko": "바짝 붙어서 가기",
@@ -3885,7 +3885,7 @@
   },
   "adventure.ep3.mid1.a.display": {
     "ko": "👣 자국을 따라가 보자!",
-    "en": "👣 Let's follow the footprints!"
+    "en": "👣 Let's follow the sparkle path!"
   },
   "adventure.ep3.mid1.a.value": {
     "ko": "빛 가루 자국 따라가기",
@@ -3997,11 +3997,11 @@
   },
   "adventure.ep3.rest1.b.display": {
     "ko": "🌟 머리 위로 높이 들자!",
-    "en": "🌟 Let's hold it high above our head!"
+    "en": "🌟 Let's hold the shiny stone high above our head!"
   },
   "adventure.ep3.rest1.b.value": {
     "ko": "반짝돌 높이 들어 보기",
-    "en": "held the stone high"
+    "en": "held the shiny stone high"
   },
   "adventure.ep3.rest1.b.result": {
     "ko": "높이 드니까 천장이 반짝반짝 빛나!",
@@ -4021,11 +4021,11 @@
   },
   "adventure.ep3.bye0.b.display": {
     "ko": "🤗 꼬옥 안고 인사하자!",
-    "en": "🤗 Let's give a big hug goodbye!"
+    "en": "🤗 Let's give a big squeeze hug goodbye!"
   },
   "adventure.ep3.bye0.b.value": {
     "ko": "꼬옥 안고 인사하기",
-    "en": "gave a big hug goodbye"
+    "en": "gave a big squeeze hug goodbye"
   },
   "adventure.episodes.3.closing.farewell.1.question": {
     "ko": "우리 어떻게 인사할까?",
@@ -4045,7 +4045,7 @@
   },
   "adventure.ep3.bye1.b.value": {
     "ko": "동굴 앞까지 배웅하기",
-    "en": "walked to the cave door"
+    "en": "walked them to the cave door"
   },
   "adventure.episodes.3.farewells.0": {
     "ko": "수정을 비추니 무지개 글씨가 떠올라! '다음 열쇠는 숲속에…' 가슴이 두근두근 뛰어!",
@@ -4137,7 +4137,7 @@
   },
   "adventure.goal.3.value": {
     "ko": "찢어진 지도 조각을 모아 붙이기",
-    "en": "collected and put together the torn map"
+    "en": "collected the map pieces"
   },
   "adventure.goal.3.result": {
     "ko": "좋아, 지도 조각을 모으자! 탐험가처럼 척척!",
@@ -4197,7 +4197,7 @@
   },
   "adventure.goal.6.value": {
     "ko": "데굴데굴 굴러간 반짝돌을 찾아 주기",
-    "en": "found the bright stone that rolled away"
+    "en": "found the bright stone that rolled away with a roll-roll"
   },
   "adventure.goal.6.result": {
     "ko": "좋아, 반짝돌을 찾아 주자! 조금만 기다려!",
@@ -4309,11 +4309,11 @@
   },
   "adventure.cs0.s0.display": {
     "ko": "🪢 밧줄을 꽉 잡고 나오자!",
-    "en": "🪢 Grab the rope and pull out!"
+    "en": "🪢 Grab the rope and heave-ho out!"
   },
   "adventure.cs0.s0.value": {
     "ko": "밧줄을 꽉 잡고 영차 빠져나오기",
-    "en": "grabbed the rope and pulled out"
+    "en": "grabbed the rope and heave-ho pulled out"
   },
   "adventure.cs0.s0.result": {
     "ko": "밧줄을 꽉 잡고 영차영차! 진흙에서 쑥 빠져나왔어!",
@@ -4325,7 +4325,7 @@
   },
   "adventure.cs0.s1.value": {
     "ko": "긴 나뭇가지를 잡고 폴짝 빠져나오기",
-    "en": "grabbed the long stick and hopped out"
+    "en": "grabbed the long stick and hop-hop hopped out"
   },
   "adventure.cs0.s1.result": {
     "ko": "긴 나뭇가지를 잡고 폴짝! 진흙에서 빠져나왔어!",
@@ -4341,11 +4341,11 @@
   },
   "adventure.cs1.s0.display": {
     "ko": "🎵 자장가를 불러 주자!",
-    "en": "🎵 Let's sing a song!"
+    "en": "🎵 Let's sing a lullaby!"
   },
   "adventure.cs1.s0.value": {
     "ko": "자장가를 불러서 아기 곰을 스르르 재우기",
-    "en": "sang a song and put the baby bear to sleep"
+    "en": "sang a lullaby and put the baby bear to sleep"
   },
   "adventure.cs1.s0.result": {
     "ko": "자장자장 노래하니까 아기 곰이 쿨쿨 잠들었어!",
@@ -4405,11 +4405,11 @@
   },
   "adventure.cs3.s0.display": {
     "ko": "🗺️ 지도에서 다른 길을 찾자!",
-    "en": "🗺️ Let's find another path on the map!"
+    "en": "🗺️ Let's find another path on the treasure map!"
   },
   "adventure.cs3.s0.value": {
     "ko": "보물 지도에서 돌아가는 길을 찾기",
-    "en": "found a way around on the treasure map"
+    "en": "found another path on the treasure map"
   },
   "adventure.cs3.s0.result": {
     "ko": "지도를 살펴보니까 옆으로 빙 돌아가는 길이 있었어! 찾았다!",
@@ -4445,7 +4445,7 @@
   },
   "adventure.cs4.s0.value": {
     "ko": "강아지랑 몰래 지나가기",
-    "en": "went quietly past with the puppy"
+    "en": "found another way with the puppy"
   },
   "adventure.cs4.s0.result": {
     "ko": "킁킁, 강아지가 폭신한 이끼 길을 찾았어!",
@@ -4577,7 +4577,7 @@
   },
   "adventure.cs6.s1.value": {
     "ko": "다람쥐 따라 바위 폴짝 건너기",
-    "en": "hopped across rocks following the squirrel"
+    "en": "hopped across rocks following the squirrel with a hop-hop"
   },
   "adventure.cs6.s1.result": {
     "ko": "다람쥐가 마른 바위만 콕콕 짚어 폭포 뒤까지 데려다줬어!",
@@ -4597,11 +4597,11 @@
   },
   "adventure.cs6.s3.display": {
     "ko": "🌿 다람쥐랑 이끼를 걷어내자!",
-    "en": "🌿 Clear the green stuff with the squirrel!"
+    "en": "🌿 Clear the moss with the squirrel!"
   },
   "adventure.cs6.s3.value": {
     "ko": "다람쥐랑 이끼 걷어내기",
-    "en": "cleared the green stuff with the squirrel"
+    "en": "cleared the moss with the squirrel"
   },
   "adventure.cs6.s3.result": {
     "ko": "다람쥐가 미끄러운 이끼를 걷어내 발 디딜 자리를 만들어 줬어!",
@@ -4685,7 +4685,7 @@
   },
   "adventure.cs8.s0.value": {
     "ko": "다람쥐랑 나무를 슝슝 오르기",
-    "en": "climbed the tree with the squirrel"
+    "en": "climbed the tree with the squirrel, swoosh swoosh"
   },
   "adventure.cs8.s0.result": {
     "ko": "다람쥐가 나무를 슝슝 올라가 부탁하니, 까치가 조각을 톡 건네줬어!",
@@ -4753,11 +4753,11 @@
   },
   "adventure.cs9.s1.display": {
     "ko": "🤠 밧줄로 당기자!",
-    "en": "🤠 Let's pull it with a rope!"
+    "en": "🤠 Let's pull it with the rope!"
   },
   "adventure.cs9.s1.value": {
     "ko": "모험가 친구랑 밧줄로 당기기",
-    "en": "pulled it with a rope with the adventurer friend"
+    "en": "pulled it with the rope with the adventurer friend"
   },
   "adventure.cs9.s1.result": {
     "ko": "휙! 모험가 친구가 밧줄을 연에 걸어 가시나무에서 빼내 줬어!",
@@ -4769,7 +4769,7 @@
   },
   "adventure.cs9.s2.value": {
     "ko": "다람쥐랑 가시 가지 젖히기",
-    "en": "pushed the thorny branches aside with the squirrel"
+    "en": "pressed the branches down with the squirrel"
   },
   "adventure.cs9.s2.result": {
     "ko": "다람쥐가 따가운 가시를 조심조심 눌러줬어! 그 틈으로 연줄을 쏙 빼냈어!",
@@ -4805,7 +4805,7 @@
   },
   "adventure.cs10.s0.value": {
     "ko": "모험가 친구랑 등불 켜기",
-    "en": "lit the light with the adventurer friend"
+    "en": "lit the lantern with the adventurer friend"
   },
   "adventure.cs10.s0.result": {
     "ko": "모험가 친구가 배낭에서 등불을 꺼내 탁 켰어! 동굴이 다시 환해졌어!",
@@ -4865,7 +4865,7 @@
   },
   "adventure.cs11.s0.value": {
     "ko": "모험가 친구랑 낚싯대로 낚기",
-    "en": "fished it out with a fishing pole and the adventurer friend"
+    "en": "fished it out with a fishing pole"
   },
   "adventure.cs11.s0.result": {
     "ko": "휙~ 모험가 친구가 낚싯대를 던져 반짝돌에 걸었어! 조심조심 끌어올렸어!",
@@ -4873,7 +4873,7 @@
   },
   "adventure.cs11.s1.display": {
     "ko": "🐶 헤엄쳐서 가져오자!",
-    "en": "🐶 Let's swim and get it!"
+    "en": "🐶 Let's splash and swim to get it!"
   },
   "adventure.cs11.s1.value": {
     "ko": "강아지랑 첨벙 헤엄치기",
@@ -4913,15 +4913,15 @@
   },
   "adventure.advance.0.qFrag": {
     "ko": "살금살금 걸어가 볼까",
-    "en": "tiptoe over there"
+    "en": "tiptoe quietly"
   },
   "adventure.advance.0.display": {
     "ko": "🤫 살금살금 걸어가자!",
-    "en": "🤫 Let's tiptoe!"
+    "en": "🤫 Let's tiptoe quietly!"
   },
   "adventure.advance.0.value": {
     "ko": "살금살금 걸어가기",
-    "en": "tiptoed"
+    "en": "tiptoed quietly"
   },
   "adventure.advance.0.result": {
     "ko": "살금살금, 발소리를 죽이고 걸으니까 어느새 성큼 가까워졌어!",
@@ -4933,15 +4933,15 @@
   },
   "adventure.advance.1.qFrag": {
     "ko": "폴짝폴짝 뛰어가 볼까",
-    "en": "hop over there"
+    "en": "hop hop over there"
   },
   "adventure.advance.1.display": {
     "ko": "🐸 폴짝폴짝 뛰어가자!",
-    "en": "🐸 Let's hop over!"
+    "en": "🐸 Hop hop!"
   },
   "adventure.advance.1.value": {
     "ko": "폴짝폴짝 뛰어가기",
-    "en": "hopped"
+    "en": "hopped hop hop over there"
   },
   "adventure.advance.1.result": {
     "ko": "폴짝폴짝! 낙엽을 바스락바스락 밟으며 금방 가까워졌어!",
@@ -4953,7 +4953,7 @@
   },
   "adventure.advance.2.qFrag": {
     "ko": "씩씩하게 달려가 볼까",
-    "en": "run bravely over there"
+    "en": "run bravely"
   },
   "adventure.advance.2.display": {
     "ko": "🏃 씩씩하게 달려가자!",
@@ -4997,7 +4997,7 @@
   },
   "adventure.celebrate.0.display": {
     "ko": "📣 야호~ 하고 외치자!",
-    "en": "📣 Let's shout Yay!"
+    "en": "📣 Let's shout yoo-hoo!"
   },
   "adventure.celebrate.0.value": {
     "ko": "야호 하고 신나게 외치기",
@@ -5009,11 +5009,11 @@
   },
   "adventure.celebrate.1.label": {
     "ko": "만세 점프",
-    "en": "Hooray jump"
+    "en": "Hooray Jump"
   },
   "adventure.celebrate.1.qFrag": {
     "ko": "폴짝폴짝 만세 점프를 할까",
-    "en": "do a hooray jump"
+    "en": "do a hop-hop hooray jump"
   },
   "adventure.celebrate.1.display": {
     "ko": "🙌 만세 점프를 하자!",
@@ -5021,7 +5021,7 @@
   },
   "adventure.celebrate.1.value": {
     "ko": "폴짝폴짝 만세 점프하기",
-    "en": "did a hooray jump"
+    "en": "did a hop-hop hooray jump"
   },
   "adventure.celebrate.1.result": {
     "ko": "만세! 폴짝 뛰니까 기분이 하늘까지 올라갈 것 같아!",
@@ -5061,7 +5061,7 @@
   },
   "adventure.celebrate.3.value": {
     "ko": "짝 소리 나게 하이파이브하기",
-    "en": "gave a high five"
+    "en": "gave a loud high five"
   },
   "adventure.celebrate.3.result": {
     "ko": "짝! 소리가 시원하게 울려 퍼졌어!",
@@ -5069,7 +5069,7 @@
   },
   "adventure.rest.0.label": {
     "ko": "나무 그늘",
-    "en": "the tree shade"
+    "en": "Shade of the Tree"
   },
   "adventure.rest.0.qFrag": {
     "ko": "나무 그늘에 앉아 쉴까",
@@ -5077,11 +5077,11 @@
   },
   "adventure.rest.0.display": {
     "ko": "🌳 나무 그늘에 앉아 쉬자!",
-    "en": "🌳 Let's sit and rest under the tree!"
+    "en": "🌳 Let's sit and rest under the tree shade!"
   },
   "adventure.rest.0.value": {
     "ko": "나무 그늘에 앉아 쉬기",
-    "en": "sat and rested under the tree"
+    "en": "sat in the shade of the tree"
   },
   "adventure.rest.0.result": {
     "ko": "나무 그늘에 앉으니까 바람이 솔솔, 시원해…",
@@ -5109,7 +5109,7 @@
   },
   "adventure.rest.2.label": {
     "ko": "곁에 앉기",
-    "en": "sitting close together"
+    "en": "Sitting close together"
   },
   "adventure.rest.2.qFrag": {
     "ko": "곁에 꼭 붙어 앉을까",
@@ -5129,11 +5129,11 @@
   },
   "adventure.rest.3.label": {
     "ko": "손잡고 걷기",
-    "en": "walking hand in hand"
+    "en": "Walking hand in hand"
   },
   "adventure.rest.3.qFrag": {
     "ko": "손잡고 천천히 걸을까",
-    "en": "walk slowly, holding hands"
+    "en": "hold hands and walk slowly"
   },
   "adventure.rest.3.display": {
     "ko": "🌼 손잡고 천천히 걷자!",
@@ -5141,7 +5141,7 @@
   },
   "adventure.rest.3.value": {
     "ko": "손잡고 천천히 걷기",
-    "en": "walked slowly, holding hands"
+    "en": "walked slowly, hand in hand"
   },
   "adventure.rest.3.result": {
     "ko": "손잡고 천천히 걸으니까 숲이 온통 포근해…",
@@ -5149,7 +5149,7 @@
   },
   "adventure.farewell.0.label": {
     "ko": "약속",
-    "en": "A Promise"
+    "en": "A promise"
   },
   "adventure.farewell.0.display": {
     "ko": "🌈 또 탐험하자고 약속하자!",
@@ -5161,7 +5161,7 @@
   },
   "adventure.farewell.1.label": {
     "ko": "포옹",
-    "en": "A Hug"
+    "en": "A hug"
   },
   "adventure.farewell.1.display": {
     "ko": "🤗 꼬옥 안아 주자!",
@@ -5305,7 +5305,7 @@
   },
   "friendship.play.0.label": {
     "ko": "손잡고 출발",
-    "en": "Hold hands and start"
+    "en": "Hold Hands and Count"
   },
   "friendship.play.0.qFrag": {
     "ko": "손잡고 하나 둘 셋 시작할까",
@@ -5325,19 +5325,19 @@
   },
   "friendship.play.1.label": {
     "ko": "폴짝 점프",
-    "en": "Hop and jump"
+    "en": "Hop jump"
   },
   "friendship.play.1.qFrag": {
     "ko": "폴짝 뛰며 시작할까",
-    "en": "hop and jump to start"
+    "en": "start by hopping"
   },
   "friendship.play.1.display": {
     "ko": "🐸 폴짝! 뛰며 시작!",
-    "en": "🐸 Hop! Let's jump and start!"
+    "en": "🐸 Hop! Let's start!"
   },
   "friendship.play.1.value": {
     "ko": "폴짝 뛰며 시작하기",
-    "en": "hopped and jumped to start"
+    "en": "started by hopping"
   },
   "friendship.play.1.result": {
     "ko": "폴짝! 신나게 뛰며 시작했어!",
@@ -5349,7 +5349,7 @@
   },
   "friendship.play.2.qFrag": {
     "ko": "빙글빙글 돌며 시작할까",
-    "en": "spin around to start"
+    "en": "spin around and start"
   },
   "friendship.play.2.display": {
     "ko": "🌀 빙글빙글 돌며 시작!",
@@ -5357,7 +5357,7 @@
   },
   "friendship.play.2.value": {
     "ko": "빙글빙글 돌며 시작하기",
-    "en": "turned around to start"
+    "en": "spun around and started"
   },
   "friendship.play.2.result": {
     "ko": "빙글빙글 돌며 신나게 몸을 풀었어!",
@@ -5453,11 +5453,11 @@
   },
   "friendship.ep0.obstacle.a.display": {
     "ko": "🏃 달려가 슝 뛰어넘자!",
-    "en": "🏃 Run and jump over it!"
+    "en": "🏃 Run and swoosh jump over it!"
   },
   "friendship.ep0.obstacle.a.value": {
     "ko": "달려가서 시소를 슝 뛰어넘기",
-    "en": "ran and jumped over the seesaw"
+    "en": "ran and swoosh jumped over the seesaw"
   },
   "friendship.ep0.obstacle.a.result": {
     "ko": "다다다 달려가 슝! 바람처럼 뛰어넘고는 깔깔 웃었어.",
@@ -5469,7 +5469,7 @@
   },
   "friendship.ep0.obstacle.b.value": {
     "ko": "시소를 타고 폴짝 넘기",
-    "en": "hopped over the seesaw"
+    "en": "used the seesaw to hop over"
   },
   "friendship.ep0.obstacle.b.result": {
     "ko": "시소를 타고 올라 폴짝! 엉덩방아를 콩 찧고는 깔깔 웃었어.",
@@ -5537,11 +5537,11 @@
   },
   "friendship.ep0.mid1.b.display": {
     "ko": "🎪 인형극을 보여 주자!",
-    "en": "🎪 Do a doll show!"
+    "en": "🎪 Do a puppet show!"
   },
   "friendship.ep0.mid1.b.value": {
     "ko": "인형극을 보여 주기",
-    "en": "did a doll show"
+    "en": "did a puppet show"
   },
   "friendship.ep0.mid1.b.result": {
     "ko": "인형극을 신나게 보여 줬는데~",
@@ -5629,11 +5629,11 @@
   },
   "friendship.ep0.rest1.a.display": {
     "ko": "🙌 높이 들고 만세를 하자!",
-    "en": "🙌 Raise our hands and cheer!"
+    "en": "🙌 Raise our joined hands and cheer!"
   },
   "friendship.ep0.rest1.a.value": {
     "ko": "잡은 손 높이 들고 만세 하기",
-    "en": "raised my hands and cheered"
+    "en": "raised our joined hands and cheered"
   },
   "friendship.ep0.rest1.a.result": {
     "ko": "만세! 두 손이 하늘로 쭉 올라갔어.",
@@ -5669,7 +5669,7 @@
   },
   "friendship.ep0.bye0.b.value": {
     "ko": "꼬옥 안아 주기",
-    "en": "gave a big hug"
+    "en": "gave a big squeeze hug"
   },
   "friendship.episodes.0.closing.farewell.1.question": {
     "ko": "친구랑 어떻게 인사할까?",
@@ -5677,11 +5677,11 @@
   },
   "friendship.ep0.bye1.a.display": {
     "ko": "🤙 다음에 또 만나자고 약속하자!",
-    "en": "🤙 Promise to meet again!"
+    "en": "🤙 Let's make a finger promise!"
   },
   "friendship.ep0.bye1.a.value": {
     "ko": "손가락 걸고 약속하기",
-    "en": "made a finger promise"
+    "en": "made a pinky promise"
   },
   "friendship.ep0.bye1.b.display": {
     "ko": "👋 웃으며 손을 흔들자!",
@@ -5725,7 +5725,7 @@
   },
   "friendship.explore.1.a.value": {
     "ko": "낙서를 자세히 읽기",
-    "en": "read the writing carefully"
+    "en": "looked closely at the writing"
   },
   "friendship.explore.1.a.result": {
     "ko": "나무에 \"먼저 가서 기다릴게\"라고 적혀 있어! 옆에는 조개껍데기가 여기저기 널려 있어.",
@@ -5833,11 +5833,11 @@
   },
   "friendship.ep1.mid0.b.display": {
     "ko": "🪣 물길을 다른 쪽으로 돌리자!",
-    "en": "🪣 Let's change the water!"
+    "en": "🪣 Let's divert the water!"
   },
   "friendship.ep1.mid0.b.value": {
     "ko": "물길을 돌려 막기",
-    "en": "changed the water"
+    "en": "diverted the water"
   },
   "friendship.ep1.mid0.b.result": {
     "ko": "물길을 요리조리 돌려 막았어.",
@@ -5937,7 +5937,7 @@
   },
   "friendship.ep1.rest0.b.display": {
     "ko": "🏖️ 모래 위에 비스듬히 꽂자!",
-    "en": "🏖️ Let's lean it on the sand!"
+    "en": "🏖️ Let's lean the flag on the sand!"
   },
   "friendship.ep1.rest0.b.result": {
     "ko": "비스듬히 꽂으니 성이 더 근사해 보여!",
@@ -5949,7 +5949,7 @@
   },
   "friendship.ep1.rest1.a.display": {
     "ko": "✋ 하나씩 만져 보자!",
-    "en": "✋ Let's touch them one by one!"
+    "en": "✋ Let's touch the seashells one by one!"
   },
   "friendship.ep1.rest1.a.value": {
     "ko": "조개껍데기 하나씩 만져 보기",
@@ -5961,7 +5961,7 @@
   },
   "friendship.ep1.rest1.b.display": {
     "ko": "🐚 귀에 대고 소리를 들어 보자!",
-    "en": "🐚 Let's listen to them!"
+    "en": "🐚 Let's listen to the seashells!"
   },
   "friendship.ep1.rest1.b.value": {
     "ko": "조개껍데기 귀에 대고 소리 듣기",
@@ -5985,11 +5985,11 @@
   },
   "friendship.ep1.bye0.b.display": {
     "ko": "🤗 어깨동무하고 인사하자!",
-    "en": "🤗 Let's put our arms around each other to say goodbye!"
+    "en": "🤗 Let's link arms to say goodbye!"
   },
   "friendship.ep1.bye0.b.value": {
     "ko": "어깨동무하고 인사하기",
-    "en": "put my arms around each other to say goodbye"
+    "en": "linked arms to say goodbye"
   },
   "friendship.episodes.1.closing.farewell.1.question": {
     "ko": "친구랑 어떻게 인사할까?",
@@ -6001,7 +6001,7 @@
   },
   "friendship.ep1.bye1.a.value": {
     "ko": "셋이 손 모아 겹치기",
-    "en": "put my hands together"
+    "en": "put our hands together"
   },
   "friendship.ep1.bye1.b.display": {
     "ko": "👋 다 같이 손을 흔들자!",
@@ -6113,7 +6113,7 @@
   },
   "friendship.ep2.obstacle.b.value": {
     "ko": "무지개 사이로 빠져나가기",
-    "en": "ran through the rainbow"
+    "en": "slipped through the rainbow"
   },
   "friendship.ep2.obstacle.b.result": {
     "ko": "반짝! 물방울에 뜬 무지개 사이로 빠져나갔어. 흠뻑 젖어서 깔깔 웃음이 났어!",
@@ -6285,11 +6285,11 @@
   },
   "friendship.ep2.rest1.b.display": {
     "ko": "🙌 다 같이 잘 먹었다고 외치자!",
-    "en": "🙌 Let's say we liked the meal!"
+    "en": "🙌 Let's say we enjoyed the meal!"
   },
   "friendship.ep2.rest1.b.value": {
     "ko": "다 같이 잘 먹었다고 외치기",
-    "en": "said we liked the meal"
+    "en": "said we enjoyed the meal"
   },
   "friendship.ep2.rest1.b.result": {
     "ko": "\"잘 먹었습니다!\" 모두 함께 외치며 웃었어.",
@@ -6309,11 +6309,11 @@
   },
   "friendship.ep2.bye0.b.display": {
     "ko": "👋 내일 운동장에서 보자고 하자!",
-    "en": "👋 Let's say see you at the playground tomorrow!"
+    "en": "👋 Let's say, 'See you at the playground tomorrow!'"
   },
   "friendship.ep2.bye0.b.value": {
     "ko": "내일 운동장에서 보자고 하기",
-    "en": "said see you at the playground tomorrow"
+    "en": "said, 'See you at the playground tomorrow!'"
   },
   "friendship.episodes.2.closing.farewell.1.question": {
     "ko": "친구랑 어떻게 인사할까?",
@@ -6365,7 +6365,7 @@
   },
   "friendship.explore.3.a.display": {
     "ko": "👀 친구들한테 가 보자!",
-    "en": "👀 Let's go to the friends!"
+    "en": "👀 Let's look at the friends!"
   },
   "friendship.explore.3.a.value": {
     "ko": "친구들 쪽을 살펴보기",
@@ -6429,11 +6429,11 @@
   },
   "friendship.ep3.obstacle.a.display": {
     "ko": "🏃 폴짝 뛰어 잡자!",
-    "en": "🏃 Let's jump and catch them!"
+    "en": "🏃 Let's hop and catch them!"
   },
   "friendship.ep3.obstacle.a.value": {
     "ko": "폴짝 뛰어 소풍 물건을 잡기",
-    "en": "jumped and caught the picnic things"
+    "en": "hopped and caught the picnic things"
   },
   "friendship.ep3.obstacle.a.result": {
     "ko": "폴짝! 날아간 물건들을 톡톡 잡았어.",
@@ -6577,11 +6577,11 @@
   },
   "friendship.ep3.rest0.a.display": {
     "ko": "🐦 두 손으로 조심조심 건네자!",
-    "en": "🐦 Let's hand it over with both hands!"
+    "en": "🐦 Let's hand it over carefully with both hands!"
   },
   "friendship.ep3.rest0.a.value": {
     "ko": "두 손으로 조심조심 건네기",
-    "en": "handed over the bird with both hands"
+    "en": "handed over the bird carefully with both hands"
   },
   "friendship.ep3.rest0.a.result": {
     "ko": "조심조심 새를 전해 드렸어! 수의사 선생님이 다친 날개를 다정하게 치료해 주셨어.",
@@ -6593,7 +6593,7 @@
   },
   "friendship.ep3.rest0.b.value": {
     "ko": "바구니째 살며시 드리기",
-    "en": "handed over the basket"
+    "en": "handed over the basket gently"
   },
   "friendship.ep3.rest0.b.result": {
     "ko": "살며시 바구니를 전해 드렸어! 수의사 선생님이 다친 날개를 다정하게 치료해 주셨어.",
@@ -6633,11 +6633,11 @@
   },
   "friendship.ep3.bye0.a.display": {
     "ko": "🙇 수의사 선생님에게 새를 부탁하자!",
-    "en": "🙇 Let's ask the animal doctor to take care of the bird!"
+    "en": "🙇 Let's ask the vet to take care of the bird!"
   },
   "friendship.ep3.bye0.a.value": {
     "ko": "꾸벅 인사하고 새를 부탁하기",
-    "en": "bowed and asked the animal doctor to take care of the bird"
+    "en": "bowed and asked the vet to take care of the bird"
   },
   "friendship.ep3.bye0.b.display": {
     "ko": "👋 새한테 손 흔들자!",
@@ -6689,7 +6689,7 @@
   },
   "friendship.goal.0.qFrag": {
     "ko": "새 친구한테 먼저 다가가 볼까",
-    "en": "go up to the new friend first"
+    "en": "hold hands with the new friend"
   },
   "friendship.goal.0.display": {
     "ko": "🤝 새로운 친구랑 손을 잡자!",
@@ -6697,7 +6697,7 @@
   },
   "friendship.goal.0.value": {
     "ko": "새 친구랑 손잡고 놀기",
-    "en": "played with the new friend while holding hands"
+    "en": "held hands with the new friend"
   },
   "friendship.goal.0.result": {
     "ko": "좋아, 새 친구한테 다가가 보자! 두근두근, 떨리지만 우리가 함께잖아!",
@@ -6725,7 +6725,7 @@
   },
   "friendship.goal.2.label": {
     "ko": "모래성 쌓기",
-    "en": "Building a Sandcastle"
+    "en": "Building a Big Sandcastle"
   },
   "friendship.goal.2.qFrag": {
     "ko": "커다란 모래성을 같이 쌓을까",
@@ -6733,7 +6733,7 @@
   },
   "friendship.goal.2.display": {
     "ko": "🏰 모래성을 쌓자!",
-    "en": "🏰 Let's build a sandcastle!"
+    "en": "🏰 Let's build a big sandcastle!"
   },
   "friendship.goal.2.value": {
     "ko": "커다란 모래성을 함께 쌓기",
@@ -6773,7 +6773,7 @@
   },
   "friendship.goal.4.display": {
     "ko": "🔍 친구를 찾아보자!",
-    "en": "🔍 Let's find our friend!"
+    "en": "🔍 Let's find the third friend!"
   },
   "friendship.goal.4.value": {
     "ko": "사라진 세 번째 친구를 찾기",
@@ -6825,7 +6825,7 @@
   },
   "friendship.goal.7.label": {
     "ko": "돗자리 주인 찾기",
-    "en": "Finding the Picnic Blanket Owner"
+    "en": "Finding the Empty Picnic Blanket Owner"
   },
   "friendship.goal.7.qFrag": {
     "ko": "빈 돗자리 주인을 찾아볼까",
@@ -6833,7 +6833,7 @@
   },
   "friendship.goal.7.display": {
     "ko": "🧺 돗자리 주인을 먼저 찾아보자!",
-    "en": "🧺 Let's find the owner of the picnic blanket first!"
+    "en": "🧺 Let's find the owner of the empty picnic blanket first!"
   },
   "friendship.goal.7.value": {
     "ko": "빈 돗자리의 주인을 찾아 주기",
@@ -6857,7 +6857,7 @@
   },
   "friendship.helper.0.display": {
     "ko": "🐶 강아지랑 같이 하자!",
-    "en": "🐶 Let's play with the puppy!"
+    "en": "🐶 Let's do it with the puppy!"
   },
   "friendship.helper.0.value": {
     "ko": "꼬리 흔드는 강아지랑 함께 하기",
@@ -6869,7 +6869,7 @@
   },
   "friendship.helper.1.label": {
     "ko": "아기 고양이",
-    "en": "the baby cat"
+    "en": "the kitten"
   },
   "friendship.helper.1.introFrag": {
     "ko": "아기 고양이가 야옹, 살금살금 다가왔어",
@@ -6877,15 +6877,15 @@
   },
   "friendship.helper.1.qFrag": {
     "ko": "아기 고양이랑 같이 할까",
-    "en": "play with the baby cat"
+    "en": "play with the kitten"
   },
   "friendship.helper.1.display": {
     "ko": "🐱 아기 고양이랑 같이 하자!",
-    "en": "🐱 Let's play with the baby cat!"
+    "en": "🐱 Let's play with the kitten!"
   },
   "friendship.helper.1.value": {
     "ko": "야옹야옹 아기 고양이랑 함께 하기",
-    "en": "played with the meowing baby cat"
+    "en": "played with the meowing kitten"
   },
   "friendship.helper.1.result": {
     "ko": "아기 고양이가 부드럽게 몸을 비비며 우리와 함께할 준비를 했어! 부드러운 털이 참 포근해.",
@@ -6925,11 +6925,11 @@
   },
   "friendship.helper.3.qFrag": {
     "ko": "아기 오리랑 같이 할까",
-    "en": "play with the baby duck"
+    "en": "play with the waddling baby duck"
   },
   "friendship.helper.3.display": {
     "ko": "🦆 아기 오리랑 같이 하자!",
-    "en": "🦆 Let's play with the baby duck!"
+    "en": "🦆 Let's play with the waddling baby duck!"
   },
   "friendship.helper.3.value": {
     "ko": "뒤뚱뒤뚱 아기 오리랑 함께 하기",
@@ -6949,11 +6949,11 @@
   },
   "friendship.cs0.s0.display": {
     "ko": "🐸 폴짝 뛰어서 잡자!",
-    "en": "🐸 Jump up and grab it!"
+    "en": "🐸 Hop up and grab it!"
   },
   "friendship.cs0.s0.value": {
     "ko": "폴짝 뛰어서 모자를 잡기",
-    "en": "jumped up and grabbed the hat"
+    "en": "hopped up and grabbed the hat"
   },
   "friendship.cs0.s0.result": {
     "ko": "폴짝! 힘껏 뛰어서 모자를 탁 잡았어! 친구가 고마워했어!",
@@ -6997,7 +6997,7 @@
   },
   "friendship.cs1.s1.value": {
     "ko": "막대기로 공을 데굴데굴 굴려 꺼내기",
-    "en": "rolled the ball out with a stick"
+    "en": "rolled the ball out with a stick, roll roll"
   },
   "friendship.cs1.s1.result": {
     "ko": "막대기로 톡톡 미니까 공이 데굴데굴 굴러 나왔어!",
@@ -7013,11 +7013,11 @@
   },
   "friendship.cs2.s0.display": {
     "ko": "🥄 모래 삽으로 꾹꾹 다지자!",
-    "en": "🥄 Press it down with the sand spade!"
+    "en": "🥄 Press it down with the sand shovel!"
   },
   "friendship.cs2.s0.value": {
     "ko": "모래 삽으로 꾹꾹 다져서 다시 쌓기",
-    "en": "pressed it down with the sand spade and made it again"
+    "en": "pressed it down firmly with the sand shovel and made it again"
   },
   "friendship.cs2.s0.result": {
     "ko": "모래 삽으로 꾹꾹! 아까보다 더 단단해졌어!",
@@ -7097,7 +7097,7 @@
   },
   "friendship.cs4.s1.value": {
     "ko": "고양이랑 꼭 안아 주기",
-    "en": "gave a big hug with the cat"
+    "en": "gave a big hug to the cat and our friend"
   },
   "friendship.cs4.s1.result": {
     "ko": "고양이랑 같이 친구를 꼭 안아 줬어. 친구가 조용히 속마음을 말했어. \"사실은… 그네를 못 타서 속상했어.\"",
@@ -7109,7 +7109,7 @@
   },
   "friendship.cs4.s2.value": {
     "ko": "강아지랑 나란히 앉아 기다리기",
-    "en": "sat quietly with the puppy"
+    "en": "sat quietly with the puppy and waited"
   },
   "friendship.cs4.s2.result": {
     "ko": "강아지와 함께 조용히 옆에서 기다려 줬어. 친구가 용기를 내서 말했어. \"사실은… 그네를 못 타서 속상했어.\"",
@@ -7117,11 +7117,11 @@
   },
   "friendship.cs4.s3.display": {
     "ko": "👀 고양이와 친구 눈을 맞추자!",
-    "en": "👀 Look into our friend's eyes with the cat!"
+    "en": "👀 Look into the cat's eyes!"
   },
   "friendship.cs4.s3.value": {
     "ko": "고양이랑 눈 맞추기",
-    "en": "looked into eyes with the cat"
+    "en": "looked into the cat's eyes"
   },
   "friendship.cs4.s3.result": {
     "ko": "고양이가 친구를 가만히 바라봤어. 따뜻한 눈빛에 친구가 용기를 내서 말했어. \"사실은… 그네를 못 타서 속상했어.\"",
@@ -7145,7 +7145,7 @@
   },
   "friendship.cs5.s0.value": {
     "ko": "강아지랑 영차 끌어올리기",
-    "en": "pulled up with the puppy"
+    "en": "pulled up with the puppy — heave-ho"
   },
   "friendship.cs5.s0.result": {
     "ko": "강아지랑 영차! 친구 손을 꼭 잡고 올라올 수 있게 도와줬어!",
@@ -7157,7 +7157,7 @@
   },
   "friendship.cs5.s1.value": {
     "ko": "고양이랑 영차 끌어올리기",
-    "en": "pulled up with the cat"
+    "en": "heave-ho pulled up with the cat"
   },
   "friendship.cs5.s1.result": {
     "ko": "고양이랑 영차! 친구 손을 꼭 잡고 올라올 수 있게 도와줬어!",
@@ -7237,7 +7237,7 @@
   },
   "friendship.cs6.s3.display": {
     "ko": "🍃 참새랑 나뭇잎 지붕을 덮자!",
-    "en": "🍃 Cover the roof with leaves with the little bird!"
+    "en": "🍃 Cover the roof with the little bird!"
   },
   "friendship.cs6.s3.value": {
     "ko": "참새랑 나뭇잎 지붕 덮기",
@@ -7285,11 +7285,11 @@
   },
   "friendship.cs7.s2.display": {
     "ko": "🧶 고양이랑 실을 따라가자!",
-    "en": "🧶 Follow the string with the cat!"
+    "en": "🧶 Follow the yarn with the cat!"
   },
   "friendship.cs7.s2.value": {
     "ko": "고양이랑 털실 따라가기",
-    "en": "followed the string with the cat"
+    "en": "followed the yarn with the cat"
   },
   "friendship.cs7.s2.result": {
     "ko": "아기 고양이가 나뭇가지에 걸린 털실을 발견했어! 털실을 따라가니 친구가 숨어 있었어!",
@@ -7333,11 +7333,11 @@
   },
   "friendship.cs8.s1.display": {
     "ko": "🦆 오리랑 같이 응원하자!",
-    "en": "🦆 Cheer with the duck!"
+    "en": "🦆 Quack quack, cheer with the duck!"
   },
   "friendship.cs8.s1.value": {
     "ko": "아기 오리랑 꽥꽥 응원하기",
-    "en": "cheered with the duck"
+    "en": "cheered with the duck, quack quack"
   },
   "friendship.cs8.s1.result": {
     "ko": "아기 오리가 \"꽥꽥!\" 힘껏 응원하자 친구가 자신 있게 앞으로 나섰어.",
@@ -7381,11 +7381,11 @@
   },
   "friendship.cs9.s0.display": {
     "ko": "🐦 참새랑 물어다 주자!",
-    "en": "🐦 Ask the little bird to bring it!"
+    "en": "🐦 Let's bring it with the little bird!"
   },
   "friendship.cs9.s0.value": {
     "ko": "참새랑 간식 물어다 주기",
-    "en": "brought a snack with the little bird"
+    "en": "brought it with the little bird"
   },
   "friendship.cs9.s0.result": {
     "ko": "참새가 저쪽 풀숲에서 간식 한 톨을 찾아 물어다 친구에게 건넸어!",
@@ -7469,7 +7469,7 @@
   },
   "friendship.cs10.s2.value": {
     "ko": "아기 오리랑 날개로 받아 주기",
-    "en": "caught it with the baby duck's wings"
+    "en": "caught it with the duck's big wings"
   },
   "friendship.cs10.s2.result": {
     "ko": "아기 오리가 큰 날개를 쫙 펼쳐 미끄러지는 새를 부드럽게 받아냈어!",
@@ -7505,7 +7505,7 @@
   },
   "friendship.cs11.s0.value": {
     "ko": "아기 오리랑 날아간 그림 찾기",
-    "en": "found the picture with the duck"
+    "en": "ran with the duck to find it"
   },
   "friendship.cs11.s0.result": {
     "ko": "아기 오리가 뒤뚱뒤뚱 달려가 바람에 떨어진 그림을 콕 물어 왔어!",
@@ -7513,11 +7513,11 @@
   },
   "friendship.cs11.s1.display": {
     "ko": "🐶 강아지랑 냄새로 찾자!",
-    "en": "🐶 Let's sniff it out with the puppy!"
+    "en": "🐶 Sniff sniff — let's sniff it out with the puppy!"
   },
   "friendship.cs11.s1.value": {
     "ko": "강아지랑 냄새 길 따라가기",
-    "en": "followed the smell path with the puppy"
+    "en": "followed the sniff sniff smell path with the puppy"
   },
   "friendship.cs11.s1.result": {
     "ko": "강아지가 킁킁 냄새를 따라 바람에 떨어진 그림을 콕 물어 왔어!",
@@ -7553,15 +7553,15 @@
   },
   "friendship.advance.0.qFrag": {
     "ko": "살금살금 걸어가 볼까",
-    "en": "tiptoe over there"
+    "en": "tiptoe quietly"
   },
   "friendship.advance.0.display": {
     "ko": "🤫 살금살금 걸어가자!",
-    "en": "🤫 Let's tiptoe!"
+    "en": "🤫 Let's tiptoe quietly!"
   },
   "friendship.advance.0.value": {
     "ko": "살금살금 걸어가기",
-    "en": "tiptoed over there"
+    "en": "tiptoed quietly"
   },
   "friendship.advance.0.result": {
     "ko": "살금살금 걸으니까 어느새 성큼 가까워졌어!",
@@ -7569,19 +7569,19 @@
   },
   "friendship.advance.1.label": {
     "ko": "폴짝폴짝",
-    "en": "Hop"
+    "en": "Hop, hop"
   },
   "friendship.advance.1.qFrag": {
     "ko": "폴짝폴짝 뛰어가 볼까",
-    "en": "hop over there"
+    "en": "hop hop over there"
   },
   "friendship.advance.1.display": {
     "ko": "🐸 폴짝폴짝 뛰어가자!",
-    "en": "🐸 Let's hop!"
+    "en": "🐸 Hop hop!"
   },
   "friendship.advance.1.value": {
     "ko": "폴짝폴짝 뛰어가기",
-    "en": "hopped over there"
+    "en": "hopped hop hop over there"
   },
   "friendship.advance.1.result": {
     "ko": "폴짝폴짝! 신나게 뛰니까 금방 가까워졌어!",
@@ -7613,15 +7613,15 @@
   },
   "friendship.advance.3.qFrag": {
     "ko": "콧노래 부르며 가 볼까",
-    "en": "go over there humming"
+    "en": "hum a tune as we go"
   },
   "friendship.advance.3.display": {
     "ko": "🎵 콧노래 부르며 가자!",
-    "en": "🎵 Let's hum a tune!"
+    "en": "🎵 Let's hum a tune as we go!"
   },
   "friendship.advance.3.value": {
     "ko": "콧노래를 부르며 가기",
-    "en": "went over there humming"
+    "en": "hummed a tune as we went"
   },
   "friendship.advance.3.result": {
     "ko": "흥얼흥얼 콧노래! 부르다 보니 어느새 도착했어!",
@@ -7649,11 +7649,11 @@
   },
   "friendship.celebrate.1.label": {
     "ko": "만세 점프",
-    "en": "Jumping hooray"
+    "en": "Hooray Jump"
   },
   "friendship.celebrate.1.qFrag": {
     "ko": "폴짝폴짝 만세 점프를 할까",
-    "en": "do jumping hooray together"
+    "en": "do a hop-hop hooray jump"
   },
   "friendship.celebrate.1.display": {
     "ko": "🙌 만세 점프를 하자!",
@@ -7661,7 +7661,7 @@
   },
   "friendship.celebrate.1.value": {
     "ko": "폴짝폴짝 만세 점프하기",
-    "en": "did a jumping hooray together"
+    "en": "did a hop-hop hooray jump"
   },
   "friendship.celebrate.1.result": {
     "ko": "만세 다 같이 폴짝 뛰었어! 기분이 하늘까지 올라갔어!",
@@ -7689,7 +7689,7 @@
   },
   "friendship.celebrate.3.label": {
     "ko": "빙글빙글",
-    "en": "Spin around"
+    "en": "Round and Round"
   },
   "friendship.celebrate.3.qFrag": {
     "ko": "손잡고 빙글빙글 돌까",
@@ -7701,7 +7701,7 @@
   },
   "friendship.celebrate.3.value": {
     "ko": "손잡고 빙글빙글 돌기",
-    "en": "turned around holding hands"
+    "en": "spun around holding hands"
   },
   "friendship.celebrate.3.result": {
     "ko": "다 같이 손잡고 빙글빙글 돌았어! 웃음이 멈추지 않아!",
@@ -7729,15 +7729,15 @@
   },
   "friendship.rest.1.label": {
     "ko": "나무 그늘",
-    "en": "Shade of the tree"
+    "en": "Shade of the Tree"
   },
   "friendship.rest.1.qFrag": {
     "ko": "나무 그늘에 앉아 쉴까",
-    "en": "sit in the shade of the tree"
+    "en": "sit and rest under the tree shade"
   },
   "friendship.rest.1.display": {
     "ko": "🌳 나무 그늘에 앉아 쉬자!",
-    "en": "🌳 Let's sit in the shade!"
+    "en": "🌳 Let's sit and rest under the tree shade!"
   },
   "friendship.rest.1.value": {
     "ko": "나무 그늘에 앉아 쉬기",
@@ -7761,7 +7761,7 @@
   },
   "friendship.rest.2.value": {
     "ko": "곁에 꼭 붙어 앉아 쉬기",
-    "en": "sat close together to rest"
+    "en": "sat close together"
   },
   "friendship.rest.2.result": {
     "ko": "곁에 꼭 붙어 앉으니까 마음이 몽글몽글 따뜻해…",
@@ -7773,7 +7773,7 @@
   },
   "friendship.rest.3.qFrag": {
     "ko": "손잡고 천천히 걸을까",
-    "en": "walk slowly, holding hands"
+    "en": "hold hands and walk slowly"
   },
   "friendship.rest.3.display": {
     "ko": "🌼 손잡고 천천히 걷자!",
@@ -7789,7 +7789,7 @@
   },
   "friendship.farewell.0.label": {
     "ko": "약속",
-    "en": "a promise"
+    "en": "A promise"
   },
   "friendship.farewell.0.display": {
     "ko": "🌈 또 같이 놀자고 약속하자!",
@@ -7801,11 +7801,11 @@
   },
   "friendship.farewell.1.label": {
     "ko": "포옹",
-    "en": "a hug"
+    "en": "A hug"
   },
   "friendship.farewell.1.display": {
     "ko": "🤗 꼬옥 안아 주자!",
-    "en": "🤗 Let's give a big hug!"
+    "en": "🤗 Give a big hug!"
   },
   "friendship.farewell.1.value": {
     "ko": "꼬옥 안아 주기",
@@ -7961,7 +7961,7 @@
   },
   "growth.play.0.display": {
     "ko": "💪 팔 걷어붙이고 시작!",
-    "en": "💪 Roll up sleeves and start!"
+    "en": "💪 Roll up our sleeves and start!"
   },
   "growth.play.0.value": {
     "ko": "팔을 걷어붙이고 시작하기",
@@ -7997,7 +7997,7 @@
   },
   "growth.play.2.qFrag": {
     "ko": "파이팅 하이파이브로 시작할까",
-    "en": "start with a high-five"
+    "en": "start with a cheer and a high-five"
   },
   "growth.play.2.display": {
     "ko": "🖐️ 하이파이브를 하자!",
@@ -8005,7 +8005,7 @@
   },
   "growth.play.2.value": {
     "ko": "파이팅 하이파이브로 시작하기",
-    "en": "started with a high-five"
+    "en": "started with a cheer and a high-five"
   },
   "growth.play.2.result": {
     "ko": "짝! 하이파이브를 하니까 온몸에 용기가 번쩍!",
@@ -8017,15 +8017,15 @@
   },
   "growth.play.3.qFrag": {
     "ko": "제자리 폴짝 뛰고 시작할까",
-    "en": "jump up and down and start"
+    "en": "hop hop in place and start"
   },
   "growth.play.3.display": {
     "ko": "🐸 제자리에서 폴짝!",
-    "en": "🐸 Jump up and down!"
+    "en": "🐸 Hop hop in place!"
   },
   "growth.play.3.value": {
     "ko": "제자리에서 폴짝 뛰고 시작하기",
-    "en": "jumped up and down and started"
+    "en": "hopped in place and started"
   },
   "growth.play.3.result": {
     "ko": "폴짝! 몸도 마음도 가벼워졌어!",
@@ -8101,11 +8101,11 @@
   },
   "growth.ep0.obstacle.a.display": {
     "ko": "🐛 수레 밑을 살금살금 기어가자!",
-    "en": "🐛 Let's crawl under the cart!"
+    "en": "🐛 Let's crawl quietly under the cart!"
   },
   "growth.ep0.obstacle.a.value": {
     "ko": "수레 밑으로 살금 기어가기",
-    "en": "crawled under the cart"
+    "en": "crawled quietly under the cart"
   },
   "growth.ep0.obstacle.a.result": {
     "ko": "수레 밑으로 쏙! 먼지가 코를 간질여도 꾹 참았어.",
@@ -8113,7 +8113,7 @@
   },
   "growth.ep0.obstacle.b.display": {
     "ko": "🦘 수레 옆으로 폴짝 지나가자!",
-    "en": "🦘 Let's hop past the cart!"
+    "en": "🦘 Let's hop-hop past the cart!"
   },
   "growth.ep0.obstacle.b.value": {
     "ko": "수레 옆으로 폴짝 지나가기",
@@ -8149,7 +8149,7 @@
   },
   "growth.ep0.mid0.a.value": {
     "ko": "그림을 보고 알아맞혀 보기",
-    "en": "looked at the pictures to guess"
+    "en": "looked at the pictures closely"
   },
   "growth.ep0.mid0.a.result": {
     "ko": "그림을 보고 알아맞혀 보는데~",
@@ -8289,11 +8289,11 @@
   },
   "growth.ep0.rest1.b.display": {
     "ko": "✋ 표지를 살살 쓰다듬자!",
-    "en": "✋ Let's touch the cover!"
+    "en": "✋ Let's gently touch the cover!"
   },
   "growth.ep0.rest1.b.value": {
     "ko": "책 표지 살살 쓰다듬기",
-    "en": "touched the book cover"
+    "en": "gently touched the cover"
   },
   "growth.ep0.rest1.b.result": {
     "ko": "보들보들! 이게 내가 만든 책이라니!",
@@ -8369,7 +8369,7 @@
   },
   "growth.explore.1.a.display": {
     "ko": "🎪 무대 위로 올라가 보자!",
-    "en": "🎪 Climb onto the stage!"
+    "en": "🎪 Tiptoe onto the stage!"
   },
   "growth.explore.1.a.value": {
     "ko": "살금살금 무대 위로 올라가 보기",
@@ -8417,11 +8417,11 @@
   },
   "growth.ep1.obstacle.a.display": {
     "ko": "🤸 재주넘기로 폴짝 넘자!",
-    "en": "🤸 Let's jump over it!"
+    "en": "🤸 Let's do a cartwheel jump!"
   },
   "growth.ep1.obstacle.a.value": {
     "ko": "재주넘기로 커튼을 폴짝 넘기",
-    "en": "jumped over the curtain"
+    "en": "did a cartwheel jump over the curtain"
   },
   "growth.ep1.obstacle.a.result": {
     "ko": "재주넘기로 폴짝! 커튼 자락을 훌쩍 넘었어. 데구르르 굴렀지만 안 아파서 깔깔 웃었어!",
@@ -8429,11 +8429,11 @@
   },
   "growth.ep1.obstacle.b.display": {
     "ko": "💫 빙글빙글 돌아 커튼을 빠져나가자!",
-    "en": "💫 Let's spin through it!"
+    "en": "💫 Let's spin through the curtain!"
   },
   "growth.ep1.obstacle.b.value": {
     "ko": "빙글빙글 돌아 커튼을 빠져나가기",
-    "en": "twirled through the curtain"
+    "en": "spun through the curtain"
   },
   "growth.ep1.obstacle.b.result": {
     "ko": "빙글빙글 돌며 커튼 사이로 쏙! 어지러워도 까르르 웃음이 났어!",
@@ -8489,7 +8489,7 @@
   },
   "growth.ep1.mid1.a.display": {
     "ko": "👏 손뼉으로 박자를 세자!",
-    "en": "👏 Let's clap our hands to the beat!"
+    "en": "👏 Clap clap to the beat!"
   },
   "growth.ep1.mid1.a.value": {
     "ko": "손뼉으로 박자 세기",
@@ -8573,11 +8573,11 @@
   },
   "growth.ep1.rest0.a.display": {
     "ko": "🙇 허리를 굽혀 꾸벅 인사하자!",
-    "en": "🙇 Let's bow and say thank you!"
+    "en": "🙇 Let's bow and say thank you — bow!"
   },
   "growth.ep1.rest0.a.value": {
     "ko": "허리 굽혀 꾸벅 인사하기",
-    "en": "bowed and said thank you"
+    "en": "bowed and said thank you — bow"
   },
   "growth.ep1.rest0.a.result": {
     "ko": "꾸벅! 박수가 더 커졌어.",
@@ -8693,11 +8693,11 @@
   },
   "growth.explore.2.a.display": {
     "ko": "🖐️ 찰흙을 만져 보자!",
-    "en": "🖐️ Touch the clay!"
+    "en": "🖐️ Squish the clay!"
   },
   "growth.explore.2.a.value": {
     "ko": "조몰락 찰흙을 만져 보기",
-    "en": "played with the clay"
+    "en": "squished the clay"
   },
   "growth.explore.2.a.result": {
     "ko": "말랑말랑! 손끝이 간지러워~ 뭔가 재미있는 걸 만들고 싶어졌어!",
@@ -8741,7 +8741,7 @@
   },
   "growth.ep2.obstacle.a.display": {
     "ko": "🖐️ 손바닥을 콩콩 찍으며 건너자!",
-    "en": "🖐️ Let's hop across using our hands!"
+    "en": "🖐️ Let's hop across making hand marks!"
   },
   "growth.ep2.obstacle.a.value": {
     "ko": "손도장을 콩콩 찍으며 건너기",
@@ -8753,11 +8753,11 @@
   },
   "growth.ep2.obstacle.b.display": {
     "ko": "👣 발바닥을 콩콩 찍으며 건너자!",
-    "en": "👣 Let's hop across using our feet!"
+    "en": "👣 Let's hop across with a stomp-stomp!"
   },
   "growth.ep2.obstacle.b.value": {
     "ko": "발도장을 콩콩 찍으며 건너기",
-    "en": "hopped across using footprints"
+    "en": "hopped across with a stomp-stomp"
   },
   "growth.ep2.obstacle.b.result": {
     "ko": "발도장 콩콩! 알록달록 발자국을 찍으며 건넜어. 간질간질 깔깔 웃음이 났어!",
@@ -9025,11 +9025,11 @@
   },
   "growth.explore.3.a.display": {
     "ko": "🚲 가까이 가서 살펴보자!",
-    "en": "🚲 Go closer and look!"
+    "en": "🚲 Go closer and touch the bike!"
   },
   "growth.explore.3.a.value": {
     "ko": "자전거 앞으로 다가가서 만져 보기",
-    "en": "went closer to touch the bike"
+    "en": "went closer and touched the bike"
   },
   "growth.explore.3.a.result": {
     "ko": "가까이 다가가 보니, 자전거 바퀴가 햇살에 반짝반짝 빛나고 있어!",
@@ -9041,7 +9041,7 @@
   },
   "growth.explore.3.b.value": {
     "ko": "언덕 위에서 가만히 지켜보기",
-    "en": "watched quietly from the hill"
+    "en": "watched from far away"
   },
   "growth.explore.3.b.result": {
     "ko": "멀리서 친구들이 씽씽 달리는 모습이 보여! 바람을 가르며 날아가는 새 같아!",
@@ -9073,11 +9073,11 @@
   },
   "growth.ep3.obstacle.a.display": {
     "ko": "🦘 성큼성큼 크게 뛰어넘자!",
-    "en": "🦘 Jump big and strong over it!"
+    "en": "🦘 Jump big and strong over the rocks!"
   },
   "growth.ep3.obstacle.a.value": {
     "ko": "성큼성큼 크게 자갈을 뛰어넘기",
-    "en": "jumped big over the rocks"
+    "en": "jumped big and strong over the rocks"
   },
   "growth.ep3.obstacle.a.result": {
     "ko": "성큼! 자갈을 크게 뛰어넘었어. 신나서 깔깔 웃음이 났어!",
@@ -9085,11 +9085,11 @@
   },
   "growth.ep3.obstacle.b.display": {
     "ko": "🐰 콩콩 가볍게 뛰어넘자!",
-    "en": "🐰 Hop lightly over it!"
+    "en": "🐰 Hop hop lightly over it!"
   },
   "growth.ep3.obstacle.b.value": {
     "ko": "콩콩 가볍게 자갈을 뛰어넘기",
-    "en": "hopped lightly over the rocks"
+    "en": "hopped hop hop lightly over the rocks"
   },
   "growth.ep3.obstacle.b.result": {
     "ko": "콩콩! 자갈을 가볍게 뛰어넘었어. 엉덩이가 콩콩 튀어서 깔깔 웃음이 났어!",
@@ -9145,11 +9145,11 @@
   },
   "growth.ep3.mid1.a.display": {
     "ko": "🐢 천천히 한 걸음씩 올라가자!",
-    "en": "🐢 Climb step by step, slowly!"
+    "en": "🐢 Let's climb step by step, slowly!"
   },
   "growth.ep3.mid1.a.value": {
     "ko": "천천히 한 걸음씩 오르기",
-    "en": "climbed step by step"
+    "en": "climbed step by step, slowly"
   },
   "growth.ep3.mid1.a.result": {
     "ko": "한 걸음씩 차근차근 올라가는데~",
@@ -9157,11 +9157,11 @@
   },
   "growth.ep3.mid1.b.display": {
     "ko": "💪 쉬어 가며 올라가자!",
-    "en": "💪 Climb with rests in between!"
+    "en": "💪 Let's climb with rests!"
   },
   "growth.ep3.mid1.b.value": {
     "ko": "힘내서 곧장 오르기",
-    "en": "climbed with energy"
+    "en": "climbed with rests"
   },
   "growth.ep3.mid1.b.result": {
     "ko": "잠깐 쉬었다가 다시 힘을 내어 올라가는데!",
@@ -9249,11 +9249,11 @@
   },
   "growth.ep3.rest0.b.display": {
     "ko": "🚲 한 바퀴 더 돌아보자!",
-    "en": "🚲 Ride around once more!"
+    "en": "🚲 Let's ride around once more!"
   },
   "growth.ep3.rest0.b.value": {
     "ko": "페달 밟으며 벨 울리기",
-    "en": "pedaled while ringing the bell"
+    "en": "pedaled while ringing the bell, ding ding"
   },
   "growth.ep3.rest0.b.result": {
     "ko": "씽씽! 자전거와 함께 달리는 기분이 정말 신나! 바람이 머리카락을 흩날리며 지나가!",
@@ -9301,11 +9301,11 @@
   },
   "growth.ep3.bye0.b.display": {
     "ko": "✋ 손잡이를 톡톡 두드리며 인사하자!",
-    "en": "✋ Tap the handles and say goodbye!"
+    "en": "✋ Tap the handles — tap tap — and say goodbye!"
   },
   "growth.ep3.bye0.b.value": {
     "ko": "손잡이 톡톡 두드리고 가기",
-    "en": "tapped the handles and left"
+    "en": "tapped the handles — tap tap — and left"
   },
   "growth.episodes.3.closing.farewell.1.question": {
     "ko": "내려가기 전에, 마지막으로 뭘 할까?",
@@ -9465,19 +9465,19 @@
   },
   "growth.goal.6.label": {
     "ko": "두발자전거 타기",
-    "en": "Riding a bike"
+    "en": "Riding a bicycle"
   },
   "growth.goal.6.qFrag": {
     "ko": "두발자전거 타기에 도전해 볼까",
-    "en": "try riding a bike"
+    "en": "try riding a bicycle"
   },
   "growth.goal.6.display": {
     "ko": "🚲 두발자전거 타기에 도전할래!",
-    "en": "🚲 Try riding a bike!"
+    "en": "🚲 Try riding a bicycle!"
   },
   "growth.goal.6.value": {
     "ko": "두발자전거 타기에 도전하기",
-    "en": "tried riding a bike"
+    "en": "tried riding a bicycle"
   },
   "growth.goal.6.result": {
     "ko": "좋아, 두발자전거 타기에 도전! 동산 언덕길을 바라보니 가슴이 콩닥콩닥!",
@@ -9493,11 +9493,11 @@
   },
   "growth.goal.7.display": {
     "ko": "🚩 언덕 끝까지 가기에 도전할래!",
-    "en": "🚩 Climb to the top of the hill!"
+    "en": "🚩 Zoom up to the top of the hill!"
   },
   "growth.goal.7.value": {
     "ko": "언덕 꼭대기까지 오르기에 도전하기",
-    "en": "climbed to the top of the hill"
+    "en": "zoomed up to the top of the hill"
   },
   "growth.goal.7.result": {
     "ko": "좋아, 언덕 끝까지 가기에 도전! 저 멀리 우뚝 솟은 꼭대기를 바라보니 가슴이 콩닥콩닥!",
@@ -9553,7 +9553,7 @@
   },
   "growth.helper.2.label": {
     "ko": "단짝 짝꿍",
-    "en": "best friend"
+    "en": "Best Friend"
   },
   "growth.helper.2.introFrag": {
     "ko": "단짝 짝꿍이 콩콩 뛰어왔어",
@@ -9565,7 +9565,7 @@
   },
   "growth.helper.2.display": {
     "ko": "👫 짝꿍이랑 같이 하자!",
-    "en": "👫 Let's do it with my friend!"
+    "en": "👫 Let's do it with my best friend!"
   },
   "growth.helper.2.value": {
     "ko": "단짝 짝꿍이랑 함께 하기",
@@ -9577,7 +9577,7 @@
   },
   "growth.helper.3.label": {
     "ko": "든든한 형",
-    "en": "big brother"
+    "en": "Big Brother"
   },
   "growth.helper.3.introFrag": {
     "ko": "든든한 형이 성큼성큼 와서 엄지를 척 들었어",
@@ -9585,15 +9585,15 @@
   },
   "growth.helper.3.qFrag": {
     "ko": "든든한 형이랑 같이 할까",
-    "en": "do this with the big brother"
+    "en": "do this with my big brother"
   },
   "growth.helper.3.display": {
     "ko": "👦 형이랑 같이 하자!",
-    "en": "👦 Let's do it with my brother!"
+    "en": "👦 Let's do it with my big brother!"
   },
   "growth.helper.3.value": {
     "ko": "든든한 형이랑 함께 하기",
-    "en": "did it with the big brother"
+    "en": "did it with my big brother"
   },
   "growth.helper.3.result": {
     "ko": "형이 손을 꼭 잡아 줬어. 마음이 든든해!",
@@ -9641,11 +9641,11 @@
   },
   "growth.cs1.s0.display": {
     "ko": "🔖 끼워 둔 책갈피를 찾아보자!",
-    "en": "🔖 Let's look for the page marker!"
+    "en": "🔖 Let's look for the bookmark!"
   },
   "growth.cs1.s0.value": {
     "ko": "끼워 둔 책갈피 찾아보기",
-    "en": "found the page marker"
+    "en": "found the bookmark"
   },
   "growth.cs1.s0.result": {
     "ko": "끼워 둔 책갈피를 딱 찾으니까… 읽던 곳이 바로 보였어요!",
@@ -9657,7 +9657,7 @@
   },
   "growth.cs1.s1.value": {
     "ko": "마지막에 본 그림을 떠올려서 찾기",
-    "en": "remembered the last picture"
+    "en": "remembered the last picture and found it"
   },
   "growth.cs1.s1.result": {
     "ko": "마지막 그림을 딱 떠올리니까… 읽던 곳을 금방 찾았어요!",
@@ -9677,7 +9677,7 @@
   },
   "growth.cs2.s0.value": {
     "ko": "상상 안경을 쓰고 떠올리기",
-    "en": "put on the pretend glasses"
+    "en": "put on the pretend glasses and imagined"
   },
   "growth.cs2.s0.result": {
     "ko": "상상 안경을 쓱 쓰니까… 다음 장면이 반짝 떠올랐어요!",
@@ -9749,11 +9749,11 @@
   },
   "growth.cs4.s1.display": {
     "ko": "🗣️ 마이크에 대고 우렁차게 외쳐보자!",
-    "en": "🗣️ Shout loudly into the mic!"
+    "en": "🗣️ Shout loudly into the microphone!"
   },
   "growth.cs4.s1.value": {
     "ko": "마이크에 대고 우렁차게 외쳐 보기",
-    "en": "shouted loudly into the mic"
+    "en": "shouted loudly into the microphone"
   },
   "growth.cs4.s1.result": {
     "ko": "마이크에 대고 우렁차게 외치니까 목소리가 다시 씩씩해졌어!",
@@ -9845,11 +9845,11 @@
   },
   "growth.cs7.s1.display": {
     "ko": "👣 박자 방울 소리에 맞춰 발을 굴러보자!",
-    "en": "👣 Step to the bell sound!"
+    "en": "👣 Step to the ding-dong of the bell!"
   },
   "growth.cs7.s1.value": {
     "ko": "박자 방울 소리에 맞춰 발을 굴러 보기",
-    "en": "stepped to the bell sound"
+    "en": "stepped to the ding-dong of the bell"
   },
   "growth.cs7.s1.result": {
     "ko": "박자 방울 소리에 맞춰 발을 굴러 보니까 발걸음이 음악에 딱 맞았어!",
@@ -9877,11 +9877,11 @@
   },
   "growth.cs8.s1.display": {
     "ko": "💦 물을 손끝으로 콕콕 발라주자!",
-    "en": "💦 Dab some water on it with your fingers!"
+    "en": "💦 Dab dab some water on it with your fingers!"
   },
   "growth.cs8.s1.value": {
     "ko": "물을 손끝으로 콕콕 발라 찰흙을 주무르기",
-    "en": "dabbed water with fingers and kneaded the clay"
+    "en": "dabbed dab dab water with fingers and kneaded the clay"
   },
   "growth.cs8.s1.result": {
     "ko": "물그릇 물을 콕콕 발라 조물조물 주무르니까 찰흙이 다시 말랑말랑해졌어!",
@@ -9941,11 +9941,11 @@
   },
   "growth.cs10.s1.display": {
     "ko": "🧹 마른 붓으로 살살 정리하자!",
-    "en": "🧹 Let's brush it with a dry brush!"
+    "en": "🧹 Let's gently tidy up with a dry brush!"
   },
   "growth.cs10.s1.value": {
     "ko": "마른 붓으로 살살 문질러 정리하기",
-    "en": "brushed the mixed spot with a dry brush"
+    "en": "gently tidied up with a dry brush"
   },
   "growth.cs10.s1.result": {
     "ko": "마른 붓으로 살살 정리하니까 뭉개진 자리가 깔끔해졌어!",
@@ -9973,11 +9973,11 @@
   },
   "growth.cs11.s1.display": {
     "ko": "🖍️ 덧칠 물감을 톡톡 더해 고치자!",
-    "en": "🖍️ Tap on more paint to fix it!"
+    "en": "🖍️ Tap tap on more paint to fix it!"
   },
   "growth.cs11.s1.value": {
     "ko": "덧칠 물감을 톡톡 더해 색을 고치기",
-    "en": "tapped on more paint to fix the color"
+    "en": "tapped tap tap on more paint to fix the color"
   },
   "growth.cs11.s1.result": {
     "ko": "덧칠 물감을 톡톡 더하니까 원하던 색으로 예쁘게 바뀌었어!",
@@ -10005,11 +10005,11 @@
   },
   "growth.cs12.s1.display": {
     "ko": "🦶 발끝으로 땅을 콩콩 짚어 보자!",
-    "en": "🦶 Tap the ground with your toes!"
+    "en": "🦶 Tap the ground with your toes — tap tap!"
   },
   "growth.cs12.s1.value": {
     "ko": "발끝으로 땅을 콩콩 짚어 보기",
-    "en": "tapped the ground with toes"
+    "en": "tapped the ground with my toes"
   },
   "growth.cs12.s1.result": {
     "ko": "발끝으로 콩콩 짚으면서 천천히 균형을 되찾았어! 헬멧도 꼭 쓰고 있으니 더 든든해!",
@@ -10025,11 +10025,11 @@
   },
   "growth.cs13.s0.display": {
     "ko": "🧻 수건으로 쓱쓱 닦자!",
-    "en": "🧻 Wipe it off with a towel!"
+    "en": "🧻 Wipe it off with a towel — swish swish!"
   },
   "growth.cs13.s0.value": {
     "ko": "수건으로 쓱쓱 닦기",
-    "en": "wiped it off with a towel"
+    "en": "wiped it off with a towel — swish swish"
   },
   "growth.cs13.s0.result": {
     "ko": "수건으로 쓱쓱 닦으니까 금방 뽀송뽀송해졌어!",
@@ -10037,11 +10037,11 @@
   },
   "growth.cs13.s1.display": {
     "ko": "💧 물웅덩이를 살짝 피해서 돌아가자!",
-    "en": "💧 Go around the puddle!"
+    "en": "💧 Go around the puddle carefully!"
   },
   "growth.cs13.s1.value": {
     "ko": "물웅덩이를 살짝 피해서 돌아가기",
-    "en": "went around the puddle"
+    "en": "went around the puddle carefully"
   },
   "growth.cs13.s1.result": {
     "ko": "물웅덩이를 살짝 피해 돌아가고, 수건으로 손을 닦으니 다시 상쾌해졌어!",
@@ -10185,7 +10185,7 @@
   },
   "growth.cs17.s0.display": {
     "ko": "🧒 친구랑 같이 고민하자!",
-    "en": "🧒 Let's think with a friend!"
+    "en": "🧒 Let's talk with a friend!"
   },
   "growth.cs17.s0.value": {
     "ko": "친구랑 이어 말하기",
@@ -10285,7 +10285,7 @@
   },
   "growth.cs18.s3.value": {
     "ko": "짝꿍이랑 손동작으로 가사 떠올리기",
-    "en": "used gestures with my partner to remember the words"
+    "en": "matched gestures with my partner"
   },
   "growth.cs18.s3.result": {
     "ko": "짝꿍이 가사에 맞춰 손동작을 하나씩 보여 줬어! 따라 하니 잊었던 가사가 술술 떠올랐어!",
@@ -10309,7 +10309,7 @@
   },
   "growth.cs19.s0.value": {
     "ko": "선생님 동작 따라 맞추기",
-    "en": "matched the teacher's moves"
+    "en": "watched the teacher's hand"
   },
   "growth.cs19.s0.result": {
     "ko": "선생님이 무대 옆에서 손짓으로 박자를 짚어 주셨어! 따라 하니 꼬였던 발이 다시 딱딱 맞았어!",
@@ -10333,7 +10333,7 @@
   },
   "growth.cs19.s2.value": {
     "ko": "선생님이랑 하나 둘 셋 박자 세기",
-    "en": "counted one, two, three with the teacher"
+    "en": "counted one, two, three with the teacher — one, two, three"
   },
   "growth.cs19.s2.result": {
     "ko": "선생님과 \"하나 둘 셋!\" 박자를 세었어! 그러자 꼬였던 발이 다시 박자에 딱 맞았어!",
@@ -10341,11 +10341,11 @@
   },
   "growth.cs19.s3.display": {
     "ko": "🪞 짝꿍이랑 거울 보듯 마주 보자!",
-    "en": "🪞 Look at each other like a mirror with a partner!"
+    "en": "🪞 Look at each other like in a mirror with a partner!"
   },
   "growth.cs19.s3.value": {
     "ko": "짝꿍이랑 거울 보듯 동작 맞추기",
-    "en": "matched moves like a mirror with a partner"
+    "en": "matched moves like in a mirror with a partner"
   },
   "growth.cs19.s3.result": {
     "ko": "짝꿍이랑 거울 보듯 마주 보고 동작을 맞추니, 엉켰던 춤이 다시 풀렸어!",
@@ -10365,11 +10365,11 @@
   },
   "growth.cs20.s0.display": {
     "ko": "👫 짝꿍이랑 꾹 눌러 보자!",
-    "en": "👫 Let's press it with our friend!"
+    "en": "👫 Let's press it firmly with our friend!"
   },
   "growth.cs20.s0.value": {
     "ko": "짝꿍이랑 팔다리 꾹 붙이기",
-    "en": "pressed the arms and legs with my friend"
+    "en": "pressed the arms and legs firmly with my friend"
   },
   "growth.cs20.s0.result": {
     "ko": "짝꿍이랑 양쪽에서 꾹 눌러 주니 팔다리가 몸통에 딱 붙었어!",
@@ -10497,11 +10497,11 @@
   },
   "growth.cs22.s1.display": {
     "ko": "🧒 친구 응원을 들어 보자!",
-    "en": "🧒 Listen to your friend!"
+    "en": "🧒 Listen to your friend's cheer!"
   },
   "growth.cs22.s1.value": {
     "ko": "친구 응원을 들으며 달리기",
-    "en": "ran while listening to friend's cheer"
+    "en": "ran while listening to my friend's cheer"
   },
   "growth.cs22.s1.result": {
     "ko": "친구가 \"천천히 와!\" 하고 응원해 줬어! 용기가 나서 다시 달릴 수 있었어!",
@@ -10509,11 +10509,11 @@
   },
   "growth.cs22.s2.display": {
     "ko": "🗣️ 형과 박자를 맞추자!",
-    "en": "🗣️ Match your brother's count!"
+    "en": "🗣️ Match your brother's rhythm!"
   },
   "growth.cs22.s2.value": {
     "ko": "형이랑 박자 맞추며 타기",
-    "en": "rode while matching your brother's moves"
+    "en": "rode while matching your brother's rhythm"
   },
   "growth.cs22.s2.result": {
     "ko": "형이 '하나 둘! 하나 둘!' 박자를 맞추니, 균형을 잡을 수 있었어!",
@@ -10525,7 +10525,7 @@
   },
   "growth.cs22.s3.value": {
     "ko": "앞에 있는 곳을 바라보며 달리기",
-    "en": "rode while looking ahead"
+    "en": "ran while looking ahead"
   },
   "growth.cs22.s3.result": {
     "ko": "눈앞의 나무를 바라보며 달리니, 용기가 나서 다시 달릴 수 있었어!",
@@ -10561,7 +10561,7 @@
   },
   "growth.cs23.s1.value": {
     "ko": "친구랑 노래 부르며 오르기",
-    "en": "sang with my friend while climbing"
+    "en": "sang with my friend"
   },
   "growth.cs23.s1.result": {
     "ko": "친구랑 \"영차 영차!\" 노래를 부르며 오르니, 다시 힘이 났어!",
@@ -10569,7 +10569,7 @@
   },
   "growth.cs23.s2.display": {
     "ko": "💨 형이랑 숨 고르자!",
-    "en": "💨 Let's catch our breath with the big brother!"
+    "en": "💨 Let's catch our breath with our brother!"
   },
   "growth.cs23.s2.value": {
     "ko": "형이랑 숨 고르고 오르기",
@@ -10653,7 +10653,7 @@
   },
   "growth.advance.3.label": {
     "ko": "노래하며",
-    "en": "With a song"
+    "en": "Singing"
   },
   "growth.advance.3.qFrag": {
     "ko": "콧노래 부르며 해 볼까",
@@ -10677,15 +10677,15 @@
   },
   "growth.celebrate.0.qFrag": {
     "ko": "해냈다 하고 외칠까",
-    "en": "shout we did it"
+    "en": "shout, 'We did it'"
   },
   "growth.celebrate.0.display": {
     "ko": "📣 해냈다~ 하고 외치자!",
-    "en": "📣 Let's shout we did it!"
+    "en": "📣 Let's shout, 'We did it!'"
   },
   "growth.celebrate.0.value": {
     "ko": "해냈다 하고 신나게 외치기",
-    "en": "shouted I did it with joy"
+    "en": "shouted, 'We did it' with joy"
   },
   "growth.celebrate.0.result": {
     "ko": "해냈다~! 목소리가 하늘까지 울려 퍼졌어!",
@@ -10693,11 +10693,11 @@
   },
   "growth.celebrate.1.label": {
     "ko": "만세 점프",
-    "en": "Hooray jump"
+    "en": "Hooray Jump"
   },
   "growth.celebrate.1.qFrag": {
     "ko": "폴짝폴짝 만세 점프를 할까",
-    "en": "do a hooray jump"
+    "en": "do a hop-hop hooray jump"
   },
   "growth.celebrate.1.display": {
     "ko": "🙌 만세 점프를 하자!",
@@ -10705,7 +10705,7 @@
   },
   "growth.celebrate.1.value": {
     "ko": "폴짝폴짝 만세 점프하기",
-    "en": "jumped up and down with joy"
+    "en": "did a hop-hop hooray jump"
   },
   "growth.celebrate.1.result": {
     "ko": "만세! 폴짝 뛰니까 기분이 하늘까지 올라갔어! 정말 신나는 순간이야!",
@@ -10717,15 +10717,15 @@
   },
   "growth.celebrate.2.qFrag": {
     "ko": "으쓱으쓱 어깨춤을 출까",
-    "en": "do a shoulder dance"
+    "en": "do a shrug-shrug shoulder dance"
   },
   "growth.celebrate.2.display": {
     "ko": "💃 으쓱으쓱 어깨춤을 추자!",
-    "en": "💃 Let's do a shoulder dance!"
+    "en": "💃 Let's do a shrug-shrug shoulder dance!"
   },
   "growth.celebrate.2.value": {
     "ko": "으쓱으쓱 어깨춤 추기",
-    "en": "did a shoulder dance"
+    "en": "did a shrug-shrug shoulder dance"
   },
   "growth.celebrate.2.result": {
     "ko": "으쓱으쓱! 어깨가 저절로 춤을 춰! 마치 리듬에 몸이 녹아든 것 같아!",
@@ -10761,7 +10761,7 @@
   },
   "growth.rest.0.display": {
     "ko": "🌳 그늘에 앉아 쉬자!",
-    "en": "🌳 Let's sit in the shade!"
+    "en": "🌳 Let's sit and rest in the shade!"
   },
   "growth.rest.0.value": {
     "ko": "그늘에 앉아 쉬기",
@@ -10797,15 +10797,15 @@
   },
   "growth.rest.2.qFrag": {
     "ko": "곁에 앉아 도란도란 얘기할까",
-    "en": "sit close and have a chat"
+    "en": "sit close and have a chat together"
   },
   "growth.rest.2.display": {
     "ko": "🤗 곁에 앉아 도란도란!",
-    "en": "🤗 Let's sit close and chat!"
+    "en": "🤗 Let's sit close and chat together!"
   },
   "growth.rest.2.value": {
     "ko": "곁에 앉아 도란도란 이야기하기",
-    "en": "sat close and chatted"
+    "en": "sat close and chatted together"
   },
   "growth.rest.2.result": {
     "ko": "오늘 이야기를 도란도란 나누니까 마음이 몽글몽글…",
@@ -10821,11 +10821,11 @@
   },
   "growth.rest.3.display": {
     "ko": "🌼 손잡고 천천히 걷자!",
-    "en": "🌼 Let's hold hands and walk slowly!"
+    "en": "🌼 Let's walk slowly, holding hands!"
   },
   "growth.rest.3.value": {
     "ko": "손잡고 천천히 걷기",
-    "en": "held hands and walked slowly"
+    "en": "walked slowly, hand in hand"
   },
   "growth.rest.3.result": {
     "ko": "손잡고 천천히 걸으니까 뿌듯함이 잔잔하게 번져…",
@@ -11045,19 +11045,19 @@
   },
   "magic.play.1.label": {
     "ko": "지팡이 붕붕",
-    "en": "Magic stick spin"
+    "en": "Magic wand spin"
   },
   "magic.play.1.qFrag": {
     "ko": "지팡이를 붕붕 흔들며 출발할까",
-    "en": "wave the magic stick and go"
+    "en": "wave the magic wand and go"
   },
   "magic.play.1.display": {
     "ko": "🪄 지팡이 붕붕! 하고 출발!",
-    "en": "🪄 Wave the magic stick, go!"
+    "en": "🪄 Wave the magic wand, go!"
   },
   "magic.play.1.value": {
     "ko": "지팡이를 붕붕 흔들며 출발하기",
-    "en": "waved the magic stick and went"
+    "en": "waved the magic wand and went"
   },
   "magic.play.1.result": {
     "ko": "붕붕! 지팡이를 휘두르자 별가루가 반짝이며 퍼졌어!",
@@ -11069,15 +11069,15 @@
   },
   "magic.play.2.qFrag": {
     "ko": "수리수리 출발 주문을 외칠까",
-    "en": "say the magic words to start"
+    "en": "say abracadabra to start"
   },
   "magic.play.2.display": {
     "ko": "✨ 수리수리 얍! 주문 출발!",
-    "en": "✨ Magic words, go!"
+    "en": "✨ Abracadabra! Let's go!"
   },
   "magic.play.2.value": {
     "ko": "수리수리 출발 주문을 외치기",
-    "en": "said the magic words to start"
+    "en": "said abracadabra to start"
   },
   "magic.play.2.result": {
     "ko": "수리수리 얍! 주문 외치며 마법 같은 하루를 시작하자!",
@@ -11085,7 +11085,7 @@
   },
   "magic.play.3.label": {
     "ko": "빙글빙글",
-    "en": "Spin Around"
+    "en": "Spin around"
   },
   "magic.play.3.qFrag": {
     "ko": "빙글빙글 돌면서 출발할까",
@@ -11117,11 +11117,11 @@
   },
   "magic.explore.0.a.display": {
     "ko": "🤫 살금살금 다가가자!",
-    "en": "🤫 Let's tiptoe quietly!"
+    "en": "🤫 Let's tiptoe closer!"
   },
   "magic.explore.0.a.value": {
     "ko": "살금살금 다가가 보기",
-    "en": "tiptoed quietly"
+    "en": "tiptoed closer"
   },
   "magic.explore.0.a.result": {
     "ko": "살금살금… 버섯 뒤에서 꼬마 요정이 콧물을 훌쩍이며 울고 있어!",
@@ -11173,11 +11173,11 @@
   },
   "magic.ep0.obstacle.a.display": {
     "ko": "🐸 폴짝폴짝 건너뛰자!",
-    "en": "🐸 Let's hop like a frog!"
+    "en": "🐸 Let's hop-hop like a frog!"
   },
   "magic.ep0.obstacle.a.value": {
     "ko": "폴짝폴짝 건너뛰기",
-    "en": "hopped like a frog"
+    "en": "hopped like a frog, hop hop"
   },
   "magic.ep0.obstacle.a.result": {
     "ko": "뿅! 뿅! 버섯을 징검다리 삼아 폴짝폴짝 건넜어! 깔깔깔!",
@@ -11185,11 +11185,11 @@
   },
   "magic.ep0.obstacle.b.display": {
     "ko": "🎵 박자에 맞춰 콩콩 가자!",
-    "en": "🎵 Let's go to the beat!"
+    "en": "🎵 Let's go to the beat — boing boing!"
   },
   "magic.ep0.obstacle.b.value": {
     "ko": "통통 박자에 맞춰 가기",
-    "en": "moved to the beat"
+    "en": "moved to the beat — boing boing"
   },
   "magic.ep0.obstacle.b.result": {
     "ko": "통통통! 튀는 박자에 맞춰 사뿐사뿐 지나갔어! 깔깔깔!",
@@ -11217,11 +11217,11 @@
   },
   "magic.ep0.mid0.a.display": {
     "ko": "🏃 후다닥 달려가자!",
-    "en": "🏃 Let's run quickly!"
+    "en": "🏃 Zoom zoom — run quickly!"
   },
   "magic.ep0.mid0.a.value": {
     "ko": "후다닥 서두르기",
-    "en": "ran quickly"
+    "en": "dashed quickly"
   },
   "magic.ep0.mid0.a.result": {
     "ko": "후다닥! 숲에서 가장 높은 언덕에 숨이 차도록 달렸어!",
@@ -11333,7 +11333,7 @@
   },
   "magic.ep0.rest0.b.value": {
     "ko": "별가루 후 불어 보기",
-    "en": "blew on the star dust"
+    "en": "blew on the star dust with a whoosh"
   },
   "magic.ep0.rest0.b.result": {
     "ko": "후! 별가루가 반딧불이처럼 반짝이며 흩어졌어.",
@@ -11437,11 +11437,11 @@
   },
   "magic.explore.1.a.display": {
     "ko": "🤫 살며시 옆에 앉자!",
-    "en": "🤫 Let's sit down quietly beside!"
+    "en": "🤫 Let's sit down quietly beside them!"
   },
   "magic.explore.1.a.value": {
     "ko": "살며시 옆에 앉기",
-    "en": "sat down quietly beside"
+    "en": "sat down quietly beside them"
   },
   "magic.explore.1.a.result": {
     "ko": "살며시 옆에 앉으니 요정이 눈물을 닦았어. 눈물 방울이 반짝반짝 빛났어.",
@@ -11505,11 +11505,11 @@
   },
   "magic.ep1.obstacle.b.display": {
     "ko": "🙌 손 번쩍 들고 슝 내려가자!",
-    "en": "🙌 Let's go down with our hands up!"
+    "en": "🙌 Let's go down with our hands up — swoosh!"
   },
   "magic.ep1.obstacle.b.value": {
     "ko": "손 번쩍 들고 내려가기",
-    "en": "went down with hands up"
+    "en": "went down with hands up — swoosh"
   },
   "magic.ep1.obstacle.b.result": {
     "ko": "슝~! 손을 번쩍 들고 신나게 내려갔어! 깔깔깔!",
@@ -11653,11 +11653,11 @@
   },
   "magic.ep1.rest0.b.display": {
     "ko": "✨ 반짝이는 날개를 구경하자!",
-    "en": "✨ Let's watch the sparkling wings!"
+    "en": "✨ Let's watch the fairy's sparkling wings!"
   },
   "magic.ep1.rest0.b.value": {
     "ko": "요정 날개 구경하기",
-    "en": "watched the fairy's wings"
+    "en": "watched the fairy's sparkling wings"
   },
   "magic.ep1.rest0.b.result": {
     "ko": "요정이 날개를 팔랑하니 반짝 가루가 폴폴 날렸어.",
@@ -11701,15 +11701,15 @@
   },
   "magic.ep1.bye0.a.value": {
     "ko": "손바닥에 앉혀 인사하기",
-    "en": "greeted by letting her sit on the hand"
+    "en": "greeted by letting her sit on our hand"
   },
   "magic.ep1.bye0.b.display": {
     "ko": "🧚 다시 만나자고 약속하자!",
-    "en": "🧚 Let's promise to meet again!"
+    "en": "🧚 Let's make a pinky promise!"
   },
   "magic.ep1.bye0.b.value": {
     "ko": "손가락 걸고 약속하기",
-    "en": "made a promise with fingers"
+    "en": "made a pinky promise"
   },
   "magic.episodes.1.closing.farewell.1.question": {
     "ko": "요정에게 어떻게 인사할까?",
@@ -11725,7 +11725,7 @@
   },
   "magic.ep1.bye1.b.display": {
     "ko": "👋 웃으며 손을 흔들자!",
-    "en": "👋 Let's wave with a smile!"
+    "en": "👋 Wave with a smile!"
   },
   "magic.ep1.bye1.b.value": {
     "ko": "웃으며 손 흔들기",
@@ -11761,11 +11761,11 @@
   },
   "magic.explore.2.a.display": {
     "ko": "🌸 연잎 쪽을 보자!",
-    "en": "🌸 Let's look at the leaf!"
+    "en": "🌸 Let's look at the lotus leaf!"
   },
   "magic.explore.2.a.value": {
     "ko": "연잎 쪽을 살펴보기",
-    "en": "looked at the leaf"
+    "en": "looked at the lotus leaf"
   },
   "magic.explore.2.a.result": {
     "ko": "조심조심 다가가니… 연잎 위에 작은 꽃잎이 있어.",
@@ -11817,11 +11817,11 @@
   },
   "magic.ep2.obstacle.a.display": {
     "ko": "💦 뿅뿅 터뜨리며 가자!",
-    "en": "💦 Pop them as we go!"
+    "en": "💦 Pop them with a pop as we go!"
   },
   "magic.ep2.obstacle.a.value": {
     "ko": "방울을 뿅뿅 터뜨리며 가기",
-    "en": "popped the bubbles as I went"
+    "en": "popped the bubbles with a pop as I went"
   },
   "magic.ep2.obstacle.a.result": {
     "ko": "뿅뿅! 무지개 방울을 터뜨리며 지나갔어! 깔깔깔!",
@@ -11829,11 +11829,11 @@
   },
   "magic.ep2.obstacle.b.display": {
     "ko": "🫧 후~ 크게 불며 가자!",
-    "en": "🫧 Blow them away!"
+    "en": "🫧 Blow them away — whoo!"
   },
   "magic.ep2.obstacle.b.value": {
     "ko": "방울을 후 크게 불며 가기",
-    "en": "blew the bubbles away"
+    "en": "blew the bubbles away — whoo"
   },
   "magic.ep2.obstacle.b.result": {
     "ko": "후~! 방울을 크게 불어 둥실 띄우며 지나갔어! 깔깔깔!",
@@ -11861,11 +11861,11 @@
   },
   "magic.ep2.mid0.a.display": {
     "ko": "🏃 물가를 빙 돌아가자!",
-    "en": "🏃 Go around the water!"
+    "en": "🏃 Go around the water — whoosh!"
   },
   "magic.ep2.mid0.a.value": {
     "ko": "물가를 빙 돌아가기",
-    "en": "went around the water"
+    "en": "went around the water with a whoosh"
   },
   "magic.ep2.mid0.a.result": {
     "ko": "물가를 빙~ 돌아갔지만~",
@@ -11877,7 +11877,7 @@
   },
   "magic.ep2.mid0.b.value": {
     "ko": "가까운 길을 찾기",
-    "en": "looked for a quick way"
+    "en": "looked for a closer way"
   },
   "magic.ep2.mid0.b.result": {
     "ko": "가까운 길을 찾으려 두리번거렸지만~",
@@ -11889,11 +11889,11 @@
   },
   "magic.ep2.mid1.a.display": {
     "ko": "👂 귀를 대고 들어 보자!",
-    "en": "👂 Listen closely!"
+    "en": "👂 Put our ear to it and listen!"
   },
   "magic.ep2.mid1.a.value": {
     "ko": "귀 대고 들어 보기",
-    "en": "listened closely"
+    "en": "put my ear to it and listened"
   },
   "magic.ep2.mid1.a.result": {
     "ko": "귀를 대니 \"열어 줘~\" 하는 작은 목소리가 들렸어!",
@@ -11965,11 +11965,11 @@
   },
   "magic.ep2.rest0.a.display": {
     "ko": "👃 향기를 킁킁 맡아 보자!",
-    "en": "👃 Smell the flower!"
+    "en": "👃 Sniff sniff the scent!"
   },
   "magic.ep2.rest0.a.value": {
     "ko": "소원 꽃 향기 맡기",
-    "en": "smelled the wish flower"
+    "en": "sniffed the wish flower"
   },
   "magic.ep2.rest0.a.result": {
     "ko": "킁킁~ 달콤한 꽃향기가 코끝에 가득해!",
@@ -11977,7 +11977,7 @@
   },
   "magic.ep2.rest0.b.display": {
     "ko": "💧 이슬을 한 방울 더 주자!",
-    "en": "💧 Give it another drop of dew!"
+    "en": "💧 Give the wish flower some dew!"
   },
   "magic.ep2.rest0.b.value": {
     "ko": "소원 꽃에 이슬 주기",
@@ -11993,11 +11993,11 @@
   },
   "magic.ep2.rest1.a.display": {
     "ko": "👀 미끄럼틀 끝을 살펴보자!",
-    "en": "👀 Look at the end of the slide!"
+    "en": "👀 Look up at the end of the slide!"
   },
   "magic.ep2.rest1.a.value": {
     "ko": "무지개 미끄럼틀 올려다보기",
-    "en": "looked up at the rainbow slide"
+    "en": "looked up at the end of the slide"
   },
   "magic.ep2.rest1.a.result": {
     "ko": "미끄럼틀 끝에 달콤한 사탕성이 반짝반짝 보여!",
@@ -12085,7 +12085,7 @@
   },
   "magic.explore.3.a.display": {
     "ko": "🚪 성문을 콩콩 두드리자!",
-    "en": "🚪 Let's knock on the castle door!"
+    "en": "🚪 Let's knock-knock on the castle door!"
   },
   "magic.explore.3.a.value": {
     "ko": "성문을 콩콩 두드리기",
@@ -12141,11 +12141,11 @@
   },
   "magic.ep3.obstacle.a.display": {
     "ko": "🍮 점프하며 건너자!",
-    "en": "🍮 Let's jump across!"
+    "en": "🍮 Let's jump across with a bounce!"
   },
   "magic.ep3.obstacle.a.value": {
     "ko": "푹신 점프로 건너기",
-    "en": "jumped across with big jumps"
+    "en": "jumped across with a bounce"
   },
   "magic.ep3.obstacle.a.result": {
     "ko": "뿌잉뿌잉! 젤리를 푹신 점프하며 건넜어! 깔깔깔!",
@@ -12153,11 +12153,11 @@
   },
   "magic.ep3.obstacle.b.display": {
     "ko": "🍭 데굴데굴 굴러가자!",
-    "en": "🍭 Let's roll across!"
+    "en": "🍭 Let's roll across — rolly polly!"
   },
   "magic.ep3.obstacle.b.value": {
     "ko": "데굴데굴 굴러가기",
-    "en": "rolled across"
+    "en": "rolled across rolly polly"
   },
   "magic.ep3.obstacle.b.result": {
     "ko": "데굴데굴! 젤리 길을 굴러서 건넜어! 깔깔깔!",
@@ -12185,11 +12185,11 @@
   },
   "magic.ep3.mid0.a.display": {
     "ko": "🚪 콩콩 두드려 보자!",
-    "en": "🚪 Knock on the door!"
+    "en": "🚪 Knock knock on the door!"
   },
   "magic.ep3.mid0.a.value": {
     "ko": "콩콩 두드려 보기",
-    "en": "knocked on the door"
+    "en": "knocked knock knock on the door"
   },
   "magic.ep3.mid0.a.result": {
     "ko": "콩콩! 두드리자 문이 살짝 열렸지만~",
@@ -12313,11 +12313,11 @@
   },
   "magic.ep3.rest1.a.display": {
     "ko": "✋ 손등을 볼에 대 보자!",
-    "en": "✋ Press the stamp to our cheek!"
+    "en": "✋ Press the back of our hand to our cheek!"
   },
   "magic.ep3.rest1.a.value": {
     "ko": "손등을 볼에 대 보기",
-    "en": "pressed the stamp to my cheek"
+    "en": "pressed the back of my hand to my cheek"
   },
   "magic.ep3.rest1.a.result": {
     "ko": "볼에 톡! 대 보니 볼에도 작은 별빛이 반짝였어!",
@@ -12361,11 +12361,11 @@
   },
   "magic.ep3.bye1.a.display": {
     "ko": "🌟 별 도장을 반짝 흔들자!",
-    "en": "🌟 Wave the star stamp!"
+    "en": "🌟 Wave the star stamp — sparkle sparkle!"
   },
   "magic.ep3.bye1.a.value": {
     "ko": "별 도장 들어 보이기",
-    "en": "showed the star stamp"
+    "en": "showed the star stamp — sparkle sparkle"
   },
   "magic.ep3.bye1.b.display": {
     "ko": "👐 두 손 흔들며 인사하자!",
@@ -12497,15 +12497,15 @@
   },
   "magic.helper.0.qFrag": {
     "ko": "아기 유니콘 등에 타고 갈까",
-    "en": "ride on the baby unicorn's back"
+    "en": "ride on the shiny baby unicorn's back"
   },
   "magic.helper.0.display": {
     "ko": "🦄 아기 유니콘이랑 같이 가자!",
-    "en": "🦄 Let's go with the baby unicorn!"
+    "en": "🦄 Let's ride the shiny baby unicorn!"
   },
   "magic.helper.0.value": {
     "ko": "반짝이는 아기 유니콘이랑 함께 가기",
-    "en": "went with the bright baby unicorn"
+    "en": "rode on the shiny baby unicorn's back"
   },
   "magic.helper.0.result": {
     "ko": "아기 유니콘이 포근한 등을 내밀어 줬어! 함께하니 든든해!",
@@ -12521,15 +12521,15 @@
   },
   "magic.helper.1.qFrag": {
     "ko": "부엉이랑 부엉부엉 노래하며 갈까",
-    "en": "sing with the owl as we go"
+    "en": "hoot-hoo sing with the owl as we go"
   },
   "magic.helper.1.display": {
     "ko": "🦉 부엉이랑 같이 가자!",
-    "en": "🦉 Let's go with the owl!"
+    "en": "🦉 Let's hoot-hoo go with the owl!"
   },
   "magic.helper.1.value": {
     "ko": "지혜로운 부엉이랑 함께 가기",
-    "en": "went with the wise owl"
+    "en": "went with the wise owl, hoot hoo"
   },
   "magic.helper.1.result": {
     "ko": "부엉이가 날아와 앞장섰어! 부엉부엉 노래하니까 벌써부터 신나!",
@@ -12561,7 +12561,7 @@
   },
   "magic.helper.3.label": {
     "ko": "마법사 할머니",
-    "en": "the magic grandma"
+    "en": "Magic Grandma"
   },
   "magic.helper.3.introFrag": {
     "ko": "마법사 할머니가 빗자루를 타고 슝 나타났어",
@@ -12569,7 +12569,7 @@
   },
   "magic.helper.3.qFrag": {
     "ko": "할머니 빗자루 타고 두둥실 날아갈까",
-    "en": "fly high with grandma on her flying stick"
+    "en": "fly high with grandma on her broomstick"
   },
   "magic.helper.3.display": {
     "ko": "🔮 마법사 할머니랑 같이 가자!",
@@ -12593,11 +12593,11 @@
   },
   "magic.cs0.s0.display": {
     "ko": "🪄 지팡이로 바람을 부르자!",
-    "en": "🪄 Call the wind with the stick!"
+    "en": "🪄 Call the wind with the wand!"
   },
   "magic.cs0.s0.value": {
     "ko": "지팡이를 휘둘러서 바람을 부르기",
-    "en": "called the wind with the stick"
+    "en": "called the wind with the wand"
   },
   "magic.cs0.s0.result": {
     "ko": "우리가 지팡이를 휘두르니까 휘잉! 바람이 안개를 후 불어 줬어! 네 덕분이야!",
@@ -12629,7 +12629,7 @@
   },
   "magic.cs1.s0.value": {
     "ko": "커다란 비눗방울을 타고 둥둥 건너가기",
-    "en": "rode a big bubble across"
+    "en": "rode a big bubble across, floating along"
   },
   "magic.cs1.s0.result": {
     "ko": "커다란 비눗방울을 타니까 둥둥! 젤리 바닥을 폴짝 건넜어!",
@@ -12673,7 +12673,7 @@
   },
   "magic.cs2.s1.value": {
     "ko": "반대 주문을 외워서 원래대로 되돌리기",
-    "en": "said the magic spell to change them back"
+    "en": "said the opposite spell to change them back"
   },
   "magic.cs2.s1.result": {
     "ko": "우리가 반대 주문을 외우니까 뿅! 전부 원래 크기로 돌아왔어!",
@@ -12761,7 +12761,7 @@
   },
   "magic.cs4.s3.display": {
     "ko": "🌬️ 부엉이랑 밤바람에 태우자!",
-    "en": "🌬️ Let's send the baby star with the owl and the night wind!"
+    "en": "🌬️ Let's gather the night wind with the owl!"
   },
   "magic.cs4.s3.value": {
     "ko": "부엉이랑 밤바람 모으기",
@@ -12857,7 +12857,7 @@
   },
   "magic.cs6.s1.display": {
     "ko": "🐲 따뜻한 차를 주자!",
-    "en": "🐲 Give warm tea!"
+    "en": "🐲 Let's make warm tea!"
   },
   "magic.cs6.s1.value": {
     "ko": "아기 용이랑 따뜻한 차 끓이기",
@@ -12977,7 +12977,7 @@
   },
   "magic.cs8.s1.value": {
     "ko": "할머니랑 연잎 징검다리 펼치기",
-    "en": "made a lily pad bridge with Grandma"
+    "en": "made a lily pad path with Grandma"
   },
   "magic.cs8.s1.result": {
     "ko": "마법사 할머니가 지팡이를 휘두르자 연잎 길이 쫙 펼쳐졌어!",
@@ -13017,7 +13017,7 @@
   },
   "magic.cs9.s0.display": {
     "ko": "🐲 용이랑 영차 밀자!",
-    "en": "🐲 Push with the dragon!"
+    "en": "🐲 Heave-ho, push with the dragon!"
   },
   "magic.cs9.s0.value": {
     "ko": "아기 용이랑 영차 밀기",
@@ -13041,11 +13041,11 @@
   },
   "magic.cs9.s2.display": {
     "ko": "♨️ 용이랑 이끼를 녹이자!",
-    "en": "♨️ Melt the green stuff with the dragon!"
+    "en": "♨️ Melt the moss with the dragon!"
   },
   "magic.cs9.s2.value": {
     "ko": "아기 용이랑 이끼 녹이기",
-    "en": "melted the green stuff with the baby dragon"
+    "en": "melted the moss with the baby dragon"
   },
   "magic.cs9.s2.result": {
     "ko": "아기 용이 따뜻한 입김을 호오~ 뿜자 이끼가 말랑말랑 녹아내렸어!",
@@ -13053,11 +13053,11 @@
   },
   "magic.cs9.s3.display": {
     "ko": "🗝️ 할머니랑 주문을 외우자!",
-    "en": "🗝️ Say a spell with the grandma!"
+    "en": "🗝️ Say a spell with Grandma!"
   },
   "magic.cs9.s3.value": {
     "ko": "할머니랑 주문 외기",
-    "en": "said a spell with the grandma"
+    "en": "said a spell with Grandma"
   },
   "magic.cs9.s3.result": {
     "ko": "마법사 할머니랑 손을 모으고 주문을 크게 외치자 자물쇠가 찰칵 풀렸어!",
@@ -13137,11 +13137,11 @@
   },
   "magic.cs11.s0.display": {
     "ko": "🔮 지팡이로 사다리를 만들자!",
-    "en": "🔮 Let's make a ladder with the stick!"
+    "en": "🔮 Let's make a ladder with the wand!"
   },
   "magic.cs11.s0.value": {
     "ko": "할머니랑 지팡이 사다리 펴기",
-    "en": "made a stick ladder with Granny"
+    "en": "made a wand ladder with Granny"
   },
   "magic.cs11.s0.result": {
     "ko": "마법사 할머니의 지팡이가 쭈욱~ 사다리로 변해 꼭대기까지 쭉 뻗었어!",
@@ -13161,7 +13161,7 @@
   },
   "magic.cs11.s2.display": {
     "ko": "🪶 할머니랑 깃털처럼 날아보자!",
-    "en": "🪶 Let's fly like a feather with Granny!"
+    "en": "🪶 Let's chant the feather spell with Granny!"
   },
   "magic.cs11.s2.value": {
     "ko": "할머니랑 깃털 주문 외기",
@@ -13185,7 +13185,7 @@
   },
   "magic.advance.0.label": {
     "ko": "살금살금",
-    "en": "Tiptoeing"
+    "en": "Tiptoe"
   },
   "magic.advance.0.qFrag": {
     "ko": "살금살금 걸어가 볼까",
@@ -13205,19 +13205,19 @@
   },
   "magic.advance.1.label": {
     "ko": "폴짝폴짝",
-    "en": "Hopping"
+    "en": "Hop, hop"
   },
   "magic.advance.1.qFrag": {
     "ko": "폴짝폴짝 뛰어가 볼까",
-    "en": "hop like a frog"
+    "en": "hop hop over there"
   },
   "magic.advance.1.display": {
     "ko": "🐸 폴짝폴짝 뛰어가자!",
-    "en": "🐸 Let's hop like a frog!"
+    "en": "🐸 Hop hop!"
   },
   "magic.advance.1.value": {
     "ko": "폴짝폴짝 뛰어가기",
-    "en": "hopped like a frog"
+    "en": "hopped hop hop over there"
   },
   "magic.advance.1.result": {
     "ko": "폴짝, 폴짝! 우리가 뛸 때마다 별가루가 통통 튀었어!",
@@ -13225,7 +13225,7 @@
   },
   "magic.advance.2.label": {
     "ko": "씩씩하게",
-    "en": "Running bravely"
+    "en": "Bravely"
   },
   "magic.advance.2.qFrag": {
     "ko": "씩씩하게 달려가 볼까",
@@ -13265,19 +13265,19 @@
   },
   "magic.celebrate.0.label": {
     "ko": "엉덩이 춤",
-    "en": "Wiggle Dance"
+    "en": "Wiggle dance"
   },
   "magic.celebrate.0.qFrag": {
     "ko": "엉덩이 춤을 출까",
-    "en": "wiggle our bottoms"
+    "en": "do a wiggle dance"
   },
   "magic.celebrate.0.display": {
     "ko": "🍑 엉덩이 춤을 추자!",
-    "en": "🍑 Let's do the Wiggle Dance!"
+    "en": "🍑 Let's do a wiggle dance!"
   },
   "magic.celebrate.0.value": {
     "ko": "엉덩이 춤을 추기",
-    "en": "did the Wiggle Dance"
+    "en": "did a wiggle dance"
   },
   "magic.celebrate.0.result": {
     "ko": "엉덩이를 씰룩씰룩 흔드니 모두 깔깔 웃었어!",
@@ -13289,15 +13289,15 @@
   },
   "magic.celebrate.1.qFrag": {
     "ko": "폴짝폴짝 만세 점프를 할까",
-    "en": "do some jumping exercises"
+    "en": "do a hop-hop hooray jump"
   },
   "magic.celebrate.1.display": {
     "ko": "🙌 만세 점프를 하자!",
-    "en": "🙌 Let's do jumping exercises!"
+    "en": "🙌 Let's do a hooray jump!"
   },
   "magic.celebrate.1.value": {
     "ko": "폴짝폴짝 만세 점프하기",
-    "en": "did jumping exercises"
+    "en": "did a hop-hop hooray jump"
   },
   "magic.celebrate.1.result": {
     "ko": "만세! 폴짝 뛰어오르니 모두 신나게 웃었어!",
@@ -13309,15 +13309,15 @@
   },
   "magic.celebrate.2.qFrag": {
     "ko": "손잡고 빙글빙글 돌까",
-    "en": "spin round and round holding hands"
+    "en": "hold hands and spin around"
   },
   "magic.celebrate.2.display": {
     "ko": "🤝 손잡고 빙글빙글 돌자!",
-    "en": "🤝 Let's spin round and round!"
+    "en": "🤝 Let's spin around holding hands!"
   },
   "magic.celebrate.2.value": {
     "ko": "손잡고 빙글빙글 돌기",
-    "en": "spun around and around holding hands"
+    "en": "spun around holding hands"
   },
   "magic.celebrate.2.result": {
     "ko": "손잡고 빙글빙글 도니, 웃음이 빵 터졌어!",
@@ -13325,7 +13325,7 @@
   },
   "magic.celebrate.3.label": {
     "ko": "하이파이브",
-    "en": "High Five"
+    "en": "High five"
   },
   "magic.celebrate.3.qFrag": {
     "ko": "짝! 하이파이브를 할까",
@@ -13369,15 +13369,15 @@
   },
   "magic.rest.1.qFrag": {
     "ko": "손잡고 천천히 걸을까",
-    "en": "walk slowly hand in hand"
+    "en": "hold hands and walk slowly"
   },
   "magic.rest.1.display": {
     "ko": "🌼 손잡고 천천히 걷자!",
-    "en": "🌼 Walk slowly hand in hand!"
+    "en": "🌼 Let's walk slowly, holding hands!"
   },
   "magic.rest.1.value": {
     "ko": "손잡고 천천히 걷기",
-    "en": "walked slowly hand in hand"
+    "en": "walked slowly, hand in hand"
   },
   "magic.rest.1.result": {
     "ko": "우리가 손잡고 걸으니까, 온 세상이 따뜻하게 반짝였어…",
@@ -13385,7 +13385,7 @@
   },
   "magic.rest.2.label": {
     "ko": "곁에 앉기",
-    "en": "Sitting close by"
+    "en": "Sitting close together"
   },
   "magic.rest.2.qFrag": {
     "ko": "곁에 꼭 붙어 앉을까",
@@ -13393,7 +13393,7 @@
   },
   "magic.rest.2.display": {
     "ko": "🤗 곁에 꼭 붙어 앉자!",
-    "en": "🤗 Sit close together!"
+    "en": "🤗 Let's sit close together!"
   },
   "magic.rest.2.value": {
     "ko": "곁에 꼭 붙어 앉기",
@@ -13441,7 +13441,7 @@
   },
   "magic.farewell.1.display": {
     "ko": "🤗 꼬옥 안아 주자!",
-    "en": "🤗 Let's give a big hug!"
+    "en": "🤗 Give a big hug!"
   },
   "magic.farewell.1.value": {
     "ko": "꼬옥 안아 주기",
@@ -13581,15 +13581,15 @@
   },
   "nature.play.0.qFrag": {
     "ko": "귀를 쫑긋 세우고 출발할까",
-    "en": "listen closely and start walking"
+    "en": "listen closely, perk up, and start walking"
   },
   "nature.play.0.display": {
     "ko": "👂 귀를 쫑긋! 세우고 출발!",
-    "en": "👂 Listen closely and go!"
+    "en": "👂 Listen closely — perk up and go!"
   },
   "nature.play.0.value": {
     "ko": "귀를 쫑긋 세우고 출발하기",
-    "en": "listened closely and started walking"
+    "en": "listened closely, perked up, and started walking"
   },
   "nature.play.0.result": {
     "ko": "귀를 쫑긋! 새소리와 물소리가 와글와글 들려.",
@@ -13641,15 +13641,15 @@
   },
   "nature.play.3.qFrag": {
     "ko": "기지개를 쭉 켜고 출발할까",
-    "en": "stretch and start walking"
+    "en": "stretch out and start walking"
   },
   "nature.play.3.display": {
     "ko": "🙆 기지개 쭉! 켜고 출발!",
-    "en": "🙆 Stretch and go!"
+    "en": "🙆 Stretch out and go!"
   },
   "nature.play.3.value": {
     "ko": "기지개를 쭉 켜고 출발하기",
-    "en": "stretched and started walking"
+    "en": "stretched out and started walking"
   },
   "nature.play.3.result": {
     "ko": "기지개를 쭈욱! 몸이 가벼워졌어.",
@@ -13725,11 +13725,11 @@
   },
   "nature.ep0.obstacle.a.display": {
     "ko": "🦶 맨발로 뽁뽁 걸어가자!",
-    "en": "🦶 Walk with a squish!"
+    "en": "🦶 Walk barefoot with a squish!"
   },
   "nature.ep0.obstacle.a.value": {
     "ko": "맨발로 뽁뽁 걸어가기",
-    "en": "walked with a squish"
+    "en": "walked barefoot with a squish"
   },
   "nature.ep0.obstacle.a.result": {
     "ko": "신발을 벗고 뽁! 뽁! 발가락 사이로 진흙이 삐죽, 간지러워서 깔깔 웃었어!",
@@ -13861,11 +13861,11 @@
   },
   "nature.ep0.rest0.a.display": {
     "ko": "🎒 주머니에 살짝 넣어 두자!",
-    "en": "🎒 Put it into the pocket!"
+    "en": "🎒 Let's put it in our pocket!"
   },
   "nature.ep0.rest0.a.value": {
     "ko": "네잎클로버 주머니에 넣기",
-    "en": "put the four-leaf clover into the pocket"
+    "en": "put the four-leaf clover into my pocket"
   },
   "nature.ep0.rest0.a.result": {
     "ko": "주머니에 행운을 데리고 가는 기분이야.",
@@ -13917,11 +13917,11 @@
   },
   "nature.ep0.bye0.a.display": {
     "ko": "🤝 다음에 또 만나자고 약속하자!",
-    "en": "🤝 Promise to meet again next time!"
+    "en": "🤝 Let's promise to meet again!"
   },
   "nature.ep0.bye0.a.value": {
     "ko": "다음에 또 만나자 약속하기",
-    "en": "promised to meet again next time"
+    "en": "promised to meet again"
   },
   "nature.ep0.bye0.b.display": {
     "ko": "👋 손 흔들며 잘 가라고 인사하자!",
@@ -14033,11 +14033,11 @@
   },
   "nature.ep1.obstacle.a.display": {
     "ko": "🌬️ 후~ 불어서 길을 만들자!",
-    "en": "🌬️ Blow them away!"
+    "en": "🌬️ Whoosh! Blow them away!"
   },
   "nature.ep1.obstacle.a.value": {
     "ko": "후 불어서 홀씨를 헤치기",
-    "en": "blew away the seeds"
+    "en": "whooshed and blew away the seeds"
   },
   "nature.ep1.obstacle.a.result": {
     "ko": "후~! 홀씨가 하얀 눈처럼 폴폴 날렸어. 온통 하얘져서 깔깔 웃음이 났어!",
@@ -14045,11 +14045,11 @@
   },
   "nature.ep1.obstacle.b.display": {
     "ko": "✨ 홀씨 톡톡 터뜨리며 가자!",
-    "en": "✨ Pop the seeds as we go!"
+    "en": "✨ Pop the seeds with a tap-tap as we go!"
   },
   "nature.ep1.obstacle.b.value": {
     "ko": "홀씨를 톡톡 터뜨리며 가기",
-    "en": "popped the seeds"
+    "en": "popped the seeds with a tap-tap"
   },
   "nature.ep1.obstacle.b.result": {
     "ko": "톡톡! 홀씨가 뿅뿅 터지며 하얗게 흩날렸어. 깔깔 웃음이 났어!",
@@ -14077,11 +14077,11 @@
   },
   "nature.ep1.mid0.a.display": {
     "ko": "💧 이슬을 톡! 떨어뜨리자",
-    "en": "💧 Drop a dew drop!"
+    "en": "💧 Drop a dew drop — plop!"
   },
   "nature.ep1.mid0.a.value": {
     "ko": "이슬 한 방울을 톡 떨어뜨리기",
-    "en": "dropped a dew drop"
+    "en": "dropped a dew drop — plop"
   },
   "nature.ep1.mid0.a.result": {
     "ko": "이슬 한 방울을 톡 떨어뜨렸어. 하지만 꽃잎은 꿈쩍도 하지 않았어.",
@@ -14173,11 +14173,11 @@
   },
   "nature.ep1.rest0.a.display": {
     "ko": "👃 향기를 킁킁 맡아 보자!",
-    "en": "👃 Sniff the smell!"
+    "en": "👃 Sniff sniff the scent!"
   },
   "nature.ep1.rest0.a.value": {
     "ko": "소원 꽃 향기 맡기",
-    "en": "smelled the wish flower"
+    "en": "sniffed the wish flower"
   },
   "nature.ep1.rest0.a.result": {
     "ko": "킁킁~ 달콤한 꽃향기가 코끝에 가득해!",
@@ -14185,7 +14185,7 @@
   },
   "nature.ep1.rest0.b.display": {
     "ko": "🌸 꽃잎을 살살 만져 보자!",
-    "en": "🌸 Softly touch the petals!"
+    "en": "🌸 Let's softly touch the petals!"
   },
   "nature.ep1.rest0.b.value": {
     "ko": "소원 꽃잎 만지기",
@@ -14229,11 +14229,11 @@
   },
   "nature.ep1.bye0.a.display": {
     "ko": "🌸 또 만나자고 소곤소곤 말하자!",
-    "en": "🌸 Whisper 'See you again!'"
+    "en": "🌸 Whisper 'See you again' softly!"
   },
   "nature.ep1.bye0.a.value": {
     "ko": "또 만나자고 소곤소곤 말하기",
-    "en": "whispered 'See you again'"
+    "en": "whispered 'See you again' softly"
   },
   "nature.ep1.bye0.b.display": {
     "ko": "👋 꽃밭을 향해 손을 흔들자!",
@@ -14261,7 +14261,7 @@
   },
   "nature.ep1.bye1.b.value": {
     "ko": "손 흔들며 잘 가 인사하기",
-    "en": "waved and said 'Goodbye'"
+    "en": "waved and said goodbye"
   },
   "nature.episodes.1.farewells.0": {
     "ko": "꽃씨 하나가 손에 톡 떨어졌어. \"큰 나무 아래에 심어 줘~\" 하고 속삭이는 것 같아!",
@@ -14349,11 +14349,11 @@
   },
   "nature.ep2.obstacle.a.display": {
     "ko": "🍂 낙엽을 쓸어 모으자!",
-    "en": "🍂 Let's gather the leaves!"
+    "en": "🍂 Let's gather the leaves — rustle rustle!"
   },
   "nature.ep2.obstacle.a.value": {
     "ko": "낙엽을 쓸어 모아 낙엽 산 쌓기",
-    "en": "gathered the leaves into a big pile"
+    "en": "gathered the leaves into a big pile — rustle rustle"
   },
   "nature.ep2.obstacle.a.result": {
     "ko": "쓱쓱! 낙엽을 쓸어 모으니 커다란 산이 됐어!",
@@ -14365,7 +14365,7 @@
   },
   "nature.ep2.obstacle.b.value": {
     "ko": "낙엽에 풍덩 뛰어들기",
-    "en": "jumped into the leaf pile"
+    "en": "jumped into the leaves with a splash"
   },
   "nature.ep2.obstacle.b.result": {
     "ko": "풍덩! 낙엽 속으로 뛰어드니 폭신폭신 포근했어!",
@@ -14397,7 +14397,7 @@
   },
   "nature.ep2.mid0.a.value": {
     "ko": "풀줄기로 엮기",
-    "en": "made them with grass"
+    "en": "tied them with grass"
   },
   "nature.ep2.mid0.a.result": {
     "ko": "좋아, 풀줄기로 하나씩 엮어 보자.",
@@ -14405,11 +14405,11 @@
   },
   "nature.ep2.mid0.b.display": {
     "ko": "🕸️ 거미줄을 빌리자!",
-    "en": "🕸️ Let's borrow a spider's web!"
+    "en": "🕸️ Let's borrow a spider web!"
   },
   "nature.ep2.mid0.b.value": {
     "ko": "거미줄을 빌려 엮기",
-    "en": "used a spider's web to make"
+    "en": "borrowed a spider web"
   },
   "nature.ep2.mid0.b.result": {
     "ko": "좋아, 거미줄을 살짝 빌려 엮어 보자.",
@@ -14421,11 +14421,11 @@
   },
   "nature.ep2.mid1.a.display": {
     "ko": "🔦 손전등을 비추자!",
-    "en": "🔦 Let's use a light!"
+    "en": "🔦 Let's use a flashlight!"
   },
   "nature.ep2.mid1.a.value": {
     "ko": "손전등을 비추기",
-    "en": "used a light"
+    "en": "used a flashlight"
   },
   "nature.ep2.mid1.a.result": {
     "ko": "손전등을 비춰 보는데~",
@@ -14489,11 +14489,11 @@
   },
   "nature.ep2.rest0.a.display": {
     "ko": "👑 한 바퀴 빙 돌아 보자!",
-    "en": "👑 Let's twirl around!"
+    "en": "👑 Let's twirl around with the crown!"
   },
   "nature.ep2.rest0.a.value": {
     "ko": "왕관 쓰고 한 바퀴 돌기",
-    "en": "turned around with the crown on"
+    "en": "twirled around with the crown on"
   },
   "nature.ep2.rest0.a.result": {
     "ko": "빙~ 단풍잎이 팔랑팔랑 흔들렸어.",
@@ -14501,7 +14501,7 @@
   },
   "nature.ep2.rest0.b.display": {
     "ko": "🍁 우리가 써보자!",
-    "en": "🍁 Let's try it on!"
+    "en": "🍁 Let's try on the leaf crown!"
   },
   "nature.ep2.rest0.b.value": {
     "ko": "우리가 단풍잎 왕관 써 보기",
@@ -14661,7 +14661,7 @@
   },
   "nature.ep3.obstacle.a.display": {
     "ko": "🍂 낙엽을 쓸어 모으자!",
-    "en": "🍂 Let's gather the leaves!"
+    "en": "🍂 Let's gather the leaves — rustle rustle!"
   },
   "nature.ep3.obstacle.a.value": {
     "ko": "낙엽을 쓸어 모아 산 쌓기",
@@ -14677,7 +14677,7 @@
   },
   "nature.ep3.obstacle.b.value": {
     "ko": "낙엽에 풍덩 뛰어들기",
-    "en": "jumped into the leaves"
+    "en": "jumped into the leaves with a splash"
   },
   "nature.ep3.obstacle.b.result": {
     "ko": "풍덩! 낙엽 속으로 뛰어드니 폭신폭신 포근했어!",
@@ -14821,7 +14821,7 @@
   },
   "nature.ep3.rest1.a.display": {
     "ko": "☀️ 햇빛에 비춰 보자!",
-    "en": "☀️ Let's hold it up to the sunlight!"
+    "en": "☀️ Shine it in the sunlight!"
   },
   "nature.ep3.rest1.a.value": {
     "ko": "황금빛 잎 햇빛에 비춰 보기",
@@ -14833,7 +14833,7 @@
   },
   "nature.ep3.rest1.b.display": {
     "ko": "✋ 손바닥에 올려 두고 보자!",
-    "en": "✋ Let's place it on our hand!"
+    "en": "✋ Let's place it on our hands!"
   },
   "nature.ep3.rest1.b.value": {
     "ko": "황금빛 잎 손바닥에 올려 두기",
@@ -14877,11 +14877,11 @@
   },
   "nature.ep3.bye1.b.display": {
     "ko": "👋 활짝 손 흔들자!",
-    "en": "👋 Let's wave big!"
+    "en": "👋 Let's wave our hands big!"
   },
   "nature.ep3.bye1.b.value": {
     "ko": "활짝 손 흔들기",
-    "en": "waved big"
+    "en": "waved our hands big"
   },
   "nature.episodes.3.farewells.0": {
     "ko": "도토리를 주머니에 쏙 넣었어. \"시냇가에도 놀러 갈까~\" 하고 속삭이는 것 같아!",
@@ -14901,19 +14901,19 @@
   },
   "nature.goal.0.label": {
     "ko": "네잎클로버 찾기",
-    "en": "Finding a Four-Leaf Clover"
+    "en": "Finding a Lucky Four-Leaf Clover"
   },
   "nature.goal.0.qFrag": {
     "ko": "행운의 네잎클로버를 찾아볼까",
-    "en": "look for a four-leaf clover"
+    "en": "look for a lucky four-leaf clover"
   },
   "nature.goal.0.display": {
     "ko": "🍀 네잎클로버를 찾자!",
-    "en": "🍀 Let's find a four-leaf clover!"
+    "en": "🍀 Let's find a lucky four-leaf clover!"
   },
   "nature.goal.0.value": {
     "ko": "행운의 네잎클로버를 찾기",
-    "en": "found a four-leaf clover"
+    "en": "found a lucky four-leaf clover"
   },
   "nature.goal.0.result": {
     "ko": "좋아, 네잎클로버를 찾아보자! 행운아, 어디 있니?",
@@ -14929,7 +14929,7 @@
   },
   "nature.goal.1.display": {
     "ko": "🐣 둥지를 살펴 보자!",
-    "en": "🐣 Let's check out the nest!"
+    "en": "🐣 Let's help the baby bird find its nest!"
   },
   "nature.goal.1.value": {
     "ko": "아기 새에게 둥지를 찾아주기",
@@ -14969,7 +14969,7 @@
   },
   "nature.goal.3.display": {
     "ko": "🍁 단풍잎으로 왕관을 만들자!",
-    "en": "🍁 Let's make a crown with leaves!"
+    "en": "🍁 Let's make a leaf crown!"
   },
   "nature.goal.3.value": {
     "ko": "알록달록 단풍잎 왕관을 만들기",
@@ -15041,15 +15041,15 @@
   },
   "nature.goal.7.label": {
     "ko": "황금빛 나무 찾아가기",
-    "en": "Finding the Bright Tree"
+    "en": "Finding the Golden Tree"
   },
   "nature.goal.7.qFrag": {
     "ko": "황금빛 나무를 찾아가 볼까",
-    "en": "go find the bright tree"
+    "en": "go find the golden tree"
   },
   "nature.goal.7.display": {
     "ko": "🌳 황금빛 나무를 찾아가자!",
-    "en": "🌳 Let's go find the bright tree!"
+    "en": "🌳 Let's go find the golden tree!"
   },
   "nature.goal.7.value": {
     "ko": "황금빛 나무를 찾아가기",
@@ -15085,7 +15085,7 @@
   },
   "nature.helper.1.label": {
     "ko": "호랑나비",
-    "en": "the tiger butterfly"
+    "en": "Tiger Butterfly"
   },
   "nature.helper.1.introFrag": {
     "ko": "호랑나비가 팔랑팔랑 날아와 우리 머리 위를 빙글빙글 돌아",
@@ -15093,15 +15093,15 @@
   },
   "nature.helper.1.qFrag": {
     "ko": "호랑나비랑 팔랑팔랑 같이 갈까",
-    "en": "go with the fluttering butterfly"
+    "en": "go with the fluttering tiger butterfly"
   },
   "nature.helper.1.display": {
     "ko": "🦋 호랑나비랑 같이 가자!",
-    "en": "🦋 Let's go with the butterfly!"
+    "en": "🦋 Let's go with the tiger butterfly!"
   },
   "nature.helper.1.value": {
     "ko": "팔랑팔랑 호랑나비랑 함께 가기",
-    "en": "went with the fluttering butterfly"
+    "en": "went with the fluttering tiger butterfly"
   },
   "nature.helper.1.result": {
     "ko": "호랑나비가 팔랑팔랑, 날개짓으로 길을 알려줬어!",
@@ -15121,7 +15121,7 @@
   },
   "nature.helper.2.display": {
     "ko": "🐸 개구리랑 같이 가자!",
-    "en": "🐸 Let's go with the frog!"
+    "en": "🐸 Let's go with the hopping frog!"
   },
   "nature.helper.2.value": {
     "ko": "폴짝폴짝 개구리랑 함께 가기",
@@ -15141,15 +15141,15 @@
   },
   "nature.helper.3.qFrag": {
     "ko": "토끼랑 깡총깡총 같이 갈까",
-    "en": "go with the hopping rabbit"
+    "en": "go with the hop-hop rabbit"
   },
   "nature.helper.3.display": {
     "ko": "🐇 토끼랑 같이 가자!",
-    "en": "🐇 Let's go with the rabbit!"
+    "en": "🐇 Let's go with the hop-hop rabbit!"
   },
   "nature.helper.3.value": {
     "ko": "깡총깡총 토끼랑 함께 가기",
-    "en": "went with the hopping rabbit"
+    "en": "went with the hop-hop rabbit"
   },
   "nature.helper.3.result": {
     "ko": "토끼가 귀를 쫑긋 세우고 앞장서 줬어!",
@@ -15177,11 +15177,11 @@
   },
   "nature.cs0.s1.display": {
     "ko": "🌳 큰 나무 아래로 뛰어가자!",
-    "en": "🌳 Let's run under the big tree!"
+    "en": "🌳 Let's dash under the big tree!"
   },
   "nature.cs0.s1.value": {
     "ko": "큰 나무 아래로 후다닥 뛰어가기",
-    "en": "ran under the big tree"
+    "en": "dashed under the big tree"
   },
   "nature.cs0.s1.result": {
     "ko": "큰 나무 아래는 뽀송뽀송! 나무가 우산이 되어 줬어!",
@@ -15205,7 +15205,7 @@
   },
   "nature.cs1.s0.result": {
     "ko": "손을 꼭 잡고 한 칸, 두 칸… 무사히 건넜어!",
-    "en": "I held hands and crossed one, two steps... made it safely!"
+    "en": "We held hands and crossed one, two steps... made it safely!"
   },
   "nature.cs1.s1.display": {
     "ko": "🌿 나뭇가지 지팡이를 짚자!",
@@ -15241,7 +15241,7 @@
   },
   "nature.cs2.s1.display": {
     "ko": "🪨 아까 본 큰 바위를 찾자!",
-    "en": "🪨 Let's find the big rock we saw!"
+    "en": "🪨 Let's go find the big rock we saw!"
   },
   "nature.cs2.s1.value": {
     "ko": "아까 본 큰 바위를 찾아가기",
@@ -15469,11 +15469,11 @@
   },
   "nature.cs7.s0.display": {
     "ko": "🦋 호랑나비랑 춤을 추자!",
-    "en": "🦋 Dance with the butterfly!"
+    "en": "🦋 Dance with the swallowtail!"
   },
   "nature.cs7.s0.value": {
     "ko": "호랑나비랑 살랑살랑 춤추기",
-    "en": "danced with the butterfly"
+    "en": "danced with the swallowtail, swish swish"
   },
   "nature.cs7.s0.result": {
     "ko": "호랑나비랑 살랑살랑 춤을 추니, 반딧불이가 안심하고 모습을 보여 줬어!",
@@ -15537,7 +15537,7 @@
   },
   "nature.cs8.s1.display": {
     "ko": "🐇 토끼랑 후다닥 줍자!",
-    "en": "🐇 Pick them up quickly with the rabbit!"
+    "en": "🐇 Quick quick, pick them up with the rabbit!"
   },
   "nature.cs8.s1.value": {
     "ko": "토끼랑 후다닥 뛰어다니며 낙엽 줍기",
@@ -15553,7 +15553,7 @@
   },
   "nature.cs8.s2.value": {
     "ko": "개구리랑 폴짝폴짝 뛰어 낙엽 한곳에 모으기",
-    "en": "hopped with the frog to gather leaves in one spot"
+    "en": "hopped hop-hop with the frog to gather leaves in one spot"
   },
   "nature.cs8.s2.result": {
     "ko": "개구리가 폴짝폴짝 뛰어다니며 흩어진 낙엽을 한곳에 모았어!",
@@ -15561,11 +15561,11 @@
   },
   "nature.cs8.s3.display": {
     "ko": "🧹 토끼 꼬리로 쓸자!",
-    "en": "🧹 Sweep them with the rabbit's tail!"
+    "en": "🧹 Sweep them with the rabbit's fluffy tail!"
   },
   "nature.cs8.s3.value": {
     "ko": "토끼랑 복슬복슬 꼬리로 낙엽 쓸어 모으기",
-    "en": "swept leaves with the rabbit's soft tail"
+    "en": "swept leaves with the rabbit's fluffy tail"
   },
   "nature.cs8.s3.result": {
     "ko": "토끼가 꼬리로 잎을 쓸어 한 곳에 모아 줬어!",
@@ -15585,11 +15585,11 @@
   },
   "nature.cs9.s0.display": {
     "ko": "🐸 개구리랑 웃겨 주자!",
-    "en": "🐸 Let's make it laugh with the frog!"
+    "en": "🐸 Let's make the frog laugh!"
   },
   "nature.cs9.s0.value": {
     "ko": "개구리랑 우스꽝스럽게 뛰어 웃겨 주기",
-    "en": "made funny jumps with the frog"
+    "en": "made the frog laugh with funny jumps"
   },
   "nature.cs9.s0.result": {
     "ko": "개구리가 우스꽝스럽게 폴짝폴짝 뛰자, 아기 부엉이가 울음을 그쳤어!",
@@ -15657,11 +15657,11 @@
   },
   "nature.cs10.s1.display": {
     "ko": "🐿️ 다람쥐랑 낙엽으로 가시를 감싸자!",
-    "en": "🐿️ Cover the sharp parts with leaves with the squirrel!"
+    "en": "🐿️ Cover the sharp parts with the leaves with the squirrel!"
   },
   "nature.cs10.s1.value": {
     "ko": "다람쥐랑 낙엽으로 가시를 감싸기",
-    "en": "covered the sharp parts with leaves with the squirrel"
+    "en": "covered the sharp parts with the leaves with the squirrel"
   },
   "nature.cs10.s1.result": {
     "ko": "다람쥐가 가시를 낙엽으로 폭 감싸자, 고슴도치를 살살 꺼낼 수 있었어!",
@@ -15681,11 +15681,11 @@
   },
   "nature.cs10.s3.display": {
     "ko": "🌀 다람쥐랑 낙엽을 살살 굴리자!",
-    "en": "🌀 Roll the leaves with the squirrel!"
+    "en": "🌀 Gently roll the leaves with the squirrel!"
   },
   "nature.cs10.s3.value": {
     "ko": "다람쥐랑 살살 굴려서 꺼내기",
-    "en": "rolled the leaves with the squirrel"
+    "en": "gently rolled the leaves with the squirrel"
   },
   "nature.cs10.s3.result": {
     "ko": "다람쥐가 낙엽 더미를 살살 굴리자, 고슴도치를 쏙 꺼낼 수 있었어!",
@@ -15705,11 +15705,11 @@
   },
   "nature.cs11.s0.display": {
     "ko": "🐇 토끼랑 폴짝 건너자!",
-    "en": "🐇 Hop across with the rabbit!"
+    "en": "🐇 Hop-hop across with the rabbit!"
   },
   "nature.cs11.s0.value": {
     "ko": "토끼랑 폴짝 뛰어 건너기",
-    "en": "hopped across with the rabbit"
+    "en": "hopped-hop across with the rabbit"
   },
   "nature.cs11.s0.result": {
     "ko": "토끼랑 폴짝! 단숨에 건너갔어!",
@@ -15721,7 +15721,7 @@
   },
   "nature.cs11.s1.value": {
     "ko": "다람쥐랑 나뭇가지 다리 놓기",
-    "en": "made a bridge with the squirrel"
+    "en": "made a bridge with the squirrel using sticks"
   },
   "nature.cs11.s1.result": {
     "ko": "다람쥐가 튼튼한 나뭇가지를 놓아 줘서 무사히 건넜어!",
@@ -15745,7 +15745,7 @@
   },
   "nature.cs11.s3.value": {
     "ko": "다람쥐랑 덩굴 줄을 타고 건너기",
-    "en": "swung across with the squirrel"
+    "en": "grabbed the vine and crossed with the squirrel"
   },
   "nature.cs11.s3.result": {
     "ko": "다람쥐가 덩굴을 튼튼하게 잡아 줘서, 슝~ 건너갔어!",
@@ -15757,15 +15757,15 @@
   },
   "nature.advance.0.qFrag": {
     "ko": "살금살금 걸어가 볼까",
-    "en": "tiptoe over there"
+    "en": "tiptoe quietly"
   },
   "nature.advance.0.display": {
     "ko": "🤫 살금살금 걸어가자!",
-    "en": "🤫 Let's tiptoe!"
+    "en": "🤫 Let's tiptoe quietly!"
   },
   "nature.advance.0.value": {
     "ko": "살금살금 걸어가기",
-    "en": "tiptoed"
+    "en": "tiptoed quietly"
   },
   "nature.advance.0.result": {
     "ko": "살금살금 걸으니까 어느새 성큼 가까워졌어!",
@@ -15797,7 +15797,7 @@
   },
   "nature.advance.2.qFrag": {
     "ko": "콩콩 뛰며 가 볼까",
-    "en": "hop over there"
+    "en": "hop along"
   },
   "nature.advance.2.display": {
     "ko": "🐾 콩콩 뛰며 가자!",
@@ -15821,11 +15821,11 @@
   },
   "nature.advance.3.display": {
     "ko": "🌼 꽃 내음 맡으며 걷자!",
-    "en": "🌼 Let's smell the flowers!"
+    "en": "🌼 Let's walk and smell the flowers!"
   },
   "nature.advance.3.value": {
     "ko": "꽃 내음을 맡으며 걷기",
-    "en": "smelled the flowers"
+    "en": "walked while smelling the flowers"
   },
   "nature.advance.3.result": {
     "ko": "향긋한 내음을 따라 걸으니까 어느새 도착했어!",
@@ -15841,7 +15841,7 @@
   },
   "nature.celebrate.0.display": {
     "ko": "📸 손가락 네모로 찰칵!",
-    "en": "📸 Snap a photo with our fingers!"
+    "en": "📸 Snap a photo with a finger snap!"
   },
   "nature.celebrate.0.value": {
     "ko": "손가락 네모로 찰칵 사진 찍기 놀이하기",
@@ -15853,19 +15853,19 @@
   },
   "nature.celebrate.1.label": {
     "ko": "만세 점프",
-    "en": "Jump for Joy"
+    "en": "Hooray Jump"
   },
   "nature.celebrate.1.qFrag": {
     "ko": "폴짝폴짝 만세 점프를 할까",
-    "en": "do a jump for joy"
+    "en": "do a hop-hop hooray jump"
   },
   "nature.celebrate.1.display": {
     "ko": "🙌 만세 점프를 하자!",
-    "en": "🙌 Let's jump for joy!"
+    "en": "🙌 Let's do a hooray jump!"
   },
   "nature.celebrate.1.value": {
     "ko": "폴짝폴짝 만세 점프하기",
-    "en": "jumped for joy"
+    "en": "did a hop-hop hooray jump"
   },
   "nature.celebrate.1.result": {
     "ko": "만세! 폴짝 뛰니까 기분이 하늘까지 날아갔어!",
@@ -15873,7 +15873,7 @@
   },
   "nature.celebrate.2.label": {
     "ko": "빙글빙글",
-    "en": "Spin Around"
+    "en": "Round and Round"
   },
   "nature.celebrate.2.qFrag": {
     "ko": "손잡고 빙글빙글 돌까",
@@ -15885,7 +15885,7 @@
   },
   "nature.celebrate.2.value": {
     "ko": "손잡고 빙글빙글 돌기",
-    "en": "turned around holding hands"
+    "en": "spun around holding hands"
   },
   "nature.celebrate.2.result": {
     "ko": "손잡고 빙글빙글 돌았어! 웃음이 멈추지 않아!",
@@ -15893,11 +15893,11 @@
   },
   "nature.celebrate.3.label": {
     "ko": "야호",
-    "en": "Yell Yoo-hoo"
+    "en": "Yay"
   },
   "nature.celebrate.3.qFrag": {
     "ko": "야호 하고 외칠까",
-    "en": "shout yoo-hoo"
+    "en": "shout Yay"
   },
   "nature.celebrate.3.display": {
     "ko": "📣 야호~ 하고 외치자!",
@@ -15905,7 +15905,7 @@
   },
   "nature.celebrate.3.value": {
     "ko": "야호 하고 신나게 외치기",
-    "en": "shouted yoo-hoo"
+    "en": "shouted Yay with joy"
   },
   "nature.celebrate.3.result": {
     "ko": "야호~! 숲이 메아리로 대답해 줬어! 온 세상이 함께 기뻐하는 것 같아!",
@@ -15933,7 +15933,7 @@
   },
   "nature.rest.1.label": {
     "ko": "풀밭에 눕기",
-    "en": "Lying on the grass"
+    "en": "lying on the grass"
   },
   "nature.rest.1.qFrag": {
     "ko": "풀밭에 벌러덩 누울까",
@@ -15941,11 +15941,11 @@
   },
   "nature.rest.1.display": {
     "ko": "🍃 풀밭에 벌러덩 눕자!",
-    "en": "🍃 Let's lie on the grass!"
+    "en": "🍃 Let's lie down on the grass!"
   },
   "nature.rest.1.value": {
     "ko": "풀밭에 벌러덩 누워 쉬기",
-    "en": "laid down on the grass and rested"
+    "en": "laid down on the grass"
   },
   "nature.rest.1.result": {
     "ko": "풀밭에 벌러덩! 하늘이 참 높고 파래…",
@@ -15973,7 +15973,7 @@
   },
   "nature.rest.3.label": {
     "ko": "천천히 걷기",
-    "en": "Walking slowly"
+    "en": "Walking Slowly"
   },
   "nature.rest.3.qFrag": {
     "ko": "손잡고 천천히 걸을까",
@@ -15981,11 +15981,11 @@
   },
   "nature.rest.3.display": {
     "ko": "🌼 손잡고 천천히 걷자!",
-    "en": "🌼 Let's walk slowly hand in hand!"
+    "en": "🌼 Let's walk slowly, holding hands!"
   },
   "nature.rest.3.value": {
     "ko": "손잡고 천천히 걷기",
-    "en": "walked slowly hand in hand"
+    "en": "walked slowly, hand in hand"
   },
   "nature.rest.3.result": {
     "ko": "손잡고 천천히 걸으니까 마음이 잔잔해져…",
@@ -16009,7 +16009,7 @@
   },
   "nature.farewell.1.display": {
     "ko": "🤗 꼬옥 안아 주자!",
-    "en": "🤗 Let's give a big hug!"
+    "en": "🤗 Give a big hug!"
   },
   "nature.farewell.1.value": {
     "ko": "꼬옥 안아 주기",
