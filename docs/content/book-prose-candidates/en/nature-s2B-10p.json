@@ -4,9 +4,9 @@
  "branch": 1,
  "label": "nature s2B",
  "pages": [
-  "Rustle, rustle.\n{주인공} came to the big tree.\n“Wow, the tree is as tall as the sky!”\n{주인공} %PLAY_ACT%.\nCrunch, crunch, the leaves flew high.\n“It’s a leaf snow!”",
+  "Rustle, rustle.\n{주인공} came to the big tree.\n“Wow, the tree is as tall as the sky!”\n{주인공} %PLAY_ACT%.\nCrunch, crunch, the leaves flew high.\n“It’s leaf snow!”",
   "Just then, a sniffle came from a small hole in the tree.\n“Sniffle, sniffle… hoot…”\n{주인공} %APPROACH_ACT%.\nThe sound came from deep inside the tree.\n“Is someone there?”\nInside the hole was dark and quiet.",
-  "{주인공} tried to reach inside the hole.\nBut the hole was too small and deep.\n“Just wait a bit, we’ll help you!”\nNo matter how hard {주인공} tried, the hand couldn’t reach.\nThe crying from inside the tree got louder.",
+  "{주인공} slipped a hand inside.\nBut the hole was too narrow to go deep.\n“Just wait a bit, we’ll help you!”\nNo matter how hard {주인공} tried, the fingers couldn’t reach.\nThe crying from inside the tree got louder.",
   "{주인공} sat by the tree roots and spoke kindly.\n“Don’t cry, we’ll save you for sure!”\nJust then, %HELPER% came over.\n“There’s a low hole in the back.”\nThe two of them bravely headed to the back path.",
   "The colorful leaf path was soft and squishy.\nPoof! %HELPER% hid in the leaves.\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled and walked on with energy.",
   "At last, they reached the back hole.\n{주인공} %MID_ACT%.\nIn the soft leaves was the baby owl.\n“Hi there! It’s okay, you’re safe now!”\nBut the baby owl still shook and sniffled.",

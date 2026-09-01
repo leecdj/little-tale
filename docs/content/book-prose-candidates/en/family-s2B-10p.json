@@ -6,13 +6,13 @@
  "pages": [
   "Sunshine filled the yard.\nA good smell floated over from the kitchen window.\n{주인공} hopped onto the swing.\n{주인공} %PLAY_ACT%.\nThe swing whooshed up to the sky.\n“I’m the boss of the yard!”",
   "Just then, Grandma’s voice came from the kitchen window.\n“{주인공}, can you come here for a moment?”\n{주인공} %APPROACH_ACT%.\nA plate sat beneath the kitchen window.\nWarm steam puffed up from under the cover.\n“Can you take a snack next door to Mr. Kim?”\n“Yes! I’ll deliver it!”",
-  "{주인공} held the plate with both hands.\nIt was warm and heavy.\n{주인공} took one step…\nWobble!\nThe plate tipped to one side.\n{주인공} quickly steadied the plate.\n“I need to be careful.”",
-  "“Let’s take it slow.”\n{주인공} held the plate tight.\nJust then, %HELPER% came into the yard and led the way through the garden.\n“Great! Going through the garden will be faster!”\n{주인공} watched the plate and stepped onto the garden path.",
-  "{주인공} held the plate close and went down the narrow garden path.\n%HELPER% went first, checking the path.\n“It’s still warm. Look at the steam!”\nAll at once, whoosh! The sprinkler sprayed water all over the path.\n“The plate can’t get wet!”\n{주인공} %OBSTACLE_ACT%.\n“Phew!”",
+  "{주인공} held the plate with both hands.\nIt was warm and heavy.\n{주인공} took one step forward…\nWobble!\nThe plate tipped to one side.\n{주인공} quickly steadied the plate.\n“I need to be careful.”",
+  "“Let’s take it slow.”\n{주인공} held the plate tight.\nJust then, %HELPER% came into the yard and led the way to the garden.\n“Great! Going through the garden will be faster!”\n{주인공} watched the plate and stepped onto the garden path.",
+  "{주인공} held the plate close and went down the narrow garden path.\n%HELPER% led the way, checking the path.\n“It’s still warm. Look at the steam!”\nAll at once, whoosh! The sprinkler sprayed water all over the path.\n“The plate can’t get wet!”\n{주인공} %OBSTACLE_ACT%.\n“Phew!”",
   "{주인공} finally reached the gate next door.\nBut the doorbell was higher than {주인공} thought.\n{주인공} %MID_ACT%.\n“Just a little more…”\nRight then…\nWoof! Woof!\nA loud sound came from behind the gate.",
-  "Woof! Woof! Badugi, the dog from next door, ran out.\nBadugi smelled the snack and sniffed.\nBoing!\nEach time Badugi jumped, the plate wobbled.\n“No, the snack is for Mr. Kim!”\n“How do I calm Badugi down?”",
+  "Woof! Woof! Badugi, the dog from next door, ran out.\nBadugi smelled the snack and sniffed.\nBoing!\nEach time Badugi jumped, the plate wobbled.\n“No, the snack is for Mr. Kim!”\n“How can I calm Badugi down?”",
   "Badugi kept staring at the plate.\n{주인공} held the plate tight and stood next to %HELPER%.\n“Let’s calm Badugi down together.”\n%SOL1_ACT%\n“Good boy, Badugi.”",
-  "{주인공} stood in front of the doorbell again.\nThis time, on tiptoe!\nDing dong!\nThe door swung wide open.\n“Snack delivery is here!”",
+  "{주인공} stood in front of the doorbell again.\nThis time, {주인공} stretched up on tiptoe!\nDing dong!\nThe door swung wide open.\n“Snack delivery is here!”",
   "“Well, our little delivery helper is here!”\nMr. Kim took the plate and handed {주인공} a candy.\n“We did it!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} held the candy tight and smiled at %HELPER%.\n“Let’s deliver together again tomorrow!”"
  ],
  "language": "en",
