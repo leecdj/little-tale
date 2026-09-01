@@ -32,7 +32,13 @@ const PAST = new Set(["was", "were", "had", "did", "went", "came", "got", "said"
   "spread","shut","split","burst","cost","hurt","quit","cast","beat",
   // -ed로 안 끝나는 과거형을 더 채운다 — 빠지면 «과거형이 아니다»로 오탐이 난다.
   "laid","paid","fled","held","meant","felt","built","sent","lent","bent","swept","wept","dealt","knelt","leant",
-  "rang","drank","sank","swam","began","rose","froze","stole","wove","tore","wore","bore"]);
+  "rang","drank","sank","swam","began","rose","froze","stole","wove","tore","wore","bore",
+  /**
+   * 2026-09-01 · 자연스러움 재저작이 드러낸 누락. `struck`·`snuck`은 흔한 과거형인데 없어서
+   * 「과거형이 아니다」로 **오탐**이 났다. 게이트가 틀리면 저작을 그 오탐에 맞춰 고치게 되고,
+   * 그건 자를 문장에 맞추는 게 아니라 **문장을 잘못된 자에 맞추는** 것이다.
+   */
+  "struck","snuck","clung","flung","stung","strode","swore","spun","split","shrank","sprang"]);
 
 /** 첫 «동사» — 앞에 붙은 부사(-ly)를 건너뛴다. «softly held»를 원형으로 오판하던 자리다. */
 /** 원형과 과거형이 같은 동사 — 시제를 **판정할 수 없다**. 어느 쪽으로 쓰든 옳다. */
