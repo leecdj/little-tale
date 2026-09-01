@@ -620,7 +620,9 @@ test("무대 4단계 — 저작 완료 테마는 15장이 네 곳을 지난다",
   const { sceneColumnsFor } = await import("./companionSceneColumns.ts");
   for (const theme of ["nature", "growth"]) {
     for (let seed = 0; seed < 4; seed++) for (const br of [0, 1]) {
-      const cols = sceneColumnsFor(theme, seed, br)!;
+      // 🔴 장수를 **명시**한다 — 이 테스트는 이름 그대로 «15장 표»의 모양을 재는 것이라
+      //    라이브 상수를 따라가면 안 된다(N=10 예행에서 뒤 다섯 쪽이 undefined가 됐다).
+      const cols = sceneColumnsFor(theme, seed, br, 15)!;
       const seq = Array.from({ length: 15 }, (_, i) => cols[i + 1]?.scenery);
       const tag = `${theme} s${seed}${br ? "B" : "A"}`;
       assert.equal(new Set(seq).size, 4, `${tag}: 무대 ${new Set(seq).size}개 (4 기대)`);
