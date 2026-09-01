@@ -25,9 +25,11 @@ import { hitStopRemaining } from "./juiceMath.ts";
  * 통과해야 할 장애물 수. 실측 후 12→9 (사용자 승인 2026-07-26).
  *
  * dodge는 **세계가 속도를 정하는** 유일한 러너다 — 아이가 아무리 잘해도 장애물이
- * 걸어와야 다음 칸이 열린다(실측 1.35초/장애물 vs 탭 게임 0.6초/탭). 그래서 12개는
- * 17.5초로, 나머지 게임 전부의 두 배가 넘었다. 9개면 다른 게임과 같은 대에 든다.
+ * 걸어와야 다음 칸이 열린다(실측 vs 탭 게임 0.6초/탭). 그래서 12개는 17.5초로,
+ * 나머지 게임 전부의 두 배가 넘었다. **총 시간이 기준이지 개수가 기준이 아니다.**
+ *
  * 리듬 탭(RHYTHM_TARGET)도 9다 — 세계가 속도를 정하는 두 게임이 같은 칸 수를 갖는다.
+ * 2026-09-01 재튜닝 후 총 13.3초로, 9개 시절(16.2초)보다 오히려 짧아졌다(속도 상향).
  */
 export const DODGE_TARGET = 9;
 
@@ -37,17 +39,66 @@ export const HERO_X = 22;
 /** 히트박스 반폭(%) — 주인공과 장애물이 겹쳤다고 볼 거리 */
 export const HIT_HALF_W = 7;
 
+/**
+ * 장애물이 태어나는 x(화면 폭 %). 105→135 (2026-09-01).
+ *
+ * **공짜로 반응 시간을 사는 유일한 다이얼이다.** 화면 밖이라 그림이 하나도 안 바뀐다.
+ *
+ * 두 가지를 한꺼번에 고친다:
+ * ① **반응 시간** — 아이가 반응할 시간은 «SPAWN_X − HERO_X − 겹침 반경» / 속도다.
+ *    장애물을 크게(18%p) 그리고 속도를 올리자 마지막 구간 반응이 0.97초까지 떨어졌는데
+ *    (4~8세 단순 반응 0.5~0.9초의 코앞), 스폰을 135로 밀어 **1.32초** — 옛 게임의 실질
+ *    반응(1.31초)과 같은 자리로 되돌렸다. 즉 이번 재튜닝으로 반응이 빡빡해지지 않았다.
+ * ② **팝인** — 폭 18%p인 장애물이 x=105에 태어나면 왼쪽 끝이 96%라 **이미 화면 안**이다.
+ *    아이 눈에는 없던 것이 갑자기 나타난다. 135면 화면 밖에서 걸어 들어온다.
+ */
+export const SPAWN_X = 135;
+
 /** 점프해서 이 높이를 넘으면 낮은 장애물을 통과한다(바닥 기준 화면 높이 %) */
 export const JUMP_CLEAR_Y = 16;
 
-/** 점프 초기 속도(%/s) */
-export const JUMP_V0 = 112;
+/**
+ * 점프 초기 속도(%/s).
+ *
+ * ⚠️ 아래 셋은 **함께** 정해진다. 정점은 `v0²/2g`, 체공은 `v0/g`이므로 `v0`를 k로 나누고
+ *    중력을 k²으로 나누면 **정점은 그대로 두고 체공만 k배** 늘릴 수 있다.
+ *    2026-09-01에 k=1.1을 적용했다(112·250·380 → 102·207·314): 정점 25.4→26.6%, 체공 0.98→1.10초.
+ *
+ *    ⚠️ **체공으로 난이도 예산을 사지 말 것.** k=1.5(체공 1.48초)를 시도했다가 편집장 실플레이
+ *    1분 만에 반려됐다 — «너무 늦게 떨어진다», «슬로우모션». 체공은 아이 눈에 **즉시** 보이는
+ *    값이라 조금만 늘려도 게임 전체가 느려 보인다. 겹침 폭을 덮을 거리가 더 필요하면
+ *    **속도**에서 사고(그 대가는 반응 시간), 반응 시간은 `SPAWN_X`를 밖으로 밀어 되산다.
+ *    1.1배는 «푹신함»이 느껴지지 않는 상한이다.
+ */
+export const JUMP_V0 = 102;
 /** 상승 중력 — 하강보다 약하다(체공감). Celeste류 비대칭 중력 */
-export const GRAV_UP = 250;
+export const GRAV_UP = 207;
 /** 하강 중력 — 빠르게 떨어져야 조작이 답답하지 않다 */
-export const GRAV_DOWN = 380;
+export const GRAV_DOWN = 314;
 /** 정점 근처에서 중력을 반으로 — "떠 있는" 순간을 만든다 */
 export const APEX_V = 26;
+
+/**
+ * 점프 한 번의 총 체공(ms) — **위 상수들에서 유도한다**(모듈 로드 시 1회 적분).
+ *
+ * 왜 상수로 안 박나: 이 값은 장애물 간격의 바닥(`minGapMul`)과 난이도 계약을 정하는데,
+ * 점프 물리를 만질 때마다 사람이 같이 고쳐 주기를 기대하면 언젠가 어긋난다.
+ * 실제로 2026-09-01에 어긋났다 — 옛 봇이 «26%p 안»이라는 옛 점프 기준 창을 들고 있어서
+ * 물리를 바꾸자 «완주 불가»를 잘못 보고했다. 유도값은 그런 드리프트가 없다.
+ */
+export const JUMP_AIRTIME_MS = (() => {
+  let y = 0.02;
+  let vy = JUMP_V0;
+  let t = 0;
+  const dt = 1 / 600;
+  while (y > 0 && t < 10) {
+    const g = vy > 0 ? GRAV_UP : GRAV_DOWN;
+    vy -= g * (Math.abs(vy) < APEX_V ? 0.5 : 1) * dt;
+    y += vy * dt;
+    t += dt;
+  }
+  return t * 1000;
+})();
 
 /**
  * 높은 장애물(아치)의 개구부 높이 — **숙여야만 지나갈 수 있는 높이**(바닥 기준 화면 %).
@@ -80,8 +131,18 @@ export const ROCK_H_PCT = 14;
  *  1.5%p 이상으로 유지한다(dodgeEngine.test "서기와 숙임 사이 여유" 계약) */
 export const DUCK_SCALE_Y = 0.52;
 
-/** 숙이기 지속(ms). 누르면 이 시간 동안 낮아진다 */
-export const DUCK_MS = 620;
+/**
+ * 숙이기 지속(ms). 누르면 이 시간 동안 낮아진다.
+ *
+ * 620→1450 (2026-09-01). 점프와 달리 숙이기는 물리 곡선이 아니라 **타이머**라서, 이 값이
+ * 곧 «숙인 채로 지나갈 수 있는 폭»이다(= DUCK_MS × speed). 판정을 그림에 맞추자 620ms로는
+ * 아치 겹침 폭을 못 덮는 게 드러났다 — `dodgeGeometry.test.ts`의 «숙이고 있는 동안 아치를
+ * 다 지나간다»가 필요한 최솟값을 잡아 준다(가장 빡빡한 조합에서 121% 초과였다).
+ *
+ * 길게 느껴지지만 **갇히지 않는다** — `jump()`가 숙이기를 즉시 취소하므로, 다음 장애물이
+ * 낮은 것이면 그냥 뛰면 된다. 높은 장애물을 쓰는 슬롯은 growth.0 하나뿐이다.
+ */
+export const DUCK_MS = 1450;
 
 /** 부딪힌 뒤 무적(ms) — 한 장애물에 연속으로 맞지 않게 */
 export const HIT_COOLDOWN_MS = 700;
@@ -92,6 +153,25 @@ export const HIT_COOLDOWN_MS = 700;
  * ⚠️ 코요테 타임은 넣지 않는다 — 이 게임엔 발판 이탈이 없어(늘 지면 또는 점프) 의미가 없다.
  */
 export const JUMP_BUFFER_MS = 100;
+
+/**
+ * 늦은 점프 유예(ms) — 몸이 겹치기 시작한 뒤 이만큼 안에 회피하면 통과로 쳐 준다.
+ *
+ * ## 왜 필요한가 (2026-09-01)
+ * 옛 규칙은 «겹침 구간 중 아무 프레임 하나라도 회피하면 통과»였다. 관대하긴 한데 **그림과
+ * 무관**해서, 몸으로 들이받고 나서 뒤늦게 뛰어도 통과로 찍혔다(편집장 시연 판정).
+ * 반대로 일찍 뛰어 멋지게 넘고 착지하면 그 좁은 밴드 안에서는 지상이라 실패였다.
+ *
+ * 새 규칙은 **겹침이 시작되는 순간**을 기준으로 삼는다 — 그때 이미 회피 중이면(일찍 뛴 아이)
+ * 즉시 통과, 아니면 이 유예 안에 회피하면 통과, 그래도 아니면 그 자리에서 피격.
+ * 피격이 «몸이 겹친 그 프레임»에 나므로 넉백이 **앞에 있는 장애물로부터 뒤로** 밀리고,
+ * 아이는 무엇에 맞았는지 본다.
+ *
+ * 150ms = 가장 빠른 구간에서 8.7%p. 4~8세 단순 반응시간(0.5~0.9초)을 벌어 주는 값이 아니라
+ * **이미 누른 입력이 한 박자 늦게 반영되는 것**을 덮는 값이다(반응 자체는 장애물이 화면에
+ * 들어온 뒤 1.1~1.7초가 준다).
+ */
+export const LATE_JUMP_GRACE_MS = 150;
 
 /**
  * 히트스톱(ms) — 부딪힌 순간 월드를 멈춰 충격의 무게를 만든다(루브릭 C).
@@ -164,6 +244,26 @@ export type DodgePattern = "even" | "cluster" | "sprint";
  * @param cleared 통과 수(sprint 진행도)
  */
 export function patternGapMul(pattern: DodgePattern, spawnId: number, cleared: number): number {
+  return Math.max(rawGapMul(pattern, spawnId, cleared), minGapMul(cleared));
+}
+
+/**
+ * 간격 배수의 **물리 바닥** — 체공보다 짧은 간격은 «리듬»이 아니라 자충수다.
+ *
+ * 아이가 한 장애물을 넘고 **착지해서 다음을 위해 다시 뛸** 시간이 없으면, 프리셋이 아무리
+ * 멋진 리듬을 그려도 그 구간은 통과 불가다. 그래서 어떤 프리셋도 이 아래로는 못 내려간다.
+ *
+ * ⚠️ 체공에서 유도한다 — 숫자로 박지 않는다. 2026-09-01에 점프 체공을 1.1배로 늘리자
+ *    `cluster`의 0.62가 빠른 구간에서 완주 불가가 됐다(실측). 유도값이면 물리를 바꿔도
+ *    프리셋이 스스로 물러난다. 1.11 = 착지 후 다시 누를 최소 여유.
+ */
+function minGapMul(cleared: number): number {
+  const { speed, gap } = difficultyAt(cleared);
+  return ((JUMP_AIRTIME_MS / 1000) * 1.11 * speed) / gap;
+}
+
+/** 프리셋이 «그리고 싶은» 배수 — 물리 바닥을 적용하기 전 값 */
+function rawGapMul(pattern: DodgePattern, spawnId: number, cleared: number): number {
   if (pattern === "cluster") {
     // 홀수 뒤=짧게(짝을 이룸) / 짝수 뒤=길게(쉼). (0.62+1.42)/2≈1.02 → 총 개수·페이싱 보존
     return spawnId % 2 === 1 ? 0.62 : 1.42;
@@ -177,11 +277,26 @@ export function patternGapMul(pattern: DodgePattern, spawnId: number, cleared: n
 
 export type Obstacle = {
   id: number;
-  /** 화면 폭 % — 오른쪽(105)에서 왼쪽으로 흐른다 */
+  /** 화면 폭 % — 오른쪽(SPAWN_X)에서 왼쪽으로 흐른다 */
   x: number;
   kind: ObstacleKind;
   /** 주인공을 지나갔는가(통과 판정 완료) */
   resolved: boolean;
+  /** 주인공과 **몸이 겹치기 시작한** 시각(ms). -1이면 아직 안 닿았다 (`LATE_JUMP_GRACE_MS` 기준점) */
+  enteredAt: number;
+};
+
+/**
+ * 렌더가 실측해 넣는 **겹침 기하**. 그림에서 유도되므로 뷰포트·스킨이 바뀌면 따라 바뀐다.
+ * 계산은 `dodgeGeometry.ts` — 엔진은 결과만 받는다(DOM을 모르는 상태 유지).
+ *
+ * `null`이면 옛 상수(`HIT_HALF_W`·`JUMP_CLEAR_Y`)로 판정한다 — 스프라이트 로딩 전 첫 프레임과
+ * 순수 로직 테스트가 이 경로를 탄다. 회귀 0.
+ */
+export type DodgeGeom = {
+  lowHalfSpan: number;
+  highHalfSpan: number;
+  lowClearY: number;
 };
 
 export type DodgeState = {
@@ -225,6 +340,8 @@ export type DodgeState = {
   nextCollectX: number;
   /** 이번 프레임 주운 것 — 렌더가 팡+음계로 소비 */
   justCollected: { x: number; y: number; n: number }[];
+  /** 렌더가 실측한 겹침 기하. null이면 옛 상수로 판정(테스트·로딩 전) */
+  geom: DodgeGeom | null;
 };
 
 export function createDodgeState(opts?: {
@@ -244,7 +361,7 @@ export function createDodgeState(opts?: {
     hitStopAt: -9999,
     combo: 0,
     jumpBufferedAt: -9999,
-    nextSpawnX: 105,
+    nextSpawnX: SPAWN_X,
     nextId: 1,
     scroll: 0,
     jumpOnly: opts?.jumpOnly ?? false,
@@ -253,22 +370,92 @@ export function createDodgeState(opts?: {
     collected: 0,
     collectEnabled: opts?.collect ?? false,
     nextCollectId: 1,
-    nextCollectX: 118, // 첫 장애물보다 살짝 뒤에서 시작(어긋나게)
+    nextCollectX: SPAWN_X + 13, // 첫 장애물보다 살짝 뒤에서 시작(어긋나게)
     justCollected: [],
+    geom: null,
   };
 }
 
 /**
+ * 렌더가 잰 겹침 기하를 붙인다. 값이 같으면 **같은 객체를 돌려준다** — 매 프레임 부르므로
+ * 새 객체를 만들면 스냅샷 비교가 매번 깨진다.
+ */
+export function withGeom(s: DodgeState, geom: DodgeGeom): DodgeState {
+  const g = s.geom;
+  if (
+    g &&
+    g.lowHalfSpan === geom.lowHalfSpan &&
+    g.highHalfSpan === geom.highHalfSpan &&
+    g.lowClearY === geom.lowClearY
+  ) {
+    return s;
+  }
+  return { ...s, geom };
+}
+
+/** 이 종류의 장애물과 겹쳤다고 볼 반경(%p 화면 폭). 기하가 없으면 옛 상수 */
+export function halfSpanFor(s: DodgeState, kind: ObstacleKind): number {
+  if (!s.geom) return HIT_HALF_W;
+  return kind === "low" ? s.geom.lowHalfSpan : s.geom.highHalfSpan;
+}
+
+/**
  * 진행도에 따른 난이도.
- * ⚠️ **반응 시간이 기준이다.** 장애물이 화면에 들어와(x=105) 주인공(x=22)에 닿기까지
- *    83% 거리를 이동한다 → 반응시간 = 83 / speed 초.
- *    4~8세 단순 반응시간은 0.5~0.9s라 후반 1.4s도 여유가 있다.
+ *
+ * ⚠️ **세 값이 서로 묶여 있다** — 하나만 만지면 게임이 조용히 성립하지 않게 된다.
+ *    `dodgeGeometry.test.ts`가 셋 전부를 스킨 × 뷰포트 전수로 잠근다:
+ *
+ *    ① 반응 — 장애물이 태어나(x=SPAWN_X) 겹치기 시작할 때까지 = (SPAWN_X − HERO_X − 겹침반경) / speed.
+ *      4~8세 단순 반응시간 0.5~0.9초 위에 있어야 한다.
+ *    ② 회복 — 체공 ≤ 장애물 간격(gap/speed). 착지해서 **다음 장애물을 위해 다시 뛸** 시간.
+ *      이걸 어기면 아이는 계속 공중에 있고 내려오는 도중에 맞는다.
+ *    ③ 도달 — 통과선 위에 있는 시간 × speed ≥ 겹침 폭. 점프가 **실제로 그 장애물을 덮는가.**
+ *
+ * ## 왜 2026-09-01에 값이 통째로 바뀌었나
+ * 옛 값(38·48·58 / 62·55·50)은 판정이 고정 ±7%p 밴드였을 때 맞춘 것이다. 판정을 그림에서
+ * 유도하자 **③이 폰에서 4.2배 초과**로 드러났다 — 즉 아이가 물리적으로 넘을 수 없는 크기를
+ * 밴드가 가려 주고 있었다. 느린 구간이 오히려 ③에 가장 불리하다는 것도 그때 드러났다
+ * (점프가 덮는 거리 = 체공 × speed이므로 **느릴수록 덜 덮는다**).
+ * 그래서 speed를 올리고 gap을 더 크게 올렸다 — 체감 난이도는 speed가 아니라 ①·②가 정한다.
  */
 export function difficultyAt(cleared: number) {
   const f = Math.min(1, cleared / DODGE_TARGET);
-  if (f < 0.33) return { speed: 38, gap: 62 }; // 반응 2.18s
-  if (f < 0.66) return { speed: 48, gap: 55 }; // 반응 1.73s
-  return { speed: 58, gap: 50 }; //                반응 1.43s
+  if (f < 0.33) return { speed: 58, gap: 99 }; // 반응 1.64s · 간격 1.71s
+  if (f < 0.66) return { speed: 65, gap: 94 }; // 반응 1.46s · 간격 1.45s
+  return { speed: 72, gap: 92 }; //               반응 1.32s · 간격 1.28s
+}
+
+/**
+ * 통과선 `clearY`까지 올라가는 데 걸리는 시간(초). 상승 구간이라 `GRAV_UP`만 본다.
+ * `tick`과 **같은 적분**을 쓴다 — 닫힌 해로 근사하면 정점 반중력(`APEX_V`)을 빠뜨린다.
+ *
+ * 누가 쓰나: 완주 가능성 테스트의 봇과 **촬영 하네스**. 둘 다 «언제 눌러야 하는가»를
+ * 알아야 하는데, 그 답을 각자 계산하면 물리를 바꿀 때마다 조용히 어긋난다
+ * (실제로 어긋났다 — `dodgeEngine.test.ts`의 옛 «26%p 창»).
+ */
+export function timeToClearY(clearY: number): number {
+  let y = 0.02;
+  let vy = JUMP_V0;
+  let t = 0;
+  const dt = 1 / 600;
+  while (y < clearY && vy > 0 && t < 5) {
+    vy -= GRAV_UP * (Math.abs(vy) < APEX_V ? 0.5 : 1) * dt;
+    y += vy * dt;
+    t += dt;
+  }
+  return t;
+}
+
+/**
+ * **지금 점프하면 겹침이 시작될 때 통과선 위에 있게 되는** 장애물 x(화면 폭 %).
+ * 장애물이 이 x보다 가까워졌는데 아직 땅이면 «지금 눌러야 한다».
+ *
+ * 게임이 이 값을 `data-tapat`으로 내보내고 촬영 하네스가 그대로 읽는다 — sparkle이
+ * `data-alive`로 목표물 자리를 내보내는 것과 같은 계약이다. 하네스가 물리를 흉내 내지 않는다.
+ */
+export function jumpLeadX(s: DodgeState): number {
+  const clearY = s.geom?.lowClearY ?? JUMP_CLEAR_Y;
+  return HERO_X + halfSpanFor(s, "low") + timeToClearY(clearY) * difficultyAt(s.cleared).speed;
 }
 
 /** 지금 숙인 상태인가 */
@@ -297,9 +484,16 @@ export function duck(s: DodgeState): DodgeState {
   return { ...s, duckUntil: s.t + DUCK_MS };
 }
 
-/** 장애물 종류별 회피 조건이 충족됐는가 */
+/**
+ * 장애물 종류별 회피 조건이 충족됐는가.
+ *
+ * ⚠️ 낮은 장애물의 통과선은 **그린 높이 + 여유**다(`geom.lowClearY`) — 고정 `JUMP_CLEAR_Y`가
+ *    아니다. 폰에서는 폭 상한 때문에 잎더미가 화면 높이의 6%까지 줄어드는데, 그때도 16%를
+ *    요구하면 «분명히 넘었는데 안 넘은 것»이 된다. 기하가 없을 때만 옛 상수로 떨어진다.
+ */
 export function avoids(s: DodgeState, kind: ObstacleKind): boolean {
-  return kind === "low" ? s.y >= JUMP_CLEAR_Y : isDucking(s);
+  if (kind !== "low") return isDucking(s);
+  return s.y >= (s.geom?.lowClearY ?? JUMP_CLEAR_Y);
 }
 
 /**
@@ -345,48 +539,60 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
   let invulnUntil = s.invulnUntil;
   let hitStopAt = s.hitStopAt;
   const next: Obstacle[] = [];
-  const mid = { t, y, duckUntil: s.duckUntil } as DodgeState;
+  const mid: DodgeState = { ...s, t, y };
 
   for (const o of s.obstacles) {
     const x = o.x - speed * dt;
     let resolved = o.resolved;
-    // ⚠️ 관대한 판정: 장애물이 히어로에 겹쳐 있는 **전체 구간 중 아무 프레임**에서라도
-    //    회피하면 통과. 회피 못 한 채 히어로를 **완전히 지나가면** 그때 실패.
-    //    (초안은 밴드 진입 첫 프레임에만 판정해 성공 창이 1프레임뿐이었다 — "잘 뛰었는데
-    //     실패"의 원인. 2026-07-20 사용자 리포트.)
-    const inBand = Math.abs(x - HERO_X) <= HIT_HALF_W;
-    const passedHero = x < HERO_X - HIT_HALF_W;
+    let enteredAt = o.enteredAt;
+    // 겹침 반경은 **그린 폭에서 유도**된다(`dodgeGeometry.ts`) — 고정 상수가 아니다.
+    const half = halfSpanFor(s, o.kind);
+    const overlapping = Math.abs(x - HERO_X) <= half;
+    const passedHero = x < HERO_X - half;
+
     if (!resolved) {
-      if (inBand && avoids(mid, o.kind)) {
-        // 겹친 어느 순간에 회피 성공 → 통과
+      // 몸이 겹치기 시작한 프레임을 기록한다 — 유예의 기준점.
+      if (overlapping && enteredAt < 0) enteredAt = t;
+
+      if (enteredAt >= 0 && avoids(mid, o.kind)) {
+        // 겹침 시작 시점에 이미 회피 중이었거나(일찍 뛴 아이), 유예 안에 회피했다 → 통과
         resolved = true;
         cleared += 1;
         combo = Math.min(COMBO_MAX, combo + 1);
-      } else if (passedHero && t >= invulnUntil) {
-        // 회피 못 한 채 완전히 지나감 → 실패. 진행 칸 -1(바닥 0 — 스테이크, HIT_PENALTY 주석)
+      } else if (
+        enteredAt >= 0 &&
+        (t - enteredAt > LATE_JUMP_GRACE_MS || passedHero) &&
+        t >= invulnUntil
+      ) {
+        // 유예가 끝나도록 회피 못 했다 → **몸이 겹친 그 자리에서** 실패.
+        // 장애물은 아직 주인공 앞(오른쪽)에 있으므로 넉백(왼쪽)이 «맞고 뒤로»가 된다.
+        // 진행 칸 -1(바닥 0 — 스테이크, HIT_PENALTY 주석)
         resolved = true;
         hits += 1;
         cleared = Math.max(0, cleared - HIT_PENALTY);
         combo = 0; // 피격은 콤보를 끊는다
         invulnUntil = t + HIT_COOLDOWN_MS;
         hitStopAt = t; // 월드를 멈춘다
+      } else if (passedHero) {
+        // 무적 중이라 피격을 못 낸 채 지나갔다 — 판정을 닫아 다시 붙잡히지 않게 한다
+        resolved = true;
       }
     }
-    if (x > -20) next.push({ ...o, x, resolved });
+    if (x > -20) next.push({ ...o, x, resolved, enteredAt });
   }
 
   // --- 스폰 ---
   let nextSpawnX = s.nextSpawnX - speed * dt;
   let nextId = s.nextId;
-  if (nextSpawnX <= 105) {
+  if (nextSpawnX <= SPAWN_X) {
     // 종류는 id 기반 결정적 교대 — Math.random을 쓰지 않아 테스트가 가능하다.
     // 2개마다 종류를 바꿔 "같은 조작만 반복"을 피한다.
     const kind: ObstacleKind = s.jumpOnly ? "low" : Math.floor((nextId - 1) / 2) % 2 === 0 ? "low" : "high";
     const spawnId = nextId;
-    next.push({ id: spawnId, x: 105, kind, resolved: false });
+    next.push({ id: spawnId, x: SPAWN_X, kind, resolved: false, enteredAt: -1 });
     nextId += 1;
     // [ST-G G-1] 프리셋별 간격 배수(even=1). 반응창은 speed 기반이라 불변, 회복 간격만 달라진다.
-    nextSpawnX = 105 + gap * patternGapMul(s.pattern, spawnId, s.cleared);
+    nextSpawnX = SPAWN_X + gap * patternGapMul(s.pattern, spawnId, s.cleared);
   }
 
   // --- [ST-G G-2] 수집물(점프 정점 별·반딧불) — collect 프리셋만 ---
@@ -409,10 +615,10 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
       if (cx > -10) movedC.push({ ...c, x: cx, collected: got });
     }
     nextCollectX -= speed * dt;
-    if (nextCollectX <= 105) {
-      movedC.push({ id: nextCollectId, x: 105, y: COLLECT_Y, collected: false });
+    if (nextCollectX <= SPAWN_X) {
+      movedC.push({ id: nextCollectId, x: SPAWN_X, y: COLLECT_Y, collected: false });
       nextCollectId += 1;
-      nextCollectX = 105 + COLLECT_SPAWN_GAP;
+      nextCollectX = SPAWN_X + COLLECT_SPAWN_GAP;
     }
     collectibles = movedC;
   }
