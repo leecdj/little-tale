@@ -21,7 +21,9 @@
  */
 import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { PAGE_15_ROLES, PAGE_COUNT_15 } from "../supabase/functions/_shared/pageMap15.ts";
+/* 역할표도 장수에 딸린다 — 15장은 「무대 도착·놀이…」 15칸, 10장은 「무대+놀이·발견…」 10칸이다. */
+import { pageRolesFor } from "../supabase/functions/_shared/pageMap10.ts";
+import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
 import { paletteV2For, goalPairForSeed } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 import { subNameTokens } from "../supabase/functions/_shared/prompts/companionTemplates.ts";
 import { proseFileName } from "./bookProseFiles.ts";
@@ -113,8 +115,8 @@ export function bodyRows(theme: string): BodyRow[] {
   for (const b of booksOf(theme)) {
     const cand = loadCandidate(theme, b.seed, b.branch);
     if (!cand) continue;
-    if (cand.pages.length !== PAGE_COUNT_15) {
-      throw new Error(`${candPath(theme, b.seed, b.branch)}: ${cand.pages.length}쪽 (${PAGE_COUNT_15} 아님)`);
+    if (cand.pages.length !== STORYBOOK_PAGE_COUNT) {
+      throw new Error(`${candPath(theme, b.seed, b.branch)}: ${cand.pages.length}쪽 (${STORYBOOK_PAGE_COUNT} 아님)`);
     }
     cand.pages.forEach((prose, i) => {
       out.push({
@@ -122,7 +124,7 @@ export function bodyRows(theme: string): BodyRow[] {
         background: cand.background || b.background,
         rowKey: pageKey(theme, b.seed, b.branch, i + 1),
         page: i + 1,
-        role: PAGE_15_ROLES[i] ?? "",
+        role: pageRolesFor(STORYBOOK_PAGE_COUNT)[i] ?? "",
         prose,
         preview: previewOf(prose),
       });
