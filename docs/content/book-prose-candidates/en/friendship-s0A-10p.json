@@ -7,7 +7,7 @@
   "The afternoon sun sprinkled over the playground.\n{주인공} hopped into the sandbox.\n{주인공} %PLAY_ACT%.\n{주인공} climbed to the top of the slide and swooshed all the way down!\n“I’m the playground boss!”",
   "Just then, sniffle sniffle, someone was crying.\n“Huh? Who’s crying?”\n{주인공} %APPROACH_ACT%.\nThe sound came from behind the slide near the swings.\nA friend had their face buried in their knees.\n“Are you okay?”",
   "The friend whispered their secret.\n“No one wants to play with me.”\n{주인공} crouched down beside the friend.\n“Wanna play together?”\nThe friend shook their head a little.",
-  "{주인공} hugged the knees tight.\n“Let’s hold hands and play.”\nThen %HELPER% came over.\n“The jungle gym is quiet.”\n“Ask again softly.”",
+  "{주인공} hugged the knees tight.\n“Let’s hold hands and play.”\nJust then, %HELPER% came over.\n“The jungle gym is quiet.”\n“Ask again softly.”",
   "{주인공} leaned toward the friend.\n“Want to walk to the jungle gym?”\nThe friend stood up slowly.\nThe three of them walked side by side.\nBut a big seesaw blocked the way!\n{주인공} %OBSTACLE_ACT%.\nThe three of them got past the seesaw safely.",
   "The three stood side by side at the jungle gym.\nThe friend hesitated for a moment.\n“I’ll help you!”\n{주인공} %MID_ACT%.\nThe two began climbing the jungle gym one step at a time.",
   "Oops! The friend’s foot slipped on the jungle gym!\n“Ahh, I’m going to fall!”\nThe friend grabbed the bar and held on tight.\n{주인공}'s heart went thump, thump, thump.\n“Hold on just a little longer!”",

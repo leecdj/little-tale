@@ -34,16 +34,21 @@ export function findDivergences(books: Array<{ key: string; ko: string[]; en: st
       if (kl.length !== el.length) continue;          // 줄 수가 다르면 짝을 못 맞춘다(다른 게이트 몫)
       for (let i = 0; i < kl.length; i++) {
         const k = kl[i].trim(), e = el[i].trim();
-        /* 제외는 **변주 토큰뿐**이다. `%PLAY_ACT%`·`%HELPER%`는 권마다 다른 카드가 꽂혀 문맥이 갈리니
-           같은 원문이 다르게 옮겨진 것이 정당할 수 있다. 반면 `{주인공}`은 어느 권에서나 같은 이름으로
-           찍히는 **상수**다 — 이걸 같이 제외했더니 검사 가능한 2,705줄 중 911줄(34%)이 빠졌고
-           그 안에 진짜 발산이 숨어 있었다(검수 지적 2026-09-01: 「주먹을 꼭 쥐었어요」가
-           `made a fist` / `squeezed a fist tight` 두 벌). 짧은 줄(의성어)은 우연히 같아도 뜻이 다르다. */
-        const VARIABLE = /%[A-Z_0-9]+%/;
-        if (!k || !e || VARIABLE.test(k) || VARIABLE.test(e) || k.length < 8) continue;
-        if (!map.has(k)) map.set(k, new Map());
-        const m = map.get(k)!;
-        m.set(e, [...(m.get(e) ?? []), `${b.key}p${p + 1}`]);
+        /* `{주인공}`은 어느 권에서나 같은 이름으로 찍히는 **상수**다 — 처음에 이걸 변주 토큰과 같이
+           제외했더니 검사 가능한 2,705줄 중 911줄(34%)이 빠졌고 그 안에 진짜 발산이 숨어 있었다
+           (검수 지적: 「주먹을 꼭 쥐었어요」가 `made a fist` / `squeezed a fist tight` 두 벌).
+           짧은 줄(의성어)은 우연히 같아도 뜻이 다르다. */
+        if (!k || !e || k.length < 8) continue;
+        /* 🔴 변주 토큰(`%HELPER%`·`%PLAY_ACT%`)이 든 줄도 **뼈대는 재야 한다.** 카드는 권마다 달라도
+           그 둘레의 말은 같은 원문이면 같아야 한다. 처음엔 토큰 줄을 통째로 뺐는데,
+           그 안에서 「그때 %HELPER_가% 다가왔어요」가 `Just then, %HELPER% came over.`와
+           `Then %HELPER% came over.` 두 벌로 갈려 있었다(편집장 검수 2026-09-01, 약 40자리).
+           그래서 토큰을 자리표시자로 바꾼 **뼈대**로 짝을 맞춘다 — 카드 내용은 안 보고 둘레만 본다. */
+        const skel = (t: string) => t.replace(/%[A-Z_0-9]+%/g, "◇");
+        const kk = skel(k), ee = skel(e);
+        if (!map.has(kk)) map.set(kk, new Map());
+        const m = map.get(kk)!;
+        m.set(ee, [...(m.get(ee) ?? []), `${b.key}p${p + 1}`]);
       }
     }
   }

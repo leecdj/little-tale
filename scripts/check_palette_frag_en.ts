@@ -31,6 +31,10 @@ export function checkFragments(rows: Record<string, { bookFrag?: string }>): Fra
     /* 「이름 두 번」은 **모든 조각**에 적용된다 — 통짜 문단(cs*)도 아이가 읽는 문장이다.
        실측: 술어 슬롯 2건만 보고 있었는데 cs*에 4건이 더 있었다(2026-09-01). */
     if (/\{주인공\}['’]s/.test(s)) why.push("주인공 소유격");
+    /* 통짜 문단(cs*)은 그 줄이 쪽의 마지막 문장으로 그대로 인쇄된다 — **끝 부호가 없으면 화면에 없다.**
+       실측 2026-09-01(원어민 판정): 51개 조각이 마침표 없이 끝나 있었다. 술어 조각과 **정반대 계약**이다
+       (술어는 템플릿이 마침표를 붙이니 없어야 하고, 문단은 스스로 닫아야 한다). */
+    if (/\.cs\d+\.s\d+$/.test(id) && !/[.!?…”"]$/.test(s)) why.push("끝 부호 없음");
     if (!VERB_PHRASE_ID.test(id)) { if (why.length) out.push({ id, frag: s, why: why.join("·") }); continue; }
     // ② 템플릿이 마침표를 붙인다 — 조각이 문장부호로 끝나면 「!”.」·「?'.」가 된다.
     if (/[.!?…”"'’]$/.test(s)) why.push("끝 문장부호");

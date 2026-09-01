@@ -7,10 +7,10 @@
   "The morning sun came into the wizard tower.\n{주인공} pushed the round door.\n“Wow, things are floating up!”\n{주인공} %PLAY_ACT%.\n“I’m a little wizard!”",
   "Just then, a little sound came from the windowsill.\n{주인공} %APPROACH_ACT%.\nIn the wilted pot on the windowsill, the wish flower was making a soft sound.\nThe bud was closed tight, bowing its head.",
   "{주인공} cupped the bud with both hands.\n{주인공}'s fingertips felt warm.\n“Hands together, light together, bloom, wish flower!”\nBut the bud stayed closed tight.\n“What can I do to make it bloom?”",
-  "{주인공} sat by the windowsill.\n“I’m not leaving you alone.”\n“I’ll help you bloom!”\nThen %HELPER% came over.\n“This flower loves sunlight.”\n“The sunniest room is downstairs!”",
+  "{주인공} sat by the windowsill.\n“I’m not leaving you alone.”\n“I’ll help you bloom!”\nJust then, %HELPER% came over.\n“This flower loves sunlight.”\n“The sunniest room is downstairs!”",
   "The two of them went down the stairs.\nAll at once, Rumble! The stairs turned into a slide!\n“The tower is playing tricks again!”\n%HELPER% said.\n“I’ll take care of the flowerpot!”\n{주인공} %OBSTACLE_ACT%.",
-  "{주인공} and %HELPER% reached the sunny room’s window.\nThe big window showed the wide sky.\n{주인공} %MID_ACT%.\n“Hands together, light together, bloom, wish flower!”\nThe bud opened just a little bit.\nThen, Boom! The sky turned dark.",
-  "Boom! The dark clouds hid the sun.\nThe sunny room got really dark.\n“Oh no, the sunlight is gone!”\nThe bud closed up tight again.\n%HELPER% whispered,\n“Let’s find the sunlight again.”",
+  "{주인공} and %HELPER% reached the sunny room’s window.\nThe big window showed the wide sky.\n{주인공} %MID_ACT%.\n“Hands together, light together, bloom, wish flower!”\nThe bud opened just a little bit.\nJust then, Boom! The sky turned dark.",
+  "Boom! The dark clouds hid the sun.\nThe sunny room got really dark.\n“Oh no, the sunlight is gone!”\nThe bud closed up tight again.\n%HELPER% whispered.\n“Let’s find the sunlight again.”",
   "{주인공} stood by the window with %HELPER%.\n%SOL1_ACT%\nSunlight poured in through the window.\nThe bud took a gentle breath.\n“Now it’s stretching at last!”",
   "{주인공} moved the pot into the sunlight.\n“Hands together, light together, bloom, wish flower!”\nPop!\nThe sunset-colored petals opened wide.\nThe scent filled the tower.",
   "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nStar dust floated from the petals.\nThe windowsill sparkled bright.\n“Thank you, wish flower.”\n“Let’s enjoy the sunshine together tomorrow morning too!”"

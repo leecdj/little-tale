@@ -4,16 +4,16 @@
  "branch": 0,
  "label": "growth s3A",
  "pages": [
-  "A cool breeze blew at the bike hill.\n{주인공} stood at the bottom of the hill.\nThe gravel path was bumpy.\n{주인공} %PLAY_ACT% in the grass.\n“I can do anything today!”",
-  "Right then, a two-wheeled bike caught {주인공}‘s eye by the tree.\n{주인공} %APPROACH_ACT%.\n{주인공} rang the bell. Ding ding!\n“Oh? No training wheels?”\n{주인공}’s toes just touched the ground.\n“This is so exciting. Wow!”",
+  "A cool breeze blew across Bike Hill.\n{주인공} stood at the bottom of the hill.\nThe gravel path was bumpy.\nOut in the grass, {주인공} %PLAY_ACT%.\n“I can do anything today!”",
+  "Just then, {주인공} saw a two-wheeled bike beside the tree.\n{주인공} %APPROACH_ACT%.\n{주인공} rang the bell. Ding ding!\n“Oh? No training wheels?”\n{주인공}’s toes just touched the ground.\n“This is so exciting. Wow!”",
   "{주인공} took a deep breath and put a foot on the pedal.\n“Look ahead, pedal, ring-ring!”\nOops! {주인공} wobbled to one side.\n{주인공} quickly put one foot down.\n“Phew, what if I can’t ride alone?”",
-  "{주인공} stood next to the bike again.\n{주인공} squeezed both fists tight.\n“I’m going to ride this bike!”\nThen %HELPER% came over.\n“If you stop, you’ll wobble. Look ahead and go slow!”",
-  "The two of them went to the flat path, avoiding the hill.\nBut right in the middle of the path was a big patch of pebbles.\nBumpity-bump, crunch-crunch!\n“Bike, let’s take a break here.”\n{주인공} %OBSTACLE_ACT%.\n%HELPER% followed, pushing the bike.",
-  "After the bumpy gravel, the path was smooth again.\n{주인공} got on the seat and %MID_ACT%.\n%HELPER% held the seat tight from behind.\n“Look ahead, pedal, ring-ring!”\nThe wheels spun strong and fast.\n“Wow, I’m going!”\nThen all at once, the back felt empty.",
-  "The hand holding the back let go!\n{주인공} was pedaling all alone.\nThe bike wobbled and shook.\n“I can’t do it alone!”\nThe path looked so far away.\n“Should I give up?”\n%HELPER% shouted from behind.\n“Can you hear me? Just look ahead and pedal!”",
-  "{주인공} looked straight ahead with %HELPER%.\nWith %HELPER%‘s voice, {주인공} pedaled fast.\n%SOL1_ACT%\n{주인공} held the handle tight.\n“Oh? I’m riding all by myself!”\nThe wind tickled {주인공}’s cheeks.",
-  "The wheels spun round and round.\n“Look ahead, pedal, ring-ring!”\n{주인공} rode steady and looked straight ahead.\nZoom! All the way to the end without stopping!\n“I did it all by myself!”",
-  "“I did it!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} parked the bike neatly by the tree.\nThe seat glowed softly in the evening light.\n{주인공} smiled proud and tall.\n“Thank you, bike.”\n“I’ll ride with you here again tomorrow!”"
+  "{주인공} stood next to the bike again.\n{주인공} squeezed both fists tight.\n“I’m going to ride this bike!”\nJust then, %HELPER% came over.\n“If you stop, you’ll wobble. Look ahead and go slow!”",
+  "The two of them went to the flat path, avoiding the hill.\nBut right in the middle of the path was a big patch of pebbles.\nBumpity-bump, crunch-crunch!\n“Let’s take a little break here, bike.”\n{주인공} %OBSTACLE_ACT%.\n%HELPER% followed, pushing the bike.",
+  "After the bumpy gravel, the path was smooth again.\n{주인공} got on the seat and %MID_ACT%.\n%HELPER% held the seat tight from behind.\n“Look ahead, pedal, ring-ring!”\nThe wheels rolled along, fast and strong.\n“Wow, I’m going!”\nThen all at once, there was nothing behind {주인공}.",
+  "The hand holding the seat let go!\n{주인공} was pedaling all alone.\nThe bike wobbled and shook.\n“I can’t do it alone!”\nThe path looked so far away.\n“Should I give up?”\n%HELPER% shouted from behind.\n“Can you hear me? Just look ahead and pedal!”",
+  "With %HELPER% right there, {주인공} looked straight ahead.\nCheered on by %HELPER%, {주인공} pedaled hard.\n%SOL1_ACT%\n{주인공} held the handlebars tight.\n“Oh? I’m riding all by myself!”\nThe wind tickled {주인공}’s cheeks.",
+  "The wheels spun round and round.\n“Look ahead, pedal, ring-ring!”\n{주인공} rode steadily and looked straight ahead.\nZoom! All the way to the end without stopping!\n“I did it all by myself!”",
+  "“I did it!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} parked the bike neatly by the tree.\nThe seat glowed softly in the evening light.\n{주인공} smiled a big proud smile.\n“Thank you, bike.”\n“I’ll ride with you here again tomorrow!”"
  ],
  "language": "en",
  "sourceKo": [

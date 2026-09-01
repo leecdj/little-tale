@@ -7,7 +7,7 @@
   "A bright light turned on the little stage.\n{주인공} walked between the seats.\nEmpty chairs sparkled in rows.\n{주인공} %PLAY_ACT%.\n“I’m the star of the stage today!”",
   "{주인공} %APPROACH_ACT%.\nThe round light sparkled yellow on the floor.\n“How about dancing here?”\n“I’m already excited. Wow!”",
   "{주인공} took a step forward.\nHands up, feet to the side!\n“One, two, three! Toes, dance!”\nBut {주인공}'s feet got tangled.\n“What if I can’t dance?”",
-  "{주인공} sat at the edge of the stage and squeezed a fist.\n“I still want to dance for fun.”\nThen %HELPER% came over.\n“Let’s count the beat together.”\n“I’ll count with you from the side.”",
+  "{주인공} sat at the edge of the stage and squeezed a fist.\n“I still want to dance for fun.”\nJust then, %HELPER% came over.\n“Let’s count the beat together.”\n“I’ll count with you from the side.”",
   "The two of them walked to the middle of the stage.\nBut the curtain slid down softly.\nThe round light hid behind the curtain.\n“Oh no, is the curtain playing hide and seek?”\n{주인공} %OBSTACLE_ACT%.\n“There’s always a way!”",
   "Finally, {주인공} stood in the middle of the round light.\n{주인공} %MID_ACT%.\n“One, two, three! Toes, dance!”\nToes tapped right on the beat.\n“It works!”",
   "Just then, feet got all tangled up.\nThe body wobbled.\n“I feel like I’m going to fall!”\n{주인공} waved both arms in a hurry.\n%HELPER% fast stood by.\n“Slowly, just look here.”",

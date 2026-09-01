@@ -13,7 +13,7 @@
   "Whoosh!\nA strong wind came.\nThe light turned off.\n“Ah! It’s so dark!”\nNothing could be seen.\nWhoo~ Only the wind could be heard.\n{주인공} stayed close to %HELPER%.",
   "“What should we do?”\n{주인공} held still.\nDrip. Drip.\n%SOL1_ACT%\nAt last, {주인공} got to the wall where the water dripped.\nA little light sparkled on the wall.",
   "%HELPER% stopped right there.\n“Look, it’s bright!”\n{주인공} pushed the light spot.\n“Twinkle, twinkle, turn on the light!”\nFlash!\nThe crystal room was bright bright.",
-  "“We found it!”\n{주인공} %CELEBRATE_ACT%.\nThe echo raced to the end of the cave.\nThe crystals glowed and glowed.\n“Crystal room, I’ll come play again!”"
+  "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nThe echo raced to the end of the cave.\nThe crystals glowed and glowed.\n“Crystal room, I’ll come play again!”"
  ],
  "language": "en",
  "sourceKo": [
