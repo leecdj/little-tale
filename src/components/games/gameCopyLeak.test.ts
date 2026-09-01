@@ -22,8 +22,16 @@ import { gameStageCopy } from "./gameStageCopy.ts";
  * 이 게이트는 죽는다.
  */
 
-/** 편집장 결정으로 한국어를 유지하는 문구 — 버튼에 **쓰인 글자**다. */
-const KEEP_KOREAN = new Set(["숙이기", "점프", "건너뛰기"]);
+/**
+ * 한국어로 남기기로 한 문구 — **지금은 비어 있다.**
+ *
+ * 🔴 여기 있던 셋(`숙이기`·`점프`·`건너뛰기`)은 2026-09-01에 표로 옮겨졌다. 편집장이 영어 챗을
+ *    돌려 보고 「게임 안에서 한국어가 여전히 있어」라고 뒤집었기 때문이다 — 아이 화면에
+ *    **글자로 보이는 것에는 예외가 없다**로 정리됐다.
+ *
+ * ⚠️ 다시 채우려거든 그 결정을 근거로 적을 것. 통과시키려고 늘리면 이 게이트는 죽는다.
+ */
+const KEEP_KOREAN = new Set<string>([]);
 
 /** 개발자만 보는 것 — 콘솔·오류 경계. 아이 화면이 아니다. */
 const DEV_ONLY = /console\.(error|warn|log)\(\s*$/;
@@ -71,7 +79,20 @@ function stripAria(src: string): string {
 test("[게임] 컴포넌트에 굳은 한글이 없다 — 표(gameStageCopy)를 거치지 않은 글자는 영어로 못 바뀐다", () => {
   const dir = "src/components/games";
   const leaks: string[] = [];
-  for (const f of readdirSync(dir).filter((f) => f.endsWith(".tsx"))) {
+  /**
+   * 🔴 **`.tsx`만 보면 안 된다** (2026-09-01 편집장 지적 — 「게임 시연이랑 게임 안에서 한국어가
+   *    여전히 있어」). 게이트가 컴포넌트만 훑는 사이 `introDemo.ts`의 시연 문구 6줄
+   *    (「콕! 하면 쏙!」·「이제 네 차례!」)이 **통째로 검사 밖**이었다. 카피는 확장자를 안 가린다.
+   */
+  /**
+   * 🔴 표 파일 자신은 뺀다 — `gameStageCopy.ts`는 **두 언어를 담는 집**이라 한글이 있는 게 정상이다.
+   *    (그 표의 건전성은 아래 «두 언어가 같은 자리를 덮는다»가 따로 본다.)
+   *    ⚠️ 이 예외를 **늘리지 말 것.** 예외 파일이 둘이 되는 순간 «표 한 곳» 규율이 무너지고,
+   *       게이트는 「어디에 적어도 통과하는」 장치가 된다.
+   */
+  const TABLE = "gameStageCopy.ts";
+  const sources = readdirSync(dir).filter((f) => /\.tsx?$/.test(f) && !f.includes(".test.") && f !== TABLE);
+  for (const f of sources) {
     const src = stripAria(stripComments(readFileSync(`${dir}/${f}`, "utf8")));
     for (const m of src.matchAll(/"([^"\n]*[가-힣][^"\n]*)"|'([^'\n]*[가-힣][^'\n]*)'/g)) {
       const text = (m[1] ?? m[2]) as string;
@@ -97,11 +118,25 @@ test("[게임] 두 언어가 같은 자리를 덮는다 — 한쪽만 늘리면 
   const ko = gameStageCopy("ko");
   const en = gameStageCopy("en");
   assert.deepEqual(Object.keys(en).sort(), Object.keys(ko).sort());
-  for (const [k, v] of Object.entries(en)) {
+  /**
+   * 표에 **중첩**이 생겼다(`demo`는 제스처별 표) — 평탄화해서 잎만 본다.
+   * 안 하면 `Object.entries`가 객체를 문자열로 잘못 다뤄 검사가 조용히 통과한다.
+   */
+  const leaves = (o: Record<string, unknown>, prefix = ""): [string, string][] =>
+    Object.entries(o).flatMap(([k, v]) =>
+      typeof v === "string"
+        ? [[`${prefix}${k}`, v] as [string, string]]
+        : leaves(v as Record<string, unknown>, `${prefix}${k}.`),
+    );
+  const enLeaves = leaves(en as unknown as Record<string, unknown>);
+  const koLeaves = leaves(ko as unknown as Record<string, unknown>);
+  assert.deepEqual(enLeaves.map(([k]) => k).sort(), koLeaves.map(([k]) => k).sort(),
+    "두 언어의 잎이 다르다 — 한쪽에만 있는 자리는 그 언어로 안 바뀐다");
+  for (const [k, v] of enLeaves) {
     assert.ok(!/[가-힣]/.test(v), `${k}: 영어 표에 한글이 남았다 — "${v}"`);
     assert.ok(v.trim().length > 0, `${k}: 비어 있다 — 축하 자리가 빈 화면이 된다`);
   }
-  for (const [k, v] of Object.entries(ko)) {
+  for (const [k, v] of koLeaves) {
     assert.ok(/[가-힣]/.test(v), `${k}: 한국어 표가 한글이 아니다 — "${v}"`);
   }
 });

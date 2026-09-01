@@ -44,6 +44,8 @@ type LureGameProps = {
   active?: boolean;
   onClear: () => void;
   onSkip: () => void;
+  /** 화면 글자의 언어 — 셸이 서버 판정값(`chatLanguage`)을 내려 준다. 없으면 한국어. */
+  language?: string;
   characterSrc?: string;
   lureArt?: LureArt;
 };
@@ -58,7 +60,7 @@ const MOTES = Array.from({ length: 10 }, (_, i) => ({
 
 let heartSeq = 0;
 
-export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureGameProps) => {
+export const LureGame = memo(({ active = true, onClear, onSkip, lureArt, language }: LureGameProps) => {
   // 루프가 매 프레임 읽는 최신 active. **effect 의존성으로 넣지 않는다** —
   // 넣으면 포털이 걷힐 때 effect가 재생성돼 음악·rAF가 다시 시작된다.
   const activeRef = useRef(active);
@@ -421,7 +423,7 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
       )}
 
       {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
-      <SkipButton onSkip={onSkip} />
+      <SkipButton onSkip={onSkip} language={language} />
 
       {/* 온보딩 큐 — 수줍은 다람쥐 앞자리를 짚는다. 첫 친구가 생기면 사라진다(위 cueSquirrel 주석) */}
       {cueSquirrel && !reduced && (

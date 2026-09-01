@@ -33,6 +33,8 @@ type LeafGameProps = {
   active?: boolean;
   onClear: () => void;
   onSkip: () => void;
+  /** 화면 글자의 언어 — 셸이 서버 판정값(`chatLanguage`)을 내려 준다. 없으면 한국어. */
+  language?: string;
   characterSrc?: string;
   /** 슬롯 스킨(ST-E) — 배경·낙엽 스프라이트들. 없으면 단풍 언덕·오색 낙엽 */
   leafArt?: LeafArt;
@@ -43,7 +45,7 @@ type LeafGameProps = {
 /** 종류별 기본 낙엽 스프라이트 */
 const DEFAULT_LEAVES: GameSpriteKey[] = ["leafRed", "leafOrange", "leafGold"];
 
-export const LeafGame = memo(({ active = true, onClear, onSkip, leafArt }: LeafGameProps) => {
+export const LeafGame = memo(({ active = true, onClear, onSkip, leafArt, language }: LeafGameProps) => {
   // 루프가 매 프레임 읽는 최신 active. **effect 의존성으로 넣지 않는다** —
   // 넣으면 포털이 걷힐 때 effect가 재생성돼 음악·rAF가 다시 시작된다.
   const activeRef = useRef(active);
@@ -275,7 +277,7 @@ export const LeafGame = memo(({ active = true, onClear, onSkip, leafArt }: LeafG
       )}
 
       {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
-      <SkipButton onSkip={onSkip} />
+      <SkipButton onSkip={onSkip} language={language} />
 
       {/* 온보딩 손(§13.4) — 시연 구간 좌→우 스윕 아크를 따라간다(쓸기 시범, 누르지 않음) */}
       {showSweepHint && !reduced && (

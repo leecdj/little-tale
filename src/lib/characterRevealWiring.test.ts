@@ -170,6 +170,41 @@ test("[0045] 문구는 고정 한 줄 — 개인화도, 아이 이름도 없다(
   assert.equal(/\$\{/.test(copy), false, "문구에 보간이 있다 — 고정 한 줄이어야 TTS 캐시가 전역 1건이다");
 });
 
+/**
+ * 편집장 지적 2026-09-01 — 영어 챗인데 이 편지만 한국어로 떴다.
+ * 문구가 상수 하나라 언어를 탈 자리가 없었던 것이 원인이다.
+ */
+test("[0045] 편지 문구가 두 언어를 덮는다 — 영어 챗에서 여기만 한국어로 남았다", async () => {
+  const { characterRevealText, CHARACTER_REVEAL_TEXT, CHARACTER_REVEAL_TEXT_EN } =
+    await import("./characterRevealCopy.ts");
+  assert.equal(characterRevealText("en"), CHARACTER_REVEAL_TEXT_EN);
+  assert.equal(characterRevealText("ko"), CHARACTER_REVEAL_TEXT);
+  // 모르는 언어·없음은 한국어 — 빈 화면보다 낫다(게임 표와 같은 규율).
+  assert.equal(characterRevealText(undefined), CHARACTER_REVEAL_TEXT);
+  assert.equal(characterRevealText("ja"), CHARACTER_REVEAL_TEXT);
+
+  assert.ok(!/[가-힣]/.test(CHARACTER_REVEAL_TEXT_EN), "영어판에 한글이 남았다");
+  // 한국어판과 같은 규율: 물음표 금지 · 보간 금지(고정 한 줄이라야 TTS 캐시가 전역 1건이다).
+  assert.equal(CHARACTER_REVEAL_TEXT_EN.includes("?"), false, "영어판에 물음표가 있다");
+  // 「작가님」이 하던 일(=이 얼굴이 누구의 것인가)을 영어에서는 `your`가 맡는다.
+  assert.match(CHARACTER_REVEAL_TEXT_EN, /\byour\b/i, "소유를 말하는 낱말이 없다 — 호칭의 기능이 사라졌다");
+});
+
+test("[0045] 편지 문구에 **서버가 정한 언어**를 넘긴다 — 아이가 고른 값이 아니다", () => {
+  // `EN_CHAT` 플래그를 프런트가 모르므로 `storyLanguage`로 갈리면 플래그 OFF일 때
+  // 챗은 한국어인데 편지만 영어가 된다(게임 문구가 같은 함정을 이미 겪었다).
+  assert.match(
+    studio,
+    /characterRevealText\(chatLanguageRef\.current\)/,
+    "StoryStudio가 편지 문구에 서버 판정 언어를 안 넘긴다",
+  );
+  assert.equal(
+    /characterRevealText\(storyLanguage/.test(studio),
+    false,
+    "아이가 고른 언어로 갈리고 있다 — 플래그 OFF에서 편지만 영어가 된다",
+  );
+});
+
 // ── 1-E: 봉투는 말풍선이 아니다 ─────────────────────────────────────────────
 
 test("[1-E] 봉투는 아바타·이름표를 받지 않는다 — 말풍선 크롬 제거가 '다르다'의 실체", () => {

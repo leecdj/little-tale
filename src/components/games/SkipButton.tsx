@@ -26,12 +26,17 @@
  */
 import { memo } from "react";
 import { SkipForward } from "lucide-react";
+import { gameStageCopy } from "./gameStageCopy";
 
 type SkipButtonProps = {
   onSkip: () => void;
+  /** 화면 글자의 언어 — 게임이 셸에서 받은 값을 그대로 내려 준다. 없으면 한국어. */
+  language?: string;
 };
 
-export const SkipButton = memo(({ onSkip }: SkipButtonProps) => {
+export const SkipButton = memo(({ onSkip, language }: SkipButtonProps) => {
+  /** 이 배지의 유일한 글자 — 표는 `gameStageCopy.ts`. */
+  const copy = gameStageCopy(language);
   return (
     <button
       type="button"
@@ -49,7 +54,7 @@ export const SkipButton = memo(({ onSkip }: SkipButtonProps) => {
         e.stopPropagation();
         onSkip();
       }}
-      aria-label="게임 건너뛰고 이야기로 돌아가기"
+      aria-label={copy.skipAria}
       /**
        * ## 시연 구간에는 **같이 물러난다** (편집장 채택 2026-08-14 · 발견 2-3)
        *
@@ -73,7 +78,7 @@ export const SkipButton = memo(({ onSkip }: SkipButtonProps) => {
     >
       {/* DESIGN.md §9 — 시스템 컨트롤 아이콘은 lucide 단일 세트, 스트로크 1.75~2 */}
       <SkipForward size={16} strokeWidth={2.25} aria-hidden />
-      건너뛰기
+      {copy.skip}
     </button>
   );
 });

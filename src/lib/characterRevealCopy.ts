@@ -31,3 +31,28 @@
  * 시간 순서는 `revealLetterTiming.ts`가 단일 소스다.
  */
 export const CHARACTER_REVEAL_TEXT = "작가님의 동화 주인공을 만나봐!";
+
+/**
+ * 영어판 — 편집장 지적 2026-09-01(「영어 책 들어가면 "작가님의 동화주인공을 만나봐"…
+ * 영어 채팅으로 들어가면 영어로 나와야 해」).
+ *
+ * ## 「작가님」이 사라진 자리는 `your`가 맡는다
+ * 위 주석대로 이 호칭이 하는 일은 **소유를 말하는 것**이다("이 얼굴은 누구의 것인가").
+ * 영어에서 아이를 `Author!`라고 부르면 4~8세에게 안 통하고 어른 말투가 된다 —
+ * 같은 일을 `your`가 더 쉽게 한다. 호칭이 아니라 **기능**을 옮겼다.
+ *
+ * ## 문장 규율은 그대로
+ * 물음표를 쓰지 않는다(편지는 아이의 대답을 기다리지 않고 스스로 열린다) · 완결형 ·
+ * 쉬운 낱말(`hero`는 그림책 낱말) · 짧게(낭독이 카드 도착보다 길면 유령 목소리가 된다).
+ *
+ * ⚠️ 이 문장은 **낭독된다**. 영어 스크립트라 `chatTurnVoiceFor`가 영어 연기 지시로 읽는다.
+ */
+export const CHARACTER_REVEAL_TEXT_EN = "Come and meet your story hero!";
+
+/**
+ * 그 판의 편지 문구.
+ * 🔴 언어는 **서버가 정한 값**(`chatLanguage`)이다 — 아이가 고른 `storyLanguage`가 아니다.
+ *    `EN_CHAT` 플래그를 프런트가 모르기 때문(같은 함정을 게임·챗 문구에서 이미 재현했다).
+ */
+export const characterRevealText = (language?: string): string =>
+  language === "en" ? CHARACTER_REVEAL_TEXT_EN : CHARACTER_REVEAL_TEXT;

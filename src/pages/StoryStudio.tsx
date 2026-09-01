@@ -84,7 +84,7 @@ import { initialPreviewProgress, nextPreviewProgress } from "@/lib/previewProgre
 import { worldMetaFromPreset } from "@/lib/bookTypes";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
 import { prefetchPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
-import { CHARACTER_REVEAL_TEXT } from "@/lib/characterRevealCopy";
+import { characterRevealText } from "@/lib/characterRevealCopy";
 import { isSummaryUsable } from "@/lib/previewAsync";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
@@ -249,7 +249,7 @@ function devPopupRevealSeed(key: DevPopupKey | null, language?: string): Message
   if (key === "reveal-offer") {
     return [{
       id: "dev-reveal",
-      text: CHARACTER_REVEAL_TEXT,
+      text: characterRevealText(language),
       isAI: true,
       block: "character-reveal",
       revealPhase: "generating",
@@ -260,7 +260,7 @@ function devPopupRevealSeed(key: DevPopupKey | null, language?: string): Message
   if (key === "reveal-wait") {
     return [{
       id: "dev-reveal",
-      text: CHARACTER_REVEAL_TEXT,
+      text: characterRevealText(language),
       isAI: true,
       block: "character-reveal",
       revealPhase: "generating",
@@ -1870,7 +1870,7 @@ const StoryStudio = () => {
       ...prev,
       {
         id,
-        text: CHARACTER_REVEAL_TEXT,
+        text: characterRevealText(chatLanguageRef.current),
         isAI: true,
         block: "character-reveal",
         revealPhase: "generating",
@@ -2720,7 +2720,7 @@ const StoryStudio = () => {
           ...prev,
           {
             id: revealId,
-            text: CHARACTER_REVEAL_TEXT,
+            text: characterRevealText(chatLanguageRef.current),
             isAI: true,
             block: "character-reveal",
             revealPhase: "generating",
@@ -3884,7 +3884,7 @@ const StoryStudio = () => {
                           readAloud
                             ? (labels) => {
                                 void questionAudio.prefetch(
-                                  hasShownCharacterReveal ? labels : [...labels, CHARACTER_REVEAL_TEXT],
+                                  hasShownCharacterReveal ? labels : [...labels, characterRevealText(chatLanguageRef.current)],
                                 );
                               }
                             : undefined

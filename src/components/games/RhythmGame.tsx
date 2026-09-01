@@ -69,6 +69,8 @@ type RhythmGameProps = {
   active?: boolean;
   onClear: () => void;
   onSkip: () => void;
+  /** 화면 글자의 언어 — 셸이 서버 판정값(`chatLanguage`)을 내려 준다. 없으면 한국어. */
+  language?: string;
   characterSrc?: string;
   /** 슬롯별 발판·배경 스킨(A.5 축 0 — 대사 명사와 일치). 없으면 버섯·마법 숲 */
   rhythmArt?: RhythmArt;
@@ -109,7 +111,7 @@ function pathAt(fi: number): { x: number; y: number; scale: number } {
   };
 }
 
-export const RhythmGame = memo(({ active = true, onClear, onSkip, characterSrc, rhythmArt }: RhythmGameProps) => {
+export const RhythmGame = memo(({ active = true, onClear, onSkip, characterSrc, rhythmArt, language }: RhythmGameProps) => {
   // 루프가 매 프레임 읽는 최신 active. **effect 의존성으로 넣지 않는다** —
   // 넣으면 포털이 걷힐 때 effect가 재생성돼 음악·rAF가 다시 시작된다.
   const activeRef = useRef(active);
@@ -417,7 +419,7 @@ export const RhythmGame = memo(({ active = true, onClear, onSkip, characterSrc, 
       )}
 
       {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
-      <SkipButton onSkip={onSkip} />
+      <SkipButton onSkip={onSkip} language={language} />
 
       {/* 길 완성 — 징검다리 전체가 환해진다(세상 변화는 셸 clear가 이어받는다) */}
       {cleared && <div data-fx="rhythm-clear" className="pointer-events-none absolute inset-0 z-30 bg-[hsl(48_95%_80%/0.25)]" />}

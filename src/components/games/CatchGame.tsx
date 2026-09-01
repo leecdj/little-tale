@@ -34,6 +34,8 @@ type CatchGameProps = {
   active?: boolean;
   onClear: () => void;
   onSkip: () => void;
+  /** 화면 글자의 언어 — 셸이 서버 판정값(`chatLanguage`)을 내려 준다. 없으면 한국어. */
+  language?: string;
   characterSrc?: string;
   /** 슬롯 스킨(ST-D) — 배경·물건 스프라이트들. 없으면 소풍 언덕·기본 물건 */
   catchArt?: CatchArt;
@@ -68,7 +70,7 @@ function matSpot(i: number): { lx: number; by: number } {
   return { lx, by };
 }
 
-export const CatchGame = memo(({ active = true, onClear, onSkip, catchArt }: CatchGameProps) => {
+export const CatchGame = memo(({ active = true, onClear, onSkip, catchArt, language }: CatchGameProps) => {
   // 루프가 매 프레임 읽는 최신 active. **effect 의존성으로 넣지 않는다** —
   // 넣으면 포털이 걷힐 때 effect가 재생성돼 음악·rAF가 다시 시작된다.
   const activeRef = useRef(active);
@@ -286,7 +288,7 @@ export const CatchGame = memo(({ active = true, onClear, onSkip, catchArt }: Cat
       )}
 
       {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
-      <SkipButton onSkip={onSkip} />
+      <SkipButton onSkip={onSkip} language={language} />
 
       {/* 온보딩 손(§13.4) — 첫 물건 시연 동안 그 물건을 검지로 가리키다 톡(2번째부턴 X) */}
       {pulseTarget && !reduced && (

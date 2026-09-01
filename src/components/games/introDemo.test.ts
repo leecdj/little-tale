@@ -17,8 +17,6 @@ import {
   AUTHORED_SCENES,
   DEMO_ENABLED_GAMES,
   DEMO_BEAT_PADS,
-  DEMO_COPY,
-  DEMO_HANDOFF,
   DEMO_TAP_POS,
   DEMO_TAP_STEPS,
   demoTapIndex,
@@ -38,6 +36,7 @@ import {
   pulsesFor,
   shouldShowIntroDemo,
 } from "./introDemo.ts";
+import { gameStageCopy } from "./gameStageCopy.ts";
 import { GAME_OPEN_MS, DEMO_START_DELAY_MS } from "./gameStageTiming.ts";
 import type { GameId } from "../../lib/gameSlots.ts";
 
@@ -280,26 +279,54 @@ test("미는 손끝은 주인공이 움직이기 **전에** 지나간다 — 인
   }
 });
 
-test("문구는 저작된 장면마다 있고, 짧다", () => {
-  for (const g of AUTHORED_SCENES) {
-    const copy = DEMO_COPY[g];
-    assert.ok(copy && copy.length > 0, `${g}에 문구가 없다 — 편집장 "모든 시연에 문구"`);
-    assert.ok(copy.length <= 12, `${g} 문구가 ${copy.length}자 — 화면에 오래 두고 읽힐 길이가 아니다`);
+/**
+ * 상한이 언어마다 다른 이유: 12자는 **한글 기준**이다(화면에 잠깐 뜨는 한 줄).
+ * 같은 뜻을 영어로 적으면 낱말이 길어 12자에 못 담긴다 — 「Swish! And they gather!」가 23자다.
+ * 상한의 목적은 «잠깐 보고 읽힌다»이지 글자 수 자체가 아니므로, 언어별로 그 목적에 맞는 자를 쓴다.
+ */
+const MAX_LEN: Record<string, number> = { ko: 12, en: 26 };
+
+test("문구는 저작된 장면마다 있고, 짧다 — 두 언어 모두", () => {
+  for (const lang of ["ko", "en"]) {
+    const copy = gameStageCopy(lang);
+    for (const g of AUTHORED_SCENES) {
+      const line = copy.demo[g];
+      assert.ok(line && line.length > 0, `[${lang}] ${g}에 문구가 없다 — 편집장 "모든 시연에 문구"`);
+      assert.ok(
+        line.length <= MAX_LEN[lang],
+        `[${lang}] ${g} 문구가 ${line.length}자 — 화면에 오래 두고 읽힐 길이가 아니다`,
+      );
+    }
+    // 장면이 없는 제스처는 문구도 비어 있다(안 뜨는 장면에 말만 남기지 않는다)
+    assert.ok(copy.demo.push.length > 0, `[${lang}] push 장면이 복귀했으니 문구도 있어야 한다`);
+    assert.ok(
+      copy.demoHandoff.length > 0 && copy.demoHandoff.length <= MAX_LEN[lang],
+      `[${lang}] 차례 넘김도 같은 상한을 지킨다`,
+    );
   }
-  // 장면이 없는 제스처는 문구도 비어 있다(안 뜨는 장면에 말만 남기지 않는다)
-  assert.ok(DEMO_COPY.push.length > 0, "push 장면이 복귀했으니 문구도 있어야 한다");
-  assert.ok(DEMO_HANDOFF.length > 0 && DEMO_HANDOFF.length <= 12, "차례 넘김도 같은 상한을 지킨다");
 });
 
 test("연기 구간 문구에 **명령이 없다** — 통하지 않는 창에서 시키지 않는다 (발견 2-2)", () => {
   // 오버레이가 탭을 먹는 구간이라, 여기서 "~하자/~해"라고 하면 아이의 첫 인과가 결과 없이 끝난다.
   // 명령형은 `DEMO_HANDOFF` 한 곳에만 산다.
+  const ko = gameStageCopy("ko");
   for (const g of AUTHORED_SCENES) {
     assert.ok(
-      !/(보자|하자|눌러 |밀어 |쓸어 |해 봐|해봐)/.test(DEMO_COPY[g]),
-      `${g} 문구 "${DEMO_COPY[g]}"에 지시형이 남아 있다 — 연기 구간은 중계다`,
+      !/(보자|하자|눌러 |밀어 |쓸어 |해 봐|해봐)/.test(ko.demo[g]),
+      `${g} 문구 "${ko.demo[g]}"에 지시형이 남아 있다 — 연기 구간은 중계다`,
     );
   }
+  /**
+   * 영어는 기계로 «명령형»을 가르기 어렵다 — `Tap!`은 소리이자 동사다. 그래서 저작으로 푼다:
+   * 소리를 **겹쳐** 의태어로 읽히게 했다(`Tap tap!`·`Swish!`). 여기서는 그 판정이 흔들리는
+   * 신호 하나만 잡는다 — 연기 구간이 아이를 부르면(`you`/`your`) 그건 중계가 아니라 지시다.
+   * (부르는 문장은 `demoHandoff` 한 곳에만 산다 — 거기선 탭이 실제로 결과를 낳는다.)
+   */
+  const en = gameStageCopy("en");
+  for (const g of AUTHORED_SCENES) {
+    assert.ok(!/\byou(r)?\b/i.test(en.demo[g]), `en ${g} 문구 "${en.demo[g]}"가 아이를 부른다 — 연기 구간은 중계다`);
+  }
+  assert.match(en.demoHandoff, /\byour\b/i, "차례를 넘기는 말은 아이를 불러야 한다");
 });
 
 test("tap은 목표물 셋을 **차례로** 짚는다 — 되돌아가지 않는다 (발견 2-1)", () => {

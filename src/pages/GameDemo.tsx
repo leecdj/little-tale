@@ -69,6 +69,18 @@ const GameDemo = () => {
    */
   const heroSrc = characterFromSearch(`?${params}`) ?? DEMO_CHARACTER_SRC;
 
+  /**
+   * 검수 언어(`?lang=en`) — 게임 화면의 글자를 그 말로 띄운다.
+   *
+   * 왜 필요한가(2026-09-01): 영어 챗의 게임 화면은 **챗 로그인 + Q5까지 진행**을 거쳐야만
+   * 도달해서 눈으로 볼 방법이 없었다. 그 사이 시연 문구·버튼이 한국어로 남아 있었고
+   * 편집장이 실플레이에서 발견했다 — 검수 창구가 없으면 다음에도 같은 방식으로 발견된다.
+   *
+   * ⚠️ 런타임은 이 값을 쓰지 않는다. 실플레이의 언어는 **서버가 정하고**(`chatLanguage`)
+   *    `StoryStudio → GameStage`로 내려간다. 여기는 그 값을 손으로 세우는 하네스일 뿐이다.
+   */
+  const lang = params.get("lang") ?? undefined;
+
   // ── game 모드 ──
   const raw = params.get("game");
   const id: GameId = isGameId(raw) ? raw : "sparkle";
@@ -134,6 +146,7 @@ const GameDemo = () => {
         clearTone={GAME_CLEAR_TONE[game]}
         // 진입 시연 — /play 인덱스가 판정 창구다. 여기서 안 보이면 편집장이 시연을 못 본다
         introGesture={introGestureFor(game)}
+        language={lang}
         onContinue={() => setRunKey((k) => k + 1)}
       />
     </div>

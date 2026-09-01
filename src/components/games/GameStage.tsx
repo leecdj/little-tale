@@ -481,6 +481,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             gesture={introGesture}
             characterSrc={characterSrc}
             obstacleArt={obstacleArt}
+            language={language}
             /* [2026-08-28] 연기는 **아이리스가 다 열린 뒤**에 시작한다 — 450ms 열림 중에
                시연이 돌아 "들어가자마자 끝나는" 판이 있었다(편집장 관찰). reduced는 즉시. */
             startDelayMs={reduced ? 0 : DEMO_START_DELAY_MS}

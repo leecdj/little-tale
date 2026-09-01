@@ -40,6 +40,7 @@ import {
 import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./juiceMath";
 import { BurstFx, type Burst } from "./BurstFx";
 import { SkipButton } from "./SkipButton";
+import { gameStageCopy } from "./gameStageCopy";
 import { ComboBadge } from "./ComboBadge";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
@@ -135,6 +136,8 @@ type DodgeGameProps = {
   active?: boolean;
   onClear: () => void;
   onSkip: () => void;
+  /** 화면 글자의 언어 — 셸이 서버 판정값(`chatLanguage`)을 내려 준다. 없으면 한국어. */
+  language?: string;
   characterSrc?: string;
   /** 조합별 장애물 아트 오버라이드(선택). 없으면 rock(low)·gate(high) 기본 */
   obstacleArt?: ObstacleArt;
@@ -142,7 +145,9 @@ type DodgeGameProps = {
   variantParams?: GameVariantParams;
 };
 
-export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, obstacleArt, variantParams }: DodgeGameProps) => {
+export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, obstacleArt, variantParams, language }: DodgeGameProps) => {
+  /** 버튼 라벨 — 표는 `gameStageCopy.ts`. */
+  const copy = gameStageCopy(language);
   // 루프가 매 프레임 읽는 최신 active. **effect 의존성으로 넣지 않는다** —
   // 넣으면 포털이 걷힐 때 effect가 재생성돼 음악·rAF가 다시 시작된다.
   const activeRef = useRef(active);
@@ -838,7 +843,7 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
       {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트.
           ⚠️ stopPropagation은 SkipButton 안에 있다 — jumpOnly 월드가 탭-애니웨어라
              skip 탭이 점프로 새면 안 된다(옛 주석의 이유 그대로 보존). */}
-      <SkipButton onSkip={onSkip} />
+      <SkipButton onSkip={onSkip} language={language} />
 
       {/* 온보딩 손(jumpOnly) — 첫 장애물 시연 동안 "톡=폴짝"을 검지로 보여준다(2번째부턴 X) */}
       {showTapPulse && !reduced && (
@@ -882,20 +887,20 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
           <button
             type="button"
             onPointerDown={doDuck}
-            aria-label="숙이기"
+            aria-label={copy.duck}
             className="flex h-[120px] w-[120px] flex-col items-center justify-center rounded-full bg-[hsl(var(--secondary))] text-[hsl(var(--secondary-foreground))] shadow-lg ring-4 ring-[hsl(var(--secondary)/0.3)] transition-transform active:scale-90"
           >
             <ArrowBigDown size={34} strokeWidth={2} fill="currentColor" aria-hidden />
-            <span className="mt-0.5 text-sm font-extrabold">숙이기</span>
+            <span className="mt-0.5 text-sm font-extrabold">{copy.duck}</span>
           </button>
           <button
             type="button"
             onPointerDown={doJump}
-            aria-label="점프"
+            aria-label={copy.jump}
             className="flex h-[120px] w-[120px] flex-col items-center justify-center rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-lg ring-4 ring-[hsl(var(--primary)/0.3)] transition-transform active:scale-90"
           >
             <ArrowBigUp size={34} strokeWidth={2} fill="currentColor" aria-hidden />
-            <span className="mt-0.5 text-sm font-extrabold">점프</span>
+            <span className="mt-0.5 text-sm font-extrabold">{copy.jump}</span>
           </button>
         </div>
       )}
