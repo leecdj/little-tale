@@ -69,3 +69,35 @@ test("[재열람] 세션이 채운 두꺼운 값을 DB 두 조각으로 덮지 �
     "재열람 분기가 storyData를 병합이 아니라 교체로 쓴다",
   );
 });
+
+/**
+ * 🔴 [2026-09-01] **부록이 「네 책에서 나온 낱말」이라고 말하는데 절반이 그 책에 없었다.**
+ *
+ * ## 사고
+ * `stories` row에 **분기(A·B)가 없다.** 그래서 이 호출은 `branch: 0`으로 고정돼 있다.
+ * 그런데 분기 A·B는 같은 배경을 쓰면서 산문이 갈라지므로, B 책에는 A 낱말이 실린다 —
+ * 실측(2026-09-01) **B 책 24권 전부**가 어긋났고, 그 책에 없는 낱말이 다섯 중 2~3개였다.
+ *
+ * ## 처방 — 분기를 역판정하지 않고 **책을 직접 읽는다**
+ * 물어야 할 것이 「어느 분기인가」가 아니라 「이 낱말이 이 책에 있는가」이기 때문이다.
+ * 선택기에 본문을 넘기면 그 책에 실재하는 낱말만 쓴다(`selectAppendixWords`의 `prose`).
+ *
+ * ## 왜 소스 검사인가
+ * 위와 같은 사정 — `PreviewStory`는 node 유닛 그물 밖이다. 선택기 쪽 계약은
+ * `wordDictionary.test.ts`의 「분기를 몰라도 그 책 낱말이다」가 지키고, **여기서는 배선만** 잠근다.
+ * 둘 다 있어야 한다: 필터가 살아 있어도 본문을 안 넘기면 아무 일도 안 일어난다.
+ */
+const appendixWordsCall = preview.match(/selectAppendixWords\(\{[\s\S]{0,220}?\}\)/)?.[0] ?? "";
+
+test("[부록 낱말] 선택기에 그 책 본문을 넘긴다 — 분기가 없어도 «그 책 낱말»이 된다", () => {
+  assert.match(
+    appendixWordsCall,
+    /prose/,
+    "selectAppendixWords에 prose를 안 넘긴다 — branch:0 고정이라 B 책에 A 낱말이 실린다",
+  );
+  assert.match(
+    preview,
+    /storyPages\.length >= STORYBOOK_PAGE_COUNT[\s\S]{0,120}storyPages\.map\(/,
+    "본문을 «다 왔을 때만» 잇지 않는다 — 앞 2쪽만 넘기면 필터가 폴백해 분기가 다시 어긋난다",
+  );
+});

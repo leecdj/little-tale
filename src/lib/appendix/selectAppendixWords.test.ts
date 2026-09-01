@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { backgroundFromFactPack, selectAppendixWords } from "./selectAppendixWords.ts";
+import { appendixBackgroundsFor, appendixThemes } from "./wordDictionary.ts";
+import { readFileSync } from "node:fs";
 
 const NATURE = [
   { bg: "시냇가", branch: 0 }, { bg: "시냇가", branch: 1 },
@@ -9,13 +11,18 @@ const NATURE = [
   { bg: "단풍 언덕", branch: 0 }, { bg: "단풍 언덕", branch: 1 },
 ];
 
-test("nature 8경로 전수: 항상 5개 · 고유 3 + 범용 2", () => {
+/**
+ * 한국어는 **다섯 개 전부가 그 책의 낱말**이다 — 「범용」 칸은 2026-09-01에 없앴다
+ * (편집장 회신 「안 A′ 이관」). 그 칸이 살아 있던 동안 아이가 받는 5낱말 중 24%가
+ * 그 책에 없었다. 영어만 3+2를 유지한다(운 놀이가 범용 풀에 기대고 있다).
+ */
+test("nature 8경로 전수: 항상 5개 · 전부 그 책의 낱말(범용 0)", () => {
   for (const { bg, branch } of NATURE) {
     const set = selectAppendixWords({ theme: "nature", background: bg, branch });
     assert.ok(set, `${bg}/${branch} 결과 없음`);
     assert.equal(set!.all.length, 5, `${bg}/${branch} 총 개수`);
-    assert.equal(set!.distinctive.length, 3);
-    assert.equal(set!.universal.length, 2);
+    assert.equal(set!.distinctive.length, 5, `${bg}/${branch} 고유어 수`);
+    assert.equal(set!.universal.length, 0, `${bg}/${branch} 범용어는 한국어에 없다`);
   }
 });
 
@@ -33,12 +40,19 @@ test("한 세트 안에 같은 낱말이 두 번 들어가지 않는다", () => 
   }
 });
 
-test("같은 배경의 A·B는 고유어가 완전히 같지 않다 — 분기 오프셋이 실제로 작동한다", () => {
-  for (const bg of ["시냇가", "꽃밭", "큰 나무", "단풍 언덕"]) {
-    const a = selectAppendixWords({ theme: "nature", background: bg, branch: 0 })!;
-    const b = selectAppendixWords({ theme: "nature", background: bg, branch: 1 })!;
-    const same = a.distinctive.filter((w) => b.distinctive.some((x) => x.id === w.id));
-    assert.ok(same.length < 3, `${bg}: A·B 고유어가 3개 모두 같다`);
+/**
+ * 분기 A·B는 같은 배경을 공유하므로 풀이 상당 부분 겹친다. 그래도 **적어도 두 개는 달라야**
+ * 두 아이가 서로 다른 책을 받았다는 사실이 부록에도 남는다. 실측(2026-09-01) 최대 겹침은
+ * 24배경 중 3/5이고, 6배경은 하나도 안 겹친다.
+ */
+test("같은 배경의 A·B는 적어도 두 낱말이 다르다 — 분기 오프셋이 실제로 작동한다", () => {
+  for (const theme of appendixThemes()) {
+    for (const bg of appendixBackgroundsFor(theme)) {
+      const a = selectAppendixWords({ theme, background: bg, branch: 0 })!;
+      const b = selectAppendixWords({ theme, background: bg, branch: 1 })!;
+      const same = a.all.filter((w) => b.all.some((x) => x.id === w.id));
+      assert.ok(same.length <= 3, `${theme}/${bg}: A·B가 ${same.length}/5 겹친다`);
+    }
   }
 });
 
@@ -90,4 +104,23 @@ test("dev 검수 픽스처의 테마/배경이 사전에 실재한다 — 부록
     `사전에 없는 조합이다: ${DEV_PREVIEW_STORY_META.theme}/${background} — dev 검수 화면에서 부록이 사라진다`,
   );
   assert.equal(words!.all.length, 5);
+});
+
+/**
+ * 🔴 **회귀 — 영어 산문을 넣으면 무한 재귀로 죽던 입력.**
+ *
+ * `prose` 필터를 넣으면서 `universalPool`의 크기가 **내용에 따라** 줄게 됐고, 그 소집합에서
+ * 운(rime) 있는 낱말이 **딱 하나** 남는 순간 `pick(playable, 1, …)`이 길이 1짜리 풀을 받았다.
+ * `pick`의 보폭 계산이 `% (length - 1)` = `% 0` → `NaN` → `gcd`가 base case에 영영 안 닿아
+ * `RangeError: Maximum call stack size exceeded`. `PreviewStory`의 `useMemo`에서 던지므로
+ * **영어 책 렌더가 통째로 죽는다.** 검수에서 잡혔다(2026-09-01).
+ *
+ * 이 테스트는 그 정확한 입력을 붙잡아 둔다 — 실제 영어 10장 산문을 파일에서 읽는다.
+ */
+test("영어 실산문을 넣어도 죽지 않는다 — pick이 길이 1짜리 풀을 받던 자리(회귀)", () => {
+  const f = "docs/content/book-prose-candidates/en/family-s3B-10p.json";
+  const prose = (JSON.parse(readFileSync(f, "utf8")).pages as string[]).join(" ");
+  const set = selectAppendixWords({ theme: "family", background: "포근한 침대", branch: 0, language: "en", prose });
+  assert.ok(set, "세트가 없다");
+  assert.equal(set!.all.length, 5);
 });

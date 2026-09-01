@@ -400,10 +400,23 @@ if (scope === "book") {
     for (const [k, v] of Object.entries(chatShellCopy("en") as Record<string, string>)) {
       samples.push([`ui.shell.${k}`, v.replace(/\{name\}/g, " ")]);
     }
-    // 게임 화면의 글자 다섯 개
+    /* 게임 화면의 글자.
+     * 🔴 **중첩을 펼친다**(2026-09-01 복구). 한때 이 루프가 값을 전부 문자열로 가정했는데
+     *    `demo`가 객체로 늘어나면서(`{tap, tapJump, …}`) `page.replace is not a function`으로
+     *    **게이트가 통째로 죽었다** — 그리고 `npm run verify`가 여기서 멈춰 뒤따르는 게이트
+     *    7종(chat-shape·chat-cast·en-snapshot·en-frag·en-consistency·helper-collision·
+     *    theme-pipeline)이 며칠간 한 번도 안 돌았다. 카피가 자라도 게이트는 따라가야 한다. */
     const { gameStageCopy } = await import("../src/components/games/gameStageCopy.ts");
-    for (const [k, v] of Object.entries(gameStageCopy("en") as Record<string, string>)) {
-      samples.push([`ui.game.${k}`, v]);
+    const pushDeep = (prefix: string, v: unknown): void => {
+      if (typeof v === "string") { samples.push([prefix, v]); return; }
+      if (v && typeof v === "object") {
+        for (const [k2, v2] of Object.entries(v as Record<string, unknown>)) pushDeep(`${prefix}.${k2}`, v2);
+        return;
+      }
+      throw new Error(`${prefix}: 문자열도 객체도 아니다(${typeof v}) — 카피 구조가 바뀌었다`);
+    };
+    for (const [k, v] of Object.entries(gameStageCopy("en") as Record<string, unknown>)) {
+      pushDeep(`ui.game.${k}`, v);
     }
     // 조각을 모았을 때의 한 줄(다섯 서수)
     const { fragmentMessage } = await import("../src/lib/sceneProgress.ts");

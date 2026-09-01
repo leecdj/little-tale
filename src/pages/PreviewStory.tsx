@@ -1794,8 +1794,19 @@ const PreviewStory = () => {
     if (!theme || !background) return null;
     /* 책 언어를 함께 넘긴다 — 그 언어 사전이 있으면 그 언어 낱말이, 없으면 한국어가 나온다
        (본문 폴백과 같은 규칙). 어느 쪽으로 떨어졌는지는 아래 appendixLang이 말해 준다. */
-    return selectAppendixWords({ theme, background, branch: 0, language: storyData?.language });
-  }, [storyData?.theme, storyData?.factPack, storyData?.language]);
+    /* 🔴 **이 책의 본문도 함께 넘긴다**(2026-09-01). `branch: 0` 고정은 스키마에 분기가 없어서인데,
+       분기 B 책에 A 낱말이 실려 «네 책에서 나온 낱말»이 24권 전부에서 거짓이었다. 분기를 역판정하는
+       대신 선택기가 **책을 직접 읽고** 그 책에 있는 낱말만 쓴다(`selectAppendixWords`의 prose 주석).
+
+       ⚠️ **다 오기 전엔 넘기지 않는다.** 본문은 앞 2쪽이 먼저 오고 나머지가 배경으로 채워진다.
+          앞부분만 넘기면 «그 책에 있는 낱말»이 실제보다 적게 잡혀 필터가 폴백하고, 폴백은 분기를
+          안 가리므로 결국 그 책에 없는 낱말이 실린다 — 필터를 안 쓴 것보다 나을 게 없으면서
+          낱말이 로딩 도중에 한 번 바뀐다. 다 왔을 때만 쓴다(검수 지적 2026-09-01). */
+    const whole = storyPages.length >= STORYBOOK_PAGE_COUNT
+      ? storyPages.map((pg) => pg.content ?? "").join(" ")
+      : undefined;
+    return selectAppendixWords({ theme, background, branch: 0, language: storyData?.language, prose: whole });
+  }, [storyData?.theme, storyData?.factPack, storyData?.language, storyPages]);
 
   /**
    * 부록이 **실제로** 어느 언어로 나가는가. 3장 놀이가 이 값으로 갈린다

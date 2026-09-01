@@ -57,8 +57,10 @@ test("🔴 갈래가 어긋난 낱말은 사전이 직접 말한다 — 품사�
      갈래를 억지로 돌리기 전에 **낱말이 틀린 것은 아닌지** 먼저 보는 것이 이 사전의 순서다. */
   // [2026-08-28 가족 재정렬] duribeon·kkomjjak·yunanhi는 산문에서 죽어 사전에서 빠졌다 —
   // 같은 사정(품사 기본값이 비문이 되는 자리)의 새 표제어로 바꿔 계약을 잇는다.
+  // [2026-09-01 부록 A′ 이관] `f-bed-jikimi`(guard)도 같은 이유로 빠졌다(한국어 산문에서 소실).
+  // 같은 자리(명사인데 몸으로도 못 하고 찾아올 수도 없는 것)의 `f-bed-sowon`(wish)으로 잇는다.
   for (const id of ["u-ssikssik", "u-ppudeus", "u-dugeun", "u-bulkkeun", "u-jumeok",
-                    "f-kitchen-kongdak", "f-bed-byeolbit", "f-bed-jikimi"]) {
+                    "f-kitchen-kongdak", "f-bed-byeolbit", "f-bed-sowon"]) {
     const w = byId.get(id);
     assert.ok(w, `${id}가 사전에 없다`);
     assert.equal(promptForWordEn(w).kind, "share", `${id}(${w.word}): 갈래가 어긋났다`);
@@ -87,9 +89,11 @@ test("문장 표본 — 사람이 한 번 읽고 승인한 형태(바뀌면 다�
   const sample = (id: string) => ask(byId.get(id)!);
   // [2026-08-28 가족 재정렬] pposong·poljjak·jeobeok가 사전에서 빠져 같은 틀(형용사 fetch·동사 act·
   // 소리말 share)의 새 표제어로 표본을 잇는다 — 세 문장 다시 읽고 승인.
-  assert.equal(sample("f-kitchen-apchima"), "Can you find something that makes you think of an apron, Byeoli?");
+  // [2026-09-01 부록 A′ 이관] apron·slip이 한국어 산문에서 소실돼 빠졌다. 같은 틀(명사 fetch·
+  // 동사 act)의 table·listen으로 잇는다 — 두 문장 다시 읽고 승인.
+  assert.equal(sample("f-kitchen-siktak"), "Can you find something that makes you think of a table, Byeoli?");
   assert.equal(sample("f-kitchen-heumul"), "Can you find one floppy thing in our house, Byeoli?");
-  assert.equal(sample("f-sofa-mikkeureom"), "Can you show me how you slip, Byeoli?");
+  assert.equal(sample("f-sofa-jjonggeut"), "Can you show me how you listen, Byeoli?");
   assert.equal(sample("u-ssikssik"), "When do you feel brave, Byeoli?");
   assert.equal(sample("u-jumeok"), 'When would you say "thank you", Byeoli?');
   assert.equal(sample("f-sofa-tadak"), "When do you hear a patter sound, Byeoli?");

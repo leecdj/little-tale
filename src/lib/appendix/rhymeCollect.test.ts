@@ -86,8 +86,24 @@ test("🔴 한 배경 안에서 영어 낱말이 겹치지 않는다 — 한 책
   }
 });
 
+/**
+ * 🔴 **영어 사전에도 무결성 검사가 있어야 한다** (2026-09-01 검수 지적).
+ * 한국어에는 「partnerIds는 실재하는 id만 가리킨다」가 있었지만 영어엔 없었다. 그래서 이번에
+ * 한국어와 정합을 맞추며 영어 표제어 25개를 뺐을 때, 그것을 가리키던 짝꿍 7건이 **댕글링으로
+ * 남았는데 아무 게이트도 안 붉어졌다.** 지금은 소비부가 없어(활동 ④는 폐기) 화면이 안 깨지지만,
+ * 되살릴 때 다시 저작해야 하는 저작 데이터라 무결성은 지킨다 — 한국어와 같은 규율이다.
+ */
+test("영어 partnerIds는 실재하는 id만 가리킨다", () => {
+  const ids = new Set([...Object.values(EN_DISTINCTIVE).flat(), ...EN_UNIVERSAL].map((w) => w.id));
+  const dangling: string[] = [];
+  for (const w of [...Object.values(EN_DISTINCTIVE).flat(), ...EN_UNIVERSAL]) {
+    for (const p of w.partnerIds) if (!ids.has(p)) dangling.push(`${w.id} → ${p}`);
+  }
+  assert.deepEqual(dangling, [], "없는 짝꿍을 가리키는 영어 표제어");
+});
+
 test("🔴 영어 사전의 id는 한국어판과 같아야 한다 — 그림 168장이 id로 매여 있다", async () => {
-  const { distinctiveWordsFor, universalWords } = await import("./wordDictionary.ts");
+  const { distinctiveWordsFor, sharedWordEntries } = await import("./wordDictionary.ts");
   for (const [key, ws] of Object.entries(EN_DISTINCTIVE)) {
     const [theme, background] = key.split("/");
     const ko = [...distinctiveWordsFor(theme, background, 0), ...distinctiveWordsFor(theme, background, 1)];
@@ -102,9 +118,9 @@ test("🔴 영어 사전의 id는 한국어판과 같아야 한다 — 그림 16
   }
   /* 🔴 **범용도 본다** — 처음엔 이 루프가 고유어만 돌아서, 새 id를 지어 붙인 범용 여섯이
      그림 없이 나가는 것을 놓쳤다(매 책 다섯 중 둘). 테스트가 안 보는 곳이 터진다. */
-  const koU = new Set(universalWords().map((w) => w.id));
+  const koU = new Set(sharedWordEntries().map((w) => w.id));
   for (const w of EN_UNIVERSAL) {
-    assert.ok(koU.has(w.id), `${w.id}가 한국어 범용에 없다 — 그림이 없다`);
+    assert.ok(koU.has(w.id), `${w.id}가 한국어 공유 낱말에 없다 — 그림이 없다`);
   }
 });
 

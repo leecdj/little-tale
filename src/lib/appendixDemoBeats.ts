@@ -56,7 +56,7 @@ export const DEMO_WORD = {
 export const DEMO_CHOICES: readonly DemoWord[] = [
   { id: 'a-forest-keodaran', word: '커다란' },
   { id: 'a-forest-poksin', word: '폭신한' },
-  { id: 'a-forest-balgeoreum', word: '발걸음' },
+  { id: 'a-forest-joyakdol', word: '조약돌' },
 ];
 
 /**
@@ -64,10 +64,14 @@ export const DEMO_CHOICES: readonly DemoWord[] = [
  * (`selectAppendixWords`), 셋만 세우면 시연이 제품보다 작게 말하는 셈이다
  * (편집장 지시 2026-08-06 "낱말 5개 있는 거 보여주고").
  *
- * 🔴 **구성이 고유 3 + 범용 2다**(2026-08-06). 실제 세트가 그렇게 만들어진다
- *    (`selectAppendixWords`: `DISTINCTIVE_COUNT = 3`, `UNIVERSAL_COUNT = 2`).
- *    종전엔 다섯 다 `a-forest-*` 고유어여서 **어떤 책도 만들지 않는 세트**였다 — 실제 선택기를
- *    돌려 보고 알았다. 시연이 제품 구조와 다른 물건을 보여주고 있었던 셈이다.
+ * 🔴 **실제 선택기가 만들 수 있는 세트여야 한다**(2026-08-06). 종전엔 다섯 다 `a-forest-*`
+ *    고유어여서 **어떤 책도 만들지 않는 세트**였다 — 실제 선택기를 돌려 보고 알았다.
+ *    시연이 제품 구조와 다른 물건을 보여주고 있었던 셈이다.
+ *
+ *    [2026-09-01] 한국어는 「범용」 칸을 없앴다(A′ 이관 — `selectAppendixWords`의 `WORD_COUNT`).
+ *    다섯 개 **전부가 그 책의 낱말**이다. 아래 `u-*` 둘은 이제 «범용»이 아니라 이 배경 풀에
+ *    실제로 꽂혀 있는 정서·태도 낱말이라, 여전히 실제로 나올 수 있는 다섯이다.
+ *    품사가 갈리는 다섯을 고르는 이유는 그대로다(아래).
  *
  * ⚠️ 선택기 출력을 그대로 붙일 수는 없다 — 주인공 낱말은 책 문장(`DEMO_QUOTE`)에 묶여 있어
  *    고정이기 때문이다. 그래서 **규칙만 따르고 나머지 넷을 고른다**: 고유어는 주인공과 같은
@@ -81,7 +85,7 @@ export const DEMO_STAGE_WORDS: readonly DemoWord[] = [
   { id: 'a-forest-poksin', word: '폭신한' },
   { id: 'a-forest-keodaran', word: '커다란' },
   { id: 'a-forest-joyakdol', word: '조약돌' },
-  /* ── 범용어 2 — 어느 책에나 들어가는 낱말 ──
+  /* ── 정서·태도 낱말 2 — 여러 책에 걸쳐 나오는 낱말 ──
      품사가 다른 둘을 고른다. 의태어 → 해 보기, 감탄사 → 이야기하기이고, 주인공(형용사) →
      찾아오기까지 합쳐 **세 갈래가 한 화면에 다 선다**(`TALK_PROMPTS`가 가진 전부). */
   { id: 'u-dugeun', word: '두근두근' },

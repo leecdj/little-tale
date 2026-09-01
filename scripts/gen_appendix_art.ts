@@ -553,6 +553,404 @@ const RECIPES: Record<string, Recipe> = {
   "f-bed-changteul": { kind: "object", subject: `a square wooden window frame with four small panes of pale-blue glass and a narrow sill at the bottom, drawn as one flat piece; drawn LARGE and centered; NO child, NO curtain, NO scenery outside` },
   "f-bed-dongsie": { kind: "actor", subject: `the child and a small round teddy bear both looking up at the same moment, heads turned the same way together, surprised happy faces; upper body only, drawn LARGE; NO scenery` },
   "f-bed-ppajimeopsi": { kind: "actor", subject: `the child running one finger carefully along every line of a small paper, reading all of it without skipping, eyes wide and focused, the paper showing only wavy scribble strokes (no real letters); upper body only, drawn LARGE; NO other characters, NO scenery` },
+
+  /* ══ 부록 A′ 이관으로 새로 도달한 낱말 67개 (2026-09-01) ══════════════════
+   * 「범용어」 칸을 없애고 다섯 개 전부를 그 책의 낱말로 바꾸자 도달 집합이 114 → 181로 늘었다.
+   * 규칙은 위와 같다 — 명사는 사물 단독(object), 의태어·부사·동사는 아이가 연기(actor),
+   * 하늘·땅처럼 **화면을 채우는 것**은 스티커 테두리를 두르지 않는다(fill).
+   */
+
+  // ── nature ──────────────────────────────────────────────────────────────
+  /* ⚠️ 1롤에서 화면의 5분의 1로 작게 나왔다 — "narrow"·"thin"이 **화면 크기**로 읽혔다.
+     가늘다는 건 물줄기의 성질이지 그림의 크기가 아니다. 채울 넓이를 따로 말한다(편집장 반려). */
+  "n-stream-joljol": { kind: "object", subject:
+    `a stream of clear water running down over three smooth pebbles, drawn VERY LARGE so the water ` +
+    `FILLS most of the square from top edge to bottom edge; the water a soft winding band of pale blue ` +
+    `with white curl lines along it and four round droplets bouncing off the stones; ` +
+    `NO child, NO riverbank, NO fish, NO empty margins` },
+  "n-flower-kkotip": { kind: "object", subject:
+    `three separate loose flower petals, rounded and slightly curled at the tip, soft pink and cream, ` +
+    `lying flat and overlapping a little, drawn large and centered; NO stem, NO whole flower, NO child` },
+  "n-flower-sallang": { kind: "actor", subject:
+    `the child standing with eyes gently closed and a soft smile, hair and shirt hem drifting sideways in a light breeze, ` +
+    `two thin curved wind lines beside the shoulder showing the gentle sway; upper body only, centered; ` +
+    `NO strong wind, NO objects in the hands` },
+  "n-flower-banditbul": { kind: "object", subject:
+    `one small round firefly beetle seen from the side, dark rounded body with soft folded wings, ` +
+    `its tail end glowing a warm soft yellow-green with a small round halo around it; ` +
+    `drawn large and centered; NO rays, NO child, NO night sky` },
+  "n-tree-poksin": { kind: "actor", subject:
+    `the child pressing both open palms down into a thick soft cushion of moss, the surface dipping under the hands, ` +
+    `a delighted surprised smile; upper body and hands only, centered; NO tree, NO ground line` },
+  "n-tree-namuppuri": { kind: "object", subject:
+    `thick tree roots, three or four rounded brown roots spreading and curving outward from one point, ` +
+    `their surface bumpy and bark-textured, a few thin rootlets at the ends; drawn large and centered; ` +
+    `NO trunk above, NO soil, NO child` },
+  /* ⚠️ 1롤은 «도토리»가 됐다 — 사물을 먼저 정하고 반짝임을 장식으로 붙이면 아이는 사물 이름으로
+     읽는다. 형용사 카드는 **그 성질이 주인공**이어야 한다. 그래서 사물을 작고 단순하게 두고
+     반짝임을 크고 뚜렷하게 세운다(편집장 반려: "진짜 반짝거리는 것처럼 보여야"). */
+  "n-hill-banjjagineun": { kind: "object", subject:
+    `a small dewdrop-covered autumn leaf that is unmistakably GLITTERING: six large bold four-point ` +
+    `sparkle stars of different sizes sitting on and around it, plus three bright white glossy highlights ` +
+    `on the wet surface; the sparkles drawn big and crisp so the shining is the main subject and the leaf ` +
+    `is only what shines; warm amber leaf, white and pale gold sparkles; drawn large and centered; ` +
+    `NO rays, NO beams spreading from a center, NO child` },
+  "n-hill-kkokdaegi": { kind: "object", subject:
+    `the pointed top of one small rounded hill, drawn as a single gentle mound with a tiny tree at its very peak, ` +
+    `soft autumn colors, the whole shape compact and centered; NO landscape, NO other hills, NO child` },
+  "n-hill-hwanggeumbit": { kind: "fill", subject:
+    `a full square of warm golden yellow autumn leaves layered edge to edge, each leaf a soft rounded shape ` +
+    `in gold, amber and honey tones, with gentle soft highlights on a few leaves; ` +
+    `NO rays, NO beams, NO sun, NO child, NO sky` },
+
+  // ── adventure ───────────────────────────────────────────────────────────
+  "a-forest-baseurak": { kind: "actor", subject:
+    `the child stepping down onto a small pile of dry brown leaves, one foot pressing in, leaves lifting and tipping ` +
+    `around the shoe, a listening delighted expression looking down; full body, centered; NO forest, NO ground line` },
+  "a-forest-deureureong": { kind: "actor", subject:
+    `the child fast asleep lying on their side with cheek on both folded hands, mouth slightly open, ` +
+    `eyes closed in two happy curved lines, three small round sleep bubbles rising beside the head; ` +
+    `upper body only, centered; NO bed, NO blanket, NO letters` },
+  "a-forest-kkotbanji": { kind: "object", subject:
+    `a small ring braided from a green stem with one round pink flower sitting on top like a gem, ` +
+    `the circle clearly closed and finger-sized, drawn large and centered; NO hand, NO child, NO bouquet` },
+  "a-forest-mulungdeongi": { kind: "object", subject:
+    `a small shallow puddle seen from slightly above, an irregular rounded pool of pale blue water ` +
+    `with a soft pale reflection across it and a thin muddy rim, drawn large and centered; ` +
+    `NO child, NO rain, NO scenery` },
+  "a-hill-hwiiing": { kind: "actor", subject:
+    `the child leaning into a strong wind with one hand holding their hair back, clothes and hair streaming ` +
+    `to one side, eyes squinting, three long curved wind lines sweeping past behind; ` +
+    `upper body, centered; NO hill, NO trees` },
+  "a-hill-gasinamu": { kind: "object", subject:
+    `one bare woody branch with several sharp thorns pointing outward along its length, ` +
+    `dark brown bark and a few small green leaves near the base, drawn large and centered; ` +
+    `NO whole tree, NO child, NO blood, NO scary mood` },
+  "a-hill-jangaji": { kind: "object", subject:
+    `three thin bare twigs of different lengths lying loosely crossed over each other, ` +
+    `light brown with small side shoots, drawn large and centered; NO tree, NO leaves, NO child` },
+  "a-cave-sechage": { kind: "actor", subject:
+    `the child pushing forward hard with both arms braced in front and one leg planted back, ` +
+    `body tilted into the effort, cheeks puffed, three short strong motion lines behind the shoulders; ` +
+    `full body, centered; NO wall, NO object being pushed` },
+  "a-cave-mulbangul": { kind: "object", subject:
+    `three round water droplets of different sizes, clear pale blue with one small white highlight on each, ` +
+    `arranged in a loose triangle, drawn large and centered; NO surface, NO splash, NO child` },
+  "a-cave-ureumsori": { kind: "actor", subject:
+    `the child crying gently, mouth open in a soft wail, eyes closed with one round tear on each cheek, ` +
+    `both fists near the chin, three small curved sound arcs beside the mouth; ` +
+    `upper body only, centered; gentle and tender, not frightening; NO letters` },
+  "a-cave-nunbusige": { kind: "actor", subject:
+    `the child squinting with eyes almost shut and one flat hand held above the eyebrows as a visor, ` +
+    `face tilted slightly up toward bright light, a small pleased smile; upper body, centered; ` +
+    `NO rays, NO beams, NO sun drawn` },
+
+  // ── magic ───────────────────────────────────────────────────────────────
+  "m-forest-jejari": { kind: "actor", subject:
+    `the child standing with both feet together exactly inside a small round marked circle on the ground, ` +
+    `arms straight down, a proud satisfied look, the circle drawn as one simple pale ring around the shoes; ` +
+    `full body, centered; NO scenery` },
+  "m-forest-gwitsongmal": { kind: "actor", subject:
+    `the child leaning sideways and cupping one curved hand beside their mouth to whisper, ` +
+    `shoulders raised, eyes glancing to the side with a playful secret smile; ` +
+    `upper body only, centered; NO second person, NO letters` },
+  "m-forest-useumkkot": { kind: "actor", subject:
+    `the child laughing with head tipped back, eyes in two happy curves and mouth wide open in a laugh, ` +
+    `five small round pastel blossoms floating in an arc around the head; upper body, centered; ` +
+    `NO garden, NO other people` },
+  "m-tower-ureureung": { kind: "actor", subject:
+    `the child hunching their shoulders and covering both ears with their hands, eyes squeezed shut, ` +
+    `a startled open-mouthed expression, three thick short zigzag rumble lines on each side of the head; ` +
+    `upper body only, centered; NO clouds, NO lightning bolt striking anything` },
+  "m-pond-kkiik": { kind: "object", subject:
+    `one heavy wooden door standing slightly ajar, opened just a hand's width, with a dark gap along the opening edge ` +
+    `and two round iron hinges, three small curved creak arcs beside the top hinge; ` +
+    `drawn large and centered; NO room behind, NO child, NO letters` },
+  "m-pond-jamulsoe": { kind: "object", subject:
+    `a chunky rounded padlock with a thick closed shackle on top and a small keyhole on its face, ` +
+    `warm brass gold with a soft highlight, drawn large and centered; NO key, NO chain, NO child` },
+  "m-castle-kkoreureuk": { kind: "actor", subject:
+    `the child holding both hands flat over their stomach and looking down at it with raised eyebrows ` +
+    `and a small embarrassed smile, three small curved sound arcs beside the tummy; ` +
+    `upper body only, centered; NO food, NO letters` },
+  "m-castle-munggae": { kind: "object", subject:
+    `one billowing cloud built from four or five rounded puffy lobes stacked upward, growing wider at the top, ` +
+    `soft white with pale lavender shading underneath; drawn large and centered; NO sky, NO child, NO rays` },
+
+  // ── family ──────────────────────────────────────────────────────────────
+  "f-sofa-kusyeon": { kind: "object", subject:
+    `one square sofa cushion with softly rounded corners and a small tassel at each corner, ` +
+    `a gentle dent pressed into its middle, warm cream fabric with a simple stripe; ` +
+    `drawn large and centered; NO sofa, NO child` },
+  /* ⚠️ 1롤은 «손끝으로 책상 두드리기»였는데 **책에서는 발소리다** — 「그때 타닥타닥, 발소리가
+     났어요」(family-s0A). 낱말 카드의 그림은 그 책의 장면을 가리켜야 한다. 다만 이미 있는
+     `f-sofa-balsori`(멈춰 선 장화 + 소리)와 갈라야 하므로, 이쪽은 **달려오는 움직임**으로 잡는다. */
+  "f-sofa-tadak": { kind: "actor", subject:
+    `the child hurrying forward with quick light steps, both knees bent mid-run and arms swinging, ` +
+    `leaning slightly forward with a happy expectant face, and five small curved sound marks scattered ` +
+    `around the feet showing the pattering footsteps; full body, centered; NO floor, NO room, NO letters` },
+  "f-sofa-balsori": { kind: "object", subject:
+    `a pair of small children's shoes seen from the side mid-step, one shoe flat and one tipped up on its toe, ` +
+    `with three small curved sound arcs rising behind the heel; drawn large and centered; ` +
+    `NO legs, NO person, NO floor, NO letters` },
+  "f-sofa-gominhyeong": { kind: "object", subject:
+    `one soft teddy bear sitting upright facing forward, round ears, short arms out to the sides, ` +
+    `a small stitched smile and a ribbon at the neck, warm honey brown plush; ` +
+    `drawn large and centered; NO child, NO bed` },
+  "f-kitchen-gosohan": { kind: "object", subject:
+    `one round loaf of freshly baked bread with a golden crust and a soft crosscut on top, ` +
+    `two thin curved steam wisps rising from it; drawn large and centered; NO oven, NO child, NO rays` },
+  "f-kitchen-uija": { kind: "object", subject:
+    `one small wooden chair seen from a three-quarter angle, four straight legs and a rounded backrest with two slats, ` +
+    `warm honey wood; drawn large and centered; NO table, NO child, NO room` },
+  "f-kitchen-naengjanggo": { kind: "object", subject:
+    `one tall two-door refrigerator standing closed and facing forward, a long vertical handle on each door ` +
+    `and a small round magnet on the upper door, soft mint white; drawn large and centered; ` +
+    `NO kitchen, NO child, NO food` },
+  "f-yard-kkumteul": { kind: "actor", subject:
+    `the child lying on their front and wriggling forward, torso twisted to one side, elbows tucked, ` +
+    `a playful concentrating face, two wavy motion lines along the back; full body, centered; NO ground, NO grass` },
+  "f-yard-heukbadak": { kind: "fill", subject:
+    `a full square of bare packed earth seen from directly above, soft warm brown with fine crumbly texture, ` +
+    `a few tiny pebbles and two shallow dents; NO grass, NO child, NO footprints, NO tools` },
+  "f-yard-deopgae": { kind: "object", subject:
+    `one round pot lid seen from a three-quarter angle, a domed cover with a single round knob on top, ` +
+    `pale mint enamel with a soft highlight; drawn large and centered; NO pot, NO steam, NO child` },
+  "f-yard-jeopsi": { kind: "object", subject:
+    `one round shallow plate seen from slightly above, a wide flat rim with a thin blue line around it, ` +
+    `plain cream ceramic; drawn large and centered; NO food, NO table, NO child` },
+  "f-bed-donggeurake": { kind: "actor", subject:
+    `the child holding both arms out in front and joining the fingertips to make one big clear round circle, ` +
+    `looking through it with a delighted smile; upper body, centered; NO objects, NO scenery` },
+  "f-bed-dukkeoun": { kind: "object", subject:
+    `one thick folded quilt seen from the side so its depth is obvious, several soft padded layers stacked, ` +
+    `quilted stitch lines and a rolled top edge, warm cream and pale blue; drawn large and centered; ` +
+    `NO bed, NO child` },
+  "f-bed-sowon": { kind: "actor", subject:
+    `the child pressing both palms together in front of the chest with eyes gently closed and a hopeful smile, ` +
+    `chin slightly lifted; upper body only, centered; NO stars, NO scenery, NO rays` },
+  "f-bed-gitteol": { kind: "object", subject:
+    `one soft feather lying at a slight angle, a slim central shaft with fine barbs fanning out on both sides, ` +
+    `the tip curling gently, pale cream with a hint of blue; drawn large and centered; NO bird, NO child` },
+  "f-bed-byeolnara": { kind: "fill", subject:
+    `a full square of deep indigo night filled edge to edge with many small round stars of different sizes, ` +
+    `a few soft pale clusters between them; NO rays, NO beams, NO child, NO moon face, NO ground` },
+  "f-bed-changga": { kind: "object", subject:
+    `one small square window with a wooden frame and a cross bar, its lower sill wide enough to sit on, ` +
+    `a simple pale curtain gathered at one side; drawn large and centered; NO room, NO child, NO view` },
+  "f-bed-bamhaneul": { kind: "fill", subject:
+    `a full square of calm night sky, deep blue graduating softly to violet, with a slim crescent moon ` +
+    `set off to one side and a scatter of small round stars; NO rays, NO beams, NO ground, NO child` },
+
+  // ── friendship ──────────────────────────────────────────────────────────
+  "d-play-siso": { kind: "object", subject:
+    `one seesaw seen from the side, a long straight plank balanced on a small triangular support, ` +
+    `one end tipped down and one end up, a small round handle at each end, red and cream; ` +
+    `drawn large and centered; NO children, NO playground` },
+  "d-play-mikkeureomteul": { kind: "object", subject:
+    `one small playground slide seen from the side, a short ladder on one side and a smooth curved sliding ramp ` +
+    `on the other, sky blue with cream rails; drawn large and centered; NO children, NO playground` },
+  "d-hide-badatga": { kind: "fill", subject:
+    `a full square of shoreline seen from above, the lower half soft cream sand and the upper half pale blue-green ` +
+    `water, with two gentle white foam lines where they meet; NO child, NO boat, NO horizon line, NO sky` },
+  "d-hide-mulgeopum": { kind: "object", subject:
+    `a cluster of small round white foam bubbles of different sizes packed together, each with a thin outline ` +
+    `and one tiny highlight, pale white with a hint of blue; drawn large and centered; NO water surface, NO child` },
+  "d-hide-daramjwi": { kind: "object", subject:
+    `one small squirrel sitting upright facing forward, round full cheeks, tiny front paws held together at the chest, ` +
+    `a big bushy tail curving up behind it, warm reddish brown; drawn large and centered; NO tree, NO child` },
+  /* ⚠️ 1롤에서 발자국 셋이 **화면의 3분의 1**로 작게 나왔다 — "walking line going away"가 원근으로
+     읽혀 모델이 멀리 그렸다. 「크게」만으로는 안 되고 **화면을 얼마나 채울지**를 말해야 먹는다. */
+  "d-hide-baljaguk": { kind: "object", subject:
+    `two large bare footprints side by side pressed into soft ground, each showing a rounded heel and ` +
+    `five clear toe marks, both the same size and drawn very large so that together they FILL most of the square ` +
+    `from edge to edge; NO perspective, NO trail going away, NO feet, NO child, NO shoes` },
+  "d-hide-useumsori": { kind: "actor", subject:
+    `the child laughing out loud with the head tipped back, mouth wide open and eyes in two happy curves, ` +
+    `both hands on the belly, four small curved sound arcs spreading from the mouth; ` +
+    `upper body only, centered; NO letters, NO other people` },
+  /* ⚠️ 1롤은 그냥 웃는 얼굴이 됐다 — 움직임이 너무 작아 그림에서 사라졌다. **책의 장면은
+     「친구는 대답 없이 입술만 달싹달싹했어요」**(friendship-s2A)다. 즉 즐거운 표정이 아니라
+     «말하고 싶은데 말이 안 나오는» 순간이고, 그렇게 잡아야 미세한 입술 움직임에 이유가 생긴다.
+     얼굴을 크게 잡아 입이 그림의 주인공이 되게 한다(편집장 반려). */
+  "d-field-dalssak": { kind: "actor", subject:
+    `a close-up of the child's face filling most of the square, wanting to speak but no words coming out: ` +
+    `the lips parted just a little in a small oval, eyebrows tilted up in the middle with a hesitant unsure look, ` +
+    `eyes glancing downward to one side, and four small curved motion arcs on both sides of the mouth ` +
+    `showing the lips moving up and down; head only, very large and centered; NO speech bubble, NO letters, NO smile` },
+  "d-field-ungseong": { kind: "actor", subject:
+    `the child cupping one hand behind their ear and leaning forward to listen to a low murmur, ` +
+    `eyes glancing sideways with a curious look, four small curved sound arcs coming toward the ear; ` +
+    `upper body only, centered; NO crowd, NO other people, NO letters` },
+  "d-picnic-ujikkeun": { kind: "object", subject:
+    `one thick wooden branch snapped cleanly in two, the broken ends splintered and jagged where they separated, ` +
+    `the two pieces still angled toward each other, three short sharp crack marks at the break; ` +
+    `drawn large and centered; NO tree, NO child, NO letters` },
+  "d-picnic-pungseon": { kind: "object", subject:
+    `one round inflated balloon with a small knotted neck and a curling string hanging below, ` +
+    `warm coral red with one soft oval highlight; drawn large and centered; NO child, NO party, NO sky` },
+  "d-picnic-nalgae": { kind: "object", subject:
+    `a pair of open bird wings spread wide and symmetrical, layered rows of rounded feathers getting longer ` +
+    `toward the tips, soft cream and pale grey; drawn large and centered; NO bird body, NO child, NO sky` },
+
+  // ── growth ──────────────────────────────────────────────────────────────
+  "g-lib-ppaekppaek": { kind: "object", subject:
+    `many books standing upright pressed tightly side by side in one straight row with no gaps between them, ` +
+    `their spines all facing forward in mixed warm colors and different heights; ` +
+    `drawn large and centered, filling the width; NO shelf frame, NO child, NO titles, NO letters` },
+  "g-lib-chaekkkoji": { kind: "object", subject:
+    `one small wooden bookshelf unit with two shelves, a few books standing on the upper shelf and ` +
+    `two books lying flat on the lower one, warm honey wood; drawn large and centered; ` +
+    `NO room, NO child, NO letters on the books` },
+  "g-lib-chaeksure": { kind: "object", subject:
+    `one small library book cart with two shelves and four little wheels underneath, a push handle at one end, ` +
+    `several books stacked on both shelves; drawn large and centered; NO child, NO room, NO letters` },
+  "g-stage-nunbusin": { kind: "actor", subject:
+    `the child looking up into bright light with eyes squinted almost shut and a wide amazed smile, ` +
+    `face and shoulders washed in warm pale light, one hand half-raised near the cheek; ` +
+    `upper body only, centered; NO rays, NO beams, NO spotlight cone, NO stage` },
+  "g-stage-seureureuk": { kind: "object", subject:
+    `one heavy stage curtain sliding open, gathered in soft vertical folds and pulled to one side, ` +
+    `its lower hem trailing in a smooth curve, deep rose fabric; drawn large and centered; ` +
+    `NO stage behind, NO child, NO motion lines` },
+  "g-art-mallanghan": { kind: "object", subject:
+    `one rounded lump of soft clay with two clear finger dents pressed into its top surface, ` +
+    `the edges bulging gently where it was squeezed, warm terracotta; drawn large and centered; ` +
+    `NO hands, NO child, NO table` },
+  "g-art-butkkeut": { kind: "object", subject:
+    `the tip of one paintbrush pointing downward, the bristles tapering to a fine point with wet blue paint ` +
+    `loaded on them and one round drop about to fall; the handle only partly shown; ` +
+    `drawn large and centered; NO hand, NO child, NO paper` },
+  "g-bike-jagalbat": { kind: "fill", subject:
+    `a full square of small rounded pebbles packed edge to edge, seen from directly above, ` +
+    `grey cream and soft brown stones of slightly different sizes with narrow shadows between them; ` +
+    `NO child, NO path edges, NO plants` },
+  "g-bike-anjang": { kind: "object", subject:
+    `one bicycle saddle seen from a three-quarter angle, a padded seat that is wide and rounded at the back ` +
+    `and narrow at the front, with a short metal post below it, warm brown leather; ` +
+    `drawn large and centered; NO bicycle, NO child` },
+
+  /* ══ 8라운드 — **영어 실산문**에서만 도달하던 1개 (2026-09-01, 재검수 지적) ═══════════
+   * 7라운드까지의 게이트는 `language: "en"`으로 부르면서 **한국어 산문**을 넘기고 있었다 —
+   * 영어 낱말이 한국어 글에 있을 리 없어 필터가 즉시 폴백했고, 영어의 진짜 경로가 한 번도
+   * 안 돌았다. 언어별 소스로 고치자 도달이 228 → 238이 되고 이 한 장이 드러났다.
+   */
+  "f-sofa-buseureok": { kind: "object", subject:
+    `two crumpled sheets of paper with soft rounded creases and folded corners, one leaning against the other, ` +
+    `warm cream paper, and four small curved sound arcs rising from the top edge; ` +
+    `drawn large and centered; NO text, NO letters, NO writing, NO child, NO leaves` },
+  "f-kitchen-siktak": { kind: "object", subject:
+    `one wooden dining table seen from a three-quarter angle, a wide rectangular top on four sturdy legs, ` +
+    `warm honey wood with a soft grain and a small folded napkin on one corner; ` +
+    `drawn large and centered; NO chairs, NO food, NO child, NO room` },
+  "f-yard-mudangbeolle": { kind: "object", subject:
+    `one ladybug seen from directly above, a round bright red domed shell split down the middle with ` +
+    `six black round spots, a small black head and two tiny antennae; drawn large and centered; ` +
+    `NO leaf, NO child, NO grass` },
+  /* ⚠️ 1롤에 **떠다니는 흰 유령 덩어리 넷**이 나왔다 — STYLE의 전역 금지 ②를 그대로 위반했다.
+     원인은 "a few small stars scattered"다: 모양을 안 정해 주면 모델이 «작고 흰 떠 있는 것»을
+     제 마음대로 그린다. 전역 금지는 **모양을 지정하지 않은 자리**를 못 막는다 — 별의 모양을
+     이름으로 못박고, 그 자리에 올 수 있는 다른 흰 것들을 따로 금지한다. */
+  "f-bed-dalbit": { kind: "fill", subject:
+    `a full square of soft moonlit night, deep blue-violet deepening toward the corners and gently ` +
+    `brightening to pale silver-cream in the upper middle where a round full moon sits; ` +
+    `scattered around it are small FOUR-POINTED star shapes with straight thin points, nothing else; ` +
+    `the glow soft and even like a lamp behind frosted glass; ` +
+    `NO clouds, NO mist, NO wisps, NO floating pale blobs, NO ghosts, NO round puffs, ` +
+    `NO rays, NO beams, NO light stripes, NO ground, NO child` },
+
+  "a-hill-hwolhwol": { kind: "object", subject:
+    `one red diamond kite flying, its four triangular panels meeting at the center and a long tail of ` +
+    `small ribbon bows trailing behind in a wide S curve, tilted as if lifted by wind; ` +
+    `drawn large and centered; NO string held by anyone, NO child, NO sky, NO clouds` },
+
+  /* ══ 7라운드 — **런타임 실경로**에서만 도달하던 20개 (2026-09-01, 검수 지적) ═════════
+   * 🔴 6라운드까지의 도달 집합은 «분기별로 부른» 오프라인 계산이었다. 런타임은 분기를 몰라
+   *    `branch: 0`으로 부르면서 **그 책 본문으로 풀을 거르므로**, 풀은 B인데 해시 키는 A인
+   *    조합이 생긴다 — 그 조합에서만 뽑히는 낱말이 20개 있었고 전부 그림이 없었다.
+   *    `wordArt.test.ts`가 이제 런타임과 같은 방식으로 센다. 자를 맞추기 전엔 초록이었다.
+   */
+  "n-stream-jinheuktang": { kind: "object", subject:
+    `a shallow patch of wet brown mud with two soft dents pressed into it and a thin sheen of water on top, ` +
+    `the mud thick and glossy; drawn large and centered; NO child, NO boots, NO scenery` },
+  "a-forest-bitbangul": { kind: "object", subject:
+    `three raindrops falling, each a rounded teardrop shape with a pointed top and a small white highlight, ` +
+    `clear pale blue, arranged at slightly different heights; drawn large and centered; NO sky, NO clouds, NO child` },
+  "a-stream-pokpo": { kind: "object", subject:
+    `a small waterfall pouring down over a ledge of rock, the water drawn as smooth vertical bands of pale blue ` +
+    `with white foam where it lands; drawn large and centered; NO landscape, NO child, NO rays` },
+  "a-hill-ganjireowo": { kind: "actor", subject:
+    `the child giggling and squirming with both shoulders hunched up to the ears, one hand touching their own side, ` +
+    `eyes squeezed shut in two happy curves and mouth open in a laugh; upper body only, centered; NO other person` },
+  "m-tower-noeul": { kind: "fill", subject:
+    `a full square of evening sky washed in a soft gradient from warm coral at the bottom through peach to pale ` +
+    `lavender at the top, with two thin flat clouds lying across it; ` +
+    `NO rays, NO beams, NO sun disc, NO ground, NO child` },
+  "m-tower-dungsil": { kind: "actor", subject:
+    `the child floating gently in the air with knees loosely tucked and arms drifting out to the sides, ` +
+    `hair lifting softly, a calm delighted smile, two small curved float arcs below; ` +
+    `full body, centered; NO balloon, NO ground, NO scenery` },
+  "m-pond-mulgyeol": { kind: "fill", subject:
+    `a full square of calm water seen from above, covered edge to edge with gentle parallel ripples ` +
+    `in soft blue and pale mint, each ripple a smooth wavy band with a thin light crest; ` +
+    `NO child, NO objects floating, NO shoreline` },
+  "f-kitchen-horangi": { kind: "object", subject:
+    `one friendly tiger sitting upright facing forward, warm orange fur with clear black stripes, ` +
+    `a cream muzzle and round cheeks, tail curling around at its side; drawn large and centered; ` +
+    `NO child, NO jungle, NO teeth bared, NO scary mood` },
+  "f-yard-yeopjip": { kind: "object", subject:
+    `one small house seen from the front, a simple square body with a triangular roof, one door and two windows, ` +
+    `a low fence section along its near side; drawn large and centered; NO street, NO other houses, NO child` },
+  "f-yard-baedal": { kind: "object", subject:
+    `one cardboard parcel box tied with string, its top flaps closed and a small paper slip on the lid, ` +
+    `warm kraft brown; drawn large and centered; NO letters, NO writing, NO child, NO doorstep` },
+  "f-yard-deodeumi": { kind: "object", subject:
+    `a pair of thin insect antennae rising and curving apart from one small rounded beetle head, ` +
+    `each antenna slender with a tiny round tip; drawn large and centered; ` +
+    `NO full insect body, NO child, NO grass` },
+  /* ⚠️ 1롤은 손가락이 **둘** 펴졌고 손이 작았다 — "only the little finger"만으로는 모델이 못 센다.
+     펴는 손가락과 접는 손가락을 **이름으로 하나씩** 말하고, 손을 그림의 주인공 크기로 올린다
+     (편집장 반려: "새끼손가락 그림이 보여야 하는데 손가락이 2개 열려 있다"). */
+  /* ⚠️ 2롤까지 손가락이 **둘** 펴졌다(록 사인 모양). 「하나만 편다」고 개수를 말하는 방식으로는
+     모델이 손가락을 못 센다 — 2롤에서 "exactly ONE finger"라고 못박아도 그대로였다.
+     3롤은 **기본형을 주먹으로 바꾼다**: 「닫힌 주먹을 옆에서 본다 + 새끼손가락 쪽 모서리에서
+     손가락 하나가 솟는다」. 세는 문제를 **모양 문제**로 바꾸면 먹는다(편집장 반려 2회). */
+  "d-play-saekkison": { kind: "actor", subject:
+    `a close-up of the child's hand filling most of the square, seen from the side in profile: ` +
+    `the hand is a CLOSED FIST with every knuckle rounded and no gaps, and from the outer edge of that fist ` +
+    `— the little-finger side — a single finger rises upward, clearly separated against the empty background; ` +
+    `that finger is unmistakably the SMALLEST one: noticeably short and thin, only about half as tall as the ` +
+    `fist itself, so it never reads as a pointing index finger; the fist stays completely closed; ` +
+    `the child's small smiling face peeks in from the lower corner behind the hand; ` +
+    `NO open palm, NO spread fingers, NO thumb sticking out, NO V sign, NO horns sign, NO second hand` },
+  "d-hide-binkan": { kind: "object", subject:
+    `one empty rounded rectangle drawn with a clear dotted outline on a plain pale card, the inside completely blank, ` +
+    `drawn large and centered; NO text, NO letters, NO writing, NO child` },
+  "d-field-ureureu": { kind: "actor", subject:
+    `the child running forward eagerly with both arms swinging back and knees lifted mid-stride, ` +
+    `hair blown back, an excited open-mouthed grin, three short speed lines behind; ` +
+    `full body, centered; NO crowd, NO other people, NO ground` },
+  "d-field-golgoru": { kind: "object", subject:
+    `four identical small round cookies laid out in an even two-by-two square with the same gap between all of them, ` +
+    `each exactly the same size and warm golden brown; drawn large and centered; NO hands, NO plate, NO child` },
+  "d-field-baguni": { kind: "object", subject:
+    `one woven basket seen from a three-quarter angle, its body made of visible crossing straw weave ` +
+    `with a curved handle arching over the top, warm straw yellow; drawn large and centered; ` +
+    `NO contents, NO child, NO table` },
+  "d-picnic-ireumpyo": { kind: "object", subject:
+    `one small blank name tag, a rounded rectangle card with a colored band across its top and a safety pin at the back, ` +
+    `the writing area completely empty; drawn large and centered; NO text, NO letters, NO child` },
+  "d-picnic-pulip": { kind: "object", subject:
+    `three slender blades of grass rising side by side and curving softly outward at their tips, ` +
+    `fresh green with a thin central vein on each; drawn large and centered; NO soil, NO field, NO child` },
+  "g-art-geunsahan": { kind: "object", subject:
+    `one finished painting inside a simple ornate frame, the picture inside a bold cheerful abstract of ` +
+    `three colored brush sweeps, the frame warm gold with a small bow at the top; ` +
+    `drawn large and centered; NO easel, NO child, NO letters` },
+  "g-art-mulgam": { kind: "object", subject:
+    `one open paint palette tray with six round wells of bright color set in two rows, ` +
+    `two of the wells softly used and glossy, cream tray; drawn large and centered; ` +
+    `NO brush, NO hands, NO child` },
 };
 
 mkdirSync(OUT, { recursive: true });
