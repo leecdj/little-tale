@@ -9,7 +9,6 @@ import {
 } from "./dodgeGeometry.ts";
 import {
   DODGE_TARGET,
-  DUCK_MS,
   DUCK_SCALE_Y,
   HERO_X,
   SPAWN_X,
@@ -18,6 +17,15 @@ import {
   GRAV_DOWN,
   APEX_V,
   difficultyAt,
+  createDodgeState,
+  duck,
+  tick,
+  isDucking,
+  halfSpanFor,
+  patternGapMul,
+  type DodgeState,
+  type DodgePattern,
+  type ObstacleKind,
 } from "./dodgeEngine.ts";
 
 /**
@@ -141,21 +149,70 @@ test("낮은 장애물 — 점프가 실제로 덮고, 착지해서 다음을 �
   assert.deepEqual(fails, [], `넘을 수 없는 조합:\n  ${fails.join("\n  ")}`);
 });
 
-test("높은 장애물 — 숙이고 있는 동안 아치를 다 지나간다", () => {
+/**
+ * [숙이기] **엔진을 그대로 돌려** 세 가지를 한 번에 본다 — 산술 부등식이 아니다.
+ *
+ * 옛 테스트는 `DUCK_MS`(고정 타이머)와 겹침 폭을 비교했다. 그 부등식은 «넘을 수 있는가»만
+ * 봤지 **«지나간 뒤에도 숙인 채인가»는 안 봤다.** 그래서 타이머가 가장 빡빡한 조합(폰 ×
+ * 가장 넓은 아치 × 가장 느린 구간)에 맞춰 1450ms까지 늘어났고, 나머지 전부에서 다음
+ * 장애물이 올 때까지 숙인 채로 남았다(편집장 실플레이 2026-09-01).
+ *
+ * 이제 숙임 길이를 세계가 정하므로 계약도 시뮬레이션이다:
+ *   ① 아치가 몸에 걸쳐 있는 **내내** 숙인 채다 (그림이 거짓말하지 않는다)
+ *   ② 그 아치를 실제로 통과한다 (판정)
+ *   ③ **다음 장애물이 몸에 닿을 때는 서 있다** (조작을 다시 묻는다)
+ */
+function duckSim(g: ReturnType<typeof dodgeGeometry>, cleared: number, pattern: DodgePattern, nextKind: ObstacleKind, leadS: number) {
+  const { speed, gap } = difficultyAt(cleared);
+  const base: DodgeState = { ...createDodgeState({ pattern }), cleared, geom: g };
+  const highHalf = halfSpanFor(base, "high");
+  const nextHalf = halfSpanFor(base, nextKind);
+  const archX = HERO_X + highHalf + leadS * speed;
+  let s: DodgeState = {
+    ...base,
+    nextSpawnX: 99999, // 엔진 스폰을 멀리 — 놓아 둔 두 장애물만 본다
+    obstacles: [
+      { id: 1, x: archX, kind: "high", resolved: false, enteredAt: -1 },
+      { id: 2, x: archX + gap * patternGapMul(pattern, 1, cleared), kind: nextKind, resolved: false, enteredAt: -1 },
+    ],
+  };
+  s = duck(s);
+  let duckedThroughArch = true;
+  let duckingAtNext: boolean | null = null;
+  for (let i = 0; i < 900; i++) {
+    s = tick(s, 16.67);
+    const arch = s.obstacles.find((o) => o.id === 1);
+    const nxt = s.obstacles.find((o) => o.id === 2);
+    if (arch && Math.abs(arch.x - HERO_X) <= highHalf && !isDucking(s)) duckedThroughArch = false;
+    if (nxt && duckingAtNext === null && Math.abs(nxt.x - HERO_X) <= nextHalf) duckingAtNext = isDucking(s);
+    if (duckingAtNext !== null) break;
+  }
+  return { cleared: s.cleared - cleared, duckedThroughArch, duckingAtNext };
+}
+
+test("높은 장애물 — 숙이는 내내 아치를 다 지나가고, 다음 장애물 앞에서는 다시 서 있다", () => {
   const fails: string[] = [];
   for (const [vn, [w, h]] of Object.entries(VIEWPORTS)) {
     for (const [key, { aspect, opening }] of Object.entries(HIGH_SPRITES)) {
       for (const ha of HERO_ASPECTS) {
         const g = dodgeGeometry(h / w, { aspect: ha }, { aspect: 1.5, key: "rock" }, { aspect, key }, opening);
-        for (const { speed } of tiers) {
-          // 숙이기는 물리 곡선이 아니라 타이머다 — DUCK_MS가 곧 «지나갈 수 있는 폭»
-          const reach = (2 * g.highHalfSpan * 1.15) / ((DUCK_MS / 1000) * speed);
-          if (reach > 1) fails.push(`${vn}/${key}/초상${ha} spd${speed}: ${(reach * 100).toFixed(0)}%`);
+        for (const c of [0, Math.ceil(DODGE_TARGET * 0.34), Math.ceil(DODGE_TARGET * 0.67)]) {
+          for (const pattern of ["even", "cluster", "sprint"] as DodgePattern[]) {
+            for (const nextKind of ["low", "high"] as ObstacleKind[]) {
+              for (const leadS of [0, 0.5]) {
+                const r = duckSim(g, c, pattern, nextKind, leadS);
+                const tag = `${vn}/${key}/초상${ha}/cleared${c}/${pattern}/다음=${nextKind}/${leadS}s먼저`;
+                if (!r.duckedThroughArch) fails.push(`${tag}: 아치 안에서 일어섰다`);
+                if (r.cleared !== 1) fails.push(`${tag}: 숙였는데 아치를 못 지나갔다`);
+                if (r.duckingAtNext !== false) fails.push(`${tag}: 다음 장애물이 닿는데 아직 숙이고 있다`);
+              }
+            }
+          }
         }
       }
     }
   }
-  assert.deepEqual(fails, [], `숙여도 못 지나가는 조합:\n  ${fails.join("\n  ")}`);
+  assert.deepEqual(fails, [], `숙이기 계약 위반:\n  ${fails.join("\n  ")}`);
 });
 
 test("반응 시간 — 장애물이 화면에 들어와 몸에 닿기까지 4~8세가 반응할 시간이 있다", () => {
