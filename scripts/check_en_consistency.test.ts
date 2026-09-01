@@ -96,3 +96,20 @@ test("토큰이 하나 더 붙으면 뼈대가 달라져 잡힌다 — 「did %C
   ]);
   assert.equal(d.length, 1);
 });
+
+/**
+ * 🔴 [이름 보존 2026-09-01 · 원어민 판정] 한국어가 이름으로 부르는 인물을 영어가 역할로 누르면
+ * 그 인물이 사라진다. 내 첫 처방(`the dog next door`)이 충돌은 풀고 **이름을 지웠다.**
+ */
+test("한국어 이름이 영어에서 사라지면 잡는다", async () => {
+  const { findLostNames } = await import("./check_en_consistency.ts");
+  assert.equal(findLostNames([{ key: "family-s2B",
+    ko: ["컹컹! 옆집 강아지 바둑이가 달려 나왔어요."], en: ["Woof! Woof! The dog from next door ran out."] }]).length, 1);
+  assert.deepEqual(findLostNames([{ key: "family-s2B",
+    ko: ["컹컹! 옆집 강아지 바둑이가 달려 나왔어요."], en: ["Woof! Woof! Badugi, the dog from next door, ran out."] }]), []);
+});
+
+test("그 이름이 없는 권은 대상이 아니다", async () => {
+  const { findLostNames } = await import("./check_en_consistency.ts");
+  assert.deepEqual(findLostNames([{ key: "nature-s0A", ko: ["토끼가 왔어요."], en: ["The rabbit came."] }]), []);
+});
