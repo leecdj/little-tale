@@ -111,6 +111,22 @@ test("character-portraits는 계획에 포함되지 않는다 (storyId 매핑 �
   );
 });
 
+test("[ADR-0041] 턴 원테이크 전역 캐시는 **버전 무관**으로 삭제 금지 — 범프가 가드를 뚫었다", () => {
+  // 목소리를 바꾸면 TURN_VER가 오른다. 그때마다 이 목록을 고쳐야 한다면 언젠가 잊는다.
+  for (const v of ["t1/", "t2/", "t9/", "t10/"]) {
+    assert.equal(
+      isSafeToDelete({ bucket: "story-tts", prefix: v, executor: "server" }),
+      false,
+      `${v} 가 삭제 가능하다 — 유저 간 공유 코퍼스가 남의 스토리 삭제로 사라진다`,
+    );
+  }
+  // 이름 든 턴은 스토리와 함께 지워지는 게 맞다 — 패턴에 걸리면 안 된다.
+  assert.equal(
+    isSafeToDelete({ bucket: "story-tts", prefix: "11111111-2222-3333-4444-555555555555/", executor: "server" }),
+    true,
+  );
+});
+
 test("[ADR-0041] 턴 원테이크 전역 캐시 t1/ 도 삭제 금지 — 유저 간 공유 자산", () => {
   assert.equal(
     isSafeToDelete({ bucket: "story-tts", prefix: "t1/", executor: "server" }),

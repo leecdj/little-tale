@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
-  CHAT_TURN_VOICE,
+  CHAT_TURN_VOICE_KO,
+  CHAT_TURN_VOICE_EN,
+  chatTurnVoiceFor,
   parseTurnOffsets,
   defaultBackoffMs,
   sampleRateFromMimeType,
@@ -15,6 +18,7 @@ import {
   turnScript,
 } from "./geminiTurnTts.ts";
 import { GEMINI_PCM_SAMPLE_RATE, pcmToWav, wavDurationSec } from "./pcmWav.ts";
+import { hashTextForCache, turnCacheKeyBase } from "./ttsHelpers.ts";
 
 /**
  * 챗 낭독을 Typecast(버블별) → Gemini(턴 통짜)로 옮기며 생긴 계약들.
@@ -75,7 +79,7 @@ test("turnCacheIdentity: 해시와 이름판정이 **같은 문자열**에서 �
 
   const noName = await turnCacheIdentity(["안녕!", "같이 가자."], { childName: "지우", storyId });
   assert.equal(noName.nameBearing, false);
-  assert.ok(noName.keyBase.startsWith("t1/"), "이름 없으면 전역 공유");
+  assert.match(noName.keyBase, /^t\d+\//, "이름 없으면 전역 공유(버전 접두는 TURN_VER가 정한다)");
 
   // 해시는 정규화된 스크립트에서 나온다 — 표기만 다른 입력은 같은 캐시를 맞춰야 한다
   const a = await turnCacheIdentity(["괜찮니~?"], { storyId });
@@ -98,15 +102,91 @@ test("재시도에 백오프가 있다 — 이미지와 같은 선불 지갑이�
 });
 
 test("연기 지시는 짧게 — 301자에서 Gemini가 0/7로 오디오를 못 냈다", () => {
-  assert.ok(
-    CHAT_TURN_VOICE.persona.length <= MAX_PERSONA_CHARS,
-    `페르소나 ${CHAT_TURN_VOICE.persona.length}자 > 상한 ${MAX_PERSONA_CHARS}자`,
+  for (const [name, v] of [["ko", CHAT_TURN_VOICE_KO], ["en", CHAT_TURN_VOICE_EN]] as const) {
+    assert.ok(
+      v.persona.length <= MAX_PERSONA_CHARS,
+      `${name} 페르소나 ${v.persona.length}자 > 상한 ${MAX_PERSONA_CHARS}자`,
+    );
+  }
+});
+
+test("목소리는 **읽을 문장**이 고른다 — 호출부가 언어를 몰라도 옳아진다", () => {
+  assert.equal(chatTurnVoiceFor("안녕! 나는 밀리야."), CHAT_TURN_VOICE_KO);
+  assert.equal(chatTurnVoiceFor("Hi there! I'm Milli."), CHAT_TURN_VOICE_EN);
+  // 한글이 한 글자라도 있으면 한국어. **부분 번역 폴백**(영어 챗은 키 단위라 미번역 키가
+  // 한국어로 남는다)이 만드는 혼합 스크립트가 이쪽으로 떨어진다 — 섞인 문장을 영어 지시로
+  // 읽히면 발음이 깨지므로 이게 옳은 동작이다. 「섞이지 않게」는 저작 쪽 게이트가 지킨다
+  // (`prompts/chatEnTtsLanguage.test.ts` — 영어 턴 전수 한글 0건).
+  assert.equal(chatTurnVoiceFor("Hi, 민준!"), CHAT_TURN_VOICE_KO);
+  // 숫자·기호뿐이면 오늘의 동작(한국어).
+  assert.equal(chatTurnVoiceFor("123!"), CHAT_TURN_VOICE_KO);
+});
+
+/**
+ * 🔴 이 파이프라인이 **실제로 겪은 사고**를 소스로 묶는다: 합성 파라미터는 캐시 해시 입력에
+ *    안 들어가므로(해시 입력 = 스크립트 문자열뿐), 목소리만 고치고 `TURN_VER` 범프를 잊으면
+ *    그 사이 캐시된 오디오가 **옛 목소리를 영구히 서빙한다.** 조용히 틀리는 종류의 실패라
+ *    사람의 기억이 아니라 테스트가 지켜야 한다.
+ *
+ * 깨졌다면 순서: ① `TURN_VER` 범프 ② 이 기대값 갱신 ③ **코퍼스 재씨딩**(안 하면 전 사용자가
+ * 콜드 8~10초를 맞고 그 비용이 Gemini 지갑을 긁는다 — 지갑은 이미지 생성과 공유다).
+ */
+test("목소리를 바꾸면 캐시 버전을 함께 범프한다 — 잊으면 옛 목소리가 영구 서빙된다", async () => {
+  const fingerprint = await hashTextForCache([
+    CHAT_TURN_VOICE_KO.voiceName, CHAT_TURN_VOICE_KO.persona,
+    CHAT_TURN_VOICE_EN.voiceName, CHAT_TURN_VOICE_EN.persona,
+  ].join("\x1f"));
+  const ver = turnCacheKeyBase("").replace("/", "");
+  assert.equal(
+    `${ver}:${fingerprint.slice(0, 12)}`,
+    "t2:1a12500babfa",
+    "목소리(배우·연기 지시)와 캐시 버전이 어긋났다 — 위 주석의 ①②③을 순서대로 할 것",
   );
 });
 
+test("두 언어는 **같은 배우**를 쓴다 — 언어가 달라도 같은 사람이어야 한 목소리다", () => {
+  assert.equal(CHAT_TURN_VOICE_EN.voiceName, CHAT_TURN_VOICE_KO.voiceName);
+  assert.notEqual(CHAT_TURN_VOICE_EN.persona, CHAT_TURN_VOICE_KO.persona);
+});
+
+test("영어 지시는 영어로 쓴다 — 한글이 섞이면 그 판정을 한 이유가 사라진다", () => {
+  assert.ok(!/[가-힣]/.test(CHAT_TURN_VOICE_EN.persona), "영어 페르소나에 한글이 있다");
+});
+
+test("목소리 미지정 합성은 스크립트의 언어로 굽는다 (기본 인자 계약)", async () => {
+  const seen: string[] = [];
+  const fetchImpl = (async (_u: string, init?: { body?: string }) => {
+    seen.push(JSON.parse(String(init?.body)).contents[0].parts[0].text);
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ inlineData: { data: "QUJD", mimeType: "audio/L16;rate=24000" } }] } }],
+      }),
+    };
+  }) as unknown as typeof fetch;
+  await synthesizeTurn("k", "안녕!", undefined, { fetchImpl, backoffMs: () => 0 });
+  await synthesizeTurn("k", "Hello!", undefined, { fetchImpl, backoffMs: () => 0 });
+  assert.ok(seen[0].startsWith(CHAT_TURN_VOICE_KO.persona), "한국어 스크립트에 한국어 지시가 안 붙었다");
+  assert.ok(seen[1].startsWith(CHAT_TURN_VOICE_EN.persona), "영어 스크립트에 영어 지시가 안 붙었다");
+});
+
+/**
+ * 🔴 씨더가 목소리를 **명시하면** 영어 코퍼스가 한국어 지시로 구워져 Edge와 갈라진다.
+ *    캐시 키는 스크립트 해시뿐이라 그 갈라짐은 조용하다 — 먼저 구워진 소리가 영구히 서빙된다.
+ *    이 파이프라인이 실제로 겪은 사고 클래스(ADR-0041 «씨더와 서버가 같은 문자열»)라 소스로 막는다.
+ */
+test("씨더는 synthesizeTurn에 목소리를 넘기지 않는다 — 넘기면 영어가 한국어 지시로 구워진다", () => {
+  const src = readFileSync(new URL("../../../../scripts/seed_turn_tts.ts", import.meta.url), "utf8");
+  const call = src.match(/synthesizeTurn\([^)]*\)/g) ?? [];
+  assert.ok(call.length > 0, "씨더에서 synthesizeTurn 호출을 못 찾았다 (경로가 바뀌었나)");
+  for (const c of call) {
+    assert.equal(c.split(",").length, 2, `씨더가 목소리를 명시하고 있다: ${c}`);
+  }
+});
+
 test("요청 본문: 연기 지시 + 빈 줄 + 본문, 오디오 모달리티, 지정 목소리", () => {
-  const body = JSON.parse(geminiTurnRequestBody("가.\n나.", CHAT_TURN_VOICE));
-  assert.equal(body.contents[0].parts[0].text, `${CHAT_TURN_VOICE.persona}\n\n가.\n나.`);
+  const body = JSON.parse(geminiTurnRequestBody("가.\n나.", CHAT_TURN_VOICE_KO));
+  assert.equal(body.contents[0].parts[0].text, `${CHAT_TURN_VOICE_KO.persona}\n\n가.\n나.`);
   assert.deepEqual(body.generationConfig.responseModalities, ["AUDIO"]);
   assert.equal(
     body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,
@@ -144,7 +224,7 @@ test("키가 없으면 미구성 오류 — 엣지가 501로 바꾼다", async (
 });
 
 test("성공하면 WAV 바이트를 돌려준다", async () => {
-  const wav = await synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
+  const wav = await synthesizeTurn("k", "가.", CHAT_TURN_VOICE_KO, {
     fetchImpl: (() => Promise.resolve(okResponse(96))) as unknown as typeof fetch,
   });
   assert.equal(ascii(wav, 0, 4), "RIFF");
@@ -154,7 +234,7 @@ test("성공하면 WAV 바이트를 돌려준다", async () => {
 test("4xx는 재시도하지 않는다 — 다시 보내도 같은 답이고 아픈 서비스를 더 때린다", async () => {
   let calls = 0;
   await assert.rejects(() =>
-    synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
+    synthesizeTurn("k", "가.", CHAT_TURN_VOICE_KO, {
       fetchImpl: (() => {
         calls++;
         return Promise.resolve({ ok: false, status: 400, text: () => Promise.resolve("bad") });
@@ -166,7 +246,7 @@ test("4xx는 재시도하지 않는다 — 다시 보내도 같은 답이고 아
 
 test("429·5xx와 «오디오 없음»은 재시도한다", async () => {
   let calls = 0;
-  const wav = await synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
+  const wav = await synthesizeTurn("k", "가.", CHAT_TURN_VOICE_KO, {
     attempts: 3,
     backoffMs: () => 0,
     fetchImpl: (() => {
@@ -188,7 +268,7 @@ test("429·5xx와 «오디오 없음»은 재시도한다", async () => {
 test("재시도를 다 쓰면 «오디오 없음»으로 끝난다 — 호출부는 텍스트로 폴백한다", async () => {
   await assert.rejects(
     () =>
-      synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
+      synthesizeTurn("k", "가.", CHAT_TURN_VOICE_KO, {
         attempts: 2,
         backoffMs: () => 0,
         fetchImpl: (() =>
@@ -211,7 +291,7 @@ test("마지막 시도 뒤에는 자지 않는다 — 폴백 경로에 헛대기
     });
   const delays: number[] = [];
   await assert.rejects(() =>
-    synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
+    synthesizeTurn("k", "가.", CHAT_TURN_VOICE_KO, {
       attempts: 3,
       backoffMs: (i) => { delays.push(i); return 0; },
       fetchImpl: noAudio as unknown as typeof fetch,
@@ -224,7 +304,7 @@ test("HTTP 실패 경로도 마지막 시도 뒤에는 자지 않는다", async 
   const down = () => Promise.resolve({ ok: false, status: 503, text: () => Promise.resolve("") });
   const delays: number[] = [];
   await assert.rejects(() =>
-    synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
+    synthesizeTurn("k", "가.", CHAT_TURN_VOICE_KO, {
       attempts: 2,
       backoffMs: (i) => { delays.push(i); return 0; },
       fetchImpl: down as unknown as typeof fetch,
@@ -235,7 +315,7 @@ test("HTTP 실패 경로도 마지막 시도 뒤에는 자지 않는다", async 
 
 test("성공하면 대기가 아예 없다", async () => {
   const delays: number[] = [];
-  await synthesizeTurn("k", "가.", CHAT_TURN_VOICE, {
+  await synthesizeTurn("k", "가.", CHAT_TURN_VOICE_KO, {
     backoffMs: (i) => { delays.push(i); return 0; },
     fetchImpl: (() => Promise.resolve(okResponse(48))) as unknown as typeof fetch,
   });
