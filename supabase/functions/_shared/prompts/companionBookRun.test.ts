@@ -5,6 +5,8 @@
 import { test } from "node:test";
 import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import assert from "node:assert/strict";
+import { STORYBOOK_PAGE_COUNT as N } from "../storyPageCount.ts";
+import { pageWithRole } from "../pageMap10.ts";
 import { renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { buildAuthoredBookOutputs } from "./companionBook.ts";
@@ -100,8 +102,13 @@ test("전수: Q7 카드B(동료별 두 번째 방법) 선택이 책에 반영된
       ];
       const book = buildAuthoredBookOutputs({ theme, variationSeed: seed, allAnswers, childName: "민준", heroName: "별이" });
       const tag = `${theme}/s${seed}/목표${bi}/동료=${helpers[hi].label}`;
-      // [15장 전환 2026-08-04] 아이가 고른 도구가 실리는 쪽은 **착지(p10)** 다 — 옛 p13이 여기로 왔다.
-      const LANDING_PAGE = 10;
+      /**
+       * 아이가 고른 도구가 실리는 쪽 = **착지**. 옛 20장 p13이 여기로 온다.
+       * 🔴 쪽 번호를 박지 않는다(10장 컷오버 2026-09-01) — 15장은 「착지」 p10, 10장은
+       *    같은 자리가 「해법」 p8이다(비트 출처표에서도 10장 p8 ← 옛 13·14). 박아 두면
+       *    컷오버 후 **엉뚱한 쪽을 검사**해 「선택 무시됨」이라는 없는 결함을 만든다.
+       */
+      const LANDING_PAGE = pageWithRole(/착지|해법/, N);
       const landing = (book.outline20 as Array<{ page: number; storyText?: string }>).find((r) => r.page === LANDING_PAGE)?.storyText ?? "";
       assert.ok(landing.includes(solB.item), `${tag}: 고른 Q7 카드B의 소품 "${solB.item}"이 착지 쪽(p${LANDING_PAGE})에 없음 → 선택 무시됨: ${landing}`);
       const must = deriveInjectedMustIncludeV2(allAnswers, theme, seed);

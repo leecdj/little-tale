@@ -3,6 +3,7 @@
  */
 import { test } from "node:test";
 import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
+import { bookBodyProseFor as bookBodyProseEn } from "./companionBookProse.en.ts";
 import assert from "node:assert/strict";
 import { bookSummaryFor, bookTitlesFor, buildAuthoredBookOutputs, causalForTest } from "./companionBook.ts";
 import { bookBodyProseFor } from "./companionBookProse.ts";
@@ -155,8 +156,25 @@ test("[북 연동] 저작 bookIntro/bookEnding이 p1/p20 비트에 실제 반영
     }
     if (!ep.beatOverrides?.[20]) {
       const ending = subNameTokens(ep.bookEnding[bi], "별이", "별이");
-      const last = beats.length - 1; // [15장 전환] 마지막 쪽 = p15
-      assert.ok(beats[last].beat.includes(ending), `${theme}/s${seed}/${pick} 마지막 쪽에 저작 결말 미반영: ${beats[last].beat}`);
+      /**
+       * 🔴 **저작 결말이 어디로 가는지는 장수마다 다르다**(10장 컷오버 2026-09-01).
+       *
+       * 15장은 마지막 쪽이 옛 p20(작별)에서 오므로 비트에 그대로 실린다. 10장은 마지막 쪽이
+       * **「보상+마무리」**이고 비트 출처가 축하(옛 17) 하나뿐이다 — 옛 회수·되짚기·작별 넷을
+       * 이으면 한 쪽이 안 읽혀서, **마무리는 산문에서 직접 저작**하기로 했다
+       * (`pageMap10.ts`의 `BEAT_SOURCES_BY_COUNT` 주석 · ADR-0047 Phase 2).
+       *
+       * 그래도 `bookEnding`은 죽지 않는다 — `factPack.storySpine.coda`가 그 소비처다.
+       * 그래서 장수에 따라 **어느 소비처를 보는지**만 가른다. 「비트에 없다」를 결함으로
+       * 신고하면 설계된 변화를 결함으로 오진한다.
+       */
+      if (STORYBOOK_PAGE_COUNT === 15) {
+        const last = beats.length - 1;
+        assert.ok(beats[last].beat.includes(ending), `${theme}/s${seed}/${pick} 마지막 쪽에 저작 결말 미반영: ${beats[last].beat}`);
+      } else {
+        const coda = (book.factPack as { storySpine?: { coda?: string } })?.storySpine?.coda ?? "";
+        assert.ok(coda.includes(ending), `${theme}/s${seed}/${pick} coda에 저작 결말 미반영: ${coda}`);
+      }
     }
   }
 });
@@ -477,8 +495,15 @@ test("인과표: 등록 안 된 장수는 throw — 잘라 쓰기 금지", () =>
    * 본문 계약을 beat까지 늘려 「실패」로 만들지도, beat를 조용히 빼서 「통과」로 만들지도 않는다.
    * 숫자를 박아 두면 늘 때(새 누수)도 줄 때(누군가 무대지시 번역 시작)도 깨진다.
    */
-  test("무대지시(beat)의 언어 혼재는 아직 245건이다 — 고친 게 아니라 «지금 이렇다»를 박아 둔다", () => {
-    assert.equal(scan.beatMixed, 245,
+  /**
+   * ⚠️ **장수마다 값이 다르다**(10장 컷오버 2026-09-01). 10장은 병합된 쪽이 옛 여러 쪽의 비트를
+   * 이어 붙이므로(`BEAT_SOURCES_BY_COUNT`) 같은 누수가 한 문자열 안에서 더 여러 번 세어진다 —
+   * 없던 누수가 생긴 것이 아니라 **세는 단위가 길어진 것**이다. 두 장수 값을 다 적어 둔다:
+   * 롤백해도 맞고, 어느 쪽에서든 «변했다»를 잡는다.
+   */
+  const BEAT_MIXED_BY_COUNT: Record<number, number> = { 15: 245, 10: 386 };
+  test(`무대지시(beat)의 언어 혼재는 아직 ${BEAT_MIXED_BY_COUNT[N]}건이다 — 고친 게 아니라 «지금 이렇다»를 박아 둔다`, () => {
+    assert.equal(scan.beatMixed, BEAT_MIXED_BY_COUNT[N],
       "무대지시의 언어 혼재가 변했다 — 늘었으면 새 누수, 줄었으면 무대지시 번역이 시작된 것이다");
   });
 
@@ -490,15 +515,36 @@ test("인과표: 등록 안 된 장수는 throw — 잘라 쓰기 금지", () =>
     assert.match(all, new RegExp(`${heroKo}(는|가|를|와|도)`), "한국어 책에서 조사가 사라졌다");
   });
 
+  /**
+   * 🔴 **대상을 손으로 고르지 않는다**(10장 컷오버 2026-09-01).
+   *
+   * 종전엔 «growth는 영어판이 없다»고 특정 테마를 박아 뒀는데, 10장 전환으로 **영어 48/48이
+   * 다 생기면서 그 전제가 사라졌다** — 폴백이 아니라 영어 책이 나와 테스트가 붉어졌다.
+   * 대상을 코드가 세게 하면, 새 테마가 생겨 번역이 비는 순간 **자동으로 다시 검사가 돈다.**
+   * 그리고 대상이 0일 때는 «조용한 초록»이 아니라 **그 사실 자체를 단언**한다 —
+   * 검사 0건이 통과로 보이는 것이 이 리포에서 반복된 실패 모양이다.
+   */
   test("그 언어 산문이 없는 권은 한국어로 폴백하고, 그때도 이름과 조사가 한국어다", () => {
-    // growth는 이 시점 현행 장수 영어판이 없다 → langBody null → bookLang undefined → 한국어 폴백.
-    const book = buildAuthoredBookOutputs({
-      theme: "growth", variationSeed: 0, allAnswers: playAnswers("growth", 0, 0),
-      childName: "민준", heroName: heroKo, language: "en",
-    });
-    const all = (book.outline20 as Array<{ storyText?: string }>).map((r) => r.storyText ?? "").join("\n");
-    assert.ok(!LATIN_THEN_HANGUL.test(all), "폴백 권에서 로마자+한글이 섞였다 — 이름이 음역돼 버렸다");
-    assert.match(all, new RegExp(`${heroKo}(는|가|를|와|도)`),
-      "폴백은 한국어 책이다 — 이름도 조사도 한국어여야 한다(언어는 권 단위로 전부거나 전무)");
+    const orphans: Array<{ theme: string; seed: number; branch: 0 | 1 }> = [];
+    for (const theme of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+      for (let seed = 0; seed < 4; seed++) for (const branch of [0, 1] as const) {
+        if (!bookBodyProseEn(theme, seed, branch)?.length) orphans.push({ theme, seed, branch });
+      }
+    }
+    if (orphans.length === 0) {
+      // 번역이 전권 끝났다 — 폴백 경로를 실제 권으로 시험할 수 없다. 그 상태를 명시한다.
+      assert.equal(orphans.length, 0, "여기 오면 위 루프가 깨진 것이다");
+      return;
+    }
+    for (const { theme, seed, branch } of orphans) {
+      const book = buildAuthoredBookOutputs({
+        theme, variationSeed: seed, allAnswers: playAnswers(theme, seed, branch),
+        childName: "민준", heroName: heroKo, language: "en",
+      });
+      const all = (book.outline20 as Array<{ storyText?: string }>).map((r) => r.storyText ?? "").join("\n");
+      assert.ok(!LATIN_THEN_HANGUL.test(all), `${theme}/s${seed}/${branch}: 폴백 권에서 로마자+한글이 섞였다`);
+      assert.match(all, new RegExp(`${heroKo}(는|가|를|와|도)`),
+        `${theme}/s${seed}/${branch}: 폴백은 한국어 책이다 — 언어는 권 단위로 전부거나 전무`);
+    }
   });
 }

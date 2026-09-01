@@ -471,7 +471,7 @@ test("T7 builder: 컬럼 전달 시 탑재, 미전달 시 키 자체가 없다(�
   assert.ok(!("props" in emptyProps), "빈 배열도 키 미탑재");
 });
 
-test("T7 전수 가드: 6테마 × 시드 0-3 × A/B 전 48 에피소드 — 전 20페이지 scenery + 에피소드당 props ≥1페이지", () => {
+test("T7 전수 가드: 6테마 × 시드 0-3 × A/B 전 48 에피소드 — 전 페이지 scenery + 에피소드당 props ≥1페이지", () => {
   // props는 페이지 필수가 아니다 — 무대가 희소한 에피소드(숲·사탕성 등)는 프로즈 고정물이 없는
   // 페이지에 억지 소품을 발명하지 않는다(발명 소품 = 장면 충돌 위험). scenery는 전 페이지 필수.
   let totalPropsPages = 0;
@@ -488,9 +488,16 @@ test("T7 전수 가드: 6테마 × 시드 0-3 × A/B 전 48 에피소드 — 전
     totalPropsPages += pagesWithProps;
   }
   // [검수 권고 반영] 에피소드당 ≥1은 프록시 게이트라, 리팩터가 대량의 props를 조용히 날려도 통과한다.
-  // 전수 합계 하한(저작 시점 실측 ~870의 2/3 여유)으로 대량 소실 트립와이어를 건다 — 의도적 감축이면
-  // CEO 검수 표 재확인 후 이 하한을 함께 갱신할 것.
-  assert.ok(totalPropsPages >= 580, `props 저작 페이지 전수 합계 ${totalPropsPages} < 580 — 대량 소실 의심`);
+  // 전수 합계 하한으로 대량 소실 트립와이어를 건다 — 의도적 감축이면 CEO 검수 표 재확인 후 갱신할 것.
+  //
+  // 🔴 **하한을 장수에서 파생시킨다**(10장 컷오버 2026-09-01). 종전엔 `580`을 박아 뒀는데 그건
+  //    48권 × 15쪽의 약 80%다 — 컷오버로 총 쪽이 720 → 480이 되자 «대량 소실»로 오진했다.
+  //    실제 밀도는 그대로였다(15장 80% → 10장 85%). 옛 장수의 자를 새 장수에 들이대면
+  //    없는 결함이 만들어진다(DEV-LESSONS 같은 제목의 항목).
+  const PROPS_DENSITY_FLOOR = 0.8;
+  const floor = Math.floor(48 * N * PROPS_DENSITY_FLOOR);
+  assert.ok(totalPropsPages >= floor,
+    `props 저작 페이지 전수 합계 ${totalPropsPages} < ${floor}(48권 × ${N}쪽 × ${PROPS_DENSITY_FLOOR}) — 대량 소실 의심`);
 });
 
 test("uncast 2차: helpee 표정 우선순위 — 팔레트 override > 프리셋 > 페이지 무드", () => {

@@ -23,20 +23,34 @@ import { paletteV2For } from "./companionPalette.ts";
 const THEMES = ["ADVENTURE", "FAMILY", "FRIENDSHIP", "GROWTH", "MAGIC", "NATURE"] as const;
 
 /**
- * 경로 이름 → 본문 전체.
+ * 경로 이름 → **책 전문**(p1부터 마지막 쪽까지).
  *
  * [15장 전환 2026-08-04] 옛 구현은 companionBookProse.ts를 **소스로 파싱**해
  * `const THEME_S0_A: string[]` 를 찾았다. 그 파일이 이제 생성물(gen_book_prose.ts)이라
  * 이름 붙은 상수가 없다 — **접근자로 읽는다.** 파싱이 조용히 비는 위험은
  * "48개여야 한다"는 아래 단정이 그대로 막는다.
+ *
+ * 🔴 [10장 컷오버 2026-09-01] 종전엔 `bookBodyProseFor`만 읽었다 — 그건 `pagesOf().slice(2)`라
+ *    **p1·p2를 잘라낸다.** 15장에서는 `%APPROACH_ACT%`가 p3에 있어 우연히 맞았지만, 10장 계약은
+ *    그 토큰을 **p2로 당긴다**(p1=무대+놀이 · p2=발견). 그대로 두면 「48곳 누락」이 뜨는데
+ *    진짜로 없는 게 아니라 **안 보고 있는 것**이다. 조립부(`companionBook.ts`)는 이미 p1·p2를
+ *    같은 필터에 태우고 있었고, 자를 안 고친 것은 이 테스트뿐이었다.
+ *    아이 선택이 «책»에 반영되는지를 묻는 가드이므로 검사 범위도 책 전문이어야 한다.
  */
 function arrays(): Map<string, string> {
   const out = new Map<string, string>();
   for (const T of THEMES) {
     const theme = T.toLowerCase();
+    const backgrounds = paletteV2For(theme).backgrounds;
     for (let s = 0; s < 4; s++) for (const [bi, br] of [[0, "A"], [1, "B"]] as const) {
       const body = bookBodyProseFor(theme, s, bi);
-      if (body?.length) out.set(`${T}_S${s}_${br}`, body.join("\n"));
+      if (!body?.length) continue;
+      const whole = [
+        introProseFor(theme, backgrounds[s], bi),
+        playProseFor(theme, backgrounds[s], bi),
+        ...body,
+      ].filter(Boolean).join("\n");
+      out.set(`${T}_S${s}_${br}`, whole);
     }
   }
   return out;

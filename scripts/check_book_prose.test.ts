@@ -200,7 +200,7 @@ test("checkCorpus 무음 봉인: 장수가 다른 책은 조용히 빠지지 않
   assert.equal(short.filter((f) => f.gate === "장수").length, 2, "두 권 다 명시 실패로 나와야 한다");
 });
 
-test("저작된 후보 전권은 13장 첫 줄이 겹치지 않는다 — 실제 파일 대조", async () => {
+test("저작된 후보 전권은 회수 쪽 첫 줄이 겹치지 않는다 — 실제 파일 대조", async () => {
   const { readFileSync, existsSync } = await import("node:fs");
   const { BOOK_PROSE_DIR, listProseFiles } = await import("./bookProseFiles.ts");
   const dir = BOOK_PROSE_DIR;
@@ -209,7 +209,19 @@ test("저작된 후보 전권은 13장 첫 줄이 겹치지 않는다 — 실제
     const d = JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as { label?: string; pages: string[] };
     return { label: d.label ?? f, pages: d.pages };
   });
-  assert.deepEqual(checkCorpus(books), [], "13장 첫 줄 중복");
+  /**
+   * 🔴 **차단만 0이어야 한다**(10장 컷오버 2026-09-01). 10장 골격엔 회수 쪽이 없어서
+   * `checkCorpus`가 «대상이 없어 건너뛴다»를 **WARN으로 말한다** — 그건 Phase 1이 봉인한
+   * 무음 통과를 막으려고 일부러 넣은 소리다. 빈 배열을 기대하면 그 설계를 결함으로 오진한다.
+   */
+  const found = checkCorpus(books);
+  assert.deepEqual(found.filter((f) => f.level === "BLOCK"), [], "회수 쪽 첫 줄 중복");
+  const noTarget = found.filter((f) => f.gate === "회수 쪽 첫 줄 중복" && f.level === "WARN");
+  if (N === 10) {
+    assert.equal(noTarget.length, 1, "10장은 «대상 없음»을 한 번 말해야 한다 — 조용히 통과하면 안 된다");
+  } else {
+    assert.equal(noTarget.length, 0, `${N}장엔 회수 쪽이 있으므로 «대상 없음»이 나오면 안 된다`);
+  }
 });
 
 // ── 회수 앵커가 없는 장수 (10장 골격 · ADR-0047) ──────────────────────────────

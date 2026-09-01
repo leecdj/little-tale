@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import { buildRhymeRound, isRhymeMatch, isRoundDone, playableWords } from "./rhymeCollect.ts";
 import { RIME_BANK, isPlayableRime, rimeFamily } from "./rimeBank.ts";
 import { EN_DISTINCTIVE, EN_UNIVERSAL } from "./wordDictionaryEn.ts";
+import { appendixBackgroundsFor, appendixThemes } from "./wordDictionary.ts";
+
+/** 사전이 아는 전 배경 — 「영어가 아직 없는 배경」을 코드가 찾게 하려고 쓴다. */
+const APPENDIX_BG: Record<string, string[]> =
+  Object.fromEntries(appendixThemes().map((t) => [t, appendixBackgroundsFor(t)]));
 import { selectAppendixWords, appendixWordLanguage } from "./selectAppendixWords.ts";
 import type { AppendixWordSet, WordEntry } from "./appendixTypes.ts";
 
@@ -153,10 +158,23 @@ test("선택기: 영어 책이면 영어 낱말, 미저작 테마면 한국어�
   assert.ok(en && /^[A-Za-z]+$/.test(en.all[0].word), "영어 낱말이 안 나왔다");
   assert.equal(appendixWordLanguage({ theme: "family", background: "거실 소파", branch: 0, language: "en" }), "en");
 
-  // [2026-08-28] 미저작 예시가 adventure였는데 adventure가 저작되며 growth로 바꿨다.
-  const fallback = selectAppendixWords({ theme: "growth", background: "도서관", branch: 0, language: "en" });
-  assert.ok(fallback, "미저작 테마에서 부록이 통째로 사라지면 안 된다");
-  assert.equal(appendixWordLanguage({ theme: "growth", background: "도서관", branch: 0, language: "en" }), "ko");
+  /**
+   * 🔴 **미저작 배경을 손으로 고르지 않는다**(2026-09-01). 예시가 adventure → growth로 한 번
+   * 옮겨졌고(2026-08-28), 이번에 growth까지 저작되면서 **또** 붉어졌다. 같은 수선을 세 번 했다.
+   * 사전에서 «없는 배경»을 코드가 찾게 하면 저작이 끝날 때마다 자동으로 대상이 바뀐다.
+   * 전부 저작돼 대상이 0이면 그 사실 자체를 단언한다 — 조용한 초록으로 두지 않는다.
+   */
+  const unauthored = Object.entries(APPENDIX_BG)
+    .flatMap(([theme, bgs]) => bgs.map((bg) => ({ theme, bg })))
+    .filter(({ theme, bg }) => !EN_DISTINCTIVE[`${theme}/${bg}`]);
+  if (unauthored.length) {
+    const { theme, bg } = unauthored[0];
+    const fallback = selectAppendixWords({ theme, background: bg, branch: 0, language: "en" });
+    assert.ok(fallback, `미저작 ${theme}/${bg}에서 부록이 통째로 사라지면 안 된다`);
+    assert.equal(appendixWordLanguage({ theme, background: bg, branch: 0, language: "en" }), "ko");
+  } else {
+    assert.equal(unauthored.length, 0, "여기 오면 위 필터가 깨진 것이다 — 영어 사전이 전 배경에 있다");
+  }
 
   const ko = selectAppendixWords({ theme: "family", background: "거실 소파", branch: 0 });
   assert.ok(ko && /[가-힣]/.test(ko.all[0].word), "언어를 안 주면 한국어여야 한다");

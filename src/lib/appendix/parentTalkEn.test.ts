@@ -115,3 +115,42 @@ test("🔴 셀 수 없는 것에 관사를 안 붙인다 — 문법 검사로는
       `${w.word}: 셀 수 없는 것에 관사가 붙었다 — "${q}"`);
   }
 });
+
+/**
+ * 🔴 [2026-09-01 검수] **문장을 실제로 렌더해 봐야 걸리는 자리** — 새 표제어 102개를 넣었더니
+ * `a paint`·`a mud`·`a clay`·`a tall grass`·`Can you show me how you arms and legs`가 나왔다.
+ * 기존 테스트는 **옛 아홉 낱말만** 이름으로 재검사하고 있어서 새 낱말을 한 번도 안 봤다.
+ * 여기서는 **전수로 렌더**한다 — 목록에 무엇이 더해지든 자동으로 걸린다.
+ */
+test("🔴 전수 렌더: 셀 수 없는 낱말에 관사가 붙지 않는다", async () => {
+  const { EN_DISTINCTIVE: D, EN_UNIVERSAL: U } = await import("./wordDictionaryEn.ts");
+  const bad: string[] = [];
+  for (const w of [...Object.values(D).flat(), ...U]) {
+    const q = ask(w);
+    // 머리 단어가 불가산인데 관사가 붙었으면 비문이다.
+    const m = /\b(?:a|an) ([a-z ]+?)(?:,|\?| in our house)/i.exec(q);
+    const head = m?.[1].trim().split(/\s+/).at(-1)?.toLowerCase();
+    if (head && MASS_HEADS.has(head)) bad.push(`${w.id}: ${q}`);
+  }
+  assert.deepEqual(bad, [], "셀 수 없는 낱말에 a/an이 붙었다");
+});
+
+/** 위 검사가 쓰는 «셀 수 없는 머리 단어» — `parentTalkEn.ts`의 MASS_NOUNS와 같은 뜻이다. */
+const MASS_HEADS = new Set(["flour", "dough", "snow", "steam", "water", "milk", "rain", "sand",
+  "bread", "rice", "lettuce", "foam", "grass", "dirt", "writing",
+  "paint", "clay", "gravel", "stardust", "moss", "glitter", "mud", "paper", "laughter", "teasing"]);
+
+/**
+ * 🔴 «해 보기»(act)의 문장 틀은 «how you **X**»라 **X가 움직임이어야** 한다. 명사에 붙이면
+ * 「how you arms and legs」가 나온다(검수 2026-09-01 실측).
+ *
+ * ⚠️ 소리말(sound)은 **허용한다** — 「how you snore」는 흉내 낼 수 있는 말이라 자연스럽다
+ *    (`a-forest-deureureong`이 그 자리다). 막아야 하는 것은 **명사와 형용사**다.
+ */
+test("🔴 talk가 act면 명사·형용사가 아니다 — 움직임이 아닌 말에 동사 틀을 씌우지 않는다", async () => {
+  const { EN_DISTINCTIVE: D, EN_UNIVERSAL: U } = await import("./wordDictionaryEn.ts");
+  const bad = [...Object.values(D).flat(), ...U]
+    .filter((w) => w.talk === "act" && (w.pos === "noun" || w.pos === "adjective"))
+    .map((w) => `${w.id}(${w.word}/${w.pos})`);
+  assert.deepEqual(bad, [], "act 갈래인데 움직임이 아니다");
+});

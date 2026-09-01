@@ -19,7 +19,7 @@ export function getQuestionCountForLevel(level: 'sprout' | 'strong'): number {
 /** 완성 동화책 본문 페이지 수. 질문 개수와 혼동 금지.
  *  20 → 15 (2026-08-04) — 20장은 배경이 반복돼 그림이 비슷해졌고, 챗에서 얻은 뼈대로는
  *  분량이 늘수록 내용이 옅어졌다. 48경로 산문을 15장 규격으로 전량 재저작한 뒤 바꾼다. */
-export const STORYBOOK_PAGE_COUNT = 15;
+export const STORYBOOK_PAGE_COUNT = 10;
 
 /**
  * 본문 뒤에 붙는 부록 장수. 슬롯 = 듣고 찾기 · 뜻 알기 · 글자 쌓기 · 질문하기.

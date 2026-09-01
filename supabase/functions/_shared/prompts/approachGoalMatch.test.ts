@@ -14,6 +14,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildAuthoredBookOutputs } from "./companionBook.ts";
 import { episodeFor, goalPairForSeed, optionById } from "./companionPalette.ts";
+import { pageWithRole } from "../pageMap10.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
+
+/**
+ * 🔴 탐색(`%APPROACH_ACT%`)이 실리는 쪽은 **장수마다 다르다** — 15장은 p3(발견), 10장은 p2
+ * (p1이 무대+놀이를 합치면서 한 칸씩 당겨졌다). 쪽 번호를 박아 두면 컷오버에 조용히 딴 쪽을
+ * 검사한다(이 파일이 실제로 그랬다, 2026-09-01). 역할표에서 파생시킨다.
+ */
+const APPROACH_PAGE = pageWithRole(/발견/, STORYBOOK_PAGE_COUNT);
 
 /** 탐색 카드 id 2개(a·b)를 그 시드에서 뽑는다. */
 const exploreIds = (theme: string, seed: number): string[] => {
@@ -21,7 +30,7 @@ const exploreIds = (theme: string, seed: number): string[] => {
   return (ep?.approaches ?? []).map((o) => o.id);
 };
 
-/** (테마·시드·탐색·목표) 조합의 p3 본문을 렌더한다. */
+/** (테마·시드·탐색·목표) 조합의 **발견 쪽** 본문을 렌더한다. */
 const p3For = (theme: string, seed: number, exploreIdx: number, bi: 0 | 1): string => {
   const goal = goalPairForSeed(theme, seed)[bi];
   const exId = exploreIds(theme, seed)[exploreIdx];
@@ -31,7 +40,7 @@ const p3For = (theme: string, seed: number, exploreIdx: number, bi: 0 | 1): stri
     { question: "목표", answer: goal.label, optionId: goal.id },
   ];
   const out = buildAuthoredBookOutputs({ theme, variationSeed: seed, allAnswers: answers, heroName: "별이" });
-  return String((out.outline20[2] as { storyText?: string })?.storyText ?? "");
+  return String((out.outline20[APPROACH_PAGE - 1] as { storyText?: string })?.storyText ?? "");
 };
 
 /** 그 탐색 카드의 책 주입 문구 앞머리(렌더 후 조사·이름 치환을 피해 앞 10자만 본다). */
@@ -40,14 +49,14 @@ const fragHead = (theme: string, seed: number, exploreIdx: number): string => {
   return (opt?.bookFrag ?? "").slice(0, 10);
 };
 
-test("어긋난 탐색은 p3에서 빠진다 — 곰인형을 살펴본 뒤 생일파티를 골라도 책은 생일파티만 한다", () => {
+test("어긋난 탐색은 발견 쪽에서 빠진다 — 곰인형을 살펴본 뒤 생일파티를 골라도 책은 생일파티만 한다", () => {
   // 가족 s0: 탐색a=곰인형 → 목표1(곰인형 구하기)용. 목표0(깜짝 파티)과 함께 오면 빠져야 한다.
   const head = fragHead("family", 0, 0);
   assert.ok(head, "탐색a에 bookFrag가 있어야 이 테스트가 의미 있다");
   assert.ok(!p3For("family", 0, 0, 0).includes(head), "어긋난 탐색이 책에 남았다");
 });
 
-test("맞는 탐색은 p3에 남는다 — 아이 선택이 조용히 사라지면 안 된다", () => {
+test("맞는 탐색은 발견 쪽에 남는다 — 아이 선택이 조용히 사라지면 안 된다", () => {
   // 성장 s0: 탐색a=두꺼운 책 → 목표0(책 읽기)와 정합.
   const head = fragHead("growth", 0, 0);
   assert.ok(head);
