@@ -2358,14 +2358,36 @@ export function critterFor(theme: string, seed: number): string | null {
   return CRITTER[theme]?.[seed] ?? null;
 }
 
-export function sceneColumnsFor(theme: string, seed: number, branch: number): EpisodeSceneColumns | null {
+/**
+ * 새 `count`쪽의 p가 읽을 **옛 20장** 쪽 번호. 10장은 15장을 한 번 더 거친다(매핑 두 벌의 합성).
+ *
+ * 🔴 [2026-09-01] 이 함수가 없어서 `sceneColumnsFor`가 **15장에 못 박혀** 있었다. 10장에서는
+ * 소비처가 15장 결과의 앞 열 쪽(15장 p1~p10)을 읽었는데, 10장이 실제로 읽어야 하는 것은
+ * `PAGE_10_FROM_15`(15장 p2·3·4·5·7·8·9·10·11·12)다. 그래서 **위기 쪽이 15장 p7(걸림돌) 무대**를
+ * 집었고 2권은 「출발과 위기가 같은 무대」가 됐다. 매핑은 이미 있었다 — 안 태우고 있었을 뿐이다.
+ */
+function legacyPageOfFor(page: number, count: number): number {
+  /* 🔴 미등록 장수는 **막는다** — 조용히 15장 매핑으로 떨어지면 세 번째 장수가 생겼을 때
+     이 파일이 고치려는 바로 그 병(「틀린 쪽의 무대를 집는다」)이 소리 없이 재발한다.
+     형제 함수들이 같은 규약이다(`beatSourcesFor`·`causalFor`·`pageRolesFor`는 던지고,
+     `sceneExtrasFor`는 undefined를 낸다 — 「틀린 쪽에 세우는 대신 안 세운다»). */
+  if (count === PAGE_COUNT_15) return legacyPageOf(page);
+  if (count === PAGE_10_FROM_15.length) return legacyPageOf(PAGE_10_FROM_15[page - 1] ?? page);
+  throw new Error(`sceneColumnsFor: 등록되지 않은 장수 ${count} — 무대 매핑이 없다`);
+}
+
+export function sceneColumnsFor(
+  theme: string, seed: number, branch: number, count: number = STORYBOOK_PAGE_COUNT,
+): EpisodeSceneColumns | null {
   const legacy = SCENE_COLUMNS[theme]?.[seed]?.[branch];
   if (!legacy) return null;
   const out: EpisodeSceneColumns = {};
-  for (let p = 1; p <= PAGE_COUNT_15; p++) {
-    const col = legacy[legacyPageOf(p)];
+  for (let p = 1; p <= count; p++) {
+    const col = legacy[legacyPageOfFor(p, count)];
     if (col) out[p] = col;
   }
   return out;
 }import { PAGE_COUNT_15, legacyPageOf } from "../pageMap15.ts";
+import { PAGE_10_FROM_15 } from "../pageMap10.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 

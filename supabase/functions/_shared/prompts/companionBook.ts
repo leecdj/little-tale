@@ -661,7 +661,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const cast = deriveCompanionCast(theme, input.allAnswers, input.variationSeed, input.heroName);
 
   // [T7 이미지 결정론] 페이지별 고정 배경·소품 컬럼 — 미저작 에피소드는 null(sceneSpec 현행 유지)
-  const sceneCols = isV2 ? sceneColumnsFor(theme, seed, bi) : null;
+  const sceneCols = isV2 ? sceneColumnsFor(theme, seed, bi, STORYBOOK_PAGE_COUNT) : null;
   // [R3] 산문이 부르는 조역(참조 초상 없음) — 미저작 에피소드는 undefined = 프롬프트 무변경.
   const sceneExtras = isV2 ? sceneExtrasFor(theme, seed, bi) : undefined;
 

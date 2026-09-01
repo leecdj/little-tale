@@ -112,7 +112,7 @@ export function deterministicTeaserScene(input: {
 
   const seed = normSeed(variationSeed);
   const branch = epGoalIdx(theme, seed, goalOptionId);
-  const cols = sceneColumnsFor(theme, seed, branch)?.[TEASER_PAGE];
+  const cols = sceneColumnsFor(theme, seed, branch, STORYBOOK_PAGE_COUNT)?.[TEASER_PAGE];
 
   // [곤경 표지 2026-08-02] 표지 = 곤경/계기의 순간(편집장 확정). 저작이 있으면 이 경로가
   //   우선하고, 조연이 필요한데 초상이 없으면(allowHelpee=false) 아래 현행 놀이 경로로
