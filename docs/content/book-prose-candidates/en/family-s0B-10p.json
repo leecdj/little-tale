@@ -4,7 +4,7 @@
  "branch": 1,
  "label": "family s0B",
  "pages": [
-  "The evening light stretched across the living room sofa.\n{주인공} hugged a cushion and jumped onto the sofa.\n{주인공} %PLAY_ACT%.\nStack, stack, stack went the cushions, building a castle.\n“Cushion castle all done! I am the castle guard!”",
+  "The evening light lay long across the living room sofa.\n{주인공} hugged a cushion and jumped onto the sofa.\n{주인공} %PLAY_ACT%.\nStack, stack, stack went the cushions, building a castle.\n“Cushion castle all done! I am the castle guard!”",
   "Just then, there was a rustling sound under the castle gate.\n{주인공} %APPROACH_ACT%.\n{주인공} softly held the teddy bear.\nIt was stuck, with only its feet peeking out.\n“Oh no, you got trapped playing hide and seek!”\n{주인공} looked under the sofa and saw the teddy bear wasn’t moving.\n“Hang on, I’ll get you out!”",
   "{주인공} grabbed the teddy bear’s feet and pulled.\n“One, two, three! Come out, bear!”\nHeave-ho!\nBut {주인공}'s hands just slipped off.\nIt was too dark under the sofa to see inside.\n“How do I get you out?”",
   "{주인공} rolled up both sleeves.\n“I’ll get you out today for sure!”\nJust then, %HELPER% quietly came over.\n“Let’s find a way to get it out together.”\n“Okay, let’s get some tools first!”",
