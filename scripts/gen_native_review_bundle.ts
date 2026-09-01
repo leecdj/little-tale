@@ -52,8 +52,18 @@ if (import.meta.main) {
     }).join("\n\n");
     out.push(`════════ ${key} ════════\n${ASK}\n\n${body}`);
   }
-  const path = `docs/content/book-prose-candidates/_native-review-${lang}.txt`;
-  writeFileSync(path, out.join("\n\n\n"));
-  console.log(`${files.length}권 → ${path}  (${Math.round(out.join("").length / 1000)}KB, 권당 약 ${Math.round(out.join("").length / files.length / 1000)}KB)`);
-  if (remaining) console.log(`검수받은 ${REVIEWED.size}권 제외 — 남은 ${files.length}권`);
+  /* 한 덩이 = **한 번 붙여넣기**. 편집장이 실제로 3권을 한 번에 보내 판정을 받아 온 적이 있어
+     그 크기를 기본으로 둔다(2026-09-01 실측 — 그 회신이 규칙 다섯 개가 됐다). */
+    const per = Number(args[args.indexOf("--per") + 1]) || 3;
+  const base = "docs/content/book-prose-candidates";
+  const chunks: string[][] = [];
+  for (let i = 0; i < out.length; i += per) chunks.push(out.slice(i, i + per));
+  chunks.forEach((c, i) => {
+    const n = String(i + 1).padStart(2, "0");
+    writeFileSync(`${base}/_native-review-${lang}-${n}.txt`, c.join("\n\n\n"));
+  });
+  const kb = Math.round(out.join("").length / 1000);
+  console.log(`${files.length}권 → ${chunks.length}묶음 (${base}/_native-review-${lang}-NN.txt)`);
+  console.log(`  한 묶음 ${per}권 · 약 ${Math.round(kb / chunks.length)}KB — **한 번 붙여넣기 분량**`);
+  if (remaining) console.log(`  검수받은 ${REVIEWED.size}권 제외 — 남은 ${files.length}권 = 붙여넣기 ${chunks.length}번`);
 }

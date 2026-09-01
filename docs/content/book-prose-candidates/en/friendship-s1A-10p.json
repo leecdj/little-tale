@@ -6,11 +6,11 @@
  "pages": [
   "{주인공} came to the tree fort.\n{주인공} went up the ladder. Tap, tap!\n“This is my secret base!”\n{주인공} %PLAY_ACT%.\n{주인공} grabbed the flag and waved it.\n“The flag is dancing!”",
   "Pop! Something made a sound below.\nA noise came from under the fort.\n{주인공} went down to look.\n{주인공} %APPROACH_ACT%.\nA seashell peeked out.\nNext to it was a small sandcastle.\n“Who made this?”",
-  "The sandcastle stopped at two floors.\nDry sand fell off.\n{주인공} looked at the castle.\n“Just a little more, and it’s done!”\nJust then, {주인공} saw small footprints.\nThey led to the beach.",
+  "The sandcastle stopped at two floors.\nDry sand crumbled away.\n{주인공} looked at the castle.\n“Just a little more, and it’s done!”\nJust then, {주인공} saw small footprints.\nThey led toward the beach.",
   "{주인공} was about to follow the footprints…\nJust then, %HELPER% came over.\n“The bottom of the castle might fall.”\n{주인공} touched the castle.\n“Then we need strong sand!”\n“There’s wet sand at the beach.”",
   "The two of them ran to the beach.\n“The sand here is wet!”\n{주인공} scooped up a handful of sand.\nOn the way back, the squirrel family blocked the path!\n“Don’t scare them.”\n{주인공} %OBSTACLE_ACT%.\nThe squirrel family moved aside.",
   "Back at the sandcastle, {주인공} and %HELPER% got to work.\nThey pressed the sand down tight under the castle.\n{주인공} %MID_ACT%.\nThe sandcastle grew bigger and bigger.\n“It’s almost done now!”\nThey put a flag on top.",
-  "Whoosh! The ocean wind blew in.\nA big wave rushed up.\nFoam reached the bottom of the castle.\n“Oh no! The castle will fall!”\nThe flag wobbled.\n{주인공}'s heart went thump, thump!\n“How can we save it?”",
+  "Whoosh! The ocean wind blew in.\nA big wave rushed up.\nFoam reached the bottom of the castle.\n“Oh no! The castle will fall!”\nThe flag wobbled.\n{주인공}'s heart went thump, thump!\n“How can we protect it?”",
   "{주인공} looked at %HELPER%.\n%SOL1_ACT%\nSplash! Splash!\nThe waves kept coming.\nThe flag stood tall again.\n“Phew, we saved it!”",
   "Just then, someone ran from the beach.\n“My sandcastle!”\nIt was the owner of the little footprints.\n“I was building this castle. Thanks!”\n{주인공} smiled and asked.\n“Want to build more together?”\n“Yeah!”",
   "The three of them put shells on top, and the sandcastle sparkled.\n{주인공} %CELEBRATE_ACT%.\n“Our castle!”\n“Sandcastle, we’ll come play again tomorrow!”"

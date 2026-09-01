@@ -9,11 +9,11 @@
   "{주인공} looked at the nest quietly.\n“How do I get over there?”\nThe stream was in the way.\nJust then, a big gust of wind blew.\nThe nest wobbled dangerously.\n“Baby bird, hold on tight to your nest!”",
   "{주인공} crouched by the water.\n{주인공} squeezed both fists tight.\n“I’ll protect the baby bird and the nest!”\nJust then, %HELPER% came over.\n“There’s a stone bridge over there. Let’s go to the tree together!”\n{주인공} jumped up.",
   "The two of them crossed the stone bridge one by one.\nBut then a squishy mud puddle appeared on the path.\n{주인공}'s foot got stuck!\n“The mud grabbed me!”\n{주인공} %OBSTACLE_ACT%.\n%HELPER% came right behind.",
-  "Finally, they reached the big tree with vines.\nTwo baby birds were chirping.\n“Baby bird, hold on tight to your nest!”\n{주인공} %MID_ACT%.\n%HELPER% fast went close to the nest.\nBut the wind blew, and the nest wobbled again.",
+  "Finally, they reached the big tree with vines.\nTwo baby birds were chirping.\n“Baby bird, hold on tight to your nest!”\n{주인공} %MID_ACT%.\n%HELPER% quickly moved closer to the nest.\nBut when the wind blew, the nest wobbled again.",
   "Whoosh, whoosh!\nThe wind shook the big tree.\nThe nest tipped over.\nThe baby bird almost slipped out!\n{주인공}'s heart went thump, thump, thump.\n%HELPER% shouted.\n“We have to catch it now!”",
   "“Let’s save the nest!”\n{주인공} and %HELPER% shouted together.\n%SOL1_ACT%\n{주인공} took a deep breath and reached out.\nThe wind got a little softer.\n“Just a little more!”",
-  "When the wind calmed down, %HELPER% checked the nest.\n{주인공} held the wobbly side steady.\n“It’s not shaking anymore!”\nThe nest stayed put.\n“Phew!”",
-  "“We saved it!”\n{주인공} %CELEBRATE_ACT%.\nJust then, the mother bird flew over and sang.\nShe hugged the baby birds with her wings.\n“Thank you, little bird.”\n“I’ll help you again next time!”"
+  "When the wind calmed down, %HELPER% checked the nest.\n{주인공} held the wobbly side steady.\n“It’s not shaking anymore!”\nThe nest stayed put.\n“I’m glad you’re okay!”",
+  "“We saved it!”\n{주인공} %CELEBRATE_ACT%.\nJust then, the mother bird flew over and sang.\nShe wrapped her wings around the baby birds.\n“Thank you, little bird.”\n“I’ll help you again next time!”"
  ],
  "language": "en",
  "sourceKo": [

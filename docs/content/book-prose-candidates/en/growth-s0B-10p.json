@@ -9,7 +9,7 @@
   "{주인공} held the pencil tight.\n“One, two, three! Story, pop!”\nBut {주인공}'s hand stopped and wouldn’t move.\nThe notebook was still all blank.\n“What if I can’t make a story?”",
   "{주인공} squeezed both fists tight.\n“I’ll make my story anyway.”\nJust then, %HELPER% stood by.\n“It’s okay, let’s start with just one line.”\n{주인공} nodded.",
   "The two of them carried the notebook to the window.\nBut a book cart was in the way.\nThe wheels creaked, low and slow.\n“Quiet, quiet, no noise!”\n{주인공} %OBSTACLE_ACT%.\n%HELPER% tiptoed across behind.",
-  "By the window, {주인공} and %HELPER% sat side by side.\n{주인공} %MID_ACT%.\nIdeas started to gather, one by one.\nA line of sunshine, a line about the cart, a line of laughing.\n“One, two, three! Story, pop!”\nWords came out from the pencil tip, one by one.\nBut then the pencil stopped at the fourth line.",
+  "By the window, {주인공} and %HELPER% sat side by side.\n{주인공} %MID_ACT%.\nIdeas started to gather, one by one.\nA line of sunshine, a line about the cart, a line of laughing.\n“One, two, three! Story, pop!”\nWords flowed from the pencil tip, one by one.\nBut then the pencil stopped at the fourth line.",
   "{주인공}'s mind went all blank.\nEven blanker than the notebook.\n“What should I write next?”\nThe pencil wouldn’t move.\n“What if I can’t write again?”\n%HELPER% spoke softly.\n“Let’s find it together.”",
   "{주인공} and %HELPER% scooted close to the notebook.\n%SOL1_ACT%\nThe pencil scribbled away again.\n“Go, pencil, go!”\n{주인공} wrote line by line to the end.",
   "{주인공} wrote the title in the last empty spot.\n{주인공} set the pencil down with a tap.\n“One, two, three! Story, pop!”\nThis time, the notebook became a wonderful storybook.\n“I have my own storybook!”\n%HELPER% cheered, “Hooray!”",

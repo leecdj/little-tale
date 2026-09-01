@@ -4,7 +4,7 @@
  "branch": 0,
  "label": "growth s2A",
  "pages": [
-  "Sunlight came into the art room.\n{주인공} stood in front of the shelf.\n“There’s so much stuff!”\nClay, paint, and paper were all lined up.\n{주인공} %PLAY_ACT%.\n“What should I try first today?”",
+  "Sunlight streamed into the art room.\n{주인공} stood in front of the shelf.\n“There’s so much stuff!”\nClay, paint, and paper were all lined up.\n{주인공} %PLAY_ACT%.\n“What should I try first today?”",
   "Just then, the soft clay caught {주인공}'s eye.\n{주인공} %APPROACH_ACT%.\n{주인공} pulled the clay closer.\n“Should I make a doll?”\nWhen {주인공} tried to shape the body, it kept squishing down.\n“Huh, why is it doing this?”",
   "{주인공} stuck on the arms and legs.\n“Rub, rub, press! Arms and legs, stay on!”\nPlop, plop.\nThe arms and legs fell off.\nOnly the body was left standing.\n“What if I can’t make it?”",
   "{주인공} squeezed both fists tight.\n“I will make it!”\nJust then, %HELPER% came over.\n“If you stick it on fast, it falls off.”\n“Let’s rub the clay first.”",

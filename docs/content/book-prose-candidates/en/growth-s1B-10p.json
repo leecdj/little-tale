@@ -10,7 +10,7 @@
   "{주인공} sat at the edge of the stage and squeezed a fist.\n“I still want to dance for fun.”\nJust then, %HELPER% came over.\n“Let’s count the beat together.”\n“I’ll count with you from the side.”",
   "The two of them walked to the middle of the stage.\nBut the curtain slid down softly.\nThe round light hid behind the curtain.\n“Oh no, is the curtain playing hide and seek?”\n{주인공} %OBSTACLE_ACT%.\n“There’s always a way!”",
   "Finally, {주인공} stood in the middle of the round light.\n{주인공} %MID_ACT%.\n“One, two, three! Toes, dance!”\nToes tapped right on the beat.\n“It works!”",
-  "Just then, feet got all tangled up.\nThe body wobbled.\n“I feel like I’m going to fall!”\n{주인공} waved both arms in a hurry.\n%HELPER% fast stood by.\n“Slowly, just look here.”",
+  "Just then, feet got all tangled up.\nThe body wobbled.\n“I feel like I’m going to fall!”\n{주인공} waved both arms in a hurry.\n%HELPER% quickly stood by.\n“Slowly, just look here.”",
   "%SOL1_ACT%\nThe wobbly body stood up straight again.\n{주인공} stood side by side with %HELPER% and tapped a toe.\n“Now I can do it.”",
   "{주인공} took another step.\n“One, two, three! Toes, dance!”\nHands and feet matched the beat just right.\nSpin, all the way around!\nClap, clap, clap!\n“I danced all the way to the end!”",
   "“I did it!”\n{주인공} %CELEBRATE_ACT%.\nThe lights twinkled around {주인공}'s toes.\n{주인공} brushed the stage floor with a hand.\n“Thank you, stage.”\n“Let’s dance here again next time!”"

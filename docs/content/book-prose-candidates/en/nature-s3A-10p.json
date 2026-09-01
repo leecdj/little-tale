@@ -6,14 +6,14 @@
  "pages": [
   "{주인공} reached the top of Maple Hill.\n“Wow, the leaves are all red!”\n{주인공} %PLAY_ACT%.\n{주인공} tossed a bunch of leaves into the air.\n“It’s snowing, red snow!”",
   "Just then, a pile of leaves wiggled.\n{주인공} stopped right away.\n“Huh? What just moved?”\n{주인공} %APPROACH_ACT%.\nA pointy spike peeked through the rustling leaves.",
-  "{주인공} got down low and moved the leaves.\n“It’s okay, I’ll save you!”\nBut the leaves were piled too high.\nNo matter how much {주인공} cleared, the leaves never ended.\n“Hmm? It’s too deep, I can’t reach!”",
+  "{주인공} got down low and moved the leaves.\n“It’s okay, I’ll help you!”\nBut the leaves were piled too high.\nNo matter how much {주인공} cleared, the leaves never ended.\n“Hmm? It’s too deep, I can’t reach!”",
   "{주인공} clasped both hands tight.\n“I will find it for sure!”\nJust then, %HELPER% appeared.\n“This pile goes all the way down the hill.”\n“Okay, let’s go down together!”",
   "The two of them went down the hill.\nPoof! {주인공}'s foot sank into the leaves.\n“Whoa! My foot disappeared!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled as they cleared the path.",
   "{주인공} and %HELPER% reached the pile of leaves at the bottom of the hill.\n{주인공} %MID_ACT%.\n“Rustle, rustle, I hear a sound!”\nA tiny nose peeked out from the leaves.\nIt was the baby hedgehog!\nJust then, whoosh, the wind came.",
   "Whoosh, whoosh.\nThe wind covered the hedgehog with leaves again.\nThe tiny nose disappeared.\n“Oh no, it’s buried even deeper!”\n%HELPER% whispered.\n“It’s okay, let’s softly dig it out.”",
   "{주인공} and %HELPER% went up to the pile of leaves.\n%SOL1_ACT%\n“Phew, it’s out!”\nThe hedgehog blinked its eyes.",
-  "{주인공} crouched down next to the hedgehog.\n“Were you scared? It’s okay!”\n{주인공} softly took off the leaves stuck on the hedgehog’s spikes.\nOne, two, three!\nThe hedgehog stretched and gave a big smile.",
-  "“We saved the hedgehog!”\n{주인공} %CELEBRATE_ACT%.\nThe hedgehog spun around happily.\nA red leaf popped off its spike.\n“You’re okay now, hedgehog!”\n“I’ll help you again next time!”"
+  "{주인공} crouched down next to the hedgehog.\n“Were you scared? It’s okay!”\n{주인공} gently removed the leaves caught on the hedgehog’s spikes.\nOne, two, three!\nThe hedgehog stretched and gave a big smile.",
+  "“We saved the hedgehog!”\n{주인공} %CELEBRATE_ACT%.\nThe hedgehog spun around happily.\nA red leaf dropped from its spike.\n“You’re okay now, hedgehog!”\n“I’ll help you again next time!”"
  ],
  "language": "en",
  "sourceKo": [
