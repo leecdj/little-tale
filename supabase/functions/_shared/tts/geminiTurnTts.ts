@@ -20,6 +20,7 @@
 
 import { pcmToWav } from "./pcmWav.ts";
 import { hashTextForCache, isNameBearingText, normalizeTextForTts, turnAudioKeyBase } from "./ttsHelpers.ts";
+import { ttsLanguageForText } from "./ttsLanguage.ts";
 
 const MODEL = "gemini-2.5-flash-preview-tts";
 const ENDPOINT = (model: string, key: string) =>
@@ -40,14 +41,65 @@ export interface GeminiTurnVoice {
 }
 
 /**
- * 챗 아이 목소리 — 편집장 청음 확정 2026-08-27 (Zephyr·Leda·Puck 3종 비교, Leda 채택).
- * ⚠️ 이 값을 바꾸면 `ttsHelpers.ts`의 챗 음성 캐시 버전을 **함께 범프**할 것.
+ * 챗 아이 목소리(한국어) — 편집장 청음 확정 2026-09-01.
+ *
+ * 목소리는 `Leda` 그대로고 **바뀐 것은 연기 지시뿐**이다: 「일곱 살」→「여섯 살 + 톤을 조금 더
+ * 높여」. 청음판 11종(목소리 4종 교체 · 피치 후처리 2종 포함)에서 편집장이 ②를 골랐다 —
+ * 목소리를 바꾸는 것보다 **지시를 바꾸는 쪽**이 더 아이답게 들렸다. 후처리 피치는 채택하지
+ * 않았다(Edge 콜드 경로엔 ffmpeg가 없어 씨딩본과 소리가 갈라진다).
+ *
+ * ⚠️ 이 값을 바꾸면 `ttsHelpers.ts`의 `TURN_VER`를 **함께 범프**할 것.
  *    안 하면 그 사이 캐시된 오디오가 옛 목소리를 영구히 서빙한다.
  */
-export const CHAT_TURN_VOICE: GeminiTurnVoice = {
+export const CHAT_TURN_VOICE_KO: GeminiTurnVoice = {
   voiceName: "Leda",
-  persona: "일곱 살 아이가 옆에 앉은 친구에게 신나서 말을 거는 목소리로. 낭독하지 말고, 또랑또랑하게",
+  persona: "여섯 살 아이가 옆에 앉은 친구에게 신나서 말을 거는 목소리로. 목소리를 조금 더 높이고, 낭독하지 말고, 또랑또랑하게",
 };
+
+/**
+ * 챗 아이 목소리(영어) — 편집장 청음 확정 2026-09-01 (청음판 ⑧).
+ *
+ * 같은 배우(`Leda`)에 **지시만 영어**다. 한국어 지시로도 영어 문장은 정확히 읽혔지만
+ * (Whisper 전사 원문 일치, 지시문 낭독 누수 0), 청음에서 영어 지시 쪽이 더 아이답게 들렸다.
+ * 배우를 같게 두는 것은 `personas.ts`의 `VOICE_BY_LANG` 결정과 같은 이유다 —
+ * **언어가 달라도 같은 사람**이어야 브랜드가 한 목소리다.
+ */
+export const CHAT_TURN_VOICE_EN: GeminiTurnVoice = {
+  voiceName: "Leda",
+  persona: "Speak like a bright six-year-old talking to a friend sitting right next to them. Not reading aloud — light, clear, excited.",
+};
+
+/**
+ * 읽어 줄 스크립트 → 그 말의 목소리.
+ *
+ * ## 왜 인자가 아니라 **문장**에서 언어를 유도하나
+ * `personas.ts`·`ttsLanguage.ts`가 이미 같은 규율을 쓴다 — 읽는 대상은 스토리의 language
+ * 컬럼이 아니라 **그 문자열**이다. 호출부(Edge·씨더)를 하나도 안 고쳐도 함께 옳아지고,
+ * 영어를 골랐지만 한국어로 폴백된 턴은 자동으로 한국어 목소리가 읽는다.
+ *
+ * ## 🔴 캐시 키에 언어를 안 넣는 이유 — 깨지면 여기부터 고친다
+ * 턴 캐시 키는 **스크립트 해시 하나**다(`turnCacheKeyBase`). 언어가 그 스크립트에서 유도되므로
+ * «같은 스크립트 → 같은 언어 → 같은 목소리»가 성립해 키가 갈라질 일이 없다.
+ * **이 함수가 스크립트 밖의 무언가(요청 인자·env·스토리 컬럼)를 보게 되는 순간 그 불변식이
+ * 깨진다** — 그때는 키에 언어를 넣어야 하고, 안 넣으면 한 해시에 두 목소리가 얹혀
+ * 먼저 구워진 쪽이 영구히 서빙된다.
+ *
+ * 판정은 `ttsLanguageForText`가 한다(한글 한 글자라도 있으면 한국어 — 모호하면 오늘의 동작).
+ *
+ * ## 한글이 섞이면 어떻게 되나 — 두 경로가 있고 **둘 다 fail-safe다**
+ * ⑴ **아이 이름**: 챗 턴은 현재 **이름 종속 0턴**이라(밀리 승격 ADR-0048) 아이가 한글로 지은
+ *    이름이 영어 턴에 섞일 경로가 없다. 이름을 다시 턴 텍스트에 넣으면 이 전제를 재확인할 것.
+ * ⑵ **부분 번역 폴백**(검수 지적 2026-09-01): 영어 챗은 키 단위 폴백이라 번역이 없는 키는
+ *    한국어로 남는다(`companionChatLocalize.ts`). 그 턴은 한국어로 판정돼 **한국어 지시**로 읽힌다.
+ *
+ * 두 경우 모두 «섞인 문장에는 한국어 목소리»가 **옳은 동작**이다 — 영어 지시로 한글을 읽히면
+ * 발음이 깨진다. 다만 조용하다: 영어로 진행한다고 해 놓고 목소리만 한국어가 되며 에러가 없다.
+ * 그래서 소리가 아니라 **저작 단계에서** 잡는다 — `prompts/chatEnTtsLanguage.test.ts`가
+ * 영어 턴 전수(1,453건)에 한글 0건을 강제한다. 깨지면 고칠 자리는 TTS가 아니라 `en.json`이다.
+ */
+export function chatTurnVoiceFor(script: string): GeminiTurnVoice {
+  return ttsLanguageForText(script) === "eng" ? CHAT_TURN_VOICE_EN : CHAT_TURN_VOICE_KO;
+}
 
 /**
  * 재시도 간격 — 0.5s → 1.5s (지수).
@@ -176,7 +228,8 @@ function base64ToBytes(b64: string): Uint8Array {
 export async function synthesizeTurn(
   apiKey: string | undefined,
   script: string,
-  voice: GeminiTurnVoice = CHAT_TURN_VOICE,
+  /** 미지정이면 **스크립트의 언어**가 고른다 — 호출부가 언어를 몰라도 옳아진다(chatTurnVoiceFor). */
+  voice: GeminiTurnVoice = chatTurnVoiceFor(script),
   opts: {
     attempts?: number;
     model?: string;

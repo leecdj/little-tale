@@ -8,6 +8,10 @@
  *   node scripts/seed_turn_tts.ts                      # 열거만 (규모·비용 확인)
  *   node scripts/seed_turn_tts.ts --out <dir> --limit 3 # 로컬 산출물로 파이프라인 검증(업로드 X)
  *   node scripts/seed_turn_tts.ts --run                 # 실제 씨딩(업로드)
+ *   node scripts/seed_turn_tts.ts --lang en --run       # 영어 코퍼스 씨딩
+ *
+ * 🔴 `--lang en`은 **영어 저작이 언 뒤에** 돌린다. 캐시 키가 문장 해시라, 저작이 한 줄이라도
+ *    바뀌면 그 턴의 오디오는 영구 고아가 되고 돈은 이미 냈다(2026-09-01 기준 en.json은 매일 바뀐다).
  *
  * 🔴 `--run`은 **이미지와 같은 Gemini 선불 지갑**을 긁는다. 크레딧이 마르면 그림 생성이
  *    전면 429다. 잔액·자동충전 한도를 확인하고 돌릴 것(ADR-0041 Consequences).
@@ -23,7 +27,7 @@ import { execFileSync } from "node:child_process";
 import { renderAuthoredTurn } from "../supabase/functions/_shared/prompts/companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/prompts/companionGameState.ts";
 import { hashTextForCache, nameHeadCount, turnCacheKeyBase } from "../supabase/functions/_shared/tts/ttsHelpers.ts";
-import { CHAT_TURN_VOICE, synthesizeTurn, turnScript } from "../supabase/functions/_shared/tts/geminiTurnTts.ts";
+import { synthesizeTurn, turnScript } from "../supabase/functions/_shared/tts/geminiTurnTts.ts";
 import { offsetsFromWords, parseSilences, snapToSilence, type Silence } from "../supabase/functions/_shared/tts/turnAlign.ts";
 import { stripLeadingEmoji } from "../src/lib/choiceCardArt.ts";
 
@@ -31,8 +35,16 @@ const THEMES = ["adventure", "magic", "friendship", "family", "growth", "nature"
 const SEEDS = [0, 1, 2, 3];
 const QUESTIONS = 10; // sprout (companion은 sprout 전용)
 // 받침 유무 두 쌍 — 두 쌍의 출력이 같아야 «이름과 무관한 턴»이고, 그때만 전역 캐시에 올린다.
-const NAMES_A = { childName: "체가", heroName: "체나" };
-const NAMES_B = { childName: "첵강", heroName: "첵낭" };
+const NAMES_KO_A = { childName: "체가", heroName: "체나" };
+const NAMES_KO_B = { childName: "첵강", heroName: "첵낭" };
+/**
+ * 영어 열거용 이름 쌍 — **한글을 쓰지 않는다.**
+ * 이름이 든 턴이 다시 생기면(현재 0턴) 그 꼬리에 한글이 섞이고, 목소리 판정은 문장에서
+ * 나오므로(`chatTurnVoiceFor` → `ttsLanguageForText`) 한 글자만으로 영어 턴이 **한국어 지시로**
+ * 구워진다. 받침 개념은 영어에 없지만, 두 쌍이 서로 다르기만 하면 이름 종속 판정은 그대로 선다.
+ */
+const NAMES_EN_A = { childName: "Chega", heroName: "Chena" };
+const NAMES_EN_B = { childName: "Chekgang", heroName: "Cheknang" };
 
 const env: Record<string, string> = {};
 if (existsSync(".env")) {
@@ -46,6 +58,10 @@ const arg = (name: string): string | undefined => {
   return i >= 0 ? process.argv[i + 1] : undefined;
 };
 const RUN = process.argv.includes("--run");
+/** 어느 말의 코퍼스를 굽나. 키는 스크립트 해시라 언어별로 자연히 갈린다(네임스페이스 분리 불필요). */
+const LANG = (arg("--lang") ?? "ko").toLowerCase();
+const NAMES_A = LANG === "ko" ? NAMES_KO_A : NAMES_EN_A;
+const NAMES_B = LANG === "ko" ? NAMES_KO_B : NAMES_EN_B;
 const OUT_DIR = arg("--out");
 const LIMIT = Number(arg("--limit") ?? 0) || 0;
 
@@ -68,8 +84,8 @@ for (const theme of THEMES) {
         const stateKey = JSON.stringify(state);
         if (seen.has(stateKey)) continue;
         seen.add(stateKey);
-        const tA = renderAuthoredTurn({ q, theme, seed, ...NAMES_A, state });
-        const tB = renderAuthoredTurn({ q, theme, seed, ...NAMES_B, state });
+        const tA = renderAuthoredTurn({ q, theme, seed, ...NAMES_A, state, language: LANG });
+        const tB = renderAuthoredTurn({ q, theme, seed, ...NAMES_B, state, language: LANG });
         const bubblesA = [...tA.say, tA.questionBubble].map((t) => t.trim()).filter(Boolean);
         const bubblesB = [...tB.say, tB.questionBubble].map((t) => t.trim()).filter(Boolean);
         const scriptA = turnScript(bubblesA);
@@ -126,7 +142,7 @@ for (const theme of THEMES) {
  */
 const items = [...turns.values(), ...labels.values()];
 const chars = items.reduce((s, it) => s + it.script.length, 0);
-console.log(`턴 원테이크 코퍼스 — 이름 무관 ${turns.size}턴 + 카드 라벨 ${labels.size}건 = ${items.length}건 · ${chars.toLocaleString()}자`);
+console.log(`턴 원테이크 코퍼스 [${LANG}] — 이름 무관 ${turns.size}턴 + 카드 라벨 ${labels.size}건 = ${items.length}건 · ${chars.toLocaleString()}자`);
 console.log(`  (이름 종속 ${nameBoundTurns}턴은 씨딩 대상이 아니다 — 런타임에 스토리 스코프로 굽는다)`);
 console.log(`  (그중 ${nameBoundTails}턴은 **이름 없는 꼬리**를 씨딩했다 — 런타임 콜드는 앞머리 한 조각뿐)`);
 if (!RUN && !OUT_DIR) {
@@ -163,7 +179,7 @@ async function transcribeWords(mp3: string): Promise<{ word: string; start: numb
   const form = new FormData();
   form.append("file", new Blob([readFileSync(mp3)]), "turn.mp3");
   form.append("model", "whisper-1");
-  form.append("language", "ko");
+  form.append("language", LANG);   // 정렬 전사는 **그 말로** 받아야 낱말 경계가 맞는다
   form.append("response_format", "verbose_json");
   form.append("timestamp_granularities[]", "word");
   const res = await fetch("https://api.openai.com/v1/audio/transcriptions", {
@@ -213,7 +229,7 @@ let ok = 0, noOffsets = 0, failed = 0, skipped = 0;
 for (let i = 0; i < work.length; i++) {
   const it = work[i];
   const hash = await hashTextForCache(it.script);
-  const keyBase = turnCacheKeyBase(hash); // 이름 무관 턴만 여기 오므로 전역 t1/
+  const keyBase = turnCacheKeyBase(hash); // 이름 무관 턴만 여기 오므로 전역(버전 접두는 TURN_VER가 정한다)
   const stem = `${OUT_DIR ?? "/tmp"}/${hash}`;
   try {
     if (RUN && await alreadySeeded(keyBase)) {
@@ -221,7 +237,9 @@ for (let i = 0; i < work.length; i++) {
       if (skipped % 25 === 0 || i === work.length - 1) console.log(`  [${i + 1}/${work.length}] 이미 있음 — 건너뜀 (누적 ${skipped})`);
       continue;
     }
-    const wav = await synthesizeTurn(GEMINI_KEY, it.script, CHAT_TURN_VOICE);
+    // 🔴 목소리를 **명시하지 않는다** — `chatTurnVoiceFor(script)`가 문장의 언어로 고른다.
+    //    여기서 한 목소리를 박으면 영어 코퍼스가 한국어 지시로 구워져 Edge와 소리가 갈라진다.
+    const wav = await synthesizeTurn(GEMINI_KEY, it.script);
     writeFileSync(`${stem}.wav`, wav);
     ff(["-loglevel", "error", "-i", `${stem}.wav`, "-q:a", "4", `${stem}.mp3`]);
 

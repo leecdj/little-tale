@@ -152,13 +152,17 @@ test("[P0-4 회귀] prevText에만 이름이 있어도 story-scope로 간다 —
 // ── 턴 원테이크 캐시 키 (ADR-0041) ──────────────────────────────────────────
 test("턴 캐시 키: 확장자를 박지 않는다 — 씨딩은 mp3, Edge 콜드는 WAV", () => {
   const base = turnCacheKeyBase("abc123");
-  assert.equal(base, "t1/abc123");
+  // 🔴 버전 번호를 박지 않는다 — 목소리를 바꾸면 TURN_VER가 오르는데, 그때마다 테스트가
+  //    깨지면 «범프»가 아니라 «테스트 고치기»가 목적이 된다. 계약은 «t + 숫자 + / + 해시»다.
+  //    (그리고 이 모양은 storyDeletionPlan의 삭제 금지 패턴과 같은 계약이다.)
+  assert.match(base, /^t\d+\/abc123$/, `전역 턴 네임스페이스 모양이 깨졌다: ${base}`);
   assert.ok(!base.includes("."), "확장자가 들어가면 mp3/WAV 이중 포맷이 깨진다");
 });
 
 test("턴 캐시 키: 이름이 들면 스토리 스코프 — 전역은 membership oracle이자 삭제 불가", () => {
   const sid = "11111111-2222-3333-4444-555555555555";
-  assert.equal(turnAudioKeyBase("h", { nameBearing: false, storyId: sid }), "t1/h");
+  assert.equal(turnAudioKeyBase("h", { nameBearing: false, storyId: sid }), turnCacheKeyBase("h"));
+  assert.match(turnAudioKeyBase("h", { nameBearing: false, storyId: sid }), /^t\d+\/h$/);
   assert.equal(turnAudioKeyBase("h", { nameBearing: true, storyId: sid }), `${sid}/t-h`);
   // 스토리 스코프 키는 `{storyId}/` 접두사여야 storyDeletionPlan이 같이 지운다
   assert.ok(turnAudioKeyBase("h", { nameBearing: true, storyId: sid }).startsWith(`${sid}/`));

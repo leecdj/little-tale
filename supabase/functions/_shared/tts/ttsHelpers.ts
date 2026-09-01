@@ -174,13 +174,17 @@ export function nameHeadCount(bubbles: readonly string[], childName?: string | n
  * 챗 턴 음성의 캐시 버전. **q9와 별개 네임스페이스**다 — q9는 지우지 않는다(롤백 경로).
  *
  * t1 = 최초(2026-08-27, ADR-0041): Gemini `gemini-2.5-flash-preview-tts` · 목소리 `Leda`
- *      · `CHAT_TURN_VOICE.persona` v1 · 버블을 개행 하나로 이은 스크립트.
+ *      · `CHAT_TURN_VOICE.persona` v1(「일곱 살」) · 버블을 개행 하나로 이은 스크립트.
+ * t2 = 2026-09-01: 연기 지시 교체(「여섯 살 + 톤을 조금 더 높여」) + **영어 턴은 영어 지시**
+ *      (`chatTurnVoiceFor` — 목소리 `Leda`는 두 언어가 공유). 모델·이어붙이는 방식은 그대로.
+ *      🔴 t1 코퍼스(mp3 1,464건)는 **이 버전에서 통째로 미스**가 된다 — 배포 전에 t2를
+ *         씨딩해 두지 않으면 전 사용자가 콜드 8~10초를 맞고 그 비용이 Gemini 지갑을 긁는다.
  *
  * ⚠️ **목소리·페르소나·이어붙이는 방식 중 무엇이든 바꾸면 여기를 범프할 것.** 합성 파라미터는
  *    해시 입력에 안 들어가므로(해시 입력 = 스크립트 문자열뿐), 범프를 빠뜨리면 옛 목소리가
  *    캐시로 영구히 서빙된다. 한국어 child 교체 때 실제로 겪은 일이다.
  */
-const TURN_VER = "t1";
+const TURN_VER = "t2";
 
 /**
  * 턴 음성 캐시 경로의 **확장자 없는 base**.
@@ -194,12 +198,12 @@ export function turnCacheKeyBase(scriptHash: string): string {
 
 /**
  * 🔴 **프로덕션 호출부는 이 함수를 직접 부르지 말고 `turnCacheIdentity()`를 거칠 것.**
- *    이름 판정을 버블 단위로 하면 옆 버블에 이름이 있는 턴이 전역 `t1/`로 새어 q9가 겪은
+ *    이름 판정을 버블 단위로 하면 옆 버블에 이름이 있는 턴이 전역 `t{n}/`로 새어 q9가 겪은
  *    membership oracle 사고가 그대로 재발한다(2026-07-30 적발). `turnCacheIdentity`는
  *    해시·이름판정·키를 **같은 문자열 하나에서** 내므로 그 실수를 할 수가 없다.
  *    (이 함수를 export로 남기는 건 키 «모양»만 보는 순수 테스트를 위해서다.)
  *
- * 이름이 든 턴은 전역 `t1/`이 아니라 **스토리 스코프**로 간다 — 근거는 questionAudioKey 주석
+ * 이름이 든 턴은 전역 `t{n}/`이 아니라 **스토리 스코프**로 간다 — 근거는 questionAudioKey 주석
  * (공개 버킷 + 계산 가능한 키 = membership oracle, 게다가 전역은 삭제권 이행이 불가능).
  * `{storyId}/` 접두사라 storyDeletionPlan의 스토리 삭제에 자동으로 딸려 지워진다.
  */
