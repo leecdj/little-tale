@@ -150,6 +150,36 @@ for (const [key, v] of Object.entries(data)) {
       bad.push({ key, kind, why: "한국어 카드엔 있는 그림문자가 영어에서 사라졌다", en });
     }
   }
+  /**
+   * 🔴 **인칭을 바꾸다 문법이 깨진 자리** (편집장 지적 2026-09-01).
+   *
+   *     Today, I're going to play a fun game!
+   *
+   * `we're → I'm` 치환이 `we` 하나만 바꾸고 `'re`를 남겼다. 다섯 줄이 이 꼴로 라이브 직전까지
+   * 갔다 — 모양·어휘·인물 게이트가 전부 통과시켰다. **주어를 바꾸면 동사가 따라와야 한다**는
+   * 것을 아무도 안 봤기 때문이다.
+   *
+   * 인칭 패스는 앞으로도 돈다(편집장 판정이 바뀔 때마다). 그래서 규칙으로 고정한다.
+   */
+  {
+    const bad2 = [
+      [/\bI['’]re\b/, "I're — 주어만 바꾸고 동사를 안 바꿨다 (I'm)"],
+      [/\bI are\b/, "I are (I am)"],
+      [/\bI were\b/, "I were (I was)"],
+      [/\bI has\b/, "I has (I have)"],
+      [/\bwe['’]m\b/i, "we'm (we're)"],
+      [/\bwe am\b/i, "we am (we are)"],
+      [/\bthey['’]s\b/i, "they's (they're)"],
+    ] as const;
+    for (const [rx, why] of bad2) {
+      if (rx.test(en)) bad.push({ key, kind, why: `주어-동사 불일치: ${why}`, en });
+    }
+    /** 한 문장 안에서 «my»와 «our»가 섞이면 누구 것인지 갈린다. */
+    const narr = en.replace(/"[^"]*"/g, " ");
+    if (/\bmy\b/.test(narr) && /\bour\b/.test(narr)) {
+      bad.push({ key, kind, why: "한 문구에 my와 our가 섞였다 (누구 것인지 갈린다)", en });
+    }
+  }
   if (kind === "question") {
     if (!en.endsWith("?")) bad.push({ key, kind, why: "물음표로 안 끝난다", en });
   }

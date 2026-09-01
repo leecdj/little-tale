@@ -57,7 +57,7 @@
   },
   "family.inviteChat": {
     "ko": "오늘은 신나는 놀이를 할 거야! 너도 같이 하면 정말 재밌겠지!",
-    "en": "Today, I're going to play a fun game! It'll be so much fun with you!"
+    "en": "Today, I'm going to play a fun game! It'll be so much fun with you!"
   },
   "family.play.0.label": {
     "ko": "손뼉 짝짝",
@@ -2693,7 +2693,7 @@
   },
   "adventure.inviteChat": {
     "ko": "막 신나는 탐험을 떠나려던 참이야! 너도 같이 가면 백배 더 신날 거야!",
-    "en": "I're about to start an exciting adventure! It'll be a hundred times more fun if you come with me!"
+    "en": "I'm about to start an exciting adventure! It'll be a hundred times more fun if you come with me!"
   },
   "adventure.play.0.label": {
     "ko": "신발 끈",
@@ -7849,7 +7849,7 @@
   },
   "friendship.transitions.S4": {
     "ko": "이제 거의 다 됐어! 그런데, 어라?",
-    "en": "I're almost there! But wait, what's that?"
+    "en": "We're almost there! But wait, what's that?"
   },
   "friendship.transitions.S5": {
     "ko": "신나게 논 우리는 처음 만난 자리로 돌아왔어.",
@@ -10569,7 +10569,7 @@
   },
   "growth.cs23.s2.display": {
     "ko": "💨 형이랑 숨 고르자!",
-    "en": "💨 Let's catch our breath with my brother!"
+    "en": "💨 Let's catch our breath with the big brother!"
   },
   "growth.cs23.s2.value": {
     "ko": "형이랑 숨 고르고 오르기",
@@ -12585,7 +12585,7 @@
   },
   "magic.challengeSets.0.crisisIntro": {
     "ko": "앗, 가는 길인데 스르르! 뽀얀 구름 안개가 몰려와서 앞이 하나도 안 보여!",
-    "en": "Oh no, I're on our way and whoosh! A thick cloud of fog rolls in, and we can't see anything!"
+    "en": "Oh no, we're on our way and whoosh! A thick cloud of fog rolls in, and we can't see anything!"
   },
   "magic.challengeSets.0.crisisQuestion": {
     "ko": "이 뽀얀 안개, 어떻게 지나가지?",
@@ -16049,7 +16049,7 @@
   },
   "nature.transitions.S4": {
     "ko": "이제 거의 다 왔어! 그런데, 어라?",
-    "en": "I're almost there! But wait, what's that?"
+    "en": "We're almost there! But wait, what's that?"
   },
   "nature.transitions.S5": {
     "ko": "산책을 마친 우리는 처음 자리로 돌아왔어.",

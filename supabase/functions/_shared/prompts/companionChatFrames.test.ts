@@ -47,10 +47,15 @@ test("영어 프레임이 짓는 문장에 한글이 없다", () => {
  * 여기가 깨지면 저작 가이드(`companionChatFramesEn.ts` 머리말 표)도 함께 고쳐야 한다.
  */
 test("저작 계약: 조각이 문장 한가운데 꽂혀도 비문이 안 된다", () => {
-  // value = 과거형 동사구
+  /**
+   * value = 과거형 동사구.
+   * 🔴 주어가 **`I`**다(편집장 판정 2026-09-01) — 서술은 밀리가 «일어난 일»을 알려 주는 자리라
+   *    화자가 하나여야 한다. 바로 아래 질문이 `Should we …?`인 것과 대비된다:
+   *    **묻는 자리는 we, 알려 주는 자리는 I.** 이 대비가 이 두 줄의 요점이다.
+   */
   assert.equal(EN_FRAMES.resultCausal("tiptoed past the sofa"),
-    "We tiptoed past the sofa! Our story took one more step!");
-  // qFrag = 동사원형구
+    "I tiptoed past the sofa! Our story took one more step!");
+  // qFrag = 동사원형구 — 여기는 «같이 정하자»라 we가 맞다
   assert.equal(EN_FRAMES.goalQuestion("look under the pillow", "peek behind the door"),
     "Should we look under the pillow, or peek behind the door?");
   // label = 명사구
