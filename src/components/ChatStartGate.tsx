@@ -22,15 +22,19 @@
  */
 import { useRef } from "react";
 import { withSubjectParticle } from "@/lib/libraryCardArt";
+import { chatShellCopy, waitingLine } from "@/lib/chatShellCopy";
 
 interface ChatStartGateProps {
   /** 아이가 고른 캐릭터 이름. 없으면 일반 문구로 떨어진다. */
   characterName?: string;
+  /** [영어 챗] 서버가 정한 언어 — 관문 문구도 아이가 읽는다. */
+  language?: string;
   /** 탭 1회 — 반드시 제스처 콜스택 안에서 언락을 수행해야 iOS가 허용한다. */
   onStart: () => void;
 }
 
-export const ChatStartGate = ({ characterName, onStart }: ChatStartGateProps) => {
+export const ChatStartGate = ({ characterName, onStart, language }: ChatStartGateProps) => {
+  const c = chatShellCopy(language);
   const firedRef = useRef(false);
 
   // pointerdown으로 받는다 — click보다 이르고, iOS가 사용자 활성화로 인정하는 시점이다.
@@ -60,7 +64,7 @@ export const ChatStartGate = ({ characterName, onStart }: ChatStartGateProps) =>
             "달콩가 기다리고 있어요". 같은 문장을 로그인 화면에도 쓰게 되면서 발견했고,
             한쪽만 고치면 두 화면이 어긋나므로 둘 다 `withSubjectParticle`로 통일한다.
             (MyLibrary는 이미 이 헬퍼를 쓰고 있었다 — 세 화면 중 둘이 제각각이었던 것.) */}
-        {name ? `${withSubjectParticle(name)} 기다리고 있어요` : "친구가 기다리고 있어요"}
+        {waitingLine(c, name ? (language === "en" ? name : withSubjectParticle(name)) : undefined)}
       </p>
       <button
         type="button"
@@ -70,11 +74,9 @@ export const ChatStartGate = ({ characterName, onStart }: ChatStartGateProps) =>
         // ⚠️ 브라우저 기본 포커스 링은 파랑이라 브랜드 밖이다 — 토큰 링으로 덮는다(실측 2026-07-31).
         className="touch-target rounded-full bg-card px-8 py-4 text-lg font-bold text-foreground shadow-lg outline-none transition-all duration-150 focus-visible:ring-4 focus-visible:ring-primary/70 active:scale-[0.97]"
       >
-        톡! 눌러서 시작하기
+        {c.startTap}
       </button>
-      <p className="break-keep text-center text-sm font-medium text-white/85">
-        소리가 나와요 · 볼륨을 켜주세요
-      </p>
+      <p className="break-keep text-center text-sm font-medium text-white/85">{c.soundNoticeGate}</p>
     </div>
   );
 };

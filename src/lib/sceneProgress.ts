@@ -138,7 +138,14 @@ export function pickBackdropSrc(
 }
 
 const ORDINALS = ["첫", "두", "세", "네", "다섯"] as const;
+/** 영어 서수 — 어휘 목록 안에 있는 말만 쓴다(first~fifth는 명세 5항 «서수» 제외 대상). */
+const ORDINALS_EN = ["first", "second", "third", "fourth", "fifth"] as const;
 
-export function fragmentMessage(sceneIndex: number): string {
+/**
+ * 조각을 모았을 때의 한 줄. `language`가 `en`이면 영어, 나머지는 한국어.
+ * ⚠️ 언어는 **서버가 정한 값**(`chatLanguage`)이지 아이가 고른 값이 아니다 — 플래그를 프런트가 모른다.
+ */
+export function fragmentMessage(sceneIndex: number, language?: string): string {
+  if (language === "en") return `You got the ${ORDINALS_EN[sceneIndex - 1]} story piece!`;
   return `${ORDINALS[sceneIndex - 1]} 번째 이야기 조각을 모았어!`;
 }

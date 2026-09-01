@@ -192,7 +192,11 @@ const INTERJECTIONS = new Set([
 const NUMERALS = new Set([
   "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
   "eleven", "twelve", "thirteen", "twenty", "thirty", "hundred", "thousand", "million", "billion",
-  "first", "second", "third",
+  /**
+   * 서수 — 명세 5항이 «기수/서수»를 제외로 정해 놓고 목록은 셋에서 끊겨 있었다(2026-09-01).
+   * 조각 문구가 `fourth`·`fifth`를 쓰면서 드러났다. **새 예외가 아니라 빠진 항목**이다.
+   */
+  "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
 ]);
 
 /** 아이가 지은 이름·등장인물 — 고유 명사라 명세가 세지 않는다. */
@@ -364,6 +368,19 @@ if (scope === "book") {
     for (const t of WRAP_UP_THEMES_EN as string[]) {
       samples.push([`ui.wrapUp.${t}`, companionWrapUpText(t, undefined, "en")]);
     }
+    // 챗 화면의 «틀» 문구 — 화자 이름표·시작 관문·장면 사이·버튼. 아이가 읽는 글자다.
+    const { chatShellCopy } = await import("../src/lib/chatShellCopy.ts");
+    for (const [k, v] of Object.entries(chatShellCopy("en") as Record<string, string>)) {
+      samples.push([`ui.shell.${k}`, v.replace(/\{name\}/g, " ")]);
+    }
+    // 게임 화면의 글자 다섯 개
+    const { gameStageCopy } = await import("../src/components/games/gameStageCopy.ts");
+    for (const [k, v] of Object.entries(gameStageCopy("en") as Record<string, string>)) {
+      samples.push([`ui.game.${k}`, v]);
+    }
+    // 조각을 모았을 때의 한 줄(다섯 서수)
+    const { fragmentMessage } = await import("../src/lib/sceneProgress.ts");
+    for (let i = 1; i <= 5; i++) samples.push([`ui.fragment.${i}`, fragmentMessage(i, "en")]);
   }
 }
 

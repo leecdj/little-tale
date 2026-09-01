@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import { chatShellCopy } from "./chatShellCopy.ts";
 
 /**
  * Q1 생성 실패 화면이 **가짜 질문으로 되돌아가지 않는지** 소스에서 확인한다(T4).
@@ -73,7 +74,12 @@ test("🔴 [Q1 실패] 아이가 스스로 재시도할 버튼이 배선돼 있�
   assert.match(studio, /retryAction: "first-question"/, "실패 메시지가 버튼을 요청하지 않는다");
   assert.match(studio, /onRetryFirstQuestion=\{retryFirstQuestion\}/, "StudioChatLog에 재시도 핸들러가 안 넘어간다");
   assert.match(chatLog, /msg\.retryAction === "first-question"/, "채팅 로그가 버튼 분기를 잃었다");
-  assert.match(chatLog, /응, 다시!/, "버튼 문구가 사라졌다");
+  // [영어 챗 2026-09-01] 문구가 `chatShellCopy`로 옮겨졌다 — **의도는 그대로**다.
+  //   ①로그가 그 문구를 부르는가 ②한국어 표에 그 문구가 살아 있는가, 둘 다 본다.
+  //   문자열만 보던 옛 검사는 옮기는 순간 «사라졌다»고 오탐했다(이 커밋에서 실제로 그랬다).
+  assert.match(chatLog, /\{shell\.retry\}/, "채팅 로그가 재시도 문구를 안 부른다");
+  assert.equal(chatShellCopy("ko").retry, "응, 다시!", "한국어 버튼 문구가 바뀌었다");
+  assert.ok(chatShellCopy("en").retry.trim().length > 0, "영어 버튼 문구가 비었다");
 });
 
 test("[Q1 실패] 자동 재시도는 로딩을 끄지 않는다 — 껐다 켜면 화면이 깜빡인다", () => {

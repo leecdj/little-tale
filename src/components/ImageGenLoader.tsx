@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react';
+import { chatShellCopy } from '@/lib/chatShellCopy';
 
-const STAGES = ['스케치하는 중...', '색칠하는 중...', '마무리 중...'] as const;
+/** 그림이 만들어지는 세 단계 — 아이가 읽는 말이라 언어를 따른다. */
+const stagesFor = (language?: string) => {
+  const c = chatShellCopy(language);
+  return [c.sketching, c.coloring, c.finishing] as const;
+};
 
 /**
  * 이미지 생성 로딩 — halftone 도트 + 단계 텍스트 순환.
  * 캐릭터 슬롯 + 동화책 페이지 공용. Gemini가 실제 진행률을 안 주므로 텍스트는 타이머 순환.
  * 부모 컨테이너는 `relative`여야 함 (이 컴포넌트는 absolute inset-0).
  */
-export const ImageGenLoader = ({ className = '' }: { className?: string }) => {
+export const ImageGenLoader = ({ className = '', language }: { className?: string; language?: string }) => {
+  const STAGES = stagesFor(language);
   const [stage, setStage] = useState(0);
 
   useEffect(() => {

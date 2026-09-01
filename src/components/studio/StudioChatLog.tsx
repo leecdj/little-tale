@@ -17,6 +17,7 @@ import type { BuiltInCharacter } from "@/lib/characterModels";
 import type { Character } from "@/lib/bookTypes";
 // 메시지 타입은 StoryStudio에서 export한 기존 타입을 그대로 import (이름 무변경)
 import type { Message } from "@/pages/StoryStudio";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 
 /**
  * [ADR-0048] **밀리 = 왼쪽(화자) · 아이가 만든 초상 = 오른쪽(주인공).**
@@ -30,7 +31,12 @@ import type { Message } from "@/pages/StoryStudio";
  */
 const MILLI_FACE_URL = BRAND_FACE_URL;
 /** 화자 이름 — 인사 문장("안녕! 나는 밀리야.")과 **반드시 같아야 한다**(companionPalette 가드가 문장 쪽을 잠근다). */
-const MILLI_NAME = "밀리";
+/**
+ * 화자 이름표 — **모든 AI 버블 옆에 붙는 가장 자주 읽히는 글자**다.
+ * 영어 챗에서 여기만 한글이면 버블마다 언어가 갈린다(2026-09-01 실측으로 잡음).
+ * 이름은 번역이 아니라 **음역**이다(ADR-0048 — 밀리는 고유명사).
+ */
+const milliName = (language?: string) => chatShellCopy(language).milliName;
 
 interface StudioChatLogProps {
   messages: Message[];
@@ -55,6 +61,11 @@ interface StudioChatLogProps {
   containerRef: RefObject<HTMLDivElement>;
   /** [T5] Q1 생성 실패 버블의 "응, 다시!" — 없으면 버튼을 안 그린다(중간 턴 실패엔 카드가 복원되므로 불필요) */
   onRetryFirstQuestion?: () => void;
+  /**
+   * [영어 챗 2026-09-01] 이 판의 언어 — **서버가 정한 값**(`chatLanguage`)이다.
+   * 🔴 아이가 고른 `storyLanguage`가 아니다. 플래그는 Edge 시크릿이라 프런트가 모른다.
+   */
+  language?: string;
   /** [ADR-0037·0042] 보류된 다음 질문(편지 뒤·게임 뒤) 배달 실패의 "응, 다시!" — 진행 버튼이 사라진 자리의 유일한 탈출구 */
   onRetryHeldQuestion?: () => void;
   /** [ADR-0042] 게임 제안 버튼 게이트 = choicesReady(낭독 끝·읽기시간·상한). 카드와 같은 신호 */
@@ -75,8 +86,10 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
     isLoading, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onRetryFirstQuestion,
     onRetryHeldQuestion, gameOfferReady = false, gameOfferDecided = false, onGameOfferPlay, onGameOfferDecline,
-    stageSceneSrc, stageSceneFallbackSrc } = props;
+    stageSceneSrc, stageSceneFallbackSrc, language } = props;
   const companion = isCompanionChatEnabled();
+  /** 이 화면의 틀 문구 — 표는 `chatShellCopy.ts` 한 곳이다. */
+  const shell = chatShellCopy(language);
   // AI(왼쪽) 말풍선·로딩 인디케이터(입력 중 "...") 공용 = **밀리 고정**.
   //   초상이 도착해도 안 바뀐다 — 화자는 처음부터 끝까지 한 사람이라야 아이가 «밀리»를 배운다.
   const aiAvatarUrl = companion ? MILLI_FACE_URL : undefined;
@@ -112,7 +125,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           const showBubbleRevealForIdx = (idx: number) =>
             companion && sayBubbles.length > 0 && idx === lastAiIdx;
 
-          const aiDisplayName = MILLI_NAME;
+          const aiDisplayName = milliName(language);
 
           return messages.map((msg, idx) => {
             // [ADR-0042] 게임 제안 — 일반 AI 버블(시퀀서 reveal)로 그리고, 낭독이 끝난 뒤 버튼을 붙인다.
@@ -120,6 +133,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
               msg.block === "game-offer" && msg.gameOffer && idx === lastAiIdx && gameOfferReady &&
               onGameOfferPlay && onGameOfferDecline ? (
                 <GameOfferButtons
+                  language={language}
                   decided={gameOfferDecided}
                   onPlay={() => onGameOfferPlay(msg.gameOffer!)}
                   onSkip={onGameOfferDecline}
@@ -133,6 +147,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 /* [1-E 2026-08-04] 아바타·이름표를 넘기지 않는다 — 이 순간은 말풍선이 아니라
                    가운데 놓인 사물이다. 챗 크롬을 지우는 것이 "다르다"의 첫 번째 신호다. */
                 <CharacterRevealParcel
+                  language={language}
                   key={msg.id ?? `reveal-${idx}`}
                   text={msg.text}
                   phase={phase}
@@ -214,7 +229,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 authorFaceUrl={!msg.isAI && companion ? authorFaceUrl : undefined}
                 /* [ADR-0048] 오른쪽 이름표 = **주인공 이름**(아이가 지은 것). 종전의 작가 이름이 아니다 —
                    작가 이름은 표지 바이라인에 그대로 남는다(ADR-0027 저자성). */
-                characterName={msg.isAI ? undefined : (companion ? (character?.name || "친구") : (character?.name || "나"))}
+                characterName={msg.isAI ? undefined : (companion ? (character?.name || shell.friend) : (character?.name || shell.me))}
                 characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
                 hintCard={msg.isAI ? undefined : msg.hintCard}
                 theme={theme}
@@ -252,7 +267,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       onClick={retryHandler}
                       className="touch-target animate-pop shadow-md hover:shadow-lg"
                     >
-                      응, 다시!
+                      {shell.retry}
                     </Button>
                   </div>
                 </div>

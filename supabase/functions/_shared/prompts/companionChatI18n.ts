@@ -3195,7 +3195,7 @@ const TABLE: Record<string, Record<string, string>> = {
     "magic.challengeSets.4.crisisQuestion": "How do we send the baby star to the sky?",
     "magic.cs4.s0.display": "🌈 Let's make a rainbow bridge!",
     "magic.cs4.s0.value": "made a rainbow bridge",
-    "magic.cs4.s0.result": "Whoosh! A rainbow bridge stretched from the unicorn's horn all the way to the sky! It shines bright!",
+    "magic.cs4.s0.result": "Whoosh! A rainbow bridge stretched from the unicorn all the way to the sky! It shines bright!",
     "magic.cs4.s1.display": "🦉 Let's ride on the owl's back!",
     "magic.cs4.s1.value": "rode on the owl's back",
     "magic.cs4.s1.result": "The owl spread its wings wide, and the baby star could ride on its broad back!",

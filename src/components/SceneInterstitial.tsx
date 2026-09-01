@@ -15,8 +15,11 @@ import { GEM_PATH, pieceColor, pieceGlow } from "@/lib/rewardPieces";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import { GameGlyph } from "@/components/GameGlyph";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 
 interface SceneInterstitialProps {
+  /** [영어 챗] 서버가 정한 언어 — 장면 사이 문구도 아이가 읽는다. */
+  language?: string;
   theme: string;
   sceneIndex: number; // 1~5 — **문구**(몇 번째 조각인가·피날레인가) 판정용
   /**
@@ -55,7 +58,9 @@ export const SceneInterstitial = ({
   sceneKey,
   onDone,
   durationMs,
+  language,
 }: SceneInterstitialProps) => {
+  const copy = chatShellCopy(language);
   // [2026-08-01 CEO] 타이밍은 `finaleTimeline`이 단독 소유한다 — 값들이 흩어져 있던 탓에
   //   "책이 마지막 조각보다 먼저 태어나는" 어긋남이 조용히 살아 있었다(그 파일 주석 참조).
   //   durationMs prop은 하네스(/_design) 오버라이드용으로만 남긴다.
@@ -236,9 +241,9 @@ export const SceneInterstitial = ({
             "조각"을 뜻하니 기호가 두 개로 갈렸다. 조각은 위 애니메이션이 이미 다 말한다.
             🚫 다른 아이콘으로 대체하지 말 것 — 여기서 필요한 건 문장 하나다.
             (`piece` 글리프 자체는 하단 진행 트래커 StoryFragments가 계속 쓴다 — 삭제 아님) */}
-        {sceneIndex === 5 ? "다섯 조각이 모여 책이 태어나요!" : fragmentMessage(sceneIndex)}
+        {sceneIndex === 5 ? copy.sceneBirth : fragmentMessage(sceneIndex, language)}
       </m.span>
-      <span className="relative text-sm text-foreground/70">탭하면 계속</span>
+      <span className="relative text-sm text-foreground/70">{copy.tapToContinue}</span>
     </m.button>
   );
 };
