@@ -4,16 +4,16 @@
  "branch": 0,
  "label": "family s0A",
  "pages": [
-  "The living room was warm in the evening light. {주인공} jumped onto the sofa.\n{주인공} %PLAY_ACT%.\n{주인공} piled the cushions to make a castle.\n“This is my cushion castle!”\n“The puppy is our castle guard!”\nNext to the castle, the puppy was napping away.",
-  "Just then, the wall calendar caught {주인공}'s eye.\n{주인공} %APPROACH_ACT%.\nA big star was on the calendar.\n“Huh? What’s that star?”\nUnder the red star, it read, “Puppy’s Birthday!”\n“Today is the day!”",
-  "“It’s the puppy’s birthday, and I have nothing ready!”\n{주인공} looked around the living room.\nNo party hats, no ribbons in sight.\n“If it stays like this, we can’t have a party. What should I do?”\nThe puppy’s ears perked up.\nShh! If it hears, it won’t be a surprise party.",
-  "{주인공} squeezed both fists tight.\n“I’ll get everything ready and surprise the puppy!”\nJust then, %HELPER% tiptoed over.\n“There’s a party box from last year in the storage room.”\n“Let’s grab it while the puppy is asleep!”",
+  "The living room was warm in the evening light. {주인공} jumped onto the sofa.\n{주인공} %PLAY_ACT%.\n{주인공} piled the cushions to make a castle.\n“This is my cushion castle!”\n“Dangdang is our castle guard!”\nNext to the castle, Dangdang was napping away.",
+  "Just then, the wall calendar caught {주인공}'s eye.\n{주인공} %APPROACH_ACT%.\nA big star was on the calendar.\n“Huh? What’s that star?”\nUnder the red star, it read, “Dangdang’s Birthday!”\n“Today is the day!”",
+  "“It’s Dangdang’s birthday, and I have nothing ready!”\n{주인공} looked around the living room.\nNo party hats, no ribbons in sight.\n“If it stays like this, we can’t have a party. What should I do?”\nDangdang’s ears perked up.\nShh! If it hears, it won’t be a surprise party.",
+  "{주인공} squeezed both fists tight.\n“I’ll get everything ready and surprise Dangdang!”\nJust then, %HELPER% tiptoed over.\n“There’s a party box from last year in the storage room.”\n“Let’s grab it while Dangdang is asleep!”",
   "The two of them walked to the hallway by the storage room.\nBut the floor was so slippery!\nWhoosh!\nThey almost fell thump!\n“There must be a way to cross quietly.”\n{주인공} %OBSTACLE_ACT%.\nWithout a sound, {주인공} softly crossed the hallway.",
-  "{주인공} and %HELPER% found the party box in the storage room and came back.\nJust then, there was a rustling sound by the sofa.\n“Is the puppy waking up?”\n{주인공} %MID_ACT%.\nPhew! The puppy started snoring again.",
-  "Now they just needed to blow up the balloons.\nBut oh no, the balloon slipped from {주인공}'s hand!\nWhoosh! The balloon floated up to the ceiling.\n“Gotta catch it. If it pops, the puppy will hear!”\nThe puppy’s ears wiggled and twitched.",
+  "{주인공} and %HELPER% found the party box in the storage room and came back.\nJust then, there was a rustling sound by the sofa.\n“Is Dangdang waking up?”\n{주인공} %MID_ACT%.\nPhew! Dangdang started snoring again.",
+  "Now they just needed to blow up the balloons.\nBut oh no, the balloon slipped from {주인공}'s hand!\nWhoosh! The balloon floated up to the ceiling.\n“Gotta catch it. If it pops, Dangdang will hear!”\nDangdang’s ears wiggled and twitched.",
   "{주인공} and %HELPER% held their breath and looked at each other.\n%SOL1_ACT%\n“Phew, got it!”\n{주인공} tied the balloon next to the box, quick as a wink.\nThe two of them looked at each other and smiled quietly.",
-  "The party hats, ribbons, and balloons are all ready!\nTap, tap, tap, went the footsteps.\n{주인공} turned around and saw the puppy rubbing its eyes!\n“One, two, three, happy birthday, puppy!”\nThe puppy wagged its tail.",
-  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} put a party hat on the puppy’s head.\n“You’re the best birthday puppy ever!”\nThe puppy licked {주인공}'s hand.\n“Puppy, let’s always be together, next year and every year after!”"
+  "The party hats, ribbons, and balloons are all ready!\nTap, tap, tap, went the footsteps.\n{주인공} turned around and saw Dangdang rubbing both eyes!\n“One, two, three, happy birthday, Dangdang!”\nDangdang wagged that tail.",
+  "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} put a party hat on Dangdang’s head.\n“You’re the best birthday puppy ever, Dangdang!”\nDangdang licked {주인공}'s hand.\n“Dangdang, let’s always be together, next year and every year after!”"
  ],
  "language": "en",
  "sourceKo": [

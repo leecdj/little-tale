@@ -22,6 +22,36 @@ import { listProseFiles, proseKeyOf, BOOK_PROSE_DIR, BOOK_PAGE_COUNT } from "./b
  */
 const AUTHORING_PAGE_COUNT = 10;
 
+
+/**
+ * 이름을 가진 인물이 번역에서 **역할로 눌려 사라지지 않는가.**
+ *
+ * 🔴 실측(원어민 판정 2026-09-01): 한국어는 조력자 「강아지」와 옆집 개 「바둑이」를 이름으로 갈라 놨는데
+ * 영어가 둘 다 `the puppy`로 옮겨 **한 마리가 됐다.** 내가 낸 첫 처방(`the dog next door`)은 충돌은
+ * 풀었지만 **이름을 지웠다** — 7쪽부터 바둑이라는 인물이 그냥 없어진다. 이름은 이름으로 옮긴다.
+ * 「댕댕이」(생일 맞은 반려견)도 같은 상태였다.
+ *
+ * 코퍼스의 이름은 지금 둘뿐이라 목록으로 둔다. 규칙으로 추리면(호격 「~아/야」) 「자전거야」·「단풍잎아」
+ * 같은 의인화 호칭까지 걸려 오탐이 된다 — 목록이 정직하다. 새 이름이 생기면 여기 추가한다.
+ */
+export const NAME_MAP: Record<string, string> = {
+  "바둑": "Badugi",     // 옆집 개 — 조력자 「강아지」와 이름으로 갈린다
+  "댕댕": "Dangdang",   // 생일 맞은 반려견
+};
+
+export function findLostNames(
+  books: Array<{ key: string; ko: string[]; en: string[] }>,
+): Array<{ book: string; ko: string; en: string }> {
+  const out: Array<{ book: string; ko: string; en: string }> = [];
+  for (const b of books) {
+    const kt = b.ko.join("\n"), et = b.en.join("\n");
+    for (const [ko, en] of Object.entries(NAME_MAP)) {
+      if (kt.includes(ko) && !et.includes(en)) out.push({ book: b.key, ko, en });
+    }
+  }
+  return out;
+}
+
 export type Divergence = { ko: string; variants: Array<{ en: string; books: string[] }> };
 
 export function findDivergences(books: Array<{ key: string; ko: string[]; en: string[] }>): Divergence[] {
@@ -69,13 +99,16 @@ if (import.meta.main) {
     const ko = JSON.parse(readFileSync(`${BOOK_PROSE_DIR}/${f}`, "utf8")) as { pages: string[] };
     books.push({ key, ko: ko.pages, en: en.pages });
   }
+  const lost = findLostNames(books);
+  for (const l of lost) console.log(`  🔴 ${l.book} — 한국어가 「${l.ko}」로 부르는 인물이 영어에 「${l.en}」로 안 나온다`);
   const bad = findDivergences(books);
   for (const d of bad) {
     console.log(`  🔴 한 「${d.ko}」`);
     for (const v of d.variants) console.log(`      영 「${v.en}」  ← ${v.books.join(" · ")}`);
   }
   console.log(`영어 ${books.length}권(${AUTHORING_PAGE_COUNT}쪽${AUTHORING_PAGE_COUNT === BOOK_PAGE_COUNT ? "" : " — 저작 중"}) — 한 원문에 두 답이 있는 자리 ${bad.length}`);
-  if (bad.length) {
+  if (lost.length) console.log("이름은 이름으로 옮긴다 — 역할로 누르면 그 인물이 사라진다(check_en_consistency.ts의 NAME_MAP).");
+  if (bad.length || lost.length) {
     console.log("같은 한국어 줄은 같은 영어 줄이어야 한다 — 어느 쪽이 옳은지는 사람이 고른다.");
     process.exit(1);
   }
