@@ -32,7 +32,13 @@ const PAST = new Set(["was", "were", "had", "did", "went", "came", "got", "said"
   "spread","shut","split","burst","cost","hurt","quit","cast","beat",
   // -ed로 안 끝나는 과거형을 더 채운다 — 빠지면 «과거형이 아니다»로 오탐이 난다.
   "laid","paid","fled","held","meant","felt","built","sent","lent","bent","swept","wept","dealt","knelt","leant",
-  "rang","drank","sank","swam","began","rose","froze","stole","wove","tore","wore","bore"]);
+  "rang","drank","sank","swam","began","rose","froze","stole","wove","tore","wore","bore",
+  /**
+   * 2026-09-01 · 자연스러움 재저작이 드러낸 누락. `struck`·`snuck`은 흔한 과거형인데 없어서
+   * 「과거형이 아니다」로 **오탐**이 났다. 게이트가 틀리면 저작을 그 오탐에 맞춰 고치게 되고,
+   * 그건 자를 문장에 맞추는 게 아니라 **문장을 잘못된 자에 맞추는** 것이다.
+   */
+  "struck","snuck","clung","flung","stung","strode","swore","spun","split","shrank","sprang"]);
 
 /** 첫 «동사» — 앞에 붙은 부사(-ly)를 건너뛴다. «softly held»를 원형으로 오판하던 자리다. */
 /** 원형과 과거형이 같은 동사 — 시제를 **판정할 수 없다**. 어느 쪽으로 쓰든 옳다. */
@@ -76,8 +82,37 @@ function barePastSentences(en: string): string[] {
     .filter((x) => x && !/^["'“”‘’]/.test(x))          // 따옴표로 열리면 인용 — 파편이 아니다
     // 🔴 이름 토큰({주인공}·{이름})이 앞에 오면 **그게 주어다** — 벗겨내면 오탐이 난다.
     .filter((x) => !/^\{[^}]*\}/.test(x.trim()))
-    .filter((x) => BARE_PAST.test(x.replace(/^[^A-Za-z{]*/, "")));
+    /**
+     * 🔴 **동사 앞에 붙은 부사·소리말을 건너뛰고 본다** (검수 지적 2026-09-01).
+     * 옛 판은 문장 맨 앞의 구두점만 벗기고 그 자리에서 `^` 앵커로 봤다. 그래서
+     * 「Woo~ Waved my arms…」·「Quickly hid my things…」처럼 **동사가 첫 낱말이 아니면**
+     * 주어가 없어도 통과했다 — 네 줄이 그렇게 살아남았다.
+     * 바로 위 `first()`는 이미 같은 SKIP 처리를 하고 있었는데 여기만 안 했다.
+     */
+    .filter((x) => BARE_PAST.test(stripLead(x)));
 }
+
+/**
+ * 문장 앞의 «동사가 아닌 것»을 걷어낸다 — 구두점·이모지, 그리고 부사(-ly)·소리말·접속부사.
+ * ⚠️ 이름 토큰은 **걷어내지 않는다**. 그건 주어이고, 벗기면 주어 없는 문장으로 오인된다
+ *    (그래서 위 filter가 `{…}`로 시작하는 문장을 먼저 뺀다).
+ */
+function stripLead(x: string): string {
+  let t = x.replace(/^[^A-Za-z{]*/, "");
+  for (;;) {
+    const m = t.match(/^([A-Za-z]+)[^A-Za-z]*/);
+    if (!m) return t;
+    const w = m[1].toLowerCase();
+    if (!w.endsWith("ly") && !LEAD_SKIP.has(w)) return t;
+    t = t.slice(m[0].length);
+  }
+}
+
+/** 동사 앞에 올 수 있는 말 — 부사(-ly는 규칙으로)·소리말·접속부사. `first()`의 SKIP과 같은 뜻이다. */
+const LEAD_SKIP = new Set(["all", "both", "then", "so", "just", "now", "also", "even", "again",
+  "together", "up", "down", "off", "out", "away", "back", "heave", "ho", "ta", "da", "la",
+  "woo", "whoa", "wow", "oh", "ah", "aha", "yay", "oops", "phew", "whoosh", "splash", "boing",
+  "hop", "tap", "pat", "swish", "thud", "pop", "crunch", "zoom", "whee", "yippee", "hooray"]);
 
 type Bad = { key: string; kind: string; why: string; en: string };
 const bad: Bad[] = [];
@@ -142,6 +177,42 @@ for (const [key, v] of Object.entries(data)) {
     const lead = /^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]+/u;
     if (lead.test(v.ko) && !lead.test(en)) {
       bad.push({ key, kind, why: "한국어 카드엔 있는 그림문자가 영어에서 사라졌다", en });
+    }
+  }
+  /**
+   * 🔴 **인칭을 바꾸다 문법이 깨진 자리** (편집장 지적 2026-09-01).
+   *
+   *     Today, I're going to play a fun game!
+   *
+   * `we're → I'm` 치환이 `we` 하나만 바꾸고 `'re`를 남겼다. 다섯 줄이 이 꼴로 라이브 직전까지
+   * 갔다 — 모양·어휘·인물 게이트가 전부 통과시켰다. **주어를 바꾸면 동사가 따라와야 한다**는
+   * 것을 아무도 안 봤기 때문이다.
+   *
+   * 인칭 패스는 앞으로도 돈다(편집장 판정이 바뀔 때마다). 그래서 규칙으로 고정한다.
+   */
+  {
+    const bad2 = [
+      [/\bI['’]re\b/, "I're — 주어만 바꾸고 동사를 안 바꿨다 (I'm)"],
+      [/\bI are\b/, "I are (I am)"],
+      [/\bI were\b/, "I were (I was)"],
+      [/\bI has\b/, "I has (I have)"],
+      [/\bwe['’]m\b/i, "we'm (we're)"],
+      [/\bwe am\b/i, "we am (we are)"],
+      [/\bthey['’]s\b/i, "they's (they're)"],
+      /**
+       * 🔴 `Shall`은 **내 저작 프롬프트가 스스로 금지한 말**이다(「adult, formal English.
+       * Never use it」). 그런데 아홉 곳이 그대로 나갔다 — 검수가 다섯을 짚었고 훑어 보니 아홉이었다.
+       * 프롬프트에 적은 금칙은 지켜지지 않는다. **기계가 봐야 지켜진다.**
+       */
+      [/\bShall (I|we|you)\b/i, "Shall — 4~8세 영어가 아니다 (Want to…? / Should we…?)"],
+    ] as const;
+    for (const [rx, why] of bad2) {
+      if (rx.test(en)) bad.push({ key, kind, why: `주어-동사 불일치: ${why}`, en });
+    }
+    /** 한 문장 안에서 «my»와 «our»가 섞이면 누구 것인지 갈린다. */
+    const narr = en.replace(/"[^"]*"/g, " ");
+    if (/\bmy\b/.test(narr) && /\bour\b/.test(narr)) {
+      bad.push({ key, kind, why: "한 문구에 my와 our가 섞였다 (누구 것인지 갈린다)", en });
     }
   }
   if (kind === "question") {

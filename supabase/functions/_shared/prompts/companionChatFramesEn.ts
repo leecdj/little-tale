@@ -46,8 +46,15 @@ export const EN_FRAMES: ChatFrames = {
 
   resultIdle: () => "Our story keeps going!",
 
-  // `last` = 그 카드의 영어 value(과거형 동사구) — 위 저작 계약 참조.
-  resultCausal: (last) => `We ${last}! Our story took one more step!`,
+  /**
+   * `last` = 그 카드의 영어 value(과거형 동사구) — 위 저작 계약 참조.
+   *
+   * 🔴 **서술은 «I»다**(편집장 판정 2026-09-01). 한국어 프레임은 「우리가 …」이지만
+   * 영어에서 `We ${last}!`는 **누가 했는지를 흐린다** — 아이가 고른 행동을 밀리가 알려 주는
+   * 자리이므로 화자가 하나여야 한다. 질문(`Should we …?`)은 반대로 **we가 맞다** —
+   * 거기는 같이 정하자는 자리다. 「이야기」는 둘의 것이라 `Our story`는 그대로 둔다.
+   */
+  resultCausal: (last) => `I ${last}! Our story took one more step!`,
 
   exploreQuestion: (a, b) => `Oh, what is that? A ${a}! And a ${b} too! Where should we run first?`,
 
