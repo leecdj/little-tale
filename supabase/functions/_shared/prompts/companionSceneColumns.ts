@@ -17,7 +17,19 @@
  * 확장(S2): 6테마 × 시드 4 × 분기 2 = 48 에피소드 전수 저작 + CEO 검수 표 — 이 파일에 누적한다.
  */
 
-export type SceneColumnsRow = { scenery?: string; props?: string[] };
+export type SceneColumnsRow = {
+  scenery?: string;
+  props?: string[];
+  /**
+   * [샷 배치 2026-09-02] **사물 샷이 담는 것**(EN 한 줄) — `shot: "object"`인 쪽만.
+   *
+   * 🔴 `props`로 대신할 수 없다(실측 2026-09-02): props는 «그 쪽 화면에 고정으로 있어야 할 것»이라
+   *    무대에 가깝고(「the treasure tree — a huge old tree…」), 48권 중 p2는 8권·p8은 9권이 비어 있다.
+   *    `focus`는 «이 쪽이 무엇을 크게 보여주는가»라 다른 물음이다.
+   * 원칙: **아이가 고른 것**을 담는다 — p2는 아이가 발견한 것, p8은 아이가 고른 도구.
+   */
+  focus?: string;
+};
 /** 페이지 1..20 → 고정 컬럼. 저작 에피소드는 전 페이지 채우는 것이 원칙(빈 페이지 = 그 페이지만 현행). */
 export type EpisodeSceneColumns = Partial<Record<number, SceneColumnsRow>>;
 
@@ -59,6 +71,17 @@ const KITCHEN_TABLE =
   "cream walls and cabinets soft and out of focus behind it";
 
 // 소품 공식 디자인 — 문자열 동일성이 곧 일관성. 수정 시 전 페이지에 동시 반영된다.
+/**
+ * 🔴 [샷 배치 2026-09-02 · 검수 FAIL 반영] **사물 샷에서는 `props`가 안 실린다**
+ * (`companionSceneSpec.ts`). 같은 사물을 props와 focus가 **둘 다** 서술하면 프롬프트가
+ * 「FIXED PROPS가 이긴다」(`image.ts`)로 focus를 눌러 버려, 그 쪽의 서사 비트가 조용히 사라진다 —
+ * 파일럿에서 곰이 남았던 것과 같은 자리의 세 번째 얼굴이다(cast·extras·props).
+ *
+ * 그러면 focus가 그 쪽의 **유일한 진실**이 된다. 그래서 사물의 공식 디자인을 **베껴 적지 않고
+ * 상수를 그대로 이어 붙인다** — 베끼면 상수를 고친 날 focus만 낡는다(드리프트의 반대 = 문자열 동일성).
+ * 이 함수는 이름표(「the 무엇 — 」)만 떼어, 「still-life close-up of ○○ alone」 문장에 끼워지게 한다.
+ */
+const pinDesign = (pin: string) => pin.replace(/^the [^—]+ — /, "");
 const FRIDGE =
   "the refrigerator — one tall mint-green refrigerator with rounded corners, two vertical silver handles, " +
   "and a small red heart-shaped magnet on the upper door, standing against the back wall";
@@ -85,7 +108,9 @@ const CHAIR = "the cushion chair — a small child-size chair with a soft peach 
 const FAMILY_S1_A_COLS: EpisodeSceneColumns = {
   1: { scenery: KITCHEN_DAY, props: [FRIDGE, CUTTERS, OVEN] },
   2: { scenery: KITCHEN_DAY, props: [BOWL, FLOUR, FRIDGE] },
-  3: { scenery: KITCHEN_SHELF, props: [CUTTERS] },
+  3: { scenery: KITCHEN_SHELF, props: [CUTTERS],
+       focus:
+         "one star-shaped cookie cutter standing on the open wooden shelf — a shiny silver five-pointed cutter with a bright rounded rim, the rest of the set lying flat behind it, a light dusting of flour around its feet" },
   4: { scenery: KITCHEN_FRIDGE_UP, props: [FRIDGE, TIGER_ON_FRIDGE] },
   5: { scenery: KITCHEN_FRIDGE_UP, props: [FRIDGE, TIGER_ON_FRIDGE] },
   6: { scenery: KITCHEN_FRIDGE_UP, props: [FRIDGE, TIGER_ON_FRIDGE] },
@@ -95,7 +120,9 @@ const FAMILY_S1_A_COLS: EpisodeSceneColumns = {
   10: { scenery: KITCHEN_OVEN_WALL, props: [OVEN, CUTTERS] },
   11: { scenery: KITCHEN_OVEN_SMOKE, props: [OVEN] },
   12: { scenery: KITCHEN_OVEN_SMOKE, props: [OVEN] },
-  13: { scenery: KITCHEN_OVEN_SMOKE, props: [OVEN] },
+  13: { scenery: KITCHEN_OVEN_SMOKE, props: [OVEN],
+       focus: "a baking tray of star-shaped cookies just out of the oven — a dozen golden-brown stars in " +
+              "neat rows on a dark metal tray, their edges crisp, thin wisps of steam lifting off them" },
   14: { scenery: KITCHEN_OVEN_SMOKE, props: [OVEN] },
   15: { scenery: KITCHEN_OVEN_WALL, props: [OVEN, MITTS, COOKIES] },
   16: { scenery: KITCHEN_TABLE, props: [COOKIES] },
@@ -182,10 +209,16 @@ const ADV0_CLOVER_HOME =
 // 무대 4단계: 산책길(p1-5) → 조약돌 언덕길(p6) → 낙엽 더미(p7) → 보물 나무 빈터(p8-12) →
 //   언덕 꼭대기에서 본 토끼네 불빛(p13) → 저녁 산책길(p14-15).
 // ⚠️ 곰·아기 토끼 = 생물이라 pin 금지 — cast/action 몫.
+/* 🔴 [샷 배치 파일럿 2026-09-02] `focus`는 **사물 샷이 담는 것**이다(`shot: "object"`인 쪽만).
+   10장 p2(발견)·p8(해법)이 이 표의 **키 3·13**을 읽는다 — 이 표의 키는 옛 20장 번호다
+   (10장 p2 → 15장 p3 → 표 3 · 10장 p8 → 15장 p10 → 표 13).
+   원칙 = «아이가 고른 것»을 담는다: p3은 아이가 발견한 조약돌, p10은 아이가 고른 해법 카드의 것. */
 const ADVENTURE_S0_A_COLS: EpisodeSceneColumns = {
   1: { scenery: ADV0_TRAIL_DAY, props: [ADV0_LEAF_PILE] },
   2: { scenery: ADV0_TRAIL_DAY, props: [ADV0_LEAF_PILE] },
-  3: { scenery: ADV0_TRAIL_DAY, props: [] },
+  3: { scenery: ADV0_TRAIL_DAY, props: [],
+       focus: "a small smooth grey pebble lying on the dirt path, with a simple tree shape scratched into its face, " +
+              "a few fallen leaves and tiny pale stones around it" },
   4: { scenery: ADV0_TRAIL_DAY, props: [] },
   5: { scenery: ADV0_TRAIL_DAY, props: [] },
   6: { scenery: ADV0_TRAIL_DAY, props: [] },
@@ -195,6 +228,11 @@ const ADVENTURE_S0_A_COLS: EpisodeSceneColumns = {
   10: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
   11: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
   12: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
+  /* 🔴 [파일럿 실측 2026-09-02] 이 칸(10장 p8)에 「이끼 카펫」을 focus로 넣었다가 **뺐다.**
+     사물 샷은 「하나의 물체가 화면의 60%」인데 이끼는 **바닥 질감**이라 물체로 안 읽혔고,
+     화면이 통째로 숲 바닥 사진이 됐다(화풍 앵커도 같이 미끄러졌다 — 물체가 없으면 붙을 데가 없다).
+     ⇒ **focus는 셀 수 있는 하나의 물체여야 한다.** 이 권의 p8 산문(「숨을 죽이고 머리를 맞댔다」)엔
+     그런 물체가 없으므로 이 쪽은 사물 샷을 쓰지 않는다 — focus가 없으면 현행 샷으로 돌아간다. */
   13: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
   14: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
   15: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
@@ -379,7 +417,10 @@ const ADV2_GOLDEN_KEY = "the golden key — an old-fashioned shiny golden key wi
 const ADVENTURE_S2_A_COLS: EpisodeSceneColumns = {
   1: { scenery: ADV2_HILL_FOOT, props: [ADV2_MAP_PIECES] },
   2: { scenery: ADV2_HILL_FOOT, props: [] },
-  3: { scenery: ADV2_HILL_FOOT, props: [] },
+  3: { scenery: ADV2_HILL_FOOT, props: [],
+       focus: "a torn half of an old treasure map — one sheet of yellowed crumpled paper with a ragged " +
+              "torn edge down one side, faded brown ink lines and a dotted trail drawn across it, lying " +
+              "flat in the green grass" },
   4: { scenery: ADV2_HILL_FOOT, props: [ADV2_MAP_PIECES] },
   5: { scenery: ADV2_HILL_FOOT, props: [ADV2_MAP_PIECES] },
   6: { scenery: ADV2_HILL_FOOT, props: [] },
@@ -463,7 +504,10 @@ const ADV3_CRYSTAL_PIECE = "the crystal piece — a thumb-sized clear crystal sh
 const ADVENTURE_S3_A_COLS: EpisodeSceneColumns = {
   1: { scenery: ADV3_CAVE_ENTRANCE },
   2: { scenery: ADV3_CAVE_ENTRANCE },
-  3: { scenery: ADV3_CAVE_DIM },
+  3: { scenery: ADV3_CAVE_DIM,
+       focus: "an old picture scratched into the dark cave wall — pale scratched outlines of a crystal " +
+              "chamber catching a faint light, a small round glowing mark at the end of the line, rough " +
+              "blue-grey stone all around" },
   4: { scenery: ADV3_CAVE_DIM, props: [ADV3_WALL_ART] },
   5: { scenery: ADV3_CAVE_DIM, props: [ADV3_WALL_ART] },
   6: { scenery: ADV3_CAVE_DIM },
@@ -769,7 +813,9 @@ const MAGIC_S2_A_COLS: EpisodeSceneColumns = {
 const MAGIC_S2_B_COLS: EpisodeSceneColumns = {
   1: { scenery: MAG2_POND_EDGE, props: [MAG2_LILYPAD, MAG2_DOOR] },
   2: { scenery: MAG2_POND_EDGE, props: [MAG2_LILYPAD] },
-  3: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR] },
+  3: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR],
+       focus:
+         `${MAG2_DOOR_CORE}, firmly shut, standing at the water\u2019s edge with reeds close around its foot` },
   4: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR, MAG2_FLOWER_ASLEEP] },
   5: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR] },
   6: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR] },
@@ -779,7 +825,9 @@ const MAGIC_S2_B_COLS: EpisodeSceneColumns = {
   10: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD] },
   11: { scenery: MAG2_POND_ROUGH, props: [MAG2_LILYPAD] },
   12: { scenery: MAG2_POND_ROUGH, props: [MAG2_LILYPAD] },
-  13: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD] },
+  13: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD],
+       focus:
+         `the keyhole of ${MAG2_DOOR_CORE} — a small dark iron keyhole plate set in the mossy stone just below the ring, a thin ray of warm light spilling out through it` },
   14: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD] },
   15: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD] },
   16: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR_OPEN] },
@@ -830,7 +878,9 @@ const MAG3_CANDIES =
 const MAGIC_S3_A_COLS: EpisodeSceneColumns = {
   1: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
   2: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
-  3: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE, MAG3_STAR_ORNAMENT] },
+  3: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE, MAG3_STAR_ORNAMENT],
+       focus:
+         `${MAG3_GATE_CORE}, firmly shut, the pale sugar catching the high blue light` },
   4: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE, MAG3_STAR_ORNAMENT] },
   5: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
   6: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
@@ -1017,7 +1067,9 @@ const FRI1_FOOTPRINTS =
 const FRIENDSHIP_S1_A_COLS: EpisodeSceneColumns = {
   1: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
   2: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
-  3: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_SHELLS, FRI1_LADDER] },
+  3: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_SHELLS, FRI1_LADDER],
+       focus:
+         "one seashell half buried in the sand — a small fan-shaped scallop shell, soft pink with white ridges, tilted up out of the soft sand, a small sandcastle soft and blurred behind it" },
   4: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_SHELLS, FRI1_LADDER] },
   5: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_CASTLE_BELOW, FRI1_SHELLS] },
   6: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER, FRI1_SHELLS] },
@@ -1045,7 +1097,9 @@ const FRIENDSHIP_S1_A_COLS: EpisodeSceneColumns = {
 const FRIENDSHIP_S1_B_COLS: EpisodeSceneColumns = {
   1: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
   2: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
-  3: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
+  3: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER],
+       focus:
+         "one seashell lying face up on the sand — a small fan-shaped scallop shell, soft pink with white ridges, two short scratched marks near one edge and a smooth empty stretch of shell beside them" },
   4: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
   5: { scenery: FRI1_GROVE_DAY, props: [FRI1_LADDER, FRI1_FOOTPRINTS] },
   6: { scenery: FRI1_GROVE_DAY, props: [FRI1_LADDER, FRI1_FOOTPRINTS] },
@@ -1132,7 +1186,9 @@ const FRIENDSHIP_S2_A_COLS: EpisodeSceneColumns = {
 const FRIENDSHIP_S2_B_COLS: EpisodeSceneColumns = {
   1: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BASKET_EDGE, FRI2_BALL] },
   2: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL] },
-  3: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET] },
+  3: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET],
+       focus:
+         `${pinDesign(FRI2_BASKET)}, standing open on the grass with bread rolls and cut fruit heaped inside` },
   4: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET] },
   5: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET] },
   6: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET] },
@@ -1185,9 +1241,9 @@ const FRI3_MATS =
   "here and there on the grass";
 const FRI3_EMPTY_MAT =
   "the empty picnic mat — one sky-blue and white checked picnic mat spread open and smooth, its corners squared";
-const FRI3_LUNCHBOX =
-  "the lunchbox — a pale-yellow two-tier lunchbox with rounded corners and a white lid, " +
-  "sitting on the empty picnic mat";
+// 생김새와 «놓인 자리»를 가른다 — 사물 샷은 자리를 다시 말하므로 생김새만 필요하다(문자열은 동일).
+const FRI3_LUNCHBOX_LOOK = "a pale-yellow two-tier lunchbox with rounded corners and a white lid";
+const FRI3_LUNCHBOX = `the lunchbox — ${FRI3_LUNCHBOX_LOOK}, sitting on the empty picnic mat`;
 
 // ── friendship 시드3 A분기(다친 새 도와주기 — 위기: 바람에 풀숲으로 떨어짐) ──
 // 무대 4단계: 언덕 꼭대기(p1-5) → 미끄러운 비탈(p6-7) → 나무 그늘(p8) → 깊은 풀숲(p9) →
@@ -1222,7 +1278,9 @@ const FRIENDSHIP_S3_A_COLS: EpisodeSceneColumns = {
 const FRIENDSHIP_S3_B_COLS: EpisodeSceneColumns = {
   1: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
   2: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
-  3: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
+  3: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX],
+       focus:
+         `${FRI3_LUNCHBOX_LOOK}, half hidden under the lifted corner of one sky-blue and white checked picnic mat` },
   4: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
   5: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
   6: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
@@ -1260,8 +1318,14 @@ const GRO0_LIB_DUSK =
 const GRO0_SHELF =
   "the bookshelves — tall honey-wood bookshelves filled with colorful book spines, every spine smooth and blank";
 const GRO0_DESK = "the reading desk — a small light-wood reading table with two child-size wooden chairs";
+/* 🔴 [검수 2차 2026-09-02] 이 책의 p2 프로즈는 「표지에 적힌 **은빛** 제목이 반짝였어요」인데
+   정본은 **금빛** 테두리에 «아무것도 없는» 표지였다. 전 쪽에 있던 어긋남이지만, 사물 샷(클로즈업)에서는
+   그 어긋남이 **화면을 통째로 채운다** — 그래서 이 PR에서 닫는다.
+   「제목」은 NO TEXT와 충돌하므로 글자가 아니라 **무문자 은빛 장식**으로 옮긴다
+   (GRO0_STORYBOOK이 이름 글씨를 크레용 낙서로 옮긴 것과 같은 처리). */
 const GRO0_BOOK =
-  "the thick book — one thick storybook with a warm red cover and a plain gold border, its cover smooth and blank";
+  "the thick book — one thick storybook with a warm red cover and a plain silver border, " +
+  "one small silver ornament stamped at the centre of the cover, the cover otherwise smooth and blank";
 const GRO0_NOTEBOOK =
   "the blank notebook — an open cream notebook with clean empty white pages and a small yellow pencil";
 // B p16+ 완성태 — 표지의 '이름 글씨'(프로즈)는 NO TEXT와 충돌하므로 무문자 크레용 낙서로 대체.
@@ -1341,7 +1405,9 @@ const GRO3_SUMMIT =
 const GROWTH_S0_A_COLS: EpisodeSceneColumns = {
   1: { scenery: GRO0_AISLE, props: [GRO0_SHELF] },
   2: { scenery: GRO0_AISLE, props: [GRO0_SHELF, GRO0_POPUP] },
-  3: { scenery: GRO0_AISLE, props: [GRO0_SHELF, GRO0_BOOK, GRO0_NOTEBOOK, GRO0_DESK] },
+  3: { scenery: GRO0_AISLE, props: [GRO0_SHELF, GRO0_BOOK, GRO0_NOTEBOOK, GRO0_DESK],
+       focus:
+         `${pinDesign(GRO0_BOOK)}, standing closed on the light-wood reading table, its block of page edges thick and creamy` },
   4: { scenery: GRO0_AISLE, props: [GRO0_BOOK, GRO0_NOTEBOOK, GRO0_DESK, GRO0_SHELF] },
   5: { scenery: GRO0_AISLE, props: [GRO0_BOOK, GRO0_SHELF] },
   6: { scenery: GRO0_AISLE, props: [GRO0_BOOK, GRO0_SHELF] },
@@ -1351,7 +1417,9 @@ const GROWTH_S0_A_COLS: EpisodeSceneColumns = {
   10: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
   11: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
   12: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
-  13: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
+  13: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF],
+       focus:
+         `${pinDesign(GRO0_BOOK)}, lying open near its end on the reading table — only a few pages left standing on the right, the read pages heaped thick on the left, a thin ribbon bookmark trailing down the crease` },
   14: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
   15: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
   16: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
@@ -1366,7 +1434,9 @@ const GROWTH_S0_A_COLS: EpisodeSceneColumns = {
 const GROWTH_S0_B_COLS: EpisodeSceneColumns = {
   1: { scenery: GRO0_AISLE, props: [GRO0_SHELF] },
   2: { scenery: GRO0_AISLE, props: [GRO0_SHELF, GRO0_POPUP] },
-  3: { scenery: GRO0_AISLE, props: [GRO0_SHELF, GRO0_NOTEBOOK, GRO0_BOOK, GRO0_DESK] },
+  3: { scenery: GRO0_AISLE, props: [GRO0_SHELF, GRO0_NOTEBOOK, GRO0_BOOK, GRO0_DESK],
+       focus:
+         `${pinDesign(GRO0_NOTEBOOK)}, lying open on the light-wood reading table with both pages completely blank, the paper smooth and bright and the corners square` },
   4: { scenery: GRO0_AISLE, props: [GRO0_NOTEBOOK, GRO0_BOOK, GRO0_DESK, GRO0_SHELF] },
   5: { scenery: GRO0_AISLE, props: [GRO0_NOTEBOOK, GRO0_SHELF] },
   6: { scenery: GRO0_AISLE, props: [GRO0_NOTEBOOK, GRO0_SHELF] },
@@ -1376,7 +1446,9 @@ const GROWTH_S0_B_COLS: EpisodeSceneColumns = {
   10: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
   11: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
   12: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
-  13: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
+  13: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF],
+       focus:
+         `${pinDesign(GRO0_NOTEBOOK)}, its left page now filled with rows of small wavy pencil marks, the yellow pencil lying across the crease, the right page still blank and bright` },
   14: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
   15: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
   16: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_STORYBOOK, GRO0_SHELF] },
@@ -1487,7 +1559,9 @@ const GRO2_RAINBOW_ON_WALL = `${GRO2_RAINBOW} (hung on the classroom wall)`;
 const GROWTH_S2_A_COLS: EpisodeSceneColumns = {
   1: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAINTS, GRO2_PAPER, GRO2_DESK] },
   2: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAPER, GRO2_BRUSH, GRO2_DESK] },
-  3: { scenery: GRO2_SHELF_CORNER, props: [GRO2_SHELF, GRO2_CLAY, GRO2_PAINTS] },
+  3: { scenery: GRO2_SHELF_CORNER, props: [GRO2_SHELF, GRO2_CLAY, GRO2_PAINTS],
+       focus:
+         `${pinDesign(GRO2_CLAY)} — one rounded lump on the art-room worktable with finger dents pressed into its sides, slumping over to one side, a few small crumbs around its base` },
   4: { scenery: GRO2_SHELF_CORNER, props: [GRO2_CLAY, GRO2_PAINTS, GRO2_SHELF] },
   5: { scenery: GRO2_SHELF_CORNER, props: [GRO2_CLAY, GRO2_PAINTS, GRO2_SHELF] },
   6: { scenery: GRO2_SHELF_CORNER, props: [GRO2_CLAY, GRO2_DESK, GRO2_SHELF] },
@@ -1512,7 +1586,9 @@ const GROWTH_S2_A_COLS: EpisodeSceneColumns = {
 const GROWTH_S2_B_COLS: EpisodeSceneColumns = {
   1: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAINTS, GRO2_PAPER, GRO2_DESK] },
   2: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAPER, GRO2_BRUSH, GRO2_DESK] },
-  3: { scenery: GRO2_SHELF_CORNER, props: [GRO2_SHELF, GRO2_CLAY, GRO2_PAINTS, GRO2_PAPER] },
+  3: { scenery: GRO2_SHELF_CORNER, props: [GRO2_SHELF, GRO2_CLAY, GRO2_PAINTS, GRO2_PAPER],
+       focus:
+         `${pinDesign(GRO2_PAPER)}, lying flat and completely blank on the art-room worktable with its corners curling slightly, ${pinDesign(GRO2_PAINTS)} set along the near edge` },
   4: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAINTS, GRO2_PAPER, GRO2_SHELF] },
   5: { scenery: GRO2_SHELF_CORNER, props: [GRO2_BRUSH, GRO2_PAPER, GRO2_DESK] },
   6: { scenery: GRO2_SHELF_CORNER, props: [GRO2_BRUSH, GRO2_PAPER, GRO2_DESK] },
@@ -1522,7 +1598,9 @@ const GROWTH_S2_B_COLS: EpisodeSceneColumns = {
   10: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH, GRO2_JAR] },
   11: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_JAR] },
   12: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH] },
-  13: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH] },
+  13: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH],
+       focus:
+         `${pinDesign(GRO2_PAPER)} on the art-room worktable — one large spilled paint blot in the middle now turned into a picture by a few added brush strokes, ${pinDesign(GRO2_BRUSH)} resting along the paper\u2019s edge` },
   14: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH] },
   15: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH, GRO2_PAINTS] },
   16: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_RAINBOW, GRO2_BRUSH] },
@@ -1560,7 +1638,9 @@ const GRO3_GRAVEL = "the gravel patch — a wide patch of round grey pebbles cov
 const GROWTH_S3_A_COLS: EpisodeSceneColumns = {
   1: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE, GRO3_RACK] },
   2: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
-  3: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  3: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE],
+       focus:
+         `${pinDesign(GRO3_BIKE)}, leaning against a tree with its bell catching the morning light` },
   4: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
   5: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
   6: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
@@ -1763,7 +1843,9 @@ const NAT1_BUSH =
 const NATURE_S1_A_COLS: EpisodeSceneColumns = {
   1: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD_FAR] },
   2: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD_FAR] },
-  3: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD_FAR, NAT1_BUSH] },
+  3: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD_FAR, NAT1_BUSH],
+       focus:
+         `${pinDesign(NAT1_WISH_BUD)}, tipped a little downward, the open blossoms around it soft and blurred` },
   4: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
   5: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
   6: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
@@ -1773,7 +1855,9 @@ const NATURE_S1_A_COLS: EpisodeSceneColumns = {
   10: { scenery: NAT1_INNER, props: [NAT1_WISH_BUD] },
   11: { scenery: NAT1_INNER, props: [NAT1_WISH_BUD] },
   12: { scenery: NAT1_INNER, props: [NAT1_WISH_BUD] },
-  13: { scenery: NAT1_INNER, props: [NAT1_WISH_BUD] },
+  13: { scenery: NAT1_INNER, props: [NAT1_WISH_BUD],
+       focus:
+         `${pinDesign(NAT1_WISH_HALF)}, its stem straightening under it, the open blossoms around it soft and blurred` },
   14: { scenery: NAT1_INNER, props: [NAT1_WISH_HALF] },
   15: { scenery: NAT1_INNER, props: [NAT1_WISH_HALF] },
   16: { scenery: NAT1_INNER, props: [NAT1_WISH_BLOOM] },
@@ -1830,7 +1914,9 @@ const NAT2_ACORNS = "the acorn pair — two small shiny brown acorns with rough 
 const NATURE_S2_A_COLS: EpisodeSceneColumns = {
   1: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW, NAT2_LEAF_DRIFTS] },
   2: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS, NAT2_HOLLOW] },
-  3: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW, NAT2_LEAF_DRIFTS] },
+  3: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW, NAT2_LEAF_DRIFTS],
+       focus:
+         "one big red maple leaf resting on top of the fallen leaves — its five points crisp and bright with fine veins showing, the loose red, orange and yellow maple leaves beneath it soft and blurred" },
   4: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS, NAT2_HOLLOW] },
   5: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
   6: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS, NAT2_HOLLOW] },
@@ -1840,7 +1926,9 @@ const NATURE_S2_A_COLS: EpisodeSceneColumns = {
   10: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
   11: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
   12: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
-  13: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
+  13: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS],
+       focus:
+         "an unfinished crown of maple leaves — red, orange and yellow leaves threaded onto one bent stem in a short arc with the two ends still far apart, lying on a patch of bare dark earth swept clear of leaf litter so the crown reads as one made thing against an empty ground" },
   14: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
   15: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
   16: { scenery: NAT2_LEAF_MOUND, props: [NAT2_CROWN, NAT2_LEAF_DRIFTS] },
@@ -1855,7 +1943,9 @@ const NATURE_S2_A_COLS: EpisodeSceneColumns = {
 const NATURE_S2_B_COLS: EpisodeSceneColumns = {
   1: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW, NAT2_LEAF_DRIFTS] },
   2: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS, NAT2_HOLLOW] },
-  3: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW, NAT2_LEAF_DRIFTS] },
+  3: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW, NAT2_LEAF_DRIFTS],
+       focus:
+         `${pinDesign(NAT2_HOLLOW)}, the inside completely black, a few dry leaves caught on its lower lip` },
   4: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW] },
   5: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW] },
   6: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW, NAT2_LEAF_DRIFTS] },
@@ -1922,7 +2012,9 @@ const NATURE_S3_A_COLS: EpisodeSceneColumns = {
 const NATURE_S3_B_COLS: EpisodeSceneColumns = {
   1: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES, NAT3_GOLD_TREE_FAR] },
   2: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES, NAT3_GOLD_TREE_FAR] },
-  3: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES, NAT3_GOLD_TREE_FAR] },
+  3: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES, NAT3_GOLD_TREE_FAR],
+       focus:
+         `${pinDesign(NAT3_GOLD_TREE)}, seen between dark branches with everything nearer to the eye in silhouette` },
   4: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE_FAR, NAT3_LEAF_PILES] },
   5: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE_FAR] },
   6: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE_FAR, NAT3_LEAF_PILES] },
@@ -2001,7 +2093,10 @@ const FAM0_LIGHT = "the flashlight — a small rounded yellow flashlight casting
 const FAMILY_S0_A_COLS: EpisodeSceneColumns = {
   1: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
   2: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
-  3: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
+  3: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER],
+       focus: "a paper wall calendar hanging on the living-room wall — a grid of small squares, one big " +
+              "hand-drawn red star filling a single square near the middle, the page curling a little at " +
+              "the bottom corner" },
   4: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
   5: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
   6: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
@@ -2011,7 +2106,9 @@ const FAMILY_S0_A_COLS: EpisodeSceneColumns = {
   10: { scenery: FAM0_STORE, props: [FAM0_BOX, FAM0_LIGHT] },
   11: { scenery: FAM0_STORE_DARK, props: [FAM0_LIGHT] },
   12: { scenery: FAM0_STORE_DARK, props: [FAM0_LIGHT] },
-  13: { scenery: FAM0_HALL, props: [FAM0_BOX] },
+  13: { scenery: FAM0_HALL, props: [FAM0_BOX],
+       focus:
+         `one red balloon tied to the cardboard box — ${pinDesign(FAM0_BOX)}, a round red balloon bobbing just above it with its string knotted to one open flap, the honey-wood floor shining below` },
   14: { scenery: FAM0_HALL, props: [FAM0_BOX] },
   15: { scenery: FAM0_HALL, props: [FAM0_BOX] },
   16: { scenery: FAM0_LIVING_LAMP, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA] },
@@ -2141,7 +2238,9 @@ const FAMILY_S2_A_COLS: EpisodeSceneColumns = {
 const FAMILY_S2_B_COLS: EpisodeSceneColumns = {
   1: { scenery: FAM2_YARD_DAY, props: [FAM2_SWING, FAM2_PATCH] },
   2: { scenery: FAM2_YARD_DAY, props: [FAM2_SWING] },
-  3: { scenery: FAM2_YARD_DAY, props: [FAM2_SWING, FAM2_PATCH, FAM2_LEAF] },
+  3: { scenery: FAM2_YARD_DAY, props: [FAM2_SWING, FAM2_PATCH, FAM2_LEAF],
+       focus: "a covered plate of snacks on the kitchen window ledge — one round white plate under a " +
+              "domed lid, thin curls of steam escaping from under the rim, a folded cloth laid beside it" },
   4: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS, FAM2_PATCH] },
   5: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS] },
   6: { scenery: FAM2_YARD_DAY, props: [FAM2_SNACKS, FAM2_SWING] },
@@ -2197,9 +2296,17 @@ const FAM3_BED = "the bed — a low honey-wood bed with a puffy cloud-white duve
 const FAM3_PILLOWS = "the pillows — plump white pillows with soft rounded corners";
 // 별 조각 = 두 분기 공용 개체(A 회수·B 본선) — 같은 문자열. B의 '작은 글씨'는 NO TEXT 계약과
 //   충돌하지 않게 '읽을 수 없는 미세 무늬'로 고정(서사는 유지, 판독 가능한 글자는 금지).
-const FAM3_STAR =
-  "the star piece — a small palm-sized five-pointed pale-gold star, glowing with a soft warm light, " +
-  "its face carrying a few faint dot-like sparkle marks, its surface otherwise smooth and blank";
+/* 🔴 [검수 2차 2026-09-02] 이 책의 프로즈는 「**손톱만 한** 별 조각」인데 정본은 palm-sized다.
+   전 쪽에 있던 어긋남이라 정본 크기는 건드리지 않는다(다른 아홉 쪽의 그림이 같이 흔들린다).
+   대신 **크기 말을 뺀 생김새**를 갈라 두고 사물 샷은 그것만 쓴다 — 클로즈업은 크기를 말할 필요가
+   없고, 말하는 순간 같은 프롬프트 안에서 본문과 싸운다. 크기 불일치 자체는 별건으로 남긴다. */
+/* 🔴 [실렌더 2026-09-02] 종전 문구는 「**its face** carrying … marks」였다. «앞면»의 뜻으로 쓴 말인데
+   모델은 **얼굴**로 읽어 눈과 웃음을 그렸다 — 사물이 인물이 된다(마법의 «아기 별» 조연과도 헷갈린다).
+   작은 배경에선 안 보이던 것이 클로즈업에서 화면을 채웠다. 「flat side」로 바꿔 중의성을 없앤다. */
+const FAM3_STAR_LOOK =
+  "five-pointed pale-gold star, glowing with a soft warm light, one flat side carrying " +
+  "a few faint dot-like sparkle marks, its surface otherwise smooth and blank with no eyes and no face";
+const FAM3_STAR = `the star piece — a small palm-sized ${FAM3_STAR_LOOK}`;
 const FAM3_STAR_UNDER = `${FAM3_STAR} (peeking out from under the pillow)`;
 const FAM3_STAR_SILL = `${FAM3_STAR} (resting on the windowsill)`;
 const FAM3_FEATHERS = "the feathers — small white downy feathers drifting in the air";
@@ -2237,7 +2344,9 @@ const FAMILY_S3_A_COLS: EpisodeSceneColumns = {
 const FAMILY_S3_B_COLS: EpisodeSceneColumns = {
   1: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS] },
   2: { scenery: FAM3_BLANKET_CAVE, props: [] },
-  3: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
+  3: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR],
+       focus:
+         `one ${FAM3_STAR_LOOK}, lying on the creased white bedsheet with a scatter of very small sparkles around it` },
   4: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
   5: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
   6: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
@@ -2247,7 +2356,9 @@ const FAMILY_S3_B_COLS: EpisodeSceneColumns = {
   10: { scenery: FAM3_SILL, props: [FAM3_STAR_SILL] },
   11: { scenery: FAM3_SILL_BLIZZARD, props: [] },
   12: { scenery: FAM3_SILL_BLIZZARD, props: [] },
-  13: { scenery: FAM3_FLOOR_DARK, props: [FAM3_STAR] },
+  13: { scenery: FAM3_FLOOR_DARK, props: [FAM3_STAR],
+       focus:
+         `one ${FAM3_STAR_LOOK}, turned face up on the bedsheet so its faint dot-like marks show, glowing brighter now with a soft halo of light around it` },
   14: { scenery: FAM3_FLOOR_DARK, props: [FAM3_STAR] },
   15: { scenery: FAM3_FLOOR_DARK, props: [FAM3_STAR] },
   16: { scenery: FAM3_SILL_BIGSTAR, props: [FAM3_STAR_SILL] },
@@ -2374,6 +2485,94 @@ function legacyPageOfFor(page: number, count: number): number {
   if (count === PAGE_COUNT_15) return legacyPageOf(page);
   if (count === PAGE_10_FROM_15.length) return legacyPageOf(PAGE_10_FROM_15[page - 1] ?? page);
   throw new Error(`sceneColumnsFor: 등록되지 않은 장수 ${count} — 무대 매핑이 없다`);
+}
+
+/**
+ * ── 책 팔레트 (2026-09-02 · 편집장 「화풍도 다 일관성 있게 구조적으로」) ──────────────
+ *
+ * ## 왜 필요한가 (파일럿 실측)
+ * 한 권 열 장을 구워 보니 **계절이 흔들렸다** — p1은 초록 여름, p5는 완전한 가을, p8은 짙은 초록.
+ * 같은 하루 안의 이야기인데 그렇다.
+ *
+ * 원인은 `scenery` 문장이 **쪽마다 자기 색을 따로 말한다**는 것이다:
+ *   p1 「tall leafy **green** trees … **sunny**」 · p5 「**golden-brown** leaves」 · p8 「**mossy** trunk」
+ * 프롬프트 끝에 「palette … stay EXACTLY the same as other pages」가 있긴 하지만, 바로 위에서
+ * 구체적인 색을 말하는 문장이 그것을 이긴다. **책 전체의 색을 말하는 자리가 없었다.**
+ *
+ * ## 무엇을 적나
+ * 계절·잎 색·색온도 — **쪽이 바뀌어도 안 변하는 것**만. 시각(아침→저녁)은 여기 적지 않는다:
+ * 그건 `LIGHT_BY_PAGE`가 쪽마다 옮기는 것이고 **변해야 하는** 축이다.
+ * 배경이 같으면 계절도 같으므로 키는 **시드 단위**다(권마다가 아니라).
+ */
+const BOOK_PALETTE: Record<string, Record<number, string>> = {
+  adventure: {
+    0: "late-autumn forest — foliage in warm gold, amber and russet, the ground carpeted with fallen leaves, " +
+       "no fresh summer green anywhere; overall colour temperature warm",
+    1: "high summer beside clear water — foliage in fresh mid-green, the brook clear and blue-tinted over " +
+       "grey pebbles, wet rock dark and glossy; daylight bright and slightly cool, no autumn colour",
+    2: "late spring on open grassland — grass in fresh yellow-green with white dandelion clocks through it, " +
+       "thorn and bare wood in dry grey-brown, sky a clean pale blue; light warm, no autumn or scorched tones",
+    3: "underground — everything in cool blue-grey stone, the only colours the pale blue and violet of " +
+       "crystal light and the warm gold of stray sparkles; overall colour temperature cold, no greens",
+  },
+  family: {
+    0: "one evening indoors — warm cream walls and honey-wood floor throughout, every lamp a soft yellow, " +
+       "every window deep blue; overall colour temperature warm, the cool blue only outside the glass",
+    1: "a cream-and-light-wood kitchen — warm cream walls, pale honey-wood cabinets and counter, mint green " +
+       "as the single accent colour; daylight soft and warm, no cold white or steel tones",
+    2: "a summer afternoon in a green backyard — lawn and leaves in fresh mid-green, soil dark red-brown, " +
+       "fence and stakes in warm weathered wood; sunlight warm and bright, no autumn colour",
+    3: "one night in a child's bedroom — cream walls and honey-wood lit low and warm inside, everything " +
+       "beyond the window in deep blue; a warm interior held against a cool blue night, nothing in between",
+  },
+  friendship: {
+    0: "a late-summer afternoon at the playground — sand pale and warm, hedge and trees deep green, the " +
+       "painted frames sky blue; light low, golden and warm, shadows long and soft",
+    1: "a bright summer day by the sea — leaves in full green, sand pale warm cream, water and sky clear " +
+       "blue, rock cool grey; light high and warm, colours clean and saturated",
+    2: "a clear summer day on an open field — grass in bright mown green, sky clean blue with white clouds, " +
+       "water and dew silver-bright; light strong and high, slightly cool, no autumn colour",
+    3: "a warm early-summer day on a grassy hill — slopes in soft yellow-green, tree shade blue-green, sky " +
+       "wide and pale blue; light gentle and warm, no autumn colour anywhere",
+  },
+  growth: {
+    0: "inside a library — honey-wood shelves and floor everywhere, book spines in muted red, blue and " +
+       "cream, walls soft off-white; overall colour temperature warm and low in saturation",
+    1: "inside a small theatre — deep red-brown wood and dark seating, the one bright colour a warm yellow " +
+       "stage light; everything the light does not reach falls to warm brown shadow, never blue-grey",
+    2: "an art classroom — warm wooden floor and tables, walls soft off-white, and the art supplies as the " +
+       "only strongly saturated colour in the frame; light warm and low from a side window",
+    3: "a green park in the morning — mown grass in fresh green, the path pale warm dirt and gravel, sky " +
+       "clear and pale; light low, warm and golden with long shadows, no autumn colour",
+  },
+  magic: {
+    0: "a magic forest at blue hour — foliage in deep blue-green, mist in pale silver, and every point of " +
+       "light a warm amber; cool ground colours against warm lights, nothing in daylight green",
+    1: "inside a stone tower — grey-lilac stone and worn honey-brown floorboards, cloth and books in dusty " +
+       "purple and teal; warm where the sun reaches, cool blue in the shade, always those two only",
+    2: "a sparkling pond — water and sky in clear pale blue, lily pads and reeds soft green, stone warm " +
+       "grey with green moss; light bright, clean and slightly cool",
+    3: "a candy castle in the sky — strawberry pink, cream and mint sugar throughout, clouds white with " +
+       "lilac shadow, sky a clear high blue; everything glossy and pastel, no earth tones and no wood",
+  },
+  nature: {
+    0: "early summer beside a stream — clover and grass in fresh yellow-green, water clear over grey " +
+       "pebbles, wildflowers white and pale pink; overall colour temperature warm, no autumn colour",
+    1: "a flower field in full bloom — blossoms in pink, yellow and cornflower blue over fresh green " +
+       "stems, soil dark and damp; light warm, colours the most saturated of any book",
+    2: "mid-autumn under one great tree — leaves in orange, gold and deep red, bark a warm ridged brown, " +
+       "moss the only green in the frame; overall colour temperature warm",
+    3: "a maple hillside at peak autumn — trees in scarlet, orange and yellow, the path packed warm brown, " +
+       "sky a crisp pale blue; overall colour temperature warm, no summer green anywhere",
+  },
+};
+
+/**
+ * 그 책 전체가 공유하는 색. 미저작이면 `null` — 프롬프트에 팔레트 줄이 안 실린다(현행 무회귀).
+ * 배경이 같으면 계절도 같으므로 분기(branch)는 보지 않는다.
+ */
+export function bookPaletteFor(theme: string, seed: number): string | null {
+  return BOOK_PALETTE[theme]?.[seed] ?? null;
 }
 
 export function sceneColumnsFor(

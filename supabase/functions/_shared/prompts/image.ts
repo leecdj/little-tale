@@ -235,6 +235,24 @@ export type SceneSpecForPrompt = {
  * 그래서 «인물이 화면 높이의 몇 %를 차지하나»를 각 거리마다 못 박는다. 숫자가 없으면 같은
  * «미디엄»이 쪽마다 다른 크기로 나오고, 15쪽이 한 장처럼 보인다(첫 판 실측).
  */
+/**
+ * 🔴 **사물 샷에서 «누가 없는가» — 한 문장, 두 자리**(2026-09-02 실렌더 + 검수 2차).
+ *
+ * 종전엔 「NO characters **anywhere** in the frame」(CAMERA)과 「no animal, no creature」(SCENE CAST)가
+ * 따로 적혀 있었는데, 같은 프롬프트의 `HIDDEN FRIEND` 블록은 「**EVERY PAGE** … place ○○」라고 말한다.
+ * 한 화면을 두고 「아무도 없다」와 「한 마리 두어라」를 동시에 지시한 것이다(실측: 곁가지가 이겼다).
+ *
+ * **곁가지는 빼지 않는다** — 숨은 친구의 값어치는 «열 장 전부에 있다»는 것이고, 두 쪽에서 빼면
+ * 아이가 찾다가 못 찾는다(그 게임을 권마다 두 번 진다). 그래서 **사람과 이야기 인물만** 막는다.
+ *
+ * 🔴 그리고 그 문구를 **두 곳에 따로 적지 않는다.** 1차에서 CAMERA만 좁히고 SCENE CAST를 그대로 둬
+ *    같은 모순이 다른 문장에서 그대로 살아 있었다(검수 2차 실측). props↔focus에 쓴 것과 같은 처방 —
+ *    **문자열 동일성**이 곧 정합이다.
+ */
+const OBJECT_NO_PEOPLE =
+  "NO people and none of the story's characters appear — no person, no hands, no silhouette, " +
+  "no reflection of anyone (only the book's small hidden background creature may still be tucked at an edge)";
+
 const SHOT_SENTENCE: Record<string, string> = {
   establishing: "wide establishing shot — the setting is the subject. The character stands about 20% of the frame height, placed off-centre; sky/ceiling and ground both visible, foreground objects overlapping the near edge to build depth",
   full: "full shot — the whole body from head to feet fills about 70% of the frame height, mid-action, with a hand's width of room above the head and below the feet",
@@ -242,7 +260,7 @@ const SHOT_SENTENCE: Record<string, string> = {
   close: "close-up — the head is 55–65% of the frame width, the crown of the head sits on the 8% line and the chin on the 55% line, so the whole face reads at a glance and is never cropped",
   high: "high angle looking down — the character appears small and enclosed by the surroundings",
   low: "low angle looking up — the subject towers over the viewer",
-  object: "still-life close-up of the object alone — the object fills about 60% of the frame, NO characters anywhere in the frame",
+  object: `still-life close-up of the object alone — the object fills about 60% of the frame, and ${OBJECT_NO_PEOPLE}`,
 };
 
 /**
@@ -760,12 +778,28 @@ Keep it gentle and small enough that the real scene is still the main subject.
 ================================`.trim();
 }
 
-export function buildCameraBlock(shot?: string, angle?: string, page?: number): string {
-  const sentence = shot ? SHOT_SENTENCE[shot] : undefined;
+export function buildCameraBlock(shot?: string, angle?: string, page?: number, focus?: string): string {
+  /**
+   * 🔴 **사물 샷은 «무엇을»을 말해야 한다**(샷 배치 2026-09-02). `SHOT_SENTENCE.object`는
+   * 「the object」라고만 하므로, 그 자리에 실제 사물을 끼우지 않으면 모델이 아무거나 그린다.
+   * `focus`가 없으면 사물 샷 문장 자체를 안 낸다 — 「무엇인지 모르는 사물 클로즈업」보다
+   * 현행 샷(카메라 지시 없음)이 낫다. 그 «없음»은 `sceneSpec10.test.ts`가 잡는다.
+   */
+  const sentence = shot === "object"
+    ? (focus ? `${SHOT_SENTENCE.object.replace("the object alone", `${focus} alone`).replace("the object fills", "it fills")}` : undefined)
+    : shot ? SHOT_SENTENCE[shot] : undefined;
   const angleLine = angle ? ANGLE_SENTENCE[angle] : undefined;
   // [2026-08-22] 배치를 **카메라와 한 블록**에 둔다. 따로 떨어뜨렸더니 프롬프트 뒤쪽에서 묻혀
   //   p5·p6이 지시를 무시하고 앞 쪽과 같은 정면 투샷으로 나왔다(실측). 카메라 지시는 잘 지켜졌다.
-  const stagingLine = page !== undefined ? stagingTableFor(STORYBOOK_PAGE_COUNT)[page] : undefined;
+  /**
+   * 🔴 **사물 샷에는 배치 줄을 싣지 않는다**(2026-09-02). 배치 표는 «인물을 어디에 세우나»를
+   * 말한다 — p2의 「the character is behind it, leaning in toward it」이 그 예다.
+   * 사물 샷에 그대로 실으면 프롬프트가 한 블록 안에서 「인물 없음」과 「인물은 뒤에」를
+   * 동시에 지시한다. 사물의 자리는 위 샷 문장이 이미 말한다(화면의 60%).
+   */
+  const stagingLine = (page !== undefined && shot !== "object")
+    ? stagingTableFor(STORYBOOK_PAGE_COUNT)[page]
+    : undefined;
   if (!sentence && !angleLine && !stagingLine) return "";
   return `
 ================================
@@ -828,8 +862,12 @@ markings and collar. Drawing one animal that mixes both designs is a failure.
     : "";
   const crowdLine =
     spec.cast.length === 0
-      ? `BACKGROUND CROWD: NONE — no people, animals, or figures anywhere in the frame,
-including the far background. The frame contains the object and its surroundings only.`
+      /* 🔴 [검수 2차 2026-09-02] 여기도 「animals」를 통째로 막고 있었다 — CAMERA·SCENE CAST를
+         고쳐도 이 줄 하나가 남으면 HIDDEN FRIEND와 다시 싸운다(같은 모순의 **다섯 번째 자리**).
+         사물 샷 전용 가지라 여기서 닫는다. ⚠️ 아래 일반 crowd=none 가지(「other animals」)에도
+         같은 모순이 있지만 그건 **전 쪽·전 권**에 걸리는 별건이라 이 PR에서 건드리지 않는다. */
+      ? `BACKGROUND CROWD: NONE — ${OBJECT_NO_PEOPLE}.
+The frame contains the object and its surroundings only.`
       : spec.crowd === "nearby-group"
       // [W1 2026-08-05] 산문이 부른 사람들이 **장면에 참여**하는 쪽. 멀리 흐릿(distant-few)과 다르다 —
       //   "아이들이 이름을 크게 불러 줬지요"를 먼 배경으로 그리면 그 문장이 거짓이 된다.
@@ -867,6 +905,22 @@ ${fixedProps.map((p, i) => `${i + 1}. ${p}`).join("\n")}
 Do NOT redesign, recolor, resize, or restyle these items. If the scene text implies a
 different look, THIS list wins. Do not swap them for similar furniture or appliances.`);
   }
+  /**
+   * 🔴 **책 팔레트 — 무대 서술 바로 뒤에 둔다**(2026-09-02).
+   *
+   * 파일럿 실측: 한 권 열 장에서 **계절이 흔들렸다**(p1 초록 여름 · p5 완전한 가을 · p8 짙은 초록).
+   * 원인은 `scenery` 문장이 쪽마다 자기 색을 말하기 때문이다 — 「tall leafy **green** trees」 ·
+   * 「**golden-brown** leaves」. 프롬프트 끝에 「palette … same as other pages」가 있지만
+   * **바로 위에서 구체적인 색을 말하는 문장이 그것을 이긴다.**
+   * 그래서 이 줄은 «어디에» 놓느냐가 곧 효력이다 — 무대 서술 **직후**에 놓아 그 색을 덮는다.
+   */
+  if (spec.palette) {
+    fixedVisualsParts.push(`BOOK PALETTE — the same on every page of this book:
+${spec.palette}
+The scenery text above describes shapes and objects; where it names a colour that disagrees
+with this palette, THIS PALETTE WINS. The light may move from morning to evening across the
+book, but the season, the foliage colour and the overall colour temperature never change.`);
+  }
   const fixedVisuals = fixedVisualsParts.join("\n");
   // [S3] 표정 지시는 샷을 따른다 — 원경에서 "얼굴이 또렷해야 한다"고 하면 카메라 지시와 싸운다.
   const moodBlock = spec.cast.length === 0
@@ -877,7 +931,7 @@ SILHOUETTE and POSTURE rather than facial detail. Do not zoom in to show the fac
     : `PAGE MOOD: ${spec.emotion} — make every listed character's expression unmistakable
 (picture-book exaggeration, never a neutral face). The main character's face must stay
 clearly visible and unobscured.`;
-  const cameraBlock = buildCameraBlock(spec.shot, spec.angle, spec.page);
+  const cameraBlock = buildCameraBlock(spec.shot, spec.angle, spec.page, spec.focus);
   const lightBlock = buildLightBlock(spec.page, spec.theme, spec.seed);
   const imaginationBlock = buildImaginationBlock(spec.page);
   const critterBlock = buildCritterBlock(spec.critter);
@@ -890,8 +944,17 @@ clearly visible and unobscured.`;
     ? `================================
 SCENE CAST — NO CHARACTERS (STRICT)
 ================================
-This page shows the object alone. Render NO person, no animal, no creature, no hands,
-no silhouette, no reflection of anyone. The object itself is the entire subject.`
+This page shows the object alone. ${OBJECT_NO_PEOPLE}. The object itself is the entire subject.
+
+STYLE ANCHOR FOR THIS PAGE (the character is absent, so the style must be stated here):
+Every ART STYLE line above describes the main character — with no character in frame those
+lines have nothing to attach to, and the render drifts to photorealism. So: draw the object
+and its surroundings in the SAME hand-illustrated picture-book style as the other pages of
+this book; the attached portrait shows that style — copy its rendering, line quality, colour
+palette and lighting, and apply them to the object and the background.
+This is a children's picture-book illustration. It is NOT a photograph, NOT a photorealistic
+render, NOT a product shot, and NOT a macro photo — no camera bokeh, no lens blur, no
+photographic depth of field.`
     : `================================
 SCENE CAST — EXACTLY ${spec.cast.length} CHARACTER${spec.cast.length !== 1 ? "S" : ""} (STRICT)
 ================================
