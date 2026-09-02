@@ -76,10 +76,27 @@ export function paywallAuthorLabel(authorName?: string): string {
 }
 
 /** 표지 바이라인: "{이름} 작가". 폴백이면 "어린 작가"만 ("어린 작가 작가" 방지). */
-export function coverByline(authorName?: string): string {
+/** 표지 바이라인의 영어 짝 — 「어린 작가」에 해당한다. */
+const FALLBACK_AUTHOR_NAME_EN = "a young author";
+
+/**
+ * 표지·뒤표지의 바이라인. **그 책의 언어를 따른다**(ADR-0052).
+ *
+ * 🔴 이 함수만 언어를 안 받아서, 영어 책 표지에 「지우 **작가**」가 박혀 있었다
+ *    (검수 보너스 발견 2026-09-03). 게이트는 이 파일이 SCOPE 밖이라 초록이었다 —
+ *    「다른 모듈에서 흘러드는 한글은 못 본다」는 그 한계의 실사례다. 그래서 이 파일도
+ *    SCOPE에 넣었다(나머지 결제 문구는 부모 몫으로 등재).
+ *
+ * ⚠️ 이 파일의 나머지는 **결제 문구**라 한국어다(부모 채널). 언어를 따르는 것은
+ *    **책 지면에 인쇄되는** 이 하나뿐이다 — 위치가 아니라 «누가 읽느냐»가 경계다.
+ */
+export function coverByline(authorName?: string, language?: string): string {
+  const en = language === "en";
   const name = authorName?.trim();
-  if (!name || name === FALLBACK_AUTHOR_NAME) return FALLBACK_AUTHOR_NAME;
-  return `${name} 작가`;
+  if (!name || name === FALLBACK_AUTHOR_NAME) return en ? FALLBACK_AUTHOR_NAME_EN : FALLBACK_AUTHOR_NAME;
+  /* 「Written by」 — 「by」만 쓰면 두 글자라 게이트의 «문구인가» 판정에 안 걸리기도 하고,
+     이 제품에서는 **아이가 글의 저자이고 그림은 AI**라(뒤표지 고지) 이쪽이 더 정확하다. */
+  return en ? `Written by ${name}` : `${name} 작가`;
 }
 
 /**

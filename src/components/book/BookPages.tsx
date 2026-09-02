@@ -389,8 +389,8 @@ SpreadPage.displayName = "SpreadPage";
 // react-pageflip은 showCover=true일 때 createSpread에서 pages[0]·마지막 낱장을 hard로 강제 덮어쓴다.
 // → showCover={false} + 데스크톱 앞/뒤 BlankPage(짝 맞춤)로 표지·뒤표지가 hard 낱장이 안 되게 한다.
 // (넘김 트리거 자체는 disableFlipByClick={false}가 보장 — 그 prop 주석 참조.)
-export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; coverImageUrl?: string }>(
-  ({ title, author, coverImageUrl }, ref) => {
+export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; coverImageUrl?: string; language?: string }>(
+  ({ title, author, coverImageUrl, language }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   return (
     <div ref={ref} className="book-page h-full font-sans">
@@ -425,7 +425,7 @@ export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: str
                   블록이면 줄 전체 폭이 잘려 왼쪽부터 빈 공간이 지나간다. */}
               <p className="text-sm text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">
                 <span className="inline-block animate-write-in motion-reduce:animate-none">
-                  {coverByline(author)}
+                  {coverByline(author, language)}
                 </span>
               </p>
             </div>
@@ -444,7 +444,7 @@ export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: str
               {/* [C] 삽화 없는 표지도 같은 순간을 갖는다 — 위 분기 주석 참조 */}
               <p className="text-sm text-muted-foreground">
                 <span className="inline-block animate-write-in motion-reduce:animate-none">
-                  {coverByline(author)}
+                  {coverByline(author, language)}
                 </span>
               </p>
             </div>
@@ -609,11 +609,14 @@ export function BackCoverFace({
   author,
   coverImageUrl,
   className,
+  language,
 }: {
   title: string;
   author: string;
   coverImageUrl?: string;
   className?: string;
+  /** 그 책의 언어 — **바이라인만** 따른다. AI 고지는 법적 표시라 한국어다(ADR-0052). */
+  language?: string;
 }) {
   return (
     <div
@@ -691,7 +694,7 @@ export function BackCoverFace({
               {title}
             </span>
           </p>
-          <p className="mt-1 text-[12px] font-medium text-book-dialogue">{coverByline(author)}</p>
+          <p className="mt-1 text-[12px] font-medium text-book-dialogue">{coverByline(author, language)}</p>
 
           <span
             className="mt-3 block h-px w-14 bg-gold/70 animate-write-in [animation-delay:0.25s] motion-reduce:animate-none"
@@ -719,8 +722,8 @@ export function BackCoverFace({
 
 export const BackCover = forwardRef<
   HTMLDivElement,
-  { title: string; author: string; coverImageUrl?: string }
->(({ title, author, coverImageUrl }, ref) => {
+  { title: string; author: string; coverImageUrl?: string; language?: string }
+>(({ title, author, coverImageUrl, language }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   return (
     <div ref={ref} className="book-page h-full font-sans">
@@ -729,7 +732,7 @@ export const BackCover = forwardRef<
           `PAGE_SHELL`을 갖고 있으므로 그 바깥 래퍼에 건다. 격리는 네이티브 눌림 이벤트를
           stopPropagation하는 것이라 리프 전체를 덮는 요소면 어디든 같게 동작한다. */}
       <div ref={leafRef} className="h-full">
-        <BackCoverFace title={title} author={author} coverImageUrl={coverImageUrl} />
+        <BackCoverFace title={title} author={author} coverImageUrl={coverImageUrl} language={language} />
       </div>
     </div>
   );
@@ -762,10 +765,12 @@ BlankPage.displayName = "BlankPage";
  * 본문은 인생 레슨 노트 — 문장별 줄 렌더(가독성), 원문은 authorLetter.ts(CEO 확정).
  * 모바일(mobileSpread)에서는 렌더하지 않는다 — 단면 뷰라 읽기를 방해한다.
  */
-export const LetterPage = forwardRef<HTMLDivElement, { theme?: string; authorName: string }>(
-  ({ theme, authorName }, ref) => {
+export const LetterPage = forwardRef<HTMLDivElement, { theme?: string; authorName: string; language?: string }>(
+  ({ theme, authorName, language }, ref) => {
     const leafRef = useFlipIsolation<HTMLDivElement>();
-    const letter = authorLetter(theme, authorName);
+    /* 편지도 그 책의 언어를 따른다(ADR-0052 5-B) — 영어 표지 옆에 한국어 편지가
+       펼쳐지던 자리다. 원문은 두 언어 다 사람 검수가 최종 게이트다. */
+    const letter = authorLetter(theme, authorName, language);
     return (
       <div ref={ref} className="book-page h-full font-sans">
         <div ref={leafRef} className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-10 py-12 text-center")}>

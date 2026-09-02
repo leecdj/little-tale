@@ -78,6 +78,11 @@ const SCOPE = [
   "src/lib/voicePersonas.ts",
   "src/components/PersonaPicker.tsx",
   "src/lib/authorLetter.ts",
+  /* 🔴 **표지 바이라인이 여기 산다**(검수 보너스 발견 2026-09-03). `coverByline()`이 언어를
+     안 받아 영어 표지에 「지우 **작가**」가 박혀 있었다 — 이 파일이 SCOPE 밖이라 게이트는
+     초록이었고, 나는 캡처에서 그 글자를 보고도 «아이 이름 데이터»로 넘겼다.
+     ⚠️ 이 파일의 **나머지는 결제 문구**라 한국어다(부모 채널) — 아래 PARENT_COPY에 등재. */
+  "src/lib/paywallCopy.ts",
 ].filter((f) => !f.includes("/_versions/") && !f.includes(".test."));
 
 /** 로그는 화면이 아니다. */
@@ -313,6 +318,20 @@ const PARENT_COPY: Allow[] = [
   { text: "리틀테일", why: "뒤표지 각인 — 아래 법적 고지와 한 벌이라 같은 말로 둔다" },
   { text: "글과 그림은 ${}의 이야기를 바탕으로 AI가 만들었어요.", why: "AI 기본법 고지 — 규제가 보호하는 독자는 한국어를 읽는 보호자다" },
 
+  /* ── 결제 문구 (`paywallCopy.ts`) — 부모가 읽고 부모가 누른다.
+       이 파일에서 **언어를 따르는 것은 표지 바이라인 하나뿐**이고, 그건 책 지면에
+       인쇄되기 때문이다. 나머지는 결제·저장 안내라 한국어다(2026-09-01 경계 그대로). */
+  { text: "전체 동화책 받기", why: "결제 버튼" },
+  { text: "끝까지 만들고 책 받기", why: "결제 버튼(챗 페이월)" },
+  { text: "이야기를 저장하는 중이에요", why: "결제 직전 안내" },
+  { text: "잠시 후 결제 버튼을 다시 눌러주세요.", why: "결제 복구" },
+  { text: "결제 화면을 열지 못했어요", why: "결제 복구" },
+  { text: "잠시 후 다시 눌러주세요.", why: "결제 복구" },
+  { text: "우리 작가님", why: "부모 프레임 호칭 — 결제 화면" },
+  { text: "${name} 작가님", why: "부모 프레임 호칭 — 결제 화면" },
+  { text: "우리 아이의 책", why: "부모 프레임 — «우리 아이»라고 말하는 문장이다" },
+  { text: "${name}의 책", why: "부모 프레임 — 결제 화면" },
+
   // ── 부록의 부모 카드 (이름 그대로 «어른에게 하는 말»이다)
   { text: "낱말을 하나 골라 보라고 해 주세요. 고른 낱말로 같이 할 일이 열려요.", why: "ParentTalkCard — 어른에게 시키는 말" },
 ];
@@ -423,16 +442,84 @@ export function scanSource(file: string, src: string): Hit[] {
    * 우회로가 넓어지므로, **이름으로 짝을 확인한다** — `X`의 짝은 `X_EN`뿐이다.
    * 영어 문자열을 실제로 적지 않으면 만족시킬 수 없다.
    */
-  const paired = new Set(
-    [...body.matchAll(/\bconst\s+([A-Za-z0-9_]+)_EN\b/g)].map((m) => m[1]),
-  );
+  /**
+   * 🔴 **이름이 아니라 «내용»을 본다.** 처음엔 `const X_EN`이 **있기만** 하면 `X`를 면제했는데,
+   *    `const BODY_EN = BODY;`(영어가 한 글자도 없는 껍데기)로도 통과했다 — 돌연변이로 확인.
+   *    같은 방향의 실수를 다섯 번째로 한 자리다(전부 «놓치는» 쪽이었다).
+   *    ⇒ 짝으로 인정하려면 그 `_EN` 선언이 **로마자를 담고 한글이 없어야** 한다.
+   *      영어를 실제로 적지 않으면 만족시킬 수 없다.
+   */
+  const paired = new Set<string>();
+  for (const m of body.matchAll(/\bconst\s+([A-Za-z0-9_]+)_EN\b[^=]*=\s*/g)) {
+    const from = m.index! + m[0].length;
+    // 선언의 값 부분 — 중괄호 표면 닫힐 때까지, 아니면 세미콜론까지.
+    let val: string;
+    if (body[from] === "{") {
+      /* 🔴 **문자열 안의 중괄호를 세지 않는다.** 처음엔 문자 단위로 `{`/`}`를 그냥 셌는데,
+         한글 문장에 `{`가 하나 섞이면 짝이 **파일 끝까지 번졌다**(검수 재현 2026-09-03).
+         같은 방향(놓치는 쪽)의 여섯 번째 실수라, 리터럴을 먼저 지우고 센다. */
+      let depth = 0, k = from, quote = "";
+      for (; k < body.length; k++) {
+        const c = body[k];
+        if (quote) { if (c === "\\") k++; else if (c === quote) quote = ""; continue; }
+        if (c === '"' || c === "'" || c === "`") { quote = c; continue; }
+        if (c === "{") depth++;
+        else if (c === "}" && --depth === 0) break;
+      }
+      val = body.slice(from, k + 1);
+    } else {
+      val = body.slice(from, body.indexOf(";", from) + 1);
+    }
+    /* 🔴 **따옴표 안의 영어**여야 한다 — 식별자는 안 센다.
+       `const BODY_EN = BODY;`·`const GREETING_EN = GREETING_KO;`가 「로마자가 있다」로
+       통과했다(돌연변이 ①②). 값이 다른 이름을 가리키기만 하면 영어는 한 글자도 없다. */
+    const hasEnglishText = /["'`][^"'`\n]*[A-Za-z]{3,}/.test(val);
+    if (hasEnglishText && !KO.test(val)) paired.add(m[1]);
+  }
+  /** `X_KO`/`X_EN`도 같은 짝이다 — 한쪽만 접미사가 붙는 꼴(`BODY`/`BODY_EN`)과 함께 본다. */
   const declaresPaired = (line: string): boolean => {
     const m = line.match(/\bconst\s+([A-Za-z0-9_]+)\s*[:=]/);
-    return !!m && paired.has(m[1]);
+    if (!m) return false;
+    return paired.has(m[1]) || paired.has(m[1].replace(/_KO$/, ""));
   };
+  /**
+   * 🔴 **짝 상수가 «표»면 그 안쪽 줄도 짝이다**(2026-09-03 · 작가의 편지에서 나왔다).
+   *
+   * `const BODY = {…}` / `const BODY_EN = {…}`처럼 **여러 줄짜리 표**가 짝을 이루면,
+   * 한국어 표 **안쪽 줄들**은 자기 줄에 영어가 없다. 위 한 줄 규칙으로는 못 보고, 그렇다고
+   * 36줄을 래칫에 얹으면 「짝이 있는데도 빨간」 상태가 굳는다.
+   * ⇒ `X`와 `X_EN`이 **둘 다 있을 때만** `X` 표의 여는 줄부터 닫는 줄까지를 면제한다.
+   *   영어 표를 지우면 그 즉시 다시 빨개진다(돌연변이로 확인).
+   */
+  const pairedBlock = new Set<number>();
+  {
+    const lines = body.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/\bconst\s+([A-Za-z0-9_]+)[^=]*=\s*\{\s*$/);
+      if (!m || !paired.has(m[1])) continue;
+      /* 🔴 위와 같은 이유로 **리터럴을 걷어낸 뒤** 센다. 그리고 상한을 둔다 —
+         짝이 안 닫히면 면제가 파일 끝까지 새는데, 그건 «게이트가 통째로 죽는» 모양이다.
+         닫는 줄을 못 찾으면 **아무것도 면제하지 않는다**(안전한 쪽으로 실패한다). */
+      /* ⚠️ **이스케이프 따옴표는 못 읽는다** — `"그는 \\"안녕\\"이라며 { 말했다"` 같은 줄에서는
+         짝짓기가 어긋난다. 방향은 **안전한 쪽**이다(면제를 안 해서 과탐이 날 뿐, 놓치지 않는다).
+         지금 SCOPE에 그런 줄은 0건이고, 고치려면 문자 단위 스캐너가 필요하다 — 그 복잡도가
+         이 오탐보다 비싸다고 판단했다(검수 지적 2026-09-03). */
+      const bare = (l: string) => l.replace(/"[^"\n]*"|'[^'\n]*'|`[^`\n]*`/g, "");
+      let depth = 1;
+      const block: number[] = [];
+      let closed = false;
+      for (let j = i + 1; j < lines.length; j++) {
+        const l = bare(lines[j]);
+        depth += (l.match(/\{/g) ?? []).length - (l.match(/\}/g) ?? []).length;
+        block.push(j);
+        if (depth <= 0) { closed = true; break; }
+      }
+      if (closed) for (const j of block) pairedBlock.add(j);
+    }
+  }
   body.split("\n").forEach((line, i) => {
     if (!KO.test(line)) return;
-    if (LOG.test(line) || A11Y.test(line) || declaresPaired(line)) return;
+    if (LOG.test(line) || A11Y.test(line) || declaresPaired(line) || pairedBlock.has(i)) return;
     /**
      * 🔴 **명시적 표식(`lang === "en"` 등)만 줄 단위로 면제한다 — 그리고 그게 남는 위험이다.**
      *
@@ -490,22 +577,21 @@ export function scanAll(): Hit[] {
  *    「줄이 하나라도 생기면 회귀」였는데 바로 아래 `authorLetter.ts`를 더해 자기모순이었다).
  *    범위를 넓히는 것과 되돌아가는 것은 다른 일이고, diff에서도 다르게 보인다:
  *    전자는 **줄이 늘고**, 후자는 **숫자가 커진다**. 다만 최초값도 «옮길 수 있는데 안 옮긴 것»이면
- *    안 된다 — 아래 `authorLetter.ts`처럼 **왜 못 옮기는지**를 적을 수 있을 때만 등재한다.
+ *    안 된다 — **왜 못 옮기는지**를 적을 수 있을 때만 등재한다(예: 사람 승인이 필요한 저작).
  */
-export const RATCHET: Record<string, number> = {
-  /**
-   * 🔴 **아이가 읽는 책의 한 면인데, 내가 못 옮긴다.**
-   *
-   * 리틀테일이 어린 작가에게 보내는 편지(앞 면지). 파일 머리말이 못박고 있다 —
-   * 「CEO 확정 원문(2026-07-30) · **원문 그대로 · 재저작 금지** · 수정은 재승인 필요」.
-   * 번역은 재저작이다. 브랜드 목소리라 사람 검수가 최종 게이트인 문서이므로, 게이트를
-   * 초록으로 만들자고 내가 영어판을 지어내지 않는다.
-   *
-   * ⇒ **5단계(내용 저작)로 넘긴다** — 영어 제목 144개와 같은 성격이고, 같은 방식으로
-   *    편집판 아티팩트를 내 편집장 승인을 받는다. 40이 0이 되는 날 이 줄을 지운다.
-   */
-  "src/lib/authorLetter.ts": 40,
-};
+export const RATCHET: Record<string, number> = {};
+
+/**
+ * ✅ **2026-09-03: 비었다 — 아이가 읽는 화면에 남은 한글 0.**
+ *
+ * 마지막까지 남아 있던 것은 `authorLetter.ts` 40줄이었다. 「CEO 확정 원문 · 재저작 금지 ·
+ * 수정은 재승인 필요」라 **내가 못 옮기는 자리**였고, 게이트를 초록으로 만들자고 영어판을
+ * 지어내는 대신 여기 얹어 두고 5단계(편집장 승인)로 넘겼다.
+ * **편집장이 영어판 39줄을 전수 승인하며 닫혔다**(ADR-0052 5-B · 「전부 좋습니다」).
+ *
+ * 🔴 이제 이 표에 줄이 생기면 회귀이거나, **못 옮기는 이유를 적을 수 있는 자리**뿐이다 —
+ *    「지금은 어쩔 수 없다」는 이유가 아니다.
+ */
 
 /** 파일별 실측 — 래칫과 대조할 값. */
 export function countByFile(hits: Hit[]): Record<string, number> {

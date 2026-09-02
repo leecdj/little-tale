@@ -17,6 +17,16 @@ export interface SharedStoryPayload {
   title: string;
   authorName: string | null;
   theme: string | null;
+  /**
+   * 그 책의 언어 (ADR-0052). 공유 화면도 **책의 지면**을 그대로 그리므로 —
+   * 앞 면지의 편지·쪽 안 문구가 이 값을 따른다.
+   *
+   * 🔴 이게 없어서 **영어 책을 공유하면 한국어 편지가 펼쳐졌다**(검수 2026-09-03).
+   *    미리보기 화면만 고치고 공유 화면을 놓쳤다 — 같은 컴포넌트를 두 화면이 쓴다.
+   * ⚠️ 화이트리스트에 필드를 더하는 것이므로 «나가도 되는 값인가»를 먼저 봤다:
+   *    `"ko"`/`"en"` 두 값뿐이고 아이·부모를 식별하지 않는다.
+   */
+  language: string | null;
   coverImageUrl: string | null;
   pages: SharedPage[];
 }
@@ -119,9 +129,11 @@ export function buildSharedStory(row: Record<string, unknown>): SharedStoryPaylo
   const title = typeof row.title === "string" ? row.title.trim() : "";
   return {
     // 표시 경로와 동일하게 final_title 우선 — title만 쓰면 임시 제목이 공유된다(설계 §9-8)
-    title: finalTitle || title || "나만의 동화책",
+    // 제목 폴백도 그 책의 언어를 따른다 — 영어 책이 「나만의 동화책」으로 공유되지 않게.
+    title: finalTitle || title || (row.language === "en" ? "My Storybook" : "나만의 동화책"),
     authorName: author || null,
     theme: typeof row.theme === "string" ? row.theme : null,
+    language: typeof row.language === "string" ? row.language : null,
     coverImageUrl:
       typeof row.cover_image_url === "string" && row.cover_image_url.startsWith("http")
         ? row.cover_image_url

@@ -429,6 +429,11 @@ if (scope === "book") {
     for (const [k, v] of Object.entries(bookShellCopy("en") as Record<string, string>)) {
       samples.push([`ui.book.${k}`, v.replace(/\{[^}]*\}/g, " ")]);
     }
+    /* 작가의 편지 영어판 (ADR-0052 5-B). 🔴 브랜드 원문이라 **사람 검수가 최종 게이트**지만,
+       그렇다고 어휘 수준을 «안 재는» 것과는 다르다 — 아이에게 읽어 주는 36줄이다.
+       측정만 하고 판정은 사람이 한다(이 게이트는 전체 비율 하나로만 말한다). */
+    const { LETTER_EN_SAMPLES } = await import("../src/lib/authorLetter.ts");
+    for (const [k, v] of Object.entries(LETTER_EN_SAMPLES)) samples.push([`ui.letter.${k}`, v]);
     /* 게임 화면의 글자.
      * 🔴 **중첩을 펼친다**(2026-09-01 복구). 한때 이 루프가 값을 전부 문자열로 가정했는데
      *    `demo`가 객체로 늘어나면서(`{tap, tapJump, …}`) `page.replace is not a function`으로

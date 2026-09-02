@@ -89,7 +89,7 @@ serve(async (req) => {
 
     const { data: story, error: storyErr } = await admin
       .from("stories")
-      .select("title, final_title, theme, cover_image_url, character_data, pages, payment_status, status")
+      .select("title, final_title, theme, language, cover_image_url, character_data, pages, payment_status, status")
       .eq("id", share.story_id)
       .maybeSingle();
     if (storyErr) {

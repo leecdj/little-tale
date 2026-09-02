@@ -77,6 +77,48 @@ test("짝인 `_EN` 상수가 같은 파일에 있으면 통과 — 없으면 잡
   assert.equal(scanSource("t.ts", `const RETRY_TEXT = '앗! 다시 골라줄래?';`).length, 1);
 });
 
+test("🔴 짝은 «이름»이 아니라 «내용»이다 — 껍데기 _EN으로 못 빠져나간다", () => {
+  // 돌연변이로 잡은 실사고(2026-09-03): `const BODY_EN = BODY;`가 「로마자가 있다」로 통과했다.
+  // 값이 다른 이름을 가리키기만 하면 영어는 한 글자도 없다.
+  const shell = ["const GREET = '앗! 다시 골라줄래?';", "const GREET_EN = GREET;"].join("\n");
+  assert.equal(scanSource("t.ts", shell).length, 1, "껍데기 짝은 면제가 아니다");
+  const real = ["const GREET = '앗! 다시 골라줄래?';", `const GREET_EN = "Oops! Pick again?";`].join("\n");
+  assert.equal(scanSource("t.ts", real).length, 0);
+  // 영어 표에 한글이 섞이면 그것도 짝이 아니다.
+  const dirty = ["const GREET = '앗! 다시 골라줄래?';", "const GREET_EN = '앗! 다시 골라줄래?';"].join("\n");
+  assert.ok(scanSource("t.ts", dirty).length >= 1, "한글이 섞인 _EN은 짝이 아니다");
+});
+
+test("🔴 여러 줄짜리 짝 표 — 안쪽 줄도 면제된다(단, 진짜 영어일 때만)", () => {
+  const paired = [
+    "const BODY = {", "  a: ['무서운 일은 누구나 무서워요.'],", "};",
+    "const BODY_EN = {", `  a: ["Everyone feels scared sometimes."],`, "};",
+  ].join("\n");
+  assert.equal(scanSource("t.ts", paired).length, 0, "표 안쪽 줄이 짝을 못 찾았다");
+  const unpaired = ["const BODY = {", "  a: ['무서운 일은 누구나 무서워요.'],", "};"].join("\n");
+  assert.ok(scanSource("t.ts", unpaired).length >= 1, "짝이 없으면 잡혀야 한다");
+});
+
+test("🔴 문자열 안의 중괄호가 면제를 파일 끝까지 새게 하지 않는다 — 여섯 번째 같은 실수", () => {
+  // 검수 재현(2026-09-03): 한글 문장에 `{` 하나가 섞이자 짝 블록이 파일 끝까지 번져
+  // **무관한 함수 안의 한글까지** 통째로 면제됐다. 리터럴을 먼저 걷어내고 센다.
+  const src = [
+    "const BODY = {", '  a: ["여는 괄호가 있어 { 이상해"],', "};",
+    "const BODY_EN = {", '  a: ["Has a normal string"],', "};",
+    "function foo() {", '  return "완전히 무관한 한글";', "}",
+  ].join("\n");
+  assert.deepEqual(scanSource("t.ts", src).map((h) => h.text), ["완전히 무관한 한글"]);
+});
+
+test("🔴 짝 표가 안 닫히면 **아무것도 면제하지 않는다** — 안전한 쪽으로 실패한다", () => {
+  const src = [
+    "const BODY = {", '  a: ["한글 문장"],',          // 닫는 줄이 없다
+    "const BODY_EN = {", '  a: ["English"],', "};",
+    'const X = "또 다른 한글";',
+  ].join("\n");
+  assert.deepEqual(scanSource("t.ts", src).map((h) => h.text), ["한글 문장", "또 다른 한글"]);
+});
+
 test("a11y는 안 잡는다 — 한국어 유지가 기존 결정이다(계획서 T24)", () => {
   assert.equal(one(`<button aria-label="다음 페이지" />`).length, 0);
   assert.equal(one(`<img alt="주인공 초상" />`).length, 0);
