@@ -27,6 +27,11 @@ export interface BuiltInCharacter {
   description: string;
   color: string;
   imageUrl?: string;
+  /**
+   * 그 초상의 Vision 얼굴 상자(정규화 0..1). `imageUrl`과 **한 쌍**이다 — 다른 초상의 상자를
+   * 쓰면 엉뚱한 곳을 확대한다. 그래서 둘 다 같은 곳(`resolveCharacterPortrait*`)에서 나온다.
+   */
+  portraitFaceBox?: { x: number; y: number; w: number; h: number };
   intro: string;
   personality: string;
   dream: string;

@@ -119,6 +119,16 @@ export interface PortraitAppearance {
   accessories: string;
   signature: string;
   fullDescription: string;
+  /**
+   * 원형 아바타용 **정규화 얼굴 상자** (0..1). 유일한 소비처는 화면(`AvatarPortrait`)이고,
+   * 이미지 프롬프트(`buildCharacterLockBlock`)에는 **절대 들어가지 않는다** — 좌표는 외형이 아니다.
+   *
+   * 왜 여기 사는가: 초상을 만든 같은 Vision 콜이 이미 이 JSON을 뱉고 있고, 이 JSON은
+   * `visualAnchor.appearance`로 **이야기와 함께 저장**된다. 즉 새 콜·새 저장소·새 지연이 0이고,
+   * 이어하기에서도 상자가 그대로 돌아온다.
+   * 없을 수 있다 — 옛 초상, 모델이 필드를 빠뜨린 경우, 검증 탈락. 그때는 픽셀 폴백(`faceCrop.ts`).
+   */
+  faceBox?: { x: number; y: number; w: number; h: number };
 }
 
 /**

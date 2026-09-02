@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mascot } from "@/components/ui/Mascot";
 import { cn } from "@/lib/utils";
-import { detectFaceTransform, type FaceTransform } from "@/lib/faceCrop";
+import { detectFaceTransform, faceTransformFromBox, type FaceBox, type FaceTransform } from "@/lib/faceCrop";
 
 /**
  * 채팅 아바타 공용 — 초상 있으면 마스코트와 같은 원형 + 얼굴(상단) 줌, 없으면 마스코트 폴백.
@@ -39,6 +39,15 @@ interface AvatarPortraitProps {
    */
   zoom?: boolean;
   /**
+   * Vision이 준 정규화 얼굴 상자. 있으면 **픽셀 스캔을 아예 건너뛴다.**
+   *
+   * 실루엣 스캔(`faceCrop.ts`)은 «어디가 얼굴인가»를 모른다 — 귀·꼬리·망토·날개가 실루엣
+   * 안에서 얼굴과 구별되지 않아, 귀가 긴 캐릭터는 원이 귀로 채워지고 얼굴이 밖으로 나갔다
+   * (2026-09-02 편집장). 상자는 그 축을 여는 유일한 입력이다.
+   * 없으면 종전 스캔으로 내려간다 — 옛 초상과 Vision 실패 구간이 거기 산다.
+   */
+  faceBox?: FaceBox;
+  /**
    * [S10] 초상 숨쉬기(animate-breathe) — **활성 아바타에만** 켠다(TypingIndicator·마지막 AI
    * 메시지). 전 인스턴스에 걸면 스크롤백의 모든 아바타가 4.2s 위상 동기로 동시에 맥동한다
    * (과자극 경계 위반, 2026-07-30 리뷰). 초상 로드 완료(loaded) 전엔 미적용 — pending 폴백
@@ -60,6 +69,7 @@ export const AvatarPortrait = ({
   imageUrl,
   alt = "",
   zoom = true,
+  faceBox,
   breathe = false,
   revealable = false,
   onReveal,
@@ -79,19 +89,38 @@ export const AvatarPortrait = ({
     if (el?.complete && el.naturalWidth > 0) setStatus("loaded");
   }, [imageUrl]);
 
+  /** 상자의 **값** 지문 — deps용. 객체 신원이 아니라 값이 바뀔 때만 다시 잰다. */
+  const boxKey = faceBox ? `${faceBox.x},${faceBox.y},${faceBox.w},${faceBox.h}` : "";
+
   // 얼굴 재기 — zoom을 쓰는 자리에서만. 비동기라 늦게 와도 되고, 오면 고정 줌을 대체한다.
   // ⚠️ 언마운트 후 setState 방지 — 아바타는 스크롤백에서 자주 사라진다.
+  //
+  // 상자가 있으면 스캔을 안 돈다: 캔버스도, CORS도, 이미지 재다운로드도 없다. 대신 이미 화면에
+  // 붙은 `<img>`의 naturalWidth/Height만 읽는다(상자는 정규화 좌표라 실제 크기가 필요하다).
   useEffect(() => {
     setFace(null);
     if (!zoom || !imageUrl) return;
     let alive = true;
+    if (faceBox) {
+      const el = imgRef.current;
+      const w = el?.naturalWidth ?? 0;
+      const h = el?.naturalHeight ?? 0;
+      // 아직 안 떴으면 아무것도 안 한다 — status가 loaded로 바뀌며 이 이펙트가 다시 돈다.
+      if (w > 0 && h > 0) setFace(faceTransformFromBox(faceBox, w, h));
+      return;
+    }
     void detectFaceTransform(imageUrl).then((t) => {
       if (alive) setFace(t);
     });
     return () => {
       alive = false;
     };
-  }, [zoom, imageUrl]);
+    // deps 설명 —
+    //  · `status`: 상자 경로는 이미지가 실제로 떠야(naturalWidth>0) 계산할 수 있다.
+    //  · `boxKey`: 🔴 **객체 신원(faceBox)을 deps에 두면 안 된다.** 호출부가 매 렌더 새 객체를
+    //    만들면 이펙트 → setFace → 리렌더 → 이펙트가 무한히 돈다. 값으로 비교해 그 축을 없앤다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoom, imageUrl, boxKey, status]);
 
   // 탭-공개 어포던스는 초상이 실제로 그려진 뒤에만 — 마스코트 상태에서 "열 수 있다"고
   // 알리면 열 것이 없다. onReveal이 없으면 신호도 안 띄운다(소비처가 결정).

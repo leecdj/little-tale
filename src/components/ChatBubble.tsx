@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
+import type { FaceBox } from "@/lib/faceCrop";
 import { choiceCardArt, nextImgRetryDelayMs, stripLeadingEmoji } from "@/lib/choiceCardArt";
 import { cardTone } from "@/lib/cardTone";
 import { themeGlyphName } from "@/lib/gameGlyphs";
@@ -16,6 +17,8 @@ interface ChatBubbleProps {
   aiImageUrl?: string;
   /** 작가(아이) 얼굴 아바타 URL — companion 모드 사용자 메시지에서 핑크 마스코트 대신 얼굴 표시 */
   authorFaceUrl?: string;
+  /** 그 초상의 Vision 얼굴 상자 — 오른쪽(아이) 아바타 전용. 없으면 픽셀 폴백. */
+  characterFaceBox?: FaceBox;
   /** 힌트 카드로 답한 사용자 메시지 — 텍스트 버블 대신 선택한 카드(사진+글귀)를 그대로 렌더 */
   hintCard?: { id?: string };
   /** 카드 크롬 톤·글리프 폴백용 스토리 테마 (hintCard 렌더에만 사용) */
@@ -108,6 +111,7 @@ export const ChatBubble = ({
   aiName,
   aiImageUrl,
   authorFaceUrl,
+  characterFaceBox,
   hintCard,
   theme,
   onStage = false,
@@ -199,7 +203,7 @@ export const ChatBubble = ({
 
       {!isAI &&
         (characterImageUrl ? (
-          <AvatarPortrait imageUrl={characterImageUrl} alt={characterName || "캐릭터"} />
+          <AvatarPortrait imageUrl={characterImageUrl} alt={characterName || "캐릭터"} faceBox={characterFaceBox} />
         ) : (
           /* [ADR-0048] 오른쪽 = 아이가 만든 **전신 장면 초상**이라 얼굴 줌을 켠다.
              종전엔 여기가 브랜드 얼굴(이미 얼굴 컷)이라 zoom={false}였다 — 스왑과 함께 뒤집힌다.
@@ -208,6 +212,7 @@ export const ChatBubble = ({
           <AvatarPortrait
             imageUrl={authorFaceUrl}
             alt={characterName || "주인공"}
+            faceBox={characterFaceBox}
           />
         ))}
     </div>
