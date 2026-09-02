@@ -2585,7 +2585,7 @@
   },
   "family.cs5.s2.result": {
     "ko": "쓱쓱! 엄마랑 빗자루를 밀어 넣으니 곰인형이 쏙 빠져나왔어!",
-    "en": "Swipe swipe! I slid it in with Mom, and the teddy bear popped out!"
+    "en": "Swipe swipe! I slid the broom in with Mom, and the teddy bear popped out!"
   },
   "family.cs5.s3.display": {
     "ko": "💪 아빠랑 소파를 들자!",
@@ -12565,7 +12565,7 @@
   },
   "magic.helper.3.introFrag": {
     "ko": "마법사 할머니가 빗자루를 타고 슝 나타났어",
-    "en": "The wizard grandma zoomed in on her flying stick!"
+    "en": "The wizard grandma zoomed in on her broomstick!"
   },
   "magic.helper.3.qFrag": {
     "ko": "할머니 빗자루 타고 두둥실 날아갈까",
@@ -15209,15 +15209,15 @@
   },
   "nature.cs1.s1.display": {
     "ko": "🌿 나뭇가지 지팡이를 짚자!",
-    "en": "🌿 Use a stick as a magic wand!"
+    "en": "🌿 Use a branch as a walking stick!"
   },
   "nature.cs1.s1.value": {
     "ko": "나뭇가지 지팡이를 짚고 건너기",
-    "en": "used a magic wand to cross"
+    "en": "crossed with a walking stick"
   },
   "nature.cs1.s1.result": {
     "ko": "나뭇가지를 콕콕 짚으니까 하나도 안 미끄러워!",
-    "en": "The magic wand helped me not slip at all!"
+    "en": "I poked with the stick, tap tap, and didn't slip at all!"
   },
   "nature.challengeSets.2.crisisIntro": {
     "ko": "어라? 여기가 아까 그 길인가? 왔던 길이 헷갈려!",
@@ -15721,7 +15721,7 @@
   },
   "nature.cs11.s1.value": {
     "ko": "다람쥐랑 나뭇가지 다리 놓기",
-    "en": "made a bridge with the squirrel using sticks"
+    "en": "made a bridge with the squirrel using branches"
   },
   "nature.cs11.s1.result": {
     "ko": "다람쥐가 튼튼한 나뭇가지를 놓아 줘서 무사히 건넜어!",

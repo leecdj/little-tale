@@ -388,8 +388,27 @@ if (scope === "book") {
    * ⚠️ 새 프런트 영어 문구를 만들면 여기에 더한다. 안 더하면 그 문구는 측정 밖이다.
    */
   if (lang === "en") {
+    /**
+     * 🔴 **표 하나가 중첩으로 자라면 게이트가 통째로 죽는다** — 2026-09-01에 실제로 그랬다
+     *    (`demo`가 객체가 되면서 `page.replace is not a function`, `verify`가 거기서 멈춰
+     *    뒤따르는 게이트 7종이 며칠 안 돌았다). 그래서 **모든 프런트 표를 이 walker로 넣는다.**
+     *
+     * ⚠️ 문자열도 객체도 아니면 **던진다.** `String()`으로 감싸거나 버리면 그 문구가
+     *    검사에서 조용히 빠지는데, 이 게이트는 「빠진 것」이 안 보이는 종류라 그게 가장 나쁘다.
+     *
+     * (형제 세션 지적 2026-09-02: 아래 표들이 `v as string` 캐스팅이라 walker를 안 타고 있었다 —
+     *  그 표가 중첩으로 자라는 날 **같은 자리에서 세 번째로** 터진다.)
+     */
+    const pushDeep = (prefix: string, v: unknown): void => {
+      if (typeof v === "string") { samples.push([prefix, v]); return; }
+      if (v && typeof v === "object") {
+        for (const [k2, v2] of Object.entries(v as Record<string, unknown>)) pushDeep(`${prefix}.${k2}`, v2);
+        return;
+      }
+      throw new Error(`${prefix}: 문자열도 객체도 아니다(${typeof v}) — 카피 구조가 바뀌었다`);
+    };
     const { GAME_OFFER_LINES_EN, GAME_OFFER_FALLBACK_EN } = await import("../src/lib/gameOfferCopy.ts");
-    for (const [k, v] of Object.entries(GAME_OFFER_LINES_EN)) samples.push([`ui.gameOffer.${k}`, v as string]);
+    for (const [k, v] of Object.entries(GAME_OFFER_LINES_EN)) pushDeep(`ui.gameOffer.${k}`, v);
     samples.push(["ui.gameOffer.fallback", GAME_OFFER_FALLBACK_EN]);
     const { companionWrapUpText, WRAP_UP_THEMES_EN } = await import("../src/lib/companionWrapUp.ts");
     for (const t of WRAP_UP_THEMES_EN as string[]) {
@@ -407,14 +426,6 @@ if (scope === "book") {
      *    7종(chat-shape·chat-cast·en-snapshot·en-frag·en-consistency·helper-collision·
      *    theme-pipeline)이 며칠간 한 번도 안 돌았다. 카피가 자라도 게이트는 따라가야 한다. */
     const { gameStageCopy } = await import("../src/components/games/gameStageCopy.ts");
-    const pushDeep = (prefix: string, v: unknown): void => {
-      if (typeof v === "string") { samples.push([prefix, v]); return; }
-      if (v && typeof v === "object") {
-        for (const [k2, v2] of Object.entries(v as Record<string, unknown>)) pushDeep(`${prefix}.${k2}`, v2);
-        return;
-      }
-      throw new Error(`${prefix}: 문자열도 객체도 아니다(${typeof v}) — 카피 구조가 바뀌었다`);
-    };
     for (const [k, v] of Object.entries(gameStageCopy("en") as Record<string, unknown>)) {
       pushDeep(`ui.game.${k}`, v);
     }
