@@ -96,6 +96,7 @@ import { cn } from "@/lib/utils";
 import { devPopup, devPreviewState, devPreviewPages, isPaidDevState, DEV_POPUP_SAMPLE, DEV_PREVIEW_STORY_META } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { cropFullBleed } from "@/lib/fullBleedCrop";
+import { objectShotSrc } from "@/lib/objectShotArt";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
 
@@ -1006,6 +1007,27 @@ const PreviewStory = () => {
   /** 단일 API 호출 — 성공 시 imageUrl, 실패 시 throw (재시도는 호출 측) */
   const fetchPageImageOnce = useCallback(async (pageNumber: number, imagePrompt: string): Promise<string> => {
     const payload = storyPayloadRef.current ?? storyData;
+    /**
+     * 🔴 [사물 샷 사전 생성 2026-09-02] **인물이 없는 쪽은 굽지 않고 미리 구운 것을 쓴다.**
+     *
+     * 그 쪽엔 아이 것이 하나도 없다(캐릭터·이름·선택의 결과 어느 것도 화면에 없다) — 그래서
+     * (테마·시드·분기·쪽·화풍)만으로 그림이 정해진다. 지금까지는 아이마다 그 자리에서 구웠고,
+     * 그래서 **아이마다 주사위를 던졌다**(같은 프롬프트로도 어떤 롤은 여름 배경·사진 같은 그림이
+     * 나온다 — 실측). 미리 구운 것은 사람이 보고 확정한 것이라 그 편차가 없다.
+     *
+     * 🔴 **없으면 아래로 그냥 내려간다**(`objectShotSrc`가 `null`). 저작이 늘었는데 아직 안 구운
+     *    쪽, 파일이 지워진 쪽 — 어디서도 404가 안 나고 최악이 «전과 같음»이다.
+     *    그래서 플래그를 두지 않았다. 폴백 자체가 안전장치다.
+     */
+    const prebaked = objectShotSrc(
+      sceneSpecsRef.current.get(pageNumber),
+      pageNumber,
+      (payload?.visualAnchorBible as { visualAnchor?: { artStyle?: string } } | undefined)?.visualAnchor?.artStyle,
+    );
+    if (prebaked) {
+      console.info("[preview-img] 미리 구운 사물 샷 사용 — 생성 호출 없음", { pageNumber, src: prebaked });
+      return prebaked;
+    }
     const bookSetting = payload?.factPack?.keyLocations?.[0];
     const anchor = payload?.visualAnchorBible;
     const summaryBible = payload?.storyBible;

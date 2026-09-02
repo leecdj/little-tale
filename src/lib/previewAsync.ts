@@ -135,6 +135,18 @@ export type SceneSpecLite = {
   /** [T7 결정론 컬럼] 배경·소품 고정 디스크립션 — Edge가 넣어주면 그대로 통과 전달 */
   scenery?: string;
   props?: string[];
+  /**
+   * [사물 샷 사전 생성 2026-09-02] 미리 구운 그림을 고르는 열쇠(`objectShotArt.ts`).
+   * 🔴 새로 만든 필드가 아니다 — Edge의 `buildSceneSpecForPage`가 **처음부터 실어 보내던 것**인데
+   *    이 타입만 좁게 적혀 있어 화면이 못 읽었다(`companionSceneSpec.ts` 끝의 spread로 확인).
+   *    ⚠️ **쪽 번호(`page`)는 여기 없다** — 그건 sceneSpec의 형제 필드로 다닌다. 처음에 확인 없이
+   *    넷을 한 문장으로 묶어 적었다가 기능이 통째로 안 도는 상태를 만들었다(검수가 잡았다).
+   *    값이 없으면 미리 구운 그림을 안 쓴다(현행).
+   */
+  shot?: string;
+  theme?: string;
+  seed?: number;
+  branch?: number;
 };
 
 interface OutlineRow { page: number; beat?: string; storyText?: string; sceneSpec?: SceneSpecLite }
