@@ -191,7 +191,13 @@ console.log("");
 if (!DRY) writeFileSync(FILE, JSON.stringify(data, null, 2) + "\n");
 
 const esc = (s: string) => s.replace(/\|/g, "·");
-writeFileSync(`docs/content/chat-glossary/${lang}-applied.md`, [
+/**
+ * 🔴 **`--dry`는 아무것도 안 남겨야 한다** (검수 적발 2026-09-02).
+ * 보고서 쓰기가 `DRY` 밖에 있어서, 확인용 `--dry` 한 번이 **과거 실제 적용 이력**
+ * (#1416이 통일한 24줄의 전/후 로그)을 「0줄 적용」으로 덮어썼다. git log에는 남아 있지만
+ * 문서만 보는 사람에게는 그 이력이 사라진다 — 마른 실행이 젖어 있으면 안 된다.
+ */
+if (!DRY) writeFileSync(`docs/content/chat-glossary/${lang}-applied.md`, [
   `# 낱말 통일 반영 (${lang})`,
   ``,
   `편집장 판정(\`${lang}-glossary-verdict.json\`)대로 **${fixes.length}줄**을 한 이름으로 모았다.`,
