@@ -788,9 +788,9 @@ const MAGIC_TOWER_EN: WordEntry[] = [
 
 // ── magic/반짝 연못
 const MAGIC_POND_EN: WordEntry[] = [
-  { id: "m-pond-sideul", word: "droop", role: "distinctive", pos: "verb", rime: "", branch: 0,
-    gloss: "A plant with no water hangs down, all tired.",
-    syllables: [], onsetKey: "d", partnerIds: ["m-pond-josim"] },
+  { id: "m-pond-kkubeok", word: "sleepy", role: "distinctive", pos: "adjective", rime: "", branch: 0,
+    gloss: "So tired that your head keeps nodding down.",
+    syllables: [], onsetKey: "s", partnerIds: ["m-pond-josim"] },
   { id: "m-pond-josim", word: "careful", role: "distinctive", pos: "adjective", rime: "", branch: 1, talk: "share",
     gloss: "You go slowly so nothing breaks or falls.",
     syllables: [], onsetKey: "c", partnerIds: ["m-pond-jamulsoe"] },
@@ -829,7 +829,7 @@ const MAGIC_POND_EN: WordEntry[] = [
     syllables: [], onsetKey: "g", partnerIds: ["m-pond-munteum"] },
   { id: "m-pond-munteum", word: "door crack", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "The thin space between a door and its frame.",
-    syllables: [], onsetKey: "d", partnerIds: ["m-pond-sideul"] },
+    syllables: [], onsetKey: "d", partnerIds: ["m-pond-kkubeok"] },
 ];
 
 // ── magic/하늘 사탕성

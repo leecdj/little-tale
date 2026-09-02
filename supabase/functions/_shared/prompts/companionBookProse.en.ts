@@ -2131,9 +2131,9 @@ The fairy clasped both hands together.
 “Wow, things are floating up!”
 {주인공} %PLAY_ACT%.
 “I’m a little wizard!”`,
-        /* p2 */ `Just then, a little sound came from the windowsill.
+        /* p2 */ `Just then, a soft sleeping breath came from the windowsill.
 {주인공} %APPROACH_ACT%.
-In the wilted pot on the windowsill, the wish flower was making a soft sound.
+In the pot on the windowsill, the wish flower was fast asleep.
 The bud was closed tight, bowing its head.`,
         /* p3 */ `{주인공} cupped the bud with both hands.
 {주인공}'s fingertips felt warm.
@@ -2190,11 +2190,11 @@ The windowsill sparkled bright.
 {주인공} %PLAY_ACT%.
 Pop! A water bubble bounced around.
 “The water answered!”`,
-        /* p2 */ `Just then, the wish flower on a lily pad in the middle of the pond looked droopy.
+        /* p2 */ `Just then, out on a lily pad in the middle of the pond, the wish flower looked sleepy.
 {주인공} %APPROACH_ACT%.
-The petals shivered a little.
-“Oh? It looks tired.”
-The wish flower bowed even lower.`,
+Its petals rose and fell slowly.
+“Oh? It is still asleep.”
+The wish flower bowed its head even lower.`,
         /* p3 */ `{주인공} scooped up water with one hand.
 {주인공} splashed it far, far away.
 “Wish flower, drink up and bloom big!”

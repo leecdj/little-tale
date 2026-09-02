@@ -365,9 +365,13 @@ const MAGIC_TOWER: WordEntry[] = [
 
 // ── magic / 반짝 연못 (시드 2) ───────────────────────────────────────────
 const MAGIC_POND: WordEntry[] = [
-  { id: "m-pond-sideul", word: "시들시들", role: "distinctive", pos: "의태어",
-    gloss: "풀이나 꽃이 물이 모자라 힘없이 축 처지는 모습이에요.",
-    syllables: ["시", "들", "시", "들"], onsetKey: "시", partnerIds: ["m-pond-ikki"], branch: 0 },
+  /* [2026-09-02] 「시들시들」에서 바뀌었다 — 이 책의 소원 꽃은 **시든 것이 아니라 잠든 것**이다.
+     챗 카드(「잠자는 소원 꽃을 활짝 깨워 줄까」)와 그림 정본(`MAG1_WISHFLOWER_ASLEEP`)이 둘 다
+     «잠듦»인데 산문 하나만 «시듦»으로 흘러 있었다. 부록은 산문에서 뽑으므로 그 드리프트를
+     따라가 있었다 — 산문을 되돌리면서 이 낱말도 함께 옮긴다(부록의 계약 = 그 책에 있는 낱말). */
+  { id: "m-pond-kkubeok", word: "꾸벅꾸벅", role: "distinctive", pos: "의태어",
+    gloss: "졸려서 고개가 자꾸 앞으로 숙여지는 모습이에요.",
+    syllables: ["꾸", "벅", "꾸", "벅"], onsetKey: "꾸", partnerIds: ["m-pond-ikki"], branch: 0 },
   { id: "m-pond-josim", word: "조심조심", role: "distinctive", pos: "부사",
     gloss: "다치거나 망가뜨릴까 봐 아주 살피면서 하는 모습이에요.",
     syllables: ["조", "심", "조", "심"], onsetKey: "조", partnerIds: ["m-pond-mungori"], branch: 1 },
@@ -391,7 +395,7 @@ const MAGIC_POND: WordEntry[] = [
     syllables: ["한", "가", "운", "데"], onsetKey: "한", partnerIds: ["m-pond-jeomanchi"], branch: 0 },
   { id: "m-pond-ikki", word: "이끼", role: "distinctive", pos: "명사",
     gloss: "축축한 돌이나 나무에 붙어 자라는 아주 작고 푸른 풀이에요.",
-    syllables: ["이", "끼"], onsetKey: "이", partnerIds: ["m-pond-sideul"], branch: 1 },
+    syllables: ["이", "끼"], onsetKey: "이", partnerIds: ["m-pond-kkubeok"], branch: 1 },
   { id: "m-pond-mulgyeol", word: "물결", role: "distinctive", pos: "명사",
     gloss: "바람이나 움직임에 물이 오르내리며 생기는 주름이에요.",
     syllables: ["물", "결"], onsetKey: "물", partnerIds: ["m-pond-yeonip"], branch: 0 },
