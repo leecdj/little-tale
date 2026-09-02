@@ -13,6 +13,15 @@ import { createSideCharacter, buildSideCharacterLockBlocks } from "../pipeline/s
 import type { PortraitAppearance } from "../pipelineTypes.ts";
 
 /** Story Bible이 있을 때는 워터컬러 STYLE_KIT과 캐릭터 화풍(3D/애니/크레용)이 충돌하지 않게 안전·구도만 유지 */
+/**
+ * 🔴 [사물 샷 2026-09-02 · 검수 3차] 이 블록의 「Consistent character design with the reference —
+ * same face, colors, outfit, proportions」는 인물이 없는 쪽에서 **인물을 부른다.**
+ * 「인물을 비운다」가 흩어져 있던 자리는 여섯이 아니라 **열하나**였다(cast·extras·props·SCENE CAST·
+ * CROWD·캐릭터 블록·CHARACTER LOCK·REFERENCE PORTRAIT·일관성 규칙·이 블록·맨 끝 CRITICAL 문단).
+ * 한 자리씩 고치면 나머지가 이긴다 — 사물 샷 «전체 프롬프트»를 한 벌로 갈라 둔다.
+ */
+const OBJECT_SHOT_SAFETY_LINE =
+  "- The reference portrait is a STYLE sample only — match its rendering, not its creature";
 const PAGE_ILLUSTRATION_SAFETY_BLOCK = `
 Layout & safety (always):
 - Safe and appropriate for children ages 4-10
@@ -74,7 +83,7 @@ export function storyBibleReadyForImagePrompt(sb: unknown): boolean {
  * Story Bible 기반 Character Block 생성
  * 모든 이미지 프롬프트에 포함되어 일관성 유지
  */
-export function buildImageCharacterBlock(storyBible: ImageStoryBible): string {
+export function buildImageCharacterBlock(storyBible: ImageStoryBible, objectShot = false): string {
   const { visualAnchor, characterName, traits, ability } = storyBible;
   const va = visualAnchor;
   const features = Array.isArray(va?.signatureFeatures) ? va.signatureFeatures : [];
@@ -85,6 +94,39 @@ export function buildImageCharacterBlock(storyBible: ImageStoryBible): string {
       : "주인공";
   const desc = typeof va?.description === "string" ? va.description : "";
   const artStyle = typeof va?.artStyle === "string" ? va.artStyle : "";
+
+  /**
+   * 🔴 **사물 샷에서는 이 블록이 «그리라»고 말하면 안 된다**(2026-09-02 실측 — 같은 결함의 여섯 번째 자리).
+   *
+   * 이 블록은 원래 「SIGNATURE FEATURES (must appear in **EVERY image**)」·「REFERENCE IMAGE: …
+   * Keep the EXACT same face, body shape…」라고 못 박는다. 인물이 없는 쪽에서는 그것이
+   * 「NO people and none of the story's characters appear」와 정면으로 싸우고, **동전 던지기가 된다** —
+   * 사전 생성 실험에서 책 뒤로 **토끼 귀 두 개**가 그대로 올라왔다.
+   *
+   * 그렇다고 블록을 통째로 빼면 안 된다: `artStyle`과 참조 초상이 **화풍의 유일한 출처**이고,
+   * 인물이 없으면 화풍이 사진으로 미끄러진다(STYLE ANCHOR 주석의 근거). ⇒ **그리라는 말만 빼고
+   * 화풍 앵커는 남긴다** — 초상은 «누구를 그릴지»가 아니라 «어떻게 그릴지»의 참조가 된다.
+   */
+  if (objectShot) {
+    return `
+================================
+STYLE REFERENCE ONLY — NO CHARACTER ON THIS PAGE
+================================
+This page has no character in it. The lines below are here ONLY so the drawing style matches
+the other pages of this book. Do NOT draw the character, any part of it, or anything wearing
+its clothes — not in the background, not reflected, not peeking in at an edge.
+
+ART STYLE (CONSISTENT ACROSS ALL PAGES):
+${artStyle}
+
+Scene style unity (CRITICAL — single image):
+${STYLE_KIT.sceneStyleUnity}
+
+REFERENCE IMAGE: the attached portrait is a STYLE sample, not a cast list. Copy its rendering,
+line quality, colour palette and lighting; do not copy the creature itself into this page.
+================================
+`.trim();
+  }
 
   return `
 ================================
@@ -1065,18 +1107,44 @@ export function buildPageImagePrompt(
 ): string {
   const worldBlock = buildWorldBuildingPromptBlock(character, options?.theme ?? "adventure");
   const useBible = storyBibleReadyForImagePrompt(storyBible);
+  /* 🔴 사물 샷이면 캐릭터 블록을 «화풍 참조»로 바꾼다(위 `buildImageCharacterBlock` 주석).
+     폴백 경로(스토리바이블 미비)도 같이 바꾼다 — 거기서도 「must maintain EXACT same appearance」가
+     인물을 부른다. 표지(`buildCoverImagePrompt`)는 언제나 인물이 있으므로 건드리지 않는다. */
+  const isObjectShotPage = options?.sceneSpec?.shot === "object";
   const characterBlock = useBible
-    ? buildImageCharacterBlock(storyBible as ImageStoryBible)
+    ? buildImageCharacterBlock(storyBible as ImageStoryBible, isObjectShotPage)
+    : isObjectShotPage
+    ? `
+STYLE REFERENCE ONLY — NO CHARACTER ON THIS PAGE
+This page has no character in it. Do NOT draw the character or any part of it.
+The description below is here ONLY so the drawing style matches the other pages:
+${character.description}
+`
     : `
 MAIN CHARACTER (must maintain EXACT same appearance):
 ${character.description}
 `;
 
-  const consistencyBlock = useBible
+  /* 일관성 규칙(「The character must look IDENTICAL on every page … NEVER change: face shape…」)은
+     인물이 없는 쪽에서 지킬 대상이 없다. 그대로 두면 «없는 인물»을 지키라는 말이 된다. */
+  const consistencyBlock = useBible && !isObjectShotPage
     ? buildConsistencyRulesBlock(storyBible as ImageStoryBible)
     : "";
 
-  const referenceNote = options?.attachedReferencePortrait
+  const referenceNote = isObjectShotPage
+    /* 사물 샷 — 초상은 **계속 첨부한다**(화풍의 유일한 참조라 떼면 사진으로 미끄러진다).
+       대신 그것이 «누구를 그릴지»가 아니라 «어떻게 그릴지»의 표본이라고 말한다. */
+    ? (options?.attachedReferencePortrait
+      ? `
+REFERENCE PORTRAIT — STYLE SAMPLE ONLY: The first image in this request is a portrait of the
+character, attached ONLY to show the drawing style. This page has no character in it.
+Copy its rendering, line quality, colour palette, shading and lighting — and nothing else.
+Do NOT place the creature, any part of it, its clothes, its shadow or its reflection in this page.
+Do NOT copy the portrait's plain white background, studio framing, or centered layout.
+This page is a full-bleed 1:1 square illustration — the scene must fill all four edges.
+`
+      : "")
+    : options?.attachedReferencePortrait
     ? `
 REFERENCE PORTRAIT: The first image in this request is the official character portrait.
 Copy ONLY character design — face, body, outfit, signature item, colors, art style.
@@ -1094,13 +1162,21 @@ design and art style; this page's scene description says where it happens.
 `
     : '';
 
+  const safetyBlock = isObjectShotPage
+    ? PAGE_ILLUSTRATION_SAFETY_BLOCK.replace(
+      "- Consistent character design with the reference — same face, colors, outfit, proportions",
+      OBJECT_SHOT_SAFETY_LINE,
+    )
+    : PAGE_ILLUSTRATION_SAFETY_BLOCK;
   const styleBlock = useBible
-    ? `${PAGE_ILLUSTRATION_SAFETY_BLOCK}
+    ? `${safetyBlock}
 
 RENDERING: The "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above is the SINGLE authority for the illustration medium. If the SCENE text mentions any other medium or technique (e.g. "watercolor", "hand-drawn"), ignore it and follow the ART STYLE block. Match its medium, line quality, shading, and texture exactly, keeping the same illustration technique as the character portrait.`
     : IMAGE_STYLE_TEMPLATE;
 
-  const lockSection = buildPageLockSection(
+  /* CHARACTER LOCK(「MUST-PRESERVE — every detail below must match exactly: Hair/Eyes/Face…」)도
+     같다. 이 블록은 «그 인물이 화면에 있을 때» 그를 고정하는 장치다 — 없는 쪽에선 부르는 말이 된다. */
+  const lockSection = isObjectShotPage ? "" : buildPageLockSection(
     storyBible as { visualAnchor?: { appearance?: Record<string, string> }; characterName?: string } | undefined,
   );
 
@@ -1142,9 +1218,12 @@ ${styleBlock}
 
 ${consistencyBlock}
 
-CRITICAL: The main character must look IDENTICAL to all other pages.
+${isObjectShotPage
+    ? `CRITICAL: This page shows an object, not a character. Nothing alive from the story appears here.
+The art style, palette and lighting stay IDENTICAL to the other pages — only the subject differs.`
+    : `CRITICAL: The main character must look IDENTICAL to all other pages.
 Same colors, same features, same design. The pose, expression, framing, action, and LOCATION
-change page to page — this page's scene description says where it happens.`;
+change page to page — this page's scene description says where it happens.`}`;
 }
 
 /**

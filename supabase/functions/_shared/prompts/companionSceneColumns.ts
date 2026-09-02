@@ -418,9 +418,13 @@ const ADVENTURE_S2_A_COLS: EpisodeSceneColumns = {
   1: { scenery: ADV2_HILL_FOOT, props: [ADV2_MAP_PIECES] },
   2: { scenery: ADV2_HILL_FOOT, props: [] },
   3: { scenery: ADV2_HILL_FOOT, props: [],
-       focus: "a torn half of an old treasure map — one sheet of yellowed crumpled paper with a ragged " +
-              "torn edge down one side, faded brown ink lines and a dotted trail drawn across it, lying " +
-              "flat in the green grass" },
+       /* 🔴 [전수 실렌더 2026-09-02] 「a torn **half** of a map」이라고 적었더니 **종이가 두 장** 나왔다 —
+          모델이 «반쪽»을 «둘로 찢긴 두 조각»으로 그렸다. 산문은 「반쪽뿐이야」(한 장, 나머지는 없다)다.
+          ⇒ 「half」를 빼고 **한 장이 홀로 있고 한쪽 모서리가 찢겼다**로 적는다. 개수는 낱말이 아니라
+             문장 구조가 정한다 — 사물 샷은 그 오독을 화면 전체로 키운다. */
+       focus: "one single sheet of old yellowed paper lying alone in the green grass, its right-hand edge " +
+              "torn ragged and uneven, faded brown ink lines and a dotted trail drawn across what is left " +
+              "of it, the paper crumpled and soft with age" },
   4: { scenery: ADV2_HILL_FOOT, props: [ADV2_MAP_PIECES] },
   5: { scenery: ADV2_HILL_FOOT, props: [ADV2_MAP_PIECES] },
   6: { scenery: ADV2_HILL_FOOT, props: [] },
@@ -2093,6 +2097,12 @@ const FAM0_LIGHT = "the flashlight — a small rounded yellow flashlight casting
 const FAMILY_S0_A_COLS: EpisodeSceneColumns = {
   1: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
   2: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
+  /* 🔴 [편집장 판정 2026-09-02 — 재론 금지] 전수 실렌더에서 이 칸의 달력에 **날짜 숫자가 가득** 나왔다.
+     NO TEXT 절대 규칙에 걸린다고 보고 격자를 지우는 안을 냈으나 판정은 **「달력이니까 괜찮다」**.
+     구분선: NO TEXT가 막는 것은 «아이가 읽어야 하는 글»(말풍선·간판·제목)이고, 달력의 숫자는
+     그 사물의 **무늬**다. ⇒ 이 칸을 «결함»으로 다시 고치지 말 것 — 고치려면 재판정이 먼저다.
+     💡 남은 관찰(미판정): 렌더된 날짜가 2·3·4·5·7 / 9·10·11·14·15처럼 **띄엄띄엄**이다.
+        아이는 안 보지만 부모는 볼 수 있다. 지금은 안 건드린다. */
   3: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER],
        focus: "a paper wall calendar hanging on the living-room wall — a grid of small squares, one big " +
               "hand-drawn red star filling a single square near the middle, the page curling a little at " +
