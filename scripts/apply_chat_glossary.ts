@@ -38,7 +38,22 @@ const KEY = loadKey("OPENAI_API_KEY");
 if (!KEY) { console.error("OPENAI_API_KEY 없음"); process.exit(1); }
 
 const data = JSON.parse(readFileSync(FILE, "utf8")) as Record<string, { ko: string; en: string }>;
-const verdict = JSON.parse(readFileSync(`docs/content/chat-glossary/${lang}-verdict.json`, "utf8")) as Record<string, string | null>;
+const verdictRaw = JSON.parse(readFileSync(`docs/content/chat-glossary/${lang}-verdict.json`, "utf8")) as Record<string, unknown>;
+/**
+ * 🔴 **그 이름을 넣으면 안 되는 자리** (검수 적발 2026-09-02).
+ *
+ * 테마 울타리(아래)는 «그 사물이 사는 테마»를 한국어로 알아내는데, 「지팡이」는 magic의
+ * **마법 지팡이**와 nature의 **나뭇가지 지팡이**에 둘 다 있다. 그래서 울타리가 nature까지
+ * 덮었고, 모델이 「나뭇가지 지팡이를 짚자」를 `Use a stick as a magic wand!`로 만들었다 —
+ * **마법이 없는 테마에 마법 지팡이가 들어갔다.**
+ *
+ * 텍스트만 되돌리면 이 스크립트를 다시 돌리는 날 같은 자리가 다시 뒤집힌다.
+ * 그래서 데이터에 못을 박는다 — 키 접두사로 적고, 그 자리는 job으로 만들지 않는다.
+ */
+const EXCLUDE = (verdictRaw._exclude ?? {}) as Record<string, string[]>;
+const verdict = Object.fromEntries(
+  Object.entries(verdictRaw).filter(([k]) => !k.startsWith("_")),
+) as Record<string, string | null>;
 const cands = JSON.parse(readFileSync(`docs/content/chat-glossary/${lang}-candidates.json`, "utf8")) as Array<{ ko: string; names: string[] }>;
 
 const kindOf = (k: string) => k.endsWith(".display") ? "display" : k.endsWith(".value") ? "value"
@@ -73,8 +88,10 @@ for (const [thing, want] of Object.entries(verdict)) {
   for (const [key, row] of Object.entries(data)) {
     if (row.ko?.includes(thing)) themes.add(key.split(".")[0]);
   }
+  const skipPrefixes = EXCLUDE[thing] ?? [];
   for (const [key, row] of Object.entries(data)) {
     if (jobs.has(key) || !row.en) continue;
+    if (skipPrefixes.some((p) => key.startsWith(p))) continue;   // 넣으면 안 되는 자리
     const byKo = !!row.ko?.includes(thing);
     const byTheme = themes.has(key.split(".")[0]);
     if (!byKo && !byTheme) continue;
