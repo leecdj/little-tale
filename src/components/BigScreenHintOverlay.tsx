@@ -18,6 +18,7 @@
  * 결제 직전에 망설임을 심는다(절대룰 #6).
  */
 import { useEffect, useState } from "react";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 
 const MEDIA_QUERY = "(max-width: 767px) and (pointer: coarse)";
 const DISMISS_KEY = "lt-bigscreen-hint-dismissed";
@@ -38,7 +39,8 @@ const storeDismissed = () => {
   }
 };
 
-export const BigScreenHintOverlay = ({ active }: { active: boolean }) => {
+export const BigScreenHintOverlay = ({ active, language }: { active: boolean; language?: string }) => {
+  const copy = chatShellCopy(language);
   const [dismissed, setDismissed] = useState(
     () => typeof window === "undefined" || isDismissedStored(),
   );
@@ -96,15 +98,15 @@ export const BigScreenHintOverlay = ({ active }: { active: boolean }) => {
         />
       </svg>
       <p className="px-8 text-center text-xl font-bold leading-relaxed break-keep text-white">
-        크게 보고 싶으면
+        {copy.bigScreenTitle}
         <br />
-        태블릿·PC에서도 열려요
+        {copy.bigScreenBody}
       </p>
       <button
         onClick={dismiss}
         className="touch-target rounded-full bg-card/90 px-5 py-2.5 text-base font-semibold text-foreground shadow-md active:scale-[0.97] transition-all duration-150"
       >
-        이대로 볼래요
+        {copy.hintDismiss}
       </button>
     </div>
   );

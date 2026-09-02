@@ -10,6 +10,7 @@
  * 해제: 탭(아무 곳) / 회전 감지 — 이후 세션 내 재노출 없음(sessionStorage).
  */
 import { useEffect, useState } from "react";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 
 const MEDIA_QUERY = "(orientation: portrait) and (max-width: 767px) and (pointer: coarse)";
 const DISMISS_KEY = "lt-rotate-hint-dismissed";
@@ -30,7 +31,10 @@ const storeDismissed = () => {
   }
 };
 
-export const RotateHintOverlay = () => {
+/** 언어는 호출부가 준다 — 이 컴포넌트는 지금 렌더되지 않지만(2026-07-22 은퇴),
+ *  되살리는 사람이 언어를 다시 붙일 필요는 없게 둔다. */
+export const RotateHintOverlay = ({ language }: { language?: string } = {}) => {
+  const copy = chatShellCopy(language);
   const [dismissed, setDismissed] = useState(
     () => typeof window === "undefined" || isDismissedStored(),
   );
@@ -87,14 +91,14 @@ export const RotateHintOverlay = () => {
         <circle cx="24" cy="37.5" r="1.8" fill="white" />
       </svg>
       <p className="px-8 text-center text-xl font-bold leading-relaxed break-keep text-white">
-        폰을 옆으로 눕히면
-        <br />동화책이 커져요!
+        {copy.rotateTitle}
+        <br />{copy.rotateBody}
       </p>
       <button
         onClick={dismiss}
         className="touch-target rounded-full bg-card/90 px-5 py-2.5 text-base font-semibold text-foreground shadow-md active:scale-[0.97] transition-all duration-150"
       >
-        이대로 볼래요
+        {copy.hintDismiss}
       </button>
     </div>
   );

@@ -12,16 +12,19 @@
  * - 이미지 로드 실패 시 아무것도 안 띄우고 즉시 닫는다(빈 프레임 금지)
  */
 import { useState } from "react";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 import { m } from "motion/react";
 import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 
 interface PortraitRevealOverlayProps {
+  /** 챗 화면의 언어(서버 판정값). 없으면 한국어. */
+  language?: string;
   url: string;
   name?: string;
   onClose: () => void;
 }
 
-export const PortraitRevealOverlay = ({ url, name, onClose }: PortraitRevealOverlayProps) => {
+export const PortraitRevealOverlay = ({ url, name, onClose, language }: PortraitRevealOverlayProps) => {
   const [failed, setFailed] = useState(false);
   if (failed) {
     // 로드 실패 — 빈 오버레이를 남기지 않는다. 다음 렌더에 닫힌다.
@@ -57,7 +60,7 @@ export const PortraitRevealOverlay = ({ url, name, onClose }: PortraitRevealOver
           <span className="block px-3 py-3 text-center text-lg font-bold text-foreground">{name}</span>
         )}
       </m.span>
-      <span className="text-sm font-medium text-card">탭하면 닫혀요</span>
+      <span className="text-sm font-medium text-card">{chatShellCopy(language).tapToClose}</span>
     </m.button>
   );
 };

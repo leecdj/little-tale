@@ -140,6 +140,9 @@ export type Database = {
           answers: Json
           art_style_index: number | null
           character_data: Json
+          /** 그 대화가 **실제로 진행된** 언어(서버 판정). 아이가 고른 `language`와
+           *  다른 축이다 — migration 20260902220000 · ADR-0052. */
+          chat_language: string | null
           chat_phase: string | null
           chat_summary: string | null
           child_profile_id: string
@@ -190,6 +193,9 @@ export type Database = {
           answers: Json
           art_style_index?: number | null
           character_data: Json
+          /** 그 대화가 **실제로 진행된** 언어(서버 판정). 아이가 고른 `language`와
+           *  다른 축이다 — migration 20260902220000 · ADR-0052. */
+          chat_language?: string | null
           chat_phase?: string | null
           chat_summary?: string | null
           child_profile_id: string
@@ -219,6 +225,9 @@ export type Database = {
           answers?: Json
           art_style_index?: number | null
           character_data?: Json
+          /** 그 대화가 **실제로 진행된** 언어(서버 판정). 아이가 고른 `language`와
+           *  다른 축이다 — migration 20260902220000 · ADR-0052. */
+          chat_language?: string | null
           chat_phase?: string | null
           chat_summary?: string | null
           child_profile_id?: string

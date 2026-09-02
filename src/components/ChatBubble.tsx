@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 import { cn } from "@/lib/utils";
 import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
 import type { FaceBox } from "@/lib/faceCrop";
@@ -8,6 +9,8 @@ import { themeGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
 
 interface ChatBubbleProps {
+  /** 챗 화면의 언어(서버 판정값). 이름표 폴백이 이걸 따른다. */
+  language?: string;
   message: string;
   isAI?: boolean;
   className?: string;
@@ -110,6 +113,7 @@ export const ChatBubble = ({
   characterImageUrl,
   aiName,
   aiImageUrl,
+  language,
   authorFaceUrl,
   characterFaceBox,
   hintCard,
@@ -119,7 +123,7 @@ export const ChatBubble = ({
   revealAvatar = false,
   onAvatarReveal,
 }: ChatBubbleProps) => {
-  const displayName = isAI ? (aiName ?? "이야기 친구") : characterName;
+  const displayName = isAI ? (aiName ?? chatShellCopy(language).storyFriend) : characterName;
 
   return (
     <div

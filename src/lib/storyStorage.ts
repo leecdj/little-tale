@@ -9,6 +9,21 @@ export interface SavedStory {
   storyTitle?: string;
   storyTheme?: string;
   storyLanguage?: string;
+  /**
+   * **서버가 정한 챗 언어** — 아이가 고른 `storyLanguage`와 다른 값이다.
+   *
+   * 🔴 둘을 섞으면 안 된다. `EN_CHAT` 플래그가 꺼져 있으면 아이가 English를 골라도
+   *    **챗은 한국어**로 진행된다(`resolveChatLanguage`). 그래서 복원할 때 `storyLanguage`를
+   *    챗 언어로 쓰면 **버블은 한국어인데 틀만 영어**가 된다 — 이 리포가 반복해서 경계해 온
+   *    「한 화면에 두 말」이다.
+   *
+   * 왜 저장하나(검수 지적 2026-09-02): 완주한 뒤 새로고침·이어하기로 돌아오면 서버 왕복이
+   * 없어 언어를 받을 자리가 아예 없다. 그러면 `chatLanguageRef`가 `"ko"`로 초기화된 채
+   * **제목 팝업이 한국어로 굳는다** — 영어로 10문항을 끝낸 아이에게.
+   *
+   * 없는 기존 기록은 `"ko"`로 떨어진다 = 종전과 같은 동작(회귀 0).
+   */
+  chatLanguage?: string;
   messages: Array<{ text: string; isAI: boolean }>;
   currentQuestion: number;
   answers: Array<{ question: string; answer: string }>;

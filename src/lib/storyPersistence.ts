@@ -10,7 +10,20 @@ import type { Json } from '@/integrations/supabase/types';
 export interface ProgressPayload {
   title: string;
   theme: string;
+  /** 아이가 **고른** 언어(step3). 책은 이 언어로 나온다. */
   language: string;
+  /**
+   * 그 대화가 **실제로 진행된** 언어 — 서버가 정한다(`resolveChatLanguage`).
+   *
+   * 🔴 `language`와 **다른 축**이다. `EN_CHAT`이 꺼져 있으면 아이가 English를 골라도 챗은
+   *    한국어다. 하나로 합치면 이어하기 복원에서 «버블은 한국어, 틀만 영어»가 된다 —
+   *    20260804040000이 퍼널에서 겪은 「한 컬럼에 두 축」과 같은 사고다.
+   *
+   * 왜 DB까지 가야 하나(검수 지적 2026-09-02): 진행중 목록의 소스는 ADR-0031 §4로
+   * **DB 하나뿐**이라, 책장 「이어하기」로 완주한 이야기를 열면 이 값 말고는 언어를 알 길이
+   * 없다(서버 왕복이 없다). 로컬 저장분만 고치면 주 경로가 그대로 비어 있다.
+   */
+  chatLanguage?: string;
   characterData: Json;
   messages: Json;
   answers: Json;
@@ -77,6 +90,7 @@ export async function createInProgressStory(initial: ProgressPayload): Promise<s
       title: initial.title || '새 이야기',
       theme: initial.theme,
       language: initial.language,
+      ...(initial.chatLanguage ? { chat_language: initial.chatLanguage } : {}),
       character_data: initial.characterData ?? {},
       messages: initial.messages ?? [],
       answers: initial.answers ?? [],
@@ -112,6 +126,11 @@ export async function saveProgress(storyId: string, p: ProgressPayload): Promise
       ...(p.outline20 !== undefined ? { outline_20: p.outline20 } : {}),
       ...(typeof p.variationSeed === 'number' ? { variation_seed: p.variationSeed } : {}),
       ...(typeof p.artStyleIndex === 'number' ? { art_style_index: p.artStyleIndex } : {}),
+      /* 🔴 **갱신에도 싣는다.** 첫 저장은 Q1 답변 직후라 서버 응답 전일 수 있고, 그때
+         굳으면 영어 세션이 «ko»로 저장된 채 영원히 안 고쳐진다(로컬 저장분과 같은 이유).
+         값이 없을 때 안 싣는 것은 art_style_index와 같은 규칙 — 이어하기 세션이 DB의
+         원래 값을 0/빈 값으로 덮어쓰지 않게 한다. */
+      ...(p.chatLanguage ? { chat_language: p.chatLanguage } : {}),
       last_saved_at: new Date().toISOString(),
     })
     .eq('id', storyId);
@@ -321,7 +340,9 @@ export async function loadInProgress(storyId?: string): Promise<InProgressRow | 
  */
 // 한 줄인 이유는 위 ⚠️ 참조 — 쪼개서 `+`로 이으면 TS가 literal 타입을 잃고 추론이 깨진다.
 // 끝의 둘(page_count·first_page_image_url)이 `pages`를 대체한 계산 필드다.
-const IN_PROGRESS_LIST_COLUMNS = 'id, payment_status, last_saved_at, updated_at, final_title, title, theme, language, character_data, story_bible, messages, answers, current_question, variation_seed, page_count, first_page_image_url';
+// 🔴 `chat_language`가 여기 빠지면 **복원이 영영 undefined를 받는다** — 컬럼도 있고
+//    매퍼도 읽는데 조회가 안 실어 오는, 아무도 못 보는 실패다(검수가 잡은 그 구멍의 사촌).
+const IN_PROGRESS_LIST_COLUMNS = 'id, payment_status, last_saved_at, updated_at, final_title, title, theme, language, chat_language, character_data, story_bible, messages, answers, current_question, variation_seed, page_count, first_page_image_url';
 
 export async function loadAllInProgress(explicitProfileId?: string | null): Promise<InProgressRow[]> {
   // 호출부가 이미 프로필을 **확정해서** 넘겼으면 그것을 쓴다(책장). localStorage 재조회는
