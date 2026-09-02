@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { faceSquare, transformFor, scanPortrait, HEAD_BAND_RATIO, FACE_PAD_RATIO } from "./faceCrop.ts";
+import {
+  faceSquare, transformFor, scanPortrait, HEAD_BAND_RATIO, FACE_PAD_RATIO,
+  faceTransformFromBox, sanitizeFaceBox, FACE_BOX_PAD,
+} from "./faceCrop.ts";
 
 /** 정사각 크롭을 원에 넣었을 때, 한 점이 원 안인가 */
 function insideCircle(f: { x: number; y: number; w: number }, px: number, py: number): boolean {
@@ -63,10 +66,57 @@ test("faceSquare: 정사각형은 머리 띠의 가로 중심에 온다 — 몸 
   assert.ok(Math.abs(f.x + f.w / 2 - 500) > 50, "몸 전체 중심(500)에 붙으면 안 된다");
 });
 
-test("faceSquare: 이미지 밖으로 나가지 않는다", () => {
-  const f = faceSquare({ x: 0, y: 0, w: 1024, h: 1024 }, { left: 0, right: 1023 }, 1024, 1024);
-  assert.ok(f.x >= 0 && f.y >= 0, `x=${f.x} y=${f.y}`);
-  assert.ok(f.x + f.w <= 1024 && f.y + f.h <= 1024, `w=${f.w}`);
+/**
+ * 🔴 [2026-09-02] 이 테스트는 **뒤집힌 계약**이다. 종전 이름은 "이미지 밖으로 나가지 않는다"였다.
+ *
+ * clamp가 있던 동안 무슨 일이 있었나: 초상은 생성 규약상 «머리가 프레임 위쪽»에 그려지므로
+ * 머리 위에 줄 흰 픽셀이 이미지 안에 없는 경우가 많고, 그때 clamp가 위에서 계산한 여유 요구를
+ * **조용히 버렸다.** 실측(라이브 버킷 16장) 8장이 그랬고 최대 12.3pt가 사라졌다 —
+ * 그 자리에서 원의 호가 정수리를 가로로 잘랐다(편집장 "상단이 horizontal하게 잘린다").
+ */
+test("faceSquare: 위 여유가 모자라면 이미지 밖으로 나간다 — 배경이 순백이라 여백이 곧 배경", () => {
+  // 머리가 위쪽에 붙은 초상(content.y=34) — 요구한 여유(508×0.13≈66px)를 줄 자리가 없다
+  const f = faceSquare({ x: 300, y: 34, w: 420, h: 850 }, { left: 300, right: 719 }, 1024, 1024);
+  assert.ok(f.y < 0, `clamp가 남아 있으면 여유가 사라진다 (y=${f.y})`);
+  const headroom = (34 - f.y) / f.w;
+  assert.ok(Math.abs(headroom - 0.13) < 0.005, `요구한 여유가 그대로 지켜져야 한다 (${headroom})`);
+  // 무한히 나가지는 않는다 — headroom ≤ 0.5이므로 스스로 묶인다
+  assert.ok(f.y > 34 - f.w / 2, `너무 멀리 나갔다 (y=${f.y})`);
+});
+
+/**
+ * 🔴 [2026-09-02 편집장] "오른쪽 프로필 사진이 왼쪽으로 쏠린다".
+ *
+ * 픽스처는 라이브 버킷의 실제 초상(여우·초록 망토, 896×1200)을 스캔한 값이다.
+ * 꼬리가 «머리 띠»(콘텐츠 위 52%) 안에 있어 띠 중심이 얼굴에서 74px 오른쪽으로 끌려갔고,
+ * 그만큼 얼굴이 원 안에서 왼쪽으로 밀렸다(`tx −8.0%`).
+ */
+test("[회귀] 꼬리가 머리 띠에 걸려도 크롭 중심은 얼굴에 남는다 (여우 실측)", () => {
+  const f = faceSquare(
+    { x: 180, y: 106, w: 617, h: 979 },
+    { left: 244, right: 796 },  // 띠 — 꼬리 포함
+    896, 1200,
+    { left: 250, right: 642 },  // 정수리 — 꼬리가 닿지 않는다
+  );
+  const cx = f.x + f.w / 2;
+  assert.ok(Math.abs(cx - 446) <= 1, `정수리 중심(446)에 와야 한다 (${cx})`);
+  assert.ok(Math.abs(cx - 520) > 50, `띠 중심(520)에 붙으면 얼굴이 왼쪽으로 쏠린다 (${cx})`);
+});
+
+/**
+ * 정수리가 띠만큼 넓다 = «맨 위도 실루엣 전체만큼 넓다»(팔을 든 자세 등) = 정수리가 새 정보를
+ * 못 준다. 그때는 종전 동작으로 남아야 **이 변경이 현행보다 나빠지는 경우가 없다.**
+ * 픽스처는 실제 토끼 초상(784×1360) — 귀가 벌어져 정수리 폭 = 띠 폭이다.
+ */
+test("[무해] 정수리가 띠만큼 넓으면 종전대로 띠 중심을 쓴다", () => {
+  const content = { x: 184, y: 210, w: 429, h: 923 };
+  const band = { left: 184, right: 612 };
+  const withCrown = faceSquare(content, band, 784, 1360, { left: 184, right: 612 });
+  const without = faceSquare(content, band, 784, 1360);
+  assert.equal(withCrown.x, without.x, "폭이 같으면 가로 중심은 종전과 같아야 한다");
+  // y는 다르다 — 넓은 정수리가 «더 깊은 여유»를 요구하는 것은 별개 기능(2026-08-31)이고 그대로 산다.
+  // 크롭 윗변이 더 위로 올라간다(y가 작아진다) = 머리가 원 안쪽으로 더 내려 앉는다.
+  assert.ok(withCrown.y < without.y, `넓은 정수리는 여유를 더 요구한다 (${withCrown.y} vs ${without.y})`);
 });
 
 test("transformFor: 이미지 한가운데 얼굴이면 이동 없이 배율만 선다", () => {
@@ -105,7 +155,9 @@ test("transformFor: 얼굴이 위에 있으면 아래로 밀어 가운데로 데
  */
 const REAL = [
   { name: "사람 아이(안경)", W: 1024, H: 1024, content: { x: 308, y: 90, w: 405, h: 845 }, band: { left: 308, right: 712 }, face: { x: 258, y: 24, w: 505 } },
-  { name: "거북", W: 1024, H: 1024, content: { x: 242, y: 70, w: 537, h: 885 }, band: { left: 242, right: 778 }, face: { x: 201, y: 0, w: 618 } },
+  // 🔴 y가 0 → −10 (2026-09-02). clamp를 없앤 결과다 — 이 초상은 머리 위 여유(618×0.13≈80px)를
+  //    줄 흰 픽셀이 70px밖에 없어, 종전엔 요구한 여유의 1/8만 받고 정수리가 호에 잘렸다.
+  { name: "거북", W: 1024, H: 1024, content: { x: 242, y: 70, w: 537, h: 885 }, band: { left: 242, right: 778 }, face: { x: 201, y: -10, w: 618 } },
   { name: "별", W: 1024, H: 1024, content: { x: 178, y: 144, w: 669, h: 743 }, band: { left: 178, right: 846 }, face: { x: 128, y: 44, w: 769 } },
   { name: "고양이(수염)", W: 1024, H: 1024, content: { x: 244, y: 86, w: 535, h: 878 }, band: { left: 244, right: 778 }, face: { x: 204, y: 6, w: 615 } },
   { name: "리본 소녀", W: 1024, H: 1024, content: { x: 302, y: 99, w: 417, h: 850 }, band: { left: 302, right: 718 }, face: { x: 256, y: 33, w: 508 } },
@@ -213,4 +265,53 @@ test("scanPortrait가 정수리 띠도 낸다 — 없으면 위 계산이 폴백
   const r = scanPortrait(synth(60, 60, { x: 20, y: 10, w: 20, h: 40 }), 60, 60);
   assert.ok(r?.crown, "crown이 없다");
   assert.ok(r!.crown.right >= r!.crown.left, "정수리 범위가 뒤집혔다");
+});
+
+
+/* ─── Vision 얼굴 상자 경로 ─────────────────────────────────────────────
+ * 실루엣이 못 푸는 축(귀가 긴 캐릭터)을 여는 경로다. 여기서 잠그는 것은 두 가지 —
+ * ① 모델 출력을 그대로 믿지 않는다 ② 상자가 오면 얼굴이 원 한가운데에 정확히 온다.
+ */
+
+test("sanitizeFaceBox: 쓸 수 있는 상자만 통과 — 나머지는 undefined로 폴백을 부른다", () => {
+  assert.deepEqual(sanitizeFaceBox({ x: 0.3, y: 0.1, w: 0.4, h: 0.35 }), { x: 0.3, y: 0.1, w: 0.4, h: 0.35 });
+  assert.equal(sanitizeFaceBox(undefined), undefined);
+  assert.equal(sanitizeFaceBox("0.3,0.1"), undefined);
+  assert.equal(sanitizeFaceBox({ x: 0.3, y: 0.1, w: 0.4 }), undefined, "h 누락");
+  assert.equal(sanitizeFaceBox({ x: 0.3, y: 0.1, w: 0.02, h: 0.02 }), undefined, "점을 찍은 출력");
+  assert.equal(sanitizeFaceBox({ x: 0.8, y: 0.1, w: 0.4, h: 0.3 }), undefined, "오른쪽으로 넘친다");
+  assert.equal(sanitizeFaceBox({ x: -0.1, y: 0.1, w: 0.4, h: 0.3 }), undefined, "음수");
+  assert.equal(sanitizeFaceBox({ x: 30, y: 10, w: 40, h: 35 }), undefined, "정규화 안 된 px 좌표");
+  assert.equal(sanitizeFaceBox({ x: 0.3, y: 0.1, w: Number.NaN, h: 0.3 }), undefined, "NaN");
+});
+
+test("faceTransformFromBox: 상자가 정사각 컨테이너 한가운데에 온다 (정사각 초상)", () => {
+  const t = faceTransformFromBox({ x: 0.3, y: 0.3, w: 0.4, h: 0.4 }, 1000, 1000);
+  assert.ok(Math.abs(t.tx) < 1e-9, `tx=${t.tx}`);
+  assert.ok(Math.abs(t.ty) < 1e-9, `ty=${t.ty}`);
+  assert.ok(Math.abs(t.scale - 1000 / (400 * FACE_BOX_PAD)) < 1e-9, `scale=${t.scale}`);
+});
+
+test("[회귀] 세로 긴 초상(784×1360)에서도 상자 중심이 원 한가운데에 온다", () => {
+  // 세로 환산을 imageH로 하면 여기가 어긋난다 — 2026-08-29에 실제로 밟은 사고의 상자판.
+  const box = { x: 0.32, y: 0.06, w: 0.36, h: 0.24 };
+  const W = 784, H = 1360;
+  const t = faceTransformFromBox(box, W, H);
+  const side = Math.max(box.w * W, box.h * H) * FACE_BOX_PAD;
+  const face = {
+    x: (box.x + box.w / 2) * W - side / 2,
+    y: (box.y + box.h / 2) * H - side / 2,
+    w: side, h: side,
+  };
+  const r = faceCenterInContainer(face, W, H);
+  assert.ok(Math.abs(r.x) < 1e-9, `x=${r.x}`);
+  assert.ok(Math.abs(r.y) < 1e-9, `y=${r.y}`);
+  assert.ok(Math.abs(r.filled - 1) < 1e-9, `filled=${r.filled}`);
+  assert.ok(t.scale > 1, "얼굴 상자는 전신보다 좁으므로 확대가 걸려야 한다");
+});
+
+test("faceTransformFromBox: 세로로 긴 상자는 긴 변이 한 변이 된다 — 턱이 잘리지 않는다", () => {
+  // 얼굴은 대개 세로가 길다. 짧은 변을 쓰면 이마나 턱이 정사각 밖으로 나간다.
+  const t = faceTransformFromBox({ x: 0.35, y: 0.1, w: 0.2, h: 0.4 }, 1000, 1000);
+  assert.ok(Math.abs(t.scale - 1000 / (400 * FACE_BOX_PAD)) < 1e-9, `긴 변(0.4)이 한 변이어야 한다 (${t.scale})`);
 });

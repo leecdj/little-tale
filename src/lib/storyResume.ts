@@ -363,6 +363,32 @@ export function resolveCharacterPortraitUrl(
   return clean(va?.selectedImageUrl);
 }
 
+/**
+ * 그 초상의 Vision 얼굴 상자 — **`resolveCharacterPortraitUrl`이 고른 그 초상의 것일 때만** 준다.
+ *
+ * 🔴 짝이 어긋나면 엉뚱한 곳을 확대한다. 상자는 `storyBible.visualAnchor.appearance`에만 살고,
+ *    URL은 `customCharacter.avatarImageUrl`이 이길 수도 있다(그쪽이 우선순위 1). 라이브 경로에서는
+ *    `patchPortraitUrl`이 둘을 같은 값으로 쓰지만, 그 불변식을 **여기서 확인**한다 —
+ *    다르면 상자를 버리고 픽셀 폴백으로 내려간다(틀린 확대보다 낫다).
+ *
+ * 검증은 프런트 소비 지점(`portraitResponse`)에서 이미 끝났다. 여기서는 짝만 본다.
+ */
+export function resolveCharacterFaceBox(
+  customCharacter: { avatarImageUrl?: unknown } | null | undefined,
+  storyBible: unknown,
+): { x: number; y: number; w: number; h: number } | undefined {
+  const url = resolveCharacterPortraitUrl(customCharacter, storyBible);
+  if (!url) return undefined;
+  const va = (storyBible as {
+    visualAnchor?: {
+      selectedImageUrl?: unknown;
+      appearance?: { faceBox?: { x: number; y: number; w: number; h: number } };
+    };
+  } | null | undefined)?.visualAnchor;
+  if (typeof va?.selectedImageUrl !== 'string' || va.selectedImageUrl.trim() !== url) return undefined;
+  return va.appearance?.faceBox;
+}
+
 /** 캐시 vs DB 중 어느 쪽으로 복원할지. */
 export function pickResumeSource(
   cache: { cacheUpdatedAt: number } | null,

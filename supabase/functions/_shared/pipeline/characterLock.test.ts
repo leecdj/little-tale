@@ -58,3 +58,47 @@ test("외모 락: 영어 응답은 그대로 통과하고 fullDescription을 채
     assert.ok(got.fullDescription.includes("mustard yellow"), "빠진 fullDescription은 조합해 채운다");
   } finally { restore(); }
 });
+
+/* ─── 얼굴 상자(faceBox) — 원형 아바타 크롭용 좌표 ────────────────────────
+ * 🔴 이 필드의 계약은 **«있으면 좋고, 없어도 락은 산다»**이다.
+ * 여기서 throw하면 상자 하나 때문에 CHARACTER LOCK 전체가 날아가고, 그건 제품 1번 차별점
+ * (15쪽 캐릭터 일관성, 절대룰 #8)의 소실이다. 그래서 «조용히 지운다»를 테스트로 잠근다.
+ */
+const GOOD_BOX = { x: 0.3, y: 0.06, w: 0.4, h: 0.32 };
+
+test("얼굴 상자: 정상 상자는 그대로 실려 온다", async () => {
+  const restore = stubFetch([{ ...ENGLISH, faceBox: GOOD_BOX }]);
+  try {
+    const got = await extractCharacterAppearance(PORTRAIT, "별이", "key");
+    assert.deepEqual(got.faceBox, GOOD_BOX);
+  } finally { restore(); }
+});
+
+test("얼굴 상자: 쓸 수 없는 값은 **조용히 지운다** — 락은 그대로 산다", async () => {
+  const bad: Array<unknown> = [
+    { x: 0.3, y: 0.1, w: 0.9, h: 0.3 },          // 오른쪽으로 넘친다(x+w>1)
+    { x: -0.1, y: 0.1, w: 0.4, h: 0.3 },          // 음수
+    { x: 30, y: 10, w: 40, h: 35 },               // 정규화 안 된 px 좌표
+    { x: 0.3, y: 0.1, w: 0 as number, h: 0.3 },   // 넓이 0
+    { x: 0.3, y: 0.1, w: 0.4 },                   // h 누락
+    "0.3,0.1,0.4,0.3",                            // 문자열
+  ];
+  for (const b of bad) {
+    const restore = stubFetch([{ ...ENGLISH, faceBox: b }]);
+    try {
+      const got = await extractCharacterAppearance(PORTRAIT, "별이", "key");
+      assert.equal(got.faceBox, undefined, `이 값은 버려야 한다: ${JSON.stringify(b)}`);
+      assert.equal(got.outfit, ENGLISH.outfit, "상자를 버려도 외모 락은 온전해야 한다");
+    } finally { restore(); }
+  }
+});
+
+test("얼굴 상자: 모델이 필드를 아예 빼도 나머지 락은 정상 반환된다 (옛 응답 호환)", async () => {
+  const restore = stubFetch([ENGLISH]);
+  try {
+    const got = await extractCharacterAppearance(PORTRAIT, "별이", "key");
+    assert.equal(got.faceBox, undefined);
+    assert.ok(!("faceBox" in got), "쓸 수 없는 키는 남기지 않는다 — 저장소에 undefined가 굳는다");
+    assert.equal(got.hair, ENGLISH.hair);
+  } finally { restore(); }
+});

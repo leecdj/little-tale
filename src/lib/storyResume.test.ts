@@ -7,6 +7,7 @@ import {
   hasResumableProgress,
   resolveRestoreChoiceOptions,
   resolveCharacterPortraitUrl,
+  resolveCharacterFaceBox,
   resolveReplayPlan,
   dropReplayedQuestion,
   hasUnconsumedCharacterReveal,
@@ -363,4 +364,47 @@ test('hasDeliveredCharacterReveal: 카드가 없으면 false — 거둬진 편�
   assert.equal(hasDeliveredCharacterReveal(undefined), false);
   // 다른 블록(게임 제안)에 오탐하지 않는다
   assert.equal(hasDeliveredCharacterReveal([{ isAI: true, text: '', block: 'game-offer' }]), false);
+});
+
+
+// ── resolveCharacterFaceBox — 초상과 «짝»인 얼굴 상자 (2026-09-02) ──
+/**
+ * 🔴 이 함수의 유일한 계약은 **짝**이다. 상자는 `storyBible.visualAnchor.appearance`에만 사는데
+ * URL은 `customCharacter.avatarImageUrl`이 이길 수 있다(우선순위 1). 둘이 다른 초상을 가리키면
+ * 다른 그림의 좌표로 확대해 **엉뚱한 곳을 크게 보여준다** — 그림이 깨지지 않고 조용히 틀린다.
+ * 라이브 경로에서는 `patchPortraitUrl`이 둘을 같은 값으로 쓰지만, 그 불변식을 여기서 잠근다.
+ */
+const BOX = { x: 0.3, y: 0.06, w: 0.4, h: 0.32 };
+/** ⚠️ 기본 인자를 쓰지 않는다 — `undefined`를 넘겨 «상자 없음»을 시험하려다 기본값이 켜졌다. */
+const BIBLE_WITH_BOX = (url: unknown, faceBox: unknown) => ({
+  visualAnchor: { selectedImageUrl: url, appearance: { faceBox } },
+});
+
+test('얼굴 상자: URL과 초상이 같으면 상자를 준다', () => {
+  assert.deepEqual(resolveCharacterFaceBox({}, BIBLE_WITH_BOX('https://b/q.png', BOX)), BOX);
+  // avatarImageUrl이 같은 초상을 가리키는 경우도 짝이 맞는다
+  assert.deepEqual(
+    resolveCharacterFaceBox({ avatarImageUrl: 'https://b/q.png' }, BIBLE_WITH_BOX('https://b/q.png', BOX)),
+    BOX,
+  );
+});
+
+test('얼굴 상자: 🔴 avatarImageUrl이 storyBible과 다른 초상이면 상자를 버린다', () => {
+  // 쓰이는 그림은 a/p.png인데 상자는 b/q.png의 것 — 틀린 확대보다 픽셀 폴백이 낫다.
+  assert.equal(
+    resolveCharacterFaceBox({ avatarImageUrl: 'https://a/p.png' }, BIBLE_WITH_BOX('https://b/q.png', BOX)),
+    undefined,
+  );
+});
+
+test('얼굴 상자: 상자가 없는 옛 초상은 undefined — 픽셀 폴백으로 내려간다', () => {
+  assert.equal(resolveCharacterFaceBox({}, BIBLE_WITH_BOX('https://b/q.png', undefined)), undefined);
+  // appearance 자체가 없는 더 옛 기록
+  assert.equal(resolveCharacterFaceBox({}, BIBLE('https://b/q.png')), undefined);
+});
+
+test('얼굴 상자: 초상 URL 자체가 없으면 undefined (짝지을 그림이 없다)', () => {
+  assert.equal(resolveCharacterFaceBox({}, BIBLE_WITH_BOX(undefined, BOX)), undefined);
+  assert.equal(resolveCharacterFaceBox(undefined, null), undefined);
+  assert.equal(resolveCharacterFaceBox({}, BIBLE_WITH_BOX('   ', BOX)), undefined);
 });

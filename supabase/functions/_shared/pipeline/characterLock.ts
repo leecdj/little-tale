@@ -159,6 +159,17 @@ export async function extractCharacterAppearance(
         throw new Error(`Korean in appearance lock: ${korean.join(', ')}`);
       }
 
+      /**
+       * 얼굴 상자는 **있으면 좋은 것**이지 필수가 아니다 — 여기서 throw하면 상자 하나 때문에
+       * CHARACTER LOCK 전체가 날아가고, 그건 제품 1번 차별점(15쪽 캐릭터 일관성)의 소실이다.
+       * 그래서 쓸 수 없는 값은 **조용히 지운다**. 화면은 픽셀 폴백(`faceCrop.ts`)으로 내려간다.
+       *
+       * ⚠️ 여기 검사는 «좌표계를 이해했는가»만 본다(0..1 범위·유한수). 얼굴이 실제로 그 자리인지는
+       *    판정할 수 없다 — 그 몫은 화면 실측(육안 검수)이다.
+       */
+      appearance.faceBox = sanitizeFaceBoxRaw(appearance.faceBox);
+      if (!appearance.faceBox) delete appearance.faceBox;
+
       if (!appearance.fullDescription) {
         appearance.fullDescription = [
           appearance.hair, appearance.eyes, appearance.face,
@@ -183,6 +194,25 @@ export async function extractCharacterAppearance(
 }
 
 // ─── 외모 추출 프롬프트 ──────────────────
+
+/**
+ * 모델이 준 얼굴 상자를 서버에서 1차로 거른다.
+ *
+ * 프런트(`src/lib/faceCrop.ts`의 `sanitizeFaceBox`)가 **최종 판정자**이고 이 함수는 사본이 아니다 —
+ * 여기서는 «좌표계를 이해했는가»만 보고(0..1·유한수), 최소 크기 같은 화면 규칙은 프런트가 갖는다.
+ * 두 겹인 이유는 이 값이 **모델 출력**이고, 저장소(`visualAnchor.appearance`)에 들어가면
+ * 이야기와 함께 영구히 남기 때문이다.
+ */
+function sanitizeFaceBoxRaw(raw: unknown): { x: number; y: number; w: number; h: number } | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const nums = ['x', 'y', 'w', 'h'].map((k) => r[k]);
+  if (!nums.every((v) => typeof v === 'number' && Number.isFinite(v))) return undefined;
+  const [x, y, w, h] = nums as number[];
+  if (w <= 0 || h <= 0) return undefined;
+  if (x < 0 || y < 0 || x + w > 1.0001 || y + h > 1.0001) return undefined;
+  return { x, y, w, h };
+}
 
 /**
  * re:feel build_appearance_extraction_prompt 동등물
@@ -211,6 +241,21 @@ prompt; Korean text there is read as part of the scene and the outfit comes out 
 
 캐릭터 이름: ${characterName}
 
+또 하나, **원형 프로필 아바타에 쓸 얼굴 상자**를 함께 주세요 ("faceBox").
+이 값만은 묘사가 아니라 **좌표**입니다 — 이미지 프롬프트에 안 들어가고 화면 크롭에만 쓰입니다.
+
+FACE BOX RULES (coordinates, normalized 0-1 of the image width/height):
+- This is the region a designer would crop for a **round profile picture**.
+- CENTER it on the FACE — eyes, nose, mouth, cheeks.
+- INCLUDE the top of the head so the crown is not cut: hair, hat, cap, hood, crown, bow.
+- The TOP edge of the box is the top of the SKULL (the round head shape) — or of a hat/hood
+  sitting on it. It is **NOT** the tips of ears, horns, or antennae. A rabbit's ear tips must
+  end up ABOVE the box, outside it.
+- EXCLUDE tails, capes, wings, arms, held objects, and everything below the shoulders.
+- A big face matters more than whole ears. When in doubt, make the box SMALLER.
+- The face itself should fill most of the box (roughly 60-80% of the box height).
+- x,y = top-left corner. All four values are fractions between 0 and 1, and x+w ≤ 1, y+h ≤ 1.
+
 JSON 응답만 출력:
 {
     "hair": "...",
@@ -220,7 +265,8 @@ JSON 응답만 출력:
     "outfit": "...",
     "accessories": "...",
     "signature": "...",
-    "fullDescription": "single paragraph combining all elements into one cohesive character description"
+    "fullDescription": "single paragraph combining all elements into one cohesive character description",
+    "faceBox": { "x": 0.31, "y": 0.06, "w": 0.38, "h": 0.30 }
 }`;
 }
 

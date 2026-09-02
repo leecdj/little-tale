@@ -55,6 +55,7 @@ import {
   hasResumableProgress,
   resolveRestoreChoiceOptions,
   resolveCharacterPortraitUrl,
+  resolveCharacterFaceBox,
   resolveReplayPlan,
   dropReplayedQuestion,
   hasUnconsumedCharacterReveal,
@@ -326,6 +327,8 @@ const convertToBuiltInCharacter = (
   theme: string,
   /** 초상 URL — 이어하기 저장분은 `avatarImageUrl`이 비어 있어 storyBible에서 온다(`resolveCharacterPortraitUrl`) */
   portraitUrl?: string,
+  /** 그 초상의 Vision 얼굴 상자 — 챗 원형 아바타 크롭용. `portraitUrl`과 한 쌍이다. */
+  portraitFaceBox?: { x: number; y: number; w: number; h: number },
 ): BuiltInCharacter => {
   /**
    * 🔴 [2026-08-30] 여기 **6종짜리 사전 사본**이 있었고, 그게 `undefined 친구`의 원인이었다.
@@ -357,6 +360,7 @@ const convertToBuiltInCharacter = (
     description: `${kindKo} 친구`,
     color: 'from-primary to-secondary',
     imageUrl: portraitUrl ?? character.avatarImageUrl,
+    portraitFaceBox,
     /* 이름 뒤 조사를 쓰지 않는다 — 프런트엔 josa 헬퍼가 없어 "민준는"처럼 틀린다(원래 그랬다).
        조사 자리를 없애면 어떤 이름이 와도 안 깨진다. */
     intro: `${kindKo} 친구예요. 시그니처 아이템은 ${character.signatureItem}이에요!`,
@@ -620,6 +624,7 @@ const StoryStudio = () => {
         storyTitle || '',
         storyTheme || '',
         resolveCharacterPortraitUrl(customCharacter, storyBible),
+        resolveCharacterFaceBox(customCharacter, storyBible),
       )
     : null;
   // Phase 2: DB write-through — 진행중 동화를 sessionStorage뿐 아니라 DB에도 영속화 (탭닫기/기기변경 복원용)

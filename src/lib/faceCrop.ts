@@ -19,7 +19,14 @@
  *   1. 흰색이 아닌 픽셀의 바운딩 박스 = 캐릭터가 실제로 차지한 영역(여백 제거)
  *   2. 그 영역의 **위에서 52%**를 «머리 띠»로 본다
  *   3. 머리 띠 안의 좌우 실제 범위를 재고, 그 폭과 띠 높이 중 **큰 쪽**에 여백 배수를 곱해 한 변으로
- *   4. 정사각형을 머리 띠의 가로 중심에 맞추고, 위로 한 변의 13%만큼 여유를 준다
+ *   4. 정사각형을 **정수리의 가로 중심**에 맞추고(2026-09-02 — 종전엔 머리 띠 중심이었다),
+ *      위로 여유를 주되 필요하면 **이미지 밖으로 나간다**(배경이 순백이라 여백이 곧 배경)
+ *
+ * 🔴 **이 파일은 얼굴을 찾지 못한다 — 실루엣만 본다.** 그것이 이 파일의 상한이다.
+ * 귀·꼬리·망토는 실루엣 안에서 얼굴과 구별되지 않으므로, 귀가 긴 캐릭터(토끼)는 원이 귀로
+ * 채워지고 입·턱이 밖으로 나간다. 그 축을 푸는 것은 여기가 아니라 **Vision이 준 얼굴 상자**이고
+ * (`PortraitAppearance.faceBox` → `faceTransformFromBox`), 이 파일은 상자가 없을 때의
+ * **폴백**이다 — 옛 초상(버킷에 1024×1024 · 784×1360이 남아 있다)과 상자 도착 전 구간을 맡는다.
  *
  * 🔴 **52%는 눈으로 고른 값이다.** 실제 프로덕션 초상 5종(사람 아이·거북·별·고양이·리본 소녀)에
  * 40 / 46 / 52%를 걸어 원형으로 렌더해 비교했다. 40%는 리본 소녀의 턱이 잘렸고 46%도 빠듯했다.
@@ -108,7 +115,25 @@ export function faceSquare(
   const bandW = Math.max(1, band.right - band.left + 1);
   // 머리를 감싸는 정사각형에 여백 배수를 곱한다 — 원 안에서 귀퉁이가 잘리는 만큼을 미리 갚는다.
   const side = Math.min(Math.round(Math.max(bandW, bandH) * FACE_PAD_RATIO), imageW, imageH);
-  const cx = (band.left + band.right) / 2;
+
+  /**
+   * 🔴 가로 중심은 **머리 띠가 아니라 «정수리»에서 잡는다** (2026-09-02 편집장 "왼쪽으로 쏠린다").
+   *
+   * 머리 띠는 콘텐츠 위 52%에 있는 **모든 것**의 바깥 상자다 — 꼬리·망토·팔이 거기 들어간다.
+   * 그 상자의 중심을 크롭 중심으로 쓰면, 한쪽으로 뻗은 것이 있는 캐릭터는 얼굴이 반대쪽으로
+   * 밀린다. 실측(라이브 버킷 16장): 머리 띠 폭이 캐릭터 전체 폭과 같아진 표본이 **11장**이고,
+   * 여우(꼬리가 띠 안)는 중심이 얼굴에서 **74px** 어긋나 `tx −8.0%`로 나갔다.
+   *
+   * 정수리(맨 위 `CROWN_RATIO`)는 «머리 위에는 머리밖에 없다»는 성질 때문에 훨씬 정직하다.
+   * 같은 여우에서 정수리 중심은 이미지 중심과 2px 차이였다.
+   *
+   * ⚠️ **정수리가 띠보다 좁을 때만** 쓴다. 폭이 같다는 것은 «맨 위도 실루엣 전체만큼 넓다»는
+   *    뜻이고(팔을 머리 위로 든 자세 등), 그러면 정수리는 띠보다 나은 정보를 못 준다 —
+   *    그 경우 종전 동작(띠 중심)으로 남아 **이 변경이 현행보다 나빠지는 경우가 없다.**
+   */
+  const bandCx = (band.left + band.right) / 2;
+  const crownW = crown ? crown.right - crown.left + 1 : Infinity;
+  const cx = crown && crownW < bandW ? (crown.left + crown.right) / 2 : bandCx;
 
   /**
    * 🔴 위 여유를 **고정 비율로 주면 안 된다** (2026-08-31 편집장 "원 안에 캐릭터가 crop돼서
@@ -132,11 +157,25 @@ export function faceSquare(
     headroom = Math.max(HEADROOM_RATIO, needed);
   }
 
-  // 위 여유를 주되 이미지 밖으로 나가지 않게 조인다. 좌우도 같은 이유로 clamp.
-  const rawX = cx - side / 2;
-  const rawY = content.y - side * headroom;
-  const x = Math.round(Math.min(Math.max(rawX, 0), imageW - side));
-  const y = Math.round(Math.min(Math.max(rawY, 0), imageH - side));
+  /**
+   * 🔴 **이미지 밖으로 나가도 된다** (2026-09-02 편집장 "상단이 horizontal하게 잘린다").
+   *
+   * 종전엔 크롭을 이미지 안으로 clamp했다. 그런데 초상은 생성 규약상 «머리가 프레임 위쪽»에
+   * 그려지므로(`generate-character-images` GLOBAL_RULES 1: "head near top edge"),
+   * 머리 위에 줄 흰 픽셀이 **이미지 안에 없는 경우가 많다.** 그때 clamp는 위에서 계산한
+   * `headroom` 요구를 **조용히 버렸고**, 그 자리에서 원의 호가 정수리를 가로로 잘랐다.
+   * 실측(라이브 버킷 16장): 여유 미달 **8장**, 최대 **12.3pt** 부족(요청 18.2% → 실제 5.9%).
+   *
+   * 밖으로 나가도 되는 근거는 배경이다 — 생성 규약이 «pure white #FFFFFF»이고(GLOBAL_RULES 3),
+   * 아바타 컨테이너도 `bg-white`다(`AvatarPortrait`). 즉 «이미지 밖»과 «배경»은 같은 색이라
+   * 이음매가 없다. 실측 16장의 배경 최저 채널은 251~255였다.
+   *
+   * ⚠️ 그래서 `AvatarPortrait`의 원형 컨테이너 배경이 흰색이 아니게 되면 여기가 깨진다 —
+   *    바꾸려면 두 곳을 같이 본다.
+   * ⚠️ 무한히 나가지는 않는다: `headroom ≤ 0.5`라 `y ≥ content.y − side/2`로 스스로 묶인다.
+   */
+  const x = Math.round(cx - side / 2);
+  const y = Math.round(content.y - side * headroom);
   return { x, y, w: side, h: side };
 }
 
@@ -158,6 +197,60 @@ export function transformFor(face: Box, imageW: number, imageH: number): FaceTra
   const tx = -((cx - imageW / 2) / shown) * 100;
   const ty = -((cy - imageH / 2) / shown) * 100;
   return { scale, tx, ty };
+}
+
+/**
+ * Vision이 준 **정규화 얼굴 상자** (0..1, 이미지 좌표 기준).
+ *
+ * 이 상자가 있으면 위의 실루엣 추정을 전부 건너뛴다 — 픽셀은 «어디가 얼굴인가»를 모르지만
+ * 모델은 안다. 귀가 긴 캐릭터(토끼)가 이 경로로만 풀리는 이유가 그것이다.
+ * 출처 = `generate-character-images`가 초상을 만든 **같은 호출 안에서 이미 돌리던** Vision 콜
+ * (`_shared/pipeline/characterLock.ts`) — 새 콜도 추가 지연도 없다.
+ */
+export interface FaceBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * 한 변에 곱하는 여백 — 정사각 크롭의 네 귀퉁이는 **원 밖**이라 딱 맞게 자르면 볼·귀가 호에 닿는다.
+ * 실루엣 경로의 `FACE_PAD_RATIO`(1.15)보다 작은 이유: 그쪽 상자는 «머리 띠»라 이미 과하게 넓지만,
+ * 이 상자는 모델이 «원 안에 보일 영역»으로 준 것이라 더 조일 수 있다.
+ * 🔴 실측으로 정할 값이다 — 바꾸려면 실제 초상에 걸어 원형으로 렌더해 보고 고칠 것.
+ */
+export const FACE_BOX_PAD = 1.06;
+
+/**
+ * 모델 출력은 신뢰하지 않는다 — 쓸 수 있는 상자만 통과시킨다.
+ * 하나라도 어긋나면 `undefined`를 주고 호출부는 **픽셀 폴백**으로 내려간다(그림이 사라지지 않는다).
+ */
+export function sanitizeFaceBox(raw: unknown): FaceBox | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const n = (v: unknown): number | null =>
+    typeof v === "number" && Number.isFinite(v) ? v : null;
+  const x = n(r.x), y = n(r.y), w = n(r.w), h = n(r.h);
+  if (x === null || y === null || w === null || h === null) return undefined;
+  // 너무 작으면(=모델이 점을 찍었다) 확대해도 화질이 무너지고, 1을 넘으면 좌표계를 잘못 이해한 것이다.
+  if (w < 0.05 || h < 0.05 || w > 1 || h > 1) return undefined;
+  if (x < 0 || y < 0 || x + w > 1.0001 || y + h > 1.0001) return undefined;
+  return { x, y, w, h };
+}
+
+/**
+ * 얼굴 상자 → CSS 변환. 상자를 **정사각으로 만들어** 기존 `transformFor`에 넘긴다.
+ * (원은 정사각 안에 내접하므로, 크롭이 정사각이어야 원이 얼굴을 가운데 담는다.)
+ *
+ * ⚠️ 여기서는 이미지 밖으로 나가는 것을 막지 않는다 — 이유는 `faceSquare`와 같다(배경=순백).
+ */
+export function faceTransformFromBox(box: FaceBox, imageW: number, imageH: number): FaceTransform {
+  const px = { x: box.x * imageW, y: box.y * imageH, w: box.w * imageW, h: box.h * imageH };
+  const side = Math.max(px.w, px.h) * FACE_BOX_PAD;
+  const cx = px.x + px.w / 2;
+  const cy = px.y + px.h / 2;
+  return transformFor({ x: cx - side / 2, y: cy - side / 2, w: side, h: side }, imageW, imageH);
 }
 
 /**

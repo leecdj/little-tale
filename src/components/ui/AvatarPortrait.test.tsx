@@ -80,3 +80,87 @@ test('후광 오버레이는 탭을 먹지 않는다 (탭-스킵·열기 버튼 
   render(<AvatarPortrait imageUrl="/p.webp" revealable onReveal={() => {}} />);
   expect(halo()!.className).toContain('pointer-events-none');
 });
+
+/* ─── Vision 얼굴 상자 경로 ────────────────────────────────────────────────
+ * 실루엣 스캔이 못 푸는 축(귀가 긴 캐릭터)을 여는 경로다. 여기서 잠그는 계약 —
+ *  ① 상자가 있으면 **캔버스 스캔을 아예 안 돈다**(비용·CORS·재다운로드 0)
+ *  ② 상자가 없으면 종전 스캔 경로가 그대로 산다 (옛 초상 회귀 금지)
+ *  ③ 상자는 **값**으로 비교한다 — 매 렌더 새 객체를 받아도 다시 재지 않는다
+ *     (신원으로 비교하면 이펙트 → setState → 리렌더 루프가 된다)
+ */
+vi.mock('@/lib/faceCrop', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/faceCrop')>();
+  return {
+    ...real,
+    detectFaceTransform: vi.fn(() => Promise.resolve(null)),
+    // 진짜 계산을 그대로 쓰되 **횟수를 센다** — 재계산 루프는 결과가 같아서 값으로는 안 잡힌다.
+    faceTransformFromBox: vi.fn(real.faceTransformFromBox),
+  };
+});
+const { detectFaceTransform, faceTransformFromBox } = await import('@/lib/faceCrop');
+
+/** naturalHeight까지 필요한 것은 상자 경로뿐 — 정규화 좌표를 px로 되돌려야 한다. */
+function markImagesSized(w: number, h: number) {
+  markImagesLoaded();
+  Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', { configurable: true, get: () => w });
+  Object.defineProperty(HTMLImageElement.prototype, 'naturalHeight', { configurable: true, get: () => h });
+}
+
+test('[상자] 얼굴 상자가 있으면 픽셀 스캔을 돌지 않는다', () => {
+  vi.mocked(detectFaceTransform).mockClear();
+  markImagesSized(1000, 1000);
+  render(<AvatarPortrait imageUrl="/p.webp" faceBox={{ x: 0.3, y: 0.1, w: 0.4, h: 0.4 }} />);
+  expect(detectFaceTransform).not.toHaveBeenCalled();
+  const img = document.querySelector('img') as HTMLImageElement;
+  expect(img.style.transform).toMatch(/scale\(/);
+});
+
+test('[폴백] 상자가 없으면 종전 픽셀 스캔이 그대로 돈다', () => {
+  vi.mocked(detectFaceTransform).mockClear();
+  markImagesSized(1000, 1000);
+  render(<AvatarPortrait imageUrl="/p.webp" />);
+  expect(detectFaceTransform).toHaveBeenCalledWith('/p.webp');
+});
+
+test('[폴백] zoom=false면 상자가 있어도 확대하지 않는다 (밀리는 이미 얼굴 컷)', () => {
+  markImagesSized(1000, 1000);
+  render(<AvatarPortrait imageUrl="/p.webp" zoom={false} faceBox={{ x: 0.3, y: 0.1, w: 0.4, h: 0.4 }} />);
+  const img = document.querySelector('img') as HTMLImageElement;
+  expect(img.style.transform).toBe('');
+});
+
+test('[루프 방지] 같은 값의 새 객체를 다시 받으면 **다시 재지 않는다**', () => {
+  vi.mocked(faceTransformFromBox).mockClear();
+  markImagesSized(1000, 1000);
+  const { rerender } = render(<AvatarPortrait imageUrl="/p.webp" faceBox={{ x: 0.3, y: 0.1, w: 0.4, h: 0.4 }} />);
+  const first = vi.mocked(faceTransformFromBox).mock.calls.length;
+  expect(first).toBeGreaterThan(0);
+  // 값은 같고 객체만 새것 — deps가 신원을 보면 여기서 계산이 늘고, 실제 앱에선 그게 리렌더 루프다.
+  rerender(<AvatarPortrait imageUrl="/p.webp" faceBox={{ x: 0.3, y: 0.1, w: 0.4, h: 0.4 }} />);
+  rerender(<AvatarPortrait imageUrl="/p.webp" faceBox={{ x: 0.3, y: 0.1, w: 0.4, h: 0.4 }} />);
+  expect(vi.mocked(faceTransformFromBox).mock.calls.length).toBe(first);
+});
+
+test('[갱신] 상자 «값»이 바뀌면 다시 잰다 — 다른 초상으로 갈아탔을 때', () => {
+  vi.mocked(faceTransformFromBox).mockClear();
+  markImagesSized(1000, 1000);
+  const { rerender } = render(<AvatarPortrait imageUrl="/p.webp" faceBox={{ x: 0.3, y: 0.1, w: 0.4, h: 0.4 }} />);
+  const first = vi.mocked(faceTransformFromBox).mock.calls.length;
+  rerender(<AvatarPortrait imageUrl="/p.webp" faceBox={{ x: 0.1, y: 0.2, w: 0.5, h: 0.5 }} />);
+  expect(vi.mocked(faceTransformFromBox).mock.calls.length).toBeGreaterThan(first);
+});
+
+/**
+ * 🔴 원형 컨테이너가 **흰색**이라는 것은 장식이 아니라 `faceCrop.ts`의 전제다.
+ *
+ * 크롭은 머리 위 여유를 주려고 이미지 밖으로 나가고(clamp 없음), 그 밖은 컨테이너 배경으로
+ * 채워진다. 초상 배경이 순백(#FFFFFF, 생성 규약)이므로 이음매가 안 보이는 것인데,
+ * 여기 배경을 바꾸면 **머리 위에 색 띠가 생긴다.** 그래서 주석이 아니라 테스트로 묶는다.
+ */
+test('[전제] 원형 컨테이너 배경은 흰색이다 — 크롭이 이미지 밖을 이 색으로 채운다', () => {
+  markImagesSized(1000, 1000);
+  render(<AvatarPortrait imageUrl="/p.webp" />);
+  const shell = document.querySelector('.rounded-full.overflow-hidden') as HTMLElement;
+  expect(shell).not.toBeNull();
+  expect(shell.className).toContain('bg-white');
+});

@@ -231,6 +231,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                    작가 이름은 표지 바이라인에 그대로 남는다(ADR-0027 저자성). */
                 characterName={msg.isAI ? undefined : (companion ? (character?.name || shell.friend) : (character?.name || shell.me))}
                 characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
+                characterFaceBox={msg.isAI ? undefined : character?.portraitFaceBox}
                 hintCard={msg.isAI ? undefined : msg.hintCard}
                 theme={theme}
               />
