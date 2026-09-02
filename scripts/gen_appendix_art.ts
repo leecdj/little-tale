@@ -366,7 +366,7 @@ const RECIPES: Record<string, Recipe> = {
   "m-tower-gijigae": { kind: "actor", subject: `the child stretching both arms straight up high and arching the back, mouth open in a big yawn, eyes shut; drawn LARGE; NO scenery` },
   "m-tower-sareureu": { kind: "object", subject: `a tied ribbon bow coming undone by itself, the loops loosening and the ends sliding apart in smooth soft curves; drawn LARGE; NO child, NO gift box, NO scenery` },
   "m-tower-meokgureum": { kind: "object", subject: `one heavy dark blue-grey rain cloud with a lumpy rounded underside, drawn LARGE filling the frame; NO child, NO lightning, NO scenery` },
-  "m-pond-sideul": { kind: "object", subject: `a flower drooping badly on a bent stem, its petals sagging down limp and curling at the tips; drawn LARGE; NO child, NO pot, NO scenery` },
+  "m-pond-kkubeok": { kind: "object", subject: `a flower fast asleep on its stem, the closed bud nodding forward and down as if dozing, two small leaves drooping softly at its sides; drawn LARGE; NO child, NO pot, NO scenery` },
   "m-pond-hangaunde": { kind: "object", subject: `a round green lily pad floating with one small pink flower sitting exactly at its centre point, the flower perfectly in the middle; drawn LARGE; NO child, NO pond edge` },
   "m-pond-mungori": { kind: "object", subject: `a round brass door-pull ring mounted on a wooden door panel, drawn LARGE and centered; NO child, NO room, NO scenery` },
   "m-pond-munteum": { kind: "object", subject: `a wooden door standing slightly ajar with a narrow bright warm gap of light showing between the door edge and its frame; drawn LARGE; NO child, NO rays, NO room behind` },

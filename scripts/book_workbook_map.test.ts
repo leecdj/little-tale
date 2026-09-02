@@ -63,6 +63,44 @@ test("② 정합 — 후보 JSON(저작 원본) == companionBookProse(생성물)
   assert.equal(checked, THEMES.length * BOOKS_PER_THEME);
 });
 
+/**
+ * 🔴 **②의 영어 판** (2026-09-02 · 검수 실측으로 생긴 게이트).
+ *
+ * ②는 한국어만 쟀다. 그런데 생성기는 언어별로 **따로 돈다** —
+ * `gen_book_prose.ts`(한국어) · `gen_book_prose.ts --lang en`(영어).
+ * 한국어만 돌리고 커밋하면 **영어 테이블이 옛 문장인 채 라이브로 나간다**
+ * (`companionBook.ts`가 `companionBookProse.en.ts`를 실제로 import해 조립한다).
+ *
+ * 실사고: 마법 s1B·s2A의 소원 꽃을 «시듦»→«잠듦»으로 되돌리면서 `--lang en`을 안 돌렸다.
+ * 한국어 아이는 고쳐진 책을, **영어 아이는 고치기 전 책을** 받는 상태가 됐고
+ * `npm run verify`는 초록이었다 — `en-snapshot` 게이트는 후보 JSON의 `sourceKo`만 보지
+ * **생성물이 후보와 같은지는 아무도 안 봤다.** 그 구멍을 여기서 막는다.
+ */
+test("②-en 정합 — 영어 후보 JSON == companionBookProse.en(생성물)", async () => {
+  const en = await import("../supabase/functions/_shared/prompts/companionBookProse.en.ts");
+  const { readFileSync } = await import("node:fs");
+  let checked = 0, skipped = 0;
+  for (const theme of THEMES) {
+    for (const b of booksOf(theme)) {
+      const f = `docs/content/book-prose-candidates/en/${theme}-s${b.seed}${b.branch === 0 ? "A" : "B"}-${STORYBOOK_PAGE_COUNT}p.json`;
+      let cand: { pages: string[]; background: string } | null = null;
+      try { cand = JSON.parse(readFileSync(f, "utf8")); } catch { skipped++; continue; }
+      const fromTable = [
+        en.introProseFor(theme, cand!.background, b.branch) ?? "",
+        en.playProseFor(theme, cand!.background, b.branch) ?? "",
+        ...(en.bookBodyProseFor(theme, b.seed, b.branch) ?? []),
+      ];
+      assert.deepEqual(
+        fromTable, cand!.pages,
+        `${b.key}: 영어 후보 JSON과 엔진 테이블이 다르다 — \`node scripts/gen_book_prose.ts --lang en\` 을 안 돌렸다`,
+      );
+      checked++;
+    }
+  }
+  // «검사 0건»이 초록으로 보이면 안 된다 — 파일 규격이 바뀌면 여기서 잡힌다.
+  assert.ok(checked >= 40, `영어 후보를 ${checked}권만 읽었다(건너뜀 ${skipped}) — 파일 규격을 확인할 것`);
+});
+
 // ── ③ 3자 대조의 전제 ───────────────────────────────────────────────────────
 // 🔴 2026-08-05 실사고: 옛 워크북으로 반영하자 편집장이 **건드리지도 않은 칸**이 옛 값으로
 //    되돌아갔다(다른 세션이 머지한 제목 순서 변경 `8d3b8395`가 사라질 뻔했다). 원인은
