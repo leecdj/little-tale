@@ -293,7 +293,7 @@ const TABLE: Record<string, Record<string, string>> = {
     "family.ep3.bye1.b.value": "got under the quilt and said goodnight",
     "family.episodes.3.farewells.0": "The star whispered, \"Let's meet in the living room tomorrow~\" With a happy heart, sleep came.",
     "family.episodes.3.farewells.1": "The starlight whispered, \"Let's meet in the living room tomorrow~\" With a happy heart, sleep came.",
-    "family.episodes.3.summaries.0": "Lying in the warm bed, the stars outside twinkled brightly. {주인공} decided to make a wish to the stars. Even the tangly quilt and feather storms couldn't stop us! Whispering today's wish turned into a picture.",
+    "family.episodes.3.summaries.0": "Lying in the warm bed, the stars outside twinkled brightly. {주인공} decided to make a wish to the stars. Even the tangly quilt and the feather storms couldn't stop us! Whispering today's wish turned into a picture.",
     "family.episodes.3.summaries.1": "A small piece sparkled under the warm pillow. {주인공} decided to find out its secret. Even the tangly quilt and slipping from the window couldn't stop {주인공}! Finding the star piece turned today into a picture.",
     "family.goal.0.label": "Surprise Party",
     "family.goal.0.qFrag": "throw a surprise party",
