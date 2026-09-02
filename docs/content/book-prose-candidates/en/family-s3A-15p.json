@@ -4,7 +4,7 @@
  "branch": 0,
  "label": "family s3A",
  "pages": [
-  "The night wind tapped on the window.\n{주인공} jumped on the bed. The blanket went up to their toes.\nStars shone outside the window.\n{주인공} saw bright stars and said,\n“What dream will I have tonight?”",
+  "The night wind tapped on the window.\n{주인공} jumped on the bed. The quilt went up to their toes.\nStars shone outside the window.\n{주인공} saw bright stars and said,\n“What dream will I have tonight?”",
   "{주인공} %PLAY_ACT%.\nThey walked from the bed to the window.\nLooking outside,\nTwinkle! A big star looked at them.\n“Huh? Is that star looking at me?”",
   "{주인공} %APPROACH_ACT%.\nThey sat down on the windowsill.\n“Did you just call me?”\n{주인공} blinked.\nThe big star shone again, bright and clear.\n{주인공} opened their eyes wide.\n“It really seems like it hears me!”",
   "{주인공} held their hands tight.\n“Star, I have a wish.”\nBut just then,\nA thick cloud moved by,\nhiding the big star.\n“Oh no! I can't see the star!”",
@@ -17,7 +17,7 @@
   "The cloud moved away. The sky opened wide!\nA giant star shone bright and clear.\n{주인공} closed their eyes and clasped their hands.\n“Star, please grant my wish.”\nThe big star twinkled again and again.\n{주인공} opened their eyes wide.\n“It heard me!”",
   "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nStarlight streamed through the window, lighting up the room.\n{주인공} hugged %HELPER% tight.\n“Thanks for waiting with me.”\n“It was your wish!”",
   "{주인공} picked up a feather from the floor.\nIt had come from the burst pillow earlier.\nThe feather waited too, while the clouds stayed.\n“You're my wish keeper too.”\nAnd {주인공} put the feather by the pillow.",
-  "{주인공} spread the blanket smooth and flat.\nThen {주인공} snuggled right underneath.\n“Can I make another wish later?”\n“Of course. What will it be next time?”\n“That’s a secret too!”\n{주인공} laughed.",
+  "{주인공} spread the quilt smooth and flat.\nThen {주인공} snuggled right underneath.\n“Can I make another wish later?”\n“Of course. What will it be next time?”\n“That’s a secret too!”\n{주인공} laughed.",
   "Moonlight settled softly on the windowsill.\nThe feather by the pillow was white.\n{주인공} looked once more at the big star outside.\n“Goodnight, star. Please keep my wish safe.”\nThe big star was bright and far.\n{주인공} closed their eyes slowly."
  ],
  "language": "en"

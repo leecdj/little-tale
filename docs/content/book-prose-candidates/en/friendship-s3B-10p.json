@@ -4,8 +4,8 @@
  "branch": 1,
  "label": "friendship s3B",
  "pages": [
-  "The spring breeze blew softly on Picnic Hill.\n{주인공} stepped on the grass. Step, step.\n“Wow, the grass tickles my nose!”\n{주인공} %PLAY_ACT%.\nJust then, a colorful mat caught {주인공}'s eye.\nIt was spread out wide with no owner around.",
-  "One side of the mat was a little bumpy.\n{주인공} %APPROACH_ACT%.\n“Huh? What’s under here?”\n{주인공} peeked and saw a lunchbox.\n“Looks like someone left it!”",
+  "The spring breeze blew softly on Picnic Hill.\n{주인공} stepped on the grass. Step, step.\n“Wow, the grass tickles my nose!”\n{주인공} %PLAY_ACT%.\nJust then, a colorful picnic blanket caught {주인공}'s eye.\nIt was spread out wide with no owner around.",
+  "One side of the picnic blanket was a little bumpy.\n{주인공} %APPROACH_ACT%.\n“Huh? What’s under here?”\n{주인공} peeked and saw a lunchbox.\n“Looks like someone left it!”",
   "{주인공} looked around for the owner.\n“Where’s the lunchbox owner?”\n{주인공} asked a kid nearby.\n“Is this your lunchbox?”\n“No, mine is right here.”\n{주인공} tilted one head to the side.",
   "{주인공} softly covered the lunchbox.\n“We have to find the owner.”\nJust then, %HELPER% approached over the grass.\n“Look, the grass is pressed down there.”\n{주인공}'s eyes sparkled.\n“Someone must have gone that way!”",
   "The two of them sat side by side by the picnic blanket.\n“Let’s wait here.”\n“Yeah! Let’s keep the owner’s things safe!”\nWhoosh! The wind blew hard, and the things floated up.\n“Oh no! They’re going to fly away!”\n{주인공} %OBSTACLE_ACT%.\nPhew, nothing was lost.",

@@ -4,8 +4,8 @@
  "branch": 1,
  "label": "family s3B",
  "pages": [
-  "The night breeze tapped on the window.\n{주인공} hopped onto the bed.\nMoonlight softly settled on the blanket.\n{주인공} %PLAY_ACT%.\n{주인공} pulled the blanket all the way up and played star games.\n“This is the quiet, quiet room of stars!”",
-  "Something bright sparkled under the pillow!\n{주인공} %APPROACH_ACT%.\nA twinkle peeked through the blanket.\nOut came a tiny star piece, as small as a fingernail.\nBut behind the piece, tiny letters sparkled.\n“Wow, is this a letter from the star world?”",
+  "The night breeze tapped on the window.\n{주인공} hopped onto the bed.\nMoonlight softly settled on the quilt.\n{주인공} %PLAY_ACT%.\n{주인공} pulled the quilt all the way up and played star games.\n“This is the quiet, quiet room of stars!”",
+  "Something bright sparkled under the pillow!\n{주인공} %APPROACH_ACT%.\nA twinkle peeked through the quilt.\nOut came a tiny star piece, as small as a fingernail.\nBut behind the piece, tiny letters sparkled.\n“Wow, is this a letter from the star world?”",
   "{주인공} held the star piece in both hands.\n“What does it say?”\nBut the letters were too blurry.\nNo matter how hard {주인공} looked, the letters would not come clear.\n“How can I figure out what it says?”",
   "{주인공} moved to the window.\n“It will show better in the moonlight!”\nJust then, %HELPER% came over.\n“Let’s read it together. Two can see better than one.”\n“Okay, let’s solve the star’s secret!”",
   "The two of them sat side by side by the window.\n%HELPER% put a pillow behind {주인공}'s back.\nWhen {주인공} placed the star piece, the letters twinkled.\nThen, Pop! The pillow burst behind them.\n“I can’t see because of the feathers!”\n{주인공} %OBSTACLE_ACT%.\nWhen the feathers settled, the star piece twinkled again.",

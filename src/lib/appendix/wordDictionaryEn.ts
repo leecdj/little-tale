@@ -177,9 +177,15 @@ const FAM_BED_EN: WordEntry[] = [
   { id: "f-bed-gitteol", word: "feather", role: "distinctive", pos: "noun", rime: "",
     gloss: "A bird's soft, light little thing.",
     syllables: [], onsetKey: "f", partnerIds: ["f-bed-begae"] },
-  { id: "f-bed-ibul", word: "blanket", role: "distinctive", pos: "noun", rime: "",
+  /**
+   * 🔴 「이불」은 `blanket`이 아니라 `quilt`다 (편집장 판정 2026-09-02, 안 ⑵).
+   * 「돗자리」가 `picnic blanket`을 쓰기 때문이다 — 부록은 아이가 낱말의 **그림을 보고 배우는**
+   * 자리라, 한 낱말이 이불과 돗자리 둘을 가리키면 그 그림이 무엇인지 갈린다.
+   * 산문의 「이불」도 함께 `quilt`로 옮겼다(사전만 바꾸면 산문과 어긋난다).
+   */
+  { id: "f-bed-ibul", word: "quilt", role: "distinctive", pos: "noun", rime: "",
     gloss: "You pull it up to stay warm in bed.",
-    syllables: [], onsetKey: "b", partnerIds: ["f-bed-begae"] },
+    syllables: [], onsetKey: "q", partnerIds: ["f-bed-begae"] },
   { id: "f-bed-begae", word: "pillow", role: "distinctive", pos: "noun", rime: "",
     gloss: "The soft thing under your head in bed.",
     syllables: [], onsetKey: "p", partnerIds: ["f-bed-ibul"] },
@@ -563,9 +569,16 @@ const FRD_PICNIC_EN: WordEntry[] = [
   { id: "d-picnic-dudungsil", word: "float", role: "distinctive", pos: "verb", rime: "",
     gloss: "To drift up softly, like a balloon.",
     syllables: [], onsetKey: "f", partnerIds: ["d-picnic-pungseon"] },
-  { id: "d-picnic-dotjari", word: "mat", role: "distinctive", pos: "noun", rime: "at",
+  /** 챗·책과 같은 이름이어야 한다 — 아이가 챗에서 고른 물건이 책·부록에서 딴 이름이면 안 된다. */
+  /**
+   * ⚠️ **각운에서 빠진다**(`rime: ""`). `mat`일 때는 `-at` 가족으로 각운 놀이에 참여했는데,
+   * `picnic blanket`은 `-et`으로 끝나고 그 가족이 은행에 없다(가족 하나가 서려면 낱말 넷).
+   * 이름을 맞추는 값이 각운 한 자리보다 크다고 보고 이렇게 둔다 —
+   * 되살리려면 `-et` 가족 4낱말을 저작해 은행에 넣고 여기 `rime: "et"`을 되돌리면 된다.
+   */
+  { id: "d-picnic-dotjari", word: "picnic blanket", role: "distinctive", pos: "noun", rime: "",
     gloss: "You spread it on the grass and sit on it.",
-    syllables: [], onsetKey: "m", partnerIds: ["d-picnic-dosirak"] },
+    syllables: [], onsetKey: "p", partnerIds: ["d-picnic-dosirak"] },
   { id: "d-picnic-dosirak", word: "lunchbox", role: "distinctive", pos: "noun", rime: "",
     gloss: "The box that holds your lunch.",
     syllables: [], onsetKey: "l", partnerIds: ["d-picnic-dotjari"], branch: 1 },

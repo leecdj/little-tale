@@ -856,7 +856,7 @@ Mr. Kim took the plate and handed {주인공} a candy.
       [ // family s3A — 포근한 침대
         /* p1 */ `The night breeze tapped on the window.
 Outside, the stars were twinkling.
-{주인공} hopped onto the bed and pulled the blanket all the way up to both toes.
+{주인공} hopped onto the bed and pulled the quilt all the way up to both toes.
 {주인공} %PLAY_ACT%.
 All at once, twinkle! A big star blinked.
 “Huh? Is that star looking at me?”`,
@@ -922,13 +922,13 @@ The starlight streamed through the window, lighting up the room.
       [ // family s3B — 포근한 침대
         /* p1 */ `The night breeze tapped on the window.
 {주인공} hopped onto the bed.
-Moonlight softly settled on the blanket.
+Moonlight softly settled on the quilt.
 {주인공} %PLAY_ACT%.
-{주인공} pulled the blanket all the way up and played star games.
+{주인공} pulled the quilt all the way up and played star games.
 “This is the quiet, quiet room of stars!”`,
         /* p2 */ `Something bright sparkled under the pillow!
 {주인공} %APPROACH_ACT%.
-A twinkle peeked through the blanket.
+A twinkle peeked through the quilt.
 Out came a tiny star piece, as small as a fingernail.
 But behind the piece, tiny letters sparkled.
 “Wow, is this a letter from the star world?”`,
@@ -1300,7 +1300,7 @@ Just then, %HELPER% came over.
 “Don’t worry, there’s a good way.”
 {주인공} nodded.
 “Okay! I’ll try it.”`,
-        /* p5 */ `{주인공} and %HELPER% spread out the mat wide.
+        /* p5 */ `{주인공} and %HELPER% spread out the picnic blanket wide.
 They put the snack basket in the middle.
 “Let’s share one by one here.”
 All at once, whoosh! The sprinkler sprayed water!
@@ -1308,7 +1308,7 @@ All at once, whoosh! The sprinkler sprayed water!
 “The snacks can’t get wet!”
 {주인공} %OBSTACLE_ACT%.
 The snacks stayed dry and safe.`,
-        /* p6 */ `{주인공} put the basket back in the middle of the mat.
+        /* p6 */ `{주인공} put the basket back in the middle of the picnic blanket.
 The kids gathered around, all excited.
 {주인공} %MID_ACT%.
 “Okay, take one each!”
@@ -1348,7 +1348,7 @@ The balloon floated up into the sky.
         /* p2 */ `Just then, one side of the picnic blanket wiggled.
 “Huh? What’s that?”
 {주인공} %APPROACH_ACT%.
-A little bird was huddled on the mat.
+A little bird was huddled on the picnic blanket.
 “Birdie, why are you here?”`,
         /* p3 */ `One of the bird’s wings was drooping.
 {주인공} got down low.
@@ -1363,7 +1363,7 @@ Just then, %HELPER% came over.
         /* p5 */ `{주인공} made a cozy spot for the bird.
 “Feeling a bit better now?”
 The bird curled up and rested quietly.
-Whoosh! The mat flapped, and things floated up!
+Whoosh! The picnic blanket flapped, and things floated up!
 “What if the bird gets scared?”
 {주인공} %OBSTACLE_ACT%.`,
         /* p6 */ `The wind calmed down.
@@ -1378,9 +1378,9 @@ It tumbled down the hill to get away!
 “Let’s hurry and follow!”`,
         /* p8 */ `{주인공} and %HELPER% ran down the hill.
 %SOL1_ACT%
-{주인공} got the mat and softly spread it out.
+{주인공} got the picnic blanket and softly spread it out.
 “Let’s rest here again.”
-{주인공} slowly placed the bird on the mat.`,
+{주인공} slowly placed the bird on the picnic blanket.`,
         /* p9 */ `Just then, a doctor on a picnic ran over.
 “What happened?”
 “Doctor, it’s a hurt bird!”
@@ -1398,9 +1398,9 @@ The bird moved its wing a little and blinked.
 {주인공} stepped on the grass. Step, step.
 “Wow, the grass tickles my nose!”
 {주인공} %PLAY_ACT%.
-Just then, a colorful mat caught {주인공}'s eye.
+Just then, a colorful picnic blanket caught {주인공}'s eye.
 It was spread out wide with no owner around.`,
-        /* p2 */ `One side of the mat was a little bumpy.
+        /* p2 */ `One side of the picnic blanket was a little bumpy.
 {주인공} %APPROACH_ACT%.
 “Huh? What’s under here?”
 {주인공} peeked and saw a lunchbox.
