@@ -241,7 +241,7 @@
   },
   "family.episodes.0.echoes.1": {
     "ko": "곰인형을 소파에 앉히니 딱 어울려! 그때 댕댕이가 생일 모자를 쓰고 나타났어. 다 같이 노래를 불러 줬어!",
-    "en": "I sat the teddy bear on the sofa, and it fits perfectly! Then the puppy appeared wearing a birthday hat. I all sang a song!"
+    "en": "I sat the teddy bear on the sofa, and it fits perfectly! Then the puppy appeared wearing a birthday hat. We all sang a song!"
   },
   "family.episodes.0.echoChat.0": {
     "ko": "촛불도 불었어! 그러다 갑자기 강아지가 소파 밑으로 쏙 가더니 곰인형을 물고 나왔어!",
@@ -1741,11 +1741,11 @@
   },
   "family.cs9.s1.display": {
     "ko": "🍪 할머니랑 쿠키를 주자!",
-    "en": "🍪 Share cookies with Grandma!"
+    "en": "🍪 Give the puppy a cookie with Grandma!"
   },
   "family.cs9.s1.value": {
     "ko": "할머니랑 쿠키를 나눠 주기",
-    "en": "shared cookies with Grandma"
+    "en": "gave the puppy a cookie with Grandma"
   },
   "family.cs9.s1.result": {
     "ko": "할머니가 쿠키를 쓱 내밀자, 강아지가 냠냠 먹었어. \"이제 친구네.\" 할머니가 빙긋 웃었어.",
@@ -1765,11 +1765,11 @@
   },
   "family.cs9.s3.display": {
     "ko": "🥛 할머니랑 우유를 주자!",
-    "en": "🥛 Give milk with Grandma!"
+    "en": "🥛 Give the puppy milk with Grandma!"
   },
   "family.cs9.s3.value": {
     "ko": "할머니랑 우유를 따라 주기",
-    "en": "poured milk with Grandma"
+    "en": "poured milk for the puppy with Grandma"
   },
   "family.cs9.s3.result": {
     "ko": "할머니가 시원한 우유를 그릇에 쪼르르 따라 주자, 강아지가 할짝할짝 마시며 조용해졌어!",
@@ -3605,7 +3605,7 @@
   },
   "adventure.episodes.2.climaxes.1": {
     "ko": "팔랑~ 연이 다시 하늘로 날아올랐어! \"내 연이 돌아왔어!!\" 다 같이 높이높이 날렸어!",
-    "en": "Whoosh~ The kite flew back up into the sky! 'My kite is back!!' I all flew it high together!"
+    "en": "Whoosh~ The kite flew back up into the sky! 'My kite is back!!' We all flew it high together!"
   },
   "adventure.episodes.2.climaxChat.0": {
     "ko": "지도 완성! 지도에 적힌 대로 바위 아래를 가보니… 반짝, 황금 열쇠다!",
@@ -5621,7 +5621,7 @@
   },
   "friendship.ep0.rest0.b.result": {
     "ko": "서로 밀어 주니 그네가 하늘 높이 올라갔어!",
-    "en": "I pushed each other and the swing went high up in the sky!"
+    "en": "We pushed each other and the swing went high up in the sky!"
   },
   "friendship.episodes.0.closing.rest.1.question": {
     "ko": "손을 잡고 무엇을 할까?",
@@ -6221,7 +6221,7 @@
   },
   "friendship.episodes.2.climaxChat.1": {
     "ko": "간식이 모두에게 돌아갔어! 다 같이 냠냠 먹으며 활짝 웃었어!",
-    "en": "Snacks were shared with everyone! I all ate together with big smiles!"
+    "en": "Snacks were shared with everyone! We all ate together with big smiles!"
   },
   "friendship.episodes.2.echoes.0": {
     "ko": "친구가 활짝 웃으며 하이파이브를 했어! 맨날 마지막이던 친구가 이제 매일 우리 팀에 같이 껴 주기로 약속했지.",
@@ -7645,7 +7645,7 @@
   },
   "friendship.celebrate.0.result": {
     "ko": "짝짝 다 같이 하이파이브를 했어! 웃음이 빵 터졌어!",
-    "en": "Clap clap, I all high fived! Everyone burst into giggles!"
+    "en": "Clap clap, we all high fived! Everyone burst into giggles!"
   },
   "friendship.celebrate.1.label": {
     "ko": "만세 점프",
@@ -7665,7 +7665,7 @@
   },
   "friendship.celebrate.1.result": {
     "ko": "만세 다 같이 폴짝 뛰었어! 기분이 하늘까지 올라갔어!",
-    "en": "Hooray, I all jumped up high! I felt like I could touch the sky!"
+    "en": "Hooray, we all jumped up high! I felt like I could touch the sky!"
   },
   "friendship.celebrate.2.label": {
     "ko": "엉덩이 춤",

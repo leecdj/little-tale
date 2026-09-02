@@ -1,0 +1,272 @@
+[
+  {
+    "scene": {
+      "id": "adventure.s0.q6.11",
+      "theme": "adventure",
+      "q": 6,
+      "picked": "🐸 Hop-hop, jump out like a frog!",
+      "say": [
+        "After jumping out, the rabbit smiled for the first time!",
+        "I found rabbit footprints on the path! But the sky rumbles!"
+      ],
+      "question": "How do we go before it rains?",
+      "cards": [
+        "🏃 Zoom zoom — run quickly!",
+        "☂️ Use a leaf umbrella!"
+      ],
+      "prevSay": [
+        "The puppy went first, sniffing around!",
+        "Oh no, my foot got stuck in the pile of leaves!"
+      ],
+      "prevQuestion": "How do we get out?"
+    },
+    "kinds": [
+      "이어짐"
+    ],
+    "why": "토끼가 갑자기 등장합니다.",
+    "worst": "After jumping out, the rabbit smiled for the first time!"
+  },
+  {
+    "scene": {
+      "id": "magic.s0.q7.168",
+      "theme": "magic",
+      "q": 7,
+      "picked": "🤝 Let's hold the fairy's hand!",
+      "say": [
+        "I held the fairy's hand tightly. But then~",
+        "The fairy cried loudly! The whole forest became sad!"
+      ],
+      "question": "How can we make the fairy smile?",
+      "cards": [
+        "🦉 Let's make her laugh with the owl!",
+        "🐰 Let's play shadow games with the owl!"
+      ],
+      "prevSay": [
+        "Boing, boing! Hopping across the mushrooms made the fairy look a little happier!",
+        "Oh no, the fairy seems sad again! The forest is turning gray!"
+      ],
+      "prevQuestion": "When the fairy is sad, the forest seems sad too. What should we do?"
+    },
+    "kinds": [
+      "고르고 싶은가"
+    ],
+    "why": "두 카드가 거의 동일한 활동을 제안합니다.",
+    "worst": "Let's play shadow games with the owl!"
+  },
+  {
+    "scene": {
+      "id": "magic.s1.q7.204",
+      "theme": "magic",
+      "q": 7,
+      "picked": "💧 Let's give it some water!",
+      "say": [
+        "I trickled some water, but the flower is still asleep.",
+        "I figured it out! The flowers wake up with the morning sunshine! But the clouds are in the way!"
+      ],
+      "question": "How can we bring the sunshine?",
+      "cards": [
+        "🐲 Push the clouds away!",
+        "🌀 Scatter the clouds with the dragon's tail!"
+      ],
+      "prevSay": [
+        "Whoosh~! I slid down and arrived in front of the window!",
+        "The wish flower's petals moved just a little."
+      ],
+      "prevQuestion": "What should we do for the flower?"
+    },
+    "kinds": [
+      "고르고 싶은가"
+    ],
+    "why": "카드들이 거의 같은 행동을 제안합니다.",
+    "worst": "Push the clouds away!"
+  },
+  {
+    "scene": {
+      "id": "friendship.s0.q7.311",
+      "theme": "friendship",
+      "q": 7,
+      "picked": "🤝 Hold their hand tight!",
+      "say": [
+        "I held their hand and slowly climbed the jungle gym one step at a time.",
+        "Oops, a friend slipped in the middle of the jungle gym!"
+      ],
+      "question": "How can we help our friend?",
+      "cards": [
+        "🐱 Let's pull with the cat!",
+        "🤝 Let's hold hands with the cat!"
+      ],
+      "prevSay": [
+        "I whooshed over the seesaw and went forward.",
+        "The friend pointed to the jungle gym. \"I want to cross all the way... but my legs are shaking.\""
+      ],
+      "prevQuestion": "How should we help our friend?"
+    },
+    "kinds": [
+      "고르고 싶은가"
+    ],
+    "why": "두 카드가 거의 같은 행동을 제안합니다.",
+    "worst": "Let's hold hands with the cat!"
+  },
+  {
+    "scene": {
+      "id": "friendship.s0.q9.325",
+      "theme": "friendship",
+      "q": 9,
+      "picked": "🖐️ Let's all high five!",
+      "say": [
+        "Clap clap, I all high fived! Everyone burst into giggles!",
+        "The friend smiled brightly!"
+      ],
+      "question": "What should we play now?",
+      "cards": [
+        "🤝 Sit side by side and swing!",
+        "💨 Push each other on the swing!"
+      ],
+      "prevSay": [
+        "Heave-ho with the puppy! I helped my friend climb up safely!",
+        "I found my strength and climbed one step at a time. Finally, I reached the last step! I did it!"
+      ],
+      "prevQuestion": "I can't stop smiling! It's all thanks to you! How should we show our happy feeling?"
+    },
+    "kinds": [
+      "이어짐"
+    ],
+    "why": "선택한 카드와 일치하지 않는 행동을 설명합니다.",
+    "worst": "Clap clap, I all high fived!"
+  },
+  {
+    "scene": {
+      "id": "friendship.s0.q10.330",
+      "theme": "friendship",
+      "q": 10,
+      "picked": "💨 Push each other on the swing!",
+      "say": [
+        "I pushed each other and the swing went high up in the sky!",
+        "The sky has turned orange. I can't wait for my next adventure!"
+      ],
+      "question": "How should we say goodbye to our friend?",
+      "cards": [
+        "🤝 Promise to see each other tomorrow!",
+        "🤗 Give a big hug!"
+      ],
+      "prevSay": [
+        "Clap clap, I all high fived! Everyone burst into giggles!",
+        "The friend smiled brightly!"
+      ],
+      "prevQuestion": "What should we play now?"
+    },
+    "kinds": [
+      "이어짐"
+    ],
+    "why": "밀리가 혼자 그네를 밀었다고 말하고 있어요.",
+    "worst": "I pushed each other and the swing went high up in the sky!"
+  },
+  {
+    "scene": {
+      "id": "family.s2.q7.538",
+      "theme": "family",
+      "q": 7,
+      "picked": "🦘 Hop up and try pressing it!",
+      "say": [
+        "I jumped up and reached for the doorbell~",
+        "The puppy smelled the cookies and ran to the gate!"
+      ],
+      "question": "How should we calm the puppy?",
+      "cards": [
+        "🍪 Share cookies with Grandma!",
+        "🥛 Give milk with Grandma!"
+      ],
+      "prevSay": [
+        "Splash! Passed through the water and got the basket!",
+        "Arrived at the neighbor's. But the gate is too high to reach the doorbell!"
+      ],
+      "prevQuestion": "How should we ring the doorbell?"
+    },
+    "kinds": [
+      "고르고 싶은가"
+    ],
+    "why": "두 카드 모두 강아지를 진정시키는 방법과 관련이 없습니다.",
+    "worst": "Share cookies with Grandma!"
+  },
+  {
+    "scene": {
+      "id": "growth.s1.q7.642",
+      "theme": "growth",
+      "q": 7,
+      "picked": "🌬️ Let's take a big breath!",
+      "say": [
+        "Taking a big breath~",
+        "The lights are too bright, and I've forgotten the words! My mind's gone blank!"
+      ],
+      "question": "How should we remember the words?",
+      "cards": [
+        "👩‍🏫 Look at the teacher’s mouth!",
+        "🎵 Follow the teacher’s gestures!"
+      ],
+      "prevSay": [
+        "I jumped over the curtain and finally stood at the center of the stage!",
+        "I sang the first line bravely! But my voice broke on the high notes."
+      ],
+      "prevQuestion": "How do we sing better?"
+    },
+    "kinds": [
+      "이어짐"
+    ],
+    "why": "화면에 없는 새로운 요소가 도입되었습니다.",
+    "worst": "The lights are too bright, and I've forgotten the words! My mind's gone blank!"
+  },
+  {
+    "scene": {
+      "id": "nature.s0.q7.755",
+      "theme": "nature",
+      "q": 7,
+      "picked": "🔍 Look closely at each leaf!",
+      "say": [
+        "I looked closely at each leaf, but~",
+        "The bushes are really thick! I might get lost in here!"
+      ],
+      "question": "What should we do?",
+      "cards": [
+        "🦋 Follow the butterfly!",
+        "🌸 Follow the flowers with the butterfly!"
+      ],
+      "prevSay": [
+        "Walking through the mud made my feet cold! I finally reached the clover field.",
+        "Looking closely, there were only three-leaf clovers. The four-leaf one was nowhere to be found."
+      ],
+      "prevQuestion": "How should we look for the four-leaf clover?"
+    },
+    "kinds": [
+      "고르고 싶은가"
+    ],
+    "why": "선택지가 거의 동일한 행동을 제안합니다.",
+    "worst": "🌸 Follow the flowers with the butterfly!"
+  },
+  {
+    "scene": {
+      "id": "nature.s0.q7.756",
+      "theme": "nature",
+      "q": 7,
+      "picked": "🐿️ Trust the squirrel's nose!",
+      "say": [
+        "Followed the squirrel's nose, but~",
+        "The bushes are really thick! I might get lost in here!"
+      ],
+      "question": "What should we do?",
+      "cards": [
+        "🦋 Follow the butterfly!",
+        "🌸 Follow the flowers with the butterfly!"
+      ],
+      "prevSay": [
+        "Walking through the mud made my feet cold! I finally reached the clover field.",
+        "Looking closely, there were only three-leaf clovers. The four-leaf one was nowhere to be found."
+      ],
+      "prevQuestion": "How should we look for the four-leaf clover?"
+    },
+    "kinds": [
+      "고르고 싶은가"
+    ],
+    "why": "선택지가 거의 동일한 내용을 제공하고 있습니다.",
+    "worst": "🌸 Follow the flowers with the butterfly!"
+  }
+]
