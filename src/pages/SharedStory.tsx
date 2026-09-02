@@ -39,6 +39,8 @@ interface SharedBook {
   title: string;
   authorName: string | null;
   theme: string | null;
+  /** 그 책의 언어 — Edge 화이트리스트(`buildSharedStory`)가 싣는다(ADR-0052). */
+  language: string | null;
   coverImageUrl: string | null;
   pages: SharedPage[];
 }
@@ -116,6 +118,10 @@ const SharedStory = () => {
   }
 
   const author = book.authorName?.trim() || FALLBACK_AUTHOR_NAME;
+  /* 그 책의 언어 (ADR-0052) — 공유 화면도 **책의 지면**을 그린다.
+     🔴 이게 없어서 영어 책을 공유하면 한국어 편지가 펼쳐졌다(검수 2026-09-03).
+        미리보기만 고치고 여기를 놓쳤다 — 같은 컴포넌트를 두 화면이 쓴다. */
+  const sharedLang = book?.language === "en" ? "en" : "ko";
   const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
   const vh = typeof window !== "undefined" ? window.innerHeight : 768;
   const mobileSpread = isMobile;
@@ -177,9 +183,10 @@ const SharedStory = () => {
                  (`buildSharedStory`). 즉 데이터가 아니라 렌더가 빠져 있었다.
                  모바일은 미리보기와 동일하게 생략한다(한 장씩 넘기는 화면이라 짝이 없다). */
               ...(!mobileSpread
-                ? [<LetterPage key="front-letter" theme={book.theme ?? undefined} authorName={author} />]
+                ? [<LetterPage key="front-letter" theme={book.theme ?? undefined} authorName={author} language={sharedLang} />]
                 : []),
               <CoverPage
+                language={sharedLang}
                 key="cover"
                 title={book.title}
                 author={author}
@@ -191,12 +198,14 @@ const SharedStory = () => {
                       <SpreadPage
                         key={`s-${p.number}`}
                         page={{ number: p.number, content: p.content, imageUrl: p.imageUrl ?? undefined }}
+                        language={sharedLang}
                       />,
                     ]
                   : [
                       <ImagePage
                         key={`i-${p.number}`}
                         page={{ number: p.number, imageUrl: p.imageUrl ?? undefined }}
+                        language={sharedLang}
                       />,
                       <TextPage key={`t-${p.number}`} page={{ number: p.number, content: p.content }} />,
                     ],
@@ -206,6 +215,7 @@ const SharedStory = () => {
               ...(!mobileSpread ? [<BlankPage key="back-blank" />] : []),
               /* 표지와 같은 소스를 뒤표지 책 모형에도 넘긴다 — 링크를 받은 사람도 같은 마지막 장을 본다. */
               <BackCover
+                language={sharedLang}
                 key="back"
                 title={book.title}
                 author={author}

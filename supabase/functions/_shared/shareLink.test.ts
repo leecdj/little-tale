@@ -120,11 +120,20 @@ const FULL_ROW = {
   ],
 };
 
-test("[F9] 화이트리스트: 응답 최상위 키가 정확히 5개 — PII·영업기밀 0", () => {
+/**
+ * 🔴 **키를 하나 더할 때마다 이 목록을 손으로 고쳐야 한다** — 그게 이 테스트의 존재 이유다.
+ *    화이트리스트가 «조용히» 넓어지는 것을 막는다.
+ *
+ * `language` 추가(2026-09-03 · ADR-0052): 공유 화면도 **책의 지면**을 그대로 그리는데
+ * 그 값이 없어서 **영어 책을 공유하면 한국어 편지가 펼쳐졌다**(검수가 잡았다).
+ * 나가도 되는가를 먼저 봤다 — 값은 `"ko"`/`"en"` 둘뿐이고 아이도 부모도 식별하지 않는다.
+ */
+test("[F9] 화이트리스트: 응답 최상위 키가 정확히 6개 — PII·영업기밀 0", () => {
   const out = buildSharedStory(FULL_ROW);
   assert.deepEqual(Object.keys(out).sort(), [
     "authorName",
     "coverImageUrl",
+    "language",
     "pages",
     "theme",
     "title",

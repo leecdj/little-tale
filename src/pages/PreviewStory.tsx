@@ -3286,10 +3286,11 @@ const PreviewStory = () => {
                       cloneElement(null)로 크래시한다. 조건부는 반드시 배열 스프레드(...[])로 — bare false 금지. */}
                   {[
                     /* 데스크톱 전용 앞 엔드페이퍼 — 표지가 hard 낱장이 안 되게 짝 맞춤(showCover 주석 참조) */
-                    ...(mobileSpread ? [] : [<LetterPage key="lead-letter" theme={storyData?.theme} authorName={authorName} />]),
+                    ...(mobileSpread ? [] : [<LetterPage key="lead-letter" theme={storyData?.theme} authorName={authorName} language={bookLang} />]),
 
                     /* Cover */
-                    <CoverPage key="cover" title={storyTitle} author={authorName} coverImageUrl={coverImageUrl} />,
+                    <CoverPage
+                language={bookLang} key="cover" title={storyTitle} author={authorName} coverImageUrl={coverImageUrl} />,
 
                     /* Story Pages — 데스크톱: 그림+글 펼침 / 모바일: spread 한 장 */
                     ...(mobileSpread
@@ -3379,6 +3380,7 @@ const PreviewStory = () => {
                     /* 뒤표지의 책 모형 안에 표지 그림이 들어간다(Q10 "책 탄생"과 같은 물건) —
                        표지와 **같은 소스**를 넘긴다. 없으면 모형은 유지되고 안쪽만 글리프로 대체된다. */
                     <BackCover
+                language={bookLang}
                       key="backcover"
                       title={storyTitle}
                       author={authorName}

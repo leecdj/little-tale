@@ -51,8 +51,16 @@ test('🔴 [배선] 공유 페이지가 앞 엔드페이퍼에 편지를 편다'
   const shared = codeOnly(readFileSync(join(srcDir, 'pages', 'SharedStory.tsx'), 'utf8'));
   assert.match(
     shared,
-    /<LetterPage key="front-letter" theme=\{book\.theme \?\? undefined\} authorName=\{author\} \/>/,
+    /<LetterPage key="front-letter" theme=\{book\.theme \?\? undefined\} authorName=\{author\}/,
     '공유 페이지에 편지가 없다 — 링크로 받은 사람만 편지를 못 본다',
+  );
+  /* 🔴 **편지가 그 책의 언어를 따르는가**(2026-09-03 · 검수가 잡은 구멍).
+     미리보기만 고치고 여기를 놓쳐, **영어 책을 공유하면 한국어 편지**가 펼쳐졌다.
+     같은 컴포넌트를 두 화면이 쓰는데 한쪽만 배선한 것이다. */
+  assert.match(
+    shared,
+    /<LetterPage key="front-letter"[^>]*language=\{sharedLang\}/,
+    '공유 편지가 언어를 안 받는다 — 영어 책에 한국어 편지가 펼쳐진다',
   );
   assert.ok(
     !/\[<BlankPage key="front-blank" \/>\]/.test(shared),
