@@ -72,6 +72,23 @@ export type SceneSpec = {
    * `"object"`이면 cast가 비어야 한다 — 사물만 있는 장이다.
    */
   shot?: SceneShot;
+  /**
+   * [책 팔레트 2026-09-02] 그 책 전체가 공유하는 색. **쪽이 바뀌어도 안 변하는 것**만
+   * (계절·잎 색·색온도). 시각은 여기 없다 — 그건 쪽마다 옮기는 축이다(`LIGHT_BY_PAGE`).
+   */
+  palette?: string;
+  /**
+   * [샷 배치 2026-09-02] **사물 샷이 무엇을 담는가**(EN 한 줄).
+   *
+   * 🔴 `shot: "object"`인 쪽에만 있고, 그 쪽에 **반드시** 있어야 한다 — 없으면 프롬프트가
+   *    「the object」라고만 말해서 모델이 아무거나 그린다. `props`로 대신할 수 없다:
+   *    실측(2026-09-02) props는 «그 쪽 화면에 고정으로 있어야 할 것»이라 무대에 가깝고
+   *    (「the treasure tree」), 48권 중 8~9권은 아예 비어 있다.
+   *
+   * 🔴 그 쪽에서는 `props`가 **안 실린다**(아래 조립부 주석 참조). 그래서 focus가 그 사물의
+   *    유일한 서술이고, 공식 디자인을 **베껴 적지 말고** `pinDesign(상수)`로 이어 붙여야 한다.
+   */
+  focus?: string;
   /** [R4] 카메라 각도 — 거리(shot)와 독립. 없으면 눈높이(현행). */
   angle?: SceneAngle;
   /**
@@ -282,13 +299,19 @@ const SHOT_BY_PAGE: Partial<Record<number, SceneShot>> = {
 /** 10장 벌 — 역할이 요구하는 거리는 그대로 두고, 같은 샷이 이웃하지 않게 다시 배치했다. */
 const SHOT_BY_PAGE_10: Partial<Record<number, SceneShot>> = {
   1: "establishing", //  무대+놀이 — 장소가 주인공이다(무대배치도 «장소가 감싼다»로 적혀 있다)
-  2: "medium",       //  발견 — 다가가서 본다
+  /* 🔴 [샷 배치 2026-09-02 · 편집장 회신 「둘 다 넣는다」] **인물이 없는 쪽 둘.**
+     실측: 48권 × 10쪽 프롬프트 480개 전부에 주인공이 서 있었다(0/480이 «인물 없음»). 카메라
+     거리는 넷으로 갈렸지만 렌즈가 향하는 대상이 언제나 같은 아이라 열 장이 «한 아이의 열 가지
+     포즈»로 보였다. `OBJECT_SHOT`은 2026-08-04에 설계돼 있었는데 **한 쪽도 배정되지 않았다.**
+     p2(아이가 발견한 것)·p8(아이가 고른 도구) 둘 다 «아이가 고른 것»이 화면을 채우는 쪽이라,
+     인물을 빼는 것이 오히려 «내가 만든 책»을 세운다. */
+  2: "medium",       //  발견 — 다가가서 본다 (focus가 있으면 사물 샷으로 승격 · OBJECT_PAGES_10)
   3: "close",        //  문제 — 표정이 사건이다
   4: "medium",       //  결심+조력자 — 둘이 나란히
   5: "full",         //  이동+걸림돌 — 길 위의 몸과 앞을 막는 것을 한 화면에
   6: "establishing", //  고비(본무대) — 새 장소를 다시 넓게
   7: "close",        //  위기 — 표정이 사건이다. 위협의 크기는 각도(low)가 만든다
-  8: "medium",       //  해법(착지) — 함께 버티는 거리
+  8: "medium",       //  해법(착지) — 함께 버티는 거리 (focus가 있으면 사물 샷으로 승격)
   9: "full",         //  절정 — 해내는 순간의 전신
   10: "establishing",//  보상+마무리 — 장소를 넓게 되돌아보며 닫는다
 };
@@ -434,6 +457,21 @@ const HELPER_ACTION_BY_PAGE_10: Record<number, string> = {
 // 위 주석이 스스로 «내용이 아니라 **역할 구조**만 고정한다»고 적어 뒀다 — 그러면 키도 역할이어야 한다.
 // 쪽 번호(9)를 박으면 장수 전환에서 조용히 사라진다(3a와 같은 판정 · ADR-0047).
 // `Partial`이 맞다 — 이 표는 **위기 한 역할만** 채운다(나머지 쪽은 주인공이 주체다).
+/**
+ * [샷 배치 2026-09-02] **사물 샷으로 승격될 수 있는 쪽.**
+ *
+ * 표(`SHOT_BY_PAGE_*`)는 «기본 샷»을 지키고, 이 집합에 든 쪽만 `focus`가 저작돼 있을 때
+ * 사물 샷이 된다. 표 자체를 `"object"`로 바꾸면 **focus를 아직 안 적은 권이 카메라 지시를
+ * 통째로 잃는다**(파일럿 실측 2026-09-02 — p8이 medium을 잃고 지시 없음이 됐다).
+ *
+ * 편집장 회신(2026-09-02) = 「p2(발견)·p8(해법) 둘 다」. 둘 다 «아이가 고른 것»이 화면을
+ * 채우는 쪽이라, 인물을 빼는 것이 오히려 「내가 만든 책」을 세운다.
+ */
+export const OBJECT_PAGES_BY_COUNT: Record<number, ReadonlySet<number>> = {
+  10: new Set([2, 8]),
+  15: new Set(),   // 15장 벌은 현행 유지(롤백 경로) — 승격 없음.
+};
+
 export const SUBJECT_BY_ROLE: Partial<Record<ArcRole, SceneCastRef>> = { darkest: "helpee" };
 /** [곤경 표지 2026-08-02] previewTeaserScene도 같은 주체 잠금 문구를 쓴다 — 표지 곤경 장면에서
  *  조연의 울음·끼임이 주인공에게 옮겨 그려지는 것을 막는 근거가 본편과 동일하기 때문(export). */
@@ -571,14 +609,34 @@ export function buildSceneSpecForPage(page: number, opts: {
   /** [T7] 페이지 고정 배경·소품 컬럼(companionSceneColumns.ts) — 미저작 에피소드는 둘 다 undefined */
   scenery?: string;
   props?: string[];
+  /** [샷 배치] 사물 샷이 담는 것 — `shot: "object"`인 쪽만 쓰인다. */
+  focus?: string;
+  /** [책 팔레트 2026-09-02] 그 책 전체가 공유하는 색(계절·잎 색·색온도). 미저작이면 미탑재. */
+  palette?: string;
   /** [R2] 앞 쪽 본문 — «이 쪽의 새 것»을 프롬프트가 알아보게 하는 비교 대상. p1은 없다. */
   prevAction?: string;
   /** [R3] 그 쪽 산문이 부르는 조역(참조 초상 없음). 없으면 프롬프트 무변경. */
   extras?: SceneExtra[];
 }): SceneSpec {
-  const cast: SceneCastMember[] = [{ ref: "hero", name: opts.heroName, expression: opts.heroFace ?? opts.emotion }];
   const S = sceneTablesFor(STORYBOOK_PAGE_COUNT);
-  if (opts.helperName && S.helperPages.has(page)) {
+  /**
+   * 🔴 **사물 샷 쪽은 인물이 없다** — cast를 비운다(샷 배치 2026-09-02).
+   * `SHOT_SENTENCE.object`가 「NO characters anywhere in the frame」이라고 못 박으므로,
+   * cast에 한 명이라도 남으면 프롬프트가 **자기 자신과 싸운다**(그리라 / 그리지 마라).
+   * 이 경로는 처음부터 있었다 — `moodBlock`·`castBlock`이 `cast.length === 0`을 이미 갈라 놓았고,
+   * 다만 그 0을 만드는 자리가 없어서 2026-08-04 이후 한 번도 안 밟혔다.
+   */
+  /**
+   * 🔴 **focus가 있어야 사물 샷이 성립한다.** 없으면 인물만 사라지고 «무엇을 그릴지»는 아무도
+   * 말해 주지 않는다 — 모델이 빈 화면을 제 맘대로 채운다. 그래서 저작된 권만 사물 샷이 되고
+   * 나머지는 현행 그대로다(무회귀). 점진 확장의 안전장치이기도 하다:
+   * 48권 focus를 다 저작할 때까지 «반쯤 사물 샷»인 책이 나가지 않는다.
+   */
+  const isObjectShot = OBJECT_PAGES_BY_COUNT[STORYBOOK_PAGE_COUNT]?.has(page) === true && !!opts.focus;
+  const cast: SceneCastMember[] = isObjectShot
+    ? []
+    : [{ ref: "hero", name: opts.heroName, expression: opts.heroFace ?? opts.emotion }];
+  if (!isObjectShot && opts.helperName && S.helperPages.has(page)) {
     cast.push({
       ref: "helper",
       name: opts.helperName,
@@ -587,7 +645,7 @@ export function buildSceneSpecForPage(page: number, opts: {
     });
   }
   const helpeePages = opts.helpeePages?.length ? opts.helpeePages : S.helpeePages;
-  if (opts.helpeeName && helpeePages.includes(page)) {
+  if (!isObjectShot && opts.helpeeName && helpeePages.includes(page)) {
     cast.push({
       ref: "helpee",
       name: opts.helpeeName,
@@ -612,14 +670,31 @@ export function buildSceneSpecForPage(page: number, opts: {
     place: opts.background,
     crowd: crowdFor(page, opts.theme, opts.seed, opts.background),
     // 카메라 — 쪽 역할이 요구하는 거리. 미지정 쪽은 키를 생략해 현행 기본 샷을 유지한다.
-    ...(S.shotByPage[page] ? { shot: S.shotByPage[page] } : {}),
+    /* focus가 있으면 사물 샷으로 **승격**하고, 없으면 표의 기본 샷을 그대로 쓴다.
+       (표를 "object"로 바꿔 두면 focus 없는 권이 카메라 지시를 통째로 잃는다 — 파일럿에서 겪었다.) */
+    ...(isObjectShot ? { shot: OBJECT_SHOT } : S.shotByPage[page] ? { shot: S.shotByPage[page] } : {}),
+    ...(isObjectShot ? { focus: opts.focus } : {}),
+    ...(opts.palette ? { palette: opts.palette } : {}),
     ...(pageRole ? { angle: ANGLE_BY_ROLE[pageRole] } : {}),
     emotion: opts.emotion,
     // 키 자체를 생략해 미저작 에피소드의 wire 페이로드를 현행과 동일하게 유지
-    ...(opts.extras?.length ? { extras: opts.extras } : {}),
+    /* 🔴 **사물 샷에는 조역도 없다**(2026-09-02 파일럿 실측). cast만 비우고 extras를 남겼더니
+       adventure s0A p8에 **잠든 곰이 그대로 나왔다** — 프롬프트가 「no animal, no creature」라고
+       못 박은 바로 그 쪽에서. 조역은 cast가 아니라 별도 칸이라 «인물을 비운다»가 한 곳에서만
+       걸렸다. 화면에 서는 것은 둘 다 인물이다. */
+    ...(!isObjectShot && opts.extras?.length ? { extras: opts.extras } : {}),
     ...(opts.prevAction?.trim() ? { prevAction: sceneSafe(opts.prevAction.trim()) } : {}),
     ...(opts.scenery ? { scenery: opts.scenery } : {}),
-    ...(opts.props?.length ? { props: opts.props } : {}),
+    /* 🔴 **사물 샷에는 소품 목록도 없다**(2026-09-02 · 검수 FAIL 반영 — cast·extras에 이어 **세 번째 자리**).
+       `image.ts`의 FIXED PROPS 지시문은 「If the scene text implies a different look, THIS list wins」라고
+       못 박는다. 그런데 사물 샷에서는 `focus`가 바로 그 사물을 **다시** 서술한다 — 그러면 프롬프트가
+       같은 사물을 두 번 말하고, 충돌하면 **focus가 진다.** 실제로 자연 s1A p8이 그랬다:
+       props는 「pearl-white petals **closed tight**」, focus는 「**opening a little**, 발그레한 빛」 —
+       그 쪽의 서사 비트(꽃이 열리기 시작하는 순간)가 그림에서 조용히 사라질 자리였다.
+       ⇒ 사물 샷에서는 **focus가 그 사물의 유일한 진실**이고, 공식 디자인은 `pinDesign()`으로
+         focus 안에 이어 붙인다(문자열 동일성은 그대로 유지된다).
+       무대(`scenery`)·팔레트는 남긴다 — 그건 사물이 아니라 사물이 놓인 «곳»이라 이중 서술이 아니다. */
+    ...(!isObjectShot && opts.props?.length ? { props: opts.props } : {}),
     ...(opts.critter ? { critter: opts.critter } : {}),
     ...(opts.theme !== undefined ? { theme: opts.theme } : {}),
     ...(opts.seed !== undefined ? { seed: opts.seed } : {}),

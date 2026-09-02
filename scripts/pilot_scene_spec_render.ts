@@ -109,7 +109,14 @@ if (process.argv.includes("--dry")) {
 //   사람은 머리카락이 셀 수 있는 부위가 아니라 이 충돌이 안 생긴다(B권 20장 무결).
 const CHILD_DESC = world === "human"
   ? "A child named 별이, 5-6 years old, soft medium-length dark hair, bright curious brown eyes, comfortable casual clothes in warm colors, cute build."
-  : "A cute young bunny character named 별이, soft cream fur, bright curious brown eyes, wearing a warm-colored little jacket, chubby rounded proportions.";
+  /* 🔴 [2026-09-02 편집장 지적 「토끼 귀가 왜 또 축 쳐져 있냐」] 귀 형태를 **안 적었더니** 모델이
+     기본값(늘어진 롭이어)으로 그렸다. 제품은 안 그렇다 — `generate-character-images`의 rabbit
+     프리셋이 「exactly two long ears held straight up」으로 못 박는다(2026-08-01 5/5 실측).
+     즉 이 하네스만 제품이 안 쓰는 토끼를 편집장에게 보여 주고 있었다. **제품 문구를 그대로 쓴다.**
+     위 주석의 «귀 4개» 사고는 «형태를 적는 것» 자체가 아니라 「long fluffy ears standing upright」
+     처럼 늘어짐과 섬을 한 명사구에 넣은 것이 원인이었다 — 개수를 못 박고 자세를 별개 절로
+     떼면 재발하지 않는다(제품이 그 해법으로 살아 있다). */
+  : "A cute young bunny character named 별이 with exactly two long ears held straight up, soft cream fur, bright curious brown eyes, wearing a warm-colored little jacket, chubby rounded proportions.";
 const character: MainCharacter = {
   id: "pilot", name: heroName, personality: "다정하고 용감한",
   characterType: world === "human" ? "human" : "animal", description: CHILD_DESC,
@@ -176,7 +183,7 @@ const storyBible = {
     selectedImageUrl: "",
     signatureFeatures: world === "human"
       ? ["5-6세 어린이", "짙은 중간길이 머리·밝은 갈색 눈", "따뜻한 색 편안한 캐주얼 옷"]
-      : ["어린 토끼", "크림색 털·밝은 갈색 눈", "따뜻한 색 작은 재킷"], // 귀 형태 명시 안 함 — 위 CHILD_DESC 주석 참조
+      : ["어린 토끼 — 긴 귀 정확히 둘, 곧게 위로", "크림색 털·밝은 갈색 눈", "따뜻한 색 작은 재킷"],
     artStyle: STYLE_VARIANTS[styleIdx],
     appearance: undefined as unknown,
   },

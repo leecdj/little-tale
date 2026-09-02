@@ -475,13 +475,26 @@ test("T7 전수 가드: 6테마 × 시드 0-3 × A/B 전 48 에피소드 — 전
   // props는 페이지 필수가 아니다 — 무대가 희소한 에피소드(숲·사탕성 등)는 프로즈 고정물이 없는
   // 페이지에 억지 소품을 발명하지 않는다(발명 소품 = 장면 충돌 위험). scenery는 전 페이지 필수.
   let totalPropsPages = 0;
+  /* [샷 배치 2026-09-02] **사물 샷 쪽은 이 셈에서 뺀다.** 그 쪽은 props를 «잃은» 것이 아니라
+     계약상 안 싣는다 — `focus`가 그 사물의 유일한 서술이기 때문이다(둘 다 실으면 props가 이긴다).
+     빼기만 하면 그 쪽이 감사 밖으로 사라지므로, **focus가 있는지를 대신 확인**해 셈을 닫는다.
+     분모도 같이 줄인다 — 안 그러면 하한이 «저작이 늘수록 붉어지는» 자가 된다. */
+  let objectPages = 0;
   for (const theme of GUARD_THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
     const book = buildBook(theme, seed, pick);
     let pagesWithProps = 0;
     for (const row of book.outline20) {
-      const spec = row.sceneSpec as { scenery?: string; props?: string[] } | undefined;
+      const spec = row.sceneSpec as { scenery?: string; props?: string[]; shot?: string; focus?: string } | undefined;
       assert.ok(spec, `${theme}/${seed}/${pick} p${row.page}: sceneSpec 존재`);
       assert.ok(spec!.scenery && spec!.scenery.length > 0, `${theme}/${seed}/${pick} p${row.page}: scenery 저작`);
+      if (spec!.shot === "object") {
+        objectPages++;
+        assert.ok(spec!.focus && spec!.focus.length > 10,
+          `${theme}/${seed}/${pick} p${row.page}: props를 안 싣는 쪽인데 focus도 없다 — 그리라는 것이 없다`);
+        assert.ok(!spec!.props?.length,
+          `${theme}/${seed}/${pick} p${row.page}: 사물 샷에 props가 남았다 — FIXED PROPS가 focus를 이긴다`);
+        continue;
+      }
       if (spec!.props?.length) pagesWithProps++;
     }
     assert.ok(pagesWithProps >= 1, `${theme}/${seed}/${pick}: props 저작 페이지 0 — 배선 누락 의심`);
@@ -495,9 +508,9 @@ test("T7 전수 가드: 6테마 × 시드 0-3 × A/B 전 48 에피소드 — 전
   //    실제 밀도는 그대로였다(15장 80% → 10장 85%). 옛 장수의 자를 새 장수에 들이대면
   //    없는 결함이 만들어진다(DEV-LESSONS 같은 제목의 항목).
   const PROPS_DENSITY_FLOOR = 0.8;
-  const floor = Math.floor(48 * N * PROPS_DENSITY_FLOOR);
+  const floor = Math.floor((48 * N - objectPages) * PROPS_DENSITY_FLOOR);
   assert.ok(totalPropsPages >= floor,
-    `props 저작 페이지 전수 합계 ${totalPropsPages} < ${floor}(48권 × ${N}쪽 × ${PROPS_DENSITY_FLOOR}) — 대량 소실 의심`);
+    `props 저작 페이지 전수 합계 ${totalPropsPages} < ${floor}((48권 × ${N}쪽 − 사물 샷 ${objectPages}) × ${PROPS_DENSITY_FLOOR}) — 대량 소실 의심`);
 });
 
 test("uncast 2차: helpee 표정 우선순위 — 팔레트 override > 프리셋 > 페이지 무드", () => {
@@ -595,9 +608,13 @@ test("SCENE_SHOTS는 7종이고 object를 포함한다", () => {
 
 // ── 쪽별 카메라 (2026-08-05) ──
 // 샷 값만 있고 배치가 없어 전 페이지가 같은 기본 샷으로 나가던 것을 표로 못박았다.
-test("SHOT_BY_PAGE: 15쪽 전부 샷이 있고, 같은 샷이 세 쪽 연속되지 않는다", () => {
+test("SHOT_BY_PAGE: 전 쪽에 샷이 있고, 같은 샷이 세 쪽 연속되지 않는다", () => {
+  /* 🔴 [샷 배치 2026-09-02] **focus를 함께 넘긴다.** 사물 샷 쪽은 focus가 없으면 카메라 지시를
+     통째로 빼는 것이 설계다(「무엇인지 모르는 사물 클로즈업」보다 현행 샷이 낫다). 저작이 끝난
+     권의 상태를 재려면 focus가 있어야 한다 — 안 넘기면 이 표가 «미지정»으로 보인다. */
   const shots = Array.from({ length: N }, (_, i) =>
-    buildSceneSpecForPage(i + 1, { beat: "b", emotion: "joyful", background: "시냇가", heroName: "별이" }).shot);
+    buildSceneSpecForPage(i + 1, { beat: "b", emotion: "joyful", background: "시냇가", heroName: "별이",
+      focus: "a small grey pebble with a tree carved on it" }).shot);
   assert.equal(shots.filter(Boolean).length, N, "샷 미지정 쪽이 있다");
   for (const sh of shots) assert.ok(SCENE_SHOTS.has(sh!), `허용 밖 샷: ${sh}`);
 
@@ -606,6 +623,24 @@ test("SHOT_BY_PAGE: 15쪽 전부 샷이 있고, 같은 샷이 세 쪽 연속되�
     run = shots[i] === shots[i - 1] ? run + 1 : 1;
     assert.ok(run <= 2, `p${i + 1}에서 "${shots[i]}"가 3쪽 연속 — 리듬이 죽는다`);
   }
+});
+
+/**
+ * 🔴 사물 샷은 **focus가 있을 때만 승격**된다(2026-09-02). 없으면 표의 **기본 샷 그대로**다.
+ *
+ * ⚠️ 처음엔 표 자체를 `"object"`로 바꿨는데, 그러면 focus를 아직 안 적은 권이 **카메라 지시를
+ *    통째로 잃는다**(파일럿 실측: p8이 medium을 잃고 지시 없음이 됐다 — 승격 전보다 나빠졌다).
+ *    그래서 표는 기본 샷을 지키고 `OBJECT_PAGES_BY_COUNT`가 «승격 가능한 쪽»만 표시한다.
+ *    48권 focus 저작이 끝날 때까지 «반쯤 사물 샷»인 책이 나가지 않게 하는 안전장치이기도 하다.
+ */
+test("사물 샷은 focus가 있을 때만 승격된다 — 없으면 기본 샷 그대로(무회귀)", () => {
+  const noFocus = buildSceneSpecForPage(2, { beat: "b", emotion: "joyful", background: "시냇가", heroName: "별이" });
+  assert.ok(noFocus.shot && noFocus.shot !== "object", `focus 없이 사물 샷이 켜졌다(${noFocus.shot})`);
+  assert.equal(noFocus.cast.length, 1, "focus도 없는데 인물이 사라졌다");
+  const withFocus = buildSceneSpecForPage(2, { beat: "b", emotion: "joyful", background: "시냇가", heroName: "별이",
+    focus: "a small grey pebble with a tree carved on it" });
+  assert.equal(withFocus.shot, "object");
+  assert.equal(withFocus.cast.length, 0);
 });
 
 test("SHOT_BY_PAGE: 역할이 요구하는 거리 — 무대는 넓게, 마음은 가깝게", () => {
@@ -709,7 +744,13 @@ test("R1: 저작 책의 주인공 표정은 전 쪽 얼굴 지시다 — 낱말 
   const bad: string[] = [];
   for (const o of ol) {
     const hero = o.sceneSpec?.cast?.find((c) => c.ref === "hero");
-    if (!hero) { bad.push(`p${o.page} hero 없음`); continue; }
+    /* [샷 배치 2026-09-02] 사물 샷 쪽은 **주인공이 없는 것이 정답**이다(cast 0 = 계약).
+       그렇다고 «hero 없음»을 통째로 눈감아 주면, 배선이 깨져 cast가 빈 쪽도 같이 통과한다 —
+       그래서 «사물 샷이어서 없다»는 것까지 확인하고 넘어간다. */
+    if (!hero) {
+      if ((o.sceneSpec as { shot?: string } | undefined)?.shot !== "object") bad.push(`p${o.page} hero 없음`);
+      continue;
+    }
     if (hero.expression.split(/[\s,]+/).length < 4) bad.push(`p${o.page} 표정이 낱말급: ${hero.expression}`);
     // 감정 낱말은 무드 층에 그대로 — 아웃라인 표·TTS가 이 낱말을 쓴다.
     if (!o.sceneSpec?.emotion || o.sceneSpec.emotion.includes(" ")) bad.push(`p${o.page} emotion이 낱말이 아니다`);

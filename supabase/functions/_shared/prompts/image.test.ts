@@ -453,7 +453,12 @@ test("사물샷 — 인물 0명이 정상이고, 명단 참조 문구가 사라�
   assert.match(out, /SCENE CAST — NO CHARACTERS/);
   assert.doesNotMatch(out, /every numbered character MUST be visible/, "명단이 비었는데 '모두 그려라'는 모순");
   assert.doesNotMatch(out, /face must stay/);
-  assert.match(out, /no people, animals, or figures anywhere/);
+  /* 🔴 「animals」를 통째로 막던 문구였다 — 그러면 같은 프롬프트의 HIDDEN FRIEND(「EVERY PAGE …
+     place ○○」)와 싸운다(2026-09-02 실측: 곁가지가 이겼다). 사람·이야기 인물만 막는 쪽으로 좁혔고,
+     그 문구는 CAMERA·SCENE CAST·CROWD 세 자리가 **같은 상수**를 쓴다(문자열 동일성). */
+  assert.match(out, /NO people and none of the story's characters appear/);
+  assert.match(out, /hidden background creature may still be tucked at an edge/);
+  assert.doesNotMatch(out, /no animal|no creature/i, "「생물 금지」가 남으면 숨은 친구와 싸운다");
 });
 
 test("알 수 없는 샷 값은 CAMERA 블록을 만들지 않는다 — 조용히 이상한 문장을 넣지 않는다", () => {
@@ -573,7 +578,7 @@ test("FEELING MADE VISIBLE — 성장 8권에 저작돼 있고, 다른 테마는
  * 부정 가드는 긍정 지시를 막지 못하므로, 저작 쪽에서 글자·문자 물체를 **지목 자체를 막는다.**
  * 대상 = 우리가 손으로 쓴 지시문(금지 문구인 NO_TEXT_BLOCK 자체는 대상 아님).
  */
-const TEXT_OBJECT = /\b(letters?|words?|writing|written|text|alphabet|handwriting|signs?|labels?|posters?)\b/i;
+const TEXT_OBJECT = /\b(letters?|words?|writing|written|handwritten|text|alphabet|handwriting|signs?|labels?|posters?)\b/i;
 
 test("저작 지시문은 글자를 그리라고 말할 수 없다 — 부정 가드가 긍정 지시를 못 이긴다", () => {
   const offenders: string[] = [];
@@ -594,6 +599,11 @@ test("저작 지시문은 글자를 그리라고 말할 수 없다 — 부정 �
       for (const [page, row] of Object.entries(cols ?? {})) {
         if (row?.scenery) check(`${path} p${page} 무대`, row.scenery);
         for (const prop of row?.props ?? []) check(`${path} p${page} 소품`, prop);
+        /* 🔴 [2026-09-02] `focus`(사물 샷이 담는 것)도 **저작문**이고 프롬프트에 그대로 실린다.
+           신설 필드라 이 게이트가 안 보고 있었다 — 실제로 「no letters anywhere」·「handwritten
+           lines」가 새로 들어왔고, 부정형이든 아니든 모델은 명사를 붙잡는다. 저작 경로가 늘면
+           게이트의 «보는 목록»도 같이 늘려야 한다(안 그러면 게이트가 조용히 반쪽이 된다). */
+        if (row?.focus) check(`${path} p${page} 사물`, row.focus);
       }
     }
   }

@@ -30,7 +30,7 @@ import { getPageDistribution, moodBands } from "../pipeline/outlineComposer.ts";
 // 긴장 곡선은 프롬프트 블록도 읽으므로 leaf 모듈에 산다(순환·번들 무게 회피).
 import { TENSION_15, TENSION_10 } from "../pipeline/tensionCurve.ts";
 import { buildSceneSpecForPage } from "./companionSceneSpec.ts";
-import { sceneColumnsFor, critterFor } from "./companionSceneColumns.ts";
+import { sceneColumnsFor, critterFor, bookPaletteFor } from "./companionSceneColumns.ts";
 import { sceneExtrasFor } from "./companionSceneExtras.ts";
 import { josa } from "../koreanJosa.ts";
 import type { StoryAnalysis } from "../pipelineTypes.ts";
@@ -712,6 +712,10 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
                 : undefined,
               scenery: sceneCols?.[page]?.scenery,
               props: sceneCols?.[page]?.props,
+              /* [샷 배치 2026-09-02] 사물 샷이 담는 것 — 그 쪽이 `shot: "object"`일 때만 쓰인다. */
+              focus: sceneCols?.[page]?.focus,
+              /* [책 팔레트] 열 장이 같은 계절·색온도를 쓰게 하는 권 단위 앵커. */
+              palette: bookPaletteFor(theme, seed) ?? undefined,
             }),
           }
         : {}),
