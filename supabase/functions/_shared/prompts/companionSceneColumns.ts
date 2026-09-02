@@ -2296,17 +2296,22 @@ const FAM3_BED = "the bed — a low honey-wood bed with a puffy cloud-white duve
 const FAM3_PILLOWS = "the pillows — plump white pillows with soft rounded corners";
 // 별 조각 = 두 분기 공용 개체(A 회수·B 본선) — 같은 문자열. B의 '작은 글씨'는 NO TEXT 계약과
 //   충돌하지 않게 '읽을 수 없는 미세 무늬'로 고정(서사는 유지, 판독 가능한 글자는 금지).
-/* 🔴 [검수 2차 2026-09-02] 이 책의 프로즈는 「**손톱만 한** 별 조각」인데 정본은 palm-sized다.
-   전 쪽에 있던 어긋남이라 정본 크기는 건드리지 않는다(다른 아홉 쪽의 그림이 같이 흔들린다).
-   대신 **크기 말을 뺀 생김새**를 갈라 두고 사물 샷은 그것만 쓴다 — 클로즈업은 크기를 말할 필요가
-   없고, 말하는 순간 같은 프롬프트 안에서 본문과 싸운다. 크기 불일치 자체는 별건으로 남긴다. */
-/* 🔴 [실렌더 2026-09-02] 종전 문구는 「**its face** carrying … marks」였다. «앞면»의 뜻으로 쓴 말인데
-   모델은 **얼굴**로 읽어 눈과 웃음을 그렸다 — 사물이 인물이 된다(마법의 «아기 별» 조연과도 헷갈린다).
-   작은 배경에선 안 보이던 것이 클로즈업에서 화면을 채웠다. 「flat side」로 바꿔 중의성을 없앤다. */
-const FAM3_STAR_LOOK =
-  "five-pointed pale-gold star, glowing with a soft warm light, one flat side carrying " +
-  "a few faint dot-like sparkle marks, its surface otherwise smooth and blank with no eyes and no face";
-const FAM3_STAR = `the star piece — a small palm-sized ${FAM3_STAR_LOOK}`;
+/* 🔴 [편집장 판정 2026-09-02 — 「그림을 본문에 맞추자」] 이 책의 프로즈는 「**손톱만 한** 별 조각」인데
+   정본은 palm-sized였다. 전 쪽에 있던 어긋남이고, 사물 샷(클로즈업)에서 화면을 채우며 드러났다.
+   둘 중 무엇을 옮길지는 내가 정할 일이 아니라 편집장이 정했다 — **그림이 본문을 따른다.**
+   ⚠️ 크기를 줄였으므로 **넓은 쪽에서 잘 안 보일 수 있다.** 그래서 「손톱만 하지만 스스로 빛나
+   어두운 방에서도 눈에 띈다」를 정본에 함께 적는다 — 작게 그리라는 말과 못 보이게 하라는 말은 다르다.
+   🔴 그리고 「**its face** carrying … marks」는 «앞면»의 뜻으로 쓴 말인데 모델이 **얼굴**로 읽어
+   눈과 웃음을 그렸다(사물이 인물이 된다 · 마법의 «아기 별» 조연과도 헷갈린다). 「flat side」로 못 박았다.
+   🔴 그런데 그것만으론 안 됐다 — 「no eyes and no face」를 달아도 **가운데에 흩뿌린 점 몇 개**는
+   둥근 별 위에서 저절로 «눈 둘 + 입»으로 읽힌다(2차 실렌더에서 또 웃었다). **부정문이 배치를 못 이긴다.**
+   그래서 «없다»고 말하는 대신 **자국을 얼굴이 될 수 없는 자리로 옮긴다** — 가운데가 아니라 뾰족한
+   꼭짓점 하나 쪽으로 몰아 둔다. 금지보다 배치가 세다. */
+const FAM3_STAR =
+  "the star piece — one thumbnail-sized five-pointed pale-gold star, small enough to sit on a fingertip " +
+  "yet glowing with its own soft warm light so it stands out even in a dim room, one flat side carrying " +
+  "a small scatter of tiny dot-like sparkle marks gathered off to one side near a single point of the star, " +
+  "the whole middle of the surface left smooth and completely blank, with no eyes and no face";
 const FAM3_STAR_UNDER = `${FAM3_STAR} (peeking out from under the pillow)`;
 const FAM3_STAR_SILL = `${FAM3_STAR} (resting on the windowsill)`;
 const FAM3_FEATHERS = "the feathers — small white downy feathers drifting in the air";
@@ -2346,7 +2351,7 @@ const FAMILY_S3_B_COLS: EpisodeSceneColumns = {
   2: { scenery: FAM3_BLANKET_CAVE, props: [] },
   3: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR],
        focus:
-         `one ${FAM3_STAR_LOOK}, lying on the creased white bedsheet with a scatter of very small sparkles around it` },
+         `${pinDesign(FAM3_STAR)}, lying on the creased white bedsheet with a scatter of very small sparkles around it` },
   4: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
   5: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
   6: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
@@ -2358,7 +2363,7 @@ const FAMILY_S3_B_COLS: EpisodeSceneColumns = {
   12: { scenery: FAM3_SILL_BLIZZARD, props: [] },
   13: { scenery: FAM3_FLOOR_DARK, props: [FAM3_STAR],
        focus:
-         `one ${FAM3_STAR_LOOK}, turned face up on the bedsheet so its faint dot-like marks show, glowing brighter now with a soft halo of light around it` },
+         `${pinDesign(FAM3_STAR)}, flipped over so the marked side shows upward on the bedsheet, glowing brighter now with a soft halo of light around it` },
   14: { scenery: FAM3_FLOOR_DARK, props: [FAM3_STAR] },
   15: { scenery: FAM3_FLOOR_DARK, props: [FAM3_STAR] },
   16: { scenery: FAM3_SILL_BIGSTAR, props: [FAM3_STAR_SILL] },
