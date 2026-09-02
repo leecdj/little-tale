@@ -235,7 +235,7 @@ export function buildAppendixLeaves({
         */}
         {!isSlotUnlocked(slot.index, hasPaid) ? (
           <AppendixLockedCard slot={slot} words={words} lockedCount={lockedSlotCount}
-            lockedPageCount={lockedPageCount} onPayClick={onPayClick} roomy={roomy} />
+            lockedPageCount={lockedPageCount} onPayClick={onPayClick} roomy={roomy} lang={wordLanguage} />
         ) : ACTIVITY_CLUE[slot.index] ? (
           <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
             onSlotSelect={slotNav} roomy={roomy} words={words} slots={slots} lang={wordLanguage}>
@@ -276,7 +276,7 @@ export function buildAppendixLeaves({
               ? <RhymeCollect wordSet={wordSet} seed={`${authorName}/${slot.index}`}
                   slotIndex={slot.index} roomy={roomy} narrow={narrow} />
               : <SyllableStack wordSet={wordSet} seed={`${authorName}/${slot.index}`}
-                  slotIndex={slot.index} roomy={roomy} narrow={narrow} />}
+                  slotIndex={slot.index} roomy={roomy} narrow={narrow} lang={wordLanguage} />}
           </SlotActivity>
         )}
       </AppendixSlotPage>

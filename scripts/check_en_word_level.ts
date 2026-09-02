@@ -422,6 +422,13 @@ if (scope === "book") {
          값이지 아이가 배울 낱말이 아니다. */
       samples.push([`ui.shell.${k}`, v.replace(/\{[^}]*\}/g, " ")]);
     }
+    /* 책·부록 화면의 «틀» 문구 (ADR-0052 · 2026-09-03). 🔴 부록 영어가 그전엔 **아무도 안
+       재고 있었다** — 인라인 삼항으로 흩어져 있어서다(「Just did it」·「My book, p.N」).
+       표로 모은 이유의 절반이 이 측정이다. */
+    const { bookShellCopy } = await import("../src/lib/bookShellCopy.ts");
+    for (const [k, v] of Object.entries(bookShellCopy("en") as Record<string, string>)) {
+      samples.push([`ui.book.${k}`, v.replace(/\{[^}]*\}/g, " ")]);
+    }
     /* 게임 화면의 글자.
      * 🔴 **중첩을 펼친다**(2026-09-01 복구). 한때 이 루프가 값을 전부 문자열로 가정했는데
      *    `demo`가 객체로 늘어나면서(`{tap, tapJump, …}`) `page.replace is not a function`으로

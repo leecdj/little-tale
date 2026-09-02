@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { bookShellCopy, fill } from "@/lib/bookShellCopy";
 import { PRIMARY } from "@/components/ui/button";
 import confetti from "canvas-confetti";
 import { cn } from "@/lib/utils";
@@ -92,6 +93,7 @@ export interface ListenAndFindProps {
  * 실패해도 조용하다 — 낱말은 글자로 화면에 있다.
  */
 export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, narrow = false, lang = "ko", tts, onAllDone }: ListenAndFindProps) {
+  const shell = bookShellCopy(lang);
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   /** 방금 틀린 카드 — 흔들림 한 번(420ms) 뒤 스스로 지워진다(아래 `pick` 주석). */
@@ -297,10 +299,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   /* 라벨에 "다시"를 쓰지 않는다 — 슬롯 2는 정답 순간 낱말을 들었지 문장을 들은 적이 없어서
      "다시"가 재생된 적 없는 오디오를 가리키게 된다(검수 지적 2026-08-07). */
   const rewardSpeech = quote && tts?.storyId
-    ? { text: quote.sentence, scoped: true, label: "책 문장 듣기" }
+    ? { text: quote.sentence, scoped: true, label: shell.hearSentence }
     : effClue === "gloss"
-      ? { text: q.answer.gloss, scoped: false, label: "뜻 듣기" }
-      : { text: q.answer.word, scoped: false, label: "낱말 듣기" };
+      ? { text: q.answer.gloss, scoped: false, label: shell.hearMeaning }
+      : { text: q.answer.word, scoped: false, label: shell.hearWord };
   /**
    * 보기 카드에 **글자를 빼는가** — 슬롯 2(뜻 알기)만 그렇다(편집장 결정 2-A · 2026-08-06).
    * 뜻을 듣고 **그림으로** 고르는 것이 이 장의 몸짓이고, 그래야 슬롯 1과 다른 판이 된다.
@@ -362,7 +364,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   const tool = !(narrow && collapsed) ? (
     <CueButton
       onPress={() => { setCued(true); void play(cueText); }}
-      label={effClue === "gloss" ? "뜻 다시 듣기" : "낱말 다시 듣기"}
+      label={effClue === "gloss" ? shell.hearMeaningAgain : shell.hearWordAgain}
       cued={!cued}
       roomy={roomy}
       narrow={narrow}

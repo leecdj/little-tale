@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { bookShellCopy, fill } from "@/lib/bookShellCopy";
 import { cn } from "@/lib/utils";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
@@ -19,6 +20,8 @@ export interface WordWalkInProps {
   /** 서사 한 줄 — "{이름}의 책에서 다섯 낱말이 걸어 나왔어요." */
   narration: string;
   onDone: () => void;
+  /** 그 책의 언어 (ADR-0052). */
+  lang?: "ko" | "en";
 }
 
 /**
@@ -36,7 +39,7 @@ export interface WordWalkInProps {
  * - 이 층은 활동 위에 `absolute`로 덮는다 — 리프 밖으로 나가지 않으므로 react-pageflip의
  *   DOM 조작과 겹치지 않는다(`fixed`는 리프 transform 아래에서 기울어진다 · `WordArtZoom` 참조).
  */
-export function WordWalkIn({ words, narration, onDone }: WordWalkInProps) {
+export function WordWalkIn({ words, narration, onDone, lang = "ko" }: WordWalkInProps) {
   const doneRef = useRef(false);
   const [leaving, setLeaving] = useState(false);
   const onDoneRef = useRef(onDone);
@@ -97,7 +100,7 @@ export function WordWalkIn({ words, narration, onDone }: WordWalkInProps) {
         ))}
       </ul>
       {/* 아이는 아무 데나 탭한다. 이 줄은 그걸 모르는 어른을 위한 것이다. */}
-      <span className="text-[11px] text-muted-foreground">화면을 누르면 바로 시작해요</span>
+      <span className="text-[11px] text-muted-foreground">{bookShellCopy(lang).tapToStart}</span>
     </div>
   );
 }

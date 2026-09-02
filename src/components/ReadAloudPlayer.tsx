@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from "react";
+import { bookShellCopy } from "@/lib/bookShellCopy";
 import { toChildSafeMessage } from "@/lib/errorInWorld";
 import { Play, Pause } from "lucide-react";
 import type { Persona } from "@/lib/voicePersonas";
@@ -50,9 +51,12 @@ export function ReadAloudPlayer({
   size = "lg",
   className,
   fullWidth = true,
-  playLabel = "들어보기",
-  pauseLabel = "일시정지",
-  loadingLabel = "준비 중…",
+  /* 기본 라벨은 **언어에서 받는다** — 호출부(미리보기)가 대개 명시적으로 넘기지만,
+     안 넘긴 자리가 한국어로 굳으면 영어 책에서 그 버튼만 한글이 된다. */
+  playLabel,
+  pauseLabel,
+  loadingLabel,
+  language,
   disabled = false,
 }: {
   storyId: string;
@@ -67,6 +71,8 @@ export function ReadAloudPlayer({
   playLabel?: string;
   pauseLabel?: string;
   loadingLabel?: string;
+  /** 그 책의 언어 — 위 라벨을 안 넘겼을 때의 기본값이 이걸 따른다. */
+  language?: string;
   /**
    * **지금 이 화면에서는 낭독이 할 일이 없다** — 눌리지 않게 한다(부록 리프 · 감사 2026-08-14).
    *
@@ -182,7 +188,12 @@ export function ReadAloudPlayer({
     void playAt(idxRef.current);
   }, [playAt]);
 
-  const label = loading ? loadingLabel : playing ? pauseLabel : playLabel;
+  const shell = bookShellCopy(language);
+  const label = loading
+    ? (loadingLabel ?? shell.gettingReady)
+    : playing
+      ? (pauseLabel ?? shell.pausePlayer)
+      : (playLabel ?? shell.listen);
 
   return (
     <>

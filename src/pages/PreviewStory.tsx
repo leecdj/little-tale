@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { bookShellCopy } from "@/lib/bookShellCopy";
 import { BrandFace } from "@/components/ui/BrandFace";
 import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
@@ -93,7 +94,7 @@ import { FALLBACK_AUTHOR_NAME, coverByline, PAYWALL_CTA_ACTION } from "@/lib/pay
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { shareButtonLabel, canNativeShare } from "@/lib/shareButtonLabel";
 import { cn } from "@/lib/utils";
-import { devPopup, devPreviewState, devPreviewPages, isPaidDevState, DEV_POPUP_SAMPLE, DEV_PREVIEW_STORY_META } from "@/lib/devPopupPreview";
+import { devLang, devPopup, devPreviewState, devPreviewPages, isPaidDevState, DEV_POPUP_SAMPLE, DEV_PREVIEW_STORY_META } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { cropFullBleed } from "@/lib/fullBleedCrop";
 import { objectShotSrc } from "@/lib/objectShotArt";
@@ -383,7 +384,11 @@ const PreviewStory = () => {
   const [isRevoking, setIsRevoking] = useState(false);
   /** 현재 살아있는 공유 링크 — 있으면 "공유 끄기"를 보여준다(편집장 결정 §7-3: 무기한 + 수동 취소). */
   const [activeShareUrl, setActiveShareUrl] = useState<string | null>(null);
-  const [storyTitle, setStoryTitle] = useState(devPopupKey || devStateKey ? DEV_POPUP_SAMPLE.storyTitle : "");
+  const [storyTitle, setStoryTitle] = useState(
+    devPopupKey || devStateKey
+      ? (devLang() === "en" ? DEV_POPUP_SAMPLE.en.storyTitle : DEV_POPUP_SAMPLE.storyTitle)
+      : "",
+  );
   /**
    * storyTitle의 ref 미러 — DB-load effect(마운트 1회)가 캡처한 stale closure가
    * `completePaidBookInBackground`를 부를 때도 **최신 제목**을 읽게 한다.
@@ -418,7 +423,7 @@ const PreviewStory = () => {
   const coverUrlForPersist = (pageOneImageUrl?: string | null): string | null =>
     typeof pageOneImageUrl === "string" && pageOneImageUrl.startsWith("http") ? pageOneImageUrl : null;
   const [storyPages, setStoryPages] = useState<StoryPageRow[]>(
-    () => (devStateKey ? devPreviewPages(devDoneImages, STORYBOOK_PAGE_COUNT) : []),
+    () => (devStateKey ? devPreviewPages(devDoneImages, STORYBOOK_PAGE_COUNT, devLang() ?? "ko") : []),
   );
   /**
    * 삽화 배치 생성 진행 (병렬 풀 + 재시도)
@@ -456,7 +461,10 @@ const PreviewStory = () => {
   // dev 검수 상태는 이야기 메타(테마·배경)도 채운다 — 이게 없으면 `hasAppendix`가 false라
   // 스트립의 낱말놀이·잠긴 부록 칸을 브라우저로 볼 수 없다(devPopupPreview.ts 주석).
   const [storyData, setStoryData] = useState<StoryCreationData | null>(
-    () => (devStateKey ? { ...DEV_PREVIEW_STORY_META } : null),
+    /* `?_lang=en`이면 **영어 책**으로 연다 — 챗의 `?_popup`과 같은 이유다(ADR-0052).
+       이게 없으면 영어 책 화면을 눈으로 볼 길이 없다: 실제로 영어로 10문항을 완주하고
+       결제까지 해야 도달한다. 프로덕션에서는 `devLang()`이 항상 null이다. */
+    () => (devStateKey ? { ...DEV_PREVIEW_STORY_META, language: devLang() ?? "ko" } : null),
   );
   /** 이미지 요청 시점에 React state(storyData)가 아직 비어 있을 수 있어, 파싱 직후 동기로 채움 */
   const storyPayloadRef = useRef<StoryCreationData | null>(null);
@@ -709,7 +717,7 @@ const PreviewStory = () => {
         // [ADR-0019] 서버 배달이 영속한 sceneSpec 복원 — 재열람 self-heal 이미지도 CAST MANIFEST를
         // 유지한다(종전엔 DB 왕복에서 소실돼 산문 폴백으로 떨어졌다).
         for (const p of dbPages) if (p.sceneSpec) sceneSpecsRef.current.set(p.pageNumber, p.sceneSpec);
-        setStoryTitle((data.final_title as string | null) || (data.title as string | null) || '나만의 동화책');
+        setStoryTitle((data.final_title as string | null) || (data.title as string | null) || shell.myStorybook);
         if (typeof data.cover_image_url === "string" && data.cover_image_url.length > 10) {
           setCoverImageUrl(data.cover_image_url);
         }
@@ -907,7 +915,7 @@ const PreviewStory = () => {
     if (storedStorybook) {
       try {
         const storybook = JSON.parse(storedStorybook);
-        setStoryTitle(storybook.title || "나만의 동화책");
+        setStoryTitle(storybook.title || shell.myStorybook);
         const pages = storybook.pages.map((page: { pageNumber: number; content: string; imagePrompt?: string }) => ({
           number: page.pageNumber,
           content: page.content,
@@ -1550,7 +1558,7 @@ const PreviewStory = () => {
     const p = (async () => {
       const rawBase = sessionStorage.getItem("storyGenRequestBase");
       const base = rawBase ? (JSON.parse(rawBase) as Record<string, unknown>) : {};
-      const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || storyTitleRef.current || "나만의 동화책";
+      const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || storyTitleRef.current || shell.myStorybook;
       const fg = storyPagesRef.current.filter((pg) => pg.number <= FREE_PREVIEW_PAGES);
       const outline20 = Array.isArray((base as { outline20?: unknown }).outline20)
         ? (base as { outline20: Array<{ page: number; beat?: string; storyText?: string }> }).outline20
@@ -1606,7 +1614,7 @@ const PreviewStory = () => {
       setPreviewTextGen("error");
       return;
     }
-    const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || "나만의 동화책";
+    const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || shell.myStorybook;
     setStoryTitle(bookTitle);
 
     // 1) 포그라운드: 무료 미리보기 N장 (되는대로 표시 + 이미지 생성) — 여기 실패면 대기화면이 error로 표시.
@@ -1836,6 +1844,16 @@ const PreviewStory = () => {
    * ⚠️ `storyData.language`를 직접 보면 안 된다 — 미저작 테마는 영어 책이어도 한국어 낱말이
    *    나오므로, 그때 운 놀이를 세우면 한국어 낱말로 운을 맞추라는 판이 된다.
    */
+  /**
+   * 이 책의 **틀** 언어 (ADR-0052). 본문·요약·제목이 이미 그 언어로 나오므로 틀도 따라간다.
+   *
+   * 🔴 아래 `appendixLang`과 **다른 판정이다.** 부록 낱말은 「그 테마의 영어 사전이 실제로
+   *    있는가」를 보지만(없으면 부록이 통째로 사라진다), 책 본문은 **권 단위로 전부거나
+   *    전무**라 `language` 하나로 정해진다(48/48 번역 완료 · `②-en 정합` 게이트가 지킨다).
+   */
+  const bookLang = storyData?.language === "en" ? "en" : "ko";
+  const shell = bookShellCopy(bookLang);
+
   const appendixLang = useMemo(() => {
     const theme = typeof storyData?.theme === "string" ? storyData.theme : "";
     const background = backgroundFromFactPack(storyData?.factPack);
@@ -2456,8 +2474,8 @@ const PreviewStory = () => {
       .from("stories")
       .update({
         ...(coverUrl ? { cover_image_url: coverUrl } : {}),
-        title: storyTitle || "나만의 동화책",
-        final_title: storyTitle || "나만의 동화책",
+        title: storyTitle || shell.myStorybook,
+        final_title: storyTitle || shell.myStorybook,
       })
       .eq("id", storyId);
     if (error) console.error("[payment] 결제 전 백업(메타) 실패(결제는 계속):", error.message);
@@ -3188,7 +3206,7 @@ const PreviewStory = () => {
                   ) : (
                     <>
                       <div className="h-32 w-24 rounded-lg bg-muted/50 animate-pulse" aria-hidden />
-                      <p className="text-sm text-muted-foreground">동화책을 불러오는 중이에요…</p>
+                      <p className="text-sm text-muted-foreground">{shell.opening}</p>
                     </>
                   )}
                 </div>
@@ -3277,6 +3295,7 @@ const PreviewStory = () => {
                     ...(mobileSpread
                       ? displayPages.map((page) => (
                           <SpreadPage
+                            language={bookLang}
                             key={`spread-${page.number}`}
                             page={page}
                             isImageLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
@@ -3297,6 +3316,7 @@ const PreviewStory = () => {
                         ))
                       : displayPages.flatMap((page) => [
                           <ImagePage
+                            language={bookLang}
                             key={`img-${page.number}`}
                             page={page}
                             isLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
@@ -3473,12 +3493,14 @@ const PreviewStory = () => {
                         <ChevronLeft className="w-5 h-5" />
                       </Button>
                       <PersonaPicker
+                        language={bookLang}
                         selected={persona}
                         onSelect={setPersona}
                         locked={!hasPaidDigital && readStoryPage > FREE_PREVIEW_PAGES}
                         variant="carousel"
                       />
                       <ReadAloudPlayer
+                        language={bookLang}
                         storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
                         pages={readAloudPages}
                         persona={persona}
@@ -3493,9 +3515,9 @@ const PreviewStory = () => {
                         variant="hero"
                         size="default"
                         fullWidth
-                        playLabel="읽어줄게"
-                        pauseLabel="멈출게"
-                        loadingLabel="준비 중…"
+                        playLabel={shell.readAloud}
+                        pauseLabel={shell.pause}
+                        loadingLabel={shell.gettingReady}
                         // 부록 리프에서는 잠근다 — 누르면 활동이 사라진다(위 `inAppendix` 주석)
                         disabled={inAppendix}
                         className="flex-1 min-w-0 rounded-full h-11 text-sm shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
@@ -3579,6 +3601,7 @@ const PreviewStory = () => {
                   </Button>
                   <div className="flex items-center gap-2 min-w-0 flex-[2]">
                     <ReadAloudPlayer
+                        language={bookLang}
                       storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
                       pages={readAloudPages}
                       persona={persona}
@@ -3593,14 +3616,15 @@ const PreviewStory = () => {
                       variant="hero"
                       size="lg"
                       fullWidth
-                      playLabel="읽어줄게"
-                      pauseLabel="잠깐 멈출게"
-                      loadingLabel="준비 중…"
+                      playLabel={shell.readAloud}
+                      pauseLabel={shell.pauseShort}
+                      loadingLabel={shell.gettingReady}
                       // 부록 리프에서는 잠근다 — 누르면 활동이 사라진다(위 `inAppendix` 주석)
                       disabled={inAppendix}
                       className="rounded-full h-[52px] shadow-[0_6px_16px_hsl(var(--primary)/.4)]"
                     />
                     <PersonaPicker
+                        language={bookLang}
                       selected={persona}
                       onSelect={setPersona}
                       locked={!hasPaidDigital && readStoryPage > FREE_PREVIEW_PAGES}
@@ -3991,6 +4015,11 @@ const PreviewStory = () => {
                   ? "border-t border-border/60"
                   : "md:flex-1 md:flex md:flex-col md:justify-center",
               )}>
+                {/* 🔴 **이 띠는 한국어다**(편집장 확정 2026-09-03 — 영어 캡처를 보고 판정).
+                    한때 `bookShellCopy`로 옮겼다가 되돌렸다: 여기서 하는 일은 전부 **부모의
+                    일**이다(책장에 저장·링크 공유·다음 책을 또 만들지 결정). 책을 다 읽은 뒤
+                    손이 가는 곳이지 이야기의 일부가 아니다. 경계는 «책 안이냐»가 아니라
+                    여전히 «누가 읽느냐»다(ADR-0052). */}
                 {/* [워딩 정리 2026-08-16] 이 띠 안에서 "다음 모험"이 제목·버튼 두 번 나왔다
                     (제목이 물어보고 버튼이 같은 말로 답하는 꼴). 제목은 **이야기**로 바꿔
                     반복을 지우고, 행동어 "다음 모험"은 버튼에만 남긴다. */}
