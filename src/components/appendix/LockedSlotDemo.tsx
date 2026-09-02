@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { bookShellCopy, fill } from "@/lib/bookShellCopy";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
 import { pieceColor } from "@/lib/rewardPieces";
@@ -9,6 +10,8 @@ export interface LockedSlotDemoProps {
   /** 이 책의 낱말 — 데모도 **아이의 낱말**로 돈다(견본 데이터 금지). */
   words: readonly WordEntry[];
   roomy: boolean;
+  /** 그 책의 언어 (ADR-0052). */
+  lang?: "ko" | "en";
 }
 
 /**
@@ -30,7 +33,8 @@ export interface LockedSlotDemoProps {
  * ⚠️ 데모는 **약속이다.** 여기서 보여준 것과 결제 후 나오는 활동이 다르면 그건 거짓말이 된다.
  *    활동을 바꾸면 이 파일도 같이 바꾼다.
  */
-export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps) {
+export function LockedSlotDemo({ slotIndex, words, roomy, lang = "ko" }: LockedSlotDemoProps) {
+  const shell = bookShellCopy(lang);
   const w = words[0];
 
   /** 공통 껍데기 — 데모는 전부 같은 크기의 무대 위에서 돈다(장마다 높이가 뛰면 넘길 때 흔들린다). */
@@ -169,10 +173,10 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
     <div className="flex w-full max-w-[15rem] flex-col gap-1.5 px-4">
       {/* 버블 마감 = 시연 `TalkBeat`·실제 슬롯 4와 같은 언어(부모 = 중립 · 아이 = primary). */}
       <span className="apx-demo-ask self-start rounded-[16px] rounded-bl-[4px] bg-muted/70 px-3 py-1 text-[11px] font-semibold">
-        {w.word}, 어디서 봤더라?
+        {fill(shell.whereDidISeeIt, { word: w.word })}
       </span>
       <span className="apx-demo-answer self-end rounded-[16px] rounded-br-[4px] bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground">
-        내 책에서!
+        {shell.inMyBook}
       </span>
     </div>,
   );

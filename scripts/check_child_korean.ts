@@ -69,6 +69,15 @@ const SCOPE = [
      안 보였다** — 이 게이트의 「정직한 한계」가 예견한 사각지대가 실물로 있었다.
      세는 것만으로는 안 고쳐지지만, **안 보이는 것보다 세어지는 편이 낫다.** */
   "src/lib/errorInWorld.ts",
+  /* 🔴 **화면이 또 잡았다**(2026-09-03 · 3·4단계 실측). 게이트가 SCOPE 안에서 0이 된 뒤에
+     영어 책을 실제로 띄웠더니 두 자리가 한국어로 남아 있었다:
+       · `voicePersonas.ts` — 낭독 목소리 이름(엄마·아빠…). 아이가 고르는 글자다. → 옮겼다.
+       · `authorLetter.ts` — 리틀테일이 어린 작가에게 보내는 편지. **아이가 읽는 책의 한 면**인데
+         **편집장 확정 원문**이라(「재저작 금지 · 수정은 재승인 필요」) 내가 못 옮긴다. → 5단계.
+     둘 다 SCOPE 밖이라 게이트는 초록이었다 — 세 번째로 같은 교훈이다. */
+  "src/lib/voicePersonas.ts",
+  "src/components/PersonaPicker.tsx",
+  "src/lib/authorLetter.ts",
 ].filter((f) => !f.includes("/_versions/") && !f.includes(".test."));
 
 /** 로그는 화면이 아니다. */
@@ -169,10 +178,9 @@ const PARENT_COPY: Allow[] = [
   /* ── 복구 · 오류 — 무언가 잘못됐을 때 **손을 대는 사람은 부모**다.
        영어로 바꾸면 아이는 어차피 못 고치고 부모는 덜 읽는다.
 
-     ⚠️ **이건 다섯째 범주다 — 편집장 확인 대기**(검수 지적 2026-09-02).
-        2026-09-01 경계 결정문이 이름 붙인 부모 채널은 **결제·로그인·약관·환불** 넷뿐이고,
-        「복구·오류」는 내가 같은 원리로 넓혀 잡은 것이다. 설계 아티팩트에서 여쭈었고
-        (「오류·복구 문구는 누가 읽습니까?」) 답이 오면 이 주석을 확정으로 고친다.
+     ✅ **다섯째 범주 — 편집장 확정 2026-09-03: 「이거는 부모로 두자」.**
+        2026-09-01 경계 결정문이 이름 붙인 부모 채널은 결제·로그인·약관·환불 넷이었고,
+        「복구·오류」는 같은 원리로 넓혀 잡은 것을 여쭈어 승인받은 것이다. 재론 금지.
         🔴 아이 채널의 «세상 안» 오류(`errorInWorld.ts`의 밀리 대사)는 **여기 없다** —
            그건 부모 토스트가 아니라 아이에게 하는 말이라 영어로 가야 한다. */
   { text: "동화책을 불러오지 못했어요", why: "복구 — 부모가 손을 댄다" },
@@ -277,6 +285,34 @@ const PARENT_COPY: Allow[] = [
   { text: "스티커, 컬러링북, 퍼즐 등 다양한 굿즈", why: "상거래" },
   { text: "굿즈 구경하기", why: "상거래" },
 
+  /* ── 완성 카드 · 그 아래 CTA 띠 — **편집장 확정 2026-09-03**(영어 캡처를 보고 판정).
+       「Your storybook is all done! / 내 책장에서 보기 / 책 공유 / Shall we make your hero's
+        next story? / Make the next adventure … 이거는 다 한국어로 유지하자 부모가 보는 데라」
+
+     한때 이 여덟을 `bookShellCopy`로 옮겼다가 **되돌렸다.** 그 띠에서 하는 일은 전부 부모의
+     일이다 — 책장에 저장·링크 공유·다음 책을 또 만들지 결정. 책을 다 읽은 뒤 손이 가는
+     곳이지 이야기의 일부가 아니다. 🔴 이 판정이 경계를 다시 못박는다:
+     **«책 안이냐 밖이냐»가 아니라 «누가 읽느냐»다.** 내가 «책 화면에 있으니 아이 것»으로
+     읽은 것이 틀렸다. */
+  { text: "동화책이 완성됐어요!", why: "완성 카드 — 부모(편집장 확정)" },
+  { text: "그림 ${}장까지 그려졌어요", why: "완성 카드 — 부모" },
+  { text: "${}의 책은 저장됐어요 · 못 그린 ${}장은 다시 열면 채워져요", why: "완성 카드 — 책장 저장 안내" },
+  { text: "못 그린 ${}장은 나중에 다시 열면 채워져요.", why: "완성 카드 — 책장 저장 안내" },
+  { text: "${}의 다음 이야기, 만들어 볼까요?", why: "CTA 띠 — 다음 책을 또 만들지는 부모가 정한다" },
+  { text: "${}의", why: "CTA 띠 — 모바일 짧은 판의 이름 조각" },
+  { text: "다음 모험 만들기", why: "CTA 띠 — 부모" },
+  { text: "새 이야기 만들기", why: "CTA 띠 — 부모" },
+
+  // ── 책 화면에서 남긴 것 (3단계 판정 · 2026-09-03)
+  { text: "뒷이야기를 불러오지 못했어요. 다시 시도해 볼까요?", why: "복구 — 결제 후 배달 실패. 손을 대는 사람은 부모다(편집장 확정)" },
+  { text: "주인공", why: "굿즈 섹션의 한국어 이름 폴백 — 그 블록은 상거래라 한국어다. 책 쪽의 같은 폴백은 문구 표(heroFallback)로 옮겼다" },
+  /* 🔴 뒤표지의 **각인** — 브랜드와 법적 고지 한 벌. 아이가 아니라 **보호자와 규제**를 향한다.
+     「AI가 만들었어요」는 AI 기본법(2026-01-22 시행)이 요구하는 표시이고 `aiDisclosure.test.ts`가
+     존재를 잠근다. 번역 게이트를 통과시키려고 법적 고지의 언어를 바꾸지 않는다.
+     ⚠️ 편집장이 「영어 책에는 영어 고지」로 판정하면 **법률 확인이 먼저**다 — 내가 정할 일이 아니다. */
+  { text: "리틀테일", why: "뒤표지 각인 — 아래 법적 고지와 한 벌이라 같은 말로 둔다" },
+  { text: "글과 그림은 ${}의 이야기를 바탕으로 AI가 만들었어요.", why: "AI 기본법 고지 — 규제가 보호하는 독자는 한국어를 읽는 보호자다" },
+
   // ── 부록의 부모 카드 (이름 그대로 «어른에게 하는 말»이다)
   { text: "낱말을 하나 골라 보라고 해 주세요. 고른 낱말로 같이 할 일이 열려요.", why: "ParentTalkCard — 어른에게 시키는 말" },
 ];
@@ -293,6 +329,27 @@ const LEGACY_OFF: Allow[] = [
     why: "companion OFF 갈래 — 위 줄의 캐릭터 없는 짝" },
   { text: "이제 마지막 질문이야. 천천히 마무리해보자!\\n\\n${displayText}",
     why: "companion OFF 갈래 — 켜져 있으면 `displayText`만 나간다" },
+];
+
+/**
+ * **a11y 전용 도우미가 만드는 문구** — 화면에 글자로는 안 뜨고 `aria-label`로만 나간다.
+ *
+ * 🔴 위 `A11Y` 정규식은 **그 줄에 `aria-label=`이 있을 때만** 알아본다. 그런데 라벨을
+ *    도우미 함수가 만들어 반환하면(`cellLabel(cell)` → `aria-label={cellLabel(...)}`)
+ *    문자열이 사는 줄에는 표식이 없다 — 「식별자 뒤에 숨은 문구」의 거울상이다.
+ *
+ * ⚠️ `PARENT_COPY`에 섞지 않는다. 그건 «부모가 읽는 것»이라는 **판정**이고 이건 «화면에 글자로
+ *    안 뜬다»는 **사실**이다. 섞으면 다음 사람이 목록을 못 믿는다.
+ * ⚠️ 등재 기준: 그 문자열의 **모든** 소비처가 aria/alt임을 grep으로 확인했을 때만.
+ */
+const A11Y_ONLY: Allow[] = [
+  // `PageStrip.cellLabel` · `appendixLabel` — 소비처는 `aria-label` 두 곳뿐(실측 2026-09-03).
+  { text: "낱말놀이", why: "PageStrip: aria-label 전용(cellLabel·«…로 가기»)" },
+  { text: "표지", why: "PageStrip.cellLabel — aria 전용" },
+  { text: "${cell.page}쪽", why: "PageStrip.cellLabel — aria 전용" },
+  { text: "잠긴 ${cell.count}장 — 열어보기", why: "PageStrip.cellLabel — aria 전용" },
+  { text: "${appendixLabel} ${cell.slot}번째", why: "PageStrip.cellLabel — aria 전용" },
+  { text: "잠긴 ${appendixLabel} ${cell.count}개 — 열어보기", why: "PageStrip.cellLabel — aria 전용" },
 ];
 
 /**
@@ -319,7 +376,7 @@ const NOT_ON_SCREEN: Allow[] = [
 /** `${…}` 안은 값이라 문구가 아니다 — 자리표시자로 정규화해 대조한다. */
 const norm = (s: string) => s.replace(/\$\{[^}]*\}/g, "${}").replace(/\s+/g, " ").trim();
 
-const ALLOWED = new Set([...PARENT_COPY, ...LEGACY_OFF, ...NOT_ON_SCREEN].map((a) => norm(a.text)));
+const ALLOWED = new Set([...PARENT_COPY, ...LEGACY_OFF, ...A11Y_ONLY, ...NOT_ON_SCREEN].map((a) => norm(a.text)));
 
 function stripComments(src: string): string {
   return src
@@ -425,16 +482,29 @@ export function scanAll(): Hit[] {
  *    (이 리포는 자기 자를 바꿔 통과할 뻔한 이력이 있다 — 미감 헌장 「법1」 2026-08.)
  *
  * ⚠️ 숫자는 **낮추기만 한다.** 0이 된 파일은 줄째 지운다.
+ *
+ * ✅ **2026-09-03: 이미 있던 파일은 전부 0이 됐다.** 그러니 **기존 항목의 숫자가 커지는 것**은
+ *    언제나 회귀다 — 「지금은 어쩔 수 없다」로 올리지 말 것.
+ *
+ * ⚠️ **새로 SCOPE에 들어오는 파일의 최초값은 예외다**(검수 지적 2026-09-03 — 앞 문장이
+ *    「줄이 하나라도 생기면 회귀」였는데 바로 아래 `authorLetter.ts`를 더해 자기모순이었다).
+ *    범위를 넓히는 것과 되돌아가는 것은 다른 일이고, diff에서도 다르게 보인다:
+ *    전자는 **줄이 늘고**, 후자는 **숫자가 커진다**. 다만 최초값도 «옮길 수 있는데 안 옮긴 것»이면
+ *    안 된다 — 아래 `authorLetter.ts`처럼 **왜 못 옮기는지**를 적을 수 있을 때만 등재한다.
  */
 export const RATCHET: Record<string, number> = {
-  "src/pages/PreviewStory.tsx": 25,
-  "src/components/book/BookPages.tsx": 12,
-  "src/components/book/PageStrip.tsx": 6,
-  "src/components/appendix/ListenAndFind.tsx": 5,
-  "src/components/appendix/SyllableStack.tsx": 4,
-  "src/components/ReadAloudPlayer.tsx": 3,
-  "src/components/appendix/LockedSlotDemo.tsx": 2,
-  "src/components/appendix/WordWalkIn.tsx": 1,
+  /**
+   * 🔴 **아이가 읽는 책의 한 면인데, 내가 못 옮긴다.**
+   *
+   * 리틀테일이 어린 작가에게 보내는 편지(앞 면지). 파일 머리말이 못박고 있다 —
+   * 「CEO 확정 원문(2026-07-30) · **원문 그대로 · 재저작 금지** · 수정은 재승인 필요」.
+   * 번역은 재저작이다. 브랜드 목소리라 사람 검수가 최종 게이트인 문서이므로, 게이트를
+   * 초록으로 만들자고 내가 영어판을 지어내지 않는다.
+   *
+   * ⇒ **5단계(내용 저작)로 넘긴다** — 영어 제목 144개와 같은 성격이고, 같은 방식으로
+   *    편집판 아티팩트를 내 편집장 승인을 받는다. 40이 0이 되는 날 이 줄을 지운다.
+   */
+  "src/lib/authorLetter.ts": 40,
 };
 
 /** 파일별 실측 — 래칫과 대조할 값. */

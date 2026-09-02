@@ -18,6 +18,8 @@ export interface AppendixLockedCardProps {
   onPayClick: () => void;
   /** 페이지가 넉넉한가(`isRoomyPage`) — 뷰포트가 아니라 **페이지 한 변**이 기준. */
   roomy: boolean;
+  /** 그 책의 언어 — **잠금 데모**만 따른다. 결제 CTA는 부모 몫이라 한국어다(ADR-0052). */
+  lang?: "ko" | "en";
 }
 
 /**
@@ -43,7 +45,7 @@ export interface AppendixLockedCardProps {
  * ⚠️ 그림이 없으면 조용히 빠진다(`WordArtZoom`) — 낱말은 글자로 남는다.
  */
 export function AppendixLockedCard({
-  slot, words, lockedCount, lockedPageCount, onPayClick, roomy,
+  slot, words, lockedCount, lockedPageCount, onPayClick, roomy, lang = "ko",
 }: AppendixLockedCardProps) {
   const five = words.slice(0, 5);
   return (
@@ -75,7 +77,7 @@ export function AppendixLockedCard({
            넘길 이유가 없었고, 넷을 사는 이유도 하나로 뭉개져 있었다. 잠금 화면이 보통 하는 일은
            *가리는* 것인데 여기서는 *돌려 보여준다*. 보기만 한다(`pointer-events-none`).
       */}
-      <LockedSlotDemo slotIndex={slot.index} words={words} roomy={roomy} />
+      <LockedSlotDemo slotIndex={slot.index} words={words} roomy={roomy} lang={lang} />
 
       {/*
         🔴 설명 한 줄(`뜻을 듣고 그림으로 찾아보는 곳이에요.` = `slot.lockedTeaser`)은

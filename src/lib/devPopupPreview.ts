@@ -161,12 +161,18 @@ const DEV_SAMPLE_SHOTS = [
   "/assets/choice-cards/adventure.advance.3.webp",
 ] as const;
 
-/** 검수용 20장 본문 — 실제와 같은 길이대여야 페이지 넘김·줄바꿈을 제대로 본다. */
-export function devPreviewPages(imagesDone: number, totalPages: number) {
+/**
+ * 검수용 본문 — 실제와 같은 길이대여야 페이지 넘김·줄바꿈을 제대로 본다.
+ * `?_lang=en`이면 영어 본문으로 연다 — 틀만 영어이고 본문이 한국어면 캡처로 판정이 안 된다.
+ */
+const DEV_PAGE_TEXT: Record<string, string> = {
+  ko: "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠. 루비는 조심스럽게 손을 내밀었어요.",
+  en: "Ruby saw something shiny at the end of the forest path. She went closer and found a little fox curled up there. Ruby held out her hand very gently.",
+};
+export function devPreviewPages(imagesDone: number, totalPages: number, language?: string) {
   return Array.from({ length: totalPages }, (_, i) => ({
     number: i + 1,
-    content:
-      "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠. 루비는 조심스럽게 손을 내밀었어요.",
+    content: DEV_PAGE_TEXT[language === "en" ? "en" : "ko"],
     imagePrompt: "scene",
     // 실제 에셋을 쓴다 — 빈 사각형이면 카드 주변 여백·대비를 실물로 판정할 수 없다.
     // ⚠️ **쪽마다 다른 URL**이어야 한다. 전 쪽에 같은 URL을 주면 페이월 티저 그리드(URL을 key로

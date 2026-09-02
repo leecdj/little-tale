@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { bookShellCopy, fill } from "@/lib/bookShellCopy";
 import { PRIMARY } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
@@ -21,6 +22,8 @@ export interface SyllableStackProps {
   roomy?: boolean;
   /** 좁은 폰(304px 리프) — 안내문·틈을 접는다. 371px 실측(넘침 0)은 이 축이 안 건드린다. */
   narrow?: boolean;
+  /** 그 책의 언어 (ADR-0052). */
+  lang?: "ko" | "en";
   onDone?: () => void;
 }
 
@@ -50,7 +53,8 @@ export interface SyllableStackProps {
  * 시각+청각 동시 발화 · **무벌**. 맥동(무언 어포던스)은 2026-08-06에 걷어냈다 —
  * 부록에서 아이가 안 건드렸는데 움직이는 것은 전부 폐지(결정 1-B).
  */
-export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narrow = false, onDone }: SyllableStackProps) {
+export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narrow = false, lang = "ko", onDone }: SyllableStackProps) {
+  const shell = bookShellCopy(lang);
   const words = stackWordsFor(wordSet);
   /** 지금 몇 번째 낱말인가 — 다섯을 차례로 세운다. */
   const [wi, setWi] = useState(0);
@@ -147,7 +151,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
       tool={!roomy && !done ? (
         <CueButton
           onPress={() => { setCued(true); void play(word.word); }}
-          label="낱말 듣기"
+          label={shell.hearWord}
           /*
             🔴 **형제(슬롯 1·2)와 같은 크기다**(편집장 지적 2026-08-16 · 컷 11·15 "왜 여기만
                음성 버튼이 작지"). 종전엔 한 치수 아래였고 근거가 둘이었는데 **둘 다 무너졌다**:
@@ -238,7 +242,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
             <CueButton
               variant="inline"
               onPress={() => { setCued(true); void play(word.word); }}
-              label="낱말 듣기"
+              label={shell.hearWord}
               cued={!cued}
               roomy={roomy}
               narrow={narrow}
@@ -307,7 +311,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
             onClick={goNext}
             className={cn(PRIMARY, "self-end min-h-[44px] rounded-full px-5 text-sm")}
           >
-            {last ? "다 했어요" : "다음"}
+            {last ? shell.allDone : shell.next}
           </button>
         </div>
       ) : (

@@ -11,6 +11,7 @@
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**.
  */
 import { Fragment, forwardRef, useState } from "react";
+import { bookShellCopy, fill } from "@/lib/bookShellCopy";
 import { PAGE_SHELL, PAGE_SHELL_LEFT, PAGE_SHELL_RIGHT } from "./pageShell";
 import { PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 import { Lock, RefreshCw } from "lucide-react";
@@ -91,8 +92,11 @@ export const ImagePage = forwardRef<HTMLDivElement, {
   pieces?: readonly TheaterPiece[];
   theme?: string;
   onRetry?: () => void;
-}>(({ page, isLocked, portraitUrl, characterName, justArrived, pieces, theme, onRetry }, ref) => {
+  /** 그 책의 언어 (ADR-0052) — 쪽 안의 틀 문구가 이걸 따른다. */
+  language?: string;
+}>(({ page, isLocked, portraitUrl, characterName, justArrived, pieces, theme, onRetry, language }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
+  const shell = bookShellCopy(language);
   return (
   <div ref={ref} className="book-page h-full">
     <div ref={leafRef} className={`${PAGE_SHELL_LEFT} flex items-center justify-center overflow-hidden`}>
@@ -114,7 +118,7 @@ export const ImagePage = forwardRef<HTMLDivElement, {
               />
               <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background/85 to-transparent pointer-events-none" aria-hidden />
               <span className="absolute bottom-3 left-1/2 -translate-x-1/2 text-xs font-semibold text-foreground bg-card/85 border border-border/60 rounded-full px-3 py-1 shadow-sm break-keep whitespace-nowrap">
-                {characterName?.trim() || "주인공"}
+                {characterName?.trim() || shell.heroFallback}
               </span>
             </div>
           ) : (
@@ -123,10 +127,10 @@ export const ImagePage = forwardRef<HTMLDivElement, {
               <Lock className="w-7 h-7" aria-hidden />
             </div>
             <p className="text-sm leading-snug break-keep">
-              이 장면도 곧 예쁜 그림이 돼요
+              {shell.pictureSoon}
             </p>
             <p className="text-[11px] text-muted-foreground/50">
-              전체 {STORYBOOK_PAGE_COUNT}장 중 {page.number}장째
+              {fill(shell.pageOf, { n: String(page.number), total: String(STORYBOOK_PAGE_COUNT) })}
             </p>
           </div>
           )
@@ -158,12 +162,12 @@ export const ImagePage = forwardRef<HTMLDivElement, {
         ) : (
           <div className="w-full h-full p-4 sm:p-6 flex flex-col items-center justify-center gap-3 text-center">
             <IllustrationPlaceholder
-              label={`${page.number}장`}
+              label={fill(shell.pageLabel, { n: String(page.number) })}
               sceneColor="mint"
               className="w-full max-w-[14rem] shrink-0"
             />
             <p className="text-sm text-muted-foreground leading-snug break-keep">
-              그림이 잠깐 쉬어가고 있어요
+              {shell.pictureResting}
             </p>
             {onRetry && (
               <Button
@@ -174,7 +178,7 @@ export const ImagePage = forwardRef<HTMLDivElement, {
                 className="rounded-full"
               >
                 <RefreshCw className="w-3.5 h-3.5 mr-1.5" aria-hidden />
-                다시 그리기
+                {shell.drawAgain}
               </Button>
             )}
           </div>
@@ -272,8 +276,11 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   theme?: string;
   onPayClick?: () => void;
   onRetry?: () => void;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry }, ref) => {
+  /** 그 책의 언어 (ADR-0052) — ImagePage와 같은 계약. */
+  language?: string;
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry, language }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
+  const shell = bookShellCopy(language);
   const bodyText = page.content.trim();
 
   if (isTextLocked) {
@@ -314,7 +321,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
               <div className="w-12 h-12 rounded-full bg-white/80 shadow-md grid place-items-center">
                 <Lock className="w-6 h-6" aria-hidden />
               </div>
-              <p className="text-xs leading-snug break-keep">이 장면도 곧 예쁜 그림이 돼요</p>
+              <p className="text-xs leading-snug break-keep">{shell.pictureSoon}</p>
             </div>
           ) : page.isGeneratingImage ? (
             /* [조각 극장] ImagePage와 같은 분기 — 조각 있으면 극장, 없으면 기존 로더(회귀 0) */
@@ -336,15 +343,15 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
           ) : (
             <div className="w-full h-full p-3 flex flex-col items-center justify-center gap-2 text-center">
               <IllustrationPlaceholder
-                label={`${page.number}장`}
+                label={fill(shell.pageLabel, { n: String(page.number) })}
                 sceneColor="mint"
                 className="w-full max-w-[10rem] shrink-0"
               />
-              <p className="text-xs text-muted-foreground break-keep">그림이 잠깐 쉬어가고 있어요</p>
+              <p className="text-xs text-muted-foreground break-keep">{shell.pictureResting}</p>
               {onRetry && (
                 <Button type="button" variant="outline" size="sm" onClick={onRetry} className="rounded-full h-8 text-xs">
                   <RefreshCw className="w-3 h-3 mr-1" aria-hidden />
-                  다시 그리기
+                  {shell.drawAgain}
                 </Button>
               )}
             </div>

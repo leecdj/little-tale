@@ -112,7 +112,10 @@ test("🔴 [화면 분기] '다시 그리기'는 생성 중도 아니고 그림�
   // 이 순서(생성 중 → 그림 → 실패)가 뒤집히면 위 플래그 작업이 통째로 무의미해진다.
   const genIdx = bookPages.indexOf("page.isGeneratingImage ?");
   const urlIdx = bookPages.indexOf("page.imageUrl ?");
-  const retryIdx = bookPages.indexOf("다시 그리기");
+  /* 🔴 앵커가 문자열 → **심볼**로 옮겨졌다(2026-09-03 · ADR-0052 언어 통일).
+     문구가 `bookShellCopy.drawAgain`으로 들어가면서 소스에 한글 리터럴이 없어졌다.
+     재는 것(세 갈래의 **순서**)은 그대로다 — 앵커만 따라간다. */
+  const retryIdx = bookPages.indexOf("shell.drawAgain");
   assert.ok(genIdx > -1 && urlIdx > -1 && retryIdx > -1, "BookPages의 삽화 분기 3단이 사라졌다");
   assert.ok(
     genIdx < urlIdx && urlIdx < retryIdx,
