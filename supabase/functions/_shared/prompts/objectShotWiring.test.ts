@@ -86,7 +86,7 @@ async function realBookRows(theme: string, seed: number, bi: 0 | 1) {
   return book.outline20;
 }
 
-test("🔴 실제로 조립한 책에서 무료 사물 샷이 미리 구운 그림으로 바뀐다 — 합성 mock 아님", async () => {
+test("🔴 실제로 조립한 책에서 사물 샷이 미리 구운 그림으로 바뀐다 — 합성 mock 아님", async () => {
   const style = CHARACTER_VISUAL_STYLE_VARIANTS[0];
   const rows = await realBookRows("adventure", 0, 0);   // adventure-s0A: p2가 사물 샷(구워져 있다)
   const p2 = rows.find((r) => r.page === 2)!;
@@ -107,18 +107,22 @@ test("🔴 실제로 조립한 책에서 무료 사물 샷이 미리 구운 그�
 });
 
 /**
- * 🔴 **유료 쪽은 바꾸지 않는다** — 미리 구운 그림은 `/assets/`에서 인증 없이 받아진다.
- * 무료 구간은 원래 그렇게 나가니 손해가 없지만, 유료 쪽까지 그러면 `generate-images`가 지키던
- * 결제 게이트를 정적 자산이 우회한다(검수 2026-09-02 지적). 파일은 구워 두되 쓰지 않는다.
+ * 🔴 **유료 쪽도 바꾼다** — 편집장 판정 2026-09-02(ADR-0051).
+ *
+ * 한때 「무료 구간만」으로 두었다가 되돌렸다. 그 분기의 근거(«무료라 정적으로 내줘도 안 샌다»)는
+ * **지금 모델에서만** 성립하고, ADR-0049를 켜면 책의 모든 쪽이 결제 뒤가 되어 뜻을 잃는다.
+ * 지금 유저가 0이고 유저는 켜는 날 오므로, 오늘의 모델에 맞춰 가르면 낡을 코드를 미리 쓰는 것이다.
+ * 이 테스트가 그 판정을 못 박는다 — 되돌리려면 ADR-0051을 먼저 뒤집어야 한다.
  */
-test("유료 쪽(p8)은 미리 구운 그림이 있어도 안 바꾼다 — 결제 게이트를 정적 자산이 우회하지 않게", async () => {
+test("유료 쪽(p8)도 미리 구운 그림을 쓴다 — 쪽으로 가르지 않는다(ADR-0051)", async () => {
   const style = CHARACTER_VISUAL_STYLE_VARIANTS[0];
-  const rows = await realBookRows("growth", 0, 0);      // growth-s0A: p8이 사물 샷(구워져 있다)
+  const rows = await realBookRows("growth", 0, 0);      // growth-s0A: p8이 사물 샷
   const p8 = rows.find((r) => r.page === 8)!;
   assert.equal((p8.sceneSpec as { shot?: string }).shot, "object", "이 책 p8이 사물 샷이 아니다 — 전제가 깨졌다");
-  assert.ok(OBJECT_SHOT_FILES.includes("growth-s0A-p8-st0"), "그 파일은 구워져 있어야 이 검사가 의미 있다");
-  assert.equal(objectShotSrc(p8.sceneSpec as never, p8.page, style), null,
-    "유료 쪽인데 미리 구운 그림을 내줬다 — 결제 게이트 우회");
+  assert.ok(OBJECT_SHOT_FILES.includes("growth-s0A-p8-st0"), "그 파일이 구워져 있어야 이 검사가 의미 있다");
+  assert.equal(objectShotSrc(p8.sceneSpec as never, p8.page, style),
+    "/assets/object-shots/growth-s0A-p8-st0.webp",
+    "유료 쪽인데 안 바꿨다 — 쪽으로 가르지 않기로 했다(ADR-0051)");
 });
 
 test("모르는 것이 하나라도 있으면 안 바꾼다 — 최악이 «전과 같음»이어야 한다", async () => {

@@ -20,7 +20,6 @@
  */
 import { CHARACTER_VISUAL_STYLE_VARIANTS } from "./bookTypes.ts";
 import { OBJECT_SHOT_FILES } from "./objectShotManifest.ts";
-import { FREE_PREVIEW_PAGES } from "./storyConstants.ts";
 
 const AVAILABLE = new Set(OBJECT_SHOT_FILES);
 
@@ -62,7 +61,8 @@ export function styleIndexOf(artStyle: string | undefined): number | null {
  * 바꾸는 조건 넷이 **모두** 맞아야 한다 — 하나라도 모르면 안 바꾼다:
  *   ① 그 쪽이 사물 샷이다(`shot === "object"`)  ② 테마·시드·분기·쪽을 안다
  *   ③ 그 책의 화풍 번호를 안다                   ④ 그 파일이 실제로 구워져 있다
- *   ⑤ **무료 구간이다** — 유료 쪽은 결제 게이트를 지나야 한다(아래 주석)
+ *
+ * 🔴 쪽으로 가르지 않는다(무료/유료) — 근거는 아래 본문 주석과 ADR-0051.
  */
 export function objectShotSrc(
   spec: ObjectShotKey | undefined,
@@ -71,14 +71,21 @@ export function objectShotSrc(
 ): string | null {
   if (!spec || spec.shot !== "object") return null;
   if (typeof page !== "number" || !Number.isInteger(page)) return null;
-  /* 🔴 **유료 쪽은 바꾸지 않는다**(검수 2026-09-02). 미리 구운 그림은 `/assets/`에서 인증 없이
-     받아진다 — 무료 구간(p1~p3)은 원래 그렇게 나가니 손해가 없지만, 유료 쪽까지 그러면
-     `generate-images`가 지키던 결제 게이트(storyId + 소유권 + paid)를 **정적 자산이 우회한다.**
-     조합이 적어 URL을 훑으면 유료 그림을 그대로 받을 수 있고, 이 리포는 정확히 그 종류의 사고
-     (스토리 id가 범용 게이트 토큰이 된 건)를 겪은 적이 있다. 되돌리기도 어렵다 —
-     한 번 나가면 이미 긁힌 것은 되돌릴 수 없다.
-     ⇒ 유료 쪽(p8)의 그림은 **구워는 두되 쓰지 않는다.** 켜려면 편집장 결정이 먼저다. */
-  if (page > FREE_PREVIEW_PAGES) return null;
+  /**
+   * 🔴 **쪽으로 가르지 않는다** — 편집장 판정 2026-09-02(ADR-0051).
+   *
+   * 한때 「무료 구간(p1~p3)만 바꾼다」로 두었다. 근거는 «미리 구운 그림은 `/assets/`에서 인증 없이
+   * 받아지니 유료 쪽은 결제 게이트를 우회한다»였고, 그건 **지금 모델에서만** 성립한다.
+   * ADR-0049가 켜지면 무료 미리보기 3장이 폐지돼 **책의 모든 쪽이 결제 뒤**가 되므로, 그 분기는
+   * 그 날 뜻을 잃는다 — 그리고 화면에 안 나오는 갈래라 **눈으로도 안 걸린다.**
+   *
+   * 편집장 판정: **지금 유저가 0이고 유저는 켜는 날 온다.** 그러니 오늘의 모델에 맞춰 가르면
+   * 낡을 코드를 미리 쓰는 것이다. ⇒ **모든 쪽에서 쓴다.**
+   * 감수하는 것: URL을 훑으면 미리 구운 그림을 결제 없이 받을 수 있다. 새는 것은
+   * **글자도 인물도 이야기도 없는 «사물 그림» 한 장**이고, 아이 캐릭터·이름·선택은 애초에 없다.
+   * 견주는 것: 가르면 켜는 날 **모든 아이가 다시 주사위를 던진다**(같은 프롬프트로도 여름 배경·
+   * 사진 같은 그림이 나온 편차를 실측했다). 근거·대안은 ADR-0051.
+   */
   const { theme, seed, branch } = spec;
   if (typeof theme !== "string" || !theme) return null;
   if (typeof seed !== "number" || typeof branch !== "number") return null;
