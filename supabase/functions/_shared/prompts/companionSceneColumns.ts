@@ -1284,7 +1284,10 @@ const FRIENDSHIP_S3_B_COLS: EpisodeSceneColumns = {
   2: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
   3: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX],
        focus:
-         `${FRI3_LUNCHBOX_LOOK}, half hidden under the lifted corner of one sky-blue and white checked picnic mat` },
+         /* 🔴 [편집장 회신 2026-09-02] 「돗자리가 **도시락 위에도** 있어」. 「under the lifted corner」가
+            «들린 자락이 상자를 덮는» 그림으로 읽혔다 — 위치를 «아래»라고만 말하면 모델은 덮는 쪽도
+            같이 그린다. ⇒ **자락이 어디로 접혔는지**를 말한다: 상자 **옆으로** 젖혀져 상자는 훤히 드러난다. */
+         `${FRI3_LUNCHBOX_LOOK}, sitting clear on the grass with one corner of a sky-blue and white checked picnic mat peeled back and folded flat beside it, the whole lunchbox out in the open and nothing lying across its lid` },
   4: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
   5: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
   6: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
@@ -1422,8 +1425,25 @@ const GROWTH_S0_A_COLS: EpisodeSceneColumns = {
   11: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
   12: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
   13: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF],
+       /* 🔴 [편집장 회신 2026-09-02 — 3벌 전부 반려] 「커버가 여기저기 섞여 있고 **책처럼** 보여야 해」.
+          원인은 문장 순서다 — 정본이 **표지를 자세히** 그리라 말한 **뒤에** 「lying open」이 오니,
+          모델이 «펼친 책 위에 표지를 따로 얹은» 그림을 세 벌 다 그렸다. 정본을 뺄 수는 없다
+          (그래야 다른 쪽의 그 책과 같은 책으로 보인다). ⇒ **표지가 지금 어디 있는지를 말한다**:
+          펼쳤으니 표지는 **밑에 깔려 안 보인다**. 자리를 안 적으면 모델이 눈에 띄는 데 둔다. */
        focus:
-         `${pinDesign(GRO0_BOOK)}, lying open near its end on the reading table — only a few pages left standing on the right, the read pages heaped thick on the left, a thin ribbon bookmark trailing down the crease` },
+         /* 🔴 [2재저작 2026-09-02] 1차로도 세 벌 중 둘이 틀렸다 — 하나는 **표지를 페이지 위에 따로
+            얹었고**, 하나는 **펼친 면에 글자를 가득** 그렸다(NO TEXT 위반). 둘 다 «형태»로 못 박는다:
+            ⑴ 이 책은 **한 덩어리**다 — 두 페이지 뭉치가 책등에서 만나고 빨간 표지는 그 **아래
+              가장자리로만** 보인다(표지를 얹을 자리 자체를 없앤다).
+            ⑵ 펼친 면은 **아무 자국 없이 비어 있다**(글자를 안 그릴 이유를 형태로 준다). */
+         /* 🔴 [3재저작 2026-09-02] 여기만 `pinDesign()`을 안 쓴다 — **의도적 예외**이고 이유가 있다.
+            정본(`GRO0_BOOK`)은 «닫힌 책의 표지»를 통째로 서술한다(빨간 표지·은빛 테두리·가운데 장식).
+            그걸 «펼친 책» 쪽에 그대로 이어 붙이면 모델이 **두 상태를 다 그린다** — 펼친 책 아래
+            닫힌 책이 한 권 더 놓인 그림이 세 번 나왔다(①에서 반복). 문자열 동일성은 좋은 규율이지만,
+            **정본이 그 쪽의 상태와 어긋나면 그것부터 푼다.**
+            ⇒ 색 낱말(warm red cover · plain silver border)은 그대로 쓰되, 표지는 «펼친 면 아래
+              가장자리»로만 존재한다고 적는다. 가운데 장식은 펼치면 안 보이므로 말하지 않는다. */
+         `one thick storybook lying open flat on the light-wood reading table, drawn as a single object — its warm red cover with a plain silver border visible only as a thin edge running underneath the open pages, the read pages stacked thick on the left, a few pages still standing on the right, each open page filled with a soft picture-book illustration and nothing else on the paper, a thin ribbon bookmark trailing down the crease` },
   14: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
   15: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
   16: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
@@ -1565,7 +1585,10 @@ const GROWTH_S2_A_COLS: EpisodeSceneColumns = {
   2: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAPER, GRO2_BRUSH, GRO2_DESK] },
   3: { scenery: GRO2_SHELF_CORNER, props: [GRO2_SHELF, GRO2_CLAY, GRO2_PAINTS],
        focus:
-         `${pinDesign(GRO2_CLAY)} — one rounded lump on the art-room worktable with finger dents pressed into its sides, slumping over to one side, a few small crumbs around its base` },
+         /* 🔴 [재롤+보강 2026-09-02] ①(3D CGI)에서 살굿빛 매끈한 덩어리가 나와 «점토»로 안 읽혔다
+            (편집장: 「점토 안 같아」). 색은 정본이 정하니 건드리지 않고 **표면**을 말해 준다 —
+            점토를 점토로 만드는 것은 색이 아니라 **무광·거친 결·손자국**이다. */
+         `${pinDesign(GRO2_CLAY)} — one rounded lump on the art-room worktable, its surface matt and slightly grainy like unfired clay with clear thumb-and-finger prints pressed all over it, slumping over to one side, a few small crumbs around its base` },
   4: { scenery: GRO2_SHELF_CORNER, props: [GRO2_CLAY, GRO2_PAINTS, GRO2_SHELF] },
   5: { scenery: GRO2_SHELF_CORNER, props: [GRO2_CLAY, GRO2_PAINTS, GRO2_SHELF] },
   6: { scenery: GRO2_SHELF_CORNER, props: [GRO2_CLAY, GRO2_DESK, GRO2_SHELF] },
@@ -2104,9 +2127,20 @@ const FAMILY_S0_A_COLS: EpisodeSceneColumns = {
      💡 남은 관찰(미판정): 렌더된 날짜가 2·3·4·5·7 / 9·10·11·14·15처럼 **띄엄띄엄**이다.
         아이는 안 보지만 부모는 볼 수 있다. 지금은 안 건드린다. */
   3: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER],
-       focus: "a paper wall calendar hanging on the living-room wall — a grid of small squares, one big " +
-              "hand-drawn red star filling a single square near the middle, the page curling a little at " +
-              "the bottom corner" },
+       /* 🔴 [편집장 회신 2026-09-02 — 3벌 전부 반려] 「글씨는 없어야 하고 숫자만 있어도 되는데
+          **달력처럼** 보여야 해」. 종전엔 「작은 칸들의 격자」라고만 적어 두 갈래로 갈렸다 —
+          격자만 크게 잡혀 «무늬»로 보이거나, 모델이 빈칸을 **한글 낱말로 채우거나**.
+          🔴 그런데 **숫자로는 못 푼다.** 같은 프롬프트의 `NO TEXT IN IMAGE (ABSOLUTE)`가
+          「no letters, no words, no Korean or English characters」라고 못 박고, 숫자도 문자라
+          모델이 그쪽을 따른다 — 그리고 **따르는 쪽이 옳다**(그 블록이 깨진 한글을 막는 자리다).
+          ⇒ **형태로 달력을 만든다**: 벽에 걸린 한 장짜리 월 달력 · 위에 제본 띠 · 아래 모서리가
+          말린 종이 · 그 위의 빨간 별 하나. 카메라도 물린다 — 달력 «전체»가 화면에 들어와야
+          달력으로 읽힌다(종전엔 격자만 확대돼 무늬가 됐다). */
+       focus: "one whole paper wall calendar hung flat against the living-room wall on a small nail, its " +
+              "back flush to the wall and its shadow falling on the wall right behind it, seen complete " +
+              "from a little way back — a single month page with a bound strip across the top, a grid of " +
+              "seven columns of empty ruled squares, the bottom corner curling forward, and one big " +
+              "hand-drawn red star inked across a single square near the middle" },
   4: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
   5: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
   6: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
