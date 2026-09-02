@@ -29,7 +29,7 @@
   },
   "family.greetings.3": {
     "ko": "안녕! 나는 밀리야. 여긴 포근한 침대 방이야. 이불이 구름처럼 몽실몽실해!",
-    "en": "Hello! I'm Milli. This is the soft bedroom. The blanket is like a cloud!"
+    "en": "Hello! I'm Milli. This is the soft bedroom. The quilt is like a cloud!"
   },
   "family.greetingsChat.0": {
     "ko": "안녕! 나는 밀리야. 여긴 우리 집 거실이야.",
@@ -993,7 +993,7 @@
   },
   "family.episodes.3.climaxes.0": {
     "ko": "별빛이 이불 위로 환하게 쏟아졌어! {주인공:이는} 두 손을 모으고 마음속 소원을 가만히 빌었어. \"소원을 들었단다~\" 별님이 살며시 속삭이며 한 번 더 반짝였어!",
-    "en": "Starlight poured over the blanket! {주인공} put hands together and quietly made a wish. \"I heard your wish~\" the star whispered and twinkled again!"
+    "en": "Starlight poured over the quilt! {주인공} put hands together and quietly made a wish. \"I heard your wish~\" the star whispered and twinkled again!"
   },
   "family.episodes.3.climaxes.1": {
     "ko": "마지막 글자를 읽는 순간, 별 조각이 환하게 빛났어! \"사랑하는 아이에게, 좋은 꿈 꾸렴~\" 별에서 온 편지였지 뭐야! 마음이 몽글몽글 따뜻해졌어.",
@@ -1001,7 +1001,7 @@
   },
   "family.episodes.3.climaxChat.0": {
     "ko": "별빛이 이불 위로 쏟아졌어! 두 손 모으고 소원을 빌자 \"소원을 들었단다~\" 별님이 속삭여 줬어.",
-    "en": "Starlight poured over the blanket! When I made a wish with hands together, \"I heard your wish~\" the star whispered."
+    "en": "Starlight poured over the quilt! When I made a wish with hands together, \"I heard your wish~\" the star whispered."
   },
   "family.episodes.3.climaxChat.1": {
     "ko": "마지막 글자를 읽는 순간, 별 조각이 환하게 반짝였어! \"좋은 꿈 꾸렴~\" 별님이 남긴 편지였어!",
@@ -1009,7 +1009,7 @@
   },
   "family.episodes.3.echoes.0": {
     "ko": "별빛이 이불 위로 살짝 내려앉았어! 그때 베개 밑 별 조각도 덩달아 은은히 빛났어. 무슨 비밀이 적혀 있는 걸까?",
-    "en": "Starlight settled on the blanket! Then the star piece under the pillow glowed softly too. What secret is written on it?"
+    "en": "Starlight settled on the quilt! Then the star piece under the pillow glowed softly too. What secret is written on it?"
   },
   "family.episodes.3.echoes.1": {
     "ko": "별 조각을 창가에 살짝 올려 뒀어. 그러자 창밖 별들이 다 같이 반짝반짝 화답했어! 빌지 않은 소원까지 들어준 것만 같았어.",
@@ -1109,11 +1109,11 @@
   },
   "family.ep3.bye1.b.display": {
     "ko": "🛏️ 이불을 폭 덮고 누워 인사하자!",
-    "en": "🛏️ Get under the blanket and say goodnight!"
+    "en": "🛏️ Get under the quilt and say goodnight!"
   },
   "family.ep3.bye1.b.value": {
     "ko": "이불 덮고 누워 인사하기",
-    "en": "got under the blanket and said goodnight"
+    "en": "got under the quilt and said goodnight"
   },
   "family.episodes.3.farewells.0": {
     "ko": "별님이 속삭였어. \"내일은 거실에서 또 만나자~\" 두근두근, 스르르 잠이 밀려왔어.",
@@ -1621,15 +1621,15 @@
   },
   "family.cs7.s1.display": {
     "ko": "🛏️ 강아지랑 이불을 깔자!",
-    "en": "🛏️ Spread a blanket with the puppy!"
+    "en": "🛏️ Spread a quilt with the puppy!"
   },
   "family.cs7.s1.value": {
     "ko": "강아지랑 이불을 깔아 받기",
-    "en": "spread a blanket with the puppy to catch it"
+    "en": "spread a quilt with the puppy to catch it"
   },
   "family.cs7.s1.result": {
     "ko": "강아지랑 이불을 쫙 깔았어. 호랑이 인형이 사뿐 내려앉았어!",
-    "en": "I spread the blanket with the puppy. The tiger toy landed softly!"
+    "en": "I spread the quilt with the puppy. The tiger toy landed softly!"
   },
   "family.cs7.s2.display": {
     "ko": "🧤 아빠랑 앞치마 펼치자!",
@@ -1877,23 +1877,23 @@
   },
   "family.rest.1.label": {
     "ko": "이불 속",
-    "en": "Under the blanket"
+    "en": "Under the quilt"
   },
   "family.rest.1.qFrag": {
     "ko": "이불 속에 쏙 들어가 볼까",
-    "en": "go snuggly under the blanket"
+    "en": "go snuggly under the quilt"
   },
   "family.rest.1.display": {
     "ko": "🛏️ 이불 속에 쏙 들어가자!",
-    "en": "🛏️ Let's go snuggly under the blanket!"
+    "en": "🛏️ Let's go snuggly under the quilt!"
   },
   "family.rest.1.value": {
     "ko": "이불 속에 쏙 들어가 쉬기",
-    "en": "went snuggly under the blanket to rest"
+    "en": "went snuggly under the quilt to rest"
   },
   "family.rest.1.result": {
     "ko": "이불 속에 쏙! 구름처럼 폭신폭신해…",
-    "en": "Under the blanket! It's as soft as a cloud…"
+    "en": "Under the quilt! It's as soft as a cloud…"
   },
   "family.rest.2.label": {
     "ko": "꼭 껴안기",
@@ -13361,7 +13361,7 @@
   },
   "magic.rest.0.result": {
     "ko": "별빛 아래 누우니까, 포근한 이불을 덮은 것 같아…",
-    "en": "Lying under the stars feels like a warm blanket…"
+    "en": "Lying under the stars feels like a warm quilt…"
   },
   "magic.rest.1.label": {
     "ko": "손잡고 걷기",
