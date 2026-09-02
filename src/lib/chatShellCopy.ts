@@ -65,6 +65,42 @@ export type ChatShellCopy = {
   skipGame: string;
   /** 배달 실패 재시도 */
   retry: string;
+  /**
+   * ── Q10 뒤: 요약과 «제목 고르기» (편집장 지시 2026-09-02).
+   *
+   * 🔴 여기까지가 «챗 화면»이다. 요약 본문·제목 후보는 **서버가 이미 그 언어로** 내려보내고
+   *    (`companionBook.ts`의 `summary_ko`·`titleSuggestions` — 이름과 달리 언어를 따른다),
+   *    그 위에 얹히는 **틀**만 여기 있었다. 이야기는 영어인데 그 이야기를 담은 상자가
+   *    한국어였다 — 그래서 아이는 자기가 방금 만든 것을 못 알아본다.
+   */
+  questionCounter: string;
+  previewTab: string;
+  loadingChoices: string;
+  allQuestionsDone: string;
+  makingSummary: string;
+  titleDialogHeading: string;
+  pickTitle: string;
+  orWriteYourOwn: string;
+  titlePlaceholder: string;
+  pickTitleFirst: string;
+  makeTheBook: string;
+  /** 제목을 못 고른 채 저장될 때의 책 이름 — 책장 카드에 그대로 뜬다. */
+  untitledStory: string;
+  /**
+   * ── 챗 화면의 나머지 틀 (2026-09-02 · 실화면 촬영이 잡았다)
+   * 조각 트래커는 `components/ui/`에 살아서 첫 SCOPE에서 빠져 있었고, 영어 챗 화면에
+   * 「거의 다 왔어요」가 그대로 떠 있었다 — **게이트가 못 보는 자리는 게이트로 못 찾는다.**
+   */
+  trackerAlmost: string;
+  trackerComplete: string;
+  tapToClose: string;
+  /** 큰 화면 안내 — 폰에서 세션 1회. 「돌려라」가 아니라 「더 큰 기기도 있다」다. */
+  bigScreenTitle: string;
+  bigScreenBody: string;
+  hintDismiss: string;
+  /** 가로 안내(은퇴 · 컴포넌트만 보존 — 되살릴 때 언어가 이미 붙어 있게 둔다). */
+  rotateTitle: string;
+  rotateBody: string;
 };
 
 const KO: ChatShellCopy = {
@@ -89,6 +125,26 @@ const KO: ChatShellCopy = {
   playGame: "게임하기",
   skipGame: "건너뛰기",
   retry: "응, 다시!",
+  questionCounter: "질문 {n}/{total}",
+  previewTab: "미리보기",
+  loadingChoices: "선택지를 가져오는 중이에요…",
+  allQuestionsDone: "{total}개 질문 완료!",
+  makingSummary: "이야기 요약과 제목을 만들고 있어요...",
+  titleDialogHeading: "우리가 만든 이야기",
+  pickTitle: "제목을 골라주세요",
+  orWriteYourOwn: "또는 직접 입력",
+  titlePlaceholder: "예: 루비의 숲속 모험",
+  pickTitleFirst: "제목을 선택해주세요",
+  makeTheBook: "동화책 만들기",
+  untitledStory: "새 이야기",
+  trackerAlmost: "거의 다 왔어요",
+  trackerComplete: "이야기가 완성돼요",
+  tapToClose: "탭하면 닫혀요",
+  bigScreenTitle: "크게 보고 싶으면",
+  bigScreenBody: "태블릿·PC에서도 열려요",
+  hintDismiss: "이대로 볼래요",
+  rotateTitle: "폰을 옆으로 눕히면",
+  rotateBody: "동화책이 커져요!",
 };
 
 /**
@@ -117,6 +173,27 @@ const EN: ChatShellCopy = {
   playGame: "Play!",
   skipGame: "Not now",
   retry: "Yes, again!",
+  questionCounter: "Question {n}/{total}",
+  previewTab: "Peek",
+  loadingChoices: "Getting your choices…",
+  allQuestionsDone: "All {total} questions done!",
+  makingSummary: "Making your summary and titles...",
+  titleDialogHeading: "The story we made",
+  pickTitle: "Pick a title",
+  orWriteYourOwn: "Or write your own",
+  /** 예시 이름은 **음역이 아니라 영어 이름**이다 — 아이가 따라 쓰는 자리다. */
+  titlePlaceholder: "like: Ruby and the Forest",
+  pickTitleFirst: "Please pick a title",
+  makeTheBook: "Make my book!",
+  untitledStory: "New story",
+  trackerAlmost: "Almost there!",
+  trackerComplete: "Your story is ready",
+  tapToClose: "Tap to close",
+  bigScreenTitle: "Want to see it bigger?",
+  bigScreenBody: "It opens on a tablet or a computer too",
+  hintDismiss: "This is fine",
+  rotateTitle: "Turn your phone sideways",
+  rotateBody: "Your book gets bigger!",
 };
 
 /** 그 언어의 틀 문구. `en`만 영어, 나머지(모르는 언어·없음)는 전부 한국어로 떨어진다. */

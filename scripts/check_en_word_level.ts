@@ -417,7 +417,10 @@ if (scope === "book") {
     // 챗 화면의 «틀» 문구 — 화자 이름표·시작 관문·장면 사이·버튼. 아이가 읽는 글자다.
     const { chatShellCopy } = await import("../src/lib/chatShellCopy.ts");
     for (const [k, v] of Object.entries(chatShellCopy("en") as Record<string, string>)) {
-      samples.push([`ui.shell.${k}`, v.replace(/\{name\}/g, " ")]);
+      /* 🔴 `{name}`만 걷어내던 것을 **자리표시자 전부**로 넓혔다(2026-09-02). 새로 붙은
+         `{n}`·`{total}`이 낱말로 세어져 어휘 비율을 깎고 있었다 — 자리에 들어가는 것은
+         값이지 아이가 배울 낱말이 아니다. */
+      samples.push([`ui.shell.${k}`, v.replace(/\{[^}]*\}/g, " ")]);
     }
     /* 게임 화면의 글자.
      * 🔴 **중첩을 펼친다**(2026-09-01 복구). 한때 이 루프가 값을 전부 문자열로 가정했는데

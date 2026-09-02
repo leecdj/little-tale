@@ -6,13 +6,33 @@
  */
 export const RETRY_BUBBLE_TEXT = '앗! 이야기가 잠깐 딴 길로 샜나 봐. 카드를 다시 골라줄래?';
 
+/**
+ * 🔴 **이 파일의 문구는 아이 채널이다 — 그래서 언어를 따른다**(편집장 지시 2026-09-02).
+ *
+ * 부모가 읽는 오류 토스트는 한국어로 남지만, 여기 있는 것은 **밀리가 아이에게 하는 말**이다.
+ * 챗이 영어로 진행되는데 실패 한 번에 밀리가 한국어로 말하면 그 자리에서 세계가 깨진다.
+ *
+ * ⚠️ 검수(2026-09-02)가 이 구멍을 잡았다 — 호출부가 이 문구를 **식별자로만** 참조해서
+ *    화면 파일을 훑는 게이트에 안 잡혔다. 「식별자 뒤에 숨은 문구」가 이 게이트의 사각지대다.
+ * ⚠️ 언어를 안 주면 한국어다 = 종전과 byte-동일(회귀 0).
+ */
+type Lang = string | undefined;
+const en = (l: Lang) => l === 'en';
+
+const RETRY_BUBBLE_TEXT_EN = "Oops! The story wandered off for a moment. Will you pick a card again?";
+
 /** 시퀀서·TTS 파이프라인에 태울 단일 버블 배열 */
-export function retrySayBubbles(): string[] {
-  return [RETRY_BUBBLE_TEXT];
+export function retrySayBubbles(language?: string): string[] {
+  return [en(language) ? RETRY_BUBBLE_TEXT_EN : RETRY_BUBBLE_TEXT];
 }
 
 /** 아이 채널 기본 폴백(무슨 에러인지 모를 때). */
 export const CHILD_SAFE_FALLBACK = '앗, 잠깐 멈췄네. 다시 해볼까?';
+const CHILD_SAFE_FALLBACK_EN = "Oops, we stopped for a second. Shall we try again?";
+
+/** 그 언어의 기본 폴백. */
+export const childSafeFallback = (language?: string): string =>
+  en(language) ? CHILD_SAFE_FALLBACK_EN : CHILD_SAFE_FALLBACK;
 
 /**
  * 에러 → **아이가 봐도 되는 한글 문구**. 원문은 절대 새지 않는다.
@@ -78,8 +98,15 @@ export function failureKind(err: unknown): FailureKind {
   return 'unknown';
 }
 
-export function toChildSafeMessage(err: unknown, fallback: string = CHILD_SAFE_FALLBACK): string {
+export function toChildSafeMessage(
+  err: unknown,
+  fallback?: string,
+  language?: string,
+): string {
   const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  /* 폴백 기본값을 **매개변수 기본값으로 두지 않는다** — 그러면 언어를 알기 전에 한국어가
+     굳는다. 호출부가 폴백을 명시하면 그 문자열을 그대로 존중한다(부모 토스트가 그렇게 쓴다). */
+  const fb = fallback ?? childSafeFallback(language);
 
   /**
    * 🔴 패턴은 위 `P`를 **그대로 쓴다**(리터럴을 여기 다시 적지 않는다).
@@ -95,22 +122,22 @@ export function toChildSafeMessage(err: unknown, fallback: string = CHILD_SAFE_F
    */
   // 네트워크 — 지하철·엘리베이터에서 가장 흔하다
   if (P.network.test(raw)) {
-    return '인터넷이 잠깐 멀어졌나 봐. 다시 해볼까?';
+    return en(language) ? "The internet went away for a moment. Shall we try again?" : '인터넷이 잠깐 멀어졌나 봐. 다시 해볼까?';
   }
   // 시간 초과
   if (P.timeout.test(raw)) {
-    return '조금 오래 걸리고 있어. 다시 해볼까?';
+    return en(language) ? "This is taking a little long. Shall we try again?" : '조금 오래 걸리고 있어. 다시 해볼까?';
   }
   // 혼잡 — 레이트리밋(429)·공급자 과부하
   if (P.congestion.test(raw)) {
-    return '지금 친구들이 많이 왔대! 잠깐 뒤에 다시 해줄래?';
+    return en(language) ? "Lots of friends came at once! Will you try again in a moment?" : '지금 친구들이 많이 왔대! 잠깐 뒤에 다시 해줄래?';
   }
   // 서버 오류 — 5xx·공급자 장애
   if (P.server.test(raw)) {
-    return '잠깐 문제가 생겼어. 다시 해볼까?';
+    return en(language) ? "Something went wrong for a second. Shall we try again?" : '잠깐 문제가 생겼어. 다시 해볼까?';
   }
   // 그 외 전부 — 원문 금지
-  return fallback;
+  return fb;
 }
 
 /**

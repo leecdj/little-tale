@@ -172,6 +172,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       message={bubble}
                       isAI
                       onStage={onStage}
+                      language={language}
                       aiName={aiDisplayName}
                       aiImageUrl={aiAvatarUrl}
                       // [S10] 숨쉬기는 마지막(활성) AI 메시지의 마지막 버블 아바타만 —
@@ -200,6 +201,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       message={bubble}
                       isAI
                       onStage={onStage}
+                      language={language}
                       aiName={aiDisplayName}
                       aiImageUrl={aiAvatarUrl}
                       // [S10] 마지막 AI 메시지(사고 시간에 화면에 떠 있는 그 메시지)의
@@ -221,6 +223,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 message={msg.text}
                 isAI={msg.isAI}
                 onStage={onStage}
+                      language={language}
                 aiName={companion ? aiDisplayName : undefined}
                 aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
                 breatheAvatar={!indicatorVisible && msg.isAI && idx === lastAiIdx}

@@ -16,10 +16,13 @@
  * 전부 m.* — reducedMotion 자동 존중(MotionProvider).
  */
 import { m } from "motion/react";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 import { cn } from "@/lib/utils";
 import { FINALE_TOKEN, GEM_PATH, pieceColor, pieceGlow, TOTAL_PIECES } from "@/lib/rewardPieces";
 
 interface PieceTrackerProps {
+  /** 챗 화면의 언어(서버 판정값). 없으면 한국어. */
+  language?: string;
   /** 채워진 조각 수 0~5. */
   completed: number;
   className?: string;
@@ -50,7 +53,8 @@ const Gem = ({ index, filled, glowPx }: { index: number; filled: boolean; glowPx
   </svg>
 );
 
-export const PieceTracker = ({ completed, className }: PieceTrackerProps) => {
+export const PieceTracker = ({ completed, className, language }: PieceTrackerProps) => {
+  const copy = chatShellCopy(language);
   const done = Math.min(TOTAL_PIECES, Math.max(0, completed));
   const all = done >= TOTAL_PIECES;
   const almost = done === TOTAL_PIECES - 1; // 하나 남음 = Q10 직전
@@ -78,7 +82,7 @@ export const PieceTracker = ({ completed, className }: PieceTrackerProps) => {
         transition={{ duration: 0.3 }}
         aria-hidden
       >
-        {all ? "이야기가 완성돼요" : "거의 다 왔어요"}
+        {all ? copy.trackerComplete : copy.trackerAlmost}
       </m.span>
 
       {/* 배경 분리 칩 — 무대 모드에서 이 트래커는 회화적 배경 일러스트 **위**에 얹힌다.

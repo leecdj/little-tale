@@ -67,7 +67,6 @@ import { shouldGuardStudioExit, shouldInterceptBrowserBack } from "@/lib/studioE
 import { shouldDuckBgm } from "@/lib/bgmDucking";
 import { isTtsCircuitOpen } from "@/lib/ttsCircuit";
 import {
-  RETRY_BUBBLE_TEXT,
   retrySayBubbles,
   toChildSafeMessage,
   shouldAutoRetryFirstQuestion,
@@ -131,7 +130,7 @@ import {
   CHAT_CHECKOUT_OPEN_FAILED_TITLE_PENDING_EDITOR,
   CHAT_CHECKOUT_OPEN_FAILED_DESC_PENDING_EDITOR,
 } from "@/lib/paywallCopy";
-import { devPopup, DEV_POPUP_SAMPLE, type DevPopupKey } from "@/lib/devPopupPreview";
+import { devLang, devPopup, DEV_POPUP_SAMPLE, type DevPopupKey } from "@/lib/devPopupPreview";
 import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
 import { m } from "motion/react";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
@@ -266,7 +265,7 @@ function devPopupRevealSeed(key: DevPopupKey | null, language?: string): Message
       block: "character-reveal",
       revealPhase: "generating",
       revealProgress: 62,
-      revealProgressLabel: "주인공을 그리고 있어!",
+      revealProgressLabel: chatShellCopy(language).revealDrawing,
     }];
   }
   if (key === "reveal-done") {
@@ -590,6 +589,9 @@ const StoryStudio = () => {
   /** [장면 대본] optionId?: 선택된 카드가 팔레트 id를 가졌으면(branchHintOptions.id) 보존 — 서버 deriveGameStateV2가 소비. */
   const [answers, setAnswers] = useState<Array<{ question: string; answer: string; source?: "hint"; optionId?: string }>>([]);
   // dev 전용 `?_popup=title|exit|save` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
+/** dev 팝업 샘플 — `?_lang=en`이면 영어 짝을 쓴다(화면이 앞뒤가 맞아야 판정이 된다). */
+const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SAMPLE);
+
   const devPopupKey = devPopup();
   const [showTitleSelection, setShowTitleSelection] = useState(devPopupKey === 'title');
   const [showSaveLoginDialog, setShowSaveLoginDialog] = useState(devPopupKey === 'save');
@@ -597,10 +599,10 @@ const StoryStudio = () => {
   const [showExitConfirm, setShowExitConfirm] = useState(devPopupKey === 'exit');
   // 제목 팝업은 요약·후보 제목이 본문이라, 비어 있으면 검수할 화면이 사실상 없다 → 샘플 주입.
   const [storySummary, setStorySummary] = useState(
-    devPopupKey === 'title' ? DEV_POPUP_SAMPLE.summary : '',
+    devPopupKey === 'title' ? devSample().summary : '',
   );
   const [titleSuggestions, setTitleSuggestions] = useState<string[]>(
-    devPopupKey === 'title' ? [...DEV_POPUP_SAMPLE.titleSuggestions] : [],
+    devPopupKey === 'title' ? [...devSample().titleSuggestions] : [],
   );
   const [selectedTitle, setSelectedTitle] = useState('');
   const [customTitle, setCustomTitle] = useState('');
@@ -909,7 +911,9 @@ const StoryStudio = () => {
    * 상태가 아니라 ref인 이유는 `sayBubblesSplitRef`와 같다 — 렌더 직전 문구를 고를 때만
    * 읽고, deps에 넣으면 같은 턴이 두 번 그려진다. 필드가 없으면 `ko`(하위 호환).
    */
-  const chatLanguageRef = useRef<string>("ko");
+  /* dev 검수용 `?_lang=en`이 초기값을 준다 — 서버 응답이 오면 그 값이 이긴다.
+     프로덕션에서는 `devLang()`이 항상 null이라 종전과 byte-동일하다. */
+  const chatLanguageRef = useRef<string>(devLang() ?? "ko");
   /** 서버가 준 언어를 받아 둔다 — 응답을 푸는 모든 자리에서 부른다. */
   const applyChatLanguage = (v: unknown) => {
     chatLanguageRef.current = typeof v === "string" && v.trim() ? v.trim() : "ko";
@@ -1717,7 +1721,7 @@ const StoryStudio = () => {
           id: `held-question-retry-${Date.now()}`,
           // 실패 원인은 flush 안에서 토스트로 이미 말했다. 여기 문구는 **아이 채널**이라
           // 원문·상태코드가 새지 않는 고정 문장을 쓴다(errorInWorld 화이트리스트 규율).
-          text: toChildSafeMessage(null),
+          text: toChildSafeMessage(null, undefined, chatLanguageRef.current),
           isAI: true,
           block: "retry-notice" as const,
           retryAction: "held-question" as const,
@@ -1989,7 +1993,7 @@ const StoryStudio = () => {
       }
       setMessages([{
         id: `ai-q1-retry-${Date.now()}`,
-        text: toChildSafeMessage(err),
+        text: toChildSafeMessage(err, undefined, chatLanguageRef.current),
         isAI: true,
         block: "retry-notice" as const,
         retryAction: "first-question",
@@ -2094,6 +2098,13 @@ const StoryStudio = () => {
     id?: string;
     savedAt?: number;
   }) => {
+    /* 🔴 **언어를 가장 먼저 되살린다**(검수 지적 2026-09-02).
+       이 경로는 완주한 이야기에도 쓰이는데(아래 `answers.length >= totalQuestions` 분기가
+       제목 팝업을 연다), 그때는 서버 왕복이 없어 언어를 받을 자리가 **아예 없다**.
+       빠뜨리면 영어로 10문항을 끝낸 아이가 새로고침 한 번에 한국어 팝업을 본다.
+       ⚠️ `resume.storyLanguage`(아이가 고른 값)를 쓰면 안 된다 — 플래그 OFF일 때
+          버블은 한국어인데 틀만 영어가 된다. 저장된 **서버 판정값**만 쓴다. */
+    applyChatLanguage(resume.chatLanguage);
     if (resume.messages?.length) setMessages(resume.messages);
     // [2026-08-31 검수] 편지가 이미 배달된 이야기면 그 사실을 복원한다 — 이 플래그는
     //   «아이가 이미 만난 얼굴인가»이고, 마스코트 리액션이 그 판정으로 열린다.
@@ -2483,15 +2494,17 @@ const StoryStudio = () => {
         ...prev,
         {
           id: `ai-retry-q${currentQuestion}-${Date.now()}`,
-          text: RETRY_BUBBLE_TEXT,
+          /* `text`와 `sayBubbles`는 **같은 말이어야 한다** — 하나만 언어를 따르면
+             화면(text)과 낭독(sayBubbles)이 서로 다른 말을 한다. */
+          text: retrySayBubbles(chatLanguageRef.current)[0],
           isAI: true,
-          sayBubbles: retrySayBubbles(),
+          sayBubbles: retrySayBubbles(chatLanguageRef.current),
           block: "retry-notice" as const,
         },
       ]);
       // 시퀀서는 메시지 필드가 아니라 전역 sayBubbles state로 구동 — finale 패턴과 동일 페어링
       // (이거 없으면 버블이 무음·즉시 노출로 떨어져 "조용한 소멸"이 재현됨. 리뷰 지적)
-      applySayBubbles(retrySayBubbles());
+      applySayBubbles(retrySayBubbles(chatLanguageRef.current));
       setBranchHintOptions(optionsBeforeSend);
     };
 
@@ -2568,8 +2581,8 @@ const StoryStudio = () => {
         //   :2497/:2520)와 정확히 동일해야 한다 — 안 그러면 strong+companion에서 피드백 0건(절대룰 #5).
         if (!(isSproutLevel && isCompanionChatEnabled())) {
           toast({
-            title: `${totalQuestions}개 질문 완료!`,
-            description: "이야기 요약과 제목을 만들고 있어요...",
+            title: chatShellCopy(chatLanguageRef.current).allQuestionsDone.replace("{total}", String(totalQuestions)),
+            description: chatShellCopy(chatLanguageRef.current).makingSummary,
           });
         }
 
@@ -2975,6 +2988,10 @@ const StoryStudio = () => {
           answers,
           storyBible: currentStoryBible,
           variationSeed,
+          /* 🔴 **갱신에도 싣는다.** 첫 자동저장은 Q1 답변 직후라 서버 응답이 아직 없을 수
+             있고, 그때 굳으면 영어 세션이 «ko»로 저장된 채 영원히 안 고쳐진다
+             (초상 URL이 같은 이유로 빈 채 굳었던 T1 사고와 같은 모양이다). */
+          chatLanguage: chatLanguageRef.current,
           // 로컬 기록 ↔ DB row 매핑. 없으면 삭제 시 DB의 아이 이름이 남는다.
           ...(dbStoryIdRef.current ? { dbStoryId: dbStoryIdRef.current } : {}),
         });
@@ -2986,6 +3003,9 @@ const StoryStudio = () => {
           storyTitle,
           storyTheme,
           storyLanguage,
+          /* 서버가 정한 챗 언어. 아이가 고른 `storyLanguage`와 **다른 값**이다 —
+             복원할 때 이게 없으면 제목 팝업이 한국어로 굳는다(검수 지적 2026-09-02). */
+          chatLanguage: chatLanguageRef.current,
           messages,
           currentQuestion,
           answers,
@@ -3011,9 +3031,12 @@ const StoryStudio = () => {
   // (리뷰 반영) 티저 업로드 실패 폴백 시 messages의 base64(~2.4M자)가 매 답변 자동저장마다
   // DB stories.messages에 재기록되는 row 비대 방지 — dataURL만 제거(https URL은 보존).
   const buildProgressPayload = (): ProgressPayload => ({
-    title: storyTitle || '새 이야기',
+    title: storyTitle || chatShellCopy(chatLanguageRef.current).untitledStory,
     theme: storyTheme || '',
     language: storyLanguage || 'ko',
+    /* 서버가 정한 챗 언어. 아이가 고른 `language`와 **다른 값**이다 — 책장 「이어하기」는
+       이 값 말고는 언어를 알 길이 없다(검수 지적 2026-09-02). */
+    chatLanguage: chatLanguageRef.current,
     // authorName(아이 실명)은 **DB 저장분에만** 덧붙인다 — `toEdgeCharacterPayload`는 이름 그대로
     // Edge/LLM 페이로드라 거기 넣으면 아동 실명이 프롬프트·로그로 흘러간다(보안 7단계 정신).
     // 이게 없으면 책장 재열람 시 표지 바이라인이 "어린 작가" 폴백으로 떨어진다(실측 결함).
@@ -3328,7 +3351,7 @@ const StoryStudio = () => {
                 제목 후보 3개·직접 입력·CTA 위에 96×128 장식이 얹혀 다이얼로그가 길어지고
                 시선이 먼저 그림에 붙었다. 표지는 미리보기에서 **진짜 표지**로 보게 된다.
                 되살릴 때는 장식이 아니라 실제 표지 자산이 확정된 뒤에. */}
-            <DialogTitle className="text-xl font-bold">우리가 만든 이야기</DialogTitle>
+            <DialogTitle className="text-xl font-bold">{chatShellCopy(chatLanguageRef.current).titleDialogHeading}</DialogTitle>
             {storySummary && (
               <DialogDescription className="text-sm mt-2 leading-relaxed">
                 {storySummary}
@@ -3338,7 +3361,7 @@ const StoryStudio = () => {
 
           <div className="space-y-4 py-3">
             <div>
-              <Label className="text-sm font-semibold mb-3 block">제목을 골라주세요</Label>
+              <Label className="text-sm font-semibold mb-3 block">{chatShellCopy(chatLanguageRef.current).pickTitle}</Label>
               
               {titleSuggestions.length > 0 && (
                 <div className="space-y-2 mb-4">
@@ -3363,11 +3386,11 @@ const StoryStudio = () => {
 
               <div className="space-y-1.5">
                 <Label htmlFor="custom-title" className="text-xs text-muted-foreground">
-                  또는 직접 입력
+                  {chatShellCopy(chatLanguageRef.current).orWriteYourOwn}
                 </Label>
                 <Input
                   id="custom-title"
-                  placeholder="예: 루비의 숲속 모험"
+                  placeholder={chatShellCopy(chatLanguageRef.current).titlePlaceholder}
                   value={customTitle}
                   onChange={(e) => { setCustomTitle(e.target.value); setSelectedTitle(''); }}
                 />
@@ -3380,7 +3403,7 @@ const StoryStudio = () => {
               onClick={async () => {
                 const finalTitle = customTitle.trim() || selectedTitle;
                 if (!finalTitle) {
-                  toast({ title: "제목을 선택해주세요", variant: "warning" });
+                  toast({ title: chatShellCopy(chatLanguageRef.current).pickTitleFirst, variant: "warning" });
                   return;
                 }
 
@@ -3490,7 +3513,7 @@ const StoryStudio = () => {
               size="lg"
               variant="hero" className="w-full font-bold"
             >
-              동화책 만들기
+              {chatShellCopy(chatLanguageRef.current).makeTheBook}
               <BookOpen className="ml-2 w-5 h-5" />
             </Button>
           </DialogFooter>
@@ -3624,7 +3647,8 @@ const StoryStudio = () => {
             {/* 모바일: 질문 숫자 + bar (별 없음) */}
             <div className="w-full max-w-[14rem] sm:hidden flex flex-col gap-1.5">
               <span className="text-base font-semibold text-foreground tabular-nums text-center">
-                질문 {currentQuestion}/{totalQuestions}
+                {chatShellCopy(chatLanguageRef.current).questionCounter
+                  .replace("{n}", String(currentQuestion)).replace("{total}", String(totalQuestions))}
               </span>
               {/* [보상 순간 B] 무대 모드는 진행 표시가 하단 조각 트래커(§7.8) — 헤더엔 질문 수만. */}
               {!isStageMode && (
@@ -3646,7 +3670,8 @@ const StoryStudio = () => {
                 />
               )}
               <span className="text-[11px] text-muted-foreground tabular-nums">
-                질문 {currentQuestion}/{totalQuestions}
+                {chatShellCopy(chatLanguageRef.current).questionCounter
+                  .replace("{n}", String(currentQuestion)).replace("{total}", String(totalQuestions))}
               </span>
             </div>
           </div>
@@ -3710,7 +3735,7 @@ const StoryStudio = () => {
                 className="h-9 px-2.5 rounded-xl"
               >
                 <ImageIcon className="w-4 h-4 mr-1" />
-                <span className="text-[11px] font-medium">미리보기</span>
+                <span className="text-[11px] font-medium">{chatShellCopy(chatLanguageRef.current).previewTab}</span>
               </Button>
             )}
             <Button
@@ -3801,7 +3826,7 @@ const StoryStudio = () => {
               pb-4로 28px을 확보해 카드 높이 560px까지 안전하다.
               short:(가로 저높이)는 카드가 flex-row라 높이가 ~96px뿐이라 pb-1 유지(밀도 우선).
               ⚠️ PICK_SCALE을 올리면 이 여백도 같이 올려야 한다. */}
-          {isStageMode && <PieceTracker completed={piecesFilled} className="pb-4 short:pb-1 pt-0.5" />}
+          {isStageMode && <PieceTracker completed={piecesFilled} language={chatLanguageRef.current} className="pb-4 short:pb-1 pt-0.5" />}
 
           {/* Input Area — safe-bottom for iPhone notch */}
           {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
@@ -3850,7 +3875,7 @@ const StoryStudio = () => {
                   {branchHintsFetching && branchHintOptions.length < 2 ? (
                     <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                      선택지를 가져오는 중이에요…
+                      {chatShellCopy(chatLanguageRef.current).loadingChoices}
                     </div>
                   ) : branchHintOptions.length === 2 ? (
                     <div className="col-span-full space-y-2">

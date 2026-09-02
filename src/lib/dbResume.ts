@@ -155,6 +155,10 @@ export function dbRowToSavedStory(row: InProgressRow): AdoptableStory | null {
     storyTitle: typeof r.title === 'string' && r.title !== '새 이야기' ? r.title : undefined,
     storyTheme: theme,
     storyLanguage: typeof r.language === 'string' && r.language ? r.language : undefined,
+    /* 🔴 **아이가 고른 언어로 대신하지 않는다.** `EN_CHAT`이 꺼져 있으면 English를 골라도
+       챗은 한국어라, `language`를 챗 언어로 쓰면 «버블은 한국어, 틀만 영어»가 된다.
+       컬럼이 없던 시절 기록은 undefined → 복원이 `"ko"`로 떨어뜨린다(종전과 같은 동작). */
+    chatLanguage: typeof r.chat_language === 'string' && r.chat_language ? r.chat_language : undefined,
     messages: messages as SavedStory['messages'],
     currentQuestion,
     answers,

@@ -65,6 +65,27 @@ export function devPopup(): DevPopupKey | null {
 }
 
 /**
+ * `?_lang=en` — **영어 화면을 눈으로 보는 유일한 길**(편집장 지시 2026-09-02).
+ *
+ * 화면의 언어는 서버가 정해서 응답으로 내려준다(`chatLanguage`). 그래서 dev에서 팝업만
+ * 열면 그 값이 없어 **언제나 한국어**로 뜬다 — 영어 화면은 실플로우를 영어로 완주해야만
+ * 볼 수 있고, 그건 LLM·이미지 실비용과 20분이 든다. 위 `devPopup`이 팝업에 대해 푼
+ * 문제와 **같은 문제**이므로 같은 방식으로 푼다: 하네스를 만들지 않고 진짜 화면을 연다.
+ *
+ * 🔴 이건 **판정을 대신하지 않는다.** 이 값은 서버 판정을 흉내 낼 뿐이라, 「영어를 골랐을 때
+ *    서버가 정말 영어를 주는가」는 여전히 라이브 curl이 답한다. 여기서 보는 것은 그 다음
+ *    물음 — 「영어가 왔을 때 화면이 영어로 그려지는가」다.
+ *
+ * 프로덕션 번들에서는 `import.meta.env.DEV` 가드로 항상 null이다.
+ */
+export function devLang(): string | null {
+  if (!import.meta.env.DEV) return null;
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("_lang");
+  return raw === "en" || raw === "ko" ? raw : null;
+}
+
+/**
  * `?_state=` — **결제 이후** 미리보기 화면 상태 검수용. 팝업과 같은 이유로 존재한다:
  * 완독 화면은 챗 10문항 완주 + 실결제 + 삽화 20장 생성(실비용·수 분)을 거쳐야만 도달해서
  * 지금까지 문구만 리뷰되고 화면은 사실상 검수 불가였다. 여기서도 하네스에 마크업을
@@ -166,6 +187,29 @@ export const DEV_POPUP_SAMPLE = {
   summary:
     "루비는 숲에서 길을 잃은 아기 여우를 만났어요. 무서웠지만 손을 내밀었고, 둘은 함께 집으로 가는 길을 찾았답니다.",
   titleSuggestions: ["루비와 길 잃은 아기 여우", "숲속에서 만난 작은 친구", "루비의 용감한 하루"],
+  /**
+   * `?_lang=en`일 때의 짝. 🔴 **지어낸 문장이 아니라 프로덕션이 실제로 내려준 값**이다
+   * (2026-09-02 `chat-summary-titles` curl · adventure s0A). 픽스처를 지어내면 화면은 앞뒤가
+   * 맞아 보이는데 실물과 다를 수 있고, 이 리포는 인공 픽스처가 결함을 가린 이력이 있다.
+   * ⚠️ 여기 제목들이 «직역처럼» 읽히는 것은 픽스처 탓이 아니다 — 실제로 그렇고, 그 재저작이
+   *    이 일의 5단계다. 픽스처가 그것까지 정직하게 보여 주는 편이 낫다.
+   * ⚠️ 처음엔 family s0A(생일 파티 이야기)를 썼는데, 그 요약의 한 낱말이 **법적 가드**
+   *    (`legalDocs.test.ts` L3 — 나이 관련 입력 수단이 없는지 보는 검사)에 걸렸다.
+   *    가드를 좁히지 않고 **표본을 바꿨다** — 영어 산문이 늘수록 그 가드가 오탐할 자리이지만,
+   *    법적 가드를 내 편의로 좁히는 것이 그 오탐보다 훨씬 나쁘다.
+   */
+  en: {
+    storyTitle: "The Shiny Acorn Crown",
+    summary:
+      "At the end of the forest path, something bright was at a big tree. Byeoli went to find it. " +
+      "Byeoli tiptoed past the leaf piles and a sleeping bear under the tree! " +
+      "Finding the acorn crown made today feel like a picture book.",
+    titleSuggestions: [
+      "What Was That Shiny Thing?",
+      "The Acorn Crown in the Tree Hole",
+      "The Shiny Acorn Crown",
+    ],
+  },
   /** reveal-done: 주인공 공개(done) 카드 검수용 — 실제 생성 없이 그려지는 연출·빛 스윕만 본다 */
   portraitUrl: "/assets/choice-cards/adventure.advance.2.webp",
   // [회상 제거 2026-08-02] recall 키·recallMessages 샘플 삭제 — 조각 회상(S9)이 챗에서

@@ -3012,7 +3012,7 @@ const PreviewStory = () => {
           ⚠️ 아래 BigScreenHintOverlay는 그 부활이 아니다 — "돌려라"가 아니라 "더 큰 기기도 있다"로
           축이 다르다(자세 X, 화면 크기 O). 회전 문구를 저기 넣으면 이 결정을 되살리는 것이다. */}
       {/* 큰 화면 안내 — 책이 실제로 떠 있을 때만(로딩·요정 대기 중 노출 금지), 폰에서 세션 1회 */}
-      <BigScreenHintOverlay active={storyPages.length > 0} />
+      <BigScreenHintOverlay active={storyPages.length > 0} language={storyData?.language} />
       {/* Header — simplified.
           가로 폰(short)에서는 "동화책만 깨끗하게" 위해 바를 띄워서 접는다:
           흐름에서 빼(absolute) 세로 공간 0, 배경·테두리·제목 제거하고 아이콘만 남김. */}
