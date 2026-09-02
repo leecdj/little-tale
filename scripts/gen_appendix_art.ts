@@ -476,7 +476,7 @@ const RECIPES: Record<string, Recipe> = {
   "f-kitchen-jugeok": { kind: "object", subject: `a wooden cooking spatula with a flat paddle head and a straight handle, standing upright and tilted slightly, warm honey-brown wood; drawn LARGE and centered; NO child, NO pot, NO food, NO scenery` },
   "f-yard-otmaemusae": { kind: "actor", subject: `the child tugging the hem of their shirt straight with both hands and lifting the chin, tidying themselves up neatly before going somewhere, a pleased tidy expression; upper body only, drawn LARGE; NO mirror, NO scenery` },
   "f-yard-daemun": { kind: "object", subject: `a tall double gate of a house standing closed, with two matching panels meeting in the middle and a round handle on each, painted soft green; drawn LARGE and centered; NO child, NO wall, NO scenery` },
-  "d-picnic-dotjari": { kind: "object", subject: `a checkered picnic mat spread out flat and seen from above, red and white squares, one corner folded slightly back; drawn LARGE and centered; NO child, NO food, NO basket, NO grass` },
+  "d-picnic-dotjari": { kind: "object", subject: `a checkered picnic blanket spread out flat and seen from above, red and white squares, one corner folded slightly back; drawn LARGE and centered; NO child, NO food, NO basket, NO grass` },
   "g-art-jureureuk": { kind: "object", subject: `a single line of blue paint running straight down and pooling into a round drip at its lower end, showing liquid sliding down; drawn LARGE and centered; NO child, NO brush, NO paper, NO scenery` },
 
   // ── [uncast 정리 2026-08-05] 3라운드 ────────────────────────────────────────
