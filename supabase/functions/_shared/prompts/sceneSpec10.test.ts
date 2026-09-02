@@ -165,6 +165,49 @@ function bookRowsFor(theme: string, seed: number, bi: 0 | 1): Array<{ page: numb
 
 const OBJ_PAGES = [2, 8] as const;
 
+/**
+ * 🔴 **운영과 같은 조건으로 프롬프트를 뽑는다** (2026-09-02 · 검수 3차 반영 — 같은 사고 세 번째).
+ *
+ * 앞선 두 라운드에서 게이트가 초록이었는데 라이브는 아니었다. 원인은 매번 같았다 —
+ * 테스트가 **운영이 넘기는 인자를 안 넘겼다.** 그러면 그 인자가 여는 블록들이 애초에 빈 문자열이 되고,
+ * 검사는 «나가지 않는 프롬프트»를 재고 통과한다. 실제로 그렇게 빠졌던 것:
+ *   · `attachedReferencePortrait: true` → `REFERENCE PORTRAIT` 블록(「the character design stays identical」)
+ *   · `visualAnchor.appearance` 채움  → `CHARACTER LOCK` 블록(「MUST-PRESERVE … Hair/Eyes/Face」)
+ * 운영에서는 **둘 다 항상 켜져 있다**(`PreviewStory.tsx`가 `shot`과 무관하게 초상을 늘 보내고,
+ * `generate-images`가 그대로 첨부한다). ⇒ 이 픽스처를 쓰지 않는 프롬프트 검사는 만들지 말 것.
+ */
+const LIVE_BIBLE = {
+  characterName: "별이", characterType: "animal", traits: ["다정함"], ability: "",
+  visualAnchor: {
+    description: "A cute young bunny character named 별이 with exactly two long ears held straight up",
+    selectedImageUrl: "", signatureFeatures: ["어린 토끼", "크림색 털"],
+    artStyle: "3D cute CGI character.",
+    appearance: {
+      hair: "soft cream fur", eyes: "bright brown", face: "round", build: "chubby",
+      outfit: "a warm-colored little jacket", accessories: "none",
+      signature: "two long ears held straight up",
+      fullDescription: "a cream bunny with two long upright ears in a warm jacket",
+    },
+  },
+  behaviorRules: [], signatureItem: "", consistencyRules: ["모든 페이지에서 같은 얼굴·머리·옷·색을 유지"],
+};
+const LIVE_HERO = { name: "별이", species: "animal", description: "A cute young bunny" } as never;
+/** 운영 호출부와 같은 옵션 — 초상은 사물 샷에도 **항상** 첨부된다. */
+const liveOpts = (sceneSpec: unknown) => ({ sceneSpec, attachedReferencePortrait: true } as never);
+
+/** 사물 샷에서 «인물을 그리라»고 말하는 문구 전수. 하나라도 남으면 프롬프트가 자기와 싸운다. */
+const DRAW_THE_CHARACTER = [
+  /must appear in EVERY image/,
+  /Keep the EXACT same face/,
+  /MAIN CHARACTER/,
+  /CHARACTER LOCK/,
+  /MUST-PRESERVE/,
+  /must look IDENTICAL/i,
+  /Consistent character design with the reference/,
+  /the character design stays identical/,
+  /no animal|no creature/i,
+];
+
 test("사물 샷은 focus가 있을 때만 성립한다 — 셋이 함께 맞거나, 아예 안 켜지거나", () => {
   for (const t of THEMES_FOR_TEST) for (let s = 0; s < 4; s++) for (const bi of [0, 1] as const) {
     const rows = bookRowsFor(t, s, bi);
@@ -203,21 +246,23 @@ test("사물 샷 자리는 p2·p8 둘뿐이다 — 다른 쪽이 조용히 인�
  */
 test("🔴 사물 샷 «완성 프롬프트»가 자기와 싸우지 않는다 — 블록 하나가 아니라 전체를 본다", async () => {
   const { buildPageImagePrompt } = await import("./image.ts");
-  const hero = { name: "별이", species: "animal" } as never;
   let checked = 0;
   for (const t of THEMES_FOR_TEST) for (let s = 0; s < 4; s++) for (const bi of [0, 1] as const) {
     for (const r of bookRowsFor(t, s, bi)) {
       const sp = r.sceneSpec as { shot?: string; critter?: string } | undefined;
       if (sp?.shot !== "object") continue;
       checked++;
-      const p = String(buildPageImagePrompt(hero, r.page, "본문", undefined, undefined, { sceneSpec: sp as never }));
+      const p = String(buildPageImagePrompt(LIVE_HERO, r.page, "본문", undefined, LIVE_BIBLE as never, liveOpts(sp)));
       const where = `${t}/s${s}/${bi} p${r.page}`;
       assert.match(p, /NO people and none of the story's characters appear/, `${where}: 인물 금지 문장이 없다`);
       assert.match(p, /hidden background creature may still be tucked at an edge/,
         `${where}: 곁가지 예외가 빠졌다 — 숨은 친구가 두 쪽에서 사라진다`);
-      /* 🔴 이 두 줄이 이 테스트의 값어치다. 「생물 금지」가 어느 블록에든 남아 있으면
-         바로 아래 HIDDEN FRIEND 블록과 싸운다 — 실측에서 곁가지가 이겼다. */
-      assert.doesNotMatch(p, /no animal|no creature/i, `${where}: 「생물 금지」가 남아 숨은 친구와 싸운다`);
+      /* 🔴 이 목록이 이 테스트의 값어치다. 「그려라」가 **어느 블록에든** 남으면 프롬프트가 자기와
+         싸운다 — 한 자리씩 고치면 나머지가 이긴다(검수 3차에서 다섯 자리를 더 찾았다). */
+      for (const re of DRAW_THE_CHARACTER) {
+        assert.doesNotMatch(p, re, `${where}: 「${re.source}」가 남아 사물 샷과 싸운다`);
+      }
+      assert.match(p, /STYLE REFERENCE ONLY|ART STYLE/, `${where}: 화풍 앵커까지 사라졌다`);
       /* 배치 표의 문구만 본다 — 「main character」는 화풍·세계관 블록에도 나오는 상용구라
          넓게 잡으면 게이트가 엉뚱한 것을 재고 붉어진다(1차에서 그렇게 붉어졌다). */
       assert.doesNotMatch(p, /the character is behind it|the characters? stands?|place the character/i,
@@ -346,14 +391,13 @@ test("책 팔레트는 24시드 전부 저작돼 있다", async () => {
  */
 test("사물 샷 프롬프트엔 FIXED PROPS가 없다 — 소품 목록이 focus를 이기지 못한다", async () => {
   const { buildPageImagePrompt } = await import("./image.ts");
-  const hero = { name: "별이", species: "animal" } as never;
   let checked = 0;
   for (const t of THEMES_FOR_TEST) for (let s = 0; s < 4; s++) for (const bi of [0, 1] as const) {
     for (const r of bookRowsFor(t, s, bi)) {
       const sp = r.sceneSpec as { shot?: string } | undefined;
       if (sp?.shot !== "object") continue;
       checked++;
-      const p = String(buildPageImagePrompt(hero, r.page, "본문", undefined, undefined, { sceneSpec: sp as never }));
+      const p = String(buildPageImagePrompt(LIVE_HERO, r.page, "본문", undefined, LIVE_BIBLE as never, liveOpts(sp)));
       assert.doesNotMatch(p, /FIXED PROPS/, `${t}/s${s}/${bi} p${r.page}: 사물 샷에 소품 목록이 실렸다`);
       // 무대와 팔레트는 남아야 한다 — 사물이 아니라 «사물이 놓인 곳»이라 이중 서술이 아니다.
       assert.match(p, /FIXED SCENERY/, `${t}/s${s}/${bi} p${r.page}: 사물 샷이 무대까지 잃었다`);
@@ -382,4 +426,46 @@ test("팔레트는 15장 벌에도 실린다 — 롤백해도 계절이 안 흔�
     theme: "adventure", seed: 0, palette: pal ?? undefined,
   });
   assert.equal(spec.palette, pal, "장수와 무관하게 팔레트가 실려야 한다");
+});
+
+/**
+ * 🔴 **사물 샷 프롬프트가 「이 캐릭터를 그려라」고 말하지 않는다** (2026-09-02 · 여섯 번째 자리).
+ *
+ * 캐릭터 블록은 「SIGNATURE FEATURES (must appear in **EVERY image**)」·「Keep the EXACT same
+ * face, body shape…」라고 못 박는다. 인물이 없는 쪽에서 그것이 「NO people…」과 싸우면
+ * **동전 던지기가 된다** — 사전 생성 실험에서 책 뒤로 토끼 귀 두 개가 올라왔다.
+ * 화풍 앵커(artStyle·참조 초상)는 남겨야 한다(없으면 사진으로 미끄러진다). 그래서
+ * 「그리라는 말」만 사라졌는지를 잰다.
+ */
+test("사물 샷 프롬프트는 캐릭터를 «그리라»고 말하지 않는다 — 화풍 참조로만 남는다", async () => {
+  const { buildPageImagePrompt } = await import("./image.ts");
+  let checked = 0;
+  for (const t of THEMES_FOR_TEST) for (let s = 0; s < 4; s++) for (const bi of [0, 1] as const) {
+    for (const r of bookRowsFor(t, s, bi)) {
+      const sp = r.sceneSpec as { shot?: string } | undefined;
+      if (sp?.shot !== "object") continue;
+      checked++;
+      const where = `${t}/s${s}/${bi} p${r.page}`;
+      const p = String(buildPageImagePrompt(LIVE_HERO, r.page, "본문", undefined, LIVE_BIBLE as never, liveOpts(sp)));
+      for (const re of DRAW_THE_CHARACTER) {
+        assert.doesNotMatch(p, re, `${where}: 「${re.source}」가 남았다 — 운영 조건에서 인물을 부른다`);
+      }
+      assert.match(p, /ART STYLE|STYLE REFERENCE ONLY/, `${where}: 화풍 앵커까지 사라졌다`);
+      assert.match(p, /STYLE sample|STYLE SAMPLE/, `${where}: 초상이 «화풍 표본»이라는 말이 없다`);
+    }
+  }
+  assert.ok(checked >= 25, `사물 샷이 ${checked}건밖에 안 잡혔다`);
+});
+
+test("인물 있는 쪽은 캐릭터 블록이 그대로다 — 무회귀", async () => {
+  const { buildPageImagePrompt } = await import("./image.ts");
+  const rows = bookRowsFor("adventure", 0, 0);
+  const p1 = rows.find((r) => r.page === 1);
+  const p = String(buildPageImagePrompt(LIVE_HERO, 1, "본문", undefined, LIVE_BIBLE as never, liveOpts(p1!.sceneSpec)));
+  assert.match(p, /MAIN CHARACTER \(STRICT - DO NOT CHANGE\)/, "인물 쪽에서 주인공 블록이 사라졌다");
+  assert.match(p, /must appear in EVERY image/, "인물 쪽의 서명 특징 지시가 사라졌다");
+  /* 🔴 픽스처가 정말 운영 조건인지 이 테스트가 스스로 확인한다 — 이 두 줄이 없으면
+     사물 샷 검사도 또 «안 나가는 프롬프트»를 잰 것이 된다(같은 사고 세 번 냈다). */
+  assert.match(p, /CHARACTER LOCK/, "픽스처가 운영 조건이 아니다 — appearance가 안 채워졌다");
+  assert.match(p, /REFERENCE PORTRAIT/, "픽스처가 운영 조건이 아니다 — 초상 첨부가 꺼져 있다");
 });
