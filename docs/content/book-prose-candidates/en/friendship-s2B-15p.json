@@ -6,7 +6,7 @@
  "pages": [
   "The warm sun shone on the field of green grass.\n{주인공} stepped onto the field.\n“What should we play today?”\nKids started to gather one by one.",
   "{주인공} %PLAY_ACT%.\nA ball rolled away.\n“Catch it, catch it!”\n{주인공} ran after the ball and caught it. Thump!\nThen a warm, good smell floated over.",
-  "{주인공} %APPROACH_ACT%.\nThey followed the good smell and found a little basket.\nIt was filled with bread and fruit pieces.\nA picnic mat was next to it.\n“It’s a picnic! Who left it here?”",
+  "{주인공} %APPROACH_ACT%.\nThey followed the good smell and found a little basket.\nIt was filled with bread and fruit pieces.\nA picnic blanket was next to it.\n“It’s a picnic! Who left it here?”",
   "{주인공} counted the snacks one by one.\nKids gathered around.\n“Let’s share and eat together!”\n“Share, share, let’s share!”\n{주인공} counted the snacks again.\n“Hmm... there might not be enough for everyone.”",
   "{주인공} looked at their friends.\n“I’ll find a way to share!”\nJust then, %HELPER% came over.\n“Don’t worry, we’ll figure it out.”\n{주인공} said yes.\n“Okay! I’ll give it a try.”",
   "{주인공} and %HELPER% spread out the mat.\nThey put the snack basket in the middle.\n“Let’s share one by one.”\nThe kids gathered in a circle on the mat.",

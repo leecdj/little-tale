@@ -1286,7 +1286,7 @@ Just then, a ball rolled by.
 {주인공} %APPROACH_ACT%.
 Following the yummy smell, {주인공} found a little basket.
 It was filled with bread and fruit pieces.
-A picnic mat was next to it too.
+A picnic blanket was next to it too.
 “It’s picnic stuff! Who left it here?”`,
         /* p3 */ `{주인공} counted the snacks one by one.
 The kids all gathered around.
@@ -1345,7 +1345,7 @@ The kids shared snacks and laughed.
 The balloon floated up into the sky.
 “Wow, it’s going so high!”
 {주인공} %PLAY_ACT%.`,
-        /* p2 */ `Just then, one side of the picnic mat wiggled.
+        /* p2 */ `Just then, one side of the picnic blanket wiggled.
 “Huh? What’s that?”
 {주인공} %APPROACH_ACT%.
 A little bird was huddled on the mat.
@@ -1417,14 +1417,14 @@ Just then, %HELPER% approached over the grass.
 “Look, the grass is pressed down there.”
 {주인공}'s eyes sparkled.
 “Someone must have gone that way!”`,
-        /* p5 */ `The two of them sat side by side by the picnic mat.
+        /* p5 */ `The two of them sat side by side by the picnic blanket.
 “Let’s wait here.”
 “Yeah! Let’s keep the owner’s things safe!”
 Whoosh! The wind blew hard, and the things floated up.
 “Oh no! They’re going to fly away!”
 {주인공} %OBSTACLE_ACT%.
 Phew, nothing was lost.`,
-        /* p6 */ `The wind stopped, and {주인공} looked around the picnic mat.
+        /* p6 */ `The wind stopped, and {주인공} looked around the picnic blanket.
 A small first-aid bag was there.
 “Whose bag is this? It has a name tag!”
 {주인공} %MID_ACT%.
@@ -1446,10 +1446,10 @@ Just then, a child ran over from far away.
 “Is this bag yours?”
 “Yeah! I was taking care of an injured bird and forgot it.”
 {주인공} smiled wide.
-“The picnic mat and lunch box are over there too!”`,
+“The picnic blanket and lunch box are over there too!”`,
         /* p10 */ `“We did it together!”
 {주인공} %CELEBRATE_ACT%.
-The friend sat in front of the picnic mat.
+The friend sat in front of the picnic blanket.
 “You even watched my lunch box! Thank you so much!”
 “Picnic hill, let’s meet here again tomorrow!”`,
       ],

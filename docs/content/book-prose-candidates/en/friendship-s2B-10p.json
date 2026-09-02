@@ -5,7 +5,7 @@
  "label": "friendship s2B",
  "pages": [
   "The warm sun shone on the grassy field.\n{주인공} walked into the playground where kids were playing.\n{주인공} %PLAY_ACT%.\nJust then, a ball rolled by.\n{주인공} ran after the ball and thump! Caught it in a hug.",
-  "Just then, a yummy smell floated over.\n{주인공} %APPROACH_ACT%.\nFollowing the yummy smell, {주인공} found a little basket.\nIt was filled with bread and fruit pieces.\nA picnic mat was next to it too.\n“It’s picnic stuff! Who left it here?”",
+  "Just then, a yummy smell floated over.\n{주인공} %APPROACH_ACT%.\nFollowing the yummy smell, {주인공} found a little basket.\nIt was filled with bread and fruit pieces.\nA picnic blanket was next to it too.\n“It’s picnic stuff! Who left it here?”",
   "{주인공} counted the snacks one by one.\nThe kids all gathered around.\n“Let’s share and eat together!”\n“Share, share, let’s share!”\n{주인공} counted the snacks again.\n“Hmm… there might not be enough for everyone.”",
   "{주인공} looked at the friends.\n“I’ll find a way to share!”\nJust then, %HELPER% came over.\n“Don’t worry, there’s a good way.”\n{주인공} nodded.\n“Okay! I’ll try it.”",
   "{주인공} and %HELPER% spread out the mat wide.\nThey put the snack basket in the middle.\n“Let’s share one by one here.”\nAll at once, whoosh! The sprinkler sprayed water!\n{주인공} hugged the basket tight.\n“The snacks can’t get wet!”\n{주인공} %OBSTACLE_ACT%.\nThe snacks stayed dry and safe.",

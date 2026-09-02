@@ -8,12 +8,12 @@
   "One side of the mat was a little bumpy.\n{주인공} %APPROACH_ACT%.\n“Huh? What’s under here?”\n{주인공} peeked and saw a lunchbox.\n“Looks like someone left it!”",
   "{주인공} looked around for the owner.\n“Where’s the lunchbox owner?”\n{주인공} asked a kid nearby.\n“Is this your lunchbox?”\n“No, mine is right here.”\n{주인공} tilted one head to the side.",
   "{주인공} softly covered the lunchbox.\n“We have to find the owner.”\nJust then, %HELPER% approached over the grass.\n“Look, the grass is pressed down there.”\n{주인공}'s eyes sparkled.\n“Someone must have gone that way!”",
-  "The two of them sat side by side by the picnic mat.\n“Let’s wait here.”\n“Yeah! Let’s keep the owner’s things safe!”\nWhoosh! The wind blew hard, and the things floated up.\n“Oh no! They’re going to fly away!”\n{주인공} %OBSTACLE_ACT%.\nPhew, nothing was lost.",
-  "The wind stopped, and {주인공} looked around the picnic mat.\nA small first-aid bag was there.\n“Whose bag is this? It has a name tag!”\n{주인공} %MID_ACT%.\nThe tag had a little bird picture on it.\n“Maybe it belongs to a friend who takes care of birds!”",
+  "The two of them sat side by side by the picnic blanket.\n“Let’s wait here.”\n“Yeah! Let’s keep the owner’s things safe!”\nWhoosh! The wind blew hard, and the things floated up.\n“Oh no! They’re going to fly away!”\n{주인공} %OBSTACLE_ACT%.\nPhew, nothing was lost.",
+  "The wind stopped, and {주인공} looked around the picnic blanket.\nA small first-aid bag was there.\n“Whose bag is this? It has a name tag!”\n{주인공} %MID_ACT%.\nThe tag had a little bird picture on it.\n“Maybe it belongs to a friend who takes care of birds!”",
   "Whoosh! The wind blew again.\nThe name tag on the bag flew away!\n“Oh no! It’s the only clue!”\n{주인공} reached out with both hands but couldn’t catch it.\nThe name tag fluttered down the hill.",
   "{주인공} and %HELPER% ran down the hill.\n%SOL1_ACT%\n{주인공} held the name tag tight.\n“Everyone’s okay!”\nJust then, a child ran over from far away.\n“Did you see my bag?”",
-  "The friend was holding a little bird softly.\n{주인공} held out the name tag.\n“Is this bag yours?”\n“Yeah! I was taking care of an injured bird and forgot it.”\n{주인공} smiled wide.\n“The picnic mat and lunch box are over there too!”",
-  "“We did it together!”\n{주인공} %CELEBRATE_ACT%.\nThe friend sat in front of the picnic mat.\n“You even watched my lunch box! Thank you so much!”\n“Picnic hill, let’s meet here again tomorrow!”"
+  "The friend was holding a little bird softly.\n{주인공} held out the name tag.\n“Is this bag yours?”\n“Yeah! I was taking care of an injured bird and forgot it.”\n{주인공} smiled wide.\n“The picnic blanket and lunch box are over there too!”",
+  "“We did it together!”\n{주인공} %CELEBRATE_ACT%.\nThe friend sat in front of the picnic blanket.\n“You even watched my lunch box! Thank you so much!”\n“Picnic hill, let’s meet here again tomorrow!”"
  ],
  "language": "en",
  "sourceKo": [
