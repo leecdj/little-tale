@@ -1,0 +1,19 @@
+{
+  "_note": "편집장 판정 2026-09-02. 값이 있으면 그 이름으로 통일하고, null이면 «갈림 아님»(원래 다른 것들이라 손대지 않는다).",
+  "토끼": "rabbit",
+  "돗자리": "picnic blanket",
+  "지팡이": "magic wand",
+  "마법사": "the wizard grandma",
+  "마법사 할머니": "the wizard grandma",
+  "엉덩이": "wiggle dance",
+  "황금빛": "golden tree",
+  "주문": "Magic Words",
+  "출발 주문": "Magic Words",
+  "배낭": "backpack",
+  "인형": null, "친구랑": null, "선생님": null, "소리": null, "아래": null,
+  "왕관": null, "반짝돌": null, "조각": null, "부엉이": null, "엄마": null,
+  "약속": null, "호랑나비": null, "따라": null, "시작": null, "냄새": null,
+  "단풍잎": null, "빙글빙글": null, "야호": null, "짝짝": null, "별빛": null,
+  "콩콩": null, "데굴데굴": null, "웃게": null, "번째": null, "해냈다": null,
+  "콧노래": null, "쫑긋": null, "제자리": null, "구출": null, "파이팅": null
+}

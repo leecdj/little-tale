@@ -1,0 +1,2513 @@
+[
+  {
+    "ko": "토끼",
+    "names": [
+      "bunny",
+      "rabbit"
+    ],
+    "counts": {
+      "bunny": {
+        "card": 8,
+        "spoken": 45
+      },
+      "rabbit": {
+        "card": 28,
+        "spoken": 36
+      }
+    },
+    "recommend": "bunny",
+    "why": "Bunny is a more child-friendly and picture-book appropriate term.",
+    "examples": {
+      "bunny": [
+        {
+          "ko": "\"집을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 빛나는 게 점점 더 커져! 보물인가 봐!",
+          "en": "\"I lost my home...\" The bunny is crying. Look! That bright thing is getting bigger! It might be treasure!",
+          "where": "버블"
+        },
+        {
+          "ko": "\"집 가는 길을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 끝엔 무언가 반짝여. 보물인가 봐!",
+          "en": "\"I lost my way home...\" The bunny is crying. Look! Something is sparkling at the end! It might be treasure!",
+          "where": "버블"
+        },
+        {
+          "ko": "좋아, 보물 찾으러 출발! 토끼네 집도 보이면 알려 주자.",
+          "en": "Alright, let's go find the treasure! If we see the bunny's home, let's tell them.",
+          "where": "버블"
+        }
+      ],
+      "rabbit": [
+        {
+          "ko": "살금살금 풀숲을 살펴보니 아기 토끼가 있어!",
+          "en": "I tiptoed through the bushes and found a baby rabbit!",
+          "where": "버블"
+        },
+        {
+          "ko": "괜찮니~? 물으니까 아기 토끼가 빼꼼 고개를 내밀었어!",
+          "en": "I asked, 'Are you okay?' and the baby rabbit peeked out!",
+          "where": "버블"
+        },
+        {
+          "ko": "어? 나뭇잎 배를 탄 아기 토끼가 훌쩍훌쩍 울며 떠내려와!",
+          "en": "Oh? A baby rabbit on a leaf boat is floating by, crying!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "인형",
+    "names": [
+      "teddy bear",
+      "tiger toy"
+    ],
+    "counts": {
+      "teddy bear": {
+        "card": 9,
+        "spoken": 32
+      },
+      "tiger toy": {
+        "card": 6,
+        "spoken": 27
+      }
+    },
+    "recommend": "teddy bear",
+    "why": "인형 is more commonly associated with teddy bears in children's stories.",
+    "examples": {
+      "teddy bear": [
+        {
+          "ko": "어? 소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝! 둘 다 궁금해!",
+          "en": "Oh? I see a teddy bear's foot under the sofa and a bright star sticker on the calendar! Both are so interesting!",
+          "where": "버블"
+        },
+        {
+          "ko": "어? 저기 소파 밑에 곰인형 발이 쏙 나와 있고, 달력엔 반짝이는 스티커가 붙어 있어!",
+          "en": "Oh? There's a teddy bear's foot sticking out from under the sofa, and a bright sticker on the calendar!",
+          "where": "버블"
+        },
+        {
+          "ko": "🧸 곰인형을 살펴보자!",
+          "en": "🧸 Let's pull the teddy bear!",
+          "where": "카드"
+        }
+      ],
+      "tiger toy": [
+        {
+          "ko": "냉장고 위에 호랑이 인형이 대롱대롱 매달려 있어! 선반엔 반짝이는 쿠키 틀도 보여!",
+          "en": "Look! There's a tiger toy hanging on the fridge! And I see cookie cutters on the shelf!",
+          "where": "버블"
+        },
+        {
+          "ko": "어? 냉장고 위에 호랑이 인형이 매달려 있어! 선반엔 쿠키 틀도 반짝여!",
+          "en": "Oh? The tiger toy is hanging on the fridge! The cookie cutters are sparkling on the shelf!",
+          "where": "버블"
+        },
+        {
+          "ko": "🐯 호랑이 인형을 보자!",
+          "en": "🐯 Let's look at the tiger toy!",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "친구랑",
+    "names": [
+      "adventurer friend",
+      "friend",
+      "new friend"
+    ],
+    "counts": {
+      "adventurer friend": {
+        "card": 9,
+        "spoken": 0
+      },
+      "friend": {
+        "card": 29,
+        "spoken": 11
+      },
+      "new friend": {
+        "card": 3,
+        "spoken": 1
+      }
+    },
+    "recommend": "friend",
+    "why": "가장 일반적이고 친근한 표현입니다.",
+    "examples": {
+      "adventurer friend": [
+        {
+          "ko": "모험가 친구랑 같이 갈까",
+          "en": "go with the adventurer friend",
+          "where": "카드"
+        },
+        {
+          "ko": "🤠 모험가 친구랑 같이 가자!",
+          "en": "🤠 Let's go with the adventurer friend!",
+          "where": "카드"
+        },
+        {
+          "ko": "용감한 모험가 친구랑 함께 가기",
+          "en": "went with the brave adventurer friend",
+          "where": "카드"
+        }
+      ],
+      "friend": [
+        {
+          "ko": "모험가 친구랑 같이 갈까",
+          "en": "go with the adventurer friend",
+          "where": "카드"
+        },
+        {
+          "ko": "🤠 모험가 친구랑 같이 가자!",
+          "en": "🤠 Let's go with the adventurer friend!",
+          "where": "카드"
+        },
+        {
+          "ko": "용감한 모험가 친구랑 함께 가기",
+          "en": "went with the brave adventurer friend",
+          "where": "카드"
+        }
+      ],
+      "new friend": [
+        {
+          "ko": "새로 만난 친구랑 어떻게 인사할까?",
+          "en": "How should we greet our new friend?",
+          "where": "버블"
+        },
+        {
+          "ko": "새 친구랑 손잡기",
+          "en": "Holding Hands with a New Friend",
+          "where": "카드"
+        },
+        {
+          "ko": "🤝 새로운 친구랑 손을 잡자!",
+          "en": "🤝 Let's hold hands with the new friend!",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "돗자리",
+    "names": [
+      "mat",
+      "picnic mat",
+      "picnic blanket"
+    ],
+    "counts": {
+      "mat": {
+        "card": 6,
+        "spoken": 20
+      },
+      "picnic mat": {
+        "card": 2,
+        "spoken": 17
+      },
+      "picnic blanket": {
+        "card": 4,
+        "spoken": 0
+      }
+    },
+    "recommend": "picnic mat",
+    "why": "It is more specific and commonly used in children's stories.",
+    "examples": {
+      "mat": [
+        {
+          "ko": "안녕! 나는 밀리야. 여긴 소풍 언덕이야. 바람이 솔솔, 돗자리 펴기 딱 좋아!",
+          "en": "Hello! I'm Milli. This is the picnic hill. The wind is nice, perfect for spreading out a mat!",
+          "where": "버블"
+        },
+        {
+          "ko": "어? 친구들이 옹기종기 모여 뭔가를 걱정스레 보고 있어. 그 옆엔 주인 없는 빈 돗자리도 덩그러니 있어.",
+          "en": "Oh? The friends are gathered around, looking worried about something. There's an empty picnic mat nearby with no owner around.",
+          "where": "버블"
+        },
+        {
+          "ko": "어? 친구들이 빈 돗자리에 모여서 걱정스러운 얼굴로 무언가를 보고 있어.",
+          "en": "Oh? The friends are gathered around an empty picnic mat, looking worried about something.",
+          "where": "버블"
+        }
+      ],
+      "picnic mat": [
+        {
+          "ko": "어? 친구들이 옹기종기 모여 뭔가를 걱정스레 보고 있어. 그 옆엔 주인 없는 빈 돗자리도 덩그러니 있어.",
+          "en": "Oh? The friends are gathered around, looking worried about something. There's an empty picnic mat nearby with no owner around.",
+          "where": "버블"
+        },
+        {
+          "ko": "어? 친구들이 빈 돗자리에 모여서 걱정스러운 얼굴로 무언가를 보고 있어.",
+          "en": "Oh? The friends are gathered around an empty picnic mat, looking worried about something.",
+          "where": "버블"
+        },
+        {
+          "ko": "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정했어. 저쪽 빈 돗자리엔 도시락만 덩그러니 놓여 있고, 주인이 안 보여!",
+          "en": "\"This bird looks like it hurt its wing…\" a friend worried. There's only a lunchbox on the empty picnic mat, and no owner in sight!",
+          "where": "버블"
+        }
+      ],
+      "picnic blanket": [
+        {
+          "ko": "돗자리 주인 찾기",
+          "en": "Finding the Empty Picnic Blanket Owner",
+          "where": "카드"
+        },
+        {
+          "ko": "빈 돗자리 주인을 찾아볼까",
+          "en": "find the owner of the empty picnic blanket",
+          "where": "카드"
+        },
+        {
+          "ko": "🧺 돗자리 주인을 먼저 찾아보자!",
+          "en": "🧺 Let's find the owner of the empty picnic blanket first!",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "선생님",
+    "names": [
+      "teacher",
+      "animal doctor",
+      "vet"
+    ],
+    "counts": {
+      "teacher": {
+        "card": 22,
+        "spoken": 15
+      },
+      "animal doctor": {
+        "card": 0,
+        "spoken": 11
+      },
+      "vet": {
+        "card": 1,
+        "spoken": 0
+      }
+    },
+    "recommend": "teacher",
+    "why": "선생님 is commonly understood as 'teacher' in educational contexts.",
+    "examples": {
+      "teacher": [
+        {
+          "ko": "👩‍🏫 선생님께 여쭤보자!",
+          "en": "👩‍🏫 Let's ask the teacher!",
+          "where": "카드"
+        },
+        {
+          "ko": "선생님께 여쭤보기",
+          "en": "asked the teacher",
+          "where": "카드"
+        },
+        {
+          "ko": "선생님께 살짝 여쭤보니~",
+          "en": "I quietly asked the teacher~",
+          "where": "버블"
+        }
+      ],
+      "animal doctor": [
+        {
+          "ko": "자세히 보니 동물을 치료하는 청진기 그림이 있어! 돗자리 주인은 수의사 선생님인가봐!",
+          "en": "There's a picture for animal care! The picnic mat owner must be an animal doctor!",
+          "where": "버블"
+        },
+        {
+          "ko": "햇빛에 비춰 보니 동물을 치료하는 청진기 그림이 있어! 돗자리 주인은 수의사 선생님인가봐!",
+          "en": "In the sunlight, there's a picture for animal care! The picnic mat owner must be an animal doctor!",
+          "where": "버블"
+        },
+        {
+          "ko": "어? 드디어 돗자리 주인이 나타났어! 진짜 수의사 선생님이야! 다친 새를 보여 드렸어!",
+          "en": "Oh? Finally, the picnic mat owner appeared! It's really an animal doctor! I showed the doctor the hurt bird!",
+          "where": "버블"
+        }
+      ],
+      "vet": [
+        {
+          "ko": "🙇 수의사 선생님에게 새를 부탁하자!",
+          "en": "🙇 Let's ask the vet to take care of the bird!",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "소리",
+    "names": [
+      "sound",
+      "noise"
+    ],
+    "counts": {
+      "sound": {
+        "card": 12,
+        "spoken": 35
+      },
+      "noise": {
+        "card": 0,
+        "spoken": 2
+      }
+    },
+    "recommend": "sound",
+    "why": "소리 is more commonly translated as 'sound', which is simpler and more familiar for children.",
+    "examples": {
+      "sound": [
+        {
+          "ko": "짝짝 손뼉 치며 놀이 시작! 손뼉 소리가 울려 퍼졌어.",
+          "en": "Clap clap, let's play! The sound went everywhere.",
+          "where": "버블"
+        },
+        {
+          "ko": "폴짝! 놀이 시작! 발소리가 바닥에 경쾌하게 울렸어.",
+          "en": "Hop! Let's play! My feet made a happy sound on the floor.",
+          "where": "버블"
+        },
+        {
+          "ko": "양말을 쏙 벗으니 발바닥이 착착! 소리 없이 살금살금 건넜어. 간지러워서 깔깔 웃음이 났어!",
+          "en": "I took off the socks, and my feet went pat-pat! Crossed quietly with no sound. It tickled, and I giggled!",
+          "where": "버블"
+        }
+      ],
+      "noise": [
+        {
+          "ko": "좋아, 강아지 몰래 파티를 준비하자! 쉿, 조용히 움직이자. 풍선 소리가 들리지 않게!",
+          "en": "Great, let's prepare a surprise party for the puppy! Shh, let's move quietly so the balloons don't make noise!",
+          "where": "버블"
+        },
+        {
+          "ko": "앗, 자리로 가는 길목을 커다란 책수레가 떡 막았어! 바퀴가 삐그덕삐그덕, 도서관이라 큰 소리도 못 내!",
+          "en": "Oh no, a big book cart is blocking the way to my seat! The wheels creak, and I can't make a loud noise in the library!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "아래",
+    "names": [
+      "under",
+      "below",
+      "down"
+    ],
+    "counts": {
+      "under": {
+        "card": 10,
+        "spoken": 18
+      },
+      "below": {
+        "card": 2,
+        "spoken": 7
+      },
+      "down": {
+        "card": 4,
+        "spoken": 5
+      }
+    },
+    "recommend": "under",
+    "why": "가장 일반적이고 이해하기 쉬운 표현입니다.",
+    "examples": {
+      "under": [
+        {
+          "ko": "숲속 산책길 끝 커다란 나무에서 무언가 반짝였어. {주인공:이는} 그 반짝임을 찾아 나섰지. 푹푹 빠지는 낙엽 더미도, 나무 아래 잠든 커다란 곰도 살금살금 지나왔어! 도토리 왕관을 찾아낸 오늘이 그대로 그림책이 됐어.",
+          "en": "At the end of the forest path, something bright was at a big tree. {주인공} went to find it. {주인공} tiptoed past the leaf piles and a sleeping bear under the tree! Finding the acorn crown made today feel like a picture book.",
+          "where": "버블"
+        },
+        {
+          "ko": "착착착~ 지도가 완성됐어! 별 표시 바위 아래에서… 반짝, 황금 열쇠다!!",
+          "en": "Snap snap snap~ The map is done! Under the star-marked rock… Sparkle, it's a gold key!",
+          "where": "버블"
+        },
+        {
+          "ko": "지도 완성! 지도에 적힌 대로 바위 아래를 가보니… 반짝, 황금 열쇠다!",
+          "en": "Map done! Under the rock as the map showed… Sparkle, it's a gold key!",
+          "where": "버블"
+        }
+      ],
+      "below": [
+        {
+          "ko": "👀 무대 아래에서 지켜보자!",
+          "en": "👀 Watch from below the stage!",
+          "where": "카드"
+        },
+        {
+          "ko": "무대 아래에서 가만히 살펴보기",
+          "en": "watched quietly from below the stage",
+          "where": "카드"
+        },
+        {
+          "ko": "무대 아래에서 조용히 살펴보니까… 조명 아래에 작은 마이크와 알록달록 리본 막대가 놓여 있어!",
+          "en": "From below, I saw a tiny microphone and a colorful ribbon stick under the lights!",
+          "where": "버블"
+        }
+      ],
+      "down": [
+        {
+          "ko": "👋 언덕 아래까지 서로 바래다주자!",
+          "en": "👋 Walk each other down the hill!",
+          "where": "카드"
+        },
+        {
+          "ko": "언덕 아래까지 바래다주기",
+          "en": "walked each other down the hill",
+          "where": "카드"
+        },
+        {
+          "ko": "셋이 만든 아지트인데 친구 하나가 안 보여. 저 아래 모래성도 누군가 짓다 만 것 같아!",
+          "en": "This is a place made by three, but one friend is missing. That sandcastle down there looks not finished, too!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "왕관",
+    "names": [
+      "crown",
+      "leaf crown",
+      "acorn crown"
+    ],
+    "counts": {
+      "crown": {
+        "card": 8,
+        "spoken": 22
+      },
+      "leaf crown": {
+        "card": 5,
+        "spoken": 7
+      },
+      "acorn crown": {
+        "card": 0,
+        "spoken": 4
+      }
+    },
+    "recommend": "leaf crown",
+    "why": "어린이에게 더 친숙하고 그림책 같은 표현입니다.",
+    "examples": {
+      "crown": [
+        {
+          "ko": "상자를 여니 반짝반짝 도토리 왕관이 나왔어! 돌아오는 길, 토끼가 폴짝! \"우리 집 찾았어!\" 손을 흔들었어.",
+          "en": "Inside the box, we found a bright acorn crown! On the way back, the bunny jumped! \"We found our home!\" and waved.",
+          "where": "버블"
+        },
+        {
+          "ko": "보물 상자에서 도토리 왕관이 나왔어! 나무 옆에서 토끼 집도 찾았어!",
+          "en": "From the treasure box, I found an acorn crown! I also found the bunny's home near the tree!",
+          "where": "버블"
+        },
+        {
+          "ko": "도토리 왕관을 누구한테 씌워 줄까?",
+          "en": "Who should we put the acorn crown on?",
+          "where": "버블"
+        }
+      ],
+      "leaf crown": [
+        {
+          "ko": "좋아, 단풍잎 왕관을 만들자! 예쁜 잎을 모으자.",
+          "en": "Great, let's make a leaf crown! Let's gather some pretty leaves.",
+          "where": "버블"
+        },
+        {
+          "ko": "짜잔! 알록달록 단풍잎 왕관이 완성됐어! 머리에 폭 쓰니 숲의 주인공이 된 기분이야!",
+          "en": "Ta-da! The leaf crown is done! Wearing it, I feel like the hero of the forest!",
+          "where": "버블"
+        },
+        {
+          "ko": "짜잔! 알록달록 단풍잎 왕관이 완성됐어!",
+          "en": "Ta-da! The leaf crown is ready!",
+          "where": "버블"
+        }
+      ],
+      "acorn crown": [
+        {
+          "ko": "상자를 여니 반짝반짝 도토리 왕관이 나왔어! 돌아오는 길, 토끼가 폴짝! \"우리 집 찾았어!\" 손을 흔들었어.",
+          "en": "Inside the box, we found a bright acorn crown! On the way back, the bunny jumped! \"We found our home!\" and waved.",
+          "where": "버블"
+        },
+        {
+          "ko": "보물 상자에서 도토리 왕관이 나왔어! 나무 옆에서 토끼 집도 찾았어!",
+          "en": "From the treasure box, I found an acorn crown! I also found the bunny's home near the tree!",
+          "where": "버블"
+        },
+        {
+          "ko": "도토리 왕관을 누구한테 씌워 줄까?",
+          "en": "Who should we put the acorn crown on?",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "반짝돌",
+    "names": [
+      "bright stone",
+      "shiny stone",
+      "stone"
+    ],
+    "counts": {
+      "bright stone": {
+        "card": 6,
+        "spoken": 9
+      },
+      "shiny stone": {
+        "card": 1,
+        "spoken": 4
+      },
+      "stone": {
+        "card": 8,
+        "spoken": 17
+      }
+    },
+    "recommend": "bright stone",
+    "why": "It is more frequently used and sounds more magical for children.",
+    "examples": {
+      "bright stone": [
+        {
+          "ko": "✨ 반짝돌 흔들며 인사하자!",
+          "en": "✨ Let's wave the bright stone!",
+          "where": "카드"
+        },
+        {
+          "ko": "반짝돌 흔들며 인사하기",
+          "en": "waved the bright stone",
+          "where": "카드"
+        },
+        {
+          "ko": "반짝돌 조각이 콩닥콩닥 빛나! \"숲속 산책길도 환히 비춰 줄게~\" 토끼가 속삭였어.",
+          "en": "The bright stone piece shimmered! \"I'll light up the forest path too~\" the bunny whispered.",
+          "where": "버블"
+        }
+      ],
+      "shiny stone": [
+        {
+          "ko": "토끼가 \"내 반짝돌이 데굴데굴 굴러가 버렸어…\" 하고 울먹여. 그런데 동굴 벽에는 반짝반짝 빛나는 수정 방 그림이 있어!",
+          "en": "The bunny sniffles, 'My shiny stone rolled away...' But look! There's a bright crystal cave drawing on the wall!",
+          "where": "버블"
+        },
+        {
+          "ko": "\"내 반짝돌이 동굴 안에 굴러가 버렸어…\" 토끼가 울먹여. 동굴 벽에는 수정 방 그림이 있어!",
+          "en": "'My shiny stone rolled into the cave...' the bunny sniffles. There's a crystal cave drawing on the wall!",
+          "where": "버블"
+        },
+        {
+          "ko": "좋아, 반짝돌을 찾아 주자! 토끼가 귀를 쫑긋 세우며 일어났어.",
+          "en": "Okay, let's find the shiny stone! The bunny perked up its ears and stood up.",
+          "where": "버블"
+        }
+      ],
+      "stone": [
+        {
+          "ko": "토끼가 \"내 반짝돌이 데굴데굴 굴러가 버렸어…\" 하고 울먹여. 그런데 동굴 벽에는 반짝반짝 빛나는 수정 방 그림이 있어!",
+          "en": "The bunny sniffles, 'My shiny stone rolled away...' But look! There's a bright crystal cave drawing on the wall!",
+          "where": "버블"
+        },
+        {
+          "ko": "\"내 반짝돌이 동굴 안에 굴러가 버렸어…\" 토끼가 울먹여. 동굴 벽에는 수정 방 그림이 있어!",
+          "en": "'My shiny stone rolled into the cave...' the bunny sniffles. There's a crystal cave drawing on the wall!",
+          "where": "버블"
+        },
+        {
+          "ko": "좋아, 반짝돌을 찾아 주자! 토끼가 귀를 쫑긋 세우며 일어났어.",
+          "en": "Okay, let's find the shiny stone! The bunny perked up its ears and stood up.",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "조각",
+    "names": [
+      "star piece",
+      "map piece"
+    ],
+    "counts": {
+      "star piece": {
+        "card": 7,
+        "spoken": 23
+      },
+      "map piece": {
+        "card": 4,
+        "spoken": 10
+      }
+    },
+    "recommend": "star piece",
+    "why": "별님과 관련된 이야기이므로 'star piece'가 더 적합합니다.",
+    "examples": {
+      "star piece": [
+        {
+          "ko": "어? 베개 밑에 별 조각이 있어! 창밖에도 별들이 초롱초롱 빛나고 있어!",
+          "en": "Oh? There's a star piece under the pillow! The stars outside are twinkling too!",
+          "where": "버블"
+        },
+        {
+          "ko": "베개를 살짝 들춰 보니, 별 조각에서 반짝 빛이 새어 나오고 있어!",
+          "en": "Lifting the pillow a bit, a star piece is shining through!",
+          "where": "버블"
+        },
+        {
+          "ko": "\"별님에게 소원 빌어 볼까?\" 할머니가 속삭이셨어. 그런데 베개 밑 별 조각도 뭔가 말하고 싶은 표정이야!",
+          "en": "“Should we make a wish to the stars?” Grandma whispered. But the star piece under the pillow looks like it wants to say something too!",
+          "where": "버블"
+        }
+      ],
+      "map piece": [
+        {
+          "ko": "팔랑~ 종이가 얼굴에 착 붙었어! 지도 조각이야! 저기선 토끼가 \"내 연~!\" 하고 울어.",
+          "en": "Whoosh~ A piece of paper stuck to my face! It's a map piece! Over there, the bunny is crying, 'My kite!'",
+          "where": "버블"
+        },
+        {
+          "ko": "팔랑~ 지도 조각이 나뭇가지에 걸려 있어! 그런데 저기선 토끼가 코를 훌쩍이며 울고 있어.",
+          "en": "Whoosh~ A map piece got caught in a tree branch! But over there, the bunny is sniffling and crying.",
+          "where": "버블"
+        },
+        {
+          "ko": "🗺️ 조각을 자세히 보자!",
+          "en": "🗺️ Let's look closely at the map piece!",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "부엉이",
+    "names": [
+      "the owl",
+      "the mommy owl",
+      "the baby owl"
+    ],
+    "counts": {
+      "the owl": {
+        "card": 18,
+        "spoken": 11
+      },
+      "the mommy owl": {
+        "card": 0,
+        "spoken": 4
+      },
+      "the baby owl": {
+        "card": 0,
+        "spoken": 10
+      }
+    },
+    "recommend": "the owl",
+    "why": "가장 일반적이고 친숙한 표현입니다.",
+    "examples": {
+      "the owl": [
+        {
+          "ko": "부엉이",
+          "en": "the owl",
+          "where": "카드"
+        },
+        {
+          "ko": "부엉이가 푸드덕 내려앉았어",
+          "en": "The owl fluttered down.",
+          "where": "버블"
+        },
+        {
+          "ko": "부엉이랑 부엉부엉 노래하며 갈까",
+          "en": "hoot-hoo sing with the owl as we go",
+          "where": "카드"
+        }
+      ],
+      "the mommy owl": [
+        {
+          "ko": "엄마 부엉이 소리를 따라가니~ 드디어 엄마를 만났어! 아기 부엉이가 폴짝 안겼어!",
+          "en": "Following the mommy owl's sound~ I finally found her! The baby owl hopped into her arms!",
+          "where": "버블"
+        },
+        {
+          "ko": "그때 어디선가 \"부우!\" 엄마 부엉이가 날아왔어! 아기 부엉이가 폴짝 안기며 웃었어!",
+          "en": "Then, from somewhere, 'Hoo!' The mommy owl flew in! The baby owl jumped into her arms with a laugh!",
+          "where": "버블"
+        },
+        {
+          "ko": "엄마 부엉이가 도토리 두 알을 선물했어! 옆엔 예쁜 단풍잎 왕관 재료도 수북했어.",
+          "en": "The mommy owl gave me two acorns as a gift! There are lots of pretty leaf crown things next to me.",
+          "where": "버블"
+        }
+      ],
+      "the baby owl": [
+        {
+          "ko": "엄마 부엉이 소리를 따라가니~ 드디어 엄마를 만났어! 아기 부엉이가 폴짝 안겼어!",
+          "en": "Following the mommy owl's sound~ I finally found her! The baby owl hopped into her arms!",
+          "where": "버블"
+        },
+        {
+          "ko": "그때 어디선가 \"부우!\" 엄마 부엉이가 날아왔어! 아기 부엉이가 폴짝 안기며 웃었어!",
+          "en": "Then, from somewhere, 'Hoo!' The mommy owl flew in! The baby owl jumped into her arms with a laugh!",
+          "where": "버블"
+        },
+        {
+          "ko": "큰 나무줄기에 작은 구멍이 있었어. {주인공:이는} 그 안에서 우는 아기 부엉이를 찾아 도와주기로 했지. 낙엽 길도, 캄캄한 나무 구멍 속도 조심조심 살펴봤어! 엄마 품에 포근히 안긴 아기 부엉이를 만난 오늘이 그대로 그림책이 됐어.",
+          "en": "There was a small hole in the big tree trunk. {주인공} decided to help the crying baby owl inside. {주인공} slowly looked at the leaf path and the dark tree hole! Meeting the baby owl snuggled in its mom's arms today turned into a picture book.",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "엄마",
+    "names": [
+      "Mom",
+      "Mommy"
+    ],
+    "counts": {
+      "Mom": {
+        "card": 20,
+        "spoken": 16
+      },
+      "Mommy": {
+        "card": 0,
+        "spoken": 6
+      }
+    },
+    "recommend": "Mom",
+    "why": "Mom은 더 일반적이고 친숙한 표현입니다.",
+    "examples": {
+      "Mom": [
+        {
+          "ko": "\"댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어. 소파 밑엔 곰인형이 꽉 끼었고, 마침 오늘은 강아지 댕댕이 생일이야!",
+          "en": "\"It's the puppy's birthday, but the teddy bear is stuck!\" whispered Mom. The teddy bear is stuck under the sofa, and today is puppy the puppy's birthday!",
+          "where": "버블"
+        },
+        {
+          "ko": "\"강아지 생일인데 곰인형이 끼어버렸네!\" 엄마가 조용히 말했어.",
+          "en": "\"It's the puppy's birthday, but the teddy bear is stuck!\" Mom said quietly.",
+          "where": "버블"
+        },
+        {
+          "ko": "엄마",
+          "en": "Mom",
+          "where": "카드"
+        }
+      ],
+      "Mommy": [
+        {
+          "ko": "\"엄마~!\" 클로버 지붕 집에서 토끼 가족이 우르르 나왔어! 꼬옥 안아 줬어.",
+          "en": "\"Mommy~!\" The bunny family rushed out from their clover-roofed home! They hugged me tight.",
+          "where": "버블"
+        },
+        {
+          "ko": "\"엄마~ 나왔어~!\" 토끼 가족이 우르르 나와 꼬옥 안아 줬어!",
+          "en": "\"Mommy~ I'm back~!\" The bunny family rushed out and hugged me tight!",
+          "where": "버블"
+        },
+        {
+          "ko": "엄마 부엉이 소리를 따라가니~ 드디어 엄마를 만났어! 아기 부엉이가 폴짝 안겼어!",
+          "en": "Following the mommy owl's sound~ I finally found her! The baby owl hopped into her arms!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "약속",
+    "names": [
+      "promise",
+      "promised",
+      "pinky promise",
+      "finger promise"
+    ],
+    "counts": {
+      "promise": {
+        "card": 20,
+        "spoken": 1
+      },
+      "promised": {
+        "card": 10,
+        "spoken": 1
+      },
+      "pinky promise": {
+        "card": 3,
+        "spoken": 0
+      },
+      "finger promise": {
+        "card": 1,
+        "spoken": 1
+      }
+    },
+    "recommend": "promise",
+    "why": "약속의 일반적인 표현으로, 어린이들에게 친숙한 단어입니다.",
+    "examples": {
+      "promise": [
+        {
+          "ko": "약속",
+          "en": "A promise",
+          "where": "카드"
+        },
+        {
+          "ko": "🌈 또 같이 놀자고 약속하자!",
+          "en": "🌈 Let's promise to play together again!",
+          "where": "카드"
+        },
+        {
+          "ko": "약속",
+          "en": "A promise",
+          "where": "카드"
+        }
+      ],
+      "promised": [
+        {
+          "ko": "또 같이 놀자고 약속하기",
+          "en": "promised to play together again",
+          "where": "카드"
+        },
+        {
+          "ko": "또 탐험하자고 약속하기",
+          "en": "promised to go on another adventure",
+          "where": "카드"
+        },
+        {
+          "ko": "내일 또 보자고 약속하기",
+          "en": "promised to see each other tomorrow",
+          "where": "카드"
+        }
+      ],
+      "pinky promise": [
+        {
+          "ko": "손가락 걸고 약속하기",
+          "en": "made a pinky promise",
+          "where": "카드"
+        },
+        {
+          "ko": "🧚 다시 만나자고 약속하자!",
+          "en": "🧚 Let's make a pinky promise!",
+          "where": "카드"
+        },
+        {
+          "ko": "손가락 걸고 약속하기",
+          "en": "made a pinky promise",
+          "where": "카드"
+        }
+      ],
+      "finger promise": [
+        {
+          "ko": "🤙 다음에 또 만나자고 약속하자!",
+          "en": "🤙 Let's make a finger promise!",
+          "where": "카드"
+        },
+        {
+          "ko": "친구가 손가락을 걸며 약속했어. \"나무 아지트에서 만나자!\" 가슴이 두근두근 뛰었어!",
+          "en": "The friend made a finger promise. \"Let's meet at the tree house!\" My heart went thump thump!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "호랑나비",
+    "names": [
+      "tiger butterfly",
+      "butterfly"
+    ],
+    "counts": {
+      "tiger butterfly": {
+        "card": 4,
+        "spoken": 1
+      },
+      "butterfly": {
+        "card": 18,
+        "spoken": 10
+      }
+    },
+    "recommend": "butterfly",
+    "why": "더 일반적이고 어린이에게 친숙한 표현입니다.",
+    "examples": {
+      "tiger butterfly": [
+        {
+          "ko": "호랑나비",
+          "en": "Tiger Butterfly",
+          "where": "카드"
+        },
+        {
+          "ko": "호랑나비가 팔랑팔랑 날아와 우리 머리 위를 빙글빙글 돌아",
+          "en": "A tiger butterfly fluttered over and twirled above us.",
+          "where": "버블"
+        },
+        {
+          "ko": "호랑나비랑 팔랑팔랑 같이 갈까",
+          "en": "go with the fluttering tiger butterfly",
+          "where": "카드"
+        }
+      ],
+      "butterfly": [
+        {
+          "ko": "호랑나비",
+          "en": "Tiger Butterfly",
+          "where": "카드"
+        },
+        {
+          "ko": "호랑나비가 팔랑팔랑 날아와 우리 머리 위를 빙글빙글 돌아",
+          "en": "A tiger butterfly fluttered over and twirled above us.",
+          "where": "버블"
+        },
+        {
+          "ko": "호랑나비랑 팔랑팔랑 같이 갈까",
+          "en": "go with the fluttering tiger butterfly",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "따라",
+    "names": [
+      "followed",
+      "traced"
+    ],
+    "counts": {
+      "followed": {
+        "card": 18,
+        "spoken": 13
+      },
+      "traced": {
+        "card": 1,
+        "spoken": 1
+      }
+    },
+    "recommend": "followed",
+    "why": "따라 is more accurately translated as 'followed', which is a more common and straightforward action for children.",
+    "examples": {
+      "followed": [
+        {
+          "ko": "무당벌레 눈으로 따라가기",
+          "en": "followed it with my eyes",
+          "where": "카드"
+        },
+        {
+          "ko": "야광별 스티커를 따라 천천히 걸어가기",
+          "en": "followed the glow-in-the-dark stars slowly",
+          "where": "카드"
+        },
+        {
+          "ko": "할머니가 향긋한 꽃잎을 솔솔 뿌리자, 개미들이 향기를 따라 갔어!",
+          "en": "Grandma sprinkled nice flower petals, and the ants followed the smell!",
+          "where": "버블"
+        }
+      ],
+      "traced": [
+        {
+          "ko": "손가락으로 무지개 따라 그리기",
+          "en": "traced the rainbow with a finger",
+          "where": "카드"
+        },
+        {
+          "ko": "손가락으로 쭉! 무지개 모양을 그대로 따라 그렸어.",
+          "en": "With a finger, I traced the shape of the rainbow.",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "시작",
+    "names": [
+      "start",
+      "began"
+    ],
+    "counts": {
+      "start": {
+        "card": 20,
+        "spoken": 7
+      },
+      "began": {
+        "card": 0,
+        "spoken": 2
+      }
+    },
+    "recommend": "start",
+    "why": "더 간단하고 어린이들이 쉽게 이해할 수 있는 표현입니다.",
+    "examples": {
+      "start": [
+        {
+          "ko": "나 지금 막 집에서 재미있는 놀이를 시작하려던 참이야! 너랑 같이 하면 백배 더 재밌을 텐데!",
+          "en": "I was just about to start a fun game at home! It would be a hundred times more fun with you!",
+          "where": "버블"
+        },
+        {
+          "ko": "나랑 같이 놀아 줄래? 어떻게 시작할까?",
+          "en": "Do you want to play with me? How should we start?",
+          "where": "버블"
+        },
+        {
+          "ko": "손뼉을 짝짝 치며 시작할까",
+          "en": "start by clapping our hands",
+          "where": "카드"
+        }
+      ],
+      "began": [
+        {
+          "ko": "살금살금… 걸으면서 놀이를 시작했어!",
+          "en": "Tiptoe… I began playing quietly!",
+          "where": "버블"
+        },
+        {
+          "ko": "호랑나비가 날개를 흔들어 꽃잎을 간질이니, 꽃잎이 방긋 열리기 시작했어!",
+          "en": "The butterfly tickled the petals with its wings, and the flower began to open!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "지팡이",
+    "names": [
+      "magic wand",
+      "wand",
+      "stick"
+    ],
+    "counts": {
+      "magic wand": {
+        "card": 4,
+        "spoken": 0
+      },
+      "wand": {
+        "card": 8,
+        "spoken": 1
+      },
+      "stick": {
+        "card": 2,
+        "spoken": 6
+      }
+    },
+    "recommend": "magic wand",
+    "why": "매직 스틱은 아이들에게 더 친숙하고 마법의 느낌을 줍니다.",
+    "examples": {
+      "magic wand": [
+        {
+          "ko": "지팡이 붕붕",
+          "en": "Magic wand spin",
+          "where": "카드"
+        },
+        {
+          "ko": "지팡이를 붕붕 흔들며 출발할까",
+          "en": "wave the magic wand and go",
+          "where": "카드"
+        },
+        {
+          "ko": "🪄 지팡이 붕붕! 하고 출발!",
+          "en": "🪄 Wave the magic wand, go!",
+          "where": "카드"
+        }
+      ],
+      "wand": [
+        {
+          "ko": "지팡이 붕붕",
+          "en": "Magic wand spin",
+          "where": "카드"
+        },
+        {
+          "ko": "지팡이를 붕붕 흔들며 출발할까",
+          "en": "wave the magic wand and go",
+          "where": "카드"
+        },
+        {
+          "ko": "🪄 지팡이 붕붕! 하고 출발!",
+          "en": "🪄 Wave the magic wand, go!",
+          "where": "카드"
+        }
+      ],
+      "stick": [
+        {
+          "ko": "마법사 할머니가 지팡이를 톡 두드리자 빛이 우리 주위를 감쌌어! 함께라서 정말 든든해!",
+          "en": "When grandma tapped her stick, light surrounded us! It feels great to be together!",
+          "where": "버블"
+        },
+        {
+          "ko": "우리가 지팡이를 휘두르니까 휘잉! 바람이 안개를 후 불어 줬어! 네 덕분이야!",
+          "en": "We waved the stick and whoosh! The wind blew the fog away! Thanks to you!",
+          "where": "버블"
+        },
+        {
+          "ko": "마법사 할머니가 지팡이를 휘두르자 연잎 길이 쫙 펼쳐졌어!",
+          "en": "Grandma waved her stick and a path of lily pads showed up!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "마법사",
+    "names": [
+      "Magic Grandma",
+      "the magic grandma",
+      "the wizard grandma",
+      "Grandma",
+      "Granny"
+    ],
+    "counts": {
+      "Magic Grandma": {
+        "card": 3,
+        "spoken": 1
+      },
+      "the magic grandma": {
+        "card": 1,
+        "spoken": 1
+      },
+      "the wizard grandma": {
+        "card": 0,
+        "spoken": 2
+      },
+      "Grandma": {
+        "card": 3,
+        "spoken": 8
+      },
+      "Granny": {
+        "card": 0,
+        "spoken": 2
+      }
+    },
+    "recommend": "Magic Grandma",
+    "why": "가장 따뜻하고 친근한 표현입니다.",
+    "examples": {
+      "Magic Grandma": [
+        {
+          "ko": "마법사 할머니",
+          "en": "Magic Grandma",
+          "where": "카드"
+        },
+        {
+          "ko": "마법사 할머니가 빗자루를 타고 슝 나타났어",
+          "en": "The magic grandma zoomed in on her flying stick!",
+          "where": "버블"
+        },
+        {
+          "ko": "🔮 마법사 할머니랑 같이 가자!",
+          "en": "🔮 Let's go with the magic grandma!",
+          "where": "카드"
+        }
+      ],
+      "the magic grandma": [
+        {
+          "ko": "마법사 할머니가 빗자루를 타고 슝 나타났어",
+          "en": "The magic grandma zoomed in on her flying stick!",
+          "where": "버블"
+        },
+        {
+          "ko": "🔮 마법사 할머니랑 같이 가자!",
+          "en": "🔮 Let's go with the magic grandma!",
+          "where": "카드"
+        }
+      ],
+      "the wizard grandma": [
+        {
+          "ko": "마법사 할머니가 마법 가루를 뿌리자 이끼가 스르르 녹아서 자물쇠가 풀렸어!",
+          "en": "When the wizard grandma sprinkled magic dust, the green stuff melted away and the lock opened!",
+          "where": "버블"
+        },
+        {
+          "ko": "마법사 할머니랑 손을 모으고 주문을 크게 외치자 자물쇠가 찰칵 풀렸어!",
+          "en": "When I joined hands with the wizard grandma and said a big spell, the lock clicked open!",
+          "where": "버블"
+        }
+      ],
+      "Grandma": [
+        {
+          "ko": "마법사 할머니",
+          "en": "Magic Grandma",
+          "where": "카드"
+        },
+        {
+          "ko": "마법사 할머니가 빗자루를 타고 슝 나타났어",
+          "en": "The magic grandma zoomed in on her flying stick!",
+          "where": "버블"
+        },
+        {
+          "ko": "🔮 마법사 할머니랑 같이 가자!",
+          "en": "🔮 Let's go with the magic grandma!",
+          "where": "카드"
+        }
+      ],
+      "Granny": [
+        {
+          "ko": "마법사 할머니의 지팡이가 쭈욱~ 사다리로 변해 꼭대기까지 쭉 뻗었어!",
+          "en": "Granny's stick stretched out and turned into a ladder reaching all the way to the top!",
+          "where": "버블"
+        },
+        {
+          "ko": "마법사 할머니가 \"얍!\" 주문을 외치자 몸이 깃털처럼 가벼워져 꼭대기까지 떠올랐어!",
+          "en": "Granny said, 'Yap!' and I floated up like a feather all the way to the top!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "마법사 할머니",
+    "names": [
+      "Magic Grandma",
+      "the magic grandma",
+      "the wizard grandma",
+      "Grandma",
+      "Granny"
+    ],
+    "counts": {
+      "Magic Grandma": {
+        "card": 3,
+        "spoken": 1
+      },
+      "the magic grandma": {
+        "card": 1,
+        "spoken": 1
+      },
+      "the wizard grandma": {
+        "card": 0,
+        "spoken": 2
+      },
+      "Grandma": {
+        "card": 3,
+        "spoken": 8
+      },
+      "Granny": {
+        "card": 0,
+        "spoken": 2
+      }
+    },
+    "recommend": "Magic Grandma",
+    "why": "가장 따뜻하고 친근한 표현입니다.",
+    "examples": {
+      "Magic Grandma": [
+        {
+          "ko": "마법사 할머니",
+          "en": "Magic Grandma",
+          "where": "카드"
+        },
+        {
+          "ko": "마법사 할머니가 빗자루를 타고 슝 나타났어",
+          "en": "The magic grandma zoomed in on her flying stick!",
+          "where": "버블"
+        },
+        {
+          "ko": "🔮 마법사 할머니랑 같이 가자!",
+          "en": "🔮 Let's go with the magic grandma!",
+          "where": "카드"
+        }
+      ],
+      "the magic grandma": [
+        {
+          "ko": "마법사 할머니가 빗자루를 타고 슝 나타났어",
+          "en": "The magic grandma zoomed in on her flying stick!",
+          "where": "버블"
+        },
+        {
+          "ko": "🔮 마법사 할머니랑 같이 가자!",
+          "en": "🔮 Let's go with the magic grandma!",
+          "where": "카드"
+        }
+      ],
+      "the wizard grandma": [
+        {
+          "ko": "마법사 할머니가 마법 가루를 뿌리자 이끼가 스르르 녹아서 자물쇠가 풀렸어!",
+          "en": "When the wizard grandma sprinkled magic dust, the green stuff melted away and the lock opened!",
+          "where": "버블"
+        },
+        {
+          "ko": "마법사 할머니랑 손을 모으고 주문을 크게 외치자 자물쇠가 찰칵 풀렸어!",
+          "en": "When I joined hands with the wizard grandma and said a big spell, the lock clicked open!",
+          "where": "버블"
+        }
+      ],
+      "Grandma": [
+        {
+          "ko": "마법사 할머니",
+          "en": "Magic Grandma",
+          "where": "카드"
+        },
+        {
+          "ko": "마법사 할머니가 빗자루를 타고 슝 나타났어",
+          "en": "The magic grandma zoomed in on her flying stick!",
+          "where": "버블"
+        },
+        {
+          "ko": "🔮 마법사 할머니랑 같이 가자!",
+          "en": "🔮 Let's go with the magic grandma!",
+          "where": "카드"
+        }
+      ],
+      "Granny": [
+        {
+          "ko": "마법사 할머니의 지팡이가 쭈욱~ 사다리로 변해 꼭대기까지 쭉 뻗었어!",
+          "en": "Granny's stick stretched out and turned into a ladder reaching all the way to the top!",
+          "where": "버블"
+        },
+        {
+          "ko": "마법사 할머니가 \"얍!\" 주문을 외치자 몸이 깃털처럼 가벼워져 꼭대기까지 떠올랐어!",
+          "en": "Granny said, 'Yap!' and I floated up like a feather all the way to the top!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "냄새",
+    "names": [
+      "smell",
+      "sniff sniff"
+    ],
+    "counts": {
+      "smell": {
+        "card": 4,
+        "spoken": 12
+      },
+      "sniff sniff": {
+        "card": 4,
+        "spoken": 1
+      }
+    },
+    "recommend": "sniff sniff",
+    "why": "Sniff sniff is playful and onomatopoeic, appealing to young children.",
+    "examples": {
+      "smell": [
+        {
+          "ko": "오븐 문을 여니~ 별 쿠키가 노릇노릇, 반짝반짝! 고소한 냄새가 온 집 안에 솔솔 퍼졌어!",
+          "en": "I opened the oven~ The star cookies are brown and bright! The yummy smell is filling the house!",
+          "where": "버블"
+        },
+        {
+          "ko": "오븐을 여니~ 별 쿠키가 노릇노릇하게 구워졌어! 맛있는 냄새가 솔솔 퍼져 나가!",
+          "en": "I opened the oven~ The star cookies are brown! The delicious smell is spreading everywhere!",
+          "where": "버블"
+        },
+        {
+          "ko": "호랑이 인형에게 고소한 냄새를 살짝 맡게 해 줬어! 그때 오븐에서 딩동~ 몰래 구워지던 별 쿠키가 접시에 한가득 나왔어!",
+          "en": "Let the tiger toy smell the yummy cookies! Then ding-dong~ The star cookies were ready in the oven!",
+          "where": "버블"
+        }
+      ],
+      "sniff sniff": [
+        {
+          "ko": "킁킁! 고소한 냄새가 코끝에 가득해.",
+          "en": "Sniff sniff! The yummy smell tickles my nose.",
+          "where": "버블"
+        },
+        {
+          "ko": "🐶 강아지랑 냄새로 찾자!",
+          "en": "🐶 Sniff sniff — let's sniff it out with the puppy!",
+          "where": "카드"
+        },
+        {
+          "ko": "강아지랑 냄새 길 따라가기",
+          "en": "followed the sniff sniff smell path with the puppy",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "단풍잎",
+    "names": [
+      "autumn leaves",
+      "red leaves",
+      "leaves"
+    ],
+    "counts": {
+      "autumn leaves": {
+        "card": 2,
+        "spoken": 1
+      },
+      "red leaves": {
+        "card": 0,
+        "spoken": 2
+      },
+      "leaves": {
+        "card": 2,
+        "spoken": 14
+      }
+    },
+    "recommend": "autumn leaves",
+    "why": "가장 따뜻하고 그림책 같은 표현입니다.",
+    "examples": {
+      "autumn leaves": [
+        {
+          "ko": "🍁 단풍잎을 모아 보자!",
+          "en": "🍁 Let's gather the autumn leaves!",
+          "where": "카드"
+        },
+        {
+          "ko": "단풍잎을 모아 보기",
+          "en": "gathered the autumn leaves",
+          "where": "카드"
+        },
+        {
+          "ko": "알록달록 단풍잎이 발밑에 모래처럼 쌓였어!",
+          "en": "Red autumn leaves are piled up like sand beneath my feet!",
+          "where": "버블"
+        }
+      ],
+      "red leaves": [
+        {
+          "ko": "어? 저기 나무 구멍에서 부스럭 소리가 나! 낙엽 더미엔 단풍잎이 수북하게 쌓여 있어.",
+          "en": "Oh? I hear a rustling sound from that tree hole! Red leaves are piled high in the leaf pile.",
+          "where": "버블"
+        },
+        {
+          "ko": "붉은 단풍잎도, 나무 구멍 속 꼬물이도~ 놀거리가 가득해! 무엇을 먼저 하지?",
+          "en": "Red leaves and the wiggly thing in the tree hole~ So many fun things to do! What should we do first?",
+          "where": "버블"
+        }
+      ],
+      "leaves": [
+        {
+          "ko": "어? 나무 구멍 속에서 뭔가 부스럭 소리가 나! 낙엽 더미엔 알록달록 단풍잎도 수북해.",
+          "en": "Oh? There's a rustling sound from the tree hole! And look at all those red and yellow leaves piled up in the leaf pile.",
+          "where": "버블"
+        },
+        {
+          "ko": "어? 저기 나무 구멍에서 부스럭 소리가 나! 낙엽 더미엔 단풍잎이 수북하게 쌓여 있어.",
+          "en": "Oh? I hear a rustling sound from that tree hole! Red leaves are piled high in the leaf pile.",
+          "where": "버블"
+        },
+        {
+          "ko": "🍁 단풍잎을 모아 보자!",
+          "en": "🍁 Let's gather the autumn leaves!",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "빙글빙글",
+    "names": [
+      "spin around",
+      "turn around",
+      "twirl",
+      "spinning around",
+      "spun around",
+      "twisted"
+    ],
+    "counts": {
+      "spin around": {
+        "card": 12,
+        "spoken": 0
+      },
+      "turn around": {
+        "card": 0,
+        "spoken": 0
+      },
+      "twirl": {
+        "card": 0,
+        "spoken": 0
+      },
+      "spinning around": {
+        "card": 0,
+        "spoken": 2
+      },
+      "spun around": {
+        "card": 4,
+        "spoken": 1
+      },
+      "twisted": {
+        "card": 0,
+        "spoken": 0
+      }
+    },
+    "recommend": "spin around",
+    "why": "가장 친숙하고 어린이들이 쉽게 이해할 수 있는 표현입니다.",
+    "examples": {
+      "spin around": [
+        {
+          "ko": "빙글빙글",
+          "en": "Spin around",
+          "where": "카드"
+        },
+        {
+          "ko": "빙글빙글 돌며 시작할까",
+          "en": "spin around and start",
+          "where": "카드"
+        },
+        {
+          "ko": "🌀 빙글빙글 돌며 시작!",
+          "en": "🌀 Spin around and start!",
+          "where": "카드"
+        }
+      ],
+      "turn around": [],
+      "twirl": [],
+      "spinning around": [
+        {
+          "ko": "안을 들여다보니 작은 무지개가 빙글빙글 돌아!",
+          "en": "Peeking inside, I saw a little rainbow spinning around!",
+          "where": "버블"
+        },
+        {
+          "ko": "빙글빙글 도니까 벌써 즐거워!",
+          "en": "Spinning around is already fun!",
+          "where": "버블"
+        }
+      ],
+      "spun around": [
+        {
+          "ko": "빙글빙글 돌며 시작하기",
+          "en": "spun around and started",
+          "where": "카드"
+        },
+        {
+          "ko": "손잡고 빙글빙글 돌기",
+          "en": "spun around holding hands",
+          "where": "카드"
+        },
+        {
+          "ko": "손잡고 빙글빙글 돌기",
+          "en": "spun around holding hands",
+          "where": "카드"
+        }
+      ],
+      "twisted": []
+    }
+  },
+  {
+    "ko": "엉덩이",
+    "names": [
+      "wiggle dance",
+      "bottom"
+    ],
+    "counts": {
+      "wiggle dance": {
+        "card": 16,
+        "spoken": 1
+      },
+      "bottom": {
+        "card": 0,
+        "spoken": 1
+      }
+    },
+    "recommend": "wiggle dance",
+    "why": "Wiggle dance is more playful and suitable for children.",
+    "examples": {
+      "wiggle dance": [
+        {
+          "ko": "🍑 엉덩이 춤을 추자!",
+          "en": "🍑 Let's do a wiggle dance!",
+          "where": "카드"
+        },
+        {
+          "ko": "엉덩이 춤을 추기",
+          "en": "did a wiggle dance",
+          "where": "카드"
+        },
+        {
+          "ko": "엉덩이 춤",
+          "en": "Wiggle dance",
+          "where": "카드"
+        }
+      ],
+      "bottom": [
+        {
+          "ko": "무당벌레가 엉덩이를 흔들며 인사했어!",
+          "en": "The ladybug wiggled its bottom to say goodbye!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "야호",
+    "names": [
+      "yay",
+      "yoo-hoo"
+    ],
+    "counts": {
+      "yay": {
+        "card": 10,
+        "spoken": 2
+      },
+      "yoo-hoo": {
+        "card": 2,
+        "spoken": 1
+      }
+    },
+    "recommend": "yay",
+    "why": "Yay is simpler and more universally recognized by children.",
+    "examples": {
+      "yay": [
+        {
+          "ko": "야호 외치기",
+          "en": "Shouting yay",
+          "where": "카드"
+        },
+        {
+          "ko": "야호 하고 외치고 출발할까",
+          "en": "shout yay and start our journey",
+          "where": "카드"
+        },
+        {
+          "ko": "📣 야호~ 하고 외치고 출발!",
+          "en": "📣 Yay! Shout and start!",
+          "where": "카드"
+        }
+      ],
+      "yoo-hoo": [
+        {
+          "ko": "📣 야호~ 하고 외치자!",
+          "en": "📣 Let's shout yoo-hoo!",
+          "where": "카드"
+        },
+        {
+          "ko": "📣 야호~ 하고 외치자!",
+          "en": "📣 Let's shout yoo-hoo!",
+          "where": "카드"
+        },
+        {
+          "ko": "야호~! 숲이 메아리로 대답해 줬어! 온 세상이 함께 기뻐하는 것 같아!",
+          "en": "Yoo-hoo! The forest called back! It felt like the whole world was happy with me!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "황금빛",
+    "names": [
+      "bright tree",
+      "golden tree"
+    ],
+    "counts": {
+      "bright tree": {
+        "card": 0,
+        "spoken": 9
+      },
+      "golden tree": {
+        "card": 4,
+        "spoken": 1
+      }
+    },
+    "recommend": "golden tree",
+    "why": "어린이에게 더 매력적이고 상상력을 자극하는 표현입니다.",
+    "examples": {
+      "bright tree": [
+        {
+          "ko": "좋아! 황금빛 나무를 향해 언덕을 올라가 보자! 나뭇잎이 반짝이며 손짓해.",
+          "en": "Great! Let's climb the hill to the bright tree! The leaves sparkle and wave.",
+          "where": "버블"
+        },
+        {
+          "ko": "낙엽을 쓱쓱 모으니 길이 훤해졌어! 황금빛 나무 쪽으로 가자!",
+          "en": "Swishing the leaves made the path clear! Let's go to the bright tree!",
+          "where": "버블"
+        },
+        {
+          "ko": "낙엽 산에서 폴짝 나오니 길이 보여! 황금빛 나무 쪽으로 가자!",
+          "en": "Hopping out of the leaf pile showed me the path! Let's go to the bright tree!",
+          "where": "버블"
+        }
+      ],
+      "golden tree": [
+        {
+          "ko": "황금빛 나무 찾아가기",
+          "en": "Finding the Golden Tree",
+          "where": "카드"
+        },
+        {
+          "ko": "황금빛 나무를 찾아가 볼까",
+          "en": "go find the golden tree",
+          "where": "카드"
+        },
+        {
+          "ko": "🌳 황금빛 나무를 찾아가자!",
+          "en": "🌳 Let's go find the golden tree!",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "짝짝",
+    "names": [
+      "clap",
+      "clapping",
+      "high five"
+    ],
+    "counts": {
+      "clap": {
+        "card": 2,
+        "spoken": 5
+      },
+      "clapping": {
+        "card": 2,
+        "spoken": 4
+      },
+      "high five": {
+        "card": 0,
+        "spoken": 0
+      }
+    },
+    "recommend": "clap",
+    "why": "Clap is more consistent with the sound and action described.",
+    "examples": {
+      "clap": [
+        {
+          "ko": "손뼉 짝짝",
+          "en": "Clap clap",
+          "where": "카드"
+        },
+        {
+          "ko": "👏 손뼉 짝짝! 치고 시작!",
+          "en": "👏 Clap clap! Let's start!",
+          "where": "카드"
+        },
+        {
+          "ko": "짝짝 손뼉 치며 놀이 시작! 손뼉 소리가 울려 퍼졌어.",
+          "en": "Clap clap, let's play! The sound went everywhere.",
+          "where": "버블"
+        }
+      ],
+      "clapping": [
+        {
+          "ko": "손뼉을 짝짝 치며 시작할까",
+          "en": "start by clapping our hands",
+          "where": "카드"
+        },
+        {
+          "ko": "손뼉을 짝짝 치며 시작하기",
+          "en": "started with clapping my hands",
+          "where": "카드"
+        },
+        {
+          "ko": "\"끝까지 다 불렀다!\" 마지막 소절까지 씩씩하게 부르자 짝짝짝, 박수 소리가 무대를 가득 채웠어!",
+          "en": "\"I sang all the way to the end!\" As I sang the last line strongly, clapping filled the stage!",
+          "where": "버블"
+        }
+      ],
+      "high five": []
+    }
+  },
+  {
+    "ko": "별빛",
+    "names": [
+      "the stars",
+      "starlight"
+    ],
+    "counts": {
+      "the stars": {
+        "card": 4,
+        "spoken": 2
+      },
+      "starlight": {
+        "card": 0,
+        "spoken": 7
+      }
+    },
+    "recommend": "starlight",
+    "why": "별빛의 아름다움을 강조하는 표현입니다.",
+    "examples": {
+      "the stars": [
+        {
+          "ko": "야광별이 반짝반짝! 별빛 길을 따라 무사히 걸어갔어!",
+          "en": "The stars sparkled! I safely walked along the starlight path!",
+          "where": "버블"
+        },
+        {
+          "ko": "별빛 아래",
+          "en": "Under the stars",
+          "where": "카드"
+        },
+        {
+          "ko": "별빛 아래 잠깐 누울까",
+          "en": "lie under the stars for a while",
+          "where": "카드"
+        }
+      ],
+      "starlight": [
+        {
+          "ko": "별빛이 이불 위로 환하게 쏟아졌어! {주인공:이는} 두 손을 모으고 마음속 소원을 가만히 빌었어. \"소원을 들었단다~\" 별님이 살며시 속삭이며 한 번 더 반짝였어!",
+          "en": "Starlight poured over the blanket! {주인공} put hands together and quietly made a wish. \"I heard your wish~\" the star whispered and twinkled again!",
+          "where": "버블"
+        },
+        {
+          "ko": "별빛이 이불 위로 쏟아졌어! 두 손 모으고 소원을 빌자 \"소원을 들었단다~\" 별님이 속삭여 줬어.",
+          "en": "Starlight poured over the blanket! When I made a wish with hands together, \"I heard your wish~\" the star whispered.",
+          "where": "버블"
+        },
+        {
+          "ko": "별빛이 이불 위로 살짝 내려앉았어! 그때 베개 밑 별 조각도 덩달아 은은히 빛났어. 무슨 비밀이 적혀 있는 걸까?",
+          "en": "Starlight settled on the blanket! Then the star piece under the pillow glowed softly too. What secret is written on it?",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "콩콩",
+    "names": [
+      "hop",
+      "bounce"
+    ],
+    "counts": {
+      "hop": {
+        "card": 8,
+        "spoken": 4
+      },
+      "bounce": {
+        "card": 0,
+        "spoken": 1
+      }
+    },
+    "recommend": "hop",
+    "why": "Hop is a more playful and child-friendly term, often used in children's stories.",
+    "examples": {
+      "hop": [
+        {
+          "ko": "🧦 양말 벗고 맨발로 콩콩!",
+          "en": "🧦 Take off socks and tiptoe hop-hop!",
+          "where": "카드"
+        },
+        {
+          "ko": "🖐️ 손바닥을 콩콩 찍으며 건너자!",
+          "en": "🖐️ Let's hop across making hand marks!",
+          "where": "카드"
+        },
+        {
+          "ko": "손도장 콩콩! 알록달록 손바닥을 찍으며 건넜어. 물감이 뿅뿅 묻어 깔깔 웃음이 났어!",
+          "en": "Hop, hop! I made bright hand marks as I crossed. The paint tickled, and I giggled!",
+          "where": "버블"
+        }
+      ],
+      "bounce": [
+        {
+          "ko": "콩콩콩! 박자에 맞춰 버섯밭을 지나갔어!",
+          "en": "Bounce, bounce, bounce! I moved through the mushroom field to the beat!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "데굴데굴",
+    "names": [
+      "Roll around",
+      "roll around",
+      "roll roll",
+      "rolly polly"
+    ],
+    "counts": {
+      "Roll around": {
+        "card": 3,
+        "spoken": 0
+      },
+      "roll around": {
+        "card": 3,
+        "spoken": 0
+      },
+      "roll roll": {
+        "card": 1,
+        "spoken": 3
+      },
+      "rolly polly": {
+        "card": 2,
+        "spoken": 0
+      }
+    },
+    "recommend": "Roll around",
+    "why": "Roll around은 더 일반적이고 이해하기 쉬운 표현입니다.",
+    "examples": {
+      "Roll around": [
+        {
+          "ko": "데굴데굴",
+          "en": "Roll around",
+          "where": "카드"
+        },
+        {
+          "ko": "데굴데굴 굴러 볼까",
+          "en": "roll around",
+          "where": "카드"
+        },
+        {
+          "ko": "🤸 데굴데굴 굴러 보자!",
+          "en": "🤸 Let's roll around!",
+          "where": "카드"
+        }
+      ],
+      "roll around": [
+        {
+          "ko": "데굴데굴",
+          "en": "Roll around",
+          "where": "카드"
+        },
+        {
+          "ko": "데굴데굴 굴러 볼까",
+          "en": "roll around",
+          "where": "카드"
+        },
+        {
+          "ko": "🤸 데굴데굴 굴러 보자!",
+          "en": "🤸 Let's roll around!",
+          "where": "카드"
+        }
+      ],
+      "roll roll": [
+        {
+          "ko": "막대기로 공을 데굴데굴 굴려 꺼내기",
+          "en": "rolled the ball out with a stick, roll roll",
+          "where": "카드"
+        },
+        {
+          "ko": "데굴데굴! 젤리 길을 굴러서 건넜어! 깔깔깔!",
+          "en": "Roll roll! I rolled across the jelly path! Giggle giggle!",
+          "where": "버블"
+        },
+        {
+          "ko": "데굴데굴! 젤리 길을 굴러 성문 가까이 왔어!",
+          "en": "Roll roll! I rolled near the castle gate!",
+          "where": "버블"
+        }
+      ],
+      "rolly polly": [
+        {
+          "ko": "🍭 데굴데굴 굴러가자!",
+          "en": "🍭 Let's roll across — rolly polly!",
+          "where": "카드"
+        },
+        {
+          "ko": "데굴데굴 굴러가기",
+          "en": "rolled across rolly polly",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "주문",
+    "names": [
+      "Magic Words",
+      "abracadabra",
+      "spell"
+    ],
+    "counts": {
+      "Magic Words": {
+        "card": 1,
+        "spoken": 1
+      },
+      "abracadabra": {
+        "card": 3,
+        "spoken": 0
+      },
+      "spell": {
+        "card": 5,
+        "spoken": 2
+      }
+    },
+    "recommend": "Magic Words",
+    "why": "아이들에게 더 친숙하고 마법의 느낌을 줍니다.",
+    "examples": {
+      "Magic Words": [
+        {
+          "ko": "출발 주문",
+          "en": "Magic Words",
+          "where": "카드"
+        },
+        {
+          "ko": "수리수리 얍! 주문 외치며 마법 같은 하루를 시작하자!",
+          "en": "Magic words! Let's start a magic day!",
+          "where": "버블"
+        }
+      ],
+      "abracadabra": [
+        {
+          "ko": "수리수리 출발 주문을 외칠까",
+          "en": "say abracadabra to start",
+          "where": "카드"
+        },
+        {
+          "ko": "✨ 수리수리 얍! 주문 출발!",
+          "en": "✨ Abracadabra! Let's go!",
+          "where": "카드"
+        },
+        {
+          "ko": "수리수리 출발 주문을 외치기",
+          "en": "said abracadabra to start",
+          "where": "카드"
+        }
+      ],
+      "spell": [
+        {
+          "ko": "🪄 반대 주문을 외우자!",
+          "en": "🪄 Say the opposite spell!",
+          "where": "카드"
+        },
+        {
+          "ko": "반대 주문을 외워서 원래대로 되돌리기",
+          "en": "said the opposite spell to change them back",
+          "where": "카드"
+        },
+        {
+          "ko": "우리가 반대 주문을 외우니까 뿅! 전부 원래 크기로 돌아왔어!",
+          "en": "We said the magic spell and poof! Everything went back to normal size!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "웃게",
+    "names": [
+      "make the sad friend smile",
+      "make the fairy smile",
+      "make them smile",
+      "make our friend smile"
+    ],
+    "counts": {
+      "make the sad friend smile": {
+        "card": 1,
+        "spoken": 0
+      },
+      "make the fairy smile": {
+        "card": 3,
+        "spoken": 4
+      },
+      "make them smile": {
+        "card": 0,
+        "spoken": 1
+      },
+      "make our friend smile": {
+        "card": 0,
+        "spoken": 2
+      }
+    },
+    "recommend": "make our friend smile",
+    "why": "가장 포괄적이고 따뜻한 표현입니다.",
+    "examples": {
+      "make the sad friend smile": [
+        {
+          "ko": "😊 속상한 친구를 웃게 하자!",
+          "en": "😊 Let's make the sad friend smile!",
+          "where": "카드"
+        }
+      ],
+      "make the fairy smile": [
+        {
+          "ko": "좋아, 요정을 웃게 해 주자! 그럼 요정의 웃음소리가 숲을 가득 채울 거야!",
+          "en": "Alright, let's make the fairy smile! Then the fairy's laugh will fill the forest!",
+          "where": "버블"
+        },
+        {
+          "ko": "좋아, 요정을 웃게 해 주자!",
+          "en": "Great, let's make the fairy smile!",
+          "where": "버블"
+        },
+        {
+          "ko": "요정 웃게 하기",
+          "en": "Make the Fairy Smile",
+          "where": "카드"
+        }
+      ],
+      "make them smile": [
+        {
+          "ko": "동생이 앙앙 울어! 어떻게 웃게 해 주지?",
+          "en": "The baby is crying! How can we make them smile?",
+          "where": "버블"
+        }
+      ],
+      "make our friend smile": [
+        {
+          "ko": "좋아, 친구를 웃게 해 주자! 친구의 얼굴에 예쁜 미소가 피어나게 하자.",
+          "en": "Great, let's make our friend smile! Let's put a big smile on their face.",
+          "where": "버블"
+        },
+        {
+          "ko": "친구를 어떻게 웃게 해 줄까?",
+          "en": "How can we make our friend smile?",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "번째",
+    "names": [
+      "third friend",
+      "second piece",
+      "last sand"
+    ],
+    "counts": {
+      "third friend": {
+        "card": 3,
+        "spoken": 2
+      },
+      "second piece": {
+        "card": 0,
+        "spoken": 2
+      },
+      "last sand": {
+        "card": 0,
+        "spoken": 1
+      }
+    },
+    "recommend": "third friend",
+    "why": "가장 명확하고 어린이들이 쉽게 이해할 수 있는 표현입니다.",
+    "examples": {
+      "third friend": [
+        {
+          "ko": "영차, 마지막 모래를 꾹 얹자 성이 우뚝 솟았어! 깃발이 펄럭펄럭 높이 나부꼈지! 그런데 깃발에 세 번째 친구가 누구였는지 적혀 있지 뭐야! 마음이 두근두근했어.",
+          "en": "Heave-ho, I pressed the last sand on top and the castle stood tall! The flag fluttered high! The name of my third friend was written on the flag! My heart was fluttering.",
+          "where": "버블"
+        },
+        {
+          "ko": "세 번째 친구 찾기",
+          "en": "Finding the Third Friend",
+          "where": "카드"
+        },
+        {
+          "ko": "사라진 세 번째 친구를 찾아볼까",
+          "en": "look for the missing third friend",
+          "where": "카드"
+        }
+      ],
+      "second piece": [
+        {
+          "ko": "찾았다, 두 번째 조각! 이제 마지막 하나만 찾으면 돼! 그런데 바람이 휘이잉~ 세져.",
+          "en": "I found the second piece! Just one more to go! But the wind is getting stronger, whoosh!",
+          "where": "버블"
+        },
+        {
+          "ko": "찾았다, 두 번째 조각! 이제 마지막 하나만 찾으면 돼!",
+          "en": "I found the second piece! Just one more to go!",
+          "where": "버블"
+        }
+      ],
+      "last sand": [
+        {
+          "ko": "영차, 마지막 모래를 꾹 얹자 성이 우뚝 솟았어! 깃발이 펄럭펄럭 높이 나부꼈지! 그런데 깃발에 세 번째 친구가 누구였는지 적혀 있지 뭐야! 마음이 두근두근했어.",
+          "en": "Heave-ho, I pressed the last sand on top and the castle stood tall! The flag fluttered high! The name of my third friend was written on the flag! My heart was fluttering.",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "해냈다",
+    "names": [
+      "We did it",
+      "I did it"
+    ],
+    "counts": {
+      "We did it": {
+        "card": 4,
+        "spoken": 0
+      },
+      "I did it": {
+        "card": 0,
+        "spoken": 2
+      }
+    },
+    "recommend": "We did it",
+    "why": "더 따뜻하고 협력적인 표현입니다.",
+    "examples": {
+      "We did it": [
+        {
+          "ko": "해냈다",
+          "en": "We did it",
+          "where": "카드"
+        },
+        {
+          "ko": "해냈다 하고 외칠까",
+          "en": "shout, 'We did it'",
+          "where": "카드"
+        },
+        {
+          "ko": "📣 해냈다~ 하고 외치자!",
+          "en": "📣 Let's shout, 'We did it!'",
+          "where": "카드"
+        }
+      ],
+      "I did it": [
+        {
+          "ko": "다시 힘을 내서 한 칸씩 올라갔어. 드디어 마지막 칸까지 도착했어! 해냈다!",
+          "en": "I found my strength and climbed one step at a time. Finally, I reached the last step! I did it!",
+          "where": "버블"
+        },
+        {
+          "ko": "해냈다~! 목소리가 하늘까지 울려 퍼졌어!",
+          "en": "I did it! My voices reached the sky!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "콧노래",
+    "names": [
+      "humming",
+      "little song"
+    ],
+    "counts": {
+      "humming": {
+        "card": 2,
+        "spoken": 0
+      },
+      "little song": {
+        "card": 3,
+        "spoken": 0
+      }
+    },
+    "recommend": "humming",
+    "why": "Humming is a more common and simple term for children.",
+    "examples": {
+      "humming": [
+        {
+          "ko": "콧노래",
+          "en": "Humming",
+          "where": "카드"
+        },
+        {
+          "ko": "콧노래",
+          "en": "Humming",
+          "where": "카드"
+        }
+      ],
+      "little song": [
+        {
+          "ko": "콧노래 부르며 해 볼까",
+          "en": "try with a little song",
+          "where": "카드"
+        },
+        {
+          "ko": "🎵 콧노래 부르며 하자!",
+          "en": "🎵 Let's do it with a little song!",
+          "where": "카드"
+        },
+        {
+          "ko": "콧노래를 부르며 하기",
+          "en": "did it with a little song",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "배낭",
+    "names": [
+      "backpack",
+      "bag"
+    ],
+    "counts": {
+      "backpack": {
+        "card": 3,
+        "spoken": 0
+      },
+      "bag": {
+        "card": 0,
+        "spoken": 2
+      }
+    },
+    "recommend": "backpack",
+    "why": "Backpack is more specific and commonly used for children's school bags.",
+    "examples": {
+      "backpack": [
+        {
+          "ko": "배낭 메기",
+          "en": "Backpack on",
+          "where": "카드"
+        },
+        {
+          "ko": "🎒 배낭 메고 씩씩하게 출발!",
+          "en": "🎒 Backpack on — let's go!",
+          "where": "카드"
+        },
+        {
+          "ko": "배낭을 메고 씩씩하게 출발하기",
+          "en": "put on my backpack and set off",
+          "where": "카드"
+        }
+      ],
+      "bag": [
+        {
+          "ko": "배낭을 둘러메고 출발!",
+          "en": "I put on my bag and set off!",
+          "where": "버블"
+        },
+        {
+          "ko": "모험가 친구가 배낭에서 등불을 꺼내 탁 켰어! 동굴이 다시 환해졌어!",
+          "en": "The adventurer friend took out a light from the bag and turned it on! The cave is bright again!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "쫑긋",
+    "names": [
+      "perk up",
+      "listening closely"
+    ],
+    "counts": {
+      "perk up": {
+        "card": 2,
+        "spoken": 0
+      },
+      "listening closely": {
+        "card": 1,
+        "spoken": 1
+      }
+    },
+    "recommend": "perk up",
+    "why": "Perk up is more vivid and engaging for children, suggesting an action they can visualize.",
+    "examples": {
+      "perk up": [
+        {
+          "ko": "귀를 쫑긋 세우고 출발할까",
+          "en": "listen closely, perk up, and start walking",
+          "where": "카드"
+        },
+        {
+          "ko": "👂 귀를 쫑긋! 세우고 출발!",
+          "en": "👂 Listen closely — perk up and go!",
+          "where": "카드"
+        }
+      ],
+      "listening closely": [
+        {
+          "ko": "귀 쫑긋",
+          "en": "Listening closely",
+          "where": "카드"
+        },
+        {
+          "ko": "귀를 쫑긋! 새소리와 물소리가 와글와글 들려.",
+          "en": "Listening closely! I hear bird songs and water sounds!",
+          "where": "버블"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "제자리",
+    "names": [
+      "Jump in place",
+      "put it back"
+    ],
+    "counts": {
+      "Jump in place": {
+        "card": 1,
+        "spoken": 0
+      },
+      "put it back": {
+        "card": 2,
+        "spoken": 0
+      }
+    },
+    "recommend": "Jump in place",
+    "why": "제자리 in this context refers to staying in place, which aligns with 'Jump in place' for a child-friendly action.",
+    "examples": {
+      "Jump in place": [
+        {
+          "ko": "제자리 점프",
+          "en": "Jump in place",
+          "where": "카드"
+        }
+      ],
+      "put it back": [
+        {
+          "ko": "📚 다음 친구가 읽게 제자리에 꽂자!",
+          "en": "📚 Let's put it back for the next friend to read!",
+          "where": "카드"
+        },
+        {
+          "ko": "다음 친구가 읽게 제자리에 꽂기",
+          "en": "put it back for the next friend",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "출발 주문",
+    "names": [
+      "Magic Words",
+      "abracadabra"
+    ],
+    "counts": {
+      "Magic Words": {
+        "card": 1,
+        "spoken": 0
+      },
+      "abracadabra": {
+        "card": 2,
+        "spoken": 0
+      }
+    },
+    "recommend": "Magic Words",
+    "why": "아이들에게 더 친숙하고 마법의 느낌을 줍니다.",
+    "examples": {
+      "Magic Words": [
+        {
+          "ko": "출발 주문",
+          "en": "Magic Words",
+          "where": "카드"
+        }
+      ],
+      "abracadabra": [
+        {
+          "ko": "수리수리 출발 주문을 외칠까",
+          "en": "say abracadabra to start",
+          "where": "카드"
+        },
+        {
+          "ko": "수리수리 출발 주문을 외치기",
+          "en": "said abracadabra to start",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "구출",
+    "names": [
+      "help",
+      "save"
+    ],
+    "counts": {
+      "help": {
+        "card": 1,
+        "spoken": 0
+      },
+      "save": {
+        "card": 1,
+        "spoken": 0
+      }
+    },
+    "recommend": "save",
+    "why": "구출 is more accurately translated as 'save' in the context of rescuing.",
+    "examples": {
+      "help": [
+        {
+          "ko": "호랑이 인형 구출",
+          "en": "Tiger Toy Help",
+          "where": "카드"
+        }
+      ],
+      "save": [
+        {
+          "ko": "아기 토끼 구출",
+          "en": "Save the Baby Bunny",
+          "where": "카드"
+        }
+      ]
+    }
+  },
+  {
+    "ko": "파이팅",
+    "names": [
+      "High five",
+      "You can do it!"
+    ],
+    "counts": {
+      "High five": {
+        "card": 1,
+        "spoken": 0
+      },
+      "You can do it!": {
+        "card": 0,
+        "spoken": 0
+      }
+    },
+    "recommend": "You can do it!",
+    "why": "파이팅 is often used as a cheer or encouragement, similar to 'You can do it!' in English.",
+    "examples": {
+      "High five": [
+        {
+          "ko": "파이팅",
+          "en": "High five",
+          "where": "카드"
+        }
+      ],
+      "You can do it!": []
+    }
+  }
+]
