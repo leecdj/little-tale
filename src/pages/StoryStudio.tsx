@@ -40,7 +40,7 @@ import { unlockAudioOnGesture, isAudioUnlocked, armUnlockOnFirstGesture } from "
 import { ChatSoundNotice } from "@/components/ChatSoundNotice";
 import { ChatStartGate } from "@/components/ChatStartGate";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -79,7 +79,7 @@ import { uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { resolveDraftMode } from "@/lib/draftMode";
 import { isWallLifted, readServerGateOn } from "@/lib/wallLifted";
 import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
-import { saveDraftPortrait, loadDraftPortrait } from "@/lib/draftPortrait";
+import { saveDraftPortrait, loadDraftPortrait, type DraftPortrait } from "@/lib/draftPortrait";
 import { writeStoryHandoff, stripDataUrlPortraits } from "@/lib/sessionHandoff";
 import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import { bookAnswers } from "@/lib/companionAnswers";
@@ -527,7 +527,10 @@ const StoryStudio = () => {
    * `ensurePortraitUrl`이고 그건 리빌 진행 중에 바뀌면 안 된다.
    */
   const draftModeRef = useRef(draftMode);
-  draftModeRef.current = draftMode;
+  // 🔴 [검수 지적 2026-09-03] 렌더 본문에서 대입하지 않는다(React 규율: 렌더 중 부수효과 금지).
+  //    이 ref를 읽는 곳(`ensurePortraitUrl`·프리페치 가드 둘)은 전부 사용자 조작이나 네트워크
+  //    응답 뒤라, layout effect 시점이면 언제나 최신값이다.
+  useLayoutEffect(() => { draftModeRef.current = draftMode; }, [draftMode]);
   const location = useLocation();
   // ⚠️ searchParams는 dev 전용 theme 오버라이드(:385)가 계속 쓴다 — 지우지 말 것.
   //    `?character=` 읽기는 프리셋 삭제(2026-07-31)로 함께 제거됐다.
@@ -843,6 +846,11 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    * "아직 없음"으로 읽혀 리빌이 Q2로 밀린다(가장 흔한 타이밍이 정확히 그 창이다).
    */
   const portraitUrlRef = useRef<string | null>(null);
+  /**
+   * 아직 로컬 기록 id가 없어 IndexedDB에 못 쓴 초안 초상. 아래 effect가 id가 생기는 순간 쓴다.
+   * (초상은 진입 직후에 굽는데 `currentStoryId`는 Q1 답변 뒤 자동저장에서 생긴다 — 순서가 어긋난다.)
+   */
+  const pendingDraftPortraitRef = useRef<Omit<DraftPortrait, "localStoryId"> | null>(null);
 
   // Task 2: 진입 시 백그라운드 초상 생성 (신규 스토리 전용 — 이어하기/재방문 시 스킵)
   // 초상 생성엔 원본 Character(customCharacter)를 쓴다 — character는 BuiltInCharacter라
@@ -858,6 +866,27 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       ?.visualAnchor?.selectedImageUrl;
     if (existing && existing.trim().length > 0) return;
     if (portraitPromiseRef.current) return; // 이미 시작됨
+    /**
+     * 🔴 [ADR-0053 · 검수 지적 2026-09-03] **세션 해석 전에는 시작하지 않는다.**
+     *
+     * `customCharacter`는 `location.state`에서 **첫 렌더에 이미 값이 있고**(:593) 이 effect의
+     * deps는 그것뿐이라, 그대로 두면 마운트 첫 커밋에서 돈다. 그런데 이 화면의 `useAuth()`는
+     * 자기만의 훅 인스턴스라 첫 렌더의 `authLoading`이 **항상 true**이고, 그래서
+     * `draftMode`가 결정론적으로 `"wait"` → `allowDraft`가 **언제나 false**가 된다.
+     *
+     * 그 결과가 무엇인지가 중요하다 — 무세션 사용자는 Gemini+Vision을 **이미 태운 뒤**
+     * `resolvePortraitOutcome`이 throw하고, 그 실패를 `ensurePortraitUrl` 폴백이 **두 번째
+     * 생성**으로 메운다. 즉 §2.8이 그토록 막으려던 «무료 구간 유료 이미지 1장»(S10)이
+     * **바로 옆에서 두 배로 샌다**. 게다가 두 번째 생성은 리빌이 열릴 때라
+     * «Q1 즉시 리빌»(ADR-0045)이 항상 죽는다.
+     *
+     * ⚠️ `draftModeRef.current`로 바꾸는 것으로는 **안 고쳐진다** — 그 ref도 마운트 시점엔
+     *    같은 `"wait"`을 들고 있다. 고칠 자리는 «무엇을 읽느냐»가 아니라 «언제 시작하느냐»다.
+     *
+     * 대가는 초상 착수가 세션 해석만큼 늦어지는 것인데, 그건 `getSession()`의
+     * localStorage 읽기 한 번이다(서버 왕복 아님 — `auth.ts`가 `getUser`를 안 쓰는 이유와 같다).
+     */
+    if (draftMode === "wait") return;
 
     const styleIdx = pickRandomStyleIdx(Math.random());
     portraitStyleIdxRef.current = styleIdx;
@@ -882,22 +911,48 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
         portraitUrlRef.current = shown;
         if (isPendingPortrait(r)) {
           // 초안 보관 — 이게 없으면 **새로고침 한 번에 주인공이 사라진다**(로컬 저장분은
-          // base64를 벗겨내므로 대화만 돌아오고 얼굴은 안 돌아온다). 실패해도 챗은 계속된다:
-          // 초상은 메모리에 이미 있고, 잃는 것은 새로고침 복원뿐이다.
-          void saveDraftPortrait({
-            localStoryId: currentStoryIdRef.current ?? "",
+          // base64를 벗겨내므로 대화만 돌아오고 얼굴은 안 돌아온다).
+          //
+          // 🔴 [검수 지적 2026-09-03] **여기서 바로 저장하면 거의 항상 실패한다.**
+          //    `currentStoryIdRef`는 Q1 답변 뒤 디바운스 자동저장이 `saveStory()`로 만들 때
+          //    처음 채워지는데(:2248·:3165), 초상은 그보다 한참 앞선 진입 직후에 굽는다.
+          //    그러면 `localStoryId`가 빈 문자열이 되고 `saveDraftPortrait`의 H15 가드가
+          //    **조용히** 쓰기를 거부한다 — 내가 만든 가드가 내 저장을 막는 모양이다.
+          //    그래서 레코드를 ref에 들고 있다가 **id가 생기는 순간** 아래 effect가 쓴다.
+          pendingDraftPortraitRef.current = {
             dataUrl: r.dataUrl,
             characterUuid: portraitUuidRef.current,
             styleIdx,
             appearance: r.appearance,
             savedAt: Date.now(),
-          });
+          };
+          const idNow = currentStoryIdRef.current;
+          if (idNow) void saveDraftPortrait({ localStoryId: idNow, ...pendingDraftPortraitRef.current });
         }
         return shown;
       })
       .catch((e) => { console.warn("[portrait] background gen failed:", e); throw e; });
+    // `draftMode`가 deps에 있어야 «wait → live/draft» 전이에서 이 effect가 다시 돈다.
+    // 위 `portraitPromiseRef` 가드가 이중 착수를 막으므로 재실행은 안전하다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customCharacter]);
+  }, [customCharacter, draftMode]);
+
+  /**
+   * [ADR-0053 · 검수 지적] **로컬 기록 id가 생기는 순간 초안 초상을 쓴다.**
+   *
+   * 순서가 어긋나 있다 — 초상은 챗 진입 직후에 굽고, `currentStoryId`는 Q1 답변 뒤
+   * 디바운스 자동저장이 `saveStory()`로 만든다. 그 사이에 저장을 시도하면 `localStoryId`가
+   * 비어 H15 가드에 **조용히** 막히고, 재시도가 없어 그 초상은 **영영 기록되지 않는다**
+   * (= 새로고침하면 편지·아바타가 빈다, S3 위반).
+   *
+   * `put`은 멱등이라 두 번 써도 무해하다 — 실패하는 것보다 한 번 더 쓰는 쪽이 싸다.
+   */
+  useEffect(() => {
+    const id = currentStoryId;
+    const rec = pendingDraftPortraitRef.current;
+    if (!id || !rec) return;
+    void saveDraftPortrait({ localStoryId: id, ...rec });
+  }, [currentStoryId]);
 
   /**
    * [ADR-0053 §2.2] **새로고침 복원 — 초상만 초안에서 되읽는다.**
@@ -1566,14 +1621,17 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     const shown = isPendingPortrait(r) ? r.dataUrl : r.url;
     patchPortraitUrl(shown, r.appearance);
     if (isPendingPortrait(r)) {
-      void saveDraftPortrait({
-        localStoryId: currentStoryIdRef.current ?? "",
+      // 백그라운드 경로와 **같은 규율** — id가 없으면 ref에 들고 있다가 생기는 순간 쓴다
+      // (`localStoryId`가 비면 H15 가드에 조용히 막힌다).
+      pendingDraftPortraitRef.current = {
         dataUrl: r.dataUrl,
         characterUuid: portraitUuidRef.current,
         styleIdx,
         appearance: r.appearance,
         savedAt: Date.now(),
-      });
+      };
+      const idNow = currentStoryIdRef.current;
+      if (idNow) void saveDraftPortrait({ localStoryId: idNow, ...pendingDraftPortraitRef.current });
     }
     return shown;
   }, [customCharacter, patchPortraitUrl]);

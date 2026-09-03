@@ -50,3 +50,32 @@ test("🔴 벽 판정을 프런트 플래그 하나로 하지 않는다 (S11)", 
   assert.match(SRC, /wallLifted:\s*isWallLifted\(/);
   assert.doesNotMatch(SRC, /wallLifted:\s*isChatPaywallCopyEnabled\(\)/);
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 검수 지적 2026-09-03 — 회귀 가드 둘. 둘 다 **조용히** 틀렸고 화면은 멀쩡해 보였다.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test("🔴 [회귀] 세션 해석 전에는 초상 생성을 시작하지 않는다 (S10)", () => {
+  // `customCharacter`는 첫 렌더에 이미 값이 있고 effect deps가 그것뿐이라, 가드가 없으면
+  // 마운트 첫 커밋에서 돈다. 그때 이 화면의 useAuth는 authLoading=true라 draftMode가
+  // 결정론적으로 "wait" → allowDraft가 언제나 false → 무세션 사용자는 이미지를 태운 뒤
+  // throw하고, 폴백이 **두 번째** 생성으로 메운다(무료 구간 유료 이미지 2장 = S10 위반).
+  assert.match(SRC, /if \(draftMode === "wait"\) return;/);
+});
+
+test("🔴 [회귀] 그 effect가 draftMode 전이에 다시 돈다 — deps에 있어야 한다", () => {
+  // 위 가드만 넣고 deps를 안 고치면 초상이 **영영 안 구워진다**(더 나쁜 실패).
+  assert.match(SRC, /\}, \[customCharacter, draftMode\]\);/);
+});
+
+test("🔴 [회귀] 빈 localStoryId로 초안 초상을 저장하지 않는다 (S3)", () => {
+  // `currentStoryIdRef`는 Q1 답변 뒤 자동저장에서 처음 채워지는데 초상은 그보다 앞서 굽는다.
+  // 빈 문자열로 부르면 draftPortrait의 H15 가드가 조용히 거부하고 재시도가 없어
+  // 그 초상은 영영 기록되지 않는다 = 새로고침하면 편지·아바타가 빈다.
+  assert.doesNotMatch(SRC, /localStoryId:\s*currentStoryIdRef\.current\s*\?\?\s*""/);
+  assert.match(SRC, /pendingDraftPortraitRef/);
+});
+
+test("🔴 [회귀] id가 생기는 순간 보류분을 쓴다", () => {
+  assert.match(SRC, /pendingDraftPortraitRef\.current;[\s\S]{0,200}saveDraftPortrait\(\{ localStoryId: id/);
+});
