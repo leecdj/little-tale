@@ -7,6 +7,7 @@ import {
   deskProseScale,
   isEnBook,
   phoneProseFontPx,
+  tabletProseFontPx,
   PROSE_LINE_GAP_EM,
   PROSE_LINE_HEIGHT,
 } from "./bookTypeScale.ts";
@@ -78,6 +79,20 @@ test("영어는 한국어보다 작다 — 영어 줄이 1.7배 길기 때문", 
   assert.ok(phoneProseFontPx("en") < phoneProseFontPx());
   assert.equal(phoneProseFontPx(), 17);
   assert.equal(phoneProseFontPx("en"), 16);
+});
+
+/**
+ * 🔴 **태블릿이 폰보다 커야 한다.** 종전 펼침 판형에서 아이패드 본문이 16.04px로
+ *    폰(17px)보다 **작았다** — 큰 기기가 더 작게 보이던 그 역전이 판형을 바꾼 이유의 절반이다.
+ *    태블릿 값을 폰과 같게 되돌리면(=폰 값 재사용) 종이의 절반이 비고, 여기서 잡힌다.
+ */
+test("태블릿 세로 본문이 폰보다 크다 — 큰 기기가 더 작게 보이면 안 된다", () => {
+  assert.ok(tabletProseFontPx() > phoneProseFontPx(), "한국어");
+  assert.ok(tabletProseFontPx("en") > phoneProseFontPx("en"), "영어");
+  assert.equal(tabletProseFontPx(), 20);
+  assert.equal(tabletProseFontPx("en"), 19);
+  // 영어가 1px 작은 규칙은 폰과 같다 — 한쪽만 바뀌면 두 판형의 규칙이 갈린다
+  assert.equal(tabletProseFontPx() - tabletProseFontPx("en"), phoneProseFontPx() - phoneProseFontPx("en"));
 });
 
 test("leafPx가 없으면 기준값(576)으로 떨어진다 — 조용히 0px이 되지 않는다", () => {

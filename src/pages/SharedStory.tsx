@@ -27,6 +27,7 @@ import {
 } from "@/components/book/BookPages";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useSinglePageBook, TABLET_LEAF_MAX_W } from "@/hooks/use-single-page-book";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 import { FALLBACK_AUTHOR_NAME } from "@/lib/paywallCopy";
 
@@ -51,6 +52,17 @@ const SharedStory = () => {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  /**
+   * 🔴 **조기 return보다 위에 있어야 한다**(2026-09-04 reviewer [심각]).
+   *    이 자리는 아래 `if (state === "loading") return …`·`if (state === "notfound") return …`
+   *    **앞**이다. 아래로 내리면 첫 렌더(loading)는 이 훅을 안 부르고, 책이 도착한 다음 렌더에서
+   *    처음 부르게 되어 훅 순서가 렌더마다 달라진다 — **공유 링크가 열리는 매 순간 크래시**한다.
+   *    종전에는 이 자리가 `const mobileSpread = isMobile`(그냥 대입)이라 안전했는데,
+   *    훅으로 바꾸면서 그 전제가 깨졌다. `npm run verify`는 이걸 못 잡는다(lint 비차단) —
+   *    잡은 것은 `react-hooks/rules-of-hooks`다.
+   * ⚠️ 미리보기와 **같은 판형 규칙**이어야 한다 — 갈리면 링크로 받은 책만 다른 모양이 된다.
+   */
+  const { singlePage: mobileSpread, tablet: tabletSingle } = useSinglePageBook();
   const [state, setState] = useState<LoadState>("loading");
   const [book, setBook] = useState<SharedBook | null>(null);
   const flipRef = useRef<{ pageFlip?: () => { flipNext: () => void; flipPrev: () => void } } | null>(null);
@@ -124,9 +136,8 @@ const SharedStory = () => {
   const sharedLang = book?.language === "en" ? "en" : "ko";
   const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
   const vh = typeof window !== "undefined" ? window.innerHeight : 768;
-  const mobileSpread = isMobile;
   const { pageW, pageH } = computeSquareFlipDims(vw, vh, isMobile);
-  const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh);
+  const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh, tabletSingle ? { maxW: TABLET_LEAF_MAX_W } : undefined);
   // ⚠️ 데스크탑 확대는 **크기에 배율을 곱한다**(PreviewStory:1490과 동일). CSS transform: scale은
   // 레이아웃 박스를 그대로 두므로 책이 헤더를 덮고 화면 밖으로 넘친다(실측으로 확인).
   const bookWidth = mobileSpread ? spreadW : Math.round(pageW * DESKTOP_BOOK_SCALE);
@@ -199,6 +210,7 @@ const SharedStory = () => {
                         key={`s-${p.number}`}
                         page={{ number: p.number, content: p.content, imageUrl: p.imageUrl ?? undefined }}
                         language={sharedLang}
+                        tablet={tabletSingle}
                       />,
                     ]
                   : [

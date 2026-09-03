@@ -120,6 +120,23 @@ export function phoneProseFontPx(language?: string): number {
   return isEnBook(language) ? 16 : 17;
 }
 
+/**
+ * **태블릿 세로**(단면) 본문 글자 크기(px) — 폰보다 크다.
+ *
+ * 🔴 폰 값을 그대로 쓰면 안 되는 이유(편집장 지적 2026-09-04 「텍스트 공간이 쓸데없이 너무 크잖아」):
+ *    아이패드 세로의 글 칸은 폰의 두 배가 넘는데 글자가 그대로면 **종이가 빈다.**
+ *    실측(글 칸 568×317 = 그림 600 기준, 480쪽 중앙값 쪽이 칸을 채우는 비율):
+ *      17px → 57% · 19px → 64% · **20px → 68%** · 21px → 76%(최장 쪽 102%로 넘침)
+ *    20px에서 가장 긴 쪽이 91%를 채우고 일반 입력 넘침은 0%다.
+ *
+ * ⚠️ 종전(펼침) 아이패드는 **16.04px**이었다 — 폰(17px)보다 작았다. 큰 기기가 더 작게 보이던
+ *    그 역전이 판형을 바꾼 이유의 절반이다.
+ * ⚠️ 영어가 1px 작은 것은 폰과 같은 사유다(줄이 1.7배 길다). 19px에서 최악 입력 넘침 1.46%.
+ */
+export function tabletProseFontPx(language?: string): number {
+  return isEnBook(language) ? 19 : 20;
+}
+
 /** 본문 줄간격 — 두 화면 공통. 리듬은 줄간격이 아니라 저작된 줄바꿈이 만든다(DESIGN.md §2). */
 export const PROSE_LINE_HEIGHT = 1.55;
 

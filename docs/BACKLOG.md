@@ -120,6 +120,8 @@
 
 - [ ] **[정리] review gate 규칙을 실사고로 넓힌다** — **[신규 2026-08-14 · 게이트 도입 후속]** `scripts/review_gate.ts`의 `RADIUS_RULES`는 **이 리포에서 실제로 사고가 났거나 날 뻔한 자리**만 담는다(추측으로 늘리지 않는 것이 규칙이다 — 넓히면 오탐이 늘고 `--no-verify`가 습관이 돼 게이트가 죽는다). 초판에서 이미 한 번 미탐이 났다: 디렉토리 프리픽스로 잡아 `useAuth.ts`·`PaywallGate.tsx` 등 **5개를 놓쳤다**(reviewer [심각] → 파일명 기준으로 교체). **앞으로 사고가 날 때마다 그 경로를 규칙 + 양성 테스트로 추가**하고, `why`에 근거(PR 번호·DEV-LESSONS 항목)를 같이 적는다. `[확인법]` `RADIUS_RULES`의 각 `why`에 근거가 있다. (S)
 
+- [ ] **[정리] `react-hooks/rules-of-hooks`를 차단 게이트로 올린다** — **[신규 2026-09-04 · 실사고 직후]** 태블릿 판형 작업에서 `SharedStory.tsx`의 `const mobileSpread = isMobile`(대입)을 `useSinglePageBook()`(훅)으로 바꿨는데, 그 자리가 **조기 `return`보다 아래**라 훅 순서가 렌더마다 달라졌다 — `/s/:token` 공유 링크가 **열리는 매 순간 크래시**하는 결정론적 버그다. `npm run verify`는 이걸 **못 잡았다**(CLAUDE.md대로 lint가 의도적으로 비차단). 잡은 것은 reviewer가 직접 돌린 `npx eslint`였다. 이 규칙은 프록시가 아니라 **React 런타임과 같은 알고리즘**을 정적으로 검사하는 계약이라 Goodhart 위험이 없다(존재=결함). 후보: 리포 전체를 올리면 기존 경고 정리 부담이 크니 **`src/pages/`·`src/components/book/`·`src/hooks/` 한정으로 error 승격** 또는 `pre-push`에 그 규칙만 추가. ⚠️ `exhaustive-deps`(경고 11건 잔존)는 같이 올리지 말 것 — 오탐이 있어 `--no-verify` 습관을 만든다. `[확인법]` `npx eslint --rule '{"react-hooks/rules-of-hooks":"error"}' src/pages src/components/book src/hooks` 가 0 errors이고, 그 규칙이 `npm run verify` 경로에 있으면 조치됨. (S)
+
 - [ ] **[정리] 과정 4단계 메타 칩이 혼자 작다** — **[신규 2026-08-30 · 랜딩 활자 확대(PR#1368) 후속]** 「약 15분 · 자동 생성 · 한국어·영어 · 교육 부록」 네 칩이 12px 그대로인데, **같은 칸의 설명문이 14 → 18px로 올라가** 상대적으로 더 작아 보인다. 편집장 승인표에 없던 항목이라 이번엔 안 건드렸다. 올린다면 14px이 후보이고, **올리기 전에 법1을 다시 잰다** — 이 섹션은 상단 뷰포트가 아니라 계수에는 안 걸리지만, 칩이 커지면 4열 칼럼(276px)에서 줄이 바뀔 수 있다. `[확인법]` `grep -c 'text-xs font-medium rounded-full bg-peach/20' src/pages/HomePage.tsx` 가 0이면 조치됨. (S)
 
 ---

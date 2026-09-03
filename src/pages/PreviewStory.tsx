@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { toEdgeCharacterPayload, worldMetaFromPreset, type StoryCreationData } from "@/lib/bookTypes";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useSinglePageBook, readSinglePageBook, TABLET_LEAF_MAX_W } from "@/hooks/use-single-page-book";
 import { useBgm } from "@/hooks/useBgm";
 import { BGM_READING_SCALE } from "@/lib/bgmCore";
 import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
@@ -1799,7 +1800,12 @@ const PreviewStory = () => {
 
   // Total pages = cover + story pages + back cover
   // 데스크톱: 스토리 페이지당 그림+글 2장. 모바일 spread: 스토리 페이지당 1장.
-  const mobileSpread = isMobile;
+  /**
+   * 🔴 판형은 **폭이 아니라 방향**이 정한다 [편집장 판정 2026-09-04] — `useSinglePageBook` 주석.
+   *    종전 `isMobile`(폭 768) 하나였을 때 아이패드 세로가 펼침으로 가서, 화면 세로의 33%만 쓰고
+   *    글자가 폰보다 작아졌다(16.04 vs 17px). `tablet`은 같은 단면 안에서 폰과 치수를 가른다.
+   */
+  const { singlePage: mobileSpread, tablet: tabletSingle } = useSinglePageBook();
 
   /**
    * 부록 낱말 — 미저작 테마면 null이고, 그때는 부록을 **아예 안 끼운다**.
@@ -2655,9 +2661,10 @@ const PreviewStory = () => {
     if (typeof window === "undefined") return { pageW: 400, pageH: 400 };
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const mobile = vw < 768;
-    if (mobile) {
-      const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh);
+    // 첫 렌더도 판형 판정과 **같은 함수**를 쓴다(식을 복제하면 훅과 어긋나 첫 렌더만 딴 판형이 된다)
+    const { singlePage: single, tablet } = readSinglePageBook();
+    if (single) {
+      const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh, tablet ? { maxW: TABLET_LEAF_MAX_W } : undefined);
       const dims = { pageW: spreadW, pageH: spreadH };
       mobileFlipDimsRef.current = dims;
       mobileFlipVwRef.current = vw;
@@ -2678,9 +2685,20 @@ const PreviewStory = () => {
         // 크게 보기에서는 헤더도 접고(0) 위아래 여백도 조인다(8) — 세로 폰의 세로 예산 전부를
         // 책에 준다. ⚠️ 이 세 숫자는 **DOM과 한 쌍**이다: 헤더 0 ↔ 아래 `<header>`의 `hidden`,
         // 여백 8 ↔ 본문 래퍼의 `py-1`(4+4). 한쪽만 고치면 책이 뷰포트를 넘거나 남긴다.
-        controlsHidden
-          ? { headerPx: 0, bottomBarPx: IMMERSIVE_PILL_PX, mainPaddingPx: IMMERSIVE_PADDING_PX }
-          : undefined,
+        {
+          // 태블릿 세로는 그림 상한이 다르다(600) — 이 값이 곧 글 칸의 크기를 정한다
+          ...(tabletSingle ? { maxW: TABLET_LEAF_MAX_W } : {}),
+          /* ⚠️ 아래 몰입 예산은 **폰에서만 살아 있다**(2026-09-04 reviewer [심각]로 정정).
+             태블릿은 `controlsHidden`이 언제나 false다 — 기본값이 `isMobile`(false)이고,
+             하단 컨트롤이 `isMobile` 삼항이라 태블릿은 데스크톱 묶음으로 가는데 그쪽
+             「크게 보기」 버튼은 `short:`(가로·높이≤520·터치)라 세로 태블릿에서 안 보인다.
+             ⇒ 태블릿에 몰입 모드는 **없다. 그리고 필요 없다** — 도구를 편 상태로도 글 칸이
+             317px이라 가장 긴 쪽(287px)이 들어간다(실측). 이걸 주려면 컨트롤 분기까지
+             `mobileSpread`로 옮겨야 하므로 별도 결정이다. */
+          ...(controlsHidden
+            ? { headerPx: 0, bottomBarPx: IMMERSIVE_PILL_PX, mainPaddingPx: IMMERSIVE_PADDING_PX }
+            : {}),
+        },
       );
       const next = { pageW: spreadW, pageH: spreadH };
       mobileFlipDimsRef.current = next;
@@ -2691,7 +2709,7 @@ const PreviewStory = () => {
     const measure = (force = false) => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      if (isMobile) {
+      if (mobileSpread) {
         measureMobile(vw, vh, force);
       } else {
         mobileFlipDimsRef.current = null;
@@ -2723,10 +2741,21 @@ const PreviewStory = () => {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onOrientation);
     };
-  }, [isMobile, controlsHidden]);
+    /**
+     * 🔴 **`mobileSpread`·`tabletSingle`이 dep에 있어야 한다**(2026-09-04 reviewer [심각]).
+     *    빠뜨렸을 때: 아이패드는 세로·가로 **둘 다 `isMobile=false`**라 회전해도 이 effect가
+     *    재실행되지 않고, `measure` 클로저가 마운트 시점(세로)의 «단면 + maxW 600»을 영구히 문다.
+     *    가로로 돌리면 렌더는 `mobileSpread=false`로 배율 1.2를 곱하는데 치수는 단면 공식이라
+     *    **리프 600 → 720으로 부푸는 그 결함이 회전 경로에서 그대로 재발한다.**
+     * ⚠️ 위 주석의 «resize마다 재계산» 우려와 충돌하지 않는다 — 이 둘은 **값**이라 판형이 실제로
+     *    뒤집힐 때만 바뀐다(드래그 중에는 안 바뀐다).
+     */
+  }, [mobileSpread, tabletSingle, controlsHidden]);
 
-  const bookWidth = isMobile ? flipDims.pageW : Math.round(flipDims.pageW * DESKTOP_BOOK_SCALE);
-  const bookHeight = isMobile ? flipDims.pageH : Math.round(flipDims.pageH * DESKTOP_BOOK_SCALE);
+  /* 🔴 **`mobileSpread`를 본다**(2026-09-04). `isMobile`을 보면 태블릿에서 «단면 치수 × 데스크톱
+     배율»이 되어 리프가 600 → 720으로 부푼다(실측으로 잡은 결함). 판형과 치수는 한 축이어야 한다. */
+  const bookWidth = mobileSpread ? flipDims.pageW : Math.round(flipDims.pageW * DESKTOP_BOOK_SCALE);
+  const bookHeight = mobileSpread ? flipDims.pageH : Math.round(flipDims.pageH * DESKTOP_BOOK_SCALE);
 
   const lastFreeFlipPage = computeLastFreeFlipIndex(FREE_PREVIEW_PAGES, mobileSpread);
   /** 무료로 열려 있는 부록 슬롯의 리프 구간 — 게이트가 이걸 모르면 무료 슬롯에서 결제 모달이 뜬다(RC-5). */
@@ -3161,7 +3190,7 @@ const PreviewStory = () => {
             <div
               className={cn("relative mx-auto", storyPages.length > 0 && "animate-book-landing")}
               style={{
-                width: isMobile ? bookWidth + 8 : bookWidth * 2 + 8,
+                width: mobileSpread ? bookWidth + 8 : bookWidth * 2 + 8,
                 maxWidth: "95vw",
               }}
             >
@@ -3286,11 +3315,13 @@ const PreviewStory = () => {
                   startPage={remountStartPage}
                   drawShadow={true}
                   flippingTime={FLIPPING_TIME_MS}
-                  usePortrait={isMobile}
+                  /* 🔴 판형과 같은 축 — `isMobile`이면 태블릿에서 단면 두 장이 나란히 서서
+                        «펼침도 단면도 아닌» 화면이 된다(실측). */
+                  usePortrait={mobileSpread}
                   startZIndex={0}
                   autoSize={false}
                   maxShadowOpacity={0.45}
-                  useMouseEvents={!isMobile}
+                  useMouseEvents={!mobileSpread}
                   swipeDistance={28}
                   clickEventForward={true}
                   /* 🔴 **false**(2026-08-05) — 모서리 접힘은 이제 **거짓말**이다.
@@ -3319,6 +3350,7 @@ const PreviewStory = () => {
                       ? displayPages.map((page) => (
                           <SpreadPage
                             language={bookLang}
+                            tablet={tabletSingle}
                             key={`spread-${page.number}`}
                             page={page}
                             isImageLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
