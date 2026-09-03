@@ -4,7 +4,7 @@ status: accepted
 date: 2026-07-31
 topic: payments, product
 supersedes: 0024
-superseded-by:
+superseded-by: 0053
 ---
 
 # ADR-0026: 채팅 진입에 로그인을 요구하고 익명 우선 진입을 폐지한다
