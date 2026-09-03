@@ -14,20 +14,33 @@ import {
 /** 리프 폭에서 본문 상자 치수를 뽑는다 — `TextPage`가 마크업으로 하는 것과 같은 계산. */
 function boxOf(leaf: number, language?: string) {
   const s = deskProseScale(leaf, language);
-  return { w: leaf - s.padXPx * 2, h: leaf - s.padYPx * 2 - s.footPx, fontPx: s.fontPx };
+  return { w: leaf - s.padLeftPx - s.padRightPx, h: leaf - s.padYPx * 2 - s.footPx, fontPx: s.fontPx };
 }
 
-test("기준 리프 576에서 확정 치수가 나온다 (본문 상자 528×512 · 한국어 24px · 영어 22px)", () => {
+test("기준 리프 576에서 확정 치수가 나온다 (본문 상자 492×512 · 한국어 24px · 영어 22px)", () => {
   const ko = deskProseScale(LEAF_REF);
   assert.equal(ko.fontPx, 24);
-  assert.equal(ko.padXPx, 24);
+  assert.equal(ko.padLeftPx, 52);
+  assert.equal(ko.padRightPx, 32);
   assert.equal(ko.padYPx, 16);
   assert.equal(ko.footPx, 32);
   assert.equal(deskProseScale(LEAF_REF, "en").fontPx, 22);
 
   const box = boxOf(LEAF_REF);
-  assert.equal(box.w, 528);
+  assert.equal(box.w, 492);
   assert.equal(box.h, 512);
+});
+
+/**
+ * 🔴 좌우가 같아지면 «너무 왼쪽에 붙어 답답하다»(편집장 2026-09-04)로 되돌아간다.
+ *    `TextPage`는 펼침의 오른쪽 종이라 왼쪽이 책등이고, 실물 책은 그쪽을 더 넓게 잡는다.
+ */
+test("책등(왼쪽) 여백이 바깥보다 넓다 — 대칭으로 되돌리면 잡힌다", () => {
+  for (const L of [360, 480, 576]) {
+    const s = deskProseScale(L);
+    assert.ok(s.padLeftPx > s.padRightPx, `리프 ${L}: 책등 ${s.padLeftPx} ≤ 바깥 ${s.padRightPx}`);
+  }
+  assert.ok(BOOK_RATIO.padLeft > BOOK_RATIO.padRight);
 });
 
 /**
@@ -71,7 +84,7 @@ test("leafPx가 없으면 기준값(576)으로 떨어진다 — 조용히 0px이
   for (const bad of [undefined, 0, -10, Number.NaN]) {
     const s = deskProseScale(bad as number | undefined);
     assert.equal(s.fontPx, 24, `leafPx=${String(bad)}`);
-    assert.ok(s.footPx > 0 && s.padXPx > 0);
+    assert.ok(s.footPx > 0 && s.padLeftPx > 0 && s.padRightPx > 0);
   }
 });
 
@@ -94,7 +107,8 @@ test("isEnBook은 프로젝트 규약(language === 'en')만 참으로 본다", (
 test("비율 분자가 문서에 적힌 px와 일치한다", () => {
   assert.equal(BOOK_RATIO.fontKo * LEAF_REF, 24);
   assert.equal(BOOK_RATIO.fontEn * LEAF_REF, 22);
-  assert.equal(BOOK_RATIO.padX * LEAF_REF, 24);
+  assert.equal(BOOK_RATIO.padLeft * LEAF_REF, 52);
+  assert.equal(BOOK_RATIO.padRight * LEAF_REF, 32);
   assert.equal(BOOK_RATIO.padY * LEAF_REF, 16);
   assert.equal(BOOK_RATIO.foot * LEAF_REF, 32);
   assert.equal(PROSE_LINE_HEIGHT, 1.55);
