@@ -147,8 +147,26 @@ test("limitsFromEnv: prefix별 override, 0·음수·비수치는 기본값 복�
   assert.equal(o.global, IMAGE_LIMITS_DEFAULT.global, "0은 기본값으로 되돌아야 한다(서비스 정지 방지)");
 });
 
-test("캐릭터 한도가 페이지 한도보다 좁다 — 권당 요청이 3~10건으로 21장짜리 페이지보다 적다", () => {
-  assert.ok(CHARACTER_IMAGE_LIMITS_DEFAULT.ip < IMAGE_LIMITS_DEFAULT.ip);
+test("캐릭터 예산이 페이지 예산보다 좁다 — 권당 요청이 3~10건으로 21장짜리 페이지보다 적다", () => {
+  /**
+   * 🔴 [2026-09-03 · ADR-0053] **`ip` 비교를 뺐다. 지운 게 아니라 좁혔다.**
+   *
+   * 옛 계약은 `char.ip < page.ip`도 함께 봤다. 그때는 **두 한도가 같은 축**(계정)에 걸려
+   * 있어서 비교가 성립했다. ADR-0053이 로그인 벽을 Q3 페이월 안으로 옮기면서 그 전제가
+   * 한쪽만 깨진다:
+   *   - `img-char`는 **무료 구간**에서 불린다 → 무세션 → 축2·축3이 **IP**로 떨어진다
+   *   - `generate-images`(페이지)는 **결제 뒤**라 언제나 세션이 있다 → **계정 축** 그대로
+   * 즉 `char.ip`는 「CGNAT 공유 IP 하나」에, `page.ip`는 「계정 하나」에 걸린다 —
+   * 서로 다른 것을 재는 두 수를 비교하는 셈이라, 그 대소는 아무것도 보장하지 않는다.
+   * (`char.ip`를 낮게 유지하려다 CGNAT 뒤 가족을 막은 것이 2026-07-30 실사고다.)
+   *
+   * **`global`은 남긴다.** 그 축은 양쪽 다 「하루 전체」이고 인증과 무관해서 여전히 같은 것을
+   * 재고, 이 계약이 원래 지키려던 것 — «캐릭터 생성이 페이지 생성보다 지갑을 덜 연다» — 을
+   * 실제로 지키는 축도 그쪽이다. IP 축을 연 대가로 global이 **유일한 적대적 방어선**이 된 지금은
+   * 오히려 더 중요해졌다.
+   *
+   * 축별 값의 근거·전제 잠금 = `imgCharLimits.test.ts`.
+   */
   assert.ok(CHARACTER_IMAGE_LIMITS_DEFAULT.global < IMAGE_LIMITS_DEFAULT.global);
 });
 
