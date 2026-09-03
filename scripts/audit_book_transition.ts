@@ -35,6 +35,13 @@ const args = process.argv.slice(2);
 const USE_LLM = args.includes("--llm");
 const THEME = args[args.indexOf("--theme") + 1] && args.includes("--theme") ? args[args.indexOf("--theme") + 1] : undefined;
 const OUT = args.includes("--out") ? args[args.indexOf("--out") + 1] : ".tmp-audit/transition-report.json";
+/**
+ * 🔴 한 판은 전수가 아니다 (2026-09-04 실측). 같은 48권에 같은 프롬프트를 두 번 돌렸더니
+ * 원시 발견이 **29건 → 17건**이었다. LLM 심판은 재현되지 않는다 — 「한 번 돌렸고 N건 나왔다」는
+ * 「N건이 있다」가 아니라 「이번에 N건을 봤다」다.
+ * 그래서 여러 판을 돌려 **합집합**으로 묶는다. 같은 자리(권·쪽·줄)는 한 번만 센다.
+ */
+const PASSES = args.includes("--passes") ? Math.max(1, Number(args[args.indexOf("--passes") + 1]) || 1) : 1;
 const PAGES = 10;
 const EN_DIR = `${BOOK_PROSE_DIR}/en`;
 const MODEL = "gpt-4o"; // ⚠️ 절대룰 #2 — 바꾸지 않는다
@@ -81,6 +88,33 @@ export function enMark(l: string): string | undefined {
   if (head) return head;
   const m = EN_ANY_RE.exec(t);
   return m ? m[2] : undefined;
+}
+
+/**
+ * 축 1 제안을 **결정론으로 거른다.** 프롬프트에 다 썼는데도 모델이 어긴 것들이다
+ * (편집장이 첫 판에서 즉시 발견, 2026-09-04). 층을 지킨다 —
+ * 「어디가 튀는가」는 의미(L2), 「거기 붙여도 되는가」는 계약(여기)이다.
+ */
+export const ALLOWED_ADD = ["그때", "그러고는", "그리고", "하지만", "그런데", "그러자", "어느새", "이윽고", "그러다"];
+/**
+ * 줄의 **첫 마디**가 이미 뒤를 당기고 있으면 이음말은 군더더기다.
+ * 🔴 초판은 줄 «끝»(`…$`)을 봤는데 실제 사례는 전부 줄 «앞»에 있었다 —
+ * 「밟자마자 뿅! 몸이 튀어…」·「{주인공:이가} 속상해하자, %HELPER_가%…」. 자를 반대로 들었다.
+ * 그래서 첫 쉼표(또는 앞 20자) 안에서만 찾는다.
+ */
+const LINK_ENDING = /(?:자마자|더니|[가-힣]자,|는 순간|던 순간)/;
+const ALREADY_LINKED = (line: string) => {
+  const head = line.split(/[,!?.]/)[0].slice(0, 24) + (line.includes(",") ? "," : "");
+  return LINK_ENDING.test(head);
+};
+
+export function rejectAdd(before: string, add: string, lineNo: number): string | undefined {
+  if (lineNo === 1) return "쪽 첫 줄 — 이을 앞이 없다";
+  if (/^\s*[“"']/.test(before)) return "대사 줄 — 따옴표 안에 이음말이 들어간다";
+  if (koHead(before)) return `이미 「${koHead(before)}」로 열린다`;
+  if (!ALLOWED_ADD.includes(add)) return `허용 목록 밖 이음말 「${add}」 — 문어체·조어 위험`;
+  if (ALREADY_LINKED(before.trim())) return "앞 어절이 이미 이어 준다(-자/-자마자/-더니/-순간)";
+  return undefined;
 }
 
 export type Gap = { book: string; page: number; line: number; ko: string; en: string; kind: "KO만" | "EN만"; mark: string };
@@ -183,6 +217,8 @@ async function judgeBook(key: string, pages: string[], apiKey: string): Promise<
   return JSON.parse(j.choices?.[0]?.message?.content ?? "{}") as Reply;
 }
 
+type Jump = { book: string; page: number; line: number; add: string; why: string; before: string; chars: number; lines: number };
+
 // ── CLI ─────────────────────────────────────────────────────────────────────
 // 🔴 테스트·다른 스크립트가 이 모듈을 import하면 CLI가 돌면 안 된다(check_book_prose와 같은 규율).
 if (import.meta.main) {
@@ -197,17 +233,34 @@ for (const f of listProseFiles(EN_DIR, PAGES)) {
   });
 }
 
+/* 이미 낸 리포트에 결정론 필터만 다시 먹인다 — API를 다시 부르지 않는다.
+   필터를 «베껴 쓰지» 않으려면 자가 재적용이 유일한 정직한 경로다(DEV-LESSONS: 베낀 테스트). */
+if (args.includes("--refilter")) {
+  const rep = JSON.parse(readFileSync(OUT, "utf8")) as { jumps: Jump[] };
+  const kept = rep.jumps.filter((j) => !rejectAdd(j.before, j.add, j.line));
+  for (const j of rep.jumps) { const r = rejectAdd(j.before, j.add, j.line);
+    if (r) console.log(`   ↩︎ ${j.book} p${j.page}L${j.line}: ${r}`); }
+  const lost = rep.jumps.length - kept.length;
+  writeFileSync(OUT, JSON.stringify({ ...rep, jumps: kept }, null, 2));
+  console.log(`재필터 — 축 1 ${rep.jumps.length} → ${kept.length} (이미 이음말이 있어 버린 제안 ${lost})`);
+  process.exit(0);
+}
+
 const gaps = findParityGaps(books);
 console.log(`축 2 · 한↔영 이음말 정합 — ${books.length}권 검사, 어긋난 자리 ${gaps.length}`);
 console.log(`   KO만(영어가 흘림) ${gaps.filter((g) => g.kind === "KO만").length} · EN만(영어가 지어냄) ${gaps.filter((g) => g.kind === "EN만").length}`);
 
-type Jump = { book: string; page: number; line: number; add: string; why: string; before: string; chars: number; lines: number };
 const jumps: Jump[] = [];
 const skipped: string[] = [];
+type Dropped = { book: string; page: number; line: number; add: string; why: string; before: string; reason: string };
+const dropped: Dropped[] = [];
 
 if (USE_LLM) {
   const apiKey = loadKey();
   if (!apiKey) { console.error("OPENAI_API_KEY 없음 — 축 1은 건너뛴다"); process.exit(1); }
+  const seen = new Set<string>();
+  for (let pass = 1; pass <= PASSES; pass++) {
+  if (PASSES > 1) process.stdout.write(`\n  ${pass}판 `);
   for (const b of books) {
     try {
       const v = await judgeBook(b.key, b.ko, apiKey);
@@ -219,16 +272,34 @@ if (USE_LLM) {
         const page = b.ko[f.page - 1]; if (!page || !f.add) continue;
         const lines = page.split("\n");
         const before = lines[f.line - 1]; if (!before) continue;
+        /* 🔴 「이미 이음말이 있는 줄은 빼라」를 프롬프트에 썼지만 모델은 안 지켰다 — 29건 중 7건이
+           「그런데 그런데 호랑이 인형이…」였다(편집장 즉시 발견 2026-09-04). 줄 머리에 표지가
+           **있는가**는 정규식이 답하는 계약이지 LLM이 판단할 의미가 아니다. 층을 지킨다:
+           의미(어디가 튀는가)는 L2, 계약(이미 있는가)은 여기서 결정론으로 막는다. */
+        const reject = rejectAdd(before, f.add, f.line);
+        if (reject) {
+          const at = `${b.key}/${f.page}/${f.line}`;
+          if (!seen.has(`x${at}`)) { seen.add(`x${at}`);
+            dropped.push({ book: b.key, page: f.page, line: f.line, add: f.add,
+              why: f.why ?? "", before, reason: reject }); }
+          continue;
+        }
+        const at = `${b.key}/${f.page}/${f.line}`;
+        if (seen.has(at)) continue;   // 다른 판이 이미 찾은 자리
+        seen.add(at);
         jumps.push({ book: b.key, page: f.page, line: f.line, add: f.add,
           why: f.why ?? "", before, chars: charsOf(page), lines: lines.length });
       }
       process.stdout.write(".");
     } catch (e) { process.stdout.write("!"); console.error(`\n${b.key}: ${(e as Error).message}`); }
   }
-  console.log(`\n축 1 · 쪽 안 장면 전환 — 이음말이 빠진 자리 ${jumps.length}`);
+  }
+  console.log(`\n축 1 · 쪽 안 장면 전환 — 이음말이 빠진 자리 ${jumps.length} (${PASSES}판 합집합)`);
   if (skipped.length) console.log(`   ⚠️ 열 쪽을 다 못 본 권 ${skipped.length}: ${skipped.join(" · ")}`);
+  if (dropped.length) console.log(`   ↩︎ 필터가 버린 제안 ${dropped.length}: ${dropped.map((d) => `${d.book} p${d.page}L${d.line}(${d.reason})`).join(" · ")}`);
 }
 
-writeFileSync(OUT, JSON.stringify({ generatedAt: new Date().toISOString(), books: books.length, gaps, jumps }, null, 2));
+writeFileSync(OUT, /* 버린 제안도 남긴다 — 편집장이 필터를 뒤집을 수 있어야 한다(「뭘 바꿨는지 다 보여줘」). */
+  JSON.stringify({ generatedAt: new Date().toISOString(), books: books.length, passes: PASSES, gaps, jumps, dropped }, null, 2));
 console.log(`리포트 → ${OUT}`);
 }

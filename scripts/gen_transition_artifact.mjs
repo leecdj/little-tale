@@ -27,7 +27,9 @@ const jumps = (rep.jumps ?? []).map((j, i) => ({
   over: j.chars + j.add.replace(/\s/g, "").length > 102,
 }));
 const gaps = (rep.gaps ?? []).map((g, i) => ({ ...g, id: `g${i}`, axis: 2, theme: themeOf(g.book) }));
-const data = { jumps, gaps, generatedAt: rep.generatedAt, books: rep.books };
+/** 필터가 버린 제안 — 편집장이 뒤집을 수 있어야 한다(「뭘 바꿨는지 다 보여줘」, 2026-09-04). */
+const dropped = (rep.dropped ?? []).map((d, i) => ({ ...d, id: `d${i}`, axis: 0, theme: themeOf(d.book) }));
+const data = { jumps, gaps, dropped, generatedAt: rep.generatedAt, books: rep.books, passes: rep.passes ?? 1 };
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -88,6 +90,7 @@ body{background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans KR",sys
 .card[data-v="ok"]{border-left-color:var(--accept)}
 .card[data-v="no"]{border-left-color:var(--muted);opacity:.5}
 .card[data-over="1"]{border-left-color:var(--warn)}
+.card.drop{border-left-style:dashed;background:transparent}
 .stamp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
 .stamp code{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);
   font-variant-numeric:tabular-nums;letter-spacing:.02em}
@@ -138,11 +141,13 @@ body{background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans KR",sys
     <div class="meter"><i id="s-bar" style="width:0%"></i></div>
     <div class="stat-row"><span style="color:var(--accent)">축 1 · 장면 전환</span><b id="s-a1">0</b></div>
     <div class="stat-row"><span>축 2 · 한↔영 정합</span><b id="s-a2">0</b></div>
+    <div class="stat-row"><span>필터가 버린 제안</span><b id="s-a0">0</b></div>
   </div>
   <div class="grp"><h3>축</h3><div class="filters" id="f-axis">
     <button class="fbtn" data-f="axis" data-v="all" aria-pressed="true">전체</button>
     <button class="fbtn" data-f="axis" data-v="1" aria-pressed="false">축 1</button>
     <button class="fbtn" data-f="axis" data-v="2" aria-pressed="false">축 2</button>
+    <button class="fbtn" data-f="axis" data-v="0" aria-pressed="false">버린 제안</button>
   </div></div>
   <div class="grp"><h3>테마</h3><div class="filters" id="f-theme"></div></div>
   <div class="grp"><h3>상태</h3><div class="filters">
@@ -171,7 +176,7 @@ const KEY = "transition-review-" + (DATA.generatedAt||"").slice(0,16);
 let state = {};
 try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
 const filt = { axis:"all", theme:"all", state:"all" };
-const all = [...DATA.jumps, ...DATA.gaps];
+const all = [...DATA.jumps, ...DATA.gaps, ...DATA.dropped];
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 
 /* 테마 필터는 데이터에 실제로 있는 테마만 만든다 — 빈 버튼은 거짓말이다. */
@@ -201,6 +206,18 @@ function cardHTML(r){
         <button class="vbtn no" data-role="no" type="button" aria-pressed="\${st.v==="no"}">반려</button>
       </div></article>\`;
   }
+  if (r.axis === 0){
+    return \`<article class="card drop" data-id="\${r.id}" data-v="\${st.v||""}" data-over="0">
+      <div class="stamp"><code>\${r.book} · p\${r.page} · \${r.line}번째 줄</code>
+        <span class="tag">버림 · \${esc(r.reason)}</span></div>
+      <p class="why">기계가 제안한 것: 「\${esc(r.add)}」 — \${esc(r.why||"")}</p>
+      <p class="prose">\${esc(r.before)}</p>
+      <div class="acts">
+        <input type="text" value="\${esc(st.word||"")}" data-role="word" aria-label="그래도 넣을 이음말" placeholder="그래도 넣을 이음말">
+        <button class="vbtn yes" data-role="yes" type="button" aria-pressed="\${st.v==="ok"}">되살린다</button>
+        <button class="vbtn no" data-role="no" type="button" aria-pressed="\${st.v==="no"}">버린 게 맞다</button>
+      </div></article>\`;
+  }
   const koOnly = r.kind === "KO만";
   return \`<article class="card" data-id="\${r.id}" data-v="\${st.v||""}" data-over="0">
     <div class="stamp"><code>\${r.book} · p\${r.page} · \${r.line}번째 줄</code>
@@ -228,12 +245,14 @@ function visible(){
 
 function render(){
   const rows = visible();
-  const byAxis = {1:rows.filter(r=>r.axis===1), 2:rows.filter(r=>r.axis===2)};
+  const byAxis = {1:rows.filter(r=>r.axis===1), 2:rows.filter(r=>r.axis===2), 0:rows.filter(r=>r.axis===0)};
   let h = "";
   if (byAxis[1].length) h += \`<div class="axis-head"><h2>축 1 · 쪽 안 장면 전환</h2>
     <p>앞줄과 뒷줄이 다른 일인데 표지가 없는 자리 — 줄 머리에 이음말만 얹습니다</p></div>\` + byAxis[1].map(cardHTML).join("");
   if (byAxis[2].length) h += \`<div class="axis-head"><h2>축 2 · 한↔영 이음말 정합</h2>
     <p>한국어와 영어가 같은 줄에서 다른 이음말을 쓰거나 한쪽만 쓰는 자리</p></div>\` + byAxis[2].map(cardHTML).join("");
+  if (byAxis[0].length) h += \`<div class="axis-head"><h2>필터가 버린 제안</h2>
+    <p>기계가 냈지만 계약에 어긋나 자동으로 뺀 것 — 판단이 틀렸으면 되살립니다</p></div>\` + byAxis[0].map(cardHTML).join("");
   if (!h) h = '<p class="empty">이 조건에 걸리는 자리가 없습니다.</p>';
   document.getElementById("stream").innerHTML = h;
   stats();
@@ -245,13 +264,16 @@ function stats(){
   document.getElementById("s-bar").style.width = (all.length? done/all.length*100:0) + "%";
   document.getElementById("s-a1").textContent = DATA.jumps.length;
   document.getElementById("s-a2").textContent = DATA.gaps.length;
+  document.getElementById("s-a0").textContent = DATA.dropped.length;
   const picked = all.filter(r=>(state[r.id]||{}).v==="ok");
   document.getElementById("t-count").textContent = picked.length + "건";
   document.getElementById("t-out").value = picked.length ? JSON.stringify(picked.map(r=>{
     const st = state[r.id]||{};
     return r.axis===1
       ? { 축:1, 권:r.book, 쪽:r.page, 줄:r.line, 이음말: st.word!==undefined?st.word:r.add }
-      : { 축:2, 권:r.book, 쪽:r.page, 줄:r.line, 종류:r.kind, 영어수정: st.word||"(AI가 정함)" };
+      : r.axis===2
+        ? { 축:2, 권:r.book, 쪽:r.page, 줄:r.line, 종류:r.kind, 영어수정: st.word||"(AI가 정함)" }
+        : { 축:"되살림", 권:r.book, 쪽:r.page, 줄:r.line, 이음말: st.word||r.add, 버린이유:r.reason };
   }), null, 1) : "";
 }
 
