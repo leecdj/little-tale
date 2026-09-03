@@ -57,3 +57,14 @@ test("제어문자(탭·개행) 포함은 기각 — 브라우저 정규화로 /
   assert.equal(sanitizeReturnTo("/\n/evil.com"), null);
   assert.equal(sanitizeReturnTo("/a\rb"), null);
 });
+
+test("🔴 [ADR-0053] 챗 복귀 로그인은 «책 보러 온 사람»이 아니다", () => {
+  // 결제 직전의 부모다. 그동안 이 경로는 `library`로 떨어져 가장 어긋나는 문구를 읽었다(H22).
+  assert.equal(intent("/login?chat-return=1"), "chat-return");
+});
+
+test("🔴 평범한 /login 복귀는 여전히 library — 새 의도가 과탐하지 않는다", () => {
+  assert.equal(intent("/login"), "library");
+  assert.equal(intent("/login?returnTo=/preview/x"), "library");
+  assert.equal(intent("/loginXYZ?chat-return=1"), "chat-return"); // 접두 일치 + 플래그 → 의도됨
+});

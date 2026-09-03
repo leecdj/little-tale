@@ -27,6 +27,8 @@ import { trackFunnel } from "@/lib/funnelClient";
 import { sanitizeReturnTo, classifyLoginIntent } from "@/lib/loginReturnTo";
 import { resetSentNotice } from "@/lib/resetPasswordErrors";
 import { CHAT_ENTRY_RETURN_TO } from "@/lib/chatEntryGate";
+import { CHAT_LOGIN_RETURN_KEY, parseChatLoginReturn } from "@/lib/chatLoginReturn";
+import { getSavedStory } from "@/lib/storyStorage";
 import { readPendingHeroName } from "@/lib/pendingStoryStart";
 import { withSubjectParticle } from "@/lib/libraryCardArt";
 import { Footer } from "@/components/Footer";
@@ -209,6 +211,57 @@ const Login = () => {
     // 1회 소비 — 남기면 다음 방문에도 같은 배너가 되살아난다(pendingTermsConsent와 같은 규율).
     clearSocialLoginMark(store);
   }, []);
+
+  /**
+   * 🔴 [ADR-0053 §2.4] **챗에서 시작한 로그인의 착지 — 여기서 이야기를 되돌려 보낸다.**
+   *
+   * Q3 페이월에서 부모가 로그인하면 카카오는 전면 리다이렉트로 사이트를 떠났다 돌아온다.
+   * 그때 `/story-studio/<id>`로 바로 착지시키면 **빈 챗**이 뜬다 — `StoryStudio`에
+   * `useParams`가 0건이고, `storyResume.ts:20-22`가 하드 내비게이션(`locationKey === 'default'`)의
+   * 자동복원 마커를 무조건 무시하며, `location.state`도 없기 때문이다.
+   * (이 함정은 `StoryStudio.tsx:3163-3182`에 2026-08-31에 이미 기록돼 있다.)
+   *
+   * 되는 방식은 하나뿐이고 **토스 결제 복귀가 이미 그것을 하고 있다** — 앱 내부 페이지에
+   * 내려앉은 뒤 **클라 내비게이션으로 `state.resumeStory`를 실어 보낸다**
+   * (`PaymentSuccess.tsx:104-117`). 이 화면이 그 «앱 내부 페이지» 역할을 한다.
+   *
+   * state 모양은 책장의 「이어 만들기」와 **같다**(`MyLibrary.handleContinue`) — 복원 입구를
+   * 하나로 유지해야 한쪽만 낡지 않는다.
+   * ⚠️ `clearPerStorySession`은 **부르지 않는다.** 그건 «다른 책으로 갈아탈 때» 필요한
+   *    정리이고, 여기서는 방금 떠난 **같은 이야기**로 돌아온다(마커가 그것을 보증한다).
+   *    부르면 이 탭의 진행 상태를 스스로 지운다 — `PaymentSuccess`가 같은 이유로 안 부른다.
+   *
+   * 실패는 전부 조용히 통과한다(표식 없음·저장분 없음·손상). 로그인은 이미 끝났으므로
+   * 표식 하나 때문에 화면을 죽이지 않는다 — 그 경우 아래 일반 경로가 `returnTo`로 보낸다.
+   */
+  useEffect(() => {
+    const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
+    if (!store) return;
+    const marker = parseChatLoginReturn(store.getItem(CHAT_LOGIN_RETURN_KEY));
+    if (!marker) return;
+    let cancelled = false;
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
+      // 세션이 아직 없다 = 이 사람은 이제 로그인하러 왔다. 표식은 그대로 두고 기다린다.
+      if (cancelled || !data.session?.user || data.session.user.is_anonymous) return;
+      const saved = getSavedStory(marker.savedId);
+      // 표식은 1회용 — 남기면 다음 로그인이 엉뚱한 이야기로 끌려간다.
+      store.removeItem(CHAT_LOGIN_RETURN_KEY);
+      if (!saved) return;
+      void trackFunnel("chat_paywall_login_done");
+      navigate("/story-studio/new", {
+        replace: true,
+        state: {
+          character: saved.customCharacter || saved.character,
+          title: saved.storyTitle,
+          theme: saved.storyTheme,
+          language: saved.storyLanguage,
+          resumeStory: saved,
+        },
+      });
+    })();
+    return () => { cancelled = true; };
+  }, [navigate]);
 
   /**
    * 이메일로 회원가입 — **`signUpWithEmail`**(signUp).
@@ -513,9 +566,11 @@ const Login = () => {
                 ? heroName
                   ? `${withSubjectParticle(heroName)} 기다리고 있어요 · 로그인하면 바로 시작해요`
                   : "주인공이 기다리고 있어요 · 로그인하면 바로 시작해요"
-                : intent === "pay"
-                  ? "만들던 책이 기다리고 있어요 · 로그인하면 이어서 볼게요"
-                  : "내 책장이 기다리고 있어요"}
+                : intent === "chat-return"
+                  ? "만들던 이야기는 그대로 있어요 · 로그인하면 이어서 만들어요"
+                  : intent === "pay"
+                    ? "만들던 책이 기다리고 있어요 · 로그인하면 이어서 볼게요"
+                    : "내 책장이 기다리고 있어요"}
             </p>
           </div>
         )}
