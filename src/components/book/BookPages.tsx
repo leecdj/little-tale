@@ -245,7 +245,15 @@ export const TextPage = forwardRef<HTMLDivElement, {
              조용히 지워지는 쪽이 훨씬 나쁘다. 이건 안전 밸브이지 스크롤 설계가 아니다. */}
       <div
         className="flex-1 min-h-0 flex flex-col overflow-y-auto relative"
-        style={{ padding: `${scale.padYPx}px ${scale.padXPx}px` }}
+        /* 🔴 좌우가 **다르다** [편집장 판정 2026-09-04 «너무 왼쪽으로 붙어 답답해»].
+              이 종이는 펼침의 오른쪽이라 왼쪽 변이 책등이고, 실물 책은 책등 쪽을 더 넓게 잡는다.
+              값·대가는 `bookTypeScale.ts`의 `padLeft`/`padRight` 주석. */
+        style={{
+          paddingTop: `${scale.padYPx}px`,
+          paddingBottom: `${scale.padYPx}px`,
+          paddingLeft: `${scale.padLeftPx}px`,
+          paddingRight: `${scale.padRightPx}px`,
+        }}
       >
         {isLocked ? (
           /* 결제 게이트: 왼쪽 페이지=캐릭터 초상(책 그림), 여기=안내 카드+티저+CTA.
@@ -389,14 +397,14 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   return (
     <div ref={ref} className="book-page h-full">
       <div ref={leafRef} className={`${PAGE_SHELL} flex flex-col h-full`}>
-        {/* 🔴 **4:3이다**(종전 `aspect-square`) [편집장 결정 2026-09-03 · D5].
-               정사각 그림이 폰 리프 371×530 중 371px을 먼저 가져가서, 쪽번호·여백을 빼고 글에
-               남는 것이 **100px**이었다 — 한 쪽 5.6줄 중 2.9줄만 보였다(브라우저 실측).
-               4:3으로 낮추면 그림이 278px이 되고 글이 +93px을 받는다. 「크게 보기」 기본화와
-               합쳐 본문 상자가 319px이 되어 한국어 넘침 0%(여유 49px)가 된다.
-            ⚠️ 데스크톱(`ImagePage`)은 **정사각 그대로다.** 그쪽은 리프가 정사각이고 글이
-               옆 페이지에 따로 있어서 이 문제가 없다 — 두 화면의 그림 비율이 다른 것은 의도다. */}
-        <div className="w-full aspect-[4/3] shrink-0 relative overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12">
+        {/* 🔴 **정사각이다** [편집장 판정 2026-09-04 — 2026-09-03의 4:3을 하루 만에 되돌린다].
+               판정 원문: 「모바일에서는 크게보기에도 스크롤이 있더라도 사진이 1:1 사진 규격이여야 해」.
+               4:3은 글에 +93px을 벌어 줬지만 그 대가가 **삽화의 25%**였다(원본이 1:1이라
+               `object-cover`가 위아래를 12.5%씩 잘랐다). 그림이 이 제품의 물건이므로
+               **자르지 않는 쪽**이 이긴다 — 스크롤은 「더 있어요」 신호가 받는다.
+            ⚠️ 되돌리면 본문 상자가 226px(크게 보기)·100px(작게 보기)로 줄고 한국어 쪽의
+               3.75%가 넘친다(실측). 그건 **알고 치르는 값**이지 결함이 아니다. */}
+        <div className="w-full aspect-square shrink-0 relative overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12">
           {isImageLocked ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground/70 px-4 text-center">
               <div className="w-12 h-12 rounded-full bg-white/80 shadow-md grid place-items-center">
@@ -443,32 +451,40 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
               `flex flex-col` + 자식 `my-auto` 조합을 쓰는 이유: items-center를 스크롤
               컨테이너에 걸면 본문이 길 때 위쪽이 잘려 스크롤로도 못 올라간다.
               auto 마진은 여유가 있을 때만 중앙 정렬하고, 넘치면 0으로 접혀 정상 스크롤된다. */}
-          <div
-            ref={scrollRef}
-            onScroll={syncMore}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 flex flex-col"
-          >
-            <BookProse
-              content={bodyText}
-              className={cn(
-                "my-auto text-foreground/90 text-left break-keep font-book transition-colors duration-300",
-                isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
-              )}
-              style={{ fontSize: `${phoneProseFontPx(language)}px`, lineHeight: PROSE_LINE_HEIGHT }}
-            />
-          </div>
-          {/* «더 있어요» — 글이 접힘선 아래로 이어질 때만. 종이색에서 올라오는 페이드 + 아래꺾쇠.
-              `aria-hidden`인 이유: 본문은 이미 DOM에 전부 있어 스크린리더는 다 읽는다.
-              이 표식은 «눈으로 스크롤을 찾는» 아이 몫이다. */}
-          {hasMore && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center pb-1" aria-hidden>
-              <div className="absolute inset-x-0 bottom-0 h-9 bg-gradient-to-t from-book-paper via-book-paper/85 to-transparent" />
-              <ChevronDown
-                className="relative h-4 w-4 text-book-dialogue animate-bounce motion-reduce:animate-none"
-                strokeWidth={2.5}
+          {/* 🔴 스크롤 칸만 감싸는 래퍼 [2026-09-04 수정]. 「더 있어요」 신호를 바깥 상자에
+                 `bottom-0`으로 걸었더니 그 상자가 **쪽번호 줄까지 포함**해서, 꺾쇠가 «글의 끝»이
+                 아니라 «쪽의 끝»에 붙어 `5 / 10`을 덮었다(실기 캡처로 확인).
+                 기준면을 스크롤 칸 하나로 좁히면 꺾쇠가 글 바로 아래에 앉는다. */}
+          <div className="relative flex-1 min-h-0 flex flex-col">
+            <div
+              ref={scrollRef}
+              onScroll={syncMore}
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 flex flex-col"
+            >
+              <BookProse
+                content={bodyText}
+                className={cn(
+                  "my-auto text-foreground/90 text-left break-keep font-book transition-colors duration-300",
+                  isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
+                )}
+                style={{ fontSize: `${phoneProseFontPx(language)}px`, lineHeight: PROSE_LINE_HEIGHT }}
               />
             </div>
-          )}
+            {/* «더 있어요» — 글이 접힘선 아래로 이어질 때만. 종이색에서 올라오는 페이드 + 아래꺾쇠.
+                `aria-hidden`인 이유: 본문은 이미 DOM에 전부 있어 스크린리더는 다 읽는다.
+                이 표식은 «눈으로 스크롤을 찾는» 아이 몫이다.
+                ⚠️ 그림을 1:1로 되돌리면서(2026-09-04) 이 신호가 **상시 장치**가 됐다 —
+                   종전엔 넘치는 쪽이 0%라 거의 안 떴지만 이제 한국어 3.75%·최악 50%가 넘친다. */}
+            {hasMore && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center pb-1" aria-hidden>
+                <div className="absolute inset-x-0 bottom-0 h-9 bg-gradient-to-t from-book-paper via-book-paper/85 to-transparent" />
+                <ChevronDown
+                  className="relative h-4 w-4 text-book-dialogue animate-bounce motion-reduce:animate-none"
+                  strokeWidth={2.5}
+                />
+              </div>
+            )}
+          </div>
           <div className="flex-shrink-0 text-center pb-2 pt-0.5">
             <span className="text-[10px] text-muted-foreground/55 tracking-wide">
               {page.number} / {STORYBOOK_PAGE_COUNT}

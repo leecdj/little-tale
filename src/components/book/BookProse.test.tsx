@@ -104,6 +104,33 @@ test('leafPx를 안 넘긴 호출부도 기준값(576)으로 렌더된다 — 0p
   expect(proseEl().style.fontSize).toBe('24px');
 });
 
+/**
+ * 🔴 **폰 삽화는 정사각이다** [편집장 판정 2026-09-04].
+ *    판정 원문: 「모바일에서는 크게보기에도 스크롤이 있더라도 사진이 1:1 사진 규격이여야 해」.
+ *    하루 전(2026-09-03) 글 자리를 벌려고 `aspect-[4/3]`으로 낮췄었는데, 그 대가가
+ *    **삽화의 25%**였다(원본이 1:1이라 `object-cover`가 위아래를 12.5%씩 잘랐다).
+ *    다시 4:3으로 낮추려는 시도가 여기서 잡힌다 — 되돌리려면 편집장 판정이 먼저다.
+ */
+test('폰 삽화 틀은 1:1 — 잘라서 글 자리를 벌지 않는다', () => {
+  const { container } = render(<SpreadPage page={PAGE} />);
+  const frame = container.querySelector('[class*="aspect-"]')!;
+  expect(frame.className).toContain('aspect-square');
+  expect(frame.className).not.toContain('aspect-[4/3]');
+});
+
+/**
+ * 「더 있어요」 꺾쇠의 기준면은 **글 칸**이지 쪽 전체가 아니다 [2026-09-04 수정].
+ * 바깥 상자에 걸면 쪽번호 줄까지 포함돼 꺾쇠가 `5 / 10`을 덮는다(실기 캡처로 확인).
+ */
+test('넘침 신호는 글 칸 안에 산다 — 쪽번호를 덮지 않는다', () => {
+  const { container } = render(<SpreadPage page={PAGE} />);
+  const scroller = container.querySelector('div.overflow-y-auto')!;
+  const anchor = scroller.parentElement!;
+  expect(anchor.className).toContain('relative');
+  // 그 기준면 안에 쪽번호가 있으면 안 된다
+  expect(anchor.textContent).not.toMatch(/\/\s*\d+\s*$/);
+});
+
 test('모바일 본문 크기는 고정 — 한국어 17px · 영어 16px', () => {
   render(<SpreadPage page={PAGE} />);
   expect(proseEl().style.fontSize).toBe('17px');
