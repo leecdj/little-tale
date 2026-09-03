@@ -46,96 +46,9 @@ const PAGES = 10;
 const EN_DIR = `${BOOK_PROSE_DIR}/en`;
 const MODEL = "gpt-4o"; // ⚠️ 절대룰 #2 — 바꾸지 않는다
 
-// ── 축 2: 한↔영 이음말 정합 (결정론) ──────────────────────────────────────────
-
-/** 한국어 전환 표지 — 줄 «머리»에 서는 것만. 실측 상위 어절에서 뽑았다(추측 아님). */
-export const KO_HEAD = ["그때", "그런데", "하지만", "그러자", "그러곤", "그러고는", "그러다", "그리고",
-  "이윽고", "드디어", "마침내", "어느새", "그래도", "그럼", "오히려", "이제", "다시", "대신",
-  "그래서", "먼저", "이번엔", "이번에는", "다음엔", "다음에는", "잠시 후", "얼마 뒤", "때마침", "마침", "곧"];
-/** EN만 판정의 반증용 — 머리가 아니어도 한국어가 전환을 표시하고 있는가. */
-const KO_ANY = [...KO_HEAD, "그러며", "하더니", "더니", "자마자", "순간"];
-
-/** 영어는 전환을 문장 «안»에서도 받는다(「finally reached」) — KO만 판정엔 이 넓은 집합을 쓴다. */
-const EN_ANY_WORDS = ["just then", "then", "but", "suddenly", "all at once", "finally", "at last",
-  "soon", "now", "again", "still", "instead", "yet", "however", "meanwhile", "before long",
-  "in no time", "once more", "right away", "that's when", "that’s when", "this time",
-  "next time", "after that", "later", "by then", "as soon as", "the moment"];
-/** 맨접속은 «머리»에 설 때만 전환으로 친다 — 문장 안 and·so는 접속이지 전환이 아니다(오탐 350건 실측). */
-const EN_HEAD_ONLY = ["and", "so", "next"];
-const EN_ANY_RE = new RegExp(`(^|[^\\w])(${EN_ANY_WORDS.join("|")})([^\\w]|$)`, "i");
-/** 「next to」는 자리를 가리키는 말이지 전환이 아니다. */
-const EN_POSITIONAL = /\bnext to\b/i;
-
-const unquote = (l: string) => l.trim().replace(/^[“"']/, "");
-export const koHead = (l: string) => KO_HEAD.find((k) => unquote(l).startsWith(k));
-const koAny = (l: string) => KO_ANY.find((k) => l.includes(k));
-/**
- * 🔴 두 방향은 **같은 자를 쓰면 안 된다**(2026-09-04 실측: 같이 쓰면 EN만이 6→77로 부푼다).
- * - KO만 판정: 한국어가 머리에 표지를 세웠는데 영어가 **어디에도** 안 받았는가 → `enMark`(줄 전체)
- * - EN만 판정: 영어가 **머리에** 표지를 세웠는데 한국어엔 없는가 → `enHead`(줄 머리)
- * 영어는 전환을 문장 안에서도 받지만(「finally reached」), 문장 안의 then·but은 접속이지 전환이 아니다.
- */
-export function enHead(l: string): string | undefined {
-  const t = unquote(l);
-  if (EN_POSITIONAL.test(t)) return undefined;
-  return [...EN_HEAD_ONLY, ...EN_ANY_WORDS].find((w) => new RegExp(`^${w}\\b`, "i").test(t));
-}
-
-export function enMark(l: string): string | undefined {
-  const t = unquote(l);
-  if (EN_POSITIONAL.test(t)) return undefined;
-  const head = EN_HEAD_ONLY.find((w) => new RegExp(`^${w}\\b`, "i").test(t));
-  if (head) return head;
-  const m = EN_ANY_RE.exec(t);
-  return m ? m[2] : undefined;
-}
-
-/**
- * 축 1 제안을 **결정론으로 거른다.** 프롬프트에 다 썼는데도 모델이 어긴 것들이다
- * (편집장이 첫 판에서 즉시 발견, 2026-09-04). 층을 지킨다 —
- * 「어디가 튀는가」는 의미(L2), 「거기 붙여도 되는가」는 계약(여기)이다.
- */
-export const ALLOWED_ADD = ["그때", "그러고는", "그리고", "하지만", "그런데", "그러자", "어느새", "이윽고", "그러다"];
-/**
- * 줄의 **첫 마디**가 이미 뒤를 당기고 있으면 이음말은 군더더기다.
- * 🔴 초판은 줄 «끝»(`…$`)을 봤는데 실제 사례는 전부 줄 «앞»에 있었다 —
- * 「밟자마자 뿅! 몸이 튀어…」·「{주인공:이가} 속상해하자, %HELPER_가%…」. 자를 반대로 들었다.
- * 그래서 첫 쉼표(또는 앞 20자) 안에서만 찾는다.
- */
-const LINK_ENDING = /(?:자마자|더니|[가-힣]자,|는 순간|던 순간)/;
-const ALREADY_LINKED = (line: string) => {
-  const head = line.split(/[,!?.]/)[0].slice(0, 24) + (line.includes(",") ? "," : "");
-  return LINK_ENDING.test(head);
-};
-
-export function rejectAdd(before: string, add: string, lineNo: number): string | undefined {
-  if (lineNo === 1) return "쪽 첫 줄 — 이을 앞이 없다";
-  if (/^\s*[“"']/.test(before)) return "대사 줄 — 따옴표 안에 이음말이 들어간다";
-  if (koHead(before)) return `이미 「${koHead(before)}」로 열린다`;
-  if (!ALLOWED_ADD.includes(add)) return `허용 목록 밖 이음말 「${add}」 — 문어체·조어 위험`;
-  if (ALREADY_LINKED(before.trim())) return "앞 어절이 이미 이어 준다(-자/-자마자/-더니/-순간)";
-  return undefined;
-}
-
-export type Gap = { book: string; page: number; line: number; ko: string; en: string; kind: "KO만" | "EN만"; mark: string };
-
-export function findParityGaps(books: Array<{ key: string; ko: string[]; en: string[] }>): Gap[] {
-  const out: Gap[] = [];
-  for (const b of books) {
-    b.ko.forEach((p, pi) => {
-      const kl = p.split("\n"), el = (b.en[pi] ?? "").split("\n");
-      if (kl.length !== el.length) return; // 줄 수가 다르면 짝을 못 맞춘다(다른 게이트 몫)
-      kl.forEach((k, li) => {
-        const e = el[li] ?? "";
-        const kh = koHead(k);
-        const base = { book: b.key, page: pi + 1, line: li + 1, ko: k.trim(), en: e.trim() };
-        if (kh && !enMark(e)) out.push({ ...base, kind: "KO만", mark: kh });
-        else if (!kh && !koAny(k)) { const eh = enHead(e); if (eh) out.push({ ...base, kind: "EN만", mark: eh }); }
-      });
-    });
-  }
-  return out;
-}
+/* 규칙은 bookTransitionRules.ts 하나가 진실 — 테스트도 같은 것을 부른다. */
+export { KO_HEAD, koHead, enHead, enMark, ALLOWED_ADD, rejectAdd, findParityGaps } from "./bookTransitionRules.ts";
+import { koHead, rejectAdd, findParityGaps, type Gap } from "./bookTransitionRules.ts";
 
 // ── 축 1: 한국어 쪽 안 장면 전환 (LLM · L2) ─────────────────────────────────
 
@@ -236,13 +149,21 @@ for (const f of listProseFiles(EN_DIR, PAGES)) {
 /* 이미 낸 리포트에 결정론 필터만 다시 먹인다 — API를 다시 부르지 않는다.
    필터를 «베껴 쓰지» 않으려면 자가 재적용이 유일한 정직한 경로다(DEV-LESSONS: 베낀 테스트). */
 if (args.includes("--refilter")) {
-  const rep = JSON.parse(readFileSync(OUT, "utf8")) as { jumps: Jump[] };
-  const kept = rep.jumps.filter((j) => !rejectAdd(j.before, j.add, j.line));
-  for (const j of rep.jumps) { const r = rejectAdd(j.before, j.add, j.line);
-    if (r) console.log(`   ↩︎ ${j.book} p${j.page}L${j.line}: ${r}`); }
-  const lost = rep.jumps.length - kept.length;
-  writeFileSync(OUT, JSON.stringify({ ...rep, jumps: kept }, null, 2));
-  console.log(`재필터 — 축 1 ${rep.jumps.length} → ${kept.length} (이미 이음말이 있어 버린 제안 ${lost})`);
+  const rep = JSON.parse(readFileSync(OUT, "utf8")) as { jumps: Jump[]; dropped?: Dropped[] };
+  /* 🔴 **양방향**이어야 한다. 필터를 고쳤을 때 되살아나는 것이 없으면 내가 규칙을 잘못
+     좁혔는지 영영 모른다 — 실제로 「는 순간」을 빼자 편집장의 그 줄이 여기서 되살아났다. */
+  const pool = [...rep.jumps, ...(rep.dropped ?? []).map((d) => ({ ...d, chars: 0, lines: 0 }))];
+  const keep: Jump[] = [], drop: Dropped[] = [];
+  for (const it of pool) {
+    const r = rejectAdd(it.before, it.add, it.line);
+    if (r) drop.push({ book: it.book, page: it.page, line: it.line, add: it.add, why: it.why, before: it.before, reason: r });
+    else keep.push({ book: it.book, page: it.page, line: it.line, add: it.add, why: it.why,
+      before: it.before, chars: it.chars, lines: it.lines });
+  }
+  const revived = keep.filter((k) => (rep.dropped ?? []).some((d) => d.book === k.book && d.page === k.page && d.line === k.line));
+  writeFileSync(OUT, JSON.stringify({ ...rep, jumps: keep, dropped: drop }, null, 2));
+  console.log(`재필터 — 축 1 ${rep.jumps.length} → ${keep.length} · 버림 ${(rep.dropped ?? []).length} → ${drop.length}`);
+  for (const r of revived) console.log(`   ⤴︎ 되살아남: ${r.book} p${r.page}L${r.line} 「${r.add}」 — ${r.before.trim().slice(0, 40)}`);
   process.exit(0);
 }
 

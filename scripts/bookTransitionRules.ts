@@ -1,0 +1,103 @@
+/**
+ * bookTransitionRules.ts — 이음말 감사의 **순수 규칙**. CLI와 테스트가 같은 이것을 쓴다.
+ *
+ * 🔴 왜 분리했나: 규칙이 `audit_book_transition.ts` 안에 있었는데 그 파일은 top-level await가
+ * 있어 **import가 안 됐다.** 그래서 시험을 쓰려면 규칙을 베껴 적어야 했는데, 베낀 시험은
+ * 「데이터 모양이 맞나」만 재고 「그 줄이 그렇게 판정하나」는 안 잰다(DEV-LESSONS: 베낀 테스트).
+ * 경로가 하나면 베낄 것이 없다.
+ */
+
+// ── 축 2: 한↔영 이음말 정합 (결정론) ──────────────────────────────────────────
+
+/** 한국어 전환 표지 — 줄 «머리»에 서는 것만. 실측 상위 어절에서 뽑았다(추측 아님). */
+export const KO_HEAD = ["그때", "그런데", "하지만", "그러자", "그러곤", "그러고는", "그러다", "그리고",
+  "이윽고", "드디어", "마침내", "어느새", "그래도", "그럼", "오히려", "이제", "다시", "대신",
+  "그래서", "먼저", "이번엔", "이번에는", "다음엔", "다음에는", "잠시 후", "얼마 뒤", "때마침", "마침", "곧"];
+/** EN만 판정의 반증용 — 머리가 아니어도 한국어가 전환을 표시하고 있는가. */
+const KO_ANY = [...KO_HEAD, "그러며", "하더니", "더니", "자마자", "순간"];
+
+/** 영어는 전환을 문장 «안»에서도 받는다(「finally reached」) — KO만 판정엔 이 넓은 집합을 쓴다. */
+const EN_ANY_WORDS = ["just then", "then", "but", "suddenly", "all at once", "finally", "at last",
+  "soon", "now", "again", "still", "instead", "yet", "however", "meanwhile", "before long",
+  "in no time", "once more", "right away", "that's when", "that’s when", "this time",
+  "next time", "after that", "later", "by then", "as soon as", "the moment"];
+/** 맨접속은 «머리»에 설 때만 전환으로 친다 — 문장 안 and·so는 접속이지 전환이 아니다(오탐 350건 실측). */
+const EN_HEAD_ONLY = ["and", "so", "next"];
+const EN_ANY_RE = new RegExp(`(^|[^\\w])(${EN_ANY_WORDS.join("|")})([^\\w]|$)`, "i");
+/** 「next to」는 자리를 가리키는 말이지 전환이 아니다. */
+const EN_POSITIONAL = /\bnext to\b/i;
+
+const unquote = (l: string) => l.trim().replace(/^[“"']/, "");
+export const koHead = (l: string) => KO_HEAD.find((k) => unquote(l).startsWith(k));
+const koAny = (l: string) => KO_ANY.find((k) => l.includes(k));
+/**
+ * 🔴 두 방향은 **같은 자를 쓰면 안 된다**(2026-09-04 실측: 같이 쓰면 EN만이 6→77로 부푼다).
+ * - KO만 판정: 한국어가 머리에 표지를 세웠는데 영어가 **어디에도** 안 받았는가 → `enMark`(줄 전체)
+ * - EN만 판정: 영어가 **머리에** 표지를 세웠는데 한국어엔 없는가 → `enHead`(줄 머리)
+ * 영어는 전환을 문장 안에서도 받지만(「finally reached」), 문장 안의 then·but은 접속이지 전환이 아니다.
+ */
+export function enHead(l: string): string | undefined {
+  const t = unquote(l);
+  if (EN_POSITIONAL.test(t)) return undefined;
+  return [...EN_HEAD_ONLY, ...EN_ANY_WORDS].find((w) => new RegExp(`^${w}\\b`, "i").test(t));
+}
+
+export function enMark(l: string): string | undefined {
+  const t = unquote(l);
+  if (EN_POSITIONAL.test(t)) return undefined;
+  const head = EN_HEAD_ONLY.find((w) => new RegExp(`^${w}\\b`, "i").test(t));
+  if (head) return head;
+  const m = EN_ANY_RE.exec(t);
+  return m ? m[2] : undefined;
+}
+
+/**
+ * 축 1 제안을 **결정론으로 거른다.** 프롬프트에 다 썼는데도 모델이 어긴 것들이다
+ * (편집장이 첫 판에서 즉시 발견, 2026-09-04). 층을 지킨다 —
+ * 「어디가 튀는가」는 의미(L2), 「거기 붙여도 되는가」는 계약(여기)이다.
+ */
+export const ALLOWED_ADD = ["그때", "그러고는", "그리고", "하지만", "그런데", "그러자", "어느새", "이윽고", "그러다"];
+/**
+ * 줄의 **첫 마디**가 이미 뒤를 당기고 있으면 이음말은 군더더기다.
+ * 🔴 초판은 줄 «끝»(`…$`)을 봤는데 실제 사례는 전부 줄 «앞»에 있었다 —
+ * 「밟자마자 뿅! 몸이 튀어…」·「{주인공:이가} 속상해하자, %HELPER_가%…」. 자를 반대로 들었다.
+ * 그래서 첫 쉼표(또는 앞 20자) 안에서만 찾는다.
+ */
+/* 🔴 「는 순간」을 넣었다가 **편집장의 바로 그 예시를 지웠다**(family-s3A p5L5,
+   「베개를 꼭 끌어안는 순간, 퍽!」). 「X하는 순간, Y」는 줄 **안**을 잇는 구문이지
+   **앞줄**과 잇는 말이 아니다 — 편집장이 이 줄에 「그때」가 필요하다고 직접 말했다.
+   과필터는 안 보인다: 이 한 줄이 조용히 사라졌으면 감사 전체가 무의미했다. */
+const LINK_ENDING = /(?:자마자|더니|[가-힣]자,)/;
+const ALREADY_LINKED = (line: string) => {
+  const head = line.split(/[,!?.]/)[0].slice(0, 24) + (line.includes(",") ? "," : "");
+  return LINK_ENDING.test(head);
+};
+
+export function rejectAdd(before: string, add: string, lineNo: number): string | undefined {
+  if (lineNo === 1) return "쪽 첫 줄 — 이을 앞이 없다";
+  if (/^\s*[“"']/.test(before)) return "대사 줄 — 따옴표 안에 이음말이 들어간다";
+  if (koHead(before)) return `이미 「${koHead(before)}」로 열린다`;
+  if (!ALLOWED_ADD.includes(add)) return `허용 목록 밖 이음말 「${add}」 — 문어체·조어 위험`;
+  if (ALREADY_LINKED(before.trim())) return "앞 어절이 이미 이어 준다(-자/-자마자/-더니/-순간)";
+  return undefined;
+}
+
+export type Gap = { book: string; page: number; line: number; ko: string; en: string; kind: "KO만" | "EN만"; mark: string };
+
+export function findParityGaps(books: Array<{ key: string; ko: string[]; en: string[] }>): Gap[] {
+  const out: Gap[] = [];
+  for (const b of books) {
+    b.ko.forEach((p, pi) => {
+      const kl = p.split("\n"), el = (b.en[pi] ?? "").split("\n");
+      if (kl.length !== el.length) return; // 줄 수가 다르면 짝을 못 맞춘다(다른 게이트 몫)
+      kl.forEach((k, li) => {
+        const e = el[li] ?? "";
+        const kh = koHead(k);
+        const base = { book: b.key, page: pi + 1, line: li + 1, ko: k.trim(), en: e.trim() };
+        if (kh && !enMark(e)) out.push({ ...base, kind: "KO만", mark: kh });
+        else if (!kh && !koAny(k)) { const eh = enHead(e); if (eh) out.push({ ...base, kind: "EN만", mark: eh }); }
+      });
+    });
+  }
+  return out;
+}
