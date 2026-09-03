@@ -343,6 +343,23 @@ serve(async (req) => {
         ...(prewarmTurns.length ? { prewarmTurns } : {}),
         ...(turnSplit ? { turnSplit } : {}),
         ...(chatLanguage !== "ko" ? { chatLanguage } : {}),
+        /**
+         * 🔴 [ADR-0053 §2.5] **게이트 상태를 프런트에 알려 준다.**
+         *
+         * 로그인 벽이 페이월 안으로 옮겨가면(ADR-0053), 프런트는 「벽을 걷어도 되는가」를
+         * 판정해야 한다. 그 판정의 진실은 **이 시크릿**이고 프런트는 그것을 모른다 —
+         * `VITE_CHAT_PAYWALL_Q3`는 문구 플래그라 둘은 독립이다. 프런트 플래그만 보고 벽을
+         * 걷으면 「프런트 ON + 여기 미설정」에서 **Q4~Q10이 무인증·무료**로 열린다(1인 268원).
+         *
+         * 그래서 서버가 말하고 프런트는 확인 전까지 벽을 유지한다(fail-closed).
+         * 「같은 판정을 양쪽이 각자 유도하면 갈린다」 — 바로 위 `chatLanguage`·`turnSplit`과
+         * 같은 이유·같은 처방이다.
+         *
+         * ⚠️ **조건부로 싣지 않는다.** 형제 필드들과 달리 값이 `false`여도 키를 남긴다 —
+         * 프런트가 「Edge OFF」와 「아직 안 물어봄」을 구분해야 하기 때문이다. 둘을 합치면
+         * «켰는데 안 켜진다»의 원인을 응답만 보고 가릴 수 없다.
+         */
+        chatPaywallOn: isChatPaywallQ3Enabled(),
       });
     }
 
@@ -532,7 +549,10 @@ serve(async (req) => {
     const totalMs = Date.now() - t0;
     console.log(`[story-questions] TOTAL_ms=${totalMs} attempts=${totalAttempts} last_openai_ms=${lastAttemptFetchMs} level=${storyLevel} qNum=${currentQuestionNumber}`);
 
-    return successResponse({ question });
+    // 🔴 [ADR-0053 §2.5] LLM 폴백 경로에도 싣는다. 한쪽만 실으면 폴백으로 떨어진 세션에서
+    //    프런트가 «미확인»으로 읽어 벽을 유지한다 — fail-closed라 사고는 아니지만
+    //    **기능이 조용히 안 켜지고**, 그 원인을 찾는 값이 이 한 줄보다 크다.
+    return successResponse({ question, chatPaywallOn: isChatPaywallQ3Enabled() });
   } catch (error) {
     console.error("Error in story-questions function:", error);
     return errorResponse(

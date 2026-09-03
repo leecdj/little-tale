@@ -5,6 +5,7 @@ import { prefetchQ1Voice } from '@/lib/q1VoicePrefetch';
 import { seedFromSearch } from '@/lib/qaSeed';
 import { savePendingStoryStart } from '@/lib/pendingStoryStart';
 import { resolveChatEntryGate, CHAT_ENTRY_RETURN_TO } from '@/lib/chatEntryGate';
+import { isWallLifted, readServerGateOn, rememberServerGateOn, readGateFromResponse } from '@/lib/wallLifted';
 import { useAuth } from '@/hooks/useAuth';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { Character } from '@/lib/bookTypes';
@@ -136,7 +137,7 @@ const HomePage = () => {
     // `verify_jwt = false`라 그대로 통과한다(curl 실측). 로그인 상태로 재방문한
     // 사용자는 이 호출부터 계정 축으로 잡혀 IP 공유 피해를 안 받는다.
     void (async () => {
-    await fetch(`${base}/functions/v1/story-questions`, {
+    const res = await fetch(`${base}/functions/v1/story-questions`, {
       method: 'POST',
       headers: await buildEdgeHeaders(),
       body: JSON.stringify({
@@ -147,7 +148,25 @@ const HomePage = () => {
         storyTheme: 'adventure',
         storyLevel: 'sprout',
       }),
-    }).catch(() => { /* warmup 응답 무시 */ });
+    }).catch(() => null);
+    /**
+     * 🔴 [ADR-0053 §2.5] **응답을 더 이상 통째로 버리지 않는다** — 게이트 상태 하나만 받는다.
+     *
+     * 로그인 벽을 걷어도 되는지는 **Edge 시크릿** `CHAT_PAYWALL_Q3`가 정하는데 프런트는 그것을
+     * 모른다(`VITE_CHAT_PAYWALL_Q3`는 문구 플래그라 별개다). 프런트 플래그만 보고 걷으면
+     * 「프런트 ON + Edge 미설정」에서 **Q4~Q10이 무인증·무료**로 열린다.
+     *
+     * 이 warmup이 그것을 물어보기에 가장 좋은 자리다 — **이미 홈 진입마다 돌고**, 아이가
+     * "시작하기"를 누르기 전에 끝나며, 새 왕복을 하나도 더하지 않는다.
+     *
+     * 실패·미도달은 **미확인**으로 남고 그러면 벽이 유지된다(fail-closed = 오늘 동작).
+     * 그래서 여기서 아무것도 던지지 않고, warmup 본래 목적(프롬프트 캐시)도 그대로다.
+     */
+    if (res?.ok) {
+      try {
+        rememberServerGateOn(readGateFromResponse(await res.json()));
+      } catch { /* 본문 파싱 실패 = 미확인 = 벽 유지 */ }
+    }
     })();
   }, []);
 
@@ -204,7 +223,15 @@ const HomePage = () => {
     // 복구 가능한 계정에 붙는다. 선택값은 바로 위에서 이미 세션에 저장했으므로
     // 로그인 왕복 후 StoryStudio가 복원한다(pendingStoryStart).
     // `wait`는 세션 해석 중 — 판정을 미루지 않으면 **이미 로그인한 사람이 로그인 화면으로 튕긴다**.
-    const gate = resolveChatEntryGate({ authLoading, isLoggedIn });
+    // [ADR-0053] 벽 제거는 **프런트 플래그 AND 서버 확인**일 때만(fail-closed) — `wallLifted.ts`.
+    const gate = resolveChatEntryGate({
+      authLoading,
+      isLoggedIn,
+      wallLifted: isWallLifted({
+        frontFlag: isChatPaywallCopyEnabled(),
+        serverGateOn: readServerGateOn(),
+      }),
+    });
     if (gate === 'wait') { pendingStartRef.current = { finalTheme, finalLanguage }; return; }
     if (gate === 'login') {
       // [계측] story_start_clicked 대비 비율 = 게이트 비용. 이게 없으면 "챗 시작이 줄었다"를

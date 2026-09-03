@@ -63,6 +63,16 @@ export const CLIENT_FUNNEL_STAGES = [
   "chat_paywall_shown",
   "chat_paywall_gate_passed",
   "chat_paywall_dismissed",
+  /**
+   * [ADR-0053] **페이월 안의 로그인 단계.** 벽을 하나로 합친 것이 실제로 이득이었는지는
+   * 이 둘 없이는 영원히 못 가린다:
+   *   `login_started / chat_paywall_shown` = **로그인 요구가 먹는 비용**
+   *   `login_done / login_started`         = 왕복 완주율(카카오 리다이렉트가 삼키는 몫)
+   * ⚠️ `chat_paywall_gate_passed`(부모 게이트)와 **다른 축**이다. D2 순서에서 로그인이
+   *    게이트 **앞**이므로 두 값을 합치면 어느 벽이 깎았는지 구분할 수 없다.
+   */
+  "chat_paywall_login_started",
+  "chat_paywall_login_done",
   /** 결제 모달이 열렸다 = 유저가 지갑 앞에 섰다. 가입 벽 손실의 **분모**. */
   "paywall_shown",
   /** 익명 → 이메일 계정 업그레이드 성공. 가입 벽을 **통과한** 수. */

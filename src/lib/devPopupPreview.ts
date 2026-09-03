@@ -41,6 +41,12 @@ export type DevPopupKey =
   | "edit"
   | "pay-gate"
   | "pay-checkout"
+  /**
+   * [ADR-0053] Q3 챗 페이월. **다른 키들과 이유가 하나 더 있다** — 이 화면은 문항이
+   * 늦어서가 아니라 **Edge 시크릿(`CHAT_PAYWALL_Q3`)이 꺼져 있어서** 안 열린다.
+   * 즉 프런트만으로는 어떤 방법으로도 도달할 수 없고, 켜기 전에는 검수 자체가 불가능하다.
+   */
+  | "chat-paywall"
   ;
 
 const KEYS: readonly DevPopupKey[] = [
@@ -54,6 +60,7 @@ const KEYS: readonly DevPopupKey[] = [
   "edit",
   "pay-gate",
   "pay-checkout",
+  "chat-paywall",
 ];
 
 /** 현재 URL이 요청한 팝업 키. dev가 아니거나 미지정/오타면 null. */

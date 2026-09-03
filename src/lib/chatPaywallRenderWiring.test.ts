@@ -138,14 +138,28 @@ test("⑥ [Critical] openChatCheckout — DB row 없이는 시트를 열지 않�
   const fn = studio.slice(iOpen, end);
 
   const iAwaitSave = fn.indexOf("await saveProgressToDb()");
-  const guardLiteral = "if (!canOpenChatCheckout(dbStoryIdRef.current)) {";
-  const iGuard = fn.indexOf(guardLiteral);
+  /**
+   * 🔴 [ADR-0053 2026-09-03] **리터럴 전문 일치를 정규식으로 좁혔다 — 지운 게 아니다.**
+   *
+   * 옛 검사는 `"if (!canOpenChatCheckout(dbStoryIdRef.current)) {"` 전문을 찾았다. 그 계약이
+   * 지키려던 것은 **부정(!)이 빠지거나 조건이 바뀌는 것**인데, 전문 일치는 «조건이 더해지는 것»
+   * 까지 함께 막았다. ADR-0053이 같은 자리에 `!portraitReady`를 **앞에** 더한다 —
+   * 초안 초상이 아직 dataURL이면 그것도 시트를 열면 안 되는 이유이기 때문이다
+   * (base64가 `stories.story_bible`에 박히고 이미지 앵커로도 못 쓴다 — 절대룰 #8).
+   *
+   * 그래서 검사를 «`!canOpenChatCheckout(dbStoryIdRef.current)`가 조건 안에 부정으로
+   * 들어 있는가»로 좁힌다. 부정이 빠지면(`if (canOpen…`) 여전히 잡히고, 가드가 통째로
+   * 사라져도 잡힌다. 늘어나는 것만 허용한다 — 가드는 강해지는 방향으로만 바뀌어야 한다.
+   */
+  const guardRe = /if \((?:[^)]*\|\|\s*)?!canOpenChatCheckout\(dbStoryIdRef\.current\)\)\s*\{/;
+  const guardMatch = fn.match(guardRe);
+  const iGuard = guardMatch ? fn.indexOf(guardMatch[0]) : -1;
   const iSetCheckout = fn.indexOf("setCheckoutOpen(true)");
   assert.ok(iAwaitSave >= 0, "openChatCheckout이 saveProgressToDb를 기다리지 않는다(await 없음) — dbStoryIdRef가 아직 null일 때 시트가 열릴 수 있다");
   assert.ok(
     iGuard >= 0,
-    "openChatCheckout에 'if (!canOpenChatCheckout(dbStoryIdRef.current)) {' 가드가 없다 — " +
-      "부정(!)이 빠지거나 조건이 바뀌면 이 리터럴 검사가 잡는다",
+    "openChatCheckout에 '!canOpenChatCheckout(dbStoryIdRef.current)' 가드가 없다 — " +
+      "부정(!)이 빠지거나 가드가 사라지면 이 검사가 잡는다(조건이 더해지는 것은 허용)",
   );
   assert.ok(iSetCheckout >= 0, "openChatCheckout이 setCheckoutOpen(true)를 부르지 않는다");
   assert.ok(
@@ -157,7 +171,7 @@ test("⑥ [Critical] openChatCheckout — DB row 없이는 시트를 열지 않�
   // 있고, 그 return이 setCheckoutOpen보다 앞이어야 "실패하면 시트를 안 연다"가 성립한다.
   const guardBodyEnd = fn.indexOf("\n      }", iGuard);
   assert.ok(guardBodyEnd > iGuard, "가드 if 블록의 닫는 '}'를 못 찾았다");
-  const guardBody = fn.slice(iGuard + guardLiteral.length, guardBodyEnd);
+  const guardBody = fn.slice(iGuard + (guardMatch?.[0].length ?? 0), guardBodyEnd);
   assert.ok(
     guardBody.includes("return"),
     "canOpenChatCheckout 가드가 실패 시 return하지 않는다 — 검증 결과를 무시하고 계속 진행할 수 있다",

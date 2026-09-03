@@ -28,12 +28,17 @@ export function sanitizeReturnTo(raw: string | null | undefined): string | null 
  *             ⚠️ 익명 로그인이 꺼진 뒤로는(ADR-0031) 미리보기에 도달한 사람이 이미
  *             로그인 상태이므로, 이 경로가 열리는 건 **세션이 끊겼거나 링크로 직접
  *             들어온 경우**다. 즉 "저장해 줄게요"가 아니라 "돌아가요"가 맞는 상황이다.
+ * - `chat-return` — [ADR-0053] **챗 한가운데서 결제하려고 로그인하는 사람.** Q3 페이월에서
+ *             왔고, 만들던 이야기가 브라우저에 초안으로 있다. 그동안 이 사람은 `library`로
+ *             분류돼 **"책 보러 온 사람"** 문구를 읽었다 — 결제 직전의 부모에게 가장 어긋나는
+ *             한 문장이다. `returnTo`가 `/login?chat-return=1`인 것으로 알아본다(왜 착지가
+ *             앱 내부 페이지여야 하는지는 `chatLoginReturn.ts` 참조).
  * - `library` — 그 외 전부(헤더 로그인·재설정 복귀·returnTo 없음). 책 보러 온 사람.
  *
  * 판정은 **경로 모양**으로 한다 — id가 붙는 `/preview/{uuid}`까지 잡아야 하고,
  * 새 결제 진입점이 생겨도 같은 접두사를 쓰면 자동으로 포함된다.
  */
-export type LoginIntent = "chat" | "pay" | "library";
+export type LoginIntent = "chat" | "chat-return" | "pay" | "library";
 
 export function classifyLoginIntent(
   returnTo: string | null | undefined,
@@ -41,6 +46,9 @@ export function classifyLoginIntent(
 ): LoginIntent {
   if (!returnTo) return "library";
   if (returnTo === chatEntryPath) return "chat";
+  // [ADR-0053] 챗에서 시작한 로그인의 복귀 — 착지가 앱 내부여야 해서 `/login`으로 돌아온다.
+  // 그 자체가 목적지가 아니라 **경유지**이고, 이 사람은 결제하려는 부모다.
+  if (returnTo.startsWith("/login") && returnTo.includes("chat-return=1")) return "chat-return";
   // `/story-studio/preview`(시트 안 "로그인 후 결제하기") · `/preview/{id}`(세션 끊김 복귀).
   // ⚠️ `/preview` 단독·`/previewXYZ` 같은 형태는 결제 화면이 아니므로 경계까지 본다.
   if (returnTo === "/story-studio/preview") return "pay";
