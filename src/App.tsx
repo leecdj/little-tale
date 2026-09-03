@@ -12,6 +12,8 @@ import { useOAuthReturn } from "@/hooks/useOAuthReturn";
 import { usePendingTermsConsent } from "@/hooks/usePendingTermsConsent";
 import { useAuth } from "@/hooks/useAuth";
 import { resolveChatEntryGate, CHAT_ENTRY_RETURN_TO } from "@/lib/chatEntryGate";
+import { isWallLifted, readServerGateOn } from "@/lib/wallLifted";
+import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
 import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import { shouldReloadForChunkError, CHUNK_RELOAD_KEY } from "@/lib/chunkReloadCore";
 
@@ -166,7 +168,17 @@ const StoryStudioRoute = () => {
   // `:id?`라 `/story-studio`(id 없음)도 새 이야기다 — 둘 다 게이트 대상.
   const isNewStory = !id || id === "new";
   const gate = isNewStory
-    ? resolveChatEntryGate({ authLoading: loading, isLoggedIn })
+    ? resolveChatEntryGate({
+        authLoading: loading,
+        isLoggedIn,
+        // [ADR-0053] 벽 제거는 **프런트 플래그 AND 서버 확인**일 때만(fail-closed).
+        // 프런트 플래그를 여기 직접 넣으면 「프런트 ON + Edge 미설정」에서 Q4~Q10이
+        // 무인증·무료로 열린다 — 근거는 `wallLifted.ts`.
+        wallLifted: isWallLifted({
+          frontFlag: isChatPaywallCopyEnabled(),
+          serverGateOn: readServerGateOn(),
+        }),
+      })
     : "proceed";
 
   if (gate === "wait") return <RouteFallback />;

@@ -39,9 +39,29 @@ export function resolveChatEntryGate(input: {
   authLoading: boolean;
   /** `useAuth().isLoggedIn` — loading 동안은 신뢰할 수 없다 */
   isLoggedIn: boolean;
+  /**
+   * 🔴 [ADR-0053 2026-09-03] **벽이 걷혔는가.** 위 §"게이트는 조건 없이 켜져 있다"의 예외이자
+   * 그 문단이 예고한 «게이트 위치 재설계»의 실행이다.
+   *
+   * ADR-0031 §5가 옛 `gateEnabled` 인자를 지운 이유는 **"OFF면 채팅은 되는데 아무것도
+   * 저장되지 않는 조용한 붕괴"** 였다. 그 이유가 해소됐기에 인자가 돌아온다 — 벽이 걷힌
+   * 구간은 「저장 안 됨」이 아니라 **「초안」**이고(`draftMode.ts`), 로그인 시 플러시가
+   * 실제로 서버에 올린다(`draftFlush.ts`). 침묵이 없어졌으므로 스위치가 정당해진다.
+   *
+   * 🔴 **이 값을 프런트 플래그로 직접 채우지 마라.** 게이트의 진실은 Edge 시크릿이고
+   * 프런트 `VITE_CHAT_PAYWALL_Q3`는 문구 플래그다 — 둘은 독립이라 「프런트 ON + Edge 미설정」이
+   * 실수 하나로 만들어지고, 그 상태에서 벽을 걷으면 **Q4~Q10이 무인증·무료**로 열린다.
+   * 반드시 `isWallLifted()`(프런트 플래그 AND 서버 확인)를 거친다.
+   *
+   * 🔴 **되살리는 쪽에 입증 책임이 있다.** 이 인자를 다시 손대는 사람은 위 두 문단이
+   * 여전히 참인지부터 확인해야 한다 — 초안이 실제로 서버에 도착하는가, 그리고 이 값이
+   * 서버 확인을 거치는가.
+   */
+  wallLifted: boolean;
 }): ChatGateDecision {
   if (input.authLoading) return "wait";
-  return input.isLoggedIn ? "proceed" : "login";
+  if (input.isLoggedIn) return "proceed";
+  return input.wallLifted ? "proceed" : "login";
 }
 
 /** 게이트가 로그인으로 보낼 때 쓰는 복귀 경로. `sanitizeReturnTo` 규칙(내부 절대경로)을 만족한다. */
