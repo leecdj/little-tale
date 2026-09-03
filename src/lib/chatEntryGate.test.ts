@@ -27,7 +27,7 @@ import { sanitizeReturnTo } from "./loginReturnTo.ts";
  *
  * ADR-0031 §5가 그 인자를 지운 이유는 "OFF면 채팅은 되는데 아무것도 저장되지 않는 조용한
  * 붕괴"였다. ADR-0053은 그 침묵을 없앤다 — 벽이 걷힌 구간은 「저장 안 됨」이 아니라
- * 「초안」이고, 로그인 시 플러시가 실제로 서버에 올린다(`draftFlush.ts`). 그리고 그
+ * 「초안」이고, 로그인 시 플러시가 실제로 서버에 올린다(`StoryStudio.openChatCheckout`). 그리고 그
  * `wallLifted`는 프런트 플래그가 아니라 **서버가 확인해 준 값**이다(`wallLifted.ts`).
  *
  * 그래서 옛 계약은 **`wallLifted: false`(벽이 서 있는 상태)로 좁혀 그대로 유지**한다 —

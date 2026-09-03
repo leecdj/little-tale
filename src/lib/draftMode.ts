@@ -29,7 +29,7 @@
  * 조용한 붕괴"* 였다. 벽이 서 있는 상태의 비로그인 방문자는 **게이트가 막아야 하는 대상**이지
  * 초안 대상이 아니다 — 그를 `draft`로 부르면 그 붕괴가 이름만 바꿔 돌아온다.
  * `draft`가 정당한 이유는 오직 하나, **로그인하면 실제로 서버에 도착한다**는 약속이고,
- * 그 약속을 지키는 것이 `draftFlush.ts`다.
+ * 그 약속을 지키는 것이 `StoryStudio`의 `uploadPendingDraftPortrait` → `saveProgressToDb` 순서다.
  */
 export type DraftMode = "wait" | "draft" | "live";
 

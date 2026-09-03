@@ -264,7 +264,17 @@ const Login = () => {
      * 아니다 — sessionStorage가 막힌 브라우저, 저장 실패, 표식 형식 변경도 같은 자리로 온다.
      * 그래서 «표식이 있나»가 아니라 **«여기가 챗 복귀 착지인가»**로 책임 범위를 잡는다.
      */
-    const isChatReturnLanding = intent === "chat-return";
+    const isChatReturnLanding =
+      intent === "chat-return" ||
+      // 🔴 [검수 3차] **카카오 왕복의 두 번째 착지는 `returnTo=` 래핑이 없다.**
+      //    `goToLoginForChat`이 보내는 첫 주소는 `/login?returnTo=%2Flogin%3Fchat-return%3D1`이라
+      //    `intent`가 정확히 잡힌다. 그런데 `startSocial`의 `redirectTo`는 그 **returnTo 값을
+      //    그대로 목적지로** 쓰므로, OAuth에서 돌아오는 주소는 `/login?chat-return=1`(bare)다.
+      //    그 착지에서는 `searchParams.get("returnTo")`가 null이고 — `markReturnToRef` 폴백은
+      //    **실패 표식일 때만** 쓰이므로(:94) 성공 왕복에는 안 걸린다 — `intent`가 `"library"`로
+      //    떨어진다. 표식이 있으면 아래 복원이 그대로 돌지만, 표식이 없는 세션은 여기서 갇힌다.
+      //    그래서 의도뿐 아니라 **주소 자체**도 본다.
+      searchParams.get("chat-return") === "1";
     if (!marker && !isChatReturnLanding) return false;
     const { data } = await supabase.auth.getSession();
     // 세션이 아직 없다 = 이 사람은 이제 로그인하러 왔다. 표식은 그대로 두고 기다린다.
@@ -289,7 +299,7 @@ const Login = () => {
       },
     });
     return true;
-  }, [navigate, intent]);
+  }, [navigate, intent, searchParams]);
 
   /** 카카오 왕복 착지 — 전면 리다이렉트라 여기서 리마운트된다. */
   useEffect(() => {

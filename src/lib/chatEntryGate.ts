@@ -46,7 +46,8 @@ export function resolveChatEntryGate(input: {
    * ADR-0031 §5가 옛 `gateEnabled` 인자를 지운 이유는 **"OFF면 채팅은 되는데 아무것도
    * 저장되지 않는 조용한 붕괴"** 였다. 그 이유가 해소됐기에 인자가 돌아온다 — 벽이 걷힌
    * 구간은 「저장 안 됨」이 아니라 **「초안」**이고(`draftMode.ts`), 로그인 시 플러시가
-   * 실제로 서버에 올린다(`draftFlush.ts`). 침묵이 없어졌으므로 스위치가 정당해진다.
+   * 실제로 서버에 올린다(`StoryStudio`의 `uploadPendingDraftPortrait` → `saveProgressToDb` →
+   * `canOpenChatCheckout` 순서). 침묵이 없어졌으므로 스위치가 정당해진다.
    *
    * 🔴 **이 값을 프런트 플래그로 직접 채우지 마라.** 게이트의 진실은 Edge 시크릿이고
    * 프런트 `VITE_CHAT_PAYWALL_Q3`는 문구 플래그다 — 둘은 독립이라 「프런트 ON + Edge 미설정」이
