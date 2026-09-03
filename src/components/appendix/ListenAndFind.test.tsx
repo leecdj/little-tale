@@ -362,7 +362,10 @@ test('빈칸은 잠깐 비어 있다가 채워진다 — 곧바로 채우면 낱
     act(() => { vi.advanceTimersByTime(600); });
     expect(blank().getAttribute('data-filled')).toBe('true');
     expect(word().className).not.toContain('text-transparent');
-    expect(word().className).toContain('text-book-dialogue');
+    /* 🔴 잉크가 `--book-caption`이다 [2026-09-03]. 대사색이 코랄 잉크로 밝아지면서 이 낱말이
+       앉는 `bg-primary/20` 채움 위에서 4.12:1(기준 4.5:1)로 떨어졌다 — 같은 파일의 `sentence-hit`
+       칩과 **같은 이유·같은 값**이다. `text-book-dialogue`로 되돌리면 대비가 다시 미달한다. */
+    expect(word().className).toContain('text-book-caption');
   } finally {
     vi.useRealTimers();
   }

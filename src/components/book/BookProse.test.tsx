@@ -76,31 +76,77 @@ test('두 화면 모두 왼쪽 정렬 — 가운데로 되돌리거나 한쪽만
   expect(proseEl().className).not.toContain('text-center');
 });
 
-test('본문 크기는 데스크톱 26px · 모바일 17px', () => {
-  render(<TextPage page={PAGE} />);
-  expect(proseEl().className).toContain('text-[26px]');
+/**
+ * 크기 가드 [편집장 결정 2026-09-03 · D7 + N1].
+ *
+ * 🔴 **클래스가 아니라 인라인 스타일이다.** 데스크톱 조판이 리프 폭에 비례하기 때문에
+ *    (`bookTypeScale.ts`) `text-[26px]` 같은 고정 클래스로는 표현할 수 없다.
+ *    비례로 바꾼 이유: 리프가 창 크기에 따라 576~336px로 움직이는데 글자를 고정하면
+ *    작은 창에서 글이 넘쳐 **스크롤이 생긴다**(리프 508에서 2.71%, 440에서 24.2% 실측).
+ *    편집장 요구는 「데스크톱에는 스크롤이 절대 없어야 한다」였다.
+ */
+test('데스크톱 본문 크기는 리프 폭에 비례한다 — 고정 px로 되돌리면 작은 창에서 넘친다', () => {
+  render(<TextPage page={PAGE} leafPx={576} />);
+  expect(proseEl().style.fontSize).toBe('24px');
   cleanup();
 
+  render(<TextPage page={PAGE} leafPx={432} />);
+  expect(proseEl().style.fontSize).toBe('18px');   // 432 × 24/576
+  cleanup();
+
+  /* 영어는 줄이 1.7배 길어 한 단계 작다(중앙값 33자 vs 19자) */
+  render(<TextPage page={PAGE} leafPx={576} language="en" />);
+  expect(proseEl().style.fontSize).toBe('22px');
+});
+
+test('leafPx를 안 넘긴 호출부도 기준값(576)으로 렌더된다 — 0px로 사라지지 않는다', () => {
+  render(<TextPage page={PAGE} />);
+  expect(proseEl().style.fontSize).toBe('24px');
+});
+
+test('모바일 본문 크기는 고정 — 한국어 17px · 영어 16px', () => {
   render(<SpreadPage page={PAGE} />);
-  expect(proseEl().className).toContain('text-[17px]');
+  expect(proseEl().style.fontSize).toBe('17px');
+  cleanup();
+
+  render(<SpreadPage page={PAGE} language="en" />);
+  expect(proseEl().style.fontSize).toBe('16px');
 });
 
 /**
- * 대사는 **색 + 기울기** 두 축으로 구분한다 [편집장 결정 2026-08-14].
+ * 대사는 **색 + 굵기** 두 축으로 구분한다 [편집장 결정 2026-09-03 · 종전 «색 + 이탤릭» 철회].
  *
- * ⚠️ 한글에는 이탤릭 자형이 없다(Gowun Dodum 400 한 벌) — 브라우저가 기울여 그리는
- *    합성이다. 그 사실을 알고 채택한 결정이니 "합성이라서" 되돌리지 말 것. 되돌릴
- *    근거가 될 수 있는 건 실기기 육안 판정뿐이다.
+ * 왜 뒤집혔나 — 기울기가 한글에도 라틴(Quicksand)에도 **실린 자형이 없어 브라우저가 비틀어
+ * 만든 가짜**였다. BDA Dyslexia Style Guide: "Avoid underlining and italics. Both of these
+ * functions can make words appear as if they are running into each other. **Use bold if you
+ * need to emphasise words.**" 종전 주석이 「되돌릴 근거는 실기기 육안 판정뿐」이라 예고해
+ * 뒀고, 편집장이 44px 확대 견본을 보고 판정했다.
  *
- * **굵기는 얹지 않는다** — 합성 볼드는 2026-07-25 미감 감사에서 폐기했고 여기도 같다.
- * 기울기는 책 본문 대사에만 건다. 부록(`ListenAndFind`)·랜딩 시연은 색만 공유한다.
+ * ⚠️ 한글 굵기도 여전히 합성이다(Gowun Dodum 400 한 벌). **그 사실을 알고 고른 값**이므로
+ *    「합성이라서」를 근거로 되돌리지 말 것(N3 ①). 라틴은 진짜 700을 받는다 —
+ *    `fontFamily.book`의 Newsreader + `index.html`의 600·700 웨이트가 한 쌍이다.
  */
-test('대사는 색 + 이탤릭, 굵기는 지문과 같다', () => {
+test('대사는 색 + 굵기, 기울기는 없다', () => {
   render(<TextPage page={{ number: 5, content: `"어?"\n커다란 곰이 자고 있었어요.` }} />);
   const dialogue = proseEl().querySelector('.text-book-dialogue')!;
-  expect(dialogue.className).toContain('italic');
-  expect(dialogue.className).not.toContain('font-bold');
-  expect(dialogue.className).not.toContain('font-semibold');
+  expect(dialogue.className).toContain('font-bold');
+  expect(dialogue.className).not.toContain('italic');
+});
+
+/**
+ * 왼끝 앵커 가드 [2026-09-03 · D2].
+ *
+ * `text-left`만으로는 부족했다 — 바깥 상자가 `justify-center`(가로 flex)면 이 `<p>`가
+ * «그 쪽에서 가장 긴 줄»의 폭으로 줄어들어 가운데 놓이고, 쪽마다 최장 줄이 달라 왼끝이
+ * 매번 다른 자리에 섰다(같은 상자에서 0/75/96/177px 이동 — 브라우저 실측).
+ * 그래서 정렬 클래스뿐 아니라 **폭이 상자를 채우는지**까지 잠근다.
+ */
+test('데스크톱 글 블록이 상자 폭을 채운다 — 가운데로 줄어들면 왼끝이 쪽마다 움직인다', () => {
+  render(<TextPage page={PAGE} leafPx={576} />);
+  expect(proseEl().className).toContain('w-full');
+  const box = proseEl().parentElement!;
+  expect(box.className).not.toContain('justify-center');
+  expect(box.className).toContain('flex-col');
 });
 
 test('지문은 기울지 않는다 — 기울기가 줄 전체로 번지지 않는다', () => {

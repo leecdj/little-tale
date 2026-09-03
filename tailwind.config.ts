@@ -45,6 +45,14 @@ export default {
         sans: ['Quicksand', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         serif: ['Newsreader', 'Gowun Batang', 'ui-serif', 'Georgia', 'serif'],
         display: ['Quicksand', 'Jua', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // 책 **본문 산문 전용** [편집장 결정 2026-09-03 · D4 ③].
+        // 한글은 Gowun Dodum 그대로(인상 판정 2026-07-26 확정값을 안 건드린다), 라틴만
+        // Newsreader로 바꾼다 — 영어 본문이 가장 안 읽히는 쪽이라 이득이 거기 몰리고,
+        // Newsreader는 진짜 700을 갖고 있어 대사 굵기가 라틴에서만이라도 합성이 아니게 된다.
+        // ⚠️ 이 패밀리는 `BookProse` 하나만 쓴다. 표지·부록·UI는 여전히 `font-sans`다
+        //    (DESIGN.md §2 «font-serif 앱 UI 사용 안 함»의 예외는 본문 산문 한 곳뿐).
+        // ⚠️ `index.html`의 Newsreader 링크에 **600·700이 실려 있어야** 진짜 굵기가 온다.
+        book: ['Newsreader', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -97,8 +105,10 @@ export default {
           foreground: "hsl(var(--sky-foreground))",
         },
         paper: "hsl(var(--paper))",
+        "book-paper": "hsl(var(--book-paper))",
         ink: "hsl(var(--ink))",
         "book-dialogue": "hsl(var(--book-dialogue))",
+        "book-caption": "hsl(var(--book-caption))",
         hardcover: {
           DEFAULT: "hsl(var(--hardcover))",
           hi: "hsl(var(--hardcover-hi))",

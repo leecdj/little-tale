@@ -737,9 +737,12 @@ const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => 
             )}
           />
           <span
+            /* 🔴 잉크는 `--book-caption` — 실제 화면(`ListenAndFind`의 채움 칩)과 **같은 값이어야 한다.**
+               이 시연은 `PAGE_SHELL`(= 새 크림)을 그대로 쓰므로 배경 조합도 같고, 따라서 대비도 같이
+               미달이었다(`bg-primary/20` 위 4.12:1). 실물과 시연이 갈리면 시연이 거짓이 된다. */
             className={cn(
               'relative transition-colors duration-500 ease-out',
-              step >= 2 ? 'text-book-dialogue' : 'text-transparent',
+              step >= 2 ? 'text-book-caption' : 'text-transparent',
             )}
           >
             {DEMO_QUOTE.word}

@@ -172,9 +172,34 @@ const DEV_SAMPLE_SHOTS = [
  * 검수용 본문 — 실제와 같은 길이대여야 페이지 넘김·줄바꿈을 제대로 본다.
  * `?_lang=en`이면 영어 본문으로 연다 — 틀만 영어이고 본문이 한국어면 캡처로 판정이 안 된다.
  */
+/**
+ * 🔴 **저작된 줄바꿈이 있어야 한다** [2026-09-03]. 종전 픽스처는 개행이 **0개**인 한 문단이었다 —
+ *    실제 480쪽은 전부 «한 줄 = 한 호흡»으로 끊겨 있고 렌더러도 그 줄을 블록으로 세운다
+ *    (`bookProse.ts`). 개행이 없으면 줄 사이 여백(`mt-[0.28em]`)·왼끝 앵커·접힘선이
+ *    전부 화면에 나타나지 않아, **조판 결함을 픽스처가 가린다.**
+ *    줄 수(6~8)와 대사 비율(1/3)도 실측 분포에 맞춘다 — 쪽당 중앙 6줄, 대사 줄 33.1%.
+ */
 const DEV_PAGE_TEXT: Record<string, string> = {
-  ko: "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠. 루비는 조심스럽게 손을 내밀었어요.",
-  en: "Ruby saw something shiny at the end of the forest path. She went closer and found a little fox curled up there. Ruby held out her hand very gently.",
+  ko: [
+    "빗방울이 하나둘 떨어지기 시작했어요.",
+    "톡, 톡.",
+    "어느새 소나기가 세차게 쏟아졌지요.",
+    "개울물도 금세 불어나 길을 막았어요.",
+    "아기 여우가 오돌오돌 떨었어요.",
+    "“무서워?”",
+    "“조금……”",
+    "“괜찮아. 같이 있잖아!”",
+  ].join("\n"),
+  en: [
+    "Raindrops started to fall one by one.",
+    "Plop, plop.",
+    "Soon, the rain came pouring down.",
+    "The stream quickly swelled and blocked the path.",
+    "The little fox shivered and shook.",
+    "“Are you scared?”",
+    "“A little…”",
+    "“It’s okay. We’re together!”",
+  ].join("\n"),
 };
 export function devPreviewPages(imagesDone: number, totalPages: number, language?: string) {
   return Array.from({ length: totalPages }, (_, i) => ({

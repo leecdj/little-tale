@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState, useCallback, useEffect } from "react";
 import { bookShellCopy } from "@/lib/bookShellCopy";
 import { toChildSafeMessage } from "@/lib/errorInWorld";
 import { Play, Pause } from "lucide-react";
@@ -38,27 +38,28 @@ async function fetchPageAudio(storyId: string, page: Pg, persona: Persona): Prom
 }
 
 /**
+ * 부모가 이 플레이어를 **원격으로 누를 수 있는** 손잡이.
+ *
+ * 🔴 왜 필요한가(2026-09-03 reviewer [심각]) — 「크게 보기」의 떠 있는 알약에도 낭독 버튼이
+ *    필요한데(그 알약이 폰의 기본 상태가 됐다), 거기에 이 컴포넌트를 **하나 더** 마운트하면
+ *    `<audio>`와 `playing` state가 인스턴스마다 따로라 **두 목소리가 겹칠 수 있다.**
+ *    실제 경로: 하단 바에서 재생 시작 → 크게 보기 전환(하단 바는 CSS `hidden`일 뿐 계속 재생)
+ *    → 알약 인스턴스는 자기 state 기준으로 «▶»를 보여줌 → 누르면 두 번째 오디오가 시작된다.
+ *    ⇒ 인스턴스는 **언제나 하나**(하단 바)이고, 알약은 이 손잡이를 잡아 그 하나를 누른다.
+ */
+export type ReadAloudHandle = {
+  /** 재생/일시정지 토글. 준비 중(loading)이거나 비활성이면 무시한다. */
+  toggle: () => void;
+};
+
+/**
  * 읽어주기 플레이어 — 연속재생(페이지 끝나면 자동 다음) + 페르소나 전환 시 현재 페이지 새 목소리로 다시 읽기.
  * onPageChange로 부모(책장)를 해당 페이지로 넘김. 모바일 자동재생: 첫 play는 사용자 탭(toggle).
+ *
+ * ⚠️ **한 화면에 두 개를 마운트하지 말 것** — 위 `ReadAloudHandle` 주석의 사유. 버튼이 두 곳에
+ *    필요하면 인스턴스를 하나 두고 나머지는 ref로 원격 조작한다.
  */
-export function ReadAloudPlayer({
-  storyId,
-  pages,
-  persona,
-  onPageChange,
-  onPlayingChange,
-  variant = "outline",
-  size = "lg",
-  className,
-  fullWidth = true,
-  /* 기본 라벨은 **언어에서 받는다** — 호출부(미리보기)가 대개 명시적으로 넘기지만,
-     안 넘긴 자리가 한국어로 굳으면 영어 책에서 그 버튼만 한글이 된다. */
-  playLabel,
-  pauseLabel,
-  loadingLabel,
-  language,
-  disabled = false,
-}: {
+type ReadAloudProps = {
   storyId: string;
   pages: Pg[];
   persona: Persona;
@@ -82,7 +83,26 @@ export function ReadAloudPlayer({
    *    비활성만 걸면 이미 흐르던 낭독이 계속 쪽을 끌고 간다(실측으로 확인한 경로).
    */
   disabled?: boolean;
-}) {
+};
+
+export const ReadAloudPlayer = forwardRef<ReadAloudHandle, ReadAloudProps>(function ReadAloudPlayer({
+  storyId,
+  pages,
+  persona,
+  onPageChange,
+  onPlayingChange,
+  variant = "outline",
+  size = "lg",
+  className,
+  fullWidth = true,
+  /* 기본 라벨은 **언어에서 받는다** — 호출부(미리보기)가 대개 명시적으로 넘기지만,
+     안 넘긴 자리가 한국어로 굳으면 영어 책에서 그 버튼만 한글이 된다. */
+  playLabel,
+  pauseLabel,
+  loadingLabel,
+  language,
+  disabled = false,
+}, ref) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -188,6 +208,15 @@ export function ReadAloudPlayer({
     void playAt(idxRef.current);
   }, [playAt]);
 
+  /** 알약이 이 하나를 원격으로 누른다 — 인스턴스를 늘리지 않기 위한 유일한 경로(`ReadAloudHandle` 주석). */
+  useImperativeHandle(ref, () => ({
+    toggle: () => {
+      // 준비 중·비활성이면 내부 버튼과 **같은 규칙**으로 무시한다(원격 경로가 게이트를 우회하면 안 된다)
+      if (loading || disabled) return;
+      toggle();
+    },
+  }), [loading, disabled, toggle]);
+
   const shell = bookShellCopy(language);
   const label = loading
     ? (loadingLabel ?? shell.gettingReady)
@@ -215,4 +244,4 @@ export function ReadAloudPlayer({
       </Button>
     </>
   );
-}
+});

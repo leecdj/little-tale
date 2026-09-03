@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { bookShellCopy } from "@/lib/bookShellCopy";
 import { BrandFace } from "@/components/ui/BrandFace";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid, Play, Pause } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
@@ -44,7 +44,7 @@ import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/pr
 import { theaterPiecesFromMessages, selectTheaterPieces, theaterArtUrls } from "@/lib/pieceTheater";
 import { loadTheaterPieces, saveTheaterPieces } from "@/lib/theaterPieceStore";
 import { PersonaPicker } from "@/components/PersonaPicker";
-import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
+import { ReadAloudPlayer, type ReadAloudHandle } from "@/components/ReadAloudPlayer";
 import { DEFAULT_PERSONA, type Persona } from "@/lib/voicePersonas";
 import { completeStory as dbCompleteStory, mergePagesToDb } from "@/lib/storyPersistence";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
@@ -279,8 +279,30 @@ const PreviewStory = () => {
   const imageRequestControllersRef = useRef<AbortController[]>([]);
 
   const [currentPage, setCurrentPage] = useState(0);
-  /** 읽기 몰입 — 모바일(세로·가로)에서 하단 컨트롤을 접어 책을 키운다 (2026-07-18 사용자 요청) */
-  const [controlsHidden, setControlsHidden] = useState(false);
+  /**
+   * 읽기 몰입 — 모바일(세로·가로)에서 하단 컨트롤을 접어 책을 키운다 (2026-07-18 사용자 요청)
+   *
+   * 🔴 **모바일에서는 기본값이 켜짐이다** [편집장 결정 2026-09-03 · D5 ④].
+   *    이유는 취향이 아니라 판면 예산이다: 이 모드가 아니면 본문 상자가 193px이고(그림 4:3
+   *    적용 후에도) 한국어 쪽의 21.7%가 넘친다. 켜면 319px이 되어 **넘침 0%**가 된다
+   *    (480쪽 전수 실측). 즉 종전 기본값은 「읽기」가 아니라 「도구 보기」가 기본이었다.
+   *    ⇒ 읽기가 기본, 도구가 선택.
+   * ⚠️ 데스크톱·가로에는 걸지 않는다 — 그쪽은 리프 비례 조판으로 이미 넘침 0%이고,
+   *    `computeSquareFlipDims`의 `shortChromePx` 분기까지 같이 켜져 책 크기가 바뀐다.
+   */
+  const [controlsHidden, setControlsHidden] = useState(isMobile);
+  /**
+   * 🔴 위 기본값은 **최초 마운트 1회 시드**일 뿐이라 `isMobile`을 따라가지 않는다
+   *    (2026-09-03 reviewer [경고]). 모바일 폭으로 열었다가 창을 768px 이상으로 늘리면
+   *    `controlsHidden`이 true로 굳어, 데스크톱 경로의 `computeSquareFlipDims`가 잘못된
+   *    `shortChromePx` 예산으로 돈다 — 알약은 `md:hidden`이라 안 보이지만 **치수 계산은 샌다.**
+   *    「데스크톱에는 걸지 않는다」는 위 주석의 의도를 코드가 실제로 지키게 한다.
+   */
+  useEffect(() => {
+    if (!isMobile) setControlsHidden(false);
+  }, [isMobile]);
+  /** 알약이 하단 바의 낭독 인스턴스를 원격으로 누른다 — 인스턴스를 둘로 만들지 않기 위해. */
+  const readAloudRef = useRef<ReadAloudHandle>(null);
   /**
    * 덮기 예약 — 마지막 펼침에 **착지하기 전에** 켠다(근거는 아래 `armCloseIfLast` 주석).
    *
@@ -3338,6 +3360,10 @@ const PreviewStory = () => {
                             storyTitle={storyTitle}
                             freeShots={freeShots}
                             onPayClick={openPayModal}
+                            /* 🔴 조판이 이 값에 비례한다(`bookTypeScale.ts`) — 안 넘기면 리프가 작아질 때
+                                  글이 상자를 넘어 스크롤이 생긴다(리프 508에서 2.71% 실측). */
+                            leafPx={bookWidth}
+                            language={bookLang}
                           />,
                         ])),
 
@@ -3408,11 +3434,32 @@ const PreviewStory = () => {
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden />
                 </button>
+                {/* 🔴 낭독이 알약 안에 있어야 한다 [2026-09-03]. 이 알약이 폰의 **기본 상태**가
+                       되면서(D5 ④), 여기 없으면 아이가 「읽어줄게」에 닿으려면 «작게 보기»를
+                       먼저 눌러야 한다 — 유료 가치의 핵심 기능을 한 탭 뒤로 미루는 것이다.
+
+                    🔴 **그런데 여기에 `ReadAloudPlayer`를 하나 더 두면 안 된다**
+                       (2026-09-03 reviewer [심각] — 초판이 그랬다). 인스턴스마다 `<audio>`와
+                       재생 state가 따로라, 하단 바에서 재생 중에 크게 보기로 넘어오면(하단 바는
+                       CSS `hidden`일 뿐 계속 재생) 이 알약은 «▶»를 보여주고, 누르면 **두 목소리가
+                       겹친다.** ⇒ 인스턴스는 하단 바의 것 **하나**이고 이 버튼은 그걸 원격으로 누른다.
+                       재생 표시도 그 하나에서 온 `readAloudPlaying`을 그대로 쓴다. */}
+                <button
+                  type="button"
+                  onClick={() => readAloudRef.current?.toggle()}
+                  disabled={inAppendix}
+                  aria-label={readAloudPlaying ? shell.pause : shell.readAloud}
+                  className="grid place-items-center h-9 w-9 rounded-full bg-primary/90 text-primary-foreground active:scale-95 transition disabled:opacity-40 touch-target"
+                >
+                  {readAloudPlaying
+                    ? <Pause className="w-4 h-4" aria-hidden />
+                    : <Play className="w-4 h-4" aria-hidden />}
+                </button>
                 <button
                   type="button"
                   onClick={() => setControlsHidden(false)}
                   aria-label="읽기 도구 보기 (작게 보기)"
-                  className="grid place-items-center h-9 w-9 rounded-full bg-primary/90 text-primary-foreground active:scale-95 transition touch-target"
+                  className="grid place-items-center h-9 w-9 rounded-full bg-card border border-border/50 text-foreground active:scale-95 transition touch-target"
                 >
                   <Minimize2 className="w-4 h-4" aria-hidden />
                 </button>
@@ -3502,6 +3549,10 @@ const PreviewStory = () => {
                         variant="carousel"
                       />
                       <ReadAloudPlayer
+                        /* 🔴 알약이 이 하나를 원격으로 누른다(`ReadAloudHandle`) — 인스턴스를 둘로
+                              만들면 오디오가 겹친다. `isMobile` 삼항이라 이 둘 중 하나만 마운트되므로
+                              **양쪽에 같은 ref**를 건다(가로 폰은 `isMobile=false`인데 알약은 `short:`로 뜬다). */
+                        ref={readAloudRef}
                         language={bookLang}
                         storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
                         pages={readAloudPages}
@@ -3603,6 +3654,7 @@ const PreviewStory = () => {
                   </Button>
                   <div className="flex items-center gap-2 min-w-0 flex-[2]">
                     <ReadAloudPlayer
+                        ref={readAloudRef}
                         language={bookLang}
                       storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
                       pages={readAloudPages}
