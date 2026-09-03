@@ -385,7 +385,18 @@ test("🔴 챗 복귀 로그인은 «책 보러 온 사람»이 아니다", () =
 - [ ] **Step 5:** `npm test` PASS · typecheck exit 0
 - [ ] **Step 6: 커밋** `feat(draft): 로그인 왕복을 앱 내부 착지 + 클라 내비게이션으로 복원 (ADR-0053 §2.4)`
 
-### Task 10: `draftFlush.ts` — 순서 + **재시도가 row를 늘리지 않는다**
+### Task 10: ~~`draftFlush.ts`~~ — **취소됨(구현 중 확인)**
+
+🔴 만들었다가 지웠다. `openChatCheckout`이 이미 이 순서를 갖고 있다 —
+`await saveProgressToDb()`(row 재사용 + 매핑 보정 + 저장, `creatingDbRef` 가드 안) →
+`canOpenChatCheckout` fail-closed → `setCheckoutOpen`. H17도 `dbStoryIdRef`를 생성 직후
+채우는 것으로 이미 성립한다. 새 모듈을 얹으면 같은 순서가 두 곳에서 각자 늙는다.
+이 브랜치가 실제로 더하는 것은 **«초안 초상 업로드»를 그 순서의 2번 자리에 끼우는 것**뿐이고,
+그건 Task 11에 들어갔다. 아래 원안은 기록으로 남긴다.
+
+<details><summary>원안(폐기)</summary>
+
+### ~~Task 10: `draftFlush.ts` — 순서 + 재시도가 row를 늘리지 않는다~~
 
 **Files:** Create `src/lib/draftFlush.ts` · Test `src/lib/draftFlush.test.ts`
 **Produces:** `flushDraft(io): Promise<FlushResult>` · `FlushStage = "profile"|"upload"|"row"|"save"`
@@ -407,6 +418,8 @@ test("🔴 초안 삭제·시트 개방은 이 함수가 하지 않는다", () =
 - [ ] **Step 3: 구현** — 실패 결과에도 `dbStoryId?`를 실어 보낸다(호출부가 기록해 다음 시도가 재사용).
       주석에 **`createInProgressStory`의 재사용 폐기를 되살리지 않는다**는 것을 명시.
 - [ ] **Step 4:** PASS → **Step 5: 커밋** `feat(draft): 플러시 순서 + 재시도 안전 (ADR-0053 §2.3)`
+
+</details>
 
 ### Task 11: `ChatPaywall` 로그인 스텝(+`wait`) + StoryStudio 플러시
 

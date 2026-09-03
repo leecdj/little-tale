@@ -250,7 +250,17 @@ v1은 이것을 「남용 → 6만원/일」이라는 **비용** 문제로만 �
 ### 신규 (4)
 
 `src/lib/draftMode.ts`(순수 판정) · `src/lib/draftPortrait.ts`(IndexedDB 한 슬롯) ·
-`src/lib/draftFlush.ts`(플러시 순서, I/O 주입) · `src/lib/chatLoginReturn.ts`(왕복 마커)
+`src/lib/wallLifted.ts`(벽 판정 + 서버 확인 캐시) · `src/lib/chatLoginReturn.ts`(왕복 마커) ·
+`src/lib/portraitOutcome.ts`(초상 결과 판정)
+
+🔴 **`draftFlush.ts`는 만들었다가 지웠다**(구현 중 확인, 2026-09-03). §2.3의 순서를 순수
+모듈로 뽑아 테스트까지 붙였는데, `openChatCheckout`을 정독하니 **그 순서가 이미 거기 있었다** —
+`await saveProgressToDb()`(row 재사용 + 매핑 보정 + 저장을 `creatingDbRef` 가드 안에서 수행)
+→ `canOpenChatCheckout(dbStoryIdRef.current)` fail-closed → `setCheckoutOpen`. H17(재시도가
+row를 늘리지 않는다)도 `saveProgressToDb`가 `dbStoryIdRef`를 **생성 직후** 채우는 것으로
+이미 성립한다. 새 모듈을 얹으면 같은 순서가 **두 곳에서 각자 늙는다**(ADR-0049 §4가 결제
+시트를 한 벌로 묶은 것과 같은 이유). 그래서 이 브랜치가 실제로 더하는 것은
+**«초안 초상 업로드»를 그 순서의 2번 자리에 끼우는 것 하나**다.
 
 ### 수정 (14 — v1의 9에서 늘었다)
 
@@ -261,7 +271,7 @@ v1은 이것을 「남용 → 6만원/일」이라는 **비용** 문제로만 �
 | `src/pages/HomePage.tsx:139-150` | warmup 응답에서 `chatPaywallOn` 수신 | §2.5 |
 | `supabase/functions/story-questions/index.ts:342` | `chatPaywallOn` 순수 추가 | §2.5 |
 | `src/lib/portraitGeneration.ts:37-43` | `allowDraft` 명시 인자 | §2.6 |
-| `src/pages/StoryStudio.tsx` | 초안 저장·복원(4지점) · 플러시 · 페이월 로그인 스텝 · **프리페치 억제** | §2.2·2.3·2.8 |
+| `src/pages/StoryStudio.tsx` | 초안 저장·복원(4지점) · **초상 업로드를 `saveProgressToDb` 앞에** · 페이월 로그인 스텝 · **프리페치 억제** | §2.2·2.3·2.8 |
 | `src/components/ChatPaywall.tsx` | 로그인 스텝 + **`wait` 중립 대기** | §2.6 |
 | `src/lib/loginReturnTo.ts` · `src/pages/Login.tsx` | `chat-return` 의도 + 착지 클라 내비게이션 | §2.4 |
 | `src/lib/funnelClient.ts` · `_shared/clientFunnelStages.ts` | 스테이지 2종 · 은퇴 2종 | §4 H20 |

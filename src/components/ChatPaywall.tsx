@@ -30,11 +30,29 @@ export const ChatPaywall = ({
   problem,
   pending = false,
   funnelScope,
+  step = "gate",
+  onLogin,
 }: {
   portraitUrl?: string;
   onPay: () => void;
   onDismiss: () => void;
   problem?: ParentGateProblem;
+  /**
+   * 🔴 [ADR-0053 D2] **로그인 → 부모 게이트 → 결제.** 이 prop이 boolean이 아닌 이유:
+   *
+   * 상태가 셋이다 — `"wait"`(세션 해석 중) · `"login"`(비로그인) · `"gate"`(로그인됨).
+   * boolean(`needsLogin`)으로 표현하면 `wait`이 **반드시 어느 한쪽으로 접히고**, 둘 다 나쁘다:
+   *   - 로그인 쪽으로 접으면 → **세션 있는 부모가 첫 프레임에 로그인을 또 요구받는다.**
+   *     `payStepGate.ts`와 `chatEntryGate.ts`가 «감사 P0-5»라는 이름으로 **두 번** 기록해 둔
+   *     바로 그 사고다(`useAuth`는 loading 동안 `isLoggedIn`을 false로 계산한다).
+   *   - 게이트 쪽으로 접으면 → 비로그인 부모가 덧셈을 푼 뒤에야 로그인을 만난다.
+   *
+   * 기본값이 `"gate"`인 이유: 이 컴포넌트를 단독으로 렌더하는 테스트·검수 하네스가 있고,
+   * 그 경우 종전 동작이 안전한 기본값이다.
+   */
+  step?: "wait" | "login" | "gate";
+  /** `step === "login"`에서만 쓰인다. 표식을 심고 `/login`으로 보내는 것은 호출부 책임. */
+  onLogin?: () => void;
   /**
    * 🔴 [Fix round 3 — 계측 단위] 이 페이월 노출의 dedup 스코프. 부모(`StoryStudio`)가
    * `chat_paywall_shown`을 쏠 때 얼린 값을 그대로 받아, 분자(`gate_passed`·`dismissed`)가
@@ -93,6 +111,31 @@ export const ChatPaywall = ({
           ) : (
             <>{CHAT_PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}</>
           )}
+        </button>
+      ) : step === "wait" ? (
+        /* 🔴 세션 해석 중 — 로그인도 게이트도 보여주지 않는다. 여기서 성급히 하나를 고르면
+           위 `step` 주석의 두 사고 중 하나가 난다. 곧 확정되므로 자리만 지킨다. */
+        <div
+          className="flex min-h-[44px] w-full items-center justify-center text-sm text-muted-foreground"
+          aria-live="polite"
+        >
+          잠시만요…
+        </div>
+      ) : step === "login" ? (
+        <button
+          type="button"
+          onClick={() => {
+            // 분모(`shown`)와 **같은 스코프**를 쓴다 — 근거는 `funnelScope` prop 주석.
+            // 이 값이 없으면 «로그인 요구가 먹는 비용»을 잴 수 없다(ADR-0053 §0).
+            void trackFunnel(
+              "chat_paywall_login_started",
+              funnelScope ? `chat_paywall_login_started:${funnelScope}` : undefined,
+            );
+            onLogin?.();
+          }}
+          className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+        >
+          로그인하고 이어서 만들기
         </button>
       ) : (
         <ParentGate

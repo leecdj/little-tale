@@ -79,7 +79,9 @@ import { uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { resolveDraftMode } from "@/lib/draftMode";
 import { isWallLifted, readServerGateOn } from "@/lib/wallLifted";
 import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
-import { saveDraftPortrait, loadDraftPortrait, type DraftPortrait } from "@/lib/draftPortrait";
+import { saveDraftPortrait, loadDraftPortrait, clearDraftPortrait, type DraftPortrait } from "@/lib/draftPortrait";
+import { uploadPortraitToStorage } from "@/lib/uploadPortrait";
+import { CHAT_LOGIN_RETURN_KEY, CHAT_LOGIN_RETURN_TO, serializeChatLoginReturn } from "@/lib/chatLoginReturn";
 import { writeStoryHandoff, stripDataUrlPortraits } from "@/lib/sessionHandoff";
 import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import { bookAnswers } from "@/lib/companionAnswers";
@@ -970,6 +972,12 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
   useEffect(() => {
     const id = currentStoryId;
     if (!id || portraitUrlRef.current) return;
+    // 🔴 시각앵커에 이미 초상이 있으면(DB 이어하기·결제 복귀) 낡은 초안으로 덮지 않는다.
+    //    `portraitUrlRef`는 새 마운트에서 null로 시작하므로 그것만으로는 못 막는다 —
+    //    백그라운드 생성 effect가 같은 이유로 `existing`을 따로 보는 것과 같은 가드다.
+    const existingAnchor = (visualAnchorBibleRef.current as
+      { visualAnchor?: { selectedImageUrl?: string } } | null)?.visualAnchor?.selectedImageUrl;
+    if (existingAnchor && existingAnchor.trim().length > 0) return;
     let cancelled = false;
     void loadDraftPortrait(id).then((rec) => {
       // 그 사이 백그라운드 생성이 끝났으면 그쪽이 이긴다(더 새 값이다).
@@ -3356,6 +3364,61 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    *    지금은 ① `chatCheckoutPending`으로 버튼을 스피너로 바꾸고 재탭 자체를 못 누르게
    *    하며(`disabled`) ② 전체를 `catch`로 감싸 throw도 복구 가능한 토스트로 뜨게 한다.
    */
+  /**
+   * [ADR-0053 §2.4] 챗에서 로그인하러 나간다 — **돌아올 자리를 남기고.**
+   *
+   * 두 곳이 부른다: 페이월의 로그인 버튼(D2 순서)과 `openChatCheckout`의 `login` 갈래
+   * (세션이 중간에 끊긴 방어선). 같은 함수를 쓰는 이유는 한쪽만 표식을 심으면
+   * **그 경로로 들어온 부모만 책장으로 떨어지기** 때문이다 — 원인을 찾기 어려운 종류다.
+   */
+  const goToLoginForChat = () => {
+    const savedId = currentStoryIdRef.current;
+    if (savedId) {
+      try {
+        sessionStorage.setItem(
+          CHAT_LOGIN_RETURN_KEY,
+          serializeChatLoginReturn({ savedId, q: currentQuestion }),
+        );
+      } catch (e) {
+        // 표식 실패는 로그인을 막지 않는다 — 착지가 옛 경로(책장)로 갈 뿐이다.
+        console.warn("[chat-login] 복귀 표식 저장 실패:", e);
+      }
+    }
+    navigate(`/login?returnTo=${encodeURIComponent(CHAT_LOGIN_RETURN_TO)}`);
+  };
+
+  /**
+   * [ADR-0053 §2.3 step 2] **초안 초상을 Storage로 올린다.** 올릴 것이 없으면 그냥 참.
+   *
+   * 🔴 왜 `saveProgressToDb`보다 **앞**이어야 하나 — `buildProgressPayload()`가
+   * `visualAnchorBibleRef.current`를 통째로 DB에 싣는다. 그 안의 `selectedImageUrl`이
+   * 아직 dataURL이면 **400KB짜리 base64가 `stories.story_bible`에 들어간다**(로컬 저장은
+   * `storyStorage`가 벗겨내지만 DB 경로엔 그 sanitizer가 없다). 게다가 그 값은 이미지
+   * 앵커로 못 쓴다 — Gemini는 HTTPS로 당긴다(**절대룰 #8**).
+   *
+   * 실패는 `false`다. 호출부가 결제 시트를 열지 않고 초안도 지우지 않는다(S7).
+   */
+  const uploadPendingDraftPortrait = async (): Promise<boolean> => {
+    const cur = portraitUrlRef.current;
+    if (!cur || !cur.startsWith("data:")) return true; // 이미 https이거나 초상이 없다
+    const { data } = await supabase.auth.getSession();
+    const uid = data.session?.user?.id;
+    if (!uid) return false;
+    const rec = pendingDraftPortraitRef.current;
+    const up = await uploadPortraitToStorage(
+      cur,
+      uid,
+      rec?.characterUuid ?? portraitUuidRef.current,
+      rec?.styleIdx ?? portraitStyleIdxRef.current ?? 0,
+    );
+    if (!up.ok) return false;
+    // 네 지점 전부에 https URL을 다시 꽂는다(리빌 편지 카드 포함).
+    patchPortraitUrl(up.publicUrl, rec?.appearance as PortraitAppearance | undefined);
+    portraitUrlRef.current = up.publicUrl;
+    pendingDraftPortraitRef.current = null;
+    return true;
+  };
+
   const openChatCheckout = async () => {
     // 🔴 세션 해석 전에는 열지 않는다 — `resolvePayGate`가 `wait`을 주는 창이다.
     //    ADR-0026이 챗 진입에 로그인을 요구하므로 Q4 시점엔 사실상 항상 `ok`지만,
@@ -3388,7 +3451,18 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
        */
       saveProgress();
       void saveProgressToDb();
-      navigate(`/login?returnTo=${encodeURIComponent("/my-library")}`);
+      /**
+       * 🔴 [ADR-0053 §2.4] **위 「책장으로 보낸다」를 대체한다.**
+       *
+       * 그 처방이 옳았던 이유는 그대로다 — 하드 착지에서는 URL도 `location.state`도
+       * 자동복원 마커도 못 쓴다. 바뀐 것은 **착지를 앱 안으로 옮길 수 있게 된 것**이다:
+       * `/login`에 내려앉은 뒤 `resumeChatLoginIfPending`이 클라 내비게이션으로 이야기를
+       * 실어 보낸다(토스 복귀 `PaymentSuccess.tsx:104-117`과 같은 입구).
+       *
+       * 그래서 이제 부모는 책장을 거치지 않고 **만들던 자리로** 돌아온다. 표식이 없거나
+       * 저장분을 못 찾으면 그 함수가 책장으로 낙하시키므로, 옛 동작이 폴백으로 남는다.
+       */
+      goToLoginForChat();
       return;
     }
     // 더블탭 가드 — 아래 await 도중 다시 눌리면 row 생성 요청이 두 벌 나갈 수 있다
@@ -3406,8 +3480,12 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       //    자리(`dbStoryIdRef.current`를 채운다)이고, 아래 시트를 열기 전에 그 row가
       //    실재해야 한다.
       saveProgress();
+      // 🔴 [ADR-0053] 초안 초상을 먼저 올린다 — 아래 `saveProgressToDb`가 storyBible을
+      //    통째로 DB에 싣기 때문에, dataURL인 채로 지나가면 base64가 row에 박히고
+      //    그 값은 이미지 앵커로도 못 쓴다(절대룰 #8).
+      const portraitReady = await uploadPendingDraftPortrait();
       await saveProgressToDb();
-      if (!canOpenChatCheckout(dbStoryIdRef.current)) {
+      if (!portraitReady || !canOpenChatCheckout(dbStoryIdRef.current)) {
         // 🟡 편집장 확인 대기 — 문구 원본은 paywallCopy.ts(CHAT_CHECKOUT_SAVE_PENDING_*).
         toast({
           title: CHAT_CHECKOUT_SAVE_PENDING_TITLE_PENDING_EDITOR,
@@ -3416,6 +3494,11 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
         });
         return; // 페이월 화면 유지 — chatPaywallOpen은 안 건드린다(복구 가능한 상태).
       }
+      // 🔴 [ADR-0053 §2.3 step 6] **여기서만 초안을 지운다** — 위 가드를 통과했다는 것은
+      //    초상이 Storage에 있고 DB row도 실재한다는 뜻이다. 이보다 앞에서 지우면 실패한
+      //    플러시가 되돌아갈 곳을 잃는다(S7). 남겨 두면 반대로 낡은 dataURL이 나중에
+      //    멀쩡한 URL 위에 복원될 수 있다.
+      void clearDraftPortrait();
       // 돌아올 자리. `savedId`는 방금 `saveProgress`가 세운 로컬 기록 id다. dbStoryId는
       // 위 가드를 통과했으므로 항상 실재한다.
       try {
@@ -4057,6 +4140,20 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                   portraitUrl={resolveCharacterPortraitUrl(customCharacter, storyBible)}
                   onPay={openChatCheckout}
                   pending={chatCheckoutPending}
+                  /* [ADR-0053 D2] 로그인 → 부모 게이트 → 결제. 판정은 `resolvePayGate`가
+                     이미 하던 것을 그대로 쓴다 — 「결제 전에 로그인이 필요한가」의 단일 소스다.
+                     `wait`을 로그인으로 접으면 세션 있는 부모가 첫 프레임에 로그인을 또
+                     요구받는다(감사 P0-5). 그래서 세 상태를 그대로 넘긴다. */
+                  step={(() => {
+                    const g = resolvePayGate({ authLoading, isLoggedIn });
+                    return g === "wait" ? "wait" : g === "login" ? "login" : "gate";
+                  })()}
+                  onLogin={() => {
+                    // 나가기 전에 저장한다 — 저장 없이 나가면 돌아와도 이어할 것이 없다.
+                    saveProgress();
+                    void saveProgressToDb();
+                    goToLoginForChat();
+                  }}
                   /* 분자(gate_passed·dismissed)를 분모(shown)와 같은 단위로 센다 —
                      근거는 `chatPaywallFunnelScopeRef` 선언부 주석. */
                   funnelScope={chatPaywallFunnelScopeRef.current}

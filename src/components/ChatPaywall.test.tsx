@@ -282,3 +282,58 @@ describe("ChatPaywall", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });
+
+/**
+ * [ADR-0053 D2] **로그인 → 부모 게이트 → 결제** 순서와 `wait`의 존재.
+ *
+ * 세 상태를 boolean으로 표현하면 `wait`이 반드시 어느 한쪽으로 접히고, 그러면
+ * ⑴ 로그인 쪽으로 접을 때: **세션 있는 부모가 첫 프레임에 로그인을 또 요구받는다**
+ *    (`payStepGate.ts`·`chatEntryGate.ts`가 «감사 P0-5»라는 이름으로 두 번 기록한 사고)
+ * ⑵ 게이트 쪽으로 접을 때: 비로그인 부모가 덧셈을 푼 뒤에야 로그인을 만난다.
+ * 그래서 prop이 `needsLogin: boolean`이 아니라 `step`이다.
+ */
+describe("ChatPaywall — 로그인 스텝 (ADR-0053 D2)", () => {
+  const GATE_COPY = /보호자 확인이 필요해요/;
+
+  it("🔴 비로그인이면 부모 게이트가 아니라 로그인이 먼저 보인다", () => {
+    setup({ step: "login" });
+    expect(screen.queryByText(GATE_COPY)).toBeNull();
+    expect(screen.getByRole("button", { name: /로그인/ })).toBeTruthy();
+  });
+
+  it("로그인 상태면 로그인 스텝을 건너뛰고 부모 게이트가 보인다 (S8)", () => {
+    setup({ step: "gate" });
+    expect(screen.getByText(GATE_COPY)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /로그인/ })).toBeNull();
+  });
+
+  it("🔴 wait에서는 둘 다 아니다 — 세션 있는 부모에게 로그인을 또 청하지 않는다", () => {
+    setup({ step: "wait" });
+    expect(screen.queryByText(GATE_COPY)).toBeNull();
+    expect(screen.queryByRole("button", { name: /로그인/ })).toBeNull();
+  });
+
+  it("step을 안 주면 종전대로 부모 게이트 — 단독 렌더 하네스가 안 깨진다", () => {
+    setup();
+    expect(screen.getByText(GATE_COPY)).toBeTruthy();
+  });
+
+  it("🔴 로그인 버튼은 onLogin을 부르고, 그때 login_started를 쏜다", () => {
+    const onLogin = vi.fn();
+    setup({ step: "login", onLogin, funnelScope: "chat_paywall:s1" });
+    fireEvent.click(screen.getByRole("button", { name: /로그인/ }));
+    expect(onLogin).toHaveBeenCalledTimes(1);
+    expect(trackFunnel).toHaveBeenCalledWith(
+      "chat_paywall_login_started",
+      "chat_paywall_login_started:chat_paywall:s1",
+    );
+  });
+
+  it("🔴 «나중에 할게요»는 어느 스텝에서도 살아 있다 — 부모를 가두지 않는다", () => {
+    for (const step of ["wait", "login", "gate"] as const) {
+      cleanup();
+      setup({ step });
+      expect(screen.getByRole("button", { name: /나중에/ })).toBeTruthy();
+    }
+  });
+});
