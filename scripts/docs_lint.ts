@@ -324,8 +324,15 @@ export function checkAuditBudget(auditFiles: string[], max = AUDIT_BUDGET): stri
  * 감사 동결의 취지는 "새 일을 만드는 감사를 멈춘다"인데 이건 **일을 줄이는 감사**다 — 실제로
  * 열린 항목 82 → 76(좀비 11건 닫음), 사람 대기줄 34 → 13(묶음 + AI 회수 10)로 끝났다.
  * 근거: 8/13 하루에 PR 21건이 머지되는 동안 BACKLOG가 못 따라가 이미 라이브인 항목이 13%였다.
+ *
+ * 32 → 33 (2026-09-03): **편집장 질의로 ai-cost 1회차** (`docs/audits/2026-09-03-ai-cost.md`).
+ * 33개 커맨드 중 **한 번도 안 돌린 것이 ai-cost 하나 남아 있었다**(child-safety가 그랬듯이).
+ * 동결 취지("새 일을 만드는 감사를 멈춘다")에 걸리지 않는 이유 = 질의 자체가 **비용을 줄이는
+ * 결정**을 위한 것이었고, 결과도 새 일이 아니라 **틀린 근거 하나를 걷어낸 것**이다 —
+ * `docs/BACKLOG.md:66`이 책 낭독 전역 캐시의 근거로 적어 둔 "본문에 이름 슬롯 없음"이
+ * 반증됐다(주인공 이름 593건 · 480쪽 중 447쪽). 대신 «줄 단위» 경로를 숫자와 함께 냈다.
  */
-export const AUDIT_BUDGET = 32;
+export const AUDIT_BUDGET = 33;
 
 // Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
 export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;
