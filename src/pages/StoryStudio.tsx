@@ -672,7 +672,12 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    * 🔴 이 상태가 true인 동안 재시도·폴백 분기(`recoverTurnInWorld`·`companionFallbackChoices`)로
    *    빠지면 안 된다 — 그게 이 게이트를 무력화하는 우회로다. 화면은 Task 4·5에서 마운트된다.
    */
-  const [chatPaywallOpen, setChatPaywallOpen] = useState(false);
+  const [chatPaywallOpen, setChatPaywallOpen] = useState(
+    // [ADR-0053] dev 검수 하네스 `?_popup=chat-paywall`. 이 화면은 **Edge 시크릿이 꺼져 있어
+    //   프런트만으로는 도달 불가**라(403이 안 온다), 켜기 전 육안·왕복 검수의 유일한 입구다.
+    //   프로덕션에서는 `devPopup()`이 항상 null이므로 종전과 byte-동일하다.
+    () => devPopup() === "chat-paywall",
+  );
   /** 페이월 패널에서 부모가 결제로 넘어갔는가 — 시트(`CheckoutSheet`)의 open. */
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   /**

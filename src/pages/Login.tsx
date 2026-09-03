@@ -251,19 +251,29 @@ const Login = () => {
    */
   const resumeChatLoginIfPending = useCallback(async (): Promise<boolean> => {
     const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
-    if (!store) return false;
-    const marker = parseChatLoginReturn(store.getItem(CHAT_LOGIN_RETURN_KEY));
-    if (!marker) return false;
+    const marker = store ? parseChatLoginReturn(store.getItem(CHAT_LOGIN_RETURN_KEY)) : null;
+    /**
+     * 🔴 [브라우저 실측 2026-09-03] **표식이 없어도 이 화면이 «챗 복귀 착지»면 책임진다.**
+     *
+     * 실측에서 표식이 안 써진 세션을 만났다 — 아직 답이 하나도 없어 `saveProgress`가
+     * 로컬 기록을 만들지 않았고(`hasResumableProgress`), 그러면 `goToLoginForChat`이
+     * 심을 `savedId`가 없다. 그 상태로 로그인하면 `returnTo`가 **이 화면 자신**이라
+     * 호출부의 기본 낙하가 같은 자리로 돌아와 **인증된 사용자가 로그인 화면에 갇힌다.**
+     *
+     * 실제 페이월은 Q3까지 답한 뒤에 뜨므로 그 조합은 드물다. 하지만 원인은 하나가
+     * 아니다 — sessionStorage가 막힌 브라우저, 저장 실패, 표식 형식 변경도 같은 자리로 온다.
+     * 그래서 «표식이 있나»가 아니라 **«여기가 챗 복귀 착지인가»**로 책임 범위를 잡는다.
+     */
+    const isChatReturnLanding = intent === "chat-return";
+    if (!marker && !isChatReturnLanding) return false;
     const { data } = await supabase.auth.getSession();
     // 세션이 아직 없다 = 이 사람은 이제 로그인하러 왔다. 표식은 그대로 두고 기다린다.
     if (!data.session?.user || data.session.user.is_anonymous) return false;
-    const saved = getSavedStory(marker.savedId);
+    const saved = marker ? getSavedStory(marker.savedId) : null;
     // 표식은 1회용 — 남기면 다음 로그인이 엉뚱한 이야기로 끌려간다.
-    store.removeItem(CHAT_LOGIN_RETURN_KEY);
+    store?.removeItem(CHAT_LOGIN_RETURN_KEY);
     if (!saved) {
-      // 🔴 [검수 지적] 여기서 그냥 return하면 **인증된 사용자가 로그인 화면에 갇힌다**
-      //    (`returnTo`가 이 화면 자신이라 호출부의 기본 낙하도 같은 자리로 돌아온다).
-      //    이야기가 없으면 이어할 것도 없으니 책장으로 보낸다.
+      // 이어할 이야기가 없으면 책장으로. **여기 두고 return하지 않는다** — 그러면 갇힌다.
       navigate("/my-library", { replace: true });
       return true;
     }
@@ -279,7 +289,7 @@ const Login = () => {
       },
     });
     return true;
-  }, [navigate]);
+  }, [navigate, intent]);
 
   /** 카카오 왕복 착지 — 전면 리다이렉트라 여기서 리마운트된다. */
   useEffect(() => {

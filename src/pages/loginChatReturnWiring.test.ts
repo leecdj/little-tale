@@ -46,3 +46,13 @@ test("표식은 세션이 설 때까지 지우지 않는다 — 로그인하러 
     /is_anonymous\) return false;[\s\S]{0,200}removeItem\(CHAT_LOGIN_RETURN_KEY\)/,
   );
 });
+
+test("🔴 [브라우저 실측 회귀] 표식이 없어도 챗 복귀 착지면 여기 가두지 않는다", () => {
+  // 실측에서 표식이 안 써진 세션을 만났다 — 답이 하나도 없어 `saveProgress`가 로컬 기록을
+  // 만들지 않았고(`hasResumableProgress`), 그러면 심을 `savedId`가 없다. 그 상태로 로그인하면
+  // `returnTo`가 이 화면 자신이라 기본 낙하가 같은 자리로 돌아와 **인증된 사용자가 갇힌다.**
+  // 원인은 그것 하나가 아니다 — sessionStorage 차단·저장 실패·형식 변경도 같은 자리로 온다.
+  // 그래서 «표식이 있나»가 아니라 «여기가 챗 복귀 착지인가»로 책임 범위를 잡는다.
+  assert.match(SRC, /const isChatReturnLanding = intent === "chat-return";/);
+  assert.match(SRC, /if \(!marker && !isChatReturnLanding\) return false;/);
+});
