@@ -2,7 +2,7 @@
  * Login — 기존 회원 로그인 (이메일+비밀번호). 카카오는 Phase 3B-2.
  * 신규 유저는 로그인 불필요 — "그냥 만들기 시작하기"로 익명 시작.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -234,34 +234,57 @@ const Login = () => {
    * 실패는 전부 조용히 통과한다(표식 없음·저장분 없음·손상). 로그인은 이미 끝났으므로
    * 표식 하나 때문에 화면을 죽이지 않는다 — 그 경우 아래 일반 경로가 `returnTo`로 보낸다.
    */
-  useEffect(() => {
+  /**
+   * 챗 복귀 표식이 있고 세션이 섰으면 **그 이야기로 되돌린다.** 처리했으면 `true`.
+   *
+   * 🔴 [검수 지적 2026-09-03] **왜 effect 하나로는 안 되는가 — 이메일 경로가 죽은 끝에 빠진다.**
+   * 아래 마운트 effect는 deps가 `[navigate]`(안정 참조)라 **마운트 시 1회만** 돈다.
+   * 그런데 이메일로 로그인하면 `handleLogin`이 `navigate(returnTo …)`를 부르고, 그
+   * `returnTo`는 `/login?chat-return=1`(이 화면 자신)이다 — **같은 라우트로의 SPA
+   * 내비게이션이라 컴포넌트가 리마운트되지 않는다.** 그러면 세션은 방금 생겼는데
+   * 그것을 볼 사람이 없고, 로그인에 성공한 부모가 **같은 로그인 화면에 그대로 남는다.**
+   * (카카오는 전면 리다이렉트라 리마운트가 일어나 우연히 동작한다 — 그 우연에 기대지 않는다.)
+   *
+   * 그래서 판정을 함수로 뽑아 **마운트 effect와 두 handler가 같은 것을 부른다.**
+   * 소셜은 `onAuthStateChange` 구독으로도 되지만, 그러면 handler의 명시적 `navigate`와
+   * 경합해 두 번 이동하는 창이 생긴다 — 호출 지점을 늘리는 쪽이 흐름이 보인다.
+   */
+  const resumeChatLoginIfPending = useCallback(async (): Promise<boolean> => {
     const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
-    if (!store) return;
+    if (!store) return false;
     const marker = parseChatLoginReturn(store.getItem(CHAT_LOGIN_RETURN_KEY));
-    if (!marker) return;
-    let cancelled = false;
-    void (async () => {
-      const { data } = await supabase.auth.getSession();
-      // 세션이 아직 없다 = 이 사람은 이제 로그인하러 왔다. 표식은 그대로 두고 기다린다.
-      if (cancelled || !data.session?.user || data.session.user.is_anonymous) return;
-      const saved = getSavedStory(marker.savedId);
-      // 표식은 1회용 — 남기면 다음 로그인이 엉뚱한 이야기로 끌려간다.
-      store.removeItem(CHAT_LOGIN_RETURN_KEY);
-      if (!saved) return;
-      void trackFunnel("chat_paywall_login_done");
-      navigate("/story-studio/new", {
-        replace: true,
-        state: {
-          character: saved.customCharacter || saved.character,
-          title: saved.storyTitle,
-          theme: saved.storyTheme,
-          language: saved.storyLanguage,
-          resumeStory: saved,
-        },
-      });
-    })();
-    return () => { cancelled = true; };
+    if (!marker) return false;
+    const { data } = await supabase.auth.getSession();
+    // 세션이 아직 없다 = 이 사람은 이제 로그인하러 왔다. 표식은 그대로 두고 기다린다.
+    if (!data.session?.user || data.session.user.is_anonymous) return false;
+    const saved = getSavedStory(marker.savedId);
+    // 표식은 1회용 — 남기면 다음 로그인이 엉뚱한 이야기로 끌려간다.
+    store.removeItem(CHAT_LOGIN_RETURN_KEY);
+    if (!saved) {
+      // 🔴 [검수 지적] 여기서 그냥 return하면 **인증된 사용자가 로그인 화면에 갇힌다**
+      //    (`returnTo`가 이 화면 자신이라 호출부의 기본 낙하도 같은 자리로 돌아온다).
+      //    이야기가 없으면 이어할 것도 없으니 책장으로 보낸다.
+      navigate("/my-library", { replace: true });
+      return true;
+    }
+    void trackFunnel("chat_paywall_login_done");
+    navigate("/story-studio/new", {
+      replace: true,
+      state: {
+        character: saved.customCharacter || saved.character,
+        title: saved.storyTitle,
+        theme: saved.storyTheme,
+        language: saved.storyLanguage,
+        resumeStory: saved,
+      },
+    });
+    return true;
   }, [navigate]);
+
+  /** 카카오 왕복 착지 — 전면 리다이렉트라 여기서 리마운트된다. */
+  useEffect(() => {
+    void resumeChatLoginIfPending();
+  }, [resumeChatLoginIfPending]);
 
   /**
    * 이메일로 회원가입 — **`signUpWithEmail`**(signUp).
@@ -339,6 +362,9 @@ const Login = () => {
     await ensureChildProfileForCurrentUser();
     endAction();
     toast({ title: "가입 완료!", description: returnTo ? "보던 화면으로 돌아가요." : "내 책장으로 이동해요." });
+    // [검수 지적] 챗 복귀 표식이 있으면 그쪽이 이긴다 — `returnTo`가 이 화면 자신이라
+    // 그냥 두면 로그인에 성공하고도 같은 화면에 남는다(위 `resumeChatLoginIfPending` 주석).
+    if (await resumeChatLoginIfPending()) return;
     navigate(returnTo ?? "/my-library", { replace: true });
   };
 
@@ -370,6 +396,9 @@ const Login = () => {
     endAction();
     toast({ title: "로그인 완료!", description: returnTo ? "보던 화면으로 돌아가요." : "내 책장으로 이동해요." });
     // replace: 뒤로가기가 로그인 폼으로 되돌아가지 않게
+    // [검수 지적] 챗 복귀 표식이 있으면 그쪽이 이긴다 — `returnTo`가 이 화면 자신이라
+    // 그냥 두면 로그인에 성공하고도 같은 화면에 남는다(위 `resumeChatLoginIfPending` 주석).
+    if (await resumeChatLoginIfPending()) return;
     navigate(returnTo ?? "/my-library", { replace: true });
   };
 
