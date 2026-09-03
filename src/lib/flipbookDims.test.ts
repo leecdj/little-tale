@@ -58,11 +58,39 @@ test("computeMobileSpreadDims: 세로(390×844) 기존 동작 불변", () => {
   assert.equal(spreadH, 844 - 56 - 108 - 40, "세로는 기존 크롬 예산 그대로");
 });
 
-test("computeSquareFlipDims: 일반 데스크탑(vh>=520)은 기존 440 floor 동작 유지", () => {
-  const before = computeSquareFlipDims(1200, 900, false);
-  assert.equal(before.pageW, Math.min(Math.round((Math.min(1200 * 0.95, 1200) - 8) / 2), Math.max(Math.round(900 * 0.75), 440), 480));
-  const shortEdge = computeSquareFlipDims(1200, 520, false);
-  assert.equal(shortEdge.pageW, Math.min(566, 440, 480), "vh=520 경계는 기존 floor 경로");
+/**
+ * 🔴 **펼침이 화면 폭 안에 들어간다** [계약 변경 2026-09-04 · 편집장 판정 A].
+ *
+ * 종전 이 자리에는 「기존 440 floor 동작 유지」라는 테스트가 있었고, 옛 공식
+ * `(maxSpread - 8) / 2`를 그대로 베껴 적어 두고 있었다. 그런데 **그 공식 자체가 결함**이었다 —
+ * 호출부가 결과에 `DESKTOP_BOOK_SCALE`(1.2)을 한 번 더 곱하므로 펼침이 늘 화면보다 20% 넓었고,
+ * 가로 스크롤이 없어 **오른쪽 글 페이지에 닿을 수 없었다**(아이패드 세로 전 기종).
+ * 즉 그 테스트는 결함을 «기존 동작»이라는 이름으로 잠그고 있었다.
+ *
+ * 이제 공식을 베끼지 않고 **요구를 직접 잰다**: 화면에 실제로 그려지는 펼침 폭이 뷰포트를 넘지 않는가.
+ * 공식이 또 바뀌어도 이 테스트는 유효하다.
+ */
+test("데스크탑 펼침이 화면 폭을 넘지 않는다 — 잘리면 닿을 방법이 없다", () => {
+  // 768 = 모바일 경계 바로 위 · 1152 = 종전에 우연히 들어맞기 시작하던 폭
+  for (const vw of [768, 810, 820, 834, 900, 1024, 1100, 1152, 1280, 1440, 1920]) {
+    for (const vh of [700, 900, 1180]) {
+      const { pageW } = computeSquareFlipDims(vw, vh, false);
+      const renderedSpread = pageW * DESKTOP_BOOK_SCALE * 2;   // 호출부가 실제로 그리는 폭
+      assert.ok(
+        renderedSpread <= vw,
+        `${vw}×${vh}: 펼침 ${Math.round(renderedSpread)}px > 화면 ${vw}px — ${Math.round(renderedSpread - vw)}px 잘린다`,
+      );
+    }
+  }
+});
+
+test("데스크탑 상한은 그대로 — 넓은 화면에서 책이 종전보다 커지지 않는다", () => {
+  // maxSide 480 × 1.2 = 리프 576. 화면이 아무리 넓어도 이보다 크지 않다.
+  for (const vw of [1440, 1920, 2560]) {
+    assert.equal(computeSquareFlipDims(vw, 900, false).pageW, 480, `vw=${vw}`);
+  }
+  // 세로가 낮으면 여전히 vhCap이 쥔다(이번 수정은 가로 축만 건드렸다)
+  assert.equal(computeSquareFlipDims(1920, 560, false).pageW, Math.max(Math.round(560 * 0.75), 440));
 });
 
 test("computeMobileSpreadDims: 작은 세로 폰(375×568) — spreadH가 가용 높이를 안 넘김(스크롤/클립 방지)", () => {
