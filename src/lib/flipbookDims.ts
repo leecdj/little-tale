@@ -99,7 +99,25 @@ export function computeSquareFlipDims(
     return { pageW: clamped, pageH: clamped };
   }
 
-  const halfSpread = Math.round((maxSpread - gutter) / 2);
+  /**
+   * 🔴 **`DESKTOP_BOOK_SCALE`까지 역산한다** [수정 2026-09-04 · 편집장 판정 A].
+   *
+   * 이 함수는 화면 폭에 맞는 «단면»을 돌려주는데, 호출부(`PreviewStory`·`SharedStory`)가
+   * 그 결과에 `DESKTOP_BOOK_SCALE`(1.2)을 **한 번 더 곱한다.** 즉 맞춰 놓고 키웠다 —
+   * 그래서 펼침이 항상 화면보다 20% 넓었고, **가로 스크롤도 없어서**(`body.scrollWidth`가
+   * 뷰포트와 같다) 잘린 오른쪽 글 페이지에 닿을 방법이 아예 없었다.
+   *
+   * 실측(잘려 나가던 양): 768폭 98px · 820폭 106px · 834폭 106px · 1024폭 128px · 1100폭 52px.
+   * **아이패드 세로는 전 기종**이 이 구간이고, 잘리는 쪽이 하필 **글 페이지**다(왼쪽은 그림).
+   * 1152px 이상에서만 우연히 들어맞았다.
+   *
+   * 바로 아래 `vhCap`은 짧은 뷰포트에서 **이미 같은 역산을 하고 있었다**(`/ DESKTOP_BOOK_SCALE`).
+   * 세로 축만 맞고 가로 축이 빠져 있던 것이므로, 이 한 줄이 그 비대칭을 없앤다.
+   *
+   * ⚠️ 세로는 일부러 안 건드린다 — 책이 화면보다 길면 **페이지가 스크롤돼 닿을 수 있다.**
+   *    가로는 스크롤이 없어서 못 닿는다. 고칠 것은 «닿을 수 없는» 쪽이다.
+   */
+  const halfSpread = Math.round((maxSpread - gutter) / 2 / DESKTOP_BOOK_SCALE);
   // 가로 폰(짧은 뷰포트): "스크롤 없이 책+읽어주기 컨트롤이 한 화면"이 요구사항이라
   // 하단 크롬(상태줄+읽어주기 클러스터+여백 ≈ SHORT_CHROME_PX)을 빼고 1.2 스케일까지 역산한다.
   // 기존 440 floor·minSide 280은 vh<520에서 화면보다 큰 책을 만들던 원인
