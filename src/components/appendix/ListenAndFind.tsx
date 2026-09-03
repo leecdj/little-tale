@@ -627,7 +627,11 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                       /* 🔴 `animate-pop` 제거(2026-08-14) — 카드와 같은 이유다. 이 span은 문장
                          한가운데라 클리핑 조상이 없어 `scale(1.04)`가 그대로 `SlotActivity`의
                          스크롤 범위로 새어 나갔다. 하이라이트는 **색이 이미 말한다.** */
-                      className="mx-0.5 inline-block rounded-md bg-primary/20 px-1 font-bold text-book-dialogue"
+                      /* 🔴 잉크는 `--book-caption`이다 [2026-09-03]. 대사색이 코랄 잉크(14 70% 42%)로
+                         밝아지면서 **틴트 위에서만** AA가 깨졌다 — `bg-primary/20`을 종이에 얹은
+                         이 칩에서 4.12:1(기준 4.5:1). 종이 위 맨 글자는 4.99:1로 통과하므로
+                         다른 대사색 사용처는 그대로 두고 이 칩만 어두운 쪽을 쓴다. */
+                      className="mx-0.5 inline-block rounded-md bg-primary/20 px-1 font-bold text-book-caption"
                     >
                       {hit.word}
                     </span>
@@ -678,9 +682,12 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                       />
                       <span
                         data-testid="cloze-word"
+                        /* 🔴 잉크는 `--book-caption` — 위 `sentence-hit` 칩과 **같은 이유·같은 값**이다
+                           (`bg-primary/20` 채움 위 4.12:1). 두 형제 분기라 한쪽만 고치면 조용히 갈린다
+                           (2026-09-03 reviewer [심각] — 초판이 정확히 그랬다). */
                         className={cn(
                           "relative transition-colors duration-500 ease-out",
-                          blankFilled ? "text-book-dialogue" : "text-transparent",
+                          blankFilled ? "text-book-caption" : "text-transparent",
                         )}
                       >
                         {cloze.word}

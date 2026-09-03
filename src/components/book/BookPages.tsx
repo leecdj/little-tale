@@ -10,11 +10,12 @@
  *
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**.
  */
-import { Fragment, forwardRef, useState } from "react";
+import { Fragment, forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { bookShellCopy, fill } from "@/lib/bookShellCopy";
+import { deskProseScale, phoneProseFontPx, PROSE_LINE_HEIGHT } from "@/lib/bookTypeScale";
 import { PAGE_SHELL, PAGE_SHELL_LEFT, PAGE_SHELL_RIGHT } from "./pageShell";
 import { PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
-import { Lock, RefreshCw } from "lucide-react";
+import { ChevronDown, Lock, RefreshCw } from "lucide-react";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 import { Button } from "@/components/ui/button";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
@@ -31,29 +32,40 @@ import { cn } from "@/lib/utils";
 
 /**
  * 책 본문 조판 — 데스크톱(TextPage)·모바일(SpreadPage)이 **같은 규칙**을 쓴다.
- *
- * 화면별로 나누지 않는 이유(실측): 저작 줄 중앙값이 15자인데 한 줄 수용량이 폰 ≈21자
- * (370px/17px) · 데스크톱 ≈18자(576px/26px)라 어느 쪽이든 대부분의 줄이 접히지 않고
- * 그대로 앉는다. 다른 건 글자 크기뿐이다.
+ * 치수는 전부 `bookTypeScale.ts`가 쥔다(데스크톱은 리프 비례, 모바일은 고정 — 그쪽 주석).
  *
  * **정렬은 왼쪽** [편집장 결정 2026-08-14]. 종전 가운데 정렬을 버린 이유: 저작 줄이
  * 길이가 제각각이라(4~20자) 가운데로 놓으면 줄마다 시작점이 흔들리는데, 글자를 아직
  * 해독 중인 4~8세는 그 시작점을 눈으로 다시 찾아야 한다. 왼쪽은 앵커가 한 곳에 고정된다.
- * 데스크톱만 바꾸지 않은 이유도 위와 같다 — 두 화면의 한 줄 수용량이 비슷해서 가운데가
- * 데스크톱에서 문제면 폰에서도 같은 문제다. 조판 규칙을 두 벌로 가르지 않는다.
+ *
+ * 🔴 **그런데 그게 데스크톱에서 안 되고 있었다**(2026-09-03 실측). `text-left`는 켜져 있었지만
+ *    바깥 상자가 `flex … justify-center`라 이 `<p>`가 **그 쪽에서 가장 긴 줄의 폭**으로 줄어들어
+ *    가운데 놓였다. 쪽마다 최장 줄이 다르니 왼끝이 매번 다른 자리에 섰다 — 같은 상자에서
+ *    시작점이 0 / 75 / 96 / 177px로 이동(브라우저 실측). 모바일은 세로 flex라 늘어나서
+ *    고정이었고, 그래서 「어디는 왼쪽 정렬이고 어디는 이상하다」로 보였다.
+ *    ⇒ 이제 두 화면 모두 세로 flex + 폭 100%다. 상자를 `justify-center`로 되돌리지 말 것.
  *
  * 줄 사이 `mt-[0.28em]`은 **저작된 줄바꿈과 자동 줄바꿈(wrap)을 눈으로 구분**시킨다 —
  * 줄간격만으로는 둘이 똑같이 보여 호흡이 뭉갠다. 그래서 줄간격은 1.55로 좁히고(리듬은
  * 줄바꿈이 만든다) 저작 줄 사이에만 여백을 준다.
+ *
+ * **대사 = 색 + 굵기** [편집장 결정 2026-09-03 · 종전 «색 + 이탤릭» 철회].
+ * 기울기를 걷은 이유: 한글에도 라틴(Quicksand)에도 이탤릭 자형이 실려 있지 않아 브라우저가
+ * 비틀어 만든 **가짜**였고, BDA Dyslexia Style Guide가 "Avoid underlining and italics…
+ * Use bold if you need to emphasise words"로 정면 반대한다. DESIGN.md §2가 «되돌릴 근거는
+ * 실기기 육안 판정뿐»이라 예고해 둔 그 판정이 왔다.
+ * ⚠️ 한글 굵기는 **여전히 합성이다**(Gowun Dodum 400 한 벌) — 편집장이 44px 확대 견본을
+ *    보고 수용한 결정이다(N3 ①). 라틴은 진짜 700을 받는다(`fontFamily.book` + index.html).
+ *    「합성이라서」를 근거로 되돌리지 말 것 — 이미 그 사실을 알고 고른 값이다.
  */
-export function BookProse({ content, className }: { content: string; className?: string }) {
+export function BookProse({ content, className, style }: { content: string; className?: string; style?: CSSProperties }) {
   return (
-    <p className={className}>
+    <p className={className} style={style}>
       {proseLines(content).map((line, i) => (
         <span key={i} className={cn("block", i > 0 && "mt-[0.28em]")}>
           {proseSegments(line).map((seg, j) =>
             seg.dialogue
-              ? <span key={j} className="text-book-dialogue italic">{seg.text}</span>
+              ? <span key={j} className="text-book-dialogue font-bold">{seg.text}</span>
               : <Fragment key={j}>{seg.text}</Fragment>,
           )}
         </span>
@@ -203,8 +215,17 @@ export const TextPage = forwardRef<HTMLDivElement, {
   /** 결제 게이트 증거 스트립용 — 이미 생성된 무료 구간 삽화 URL */
   freeShots?: readonly { page: number; url: string }[];
   onPayClick?: () => void;
-}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShots, onPayClick }, ref) => {
+  /**
+   * 이 종이 한 장의 폭(px) — **조판이 여기에 비례한다**(`bookTypeScale.ts`).
+   * 리프가 창 크기에 따라 576~336px로 움직이는데 글자가 고정이면 작은 창에서 넘친다
+   * (실측: 리프 508에서 2.71%, 440에서 24.2%). 안 넘기면 기준값 576으로 떨어진다.
+   */
+  leafPx?: number;
+  /** 그 책의 언어 (ADR-0052) — 영어 본문은 줄이 1.7배 길어 크기를 따로 쥔다. */
+  language?: string;
+}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShots, onPayClick, leafPx, language }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
+  const scale = deskProseScale(leafPx, language);
   return (
   <div ref={ref} className="book-page h-full">
     <div ref={leafRef} className={`${PAGE_SHELL_RIGHT} flex flex-col`}>
@@ -216,12 +237,21 @@ export const TextPage = forwardRef<HTMLDivElement, {
           "shadow-[-3px_-3px_8px_rgba(0,0,0,0.1)]",
         )}
       />
-      <div className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-9 py-6 overflow-y-auto relative">
+      {/* 🔴 `items-center justify-center`(가로 flex) → **세로 flex + 폭 100%**.
+             그 조합이 «왼끝이 쪽마다 움직이는» 결함의 원인이었다(BookProse 주석의 실측).
+             여백은 리프 비례라 클래스가 아니라 인라인이다 — `px-9`로 되돌리면 보장이 깨진다.
+          ⚠️ `overflow-y-auto`는 남긴다. 보장(넘침 0%)이 지켜지는 동안 이 속성은 발동하지
+             않지만, 미래에 저작이 더 길어지면 **글이 잘리는 대신 스크롤이 생긴다** —
+             조용히 지워지는 쪽이 훨씬 나쁘다. 이건 안전 밸브이지 스크롤 설계가 아니다. */}
+      <div
+        className="flex-1 min-h-0 flex flex-col overflow-y-auto relative"
+        style={{ padding: `${scale.padYPx}px ${scale.padXPx}px` }}
+      >
         {isLocked ? (
           /* 결제 게이트: 왼쪽 페이지=캐릭터 초상(책 그림), 여기=안내 카드+티저+CTA.
              [MON-P0-001] 말풍선·in-world 호칭은 제거됐다 — 왼쪽 초상은 책의 삽화로 남지만
              그쪽을 향해 말을 거는 꼬리가 없으므로 "캐릭터가 결제를 권하는" 구조가 아니다. */
-          <div className="w-full max-w-sm mx-auto">
+          <div className="w-full max-w-sm mx-auto my-auto">
             <PaywallCtaPanel
               authorName={authorName}
               storyTitle={storyTitle}
@@ -232,17 +262,23 @@ export const TextPage = forwardRef<HTMLDivElement, {
             />
           </div>
         ) : (
+          /* `my-auto`(인라인 marginBlock:auto)로 광학 중앙 — 여유가 있으면 가운데, 넘치면
+             0으로 접혀 위에서 시작한다. 모바일이 쓰던 것과 같은 모형이다. */
           <BookProse
             content={page.content}
             className={cn(
-              "text-[26px] leading-[1.55] text-foreground/90 text-left break-keep transition-colors duration-300",
+              "w-full text-foreground/90 text-left break-keep font-book transition-colors duration-300",
               isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
             )}
+            style={{ fontSize: `${scale.fontPx}px`, lineHeight: PROSE_LINE_HEIGHT, marginBlock: "auto" }}
           />
         )}
       </div>
-      <div className="flex-shrink-0 text-center pb-4">
-        <span className="text-[11px] sm:text-xs text-muted-foreground/55 tracking-wide">
+      <div
+        className="flex-shrink-0 text-center flex items-center justify-center"
+        style={{ height: `${scale.footPx}px` }}
+      >
+        <span className="text-muted-foreground/55 tracking-wide" style={{ fontSize: `${scale.footFontPx}px` }}>
           {page.number} / {STORYBOOK_PAGE_COUNT}
         </span>
       </div>
@@ -276,12 +312,50 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   theme?: string;
   onPayClick?: () => void;
   onRetry?: () => void;
-  /** 그 책의 언어 (ADR-0052) — ImagePage와 같은 계약. */
+  /** 그 책의 언어 (ADR-0052) — ImagePage와 같은 계약. 본문 크기도 이걸 따른다. */
   language?: string;
 }>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry, language }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   const shell = bookShellCopy(language);
   const bodyText = page.content.trim();
+
+  /**
+   * [D6 · 편집장 결정 2026-09-03] **넘치면 «더 있어요» 신호.**
+   * 폰은 스크롤을 허용한 화면이지만 종전엔 스크롤바도 표식도 없어서, 아이가 아래에 글이
+   * 더 있다는 걸 **알 방법이 없었다**(기본 읽기 모드에서 줄의 48.9%가 접힘선 아래였다).
+   * 결함을 고치는 건 판면 예산이고(그림 4:3 + 「크게 보기」 기본), 이건 그 다음의 그물이다.
+   *
+   * 🔴 왜 `useEffect`가 아니라 `ResizeObserver`인가 — react-pageflip은 **안 보이는 쪽을
+   *    `display:none`으로 둔다.** 그 상태에서 재면 clientHeight가 0이라 「넘친다」로 잘못
+   *    읽히고, 그 쪽으로 넘어올 때 다시 재는 계기가 없어 값이 굳는다. ResizeObserver는
+   *    0 → 실치수 전환에서 발동하므로 «보이게 된 순간»이 곧 측정 시점이 된다.
+   */
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const syncMore = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || el.clientHeight === 0) return;   // display:none 상태에서는 판정하지 않는다
+    setHasMore(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+  }, []);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    syncMore();
+    /**
+     * 🔴 폰트 스왑을 따로 기다린다 [2026-09-03 reviewer 경고].
+     *    `ResizeObserver`는 **관찰 대상 자신의 박스**만 본다. 이 스크롤러는 `flex-1 min-h-0`라
+     *    크기를 부모가 정하므로, 웹폰트가 늦게 도착해 **안쪽 `scrollHeight`만 늘어나는** 경우
+     *    RO가 발동하지 않는다 — 콜드 캐시 첫 방문(특히 Newsreader를 처음 받는 영어책, 여백도
+     *    더 빠듯하다)에서 실제로는 넘치는데 표식이 안 뜨는 창이 생긴다.
+     */
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      void document.fonts.ready.then(syncMore).catch(() => {});
+    }
+    if (typeof ResizeObserver === "undefined") return;   // 미지원 환경(구형 브라우저)
+    const ro = new ResizeObserver(syncMore);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [syncMore, bodyText]);
 
   if (isTextLocked) {
     return (
@@ -315,7 +389,14 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   return (
     <div ref={ref} className="book-page h-full">
       <div ref={leafRef} className={`${PAGE_SHELL} flex flex-col h-full`}>
-        <div className="w-full aspect-square shrink-0 relative overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12">
+        {/* 🔴 **4:3이다**(종전 `aspect-square`) [편집장 결정 2026-09-03 · D5].
+               정사각 그림이 폰 리프 371×530 중 371px을 먼저 가져가서, 쪽번호·여백을 빼고 글에
+               남는 것이 **100px**이었다 — 한 쪽 5.6줄 중 2.9줄만 보였다(브라우저 실측).
+               4:3으로 낮추면 그림이 278px이 되고 글이 +93px을 받는다. 「크게 보기」 기본화와
+               합쳐 본문 상자가 319px이 되어 한국어 넘침 0%(여유 49px)가 된다.
+            ⚠️ 데스크톱(`ImagePage`)은 **정사각 그대로다.** 그쪽은 리프가 정사각이고 글이
+               옆 페이지에 따로 있어서 이 문제가 없다 — 두 화면의 그림 비율이 다른 것은 의도다. */}
+        <div className="w-full aspect-[4/3] shrink-0 relative overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12">
           {isImageLocked ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground/70 px-4 text-center">
               <div className="w-12 h-12 rounded-full bg-white/80 shadow-md grid place-items-center">
@@ -357,20 +438,37 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
             </div>
           )}
         </div>
-        <div className="flex-1 min-h-0 flex flex-col border-t border-black/[0.06]">
+        <div className="flex-1 min-h-0 flex flex-col border-t border-black/[0.06] relative">
           {/* 짧은 본문이 판면 상단 1/3에 붙고 아래 2/3가 비던 것을 광학 중앙으로.
               `flex flex-col` + 자식 `my-auto` 조합을 쓰는 이유: items-center를 스크롤
               컨테이너에 걸면 본문이 길 때 위쪽이 잘려 스크롤로도 못 올라간다.
               auto 마진은 여유가 있을 때만 중앙 정렬하고, 넘치면 0으로 접혀 정상 스크롤된다. */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 flex flex-col">
+          <div
+            ref={scrollRef}
+            onScroll={syncMore}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 flex flex-col"
+          >
             <BookProse
               content={bodyText}
               className={cn(
-                "my-auto text-[17px] leading-[1.55] text-foreground/90 text-left break-keep transition-colors duration-300",
+                "my-auto text-foreground/90 text-left break-keep font-book transition-colors duration-300",
                 isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
               )}
+              style={{ fontSize: `${phoneProseFontPx(language)}px`, lineHeight: PROSE_LINE_HEIGHT }}
             />
           </div>
+          {/* «더 있어요» — 글이 접힘선 아래로 이어질 때만. 종이색에서 올라오는 페이드 + 아래꺾쇠.
+              `aria-hidden`인 이유: 본문은 이미 DOM에 전부 있어 스크린리더는 다 읽는다.
+              이 표식은 «눈으로 스크롤을 찾는» 아이 몫이다. */}
+          {hasMore && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center pb-1" aria-hidden>
+              <div className="absolute inset-x-0 bottom-0 h-9 bg-gradient-to-t from-book-paper via-book-paper/85 to-transparent" />
+              <ChevronDown
+                className="relative h-4 w-4 text-book-dialogue animate-bounce motion-reduce:animate-none"
+                strokeWidth={2.5}
+              />
+            </div>
+          )}
           <div className="flex-shrink-0 text-center pb-2 pt-0.5">
             <span className="text-[10px] text-muted-foreground/55 tracking-wide">
               {page.number} / {STORYBOOK_PAGE_COUNT}
@@ -694,13 +792,13 @@ export function BackCoverFace({
               {title}
             </span>
           </p>
-          <p className="mt-1 text-[12px] font-medium text-book-dialogue">{coverByline(author, language)}</p>
+          <p className="mt-1 text-[12px] font-medium text-book-caption">{coverByline(author, language)}</p>
 
           <span
             className="mt-3 block h-px w-14 bg-gold/70 animate-write-in [animation-delay:0.25s] motion-reduce:animate-none"
             aria-hidden
           />
-          <p className="mt-2.5 text-[10px] tracking-[0.14em] text-book-dialogue">리틀테일</p>
+          <p className="mt-2.5 text-[10px] tracking-[0.14em] text-book-caption">리틀테일</p>
 
           {/* [AI기본법 2026-01-22 시행 · CPL-P0-005] 생성형 AI 결과물임을 사람이 인식할 수 있게 표시한다.
               종전엔 제품 어디에도 이 고지가 **0건**이었다(처리방침 본문에만 1회 언급).
@@ -712,7 +810,7 @@ export function BackCoverFace({
 
               ⚠️ 문구를 아이가 읽을 수 있는 말로 쓰되 사실을 흐리지 않는다 — "AI가 그렸어요"는
               참이고, "함께 만들었어요"는 아이의 기여를 지우지 않는다. 둘 다 필요하다. */}
-          <p className="mt-4 text-[10px] leading-relaxed text-book-dialogue break-keep">
+          <p className="mt-4 text-[10px] leading-relaxed text-book-caption break-keep">
             글과 그림은 {author}의 이야기를 바탕으로 AI가 만들었어요.
           </p>
       </div>

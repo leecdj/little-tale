@@ -207,7 +207,14 @@ const SharedStory = () => {
                         page={{ number: p.number, imageUrl: p.imageUrl ?? undefined }}
                         language={sharedLang}
                       />,
-                      <TextPage key={`t-${p.number}`} page={{ number: p.number, content: p.content }} />,
+                      <TextPage
+                        key={`t-${p.number}`}
+                        page={{ number: p.number, content: p.content }}
+                        /* 미리보기와 **같은 조판**이어야 한다 — 이 둘이 갈리면 링크로 받은 책만
+                           다른 크기로 보인다(그 포크를 막으려고 렌더러를 뺀 것이 이 파일의 전제다). */
+                        leafPx={bookWidth}
+                        language={sharedLang}
+                      />,
                     ],
               ),
               /* 엔드페이퍼가 뒤표지 **앞**에 온다 — 마지막 펼침이 "빈 종이(왼쪽) + 뒤표지(오른쪽)"라야
