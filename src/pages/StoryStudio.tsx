@@ -47,6 +47,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { BuiltInCharacter } from "@/lib/characterModels";
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type PortraitAppearance, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
+import { isPendingPortrait } from "@/lib/portraitOutcome";
 import { saveStory, updateSavedStory, getSavedStories, SavedStory } from "@/lib/storyStorage";
 import {
   resolveAutoResumeStoryId,
@@ -74,6 +75,11 @@ import {
 } from "@/lib/errorInWorld";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadAnchorImage } from "@/lib/uploadStoryImage";
+// [ADR-0053] 초안(로그인 전) 층 — 벽이 걷힌 상태에서만 켜진다.
+import { resolveDraftMode } from "@/lib/draftMode";
+import { isWallLifted, readServerGateOn } from "@/lib/wallLifted";
+import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
+import { saveDraftPortrait, loadDraftPortrait } from "@/lib/draftPortrait";
 import { writeStoryHandoff, stripDataUrlPortraits } from "@/lib/sessionHandoff";
 import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import { bookAnswers } from "@/lib/companionAnswers";
@@ -497,6 +503,31 @@ const StoryStudio = () => {
   // loading을 함께 받는다 — 결제 시트를 여는 판정(`resolvePayGate`)이 세션 해석 전에는
   // 로그인 여부를 false로 계산하기 때문이다(PreviewStory의 감사 P0-5와 같은 축).
   const { isLoggedIn, loading: authLoading } = useAuth();
+  /**
+   * [ADR-0053] 이 세션은 초안인가 라이브인가.
+   *
+   * `"draft"` = 로그인 전이고 벽이 걷힌 상태 → 서버에 아무것도 만들지 않고 브라우저에 쌓는다.
+   * `"live"` = 오늘과 같은 경로(로그인했거나, 벽이 서 있어 여기 올 수 없는 상태).
+   * `"wait"` = 세션 해석 중 — **`live`로도 `draft`로도 취급하지 않는다**(둘 다 조용히 틀린다).
+   *
+   * 🔴 `wallLifted`가 프런트 플래그 하나가 아닌 이유는 `wallLifted.ts`에 있다 —
+   *    게이트의 진실은 Edge 시크릿이고, 확인 전에는 벽을 유지한다(fail-closed).
+   */
+  const draftMode = resolveDraftMode({
+    authLoading,
+    isLoggedIn,
+    wallLifted: isWallLifted({
+      frontFlag: isChatPaywallCopyEnabled(),
+      serverGateOn: readServerGateOn(),
+    }),
+  });
+  /**
+   * 위 판정의 ref 사본. 콜백 deps에 `draftMode`를 넣으면 **세션이 확정되는 순간**
+   * (`wait` → `live`/`draft`) 그 콜백들이 통째로 재생성되는데, 그중 하나가
+   * `ensurePortraitUrl`이고 그건 리빌 진행 중에 바뀌면 안 된다.
+   */
+  const draftModeRef = useRef(draftMode);
+  draftModeRef.current = draftMode;
   const location = useLocation();
   // ⚠️ searchParams는 dev 전용 theme 오버라이드(:385)가 계속 쓴다 — 지우지 말 것.
   //    `?character=` 읽기는 프리셋 삭제(2026-07-31)로 함께 제거됐다.
@@ -760,6 +791,28 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       };
     });
     if (customCharacter) customCharacter.avatarImageUrl = url; // 미리보기 참조 폴백 경로
+    /**
+     * 🔴 [ADR-0053 §2.2] **네 번째 지점 — 리빌 편지 카드의 그림.**
+     *
+     * 로컬 저장분은 dataURL을 네 곳에서 벗겨낸다: `storyStorage.ts:61`(character.imageUrl) ·
+     * `:70`(avatarImageUrl) · `:83`(visualAnchor.selectedImageUrl) · `:97`
+     * (`messages[].portraitUrl`, 정의는 `sessionHandoff.ts:34`). 위 셋은 이 함수가 이미 덮는데
+     * **네 번째는 안 덮고 있었다** — 그래서 초안 복원 뒤 나머지는 멀쩡한데 **편지 그림만 빈다**
+     * (설계검토 H-M8. S3의 실제 실패 모양이다).
+     *
+     * 선택자가 `m.portraitUrl`이 아니라 `revealPhase === "done"`인 이유: 복원 시점에는 그
+     * 필드가 이미 `undefined`로 벗겨져 있어 그것으로 고르면 **아무것도 안 걸린다.**
+     * 카드가 "얼굴을 보여 준 상태"라는 사실은 `revealPhase`가 들고 있다.
+     */
+    setMessages((prev) => {
+      let changed = false;
+      const next = prev.map((m) => {
+        if (m.revealPhase !== "done" || m.portraitUrl === url) return m;
+        changed = true;
+        return { ...m, portraitUrl: url };
+      });
+      return changed ? next : prev;
+    });
   }, [customCharacter]);
 
   useEffect(() => {
@@ -816,17 +869,63 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       setStoryBible((prev) => prev ?? bible);
     }
 
-    portraitPromiseRef.current = generatePortrait(c, portraitUuidRef.current, styleIdx)
-      .then(({ url, appearance }) => {
-        patchPortraitUrl(url, appearance);
+    // [ADR-0053] 초안이면 세션 없이도 성공한다 — 업로드를 건너뛰고 dataURL을 받는다.
+    //   판정을 `draftMode`로 넘기는 이유는 `portraitOutcome.ts`에 있다(세션의 일시적 부재를
+    //   초안으로 오독하면 로그인 사용자가 조용히 망가진다).
+    const allowDraft = draftMode === "draft";
+    portraitPromiseRef.current = generatePortrait(c, portraitUuidRef.current, styleIdx, { allowDraft })
+      .then((r) => {
+        const shown = isPendingPortrait(r) ? r.dataUrl : r.url;
+        patchPortraitUrl(shown, r.appearance);
         // [ADR-0045] "준비됨"의 기록 — 이 한 줄이 리빌을 Q1에서 열지 Q2로 미룰지를 가른다.
         // 실패는 이 then에 안 오므로 ref는 null로 남고, 리빌은 마감 자리(Q2)에서 기다린다.
-        portraitUrlRef.current = url;
-        return url;
+        portraitUrlRef.current = shown;
+        if (isPendingPortrait(r)) {
+          // 초안 보관 — 이게 없으면 **새로고침 한 번에 주인공이 사라진다**(로컬 저장분은
+          // base64를 벗겨내므로 대화만 돌아오고 얼굴은 안 돌아온다). 실패해도 챗은 계속된다:
+          // 초상은 메모리에 이미 있고, 잃는 것은 새로고침 복원뿐이다.
+          void saveDraftPortrait({
+            localStoryId: currentStoryIdRef.current ?? "",
+            dataUrl: r.dataUrl,
+            characterUuid: portraitUuidRef.current,
+            styleIdx,
+            appearance: r.appearance,
+            savedAt: Date.now(),
+          });
+        }
+        return shown;
       })
       .catch((e) => { console.warn("[portrait] background gen failed:", e); throw e; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customCharacter]);
+
+  /**
+   * [ADR-0053 §2.2] **새로고침 복원 — 초상만 초안에서 되읽는다.**
+   *
+   * 대화·답변은 로컬 저장분(`storyStorage`)이 이미 무세션으로 돌려주는데, **초상만 안 돌아온다** —
+   * 그 저장이 base64를 일부러 벗겨내기 때문이다(`storyStorage.ts:61·70·83·97`, 2026-07-08
+   * quota 실사고). 그래서 초안 슬롯에서 되읽어 `patchPortraitUrl`로 **네 지점 전부**에 다시 꽂는다.
+   *
+   * 없으면 아무 일도 안 한다 — 그 세션은 백그라운드 생성이 맡는다(초안이 막힌 브라우저의 정상 경로).
+   *
+   * ⚠️ `portraitStyleIdxRef`는 **비어 있을 때만** 채운다. 이어하기 세션은 이 값을 일부러 null로
+   *    두는데(자동저장이 DB의 원래 화풍 배정을 덮지 않도록 — 같은 파일 ref 주석), 복원이
+   *    무조건 채우면 화풍별 결제율 통계가 이 세션 값으로 오염된다.
+   */
+  useEffect(() => {
+    const id = currentStoryId;
+    if (!id || portraitUrlRef.current) return;
+    let cancelled = false;
+    void loadDraftPortrait(id).then((rec) => {
+      // 그 사이 백그라운드 생성이 끝났으면 그쪽이 이긴다(더 새 값이다).
+      if (cancelled || !rec || portraitUrlRef.current) return;
+      patchPortraitUrl(rec.dataUrl, rec.appearance as PortraitAppearance | undefined);
+      portraitUrlRef.current = rec.dataUrl;
+      portraitUuidRef.current = rec.characterUuid;
+      if (portraitStyleIdxRef.current === null) portraitStyleIdxRef.current = rec.styleIdx;
+    });
+    return () => { cancelled = true; };
+  }, [currentStoryId, patchPortraitUrl]);
 
   /** 이번 세션에서 이미 몰기 시작한 리빌 카드 id — 복원 감시(아래 effect)의 중복 착수 방지. */
   const drivenRevealCardsRef = useRef<Set<string>>(new Set());
@@ -1460,9 +1559,23 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     // 폴백: 지금 생성(편지의 '그리는 중' 빛이 대기 표시).
     // 배정 전(null)이면 종전과 같은 기본 슬롯 0 — 이 경로는 화풍 통계에 기록하지 않는다.
     const styleIdx = portraitStyleIdxRef.current ?? 0;
-    const { url, appearance } = await generatePortrait(customCharacter, portraitUuidRef.current, styleIdx);
-    patchPortraitUrl(url, appearance);
-    return url;
+    // [ADR-0053] 백그라운드와 같은 규율 — 초안이면 dataURL로 성공한다.
+    const r = await generatePortrait(customCharacter, portraitUuidRef.current, styleIdx, {
+      allowDraft: draftModeRef.current === "draft",
+    });
+    const shown = isPendingPortrait(r) ? r.dataUrl : r.url;
+    patchPortraitUrl(shown, r.appearance);
+    if (isPendingPortrait(r)) {
+      void saveDraftPortrait({
+        localStoryId: currentStoryIdRef.current ?? "",
+        dataUrl: r.dataUrl,
+        characterUuid: portraitUuidRef.current,
+        styleIdx,
+        appearance: r.appearance,
+        savedAt: Date.now(),
+      });
+    }
+    return shown;
   }, [customCharacter, patchPortraitUrl]);
 
   /** 보류된 다음 질문(편지 뒤 Q5 · 게임 뒤 Q6 — ADR-0042) 해제 — 결과 반환. 실패 복구는 호출부
@@ -2298,7 +2411,24 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
         typeof data.turnSplit === "number" ? data.turnSplit : undefined,
       );
       if (plan.questionNumber >= PORTRAIT_PREFETCH_AFTER_QUESTION) startPortraitPrefetch(data.cast);
-      if (data.coverHelpee) startPortraitPrefetch({ helpee: data.coverHelpee });
+      /**
+       * 🔴 [ADR-0053 §2.8] **초안에서는 조연 초상을 굽지 않는다.**
+       *
+       * 이 호출은 `PORTRAIT_PREFETCH_AFTER_QUESTION`(=8) 게이트 **밖**에 있고, 서버는 목표가
+       * 정해지는 **Q3**에 이 필드를 싣는다(`story-questions` "왜 Q3에 확정 가능한가"). 즉
+       * 무료 구간에서 두 번째 유료 이미지가 구워진다. 그런데 세션이 없으면
+       * `generateHelperPortrait`가 **이미지를 다 구운 뒤** `null`을 반환한다
+       * (`helperPortrait.ts:87-89` — 돈은 쓰고 결과는 버린다).
+       *
+       * 더 나쁜 것: 그 null-resolve promise가 캐시되어(`portraitPrefetch.ts:53-61`)
+       * `PreviewStory`의 `takePrefetchedPortrait(...) ?? generateHelperPortrait(...)`에서
+       * **entry가 존재하므로 `??`가 발동하지 않는다** → 결제 후 표지 조연이 참조 없이
+       * 그려질 수 있다(**절대룰 #8**).
+       *
+       * 결제할 때는 이미 `live`이므로 그때 폴백이 정상 동작한다 — 프리페치는 결제 시점 지연을
+       * 숨기려는 장치이고, 초안 사용자는 아직 거기 없다.
+       */
+      if (draftModeRef.current !== "draft" && data.coverHelpee) startPortraitPrefetch({ helpee: data.coverHelpee });
     } catch (error) {
       // 강등 — 저장분이 그대로 이어진다(카드는 저장분 → 폴백 순).
       console.warn("[resume] 턴 재생 실패 — 스냅샷 복원으로 강등:", error);
@@ -2885,7 +3015,24 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       //   서버가 이 필드를 그 목표에만 실어 보내므로(story-questions `coverHelpee`) 나머지 세션은
       //   현행대로 Q8이다 — 중도 이탈자 몫 이미지 비용이 늘지 않는다.
       //   ⚠️ 초상은 **표지에 조연을 그릴 자격**이다. 준비 안 되면 티저가 hero 단독으로 폴백한다.
-      if (data.coverHelpee) startPortraitPrefetch({ helpee: data.coverHelpee });
+      /**
+       * 🔴 [ADR-0053 §2.8] **초안에서는 조연 초상을 굽지 않는다.**
+       *
+       * 이 호출은 `PORTRAIT_PREFETCH_AFTER_QUESTION`(=8) 게이트 **밖**에 있고, 서버는 목표가
+       * 정해지는 **Q3**에 이 필드를 싣는다(`story-questions` "왜 Q3에 확정 가능한가"). 즉
+       * 무료 구간에서 두 번째 유료 이미지가 구워진다. 그런데 세션이 없으면
+       * `generateHelperPortrait`가 **이미지를 다 구운 뒤** `null`을 반환한다
+       * (`helperPortrait.ts:87-89` — 돈은 쓰고 결과는 버린다).
+       *
+       * 더 나쁜 것: 그 null-resolve promise가 캐시되어(`portraitPrefetch.ts:53-61`)
+       * `PreviewStory`의 `takePrefetchedPortrait(...) ?? generateHelperPortrait(...)`에서
+       * **entry가 존재하므로 `??`가 발동하지 않는다** → 결제 후 표지 조연이 참조 없이
+       * 그려질 수 있다(**절대룰 #8**).
+       *
+       * 결제할 때는 이미 `live`이므로 그때 폴백이 정상 동작한다 — 프리페치는 결제 시점 지연을
+       * 숨기려는 장치이고, 초안 사용자는 아직 거기 없다.
+       */
+      if (draftModeRef.current !== "draft" && data.coverHelpee) startPortraitPrefetch({ helpee: data.coverHelpee });
     } catch (error) {
       console.error("Error generating question:", error);
       toast({
