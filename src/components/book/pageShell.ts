@@ -14,15 +14,37 @@
 const SHELL_FINISH =
   "h-full relative overflow-hidden rounded-lg border border-black/[0.06] font-sans ";
 
-/** 종이가 지면 위에 떠 있는 그림자 — 세 겹(윗변 하이라이트 · 책등 쪽 · 아래) */
+/**
+ * 종이가 지면 위에 떠 있는 그림자 — 세 겹(윗변 하이라이트 · 옆 · 아래). **낱장 전용.**
+ *
+ * 🔴 **한 요소에 `shadow-*`를 두 번 걸면 안 된다**(실측 2026-09-05). 종전엔 펼침 종이가
+ *    `PAGE_SHELL + SPINE_SHADE_LEFT`처럼 이 값과 책등 그늘을 **문자열로 이어 붙였는데**,
+ *    둘 다 `box-shadow`를 쓰는 유틸리티라 뒤에 온 하나만 살고 **앞의 세 겹이 통째로 죽었다.**
+ *    브라우저 실측(랜딩 시연 왼쪽 종이)에서 계산값이 책등 inset 하나뿐이었다:
+ *      `rgba(0,0,0,0.4) -18px 0 24px -14px inset` — 하이라이트도 낙하 그림자도 없다.
+ *    typecheck·test·빌드가 전부 통과하므로 **육안으로만 잡히는 조용한 실패**다(DESIGN.md
+ *    §4의 «불투명도 수식어» 사고와 같은 부류).
+ *    → 그래서 겹이 여럿인 자리는 **완성된 `shadow-[...]` 리터럴 하나**로 쓴다. 아래 셋이
+ *      각각 그 리터럴이고, 이어 붙이는 형태는 이 파일에서 사라졌다.
+ *
+ * ⚠️ **템플릿 문자열로 조립하지 말 것.** Tailwind는 소스에 **그대로 적힌** 클래스만 만든다 —
+ *    `shadow-[${A},${B}]`로 조립하면 스캐너가 못 보고 클래스 자체가 생성되지 않는다.
+ *    중복이 눈에 거슬려도 세 리터럴을 각각 적어 두는 이유다.
+ */
 const SHELL_SHADOW =
   "shadow-[inset_0_1px_0_rgba(255,255,255,0.6),4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]";
 
-/** 펼침 왼쪽 종이의 책등 그늘 — 안쪽(오른쪽 변)이 어둡다. */
-const SPINE_SHADE_LEFT = " shadow-[inset_-18px_0_24px_-14px_rgba(0,0,0,0.4)]";
+/**
+ * 펼침 **왼쪽** 종이 — 책등 그늘(안쪽 = 오른쪽 변)까지 **한 리터럴에** 담는다.
+ * 옆 낙하 그림자는 낱장과 달리 **바깥(왼쪽)으로** 진다(`-4px`) — 펼친 책에서 빛이 바깥으로
+ * 떨어지는 방향이고, 안쪽으로 지면 어차피 오른쪽 종이 밑에 깔려 보이지 않는다.
+ */
+const SPREAD_SHADOW_LEFT =
+  " shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_-18px_0_24px_-14px_rgba(0,0,0,0.4),-4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]";
 
-/** 펼침 오른쪽 종이의 책등 그늘 — 반대편이다. */
-const SPINE_SHADE_RIGHT = " shadow-[inset_18px_0_24px_-14px_rgba(0,0,0,0.4)]";
+/** 펼침 **오른쪽** 종이 — 그늘도 낙하도 왼쪽 종이의 거울이다. */
+const SPREAD_SHADOW_RIGHT =
+  " shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_18px_0_24px_-14px_rgba(0,0,0,0.4),4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]";
 
 /**
  * 책 본문·부록의 종이 = **크림 단색**.
@@ -54,14 +76,22 @@ export const PAGE_SHELL = SHELL_FINISH + "bg-book-paper " + SHELL_SHADOW;
  */
 export const PAGE_SHELL_DEMO = SHELL_FINISH + "bg-paper " + SHELL_SHADOW;
 
-/** 펼침의 왼쪽 종이 — 책등(가운데) 쪽에 그늘이 진다. */
-export const PAGE_SHELL_LEFT = PAGE_SHELL + SPINE_SHADE_LEFT;
+/*
+ * ── 펼침 두 장 ───────────────────────────────────────────────────────────────
+ * 🔴 아래 넷은 `PAGE_SHELL`/`PAGE_SHELL_DEMO`에서 **파생하지 않는다.** 그 둘은 이미
+ *    `SHELL_SHADOW`를 달고 있어서, 거기에 책등 그늘을 더하면 `shadow-*`가 둘이 되고
+ *    앞의 것이 죽는다(위 `SHELL_SHADOW` 주석의 실측). 그래서 마감·색만 공유하고
+ *    그림자는 **펼침 전용 리터럴**을 통째로 쓴다.
+ */
 
-/** 펼침의 오른쪽 종이 — 책등 쪽 그늘이 반대편이다. */
-export const PAGE_SHELL_RIGHT = PAGE_SHELL + SPINE_SHADE_RIGHT;
+/** 펼침의 왼쪽 종이 — 책등(가운데) 쪽에 그늘이 지고, 낙하는 바깥으로. */
+export const PAGE_SHELL_LEFT = SHELL_FINISH + "bg-book-paper" + SPREAD_SHADOW_LEFT;
+
+/** 펼침의 오른쪽 종이 — 그늘도 낙하도 반대편이다. */
+export const PAGE_SHELL_RIGHT = SHELL_FINISH + "bg-book-paper" + SPREAD_SHADOW_RIGHT;
 
 /** 랜딩 시연 펼침의 왼쪽 종이. */
-export const PAGE_SHELL_DEMO_LEFT = PAGE_SHELL_DEMO + SPINE_SHADE_LEFT;
+export const PAGE_SHELL_DEMO_LEFT = SHELL_FINISH + "bg-paper" + SPREAD_SHADOW_LEFT;
 
 /** 랜딩 시연 펼침의 오른쪽 종이. */
-export const PAGE_SHELL_DEMO_RIGHT = PAGE_SHELL_DEMO + SPINE_SHADE_RIGHT;
+export const PAGE_SHELL_DEMO_RIGHT = SHELL_FINISH + "bg-paper" + SPREAD_SHADOW_RIGHT;
