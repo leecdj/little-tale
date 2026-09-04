@@ -745,9 +745,18 @@ export function BackCoverFace({
   author: string;
   coverImageUrl?: string;
   className?: string;
-  /** 그 책의 언어 — **바이라인만** 따른다. AI 고지는 법적 표시라 한국어다(ADR-0052). */
+  /**
+   * 그 책의 언어 — **지면의 모든 글**이 따른다(ADR-0052).
+   *
+   * 🔴 종전 주석은 「AI 고지는 법적 표시라 한국어다」였고, 그것이 **뒤집혔다**
+   *    [2026-09-04 편집장 「이것도 영어로 하자」]. 그 전제가 거꾸로였기 때문이다 —
+   *    AI기본법이 요구하는 것은 「한국어로 적어라」가 아니라 **사람이 인식할 수 있게 표시하라**다.
+   *    영어 책을 읽는 사람에게 한국어 한 줄은 표시가 아니라 «알아볼 수 없는 글자»라서,
+   *    한국어로 두는 편이 오히려 의무를 못 지킨다. 한국어 책은 그대로 한국어다.
+   */
   language?: string;
 }) {
+  const shell = bookShellCopy(language);
   return (
     <div
       className={cn(
@@ -830,7 +839,8 @@ export function BackCoverFace({
             className="mt-3 block h-px w-14 bg-gold/70 animate-write-in [animation-delay:0.25s] motion-reduce:animate-none"
             aria-hidden
           />
-          <p className="mt-2.5 text-[10px] tracking-[0.14em] text-book-caption">리틀테일</p>
+          {/* 각인 — 상호라 번역이 아니라 그 언어의 표기다("Little Tale"). 영어 편지 서명과 같은 표기. */}
+          <p className="mt-2.5 text-[10px] tracking-[0.14em] text-book-caption">{shell.imprint}</p>
 
           {/* [AI기본법 2026-01-22 시행 · CPL-P0-005] 생성형 AI 결과물임을 사람이 인식할 수 있게 표시한다.
               종전엔 제품 어디에도 이 고지가 **0건**이었다(처리방침 본문에만 1회 언급).
@@ -841,9 +851,16 @@ export function BackCoverFace({
               반대로 화면 하단 UI에 붙이면 공유 경로에서 빠지기 쉽다.
 
               ⚠️ 문구를 아이가 읽을 수 있는 말로 쓰되 사실을 흐리지 않는다 — "AI가 그렸어요"는
-              참이고, "함께 만들었어요"는 아이의 기여를 지우지 않는다. 둘 다 필요하다. */}
+              참이고, "함께 만들었어요"는 아이의 기여를 지우지 않는다. 둘 다 필요하다.
+
+              🔴 **그 책의 언어를 따른다** [2026-09-04 · 편집장 「이것도 영어로 하자」].
+                 종전엔 한국어 리터럴이라 **영어 책 뒤표지에만 한국어 고지**가 박혀 있었다 —
+                 세 화면(미리보기·공유 링크·랜딩 샘플북 팝업) 전부. 법정 표시는 «결과물을 보는
+                 사람»이 읽을 수 있어야 뜻이 있으므로, 영어 독자에게 한국어 한 줄은 표시가 아니라
+                 알아볼 수 없는 글자다. 원문은 `bookShellCopy`의 `aiDisclosure`가 진실이고
+                 (두 언어 다), 여기서는 이름만 채운다. */}
           <p className="mt-4 text-[10px] leading-relaxed text-book-caption break-keep">
-            글과 그림은 {author}의 이야기를 바탕으로 AI가 만들었어요.
+            {fill(shell.aiDisclosure, { author })}
           </p>
       </div>
     </div>

@@ -92,11 +92,17 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
   return (
     <div className="grid md:grid-cols-2 lg:grid-cols-[1fr_280px] gap-10 md:gap-8 lg:gap-12 items-center">
       {/* ── 좌: 완성본 3권 — 히어로와 같은 UI, 크기만 다르다 ───────────── */}
-      {/* 🔴 겹침을 줄였다 [2026-09-04]. 표지에 **제목·작가명이 얹히면서** 종전 겹침
-          (-16/-24/-40px)이 바깥 두 권의 제목을 글자 단위로 잘라 먹었다(실측: 「다시 켤 «수»
-          있을까?」의 «수», 「«W»here Did the…」의 W). 그림만 있을 때는 겹쳐도 잃는 정보가
-          없었지만 이제는 있다. lg에서 3×236 − 겹침 32 = 676px로 좌측 칼럼(772px) 안에 든다. */}
-      <div className="group flex items-end justify-center -space-x-2 sm:-space-x-3 lg:-space-x-4">
+      {/* 🔴 **겹치지 않는다** [2026-09-04, 두 번 고쳐서 여기 왔다].
+          ① 표지에 제목이 얹히면서 종전 겹침(−16/−24/−40px)이 바깥 두 권의 제목을 글자 단위로
+             잘라 먹었다 → 겹침을 −8/−12/−16으로 줄였다.
+          ② 그런데 제목이 **한 줄**이 되자(편집장 지시) 글자가 카드 양끝까지 뻗어, 줄인 겹침에도
+             다시 가렸다(실측: 「…있을까«?»」·「«W»here Did the…」).
+          ⇒ 겹침 대신 **틈**을 준다. 잃는 것은 «쌓여 있는» 느낌이고, 얻는 것은 제목이 온전히
+             읽히는 것이다 — 표지에 글자를 얹은 이유가 후자다. ∓6° 기울기는 그대로라 여전히
+             «흩어 놓은 세 권»으로 읽힌다.
+          ⚠️ 폭 계산: lg에서 3×236 + 틈 16 = 724px로 좌측 칼럼(772px) 안. xl 264는 3×264+16 =
+             808px로 **넘치므로 걷었다**(lg 값에서 멈춘다). 카드를 다시 키우려면 이 수부터 다시 잰다. */}
+      <div className="group flex items-end justify-center gap-2">
         {books.slice(0, 3).map((book, i) => (
           <button
             key={book.id}
@@ -125,7 +131,10 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                 (`SampleCoverArt` 헤더). 그림만 걸어 두면 «무슨 책인지 모르는 그림 세 장»이 된다. */}
             <SampleCoverArt
               book={book}
-              sizeClassName="w-[112px] h-[112px] sm:w-[148px] sm:h-[148px] md:w-[124px] md:h-[124px] lg:w-[236px] lg:h-[236px] xl:w-[264px] xl:h-[264px]"
+              sizeClassName="w-[104px] h-[104px] sm:w-[140px] sm:h-[140px] md:w-[116px] md:h-[116px] lg:w-[236px] lg:h-[236px]"
+              /* 제목은 **lg(칸 236px)부터**만 켠다 — 그 아래는 한 줄에 맞추면 7~9px이 되어
+                 읽는 글자가 아니다(`SampleCoverArt` 헤더에 실측). 작은 칸은 그림만 말한다. */
+              titleClassName="hidden lg:block"
             />
             {/* 가운데 한 장만 빛이 훑는다 — 히어로와 같은 신호("여기 있다"). ChoiceCards의 ww-card-shimmer 재사용. */}
             {i === 1 && (
