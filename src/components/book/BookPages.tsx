@@ -49,7 +49,14 @@ import { cn } from "@/lib/utils";
  * 줄간격만으로는 둘이 똑같이 보여 호흡이 뭉갠다. 그래서 줄간격은 1.55로 좁히고(리듬은
  * 줄바꿈이 만든다) 저작 줄 사이에만 여백을 준다.
  *
- * **대사 = 색 + 굵기** [편집장 결정 2026-09-03 · 종전 «색 + 이탤릭» 철회].
+ * **대사 = 굵기(색 없음)** [편집장 결정 2026-09-04 — 「quote 검정색으로 하자, 볼드 처리는 유지」].
+ * 🔴 종전은 «코랄(`--book-dialogue`) + 굵기»였다. 색을 걷은 것이지 강조를 걷은 게 아니다 —
+ *    대사는 이제 지문(`text-foreground/90`)보다 **진한 잉크**(`text-foreground`)를 받아,
+ *    한 지면에서 가장 어두운 글이 된다. 강조는 굵기 + 잉크 농도 두 축으로 남는다.
+ * ⚠️ `--book-dialogue` 토큰은 **지우지 않았다** — 부록(`ListenAndFind`의 「책에서 나온 문장」·
+ *    `AppendixDemo` 라벨)이 여전히 쓴다. 그건 본문 대사가 아니라 «책을 가리키는 라벨»이라
+ *    같이 검정으로 만들면 부록에서 인용이 평범한 글로 가라앉는다.
+ * 아래는 그 이전(2026-09-03)에 이탤릭을 걷은 경위 — 여전히 유효하다.
  * 기울기를 걷은 이유: 한글에도 라틴(Quicksand)에도 이탤릭 자형이 실려 있지 않아 브라우저가
  * 비틀어 만든 **가짜**였고, BDA Dyslexia Style Guide가 "Avoid underlining and italics…
  * Use bold if you need to emphasise words"로 정면 반대한다. DESIGN.md §2가 «되돌릴 근거는
@@ -65,7 +72,8 @@ export function BookProse({ content, className, style }: { content: string; clas
         <span key={i} className={cn("block", i > 0 && "mt-[0.28em]")}>
           {proseSegments(line).map((seg, j) =>
             seg.dialogue
-              ? <span key={j} className="text-book-dialogue font-bold">{seg.text}</span>
+              /* 색 없음 — 잉크만 지문보다 진하게(위 헤더 「대사 = 굵기」). */
+              ? <span key={j} className="text-foreground font-bold" data-dialogue>{seg.text}</span>
               : <Fragment key={j}>{seg.text}</Fragment>,
           )}
         </span>

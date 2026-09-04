@@ -7,7 +7,7 @@
  *
  * 본문은 라이브와 **같은 결정론 조립**(buildAuthoredBookOutputs)의 산출물이라 아이가 실제로
  * 받는 글과 바이트가 같다. 삽화는 같은 프롬프트 모듈로 오프라인 렌더한 것이다.
- * 표지 = 본문 1쪽 그림(ADR-0045) — 따로 굽지 않는다.
+ * 표지 = 본문 그림 한 장(ADR-0045). 어느 쪽인지는 COVER_SOURCE_PAGE가 진실(현재 3쪽).
  */
 
 export interface SampleBookPage {
@@ -48,7 +48,7 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     background: "마법 숲",
     branch: 0,
     styleLabel: "3D CGI",
-    coverImageUrl: "/assets/sample-books/magic-s0A/p01.webp",
+    coverImageUrl: "/assets/sample-books/magic-s0A/p03.webp",
     coverThumbUrl: "/assets/sample-books/magic-s0A/cover-thumb.webp",
     pages: [
       { number: 1, content: "마법 숲에 은빛 안개가 깔렸어요.\n루미가 나무 사이로 쏙 나타났지요.\n루미는 별가루를 두 손에 모았어요.\n반짝 가루가 손등에 톡톡 붙었어요.\n루미는 셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요.\n“내 손, 마법 손!”", imageUrl: "/assets/sample-books/magic-s0A/p01.webp" },
@@ -73,7 +73,7 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     background: "고소한 부엌",
     branch: 0,
     styleLabel: "크레용",
-    coverImageUrl: "/assets/sample-books/family-s1A/p01.webp",
+    coverImageUrl: "/assets/sample-books/family-s1A/p03.webp",
     coverThumbUrl: "/assets/sample-books/family-s1A/cover-thumb.webp",
     pages: [
       { number: 1, content: "부엌에 고소한 냄새가 가득했어요.\n식탁 위엔 하얀 밀가루 봉투가 놓여 있었어요.\n하준이는 폴짝폴짝 뛰어오르며 신나게 놀았어요.\n밀가루를 톡 치자 코끝에 하얀 점이 콕!\n“나는 밀가루 눈사람!”", imageUrl: "/assets/sample-books/family-s1A/p01.webp" },
@@ -98,7 +98,7 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     background: "깜깜 동굴",
     branch: 1,
     styleLabel: "2D 치비",
-    coverImageUrl: "/assets/sample-books/adventure-s3B/p01.webp",
+    coverImageUrl: "/assets/sample-books/adventure-s3B/p03.webp",
     coverThumbUrl: "/assets/sample-books/adventure-s3B/cover-thumb.webp",
     pages: [
       { number: 1, content: "It’s the door to a dark cave.\nKoni stood on tippy toes.\nDrip. Drip. Water drops bounced in the cave.\nKoni hopped like a grasshopper and played happily.\n“Yoo-hoo!”\n“Yoo-hoo, yoo-hoo!” The sound came back.\n“Is my voice chasing me?”", imageUrl: "/assets/sample-books/adventure-s3B/p01.webp" },

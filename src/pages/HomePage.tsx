@@ -29,6 +29,7 @@ import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { AppendixDemo } from '@/components/AppendixDemo';
 import { SampleBookDialog, type CoverOrigin } from '@/components/sample/SampleBookDialog';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
+import { SampleCoverArt } from '@/components/sample/SampleCoverArt';
 import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 
@@ -38,13 +39,11 @@ import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import { supportMailtoUrl } from '@/lib/support';
 import { isChatPaywallCopyEnabled } from '@/lib/chatPaywallFlag';
-import storybookSample2 from '@/assets/storybook-sample-2.jpg';
-import storybookSample3 from '@/assets/storybook-sample-3.jpg';
 // 5·6·7 = 2026-07-30 실제 표지 파이프라인(generate-images type:cover)으로 신규 생성한 클린 표지.
 // 깨진 영문 표지였던 구 1·4를 대체 — 파일명을 재사용하지 않는 이유는 캐시·이력 혼동 방지.
-/* sample-5는 **히어로 스택만** 쓴다 — 아래 「완성돼요」 섹션은 2026-09-04부터 실제 샘플북
-   표지를 쓴다(sample-6·7은 그때 소비처가 0이 되어 import를 걷었다. 파일은 남겨 뒀다). */
-import storybookSample5 from '@/assets/storybook-sample-5.jpg';
+/* 🔴 `storybook-sample-*.jpg` 다섯 장은 **소비처가 0이 됐다**(2026-09-04). 히어로도 아래
+   섹션도 이제 실제 샘플북 표지(`SAMPLE_BOOKS`)를 쓴다. 파일은 지우지 않고 남겨 뒀다 —
+   지우는 것은 별도 정리의 몫이고, 되돌릴 일이 있으면 여기 주석이 자리를 알려 준다. */
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 const HomePage = () => {
@@ -522,10 +521,12 @@ const HomePage = () => {
                   aria-label="완성된 동화책 샘플 보기"
                   className="group block rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-background"
                 >
-                  <div className="flex items-end -space-x-6">
-                    {[storybookSample5, storybookSample3, storybookSample2].map((src, i) => (
+                  {/* 겹침 −24 → −12px: 표지에 제목이 얹히면서 바깥 두 권의 제목이 잘렸다
+                      (아래 섹션의 같은 자리 주석에 실측). 부채 펼침 hover는 그대로다. */}
+                  <div className="flex items-end -space-x-3">
+                    {SAMPLE_BOOKS.map((book, i) => (
                       <span
-                        key={i}
+                        key={book.id}
                         className={cn(
                           "relative block rounded-xl transition-transform duration-300 ease-out motion-reduce:transition-none",
                           i === 1
@@ -535,15 +536,13 @@ const HomePage = () => {
                               : "rotate-6 group-hover:rotate-[11deg] group-hover:translate-x-4 group-hover:-translate-y-[7px]",
                         )}
                       >
-                        <img
-                          src={src}
-                          alt=""
-                          aria-hidden
-                          loading="lazy"
-                          width={148}
-                          height={148}
-                          className="w-[148px] h-[148px] object-cover rounded-xl border-2 border-card shadow-lg"
-                        />
+                        {/* 아래 섹션의 표지와 **같은 물건**이다 — 제목·작가명까지 같이 온다.
+                            [2026-09-04] 종전엔 마케팅용으로 따로 만든 sample-5·3·2 였다. 그 셋은
+                            여는 책이 없는 장식이라 «여기서 본 표지가 아래에도 없는» 상태였고,
+                            아래 섹션이 진짜 책으로 바뀌면서 첫 화면만 다른 책을 보여주게 됐다.
+                            ⚠️ 클릭 동작은 그대로 «아래 섹션으로 데려가기»다 — 히어로에서 팝업을
+                               여는 안(3-C)은 편집장이 기각했다(시작 버튼과 클릭이 갈린다). */}
+                        <SampleCoverArt book={book} sizeClassName="w-[148px] h-[148px]" />
                         {i === 1 && (
                           <span
                             aria-hidden

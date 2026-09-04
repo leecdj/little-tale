@@ -40,12 +40,12 @@ test('모바일: 같은 규칙 — 화면별로 조판이 갈리지 않는다', 
   expect(blocks[2].textContent).toBe('"곰을 깨우지 않고 어떻게 지나가지?"');
 });
 
-test('대사 구간만 대사 색을 입는다 (지문은 물들지 않는다)', () => {
+test('대사 구간만 강조된다 (지문은 물들지 않는다)', () => {
   render(<TextPage page={{ number: 5, content: `"어?"\n커다란 곰이 자고 있었어요.` }} />);
-  const dialogue = proseEl().querySelectorAll('.text-book-dialogue');
+  const dialogue = proseEl().querySelectorAll('[data-dialogue]');
   expect(dialogue).toHaveLength(1);
   expect(dialogue[0].textContent).toBe('"어?"');
-  expect(screen.getByText(/커다란 곰이 자고 있었어요/).className).not.toContain('book-dialogue');
+  expect(screen.getByText(/커다란 곰이 자고 있었어요/).getAttribute('data-dialogue')).toBeNull();
 });
 
 test('본문 텍스트는 저작본 그대로 — 줄로 쪼개도 글자가 새거나 붙지 않는다', () => {
@@ -153,11 +153,15 @@ test('모바일 본문 크기는 고정 — 한국어 17px · 영어 16px', () =
  *    「합성이라서」를 근거로 되돌리지 말 것(N3 ①). 라틴은 진짜 700을 받는다 —
  *    `fontFamily.book`의 Newsreader + `index.html`의 600·700 웨이트가 한 쌍이다.
  */
-test('대사는 색 + 굵기, 기울기는 없다', () => {
+test('대사는 굵기만 — 색도 기울기도 없다 [편집장 2026-09-04]', () => {
   render(<TextPage page={{ number: 5, content: `"어?"\n커다란 곰이 자고 있었어요.` }} />);
-  const dialogue = proseEl().querySelector('.text-book-dialogue')!;
+  const dialogue = proseEl().querySelector('[data-dialogue]')!;
   expect(dialogue.className).toContain('font-bold');
   expect(dialogue.className).not.toContain('italic');
+  /* 🔴 색을 다시 입히지 말 것 — 「quote 검정색으로, 볼드는 유지」가 그 판정이다.
+     잉크는 지문(foreground/90)보다 진한 `text-foreground` 하나만 쓴다. */
+  expect(dialogue.className).not.toContain('text-book-dialogue');
+  expect(dialogue.className).toContain('text-foreground');
 });
 
 /**

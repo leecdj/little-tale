@@ -32,7 +32,7 @@ import { BGM_READING_SCALE } from "@/lib/bgmCore";
 import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
 import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
-import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, TOTAL_BOOK_PAGES, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
+import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, TOTAL_BOOK_PAGES, ENABLE_PHYSICAL_GOODS, COVER_SOURCE_PAGE } from "@/lib/storyConstants";
 import { PageStrip } from "@/components/book/PageStrip";
 import { BookClosing, type BookClosingPhase } from "@/components/book/BookClosing";
 import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
@@ -1182,16 +1182,25 @@ const PreviewStory = () => {
    * 기존 `preview_cover_requested`(요청)와 달리 이건 **도달**이라 페이월 앞의 진짜 분모다.
    */
   /**
-   * [ADR-0045] 표지 = **본문 1쪽 그림**. 챗이 표지를 굽지 않으므로 여기서 잇는다.
+   * [ADR-0045] 표지 = **본문 그림 한 장**. 챗이 표지를 굽지 않으므로 여기서 잇는다.
    *
-   * 1쪽 삽화가 준비되는 순간 표지가 채워진다. 그 전까지 `CoverPage`는 제목·저자만 있는
-   * 글자 표지로 서 있다 — 빈 액자가 아니라 **완성된 다른 얼굴**이라 기다림이 결손으로 안 읽힌다.
+   * 🔴 **어느 쪽인가: 1쪽 → 3쪽** [편집장 결정 2026-09-04]. 1쪽은 «아이가 놀고 있다»(도입)이고
+   *    3쪽은 «곤경이 드러난 자리»다 — 주인공과 도움받는 인물이 처음 한 화면에 서고, 표지가
+   *    이야기를 묻는 얼굴이 된다(곤경 표지 ADR-0033과 같은 방향). 샘플북 3권으로 육안 확인했다.
+   *    상수는 `COVER_SOURCE_PAGE` 하나다 — 여기와 샘플북 생성기가 같은 수를 본다.
+   *
+   * ⚠️ **대가: 표지가 늦게 채워진다.** 무료 배치가 `FREE_PREVIEW_PAGES`장이라 3쪽도 그 안에
+   *    들어오지만(현재 3), 1쪽보다 뒤에 도착한다. 그 전까지 `CoverPage`는 제목·저자만 있는
+   *    글자 표지로 서 있다 — 빈 액자가 아니라 **완성된 다른 얼굴**이라 기다림이 결손으로 안 읽힌다.
+   *    🔴 `FREE_PREVIEW_PAGES`를 3보다 줄이면 **무료 유저의 표지가 영영 글자 표지로 남는다.**
+   *
    * 한 번 정해지면 바꾸지 않는다(재생성으로 URL이 바뀌어도 아이가 본 표지를 유지).
+   * 이미 저장된 책(`cover_image_url`)은 그대로 1쪽이다 — 아이가 본 표지를 뒤늦게 바꾸지 않는다.
    */
   useEffect(() => {
     if (coverImageUrl) return;
-    const pageOne = storyPages.find((pg) => pg.number === 1)?.imageUrl;
-    if (typeof pageOne === "string" && pageOne.length > 10) setCoverImageUrl(pageOne);
+    const source = storyPages.find((pg) => pg.number === COVER_SOURCE_PAGE)?.imageUrl;
+    if (typeof source === "string" && source.length > 10) setCoverImageUrl(source);
   }, [storyPages, coverImageUrl]);
 
   /**
