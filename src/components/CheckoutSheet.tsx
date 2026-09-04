@@ -44,7 +44,8 @@ import {
   checkoutAccountAddress,
   CHECKOUT_ACCOUNT_NOTICE_TAIL,
   SERVICE_DELIVERY_PERIOD_LABEL,
-  SERVICE_DELIVERY_PERIOD_DETAIL,
+  SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY,
+  SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL,
 } from "@/lib/checkoutProduct";
 import { CheckoutValueStack } from "@/components/CheckoutValueStack";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
@@ -440,17 +441,26 @@ export const CheckoutSheet = ({
                     <CheckoutValueStack variant={variant} />
                   </div>
                   {/* 🔴 서비스 제공기간 — 토스 가맹 심사 요건("구매자가 인지할 수 있도록 상품
-                      페이지 내에 명확히 기재"). 랜딩 '판매 상품 안내'와 **같은 상수**를 쓴다.
-                      여기가 실제 구매 화면이라, 랜딩에만 있으면 결제 직전엔 다시 안 보인다.
-                      ⚠️ 이 문구(`SERVICE_DELIVERY_PERIOD_DETAIL`)는 이 Task(점화 Phase 1
-                      Task 2) 범위 밖이다 — 화면별이 아니라 **플래그만으로** 이미 갈리는
-                      기존 배선(`checkoutProduct.ts` 상단)이라, `variant`를 참조하지 않는다.
-                      건드리지 않았다 — 💡 보너스 발견: 켜졌을 때 레거시(`PreviewStory`)도
-                      챗 페이월 문구("남은 이야기가 모두 열려요")를 보게 된다는 뜻이라, 이
-                      축은 이 Task 밖에서 별도로 판정할 것(원래도 이 파일 계약 밖이었다). */}
+                      페이지 내에 명확히 기재"). 랜딩 '판매 상품 안내'(`/product`·홈)와
+                      **문구 원본**은 같지만 게이트 축은 다르다 — 그 둘은 상품 자체를
+                      설명하는 정적 페이지라 플래그만 보고 갈아타면 되고(그래서
+                      `SERVICE_DELIVERY_PERIOD_DETAIL`을 그대로 쓴다), 여기는 레거시·챗
+                      페이월이 **공유하는 특정 결제 화면**이라 위 DialogTitle·값 스택과
+                      같은 `variant` 축으로 쪼갠다.
+                      🔴 [2026-09-04 코디네이터 지시로 수정] 종전엔 이 자리가 플래그 전역
+                      상수(`SERVICE_DELIVERY_PERIOD_DETAIL`)를 그대로 썼다 — 그러면 플래그가
+                      켜졌을 때 **레거시(PreviewStory) 시트에도** "남은 이야기가 모두
+                      열려요"가 뜬다. 그 화면은 결제 시점에 책이 이미 완성돼 있어 "남은
+                      이야기"가 존재하지 않으므로 그 문장이 거짓이 된다 — 켜는 순서(이 문서
+                      정본 = `2026-09-04-paywall-ignition-checklist.md` 행 14)가 "프런트
+                      먼저 켜도 안전하다"고 말하는 전제 자체가 이 화면 분기가 끝났다는
+                      것이었는데, 이 문구만 그 분기 밖에 남아 그 전제를 깨고 있었다. */}
                   <p className="mt-2 border-t border-border/50 pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
                     <span className="font-medium text-foreground/80">서비스 제공기간</span>{" "}
-                    {SERVICE_DELIVERY_PERIOD_LABEL} — {SERVICE_DELIVERY_PERIOD_DETAIL}
+                    {SERVICE_DELIVERY_PERIOD_LABEL} —{" "}
+                    {variant === "chatPaywall"
+                      ? SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL
+                      : SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY}
                   </p>
                 </div>
 

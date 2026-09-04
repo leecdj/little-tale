@@ -152,6 +152,10 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
     // 레거시 "전체 공개" 첫 줄이 아니라 챗 페이월 첫 줄("이야기를 마치면 전부")이 떠야 한다.
     expect(dialog.textContent).toMatch(/이야기를 마치면 전부/);
     expect(dialog.textContent).not.toMatch(/, 전체 공개/);
+    // [2026-09-04 코디네이터 지시] 서비스 제공기간 문구도 같은 축으로 갈린다 — 챗 페이월은
+    // "남은 이야기가 모두 열려요"(책이 아직 없다는 사실을 반영).
+    expect(dialog.textContent).toMatch(/남은 이야기가 모두 열려요/);
+    expect(dialog.textContent).not.toMatch(/전체 동화책이 열려요/);
     vi.unstubAllEnvs();
     vi.resetModules();
   });
@@ -186,6 +190,17 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
     expect(dialog.textContent).toMatch(/전체 동화책 받기/);
     expect(dialog.textContent).toMatch(/, 전체 공개/);
     expect(dialog.textContent).not.toMatch(/남은 이야기와 동화책 받기/);
+    /**
+     * 🔴 [2026-09-04 코디네이터 지시 — 배달기간 누출 수정] **이 assert가 핵심이다.**
+     * 이 시트는 `PreviewStory`(레거시)에서 열리는 화면이라 결제 시점에 책이 이미 완성돼
+     * 있다 — 플래그가 켜져도 "남은 이야기가 모두 열려요"는 거짓이다("남은 이야기"가
+     * 존재하지 않는다). 종전엔 이 자리가 플래그 전역 상수를 그대로 써서, 플래그 ON이면
+     * 이 화면에도 챗 페이월 문장이 샜다(`SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY` 도입으로
+     * 수정) — 켜는 순서 문서(그룹 4 행 14)가 "프런트 먼저 켜도 안전하다"고 말하는 전제가
+     * 바로 이 화면 분기이므로, 이 assert가 깨지면 그 전제 전체가 무너진다.
+     */
+    expect(dialog.textContent).toMatch(/전체 동화책이 열려요/);
+    expect(dialog.textContent).not.toMatch(/남은 이야기가 모두 열려요/);
     vi.unstubAllEnvs();
     vi.resetModules();
   });

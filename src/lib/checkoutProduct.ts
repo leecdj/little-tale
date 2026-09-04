@@ -44,6 +44,29 @@ const DELIVERY_DETAIL_CHAT_PAYWALL =
 const DELIVERY_DETAIL_PREVIEW =
   "결제와 동시에 전체 동화책이 열려요. 삽화 생성까지 통상 5분 이내에 완료됩니다.";
 
+/**
+ * 🔴 [점화 Phase 1 Task 2 후속 — 2026-09-04 코디네이터 지시] 위 두 문장을 **소비처별로
+ * 다른 축**으로 게이트한다. 새 문장은 짓지 않는다 — 위 둘 그대로 재사용.
+ *
+ * `/product`·홈(`ProductInfo.tsx`·`HomePage.tsx`)은 **특정 구매 화면이 아니라 상품 자체를
+ * 설명하는 정적 페이지**다 — 게이트가 켜지면 상품의 실제 제공 모델이 "결제 → 계속 만들기 →
+ * 완성"으로 바뀌므로, 이 둘은 **플래그만** 보고 갈아탄다(화면 구분 없음). 그래서
+ * `SERVICE_DELIVERY_PERIOD_DETAIL`(아래)은 그대로 둔다 — 이름도 값도 안 바꾼다.
+ *
+ * `CheckoutSheet`는 다르다 — **특정 결제 화면**이고 `PreviewStory`(레거시)·`StoryStudio`
+ * (챗 페이월) 둘이 **공유**한다. Task 2가 이 시트의 제목·설명·가치 스택은 화면별
+ * (`variant`)로 쪼갰는데 이 문구만 플래그 전역으로 남아 있었다 — 그래서 플래그가 켜지면
+ * **레거시(PreviewStory) 시트에도** "남은 이야기가 모두 열려요"가 뜬다. 그 화면은 결제
+ * 시점에 책이 이미 완성돼 있어 그 문장이 그 자리에서 **거짓**이다("남은 이야기"가 없다).
+ * 제목·설명과 같은 축(`variant`)으로 쪼갠다 — 레거시는 무조건 `DELIVERY_DETAIL_PREVIEW`,
+ * 챗 페이월만 플래그로 갈아탄다(플래그 OFF면 레거시와 같은 문장 — 안전한 기본값).
+ */
+export const SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY = DELIVERY_DETAIL_PREVIEW;
+export const SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL = isChatPaywallCopyEnabled()
+  ? DELIVERY_DETAIL_CHAT_PAYWALL
+  : DELIVERY_DETAIL_PREVIEW;
+
+/** `/product`·홈 전용 — 화면이 아니라 **플래그만** 본다(위 판정 주석 참조). 값·이름 불변. */
 export const SERVICE_DELIVERY_PERIOD_DETAIL = isChatPaywallCopyEnabled()
   ? DELIVERY_DETAIL_CHAT_PAYWALL
   : DELIVERY_DETAIL_PREVIEW;
