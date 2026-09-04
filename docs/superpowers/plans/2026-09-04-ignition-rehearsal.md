@@ -205,6 +205,15 @@ typecheck·docs-lint·게이트 12종 전부 초록). OFF 동결 테스트가 �
 계약(아바타 컴포넌트 금지 · 비대칭 라운딩 금지 · 아이 호칭 금지)은 지켜지고 있고 테스트도
 그것을 잠근다 — 문제는 계약이 아니라 **계약을 지키면서도 같은 인상이 난다**는 것이다.
 
+> **[후속 — Fix round 4, 2026-09-04]** 이 판정을 받아 고쳤다. 손댄 것은 초상이 아니라
+> **안내문의 그릇**이다(위 2·3번이 지목한 것) — 둥근 채움 카드를 걷어내고 전폭 가로줄
+> 구획(`-mx-5 self-stretch border-y`, 왼쪽 정렬, 채움·라운딩 0)으로 바꿨고, 4번이 지적한
+> 캡션은 편집장 확정 문구 「이 이야기의 주인공」으로 액자 안에 들어갔다(`<figcaption>`).
+> 계약에 넷째 조항(«말풍선 표면 금지»)이 붙고 `readsAsChatSurface` 판정기가 그것을 잠근다.
+> 전/후는 **같은 조건에서 다시 찍었다**(실챗 + 초상, 390px · DPR 3) —
+> `rehearsal-shots/before-01-in-chat-390.png` ↔ `after-01-in-chat-390.png`.
+> ⚠️ 위 본문은 **당시의 판정 그대로** 둔다(고친 뒤 소급해 지우면 왜 고쳤는지가 사라진다).
+
 ### C. `/product`와 `/terms`를 ON에서 심사자의 눈으로 — `✅ 통과`
 
 두 URL은 결제대행사에 서면으로 제출된 주소다. ON 렌더 전문을 읽고 대조했다.
@@ -292,6 +301,8 @@ CI는 계속 초록이다(CI env에 플래그가 없으니까) — 즉 켠 뒤�
 | `off-02-terms-art8.png` | OFF `/terms` 8조 — 현행 문안 |
 | `off-03-product.png` | OFF `/product` — 「결제와 동시에 전체 동화책이 열려요」 |
 | `off-04-storystudio-new-redirect.png` | OFF에서도 같은 리다이렉트 (기준 9) |
+| `before-01-in-chat-390.png` · `before-02-panel-crop.png` | **Fix round 4 전** — 실챗 + 초상. 둥근 채움 카드에 가운데 정렬(판정 B가 지목한 그 배치) |
+| `after-01-in-chat-390.png` · `after-02-panel-crop.png` | **Fix round 4 후** — 전폭 가로줄 구획 + 액자 안 캡션 |
 
 ## 집계
 
