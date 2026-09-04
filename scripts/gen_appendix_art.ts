@@ -496,6 +496,11 @@ const RECIPES: Record<string, Recipe> = {
   "a-stream-bawi": { kind: "object", subject: `one big rounded grey boulder sitting firmly, smooth with a few light speckles and one soft highlight on top; drawn LARGE and centered as the only subject; NO child, NO moss, NO water, NO scenery` },
   "a-hill-majimak": { kind: "actor", subject: `the child proudly sliding the very last puzzle piece into a nearly finished three-piece puzzle held in front of them, two pieces already joined and one final piece in hand, a delighted focused expression; upper body only, drawn LARGE; NO table, NO other characters, NO scenery` },
   "a-hill-bomuljido": { kind: "object", subject: `an old treasure map unrolled flat, soft cream paper with gently torn edges, a dotted path winding across it to a big red X mark, two corners curling up; drawn LARGE and centered; NO child, NO compass, NO scenery` },
+  // [2026-09-04] 이음말 반영으로 산문이 바뀌자 선택기가 이 낱말을 새로 뽑았다(도달 236→238).
+  //   책에서의 뜻이 분명하다 — 「지도에는 아직 **빈자리**가 하나 남아 있었지요」(adventure-s2A p6),
+  //   「빈자리에 마지막 조각을 쏙 끼웠지요」(p9). 그래서 «없음»이 아니라 «조각이 빠진 자리»로 그린다.
+  //   형제 낱말 `a-hill-jogakdeul`(조각들)과 같은 화법 — 조각 속은 비워 둔다.
+  "a-hill-binjari": { kind: "object", subject: `three blank rounded puzzle pieces joined together with one piece-shaped hole left open among them, the hole clearly empty and outlined with a soft dashed edge; every piece is completely blank with nothing on it; drawn LARGE and centered; NO child, NO map lines, NO scenery` },
   "a-hill-bitalgil": { kind: "object", subject: `a sloped hill path drawn as one smooth light-brown ribbon rising diagonally from lower left to upper right, with three small tufts of green grass along its sides; drawn LARGE and centered; NO child, NO sky, NO trees, NO scenery` },
   "a-hill-yeonjul": { kind: "object", subject: `a long curving kite string drawn as a single flowing line from a small wooden spool at the bottom up to a small red diamond kite at the top corner, the string clearly the main subject; drawn LARGE and centered; NO child, NO clouds, NO scenery` },
   // ⚠️ 1차 롤: "한 손 하나·한 손 둘"을 시켰더니 양손 V(둘·둘)가 나왔다 — 손가락 개수 지시는

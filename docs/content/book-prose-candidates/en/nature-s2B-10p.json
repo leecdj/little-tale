@@ -1,31 +1,31 @@
 {
- "theme": "nature",
- "background": "큰 나무",
- "branch": 1,
- "label": "nature s2B",
- "pages": [
-  "Rustle, rustle.\n{주인공} came to the big tree.\n“Wow, the tree is as tall as the sky!”\n{주인공} %PLAY_ACT%.\nCrunch, crunch, the leaves flew high.\n“It’s leaf snow!”",
-  "Just then, a sniffle came from a small hole in the tree.\n“Sniffle, sniffle… hoot…”\n{주인공} %APPROACH_ACT%.\nThe sound came from deep inside the tree.\n“Is someone there?”\nInside the hole was dark and quiet.",
-  "{주인공} slipped a hand inside.\nBut the hole was too narrow to go deep.\n“Just wait a bit, we’ll help you!”\nNo matter how hard {주인공} tried, the fingers couldn’t reach.\nThe crying from inside the tree got louder.",
-  "{주인공} sat by the tree roots and spoke kindly.\n“Don’t cry, we’ll save you for sure!”\nJust then, %HELPER% came over.\n“There’s a low hole in the back.”\nThe two of them bravely headed to the back path.",
-  "The colorful leaf path was soft and squishy.\nPoof! %HELPER% hid in the leaves.\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled and walked on with energy.",
-  "At last, they reached the back hole.\n{주인공} %MID_ACT%.\nIn the soft leaves was the baby owl.\n“Hi there! It’s okay, you’re safe now!”\nBut the baby owl still shook and sniffled.",
-  "“I lost my mom...”\nThe baby owl curled up tight.\nTears filled its eyes.\nIts scared feathers stood up.\n%HELPER% whispered.\n“Let’s warm up its scared heart first.”",
-  "{주인공} and %HELPER% held their breath and tiptoed close.\n%SOL1_ACT%\n“Let’s find your mom now!”\nThe two of them looked around the forest with the baby owl.",
-  "Just then, %HELPER% stopped in their tracks.\n“I hear something up on the high branch!”\n{주인공} peeked between the branches.\n“Found her! It’s the mom owl!”",
-  "The baby owl flew up high.\nIt snuggled into its mom.\n“We helped!”\n{주인공} %CELEBRATE_ACT%.\n“Don’t cry, baby owl.”\n“We’ll help again next time!”"
- ],
- "language": "en",
- "sourceKo": [
-  "바스락바스락.\n{주인공:이가} 큰 나무 아래에 왔어요.\n“와, 나무가 하늘까지 크다!”\n{주인공:이는} %PLAY_ACT%.\n사각사각, 단풍잎이 높이 날렸지요.\n“낙엽 눈이다!”",
-  "그때 나무 속 작은 구멍에서 훌쩍 소리가 났답니다.\n“훌쩍훌쩍… 부엉…”\n{주인공:이는} %APPROACH_ACT%.\n소리는 나무 안쪽 깊은 데서 새어 나왔지요.\n“거기 누구 있어?”\n구멍 안은 까맣고 조용했어요.",
-  "{주인공:이가} 손을 쏙 넣어 보았어요.\n하지만 구멍이 너무 좁아 깊이 들어가지 않았지요.\n“조금만 기다려, 우리가 도와줄게!”\n아무리 애써도 손이 닿지 않자,\n나무 안쪽 울음소리가 더 크게 들렸답니다.",
-  "{주인공:이는} 나무뿌리 앞에 앉아 다정하게 말했어요.\n“울지 마, 꼭 구해 줄 거야!”\n그때 %HELPER_가% 왔지요.\n“뒤쪽에 낮은 구멍이 있어.”\n둘은 씩씩하게 뒷길로 향했어요.",
-  "알록달록 잎길이 폭신폭신했지요.\n푹! %HELPER_가% 낙엽에 숨었어요.\n{주인공:이는} %OBSTACLE_ACT%.\n둘은 깔깔 웃으며 다시 힘차게 걸었답니다.",
-  "드디어 뒤쪽 구멍에 닿았어요.\n{주인공:이는} %MID_ACT%.\n폭신폭신한 잎 속에 아기 부엉이가 있었어요.\n“안녕? 괜찮아, 이제 안심해!”\n하지만 아기 부엉이는 여전히 몸을 떨며 훌쩍였답니다.",
-  "“엄마를 잃어버렸어…….”\n아기 부엉이가 몸을 동그랗게 말았어요.\n눈물이 그렁그렁 맺혔지요.\n겁먹은 깃털이 삐죽삐죽 섰어요.\n%HELPER_가% 속삭였어요.\n“우선 겁먹은 마음부터 따뜻하게 풀어 주자.”",
-  "{주인공:이는} %HELPER_와% 숨을 죽이고 살며시 다가갔어요.\n%SOL1_ACT%\n“이제 엄마를 찾아보자!”\n둘은 아기 부엉이와 함께 숲속을 둘러보았답니다.",
-  "그때 %HELPER_가% 무언가 들은 듯 걸음을 딱 멈췄어요.\n“저 높은 가지 위에서 소리가 나!”\n{주인공:이가} 가지 사이를 들여다보았지요.\n“찾았다! 엄마 부엉이야!”",
-  "아기 부엉이가 폴짝 날았어요.\n엄마 품에 폭 안겼지요.\n“우리가 도왔다!”\n{주인공:이는} %CELEBRATE_ACT%.\n“울지 마, 아기 부엉아.”\n“다음에도 우리가 도와줄게!”"
- ]
+  "theme": "nature",
+  "background": "큰 나무",
+  "branch": 1,
+  "label": "nature s2B",
+  "pages": [
+    "Rustle, rustle.\n{주인공} came to the big tree.\n“Wow, the tree is as tall as the sky!”\n{주인공} %PLAY_ACT%.\nCrunch, crunch, the leaves flew high.\n“It’s leaf snow!”",
+    "Just then, a sniffle came from a small hole in the tree.\n“Sniffle, sniffle… hoot…”\n{주인공} %APPROACH_ACT%.\nThe sound came from deep inside the tree.\n“Is someone there?”\nInside the hole was dark and quiet.",
+    "{주인공} slipped a hand inside.\nBut the hole was too narrow to go deep.\n“Just wait a bit, we’ll help you!”\nNo matter how hard {주인공} tried, the fingers couldn’t reach.\nThe crying from inside the tree got louder.",
+    "{주인공} sat by the tree roots and spoke kindly.\n“Don’t cry, we’ll save you for sure!”\nJust then, %HELPER% came over.\n“There’s a low hole in the back.”\nThe two of them bravely headed to the back path.",
+    "The colorful leaf path was soft and squishy.\nThen poof! %HELPER% hid in the leaves.\nThen {주인공} %OBSTACLE_ACT%.\nThe two of them giggled and walked on with energy.",
+    "At last, they reached the back hole.\n{주인공} %MID_ACT%.\nIn the soft leaves was the baby owl.\n“Hi there! It’s okay, you’re safe now!”\nBut the baby owl still shook and sniffled.",
+    "“I lost my mom...”\nThe baby owl curled up tight.\nTears filled its eyes.\nIts scared feathers stood up.\n%HELPER% whispered.\n“Let’s warm up its scared heart first.”",
+    "{주인공} and %HELPER% held their breath and tiptoed close.\n%SOL1_ACT%\n“Let’s find your mom now!”\nThe two of them looked around the forest with the baby owl.",
+    "Just then, %HELPER% stopped in their tracks.\n“I hear something up on the high branch!”\n{주인공} peeked between the branches.\n“Found her! It’s the mom owl!”",
+    "The baby owl flew up high.\nIt snuggled into its mom.\n“We helped!”\n{주인공} %CELEBRATE_ACT%.\n“Don’t cry, baby owl.”\n“We’ll help again next time!”"
+  ],
+  "language": "en",
+  "sourceKo": [
+    "바스락바스락.\n{주인공:이가} 큰 나무 아래에 왔어요.\n“와, 나무가 하늘까지 크다!”\n{주인공:이는} %PLAY_ACT%.\n사각사각, 단풍잎이 높이 날렸지요.\n“낙엽 눈이다!”",
+    "그때 나무 속 작은 구멍에서 훌쩍 소리가 났답니다.\n“훌쩍훌쩍… 부엉…”\n{주인공:이는} %APPROACH_ACT%.\n소리는 나무 안쪽 깊은 데서 새어 나왔지요.\n“거기 누구 있어?”\n구멍 안은 까맣고 조용했어요.",
+    "{주인공:이가} 손을 쏙 넣어 보았어요.\n하지만 구멍이 너무 좁아 깊이 들어가지 않았지요.\n“조금만 기다려, 우리가 도와줄게!”\n아무리 애써도 손이 닿지 않자,\n나무 안쪽 울음소리가 더 크게 들렸답니다.",
+    "{주인공:이는} 나무뿌리 앞에 앉아 다정하게 말했어요.\n“울지 마, 꼭 구해 줄 거야!”\n그때 %HELPER_가% 왔지요.\n“뒤쪽에 낮은 구멍이 있어.”\n둘은 씩씩하게 뒷길로 향했어요.",
+    "알록달록 잎길이 폭신폭신했지요.\n그러자 푹! %HELPER_가% 낙엽에 숨었어요.\n그러자 {주인공:이는} %OBSTACLE_ACT%.\n둘은 깔깔 웃으며 다시 힘차게 걸었답니다.",
+    "드디어 뒤쪽 구멍에 닿았어요.\n{주인공:이는} %MID_ACT%.\n폭신폭신한 잎 속에 아기 부엉이가 있었어요.\n“안녕? 괜찮아, 이제 안심해!”\n하지만 아기 부엉이는 여전히 몸을 떨며 훌쩍였답니다.",
+    "“엄마를 잃어버렸어…….”\n아기 부엉이가 몸을 동그랗게 말았어요.\n눈물이 그렁그렁 맺혔지요.\n겁먹은 깃털이 삐죽삐죽 섰어요.\n%HELPER_가% 속삭였어요.\n“우선 겁먹은 마음부터 따뜻하게 풀어 주자.”",
+    "{주인공:이는} %HELPER_와% 숨을 죽이고 살며시 다가갔어요.\n%SOL1_ACT%\n“이제 엄마를 찾아보자!”\n둘은 아기 부엉이와 함께 숲속을 둘러보았답니다.",
+    "그때 %HELPER_가% 무언가 들은 듯 걸음을 딱 멈췄어요.\n“저 높은 가지 위에서 소리가 나!”\n{주인공:이가} 가지 사이를 들여다보았지요.\n“찾았다! 엄마 부엉이야!”",
+    "아기 부엉이가 폴짝 날았어요.\n엄마 품에 폭 안겼지요.\n“우리가 도왔다!”\n{주인공:이는} %CELEBRATE_ACT%.\n“울지 마, 아기 부엉아.”\n“다음에도 우리가 도와줄게!”"
+  ]
 }

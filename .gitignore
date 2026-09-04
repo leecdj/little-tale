@@ -105,3 +105,6 @@ scripts/capture/**
 # ⚠️ 이 폴더에 **커밋해야 할** 산출물이 다시 생기면 `git add -f`가 필요하다(검수 권고 2026-08-29).
 #    과거에 여기 비교용 이미지를 커밋한 적이 있어서, 다음 사람이 "왜 add가 안 먹지"에서 헤매지 않게 적는다.
 docs/content/book-prose-candidates/_native-review-*.txt
+
+# 감사 스크래치(리포트·편집판 HTML) — 산출물은 아티팩트로 나간다
+.tmp-audit/

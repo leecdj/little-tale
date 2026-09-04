@@ -1,31 +1,31 @@
 {
- "theme": "magic",
- "background": "마법사 탑",
- "branch": 0,
- "label": "magic s1A",
- "pages": [
-  "The morning sun came into the wizard tower.\n{주인공} pushed open the round door.\n“Wow, everything is flying around!”\n{주인공} %PLAY_ACT%.\n“I am the tower wizard!”",
-  "Just then, from behind the curtain, hiccup, came a tiny sound.\n“Huh? Who’s hiding?”\nBehind the curtain, the little fairy was curled up.\n{주인공} %APPROACH_ACT%.\nThe fairy wiped away tears.\nHiccup, the sound came again.",
-  "The fairy sniffled and said.\n“I can’t make a wish because of my hiccups.”\n{주인공} puffed up both cheeks and shouted.\n“Sparkle, sparkle! Giggles, pop!”\nThe corners of the fairy’s mouth lifted slightly.\nBut then, hiccup, it popped out again.",
-  "{주인공} sat next to the fairy.\n“I won’t leave you alone.”\n“I’ll make you smile!”\nJust then, %HELPER% came over.\n“There’s a giggle box in a deep room under the tower.”\n“Let’s go find it together!”",
-  "The three of them went down the stairs one by one.\n%HELPER% looked ahead to check the way.\nBoom! The stairs turned into a slide.\n“The tower is so playful!”\n{주인공} %OBSTACLE_ACT%.\nThe hiccuping fairy giggled.",
-  "At the end of the slide, there was a deep room.\nA box on the shelf rattled.\n{주인공} %MID_ACT%.\n“Sparkle, sparkle! Laughing pop pop!”\nThe fairy’s hiccups stopped for a moment.\nThen HICCUP! A big sound popped out.",
-  "HICCUP! HICCUP!\nWith each hiccup, sparkle dust burst out.\nThe room was covered in dust.\n“The box will get buried in dust!”\nThe fairy’s eyes filled with tears.\n%HELPER% said.\n“Let’s stop the hiccups first.”",
-  "{주인공} and %HELPER% quietly sat down by the fairy.\n%SOL1_ACT%\nThe hiccup sounds got softer and softer.\nThe last hiccup went pop and was gone.\nThe sparkle dust softly settled down.",
-  "{주인공} slowly opened the giggle box.\nA feather floated up from the box.\n“Twinkle, twinkle! Giggles, pop pop pop!”\nThe feather tickled the fairy’s feet.\n“That tickles!”\nThe fairy burst into giggles.",
-  "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nThe room was full of giggles, no more hiccups.\nThe fairy clasped both hands together.\n“Now I can make my wish!”\n“Thank you, fairy.”\n“I’ll come back to laugh with you again!”"
- ],
- "language": "en",
- "sourceKo": [
-  "마법사 탑에 아침 햇살이 들어왔어요.\n{주인공:이가} 둥근 문을 밀고 들어갔지요.\n“어라, 물건이 전부 날아다녀!”\n{주인공:이는} %PLAY_ACT%.\n“나는 탑 마법사다!”",
-  "그때 커튼 뒤 창턱에서 딸꾹, 작은 소리가 났답니다.\n“어? 누가 숨었지?”\n커튼 뒤에 꼬마 요정이 웅크리고 있었어요.\n{주인공:이는} %APPROACH_ACT%.\n요정이 눈물을 훔쳤지요.\n딸꾹, 또 소리가 났답니다.",
-  "요정이 훌쩍이며 말했어요.\n“딸꾹 때문에 소원을 못 빌어.”\n{주인공:이가} 볼을 잔뜩 부풀리며 외쳤지요.\n“반짝, 반짝! 웃음아 톡!”\n요정 입꼬리가 살짝 올라갔어요.\n하지만 딸꾹, 또 튀어나왔지요.",
-  "{주인공:이는} 요정 곁에 앉았어요.\n“혼자 두지 않을게.”\n“꼭 웃게 해 줄게!”\n그때 %HELPER_가% 다가왔어요.\n“탑 아래 깊은 방에 웃음 상자가 있어.”\n“그럼 같이 찾아보자!”",
-  "셋은 계단을 하나씩 내려갔어요.\n%HELPER_가% 앞에서 길을 살폈지요.\n그런데 우르릉! 계단이 미끄럼틀로 변했어요.\n“탑이 장난꾸러기네!”\n{주인공:이는} %OBSTACLE_ACT%.\n딸꾹질하던 요정이 피식 웃었답니다.",
-  "미끄럼 끝에 깊은 방이 나왔어요.\n선반 위 상자가 덜그럭했지요.\n{주인공:이는} %MID_ACT%.\n“반짝, 반짝! 웃음아 톡톡!”\n요정의 딸꾹이 잠깐 멈췄어요.\n그러다 딸꾹! 커다란 소리가 터졌답니다.",
-  "딸꾹! 딸꾹!\n딸꾹질할 때마다 반짝 가루가 펑펑 터졌어요.\n방 안이 온통 가루투성이가 되었지요.\n“상자가 가루에 파묻히겠어!”\n요정 눈에 눈물이 그렁그렁 맺혔어요.\n%HELPER_가% 말했어요.\n“먼저 딸꾹부터 멈추자.”",
-  "{주인공:이는} %HELPER_와% 요정 곁으로 살며시 다가앉았어요.\n%SOL1_ACT%\n딸꾹 소리가 점점 작아졌어요.\n마지막 딸꾹이 뽕, 사라졌지요.\n반짝 가루가 사르르 가라앉았답니다.",
-  "{주인공:이는} 웃음 상자를 조심조심 열었어요.\n상자에서 깃털이 둥실 떴지요.\n“반짝, 반짝! 웃음아 톡톡톡!”\n깃털이 요정 발바닥을 살살 간질였어요.\n“간지러워!”\n요정이 까르르 웃었답니다.",
-  "“마법이 통했다!”\n{주인공:이는} %CELEBRATE_ACT%.\n딸꾹 없이 웃음소리만 가득했어요.\n요정이 두 손을 꼭 모았지요.\n“이제 소원을 빌 수 있어!”\n“고마워, 요정아.”\n“다음에도 같이 웃으러 올게!”"
- ]
+  "theme": "magic",
+  "background": "마법사 탑",
+  "branch": 0,
+  "label": "magic s1A",
+  "pages": [
+    "The morning sun came into the wizard tower.\n{주인공} pushed open the round door.\n“Wow, everything is flying around!”\n{주인공} %PLAY_ACT%.\n“I am the tower wizard!”",
+    "Just then, from behind the curtain, hiccup, came a tiny sound.\n“Huh? Who’s hiding?”\nBehind the curtain, the little fairy was curled up.\n{주인공} %APPROACH_ACT%.\nThe fairy wiped away tears.\nHiccup, the sound came again.",
+    "The fairy sniffled and said.\n“I can’t make a wish because of my hiccups.”\n{주인공} puffed up both cheeks and shouted.\n“Sparkle, sparkle! Giggles, pop!”\nThe corners of the fairy’s mouth lifted slightly.\nBut then, hiccup, it popped out again.",
+    "{주인공} sat next to the fairy.\n“I won’t leave you alone.”\n“I’ll make you smile!”\nJust then, %HELPER% came over.\n“There’s a giggle box in a deep room under the tower.”\n“Let’s go find it together!”",
+    "The three of them went down the stairs one by one.\n%HELPER% looked ahead to check the way.\nBut boom! The stairs turned into a slide.\n“The tower is so playful!”\n{주인공} %OBSTACLE_ACT%.\nThe hiccuping fairy giggled.",
+    "At the end of the slide, there was a deep room.\nA box on the shelf rattled.\n{주인공} %MID_ACT%.\n“Sparkle, sparkle! Laughing pop pop!”\nThe fairy’s hiccups stopped for a moment.\nThen HICCUP! A big sound popped out.",
+    "HICCUP! HICCUP!\nWith each hiccup, sparkle dust burst out.\nThe room was covered in dust.\n“The box will get buried in dust!”\nThe fairy’s eyes filled with tears.\n%HELPER% said.\n“Let’s stop the hiccups first.”",
+    "{주인공} and %HELPER% quietly sat down by the fairy.\n%SOL1_ACT%\nThe hiccup sounds got softer and softer.\nThe last hiccup went pop and was gone.\nThe sparkle dust softly settled down.",
+    "{주인공} slowly opened the giggle box.\nA feather floated up from the box.\n“Twinkle, twinkle! Giggles, pop pop pop!”\nThe feather tickled the fairy’s feet.\n“That tickles!”\nThe fairy burst into giggles.",
+    "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nThe room was full of giggles, no more hiccups.\nThe fairy clasped both hands together.\n“Now I can make my wish!”\n“Thank you, fairy.”\n“I’ll come back to laugh with you again!”"
+  ],
+  "language": "en",
+  "sourceKo": [
+    "마법사 탑에 아침 햇살이 들어왔어요.\n{주인공:이가} 둥근 문을 밀고 들어갔지요.\n“어라, 물건이 전부 날아다녀!”\n{주인공:이는} %PLAY_ACT%.\n“나는 탑 마법사다!”",
+    "그때 커튼 뒤 창턱에서 딸꾹, 작은 소리가 났답니다.\n“어? 누가 숨었지?”\n커튼 뒤에 꼬마 요정이 웅크리고 있었어요.\n{주인공:이는} %APPROACH_ACT%.\n요정이 눈물을 훔쳤지요.\n딸꾹, 또 소리가 났답니다.",
+    "요정이 훌쩍이며 말했어요.\n“딸꾹 때문에 소원을 못 빌어.”\n{주인공:이가} 볼을 잔뜩 부풀리며 외쳤지요.\n“반짝, 반짝! 웃음아 톡!”\n요정 입꼬리가 살짝 올라갔어요.\n하지만 딸꾹, 또 튀어나왔지요.",
+    "{주인공:이는} 요정 곁에 앉았어요.\n“혼자 두지 않을게.”\n“꼭 웃게 해 줄게!”\n그때 %HELPER_가% 다가왔어요.\n“탑 아래 깊은 방에 웃음 상자가 있어.”\n“그럼 같이 찾아보자!”",
+    "셋은 계단을 하나씩 내려갔어요.\n%HELPER_가% 앞에서 길을 살폈지요.\n그런데 우르릉! 계단이 미끄럼틀로 변했어요.\n“탑이 장난꾸러기네!”\n{주인공:이는} %OBSTACLE_ACT%.\n딸꾹질하던 요정이 피식 웃었답니다.",
+    "미끄럼 끝에 깊은 방이 나왔어요.\n선반 위 상자가 덜그럭했지요.\n{주인공:이는} %MID_ACT%.\n“반짝, 반짝! 웃음아 톡톡!”\n요정의 딸꾹이 잠깐 멈췄어요.\n그러다 딸꾹! 커다란 소리가 터졌답니다.",
+    "딸꾹! 딸꾹!\n딸꾹질할 때마다 반짝 가루가 펑펑 터졌어요.\n방 안이 온통 가루투성이가 되었지요.\n“상자가 가루에 파묻히겠어!”\n요정 눈에 눈물이 그렁그렁 맺혔어요.\n%HELPER_가% 말했어요.\n“먼저 딸꾹부터 멈추자.”",
+    "{주인공:이는} %HELPER_와% 요정 곁으로 살며시 다가앉았어요.\n%SOL1_ACT%\n딸꾹 소리가 점점 작아졌어요.\n마지막 딸꾹이 뽕, 사라졌지요.\n반짝 가루가 사르르 가라앉았답니다.",
+    "{주인공:이는} 웃음 상자를 조심조심 열었어요.\n상자에서 깃털이 둥실 떴지요.\n“반짝, 반짝! 웃음아 톡톡톡!”\n깃털이 요정 발바닥을 살살 간질였어요.\n“간지러워!”\n요정이 까르르 웃었답니다.",
+    "“마법이 통했다!”\n{주인공:이는} %CELEBRATE_ACT%.\n딸꾹 없이 웃음소리만 가득했어요.\n요정이 두 손을 꼭 모았지요.\n“이제 소원을 빌 수 있어!”\n“고마워, 요정아.”\n“다음에도 같이 웃으러 올게!”"
+  ]
 }
