@@ -17,14 +17,10 @@
  *      그 절반 크기다 — 「작가명 없애자」에서 「작게 유지하자」로 판정이 한 번 바뀌었고,
  *      바뀐 뒤 값이 이것이다.
  *
- *      🔴 **「한 줄」과 「읽을 수 있는 크기」는 작은 칸에서 양립하지 않는다.**
- *         칸 폭에 비례시키므로(`6.2cqw`) 264px 칸에서는 16.1px이지만 **112px 칸에서는 6.7px**이다
- *         (브라우저 실측). 6.7px은 읽는 글자가 아니고, 랜딩 활자 종수는 잠금값이라
- *         (charter/BASELINE) 그런 종을 새로 만들 수도 없다.
- *         남는 길은 둘뿐이었다 — **두 줄로 접거나**(편집장이 방금 기각), **작은 칸에서는 제목을 끄거나**.
- *         후자를 골랐다: 작은 칸은 그림만 보여 준다(이 변경 전 랜딩이 그랬으므로 회귀가 아니다).
- *         제목은 **누르면 팝업의 표지·헤더**에서 온전히 읽힌다.
- *      ⚠️ 되돌리려면 «칸을 키우는» 쪽이 먼저다 — 글자만 키우면 긴 제목(영어 28자)이 잘린다.
+ *      ⚠️ **작은 칸에서는 글자가 아주 작다.** 칸 폭 비례라 236px 칸의 15.3px이 104px 칸에서는
+ *         **6.8px**이 된다(제목 기준·브라우저 실측. 작가명은 그 70%). 한때 lg 미만에서 글자를
+ *         껐다가, 편집장이 조율판에서 실제 크기를 보고 **「모든 칸에서 켠다」(최소 칸 96px)**로
+ *         판정했다(2026-09-04). 되돌릴 자리는 `titleClassName`이다.
  *   ③ 등장 모션 없음 — `animate-write-in`은 **뷰어 전용**이다(DESIGN.md §6: 「챗·랜딩에 쓰지 말 것」).
  *      랜딩에서 이름이 쓰여지는 연출을 하면 «지금 만들어지는 중»으로 읽힌다.
  */
@@ -68,7 +64,7 @@ export function SampleCoverArt({ book, sizeClassName, titleClassName = "block", 
           🔴 제목이 바닥에서 올라오면서(아래) 스크림도 **같이 올라온다** — 제목이 스크림 위쪽
              가장자리에 걸치면 글자 절반만 보호받아 대비가 반쪽이 된다. */}
       <span
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-black/70 via-black/40 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[26%] bg-gradient-to-t from-black/70 via-black/40 to-transparent"
         aria-hidden
       />
       {/* 🔴 **제목은 바닥에 붙이지 않는다** [편집장 2026-09-04 「제목처럼 보이려면 좀 더 위에」].
@@ -76,9 +72,9 @@ export function SampleCoverArt({ book, sizeClassName, titleClassName = "block", 
           아래에 그림이 남아 있어야 «판면 위에 놓인 제목»이 된다.
           위치를 px이 아니라 칸 폭 비례(`cqw`)로 잡는 이유는 활자와 같다 — 104~236px 칸이
           같은 얼굴이어야 하고, px으로 박으면 작은 칸에서 제목이 그림 밖으로 밀린다.
-          값은 15 → **11cqw**로 한 번 내렸다(편집장 「조금만 더 밑에, 아주 조금」) — 236px 칸에서
-          35px → 26px. 더 내리면 다시 바닥에 붙어 캡션으로 읽히므로 이 언저리가 하한이다. */}
-      <span className="absolute inset-x-0 bottom-[11cqw] px-[4cqw] text-center">
+          값 내력: 15 → 11 → **8.5cqw**(편집장이 조율판에서 직접 고른 값, 2026-09-04). 236px 칸에서
+          20px. 더 내리면 바닥에 붙어 캡션으로 읽힌다. */}
+      <span className="absolute inset-x-0 bottom-[8.5cqw] px-[4cqw] text-center">
         {/*
           🔴 **한 줄이다** [편집장 2026-09-04 「제목 폰트 줄여서 한 줄로 보이게」].
              종전은 두 줄까지 허용(`line-clamp-2`)이라 긴 제목이 그림을 절반 덮었다.
@@ -91,16 +87,17 @@ export function SampleCoverArt({ book, sizeClassName, titleClassName = "block", 
         */}
         <span
           className={cn(
-            "whitespace-nowrap text-[6.2cqw] font-bold leading-tight text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]",
+            "whitespace-nowrap text-[6.5cqw] font-bold leading-tight text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]",
             titleClassName,
           )}
         >
           {book.title}
         </span>
         {/* 작가명 — **작게** [편집장 2026-09-04, 「없애자」에서 되돌린 판정].
-            제목의 약 4분의 3 크기(6.2 → 4.6cqw = 14.4px 옆의 10.7px)라 위계는 분명하되
-            **읽히기는 한다**. 한 번 3.6cqw로 넣었다가 8.4px이 나와 올렸다 — 「작게」는
-            «읽지 말라»가 아니다. 제목과 같은 가시성 규칙을 탄다(작은 칸에서는 둘 다 꺼진다).
+            제목의 약 70% 크기(6.5 → 4.6cqw)라 위계는 분명하되 읽히기는 한다. 한 번 3.6cqw로
+            넣었다가 8.4px이 나와 올렸다 — 「작게」는 «읽지 말라»가 아니다.
+            🔴 편집장이 조율판에서 「글자 켜는 최소 칸 = 96px」을 골랐다 — **모든 칸에서 켠다**
+               (폰 104px 포함). 그 크기가 몇 px인지는 아래 헤더 주석에 실측으로 적혀 있다.
             🔴 블록이 **바닥 기준**(`bottom-[15cqw]`)이라, 이 줄이 붙으면 제목이 그만큼 위로
                올라간다. 「제목처럼 보이려면 좀 더 위에」라는 판정과 방향이 같다. */}
         <span

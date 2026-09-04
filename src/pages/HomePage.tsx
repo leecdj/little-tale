@@ -521,9 +521,11 @@ const HomePage = () => {
                   aria-label="완성된 동화책 샘플 보기"
                   className="group block rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-background"
                 >
-                  {/* 겹침 −24 → −12px: 표지에 제목이 얹히면서 바깥 두 권의 제목이 잘렸다
-                      (아래 섹션의 같은 자리 주석에 실측). 부채 펼침 hover는 그대로다. */}
-                  <div className="flex items-end -space-x-3">
+                  {/* 겹침은 아래 섹션과 **같은 값**(−20px, 편집장이 조율판에서 고름 2026-09-04).
+                      조율판은 세 칸 크기에 같은 겹침을 걸어 보여 주므로 여기만 다르면 «본 것»과
+                      화면이 갈린다. ⚠️ 148px 칸에서 −20px은 비율이 커서 양옆 제목 끝이 가려진다
+                      — 되돌릴 때는 섹션과 함께 움직일 것. */}
+                  <div className="flex items-end -space-x-5">
                     {SAMPLE_BOOKS.map((book, i) => (
                       <span
                         key={book.id}
@@ -542,10 +544,9 @@ const HomePage = () => {
                             아래 섹션이 진짜 책으로 바뀌면서 첫 화면만 다른 책을 보여주게 됐다.
                             ⚠️ 클릭 동작은 그대로 «아래 섹션으로 데려가기»다 — 히어로에서 팝업을
                                여는 안(3-C)은 편집장이 기각했다(시작 버튼과 클릭이 갈린다). */}
-                        {/* 히어로 칸은 148px 고정이라 한 줄 제목이 9.2px이 된다 — 읽는 글자가
-                            아니어서 끈다(`SampleCoverArt` 헤더의 실측). 여기서는 표지 «그림»이
-                            증거이고, 제목은 아래 섹션과 팝업이 말한다. */}
-                        <SampleCoverArt book={book} sizeClassName="w-[148px] h-[148px]" titleClassName="hidden" />
+                        {/* 히어로도 제목·작가를 켠다 — 편집장이 조율판에서 「글자 켜는 최소 칸 96px」로
+                            판정했다(2026-09-04). 148px 칸이라 제목이 9.6px 언저리다. */}
+                        <SampleCoverArt book={book} sizeClassName="w-[148px] h-[148px]" />
                         {i === 1 && (
                           <span
                             aria-hidden

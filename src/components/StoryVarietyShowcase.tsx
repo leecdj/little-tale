@@ -97,12 +97,12 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
              잘라 먹었다 → 겹침을 −8/−12/−16으로 줄였다.
           ② 그런데 제목이 **한 줄**이 되자(편집장 지시) 글자가 카드 양끝까지 뻗어, 줄인 겹침에도
              다시 가렸다(실측: 「…있을까«?»」·「«W»here Did the…」).
-          ⇒ 겹침 대신 **틈**을 준다. 잃는 것은 «쌓여 있는» 느낌이고, 얻는 것은 제목이 온전히
-             읽히는 것이다 — 표지에 글자를 얹은 이유가 후자다. ∓6° 기울기는 그대로라 여전히
-             «흩어 놓은 세 권»으로 읽힌다.
-          ⚠️ 폭 계산: lg에서 3×236 + 틈 16 = 724px로 좌측 칼럼(772px) 안. xl 264는 3×264+16 =
-             808px로 **넘치므로 걷었다**(lg 값에서 멈춘다). 카드를 다시 키우려면 이 수부터 다시 잰다. */}
-      <div className="group flex items-end justify-center gap-2">
+          ③ 틈으로 바꿨다가, **편집장이 조율판에서 겹침 −20px으로 되돌렸다**(2026-09-04).
+             ⚠️ 그러면 ①②의 위험이 돌아온다 — 가운데 카드가 `z-10`이라 **양옆 표지의 바깥쪽
+                제목 끝**을 덮을 수 있다. 값을 바꿀 때는 반드시 세 표지의 제목 끝을 눈으로 볼 것.
+          ⚠️ 폭 계산: lg에서 3×236 − 겹침 40 = 668px로 좌측 칼럼(772px) 안. 카드를 키우려면
+             이 수부터 다시 잰다(xl 264는 종전에 넘쳐서 걷었다). */}
+      <div className="group flex items-end justify-center -space-x-5">
         {books.slice(0, 3).map((book, i) => (
           <button
             key={book.id}
@@ -132,9 +132,6 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
             <SampleCoverArt
               book={book}
               sizeClassName="w-[104px] h-[104px] sm:w-[140px] sm:h-[140px] md:w-[116px] md:h-[116px] lg:w-[236px] lg:h-[236px]"
-              /* 제목은 **lg(칸 236px)부터**만 켠다 — 그 아래는 한 줄에 맞추면 7~9px이 되어
-                 읽는 글자가 아니다(`SampleCoverArt` 헤더에 실측). 작은 칸은 그림만 말한다. */
-              titleClassName="hidden lg:block"
             />
             {/* 가운데 한 장만 빛이 훑는다 — 히어로와 같은 신호("여기 있다"). ChoiceCards의 ww-card-shimmer 재사용. */}
             {i === 1 && (
