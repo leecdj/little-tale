@@ -1,31 +1,31 @@
 {
- "theme": "adventure",
- "background": "깜깜 동굴",
- "branch": 0,
- "label": "adventure s3A",
- "pages": [
-  "The wind went whoosh at the dark cave entrance.\n{주인공} stepped inside with one foot.\n“Wow! It’s really deep in here!”\nDrip. Drip. Water drops fell.\n{주인공} %PLAY_ACT%.\n“Yahoo!”\n“Yahoooo!” The echo swirled back.",
-  "Just then, the wall went flash! A light shone.\n{주인공} %APPROACH_ACT%.\nOn the wall was a picture of the crystal room.\nAt the end of the picture, there was a little light mark.\n“What’s that?”",
-  "{주인공} put the light on the picture.\nLittle spots appeared one by one.\n{주인공} pressed one firmly.\nPress!\nIt didn't budge.\n“Huh? Why will it not turn on?”",
-  "{주인공} looked deeper into the cave.\n“I’m going to find the crystal room!”\nJust then, %HELPER% came up.\n“In deep places, you have to listen well.”\n{주인공} perked up both ears.\n“The sound tells you the way?”\n“Yep. Let’s find the crystal room together!”",
-  "The two of them went deeper into the cave.\nPebbles rolled and rolled.\n{주인공} stepped very slowly.\nOh no, the path split into two!\n“The bigger the path, the longer the echo.”\n{주인공} %OBSTACLE_ACT%.\nThe echo echoed back long from the left.\n“The left must be deeper!”",
-  "{주인공} and %HELPER% ran down the left path.\nAt the end of the dark path, a big room appeared.\n“Found it! It’s the crystal room!”\n{주인공} %MID_ACT%.\nThen {주인공} shone the light.\n“Sparkle, sparkle, open up, door!”\nBut the door didn’t open.",
-  "Whoosh!\nA strong wind came.\nThe light turned off.\n“Ah! It’s so dark!”\nNothing could be seen.\nWhoo~ Only the wind could be heard.\n{주인공} stayed close to %HELPER%.",
-  "“What should we do?”\n{주인공} held still.\nDrip. Drip.\n%SOL1_ACT%\nAt last, {주인공} got to the wall where the water dripped.\nA little light sparkled on the wall.",
-  "%HELPER% stopped right there.\n“Look, it’s bright!”\n{주인공} pushed the light spot.\n“Twinkle, twinkle, turn on the light!”\nFlash!\nThe crystal room lit up brightly.",
-  "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nThe echo raced to the end of the cave.\nThe crystals glowed and glowed.\n“Crystal room, I’ll come play again!”"
- ],
- "language": "en",
- "sourceKo": [
-  "깜깜한 동굴 입구에서 바람이 후우 불었어요.\n{주인공:이가} 한 발 쏙 들어섰지요.\n“와! 안이 정말 깊다!”\n똑. 똑. 물방울이 떨어졌어요.\n{주인공:이는} %PLAY_ACT%.\n“야호오!”\n“야호오오!” 메아리가 빙글빙글 돌아왔지요.",
-  "그때 벽에서 반짝! 빛이 났어요.\n{주인공:이는} %APPROACH_ACT%.\n벽에는 수정 방 그림이 그려져 있었어요.\n그림 끝에는 작은 빛 표시도 있었답니다.\n“저게 뭐지?”",
-  "{주인공:이는} 그림에 등불을 비춰 보았어요.\n작은 표시들이 하나둘 나타났지요.\n{주인공:이가} 하나를 꾹 눌렀어요.\n꾹!\n꿈쩍도 하지 않았어요.\n“어? 왜 안 켜지지?”",
-  "{주인공:이는} 동굴 안쪽을 바라봤어요.\n“수정 방을 꼭 찾아낼 거야!”\n그때 %HELPER_가% 톡톡 다가왔지요.\n“깊은 곳에서는 소리를 잘 들어야 해.”\n{주인공:이가} 귀를 쫑긋 세웠어요.\n“소리가 길을 알려 주는 거야?”\n“응. 같이 수정 방을 찾아보자!”",
-  "둘은 동굴 안쪽으로 들어갔어요.\n자갈이 데굴데굴 굴렀지요.\n{주인공:이는} 발을 조심조심 옮겼어요.\n앗, 길이 두 갈래로 갈라졌어요!\n“큰 길일수록 메아리가 길게 울린대.”\n{주인공:이는} %OBSTACLE_ACT%.\n왼쪽에서 메아리가 길게 돌아왔어요.\n“왼쪽이 더 깊나 봐!”",
-  "{주인공:이는} %HELPER_와% 왼쪽 길로 달려갔어요.\n어둑한 길 끝에 넓은 방이 나타났지요.\n“찾았다! 수정 방이야!”\n{주인공:이는} %MID_ACT%.\n그러곤 등불을 비췄어요.\n“반짝반짝, 문아 열려라!”\n그런데 문은 열리지 않았답니다.",
-  "그 순간 후욱!\n바람이 세차게 불었어요.\n등불이 툭 꺼졌지요.\n“앗! 깜깜해!”\n아무것도 보이지 않았어요.\n웅웅~ 바람 소리만 들렸지요.\n{주인공:이는} %HELPER_와% 꼭 붙어 섰어요.",
-  "“어떻게 하지?”\n{주인공:이가} 숨을 죽였어요.\n똑. 똑.\n%SOL1_ACT%\n드디어 물방울 소리가 나는 벽 앞에 닿았어요.\n벽에 작은 빛이 반짝였답니다.",
-  "%HELPER_가% 걸음을 딱 멈췄어요.\n“저기, 반짝여!”\n{주인공:이는} 빛 표시를 꾹 눌렀지요.\n“반짝반짝, 불을 켜라!”\n번쩍!\n수정 방이 환하게 깨어났어요.",
-  "“우리가 찾았다!”\n{주인공:이는} %CELEBRATE_ACT%.\n메아리가 동굴 끝까지 달려갔지요.\n수정들도 반짝반짝 빛났어요.\n“수정 방아, 다음에 또 놀러 올게!”"
- ]
+  "theme": "adventure",
+  "background": "깜깜 동굴",
+  "branch": 0,
+  "label": "adventure s3A",
+  "pages": [
+    "The wind went whoosh at the dark cave entrance.\n{주인공} stepped inside with one foot.\n“Wow! It’s really deep in here!”\nDrip. Drip. Water drops fell.\n{주인공} %PLAY_ACT%.\n“Yahoo!”\n“Yahoooo!” The echo swirled back.",
+    "Just then, the wall went flash! A light shone.\n{주인공} %APPROACH_ACT%.\nOn the wall was a picture of the crystal room.\nAt the end of the picture, there was a little light mark.\n“What’s that?”",
+    "{주인공} put the light on the picture.\nLittle spots appeared one by one.\n{주인공} pressed one firmly.\nPress!\nIt didn't budge.\n“Huh? Why will it not turn on?”",
+    "{주인공} looked deeper into the cave.\n“I’m going to find the crystal room!”\nJust then, %HELPER% came up.\n“In deep places, you have to listen well.”\n{주인공} perked up both ears.\n“The sound tells you the way?”\n“Yep. Let’s find the crystal room together!”",
+    "The two of them went deeper into the cave.\nPebbles rolled and rolled.\n{주인공} stepped very slowly.\nJust then, oh no, the path split into two!\n“The bigger the path, the longer the echo.”\n{주인공} %OBSTACLE_ACT%.\nThe echo echoed back long from the left.\n“The left must be deeper!”",
+    "{주인공} and %HELPER% ran down the left path.\nAt the end of the dark path, a big room appeared.\n“Found it! It’s the crystal room!”\n{주인공} %MID_ACT%.\nThen {주인공} shone the light.\n“Sparkle, sparkle, open up, door!”\nBut the door didn’t open.",
+    "Whoosh!\nA strong wind came.\nThen the light turned off.\n“Ah! It’s so dark!”\nNothing could be seen.\nWhoo~ Only the wind could be heard.\n{주인공} stayed close to %HELPER%.",
+    "“What should we do?”\n{주인공} held still.\nDrip. Drip.\n%SOL1_ACT%\nAt last, {주인공} got to the wall where the water dripped.\nA little light sparkled on the wall.",
+    "%HELPER% stopped right there.\n“Look, it’s bright!”\n{주인공} pushed the light spot.\n“Twinkle, twinkle, turn on the light!”\nFlash!\nThe crystal room lit up brightly.",
+    "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nThe echo raced to the end of the cave.\nThe crystals glowed and glowed.\n“Crystal room, I’ll come play again!”"
+  ],
+  "language": "en",
+  "sourceKo": [
+    "깜깜한 동굴 입구에서 바람이 후우 불었어요.\n{주인공:이가} 한 발 쏙 들어섰지요.\n“와! 안이 정말 깊다!”\n똑. 똑. 물방울이 떨어졌어요.\n{주인공:이는} %PLAY_ACT%.\n“야호오!”\n“야호오오!” 메아리가 빙글빙글 돌아왔지요.",
+    "그때 벽에서 반짝! 빛이 났어요.\n{주인공:이는} %APPROACH_ACT%.\n벽에는 수정 방 그림이 그려져 있었어요.\n그림 끝에는 작은 빛 표시도 있었답니다.\n“저게 뭐지?”",
+    "{주인공:이는} 그림에 등불을 비춰 보았어요.\n작은 표시들이 하나둘 나타났지요.\n{주인공:이가} 하나를 꾹 눌렀어요.\n꾹!\n꿈쩍도 하지 않았어요.\n“어? 왜 안 켜지지?”",
+    "{주인공:이는} 동굴 안쪽을 바라봤어요.\n“수정 방을 꼭 찾아낼 거야!”\n그때 %HELPER_가% 톡톡 다가왔지요.\n“깊은 곳에서는 소리를 잘 들어야 해.”\n{주인공:이가} 귀를 쫑긋 세웠어요.\n“소리가 길을 알려 주는 거야?”\n“응. 같이 수정 방을 찾아보자!”",
+    "둘은 동굴 안쪽으로 들어갔어요.\n자갈이 데굴데굴 굴렀지요.\n{주인공:이는} 발을 조심조심 옮겼어요.\n그때 앗, 길이 두 갈래로 갈라졌어요!\n“큰 길일수록 메아리가 길게 울린대.”\n{주인공:이는} %OBSTACLE_ACT%.\n왼쪽에서 메아리가 길게 돌아왔어요.\n“왼쪽이 더 깊나 봐!”",
+    "{주인공:이는} %HELPER_와% 왼쪽 길로 달려갔어요.\n어둑한 길 끝에 넓은 방이 나타났지요.\n“찾았다! 수정 방이야!”\n{주인공:이는} %MID_ACT%.\n그러곤 등불을 비췄어요.\n“반짝반짝, 문아 열려라!”\n그런데 문은 열리지 않았답니다.",
+    "그 순간 후욱!\n바람이 세차게 불었어요.\n그러자 등불이 툭 꺼졌지요.\n“앗! 깜깜해!”\n아무것도 보이지 않았어요.\n웅웅~ 바람 소리만 들렸지요.\n{주인공:이는} %HELPER_와% 꼭 붙어 섰어요.",
+    "“어떻게 하지?”\n{주인공:이가} 숨을 죽였어요.\n똑. 똑.\n%SOL1_ACT%\n드디어 물방울 소리가 나는 벽 앞에 닿았어요.\n벽에 작은 빛이 반짝였답니다.",
+    "%HELPER_가% 걸음을 딱 멈췄어요.\n“저기, 반짝여!”\n{주인공:이는} 빛 표시를 꾹 눌렀지요.\n“반짝반짝, 불을 켜라!”\n번쩍!\n수정 방이 환하게 깨어났어요.",
+    "“우리가 찾았다!”\n{주인공:이는} %CELEBRATE_ACT%.\n메아리가 동굴 끝까지 달려갔지요.\n수정들도 반짝반짝 빛났어요.\n“수정 방아, 다음에 또 놀러 올게!”"
+  ]
 }

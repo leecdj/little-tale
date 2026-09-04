@@ -46,10 +46,14 @@ test("음성 대조 — 멀쩡한 자리는 안 막는다", () => {
   assert.equal(rejectAdd("{주인공:이는} %OBSTACLE_ACT%.", "그러고는", 6), undefined);
 });
 
-test("koHead는 따옴표를 벗기고 본다", () => {
+test("koHead는 내레이터 줄만 본다 — 대사 안의 말은 표지가 아니다", () => {
   assert.equal(koHead("그때 바람이 불었어요."), "그때");
-  assert.equal(koHead("“그런데 이게 뭐지?”"), "그런데");
   assert.equal(koHead("바람이 불었어요."), undefined);
+  // 🔴 계약이 바뀌었다(2026-09-04). 「“이제 코앞이야!”」의 「이제」는 인물이 말하는 now지
+  //    이야기를 잇는 표지가 아니다 — 영어가 「We’re almost there!」로 옮긴 것이 옳은데
+  //    정합 검사가 「영어가 흘렸다」고 잡았다(편집장 회신에서 드러남). 대사 8줄이 오탐이었다.
+  assert.equal(koHead("“그런데 이게 뭐지?”"), undefined);
+  assert.equal(koHead("“이제 코앞이야!”"), undefined);
 });
 
 test("영어는 두 자를 쓴다 — 머리(enHead)와 줄 전체(enMark)", () => {

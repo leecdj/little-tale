@@ -1,31 +1,31 @@
 {
- "theme": "friendship",
- "background": "잔디 운동장",
- "branch": 0,
- "label": "friendship s2A",
- "pages": [
-  "The sun rolled across the grassy field.\n{주인공} stepped onto the field.\nA ball was sitting on the grass.\n{주인공} %PLAY_ACT%.\nWhoosh, the ball rolled on the grass.\nThe kids ran after the ball.\n“I’ll get it!”",
-  "Over there, a friend was sitting alone under the tree.\n“Oh? Sitting alone?”\n{주인공} %APPROACH_ACT%.\nThe friend looked up a little, then looked down again.\n“Hi…” the friend spoke softly.",
-  "The friend’s fingers wiggled.\n“I’m always last…”\nThere was no room on the kids’ team.\n{주인공} walked over to the friend.\n“Don’t stay alone. Come with us!”\nThe friend just moved their lips without answering.",
-  "{주인공} stood right next to the friend.\n“It’s okay. I’ll go with you!”\nJust then, %HELPER% hopped over.\n“The three of us can go together.”\n“Let’s walk side by side.”",
-  "The three of them walked along the white line.\n“Do you like kicking the ball?”\nThe friend gave a little nod.\nAll at once, whoosh! The sprinkler sprayed across the path.\n“Oh no! We can’t go this way!”\n{주인공} %OBSTACLE_ACT%.\nThe three of them made it safely across the grass.",
-  "In front of the team, all three of them stood together.\n{주인공} looked at the kids and said.\n“This is our friend who wants to play with us. Is it okay if we play together?”\n{주인공} %MID_ACT%.\nThe kids nodded happily.",
-  "“You kick it first!”\nAll eyes were on the friend.\nThe friend froze like ice.\n“I… can’t do it.”\nThe kids whispered to each other.\nThe friend’s face turned red.",
-  "{주인공} and %HELPER% went to the frozen friend.\n“It’s okay. You can go slow.”\n%SOL1_ACT%\n“Yeah, let’s try!”\nThe friend’s voice got stronger.",
-  "The friend kicked the ball hard!\nThe ball soared through the air.\n“Wow! Great job!”\nThe kids clapped and cheered.\nThe friend smiled wide.\n“I can do it too!”",
-  "“Now we’re all one team!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} stood in the middle of the field, holding my friend's hand.\n“I felt brave because we were together.”\n“Friend, let’s be on the same team tomorrow too!”"
- ],
- "language": "en",
- "sourceKo": [
-  "잔디 운동장에 햇살이 데굴데굴 굴렀어요.\n{주인공:이가} 운동장으로 들어섰지요.\n잔디 위에는 공 하나가 놓여 있었어요.\n{주인공:이는} %PLAY_ACT%.\n슝, 공이 잔디 위를 굴러갔어요.\n아이들이 공을 따라 우르르 뛰었지요.\n“내가 잡을게!”",
-  "그때 저만치 나무 그늘 아래 한 친구가 혼자 앉아 있었어요.\n“어? 혼자 앉아 있네?”\n{주인공:이는} %APPROACH_ACT%.\n친구가 고개를 살짝 들었다가 다시 숙였지요.\n“안녕…” 하고 작게 인사했답니다.",
-  "친구 손끝이 꼼지락꼼지락했어요.\n“나는 맨날 마지막이야…”\n아이들 팀에는 빈자리가 안 보였지요.\n{주인공:이가} 친구에게 다가갔어요.\n“혼자 있지 말고, 우리랑 같이 가자!”\n친구는 대답 없이 입술만 달싹달싹했어요.",
-  "{주인공:이가} 친구 옆에 딱 섰어요.\n“괜찮아. 내가 같이 가 줄게!”\n그때 %HELPER_가% 폴짝 곁으로 왔답니다.\n“우리 셋이 같이 가면 돼.”\n“나란히 붙어서 가자.”",
-  "셋은 하얀 선을 따라 걸었어요.\n“공 차는 거 좋아해?”\n친구가 조그맣게 고개를 끄덕였지요.\n그때 촤아! 스프링클러 물줄기가 길을 가로막았어요.\n“어? 이쪽으로는 못 가겠는데?”\n{주인공:이는} %OBSTACLE_ACT%.\n셋은 무사히 잔디밭을 건넜답니다.",
-  "팀 아이들 앞에 셋이 섰어요.\n{주인공:이는} 아이들을 보며 말했어요.\n“우리랑 같이 놀 친구야. 같이 해도 되지?”\n{주인공:이는} %MID_ACT%.\n아이들이 좋다고 고개를 끄덕였지요.",
-  "“네가 먼저 차 봐!”\n모두의 눈이 친구에게 쏠렸어요.\n친구는 그만 꽁꽁 얼음이 되어 버렸지요.\n“나… 못 하겠어.”\n아이들 사이에서 웅성웅성 소리가 들렸어요.\n친구 얼굴이 빨개졌답니다.",
-  "{주인공:이는} %HELPER_와% 굳어 버린 친구 곁으로 다가갔어요.\n“괜찮아. 천천히 해도 돼.”\n%SOL1_ACT%\n“그래, 해 보자!”\n친구 목소리에 힘이 들어갔어요.",
-  "친구가 공을 힘껏 뻥 찼어요!\n공이 시원하게 날아갔지요.\n“우와! 잘한다!”\n아이들이 손뼉 치며 환호했어요.\n친구도 활짝 웃었어요.\n“나도 할 수 있어!”",
-  "“이제 우리 다 같이 한 팀이야!”\n{주인공:이는} %CELEBRATE_ACT%.\n친구 손을 잡고 운동장 한가운데 섰지요.\n“같이하니까 용기가 났어.”\n“친구야, 내일도 우리 같은 팀 하자!”"
- ]
+  "theme": "friendship",
+  "background": "잔디 운동장",
+  "branch": 0,
+  "label": "friendship s2A",
+  "pages": [
+    "The sun rolled across the grassy field.\n{주인공} stepped onto the field.\nA ball was sitting on the grass.\n{주인공} %PLAY_ACT%.\nWhoosh, the ball rolled on the grass.\nThe kids ran after the ball.\n“I’ll get it!”",
+    "Just then, over there, a friend was sitting alone under the tree.\n“Oh? Sitting alone?”\n{주인공} %APPROACH_ACT%.\nThe friend looked up a little, then looked down again.\n“Hi…” the friend spoke softly.",
+    "The friend’s fingers wiggled.\n“I’m always last…”\nThere was no room on the kids’ team.\n{주인공} walked over to the friend.\n“Don’t stay alone. Come with us!”\nThe friend just moved their lips without answering.",
+    "{주인공} stood right next to the friend.\n“It’s okay. I’ll go with you!”\nJust then, %HELPER% hopped over.\n“The three of us can go together.”\n“Let’s walk side by side.”",
+    "The three of them walked along the white line.\n“Do you like kicking the ball?”\nThe friend gave a little nod.\nAll at once, whoosh! The sprinkler sprayed across the path.\n“Oh no! We can’t go this way!”\n{주인공} %OBSTACLE_ACT%.\nThe three of them made it safely across the grass.",
+    "In front of the team, all three of them stood together.\n{주인공} looked at the kids and said.\n“This is our friend who wants to play with us. Is it okay if we play together?”\n{주인공} %MID_ACT%.\nThe kids nodded happily.",
+    "“You kick it first!”\nAll eyes were on the friend.\nThe friend froze like ice.\n“I… can’t do it.”\nThe kids whispered to each other.\nThe friend’s face turned red.",
+    "{주인공} and %HELPER% went to the frozen friend.\n“It’s okay. You can go slow.”\n%SOL1_ACT%\n“Yeah, let’s try!”\nThe friend’s voice got stronger.",
+    "The friend kicked the ball hard!\nThe ball soared through the air.\n“Wow! Great job!”\nThe kids clapped and cheered.\nThe friend smiled wide.\n“I can do it too!”",
+    "“Now we’re all one team!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} stood in the middle of the field, holding my friend's hand.\n“I felt brave because we were together.”\n“Friend, let’s be on the same team tomorrow too!”"
+  ],
+  "language": "en",
+  "sourceKo": [
+    "잔디 운동장에 햇살이 데굴데굴 굴렀어요.\n{주인공:이가} 운동장으로 들어섰지요.\n잔디 위에는 공 하나가 놓여 있었어요.\n{주인공:이는} %PLAY_ACT%.\n슝, 공이 잔디 위를 굴러갔어요.\n아이들이 공을 따라 우르르 뛰었지요.\n“내가 잡을게!”",
+    "그때 저만치 나무 그늘 아래 한 친구가 혼자 앉아 있었어요.\n“어? 혼자 앉아 있네?”\n{주인공:이는} %APPROACH_ACT%.\n친구가 고개를 살짝 들었다가 다시 숙였지요.\n“안녕…” 하고 작게 인사했답니다.",
+    "친구 손끝이 꼼지락꼼지락했어요.\n“나는 맨날 마지막이야…”\n아이들 팀에는 빈자리가 안 보였지요.\n{주인공:이가} 친구에게 다가갔어요.\n“혼자 있지 말고, 우리랑 같이 가자!”\n친구는 대답 없이 입술만 달싹달싹했어요.",
+    "{주인공:이가} 친구 옆에 딱 섰어요.\n“괜찮아. 내가 같이 가 줄게!”\n그때 %HELPER_가% 폴짝 곁으로 왔답니다.\n“우리 셋이 같이 가면 돼.”\n“나란히 붙어서 가자.”",
+    "셋은 하얀 선을 따라 걸었어요.\n“공 차는 거 좋아해?”\n친구가 조그맣게 고개를 끄덕였지요.\n그때 촤아! 스프링클러 물줄기가 길을 가로막았어요.\n“어? 이쪽으로는 못 가겠는데?”\n{주인공:이는} %OBSTACLE_ACT%.\n셋은 무사히 잔디밭을 건넜답니다.",
+    "팀 아이들 앞에 셋이 섰어요.\n{주인공:이는} 아이들을 보며 말했어요.\n“우리랑 같이 놀 친구야. 같이 해도 되지?”\n{주인공:이는} %MID_ACT%.\n아이들이 좋다고 고개를 끄덕였지요.",
+    "“네가 먼저 차 봐!”\n모두의 눈이 친구에게 쏠렸어요.\n친구는 그만 꽁꽁 얼음이 되어 버렸지요.\n“나… 못 하겠어.”\n아이들 사이에서 웅성웅성 소리가 들렸어요.\n친구 얼굴이 빨개졌답니다.",
+    "{주인공:이는} %HELPER_와% 굳어 버린 친구 곁으로 다가갔어요.\n“괜찮아. 천천히 해도 돼.”\n%SOL1_ACT%\n“그래, 해 보자!”\n친구 목소리에 힘이 들어갔어요.",
+    "친구가 공을 힘껏 뻥 찼어요!\n공이 시원하게 날아갔지요.\n“우와! 잘한다!”\n아이들이 손뼉 치며 환호했어요.\n친구도 활짝 웃었어요.\n“나도 할 수 있어!”",
+    "“이제 우리 다 같이 한 팀이야!”\n{주인공:이는} %CELEBRATE_ACT%.\n친구 손을 잡고 운동장 한가운데 섰지요.\n“같이하니까 용기가 났어.”\n“친구야, 내일도 우리 같은 팀 하자!”"
+  ]
 }

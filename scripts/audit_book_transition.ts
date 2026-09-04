@@ -47,8 +47,8 @@ const EN_DIR = `${BOOK_PROSE_DIR}/en`;
 const MODEL = "gpt-4o"; // ⚠️ 절대룰 #2 — 바꾸지 않는다
 
 /* 규칙은 bookTransitionRules.ts 하나가 진실 — 테스트도 같은 것을 부른다. */
-export { KO_HEAD, koHead, enHead, enMark, ALLOWED_ADD, rejectAdd, findParityGaps } from "./bookTransitionRules.ts";
-import { koHead, rejectAdd, findParityGaps, type Gap } from "./bookTransitionRules.ts";
+export { KO_HEAD, koHead, enHead, enMark, ALLOWED_ADD, rejectAdd, findParityGaps, charsOf } from "./bookTransitionRules.ts";
+import { koHead, rejectAdd, findParityGaps, charsOf, type Gap } from "./bookTransitionRules.ts";
 
 // ── 축 1: 한국어 쪽 안 장면 전환 (LLM · L2) ─────────────────────────────────
 
@@ -107,10 +107,6 @@ function loadKey(): string | undefined {
   }
   return undefined;
 }
-
-/** 공백·토큰을 뺀 글자 수 — check_book_prose.ts의 분량(글자) 게이트와 같은 셈법. */
-export const charsOf = (page: string) =>
-  page.replace(/[\s%{}A-Z_:가-힣]*?%|\{[^}]+\}/g, "").replace(/\s/g, "").length;
 
 async function judgeBook(key: string, pages: string[], apiKey: string): Promise<Reply> {
   const body = pages.map((p, i) => {

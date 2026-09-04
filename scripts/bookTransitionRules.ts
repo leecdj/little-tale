@@ -28,7 +28,16 @@ const EN_ANY_RE = new RegExp(`(^|[^\\w])(${EN_ANY_WORDS.join("|")})([^\\w]|$)`, 
 const EN_POSITIONAL = /\bnext to\b/i;
 
 const unquote = (l: string) => l.trim().replace(/^[“"']/, "");
-export const koHead = (l: string) => KO_HEAD.find((k) => unquote(l).startsWith(k));
+/**
+ * 🔴 **대사 줄은 뺀다.** 「“이제 코앞이야!”」의 「이제」는 인물이 말하는 「now」지
+ * 이야기를 잇는 표지가 아니다 — 영어 「“We’re almost there!”」가 옳은데 정합 검사가
+ * 「영어가 흘렸다」고 잡았다(편집장 회신에서 드러남 2026-09-04).
+ * 전환 표지는 **내레이터의 말**이다. 따옴표 안은 그 층이 아니다.
+ */
+export const koHead = (l: string) => {
+  if (/^\s*[“"']/.test(l)) return undefined;
+  return KO_HEAD.find((k) => l.trim().startsWith(k));
+};
 const koAny = (l: string) => KO_ANY.find((k) => l.includes(k));
 /**
  * 🔴 두 방향은 **같은 자를 쓰면 안 된다**(2026-09-04 실측: 같이 쓰면 EN만이 6→77로 부푼다).
@@ -101,3 +110,7 @@ export function findParityGaps(books: Array<{ key: string; ko: string[]; en: str
   }
   return out;
 }
+
+/** 공백·토큰을 뺀 글자 수 — check_book_prose.ts의 분량(글자) 게이트와 같은 셈법. */
+export const charsOf = (page: string) =>
+  page.replace(/[\s%{}A-Z_:가-힣]*?%|\{[^}]+\}/g, "").replace(/\s/g, "").length;
