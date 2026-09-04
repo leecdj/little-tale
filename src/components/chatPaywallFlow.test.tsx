@@ -221,4 +221,84 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
     vi.unstubAllEnvs();
     vi.resetModules();
   });
+
+  /**
+   * 🔴 [Fix round 2, 2026-09-04 코디네이터 지시] **STEP 1.5의 유일한 관측 가능 지점.**
+   *
+   * `CheckoutSheet.tsx:372` 언저리(STEP 1.5 · 어른 확인 화면)도 title·description을
+   * `variant`로 분기하도록 고쳤는데, 그 커밋 이후에도 이 분기를 지키는 테스트가 하나도
+   * 없었다 — 오늘 `StoryStudio`가 `adultVerifiedInitially`를 항상 true로 줘서 챗
+   * 페이월이 STEP 1.5를 그릴 일이 없기 때문에(위 다른 테스트들은 전부
+   * `adultVerifiedInitially` 시드로 STEP 2만 본다), 그 분기 자체를 렌더한 테스트가
+   * 하나도 없었다. 그 branch를 레거시 리터럴로 되돌려도 vitest 412 · node 5451이 전부
+   * 그대로 통과한다 — "고쳤지만 완전히 무방비"였다. 여기서 **STEP 1.5를 직접** 그린다
+   * (`adultVerifiedInitially`를 생략 = 기본값 false, 어른 확인 전).
+   *
+   * sr-only description(`DIALOG_DESCRIPTION_CHAT_PAYWALL`)도 함께 잠근다 — 화면엔 안
+   * 보이는 스크린리더 전용 문장이라 육안 검수로는 절대 못 잡는 자리다.
+   */
+  it(`[Fix round 2] STEP 1.5(어른 확인 전)도 variant="chatPaywall"이면 새 모델 제목·sr-only 설명을 쓴다`, async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
+    const { CheckoutSheet: OnCheckoutSheet } = await import("./CheckoutSheet");
+    render(
+      <MemoryRouter>
+        <OnCheckoutSheet
+          open
+          onOpenChange={() => {}}
+          resolveStoryId={() => "db-1"}
+          variant="chatPaywall"
+          onAlreadyPaid={() => {}}
+          onPaid={() => {}}
+        />
+      </MemoryRouter>,
+    );
+    const dialog = await waitFor(() => {
+      const el = document.querySelector('[role="dialog"]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    // 어른 확인 전이라 STEP 1.5여야 한다 — ParentalGate가 보이고 결제하기 버튼은 없다.
+    expect(dialog.textContent).not.toMatch(/결제하기/);
+    expect(dialog.textContent).toMatch(/남은 이야기와 동화책 받기/);
+    expect(dialog.textContent).not.toMatch(/^전체 동화책 받기/);
+    // sr-only description — 화면엔 안 보여도 DOM 텍스트로는 존재한다(스크린리더가 읽는 문장).
+    expect(dialog.textContent).toMatch(/남은 이야기를 이어서 만들고, 완성된 동화책을 내 책장에 저장합니다/);
+    expect(dialog.textContent).not.toMatch(/^전체 \d+페이지 삽화를 완성해/);
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  /**
+   * 위 테스트의 대조군 — 같은 STEP 1.5, variant="legacy"(PreviewStory 실제 값)는 플래그가
+   * 켜져도 오늘 문구(제목·sr-only 설명 둘 다) 그대로여야 한다.
+   */
+  it(`[Fix round 2] STEP 1.5, variant="legacy"는 플래그 ON이어도 오늘 문구 그대로다`, async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
+    const { CheckoutSheet: OnCheckoutSheet } = await import("./CheckoutSheet");
+    render(
+      <MemoryRouter>
+        <OnCheckoutSheet
+          open
+          onOpenChange={() => {}}
+          resolveStoryId={() => "db-1"}
+          variant="legacy"
+          onAlreadyPaid={() => {}}
+          onPaid={() => {}}
+        />
+      </MemoryRouter>,
+    );
+    const dialog = await waitFor(() => {
+      const el = document.querySelector('[role="dialog"]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    expect(dialog.textContent).toMatch(/전체 동화책 받기/);
+    expect(dialog.textContent).not.toMatch(/남은 이야기와 동화책 받기/);
+    expect(dialog.textContent).toMatch(/전체 \d+페이지 삽화를 완성해 내 책장에 저장합니다/);
+    expect(dialog.textContent).not.toMatch(/남은 이야기를 이어서 만들고/);
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
 });
