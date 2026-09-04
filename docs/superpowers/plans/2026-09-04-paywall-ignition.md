@@ -106,7 +106,10 @@ git commit -m "docs(점화): 두 체크리스트를 하나로 — 0049·0053 항
 
 **Files:**
 - Modify: `src/components/CheckoutSheet.tsx`(DialogTitle · DialogDescription)
-- Modify: `src/lib/checkoutProduct.ts`(`CHECKOUT_VALUE_LINE`)
+- Modify: `src/lib/checkoutProduct.ts`(`CHECKOUT_VALUE_STACK`) — ⚠️ **정정(Fix round 1,
+  2026-09-04)**: 이전 판은 `CHECKOUT_VALUE_LINE`이라 적었는데 틀렸다. "전체 공개"가 든 것은
+  `CHECKOUT_VALUE_STACK`(`:152`)이고, `CHECKOUT_VALUE_LINE`(`:238`)은 "목소리 N종 낭독 · 링크
+  공유 · 한 번 결제로 끝"이라 이 문제와 무관하다.
 - Test: `src/lib/checkoutCopySplit.test.ts`(신규)
 
 **Interfaces:**
@@ -127,7 +130,7 @@ import assert from "node:assert/strict";
 /** 🔴 심사 대상 문장이다. OFF에서 이 값이 바뀌면 라이브가 바뀐 것이다. */
 test("플래그 OFF에서 결제 시트 문구가 현행과 동일하다", async () => {
   const mod = await import("./checkoutProduct.ts");
-  assert.equal(mod.CHECKOUT_VALUE_LINE.includes("전체 공개"), true);
+  assert.equal(mod.CHECKOUT_VALUE_STACK.some((line) => line.includes("전체 공개")), true);
 });
 ```
 

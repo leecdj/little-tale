@@ -1229,9 +1229,14 @@ node scripts/edge_deps.ts supabase/functions/_shared/chatPaywallGate.ts \
   supabase/functions/_shared/featureFlags.ts supabase/functions/_shared/validateRequestBody.ts \
   supabase/functions/_shared/clientFunnelStages.ts
 # 위가 뱉은 함수 전부를 --project-ref your-project-ref 로 배포
-# (실행하면 chat-summary-titles·generate-story-pages·generate-tts·story-hints·
-#  story-questions·track-funnel 6개가 나온다 — 아래는 그중 놓치기 쉬운 한 곳을 못박아 둔다)
 ```
+
+⚠️ **정정(Fix round 1, 2026-09-04)**: 이 자리에 "6개가 나온다"는 고정 목록이 있었다 — **지웠다.**
+목록은 시간이 지나면 낡는다(8/31엔 6종, 9/04엔 `generate-tts`가 빠지며 5종). 켤 때 다시 재는 법과
+그 시점의 최신 결과는 정본
+[`docs/superpowers/plans/2026-09-04-paywall-ignition-checklist.md`](2026-09-04-paywall-ignition-checklist.md)
+그룹 4("코드 배포")를 본다 — 여기서도 그중 놓치기 쉬운 `story-questions`·`track-funnel` 두 곳을
+따로 못박아 둔다.
 
 🔴 **`track-funnel`을 빠뜨리지 않는다.** `supabase/functions/_shared/clientFunnelStages.ts`는
 `track-funnel`의 의존 파일이다 — 이 함수를 재배포하지 않으면 이번에 추가한 퍼널 스테이지 3종
