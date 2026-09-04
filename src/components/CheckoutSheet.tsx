@@ -60,6 +60,29 @@ import {
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { trackFunnel } from "@/lib/funnelClient";
 import { useAuth } from "@/hooks/useAuth";
+import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
+
+/**
+ * 🔴 [점화 Phase 1 Task 2 — 2026-09-04 편집장 확정] 결제 시트 제목·설명의 화면별 분기.
+ * `paywallCopy.ts`의 `CHAT_PAYWALL_CTA_ACTION`과 같은 패턴 — 값은 모듈 로드 시 한 번
+ * 고정된다(플래그를 매 렌더 다시 읽지 않는다).
+ *
+ * 레거시(`PreviewStory`, `variant="legacy"` — 기본값)는 이 상수를 아예 참조하지
+ * 않는다: 결제 즉시 완성본을 인도하는 화면이라 "전체 동화책 받기"가 계속 참이다.
+ * 챗 페이월(`StoryStudio`, `variant="chatPaywall"`)만 Q4 시점의 실제 상태(책 미완성)를
+ * 반영한다. OFF면 레거시와 같은 문구로 떨어진다 — 이 화면 자체가 서버 게이트 없이는
+ * 도달 불가하므로 실제로 이 갈래를 타는 건 테스트뿐이지만, 그 경우도 "오늘과 같은
+ * 문구"가 안전하다(`ChatPaywall.tsx`의 `CHAT_PAYWALL_CTA_ACTION` 주석과 같은 근거).
+ */
+const DIALOG_TITLE_LEGACY = "전체 동화책 받기";
+const DIALOG_TITLE_CHAT_PAYWALL = isChatPaywallCopyEnabled() ? "남은 이야기와 동화책 받기" : DIALOG_TITLE_LEGACY;
+/** OFF면 null — 그 경우 아래 소비처가 레거시 설명(STORYBOOK_PAGE_COUNT 문장)을 그대로 쓴다. */
+const DIALOG_DESCRIPTION_CHAT_PAYWALL = isChatPaywallCopyEnabled()
+  ? "남은 이야기를 이어서 만들고, 완성된 동화책을 내 책장에 저장합니다."
+  : null;
+
+/** `CheckoutSheet`를 여는 화면 — 문구·가치 스택이 갈리는 유일한 축(위 상수 주석 참조). */
+export type CheckoutSheetVariant = "legacy" | "chatPaywall";
 
 export interface CheckoutSheetProps {
   /** 시트가 열려 있는가 — 여는 판단(로그인 게이트·계측)은 부모가 한다. */
@@ -92,6 +115,12 @@ export interface CheckoutSheetProps {
   onAlreadyPaid: (paidStoryId: string | null) => void;
   /** mock 경로 결제 완료(승인까지 성공). 시트를 닫는 것도 이 콜백의 몫이다. */
   onPaid: () => void;
+  /**
+   * [점화 Phase 1 Task 2] 어느 화면이 열었는가 — 위 `DIALOG_TITLE_CHAT_PAYWALL` 주석 참조.
+   * 기본값 "legacy": 호출부를 늘리지 않고 이 prop을 빠뜨려도 오늘과 같은 문구가 뜬다
+   * (`PreviewStory`가 실제로 이 값을 생략한다 — 명시적으로 "legacy"를 적을 필요가 없다).
+   */
+  variant?: CheckoutSheetVariant;
 }
 
 export const CheckoutSheet = ({
@@ -104,6 +133,7 @@ export const CheckoutSheet = ({
   onBeforeCheckoutRedirect,
   onAlreadyPaid,
   onPaid,
+  variant = "legacy",
 }: CheckoutSheetProps) => {
   // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어).
   const { user } = useAuth();
@@ -357,34 +387,32 @@ export const CheckoutSheet = ({
             /* ── STEP 2 · 결제 시트 (로그인 유저는 이 단계만 — 이메일 재입력 없음) ── */
             <>
               {/*
-                🔴 [Fix round 1 — Important 3, 2026-08-31] **DialogTitle·DialogDescription·
-                서비스 제공기간(아래)도 CheckoutValueStack과 같은 결함이다** — task-8-report.md의
-                "CheckoutValueStack 재확인"과 완전히 같은 축을 이 세 곳이 함께 겪는다.
+                🔴 [Fix round 1 — Important 3, 2026-08-31 → 점화 Phase 1 Task 2에서 해소,
+                2026-09-04] **DialogTitle·DialogDescription도 CheckoutValueStack과 같은
+                결함이었다** — task-8-report.md의 "CheckoutValueStack 재확인"과 완전히 같은
+                축을 이 둘이 함께 겪었다.
 
                 "전체 동화책 받기" / "전체 N페이지 삽화를 완성해 내 책장에 저장합니다"는 결제
                 즉시 완성된 책 전체가 열린다는 **레거시 즉시인도 모델**의 문장이다. 이 시트가
                 `StoryStudio`(Q4 챗 페이월)에서도 열리게 된 뒤로는, 결제하는 순간 책이 아직
-                존재하지 않는(Q1~Q3만 답한) 상태에서도 같은 문장이 뜬다 — `PAYWALL_CTA_ACTION`이
-                라운드 3~5에서 겪은 것과 같은 오도. 서비스 제공기간 문구도 "구매 즉시 이용 가능"
-                전제로 쓰여 있어 같은 문제를 안는다.
+                존재하지 않는(Q1~Q3만 답한) 상태에서도 같은 문장이 뜨면 안 됐다 —
+                `PAYWALL_CTA_ACTION`이 라운드 3~5에서 겪은 것과 같은 오도.
 
-                고치지 않은 이유는 CheckoutValueStack과 동일: ① `VITE_CHAT_PAYWALL_Q3` OFF에서는
-                이 시트가 `PreviewStory`(책이 이미 존재하는 화면)에서만 열려 오늘과 동일 ②
-                소비자 카피 교체는 편집장 확인이 선행 조건(`paywallCopy.ts`의 CTA 분기 전례) —
-                이 세션에서 새 문구를 짓지 않는다.
-
-                🟡 **편집장 확인 대기** — `VITE_CHAT_PAYWALL_Q3`를 켜기 전에 이 셋도
-                `PAYWALL_CTA_ACTION`/`CHAT_PAYWALL_CTA_ACTION`과 같은 패턴으로 화면별로
-                쪼개거나(레거시 화면은 이 문장 그대로, `ChatPaywall` 경유는 진행 상태를 반영하는
-                새 문장으로) 편집장이 재저작해야 한다. 그 전까지 플래그를 켜면 안 된다.
+                **해소(편집장 확정 2026-09-04)** — `PAYWALL_CTA_ACTION`/`CHAT_PAYWALL_CTA_ACTION`
+                과 같은 패턴으로 화면별로 쪼갰다: `variant === "legacy"`(기본값,
+                `PreviewStory` 전용)는 아래 리터럴 그대로, `variant === "chatPaywall"`
+                (`StoryStudio` 전용)만 위 `DIALOG_TITLE_CHAT_PAYWALL`/`DIALOG_DESCRIPTION_
+                CHAT_PAYWALL`로 갈아탄다.
               */}
               <DialogHeader>
-                <DialogTitle>전체 동화책 받기</DialogTitle>
+                <DialogTitle>{variant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
                 <DialogDescription className="sr-only">
-                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.
+                  {variant === "chatPaywall" && DIALOG_DESCRIPTION_CHAT_PAYWALL
+                    ? DIALOG_DESCRIPTION_CHAT_PAYWALL
+                    : `전체 ${STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.`}
                 </DialogDescription>
               </DialogHeader>
               {/* grid-cols-[minmax(0,1fr)] — DialogContent와 같은 이유(그 주석 참조). 중첩 grid라
@@ -406,15 +434,20 @@ export const CheckoutSheet = ({
                       ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()}
                     </p>
                   </div>
-                  {/* [F8] 한 줄 설명 → 수량화 가치 스택. 문구 단일 소스 = checkoutProduct */}
+                  {/* [F8] 한 줄 설명 → 수량화 가치 스택. 문구 단일 소스 = checkoutProduct.
+                      variant 분기는 위 DialogTitle과 같은 축(CHECKOUT_VALUE_STACK 주석 참조). */}
                   <div className="mt-2">
-                    <CheckoutValueStack />
+                    <CheckoutValueStack variant={variant} />
                   </div>
                   {/* 🔴 서비스 제공기간 — 토스 가맹 심사 요건("구매자가 인지할 수 있도록 상품
                       페이지 내에 명확히 기재"). 랜딩 '판매 상품 안내'와 **같은 상수**를 쓴다.
                       여기가 실제 구매 화면이라, 랜딩에만 있으면 결제 직전엔 다시 안 보인다.
-                      🟡 [Fix round 1 — Important 3] 이 문구도 위 DialogTitle과 같은 "즉시인도"
-                      전제 — 편집장 확인 대기, 위 STEP 2 상단 주석 참조. */}
+                      ⚠️ 이 문구(`SERVICE_DELIVERY_PERIOD_DETAIL`)는 이 Task(점화 Phase 1
+                      Task 2) 범위 밖이다 — 화면별이 아니라 **플래그만으로** 이미 갈리는
+                      기존 배선(`checkoutProduct.ts` 상단)이라, `variant`를 참조하지 않는다.
+                      건드리지 않았다 — 💡 보너스 발견: 켜졌을 때 레거시(`PreviewStory`)도
+                      챗 페이월 문구("남은 이야기가 모두 열려요")를 보게 된다는 뜻이라, 이
+                      축은 이 Task 밖에서 별도로 판정할 것(원래도 이 파일 계약 밖이었다). */}
                   <p className="mt-2 border-t border-border/50 pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
                     <span className="font-medium text-foreground/80">서비스 제공기간</span>{" "}
                     {SERVICE_DELIVERY_PERIOD_LABEL} — {SERVICE_DELIVERY_PERIOD_DETAIL}

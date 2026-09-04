@@ -11,12 +11,15 @@
  * 발달 근거를 말할 자리는 랜딩·상세 페이지다. 되살리려면 그쪽에 두고, 여기로는 되돌리지 말 것.
  */
 import { Check } from "lucide-react";
-import { CHECKOUT_VALUE_STACK } from "@/lib/checkoutProduct";
+import { CHECKOUT_VALUE_STACK, CHECKOUT_VALUE_STACK_CHAT_PAYWALL } from "@/lib/checkoutProduct";
 
-/** 가치 스택 — "9,900원이 여는 것"을 수량으로. 항목 문구는 checkoutProduct가 단일 소스. */
-export const CheckoutValueStack = () => (
+/**
+ * [점화 Phase 1 Task 2 — 2026-09-04] `variant`는 `CheckoutSheet`가 넘긴다.
+ * 기본값 "legacy" — 이 컴포넌트를 단독으로 쓰는 자리(있다면)는 오늘과 같은 배열을 본다.
+ */
+export const CheckoutValueStack = ({ variant = "legacy" }: { variant?: "legacy" | "chatPaywall" }) => (
   <ul className="grid gap-1.5 text-xs text-foreground/90">
-    {CHECKOUT_VALUE_STACK.map((item) => (
+    {(variant === "chatPaywall" ? CHECKOUT_VALUE_STACK_CHAT_PAYWALL : CHECKOUT_VALUE_STACK).map((item) => (
       <li key={item} className="flex items-start gap-1.5">
         <Check className="w-3.5 h-3.5 text-primary shrink-0 mt-px" aria-hidden />
         <span className="break-keep leading-relaxed">{item}</span>

@@ -132,8 +132,9 @@ export const APPENDIX_WORD_BANNED_PHRASES: readonly string[] = [
 ];
 
 /**
- * 🔴 [Task 8 재확인 2026-08-31] 이 목록의 "전체 공개" 프레이밍은 **레거시 즉시인도 모델**
- * 전제다 — 결제 시점에 책이 이미 완성돼 있어 결제가 그 자리에서 전량을 연다.
+ * 🔴 [Task 8 재확인 2026-08-31 → 점화 Phase 1 Task 2에서 해소, 2026-09-04]
+ * 이 목록의 "전체 공개" 프레이밍은 **레거시 즉시인도 모델** 전제다 — 결제 시점에 책이
+ * 이미 완성돼 있어 결제가 그 자리에서 전량을 연다.
  *
  * `CheckoutSheet.tsx`가 `PreviewStory` 전용이던 동안은 그 전제가 참이었다. Task 8이
  * `CheckoutSheet`를 `StoryStudio`(챗 페이월, Q4)와 공유하게 되면서 **이 컴포넌트가 그리는
@@ -141,15 +142,27 @@ export const APPENDIX_WORD_BANNED_PHRASES: readonly string[] = [
  * 답한 상태). "전체 공개"는 그 순간 즉시 언락을 약속하는 것처럼 읽혀 `PAYWALL_CTA_ACTION`
  * 이 라운드 3~5에서 겪은 것과 같은 종류의 오도다(`paywallCopy.ts` 상단 주석).
  *
- * 아직 고치지 않은 이유: ① `VITE_CHAT_PAYWALL_Q3`가 꺼져 있는 한 이 문구는 오늘과 똑같이
- * `PreviewStory`에서만 보인다(무해) ② 소비자 카피 변경은 이 플랜 전체가 편집장 확인을
- * 거쳤다(CTA 라운드 3 "ON 문구는 편집장 확인 필요"와 같은 축) — 여기서 임의로 새 문구를
- * 짓지 않는다. 플래그를 켜기 전에 반드시: `PAYWALL_CTA_ACTION`처럼 화면별로 쪼개거나
- * (`ChatPaywall`이 쓰는 결제 시트엔 진행 상태를 반영하는 문구로), CheckoutSheet가 호출부를
- * 구분해 값 스택 자체를 다르게 그리게 한다. 이 상태로 플래그를 켜면 안 된다.
+ * **해소(편집장 확정 2026-09-04)**: `PAYWALL_CTA_ACTION` / `CHAT_PAYWALL_CTA_ACTION`과
+ * 정확히 같은 패턴으로 화면별로 쪼갰다. 이 상수(`CHECKOUT_VALUE_STACK`)는 **레거시
+ * 전용이라 플래그와 무관하게 이 문구 그대로**다 — `PreviewStory`는 결제 즉시 완성본을
+ * 인도하므로 "전체 공개"가 계속 참이다. 챗 페이월(`StoryStudio` → `CheckoutSheet
+ * variant="chatPaywall"`)은 아래 `CHECKOUT_VALUE_STACK_CHAT_PAYWALL`을 대신 쓴다 —
+ * 첫 줄만 "이야기를 마치면 전부"로 바뀌고 나머지 항목(부록·목소리·공유·소장)은 편집장이
+ * 새로 확정한 바가 없어 그대로 공유한다(`CHECKOUT_VALUE_STACK_REST`).
  */
-export const CHECKOUT_VALUE_STACK: readonly string[] = [
-  `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장, 전체 공개`,
+const CHECKOUT_VALUE_STACK_FIRST_LINE_LEGACY =
+  `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장, 전체 공개`;
+
+/**
+ * [점화 Phase 1 Task 2 — 편집장 확정 2026-09-04] 챗 페이월 전용 첫 줄. `CHAT_PAYWALL_CTA_ACTION`
+ * 과 같은 이유로 플래그 게이트를 둔다 — 이 화면 자체가 서버 게이트 없이는 도달 불가하므로
+ * 실제로 OFF 갈래를 타는 건 테스트뿐이지만, 그 경우도 "오늘과 같은 문구"가 안전하다.
+ */
+const CHECKOUT_VALUE_STACK_FIRST_LINE_CHAT_PAYWALL = isChatPaywallCopyEnabled()
+  ? `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장 — 이야기를 마치면 전부`
+  : CHECKOUT_VALUE_STACK_FIRST_LINE_LEGACY;
+
+const CHECKOUT_VALUE_STACK_REST: readonly string[] = [
   `교육 부록 낱말놀이 ${APPENDIX_PAGE_COUNT}장 — 이 책 전용`,
   `${PERSONA_UI.length}가지 목소리로 끝까지 읽어주기`,
   "링크 하나로 가족에게 보내기",
@@ -159,6 +172,18 @@ export const CHECKOUT_VALUE_STACK: readonly string[] = [
   //    지킬 수 있는 것만 말한다: 책장에 있다는 사실과, 읽는 횟수에 제한이 없다는 사실.
   //    서비스 종료 시의 처리는 약관 제13조가 따로 약속한다.
   "내 책장에 보관 — 다시 읽기 무제한",
+];
+
+/** 레거시(`PreviewStory`) 전용 — 플래그와 무관하게 항상 이 문구. */
+export const CHECKOUT_VALUE_STACK: readonly string[] = [
+  CHECKOUT_VALUE_STACK_FIRST_LINE_LEGACY,
+  ...CHECKOUT_VALUE_STACK_REST,
+];
+
+/** 챗 페이월(`StoryStudio`) 전용 — 첫 줄만 다르고 나머지는 레거시와 같은 배열을 공유한다. */
+export const CHECKOUT_VALUE_STACK_CHAT_PAYWALL: readonly string[] = [
+  CHECKOUT_VALUE_STACK_FIRST_LINE_CHAT_PAYWALL,
+  ...CHECKOUT_VALUE_STACK_REST,
 ];
 
 /**

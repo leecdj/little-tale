@@ -47,6 +47,9 @@ const StudioPair = () => {
         onOpenChange={setCheckoutOpen}
         resolveStoryId={() => "db-1"}
         adultVerifiedInitially
+        /* [점화 Phase 1 Task 2] StoryStudio가 실제로 넘기는 값과 같은 모양이어야 이 파일이
+           재는 "한 벌 흐름"이 진짜다 — 빠뜨리면 이 테스트는 존재하지 않는 legacy 문구를 본다. */
+        variant="chatPaywall"
         onAlreadyPaid={() => {}}
         onPaid={() => {}}
       />
@@ -115,6 +118,74 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
     expect(screen.getByRole("button", { name: /끝까지 만들고 책 받기/ })).toBeTruthy();
     // 즉시 인도를 암시하는 옛 문구가 CTA에 남아 있으면 안 된다.
     expect(screen.queryByRole("button", { name: /^전체 동화책 받기/ })).toBeNull();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  /**
+   * [점화 Phase 1 Task 2, 2026-09-04] 결제 시트 제목·설명도 CTA와 같은 화면별 분기를 탄다.
+   * `variant="chatPaywall"`(StoryStudio가 실제로 넘기는 값) + 플래그 ON일 때만 새 문구다.
+   */
+  it("문구 플래그 ON이면 챗 페이월 결제 시트의 제목·설명도 새 모델 문구로 바뀐다", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
+    const { CheckoutSheet: OnCheckoutSheet } = await import("./CheckoutSheet");
+    render(
+      <MemoryRouter>
+        <OnCheckoutSheet
+          open
+          onOpenChange={() => {}}
+          resolveStoryId={() => "db-1"}
+          adultVerifiedInitially
+          variant="chatPaywall"
+          onAlreadyPaid={() => {}}
+          onPaid={() => {}}
+        />
+      </MemoryRouter>,
+    );
+    const dialog = await waitFor(() => {
+      const el = document.querySelector('[role="dialog"]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    expect(dialog.textContent).toMatch(/남은 이야기와 동화책 받기/);
+    // 레거시 "전체 공개" 첫 줄이 아니라 챗 페이월 첫 줄("이야기를 마치면 전부")이 떠야 한다.
+    expect(dialog.textContent).toMatch(/이야기를 마치면 전부/);
+    expect(dialog.textContent).not.toMatch(/, 전체 공개/);
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  /**
+   * 위 테스트의 대조군 — 같은 플래그 ON 환경에서도 `variant="legacy"`(=PreviewStory)는
+   * 오늘 문구를 유지해야 한다. 이게 깨지면 결제 즉시 완성본을 주는 화면이 "남은 이야기"를
+   * 말하는 모순이 라이브에 뜬다.
+   */
+  it("문구 플래그 ON이어도 레거시 결제 시트(variant=\"legacy\")는 오늘 문구 그대로다", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
+    const { CheckoutSheet: OnCheckoutSheet } = await import("./CheckoutSheet");
+    render(
+      <MemoryRouter>
+        <OnCheckoutSheet
+          open
+          onOpenChange={() => {}}
+          resolveStoryId={() => "db-1"}
+          adultVerifiedInitially
+          variant="legacy"
+          onAlreadyPaid={() => {}}
+          onPaid={() => {}}
+        />
+      </MemoryRouter>,
+    );
+    const dialog = await waitFor(() => {
+      const el = document.querySelector('[role="dialog"]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    expect(dialog.textContent).toMatch(/전체 동화책 받기/);
+    expect(dialog.textContent).toMatch(/, 전체 공개/);
+    expect(dialog.textContent).not.toMatch(/남은 이야기와 동화책 받기/);
     vi.unstubAllEnvs();
     vi.resetModules();
   });

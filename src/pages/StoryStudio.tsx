@@ -4313,6 +4313,10 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
           resolveStoryId={() => dbStoryIdRef.current}
           storyTitle={storyTitle}
           authorName={customCharacter?.authorName}
+          /* [점화 Phase 1 Task 2] 챗 페이월 화면 — Q4 시점엔 책이 아직 없어 레거시(즉시인도)
+             문구를 못 쓴다. `checkoutProduct.ts`의 `CHECKOUT_VALUE_STACK_CHAT_PAYWALL`·
+             `CheckoutSheet.tsx`의 `DIALOG_TITLE_CHAT_PAYWALL` 주석 참조. */
+          variant="chatPaywall"
           adultVerifiedInitially
           onAlreadyPaid={() => {
             // 서버가 "이미 결제된 책"이라고 답한 경우 — 결제창은 안 열렸다. 시트를 닫고
