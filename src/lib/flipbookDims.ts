@@ -7,7 +7,7 @@ export type MobileSpreadLayout = {
 export function computeMobileSpreadDims(
   vw: number,
   vh: number,
-  opts?: { headerPx?: number; bottomBarPx?: number; mainPaddingPx?: number },
+  opts?: { headerPx?: number; bottomBarPx?: number; mainPaddingPx?: number; maxW?: number },
 ): MobileSpreadLayout {
   // 가로 폰(짧은 뷰포트): 헤더는 떠 있고(§7.13 short) 여백도 접히므로 크롬 예산을 줄인다.
   // 정상 뷰포트는 spreadH = availableH(직접), 짧은 뷰포트는 고정값으로 clamp — 책이 화면 밖 나가는 것 방지.
@@ -18,7 +18,12 @@ export function computeMobileSpreadDims(
   const bottomBarPx = opts?.bottomBarPx ?? (shortViewport ? 84 : 108);
   const mainPaddingPx = opts?.mainPaddingPx ?? (shortViewport ? 16 : 40);
   const minTextH = shortViewport ? 72 : 120;
-  const maxW = 480;
+  /**
+   * 그림(=리프)의 최대 폭. 폰은 480, **태블릿 세로는 600**(`TABLET_LEAF_MAX_W`)이다.
+   * 🔴 이 값이 곧 «글 칸이 얼마나 남는가»다 — 세로 예산에서 그림을 뺀 나머지가 글 칸이므로.
+   *    폰 값을 태블릿에 그대로 쓰면 1180px 화면에서 종이의 58%가 빈다(2026-09-04 실측).
+   */
+  const maxW = opts?.maxW ?? 480;
   const minW = shortViewport ? 180 : 280;
   const availableH = vh - headerPx - bottomBarPx - mainPaddingPx;
 

@@ -70,6 +70,21 @@ test("computeMobileSpreadDims: 세로(390×844) 기존 동작 불변", () => {
  * 이제 공식을 베끼지 않고 **요구를 직접 잰다**: 화면에 실제로 그려지는 펼침 폭이 뷰포트를 넘지 않는가.
  * 공식이 또 바뀌어도 이 테스트는 유효하다.
  */
+/**
+ * 🔴 **태블릿 세로의 글 칸은 그림 상한이 정한다** [2026-09-04].
+ *    폰 값(480)을 태블릿에 그대로 쓰면 1180px 화면에서 글 칸만 563px로 남아돌아
+ *    종이의 58%가 빈다(편집장 지적). `maxW`를 안 받으면 그 상태로 조용히 되돌아간다.
+ */
+test("maxW로 그림 상한을 올리면 글 칸이 그만큼 줄어든다 (태블릿 세로)", () => {
+  const phone = computeMobileSpreadDims(820, 1180);
+  const tablet = computeMobileSpreadDims(820, 1180, { maxW: 600 });
+  assert.equal(phone.spreadW, 480, "기본값은 폰 상한 그대로");
+  assert.equal(tablet.spreadW, 600, "태블릿 상한이 반영된다");
+  assert.equal(phone.spreadH, tablet.spreadH, "세로 예산은 같다 — 바뀌는 것은 그림/글 배분뿐");
+  // 글 칸 = 세로 예산 − 그림. 그림이 커진 만큼 정확히 줄어든다.
+  assert.equal((tablet.spreadH - tablet.spreadW), (phone.spreadH - phone.spreadW) - 120);
+});
+
 test("데스크탑 펼침이 화면 폭을 넘지 않는다 — 잘리면 닿을 방법이 없다", () => {
   // 768 = 모바일 경계 바로 위 · 1152 = 종전에 우연히 들어맞기 시작하던 폭
   for (const vw of [768, 810, 820, 834, 900, 1024, 1100, 1152, 1280, 1440, 1920]) {

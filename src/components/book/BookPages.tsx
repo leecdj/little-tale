@@ -12,7 +12,7 @@
  */
 import { Fragment, forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { bookShellCopy, fill } from "@/lib/bookShellCopy";
-import { deskProseScale, phoneProseFontPx, PROSE_LINE_HEIGHT } from "@/lib/bookTypeScale";
+import { deskProseScale, phoneProseFontPx, tabletProseFontPx, PROSE_LINE_HEIGHT } from "@/lib/bookTypeScale";
 import { PAGE_SHELL, PAGE_SHELL_LEFT, PAGE_SHELL_RIGHT } from "./pageShell";
 import { PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 import { ChevronDown, Lock, RefreshCw } from "lucide-react";
@@ -322,7 +322,12 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   onRetry?: () => void;
   /** 그 책의 언어 (ADR-0052) — ImagePage와 같은 계약. 본문 크기도 이걸 따른다. */
   language?: string;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry, language }, ref) => {
+  /**
+   * **태블릿 세로**인가 — 같은 단면이라도 폰보다 글자가 크다(`tabletProseFontPx`).
+   * 판정은 `useSinglePageBook()` 하나가 한다(폭이 아니라 화면 방향).
+   */
+  tablet?: boolean;
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry, language, tablet }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   const shell = bookShellCopy(language);
   const bodyText = page.content.trim();
@@ -467,7 +472,10 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
                   "my-auto text-foreground/90 text-left break-keep font-book transition-colors duration-300",
                   isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
                 )}
-                style={{ fontSize: `${phoneProseFontPx(language)}px`, lineHeight: PROSE_LINE_HEIGHT }}
+                style={{
+                fontSize: `${(tablet ? tabletProseFontPx : phoneProseFontPx)(language)}px`,
+                lineHeight: PROSE_LINE_HEIGHT,
+              }}
               />
             </div>
             {/* «더 있어요» — 글이 접힘선 아래로 이어질 때만. 종이색에서 올라오는 페이드 + 아래꺾쇠.
