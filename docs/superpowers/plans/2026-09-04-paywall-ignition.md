@@ -196,11 +196,17 @@ git commit -am "content(점화): 대기 문구 5종 확정 + 초상 배치 (편�
 - Modify: `src/lib/legalVersion.ts`
 - Modify: `docs/superpowers/plans/2026-09-04-paywall-ignition-checklist.md`
 
-- [ ] **Step 1: 범프 사유를 확인한다**
+- [x] **Step 1: 범프 사유를 확인한다 — 🔴 정정(2026-09-04, 이 Task 실행 세션): "지금 범프"가 아니라 "같은 플래그로 분기"로 결론남**
 
-`legalVersion.ts`의 범프 목록에 «환불 조건 변경»이 있다. 0049가 약관 8조② 첫 항목을 **회사 귀책으로 한정**(사용자에게 불리) 하므로 해당한다. 시행일을 점화일로 적는다.
+`legalVersion.ts`의 범프 목록에 «환불 조건 변경»이 있다. 0049가 약관 8조② 첫 항목을 **회사 귀책으로 한정**(사용자에게 불리) 하므로 해당한다.
 
-- [ ] **Step 2: 배포 대상을 다시 잰다**
+이 Step은 원래 "시행일을 점화일로 적는다"(=지금 상수를 올린다)였는데, 이 문서를 쓴 세션과 별개로 **먼저 내려진 판단이 정반대**였다 — "점화(플래그를 켜는) 커밋에서만 올려야 한다. 지금 올리면 아직 아무도 못 보는 약관에 시행일을 미리 찍는 꼴". 둘이 부딪혀서, 실행 세션이 코드로 내려가 결론을 냈다: 이 저장소는 main 머지 즉시 Vercel이 **플래그와 무관하게** 자동 배포하므로, 지금 상수를 올리면 `/terms`가 옛 문안(플래그 OFF)인 채로 `hasAgreedToCurrentTerms()`만 재동의를 요구하는 사고가 난다 — 나중 판단(이 Step)이 틀렸다.
+
+그렇다고 "점화 당일 별도 커밋"으로 그대로 미루는 것도 흠이 있었다 — 점화 체크리스트 그룹 4가 Phase 4를 환경변수·시크릿 전환만으로(새 git 커밋 없이) 설계해 뒀는데, 거기에 코드 배포 단계를 새로 끼워 넣으면 이미 예민한 순서(문구 먼저 → 게이트 나중)에 타이밍 변수가 하나 더 생긴다.
+
+**실제로 한 일**: `LEGAL_VERSION`·`LEGAL_EFFECTIVE_DATE`를 상수에서 `isChatPaywallCopyEnabled()`로 분기하는 **함수**로 바꿨다 — `/terms` 본문과 같은 스위치라 문안·시행일이 항상 같은 순간에 바뀌고, 점화 당일 새 커밋이 필요 없다. ON 분기의 실제 날짜는 지금 지어내지 않았다(점화가 언제일지 이 시점엔 모른다) — 자리표시자(`PENDING_IGNITION_DATE`)를 넣고, 점화 당일 그 리터럴 두 줄만 바꾸도록 체크리스트 그룹 3 #8에 못박았다. 이유 전문·대가(틀렸을 때 무슨 일이 나는지)는 `src/lib/legalVersion.ts` 상단 주석, 가드 테스트는 `src/lib/legalVersionIgnition.test.ts`.
+
+- [x] **Step 2: 배포 대상을 다시 잰다**
 
 ```bash
 node scripts/edge_deps.ts \
@@ -210,6 +216,8 @@ node scripts/edge_deps.ts \
   supabase/functions/story-questions/index.ts
 ```
 출력을 체크리스트에 **그대로** 붙인다. 8/31에 6종이던 것이 9/04에 5종이 됐다 — 목록은 시간이 지나면 틀린다.
+
+**2026-09-04 재실행 결과(이 Task 세션)**: `chat-summary-titles` · `generate-story-pages` · `story-hints` · `story-questions` · `track-funnel` (5종, 9/04 최초 실측과 동일값). 체크리스트 그룹 4 #11에 그대로 붙였다 — 그래도 점화 당일 재측정 지시는 유지한다(같은 값이 나온 것은 우연이지 보장이 아니다).
 
 - [ ] **Step 3: 커밋**
 

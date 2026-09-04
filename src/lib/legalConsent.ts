@@ -37,7 +37,8 @@ export async function recordTermsAgreement(): Promise<{ ok: boolean; error?: str
         id: user.id,
         email: user.email ?? null,
         terms_agreed_at: new Date().toISOString(),
-        terms_version: LEGAL_VERSION,
+        // [점화 Phase 2] 함수 호출 — OFF/ON 분기는 legalVersion.ts 참조.
+        terms_version: LEGAL_VERSION(),
       },
       { onConflict: "id" },
     )
@@ -77,5 +78,5 @@ export async function hasAgreedToCurrentTerms(): Promise<boolean> {
     console.warn("[legal] 동의 이력 조회 실패 — 재동의를 요청합니다:", error.message);
     return false;
   }
-  return Boolean(data?.terms_agreed_at) && data?.terms_version === LEGAL_VERSION;
+  return Boolean(data?.terms_agreed_at) && data?.terms_version === LEGAL_VERSION();
 }
