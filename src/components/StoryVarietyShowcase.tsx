@@ -105,7 +105,7 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
               const r = e.currentTarget.getBoundingClientRect();
               onOpen(book, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
             }}
-            /* 누르기 직전에 1쪽 원본을 당겨 둔다 — 팝업이 열리자마자 표지가 서 있다.
+            /* 누르기 직전에 표지 원본(1024)을 당겨 둔다 — 팝업이 열리자마자 표지가 서 있다.
                `<link rel=prefetch>`가 아니라 Image()인 이유: 취소·중복이 브라우저 캐시에서
                알아서 접히고, 랜딩 초기 로딩에는 한 바이트도 안 얹힌다(누를 때만 돈다). */
             onPointerEnter={() => { const im = new Image(); im.src = book.coverImageUrl; }}

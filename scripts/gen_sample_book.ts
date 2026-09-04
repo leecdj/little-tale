@@ -17,7 +17,8 @@
  *   node scripts/gen_sample_book.ts magic-s0A --pages=3,7   # 일부 쪽만 재롤
  *
  * 산출:
- *   public/assets/sample-books/<id>/p01.webp … p10.webp   (표지 = p01)
+ *   public/assets/sample-books/<id>/p01.webp … p10.webp   (표지 = COVER_SOURCE_PAGE쪽)
+ *   public/assets/sample-books/<id>/cover-thumb.webp      (랜딩 표지 528px — 같은 쪽에서 굽는다)
  *   docs/content/sample-books/<id>.json                    (본문·메타 — src/lib/sampleBooks.ts 생성 입력)
  *   scratchpad 아래 _portrait_*.png (참조 초상 — 배포물 아님)
  */
@@ -337,7 +338,7 @@ async function buildOne(b: SampleSpec) {
  *
  * 🔴 랜딩에 1024px 원본을 걸지 않는다. 그 자리는 CSS 264px이 최대라 원본은 4배를 낭비하고,
  *    이 섹션은 **첫 화면 무게**에 들어간다(무게 게이트: 첫 방문 폰). 2배(528px)까지만 굽는다.
- *    팝업 안의 표지는 그대로 원본(p01.webp)을 쓴다 — 거기선 책 크기로 그려진다.
+ *    팝업 안의 표지는 그대로 원본(`COVER_SOURCE_PAGE`쪽 webp)을 쓴다 — 거기선 책 크기로 그려진다.
  */
 function makeThumb(id: string) {
   const pad = String(COVER_SOURCE_PAGE).padStart(2, "0");

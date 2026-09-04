@@ -98,6 +98,7 @@ import { cn } from "@/lib/utils";
 import { devLang, devPopup, devPreviewState, devPreviewPages, isPaidDevState, DEV_POPUP_SAMPLE, DEV_PREVIEW_STORY_META } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { cropFullBleed } from "@/lib/fullBleedCrop";
+import { coverUrlForPersist } from "@/lib/coverPersist";
 import { objectShotSrc } from "@/lib/objectShotArt";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
@@ -430,21 +431,16 @@ const PreviewStory = () => {
    * "1쪽이 준비되면 표지가 채워지는가"를 못 본다. 아래 effect가 실경로 그대로 채운다.
    */
   const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(undefined);
-  /**
-   * 🔴 표지의 **단일 출처** — 본문 1쪽 그림 (ADR-0045 결정 1-A).
+  /*
+   * 🔴 저장 표지 규칙은 **`src/lib/coverPersist.ts` 하나**다 [이관 2026-09-04 · reviewer FAIL].
    *
-   * ## 왜 함수 하나로 모으나 (편집장 지시 2026-08-13)
-   * 표지를 쓰는 자리가 셋이다(결제 직전 백업 · 결제 후 sync · 완성 저장). 세 자리에 같은
-   * 규칙을 복붙하면 한 곳이 어긋나 **아이가 본 표지와 산 책의 표지가 달라진다** — 실제로
-   * 2026-08-13에 그 사고가 있었다(결제 버튼을 누르는 순간 표지가 바뀌었다). 여기서만 정한다.
-   *
-   * [ADR-0045] 옛 규칙은 "챗 Q4 티저가 있으면 그것, 없으면 1쪽"이었다. 티저가 폐지되면서
-   * 우선순위가 사라지고 **1쪽 하나**만 남았다. 그래서 세 자리가 어긋날 여지도 함께 사라진다.
-   *
-   * ⚠️ `http`만 통과시킨다 — 생성 직후 dataURL이 row에 실리면 행이 폭증한다.
+   * 여기 클로저로 있던 동안 **테스트가 0건**이었고, 그래서 표지 쪽을 1 → 3으로 올렸을 때
+   * «화면은 3쪽인데 DB에는 1쪽이 저장되는» 회귀가 `npm test` 초록인 채 통과했다. 결제 직후
+   * 새로고침·책장 재열람·공유 링크가 전부 아이가 본 것과 다른 표지를 보여주는 상태였다.
+   * 이관하면서 «쪽을 고르는 일»까지 그 함수 안으로 넣었다 — 호출부가 쪽 번호를 들고 있으면
+   * 저장 지점 셋(결제 전 백업·결제 후 sync·완성 저장)이 다시 어긋난다(2026-08-13 사고).
+   * ⚠️ 여기에 규칙 사본을 되살리지 말 것. 게이트 = `src/lib/coverPersist.test.ts`.
    */
-  const coverUrlForPersist = (pageOneImageUrl?: string | null): string | null =>
-    typeof pageOneImageUrl === "string" && pageOneImageUrl.startsWith("http") ? pageOneImageUrl : null;
   const [storyPages, setStoryPages] = useState<StoryPageRow[]>(
     () => (devStateKey ? devPreviewPages(devDoneImages, STORYBOOK_PAGE_COUNT, devLang() ?? "ko") : []),
   );
@@ -2331,8 +2327,8 @@ const PreviewStory = () => {
       // 새 status 값(=마이그레이션)이 필요 없다.
       if (canMarkCompleted(pagesForDb.length, STORYBOOK_PAGE_COUNT)) {
         // storyTitleRef: DB-load effect의 stale closure에서 불려도 최신 제목(선언부 주석 참조)
-        // 표지는 티저 우선 — 완성 저장도 아이가 본 표지를 유지한다(coverUrlForPersist 주석)
-        await dbCompleteStory(dbStoryId, storyTitleRef.current, pagesForDb as unknown as Json, coverUrlForPersist(pagesForDb[0]?.imageUrl));
+        // 표지 쪽은 `coverUrlForPersist`가 고른다 — 완성 저장도 아이가 본 표지를 유지한다
+        await dbCompleteStory(dbStoryId, storyTitleRef.current, pagesForDb as unknown as Json, coverUrlForPersist(pagesForDb));
       } else {
         console.warn(
           `[preview-async] 미완(${pagesForDb.length}/${STORYBOOK_PAGE_COUNT}) — 완성표시 보류. ` +
@@ -2501,8 +2497,8 @@ const PreviewStory = () => {
     const uploaded = await flushPendingImagesBeforeCheckout(storyId);
     const pages = serializePagesForDb(uploaded);
     if (pages.length === 0) return; // 저장할 게 없으면 굳이 덮어쓰지 않는다
-    // 표지는 티저 우선 — 결제 버튼이 표지를 1페이지 삽화로 바꾸던 자리다(coverUrlForPersist 주석)
-    const coverUrl = coverUrlForPersist(pages[0]?.imageUrl);
+    // 표지 쪽은 `coverUrlForPersist`가 고른다 — 결제 버튼이 표지를 바꾸던 자리다
+    const coverUrl = coverUrlForPersist(pages);
     // [ADR-0019] pages는 원자 병합(merge_story_pages) — 전체 치환 UPDATE는 서버 배달분과
     // 경합 시 본문 16장을 지울 수 있다(설계검토 v2 위험 2-A). 병합은 부분 배열로도 안전.
     const merged = await mergePagesToDb(storyId, pages);
@@ -2529,8 +2525,8 @@ const PreviewStory = () => {
    */
   const syncPagesToDb = async (storyId: string, uploadedUrls: ReadonlyMap<number, string>) => {
     const pages = serializePagesForDb(uploadedUrls);
-    // 표지는 티저 우선 — 결제 후 sync도 아이가 본 표지를 유지한다(coverUrlForPersist 주석)
-    const coverUrl = coverUrlForPersist(pages[0]?.imageUrl);
+    // 표지 쪽은 `coverUrlForPersist`가 고른다 — 결제 후 sync도 아이가 본 표지를 유지한다
+    const coverUrl = coverUrlForPersist(pages);
     // [ADR-0019] ①pages 원자 병합(위 backup과 동일 근거 — 부분 배열이 서버 배달분을 못 지운다)
     // ②status='completed'는 **전량일 때만**(설계검토 v2 위험 2-B: error 창의 부분 동기화가
     //   4장+completed를 영구 확정하던 절반 잔존 구멍) ③cover는 null로 지우지 않는다(위험 2-C).
