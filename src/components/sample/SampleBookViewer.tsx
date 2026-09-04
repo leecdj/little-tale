@@ -210,7 +210,13 @@ export function SampleBookViewer({ book, panelH }: Props) {
         useMouseEvents={!mobileSpread}
         swipeDistance={28}
         clickEventForward={true}
-        showPageCorners={!mobileSpread}
+        /* 🔴 **false** — 본편(`PreviewStory.tsx:3327`)이 2026-08-05에 브라우저 실측으로
+           되돌린 값이다. 리프가 눌림을 격리하고(`useFlipIsolation`) 있어 코너를 눌러도
+           안 넘어가는데 접힘 연출만 `mousemove`로 계속 살아 있다 — "잡아서 넘겨"라고
+           말해 놓고 안 넘어가는 **거짓 어포던스**가 된다. 넘김은 아래 화살표 하나로 말한다.
+           ⚠️ 초판은 `!mobileSpread`였다. `SharedStory`(아직 안 고쳐진 쪽)를 골격으로 삼다가
+              그 값까지 따라온 것이고, reviewer가 잡았다. 되돌리지 말 것. */
+        showPageCorners={false}
         disableFlipByClick={false}
       >
         {/* ⚠️ react-pageflip은 자식을 cloneElement 하므로 falsy 자식이 크래시한다 — 배열 스프레드로만 조건부. */}

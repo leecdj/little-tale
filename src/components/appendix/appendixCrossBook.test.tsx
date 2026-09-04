@@ -135,6 +135,30 @@ test('PreviewStory가 책이 바뀔 때 부록 진행을 갈아끼운다 — FLO
 });
 
 /**
+ * 🔴 **부록을 그리는 화면이 늘면 이 게이트도 같이 늘어야 한다** [추가 2026-09-04 · reviewer 지적].
+ *
+ * 랜딩 샘플북 팝업(`SampleBookViewer`)이 `buildAppendixLeaves`의 두 번째 소비처가 됐다.
+ * 위 게이트는 `PreviewStory.tsx` **소스만** 읽으므로 새 화면에서 같은 한 줄이 지워져도
+ * 영원히 초록이었다 — 존재가 목표를 보증하지 않는 프록시가 될 뻔한 자리다.
+ *
+ * 팝업은 오히려 여기가 더 잘 터진다: 한 세션에서 세 권을 **연달아** 열기 때문이다
+ * (A책 부록을 다 푼 사람이 B책을 열면 «다 했어요»로 열린다).
+ */
+/*
+ * ⚠️ **이 게이트가 잡는 것과 못 잡는 것** (2026-09-04 반증으로 확인):
+ *    잡는다 — effect·호출을 **지우면** 붉어진다(실측: 그 줄만 지우고 FAIL 확인).
+ *    못 잡는다 — 호출을 **주석 처리**하면 문자열이 남아 통과한다(위 PreviewStory 게이트도 동일).
+ *    소스 grep 게이트의 구조적 한계다. 주석 처리는 리뷰에서 눈에 띄는 편집이라 이 한계는
+ *    감수한다 — 여기서 파서를 들이면 게이트가 게이트보다 비싸진다.
+ */
+test('SampleBookViewer도 책이 바뀔 때 부록 진행을 갈아끼운다 — 같은 배선 게이트', () => {
+  const src = readFileSync('src/components/sample/SampleBookViewer.tsx', 'utf8');
+  expect(src, 'restoreAppendixProgress import가 사라졌다').toContain('restoreAppendixProgress');
+  expect(/restoreAppendixProgress\(book\.id\);\s*\}, \[book\.id\]\);/.test(src),
+    'book.id를 deps로 하는 복구 effect가 없다 — 두 번째 책의 부록이 «다 했어요»로 열린다').toBe(true);
+});
+
+/**
  * 🔴 **복구가 리셋을 포함한다** — 이 성질이 깨지면 위 배선이 있어도 FLOW-P0-001이 되살아난다.
  *    저장본이 없는 책(=처음 여는 책)으로 복구를 부르면 이전 책의 진행이 남으면 안 된다.
  */
