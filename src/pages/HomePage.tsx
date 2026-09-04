@@ -542,7 +542,10 @@ const HomePage = () => {
                             아래 섹션이 진짜 책으로 바뀌면서 첫 화면만 다른 책을 보여주게 됐다.
                             ⚠️ 클릭 동작은 그대로 «아래 섹션으로 데려가기»다 — 히어로에서 팝업을
                                여는 안(3-C)은 편집장이 기각했다(시작 버튼과 클릭이 갈린다). */}
-                        <SampleCoverArt book={book} sizeClassName="w-[148px] h-[148px]" />
+                        {/* 히어로 칸은 148px 고정이라 한 줄 제목이 9.2px이 된다 — 읽는 글자가
+                            아니어서 끈다(`SampleCoverArt` 헤더의 실측). 여기서는 표지 «그림»이
+                            증거이고, 제목은 아래 섹션과 팝업이 말한다. */}
+                        <SampleCoverArt book={book} sizeClassName="w-[148px] h-[148px]" titleClassName="hidden" />
                         {i === 1 && (
                           <span
                             aria-hidden
