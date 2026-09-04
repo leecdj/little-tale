@@ -4269,6 +4269,9 @@ const PreviewStory = () => {
         resolveStoryId={() => sessionStorage.getItem("dbStoryId")}
         storyTitle={storyTitle}
         authorName={authorName}
+        /* [점화 Phase 1 Task 2] 레거시(즉시인도) 화면 — 기본값과 같은 값이지만, "이 화면이
+           레거시임"을 grep으로 바로 확인할 수 있게 명시한다(checkoutCopySplit.test.ts가 잠근다). */
+        variant="legacy"
         /* dev 검수 키 "pay-checkout"은 결제 시트 **자체**를 보는 키라 어른확인을 통과한 채 연다
            (게이트 화면 검수는 "pay-gate"). 종전 `adultVerified` 초기값과 같은 식이다. */
         adultVerifiedInitially={devPopupKey === "pay-checkout"}

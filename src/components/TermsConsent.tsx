@@ -30,26 +30,43 @@ import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
  * 완성된다 — OFF 문구를 그대로 두면 심사 중인 현행 사이트에는 맞고, 켰을 때는 틀린 설명이
  * 된다. 두 갈래 모두 세 요소(① 회사 귀책 전액 환불 ② 제공 개시 후 제한 ③ 시험 사용 안내)를
  * 유지하고 숫자는 어느 쪽에도 없다 — 이유는 파일 상단 주석.
+ *
+ * 🔴 [점화 Phase 1 Task 2 후속 — Fix round 1, 2026-09-04 코디네이터 지시] **화면 분기
+ * (`variant`)를 추가했다 — 플래그 하나만으로는 부족했다.** `CheckoutSheet`는 레거시
+ * (`PreviewStory`, 결제 즉시 완성본 인도)와 챗 페이월(`StoryStudio`, Q4 시점엔 책 미완성)
+ * **둘이 공유하는 화면**인데, 이 컴포넌트는 그 사실을 모르고 플래그 하나로만 갈렸다 —
+ * 그래서 플래그가 켜지면 **레거시 결제 시트에도** "결제 즉시 다음 이야기가 열리므로"가
+ * 떴다. 그 화면엔 "다음 이야기"가 없다(책이 이미 완성돼 있다) — 이 문단이 전상법 17조
+ * 6항 요건 ①·②를 담당하는 법정 고지라, 잘못된 시험 사용 설명이 결제 버튼 바로 옆에
+ * 뜨는 것은 `CheckoutSheet`의 제목·설명이 겪었던 것과 **완전히 같은 결함**이다
+ * (`checkoutProduct.ts`의 `SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY`/`_CHAT_PAYWALL`과
+ * 같은 근거). `ChatPaywall.tsx`는 태생부터 챗 페이월 전용이라 `variant="chatPaywall"`을
+ * 고정으로 준다. 새 문장은 짓지 않았다 — 기존 두 문장(ON·OFF) 그대로 재사용, 고른 축만
+ * 바뀌었다: OFF는 항상 레거시 문장, `variant==="legacy"`도 플래그와 무관하게 레거시
+ * 문장(레거시 화면은 플래그를 몰라야 한다), `variant==="chatPaywall"`만 플래그로 갈아탄다.
  */
-export const RefundNotice = () => (
-  <p className="rounded-lg bg-muted/50 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-    {isChatPaywallCopyEnabled() ? (
-      <>
-        그림이 빠지는 등 책이 잘못 만들어지면 <strong className="text-foreground/80">전액 환불</strong>해
-        드려요. 결제 즉시 다음 이야기가 열리므로{" "}
-        <strong className="text-foreground/80">단순 변심 환불은 제한</strong>돼요. 결제 전 무료 대화로
-        먼저 확인해 주세요.
-      </>
-    ) : (
-      <>
-        책이 잘못 만들어지면 <strong className="text-foreground/80">전액 환불</strong>해 드려요.
-        결제하면 전체가 바로 열려 그 외에는{" "}
-        <strong className="text-foreground/80">환불이 제한</strong>되니, 무료 미리보기로 먼저
-        확인해 주세요.
-      </>
-    )}
-  </p>
-);
+export const RefundNotice = ({ variant = "legacy" }: { variant?: "legacy" | "chatPaywall" }) => {
+  const showChatPaywallCopy = variant === "chatPaywall" && isChatPaywallCopyEnabled();
+  return (
+    <p className="rounded-lg bg-muted/50 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+      {showChatPaywallCopy ? (
+        <>
+          그림이 빠지는 등 책이 잘못 만들어지면 <strong className="text-foreground/80">전액 환불</strong>해
+          드려요. 결제 즉시 다음 이야기가 열리므로{" "}
+          <strong className="text-foreground/80">단순 변심 환불은 제한</strong>돼요. 결제 전 무료 대화로
+          먼저 확인해 주세요.
+        </>
+      ) : (
+        <>
+          책이 잘못 만들어지면 <strong className="text-foreground/80">전액 환불</strong>해 드려요.
+          결제하면 전체가 바로 열려 그 외에는{" "}
+          <strong className="text-foreground/80">환불이 제한</strong>되니, 무료 미리보기로 먼저
+          확인해 주세요.
+        </>
+      )}
+    </p>
+  );
+};
 
 interface TermsAgreementCheckboxProps {
   checked: boolean;

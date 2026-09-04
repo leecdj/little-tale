@@ -44,7 +44,8 @@ export const LegalLayout = ({ title, children, showEffectiveDate = true }: Legal
           {title}
         </h1>
         {showEffectiveDate && (
-          <p className="mt-2 text-sm text-muted-foreground">시행일: {LEGAL_EFFECTIVE_DATE}</p>
+          // [점화 Phase 2] 함수 호출 — OFF/ON 분기는 legalVersion.ts 참조.
+          <p className="mt-2 text-sm text-muted-foreground">시행일: {LEGAL_EFFECTIVE_DATE()}</p>
         )}
 
         {/* 🔴 임의값 15px → `text-base`(16) [2026-08-23 · 미감 헌장 배치3-B1].

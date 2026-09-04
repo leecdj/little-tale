@@ -177,6 +177,14 @@ test("⑥ [Critical] openChatCheckout — DB row 없이는 시트를 열지 않�
     "canOpenChatCheckout 가드가 실패 시 return하지 않는다 — 검증 결과를 무시하고 계속 진행할 수 있다",
   );
   assert.ok(
+    // [점화 Phase 1 Task 5, 2026-09-04] 시트를 못 연 것도 부모 게이트 재무장이 필요하다 —
+    // 이 가드는 checkoutOpen을 한 번도 true로 만들지 않으므로 chatPaywallGateKey 혼자는
+    // 리마운트를 못 만든다(그 key 선언부 주석). 실렌더 증명은 chatPaywallGateRearm.test.tsx.
+    guardBody.includes("setChatPaywallGateFailTick"),
+    "canOpenChatCheckout 가드가 실패 시 chatPaywallGateFailTick을 올리지 않는다 — " +
+      "시트가 안 열린 채 페이월이 남는데 부모 게이트(passed)가 무장 해제되지 않는다",
+  );
+  assert.ok(
     guardBodyEnd < iSetCheckout,
     "가드 블록이 setCheckoutOpen(true) **뒤**에 있다 — 시트가 이미 열린 뒤에 판정하는 것이라 무의미하다",
   );
@@ -286,8 +294,17 @@ test("⑩ [Fix round 2] openChatCheckout의 throw 경로가 조용히 죽지 않
   assert.ok(iFinally > iCatch, "catch 뒤에 finally가 없다 — pending·더블탭 가드가 실패 시 안 풀릴 수 있다");
   const catchBody = fn.slice(iCatch, iFinally);
   assert.ok(
-    catchBody.includes("toast({") && catchBody.includes("CHAT_CHECKOUT_OPEN_FAILED_TITLE_PENDING_EDITOR"),
+    // [점화 Phase 1 Task 3, 2026-09-04] 편집장 확정 후 "편집장 확정 대기" 접미사를 뗐다 —
+    // 상수 이름만 CHAT_CHECKOUT_OPEN_FAILED_TITLE로 바뀌었고 값·용도는 그대로다.
+    catchBody.includes("toast({") && catchBody.includes("CHAT_CHECKOUT_OPEN_FAILED_TITLE"),
     "catch 블록이 복구 가능한 토스트를 띄우지 않는다 — 실패가 화면에 전혀 안 보인다",
+  );
+  assert.ok(
+    // [점화 Phase 1 Task 5] 이 실패 경로도 부모 게이트를 재무장해야 한다(canOpenChatCheckout
+    // 분기와 같은 이유) — 실렌더 증명은 chatPaywallGateRearm.test.tsx.
+    catchBody.includes("setChatPaywallGateFailTick"),
+    "catch 블록이 chatPaywallGateFailTick을 올리지 않는다 — 시트가 안 열린 채 실패했는데 " +
+      "부모 게이트(passed)가 무장 해제되지 않는다",
   );
 });
 
@@ -391,10 +408,33 @@ test("⑭ [Important 3] 결제 시트가 닫히면 ChatPaywall의 부모 게이�
   assert.ok(iMount > 0, "ChatPaywall 마운트 지점을 못 찾았다");
   const iPortrait = studio.indexOf("portraitUrl=", iMount);
   assert.ok(iPortrait > iMount, "ChatPaywall의 portraitUrl prop을 못 찾았다");
+  const keyProp = studio.slice(iMount, iPortrait);
+  /**
+   * 🔴 [점화 Phase 1 Task 5, 2026-09-04] 종전엔 `key={chatPaywallGateKey}` 단일 리터럴이었다.
+   * 지금은 `key={`${chatPaywallGateKey}:${chatPaywallGateFailTick}`}`처럼 **템플릿 리터럴
+   * 안에 중첩된 `{}`가 둘**이다 — `[^}]*` 같은 단순 문자클래스는 첫 `${...}`의 닫는 `}`에서
+   * 멈춰 두 번째 보간을 못 본다(처음 이 테스트를 그렇게 짰다가 실제로 못 잡을 뻔했다).
+   * 그래서 백틱으로 감싼 템플릿 리터럴 전체를 먼저 뽑아 그 **내용물**에서 두 이름을 찾는다.
+   */
+  const templateKeyMatch = keyProp.match(/key=\{`([^`]*)`\}/);
   assert.ok(
-    /key=\{chatPaywallGateKey\}/.test(studio.slice(iMount, iPortrait)),
-    "ChatPaywall에 key={chatPaywallGateKey}가 없다 — 부모가 결제 시트를 취소해도 게이트가 " +
-      "풀린 채 남아, 아이가 ₩9,900 결제 시트에 원탭으로 닿는다(감사 P0-3)",
+    templateKeyMatch,
+    "ChatPaywall의 key가 백틱 템플릿 리터럴이 아니다 — chatPaywallGateKey·" +
+      "chatPaywallGateFailTick을 합성한 문자열 key여야 한다",
+  );
+  const keyTemplate = templateKeyMatch![1];
+  assert.ok(
+    keyTemplate.includes("chatPaywallGateKey"),
+    "ChatPaywall의 key 템플릿에 chatPaywallGateKey가 없다 — 부모가 결제 시트를 취소해도 " +
+      "게이트가 풀린 채 남아, 아이가 ₩9,900 결제 시트에 원탭으로 닿는다(감사 P0-3)",
+  );
+  assert.ok(
+    // [점화 Phase 1 Task 5] 시트를 **못 연** 실패(canOpenChatCheckout 등)는 checkoutOpen이
+    // 한 번도 true가 된 적이 없어 위 key 혼자로는 재무장이 안 된다 — 이 tick이 key 템플릿에
+    // 같이 들어 있어야 그 구멍이 메워진다.
+    keyTemplate.includes("chatPaywallGateFailTick"),
+    "ChatPaywall의 key 템플릿에 chatPaywallGateFailTick이 없다 — canOpenChatCheckout 실패 " +
+      "등으로 시트가 안 열려도 부모 게이트(passed)가 재무장되지 않는다",
   );
 });
 
@@ -433,4 +473,31 @@ test("⑮ [계측] chat_paywall 3단이 같은 dedup 스코프를 쓴다", () =>
       `${stage}가 funnelScope를 dedup 키로 쓰지 않는다`,
     );
   }
+});
+
+/**
+ * [Fix round 1, 2026-09-04 검수 지적 — Minor] `gate === "wait"`도 시트를 못 연 실패다.
+ *
+ * 시나리오: 부모가 덧셈을 풀고(passed=true) → 토큰 갱신 등으로 authLoading이 잠깐 튀어
+ * `resolvePayGate`가 "wait"를 줌 → 부모가 결제 버튼을 눌러도 여기서 조용히 return(토스트도
+ * 없다) → 부모는 "안 눌렸나" 하고 폰을 아이에게 건넴 → 인증이 풀리는 순간 이미 노출돼
+ * 있던 같은 결제 버튼을 아이가 원탭 → ₩9,900 시트가 열린다. `canOpenChatCheckout` 가드·
+ * catch와 같은 클래스의 구멍이라 같은 처방(`chatPaywallGateFailTick`)을 쓴다.
+ */
+test("⑯ [Fix round 1 — Minor] gate === \"wait\" route도 부모 게이트를 재무장한다", () => {
+  const iOpen = studio.indexOf("const openChatCheckout = async");
+  const end = studio.indexOf("\n  };", iOpen);
+  const fn = studio.slice(iOpen, end);
+  const iWait = fn.indexOf('if (gate === "wait")');
+  assert.ok(iWait >= 0, "gate === \"wait\" 분기를 못 찾았다");
+  const iLogin = fn.indexOf('if (gate === "login")', iWait);
+  assert.ok(iLogin > iWait, "gate === \"login\" 분기를 못 찾았다(wait 분기 바로 다음이어야 한다)");
+  const waitBody = fn.slice(iWait, iLogin);
+  assert.ok(
+    waitBody.includes("setChatPaywallGateFailTick"),
+    "gate === \"wait\" 분기가 chatPaywallGateFailTick을 올리지 않는다 — 부모가 버튼을 눌러도 " +
+      "조용히 아무 일도 안 일어나는데 passed는 true로 남아, 다음에 화면을 만지는 아이가 " +
+      "원탭으로 결제 버튼에 닿는다",
+  );
+  assert.ok(waitBody.includes("return"), "gate === \"wait\" 분기가 return하지 않는다");
 });

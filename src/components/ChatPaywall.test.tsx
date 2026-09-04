@@ -2,6 +2,11 @@
  * Q3 페이월의 **화자 계약**. PaywallGate.tsx:96-106을 이식한다.
  * MON-P0-001로 뜯어낸 구조를 되돌리지 않는다: 아바타·말풍선 라운딩이 있으면
  * 문구가 무엇이든 아이 눈엔 캐릭터의 말이다.
+ *
+ * 🔴 [Fix round 4] 계약에 조항이 하나 늘었다 — **안내문을 말풍선 «표면»에 담지 않는다.**
+ * 종전 세 조항(아바타·비대칭 라운딩·아이 호칭)을 전부 통과하고도 같은 인상이 났기 때문이다:
+ * 꼬리 없는 둥근 채움 카드는 세 조항 어디에도 안 걸리면서 챗의 시각 가족 안에 그대로 남는다.
+ * 판정기는 `readsAsChatSurface`이고, 그 판정기 자신도 시험받는다(아래).
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
@@ -86,6 +91,29 @@ function hasAsymmetricBracketRadius(html: string): boolean {
     if (classListHasAsymmetricRadius(m[1])) return true;
   }
   return false;
+}
+
+/**
+ * 🔴 [Fix round 4] **말풍선 «표면» 판정 — 꼬리가 아니라 그릇을 본다.**
+ *
+ * `classListHasAsymmetricRadius`는 «꼬리»만 잡는다. 그런데 round 1~3의 안내 카드는 꼬리가
+ * 없는데도 화면에서 말풍선으로 읽혔다(리허설 판정 B) — 챗의 발화체가 공유하는 최소 공통형이
+ * 꼬리가 아니라 **「둥근 모서리 + 자기 채움」** 이기 때문이다. DESIGN §7.4·§7.5의 셋이
+ * 전부 그 조합이다: AI 버블(`bg-card` + 4값 라운딩) · 사용자 버블(`bg-primary` + 4값 라운딩) ·
+ * 힌트 카드(`bg-card rounded-2xl`). 둘 다 있으면 «떠 있는 말 덩어리»가 되고, 하나만 있으면
+ * (줄만 있는 구획 · 각진 판) 그렇게 읽히지 않는다.
+ *
+ * 그래서 AND다 — OR로 넓히면 이 패널의 정당한 요소(부모 패널 자신, 환불 고지 알약, CTA 버튼)까지
+ * 전부 위반으로 잡혀 판정이 쓸모없어진다. 이 판정기가 보는 것은 **안내문 하나**다.
+ *
+ * `rounded-none`은 «각지게 하겠다»는 명시라 둥근 것으로 세지 않는다.
+ */
+export function readsAsChatSurface(cls: string): boolean {
+  const tokens = cls.split(/\s+/).filter(Boolean);
+  const rounded = tokens.some((t) => /^rounded(-|$)/.test(t) && t !== "rounded-none");
+  // 자기 배경을 갖는가. `bg-gradient-*`·`bg-cover` 같은 비-색상 유틸은 채움이 아니다.
+  const filled = tokens.some((t) => /^bg-/.test(t) && !/^bg-(gradient|cover|contain|center|no-repeat|fixed|local|scroll|clip|origin|blend)/.test(t));
+  return rounded && filled;
 }
 
 describe("ChatPaywall", () => {
@@ -256,6 +284,161 @@ describe("ChatPaywall", () => {
     const img = container.querySelector("img");
     expect(img).toBeTruthy();
     expect(img?.className ?? "").not.toMatch(/rounded-full/);
+  });
+
+  /**
+   * [점화 Phase 1 Task 4, 2026-09-04 → Fix round 1 강화] **초상이 표지처럼 액자화된다.**
+   * 종전엔 초상이 테두리 없이 떠 있다가 바로 아래 안내 문구와 짝지어 "얼굴 + 그
+   * 얼굴의 말"로 읽혔다 — 비대칭 라운딩이 없어도 배치 자체가 그 관례를 흉내 낸다.
+   *
+   * 🔴 [Fix round 1 — 검수 지적] 첫 시도(`bg-card` 액자를 `bg-card` 패널 위에)는 배경이
+   * 같아 윤곽이 사실상 안 보였고, 아래 전폭 안내 문구와 다시 "짝"으로 읽혔다. 지금은 구조가
+   * 두 겹이다 — 바깥 매트(`bg-muted`·`border-2`·`shadow-md`, `img.parentElement.parentElement`)
+   * 가 실제로 부모 패널(`bg-card`)과 다른 색이고, 안쪽(`img.parentElement`)은 사진을 자르는
+   * `overflow-hidden rounded-lg` 한 겹뿐이다.
+   */
+  it("[Task 4] 초상이 부모 패널과 다른 배경의 매트 프레임 안에 있다 — 말풍선이 아니라 사물로 읽히는 구조", () => {
+    const { container } = render(
+      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    const img = container.querySelector("img")!;
+    const clip = img.parentElement!;
+    const mat = clip.parentElement!;
+    expect(mat).toBeTruthy();
+    // 부모 패널(바깥 컨테이너)의 배경 클래스 — 여기와 달라야 액자가 "다른 사물"로 보인다.
+    const panel = container.querySelector(".flex.w-full.flex-col.items-center")!;
+    expect(panel.className).toMatch(/\bbg-card\b/);
+    expect(mat.className).toMatch(/\bbg-muted\b/);
+    expect(mat.className).not.toMatch(/\bbg-card\b/);
+    // 테두리·그림자도 sm에서 한 단 올렸다 — 종전(border·shadow-sm)으로 되돌아가면 실패한다.
+    expect(mat.className).toMatch(/rounded-xl/);
+    expect(mat.className).toMatch(/border-2/);
+    expect(mat.className).toMatch(/shadow-md/);
+    expect(mat.className).not.toMatch(/shadow-sm/);
+    // 위 "완전한 원이 아니다" 테스트와 같은 이유로 액자도 원형이면 안 된다.
+    expect(mat.className).not.toMatch(/rounded-full/);
+  });
+
+  /**
+   * [Fix round 1] "짝(matched pair)"으로 안 읽히려면 안내 문구와의 간격이 부모의 균일한
+   * `gap-4`보다 커야 한다(같은 gap = 같은 층위의 두 조각) — 매트 자체의 `mb-1`이 그 처방.
+   * round 4에서 그 문구가 전폭 가로줄 구획이 됐지만 이 간격은 그대로 필요하다 — 액자와
+   * 윗줄이 붙으면 액자가 그 구획의 «머리»처럼 보인다.
+   */
+  it("[Task 4 — Fix round 1] 액자와 안내 문구 사이 간격이 부모 gap보다 크다(짝처럼 안 보이게)", () => {
+    const { container } = render(
+      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    const img = container.querySelector("img")!;
+    const mat = img.parentElement!.parentElement!;
+    expect(mat.className).toMatch(/\bmb-1\b/);
+  });
+
+  it("[Task 4] 액자 라운딩은 대칭이다 — 새 구조도 말풍선 꼬리를 만들지 않는다", () => {
+    const { container } = render(
+      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    const img = container.querySelector("img")!;
+    const clip = img.parentElement!;
+    const mat = clip.parentElement!;
+    expect(classListHasAsymmetricRadius(mat.className)).toBe(false);
+    expect(classListHasAsymmetricRadius(clip.className)).toBe(false);
+    expect(classListHasAsymmetricRadius(img.className)).toBe(false);
+  });
+
+  /**
+   * [Fix round 4 — 2026-09-04 편집장 확정] **캡션이 화면에 뜬다.**
+   *
+   * round 1~3은 캡션을 `alt`에만 뒀다(편집장 문구 대기라 새 산문을 짓지 않았다). 그래서
+   * 「이 그림이 무엇인가」를 말하는 것이 접근성 트리에만 있었고, 눈으로 보는 사람 —
+   * 즉 이 배치를 오독할 위험이 있는 바로 그 여섯 살 — 에게는 **아무 신호도 없었다**
+   * (리허설 판정 B의 실패 사유 4번). 이제 편집장 확정 문구가 액자 안 이름표로 뜬다.
+   *
+   * 🔴 문자열을 상수로 비교하지 않고 **리터럴로** 못박는다 — 상수를 바꾸면 테스트도 같이
+   *    따라가서 "무엇이 뜨는가"를 아무도 안 지키게 된다(자기 자를 바꿔 통과하는 모양).
+   */
+  it("[Task 4 · round 4] 초상 액자에 편집장 확정 캡션이 **보인다** — 아이 이름은 넣지 않는다", () => {
+    const { container } = render(
+      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    const img = container.querySelector("img")!;
+    expect(img.getAttribute("alt")).toBe("주인공 모습");
+    // 눈에 보이는 텍스트다 — 속성이 아니라 텍스트 노드.
+    expect(container.textContent ?? "").toContain("이 이야기의 주인공");
+    // 캡션은 **그림에 붙은 이름표**여야 한다 — 액자(매트) 안에 들어 있고, 그림과 한
+    // figure로 묶인다. 밖으로 나가면 «그림 밑에 놓인 또 하나의 말»이 되어 되돌아간다.
+    const caption = screen.getByText("이 이야기의 주인공");
+    expect(caption.tagName).toBe("FIGCAPTION");
+    const mat = img.parentElement!.parentElement!;
+    expect(mat.tagName).toBe("FIGURE");
+    expect(mat.contains(caption)).toBe(true);
+    /**
+     * 🔴 아이 이름 축은 그대로 금지 — 캡션이 열린 자리가 그 축의 우회로가 되면 안 된다
+     * ("{이름}의 주인공"·"{이름} 작가님의 …"). 캡션 **전체**가 확정 문구와 정확히 같은지
+     * 보는 것이 그 방어다: 이름을 끼우려면 이 문자열이 길어질 수밖에 없다.
+     */
+    expect(caption.textContent).toBe("이 이야기의 주인공");
+    expect(container.textContent ?? "").not.toMatch(/작가님/);
+  });
+
+  /**
+   * 🔴 [Fix round 4] **화자 계약의 넷째 조항 — 안내문은 말풍선 계열 «표면»이 아니다.**
+   *
+   * 왜 새 조항이 필요했나: round 1~3은 기존 세 조항(아바타 없음·비대칭 라운딩 없음·
+   * 아이 호칭 없음)을 **전부 통과하면서** 같은 인상을 냈다. 리허설이 실챗에서 찍은 화면이
+   * 이유를 보여준다(`rehearsal-shots/on-09-paywall-in-chat-live.png`) — 이 패널 바로 위가
+   * 밀리의 진짜 아바타 + 진짜 말풍선이고, 안내문은 **둥근 모서리 · 자기 채움 · 가운데 정렬**
+   * 카드 안에 앉아 있었다. 꼬리만 없을 뿐 «말을 담는 그릇»의 표준형이라, 여섯 살은 그것을
+   * 한 번 더 온 밀리의 말로 읽는다.
+   *
+   * 그래서 잠그는 것은 문구가 아니라 **표면**이다. 「둥글다 AND 자기 배경이 있다」가
+   * 이 리포에서 말풍선·힌트 카드가 공유하는 최소 공통형이다(DESIGN §7.4·§7.5).
+   */
+  const NOTICE = /여기까지가 무료 체험이에요/;
+
+  it("[Task 4 · round 4] 안내문이 말풍선 계열 표면이 아니다 — 둥근 채움 카드·가운데 정렬 금지", () => {
+    render(<ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} />);
+    const notice = screen.getByText(NOTICE);
+    expect(readsAsChatSurface(notice.className), `말풍선 표면: ${notice.className}`).toBe(false);
+    // 발화는 가운데로 모이고 고지는 왼쪽에 붙는다 — 정렬도 화자 신호다.
+    expect(notice.className).not.toMatch(/\btext-center\b/);
+    expect(notice.className).toMatch(/\btext-left\b/);
+    // 전폭 가로줄 — 말풍선은 담는 그릇의 벽에 닿지 않는다. 닿는 순간 «화면의 한 구획»이다.
+    expect(notice.className).toMatch(/\bborder-y\b/);
+    expect(notice.className).toMatch(/-mx-5/);
+  });
+
+  /**
+   * 🔴 **판정기 자신의 시험.** 위 단언은 "false가 나온다"만 보므로, 판정기가 아무것도 못 잡는
+   * 상태여도 초록이다 — `classListHasAsymmetricRadius`가 실제로 그랬던 사건(Task 8)과 같은
+   * 함정이다. 되돌아가면 안 되는 **그 실제 클래스 문자열**을 직접 먹여 본다.
+   */
+  it("[Task 4 · round 4] 판정기가 round 3까지의 실제 배치와 챗 버블을 모두 잡는다", () => {
+    const BUBBLE_SURFACE = [
+      // round 1~3의 안내 카드 — 이것이 «되돌아가면 실패해야 하는» 바로 그 문자열이다.
+      "w-full rounded-2xl border border-border bg-background px-3.5 py-2.5 text-center text-sm leading-snug text-ink break-keep",
+      // DESIGN §7.4 AI 말풍선
+      "bg-card border border-border rounded-[18px_18px_18px_5px] p-3.5 shadow-sm",
+      // DESIGN §7.4 사용자 말풍선
+      "bg-primary text-white rounded-[20px_20px_6px_20px]",
+      // DESIGN §7.5 힌트 카드
+      "w-[173px] self-end overflow-hidden rounded-2xl border-2 bg-card shadow-lg",
+    ];
+    for (const cls of BUBBLE_SURFACE) {
+      expect(readsAsChatSurface(cls), `못 잡음: ${cls}`).toBe(true);
+    }
+
+    const SAFE = [
+      // round 4가 실제로 쓰는 것 — 라운딩도 채움도 없다.
+      "-mx-5 self-stretch border-y border-border px-5 py-3.5 text-left text-sm leading-relaxed text-ink break-keep",
+      "border-y border-border px-5 py-3", // 줄만 있는 구획
+      "rounded-2xl px-4 py-2", // 둥글기만 하고 채움이 없으면 «면»이 아니다
+      "bg-card px-4 py-2", // 채워도 각지면 카드가 아니라 판이다
+      "rounded-none bg-card p-3", // 명시적 각짐
+    ];
+    for (const cls of SAFE) {
+      expect(readsAsChatSurface(cls), `오탐: ${cls}`).toBe(false);
+    }
   });
 
   it("아이 이름으로 부르지 않는다", () => {

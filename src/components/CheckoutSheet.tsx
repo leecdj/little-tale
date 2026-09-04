@@ -44,7 +44,8 @@ import {
   checkoutAccountAddress,
   CHECKOUT_ACCOUNT_NOTICE_TAIL,
   SERVICE_DELIVERY_PERIOD_LABEL,
-  SERVICE_DELIVERY_PERIOD_DETAIL,
+  SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY,
+  SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL,
 } from "@/lib/checkoutProduct";
 import { CheckoutValueStack } from "@/components/CheckoutValueStack";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
@@ -60,6 +61,29 @@ import {
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { trackFunnel } from "@/lib/funnelClient";
 import { useAuth } from "@/hooks/useAuth";
+import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
+
+/**
+ * 🔴 [점화 Phase 1 Task 2 — 2026-09-04 편집장 확정] 결제 시트 제목·설명의 화면별 분기.
+ * `paywallCopy.ts`의 `CHAT_PAYWALL_CTA_ACTION`과 같은 패턴 — 값은 모듈 로드 시 한 번
+ * 고정된다(플래그를 매 렌더 다시 읽지 않는다).
+ *
+ * 레거시(`PreviewStory`, `variant="legacy"` — 기본값)는 이 상수를 아예 참조하지
+ * 않는다: 결제 즉시 완성본을 인도하는 화면이라 "전체 동화책 받기"가 계속 참이다.
+ * 챗 페이월(`StoryStudio`, `variant="chatPaywall"`)만 Q4 시점의 실제 상태(책 미완성)를
+ * 반영한다. OFF면 레거시와 같은 문구로 떨어진다 — 이 화면 자체가 서버 게이트 없이는
+ * 도달 불가하므로 실제로 이 갈래를 타는 건 테스트뿐이지만, 그 경우도 "오늘과 같은
+ * 문구"가 안전하다(`ChatPaywall.tsx`의 `CHAT_PAYWALL_CTA_ACTION` 주석과 같은 근거).
+ */
+const DIALOG_TITLE_LEGACY = "전체 동화책 받기";
+const DIALOG_TITLE_CHAT_PAYWALL = isChatPaywallCopyEnabled() ? "남은 이야기와 동화책 받기" : DIALOG_TITLE_LEGACY;
+/** OFF면 null — 그 경우 아래 소비처가 레거시 설명(STORYBOOK_PAGE_COUNT 문장)을 그대로 쓴다. */
+const DIALOG_DESCRIPTION_CHAT_PAYWALL = isChatPaywallCopyEnabled()
+  ? "남은 이야기를 이어서 만들고, 완성된 동화책을 내 책장에 저장합니다."
+  : null;
+
+/** `CheckoutSheet`를 여는 화면 — 문구·가치 스택이 갈리는 유일한 축(위 상수 주석 참조). */
+export type CheckoutSheetVariant = "legacy" | "chatPaywall";
 
 export interface CheckoutSheetProps {
   /** 시트가 열려 있는가 — 여는 판단(로그인 게이트·계측)은 부모가 한다. */
@@ -92,6 +116,12 @@ export interface CheckoutSheetProps {
   onAlreadyPaid: (paidStoryId: string | null) => void;
   /** mock 경로 결제 완료(승인까지 성공). 시트를 닫는 것도 이 콜백의 몫이다. */
   onPaid: () => void;
+  /**
+   * [점화 Phase 1 Task 2] 어느 화면이 열었는가 — 위 `DIALOG_TITLE_CHAT_PAYWALL` 주석 참조.
+   * 기본값 "legacy": 호출부를 늘리지 않고 이 prop을 빠뜨려도 오늘과 같은 문구가 뜬다
+   * (`PreviewStory`가 실제로 이 값을 생략한다 — 명시적으로 "legacy"를 적을 필요가 없다).
+   */
+  variant?: CheckoutSheetVariant;
 }
 
 export const CheckoutSheet = ({
@@ -104,6 +134,7 @@ export const CheckoutSheet = ({
   onBeforeCheckoutRedirect,
   onAlreadyPaid,
   onPaid,
+  variant = "legacy",
 }: CheckoutSheetProps) => {
   // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어).
   const { user } = useAuth();
@@ -333,12 +364,20 @@ export const CheckoutSheet = ({
                 계정 생성 경로는 4필드 타이핑이 어른 확인을 겸하므로 이 화면을 안 거친다. */
             <>
               <DialogHeader>
-                <DialogTitle>전체 동화책 받기</DialogTitle>
+                {/* 🔴 [Fix round 1, 2026-09-04 — 코디네이터 지시] 종전엔 이 STEP만 무조건
+                    레거시 리터럴이었다. 오늘은 `StoryStudio`가 `adultVerifiedInitially`를
+                    항상 true로 줘서 챗 페이월이 이 STEP을 그릴 일이 없어 무해했지만, 그
+                    전제가 바뀌는 날 조용히 챗 페이월에 레거시 문구가 새는 자리였다 — STEP 2와
+                    같은 variant 분기를 줘서 그 의존을 아예 없앤다(문구는 이미 승인된 것을
+                    재사용 — 새 문구 아님). */}
+                <DialogTitle>{variant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
                 <DialogDescription className="sr-only">
-                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.
+                  {variant === "chatPaywall" && DIALOG_DESCRIPTION_CHAT_PAYWALL
+                    ? DIALOG_DESCRIPTION_CHAT_PAYWALL
+                    : `전체 ${STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.`}
                 </DialogDescription>
               </DialogHeader>
               <ParentalGate onVerified={() => setAdultVerified(true)} />
@@ -357,34 +396,32 @@ export const CheckoutSheet = ({
             /* ── STEP 2 · 결제 시트 (로그인 유저는 이 단계만 — 이메일 재입력 없음) ── */
             <>
               {/*
-                🔴 [Fix round 1 — Important 3, 2026-08-31] **DialogTitle·DialogDescription·
-                서비스 제공기간(아래)도 CheckoutValueStack과 같은 결함이다** — task-8-report.md의
-                "CheckoutValueStack 재확인"과 완전히 같은 축을 이 세 곳이 함께 겪는다.
+                🔴 [Fix round 1 — Important 3, 2026-08-31 → 점화 Phase 1 Task 2에서 해소,
+                2026-09-04] **DialogTitle·DialogDescription도 CheckoutValueStack과 같은
+                결함이었다** — task-8-report.md의 "CheckoutValueStack 재확인"과 완전히 같은
+                축을 이 둘이 함께 겪었다.
 
                 "전체 동화책 받기" / "전체 N페이지 삽화를 완성해 내 책장에 저장합니다"는 결제
                 즉시 완성된 책 전체가 열린다는 **레거시 즉시인도 모델**의 문장이다. 이 시트가
                 `StoryStudio`(Q4 챗 페이월)에서도 열리게 된 뒤로는, 결제하는 순간 책이 아직
-                존재하지 않는(Q1~Q3만 답한) 상태에서도 같은 문장이 뜬다 — `PAYWALL_CTA_ACTION`이
-                라운드 3~5에서 겪은 것과 같은 오도. 서비스 제공기간 문구도 "구매 즉시 이용 가능"
-                전제로 쓰여 있어 같은 문제를 안는다.
+                존재하지 않는(Q1~Q3만 답한) 상태에서도 같은 문장이 뜨면 안 됐다 —
+                `PAYWALL_CTA_ACTION`이 라운드 3~5에서 겪은 것과 같은 오도.
 
-                고치지 않은 이유는 CheckoutValueStack과 동일: ① `VITE_CHAT_PAYWALL_Q3` OFF에서는
-                이 시트가 `PreviewStory`(책이 이미 존재하는 화면)에서만 열려 오늘과 동일 ②
-                소비자 카피 교체는 편집장 확인이 선행 조건(`paywallCopy.ts`의 CTA 분기 전례) —
-                이 세션에서 새 문구를 짓지 않는다.
-
-                🟡 **편집장 확인 대기** — `VITE_CHAT_PAYWALL_Q3`를 켜기 전에 이 셋도
-                `PAYWALL_CTA_ACTION`/`CHAT_PAYWALL_CTA_ACTION`과 같은 패턴으로 화면별로
-                쪼개거나(레거시 화면은 이 문장 그대로, `ChatPaywall` 경유는 진행 상태를 반영하는
-                새 문장으로) 편집장이 재저작해야 한다. 그 전까지 플래그를 켜면 안 된다.
+                **해소(편집장 확정 2026-09-04)** — `PAYWALL_CTA_ACTION`/`CHAT_PAYWALL_CTA_ACTION`
+                과 같은 패턴으로 화면별로 쪼갰다: `variant === "legacy"`(기본값,
+                `PreviewStory` 전용)는 아래 리터럴 그대로, `variant === "chatPaywall"`
+                (`StoryStudio` 전용)만 위 `DIALOG_TITLE_CHAT_PAYWALL`/`DIALOG_DESCRIPTION_
+                CHAT_PAYWALL`로 갈아탄다.
               */}
               <DialogHeader>
-                <DialogTitle>전체 동화책 받기</DialogTitle>
+                <DialogTitle>{variant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
                 <DialogDescription className="sr-only">
-                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.
+                  {variant === "chatPaywall" && DIALOG_DESCRIPTION_CHAT_PAYWALL
+                    ? DIALOG_DESCRIPTION_CHAT_PAYWALL
+                    : `전체 ${STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.`}
                 </DialogDescription>
               </DialogHeader>
               {/* grid-cols-[minmax(0,1fr)] — DialogContent와 같은 이유(그 주석 참조). 중첩 grid라
@@ -406,18 +443,32 @@ export const CheckoutSheet = ({
                       ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()}
                     </p>
                   </div>
-                  {/* [F8] 한 줄 설명 → 수량화 가치 스택. 문구 단일 소스 = checkoutProduct */}
+                  {/* [F8] 한 줄 설명 → 수량화 가치 스택. 문구 단일 소스 = checkoutProduct.
+                      variant 분기는 위 DialogTitle과 같은 축(CHECKOUT_VALUE_STACK 주석 참조). */}
                   <div className="mt-2">
-                    <CheckoutValueStack />
+                    <CheckoutValueStack variant={variant} />
                   </div>
                   {/* 🔴 서비스 제공기간 — 토스 가맹 심사 요건("구매자가 인지할 수 있도록 상품
-                      페이지 내에 명확히 기재"). 랜딩 '판매 상품 안내'와 **같은 상수**를 쓴다.
-                      여기가 실제 구매 화면이라, 랜딩에만 있으면 결제 직전엔 다시 안 보인다.
-                      🟡 [Fix round 1 — Important 3] 이 문구도 위 DialogTitle과 같은 "즉시인도"
-                      전제 — 편집장 확인 대기, 위 STEP 2 상단 주석 참조. */}
+                      페이지 내에 명확히 기재"). 랜딩 '판매 상품 안내'(`/product`·홈)와
+                      **문구 원본**은 같지만 게이트 축은 다르다 — 그 둘은 상품 자체를
+                      설명하는 정적 페이지라 플래그만 보고 갈아타면 되고(그래서
+                      `SERVICE_DELIVERY_PERIOD_DETAIL`을 그대로 쓴다), 여기는 레거시·챗
+                      페이월이 **공유하는 특정 결제 화면**이라 위 DialogTitle·값 스택과
+                      같은 `variant` 축으로 쪼갠다.
+                      🔴 [2026-09-04 코디네이터 지시로 수정] 종전엔 이 자리가 플래그 전역
+                      상수(`SERVICE_DELIVERY_PERIOD_DETAIL`)를 그대로 썼다 — 그러면 플래그가
+                      켜졌을 때 **레거시(PreviewStory) 시트에도** "남은 이야기가 모두
+                      열려요"가 뜬다. 그 화면은 결제 시점에 책이 이미 완성돼 있어 "남은
+                      이야기"가 존재하지 않으므로 그 문장이 거짓이 된다 — 켜는 순서(이 문서
+                      정본 = `2026-09-04-paywall-ignition-checklist.md` 행 14)가 "프런트
+                      먼저 켜도 안전하다"고 말하는 전제 자체가 이 화면 분기가 끝났다는
+                      것이었는데, 이 문구만 그 분기 밖에 남아 그 전제를 깨고 있었다. */}
                   <p className="mt-2 border-t border-border/50 pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
                     <span className="font-medium text-foreground/80">서비스 제공기간</span>{" "}
-                    {SERVICE_DELIVERY_PERIOD_LABEL} — {SERVICE_DELIVERY_PERIOD_DETAIL}
+                    {SERVICE_DELIVERY_PERIOD_LABEL} —{" "}
+                    {variant === "chatPaywall"
+                      ? SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL
+                      : SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY}
                   </p>
                 </div>
 
@@ -427,8 +478,11 @@ export const CheckoutSheet = ({
                     인라인으로 그렸는데, 모달 스크롤이 1,165px이 되어 편집장이 반려했다.
                     되돌리려거든 그 무게부터 감당할 것. */}
 
-                {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다. */}
-                <RefundNotice />
+                {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다.
+                    🔴 [Fix round 1, 2026-09-04] variant를 넘긴다 — 안 넘기면(기본값 "legacy")
+                    레거시 문장으로 떨어지는데, 이 STEP 2는 두 화면이 공유하는 자리라 챗
+                    페이월에서 열렸을 때도 레거시 문장이 뜬다(TermsConsent.tsx 주석 참조). */}
+                <RefundNotice variant={variant} />
 
                 {/* [ADR-0031 §이메일 검증] 오타 방어의 실물 — 근거는 checkoutProduct의 주석.
                     결제 버튼 바로 위여야 한다: 상품 카드 옆에 두면 "무엇을 사는가"에 섞여 읽히고,

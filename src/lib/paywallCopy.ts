@@ -36,37 +36,38 @@ export const FALLBACK_AUTHOR_NAME = "어린 작가";
 export const PAYWALL_CTA_ACTION = "전체 동화책 받기";
 
 /**
- * 🟡 편집장 확인 대기 — `ChatPaywall.tsx` 전용 ON 문구의 유일한 원본. 패널 문장("이야기를
- * 끝까지 만들고 동화책 한 권으로 완성하려면 결제가 필요합니다")을 그대로 반사해 "무엇을
- * 받는지"(책)와 "언제"(끝까지 만든 뒤)를 함께 말하되 즉시 인도를 암시하지 않는다.
- * 편집장이 다른 표현을 확정하면 이 한 줄만 바꾸면 된다 — 나머지 조립 로직은 안 건드린다.
+ * [2026-09-04 편집장 확정 — 점화 Phase 1 Task 3] `ChatPaywall.tsx` 전용 ON 문구의 유일한
+ * 원본. 패널 문장("이야기를 끝까지 만들고 동화책 한 권으로 완성하려면 결제가 필요합니다")을
+ * 그대로 반사해 "무엇을 받는지"(책)와 "언제"(끝까지 만든 뒤)를 함께 말하되 즉시 인도를
+ * 암시하지 않는다. 값은 그대로다 — 상수 이름에서 "편집장 확정 대기"를 뜻하던 접미사만
+ * 걷어냈다(호출부는 이 이름을 참조하지 않는다, `CHAT_PAYWALL_CTA_ACTION`만 소비한다).
  */
-const CHAT_PAYWALL_CTA_ACTION_ON_PENDING_EDITOR = "끝까지 만들고 책 받기";
+const CHAT_PAYWALL_CTA_ACTION_ON = "끝까지 만들고 책 받기";
 
 /** `ChatPaywall.tsx` 전용 CTA. OFF(문구 플래그 미설정)면 레거시와 같은 문구를 쓴다 —
  * ChatPaywall 자체가 서버 게이트가 켜졌을 때만 뜨는 화면이라 실제로 이 갈래를 타는 건
  * 수동 렌더(테스트 등)뿐이지만, 그 경우도 "오늘과 같은 문구"를 보여주는 게 안전하다. */
 export const CHAT_PAYWALL_CTA_ACTION = isChatPaywallCopyEnabled()
-  ? CHAT_PAYWALL_CTA_ACTION_ON_PENDING_EDITOR
+  ? CHAT_PAYWALL_CTA_ACTION_ON
   : PAYWALL_CTA_ACTION;
 
 /**
- * 🟡 편집장 확인 대기 — [Fix round 1] `StoryStudio.openChatCheckout`이 DB row 생성을
- * 못 미더워하며 페이월 화면에 남을 때 뜨는 방어 토스트. 실제로 뜰 일은 드물다(정상
- * 네트워크에선 `saveProgressToDb`가 곧바로 성공한다) — 그래도 부모가 볼 수 있는 **새
- * 문구**라 이 파일의 다른 PENDING_EDITOR 상수와 같은 표시를 남긴다. 값만 여기 있어
- * 한 줄 교체로 끝난다 — 호출부는 이 상수만 참조하고 리터럴을 복제하지 않는다.
+ * [2026-09-04 편집장 확정 — 점화 Phase 1 Task 3] [Fix round 1] `StoryStudio.openChatCheckout`
+ * 이 DB row 생성을 못 미더워하며 페이월 화면에 남을 때 뜨는 방어 토스트. 실제로 뜰 일은
+ * 드물다(정상 네트워크에선 `saveProgressToDb`가 곧바로 성공한다) — 값은 그대로, 이름에서
+ * "편집장 확정 대기" 접미사만 걷어냈다. 값만 여기 있어 한 줄 교체로 끝난다 — 호출부는 이
+ * 상수만 참조하고 리터럴을 복제하지 않는다.
  */
-export const CHAT_CHECKOUT_SAVE_PENDING_TITLE_PENDING_EDITOR = "이야기를 저장하는 중이에요";
-export const CHAT_CHECKOUT_SAVE_PENDING_DESC_PENDING_EDITOR = "잠시 후 결제 버튼을 다시 눌러주세요.";
+export const CHAT_CHECKOUT_SAVE_PENDING_TITLE = "이야기를 저장하는 중이에요";
+export const CHAT_CHECKOUT_SAVE_PENDING_DESC = "잠시 후 결제 버튼을 다시 눌러주세요.";
 
 /**
- * 🟡 편집장 확인 대기 — [Fix round 2] `saveProgress`·`saveProgressToDb`가 (드물게) 값을
- * 반환하지 않고 throw할 때 뜨는 방어 토스트. 위와 같은 이유로 새 문구다 — 값이 없어야
- * "무반응 버튼"이 아니라 "실패했다고 말하는 버튼"이 된다(Fix round 2 Important).
+ * [2026-09-04 편집장 확정 — 점화 Phase 1 Task 3] [Fix round 2] `saveProgress`·
+ * `saveProgressToDb`가 (드물게) 값을 반환하지 않고 throw할 때 뜨는 방어 토스트. 값이
+ * 없어야 "무반응 버튼"이 아니라 "실패했다고 말하는 버튼"이 된다(Fix round 2 Important).
  */
-export const CHAT_CHECKOUT_OPEN_FAILED_TITLE_PENDING_EDITOR = "결제 화면을 열지 못했어요";
-export const CHAT_CHECKOUT_OPEN_FAILED_DESC_PENDING_EDITOR = "잠시 후 다시 눌러주세요.";
+export const CHAT_CHECKOUT_OPEN_FAILED_TITLE = "결제 화면을 열지 못했어요";
+export const CHAT_CHECKOUT_OPEN_FAILED_DESC = "잠시 후 다시 눌러주세요.";
 
 /** 말풍선 호칭: "{이름} 작가님". 이름이 없거나 폴백이면 "우리 작가님"("어린 작가 작가님" 방지). */
 export function paywallAuthorLabel(authorName?: string): string {

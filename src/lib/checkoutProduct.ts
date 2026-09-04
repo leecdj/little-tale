@@ -35,6 +35,15 @@ export type DigitalCheckoutProduct = typeof DIGITAL_STORY_PRODUCT;
  * "통상 5분"에 **통상**을 붙인 이유: 삽화는 외부 이미지 모델이 굽고 일시 실패 시 재시도가
  * 붙는다(`IMAGE_GEN_CONCURRENCY` 워커 + 페이지별 수동 재시도). 단정하면 표시·광고가 거짓이
  * 되는 구간이 실제로 존재한다. 지연 시의 구제는 약관 제8조 ②(회사 귀책 전액 환불)가 맡는다.
+ *
+ * 🔒 [2026-09-04 코디네이터 판정 — Fix round 2] **이 라벨은 두 화면(variant) 어디서도
+ * 바꾸지 않는다.** 점화 스윕이 "챗 페이월도 화면별 분기가 필요한 문구 아닌가"로 짚었으나,
+ * 편집장 판단은 그대로 두라는 것이었다: 무형재화의 제공은 **결제가 되는 그 순간 시작**되고
+ * (Q3 모델에서도 결제 즉시 남은 챗이 곧바로 풀린다), 라벨이 말하는 것은 시작 시점이지
+ * 종료 시점이 아니다 — 그래서 "결제 즉시"는 두 화면 모두에서 참이다. 무엇이 달라지는가
+ * (제공이 **완료**되는 시점 — 즉시 vs 챗을 마친 뒤)는 이 라벨이 아니라 바로 다음 문장
+ * (`SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY`/`_CHAT_PAYWALL`)이 담당한다. 이 필드는 토스
+ * 심사가 직접 보는 값이라 되돌리지 않는 결정이다 — 다음 스윕에서 다시 열지 말 것.
  */
 export const SERVICE_DELIVERY_PERIOD_LABEL = "결제 즉시";
 
@@ -44,6 +53,29 @@ const DELIVERY_DETAIL_CHAT_PAYWALL =
 const DELIVERY_DETAIL_PREVIEW =
   "결제와 동시에 전체 동화책이 열려요. 삽화 생성까지 통상 5분 이내에 완료됩니다.";
 
+/**
+ * 🔴 [점화 Phase 1 Task 2 후속 — 2026-09-04 코디네이터 지시] 위 두 문장을 **소비처별로
+ * 다른 축**으로 게이트한다. 새 문장은 짓지 않는다 — 위 둘 그대로 재사용.
+ *
+ * `/product`·홈(`ProductInfo.tsx`·`HomePage.tsx`)은 **특정 구매 화면이 아니라 상품 자체를
+ * 설명하는 정적 페이지**다 — 게이트가 켜지면 상품의 실제 제공 모델이 "결제 → 계속 만들기 →
+ * 완성"으로 바뀌므로, 이 둘은 **플래그만** 보고 갈아탄다(화면 구분 없음). 그래서
+ * `SERVICE_DELIVERY_PERIOD_DETAIL`(아래)은 그대로 둔다 — 이름도 값도 안 바꾼다.
+ *
+ * `CheckoutSheet`는 다르다 — **특정 결제 화면**이고 `PreviewStory`(레거시)·`StoryStudio`
+ * (챗 페이월) 둘이 **공유**한다. Task 2가 이 시트의 제목·설명·가치 스택은 화면별
+ * (`variant`)로 쪼갰는데 이 문구만 플래그 전역으로 남아 있었다 — 그래서 플래그가 켜지면
+ * **레거시(PreviewStory) 시트에도** "남은 이야기가 모두 열려요"가 뜬다. 그 화면은 결제
+ * 시점에 책이 이미 완성돼 있어 그 문장이 그 자리에서 **거짓**이다("남은 이야기"가 없다).
+ * 제목·설명과 같은 축(`variant`)으로 쪼갠다 — 레거시는 무조건 `DELIVERY_DETAIL_PREVIEW`,
+ * 챗 페이월만 플래그로 갈아탄다(플래그 OFF면 레거시와 같은 문장 — 안전한 기본값).
+ */
+export const SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY = DELIVERY_DETAIL_PREVIEW;
+export const SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL = isChatPaywallCopyEnabled()
+  ? DELIVERY_DETAIL_CHAT_PAYWALL
+  : DELIVERY_DETAIL_PREVIEW;
+
+/** `/product`·홈 전용 — 화면이 아니라 **플래그만** 본다(위 판정 주석 참조). 값·이름 불변. */
 export const SERVICE_DELIVERY_PERIOD_DETAIL = isChatPaywallCopyEnabled()
   ? DELIVERY_DETAIL_CHAT_PAYWALL
   : DELIVERY_DETAIL_PREVIEW;
@@ -132,8 +164,9 @@ export const APPENDIX_WORD_BANNED_PHRASES: readonly string[] = [
 ];
 
 /**
- * 🔴 [Task 8 재확인 2026-08-31] 이 목록의 "전체 공개" 프레이밍은 **레거시 즉시인도 모델**
- * 전제다 — 결제 시점에 책이 이미 완성돼 있어 결제가 그 자리에서 전량을 연다.
+ * 🔴 [Task 8 재확인 2026-08-31 → 점화 Phase 1 Task 2에서 해소, 2026-09-04]
+ * 이 목록의 "전체 공개" 프레이밍은 **레거시 즉시인도 모델** 전제다 — 결제 시점에 책이
+ * 이미 완성돼 있어 결제가 그 자리에서 전량을 연다.
  *
  * `CheckoutSheet.tsx`가 `PreviewStory` 전용이던 동안은 그 전제가 참이었다. Task 8이
  * `CheckoutSheet`를 `StoryStudio`(챗 페이월, Q4)와 공유하게 되면서 **이 컴포넌트가 그리는
@@ -141,15 +174,27 @@ export const APPENDIX_WORD_BANNED_PHRASES: readonly string[] = [
  * 답한 상태). "전체 공개"는 그 순간 즉시 언락을 약속하는 것처럼 읽혀 `PAYWALL_CTA_ACTION`
  * 이 라운드 3~5에서 겪은 것과 같은 종류의 오도다(`paywallCopy.ts` 상단 주석).
  *
- * 아직 고치지 않은 이유: ① `VITE_CHAT_PAYWALL_Q3`가 꺼져 있는 한 이 문구는 오늘과 똑같이
- * `PreviewStory`에서만 보인다(무해) ② 소비자 카피 변경은 이 플랜 전체가 편집장 확인을
- * 거쳤다(CTA 라운드 3 "ON 문구는 편집장 확인 필요"와 같은 축) — 여기서 임의로 새 문구를
- * 짓지 않는다. 플래그를 켜기 전에 반드시: `PAYWALL_CTA_ACTION`처럼 화면별로 쪼개거나
- * (`ChatPaywall`이 쓰는 결제 시트엔 진행 상태를 반영하는 문구로), CheckoutSheet가 호출부를
- * 구분해 값 스택 자체를 다르게 그리게 한다. 이 상태로 플래그를 켜면 안 된다.
+ * **해소(편집장 확정 2026-09-04)**: `PAYWALL_CTA_ACTION` / `CHAT_PAYWALL_CTA_ACTION`과
+ * 정확히 같은 패턴으로 화면별로 쪼갰다. 이 상수(`CHECKOUT_VALUE_STACK`)는 **레거시
+ * 전용이라 플래그와 무관하게 이 문구 그대로**다 — `PreviewStory`는 결제 즉시 완성본을
+ * 인도하므로 "전체 공개"가 계속 참이다. 챗 페이월(`StoryStudio` → `CheckoutSheet
+ * variant="chatPaywall"`)은 아래 `CHECKOUT_VALUE_STACK_CHAT_PAYWALL`을 대신 쓴다 —
+ * 첫 줄만 "이야기를 마치면 전부"로 바뀌고 나머지 항목(부록·목소리·공유·소장)은 편집장이
+ * 새로 확정한 바가 없어 그대로 공유한다(`CHECKOUT_VALUE_STACK_REST`).
  */
-export const CHECKOUT_VALUE_STACK: readonly string[] = [
-  `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장, 전체 공개`,
+const CHECKOUT_VALUE_STACK_FIRST_LINE_LEGACY =
+  `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장, 전체 공개`;
+
+/**
+ * [점화 Phase 1 Task 2 — 편집장 확정 2026-09-04] 챗 페이월 전용 첫 줄. `CHAT_PAYWALL_CTA_ACTION`
+ * 과 같은 이유로 플래그 게이트를 둔다 — 이 화면 자체가 서버 게이트 없이는 도달 불가하므로
+ * 실제로 OFF 갈래를 타는 건 테스트뿐이지만, 그 경우도 "오늘과 같은 문구"가 안전하다.
+ */
+const CHECKOUT_VALUE_STACK_FIRST_LINE_CHAT_PAYWALL = isChatPaywallCopyEnabled()
+  ? `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장 — 이야기를 마치면 전부`
+  : CHECKOUT_VALUE_STACK_FIRST_LINE_LEGACY;
+
+const CHECKOUT_VALUE_STACK_REST: readonly string[] = [
   `교육 부록 낱말놀이 ${APPENDIX_PAGE_COUNT}장 — 이 책 전용`,
   `${PERSONA_UI.length}가지 목소리로 끝까지 읽어주기`,
   "링크 하나로 가족에게 보내기",
@@ -159,6 +204,18 @@ export const CHECKOUT_VALUE_STACK: readonly string[] = [
   //    지킬 수 있는 것만 말한다: 책장에 있다는 사실과, 읽는 횟수에 제한이 없다는 사실.
   //    서비스 종료 시의 처리는 약관 제13조가 따로 약속한다.
   "내 책장에 보관 — 다시 읽기 무제한",
+];
+
+/** 레거시(`PreviewStory`) 전용 — 플래그와 무관하게 항상 이 문구. */
+export const CHECKOUT_VALUE_STACK: readonly string[] = [
+  CHECKOUT_VALUE_STACK_FIRST_LINE_LEGACY,
+  ...CHECKOUT_VALUE_STACK_REST,
+];
+
+/** 챗 페이월(`StoryStudio`) 전용 — 첫 줄만 다르고 나머지는 레거시와 같은 배열을 공유한다. */
+export const CHECKOUT_VALUE_STACK_CHAT_PAYWALL: readonly string[] = [
+  CHECKOUT_VALUE_STACK_FIRST_LINE_CHAT_PAYWALL,
+  ...CHECKOUT_VALUE_STACK_REST,
 ];
 
 /**
@@ -179,6 +236,13 @@ export const CHECKOUT_VALUE_STACK: readonly string[] = [
  * **주소를 복구와 묶지 않으면 부모가 그 줄을 읽을 이유가 없다.** 맞는 지적이다 —
  * 맨 주소 한 줄은 "그냥 표시"로 읽히고 스캔당해, 오타 자각이라는 이 장치의 목적 자체가 죽는다.
  * 그래서 지우는 대신 같은 뜻을 짧게 말한다. 두 가드(재로그인 금지 · 복구 커플링) 모두 유효.
+ *
+ * 🔒 [2026-09-04 코디네이터 판정 — Fix round 2] **이 문구도 두 화면 어디서도 바꾸지 않는다.**
+ * 점화 스윕이 함께 짚었으나, 여기 적힌 것은 "어디에 저장되고 오타 나면 어디로 복구 링크가
+ * 가는가"뿐이다 — 계정·비밀번호 인프라는 Q3 모델이 바뀌어도 그대로이므로 두 화면 모두에서
+ * 참이다. 책이 **이미 존재한다**는 주장이 없다("동화책이 저장돼요"가 아니라 "책장에
+ * 저장돼요" — 책장이라는 그릇의 저장 위치를 말할 뿐, 그 안의 책 상태를 말하지 않는다).
+ * 되돌리지 않는 결정 — 다음 스윕에서 다시 열지 말 것.
  */
 export const CHECKOUT_ACCOUNT_NOTICE_TAIL = "책장에 저장돼요. 비밀번호 재설정 링크도 이 주소로 갑니다.";
 
