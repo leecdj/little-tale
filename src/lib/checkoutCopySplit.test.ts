@@ -132,3 +132,38 @@ test("ProductInfo.tsx·HomePage.tsx는 플래그 전역 SERVICE_DELIVERY_PERIOD_
     assert.match(src, /SERVICE_DELIVERY_PERIOD_DETAIL[,\s]/, `${f}가 SERVICE_DELIVERY_PERIOD_DETAIL을 안 쓴다`);
   }
 });
+
+/**
+ * [Fix round 1, 2026-09-04 검수 지적 — CRITICAL] `RefundNotice`도 같은 축(variant)으로
+ * 갈렸는지 소스에서 잠근다. 이 검사가 없으면 누군가 `<RefundNotice />`(variant 생략,
+ * 기본값 "legacy")로 되돌려도 타입체크는 안 걸린다 — prop이 optional이라서다.
+ */
+test("CheckoutSheet.tsx: 공유 STEP 2가 RefundNotice에 variant를 넘긴다 (안 넘기면 기본값 legacy로 떨어진다)", () => {
+  const src = read("components/CheckoutSheet.tsx");
+  assert.match(
+    src,
+    /<RefundNotice variant=\{variant\}/,
+    "CheckoutSheet.tsx가 RefundNotice에 variant를 안 넘긴다 — 기본값(legacy)으로 떨어져 " +
+      "챗 페이월 화면에서도 레거시 환불 고지가 뜬다",
+  );
+});
+
+test("ChatPaywall.tsx: RefundNotice를 variant=\"chatPaywall\"로 고정한다", () => {
+  const src = read("components/ChatPaywall.tsx");
+  assert.match(
+    src,
+    /<RefundNotice variant="chatPaywall"/,
+    "ChatPaywall.tsx가 RefundNotice에 variant=\"chatPaywall\"을 안 준다 — 기본값(legacy)으로 " +
+      "떨어지면 챗 페이월 패널에 레거시 환불 고지가 뜬다",
+  );
+});
+
+test("TermsConsent.tsx: RefundNotice가 variant와 플래그를 함께 게이트한다 (플래그만으로 되돌아가지 않는다)", () => {
+  const src = read("components/TermsConsent.tsx");
+  assert.match(
+    src,
+    /variant === "chatPaywall" && isChatPaywallCopyEnabled\(\)/,
+    "RefundNotice 정의가 variant를 안 보고 플래그만 본다 — 레거시 화면에 챗 페이월 " +
+      "환불 고지가 새는 회귀(이번에 고친 CRITICAL)가 재발할 수 있다",
+  );
+});

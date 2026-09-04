@@ -188,7 +188,9 @@ test("결제 시점 환불 고지가 결제 모달에 배선돼 있다", () => {
   // 🔴 시트가 한 벌이라 이 검사도 한 곳이면 충분하다 — 되레 강해졌다: 챗 페이월에서 시작한
   //    결제도 **같은 파일**을 지나므로, 여기 고지가 살아 있으면 두 경로 모두 살아 있다.
   const sheet = readFileSync(join(pagesDir, "..", "components", "CheckoutSheet.tsx"), "utf8");
-  assert.ok(sheet.includes("<RefundNotice />"), "결제 모달에 RefundNotice가 렌더되지 않는다");
+  // [Fix round 1, 2026-09-04] variant를 받게 되면서 호출부가 `<RefundNotice variant={variant} />`
+  //    로 바뀌었다(레거시·챗 페이월 화면별 분기 — TermsConsent.tsx 주석 참조).
+  assert.ok(sheet.includes("<RefundNotice"), "결제 모달에 RefundNotice가 렌더되지 않는다");
   assert.ok(
     sheet.includes("TermsAgreementCheckbox"),
     "결제 모달에 약관 동의 체크박스가 배선되지 않았다",

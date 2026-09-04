@@ -364,12 +364,20 @@ export const CheckoutSheet = ({
                 계정 생성 경로는 4필드 타이핑이 어른 확인을 겸하므로 이 화면을 안 거친다. */
             <>
               <DialogHeader>
-                <DialogTitle>전체 동화책 받기</DialogTitle>
+                {/* 🔴 [Fix round 1, 2026-09-04 — 코디네이터 지시] 종전엔 이 STEP만 무조건
+                    레거시 리터럴이었다. 오늘은 `StoryStudio`가 `adultVerifiedInitially`를
+                    항상 true로 줘서 챗 페이월이 이 STEP을 그릴 일이 없어 무해했지만, 그
+                    전제가 바뀌는 날 조용히 챗 페이월에 레거시 문구가 새는 자리였다 — STEP 2와
+                    같은 variant 분기를 줘서 그 의존을 아예 없앤다(문구는 이미 승인된 것을
+                    재사용 — 새 문구 아님). */}
+                <DialogTitle>{variant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
                 <DialogDescription className="sr-only">
-                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.
+                  {variant === "chatPaywall" && DIALOG_DESCRIPTION_CHAT_PAYWALL
+                    ? DIALOG_DESCRIPTION_CHAT_PAYWALL
+                    : `전체 ${STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.`}
                 </DialogDescription>
               </DialogHeader>
               <ParentalGate onVerified={() => setAdultVerified(true)} />
@@ -470,8 +478,11 @@ export const CheckoutSheet = ({
                     인라인으로 그렸는데, 모달 스크롤이 1,165px이 되어 편집장이 반려했다.
                     되돌리려거든 그 무게부터 감당할 것. */}
 
-                {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다. */}
-                <RefundNotice />
+                {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다.
+                    🔴 [Fix round 1, 2026-09-04] variant를 넘긴다 — 안 넘기면(기본값 "legacy")
+                    레거시 문장으로 떨어지는데, 이 STEP 2는 두 화면이 공유하는 자리라 챗
+                    페이월에서 열렸을 때도 레거시 문장이 뜬다(TermsConsent.tsx 주석 참조). */}
+                <RefundNotice variant={variant} />
 
                 {/* [ADR-0031 §이메일 검증] 오타 방어의 실물 — 근거는 checkoutProduct의 주석.
                     결제 버튼 바로 위여야 한다: 상품 카드 옆에 두면 "무엇을 사는가"에 섞여 읽히고,

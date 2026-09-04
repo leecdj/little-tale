@@ -107,18 +107,23 @@ describe("[Fix round 3 — Important] 부모 게이트 재무장", () => {
  * [점화 Phase 1 Task 5 — 2026-09-04] **시트를 못 연 실패도 재무장해야 한다.**
  *
  * 위 describe가 잠그는 것은 "시트가 **열렸다가** 취소된" 경로뿐이다. `StoryStudio`의
- * `openChatCheckout`에는 시트가 **한 번도 열리지 않는** 실패 경로가 둘 있다
- * (`canOpenChatCheckout` 실패·초상 업로드 실패·저장 throw) — 이때 `checkoutOpen`은 계속
- * false이므로 `chatPaywallGateKey`(=`useReopenKey(!checkoutOpen)`)는 false→true 전이 자체를
- * 못 만들어 오르지 않는다. `ChatPaywall`이 리마운트되지 않으니 `passed`가 true로 방치되고,
- * 페이월 화면은 그대로 남는다 — 다음에 화면을 만지는 사람(대개 아이)이 덧셈 없이 결제
- * 버튼에 원탭으로 닿는다.
+ * `openChatCheckout`에는 시트가 **한 번도 열리지 않는** 실패 경로가 **셋** 있다
+ * (`gate === "wait"` · `canOpenChatCheckout` 실패·초상 업로드 실패 · 저장 throw) — 이때
+ * `checkoutOpen`은 계속 false이므로 `chatPaywallGateKey`(=`useReopenKey(!checkoutOpen)`)는
+ * false→true 전이 자체를 못 만들어 오르지 않는다. `ChatPaywall`이 리마운트되지 않으니
+ * `passed`가 true로 방치되고, 페이월 화면은 그대로 남는다 — 다음에 화면을 만지는 사람
+ * (대개 아이)이 덧셈 없이 결제 버튼에 원탭으로 닿는다.
+ * [Fix round 1, 2026-09-04 검수 지적] `gate === "wait"`(예: 부모가 버튼을 누른 순간
+ * 토큰 갱신으로 `authLoading`이 튀는 창)는 조용히 return만 하고 아무 토스트도 없어 가장
+ * 눈에 안 띄는 경로다 — 아래 하네스는 세 경로 전부를 "onPay가 시트를 안 열고 tick만
+ * 올린다"는 같은 관측 가능한 모양으로 다룬다(원인이 아니라 결과가 같으므로 하나의
+ * 하네스로 셋 다 대표한다).
  *
  * 고침은 `StoryStudio`가 이 실패 경로에서 `chatPaywallGateFailTick`을 올리고, 그 값을
  * `chatPaywallGateKey`와 합성한 문자열을 `key`로 쓰는 것이다(`StoryStudio.tsx`의
  * `chatPaywallGateFailTick` 선언부 주석). 여기서는 그 합성 모양을 **진짜로 만들어**
  * (`checkoutSheetReopenKeyComposition.test.tsx`와 같은 규율 — 부모를 진짜로 만든다) 재현한다.
- * 소스가 실제로 이 모양인지는 `chatPaywallRenderWiring.test.ts` ⑥·⑩·⑭가 따로 잠근다.
+ * 소스가 실제로 이 모양인지는 `chatPaywallRenderWiring.test.ts` ⑥·⑩·⑭·⑯가 따로 잠근다.
  */
 describe("[점화 Phase 1 Task 5] 시트를 못 연 실패도 부모 게이트를 재무장한다", () => {
   /**
@@ -126,8 +131,8 @@ describe("[점화 Phase 1 Task 5] 시트를 못 연 실패도 부모 게이트�
    *   const chatPaywallGateKey = useReopenKey(!checkoutOpen);
    *   const [chatPaywallGateFailTick, setChatPaywallGateFailTick] = useState(0);
    *   <ChatPaywall key={`${chatPaywallGateKey}:${chatPaywallGateFailTick}`} onPay={...} ... />
-   * `onPay`는 **시트를 열지 않고** 실패 tick만 올린다 — `canOpenChatCheckout` 실패·
-   * 네트워크 예외 경로 둘 다 이 모양이다(둘 다 `setCheckoutOpen`을 안 부른다).
+   * `onPay`는 **시트를 열지 않고** 실패 tick만 올린다 — `gate === "wait"`·`canOpenChatCheckout` 실패·
+   * 네트워크 예외, 세 경로 다 이 모양이다(전부 `setCheckoutOpen`을 안 부른다).
    * `withFailTick=false`는 고치기 전 상태(대조군)를 재현한다.
    */
   const FailPathShape = ({ withFailTick }: { withFailTick: boolean }) => {

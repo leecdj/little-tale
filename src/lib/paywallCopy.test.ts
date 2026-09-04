@@ -92,44 +92,51 @@ test("페이월 게이트에 쪽수 구조 비트가 하드코딩되지 않는�
  * (상수 삭제 경위·복원 조건 = paywallCopy.ts의 묘비 주석.)
  */
 /**
- * [점화 Phase 1 Task 3, 2026-09-04] **편집장이 5종 편집장-대기 문구를 확정했다.**
- * 그 시점부터 그 접미사는 "아직 확정 전이라 켜면 안 된다"는 경보다 — 코드에 하나라도
- * 남아 있으면 두 플래그(`VITE_CHAT_PAYWALL_Q3`/`CHAT_PAYWALL_Q3`)를 켜는 순간 미확정
- * 문구가 라이브에 뜬다. `src/` 전체를 본다 — 상수 정의(`paywallCopy.ts`)뿐 아니라
- * 소비처(`StoryStudio.tsx`)에서 리터럴로 다시 붙는 경로까지 함께 잡기 위해서다.
+ * [점화 Phase 1 Task 3, 2026-09-04 → Fix round 1, 2026-09-04 검수 지적] **편집장이 5종
+ * 편집장-대기 문구를 확정했다.** 그 시점부터 그 접미사는 "아직 확정 전이라 켜면 안
+ * 된다"는 경보다 — 코드에 하나라도 남아 있으면 두 플래그(`VITE_CHAT_PAYWALL_Q3`/
+ * `CHAT_PAYWALL_Q3`)를 켜는 순간 미확정 문구가 라이브에 뜬다는 신호이기도 하고, 점화
+ * 체크리스트의 행 2 확인법이 문자 그대로 "이 grep이 0이어야 한다"이기도 하다.
  *
- * 주석은 걷어내고 본다 — 이 상수가 왜/언제 사라졌는지 설명하는 여러 파일의 WHY 주석이
- * 그 접미사를 문자 그대로 인용한다(이 파일 자신도 포함, 아래 skip 목록). 주석까지 잡으면
- * 이 가드는 자기 자신과 그 설명 주석들에 걸려 항상 빨간불이다 — `legalDocs.test.ts`의
- * "주석은 반드시 지운다" 규율과 같은 이유.
+ * 🔴 [Fix round 1 — 검수 지적] **첫 판은 주석을 걷어내고 자기 자신을 빼고 봤다 — 그래서
+ * "0건"이 거짓이었다.** 실제로는 여러 파일의 WHY 주석이 그 접미사를 설명하려고 문자
+ * 그대로 인용하고 있었는데(이 파일 자신 포함), 검사가 주석을 지우고 자기 파일을 빼자
+ * 그 6곳이 전부 안 보이는 곳으로 숨었다 — 확인법이 "존재하지 않는다"가 아니라 "내가 안
+ * 보는 곳에만 있다"를 증명한 셈이다. 처방은 둘 다 없앤 것이 아니라 **반대**다:
+ *   ① 인용하던 자리를 전부 다른 표현("편집장 확정 대기" 등, 상수 이름을 그대로 베끼지
+ *      않는 말)으로 바꿔 실제로 0건을 만들었다.
+ *   ② 이 검사 자체에서 주석 제거·자기 파일 제외를 걷어내 **원문 그대로, 이 파일 포함**
+ *      전수를 본다 — 그래서 이 파일도 그 접미사를 리터럴로 한 글자도 담을 수 없다
+ *      (아래 `suffix`처럼 조각을 합쳐서만 만든다. 이 설명 문단도 마찬가지로 이름을
+ *      그대로 베끼지 않는다).
  */
-function stripComments(src: string): string {
-  let out = "", i = 0;
-  while (i < src.length) {
-    if (src.startsWith("//", i)) { const j = src.indexOf("\n", i); i = j < 0 ? src.length : j; }
-    else if (src.startsWith("/*", i)) { const j = src.indexOf("*/", i); i = j < 0 ? src.length : j + 2; }
-    else { out += src[i]; i++; }
-  }
-  return out;
-}
-
-test("[점화] 편집장 대기 접미사(_PENDING_EDITOR)가 src/ 코드에 0건이다", () => {
+test("[점화] 편집장 확정 대기 접미사가 src/ 전체(주석·이 파일 포함)에 0건이다", () => {
   const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
-  // 이 파일 자신은 제외 — 위 설명·이 테스트 이름 자체가 그 접미사를 리터럴로 인용한다.
-  const self = "lib/paywallCopy.test.ts";
   const suffix = ["_PENDING", "EDITOR"].join("_"); // 이 파일 안에서도 리터럴로 안 남긴다.
   const files = readdirSync(srcDir, { recursive: true, encoding: "utf8" })
-    .filter((f) => /\.(ts|tsx)$/.test(f))
-    .filter((f) => relative(srcDir, join(srcDir, f)) !== self);
+    .filter((f) => /\.(ts|tsx)$/.test(f));
   const hits: string[] = [];
   for (const f of files) {
-    const code = stripComments(readFileSync(join(srcDir, f), "utf8"));
-    if (code.includes(suffix)) hits.push(relative(srcDir, join(srcDir, f)));
+    const raw = readFileSync(join(srcDir, f), "utf8"); // 주석 제거 없음 — 원문 그대로 본다.
+    if (raw.includes(suffix)) hits.push(relative(srcDir, join(srcDir, f)));
   }
   assert.deepEqual(hits, [], `대기 접미사가 남았다 — 켜면 안 된다: ${hits.join(", ")}`);
 });
 
-test("환불 문구는 귀책 보증까지만 — 만족 보장('마음에 안 들면')으로 확장 금지", () => {
+/**
+ * 🔴 [Fix round 1, 2026-09-04 검수 지적] **이 테스트는 raw 소스 스캔이라 화면별 분기를
+ * 재지 못한다.** `RefundNotice`가 `variant`로 갈린 뒤(TermsConsent.tsx), "환불이 제한"·
+ * "무료 미리보기"는 legacy 갈래에만 있고 chatPaywall 갈래는 다른 어휘("단순 변심 환불은
+ * 제한"·"무료 대화")를 쓴다 — 두 문자열이 **파일 어딘가에 존재하기만 하면** 통과하는
+ * `consent.includes(...)`로는, 점화 후 실제 렌더가 legacy 화면에서 그 문장을 잃어도
+ * 절대 못 잡는다(둘 다 여전히 소스 파일 안에는 있으니까). 그래서 "존재하는 문자열이
+ * 화면에 실제로 렌더되는가"는 vitest 쪽 렌더 테스트로 옮겼다 —
+ * `TermsConsent.test.tsx`의 "17조 6항 요건" 계열. 이 파일(node --test)은 JSX를 못 그리므로
+ * 여기 남는 것은 **화면과 무관하게 항상 지켜야 하는 것**뿐이다: 만족 보장 문구가 두
+ * 갈래 어디에도 없어야 한다는 것 — 이건 raw 소스 스캔으로도 유효하다(어느 분기든
+ * 존재하면 안 되는 것이라 "어딘가에 있으면 걸린다"가 정확히 맞는 판정이다).
+ */
+test("환불 문구는 귀책 보증까지만 — 만족 보장('마음에 안 들면')으로 확장 금지 (두 화면 어디에도)", () => {
   // 약관(TermsConsent §3-4b)이 청약철회 **제한**을 원용한다 — 결제 화면이 만족 보장을
   // 약속하면 약관과 모순되는 이중 메시지가 된다. 만족 보장 도입 = 약관 개정이 따르는 별도 결정.
   const consent = readFileSync(
@@ -137,8 +144,6 @@ test("환불 문구는 귀책 보증까지만 — 만족 보장('마음에 안 �
     "utf8",
   );
   assert.ok(consent.includes("전액 환불"), "귀책 보증(전액 환불)이 사라졌다 — 약관 8조 ②와 어긋난다");
-  assert.ok(consent.includes("환불이 제한"), "청약철회 제한 표시가 사라졌다 — 17조 6항 요건 ①");
-  assert.ok(consent.includes("무료 미리보기"), "시험 사용 안내가 사라졌다 — 17조 6항 요건 ②");
   for (const banned of ["마음에", "만족", "이유 없이", "무조건"]) {
     assert.ok(
       !consent.includes(banned),

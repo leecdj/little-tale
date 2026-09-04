@@ -294,7 +294,7 @@ test("⑩ [Fix round 2] openChatCheckout의 throw 경로가 조용히 죽지 않
   assert.ok(iFinally > iCatch, "catch 뒤에 finally가 없다 — pending·더블탭 가드가 실패 시 안 풀릴 수 있다");
   const catchBody = fn.slice(iCatch, iFinally);
   assert.ok(
-    // [점화 Phase 1 Task 3, 2026-09-04] 편집장 확정 후 `_PENDING_EDITOR` 접미사를 뗐다 —
+    // [점화 Phase 1 Task 3, 2026-09-04] 편집장 확정 후 "편집장 확정 대기" 접미사를 뗐다 —
     // 상수 이름만 CHAT_CHECKOUT_OPEN_FAILED_TITLE로 바뀌었고 값·용도는 그대로다.
     catchBody.includes("toast({") && catchBody.includes("CHAT_CHECKOUT_OPEN_FAILED_TITLE"),
     "catch 블록이 복구 가능한 토스트를 띄우지 않는다 — 실패가 화면에 전혀 안 보인다",
@@ -473,4 +473,31 @@ test("⑮ [계측] chat_paywall 3단이 같은 dedup 스코프를 쓴다", () =>
       `${stage}가 funnelScope를 dedup 키로 쓰지 않는다`,
     );
   }
+});
+
+/**
+ * [Fix round 1, 2026-09-04 검수 지적 — Minor] `gate === "wait"`도 시트를 못 연 실패다.
+ *
+ * 시나리오: 부모가 덧셈을 풀고(passed=true) → 토큰 갱신 등으로 authLoading이 잠깐 튀어
+ * `resolvePayGate`가 "wait"를 줌 → 부모가 결제 버튼을 눌러도 여기서 조용히 return(토스트도
+ * 없다) → 부모는 "안 눌렸나" 하고 폰을 아이에게 건넴 → 인증이 풀리는 순간 이미 노출돼
+ * 있던 같은 결제 버튼을 아이가 원탭 → ₩9,900 시트가 열린다. `canOpenChatCheckout` 가드·
+ * catch와 같은 클래스의 구멍이라 같은 처방(`chatPaywallGateFailTick`)을 쓴다.
+ */
+test("⑯ [Fix round 1 — Minor] gate === \"wait\" route도 부모 게이트를 재무장한다", () => {
+  const iOpen = studio.indexOf("const openChatCheckout = async");
+  const end = studio.indexOf("\n  };", iOpen);
+  const fn = studio.slice(iOpen, end);
+  const iWait = fn.indexOf('if (gate === "wait")');
+  assert.ok(iWait >= 0, "gate === \"wait\" 분기를 못 찾았다");
+  const iLogin = fn.indexOf('if (gate === "login")', iWait);
+  assert.ok(iLogin > iWait, "gate === \"login\" 분기를 못 찾았다(wait 분기 바로 다음이어야 한다)");
+  const waitBody = fn.slice(iWait, iLogin);
+  assert.ok(
+    waitBody.includes("setChatPaywallGateFailTick"),
+    "gate === \"wait\" 분기가 chatPaywallGateFailTick을 올리지 않는다 — 부모가 버튼을 눌러도 " +
+      "조용히 아무 일도 안 일어나는데 passed는 true로 남아, 다음에 화면을 만지는 아이가 " +
+      "원탭으로 결제 버튼에 닿는다",
+  );
+  assert.ok(waitBody.includes("return"), "gate === \"wait\" 분기가 return하지 않는다");
 });

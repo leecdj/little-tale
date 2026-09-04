@@ -39,8 +39,8 @@ export const PAYWALL_CTA_ACTION = "전체 동화책 받기";
  * [2026-09-04 편집장 확정 — 점화 Phase 1 Task 3] `ChatPaywall.tsx` 전용 ON 문구의 유일한
  * 원본. 패널 문장("이야기를 끝까지 만들고 동화책 한 권으로 완성하려면 결제가 필요합니다")을
  * 그대로 반사해 "무엇을 받는지"(책)와 "언제"(끝까지 만든 뒤)를 함께 말하되 즉시 인도를
- * 암시하지 않는다. 값은 그대로다 — `_PENDING_EDITOR` 접미사만 걷어냈다(호출부는 이
- * 이름을 참조하지 않는다, `CHAT_PAYWALL_CTA_ACTION`만 소비한다).
+ * 암시하지 않는다. 값은 그대로다 — 상수 이름에서 "편집장 확정 대기"를 뜻하던 접미사만
+ * 걷어냈다(호출부는 이 이름을 참조하지 않는다, `CHAT_PAYWALL_CTA_ACTION`만 소비한다).
  */
 const CHAT_PAYWALL_CTA_ACTION_ON = "끝까지 만들고 책 받기";
 
@@ -55,8 +55,8 @@ export const CHAT_PAYWALL_CTA_ACTION = isChatPaywallCopyEnabled()
  * [2026-09-04 편집장 확정 — 점화 Phase 1 Task 3] [Fix round 1] `StoryStudio.openChatCheckout`
  * 이 DB row 생성을 못 미더워하며 페이월 화면에 남을 때 뜨는 방어 토스트. 실제로 뜰 일은
  * 드물다(정상 네트워크에선 `saveProgressToDb`가 곧바로 성공한다) — 값은 그대로, 이름에서
- * `_PENDING_EDITOR`만 걷어냈다. 값만 여기 있어 한 줄 교체로 끝난다 — 호출부는 이 상수만
- * 참조하고 리터럴을 복제하지 않는다.
+ * "편집장 확정 대기" 접미사만 걷어냈다. 값만 여기 있어 한 줄 교체로 끝난다 — 호출부는 이
+ * 상수만 참조하고 리터럴을 복제하지 않는다.
  */
 export const CHAT_CHECKOUT_SAVE_PENDING_TITLE = "이야기를 저장하는 중이에요";
 export const CHAT_CHECKOUT_SAVE_PENDING_DESC = "잠시 후 결제 버튼을 다시 눌러주세요.";

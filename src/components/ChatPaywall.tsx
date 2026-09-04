@@ -78,32 +78,44 @@ export const ChatPaywall = ({
     <div className="flex w-full flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
       {portraitUrl && (
         /**
-         * 🔴 [점화 Phase 1 Task 4 — 2026-09-04 편집장 판정] "말하는 얼굴"이 아니라
-         * "만들어지는 책"으로 읽히게 액자화한다 — MON-P0-001(초상+말풍선 배치가 «캐릭터가
-         * 결제를 조른다»로 읽혀 이전 페이월을 통째로 뜯어낸 전례) 재발 방지. 계약(아바타·
-         * 비대칭 라운딩·아이 호칭 금지)은 파일 상단 주석·ChatPaywall.test.tsx 그대로다.
+         * 🔴 [점화 Phase 1 Task 4 — 2026-09-04 편집장 판정 → Fix round 1 강화] "말하는
+         * 얼굴"이 아니라 "만들어지는 책"으로 읽히게 액자화한다 — MON-P0-001(초상+말풍선
+         * 배치가 «캐릭터가 결제를 조른다»로 읽혀 이전 페이월을 통째로 뜯어낸 전례) 재발
+         * 방지. 계약(아바타·비대칭 라운딩·아이 호칭 금지)은 파일 상단 주석·
+         * ChatPaywall.test.tsx 그대로다.
          *
-         * 무엇이 바뀌었나 — 종전엔 초상이 테두리 없이 떠 있다가 바로 아래 안내 카드(문구)와
-         * 짝지어 "얼굴 + 그 얼굴의 말"로 읽혔다(비대칭 라운딩이 없어도 **배치 자체**가 그
-         * 관례를 흉내 낸다). 지금은 `MyLibrary.tsx`의 책 표지 카드와 같은 언어(테두리·
-         * 그림자·둥근 사각형)로 감싸 **사물**임을 알린다. 라운딩은 `rounded-xl` 하나뿐이라
-         * 네 모서리가 대칭이다(비대칭 반경 = 말풍선 꼬리 금지, ChatPaywall.test.tsx의
-         * classListHasAsymmetricRadius가 계속 잠근다).
+         * 🔴 [Fix round 1 — 검수 지적] **첫 시도는 액자가 사실상 안 보였다.** `bg-card`
+         * 위에 `bg-card` 액자를 border-border(1px)·shadow-sm로 얹었더니 부모 패널과 색이
+         * 같아 윤곽이 죽었고, 아래 전폭 안내 카드와 짝지어 다시 "얼굴+말풍선 한 쌍"으로
+         * 읽혔다(검수자 표현: "매치드 페어"). 처방 셋:
+         *   ① **배경을 실제로 다르게** — 액자는 `bg-muted`(HSL L 94%), 부모 패널은
+         *      `bg-card`(L 100%), 안내 카드는 `bg-background`(L 97%) — 세 층이 서로
+         *      다른 톤이라 액자가 "이 패널에 놓인 별도의 사물"로 보인다(매트보드처럼
+         *      사진을 감싸는 여백을 `p-1.5`로 줘 매트지 위에 얹힌 인화지처럼 보이게 함).
+         *   ② **테두리·그림자를 올린다** — `border-2`(1px→2px)·`shadow-md`(sm→md, 물리적
+         *      으로 들려 있는 느낌).
+         *   ③ **크기·간격으로 짝을 깬다** — 초상 높이를 32→28로 줄여 전폭 안내 카드와
+         *      시각적 비중이 같지 않게 하고, `mb-1`로 안내 카드와의 간격을 부모의
+         *      `gap-4`보다 더 벌린다(같은 gap이면 "같은 층위의 두 조각"으로 읽힌다).
+         * 라운딩은 `rounded-xl` 하나뿐이라 네 모서리가 대칭이다(비대칭 반경 = 말풍선
+         * 꼬리 금지, ChatPaywall.test.tsx의 classListHasAsymmetricRadius가 계속 잠근다).
          *
-         * 캡션은 화면에 새 산문을 얹지 않는다 — 이 플랜의 "신규 부모 대상 문구 금지" +
-         * "_PENDING_EDITOR 0건" 요건과 상충하기 때문에 새 문구를 짓지 않았다. 대신 `alt`에
+         * 캡션은 화면에 새 산문을 얹지 않는다 — 편집장이 정확한 문구를 낼 예정이라
+         * 그때까지 보류한다(코디네이터 2026-09-04). 대신 `alt`에
          * `CharacterRevealParcel.tsx`가 이미 쓰는 것과 같은 어휘("주인공 모습")를 그대로
          * 옮겨 접근성 트리에서만 "이것은 이야기의 주인공이다"를 말한다 — 시각 신호(액자)는
          * 아이가, 이름(alt)은 스크린리더로 듣는 부모가 받는다. 어느 쪽도 아이를 부르지 않는다.
          * 비율·담는 방식은 리빌 편지와 같은 상수(`portraitAspect.ts`).
          */
-        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-          <img
-            src={portraitUrl}
-            alt="주인공 모습"
-            className={`h-32 ${PORTRAIT_FIT_CLASS}`}
-            style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
-          />
+        <div className="mb-1 rounded-xl border-2 border-border bg-muted p-1.5 shadow-md">
+          <div className="overflow-hidden rounded-lg">
+            <img
+              src={portraitUrl}
+              alt="주인공 모습"
+              className={`h-28 ${PORTRAIT_FIT_CLASS} bg-card`}
+              style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
+            />
+          </div>
         </div>
       )}
 
@@ -172,7 +184,9 @@ export const ChatPaywall = ({
         />
       )}
 
-      <RefundNotice />
+      {/* [Fix round 1, 2026-09-04] 이 컴포넌트는 태생부터 챗 페이월 전용이라 variant를
+          고정으로 준다 — 기본값("legacy")에 맡기면 여기서도 레거시 문장이 뜬다. */}
+      <RefundNotice variant="chatPaywall" />
 
       {/* 🔴 탭 영역 44px 이상 — TermsConsent.tsx:49-51의 처방과 동일: 글자 크기(text-xs)는
           그대로 두고 min-h+padding으로 탭 높이만 키운다. patch 전엔 무패딩 text-xs로

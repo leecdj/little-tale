@@ -3446,7 +3446,20 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     //    돌아간다(예약하지 않는다) — 아이가 아니라 부모가 누르는 버튼이라 한 번 더
     //    누르는 것이 자연스럽고, PreviewStory처럼 예약 effect를 하나 더 들일 값을 못 한다.
     const gate = resolvePayGate({ authLoading, isLoggedIn });
-    if (gate === "wait") return;
+    if (gate === "wait") {
+      /**
+       * 🔴 [점화 Phase 1 Task 5 — Fix round 1, 2026-09-04 코디네이터 지시] 이 route도
+       * 시트를 못 연 실패다 — canOpenChatCheckout 가드·catch와 같은 이유로 부모 게이트를
+       * 재무장한다. 시나리오: 부모가 덧셈을 풀고(passed=true) → 토큰 갱신 등으로
+       * authLoading이 잠깐 true로 튀어 gate가 "wait"이 됨 → 부모가 결제 버튼을 눌러도
+       * 여기서 조용히 return(토스트도 없다) → 부모는 "안 눌렸나" 하고 폰을 아이에게
+       * 건넴 → 인증이 풀리는 순간 이미 노출돼 있던 같은 결제 버튼을 아이가 원탭 →
+       * ₩9,900 시트가 열린다. `passed`가 true인 채로 아무 것도 안 바뀌는 것 자체가
+       * 구멍이라, 여기서도 tick을 올려 ChatPaywall을 재무장한다.
+       */
+      setChatPaywallGateFailTick((t) => t + 1);
+      return;
+    }
     if (gate === "login") {
       /**
        * 🔴 [Fix round 3 — 2026-08-31] returnTo가 `/story-studio`였다. 그 주소는 **새 이야기**다

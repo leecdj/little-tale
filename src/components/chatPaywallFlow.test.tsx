@@ -156,6 +156,11 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
     // "남은 이야기가 모두 열려요"(책이 아직 없다는 사실을 반영).
     expect(dialog.textContent).toMatch(/남은 이야기가 모두 열려요/);
     expect(dialog.textContent).not.toMatch(/전체 동화책이 열려요/);
+    // [Fix round 1, 2026-09-04 검수 지적] RefundNotice도 같은 화면·같은 렌더에서 함께
+    // 확인한다 — 이 세 문구(제목·배달기간·환불고지)가 "같은 시트, 같은 순간"에 전부
+    // 새 모델이어야 한다는 것이 이 통합 렌더 테스트의 요점이다.
+    expect(dialog.textContent).toMatch(/단순 변심 환불은 제한/);
+    expect(dialog.textContent).not.toMatch(/환불이 제한/);
     vi.unstubAllEnvs();
     vi.resetModules();
   });
@@ -201,6 +206,18 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
      */
     expect(dialog.textContent).toMatch(/전체 동화책이 열려요/);
     expect(dialog.textContent).not.toMatch(/남은 이야기가 모두 열려요/);
+    /**
+     * 🔴 [Fix round 1, 2026-09-04 검수 지적 — CRITICAL] **RefundNotice가 겪은 것과 같은
+     * 결함, 한 줄 아래.** 이 assert가 이번 라운드의 핵심이다 — TermsConsent.tsx의
+     * RefundNotice는 종전 플래그 하나로만 갈려서, 이 레거시(variant="legacy") 시트에서도
+     * 플래그가 켜지면 "결제 즉시 다음 이야기가 열리므로 단순 변심 환불은 제한돼요"가
+     * 떴다. 이 화면엔 "다음 이야기"가 없다(책이 이미 완성돼 있다) — 이 문단은 전상법
+     * 17조 6항 요건 ①·②를 담당하는 법정 고지라, 결제 버튼 바로 옆에서 시험 사용을
+     * 잘못 설명하는 것이 이 결함이 놓일 수 있는 가장 비싼 자리다. RefundNotice에
+     * variant를 준 뒤에는 이 assert가 통과한다.
+     */
+    expect(dialog.textContent).toMatch(/환불이 제한/);
+    expect(dialog.textContent).not.toMatch(/단순 변심 환불은 제한/);
     vi.unstubAllEnvs();
     vi.resetModules();
   });

@@ -259,23 +259,49 @@ describe("ChatPaywall", () => {
   });
 
   /**
-   * [점화 Phase 1 Task 4, 2026-09-04] **초상이 표지처럼 액자화된다.**
+   * [점화 Phase 1 Task 4, 2026-09-04 → Fix round 1 강화] **초상이 표지처럼 액자화된다.**
    * 종전엔 초상이 테두리 없이 떠 있다가 바로 아래 안내 카드(문구)와 짝지어 "얼굴 + 그
-   * 얼굴의 말"로 읽혔다 — 비대칭 라운딩이 없어도 배치 자체가 그 관례를 흉내 낸다. 지금은
-   * 책 표지 카드와 같은 언어(테두리·그림자·둥근 사각형)로 감싸 "사물"임을 알린다.
+   * 얼굴의 말"로 읽혔다 — 비대칭 라운딩이 없어도 배치 자체가 그 관례를 흉내 낸다.
+   *
+   * 🔴 [Fix round 1 — 검수 지적] 첫 시도(`bg-card` 액자를 `bg-card` 패널 위에)는 배경이
+   * 같아 윤곽이 사실상 안 보였고, 아래 전폭 안내 카드와 다시 "짝"으로 읽혔다. 지금은 구조가
+   * 두 겹이다 — 바깥 매트(`bg-muted`·`border-2`·`shadow-md`, `img.parentElement.parentElement`)
+   * 가 실제로 부모 패널(`bg-card`)과 다른 색이고, 안쪽(`img.parentElement`)은 사진을 자르는
+   * `overflow-hidden rounded-lg` 한 겹뿐이다.
    */
-  it("[Task 4] 초상이 테두리·그림자를 가진 액자 안에 있다 — 말풍선이 아니라 사물로 읽히는 구조", () => {
+  it("[Task 4] 초상이 부모 패널과 다른 배경의 매트 프레임 안에 있다 — 말풍선이 아니라 사물로 읽히는 구조", () => {
     const { container } = render(
       <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
     );
     const img = container.querySelector("img")!;
-    const frame = img.parentElement!;
-    expect(frame).toBeTruthy();
-    expect(frame.className).toMatch(/rounded-xl/);
-    expect(frame.className).toMatch(/\bborder\b/);
-    expect(frame.className).toMatch(/shadow-sm/);
+    const clip = img.parentElement!;
+    const mat = clip.parentElement!;
+    expect(mat).toBeTruthy();
+    // 부모 패널(바깥 컨테이너)의 배경 클래스 — 여기와 달라야 액자가 "다른 사물"로 보인다.
+    const panel = container.querySelector(".flex.w-full.flex-col.items-center")!;
+    expect(panel.className).toMatch(/\bbg-card\b/);
+    expect(mat.className).toMatch(/\bbg-muted\b/);
+    expect(mat.className).not.toMatch(/\bbg-card\b/);
+    // 테두리·그림자도 sm에서 한 단 올렸다 — 종전(border·shadow-sm)으로 되돌아가면 실패한다.
+    expect(mat.className).toMatch(/rounded-xl/);
+    expect(mat.className).toMatch(/border-2/);
+    expect(mat.className).toMatch(/shadow-md/);
+    expect(mat.className).not.toMatch(/shadow-sm/);
     // 위 "완전한 원이 아니다" 테스트와 같은 이유로 액자도 원형이면 안 된다.
-    expect(frame.className).not.toMatch(/rounded-full/);
+    expect(mat.className).not.toMatch(/rounded-full/);
+  });
+
+  /**
+   * [Fix round 1] "짝(matched pair)"으로 안 읽히려면 안내 카드와의 간격이 부모의 균일한
+   * `gap-4`보다 커야 한다(같은 gap = 같은 층위의 두 조각) — 매트 자체의 `mb-1`이 그 처방.
+   */
+  it("[Task 4 — Fix round 1] 액자와 안내 카드 사이 간격이 부모 gap보다 크다(짝처럼 안 보이게)", () => {
+    const { container } = render(
+      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    const img = container.querySelector("img")!;
+    const mat = img.parentElement!.parentElement!;
+    expect(mat.className).toMatch(/\bmb-1\b/);
   });
 
   it("[Task 4] 액자 라운딩은 대칭이다 — 새 구조도 말풍선 꼬리를 만들지 않는다", () => {
@@ -283,14 +309,17 @@ describe("ChatPaywall", () => {
       <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
     );
     const img = container.querySelector("img")!;
-    const frame = img.parentElement!;
-    expect(classListHasAsymmetricRadius(frame.className)).toBe(false);
+    const clip = img.parentElement!;
+    const mat = clip.parentElement!;
+    expect(classListHasAsymmetricRadius(mat.className)).toBe(false);
+    expect(classListHasAsymmetricRadius(clip.className)).toBe(false);
     expect(classListHasAsymmetricRadius(img.className)).toBe(false);
   });
 
   /**
    * [점화 Phase 1 Task 4] 캡션은 "이 그림이 무엇인지"만 `alt`로 말한다 — 화면에 새 산문을
-   * 얹지 않는다("신규 부모 대상 문구 금지" + `_PENDING_EDITOR` 0건 요건과 상충하므로).
+   * 얹지 않는다(신규 부모 대상 문구를 짓지 않는다는 원칙과, 편집장 대기 접미사가 이 저장소
+   * 전체에서 0건이어야 한다는 요건 둘 다와 상충하므로 새 캡션 문구를 짓지 않았다).
    * `CharacterRevealParcel.tsx`가 이미 쓰는 것과 같은 어휘를 재사용한다(새 문구 아님).
    */
   it("[Task 4] 초상을 이야기의 주인공으로 이름 붙인다 — alt로만, 화면에 새 문구는 얹지 않는다", () => {
