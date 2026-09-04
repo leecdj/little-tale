@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Volume2 } from 'lucide-react';
 import {
   DEMO_BEATS,
@@ -9,7 +9,22 @@ import {
   DEMO_TALK_MORE,
   DEMO_WORD,
   appendixArtSrc,
+  type DemoWord,
 } from '@/lib/appendixDemoBeats';
+import {
+  DEMO_BEATS_EN,
+  DEMO_CHILD_REPLY_EN,
+  DEMO_CHOICES_EN,
+  DEMO_QUOTE_CAPTION_EN,
+  DEMO_MORE_LABEL_EN,
+  DEMO_QUOTE_EN,
+  DEMO_RHYME_CUE_EN,
+  DEMO_RHYME_EN,
+  DEMO_STAGE_WORDS_EN,
+  DEMO_TALK_EN,
+  DEMO_TALK_MORE_EN,
+  DEMO_WORD_EN,
+} from '@/lib/appendixDemoBeats.en';
 import { pieceColor } from '@/lib/rewardPieces';
 import { journeyArtSrc } from '@/lib/appendix/wordArt';
 import {
@@ -124,11 +139,109 @@ const LAST = { beat: DEMO_BEATS.length - 1, step: STEP_AT.length - 1 };
  */
 const BEAT_ART = [1, 2, 3, 5] as const;
 
+/** 시연이 보여 줄 언어. 랜딩이 파는 두 가지가 그대로다(히어로 배지 「한국어·영어」). */
+export type DemoLang = 'ko' | 'en';
+
+/**
+ * 한 언어분의 시연 자산 묶음.
+ *
+ * 🔴 **왜 컴포넌트마다 상수를 직접 읽지 않고 이걸 내려 주나**: 언어가 둘이 되는 순간
+ *    "어느 장은 한국어, 어느 장은 영어"가 섞일 자리가 생긴다. 묶음 하나를 위에서 정하고
+ *    아래로 흘리면 **한 화면 안에서 언어가 갈릴 수가 없다** — 낱말·뜻·문장·질문·장 이름이
+ *    전부 같은 객체에서 나온다.
+ */
+interface DemoPack {
+  lang: DemoLang;
+  word: { id: string; word: string; gloss: string };
+  /** 한국어만 있다 — 영어 사전의 `syllables`는 비어 있고 3장이 다른 놀이다. */
+  syllables?: readonly string[];
+  choices: readonly DemoWord[];
+  stageWords: readonly DemoWord[];
+  quote: { before: string; word: string; after: string; page: number };
+  quoteCaption: string;
+  talk: { label: string; question: string };
+  talkMore: readonly { word: string; question: string }[];
+  beats: readonly { slot: number; title: string; cue?: string }[];
+  /** 마지막 장의 아이 대답 — 랜딩 카피(제품 문장이 아니다). */
+  childReply: string;
+  /**
+   * "이런 질문도 있어요" 머리말 — 이것도 랜딩 카피다.
+   * 🔴 **책 안에 있으므로 그 책의 언어를 따른다.** 부록의 선은 «아이가 노는 면은 그 책의
+   *    언어, 부모가 조작·결제하는 면은 한국어»인데(`ListenAndFind`의 `lang` 주석), 이 줄은
+   *    종이 위 · 영어 문장들 한가운데에 있다. 한국어로 남기면 그 자리에서 고장으로 읽힌다.
+   *    (반대로 스크린리더 요약과 언어 스위치는 부모의 면이라 한국어로 남는다.)
+   */
+  moreLabel: string;
+  /** 영어만 — 3장 운 판. 있으면 `RhymeBeat`가 서고, 없으면 `StackBeat`가 선다. */
+  rhyme?: { anchor: string; rime: string; answer: readonly string[]; board: readonly string[] };
+  rhymeCue?: string;
+  /** 스크린리더 요약의 뼈대 문장 — 언어를 타므로 여기서 함께 고른다. */
+  sr: { heading: string; wordsLabel: string; meansLabel: string; quoteLabel: string; talkLabel: string };
+}
+
+const PACK_KO: DemoPack = {
+  lang: 'ko',
+  word: DEMO_WORD,
+  syllables: DEMO_WORD.syllables,
+  choices: DEMO_CHOICES,
+  stageWords: DEMO_STAGE_WORDS,
+  quote: DEMO_QUOTE,
+  quoteCaption: `내 책 ${DEMO_QUOTE.page}쪽`,
+  talk: DEMO_TALK,
+  talkMore: DEMO_TALK_MORE,
+  beats: DEMO_BEATS,
+  childReply: '찾았다! 폭신폭신 내 베개!',
+  moreLabel: '이런 질문도 있어요',
+  sr: {
+    heading: `책 뒤에 붙는 낱말놀이 ${DEMO_BEATS.length}장`,
+    wordsLabel: '이 책 전용 낱말',
+    meansLabel: '의 뜻은',
+    quoteLabel: '쪽 문장은',
+    talkLabel: '마지막 장에서 부모가 건네는 질문은',
+  },
+};
+
+const PACK_EN: DemoPack = {
+  lang: 'en',
+  word: DEMO_WORD_EN,
+  choices: DEMO_CHOICES_EN,
+  stageWords: DEMO_STAGE_WORDS_EN,
+  quote: DEMO_QUOTE_EN,
+  quoteCaption: DEMO_QUOTE_CAPTION_EN,
+  talk: DEMO_TALK_EN,
+  talkMore: DEMO_TALK_MORE_EN,
+  beats: DEMO_BEATS_EN,
+  childReply: DEMO_CHILD_REPLY_EN,
+  moreLabel: DEMO_MORE_LABEL_EN,
+  rhyme: { ...DEMO_RHYME_EN, answer: [...DEMO_RHYME_EN.answer], board: [...DEMO_RHYME_EN.board] },
+  rhymeCue: DEMO_RHYME_CUE_EN,
+  /* 🔴 요약은 **한국어로 읽는다.** 이 시연을 조작하고 결제하는 사람은 한국어 랜딩을 보는
+     부모이고, 갈리는 것은 «아이가 노는 면»뿐이라는 선이 부록 전체에 이미 있다
+     (`ListenAndFind`의 `lang` 주석 — "아이가 노는 면은 그 책의 언어, 부모가 조작·결제하는
+     면은 한국어"). 낱말·문장 값 자체는 영어 그대로 실린다. */
+  sr: {
+    heading: `책 뒤에 붙는 영어 낱말놀이 ${DEMO_BEATS_EN.length}장`,
+    wordsLabel: '이 책 전용 영어 낱말',
+    meansLabel: '의 뜻은',
+    quoteLabel: '쪽 문장은',
+    talkLabel: '마지막 장에서 부모가 건네는 질문은',
+  },
+};
+
 export const AppendixDemo = () => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
   const [beat, setBeat] = useState(0);
   /** 0=머리글 1=판 2=결과 */
   const [step, setStep] = useState(0);
+  /**
+   * 시연 언어. 기본은 한국어다 — 랜딩의 주 독자가 한국어 부모이고, 영어는 «있다»를
+   * 보여 주는 자리이기 때문이다.
+   * 🔴 스위치의 값은 «전환»보다 **존재**에 있다. 시연은 원래 안 눌러도 도는 물건이라
+   *    실제로 누르는 사람은 소수인데, 두 칸이 서 있는 것만으로 "영어도 된다"가 전달된다.
+   *    (효과 판정은 클릭 계측으로 — 근거는 아래 `onSwitchLang` 주석.)
+   */
+  const [lang, setLang] = useState<DemoLang>('ko');
+  const pack = lang === 'en' ? PACK_EN : PACK_KO;
   /**
    * 같은 장을 다시 눌렀을 때도 그 장이 **처음부터** 서게 하는 표식.
    * `beat`만 의존성으로 두면 값이 안 바뀌어 아래 effect가 다시 돌지 않는다.
@@ -181,17 +294,38 @@ export const AppendixDemo = () => {
     setRestart((n) => n + 1);
   };
 
+  /**
+   * 언어를 바꾼다 — **첫 장부터 다시 편다.**
+   *
+   * 중간 장에서 갈아타면 «못 본 앞장이 다른 언어로 지나갔다»가 되고, 무엇보다 두 언어가
+   * 갈리는 자리(3장)를 못 보고 지나칠 수 있다. 그 장이 이 스위치의 존재 이유다.
+   * `restart`를 올려 같은 장을 눌렀을 때와 같은 경로로 재생을 다시 세운다.
+   *
+   * 💡 계측을 붙일 자리도 여기다 — 시연 노출 대비 이 클릭이 5% 미만이면 «스위치는 배지로도
+   *    일한다»는 전제가 틀린 것이고, 그때는 자동 교대(한 바퀴씩 갈아 끼우기)로 옮긴다.
+   *    지금은 배선하지 않는다(랜딩 첫 화면에서 이벤트 한 줄이 곧 무게다).
+   */
+  const onSwitchLang = (next: DemoLang) => {
+    if (next === lang) return;
+    setLang(next);
+    setBeat(0);
+    setStep(0);
+    setRestart((n) => n + 1);
+  };
+
   if (reduced) {
     /* 모션을 끄면서 콘텐츠까지 감추면 안 된다 — 그건 정보 손실이다.
        네 장을 세로로 펴서 전부 완성 상태로 보여준다(각 장이 제 종이를 두른다).
-       왼쪽 종이(무대)는 뺀다 — 삽화는 장식이고 레일·낱말은 머리글·활동이 다시 말한다. */
+       왼쪽 종이(무대)는 뺀다 — 삽화는 장식이고 레일·낱말은 머리글·활동이 다시 말한다.
+       🔴 스위치는 여기서도 선다 — 모션을 끈 사람에게 영어판을 감출 이유가 없다. */
     return (
       <div ref={ref} className="w-full max-w-[560px] mx-auto flex flex-col gap-4">
-        {DEMO_BEATS.map((b, i) => (
-          <div key={b.slot} className={cn(PAGE_SHELL_DEMO, 'p-5 sm:p-6')}>
-            <RunningHead index={i} />
+        <LangSwitch lang={lang} onSwitch={onSwitchLang} className="self-center" />
+        {pack.beats.map((b, i) => (
+          <div key={`${pack.lang}-${b.slot}`} className={cn(PAGE_SHELL_DEMO, 'p-5 sm:p-6')}>
+            <RunningHead pack={pack} index={i} />
             <div className="mt-3">
-              <BeatBody index={i} step={LAST.step} />
+              <BeatBody pack={pack} index={i} step={LAST.step} />
             </div>
           </div>
         ))}
@@ -212,6 +346,14 @@ export const AppendixDemo = () => {
        ⚠️ 이 `max-w`는 아래 한 장짜리 지면(<888px)도 함께 쓰지만 **폰에서는 아무것도 안 바뀐다** —
           거기서는 언제나 화면 폭이 840보다 좁아 상한에 닿지 않는다. */
     <div ref={ref} className="w-full max-w-[960px] mx-auto">
+      {/* ── 언어 스위치 ──────────────────────────────────────────────────────
+          🔴 **`aria-hidden` 바깥에 산다.** 아래 두 레이아웃은 전부 `aria-hidden`이고
+             그 안엔 초점 가능한 요소를 두지 않는 것이 이 파일의 규율이다(레일 버튼이
+             `tabIndex={-1}`인 이유 · WCAG 4.1.2). 이건 **진짜 조작 대상**이라 그 밖에
+             서야 하고, 그래서 키보드로도 닿고 낭독도 된다.
+          🔴 책 **위에** 놓는다(안이 아니라). 종이 안에 컨트롤이 들어가면 «책의 일부»로
+             읽혀 시연이 조작 UI가 된다 — 이 섹션이 파는 것은 인쇄된 부록이다. */}
+      <LangSwitch lang={lang} onSwitch={onSwitchLang} className="mb-3 spread:mb-4 ml-auto" />
       {/* ── 넓은 화면(≥888px): 펼침 두 장 ────────────────────────────────────
           🔴 전환점이 `sm`(640)이 아니라 **888**이다(편집장 결정 D1-A, 2026-08-06).
              지면 한 장의 폭은 `(min(840, 화면폭 − 48)) ÷ 2`라 420px가 되려면 화면이 888은
@@ -228,7 +370,7 @@ export const AppendixDemo = () => {
         {/* 왼쪽 종이 = 무대. 안쪽(책등) 모서리는 **직각** — 두 장이 각자 네 모서리를 둥글리면
             맞닿는 자리에 모래시계 이음매가 생긴다. 실제 책은 책등이 붙는다. */}
         <div className={cn(PAGE_SHELL_DEMO_LEFT, 'w-1/2 rounded-r-none flex flex-col gap-4 p-6')}>
-          <Rail beat={beat} step={step} onPick={pick} />
+          <Rail pack={pack} beat={beat} step={step} onPick={pick} />
           {/* [2026-08-16] 폭이 960으로 벌어지면서 **삽화 틀에 정사각 상한**을 건다(결정 1-A의 짝).
               종전엔 틀이 지면 폭을 다 써서 370×334(1.11:1)였고 정사각 원본(1024²)을 좌우로 10%
               잘라 먹고 있었다. 960에서는 432×334(1.29:1) = 23% 잘림이 된다 — 폭을 벌린 대가를
@@ -238,13 +380,13 @@ export const AppendixDemo = () => {
               좌우 여백이 된다. 편집장이 "왼쪽 종이는 그대로"라 한 것의 실제 뜻이 이것이다 —
               삽화는 지금 크기 그대로 가운데 서고, 넓어진 것은 여백뿐이다. */}
           <ArtFrame beat={beat} className="min-h-0 flex-1 self-center aspect-square" />
-          <StageWords heroLit={heroLit} />
+          <StageWords pack={pack} heroLit={heroLit} />
         </div>
 
         {/* 오른쪽 종이 = 활동 장. 높이는 펼침 틀(h-[480px])이 고정한다 — 장마다 종이 키가
             출렁이면 "책"이 깨진다. */}
         <div className={cn(PAGE_SHELL_DEMO_RIGHT, 'w-1/2 rounded-l-none flex flex-col px-7 py-6')}>
-          <ActivityPane beat={beat} step={step} />
+          <ActivityPane pack={pack} beat={beat} step={step} />
         </div>
       </div>
 
@@ -260,7 +402,7 @@ export const AppendixDemo = () => {
              320px 폭에서 질문하기 장의 내용이 이미 244px다(실측). 248을 내리는 순간 그 폭에서
              장이 넘어갈 때마다 카드가 위아래로 출렁인다. min-h가 막고 있는 게 정확히 그거다. */}
       <div className={cn(PAGE_SHELL_DEMO, 'spread:hidden flex flex-col gap-3 sm:gap-3.5 p-4 sm:p-5')} aria-hidden>
-        <Rail beat={beat} step={step} onPick={pick} />
+        <Rail pack={pack} beat={beat} step={step} onPick={pick} />
         {/* ⚠️ 삽화 원본은 **정사각(1024×1024)**이다. 좁은 화면에서 가로 띠(610×200 = 3:1)로
             깔았더니 `object-cover`가 위아래를 잘라 인물이 통째로 잘렸다(700px 실촬영).
             지면 폭을 다 쓰지 말고 **정사각 판으로 띄운다** — 카드뉴스 기준의 "카드로 띄운 그림"과
@@ -268,7 +410,7 @@ export const AppendixDemo = () => {
         <ArtFrame beat={beat} className="mx-auto aspect-square w-full max-w-[192px] sm:max-w-[300px]" />
         {/* [2026-08-14] `max-w-[236px]`(3+2 접기)를 걷어냈다 — 이제 폰에서도 **한 줄**이다.
             이력: 4+1로 접혀 마지막 하나가 홀로 남던 것을 폭으로 묶어 3+2로 만들었었다. */}
-        <StageWords heroLit={heroLit} className="mx-auto" />
+        <StageWords pack={pack} heroLit={heroLit} className="mx-auto" />
         {/* [2026-08-14] `flex flex-col` 추가 — **폰에서만 활동이 위에 붙어 있던 버그**(편집장 지적).
             `ActivityPane`은 "판의 세로 가운데"에 앉도록 `flex-1 justify-center`로 짜여
             있는데(그 판정 근거는 ActivityPane 주석), 이 칸이 flex 컨테이너가 아니라 **일반
@@ -283,7 +425,7 @@ export const AppendixDemo = () => {
             여기가 무대(위)와 활동(아래)이 갈리는 자리라, 이 한 칸만 벌어지는 것이 오히려
             섹션 경계를 만든다 — 아래 헤어라인과 같은 일을 세로 여백으로 한 번 더 한다. */}
         <div className="mx-auto mt-4 sm:mt-5 flex w-full max-w-[560px] flex-col">
-          <ActivityPane beat={beat} step={step} />
+          <ActivityPane pack={pack} beat={beat} step={step} />
         </div>
       </div>
 
@@ -294,21 +436,22 @@ export const AppendixDemo = () => {
              화면에는 한 장만 남으므로, 낭독은 이 정지 목록이 대신한다.
              `aria-live`는 쓰지 않는다 — 2.4초마다 전체를 다시 읽으면 방해다(WCAG 2.2.2). */}
       <div className="sr-only">
-        <h4>책 뒤에 붙는 낱말놀이 {DEMO_BEATS.length}장</h4>
+        <h4>{pack.sr.heading}</h4>
         <ol>
-          {DEMO_BEATS.map((b, i) => (
+          {pack.beats.map((b, i) => (
             <li key={b.slot}>
-              {i + 1} / {DEMO_BEATS.length} {b.title}.{b.cue ? ` ${b.cue}.` : ''}
+              {i + 1} / {pack.beats.length} {b.title}.{b.cue ? ` ${b.cue}.` : ''}
             </li>
           ))}
         </ol>
         <p>
-          이 책 전용 낱말 {DEMO_STAGE_WORDS.length}개: {DEMO_STAGE_WORDS.map((w) => w.word).join(', ')}.
+          {pack.sr.wordsLabel} {pack.stageWords.length}개: {pack.stageWords.map((w) => w.word).join(', ')}.
         </p>
         <p>
-          보기 낱말 {DEMO_WORD.word}의 뜻은 {DEMO_WORD.gloss} 책 {DEMO_QUOTE.page}쪽 문장은
-          “{DEMO_QUOTE.before}{DEMO_QUOTE.word}{DEMO_QUOTE.after}”. 마지막 장에서 부모가 건네는 질문은
-          “{DEMO_TALK.question}”.
+          보기 낱말 {pack.word.word}
+          {pack.sr.meansLabel} {pack.word.gloss} 책 {pack.quote.page}
+          {pack.sr.quoteLabel} “{pack.quote.before}{pack.quote.word}{pack.quote.after}”. {pack.sr.talkLabel}{' '}
+          “{pack.talk.question}”.
         </p>
       </div>
     </div>
@@ -349,14 +492,14 @@ const ArtFrame = ({ beat, className }: { beat: number; className?: string }) => 
  * 제 그림(`WordArt`)을 달고 색이 찬다(heroLit) — 나머지는 점 하나가 제 조각색을
  * 조용히 말하는 알약이다.
  */
-const StageWords = ({ heroLit, className }: { heroLit: boolean; className?: string }) => (
+const StageWords = ({ pack, heroLit, className }: { pack: DemoPack; heroLit: boolean; className?: string }) => (
   /* [2026-08-14] **폰에서는 다섯이 한 줄**(편집장 지시). 종전엔 3+2로 접혀 두 줄이었고,
      "이 책의 낱말 다섯"이 한 세트로 안 읽혔다. 한 줄에 넣으려면 폭 예산이 모자라서
      같은 지시로 받은 허가 두 개를 쓴다: **주인공 그림 제거**(≈34px)와 알약 축소
      (11px·px-2·gap-1). `sm` 이상은 폭이 남으므로 종전 마감을 그대로 둔다. */
   <ul className={cn('flex flex-nowrap sm:flex-wrap items-center justify-center gap-1 sm:gap-1.5', className)}>
-    {DEMO_STAGE_WORDS.map((c, i) => {
-      const hero = c.id === DEMO_WORD.id;
+    {pack.stageWords.map((c, i) => {
+      const hero = c.id === pack.word.id;
       const lit = hero && heroLit;
       return (
         <li
@@ -402,7 +545,7 @@ const StageWords = ({ heroLit, className }: { heroLit: boolean; className?: stri
  *    나가는 장은 즉시 사라지고 들어오는 장만 떠오르므로 겹칠 두 장이 존재하지 않는다.
  *    낭독은 부모의 `sr-only` 요약이 맡는다.
  */
-const ActivityPane = ({ beat, step }: { beat: number; step: number }) => (
+const ActivityPane = ({ pack, beat, step }: { pack: DemoPack; beat: number; step: number }) => (
   /* [2026-08-16] **3단 고정**(편집장 결정 2-A). 종전엔 고정된 것이 머리글 하나뿐이라
      활동이 "남는 칸의 세로 가운데"에 떠 있었고, 장마다 내용 키가 달라 바닥 여백이
      49 ↔ 111px로 62px 출렁였다(실측 채움 74/76/84/86%). 네 장이 같은 판을 안 쓰고 있다는
@@ -412,7 +555,7 @@ const ActivityPane = ({ beat, step }: { beat: number; step: number }) => (
      🔴 `key`를 이 루트가 아니라 **판 안쪽에** 건다. 루트에 걸면 머리글·꼬리까지 매 장
         새로 마운트돼 `animate-fade-in`으로 같이 깜빡인다 — "고정"이라 해 놓고 고정이 아니게 된다. */
   <div className="flex min-h-0 flex-1 flex-col">
-    <RunningHead index={beat} />
+    <RunningHead pack={pack} index={beat} />
     {/* 🔴 활동은 **판의 세로 가운데**에 앉는다(편집장 지시 2026-08-06 3차 — "중앙정렬보단
        middle에 위치하되 왼쪽 정렬은 맞아"). 가로 정렬은 각 장이 원래 쓰던 대로 둔다 —
        놀이판(듣고 찾기·글자 쌓기)은 가운데, 읽는 장(뜻 알기·질문하기)은 왼쪽.
@@ -422,10 +565,10 @@ const ActivityPane = ({ beat, step }: { beat: number; step: number }) => (
     <div className="min-h-[248px] spread:min-h-0 flex-1 flex flex-col justify-center py-3">
       {/* 🔴 **한 번에 한 장만 마운트한다** — 근거는 이 컴포넌트 머리 주석(겹침이 만든 유령 글자). */}
       <div key={beat} className="animate-fade-in">
-        <BeatBody index={beat} step={step} />
+        <BeatBody pack={pack} index={beat} step={step} />
       </div>
     </div>
-    <PageFolio index={beat} />
+    <PageFolio pack={pack} index={beat} />
   </div>
 );
 
@@ -439,7 +582,7 @@ const ActivityPane = ({ beat, step }: { beat: number; step: number }) => (
  *    위치와 슬롯 번호가 같지만, 표기는 위치 기반으로 남긴다 — 장 구성이 또 바뀌어도
  *    결번이 화면에 서지 않는 쪽이 안전하다.
  */
-const RunningHead = ({ index, className }: { index: number; className?: string }) => (
+const RunningHead = ({ pack, index, className }: { pack: DemoPack; index: number; className?: string }) => (
   /* 머리글은 **왼쪽에 고정**이다(편집장 지시 2026-08-06 3차). 가운데로 옮겼다가 되돌렸다 —
      책의 쪽 머리글은 판면 왼쪽 위에서 시작한다.
      [2026-08-16] 쪽수(`1 / 4`)를 여기서 **빼서 꼬리로 내렸다**(결정 2-A). 복제가 아니라 이동이다 —
@@ -450,7 +593,7 @@ const RunningHead = ({ index, className }: { index: number; className?: string }
      ⚠️ 장 이름만 제 key로 페이드한다. 띠 자체가 깜빡이면 3단 고정이 무너진다. */
   <header className={cn('shrink-0 border-b border-black/[0.06] pb-2', className)}>
     <h3 key={index} className="animate-fade-in text-lg font-bold tracking-tight text-foreground">
-      {DEMO_BEATS[index].title}
+      {pack.beats[index].title}
     </h3>
   </header>
 );
@@ -464,10 +607,10 @@ const RunningHead = ({ index, className }: { index: number; className?: string }
  *    점 넷이 그 자리에서 세 번째 복제가 된다. 폰의 아래 경계는 종이 자신의 밑변이 맡는다
  *    (2026-08-14 폰 10% 압축 결정과도 충돌하지 않는다 — 세로가 한 픽셀도 안 는다).
  */
-const PageFolio = ({ index }: { index: number }) => (
+const PageFolio = ({ pack, index }: { pack: DemoPack; index: number }) => (
   <div className="hidden spread:flex shrink-0 items-center justify-between pt-2">
     <ol className="flex items-center gap-1.5" aria-hidden>
-      {DEMO_BEATS.map((b, i) => (
+      {pack.beats.map((b, i) => (
         <li
           key={b.slot}
           className="h-1.5 w-1.5 rounded-full transition-colors duration-500 ease-out"
@@ -476,7 +619,7 @@ const PageFolio = ({ index }: { index: number }) => (
       ))}
     </ol>
     <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-foreground/70">
-      {index + 1} / {DEMO_BEATS.length}
+      {index + 1} / {pack.beats.length}
     </span>
   </div>
 );
@@ -503,19 +646,21 @@ const PageFolio = ({ index }: { index: number }) => (
  *    쓴다("장수가 바뀌었을 때 빈 칸 하나가 따라다녔다").
  */
 const Rail = ({
+  pack,
   beat,
   step,
   onPick,
 }: {
+  pack: DemoPack;
   beat: number;
   step: number;
   onPick: (index: number) => void;
 }) => (
   <ol
     className="grid gap-1.5"
-    style={{ gridTemplateColumns: `repeat(${DEMO_BEATS.length}, minmax(0, 1fr))` }}
+    style={{ gridTemplateColumns: `repeat(${pack.beats.length}, minmax(0, 1fr))` }}
   >
-    {DEMO_BEATS.map((b, i) => {
+    {pack.beats.map((b, i) => {
       const done = i < beat || (i === beat && step >= LAST.step);
       const now = i === beat && !done;
       /* 채움 두 벌 — 평소와 호버. 호버 값은 «한 칸 더»이지 다른 색이 아니다(위 주석). */
@@ -538,7 +683,14 @@ const Rail = ({
             tabIndex={-1}
             onClick={() => onPick(i)}
             className={cn(
-              'flex w-full items-center gap-1 rounded-full px-1.5 py-1.5',
+              /* 영어 칸만 안쪽을 한 단 좁힌다 — 영어 장 이름이 한국어보다 길어 `truncate`가
+                 실제로 물었다(실측 2026-09-05: "Listen and find" 75px 필요 / 71px 칸,
+                 "What it means" 73 / 71). 4px·2px 모자란 것이라 여백만 접으면 들어간다.
+                 🔴 줄바꿈으로 풀지 않는다 — 두 줄로 접히는 칸만 키가 자라 레일이 어긋난다
+                    (아래 `truncate` 주석과 같은 이유). 글자 크기도 안 줄인다(10.5px가 이미
+                    대비 하한 근처다 — 그 근거는 아래 `text-foreground/80` 주석). */
+              'flex w-full items-center rounded-full py-1.5',
+              pack.lang === 'en' ? 'gap-0.5 px-1' : 'gap-1 px-1.5',
               'cursor-pointer select-none bg-[var(--rail-fill)] hover:bg-[var(--rail-fill-hover)]',
               'transition-colors duration-500 ease-out hover:duration-150',
               /* 10.5px 라벨이라 옅게 두면 대비 기준을 못 넘는다 — 남은 칸도 `foreground/80`까지만
@@ -600,12 +752,20 @@ const WordArt = ({ id, className }: { id: string; className?: string }) => {
  *    없는 문장을 읽으면 광고가 된다(`appendixDemoBeats.ts` 주석).
  */
 
-const BeatBody = ({ index, step }: { index: number; step: number }) => {
-  const slot = DEMO_BEATS[index].slot;
-  if (slot === 1) return <ListenBeat index={index} step={step} />;
-  if (slot === 2) return <GlossBeat index={index} step={step} />;
-  if (slot === 3) return <StackBeat index={index} step={step} />;
-  return <TalkBeat index={index} step={step} />;
+const BeatBody = ({ pack, index, step }: { pack: DemoPack; index: number; step: number }) => {
+  const slot = pack.beats[index].slot;
+  if (slot === 1) return <ListenBeat pack={pack} index={index} step={step} />;
+  if (slot === 2) return <GlossBeat pack={pack} index={index} step={step} />;
+  /* 🔴 **3장만 언어에 따라 다른 놀이다.** 한국어 = 글자 쌓기(음절), 영어 = Same sound(운).
+     한글은 네모 한 칸이 곧 한 소리라 조각이 눈에 보이는데 영어엔 그 단위가 없어서,
+     영어 사전의 `syllables`는 비어 있다(`rimeBank.ts` 머리 주석). 즉 이건 «영어에 없는
+     기능»이 아니라 «영어가 대신 하는 놀이»이고, 시연에서 그 갈림이 보이는 유일한 장이다. */
+  if (slot === 3) {
+    return pack.rhyme
+      ? <RhymeBeat pack={pack} step={step} />
+      : <StackBeat pack={pack} index={index} step={step} />;
+  }
+  return <TalkBeat pack={pack} index={index} step={step} />;
 };
 
 /**
@@ -616,7 +776,7 @@ const BeatBody = ({ index, step }: { index: number; step: number }) => {
  * 소리는 내지 않는다 — 랜딩에서 TTS를 부르면 무인증 Edge 호출이고, 자동재생은 어차피
  * 브라우저가 막는다. "소리가 난다"는 사실만 퍼지는 링으로 말한다.
  */
-const ListenBeat = ({ index, step }: { index: number; step: number }) => (
+const ListenBeat = ({ pack, index, step }: { pack: DemoPack; index: number; step: number }) => (
   /* [2026-08-14] `spread:` 치수는 펼침 키 480px에 맞춘 재배치다 — 근거는 펼침 틀 주석.
      오른쪽 지면의 쓸 수 있는 폭은 420 − 56(px-7) = **364px**이라 이 값을 넘기면 안 된다. */
   <div className="flex flex-col items-center text-center">
@@ -652,12 +812,17 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
     <div
       className={cn(
         'grid grid-cols-3 gap-2.5 mt-8 w-full max-w-[340px] transition-all duration-300 ease-out',
-        'spread:gap-3 spread:mt-9 spread:max-w-[356px]',
+        /* [2026-09-05 · 채움] 펼침 상한 356 → **404px**. 이 파일 여러 주석이 "오른쪽 지면의
+           쓸 수 있는 폭 = 420 − 56 = 364px"이라 적고 있는데 **그 값은 낡았다** — 펼침이
+           840 → 960으로 넓어지며(2026-08-16) 한 장이 480이 됐고, 활동 칸의 실측 폭은
+           **422px**다(브라우저 계측). 낡은 상한 때문에 보기 셋이 지면보다 작게 서 있었다.
+           404 = 422 − 좌우 여유 18px. 카드 한 장 111 → **127px**이라 판의 키도 함께 자란다. */
+        'spread:gap-3 spread:mt-9 spread:max-w-[404px]',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
       )}
     >
-      {DEMO_CHOICES.map((c) => {
-        const chosen = c.id === DEMO_WORD.id;
+      {pack.choices.map((c) => {
+        const chosen = c.id === pack.word.id;
         return (
           <div
             key={c.id}
@@ -674,7 +839,7 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
             )}
           >
             <WordArt id={c.id} className="w-full aspect-square" />
-            <span className="block px-2 py-1.5 spread:py-2 text-xs spread:text-[13px] leading-snug text-center text-foreground break-keep">
+            <span className="block px-2 py-1.5 spread:py-2.5 text-xs spread:text-sm leading-snug text-center text-foreground break-keep">
               {c.word}
             </span>
           </div>
@@ -687,7 +852,7 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
 );
 
 /** 뜻 알기 — 뜻을 먼저 들려주고, 맞히면 책 문장의 빈칸이 채워진다. */
-const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => (
+const GlossBeat = ({ pack, index: _index, step }: { pack: DemoPack; index: number; step: number }) => (
   /* 왼쪽 정렬 — 문장을 읽는 장이다(편집장 "왼쪽 정렬은 맞아"). */
   <div className="w-full">
     {/* 🔴 **뜻을 눈으로 먼저 보여준다**(편집장 지시 2026-08-06 — "그 뜻이 무엇인지 시각적으로
@@ -700,18 +865,20 @@ const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => 
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      <WordArt id={DEMO_WORD.id} className="h-[68px] w-[68px] spread:h-[84px] spread:w-[84px] shrink-0 rounded-xl" />
-      <p className="text-sm spread:text-[15px] leading-relaxed text-foreground break-keep">{DEMO_WORD.gloss}</p>
+      {/* [2026-09-05 · 채움] 펼침 그림 84 → **104px**, 뜻풀이 15 → 16px. 네 장 중 이 장이
+          가장 비어 있었다 — 지면은 422px 폭인데 그림은 84px, 글은 두 줄이었다. */}
+      <WordArt id={pack.word.id} className="h-[68px] w-[68px] spread:h-[104px] spread:w-[104px] shrink-0 rounded-xl" />
+      <p className="text-sm spread:text-base leading-relaxed text-foreground break-keep">{pack.word.gloss}</p>
     </div>
     <div
       className={cn(
         'mt-4 rounded-xl bg-muted/60 px-4 py-3.5 transition-all duration-[400ms] ease-out',
-        'spread:mt-5 spread:px-5 spread:py-4',
+        'spread:mt-6 spread:px-5 spread:py-5',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      <p className="text-sm spread:text-[15px] leading-relaxed text-foreground break-keep">
-        {DEMO_QUOTE.before}
+      <p className="text-sm spread:text-base leading-relaxed text-foreground break-keep">
+        {pack.quote.before}
         {/* 빈칸과 낱말이 **한 자리**다 — 낱말은 처음부터 그 자리에 있고 위에 층만 얹힌다.
             채워질 때 문장이 한 글자도 밀리지 않고 밑줄도 베이스라인에 정확히 붙는다.
             🔴 두 요소를 겹치는 방식(inline-grid)은 베이스라인이 어긋나 반려된 전례가 있다.
@@ -721,9 +888,19 @@ const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => 
                점선 밑줄은 같은 순간 사라져, 세 가지가 동시에 튀었다.
                지금은 **잉크가 왼쪽에서 차오른다**: 채움이 700ms에 걸쳐 가로로 자라고(scale-x),
                밑줄은 그동안 천천히 사라지며, 글자는 마지막에 색을 얻는다. */}
+        {/* 🔴 `minWidth`는 **한글 전용**이다(2026-09-05 검수 지적 · 실측).
+            `글자수 × 1em`은 한글이 글자 하나 ≈ 1em이라 성립하는 계산이고, 라틴에는 안 맞는다:
+              한국어 "폭신한" — 바닥값 3.25em = 52px · 실폭 52.2px → 여유 **8px**(좌우 px-1)
+              영어   "path"  — 바닥값 4.25em = 68px · 실폭 36px  → 여유 **32px**
+            영어에서는 채움과 점선 밑줄이 낱말의 약 두 배로 서고 뒤따르는 마침표가 떨어져 뜬다.
+            이 블록이 못박은 계약("문장이 한 글자도 밀리지 않고 밑줄도 베이스라인에 정확히
+            붙는다")이 영어에서만 깨지는 것이다.
+            ⚠️ 바닥값을 빼도 빈칸은 그대로 보인다 — 낱말은 채워지기 전에도 `text-transparent`로
+               **자리를 차지한 채** 흐름에 있고, 채움·밑줄은 그 폭의 `absolute inset-0`이다.
+               즉 자연폭이 이미 정답이라 한글에서만 바닥값이 의미를 갖는다(거기서도 사실상 동률). */}
         <span
           className="relative mx-0.5 inline-block px-1 text-center align-baseline font-bold"
-          style={{ minWidth: `${DEMO_QUOTE.word.length + 0.25}em` }}
+          style={pack.lang === 'ko' ? { minWidth: `${pack.quote.word.length + 0.25}em` } : undefined}
         >
           <span
             aria-hidden
@@ -753,14 +930,16 @@ const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => 
               step >= 2 ? 'text-book-caption' : 'text-transparent',
             )}
           >
-            {DEMO_QUOTE.word}
+            {pack.quote.word}
           </span>
         </span>
-        {DEMO_QUOTE.after}
+        {pack.quote.after}
       </p>
-      {/* 쪽수는 문장 **아래** — 실제 화면(`ListenAndFind`의 `book-quote-page`)과 같은 자리 */}
+      {/* 쪽수는 문장 **아래** — 실제 화면(`ListenAndFind`의 `book-quote-page`)과 같은 자리.
+          ⚠️ 형식도 그 화면이 원본이다: 한국어 "내 책 N쪽" · 영어 "My book, p.N"
+             (`ListenAndFind.tsx`의 `lang === "en" ? ... : ...`). 지어내지 않는다. */}
       <span className="mt-1.5 spread:mt-2 block text-[11px] spread:text-xs font-semibold text-book-dialogue">
-        내 책 {DEMO_QUOTE.page}쪽
+        {pack.quoteCaption}
       </span>
     </div>
   </div>
@@ -771,17 +950,21 @@ const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => 
  * 중앙 정렬 — 놀이 비트 둘(듣고 찾기·글자 쌓기)은 판이 무대처럼 가운데 선다.
  * 읽기 비트 둘(뜻 알기·질문하기)은 문장이라 왼쪽에서 시작한다.
  */
-const StackBeat = ({ index: _index, step }: { index: number; step: number }) => (
+const StackBeat = ({ pack, index: _index, step }: { pack: DemoPack; index: number; step: number }) => (
   <div className="flex flex-col items-center text-center">
     {/* 조각을 키운다 — 이 장은 네 장 중 내용이 가장 짧아 지면 아래가 크게 비었다(실측 196px).
         글자 크기는 그대로 두고 **놀이 조각만** 키워 판을 채운다(카드뉴스 기준 "그림이 크면
         제목을 줄이고, 제목이 크면 그림을 줄인다" — 한 장의 주인공은 하나다). */}
     {/* [2026-08-14] `spread:` 조각을 100px로 키웠다 — 펼침이 480px로 자라 이 장이 넷 중
         가장 비어 보였다(실측 116 / 384px). 상한은 폭이다: 3×100 + 2×14(gap-3.5) = 328 <
-        오른쪽 지면의 쓸 수 있는 폭 364px. */}
+        오른쪽 지면의 쓸 수 있는 폭 364px.
+        [2026-09-05 · 채움] 조각 100 → **112px**. 폭 상한을 다시 쟀다 —
+        3×112 + 2×14(gap-3.5) = **364px** < 활동 칸 실측 폭 **422px**. 위 계산이 기준으로
+        삼던 364px는 펼침이 840이던 시절 값이라, 그 낡은 상한이 조각 크기를 묶고 있었다.
+        ⚠️ 888~1008 구간은 활동 칸이 362px라 flex가 조각을 1px 줄인다(넘침 0 — 실측). */}
     <div className="flex gap-2.5 sm:gap-3 spread:gap-3.5">
-      {DEMO_WORD.syllables.map((s, i) => (
-        <span key={i} className="relative grid place-items-center w-[64px] h-[64px] sm:w-[76px] sm:h-[76px] spread:w-[100px] spread:h-[100px]">
+      {(pack.syllables ?? []).map((s, i) => (
+        <span key={i} className="relative grid place-items-center w-[64px] h-[64px] sm:w-[76px] sm:h-[76px] spread:w-[112px] spread:h-[112px]">
           {/* 빈칸은 늘 있다 — 조각이 "어디로 가야 하는지"를 말한다. 점선 테두리 대신
               옅은 채움 한 장(테두리 규율은 파일 머리 주석). */}
           <span className="absolute inset-0 rounded-xl bg-muted/60" aria-hidden />
@@ -798,7 +981,7 @@ const StackBeat = ({ index: _index, step }: { index: number; step: number }) => 
           <span
             className={cn(
               'relative grid h-full w-full place-items-center rounded-xl bg-primary/20 shadow-sm',
-              'text-2xl sm:text-[28px] spread:text-[36px] font-bold text-foreground transition-all duration-500 ease-out',
+              'text-2xl sm:text-[28px] spread:text-[40px] font-bold text-foreground transition-all duration-500 ease-out',
               step >= 1 ? 'opacity-100 translate-y-0 rotate-0' : 'opacity-0 -translate-y-4 -rotate-6',
             )}
             style={{ transitionDelay: step >= 1 ? `${i * 180}ms` : '0ms' }}
@@ -810,11 +993,11 @@ const StackBeat = ({ index: _index, step }: { index: number; step: number }) => 
     </div>
     <p
       className={cn(
-        'mt-4 spread:mt-6 text-base spread:text-lg font-semibold text-foreground/70 transition-opacity duration-300',
+        'mt-4 spread:mt-7 text-base spread:text-xl font-semibold text-foreground/70 transition-opacity duration-300',
         step >= 2 ? 'opacity-100' : 'opacity-0',
       )}
     >
-      {DEMO_WORD.word}
+      {pack.word.word}
     </p>
   </div>
 );
@@ -833,7 +1016,7 @@ const StackBeat = ({ index: _index, step }: { index: number; step: number }) => 
  *      아이 = 오른쪽 primary(`DESIGN.md` §7 사용자 버블).
  *    - 꼬리 모양도 앱 관례(`ChatBubble`): 왼쪽 화자 bl 꼬리 · 오른쪽 화자 br 꼬리.
  */
-const TalkBeat = ({ index: _index, step }: { index: number; step: number }) => (
+const TalkBeat = ({ pack, index: _index, step }: { pack: DemoPack; index: number; step: number }) => (
   /* 갈래 이름 배지("찾아오기")는 뺐다 — 오른쪽 지면의 안내문 정리와 같은 지시다(위 주석). */
   <div className="flex flex-col gap-2 spread:gap-2.5">
     <div
@@ -843,8 +1026,10 @@ const TalkBeat = ({ index: _index, step }: { index: number; step: number }) => (
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      <p className="text-[13px] sm:text-[14px] spread:text-[15px] leading-relaxed text-foreground break-keep">
-        {DEMO_TALK.question}
+      {/* [2026-09-05 · 채움] 펼침 버블 글자 15 → 16px. 이 장의 주인공은 «대화»인데
+          422px 지면에서 15px는 아래 예시 줄(13px)과 크기 차이가 거의 없었다. */}
+      <p className="text-[13px] sm:text-[14px] spread:text-base leading-relaxed text-foreground break-keep">
+        {pack.talk.question}
       </p>
     </div>
     <div
@@ -854,8 +1039,8 @@ const TalkBeat = ({ index: _index, step }: { index: number; step: number }) => (
         step >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      <p className="text-[13px] sm:text-[14px] spread:text-[15px] leading-relaxed text-primary-foreground break-keep">
-        찾았다! 폭신폭신 내 베개!
+      <p className="text-[13px] sm:text-[14px] spread:text-base leading-relaxed text-primary-foreground break-keep">
+        {pack.childReply}
       </p>
     </div>
     {/* 질문은 낱말마다 갈래째 달라진다 — 다른 낱말 둘의 실제 생성기 출력.
@@ -890,18 +1075,18 @@ const TalkBeat = ({ index: _index, step }: { index: number; step: number }) => (
       )}
     >
       <span className="text-[10.5px] spread:text-[11.5px] font-semibold tracking-wide text-foreground/70">
-        이런 질문도 있어요
+        {pack.moreLabel}
       </span>
       {/* 🔴 한 줄 강제(`text-ellipsis`)를 걷어냈다 — 좁은 폰에서 질문 끝이 잘렸다(700px 실촬영).
           대신 **낱말 칩 + 질문** 두 칸으로 갈라 어느 낱말의 질문인지 눈으로 먼저 잡히게 한다
           (편집장 지시 2026-08-06 "이런 질문도 있어요 식으로, 아래 질문 더 깔끔하게"). */}
       <ul className="flex flex-col gap-1.5 spread:gap-2">
-        {DEMO_TALK_MORE.map((m) => (
-          <li key={m.word} className="flex items-start gap-2 rounded-[12px] bg-muted/40 px-3 py-2 spread:px-3.5 spread:py-2.5">
-            <span className="shrink-0 rounded-full bg-card px-1.5 py-0.5 spread:px-2 spread:py-1 text-[10px] spread:text-[11px] font-bold text-foreground/80">
+        {pack.talkMore.map((m) => (
+          <li key={m.word} className="flex items-start gap-2 rounded-[12px] bg-muted/40 px-3 py-2 spread:px-4 spread:py-3">
+            <span className="shrink-0 rounded-full bg-card px-1.5 py-0.5 spread:px-2 spread:py-1 text-[10px] spread:text-xs font-bold text-foreground/80">
               {m.word}
             </span>
-            <span className="text-[11px] sm:text-xs spread:text-[13px] leading-relaxed text-foreground/70 break-keep">
+            <span className="text-[11px] sm:text-xs spread:text-sm leading-relaxed text-foreground/70 break-keep">
               {m.question}
             </span>
           </li>
@@ -910,3 +1095,125 @@ const TalkBeat = ({ index: _index, step }: { index: number; step: number }) => (
     </div>
   </div>
 );
+
+/**
+ * 언어 스위치 — **두 칸짜리 알약**. 이 시연에서 유일하게 «누르라고 있는» 것이다.
+ *
+ * ## 무엇을 파는 물건인가
+ * 전환 기능이 아니라 **사실 한 줄**이다: "이 놀이는 영어로도 돌아간다."
+ * 시연은 안 눌러도 계속 도므로(파일 머리 주석) 실제로 누르는 사람은 소수인데,
+ * 두 칸이 서 있는 것만으로 그 사실이 전달된다. 그래서 켜진 칸을 크게 강조하기보다
+ * **둘 다 읽히는 것**이 먼저다 — 꺼진 칸도 대비를 지킨다(아래 `foreground/70`).
+ *
+ * ## 마감 규율 (이 파일의 것을 그대로 따른다)
+ * - **테두리로 상태를 말하지 않는다.** 켜진 칸 = 흰 면이 차오르고 얕은 그림자가 뜬다.
+ *   ("두꺼운 색 테두리 + 옅은 채움 금지" · 베벨 금지 — 파일 머리 규율.)
+ * - 색은 토큰만. 새 hex 0.
+ * - 움직임은 마이크로 인터랙션 범위(150~200ms · ease-out). 감속 설정은 `transition-*`이
+ *   전역 `prefers-reduced-motion` 규칙에서 함께 멈춘다.
+ *
+ * ## 접근성
+ * - 칸 하나가 **44px 이상**(`min-h-[44px]` + 좌우 여백) — 부모가 폰에서 누른다.
+ * - `aria-pressed`로 눌린 칸을 말한다. 라벨은 각 칸의 글자 그 자체다.
+ * - ⚠️ 이 컴포넌트는 시연 층(`aria-hidden`) **밖**에 있어야 한다 — 안에 두면 초점 가능한
+ *   요소가 숨은 영역에 들어가 WCAG 4.1.2 위반이다(레일 버튼이 `tabIndex={-1}`인 이유).
+ */
+const LangSwitch = ({
+  lang,
+  onSwitch,
+  className,
+}: {
+  lang: DemoLang;
+  onSwitch: (next: DemoLang) => void;
+  className?: string;
+}) => (
+  <div
+    role="group"
+    aria-label="낱말놀이 시연 언어"
+    className={cn('flex w-fit items-center gap-1 rounded-full bg-muted/50 p-1', className)}
+  >
+    {(['ko', 'en'] as const).map((v) => {
+      const on = lang === v;
+      return (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={on}
+          onClick={() => onSwitch(v)}
+          className={cn(
+            'min-h-[44px] rounded-full px-4 text-sm font-bold leading-none',
+            'transition-colors duration-200 ease-out',
+            on
+              ? 'bg-card text-foreground shadow-sm'
+              : 'text-foreground/70 hover:bg-card/60 hover:text-foreground',
+          )}
+        >
+          {v === 'ko' ? '한국어' : 'English'}
+        </button>
+      );
+    })}
+  </div>
+);
+
+/**
+ * Same sound — 영어 3장. **운(rime)이 같은 낱말을 모은다.**
+ *
+ * 한국어 3장(글자 쌓기)의 자리에 서는 다른 놀이다. 원본 화면은 `RhymeCollect.tsx`이고
+ * 이 시연은 그 구성을 그대로 세운다: 오늘의 소리(운을 색으로 뗀 낱말) → 안내 한 줄 →
+ * 낱말 타일 판. 안내문은 그 파일이 실제로 렌더하는 문장이다(지어내지 않는다).
+ *
+ * 🔴 **원본과 한 곳이 갈린다 — 모은 타일의 처리.** 실제 화면에서 맞힌 타일은 판에서 사라져
+ *    선반으로 간다. 2.4초짜리 시연에서 그렇게 하면 «여섯 중 셋이 그냥 없어졌다»로 읽혀
+ *    무엇이 일어났는지 안 보인다. 그래서 이 파일이 이미 쓰는 문법을 따른다 —
+ *    **고른 것은 링 + 들림, 나머지는 흐림**(`ListenBeat`의 보기 카드와 같다).
+ *    구조를 바꾸는 것이 아니라 «같은 사건을 시연의 시간 안에서 보이게» 하는 것이다.
+ */
+const RhymeBeat = ({ pack, step }: { pack: DemoPack; step: number }) => {
+  const r = pack.rhyme!;
+  /** 오늘의 낱말에서 운을 떼어 보여 준다 — `b` + `ig`. 아이가 볼 것은 뒷조각이다. */
+  const head = r.anchor.slice(0, r.anchor.length - r.rime.length);
+  const isMatch = (w: string) => r.answer.some((a) => a.toLowerCase() === w.toLowerCase());
+  return (
+    <div className="flex flex-col items-center text-center">
+      {/* ── 오늘의 소리 ── 뜻이 아니라 **끝 글자**가 단서다. */}
+      <p className="text-3xl spread:text-[40px] font-bold tracking-tight leading-none text-foreground">
+        {head}
+        <span className="text-primary-ink">{r.rime}</span>
+      </p>
+      <p
+        className={cn(
+          'mt-2 spread:mt-2.5 text-xs spread:text-sm text-muted-foreground transition-opacity duration-300',
+          step >= 1 ? 'opacity-100' : 'opacity-0',
+        )}
+      >
+        {pack.rhymeCue}
+      </p>
+      {/* ── 판 ── 타일은 원본과 같은 규격(≥44px · rounded-xl · 중립 헤어라인 · bg-card). */}
+      <div
+        className={cn(
+          'mt-4 spread:mt-6 flex flex-wrap justify-center gap-2 spread:gap-2.5 transition-all duration-300 ease-out',
+          step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
+        )}
+      >
+        {r.board.map((w) => {
+          const got = isMatch(w);
+          return (
+            <span
+              key={w}
+              className={cn(
+                'grid min-h-[44px] spread:min-h-[52px] place-items-center rounded-xl border border-black/[0.06] bg-card',
+                'px-3.5 spread:px-5 text-base spread:text-lg font-bold text-foreground shadow-sm',
+                'transition-all duration-300 ease-out',
+                step >= 2 && got && 'ring-2 ring-primary shadow-md -translate-y-1',
+                /* 흐림만 — 채도는 빼지 않는다(`ListenBeat`의 D3-A 판정과 같은 이유). */
+                step >= 2 && !got && 'opacity-40',
+              )}
+            >
+              {w}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
