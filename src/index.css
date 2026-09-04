@@ -386,6 +386,25 @@
         그래서 형제 `ww-reveal-pulse`의 `scale(1.06)`을 가져오지 않았다.
      주기 1.5s — `ww-reveal-pulse`(2.4s "초대")보다 빠르다. 저기는 "열어 봐도 돼"이고
      여기는 "이걸 눌러야 시작된다"라 재촉이 맞다. 누르는 순간 사라진다(`cued`). */
+  /* [랜딩 샘플북 팝업] 「그 권수가 클릭되어」 — 누른 표지의 화면 중심이 `transform-origin`으로
+     들어오고, 패널이 그 점에서 자란다. 새 문법이 아니라 §6 «등장 = scale, 0.15~0.3s» 대역이다
+     (0.26s). 원점은 컴포넌트가 인라인 스타일로 넘긴다 — 표지마다 다르므로 CSS에 못 적는다.
+     ⚠️ 닫힘은 **더 빠르다**(0.18s) — 나가는 모션이 들어오는 모션만큼 길면 «닫히지 않는다»로 읽힌다. */
+  @keyframes ww-book-pop-in {
+    from { opacity: 0; transform: scale(0.36); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  @keyframes ww-book-pop-out {
+    from { opacity: 1; transform: scale(1); }
+    to   { opacity: 0; transform: scale(0.36); }
+  }
+  .sample-book-pop[data-state="open"] {
+    animation: ww-book-pop-in 0.26s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+  }
+  .sample-book-pop[data-state="closed"] {
+    animation: ww-book-pop-out 0.18s ease-in both;
+  }
+
   @keyframes ww-cue-glow {
     0%, 100% { opacity: 0.4; }
     50% { opacity: 1; }
@@ -820,6 +839,8 @@
     .ww-cue-glow,
     /* [게임 문턱] 주인공 숨쉬기 — reduced-motion에선 포털 자체가 450ms 하드컷이라 어차피 안 보인다 */
     .ww-idle-breathe,
+    /* [샘플북 팝업] 표지에서 자라는 전이 — 아래 override가 페이드만 남긴다(전이 자체는 유지) */
+    .sample-book-pop,
     /* [미리보기 봉투] 봉인 숨쉬기는 멈춘다 — 멈춰도 씰과 빛(--parcel-lit)이 남아
        "열 수 있다"와 "얼마나 됐다"는 둘 다 전달된다. 반딧불은 컨테이너 motion-reduce:hidden. */
     .ww-parcel-seal,
@@ -842,5 +863,25 @@
        "여기 조각을 저기 넣는 곳"이라는 정보는 정지 화면으로도 읽힌다. */
     .apx-demo-fly { opacity: 1; transform: none; }
     .apx-demo-land { opacity: 0; }
+
+    /* [샘플북 팝업] 크기 전이는 껐고(위 목록) **페이드는 되살린다.**
+       🔴 animation:none만 걸면 팝업이 «순간 나타남/순간 사라짐»이 되고, 특히 닫힘에서
+          exit 애니메이션이 없으면 Radix가 언마운트를 기다리는 동안 화면이 한 프레임 굳는다.
+          scale을 뺀 같은 길이의 페이드로 대체해 «부드럽되 움직이지 않는다»를 만든다. */
+    .sample-book-pop[data-state="open"] {
+      animation: ww-book-pop-fade-in 0.2s ease-out both !important;
+    }
+    .sample-book-pop[data-state="closed"] {
+      animation: ww-book-pop-fade-out 0.15s ease-in both !important;
+    }
+  }
+
+  @keyframes ww-book-pop-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes ww-book-pop-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
   }
 }

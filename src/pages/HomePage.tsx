@@ -27,6 +27,8 @@ import { ChoiceDemo } from '@/components/ChoiceDemo';
 import { GamePlayDemo } from '@/components/GamePlayDemo';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { AppendixDemo } from '@/components/AppendixDemo';
+import { SampleBookDialog, type CoverOrigin } from '@/components/sample/SampleBookDialog';
+import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
 import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 
@@ -40,9 +42,9 @@ import storybookSample2 from '@/assets/storybook-sample-2.jpg';
 import storybookSample3 from '@/assets/storybook-sample-3.jpg';
 // 5·6·7 = 2026-07-30 실제 표지 파이프라인(generate-images type:cover)으로 신규 생성한 클린 표지.
 // 깨진 영문 표지였던 구 1·4를 대체 — 파일명을 재사용하지 않는 이유는 캐시·이력 혼동 방지.
+/* sample-5는 **히어로 스택만** 쓴다 — 아래 「완성돼요」 섹션은 2026-09-04부터 실제 샘플북
+   표지를 쓴다(sample-6·7은 그때 소비처가 0이 되어 import를 걷었다. 파일은 남겨 뒀다). */
 import storybookSample5 from '@/assets/storybook-sample-5.jpg';
-import storybookSample6 from '@/assets/storybook-sample-6.jpg';
-import storybookSample7 from '@/assets/storybook-sample-7.jpg';
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 const HomePage = () => {
@@ -61,6 +63,22 @@ const HomePage = () => {
   };
 
   // 히어로 샘플북 3권 → "이런 동화책이 완성돼요" 섹션. 그 섹션엔 id가 없었으므로 ref로 잇는다.
+  /**
+   * 랜딩 샘플북 팝업 — 「이런 동화책이 완성돼요」 표지를 누르면 그 책이 열린다.
+   * `origin`은 누른 표지의 화면 중심이고, 팝업이 그 점에서 자란다(`SampleBookDialog`).
+   * 🔴 라우트가 아니다 — 닫으면 스크롤 위치 그대로 이 자리에 남는다.
+   */
+  const [sampleBook, setSampleBook] = useState<SampleBook | null>(null);
+  const [sampleOpen, setSampleOpen] = useState(false);
+  const [sampleOrigin, setSampleOrigin] = useState<CoverOrigin | null>(null);
+  const openSampleBook = (book: SampleBook, origin: CoverOrigin) => {
+    setSampleOrigin(origin);
+    setSampleBook(book);
+    setSampleOpen(true);
+  };
+  /* 🔴 닫을 때 `sampleBook`을 비우지 않는다 — 비우면 퇴장 애니메이션과 포커스 복귀가
+     같이 죽는다(`SampleBookDialog` 헤더 주석에 실측). `open`만 내린다. */
+
   const samplesRef = useRef<HTMLElement>(null);
   const scrollToSamples = () => {
     samplesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -761,7 +779,8 @@ const HomePage = () => {
               표지가 받는 폭이 절반(≈460px)인데 그 스택은 **최소 1008px**를 요구해
               (SampleSpreadStagger.tsx 실측 주석) 구조적으로 양립하지 않는다.
               표지 3장 = 신규 생성 클린 세트(5·6·7). 2·3은 히어로 스택이 계속 쓴다. */}
-          <StoryVarietyShowcase covers={[storybookSample5, storybookSample6, storybookSample7]} />
+          {/* 표지를 누르면 팝업으로 **그 책**이 열린다(라우트 이동 없음). 근거·주의 = 그 파일 헤더. */}
+          <StoryVarietyShowcase books={SAMPLE_BOOKS} onOpen={openSampleBook} />
         </div>
       </section>
 
@@ -1261,6 +1280,14 @@ const HomePage = () => {
       </main>
 
       <Footer />
+
+      {/* 샘플북 팝업 — 열려 있을 때만 마운트되므로 닫힌 동안 책 데이터·이미지가 0바이트다. */}
+      <SampleBookDialog
+        book={sampleBook}
+        open={sampleOpen}
+        origin={sampleOrigin}
+        onClose={() => setSampleOpen(false)}
+      />
     </div>
   );
 };

@@ -98,6 +98,7 @@ const BOOKS: SampleSpec[] = [
 const argv = process.argv.slice(2);
 const dry = argv.includes("--dry");
 const emitOnly = argv.includes("--emit");
+const thumbsOnly = argv.includes("--thumbs");
 const all = argv.includes("--all");
 const pagesArg = argv.find((a) => a.startsWith("--pages="));
 const onlyPages = pagesArg ? new Set(pagesArg.slice(8).split(",").map(Number)) : null;
@@ -311,6 +312,8 @@ async function buildOne(b: SampleSpec) {
   async function worker() { let r; while ((r = queue.shift())) await renderPage(r); }
   await Promise.all(Array.from({ length: 4 }, worker));
 
+  makeThumb(b.id);
+
   const metaDir = resolve(ROOT, "docs/content/sample-books");
   mkdirSync(metaDir, { recursive: true });
   const meta = {
@@ -328,6 +331,23 @@ async function buildOne(b: SampleSpec) {
  * 저작·렌더의 진실은 docs/content/sample-books/*.json 이고 이 파일은 **생성물**이다
  * (gen_book_prose.ts와 같은 규율 — 손으로 두 곳을 고치지 않는다).
  */
+/**
+ * 랜딩 표지 썸네일 — 「이런 동화책이 완성돼요」가 이걸 쓴다.
+ *
+ * 🔴 랜딩에 1024px 원본을 걸지 않는다. 그 자리는 CSS 264px이 최대라 원본은 4배를 낭비하고,
+ *    이 섹션은 **첫 화면 무게**에 들어간다(무게 게이트: 첫 방문 폰). 2배(528px)까지만 굽는다.
+ *    팝업 안의 표지는 그대로 원본(p01.webp)을 쓴다 — 거기선 책 크기로 그려진다.
+ */
+function makeThumb(id: string) {
+  const src = existsSync(`${SCRATCH}/${id}_p01.png`)
+    ? `${SCRATCH}/${id}_p01.png`
+    : resolve(ROOT, `public/assets/sample-books/${id}/p01.webp`);
+  if (!existsSync(src)) { console.error(`🔴 ${id}: p01 없음 — 먼저 렌더할 것`); process.exit(1); }
+  const out = resolve(ROOT, `public/assets/sample-books/${id}/cover-thumb.webp`);
+  execSync(`cwebp -quiet -q 80 -resize 528 528 "${src}" -o "${out}"`);
+  console.log(`  [thumb] ${id} → ${out.split("/").slice(-2).join("/")}`);
+}
+
 function emitTable() {
   const metaDir = resolve(ROOT, "docs/content/sample-books");
   const metas = BOOKS.map((b) => {
@@ -353,6 +373,7 @@ function emitTable() {
     "    branch: " + m.branch + ",",
     "    styleLabel: " + q(m.styleLabel) + ",",
     "    coverImageUrl: " + q("/assets/sample-books/" + m.id + "/p01.webp") + ",",
+    "    coverThumbUrl: " + q("/assets/sample-books/" + m.id + "/cover-thumb.webp") + ",",
     "    pages: [",
     ...m.pages.map((pg) =>
       "      { number: " + pg.number + ", content: " + q(pg.content) +
@@ -394,7 +415,10 @@ function emitTable() {
     "  branch: number;",
     "  /** 사람이 읽는 화풍 라벨 */",
     "  styleLabel: string;",
+    "  /** 팝업 안에서 쓰는 표지 원본(1024). */",
     "  coverImageUrl: string;",
+    "  /** 랜딩 표지 스택이 쓰는 썸네일(528) — 첫 화면 무게 때문에 원본을 안 건다. */",
+    "  coverThumbUrl: string;",
     "  pages: SampleBookPage[];",
     "}",
     "",
@@ -409,6 +433,7 @@ function emitTable() {
   console.log("[emit] " + outPath + " — " + metas.length + "권 · " + metas.reduce((n, m) => n + m.pages.length, 0) + "쪽");
 }
 
+if (thumbsOnly) { for (const b of targets) makeThumb(b.id); process.exit(0); }
 if (emitOnly) { emitTable(); process.exit(0); }
 
 for (const b of targets) await buildOne(b);

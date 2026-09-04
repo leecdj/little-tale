@@ -30,7 +30,10 @@ export interface SampleBook {
   branch: number;
   /** 사람이 읽는 화풍 라벨 */
   styleLabel: string;
+  /** 팝업 안에서 쓰는 표지 원본(1024). */
   coverImageUrl: string;
+  /** 랜딩 표지 스택이 쓰는 썸네일(528) — 첫 화면 무게 때문에 원본을 안 건다. */
+  coverThumbUrl: string;
   pages: SampleBookPage[];
 }
 
@@ -46,6 +49,7 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     branch: 0,
     styleLabel: "3D CGI",
     coverImageUrl: "/assets/sample-books/magic-s0A/p01.webp",
+    coverThumbUrl: "/assets/sample-books/magic-s0A/cover-thumb.webp",
     pages: [
       { number: 1, content: "마법 숲에 은빛 안개가 깔렸어요.\n루미가 나무 사이로 쏙 나타났지요.\n루미는 별가루를 두 손에 모았어요.\n반짝 가루가 손등에 톡톡 붙었어요.\n루미는 셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요.\n“내 손, 마법 손!”", imageUrl: "/assets/sample-books/magic-s0A/p01.webp" },
       { number: 2, content: "그때 풀숲이 희미하게 깜빡였어요.\n가까이 갈수록 빛이 여렸어요.\n“어? 누가 숨 쉬나?”\n루미는 살금살금 다가갔어요.\n풀밭에 아기 별이 살며시 웅크리고 있었어요.\n온몸이 잿빛으로 어두워져 있었답니다.", imageUrl: "/assets/sample-books/magic-s0A/p02.webp" },
@@ -70,6 +74,7 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     branch: 0,
     styleLabel: "크레용",
     coverImageUrl: "/assets/sample-books/family-s1A/p01.webp",
+    coverThumbUrl: "/assets/sample-books/family-s1A/cover-thumb.webp",
     pages: [
       { number: 1, content: "부엌에 고소한 냄새가 가득했어요.\n식탁 위엔 하얀 밀가루 봉투가 놓여 있었어요.\n하준이는 폴짝폴짝 뛰어오르며 신나게 놀았어요.\n밀가루를 톡 치자 코끝에 하얀 점이 콕!\n“나는 밀가루 눈사람!”", imageUrl: "/assets/sample-books/family-s1A/p01.webp" },
       { number: 2, content: "그때 선반 위 별 모양 쿠키 틀이 눈에 딱 들어왔답니다.\n까치발을 들어 별 틀을 쏙 집었지요.\n“이걸로 별 모양 쿠키를 만들 거야!”\n반죽 그릇과 오븐도 준비됐어요.\n“구워서 다 같이 나눠 먹어야지!”", imageUrl: "/assets/sample-books/family-s1A/p02.webp" },
@@ -94,6 +99,7 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     branch: 1,
     styleLabel: "2D 치비",
     coverImageUrl: "/assets/sample-books/adventure-s3B/p01.webp",
+    coverThumbUrl: "/assets/sample-books/adventure-s3B/cover-thumb.webp",
     pages: [
       { number: 1, content: "It’s the door to a dark cave.\nKoni stood on tippy toes.\nDrip. Drip. Water drops bounced in the cave.\nKoni hopped like a grasshopper and played happily.\n“Yoo-hoo!”\n“Yoo-hoo, yoo-hoo!” The sound came back.\n“Is my voice chasing me?”", imageUrl: "/assets/sample-books/adventure-s3B/p01.webp" },
       { number: 2, content: "Just then, a blue light shone inside the cave.\nKoni opened big wide eyes.\n“Huh? What’s that?”\nAs Koni looked closer, the light twinkled again.\nKoni crept up quietly.", imageUrl: "/assets/sample-books/adventure-s3B/p02.webp" },
