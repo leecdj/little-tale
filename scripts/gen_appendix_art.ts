@@ -21,6 +21,12 @@
  *
  * 사용: node scripts/gen_appendix_art.ts [id ...]   (인자 없으면 RECIPES 전부)
  *       GEMINI_API_KEY 필요(.env)
+ *
+ * ⚠️ **`npm run typecheck`는 이 파일을 안 본다** — `tsconfig.app.json`의 include가 `["src","api"]`뿐이라
+ *    `scripts/`가 통째로 컴파일 그래프 밖이다(2026-09-05 확인). 이 파일을 "typecheck 통과"라고
+ *    보고하면 거짓 증거가 된다. 검사하려면 직접:
+ *      npx tsc --noEmit --allowImportingTsExtensions --module esnext --target es2022 \
+ *        --moduleResolution bundler --strict --skipLibCheck --types node scripts/gen_appendix_art.ts
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { execSync } from "node:child_process";
@@ -70,10 +76,66 @@ const STYLE =
   `NEVER draw radiating sunburst rays, beams or light stripes spreading out from a center point. ` +
   `NEVER draw floating pale ghost-like blobs or wisps.`;
 
+/**
+ * 밀리의 **정본 서명 + 이 리포에서 덧댄 금지어**.
+ *
+ * 정본 = `~/dev/little-tale-marketing/brand/assets/character/README.md` §프롬프트에 쓰는 영문 서명.
+ * 여기 있는 문장은 그 원문 **그대로가 아니다** — 아래 세 조각을 더했다(2026-09-05 실측에서 나온 것):
+ *   ① `no shorts` · `no socks showing` — 정본의 금지 목록(레깅스·타이츠·바지)에 없는 옷은
+ *      모델이 허용으로 읽어 **반바지가 새어 들어왔다**(1·2롤차 journey-3·5).
+ *   ② `the same face as the reference` — 얼굴을 참조에 묶지 않으면 롤마다 다른 아이가 나온다.
+ * ⚠️ 이 학습은 **아직 마케팅 리포 README(정본)로 역전파되지 않았다.** 거기서 같은 프롬프트를
+ *    쓰면 같은 누출을 다시 겪는다 — 옮길지는 편집장 판단(리포가 다르다).
+ *
+ * 🔴 **여기를 한국어 요약으로 줄여 쓰면 배우가 갈린다.** 종전엔 `yellow top`이었고,
+ *    그래서 여정 삽화가 **후드티(journey-1)·스웨터(journey-2)** 로 나왔다 — 우비도 장화도
+ *    안 걸린 채였다(2026-09-05 실물 확인). 시그니처는 «노란 우비 + 빨간 장화»이지 노란 상의가
+ *    아니다. 마케팅 리포도 같은 사고를 한 번 겪고 이 서명을 정본으로 세웠다.
+ *
+ * ⚠️ 맨다리는 **금지어를 붙여야** 지켜진다 — 안 쓰면 모델이 레깅스·타이츠를 입힌다.
+ *    시트의 금지 목록(레깅스·타이츠·바지)만으로는 **반바지가 새어 들어왔다**(2026-09-05 1롤차
+ *    journey-3·5 — 우비 아래 남색 반바지). 목록에 없는 옷은 모델이 허용으로 읽는다.
+ *    그래서 «무엇을 입히지 마라»가 아니라 **«코트 밑단과 장화 사이에 옷이 하나도 없다»** 로 쓴다.
+ */
+const MILLI =
+  `Keep exactly the same child, Milli: SHORT CURLY AUBURN hair (not long, not straight, the hair must ` +
+  `not pass her ears), wearing a YELLOW RAINCOAT and RED RAIN BOOTS, and the same face as the reference. ` +
+  `Between the hem of her raincoat and the tops of her boots her legs are COMPLETELY BARE with no ` +
+  `garment of any kind — no shorts, no trousers, no leggings, no tights, no socks showing. `;
+
+/**
+ * 여정 삽화 전용 앵커 — **정면·전신·맨다리**라 시그니처가 한 장에 다 보인다.
+ * 브랜드 시트가 밀리의 원본으로 지목한 그림이기도 하다(마케팅 README의 `milli-cut.png` 원본 참조).
+ * 종전 전역 앵커(`nature.cs5.s1`)는 *옆모습 + 나무·시내 가득*이라 포즈와 배경이 딸려 나왔다.
+ *
+ * ⚠️ **이 앵커도 맨다리의 완벽한 예시는 아니다** — 우비 밑단과 장화 사이에 남색 조각이 남아 있다
+ *    (900px 확대로 확인, 2026-09-05 reviewer 지적). 반바지 누출의 근원이 여기다. 그래서 맨다리는
+ *    앵커가 아니라 **`MILLI`의 금지어가 지킨다** — 그 문장을 지우면 앵커가 다시 이긴다.
+ */
+const JOURNEY_ANCHOR = "assets/choice-cards/growth.celebrate.1.webp";
+
+/**
+ * 낱말 친구 다섯 = **조각색 카드**(편집장 판정 2026-09-05, 결정 2-A).
+ *
+ * 색과 순서는 부록이 화면에서 실제로 쓰는 조각색이다 — `src/lib/rewardPieces.ts`의 `SCENE_TOKENS`
+ * (무지개 순 `--primary` 빨 → `--peach` 주 → `--gold` 노 → `--mint` 초 → `--sky` 파).
+ * 그림과 화면이 같은 다섯 색을 말한다.
+ *
+ * 🔴 **흰 덩어리로 그리면 유령이 된다.** 종전 journey-1·5가 그랬고, 이건 STYLE이 전역으로 금지한
+ *    바로 그 도상이다("일본 느낌 난다" — 편집장 반려 2026-08-04). 레시피가 `word-creatures`를
+ *    요구해 전역 금지를 이겼다. 의인화는 **카드 모양**으로 한다(브랜드 시트의 규칙이고,
+ *    부록이 실제로 다루는 물건도 «낱말 조각»이다).
+ */
+const WORD_CARDS =
+  `five small rounded word-cards, each one a different soft pastel colour in this order — coral red, ` +
+  `peach orange, warm gold, mint green and sky blue; each card is a solid coloured rounded card with ` +
+  `two tiny dot eyes and a small smile, and is completely blank otherwise with no letters, no marks ` +
+  `and no numbers; they are NOT white, NOT pale, NOT ghosts, NOT blobs, NOT wisps`;
+
 /** 비명사 = 아이가 연기한다. 이 문장이 앵커를 이름으로 부른다(참조만 붙이면 딴 아이가 나온다). */
 const ACTOR =
   `Use the attached reference image as the guide for BOTH the art style AND the child character design. ` +
-  `Keep exactly the same child: red curly hair, yellow top, red rubber boots, same face. ` +
+  MILLI +
   /**
    * ⚠️ **참조에서 가져올 것을 좁힌다** — 2026-08-04 실측으로 추가.
    *
@@ -103,7 +165,14 @@ const OBJECT =
   `Use the attached reference image ONLY as the guide for art style (outlines, shading, pastel palette, ` +
   `white die-cut sticker outline). Do NOT include the child or any person. `;
 
-type Recipe = { kind: "actor" | "object" | "fill"; subject: string };
+/**
+ * `anchor` = 이 레시피만 다른 참조를 쓴다(`public/` 기준 상대경로). 안 쓰면 전역 `ANCHOR`.
+ *
+ * 🔴 **전역 앵커를 갈지 않는 이유**: 이미 구운 낱말 그림 138장이 `nature.cs5.s1`로 나왔고
+ *    실물 확인 결과 온모델이다(2026-09-05). 전역을 갈면 앞으로 한 장만 다시 구울 때
+ *    **형제 137장과 다른 참조**가 걸린다. 갈림이 필요한 건 여정 삽화 4장뿐이라 거기만 연다.
+ */
+type Recipe = { kind: "actor" | "object" | "fill"; subject: string; anchor?: string };
 
 /**
  * 낱말 → 장면. **이 표가 저작물이다.**
@@ -148,10 +217,22 @@ const RECIPES: Record<string, Recipe> = {
     `in a tight little cluster, everyone leaning in shoulder to shoulder and smiling, drawn LARGE filling the frame; ` +
     `the whole group is huddled together in one snug bunch; NO scenery, NO props` },
 
-  "journey-3": { kind: "actor", subject:
-    `the child holding one blank rounded card in each hand and bringing the two cards toward each other to ` +
+  /**
+   * ⚠️ 카드를 백지로 두면 «글자 쌓기»가 안 읽힌다 — 종전본은 흰 종이 두 장이라 무엇을 하는
+   *    판인지 그림만 봐서는 알 수 없었다. 조각색을 입히면 화면의 조각과 같은 물건이 된다.
+   *    얼굴 대칭을 못박는 것도 종전본 결함(눈·눈썹 짝짝이)에서 나왔다.
+   *
+   * ⚠️ **자세를 못박는다** — 안 쓰면 모델이 양반다리를 고르고, 그러면 장화 둘이 겹쳐 붉은 덩어리가
+   *    된다(2026-09-05 2롤차 실측). 서 있으면 장화가 둘로 갈려 시그니처가 산다.
+   */
+  "journey-3": { kind: "actor", anchor: JOURNEY_ANCHOR, subject:
+    `the child STANDING upright with both feet flat on nothing and slightly apart, each red rain boot ` +
+    `drawn as its own separate boot; holding one rounded word-card in each hand and bringing the two cards toward each other to ` +
     `match them up, looking back and forth between them with a searching curious face; ` +
-    `both cards are completely blank; drawn LARGE; NO white blobs, NO creatures, NO puzzle pieces, NO scenery`, },
+    `the left card is coral red and the right card is sky blue, both solid coloured and completely blank ` +
+    `with no letters; the face is symmetrical with both eyes the same size and on the same level, and the ` +
+    `expression is warm and curious with a small open smile — NOT frowning, NOT sullen; ` +
+    `drawn LARGE; NO white blobs, NO creatures, NO puzzle pieces, NO scenery`, },
 
   // ── friendship / 놀이터 ────────────────────────────────────────────────
   "d-play-songmaeum": { kind: "actor", subject:
@@ -280,28 +361,42 @@ const RECIPES: Record<string, Recipe> = {
     `drawn LARGE; NO other characters, NO scenery` },
 
   // ── 여정 삽화 5장 — 테마 무관 공통(여정 서사가 이미 6테마 공통이다) ────
-  "journey-1": { kind: "actor", subject:
-    `the child greeting five small round cute word-creatures with tiny arms and legs who are stepping out of ` +
-    `an open picture book one after another in a line, the child crouching with an open welcoming hand and ` +
-    `a delighted face; drawn LARGE; the creatures are blank and have no marks on them` },
+  "journey-1": { kind: "actor", anchor: JOURNEY_ANCHOR, subject:
+    `the child greeting ${WORD_CARDS}; the five cards have tiny arms and legs and are stepping out of ` +
+    `an open picture book one after another in a line, and the child is crouching beside the book with an ` +
+    `open welcoming hand and a delighted face; drawn LARGE; NO scenery` },
   /**
    * ⚠️ **앉은 자세를 명시한다.** 자세를 안 쓰면 모델이 앵커의 *서서 걷는* 포즈를 가져오고,
    *    발이 땅에 닿아야 하니 **언덕까지 같이 그린다**(3롤 연속 실측 2026-08-04).
    *    승인본 512도 앉은 그림이었다 — 자세를 못박아 그 상태로 되돌린다.
    */
-  "journey-2": { kind: "actor", subject:
-    `the child SITTING cross-legged on nothing, holding one large blank rounded card up beside their ear ` +
-    `with both hands and listening closely to it with eyes wide in delight, head tilted toward the card, ` +
-    `three tiny sparkles near the card edge; the card is completely blank with nothing on it; drawn LARGE; ` +
+  "journey-2": { kind: "actor", anchor: JOURNEY_ANCHOR, subject:
+    `the child SITTING cross-legged on nothing, holding one large MINT GREEN rounded word-card up beside ` +
+    `their ear with both hands and listening closely to it with eyes wide in delight, head tilted toward ` +
+    `the card, three tiny sparkles near the card edge; the card is a solid mint green card, completely ` +
+    `blank with no letters on it; the card is held out beside the ear and must NOT cover the face — ` +
+    `both eyes are fully visible; her two red rain boots rest side by side in front of her as two ` +
+    `separate boots that do not cross or overlap each other; drawn LARGE; ` +
     `NO white blobs, NO creatures, NO scenery, NO ground or hill under the child`, },
   "journey-4": { kind: "actor", subject:
     `the child holding five blank rounded cards spread out in one hand like a fan, the other hand touching ` +
     `their temple as they happily remember, eyes closed in a pleased smile; the cards are completely blank; ` +
     `drawn LARGE; NO white blobs, NO creatures, NO floating shapes, NO scenery`, },
-  "journey-5": { kind: "actor", subject:
-    `the child sitting close beside a warm grown-up, both looking together at an open picture book on their laps, ` +
-    `the child pointing at the page and talking while the grown-up listens with a gentle smile, ` +
-    `five small round cute word-creatures nestled cozily around them; drawn LARGE; the creatures are blank` },
+  /**
+   * ⚠️ 어른은 **브랜드 시트의 «엄마»** 다(편집장 판정 2026-09-05, 결정 3-A). 종전본은 주황 스웨터에
+   *    청바지라 시트(노란 가디건·민트 원피스)와 어긋났고, 아이도 장화가 아니라 운동화를 신었다.
+   *    시트 원문 = 마케팅 README §프롬프트에 쓰는 영문 서명.
+   */
+  "journey-5": { kind: "actor", anchor: JOURNEY_ANCHOR, subject:
+    `the child sitting close beside Mom, both looking together at an open picture book on their laps, ` +
+    `the child pointing at the page and talking while Mom listens with a gentle smile; ` +
+    `Mom has SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) and wears a ` +
+    `YELLOW CARDIGAN over a MINT DRESS with PALE YELLOW FLAT SHOES — an adult never wears the child's ` +
+    `red rain boots; tucked in close against the two of them, leaning on their shoulders and resting in ` +
+    `their laps so that every card TOUCHES them, are ${WORD_CARDS}; all five cards are fully visible and ` +
+    `none is hidden behind the book; the whole group is one single snug cluster with nothing floating ` +
+    `apart in the corners; the child's raincoat covers her hips and NOTHING else is worn under it — ` +
+    `no shorts and no trousers are visible where she sits; drawn LARGE; NO scenery` },
 
   // ══ 나머지 5테마 104장 ═══════════════════════════════════════════════════
   // 규칙(파일럿에서 나온 것): 명사=사물 단독 · 비명사=아이가 연기 · 주제는 항상 크게 ·
@@ -980,10 +1075,20 @@ const RECIPES: Record<string, Recipe> = {
 
 mkdirSync(OUT, { recursive: true });
 if (!existsSync(ANCHOR)) throw new Error(`앵커 없음: ${ANCHOR}`);
-const anchorB64 = readFileSync(ANCHOR).toString("base64");
+
+/** 앵커 파일 → base64. 같은 파일을 여러 레시피가 쓰므로 한 번만 읽는다. */
+const anchorCache = new Map<string, string>();
+function anchorFor(r: Recipe): string {
+  const path = r.anchor ? resolve(ROOT, "public", r.anchor) : ANCHOR;
+  if (!existsSync(path)) throw new Error(`앵커 없음: ${path}`);
+  let b64 = anchorCache.get(path);
+  if (!b64) { b64 = readFileSync(path).toString("base64"); anchorCache.set(path, b64); }
+  return b64;
+}
 
 async function gen(id: string, r: Recipe): Promise<string> {
   const lead = r.kind === "actor" ? ACTOR : r.kind === "fill" ? FILL : OBJECT;
+  const anchorB64 = anchorFor(r);
   /**
    * ⚠️ 배경 금지를 **맨 끝에 한 번 더** 둔다. STYLE 안에만 두면 앵커의 초록 언덕이 간헐적으로
    *    새어 나온다(덩그러니 실측 2026-08-04 — 같은 규칙인데 어떤 롤은 지키고 어떤 롤은 안 지켰다).
