@@ -12,7 +12,7 @@
 /** 한국어 전환 표지 — 줄 «머리»에 서는 것만. 실측 상위 어절에서 뽑았다(추측 아님). */
 export const KO_HEAD = ["그때", "그런데", "하지만", "그러자", "그러곤", "그러고는", "그러다", "그리고",
   "이윽고", "드디어", "마침내", "어느새", "그래도", "그럼", "오히려", "이제", "다시", "대신",
-  "그래서", "먼저", "이번엔", "이번에는", "다음엔", "다음에는", "잠시 후", "얼마 뒤", "때마침", "마침", "곧"];
+  "그래서", "먼저", "이번엔", "이번에는", "다음엔", "다음에는", "다음에도", "또", "잠시 후", "얼마 뒤", "때마침", "마침", "곧"];
 /** EN만 판정의 반증용 — 머리가 아니어도 한국어가 전환을 표시하고 있는가. */
 const KO_ANY = [...KO_HEAD, "그러며", "하더니", "더니", "자마자", "순간"];
 
@@ -20,7 +20,9 @@ const KO_ANY = [...KO_HEAD, "그러며", "하더니", "더니", "자마자", "�
 const EN_ANY_WORDS = ["just then", "just as", "then", "but", "suddenly", "all at once", "finally", "at last",
   "soon", "now", "again", "still", "instead", "yet", "however", "meanwhile", "before long",
   "in no time", "once more", "right away", "that's when", "that’s when", "this time",
-  "next time", "after that", "later", "by then", "as soon as", "the moment"];
+  "next time", "after that", "later", "by then", "as soon as", "the moment",
+  /* 「다시」를 영어가 받는 흔한 두 말 — 실측: went **back** to the sofa · Even with **another** shake */
+  "back", "another"];
 /** 맨접속은 «머리»에 설 때만 전환으로 친다 — 문장 안 and·so는 접속이지 전환이 아니다(오탐 350건 실측). */
 const EN_HEAD_ONLY = ["and", "so", "next"];
 const EN_ANY_RE = new RegExp(`(^|[^\\w])(${EN_ANY_WORDS.join("|")})([^\\w]|$)`, "i");
@@ -77,6 +79,8 @@ export const ALLOWED_ADD = ["그때", "그러고는", "그리고", "하지만", 
    **앞줄**과 잇는 말이 아니다 — 편집장이 이 줄에 「그때」가 필요하다고 직접 말했다.
    과필터는 안 보인다: 이 한 줄이 조용히 사라졌으면 감사 전체가 무의미했다. */
 const LINK_ENDING = /(?:자마자|더니|[가-힣]자,)/;
+/** 줄 «끝»이 다음 줄을 당기는가 — 이건 앞줄을 볼 때 쓴다(줄 «앞»을 보는 LINK_ENDING과 다른 자다). */
+export const LINK_TAIL = /(?:순간|때|면서|고|며|자|는데|은데|지만|아서|어서|해서),?\s*(?:…|\.\.\.)?$/;
 const ALREADY_LINKED = (line: string) => {
   const head = line.split(/[,!?.]/)[0].slice(0, 24) + (line.includes(",") ? "," : "");
   return LINK_ENDING.test(head);
@@ -93,6 +97,21 @@ export function rejectAdd(before: string, add: string, lineNo: number): string |
 
 export type Gap = { book: string; page: number; line: number; ko: string; en: string; kind: "KO만" | "EN만"; mark: string };
 
+/**
+ * **사람이 보고 「이대로 둔다」고 정한 자리.** 검출기를 무디게 만들지 않으려고 여기 둔다 —
+ * 규칙을 넓히면 다른 진짜 결함까지 조용히 지워지지만, 목록은 각 줄에 **이유와 날짜**가 남는다.
+ * 🔴 늘리기 전에 먼저 물을 것: 「검출기가 틀린 건가, 본문이 옳은 건가?」
+ *    2026-09-04에 열 건 중 **여덟이 검출기 결함**이었다(대사 줄·앞줄 연결·사전 구멍).
+ *    목록에 넣는 것은 그 셋 중 어느 것도 아닐 때뿐이다.
+ */
+export const REVIEWED_EXCEPTIONS: Array<{ at: string; why: string }> = [
+  { at: "family-s3B/7/1",
+    why: "「어느새 밤이 깊어지고 있었어요 / The night was getting late」 — 진행형이 「어느새」를 받는다고 보고 편집장이 안 고름(2026-09-04 회신)" },
+  { at: "friendship-s2B/8/4",
+    why: "「친구 손에도 간식이 들렸지요 / Now the friend had a snack too」 — 「~도」를 「Now … too」로 옮긴 자리. 편집장이 안 고름(2026-09-04 회신)" },
+];
+const EXCEPTED = new Set(REVIEWED_EXCEPTIONS.map((e) => e.at));
+
 export function findParityGaps(books: Array<{ key: string; ko: string[]; en: string[] }>): Gap[] {
   const out: Gap[] = [];
   for (const b of books) {
@@ -102,9 +121,23 @@ export function findParityGaps(books: Array<{ key: string; ko: string[]; en: str
       kl.forEach((k, li) => {
         const e = el[li] ?? "";
         const kh = koHead(k);
+        if (EXCEPTED.has(`${b.key}/${pi + 1}/${li + 1}`)) return;
         const base = { book: b.key, page: pi + 1, line: li + 1, ko: k.trim(), en: e.trim() };
-        if (kh && !enMark(e)) out.push({ ...base, kind: "KO만", mark: kh });
-        else if (!kh && !koAny(k)) { const eh = enHead(e); if (eh) out.push({ ...base, kind: "EN만", mark: eh }); }
+        if (kh && !enMark(e)) { out.push({ ...base, kind: "KO만", mark: kh }); return; }
+        if (kh || koAny(k)) return;
+        /* 🔴 EN만 판정의 세 가지 정상 (2026-09-04 · 편집장 회신 뒤 전수 재분류에서 드러남).
+           여섯 건을 「영어가 지어냈다」고 잡았는데 **여섯 다 본문이 옳고 검출기가 틀렸다**:
+           ① **대사 줄** — KO만 판정엔 이미 제외를 걸어 놓고 이쪽엔 안 걸었다.
+              「“만나서 정말 반가워!” / “So nice to meet you!”」의 So는 강조지 접속이 아니다.
+           ② **앞 한국어 줄이 이미 이어 준다** — 「~하려던 순간,」·「~들여다보고,」로 끝나면
+              한국어는 그 줄에서 잇고 영어는 **다음 줄 머리**에서 잇는다. 표지가 한 줄 옮겨
+              앉았을 뿐 쪽 안에서는 짝이 맞는다. 줄 단위로만 보면 이게 안 보인다.
+           ③ 한국어 표지를 내 사전이 몰랐다(「다음에도」) — 사전 구멍이지 본문 결함이 아니다. */
+        if (/^\s*[“"']/.test(k)) return;                       // ①
+        const prev = li > 0 ? kl[li - 1] : "";
+        if (LINK_TAIL.test(prev.trim())) return;                // ②
+        const eh = enHead(e);
+        if (eh) out.push({ ...base, kind: "EN만", mark: eh });
       });
     });
   }

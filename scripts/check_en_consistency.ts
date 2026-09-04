@@ -13,6 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 import { listProseFiles, proseKeyOf, BOOK_PROSE_DIR, BOOK_PAGE_COUNT } from "./bookProseFiles.ts";
+import { findParityGaps } from "./bookTransitionRules.ts";
 
 /**
  * 검사 대상 = **지금 저작 중인 장수**다. 컷오버 전에는 라이브(15쪽)와 신판(10쪽)이 나란히 있는데,
@@ -101,14 +102,40 @@ if (import.meta.main) {
   }
   const lost = findLostNames(books);
   for (const l of lost) console.log(`  🔴 ${l.book} — 한국어가 「${l.ko}」로 부르는 인물이 영어에 「${l.en}」로 안 나온다`);
+  /**
+   * **이음말 정합** — 한국어가 표지를 세운 줄에서 영어도 세우는가(그 반대도).
+   * 여기 사는 이유: 이 파일이 이미 «한국어 줄 ↔ 영어 줄» 짝의 권위다.
+   *
+   * 🔴 게이트를 **초록일 때** 심었다(2026-09-04). 처음 재니 38건이었는데 그대로 심었으면
+   * 태어나자마자 빨간불이고, 빨간불인 게이트는 아무도 안 본다 — 이 파일 자신이 옛 판 24권의
+   * 갈린 자리를 두고 배운 것이다(위 AUTHORING_PAGE_COUNT 주석). 38건 중 20건은 고쳤고
+   * 16건은 검출기가 틀린 것이었으며(대사 줄·앞줄 연결·사전 구멍) 2건은 편집장이 「이대로」로
+   * 판정해 `REVIEWED_EXCEPTIONS`에 이유와 함께 남겼다. 그래서 0에서 시작한다.
+   *
+   * 이 게이트가 막는 것: **앞으로 한국어만 고치고 영어를 안 고치는 일.**
+   * 그것이 이번에 38건이 쌓여 있던 이유다 — 아무도 세지 않으면 조용히 쌓인다.
+   */
+  const parity = findParityGaps(books);
+  for (const g of parity) {
+    console.log(`  🔴 ${g.book} p${g.page}L${g.line} — ${g.kind === "KO만"
+      ? `한국어는 「${g.mark}」로 잇는데 영어가 안 잇는다`
+      : `영어만 「${g.mark}」로 잇는다(한국어엔 없다)`}`);
+    console.log(`      한 ${g.ko}`);
+    console.log(`      영 ${g.en}`);
+  }
+
   const bad = findDivergences(books);
   for (const d of bad) {
     console.log(`  🔴 한 「${d.ko}」`);
     for (const v of d.variants) console.log(`      영 「${v.en}」  ← ${v.books.join(" · ")}`);
   }
-  console.log(`영어 ${books.length}권(${AUTHORING_PAGE_COUNT}쪽${AUTHORING_PAGE_COUNT === BOOK_PAGE_COUNT ? "" : " — 저작 중"}) — 한 원문에 두 답이 있는 자리 ${bad.length}`);
+  console.log(`영어 ${books.length}권(${AUTHORING_PAGE_COUNT}쪽${AUTHORING_PAGE_COUNT === BOOK_PAGE_COUNT ? "" : " — 저작 중"}) — 한 원문에 두 답이 있는 자리 ${bad.length} · 이음말이 어긋난 자리 ${parity.length}`);
   if (lost.length) console.log("이름은 이름으로 옮긴다 — 역할로 누르면 그 인물이 사라진다(check_en_consistency.ts의 NAME_MAP).");
-  if (bad.length || lost.length) {
+  if (parity.length) {
+    console.log("한국어가 이음말로 이으면 영어도 잇는다 — 한쪽만 고치면 두 판이 갈린다(bookTransitionRules.ts).");
+    console.log("검출기가 틀린 것이면 규칙을 고치고, 본문이 옳다고 사람이 판정했으면 REVIEWED_EXCEPTIONS에 이유와 함께 적는다.");
+  }
+  if (bad.length || lost.length || parity.length) {
     console.log("같은 한국어 줄은 같은 영어 줄이어야 한다 — 어느 쪽이 옳은지는 사람이 고른다.");
     process.exit(1);
   }

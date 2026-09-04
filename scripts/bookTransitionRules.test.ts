@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rejectAdd, koHead, enMark, enHead, findParityGaps, ALLOWED_ADD } from "./bookTransitionRules.ts";
+import { rejectAdd, koHead, enMark, enHead, findParityGaps, ALLOWED_ADD, REVIEWED_EXCEPTIONS } from "./bookTransitionRules.ts";
 
 test("🎯 편집장이 「그때」가 필요하다고 짚은 그 줄은 반드시 통과한다", () => {
   // family-s3A p5 L5 — 이 줄이 필터에 걸리면 감사 전체가 무의미하다.
@@ -82,4 +82,47 @@ test("정합 — 한국어만 표지가 있으면 KO만, 영어만 있으면 EN�
     en: ["A sound came.\nBut they laughed."],
   }]);
   assert.deepEqual(gaps.map((g) => g.kind), ["KO만", "EN만"]);
+});
+
+/* ── 정합 검출기의 «정상» 세 가지 (2026-09-04 전수 재분류) ───────────────────
+   편집장 회신 뒤 남은 열 건을 다시 보니 **여덟이 검출기 결함**이었다. 그 셋을 여기서 잠근다 —
+   넓히면 진짜 결함까지 조용히 지워지므로 각각 음성 대조를 같이 둔다. */
+
+test("대사 줄의 영어 이음말은 결함이 아니다 — “So nice to meet you!”의 So는 강조다", () => {
+  const gaps = findParityGaps([{ key: "t",
+    ko: ['문지기도 뛰어나와 환하게 웃었지요.\n"만나서 정말 반가워, 문지기야!"'],
+    en: ["The gatekeeper jumped out with a big smile.\n“So nice to meet you, gatekeeper!”"] }]);
+  assert.equal(gaps.length, 0);
+});
+
+test("앞 한국어 줄이 이미 이어 주면 영어가 다음 줄 머리에서 이어도 정상이다", () => {
+  // 「~하려던 순간,」로 끝나면 한국어는 그 줄에서 잇고 영어는 다음 줄에서 잇는다 — 짝은 맞는다.
+  const gaps = findParityGaps([{ key: "t",
+    ko: ["{주인공:이가} 발자국을 따라가려던 순간,\n%HELPER_가% 다가왔어요."],
+    en: ["{주인공} was about to follow the footprints…\nJust then, %HELPER% came over."] }]);
+  assert.equal(gaps.length, 0);
+});
+
+test("음성 대조 — 앞줄이 안 이어 주면 그대로 잡는다", () => {
+  const gaps = findParityGaps([{ key: "t",
+    ko: ["바람이 불었어요.\n%HELPER_가% 다가왔어요."],
+    en: ["The wind blew.\nJust then, %HELPER% came over."] }]);
+  assert.equal(gaps.length, 1);
+  assert.equal(gaps[0].kind, "EN만");
+});
+
+test("🔴 게이트가 진짜 막는다 — 영어에서 이음말을 빼면 잡힌다", () => {
+  // 실제 라이브 줄(adventure-s2A p7L1)로 red를 본다. 이 시험이 초록이면 게이트는 죽은 것이다.
+  const ko = ["그때 바람이 휘이잉 불었어요.\n마른 나뭇잎이 흩날렸지요."];
+  assert.equal(findParityGaps([{ key: "t", ko, en: ["Just then, whoosh! The wind blew hard.\nDry leaves scattered."] }]).length, 0);
+  const broken = findParityGaps([{ key: "t", ko, en: ["Whoosh! The wind blew hard.\nDry leaves scattered."] }]);
+  assert.equal(broken.length, 1);
+  assert.equal(broken[0].kind, "KO만");
+});
+
+test("검수 예외는 이유를 갖는다 — 목록이 조용히 늘지 않게", () => {
+  for (const e of REVIEWED_EXCEPTIONS) {
+    assert.match(e.at, /^[a-z]+-s[0-3][AB]\/\d+\/\d+$/, e.at);
+    assert.ok(e.why.length > 30, `이유가 너무 짧다: ${e.at}`);
+  }
 });
