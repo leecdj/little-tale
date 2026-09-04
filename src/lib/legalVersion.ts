@@ -147,8 +147,8 @@ const LEGAL_EFFECTIVE_DATE_BASE = "2026년 8월 5일";
  * 자리표시자를 남긴 채 켜면 무슨 일이 나는지, 왜 날짜를 지금 지어내지 않았는지는 위
  * 큰 주석(🔴 [점화 Phase 2, 2026-09-04])을 본다.
  */
-const LEGAL_VERSION_Q3 = "PENDING_IGNITION_DATE";
-const LEGAL_EFFECTIVE_DATE_Q3 = "PENDING_IGNITION_DATE";
+const LEGAL_VERSION_Q3 = "2026-09-05";
+const LEGAL_EFFECTIVE_DATE_Q3 = "2026년 9월 5일";
 
 /** 현재 유효한 법정 문서 버전. OFF(현행)면 `LEGAL_VERSION_BASE`, ON(Q3 점화 후)이면 점화일. */
 export const LEGAL_VERSION = (): string =>
