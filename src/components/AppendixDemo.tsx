@@ -12,7 +12,11 @@ import {
 } from '@/lib/appendixDemoBeats';
 import { pieceColor } from '@/lib/rewardPieces';
 import { journeyArtSrc } from '@/lib/appendix/wordArt';
-import { PAGE_SHELL, PAGE_SHELL_LEFT, PAGE_SHELL_RIGHT } from '@/components/book/pageShell';
+import {
+  PAGE_SHELL_DEMO,
+  PAGE_SHELL_DEMO_LEFT,
+  PAGE_SHELL_DEMO_RIGHT,
+} from '@/components/book/pageShell';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 import { cn } from '@/lib/utils';
 
@@ -24,7 +28,8 @@ import { cn } from '@/lib/utils';
  * 🔴 **형식 = 실제 제품의 펼침**(편집장 지시 2026-08-06 — "실제 UI 그대로, 양쪽 페이지로").
  *    데스크탑 부록은 한 펼침이 **왼쪽 종이 = 무대(여정 레일·삽화·낱말) / 오른쪽 종이 = 활동 장**
  *    이다(`appendixPages.tsx`의 `buildAppendixLeaves` — "왼쪽 = 무대, 오른쪽 = 그 슬롯").
- *    이 시연이 그 펼침을 그대로 세운다. 종이도 같은 종이다(`pageShell.ts` — 본문·부록과 동일 셸).
+ *    이 시연이 그 펼침을 그대로 세운다. 종이는 같은 셸에 **색만 다르다** — 본문·부록은 크림,
+ *    여기는 흰 종이(`pageShell.ts`의 `PAGE_SHELL_DEMO`, 편집장 지시 2026-09-04).
  *    종전의 단일 카드(낱말 칩 + 무대 교체)는 "교육이 된다"가 구조로 안 읽혀 반려됐다.
  *
  * 🔴 **표면은 제품보다 앞서간다**(편집장 지시 2026-08-06 2차 — "실제 부록과 같을 필요는 없어,
@@ -183,7 +188,7 @@ export const AppendixDemo = () => {
     return (
       <div ref={ref} className="w-full max-w-[560px] mx-auto flex flex-col gap-4">
         {DEMO_BEATS.map((b, i) => (
-          <div key={b.slot} className={cn(PAGE_SHELL, 'p-5 sm:p-6')}>
+          <div key={b.slot} className={cn(PAGE_SHELL_DEMO, 'p-5 sm:p-6')}>
             <RunningHead index={i} />
             <div className="mt-3">
               <BeatBody index={i} step={LAST.step} />
@@ -222,7 +227,7 @@ export const AppendixDemo = () => {
       <div className="hidden spread:flex items-stretch h-[480px]" aria-hidden>
         {/* 왼쪽 종이 = 무대. 안쪽(책등) 모서리는 **직각** — 두 장이 각자 네 모서리를 둥글리면
             맞닿는 자리에 모래시계 이음매가 생긴다. 실제 책은 책등이 붙는다. */}
-        <div className={cn(PAGE_SHELL_LEFT, 'w-1/2 rounded-r-none flex flex-col gap-4 p-6')}>
+        <div className={cn(PAGE_SHELL_DEMO_LEFT, 'w-1/2 rounded-r-none flex flex-col gap-4 p-6')}>
           <Rail beat={beat} step={step} onPick={pick} />
           {/* [2026-08-16] 폭이 960으로 벌어지면서 **삽화 틀에 정사각 상한**을 건다(결정 1-A의 짝).
               종전엔 틀이 지면 폭을 다 써서 370×334(1.11:1)였고 정사각 원본(1024²)을 좌우로 10%
@@ -238,7 +243,7 @@ export const AppendixDemo = () => {
 
         {/* 오른쪽 종이 = 활동 장. 높이는 펼침 틀(h-[480px])이 고정한다 — 장마다 종이 키가
             출렁이면 "책"이 깨진다. */}
-        <div className={cn(PAGE_SHELL_RIGHT, 'w-1/2 rounded-l-none flex flex-col px-7 py-6')}>
+        <div className={cn(PAGE_SHELL_DEMO_RIGHT, 'w-1/2 rounded-l-none flex flex-col px-7 py-6')}>
           <ActivityPane beat={beat} step={step} />
         </div>
       </div>
@@ -254,7 +259,7 @@ export const AppendixDemo = () => {
           🔴 활동칸 `min-h-[248px]`은 **손대지 않는다** — 여기가 압축의 유혹이 가장 크지만,
              320px 폭에서 질문하기 장의 내용이 이미 244px다(실측). 248을 내리는 순간 그 폭에서
              장이 넘어갈 때마다 카드가 위아래로 출렁인다. min-h가 막고 있는 게 정확히 그거다. */}
-      <div className={cn(PAGE_SHELL, 'spread:hidden flex flex-col gap-3 sm:gap-3.5 p-4 sm:p-5')} aria-hidden>
+      <div className={cn(PAGE_SHELL_DEMO, 'spread:hidden flex flex-col gap-3 sm:gap-3.5 p-4 sm:p-5')} aria-hidden>
         <Rail beat={beat} step={step} onPick={pick} />
         {/* ⚠️ 삽화 원본은 **정사각(1024×1024)**이다. 좁은 화면에서 가로 띠(610×200 = 3:1)로
             깔았더니 `object-cover`가 위아래를 잘라 인물이 통째로 잘렸다(700px 실촬영).
@@ -738,8 +743,11 @@ const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => 
           />
           <span
             /* 🔴 잉크는 `--book-caption` — 실제 화면(`ListenAndFind`의 채움 칩)과 **같은 값이어야 한다.**
-               이 시연은 `PAGE_SHELL`(= 새 크림)을 그대로 쓰므로 배경 조합도 같고, 따라서 대비도 같이
-               미달이었다(`bg-primary/20` 위 4.12:1). 실물과 시연이 갈리면 시연이 거짓이 된다. */
+               실물이 크림 종이(`--book-paper`)로 내려오면서 그 칩 위 대비가 미달이었고(`bg-primary/20`
+               위 4.12:1) 그래서 잉크를 옮겼다. 실물과 시연이 갈리면 시연이 거짓이 된다.
+               ⚠️ [2026-09-04] **종이만 갈렸다** — 시연은 `PAGE_SHELL_DEMO`(흰 종이)를 쓴다(편집장 지시,
+                  근거는 `pageShell.ts`). 흰 종이는 크림보다 밝으므로 이 칩 대비는 5.38 → 5.67:1로
+                  **올라간다** — 잉크를 되돌릴 이유가 되지는 않는다(잉크는 실물과 같아야 한다). */
             className={cn(
               'relative transition-colors duration-500 ease-out',
               step >= 2 ? 'text-book-caption' : 'text-transparent',
