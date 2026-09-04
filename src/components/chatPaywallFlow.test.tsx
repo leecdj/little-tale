@@ -13,6 +13,17 @@
  *   ③' 정답이어야 결제 진입이 열린다 — 그리고 그때 시트는 **어른 확인을 다시 묻지 않는다**
  *      (같은 덧셈을 연달아 두 번 시키지 않는다)
  *   문구 플래그 ON에서 CTA가 새 모델 문구로 바뀐다(그리고 그것이 유일한 변화다)
+ *
+ * 🔴 [Task 5, 2026-09-04 — 점화 리허설 F1 반영] ③' 테스트(99번째 줄 부근)는 `vi.stubEnv`
+ * 없이 렌더해 **ambient 빌드 env를 그대로 물려받았다** — `.env`에
+ * `VITE_CHAT_PAYWALL_Q3=on`이 있는 채로 돌리면(점화 리허설이 실제로 한 상태) `RefundNotice`가
+ * ON 문구("단순 변심 환불은 제한돼요")를 그려 OFF 문구를 찾는 `/환불이 제한/`이 빗나가
+ * 실패했다. 이 테스트의 진짜 목적은 문구 변형이 아니라 **플로우**(부모 게이트 통과 →
+ * 시트가 어른 확인 없이 열림 → 법정 고지 3종이 실제로 서 있음)라 어느 문구 변형이든
+ * "환불 제한 고지가 존재한다"만 확인하면 충분하다. 그래서 옵션 1(명시적 스텁)을 택해
+ * `VITE_CHAT_PAYWALL_Q3`를 undefined로 고정한다 — 문구 변형 자체(ON/legacy 분기)는 이미
+ * 아래 "문구 플래그 ON이면…" 두 테스트가 각자 스텁해서 전담하므로, 여기 ON 짝을 또 만드는
+ * 것(옵션 2)은 중복이다.
  */
 import { useState } from "react";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
@@ -82,6 +93,9 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
   });
 
   it("③' 정답이면 결제 버튼이 뜨고, 누르면 시트가 **어른 확인 없이** 결제 단계로 열린다", async () => {
+    // [Task 5] 이 테스트는 문구 변형이 아니라 플로우를 잰다 — ambient env에 기대지 않고
+    // 명시적으로 끈다(파일 상단 주석 참조). ON 문구 자체는 아래 두 테스트가 전담한다.
+    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", undefined);
     render(<StudioPair />);
     fireEvent.change(screen.getByLabelText("답"), { target: { value: String(PROBLEM.answer) } });
     fireEvent.click(screen.getByRole("button", { name: "확인" }));

@@ -255,10 +255,29 @@ test("🔒 결제 시트가 계정 주소를 실제로 렌더한다", async () =
  * `isChatPaywallCopyEnabled()`가 항상 OFF로 평가되어, 아래 값은 자연히 "플래그 미설정"
  * 경로를 검증한다(`chatPaywallFlag.ts`의 옵셔널 체이닝이 그래서 필요하다).
  *
- * 🔓 얼림 해제 조건: `VITE_CHAT_PAYWALL_Q3`를 켜는 커밋 — 그 커밋에서 이 값 자체가
- * 새 문구로 바뀌므로, 이 assert도 그 커밋 안에서 함께 갱신한다.
+ * 🔴 [Task 5, 2026-09-04 — 점화 리허설 F1 반영, 위 "해제 조건" 정정] 위 문단은 **틀렸다**,
+ * 그것도 이 파일 자신이 254~256번째 줄에서 이미 적어 둔 사실과 모순된 채로 틀렸다.
+ * 점화는 커밋 없이 env 전환만으로 일어나므로 "켜는 커밋"은 안 생긴다 — 게다가 설령 그런
+ * 커밋이 있다 해도 **이 테스트는 그 순간에도 실패로 알려주지 않는다**: `node --test`는
+ * Vite의 `import.meta.env` 치환을 거치지 않아 이 프로세스 안에서는 어떤 `.env`·Vercel
+ * 값을 넣어도 `isChatPaywallCopyEnabled()`가 구조적으로 항상 OFF다. 즉 이 assert는
+ * `TermsConsent.test.tsx`·`chatPaywallFlow.test.tsx`(F1의 원래 두 사례)처럼 "점화 후
+ * 조용히 옛 모델을 계속 확인하다 로컬에서만 터지는" 정도가 아니라, **점화 후에도 절대
+ * 터지지 않는다** — 더 조용한 버전의 같은 병이다.
+ *
+ * → 그래서 해제 조건 문단을 지운다. 이 assert가 실제로 하는 일은 정직하게 "OFF 분기의
+ * `SERVICE_DELIVERY_PERIOD_LABEL`·`DETAIL` 리터럴이 이 node 프로세스 안에서 그대로인가"
+ * 뿐이고, 그 역할은 점화 이후에도 계속 유효하다(레거시 문장이 실수로 바뀌는 회귀는
+ * 여전히 잡는다) — 다만 이름의 "가맹 심사 기간 동안"은 이제 오해를 부르므로 뗀다.
+ * ⚠️ **알려진 구멍**: `SERVICE_DELIVERY_PERIOD_DETAIL`의 ON 분기(`ProductInfo.tsx`·
+ * `HomePage.tsx`가 실제로 렌더하는 값)를 vitest로 직접 렌더 검증하는 테스트는 이 스윕
+ * 시점 기준 **이 리포에 없다**(`checkoutCopySplit.test.ts`류가 위임하는 "vitest 쪽"에
+ * 이 두 페이지는 포함돼 있지 않다 — 그쪽은 `CheckoutSheet` variant 분기만 다룬다).
+ * `/product`·홈은 토스 심사가 보는 화면이라 공백이 싼 자리는 아니지만, 새 렌더 테스트
+ * 추가는 이 태스크의 범위(기존 가짜 해제조건 정정)를 넘어서 손대지 않았다 — 리포트에
+ * 별도 항목으로 남긴다.
  */
-test("🔒 [OFF 동결] SERVICE_DELIVERY_PERIOD_LABEL·DETAIL이 가맹 심사 기간 동안 고정된다", () => {
+test("🔒 [OFF 동결] SERVICE_DELIVERY_PERIOD_LABEL·DETAIL이 이 node 프로세스에서 고정된다", () => {
   assert.equal(SERVICE_DELIVERY_PERIOD_LABEL, "결제 즉시");
   assert.equal(
     SERVICE_DELIVERY_PERIOD_DETAIL,

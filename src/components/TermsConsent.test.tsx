@@ -21,6 +21,25 @@
  *
  * 🔓 얼림 해제 조건: `VITE_CHAT_PAYWALL_Q3`를 켜는 커밋 — 그 커밋에서 라이브 문구 자체가
  * ON 버전으로 바뀌므로, 그때 이 테스트가 무엇을 고정할지(OFF 유지 여부)도 함께 재검토한다.
+ *
+ * 🔴 [Task 5, 2026-09-04 — 점화 리허설 F1 반영, 위 "해제 조건" 정정] 위 문단은 **틀렸다** —
+ * 점화는 커밋 없이 Vercel 환경변수 + Edge 시크릿 전환만으로 일어난다(체크리스트 그룹 4).
+ * "켜는 커밋"은 영원히 안 생기므로 저 트리거는 발화하지 않는다. 그 사이 65번째 줄 테스트
+ * ("플래그 OFF면 variant=\"chatPaywall\"이어도 레거시 문구다")는 `vi.stubEnv` 없이
+ * **ambient 빌드 env를 그대로 물려받고 있었다** — 실측: 로컬 `.env`에
+ * `VITE_CHAT_PAYWALL_Q3=on`을 넣고 돌리면(점화 리허설이 실제로 한 상태) 이 테스트가 ON
+ * 렌더를 받고도 자기 이름("OFF면…")과 반대로 실패했다. 점화 후 CI env가 계속
+ * 미설정(OFF)으로 남는 한 아무도 못 알아채고, 로컬에서 플래그를 켠 사람만 "내 환경이
+ * 이상한가?"로 오독한다.
+ *
+ * → **처방(옵션 1 — 명시적 스텁)을 택한다.** 65번째 줄 테스트가 `vi.stubEnv(..., undefined)`
+ * 로 플래그를 **직접** 끈다(스텁을 지우면 실제 프로덕션의 "변수 자체가 없다"는 상태와
+ * 같아진다 — 문자열 "off"보다 정확하다). 옵션 2(ON 짝 추가)는 이 파일에 이미 59번째 줄에
+ * ON을 직접 스텁하는 대조 테스트가 있어 중복이고, 옵션 3(해제 트리거를 다른 것으로 교체)은
+ * 이 테스트의 주장이 애초에 "지금이 점화 전이냐 후냐와 무관하게 항상 참"이어야 하는
+ * 안전장치라 애초에 만기 자체가 필요 없다 — "해제 조건"이라는 틀 자체가 오적용이었다.
+ * 명시적 스텁 뒤로는 이 describe 블록에 더 이상 해제 조건이 없다 — ON·OFF 두 방향 다
+ * 각자 스텁으로 고정돼 있어 점화가 와도 재검토할 것이 없다.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
@@ -63,6 +82,9 @@ describe("RefundNotice — variant별 분기 (Fix round 1)", () => {
   });
 
   it("플래그 OFF면 variant=\"chatPaywall\"이어도 레거시 문구다 (안전한 기본값)", () => {
+    // [Task 5] ambient 빌드 env에 기대지 않는다 — 실제 프로덕션의 "미설정" 상태와 같도록
+    // undefined로 스텁해 명시적으로 끈다(파일 상단 주석 참조).
+    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", undefined);
     const { container } = render(<RefundNotice variant="chatPaywall" />);
     expect(container.textContent).toBe(LEGACY_SENTENCE);
   });
