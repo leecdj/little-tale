@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { bookShellCopy } from "../../lib/bookShellCopy.ts";
 
 // ── 이 파일이 잠그는 것 (CPL-P0-005 · AI 기본법 2026-01-22 시행) ──────────────
 // 생성형 AI 결과물에는 **사람이 인식할 수 있는 표시**가 있어야 한다. 이 제품은 그 고지가
@@ -25,8 +26,13 @@ const src = readFileSync(join(here, "BookPages.tsx"), "utf8");
 const face = src.slice(src.indexOf("export function BackCoverFace"));
 const faceBody = face.slice(0, face.indexOf("export const BackCover"));
 
-test("책 뒤표지 지면에 AI 생성 고지가 있다", () => {
-  assert.match(faceBody, /AI가 만들었어요/, "뒤표지 지면에 AI 생성 고지 문구가 없다");
+test("책 뒤표지 지면이 AI 생성 고지를 그린다", () => {
+  /*
+   * ⚠️ **문구가 이 파일에서 사라졌다** [2026-09-04]. 고지는 이제 두 언어로 존재하므로
+   *    원문이 `bookShellCopy`(KO/EN)로 옮겨 갔다 — 여기서는 지면이 그것을 **그리는지**만 본다.
+   *    문구 자체는 아래 「두 언어 모두」 테스트가 언어 표에서 직접 잠근다.
+   */
+  assert.match(faceBody, /fill\(shell\.aiDisclosure/, "뒤표지 지면이 AI 생성 고지를 렌더하지 않는다");
 });
 
 test("🔴 뒤표지 리프가 그 지면을 실제로 그린다 — 지면만 있고 안 쓰이면 화면엔 고지가 없다", () => {
@@ -44,10 +50,32 @@ test("🔴 고지가 미리보기와 공유 뷰어 **양쪽**에 간다 — 한�
   assert.match(preview, /BackCover/, "미리보기가 BackCover를 안 쓰면 고지가 빠진다");
 });
 
-test("고지가 아이의 기여를 지우지 않는다 (사실이면서 아이 것이어야 한다)", () => {
-  const line = faceBody.slice(faceBody.indexOf("AI기본법"));
-  const text = line.slice(0, line.indexOf("</p>"));
-  // "AI가 다 만들었다"로 읽히면 거짓이다 — 아이가 이야기를 지었다.
-  assert.match(text, /이야기를 바탕으로/, "아이의 기여가 문구에 남아야 한다");
-  assert.match(text, /\{author\}/, "누구의 이야기인지가 들어가야 한다");
+/**
+ * 🔴 **두 언어 모두** 잠근다 [2026-09-04].
+ *
+ * 종전 게이트는 한국어 리터럴(`AI가 만들었어요`) 하나만 봤고, 그래서 **영어 책 뒤표지에
+ * 한국어 고지가 박혀 있는 상태로도 초록**이었다(세 화면 전부 — 미리보기·공유 링크·랜딩
+ * 샘플북 팝업). 「존재를 잠근다」는 이 파일의 취지가 언어 하나에만 걸려 있었던 것이다.
+ *
+ * 표시 의무의 «사람»은 결과물을 보는 사람이므로, 영어 독자에게는 영어여야 표시가 된다.
+ */
+test("고지가 두 언어 모두에 있고, 둘 다 아이의 기여를 지우지 않는다", () => {
+  const ko = bookShellCopy("ko").aiDisclosure;
+  const en = bookShellCopy("en").aiDisclosure;
+
+  // ① 사실 — 글과 그림을 AI가 만들었다
+  assert.match(ko, /AI가 만들었어요/, "한국어 고지에 «AI가 만들었다»가 없다");
+  assert.match(en, /made by AI/i, "영어 고지에 «AI가 만들었다»가 없다");
+
+  // ② 아이의 기여 — "AI가 다 만들었다"로 읽히면 거짓이다. 아이가 이야기를 지었다.
+  assert.match(ko, /이야기를 바탕으로/, "한국어 고지에서 아이의 기여가 지워졌다");
+  assert.match(en, /based on/i, "영어 고지에서 아이의 기여가 지워졌다");
+
+  // ③ 누구의 이야기인지
+  for (const [lang, text] of [["ko", ko], ["en", en]] as const) {
+    assert.match(text, /\{author\}/, `${lang} 고지에 작가 자리가 없다`);
+  }
+
+  // ④ 🔴 영어 고지에 한글이 섞이지 않는다 — 반쪽이면 표시가 아니다
+  assert.ok(!/[가-힣]/.test(en), `영어 고지에 한글이 남아 있다: ${en}`);
 });

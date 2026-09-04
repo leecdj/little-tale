@@ -85,6 +85,26 @@ export type BookShellCopy = {
   personaChild: string;
   /** 목소리 고르기 안내 — 아이가 읽는다. */
   whoReads: string;
+  /**
+   * 뒤표지 각인(판권면의 발행처 자리).
+   * 🔴 «리틀테일»은 상호이므로 번역이 아니라 **그 언어의 표기**를 쓴다 — 영어 편지 서명
+   *    (`authorLetter`의 `SIGNATURE_EN` = "Love, Little Tale")과 같은 표기여야 한 책 안에서
+   *    발행처가 둘로 보이지 않는다.
+   */
+  imprint: string;
+  /**
+   * 🔴 **AI 생성 고지** — 장식이 아니라 **법정 표시**다(AI기본법 2026-01-22 시행 · CPL-P0-005).
+   *    생성형 AI 결과물임을 **사람이 인식할 수 있게** 표시할 의무이고, 그 «사람»은 우리
+   *    사용자가 아니라 **결과물을 보는 사람**이다 — 그래서 공유 링크로 받은 사람에게도 간다.
+   *
+   * ⚠️ 문구가 만족해야 하는 것 둘(`aiDisclosure.test.ts`가 잠근다):
+   *    ① 사실을 흐리지 않는다 — 글과 그림을 AI가 만들었다
+   *    ② 아이의 기여를 지우지 않는다 — 「그 아이의 이야기를 바탕으로」 + 누구의 이야기인지
+   *    「AI가 다 만들었다」로 읽히면 ②가 거짓이 되고, ①을 빼면 표시 의무를 못 지킨다.
+   *
+   * `{author}` 자리에 작가명이 들어간다(`fill`).
+   */
+  aiDisclosure: string;
 };
 
 const KO: BookShellCopy = {
@@ -118,6 +138,8 @@ const KO: BookShellCopy = {
   personaGrandpa: "할아버지",
   personaChild: "아이",
   whoReads: "누구 목소리로 읽어줄까요?",
+  imprint: "리틀테일",
+  aiDisclosure: "글과 그림은 {author}의 이야기를 바탕으로 AI가 만들었어요.",
 };
 
 /**
@@ -156,6 +178,8 @@ const EN: BookShellCopy = {
   personaGrandpa: "Grandpa",
   personaChild: "Kid",
   whoReads: "Whose voice should read it?",
+  imprint: "Little Tale",
+  aiDisclosure: "The words and pictures were made by AI, based on {author}'s story.",
 };
 
 /** 그 책의 틀 문구. `en`만 영어, 나머지(모르는 언어·없음)는 전부 한국어로 떨어진다. */
