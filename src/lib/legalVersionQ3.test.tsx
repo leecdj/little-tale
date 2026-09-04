@@ -77,3 +77,66 @@ test("[값 형식] Q3 리터럴이 자리표시자가 아니라면(=점화 이�
   expect(version).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(effectiveDate).toMatch(/^\d{4}년 \d{1,2}월 \d{1,2}일$/);
 });
+
+/**
+ * 🔴 [Fix round 3, 2026-09-04 — 독립 검수 반영] 위 두 테스트는 **모양만** 본다.
+ * 그래서 `LEGAL_VERSION_Q3 = "2026-09-10"` · `LEGAL_EFFECTIVE_DATE_Q3 = "2026년 9월 11일"`
+ * 처럼 **서로 다른 날**을 가리키는 점화일 오타가 둘 다 통과한다. 그 오타가 실제로
+ * 만드는 것은:
+ *   - `/terms`·`/privacy` 화면의 「시행일」 = 9월 11일 (사람이 읽는 값, `LegalLayout`)
+ *   - `profiles.terms_version` = "2026-09-10" (분쟁 시 증거로 남는 값, `legalConsent.ts`)
+ * 두 값이 갈라진 채로 라이브가 된다. 하필 이 필드가 **약관 제3조가 "적용일자를
+ * 명시"하라고 요구하는 바로 그 자리**라, 모양 검사만으로는 부족하다. `legalVersion.ts`의
+ * `LEGAL_EFFECTIVE_DATE_BASE` 주석("`LEGAL_VERSION_BASE`와 같은 날짜여야 한다")이 이미
+ * 계약으로 적어 둔 것을 여기서 기계가 잰다 — BASE 쌍도 같이 잰다(같은 계약이다).
+ *
+ * 자리표시자인 지금은 위 테스트와 같은 이유로 검사 대상이 없어 공허하게 참이고,
+ * 점화 당일 값이 바뀌는 순간 자동으로 켜진다.
+ */
+/** "2026-09-10" → "2026-9-10" · "2026년 9월 10일" → "2026-9-10". 한 형식으로 모아 비교한다. */
+function canonicalDay(literal: string): string | null {
+  const iso = literal.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (iso) return `${Number(iso[1])}-${Number(iso[2])}-${Number(iso[3])}`;
+  const ko = literal.match(/^(\d{4})년 (\d{1,2})월 (\d{1,2})일$/);
+  if (ko) return `${Number(ko[1])}-${Number(ko[2])}-${Number(ko[3])}`;
+  return null;
+}
+
+test("[같은 날] Q3 버전과 Q3 시행일이 같은 날을 가리킨다 (점화일 오타 차단)", () => {
+  const { version, effectiveDate } = readQ3Literals(readLegalVersionSrc());
+
+  if (version === "PENDING_IGNITION_DATE" && effectiveDate === "PENDING_IGNITION_DATE") {
+    // 아직 점화 전 — 둘 다 자리표시자면 비교할 날짜가 없다(공허하게 참).
+    return;
+  }
+
+  const versionDay = canonicalDay(version);
+  const effectiveDay = canonicalDay(effectiveDate);
+  expect(
+    versionDay,
+    `LEGAL_VERSION_Q3("${version}")가 YYYY-MM-DD가 아니다 — 반쪽 교체이거나 형식 오타다`,
+  ).not.toBeNull();
+  expect(
+    effectiveDay,
+    `LEGAL_EFFECTIVE_DATE_Q3("${effectiveDate}")가 "YYYY년 M월 D일"이 아니다 — 반쪽 교체이거나 형식 오타다`,
+  ).not.toBeNull();
+  expect(
+    effectiveDay,
+    `점화일이 갈라졌다 — 화면 시행일("${effectiveDate}")과 저장될 terms_version("${version}")이 다른 날이다. ` +
+      "약관 3조가 명시를 요구하는 적용일자가 두 값으로 갈린다.",
+  ).toBe(versionDay);
+});
+
+/**
+ * BASE 쌍에도 같은 계약이 걸려 있다(`legalVersion.ts`의 `LEGAL_EFFECTIVE_DATE_BASE`
+ * 주석이 원본). 이쪽은 자리표시자가 아니라 **지금 라이브 값**이라 조건 없이 항상 잰다.
+ */
+test("[같은 날] 현행(BASE) 버전과 시행일도 같은 날을 가리킨다", () => {
+  const src = readLegalVersionSrc();
+  const version = src.match(/const LEGAL_VERSION_BASE = "([^"]*)";/)?.[1];
+  const effectiveDate = src.match(/const LEGAL_EFFECTIVE_DATE_BASE = "([^"]*)";/)?.[1];
+  expect(version, "LEGAL_VERSION_BASE 리터럴을 못 찾았다").toBeTruthy();
+  expect(effectiveDate, "LEGAL_EFFECTIVE_DATE_BASE 리터럴을 못 찾았다").toBeTruthy();
+
+  expect(canonicalDay(effectiveDate as string)).toBe(canonicalDay(version as string));
+});
