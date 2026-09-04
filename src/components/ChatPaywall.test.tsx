@@ -258,6 +258,52 @@ describe("ChatPaywall", () => {
     expect(img?.className ?? "").not.toMatch(/rounded-full/);
   });
 
+  /**
+   * [점화 Phase 1 Task 4, 2026-09-04] **초상이 표지처럼 액자화된다.**
+   * 종전엔 초상이 테두리 없이 떠 있다가 바로 아래 안내 카드(문구)와 짝지어 "얼굴 + 그
+   * 얼굴의 말"로 읽혔다 — 비대칭 라운딩이 없어도 배치 자체가 그 관례를 흉내 낸다. 지금은
+   * 책 표지 카드와 같은 언어(테두리·그림자·둥근 사각형)로 감싸 "사물"임을 알린다.
+   */
+  it("[Task 4] 초상이 테두리·그림자를 가진 액자 안에 있다 — 말풍선이 아니라 사물로 읽히는 구조", () => {
+    const { container } = render(
+      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    const img = container.querySelector("img")!;
+    const frame = img.parentElement!;
+    expect(frame).toBeTruthy();
+    expect(frame.className).toMatch(/rounded-xl/);
+    expect(frame.className).toMatch(/\bborder\b/);
+    expect(frame.className).toMatch(/shadow-sm/);
+    // 위 "완전한 원이 아니다" 테스트와 같은 이유로 액자도 원형이면 안 된다.
+    expect(frame.className).not.toMatch(/rounded-full/);
+  });
+
+  it("[Task 4] 액자 라운딩은 대칭이다 — 새 구조도 말풍선 꼬리를 만들지 않는다", () => {
+    const { container } = render(
+      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    const img = container.querySelector("img")!;
+    const frame = img.parentElement!;
+    expect(classListHasAsymmetricRadius(frame.className)).toBe(false);
+    expect(classListHasAsymmetricRadius(img.className)).toBe(false);
+  });
+
+  /**
+   * [점화 Phase 1 Task 4] 캡션은 "이 그림이 무엇인지"만 `alt`로 말한다 — 화면에 새 산문을
+   * 얹지 않는다("신규 부모 대상 문구 금지" + `_PENDING_EDITOR` 0건 요건과 상충하므로).
+   * `CharacterRevealParcel.tsx`가 이미 쓰는 것과 같은 어휘를 재사용한다(새 문구 아님).
+   */
+  it("[Task 4] 초상을 이야기의 주인공으로 이름 붙인다 — alt로만, 화면에 새 문구는 얹지 않는다", () => {
+    const { container } = render(
+      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    const img = container.querySelector("img")!;
+    expect(img.getAttribute("alt")).toBe("주인공 모습");
+    // 화면에 보이는 텍스트(alt 제외)에는 이 라벨이 새로 뜨지 않는다 — alt는 텍스트 노드가
+    // 아니라 속성이라 textContent에 안 잡힌다는 것을 이 assert로 못박는다.
+    expect(container.textContent ?? "").not.toMatch(/주인공/);
+  });
+
   it("아이 이름으로 부르지 않는다", () => {
     setup();
     const text = document.body.textContent ?? "";

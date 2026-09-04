@@ -77,14 +77,34 @@ export const ChatPaywall = ({
   return (
     <div className="flex w-full flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
       {portraitUrl && (
-        /* 비율·담는 방식은 리빌 편지와 같은 상수(`portraitAspect.ts`) — 종전 `h-32 w-24`는
-           3:4를 픽셀로 다시 적은 것이라, 생성 비율이 바뀌자 여기서도 얼굴이 잘렸다. */
-        <img
-          src={portraitUrl}
-          alt=""
-          className={`h-32 rounded-xl bg-card ${PORTRAIT_FIT_CLASS}`}
-          style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
-        />
+        /**
+         * 🔴 [점화 Phase 1 Task 4 — 2026-09-04 편집장 판정] "말하는 얼굴"이 아니라
+         * "만들어지는 책"으로 읽히게 액자화한다 — MON-P0-001(초상+말풍선 배치가 «캐릭터가
+         * 결제를 조른다»로 읽혀 이전 페이월을 통째로 뜯어낸 전례) 재발 방지. 계약(아바타·
+         * 비대칭 라운딩·아이 호칭 금지)은 파일 상단 주석·ChatPaywall.test.tsx 그대로다.
+         *
+         * 무엇이 바뀌었나 — 종전엔 초상이 테두리 없이 떠 있다가 바로 아래 안내 카드(문구)와
+         * 짝지어 "얼굴 + 그 얼굴의 말"로 읽혔다(비대칭 라운딩이 없어도 **배치 자체**가 그
+         * 관례를 흉내 낸다). 지금은 `MyLibrary.tsx`의 책 표지 카드와 같은 언어(테두리·
+         * 그림자·둥근 사각형)로 감싸 **사물**임을 알린다. 라운딩은 `rounded-xl` 하나뿐이라
+         * 네 모서리가 대칭이다(비대칭 반경 = 말풍선 꼬리 금지, ChatPaywall.test.tsx의
+         * classListHasAsymmetricRadius가 계속 잠근다).
+         *
+         * 캡션은 화면에 새 산문을 얹지 않는다 — 이 플랜의 "신규 부모 대상 문구 금지" +
+         * "_PENDING_EDITOR 0건" 요건과 상충하기 때문에 새 문구를 짓지 않았다. 대신 `alt`에
+         * `CharacterRevealParcel.tsx`가 이미 쓰는 것과 같은 어휘("주인공 모습")를 그대로
+         * 옮겨 접근성 트리에서만 "이것은 이야기의 주인공이다"를 말한다 — 시각 신호(액자)는
+         * 아이가, 이름(alt)은 스크린리더로 듣는 부모가 받는다. 어느 쪽도 아이를 부르지 않는다.
+         * 비율·담는 방식은 리빌 편지와 같은 상수(`portraitAspect.ts`).
+         */
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <img
+            src={portraitUrl}
+            alt="주인공 모습"
+            className={`h-32 ${PORTRAIT_FIT_CLASS}`}
+            style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
+          />
+        </div>
       )}
 
       {/* 안내 카드 — 말풍선이 아니다. 라운딩은 rounded-2xl만 쓴다. */}

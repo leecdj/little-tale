@@ -133,10 +133,10 @@ import { resolvePayGate } from "@/lib/payStepGate";
 import { CHAT_PAY_RETURN_KEY, serializeChatPayReturn } from "@/lib/chatPayReturn";
 import { canOpenChatCheckout } from "@/lib/chatCheckoutGate";
 import {
-  CHAT_CHECKOUT_SAVE_PENDING_TITLE_PENDING_EDITOR,
-  CHAT_CHECKOUT_SAVE_PENDING_DESC_PENDING_EDITOR,
-  CHAT_CHECKOUT_OPEN_FAILED_TITLE_PENDING_EDITOR,
-  CHAT_CHECKOUT_OPEN_FAILED_DESC_PENDING_EDITOR,
+  CHAT_CHECKOUT_SAVE_PENDING_TITLE,
+  CHAT_CHECKOUT_SAVE_PENDING_DESC,
+  CHAT_CHECKOUT_OPEN_FAILED_TITLE,
+  CHAT_CHECKOUT_OPEN_FAILED_DESC,
 } from "@/lib/paywallCopy";
 import { devLang, devPopup, DEV_POPUP_SAMPLE, type DevPopupKey } from "@/lib/devPopupPreview";
 import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
@@ -717,8 +717,23 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    *   - `canOpenChatCheckout` 실패(시트를 못 연 경우)는 `checkoutOpen`이 true가 된 적이
    *     없으므로 리셋도 없다 — 부모가 버튼을 다시 누를 수 있는 복구 가능 상태 그대로다.
    * 플래그 OFF에서는 `chatPaywallOpen`이 켜지지 않아 `ChatPaywall` 자체가 안 선다.
+   *
+   * 🔴 [점화 Phase 1 Task 5 — 2026-09-04 구멍 보강] 위 넷째 항목("`canOpenChatCheckout`
+   * 실패는 리셋도 없다")은 **의도가 아니라 구멍이었다** — 시트를 못 연 것도 "부모가 다시
+   * 확인해야 하는 실패"로 취급해야 하는데, `checkoutOpen`이 한 번도 true가 된 적이 없으면
+   * 이 key의 소스(`useReopenKey(!checkoutOpen)`)는 false→true 전이 자체를 못 만든다.
+   * 그래서 이 key 하나만으로는 부족하고, 실패 경로 전용 tick(`chatPaywallGateFailTick`,
+   * 아래)을 더해 **둘 중 하나만 바뀌어도** `ChatPaywall`이 리마운트되게 한다.
    */
   const chatPaywallGateKey = useReopenKey(!checkoutOpen);
+  /**
+   * 🔴 [점화 Phase 1 Task 5 — 2026-09-04] `openChatCheckout`이 시트를 **못 연 채** 실패할
+   * 때(canOpenChatCheckout 실패·초상 업로드 실패·저장 throw) 부모 게이트를 재무장시키는
+   * tick. `chatPaywallGateKey`가 못 잡는 정확히 그 구멍(위 주석)을 메운다 — `openChatCheckout`
+   * 의 두 실패 분기(canOpenChatCheckout 가드·catch)에서만 올린다. 실렌더 증명은
+   * `chatPaywallGateRearm.test.tsx`, 소스 배선은 `chatPaywallRenderWiring.test.ts` ⑭.
+   */
+  const [chatPaywallGateFailTick, setChatPaywallGateFailTick] = useState(0);
   /**
    * 🔴 페이월에 **막힌 그 질문**. 결제가 끝나면 이걸 `heldQuestionRef`로 올려
    * `flushHeldQuestion`이 같은 요청을 다시 쏜다 — 재개 경로를 새로 만들지 않는다.
@@ -3491,13 +3506,25 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       const portraitReady = await uploadPendingDraftPortrait();
       await saveProgressToDb();
       if (!portraitReady || !canOpenChatCheckout(dbStoryIdRef.current)) {
-        // 🟡 편집장 확인 대기 — 문구 원본은 paywallCopy.ts(CHAT_CHECKOUT_SAVE_PENDING_*).
+        // [2026-09-04 편집장 확정] 문구 원본은 paywallCopy.ts(CHAT_CHECKOUT_SAVE_PENDING_*).
         toast({
-          title: CHAT_CHECKOUT_SAVE_PENDING_TITLE_PENDING_EDITOR,
-          description: CHAT_CHECKOUT_SAVE_PENDING_DESC_PENDING_EDITOR,
+          title: CHAT_CHECKOUT_SAVE_PENDING_TITLE,
+          description: CHAT_CHECKOUT_SAVE_PENDING_DESC,
           variant: "destructive",
         });
-        return; // 페이월 화면 유지 — chatPaywallOpen은 안 건드린다(복구 가능한 상태).
+        /**
+         * 🔴 [점화 Phase 1 Task 5 — 2026-09-04] **부모 게이트도 다시 무장시킨다.**
+         * `chatPaywallGateKey`(=`useReopenKey(!checkoutOpen)`)는 「시트가 닫히는」 전이에서만
+         * 오르는데, 이 분기는 `checkoutOpen`을 **한 번도 true로 만든 적이 없다** — 그러니
+         * false→true 전이 자체가 없어 위 key도 안 오르고, `ChatPaywall`의 `passed`(부모
+         * 게이트 통과 상태)가 true로 방치된다. 그 상태로 페이월 화면이 유지되면(바로 아래
+         * return) 다음에 화면을 만지는 사람(대개 아이)이 덧셈 없이 결제 버튼에 원탭으로
+         * 닿는다 — `chatPaywallGateKey` 선언부 주석이 "복구 가능한 상태"라고 적었던 바로
+         * 그 자리가 실은 구멍이었다. 시트를 못 연 것도 "다시 게이트를 통과해야 하는 실패"로
+         * 취급해 별도 tick을 올린다(상세 = `chatPaywallGateFailTick` 선언부 주석).
+         */
+        setChatPaywallGateFailTick((t) => t + 1);
+        return; // 페이월 화면 유지 — chatPaywallOpen은 안 건드린다(부모 게이트만 재무장).
       }
       // 🔴 [ADR-0053 §2.3 step 6] **여기서만 초안을 지운다** — 위 가드를 통과했다는 것은
       //    초상이 Storage에 있고 DB row도 실재한다는 뜻이다. 이보다 앞에서 지우면 실패한
@@ -3524,12 +3551,15 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       //    PostgREST 오류 자체는 각 함수가 이미 삼킨다) 여기서 잡아 **말한다**. 안 잡으면
       //    unhandled rejection으로 죽어 버튼이 이유 없이 고장난 것처럼 보인다.
       console.error("[chat-paywall] 결제 화면 진입 실패:", e);
-      // 🟡 편집장 확인 대기 — 문구 원본은 paywallCopy.ts(CHAT_CHECKOUT_OPEN_FAILED_*).
+      // [2026-09-04 편집장 확정] 문구 원본은 paywallCopy.ts(CHAT_CHECKOUT_OPEN_FAILED_*).
       toast({
-        title: CHAT_CHECKOUT_OPEN_FAILED_TITLE_PENDING_EDITOR,
-        description: CHAT_CHECKOUT_OPEN_FAILED_DESC_PENDING_EDITOR,
+        title: CHAT_CHECKOUT_OPEN_FAILED_TITLE,
+        description: CHAT_CHECKOUT_OPEN_FAILED_DESC,
         variant: "destructive",
       });
+      // 🔴 [점화 Phase 1 Task 5] 이 경로도 시트를 못 연 실패다 — 위 canOpenChatCheckout
+      // 분기와 같은 이유로 부모 게이트를 재무장한다(상세 = 그 분기의 주석).
+      setChatPaywallGateFailTick((t) => t + 1);
     } finally {
       openingChatCheckoutRef.current = false;
       setChatCheckoutPending(false);
@@ -4140,8 +4170,12 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                 <ChatPaywall
                   /* 🔴 [Fix round 3 — Important 3] 결제 시트가 닫히면 부모 게이트를 다시 세운다.
                      이 key가 없으면 「부모가 풀고 → 취소」한 뒤 아이가 결제 버튼 원탭에 닿는다
-                     (`chatPaywallGateKey` 선언부 주석이 근거). */
-                  key={chatPaywallGateKey}
+                     (`chatPaywallGateKey` 선언부 주석이 근거).
+                     🔴 [점화 Phase 1 Task 5] `chatPaywallGateFailTick`을 더한 것은 시트를
+                     **못 연** 실패(`openChatCheckout`의 두 실패 분기)도 같은 재무장이 필요해서다
+                     — `chatPaywallGateKey`만으로는 그 경로에서 리마운트가 안 된다(그 key
+                     선언부의 새 주석 참조). 둘 중 하나만 바뀌어도 React가 새 인스턴스를 만든다. */
+                  key={`${chatPaywallGateKey}:${chatPaywallGateFailTick}`}
                   portraitUrl={resolveCharacterPortraitUrl(customCharacter, storyBible)}
                   onPay={openChatCheckout}
                   pending={chatCheckoutPending}

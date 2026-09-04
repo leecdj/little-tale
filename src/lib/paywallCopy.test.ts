@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "fs";
+import { readFileSync, readdirSync } from "fs";
+import { join, dirname, relative } from "path";
+import { fileURLToPath } from "url";
 import {
   FALLBACK_AUTHOR_NAME,
   paywallAuthorLabel,
@@ -89,6 +91,44 @@ test("페이월 게이트에 쪽수 구조 비트가 하드코딩되지 않는�
  * 이제 `TermsConsent.RefundNotice` 한 곳뿐이고, 만족 보장 금지 이유는 그대로다.
  * (상수 삭제 경위·복원 조건 = paywallCopy.ts의 묘비 주석.)
  */
+/**
+ * [점화 Phase 1 Task 3, 2026-09-04] **편집장이 5종 편집장-대기 문구를 확정했다.**
+ * 그 시점부터 그 접미사는 "아직 확정 전이라 켜면 안 된다"는 경보다 — 코드에 하나라도
+ * 남아 있으면 두 플래그(`VITE_CHAT_PAYWALL_Q3`/`CHAT_PAYWALL_Q3`)를 켜는 순간 미확정
+ * 문구가 라이브에 뜬다. `src/` 전체를 본다 — 상수 정의(`paywallCopy.ts`)뿐 아니라
+ * 소비처(`StoryStudio.tsx`)에서 리터럴로 다시 붙는 경로까지 함께 잡기 위해서다.
+ *
+ * 주석은 걷어내고 본다 — 이 상수가 왜/언제 사라졌는지 설명하는 여러 파일의 WHY 주석이
+ * 그 접미사를 문자 그대로 인용한다(이 파일 자신도 포함, 아래 skip 목록). 주석까지 잡으면
+ * 이 가드는 자기 자신과 그 설명 주석들에 걸려 항상 빨간불이다 — `legalDocs.test.ts`의
+ * "주석은 반드시 지운다" 규율과 같은 이유.
+ */
+function stripComments(src: string): string {
+  let out = "", i = 0;
+  while (i < src.length) {
+    if (src.startsWith("//", i)) { const j = src.indexOf("\n", i); i = j < 0 ? src.length : j; }
+    else if (src.startsWith("/*", i)) { const j = src.indexOf("*/", i); i = j < 0 ? src.length : j + 2; }
+    else { out += src[i]; i++; }
+  }
+  return out;
+}
+
+test("[점화] 편집장 대기 접미사(_PENDING_EDITOR)가 src/ 코드에 0건이다", () => {
+  const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+  // 이 파일 자신은 제외 — 위 설명·이 테스트 이름 자체가 그 접미사를 리터럴로 인용한다.
+  const self = "lib/paywallCopy.test.ts";
+  const suffix = ["_PENDING", "EDITOR"].join("_"); // 이 파일 안에서도 리터럴로 안 남긴다.
+  const files = readdirSync(srcDir, { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.(ts|tsx)$/.test(f))
+    .filter((f) => relative(srcDir, join(srcDir, f)) !== self);
+  const hits: string[] = [];
+  for (const f of files) {
+    const code = stripComments(readFileSync(join(srcDir, f), "utf8"));
+    if (code.includes(suffix)) hits.push(relative(srcDir, join(srcDir, f)));
+  }
+  assert.deepEqual(hits, [], `대기 접미사가 남았다 — 켜면 안 된다: ${hits.join(", ")}`);
+});
+
 test("환불 문구는 귀책 보증까지만 — 만족 보장('마음에 안 들면')으로 확장 금지", () => {
   // 약관(TermsConsent §3-4b)이 청약철회 **제한**을 원용한다 — 결제 화면이 만족 보장을
   // 약속하면 약관과 모순되는 이중 메시지가 된다. 만족 보장 도입 = 약관 개정이 따르는 별도 결정.
