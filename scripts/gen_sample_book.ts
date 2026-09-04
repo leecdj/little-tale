@@ -8,7 +8,7 @@
  *   초상 = **라이브 Edge `generate-character-images`** 호출 (제품과 같은 프롬프트·모델·Vision 추출)
  *   본문 삽화 = `buildPageImagePrompt` + SceneSpec + 초상 참조 첨부 (프롬프트 조립 모듈 동일,
  *              HTTP/소유권 게이트만 생략 — `pilot_scene_spec_render.ts`와 같은 이유)
- *   표지 = **본문 1쪽 그림**(ADR-0045) — 따로 굽지 않는다.
+ *   표지 = **본문 그림 한 장**(ADR-0045) — 따로 굽지 않는다. 어느 쪽인지는 `COVER_SOURCE_PAGE`가 진실(현재 3쪽).
  *
  * 사용:
  *   node scripts/gen_sample_book.ts --dry              # 콜 0회, 조립 결과만 (제목·쪽수·미치환 토큰)
@@ -17,7 +17,8 @@
  *   node scripts/gen_sample_book.ts magic-s0A --pages=3,7   # 일부 쪽만 재롤
  *
  * 산출:
- *   public/assets/sample-books/<id>/p01.webp … p10.webp   (표지 = p01)
+ *   public/assets/sample-books/<id>/p01.webp … p10.webp   (표지 = COVER_SOURCE_PAGE쪽)
+ *   public/assets/sample-books/<id>/cover-thumb.webp      (랜딩 표지 528px — 같은 쪽에서 굽는다)
  *   docs/content/sample-books/<id>.json                    (본문·메타 — src/lib/sampleBooks.ts 생성 입력)
  *   scratchpad 아래 _portrait_*.png (참조 초상 — 배포물 아님)
  */
@@ -37,6 +38,7 @@ import { extractCharacterAppearance } from "../supabase/functions/_shared/pipeli
 import { backgroundFromFactPack } from "../src/lib/appendix/selectAppendixWords.ts";
 import type { MainCharacter, StoryTheme } from "../supabase/functions/_shared/types.ts";
 import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
+import { COVER_SOURCE_PAGE } from "../src/lib/storyConstants.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -336,13 +338,14 @@ async function buildOne(b: SampleSpec) {
  *
  * 🔴 랜딩에 1024px 원본을 걸지 않는다. 그 자리는 CSS 264px이 최대라 원본은 4배를 낭비하고,
  *    이 섹션은 **첫 화면 무게**에 들어간다(무게 게이트: 첫 방문 폰). 2배(528px)까지만 굽는다.
- *    팝업 안의 표지는 그대로 원본(p01.webp)을 쓴다 — 거기선 책 크기로 그려진다.
+ *    팝업 안의 표지는 그대로 원본(`COVER_SOURCE_PAGE`쪽 webp)을 쓴다 — 거기선 책 크기로 그려진다.
  */
 function makeThumb(id: string) {
-  const src = existsSync(`${SCRATCH}/${id}_p01.png`)
-    ? `${SCRATCH}/${id}_p01.png`
-    : resolve(ROOT, `public/assets/sample-books/${id}/p01.webp`);
-  if (!existsSync(src)) { console.error(`🔴 ${id}: p01 없음 — 먼저 렌더할 것`); process.exit(1); }
+  const pad = String(COVER_SOURCE_PAGE).padStart(2, "0");
+  const src = existsSync(`${SCRATCH}/${id}_p${pad}.png`)
+    ? `${SCRATCH}/${id}_p${pad}.png`
+    : resolve(ROOT, `public/assets/sample-books/${id}/p${pad}.webp`);
+  if (!existsSync(src)) { console.error(`🔴 ${id}: p${pad} 없음 — 먼저 렌더할 것`); process.exit(1); }
   const out = resolve(ROOT, `public/assets/sample-books/${id}/cover-thumb.webp`);
   execSync(`cwebp -quiet -q 80 -resize 528 528 "${src}" -o "${out}"`);
   console.log(`  [thumb] ${id} → ${out.split("/").slice(-2).join("/")}`);
@@ -372,7 +375,7 @@ function emitTable() {
     "    background: " + q(m.background) + ",",
     "    branch: " + m.branch + ",",
     "    styleLabel: " + q(m.styleLabel) + ",",
-    "    coverImageUrl: " + q("/assets/sample-books/" + m.id + "/p01.webp") + ",",
+    "    coverImageUrl: " + q("/assets/sample-books/" + m.id + "/p" + String(COVER_SOURCE_PAGE).padStart(2, "0") + ".webp") + ",",
     "    coverThumbUrl: " + q("/assets/sample-books/" + m.id + "/cover-thumb.webp") + ",",
     "    pages: [",
     ...m.pages.map((pg) =>
@@ -392,7 +395,7 @@ function emitTable() {
     " *",
     " * 본문은 라이브와 **같은 결정론 조립**(buildAuthoredBookOutputs)의 산출물이라 아이가 실제로",
     " * 받는 글과 바이트가 같다. 삽화는 같은 프롬프트 모듈로 오프라인 렌더한 것이다.",
-    " * 표지 = 본문 1쪽 그림(ADR-0045) — 따로 굽지 않는다.",
+    " * 표지 = 본문 그림 한 장(ADR-0045). 어느 쪽인지는 COVER_SOURCE_PAGE가 진실(현재 3쪽).",
     " */",
     "",
     "export interface SampleBookPage {",

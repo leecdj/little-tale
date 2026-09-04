@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SAMPLE_BOOKS, sampleBookById } from "./sampleBooks.ts";
-import { STORYBOOK_PAGE_COUNT } from "./storyConstants.ts";
+import { STORYBOOK_PAGE_COUNT, COVER_SOURCE_PAGE } from "./storyConstants.ts";
 
 // ── 이 파일이 잠그는 것 ────────────────────────────────────────────────
 // 랜딩 팝업이 여는 샘플북 3권은 **생성물**이다(`scripts/gen_sample_book.ts`).
@@ -62,9 +62,12 @@ test("참조하는 그림 파일이 실제로 있다", () => {
   }
 });
 
-test("표지는 본문 1쪽 그림이다 (ADR-0045)", () => {
+test("표지는 COVER_SOURCE_PAGE 쪽 그림이다 (ADR-0045 · 편집장 2026-09-04로 1→3)", () => {
+  // 🔴 상수를 베끼지 않는다 — 여기 3을 적어 두면 상수를 바꿔도 이 테스트만 조용히 거짓이 된다.
   for (const b of SAMPLE_BOOKS) {
-    assert.equal(b.coverImageUrl, b.pages[0].imageUrl, `${b.id}: 표지가 1쪽과 다른 그림이다`);
+    const src = b.pages.find((p) => p.number === COVER_SOURCE_PAGE);
+    assert.ok(src, `${b.id}: ${COVER_SOURCE_PAGE}쪽이 없다`);
+    assert.equal(b.coverImageUrl, src.imageUrl, `${b.id}: 표지가 ${COVER_SOURCE_PAGE}쪽과 다른 그림이다`);
   }
 });
 

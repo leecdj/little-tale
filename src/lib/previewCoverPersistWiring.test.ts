@@ -55,15 +55,22 @@ test("🔴 [폭증방지] base64는 row에 싣지 않는다 — http URL만 영�
 });
 
 /**
- * 🔴 표지는 **아이가 미리보기에서 본 그림(티저)** — 편집장 지시 2026-08-13.
+ * 🔴 표지 규칙은 **한 곳에서만** 정한다 — 2026-08-13 사고의 재발 방지.
  *
- * 결제 직전 백업·결제 후 sync·완성 저장 셋 다 `pages[0].imageUrl ?? 티저` 순서였다.
- * 그래서 결제 버튼을 누르는 순간 표지가 본문 첫 장 그림으로 바뀌었다
- * (프로덕션 실측: 미결제 row의 cover가 결제 시도 시각에 page-1 URL로 교체됨).
- * 우선순위를 한 곳(`coverUrlForPersist`)에서만 정하고, 세 자리가 그걸 쓰는지 잠근다.
+ * 결제 직전 백업·결제 후 sync·완성 저장 셋 다 각자 표지를 골랐고, 그래서 결제 버튼을 누르는
+ * 순간 표지가 바뀌었다(프로덕션 실측: 미결제 row의 cover가 결제 시각에 다른 URL로 교체됨).
+ *
+ * ⚠️ **규칙의 집이 옮겨졌다** [2026-09-04]: `PreviewStory` 안의 클로저 → `src/lib/coverPersist.ts`.
+ *    옮긴 이유는 그 클로저에 **테스트가 0건**이어서다 — 표지 쪽을 1 → 3(`COVER_SOURCE_PAGE`)으로
+ *    올렸을 때 «화면은 3쪽인데 DB에는 1쪽이 저장되는» 회귀가 `npm test` 초록인 채 통과했다.
+ *    이제 규칙 자체는 `coverPersist.test.ts`가 값으로 잠그고, **여기서는 배선만** 잠근다.
  */
-test("🔴 [표지 = 티저] 세 write 경로가 우선순위를 한 함수에서 가져온다", () => {
-  assert.match(preview, /const coverUrlForPersist = /, "우선순위 함수 자체가 없다");
+test("🔴 [표지] 세 write 경로가 규칙을 한 함수에서 가져온다", () => {
+  assert.match(
+    preview,
+    /import \{ coverUrlForPersist \} from "@\/lib\/coverPersist"/,
+    "규칙 함수를 import하지 않는다 — 규칙 사본이 이 파일 안에 되살아났을 수 있다",
+  );
   const calls = preview.match(/coverUrlForPersist\(/g) ?? [];
   assert.ok(
     calls.length >= 3,
@@ -71,9 +78,19 @@ test("🔴 [표지 = 티저] 세 write 경로가 우선순위를 한 함수에�
   );
 });
 
-test("🔴 [표지 = 티저] 1페이지 삽화를 표지로 먼저 집는 자리가 없다", () => {
+test("🔴 [표지] 호출부가 쪽을 직접 고르지 않는다 — 배열을 통째로 넘긴다", () => {
+  /*
+   * 🔴 이 가드가 이번 사고의 핵심이다. 호출부가 `pages[0]?.imageUrl`처럼 **쪽을 뽑아** 넘기면,
+   *    `COVER_SOURCE_PAGE`를 바꿔도 저장 경로만 옛 쪽에 남는다(실제로 그렇게 났다).
+   *    인덱스로 뽑아 넘기는 모양 자체를 금지한다.
+   */
   assert.ok(
-    !/pages\[0\]\?\.imageUrl\s*\?\?/.test(preview) && !/pagesForDb\[0\]\?\.imageUrl\s*\?\?/.test(preview),
-    "1페이지 삽화 우선 폴백이 남아 있다 — 결제하면 표지가 다시 바뀐다",
+    !/coverUrlForPersist\(\s*(pages|pagesForDb)\s*\[/.test(preview),
+    "호출부가 쪽을 인덱스로 뽑아 넘긴다 — 표지 쪽을 바꾸면 DB만 옛 쪽에 남는다",
+  );
+  assert.match(
+    preview,
+    /coverUrlForPersist\(\s*pagesForDb\s*\)/,
+    "완성 저장이 배열을 넘기지 않는다",
   );
 });

@@ -73,7 +73,19 @@ export const CHARACTER_REVEAL_AFTER_QUESTION = 1;
 export const CHARACTER_REVEAL_DEADLINE_QUESTION = 2;
 
 /**
- * Model C: 무료로 일러스트를 노출하는 본문 페이지 수 (표지 = 1페이지 이미지 겸용).
+ * [ADR-0045 · 편집장 결정 2026-09-04] **표지로 쓰는 본문 쪽 번호.**
+ *
+ * 1 → 3. 1쪽은 «주인공이 놀고 있다»(도입)이고 3쪽은 «곤경이 드러난 자리»다 — 주인공과
+ * 도움받는 인물이 처음 한 화면에 서고, 표지가 이야기를 묻는 얼굴이 된다(곤경 표지 ADR-0033).
+ *
+ * 🔴 **`FREE_PREVIEW_PAGES` 이하여야 한다.** 무료 구간 밖의 쪽을 가리키면 결제 전 유저의
+ *    표지가 **영영 글자 표지로 남는다**(그 쪽 삽화가 안 구워진다). 아래 가드가 그걸 잡는다.
+ * ⚠️ 샘플북(`src/lib/sampleBooks.ts`)도 이 수를 따른다 — 생성기가 같은 상수를 읽는다.
+ */
+export const COVER_SOURCE_PAGE = 3;
+
+/**
+ * Model C: 무료로 일러스트를 노출하는 본문 페이지 수 (표지 = 이 구간 안의 한 쪽).
  * 이 수만큼 PreviewStory에서 즉시 생성, 나머지는 결제 후 생성.
  * 비용: 무료 N장 ≈ $0.025~0.05 × N / 유저 (전환 투자).
  */
@@ -113,5 +125,12 @@ export const ENABLE_PHYSICAL_GOODS = false;
 if (FREE_QUESTION_LIMIT >= SPROUT_QUESTION_COUNT) {
   throw new Error(
     `FREE_QUESTION_LIMIT(${FREE_QUESTION_LIMIT})은 SPROUT_QUESTION_COUNT(${SPROUT_QUESTION_COUNT})보다 작아야 합니다.`,
+  );
+}
+
+/* 🔴 자기 정합성 가드 — 표지 쪽이 무료 구간 밖이면 무료 유저는 표지를 영영 못 본다. */
+if (COVER_SOURCE_PAGE < 1 || COVER_SOURCE_PAGE > FREE_PREVIEW_PAGES) {
+  throw new Error(
+    `COVER_SOURCE_PAGE(${COVER_SOURCE_PAGE})는 1..FREE_PREVIEW_PAGES(${FREE_PREVIEW_PAGES}) 안이어야 한다 — 벗어나면 결제 전 표지가 글자 표지로 굳는다`,
   );
 }

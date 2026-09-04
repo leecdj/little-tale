@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { STORY_THEMES, backgroundNamesFor, uniformBackgroundCount } from '@/lib/storyThemes';
 import type { SampleBook } from '@/lib/sampleBooks';
+import { SampleCoverArt } from '@/components/sample/SampleCoverArt';
 
 /**
  * 테마 목록의 **머리말** — 「6가지 테마, 24개의 무대」 딱 그 한 마디.
@@ -57,7 +58,8 @@ interface StoryVarietyShowcaseProps {
  * `sampleBooks.ts`에 완성본 3권이 실물로 들어왔고(본문 10쪽 + 삽화 + 부록), 라우트가 아니라
  * **팝업**(`SampleBookDialog`)이 연다. URL은 안 바뀐다 — 닫으면 이 자리로 돌아온다.
  *
- * 🔴 표지는 **그 책의 진짜 1쪽 그림**이다(ADR-0045: 표지 = 본문 1쪽). 마케팅용으로 따로 만든
+ * 🔴 표지는 **그 책의 진짜 표지**다(ADR-0045 · `COVER_SOURCE_PAGE`쪽 그림 + 제목 + 작가명).
+ *    마케팅용으로 따로 만든
  *    그림을 걸면 누르는 순간 다른 책이 열려 거짓말이 된다 — 그래서 구 sample-5·6·7을 걷었다.
  *    부수 효과로 이 섹션이 **853KB 가벼워졌다**(926KB jpg 3장 → 73KB webp 썸네일 3장).
  * ⚠️ 랜딩에는 `coverThumbUrl`(528)을 건다. 원본(1024)은 팝업 안에서만 쓴다.
@@ -90,7 +92,11 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
   return (
     <div className="grid md:grid-cols-2 lg:grid-cols-[1fr_280px] gap-10 md:gap-8 lg:gap-12 items-center">
       {/* ── 좌: 완성본 3권 — 히어로와 같은 UI, 크기만 다르다 ───────────── */}
-      <div className="group flex items-end justify-center -space-x-4 sm:-space-x-6 lg:-space-x-10">
+      {/* 🔴 겹침을 줄였다 [2026-09-04]. 표지에 **제목·작가명이 얹히면서** 종전 겹침
+          (-16/-24/-40px)이 바깥 두 권의 제목을 글자 단위로 잘라 먹었다(실측: 「다시 켤 «수»
+          있을까?」의 «수», 「«W»here Did the…」의 W). 그림만 있을 때는 겹쳐도 잃는 정보가
+          없었지만 이제는 있다. lg에서 3×236 − 겹침 32 = 676px로 좌측 칼럼(772px) 안에 든다. */}
+      <div className="group flex items-end justify-center -space-x-2 sm:-space-x-3 lg:-space-x-4">
         {books.slice(0, 3).map((book, i) => (
           <button
             key={book.id}
@@ -99,7 +105,7 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
               const r = e.currentTarget.getBoundingClientRect();
               onOpen(book, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
             }}
-            /* 누르기 직전에 1쪽 원본을 당겨 둔다 — 팝업이 열리자마자 표지가 서 있다.
+            /* 누르기 직전에 표지 원본(1024)을 당겨 둔다 — 팝업이 열리자마자 표지가 서 있다.
                `<link rel=prefetch>`가 아니라 Image()인 이유: 취소·중복이 브라우저 캐시에서
                알아서 접히고, 랜딩 초기 로딩에는 한 바이트도 안 얹힌다(누를 때만 돈다). */
             onPointerEnter={() => { const im = new Image(); im.src = book.coverImageUrl; }}
@@ -115,14 +121,11 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                   : 'rotate-6 group-hover:rotate-[11deg] group-hover:translate-x-4 group-hover:-translate-y-[7px]',
             )}
           >
-            <img
-              src={book.coverThumbUrl}
-              alt={`「${book.title}」 표지`}
-              width={264}
-              height={264}
-              loading="lazy"
-              decoding="async"
-              className="w-[112px] h-[112px] sm:w-[148px] sm:h-[148px] md:w-[124px] md:h-[124px] lg:w-[236px] lg:h-[236px] xl:w-[264px] xl:h-[264px] object-cover rounded-xl border-2 border-card shadow-lg"
+            {/* 제목·작가명이 표지에 얹힌다 — 팝업을 열었을 때의 표지와 **같은 조판**이다
+                (`SampleCoverArt` 헤더). 그림만 걸어 두면 «무슨 책인지 모르는 그림 세 장»이 된다. */}
+            <SampleCoverArt
+              book={book}
+              sizeClassName="w-[112px] h-[112px] sm:w-[148px] sm:h-[148px] md:w-[124px] md:h-[124px] lg:w-[236px] lg:h-[236px] xl:w-[264px] xl:h-[264px]"
             />
             {/* 가운데 한 장만 빛이 훑는다 — 히어로와 같은 신호("여기 있다"). ChoiceCards의 ww-card-shimmer 재사용. */}
             {i === 1 && (

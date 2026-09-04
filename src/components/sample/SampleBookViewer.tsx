@@ -35,7 +35,9 @@ import { selectAppendixWords, appendixWordLanguage } from "@/lib/appendix/select
 import { appendixEntryPage } from "@/lib/appendix/appendixAccess";
 import { restoreAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { PersonaPicker } from "@/components/PersonaPicker";
-import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
+import { ReadAloudPlayer, type ReadAloudHandle } from "@/components/ReadAloudPlayer";
+import { PageStrip } from "@/components/book/PageStrip";
+import { bookShellCopy } from "@/lib/bookShellCopy";
 import { DEFAULT_PERSONA, type Persona } from "@/lib/voicePersonas";
 import { useSinglePageBook, TABLET_LEAF_MAX_W } from "@/hooks/use-single-page-book";
 import {
@@ -44,8 +46,12 @@ import {
   leafShortSide,
   DESKTOP_BOOK_SCALE,
 } from "@/lib/flipbookDims";
-import { STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
-import { storyPageToFlipIndex } from "@/lib/previewFlipIndex";
+import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, FREE_PREVIEW_PAGES } from "@/lib/storyConstants";
+import {
+  storyPageToFlipIndex,
+  flipIndexToStoryPage,
+  computeTotalFlipPages,
+} from "@/lib/previewFlipIndex";
 import type { SampleBook } from "@/lib/sampleBooks";
 
 /** `panelH`를 못 받았을 때 쓰는 팝업 헤더 높이(h-14). */
@@ -56,13 +62,17 @@ const MOBILE_CONTROLS_PX = 116;
 interface Props {
   book: SampleBook;
   /**
-   * 팝업 **본문 칸**의 실제 세로(px) — 헤더를 뺀 값. 뷰포트 대신 이걸 쓰면 iOS 주소창이
-   * 접혔다 펴져도 책이 컨트롤을 밀어내지 않는다.
+   * 팝업 **본문 칸**의 실제 크기(px) — 헤더를 뺀 값.
+   *
+   * 🔴 뷰포트가 아니라 이 값을 쓴다. 팝업이 전체화면이 아니라 가운데 패널이 된 뒤로
+   *    (편집장 2026-09-04) 뷰포트로 재면 **펼침이 패널보다 넓어져 좌우가 잘린다.**
+   *    세로도 마찬가지 — iOS 주소창이 접혔다 펴져도 책이 컨트롤을 밀어내지 않는다.
    */
+  panelW?: number;
   panelH?: number;
 }
 
-export function SampleBookViewer({ book, panelH }: Props) {
+export function SampleBookViewer({ book, panelW, panelH }: Props) {
   /* 🔴 조기 return보다 위 — 훅 순서가 렌더마다 달라지면 매 열람이 크래시한다
      (`SharedStory.tsx`의 같은 자리 주석에 실사고 기록). */
   const { singlePage: mobileSpread, tablet: tabletSingle } = useSinglePageBook();
@@ -71,6 +81,9 @@ export function SampleBookViewer({ book, panelH }: Props) {
   const [persona, setPersona] = useState<Persona>(DEFAULT_PERSONA);
   const [readAloudPage, setReadAloudPage] = useState<number | null>(null);
   const [readAloudPlaying, setReadAloudPlaying] = useState(false);
+  /** 지금 펼쳐진 리프 — 하단 스트립이 «어디를 읽고 있나»를 이 값으로 그린다. */
+  const [currentLeaf, setCurrentLeaf] = useState(0);
+  const readAloudRef = useRef<ReadAloudHandle>(null);
   const flipRef = useRef<{
     pageFlip?: () => {
       flipNext: () => void; flipPrev: () => void;
@@ -107,7 +120,7 @@ export function SampleBookViewer({ book, panelH }: Props) {
   );
 
   const lang = book.language === "en" ? "en" : "ko";
-  const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
+  const vw = panelW ?? (typeof window !== "undefined" ? window.innerWidth : 1024);
   /**
    * 🔴 **컨트롤 몫을 미리 빼지 않는다.** 이 두 함수는 크롬을 **스스로** 예약한다
    *    (`computeSquareFlipDims`는 `vh × 0.75`, `computeMobileSpreadDims`는 헤더·하단바·여백).
@@ -159,6 +172,26 @@ export function SampleBookViewer({ book, panelH }: Props) {
     else pf.turnToPage(flipIndex);
   };
 
+  /**
+   * 화면에 실제로 그려지는 책의 **가로 폭**. 하단 바가 이 폭에 맞춰야 스트립 15칸이 안 잘린다.
+   * 🔴 `bookWidth`는 **리프 한 장**이다 — 데스크탑은 펼침이라 두 장이 선다. 한 번 `bookWidth`로
+   *    묶었다가 스트립이 576px에 갇혀 부록 칸이 잘렸다(실측 2026-09-04).
+   */
+  const spreadPx = mobileSpread ? bookWidth : bookWidth * 2;
+
+  const shell = bookShellCopy(lang);
+  /**
+   * 리프 인덱스 ↔ 스토리 쪽(표지 0 · 본문 1..N · 부록 N+1..). **본편과 같은 함수**를 쓴다 —
+   * 여기서 직접 계산하면 폰(단면)과 데스크탑(펼침)의 오프셋이 두 벌이 된다.
+   */
+  const totalFlipPages = computeTotalFlipPages(
+    appendixWords ? STORYBOOK_PAGE_COUNT + APPENDIX_PAGE_COUNT : STORYBOOK_PAGE_COUNT,
+    mobileSpread,
+  );
+  const readStoryPage = flipIndexToStoryPage(currentLeaf, totalFlipPages, mobileSpread);
+  /** 부록 쪽에서는 낭독을 잠근다 — 누르면 활동이 사라진다(본편과 같은 규칙). */
+  const inAppendix = !!appendixWords && readStoryPage >= appendixEntryPage(STORYBOOK_PAGE_COUNT);
+
   const ttsPages = useMemo(
     () => book.pages.map((p) => ({ number: p.number, content: p.content })),
     [book],
@@ -198,6 +231,9 @@ export function SampleBookViewer({ book, panelH }: Props) {
         className="rounded-xl"
         style={{}}
         startPage={0}
+        /* 스트립이 «지금 어디»를 그리려면 넘김을 들어야 한다 — 화살표·스트립 탭·스와이프·
+           낭독 따라가기가 전부 이 한 곳으로 모인다. */
+        onFlip={(e: { data: number }) => setCurrentLeaf(e.data)}
         drawShadow={true}
         flippingTime={780}
         /* 🔴 **판형과 같은 축**(`PreviewStory`와 동일). `isMobile`(폭 768)을 보면 아이패드
@@ -286,38 +322,90 @@ export function SampleBookViewer({ book, panelH }: Props) {
       </HTMLFlipBook>
       </div>
 
-      {/* 읽기 컨트롤 — 넘김 + 읽어주기. 🔴 `ReadAloudPlayer`는 **하나만** 마운트한다
-          (인스턴스마다 <audio>가 따로라 둘이면 목소리가 겹친다 — DESIGN.md §8.3). */}
-      <div className="mt-4 flex w-full max-w-[560px] flex-col items-center gap-3">
-        <div className="flex items-center gap-3">
+      {/*
+        하단 바 — 🔴 **본편(`PreviewStory`)과 같은 물건이어야 한다**(편집장 2026-09-04
+        「우리 실제 동화책에서 바 있는 것처럼 하단에, 그건 다 동일해야 해」).
+        구성도 순서도 같다: 위에 `PageStrip`(쪽 칸 + 부록 칸), 아래에 이전 · 읽어주기 ·
+        목소리 · 다음.
+
+        빠진 것은 둘뿐이고 둘 다 **이 화면에 존재할 수 없는 것**이다:
+          · 해금 CTA — 완본이라 잠긴 쪽이 0이다(결정 1-A)
+          · 가로 폰의 「도구 숨기기」 — 팝업은 그 자체가 접었다 펴는 층이라 층이 둘이 된다
+
+        🔴 `ReadAloudPlayer`는 **하나만** 마운트한다 — 인스턴스마다 `<audio>`가 따로라
+           둘이면 목소리가 겹친다(DESIGN.md §8.3의 실사고).
+      */}
+      {/* 🔴 폭은 **책과 같다.** 560px로 묶어 두었더니 스트립 15칸(표지+본문 10+부록 4)이
+          그 안에 안 들어가 **부록 칸이 잘렸다**(실측 2026-09-04) — 부록이 있다는 사실 자체가
+          스트립의 몫인데 그게 안 보이면 바를 단 이유가 없다. 폰에서는 책이 좁으므로 같이 좁아진다. */}
+      <div className="mt-4 flex w-full flex-col gap-3" style={{ maxWidth: spreadPx }}>
+        <PageStrip
+          currentPage={readStoryPage}
+          storyPageCount={STORYBOOK_PAGE_COUNT}
+          freePreviewPages={FREE_PREVIEW_PAGES}
+          /* 완본 — 잠긴 칸이 없으므로 스트립이 전 칸을 펼쳐 놓는다. */
+          hasPaid
+          pages={book.pages}
+          coverImageUrl={book.coverImageUrl}
+          appendixCount={appendixWords ? APPENDIX_PAGE_COUNT : 0}
+          appendixEntry={appendixWords ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
+          onJump={goToPage}
+        />
+
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <Button
-            size="icon"
             variant="outline"
+            size="icon"
             onClick={() => flip("prev")}
-            aria-label={lang === "en" ? "Previous page" : "이전 장"}
-            className="h-11 w-11 rounded-full"
+            disabled={currentLeaf === 0}
+            aria-label={lang === "en" ? "Previous page" : "이전 페이지"}
+            className="h-[52px] w-[52px] shrink-0 rounded-full bg-card shadow-md touch-target-lg"
           >
             <ChevronLeft className="h-5 w-5" />
           </Button>
-          <PersonaPicker selected={persona} onSelect={setPersona} compact language={lang} />
+          <div className="flex min-w-0 flex-[2] items-center gap-2">
+            <ReadAloudPlayer
+              ref={readAloudRef}
+              storyId={`sample-${book.id}`}
+              pages={ttsPages}
+              persona={persona}
+              language={lang}
+              onPageChange={(n) => {
+                setReadAloudPage(n);
+                /* 읽는 쪽으로 책이 따라간다 — 본편과 같다. 폰(단면)과 데스크탑(펼침)의
+                   리프 환산이 다르므로 `mobileSpread`를 넘긴다. */
+                flipRef.current?.pageFlip?.()?.turnToPage(storyPageToFlipIndex(n, mobileSpread));
+              }}
+              onPlayingChange={(playing) => {
+                setReadAloudPlaying(playing);
+                if (!playing) setReadAloudPage(null);
+              }}
+              variant="hero"
+              size="lg"
+              fullWidth
+              playLabel={shell.readAloud}
+              pauseLabel={shell.pauseShort}
+              loadingLabel={shell.gettingReady}
+              /* 부록 리프에서는 잠근다 — 누르면 활동이 사라진다(본편과 같은 이유). */
+              disabled={inAppendix}
+              className="h-[52px] rounded-full shadow-[0_6px_16px_hsl(var(--primary)/.4)]"
+            />
+            {/* 🔴 `compact`를 쓰지 않는다 — 스피커 아이콘 하나로 접으면 **목소리를 고를 수 있다는
+                사실 자체가 안 보인다**(편집장 2026-09-04 「읽어주기 목소리 왜 5개 다 없어?」).
+                다섯은 처음부터 팝오버 안에 있었는데 그 문이 음소거 버튼처럼 읽혔다.
+                본편과 같은 알약(현재 목소리 이름 + 꺾쇠)으로 되돌린다. */}
+            <PersonaPicker selected={persona} onSelect={setPersona} language={lang} />
+          </div>
           <Button
             size="icon"
             onClick={() => flip("next")}
-            aria-label={lang === "en" ? "Next page" : "다음 장"}
-            className="h-11 w-11 rounded-full bg-primary text-primary-foreground"
+            disabled={currentLeaf >= totalFlipPages - 1}
+            aria-label={lang === "en" ? "Next page" : "다음 페이지"}
+            className="h-[52px] w-[52px] shrink-0 rounded-full bg-primary text-primary-foreground shadow-[0_6px_16px_hsl(var(--primary)/.5)] touch-target-lg"
           >
             <ChevronRight className="h-5 w-5" />
           </Button>
         </div>
-        <ReadAloudPlayer
-          storyId={`sample-${book.id}`}
-          pages={ttsPages}
-          persona={persona}
-          language={lang}
-          onPageChange={setReadAloudPage}
-          onPlayingChange={setReadAloudPlaying}
-          fullWidth={false}
-        />
       </div>
     </div>
   );

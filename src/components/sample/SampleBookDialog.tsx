@@ -7,6 +7,15 @@
  * URL이 바뀌지 않는다. 닫으면 방문자는 스크롤 위치 그대로 랜딩에 남는다 — 「샘플을 봤더니
  * 다른 페이지에 와 있더라」가 되면 표지를 누르는 값이 사라진다.
  *
+ * ## 🔴 화면을 꽉 채우지 않는다 (편집장 정정 2026-09-04)
+ * 초판은 `inset-0` 전체화면이었고, 「팝업처럼」의 뜻이 그게 아니었다 — **뒤에 랜딩이 보여야**
+ * 「잠깐 열어 본 것」으로 읽히고, 그래야 닫는 것이 자연스럽다. 전체화면은 화면 전환과 구분되지
+ * 않는다(그러면 라우트를 안 바꾼 의미도 절반이 사라진다).
+ * ⇒ 가운데 패널 `min(1200px, 92vw) × min(880px, 88dvh)`. 바깥 여백이 남아 오버레이 너머로
+ *   랜딩이 비친다.
+ * ⚠️ **책 치수는 뷰포트가 아니라 이 패널을 봐야 한다.** 폭을 뷰포트로 재면 1440 화면에서
+ *    펼침이 패널보다 넓어져 좌우가 잘린다(전체화면일 때는 우연히 같았다).
+ *
  * ## 전이 — 「그 권수가 클릭되어」
  * 누른 표지의 화면 중심을 재서 패널의 `transform-origin`으로 넘긴다. 패널은 그 점에서
  * 0.36배로 시작해 제 크기로 자란다(260ms) — 눈에는 **그 책이 커진 것**으로 읽힌다.
@@ -16,7 +25,8 @@
  * ## 안 하는 것
  * 후기·별점·공유·결제 CTA 0개. 편집장 요청 그대로 «딱 동화책만» 뜬다.
  */
-import { useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -52,8 +62,38 @@ export function SampleBookDialog({ book, open, origin, onClose }: Props) {
    * 팝업이 실제로 차지한 세로. 책 치수를 뷰포트가 아니라 **이 값**으로 잡으면
    * iOS 주소창이 접혔다 펴져도 책이 크롬을 밀어내지 않는다(dvh를 재는 것과 같은 뜻).
    */
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const [panelH, setPanelH] = useState<number | undefined>(undefined);
+  const [panel, setPanel] = useState<{ w: number; h: number } | undefined>(undefined);
+  /**
+   * 패널 크기 측정 — **콜백 ref + ResizeObserver**로 한다.
+   *
+   * 🔴 `useEffect([open])` + `ref.current`로는 놓친다(2026-09-04 실측). Radix는 내용을
+   *    Portal·Presence를 거쳐 마운트하므로 `open`이 true가 되는 커밋에 ref가 아직 안 붙어 있을
+   *    수 있고, 그러면 측정이 통째로 건너뛰어져 **뷰포트 폴백**으로 떨어진다. 폰에서 그 결과가
+   *    「패널 359px 안에 책 371px」이었다 — 책이 팝업보다 넓다.
+   *    콜백 ref는 «붙는 순간»에 불리므로 타이밍을 못 놓치고, ResizeObserver가 창 크기 변화까지
+   *    같은 경로로 받는다(별도 resize 리스너가 필요 없다).
+   */
+  const observerRef = useRef<ResizeObserver | null>(null);
+  /**
+   * 🔴 **`useCallback`이 필수다.** 콜백 ref가 매 렌더 새 함수면 React가 렌더마다 떼었다 붙이고,
+   *    붙을 때마다 측정 → `setState` → 렌더 → 다시 붙음이 되어 **무한 루프**가 난다
+   *    (2026-09-04 실측: "Maximum update depth exceeded"로 팝업이 통째로 죽었다).
+   * 🔴 그리고 같은 값이면 **state를 갱신하지 않는다** — ResizeObserver는 레이아웃이 안 바뀌어도
+   *    부를 수 있고, 그때 새 객체를 넣으면 위와 같은 루프가 다시 열린다.
+   */
+  const panelRef = useCallback((el: HTMLDivElement | null) => {
+    observerRef.current?.disconnect();
+    if (!el) { observerRef.current = null; return; }
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      setPanel((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    observerRef.current = ro;
+  }, []);
   /**
    * 눌렀던 표지로 **포커스를 직접 되돌린다.**
    *
@@ -74,19 +114,20 @@ export function SampleBookDialog({ book, open, origin, onClose }: Props) {
     const t = window.setTimeout(() => el.focus({ preventScroll: true }), 220);
     return () => window.clearTimeout(t);
   }, [open]);
+  /* 닫히면 측정값을 버린다 — 다음에 열 때 옛 크기로 한 프레임 그리지 않게. */
   useEffect(() => {
-    if (!open) { setPanelH(undefined); return; }
-    const measure = () => setPanelH(panelRef.current?.clientHeight);
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    if (!open) setPanel(undefined);
   }, [open]);
+  useEffect(() => () => observerRef.current?.disconnect(), []);
 
   if (!book) return null;
 
-  /* 원점이 없으면(키보드 진입 등) 화면 중앙에서 자란다 — 전이가 없어지지 않게. */
-  const originX = origin ? `${origin.x}px` : "50%";
-  const originY = origin ? `${origin.y}px` : "50%";
+  /**
+   * 이동량 = 누른 표지의 중심 − 화면 중심. 패널이 그 자리에서 날아와 커진다.
+   * 원점이 없으면(키보드 진입 등) 0 — 제자리에서 자란다. 전이가 사라지지는 않는다.
+   */
+  const fromX = origin && typeof window !== "undefined" ? origin.x - window.innerWidth / 2 : 0;
+  const fromY = origin && typeof window !== "undefined" ? origin.y - window.innerHeight / 2 : 0;
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
@@ -100,11 +141,16 @@ export function SampleBookDialog({ book, open, origin, onClose }: Props) {
         />
         <DialogPrimitive.Content
           /* 포커스는 Radix가 가둔다(열면 안으로, 닫으면 눌렀던 표지로 되돌린다). */
+          /* 🔴 정렬은 `inset-0 m-auto` — **transform을 쓰지 않는다.** 등장 애니메이션이
+             `transform`을 소유하므로 `-translate-1/2`로 가운데를 잡으면 애니메이션이 그것을
+             덮어써 패널이 화면 밖으로 나간다(위 keyframes 주석에 실측). */
           className={cn(
-            "fixed inset-0 z-50 flex flex-col overflow-hidden bg-background outline-none",
+            "fixed inset-0 z-50 m-auto",
+            "flex w-[min(1200px,92vw)] h-[min(880px,88dvh)] flex-col overflow-hidden",
+            "rounded-3xl border border-border/60 bg-background shadow-[0_32px_80px_-20px_rgba(0,0,0,0.45)] outline-none",
             "sample-book-pop",
           )}
-          style={{ transformOrigin: `${originX} ${originY}` }}
+          style={{ "--pop-from-x": `${fromX}px`, "--pop-from-y": `${fromY}px` } as React.CSSProperties}
           aria-describedby={undefined}
         >
           {/* 무대 — 미리보기와 같은 밝은 코랄·피치 톤(DESIGN.md §8.3) */}
@@ -127,7 +173,7 @@ export function SampleBookDialog({ book, open, origin, onClose }: Props) {
 
           <div ref={panelRef} className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
             <div className="flex min-h-full flex-col items-center justify-center">
-              <SampleBookViewer book={book} panelH={panelH} />
+              <SampleBookViewer book={book} panelW={panel?.w} panelH={panel?.h} />
             </div>
           </div>
         </DialogPrimitive.Content>

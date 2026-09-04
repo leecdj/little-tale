@@ -386,17 +386,24 @@
         그래서 형제 `ww-reveal-pulse`의 `scale(1.06)`을 가져오지 않았다.
      주기 1.5s — `ww-reveal-pulse`(2.4s "초대")보다 빠르다. 저기는 "열어 봐도 돼"이고
      여기는 "이걸 눌러야 시작된다"라 재촉이 맞다. 누르는 순간 사라진다(`cued`). */
-  /* [랜딩 샘플북 팝업] 「그 권수가 클릭되어」 — 누른 표지의 화면 중심이 `transform-origin`으로
-     들어오고, 패널이 그 점에서 자란다. 새 문법이 아니라 §6 «등장 = scale, 0.15~0.3s» 대역이다
-     (0.26s). 원점은 컴포넌트가 인라인 스타일로 넘긴다 — 표지마다 다르므로 CSS에 못 적는다.
-     ⚠️ 닫힘은 **더 빠르다**(0.18s) — 나가는 모션이 들어오는 모션만큼 길면 «닫히지 않는다»로 읽힌다. */
+  /* [랜딩 샘플북 팝업] 「그 권수가 클릭되어」 — 패널이 **누른 표지 자리에서 날아와 커진다.**
+     `--pop-from-x/y` = 표지 중심 − 화면 중심(px). 컴포넌트가 인라인 스타일로 넘긴다.
+     새 문법이 아니라 §6 «등장 = scale, 0.15~0.3s» 대역이다(0.26s).
+     ⚠️ 닫힘은 **더 빠르다**(0.18s) — 나가는 모션이 들어오는 모션만큼 길면 «닫히지 않는다»로 읽힌다.
+
+     🔴 **`transform-origin`으로 하지 않는다** (2026-09-04 실측으로 되돌린 설계).
+        팝업이 전체화면이던 동안은 원점을 뷰포트 좌표로 줘도 맞았다. 가운데 패널이 되면서
+        ① `transform-origin`은 **요소 자기 상자** 기준이라 뷰포트 px이 엉뚱한 데를 가리키고
+        ② 정렬을 `translate(-50%,-50%)`로 하면 이 keyframe의 `transform`이 **그 정렬을 덮어써**
+           패널이 화면 밖으로 나간다(실측: left 720 → 1920까지, 오른쪽 절반이 사라짐).
+        그래서 정렬은 `inset-0 m-auto`(transform 안 씀)로 옮기고, 이동량을 변수로 받는다. */
   @keyframes ww-book-pop-in {
-    from { opacity: 0; transform: scale(0.36); }
-    to   { opacity: 1; transform: scale(1); }
+    from { opacity: 0; transform: translate(var(--pop-from-x, 0px), var(--pop-from-y, 0px)) scale(0.36); }
+    to   { opacity: 1; transform: translate(0, 0) scale(1); }
   }
   @keyframes ww-book-pop-out {
-    from { opacity: 1; transform: scale(1); }
-    to   { opacity: 0; transform: scale(0.36); }
+    from { opacity: 1; transform: translate(0, 0) scale(1); }
+    to   { opacity: 0; transform: translate(var(--pop-from-x, 0px), var(--pop-from-y, 0px)) scale(0.36); }
   }
   .sample-book-pop[data-state="open"] {
     animation: ww-book-pop-in 0.26s cubic-bezier(0.16, 0.84, 0.44, 1) both;
