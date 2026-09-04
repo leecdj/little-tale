@@ -159,10 +159,16 @@ DB 행이 아니다). 런칭 전(실사용자 결제 0건)인 지금은 이 비�
 B=$(curl -s https://littletale.co.kr/ | grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' | head -1)
 curl -s "https://littletale.co.kr$B" > /tmp/live-bundle.js
 
-grep -c '["on","true","1"].includes("on".trim()' /tmp/live-bundle.js   # ① 기대 ≥1 — 프런트가 ON이다
-grep -c 'VITE_CHAT_PAYWALL_Q3)??""'              /tmp/live-bundle.js   # ② 기대  0 — OFF 번들이 아니다
-grep -c 'PENDING_IGNITION_DATE'                  /tmp/live-bundle.js   # ③ 기대  0 — 그룹 3 #8이 끝났다
+grep -cF '["on","true","1"].includes("on".trim()' /tmp/live-bundle.js   # ① 기대 ≥1 — 프런트가 ON이다
+grep -cF 'VITE_CHAT_PAYWALL_Q3)??""'              /tmp/live-bundle.js   # ② 기대  0 — OFF 번들이 아니다
+grep -cF 'PENDING_IGNITION_DATE'                  /tmp/live-bundle.js   # ③ 기대  0 — 그룹 3 #8이 끝났다
 ```
+
+🔴 **`-F`(고정 문자열)를 빼지 말 것.** 이 세 패턴에는 정규식 메타문자가 들어 있다 —
+특히 ①의 `["on","true","1"]`은 `-F` 없이는 **대괄호 표현식**(그 안의 문자 아무거나 하나)으로
+읽혀서 **ON 번들에서도 0이 나온다**(이 세션이 실제로 밟았다: `-c`=0/0 · `-cF`=1/0).
+0이 나오면 «프런트가 아직 OFF»로 오독해 점화가 멈춘다 — 안전한 방향이긴 하지만 원인을
+배포 실패로 착각하게 된다.
 
 **하나라도 기대와 다르면 멈춘다.**
 
