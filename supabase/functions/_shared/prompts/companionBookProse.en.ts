@@ -880,7 +880,7 @@ Just then, %HELPER% quietly came over.
 “Nope. I’m waiting for the star to come back.”
 %HELPER% sat next to {주인공}.
 “Then I’ll wait with you.”`,
-        /* p5 */ `The two of them sat side by side by the window.
+        /* p5 */ `The two of them sat by the window.
 %HELPER% brought a soft pillow, too.
 “I wonder what your wish is?”
 “It’s a secret! It’s super-duper special.”

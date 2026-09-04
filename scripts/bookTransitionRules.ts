@@ -17,7 +17,7 @@ export const KO_HEAD = ["그때", "그런데", "하지만", "그러자", "그러
 const KO_ANY = [...KO_HEAD, "그러며", "하더니", "더니", "자마자", "순간"];
 
 /** 영어는 전환을 문장 «안»에서도 받는다(「finally reached」) — KO만 판정엔 이 넓은 집합을 쓴다. */
-const EN_ANY_WORDS = ["just then", "then", "but", "suddenly", "all at once", "finally", "at last",
+const EN_ANY_WORDS = ["just then", "just as", "then", "but", "suddenly", "all at once", "finally", "at last",
   "soon", "now", "again", "still", "instead", "yet", "however", "meanwhile", "before long",
   "in no time", "once more", "right away", "that's when", "that’s when", "this time",
   "next time", "after that", "later", "by then", "as soon as", "the moment"];

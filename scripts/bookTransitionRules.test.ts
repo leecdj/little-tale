@@ -64,6 +64,10 @@ test("영어는 두 자를 쓴다 — 머리(enHead)와 줄 전체(enMark)", () 
   assert.ok(enMark("{주인공} finally reached the gate next door."));
   // 「next to」는 자리를 가리키는 말이지 전환이 아니다
   assert.equal(enHead("Next to the castle, Dangdang was napping."), undefined);
+  /* 「Just as …」도 시간 연결어다. 사전에 「just then」만 있어서 family-s3A p5의
+     「Just as {주인공} hugged the pillow tight, poof!」를 「영어가 흘렸다」고 잡았다
+     — 내 편집이 만든 결함이 아니라 사전 구멍이었다(2026-09-04). */
+  assert.ok(enMark("Just as {주인공} hugged the pillow tight, poof!"));
 });
 
 test("정합 검사는 줄 수가 다르면 건드리지 않는다 — 다른 게이트 몫", () => {
