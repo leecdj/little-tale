@@ -26,7 +26,6 @@ import {
   LetterPage,
 } from "@/components/book/BookPages";
 import { supabase } from "@/integrations/supabase/client";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useSinglePageBook, TABLET_LEAF_MAX_W } from "@/hooks/use-single-page-book";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 import { FALLBACK_AUTHOR_NAME } from "@/lib/paywallCopy";
@@ -51,7 +50,6 @@ type LoadState = "loading" | "ready" | "notfound";
 const SharedStory = () => {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
   /**
    * 🔴 **조기 return보다 위에 있어야 한다**(2026-09-04 reviewer [심각]).
    *    이 자리는 아래 `if (state === "loading") return …`·`if (state === "notfound") return …`
@@ -136,7 +134,11 @@ const SharedStory = () => {
   const sharedLang = book?.language === "en" ? "en" : "ko";
   const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
   const vh = typeof window !== "undefined" ? window.innerHeight : 768;
-  const { pageW, pageH } = computeSquareFlipDims(vw, vh, isMobile);
+  /* ⚠️ 데스크탑 경로에 **`false`**를 넘긴다(`PreviewStory`와 동일). 그 인자는 «폰 단면» 분기이고,
+     이 값이 쓰이는 자리는 이미 `mobileSpread === false`(펼침)로 확정돼 있다. `isMobile`을 넘기면
+     좁은 데스크탑 창(폭 500 · 터치 아님)에서 단면 480이 나오고 ×1.2 두 장 = 1152가 되어
+     바로 위 `usePortrait` 사고가 폭 축에서 되풀이된다. */
+  const { pageW, pageH } = computeSquareFlipDims(vw, vh, false);
   const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh, tabletSingle ? { maxW: TABLET_LEAF_MAX_W } : undefined);
   // ⚠️ 데스크탑 확대는 **크기에 배율을 곱한다**(PreviewStory:1490과 동일). CSS transform: scale은
   // 레이아웃 박스를 그대로 두므로 책이 헤더를 덮고 화면 밖으로 넘친다(실측으로 확인).
@@ -175,14 +177,22 @@ const SharedStory = () => {
             startPage={0}
             drawShadow={true}
             flippingTime={780}
-            usePortrait={isMobile}
+            /* 🔴 **판형과 같은 축**(`PreviewStory`와 동일) [수정 2026-09-04].
+               종전엔 `isMobile`(폭 768)이었다. 판정은 `useSinglePageBook`이 «방향»으로 하는데
+               여기만 폭으로 해서, **아이패드 세로(820×1180)에서 단면 치수(600) × 두 장**이 되어
+               책이 1200px로 벌어졌다. 뷰포트는 820이고 **가로 스크롤이 없어**(`body.scrollWidth`
+               = 뷰포트) 잘린 오른쪽 «글 페이지»에 닿을 방법이 아예 없었다 — 링크로 책을 받은
+               사람은 그림만 보고 글은 못 읽는다. 미리보기는 같은 날 고쳐졌는데 여기가 남았다
+               (같은 컴포넌트를 세 화면이 쓴다 — 이 파일 위쪽 언어 주석의 사고와 같은 축).
+               브라우저 실측으로 잡았다(2026-09-04, 샘플북 팝업 검증 중 같은 결함 재현). */
+            usePortrait={mobileSpread}
             startZIndex={0}
             autoSize={false}
             maxShadowOpacity={0.45}
-            useMouseEvents={!isMobile}
+            useMouseEvents={!mobileSpread}
             swipeDistance={28}
             clickEventForward={true}
-            showPageCorners={!isMobile}
+            showPageCorners={!mobileSpread}
             disableFlipByClick={false}
           >
             {/* ⚠️ react-pageflip은 자식을 cloneElement 하므로 falsy 자식이 크래시한다 — 배열 스프레드로만 조건부. */}

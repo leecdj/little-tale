@@ -108,3 +108,6 @@ docs/content/book-prose-candidates/_native-review-*.txt
 
 # 감사 스크래치(리포트·편집판 HTML) — 산출물은 아티팩트로 나간다
 .tmp-audit/
+
+# 샘플북 제작 중간산출(참조 초상·원본 PNG) — 배포물 아님
+.sample-book-tmp/

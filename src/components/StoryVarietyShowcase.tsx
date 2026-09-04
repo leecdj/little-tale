@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import { STORY_THEMES, backgroundNamesFor, uniformBackgroundCount } from '@/lib/storyThemes';
+import type { SampleBook } from '@/lib/sampleBooks';
 
 /**
  * 테마 목록의 **머리말** — 「6가지 테마, 24개의 무대」 딱 그 한 마디.
@@ -32,8 +33,10 @@ const StoryVarietyCounts = () => {
 };
 
 interface StoryVarietyShowcaseProps {
-  /** 완성본 표지 — 정확히 3장. 5장 스택을 3장으로 줄인 근거는 아래 헤더 주석. */
-  covers: string[];
+  /** 완성본 3권 — 표지이자 팝업이 열 책. 5장 스택을 3장으로 줄인 근거는 아래 헤더 주석. */
+  books: SampleBook[];
+  /** 표지를 눌렀다 — 두 번째 인자는 «누른 표지의 화면 중심»(팝업이 그 점에서 자란다). */
+  onOpen: (book: SampleBook, origin: { x: number; y: number }) => void;
 }
 
 /**
@@ -49,13 +52,15 @@ interface StoryVarietyShowcaseProps {
  *    `hidden lg:block` 데스크탑 전용 + 고정 px이고 여기는 3단 반응형이라, 지금 합치면
  *    분기 플래그가 붙은 컴포넌트가 된다(그게 더 비싸다).
  *
- * ## 🔴 표지는 아직 «누를 수 없다» — 빠뜨린 게 아니다
- * 편집장 의도는 "히어로 표지 = 이 섹션으로 이동 / 여기 표지 = 실제 동화책이 열림"이다.
- * 그런데 **열 책이 없다**: 라우트는 `/preview/:id`(내 책)와 `/s/:token`(공유 링크)뿐이고
- * 샘플용 id·토큰이 코드에 없다. 죽은 링크를 놓느니 클릭을 안 걸기로 했다
- * (편집장 판정 2026-08-29 — "지금은 클릭 없이 두고 나중에 붙인다").
- * 붙일 때 할 일: 이 블록을 히어로처럼 `<button>`으로 감싸고 `aria-label` + 캡션 한 줄을
- * 더하면 된다. hover 부채 펼침·shimmer는 이미 그대로 있다.
+ * ## 표지를 누르면 **그 책이 열린다** [2026-09-04]
+ * 구 주석은 "열 책이 없다(라우트는 /preview/:id·/s/:token뿐)"였다 — 그 전제가 끝났다.
+ * `sampleBooks.ts`에 완성본 3권이 실물로 들어왔고(본문 10쪽 + 삽화 + 부록), 라우트가 아니라
+ * **팝업**(`SampleBookDialog`)이 연다. URL은 안 바뀐다 — 닫으면 이 자리로 돌아온다.
+ *
+ * 🔴 표지는 **그 책의 진짜 1쪽 그림**이다(ADR-0045: 표지 = 본문 1쪽). 마케팅용으로 따로 만든
+ *    그림을 걸면 누르는 순간 다른 책이 열려 거짓말이 된다 — 그래서 구 sample-5·6·7을 걷었다.
+ *    부수 효과로 이 섹션이 **853KB 가벼워졌다**(926KB jpg 3장 → 73KB webp 썸네일 3장).
+ * ⚠️ 랜딩에는 `coverThumbUrl`(528)을 건다. 원본(1024)은 팝업 안에서만 쓴다.
  *
  * ## 왜 5권 스택(SampleSpreadStagger)을 버렸나
  * 그 데스크탑 회전 스택은 **최소 1008px**를 요구한다(그 파일의 실측 주석). 이 섹션이
@@ -81,16 +86,28 @@ interface StoryVarietyShowcaseProps {
  *    사라졌다 — 한 단계씩 올리라는 지시였다. **잠금 판정은 값 목록이 아니라 상단 뷰포트
  *    실측**이므로, 이 파일을 고칠 때는 목록을 외우지 말고 charter_audit를 다시 돌린다.
  */
-export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
+export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProps) => {
   return (
     <div className="grid md:grid-cols-2 lg:grid-cols-[1fr_280px] gap-10 md:gap-8 lg:gap-12 items-center">
       {/* ── 좌: 완성본 3권 — 히어로와 같은 UI, 크기만 다르다 ───────────── */}
       <div className="group flex items-end justify-center -space-x-4 sm:-space-x-6 lg:-space-x-10">
-        {covers.slice(0, 3).map((src, i) => (
-          <span
-            key={src}
+        {books.slice(0, 3).map((book, i) => (
+          <button
+            key={book.id}
+            type="button"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              onOpen(book, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            }}
+            /* 누르기 직전에 1쪽 원본을 당겨 둔다 — 팝업이 열리자마자 표지가 서 있다.
+               `<link rel=prefetch>`가 아니라 Image()인 이유: 취소·중복이 브라우저 캐시에서
+               알아서 접히고, 랜딩 초기 로딩에는 한 바이트도 안 얹힌다(누를 때만 돈다). */
+            onPointerEnter={() => { const im = new Image(); im.src = book.coverImageUrl; }}
+            aria-label={`${book.authorName} 작가의 동화책 「${book.title}」 읽어보기`}
             className={cn(
               'relative block rounded-xl transition-transform duration-300 ease-out motion-reduce:transition-none',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+              'active:scale-[.97]',
               i === 1
                 ? 'z-10 scale-[1.06] group-hover:scale-[1.10] group-hover:-translate-y-[11px]'
                 : i === 0
@@ -99,8 +116,8 @@ export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
             )}
           >
             <img
-              src={src}
-              alt={`Little Tale로 만든 동화책 표지 ${i + 1}`}
+              src={book.coverThumbUrl}
+              alt={`「${book.title}」 표지`}
               width={264}
               height={264}
               loading="lazy"
@@ -116,7 +133,7 @@ export const StoryVarietyShowcase = ({ covers }: StoryVarietyShowcaseProps) => {
                 <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
               </span>
             )}
-          </span>
+          </button>
         ))}
       </div>
 
