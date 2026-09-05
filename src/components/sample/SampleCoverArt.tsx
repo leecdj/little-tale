@@ -78,8 +78,11 @@ export function SampleCoverArt({ book, sizeClassName, titleClassName = "block", 
         {/*
           🔴 **한 줄이다** [편집장 2026-09-04 「제목 폰트 줄여서 한 줄로 보이게」].
              종전은 두 줄까지 허용(`line-clamp-2`)이라 긴 제목이 그림을 절반 덮었다.
-             크기는 칸 폭에 비례(`cqw`)하고, 값은 **가장 긴 제목이 안 접히는 지점**으로 잡았다
-             — 세 권 중 「Where Did the Stone Roll To?」(28자)가 그 자를 쥔다. 브라우저 실측.
+             크기는 칸 폭에 비례(`cqw`)하고, 값은 **가장 긴 제목이 안 접히는 지점**으로 잡았다.
+             자를 쥔 제목이 바뀌면 이 값도 다시 잰다 — 브라우저 실측으로.
+             내력: 6.5 → **6.2cqw** (2026-09-05). 자를 쥐던 「Where Did the Stone Roll To?」(28자·211px)가
+             편집장 판정으로 「The Baby Rabbit's Shiny Stone」(29자·**222px**)이 되면서 6.5cqw에서
+             칸(216px)을 7px 넘쳤다. 6.2cqw면 212px로 4px 남는다.
           ⚠️ `truncate`(말줄임)를 쓰지 않는다 — 제목이 잘리면 «무슨 책인지»가 사라져
              이 표지에 글자를 얹은 이유가 없어진다. 한 줄에 **다 들어가는** 크기를 쓴다.
           ⚠️ 작가명은 뺐다(같은 판정). 팝업 안의 표지(`CoverPage`)에는 그대로 있다 —
@@ -87,14 +90,14 @@ export function SampleCoverArt({ book, sizeClassName, titleClassName = "block", 
         */}
         <span
           className={cn(
-            "whitespace-nowrap text-[6.5cqw] font-bold leading-tight text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]",
+            "whitespace-nowrap text-[6.2cqw] font-bold leading-tight text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]",
             titleClassName,
           )}
         >
           {book.title}
         </span>
         {/* 작가명 — **작게** [편집장 2026-09-04, 「없애자」에서 되돌린 판정].
-            제목의 약 70% 크기(6.5 → 4.6cqw)라 위계는 분명하되 읽히기는 한다. 한 번 3.6cqw로
+            제목의 약 74% 크기(6.2 → 4.6cqw)라 위계는 분명하되 읽히기는 한다. 한 번 3.6cqw로
             넣었다가 8.4px이 나와 올렸다 — 「작게」는 «읽지 말라»가 아니다.
             🔴 편집장이 조율판에서 「글자 켜는 최소 칸 = 96px」을 골랐다 — **모든 칸에서 켠다**
                (폰 104px 포함). 그 크기가 몇 px인지는 아래 헤더 주석에 실측으로 적혀 있다.

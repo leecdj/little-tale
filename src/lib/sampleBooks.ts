@@ -7,7 +7,9 @@
  *
  * 본문은 라이브와 **같은 결정론 조립**(buildAuthoredBookOutputs)의 산출물이라 아이가 실제로
  * 받는 글과 바이트가 같다. 삽화는 같은 프롬프트 모듈로 오프라인 렌더한 것이다.
- * 표지 = 본문 그림 한 장(ADR-0045). 어느 쪽인지는 COVER_SOURCE_PAGE가 진실(현재 3쪽).
+ * 표지 = 본문 그림 한 장(ADR-0045). 어느 쪽인지는 각 권의 `coverPage`가 진실이다 —
+ * 기본값은 라이브와 같은 COVER_SOURCE_PAGE(3쪽)이고, 데모만 다른 쪽을 쓸 수 있다
+ * (생성기 `SampleSpec.coverPage` 주석 — 라이브 상수는 무료 구간 제약이 있어 못 올린다).
  */
 
 export interface SampleBookPage {
@@ -30,6 +32,14 @@ export interface SampleBook {
   branch: number;
   /** 사람이 읽는 화풍 라벨 */
   styleLabel: string;
+  /**
+   * 표지로 쓴 본문 쪽 번호. 기본은 COVER_SOURCE_PAGE(3)이고 데모가 다른 쪽을 고를 수 있다.
+   *
+   * ⚠️ **화면은 이 값을 안 읽는다** — 표지는 `coverImageUrl`·`coverThumbUrl`로 그린다.
+   *    이 필드는 «그 두 경로가 정말 이 쪽에서 나왔는가»를 `sampleBooks.test.ts`가 잠그기
+   *    위해 있다. 소비부가 없다고 지우면 그 계약이 함께 사라진다.
+   */
+  coverPage: number;
   /** 팝업 안에서 쓰는 표지 원본(1024). */
   coverImageUrl: string;
   /** 랜딩 표지 스택이 쓰는 썸네일(528) — 첫 화면 무게 때문에 원본을 안 건다. */
@@ -41,14 +51,15 @@ export const SAMPLE_BOOKS: SampleBook[] = [
   {
     id: "magic-s0A",
     language: "ko",
-    title: "아기 별을 다시 켤 수 있을까?",
+    title: "마법 숲의 아기 별",
     authorName: "서아",
     heroName: "루미",
     theme: "magic",
     background: "마법 숲",
     branch: 0,
     styleLabel: "3D CGI",
-    coverImageUrl: "/assets/sample-books/magic-s0A/p03.webp",
+    coverPage: 5,
+    coverImageUrl: "/assets/sample-books/magic-s0A/p05.webp",
     coverThumbUrl: "/assets/sample-books/magic-s0A/cover-thumb.webp",
     pages: [
       { number: 1, content: "마법 숲에 은빛 안개가 깔렸어요.\n루미가 나무 사이로 쏙 나타났지요.\n루미는 별가루를 두 손에 모았어요.\n반짝 가루가 손등에 톡톡 붙었어요.\n루미는 셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요.\n“내 손, 마법 손!”", imageUrl: "/assets/sample-books/magic-s0A/p01.webp" },
@@ -73,6 +84,7 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     background: "고소한 부엌",
     branch: 0,
     styleLabel: "크레용",
+    coverPage: 3,
     coverImageUrl: "/assets/sample-books/family-s1A/p03.webp",
     coverThumbUrl: "/assets/sample-books/family-s1A/cover-thumb.webp",
     pages: [
@@ -91,14 +103,15 @@ export const SAMPLE_BOOKS: SampleBook[] = [
   {
     id: "adventure-s3B",
     language: "en",
-    title: "Where Did the Stone Roll To?",
+    title: "The Baby Rabbit's Shiny Stone",
     authorName: "Ella",
     heroName: "코니",
     theme: "adventure",
     background: "깜깜 동굴",
     branch: 1,
     styleLabel: "2D 치비",
-    coverImageUrl: "/assets/sample-books/adventure-s3B/p03.webp",
+    coverPage: 5,
+    coverImageUrl: "/assets/sample-books/adventure-s3B/p05.webp",
     coverThumbUrl: "/assets/sample-books/adventure-s3B/cover-thumb.webp",
     pages: [
       { number: 1, content: "It’s the door to a dark cave.\nKoni stood on tippy toes.\nDrip. Drip. Water drops bounced in the cave.\nKoni hopped like a grasshopper and played happily.\n“Yoo-hoo!”\n“Yoo-hoo, yoo-hoo!” The sound came back.\n“Is my voice chasing me?”", imageUrl: "/assets/sample-books/adventure-s3B/p01.webp" },

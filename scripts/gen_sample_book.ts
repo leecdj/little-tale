@@ -8,16 +8,19 @@
  *   초상 = **라이브 Edge `generate-character-images`** 호출 (제품과 같은 프롬프트·모델·Vision 추출)
  *   본문 삽화 = `buildPageImagePrompt` + SceneSpec + 초상 참조 첨부 (프롬프트 조립 모듈 동일,
  *              HTTP/소유권 게이트만 생략 — `pilot_scene_spec_render.ts`와 같은 이유)
- *   표지 = **본문 그림 한 장**(ADR-0045) — 따로 굽지 않는다. 어느 쪽인지는 `COVER_SOURCE_PAGE`가 진실(현재 3쪽).
+ *   표지 = **본문 그림 한 장**(ADR-0045) — 따로 굽지 않는다. 어느 쪽인지는 `COVER_SOURCE_PAGE`(라이브 3쪽)이고,
+ *          책이 `coverPage`를 들고 있으면 그쪽이 이긴다(데모 전용 — `SampleSpec.coverPage` 주석).
  *
  * 사용:
  *   node scripts/gen_sample_book.ts --dry              # 콜 0회, 조립 결과만 (제목·쪽수·미치환 토큰)
  *   node scripts/gen_sample_book.ts magic-s0A          # 한 권
  *   node scripts/gen_sample_book.ts --all              # 3권 전부
  *   node scripts/gen_sample_book.ts magic-s0A --pages=3,7   # 일부 쪽만 재롤
+ *   node scripts/gen_sample_book.ts --retitle --all         # 제목만 다시 고른다 (콜 0회 · 그림 안 건드림)
+ *   node scripts/gen_sample_book.ts --thumbs --all          # 표지 썸네일만 다시 굽는다 (콜 0회)
  *
  * 산출:
- *   public/assets/sample-books/<id>/p01.webp … p10.webp   (표지 = COVER_SOURCE_PAGE쪽)
+ *   public/assets/sample-books/<id>/p01.webp … p10.webp   (표지 = 그 책의 coverPage쪽)
  *   public/assets/sample-books/<id>/cover-thumb.webp      (랜딩 표지 528px — 같은 쪽에서 굽는다)
  *   docs/content/sample-books/<id>.json                    (본문·메타 — src/lib/sampleBooks.ts 생성 입력)
  *   scratchpad 아래 _portrait_*.png (참조 초상 — 배포물 아님)
@@ -74,12 +77,33 @@ type SampleSpec = {
   hero: { name: string; type: string; typeKo: string; signatureItem: string; accentColor: string };
   /** 표지 바이라인의 «어린 작가» */
   authorName: string;
+  /**
+   * 이 책이 쓸 **제목 후보 번호**(0~2). 안 쓰면 0.
+   *
+   * 🔴 라이브 제목 표(`bookTitlesFor`)는 **건드리지 않는다**(편집장 "이거 데모는 라이브말고").
+   *    그 표는 아이에게 후보 셋을 내놓고 아이가 고르는 물건이라, 여기서 다른 번호를 고르는 것은
+   *    **다른 아이가 다르게 골랐다**는 뜻일 뿐 라이브 저작을 바꾸는 게 아니다. 셋 다 한국어·영어
+   *    양쪽에 이미 저작돼 있다(`companionPaletteI18n.ts`의 `<theme>.ep<seed>.title.<bi>.<idx>`).
+   *
+   * 왜 골랐나 (편집장 판정 2026-09-05): 세 권의 후보 0이 **전부 물음표**로 끝나 랜딩에
+   * 물음표 세 개가 나란히 섰다. 양옆 두 권을 서술형으로 옮겨 «질문 하나 + 서술 둘»로 만든다.
+   */
+  titleIdx?: 0 | 1 | 2;
+  /**
+   * 표지로 쓸 **본문 쪽 번호**. 안 쓰면 `COVER_SOURCE_PAGE`(라이브와 같은 3쪽).
+   *
+   * 🔴 **`COVER_SOURCE_PAGE`를 올려서 해결하지 않는다.** 그 상수는 라이브 표지 쪽이고
+   *    `FREE_PREVIEW_PAGES`(3) 이하여야 한다는 가드가 걸려 있다 — 무료 구간 밖을 가리키면
+   *    결제 전 유저의 삽화가 안 구워져 **표지가 영영 글자 표지로 남는다**(`storyConstants.ts`).
+   *    샘플북은 열 쪽이 이미 다 구워져 있어 그 제약이 없다. 그래서 **여기서만** 연다.
+   */
+  coverPage?: number;
 };
 
 const BOOKS: SampleSpec[] = [
   {
     id: "magic-s0A", theme: "magic" as StoryTheme, seed: 0, pick: "A", language: "ko",
-    styleIdx: 0, world: "animal",
+    styleIdx: 0, world: "animal", titleIdx: 2, coverPage: 5,
     hero: { name: "루미", type: "rabbit", typeKo: "토끼", signatureItem: "망토", accentColor: "보라" },
     authorName: "서아",
   },
@@ -91,7 +115,7 @@ const BOOKS: SampleSpec[] = [
   },
   {
     id: "adventure-s3B", theme: "adventure" as StoryTheme, seed: 3, pick: "B", language: "en",
-    styleIdx: 1, world: "animal",
+    styleIdx: 1, world: "animal", titleIdx: 2, coverPage: 5,
     hero: { name: "코니", type: "fox", typeKo: "여우", signatureItem: "배낭", accentColor: "주황" },
     authorName: "Ella",
   },
@@ -101,6 +125,7 @@ const argv = process.argv.slice(2);
 const dry = argv.includes("--dry");
 const emitOnly = argv.includes("--emit");
 const thumbsOnly = argv.includes("--thumbs");
+const retitleOnly = argv.includes("--retitle");
 const all = argv.includes("--all");
 const pagesArg = argv.find((a) => a.startsWith("--pages="));
 const onlyPages = pagesArg ? new Set(pagesArg.slice(8).split(",").map(Number)) : null;
@@ -135,7 +160,7 @@ if (dry) {
     const rows = book.outline20 as Row[];
     const bg = backgroundFromFactPack(book.factPack as { keyLocations?: unknown }) ?? "?";
     console.log(`\n══ ${b.id} · ${b.language} · ${STYLE_LABEL[b.styleIdx]} · ${b.world} ══`);
-    console.log(`제목: ${book.titleSuggestions[0]}  |  무대: ${bg}  |  주인공: ${b.hero.name}(${b.hero.typeKo})  |  작가: ${b.authorName}`);
+    console.log(`제목: ${book.titleSuggestions[b.titleIdx ?? 0]}  |  무대: ${bg}  |  주인공: ${b.hero.name}(${b.hero.typeKo})  |  작가: ${b.authorName}`);
     console.log(`쪽수: ${rows.length} (계약 ${STORYBOOK_PAGE_COUNT}) · sceneSpec ${rows.filter((r) => r.sceneSpec).length}`);
     const leftovers: string[] = [];
     rows.forEach((r) => {
@@ -237,7 +262,7 @@ async function buildOne(b: SampleSpec) {
   const rows = (book.outline20 as Row[]).slice().sort((x, y) => x.page - y.page);
   /** 부록 낱말의 입력 — `PreviewStory`와 **같은 함수**로 뽑는다(두 벌이면 부록이 갈린다). */
   const background = backgroundFromFactPack(book.factPack as { keyLocations?: unknown }) ?? "";
-  const title = book.titleSuggestions[0];
+  const title = book.titleSuggestions[b.titleIdx ?? 0];
   console.log(`제목 《${title}》 · 무대 ${background} · ${rows.length}쪽`);
 
   const CHILD_DESC = b.world === "human"
@@ -314,7 +339,7 @@ async function buildOne(b: SampleSpec) {
   async function worker() { let r; while ((r = queue.shift())) await renderPage(r); }
   await Promise.all(Array.from({ length: 4 }, worker));
 
-  makeThumb(b.id);
+  makeThumb(b);
 
   const metaDir = resolve(ROOT, "docs/content/sample-books");
   mkdirSync(metaDir, { recursive: true });
@@ -338,10 +363,18 @@ async function buildOne(b: SampleSpec) {
  *
  * 🔴 랜딩에 1024px 원본을 걸지 않는다. 그 자리는 CSS 264px이 최대라 원본은 4배를 낭비하고,
  *    이 섹션은 **첫 화면 무게**에 들어간다(무게 게이트: 첫 방문 폰). 2배(528px)까지만 굽는다.
- *    팝업 안의 표지는 그대로 원본(`COVER_SOURCE_PAGE`쪽 webp)을 쓴다 — 거기선 책 크기로 그려진다.
+ *    팝업 안의 표지는 그대로 원본(**그 책의 `coverPage`쪽** webp)을 쓴다 — 거기선 책 크기로 그려진다.
+ *    ⚠️ 쪽 번호가 책마다 갈릴 수 있게 된 뒤로 여기에 `COVER_SOURCE_PAGE`를 적으면 거짓이 된다
+ *       (2026-09-05 — magic-s0A·adventure-s3B는 5쪽이다). 썸네일과 팝업이 **같은 쪽**에서 나와야
+ *       "누른 것과 열린 것이 같은 책"이 성립한다 — 그 정합은 `sampleBooks.test.ts`가 잠근다.
  */
-function makeThumb(id: string) {
-  const pad = String(COVER_SOURCE_PAGE).padStart(2, "0");
+function coverPageOf(b: { coverPage?: number }): number {
+  return b.coverPage ?? COVER_SOURCE_PAGE;
+}
+
+function makeThumb(b: SampleSpec) {
+  const id = b.id;
+  const pad = String(coverPageOf(b)).padStart(2, "0");
   const src = existsSync(`${SCRATCH}/${id}_p${pad}.png`)
     ? `${SCRATCH}/${id}_p${pad}.png`
     : resolve(ROOT, `public/assets/sample-books/${id}/p${pad}.webp`);
@@ -353,6 +386,7 @@ function makeThumb(id: string) {
 
 function emitTable() {
   const metaDir = resolve(ROOT, "docs/content/sample-books");
+  const coverPageById = new Map(BOOKS.map((b) => [b.id, coverPageOf(b)]));
   const metas = BOOKS.map((b) => {
     const f = metaDir + "/" + b.id + ".json";
     if (!existsSync(f)) { console.error("🔴 " + b.id + ".json 없음 — 먼저 렌더할 것"); process.exit(1); }
@@ -375,7 +409,8 @@ function emitTable() {
     "    background: " + q(m.background) + ",",
     "    branch: " + m.branch + ",",
     "    styleLabel: " + q(m.styleLabel) + ",",
-    "    coverImageUrl: " + q("/assets/sample-books/" + m.id + "/p" + String(COVER_SOURCE_PAGE).padStart(2, "0") + ".webp") + ",",
+    "    coverPage: " + (coverPageById.get(m.id) ?? COVER_SOURCE_PAGE) + ",",
+    "    coverImageUrl: " + q("/assets/sample-books/" + m.id + "/p" + String(coverPageById.get(m.id) ?? COVER_SOURCE_PAGE).padStart(2, "0") + ".webp") + ",",
     "    coverThumbUrl: " + q("/assets/sample-books/" + m.id + "/cover-thumb.webp") + ",",
     "    pages: [",
     ...m.pages.map((pg) =>
@@ -395,7 +430,9 @@ function emitTable() {
     " *",
     " * 본문은 라이브와 **같은 결정론 조립**(buildAuthoredBookOutputs)의 산출물이라 아이가 실제로",
     " * 받는 글과 바이트가 같다. 삽화는 같은 프롬프트 모듈로 오프라인 렌더한 것이다.",
-    " * 표지 = 본문 그림 한 장(ADR-0045). 어느 쪽인지는 COVER_SOURCE_PAGE가 진실(현재 3쪽).",
+    " * 표지 = 본문 그림 한 장(ADR-0045). 어느 쪽인지는 각 권의 `coverPage`가 진실이다 —",
+    " * 기본값은 라이브와 같은 COVER_SOURCE_PAGE(3쪽)이고, 데모만 다른 쪽을 쓸 수 있다",
+    " * (생성기 `SampleSpec.coverPage` 주석 — 라이브 상수는 무료 구간 제약이 있어 못 올린다).",
     " */",
     "",
     "export interface SampleBookPage {",
@@ -418,6 +455,14 @@ function emitTable() {
     "  branch: number;",
     "  /** 사람이 읽는 화풍 라벨 */",
     "  styleLabel: string;",
+    "  /**",
+    "   * 표지로 쓴 본문 쪽 번호. 기본은 COVER_SOURCE_PAGE(3)이고 데모가 다른 쪽을 고를 수 있다.",
+    "   *",
+    "   * ⚠️ **화면은 이 값을 안 읽는다** — 표지는 `coverImageUrl`·`coverThumbUrl`로 그린다.",
+    "   *    이 필드는 «그 두 경로가 정말 이 쪽에서 나왔는가»를 `sampleBooks.test.ts`가 잠그기",
+    "   *    위해 있다. 소비부가 없다고 지우면 그 계약이 함께 사라진다.",
+    "   */",
+    "  coverPage: number;",
     "  /** 팝업 안에서 쓰는 표지 원본(1024). */",
     "  coverImageUrl: string;",
     "  /** 랜딩 표지 스택이 쓰는 썸네일(528) — 첫 화면 무게 때문에 원본을 안 건다. */",
@@ -436,7 +481,27 @@ function emitTable() {
   console.log("[emit] " + outPath + " — " + metas.length + "권 · " + metas.reduce((n, m) => n + m.pages.length, 0) + "쪽");
 }
 
-if (thumbsOnly) { for (const b of targets) makeThumb(b.id); process.exit(0); }
+/**
+ * `--retitle` — **제목만** 다시 고른다. 그림도 본문도 안 건드린다.
+ *
+ * 왜 있나: 제목 후보를 바꾸려고 `--all`을 돌리면 삽화 30장이 통째로 재롤된다(Gemini 콜 ·
+ * 그림이 달라진다 · 승인본이 날아간다). 조립은 결정론이라 네트워크 0회로 제목만 다시 뽑을 수 있다.
+ * 그래서 «후보 번호를 바꾼다»가 그림을 인질로 잡지 않는다.
+ */
+if (retitleOnly) {
+  const metaDir = resolve(ROOT, "docs/content/sample-books");
+  for (const b of targets) {
+    const f = `${metaDir}/${b.id}.json`;
+    if (!existsSync(f)) { console.error(`🔴 ${b.id}.json 없음`); process.exit(1); }
+    const meta = JSON.parse(readFileSync(f, "utf8")) as { title: string };
+    const next = assemble(b).titleSuggestions[b.titleIdx ?? 0];
+    console.log(`${b.id}: 《${meta.title}》 → 《${next}》${meta.title === next ? "  (그대로)" : ""}`);
+    meta.title = next;
+    writeFileSync(f, JSON.stringify(meta, null, 2));
+  }
+  process.exit(0);
+}
+if (thumbsOnly) { for (const b of targets) makeThumb(b); process.exit(0); }
 if (emitOnly) { emitTable(); process.exit(0); }
 
 for (const b of targets) await buildOne(b);
