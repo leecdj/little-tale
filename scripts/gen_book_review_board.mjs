@@ -105,7 +105,7 @@ books.forEach((b, bi) => {
   const rows = b.pages.map((p, i) => `
     <div class="prow">
       <div class="pn">p${p.page}<small>${ROLES[i] ?? ""}</small><b>${esc(p.shot ?? "")}</b></div>
-      <div class="pimg">${p.img ? `<img src="${p.img}" alt="${b.spec.key} p${p.page}" loading="lazy">` : `<div class="noimg">그림 없음</div>`}
+      <div class="pimg">${p.img ? `<img id="v-${bi}-${p.page}" src="${p.img}" alt="${b.spec.key} p${p.page}" loading="lazy">` : `<div class="noimg">그림 없음</div>`}
         <button class="pp" data-b="${bi}" data-p="${p.page}">프롬프트</button></div>
       <div class="ptxt edit" contenteditable="true" data-b="${bi}" data-p="${i}">${renderPage(p.raw, p.lines)}</div>
       <div class="pside">
@@ -131,13 +131,16 @@ books.forEach((b, bi) => {
 });
 
 // ── 가로(쪽 역할) 보기 ──
+// 🔴 여기서 data URI를 **다시 박지 않는다.** 초판이 그랬다가 판이 6.26MB가 됐다(같은 그림이 두 벌).
+//    자리만 만들고, 가로로 전환할 때 세로 보기의 <img>를 런타임에 복제한다 — 파일 크기는 반이 되고
+//    브라우저도 같은 디코드 결과를 재사용한다.
 let across = "";
 for (let i = 0; i < ROLES.length; i++) {
   const cells = books.map((b, bi) => {
     const p = b.pages[i];
-    return `<figure><button class="jump" data-b="${bi}" data-p="${p?.page ?? i + 1}">
-      ${p?.img ? `<img src="${p.img}" alt="" loading="lazy">` : `<div class="noimg">—</div>`}
-      </button><figcaption>${b.spec.key.split("-")[1]} · ${STYLE_LABEL[b.spec.styleIdx]}</figcaption></figure>`;
+    return `<figure><button class="jump" data-b="${bi}" data-p="${p?.page ?? i + 1}"
+      ><span class="slot" data-from="v-${bi}-${p?.page ?? i + 1}"></span
+      ></button><figcaption>${b.spec.key.split("-")[1]} · ${STYLE_LABEL[b.spec.styleIdx]}</figcaption></figure>`;
   }).join("");
   across += `<section class="rowsec"><h3>p${i + 1} <small>${ROLES[i]}</small></h3><div class="strip">${cells}</div></section>`;
 }
@@ -201,6 +204,7 @@ main{padding:14px 16px 220px;max-width:1180px;margin:0 auto}
 .strip figure{margin:0}
 .strip .jump{padding:0;border:0;background:none;cursor:pointer;display:block;width:100%}
 .strip img{width:100%;border-radius:9px;display:block}
+.strip .noimg{aspect-ratio:1}
 .strip figcaption{font-size:11px;color:var(--sub);margin-top:3px;text-align:center}
 footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--accent);padding:9px 16px;z-index:10}
 footer .frow{display:flex;gap:9px;align-items:center;max-width:1180px;margin:0 auto;flex-wrap:wrap}
@@ -252,7 +256,18 @@ function ser(el){
 }
 /* 보기 전환 */
 const MV=document.getElementById("mv"),MH=document.getElementById("mh");
+let filled=false;
+function fillStrips(){
+  if(filled) return; filled=true;
+  document.querySelectorAll("#horizontal .slot").forEach(sl=>{
+    const src=document.getElementById(sl.dataset.from);
+    if(!src){sl.className="noimg";sl.textContent="—";return}
+    const img=new Image(); img.src=src.src; img.loading="lazy"; img.alt="";
+    sl.replaceWith(img);
+  });
+}
 function mode(v){
+  if(!v) fillStrips();                       // 가로를 처음 열 때만 채운다
   document.getElementById("vertical").hidden=!v;
   document.getElementById("horizontal").hidden=v;
   document.getElementById("dots").hidden=!v;
