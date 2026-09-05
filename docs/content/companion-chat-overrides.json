@@ -129,7 +129,7 @@
   },
   {
     "key": "adventure.ep2.senseChat",
-    "value": "팔랑~ 지도 조각이 나뭇가지에 걸려 있어! 그런데 저기선 토끼가 코를 훌쩍이며 울고 있어."
+    "value": "어? 저기 봐! 팔랑~ 지도 조각이 나뭇가지에 걸려 있어!⏎그런데 저기선 토끼가 코를 훌쩍이며 울고 있어."
   },
   {
     "key": "adventure.ep2.situationChat",
@@ -141,7 +141,7 @@
   },
   {
     "key": "adventure.ep3.echoChat[0]",
-    "value": "수정 하나가 톡 떨어졌어!"
+    "value": "그러자 수정 하나가 톡 떨어졌어!"
   },
   {
     "key": "adventure.ep3.echoChat[1]",
@@ -253,7 +253,7 @@
   },
   {
     "key": "family.ep0.senseChat",
-    "value": "어? 저기 소파 밑에 곰인형 발이 쏙 나와 있고, 달력엔 반짝이는 스티커가 붙어 있어!"
+    "value": "어? 저기 소파 밑에 곰인형 발이 쏙 나와 있어!⏎그리고 달력엔 반짝이는 스티커가 붙어 있네!"
   },
   {
     "key": "family.ep0.situationChat",
@@ -285,7 +285,7 @@
   },
   {
     "key": "family.ep1.obstaclePlay.bubbleChat",
-    "value": "부엌에서 펑! 밀가루 봉투가 터졌어! 하얀 가루가 뿌옇게 떠올라!"
+    "value": "앗, 그런데 부엌에서 펑! 밀가루 봉투가 터졌어! 하얀 가루가 뿌옇게 떠올라!"
   },
   {
     "key": "family.ep1.senseChat",
@@ -657,7 +657,7 @@
   },
   {
     "key": "growth.ep0.obstaclePlay.bubbleChat",
-    "value": "창가 책상으로 가는데, 커다란 책수레가 길을 가로막고 있어! 이걸 어떻게 지나갈까?"
+    "value": "앗, 그런데 창가 책상으로 가는데 커다란 책수레가 길을 딱 가로막고 있어!"
   },
   {
     "key": "growth.ep0.senseChat",
@@ -933,7 +933,7 @@
   },
   {
     "key": "magic.ep2.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데무지개 방울이 잔뜩 부풀어 우리 앞을 가려 버렸어!"
+    "value": "앗, 그런데 무지개 방울이 잔뜩 부풀어 우리 앞을 가려 버렸어!"
   },
   {
     "key": "magic.ep2.senseChat",
@@ -1037,7 +1037,7 @@
   },
   {
     "key": "nature.ep0.senseChat",
-    "value": "어? 저기 클로버 숲이 있어! 근데 나무 위 둥지는 흔들리고 있어!"
+    "value": "어? 저기 클로버 숲이 있어!⏎근데 나무 위 둥지는 흔들리고 있어!"
   },
   {
     "key": "nature.ep0.situationChat",
@@ -1105,7 +1105,7 @@
   },
   {
     "key": "nature.ep3.obstaclePlay.bubbleChat",
-    "value": "갈색 낙엽들이 산처럼 수북하게 쌓여 있어."
+    "value": "앗, 그런데 가는 길에 갈색 낙엽이 산처럼 수북하게 쌓여 있어!"
   },
   {
     "key": "nature.ep3.senseChat",

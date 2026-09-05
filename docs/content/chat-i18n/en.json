@@ -144,8 +144,8 @@
     "en": "Oh? I see a teddy bear's foot under the sofa and a bright star sticker on the calendar! Both are so interesting!"
   },
   "family.episodes.0.senseChat": {
-    "ko": "어? 저기 소파 밑에 곰인형 발이 쏙 나와 있고, 달력엔 반짝이는 스티커가 붙어 있어!",
-    "en": "Oh? There's a teddy bear's foot sticking out from under the sofa, and a bright sticker on the calendar!"
+    "ko": "어? 저기 소파 밑에 곰인형 발이 쏙 나와 있어!⏎그리고 달력엔 반짝이는 스티커가 붙어 있네!",
+    "en": "Oh? There's a teddy bear's foot sticking out from under the sofa!⏎And there's a bright sticker on the calendar!"
   },
   "family.episodes.0.senseQuestion": {
     "ko": "뭘 먼저 볼까?",
@@ -2364,8 +2364,8 @@
     "en": "Poof! The flour bag burst, and a white flour cloud floated in the kitchen! Let's put it back into the bowl!"
   },
   "family.episodes.1.obstaclePlay.bubbleChat": {
-    "ko": "부엌에서 펑! 밀가루 봉투가 터졌어! 하얀 가루가 뿌옇게 떠올라!",
-    "en": "Poof! The flour bag burst in the kitchen! The white flour floated up!"
+    "ko": "앗, 그런데 부엌에서 펑! 밀가루 봉투가 터졌어! 하얀 가루가 뿌옇게 떠올라!",
+    "en": "Oh no, poof! The flour bag burst in the kitchen! The white flour floated up!"
   },
   "family.episodes.1.obstaclePlay.question": {
     "ko": "밀가루를 어떻게 치우지?",
@@ -3424,8 +3424,8 @@
     "en": "Whoosh~ A piece of paper stuck to my face! It's a map piece! Over there, the rabbit is crying, 'My kite!'"
   },
   "adventure.episodes.2.senseChat": {
-    "ko": "팔랑~ 지도 조각이 나뭇가지에 걸려 있어! 그런데 저기선 토끼가 코를 훌쩍이며 울고 있어.",
-    "en": "Whoosh~ A map piece got caught in a tree branch! But over there, the rabbit is sniffling and crying."
+    "ko": "어? 저기 봐! 팔랑~ 지도 조각이 나뭇가지에 걸려 있어!⏎그런데 저기선 토끼가 코를 훌쩍이며 울고 있어.",
+    "en": "Oh? Look over there! Whoosh~ A map piece got caught in a tree branch!⏎But over there, the rabbit is sniffling and crying."
   },
   "adventure.episodes.2.senseQuestion": {
     "ko": "뭘 먼저 살펴보지?",
@@ -3944,8 +3944,8 @@
     "en": "The rabbit shared a piece of the stone, saying, \"It's the light of friendship!\" The whole crystal cave sparkled with that light!"
   },
   "adventure.episodes.3.echoChat.0": {
-    "ko": "수정 하나가 톡 떨어졌어!",
-    "en": "A crystal plopped down!"
+    "ko": "그러자 수정 하나가 톡 떨어졌어!",
+    "en": "And then a crystal plopped down!"
   },
   "adventure.episodes.3.echoChat.1": {
     "ko": "토끼가 고맙다며 반짝돌 조각을 하나 나눠 줬어!",
@@ -8092,8 +8092,8 @@
     "en": "Oh no, a big book cart is blocking the way to my seat! The wheels creak, and I can't make a loud noise in the library!"
   },
   "growth.episodes.0.obstaclePlay.bubbleChat": {
-    "ko": "창가 책상으로 가는데, 커다란 책수레가 길을 가로막고 있어! 이걸 어떻게 지나갈까?",
-    "en": "On the way to the window desk, a big book cart is in the way! How should we get past it?"
+    "ko": "앗, 그런데 창가 책상으로 가는데 커다란 책수레가 길을 딱 가로막고 있어!",
+    "en": "Oh no, on the way to the window desk, a big book cart is blocking the way!"
   },
   "growth.episodes.0.obstaclePlay.question": {
     "ko": "책상까지 어떻게 갈까?",
@@ -11808,7 +11808,7 @@
     "en": "Pop! When I touched the water drops, poof! A rainbow bubble grew big and blocked my way!"
   },
   "magic.episodes.2.obstaclePlay.bubbleChat": {
-    "ko": "앗, 그런데무지개 방울이 잔뜩 부풀어 우리 앞을 가려 버렸어!",
+    "ko": "앗, 그런데 무지개 방울이 잔뜩 부풀어 우리 앞을 가려 버렸어!",
     "en": "Oh no, the rainbow bubble grew big and blocked our way!"
   },
   "magic.episodes.2.obstaclePlay.question": {
@@ -13660,8 +13660,8 @@
     "en": "Oh? A four-leaf clover peeked out and hid again! The nest on the tree is tipping over!"
   },
   "nature.episodes.0.senseChat": {
-    "ko": "어? 저기 클로버 숲이 있어! 근데 나무 위 둥지는 흔들리고 있어!",
-    "en": "Oh? There's a clover field over there! But look, the nest on the tree is moving!"
+    "ko": "어? 저기 클로버 숲이 있어!⏎근데 나무 위 둥지는 흔들리고 있어!",
+    "en": "Oh? There's a clover field over there!⏎But look, the nest up in the tree is moving!"
   },
   "nature.episodes.0.senseQuestion": {
     "ko": "먼저 어디부터 가 볼까?",
@@ -14652,8 +14652,8 @@
     "en": "Oh, soft underfoot! I jumped into the leaf pile! I laughed as I sank in!"
   },
   "nature.episodes.3.obstaclePlay.bubbleChat": {
-    "ko": "갈색 낙엽들이 산처럼 수북하게 쌓여 있어.",
-    "en": "The brown leaves are piled up like a mountain."
+    "ko": "앗, 그런데 가는 길에 갈색 낙엽이 산처럼 수북하게 쌓여 있어!",
+    "en": "Oh no, the brown leaves on the way are piled up like a mountain!"
   },
   "nature.episodes.3.obstaclePlay.question": {
     "ko": "무엇을 해볼까?",

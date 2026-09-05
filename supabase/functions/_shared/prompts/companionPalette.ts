@@ -143,6 +143,14 @@ export function challengeSetForBeat(
 // [완전저작 spec 2026-07-07 §①] 저작 필드 확장 — qFrag(질문 조각)·result(선택 결과문)·crisisIntro(위기 중계)
 //   + 신규 저작 풀(greetings·playActions·explorePairs·advance/celebrate/rest/farewellActions·transitions·climax/farewellByGoal).
 //   전부 옵셔널: 미저작 테마는 아래 접근자들의 결정론 폴백으로 동작한다 (LLM 폴백 아님 — 기계 변환).
+/**
+ * Q2 낌새 버블을 «두 버블»로 가르는 자리표. 본문에 절대 안 나오는 글자를 쓴다 —
+ * 줄바꿈(`\n`)을 쓰면 영어 감사 스크립트가 «한 줄 = 한 항목»으로 세는 표를 깨뜨린다
+ * (`audit_chat_context.ts`·`audit_chat_card.ts`가 번호 매긴 줄로 주고받는다).
+ * 눈에 보이는 글자라 어디로 새든 바로 들킨다.
+ */
+export const BUBBLE_SPLIT = "⏎";
+
 export type AuthoredOption = {
   id: string; label: string; display: string; value: string; qFrag?: string; result?: string;
   /** [선택 반영 2026-07-13] 책 본문에 삽입되는 **존댓말 짧은 행동절**(문장 아님 — 프로즈 문장에 이어붙는다).
@@ -270,7 +278,23 @@ export type SeedEpisode = {
   //    분기형은 [A, B] 중 정의된 쪽만 오버라이드(undefined = 원문 사용). ⚠️ 워크북/codegen 반영 필요.
   //    스킵 정책: 원문이 공백 제외 ≈30자(지향치 — 하드컷은 래칫 가드 40자) 이하면 목표 충족 → 오버라이드 생략(무저작 = 버그 아님).
   //    길이 래칫 가드: companionAuthoredRun.test.ts "간결 계약: 버블 길이".
-  senseChat?: string;                  // Q2 버블2 챗 버전
+  /**
+   * Q2 버블2 챗 버전. **`⏎`가 있으면 그 자리에서 두 버블로 갈라진다**(편집장 결정 2026-09-05, 2안).
+   *
+   * ## 왜 Q2만인가
+   * Q2 낌새는 카드 두 장이 **서로 다른 대상**을 가리키는 유일한 턴이다(「지도 조각」 / 「우는 토끼」).
+   * 그래서 24개 중 17개가 한 버블에 대상 둘을 욱여넣고 있었다 — 다른 턴의 「A했어! 그런데 B」는
+   * 같은 대상의 반전이라 가를 이유가 없다. 그 근거로 버블 상한도 **Q2만** 4로 열었다
+   * (`companionAuthoredRun.test.ts` 간결 계약).
+   *
+   * ## 왜 배열이 아니라 구분자인가
+   * `string[]`로 바꾸면 타입은 정직해지지만 소비처가 여덟 곳 딸려 온다 — 그중
+   * `companionChatOverrides.put()`은 **문자열이 아니면 조용히 버린다**(= 소실 감시가 그 자리에서
+   * 꺼진다). i18n 키도 `senseChat` → `senseChat.0`으로 갈려 영어 스물네 줄이 통째로 재키잉된다.
+   * 구분자는 타입·키·소비처를 하나도 안 건드리고, 새더라도 아이 화면엔 «보이는 글자»로 남아
+   * 즉시 들킨다. 새지 않는 것은 가드가 지킨다(`companionAuthoredRun.test.ts` 이음매 3종).
+   */
+  senseChat?: string;
   /** Q10 작별 신호 — 시드별 override. 미저작이면 테마 공통을 쓴다.
    *  [2026-07-20] 시드마다 시각(낮/밤)이 달라 테마 공통 문장이 시간을 거꾸로 돌리는 경우가 있다:
    *  가족 시드3은 Q1부터 밤 침대방이고 질문도 "밤 인사할까?"인데 공통 문장이 "창밖이 노을빛으로"였다. */
@@ -585,7 +609,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { // 시드2 (초록 언덕) — "바람에 날아온 지도" (bi0=지도 조각 모으기 / bi1=연 되찾기)
         // [골든템플릿 v2 2026-07-13] 워크북 v1.6-final 이관. 목표쌍 = GOAL_PAIR_INDEX(goal.3·goal.4).
         sense: "팔랑~ 종이가 얼굴에 착 붙었어! 지도 조각이야! 저기선 토끼가 \"내 연~!\" 하고 울어.",
-        senseChat: "팔랑~ 지도 조각이 나뭇가지에 걸려 있어! 그런데 저기선 토끼가 코를 훌쩍이며 울고 있어.",
+        senseChat: "어? 저기 봐! 팔랑~ 지도 조각이 나뭇가지에 걸려 있어!⏎그런데 저기선 토끼가 코를 훌쩍이며 울고 있어.",
         senseQuestion: "뭘 먼저 살펴보지?",
         approaches: [
           { id: "adventure.explore.2.a", display: "🗺️ 조각을 자세히 보자!", value: "지도 조각을 자세히 보기",
@@ -737,7 +761,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         echoes: [
           "수정 하나가 톡, 선물처럼 떨어졌어! 저기 바닥엔 토끼 반짝돌도 반짝반짝 빛나! 토끼가 폴짝폴짝 뛰어!",
           "토끼가 반짝돌 조각을 나눠 주며 \"우정의 빛이야!\" 하고 웃었어. 그 빛에 저 안쪽 수정 방도 반짝반짝 빛나!" ],
-        echoChat: ["수정 하나가 톡 떨어졌어!", "토끼가 고맙다며 반짝돌 조각을 하나 나눠 줬어!"],
+        echoChat: ["그러자 수정 하나가 톡 떨어졌어!", "토끼가 고맙다며 반짝돌 조각을 하나 나눠 줬어!"],
         // [에필로그 소유] Q9 = 수정·반짝돌 조각을 받는다 · Q10 = 토끼와 작별(깜깜 동굴 = 빛으로 인사).
         closing: {
           rest: [
@@ -1297,7 +1321,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — 무지개 방울이 앞을 가림(길목 장애물).
         obstaclePlay: {
           bubble: "통통! 물방울을 만지니 뿅! 무지개 방울이 잔뜩 부풀어 앞을 가려 버렸어!",
-          bubbleChat: "앗, 그런데무지개 방울이 잔뜩 부풀어 우리 앞을 가려 버렸어!",
+          bubbleChat: "앗, 그런데 무지개 방울이 잔뜩 부풀어 우리 앞을 가려 버렸어!",
           question: "무지개 방울을 어떻게 지나갈까?",
           options: [
             { id: "magic.ep2.obstacle.a", display: "💦 뿅뿅 터뜨리며 가자!", value: "방울을 뿅뿅 터뜨리며 가기",
@@ -1755,7 +1779,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { // 시드0 (거실) — "댕댕이 생일과 낀 곰인형" (A=강아지 생일파티 / B=곰인형 꺼내기)
         // [골든템플릿 v2 2026-07-13] 워크북 v1.6-final로 스토리 개정(할머니 깜짝파티→댕댕이 생일)+1위기 구조 이관.
         sense: "어? 소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝! 둘 다 궁금해!",
-        senseChat: "어? 저기 소파 밑에 곰인형 발이 쏙 나와 있고, 달력엔 반짝이는 스티커가 붙어 있어!",
+        senseChat: "어? 저기 소파 밑에 곰인형 발이 쏙 나와 있어!⏎그리고 달력엔 반짝이는 스티커가 붙어 있네!",
         senseQuestion: "뭘 먼저 볼까?",
         approaches: [
           { id: "family.explore.0.a", bookFrag: "소파 밑 곰인형을 살짝 당겨 보았어요", display: "🧸 곰인형을 살펴보자!", value: "곰인형을 당겨 보기",
@@ -1865,7 +1889,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // 뭉게구름이 둥실 떠오름 → 톡 잡아 그릇에 담기(폭발하면 위로 뜨는 게 자연스러움).
         obstaclePlay: {
           bubble: "펑! 밀가루 봉투가 터지며 하얀 밀가루 뭉게구름이 부엌 가득 둥실둥실 떠올랐어! 톡 잡아서 그릇에 다시 담자!",
-          bubbleChat: "부엌에서 펑! 밀가루 봉투가 터졌어! 하얀 가루가 뿌옇게 떠올라!",
+          bubbleChat: "앗, 그런데 부엌에서 펑! 밀가루 봉투가 터졌어! 하얀 가루가 뿌옇게 떠올라!",
           question: "밀가루를 어떻게 치우지?",
           options: [
             { id: "family.ep1.obstacle.a", display: "❄️ 그릇에 담자!", value: "톡톡 잡아 그릇에 담기",
@@ -3199,7 +3223,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 (시드 공유, 도구 없음) — 연필 굴리기. 에코는 목표별
         obstaclePlay: {
           bubble: "앗, 자리로 가는 길목을 커다란 책수레가 떡 막았어! 바퀴가 삐그덕삐그덕, 도서관이라 큰 소리도 못 내!",
-          bubbleChat: "창가 책상으로 가는데, 커다란 책수레가 길을 가로막고 있어! 이걸 어떻게 지나갈까?",
+          bubbleChat: "앗, 그런데 창가 책상으로 가는데 커다란 책수레가 길을 딱 가로막고 있어!",
           question: "책상까지 어떻게 갈까?",
           // [§11.2 재저작 2026-07-22, ST-B 배정표 A.2] 옛 B "수레를 살살 밀어 옮기자"는 게임(통과)과
           // 모순이라 통과 동사로 재저작 — A=밑으로 기어가기(숙이기) / B=옆으로 폴짝(점프). 둘 다 조용히 통과.
@@ -4390,7 +4414,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { // 시드0 (시냇가) — "숨은 네잎클로버와 기우는 둥지" (A=네잎클로버 / B=둥지 살펴 주기)
         // [골든템플릿 v2 2026-07-13] 워크북 v1.6-final로 이관. 레지스터: 감각 관찰(고요한 경이 — "모험" 금지).
         sense: "어? 네잎클로버가 살짝 보였다 숨었어! 나무 위엔 둥지가 아슬아슬 기울어지고 있어!",
-        senseChat: "어? 저기 클로버 숲이 있어! 근데 나무 위 둥지는 흔들리고 있어!",
+        senseChat: "어? 저기 클로버 숲이 있어!⏎근데 나무 위 둥지는 흔들리고 있어!",
         senseQuestion: "먼저 어디부터 가 볼까?",
         approaches: [
           { id: "nature.explore.0.a", bookFrag: "클로버 풀숲 쪽으로 성큼 다가갔어요", display: "🍀 클로버 풀숲으로!", value: "클로버 풀숲으로 가 보기",
@@ -4681,7 +4705,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — 워크북 "낙엽 더미 한 번 더 빠지기"(놀이 반복)를 그대로 살림.
         obstaclePlay: {
           bubble: "앗, 발밑이 폭신! 낙엽 더미에 풍덩 빠졌어! 사르륵 파묻혀 깔깔 웃음이 났어!",
-          bubbleChat: "갈색 낙엽들이 산처럼 수북하게 쌓여 있어.",
+          bubbleChat: "앗, 그런데 가는 길에 갈색 낙엽이 산처럼 수북하게 쌓여 있어!",
           question: "무엇을 해볼까?",
           options: [
             { id: "nature.ep3.obstacle.a", bookFrag: "낙엽을 쓱쓱 쓸어 모아 커다란 낙엽 산을 쌓았어요", display: "🍂 낙엽을 쓸어 모으자!", value: "낙엽을 쓸어 모아 산 쌓기", result: "쓱쓱! 낙엽을 쓸어 모으니 커다란 산이 됐어!" },

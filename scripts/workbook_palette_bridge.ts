@@ -4,6 +4,7 @@
  *      (팔레트 파일이 옮겨져도 고칠 곳이 여기 하나).
  */
 export {
+  BUBBLE_SPLIT,
   PALETTES_V2,
   paletteV2For,
   episodeFor,
