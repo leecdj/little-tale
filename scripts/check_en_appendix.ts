@@ -1,0 +1,245 @@
+/**
+ * check_en_appendix.ts — **영어 부록 낱말이 그 책에 실제로 있는가.**
+ *
+ * ## 왜 생겼나 (검수 2026-09-05)
+ * 부록은 아이에게 «이 책 전용 낱말 다섯»이라고 말한다. 영어책에서는 그 다섯 중
+ * **47/240(19.6%)이 그 책에 없다.** 한국어는 같은 자로 0이다 — 2026-09-01에 「범용어」
+ * 칸(«어느 책에나 있겠지»)을 버렸기 때문이고, 영어는 그 칸을 아직 쓴다.
+ * 그리고 **그것을 재는 자가 없었다.** 이 파일이 그 자다.
+ *
+ * ## 왜 `*.test.ts`가 아니라 스크립트인가
+ * `.husky/pre-commit`이 `npm test`를 돌리고 `node --test`는 하위 폴더의 `*.test.ts`를 전부 자동으로 줍는다.
+ * 이 자는 **빨간 채로 태어나야** 하는데(측정이 곧 기준선이다) 테스트로 만들면 커밋이 안 되고
+ * `--no-verify`는 금지다. 같은 길을 간 선례가 있다 — `check_child_korean.ts`.
+ * 초록이 되면 `npm run verify` + `*.test.ts` 양쪽에 건다(계획 Phase 5).
+ *
+ * ## 재는 것 — 다섯 자
+ *  1. 범용 칸이 없다            (`role: "universal"` 0건)
+ *  2. 표제어 실재               (배경 풀의 모든 표제어가 그 책 산문에 있다)
+ *  3. 아이가 받는 다섯이 그 책에  (**세 호출 경로 전부**)
+ *  4. 운 보장                   (다섯 중 운 가족을 가진 낱말 ≥ 1 — 3장이 운 놀이다)
+ *  5. 한국어 강등 0             (`appendixWordLanguage() === "en"`)
+ *
+ * ## 🔴 세 호출 경로를 다 도는 이유
+ * 라이브가 부르는 방식이 하나가 아니다. 한 방식만 재면 그 자는 아이가 실제로 받는 것을
+ * 못 본다 — `wordArt.test.ts`가 같은 종류의 결함을 두 번 고쳤다.
+ *   ⓐ 본문 없이(분기 0·1)   — 로딩 중·무료 구간. `prose` 필터가 없어 풀이 그대로 나온다
+ *   ⓑ `branch:0` + 본문     — `PreviewStory`(스키마에 분기가 없어 언제나 0)
+ *   ⓒ `branch:b` + 본문     — `SampleBookViewer`(샘플 책은 분기를 안다)
+ *
+ *   node scripts/check_en_appendix.ts          # 사람이 읽는 보고 + 종료코드
+ */
+import {
+  appendixThemes,
+  appendixBackgroundsFor,
+} from "../src/lib/appendix/wordDictionary.ts";
+import {
+  EN_DISTINCTIVE,
+  EN_UNIVERSAL,
+  enDistinctiveWordsFor,
+} from "../src/lib/appendix/wordDictionaryEn.ts";
+import {
+  selectAppendixWords,
+  appendixWordLanguage,
+} from "../src/lib/appendix/selectAppendixWords.ts";
+import { isPlayableRime } from "../src/lib/appendix/rimeBank.ts";
+import { enLiveProse } from "../src/lib/appendix/enProse.ts";
+
+/** 한 경로 = (테마, 배경, 시드, 분기) + 그 책 산문. */
+export interface EnPath {
+  theme: string;
+  bg: string;
+  seed: number;
+  branch: 0 | 1;
+  prose: string;
+  /** 보고에 찍는 이름 — `nature/s1A` */
+  tag: string;
+}
+
+/** 저작된 영어 경로 전부. 산문이 없는 경로는 빠진다. */
+export function enPaths(): EnPath[] {
+  const out: EnPath[] = [];
+  for (const theme of appendixThemes()) {
+    const bgs = appendixBackgroundsFor(theme);
+    for (let seed = 0; seed < bgs.length; seed++) {
+      for (const branch of [0, 1] as const) {
+        const prose = enLiveProse(theme, bgs[seed], seed, branch);
+        if (!prose) continue;
+        out.push({
+          theme,
+          bg: bgs[seed],
+          seed,
+          branch,
+          prose,
+          tag: `${theme}/s${seed}${branch ? "B" : "A"}`,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** 세 호출 경로. `branch`는 선택기에 넘길 값이고 `p.branch`는 그 책의 진짜 분기다. */
+const CALL_SHAPES = [
+  { key: "ⓐ", label: "본문 없이(분기 0·1)", withProse: false, liveBranch: false },
+  { key: "ⓑ", label: "branch:0 + 본문 (PreviewStory)", withProse: true, liveBranch: false },
+  { key: "ⓒ", label: "branch:b + 본문 (SampleBookViewer)", withProse: true, liveBranch: true },
+] as const;
+
+function setFor(p: EnPath, shape: (typeof CALL_SHAPES)[number]) {
+  return selectAppendixWords({
+    theme: p.theme,
+    background: p.bg,
+    branch: shape.liveBranch ? p.branch : 0,
+    language: "en",
+    prose: shape.withProse ? p.prose : undefined,
+  });
+}
+
+export interface GateResult {
+  name: string;
+  ok: boolean;
+  /** 사람이 읽는 한 줄 요약 */
+  summary: string;
+  /** 빨간 항목들 — 최대 몇 개만 찍는다 */
+  detail: string[];
+}
+
+/** 자 1 — 「범용」 칸이 없다. ⚠️ 배경 풀 안에 남아 있어도 잡아야 한다. */
+export function gateNoUniversal(): GateResult {
+  const all = [...Object.values(EN_DISTINCTIVE).flat(), ...EN_UNIVERSAL];
+  const bad = all.filter((e) => e.role === "universal");
+  return {
+    name: "1. 범용 칸이 없다",
+    ok: bad.length === 0,
+    summary: `role:"universal" ${bad.length}건`,
+    detail: bad.slice(0, 8).map((e) => `${e.id}(${e.word})`),
+  };
+}
+
+/** 자 2 — 배경 풀의 모든 표제어가 그 책 산문에 있다(= 제거 대상). */
+export function gateHeadwordsAlive(paths: EnPath[]): GateResult {
+  let dead = 0;
+  const badPaths: string[] = [];
+  for (const p of paths) {
+    const miss = enDistinctiveWordsFor(p.theme, p.bg, p.branch).filter(
+      (e) => !p.prose.includes(e.word),
+    );
+    dead += miss.length;
+    if (miss.length) badPaths.push(`${p.tag}(${miss.length})`);
+  }
+  return {
+    name: "2. 표제어가 그 책 산문에 실재",
+    ok: dead === 0,
+    summary: `제거 대상 ${dead}표제어 · ${badPaths.length}/${paths.length} 경로`,
+    detail: badPaths.slice(0, 10),
+  };
+}
+
+/** 자 3 — 아이가 받는 다섯이 전부 그 책에 있다. 세 호출 경로 전부. */
+export function gateFiveInBook(paths: EnPath[]): GateResult {
+  const lines: string[] = [];
+  let allOk = true;
+  for (const shape of CALL_SHAPES) {
+    let words = 0;
+    let miss = 0;
+    const badPaths: string[] = [];
+    for (const p of paths) {
+      const set = setFor(p, shape);
+      if (!set) continue;
+      const gone = set.all.filter((w) => !p.prose.includes(w.word));
+      words += set.all.length;
+      miss += gone.length;
+      if (gone.length) badPaths.push(p.tag);
+    }
+    if (miss) allOk = false;
+    lines.push(
+      `${shape.key} ${miss}/${words} · 어긋난 경로 ${badPaths.length}/${paths.length}  — ${shape.label}`,
+    );
+  }
+  return {
+    name: "3. 아이가 받는 다섯이 그 책에 있다",
+    ok: allOk,
+    summary: lines[0].split("—")[0].trim() + " …(세 경로)",
+    detail: lines,
+  };
+}
+
+/** 자 4 — 다섯 중 운 가족을 가진 낱말이 하나 이상(3장이 운 놀이다). */
+export function gateRimePlayable(paths: EnPath[]): GateResult {
+  const bad: string[] = [];
+  for (const p of paths) {
+    // 아이가 실제로 받는 모양(ⓑ)으로 판정한다 — 3장이 서는지가 질문이다.
+    const set = setFor(p, CALL_SHAPES[1]);
+    if (set && !set.all.some((w) => isPlayableRime(w.rime))) bad.push(p.tag);
+  }
+  return {
+    name: "4. 3장(운 모으기)이 선다",
+    ok: bad.length === 0,
+    summary: `운 없는 경로 ${bad.length}/${paths.length}`,
+    detail: bad,
+  };
+}
+
+/**
+ * 자 5 — 한국어로 강등되지 않는다.
+ *
+ * 🔴 **이 자가 없으면 오진한다.** 강등된 경로는 한국어 낱말을 받으므로 영어 산문 대조에서
+ *    전부 빨갛게 나온다 — 원인이 「낱말이 그 책에 없다」로 뒤바뀐다.
+ *    강등은 `isEnglishSet()`이 «분기 풀 ≥ 5 − EN_UNIVERSAL_COUNT»를 못 넘을 때 일어난다.
+ */
+export function gateNoKoreanFallback(paths: EnPath[]): GateResult {
+  const bad: string[] = [];
+  for (const p of paths) {
+    for (const branch of [0, p.branch] as const) {
+      const lang = appendixWordLanguage({
+        theme: p.theme,
+        background: p.bg,
+        branch,
+        language: "en",
+      });
+      if (lang !== "en") bad.push(`${p.tag}(branch:${branch})`);
+    }
+  }
+  return {
+    name: "5. 한국어로 강등되지 않는다",
+    ok: bad.length === 0,
+    summary: `강등 ${bad.length}건`,
+    detail: [...new Set(bad)].slice(0, 10),
+  };
+}
+
+export function runGates(): GateResult[] {
+  const paths = enPaths();
+  return [
+    gateNoUniversal(),
+    gateHeadwordsAlive(paths),
+    gateFiveInBook(paths),
+    gateRimePlayable(paths),
+    gateNoKoreanFallback(paths),
+  ];
+}
+
+function main() {
+  const paths = enPaths();
+  const results = runGates();
+
+  console.log(`\n영어 부록 낱말 정합 — 저작된 경로 ${paths.length}개\n`);
+  for (const r of results) {
+    console.log(`${r.ok ? "✅" : "🔴"} ${r.name} — ${r.summary}`);
+    for (const d of r.detail) console.log(`      ${d}`);
+  }
+
+  const red = results.filter((r) => !r.ok);
+  if (red.length === 0) {
+    console.log("\n✅ 다섯 자 전부 통과 — 아이가 받는 영어 낱말은 전부 그 책의 낱말이다\n");
+    return;
+  }
+  console.log(
+    `\n🔴 ${red.length}/${results.length} 자가 빨갛다 — 계획 = docs/superpowers/plans/2026-09-05-en-appendix-prose-alignment.md\n`,
+  );
+  process.exitCode = 1;
+}
+
+/** 임포트만으로는 안 돈다 — 스크립트로 불렀을 때만(검수 중 실사고 방지). */
+if (import.meta.url === `file://${process.argv[1]}`) main();
