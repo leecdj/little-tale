@@ -3,14 +3,21 @@ import { render, cleanup } from '@testing-library/react';
 import { act } from 'react';
 import { AppendixDemo } from './AppendixDemo';
 import { DEMO_BEATS } from '@/lib/appendixDemoBeats';
+import { DEMO_BEATS_EN } from '@/lib/appendixDemoBeats.en';
 
 /**
  * 랜딩 부록 시연의 **재생 계약** 회귀 가드(편집장 지시 2026-08-30).
  *
- * 계약 둘:
+ * 계약 셋:
  *  ① 시연은 **끊기지 않는다** — 네 번째 장 다음은 첫 장이고, 멈추는 조건은 없다.
  *  ② 레일을 누르면 그 장으로 **건너뛰고 거기서부터 계속 흐른다** — 2번을 누르면 3번으로
  *     이어진다. 누른 장에 머무르면 안 된다.
+ *  ③ **한 바퀴가 끝나면 언어가 바뀐다**(편집장 지시 2026-09-05 — "한국어 시연 끝나면
+ *     영어로 바로 넘어가도록"). 한국어 네 장 → English 네 장 → 한국어 … 무한 교대.
+ *
+ * 🔴 ③이 들어오면서 ①·②의 기대값이 «같은 언어의 첫 장»에서 «반대 언어의 첫 장»으로 바뀌었다.
+ *    가드를 **약하게 만든 것이 아니라** 잠그는 대상을 늘린 것이다 — 종전 판정(장 순서)은
+ *    `beatsFor(lap)`으로 그대로 살아 있고, 거기에 «어느 언어의 장인가»가 더 붙었다.
  *
  * 무엇을 막는가: ②를 "그 장을 다시 재생하고 멈춘다"로 구현했던 판이 실제로 한 번 있었다
  * (같은 날 오전). 클릭이 재생을 **가져가는** 것이 아니라 재생 **위치를 옮기는** 것이라는
@@ -65,17 +72,63 @@ function railButtons(container: HTMLElement): HTMLButtonElement[] {
   return [...container.querySelectorAll<HTMLButtonElement>('ol button')];
 }
 
+/**
+ * `lap` 바퀴째에 서는 장 묶음. 짝수 바퀴 = 한국어, 홀수 바퀴 = 영어(계약 ③).
+ * 두 묶음의 길이가 같다는 것도 여기서 잠근다 — 다르면 `%`로 감는 계산이 통째로 어긋난다.
+ */
+function beatsFor(lap: number) {
+  return lap % 2 === 0 ? DEMO_BEATS : DEMO_BEATS_EN;
+}
+expect(DEMO_BEATS_EN).toHaveLength(DEMO_BEATS.length);
+
+/** 재생을 `n`장 민 뒤 서 있어야 할 장 이름. `from`은 시작 장(0-기반, 한국어 바퀴 안). */
+function titleAfter(from: number, n: number): string {
+  const abs = from + n;
+  return beatsFor(Math.floor(abs / DEMO_BEATS.length))[abs % DEMO_BEATS.length].title;
+}
+
 test('자동 재생은 마지막 장 다음에 첫 장으로 돌아온다 — 시연은 멈추지 않는다', () => {
   vi.useFakeTimers();
   const { container } = render(<AppendixDemo />);
 
-  // 두 바퀴를 돈다. 두 번째 바퀴가 첫 번째와 같은 순서면 «끊기지 않고 계속»이 성립한다.
+  /* 두 바퀴를 돈다. 장 순서가 두 바퀴 모두 같으면 «끊기지 않고 계속»이 성립한다.
+     🔴 두 번째 바퀴는 **영어 묶음**이다(계약 ③) — 순서는 같고 언어만 갈린다. */
   for (let lap = 0; lap < 2; lap++) {
-    DEMO_BEATS.forEach((b, i) => {
+    beatsFor(lap).forEach((b, i) => {
       expect(openTitle(container)).toBe(b.title);
       advanceOneBeat(i);
     });
   }
+  // 두 바퀴를 돌면 한국어로 돌아온다 — 교대는 왕복이지 한 번 가고 마는 것이 아니다.
+  expect(openTitle(container)).toBe(DEMO_BEATS[0].title);
+});
+
+/**
+ * 🔴 **계약 ③ — 한 바퀴가 끝나면 언어가 바뀐다**(편집장 지시 2026-09-05).
+ *
+ * 무엇을 막는가: 「자동 교대」를 **장마다** 갈아 끼우는 것으로 구현하면 한국어 1장 → 영어
+ * 2장처럼 한 바퀴 안에서 언어가 섞인다. 그건 시연이 아니라 고장으로 읽힌다 —
+ * `DemoPack` 주석이 "묶음 하나를 위에서 정한다"고 못박은 이유가 그것이다.
+ * 그래서 «바퀴 안에서는 안 바뀌고, 바퀴 경계에서만 바뀐다»를 둘 다 잠근다.
+ */
+test('한 바퀴가 끝나면 언어가 갈아 끼워진다 — 바퀴 안에서는 안 바뀐다', () => {
+  vi.useFakeTimers();
+  const { container } = render(<AppendixDemo />);
+
+  // 첫 바퀴: 네 장 전부 한국어여야 한다(바퀴 «안»에서는 안 바뀐다)
+  DEMO_BEATS.forEach((b, i) => {
+    expect(openTitle(container)).toBe(b.title);
+    advanceOneBeat(i);
+  });
+
+  // 바퀴 경계를 넘는 순간 영어 첫 장이다
+  expect(openTitle(container)).toBe(DEMO_BEATS_EN[0].title);
+
+  // 둘째 바퀴도 네 장 전부 영어
+  DEMO_BEATS_EN.forEach((b, i) => {
+    expect(openTitle(container)).toBe(b.title);
+    advanceOneBeat(i);
+  });
   expect(openTitle(container)).toBe(DEMO_BEATS[0].title);
 });
 
@@ -91,11 +144,13 @@ test('레일을 누르면 그 장으로 건너뛰고, 거기서부터 계속 이
   act(() => { buttons[target].click(); });
   expect(openTitle(container)).toBe(DEMO_BEATS[target].title);
 
-  // 🔴 여기서 멈추면 안 된다 — 누른 다음 장이 이어져야 하고, 끝나면 처음으로 감긴다.
-  //    지금 서 있는 장의 길이만큼 민다(마지막 장은 더 길다 — `advanceOneBeat` 주석).
+  /* 🔴 여기서 멈추면 안 된다 — 누른 다음 장이 이어져야 하고, 끝나면 처음으로 감긴다.
+     지금 서 있는 장의 길이만큼 민다(마지막 장은 더 길다 — `advanceOneBeat` 주석).
+     ⚠️ 바퀴 경계를 넘으면 언어가 갈린다(계약 ③) — `titleAfter`가 그 계산을 안고 있다.
+        **누른 뒤에도 교대는 계속 돈다**: 클릭은 재생을 가져가는 것이 아니라 위치를 옮긴다. */
   for (let n = 1; n <= DEMO_BEATS.length; n++) {
     advanceOneBeat((target + n - 1) % DEMO_BEATS.length);
-    expect(openTitle(container)).toBe(DEMO_BEATS[(target + n) % DEMO_BEATS.length].title);
+    expect(openTitle(container)).toBe(titleAfter(target, n));
   }
 });
 
@@ -151,7 +206,7 @@ test('마지막 장은 보통 장보다 오래 머문다 — 늦게 오는 블�
   act(() => { vi.advanceTimersByTime(1000); });
   expect(openTitle(container)).toBe(DEMO_BEATS[last].title);
 
-  // 그리고 결국 첫 장으로 돌아온다 — 멈추지는 않는다
+  // 그리고 결국 첫 장으로 돌아온다 — 멈추지는 않는다. 바퀴가 끝났으니 영어다(계약 ③).
   act(() => { vi.advanceTimersByTime(LAST_BEAT_MS); });
-  expect(openTitle(container)).toBe(DEMO_BEATS[0].title);
+  expect(openTitle(container)).toBe(DEMO_BEATS_EN[0].title);
 });

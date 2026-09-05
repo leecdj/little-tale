@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Volume2 } from 'lucide-react';
+import { Languages, Volume2 } from 'lucide-react';
 import {
   DEMO_BEATS,
   DEMO_CHOICES,
@@ -234,11 +234,14 @@ export const AppendixDemo = () => {
   /** 0=머리글 1=판 2=결과 */
   const [step, setStep] = useState(0);
   /**
-   * 시연 언어. 기본은 한국어다 — 랜딩의 주 독자가 한국어 부모이고, 영어는 «있다»를
-   * 보여 주는 자리이기 때문이다.
-   * 🔴 스위치의 값은 «전환»보다 **존재**에 있다. 시연은 원래 안 눌러도 도는 물건이라
-   *    실제로 누르는 사람은 소수인데, 두 칸이 서 있는 것만으로 "영어도 된다"가 전달된다.
-   *    (효과 판정은 클릭 계측으로 — 근거는 아래 `onSwitchLang` 주석.)
+   * 시연 언어. **첫 바퀴는 한국어**다 — 랜딩의 주 독자가 한국어 부모다.
+   *
+   * 🔴 그 다음은 시연이 알아서 갈아 끼운다(2026-09-05 — 위 재생 effect의 «한 바퀴가 끝나면»).
+   *    종전엔 이 값이 스위치를 눌러야만 바뀌었고, 그래서 «영어도 된다»는 **두 칸이 서 있는
+   *    것만으로** 전달되기를 기대했다. 지면에서 확인해 보니 그 기대가 약하다 — 스위치가
+   *    오른쪽 위에 홀로 서 있어 시선이 책으로만 간다. 이제는 안 눌러도 영어판이 지나간다.
+   * ⚠️ 그래서 스위치는 조작 대상이면서 **지금 무슨 언어가 도는지 말하는 표시등**이기도 하다.
+   *    둘 다 하므로 눈에 들어와야 한다 — `LangSwitch`의 마감이 그 이유로 세졌다.
    */
   const [lang, setLang] = useState<DemoLang>('ko');
   const pack = lang === 'en' ? PACK_EN : PACK_KO;
@@ -272,6 +275,21 @@ export const AppendixDemo = () => {
       // 비트가 끝나면 다음 장으로. `%`가 네 번째 다음을 첫 장으로 감는다.
       // 마지막 장은 더 머문다 — 늦게 오는 블록을 읽을 시간이다(위 `LAST_BEAT_MS`).
       window.setTimeout(() => {
+        /**
+         * 🔴 **한 바퀴가 끝나면 언어를 갈아 끼운다**(편집장 지시 2026-09-05 —
+         *    "한국어 시연 끝나면 영어로 바로 넘어가도록"). 한국어 네 장 → English 네 장 →
+         *    한국어 … 무한 교대다.
+         *
+         * 이 자리는 원래 «스위치를 안 누르면 영어판을 아무도 못 본다»를 대비해 아래
+         * `onSwitchLang` 주석이 미리 적어 둔 대안이다("자동 교대 — 한 바퀴씩 갈아 끼우기").
+         * 계측을 기다리지 않고 켠 이유는 그 전제가 **랜딩에서 눈으로 확인됐기 때문**이다:
+         * 스위치가 지면 오른쪽 위에 홀로 서 있어 시선이 책으로만 간다.
+         *
+         * ⚠️ 언어가 바뀌어도 이 effect는 `lang`을 의존성으로 두지 않는다 — 둘 필요가 없다.
+         *    같은 순간 `beat`가 마지막 장에서 0으로 떨어지므로 그것만으로 다시 돈다.
+         *    (`setLang`은 함수형 갱신이라 낡은 값을 읽지 않는다.)
+         */
+        if (beat === LAST.beat) setLang((l) => (l === 'ko' ? 'en' : 'ko'));
         setBeat((b) => (b + 1) % DEMO_BEATS.length);
         setStep(0);
       }, beat === LAST.beat ? LAST_BEAT_MS : BEAT_MS),
@@ -301,9 +319,10 @@ export const AppendixDemo = () => {
    * 갈리는 자리(3장)를 못 보고 지나칠 수 있다. 그 장이 이 스위치의 존재 이유다.
    * `restart`를 올려 같은 장을 눌렀을 때와 같은 경로로 재생을 다시 세운다.
    *
-   * 💡 계측을 붙일 자리도 여기다 — 시연 노출 대비 이 클릭이 5% 미만이면 «스위치는 배지로도
-   *    일한다»는 전제가 틀린 것이고, 그때는 자동 교대(한 바퀴씩 갈아 끼우기)로 옮긴다.
-   *    지금은 배선하지 않는다(랜딩 첫 화면에서 이벤트 한 줄이 곧 무게다).
+   * ⚠️ **누른 뒤에도 자동 교대는 계속 돈다.** 누른 언어로 한 바퀴를 돌고 나면 반대쪽으로
+   *    넘어간다 — 레일을 눌렀을 때와 같은 규율이다("클릭은 재생을 가져가는 것이 아니라
+   *    재생 위치를 옮기는 것", 위 `pick` 주석). 누른 자리에 재생을 묶어 두면 시연이
+   *    거기서 죽고, 그건 이 섹션이 파는 «계속 도는 부록»과 어긋난다.
    */
   const onSwitchLang = (next: DemoLang) => {
     if (next === lang) return;
@@ -352,8 +371,12 @@ export const AppendixDemo = () => {
              `tabIndex={-1}`인 이유 · WCAG 4.1.2). 이건 **진짜 조작 대상**이라 그 밖에
              서야 하고, 그래서 키보드로도 닿고 낭독도 된다.
           🔴 책 **위에** 놓는다(안이 아니라). 종이 안에 컨트롤이 들어가면 «책의 일부»로
-             읽혀 시연이 조작 UI가 된다 — 이 섹션이 파는 것은 인쇄된 부록이다. */}
-      <LangSwitch lang={lang} onSwitch={onSwitchLang} className="mb-3 spread:mb-4 ml-auto" />
+             읽혀 시연이 조작 UI가 된다 — 이 섹션이 파는 것은 인쇄된 부록이다.
+          🔴 **가운데 세운다**(편집장 결정 D, 2026-09-05). 종전엔 `ml-auto`로 오른쪽 끝에
+             붙어 있었는데, 제목도 책도 가운데라 시선 경로 밖이었다 — 스위치가 있다는 것을
+             알아채지 못한다는 지적의 절반이 자리 문제였다. 이제 제목 → 스위치 → 책 순으로
+             읽힌다. (나머지 절반은 마감 — `LangSwitch` 주석.) */}
+      <LangSwitch lang={lang} onSwitch={onSwitchLang} className="mb-3 spread:mb-4 mx-auto" />
       {/* ── 넓은 화면(≥888px): 펼침 두 장 ────────────────────────────────────
           🔴 전환점이 `sm`(640)이 아니라 **888**이다(편집장 결정 D1-A, 2026-08-06).
              지면 한 장의 폭은 `(min(840, 화면폭 − 48)) ÷ 2`라 420px가 되려면 화면이 888은
@@ -1101,13 +1124,21 @@ const TalkBeat = ({ pack, index: _index, step }: { pack: DemoPack; index: number
  *
  * ## 무엇을 파는 물건인가
  * 전환 기능이 아니라 **사실 한 줄**이다: "이 놀이는 영어로도 돌아간다."
- * 시연은 안 눌러도 계속 도므로(파일 머리 주석) 실제로 누르는 사람은 소수인데,
- * 두 칸이 서 있는 것만으로 그 사실이 전달된다. 그래서 켜진 칸을 크게 강조하기보다
- * **둘 다 읽히는 것**이 먼저다 — 꺼진 칸도 대비를 지킨다(아래 `foreground/70`).
  *
- * ## 마감 규율 (이 파일의 것을 그대로 따른다)
- * - **테두리로 상태를 말하지 않는다.** 켜진 칸 = 흰 면이 차오르고 얕은 그림자가 뜬다.
- *   ("두꺼운 색 테두리 + 옅은 채움 금지" · 베벨 금지 — 파일 머리 규율.)
+ * 🔴 **이제 조작 대상이면서 표시등이다**(2026-09-05). 시연이 한 바퀴마다 언어를 스스로
+ *    갈아 끼우므로(파일 머리 재생 effect), 이 두 칸은 «고를 수 있는 둘»인 동시에
+ *    «지금 무엇이 도는지»를 말한다. 종전엔 표시등이 아니었기에 조용해도 됐지만, 지금은
+ *    12초마다 여기서 변화가 일어나고 **그 변화가 보여야 사실 한 줄이 전달된다.**
+ *
+ * ## 마감 규율
+ * - **테두리로 상태를 말하지 않는다.** 상태는 언제나 «면»이 말한다 — 그대로다.
+ * - 켜진 칸의 면이 **흰색에서 브랜드색으로** 바뀌었다(편집장 결정 D, 2026-09-05).
+ *   바뀐 것은 이 컴포넌트가 종전에 골랐던 «흰 면»이지 시스템 규율이 아니다 —
+ *   `bg-primary` + `text-primary-foreground`는 고른 칸을 칠하는 **기성 패턴**이고
+ *   (`BookShop`의 단계 표시 등 30파일 59곳), `docs/DESIGN.md`가 이 토큰쌍의 대비를
+ *   **4.83:1**로 기록해 뒀다(여기 실측 4.86:1 — 같은 값이다).
+ *   ⚠️ `--primary-foreground`는 흰색이 아니라 코코아 잉크다. 어두운 면 위 흰 글씨에는
+ *      `text-white`를 쓴다 — 이 토큰을 쓰면 글씨가 사라진다(DESIGN.md).
  * - 색은 토큰만. 새 hex 0.
  * - 움직임은 마이크로 인터랙션 범위(150~200ms · ease-out). 감속 설정은 `transition-*`이
  *   전역 `prefers-reduced-motion` 규칙에서 함께 멈춘다.
@@ -1130,8 +1161,20 @@ const LangSwitch = ({
   <div
     role="group"
     aria-label="낱말놀이 시연 언어"
-    className={cn('flex w-fit items-center gap-1 rounded-full bg-muted/50 p-1', className)}
+    /* [2026-09-05] **트랙을 실하게 세운다**(편집장 "필터가 더 튀면 좋겠어").
+       종전은 `bg-muted/50` — 섹션 바닥(옅은 청회색) 위에서 반투명 크림이라 트랙이 거의
+       사라졌고, 흰 알약 하나만 떠 있어 «스위치»로 안 읽혔다. 카드 면 + 헤어라인 +
+       얕은 그림자로 **바닥에서 한 켜 떠 있는 물건**이 된다(이 파일 `ArtFrame`과 같은 마감).
+       색은 토큰만 — 새 hex 0. */
+    className={cn(
+      'flex w-fit items-center gap-1 rounded-full p-1',
+      'bg-card border border-black/[0.06] shadow-sm',
+      className,
+    )}
   >
+    {/* 아이콘은 «이건 언어를 고르는 물건»을 글자보다 먼저 말한다 — 두 칸이 다 글자라
+        무게가 균일해서 컨트롤로 안 붙던 자리를 잡아 준다. 장식이 아니라 이름표다. */}
+    <Languages className="ml-2 mr-0.5 h-4 w-4 shrink-0 text-foreground/50" aria-hidden />
     {(['ko', 'en'] as const).map((v) => {
       const on = lang === v;
       return (
@@ -1141,11 +1184,19 @@ const LangSwitch = ({
           aria-pressed={on}
           onClick={() => onSwitch(v)}
           className={cn(
-            'min-h-[44px] rounded-full px-4 text-sm font-bold leading-none',
+            'min-h-[44px] rounded-full px-4 text-base font-bold leading-none',
             'transition-colors duration-200 ease-out',
+            /* 켜진 칸 = 면이 차오른다(테두리로 상태를 말하지 않는다 — 파일 머리 규율).
+               🔴 **채움이 흰 면이 아니라 브랜드색이다**(편집장 결정 D, 2026-09-05) — 위
+                  「마감 규율」의 «흰 면»에서 의도적으로 벗어난 자리다. 이유는 이 스위치가
+                  이제 **표시등을 겸하기 때문**이다: 안 눌러도 12초마다 저절로 넘어가는데,
+                  그 순간이 안 보이면 «영어로도 돈다»가 전달되지 않는다. 흰 면은 조용히
+                  바뀌고 코랄은 눈에 걸린다. 규율을 못 본 것이 아니라 이 자리에서만 접었다.
+               꺼진 칸의 잉크를 70% → 80%로 올린다: 종전엔 안 켜진 쪽이 «비활성»으로
+               읽혀 두 칸이 **고를 수 있는 둘**로 안 보였다. */
             on
-              ? 'bg-card text-foreground shadow-sm'
-              : 'text-foreground/70 hover:bg-card/60 hover:text-foreground',
+              ? 'bg-primary text-primary-foreground shadow-sm'
+              : 'text-foreground/80 hover:bg-muted/60 hover:text-foreground',
           )}
         >
           {v === 'ko' ? '한국어' : 'English'}
