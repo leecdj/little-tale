@@ -18,7 +18,7 @@ const WORD_COUNT = 5;
  * 걸려 있다(아래). 그 설계를 함께 갈아엎지 않으려고 현행 3+2를 유지한다 — 영어 부록은
  * 별도 축이다(편집장 회신 ③ 「한국어 먼저」).
  */
-const EN_UNIVERSAL_COUNT = 2;
+const EN_UNIVERSAL_COUNT = 0;
 
 /**
  * 문자열 → 안정 해시. `Math.random` 없이 "골고루 흩어진 결정론"을 만든다.
@@ -128,7 +128,7 @@ export function selectAppendixWords(input: {
   if (universalPool.length < universalCount) return null;
 
   const key = `${theme}/${background}/${branch}`;
-  const distinctive = pick(distinctivePool, distinctiveCount, key);
+  let distinctive = pick(distinctivePool, distinctiveCount, key);
   let universal = pick(universalPool, universalCount, `${key}#u`);
 
   /**
@@ -138,16 +138,24 @@ export function selectAppendixWords(input: {
    * 3개, 48경로 전부). 영어는 운 있는 낱말이 절반쯤이라 **운 없는 다섯이 실제로 나왔다**
    * (포근한 침대 분기 B: eye·soft·special·count·excited → 3장이 통째로 사라진다).
    *
-   * 그래서 그럴 때만 **범용 하나를 운 있는 것으로 바꾼다.** 고유어는 안 건드린다 —
-   * 그 책의 낱말이라 바꾸면 «이 책에서 나온 낱말»이 거짓이 된다. 범용은 어느 책에나
-   * 실릴 수 있는 자리라 바꿔도 그 약속이 안 깨진다.
+   * 🔴 **[ADR-0054] 이제 «범용 하나»를 바꾸지 않는다 — 그 칸이 없어졌다.**
+   *    종전엔 범용 풀에서 운 있는 것을 끌어왔는데, 그 풀은 «어느 책에나 있겠지»라는 가정이라
+   *    **그 책에 없는 낱말이 3장의 재료를 대주고 있었다**(실측: 26경로가 운을 범용어에만
+   *    의존했고 그중 10경로는 그 범용어가 그 책에 없었다). 즉 3장이 서 있던 것이
+   *    **거짓 재료 위에서였다.**
+   *    지금은 `distinctivePool`에서 바꾼다 — 그 풀은 이미 `inThisBook`으로 걸러졌으므로
+   *    **바꿔 넣는 낱말도 그 책의 낱말이다.** 못 찾으면 **바꾸지 않는다**(없는 낱말을
+   *    지어내느니 3장이 안 서는 편이 정직하다 — 그 자리는 데이터로 닫는다).
    * 교체 대상도 해시로 고르므로 결정론은 그대로다(불변식 5).
    */
-  if (useEn && ![...distinctive, ...universal].some((w) => isPlayableRime(w.rime))) {
-    const playable = universalPool.filter((w) => isPlayableRime(w.rime));
+  if (useEn && !distinctive.some((w) => isPlayableRime(w.rime))) {
+    const playable = distinctivePool.filter(
+      (w) => isPlayableRime(w.rime) && !distinctive.some((d) => d.id === w.id),
+    );
     if (playable.length) {
       const swap = pick(playable, 1, `${key}#rime`)[0];
-      if (!universal.some((u) => u.id === swap.id)) universal = [universal[0], swap];
+      /* 마지막 자리를 내준다 — 앞자리(주인공)는 다른 장들이 이미 가리키고 있다. */
+      distinctive = [...distinctive.slice(0, -1), swap];
     }
   }
   /**

@@ -96,7 +96,10 @@ test("문장 표본 — 사람이 한 번 읽고 승인한 형태(바뀌면 다�
   assert.equal(sample("f-sofa-jjonggeut"), "Can you show me how you listen, Byeoli?");
   assert.equal(sample("u-ssikssik"), "When do you feel brave, Byeoli?");
   assert.equal(sample("u-jumeok"), 'When would you say "thank you", Byeoli?');
-  assert.equal(sample("f-sofa-tadak"), "When do you hear a patter sound, Byeoli?");
+  assert.equal(sample("f-sofa-tadak"), /* [ADR-0054 · Phase 2 재매핑 2026-09-05] `patter` → `tap`.
+       그 id(`f-sofa-tadak` · 한:타닥타닥)의 그림은 걷는 아이 + 발자국이라 `tap`을 그대로 보여준다.
+       🔴 **이 자의 취지대로 사람이 다시 읽어야 한다** — 편집장 대조 시트에 올렸다. */
+    "When do you hear a tap sound, Byeoli?");
 });
 
 test("🔴 셀 수 없는 것에 관사를 안 붙인다 — 문법 검사로는 안 걸리는 자리다", async () => {
