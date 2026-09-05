@@ -48,21 +48,35 @@ import { enLiveProse } from "../src/lib/appendix/enProse.ts";
 /**
  * 그 낱말이 **그 책에 있는가** — 이 자의 핵심 판정어.
  *
- * 🔴 **`prose.includes(word)`를 쓰면 안 된다.** 한국어에서는 그게 옳았다 — 조사가 낱말 **뒤에**
- *    붙으므로 「진흙탕」은 「진흙탕에」 안에서 온전하다. 영어는 다르다: 부분문자열이 **딴 낱말**을
- *    문다. 실측(2026-09-05)으로 여덟 자리가 잡혔다 —
- *      `cry` ⊂ **crystal** · `bug` ⊂ **ladybug** · `toe` ⊂ **tiptoe** · `sand` ⊂ **sandbox**
- *      `mud` ⊂ muddy · `crunch` ⊂ crunchy · `bump` ⊂ bumpy · `drip` ⊂ dripped
+ * ## ① 낱말 경계를 본다 (`includes` 금지)
+ * 한국어에서는 `includes`가 옳았다 — 조사가 낱말 **뒤에** 붙으므로 「진흙탕」은
+ * 「진흙탕에」 안에서 온전하다. 영어는 부분문자열이 **딴 낱말**을 문다. 실측:
+ *   `cry` ⊂ **crystal** · `bug` ⊂ **ladybug** · `toe` ⊂ **tiptoe** · `sand` ⊂ **sandbox**
+ * 이걸 놓치면 그 넷은 어느 Phase도 안 건드려 최종 「0/240」에도 그대로 남는다.
  *
- * 🔴 **굴절형도 «있다»로 세지 않는다** — 취향이 아니라 **기능**이 정한다. 2장은 책 문장에
- *    빈칸을 파는데(`clozeFor`), 자리를 `indexOf`로 찾으므로 낱말이 `mud`이고 문장이 `muddy`면
- *    화면이 **「[mud]dy」로 쪼개진다.** 그 낱말은 그 책에 «없는» 것으로 취급해야 화면이 산다.
+ * ## ② 복수형·과거형은 «있다»로 센다 [편집장 결정 2026-09-05 · 안 B]
+ * 굴절이 다 나쁜 게 아니다 — `toe`의 증거 문장 「A fish swam between …'s **toes**.」는
+ * 멀쩡하다. 반면 `mud`의 증거 문장 「The path across was all **muddy**.」는 거짓이다
+ * (`bookQuoteFor`가 그 문장을 뽑아 화면에 띄우고 읽어 준다 — 언어 가드 없음).
+ * 편집장이 그은 선이 정확히 그 사이를 지난다: **복수형과 과거형만** 같은 낱말로 본다.
+ *   허용   toes · whispered · footsteps · counted · dripped · sleeves
+ *   불허   muddy · crunchy · bumpy (형용사화) · crystal · ladybug · sandbox (딴 낱말)
+ * ⚠️ `-ing`·`-ly`·`-er`는 **안 센다.** 편집장이 지정한 것은 복수형·과거형 둘뿐이다.
  *
- * 대소문자는 안 가린다 — 줄머리 대문자화(`finish()`)가 있고, 그게 판정을 뒤집으면 안 된다.
+ * 대소문자는 안 가린다 — 줄머리 대문자화(`finish()`)가 판정을 뒤집으면 안 된다.
+ * ⚠️ 런타임 매처 둘(`inThisBook`·`bookQuoteFor`)은 **대소문자를 구분**한다. 그래서 이 자가
+ *    초록이어도 런타임이 못 찾는 자리가 남을 수 있다(오늘 5건, 전부 범용어 → Phase 1에 소멸).
  */
 export function inBook(prose: string, word: string): boolean {
-  const esc = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`\\b${esc}\\b`, "i").test(prose);
+  const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const b = esc(word);
+  const last = word.slice(-1);
+  const forms = [b, `${b}s`, `${b}es`, `${b}ed`, `${b}d`];
+  /* 자음 + y → ies (`bunny` → `bunnies`) */
+  if (/[^aeiou]y$/i.test(word)) forms.push(`${esc(word.slice(0, -1))}ies`);
+  /* 단모음 + 단자음 → 자음 중복 + ed (`drip` → `dripped`) */
+  if (/[aeiou][bcdfghjklmnpqrstvwxz]$/i.test(word)) forms.push(`${b}${last}ed`);
+  return new RegExp(`\\b(${forms.join("|")})\\b`, "i").test(prose);
 }
 
 /** 한 경로 = (테마, 배경, 시드, 분기) + 그 책 산문. */

@@ -107,18 +107,40 @@ test("영어 partnerIds는 실재하는 id만 가리킨다", () => {
   assert.deepEqual(dangling, [], "없는 짝꿍을 가리키는 영어 표제어");
 });
 
-test("🔴 영어 사전의 id는 한국어판과 같아야 한다 — 그림 168장이 id로 매여 있다", async () => {
-  const { distinctiveWordsFor, sharedWordEntries } = await import("./wordDictionary.ts");
+/**
+ * 🔴 **[ADR-0054] 이 자가 좁혀졌다 — 영어 부록은 한국어의 «거울»이 아니다.**
+ *
+ * 종전엔 배경별로 한·영이 **같은 id 집합**을, **같은 분기 꼬리표**로 갖기를 요구했다.
+ * 그건 유지될 수 없다 — 부록 낱말은 «그 책에 실제로 나오는가»로 걸러지는데
+ * **영어 산문은 한국어 산문의 번역이지 복제가 아니라서** 어느 배경에 무엇이 살아 있는지가
+ * 다르다(실측 위반: 배경 26건 · 분기 꼬리표 18~30건).
+ *
+ * 그리고 이 자의 실패 문구(«그림 파일도 없다는 뜻이다»)는 **참이 아니었다** — 한·영 id는
+ * 268개로 완전히 같은데 그중 **10개는 webp가 없다.** 그림을 실제로 보장하는 것은
+ * 바로 아래 자(**전 책이 뽑는 낱말에 그림이 실재한다**)와 `wordArt.test.ts`의 도달집합
+ * 래칫이고, 그 둘은 **안 건드렸다.**
+ *
+ * 남긴 것 = «id가 한국어 사전 **어딘가에** 실재한다»(새 id를 지어 붙이면 그림이 없다).
+ * 놓은 것 = 같은 배경 · 같은 분기 꼬리표.
+ */
+test("🔴 영어 표제어의 id는 한국어 사전에 실재한다 — 새 id를 지으면 그림이 없다 (ADR-0054)", async () => {
+  const { distinctiveWordsFor, sharedWordEntries, appendixThemes, appendixBackgroundsFor } =
+    await import("./wordDictionary.ts");
+  /* 배경을 안 가리고 **한국어 사전 전체**의 id를 모은다(ADR-0054 — 배경 일치는 놓았다). */
+  const koAll = new Set<string>();
+  for (const theme of appendixThemes()) {
+    for (const bg of appendixBackgroundsFor(theme)) {
+      for (const w of [...distinctiveWordsFor(theme, bg, 0), ...distinctiveWordsFor(theme, bg, 1)]) {
+        koAll.add(w.id);
+      }
+    }
+  }
   for (const [key, ws] of Object.entries(EN_DISTINCTIVE)) {
-    const [theme, background] = key.split("/");
-    const ko = [...distinctiveWordsFor(theme, background, 0), ...distinctiveWordsFor(theme, background, 1)];
-    const byId = new Map(ko.map((w) => [w.id, w]));
     for (const w of ws) {
-      const k = byId.get(w.id);
-      assert.ok(k, `${w.id}가 한국어 사전에 없다 — 그림 파일도 없다는 뜻이다`);
-      /* 🔴 분기 꼬리표까지 같아야 «그 분기 책의 낱말»이 성립한다. 영어판에서 이게 빠져
-         마당 배경 넷이 두 분기에 다 실릴 뻔했다(검수 지적 2026-08-23). */
-      assert.equal(w.branch, k.branch, `${w.id}: 분기 꼬리표가 한국어판과 다르다`);
+      assert.ok(
+        koAll.has(w.id),
+        `${key}: ${w.id}가 한국어 사전 어디에도 없다 — 새 id는 그림이 없다`,
+      );
     }
   }
   /* 🔴 **범용도 본다** — 처음엔 이 루프가 고유어만 돌아서, 새 id를 지어 붙인 범용 여섯이
