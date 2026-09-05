@@ -428,6 +428,27 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 `src/components/RotateHintOverlay.tsx` — 세로 폰 진입 시 "폰을 옆으로 눕히면 동화책이 커져요!" 반투명 레이어(`bg-foreground/60 backdrop-blur-sm`) + 폰 회전 글리프(`rotate-hint` keyframe, `motion-reduce:animate-none`). 노출 = `(orientation: portrait) and (max-width: 767px) and (pointer: coarse)`. 해제 = 탭 아무 곳/"이대로 볼래요"/회전 감지 → sessionStorage `lt-rotate-hint-dismissed`, 세션 1회. 장착 = **PreviewStory 전용**.
 
+### 7.15 레이어 순서 **[신설 · 2026-09-05]** — 화면을 덮는 것들의 사다리
+
+> 🔴 **표가 없어서 실제로 깨져 있었다.** 전면 관문·힌트 스크림이 `z-[100]`이라 다이얼로그(`z-50`)
+> **위에** 그려졌는데, Radix는 다이얼로그가 열려 있는 동안 `<body>`에 `pointer-events: none`을
+> 건다 — 그래서 그 스크림은 **그려지기만 하고 클릭을 못 받는다.** 브라우저 실측: 시작 관문이 뜬
+> 채로 나가기 다이얼로그를 열면, 관문 버튼 좌표에서 `elementFromPoint`가 **다이얼로그 버튼**을
+> 돌려준다. 사용자는 보이는 버튼을 누르는데 아무 일도 안 일어난다.
+> (2026-07-26 경험 감사가 "z-index 이중 점유 · 사다리 미문서화"로 이미 지목했던 자리다.)
+
+| 층 | 무엇 | 사는 곳 |
+|---|---|---|
+| `z-40` | **전면 관문·힌트 스크림**(`fixed inset-0` + 배경 딤) · 상단 배너 | `ChatStartGate` · `BigScreenHintOverlay` · `RotateHintOverlay`(미장착) · `ChatSoundNotice` · `WordArtZoom` · `MascotReaction` |
+| `z-50` | **다이얼로그 층** — Radix `DialogOverlay`/`DialogContent`, 그리고 다이얼로그처럼 구는 전면 오버레이 | `ui/dialog.tsx` · 게임 오버레이(`StoryStudio`) · `SceneInterstitial` · `PortraitRevealOverlay` · `SampleBookDialog` |
+| `z-[100]` | **토스트뿐** — 작업의 결과를 알리므로 다이얼로그 위가 맞다 | `ui/toast.tsx` (+ 키보드 스킵 링크 `focus:z-[100]`, 포커스에서만 보인다) |
+
+**규칙 하나**: 화면을 덮는 `fixed` 레이어는 **다이얼로그 층(50)을 넘지 않는다.** 넘는 것은
+`components/ui/`의 토스트뿐이다. 강제 = `src/lib/overlayLayering.test.ts`(소스 전수 스캔).
+
+⚠️ 관문과 배너가 같은 층이 되면서 **겹침을 막는 것은 z가 아니라 렌더 조건**이 됐다 —
+`StoryStudio`가 `readAloud && !needsStartGesture`로 배너를 막는 그 한 줄이 유일한 방어다.
+
 ### 7.14 부록 활동 3층 문법 **[신설 · 2026-08-15]** (`src/components/appendix/kit/`)
 
 > **왜 여기 적히나**: 이 순서는 문서 어디에도 없었고 **커밋 메시지 본문**에만 산문으로 있었다.

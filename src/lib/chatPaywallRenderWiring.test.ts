@@ -206,11 +206,38 @@ test("⑧ [Important 1] CheckoutSheet 재오픈 리셋은 useLayoutEffect다(use
   const sheet = codeOnly(readFileSync(join(srcDir, "components", "CheckoutSheet.tsx"), "utf8"));
   const iReset = sheet.indexOf("useLayoutEffect(() => {");
   assert.ok(iReset > 0, "useLayoutEffect 리셋을 못 찾았다");
-  assert.ok(
-    !sheet.includes("useEffect("),
-    "CheckoutSheet가 useEffect를 다시 쓰기 시작했다 — 이 파일의 유일한 effect는 " +
-      "useLayoutEffect여야 한다(재오픈 리셋 타이밍이 그 이유)",
-  );
+  /**
+   * 🔴 [2026-09-05] 여기는 원래 **`useEffect(`가 파일에 한 글자도 없을 것**을 요구했다.
+   * 그 검사가 지키던 것은 스스로 적어 둔 대로 «재오픈 리셋 타이밍» 하나인데, 파일 전체
+   * 금지는 그 이유보다 넓었다 — 리셋과 무관한 정리 effect(토스 결제창 걷기)까지 막았다.
+   *
+   * ⚠️ **자를 느슨하게 바꾼 것이 아니다.** 지키던 것은 그대로 지킨다: «리셋을 하는 effect는
+   * 반드시 `useLayoutEffect`». 그래서 검사를 «리셋 신호를 만지는 effect 블록»으로 좁힌다.
+   * 넓은 금지로 되돌리고 싶어지면 먼저 이유부터 적을 것 — 이유 없는 금지는 다음 사람이
+   * 통과하려고 자를 건드리게 만든다.
+   */
+  const RESET_SIGNALS = ["setAdultVerified(", "hasAgreedToCurrentTerms(", "setRequiresConsent("];
+  /** effect **자기 몸통만** 본다 — 글자 수로 창을 자르면 뒤따르는 `handlePayment`가 딸려 온다. */
+  const bodyOf = (from: number): string => {
+    let depth = 0;
+    for (let i = from; i < sheet.length; i++) {
+      if (sheet[i] === "(") depth++;
+      else if (sheet[i] === ")" && --depth === 0) return sheet.slice(from, i + 1);
+    }
+    return sheet.slice(from);
+  };
+  for (const m of sheet.matchAll(/\buse(Layout)?Effect\(/g)) {
+    const isLayout = m[1] === "Layout";
+    const body = bodyOf(m.index! + m[0].length - 1);
+    const touches = RESET_SIGNALS.filter((s) => body.includes(s));
+    if (touches.length === 0) continue;
+    assert.ok(
+      isLayout,
+      `CheckoutSheet의 useEffect가 재오픈 리셋(${touches.join(", ")})을 만진다 — 그 리셋은 ` +
+        "반드시 useLayoutEffect여야 한다. useEffect는 페인트 뒤에 돌 수 있어, 리셋되지 않은 " +
+        "상태(adultVerified=true)로 결제 버튼이 한 프레임 노출된다(감사 P0-3이 막으려던 창).",
+    );
+  }
   /**
    * 🔴 [Fix round 3 — Critical 1] 마운트-전이 감지를 **되살리지 못하게** 잠근다.
    * 부모가 `key={useReopenKey(open)}`으로 여는 전이마다 리마운트시키므로, 이 컴포넌트는
