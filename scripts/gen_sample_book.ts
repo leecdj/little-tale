@@ -6,8 +6,8 @@
  * 실제 유저가 결제 후 받는 것과 **같은 경로**로 만든다:
  *   본문 = `buildAuthoredBookOutputs` 결정론 조립 (LLM 0콜 — 라이브 텍스트와 바이트 동일)
  *   초상 = **라이브 Edge `generate-character-images`** 호출 (제품과 같은 프롬프트·모델·Vision 추출)
- *   본문 삽화 = `buildPageImagePrompt` + SceneSpec + 초상 참조 첨부 (프롬프트 조립 모듈 동일,
- *              HTTP/소유권 게이트만 생략 — `pilot_scene_spec_render.ts`와 같은 이유)
+ *   본문 삽화 = `bookPageRender.ts`(= 통독 렌더러와 **같은 조립**) + SceneSpec + 초상 참조 첨부.
+ *              HTTP/소유권 게이트만 생략 — `pilot_scene_spec_render.ts`와 같은 이유
  *   표지 = **본문 그림 한 장**(ADR-0045) — 따로 굽지 않는다. 어느 쪽인지는 `COVER_SOURCE_PAGE`(라이브 3쪽)이고,
  *          책이 `coverPage`를 들고 있으면 그쪽이 이긴다(데모 전용 — `SampleSpec.coverPage` 주석).
  *
@@ -32,16 +32,18 @@ import { fileURLToPath } from "node:url";
 import { renderAuthoredTurn } from "../supabase/functions/_shared/prompts/companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/prompts/companionGameState.ts";
 import { buildAuthoredBookOutputs } from "../supabase/functions/_shared/prompts/companionBook.ts";
-import { buildPageImagePrompt } from "../supabase/functions/_shared/prompts/image.ts";
 import { buildImageGenerationConfig } from "../supabase/functions/_shared/prompts/imageGenerationConfig.ts";
 import { getImageModelUrl, PAGE_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts";
 import type { SceneSpec } from "../supabase/functions/_shared/prompts/companionSceneSpec.ts";
 import { buildHelperPortraitDescription } from "../src/lib/helperPortraitPrompt.ts";
 import { extractCharacterAppearance } from "../supabase/functions/_shared/pipeline/characterLock.ts";
 import { backgroundFromFactPack } from "../src/lib/appendix/selectAppendixWords.ts";
-import type { MainCharacter, StoryTheme } from "../supabase/functions/_shared/types.ts";
+import type { StoryTheme } from "../supabase/functions/_shared/types.ts";
 import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
 import { COVER_SOURCE_PAGE } from "../src/lib/storyConstants.ts";
+import {
+  buildBookCharacter, buildBookStoryBible, buildBookPagePrompt, PORTRAIT_STYLE_TAG,
+} from "./bookPageRender.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -243,9 +245,8 @@ async function sidePortrait(b: SampleSpec, name: string, trait: string, slot: st
   const desc = buildHelperPortraitDescription(name, trait, {
     world: b.world, heroSpeciesKo: b.world === "human" ? "어린이" : b.hero.typeKo, humanForm,
   });
-  const STYLE_TAG = ["soft 3D Pixar-style CGI", "2D anime chibi style", "crayon pastel hand-drawn style"];
   const b64 = await genImage(PAGE_MODEL_PRIMARY, {
-    contents: [{ role: "user", parts: [{ text: `Full-body character portrait, front-facing, plain solid white background, ${STYLE_TAG[b.styleIdx]} children's book illustration. ${desc} Clear, friendly, centered, no text.` }] }],
+    contents: [{ role: "user", parts: [{ text: `Full-body character portrait, front-facing, plain solid white background, ${PORTRAIT_STYLE_TAG[b.styleIdx]} children's book illustration. ${desc} Clear, friendly, centered, no text.` }] }],
     generationConfig: { responseModalities: ["IMAGE"] },
   });
   writeFileSync(file, Buffer.from(b64, "base64"));
@@ -265,45 +266,10 @@ async function buildOne(b: SampleSpec) {
   const title = book.titleSuggestions[b.titleIdx ?? 0];
   console.log(`제목 《${title}》 · 무대 ${background} · ${rows.length}쪽`);
 
-  const CHILD_DESC = b.world === "human"
-    ? `A child named ${b.hero.name}, 5-6 years old, soft medium-length dark hair, bright curious brown eyes, comfortable casual clothes with ${b.hero.accentColor} accents, wearing a ${b.hero.signatureItem}, cute build.`
-    : `A cute young ${b.hero.type} character named ${b.hero.name}, bright curious eyes, ${b.hero.accentColor} accent color, wearing a ${b.hero.signatureItem}, chubby rounded proportions.`;
-
-  console.log(`[portrait] 주인공 — 라이브 Edge…`);
-  const hero = await heroPortraitViaEdge(b);
-
-  type KeyChar = { name: string; role?: string; trait?: string; traitByWorld?: Record<string, string>; humanForm?: "kin" | "peer" };
-  const keyChars = (book.factPack as { keyCharacters?: KeyChar[] }).keyCharacters ?? [];
-  const helperChar = keyChars.find((c) => c.role === "helper");
-  const helpeeChar = keyChars.find((c) => c.role === "helpee");
-  console.log(`[cast] helper=${helperChar?.name ?? "-"} · helpee=${helpeeChar?.name ?? "-"}`);
-  const helper = helperChar?.name ? await sidePortrait(b, helperChar.name, helperChar.trait ?? "", "helper", helperChar.humanForm) : null;
-  const helpee = helpeeChar?.name
-    ? await sidePortrait(b, helpeeChar.name, helpeeChar.traitByWorld?.[b.world] ?? helpeeChar.trait ?? "", "helpee")
-    : null;
-
-  const character = {
-    id: b.id, name: b.hero.name, personality: "다정하고 용감한",
-    characterType: b.world === "human" ? "human" : "animal", description: CHILD_DESC,
-  } as unknown as MainCharacter;
-  const STYLE_VARIANTS = [
-    `3D cute CGI character.\nSoft warm lighting, glossy eyes with white catchlights.\nSmooth fur/skin, rounded chubby proportions.`,
-    `2D anime chibi character.\nClean lineart, flat cel shading, bright colors.\nVery large sparkly eyes, super-deformed proportions.`,
-    `Crayon pastel children's book illustration.\nHand-drawn wax crayon texture with visible soft grain strokes.\nBold simplified shapes, thick rounded outlines, warm playful palette.`,
-  ];
-  const storyBible = {
-    characterName: b.hero.name,
-    characterType: b.world === "human" ? "child" : "animal",
-    traits: ["다정함", "용감함"], ability: "",
-    visualAnchor: {
-      description: CHILD_DESC, selectedImageUrl: "",
-      signatureFeatures: [b.hero.typeKo, `${b.hero.accentColor} 강조색`, b.hero.signatureItem],
-      artStyle: STYLE_VARIANTS[b.styleIdx],
-      appearance: hero.appearance,
-    },
-    behaviorRules: [], signatureItem: b.hero.signatureItem,
-    consistencyRules: ["모든 페이지에서 같은 얼굴·머리·옷·색을 유지", "포즈·표정·배경만 변경"],
-  };
+  // 캐릭터·스토리바이블·쪽 프롬프트 조립 = `bookPageRender.ts` 한 곳(통독 렌더러와 공유).
+  //   두 벌로 두면 「검수하는 그림 = 아이가 받는 그림」이 조용히 깨진다(bookPageRender.test.ts가 센다).
+  const character = buildBookCharacter(b.id, b.hero, b.world);
+  const storyBible = buildBookStoryBible(b.hero, b.world, b.styleIdx, hero.appearance);
 
   const heroPart = { inlineData: { mimeType: "image/png", data: hero.b64 } };
   const helperPart = helper ? { inlineData: { mimeType: "image/png", data: helper.b64 } } : null;
@@ -317,15 +283,10 @@ async function buildOne(b: SampleSpec) {
   let done = 0;
   async function renderPage(r: Row) {
     const spec = r.sceneSpec;
-    const castRefs = spec?.cast?.map((c) => c.ref) ?? null;
-    const needHelper = !!helperChar?.name && (castRefs ? castRefs.includes("helper") : false);
-    const needHelpee = !!helpeeChar?.name && (castRefs ? castRefs.includes("helpee") : false);
-    const prompt = buildPageImagePrompt(character, r.page, spec?.action ?? "", undefined, storyBible as never, {
-      attachedReferencePortrait: true,
-      theme: b.theme,
-      ...(needHelper && helper ? { helperAnchor: { name: helperChar!.name, appearance: helper.appearance as never }, helperReferenceAttached: true } : {}),
-      ...(needHelpee && helpee ? { helpeeAnchor: { name: helpeeChar!.name, appearance: helpee.appearance as never }, helpeeReferenceAttached: true } : {}),
-      ...(spec ? { sceneSpec: spec } : {}),
+    const { prompt, needHelper, needHelpee } = buildBookPagePrompt({
+      character, page: r.page, spec, storyBible, theme: b.theme,
+      helper: helper && helperChar?.name ? { name: helperChar.name, appearance: helper.appearance } : null,
+      helpee: helpee && helpeeChar?.name ? { name: helpeeChar.name, appearance: helpee.appearance } : null,
     });
     const parts = [heroPart, ...(needHelper && helperPart ? [helperPart] : []), ...(needHelpee && helpeePart ? [helpeePart] : []), { text: prompt }];
     const b64 = await genImage(PAGE_MODEL_PRIMARY, { contents: [{ role: "user", parts }], generationConfig: buildImageGenerationConfig("page") });
