@@ -36,8 +36,9 @@ const FAM_SOFA_EN: WordEntry[] = [
   { id: "f-sofa-marutbadak", word: "floor", role: "distinctive", pos: "noun", rime: "",
     gloss: "The wood you stand on inside the house.",
     syllables: [], onsetKey: "f", partnerIds: ["f-sofa-jeonyeokbit"] },
-  { id: "f-sofa-jeonyeokbit", word: "glow", role: "distinctive", pos: "noun", rime: "ow",
-    gloss: "The soft warm light when the sun goes down.",
+  { id: "f-sofa-jeonyeokbit", word: "light", role: "distinctive", pos: "noun", rime: "ight",
+    /* [ADR-0054 · Phase 2 재매핑] 한:저녁빛 — 그림이 곧 «빛»이다. 3장(운 모으기)이 이 낱말로 선다. */
+    gloss: "Light is what fills the room at sunset.",
     syllables: [], onsetKey: "g", partnerIds: ["f-sofa-buseureok"] },
   { id: "f-sofa-buseureok", word: "rustle", role: "distinctive", pos: "sound", rime: "",
     gloss: "Rustle! The little sound of dry leaves or paper.",
@@ -51,8 +52,9 @@ const FAM_SOFA_EN: WordEntry[] = [
   { id: "f-sofa-balsori", word: "footstep", role: "distinctive", pos: "noun", rime: "", branch: 0, talk: "share",
     gloss: "The sound of a foot touching the floor.",
     syllables: [], onsetKey: "f", partnerIds: ["f-sofa-tadak"] },
-  { id: "f-sofa-tadak", word: "patter", role: "distinctive", pos: "sound", rime: "", branch: 0,
-    gloss: "Patter, patter! Little quick taps.",
+  { id: "f-sofa-tadak", word: "tap", role: "distinctive", pos: "sound", rime: "ap", branch: 0,
+    /* [ADR-0054 · Phase 2 재매핑] 그림 = 걷는 아이 + 발자국 표시. 타닥타닥이 곧 tap. 3장(운 모으기)이 이 낱말로 선다. */
+    gloss: "Tap, tap! Little feet on the floor.",
     syllables: [], onsetKey: "p", partnerIds: ["f-sofa-balsori"] },
   { id: "f-sofa-jjonggeut", word: "listen", role: "distinctive", pos: "verb", rime: "", branch: 0,
     gloss: "You keep very still and use your ears.",
@@ -63,6 +65,10 @@ const FAM_SOFA_EN: WordEntry[] = [
   { id: "f-sofa-sumbakkokjil", word: "hide and seek", role: "distinctive", pos: "noun", rime: "", branch: 1, talk: "share",
     gloss: "One hides, and the other one looks.",
     syllables: [], onsetKey: "h", partnerIds: ["f-sofa-gominhyeong"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 1 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
 ];
 
 // ── family / 고소한 부엌
@@ -79,8 +85,9 @@ const FAM_KITCHEN_EN: WordEntry[] = [
   { id: "f-kitchen-siktak", word: "table", role: "distinctive", pos: "noun", rime: "",
     gloss: "You sit at it to eat.",
     syllables: [], onsetKey: "t", partnerIds: ["f-kitchen-somae"] },
-  { id: "f-kitchen-jomul", word: "mix", role: "distinctive", pos: "verb", rime: "ix", branch: 0,
-    gloss: "You push it and turn it with your fingers.",
+  { id: "f-kitchen-jomul", word: "make", role: "distinctive", pos: "verb", rime: "ake", branch: 0,
+    /* [ADR-0054 · Phase 2 재매핑] 그림 = 두 손으로 반죽을 주무르는 아이. 만드는 일 그 자체. 3장(운 모으기)이 이 낱말로 선다. */
+    gloss: "You make something with your two hands.",
     syllables: [], onsetKey: "m", partnerIds: ["f-kitchen-banjuk"] },
   { id: "f-kitchen-noreut", word: "brown", role: "distinctive", pos: "adjective", rime: "own", branch: 0,
     gloss: "Baked just right. Warm and brown!",
@@ -88,30 +95,37 @@ const FAM_KITCHEN_EN: WordEntry[] = [
   { id: "f-kitchen-banjuk", word: "dough", role: "distinctive", pos: "noun", rime: "", branch: 0,
     gloss: "Flour and water, all squished together.",
     syllables: [], onsetKey: "d", partnerIds: ["f-kitchen-jomul"] },
-  { id: "f-kitchen-taimeo", word: "timer", role: "distinctive", pos: "noun", rime: "", branch: 0,
-    gloss: "It rings when the time is up.",
-    syllables: [], onsetKey: "t", partnerIds: ["f-kitchen-obeun"] },
   { id: "f-kitchen-heumul", word: "floppy", role: "distinctive", pos: "adjective", rime: "", branch: 0,
     gloss: "So soft it droops and flops over.",
     syllables: [], onsetKey: "f", partnerIds: ["f-kitchen-banjuk"] },
   { id: "f-kitchen-kongdak", word: "nervous", role: "distinctive", pos: "adjective", rime: "", branch: 0, talk: "share",
     gloss: "Your heart goes fast when you wait and hope.",
-    syllables: [], onsetKey: "n", partnerIds: ["f-kitchen-taimeo"] },
+    syllables: [], onsetKey: "n", partnerIds: [] },
   { id: "f-kitchen-obeun", word: "oven", role: "distinctive", pos: "noun", rime: "", branch: 0,
     gloss: "The hot box that bakes bread and cookies.",
-    syllables: [], onsetKey: "o", partnerIds: ["f-kitchen-taimeo"] },
+    syllables: [], onsetKey: "o", partnerIds: [] },
   { id: "f-kitchen-naengjanggo", word: "fridge", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "The big cold box that keeps food fresh.",
     syllables: [], onsetKey: "f", partnerIds: ["f-kitchen-horangi"] },
   { id: "f-kitchen-horangi", word: "tiger", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "A big cat with orange fur and black stripes.",
-    syllables: [], onsetKey: "t", partnerIds: ["f-kitchen-julmunui"] },
-  { id: "f-kitchen-uija", word: "chair", role: "distinctive", pos: "noun", rime: "", branch: 1,
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "f-kitchen-uija", word: "chair", role: "distinctive", pos: "noun", rime: "air", branch: 1,
     gloss: "You sit on it. It has four legs.",
-    syllables: [], onsetKey: "c", partnerIds: ["f-kitchen-julmunui"] },
-  { id: "f-kitchen-julmunui", word: "stripes", role: "distinctive", pos: "noun", rime: "", branch: 1,
-    gloss: "Lines side by side, like on a tiger.",
-    syllables: [], onsetKey: "s", partnerIds: ["f-kitchen-horangi"] },
+    syllables: [], onsetKey: "c", partnerIds: [] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 4 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight", branch: 0,
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
+  { id: "u-dahaeng", word: "count", role: "distinctive", pos: "verb", rime: "", branch: 0,
+    gloss: "One, then one more. One at a time.",
+    syllables: [], onsetKey: "c", partnerIds: [] },
+  { id: "u-deundeun", word: "safe", role: "distinctive", pos: "adjective", rime: "", branch: 1,
+    gloss: "Nothing bad happened. You are safe now.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
 ];
 
 // ── family / 마당 그네
@@ -167,6 +181,13 @@ const FAM_YARD_EN: WordEntry[] = [
   { id: "f-yard-baedal", word: "delivery", role: "distinctive", pos: "noun", rime: "", branch: 1, talk: "share",
     gloss: "Taking something to someone's door.",
     syllables: [], onsetKey: "d", partnerIds: ["f-yard-jeopsi"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 2 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-salmyeosi", word: "slow", role: "distinctive", pos: "adjective", rime: "ow", branch: 1,
+    gloss: "Soft and slow, so nobody hears.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
 ];
 
 // ── family / 포근한 침대
@@ -225,6 +246,16 @@ const FAM_BED_EN: WordEntry[] = [
   { id: "f-bed-dongsie", word: "at once", role: "distinctive", pos: "adverb", rime: "", branch: 1,
     gloss: "At the very same time.",
     syllables: [], onsetKey: "a", partnerIds: ["f-bed-pyeonji"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 3 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", branch: 1, talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight",
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
 ];
 
 /**
@@ -240,44 +271,18 @@ const FAM_BED_EN: WordEntry[] = [
  * 낱말은 되도록 운 가족을 채운다 — 어느 책이든 이 둘은 실리므로, 그 책의 고유어 셋에 운이
  * 하나도 없어도 3장이 설 수 있다.
  */
-const UNIVERSAL_EN: WordEntry[] = [
-  { id: "u-kungkwang", word: "bump", role: "universal", pos: "sound", rime: "ump",
-    gloss: "A big heavy sound. Bump, bump!",
-    syllables: [], onsetKey: "b", partnerIds: [] },
-  /* 🔴 `beat`(동사)이면 «how you beat?»가 되어 «때린다»로 읽힌다(검수 전수 대입).
-     두근두근은 몸으로 흉내 낼 것이 아니라 **마음 이야기**라 낱말째 바꾼다. */
-  /* 갈래 직접 지정 — 용감한 «물건»은 집에 없다 — 마음말이다(검수 2026-08-23). */
-  { id: "u-dugeun", word: "excited", role: "universal", pos: "adjective", talk: "share", rime: "",
-    gloss: "Your heart goes fast, like it is dancing.",
-    syllables: [], onsetKey: "b", partnerIds: [] },
-  { id: "u-ssikssik", word: "brave", role: "universal", pos: "adjective", talk: "share", rime: "ave",
-    gloss: "You are not afraid. You go and do it.",
-    syllables: [], onsetKey: "b", partnerIds: [] },
-  /* 갈래 직접 지정 — 뿌듯한 «물건»은 집에 없다 — 마음말이다(검수 2026-08-23). */
-  { id: "u-salmyeosi", word: "slow", role: "universal", pos: "adjective", rime: "ow",
-    gloss: "Soft and slow, so nobody hears.",
-    syllables: [], onsetKey: "s", partnerIds: [] },
-  { id: "u-ppudeus", word: "glad", role: "universal", pos: "adjective", talk: "share", rime: "ad",
-    gloss: "Your heart feels full and happy.",
-    syllables: [], onsetKey: "g", partnerIds: [] },
-  /* `thank` 하나는 목적어가 없어 어색하다 — 아이가 실제로 말하는 형태로. */
-  { id: "u-jumeok", word: "thank you", role: "universal", pos: "phrase", talk: "share", rime: "",
-    gloss: "You say it when someone helps you.",
-    syllables: [], onsetKey: "t", partnerIds: [] },
-  /* 🔴 `did` 하나면 «how you did?»로 시제가 깨진다(검수). 아이가 실제로 외치는 말로 바꾼다. */
-  { id: "u-bulkkeun", word: "did it", role: "universal", pos: "phrase", talk: "share", rime: "",
-    gloss: "You tried and tried, and you did it!",
-    syllables: [], onsetKey: "d", partnerIds: [] },
-  { id: "u-banjjak", word: "bright", role: "universal", pos: "adjective", rime: "ight",
-    gloss: "It shines on and off, again and again.",
-    syllables: [], onsetKey: "b", partnerIds: [] },
-  { id: "u-dahaeng", word: "count", role: "universal", pos: "verb", rime: "",
-    gloss: "One, then one more. One at a time.",
-    syllables: [], onsetKey: "c", partnerIds: [] },
-  { id: "u-deundeun", word: "safe", role: "universal", pos: "adjective", rime: "",
-    gloss: "Nothing bad happened. You are safe now.",
-    syllables: [], onsetKey: "s", partnerIds: [] },
-];
+/**
+ * 🔴 **비었다 — 「범용어」 칸은 2026-09-05에 없앴다**(ADR-0054 · 편집장 결정 안 A).
+ *
+ * 여기 있던 열 낱말은 «어느 책에나 있겠지»라는 **가정**으로 매 책 다섯 중 둘을 채웠다.
+ * 그 가정이 실측에서 반증됐다 — 아이가 받는 240개 중 **74개가 그 책에 없었고 그중 30개가
+ * 이 칸에서 나왔다.** 한국어는 2026-09-01에 같은 이유로 같은 칸을 버렸다.
+ *
+ * 낱말 자체는 안 버렸다 — **그 책 산문에 실제로 나오는 배경 풀에만** 꽂혀 있다
+ * (`EN_DISTINCTIVE` 안의 「[ADR-0054 · Phase 1] 정서·태도 낱말」 묶음, 23배경 63건).
+ * 배열은 소비처(`selectAppendixWords`·게이트)가 비어 있어도 성립하도록 남긴다.
+ */
+const UNIVERSAL_EN: WordEntry[] = [];
 
 // ── adventure — 영어 표제어 (2026-08-28) ─────────────────────────────────
 // 🔴 id·분기·**배열 순서**가 한국어판(wordDictionary.ts)과 1:1이다 — 선택기가 해시 뽑기라
@@ -322,6 +327,13 @@ const ADV_FOREST_EN: WordEntry[] = [
   { id: "a-forest-bitbangul", word: "raindrop", role: "distinctive", pos: "noun", rime: "op", branch: 1, talk: "share",
     gloss: "A raindrop is one little drop of rain.",
     syllables: [], onsetKey: "r", partnerIds: ["a-forest-gaeulmul"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 2 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", branch: 0, talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
+  { id: "u-deundeun", word: "safe", role: "distinctive", pos: "adjective", rime: "", branch: 1,
+    gloss: "Nothing bad happened. You are safe now.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
 ];
 
 const ADV_STREAM_EN: WordEntry[] = [
@@ -375,10 +387,7 @@ const ADV_HILL_EN: WordEntry[] = [
     syllables: [], onsetKey: "r", partnerIds: ["a-hill-hwiiing"] },
   { id: "a-hill-bomuljido", word: "treasure map", role: "distinctive", pos: "noun", rime: "", branch: 0,
     gloss: "A treasure map shows where treasure hides.",
-    syllables: [], onsetKey: "t", partnerIds: ["a-hill-chanchanhi"] },
-  { id: "a-hill-chanchanhi", word: "check", role: "distinctive", pos: "verb", rime: "", branch: 0,
-    gloss: "You check something by looking slowly and well.",
-    syllables: [], onsetKey: "c", partnerIds: ["a-hill-bomuljido"] },
+    syllables: [], onsetKey: "t", partnerIds: [] },
   { id: "a-hill-binjari", word: "empty spot", role: "distinctive", pos: "noun", rime: "", branch: 0,
     gloss: "An empty spot is a space with nothing in it yet.",
     syllables: [], onsetKey: "e", partnerIds: ["a-hill-majimak"] },
@@ -400,12 +409,16 @@ const ADV_HILL_EN: WordEntry[] = [
   { id: "a-hill-hwolhwol", word: "fly", role: "distinctive", pos: "verb", rime: "y", branch: 1,
     gloss: "To fly is to go up, up into the sky.",
     syllables: [], onsetKey: "f", partnerIds: ["a-hill-yeonjul"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 2 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-salmyeosi", word: "slow", role: "distinctive", pos: "adjective", rime: "ow", branch: 1,
+    gloss: "Soft and slow, so nobody hears.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", branch: 1, talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
 ];
 
 const ADV_CAVE_EN: WordEntry[] = [
-  { id: "a-cave-meari", word: "echo", role: "distinctive", pos: "noun", rime: "", talk: "share",
-    gloss: "An echo is your own sound coming back to you.",
-    syllables: [], onsetKey: "e", partnerIds: ["a-cave-deungbul"] },
   { id: "a-cave-mulbangul", word: "drop", role: "distinctive", pos: "noun", rime: "op",
     gloss: "A drop is a tiny round bit of water.",
     syllables: [], onsetKey: "d", partnerIds: ["a-cave-deungbul"] },
@@ -421,24 +434,31 @@ const ADV_CAVE_EN: WordEntry[] = [
   { id: "a-cave-chajanael", word: "find", role: "distinctive", pos: "verb", rime: "", branch: 0, talk: "share",
     gloss: "You find something that was hiding.",
     syllables: [], onsetKey: "f", partnerIds: ["a-cave-geuryeojyeo"] },
-  { id: "a-cave-eodukhan", word: "dim", role: "distinctive", pos: "adjective", rime: "", branch: 0, talk: "share",
-    gloss: "Dim means only a little bit of light.",
-    syllables: [], onsetKey: "d", partnerIds: ["a-cave-deungbul"] },
   { id: "a-cave-hanadul", word: "one by one", role: "distinctive", pos: "adverb", rime: "", branch: 0, talk: "share",
     gloss: "One by one means one at a time, in order.",
     syllables: [], onsetKey: "o", partnerIds: ["a-cave-geuryeojyeo"] },
   { id: "a-cave-sechage", word: "strong", role: "distinctive", pos: "adjective", rime: "ong", branch: 0,
     gloss: "Strong means full of power, like a big wind.",
-    syllables: [], onsetKey: "s", partnerIds: ["a-cave-meari"] },
+    syllables: [], onsetKey: "s", partnerIds: [] },
   { id: "a-cave-banjjakdol", word: "blue stone", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "The blue stone shines with a little blue light.",
-    syllables: [], onsetKey: "b", partnerIds: ["a-cave-meari"] },
+    syllables: [], onsetKey: "b", partnerIds: [] },
   { id: "a-cave-nunbusige", word: "shining", role: "distinctive", pos: "adjective", rime: "ing", branch: 1, talk: "share",
     gloss: "Shining means giving off bright, bright light.",
     syllables: [], onsetKey: "s", partnerIds: ["a-cave-banjjakdol"] },
   { id: "a-cave-ureumsori", word: "cry", role: "distinctive", pos: "sound", rime: "y", branch: 1,
     gloss: "A cry is the sound of someone feeling sad.",
     syllables: [], onsetKey: "c", partnerIds: ["a-cave-banjjakdol"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 3 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", branch: 1, talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", branch: 1, talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight",
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
 ];
 
 // ── friendship — 영어 표제어 (2026-08-28) ───────────────────────────────
@@ -455,7 +475,7 @@ const FRD_PLAYGROUND_EN: WordEntry[] = [
   { id: "d-play-mikkeureomteul", word: "slide", role: "distinctive", pos: "noun", rime: "",
     gloss: "You climb up and whoosh down it.",
     syllables: [], onsetKey: "s", partnerIds: ["d-play-ssingssing"] },
-  { id: "d-play-moraebat", word: "sand", role: "distinctive", pos: "noun", rime: "",
+  { id: "d-play-moraebat", word: "sand", role: "distinctive", pos: "noun", rime: "and",
     gloss: "Tiny soft grains you can dig in.",
     syllables: [], onsetKey: "s", partnerIds: ["d-play-mikkeureomteul"] },
   { id: "d-play-siso", word: "seesaw", role: "distinctive", pos: "noun", rime: "",
@@ -476,11 +496,18 @@ const FRD_PLAYGROUND_EN: WordEntry[] = [
   { id: "d-play-moksori", word: "voice", role: "distinctive", pos: "noun", rime: "", branch: 1, talk: "share",
     gloss: "The sound you make when you talk.",
     syllables: [], onsetKey: "v", partnerIds: ["d-play-songmaeum"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 2 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-ppudeus", word: "glad", role: "distinctive", pos: "adjective", rime: "ad", branch: 0, talk: "share",
+    gloss: "Your heart feels full and happy.",
+    syllables: [], onsetKey: "g", partnerIds: [] },
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", branch: 0, talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
 ];
 
 // ── friendship / 나무 아지트
 const FRD_HIDEOUT_EN: WordEntry[] = [
-  { id: "d-hide-jogae", word: "shell", role: "distinctive", pos: "noun", rime: "",
+  { id: "d-hide-jogae", word: "shell", role: "distinctive", pos: "noun", rime: "ell",
     gloss: "The hard little house of a sea animal.",
     syllables: [], onsetKey: "s", partnerIds: ["d-hide-sadari"] },
   { id: "d-hide-baljaguk", word: "footprint", role: "distinctive", pos: "noun", rime: "",
@@ -522,6 +549,10 @@ const FRD_HIDEOUT_EN: WordEntry[] = [
   { id: "d-hide-useumsori", word: "laugh", role: "distinctive", pos: "noun", rime: "", branch: 1, talk: "share",
     gloss: "The happy sound you make when something is funny.",
     syllables: [], onsetKey: "l", partnerIds: ["d-hide-ajiteu"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 1 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-dahaeng", word: "count", role: "distinctive", pos: "verb", rime: "", branch: 1,
+    gloss: "One, then one more. One at a time.",
+    syllables: [], onsetKey: "c", partnerIds: [] },
 ];
 
 // ── friendship / 잔디 운동장
@@ -541,8 +572,9 @@ const FRD_FIELD_EN: WordEntry[] = [
   { id: "d-field-ungseong", word: "chatter", role: "distinctive", pos: "sound", rime: "", branch: 0,
     gloss: "Lots of people talking low at the same time.",
     syllables: [], onsetKey: "c", partnerIds: ["d-field-dalssak"] },
-  { id: "d-field-siwonhage", word: "kick", role: "distinctive", pos: "verb", rime: "ick", branch: 0,
-    gloss: "You hit the ball hard with your foot.",
+  { id: "d-field-siwonhage", word: "ball", role: "distinctive", pos: "noun", rime: "all", branch: 0,
+    /* [ADR-0054 · Phase 2 재매핑] 그림 = 공을 차는 아이. **공이 그림 안에 있다**. 3장(운 모으기)이 이 낱말로 선다. */
+    gloss: "A ball is round and you kick it or throw it.",
     syllables: [], onsetKey: "k", partnerIds: ["d-field-dalssak"] },
   { id: "d-field-dalssak", word: "mumble", role: "distinctive", pos: "verb", rime: "", branch: 0,
     gloss: "Your lips move but the words are tiny.",
@@ -562,6 +594,25 @@ const FRD_FIELD_EN: WordEntry[] = [
   { id: "d-field-gansik", word: "snack", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "A little something to eat between meals.",
     syllables: [], onsetKey: "s", partnerIds: ["d-field-baguni"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 6 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-dugeun", word: "excited", role: "distinctive", pos: "adjective", rime: "", branch: 1, talk: "share",
+    gloss: "Your heart goes fast, like it is dancing.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
+  { id: "u-ssikssik", word: "brave", role: "distinctive", pos: "adjective", rime: "ave", branch: 0, talk: "share",
+    gloss: "You are not afraid. You go and do it.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
+  { id: "u-salmyeosi", word: "slow", role: "distinctive", pos: "adjective", rime: "ow", branch: 0,
+    gloss: "Soft and slow, so nobody hears.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", branch: 1, talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-dahaeng", word: "count", role: "distinctive", pos: "verb", rime: "", branch: 1,
+    gloss: "One, then one more. One at a time.",
+    syllables: [], onsetKey: "c", partnerIds: [] },
+  { id: "u-deundeun", word: "safe", role: "distinctive", pos: "adjective", rime: "", branch: 1,
+    gloss: "Nothing bad happened. You are safe now.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
 ];
 
 // ── friendship / 소풍 언덕
@@ -597,8 +648,9 @@ const FRD_PICNIC_EN: WordEntry[] = [
   { id: "d-picnic-ujikkeun", word: "snap", role: "distinctive", pos: "sound", rime: "ap", branch: 0,
     gloss: "Snap! The sound of a branch breaking.",
     syllables: [], onsetKey: "s", partnerIds: ["d-picnic-namutgaji"] },
-  { id: "d-picnic-nalgae", word: "wing", role: "distinctive", pos: "noun", rime: "ing", branch: 0,
-    gloss: "A bird flaps two of these to fly.",
+  { id: "d-picnic-nalgae", word: "fly", role: "distinctive", pos: "verb", rime: "y", branch: 0,
+    /* [ADR-0054 · Phase 2 재매핑] 한:날개 — 날개가 하는 일이 나는 것이다. 3장(운 모으기)이 이 낱말로 선다. */
+    gloss: "You fly when you go up in the air.",
     syllables: [], onsetKey: "w", partnerIds: ["d-picnic-ireumpyo"] },
   { id: "d-picnic-ireumpyo", word: "name tag", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "A little tag that says whose it is.",
@@ -606,12 +658,22 @@ const FRD_PICNIC_EN: WordEntry[] = [
   { id: "d-picnic-yakgabang", word: "medicine bag", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "A small bag with bandages inside.",
     syllables: [], onsetKey: "m", partnerIds: ["d-picnic-ireumpyo"] },
-  { id: "d-picnic-pulip", word: "grass", role: "distinctive", pos: "noun", rime: "", branch: 1,
+  { id: "d-picnic-pulip", word: "grass", role: "distinctive", pos: "noun", rime: "ass", branch: 1,
     gloss: "The soft green blades under your feet.",
     syllables: [], onsetKey: "g", partnerIds: ["d-picnic-gyaut"] },
   { id: "d-picnic-gyaut", word: "tilt", role: "distinctive", pos: "verb", rime: "", branch: 1,
     gloss: "You lean your head to one side.",
     syllables: [], onsetKey: "t", partnerIds: ["d-picnic-pulip"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 3 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", branch: 1, talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
+  { id: "u-deundeun", word: "safe", role: "distinctive", pos: "adjective", rime: "", branch: 1,
+    gloss: "Nothing bad happened. You are safe now.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
 ];
 
 
@@ -654,6 +716,16 @@ const GRW_LIBRARY_EN: WordEntry[] = [
   { id: "g-lib-ppaekppaek", word: "packed", role: "distinctive", pos: "adjective", rime: "", branch: 0, talk: "share",
     gloss: "So close together that no space is left.",
     syllables: [], onsetKey: "p", partnerIds: ["g-lib-ppigeudeok"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 3 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-salmyeosi", word: "slow", role: "distinctive", pos: "adjective", rime: "ow", branch: 1,
+    gloss: "Soft and slow, so nobody hears.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
 ];
 
 // ── growth/작은 무대
@@ -669,13 +741,26 @@ const GRW_STAGE_EN: WordEntry[] = [
     syllables: [], onsetKey: "c", partnerIds: ["g-stage-seureureuk"] },
   { id: "g-stage-seureureuk", word: "swish", role: "distinctive", pos: "sound", rime: "",
     gloss: "Swish! Cloth sliding open without a sound.",
-    syllables: [], onsetKey: "s", partnerIds: ["g-stage-sojeol"] },
-  { id: "g-stage-sojeol", word: "line", role: "distinctive", pos: "noun", rime: "", branch: 0, talk: "share",
-    gloss: "One short piece of a song.",
-    syllables: [], onsetKey: "l", partnerIds: ["g-stage-bakja"] },
+    syllables: [], onsetKey: "s", partnerIds: [] },
   { id: "g-stage-bakja", word: "beat", role: "distinctive", pos: "noun", rime: "eat", talk: "share",
     gloss: "The steady step that music walks on.",
     syllables: [], onsetKey: "b", partnerIds: ["g-stage-nunbusin"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 5 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-dugeun", word: "excited", role: "distinctive", pos: "adjective", rime: "", branch: 1, talk: "share",
+    gloss: "Your heart goes fast, like it is dancing.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight",
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
+  { id: "u-dahaeng", word: "count", role: "distinctive", pos: "verb", rime: "", branch: 1,
+    gloss: "One, then one more. One at a time.",
+    syllables: [], onsetKey: "c", partnerIds: [] },
 ];
 
 // ── growth/미술 교실
@@ -701,7 +786,7 @@ const GRW_ARTROOM_EN: WordEntry[] = [
   { id: "g-art-paldari", word: "spread out", role: "distinctive", pos: "verb", rime: "", branch: 0,
     gloss: "You open your arms and legs out as wide as you can.",
     syllables: [], onsetKey: "s", partnerIds: ["g-art-chalheuk"] },
-  { id: "g-art-chalheuk", word: "clay", role: "distinctive", pos: "noun", rime: "", branch: 0,
+  { id: "g-art-chalheuk", word: "clay", role: "distinctive", pos: "noun", rime: "ay", branch: 0,
     gloss: "Soft earth you can squeeze into any shape.",
     syllables: [], onsetKey: "c", partnerIds: ["g-art-butkkeut"] },
   { id: "g-art-butkkeut", word: "brush tip", role: "distinctive", pos: "noun", rime: "", branch: 1,
@@ -710,13 +795,20 @@ const GRW_ARTROOM_EN: WordEntry[] = [
   { id: "g-art-seonban", word: "shelf", role: "distinctive", pos: "noun", rime: "",
     gloss: "A flat board on the wall for putting things on.",
     syllables: [], onsetKey: "s", partnerIds: ["g-art-jureureuk"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 3 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight", branch: 1,
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
 ];
 
 // ── growth/자전거 동산
 const GRW_BIKEHILL_EN: WordEntry[] = [
-  { id: "g-bike-ultung", word: "bumpy", role: "distinctive", pos: "adjective", rime: "", branch: 0,
-    gloss: "The ground goes up and down instead of flat.",
-    syllables: [], onsetKey: "b", partnerIds: ["g-bike-hwicheong"] },
   { id: "g-bike-hwicheong", word: "wobble", role: "distinctive", pos: "verb", rime: "", branch: 0,
     gloss: "You lean side to side and almost tip over.",
     syllables: [], onsetKey: "w", partnerIds: ["g-bike-ttallang"] },
@@ -737,7 +829,20 @@ const GRW_BIKEHILL_EN: WordEntry[] = [
     syllables: [], onsetKey: "s", partnerIds: ["g-bike-anjang"] },
   { id: "g-bike-anjang", word: "saddle", role: "distinctive", pos: "noun", rime: "",
     gloss: "The seat you sit on when you ride a bike.",
-    syllables: [], onsetKey: "s", partnerIds: ["g-bike-ultung"] },
+    syllables: [], onsetKey: "s", partnerIds: [] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 4 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-kungkwang", word: "bump", role: "distinctive", pos: "sound", rime: "ump",
+    gloss: "A big heavy sound. Bump, bump!",
+    syllables: [], onsetKey: "b", partnerIds: [] },
+  { id: "u-salmyeosi", word: "slow", role: "distinctive", pos: "adjective", rime: "ow", branch: 0,
+    gloss: "Soft and slow, so nobody hears.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
 ];
 
 // ── magic/마법 숲
@@ -769,6 +874,22 @@ const MAGIC_FOREST_EN: WordEntry[] = [
   { id: "m-forest-jaetbit", word: "grey", role: "distinctive", pos: "adjective", rime: "",
     gloss: "The dull color of ashes after a fire.",
     syllables: [], onsetKey: "g", partnerIds: ["m-forest-simuruk"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 5 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-ssikssik", word: "brave", role: "distinctive", pos: "adjective", rime: "ave", branch: 0, talk: "share",
+    gloss: "You are not afraid. You go and do it.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-bulkkeun", word: "did it", role: "distinctive", pos: "phrase", rime: "", branch: 0, talk: "share",
+    gloss: "You tried and tried, and you did it!",
+    syllables: [], onsetKey: "d", partnerIds: [] },
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight", branch: 1,
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
+  { id: "u-deundeun", word: "safe", role: "distinctive", pos: "adjective", rime: "", branch: 1,
+    gloss: "Nothing bad happened. You are safe now.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
 ];
 
 // ── magic/마법사 탑
@@ -776,7 +897,7 @@ const MAGIC_TOWER_EN: WordEntry[] = [
   { id: "m-tower-dungsil", word: "float", role: "distinctive", pos: "verb", rime: "", branch: 1,
     gloss: "You drift along slowly in the air or on water.",
     syllables: [], onsetKey: "f", partnerIds: ["m-tower-ureureung"] },
-  { id: "m-tower-ureureung", word: "rumble", role: "distinctive", pos: "sound", rime: "",
+  { id: "m-tower-ureureung", word: "rumble", role: "distinctive", pos: "sound", rime: "ble",
     gloss: "Rumble! The deep rolling sound of thunder.",
     syllables: [], onsetKey: "r", partnerIds: ["m-tower-ttalkkuk"] },
   { id: "m-tower-ttalkkuk", word: "hiccup", role: "distinctive", pos: "noun", rime: "", branch: 0, talk: "share",
@@ -797,22 +918,23 @@ const MAGIC_TOWER_EN: WordEntry[] = [
   { id: "m-tower-noeul", word: "sunset", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "The red sky when the sun goes down.",
     syllables: [], onsetKey: "s", partnerIds: ["m-tower-dungsil"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 2 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight", branch: 1,
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
 ];
 
 // ── magic/반짝 연못
 const MAGIC_POND_EN: WordEntry[] = [
   { id: "m-pond-kkubeok", word: "sleepy", role: "distinctive", pos: "adjective", rime: "", branch: 0,
     gloss: "So tired that your head keeps nodding down.",
-    syllables: [], onsetKey: "s", partnerIds: ["m-pond-josim"] },
-  { id: "m-pond-josim", word: "careful", role: "distinctive", pos: "adjective", rime: "", branch: 1, talk: "share",
-    gloss: "You go slowly so nothing breaks or falls.",
-    syllables: [], onsetKey: "c", partnerIds: ["m-pond-jamulsoe"] },
+    syllables: [], onsetKey: "s", partnerIds: [] },
   { id: "m-pond-jamulsoe", word: "lock", role: "distinctive", pos: "noun", rime: "ock", branch: 1,
     gloss: "It holds a door shut so nobody can open it.",
-    syllables: [], onsetKey: "l", partnerIds: ["m-pond-munjigi"] },
-  { id: "m-pond-munjigi", word: "guard", role: "distinctive", pos: "noun", rime: "", branch: 1, talk: "share",
-    gloss: "Someone who stands at a door and watches who comes.",
-    syllables: [], onsetKey: "g", partnerIds: ["m-pond-mungori"] },
+    syllables: [], onsetKey: "l", partnerIds: [] },
   { id: "m-pond-mungori", word: "handle", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "The part you hold to pull a door open.",
     syllables: [], onsetKey: "h", partnerIds: ["m-pond-kkiik"] },
@@ -843,6 +965,13 @@ const MAGIC_POND_EN: WordEntry[] = [
   { id: "m-pond-munteum", word: "door crack", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "The thin space between a door and its frame.",
     syllables: [], onsetKey: "d", partnerIds: ["m-pond-kkubeok"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 2 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", branch: 0, talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight", branch: 0,
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
 ];
 
 // ── magic/하늘 사탕성
@@ -858,10 +987,7 @@ const MAGIC_CASTLE_EN: WordEntry[] = [
     syllables: [], onsetKey: "c", partnerIds: ["m-castle-deolkeong"] },
   { id: "m-castle-deolkeong", word: "clang", role: "distinctive", pos: "sound", rime: "", branch: 0,
     gloss: "Clang! One big shake of something heavy.",
-    syllables: [], onsetKey: "c", partnerIds: ["m-castle-pareureu"] },
-  { id: "m-castle-pareureu", word: "shiver", role: "distinctive", pos: "verb", rime: "", branch: 1,
-    gloss: "Your body shakes a little from cold or surprise.",
-    syllables: [], onsetKey: "s", partnerIds: ["m-castle-kkoreureuk"] },
+    syllables: [], onsetKey: "c", partnerIds: [] },
   { id: "m-castle-kkoreureuk", word: "growl", role: "distinctive", pos: "sound", rime: "", branch: 1,
     gloss: "Growl! The sound a hungry tummy makes.",
     syllables: [], onsetKey: "g", partnerIds: ["m-castle-ppuing"] },
@@ -874,6 +1000,10 @@ const MAGIC_CASTLE_EN: WordEntry[] = [
   { id: "m-castle-seongbyeok", word: "wall", role: "distinctive", pos: "noun", rime: "all",
     gloss: "The high thick stone that goes all around a castle.",
     syllables: [], onsetKey: "w", partnerIds: ["m-castle-mikkeul"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 1 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight", branch: 1,
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
 ];
 
 // ── nature/시냇가
@@ -890,8 +1020,9 @@ const NATURE_STREAM_EN: WordEntry[] = [
   { id: "n-stream-dungji", word: "nest", role: "distinctive", pos: "noun", rime: "", branch: 1,
     gloss: "The little home a bird builds for its eggs.",
     syllables: [], onsetKey: "n", partnerIds: ["n-stream-doldari"] },
-  { id: "n-stream-doldari", word: "stepping stones", role: "distinctive", pos: "noun", rime: "",
-    gloss: "Stones set in the water so you can walk across.",
+  { id: "n-stream-doldari", word: "small", role: "distinctive", pos: "adjective", rime: "all",
+    /* [ADR-0054 · Phase 2 재매핑] 그림 = 물 위의 작은 돌 다섯. «작다»가 그림의 주제다. 3장(운 모으기)이 이 낱말로 선다. */
+    gloss: "Small means not big at all.",
     syllables: [], onsetKey: "s", partnerIds: ["n-stream-jinheuktang"] },
   { id: "n-stream-jinheuktang", word: "mud", role: "distinctive", pos: "noun", rime: "",
     gloss: "Wet earth that your feet sink deep into.",
@@ -905,14 +1036,21 @@ const NATURE_STREAM_EN: WordEntry[] = [
   { id: "n-stream-pulsup", word: "tall grass", role: "distinctive", pos: "noun", rime: "", branch: 0,
     gloss: "A place where grass grows thick and high.",
     syllables: [], onsetKey: "t", partnerIds: ["n-stream-joljol"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 2 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-ppudeus", word: "glad", role: "distinctive", pos: "adjective", rime: "ad", branch: 1, talk: "share",
+    gloss: "Your heart feels full and happy.",
+    syllables: [], onsetKey: "g", partnerIds: [] },
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
 ];
 
 // ── nature/꽃밭
 const NATURE_FLOWERS_EN: WordEntry[] = [
-  { id: "n-flower-sallang", word: "sway", role: "distinctive", pos: "verb", rime: "",
+  { id: "n-flower-sallang", word: "sway", role: "distinctive", pos: "verb", rime: "ay",
     gloss: "You move gently side to side in the wind.",
     syllables: [], onsetKey: "s", partnerIds: ["n-flower-holssi"] },
-  { id: "n-flower-holssi", word: "seed", role: "distinctive", pos: "noun", rime: "",
+  { id: "n-flower-holssi", word: "seed", role: "distinctive", pos: "noun", rime: "eed",
     gloss: "A tiny seed that flies far away on the wind.",
     syllables: [], onsetKey: "s", partnerIds: ["n-flower-pallang"] },
   { id: "n-flower-pallang", word: "flutter", role: "distinctive", pos: "verb", rime: "",
@@ -930,6 +1068,13 @@ const NATURE_FLOWERS_EN: WordEntry[] = [
   { id: "n-flower-kkotip", word: "petal", role: "distinctive", pos: "noun", rime: "", branch: 0,
     gloss: "The soft colored part that spreads out on a flower.",
     syllables: [], onsetKey: "p", partnerIds: ["n-flower-sallang"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 2 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", branch: 0, talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight", branch: 1,
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
 ];
 
 // ── nature/큰 나무
@@ -937,8 +1082,9 @@ const NATURE_BIGTREE_EN: WordEntry[] = [
   { id: "n-tree-allokdallok", word: "colorful", role: "distinctive", pos: "adjective", rime: "",
     gloss: "Many different colors all mixed together.",
     syllables: [], onsetKey: "c", partnerIds: ["n-tree-danpungip"] },
-  { id: "n-tree-danpungip", word: "maple leaf", role: "distinctive", pos: "noun", rime: "",
-    gloss: "A leaf that turns red or yellow when fall comes.",
+  { id: "n-tree-danpungip", word: "red", role: "distinctive", pos: "adjective", rime: "ed",
+    /* [ADR-0054 · Phase 2 재매핑] 그림 = 붉은 단풍잎 한 장. 색이 그림에 그대로 있다. 3장(운 모으기)이 이 낱말로 선다. */
+    gloss: "Red is the color of a maple leaf in fall.",
     syllables: [], onsetKey: "m", partnerIds: ["n-tree-poksin"] },
   { id: "n-tree-poksin", word: "fluffy", role: "distinctive", pos: "adjective", rime: "",
     gloss: "Soft, and it puffs back up after you press it.",
@@ -952,9 +1098,21 @@ const NATURE_BIGTREE_EN: WordEntry[] = [
   { id: "n-tree-namuppuri", word: "tree root", role: "distinctive", pos: "noun", rime: "",
     gloss: "The part that holds a tree down and drinks water.",
     syllables: [], onsetKey: "t", partnerIds: ["n-tree-hooljjeok"] },
-  { id: "n-tree-hooljjeok", word: "sniff", role: "distinctive", pos: "verb", rime: "", branch: 1,
-    gloss: "You breathe in through your nose while crying quietly.",
+  { id: "n-tree-hooljjeok", word: "cry", role: "distinctive", pos: "verb", rime: "y", branch: 1,
+    /* [ADR-0054 · Phase 2 재매핑] 한:훌쩍훌쩍(흐느끼는 소리) → 그 소리를 내는 일이 cry다. 3장(운 모으기)이 이 낱말로 선다. */
+    gloss: "You cry when you feel very sad.",
     syllables: [], onsetKey: "s", partnerIds: ["n-tree-allokdallok"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 3 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", branch: 0, talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-dahaeng", word: "count", role: "distinctive", pos: "verb", rime: "", branch: 0,
+    gloss: "One, then one more. One at a time.",
+    syllables: [], onsetKey: "c", partnerIds: [] },
+  { id: "u-deundeun", word: "safe", role: "distinctive", pos: "adjective", rime: "", branch: 1,
+    gloss: "Nothing bad happened. You are safe now.",
+    syllables: [], onsetKey: "s", partnerIds: [] },
+
 ];
 
 // ── nature/단풍 언덕
@@ -983,6 +1141,13 @@ const NATURE_AUTUMN_EN: WordEntry[] = [
   { id: "n-hill-deomi", word: "leaf pile", role: "distinctive", pos: "noun", rime: "", branch: 0,
     gloss: "Fallen leaves gathered up into one big heap.",
     syllables: [], onsetKey: "l", partnerIds: ["n-hill-subuki"] },
+  /* ── [ADR-0054 · Phase 1] 정서·태도 낱말 2 — 이 배경 책 산문에 실제로 나오는 것만 ── */
+  { id: "u-jumeok", word: "thank you", role: "distinctive", pos: "phrase", rime: "", branch: 1, talk: "share",
+    gloss: "You say it when someone helps you.",
+    syllables: [], onsetKey: "t", partnerIds: [] },
+  { id: "u-banjjak", word: "bright", role: "distinctive", pos: "adjective", rime: "ight", branch: 1,
+    gloss: "It shines on and off, again and again.",
+    syllables: [], onsetKey: "b", partnerIds: [] },
 ];
 
 export const EN_DISTINCTIVE: Record<string, WordEntry[]> = {

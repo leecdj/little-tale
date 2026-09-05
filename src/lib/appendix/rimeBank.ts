@@ -40,7 +40,19 @@ export const RIME_BANK: Record<string, readonly string[]> = {
   ick: ["kick", "pick", "sick", "thick", "stick"],
   and: ["hand", "sand", "stand", "land"],
   un: ["sun", "run", "fun", "bun"],
-  ed: ["bed", "red", "sled", "fed"],         // ⚠️ head·bread는 -ead다
+  ed: ["bed", "red", "sled", "fed"],
+  /* ── [ADR-0054 · Phase 2] 아래 넷은 2026-09-05에 늘렸다 ──
+     영어 부록을 산문에 맞추자 **풀 전체에 운 낱말이 하나도 없는 배경**이 여섯 생겼고,
+     그 책들은 3장이 통째로 사라질 참이었다. 고치는 길이 둘이었는데 —
+     ⓐ 표제어를 다시 매긴다(그림을 열어 보고 판정 + 낱말이 바뀐다)
+     ⓑ **은행에 가족을 늘린다**(그림도 낱말도 안 건드린다)
+     넷은 ⓑ로 닫혔다. 넷 다 **그 책 산문에 이미 있는 낱말**이고 은행 규칙을 지킨다:
+     철자 어미가 같고 · 가족이 4개 이상이고 · 교육부 초등 권장 어휘 안이다. */
+  ay: ["play", "day", "say", "way", "clay", "sway"],
+  air: ["chair", "hair", "pair", "stair"],
+  ass: ["grass", "glass", "class", "pass"],
+  eed: ["seed", "feed", "need", "weed"],
+  ble: ["rumble", "bubble", "tumble", "mumble"],         // ⚠️ head·bread는 -ead다
   /* -oor는 아이 어휘에 door·floor·poor 셋뿐이라 은행에서 뺐다(넷 미만 = 판이 안 선다).
      four는 -our라 애초에 이 가족이 아니었다. floor는 운 없이 간다. */
   ong: ["song", "long", "strong", "along"],
