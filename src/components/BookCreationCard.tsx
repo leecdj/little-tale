@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import { prefetchQ1GreetingVoice } from '@/lib/q1VoicePrefetch';
 import { Character, CharacterType, CharacterWorldType, worldMetaFromPreset } from '@/lib/bookTypes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -77,15 +76,18 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
   const handleGoToPersonality = () => {
     if (!canProceedToPersonality) return;
     /**
-     * [Q1 무음 2026-08-29] **여기가 Q1 인사를 굽기 시작하는 자리다.**
+     * [Q1 무음 2026-08-29 → **은퇴 2026-09-05**] 여기서 Q1 인사 «접두부»를 미리 굽고 있었다.
      *
-     * 이 시점에 아이 이름과 주인공 이름이 둘 다 확정되고, 인사의 접두부
-     * («안녕 OO! 나는 XX!»)는 테마·시드와 무관하므로 **테마를 고르기 전에** 구울 수 있다.
-     * 남은 시그니처·색·테마 선택(실측 10~30초)이 콜드 합성 6~7초를 통째로 덮는다.
-     * 종전엔 «이야기 시작»에서야 굽기 시작해 10~12초가 재생 대기 상한 8초를 넘겨
-     * **Q1만 무음**이었다(라이브 결함). 실패해도 종전과 같아질 뿐이라 하방이 닫혀 있다.
+     * 근거였던 것: 인사 접두부(«안녕 OO! 나는 XX!»)에 이름이 들어 전역 씨딩이 불가했고,
+     * 그래서 Q1만 매 세션 콜드로 구워져 대기 상한을 넘겼다(ADR-0046).
+     * ADR-0048이 화자를 밀리로 고정하면서 **인사에 토큰이 0개**가 됐다 — 그 순간
+     * `nameHeadCount`가 늘 0이 되어 서버가 `turnSplit`을 안 싣고, 선굽기는
+     * «split이 없으면 굽지 않는다»에 걸려 **한 장도 굽지 않으면서 story-questions POST만
+     * 매번 쏘고 있었다**(라이브 응답으로 확인). 그래서 함수째 걷었다.
+     *
+     * 🔴 인사에 변수를 다시 넣으면 그날로 Q1 무음이 돌아온다 — `chatTurnTtsWiring.test.ts` ⑨가
+     *    그 불변식을 전 테마·전 시드로 지킨다. 되살릴 땐 ADR-0046을 먼저 읽을 것.
      */
-    prefetchQ1GreetingVoice({ character: localCharacter as Character });
     setCreationStep('personality');
   };
 

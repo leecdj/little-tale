@@ -12,9 +12,10 @@ import { ensureTtsSessionId as ensureNs } from "@/lib/ttsSessionId";
  * Q1 텍스트가 확정된다. 여기서 미리 story-questions → generate-tts를 돌려두면
  * StoryStudio가 뜰 때쯤 글로벌 캐시(questionCacheKey 버전 경로)가 데워져 첫 버블이 즉시 재생된다.
  *
- * ⚠️ 결정성 계약: 이 요청의 payload(특히 childName)는 StoryStudio generateFirstQuestion의
- * Q1 요청과 반드시 같아야 한다 — 인사말 팔레트에 {이름} 토큰이 있어 childName이 다르면
- * 텍스트·해시가 어긋나 첫 버블 프리페치가 무효가 된다 (2026-07-11 리뷰 지적).
+ * ⚠️ 결정성 계약: 이 요청의 payload는 StoryStudio generateFirstQuestion의 Q1 요청과 반드시
+ * 같아야 한다 — 한 글자만 갈려도 해시가 어긋나 워밍이 통째로 무효가 된다 (2026-07-11 리뷰 지적).
+ * (인사에 `{이름}`이 있던 시절엔 childName이 그 축이었다. ADR-0048로 토큰이 0개가 됐지만,
+ *  테마·시드·언어는 여전히 텍스트를 가른다 — 계약 자체는 그대로다.)
  *
  * 안전성: 이것은 "재생 예약"이 아니라 "캐시 데우기" — 실제 재생은 항상 화면에
  * 도착한 버블 텍스트의 해시로 조회하므로, 테마를 바꿔 다시 시작해도 잘못된
@@ -38,77 +39,22 @@ export { TTS_SESSION_ID_KEY, ensureTtsSessionId } from "@/lib/ttsSessionId";
  * 로드로 소멸하는 것이 오히려 맞다 — 새 문서 = 새 이야기 시작.
  */
 let prefetchInFlight = false;
-/** 인사 접두부 선굽기가 도는 중인가 — 연타·재진입 가드(위와 별개 축이라 따로 센다). */
-let greetingPrefetchInFlight = false;
-
 
 /**
- * [Q1 무음] 아이가 **이름 두 개를 입력한 직후** Q1 인사의 «접두부»만 미리 굽는다.
+ * 🔴 [은퇴 2026-09-05] 여기 있던 `prefetchQ1GreetingVoice`(인사 «접두부» 선굽기)를 걷었다.
  *
- * 왜 여기인가: 접두부(«안녕 OO! 나는 XX!»)는 6테마×4시드 24개가 전부 동일해 **테마를 몰라도**
- * 확정된다(불변식은 companionPalette의 GREETING_CHAT_PREFIX + 가드 테스트). 그래서 아이가
- * 시그니처·색·테마를 고르는 10~30초를 통째로 굽는 시간으로 쓸 수 있다 —
- * 종전엔 «이야기 시작»에서야 굽기 시작해 콜도 10~12초가 대기 상한 8초를 넘겼다(= Q1만 무음).
- * **테마를 바꿔도 무관하다** — 접두부는 테마를 안 쓴다.
+ * 그 함수의 전제는 «인사 접두부에 이름이 들어 전역 씨딩이 불가하다»(ADR-0046)였다.
+ * ADR-0048이 화자를 밀리로 고정하며 **인사에 토큰이 0개**가 된 순간 그 전제가 사라졌다 —
+ * `nameHeadCount`가 늘 0 → 서버가 `turnSplit`을 안 싣고 → 함수 본문의
+ * `if (split <= 0 …) return;`에 걸려 **한 장도 굽지 않았다.** 그런데 아이가 이름 두 개를
+ * 넣을 때마다 `story-questions` POST는 그대로 나갔다(라이브 응답으로 확인: `turnSplit` 없음).
+ * 굽지 않는 선굽기를 위한 왕복이었다.
  *
- * 텍스트를 클라가 만들지 않는 이유: 인사에는 받침 조사(«토토야/별이야»)가 붙는다. 여기서
- * 흉내 내면 서버 렌더와 한 글자만 갈려도 해시가 어긋나 **워밍이 통째로 무효**가 된다.
- * 그래서 아무 테마로나 story-questions를 불러 **서버가 만든 접두부 그대로**(sayBubbles를
- * 서버가 준 turnSplit으로 자른 것) 굽는다.
+ * 되살릴 조건은 하나 — **인사에 변수가 다시 들어올 때.** 그때는 ADR-0046을 먼저 읽고
+ * 선굽기·씨더(`seed_turn_tts.ts`)·런타임(`turnSplit`) 셋을 함께 되살려야 한다. 한 곳만
+ * 되살리면 씨딩분과 조회 키가 갈려 캐시가 통째로 빗나간다.
+ * 그 불변식(=Q1 인사에 이름이 없다)은 `chatTurnTtsWiring.test.ts` ⑨가 전 테마·전 시드로 지킨다.
  */
-/**
- * ⚠️ [영어 챗] 여기엔 `language`가 없다 — **이 시점엔 아직 못 고른다.**
- * 이 프리페치는 캐릭터 만들기 화면(step2)에서 도는데, 언어는 step3에서 고른다.
- * 그래서 영어 세션은 이 «접두부 데우기» 한 건을 못 받는다(한국어를 데워 놓고 영어를 재생하므로
- * 캐시 미스 → 콜드 합성). **소리가 틀리지는 않는다** — 재생은 화면에 도착한 텍스트의 해시로
- * 조회하므로 엉뚱한 언어가 들리지 않는다. 지연만 는다.
- * 고치려면 언어 선택을 step2로 당기거나 이 프리페치를 step3 뒤로 미뤄야 하는데, 둘 다
- * 이 브랜치 밖의 UX 변경이다. 영어 낭독은 어차피 씨딩을 안 하기로 했으므로(편집장 2026-08-31)
- * 지금은 사실만 적어 둔다.
- */
-export function prefetchQ1GreetingVoice(args: { character: Character | null }): void {
-  const { character } = args;
-  if (!isCompanionChatEnabled() || !isChatTurnTtsEnabled()) return;
-  if (!character?.authorName?.trim() || !character?.name?.trim()) return;
-  if (greetingPrefetchInFlight) return;
-  const base = import.meta.env.VITE_SUPABASE_URL;
-  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  if (!base || !key) return;
-
-  // 🔴 이름 쌍을 넘긴다 — 여기가 «새 이야기가 시작되는 자리»라 쌍이 바뀌면 네임스페이스도 갈려야 한다.
-  const bucketId = ensureNs({ childName: character.authorName, heroName: character.name });
-  greetingPrefetchInFlight = true;
-  void (async () => {
-    try {
-      const headers = await buildEdgeHeaders();
-      const res = await fetch(`${base}/functions/v1/story-questions`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          previousAnswers: [],
-          currentQuestionNumber: 1,
-          totalQuestions: 10,
-          character,
-          // 접두부는 테마·시드와 무관하다(가드 테스트가 강제) — 자리를 채우는 값일 뿐이다.
-          storyTheme: "adventure",
-          storyLevel: "sprout",
-          childName: character.authorName ?? undefined,
-          variationSeed: 0,
-        }),
-      });
-      if (!res.ok) return;
-      const d = (await res.json()) as { sayBubbles?: unknown; turnSplit?: unknown };
-      const bubbles = Array.isArray(d?.sayBubbles)
-        ? d.sayBubbles.filter((b): b is string => typeof b === "string" && b.trim().length > 0)
-        : [];
-      const split = typeof d?.turnSplit === "number" ? d.turnSplit : 0;
-      // 경계가 없으면 굽지 않는다 — 통짜 턴을 여기서 구우면 테마가 달라질 때 통째로 헛돈다.
-      if (split <= 0 || split >= bubbles.length) return;
-      await requestTurnAudio(bucketId, bubbles.slice(0, split), { childName: character.authorName ?? undefined });
-    } catch { /* 선굽기는 보너스 — 실패해도 본 흐름이 스스로 합성한다 */ }
-    finally { greetingPrefetchInFlight = false; }
-  })();
-}
 
 export function prefetchQ1Voice(args: {
   character: Character | null;
@@ -143,7 +89,7 @@ export function prefetchQ1Voice(args: {
   // 이유: 이름이 든 문장은 이제 `{storyId}/q-{hash}.mp3`로 스코프되므로, 프리페치가 쓴 경로와
   // 실 재생이 조회하는 경로가 다르면 **캐시 워밍이 통째로 무효**가 된다(합성 2배 + 즉시재생 소실 +
   // 회수 불가능한 고아 오디오). 예전엔 질문 키가 전역 q9/라 두 값이 달라도 우연히 수렴했다.
-  // 인자 없이 부른다 = «있는 값 그대로». 스텝1이 구운 접두부의 네임스페이스를 이어받는 자리다.
+  // 인자 없이 부른다 = «있는 값 그대로» — 이 세션이 이미 쓰고 있는 네임스페이스를 이어받는다.
   const bucketId = ensureNs();
 
   prefetchInFlight = true;
@@ -192,7 +138,8 @@ export function prefetchQ1Voice(args: {
         /**
          * [Q1 무음] 재생이 요청할 **구간 그대로** 굽는다. 통짜로 구우면 재생이 조회하는 키와
          * 어긋나 워밍이 통째로 무효가 된다(서버가 내려준 turnSplit이 유일한 경계 — runTurn 주석).
-         * 접두부는 이름 입력 직후 이미 구워져 있어 보통 즉시 히트하고, 꼬리는 씨딩본을 맞힌다.
+         * ⚠️ ADR-0048 이후 `turnSplit`은 늘 0이라 실제로는 구간이 하나뿐이다. 분기를 남겨 두는
+         *    이유는 인사에 변수가 다시 들어올 때를 위해서다 — 그때 여기와 씨더가 함께 살아난다.
          */
         const split = typeof d?.turnSplit === "number" ? d.turnSplit : 0;
         const segments = split > 0 && split < bubbles.length

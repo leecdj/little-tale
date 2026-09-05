@@ -46,7 +46,11 @@ test("🔒 TTS 네임스페이스는 **값이 정한다** — 호출 순서·정
     "정리 목록에 ttsSessionId가 다시 들어갔다 — 스텝1에서 구운 접두부가 고아가 되고 Q1이 무음이 된다");
 
   // 연타 가드는 여전히 각 선굽기의 첫 관문이어야 한다(story-questions 다발 발사 방지).
-  for (const [fn, guard] of [["prefetchQ1Voice", "prefetchInFlight"], ["prefetchQ1GreetingVoice", "greetingPrefetchInFlight"]] as const) {
+  // ⚠️ [2026-09-05] `prefetchQ1GreetingVoice`가 목록에서 빠졌다 — **가드를 푼 게 아니라
+  //    그 선굽기가 사라졌다.** ADR-0048로 인사에 토큰이 0개가 되면서 `turnSplit`이 늘 0이라
+  //    한 장도 굽지 않는 죽은 코드였다(라이브 응답으로 확인). 남은 선굽기는 하나뿐이고,
+  //    그것의 연타 가드는 아래에서 그대로 지킨다.
+  for (const [fn, guard] of [["prefetchQ1Voice", "prefetchInFlight"]] as const) {
     const body = pre.slice(pre.indexOf(`export function ${fn}`));
     const guardAt = body.indexOf(`if (${guard}) return;`);
     const fetchAt = body.indexOf("fetch(");
