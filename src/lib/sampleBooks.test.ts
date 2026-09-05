@@ -52,6 +52,23 @@ test("영어 책은 한국어로 폴백하지 않았다", () => {
   }
 });
 
+/**
+ * 🔴 **세 권이 다 물음표로 끝나면 안 된다**(편집장 신고 2026-09-05 — "3권이 다 ?로 끝나는
+ *    제목으로 선정돼서"). 랜딩 표지 셋이 나란히 서는 자리라 어미가 겹치면 «세 권이 같은 책»으로
+ *    읽힌다. 저작 문제가 아니라 **고르기 문제**다 — 각 책의 후보 셋 중 물음표가 아닌 것이
+ *    이미 한국어·영어 양쪽에 있고, 생성기가 `titleIdx`로 고른다.
+ *
+ * ⚠️ 물음표 자체를 금지하지 않는다. 하나는 남겨 두는 편이 리듬에 낫고, 편집장이 실제로
+ *    가운데 한 권을 물음표로 남겼다. 잠그는 것은 «전부»뿐이다.
+ */
+test("제목 어미가 전부 물음표는 아니다 — 표지 셋이 나란히 선다", () => {
+  const q = SAMPLE_BOOKS.filter((b) => b.title.trim().endsWith("?"));
+  assert.ok(
+    q.length < SAMPLE_BOOKS.length,
+    `세 권이 전부 물음표로 끝난다: ${SAMPLE_BOOKS.map((b) => b.title).join(" · ")}`,
+  );
+});
+
 test("참조하는 그림 파일이 실제로 있다", () => {
   // 경로 오타·렌더 누락은 화면에서 «깨진 이미지»로만 드러난다 — 여기서 잡는다.
   for (const b of SAMPLE_BOOKS) {
@@ -62,12 +79,33 @@ test("참조하는 그림 파일이 실제로 있다", () => {
   }
 });
 
-test("표지는 COVER_SOURCE_PAGE 쪽 그림이다 (ADR-0045 · 편집장 2026-09-04로 1→3)", () => {
-  // 🔴 상수를 베끼지 않는다 — 여기 3을 적어 두면 상수를 바꿔도 이 테스트만 조용히 거짓이 된다.
+/**
+ * 표지는 **본문 그림 한 장**이다(ADR-0045). 어느 쪽인지는 책마다 다를 수 있게 됐다
+ * (편집장 2026-09-05 — 양옆 두 권을 5쪽으로). 그래서 계약을 두 겹으로 나눈다.
+ *
+ * 🔴 종전 계약(«모든 책이 COVER_SOURCE_PAGE 쪽»)을 그냥 지우면 가드가 약해진다. 종전이
+ *    잡던 것은 ①표지가 본문에 없는 그림을 가리키는 것 ②상수를 바꿨는데 표가 안 따라오는 것
+ *    둘이었다. 아래 두 테스트가 그 둘을 그대로 잡고, «어느 책이 우회했는지»를 하나 더 잡는다.
+ */
+test("표지는 그 책이 선언한 coverPage 쪽 그림이다 (ADR-0045)", () => {
   for (const b of SAMPLE_BOOKS) {
-    const src = b.pages.find((p) => p.number === COVER_SOURCE_PAGE);
-    assert.ok(src, `${b.id}: ${COVER_SOURCE_PAGE}쪽이 없다`);
-    assert.equal(b.coverImageUrl, src.imageUrl, `${b.id}: 표지가 ${COVER_SOURCE_PAGE}쪽과 다른 그림이다`);
+    const src = b.pages.find((p) => p.number === b.coverPage);
+    assert.ok(src, `${b.id}: ${b.coverPage}쪽이 없다`);
+    assert.equal(b.coverImageUrl, src.imageUrl, `${b.id}: 표지가 ${b.coverPage}쪽과 다른 그림이다`);
+  }
+});
+
+/**
+ * 🔴 **우회한 책이 누구인지 잠근다.** `coverPage`가 열리면서 «아무 책이나 조용히 다른 쪽을
+ *    쓸 수 있는» 문이 생겼다 — 그 문을 여기서 지킨다. 새 책이 기본값을 벗어나면 붉어지고,
+ *    그때 사람이 «의도한 우회인가»를 판정한다. 상수를 베끼지 않으므로 COVER_SOURCE_PAGE를
+ *    바꾸면 나머지 책들이 함께 따라온다(종전 계약이 잡던 자리).
+ */
+test("coverPage 우회는 편집장이 지정한 두 권뿐 — 나머지는 라이브와 같은 쪽", () => {
+  const OVERRIDDEN: Record<string, number> = { "magic-s0A": 5, "adventure-s3B": 5 };
+  for (const b of SAMPLE_BOOKS) {
+    const expected = OVERRIDDEN[b.id] ?? COVER_SOURCE_PAGE;
+    assert.equal(b.coverPage, expected, `${b.id}: 표지 쪽이 ${expected}가 아니라 ${b.coverPage}다`);
   }
 });
 
