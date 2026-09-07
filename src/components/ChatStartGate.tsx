@@ -54,7 +54,7 @@ export const ChatStartGate = ({ characterName, onStart, language }: ChatStartGat
       onPointerDown={fire}
       // 키보드 사용자 — pointerdown이 없으므로 버튼의 click/Enter로도 열린다.
       onClick={fire}
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-foreground/70 px-8 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-6 bg-foreground/70 px-8 backdrop-blur-sm animate-fade-in"
     >
       {/* ⚠️ 글자·선은 `text-white`다 — `--primary-foreground`(짙은 잉크)를 쓰면 안 된다.
           그 토큰은 `bg-primary`(밝은 코랄) 위 잉크 전용이고, 여기 배경은 `bg-foreground/60~70`

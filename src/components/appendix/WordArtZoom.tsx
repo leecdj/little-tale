@@ -112,7 +112,7 @@ export function WordArtZoom({ wordId, word, className, autoOpenKey = null, autoC
           onClick={() => setOpen(false)}
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
-            "fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 p-6",
+            "fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 p-6",
             "bg-foreground/70 backdrop-blur-sm",
             "animate-fade-in motion-reduce:animate-none",
           )}

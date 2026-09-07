@@ -63,7 +63,7 @@ export const ChatSoundNotice = ({ language }: { language?: string } = {}) => {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] animate-fade-in"
+      className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] animate-fade-in"
       role="status"
       aria-live="polite"
     >

@@ -23,6 +23,8 @@
  *    즉 Vercel `VITE_TOSS_CLIENT_KEY`와 Supabase `TOSS_SECRET_KEY`는 **항상 함께** 교체한다.
  */
 
+import { trackTossPaymentWindow } from "./tossPaymentWindow.ts";
+
 export interface PaymentRequest {
   /** 결제 대상 스토리 id (없으면 진행중 row를 서버가 해석) */
   storyId: string | null;
@@ -146,6 +148,11 @@ export interface OpenPaymentWindowRequest {
  * @returns `redirected: true` = 결제창이 떴다. 이후 사용자가 결제를 누르면 페이지가 언로드된다.
  *          창을 그냥 닫는 경우엔 **이벤트가 없다** — 호출측은 버튼을 다시 살려 둬야 한다
  *          (안 그러면 "결제 처리 중..."에서 영영 못 빠져나온다).
+ *
+ * 🔴 그리고 되살릴 것이 버튼만이 아니다(2026-09-05). 이 창은 우리 트리 밖 `document.body`에
+ *    살아서 시트보다 오래 남는다 — **호출측은 시트를 닫을 때 `closeTossPaymentWindow()`도
+ *    불러야 한다.** 안 부르면 뒤로가기로 나간 창의 디머가 남아 화면 전체가 잠긴다.
+ *    (뒤로가기·bfcache 복귀는 `tossPaymentWindow`가 스스로 받는다.)
  */
 export async function openTossPaymentWindow(
   req: OpenPaymentWindowRequest,
@@ -163,6 +170,12 @@ export async function openTossPaymentWindow(
     await widgets.setAmount({ currency: "KRW", value: req.amount });
 
     const paymentWindow = await widgets.renderPaymentWindow();
+    /**
+     * 🔴 **정리 책임을 넘긴다** — 안 넘기면 뒤로가기로 나간 결제창이 `document.body`에
+     * 그대로 남아(디머 `z-index: 9999998` · `pointer-events: auto`) 아래 화면의 클릭을
+     * 전부 먹는다. 재현·계약은 `tossPaymentWindow.ts` 상단 주석과 그 테스트.
+     */
+    trackTossPaymentWindow(paymentWindow);
     paymentWindow.on("paymentRequest", async () => {
       // 구매자가 팝업 안에서 결제를 눌렀다 — 리다이렉트 플로우로 넘긴다.
       // 금액은 다시 넘기지 않는다(위에서 setAmount한 값 = 서버 원장 금액).

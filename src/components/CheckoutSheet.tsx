@@ -26,7 +26,7 @@
  * 🔴 추출 시 계약: **동작 변경 0.** 문구·클래스·게이트 판정·순서를 그대로 옮겼다.
  *    "정리"하고 싶은 것이 보이면 별도 커밋으로. 이 파일은 심사 통과 문구를 담고 있다.
  */
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +58,7 @@ import {
   usesPaymentWidget,
   validateTermsConsent,
 } from "@/lib/payments";
+import { closeTossPaymentWindow } from "@/lib/tossPaymentWindow";
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { trackFunnel } from "@/lib/funnelClient";
 import { useAuth } from "@/hooks/useAuth";
@@ -215,6 +216,23 @@ export const CheckoutSheet = ({
     setRequiresConsent(true); // 조회 완료 전까지 fail-closed
     void hasAgreedToCurrentTerms().then((agreed) => setRequiresConsent(!agreed));
   }, [open, adultVerifiedInitially]);
+
+  /**
+   * [축 B 2026-09-05] **시트가 닫히거나 사라지면 토스 결제창도 함께 걷는다.**
+   *
+   * 결제창은 우리 트리 밖(`document.body`)에 살아서 이 컴포넌트보다 오래 남는다. 남겨 두면
+   * 그 디머(`z-index: 9999998` · `pointer-events: auto`)가 화면 전체의 클릭을 먹어
+   * **새로고침 말고는 빠져나갈 길이 없다**(브라우저 재현 — `tossPaymentWindow.ts` 주석).
+   *
+   * 뒤로가기·bfcache 복귀는 그 모듈이 스스로 받는다. 여기는 «시트를 닫았다»만 책임진다 —
+   * 두 축이 겹쳐도 `closeTossPaymentWindow`가 멱등이라 안전하다.
+   * 열려 있는 동안(`open`)엔 아무 일도 하지 않는다: 그때 걷으면 결제창을 우리가 죽인다.
+   */
+  useEffect(() => {
+    if (open) return;
+    closeTossPaymentWindow();
+  }, [open]);
+  useEffect(() => () => closeTossPaymentWindow(), []);
 
   // 결제 — 게이트웨이는 payments.requestPayment / openTossPaymentWindow 단일 진입점 경유.
   const handlePayment = async () => {
