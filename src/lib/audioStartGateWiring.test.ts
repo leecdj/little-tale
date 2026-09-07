@@ -27,11 +27,27 @@ const codeOnly = (src: string) =>
 const studio = codeOnly(readFileSync(join(srcDir, "pages", "StoryStudio.tsx"), "utf8"));
 const gate = codeOnly(readFileSync(join(srcDir, "components", "ChatStartGate.tsx"), "utf8"));
 
-test("[오디오 관문] StoryStudio가 언락 없이는 첫 질문을 시작하지 않는다", () => {
+test("[오디오 관문] StoryStudio가 언락 없이는 **아무 턴도** 시작하지 않는다", () => {
+  /**
+   * 🔴 [2026-09-05] 검사 모양이 바뀌었다 — **계약이 넓어졌기 때문이다(좁아진 게 아니다).**
+   *
+   * 옛 검사는 리터럴 `if (!isAudioUnlocked()) { setNeedsStartGesture(true); return; }`를 찾았고,
+   * 그 분기는 **「새 이야기」 갈래에만** 있었다. 복원 두 갈래(로그인 왕복 복귀·새로고침
+   * 자동복원)는 그보다 **앞에서** return해 관문을 한 번도 만나지 못했고, 그래서 그 경로의
+   * 첫 턴이 글자로만 지나갔다(2026-09-05 진단 — 「Q1 소리가 날 때도 안 날 때도 있다」).
+   *
+   * 이제 판정은 `shouldAskStartGesture` 한 곳이고 **복원보다 앞**이다. 순서까지 잠그는 것은
+   * `chatStartGate.test.ts`이고, 여기서는 «관문 분기가 배선돼 있다»만 본다.
+   */
   assert.match(
     studio,
-    /if\s*\(!isAudioUnlocked\(\)\)\s*\{\s*setNeedsStartGesture\(true\);?\s*return;?\s*\}/,
-    "언락 판정 → 관문 분기가 없다. 이게 빠지면 카카오 복귀 시 Q1 음성·BGM이 통째로 죽는다",
+    /shouldAskStartGesture\(\{[\s\S]{0,200}?\}\)\s*\)\s*\{\s*setNeedsStartGesture\(true\);?\s*return;?\s*\}/,
+    "언락 판정 → 관문 분기가 없다. 이게 빠지면 카카오 복귀 시 첫 턴의 음성·BGM이 통째로 죽는다",
+  );
+  assert.match(
+    studio,
+    /hasTurnToStart:\s*willResume \|\| !didStartFirstQuestionRef\.current/,
+    "관문이 «새 이야기»만 보고 복원을 안 본다 — 복원 경로가 다시 무음이 된다",
   );
 });
 

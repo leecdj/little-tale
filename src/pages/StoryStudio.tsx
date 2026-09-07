@@ -37,6 +37,7 @@ import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useReopenKey } from "@/hooks/useReopenKey";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
 import { unlockAudioOnGesture, isAudioUnlocked, armUnlockOnFirstGesture } from "@/lib/audioUnlock";
+import { shouldAskStartGesture } from "@/lib/chatStartGate";
 import { ChatSoundNotice } from "@/components/ChatSoundNotice";
 import { ChatStartGate } from "@/components/ChatStartGate";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
@@ -2560,6 +2561,35 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     if (location.state?.hasPaid) return;
     // Phase 2: MyLibrary '이어하기'로 진행중 동화를 들고 들어오면 Q1 새로 만들지 말고 대화 복원
     const resume = location.state?.resumeStory as SavedStory | undefined;
+    const willResume = !didResumeRef.current && (!!resume || !!autoResumeStoryRef.current);
+    /**
+     * 🔴 [오디오 시작 관문 2026-07-31 · **복원 경로까지 확장 2026-09-05**]
+     * 언락이 없으면 **아무것도 시작하지 않는다.**
+     *
+     * 언락은 모듈 변수라 전체 페이지 로드로 소멸한다(`audioUnlock.ts`). 카카오 로그인은
+     * 전체 페이지 리다이렉트라 홈 "시작" 탭의 언락(`HomePage.tsx` handleStartStory)이 통째로
+     * 사라진 채 여기 도착한다. 그대로 시작하면 iOS가 음성·진입 BGM을 거부하고, 아이가
+     * 답하려 탭하는 순간에야 풀려 **"첫 턴만 무음, 다음 턴부터 정상"** 이 된다(CEO 실기기 관측).
+     * iOS 정책상 복귀 후엔 제스처 1회 없이 소리를 낼 방법이 없으므로 여기서 받는다.
+     *
+     * 🔴 **이 검사가 복원 두 갈래보다 뒤에 있었다** — 그래서 복원 경로는 관문을 한 번도 만나지
+     *    못하고 return으로 빠져나갔다. ADR-0053이 로그인을 챗 한복판(Q3)으로 옮기면서 그
+     *    복원 경로가 흔한 길이 됐고, 「Q1 소리가 날 때도 안 날 때도 있다」의 한 갈래가 이것이다.
+     *    순서가 곧 계약이라 판정을 `shouldAskStartGesture` 한 곳으로 뺐다(그 파일 주석).
+     *
+     * ⚠️ `armUnlockOnFirstGesture`(위)만으로는 부족하다 — 그건 "첫 제스처를 기다리는" 장치인데
+     * 버블 음성과 BGM은 **제스처보다 먼저** 나야 한다. 그래서 시작 자체를 관문 뒤로 미룬다.
+     * 정상 경로(홈→SPA)는 이미 언락돼 있어 이 분기에 들어오지 않는다 = 추가 마찰 0.
+     */
+    if (
+      shouldAskStartGesture({
+        audioUnlocked: isAudioUnlocked(),
+        hasTurnToStart: willResume || !didStartFirstQuestionRef.current,
+      })
+    ) {
+      setNeedsStartGesture(true);
+      return;
+    }
     if (resume && !didResumeRef.current) {
       didResumeRef.current = true;
       restoreFromSavedStory(resume);
@@ -2573,23 +2603,6 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       return;
     }
     if (didStartFirstQuestionRef.current) return;
-    /**
-     * 🔴 [오디오 시작 관문 2026-07-31] 언락이 없으면 Q1을 **시작하지 않는다.**
-     *
-     * 언락은 모듈 변수라 전체 페이지 로드로 소멸한다(`audioUnlock.ts`). 카카오 로그인은
-     * 전체 페이지 리다이렉트라 홈 "시작" 탭의 언락(`HomePage.tsx` handleStartStory)이 통째로
-     * 사라진 채 여기 도착한다. 그대로 시작하면 iOS가 Q1 음성·진입 BGM을 거부하고, 아이가
-     * Q1에 답하려 탭하는 순간에야 풀려 **"Q1만 무음, Q2부터 정상"** 이 된다(CEO 실기기 관측).
-     * iOS 정책상 복귀 후엔 제스처 1회 없이 소리를 낼 방법이 없으므로 여기서 받는다.
-     *
-     * ⚠️ `armUnlockOnFirstGesture`(위)만으로는 부족하다 — 그건 "첫 제스처를 기다리는" 장치인데
-     * Q1 음성과 BGM은 **제스처보다 먼저** 나야 한다. 그래서 시작 자체를 관문 뒤로 미룬다.
-     * 정상 경로(홈→SPA)는 이미 언락돼 있어 이 분기에 들어오지 않는다 = 추가 마찰 0.
-     */
-    if (!isAudioUnlocked()) {
-      setNeedsStartGesture(true);
-      return;
-    }
     didStartFirstQuestionRef.current = true;
     generateFirstQuestion();
   }, [location.state?.hasPaid, needsStartGesture]);

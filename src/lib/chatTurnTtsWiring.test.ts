@@ -181,14 +181,82 @@ test("⑧ take 경계는 서버가 준 turnSplit뿐 — 클라가 이름으로 �
 });
 
 /**
- * [Q1 무음] 선굽기 두 시점이 **같은 네임스페이스**를 쓴다.
- * 접두부는 이름 확정 직후(BookCreationCard), 나머지는 «이야기 시작»에서 굽는다 —
- * 버킷이 갈리면 먼저 구운 접두부를 재생이 못 찾아 Q1이 다시 콜드가 된다.
+ * [Q1 무음 · 2026-09-05] 인사 **접두부 선굽기는 은퇴했다** — 그 자리를 «왜 은퇴했는가»로 바꾼다.
+ *
+ * 여기 있던 ⑨번은 «접두부를 이름 확정 직후에 굽는가»를 잠갔다(ADR-0046 인사 분할).
+ * ADR-0048이 화자를 밀리로 고정하면서 **인사에 토큰이 0개**가 됐고, 그래서
+ * `nameHeadCount`가 늘 0 → 서버가 `turnSplit`을 안 싣고 → 선굽기가 «split이 없으면 굽지 않는다»
+ * 에 걸려 **한 장도 굽지 않았다**(라이브 응답으로 확인: `turnSplit` 없음). 죽은 코드를 지키는
+ * 가드였으므로 코드와 함께 걷는다.
+ *
+ * 🔴 **대신 그것을 죽게 만든 불변식을 잠근다.** 인사에 변수가 하나라도 다시 들어오면
+ *    Q1은 전역 씨딩 대상에서 빠지고 매 세션 콜드가 된다 — 그게 ADR-0046이 분할까지 해가며
+ *    막으려던 «Q1만 무음»이다. 되살릴 일이 생기면 ADR-0046을 먼저 읽을 것.
  */
-test("⑨ 인사 접두부 선굽기가 이름 확정 시점에 걸려 있다", () => {
-  const card = codeOnly(readFileSync(join(srcDir, "components/BookCreationCard.tsx"), "utf8"));
-  const goAt = card.indexOf("const handleGoToPersonality");
-  assert.ok(goAt > 0, "이름 → 시그니처 전환 핸들러를 찾지 못했다");
-  const seg = card.slice(goAt, goAt + 900);
-  assert.match(seg, /prefetchQ1GreetingVoice\(/, "이름 확정 직후에 접두부를 굽지 않는다 — 리드타임이 사라진다");
+test("⑨ Q1 인사는 이름에 종속되지 않는다 — 전 테마·전 시드 (ADR-0048)", async () => {
+  const { renderAuthoredTurn } = await import(
+    "../../supabase/functions/_shared/prompts/companionTemplates.ts"
+  );
+  const { deriveGameStateV2 } = await import(
+    "../../supabase/functions/_shared/prompts/companionGameState.ts"
+  );
+  /**
+   * 🔴 판정은 프로덕션이 쓰는 **그 함수**로 한다 — `isNameBearingText`.
+   *
+   * 초판은 `nameHeadCount(bubbles, …) !== 0`이었는데, 그 함수는 «선두 연속 구간»만 세므로
+   * 이름이 **두 번째 버블**에만 들어가면 0을 돌려준다 — 이름이 실제로 들어갔는데 테스트는
+   * 초록이다(검수 지적 2026-09-05, FAIL). 대리 지표로 불변식을 지킬 수는 없다.
+   *
+   * ⚠️ 서버는 `isNameBearingText(turnScript(bubbles), …)`로 **이어붙인 스크립트**를 검사한다.
+   *    여기서 `turnScript`를 import하지 않는 이유는 하나뿐이다 — 그 함수가 사는
+   *    `geminiTurnTts.ts`를 앱 tsconfig(`strict: false`) 스코프로 끌어오면 그 파일의
+   *    판별 유니온 내로잉이 깨져 typecheck가 통째로 빨개진다(💡 별건, 아래 note).
+   *    대신 **버블 단위 검사**를 쓴다: 조인 전 원문을 보므로 정규화가 글자를 지우는 만큼
+   *    **서버 판정보다 엄격하다**(놓치는 방향이 아니다).
+   */
+  const { isNameBearingText } = await import("../../supabase/functions/_shared/tts/ttsHelpers.ts");
+
+  /**
+   * 🔴 판정을 **이름 붙은 하나**로 묶는다 — 아래 루프와 decoy가 **같은 코드 경로**를 탄다.
+   *
+   * 2차 검수가 잡은 것: decoy를 `isNameBearingText`에 직접 걸어 두면 그건 «그 함수의 성질»만
+   * 증명하고, 루프가 그 함수를 실제로 쓰는지는 아무것도 안 지킨다. 실제로 루프만
+   * `nameHeadCount`로 되돌려도 테스트 9건이 전부 초록이었다(검수자 재현). 「보호하는 척만
+   * 하는 가드」— 이번 라운드가 잡으려던 바로 그 병을 decoy가 다시 앓고 있었다.
+   * 판정이 한 줄이면 그 줄을 약화시키는 순간 decoy가 먼저 깨진다.
+   */
+  const isTurnNameBound = (bubbles: readonly string[], name: string) =>
+    bubbles.some((b) => isNameBearingText(b, name));
+
+  const bound: string[] = [];
+  for (const theme of ["adventure", "magic", "friendship", "family", "growth", "nature"]) {
+    for (const seed of [0, 1, 2, 3]) {
+      const state = deriveGameStateV2([], theme, seed);
+      const t = renderAuthoredTurn({
+        q: 1, theme, seed, childName: "체가", heroName: "체나", state, language: "ko",
+      });
+      const bubbles = [...t.say, t.questionBubble].map((b: string) => b.trim()).filter(Boolean);
+      if (isTurnNameBound(bubbles, "체가")) bound.push(`${theme}/${seed}`);
+    }
+  }
+  /**
+   * 🔴 **이 검사가 실제로 빨개지는지 스스로 증명한다.** 초판은 `nameHeadCount`를 썼는데
+   *    이름이 «두 번째 버블»에만 있으면 0을 돌려줘 초록이었다 — 지키는 척만 하는 가드였다.
+   *    합성 픽스처로 그 자리를 못박는다(팔레트를 건드리지 않고).
+   */
+  const decoy = ["안녕! 나는 밀리야.", "체가야, 오늘도 신나는 하루야!", "무엇부터 해볼까?"];
+  assert.equal(
+    isTurnNameBound(decoy, "체가"),
+    true,
+    "이름이 비-선두 버블에 있는데 못 잡는다 — 판정이 대리 지표로 되돌아갔다(검수 2026-09-05 FAIL 사유). " +
+      "이 줄은 위 루프와 **같은 함수**를 부른다 — 그래서 판정이 약해지면 여기가 먼저 깨진다.",
+  );
+
+  assert.deepEqual(
+    bound,
+    [],
+    "Q1 인사에 아이 이름이 들어갔다 — 그 턴은 전역 씨딩이 불가해져 **매 세션 콜드**로 구워지고, " +
+      "대기 상한을 넘기면 Q1이 무음이 된다(ADR-0046이 인사 분할까지 해가며 막던 그 결함). " +
+      "되살리려면 ADR-0046을 먼저 읽고 선굽기·씨더·런타임 세 곳을 함께 되살릴 것: " + bound.join(", "),
+  );
 });
