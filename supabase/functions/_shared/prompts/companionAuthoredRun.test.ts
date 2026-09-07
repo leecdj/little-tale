@@ -6,7 +6,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderAuthoredTurn, subNameTokens, type AuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "./companionGameState.ts";
-import { optionById, qFragOf, type AuthoredOption } from "./companionPalette.ts";
+import { optionById, qFragOf, BUBBLE_SPLIT, type AuthoredOption } from "./companionPalette.ts";
+import { walkChatStrings } from "./chatI18nKeys.ts";
+import { chatI18n } from "./companionChatI18n.ts";
 
 const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
 const BANNED = ["선택", "골라", "무서", "안도감", "{이름}", "{주인공}", "undefined", "null"];
@@ -22,6 +24,11 @@ function playThrough(theme: string, seed: number, pick: 0 | 1): AuthoredTurn[] {
     answers.push({ question: t.questionBubble, answer: c.value, optionId: c.id });
   }
   return turns;
+}
+
+/** 그 테마의 «챗에 나오는 한국어 전부» — 키 규칙은 chatI18nKeys 하나가 소유한다(베껴 적지 않는다). */
+function chatKo(theme: string): [string, string][] {
+  return walkChatStrings().filter((e) => e.key.startsWith(`${theme}.`)).map((e) => [e.key, e.ko]);
 }
 
 test("전수: 6테마 × 시드 0-3 × A/B 경로 — 조립 무결", () => {
@@ -78,7 +85,13 @@ test("간결 계약: 턴당 버블 ≤3 (Q10 ≤4) — 조립 = say + 질문 통
       //   [ADR-0048] Q1 예외는 **사라졌다.** 인사 분할이 은퇴하며 Q1이 [인사·초대·질문] 3버블로
       //   돌아왔다. 여기 Q1을 다시 예외로 넣으려는 순간, 인사에 변수가 들어왔다는 뜻이고
       //   그건 Q1 무음의 재발이다 — ADR-0046을 먼저 읽을 것.
-      const max = q === 10 ? 4 : 3;
+      //
+      // [버블 분할 · 편집장 결정 2026-09-05, 2안] Q2 낌새도 4까지 연다.
+      //   왜 Q2만: 낌새는 카드 두 장이 **서로 다른 대상**을 가리키는 유일한 턴이라(「지도 조각」/
+      //   「우는 토끼」) 한 버블에 대상 둘이 들어가야 했다 — 24개 중 17개가 그 모양이었다.
+      //   나머지 턴의 「A했어! 그런데 B」는 같은 대상의 반전이라 가를 이유가 없고, 그래서 안 연다.
+      //   ⚠️ 실제로 4가 되는 것은 `senseChat`에 `⏎`를 쓴 자리뿐이다 — 안 쓴 자리는 그대로 3이다.
+      const max = q === 10 || q === 2 ? 4 : 3;
       assert.ok(bubbles <= max, `${theme}/s${seed}/${pick} q${q} 버블 ${bubbles}개 > ${max}`);
     }
   }
@@ -129,6 +142,73 @@ test("간결 계약: 질문 버블이 두 카드의 qFrag를 동시에 반복하
         !(t.questionBubble.includes(frags[0]) && t.questionBubble.includes(frags[1])),
         `${theme}/s${seed}/${pick} q${i + 1} 질문이 두 카드 내용을 반복: ${t.questionBubble}`,
       );
+    }
+  }
+});
+
+// ── [버블 분할 2026-09-05] 이음매 가드 3종 ──────────────────────────────────────
+//   구분자(`⏎`)를 택한 대가는 «타입이 두 버블을 말하지 않는다»는 것이다. 그 값을 여기서 치른다.
+//   배열이었다면 타입이 지켰을 세 가지를 시험이 대신 지킨다.
+
+test("이음매: 렌더된 버블에 구분자가 남지 않는다 — split 누락 탐지", () => {
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    for (const [i, t] of playThrough(theme, seed, pick).entries()) {
+      for (const b of [...t.say, t.questionBubble, ...t.choices.map((c) => c.display)]) {
+        assert.ok(!b.includes(BUBBLE_SPLIT),
+          `${theme}/s${seed}/${pick} q${i + 1} 버블에 구분자가 남았다(= 아이 화면에 «⏎»가 뜬다): ${b}`);
+      }
+    }
+  }
+});
+
+test("이음매: 구분자는 senseChat에만 · 버블당 하나 — 다른 자리로 번지지 않게", () => {
+  for (const theme of THEMES) {
+    for (const [key, ko] of chatKo(theme)) {
+      const n = ko.split(BUBBLE_SPLIT).length - 1;
+      if (!n) continue;
+      assert.match(key, /\.senseChat$/,
+        `${key}: 구분자는 Q2 낌새(senseChat)에서만 쓴다 — 이 자리는 렌더러가 안 가른다`);
+      assert.equal(n, 1, `${key}: 구분자는 버블당 하나 (지금 ${n}개 = 버블 ${n + 1}개)`);
+    }
+  }
+});
+
+/**
+ * 🔴 **개수까지 센다.** 첫 판은 `en.includes(⏎)`만 봤는데, reviewer가 영어에 구분자를 **하나 더**
+ * 넣어 보이며 그 자를 뚫었다(2026-09-05) — 한국어 두 버블 / 영어 세 버블이 통과했다.
+ * 「있나」가 아니라 「몇 개인가」가 계약이다. 버블 수가 언어마다 다르면 낭독 타이밍·게임 진입이
+ * 그 언어에서만 어긋나고, 한국어만 보는 우리는 영영 못 본다.
+ */
+test("이음매: 한국어와 영어의 버블 수가 같다", () => {
+  for (const theme of THEMES) {
+    for (const [key, ko] of chatKo(theme)) {
+      const en = chatI18n(key, "en");
+      if (!en) continue;                       // 미저작은 한국어 폴백 — 여기 소관이 아니다
+      const nKo = ko.split(BUBBLE_SPLIT).length;
+      const nEn = en.split(BUBBLE_SPLIT).length;
+      assert.equal(nEn, nKo,
+        `${key}: 한국어 ${nKo}버블 / 영어 ${nEn}버블\n  ko: ${ko}\n  en: ${en}`);
+    }
+  }
+});
+
+/**
+ * 위 시험은 **저작 표**를 보고, 이건 **렌더 경로**를 본다 — 둘은 다른 자다.
+ * `playThrough`가 `language`를 안 넘겨 여태 한국어만 돌았다(reviewer 지적 2026-09-05).
+ * 영어 조립에는 프레임 문장·이름 음역이 따로 끼어들므로, 표가 옳아도 렌더가 샐 수 있다.
+ */
+test("이음매: 영어로 렌더해도 구분자가 남지 않는다", () => {
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) {
+    const answers: QaPair[] = [];
+    for (let q = 1; q <= 10; q++) {
+      const t = renderAuthoredTurn({
+        q, theme, seed, childName: "민준", heroName: "별이",
+        state: deriveGameStateV2(answers, theme, seed), language: "en",
+      });
+      for (const b of [...t.say, t.questionBubble, ...t.choices.map((c) => c.display)]) {
+        assert.ok(!b.includes(BUBBLE_SPLIT), `${theme}/s${seed} q${q} 영어 버블에 구분자가 남았다: ${b}`);
+      }
+      answers.push({ question: t.questionBubble, answer: t.choices[0].value, optionId: t.choices[0].id });
     }
   }
 });

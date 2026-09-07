@@ -12,6 +12,7 @@
  *   slot = 한 턴의 편집 칸 (버블1·버블2·질문·카드A·카드B)
  */
 import {
+  BUBBLE_SPLIT,
   PALETTES_V2,
   paletteV2For,
   episodeFor,
@@ -493,7 +494,14 @@ export function renderedSlots(input: { q: number; theme: string; seed: number; s
    * 안 붙이면 «맵이 가리킨 원문 == 렌더러 출력» 대조가 드리프트로 잡힌다.
    * bubble3 슬롯을 새로 만들지 않는 이유: 전 턴·전 시트·EDITABLE_SLOTS가 통째로 따라온다.
    */
-  const say = input.q === 1 && t.say.length >= 3 ? [`${t.say[0]} ${t.say[1]}`, ...t.say.slice(2)] : t.say;
+  /**
+   * [버블 분할 2026-09-05] Q2 낌새도 같은 사정이다 — 렌더러가 `⏎`에서 **두 버블**로 가르지만
+   * 편집 단위는 여전히 `senseChat` 한 필드다. 위와 같은 이유로 «가른 자리표를 도로 끼워» 붙인다.
+   * 편집자는 셀 안의 `⏎`를 보고 «여기서 버블이 갈린다»를 알 수 있고, 지우면 한 버블로 돌아간다.
+   */
+  const say = input.q === 1 && t.say.length >= 3 ? [`${t.say[0]} ${t.say[1]}`, ...t.say.slice(2)]
+    : input.q === 2 && t.say.length >= 3 ? [t.say[0], t.say.slice(1).join(BUBBLE_SPLIT)]
+    : t.say;
   return {
     bubble1: say[0],
     bubble2: say[1],

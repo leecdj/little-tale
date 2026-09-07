@@ -9,6 +9,7 @@ import { localize, localizeText, type ChatLookup } from "./companionChatLocalize
 import { nameForBookLanguage } from "../romanizeKorean.ts";
 import type { AuthoredOption, AuthoredSolution, ExploreNoun, SeedApproach, FarewellOption } from "./companionPalette.ts";
 import {
+  BUBBLE_SPLIT,
   paletteV2For,
   resultOf,
   greetingFor,
@@ -197,7 +198,14 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     }
     case 2: {
       if (ep) { // 낌새 → 접근 방식 선택 (정체 공개는 Q3에서)
-        say.push(ep.senseChat ?? ep.sense);
+        /**
+         * [버블 분할 · 편집장 결정 2026-09-05, 2안] 낌새는 카드 두 장이 **서로 다른 대상**을
+         * 가리키는 유일한 턴이라, 한 버블에 대상 둘이 들어가 있으면 아이가 뒤엣것을 흘린다.
+         * `⏎`가 있는 저작만 두 버블로 갈라진다 — 없는 저작은 지금 그대로 한 버블이다.
+         * 🔴 가르는 자리는 **여기 하나뿐**이다. 다른 턴 필드에 `⏎`를 쓰면 그 글자가 그대로
+         *    아이 화면에 뜬다 — `companionAuthoredRun.test.ts`의 이음매 시험이 막는다.
+         */
+        say.push(...(ep.senseChat ?? ep.sense).split(BUBBLE_SPLIT).map((b) => b.trim()).filter(Boolean));
         questionBubble = ep.senseQuestion;
         pair = [toChoice(ep.approaches[0]), toChoice(ep.approaches[1])];
         break;
