@@ -27,8 +27,13 @@ test("authored Q2 — 낌새 버블 + 접근 방식 선택 (정체 공개 없음
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 2, state: { lastOptionId: "magic.play.0", lastChoice: "셋 둘 하나 점프로 출발하기" } });
   assert.match(t.say[0], /폴짝/);                             // 직전 출발 result
-  // 낌새는 **소리로만** 준다(우는/훌쩍이는/…) — 정체 공개 금지가 진짜 계약이고, 그건 아래 줄이 지킨다
-  assert.match(t.say[1], /소리/);
+  // 낌새는 **소리로만** 준다(우는/훌쩍이는/…) — 정체 공개 금지가 진짜 계약이고, 그건 아래 줄이 지킨다.
+  // [버블 분할 2026-09-07 · ADR-0055] 낌새가 두 버블로 갈리면서 「소리」가 say[1]에서 say[2]로 옮겨갔다
+  //   (「어? 갑자기 노래하던 나무들이 조용해졌어.」 / 「그런데 어디선가 훌쩍이는 소리가 들려!」).
+  //   자를 say[1] 하나에 걸어 두면 «가르는 자리»에 따라 시험이 흔들린다 — 계약은 «낌새 안에 소리가
+  //   있는가»지 «몇 번째 버블인가»가 아니므로 낌새 전체를 본다.
+  const sense = t.say.slice(1).join(" ");
+  assert.match(sense, /소리/);
   assert.ok(!t.say.join(" ").includes("요정"), "Q2에서 정체 공개 금지");
   assert.equal(t.questionBubble, "어떻게 살펴볼까?");
   assert.match(t.choices[0].id, /^magic\.explore\./);

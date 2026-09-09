@@ -368,8 +368,8 @@
     "en": "Look! There's a tiger toy hanging on the fridge! And I see cookie cutters on the shelf!"
   },
   "family.episodes.1.senseChat": {
-    "ko": "어? 냉장고 위에 호랑이 인형이 매달려 있어! 선반엔 쿠키 틀도 반짝여!",
-    "en": "Oh? The tiger toy is hanging on the fridge! The cookie cutters are sparkling on the shelf!"
+    "ko": "어? 냉장고 위에 호랑이 인형이 매달려 있어!⏎그리고 선반엔 쿠키 틀도 반짝여!",
+    "en": "Oh? The tiger toy is hanging on the fridge!⏎And the cookie cutters are sparkling on the shelf!"
   },
   "family.episodes.1.senseQuestion": {
     "ko": "뭘 먼저 살펴볼까?",
@@ -588,8 +588,8 @@
     "en": "Oh! The ladybug is wiggling on the leaf! I can hear Grandma calling too."
   },
   "family.episodes.2.senseChat": {
-    "ko": "어? 무당벌레가 잎 위에서 몸부림치고 있어. 저기선 할머니가 옆집에 드릴 간식을 준비하고 계셔!",
-    "en": "Oh! The ladybug is wiggling on the leaf. Over there, Grandma is getting snacks ready for the neighbor!"
+    "ko": "어? 무당벌레가 잎 위에서 몸부림치고 있어.⏎그런데 저기선 할머니가 옆집에 드릴 간식을 준비하고 계셔!",
+    "en": "Oh! The ladybug is wiggling on the leaf.⏎But over there, Grandma is getting snacks ready for the neighbor!"
   },
   "family.episodes.2.senseQuestion": {
     "ko": "무엇을 먼저 살펴볼까?",
@@ -812,8 +812,8 @@
     "en": "Oh? Something is sparkling under the pillow! The stars outside are twinkling so brightly."
   },
   "family.episodes.3.senseChat": {
-    "ko": "어? 베개 밑에 별 조각이 있어! 창밖에도 별들이 초롱초롱 빛나고 있어!",
-    "en": "Oh? There's a star piece under the pillow! The stars outside are twinkling too!"
+    "ko": "어? 베개 밑에 별 조각이 있어!⏎그리고 창밖에도 별들이 초롱초롱 빛나고 있어!",
+    "en": "Oh? There's a star piece under the pillow!⏎And the stars outside are twinkling too!"
   },
   "family.episodes.3.farewellSignalChat": {
     "ko": "창밖 별들은 아까보다 더 초롱초롱해졌어… 우리도 잘 시간인가 봐.",
@@ -2976,8 +2976,8 @@
     "en": "Rabbit's mom gave me a flower ring! The sparkle I saw was morning dew on a spider web. It shone like jewels!"
   },
   "adventure.episodes.0.echoChat.0": {
-    "ko": "보물 상자에서 도토리 왕관이 나왔어! 나무 옆에서 토끼 집도 찾았어!",
-    "en": "From the treasure box, I found an acorn crown! I also found the rabbit's home near the tree!"
+    "ko": "그러고는 보물 상자에서 도토리 왕관이 나왔어! 나무 옆에서 토끼 집도 찾았어!",
+    "en": "And then, from the treasure box, I found an acorn crown! I also found the rabbit's home near the tree!"
   },
   "adventure.episodes.0.echoChat.1": {
     "ko": "토끼 엄마가 꽃반지를 선물해 줬어!",
@@ -3300,8 +3300,8 @@
     "en": "When the ball shone, a rainbow spread everywhere! The rabbit hopped right into its home!"
   },
   "adventure.episodes.1.echoChat.0": {
-    "ko": "폭포에 무지개가 떴어!",
-    "en": "A rainbow appeared over the waterfall!"
+    "ko": "그때 폭포에 무지개가 떴어!",
+    "en": "Then, a rainbow appeared over the waterfall!"
   },
   "adventure.episodes.1.echoChat.1": {
     "ko": "구슬을 비추니 사방에 무지개가 쫙 펼쳐졌어!",
@@ -3748,8 +3748,8 @@
     "en": "Twinkle, twinkle... Did something just shine over there? I hear someone crying behind the rock!"
   },
   "adventure.episodes.3.senseChat": {
-    "ko": "어? 저기 뭔가 빛났어! 바위 뒤에선 훌쩍훌쩍 울음소리가 들려!",
-    "en": "Huh? Did you see that? Something just shone over there! I can hear someone crying behind the rock!"
+    "ko": "어? 저기 뭔가 빛났어!⏎그런데 바위 뒤에선 훌쩍훌쩍 울음소리가 들려!",
+    "en": "Huh? Did you see that? Something just shone over there!⏎But I can hear someone crying behind the rock!"
   },
   "adventure.episodes.3.senseQuestion": {
     "ko": "무엇을 할까?",
@@ -4432,8 +4432,8 @@
     "en": "Snore~ Zzz! A big bear is napping in front of the treasure tree! I must not wake it up!"
   },
   "adventure.challengeSets.4.crisisIntroChat": {
-    "ko": "보물 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩 깔렸어. 밟으면 곰이 깰지도 몰라!",
-    "en": "A bear is napping in front of the treasure! The ground is covered with dry leaves. If I step on them, the bear might wake up!"
+    "ko": "그런데 그때! 보물 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩 깔렸어. 밟으면 곰이 깰지도 몰라!",
+    "en": "But then! A bear is napping in front of the treasure! The ground is covered with dry leaves. If I step on them, the bear might wake up!"
   },
   "adventure.challengeSets.4.crisisQuestion": {
     "ko": "곰을 깨우지 않고 어떻게 지나가지?",
@@ -6032,8 +6032,8 @@
     "en": "Oh? They're picking teams, but one friend is always left out. There's a snack basket over there too."
   },
   "friendship.episodes.2.senseChat": {
-    "ko": "어? 저기 운동장에 모인 친구들이 팀을 나누고 있어. 그런데 한 친구만 혼자 외롭게 있어.",
-    "en": "Oh? Friends are gathering on the field to make teams. But one friend is all alone."
+    "ko": "어? 저기 운동장에 모인 친구들이 팀을 나누고 있어.⏎그런데 한 친구만 혼자 외롭게 있어.",
+    "en": "Oh? Friends are gathering on the field to make teams.⏎But one friend is all alone."
   },
   "friendship.episodes.2.senseQuestion": {
     "ko": "무엇을 할까?",
@@ -8036,8 +8036,8 @@
     "en": "Oh? A big, thick book catches my eye! There's an open notebook on the desk next to it."
   },
   "growth.episodes.0.senseChat": {
-    "ko": "어? 저기 커다란 책장이 눈앞에 있어! 두꺼운 책도 있고, 새하얀 공책은 반짝거려.",
-    "en": "Oh? There's a big bookshelf right in front of me! Thick books are there, and the new notebook shines."
+    "ko": "어? 저기 커다란 책장이 눈앞에 있어!⏎두꺼운 책도 있고, 새하얀 공책은 반짝거려.",
+    "en": "Oh? There's a big bookshelf right in front of me!⏎Thick books are there, and the new notebook shines."
   },
   "growth.episodes.0.senseQuestion": {
     "ko": "뭘 먼저 살펴볼까?",
@@ -8684,8 +8684,8 @@
     "en": "Oh? Look at that! There's soft clay and bright paints on the art shelf."
   },
   "growth.episodes.2.senseChat": {
-    "ko": "어? 선반 위에 반짝이는 찰흙과 알록달록 물감이 나란히 놓여 있어!",
-    "en": "Wow! Soft clay and bright paints are lined up on the shelf!"
+    "ko": "어? 선반 위에 반짝이는 찰흙이 놓여 있어!⏎그 옆엔 알록달록 물감도 나란히 있네!",
+    "en": "Wow! Soft clay is sitting on the shelf!⏎And bright paints are lined up right next to it!"
   },
   "growth.episodes.2.senseQuestion": {
     "ko": "뭘 먼저 살펴볼까?",
@@ -11108,8 +11108,8 @@
     "en": "Oh? The singing trees suddenly went quiet. I hear someone crying!"
   },
   "magic.episodes.0.senseChat": {
-    "ko": "어? 갑자기 노래하던 나무들이 조용해졌어. 어디선가 훌쩍이는 소리가 들려!",
-    "en": "Oh? The singing trees suddenly stopped. I hear someone crying!"
+    "ko": "어? 갑자기 노래하던 나무들이 조용해졌어.⏎그런데 어디선가 훌쩍이는 소리가 들려!",
+    "en": "Oh? The singing trees suddenly stopped.⏎But I hear someone crying!"
   },
   "magic.episodes.0.senseQuestion": {
     "ko": "어떻게 살펴볼까?",
@@ -11428,8 +11428,8 @@
     "en": "In front of the window, the wish flower pot is fast asleep. On the stairs, a little fairy is crying!"
   },
   "magic.episodes.1.senseChat": {
-    "ko": "어? 저기 창문 앞에 소원 꽃이 자고 있어. 그리고 계단에선 꼬마 요정이 울고 있네!",
-    "en": "Oh? There's a wish flower sleeping by the window. And a little fairy is crying on the stairs!"
+    "ko": "어? 저기 창문 앞에 소원 꽃이 자고 있어.⏎그리고 계단에선 꼬마 요정이 울고 있네!",
+    "en": "Oh? There's a wish flower sleeping by the window.⏎And a little fairy is crying on the stairs!"
   },
   "magic.episodes.1.senseQuestion": {
     "ko": "요정에게 어떻게 다가갈까?",
@@ -11752,8 +11752,8 @@
     "en": "The water drops whispered to me. \"The wish flower on the leaf won't wake up~\" Over there by the water, there's a thumping sound from a big door with green stuff!"
   },
   "magic.episodes.2.senseChat": {
-    "ko": "그때 물방울들이 \"소원 꽃이 안 일어나~\"라며 속닥였어. 그런데 저기 커다란 문에서 쿵쿵 소리가 나!",
-    "en": "Then the water drops whispered, \"The wish flower won't wake up~\" But there's a thumping sound from that big door over there!"
+    "ko": "그때 물방울들이 \"소원 꽃이 안 일어나~\"라며 속닥였어.⏎그런데 저기 커다란 문에서 쿵쿵 소리가 나!",
+    "en": "Then the water drops whispered, \"The wish flower won't wake up~\"⏎But there's a thumping sound from that big door over there!"
   },
   "magic.episodes.2.senseQuestion": {
     "ko": "먼저 무엇을 살펴볼까?",
@@ -12076,8 +12076,8 @@
     "en": "Oh? The castle gate is tightly shut. The star decoration at the top is all dark too..."
   },
   "magic.episodes.3.senseChat": {
-    "ko": "어? 저기 사탕성 문이 꽁꽁 닫혀 있어. 성 꼭대기에는 아기 별이 있네!",
-    "en": "Oh? Look, the candy castle gate is shut tight. There's a baby star on top of the castle!"
+    "ko": "어? 저기 사탕성 문이 꽁꽁 닫혀 있어.⏎그리고 성 꼭대기에는 아기 별이 있네!",
+    "en": "Oh? Look, the candy castle gate is shut tight.⏎And there's a baby star on top of the castle!"
   },
   "magic.episodes.3.senseQuestion": {
     "ko": "뭘 먼저 살펴볼까?",
@@ -13972,8 +13972,8 @@
     "en": "Oh? One of the flowers is sparkling! There's a twinkling light in the bushes."
   },
   "nature.episodes.1.senseChat": {
-    "ko": "어? 저기 꽃 하나가 희미하게 반짝이고 있어. 풀숲에선 작은 불빛도 보여!",
-    "en": "Oh? That flower is glowing softly. I see a little light in the bushes!"
+    "ko": "어? 저기 꽃 하나가 희미하게 반짝이고 있어.⏎그리고 풀숲에선 작은 불빛도 보여!",
+    "en": "Oh? That flower is glowing softly.⏎And I see a little light in the bushes!"
   },
   "nature.episodes.1.senseQuestion": {
     "ko": "무엇을 먼저 살펴볼까?",
@@ -14284,8 +14284,8 @@
     "en": "Oh? There's a rustling sound from the tree hole! And look at all those red and yellow leaves piled up in the leaf pile."
   },
   "nature.episodes.2.senseChat": {
-    "ko": "어? 저기 나무 구멍에서 부스럭 소리가 나! 낙엽 더미엔 단풍잎이 수북하게 쌓여 있어.",
-    "en": "Oh? I hear a rustling sound from that tree hole! Red leaves are piled high in the leaf pile."
+    "ko": "어? 저기 나무 구멍에서 부스럭 소리가 나!⏎그리고 낙엽 더미엔 단풍잎이 수북하게 쌓여 있어.",
+    "en": "Oh? I hear a rustling sound from that tree hole!⏎And red leaves are piled high in the leaf pile."
   },
   "nature.episodes.2.senseQuestion": {
     "ko": "무엇을 먼저 살펴볼까?",
@@ -14600,8 +14600,8 @@
     "en": "Oh! Something's moving in the leaf pile! And there's a golden tree on the hilltop."
   },
   "nature.episodes.3.senseChat": {
-    "ko": "어? 낙엽 더미 속에서 뭔가 꿈틀 움직여! 언덕 위엔 반짝이는 나무도 보여.",
-    "en": "Oh! Something's wiggling in the leaf pile! And there's a golden tree on the hill."
+    "ko": "어? 낙엽 더미 속에서 뭔가 꿈틀 움직여!⏎그리고 언덕 위엔 반짝이는 나무도 보여.",
+    "en": "Oh! Something's wiggling in the leaf pile!⏎And there's a golden tree on the hill."
   },
   "nature.episodes.3.senseQuestion": {
     "ko": "무엇을 먼저 살펴볼까?",

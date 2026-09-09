@@ -9,7 +9,7 @@
   },
   {
     "key": "adventure.cs4.crisisIntroChat",
-    "value": "보물 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩 깔렸어. 밟으면 곰이 깰지도 몰라!"
+    "value": "그런데 그때! 보물 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩 깔렸어. 밟으면 곰이 깰지도 몰라!"
   },
   {
     "key": "adventure.cs5.crisisIntroChat",
@@ -41,7 +41,7 @@
   },
   {
     "key": "adventure.ep0.echoChat[0]",
-    "value": "보물 상자에서 도토리 왕관이 나왔어! 나무 옆에서 토끼 집도 찾았어!"
+    "value": "그러고는 보물 상자에서 도토리 왕관이 나왔어! 나무 옆에서 토끼 집도 찾았어!"
   },
   {
     "key": "adventure.ep0.echoChat[1]",
@@ -73,7 +73,7 @@
   },
   {
     "key": "adventure.ep1.echoChat[0]",
-    "value": "폭포에 무지개가 떴어!"
+    "value": "그때 폭포에 무지개가 떴어!"
   },
   {
     "key": "adventure.ep1.echoChat[1]",
@@ -161,7 +161,7 @@
   },
   {
     "key": "adventure.ep3.senseChat",
-    "value": "어? 저기 뭔가 빛났어! 바위 뒤에선 훌쩍훌쩍 울음소리가 들려!"
+    "value": "어? 저기 뭔가 빛났어!⏎그런데 바위 뒤에선 훌쩍훌쩍 울음소리가 들려!"
   },
   {
     "key": "adventure.ep3.situationChat",
@@ -289,7 +289,7 @@
   },
   {
     "key": "family.ep1.senseChat",
-    "value": "어? 냉장고 위에 호랑이 인형이 매달려 있어! 선반엔 쿠키 틀도 반짝여!"
+    "value": "어? 냉장고 위에 호랑이 인형이 매달려 있어!⏎그리고 선반엔 쿠키 틀도 반짝여!"
   },
   {
     "key": "family.ep2.climaxChat[0]",
@@ -321,7 +321,7 @@
   },
   {
     "key": "family.ep2.senseChat",
-    "value": "어? 무당벌레가 잎 위에서 몸부림치고 있어. 저기선 할머니가 옆집에 드릴 간식을 준비하고 계셔!"
+    "value": "어? 무당벌레가 잎 위에서 몸부림치고 있어.⏎그런데 저기선 할머니가 옆집에 드릴 간식을 준비하고 계셔!"
   },
   {
     "key": "family.ep2.situationChat",
@@ -361,7 +361,7 @@
   },
   {
     "key": "family.ep3.senseChat",
-    "value": "어? 베개 밑에 별 조각이 있어! 창밖에도 별들이 초롱초롱 빛나고 있어!"
+    "value": "어? 베개 밑에 별 조각이 있어!⏎그리고 창밖에도 별들이 초롱초롱 빛나고 있어!"
   },
   {
     "key": "family.ep3.situationChat",
@@ -525,7 +525,7 @@
   },
   {
     "key": "friendship.ep2.senseChat",
-    "value": "어? 저기 운동장에 모인 친구들이 팀을 나누고 있어. 그런데 한 친구만 혼자 외롭게 있어."
+    "value": "어? 저기 운동장에 모인 친구들이 팀을 나누고 있어.⏎그런데 한 친구만 혼자 외롭게 있어."
   },
   {
     "key": "friendship.ep2.situationChat",
@@ -661,7 +661,7 @@
   },
   {
     "key": "growth.ep0.senseChat",
-    "value": "어? 저기 커다란 책장이 눈앞에 있어! 두꺼운 책도 있고, 새하얀 공책은 반짝거려."
+    "value": "어? 저기 커다란 책장이 눈앞에 있어!⏎두꺼운 책도 있고, 새하얀 공책은 반짝거려."
   },
   {
     "key": "growth.ep0.situationChat",
@@ -741,7 +741,7 @@
   },
   {
     "key": "growth.ep2.senseChat",
-    "value": "어? 선반 위에 반짝이는 찰흙과 알록달록 물감이 나란히 놓여 있어!"
+    "value": "어? 선반 위에 반짝이는 찰흙이 놓여 있어!⏎그 옆엔 알록달록 물감도 나란히 있네!"
   },
   {
     "key": "growth.ep2.situationChat",
@@ -865,7 +865,7 @@
   },
   {
     "key": "magic.ep0.senseChat",
-    "value": "어? 갑자기 노래하던 나무들이 조용해졌어. 어디선가 훌쩍이는 소리가 들려!"
+    "value": "어? 갑자기 노래하던 나무들이 조용해졌어.⏎그런데 어디선가 훌쩍이는 소리가 들려!"
   },
   {
     "key": "magic.ep0.situationChat",
@@ -901,7 +901,7 @@
   },
   {
     "key": "magic.ep1.senseChat",
-    "value": "어? 저기 창문 앞에 소원 꽃이 자고 있어. 그리고 계단에선 꼬마 요정이 울고 있네!"
+    "value": "어? 저기 창문 앞에 소원 꽃이 자고 있어.⏎그리고 계단에선 꼬마 요정이 울고 있네!"
   },
   {
     "key": "magic.ep1.situationChat",
@@ -937,7 +937,7 @@
   },
   {
     "key": "magic.ep2.senseChat",
-    "value": "그때 물방울들이 \"소원 꽃이 안 일어나~\"라며 속닥였어. 그런데 저기 커다란 문에서 쿵쿵 소리가 나!"
+    "value": "그때 물방울들이 \"소원 꽃이 안 일어나~\"라며 속닥였어.⏎그런데 저기 커다란 문에서 쿵쿵 소리가 나!"
   },
   {
     "key": "magic.ep2.situationChat",
@@ -969,7 +969,7 @@
   },
   {
     "key": "magic.ep3.senseChat",
-    "value": "어? 저기 사탕성 문이 꽁꽁 닫혀 있어. 성 꼭대기에는 아기 별이 있네!"
+    "value": "어? 저기 사탕성 문이 꽁꽁 닫혀 있어.⏎그리고 성 꼭대기에는 아기 별이 있네!"
   },
   {
     "key": "magic.ep3.situationChat",
@@ -1065,7 +1065,7 @@
   },
   {
     "key": "nature.ep1.senseChat",
-    "value": "어? 저기 꽃 하나가 희미하게 반짝이고 있어. 풀숲에선 작은 불빛도 보여!"
+    "value": "어? 저기 꽃 하나가 희미하게 반짝이고 있어.⏎그리고 풀숲에선 작은 불빛도 보여!"
   },
   {
     "key": "nature.ep2.climaxChat[0]",
@@ -1089,7 +1089,7 @@
   },
   {
     "key": "nature.ep2.senseChat",
-    "value": "어? 저기 나무 구멍에서 부스럭 소리가 나! 낙엽 더미엔 단풍잎이 수북하게 쌓여 있어."
+    "value": "어? 저기 나무 구멍에서 부스럭 소리가 나!⏎그리고 낙엽 더미엔 단풍잎이 수북하게 쌓여 있어."
   },
   {
     "key": "nature.ep2.situationChat",
@@ -1109,7 +1109,7 @@
   },
   {
     "key": "nature.ep3.senseChat",
-    "value": "어? 낙엽 더미 속에서 뭔가 꿈틀 움직여! 언덕 위엔 반짝이는 나무도 보여."
+    "value": "어? 낙엽 더미 속에서 뭔가 꿈틀 움직여!⏎그리고 언덕 위엔 반짝이는 나무도 보여."
   },
   {
     "key": "nature.farewellSignalChat",
