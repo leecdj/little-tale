@@ -123,8 +123,11 @@ const BOOKS: SampleSpec[] = [
     authorName: "민준",
   },
   {
+    // 표지 = **5쪽**(편집장 2026-09-11). 기본 3쪽은 「거실을 휙휙 둘러보는」 클로즈업이라 루미가 작고
+    //   제목 띠에 걸렸다. 5쪽은 전신 샷이라 주인공이 크고, 제목 띠가 얼굴이 아니라 바닥에 얹힌다.
+    //   9쪽도 전신이지만 파티가 **완성된** 장면이라 표지가 결말을 흘린다 — 그래서 5쪽.
     id: "family-s0A", theme: "family" as StoryTheme, seed: 0, pick: "A", language: "ko",
-    styleIdx: 0, world: "animal",
+    styleIdx: 0, world: "animal", coverPage: 5,
     hero: { name: "루미", type: "rabbit", typeKo: "토끼", signatureItem: "리본", accentColor: "빨강" },
     authorName: "서아",
   },

@@ -117,8 +117,11 @@ test("표지는 그 책이 선언한 coverPage 쪽 그림이다 (ADR-0045)", () 
  *    그때 사람이 «의도한 우회인가»를 판정한다. 상수를 베끼지 않으므로 COVER_SOURCE_PAGE를
  *    바꾸면 나머지 책들이 함께 따라온다(종전 계약이 잡던 자리).
  */
-test("coverPage 우회는 편집장이 지정한 두 권뿐 — 나머지는 라이브와 같은 쪽", () => {
-  const OVERRIDDEN: Record<string, number> = { "magic-s0A": 5, "adventure-s3B": 5 };
+test("coverPage 우회는 편집장이 지정한 권뿐 — 나머지는 라이브와 같은 쪽", () => {
+  // 세 권 전부 5쪽이다(family-s0A는 2026-09-11에 합류 — 기본 3쪽에서 주인공이 작고 제목 띠에 걸렸다).
+  // 목록을 지우고 「전부 5쪽」으로 바꾸지 말 것 — 그러면 **라이브 기본값(COVER_SOURCE_PAGE)으로
+  // 되돌아간 권**을 못 잡는다. 이 표는 «의도적으로 우회한 권»의 명단이지 현재 값의 복사본이 아니다.
+  const OVERRIDDEN: Record<string, number> = { "magic-s0A": 5, "adventure-s3B": 5, "family-s0A": 5 };
   for (const b of SAMPLE_BOOKS) {
     const expected = OVERRIDDEN[b.id] ?? COVER_SOURCE_PAGE;
     assert.equal(b.coverPage, expected, `${b.id}: 표지 쪽이 ${expected}가 아니라 ${b.coverPage}다`);

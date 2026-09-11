@@ -84,8 +84,8 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     background: "거실 소파",
     branch: 0,
     styleLabel: "3D CGI",
-    coverPage: 3,
-    coverImageUrl: "/assets/sample-books/family-s0A/p03.webp",
+    coverPage: 5,
+    coverImageUrl: "/assets/sample-books/family-s0A/p05.webp",
     coverThumbUrl: "/assets/sample-books/family-s0A/cover-thumb.webp",
     pages: [
       { number: 1, content: "저녁빛이 든 거실, 루미가 소파에 폴짝 올라갔어요.\n루미는 손뼉을 짝짝 마주치며 신나게 놀았어요.\n쿠션을 쌓아 성을 만들었지요.\n“여기는 내 쿠션 성!”\n“댕댕이는 우리 성 지킴이!”\n성 옆에서는 댕댕이가 쿨쿨 낮잠을 자고 있었지요.", imageUrl: "/assets/sample-books/family-s0A/p01.webp" },
