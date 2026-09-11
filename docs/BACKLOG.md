@@ -49,6 +49,7 @@
 
 ## ⏭️ NEXT (≤15 — 다음 2~4주, 정의 완료)
 
+- [ ] **[게이트] `scripts/`에 타입체크를 켠다 — 지금은 어느 게이트도 안 본다** (2026-09-11 실사고) — `gen_sample_book.ts`의 렌더 경로가 `hero is not defined`로 6일간 죽어 있었는데 typecheck·eslint·`--dry` 셋 다 초록이었다(경위 = DEV-LESSONS C10). `--dry`는 고쳤지만 **스크립트 50여 개 중 그 한 개만** 안전해졌다. 🔴 전면 적용은 공짜가 아니다 — 실측: 구문 오류 **456건이 4개 파일에 몰려 있고**(`audit_chat_connective`·`audit_chat_context`·`translate_chat`·`audit_chat_voice`, node에선 돈다), 게다가 `scripts/`가 `supabase/functions/`를 import해서 **거기 미검사 타입 오류까지 끌려온다**. 그래서 순서는 ①좁은 include로 신규·핵심 스크립트만 초록 유지 ②4개 파일 구문 수리 ③supabase 축은 별건. `[확인법]` `ls tsconfig.scripts.json` 이 존재하고 `npx tsc --noEmit -p tsconfig.scripts.json` 이 0건 (M)
 - [ ] **[판정] 챗 Q9 여운 — 「축하 동작 → 새 보상」 사이가 47자리 중 40자리에서 비어 있다** — 이음말 전수 조사에서 나온 **마지막 축**이다(Q2·Q5·Q7은 종결, ADR-0055·PR#1457). 한두 자리의 실수가 아니라 **그 턴 전체의 계약**이라 고치려면 40자리를 함께 손봐야 하고, 그래서 「고칠 것인가」부터 판정이 필요하다. 축하 동작은 범용 카드에서 오고 보상은 테마 저작이라 그 이음매가 구조적으로 빈다(예: 「만세! 폴짝 뛰니까 기분이 하늘까지 올라갈 것 같아!」 → 「폭포에 무지개가 떴어!」). 표본 2자리는 이미 편집장이 채택해 「그때」·「그러고는」을 세웠다. 결정하면 **ADR로 남긴다**(기각도 결정 — 재론 금지 근거가 된다). 다시 세는 법 = `node scripts/audit_chat_transition.ts` · 조사 원장 = `docs/history/sprint-log/2026-09-05-chat-seam-connectives.md` `[확인법]` `ls docs/decisions/ | grep -c q9-afterglow` 가 1 (S)
 
 ### 💳 결제·계정 (런칭 게이트)

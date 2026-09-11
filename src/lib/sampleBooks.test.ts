@@ -20,6 +20,22 @@ test("샘플북은 한국어 2권 + 영어 1권이다 (편집장 결정 2-A)", (
   assert.equal(SAMPLE_BOOKS.filter((b) => b.language === "en").length, 1);
 });
 
+test("세 권이 서로 안 겹친다 — 테마·화풍·주인공·작가 (2026-09-11 실사고)", () => {
+  // 가족 칸을 통독 렌더(family-s0A)로 바꾸는 순간 옛 magic-s0A와 **네 축이 전부 같아졌다**:
+  //   3D CGI · 토끼 · 루미 · 작가 서아. 랜딩 세 권 중 둘이 같은 토끼를 세울 뻔했고, 화면에는
+  //   «그림을 재탕했다»로 보인다. 숫자가 아니라 **축의 중복**이라 눈으로만 잡히던 자리다.
+  //
+  // 화풍이 겹치면 랜딩이 내세우는 «3 스타일»이, 주인공 종이 겹치면 «사람도 동물도 주인공이
+  // 된다»가 죽는다 — 그래서 넷을 따로 센다.
+  for (const field of ["theme", "styleLabel", "heroName", "authorName"] as const) {
+    const values = SAMPLE_BOOKS.map((b) => b[field]);
+    assert.equal(
+      new Set(values).size, SAMPLE_BOOKS.length,
+      `${field}가 겹친다: ${values.join(" · ")}`,
+    );
+  }
+});
+
 test("각 권은 본문 계약 장수를 채운다", () => {
   for (const b of SAMPLE_BOOKS) {
     assert.equal(b.pages.length, STORYBOOK_PAGE_COUNT, `${b.id} 쪽수`);
