@@ -18,6 +18,7 @@
  *   node scripts/gen_sample_book.ts magic-s0A --pages=3,7   # 일부 쪽만 재롤
  *   node scripts/gen_sample_book.ts --retitle --all         # 제목만 다시 고른다 (콜 0회 · 그림 안 건드림)
  *   node scripts/gen_sample_book.ts --thumbs --all          # 표지 썸네일만 다시 굽는다 (콜 0회)
+ *   node scripts/gen_sample_book.ts family-s0A --meta       # 메타 JSON만 쓴다 (콜 0회 · 그림은 그대로)
  *
  * 산출:
  *   public/assets/sample-books/<id>/p01.webp … p10.webp   (표지 = 그 책의 coverPage쪽)
@@ -103,17 +104,32 @@ type SampleSpec = {
 };
 
 const BOOKS: SampleSpec[] = [
+  /* 🔴 [2026-09-11 편집장] **가족 칸이 s1A → s0A로 바뀌었다.** 삽화는 48권 통독 라운드에서
+     편집장이 실제로 검수한 그 렌더를 그대로 옮긴 것이다(`~/dev/wonder-words-ai-review-48/family-s0A/`).
+     그래서 이 권의 화풍·세계·주인공은 **통독 스펙표(`bookReviewSpecs.ts`)가 정한 값**이고
+     여기서 바꾸면 그림과 어긋난다 — 바꾸려면 그림부터 다시 굽는다.
+
+     그리고 그 스펙이 옛 magic-s0A와 **완전히 겹쳤다**(3D CGI · 토끼 · 루미 · 작가 서아). 세 권이
+     같은 토끼를 두 번 세우게 되어, 마법 칸을 **가족 s1A가 비운 슬롯(크레용 · 사람)으로 옮겼다.**
+     편집장 판정은 「마법은 주인공만 바꿔 다시 굽는다」였고, 화풍·세계까지 옮긴 것은 그 판정의
+     목적(세 권이 안 겹친다)을 지키기 위해서다 — 주인공만 바꾸면 **3D 두 권 · 동물 세 권**이 되어
+     랜딩이 내세우는 「3 스타일」과 「사람도 동물도 주인공이 된다」가 둘 다 죽는다.
+
+     세 권의 축이 서로 다른지는 `sampleBookVariety.test.ts`가 센다. */
   {
     id: "magic-s0A", theme: "magic" as StoryTheme, seed: 0, pick: "A", language: "ko",
-    styleIdx: 0, world: "animal", titleIdx: 2, coverPage: 5,
-    hero: { name: "루미", type: "rabbit", typeKo: "토끼", signatureItem: "망토", accentColor: "보라" },
-    authorName: "서아",
+    styleIdx: 2, world: "human", titleIdx: 2, coverPage: 5,
+    hero: { name: "시윤", type: "child", typeKo: "어린이", signatureItem: "망토", accentColor: "보라" },
+    authorName: "민준",
   },
   {
-    id: "family-s1A", theme: "family" as StoryTheme, seed: 1, pick: "A", language: "ko",
-    styleIdx: 2, world: "human",
-    hero: { name: "하준", type: "child", typeKo: "어린이", signatureItem: "모자", accentColor: "노랑" },
-    authorName: "민준",
+    // 표지 = **5쪽**(편집장 2026-09-11). 기본 3쪽은 「거실을 휙휙 둘러보는」 클로즈업이라 루미가 작고
+    //   제목 띠에 걸렸다. 5쪽은 전신 샷이라 주인공이 크고, 제목 띠가 얼굴이 아니라 바닥에 얹힌다.
+    //   9쪽도 전신이지만 파티가 **완성된** 장면이라 표지가 결말을 흘린다 — 그래서 5쪽.
+    id: "family-s0A", theme: "family" as StoryTheme, seed: 0, pick: "A", language: "ko",
+    styleIdx: 0, world: "animal", coverPage: 5,
+    hero: { name: "루미", type: "rabbit", typeKo: "토끼", signatureItem: "리본", accentColor: "빨강" },
+    authorName: "서아",
   },
   {
     id: "adventure-s3B", theme: "adventure" as StoryTheme, seed: 3, pick: "B", language: "en",
@@ -128,6 +144,7 @@ const dry = argv.includes("--dry");
 const emitOnly = argv.includes("--emit");
 const thumbsOnly = argv.includes("--thumbs");
 const retitleOnly = argv.includes("--retitle");
+const metaOnly = argv.includes("--meta");
 const all = argv.includes("--all");
 const pagesArg = argv.find((a) => a.startsWith("--pages="));
 const onlyPages = pagesArg ? new Set(pagesArg.slice(8).split(",").map(Number)) : null;
@@ -172,6 +189,9 @@ if (dry) {
     console.log(leftovers.length ? `🔴 미치환 ${leftovers.length}건 — ${leftovers.slice(0, 6).join(", ")}` : `✅ 미치환 0건`);
     console.log(`--- p1 ---\n${(rows[0]?.storyText ?? "").split("\n").slice(0, 3).join("\n")}`);
   }
+  // 🔴 여기서 끝내지 않는다 — 옛 --dry가 buildOne을 안 불러서 렌더 경로의 회귀를 통째로 놓쳤다.
+  for (const b of targets) await buildOne(b, true);
+  console.log(`\n[dry] ${targets.length}권 · 네트워크 0회 · 렌더 경로 식별자·프롬프트 조립까지 확인`);
   process.exit(0);
 }
 
@@ -257,7 +277,16 @@ async function sidePortrait(b: SampleSpec, name: string, trait: string, slot: st
   return { b64, appearance };
 }
 
-async function buildOne(b: SampleSpec) {
+/**
+ * 한 권을 만든다. `dry`면 **네트워크 직전까지** 돌고 멈춘다.
+ *
+ * 🔴 [2026-09-11] 옛 `--dry`는 buildOne을 **아예 안 불렀다.** 그래서 조립부를 모듈로 옮기다
+ *    초상 생성 여덟 줄을 통째로 지웠는데도 `--dry`가 초록이었고(typecheck는 scripts/를 안 본다 ·
+ *    eslint도 못 잡는다 — 실측) 그대로 머지됐다. 이제 dry는 초상만 가짜로 채우고 **쪽 프롬프트
+ *    10개를 실제로 조립해 본다** — 콜은 여전히 0회이고, 「식별자가 다 있는가 · 프롬프트가 서는가」를
+ *    돈 한 푼 없이 센다.
+ */
+async function buildOne(b: SampleSpec, dryRun = false) {
   console.log(`\n══ ${b.id} · ${b.language} · ${STYLE_LABEL[b.styleIdx]} ══`);
   const book = assemble(b);
   const rows = (book.outline20 as Row[]).slice().sort((x, y) => x.page - y.page);
@@ -266,8 +295,31 @@ async function buildOne(b: SampleSpec) {
   const title = book.titleSuggestions[b.titleIdx ?? 0];
   console.log(`제목 《${title}》 · 무대 ${background} · ${rows.length}쪽`);
 
+  /** 1×1 투명 PNG — dry에서 초상 자리를 채우기만 한다(모델에 안 간다). */
+  const STUB_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+  console.log(dryRun ? `[portrait] (dry — 가짜 초상)` : `[portrait] 주인공 — 라이브 Edge…`);
+  const hero = dryRun ? { b64: STUB_PNG, appearance: null } : await heroPortraitViaEdge(b);
+
+  type KeyChar = { name: string; role?: string; trait?: string; traitByWorld?: Record<string, string>; humanForm?: "kin" | "peer" };
+  const keyChars = (book.factPack as { keyCharacters?: KeyChar[] }).keyCharacters ?? [];
+  const helperChar = keyChars.find((c) => c.role === "helper");
+  const helpeeChar = keyChars.find((c) => c.role === "helpee");
+  console.log(`[cast] helper=${helperChar?.name ?? "-"} · helpee=${helpeeChar?.name ?? "-"}`);
+  const stub = (name: string) => ({ b64: STUB_PNG, appearance: null, name });
+  const helper = !helperChar?.name ? null
+    : dryRun ? stub(helperChar.name)
+      : await sidePortrait(b, helperChar.name, helperChar.trait ?? "", "helper", helperChar.humanForm);
+  const helpee = !helpeeChar?.name ? null
+    : dryRun ? stub(helpeeChar.name)
+      : await sidePortrait(b, helpeeChar.name, helpeeChar.traitByWorld?.[b.world] ?? helpeeChar.trait ?? "", "helpee");
+
   // 캐릭터·스토리바이블·쪽 프롬프트 조립 = `bookPageRender.ts` 한 곳(통독 렌더러와 공유).
   //   두 벌로 두면 「검수하는 그림 = 아이가 받는 그림」이 조용히 깨진다(bookPageRender.test.ts가 센다).
+  //
+  // 🔴 [2026-09-11 회귀 복구] 이 블록으로 조립부를 옮길 때(PR#1455) **치환 범위가 넓어서
+  //    위의 초상 생성 여덟 줄이 같이 지워졌다.** `hero is not defined`로 렌더가 즉시 죽는데
+  //    `--dry`는 buildOne 앞에서 빠져나가고 `npm run typecheck`는 scripts/를 안 본다 —
+  //    그래서 게이트 셋을 다 통과하고 머지됐다. 재발 방지 = `gen_sample_book.smoke.test.ts`.
   const character = buildBookCharacter(b.id, b.hero, b.world);
   const storyBible = buildBookStoryBible(b.hero, b.world, b.styleIdx, hero.appearance);
 
@@ -279,6 +331,27 @@ async function buildOne(b: SampleSpec) {
   mkdirSync(outDir, { recursive: true });
 
   const todo = rows.filter((r) => !onlyPages || onlyPages.has(r.page));
+
+  if (dryRun) {
+    // 콜 0회 — 그래도 **쪽 프롬프트 10개를 실제로 조립**해 본다(조립은 순수 함수다).
+    let shortest = Infinity, withCast = 0;
+    for (const r of todo) {
+      const { prompt, needHelper, needHelpee } = buildBookPagePrompt({
+        character, page: r.page, spec: r.sceneSpec, storyBible, theme: b.theme,
+        helper: helper && helperChar?.name ? { name: helperChar.name, appearance: helper.appearance } : null,
+        helpee: helpee && helpeeChar?.name ? { name: helpeeChar.name, appearance: helpee.appearance } : null,
+      });
+      if (!prompt || prompt.length < 200) {
+        console.error(`🔴 p${r.page}: 프롬프트가 비었거나 너무 짧다 (${prompt?.length ?? 0}자)`);
+        process.exit(1);
+      }
+      shortest = Math.min(shortest, prompt.length);
+      if (needHelper || needHelpee) withCast++;
+    }
+    console.log(`[dry] 프롬프트 ${todo.length}개 조립 OK · 최단 ${shortest}자 · 조연 참조 ${withCast}쪽`);
+    return;
+  }
+
   console.log(`[render] ${todo.length}쪽 (동시성 4)…`);
   let done = 0;
   async function renderPage(r: Row) {
@@ -302,16 +375,35 @@ async function buildOne(b: SampleSpec) {
 
   makeThumb(b);
 
+  console.log(`[done] ${outDir} · ${writeMeta(b)}`);
+}
+
+/**
+ * 메타 JSON(`docs/content/sample-books/<id>.json`)을 쓴다 — **네트워크 0회.**
+ * 본문·제목·무대는 전부 결정론 조립이라 그림 없이도 정확히 나온다.
+ *
+ * 왜 따로 있나 (2026-09-11): 삽화가 **다른 경로에서 올 수 있다.** 가족 칸은 48권 통독 라운드가
+ * 구운 렌더를 그대로 옮겼는데(`render_book_review.ts` — 프롬프트 조립은 `bookPageRender.ts`로
+ * 같다), 그때 메타만 쓸 길이 없어서 `--all`로 재렌더할 뻔했다. 그러면 **편집장이 검수한 바로 그
+ * 그림이 날아간다.** 그래서 «그림은 있고 메타만 없다»에 길을 낸다.
+ */
+function writeMeta(b: SampleSpec): string {
+  const book = assemble(b);
+  const rows = (book.outline20 as Row[]).slice().sort((x, y) => x.page - y.page);
   const metaDir = resolve(ROOT, "docs/content/sample-books");
   mkdirSync(metaDir, { recursive: true });
   const meta = {
-    id: b.id, language: b.language, title, authorName: b.authorName, heroName: b.hero.name,
-    theme: b.theme, background, branch: b.pick === "B" ? 1 : 0,
+    id: b.id, language: b.language, title: book.titleSuggestions[b.titleIdx ?? 0],
+    authorName: b.authorName, heroName: b.hero.name,
+    theme: b.theme,
+    background: backgroundFromFactPack(book.factPack as { keyLocations?: unknown }) ?? "",
+    branch: b.pick === "B" ? 1 : 0,
     styleIdx: b.styleIdx, styleLabel: STYLE_LABEL[b.styleIdx],
     pages: rows.map((r) => ({ number: r.page, content: r.storyText ?? "" })),
   };
-  writeFileSync(`${metaDir}/${b.id}.json`, JSON.stringify(meta, null, 2));
-  console.log(`[done] ${outDir} · ${metaDir}/${b.id}.json`);
+  const out = `${metaDir}/${b.id}.json`;
+  writeFileSync(out, JSON.stringify(meta, null, 2));
+  return out;
 }
 
 /**
@@ -462,6 +554,7 @@ if (retitleOnly) {
   }
   process.exit(0);
 }
+if (metaOnly) { for (const b of targets) console.log(`  [meta] ${writeMeta(b)}`); process.exit(0); }
 if (thumbsOnly) { for (const b of targets) makeThumb(b); process.exit(0); }
 if (emitOnly) { emitTable(); process.exit(0); }
 
