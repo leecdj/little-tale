@@ -512,6 +512,23 @@ describe("ChatPaywall — 로그인 스텝 (ADR-0053 D2)", () => {
     );
   });
 
+  /**
+   * 🔴 [폭 상한 2026-09-15 편집장] 이 컴포넌트엔 반응형 분기가 **없다** — 폭이 전부 부모
+   * (챗 입력 영역 래퍼 `max-w-2xl lg:max-w-4xl`)에서 온다. 그래서 상한을 스스로 안 가지면
+   * 데스크탑에서 **864px**이 되고, 결제 버튼이 버튼이 아니라 코랄 «띠»로 읽힌다
+   * (실측 2026-09-15: 1200×687에서 화면 폭의 72%·면적의 42%를 흰 면으로 덮었다).
+   *
+   * ⚠️ 고칠 자리를 부모 래퍼로 착각하지 말 것 — 그 컨테이너는 선택지 카드와 공유라
+   *    거기를 좁히면 카드도 같이 좁아진다. 그래서 상한은 **여기**에 있어야 한다.
+   */
+  it("🔴 패널이 스스로 폭 상한을 가진다 — 없으면 데스크탑에서 864px 띠가 된다", () => {
+    const { container } = setup();
+    const panel = container.firstElementChild as HTMLElement;
+    expect(panel).toBeTruthy();
+    expect(panel.className).toMatch(/\bmax-w-md\b/);
+    expect(panel.className).toMatch(/\bmx-auto\b/);
+  });
+
   it("🔴 «나중에 할게요»는 어느 스텝에서도 살아 있다 — 부모를 가두지 않는다", () => {
     for (const step of ["wait", "login", "gate"] as const) {
       cleanup();
