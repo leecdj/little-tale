@@ -2348,7 +2348,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "family.cs9.s0", display: "🐶 손 흔들며 인사하자!", value: "강아지랑 인사하기", item: "꼬리",
             result: "손을 흔들며 인사하니, 옆집 강아지도 꼬리를 살랑살랑 흔들었어!",
-            bookFrag: "고개를 까딱 반갑게 인사하자, 바둑이도 꼬리를 살랑살랑 흔들었어요!" },
+            bookFrag: "고개를 까딱 반갑게 인사하자,\n바둑이도 꼬리를 살랑살랑 흔들었어요!" },
           { id: "family.cs9.s1", display: "🍪 할머니랑 쿠키를 주자!", value: "할머니랑 쿠키를 나눠 주기", item: "쿠키",
             result: "할머니가 쿠키를 쓱 내밀자, 강아지가 냠냠 먹었어. \"이제 친구네.\" 할머니가 빙긋 웃었어.",
             bookFrag: "쿠키를 하나 쓱 내밀자, 바둑이가 냠냠 먹고 조용해졌어요!" },
@@ -2368,7 +2368,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "family.cs10.s0", display: "🔦 할머니랑 손전등 켜자!", value: "할머니랑 손전등을 비추기", item: "손전등",
             result: "할머니랑 손전등을 하늘로 비추니, 구름이 스르르 걷혔어!",
-            bookFrag: "손전등 빛을 하늘로 살랑살랑 흔들자, 구름이 스르르 길을 비켜 주었어요!" },
+            bookFrag: "손전등 빛을 하늘로 살랑살랑 흔들자,\n구름이 스르르 길을 비켜 주었어요!" },
           { id: "family.cs10.s1", display: "🌬️ 엄마랑 후~ 입김 불자!", value: "엄마랑 입김을 후 불기", item: "입김",
             result: "엄마랑 후~ 하고 입김을 부니 구름이 천천히 움직이기 시작했어!",
             bookFrag: "후우, 함께 입김을 불자 구름이 천천히 움직이기 시작했어요!" },

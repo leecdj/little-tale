@@ -690,9 +690,9 @@ A bag of flour sat on the table.
 {주인공} crawled quietly under the table.
 “It’s a great hiding place!”`,
         /* p2 */ `Just then, a rustling sound came from the top of the fridge.
-{주인공} %APPROACH_ACT%.
 A striped tail peeked out from the fridge’s shadow.
 “It’s the tiger doll! How did it get up there?”
+{주인공} %APPROACH_ACT%.
 The tiger doll was teetering on the edge.`,
         /* p3 */ `{주인공} stood on toes and reached out.
 “Tiger, tiger, come to me!”
@@ -707,7 +707,8 @@ Just then, %HELPER% came over to the chair.
         /* p5 */ `{주인공} put the chair in front of the fridge.
 “How did it get up there?”
 {주인공} climbed up and hit the flour bag.
-Then poof! A flour cloud filled the kitchen.
+Then, poof!
+A flour cloud filled the kitchen.
 {주인공} %OBSTACLE_ACT%.
 When the flour cloud cleared, {주인공} could see again.`,
         /* p6 */ `The tiger doll leaned more and more forward.
@@ -761,12 +762,13 @@ But the ladybug moved its legs even faster.
 “Don’t be scared. I’ll help you.”
 Just then, %HELPER% heard the sound and came over.
 “What can we put under it to flip it over?”
-“Let’s find a big leaf!”`,
+{주인공} answered, “Let’s find a big leaf!”`,
         /* p5 */ `The two of them looked around the lettuce patch.
 “Why did the ladybug flip over?”
 “Maybe the wind played a big trick.”
 Found it, a big wide leaf!
-All at once, whoosh! The sprinkler sprayed across the path.
+All at once, whoosh!
+The sprinkler sprayed across the path.
 “We have to get past with the leaf!”
 {주인공} %OBSTACLE_ACT%.
 {주인공} made it past the water spray safely.`,
@@ -801,8 +803,8 @@ Its red back sparkled in the sunlight.
       [ // family s2B — 마당 그네
         /* p1 */ `Sunshine filled the yard.
 A good smell floated over from the kitchen window.
-{주인공} hopped onto the swing.
 {주인공} %PLAY_ACT%.
+Then {주인공} hopped onto the swing.
 The swing whooshed up to the sky.
 “I’m the boss of the yard!”`,
         /* p2 */ `Just then, Grandma’s voice came from the kitchen window.
@@ -827,7 +829,8 @@ Just then, %HELPER% came into the yard and led the way to the garden.
         /* p5 */ `{주인공} held the plate close and went down the narrow garden path.
 %HELPER% led the way, checking the path.
 “It’s still warm. Look at the steam!”
-All at once, whoosh! The sprinkler sprayed water all over the path.
+All at once, whoosh!
+The sprinkler sprayed water all over the path.
 “The plate can’t get wet!”
 {주인공} %OBSTACLE_ACT%.
 “Phew!”`,
@@ -866,9 +869,10 @@ Mr. Kim took the plate and handed {주인공} a candy.
       [ // family s3A — 포근한 침대
         /* p1 */ `The night breeze tapped on the window.
 Outside, the stars were twinkling.
-{주인공} hopped onto the bed and pulled the quilt all the way up to both toes.
 {주인공} %PLAY_ACT%.
-All at once, twinkle! A big star blinked.
+Then {주인공} hopped onto the bed and pulled the quilt all the way up to both toes.
+All at once, twinkle!
+A big star blinked.
 “Huh? Is that star looking at me?”`,
         /* p2 */ `{주인공} %APPROACH_ACT%.
 {주인공} plopped right in front of the window.
@@ -898,7 +902,8 @@ Just as {주인공} hugged the pillow tight, poof!
 White feathers flew all around the room.
 {주인공} %OBSTACLE_ACT%.
 The window appeared again through the feathers.`,
-        /* p6 */ `The cloud still covered the big star. “Cloud, cloud, please move away!”
+        /* p6 */ `The cloud still covered the big star.
+“Cloud, cloud, please move away!”
 {주인공} %MID_ACT%.
 The cloud wiggled and shifted a bit.
 “Oh? It moved!”
@@ -932,9 +937,9 @@ The starlight streamed through the window, lighting up the room.
       ],
       [ // family s3B — 포근한 침대
         /* p1 */ `The night breeze tapped on the window.
-{주인공} hopped onto the bed.
-Moonlight softly settled on the quilt.
 {주인공} %PLAY_ACT%.
+Then {주인공} hopped onto the bed.
+Moonlight softly settled on the quilt.
 {주인공} pulled the quilt all the way up and played star games.
 “This is the quiet, quiet room of stars!”`,
         /* p2 */ `Just then, something bright sparkled under the pillow!
@@ -953,11 +958,12 @@ No matter how hard {주인공} looked, the letters would not come clear.
 “It will show better in the moonlight!”
 Just then, %HELPER% came over.
 “Let’s read it together. Two can see better than one.”
-“Okay, let’s solve the star’s secret!”`,
+“Okay, let’s solve the star piece’s secret!”`,
         /* p5 */ `The two of them sat side by side by the window.
 %HELPER% put a pillow behind {주인공}'s back.
 When {주인공} placed the star piece, the letters twinkled.
-Then, Pop! The pillow burst behind them.
+Then, pop!
+The pillow burst behind them.
 “I can’t see because of the feathers!”
 {주인공} %OBSTACLE_ACT%.
 When the feathers settled, the star piece twinkled again.`,
@@ -987,7 +993,8 @@ The star piece quivered toward the big star.
 “That’s your home!”`,
         /* p10 */ `“We did it!”
 {주인공} %CELEBRATE_ACT%.
-{주인공} placed the star piece on the windowsill to show the big star.
+{주인공} laid the star piece down on the windowsill
+to show it the big star.
 The star piece twinkled brightly.
 “It’s like it’s saying thank you!”
 “Little star, let’s meet here again tomorrow night!”`,
