@@ -1497,7 +1497,26 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       // [trait 정화 2026-07-18] adventure.goal.1 주석 참조 — trait은 초상 전용이라 정체만 쓴다.
       //   "꺼진 채 떨고 있는"·"훌쩍훌쩍 우는" 같은 상태어는 introFrag/qFrag/value가 계속 담당한다(챗 문구는 무변경).
       //   ⚠️ 육안 검수 실측: 눈썹을 안 쓰면 모델이 임의로 넣고 그게 처진 눈썹 = 약한 슬픔 신호가 된다. "눈썹 없이"를 명시한다.
-      { id: "magic.goal.0", helpee: { name: "아기 별", trait: "손바닥만 한 노란 별 — 다섯 뾰족한 꼭짓점, 통통한 몸에 작은 팔다리, 눈썹 없이 크고 동그란 눈" }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
+      /* [상태 연속성 2026-09-15 · 편집장 실관측] 이 책의 아기 별은 p2~p8 내내 **꺼져(잿빛)** 있는데
+       *  랜딩 샘플·통독 렌더에서 만난 쪽만 잿빛이고 그 뒤는 도로 샛노랬다 — trait(참 모습)로 구운
+       *  밝은 초상 참조가 매 쪽 이기기 때문. 상태는 trait이 아니라 **여기 expressions가 유일한 채널**이다
+       *  (trait에 상태를 섞으면 초상까지 꺼진 별로 고정된다 — 위 traitByWorld 불변식과 같은 이유).
+       *  키는 이 파일 규약대로 **옛 20장 번호**(companionBook이 remap). 🔴 옛 7·8·9는 전부 새 p5로
+       *  접히므로 **대표 키 하나만** 쓴다 — 둘 쓰면 Object.fromEntries가 마지막 것만 남긴다. */
+      { id: "magic.goal.0", helpee: { name: "아기 별", trait: "손바닥만 한 노란 별 — 다섯 뾰족한 꼭짓점, 통통한 몸에 작은 팔다리, 눈썹 없이 크고 동그란 눈",
+          expressions: {
+            3: "unlit — its whole body dim ash-grey, glow gone out (not bright yellow in this scene), sad and trembling",
+            4: "still unlit, ash-grey all over, looking up hopefully",
+            5: "still ash-grey and unlit, listening, gathering a little courage",
+            7: "still ash-grey and unlit, carried gently along on the journey",
+            10: "ash-grey body, but its very edges glow faintly warm for the first time",
+            11: "mostly ash-grey, one small patch of warm light just opened — fluttering up, then drooping",
+            13: "lighting up more and more as it rises toward the sky — warm yellow glow growing, brave",
+            //   ⚠️ p8(옛13)의 「반쯤 잿빛」은 4연속 재롤에서 전패 — 무지개를 타고 오르는 작은 별에
+            //   「절반만 켜라」는 안 먹힌다. 그리고 이야기가 원래 옳다: p4 「별은 제자리에 있어야 켜져」.
+            15: "fully lit at last — bright warm yellow all over, shining joyfully",
+            17: "bright and shining, twinkling happily",
+          } }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
         result: "좋아, 아기 별을 켜 주러 가자! 우리가 나서니까 아기 별이 깜빡깜빡 기대하는 것 같아!" },
       //   ⚠️ 육안 검수 실측: "은빛 머리"는 silver hair = **노인 신호**로 그려진다(눈썹까지 회색). 아이 조연에겐 금지.
       { id: "magic.goal.1", helpee: { name: "꼬마 요정", trait: "손가락만 한 꼬마 요정 — 연분홍 단발머리, 연보라 원피스, 등에 반투명 나비 날개, 크고 동그란 눈" }, label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
