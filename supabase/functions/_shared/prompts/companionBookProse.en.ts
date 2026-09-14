@@ -548,7 +548,7 @@ Just then, there was a rustling sound by the sofa.
 {주인공} %MID_ACT%.
 Phew! Dangdang started snoring again.`,
         /* p7 */ `Now they just needed to blow up the balloons.
-But oh no, the balloon slipped from {주인공}'s hand!
+Oh no! The balloon slipped from {주인공}'s hand!
 Whoosh! The balloon floated up to the ceiling.
 “Shh! Nice and quiet! Let’s catch it softly.”
 Dangdang’s ears wiggled and twitched.`,
