@@ -266,9 +266,20 @@ export function useBubbleSequencer({
           playSegment(si + 1);
         };
 
-        // 대기 상한은 «선굽기가 도는 중인가»로 갈린다 — 근거는 turnAudioWaitCapMs 주석.
-        const capMs = turnAudioWaitCapMs({ prewarmInFlight: isTurnAudioInFlight(storyId, seg) });
+        /**
+         * 🔴 상한 판정은 **askSegment 뒤**다 — 자기가 방금 낸 요청도 «진행 중»으로 잡혀야 한다.
+         *
+         * [Q1 무음 2026-09-15] 종전엔 판정이 요청보다 앞이라, 상한 8000ms는 «선굽기의
+         * story-questions가 본 요청보다 먼저 도착했는가»라는 순수 레이스에 달려 있었다.
+         * 본 요청이 이기면(≈절반) 재생이 첫 TTS 요청을 스스로 내는데 그 요청은 판정에 안
+         * 잡혀 상한이 3000ms였고, **캐시 히트조차 브라우저 실왕복 1.9~3.9s(유선 데스크탑,
+         * CORS 프리플라이트+레이트리밋 RPC+뭄바이 RTT)** 라 상한을 넘나들었다. 늦은 합류
+         * 금지라 0.6초 늦은 오디오도 통째로 버려졌다 — 「Q1이 읽힐 때도 안 읽힐 때도 있다」
+         * (영어가 더 잦았던 건 왕복이 더 길어서다). 요청을 먼저 등록하면 inFlight가 곧
+         * «응답이 온다»의 신호가 되어 레이스가 사라진다. 순서 계약은 chatTurnTtsWiring ⑩.
+         */
         const fetched = askSegment(si);
+        const capMs = turnAudioWaitCapMs({ prewarmInFlight: isTurnAudioInFlight(storyId, seg) });
         const cap = new Promise<null>((resolve) => {
           const t = setTimeout(() => resolve(null), capMs);
           timerRefs.current.push(t);
