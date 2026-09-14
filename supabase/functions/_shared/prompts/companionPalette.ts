@@ -1505,17 +1505,20 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
        *  접히므로 **대표 키 하나만** 쓴다 — 둘 쓰면 Object.fromEntries가 마지막 것만 남긴다. */
       { id: "magic.goal.0", helpee: { name: "아기 별", trait: "손바닥만 한 노란 별 — 다섯 뾰족한 꼭짓점, 통통한 몸에 작은 팔다리, 눈썹 없이 크고 동그란 눈",
           expressions: {
-            3: "unlit — its whole body dim ash-grey, glow gone out (not bright yellow in this scene), sad and trembling",
-            4: "still unlit, ash-grey all over, looking up hopefully",
-            5: "still ash-grey and unlit, listening, gathering a little courage",
-            7: "still ash-grey and unlit, carried gently along on the journey",
-            10: "ash-grey body, but its very edges glow faintly warm for the first time",
-            11: "mostly ash-grey, one small patch of warm light just opened — fluttering up, then drooping",
-            13: "lighting up more and more as it rises toward the sky — warm yellow glow growing, brave",
-            //   ⚠️ p8(옛13)의 「반쯤 잿빛」은 4연속 재롤에서 전패 — 무지개를 타고 오르는 작은 별에
-            //   「절반만 켜라」는 안 먹힌다. 그리고 이야기가 원래 옳다: p4 「별은 제자리에 있어야 켜져」.
-            15: "fully lit at last — bright warm yellow all over, shining joyfully",
-            17: "bright and shining, twinkling happily",
+            /* [정체 앵커 2026-09-15 · 편집장 재작업 판정] 1차 저작은 색·감정만 말해서
+             *  ①별이 회색 «생물»로 둔갑(p2·p4 실측 — 참조(밝은 별)와 «노랗지 않다»가 충돌하자
+             *    모델이 모양째 새로 지어냄) ②잿빛이 유니콘까지 물듦(p6) ③프롬프트가 길어진 쪽에서
+             *    주인공 망토 소실(p8). 그래서 셋을 규칙으로: **모양을 먼저 되말하고**(five-pointed star),
+             *  **범위를 한정하고**(only the star is grey), **짧게 유지**한다. */
+            3: "the same five-pointed baby star as its reference, but unlit — whole body dim ash-grey (only the star is grey), sad and trembling",
+            4: "the five-pointed baby star, still unlit ash-grey (only the star is grey), looking up hopefully",
+            5: "the five-pointed baby star, still ash-grey (only the star is grey), listening bravely",
+            7: "the five-pointed baby star, still ash-grey (only the star is grey), carried gently along",
+            10: "the five-pointed baby star, body still ash-grey but its edges glowing faintly warm (only the star is grey)",
+            11: "the five-pointed baby star, mostly ash-grey with one small warm patch of light, fluttering up then drooping",
+            13: "the five-pointed baby star, lighting up more and more as it rises — warm yellow glow growing",
+            15: "the baby star fully lit — bright warm yellow, shining joyfully",
+            17: "the baby star bright and shining, twinkling happily",
           } }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
         result: "좋아, 아기 별을 켜 주러 가자! 우리가 나서니까 아기 별이 깜빡깜빡 기대하는 것 같아!" },
       //   ⚠️ 육안 검수 실측: "은빛 머리"는 silver hair = **노인 신호**로 그려진다(눈썹까지 회색). 아이 조연에겐 금지.
