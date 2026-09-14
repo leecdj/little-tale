@@ -260,3 +260,27 @@ test("⑨ Q1 인사는 이름에 종속되지 않는다 — 전 테마·전 시�
       "되살리려면 ADR-0046을 먼저 읽고 선굽기·씨더·런타임 세 곳을 함께 되살릴 것: " + bound.join(", "),
   );
 });
+
+/**
+ * 🔴 [Q1 무음 2026-09-15 · 세 번째 갈래] 상한 판정은 **요청을 등록한 뒤**여야 한다.
+ *
+ * 판정(`isTurnAudioInFlight`)이 `askSegment`보다 앞이면, 재생이 스스로 내는 첫 요청은
+ * 판정에 안 잡힌다. 그러면 상한 8000ms는 «선굽기의 story-questions가 본 요청을 이겼는가»라는
+ * 순수 레이스에 달리고, 지면(≈절반) 상한이 3000ms로 떨어진다 — 그런데 **캐시 히트조차
+ * 브라우저 실왕복이 1.9~3.9초**(유선 데스크탑 CDP 실측, 2026-09-15)라 상한을 넘나들었고,
+ * 늦은 합류 금지라 0.6초 늦은 오디오도 통째로 버려졌다. 「Q1이 읽힐 때도 안 읽힐 때도 있다 ·
+ * 영어가 더 잦다(왕복이 더 길다)」의 근본원인. 순서가 곧 계약이라 소스에서 잠근다
+ * (①~⑧과 같은 방침 — 컴포넌트로 재현하려면 오디오 언락·Edge·타이밍 전부를 세워야 한다).
+ */
+test("⑩ 대기 상한 판정은 askSegment 뒤 — 자기 요청도 «진행 중»으로 잡혀야 레이스가 없다", () => {
+  const turn = hook.slice(hook.indexOf("const runTurn"), hook.indexOf("const playBubbles"));
+  const ask = turn.indexOf("const fetched = askSegment(");
+  const cap = turn.indexOf("turnAudioWaitCapMs(");
+  assert.ok(ask > 0, "askSegment 호출부를 찾지 못했다");
+  assert.ok(cap > 0, "turnAudioWaitCapMs 호출부를 찾지 못했다");
+  assert.ok(
+    ask < cap,
+    "상한 판정이 요청보다 앞이다 — 재생이 낸 첫 요청이 판정에 안 잡혀 상한이 3000ms로 떨어지고, " +
+      "캐시 히트 왕복(브라우저 1.9~3.9s)이 그 상한을 넘으면 Q1이 무음이 된다(2026-09-15 재현).",
+  );
+});
