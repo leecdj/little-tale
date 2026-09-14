@@ -532,7 +532,8 @@ Shh! If it hears, it won’t be a surprise party.`,
 “I’ll get everything ready and surprise Dangdang!”
 Just then, %HELPER% tiptoed over.
 “There’s a party box from last year in the storage room.”
-“Let’s grab it while Dangdang is asleep!”`,
+“Let’s grab it while Dangdang is asleep!”
+“Shh! Nice and quiet!”`,
         /* p5 */ `The two of them walked to the hallway by the storage room.
 But the floor was so slippery!
 Whoosh!
@@ -543,12 +544,13 @@ Without a sound, {주인공} softly crossed the hallway.`,
         /* p6 */ `{주인공} and %HELPER% found the party box in the storage room and came back.
 Just then, there was a rustling sound by the sofa.
 “Is Dangdang waking up?”
+“Shh! Nice and quiet!”
 {주인공} %MID_ACT%.
 Phew! Dangdang started snoring again.`,
         /* p7 */ `Now they just needed to blow up the balloons.
 But oh no, the balloon slipped from {주인공}'s hand!
 Whoosh! The balloon floated up to the ceiling.
-“Gotta catch it. If it pops, Dangdang will hear!”
+“Shh! Nice and quiet! Let’s catch it softly.”
 Dangdang’s ears wiggled and twitched.`,
         /* p8 */ `{주인공} and %HELPER% held their breath and looked at each other.
 %SOL1_ACT%
@@ -556,7 +558,8 @@ Dangdang’s ears wiggled and twitched.`,
 {주인공} tied the balloon next to the box, quick as a wink.
 The two of them looked at each other and smiled quietly.`,
         /* p9 */ `The party hats, ribbons, and balloons are all ready!
-Just then, tap, tap, tap, went the footsteps.
+Tap, tap, tap!
+The footsteps came closer and closer!
 {주인공} turned around and saw Dangdang rubbing both eyes!
 “One, two, three, happy birthday, Dangdang!”
 Dangdang wagged that tail.`,
@@ -572,7 +575,8 @@ Dangdang licked {주인공}'s hand.
 {주인공} hugged a cushion and jumped onto the sofa.
 {주인공} %PLAY_ACT%.
 Stack, stack, stack went the cushions, building a castle.
-“Cushion castle all done! I am the castle guard!”`,
+“Cushion castle, all done!”
+“I am the castle guard!”`,
         /* p2 */ `Just then, there was a rustling sound under the castle gate.
 {주인공} %APPROACH_ACT%.
 {주인공} softly held the teddy bear.
@@ -583,7 +587,7 @@ It was stuck, with only its feet peeking out.
         /* p3 */ `{주인공} grabbed the teddy bear’s feet and pulled.
 “One, two, three! Come out, bear!”
 Heave-ho!
-But {주인공}'s hands just slipped off.
+Oops! {주인공}'s hands just slipped off.
 It was too dark under the sofa to see inside.
 “How do I get you out?”`,
         /* p4 */ `{주인공} rolled up both sleeves.
@@ -598,7 +602,8 @@ Just then, {주인공}'s socked toes kept sliding on the floor.
         /* p6 */ `{주인공} went back to the sofa.
 Even reaching out, {주인공} couldn’t touch the teddy bear.
 {주인공} %MID_ACT%.
-The teddy bear moved, moving a little!
+Wiggle!
+The teddy bear moved a little!
 “Just a little more!”`,
         /* p7 */ `But the teddy bear got stuck on the sofa leg!
 Even pulling softly, it didn’t move.
@@ -628,7 +633,8 @@ Tap! A white dot landed on {주인공}'s nose!
 “I’m a flour snowman!”`,
         /* p2 */ `Just then, a star-shaped cookie cutter caught {주인공}'s eye.
 {주인공} %APPROACH_ACT%.
-On tiptoe, {주인공} grabbed the star cutter.
+Tiptoe, stretch!
+{주인공} grabbed the star cutter.
 “I’ll make star cookies with this!”
 The mixing bowl and oven were ready too.
 “We’ll bake them and share with everyone!”`,
@@ -642,8 +648,9 @@ The stars {주인공} made got all floppy.
 Just then, %HELPER% came into the kitchen.
 The two of them squished and squashed the dough together.
 The dough got a little firmer.
-“Great, let’s squish and squash some more!”`,
-        /* p5 */ `The two of them pushed and squished the dough.
+“Squish, squish, press, press!”`,
+        /* p5 */ `“Squish, squish, press, press!”
+They sang and pressed the dough together.
 With the star cutter, poke! The star shape was clear this time.
 Next the flour bag on the table went pop!
 A white flour cloud flew all over the kitchen.
@@ -657,7 +664,7 @@ The timer was nowhere to be found.
         /* p7 */ `The stars in the oven puffed up more and more.
 “If we leave them in too long, they will burn!”
 “If we take them out too fast, they will not be done!”
-{주인공}'s heart went thump, thump!
+Oh no, this is big trouble!
 “Is there a way to keep track of the time?”`,
         /* p8 */ `{주인공} and %HELPER% got a great idea.
 “That’s it! We can count us!”
@@ -704,10 +711,11 @@ Then poof! A flour cloud filled the kitchen.
 {주인공} %OBSTACLE_ACT%.
 When the flour cloud cleared, {주인공} could see again.`,
         /* p6 */ `The tiger doll leaned more and more forward.
-“Gotta catch it before it falls!”
+“Tiger, tiger, come to me!”
 {주인공} %MID_ACT%.
 Fingertips almost touched the doll.
-Just then, the tiger doll slipped away.
+Just then, whoosh!
+The tiger doll slipped away!
 “Ah!”`,
         /* p7 */ `The doll started to fall to the floor.
 “No!”
@@ -715,6 +723,7 @@ Just then, the tiger doll slipped away.
 %HELPER% dashed under the doll.
 “Gotta catch it!”`,
         /* p8 */ `{주인공} and %HELPER% dashed forward together.
+“Tiger, tiger, come to me!”
 %SOL1_ACT%
 “Phew, it’s safe!”
 {주인공} gave the doll a big hug.`,
@@ -756,7 +765,7 @@ Just then, %HELPER% heard the sound and came over.
         /* p5 */ `The two of them looked around the lettuce patch.
 “Why did the ladybug flip over?”
 “Maybe the wind played a big trick.”
-Then they found a big leaf.
+Found it, a big wide leaf!
 All at once, whoosh! The sprinkler sprayed across the path.
 “We have to get past with the leaf!”
 {주인공} %OBSTACLE_ACT%.
@@ -765,7 +774,7 @@ All at once, whoosh! The sprinkler sprayed across the path.
 {주인공} placed the big leaf softly on the ground.
 {주인공} %MID_ACT%.
 The ladybug wiggled onto the leaf.
-“Just a little more!”
+“Just a little more, you can do it!”
 At last, it stood proudly on the leaf.`,
         /* p7 */ `All at once, a line of ants came marching in!
 The ants headed right for the ladybug.
@@ -779,6 +788,7 @@ The ladybug got scared and wiggled again.
 The ladybug stayed still on the big leaf.`,
         /* p9 */ `{주인공} softly placed the big leaf on the ground.
 The ladybug moved and moved.
+“Just a little more, you can do it!”
 One step, two steps, it got off the leaf.
 It straightened up and perked up its antennae.
 “Wow! It stood up!”`,
@@ -806,10 +816,10 @@ Warm steam puffed up from under the cover.
 It was warm and heavy.
 {주인공} took one step forward…
 Wobble!
-The plate tipped to one side.
+Oops! The plate tipped to one side.
 {주인공} quickly steadied the plate.
-“I need to be careful.”`,
-        /* p4 */ `“Let’s take it slow.”
+“Slowly, slowly, careful now!”`,
+        /* p4 */ `“Slowly, slowly, careful now!”
 {주인공} held the plate tight.
 Just then, %HELPER% came into the yard and led the way to the garden.
 “Great! Going through the garden will be faster!”
@@ -888,8 +898,8 @@ Just as {주인공} hugged the pillow tight, poof!
 White feathers flew all around the room.
 {주인공} %OBSTACLE_ACT%.
 The window appeared again through the feathers.`,
-        /* p6 */ `The cloud still covered the big star.
-Begging the cloud with all {주인공} had, %MID_ACT%.
+        /* p6 */ `The cloud still covered the big star. “Cloud, cloud, please move away!”
+{주인공} %MID_ACT%.
 The cloud wiggled and shifted a bit.
 “Oh? It moved!”
 But the cloud returned to its spot.
@@ -901,11 +911,12 @@ The starlight grew dimmer and dimmer.
 “But I won’t give up.”`,
         /* p8 */ `{주인공} held hands with %HELPER%.
 “Let’s try together.”
+“Cloud, cloud, please move away!”
 %SOL1_ACT%
 The two of them opened their eyes wide and looked up at the sky.
 “It’s working!”
 The starlight started to peek through the clouds.`,
-        /* p9 */ `The clouds moved away and the sky opened up wide!
+        /* p9 */ `Wow! The clouds moved away and the sky opened wide!
 The big star shone bright and clear.
 {주인공} closed both eyes tight and put both hands together.
 “Star, please make my wish come true.”
@@ -935,6 +946,7 @@ But behind the piece, tiny letters sparkled.
         /* p3 */ `{주인공} held the star piece in both hands.
 “What does it say?”
 But the letters were too blurry.
+“Show us, little star!”
 No matter how hard {주인공} looked, the letters would not come clear.
 “How can I figure out what it says?”`,
         /* p4 */ `{주인공} moved to the window.
@@ -950,7 +962,7 @@ Then, Pop! The pillow burst behind them.
 {주인공} %OBSTACLE_ACT%.
 When the feathers settled, the star piece twinkled again.`,
         /* p6 */ `{주인공} picked up the star piece right away.
-“This time I have to read it!”
+“Show us, little star!”
 {주인공} %MID_ACT%.
 The blurry letters became clear for a moment.
 “‘Your, star is.’ I can’t see the rest!”
@@ -963,7 +975,7 @@ The letters looked fuzzier and fuzzier.
 “Sleepy?”
 “A little… but I’ll read it all the way.”`,
         /* p8 */ `{주인공} scooted close with %HELPER% to the letter.
-“One, two, three. Let’s look together.”
+“Show us, little star!”
 %SOL1_ACT%
 The two of them held their breath.
 “I see it!”`,
