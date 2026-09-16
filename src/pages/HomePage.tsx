@@ -16,7 +16,8 @@ import {
   SERVICE_DELIVERY_PERIOD_LABEL,
 } from '@/lib/checkoutProduct';
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from '@/lib/storyConstants';
-import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
+import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelClient';
+import { finalCtaLead, midCtaCaption } from '@/lib/landingPriceCopy';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
@@ -56,6 +57,12 @@ const HomePage = () => {
   const [language, setLanguage] = useState('ko');
   /** UI에서 레벨 선택 제거 — 기본 sprout(4-6세). StoryStudio·API는 storyLevel || 'sprout' 폴백. */
   const defaultStoryLevel = 'sprout';
+  /**
+   * 랜딩 가격 실험의 군(편집장 결정 1-A, 2026-09-17) — 마운트에 한 번 읽는다. 계측(`trackFunnel`)이
+   * 찍는 `variant`와 **같은 함수**라 «본 문구»와 «집계된 군»이 어긋날 수 없다. 활성 실험이 없으면
+   * `'none'` → 두 소비자(`finalCtaLead`·`midCtaCaption`)가 현행 문구를 돌려준다.
+   */
+  const [priceArm] = useState(() => experimentArm());
 
   const scrollToCreation = () => {
     creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1132,6 +1139,12 @@ const HomePage = () => {
               지금 무료로 시작하기
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
+            {/* [실험 1-A · 2026-09-17] price 군에만 서는 캡션 — 「이야기 만들기는 무료 · 완성된 책 한 권 ₩9,900」.
+                control은 `null`이라 이 노드 자체가 없다(빈 여백 0). 문구·근거 = `landingPriceCopy.ts`.
+                잉크는 이 초록 섹션의 짝 잉크(`--mint-foreground`, 10.78:1 실측 — MomentsList 킥커와 같은 값). */}
+            {midCtaCaption(priceArm) && (
+              <p className="mt-3 text-sm text-mint-foreground break-keep">{midCtaCaption(priceArm)}</p>
+            )}
           </div>
         </div>
       </section>
@@ -1264,8 +1277,14 @@ const HomePage = () => {
           <h2 className="hidden sm:block font-sans text-2xl sm:text-3xl font-semibold mb-3 text-foreground whitespace-nowrap">
             아이의 상상이 한 권의 동화책이 되는 순간
           </h2>
+          {/* [실험 1-A · 2026-09-17] 첫 줄만 군에 따라 갈린다 — control 「무료로 시작해보세요.」 /
+              price 「시작은 무료, 완성된 책 한 권 ₩9,900.」 둘째 줄은 같다. 문구·근거 = `landingPriceCopy.ts`.
+              🔴 히어로는 두 군 모두 손대지 않는다(실험 레지스트리 주석).
+              💡 `{' '}` 하나를 더했다 — 종전엔 `.<br/>카드`가 붙어 있어 데스크탑(`sm:hidden`으로 br이
+                 사라지는 구간)에서 「시작해보세요.카드 등록」으로 마침표 뒤 공백 없이 이어졌다(1280 실측).
+                 폰에서는 br이 줄을 바꾸므로 끝 공백은 보이지 않는다. */}
           <p className="text-base sm:text-lg text-muted-foreground mb-6 leading-relaxed">
-            무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 시작할 수 있어요.
+            {finalCtaLead(priceArm)}{' '}<br className="sm:hidden" />카드 등록 없이 바로 시작할 수 있어요.
           </p>
           {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).
               "무료·결제 나중" 메시지는 바로 위 본문과 FAQ 가격 문항이 이미 전달한다. */}
