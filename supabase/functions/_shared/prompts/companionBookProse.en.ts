@@ -1035,7 +1035,7 @@ A friend had their face buried in their knees.
         /* p3 */ `The friend quietly shared what was on their mind.
 “No one wants to play with me.”
 {주인공} crouched down beside the friend.
-“Wanna play together?”
+“Wanna play with me?”
 The friend gave a small shake of the head.`,
         /* p4 */ `{주인공} sat down, hugging both knees.
 “Let’s hold hands and play.”
@@ -1054,7 +1054,8 @@ The friend hesitated for a moment.
 “I’ll help you!”
 {주인공} %MID_ACT%.
 The two began climbing the jungle gym one bar at a time.`,
-        /* p7 */ `Oops! The friend’s foot slipped on the jungle gym!
+        /* p7 */ `Oops!
+The friend’s foot slipped on the jungle gym!
 “Ahh, I’m going to fall!”
 The friend grabbed the bar and held on tight.
 {주인공}'s heart went thump, thump, thump.
@@ -1065,8 +1066,8 @@ The friend let out a big sigh.
 “Thank you, thank you so much!”
 “I’m glad you’re okay!”`,
         /* p9 */ `{주인공} softly reached out a hand again.
-And {주인공} called out quietly.
-“Do you want to keep playing?”
+And {주인공} bravely asked again.
+“Wanna play with me?”
 “Yes, I want to keep playing!”
 Their hands clasped tightly, even the pinkies.`,
         /* p10 */ `“We’re friends at last!”
@@ -1080,7 +1081,8 @@ The friend held {주인공}'s hand tight.
 {주인공} stood in the sandbox and looked around.
 The slide was shiny and the swing waved hello.
 {주인공} %PLAY_ACT%.
-“Zoom, let’s go!” Down the slide {주인공} went.
+“Zoom, let’s go!”
+Down the slide {주인공} went.
 “One more time!”`,
         /* p2 */ `{주인공} heard a sniffle while playing.
 {주인공} %APPROACH_ACT%.
@@ -1109,9 +1111,10 @@ Made it safely to the swing.`,
 {주인공} %MID_ACT%.
 “Peekaboo! It’s a giggle delivery!”
 But the friend just gave a tiny smile.
-“Looks like the smile door is still closed.”`,
+“Smile door, are you open?”
+It still seemed shut tight.`,
         /* p7 */ `Tried to make the friend laugh again.
-But the friend hung their head low.
+Huh? The friend hung their head even lower.
 The friend’s shoulders drooped even more.
 “Did I do something wrong?”
 {주인공} needed to know the real reason.`,
@@ -1124,6 +1127,8 @@ That was the friend’s real feeling.
 The friend softly got on the swing.
 {주인공} gave a soft push.
 “Wow, flying, flying!”
+“Smile door, are you open?”
+“Yes, wide open!”
 The friend’s laughing spread across the playground.`,
         /* p10 */ `“You finally laughed!”
 {주인공} %CELEBRATE_ACT%.
@@ -1135,9 +1140,9 @@ The friend’s face lit up.
     1: [
       [ // friendship s1A — 나무 아지트
         /* p1 */ `{주인공} came to the tree fort.
-{주인공} went up the ladder. Tap, tap!
-“This is my secret base!”
 {주인공} %PLAY_ACT%.
+Then {주인공} went up the ladder. Tap, tap!
+“This is my secret base!”
 {주인공} grabbed the flag and waved it.
 “The flag is dancing!”`,
         /* p2 */ `Just then, pop! Something made a sound below.
@@ -1150,8 +1155,9 @@ Next to it was a small sandcastle.
         /* p3 */ `The sandcastle stopped at two floors.
 Dry sand crumbled away.
 {주인공} looked at the castle.
-“Just a little more, and it’s done!”
-Just then, {주인공} saw small footprints.
+“Is it done yet?”
+“Just a little more!”
+Huh? {주인공} saw small footprints!
 They led toward the beach.`,
         /* p4 */ `{주인공} was about to follow the footprints…
 Just then, %HELPER% came over.
@@ -1170,9 +1176,11 @@ The squirrel family moved aside.`,
 They pressed the sand down tight under the castle.
 {주인공} %MID_ACT%.
 The sandcastle grew bigger and bigger.
-“It’s almost done now!”
+“Is it done yet?”
+“Almost done!”
 They put a flag on top.`,
-        /* p7 */ `Whoosh! The ocean wind blew in.
+        /* p7 */ `Just then, whoosh!
+The ocean wind blew in.
 A big wave rushed up.
 Foam reached the bottom of the castle.
 “Oh no! The castle will fall!”
@@ -1199,8 +1207,8 @@ It was the owner of the little footprints.
       ],
       [ // friendship s1B — 나무 아지트
         /* p1 */ `The wind blew in the tree fort.
-{주인공} went up the ladder.
 {주인공} %PLAY_ACT%.
+Then {주인공} went up the ladder.
 The flag flapped and the seashell rolled.
 “Oh? There’s a name on the seashell!”`,
         /* p2 */ `{주인공} %APPROACH_ACT%.
@@ -1221,7 +1229,8 @@ The footprints had wet sand on them.
         /* p5 */ `The two of them followed the footprints to the water.
 “There are footprints here too!”
 %HELPER% looked ahead and {주인공} followed behind.
-Just then, the leaves rustled.
+Just then, rustle, rustle!
+The leaves moved.
 A squirrel family was gathered in the middle of the path.
 {주인공} %OBSTACLE_ACT%.
 The squirrel family happily moved aside.`,
@@ -1230,12 +1239,13 @@ This time, giggles came from somewhere.
 {주인공} %MID_ACT%.
 “Friend, where are you?”
 The footprints led to a big tree.`,
-        /* p7 */ `But in front of the tree, the footprints stopped.
-“Huh? Where did they go?”
+        /* p7 */ `Huh? The footprints stopped right at the tree!
+“Where did they go?”
 Just then, a rustling sound came from above.
 {주인공} looked up fast.
 Something shifted slightly among the leaves.`,
         /* p8 */ `{주인공} and %HELPER% looked at the tree.
+“Friend, where are you?”
 %SOL1_ACT%
 “There it is! Up in the tree!”
 A child peeked out from between the branches.`,
@@ -1270,7 +1280,7 @@ The friend looked up a little, then looked down again.
 “I’m always last…”
 There was no room on the kids’ team.
 {주인공} walked over to the friend.
-“Don’t stay alone. Come with us!”
+“Wanna play with us?”
 The friend just moved their lips without answering.`,
         /* p4 */ `{주인공} stood right next to the friend.
 “It’s okay. I’ll go with you!”
@@ -1280,7 +1290,8 @@ Just then, %HELPER% hopped over.
         /* p5 */ `The three of them walked along the white line.
 “Do you like kicking the ball?”
 The friend gave a little nod.
-All at once, whoosh! The sprinkler sprayed across the path.
+All at once, whoosh!
+The sprinkler sprayed across the path.
 “Oh no! We can’t go this way!”
 {주인공} %OBSTACLE_ACT%.
 The three of them made it safely across the grass.`,
@@ -1297,11 +1308,12 @@ The kids whispered to each other.
 The friend’s face turned red.`,
         /* p8 */ `{주인공} and %HELPER% went to the frozen friend.
 “It’s okay. You can go slow.”
+“Wanna play with us?”
 %SOL1_ACT%
 “Yeah, let’s try!”
 The friend’s voice got stronger.`,
         /* p9 */ `The friend kicked the ball hard!
-The ball soared through the air.
+Wow, the ball soared through the air!
 “Wow! Great job!”
 The kids clapped and cheered.
 The friend smiled wide.
@@ -1317,7 +1329,8 @@ The friend smiled wide.
 {주인공} walked into the playground where kids were playing.
 {주인공} %PLAY_ACT%.
 Just then, a ball rolled by.
-{주인공} ran after the ball and thump! Caught it in a hug.`,
+{주인공} ran after the ball, and thump!
+Caught it in a big hug.`,
         /* p2 */ `Just then, a yummy smell floated over.
 {주인공} %APPROACH_ACT%.
 Following the yummy smell, {주인공} found a little basket.
@@ -1349,7 +1362,7 @@ The kids gathered around, all excited.
 {주인공} %MID_ACT%.
 “Okay, take one each!”
 The kids took snacks one by one.
-Soon, the basket was all empty.`,
+Huh? Soon the basket was all empty!`,
         /* p7 */ `The friend at the back turned quietly.
 “I’m okay. You eat first.”
 {주인공} looked at the friend.
@@ -1388,7 +1401,8 @@ A little bird was huddled on the picnic blanket.
 “Birdie, why are you here?”`,
         /* p3 */ `One of the bird’s wings was drooping.
 {주인공} got down low.
-“Are you okay? Does it hurt a lot?”
+“Are you okay, little bird?”
+“Does it hurt a lot?”
 The bird just blinked and didn’t move.
 “I think your wing is hurt….”`,
         /* p4 */ `{주인공} squeezed both fists tight.
@@ -1399,15 +1413,18 @@ Just then, %HELPER% came over.
         /* p5 */ `{주인공} made a cozy spot for the bird.
 “Feeling a bit better now?”
 The bird curled up and rested quietly.
-Just then, whoosh! The picnic blanket flapped, and things floated up!
+Just then, whoosh!
+The picnic blanket flapped, and things floated up!
 “What if the bird gets scared?”
 {주인공} %OBSTACLE_ACT%.`,
         /* p6 */ `The wind calmed down.
 {주인공} %MID_ACT%.
-“Are you okay? The wind stopped now.”
 The bird lifted its head a little.
-Just then, snap! A branch broke with a loud crack.`,
-        /* p7 */ `The bird got scared and rolled over!
+“Are you okay, little bird?”
+“The wind stopped now.”
+Just then, snap!
+A branch broke with a loud crack.`,
+        /* p7 */ `Oh no! The bird got scared and rolled over!
 It tumbled down the hill to get away!
 “No, it’s dangerous with your hurt wing!”
 {주인공}'s heart went thump, thump, thump.
@@ -1442,7 +1459,7 @@ It was spread out wide with no owner around.`,
 {주인공} peeked and saw a lunchbox.
 “Looks like someone left it!”`,
         /* p3 */ `{주인공} looked around for the owner.
-“Where’s the lunchbox owner?”
+“Whose is this?”
 {주인공} asked a kid nearby.
 “Is this your lunchbox?”
 “No, mine is right here.”
@@ -1456,17 +1473,20 @@ Just then, %HELPER% approached over the grass.
         /* p5 */ `The two of them sat side by side by the picnic blanket.
 “Let’s wait here.”
 “Yeah! Let’s keep the owner’s things safe!”
-Just then, whoosh! The wind blew hard, and the things floated up.
+Just then, whoosh!
+The wind blew hard, and the things floated up.
 “Oh no! They’re going to fly away!”
 {주인공} %OBSTACLE_ACT%.
 Phew, nothing was lost.`,
         /* p6 */ `The wind stopped, and {주인공} looked around the picnic blanket.
 A small first-aid bag was there.
-“Whose bag is this? It has a name tag!”
+“Whose is this?”
+“It has a name tag!”
 {주인공} %MID_ACT%.
-The tag had a little bird picture on it.
+Huh? The tag had a little bird picture on it!
 “Maybe it belongs to a friend who takes care of birds!”`,
-        /* p7 */ `Whoosh! The wind blew again.
+        /* p7 */ `Just then, whoosh!
+The wind blew again.
 The name tag on the bag flew away!
 “Oh no! It’s the only clue!”
 {주인공} reached out with both hands but couldn’t catch it.
