@@ -742,7 +742,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         mids: [
           { question: "조금 어둑한걸? 어떻게 지나갈까?", options: [
             { id: "adventure.ep3.mid0.a", display: "👣 바짝 붙어서 가자!", value: "바짝 붙어서 가기",
-              bookFrag: "서로 바짝 붙어 한 걸음씩 걸었어요", result: "바짝 붙으니까 든든해!" },
+              bookFrag: "바짝 붙어 한 걸음씩 걸었어요", result: "바짝 붙으니까 든든해!" },
             { id: "adventure.ep3.mid0.b", display: "💪 씩씩하게 가자!", value: "씩씩하게 가기",
               bookFrag: "가슴을 쭉 펴고 씩씩하게 걸었어요", result: "가슴을 쭉 펴고 씩씩하게 걸으니 겁이 하나도 안 나!" } ] },
           { question: "어떻게 가볼까?", options: [

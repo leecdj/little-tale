@@ -147,7 +147,7 @@ const TABLE: Record<string, Record<string, BookI18n>> = {
     "adventure.explore.3.b": { bookFrag: "held breath and approached cautiously" },
     "adventure.ep3.obstacle.a": { bookFrag: "shouted “I love you!” out loud" },
     "adventure.ep3.obstacle.b": { bookFrag: "sang a lalala song" },
-    "adventure.ep3.mid0.a": { bookFrag: "stayed close together and took one step at a time" },
+    "adventure.ep3.mid0.a": { bookFrag: "stayed close and took one step at a time" },
     "adventure.ep3.mid0.b": { bookFrag: "walked bravely with chest out" },
     "adventure.ep3.mid1.a": { bookFrag: "walked along the trail of sparkling dust" },
     "adventure.ep3.mid1.b": { bookFrag: "pricked up ears and followed the sound of water" },
