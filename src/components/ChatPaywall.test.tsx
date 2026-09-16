@@ -284,16 +284,19 @@ describe("ChatPaywall", () => {
   });
 
   /**
-   * 🔴 [2026-09-16 편집장 결정 5] 여기 있던 **초상 액자 테스트 5개를 걷었다.**
+   * 🔴 [2026-09-16 편집장 재판정] 여기 있던 **초상 액자 테스트 5개**와, 그 뒤 한 라운드
+   * 존재했던 **조각 극장 테스트 4개**를 모두 걷었다.
    *
-   * 액자는 «말하는 얼굴이 아니라 만들어지는 책»으로 읽히게 하려던 장치였는데, 편집장이
-   * 금지선을 **«얼굴과 화자»**로 못박으면서 «얼굴 자체를 없앤다»가 답이 됐다. 그 자리를
-   * `PaywallTheater`(아직 안 켜진 조각 극장)가 대신한다 — 아이가 고른 **사물**만 돈다.
+   * 경위: ①액자를 빼고 «아직 안 켜진 조각 극장»(공전·별가루·꺼진 심장)을 세웠다가
+   * ②편집장이 금지선을 **«아이에게 말 거는 시각 언어 전부»**로 확정하면서 그 극장이
+   * 액자보다 **더 큰 후퇴**임이 드러나 걷어냈다. 지금 서 있는 것은 아이가 고른 카드를
+   * **정지한 채** 한 줄로 놓는 `PaywallChosenCards`다. 근거 원문은 그 파일 주석과
+   * `docs/audits/patches/MON-P0-001.md`의 기각 판례.
    *
-   * 아래 넷이 그 교체가 지켜야 할 것을 잠근다. 옛 계약 중 **아바타 신호 금지**(원형·비대칭
-   * 라운딩)는 대상만 초상→카드로 바뀌어 그대로 살아 있다.
+   * 아래 셋이 그 결정을 잠근다. 옛 계약 중 **아바타 신호 금지**(원형·비대칭 라운딩)는
+   * 대상만 초상→카드로 바뀌어 그대로 살아 있다.
    */
-  it("[극장] 조각 카드는 원형도 비대칭 라운딩도 아니다 — 아바타 신호 금지는 대상만 바뀌어 유지된다", () => {
+  it("[증거 줄] 카드는 원형도 비대칭 라운딩도 아니다 — 아바타 신호 금지는 대상만 바뀌어 유지된다", () => {
     const { container } = setup();
     const imgs = Array.from(container.querySelectorAll("img"));
     expect(imgs.length).toBeGreaterThan(0); // 픽스처 3장이 실제로 렌더됐다
@@ -304,43 +307,40 @@ describe("ChatPaywall", () => {
   });
 
   /**
-   * 🔴 원본 `PieceTheaterLoader`는 **삽화 생성 대기** 화면이라 `role="status"`·`aria-live`를
-   * 달고 「조각들이 그림을 그리고 있어」라고 말한다. 그걸 그대로 베끼면 ⑴스크린리더가
-   * **결제 패널을 진행 상태로 읽고** ⑵그 문구는 밀리가 아이에게 하는 반말이라 이 패널의
-   * 화자 계약(=부모)을 정면으로 깬다. 설계검토 2026-09-15가 지목한 위험이다.
+   * 🔴 **이 줄은 움직이지 않는다.** 그것이 계약의 전부다.
+   *
+   * 공전(`animate-piece-tour`)·별가루(`animate-piece-mote`)·반짝임·박동은 전부 **아이의
+   * 보상 어휘**다. 화자가 없어도 그걸 결제 화면에 놓으면 **수신자가 아이**가 되고, 그것이
+   * MON-P0-001이 금지한 축이다("시각 언어가 화자를 결정한다").
+   * 한 라운드 동안 실제로 그 극장이 여기 서 있었으므로, 되돌아가는 것을 이 테스트가 막는다.
    */
-  it("[극장] 진행 상태로 읽히지 않는다 — role=status·aria-live·대기 문구 0개", () => {
-    const { container } = setup();
-    expect(container.querySelector('[role="status"]')).toBeNull();
-    expect(container.querySelector("[aria-live]")).toBeNull();
-    expect(container.textContent ?? "").not.toMatch(/그리고 있어|기다/);
-  });
-
-  /**
-   * 🔴 **이 그림이 하는 말의 전부** — 심장이 아직 안 켜졌다. 원본의 박동(`animate-piece-core`)·
-   * 광채(`animate-piece-glint`)·물결(`animate-piece-ripple`)이 하나라도 새어 들어오면
-   * «켜져 있다»가 되어 이 연출이 할 말을 잃는다(물결은 심장이 내보내는 것이라, 심장이
-   * 꺼졌는데 물결이 나오면 인과가 거짓말이 된다).
-   */
-  it("[극장] 심장이 꺼져 있다 — 박동·광채·물결이 하나도 없다", () => {
+  it("🔴 [증거 줄] 움직이지 않는다 — 공전·별가루·반짝임류가 하나도 없다", () => {
     const { container } = setup();
     const html = container.innerHTML;
-    for (const lit of ["animate-piece-core", "animate-piece-glint", "animate-piece-ripple"]) {
-      expect(html, `${lit}가 남아 있으면 심장이 켜진 것으로 읽힌다`).not.toMatch(lit);
+    for (const lit of [
+      "animate-piece-tour",
+      "animate-piece-mote",
+      "animate-piece-core",
+      "animate-piece-glint",
+      "animate-piece-ripple",
+      "animate-piece-ring",
+      "animate-twinkle",
+    ]) {
+      expect(html, `${lit}가 있으면 수신자가 아이가 된다(MON-P0-001)`).not.toMatch(lit);
     }
-    // 공전은 살아 있어야 한다 — 멈춘 그림이면 «미완성»이 아니라 «정지»로 읽힌다.
-    expect(html).toMatch("animate-piece-tour");
+    // 진행 상태로도 읽히면 안 된다 — 여기는 결제 결정 화면이지 대기 화면이 아니다.
+    expect(container.querySelector('[role="status"]')).toBeNull();
+    expect(container.querySelector("[aria-live]")).toBeNull();
   });
 
   /**
-   * 조각이 0장인 경우(카드가 아닌 턴만으로 Q3에 닿거나, 복원 경로에서 유실) — 빈 궤도만
-   * 도는 화면은 «로딩»으로 읽히므로 극장이 스스로 렌더를 포기한다.
+   * 카드가 0장인 경우(카드 아닌 턴만으로 Q3에 닿거나, 복원 경로에서 `hintCard` 유실) —
+   * 빈 칸만 있는 줄은 «로딩»으로 읽히므로 띠 자체를 그리지 않는다.
    * ⚠️ 그러면 이 패널의 시각 자산이 0이 된다(순수 텍스트 영수증). 그래서 `pieces`를
-   *    **필수 prop**으로 뒀다 — 호출부가 이 사실을 모르고 지나칠 수 없게.
+   *    **필수 prop**으로 뒀다 — 호출부가 모르고 지나칠 수 없게.
    */
-  it("[극장] 조각이 0장이면 극장을 그리지 않는다 — 빈 궤도는 «로딩»으로 읽힌다", () => {
+  it("[증거 줄] 카드가 0장이면 띠를 그리지 않는다 — 빈 칸 줄은 «로딩»으로 읽힌다", () => {
     const { container } = setup({ pieces: [] });
-    expect(container.innerHTML).not.toMatch("animate-piece-tour");
     expect(container.querySelectorAll("img")).toHaveLength(0);
     // 그래도 패널 본체는 산다(안내문·CTA 경로가 죽으면 안 된다)
     expect(container.textContent ?? "").toMatch(/무료 체험/);
@@ -475,6 +475,23 @@ describe("ChatPaywall — 로그인 스텝 (ADR-0053 D2)", () => {
       "chat_paywall_login_started",
       "chat_paywall_login_started:chat_paywall:s1",
     );
+  });
+
+  /**
+   * 🔴 [폭 상한 2026-09-15 편집장] 이 컴포넌트엔 반응형 분기가 **없다** — 폭이 전부 부모
+   * (챗 입력 영역 래퍼 `max-w-2xl lg:max-w-4xl`)에서 온다. 그래서 상한을 스스로 안 가지면
+   * 데스크탑에서 **864px**이 되고, 결제 버튼이 버튼이 아니라 코랄 «띠»로 읽힌다
+   * (실측 2026-09-15: 1200×687에서 화면 폭의 72%·면적의 42%를 흰 면으로 덮었다).
+   *
+   * ⚠️ 고칠 자리를 부모 래퍼로 착각하지 말 것 — 그 컨테이너는 선택지 카드와 공유라
+   *    거기를 좁히면 카드도 같이 좁아진다. 그래서 상한은 **여기**에 있어야 한다.
+   */
+  it("🔴 패널이 스스로 폭 상한을 가진다 — 없으면 데스크탑에서 864px 띠가 된다", () => {
+    const { container } = setup();
+    const panel = container.firstElementChild as HTMLElement;
+    expect(panel).toBeTruthy();
+    expect(panel.className).toMatch(/\bmax-w-md\b/);
+    expect(panel.className).toMatch(/\bmx-auto\b/);
   });
 
   it("🔴 «나중에 할게요»는 어느 스텝에서도 살아 있다 — 부모를 가두지 않는다", () => {

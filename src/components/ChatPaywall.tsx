@@ -13,16 +13,17 @@
  * 통과하면서도 챗의 시각 가족 안에 그대로 남았다(리허설 판정 B). 화자를 정하는 것은
  * 꼬리가 아니라 **그릇 전체**다. 아래 안내문 위 주석이 그 넷을 항목으로 적는다.
  *
- * 🔴 [2026-09-16 편집장 결정] **감정 연출의 담당이 바뀌었다.** 여기 있던 주인공 초상 액자를
- * 걷고 `PaywallTheater`(아직 안 켜진 조각 극장)를 세웠다.
+ * 🔴 [2026-09-16 편집장 결정] **감정 연출의 담당이 바뀌었다.** 주인공 초상 액자를 걷고
+ * `PaywallChosenCards`(아이가 고른 카드 한 줄, **정지**)를 세웠다.
  *
- * 편집장이 **금지선을 «얼굴과 화자»로 못박았다**(교정쇄 2판 결정 5) — 캐릭터가 얼굴을 내밀거나
- * 아이에게 말을 걸면 안 되고, 그 외 시각 연출은 자유다. 그 정의 아래에서 이 교체는 후퇴가
- * 아니라 전진이다: 위험의 원천이 얼굴이었는데 **극장에는 얼굴이 아예 없다**(아이가 고른
- * 사물뿐이고, 사물은 아무에게도 말을 걸지 않는다).
+ * 금지선은 «얼굴»이 아니라 **«아이에게 말 거는 시각 언어 전부»**다 — 편집장 재판정이자
+ * 이 리포 정본과 같은 선이다(`docs/audits/patches/MON-P0-001.md` "시각 언어가 화자를
+ * 결정한다" · "호칭 자체가 아니라 **아이를 향해 말하는 것**이 문제다").
+ * 그래서 얼굴을 빼는 것만으로는 부족하고, **아이의 보상 어휘**(마법진·공전·별가루·반짝임)도
+ * 이 자리에 못 온다. 자세한 경위·기각된 초안은 `PaywallChosenCards` 파일 주석과 그 판례.
  *
- * ⚠️ 무료 구간이 사라져 이 패널의 시각 자산은 여전히 **하나뿐**이고, 그 하나가 극장이다.
- *    극장을 빼면 이 판은 순수 텍스트 영수증이 된다.
+ * ⚠️ 무료 구간이 사라져 이 패널의 시각 자산은 여전히 **하나뿐**이고, 그 하나가 이 줄이다.
+ *    빼면 이 판은 순수 텍스트 영수증이 된다.
  */
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -31,7 +32,7 @@ import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { CHAT_PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { RefundNotice } from "./TermsConsent";
 import { trackFunnel } from "@/lib/funnelClient";
-import { PaywallTheater } from "./PaywallTheater";
+import { PaywallChosenCards } from "./PaywallChosenCards";
 import type { TheaterPiece } from "@/lib/pieceTheater";
 
 /** [편집장 확정 2026-08-30 O4] 부모에게 말한다. 아이 이름을 넣지 않는다. */
@@ -96,12 +97,32 @@ export const ChatPaywall = ({
   const [passed, setPassed] = useState(false);
 
   return (
-    <div className="flex w-full flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+    /**
+     * 🔴 [폭 상한 2026-09-15 편집장] `mx-auto max-w-md`가 없으면 데스크탑에서 **864px**이 된다.
+     *
+     * 이 컴포넌트엔 반응형 분기가 한 줄도 없어 폭이 전부 부모(챗 입력 영역 래퍼,
+     * `StoryStudio` `max-w-2xl lg:max-w-4xl`)에서 온다 — 모바일 358px 배치가 lg에서 2.4배로
+     * 늘어나고, 그러면 결제 버튼이 **버튼이 아니라 864px 코랄 띠**로 읽힌다(실측 2026-09-15:
+     * 1200×687에서 패널이 화면 폭의 72%·면적의 42%를 흰 면으로 덮어 무대 아트를 죽였다).
+     * 적용 후 실측: 패널 448px(37%) · CTA 406×44(줄바꿈 0) · 모바일 358px 불변.
+     *
+     * ⚠️ **부모 래퍼를 좁히지 말 것** — 그 컨테이너는 선택지 카드(`ChoiceCards`)와 공유라
+     *    같이 좁아진다. 폭 제어는 이 컴포넌트가 스스로 가진다.
+     * 편집장 요청 «≈460px»를 Tailwind 스케일의 이웃 값 `max-w-md`(448px)로 앉혔다 — 차이 2.6%.
+     *    (초안은 이 선택의 근거로 미감 헌장 법3·법4를 들었는데 **틀린 인용이라 뺐다** — 그 둘은
+     *     비스케일 *반경·간격*을 재는 자이지 폭을 다루지 않고, 형제인 `ChoiceCards`가 이미
+     *     `lg:max-w-[80%]` 임의값을 쓴다. 검수 지적 2026-09-15.)
+     * ⚠️ 안내문의 `-mx-5 self-stretch border-y`(아래)는 «패널 벽까지 닿는 구획»이 화자 계약
+     *    4번째 조항이다. 폭이 줄어 그 줄이 짧아져도 **카드로 되감싸지 말 것** — 테스트는
+     *    클래스만 보므로 초록이어도 인상이 바뀔 수 있다(설계검토 2026-09-15 경고).
+     */
+    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
       {/**
-       * 🔴 [2026-09-16] 여기 있던 3:4 초상 액자를 극장이 대신한다 — 근거는 파일 상단 주석.
+       * 🔴 [2026-09-16] 여기 있던 3:4 초상 액자를 **아이가 고른 카드 한 줄**이 대신한다.
        * 한 쌍이라 따로 떼지 말 것: 액자만 빼면 이 패널의 시각 자산이 0이 된다.
+       * 왜 «움직이는 극장»이 아니라 «정지한 줄»인지는 `PaywallChosenCards` 파일 주석.
        */}
-      <PaywallTheater pieces={pieces} />
+      <PaywallChosenCards pieces={pieces} />
 
       {/**
        * 🔴 [Fix round 4 — 2026-09-04] **안내문을 말풍선 계열 표면에서 빼냈다.**
