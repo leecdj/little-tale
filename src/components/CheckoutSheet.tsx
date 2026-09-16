@@ -50,6 +50,7 @@ import {
 import { CheckoutValueStack } from "@/components/CheckoutValueStack";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { ParentalGate } from "@/components/ParentalGate";
+import { ParentGate, type ParentGateProblem } from "@/components/ParentGate";
 import { STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import { confirmPayment, createPaymentOrder, isAlreadyPaidOrder } from "@/lib/storyPersistence";
 import {
@@ -104,10 +105,18 @@ export interface CheckoutSheetProps {
   authorName?: string;
   /**
    * 어른 확인(STEP 1.5)을 이미 통과한 상태로 열 것인가.
-   * 챗 페이월(`ChatPaywall`)은 결제 버튼 앞에 **이미 같은 게이트**를 세우므로 true로 연다 —
-   * 아니면 부모가 같은 덧셈을 연달아 두 번 푼다.
+   *
+   * 🔴 [2026-09-16 정정] 챗 페이월은 이제 **true로 열지 않는다.** 종전엔 `ChatPaywall`이
+   * 결제 버튼 **앞**에 덧셈을 세웠기 때문에 두 번 풀지 않게 하려고 true였는데, 편집장
+   * 지시로 순서가 «가격 먼저 → 누르면 어른 확인»으로 바뀌면서 그 전제가 사라졌다.
+   * 이제 챗 경로의 어른 확인은 **여기가 유일한 자리**다.
    */
   adultVerifiedInitially?: boolean;
+  /**
+   * 어른 확인 문제를 고정한다 — **테스트·검수 하네스 전용**. 생략하면 매 마운트마다 새로 뽑는다.
+   * (`variant === "chatPaywall"`의 덧셈 게이트에만 쓰인다.)
+   */
+  parentGateProblem?: ParentGateProblem;
   /**
    * 결제창으로 **떠나기 직전** 1회. 실패해도 결제는 계속된다(호출측이 삼킨다).
    * PreviewStory: 화면의 책을 DB에 백업 — 없으면 복귀했을 때 빈 책이다.
@@ -132,6 +141,7 @@ export const CheckoutSheet = ({
   storyTitle,
   authorName,
   adultVerifiedInitially = false,
+  parentGateProblem,
   onBeforeCheckoutRedirect,
   onAlreadyPaid,
   onPaid,
@@ -398,7 +408,30 @@ export const CheckoutSheet = ({
                     : `전체 ${STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.`}
                 </DialogDescription>
               </DialogHeader>
-              <ParentalGate onVerified={() => setAdultVerified(true)} />
+              {/**
+               * 🔴 **챗 페이월은 «덧셈», 나머지는 «2초 꾹 누르기»다. 통일하지 말 것.**
+               *
+               * 이름이 한 글자 차이라(`ParentGate` ↔ `ParentalGate`) 같은 장치로 읽히는데,
+               * 막는 것이 다르다:
+               *   - `ParentalGate`(꾹 누르기) — 자기 주석이 적용 범위를 «어린 아동의 **우발
+               *     탭**»으로 적어 뒀다. 의도적 결제를 막는 장치가 아니다. 레거시 경로는
+               *     계정 생성(4필드 타이핑)이 어른 확인을 **겸하므로** 이걸로 충분했다.
+               *   - `ParentGate`(받아올림 두 자리 덧셈) — 챗 페이월에는 어른 확인을 겸하는
+               *     것이 **하나도 없다.** 이 게이트가 유일한 방어선이다.
+               *
+               * `docs/decisions/0053-login-moves-into-the-paywall.md` D6이 이 구분을 못박았다:
+               * «부모 게이트는 받아올림 두 자리 덧셈을 유지한다. **꾹누르기로 통일하지 않는다.**»
+               * 근거는 민법 5조(부모 동의 없는 아이의 결제 = 취소)와 EU UCPD 부칙 I 28항이다.
+               *
+               * ⚠️ 여기를 `ParentalGate` 하나로 합치면 **결제 방어선이 조용히 내려간다** —
+               *    여덟 살에게 2초 누르기는 장벽이 아니다. 실제로 이 작업의 초안이 그
+               *    실수를 했고 설계검수가 잡았다(2026-09-15).
+               */}
+              {variant === "chatPaywall" ? (
+                <ParentGate problem={parentGateProblem} onPass={() => setAdultVerified(true)} />
+              ) : (
+                <ParentalGate onVerified={() => setAdultVerified(true)} />
+              )}
               <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
                 <Button
                   variant="ghost"

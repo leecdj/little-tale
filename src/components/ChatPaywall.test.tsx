@@ -127,27 +127,35 @@ export function readsAsChatSurface(cls: string): boolean {
 }
 
 describe("ChatPaywall", () => {
-  it("부모 게이트를 통과하기 전에는 결제 버튼이 DOM에 없다 — 숨김이 아니라 부재", () => {
-    // queryByRole은 접근성 트리 기준이라 display:none·hidden 속성으로 "숨긴" 버튼도
-    // 이미 배제한다 — "마운트 안 함"과 "숨김"을 구분하지 못한다. 실제 DOM 노드 자체가
-    // 없는지는 innerHTML 텍스트 검색으로 확인해야, CSS로 숨기는 회귀를 잡아낸다.
+  /**
+   * 🔴 [2026-09-16 편집장 지시 · 결정 6] **여기 있던 두 테스트가 뒤집혔다.**
+   *
+   * 옛 계약: 「부모 게이트를 통과하기 전에는 결제 버튼이 DOM에 없다」.
+   * 그 계약 때문에 부모가 이 화면에서 처음 보는 것이 «17 + 63 =»이었고,
+   * **가격도 CTA도 덧셈을 풀기 전에는 DOM에 없었다**(실측 2026-09-15).
+   * 무엇을 사는지 모르는 채로 시험을 치는 화면이었다.
+   *
+   * 새 계약: **무엇을 받는지 → 얼마인지 → 누르면 그때 어른 확인.**
+   * ⚠️ 어른 확인이 **없어진 것이 아니다** — `CheckoutSheet`로 옮겨갔고 거기서도
+   *    **덧셈**이다(꾹 누르기 아님). 그 계약은 `chatPaywallFlow.test.tsx`가 잠근다.
+   */
+  it("🔴 가격과 CTA가 첫 화면에 있다 — 덧셈을 풀기 전에도", () => {
     const { container } = setup();
-    expect(container.innerHTML).not.toMatch(/받기/);
-    expect(Array.from(container.querySelectorAll("button"))).toHaveLength(2); // 확인 · 나중에 할게요
-    expect(screen.getByLabelText("답")).toBeTruthy();
+    // 가격: CTA 라벨에 금액이 박혀 있다
+    expect(container.innerHTML).toMatch(/받기/);
+    expect(screen.getByRole("button", { name: /받기/ })).toBeTruthy();
+    // 무엇이 포함되는지: 가치 스택이 함께 선다
+    expect(container.textContent ?? "").toMatch(/페이지/);
+    // 그리고 이 화면엔 덧셈이 없다 — 그건 결제 버튼 뒤로 갔다
+    expect(screen.queryByLabelText("답")).toBeNull();
+    expect(container.textContent ?? "").not.toMatch(/보호자 확인이 필요해요/);
   });
 
-  it("게이트를 통과하면 결제 버튼이 나타난다", () => {
+  it("결제 버튼을 누르면 onPay가 불린다 — 중간 관문 없이", () => {
     const onPay = vi.fn();
-    const { container } = render(
-      <ChatPaywall pieces={PIECES} onPay={onPay} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
-    );
-    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
-    fireEvent.click(screen.getByRole("button", { name: "확인" }));
-    const pay = screen.getByRole("button", { name: /받기/ });
-    fireEvent.click(pay);
+    setup({ onPay });
+    fireEvent.click(screen.getByRole("button", { name: /받기/ }));
     expect(onPay).toHaveBeenCalledTimes(1);
-    expect(container).toBeTruthy();
   });
 
   /**
@@ -161,12 +169,10 @@ describe("ChatPaywall", () => {
         pieces={PIECES}
         onPay={onPay}
         onDismiss={vi.fn()}
-        problem={{ a: 27, b: 15, answer: 42 }}
+       
         pending
       />,
     );
-    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
-    fireEvent.click(screen.getByRole("button", { name: "확인" }));
     const pay = screen.getByRole("button", { name: /처리 중/ });
     expect(pay.hasAttribute("disabled")).toBe(true);
     expect(pay.getAttribute("aria-busy")).toBe("true");
@@ -181,12 +187,10 @@ describe("ChatPaywall", () => {
         pieces={PIECES}
         onPay={onPay}
         onDismiss={vi.fn()}
-        problem={{ a: 27, b: 15, answer: 42 }}
+       
         pending
       />,
     );
-    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
-    fireEvent.click(screen.getByRole("button", { name: "확인" }));
     fireEvent.click(screen.getByRole("button", { name: /처리 중/ }));
     // disabled 버튼은 네이티브로 클릭 이벤트를 안 낸다 — onPay가 아예 안 불린다(더블탭도
     // 마찬가지로 도달하지 못한다). "조용히 삼킨다"가 아니라 "애초에 못 누른다"가 계약이다.
@@ -195,22 +199,19 @@ describe("ChatPaywall", () => {
 
   it("[Fix round 2] pending을 안 넘기면(기본값) 버튼이 비활성화되지 않는다", () => {
     render(
-      <ChatPaywall pieces={PIECES} onPay={vi.fn()} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
+      <ChatPaywall pieces={PIECES} onPay={vi.fn()} onDismiss={vi.fn()} />,
     );
-    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
-    fireEvent.click(screen.getByRole("button", { name: "확인" }));
     const pay = screen.getByRole("button", { name: /받기/ });
     expect(pay.hasAttribute("disabled")).toBe(false);
     expect(screen.queryByText(/처리 중/)).toBeNull();
   });
 
-  it("[Fix round 1] 부모 게이트 통과 시 chat_paywall_gate_passed를 보낸다", () => {
+  it("[계측 2026-09-16] 결제하기를 누르면 chat_paywall_gate_passed를 보낸다 — 의미가 «CTA 탭»으로 바뀌었다", () => {
     render(
-      <ChatPaywall pieces={PIECES} onPay={vi.fn()} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
+      <ChatPaywall pieces={PIECES} onPay={vi.fn()} onDismiss={vi.fn()} />,
     );
     expect(trackFunnel).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
-    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    fireEvent.click(screen.getByRole("button", { name: /받기/ }));
     expect(trackFunnel).toHaveBeenCalledTimes(1);
     // dedup 키 없이 단독 렌더하면 종전 동작(단계 이름 dedup) — 하네스·검수용 기본값이다.
     expect(trackFunnel).toHaveBeenCalledWith("chat_paywall_gate_passed", undefined);
@@ -227,12 +228,11 @@ describe("ChatPaywall", () => {
         pieces={PIECES}
         onPay={vi.fn()}
         onDismiss={vi.fn()}
-        problem={{ a: 27, b: 15, answer: 42 }}
+       
         funnelScope="chat_paywall:story-1"
       />,
     );
-    fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
-    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    fireEvent.click(screen.getByRole("button", { name: /받기/ }));
     expect(trackFunnel).toHaveBeenCalledWith(
       "chat_paywall_gate_passed",
       "chat_paywall_gate_passed:chat_paywall:story-1",
@@ -455,9 +455,13 @@ describe("ChatPaywall — 로그인 스텝 (ADR-0053 D2)", () => {
     expect(screen.getByRole("button", { name: /로그인/ })).toBeTruthy();
   });
 
-  it("로그인 상태면 로그인 스텝을 건너뛰고 부모 게이트가 보인다 (S8)", () => {
+  /**
+   * [2026-09-16] 기준이 «부모 게이트 문구»에서 «결제 CTA»로 바뀌었다 — 덧셈이 시트로 갔다.
+   * 이 테스트가 재는 것은 그대로다: 로그인한 부모에게 로그인을 또 청하지 않는다.
+   */
+  it("로그인 상태면 로그인 스텝을 건너뛰고 결제 CTA가 보인다 (S8)", () => {
     setup({ step: "gate" });
-    expect(screen.getByText(GATE_COPY)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /받기/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /로그인/ })).toBeNull();
   });
 
@@ -467,9 +471,9 @@ describe("ChatPaywall — 로그인 스텝 (ADR-0053 D2)", () => {
     expect(screen.queryByRole("button", { name: /로그인/ })).toBeNull();
   });
 
-  it("step을 안 주면 종전대로 부모 게이트 — 단독 렌더 하네스가 안 깨진다", () => {
+  it("step을 안 주면 종전대로 결제 단계 — 단독 렌더 하네스가 안 깨진다", () => {
     setup();
-    expect(screen.getByText(GATE_COPY)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /받기/ })).toBeTruthy();
   });
 
   it("🔴 로그인 버튼은 onLogin을 부르고, 그때 login_started를 쏜다", () => {

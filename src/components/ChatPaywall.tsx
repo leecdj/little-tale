@@ -25,9 +25,8 @@
  * ⚠️ 무료 구간이 사라져 이 패널의 시각 자산은 여전히 **하나뿐**이고, 그 하나가 이 줄이다.
  *    빼면 이 판은 순수 텍스트 영수증이 된다.
  */
-import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { ParentGate, type ParentGateProblem } from "./ParentGate";
+import { CheckoutValueStack } from "./CheckoutValueStack";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { CHAT_PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { RefundNotice } from "./TermsConsent";
@@ -44,7 +43,6 @@ export const ChatPaywall = ({
   pieces,
   onPay,
   onDismiss,
-  problem,
   pending = false,
   funnelScope,
   step = "gate",
@@ -60,7 +58,6 @@ export const ChatPaywall = ({
   pieces: readonly TheaterPiece[];
   onPay: () => void;
   onDismiss: () => void;
-  problem?: ParentGateProblem;
   /**
    * 🔴 [ADR-0053 D2] **로그인 → 부모 게이트 → 결제.** 이 prop이 boolean이 아닌 이유:
    *
@@ -96,8 +93,6 @@ export const ChatPaywall = ({
    */
   pending?: boolean;
 }) => {
-  const [passed, setPassed] = useState(false);
-
   return (
     /**
      * 🔴 [폭 상한 2026-09-15 편집장] `mx-auto max-w-md`가 없으면 데스크탑에서 **864px**이 된다.
@@ -160,13 +155,72 @@ export const ChatPaywall = ({
         {CHAT_PAYWALL_COPY}
       </p>
 
-      {passed ? (
+      {/**
+       * 🔴 [2026-09-16 편집장 지시 · 결정 6] **가격이 덧셈보다 먼저 온다.**
+       *
+       * 종전엔 `ParentGate`(받아올림 덧셈)가 이 자리를 먼저 차지해서, 부모가 화면에서
+       * 처음 보는 것이 «17 + 63 =»이었다 — **가격도 CTA도 덧셈을 풀기 전에는 DOM에 없었다**
+       * (실측 2026-09-15: `priceVisible:false` · `ctaVisible:false`). 무엇을 사는지 모르는
+       * 채로 시험을 치는 화면이었고, 그것이 「전환하고 싶지 않다」의 가장 큰 항이었다.
+       *
+       * 지금 순서: **무엇을 받는지(가치 스택) → 얼마인지(CTA) → 누르면 그때 어른 확인.**
+       * 어른 확인의 목적(아이 단독 결제 차단)은 결제 **직전**에 서도 그대로 달성된다.
+       *
+       * ⚠️ 🔴 **덧셈은 사라진 것이 아니라 결제 시트로 옮겨갔다.** `CheckoutSheet`가
+       *    `variant === "chatPaywall"`일 때 `ParentalGate`(2초 꾹 누르기)가 아니라
+       *    **`ParentGate`(받아올림 덧셈)** 를 쓴다. 둘은 이름 한 글자 차이의 **다른 장치**이고,
+       *    ADR-0053 D6이 «꾹누르기로 통일하지 않는다»를 이미 기각해 뒀다(민법 5조 ·
+       *    EU UCPD 부칙 I 28항). 시트 쪽 주석과 `chatPaywallFlow.test.tsx`가 그 계약을 잠근다.
+       */}
+      <CheckoutValueStack variant="chatPaywall" />
+
+      {step === "wait" ? (
+        /* 🔴 세션 해석 중 — 로그인도 결제도 보여주지 않는다. 여기서 성급히 하나를 고르면
+           위 `step` 주석의 두 사고 중 하나가 난다. 곧 확정되므로 자리만 지킨다. */
+        <div
+          className="flex min-h-[44px] w-full items-center justify-center text-sm text-muted-foreground"
+          aria-live="polite"
+        >
+          잠시만요…
+        </div>
+      ) : step === "login" ? (
         <button
           type="button"
-          onClick={onPay}
+          onClick={() => {
+            void trackFunnel(
+              "chat_paywall_login_started",
+              funnelScope ? `chat_paywall_login_started:${funnelScope}` : undefined,
+            );
+            onLogin?.();
+          }}
+          className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+        >
+          로그인하고 이어서 만들기
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            /**
+             * 🔴 [계측 2026-09-16 · 결정 7] **이 단계의 «의미»가 바뀌었다.**
+             * 종전 `chat_paywall_gate_passed`는 «부모가 덧셈을 풀었다»였는데, 덧셈이 시트로
+             * 옮겨가면서 여기서 잴 수 있는 것은 **«결제하기를 눌렀다»**다. 이름은 유지한다 —
+             * 바꾸면 `track-funnel` 재배포가 필요하고(화이트리스트), 그걸 빠뜨리면 새 단계가
+             * **조용히 0**이 된다(점화 체크리스트가 «가장 놓치기 쉬운 항목»으로 지목한 자리).
+             * 대신 `docs/DASHBOARD.md`의 라벨을 **함께** 고쳤다 — 이름과 뜻이 갈리면
+             * 계기판을 읽는 사람이 오독한다.
+             *
+             * dedup 스코프는 분모(`shown`)와 **같은 것**을 쓴다 — 근거는 funnelScope prop 주석.
+             */
+            void trackFunnel(
+              "chat_paywall_gate_passed",
+              funnelScope ? `chat_paywall_gate_passed:${funnelScope}` : undefined,
+            );
+            onPay();
+          }}
           disabled={pending}
           aria-busy={pending}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-70"
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-70"
         >
           {/* [Fix round 2] CheckoutSheet.tsx의 isPaying 패턴과 동일 — 텍스트만 바뀌는 게
               아니라 스피너로 "지금 뭔가 하고 있다"를 준다. 이 자리는 부모가 돈을 쓰기로
@@ -180,44 +234,6 @@ export const ChatPaywall = ({
             <>{CHAT_PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}</>
           )}
         </button>
-      ) : step === "wait" ? (
-        /* 🔴 세션 해석 중 — 로그인도 게이트도 보여주지 않는다. 여기서 성급히 하나를 고르면
-           위 `step` 주석의 두 사고 중 하나가 난다. 곧 확정되므로 자리만 지킨다. */
-        <div
-          className="flex min-h-[44px] w-full items-center justify-center text-sm text-muted-foreground"
-          aria-live="polite"
-        >
-          잠시만요…
-        </div>
-      ) : step === "login" ? (
-        <button
-          type="button"
-          onClick={() => {
-            // 분모(`shown`)와 **같은 스코프**를 쓴다 — 근거는 `funnelScope` prop 주석.
-            // 이 값이 없으면 «로그인 요구가 먹는 비용»을 잴 수 없다(ADR-0053 §0).
-            void trackFunnel(
-              "chat_paywall_login_started",
-              funnelScope ? `chat_paywall_login_started:${funnelScope}` : undefined,
-            );
-            onLogin?.();
-          }}
-          className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
-        >
-          로그인하고 이어서 만들기
-        </button>
-      ) : (
-        <ParentGate
-          onPass={() => {
-            setPassed(true);
-            // 부모 게이트 통과 = 어른이 실제로 관여했다. shown 대비 비율이 게이트 난이도의 실측이다.
-            // dedup 스코프는 분모(shown)와 **같은 것**을 쓴다 — 근거는 funnelScope prop 주석.
-            void trackFunnel(
-              "chat_paywall_gate_passed",
-              funnelScope ? `chat_paywall_gate_passed:${funnelScope}` : undefined,
-            );
-          }}
-          problem={problem}
-        />
       )}
 
       {/* [Fix round 1, 2026-09-04] 이 컴포넌트는 태생부터 챗 페이월 전용이라 variant를

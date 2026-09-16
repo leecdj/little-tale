@@ -4389,7 +4389,11 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
              문구를 못 쓴다. `checkoutProduct.ts`의 `CHECKOUT_VALUE_STACK_CHAT_PAYWALL`·
              `CheckoutSheet.tsx`의 `DIALOG_TITLE_CHAT_PAYWALL` 주석 참조. */
           variant="chatPaywall"
-          adultVerifiedInitially
+          /* 🔴 [2026-09-16 편집장 지시 · 결정 6] `adultVerifiedInitially`를 **뺐다**(=false).
+             종전엔 `ChatPaywall`이 결제 버튼 **앞**에 덧셈을 세워서 두 번 풀지 않게 하려고
+             true였는데, 순서가 «가격 먼저 → 누르면 어른 확인»으로 바뀌면서 그 전제가 사라졌다.
+             이제 챗 경로의 어른 확인은 **시트가 유일한 자리**다 — true로 되돌리면 결제창이
+             어른 확인 없이 열린다(민법 5조 · ADR-0053 D6). `chatPaywallFlow.test.tsx`가 잠근다. */
           onAlreadyPaid={() => {
             // 서버가 "이미 결제된 책"이라고 답한 경우 — 결제창은 안 열렸다. 시트를 닫고
             // 그대로 이야기를 잇는다(책으로 보내지 않는다 — 그 책은 아직 안 쓰였다).

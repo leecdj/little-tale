@@ -46,7 +46,7 @@ SELECT
     WHEN 'teaser_skipped'        THEN '   [은퇴] (구) 나중에 볼래'
     WHEN 'chat_q10'              THEN '4. 마지막 질문까지 감'
     WHEN 'chat_paywall_shown'    THEN '5a. 챗 페이월 열림'
-    WHEN 'chat_paywall_gate_passed' THEN '5b. 부모 확인 통과'
+    WHEN 'chat_paywall_gate_passed' THEN '5b. 결제하기 탭'  -- [2026-09-16] 뜻이 바뀌었다: 덧셈이 결제 시트로 옮겨가 이 단계는 «CTA를 눌렀다»를 센다(이름은 유지 — 바꾸면 track-funnel 재배포)
     WHEN 'chat_paywall_dismissed'   THEN '  └ 나중에 할게요'
     WHEN 'preview_reached'       THEN '5. 미리보기 봄'
     WHEN 'paywall_shown'         THEN '6. 결제창 열림'
