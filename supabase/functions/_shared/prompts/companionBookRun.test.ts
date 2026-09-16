@@ -142,3 +142,15 @@ test("expressionsByBook: magic 4권 — 곡선이 제 권에만 실리고 s1A엔
   assert.ok(s1A.length > 0, "s1A: helpee가 한 쪽도 없다(검증이 공회전)");
   for (const e of s1A) assert.ok(!/\bstar\b|ash-grey/i.test(e), `s1A: 유령 별 — "${e}"`);
 });
+
+/* [상태 아크 p5 2026-09-16] pagesByBook — s3B만 p5에서 별을 뺀다(원경 축척에서 모델이 별을
+ * 못 그려 2연속 유령 생물 — 편집장 «여기에는 별이 없어도 되는»). s0A p5는 별 동행이 승인분. */
+test("pagesByBook: s3B는 p5에 별이 없고 s0A는 있다", () => {
+  const castPages = (seed: number, pick: 0 | 1): number[] => {
+    const book = buildAuthoredBookOutputs({ theme: "magic", variationSeed: seed, allAnswers: playAnswers("magic", seed, pick), childName: "민준", heroName: "별이" });
+    return (book.outline20 as Array<{ page: number; sceneSpec?: { cast?: Array<{ ref: string }> } }>)
+      .filter((r) => r.sceneSpec?.cast?.some((c) => c.ref === "helpee")).map((r) => r.page);
+  };
+  assert.ok(castPages(0, 0).includes(5), "s0A: p5 별 동행(승인분)이 사라졌다");
+  assert.ok(!castPages(3, 1).includes(5), "s3B: p5에 별이 다시 나타났다(pagesByBook 미적용)");
+});
