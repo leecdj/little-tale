@@ -47,7 +47,7 @@ import { join } from 'node:path';
  * 여섯 줄), 15px 한 곳(왜 Little Tale 본문)이 전부 표준 스케일로 올라갔다.
  * 목업 내부(ChoiceDemo 말풍선 등)의 같은 값은 범위 밖이라 그대로 남아 있다.
  */
-const BASELINE = 141;
+const BASELINE = 132;
 
 const ROOT = 'src';
 const SKIP_DIR = new Set(['_versions', 'node_modules']);

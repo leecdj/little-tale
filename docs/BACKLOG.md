@@ -130,7 +130,6 @@
 
 - [ ] **[정리] `react-hooks/rules-of-hooks`를 차단 게이트로 올린다** — **[신규 2026-09-04 · 실사고 직후]** 태블릿 판형 작업에서 `SharedStory.tsx`의 `const mobileSpread = isMobile`(대입)을 `useSinglePageBook()`(훅)으로 바꿨는데, 그 자리가 **조기 `return`보다 아래**라 훅 순서가 렌더마다 달라졌다 — `/s/:token` 공유 링크가 **열리는 매 순간 크래시**하는 결정론적 버그다. `npm run verify`는 이걸 **못 잡았다**(CLAUDE.md대로 lint가 의도적으로 비차단). 잡은 것은 reviewer가 직접 돌린 `npx eslint`였다. 이 규칙은 프록시가 아니라 **React 런타임과 같은 알고리즘**을 정적으로 검사하는 계약이라 Goodhart 위험이 없다(존재=결함). 후보: 리포 전체를 올리면 기존 경고 정리 부담이 크니 **`src/pages/`·`src/components/book/`·`src/hooks/` 한정으로 error 승격** 또는 `pre-push`에 그 규칙만 추가. ⚠️ `exhaustive-deps`(경고 11건 잔존)는 같이 올리지 말 것 — 오탐이 있어 `--no-verify` 습관을 만든다. `[확인법]` `npx eslint --rule '{"react-hooks/rules-of-hooks":"error"}' src/pages src/components/book src/hooks` 가 0 errors이고, 그 규칙이 `npm run verify` 경로에 있으면 조치됨. (S)
 
-- [ ] **[정리] 과정 4단계 메타 칩이 혼자 작다** — **[신규 2026-08-30 · 랜딩 활자 확대(PR#1368) 후속]** 「약 15분 · 자동 생성 · 한국어·영어 · 교육 부록」 네 칩이 12px 그대로인데, **같은 칸의 설명문이 14 → 18px로 올라가** 상대적으로 더 작아 보인다. 편집장 승인표에 없던 항목이라 이번엔 안 건드렸다. 올린다면 14px이 후보이고, **올리기 전에 법1을 다시 잰다** — 이 섹션은 상단 뷰포트가 아니라 계수에는 안 걸리지만, 칩이 커지면 4열 칼럼(276px)에서 줄이 바뀔 수 있다. `[확인법]` `grep -c 'text-xs font-medium rounded-full bg-peach/20' src/pages/HomePage.tsx` 가 0이면 조치됨. (S)
 
 ---
 

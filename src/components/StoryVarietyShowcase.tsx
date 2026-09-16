@@ -25,12 +25,12 @@ import { SampleCoverArt } from '@/components/sample/SampleCoverArt';
  */
 const LandingValueStack = () => (
   <div className="w-full max-w-[420px] sm:max-w-[560px] lg:max-w-[668px]">
-    <p className="mb-2.5 text-sm font-semibold tracking-[0.14em] text-primary-ink">한 권에 담기는 것</p>
+    <p className="mb-2.5 text-base font-semibold tracking-[0.14em] text-primary-ink">한 권에 담기는 것</p>
     <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
       {LANDING_VALUE_STACK.map((item) => (
         <li key={item} className="flex items-start gap-2">
           <Check className="mt-[5px] h-4 w-4 shrink-0 text-primary-ink" strokeWidth={2.25} aria-hidden />
-          <span className="text-base leading-snug text-foreground/85 break-keep">{item}</span>
+          <span className="text-lg leading-snug text-foreground/85 break-keep">{item}</span>
         </li>
       ))}
     </ul>
@@ -61,7 +61,7 @@ const StoryVarietyCounts = () => {
   /** 무대 총수 = 테마 × 테마당 배경. 이것도 **센다** — 6이나 4를 고치면 24가 따라 바뀐다. */
   const total = perTheme === null ? null : STORY_THEMES.length * perTheme;
   return (
-    <p className="mb-3 text-base font-semibold text-foreground break-keep">
+    <p className="mb-3 text-lg font-semibold text-foreground break-keep">
       {STORY_THEMES.length}가지 테마, {total ?? '여러'}개의 무대
     </p>
   );

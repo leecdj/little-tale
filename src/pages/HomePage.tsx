@@ -395,7 +395,7 @@ const HomePage = () => {
                   갈리는 이유와 대비 근거는 `src/index.css`의 그 규칙 주석에 있다.
                   🔴 줄2에 `.ww-hero-weight`(currentColor)를 쓰면 **아무 일도 안 일어난다** —
                      `text-transparent`라 그림자까지 투명해진다. 두 클래스를 바꿔 달지 말 것. */}
-              <h1 className="font-sans text-4xl/[1.25] lg:text-5xl/[1.25] font-bold tracking-tight text-foreground text-center sm:text-left">
+              <h1 className="font-sans text-4xl/[1.25] lg:text-5xl/[1.25] xl:text-[54px]/[1.25] font-bold tracking-tight text-foreground text-center sm:text-left">
                 <span
                   className="ww-hero-weight inline-block animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
@@ -420,7 +420,7 @@ const HomePage = () => {
                   못 박으면 범위 밖 부모를 첫 화면에서 돌려세운다. 「한국어·영어」는 반대로
                   영어책 기대를 첫 화면에 세우는 값이라 두 뷰포트 모두에 올린다.
                   결과: 분기가 사라져 모바일·데스크탑이 같은 셋을 본다(아래 실측 참조). */}
-              <div className="mt-11 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-base sm:font-bold text-muted-foreground">
+              <div className="mt-11 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-lg sm:font-bold text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-primary-ink" />
                   <span>아이 안전 콘텐츠</span>
@@ -503,7 +503,7 @@ const HomePage = () => {
               <button
                 type="button"
                 onClick={scrollToSamples}
-                className="lg:hidden mx-auto sm:mx-0 mt-3 flex w-fit items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-base font-semibold text-hero-ink transition-colors hover:bg-peach/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
+                className="lg:hidden mx-auto sm:mx-0 mt-3 flex w-fit items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-lg font-semibold text-hero-ink transition-colors hover:bg-peach/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
               >
                 Little Tale로 만든 샘플 동화책 보기
                 <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
@@ -568,7 +568,7 @@ const HomePage = () => {
                   {/* 코랄은 유지하되 **글자용 토큰**으로 (2026-08-23). `text-primary`는 면 색이라
                       12px 글자로 쓰면 종이 위 2.83:1이었다 — 클릭 어포던스를 주려던 색이
                       정작 안 읽혔다. `--primary-ink`는 같은 코랄 계열의 어두운 값이다. */}
-                  <p className="mt-8 inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-base sm:text-lg font-semibold text-hero-ink transition-colors group-hover:bg-peach/35">
+                  <p className="mt-8 inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-lg sm:text-xl font-semibold text-hero-ink transition-colors group-hover:bg-peach/35">
                     Little Tale로 만든 샘플 동화책 보기
                     <ChevronRight className="w-[18px] h-[18px] transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </p>
@@ -624,8 +624,8 @@ const HomePage = () => {
       {/* 🔴 후기 형식 금지: 별점·이름·나이·"후기"·"진짜" 라벨을 쓰면 표시광고법 리스크가
           되돌아온다(감사 F1). 약속 프레임으로만 쓴다.
           실사용자 후기(기명 동의) 확보 시 MomentsList 자리를 실후기로 교체. */}
-      <WaveDivider fillClass="fill-mint/20" />
-      <section className="py-12 sm:py-16 bg-mint/20 overflow-hidden">
+      <WaveDivider fillClass="fill-mint/50" />
+      <section className="py-12 sm:py-16 bg-mint/50 overflow-hidden">
         {/* [2026-07-31] 구 헤더("이런 순간을 만들어요" + "선물하고 싶은 순간들이에요")를
             **브랜드 선언문 3문장**으로 교체.
             구 헤더의 결함: 화자가 회사이고 서술이 **소망형**("선물하고 싶은")이라 부모에게
@@ -659,7 +659,7 @@ const HomePage = () => {
           <p
             style={{ animationDelay: '0ms' }}
             className={cn(
-              'hidden md:block text-base text-muted-foreground leading-[1.7] break-keep',
+              'hidden md:block text-lg text-foreground/80 leading-[1.7] break-keep',
               stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
             )}
           >
@@ -683,7 +683,7 @@ const HomePage = () => {
           <h2
             style={{ animationDelay: '90ms' }}
             className={cn(
-              'md:mt-4 font-sans text-2xl sm:text-3xl font-semibold leading-[1.5] tracking-tight text-foreground break-keep',
+              'md:mt-4 font-sans text-3xl sm:text-4xl font-semibold leading-[1.5] tracking-tight text-foreground break-keep',
               stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
             )}
           >
@@ -714,7 +714,7 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-      <WaveDivider fillClass="fill-mint/20" flip />
+      <WaveDivider fillClass="fill-mint/50" flip />
 
       {/* ========== GAME DEMO — 이야기 한가운데, 아이가 직접 해 보는 순간 ========== */}
       {/* [2026-08-29] 랜딩의 **네 번째 시연**. 그전까지 랜딩에 «게임»이라는 말이 **0건**이었다.
@@ -741,7 +741,7 @@ const HomePage = () => {
              섹션이 같은 색이면 이을 것이 없고, 그 자리에 남은 `fill-peach/25`는 이음매가
              아니라 **크림 위에 뜬 주황 띠**로 읽힌다(같은 사고가 §과정 섹션에도 있었다 —
              "내용 없는 크림 띠 56px" 주석). 민트(챗 시연)에서 크림으로 내려오는 이음매는
-             바로 위 `fill-mint/20 flip` 하나가 이미 맡고 있다.
+             바로 위 `fill-mint/50 flip` 하나가 이미 맡고 있다(틴트 값은 2026-09-17 20→50, 물결도 짝으로).
           ⚠️ 한때 피치였다(2026-08-29 목업 B안, 게임 무대 바닥이 `--peach`라는 근거). 되돌리려면
              물결 두 개를 **같이** 되살려야 한다 — 하나만 되살리면 이음매가 한쪽만 생긴다. */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
@@ -751,7 +751,7 @@ const HomePage = () => {
                 어절에서 감긴다(실측 390). span을 block↔inline으로 토글하는 방식은 선언문 h2가
                 쓰는 것과 같다: 문장은 하나로 유지되어 낭독도 안 끊기고, 넓은 화면에서는 사이
                 공백이 자연스럽게 살아난다. 조각의 원본은 `gamePlayDemoCopy.ts`다. */}
-            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground break-keep">
+            <h2 className="font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
               {GAME_DEMO_COPY.titleParts.map((part, i) => (
                 <span key={part} className="block sm:inline">
                   {i > 0 ? ' ' : ''}{part}
@@ -761,7 +761,7 @@ const HomePage = () => {
             {/* 보증 줄 — 부모가 "게임"에서 뒷걸음질 치는 것을 **빈도**로 막는다: 한 권에 게임이
                 정확히 하나다(24슬롯 전부 `afterQuestion: 5`). 효과("집중력이 는다")는 주장하지
                 않는다 — 근거를 요구한다. 문구 근거·고친 자리는 `gamePlayDemoCopy.ts` 주석. */}
-            <p className="mt-2 text-base sm:text-lg text-muted-foreground break-keep">{GAME_DEMO_COPY.guarantee}</p>
+            <p className="mt-2 text-lg sm:text-xl text-muted-foreground break-keep">{GAME_DEMO_COPY.guarantee}</p>
           </div>
           <GamePlayDemo />
         </div>
@@ -775,7 +775,7 @@ const HomePage = () => {
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-12">
             {/* `mb-2`가 있었다 — 부제와의 간격이었고, 그 부제를 걷어낸 지금은 빈 여백이다 */}
-            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
+            <h2 className="font-sans text-3xl sm:text-4xl font-semibold text-foreground">
               이런 동화책이 완성돼요.
             </h2>
             {/* 🔴 부제 없음 — **두 번 지웠다.** [2026-08-06] 표지 스택이 곧 증거라 설명이
@@ -805,8 +805,8 @@ const HomePage = () => {
           배경 = **sky(파랑)**. 종전 크림이었는데 편집장 색 재배치(2026-08-06)로 과정 섹션이
           쓰던 파랑을 이 섹션이 받았다 — 과정은 피치, "왜"는 보라로 내려간다. wave fill은
           반드시 인접 섹션 배경과 같은 값(이 파일 공통 규칙). */}
-      <WaveDivider fillClass="fill-sky/20" />
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-sky/20">
+      <WaveDivider fillClass="fill-sky/50" />
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-sky/50">
         <div className="max-w-[1100px] mx-auto">
           {/* 제목-시연 간격 +50%(32/40 → 48/60px, 편집장 2026-08-06). 부제가 없어 제목이
               바로 시연에 붙었고, 그래서 시연이 제목의 일부처럼 읽혔다. */}
@@ -815,7 +815,7 @@ const HomePage = () => {
                 🔴 이 섹션 카피에 "책에 나온 낱말" 금지 — 부록 낱말은 본문 추출이 아니라
                    테마·배경 기반 선택(`selectAppendixWords`). 승인 표현은 "이 책 전용",
                    금지어 원본 = `checkoutProduct.ts`의 `APPENDIX_WORD_BANNED_PHRASES`. */}
-            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
+            <h2 className="font-sans text-3xl sm:text-4xl font-semibold text-foreground">
               책을 덮어도, 낱말놀이가 남아요.
             </h2>
           </div>
@@ -835,7 +835,7 @@ const HomePage = () => {
           [2026-09-17 · 편집장 결정 3-A] 과정 섹션이 폰에 **컴팩트로 되살아나면서** 이 물결도
           같이 돌아왔다(`hidden sm:block` 제거). 아래 민트 물결의 폰 전용 하늘색 바탕도 같은
           이유로 걷었다 — 둘은 한 쌍이다(그쪽 주석). 과정을 다시 감추면 둘을 **같이** 되돌릴 것. */}
-      <WaveDivider fillClass="fill-sky/20" flip />
+      <WaveDivider fillClass="fill-sky/50" flip />
       {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
       {/* 배경 = 기본(크림) — 샘플("이런 동화책이 완성돼요") 섹션과 같은 바탕(편집장 정정
           2026-08-06: "피치 톤"은 배경을 칠하라는 게 아니라 그 크림 바탕 느낌을 말한 것.
@@ -865,7 +865,7 @@ const HomePage = () => {
                 여덟 개인데 하나만 커지면 그건 위계가 아니라 예외다 — 읽는 사람은 "여기가
                 더 중요한가?"를 묻게 되는데 그럴 이유가 없다.
                 랜딩 활자 종수도 이것 때문에 모바일 6종·데스크탑 7종이었다. */}
-            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
+            <h2 className="font-sans text-3xl sm:text-4xl font-semibold text-foreground">
               우리 아이가 동화책을 만드는 과정
             </h2>
           </div>
@@ -915,13 +915,13 @@ const HomePage = () => {
                     {/* 폰 제목 18px(`text-lg`) — 랜딩에 이미 있는 종(히어로 캡션·FAQ 답변)이라 새 크기가
                         아니다. 24px이면 「읽고, 듣고, 영어로도 즐겨요」가 171px 칸에서 3줄이 된다.
                         `sm` 이상은 24px 그대로. `mb-2`는 설명이 있는 `sm` 이상에서만 — 폰은 제목이 끝이다. */}
-                    <h3 className="text-lg sm:text-2xl font-semibold text-foreground sm:mb-2 break-keep">{item.title}</h3>
+                    <h3 className="text-xl sm:text-3xl font-semibold text-foreground sm:mb-2 break-keep">{item.title}</h3>
                     {/* 설명·메타 칩은 `sm` 이상만(3-A) — 폰의 숨긴 이유(세로 900px)가 이 둘이었다.
                         폰의 시간 약속(「약 15분」)은 그래서 여전히 FAQ 하나가 진다(선언문 섹션 주석). */}
-                    <p className="hidden sm:block text-base sm:text-lg text-muted-foreground leading-relaxed">{item.desc}</p>
+                    <p className="hidden sm:block text-lg sm:text-xl text-muted-foreground leading-relaxed">{item.desc}</p>
                     {/* `/70` → `/80` [2026-08-23]. 피치 틴트 위 4.47:1로 AA 미달이었다(실측).
                         `/80`은 5.89:1 — 알파 한 칸이 값을 두 배 가까이 움직인다. */}
-                    <span className="hidden sm:inline-block mt-5 text-xs font-medium rounded-full bg-peach/20 text-foreground/80 px-3 py-1">
+                    <span className="hidden sm:inline-block mt-5 text-sm font-medium rounded-full bg-peach/20 text-foreground/80 px-3 py-1">
                       {item.meta}
                     </span>
                   </div>
@@ -937,33 +937,34 @@ const HomePage = () => {
           한 번에 이었다. [2026-09-17 · 3-A] 과정 섹션이 폰에도 서므로 위는 전 구간 크림이다 —
           그 바탕을 걷었다. 위 하늘색 물결과 **한 쌍**이다: 과정을 다시 감추면 둘을 같이 되돌릴 것.
 
-          🔴 채움이 `fill-mint/20`이 **아니다.** 반투명 민트는 폰에서 그 하늘색 바탕과 섞여
-             민트 섹션과 다른 색이 됐다(실측 물결 rgb(215,233,229) vs 섹션 rgb(229,240,231) —
-             편집장 "사이 공간에 섞인 색이 있어"). 대신 민트 섹션이 실제로 렌더되는 색
-             (mint/20 + 크림)을 `color-mix`로 계산해 **불투명하게** 칠한다. 지금은 뒤가 전 구간
+          🔴 채움이 `fill-mint/50`(반투명)이 **아니다.** 반투명 민트는 폰에서 그 하늘색 바탕과 섞여
+             민트 섹션과 다른 색이 됐다(2026-08-14 실측, 당시 틴트 20%: 물결 rgb(215,233,229) vs
+             섹션 rgb(229,240,231) — 편집장 "사이 공간에 섞인 색이 있어"). 대신 민트 섹션이 실제로
+             렌더되는 색(mint **50%** + 크림 — 2026-09-17 틴트 상향, 섹션 `bg-mint/50`과 같은 비율)을
+             `color-mix`로 계산해 **불투명하게** 칠한다. 🔴 섹션 틴트를 바꾸면 이 퍼센트도 같이 바꾼다. 지금은 뒤가 전 구간
              크림이라 두 방식의 결과가 같지만, 불투명 채움을 유지한다 — 되돌릴 때 같이 살아야 한다. */}
       <WaveDivider
-        fillStyle="color-mix(in srgb, hsl(var(--mint)) 20%, hsl(var(--background)))"
+        fillStyle="color-mix(in srgb, hsl(var(--mint)) 50%, hsl(var(--background)))"
       />
       {/* ========== WHY LITTLE TALE — 차별 메커니즘 × 부모 벤핏 통합 ========== */}
       {/* "AI 동화" 클레임은 이미 흔하다 — 벤핏 주장 앞에 "어떻게"(메커니즘)를 먼저 보여줘야
           믿긴다(2026-07-29 마케팅 감사 F7). 카피는 전부 실구현 이내: 캐릭터 일관성=참조 그림
           방식(Vision appearance lock 미배선이라 언급 금지), 질문=대화식 책읽기 프레임 실적용,
           구조=5장면 팔레트.
-          배경 = **mint(초록)** — "AI가 정답을 만드는 시대" 섹션(bg-mint/20)과 동일(편집장
+          배경 = **mint(초록)** — "AI가 정답을 만드는 시대" 섹션(bg-mint/50, 2026-09-17 20→50)과 동일(편집장
           재지시 2026-08-06: 보라(lilac/20)로 한 차례 갔다가 같은 날 초록으로 정정).
           내부 강조(룰·아이브로우·아이콘·칩)도 초록 계열(mint-foreground)로 통일.
           구 "왜 부모님들이 선택할까요?" 벤핏 4카드는 이 카드들에 결과 문장으로 녹였다:
           창의력→카드1 · 읽기습관/언어→카드3 · 가족추억→카드4 · 안전보장→그리드 하단 노트. */}
       {/* [2026-07-31] 섹션 세로 패딩 64 → 88(데스크탑). "답답하다" 판정의 절반은 섹션 자체가
           숨 쉴 곳이 없다는 것이었다 — 실측 밀도 0.94(세로 624px 중 584px가 텍스트 블록). */}
-      <section className="px-4 sm:px-6 py-12 sm:py-[88px] bg-mint/20">
+      <section className="px-4 sm:px-6 py-12 sm:py-[88px] bg-mint/50">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-6 sm:mb-8">
             {/* [2026-08-30] 부제(「그냥 "AI가 만들어 주는 동화"가 아니에요.」)를 걷어냈다 — 편집장
                 지시, 두 뷰포트 모두. h2의 `mb-2`도 같이 뗀다: 그 부제와의 간격이었으므로 남기면
                 빈 여백이 된다(같은 파일 「이런 동화책이 완성돼요.」에서 이미 밟은 자리다). */}
-            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
+            <h2 className="font-sans text-3xl sm:text-4xl font-semibold text-foreground">
               왜 Little Tale인가요?
             </h2>
           </div>
@@ -1121,20 +1122,20 @@ const HomePage = () => {
                   )}
                 />
                 <div>
-                  <p className="flex items-center gap-1.5 text-sm font-medium text-mint-foreground mb-1">
+                  <p className="flex items-center gap-1.5 text-base font-medium text-mint-foreground mb-1">
                     {item.icon}
                     {item.eyebrow}
                   </p>
-                  <h3 className="text-2xl text-foreground leading-snug break-keep">{item.title}</h3>
+                  <h3 className="text-3xl text-foreground leading-snug break-keep">{item.title}</h3>
                   {/* leading-relaxed(1.625) → 1.78. 행간이 좁으면 짧은 단락도 빽빽해 보인다. */}
-                  <p className="mt-3 text-base sm:text-lg text-foreground/80 leading-[1.78] break-keep max-w-[38ch]">
+                  <p className="mt-3 text-lg sm:text-xl text-foreground/80 leading-[1.78] break-keep max-w-[38ch]">
                     {item.lead}
                   </p>
                   {/* [2026-08-06] 칩도 초록 계열 — 섹션이 mint가 되며 "한 섹션 한 색" 규율을
                       초록으로 통일한다(룰·아이브로우·칩 전부 mint-foreground/mint 톤).
                       이력: 세이지 칩 → 중립 --muted(07-31) → 보라 → 초록(같은 날 정정).
                       토큰만 사용(DESIGN.md 하드코딩 hex 금지). */}
-                  <span className="inline-block mt-3.5 text-sm rounded-full bg-mint/30 text-mint-foreground px-2.5 py-1">
+                  <span className="inline-block mt-3.5 text-base rounded-full bg-mint/30 text-mint-foreground px-2.5 py-1">
                     {item.benefit}
                   </span>
                 </div>
@@ -1156,17 +1157,17 @@ const HomePage = () => {
                 control은 `null`이라 이 노드 자체가 없다(빈 여백 0). 문구·근거 = `landingPriceCopy.ts`.
                 잉크는 이 초록 섹션의 짝 잉크(`--mint-foreground`, 10.78:1 실측 — MomentsList 킥커와 같은 값). */}
             {midCtaCaption(priceArm) && (
-              <p className="mt-3 text-sm text-mint-foreground break-keep">{midCtaCaption(priceArm)}</p>
+              <p className="mt-3 text-base text-mint-foreground break-keep">{midCtaCaption(priceArm)}</p>
             )}
           </div>
         </div>
       </section>
-      <WaveDivider fillClass="fill-mint/20" flip />
+      <WaveDivider fillClass="fill-mint/50" flip />
 
       {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-2xl mx-auto">
-          <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
+          <h2 className="font-sans text-3xl sm:text-4xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
           <div className="space-y-3">
             {/* 반론 해소 순서로 배열 — 가격·환불·데이터·중단이 빠져 있던 것을 확장(2026-07-29 마케팅 감사 F12·F6).
                 🔒 무료 미리보기 "페이지 수"는 숫자로 쓰지 않는다(수량은 화면이 진실 — TermsConsent 불변식과 동일).
@@ -1228,7 +1229,9 @@ const HomePage = () => {
               },
               /* ⚠️ **질문 길이 예산 = 약 20자** (편집장 2026-08-23). h3를 16px로 올린 뒤 이 질문만
                  25자여서 9장 중 한 장만 2줄로 접혔고, 그 카드만 82px(나머지 58px)이라 목록의
-                 리듬이 깨졌다 — 편집장 반려. 원문은 "그림 속 주인공이 페이지마다 달라지지 않나요?".
+                 리듬이 깨졌다 — 편집장 반려. [2026-09-17 +1단] 질문이 **18px**(폰)·20px(데스크탑)이
+                 됐고, 390px 실측으로 9장 전부 **60px 1줄**을 다시 확인했다(가장 긴 21자 포함).
+                 18px에서의 안전 예산도 20자로 본다 — 21자가 아직 1줄이지만 여유는 16px 때보다 작다. 원문은 "그림 속 주인공이 페이지마다 달라지지 않나요?".
                  ⚠️ **20은 안전 예산이지 임계값이 아니다.** 아래 "만든 동화책은 어디에서 볼 수
                  있나요?"는 21자인데 한 줄로 든다(실측). 진짜 임계는 글자수가 아니라 **렌더 폭**이고
                  공백·문장부호가 좁아 글자수는 대리지표일 뿐이다. 20자 이내면 안 재도 되고,
@@ -1265,29 +1268,30 @@ const HomePage = () => {
                   {/* `text-sm`(14) → `text-base`(16) [2026-08-23]. h3가 18·16·14 세 크기로
                       갈려 있었고 FAQ만 14였다 — 같은 레벨이 세 크기면 크기가 위계를 못 말한다.
                       질문은 부모가 결제 직전에 훑는 줄이라 가장 작을 이유가 없다.
-                      ⚠️ 16px 유지는 **편집장 확정**이고, 조건이 붙어 있다 — 질문 길이 예산 약 20자
+                      ⚠️ 16px는 2026-08-23 편집장 확정값이었고, [2026-09-17 조율판 회신 «+1단»]으로
+                      **18px(`text-lg`)·데스크탑 20px**이 됐다. 조건은 그대로다 — 질문 길이 예산 약 20자
                       (위 배열 주석에 근거와 반례). 예산을 넘기면 카드 하나만 2줄이 되어 반려
-                      사유가 되살아나므로, 문구를 늘릴 때는 390px에서 카드 높이를 직접 재라. */}
-                  <h3 className="font-semibold text-foreground text-base sm:text-lg">{faq.q}</h3>
+                      사유가 되살아나므로, 문구를 늘릴 때는 390px에서 카드 높이를 직접 재라(1줄 = 60px). */}
+                  <h3 className="font-semibold text-foreground text-lg sm:text-xl">{faq.q}</h3>
                   <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-open:rotate-180" />
                 </summary>
-                <p className="text-base text-muted-foreground leading-relaxed px-4 sm:px-5 pb-4 sm:pb-5 -mt-1">{faq.a}</p>
+                <p className="text-lg text-muted-foreground leading-relaxed px-4 sm:px-5 pb-4 sm:pb-5 -mt-1">{faq.a}</p>
               </details>
             ))}
           </div>
         </div>
       </section>
 
-      <WaveDivider fillClass="fill-peach/25" />
+      <WaveDivider fillClass="fill-peach/50" />
       {/* ========== FINAL CTA ========== */}
-      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/25">
-        <div className="max-w-xl mx-auto text-center">
+      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/50">
+        <div className="max-w-2xl mx-auto text-center">
 
           {/* [2026-08-14] **폰에서는 이 제목을 감춘다**(편집장 지시). `whitespace-nowrap`이라
               390px에서 한 줄이 지면보다 길었고, 바로 아래 문장과 버튼이 할 말을 이미 한다.
               nowrap을 푸는 대신 감추는 이유: 두 줄로 접으면 최종 CTA가 제목·부제·버튼 3층이
               되어 폰에서 버튼이 접힌 화면 밖으로 밀린다. */}
-          <h2 className="hidden sm:block font-sans text-2xl sm:text-3xl font-semibold mb-3 text-foreground whitespace-nowrap">
+          <h2 className="hidden sm:block font-sans text-3xl sm:text-4xl font-semibold mb-3 text-foreground whitespace-nowrap">
             아이의 상상이 한 권의 동화책이 되는 순간
           </h2>
           {/* [실험 1-A · 2026-09-17] 첫 줄만 군에 따라 갈린다 — control 「무료로 시작해보세요.」 /
@@ -1296,7 +1300,7 @@ const HomePage = () => {
               💡 `{' '}` 하나를 더했다 — 종전엔 `.<br/>카드`가 붙어 있어 데스크탑(`sm:hidden`으로 br이
                  사라지는 구간)에서 「시작해보세요.카드 등록」으로 마침표 뒤 공백 없이 이어졌다(1280 실측).
                  폰에서는 br이 줄을 바꾸므로 끝 공백은 보이지 않는다. */}
-          <p className="text-base sm:text-lg text-muted-foreground mb-6 leading-relaxed">
+          <p className="text-lg sm:text-xl text-foreground/80 mb-6 leading-relaxed">
             {finalCtaLead(priceArm)}{' '}<br className="sm:hidden" />카드 등록 없이 바로 시작할 수 있어요.
           </p>
           {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).
