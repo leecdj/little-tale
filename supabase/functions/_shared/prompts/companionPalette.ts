@@ -1510,19 +1510,37 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
              *    모델이 모양째 새로 지어냄) ②잿빛이 유니콘까지 물듦(p6) ③프롬프트가 길어진 쪽에서
              *    주인공 망토 소실(p8). 그래서 셋을 규칙으로: **모양을 먼저 되말하고**(five-pointed star),
              *  **범위를 한정하고**(only the star is grey), **짧게 유지**한다. */
-            3: "the same five-pointed baby star as its reference, but unlit — whole body dim ash-grey (only the star is grey), sad and trembling",
+            /* ⚠️ goal 단위 공유 — 이 곡선은 s0A(하늘 복귀)만이 아니라 **goal.0을 쓰는 모든 권**
+             *  (실측: magic-s3B 성 꼭대기 별 장식·배고픔 아크)에 꽂힌다. 그래서 «하늘로 오르며»
+             *  «파닥였다 처짐» 같은 s0A 전용 비트를 뺐다 — 빛 상태만 말하면 두 이야기 다 참이다
+             *  (산문·SCENE ACTION이 그 쪽의 움직임을 이미 말한다). */
+            3: "the same five-pointed baby star as its reference, but unlit — whole body dim ash-grey (only the star is grey), sad",
             4: "the five-pointed baby star, still unlit ash-grey (only the star is grey), looking up hopefully",
             5: "the five-pointed baby star, still ash-grey (only the star is grey), listening bravely",
-            7: "the five-pointed baby star, still ash-grey (only the star is grey), carried gently along",
+            7: "the five-pointed baby star, still ash-grey (only the star is grey)",
             10: "the five-pointed baby star, body still ash-grey but its edges glowing faintly warm (only the star is grey)",
-            11: "the five-pointed baby star, mostly ash-grey with one small warm patch of light, fluttering up then drooping",
-            13: "the five-pointed baby star, lighting up more and more as it rises — warm yellow glow growing",
+            11: "the five-pointed baby star, mostly ash-grey with one small warm flicker of light",
+            13: "the five-pointed baby star, its warm yellow glow growing brighter",
             15: "the baby star fully lit — bright warm yellow, shining joyfully",
             17: "the baby star bright and shining, twinkling happily",
           } }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
         result: "좋아, 아기 별을 켜 주러 가자! 우리가 나서니까 아기 별이 깜빡깜빡 기대하는 것 같아!" },
       //   ⚠️ 육안 검수 실측: "은빛 머리"는 silver hair = **노인 신호**로 그려진다(눈썹까지 회색). 아이 조연에겐 금지.
-      { id: "magic.goal.1", helpee: { name: "꼬마 요정", trait: "손가락만 한 꼬마 요정 — 연분홍 단발머리, 연보라 원피스, 등에 반투명 나비 날개, 크고 동그란 눈" }, label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
+      /* [상태 저작 2026-09-16] s0B의 요정은 열 쪽 내내 **꺼진(잿빛) 별을 품에 안고** 운다 —
+       *  p9 웃음이 터지는 순간 품속 별이 켜진다. 별은 cast가 아니라 요정이 든 소품이라
+       *  요정 expressions가 별의 상태까지 말해야 쪽마다 노랗게 되살아나지 않는다(원장 «상태 저작» 4규칙). */
+      { id: "magic.goal.1", helpee: { name: "꼬마 요정", trait: "손가락만 한 꼬마 요정 — 연분홍 단발머리, 연보라 원피스, 등에 반투명 나비 날개, 크고 동그란 눈",
+          expressions: {
+            3: "tearful and sniffling, hugging a small unlit ash-grey star (the star is grey, not yellow)",
+            4: "crying softly, still hugging the unlit ash-grey star",
+            5: "wiping tears, listening, the ash-grey star in its arms",
+            7: "carrying the unlit ash-grey star along, sniffly but walking on",
+            10: "tears welling up again, the star in its arms still ash-grey",
+            11: "crying hard, tears dropping, hugging the ash-grey star tight",
+            13: "wiping the tears away with both hands, a tiny smile starting, the unlit ash-grey star resting on the ground right beside it",
+            15: "laughing at last, hugging the little star as it lights up warm yellow in its arms",
+            17: "smiling wide, holding up the small shining star",
+          } }, label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
         result: "좋아, 요정을 웃게 해 주자! 우리가 마음먹으니까 어디선가 훌쩍이는 소리가 가까워졌어!" },
       { id: "magic.goal.2", helpee: { name: "소원 꽃", trait: "주먹만 한 분홍 꽃 — 겹겹이 둥근 꽃잎, 연둣빛 줄기와 잎 두 장, 꽃 한가운데 작고 동그란 얼굴" }, label: "소원 꽃 피우기",  introFrag: "소원 꽃이 꾸벅꾸벅 잠들어 있어", qFrag: "잠자는 소원 꽃을 활짝 깨워 줄까", display: "🌸 소원 꽃을 깨우자!", value: "소원 꽃을 활짝 피우기",
         result: "좋아, 소원 꽃을 깨우러 가자! 우리가 걸음을 떼니까 달콤한 꽃향기가 살랑 불어왔어!" },
