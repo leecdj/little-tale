@@ -12,6 +12,8 @@ import { ProgressStars } from "@/components/ui/ProgressStars";
 import { PieceTracker } from "@/components/ui/PieceTracker";
 import { MomentReward, MOMENT_DURATION_MS } from "@/components/ui/MomentReward";
 import { piecesForQuestion } from "@/lib/rewardPieces";
+// [2026-09-16] Q3 페이월의 «고른 카드 한 줄» — 아이가 고른 카드를 그대로 쓴다(미리보기 대기 화면과 같은 추출 규칙).
+import { selectTheaterPieces, theaterPiecesFromMessages } from "@/lib/pieceTheater";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import { StageBackdrop } from "@/components/studio/StageBackdrop";
@@ -699,42 +701,25 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    */
   const checkoutRemountKey = useReopenKey(checkoutOpen);
   /**
-   * 🔴 [Fix round 3 — Important 3, 2026-08-31] **부모 게이트를 다시 무장시키는 key.**
+   * 🔴 [은퇴 2026-09-16] 여기 있던 **부모 게이트 재무장 장치 둘**(`chatPaywallGateKey` =
+   * `useReopenKey(!checkoutOpen)` · `chatPaywallGateFailTick`)을 걷었다.
    *
-   * `ChatPaywall`의 `passed`는 한 번 true가 되면 그 인스턴스가 살아 있는 동안 돌아오지
-   * 않았다. 그런데 `chatPaywallOpen`은 결제 성공(`resumeChatAfterPayment`) 말고는 꺼지지
-   * 않으므로, **부모가 덧셈을 풀고 → 시트가 열리고 → 부모가 취소**하면 페이월이 결제 버튼을
-   * 드러낸 채 그대로 남는다. 그다음 화면을 만지는 사람은 대개 아이이고, 한 번 탭하면
-   * ₩9,900 결제 시트다 — 이 기능이 존재하는 이유(감사 P0-3 · MON-P0-001) 자체가 무효가
-   * 된다. merge-base의 `PreviewStory`가 **열 때마다** `adultVerified`를 리셋한 것이 정확히
-   * 이걸 막으려는 장치였는데(P0-3), 챗 경로에는 그 대응물이 없었다.
+   * 그 둘은 `ChatPaywall`이 **`passed`(덧셈 통과) 상태를 들고 있던 시절**의 장치다 —
+   * 「부모가 풀고 → 시트가 열리고 → 취소」하면 `passed`가 true로 남아 다음에 화면을 만지는
+   * 아이가 결제 버튼에 원탭으로 닿았고, 리마운트로 그걸 지웠다.
    *
-   * `useReopenKey(!checkoutOpen)` = 「**시트가 닫히는** 전이」에서만 증가한다:
-   *   - 시트가 열릴 때(`checkoutOpen` false→true)는 `!checkoutOpen`이 true→false라 그대로 —
-   *     결제 시트 뒤에서 페이월이 리마운트되며 상태가 흔들리는 일이 없다.
-   *   - 시트가 닫힐 때(취소·ESC·바깥 탭)만 올라가 `ChatPaywall`이 새 인스턴스로 서고,
-   *     `passed`가 false로 돌아가 덧셈을 다시 받는다.
-   *   - 결제 성공은 `chatPaywallOpen`까지 함께 꺼져 어차피 언마운트다(무해).
-   *   - `canOpenChatCheckout` 실패(시트를 못 연 경우)는 `checkoutOpen`이 true가 된 적이
-   *     없으므로 리셋도 없다 — 부모가 버튼을 다시 누를 수 있는 복구 가능 상태 그대로다.
-   * 플래그 OFF에서는 `chatPaywallOpen`이 켜지지 않아 `ChatPaywall` 자체가 안 선다.
+   * 편집장 지시로 순서가 «가격 먼저 → 결제하기를 누르면 그때 어른 확인»으로 바뀌면서
+   * **`ChatPaywall`에 상태가 하나도 안 남았다.** 리마운트해도 리셋할 것이 없으니 이 둘은
+   * 아무것도 지키지 않는 장치가 됐다(검수 지적 2026-09-16). 결제 게이트 주변에 **죽은
+   * 방어 장치**를 남기면 다음 사람이 그것을 진짜 방어로 오인해, 진짜 방어를 건드린다.
    *
-   * 🔴 [점화 Phase 1 Task 5 — 2026-09-04 구멍 보강] 위 넷째 항목("`canOpenChatCheckout`
-   * 실패는 리셋도 없다")은 **의도가 아니라 구멍이었다** — 시트를 못 연 것도 "부모가 다시
-   * 확인해야 하는 실패"로 취급해야 하는데, `checkoutOpen`이 한 번도 true가 된 적이 없으면
-   * 이 key의 소스(`useReopenKey(!checkoutOpen)`)는 false→true 전이 자체를 못 만든다.
-   * 그래서 이 key 하나만으로는 부족하고, 실패 경로 전용 tick(`chatPaywallGateFailTick`,
-   * 아래)을 더해 **둘 중 하나만 바뀌어도** `ChatPaywall`이 리마운트되게 한다.
+   * ⚠️ **지금 진짜 방어는 `CheckoutSheet` 안에 있다** — 그 컴포넌트의
+   *    `useLayoutEffect([open, adultVerifiedInitially])`가 **열릴 때마다** `adultVerified`를
+   *    `adultVerifiedInitially`(=false)로 되돌린다. 그래서 취소하고 다시 열면 덧셈을 처음부터
+   *    다시 받는다. 그 성질을 잠그는 것은 `chatPaywallFlow.test.tsx`의
+   *    「시트를 취소하고 다시 열면 어른 확인을 처음부터 다시 받는다」이고, 이 화면이
+   *    `adultVerifiedInitially`를 **안 넘기는지**는 `chatPaywallRenderWiring.test.ts` ⑭가 잠근다.
    */
-  const chatPaywallGateKey = useReopenKey(!checkoutOpen);
-  /**
-   * 🔴 [점화 Phase 1 Task 5 — 2026-09-04] `openChatCheckout`이 시트를 **못 연 채** 실패할
-   * 때(canOpenChatCheckout 실패·초상 업로드 실패·저장 throw) 부모 게이트를 재무장시키는
-   * tick. `chatPaywallGateKey`가 못 잡는 정확히 그 구멍(위 주석)을 메운다 — `openChatCheckout`
-   * 의 두 실패 분기(canOpenChatCheckout 가드·catch)에서만 올린다. 실렌더 증명은
-   * `chatPaywallGateRearm.test.tsx`, 소스 배선은 `chatPaywallRenderWiring.test.ts` ⑭.
-   */
-  const [chatPaywallGateFailTick, setChatPaywallGateFailTick] = useState(0);
   /**
    * 🔴 페이월에 **막힌 그 질문**. 결제가 끝나면 이걸 `heldQuestionRef`로 올려
    * `flushHeldQuestion`이 같은 요청을 다시 쏜다 — 재개 경로를 새로 만들지 않는다.
@@ -3467,10 +3452,14 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
        * authLoading이 잠깐 true로 튀어 gate가 "wait"이 됨 → 부모가 결제 버튼을 눌러도
        * 여기서 조용히 return(토스트도 없다) → 부모는 "안 눌렸나" 하고 폰을 아이에게
        * 건넴 → 인증이 풀리는 순간 이미 노출돼 있던 같은 결제 버튼을 아이가 원탭 →
-       * ₩9,900 시트가 열린다. `passed`가 true인 채로 아무 것도 안 바뀌는 것 자체가
-       * 구멍이라, 여기서도 tick을 올려 ChatPaywall을 재무장한다.
+       * ₩9,900 시트가 열린다.
+       *
+       * 🔴 [2026-09-16] **이 경로는 이제 안전하다** — 아이가 그 버튼을 눌러도 열리는 것은
+       * `CheckoutSheet`이고, 거기 **덧셈이 서 있다**(`adultVerifiedInitially`를 안 넘긴다).
+       * 종전엔 페이월이 `passed`를 들고 있어서 재무장 tick이 필요했는데, 그 상태가
+       * 사라졌다(선언부 자리의 은퇴 주석). 토스트 없는 조용한 return은 그대로 남는다 —
+       * 그건 «세션 해석이 곧 끝난다»는 뜻이고, 곧 `step`이 확정돼 화면이 스스로 바뀐다.
        */
-      setChatPaywallGateFailTick((t) => t + 1);
       return;
     }
     if (gate === "login") {
@@ -3539,17 +3528,10 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
           variant: "destructive",
         });
         /**
-         * 🔴 [점화 Phase 1 Task 5 — 2026-09-04] **부모 게이트도 다시 무장시킨다.**
-         * `chatPaywallGateKey`(=`useReopenKey(!checkoutOpen)`)는 「시트가 닫히는」 전이에서만
-         * 오르는데, 이 분기는 `checkoutOpen`을 **한 번도 true로 만든 적이 없다** — 그러니
-         * false→true 전이 자체가 없어 위 key도 안 오르고, `ChatPaywall`의 `passed`(부모
-         * 게이트 통과 상태)가 true로 방치된다. 그 상태로 페이월 화면이 유지되면(바로 아래
-         * return) 다음에 화면을 만지는 사람(대개 아이)이 덧셈 없이 결제 버튼에 원탭으로
-         * 닿는다 — `chatPaywallGateKey` 선언부 주석이 "복구 가능한 상태"라고 적었던 바로
-         * 그 자리가 실은 구멍이었다. 시트를 못 연 것도 "다시 게이트를 통과해야 하는 실패"로
-         * 취급해 별도 tick을 올린다(상세 = `chatPaywallGateFailTick` 선언부 주석).
+         * [은퇴 2026-09-16] 여기 있던 `setChatPaywallGateFailTick`을 걷었다 — 재무장 장치가
+         * 통째로 은퇴했다(선언부 자리의 은퇴 주석 참조). 시트를 못 연 실패에서 부모가
+         * 다시 눌러야 하는 것은 그대로고, 어른 확인은 **시트가 열릴 때** 받는다.
          */
-        setChatPaywallGateFailTick((t) => t + 1);
         return; // 페이월 화면 유지 — chatPaywallOpen은 안 건드린다(부모 게이트만 재무장).
       }
       // 🔴 [ADR-0053 §2.3 step 6] **여기서만 초안을 지운다** — 위 가드를 통과했다는 것은
@@ -3583,9 +3565,8 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
         description: CHAT_CHECKOUT_OPEN_FAILED_DESC,
         variant: "destructive",
       });
-      // 🔴 [점화 Phase 1 Task 5] 이 경로도 시트를 못 연 실패다 — 위 canOpenChatCheckout
-      // 분기와 같은 이유로 부모 게이트를 재무장한다(상세 = 그 분기의 주석).
-      setChatPaywallGateFailTick((t) => t + 1);
+      // [은퇴 2026-09-16] 여기 있던 재무장 tick을 걷었다 — 재무장할 상태가 사라졌고,
+      // 부모가 다시 눌렀을 때의 어른 확인은 시트가 열리면서 처음부터 받는다.
     } finally {
       openingChatCheckoutRef.current = false;
       setChatCheckoutPending(false);
@@ -4197,15 +4178,17 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                   🔴 화자는 **부모**다 — 아바타·말풍선·아이 호칭 금지(ChatPaywall 상단 주석). */}
               {chatPaywallOpen && (
                 <ChatPaywall
-                  /* 🔴 [Fix round 3 — Important 3] 결제 시트가 닫히면 부모 게이트를 다시 세운다.
-                     이 key가 없으면 「부모가 풀고 → 취소」한 뒤 아이가 결제 버튼 원탭에 닿는다
-                     (`chatPaywallGateKey` 선언부 주석이 근거).
-                     🔴 [점화 Phase 1 Task 5] `chatPaywallGateFailTick`을 더한 것은 시트를
-                     **못 연** 실패(`openChatCheckout`의 두 실패 분기)도 같은 재무장이 필요해서다
-                     — `chatPaywallGateKey`만으로는 그 경로에서 리마운트가 안 된다(그 key
-                     선언부의 새 주석 참조). 둘 중 하나만 바뀌어도 React가 새 인스턴스를 만든다. */
-                  key={`${chatPaywallGateKey}:${chatPaywallGateFailTick}`}
-                  portraitUrl={resolveCharacterPortraitUrl(customCharacter, storyBible)}
+                  /* [은퇴 2026-09-16] 여기 있던 재무장 `key`를 걷었다 — `ChatPaywall`에
+                     리셋할 상태가 하나도 안 남았다(덧셈이 결제 시트로 갔다). 진짜 방어는
+                     `CheckoutSheet`의 `useLayoutEffect`이고, 근거는 선언부 자리의 은퇴 주석. */
+                  /* [2026-09-16 편집장 재판정] 초상 액자 대신 «아이가 고른 카드 한 줄»(정지).
+                     아이가 이 이야기에서 고른 카드가 곧 증거다 — 새 이미지 생성 0장(카드 아트는
+                     로컬 정적 에셋 재사용). Q3 시점이라 보통 3장이고, 0장이면 컴포넌트가 스스로
+                     줄을 안 그린다(빈 칸만 있는 줄은 «로딩»으로 읽힌다 — PaywallChosenCards 주석).
+                     ⚠️ 공전·별가루류를 여기 되돌리지 말 것 — 기각 판례가 MON-P0-001.md에 있다.
+                     ⚠️ 이 prop은 `chatPaywallRenderWiring.test.ts` ⑭의 **창 앵커**이기도 하다 —
+                        이름을 바꾸면 그 테스트의 ANCHOR도 함께 고칠 것(유일성 단언이 지킨다). */
+                  pieces={selectTheaterPieces(theaterPiecesFromMessages(messages))}
                   onPay={openChatCheckout}
                   pending={chatCheckoutPending}
                   /* [ADR-0053 D2] 로그인 → 부모 게이트 → 결제. 판정은 `resolvePayGate`가
@@ -4380,7 +4363,11 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
              문구를 못 쓴다. `checkoutProduct.ts`의 `CHECKOUT_VALUE_STACK_CHAT_PAYWALL`·
              `CheckoutSheet.tsx`의 `DIALOG_TITLE_CHAT_PAYWALL` 주석 참조. */
           variant="chatPaywall"
-          adultVerifiedInitially
+          /* 🔴 [2026-09-16 편집장 지시 · 결정 6] `adultVerifiedInitially`를 **뺐다**(=false).
+             종전엔 `ChatPaywall`이 결제 버튼 **앞**에 덧셈을 세워서 두 번 풀지 않게 하려고
+             true였는데, 순서가 «가격 먼저 → 누르면 어른 확인»으로 바뀌면서 그 전제가 사라졌다.
+             이제 챗 경로의 어른 확인은 **시트가 유일한 자리**다 — true로 되돌리면 결제창이
+             어른 확인 없이 열린다(민법 5조 · ADR-0053 D6). `chatPaywallFlow.test.tsx`가 잠근다. */
           onAlreadyPaid={() => {
             // 서버가 "이미 결제된 책"이라고 답한 경우 — 결제창은 안 열렸다. 시트를 닫고
             // 그대로 이야기를 잇는다(책으로 보내지 않는다 — 그 책은 아직 안 쓰였다).

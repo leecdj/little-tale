@@ -13,47 +13,51 @@
  * 통과하면서도 챗의 시각 가족 안에 그대로 남았다(리허설 판정 B). 화자를 정하는 것은
  * 꼬리가 아니라 **그릇 전체**다. 아래 안내문 위 주석이 그 넷을 항목으로 적는다.
  *
- * 감정 연출은 주인공 초상(ADR-0045 리빌 편지)이 담당한다 — 무료 구간이 사라져
- * 이것이 유일한 시각 자산이다.
+ * 🔴 [2026-09-16 편집장 결정] **감정 연출의 담당이 바뀌었다.** 주인공 초상 액자를 걷고
+ * `PaywallChosenCards`(아이가 고른 카드 한 줄, **정지**)를 세웠다.
+ *
+ * 금지선은 «얼굴»이 아니라 **«아이에게 말 거는 시각 언어 전부»**다 — 편집장 재판정이자
+ * 이 리포 정본과 같은 선이다(`docs/audits/patches/MON-P0-001.md` "시각 언어가 화자를
+ * 결정한다" · "호칭 자체가 아니라 **아이를 향해 말하는 것**이 문제다").
+ * 그래서 얼굴을 빼는 것만으로는 부족하고, **아이의 보상 어휘**(마법진·공전·별가루·반짝임)도
+ * 이 자리에 못 온다. 자세한 경위·기각된 초안은 `PaywallChosenCards` 파일 주석과 그 판례.
+ *
+ * ⚠️ 무료 구간이 사라져 이 패널의 시각 자산은 여전히 **하나뿐**이고, 그 하나가 이 줄이다.
+ *    빼면 이 판은 순수 텍스트 영수증이 된다.
  */
-import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { ParentGate, type ParentGateProblem } from "./ParentGate";
+import { CheckoutValueStack } from "./CheckoutValueStack";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { CHAT_PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { RefundNotice } from "./TermsConsent";
 import { trackFunnel } from "@/lib/funnelClient";
-import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
+import { PaywallChosenCards } from "./PaywallChosenCards";
+import type { TheaterPiece } from "@/lib/pieceTheater";
 
 /** [편집장 확정 2026-08-30 O4] 부모에게 말한다. 아이 이름을 넣지 않는다. */
 export const CHAT_PAYWALL_COPY =
   "여기까지가 무료 체험이에요. 이야기를 끝까지 만들고 동화책 한 권으로 완성하려면 결제가 필요합니다.";
 
-/**
- * [편집장 확정 2026-09-04] 초상 액자의 **이름표**. round 1~3에서 «편집장 대기»로 보류돼
- * `alt`에만 살아 있던 그 캡션이다(리허설 판정 B의 실패 사유 4번).
- *
- * 🔴 **아이 이름을 넣지 않는다.** "{이름}의 주인공"·"{이름} 작가님의 …" 계열로 되살리면
- * 화자가 아이를 향하고, 그것이 MON-P0-001이 이 제품에서 통째로 뜯어낸 축이다
- * (EU AI Act Art.5(1)(b) pester-power). 이 문자열은 **누구도 부르지 않는 라벨**이다.
- * ⚠️ 문장으로 늘리지 말 것 — 종결어미가 붙는 순간 라벨이 아니라 발화가 된다.
- */
-export const CHAT_PAYWALL_PORTRAIT_CAPTION = "이 이야기의 주인공";
 
 export const ChatPaywall = ({
-  portraitUrl,
+  pieces,
   onPay,
   onDismiss,
-  problem,
   pending = false,
   funnelScope,
   step = "gate",
   onLogin,
 }: {
-  portraitUrl?: string;
+  /**
+   * 아이가 이 이야기에서 고른 힌트 카드들 — 이 패널의 **유일한 시각 자산**이다.
+   * 호출부가 `selectTheaterPieces(theaterPiecesFromMessages(messages))`로 만든다.
+   * 빈 배열이면 `PaywallChosenCards`가 스스로 줄을 안 그린다(빈 칸만 있는 줄은 «로딩»으로
+   * 읽힌다 — 그 파일 주석). **선택 인자로 바꾸지 말 것**: 호출부가 잊으면 이 패널이
+   * 조용히 순수 텍스트 영수증이 된다.
+   */
+  pieces: readonly TheaterPiece[];
   onPay: () => void;
   onDismiss: () => void;
-  problem?: ParentGateProblem;
   /**
    * 🔴 [ADR-0053 D2] **로그인 → 부모 게이트 → 결제.** 이 prop이 boolean이 아닌 이유:
    *
@@ -89,8 +93,6 @@ export const ChatPaywall = ({
    */
   pending?: boolean;
 }) => {
-  const [passed, setPassed] = useState(false);
-
   return (
     /**
      * 🔴 [폭 상한 2026-09-15 편집장] `mx-auto max-w-md`가 없으면 데스크탑에서 **864px**이 된다.
@@ -112,60 +114,12 @@ export const ChatPaywall = ({
      *    클래스만 보므로 초록이어도 인상이 바뀔 수 있다(설계검토 2026-09-15 경고).
      */
     <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
-      {portraitUrl && (
-        /**
-         * 🔴 [점화 Phase 1 Task 4 — 2026-09-04 편집장 판정 → Fix round 1 강화] "말하는
-         * 얼굴"이 아니라 "만들어지는 책"으로 읽히게 액자화한다 — MON-P0-001(초상+말풍선
-         * 배치가 «캐릭터가 결제를 조른다»로 읽혀 이전 페이월을 통째로 뜯어낸 전례) 재발
-         * 방지. 계약(아바타·비대칭 라운딩·아이 호칭 금지)은 파일 상단 주석·
-         * ChatPaywall.test.tsx 그대로다.
-         *
-         * 🔴 [Fix round 1 — 검수 지적] **첫 시도는 액자가 사실상 안 보였다.** `bg-card`
-         * 위에 `bg-card` 액자를 border-border(1px)·shadow-sm로 얹었더니 부모 패널과 색이
-         * 같아 윤곽이 죽었고, 아래 전폭 안내 카드와 짝지어 다시 "얼굴+말풍선 한 쌍"으로
-         * 읽혔다(검수자 표현: "매치드 페어"). 처방 셋:
-         *   ① **배경을 실제로 다르게** — 액자는 `bg-muted`(HSL L 94%), 부모 패널은
-         *      `bg-card`(L 100%) — 두 층이 서로 다른 톤이라 액자가 "이 패널에 놓인 별도의
-         *      사물"로 보인다(매트보드처럼 사진을 감싸는 여백을 `p-1.5`로 줘 매트지 위에
-         *      얹힌 인화지처럼 보이게 함).
-         *   ② **테두리·그림자를 올린다** — `border-2`(1px→2px)·`shadow-md`(sm→md, 물리적
-         *      으로 들려 있는 느낌).
-         *   ③ **크기·간격으로 짝을 깬다** — 초상 높이를 32→28로 줄여 아래 문구와 시각적
-         *      비중이 같지 않게 하고, `mb-1`로 간격을 부모의 `gap-4`보다 더 벌린다
-         *      (같은 gap이면 "같은 층위의 두 조각"으로 읽힌다).
-         * 라운딩은 `rounded-xl` 하나뿐이라 네 모서리가 대칭이다(비대칭 반경 = 말풍선
-         * 꼬리 금지, ChatPaywall.test.tsx의 classListHasAsymmetricRadius가 계속 잠근다).
-         *
-         * 🔴 [Fix round 4 — 2026-09-04 편집장 승인] **캡션이 액자 안으로 들어왔다.**
-         * round 1~3은 캡션을 `alt`에만 뒀다(편집장 문구 대기). 그래서 화면에서 이 그림이
-         * 무엇인지 말하는 것이 **하나도 없었고**, 리허설 판정 B가 그것을 실패 사유 4번으로
-         * 적었다("`alt` 하나뿐이고, 그것은 눈으로는 보이지 않는다").
-         *
-         * 문구는 편집장 확정본 그대로 「이 이야기의 주인공」이다. **아이 이름을 넣지 않는다** —
-         * 이름을 부르는 순간 화자가 아이를 향하고, 그게 MON-P0-001이 금지한 축이다.
-         *
-         * 왜 `<figure>/<figcaption>`인가: 캡션이 그림 **밑에 놓인 또 하나의 말**이 아니라
-         * **그 그림의 이름표**임을 마크업 자체가 말하게 하려고. 액자 안(매트 위)에 두는 것도
-         * 같은 이유다 — 미술관 명제표·책 표지의 제목처럼 «사물에 붙은 라벨»의 관례이고,
-         * 그래서 얼굴과 그 아래 안내문 사이에 **텍스트가 하나 끼어들어 «얼굴→말» 인접이 끊긴다.**
-         * 접근성 트리에서도 그림-캡션이 한 덩어리로 묶인다.
-         * 비율·담는 방식은 리빌 편지와 같은 상수(`portraitAspect.ts`).
-         */
-        <figure className="mb-1 rounded-xl border-2 border-border bg-muted p-1.5 shadow-md">
-          <div className="overflow-hidden rounded-lg">
-            <img
-              src={portraitUrl}
-              alt="주인공 모습"
-              className={`h-28 ${PORTRAIT_FIT_CLASS} bg-card`}
-              style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
-            />
-          </div>
-          {/* 라벨 어휘이지 말이 아니다 — 문장부호도 종결어미도 없다(있으면 발화로 읽힌다). */}
-          <figcaption className="pt-1.5 text-center text-xs font-semibold text-muted-foreground break-keep">
-            {CHAT_PAYWALL_PORTRAIT_CAPTION}
-          </figcaption>
-        </figure>
-      )}
+      {/**
+       * 🔴 [2026-09-16] 여기 있던 3:4 초상 액자를 **아이가 고른 카드 한 줄**이 대신한다.
+       * 한 쌍이라 따로 떼지 말 것: 액자만 빼면 이 패널의 시각 자산이 0이 된다.
+       * 왜 «움직이는 극장»이 아니라 «정지한 줄»인지는 `PaywallChosenCards` 파일 주석.
+       */}
+      <PaywallChosenCards pieces={pieces} />
 
       {/**
        * 🔴 [Fix round 4 — 2026-09-04] **안내문을 말풍선 계열 표면에서 빼냈다.**
@@ -201,13 +155,72 @@ export const ChatPaywall = ({
         {CHAT_PAYWALL_COPY}
       </p>
 
-      {passed ? (
+      {/**
+       * 🔴 [2026-09-16 편집장 지시 · 결정 6] **가격이 덧셈보다 먼저 온다.**
+       *
+       * 종전엔 `ParentGate`(받아올림 덧셈)가 이 자리를 먼저 차지해서, 부모가 화면에서
+       * 처음 보는 것이 «17 + 63 =»이었다 — **가격도 CTA도 덧셈을 풀기 전에는 DOM에 없었다**
+       * (실측 2026-09-15: `priceVisible:false` · `ctaVisible:false`). 무엇을 사는지 모르는
+       * 채로 시험을 치는 화면이었고, 그것이 「전환하고 싶지 않다」의 가장 큰 항이었다.
+       *
+       * 지금 순서: **무엇을 받는지(가치 스택) → 얼마인지(CTA) → 누르면 그때 어른 확인.**
+       * 어른 확인의 목적(아이 단독 결제 차단)은 결제 **직전**에 서도 그대로 달성된다.
+       *
+       * ⚠️ 🔴 **덧셈은 사라진 것이 아니라 결제 시트로 옮겨갔다.** `CheckoutSheet`가
+       *    `variant === "chatPaywall"`일 때 `ParentalGate`(2초 꾹 누르기)가 아니라
+       *    **`ParentGate`(받아올림 덧셈)** 를 쓴다. 둘은 이름 한 글자 차이의 **다른 장치**이고,
+       *    ADR-0053 D6이 «꾹누르기로 통일하지 않는다»를 이미 기각해 뒀다(민법 5조 ·
+       *    EU UCPD 부칙 I 28항). 시트 쪽 주석과 `chatPaywallFlow.test.tsx`가 그 계약을 잠근다.
+       */}
+      <CheckoutValueStack variant="chatPaywall" />
+
+      {step === "wait" ? (
+        /* 🔴 세션 해석 중 — 로그인도 결제도 보여주지 않는다. 여기서 성급히 하나를 고르면
+           위 `step` 주석의 두 사고 중 하나가 난다. 곧 확정되므로 자리만 지킨다. */
+        <div
+          className="flex min-h-[44px] w-full items-center justify-center text-sm text-muted-foreground"
+          aria-live="polite"
+        >
+          잠시만요…
+        </div>
+      ) : step === "login" ? (
         <button
           type="button"
-          onClick={onPay}
+          onClick={() => {
+            void trackFunnel(
+              "chat_paywall_login_started",
+              funnelScope ? `chat_paywall_login_started:${funnelScope}` : undefined,
+            );
+            onLogin?.();
+          }}
+          className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+        >
+          로그인하고 이어서 만들기
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            /**
+             * 🔴 [계측 2026-09-16 · 결정 7] **이 단계의 «의미»가 바뀌었다.**
+             * 종전 `chat_paywall_gate_passed`는 «부모가 덧셈을 풀었다»였는데, 덧셈이 시트로
+             * 옮겨가면서 여기서 잴 수 있는 것은 **«결제하기를 눌렀다»**다. 이름은 유지한다 —
+             * 바꾸면 `track-funnel` 재배포가 필요하고(화이트리스트), 그걸 빠뜨리면 새 단계가
+             * **조용히 0**이 된다(점화 체크리스트가 «가장 놓치기 쉬운 항목»으로 지목한 자리).
+             * 대신 `docs/DASHBOARD.md`의 라벨을 **함께** 고쳤다 — 이름과 뜻이 갈리면
+             * 계기판을 읽는 사람이 오독한다.
+             *
+             * dedup 스코프는 분모(`shown`)와 **같은 것**을 쓴다 — 근거는 funnelScope prop 주석.
+             */
+            void trackFunnel(
+              "chat_paywall_gate_passed",
+              funnelScope ? `chat_paywall_gate_passed:${funnelScope}` : undefined,
+            );
+            onPay();
+          }}
           disabled={pending}
           aria-busy={pending}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-70"
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-70"
         >
           {/* [Fix round 2] CheckoutSheet.tsx의 isPaying 패턴과 동일 — 텍스트만 바뀌는 게
               아니라 스피너로 "지금 뭔가 하고 있다"를 준다. 이 자리는 부모가 돈을 쓰기로
@@ -221,44 +234,6 @@ export const ChatPaywall = ({
             <>{CHAT_PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}</>
           )}
         </button>
-      ) : step === "wait" ? (
-        /* 🔴 세션 해석 중 — 로그인도 게이트도 보여주지 않는다. 여기서 성급히 하나를 고르면
-           위 `step` 주석의 두 사고 중 하나가 난다. 곧 확정되므로 자리만 지킨다. */
-        <div
-          className="flex min-h-[44px] w-full items-center justify-center text-sm text-muted-foreground"
-          aria-live="polite"
-        >
-          잠시만요…
-        </div>
-      ) : step === "login" ? (
-        <button
-          type="button"
-          onClick={() => {
-            // 분모(`shown`)와 **같은 스코프**를 쓴다 — 근거는 `funnelScope` prop 주석.
-            // 이 값이 없으면 «로그인 요구가 먹는 비용»을 잴 수 없다(ADR-0053 §0).
-            void trackFunnel(
-              "chat_paywall_login_started",
-              funnelScope ? `chat_paywall_login_started:${funnelScope}` : undefined,
-            );
-            onLogin?.();
-          }}
-          className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
-        >
-          로그인하고 이어서 만들기
-        </button>
-      ) : (
-        <ParentGate
-          onPass={() => {
-            setPassed(true);
-            // 부모 게이트 통과 = 어른이 실제로 관여했다. shown 대비 비율이 게이트 난이도의 실측이다.
-            // dedup 스코프는 분모(shown)와 **같은 것**을 쓴다 — 근거는 funnelScope prop 주석.
-            void trackFunnel(
-              "chat_paywall_gate_passed",
-              funnelScope ? `chat_paywall_gate_passed:${funnelScope}` : undefined,
-            );
-          }}
-          problem={problem}
-        />
       )}
 
       {/* [Fix round 1, 2026-09-04] 이 컴포넌트는 태생부터 챗 페이월 전용이라 variant를

@@ -176,14 +176,9 @@ test("⑥ [Critical] openChatCheckout — DB row 없이는 시트를 열지 않�
     guardBody.includes("return"),
     "canOpenChatCheckout 가드가 실패 시 return하지 않는다 — 검증 결과를 무시하고 계속 진행할 수 있다",
   );
-  assert.ok(
-    // [점화 Phase 1 Task 5, 2026-09-04] 시트를 못 연 것도 부모 게이트 재무장이 필요하다 —
-    // 이 가드는 checkoutOpen을 한 번도 true로 만들지 않으므로 chatPaywallGateKey 혼자는
-    // 리마운트를 못 만든다(그 key 선언부 주석). 실렌더 증명은 chatPaywallGateRearm.test.tsx.
-    guardBody.includes("setChatPaywallGateFailTick"),
-    "canOpenChatCheckout 가드가 실패 시 chatPaywallGateFailTick을 올리지 않는다 — " +
-      "시트가 안 열린 채 페이월이 남는데 부모 게이트(passed)가 무장 해제되지 않는다",
-  );
+  // [은퇴 2026-09-16] 여기 있던 `setChatPaywallGateFailTick` 단언을 걷었다 — 재무장 장치가
+  // 통째로 은퇴했다(ChatPaywall에 리셋할 상태가 없다). 이 실패 경로에서 아이가 결제 버튼을
+  // 눌러도 열리는 것은 덧셈이 선 결제 시트다. 근거 = StoryStudio의 은퇴 주석 + ⑭.
   assert.ok(
     guardBodyEnd < iSetCheckout,
     "가드 블록이 setCheckoutOpen(true) **뒤**에 있다 — 시트가 이미 열린 뒤에 판정하는 것이라 무의미하다",
@@ -326,13 +321,10 @@ test("⑩ [Fix round 2] openChatCheckout의 throw 경로가 조용히 죽지 않
     catchBody.includes("toast({") && catchBody.includes("CHAT_CHECKOUT_OPEN_FAILED_TITLE"),
     "catch 블록이 복구 가능한 토스트를 띄우지 않는다 — 실패가 화면에 전혀 안 보인다",
   );
-  assert.ok(
-    // [점화 Phase 1 Task 5] 이 실패 경로도 부모 게이트를 재무장해야 한다(canOpenChatCheckout
-    // 분기와 같은 이유) — 실렌더 증명은 chatPaywallGateRearm.test.tsx.
-    catchBody.includes("setChatPaywallGateFailTick"),
-    "catch 블록이 chatPaywallGateFailTick을 올리지 않는다 — 시트가 안 열린 채 실패했는데 " +
-      "부모 게이트(passed)가 무장 해제되지 않는다",
-  );
+  // [은퇴 2026-09-16] 여기 있던 `setChatPaywallGateFailTick` 단언을 걷었다 — 재무장 장치가
+  // 통째로 은퇴했다(⑥ 주석 참조). ⑥처럼 블록을 통째로 지운다: `assert.ok(true, "…")` 껍데기만
+  // 남기면 **영원히 도달 못 하는 실패 메시지**가 남아, 다음 사람이 그 문장을 살아 있는 계약으로
+  // 읽는다(검수 지적 2026-09-16).
 });
 
 test("⑪ [Fix round 2] CheckoutSheet는 재오픈 때만 리마운트된다(key={open} 그대로 쓰지 않는다)", () => {
@@ -418,59 +410,24 @@ test("⑬ [Fix round 2] PreviewStory의 CheckoutSheet도 같은 재오픈 key를
 });
 
 /**
- * [Fix round 3 — Important 3] 부모 게이트는 **1회용이 아니다.**
- * 「부모가 덧셈을 풀고 → 시트가 열리고 → 부모가 취소」하면 `ChatPaywall`의 `passed`가 true로
- * 남아 결제 버튼이 노출된 채 화면에 서 있다 — 다음에 만지는 사람은 대개 아이다.
- * merge-base의 `PreviewStory`가 열 때마다 `adultVerified`를 리셋한 것과 같은 장치를
- * 챗 경로에도 세운다. 실렌더 증명은 `chatPaywallGateRearm.test.tsx`.
+ * 🔴 [은퇴 2026-09-16] 여기 있던 ⑭ 「결제 시트가 닫히면 ChatPaywall의 부모 게이트가 다시
+ * 무장한다」를 걷었다.
+ *
+ * 그 테스트는 `ChatPaywall`이 **`passed`(덧셈 통과) 상태를 들고 있던 시절**의 계약을 잠갔다 —
+ * 리마운트 key(`chatPaywallGateKey`:`chatPaywallGateFailTick`)가 그 상태를 지워야 아이가
+ * 결제 버튼에 원탭으로 닿지 못했다. 편집장 지시로 순서가 «가격 먼저 → 결제하기를 누르면
+ * 그때 어른 확인»으로 바뀌면서 **`ChatPaywall`에 상태가 하나도 안 남았고**, 그 key는
+ * 아무것도 리셋하지 않는 장치가 됐다. 그래서 key도 테스트도 함께 은퇴했다.
+ *
+ * ⚠️ **지키던 성질은 사라지지 않고 두 곳으로 옮겨갔다**(둘 다 살아 있는 가드다):
+ *   - 「시트를 취소하고 다시 열면 어른 확인을 처음부터 다시 받는다」
+ *     → `chatPaywallFlow.test.tsx` (실컴포넌트 렌더)
+ *   - 「챗 페이월 시트에 `adultVerifiedInitially`를 넘기지 않는다」 → 아래 ⑯ (소스 배선)
+ *
+ * 죽은 가드를 초록으로 남겨 두지 않은 이유: 결제 게이트 주변의 죽은 방어 장치는 다음 사람이
+ * 그것을 진짜 방어로 오인하게 만들고, 그러면 진짜 방어를 건드린다(검수 지적 2026-09-16).
  */
-test("⑭ [Important 3] 결제 시트가 닫히면 ChatPaywall의 부모 게이트가 다시 무장한다", () => {
-  assert.ok(
-    studio.includes("const chatPaywallGateKey = useReopenKey(!checkoutOpen);"),
-    "chatPaywallGateKey가 useReopenKey(!checkoutOpen)로 계산되지 않는다 — 부정(!)이 빠지면 " +
-      "「시트가 열리는」 전이에서 리마운트되어 결제 뒤에서 게이트가 흔들리고, 정작 닫힐 때는 " +
-      "재무장하지 않는다(정확히 반대 동작)",
-  );
-  const iMount = studio.indexOf("<ChatPaywall");
-  assert.ok(iMount > 0, "ChatPaywall 마운트 지점을 못 찾았다");
-  const iPortrait = studio.indexOf("portraitUrl=", iMount);
-  assert.ok(iPortrait > iMount, "ChatPaywall의 portraitUrl prop을 못 찾았다");
-  const keyProp = studio.slice(iMount, iPortrait);
-  /**
-   * 🔴 [점화 Phase 1 Task 5, 2026-09-04] 종전엔 `key={chatPaywallGateKey}` 단일 리터럴이었다.
-   * 지금은 `key={`${chatPaywallGateKey}:${chatPaywallGateFailTick}`}`처럼 **템플릿 리터럴
-   * 안에 중첩된 `{}`가 둘**이다 — `[^}]*` 같은 단순 문자클래스는 첫 `${...}`의 닫는 `}`에서
-   * 멈춰 두 번째 보간을 못 본다(처음 이 테스트를 그렇게 짰다가 실제로 못 잡을 뻔했다).
-   * 그래서 백틱으로 감싼 템플릿 리터럴 전체를 먼저 뽑아 그 **내용물**에서 두 이름을 찾는다.
-   */
-  const templateKeyMatch = keyProp.match(/key=\{`([^`]*)`\}/);
-  assert.ok(
-    templateKeyMatch,
-    "ChatPaywall의 key가 백틱 템플릿 리터럴이 아니다 — chatPaywallGateKey·" +
-      "chatPaywallGateFailTick을 합성한 문자열 key여야 한다",
-  );
-  const keyTemplate = templateKeyMatch![1];
-  assert.ok(
-    keyTemplate.includes("chatPaywallGateKey"),
-    "ChatPaywall의 key 템플릿에 chatPaywallGateKey가 없다 — 부모가 결제 시트를 취소해도 " +
-      "게이트가 풀린 채 남아, 아이가 ₩9,900 결제 시트에 원탭으로 닿는다(감사 P0-3)",
-  );
-  assert.ok(
-    // [점화 Phase 1 Task 5] 시트를 **못 연** 실패(canOpenChatCheckout 등)는 checkoutOpen이
-    // 한 번도 true가 된 적이 없어 위 key 혼자로는 재무장이 안 된다 — 이 tick이 key 템플릿에
-    // 같이 들어 있어야 그 구멍이 메워진다.
-    keyTemplate.includes("chatPaywallGateFailTick"),
-    "ChatPaywall의 key 템플릿에 chatPaywallGateFailTick이 없다 — canOpenChatCheckout 실패 " +
-      "등으로 시트가 안 열려도 부모 게이트(passed)가 재무장되지 않는다",
-  );
-});
 
-/**
- * [Fix round 3 — 계측 단위] 챗 페이월 3단이 **같은 dedup 스코프**로 세는지.
- * `trackFunnel`의 기본 키는 단계 이름(=탭 세션 단위)이라, 한 탭에서 두 이야기가 페이월을
- * 만나면 분모(`shown`)는 잠겨 안 세고 분자(`gate_passed`)는 세어 통과율이 거짓이 된다.
- * 계측은 **소급 수정이 불가능**하므로 배선 자체를 잠근다.
- */
 test("⑮ [계측] chat_paywall 3단이 같은 dedup 스코프를 쓴다", () => {
   assert.ok(
     studio.includes("const trackChatPaywallShown = () => {"),
@@ -511,20 +468,40 @@ test("⑮ [계측] chat_paywall 3단이 같은 dedup 스코프를 쓴다", () =>
  * 있던 같은 결제 버튼을 아이가 원탭 → ₩9,900 시트가 열린다. `canOpenChatCheckout` 가드·
  * catch와 같은 클래스의 구멍이라 같은 처방(`chatPaywallGateFailTick`)을 쓴다.
  */
-test("⑯ [Fix round 1 — Minor] gate === \"wait\" route도 부모 게이트를 재무장한다", () => {
-  const iOpen = studio.indexOf("const openChatCheckout = async");
-  const end = studio.indexOf("\n  };", iOpen);
-  const fn = studio.slice(iOpen, end);
-  const iWait = fn.indexOf('if (gate === "wait")');
-  assert.ok(iWait >= 0, "gate === \"wait\" 분기를 못 찾았다");
-  const iLogin = fn.indexOf('if (gate === "login")', iWait);
-  assert.ok(iLogin > iWait, "gate === \"login\" 분기를 못 찾았다(wait 분기 바로 다음이어야 한다)");
-  const waitBody = fn.slice(iWait, iLogin);
+/**
+ * 🔴 [repoint 2026-09-16] 이 테스트는 원래 「`gate === "wait"` 분기가 재무장 tick을 올린다」를
+ * 잠갔다. 그 장치가 은퇴하면서(ChatPaywall에 리셋할 상태가 없다) **잠글 것이 사라졌다.**
+ *
+ * 그런데 그 분기가 막으려던 **사고 자체는 그대로 있다**: 부모가 버튼을 눌렀는데 세션 해석
+ * 중이라 조용히 return → 부모가 "안 눌렸나" 하고 폰을 아이에게 건넴 → 아이가 같은 버튼을 탭.
+ * 지금 그 사고를 막는 것은 재무장이 아니라 **「그 탭으로 열리는 시트에 덧셈이 서 있다」**이고,
+ * 그것을 보장하는 유일한 배선이 **`adultVerifiedInitially`를 안 넘기는 것**이다.
+ * 그래서 이 테스트를 그 배선으로 옮긴다 — 죽은 가드를 초록으로 두느니 진짜를 잠근다.
+ */
+test("⑯ 챗 페이월 결제 시트에 adultVerifiedInitially를 넘기지 않는다 — 넘기면 덧셈이 통째로 건너뛰어진다", () => {
+  const iMount = studio.indexOf('<CheckoutSheet');
+  assert.ok(iMount > 0, "CheckoutSheet 마운트 지점을 못 찾았다");
+  const close = studio.indexOf("/>", iMount);
+  assert.ok(close > iMount, "CheckoutSheet 여는 태그의 끝을 못 찾았다");
+  /**
+   * 🔴 **JSX 블록 주석을 걷고 본다.** 파일 상단의 `codeOnly`는 `//`·`*`로 **시작하는 줄**만
+   * 걷어서, `/* … *\/` 한 줄짜리·여는 줄은 그대로 남는다. 그래서 「이 prop을 다시 넣지 말
+   * 것」이라고 **경고하는 주석 자체**가 이 검사에 걸렸다(초판이 실제로 그렇게 빨개졌다).
+   * 경고를 적을 수 있어야 하므로 자를 고친다 — 주석은 코드가 아니다.
+   */
+  const props = studio.slice(iMount, close).replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(
-    waitBody.includes("setChatPaywallGateFailTick"),
-    "gate === \"wait\" 분기가 chatPaywallGateFailTick을 올리지 않는다 — 부모가 버튼을 눌러도 " +
-      "조용히 아무 일도 안 일어나는데 passed는 true로 남아, 다음에 화면을 만지는 아이가 " +
-      "원탭으로 결제 버튼에 닿는다",
+    props.includes('variant="chatPaywall"'),
+    "이 마운트가 챗 페이월용이 아니다 — 테스트가 엉뚱한 CheckoutSheet를 보고 있다",
   );
-  assert.ok(waitBody.includes("return"), "gate === \"wait\" 분기가 return하지 않는다");
+  /**
+   * 🔴 여기 `adultVerifiedInitially`가 다시 들어오면 **결제창이 어른 확인 없이 열린다.**
+   * 챗 경로에는 어른 확인을 겸하는 것이 하나도 없어(레거시는 계정 생성 4필드가 겸한다)
+   * 이 게이트가 유일한 방어선이다 — ADR-0053 D6 · 민법 5조 · EU UCPD 부칙 I 28항.
+   */
+  assert.ok(
+    !props.includes("adultVerifiedInitially"),
+    "챗 페이월 CheckoutSheet에 adultVerifiedInitially가 넘어간다 — 부모 게이트(받아올림 덧셈)가 " +
+      "통째로 건너뛰어져 아이가 결제창에 원탭으로 닿는다(ADR-0053 D6이 막는 바로 그 경로)",
+  );
 });
