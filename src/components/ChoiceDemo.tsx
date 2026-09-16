@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { CHOICE_DEMO_SETS, choiceCardSrc } from '@/lib/choiceDemoSets';
+import { CHOICE_DEMO_SETS_EN } from '@/lib/choiceDemoSets.en';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 import { BrandFace } from '@/components/ui/BrandFace';
+import { DemoLangSwitch, type DemoLang } from '@/components/ui/DemoLangSwitch';
 /** 실제 챗 아바타 크기(48). 랜딩 데모는 챗 문법을 그대로 재생하므로 매직넘버 대신 이 상수를 쓴다. */
 import { AVATAR_SIZE } from '@/components/ui/AvatarPortrait';
 import { cn } from '@/lib/utils';
@@ -64,14 +66,36 @@ const SPEAKER_ENTER = 'transition-all duration-300 ease-out';
 const SPEAKER_IN = 'opacity-100 translate-y-0';
 const SPEAKER_OUT = 'opacity-0 translate-y-2.5';
 
+/**
+ * [2026-09-17 편집장 지시] **한국어·영어 둘 다 보인다 — 부록 시연처럼.**
+ * 세 세트를 한 바퀴 돌면 언어가 스스로 갈아 끼워지고(한국어 3 → English 3 → 한국어 …),
+ * 스위치를 누르면 그 언어의 **첫 세트부터** 다시 편다. 규율은 전부 `AppendixDemo`가 먼저
+ * 세운 것을 그대로 따른다(자동 교대 · 누른 뒤에도 교대는 계속 · reduced-motion에서도 스위치는 선다).
+ * 영어 문구는 실제 영어 챗 테이블의 복사본이다(`choiceDemoSets.en.ts` + 스냅샷 테스트).
+ *
+ * 🔴 아래 «아이가 고른 대로 이야기가 이어져요» 킥커는 **두 언어 모두 한국어**다 — 제품 화면이
+ *    아니라 랜딩이 부모에게 다는 이름표라서다(부록 시연의 섹션 제목이 영어판에서도 한국어인 것과
+ *    같은 층). 버블·카드·결과 문장만 제품 문구이고 그것만 언어를 따른다.
+ */
+const SETS_BY_LANG: Record<DemoLang, typeof CHOICE_DEMO_SETS> = { ko: CHOICE_DEMO_SETS, en: CHOICE_DEMO_SETS_EN };
+
 export const ChoiceDemo = () => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
+  const [lang, setLang] = useState<DemoLang>('ko');
   const [index, setIndex] = useState(0);
   /** 0=초기 1=질문 2=선택지 3=선택됨 4=결과 */
   const [phase, setPhase] = useState(0);
   /** 카드 그림 로드 실패한 option id — 깨진 이미지 아이콘 대신 색 타일로 대체 */
   const [failed, setFailed] = useState<Record<string, boolean>>({});
+  /** 스위치를 누르면 올린다 — 재생 effect를 처음부터 다시 세우는 표식(`AppendixDemo`와 같은 장치). */
+  const [restart, setRestart] = useState(0);
   const timers = useRef<number[]>([]);
+  /**
+   * 인터벌 콜백이 읽는 «지금 세트». state 업데이터 안에서 `setLang`을 부르면 StrictMode가
+   * 업데이터를 두 번 돌려 언어가 **두 번** 뒤집힌다 — 그래서 부수효과는 업데이터 밖에서,
+   * 값은 ref로 읽는다.
+   */
+  const indexRef = useRef(0);
 
   const reduced =
     typeof window !== 'undefined' &&
@@ -98,13 +122,30 @@ export const ChoiceDemo = () => {
     play();
     const cycle = window.setInterval(() => {
       // `%`가 마지막 세트 다음을 첫 세트로 감는다 — 멈추는 조건은 없다(위 주석).
-      setIndex((i) => (i + 1) % CHOICE_DEMO_SETS.length);
+      const next = (indexRef.current + 1) % CHOICE_DEMO_SETS.length;
+      // 🔴 한 바퀴가 끝나면 언어를 갈아 끼운다 — 세트 수는 두 언어가 같다(스냅샷 테스트가 잠근다).
+      if (next === 0) setLang((l) => (l === 'ko' ? 'en' : 'ko'));
+      indexRef.current = next;
+      setIndex(next);
       play();
     }, CYCLE_MS);
     return () => { clear(); clearInterval(cycle); };
-  }, [inView, reduced]);
+  }, [inView, reduced, restart]);
 
-  const set = CHOICE_DEMO_SETS[index];
+  /**
+   * 언어를 바꾼다 — **첫 세트부터 다시 편다.** 중간에 갈아타면 «못 본 앞 세트가 다른 언어로
+   * 지나갔다»가 된다. 누른 뒤에도 자동 교대는 계속 돈다(클릭은 재생을 가져가는 것이 아니라
+   * 위치를 옮기는 것 — `AppendixDemo.onSwitchLang`과 같은 규율).
+   */
+  const onSwitchLang = (next: DemoLang) => {
+    if (next === lang) return;
+    setLang(next);
+    indexRef.current = 0;
+    setIndex(0);
+    setRestart((n) => n + 1);
+  };
+
+  const set = SETS_BY_LANG[lang][index];
   const [a, b] = set.options;
 
   return (
@@ -118,6 +159,11 @@ export const ChoiceDemo = () => {
        🔴 lg 미만(2열이 깨져 데모 혼자 서는 폭)은 건드리지 않는다 — 거기서는 옆에 견줄
           대상이 없어 "컴팩트하다"는 판정 자체가 성립하지 않았다. */
     <div ref={ref} className="w-full max-w-[420px] lg:max-w-[470px] mx-auto">
+      {/* 언어 스위치 — 카드 **밖**(위)에 둔다. 부록 시연과 같은 자리·같은 물건이라 두 시연이
+          한 페이지에서 같은 문법으로 읽힌다. 카드 안에 넣으면 `key` 리마운트마다 스위치까지
+          다시 그려져 누른 직후 깜빡인다. 시연 층이 aria-hidden이 아니어서 접근성 제약은 없지만
+          같은 이유로 밖이 맞다. */}
+      <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-3" />
       {/* 지면 = **연한 민트**(편집장 2026-08-29: "하얀색 말고, 배경이 초록이니까 여기도 연한 초록으로").
           🔴 알파(`bg-mint/10` 등)로는 이 방향이 안 나온다 — 이 카드는 민트 섹션 **위**에 있어서
              민트를 얹을수록 섹션보다 **어두워진다**(실측: 섹션 rgb(229,239,232) vs mint/10 카드
@@ -136,8 +182,10 @@ export const ChoiceDemo = () => {
             대신 재생한다**. 실측: 전환 시점에 카드 opacity 0.73 → 0.11 (250ms 동안 새 카드가 보임),
             질문은 그 뒤에야 올라왔다. key를 주면 노드가 새로 마운트돼 opacity 0에서 시작하므로
             퇴장 애니메이션 자체가 없다.
-            ⚠️ 타이밍(PHASE_AT·CYCLE_MS)은 건드리지 않는다 — 편집장이 맞춰 놓은 리듬이다. */}
-        <div key={index}>
+            ⚠️ 타이밍(PHASE_AT·CYCLE_MS)은 건드리지 않는다 — 편집장이 맞춰 놓은 리듬이다.
+            언어도 key에 넣는다 — 스위치로 같은 index(0)에 다른 언어가 오면 index만으로는 리마운트가
+            안 일어나 옛 카드가 새 문장의 퇴장 애니메이션을 대신 재생한다(위와 같은 사고). */}
+        <div key={`${lang}-${index}`}>
           {/* 브랜드 얼굴 + 버블 (편집장 판정 2026-08-03). "이야기 친구" 라벨은 삭제 — 그림이 말한다.
               ⚠️ 알고 고른 트레이드오프다: 챗 문법상 왼쪽 얼굴 = 말하는 사람이라 여기서는
               빨간머리가 AI처럼 읽힌다. 앱 안 규칙(빨간머리 = 아이 본인, 아이는 오른쪽)과 반대다.
