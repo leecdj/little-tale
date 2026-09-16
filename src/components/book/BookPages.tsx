@@ -11,6 +11,8 @@
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**.
  */
 import { Fragment, forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { HiddenMilli } from "@/components/book/HiddenMilli";
+import type { MilliSpot } from "@/lib/hiddenMilli";
 import { bookShellCopy, fill } from "@/lib/bookShellCopy";
 import { deskProseScale, phoneProseFontPx, tabletProseFontPx, PROSE_LINE_HEIGHT } from "@/lib/bookTypeScale";
 import { PAGE_SHELL, PAGE_SHELL_LEFT, PAGE_SHELL_RIGHT } from "./pageShell";
@@ -114,7 +116,14 @@ export const ImagePage = forwardRef<HTMLDivElement, {
   onRetry?: () => void;
   /** 그 책의 언어 (ADR-0052) — 쪽 안의 틀 문구가 이걸 따른다. */
   language?: string;
-}>(({ page, isLocked, portraitUrl, characterName, justArrived, pieces, theme, onRetry, language }, ref) => {
+  /**
+   * [숨은 밀리] 이 쪽에 밀리가 숨는 자리. 숨지 않는 쪽이면 `null`/`undefined`(현행 그대로).
+   * 판정은 화면이 안 한다 — `@/lib/hiddenMilli`가 책 단위로 정하고 호출부가 실어 보낸다.
+   */
+  milliSpot?: MilliSpot | null;
+  milliFound?: boolean;
+  onMilliFound?: () => void;
+}>(({ page, isLocked, portraitUrl, characterName, justArrived, pieces, theme, onRetry, language, milliSpot, milliFound, onMilliFound }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   const shell = bookShellCopy(language);
   return (
@@ -178,6 +187,15 @@ export const ImagePage = forwardRef<HTMLDivElement, {
             />
             {/* [조각 극장] 도착 순간 1회 — 조각들이 그림 속으로 빨려 들어간다(수렴 0.6s < 창 700ms) */}
             {justArrived && pieces && pieces.length > 0 && <PieceGatherOverlay pieces={pieces} theme={theme} />}
+            {/* [숨은 밀리] 그림이 실제로 있는 쪽에만 — 로딩·잠금 쪽에 「찾아보세요」는 거짓말이다. */}
+            {milliSpot && (
+              <HiddenMilli
+                spot={milliSpot}
+                found={!!milliFound}
+                onFound={() => onMilliFound?.()}
+                language={language}
+              />
+            )}
           </div>
         ) : (
           <div className="w-full h-full p-4 sm:p-6 flex flex-col items-center justify-center gap-3 text-center">
@@ -335,7 +353,11 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
    * 판정은 `useSinglePageBook()` 하나가 한다(폭이 아니라 화면 방향).
    */
   tablet?: boolean;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry, language, tablet }, ref) => {
+  /** [숨은 밀리] ImagePage와 같은 계약 — 숨지 않는 쪽이면 없다. */
+  milliSpot?: MilliSpot | null;
+  milliFound?: boolean;
+  onMilliFound?: () => void;
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry, language, tablet, milliSpot, milliFound, onMilliFound }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   const shell = bookShellCopy(language);
   const bodyText = page.content.trim();
@@ -441,6 +463,15 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
               />
               {/* [조각 극장] 도착 순간 1회 수렴 — ImagePage와 같은 계약 (컨테이너가 이미 relative) */}
               {justArrived && pieces && pieces.length > 0 && <PieceGatherOverlay pieces={pieces} theme={theme} />}
+              {/* [숨은 밀리] ImagePage와 같은 계약 — 그림이 실제로 있는 쪽에만 */}
+              {milliSpot && (
+                <HiddenMilli
+                  spot={milliSpot}
+                  found={!!milliFound}
+                  onFound={() => onMilliFound?.()}
+                  language={language}
+                />
+              )}
             </>
           ) : (
             <div className="w-full h-full p-3 flex flex-col items-center justify-center gap-2 text-center">

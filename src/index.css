@@ -288,6 +288,20 @@
   .animate-pop { animation: pop 0.32s ease-out both; }
   .animate-celebrate { animation: celebrate 0.6s ease-in-out; }
 
+  /* [숨은 밀리 2026-09-16] 아이가 밀리를 **찾아낸** 순간 1회. 한 번 크게 튀었다 제자리로.
+     🔴 끝 상태가 scale(1)인 것이 중요하다 — 「찾았다」는 신호를 이 움직임이 **혼자 지지 않는다.**
+        빛 번짐(drop-shadow)과 쪽 아래 문구가 같은 사실을 말하므로, 모션을 끈 아이도
+        자기가 찾았다는 것을 안다. 커진 채로 끝내면 그 아이만 아무 표시를 못 받는다.
+     reduced-motion 감속 목록에는 안 넣는다 — 무한 반복 장식이 아니라 1회 보상이고,
+     호출부가 `motion-reduce:animate-none`으로 이미 끈다(animate-pop과 같은 분류). */
+  @keyframes milli-found {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.42); }
+    70%  { transform: scale(0.96); }
+    100% { transform: scale(1); }
+  }
+  .animate-milli-found { animation: milli-found 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) 1 both; }
+
   /* [감사 P0-1] 책 착지 — 완성된 책이 처음 놓이는 순간 1회. 위에서 내려와 살짝 눌렸다
      제자리로(무게감). 그림자는 컨테이너가 이미 갖고 있어 함께 퍼진다.
      ⚠️ **탭 관문이 아니다.** 설계 검토(2026-07-30)에서 "아이가 탭해서 여는" 안은

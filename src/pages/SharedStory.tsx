@@ -12,6 +12,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useHiddenMilli } from "@/components/book/useHiddenMilli";
+import { STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import HTMLFlipBook from "react-pageflip";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,6 +65,16 @@ const SharedStory = () => {
   const { singlePage: mobileSpread, tablet: tabletSingle } = useSinglePageBook();
   const [state, setState] = useState<LoadState>("loading");
   const [book, setBook] = useState<SharedBook | null>(null);
+
+  /**
+   * [숨은 밀리] 링크로 받은 책에서도 **같은 쪽·같은 자리**에 숨어 있어야 한다 — 아이가
+   * 「여기 있었어」를 보여 주는 화면이 이쪽이기 때문이다. 그래서 씨앗은 토큰이 아니라
+   * **제목**이다(미리보기와 공유가 나눠 갖는 유일한 안정 문자열 · PreviewStory 같은 자리 주석).
+   *
+   * 🔴 이 줄도 위 `useSinglePageBook`과 **같은 이유로 조기 return보다 위**다 — 아래로 내리면
+   *    loading 렌더와 ready 렌더의 훅 개수가 달라져 공유 링크가 열릴 때마다 크래시한다.
+   */
+  const milli = useHiddenMilli(book?.title?.trim() || null, STORYBOOK_PAGE_COUNT);
   const flipRef = useRef<{ pageFlip?: () => { flipNext: () => void; flipPrev: () => void } } | null>(null);
 
   // 검색엔진 색인 차단 — 헤더(vercel.json)가 1차 방어이고, 이건 렌더 후 크롤러(JS 실행형)용 보강.
@@ -221,6 +233,9 @@ const SharedStory = () => {
                         page={{ number: p.number, content: p.content, imageUrl: p.imageUrl ?? undefined }}
                         language={sharedLang}
                         tablet={tabletSingle}
+                        milliSpot={milli.spotFor(p.number)}
+                        milliFound={milli.isFound(p.number)}
+                        onMilliFound={() => milli.markFound(p.number)}
                       />,
                     ]
                   : [
@@ -228,6 +243,9 @@ const SharedStory = () => {
                         key={`i-${p.number}`}
                         page={{ number: p.number, imageUrl: p.imageUrl ?? undefined }}
                         language={sharedLang}
+                        milliSpot={milli.spotFor(p.number)}
+                        milliFound={milli.isFound(p.number)}
+                        onMilliFound={() => milli.markFound(p.number)}
                       />,
                       <TextPage
                         key={`t-${p.number}`}

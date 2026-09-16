@@ -74,6 +74,14 @@ export type BookShellCopy = {
   inMyBook: string;
   tapToStart: string;
   /**
+   * ── 숨은 밀리 (2026-09-16 · 편집장 D3-a·D4-a)
+   * 챗에서 이야기하던 밀리가 책 다섯 쪽에 숨어 있다. 아이가 찾아 누르면 두 번째 문구가 된다.
+   * 🔴 **아이에게 직접 말을 거는 글자**라 여기 산다 — 부모의 결정이 개입하지 않는다.
+   * 🔴 「밀리」는 음역이다(ADR-0048 — 고유명사라 어휘로 안 센다).
+   */
+  findMilli: string;
+  foundMilli: string;
+  /**
    * 낭독 목소리 이름 — **아이가 고르는 것**이라 언어를 따른다.
    * ⚠️ 순서는 여기가 아니라 `voicePersonas.PERSONA_UI`가 정한다(편집장 결정 2026-08-05 —
    *    첫 항목이 기본 목소리다). 여기는 **이름만** 준다.
@@ -132,6 +140,8 @@ const KO: BookShellCopy = {
   whereDidISeeIt: "{word}, 어디서 봤더라?",
   inMyBook: "내 책에서!",
   tapToStart: "화면을 누르면 바로 시작해요",
+  findMilli: "숨은 밀리를 찾아보세요!",
+  foundMilli: "찾았다! 밀리가 여기 있었네",
   personaMom: "엄마",
   personaDad: "아빠",
   personaGrandma: "할머니",
@@ -172,6 +182,8 @@ const EN: BookShellCopy = {
   whereDidISeeIt: "{word} — where did I see it?",
   inMyBook: "In my book!",
   tapToStart: "Tap the screen to start",
+  findMilli: "Find Milli hiding on this page!",
+  foundMilli: "Found Milli! Right here all along",
   personaMom: "Mom",
   personaDad: "Dad",
   personaGrandma: "Grandma",

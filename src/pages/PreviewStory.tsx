@@ -105,6 +105,7 @@ const PRICE_LABEL = DIGITAL_PRICE_LABEL;
 
 // 책 페이지 렌더러는 공유 뷰어(/s/:token)와 공용이라 @/components/book/BookPages로 분리했다
 // (F9 설계 §9-10 — 복제하면 조판 수정이 한쪽만 적용되는 영구 포크가 된다).
+import { useHiddenMilli } from "@/components/book/useHiddenMilli";
 import {
   ImagePage,
   TextPage,
@@ -982,6 +983,33 @@ const PreviewStory = () => {
         // (무료 3·4쪽은 도달 기반 생성이라 순서가 뒤집힐 수 있다, previewLazyImages.ts)
         .map((p) => ({ page: p.number, url: p.imageUrl as string })),
     [storyPages],
+  );
+
+  /**
+   * [숨은 밀리 2026-09-16] 이 책의 밀리 — 다섯 쪽에 숨고, 아이가 누르면 찾은 것이 된다.
+   *
+   * 씨앗은 «이 책을 가리키는 안정된 문자열»이면 된다. DB id가 가장 좋지만 무료 구간에서는
+   * 아직 없을 수 있어 제목으로 떨어진다(저작 제목은 그 책에서 안 바뀐다). 훅이 **처음 생긴
+   * 값으로 굳히므로**, 읽는 도중 id가 생겨도 밀리는 이사하지 않는다.
+   */
+  const milli = useHiddenMilli(
+    /* 🔴 **씨앗은 제목 «하나»다. 스토리 id로 떨어지지 않는다.**
+       공유 뷰어(`/s/:token`)와 자리가 맞아야 하는데, 공유 페이로드는 설계상 스토리 id를
+       **안 준다**(`shared-story/index.ts` — 토큰으로만 연다). 두 화면이 나눠 갖는 안정된
+       문자열은 제목뿐이다.
+
+       ⚠️ **한때 id를 폴백으로 뒀다가 검수에서 잡혔다**(2026-09-16). 「제목이 먼저니까
+          괜찮다」고 적어 뒀는데 실행 순서가 그 반대였다 — `storyTitle`은 첫 렌더에 언제나
+          `""`이고(`:412`) 실제 제목은 effect/`.then()`에서 **나중에** 온다. 반면
+          `dbStoryId`는 `StoryStudio`가 이 화면으로 오기 **전에** 이미 심어 둔다. 그래서
+          OR 체인은 매번 id로 떨어졌고, 훅의 «첫 값으로 굳히기»가 그 id를 박아 버려
+          제목은 영영 기회를 못 얻었다 ⇒ 공유 링크에서 밀리가 다른 쪽에 있었다.
+          폴백을 되살리려면 그 순서를 먼저 뒤집어야 한다.
+
+       제목이 늦게 와도 실사용에 지장이 없다 — 밀리는 `page.imageUrl`이 있는 쪽에만 그려지고,
+       그림은 제목보다 늦게 도착한다. */
+    (storyTitle && storyTitle.trim()) || null,
+    STORYBOOK_PAGE_COUNT,
   );
 
   /**
@@ -3372,6 +3400,9 @@ const PreviewStory = () => {
                             freeShots={freeShots}
                             onPayClick={openPayModal}
                             onRetry={page.imagePrompt ? () => retryPageImage(page.number, page.imagePrompt) : undefined}
+                            milliSpot={milli.spotFor(page.number)}
+                            milliFound={milli.isFound(page.number)}
+                            onMilliFound={() => milli.markFound(page.number)}
                           />
                         ))
                       : displayPages.flatMap((page) => [
@@ -3386,6 +3417,9 @@ const PreviewStory = () => {
                             pieces={theaterPieces}
                             theme={theaterTheme}
                             onRetry={page.imagePrompt ? () => retryPageImage(page.number, page.imagePrompt) : undefined}
+                            milliSpot={milli.spotFor(page.number)}
+                            milliFound={milli.isFound(page.number)}
+                            onMilliFound={() => milli.markFound(page.number)}
                           />,
                           <TextPage
                             key={`txt-${page.number}`}
