@@ -36,12 +36,10 @@ const OPENAI_API_KEY = loadKey("OPENAI_API_KEY");
 const GEMINI_API_KEY = loadKey("GEMINI_API_KEY");
 if (!OPENAI_API_KEY || !GEMINI_API_KEY) { console.error("OPENAI_API_KEY/GEMINI_API_KEY 필요"); process.exit(1); }
 
-// bookTypes.ts CHARACTER_VISUAL_STYLE_VARIANTS 와 동기 (프론트 import 회피 위해 인라인)
-const STYLE_VARIANTS = [
-  `3D cute CGI character.\nSoft warm lighting, glossy eyes with white catchlights.\nSmooth fur/skin, rounded chubby proportions.`,
-  `2D anime chibi character.\nClean lineart, flat cel shading, bright colors.\nVery large sparkly eyes, super-deformed proportions.`,
-  `Crayon pastel children's book illustration.\nHand-drawn wax crayon texture with visible soft grain strokes.\nBold simplified shapes, thick rounded outlines, warm playful palette.`,
-];
+// 화풍은 **정본에서 직접 읽는다** — 사본을 두면 정본을 고친 날 이 도구만 옛 화풍을 렌더한다
+// (2026-09-16 실사고: 재질 앵커를 고쳤는데 여기 사본이 구문장이라, 화풍 축을 재는 도구가
+//  전/후 같은 프롬프트를 내보낼 뻔했다). bookTypes.ts는 import가 없는 순수 상수 모듈이다.
+import { CHARACTER_VISUAL_STYLE_VARIANTS as STYLE_VARIANTS } from "../src/lib/bookTypes.ts";
 const STYLE_LABEL = ["3D CGI", "애니 치비", "크레용"];
 
 const [theme = "adventure", seedArg = "1", pickArg = "A", styleArg = "0"] =

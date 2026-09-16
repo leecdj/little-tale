@@ -89,18 +89,46 @@ export interface Character {
   selectedArtStyleVariantIndex?: number;
 }
 
-/** Edge `CHARACTER_IMAGE_STYLE_VARIANT_HINTS` 와 문구 동기화 */
+/**
+ * Edge `CHARACTER_IMAGE_STYLE_VARIANT_HINTS` 와 문구 동기화.
+ *
+ * 🔴 **재질(medium)은 «인물»이 아니라 «그림 전체»에 붙인다** (2026-09-16 진단).
+ *
+ * 구판은 셋 중 둘이 「3D cute CGI **character**」·「2D anime chibi **character**」였다 —
+ * 재질을 인물에 매어 둔 문장이다. 그래서 인물이 화면을 크게 차지하는 쪽에서는 버티지만,
+ * **인물이 작아지거나 아예 없어지면 재질을 붙들 말이 사라진다.** 그 빈자리를 프롬프트가
+ * 곳곳에서 반복하는 「children's storybook illustration」이 채우고, 그 말의 기본값이
+ * **2D 페인팅**이다. 셋 중 크레용판만 「…children's book **illustration**」이라
+ * 혼자 버텼다.
+ *
+ * 실측(2026-09-16):
+ *   · 통제 실험 — 같은 장면·같은 프롬프트로 화풍만 바꿔 구운 사물 샷 3장 중
+ *     0번(3D)은 3D가 아니었고, 1번은 절반만 맞았고, 2번(크레용)만 제대로 나왔다.
+ *   · 라이브 책 `62bb3cdf`(화풍 0번) 10쪽 중 **4쪽이 2D 페인팅으로 이탈**(2·4·6·10),
+ *     2쪽이 경계, 버틴 4쪽은 전부 주인공이 화면을 크게 차지한 쪽이었다.
+ *
+ * ⚠️ **낱말 두 무리를 넘지 말 것** — `helperPortrait.styleIdxFromArtStyle`이
+ *    `/anime|chibi|cel/`(→1)·`/crayon|pastel|hand-drawn/`(→2)로 가른다.
+ *    0번 문장에 그 낱말이 하나라도 섞이면 조연 초상이 **다른 화풍으로** 그려진다.
+ *    (그래서 0번의 부정절이 「never a flat drawing」이지 「not anime cel-shading」이 아니다.)
+ *
+ * ⚠️ **첫 줄이 곧 식별자다** — `objectShotArt.styleIndexOf`가 첫 줄로 화풍 번호를 가른다.
+ *    크레용판 첫 줄을 일부러 그대로 뒀다(이미 옳은 문장이고, 구 책의 매칭도 안 깨진다).
+ *    0·1번은 첫 줄이 바뀌므로 그쪽 파일이 구 첫 줄 별칭을 따로 들고 있다.
+ */
 export const CHARACTER_VISUAL_STYLE_VARIANTS: readonly string[] = [
-  `3D cute CGI character.
-Soft warm lighting, glossy eyes with white catchlights.
-Smooth fur/skin, rounded chubby proportions.`,
-  `2D anime chibi character.
-Clean lineart, flat cel shading, bright colors.
-Very large sparkly eyes, super-deformed proportions.`,
+  `3D rendered CGI picture-book illustration.
+Every element in the image is a 3D render — characters, animals, plants, props and background alike: volumetric modeled forms, soft global illumination, gentle depth of field, glossy highlights with white catchlights.
+Rounded chubby proportions, smooth skin and fur.
+Never a flat drawing, never painted brushwork, never line art.`,
+  `2D anime cel-shaded picture-book illustration.
+Every element in the image is drawn as 2D anime artwork — characters, animals, plants, props and background alike: clean crisp lineart, flat cel shading with hard-edged shadows, bright saturated colors.
+Characters are chibi, super-deformed, with very large sparkly eyes.
+Never a 3D render, never soft painterly brushwork, never photographic.`,
   `Crayon pastel children's book illustration.
-Hand-drawn wax crayon texture with visible soft grain strokes.
-Bold simplified shapes, thick rounded outlines, warm playful palette.
-Keep the character design clear and readable, with one dominant accent color.`,
+Every element in the image is drawn in wax crayon — characters, animals, plants, props and background alike: visible soft grain strokes, bold simplified shapes, thick rounded outlines, warm playful palette.
+Keep the character design clear and readable, with one dominant accent color.
+Never a 3D render, never smooth digital airbrush, never photographic.`,
 ];
 
 function clampStyleVariantIndex(index: number | undefined): number {

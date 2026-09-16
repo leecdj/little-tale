@@ -16,12 +16,21 @@ import { buildPageImagePrompt } from "../supabase/functions/_shared/prompts/imag
 import type { SceneSpec } from "../supabase/functions/_shared/prompts/companionSceneSpec.ts";
 import type { MainCharacter, StoryTheme } from "../supabase/functions/_shared/types.ts";
 
-/** 화풍 슬롯 — `bookTypes.ts` CHARACTER_VISUAL_STYLE_VARIANTS와 같은 문자열(프런트 import 회피). */
-export const STYLE_VARIANTS = [
-  `3D cute CGI character.\nSoft warm lighting, glossy eyes with white catchlights.\nSmooth fur/skin, rounded chubby proportions.`,
-  `2D anime chibi character.\nClean lineart, flat cel shading, bright colors.\nVery large sparkly eyes, super-deformed proportions.`,
-  `Crayon pastel children's book illustration.\nHand-drawn wax crayon texture with visible soft grain strokes.\nBold simplified shapes, thick rounded outlines, warm playful palette.`,
-];
+/**
+ * 화풍 슬롯 — **정본에서 직접 읽는다**(2026-09-16).
+ *
+ * 전에는 「프런트 import 회피」를 이유로 같은 문자열을 여기 베껴 뒀다. 그런데 이 파일의 존재
+ * 이유가 바로 **「내가 판정하는 그림 = 아이가 받는 그림」**이다 — 화풍 문자열만 사본으로 두면
+ * 그 전제가 정확히 화풍 축에서 깨진다. 실제로 그렇게 됐다: 2026-09-16에 재질 앵커 결함을
+ * 고치면서 정본 셋을 다시 썼는데, 사본은 구문장 그대로라 **샘플북·통독 렌더만 옛 화풍으로**
+ * 나갈 뻔했다.
+ *
+ * `bookTypes.ts`는 import가 하나도 없는 순수 상수/타입 모듈이라 스크립트에서 끌어와도
+ * 프런트 의존이 딸려오지 않는다(`gen_object_shots.ts`가 이미 같은 방식이다).
+ */
+import { CHARACTER_VISUAL_STYLE_VARIANTS } from "../src/lib/bookTypes.ts";
+
+export const STYLE_VARIANTS = CHARACTER_VISUAL_STYLE_VARIANTS;
 
 /** 조연 초상 프롬프트의 화풍 꼬리표 — 본문 화풍과 짝이 맞아야 한 권처럼 보인다. */
 export const PORTRAIT_STYLE_TAG = [

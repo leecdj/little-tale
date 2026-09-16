@@ -119,6 +119,15 @@ its clothes — not in the background, not reflected, not peeking in at an edge.
 ART STYLE (CONSISTENT ACROSS ALL PAGES):
 ${artStyle}
 
+MEDIUM ON A PAGE WITH NO CHARACTER (read this twice):
+The ART STYLE above names the medium of this ENTIRE IMAGE — it is not a description of a
+character. There is no character on this page, so the medium lives entirely in the object,
+the ground, the light and the scenery: render THOSE in exactly that medium, with the same
+line quality, shading, texture and finish as every other page of this book.
+A page without a character is still the same book. Do NOT fall back to a generic
+"children's storybook illustration" look, and do NOT switch to flat 2D painting
+just because no character is present.
+
 Scene style unity (CRITICAL — single image):
 ${STYLE_KIT.sceneStyleUnity}
 
