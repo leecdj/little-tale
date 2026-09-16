@@ -92,7 +92,26 @@ export const ChatPaywall = ({
   const [passed, setPassed] = useState(false);
 
   return (
-    <div className="flex w-full flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+    /**
+     * 🔴 [폭 상한 2026-09-15 편집장] `mx-auto max-w-md`가 없으면 데스크탑에서 **864px**이 된다.
+     *
+     * 이 컴포넌트엔 반응형 분기가 한 줄도 없어 폭이 전부 부모(챗 입력 영역 래퍼,
+     * `StoryStudio` `max-w-2xl lg:max-w-4xl`)에서 온다 — 모바일 358px 배치가 lg에서 2.4배로
+     * 늘어나고, 그러면 결제 버튼이 **버튼이 아니라 864px 코랄 띠**로 읽힌다(실측 2026-09-15:
+     * 1200×687에서 패널이 화면 폭의 72%·면적의 42%를 흰 면으로 덮어 무대 아트를 죽였다).
+     * 적용 후 실측: 패널 448px(37%) · CTA 406×44(줄바꿈 0) · 모바일 358px 불변.
+     *
+     * ⚠️ **부모 래퍼를 좁히지 말 것** — 그 컨테이너는 선택지 카드(`ChoiceCards`)와 공유라
+     *    같이 좁아진다. 폭 제어는 이 컴포넌트가 스스로 가진다.
+     * 편집장 요청 «≈460px»를 Tailwind 스케일의 이웃 값 `max-w-md`(448px)로 앉혔다 — 차이 2.6%.
+     *    (초안은 이 선택의 근거로 미감 헌장 법3·법4를 들었는데 **틀린 인용이라 뺐다** — 그 둘은
+     *     비스케일 *반경·간격*을 재는 자이지 폭을 다루지 않고, 형제인 `ChoiceCards`가 이미
+     *     `lg:max-w-[80%]` 임의값을 쓴다. 검수 지적 2026-09-15.)
+     * ⚠️ 안내문의 `-mx-5 self-stretch border-y`(아래)는 «패널 벽까지 닿는 구획»이 화자 계약
+     *    4번째 조항이다. 폭이 줄어 그 줄이 짧아져도 **카드로 되감싸지 말 것** — 테스트는
+     *    클래스만 보므로 초록이어도 인상이 바뀔 수 있다(설계검토 2026-09-15 경고).
+     */
+    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
       {portraitUrl && (
         /**
          * 🔴 [점화 Phase 1 Task 4 — 2026-09-04 편집장 판정 → Fix round 1 강화] "말하는
