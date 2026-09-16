@@ -707,9 +707,13 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               // 버려진 쪽은 remapPages가 가장 가까운 남은 쪽에 붙인다 — 안 그러면 조연이 책에서 증발한다.
               helpeePages: goalOpt.helpee?.pages ? remapPagesFor(goalOpt.helpee.pages, STORYBOOK_PAGE_COUNT) : undefined,
               // 팔레트 expressions도 **옛 20장 키**다(helpee.pages와 같은 사정). 키를 새 쪽으로 옮긴다.
-              helpeeExpressions: goalOpt.helpee?.expressions
-                ? Object.fromEntries(Object.entries(goalOpt.helpee.expressions).map(([k, v]) => [newPageOfFor(Number(k), STORYBOOK_PAGE_COUNT), v]))
-                : undefined,
+              // [상태 아크 2026-09-16] goal 공유 권은 expressionsByBook["s{시드}{분기}"]가 있으면 통째 대체.
+              helpeeExpressions: (() => {
+                const ex = goalOpt.helpee?.expressionsByBook?.[`s${seed}${bi === 1 ? "B" : "A"}`] ?? goalOpt.helpee?.expressions;
+                return ex
+                  ? Object.fromEntries(Object.entries(ex).map(([k, v]) => [newPageOfFor(Number(k), STORYBOOK_PAGE_COUNT), v]))
+                  : undefined;
+              })(),
               scenery: sceneCols?.[page]?.scenery,
               props: sceneCols?.[page]?.props,
               /* [샷 배치 2026-09-02] 사물 샷이 담는 것 — 그 쪽이 `shot: "object"`일 때만 쓰인다. */
