@@ -718,7 +718,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    *    `adultVerifiedInitially`(=false)로 되돌린다. 그래서 취소하고 다시 열면 부모 게이트를 처음부터
    *    다시 받는다. 그 성질을 잠그는 것은 `chatPaywallFlow.test.tsx`의
    *    「시트를 취소하고 다시 열면 어른 확인을 처음부터 다시 받는다」이고, 이 화면이
-   *    `adultVerifiedInitially`를 **안 넘기는지**는 `chatPaywallRenderWiring.test.ts` ⑭가 잠근다.
+   *    `adultVerifiedInitially`를 **안 넘기는지**는 `chatPaywallRenderWiring.test.ts` ⑯이 잠근다.
    */
   /**
    * 🔴 페이월에 **막힌 그 질문**. 결제가 끝나면 이걸 `heldQuestionRef`로 올려
