@@ -7,20 +7,39 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { ParentGate, makeParentGateProblem } from "./ParentGate";
 
 describe("ParentGate", () => {
-  it("두 자리끼리 더한다 — 한 자리면 아이가 푼다", () => {
-    for (let i = 0; i < 200; i++) {
+  /**
+   * 🔴 [ADR-0056 · 2026-09-16] 여기 있던 덧셈 계약 둘(「두 자리끼리 더한다」·「받아올림이
+   * 반드시 있다」)을 걷고 곱셈구구 계약으로 바꿨다.
+   *
+   * 바꾼 축은 난이도가 아니라 **인출 방식**이다 — 어른에게 구구단은 «계산»이 아니라
+   * 즉답 인출이고, 아이에게는 받아올림 덧셈보다 **한 학기 늦다**(초2-2 vs 초2-1).
+   * 그래서 어른은 더 쉽고 아이는 더 어렵다. 경위·기각한 대안은 ADR-0056.
+   */
+  it("🔴 곱셈구구 6~9단만 낸다 — 1·2·5단은 배우기 전에도 세어서 푼다", () => {
+    for (let i = 0; i < 400; i++) {
       const p = makeParentGateProblem();
-      expect(p.a).toBeGreaterThanOrEqual(10);
-      expect(p.b).toBeGreaterThanOrEqual(10);
-      expect(p.a + p.b).toBe(p.answer);
+      expect(p.a).toBeGreaterThanOrEqual(6);
+      expect(p.a).toBeLessThanOrEqual(9);
+      expect(p.b).toBeGreaterThanOrEqual(6);
+      expect(p.b).toBeLessThanOrEqual(9);
+      expect(p.a * p.b).toBe(p.answer);
     }
   });
 
-  it("받아올림이 반드시 있다 — 없으면 자릿수 덧셈으로 풀린다", () => {
-    for (let i = 0; i < 200; i++) {
+  /**
+   * 🔴 **덧셈으로 되돌아가는 것을 막는다** — 특히 「한 숫자를 0으로」(`43 + 30`).
+   * 받아올림이 사라져 아이가 자릿수별로 푼다(ADR-0053 D6이 「20+30은 푼다」로 막은 상태).
+   * 그리고 «한 숫자가 0으로 끝난다»와 «받아올림이 있다»는 **동시에 성립할 수 없다**.
+   * 되돌릴 일이 생기면 ADR-0056 «대안 ①»(합 100 미만 덧셈)으로 간다 — 그때 이 테스트도 함께.
+   */
+  it("🔴 답이 합이 아니라 곱이다 — 덧셈으로 조용히 되돌아가지 않는다", () => {
+    let differed = 0;
+    for (let i = 0; i < 400; i++) {
       const p = makeParentGateProblem();
-      expect((p.a % 10) + (p.b % 10)).toBeGreaterThanOrEqual(10);
+      expect(p.answer).not.toBe(p.a + p.b);
+      if (p.a * p.b !== p.a + p.b) differed++;
     }
+    expect(differed, "곱과 합이 항상 같다 — 문제 공간이 무너졌다").toBe(400);
   });
 
   it("정답을 넣어야 onPass가 불린다", () => {

@@ -69,7 +69,7 @@ const StudioPair = () => {
         onOpenChange={setCheckoutOpen}
         resolveStoryId={() => "db-1"}
         /* 🔴 [2026-09-16] `adultVerifiedInitially`를 **더 이상 안 넘긴다**(=false).
-           덧셈이 패널에서 시트로 옮겨왔으므로 챗 경로의 어른 확인은 **여기가 유일한 자리**다.
+           게이트가 패널에서 시트로 옮겨왔으므로 챗 경로의 어른 확인은 **여기가 유일한 자리**다.
            true로 되돌리면 결제창이 어른 확인 **없이** 열린다 — 그게 이 파일이 막는 것이다. */
         parentGateProblem={PROBLEM}
         /* [점화 Phase 1 Task 2] StoryStudio가 실제로 넘기는 값과 같은 모양이어야 이 파일이
@@ -93,8 +93,8 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
    * 새 흐름: 패널에서 **가격·CTA 먼저** → 누르면 시트 → **시트에서 덧셈**.
    *
    * 즉 덧셈은 **없어진 것이 아니라 한 칸 뒤로 갔다.** 아래 셋이 그 사실을 잠근다.
-   * ⚠️ 시트의 게이트는 **`ParentGate`(받아올림 덧셈)**이지 `ParentalGate`(2초 꾹 누르기)가
-   *    아니다 — ADR-0053 D6이 그 통일을 기각했다(민법 5조 · EU UCPD 부칙 I 28항).
+   * ⚠️ 시트의 게이트는 **`ParentGate`(곱셈구구 6~9단 · ADR-0056)**이지 `ParentalGate`(2초
+   *    꾹 누르기)가 아니다 — ADR-0053 D6이 그 통일을 기각했다(민법 5조 · EU UCPD 부칙 I 28항).
    *    여덟 살에게 2초 누르기는 장벽이 아니다.
    */
   it("🔴 결제하기를 눌러도 어른 확인 없이는 결제 단계에 못 간다 — 덧셈이 시트에 선다", async () => {
@@ -110,14 +110,21 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
     expect(screen.queryByRole("button", { name: /결제하기/ })).toBeNull();
   });
 
-  it("🔴 시트의 게이트는 «덧셈»이다 — 꾹 누르기로 바뀌면 여덟 살이 통과한다", async () => {
+  it("🔴 시트의 게이트는 «곱셈구구»다 — 꾹 누르기로 바뀌면 여덟 살이 통과한다", async () => {
     vi.stubEnv("VITE_CHAT_PAYWALL_Q3", undefined);
     render(<StudioPair />);
     fireEvent.click(screen.getByRole("button", { name: /받기/ }));
     await screen.findByRole("dialog");
-    // 덧셈의 지문: 답 입력칸 + 「확인」 버튼. 꾹 누르기면 둘 다 없다.
+    // 곱셈 게이트의 지문: 답 입력칸 + 「확인」 버튼. 꾹 누르기면 둘 다 없다.
     expect(screen.getByLabelText("답")).toBeTruthy();
     expect(screen.getByRole("button", { name: "확인" })).toBeTruthy();
+    /**
+     * 🔴 [ADR-0056] **화면에 실제로 «×»가 뜨는지**를 잠근다 — 생성기만 곱셈으로 바꾸고
+     * 렌더가 «+»로 남으면 부모가 틀린 답을 넣는다(화면과 채점이 갈린다). 생성기 계약은
+     * `ParentGate.test.tsx`가 따로 잰다; 여기는 **보이는 것**이 소관이다.
+     */
+    expect(screen.getByText(/×/), "게이트가 화면에 곱셈 기호를 안 보여준다").toBeTruthy();
+    expect(screen.queryByText(/\d+\s*\+\s*\d+/), "덧셈 기호가 남아 있다 — ADR-0056 이전 형태").toBeNull();
     expect(
       screen.queryByText(/꾹/),
       "시트가 꾹 누르기 게이트로 바뀌었다 — ADR-0053 D6이 기각한 통일이다",
