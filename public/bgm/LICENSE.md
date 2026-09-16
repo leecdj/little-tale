@@ -1,57 +1,65 @@
-# Little Tale — 밝은 인스트루멘털 BGM 라이선스
+# Little Tale — 무대 BGM 6종
 
-무대 모드(게임화 2단계) 6종 BGM. **전부 단일 CC0 (Creative Commons Zero / Public Domain)** — 표기 의무 없음. 아래는 출처 추적·재현을 위한 기록(법적 의무 아님).
-
-> **2026-07-12 2차 큐레이션 — 밝은 인스트루멘털로 전면 교체.** 1차 잔잔한 앰비언트·필드 레코딩(새·물·패드) 6종을 사용자 판정("다 별로 — 아이들이 좋아할 밝은 음악이어야")에 따라 폐기하고, 밝고 경쾌한 **무가사 인스트루멘털**(칩튠·오르골·벨·플럭)로 전면 교체. 스펙 §4 가드레일 개정판(commit b7df15a: "밝고 경쾌한 무가사 인스트루멘털, 가사·보컬만 금지") 준수. 6종 모두 가사·보컬 없음.
->
-> **2026-07-12 사용자 확정 후속 조정 (2건)**: ① **nature=새소리** — 2차 밝은 인스트루멘털 대신 1차 큐레이션의 새소리 필드 레코딩(`park_ambience_birds.wav`, 1차에서는 adventure 슬롯)으로 교체. 2차 전면 교체의 **예외**로 확정. ② **friendship은 대안 풀로 스왑** — 본선 We Are Prophet 대신 대안 풀의 Bouncy Hamster Dancing으로 교체.
->
-> **2026-07-23 풀길이 재처리 + nature=노래 (사용자 확정).** ① **반복 체감 완화** — 6종이 30초 추출이라 seamless여도 반복 티가 난다는 사용자 판정 → 각 원본을 **풀길이로 재추출**(offset=0, 90초 캡). 최종: adventure 46.6s·family 39.4s·growth 90s·magic 90s·nature 57.6s. friendship은 원본이 30.3s(이미 풀길이)라 **유지**. ② **nature 새소리→노래** — "다른 테마처럼 노래로" 요청에 따라 새소리를 노래로 교체, 2026-07-12 새소리 예외를 되돌림. 재생은 `useBgm`의 **0.3s 크로스페이드 루프**(PR #412)가 시작/끝 페이드를 겹쳐 딥·패딩 갭 없이 재생(예전 `audio.loop=true` 하드루프의 루프 딥을 그 PR이 제거).
->
-> **2026-07-23 nature 재교체 — Once Upon a Time (사용자 확정).** 첫 노래 후보 Feel Good Island Loop(피아노·마림바)이 다른 밝은 테마들 대비 **너무 잔잔**하다는 사용자 판정 → 더 밝고 발랄한 **Once Upon a Time**(TAD, 피아노+오케스트라)로 재교체. Island는 OGA-BY+CC0 이중이었으나 이 트랙은 **단일 CC0** — 표기 의무 없이 6종 모두 단일 CC0로 복귀.
+무대 모드(챗) 배경음. **전부 Lyria 3.5(Gemini API)로 직접 생성**하고 `scripts/bgm_loop.py`로 루프 에셋으로 구웠다.
 
 경로 계약: `bgmCore.ts` `BGM_THEMES` → `/bgm/{theme}.mp3`. 파일명 정확 일치 필수.
 
-## 트랙 표
+## 라이선스
 
-| 테마 파일 | 원제 (사용 트랙) | 작자 | 출처 URL | CC0 확인 근거 | 성격(테마 매핑) |
+유료 Gemini API 산출물이다. Google은 산출물의 소유권을 주장하지 않고 상업적 사용을 허용한다([Gemini API Terms](https://ai.google.dev/gemini-api/terms)).
+전 트랙에 **SynthID 워터마크**가 들어간다 — 비가청이고 사용 제한이 아니다. **표기 의무 0**(종전 CC0 6종과 동일).
+생성은 반드시 **유료 등급**에서 한다(응답의 `serviceTier: standard`로 확인) — 무료 등급은 프롬프트·응답이 Google 제품 개선에 쓰인다.
+
+## 트랙 표 (2026-09-16)
+
+| 테마 | 루프 길이 | 10분 챗 반복 | 이음매 낙차 | 파일 | 디코드 RAM |
 |---|---|---|---|---|---|
-| `adventure.mp3` | Happy Adventure (Loop) — `happy_adveture.mp3` | TinyWorlds | https://opengameart.org/content/happy-adventure-loop | 페이지 라이선스 배지 "CC0" | 밝고 통통 튀는 8-bit 칩튠 → 신나는 탐험(bouncy) |
-| `magic.mp3` | 4 Music Box Tracks — `musicbox4_happy_polka.ogg` | Aureolus_Omicron | https://opengameart.org/content/4-music-box-tracks | 페이지 명시 "CC0. No credit required." | 경쾌한 오르골 폴카 → 반짝이는 magic |
-| `friendship.mp3` | Bouncy Hamster Dancing (Menu Music) — `friendship-alt.mp3` | cynicmusic | https://opengameart.org/content/bouncy-hamster-dancing-menu-music | 페이지 라이선스 배지 "CC0" | "ridiculously infectious" 통통 튀는 명랑 → 친구와 신나게 노는 friendship (사용자 확정: 대안 풀 스왑) |
-| `family.mp3` | Happy Lullaby (song17) — `song17.mp3` | cynicmusic (The Cynic Project) | https://opengameart.org/content/happy-lullaby-song17 | 페이지 배지 "CC0 (Public Domain)" | 벨·아르페지오, 밝고 포근 → 따뜻 family |
-| `growth.mp3` | Flowerbed Fields [Loop] — `flowerbed_fields.ogg` | Zane Little Music | https://opengameart.org/content/flowerbed-fields-loop | 페이지 라이선스 배지 "CC0" | 밝고 귀여운 상승감 칩튠 → 밝은 상승감 growth |
-| `nature.mp3` | Once Upon a Time (loop) — `once_upon_a_time_loop_0.mp3` | TAD | https://opengameart.org/content/once-upon-a-time-loop | 페이지 배지 "CC0 (Public Domain)" | 피아노+오케스트라, 발랄·몽환 → nature (사용자 확정 2026-07-23: 새소리→노래; Island 잔잔해서 재교체) |
+| `adventure.mp3` | 137.5초 | 4.4회 | −1.2dB | 1,612KB | 25MB |
+| `magic.mp3` | 112.5초 | 5.3회 | −0.4dB | 1,319KB | 21MB |
+| `friendship.mp3` | 145.5초 | 4.1회 | +0.2dB | 1,705KB | 27MB |
+| `family.mp3` | 161.6초 | 3.7회 | 0.0dB | 1,894KB | 30MB |
+| `growth.mp3` | 121.5초 | 4.9회 | −1.6dB | 1,424KB | 22MB |
+| `nature.mp3` | 143.1초 | 4.2회 | −0.9dB | 1,678KB | 26MB |
 
-원곡 6종 모두 서로 다른 트랙(작곡가 cynicmusic 2건 중복 — family·friendship — 스펙 "같은 작곡가는 허용" 범위). 가사·보컬 없음. `nature.mp3`는 2026-07-23부터 **Once Upon a Time**(TAD, 단일 CC0) — 새소리(Thimras)를 노래로 교체(Feel Good Island 경유 후 잔잔해서 재교체). **6종 전부 단일 CC0**.
+- **이음매 낙차** = 이음매 앞뒤 1.5초의 평균 레벨이 그 곡 전체 평균보다 몇 dB 낮은가(ffmpeg `volumedetect`, 렌더된 파일 기준). 0에 가까울수록 좋다.
+- **디코드 RAM** = 길이 × 48kHz × 1채널 × 4바이트. `useBgm`이 `AudioBuffer`로 들고 있는 크기이고 **비트레이트와 무관하다.** 테마당 하나만 지연 로드된다.
+- 라우드니스는 6종 모두 −16.6 ~ −17.3 LUFS(목표 −16, 2-pass `loudnorm`).
+- 샘플 피크가 0 dBFS 부근인 트랙이 있으나 앱 재생이 `BGM_BASE_VOLUME`(0.3/모바일 0.28)로 크게 감쇠하므로 출력 클리핑은 없다.
 
-## 가공 방법 (전 트랙 공통 — 2026-07-23 풀길이 규격)
+## 왜 이 규격인가
 
-원본을 **풀길이로 추출**(반복 체감 완화, offset=0·90초 캡) 후:
+**모노 96kbps.** 스테레오 128k로 올리면 파일은 1.8배지만 **디코드 RAM이 두 배**가 된다(가장 긴 family가 30MB → 63MB). 동화책 이미지를 함께 든 iOS Safari에서 탭 리로드 위험이 있고, BGM은 낭독 아래 게인 0.28로 폰 스피커에서 나므로 스테레오 폭의 이득이 거의 없다.
 
+**크로스페이드 1.5초 · 등출력(qsin).** 길이와 곡선은 **서로 다른 문제를 푼다.** 길이는 이음매를 음악적으로 덮고, 곡선은 레벨이 패이지 않게 한다. 선형(`tri`)은 두 신호가 동일할 때만 합이 상수인데 이음매에서 겹치는 둘은 같은 곡의 다른 악구라 무상관에 가깝고, 그때 선형 합은 한가운데에서 약 −3dB로 패인다. 실측에서 8곡 중 7곡이 곡선만 바꿔 1.1~2.1dB 개선됐다.
+
+> ⚠️ **에셋의 페이드 길이와 `BGM_LOOP_CROSSFADE_S`는 한 쌍이다.** 한쪽만 바꾸면 겹치는 구간과 구워진 페이드가 어긋나 루프마다 소리가 패이거나 두 겹으로 울린다. `bgmCore.test.ts`가 상수값을 잠가 두었다.
+
+## 재현 절차
+
+```bash
+# ① 원본 생성 (약 177초 «곡». 그대로 쓰면 안 된다 — 앞뒤에 페이드가 붙고 끝이 닫힌다)
+GEMINI_API_KEY=... python3 scripts/gen_bgm.py /tmp/bgm-raw
+
+# ② 루프 에셋으로 굽기 (페이드 구간 제거 → 루프 지점 탐색 → 2-pass loudnorm → 양끝 qsin 페이드)
+for t in adventure magic friendship family growth nature; do
+  python3 scripts/bgm_loop.py /tmp/bgm-raw/$t.mp3 public/bgm/$t.mp3 --demo /tmp/seam-$t.mp3
+done
 ```
-ffmpeg -y -ss 0 -i <src> -t <dur> \
-  -af "loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.3,afade=t=out:st=<dur-0.3>:d=0.3" \
-  -ac 1 -codec:a libmp3lame -b:a 96k /bgm/<theme>.mp3
-```
 
-- **루프 이음새**: 시작/끝 0.3초 선형 페이드. `useBgm`의 **0.3s 크로스페이드 루프**(PR #412)가 이 끝·시작 페이드를 겹쳐 합을 상수로 만들어 루프 딥 + mp3 패딩 갭을 제거한다. (예전 `audio.loop=true` 하드루프는 겹치지 않아 매 루프 ~0.6s 무음 딥 발생 — 그 수정이 #412.)
-- **길이(초)**: adventure 46.6 · family 39.4 · growth 90(원본 105.9에서 캡) · magic 90(원본 171.4에서 캡) · nature 57.6 · friendship 30(원본 30.3=풀길이, 유지). offset=0 — 루프 트랙은 작곡 시작점을 보존.
-- **볼륨 정규화**: `loudnorm I=-16 LUFS`. 측정 Integrated Loudness(ebur128): adventure -16.6 · family -17.8 · growth -16.3 · magic -16.0 · nature -18.1 · friendship -17.3 (범위 -16.0~-18.1). nature(Once Upon a Time)는 트랜지언트 피크가 높아 TP 한도(-1.5)에서 -18로 정착 — family(-17.8) 수준이라 무문제. 샘플 피크는 6종 모두 0 dBFS 부근(adventure +1.1·friendship +0.6 등)이나 앱 재생이 `BGM_BASE_VOLUME`(+낭독 덕킹)로 크게 감쇠하므로 출력 클리핑 없음.
-- **포맷**: mono 96kbps MP3. 각 356KB~1.0MB, 총 ≈ 3.9MB (풀길이로 증가 — BGM은 무대 모드에서 테마별 1개씩 지연 로드하므로 초기 로드 무영향).
-- **friendship 유지**: 2차 본선(We Are Prophet) 대신 대안 풀 Bouncy Hamster Dancing 가공본. 원본이 30.3s(이미 풀길이)라 2026-07-23 재처리 대상 아님.
+`--demo`는 `useBgm`의 재생 방식 그대로 두 번 겹쳐 튼 30초 클립이다(이음매가 한가운데). **사람 청감 검수는 이 파일로 한다.**
 
-## 원본 소스 파일 (재현용, 리포에는 미포함)
+**한 번에 안 나온다.** Lyria는 확률적이라 같은 프롬프트로도 루프가 안 되는 원본이 나온다(실측: 12곡 중 3곡이 |낙차| > 4dB). 굽고 나서 낙차를 재고, 나쁘면 그 테마만 다시 뽑는 게 빠르다. 프롬프트를 고치는 건 «비슷하게 들린다» 같은 **음악적** 반려일 때만이다.
 
-- `happy_adveture.mp3` — https://opengameart.org/sites/default/files/happy_adveture.mp3
-- `song17.mp3` — https://opengameart.org/sites/default/files/song17.mp3
-- `flowerbed_fields.ogg` — https://opengameart.org/sites/default/files/flowerbed_fields.ogg
-- `4_music_box_tracks_ogg.zip` (→ `musicbox4_happy_polka.ogg`) — https://opengameart.org/content/4-music-box-tracks
-- `once_upon_a_time_loop_0.mp3` — https://opengameart.org/sites/default/files/once_upon_a_time_loop_0.mp3 (nature 소스, 2026-07-23 최종)
-- `feel_good_island_loop_0.ogg` — https://opengameart.org/sites/default/files/feel_good_island_loop_0.ogg (nature 첫 노래 후보 — 잔잔해서 Once Upon a Time으로 재교체, 미사용)
-- `park_ambience_birds.wav` — https://opengameart.org/content/park-ambiences (nature 옛 새소리 소스 — 노래 교체로 미사용)
-- Bouncy Hamster Dancing (Menu Music) — https://opengameart.org/content/bouncy-hamster-dancing-menu-music (friendship 대안 풀 소스, 가공본은 세션 scratchpad `bgm-alt/friendship-alt.mp3`)
+## 이력
 
-## 검수 유의 (미완 항목)
+**2026-09-16 — CC0 큐레이션에서 직접 생성으로 전면 교체.** 종전 6종은 OpenGameArt CC0 트랙을 잘라 쓴 것이었고(TinyWorlds·cynicmusic·Zane Little Music·Aureolus_Omicron·TAD, 전부 단일 CC0), 30~90초라 10분 챗에서 7~20회 돌았다. 편집장 보고는 「노래가 짧아 연결이 끊긴다」였는데 실측해 보니 원인이 셋이었다:
 
-큐레이션은 **파일명·태그·설명·duration 휴리스틱** 기반(작업 환경 청감 불가). 실제 청감 QA — 루프 이음새 자연스러움, 테마 적합도, 볼륨 균형, "아이들이 좋아할 밝음" 최종 판정 — 는 사용자 청취로 이월. 본선 기각 시 즉시 스왑 가능한 **테마별 차선 후보(대안 풀) 6종**은 세션 scratchpad `bgm-alt/`에 동일 가공 규격으로 준비됨(2차 큐레이션 보고서 `.superpowers/sdd/bgm-v2-report.md` 참조).
+1. `family`가 **끝나는 곡**(자장가)이라 이음매 앞 1.5초가 −12.2dB로 꺼졌다 켜졌다 — 가장 큰 범인
+2. `magic`·`growth`의 **90초 캡**이 작곡가의 루프 지점이 아니라 곡 한가운데를 잘랐다(원본 171.4초·105.9초)
+3. `friendship` 30초가 10분에 20회 — 순수 반복 횟수
+
+①②는 곡을 바꾸지 않고도 고칠 수 있었지만, 편집장이 길이까지 함께 해결하기로 판정해 전량 생성으로 갔다. **질감은 바꾸지 않았다** — 네 방향(오케스트라·어쿠스틱·오르골·아동 팝)을 뽑아 들려준 결과 편집장이 지금 질감(아동 팝)을 그대로 골랐다. 「게임 BGM 같아서 문제」는 AI의 가설이었고 귀로 기각됐다.
+
+여섯은 **한 질감으로 통일**한다(편집장 확정) — `gen_bgm.py`의 `ENSEMBLE` 문장이 여섯에 한 글자도 다르지 않고, 테마는 `CHARACTER`로만 가른다.
+
+> ⚠️ **테마를 형용사로만 가르면 안 된다.** 1차에서 여섯을 `sparkling`/`hopeful` 같은 기분 단어로만 갈랐더니 `magic`·`growth`가 「다른 것들과 너무 비슷하다」로 반려됐다. 형용사는 편곡을 바꾸지 않는다. 그 둘은 음역·주자·모티프·리듬을 직접 지정하고 나서야 통과했다(`gen_bgm.py`의 `ARRANGEMENT:` 블록). 새 테마를 더할 때 이 교훈이 먼저다 — **기분이 아니라 악보를 적어라.**
