@@ -179,6 +179,11 @@ export type AuthoredOption = {
      *  sad→relieved→joyful 곡선)이 안 맞는 서사용(위협자 젤리곰·서프라이즈형 댕댕이).
      *  우선순위: expressions[page] > 프리셋 > 페이지 무드. 없으면 현행(무회귀). */
     expressions?: Record<number, string>;
+    /** [상태 아크 2026-09-16] goal이 여러 권(시드×분기)에 공유될 때 권 단위 곡선 교체.
+     *  키 = "s{시드}{분기}"("s3B"). 있으면 그 권에서 expressions를 **통째로 대체**(병합 아님).
+     *  위치·점등 시점은 권마다 달라 공유 곡선 하나로 못 편다 — magic goal.0에서 s0A(별이 동행)와
+     *  s3B(별이 성 꼭대기 붙박이·p9 급식 전 소등)가 충돌한 편집장 반려가 도입 근거. */
+    expressionsByBook?: Record<string, Record<number, string>>;
     /** 세계관 조건부 정체(스펙 D1) — 주인공이 동물이면 animal, 사람이면 human 벌 선택. trait는 폴백. */
     /** [불변식] traitByWorld = **정체(불변 외형)만** — 종·색·체형·소지품. 표정·감정어 금지.
      *  표정은 페이지별 `sceneSpec.cast[].expression`이 담당한다. 정체에 감정을 섞으면 참조 초상이
@@ -1504,33 +1509,48 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
        *  키는 이 파일 규약대로 **옛 20장 번호**(companionBook이 remap). 🔴 옛 7·8·9는 전부 새 p5로
        *  접히므로 **대표 키 하나만** 쓴다 — 둘 쓰면 Object.fromEntries가 마지막 것만 남긴다. */
       { id: "magic.goal.0", helpee: { name: "아기 별", trait: "손바닥만 한 노란 별 — 다섯 뾰족한 꼭짓점, 통통한 몸에 작은 팔다리, 눈썹 없이 크고 동그란 눈",
-          expressions: {
+          /* [상태 아크 2026-09-16 검수 반영] 상태 곡선은 **권 키로만** 싣는다 — goal은 시드 회전으로
+           *  여러 권에 공유되므로(goal.0 = s0A·s3B / goal.1 = s0B·s1A), 기본 expressions에 상태 곡선을
+           *  두면 다른 권에 유령 상태·유령 소품이 샌다. 미등재 권은 프리셋(sad→relieved) 폴백 = 라이브 현행. */
+          expressionsByBook: { s0A: {
             /* [정체 앵커 2026-09-15 · 편집장 재작업 판정] 1차 저작은 색·감정만 말해서
              *  ①별이 회색 «생물»로 둔갑(p2·p4 실측 — 참조(밝은 별)와 «노랗지 않다»가 충돌하자
              *    모델이 모양째 새로 지어냄) ②잿빛이 유니콘까지 물듦(p6) ③프롬프트가 길어진 쪽에서
              *    주인공 망토 소실(p8). 그래서 셋을 규칙으로: **모양을 먼저 되말하고**(five-pointed star),
              *  **범위를 한정하고**(only the star is grey), **짧게 유지**한다. */
-            /* ⚠️ goal 단위 공유 — 이 곡선은 s0A(하늘 복귀)만이 아니라 **goal.0을 쓰는 모든 권**
-             *  (실측: magic-s3B 성 꼭대기 별 장식·배고픔 아크)에 꽂힌다. 그래서 «하늘로 오르며»
-             *  «파닥였다 처짐» 같은 s0A 전용 비트를 뺐다 — 빛 상태만 말하면 두 이야기 다 참이다
-             *  (산문·SCENE ACTION이 그 쪽의 움직임을 이미 말한다). */
-            3: "the same five-pointed baby star as its reference, but unlit — whole body dim ash-grey (only the star is grey), sad",
+            3: "the same five-pointed baby star as its reference, but unlit — whole body dim ash-grey (only the star is grey), sad and trembling",
             4: "the five-pointed baby star, still unlit ash-grey (only the star is grey), looking up hopefully",
             5: "the five-pointed baby star, still ash-grey (only the star is grey), listening bravely",
-            7: "the five-pointed baby star, still ash-grey (only the star is grey)",
+            7: "the five-pointed baby star, still ash-grey (only the star is grey), carried gently along",
             10: "the five-pointed baby star, body still ash-grey but its edges glowing faintly warm (only the star is grey)",
-            11: "the five-pointed baby star, mostly ash-grey with one small warm flicker of light",
-            13: "the five-pointed baby star, its warm yellow glow growing brighter",
+            11: "the five-pointed baby star, mostly ash-grey with one small warm patch of light, fluttering up then drooping",
+            13: "the five-pointed baby star, lighting up more and more as it rises — warm yellow glow growing",
             15: "the baby star fully lit — bright warm yellow, shining joyfully",
             17: "the baby star bright and shining, twinkling happily",
-          } }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
+          },
+          /* s3B — 편집장 반려 반영(2026-09-16): 별이 **성 꼭대기 붙박이**고
+           *  주인공이 올라가는 이야기. 위치를 매 쪽 되말하고, p9(키15) 사탕 급식 전까지 몸은 꺼진 채 —
+           *  p8(키13)의 «반갑게 깜빡깜빡»은 몸 점등이 아니라 인사 반짝임이다. p9·p10은 승인 렌더 문구 유지. */
+          s3B: {
+            3: "the same five-pointed baby star as its reference, perched high on the castle's top tower — its light out, whole body dim ash-grey (only the star is grey)",
+            4: "the baby star high atop the castle tower, far above, unlit ash-grey (only the star is grey), drooping sadly",
+            5: "the baby star still perched atop the distant castle tower, unlit ash-grey, small against the sky",
+            7: "the baby star far away atop the castle's top tower, unlit ash-grey, not moving from its place",
+            10: "the distant baby star atop the tower, body still ash-grey, giving one faint tiny flicker",
+            11: "the baby star barely visible atop the far tower, still unlit ash-grey",
+            13: "the baby star up close atop the tower at last, body still unlit ash-grey, blinking a small friendly twinkle — not lit yet",
+            15: "the baby star fully lit — bright warm yellow, shining joyfully",
+            17: "the baby star bright and shining, twinkling happily",
+          } } }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
         result: "좋아, 아기 별을 켜 주러 가자! 우리가 나서니까 아기 별이 깜빡깜빡 기대하는 것 같아!" },
       //   ⚠️ 육안 검수 실측: "은빛 머리"는 silver hair = **노인 신호**로 그려진다(눈썹까지 회색). 아이 조연에겐 금지.
       /* [상태 저작 2026-09-16] s0B의 요정은 열 쪽 내내 **꺼진(잿빛) 별을 품에 안고** 운다 —
        *  p9 웃음이 터지는 순간 품속 별이 켜진다. 별은 cast가 아니라 요정이 든 소품이라
        *  요정 expressions가 별의 상태까지 말해야 쪽마다 노랗게 되살아나지 않는다(원장 «상태 저작» 4규칙). */
       { id: "magic.goal.1", helpee: { name: "꼬마 요정", trait: "손가락만 한 꼬마 요정 — 연분홍 단발머리, 연보라 원피스, 등에 반투명 나비 날개, 크고 동그란 눈",
-          expressions: {
+          /* ⚠️ goal.1은 s1A(잠든 소원 꽃 — 별이 아예 없는 이야기)와도 공유된다(검수 적발 2026-09-16).
+           *  별을 안은 곡선은 s0B 권 키로만 — s1A는 프리셋 폴백(= 라이브 현행, 무회귀). */
+          expressionsByBook: { s0B: {
             3: "tearful and sniffling, hugging a small unlit ash-grey star (the star is grey, not yellow)",
             4: "crying softly, still hugging the unlit ash-grey star",
             5: "wiping tears, listening, the ash-grey star in its arms",
@@ -1540,7 +1560,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             13: "wiping the tears away with both hands, a tiny smile starting, the unlit ash-grey star resting on the ground right beside it",
             15: "laughing at last, hugging the little star as it lights up warm yellow in its arms",
             17: "smiling wide, holding up the small shining star",
-          } }, label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
+          } } }, label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
         result: "좋아, 요정을 웃게 해 주자! 우리가 마음먹으니까 어디선가 훌쩍이는 소리가 가까워졌어!" },
       { id: "magic.goal.2", helpee: { name: "소원 꽃", trait: "주먹만 한 분홍 꽃 — 겹겹이 둥근 꽃잎, 연둣빛 줄기와 잎 두 장, 꽃 한가운데 작고 동그란 얼굴" }, label: "소원 꽃 피우기",  introFrag: "소원 꽃이 꾸벅꾸벅 잠들어 있어", qFrag: "잠자는 소원 꽃을 활짝 깨워 줄까", display: "🌸 소원 꽃을 깨우자!", value: "소원 꽃을 활짝 피우기",
         result: "좋아, 소원 꽃을 깨우러 가자! 우리가 걸음을 떼니까 달콤한 꽃향기가 살랑 불어왔어!" },

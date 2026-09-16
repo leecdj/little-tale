@@ -118,3 +118,27 @@ test("전수: Q7 카드B(동료별 두 번째 방법) 선택이 책에 반영된
   }
   assert.ok(covered > 0, "커버된 v2 시드 0 — 게이트가 헛돌고 있다");
 });
+
+/* [상태 아크 2026-09-16] expressionsByBook — 상태 곡선은 권 키로만 실린다.
+ * goal은 시드 회전으로 여러 권에 공유된다(magic goal.0 = s0A·s3B / goal.1 = s0B·s1A).
+ * 검수 적발: goal.1 기본 expressions의 «별을 안은» 곡선이 별 없는 s1A에 유령 소품을 만들 뻔했다.
+ * 키 오타·bi 오산정은 fail-open(조용히 프리셋 폴백)이라 이 테스트가 유일한 그물이다. */
+test("expressionsByBook: magic 4권 — 곡선이 제 권에만 실리고 s1A엔 별이 없다", () => {
+  const helpeeExprs = (seed: number, pick: 0 | 1): string[] => {
+    const book = buildAuthoredBookOutputs({ theme: "magic", variationSeed: seed, allAnswers: playAnswers("magic", seed, pick), childName: "민준", heroName: "별이" });
+    return (book.outline20 as Array<{ sceneSpec?: { cast?: Array<{ ref: string; expression?: string }> } }>)
+      .flatMap((r) => (r.sceneSpec?.cast ?? []).filter((c) => c.ref === "helpee" && c.expression).map((c) => c.expression as string));
+  };
+  const s0A = helpeeExprs(0, 0), s0B = helpeeExprs(0, 1), s1A = helpeeExprs(1, 0), s3B = helpeeExprs(3, 1);
+  // s0A = 승인 곡선(동행·p8 상승 점등) — 오버라이드 선택이 맞는지 s0A 전용 비트로 확인
+  assert.ok(s0A.some((e) => e.includes("as it rises")), "s0A: 승인 곡선(as it rises)이 안 실렸다");
+  // s3B = 꼭대기 붙박이·p9 전 소등 — s3B 전용 비트로 확인
+  assert.ok(s3B.some((e) => e.includes("castle's top tower")), "s3B: 꼭대기 곡선이 안 실렸다");
+  assert.ok(s3B.some((e) => e.includes("not lit yet")), "s3B: p8 소등 유지가 안 실렸다");
+  assert.ok(!s3B.some((e) => e.includes("as it rises")), "s3B: s0A 곡선이 새어 들어왔다");
+  // s0B = 요정이 별을 안은 곡선
+  assert.ok(s0B.some((e) => e.includes("ash-grey star")), "s0B: 요정 별 곡선이 안 실렸다");
+  // s1A = 별 없는 이야기 — 어떤 쪽에도 별이 나오면 유령 소품(검수 적발 재발)
+  assert.ok(s1A.length > 0, "s1A: helpee가 한 쪽도 없다(검증이 공회전)");
+  for (const e of s1A) assert.ok(!/\bstar\b|ash-grey/i.test(e), `s1A: 유령 별 — "${e}"`);
+});
