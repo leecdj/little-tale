@@ -478,7 +478,7 @@ test("⑮ [계측] chat_paywall 3단이 같은 dedup 스코프를 쓴다", () =>
  * 그것을 보장하는 유일한 배선이 **`adultVerifiedInitially`를 안 넘기는 것**이다.
  * 그래서 이 테스트를 그 배선으로 옮긴다 — 죽은 가드를 초록으로 두느니 진짜를 잠근다.
  */
-test("⑯ 챗 페이월 결제 시트에 adultVerifiedInitially를 넘기지 않는다 — 넘기면 덧셈이 통째로 건너뛰어진다", () => {
+test("⑯ 챗 페이월 결제 시트에 adultVerifiedInitially를 넘기지 않는다 — 넘기면 부모 게이트가 통째로 건너뛰어진다", () => {
   const iMount = studio.indexOf('<CheckoutSheet');
   assert.ok(iMount > 0, "CheckoutSheet 마운트 지점을 못 찾았다");
   const close = studio.indexOf("/>", iMount);

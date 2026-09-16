@@ -14,7 +14,7 @@ const SRC = readFileSync("src/pages/StoryStudio.tsx", "utf8");
 
 test("🔴 페이월 step을 resolvePayGate에서 유도한다 — 세 상태를 boolean으로 접지 않는다", () => {
   // 접으면 «세션 있는 부모가 첫 프레임에 로그인을 또 요구받는다»(감사 P0-5) 또는
-  // «비로그인 부모가 덧셈을 푼 뒤에야 로그인을 만난다» 중 하나가 된다.
+  // «비로그인 부모가 어른 확인을 통과한 뒤에야 로그인을 만난다» 중 하나가 된다.
   assert.match(SRC, /step=\{\(\(\) => \{[\s\S]{0,300}resolvePayGate\(\{ authLoading, isLoggedIn \}\)/);
   assert.match(SRC, /g === "wait" \? "wait" : g === "login" \? "login" : "gate"/);
 });
