@@ -39,7 +39,7 @@ export const MomentsList = () => {
           🔴 실측(섹션 바탕 = mint/20 위 크림 = rgb(229,239,232)):
              · primary-ink(코랄) 4.67:1 → · secondary-foreground(딥그린) **10.78:1**  ← 지금 값
              · `--mint`(면 색) 1.58:1 — 초록이라고 이걸 쓰면 안 읽힌다(①과 같은 사고). */}
-      <p className="text-sm font-semibold tracking-[0.14em] text-secondary-foreground mb-3">그래서 이런 게 남아요</p>
+      <p className="text-base font-semibold tracking-[0.14em] text-secondary-foreground mb-3">그래서 이런 게 남아요</p>
       <div>
         {MOMENTS.map((m, i) => (
           <div
@@ -54,7 +54,7 @@ export const MomentsList = () => {
             <span className="w-[30px] h-[30px] rounded-[9px] bg-card shadow-md grid place-items-center shrink-0">
               <m.icon className="w-[15px] h-[15px] text-secondary" strokeWidth={1.75} aria-hidden />
             </span>
-            <p className="self-center text-base leading-snug text-foreground/85 break-keep">{m.text}</p>
+            <p className="self-center text-lg leading-snug text-foreground/85 break-keep">{m.text}</p>
           </div>
         ))}
       </div>
