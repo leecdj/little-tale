@@ -4210,7 +4210,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                   /* [2026-09-16 편집장 결정 5] 초상 액자 대신 «아직 안 켜진 조각 극장».
                      아이가 이 이야기에서 고른 카드가 곧 증거다 — 새 이미지 생성 0장(카드 아트는
                      로컬 정적 에셋 재사용). Q3 시점이라 보통 3장이고, 극장은 0장이면 스스로
-                     렌더를 포기한다(빈 궤도 = «로딩» 오독 방지 — PaywallTheater 주석).
+                     렌더를 포기한다(빈 칸만 있는 줄은 «로딩»으로 읽힌다 — PaywallChosenCards 주석).
                      ⚠️ 이 prop은 `chatPaywallRenderWiring.test.ts` ⑭의 **창 앵커**이기도 하다 —
                         이름을 바꾸면 그 테스트의 ANCHOR도 함께 고칠 것(유일성 단언이 지킨다). */
                   pieces={selectTheaterPieces(theaterPiecesFromMessages(messages))}
