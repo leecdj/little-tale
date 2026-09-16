@@ -742,7 +742,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         mids: [
           { question: "조금 어둑한걸? 어떻게 지나갈까?", options: [
             { id: "adventure.ep3.mid0.a", display: "👣 바짝 붙어서 가자!", value: "바짝 붙어서 가기",
-              bookFrag: "서로 바짝 붙어 한 걸음씩 걸었어요", result: "바짝 붙으니까 든든해!" },
+              bookFrag: "바짝 붙어 한 걸음씩 걸었어요", result: "바짝 붙으니까 든든해!" },
             { id: "adventure.ep3.mid0.b", display: "💪 씩씩하게 가자!", value: "씩씩하게 가기",
               bookFrag: "가슴을 쭉 펴고 씩씩하게 걸었어요", result: "가슴을 쭉 펴고 씩씩하게 걸으니 겁이 하나도 안 나!" } ] },
           { question: "어떻게 가볼까?", options: [
@@ -923,7 +923,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "adventure.cs6.s0", display: "🐦 숨은 길을 찾아보자!", value: "파랑새랑 숨은 길 찾기", item: "비밀 길",
             result: "포르르! 파랑새가 바위 사이 비밀 길을 찾았어!",
-            bookFrag: "포르르!\n파랑새가 바위 사이 비밀 길을 찾아냈어요!" },
+            bookFrag: "그때 포르르!\n파랑새가 바위 사이 비밀 길을 찾아냈어요!" },
           { id: "adventure.cs6.s1", display: "🐿️ 다람쥐랑 마른 바위를 찾자!", value: "다람쥐 따라 바위 폴짝 건너기", item: "마른 바위",
             result: "다람쥐가 마른 바위만 콕콕 짚어 폭포 뒤까지 데려다줬어!",
             bookFrag: "다람쥐가 마른 바위만 콕콕 짚어 폭포 뒤까지 이끌어 주었어요!" },
@@ -958,7 +958,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "adventure.cs8.s0", display: "🐿️ 나무를 오르자!", value: "다람쥐랑 나무를 슝슝 오르기", item: "나무",
             result: "다람쥐가 나무를 슝슝 올라가 부탁하니, 까치가 조각을 톡 건네줬어!",
-            bookFrag: "다람쥐가 나무를 슝슝 올라가 부탁하자, 까치가 조각을 톡 건네주었어요!" },
+            bookFrag: "다람쥐가 나무를 슝슝 올라가 부탁하자,\n까치가 조각을 톡 건네주었어요!" },
           { id: "adventure.cs8.s1", display: "🤠 모험가랑 밧줄을 던지자!", value: "모험가 친구랑 밧줄 던지기", item: "밧줄",
             result: "휙! 모험가 친구가 밧줄을 나뭇가지에 걸어 조각을 꺼내 줬어!",
             bookFrag: "휙!\n모험가 친구가 밧줄을 나뭇가지에 걸어 조각을 꺼내 주었어요!" },
@@ -1010,7 +1010,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "adventure.cs11.s0", display: "🎣 낚싯대로 낚아 올리자!", value: "모험가 친구랑 낚싯대로 낚기", item: "낚싯대",
             result: "휙~ 모험가 친구가 낚싯대를 던져 반짝돌에 걸었어! 조심조심 끌어올렸어!",
-            bookFrag: "휙!\n모험가 친구가 낚싯대를 던져 반짝돌에 걸고 조심조심 끌어올렸어요!" },
+            bookFrag: "휙!\n모험가 친구가 낚싯대를 던져 반짝돌에 걸고\n조심조심 끌어올렸어요!" },
           { id: "adventure.cs11.s1", display: "🐶 헤엄쳐서 가져오자!", value: "강아지랑 첨벙 헤엄치기", item: "웅덩이",
             result: "강아지가 첨벙~ 웅덩이로 뛰어들어 반짝돌을 입에 물고 올라왔어!",
             bookFrag: "강아지가 첨벙 웅덩이로 뛰어들어 반짝돌을 물고 나왔어요!" },
@@ -1505,21 +1505,42 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
        *  접히므로 **대표 키 하나만** 쓴다 — 둘 쓰면 Object.fromEntries가 마지막 것만 남긴다. */
       { id: "magic.goal.0", helpee: { name: "아기 별", trait: "손바닥만 한 노란 별 — 다섯 뾰족한 꼭짓점, 통통한 몸에 작은 팔다리, 눈썹 없이 크고 동그란 눈",
           expressions: {
-            3: "unlit — its whole body dim ash-grey, glow gone out (not bright yellow in this scene), sad and trembling",
-            4: "still unlit, ash-grey all over, looking up hopefully",
-            5: "still ash-grey and unlit, listening, gathering a little courage",
-            7: "still ash-grey and unlit, carried gently along on the journey",
-            10: "ash-grey body, but its very edges glow faintly warm for the first time",
-            11: "mostly ash-grey, one small patch of warm light just opened — fluttering up, then drooping",
-            13: "lighting up more and more as it rises toward the sky — warm yellow glow growing, brave",
-            //   ⚠️ p8(옛13)의 「반쯤 잿빛」은 4연속 재롤에서 전패 — 무지개를 타고 오르는 작은 별에
-            //   「절반만 켜라」는 안 먹힌다. 그리고 이야기가 원래 옳다: p4 「별은 제자리에 있어야 켜져」.
-            15: "fully lit at last — bright warm yellow all over, shining joyfully",
-            17: "bright and shining, twinkling happily",
+            /* [정체 앵커 2026-09-15 · 편집장 재작업 판정] 1차 저작은 색·감정만 말해서
+             *  ①별이 회색 «생물»로 둔갑(p2·p4 실측 — 참조(밝은 별)와 «노랗지 않다»가 충돌하자
+             *    모델이 모양째 새로 지어냄) ②잿빛이 유니콘까지 물듦(p6) ③프롬프트가 길어진 쪽에서
+             *    주인공 망토 소실(p8). 그래서 셋을 규칙으로: **모양을 먼저 되말하고**(five-pointed star),
+             *  **범위를 한정하고**(only the star is grey), **짧게 유지**한다. */
+            /* ⚠️ goal 단위 공유 — 이 곡선은 s0A(하늘 복귀)만이 아니라 **goal.0을 쓰는 모든 권**
+             *  (실측: magic-s3B 성 꼭대기 별 장식·배고픔 아크)에 꽂힌다. 그래서 «하늘로 오르며»
+             *  «파닥였다 처짐» 같은 s0A 전용 비트를 뺐다 — 빛 상태만 말하면 두 이야기 다 참이다
+             *  (산문·SCENE ACTION이 그 쪽의 움직임을 이미 말한다). */
+            3: "the same five-pointed baby star as its reference, but unlit — whole body dim ash-grey (only the star is grey), sad",
+            4: "the five-pointed baby star, still unlit ash-grey (only the star is grey), looking up hopefully",
+            5: "the five-pointed baby star, still ash-grey (only the star is grey), listening bravely",
+            7: "the five-pointed baby star, still ash-grey (only the star is grey)",
+            10: "the five-pointed baby star, body still ash-grey but its edges glowing faintly warm (only the star is grey)",
+            11: "the five-pointed baby star, mostly ash-grey with one small warm flicker of light",
+            13: "the five-pointed baby star, its warm yellow glow growing brighter",
+            15: "the baby star fully lit — bright warm yellow, shining joyfully",
+            17: "the baby star bright and shining, twinkling happily",
           } }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
         result: "좋아, 아기 별을 켜 주러 가자! 우리가 나서니까 아기 별이 깜빡깜빡 기대하는 것 같아!" },
       //   ⚠️ 육안 검수 실측: "은빛 머리"는 silver hair = **노인 신호**로 그려진다(눈썹까지 회색). 아이 조연에겐 금지.
-      { id: "magic.goal.1", helpee: { name: "꼬마 요정", trait: "손가락만 한 꼬마 요정 — 연분홍 단발머리, 연보라 원피스, 등에 반투명 나비 날개, 크고 동그란 눈" }, label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
+      /* [상태 저작 2026-09-16] s0B의 요정은 열 쪽 내내 **꺼진(잿빛) 별을 품에 안고** 운다 —
+       *  p9 웃음이 터지는 순간 품속 별이 켜진다. 별은 cast가 아니라 요정이 든 소품이라
+       *  요정 expressions가 별의 상태까지 말해야 쪽마다 노랗게 되살아나지 않는다(원장 «상태 저작» 4규칙). */
+      { id: "magic.goal.1", helpee: { name: "꼬마 요정", trait: "손가락만 한 꼬마 요정 — 연분홍 단발머리, 연보라 원피스, 등에 반투명 나비 날개, 크고 동그란 눈",
+          expressions: {
+            3: "tearful and sniffling, hugging a small unlit ash-grey star (the star is grey, not yellow)",
+            4: "crying softly, still hugging the unlit ash-grey star",
+            5: "wiping tears, listening, the ash-grey star in its arms",
+            7: "carrying the unlit ash-grey star along, sniffly but walking on",
+            10: "tears welling up again, the star in its arms still ash-grey",
+            11: "crying hard, tears dropping, hugging the ash-grey star tight",
+            13: "wiping the tears away with both hands, a tiny smile starting, the unlit ash-grey star resting on the ground right beside it",
+            15: "laughing at last, hugging the little star as it lights up warm yellow in its arms",
+            17: "smiling wide, holding up the small shining star",
+          } }, label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
         result: "좋아, 요정을 웃게 해 주자! 우리가 마음먹으니까 어디선가 훌쩍이는 소리가 가까워졌어!" },
       { id: "magic.goal.2", helpee: { name: "소원 꽃", trait: "주먹만 한 분홍 꽃 — 겹겹이 둥근 꽃잎, 연둣빛 줄기와 잎 두 장, 꽃 한가운데 작고 동그란 얼굴" }, label: "소원 꽃 피우기",  introFrag: "소원 꽃이 꾸벅꾸벅 잠들어 있어", qFrag: "잠자는 소원 꽃을 활짝 깨워 줄까", display: "🌸 소원 꽃을 깨우자!", value: "소원 꽃을 활짝 피우기",
         result: "좋아, 소원 꽃을 깨우러 가자! 우리가 걸음을 떼니까 달콤한 꽃향기가 살랑 불어왔어!" },
