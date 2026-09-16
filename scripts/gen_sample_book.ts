@@ -104,32 +104,26 @@ type SampleSpec = {
 };
 
 const BOOKS: SampleSpec[] = [
-  /* 🔴 [2026-09-11 편집장] **가족 칸이 s1A → s0A로 바뀌었다.** 삽화는 48권 통독 라운드에서
-     편집장이 실제로 검수한 그 렌더를 그대로 옮긴 것이다(`~/dev/wonder-words-ai-review-48/family-s0A/`).
-     그래서 이 권의 화풍·세계·주인공은 **통독 스펙표(`bookReviewSpecs.ts`)가 정한 값**이고
-     여기서 바꾸면 그림과 어긋난다 — 바꾸려면 그림부터 다시 굽는다.
-
-     그리고 그 스펙이 옛 magic-s0A와 **완전히 겹쳤다**(3D CGI · 토끼 · 루미 · 작가 서아). 세 권이
-     같은 토끼를 두 번 세우게 되어, 마법 칸을 **가족 s1A가 비운 슬롯(크레용 · 사람)으로 옮겼다.**
-     편집장 판정은 「마법은 주인공만 바꿔 다시 굽는다」였고, 화풍·세계까지 옮긴 것은 그 판정의
-     목적(세 권이 안 겹친다)을 지키기 위해서다 — 주인공만 바꾸면 **3D 두 권 · 동물 세 권**이 되어
-     랜딩이 내세우는 「3 스타일」과 「사람도 동물도 주인공이 된다」가 둘 다 죽는다.
-
-     세 권의 축이 서로 다른지는 `sampleBookVariety.test.ts`가 센다. */
+  /* 🔴 [2026-09-16 편집장] **마법 2권(승인 렌더)으로 교체.** magic-s0A(크레용·시윤)와 family-s0A
+     (3D·루미)는 은퇴 — 자산·메타는 로테이션 대비로 남긴다(public/assets·docs/content/sample-books).
+     새 두 권의 삽화는 상태 아크 라운드에서 편집장이 쪽 단위로 승인한 렌더를 그대로 옮긴다
+     (`~/dev/wonder-words-ai-review-48-arcs/` — s0B 9/9 승인, s3B 8/9+p5 3차 별 제외 승인).
+     화풍·세계·주인공은 통독 스펙표(`bookReviewSpecs.ts`)가 정한 값 — 여기서 바꾸면 그림과 어긋난다.
+     ⚠️ 이 판정으로 «축 전부 비중복» 계약이 완화됐다(테마 마법×2·화풍 3D×2 허용) —
+     sampleBooks.test.ts의 축 목록(주인공·작가만 강제)과 함께 움직인다. */
   {
-    id: "magic-s0A", theme: "magic" as StoryTheme, seed: 0, pick: "A", language: "ko",
-    styleIdx: 2, world: "human", titleIdx: 2, coverPage: 5,
-    hero: { name: "시윤", type: "child", typeKo: "어린이", signatureItem: "망토", accentColor: "보라" },
-    authorName: "민준",
+    // 제목 idx1(«성 꼭대기의 아기 별») — s0B가 이미 «~까?»라 물음표 표지 두 개가 나란히 서는 것을 피한다.
+    id: "magic-s3B", theme: "magic" as StoryTheme, seed: 3, pick: "B", language: "ko",
+    styleIdx: 0, world: "human", titleIdx: 1, coverPage: 5,
+    hero: { name: "다인", type: "child", typeKo: "어린이", signatureItem: "장화", accentColor: "남색" },
+    authorName: "도윤",
   },
+
   {
-    // 표지 = **5쪽**(편집장 2026-09-11). 기본 3쪽은 「거실을 휙휙 둘러보는」 클로즈업이라 루미가 작고
-    //   제목 띠에 걸렸다. 5쪽은 전신 샷이라 주인공이 크고, 제목 띠가 얼굴이 아니라 바닥에 얹힌다.
-    //   9쪽도 전신이지만 파티가 **완성된** 장면이라 표지가 결말을 흘린다 — 그래서 5쪽.
-    id: "family-s0A", theme: "family" as StoryTheme, seed: 0, pick: "A", language: "ko",
-    styleIdx: 0, world: "animal", coverPage: 5,
-    hero: { name: "루미", type: "rabbit", typeKo: "토끼", signatureItem: "리본", accentColor: "빨강" },
-    authorName: "서아",
+    id: "magic-s0B", theme: "magic" as StoryTheme, seed: 0, pick: "B", language: "ko",
+    styleIdx: 0, world: "animal", titleIdx: 0, coverPage: 5,
+    hero: { name: "햇살", type: "cat", typeKo: "고양이", signatureItem: "모자", accentColor: "핑크" },
+    authorName: "지안",
   },
   {
     id: "adventure-s3B", theme: "adventure" as StoryTheme, seed: 3, pick: "B", language: "en",

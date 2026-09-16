@@ -20,14 +20,15 @@ test("샘플북은 한국어 2권 + 영어 1권이다 (편집장 결정 2-A)", (
   assert.equal(SAMPLE_BOOKS.filter((b) => b.language === "en").length, 1);
 });
 
-test("세 권이 서로 안 겹친다 — 테마·화풍·주인공·작가 (2026-09-11 실사고)", () => {
-  // 가족 칸을 통독 렌더(family-s0A)로 바꾸는 순간 옛 magic-s0A와 **네 축이 전부 같아졌다**:
-  //   3D CGI · 토끼 · 루미 · 작가 서아. 랜딩 세 권 중 둘이 같은 토끼를 세울 뻔했고, 화면에는
-  //   «그림을 재탕했다»로 보인다. 숫자가 아니라 **축의 중복**이라 눈으로만 잡히던 자리다.
-  //
-  // 화풍이 겹치면 랜딩이 내세우는 «3 스타일»이, 주인공 종이 겹치면 «사람도 동물도 주인공이
-  // 된다»가 죽는다 — 그래서 넷을 따로 센다.
-  for (const field of ["theme", "styleLabel", "heroName", "authorName"] as const) {
+test("세 권이 서로 안 겹친다 — 주인공·작가 (2026-09-16 완화 판정)", () => {
+  // 2026-09-11 원판정은 네 축(테마·화풍·주인공·작가) 전부 비중복이었다 — family-s0A 교체 때
+  //   옛 magic-s0A와 네 축이 전부 겹쳐 «그림 재탕»으로 보일 뻔한 실사고에서 나왔다.
+  // 2026-09-16 편집장 판정으로 **테마·화풍 축은 완화**됐다: 상태 아크 라운드에서 쪽 단위로
+  //   승인한 마법 2권(s0B·s3B, 둘 다 3D CGI)을 노출하는 쪽을 택했다 — «3 스타일» 카피는
+  //   랜딩에 실존하지 않음을 확인했고(grep 0건, styleLabel은 화면에 렌더되지 않는다),
+  //   다양성은 주인공(고양이·어린이·여우)과 세계(동물·사람)가 짊어진다.
+  // 주인공·작가 축은 그대로 강제한다 — 같은 인물이 두 표지에 서면 여전히 «재탕»으로 보인다.
+  for (const field of ["heroName", "authorName"] as const) {
     const values = SAMPLE_BOOKS.map((b) => b[field]);
     assert.equal(
       new Set(values).size, SAMPLE_BOOKS.length,
@@ -121,7 +122,10 @@ test("coverPage 우회는 편집장이 지정한 권뿐 — 나머지는 라이�
   // 세 권 전부 5쪽이다(family-s0A는 2026-09-11에 합류 — 기본 3쪽에서 주인공이 작고 제목 띠에 걸렸다).
   // 목록을 지우고 「전부 5쪽」으로 바꾸지 말 것 — 그러면 **라이브 기본값(COVER_SOURCE_PAGE)으로
   // 되돌아간 권**을 못 잡는다. 이 표는 «의도적으로 우회한 권»의 명단이지 현재 값의 복사본이 아니다.
-  const OVERRIDDEN: Record<string, number> = { "magic-s0A": 5, "adventure-s3B": 5, "family-s0A": 5 };
+  // magic-s0B·s3B는 2026-09-16 합류(상태 아크 승인 렌더) — 표지 5쪽 관례 유지(전신 샷).
+  const OVERRIDDEN: Record<string, number> = {
+    "magic-s0A": 5, "adventure-s3B": 5, "family-s0A": 5, "magic-s0B": 5, "magic-s3B": 5,
+  };
   for (const b of SAMPLE_BOOKS) {
     const expected = OVERRIDDEN[b.id] ?? COVER_SOURCE_PAGE;
     assert.equal(b.coverPage, expected, `${b.id}: 표지 쪽이 ${expected}가 아니라 ${b.coverPage}다`);
