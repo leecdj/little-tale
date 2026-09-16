@@ -742,7 +742,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         mids: [
           { question: "조금 어둑한걸? 어떻게 지나갈까?", options: [
             { id: "adventure.ep3.mid0.a", display: "👣 바짝 붙어서 가자!", value: "바짝 붙어서 가기",
-              bookFrag: "서로 바짝 붙어 한 걸음씩 걸었어요", result: "바짝 붙으니까 든든해!" },
+              bookFrag: "바짝 붙어 한 걸음씩 걸었어요", result: "바짝 붙으니까 든든해!" },
             { id: "adventure.ep3.mid0.b", display: "💪 씩씩하게 가자!", value: "씩씩하게 가기",
               bookFrag: "가슴을 쭉 펴고 씩씩하게 걸었어요", result: "가슴을 쭉 펴고 씩씩하게 걸으니 겁이 하나도 안 나!" } ] },
           { question: "어떻게 가볼까?", options: [
@@ -923,7 +923,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "adventure.cs6.s0", display: "🐦 숨은 길을 찾아보자!", value: "파랑새랑 숨은 길 찾기", item: "비밀 길",
             result: "포르르! 파랑새가 바위 사이 비밀 길을 찾았어!",
-            bookFrag: "포르르!\n파랑새가 바위 사이 비밀 길을 찾아냈어요!" },
+            bookFrag: "그때 포르르!\n파랑새가 바위 사이 비밀 길을 찾아냈어요!" },
           { id: "adventure.cs6.s1", display: "🐿️ 다람쥐랑 마른 바위를 찾자!", value: "다람쥐 따라 바위 폴짝 건너기", item: "마른 바위",
             result: "다람쥐가 마른 바위만 콕콕 짚어 폭포 뒤까지 데려다줬어!",
             bookFrag: "다람쥐가 마른 바위만 콕콕 짚어 폭포 뒤까지 이끌어 주었어요!" },
@@ -958,7 +958,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "adventure.cs8.s0", display: "🐿️ 나무를 오르자!", value: "다람쥐랑 나무를 슝슝 오르기", item: "나무",
             result: "다람쥐가 나무를 슝슝 올라가 부탁하니, 까치가 조각을 톡 건네줬어!",
-            bookFrag: "다람쥐가 나무를 슝슝 올라가 부탁하자, 까치가 조각을 톡 건네주었어요!" },
+            bookFrag: "다람쥐가 나무를 슝슝 올라가 부탁하자,\n까치가 조각을 톡 건네주었어요!" },
           { id: "adventure.cs8.s1", display: "🤠 모험가랑 밧줄을 던지자!", value: "모험가 친구랑 밧줄 던지기", item: "밧줄",
             result: "휙! 모험가 친구가 밧줄을 나뭇가지에 걸어 조각을 꺼내 줬어!",
             bookFrag: "휙!\n모험가 친구가 밧줄을 나뭇가지에 걸어 조각을 꺼내 주었어요!" },
@@ -1010,7 +1010,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "adventure.cs11.s0", display: "🎣 낚싯대로 낚아 올리자!", value: "모험가 친구랑 낚싯대로 낚기", item: "낚싯대",
             result: "휙~ 모험가 친구가 낚싯대를 던져 반짝돌에 걸었어! 조심조심 끌어올렸어!",
-            bookFrag: "휙!\n모험가 친구가 낚싯대를 던져 반짝돌에 걸고 조심조심 끌어올렸어요!" },
+            bookFrag: "휙!\n모험가 친구가 낚싯대를 던져 반짝돌에 걸고\n조심조심 끌어올렸어요!" },
           { id: "adventure.cs11.s1", display: "🐶 헤엄쳐서 가져오자!", value: "강아지랑 첨벙 헤엄치기", item: "웅덩이",
             result: "강아지가 첨벙~ 웅덩이로 뛰어들어 반짝돌을 입에 물고 올라왔어!",
             bookFrag: "강아지가 첨벙 웅덩이로 뛰어들어 반짝돌을 물고 나왔어요!" },
