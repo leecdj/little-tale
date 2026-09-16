@@ -1,7 +1,41 @@
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { STORY_THEMES, backgroundNamesFor, uniformBackgroundCount } from '@/lib/storyThemes';
 import type { SampleBook } from '@/lib/sampleBooks';
+import { LANDING_VALUE_STACK } from '@/lib/checkoutProduct';
 import { SampleCoverArt } from '@/components/sample/SampleCoverArt';
+
+/**
+ * 표지 3권 아래 — **한 권에 담기는 것** (편집장 결정 2-A, 2026-09-17).
+ *
+ * 외부 피드백(CoLearn 비교)의 유효타 «무엇을 사는가가 흐리다»에 답하는 자리다. 제공물
+ * (본문·삽화·낱말놀이·목소리·공유·책장)을 시연 넷이 흩어서 보여주긴 했지만 **세어 주는 칸이
+ * 없었고**, 폰은 과정 4단계까지 숨겨 그 칸이 0이었다.
+ *
+ * 🔴 자리가 **왼쪽(표지) 열**인 이유: 이 목록은 «그 책 한 권에 든 것»이라 물건(표지) 옆이 맞다.
+ *    오른쪽 열의 몫은 다양성 하나(파일 머리 주석 «이 섹션이 말하는 것») — 거기 얹으면 열이
+ *    두 가지를 말하게 된다.
+ * 🔴 문구는 `LANDING_VALUE_STACK` 하나에서 온다 — 결제 시트와 같은 재료(수량 상수 + REST 4줄)라
+ *    두 화면이 다른 수를 말할 수 없다. 여기서 항목을 새로 쓰지 말 것.
+ * 🔴 가격은 없다. 랜딩 가격 노출은 별도 결정(1-A, 런칭 A/B)이다.
+ *
+ * 활자는 이 섹션의 기존 종(14·16)만 쓴다 — 랜딩 활자 종수는 잠금값(파일 머리 «활자»).
+ * 킥커 잉크 `--primary-ink`: 크림 위 5.51:1(상품안내 B1 실측값과 같은 짝). 체크 아이콘도 같은 잉크.
+ * 항목은 폰 1열, sm부터 2열(3+2) — 5줄이 표지 아래 세로로 길게 서면 «리스트를 읽는 페이지»가 된다.
+ */
+const LandingValueStack = () => (
+  <div className="w-full max-w-[420px] sm:max-w-[560px] lg:max-w-[668px]">
+    <p className="mb-2.5 text-sm font-semibold tracking-[0.14em] text-primary-ink">한 권에 담기는 것</p>
+    <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+      {LANDING_VALUE_STACK.map((item) => (
+        <li key={item} className="flex items-start gap-2">
+          <Check className="mt-[5px] h-4 w-4 shrink-0 text-primary-ink" strokeWidth={2.25} aria-hidden />
+          <span className="text-base leading-snug text-foreground/85 break-keep">{item}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
 
 /**
  * 테마 목록의 **머리말** — 「6가지 테마, 24개의 무대」 딱 그 한 마디.
@@ -79,6 +113,10 @@ interface StoryVarietyShowcaseProps {
  * 🔴 한때 "같은 테마를 골라도, 같은 책은 나오지 않아요." + "…세상에 하나뿐인 동화책이
  *    만들어져요."를 표지 아래에 뒀다가 **편집장이 걷어냈다**(2026-08-29). 되살리지 말 것 —
  *    표지 셋과 배지 스물넷이 이미 그 말을 하고 있어서 글이 증거를 설명하는 꼴이 됐다.
+ * ⚠️ [2026-09-17 · 편집장 결정 2-A] 표지 아래에 **«한 권에 담기는 것»** 목록(`LandingValueStack`)이
+ *    섰다. 위 2026-08-29 판정과 다른 물건이다 — 그때 걷은 것은 증거를 다시 *설명하는 주장*이었고,
+ *    이건 제공물을 *세는 명세*(결제 시트와 같은 재료)다. 주장 문장을 이 자리에 되살리는 근거로
+ *    쓰지 말 것. 근거·자리 선택은 그 컴포넌트 주석.
  *
  * ## 활자
  * 랜딩 활자 종수는 **잠금값**(모바일 5 · 데스크탑 6, charter/BASELINE.md 판례 #8)이라
@@ -111,6 +149,10 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                 다시 열려면 그 판정부터 뒤집어야 한다.
           ⚠️ 폭 계산: lg에서 3×236 − 겹침 40 = 668px로 좌측 칼럼(772px) 안. 카드를 키우려면
              이 수부터 다시 잰다(xl 264는 종전에 넘쳐서 걷었다). */}
+      {/* 왼쪽 열 = 표지 3권 + 그 아래 «한 권에 담기는 것»(2-A). 표지 묶음의 마크업·클래스는
+          그대로고, 세로로 하나 더 쌓였을 뿐이다 — 히어로 스택과 «같은 UI» 계약은 표지 묶음에
+          걸린 것이라 이 래퍼는 그 계약 밖이다. */}
+      <div className="flex flex-col items-center gap-7 lg:gap-8">
       <div className="group flex items-end justify-center -space-x-5">
         {books.slice(0, 3).map((book, i) => (
           <button
@@ -153,6 +195,8 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
             )}
           </button>
         ))}
+      </div>
+      <LandingValueStack />
       </div>
 
       {/* ── 우: 테마 6종 · 배경 배지 ─────────────────────────────────── */}

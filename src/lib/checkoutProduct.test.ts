@@ -8,6 +8,7 @@ import {
   checkoutAccountAddress,
   CHECKOUT_ACCOUNT_NOTICE_TAIL,
   CHECKOUT_VALUE_STACK,
+  LANDING_VALUE_STACK,
   CHECKOUT_VALUE_LINE,
   CHECKOUT_VOLUME_PAREN,
   APPENDIX_WORD_BANNED_PHRASES,
@@ -100,6 +101,28 @@ test("가치 스택: 게이트가 약속한 낱말놀이 부록이 결제 시트
   for (const banned of APPENDIX_WORD_BANNED_PHRASES) {
     assert.ok(!stack.includes(banned),
       `부록 문구 "${banned}"는 허위 — 낱말은 본문 추출이 아니라 테마·배경 기반 선택이다`);
+  }
+});
+
+/**
+ * [편집장 결정 2-A · 2026-09-17] 랜딩 「완성돼요」 섹션이 «한 권에 담기는 것»을 센다.
+ * 결제 시트와 **다른 수**를 말하면 부모가 두 화면 사이에서 어긋남을 본다 — 그래서 재료가 같아야
+ * 하고, 첫 줄의 결제 접미(「전체 공개」·「이야기를 마치면 전부」)와 가격은 랜딩에 없어야 한다
+ * (가격 노출은 별도 결정 1-A의 실험 대상이다).
+ */
+test("랜딩 가치 스택: 결제 시트와 같은 재료 · 결제 접미 없음 · 가격 없음", () => {
+  assert.equal(LANDING_VALUE_STACK.length, CHECKOUT_VALUE_STACK.length, "항목 수가 결제 시트와 같다");
+  assert.deepEqual(LANDING_VALUE_STACK.slice(1), CHECKOUT_VALUE_STACK.slice(1),
+    "둘째 줄부터는 결제 시트와 같은 배열(REST)을 공유한다");
+  assert.equal(LANDING_VALUE_STACK[0], `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장`,
+    "첫 줄은 수량 상수로 조립되고 결제 접미가 없다");
+  const joined = LANDING_VALUE_STACK.join(" / ");
+  for (const suffix of ["전체 공개", "이야기를 마치면"]) {
+    assert.ok(!joined.includes(suffix), `결제 시점 접미 "${suffix}"는 랜딩에 뜻이 없다`);
+  }
+  assert.ok(!joined.includes("₩") && !joined.includes(DIGITAL_PRICE_LABEL), "가격은 랜딩 가치 스택에 없다 (1-A 실험 축)");
+  for (const banned of APPENDIX_WORD_BANNED_PHRASES) {
+    assert.ok(!joined.includes(banned), `부록 문구 "${banned}"는 허위 — 랜딩에서도 같은 금칙`);
   }
 });
 
