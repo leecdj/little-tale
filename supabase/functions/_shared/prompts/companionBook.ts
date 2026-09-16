@@ -705,7 +705,11 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               branch: bi,
               // 팔레트의 helpee.pages는 **옛 20장 번호**로 저작돼 있다(2026-08-04 전환).
               // 버려진 쪽은 remapPages가 가장 가까운 남은 쪽에 붙인다 — 안 그러면 조연이 책에서 증발한다.
-              helpeePages: goalOpt.helpee?.pages ? remapPagesFor(goalOpt.helpee.pages, STORYBOOK_PAGE_COUNT) : undefined,
+              // [상태 아크 p5 2026-09-16] pagesByBook["s{시드}{분기}"]가 있으면 그 권에서 우선.
+              helpeePages: (() => {
+                const pg = goalOpt.helpee?.pagesByBook?.[`s${seed}${bi === 1 ? "B" : "A"}`] ?? goalOpt.helpee?.pages;
+                return pg ? remapPagesFor(pg, STORYBOOK_PAGE_COUNT) : undefined;
+              })(),
               // 팔레트 expressions도 **옛 20장 키**다(helpee.pages와 같은 사정). 키를 새 쪽으로 옮긴다.
               // [상태 아크 2026-09-16] goal 공유 권은 expressionsByBook["s{시드}{분기}"]가 있으면 통째 대체.
               helpeeExpressions: (() => {

@@ -184,6 +184,10 @@ export type AuthoredOption = {
      *  위치·점등 시점은 권마다 달라 공유 곡선 하나로 못 편다 — magic goal.0에서 s0A(별이 동행)와
      *  s3B(별이 성 꼭대기 붙박이·p9 급식 전 소등)가 충돌한 편집장 반려가 도입 근거. */
     expressionsByBook?: Record<string, Record<number, string>>;
+    /** [상태 아크 2026-09-16 p5 반려] 권 단위 등장 쪽 교체 — pages와 같은 옛 20장 번호.
+     *  원경 축척에서 모델이 별을 못 그려 2연속 유령 생물(편집장 «여기에는 별이 없어도 되는») —
+     *  그 권에서만 그 쪽을 캐스트에서 뺀다. 미등재 권은 pages → 기본 목록 순 폴백(무회귀). */
+    pagesByBook?: Record<string, number[]>;
     /** 세계관 조건부 정체(스펙 D1) — 주인공이 동물이면 animal, 사람이면 human 벌 선택. trait는 폴백. */
     /** [불변식] traitByWorld = **정체(불변 외형)만** — 종·색·체형·소지품. 표정·감정어 금지.
      *  표정은 페이지별 `sceneSpec.cast[].expression`이 담당한다. 정체에 감정을 섞으면 참조 초상이
@@ -1532,16 +1536,18 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
            *  주인공이 올라가는 이야기. 위치를 매 쪽 되말하고, p9(키15) 사탕 급식 전까지 몸은 꺼진 채 —
            *  p8(키13)의 «반갑게 깜빡깜빡»은 몸 점등이 아니라 인사 반짝임이다. p9·p10은 승인 렌더 문구 유지. */
           s3B: {
+            /* 키 7(새 p5)은 아래 pagesByBook이 캐스트에서 뺀다 — 원경 별은 2연속 유령 생물로 실패,
+             *  편집장 판정 «여기에는 별이 없어도 되는». */
             3: "the same five-pointed baby star as its reference, perched high on the castle's top tower — its light out, whole body dim ash-grey (only the star is grey)",
             4: "the baby star high atop the castle tower, far above, unlit ash-grey (only the star is grey), drooping sadly",
             5: "the baby star still perched atop the distant castle tower, unlit ash-grey, small against the sky",
-            7: "the baby star far away atop the castle's top tower, unlit ash-grey, not moving from its place",
             10: "the distant baby star atop the tower, body still ash-grey, giving one faint tiny flicker",
             11: "the baby star barely visible atop the far tower, still unlit ash-grey",
             13: "the baby star up close atop the tower at last, body still unlit ash-grey, blinking a small friendly twinkle — not lit yet",
             15: "the baby star fully lit — bright warm yellow, shining joyfully",
             17: "the baby star bright and shining, twinkling happily",
-          } } }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
+          } },
+          pagesByBook: { s3B: [3, 4, 5, 10, 11, 13, 15, 17] } }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
         result: "좋아, 아기 별을 켜 주러 가자! 우리가 나서니까 아기 별이 깜빡깜빡 기대하는 것 같아!" },
       //   ⚠️ 육안 검수 실측: "은빛 머리"는 silver hair = **노인 신호**로 그려진다(눈썹까지 회색). 아이 조연에겐 금지.
       /* [상태 저작 2026-09-16] s0B의 요정은 열 쪽 내내 **꺼진(잿빛) 별을 품에 안고** 운다 —
