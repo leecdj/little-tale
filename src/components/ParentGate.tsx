@@ -23,7 +23,7 @@
  *    그대로 두고 min-h로 탭 높이만 44px 이상으로 키운다(폰트를 키우면 작은 화면에서
  *    페이월 본문이 밀려난다).
  */
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type ParentGateProblem = { a: number; b: number; answer: number };
@@ -48,7 +48,24 @@ export const ParentGate = ({
   onPass: () => void;
   problem?: ParentGateProblem;
 }) => {
-  const p = useMemo(() => problem ?? makeParentGateProblem(), [problem]);
+  /**
+   * 🔴 [브루트포스 차단 2026-09-16 · 검수 지적] **오답이면 문제를 새로 뽑는다.**
+   *
+   * 종전엔 `useMemo`로 마운트당 한 문제를 고정했다. 그런데 재시도 제한이 없어서, 아이가
+   * 답만 바꿔 가며 계속 넣으면 **언젠가 맞는다** — 그게 이 게이트의 진짜 구멍이었다.
+   * 곱셈구구 6~9단은 문항이 16개지만 **서로 다른 곱은 10개뿐**(36·42·48·49·54·56·63·64·72·81)이라
+   * 그 구멍이 더 크게 벌어졌다(구 덧셈은 합 범위가 30~172였다). 검수가 계산해 잡았다.
+   *
+   * 처방은 «시도 횟수 제한»이 아니라 **«문제 재추첨»**이다 — 횟수 제한은 부모가 오타 한 번에
+   * 갇히고(막힌 부모는 결제를 못 한다), 재추첨은 **부모에게 무해하면서**(다시 한 문제 풀면 된다)
+   * 순차 대입을 **구조적으로 무의미**하게 만든다. 이게 연산 종류보다 중요한 방어다.
+   *
+   * ⚠️ `problem`이 주입되면(테스트·검수 하네스) 고정한다 — 결정론이 그 자리의 계약이다.
+   */
+  const [p, setP] = useState<ParentGateProblem>(() => problem ?? makeParentGateProblem());
+  useEffect(() => {
+    if (problem) setP(problem);
+  }, [problem]);
   const [value, setValue] = useState("");
   const [wrong, setWrong] = useState(false);
   // 🔴 하드코딩 id 금지 — 이 컴포넌트가 한 화면에 두 번 마운트되면(테스트에서 실제로
@@ -59,6 +76,9 @@ export const ParentGate = ({
   const submit = () => {
     if (Number(value) === p.answer) { onPass(); return; }
     setWrong(true);
+    setValue("");
+    // 🔴 오답 = 새 문제. 주입된 문제(하네스)는 그대로 둔다 — 그 자리의 계약은 결정론이다.
+    if (!problem) setP(makeParentGateProblem());
   };
 
   return (

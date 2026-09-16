@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-03
 topic: accounts, payments, product
 supersedes: 0026
-superseded-by:
+superseded-by: 0056 (D6의 «받아올림 덧셈»만 — 나머지 결정과 «꾹누르기 통일 금지»는 유효)
 ---
 
 # ADR-0053: 로그인이 페이월 안으로 들어간다 — 그 앞은 초안이다

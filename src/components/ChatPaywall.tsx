@@ -168,7 +168,7 @@ export const ChatPaywall = ({
        *
        * ⚠️ 🔴 **덧셈은 사라진 것이 아니라 결제 시트로 옮겨갔다.** `CheckoutSheet`가
        *    `variant === "chatPaywall"`일 때 `ParentalGate`(2초 꾹 누르기)가 아니라
-       *    **`ParentGate`(받아올림 덧셈)** 를 쓴다. 둘은 이름 한 글자 차이의 **다른 장치**이고,
+       *    **`ParentGate`(곱셈구구 6~9단 · ADR-0056)** 를 쓴다. 둘은 이름 한 글자 차이의 **다른 장치**이고,
        *    ADR-0053 D6이 «꾹누르기로 통일하지 않는다»를 이미 기각해 뒀다(민법 5조 ·
        *    EU UCPD 부칙 I 28항). 시트 쪽 주석과 `chatPaywallFlow.test.tsx`가 그 계약을 잠근다.
        */}

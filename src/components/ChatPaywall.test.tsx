@@ -137,7 +137,7 @@ describe("ChatPaywall", () => {
    *
    * 새 계약: **무엇을 받는지 → 얼마인지 → 누르면 그때 어른 확인.**
    * ⚠️ 어른 확인이 **없어진 것이 아니다** — `CheckoutSheet`로 옮겨갔고 거기서도
-   *    **덧셈**이다(꾹 누르기 아님). 그 계약은 `chatPaywallFlow.test.tsx`가 잠근다.
+   *    **곱셈구구**다(꾹 누르기 아님 · ADR-0056). 그 계약은 `chatPaywallFlow.test.tsx`가 잠근다.
    */
   it("🔴 가격과 CTA가 첫 화면에 있다 — 덧셈을 풀기 전에도", () => {
     const { container } = setup();
