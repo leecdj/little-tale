@@ -12,7 +12,7 @@ import { ProgressStars } from "@/components/ui/ProgressStars";
 import { PieceTracker } from "@/components/ui/PieceTracker";
 import { MomentReward, MOMENT_DURATION_MS } from "@/components/ui/MomentReward";
 import { piecesForQuestion } from "@/lib/rewardPieces";
-// [2026-09-16] Q3 페이월의 «조각 극장» — 아이가 고른 카드를 그대로 쓴다(미리보기 대기 화면과 같은 규칙).
+// [2026-09-16] Q3 페이월의 «고른 카드 한 줄» — 아이가 고른 카드를 그대로 쓴다(미리보기 대기 화면과 같은 추출 규칙).
 import { selectTheaterPieces, theaterPiecesFromMessages } from "@/lib/pieceTheater";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
@@ -4207,10 +4207,11 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                      — `chatPaywallGateKey`만으로는 그 경로에서 리마운트가 안 된다(그 key
                      선언부의 새 주석 참조). 둘 중 하나만 바뀌어도 React가 새 인스턴스를 만든다. */
                   key={`${chatPaywallGateKey}:${chatPaywallGateFailTick}`}
-                  /* [2026-09-16 편집장 결정 5] 초상 액자 대신 «아직 안 켜진 조각 극장».
+                  /* [2026-09-16 편집장 재판정] 초상 액자 대신 «아이가 고른 카드 한 줄»(정지).
                      아이가 이 이야기에서 고른 카드가 곧 증거다 — 새 이미지 생성 0장(카드 아트는
-                     로컬 정적 에셋 재사용). Q3 시점이라 보통 3장이고, 극장은 0장이면 스스로
-                     렌더를 포기한다(빈 칸만 있는 줄은 «로딩»으로 읽힌다 — PaywallChosenCards 주석).
+                     로컬 정적 에셋 재사용). Q3 시점이라 보통 3장이고, 0장이면 컴포넌트가 스스로
+                     줄을 안 그린다(빈 칸만 있는 줄은 «로딩»으로 읽힌다 — PaywallChosenCards 주석).
+                     ⚠️ 공전·별가루류를 여기 되돌리지 말 것 — 기각 판례가 MON-P0-001.md에 있다.
                      ⚠️ 이 prop은 `chatPaywallRenderWiring.test.ts` ⑭의 **창 앵커**이기도 하다 —
                         이름을 바꾸면 그 테스트의 ANCHOR도 함께 고칠 것(유일성 단언이 지킨다). */
                   pieces={selectTheaterPieces(theaterPiecesFromMessages(messages))}

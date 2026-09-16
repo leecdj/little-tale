@@ -309,25 +309,31 @@ describe("ChatPaywall", () => {
   /**
    * 🔴 **이 줄은 움직이지 않는다.** 그것이 계약의 전부다.
    *
-   * 공전(`animate-piece-tour`)·별가루(`animate-piece-mote`)·반짝임·박동은 전부 **아이의
-   * 보상 어휘**다. 화자가 없어도 그걸 결제 화면에 놓으면 **수신자가 아이**가 되고, 그것이
-   * MON-P0-001이 금지한 축이다("시각 언어가 화자를 결정한다").
-   * 한 라운드 동안 실제로 그 극장이 여기 서 있었으므로, 되돌아가는 것을 이 테스트가 막는다.
+   * 공전·별가루·반짝임·박동은 전부 **아이의 보상 어휘**다. 화자가 없어도 그걸 결제 화면에
+   * 놓으면 **수신자가 아이**가 되고, 그것이 MON-P0-001이 금지한 축이다
+   * ("시각 언어가 화자를 결정한다"). 한 라운드 동안 실제로 그 극장이 여기 서 있었으므로,
+   * 되돌아가는 것을 이 테스트가 막는다.
+   *
+   * 🔴 **초판은 대리 지표였다**(검수 돌연변이로 반증, 2026-09-16): `animate-piece-*` 같은
+   *    **이름 목록**을 금지했더니 목록에 없는 새 이름(`animate-card-shimmer`)이 **초록으로
+   *    통과**했다. 그래서 «무엇을 금지할지»를 세지 않고 **«이 줄 안에 애니메이션이 있는가»**를
+   *    본다 — 범용 `/\banimate-/`.
+   *    스코프를 `data-testid="chosen-cards"`로 좁히는 이유: 같은 패널의 결제 대기 스피너
+   *    (`Loader2`의 `animate-spin`)는 **정당한** 애니메이션이라 패널 전체에 걸면 오탐이 난다.
    */
-  it("🔴 [증거 줄] 움직이지 않는다 — 공전·별가루·반짝임류가 하나도 없다", () => {
+  it("🔴 [증거 줄] 움직이지 않는다 — 이 줄 안에 애니메이션이 하나도 없다(이름 불문)", () => {
     const { container } = setup();
-    const html = container.innerHTML;
-    for (const lit of [
-      "animate-piece-tour",
-      "animate-piece-mote",
-      "animate-piece-core",
-      "animate-piece-glint",
-      "animate-piece-ripple",
-      "animate-piece-ring",
-      "animate-twinkle",
-    ]) {
-      expect(html, `${lit}가 있으면 수신자가 아이가 된다(MON-P0-001)`).not.toMatch(lit);
-    }
+    const strip = container.querySelector('[data-testid="chosen-cards"]');
+    expect(strip, "증거 줄을 못 찾았다 — data-testid가 사라지면 이 가드는 아무것도 안 잰다").toBeTruthy();
+    const animated = Array.from(strip!.querySelectorAll("*")).filter((el) =>
+      /\banimate-/.test(el.className?.toString() ?? ""),
+    );
+    expect(
+      animated.map((el) => el.className.toString()),
+      "이 줄에 애니메이션이 있으면 수신자가 아이가 된다(MON-P0-001 기각 판례)",
+    ).toEqual([]);
+    expect(/\banimate-/.test(strip!.className.toString()), strip!.className.toString()).toBe(false);
+
     // 진행 상태로도 읽히면 안 된다 — 여기는 결제 결정 화면이지 대기 화면이 아니다.
     expect(container.querySelector('[role="status"]')).toBeNull();
     expect(container.querySelector("[aria-live]")).toBeNull();

@@ -51,9 +51,11 @@ export const ChatPaywall = ({
   onLogin,
 }: {
   /**
-   * 아이가 이 이야기에서 고른 힌트 카드들 — 극장이 공전시킬 «조각».
+   * 아이가 이 이야기에서 고른 힌트 카드들 — 이 패널의 **유일한 시각 자산**이다.
    * 호출부가 `selectTheaterPieces(theaterPiecesFromMessages(messages))`로 만든다.
-   * 빈 배열이면 극장이 스스로 렌더를 포기한다(빈 궤도는 «로딩»으로 읽힌다 — 그 파일 주석).
+   * 빈 배열이면 `PaywallChosenCards`가 스스로 줄을 안 그린다(빈 칸만 있는 줄은 «로딩»으로
+   * 읽힌다 — 그 파일 주석). **선택 인자로 바꾸지 말 것**: 호출부가 잊으면 이 패널이
+   * 조용히 순수 텍스트 영수증이 된다.
    */
   pieces: readonly TheaterPiece[];
   onPay: () => void;

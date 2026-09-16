@@ -77,7 +77,19 @@ export const PaywallChosenCards = ({ pieces }: { pieces: readonly TheaterPiece[]
   if (shown.length === 0) return null;
 
   return (
-    <div className="-mx-5 self-stretch border-y border-border px-5 py-3">
+    <div
+      /**
+       * 🔴 이 표식은 장식이 아니라 **가드의 스코프**다(`ChatPaywall.test.tsx`「움직이지 않는다」).
+       * 초판 가드는 `animate-piece-*` 같은 **이름 목록**을 금지했는데, 검수가 돌연변이로
+       * 반증했다 — 목록에 없는 새 이름(`animate-card-shimmer`)은 **초록으로 통과**한다.
+       * 그래서 이 서브트리만 잘라 `/\banimate-/` 범용 정규식으로 본다.
+       * 스코프가 필요한 이유: 같은 패널의 결제 대기 스피너(`Loader2`의 `animate-spin`)는
+       * **정당한** 애니메이션이라, 패널 전체에 범용 정규식을 걸면 오탐이 난다.
+       * ⚠️ 지우거나 이름을 바꾸면 그 테스트가 검사할 대상을 잃는다.
+       */
+      data-testid="chosen-cards"
+      className="-mx-5 self-stretch border-y border-border px-5 py-3"
+    >
       {/* 정지한 한 줄. 애니메이션·전환 0개 — 그것이 이 컴포넌트의 계약이다. */}
       <div className="flex items-center justify-center gap-2">
         {shown.map((piece, i) => (
