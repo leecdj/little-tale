@@ -433,9 +433,24 @@ test("⑭ [Important 3] 결제 시트가 닫히면 ChatPaywall의 부모 게이�
   );
   const iMount = studio.indexOf("<ChatPaywall");
   assert.ok(iMount > 0, "ChatPaywall 마운트 지점을 못 찾았다");
-  const iPortrait = studio.indexOf("portraitUrl=", iMount);
-  assert.ok(iPortrait > iMount, "ChatPaywall의 portraitUrl prop을 못 찾았다");
-  const keyProp = studio.slice(iMount, iPortrait);
+  /**
+   * 🔴 [재앵커링 2026-09-16] 창의 끝 앵커가 `portraitUrl=`이었는데, 초상 액자가 빠지면서
+   * 그 prop이 사라졌다(편집장 결정 5 — 조각 극장으로 교체). 새 앵커는 `pieces=`다.
+   *
+   * ⚠️ **앵커를 바꿀 때의 진짜 위험은 «빨개짐»이 아니라 «조용한 초록»이다**(설계검토 2026-09-15):
+   * 새 앵커가 마운트 뒤에 두 번 이상 나오면 `slice` 창이 넓어져, 아래 key 정규식이 **다른
+   * 컴포넌트의 key**를 물고 통과한다. 그래서 창을 쓰기 전에 **앵커가 유일한지부터 잠근다.**
+   */
+  const ANCHOR = "pieces=";
+  const iAnchor = studio.indexOf(ANCHOR, iMount);
+  assert.ok(iAnchor > iMount, `ChatPaywall의 ${ANCHOR} prop을 못 찾았다 — 앵커가 사라졌으면 교체하되, 아래 유일성 단언을 반드시 함께 지킬 것`);
+  assert.equal(
+    studio.indexOf(ANCHOR, iAnchor + 1),
+    -1,
+    `${ANCHOR}가 두 번 이상 나온다 — key 검사 창이 넓어져 **다른 컴포넌트의 key**를 물고 ` +
+      "조용히 통과할 수 있다. 앵커는 ChatPaywall 마운트 뒤에 정확히 한 번만 나와야 한다",
+  );
+  const keyProp = studio.slice(iMount, iAnchor);
   /**
    * 🔴 [점화 Phase 1 Task 5, 2026-09-04] 종전엔 `key={chatPaywallGateKey}` 단일 리터럴이었다.
    * 지금은 `key={`${chatPaywallGateKey}:${chatPaywallGateFailTick}`}`처럼 **템플릿 리터럴

@@ -25,8 +25,18 @@ afterEach(() => {
   vi.mocked(trackFunnel).mockClear();
 });
 
+/**
+ * 조각 극장에 물릴 «아이가 고른 카드» 픽스처.
+ * 실제 Q3 시점과 같은 3장 — `theaterPiecesFromMessages`가 내는 모양 그대로다.
+ */
+const PIECES = [
+  { id: "adventure.start.1.a", label: "신발 끈 꽉 묶고 출발!" },
+  { id: "adventure.explore.2.a", label: "살금살금 다가가자!" },
+  { id: "adventure.goal.3.a", label: "반짝이는 보물을 찾자!" },
+];
+
 const setup = (over = {}) =>
-  render(<ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} {...over} />);
+  render(<ChatPaywall pieces={PIECES} onPay={vi.fn()} onDismiss={vi.fn()} {...over} />);
 
 /**
  * 말풍선 꼬리 판정 — 특정 리터럴이 아니라 **그 모양**을 잡는다.
@@ -130,7 +140,7 @@ describe("ChatPaywall", () => {
   it("게이트를 통과하면 결제 버튼이 나타난다", () => {
     const onPay = vi.fn();
     const { container } = render(
-      <ChatPaywall onPay={onPay} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
+      <ChatPaywall pieces={PIECES} onPay={onPay} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
     );
     fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
     fireEvent.click(screen.getByRole("button", { name: "확인" }));
@@ -148,6 +158,7 @@ describe("ChatPaywall", () => {
     const onPay = vi.fn();
     render(
       <ChatPaywall
+        pieces={PIECES}
         onPay={onPay}
         onDismiss={vi.fn()}
         problem={{ a: 27, b: 15, answer: 42 }}
@@ -167,6 +178,7 @@ describe("ChatPaywall", () => {
     const onPay = vi.fn();
     render(
       <ChatPaywall
+        pieces={PIECES}
         onPay={onPay}
         onDismiss={vi.fn()}
         problem={{ a: 27, b: 15, answer: 42 }}
@@ -183,7 +195,7 @@ describe("ChatPaywall", () => {
 
   it("[Fix round 2] pending을 안 넘기면(기본값) 버튼이 비활성화되지 않는다", () => {
     render(
-      <ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
+      <ChatPaywall pieces={PIECES} onPay={vi.fn()} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
     );
     fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
     fireEvent.click(screen.getByRole("button", { name: "확인" }));
@@ -194,7 +206,7 @@ describe("ChatPaywall", () => {
 
   it("[Fix round 1] 부모 게이트 통과 시 chat_paywall_gate_passed를 보낸다", () => {
     render(
-      <ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
+      <ChatPaywall pieces={PIECES} onPay={vi.fn()} onDismiss={vi.fn()} problem={{ a: 27, b: 15, answer: 42 }} />,
     );
     expect(trackFunnel).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("답"), { target: { value: "42" } });
@@ -212,6 +224,7 @@ describe("ChatPaywall", () => {
   it("[Fix round 3] funnelScope를 받으면 그 스코프를 dedup 키로 쓴다", () => {
     render(
       <ChatPaywall
+        pieces={PIECES}
         onPay={vi.fn()}
         onDismiss={vi.fn()}
         problem={{ a: 27, b: 15, answer: 42 }}
@@ -270,115 +283,67 @@ describe("ChatPaywall", () => {
     }
   });
 
-  it("초상은 완전한 원(rounded-full)이 아니다 — 그게 이 레포의 아바타 신호다", () => {
-    // AvatarPortrait.tsx가 원형 크롬으로 "AI 얼굴"을 표시한다(챗 아바타 공용 크롬).
-    // 페이월 초상이 같은 rounded-full을 쓰면 문구와 무관하게 "캐릭터가 말을 건다"는
-    // 신호로 읽힌다(MON-P0-001이 뜯어낸 바로 그 신호).
-    const { container } = render(
-      <ChatPaywall
-        portraitUrl="https://example.com/hero.png"
-        onPay={vi.fn()}
-        onDismiss={vi.fn()}
-      />,
-    );
-    const img = container.querySelector("img");
-    expect(img).toBeTruthy();
-    expect(img?.className ?? "").not.toMatch(/rounded-full/);
+  /**
+   * 🔴 [2026-09-16 편집장 결정 5] 여기 있던 **초상 액자 테스트 5개를 걷었다.**
+   *
+   * 액자는 «말하는 얼굴이 아니라 만들어지는 책»으로 읽히게 하려던 장치였는데, 편집장이
+   * 금지선을 **«얼굴과 화자»**로 못박으면서 «얼굴 자체를 없앤다»가 답이 됐다. 그 자리를
+   * `PaywallTheater`(아직 안 켜진 조각 극장)가 대신한다 — 아이가 고른 **사물**만 돈다.
+   *
+   * 아래 넷이 그 교체가 지켜야 할 것을 잠근다. 옛 계약 중 **아바타 신호 금지**(원형·비대칭
+   * 라운딩)는 대상만 초상→카드로 바뀌어 그대로 살아 있다.
+   */
+  it("[극장] 조각 카드는 원형도 비대칭 라운딩도 아니다 — 아바타 신호 금지는 대상만 바뀌어 유지된다", () => {
+    const { container } = setup();
+    const imgs = Array.from(container.querySelectorAll("img"));
+    expect(imgs.length).toBeGreaterThan(0); // 픽스처 3장이 실제로 렌더됐다
+    for (const img of imgs) {
+      expect(img.className).not.toMatch(/rounded-full/);
+      expect(classListHasAsymmetricRadius(img.className), img.className).toBe(false);
+    }
   });
 
   /**
-   * [점화 Phase 1 Task 4, 2026-09-04 → Fix round 1 강화] **초상이 표지처럼 액자화된다.**
-   * 종전엔 초상이 테두리 없이 떠 있다가 바로 아래 안내 문구와 짝지어 "얼굴 + 그
-   * 얼굴의 말"로 읽혔다 — 비대칭 라운딩이 없어도 배치 자체가 그 관례를 흉내 낸다.
-   *
-   * 🔴 [Fix round 1 — 검수 지적] 첫 시도(`bg-card` 액자를 `bg-card` 패널 위에)는 배경이
-   * 같아 윤곽이 사실상 안 보였고, 아래 전폭 안내 문구와 다시 "짝"으로 읽혔다. 지금은 구조가
-   * 두 겹이다 — 바깥 매트(`bg-muted`·`border-2`·`shadow-md`, `img.parentElement.parentElement`)
-   * 가 실제로 부모 패널(`bg-card`)과 다른 색이고, 안쪽(`img.parentElement`)은 사진을 자르는
-   * `overflow-hidden rounded-lg` 한 겹뿐이다.
+   * 🔴 원본 `PieceTheaterLoader`는 **삽화 생성 대기** 화면이라 `role="status"`·`aria-live`를
+   * 달고 「조각들이 그림을 그리고 있어」라고 말한다. 그걸 그대로 베끼면 ⑴스크린리더가
+   * **결제 패널을 진행 상태로 읽고** ⑵그 문구는 밀리가 아이에게 하는 반말이라 이 패널의
+   * 화자 계약(=부모)을 정면으로 깬다. 설계검토 2026-09-15가 지목한 위험이다.
    */
-  it("[Task 4] 초상이 부모 패널과 다른 배경의 매트 프레임 안에 있다 — 말풍선이 아니라 사물로 읽히는 구조", () => {
-    const { container } = render(
-      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
-    );
-    const img = container.querySelector("img")!;
-    const clip = img.parentElement!;
-    const mat = clip.parentElement!;
-    expect(mat).toBeTruthy();
-    // 부모 패널(바깥 컨테이너)의 배경 클래스 — 여기와 달라야 액자가 "다른 사물"로 보인다.
-    const panel = container.querySelector(".flex.w-full.flex-col.items-center")!;
-    expect(panel.className).toMatch(/\bbg-card\b/);
-    expect(mat.className).toMatch(/\bbg-muted\b/);
-    expect(mat.className).not.toMatch(/\bbg-card\b/);
-    // 테두리·그림자도 sm에서 한 단 올렸다 — 종전(border·shadow-sm)으로 되돌아가면 실패한다.
-    expect(mat.className).toMatch(/rounded-xl/);
-    expect(mat.className).toMatch(/border-2/);
-    expect(mat.className).toMatch(/shadow-md/);
-    expect(mat.className).not.toMatch(/shadow-sm/);
-    // 위 "완전한 원이 아니다" 테스트와 같은 이유로 액자도 원형이면 안 된다.
-    expect(mat.className).not.toMatch(/rounded-full/);
+  it("[극장] 진행 상태로 읽히지 않는다 — role=status·aria-live·대기 문구 0개", () => {
+    const { container } = setup();
+    expect(container.querySelector('[role="status"]')).toBeNull();
+    expect(container.querySelector("[aria-live]")).toBeNull();
+    expect(container.textContent ?? "").not.toMatch(/그리고 있어|기다/);
   });
 
   /**
-   * [Fix round 1] "짝(matched pair)"으로 안 읽히려면 안내 문구와의 간격이 부모의 균일한
-   * `gap-4`보다 커야 한다(같은 gap = 같은 층위의 두 조각) — 매트 자체의 `mb-1`이 그 처방.
-   * round 4에서 그 문구가 전폭 가로줄 구획이 됐지만 이 간격은 그대로 필요하다 — 액자와
-   * 윗줄이 붙으면 액자가 그 구획의 «머리»처럼 보인다.
+   * 🔴 **이 그림이 하는 말의 전부** — 심장이 아직 안 켜졌다. 원본의 박동(`animate-piece-core`)·
+   * 광채(`animate-piece-glint`)·물결(`animate-piece-ripple`)이 하나라도 새어 들어오면
+   * «켜져 있다»가 되어 이 연출이 할 말을 잃는다(물결은 심장이 내보내는 것이라, 심장이
+   * 꺼졌는데 물결이 나오면 인과가 거짓말이 된다).
    */
-  it("[Task 4 — Fix round 1] 액자와 안내 문구 사이 간격이 부모 gap보다 크다(짝처럼 안 보이게)", () => {
-    const { container } = render(
-      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
-    );
-    const img = container.querySelector("img")!;
-    const mat = img.parentElement!.parentElement!;
-    expect(mat.className).toMatch(/\bmb-1\b/);
-  });
-
-  it("[Task 4] 액자 라운딩은 대칭이다 — 새 구조도 말풍선 꼬리를 만들지 않는다", () => {
-    const { container } = render(
-      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
-    );
-    const img = container.querySelector("img")!;
-    const clip = img.parentElement!;
-    const mat = clip.parentElement!;
-    expect(classListHasAsymmetricRadius(mat.className)).toBe(false);
-    expect(classListHasAsymmetricRadius(clip.className)).toBe(false);
-    expect(classListHasAsymmetricRadius(img.className)).toBe(false);
+  it("[극장] 심장이 꺼져 있다 — 박동·광채·물결이 하나도 없다", () => {
+    const { container } = setup();
+    const html = container.innerHTML;
+    for (const lit of ["animate-piece-core", "animate-piece-glint", "animate-piece-ripple"]) {
+      expect(html, `${lit}가 남아 있으면 심장이 켜진 것으로 읽힌다`).not.toMatch(lit);
+    }
+    // 공전은 살아 있어야 한다 — 멈춘 그림이면 «미완성»이 아니라 «정지»로 읽힌다.
+    expect(html).toMatch("animate-piece-tour");
   });
 
   /**
-   * [Fix round 4 — 2026-09-04 편집장 확정] **캡션이 화면에 뜬다.**
-   *
-   * round 1~3은 캡션을 `alt`에만 뒀다(편집장 문구 대기라 새 산문을 짓지 않았다). 그래서
-   * 「이 그림이 무엇인가」를 말하는 것이 접근성 트리에만 있었고, 눈으로 보는 사람 —
-   * 즉 이 배치를 오독할 위험이 있는 바로 그 여섯 살 — 에게는 **아무 신호도 없었다**
-   * (리허설 판정 B의 실패 사유 4번). 이제 편집장 확정 문구가 액자 안 이름표로 뜬다.
-   *
-   * 🔴 문자열을 상수로 비교하지 않고 **리터럴로** 못박는다 — 상수를 바꾸면 테스트도 같이
-   *    따라가서 "무엇이 뜨는가"를 아무도 안 지키게 된다(자기 자를 바꿔 통과하는 모양).
+   * 조각이 0장인 경우(카드가 아닌 턴만으로 Q3에 닿거나, 복원 경로에서 유실) — 빈 궤도만
+   * 도는 화면은 «로딩»으로 읽히므로 극장이 스스로 렌더를 포기한다.
+   * ⚠️ 그러면 이 패널의 시각 자산이 0이 된다(순수 텍스트 영수증). 그래서 `pieces`를
+   *    **필수 prop**으로 뒀다 — 호출부가 이 사실을 모르고 지나칠 수 없게.
    */
-  it("[Task 4 · round 4] 초상 액자에 편집장 확정 캡션이 **보인다** — 아이 이름은 넣지 않는다", () => {
-    const { container } = render(
-      <ChatPaywall portraitUrl="https://example.com/hero.png" onPay={vi.fn()} onDismiss={vi.fn()} />,
-    );
-    const img = container.querySelector("img")!;
-    expect(img.getAttribute("alt")).toBe("주인공 모습");
-    // 눈에 보이는 텍스트다 — 속성이 아니라 텍스트 노드.
-    expect(container.textContent ?? "").toContain("이 이야기의 주인공");
-    // 캡션은 **그림에 붙은 이름표**여야 한다 — 액자(매트) 안에 들어 있고, 그림과 한
-    // figure로 묶인다. 밖으로 나가면 «그림 밑에 놓인 또 하나의 말»이 되어 되돌아간다.
-    const caption = screen.getByText("이 이야기의 주인공");
-    expect(caption.tagName).toBe("FIGCAPTION");
-    const mat = img.parentElement!.parentElement!;
-    expect(mat.tagName).toBe("FIGURE");
-    expect(mat.contains(caption)).toBe(true);
-    /**
-     * 🔴 아이 이름 축은 그대로 금지 — 캡션이 열린 자리가 그 축의 우회로가 되면 안 된다
-     * ("{이름}의 주인공"·"{이름} 작가님의 …"). 캡션 **전체**가 확정 문구와 정확히 같은지
-     * 보는 것이 그 방어다: 이름을 끼우려면 이 문자열이 길어질 수밖에 없다.
-     */
-    expect(caption.textContent).toBe("이 이야기의 주인공");
-    expect(container.textContent ?? "").not.toMatch(/작가님/);
+  it("[극장] 조각이 0장이면 극장을 그리지 않는다 — 빈 궤도는 «로딩»으로 읽힌다", () => {
+    const { container } = setup({ pieces: [] });
+    expect(container.innerHTML).not.toMatch("animate-piece-tour");
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+    // 그래도 패널 본체는 산다(안내문·CTA 경로가 죽으면 안 된다)
+    expect(container.textContent ?? "").toMatch(/무료 체험/);
   });
 
   /**
@@ -397,7 +362,7 @@ describe("ChatPaywall", () => {
   const NOTICE = /여기까지가 무료 체험이에요/;
 
   it("[Task 4 · round 4] 안내문이 말풍선 계열 표면이 아니다 — 둥근 채움 카드·가운데 정렬 금지", () => {
-    render(<ChatPaywall onPay={vi.fn()} onDismiss={vi.fn()} />);
+    render(<ChatPaywall pieces={PIECES} onPay={vi.fn()} onDismiss={vi.fn()} />);
     const notice = screen.getByText(NOTICE);
     expect(readsAsChatSurface(notice.className), `말풍선 표면: ${notice.className}`).toBe(false);
     // 발화는 가운데로 모이고 고지는 왼쪽에 붙는다 — 정렬도 화자 신호다.
@@ -449,14 +414,14 @@ describe("ChatPaywall", () => {
 
   it("나중에 할게요를 누르면 onDismiss가 불린다", () => {
     const onDismiss = vi.fn();
-    render(<ChatPaywall onPay={vi.fn()} onDismiss={onDismiss} />);
+    render(<ChatPaywall pieces={PIECES} onPay={vi.fn()} onDismiss={onDismiss} />);
     fireEvent.click(screen.getByRole("button", { name: "나중에 할게요" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
   it("[Fix round 1] 나중에 할게요를 누르면 chat_paywall_dismissed도 보낸다", () => {
     const onDismiss = vi.fn();
-    render(<ChatPaywall onPay={vi.fn()} onDismiss={onDismiss} />);
+    render(<ChatPaywall pieces={PIECES} onPay={vi.fn()} onDismiss={onDismiss} />);
     expect(trackFunnel).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "나중에 할게요" }));
     expect(trackFunnel).toHaveBeenCalledTimes(1);

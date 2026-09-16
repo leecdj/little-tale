@@ -32,6 +32,17 @@ import { MemoryRouter } from "react-router-dom";
 import { ChatPaywall } from "./ChatPaywall";
 import { CheckoutSheet } from "./CheckoutSheet";
 
+/**
+ * 조각 극장에 물릴 «아이가 고른 카드» 픽스처.
+ * 실제 Q3 시점과 같은 3장 — `theaterPiecesFromMessages`가 내는 모양 그대로다.
+ */
+const PIECES = [
+  { id: "adventure.start.1.a", label: "신발 끈 꽉 묶고 출발!" },
+  { id: "adventure.explore.2.a", label: "살금살금 다가가자!" },
+  { id: "adventure.goal.3.a", label: "반짝이는 보물을 찾자!" },
+];
+
+
 vi.mock("@/lib/funnelClient", () => ({ trackFunnel: vi.fn() }));
 vi.mock("@/lib/legalConsent", () => ({
   hasAgreedToCurrentTerms: vi.fn(async () => false),
@@ -49,6 +60,7 @@ const StudioPair = () => {
   return (
     <MemoryRouter>
       <ChatPaywall
+        pieces={PIECES}
         problem={PROBLEM}
         onPay={() => setCheckoutOpen(true)}
         onDismiss={() => {}}
@@ -124,7 +136,7 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
     expect(CHAT_PAYWALL_CTA_ACTION).toBe("끝까지 만들고 책 받기");
     render(
       <MemoryRouter>
-        <OnPaywall problem={PROBLEM} onPay={() => {}} onDismiss={() => {}} />
+        <OnPaywall pieces={PIECES} problem={PROBLEM} onPay={() => {}} onDismiss={() => {}} />
       </MemoryRouter>,
     );
     fireEvent.change(screen.getByLabelText("답"), { target: { value: String(PROBLEM.answer) } });

@@ -22,6 +22,17 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { ChatPaywall } from "./ChatPaywall";
 import { useReopenKey } from "@/hooks/useReopenKey";
 
+/**
+ * 조각 극장에 물릴 «아이가 고른 카드» 픽스처.
+ * 실제 Q3 시점과 같은 3장 — `theaterPiecesFromMessages`가 내는 모양 그대로다.
+ */
+const PIECES = [
+  { id: "adventure.start.1.a", label: "신발 끈 꽉 묶고 출발!" },
+  { id: "adventure.explore.2.a", label: "살금살금 다가가자!" },
+  { id: "adventure.goal.3.a", label: "반짝이는 보물을 찾자!" },
+];
+
+
 vi.mock("@/lib/funnelClient", () => ({ trackFunnel: vi.fn() }));
 
 afterEach(cleanup);
@@ -41,6 +52,7 @@ const StudioShape = ({ withRearmKey }: { withRearmKey: boolean }) => {
   return (
     <>
       <ChatPaywall
+        pieces={PIECES}
         key={withRearmKey ? chatPaywallGateKey : undefined}
         onPay={() => setCheckoutOpen(true)}
         onDismiss={() => {}}
@@ -141,6 +153,7 @@ describe("[점화 Phase 1 Task 5] 시트를 못 연 실패도 부모 게이트�
     const [chatPaywallGateFailTick, setChatPaywallGateFailTick] = useState(0);
     return (
       <ChatPaywall
+        pieces={PIECES}
         key={withFailTick ? `${chatPaywallGateKey}:${chatPaywallGateFailTick}` : chatPaywallGateKey}
         onPay={() => setChatPaywallGateFailTick((t) => t + 1)}
         onDismiss={() => {}}

@@ -13,8 +13,16 @@
  * 통과하면서도 챗의 시각 가족 안에 그대로 남았다(리허설 판정 B). 화자를 정하는 것은
  * 꼬리가 아니라 **그릇 전체**다. 아래 안내문 위 주석이 그 넷을 항목으로 적는다.
  *
- * 감정 연출은 주인공 초상(ADR-0045 리빌 편지)이 담당한다 — 무료 구간이 사라져
- * 이것이 유일한 시각 자산이다.
+ * 🔴 [2026-09-16 편집장 결정] **감정 연출의 담당이 바뀌었다.** 여기 있던 주인공 초상 액자를
+ * 걷고 `PaywallTheater`(아직 안 켜진 조각 극장)를 세웠다.
+ *
+ * 편집장이 **금지선을 «얼굴과 화자»로 못박았다**(교정쇄 2판 결정 5) — 캐릭터가 얼굴을 내밀거나
+ * 아이에게 말을 걸면 안 되고, 그 외 시각 연출은 자유다. 그 정의 아래에서 이 교체는 후퇴가
+ * 아니라 전진이다: 위험의 원천이 얼굴이었는데 **극장에는 얼굴이 아예 없다**(아이가 고른
+ * 사물뿐이고, 사물은 아무에게도 말을 걸지 않는다).
+ *
+ * ⚠️ 무료 구간이 사라져 이 패널의 시각 자산은 여전히 **하나뿐**이고, 그 하나가 극장이다.
+ *    극장을 빼면 이 판은 순수 텍스트 영수증이 된다.
  */
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -23,25 +31,16 @@ import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { CHAT_PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { RefundNotice } from "./TermsConsent";
 import { trackFunnel } from "@/lib/funnelClient";
-import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
+import { PaywallTheater } from "./PaywallTheater";
+import type { TheaterPiece } from "@/lib/pieceTheater";
 
 /** [편집장 확정 2026-08-30 O4] 부모에게 말한다. 아이 이름을 넣지 않는다. */
 export const CHAT_PAYWALL_COPY =
   "여기까지가 무료 체험이에요. 이야기를 끝까지 만들고 동화책 한 권으로 완성하려면 결제가 필요합니다.";
 
-/**
- * [편집장 확정 2026-09-04] 초상 액자의 **이름표**. round 1~3에서 «편집장 대기»로 보류돼
- * `alt`에만 살아 있던 그 캡션이다(리허설 판정 B의 실패 사유 4번).
- *
- * 🔴 **아이 이름을 넣지 않는다.** "{이름}의 주인공"·"{이름} 작가님의 …" 계열로 되살리면
- * 화자가 아이를 향하고, 그것이 MON-P0-001이 이 제품에서 통째로 뜯어낸 축이다
- * (EU AI Act Art.5(1)(b) pester-power). 이 문자열은 **누구도 부르지 않는 라벨**이다.
- * ⚠️ 문장으로 늘리지 말 것 — 종결어미가 붙는 순간 라벨이 아니라 발화가 된다.
- */
-export const CHAT_PAYWALL_PORTRAIT_CAPTION = "이 이야기의 주인공";
 
 export const ChatPaywall = ({
-  portraitUrl,
+  pieces,
   onPay,
   onDismiss,
   problem,
@@ -50,7 +49,12 @@ export const ChatPaywall = ({
   step = "gate",
   onLogin,
 }: {
-  portraitUrl?: string;
+  /**
+   * 아이가 이 이야기에서 고른 힌트 카드들 — 극장이 공전시킬 «조각».
+   * 호출부가 `selectTheaterPieces(theaterPiecesFromMessages(messages))`로 만든다.
+   * 빈 배열이면 극장이 스스로 렌더를 포기한다(빈 궤도는 «로딩»으로 읽힌다 — 그 파일 주석).
+   */
+  pieces: readonly TheaterPiece[];
   onPay: () => void;
   onDismiss: () => void;
   problem?: ParentGateProblem;
@@ -93,60 +97,11 @@ export const ChatPaywall = ({
 
   return (
     <div className="flex w-full flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
-      {portraitUrl && (
-        /**
-         * 🔴 [점화 Phase 1 Task 4 — 2026-09-04 편집장 판정 → Fix round 1 강화] "말하는
-         * 얼굴"이 아니라 "만들어지는 책"으로 읽히게 액자화한다 — MON-P0-001(초상+말풍선
-         * 배치가 «캐릭터가 결제를 조른다»로 읽혀 이전 페이월을 통째로 뜯어낸 전례) 재발
-         * 방지. 계약(아바타·비대칭 라운딩·아이 호칭 금지)은 파일 상단 주석·
-         * ChatPaywall.test.tsx 그대로다.
-         *
-         * 🔴 [Fix round 1 — 검수 지적] **첫 시도는 액자가 사실상 안 보였다.** `bg-card`
-         * 위에 `bg-card` 액자를 border-border(1px)·shadow-sm로 얹었더니 부모 패널과 색이
-         * 같아 윤곽이 죽었고, 아래 전폭 안내 카드와 짝지어 다시 "얼굴+말풍선 한 쌍"으로
-         * 읽혔다(검수자 표현: "매치드 페어"). 처방 셋:
-         *   ① **배경을 실제로 다르게** — 액자는 `bg-muted`(HSL L 94%), 부모 패널은
-         *      `bg-card`(L 100%) — 두 층이 서로 다른 톤이라 액자가 "이 패널에 놓인 별도의
-         *      사물"로 보인다(매트보드처럼 사진을 감싸는 여백을 `p-1.5`로 줘 매트지 위에
-         *      얹힌 인화지처럼 보이게 함).
-         *   ② **테두리·그림자를 올린다** — `border-2`(1px→2px)·`shadow-md`(sm→md, 물리적
-         *      으로 들려 있는 느낌).
-         *   ③ **크기·간격으로 짝을 깬다** — 초상 높이를 32→28로 줄여 아래 문구와 시각적
-         *      비중이 같지 않게 하고, `mb-1`로 간격을 부모의 `gap-4`보다 더 벌린다
-         *      (같은 gap이면 "같은 층위의 두 조각"으로 읽힌다).
-         * 라운딩은 `rounded-xl` 하나뿐이라 네 모서리가 대칭이다(비대칭 반경 = 말풍선
-         * 꼬리 금지, ChatPaywall.test.tsx의 classListHasAsymmetricRadius가 계속 잠근다).
-         *
-         * 🔴 [Fix round 4 — 2026-09-04 편집장 승인] **캡션이 액자 안으로 들어왔다.**
-         * round 1~3은 캡션을 `alt`에만 뒀다(편집장 문구 대기). 그래서 화면에서 이 그림이
-         * 무엇인지 말하는 것이 **하나도 없었고**, 리허설 판정 B가 그것을 실패 사유 4번으로
-         * 적었다("`alt` 하나뿐이고, 그것은 눈으로는 보이지 않는다").
-         *
-         * 문구는 편집장 확정본 그대로 「이 이야기의 주인공」이다. **아이 이름을 넣지 않는다** —
-         * 이름을 부르는 순간 화자가 아이를 향하고, 그게 MON-P0-001이 금지한 축이다.
-         *
-         * 왜 `<figure>/<figcaption>`인가: 캡션이 그림 **밑에 놓인 또 하나의 말**이 아니라
-         * **그 그림의 이름표**임을 마크업 자체가 말하게 하려고. 액자 안(매트 위)에 두는 것도
-         * 같은 이유다 — 미술관 명제표·책 표지의 제목처럼 «사물에 붙은 라벨»의 관례이고,
-         * 그래서 얼굴과 그 아래 안내문 사이에 **텍스트가 하나 끼어들어 «얼굴→말» 인접이 끊긴다.**
-         * 접근성 트리에서도 그림-캡션이 한 덩어리로 묶인다.
-         * 비율·담는 방식은 리빌 편지와 같은 상수(`portraitAspect.ts`).
-         */
-        <figure className="mb-1 rounded-xl border-2 border-border bg-muted p-1.5 shadow-md">
-          <div className="overflow-hidden rounded-lg">
-            <img
-              src={portraitUrl}
-              alt="주인공 모습"
-              className={`h-28 ${PORTRAIT_FIT_CLASS} bg-card`}
-              style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
-            />
-          </div>
-          {/* 라벨 어휘이지 말이 아니다 — 문장부호도 종결어미도 없다(있으면 발화로 읽힌다). */}
-          <figcaption className="pt-1.5 text-center text-xs font-semibold text-muted-foreground break-keep">
-            {CHAT_PAYWALL_PORTRAIT_CAPTION}
-          </figcaption>
-        </figure>
-      )}
+      {/**
+       * 🔴 [2026-09-16] 여기 있던 3:4 초상 액자를 극장이 대신한다 — 근거는 파일 상단 주석.
+       * 한 쌍이라 따로 떼지 말 것: 액자만 빼면 이 패널의 시각 자산이 0이 된다.
+       */}
+      <PaywallTheater pieces={pieces} />
 
       {/**
        * 🔴 [Fix round 4 — 2026-09-04] **안내문을 말풍선 계열 표면에서 빼냈다.**
