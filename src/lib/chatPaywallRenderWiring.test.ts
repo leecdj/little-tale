@@ -178,7 +178,7 @@ test("⑥ [Critical] openChatCheckout — DB row 없이는 시트를 열지 않�
   );
   // [은퇴 2026-09-16] 여기 있던 `setChatPaywallGateFailTick` 단언을 걷었다 — 재무장 장치가
   // 통째로 은퇴했다(ChatPaywall에 리셋할 상태가 없다). 이 실패 경로에서 아이가 결제 버튼을
-  // 눌러도 열리는 것은 덧셈이 선 결제 시트다. 근거 = StoryStudio의 은퇴 주석 + ⑭.
+  // 눌러도 열리는 것은 부모 게이트가 선 결제 시트다. 근거 = StoryStudio의 은퇴 주석 + ⑯.
   assert.ok(
     guardBodyEnd < iSetCheckout,
     "가드 블록이 setCheckoutOpen(true) **뒤**에 있다 — 시트가 이미 열린 뒤에 판정하는 것이라 무의미하다",
@@ -474,11 +474,11 @@ test("⑮ [계측] chat_paywall 3단이 같은 dedup 스코프를 쓴다", () =>
  *
  * 그런데 그 분기가 막으려던 **사고 자체는 그대로 있다**: 부모가 버튼을 눌렀는데 세션 해석
  * 중이라 조용히 return → 부모가 "안 눌렸나" 하고 폰을 아이에게 건넴 → 아이가 같은 버튼을 탭.
- * 지금 그 사고를 막는 것은 재무장이 아니라 **「그 탭으로 열리는 시트에 덧셈이 서 있다」**이고,
+ * 지금 그 사고를 막는 것은 재무장이 아니라 **「그 탭으로 열리는 시트에 부모 게이트가 서 있다」**이고,
  * 그것을 보장하는 유일한 배선이 **`adultVerifiedInitially`를 안 넘기는 것**이다.
  * 그래서 이 테스트를 그 배선으로 옮긴다 — 죽은 가드를 초록으로 두느니 진짜를 잠근다.
  */
-test("⑯ 챗 페이월 결제 시트에 adultVerifiedInitially를 넘기지 않는다 — 넘기면 덧셈이 통째로 건너뛰어진다", () => {
+test("⑯ 챗 페이월 결제 시트에 adultVerifiedInitially를 넘기지 않는다 — 넘기면 부모 게이트가 통째로 건너뛰어진다", () => {
   const iMount = studio.indexOf('<CheckoutSheet');
   assert.ok(iMount > 0, "CheckoutSheet 마운트 지점을 못 찾았다");
   const close = studio.indexOf("/>", iMount);
@@ -501,7 +501,7 @@ test("⑯ 챗 페이월 결제 시트에 adultVerifiedInitially를 넘기지 않
    */
   assert.ok(
     !props.includes("adultVerifiedInitially"),
-    "챗 페이월 CheckoutSheet에 adultVerifiedInitially가 넘어간다 — 부모 게이트(받아올림 덧셈)가 " +
+    "챗 페이월 CheckoutSheet에 adultVerifiedInitially가 넘어간다 — 부모 게이트(곱셈구구, ADR-0056)가 " +
       "통째로 건너뛰어져 아이가 결제창에 원탭으로 닿는다(ADR-0053 D6이 막는 바로 그 경로)",
   );
 });

@@ -715,7 +715,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    *
    * ⚠️ **지금 진짜 방어는 `CheckoutSheet` 안에 있다** — 그 컴포넌트의
    *    `useLayoutEffect([open, adultVerifiedInitially])`가 **열릴 때마다** `adultVerified`를
-   *    `adultVerifiedInitially`(=false)로 되돌린다. 그래서 취소하고 다시 열면 덧셈을 처음부터
+   *    `adultVerifiedInitially`(=false)로 되돌린다. 그래서 취소하고 다시 열면 부모 게이트를 처음부터
    *    다시 받는다. 그 성질을 잠그는 것은 `chatPaywallFlow.test.tsx`의
    *    「시트를 취소하고 다시 열면 어른 확인을 처음부터 다시 받는다」이고, 이 화면이
    *    `adultVerifiedInitially`를 **안 넘기는지**는 `chatPaywallRenderWiring.test.ts` ⑭가 잠근다.
@@ -3455,7 +3455,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
        * ₩9,900 시트가 열린다.
        *
        * 🔴 [2026-09-16] **이 경로는 이제 안전하다** — 아이가 그 버튼을 눌러도 열리는 것은
-       * `CheckoutSheet`이고, 거기 **덧셈이 서 있다**(`adultVerifiedInitially`를 안 넘긴다).
+       * `CheckoutSheet`이고, 거기 **부모 게이트가 서 있다**(`adultVerifiedInitially`를 안 넘긴다 · 지금은 곱셈구구, ADR-0056).
        * 종전엔 페이월이 `passed`를 들고 있어서 재무장 tick이 필요했는데, 그 상태가
        * 사라졌다(선언부 자리의 은퇴 주석). 토스트 없는 조용한 return은 그대로 남는다 —
        * 그건 «세션 해석이 곧 끝난다»는 뜻이고, 곧 `step`이 확정돼 화면이 스스로 바뀐다.
@@ -4335,7 +4335,10 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
         </div>
       </div>
       {/* [Q3 챗 페이월] 결제 시트 — 미리보기 화면과 **같은 컴포넌트**다(결제 경로 한 벌).
-          어른 확인은 ChatPaywall이 이미 받았으므로 통과 상태로 연다(같은 덧셈 두 번 금지).
+          🔴 [2026-09-16] **어른 확인은 여기서 받는다** — `adultVerifiedInitially`를 안 넘긴다.
+          종전엔 `ChatPaywall`이 결제 버튼 앞에서 먼저 받아 「통과 상태로」 열었는데, 편집장
+          지시로 순서가 «가격 먼저 → 누르면 어른 확인»으로 바뀌었다(PR #1472). 이제 챗 경로의
+          어른 확인은 **이 시트가 유일한 자리**다 — 그 배선은 `chatPaywallRenderWiring` ⑯이 잠근다.
           storyId는 ref로 준다 — sessionStorage의 dbStoryId는 **이전 이야기의 것**일 수 있다
           (이 화면은 핸드오프 때만 그 키를 쓴다). 백업 콜백은 넘기지 않는다: 아직 책이 없다.
 

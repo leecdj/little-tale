@@ -137,7 +137,7 @@ describe("ChatPaywall", () => {
    *
    * 새 계약: **무엇을 받는지 → 얼마인지 → 누르면 그때 어른 확인.**
    * ⚠️ 어른 확인이 **없어진 것이 아니다** — `CheckoutSheet`로 옮겨갔고 거기서도
-   *    **덧셈**이다(꾹 누르기 아님). 그 계약은 `chatPaywallFlow.test.tsx`가 잠근다.
+   *    **곱셈구구**다(꾹 누르기 아님 · ADR-0056). 그 계약은 `chatPaywallFlow.test.tsx`가 잠근다.
    */
   it("🔴 가격과 CTA가 첫 화면에 있다 — 덧셈을 풀기 전에도", () => {
     const { container } = setup();
@@ -146,7 +146,7 @@ describe("ChatPaywall", () => {
     expect(screen.getByRole("button", { name: /받기/ })).toBeTruthy();
     // 무엇이 포함되는지: 가치 스택이 함께 선다
     expect(container.textContent ?? "").toMatch(/페이지/);
-    // 그리고 이 화면엔 덧셈이 없다 — 그건 결제 버튼 뒤로 갔다
+    // 그리고 이 화면엔 부모 게이트가 없다 — 그건 결제 버튼 뒤로 갔다
     expect(screen.queryByLabelText("답")).toBeNull();
     expect(container.textContent ?? "").not.toMatch(/보호자 확인이 필요해요/);
   });
@@ -443,7 +443,7 @@ describe("ChatPaywall", () => {
  * 세 상태를 boolean으로 표현하면 `wait`이 반드시 어느 한쪽으로 접히고, 그러면
  * ⑴ 로그인 쪽으로 접을 때: **세션 있는 부모가 첫 프레임에 로그인을 또 요구받는다**
  *    (`payStepGate.ts`·`chatEntryGate.ts`가 «감사 P0-5»라는 이름으로 두 번 기록한 사고)
- * ⑵ 게이트 쪽으로 접을 때: 비로그인 부모가 덧셈을 푼 뒤에야 로그인을 만난다.
+ * ⑵ 게이트 쪽으로 접을 때: 비로그인 부모가 어른 확인을 통과한 뒤에야 로그인을 만난다.
  * 그래서 prop이 `needsLogin: boolean`이 아니라 `step`이다.
  */
 describe("ChatPaywall — 로그인 스텝 (ADR-0053 D2)", () => {
@@ -456,7 +456,7 @@ describe("ChatPaywall — 로그인 스텝 (ADR-0053 D2)", () => {
   });
 
   /**
-   * [2026-09-16] 기준이 «부모 게이트 문구»에서 «결제 CTA»로 바뀌었다 — 덧셈이 시트로 갔다.
+   * [2026-09-16] 기준이 «부모 게이트 문구»에서 «결제 CTA»로 바뀌었다 — 게이트가 시트로 갔다.
    * 이 테스트가 재는 것은 그대로다: 로그인한 부모에게 로그인을 또 청하지 않는다.
    */
   it("로그인 상태면 로그인 스텝을 건너뛰고 결제 CTA가 보인다 (S8)", () => {
