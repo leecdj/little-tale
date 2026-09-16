@@ -3,6 +3,7 @@ import { render, cleanup } from '@testing-library/react';
 import { act } from 'react';
 import { ChoiceDemo } from './ChoiceDemo';
 import { CHOICE_DEMO_SETS } from '@/lib/choiceDemoSets';
+import { CHOICE_DEMO_SETS_EN } from '@/lib/choiceDemoSets.en';
 
 /**
  * 랜딩 선택 시연 회귀 가드 — **세트가 바뀔 때 이전 노드를 재사용하지 않는다.**
@@ -71,7 +72,13 @@ test('세트가 바뀌면 이전 질문 노드는 버려진다 — 재사용하�
  *    "채팅 시연도 계속 움직여야 해"로 뒤집었다(근거·대가는 `ChoiceDemo.tsx`의 사이클 주석 —
  *    정지 수단은 이제 reduced-motion 하나다). 되돌리려면 그 주석부터 읽을 것.
  */
-test('세 세트를 다 보여준 뒤 첫 세트로 돌아온다 — 시연은 끊기지 않는다', () => {
+/**
+ * [2026-09-17 편집장 지시] «채팅 데모도 한국어·영어 둘 다, 부록처럼». 한 바퀴(세 세트)가
+ * 끝나면 언어가 스스로 갈아 끼워진다 — 한국어 3 → English 3 → 한국어 3 …. 그래서 종전 계약
+ * («두 번째 바퀴 = 첫 바퀴와 같다»)은 여기서 끝나고, 새 계약은 «두 번째 바퀴 = 영어판 ·
+ * 세 번째 바퀴 = 다시 한국어판»이다. 끊기지 않는다는 점은 그대로다.
+ */
+test('세 세트를 다 보여주면 영어판으로, 그 다음엔 다시 한국어판으로 — 시연은 끊기지 않는다', () => {
   vi.useFakeTimers();
   const { container } = render(<ChoiceDemo />);
 
@@ -87,8 +94,38 @@ test('세 세트를 다 보여준 뒤 첫 세트로 돌아온다 — 시연은 �
   act(() => { vi.advanceTimersByTime(300); });
   const first = lap();
   // 한 바퀴에 세트가 전부 나온다(빠진 것도, 겹친 것도 없다)
-  expect(new Set(first).size).toBe(CHOICE_DEMO_SETS.length);
+  expect(first).toEqual(CHOICE_DEMO_SETS.map((s) => s.question));
 
-  // 🔴 두 번째 바퀴가 같은 순서로 이어진다 — 여기서 멈추면 종전 계약으로 되돌아간 것이다
+  // 🔴 두 번째 바퀴는 **영어판** 같은 순서 — 한 바퀴 뒤 자동 교대
+  expect(lap()).toEqual(CHOICE_DEMO_SETS_EN.map((s) => s.question));
+
+  // 🔴 세 번째 바퀴는 다시 한국어 — 여기서 멈추거나 영어에 머물면 «계속 도는 시연»이 아니다
   expect(lap()).toEqual(first);
+});
+
+test('스위치를 누르면 그 언어의 첫 세트부터 다시 편다 — 누른 뒤에도 교대는 계속 돈다', () => {
+  vi.useFakeTimers();
+  const { container, getByRole } = render(<ChoiceDemo />);
+  const en = getByRole('button', { name: 'English' });
+  const ko = getByRole('button', { name: '한국어' });
+
+  // 두 번째 세트가 도는 중에 English를 누른다
+  act(() => { vi.advanceTimersByTime(300 + CYCLE_MS); });
+  expect(questionEl(container).textContent).toBe(CHOICE_DEMO_SETS[1].question);
+  act(() => { en.click(); });
+  act(() => { vi.advanceTimersByTime(300); });
+  expect(questionEl(container).textContent).toBe(CHOICE_DEMO_SETS_EN[0].question);
+  expect(en.getAttribute('aria-pressed')).toBe('true');
+  expect(ko.getAttribute('aria-pressed')).toBe('false');
+
+  // 같은 언어를 다시 누르면 아무 일도 없다(세트가 안 되감긴다)
+  act(() => { vi.advanceTimersByTime(CYCLE_MS); });
+  expect(questionEl(container).textContent).toBe(CHOICE_DEMO_SETS_EN[1].question);
+  act(() => { en.click(); });
+  expect(questionEl(container).textContent).toBe(CHOICE_DEMO_SETS_EN[1].question);
+
+  // 영어 한 바퀴가 끝나면 스스로 한국어로 넘어간다 — 누른 자리에 재생이 묶이지 않는다
+  act(() => { vi.advanceTimersByTime(CYCLE_MS * (CHOICE_DEMO_SETS_EN.length - 1)); });
+  expect(questionEl(container).textContent).toBe(CHOICE_DEMO_SETS[0].question);
+  expect(ko.getAttribute('aria-pressed')).toBe('true');
 });
