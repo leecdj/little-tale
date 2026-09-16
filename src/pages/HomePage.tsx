@@ -821,12 +821,14 @@ const HomePage = () => {
           wave fill은 반드시 인접 섹션 배경과 같은 값이어야 이음매가 안 보인다.
           [2026-08-06 색 재배치] 낱말놀이=파랑 · 과정=크림+피치 포인트 · 왜=초록(민트).
           왜 섹션은 보라로 한 차례 갔다가 같은 날 초록으로 정정됐다(그쪽 주석 참조). */}
-      {/* [2026-08-14] 이 물결은 **과정 섹션의 것**이다 — 하늘색에서 그 크림 바탕으로 내려가는
-          이음매. 과정 섹션을 폰에서 감췄으므로 이 물결도 함께 감춘다(편집장 지시: "과정을
-          하이드했으니 거기 관련된 피치 크림톤도 안 보여야지"). 남겨 두면 하늘색 물결과
-          민트 물결 사이에 **내용 없는 크림 띠 56px**가 서서 렌더 오류로 읽힌다.
-          폰의 이음매는 아래 민트 물결 하나가 맡는다(그쪽 주석). */}
-      <WaveDivider fillClass="fill-sky/20" flip className="hidden sm:block" />
+      {/* 이 물결은 **과정 섹션의 것**이다 — 하늘색에서 그 크림 바탕으로 내려가는 이음매.
+          [2026-08-14] 과정 섹션을 폰에서 감추면서 이 물결도 함께 감췄다(편집장: "과정을
+          하이드했으니 거기 관련된 피치 크림톤도 안 보여야지") — 남겨 두면 하늘색 물결과
+          민트 물결 사이에 **내용 없는 크림 띠 56px**가 서서 렌더 오류로 읽혔다.
+          [2026-09-17 · 편집장 결정 3-A] 과정 섹션이 폰에 **컴팩트로 되살아나면서** 이 물결도
+          같이 돌아왔다(`hidden sm:block` 제거). 아래 민트 물결의 폰 전용 하늘색 바탕도 같은
+          이유로 걷었다 — 둘은 한 쌍이다(그쪽 주석). 과정을 다시 감추면 둘을 **같이** 되돌릴 것. */}
+      <WaveDivider fillClass="fill-sky/20" flip />
       {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
       {/* 배경 = 기본(크림) — 샘플("이런 동화책이 완성돼요") 섹션과 같은 바탕(편집장 정정
           2026-08-06: "피치 톤"은 배경을 칠하라는 게 아니라 그 크림 바탕 느낌을 말한 것.
@@ -834,16 +836,22 @@ const HomePage = () => {
       {/* 세로 여백 +50%(48/64 → 72/96px, 편집장 2026-08-06 "이 섹션이 너무 컴팩트함 —
           배경 자체도 다른 섹션에 비해서 컴팩트"). 네 단계가 짧은 글이라 같은 패딩이어도
           위아래가 조여 보였다. */}
-      {/* [2026-08-14] **모바일에서 이 섹션을 감춘다**(편집장 지시) — 4단계가 1열로 쌓여
-          세로 ~900px를 먹는데, 그 아래 "왜 Little Tale" · FAQ · 최종 CTA가 전부 밀린다.
-          sm(640) 이상은 2열/4열로 접혀 비용이 작으므로 그대로 둔다.
-          ⚠️ 안쪽 `sm:hidden` 세로 연결선은 이제 모바일에서 렌더되지 않는다 — 지우지 않은 건
-             되돌릴 때 함께 살아나야 하기 때문. 위아래 WaveDivider는 남긴다(둘을 지우면
-             하늘색↔민트가 직선으로 맞붙는다). */}
-      <section className="hidden sm:block px-4 sm:px-6 py-[72px] sm:py-24">
+      {/* [2026-08-14] **모바일에서 이 섹션을 감췄다**(편집장 지시) — 4단계가 1열로 쌓여
+          세로 ~900px를 먹는데, 그 아래 "왜 Little Tale" · FAQ · 최종 CTA가 전부 밀렸다.
+          [2026-09-17 · 편집장 결정 3-A] **폰에 컴팩트로 되살린다** — 번호 원 + 제목만 2×2.
+          외부 피드백(CoLearn 비교)의 «3단계 카드»는 사실 이 섹션인데 주 트래픽(폰)만 못 보고
+          있었다. 숨긴 이유(세로 900px)는 설명·메타 칩을 `sm` 이상으로 보내고 2열로 접어
+          약 1/3로 줄인다. 폰의 세로 연결선은 걷었다 — 2×2에는 이을 세로줄이 없다.
+          🔴 `sm` 이상의 **렌더는 불변**이다(768·1023·1280 실측) — 그 구간의 값(2열/4열·설명·칩·
+             68/58px 원)은 전부 편집장 확정이라 모바일 분기만 새로 갈랐다. 클래스 문자열이 바뀐
+             자리는 하나뿐(`flex-1` → `mt-3 sm:mt-6`)이고, 부모가 `items-center`라 grow 제거가
+             시각에 안 나타난다. 되돌리려면 `hidden sm:block`을 섹션에 돌려주고 위아래 물결
+             한 쌍도 같이 되돌릴 것(위 물결 주석). */}
+      <section className="px-4 sm:px-6 py-12 sm:py-24">
         <div className="max-w-[1100px] lg:max-w-[1200px] mx-auto">
-          {/* 제목-단계 간격 +30%(36/48→48/64px, 편집장 2026-08-06) */}
-          <div className="text-center mb-12 sm:mb-16">
+          {/* 제목-단계 간격 +30%(36/48→48/64px, 편집장 2026-08-06). 폰은 32 — 2×2 컴팩트라
+              데스크탑 간격을 그대로 두면 제목이 단계에서 떠 보인다. */}
+          <div className="text-center mb-8 sm:mb-16">
             {/* 부제 삭제(편집장 2026-08-06) — 단계 넷이 곧 설명이다. */}
             {/* 🔴 `text-2xl sm:text-3xl` → `text-xl sm:text-2xl` [2026-08-23]. 이 h2 하나만
                 다른 여섯과 크기가 달랐다(모바일 24 vs 20 · 데스크탑 30 vs 24). 섹션 제목이
@@ -861,8 +869,10 @@ const HomePage = () => {
                 ⚠️ 원 크기를 바꾸면 이 값도 같이 옮긴다(안 옮기면 선이 번호를 가로지른다). */}
             <div className="hidden lg:block absolute top-[29px] left-[11.5%] right-[11.5%] h-0.5 bg-peach/40" aria-hidden />
 
-            {/* 칸 사이도 함께 넓힌다 — 원만 키우고 간격을 두면 넷이 서로 붙어 보인다. */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-12 sm:gap-y-14 sm:gap-x-10 lg:gap-x-8">
+            {/* 칸 사이도 함께 넓힌다 — 원만 키우고 간격을 두면 넷이 서로 붙어 보인다.
+                폰은 2×2(3-A) — 열 간격 16은 390px에서 칸 하나가 (358−16)/2 = 171px이 되게 하는 값.
+                제목 중 가장 긴 「읽고, 듣고, 영어로도 즐겨요」(14자)가 18px에서 두 줄에 든다. */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-4 sm:gap-y-14 sm:gap-x-10 lg:gap-x-8">
               {[
                 /* [2026-08-07 브랜드 정합] 1~3단계 설명 재작성. 구 문안은 반복어 군집이 있었다 —
                    "완성해요/완성돼요" 3회(1 설명·2 제목·2 설명), "우리 아이만의" 2회, "즐겨요/즐길 수" 2회
@@ -875,12 +885,11 @@ const HomePage = () => {
                 { num: '3', title: '읽고, 듣고, 영어로도 즐겨요', desc: '원하는 목소리가 책을 읽어 주고, 영어를 고르면 대화도 책도 영어예요.', meta: '한국어·영어' },
                 /* 4번째 = 교육 부록(편집장 카피 확정 2026-08-06 09:12). 상세는 아래 낱말놀이 섹션이 잇는다. */
                 { num: '4', title: '동화책으로 낱말을 배워요', desc: '책 전용 낱말놀이로 이야기 속 표현을 자연스럽게 익혀요.', meta: '교육 부록' },
-              ].map((item, i, arr) => (
-                <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
-                  {/* 모바일: 원을 잇는 세로 연결선 */}
-                  {i < arr.length - 1 && (
-                    <div className="sm:hidden absolute left-7 top-14 -bottom-12 w-0.5 -translate-x-1/2 bg-peach/40" aria-hidden />
-                  )}
+              ].map((item, i) => (
+                /* 전 구간 세로 쌓기(원 → 제목 → 설명·칩). 종전 폰은 가로(원 | 글)였고 세로 연결선이
+                   넷을 이었는데, 2×2에서는 이을 세로줄이 없고 가로 배치면 칸 171px에서 제목이 원 옆
+                   105px에 갇혀 3줄이 된다. 그래서 폰도 데스크탑과 같은 세로 쌓기다(3-A). */
+                <div key={i} className="relative flex flex-col items-center text-center">
                   {/* 번호 원 — 피치 링 + 그림자. 번호 글자는 코랄(primary) — peach-foreground는
                       흰색이라 밝은 배경 텍스트로 못 쓴다(index.css). 코랄·피치는 같은 웜 계열
                       (CTA 그라데이션이 그 한 쌍이다). */}
@@ -895,12 +904,17 @@ const HomePage = () => {
                   <div className="relative z-10 flex-shrink-0 w-14 h-14 sm:w-[68px] sm:h-[68px] lg:w-[58px] lg:h-[58px] rounded-full bg-card ring-4 sm:ring-[5px] lg:ring-4 ring-peach/30 shadow-md flex items-center justify-center text-2xl sm:text-[28px] lg:text-2xl font-bold text-primary">
                     {item.num}
                   </div>
-                  <div className="flex-1 sm:mt-6 sm:max-w-[15rem] lg:max-w-[17.5rem]">
-                    <h3 className="text-2xl font-semibold text-foreground mb-2">{item.title}</h3>
-                    <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">{item.desc}</p>
+                  <div className="mt-3 sm:mt-6 sm:max-w-[15rem] lg:max-w-[17.5rem]">
+                    {/* 폰 제목 18px(`text-lg`) — 랜딩에 이미 있는 종(히어로 캡션·FAQ 답변)이라 새 크기가
+                        아니다. 24px이면 「읽고, 듣고, 영어로도 즐겨요」가 171px 칸에서 3줄이 된다.
+                        `sm` 이상은 24px 그대로. `mb-2`는 설명이 있는 `sm` 이상에서만 — 폰은 제목이 끝이다. */}
+                    <h3 className="text-lg sm:text-2xl font-semibold text-foreground sm:mb-2 break-keep">{item.title}</h3>
+                    {/* 설명·메타 칩은 `sm` 이상만(3-A) — 폰의 숨긴 이유(세로 900px)가 이 둘이었다.
+                        폰의 시간 약속(「약 15분」)은 그래서 여전히 FAQ 하나가 진다(선언문 섹션 주석). */}
+                    <p className="hidden sm:block text-base sm:text-lg text-muted-foreground leading-relaxed">{item.desc}</p>
                     {/* `/70` → `/80` [2026-08-23]. 피치 틴트 위 4.47:1로 AA 미달이었다(실측).
                         `/80`은 5.89:1 — 알파 한 칸이 값을 두 배 가까이 움직인다. */}
-                    <span className="inline-block mt-5 text-xs font-medium rounded-full bg-peach/20 text-foreground/80 px-3 py-1">
+                    <span className="hidden sm:inline-block mt-5 text-xs font-medium rounded-full bg-peach/20 text-foreground/80 px-3 py-1">
                       {item.meta}
                     </span>
                   </div>
@@ -910,20 +924,19 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-      {/* [2026-08-14] 물결의 **투명한 위쪽은 그 자리의 페이지 배경을 그대로 보여준다** —
-          데스크탑에선 위가 과정 섹션(크림)이라 맞지만, 폰에서는 과정 섹션이 없어 위가
-          하늘색 부록 섹션이다. 그래서 폰에서만 이 물결 블록에 하늘색 바탕을 깔아
-          **하늘색 → 민트**가 한 번에 이어지게 한다(크림이 한 픽셀도 안 보인다).
-          ⚠️ 위 물결을 감추고 이걸 그냥 두면 하늘색 아래에 크림 직선이 생긴다 — 한 쌍이다.
+      {/* 물결의 **투명한 위쪽은 그 자리의 페이지 배경을 그대로 보여준다.**
+          [2026-08-14] 폰에서 과정 섹션이 없던 동안은 위가 하늘색 부록 섹션이라, 폰에서만 이
+          물결 블록에 하늘색 바탕(`bg-sky/20 sm:bg-transparent`)을 깔아 **하늘색 → 민트**를
+          한 번에 이었다. [2026-09-17 · 3-A] 과정 섹션이 폰에도 서므로 위는 전 구간 크림이다 —
+          그 바탕을 걷었다. 위 하늘색 물결과 **한 쌍**이다: 과정을 다시 감추면 둘을 같이 되돌릴 것.
 
           🔴 채움이 `fill-mint/20`이 **아니다.** 반투명 민트는 폰에서 그 하늘색 바탕과 섞여
              민트 섹션과 다른 색이 됐다(실측 물결 rgb(215,233,229) vs 섹션 rgb(229,240,231) —
              편집장 "사이 공간에 섞인 색이 있어"). 대신 민트 섹션이 실제로 렌더되는 색
-             (mint/20 + 크림)을 `color-mix`로 계산해 **불투명하게** 칠한다.
-             데스크탑에서는 물결 뒤가 크림이라 두 방식의 결과가 같다 — 한 값으로 양쪽이 맞는다. */}
+             (mint/20 + 크림)을 `color-mix`로 계산해 **불투명하게** 칠한다. 지금은 뒤가 전 구간
+             크림이라 두 방식의 결과가 같지만, 불투명 채움을 유지한다 — 되돌릴 때 같이 살아야 한다. */}
       <WaveDivider
         fillStyle="color-mix(in srgb, hsl(var(--mint)) 20%, hsl(var(--background)))"
-        className="bg-sky/20 sm:bg-transparent"
       />
       {/* ========== WHY LITTLE TALE — 차별 메커니즘 × 부모 벤핏 통합 ========== */}
       {/* "AI 동화" 클레임은 이미 흔하다 — 벤핏 주장 앞에 "어떻게"(메커니즘)를 먼저 보여줘야

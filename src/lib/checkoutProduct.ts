@@ -219,6 +219,23 @@ export const CHECKOUT_VALUE_STACK_CHAT_PAYWALL: readonly string[] = [
 ];
 
 /**
+ * 랜딩 「이런 동화책이 완성돼요」 섹션 — **한 권에 담기는 것** (편집장 결정 2-A, 2026-09-17).
+ *
+ * 외부 피드백(CoLearn 비교)이 짚은 유효타 하나가 «무엇을 사는가가 흐리다»였다 — 제공물 명세가
+ * 결제 시트에만 있고 랜딩은 시연 넷에 흩어 놓았다. 그래서 결제 시트와 **같은 재료**로 랜딩에도
+ * 한 번 센다: 수량은 같은 상수(`STORYBOOK_PAGE_COUNT`·`APPENDIX_PAGE_COUNT`·`PERSONA_UI`)에서
+ * 오고 나머지 네 줄은 `CHECKOUT_VALUE_STACK_REST` 그대로다 — 두 자리가 다른 수를 말할 수 없다.
+ *
+ * 첫 줄만 결제 시트와 다르다: 「전체 공개」(레거시)·「이야기를 마치면 전부」(챗 페이월)는
+ * **결제 시점의 인도 방식**을 말하는 접미라 아직 아무것도 시작하지 않은 랜딩에선 뜻이 없다.
+ * 가격은 여기 넣지 않는다 — 랜딩 가격 노출은 별도 결정(1-A, 런칭 A/B)이다.
+ */
+export const LANDING_VALUE_STACK: readonly string[] = [
+  `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장`,
+  ...CHECKOUT_VALUE_STACK_REST,
+];
+
+/**
  * 결제 시트 **계정 주소 고지** — ADR-0031 §이메일 검증이 오타 대책으로 지목한 바로 그 장치.
  *
  * 이 제품은 확인 메일을 강제하지 않는다(가입 시 = 게이트 차단, 결제 시 = 최고가 자리 마찰).
