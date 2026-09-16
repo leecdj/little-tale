@@ -32,7 +32,7 @@ A little rock appeared.
 “There’s a tree picture on it!”`,
         /* p3 */ `{주인공} held the pebble up high.
 The picture looked just like the big tree ahead.
-“It’s a treasure map!”
+“Maybe this pebble is a treasure map!”
 And {주인공} put the pebble in the tree’s low hole and shouted.
 “One, two, three! Open, treasure!”
 Oh no! Only a shell came out.`,
@@ -47,8 +47,7 @@ The ground under the leaves was soft, and {주인공}'s foot sank in.
 “Whoa, it swallowed my foot!”
 %HELPER% said.
 “Let’s move to the edge.”
-{주인공} %OBSTACLE_ACT%.
-The two of them moved to the edge.`,
+{주인공} %OBSTACLE_ACT%.`,
         /* p6 */ `{주인공} and %HELPER% reached the big treasure tree.
 {주인공} %MID_ACT%.
 “The picture is the same!”
@@ -96,6 +95,7 @@ Inside the bushes, a baby rabbit was curled up.`,
         /* p3 */ `The baby rabbit sniffled.
 “I can't find my home…”
 There were little footprints on the wet dirt path.
+The baby rabbit must have walked this way!
 “Follow the footprints, hop, hop, hop!”
 But the footprints stopped at a big puddle.`,
         /* p4 */ `{주인공} squeezed both fists tight.
@@ -287,7 +287,7 @@ The edges were torn and ragged.`,
 The map drawing was cut off in the middle.
 “Where’s the rest?”
 Just then, another piece fluttered away in the wind.
-“Map, come together! Where are you going, little piece?”
+“Where are you going, little piece?”
 The piece flew up over the hill.`,
         /* p4 */ `{주인공} looked up at the hill.
 “I need to find that to finish the map!”
@@ -316,7 +316,8 @@ The last piece was stuck in a nest at the top of the tree!
         /* p8 */ `{주인공} and %HELPER% looked slowly at the tree.
 “We can get it together!”
 %SOL1_ACT%
-“Got it!” {주인공} caught it with both hands.`,
+“Got it!”
+{주인공} caught it with both hands.`,
         /* p9 */ `The three pieces were spread out on the grass.
 {주인공} put the last piece into the empty spot.
 “Map, come together!”
@@ -361,10 +362,11 @@ A little way up, they saw a red piece.
 But whoosh! A cloud of seeds came over.
 {주인공} %OBSTACLE_ACT%.
 When the cloud cleared, they could see the top.`,
-        /* p6 */ `At the top, the wind went fast.
-“Look! It’s the red kite!”
+        /* p6 */ `“Look! It’s the red kite!”
+At the top, the red kite came into view.
 {주인공} %MID_ACT%.
-And the kite went to the thorn bush.
+Just then, the wind blew hard!
+The kite went to the thorn bush.
 “Oh no! Stop!”`,
         /* p7 */ `Whoosh! The wind blew even harder.
 Oh no! The red kite got stuck in the thorn bush.
@@ -460,7 +462,6 @@ The crystals glowed and glowed.
       ],
       [ // adventure s3B — 깜깜 동굴
         /* p1 */ `It’s the door to a dark cave.
-{주인공} stood on tippy toes.
 Drip. Drip. Water drops bounced in the cave.
 {주인공} %PLAY_ACT%.
 “Yoo-hoo!”
@@ -498,8 +499,8 @@ Bright dust was spread on the ground.
 A blue light danced by the water.
 “I think it’s over there!”`,
         /* p7 */ `{주인공} followed the blue light and found a deep puddle.
-It fell in with a splash.
 The bright stone was at the bottom.
+It fell in with a splash.
 {주인공} stretched out a hand.
 “Oh no, I can’t reach it!”
 The baby rabbit’s ears drooped.`,
