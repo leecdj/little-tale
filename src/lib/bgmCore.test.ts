@@ -79,10 +79,10 @@ test("stepToward: 수렴 클램프 (오버슛 없음)", () => {
 });
 
 test("loopStep: 다음 시작 간격 = 길이 − 오버랩 (오버랩≥길이 클램프)", () => {
-  assert.ok(Math.abs(loopStep(30, BGM_LOOP_CROSSFADE_S) - 29.7) < 1e-9); // 30초 트랙
-  assert.ok(Math.abs(loopStep(25, BGM_LOOP_CROSSFADE_S) - 24.7) < 1e-9); // nature(25초)
-  assert.equal(loopStep(0.2, 0.3), 0.01); // 오버랩이 길이보다 큰 비정상 입력 → 클램프
-  assert.equal(BGM_LOOP_CROSSFADE_S, 0.3); // 에셋 afade 규격과 동기
+  assert.ok(Math.abs(loopStep(112.5, BGM_LOOP_CROSSFADE_S) - 111.0) < 1e-9); // magic(가장 짧은 트랙)
+  assert.ok(Math.abs(loopStep(161.6, BGM_LOOP_CROSSFADE_S) - 160.1) < 1e-9); // family(가장 긴 트랙)
+  assert.equal(loopStep(1.0, 1.5), 0.01); // 오버랩이 길이보다 큰 비정상 입력 → 클램프
+  assert.equal(BGM_LOOP_CROSSFADE_S, 1.5); // 에셋 afade 규격과 동기 — 에셋을 다시 굽지 않고 여기만 바꾸면 깨진다
 });
 
 test("빠른 페이드는 데스크탑·모바일 모두 아이리스(GAME_OPEN_MS) 안에 0에 닿는다", () => {
@@ -142,7 +142,9 @@ test("[복구] 재동기화가 없으면 복귀 시 같은 곡이 N겹으로 울
   // 이 테스트가 지키는 것: `while (nextStart < now + LOOKAHEAD)`에 들어가기 **전에** 접는다는 계약.
   // WebAudio는 과거 시각의 start()를 "즉시"로 해석하므로, 접지 않으면 밀린 만큼 동시 발음이 된다.
   const LOOKAHEAD_S = 1.0; // useBgm과 같은 값(그쪽이 원본, 여기선 시나리오 재현용)
-  const stepS = loopStep(46.6, BGM_LOOP_CROSSFADE_S); // adventure.mp3 실측 46.6초
+  // 임의의 짧은 트랙 — 이 테스트가 지키는 건 스케줄러 산수지 에셋 길이가 아니다.
+  // (종전엔 adventure.mp3 실측값을 박아 둬서 에셋을 갈 때마다 같이 깨졌다.)
+  const stepS = loopStep(45, BGM_LOOP_CROSSFADE_S);
   const now = 300; // 5분간 백그라운드 — 그동안 setInterval이 얼었다
   const countScheduled = (start: number) => {
     let n = 0;

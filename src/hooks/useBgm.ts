@@ -61,7 +61,7 @@ interface UseBgmOptions {
   volumeScale?: number;
 }
 
-/** 앞으로 이만큼(초) 안에 시작할 재생을 미리 예약한다 — 30초 루프엔 넉넉 */
+/** 앞으로 이만큼(초) 안에 시작할 재생을 미리 예약한다 — 112초+ 루프엔 넉넉(에셋 최단 112.5s) */
 const LOOKAHEAD_S = 1.0;
 /** 스케줄러 호출 주기(ms) */
 const SCHED_TICK_MS = 250;
