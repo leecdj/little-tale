@@ -115,6 +115,8 @@ export const fetchQuestionDropoff = (r: Range) => call<QuestionRow[]>('admin_que
 /** 실험 결과 원수. 판정은 `experiments.ts`의 `experimentVerdict`가 한다(테스트 동반). */
 export interface ExperimentRow {
   variant: string; visits: number; previews: number; paywalls: number; payments: number;
+  /** [2026-09-17] `story_start_clicked` — 랜딩 실험의 분자(migration 20260917040000). */
+  starts: number;
 }
 export const fetchExperimentResults = (from: string, to?: string | null) =>
   call<ExperimentRow[]>('admin_experiment_results', { p_from: from, p_to: to || null });

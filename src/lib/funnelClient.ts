@@ -381,6 +381,16 @@ function funnelVariant(): string {
 }
 
 /**
+ * 화면이 «이 브라우저는 어느 군인가»를 물을 때 쓴다 — **계측이 찍는 값과 같은 함수**다.
+ * [2026-09-17] 랜딩 가격 실험(`LANDING_PRICE_EXPERIMENT_ID`)이 첫 소비자. 화면이 따로 뽑으면
+ * 계측의 `variant`와 어긋나 «price 문구를 본 사람이 control로 집계»되는 사고가 나므로,
+ * 배정은 언제나 이 한 경로다. 활성 실험이 없으면 `'none'` — 화면은 현행 문구를 그린다.
+ */
+export function experimentArm(): string {
+  return funnelVariant();
+}
+
+/**
  * @param dedupKey 세션 1회 가드의 키를 단계 이름 대신 이 값으로 잡는다.
  *   **서로 배타적인 단계 묶음**에만 쓴다 — 지연 버킷(`lat_library_fast|slow|vslow`)처럼
  *   한 세션이 그중 정확히 하나에만 들어가야 비율의 분모가 성립하는 경우다.

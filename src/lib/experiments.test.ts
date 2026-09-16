@@ -9,6 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   EXPERIMENTS, MIN_CONVERSIONS_PER_ARM, activeExperiment, assignedArm,
+  DEFAULT_EXPERIMENT_METRIC, LANDING_PRICE_EXPERIMENT_ID, experimentMetric,
   experimentVerdict, pickArm, type Experiment,
 } from "./experiments.ts";
 
@@ -127,4 +128,30 @@ test("[실험] 전환율이 완전히 같으면 '차이 없음'", () => {
     { arm: "b", exposed: 1000, converted: 50 },
   ]);
   assert.equal(v.kind, "no_difference");
+});
+
+// ── 레지스트리 항목 — 랜딩 가격 실험(편집장 결정 1-A, 2026-09-17) ───────────────────
+
+test("[실험] 랜딩 가격 실험이 레지스트리에 있고, 켜지면 그대로 유효하다 (군 2 · 지표 선언 · 날짜 형식)", () => {
+  const exp = EXPERIMENTS.find((e) => e.id === LANDING_PRICE_EXPERIMENT_ID);
+  assert.ok(exp, "랜딩 가격 실험이 레지스트리에서 사라졌다");
+  assert.deepEqual(exp!.arms.map((a) => a.key), ["control", "price"], "군은 control·price 둘");
+  for (const a of exp!.arms) assert.match(a.key, /^[a-z0-9_]{1,24}$/, `arm key 규칙 위반: ${a.key}`);
+  // 랜딩 실험의 분모는 랜딩 방문, 분자는 시작 — 기본값(미리보기→결제)으로 두면 판정이 희석된다
+  assert.deepEqual(exp!.metric, { exposed: "visits", converted: "starts" });
+  assert.match(exp!.startsOn, /^\d{4}-\d{2}-\d{2}$/);
+  // 켜졌다고 가정하면 그날 활성이 된다 — 다른 실험과 겹치지 않는다
+  const orig = EXPERIMENTS.splice(0, EXPERIMENTS.length, { ...exp!, active: true });
+  try {
+    assert.equal(activeExperiment(exp!.startsOn)?.id, LANDING_PRICE_EXPERIMENT_ID);
+  } finally {
+    EXPERIMENTS.splice(0, EXPERIMENTS.length, ...orig);
+  }
+});
+
+test("[실험] metric을 생략한 실험은 설계 §4 기본값(미리보기 → 결제)을 쓴다", () => {
+  assert.deepEqual(experimentMetric(exp()), DEFAULT_EXPERIMENT_METRIC);
+  assert.deepEqual(experimentMetric({}), { exposed: "previews", converted: "payments" });
+  assert.deepEqual(experimentMetric(exp({ metric: { exposed: "visits", converted: "starts" } })),
+    { exposed: "visits", converted: "starts" });
 });

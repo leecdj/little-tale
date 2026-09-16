@@ -22,7 +22,7 @@ import {
 } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { activeExperiment, experimentVerdict } from '@/lib/experiments';
+import { activeExperiment, experimentMetric, experimentVerdict } from '@/lib/experiments';
 import {
   AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
@@ -980,13 +980,21 @@ const AdminDashboard = () => {
 
         {/* 실험 — 활성 실험이 없으면 섹션 자체를 띄우지 않는다. 빈 표는 "실패했나"로 읽힌다. */}
         {expRows.length > 0 && (() => {
+          /**
+           * 분모·분자는 **실험이 선언한 지표**를 따른다(`experiments.ts` metric). 페이월 실험은
+           * «미리보기 도달 → 결제»(페이월 앞의 진짜 분모, DASHBOARD.md ④), 랜딩 실험은
+           * «랜딩 방문 → 시작»이다 — [2026-09-17] 랜딩 가격 실험(1-A)이 첫 소비자.
+           * 활성 실험이 없으면 이 블록 자체가 안 뜬다(expRows가 빈다).
+           */
+          const exp = activeExperiment(new Date().toISOString().slice(0, 10));
+          const metric = experimentMetric(exp ?? {});
           const stats = expRows.map((r) => ({
             arm: r.variant,
-            // 분모는 **미리보기 도달**이다 — 페이월 앞의 진짜 분모(DASHBOARD.md ④와 같은 정의).
-            exposed: r.previews,
-            converted: r.payments,
+            exposed: r[metric.exposed],
+            converted: r[metric.converted],
           }));
           const v = experimentVerdict(stats);
+          const COL = { visits: '방문', previews: '미리보기', starts: '시작', payments: '결제' } as const;
           return (
             <Section title="실험" note="판정은 화면이 아니라 테스트된 규칙이 합니다.">
               <div className={`mb-3 rounded-2xl border p-3 ${
@@ -1006,20 +1014,23 @@ const AdminDashboard = () => {
                   <thead>
                     <tr className="text-muted-foreground">
                       <th className="py-1 text-left font-normal">군</th>
-                      <th className="py-1 text-right font-normal">미리보기</th>
-                      <th className="py-1 text-right font-normal">결제</th>
+                      <th className="py-1 text-right font-normal">{COL[metric.exposed]}</th>
+                      <th className="py-1 text-right font-normal">{COL[metric.converted]}</th>
                       <th className="py-1 text-right font-normal">전환율</th>
+                      {/* 결제는 언제나 같이 보인다 — 랜딩 실험이 시작률을 올리고 결제를 깎는 경우를 놓치지 않기 위해. */}
+                      {metric.converted !== 'payments' && <th className="py-1 text-right font-normal">결제</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {expRows.map((r) => (
                       <tr key={r.variant} className="border-t border-border">
                         <td className="py-1.5 font-bold text-foreground">{r.variant}</td>
-                        <td className="py-1.5 text-right text-foreground">{r.previews}</td>
-                        <td className="py-1.5 text-right text-foreground">{r.payments}</td>
+                        <td className="py-1.5 text-right text-foreground">{r[metric.exposed]}</td>
+                        <td className="py-1.5 text-right text-foreground">{r[metric.converted]}</td>
                         <td className="py-1.5 text-right font-bold text-foreground">
-                          {pct(r.previews ? Math.round((r.payments / r.previews) * 10000) / 100 : null)}
+                          {pct(r[metric.exposed] ? Math.round((r[metric.converted] / r[metric.exposed]) * 10000) / 100 : null)}
                         </td>
+                        {metric.converted !== 'payments' && <td className="py-1.5 text-right text-foreground">{r.payments}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -1029,8 +1040,8 @@ const AdminDashboard = () => {
                 판정 규칙은 둘입니다 — <b className="text-foreground">군당 전환 30건 이상</b>이고
                 차이가 <b className="text-foreground">우연으로 설명되지 않을 때</b>(95%)만 승자를
                 말합니다. 그 전에는 눈에 보이는 차이가 대부분 우연이라, 믿고 제품을 바꾸면
-                되돌릴 근거조차 안 남습니다. 분모는 <b className="text-foreground">미리보기 도달</b>
-                (페이월 앞의 진짜 분모)입니다.
+                되돌릴 근거조차 안 남습니다. 분모·분자는 실험이 정합니다 — 지금 실험은{' '}
+                <b className="text-foreground">{COL[metric.exposed]} → {COL[metric.converted]}</b>입니다.
               </Reading>
             </Section>
           );

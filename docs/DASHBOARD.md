@@ -424,6 +424,28 @@ WHERE day >= CURRENT_DATE - 7;
 | 7% 이상 | ✅ 돈을 법니다 |
 | 10% 이상 | ✅✅ 가격을 올릴 여지도 있습니다 |
 
+### ④-1. A/B 실험은 어느 숫자로 판정하나 (2026-09-17 신설)
+
+`/admin`의 «실험» 절이 판정합니다 — 분모·분자는 **실험이 스스로 선언**합니다(`src/lib/experiments.ts`의 `metric`).
+페이월 문구 실험은 위 ④와 같은 «미리보기 → 결제»이고, **랜딩 가격 실험(`landing_price`)은
+«홈페이지 봄 → 시작 눌렀다»**입니다 — 랜딩 문구가 움직이는 첫 지표가 시작률이고, 미리보기까지 온
+사람은 이미 그 문구를 지나온 뒤라 차이가 희석되기 때문입니다. 결제는 표에 언제나 같이 뜹니다
+(시작률을 올리고 결제를 깎는 경우를 놓치지 않기 위해).
+
+```sql
+-- 군별 시작률·결제율. 구간은 레지스트리의 startsOn부터 — 그 전 'control'은 다른 실험의 것일 수 있습니다.
+SELECT variant,
+  SUM(count) FILTER (WHERE stage = 'landing_view')        AS 방문,
+  SUM(count) FILTER (WHERE stage = 'story_start_clicked') AS 시작,
+  SUM(count) FILTER (WHERE stage = 'payment_confirmed')   AS 결제
+FROM funnel_events
+WHERE day >= DATE '2026-09-18' AND variant <> 'none'   -- startsOn을 런칭일로 바꾸면 여기도
+GROUP BY variant ORDER BY variant;
+```
+
+**읽는 법**: 군당 «시작» 30건 전에는 어떤 차이도 우연입니다 — 관리자 화면이 «아직 판단할 수 없습니다»로
+막습니다. 실험이 켜지기 전(`active: false`)에는 `variant`가 전부 `none`이라 이 표가 비는 것이 **정상**입니다.
+
 ---
 
 ## ⑤ 어느 광고가 돈을 버나 — 광고 켜기 전 필수

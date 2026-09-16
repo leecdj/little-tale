@@ -25,6 +25,18 @@ export interface ExperimentArm {
   label: string;
 }
 
+/**
+ * 판정에 쓰는 분모·분자 — **실험이 무엇을 바꿨느냐**가 정한다.
+ * 페이월 문구 실험은 «미리보기 도달 → 결제»가 맞지만, 랜딩 카피 실험은 그 분모가 틀렸다 —
+ * 랜딩 문구가 움직이는 첫 지표는 «랜딩 방문 → 시작»이고, 미리보기까지 온 사람은 이미
+ * 그 문구를 지나온 뒤라 차이가 희석된다. 그래서 실험이 제 지표를 선언한다.
+ * 열 이름은 `admin_experiment_results`(migrations)의 반환 열과 1:1이다.
+ */
+export interface ExperimentMetric {
+  exposed: 'visits' | 'previews';
+  converted: 'starts' | 'payments';
+}
+
 export interface Experiment {
   id: string;
   /** 이 실험이 답하려는 질문. 없으면 결과를 봐도 무엇을 결정할지 모른다. */
@@ -34,7 +46,36 @@ export interface Experiment {
   startsOn: string;
   endsOn?: string;
   active: boolean;
+  /** 생략하면 페이월 실험의 기본(미리보기 → 결제). 랜딩 실험은 반드시 선언한다. */
+  metric?: ExperimentMetric;
 }
+
+/** `metric`을 생략한 실험이 쓰는 값 — 설계 §4의 원래 분모·분자(페이월 앞 진짜 분모). */
+export const DEFAULT_EXPERIMENT_METRIC: ExperimentMetric = { exposed: 'previews', converted: 'payments' };
+
+export function experimentMetric(exp: Pick<Experiment, 'metric'>): ExperimentMetric {
+  return exp.metric ?? DEFAULT_EXPERIMENT_METRIC;
+}
+
+/**
+ * 랜딩 가격 노출 실험 — **편집장 결정 1-A (2026-09-17, 결정 브리프 회신)**.
+ *
+ * 2026-07-29 마케팅 카운슬이 유일하게 못 닫은 미결이 «랜딩에 가격을 두는가»였다
+ * (Hormozi/Dunford «오퍼는 자랑거리» vs Schwartz «콜드 트래픽은 욕망 전 가격 노출 = 이탈»).
+ * 해소법으로 적어 둔 것이 «계측 후 최종 CTA 가격 문구 유/무 A/B»이고, 이게 그 실험이다.
+ * 벤치 12곳(직접 경쟁 10 + Duolingo·Canva)은 첫 화면 가격 0/12 · 홈 어딘가 2/12 —
+ * 카테고리 관습은 «없음» 쪽이라 의견으로 닫을 수 없어 데이터로 닫는다.
+ *
+ * 무엇이 다른가(`landingPriceCopy.ts`): `price` 군만 최종 CTA 부제와 중간 CTA 캡션에
+ * 「시작은 무료 · 완성된 책 한 권 ₩9,900」이 선다. **히어로는 두 군 모두 손대지 않는다** —
+ * Schwartz의 반론은 첫 화면 노출에 대한 것이고, 시연 넷을 지난 자리에서는 그 힘이 약하다.
+ *
+ * 🔴 `active: false`로 실린다 — 아래 «지금 켜진 실험이 없다» 가드(테스트)가 런칭 전 소음을
+ *    막는다. **런칭 당일 `active: true` 한 줄이 이 실험을 켠다**(BACKLOG NOW). `startsOn`은
+ *    그날로 같이 고친다 — 결과 조회 구간의 시작이라 미리 적어 둔 날짜가 틀리면 런칭 전
+ *    내부 트래픽이 섞인다.
+ */
+export const LANDING_PRICE_EXPERIMENT_ID = 'landing_price';
 
 /**
  * 🔴 **동시에 도는 실험은 하나뿐이다.**
@@ -47,6 +88,18 @@ export interface Experiment {
 export const EXPERIMENTS: Experiment[] = [
   // 첫 실험은 **런칭 후** 켠다. 트래픽 0에서 도는 실험은 결과가 아니라 소음이다.
   // 후보(설계 §7): 페이월 문구 · 무료 미리보기 장수 · 가격.
+  {
+    id: LANDING_PRICE_EXPERIMENT_ID,
+    question: '랜딩 CTA 옆에 「시작은 무료 · 책 한 권 ₩9,900」을 두면 시작률·결제율이 움직이는가',
+    arms: [
+      { key: 'control', weight: 50, label: '현행 — 가격은 FAQ 접힘 칸에만' },
+      { key: 'price', weight: 50, label: '최종 CTA 부제 + 중간 CTA 캡션에 가격 한 줄' },
+    ],
+    // 🔴 런칭 당일 이 두 줄을 고친다: startsOn = 런칭일 · active = true (위 주석).
+    startsOn: '2026-09-18',
+    active: false,
+    metric: { exposed: 'visits', converted: 'starts' },
+  },
 ];
 
 export function activeExperiment(today: string): Experiment | null {
