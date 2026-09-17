@@ -9,7 +9,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hidingPages, hidingSpot, HIDDEN_MILLI_COUNT } from "./hiddenMilli.ts";
@@ -101,7 +101,7 @@ test("그림 밖으로 새지 않는다 — 반쯤 잘린 밀리는 결함으로
 });
 
 /**
- * 🔴 쪽 아래엔 「숨은 밀리를 찾아보세요!」 알약이 앉는다. 밀리가 그 뒤로 들어가면
+ * 🔴 쪽 아래엔 안내 문구(「숨겨진 밀리를 찾아라! 보이면 눌러줘」)가 앉는다. 밀리가 그 뒤로 들어가면
  * **아이가 영영 못 찾는다** — 안내 문구가 자기가 가리키는 것을 덮는 꼴이다.
  * (2026-09-16 폰 390px 실측에서 둘이 같은 띠에 앉는 것을 보고 들인 검사.)
  */
@@ -145,15 +145,50 @@ test("가장자리에서 손가락 판이 잘리지 않는다 — 가로 폰(그
   }
 });
 
+/**
+ * 크기는 **난이도 손잡이**다. 편집장 지시 2026-09-17 「좀 너무 크다」로 7.5~10.5 → 4.6~6.4.
+ * 값을 다시 만질 때 이 검사가 「지금 계약이 뭐였나」를 알려 준다 — 숫자를 바꾸면 여기도 바꾼다.
+ */
 test("크기는 «어렵지만 찾을 수 있는» 폭 안에 있다", () => {
   for (const key of KEYS) {
     for (let p = 1; p <= PAGES; p++) {
       const s = hidingSpot(key, p, PAGES);
       if (!s) continue;
-      assert.ok(s.sizePct >= 7 && s.sizePct <= 11, `${key} p${p}: 크기 ${s.sizePct}%`);
+      assert.ok(s.sizePct >= 4.5 && s.sizePct <= 6.5, `${key} p${p}: 크기 ${s.sizePct}%`);
       assert.ok(Math.abs(s.rotateDeg) <= 14, `${key} p${p}: 기울기 ${s.rotateDeg}도`);
     }
   }
+});
+
+/**
+ * 🔴 **한 책 안에서 자세가 안 겹친다**(편집장 2026-09-17 「다양한 밀리 몸」).
+ * 같은 자세가 다섯 번 나오면 아이가 실루엣을 외워서, 두 번째 쪽부터 «찾기»가 «훑기»가 된다.
+ */
+test("다섯 마리가 서로 다른 자세다 — 실루엣을 외우지 못하게", () => {
+  for (const key of KEYS) {
+    const pages = hidingPages(key, PAGES);
+    const poses = pages.map((p) => hidingSpot(key, p, PAGES)!.pose);
+    assert.equal(
+      new Set(poses).size,
+      poses.length,
+      `${key}: 자세가 겹친다 — ${poses.join(", ")}`,
+    );
+  }
+});
+
+/** 자세 파일이 실제로 있어야 한다 — 없으면 아이 화면에 깨진 그림이 뜬다. */
+test("배정되는 자세 파일이 전부 실재한다", () => {
+  const dir = resolve(libDir, "..", "..", "public/characters/milli-poses");
+  const onDisk = new Set(readdirSync(dir).filter((f) => f.endsWith(".png")).map((f) => f.replace(/\.png$/, "")));
+  assert.ok(onDisk.size > 0, "자세 파일이 하나도 없다 — npx tsx scripts/gen_milli_poses.ts");
+  const used = new Set<string>();
+  for (const key of KEYS) {
+    for (const p of hidingPages(key, PAGES)) used.add(hidingSpot(key, p, PAGES)!.pose);
+  }
+  for (const u of used) {
+    assert.ok(onDisk.has(u), `배정된 자세 ${u}.png 가 디스크에 없다`);
+  }
+  assert.ok(used.size >= 5, `쓰이는 자세가 ${used.size}종뿐이다 — 다양성이 죽었다`);
 });
 
 test("한 쪽 안에서도 자리가 골고루 흩어진다 — 늘 같은 구석이 아니다", () => {

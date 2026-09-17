@@ -1,9 +1,9 @@
 /**
- * hiddenMilli.ts — 「숨은 밀리를 찾아보세요」의 **판정 규칙**. 순수 함수만.
+ * hiddenMilli.ts — 「숨겨진 밀리를 찾아라!」의 **판정 규칙**. 순수 함수만.
  *
  * ## 무엇인가
  * 챗에서 아이와 이야기하던 밀리가, 책에서도 **몇 쪽에 몰래 숨어 있다.** 아이가 찾아서 누르면
- * 「찾았다!」가 된다. 목적은 수집이 아니라 **동행감**이다 — 그 애가 아직 옆에 있다는 신호.
+ * 「앗 잡혔다!」가 된다. 목적은 수집이 아니라 **동행감**이다 — 그 애가 아직 옆에 있다는 신호.
  *
  * ## 세 가지 결정 (편집장 2026-09-16)
  * - **D3-a 결정론 합성** — 생성 모델에게 「숨겨 달라」고 하지 않는다. 그쪽은 확률이고,
@@ -77,7 +77,7 @@ const MAX_DRAWS = 24;
 /**
  * 🔴 **쪽 아래 캡션 띠를 침범하지 않는다**(2026-09-16 모바일 실측).
  *
- * 「숨은 밀리를 찾아보세요!」 알약이 삽화 하단 가운데에 앉는다. 밀리가 그 뒤로 들어가면
+ * 안내 문구(「숨겨진 밀리를 찾아라! 보이면 눌러줘」)가 삽화 하단 가운데에 앉는다. 밀리가 그 뒤로 들어가면
  * **아이가 영영 못 찾는다** — 「찾아보세요」라고 써 놓고 그 글자로 밀리를 덮는 셈이다.
  * 폰(그림 390px)에서 알약 높이 ~24px + 아래 여백 ≈ 화면의 12%라, 그 위로 밀어 둔다.
  * 자리표뿐 아니라 **흔들림 뒤에도** 지켜져야 해서 `hidingSpot`이 한 번 더 가둔다.
@@ -104,9 +104,36 @@ const CAPTION_BAND_TOP = 88;
  */
 const TAP_SAFE_MARGIN = 13;
 
-/** 그림 폭 대비 스프라이트 크기(%). 작을수록 어렵다 — 4~8세가 «어렵지만 결국 찾는» 폭. */
-const SIZE_MIN = 7.5;
-const SIZE_MAX = 10.5;
+/**
+ * 밀리의 **자세**. 한 벌이 아니라 여러 벌이다 — 편집장 지시 2026-09-17
+ * 「저 얼굴 동동 뜬 거 말고 다양한 밀리 몸을 숨겨야지」.
+ *
+ * 새로 그리지 않고 **힌트 카드에서 떠냈다**(`scripts/gen_milli_poses.ts`). 그 카드들은 이미
+ * 밀리 전신이고, 사람이 보고 확정해 라이브에 나가 있는 그림이다 — 새로 생성하면 「같은 애로
+ * 보이는가」와 「화풍이 맞는가」를 또 주사위에 거는 셈이다.
+ *
+ * 🔴 **자세도 쪽마다 다르다.** 같은 자세가 다섯 번 나오면 아이가 실루엣을 외워 버려서
+ *    두 번째 쪽부터 찾는 일이 «훑기»가 된다. 자리와 마찬가지로 한 책 안에서 안 겹친다.
+ */
+const POSES: readonly string[] = [
+  "pose-01", "pose-02", "pose-03", "pose-04", "pose-05", "pose-06",
+  "pose-07", "pose-08", "pose-09", "pose-10", "pose-11", "pose-12",
+];
+
+/** 자세 파일이 사는 곳. `gen_milli_poses.ts`가 여기에 쓴다. */
+export const MILLI_POSE_DIR = "/characters/milli-poses";
+
+/**
+ * 스프라이트 상자 크기(그림 대비 %). 상자는 정사각이고 자세는 세로로 길어서,
+ * 실질적으로는 **키**를 정한다(`object-contain`).
+ *
+ * 🔴 편집장 지시 2026-09-17 「좀 너무 크다」로 **7.5~10.5 → 4.6~6.4**로 내렸다.
+ *    올리면 쉬워지고 내리면 어려워진다 — 이 숫자가 난이도 손잡이다.
+ *    ⚠️ 손가락 판(44px)은 이 값과 **무관하게** 유지된다(`HiddenMilli.tsx`의 확장 판).
+ *       그래서 더 줄여도 못 누르게 되지는 않는다.
+ */
+const SIZE_MIN = 4.6;
+const SIZE_MAX = 6.4;
 
 export type MilliSpot = {
   /** 스프라이트 중심의 가로 위치(%) */
@@ -117,6 +144,8 @@ export type MilliSpot = {
   sizePct: number;
   /** 기울기(도) — 얹은 티를 줄인다 */
   rotateDeg: number;
+  /** 이 쪽에 쓸 자세 파일 이름(확장자 없음). 화면이 `MILLI_POSE_DIR`와 이어 붙인다. */
+  pose: string;
 };
 
 /**
@@ -219,7 +248,14 @@ export function hidingSpot(seedKey: string, page: number, pageCount: number): Mi
   const order = SPOTS.map((s, i) => ({ s, k: rand(seedKey, `spotOrder:${i}`) }))
     .sort((a, b) => a.k - b.k)
     .map((o) => o.s);
-  const spot = order[pages.indexOf(page) % order.length]!;
+  const nth = pages.indexOf(page);
+  const spot = order[nth % order.length]!;
+
+  /* 자세도 같은 규율 — 섞어 두고 순서대로 나눠 준다(자세가 12종, 마릿수 5종이라 안 겹친다). */
+  const poseOrder = POSES.map((p, i) => ({ p, k: rand(seedKey, `poseOrder:${i}`) }))
+    .sort((a, b) => a.k - b.k)
+    .map((o) => o.p);
+  const pose = poseOrder[nth % poseOrder.length]!;
   const jitterX = (rand(seedKey, `jx:${page}`) - 0.5) * 6;   // ±3%
   const jitterY = (rand(seedKey, `jy:${page}`) - 0.5) * 6;
   const sizePct = SIZE_MIN + rand(seedKey, `size:${page}`) * (SIZE_MAX - SIZE_MIN);
@@ -239,5 +275,6 @@ export function hidingSpot(seedKey: string, page: number, pageCount: number): Mi
     yPct: Number(clampY(spot.y + jitterY).toFixed(2)),
     sizePct: Number(sizePct.toFixed(2)),
     rotateDeg: Number(rotateDeg.toFixed(1)),
+    pose,
   };
 }

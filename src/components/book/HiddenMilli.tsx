@@ -2,8 +2,8 @@
  * HiddenMilli.tsx — 삽화 위에 숨은 밀리와, 아이에게 거는 한마디.
  *
  * ## 무엇을 하나
- * 규칙(`@/lib/hiddenMilli`)이 준 자리에 밀리를 얹고, 쪽 아래에 「숨은 밀리를 찾아보세요!」를
- * 띄운다. 아이가 밀리를 누르면 「찾았다!」가 되고, 그 사실은 부모가 아니라 **책이 기억한다**
+ * 규칙(`@/lib/hiddenMilli`)이 준 자리에 밀리를 얹고, 쪽 아래에 「숨겨진 밀리를 찾아라! 보이면 눌러줘」를
+ * 띄운다. 아이가 밀리를 누르면 「앗 잡혔다!」가 되고, 그 사실은 부모가 아니라 **책이 기억한다**
  * (상태는 호출부가 들고 있다 — 쪽을 넘겼다 와도 찾은 밀리는 찾은 채다).
  *
  * ## 왜 그림을 얹나(생성하지 않고)
@@ -19,17 +19,29 @@
  *   (그 파일 머리말).
  */
 import { cn } from "@/lib/utils";
+import { sfxMilliCaught } from "@/lib/uxSfx";
 import { bookShellCopy } from "@/lib/bookShellCopy";
-import type { MilliSpot } from "@/lib/hiddenMilli";
+import { MILLI_POSE_DIR, type MilliSpot } from "@/lib/hiddenMilli";
 
-/** 스프라이트 경로 — `scripts/gen_milli_sprite.ts`가 굽는다(손으로 바꾸지 말 것). */
-export const MILLI_SPRITE_SRC = "/characters/milli-sprite.png";
+/**
+ * 그 쪽의 자세 그림. **얼굴 한 장이 아니라 전신 열두 자세**다(편집장 2026-09-17
+ * 「얼굴 동동 뜬 거 말고 다양한 밀리 몸」). 어느 자세인지는 규칙이 정한다(`hiddenMilli.ts`).
+ * 파일은 `scripts/gen_milli_poses.ts`가 힌트 카드에서 떠낸다 — 손으로 바꾸지 말 것.
+ */
+export const milliPoseSrc = (pose: string) => `${MILLI_POSE_DIR}/${pose}.png`;
 
 /**
  * 누를 수 있는 범위의 최소 지름(px). 보이는 밀리는 더 작아도 된다 —
  * 아이 손가락이 닿아야 하는 것은 이쪽이다.
  */
 const MIN_TAP_PX = 44;
+
+/** 잡은 순간 흩어지는 금빛 세 알 — 방향·시차만 다르고 나머지는 CSS가 한다. */
+const SPARKS = [
+  { dx: "-26px", dy: "-30px", delay: "0ms" },
+  { dx: "24px", dy: "-24px", delay: "70ms" },
+  { dx: "2px", dy: "-38px", delay: "140ms" },
+] as const;
 
 export function HiddenMilli({
   spot,
@@ -51,7 +63,7 @@ export function HiddenMilli({
     <div className={cn("absolute inset-0 pointer-events-none z-20", className)}>
       <button
         type="button"
-        onClick={found ? undefined : onFound}
+        onClick={found ? undefined : () => { sfxMilliCaught(); onFound(); }}
         aria-label={found ? "밀리를 찾았어요" : "숨은 밀리"}
         aria-pressed={found}
         className={cn(
@@ -76,7 +88,7 @@ export function HiddenMilli({
           style={{ transform: `rotate(${spot.rotateDeg}deg)` }}
         >
           <img
-            src={MILLI_SPRITE_SRC}
+            src={milliPoseSrc(spot.pose)}
             alt=""
             draggable={false}
             className={cn(
@@ -101,13 +113,39 @@ export function HiddenMilli({
         />
       </button>
 
+      {/* 잡은 순간 금빛 세 알이 흩어진다 — 소리(⑩ 까꿍)와 같은 사건의 **같은 화자**다.
+          🔴 말풍선은 **일부러 안 넣었다**: 쪽 아래 문구가 이미 「앗 잡혔다!」라고 말한다.
+             둘을 같이 두면 한 순간에 두 글자가 같은 말을 한다(4~8세에겐 소음이다). */}
+      {found &&
+        SPARKS.map((sp, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className="absolute block h-[7px] w-[7px] rounded-full bg-gold animate-milli-spark motion-reduce:hidden"
+            style={{
+              left: `${spot.xPct}%`,
+              top: `${spot.yPct}%`,
+              ["--dx" as string]: sp.dx,
+              ["--dy" as string]: sp.dy,
+              animationDelay: sp.delay,
+            }}
+          />
+        ))}
+
+      {/* 🔴 **상자를 두지 않는다**(편집장 2026-09-17 「문구가 너무 진해서 동화책 이미지를 죽인다」).
+          흰 알약 + 테두리 + 그림자는 삽화 위에 **UI가 앉은** 모양이었다. 그림책이 캡션을 얹는
+          방식대로 글자만 두고 그림자로 읽힘을 만든다 — 밝은 낙엽 위에서도 읽힌다(폰 실측).
+          되돌리려면 이 span에 배경·테두리를 다시 준다.
+
+          🔴 **찾은 뒤에도 흰 글자다.** 한때 금색으로 바꿨다가 실측에서 되돌렸다 —
+             밝은 낙엽·풀밭 위에서 금색이 배경에 묻혀 「앗 잡혔다!」가 안 읽혔다.
+             상태는 색이 아니라 **문구·빛·반짝·소리** 넷이 이미 말한다(색만으로 정보를
+             나르지 않는다 — 접근성 관례이기도 하다). */}
       <div className="absolute inset-x-0 bottom-0 flex justify-center pb-2.5 px-3">
         <span
           className={cn(
-            "max-w-full truncate rounded-full border px-3 py-1 text-[11px] font-semibold shadow-sm break-keep",
-            found
-              ? "bg-gold/90 border-gold/70 text-foreground"
-              : "bg-card/85 border-border/60 text-foreground",
+            "max-w-full truncate text-[11px] font-semibold break-keep text-white",
+            "[text-shadow:0_1px_2px_rgba(0,0,0,.5),0_0_10px_rgba(0,0,0,.35)]",
           )}
         >
           {found ? shell.foundMilli : shell.findMilli}
