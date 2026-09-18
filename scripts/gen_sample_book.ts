@@ -114,20 +114,20 @@ const BOOKS: SampleSpec[] = [
   {
     // 제목 idx1(«성 꼭대기의 아기 별») — s0B가 이미 «~까?»라 물음표 표지 두 개가 나란히 서는 것을 피한다.
     id: "magic-s3B", theme: "magic" as StoryTheme, seed: 3, pick: "B", language: "ko",
-    styleIdx: 0, world: "human", titleIdx: 1, coverPage: 5,
+    styleIdx: 0, world: "human", titleIdx: 1, coverPage: 2,
     hero: { name: "다인", type: "child", typeKo: "어린이", signatureItem: "장화", accentColor: "남색" },
     authorName: "도윤",
   },
 
   {
     id: "magic-s0B", theme: "magic" as StoryTheme, seed: 0, pick: "B", language: "ko",
-    styleIdx: 0, world: "animal", titleIdx: 0, coverPage: 5,
+    styleIdx: 0, world: "animal", titleIdx: 0, coverPage: 3,
     hero: { name: "햇살", type: "cat", typeKo: "고양이", signatureItem: "모자", accentColor: "핑크" },
     authorName: "지안",
   },
   {
     id: "adventure-s3B", theme: "adventure" as StoryTheme, seed: 3, pick: "B", language: "en",
-    styleIdx: 1, world: "animal", titleIdx: 2, coverPage: 5,
+    styleIdx: 1, world: "animal", titleIdx: 2, coverPage: 8,
     hero: { name: "코니", type: "fox", typeKo: "여우", signatureItem: "배낭", accentColor: "주황" },
     authorName: "Ella",
   },

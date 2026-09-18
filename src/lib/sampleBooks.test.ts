@@ -119,12 +119,18 @@ test("표지는 그 책이 선언한 coverPage 쪽 그림이다 (ADR-0045)", () 
  *    바꾸면 나머지 책들이 함께 따라온다(종전 계약이 잡던 자리).
  */
 test("coverPage 우회는 편집장이 지정한 권뿐 — 나머지는 라이브와 같은 쪽", () => {
-  // 세 권 전부 5쪽이다(family-s0A는 2026-09-11에 합류 — 기본 3쪽에서 주인공이 작고 제목 띠에 걸렸다).
-  // 목록을 지우고 「전부 5쪽」으로 바꾸지 말 것 — 그러면 **라이브 기본값(COVER_SOURCE_PAGE)으로
+  // 목록을 지우고 「전부 N쪽」으로 바꾸지 말 것 — 그러면 **라이브 기본값(COVER_SOURCE_PAGE)으로
   // 되돌아간 권**을 못 잡는다. 이 표는 «의도적으로 우회한 권»의 명단이지 현재 값의 복사본이 아니다.
-  // magic-s0B·s3B는 2026-09-16 합류(상태 아크 승인 렌더) — 표지 5쪽 관례 유지(전신 샷).
+  //
+  // 🔴 2026-09-18 편집장이 랜딩에 걸리는 세 권의 표지를 **쪽 단위로 직접 지정**했다.
+  //    그전까지는 「전신 샷이 나오는 5쪽」이라는 관례였는데, 관례가 아니라 그림을 보고 고른 값이다:
+  //      · magic-s3B(성 꼭대기의 아기 별) → 2쪽
+  //      · magic-s0B(꼬마 요정을 웃게 할 수 있을까?) → 3쪽
+  //      · adventure-s3B(영어 데모) → 8쪽
+  //    나머지 둘(magic-s0A·family-s0A)은 지금 랜딩에 안 걸리는 로테이션 예비라 5쪽 그대로 둔다.
   const OVERRIDDEN: Record<string, number> = {
-    "magic-s0A": 5, "adventure-s3B": 5, "family-s0A": 5, "magic-s0B": 5, "magic-s3B": 5,
+    "magic-s3B": 2, "magic-s0B": 3, "adventure-s3B": 8,
+    "magic-s0A": 5, "family-s0A": 5,
   };
   for (const b of SAMPLE_BOOKS) {
     const expected = OVERRIDDEN[b.id] ?? COVER_SOURCE_PAGE;
