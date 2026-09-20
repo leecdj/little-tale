@@ -197,7 +197,15 @@ export const EchoGame = memo(({ active = true, onClear, onSkip, echoArt, languag
       />
 
       {/* 계측 프로브 — 하네스가 "밝힌 순간"을 읽는 통로 */}
-      <span data-game-probe="echo" data-lit={lit} data-combo={combo} data-t={Math.round(t)} className="hidden" aria-hidden />
+      {/* 계측 프로브 — 하네스가 진행을 읽는 통로.
+          🔴 `data-next`는 **랜딩 시연 캡처**가 쓴다(`scripts/capture_game.mjs`의 `echoProbe`).
+             echo는 판정 대상이 언제나 «다음 돌» 하나라, 좌표를 모르면 캡처가 빈 어둠만 톡 해서
+             파동만 나고 **빛의 길이 안 생긴다** — 시연의 전부가 그 길인데. sparkle이 같은 이유로
+             `data-alive`를 내보내는 것과 같은 계약이다(`SparkleGame.tsx`).
+             좌표계는 퍼센트이고 y는 **bottom 기준**이다(아래 돌 렌더가 `bottom:${y}%`를 쓴다). */}
+      <span data-game-probe="echo" data-lit={lit} data-combo={combo} data-t={Math.round(t)}
+        data-next={(() => { const n = nextStone(snapshot); return n ? JSON.stringify([Math.round(n.x), Math.round(n.y)]) : ""; })()}
+        className="hidden" aria-hidden />
 
       {/* [B1] 상단 추상 칸 제거 — 진행은 **길 그 자체**가 보여준다.
            발광석 8개가 처음부터 전부 화면에 있고(켜짐 / 다음=맥동 / 미래=어둠 속 희미),

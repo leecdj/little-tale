@@ -196,9 +196,11 @@ const PLAY_GAME_MS = 10_000;
  * 제스처의 출처는 `src/pages/PlayIndex.tsx`의 `OP` 표다.
  */
 const SHOTS = [
-  // leaf — "쓸기": 로스터 **유일한 비-탭 제스처**. 낙엽을 쓸어 중앙 더미로 모은다
-  { slot: "nature.2", gesture: "swipe", everyMs: 520,
-    strokes: [[[0.22, 0.62], [0.5, 0.72]], [[0.78, 0.6], [0.5, 0.72]], [[0.3, 0.8], [0.52, 0.7]], [[0.7, 0.82], [0.5, 0.7]]] },
+  // echo — "톡": 깜깜 동굴에서 메아리로 발광석을 순서대로 잇는다(adventure.3).
+  // [2026-09-20 편집장 교체] «가을 큰 나무»(nature.2 · leaf)가 빠지고 동굴이 들어왔다.
+  // 🔴 좌표를 짐작하지 않는다 — 판정 대상이 언제나 «다음 돌» 하나라, 빗나가면 파동만 나고
+  //    **빛의 길이 안 생긴다**(시연의 전부가 그 길이다). 게임이 내보내는 `data-next`를 읽는다.
+  { slot: "adventure.3", gesture: "echoProbe", everyMs: 340 },
   // sparkle — "톡": 민들레 홀씨를 터뜨린다(nature.1, 편집장 교체 2026-08-29).
   // 🔴 고정 좌표로는 **거의 못 맞힌다** — 홀씨는 drift로 흘러다닌다(실측: 눈대중 6점으로 10초에
   //    0~1개 터짐 = 아무 일도 안 일어나는 영상). 그래서 좌표를 짐작하지 않고 **DOM에서 읽는다**.
@@ -445,6 +447,27 @@ for (const shot of SHOTS) {
         const safe = pts.filter((p) => bees.every((b) => Math.hypot(p.x - b.x, p.y - b.y) > b.r));
         const pick = (safe.length ? safe : pts)[0];
         return [pick.x, pick.y];
+      });
+      if (pt) await page.mouse.click(pt[0], pt[1]);
+    } else if (shot.gesture === "echoProbe") {
+      /**
+       * **«다음 켤 돌»의 자리를 화면에서 읽어** 그 자리를 톡.
+       * echo는 판정 대상이 언제나 **다음 돌 하나**다(`echoEngine.tapAt`) — 좌표를 짐작하면
+       * 빈 어둠만 눌러 **파동만 나고 빛의 길이 안 생긴다**(시연의 전부가 그 길인데).
+       * 그래서 `EchoGame.tsx`의 검수 훅 `[data-game-probe="echo"]`이 싣는 `data-next`를 읽는다.
+       * 좌표계는 sparkle과 같다 — 퍼센트, y는 **bottom 기준**이라 화면 y는 `(1 - y/100)`.
+       */
+      const pt = await page.evaluate(() => {
+        const probe = document.querySelector('[data-game-probe="echo"]');
+        const stage = probe?.parentElement;
+        if (!probe || !stage) return null;
+        const raw = probe.getAttribute("data-next");
+        if (!raw) return null;
+        let n = null;
+        try { n = JSON.parse(raw); } catch { return null; }
+        if (!Array.isArray(n) || n.length !== 2) return null;
+        const r = stage.getBoundingClientRect();
+        return [r.left + (n[0] / 100) * r.width, r.top + (1 - n[1] / 100) * r.height];
       });
       if (pt) await page.mouse.click(pt[0], pt[1]);
     } else if (shot.gesture === "dodgeProbe") {

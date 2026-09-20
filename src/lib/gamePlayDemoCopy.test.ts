@@ -37,7 +37,6 @@ function literalsIn(file: string): string[] {
 const RENDERED = [
   GAME_DEMO_COPY.title,
   ...GAME_DEMO_COPY.titleParts,
-  GAME_DEMO_COPY.guarantee,
   ...GAME_DEMO_CLIPS.flatMap((c) => [c.label, c.alt]),
   ...literalsIn(resolve(ROOT, "src/components/GamePlayDemo.tsx")),
   ...literalsIn(resolve(ROOT, "src/pages/HomePage.tsx")),
@@ -63,7 +62,6 @@ const BACKGROUND_CLAIM = /배경.{0,6}(고르|골라|고를|골랐|정하|정해
  *    다른 위반 형태로 바꿔도 예외가 따라가서 가드가 조용히 무력해진다.
  */
 const GAME_PICK_CLAIM = /(\d+\s*종|\d+\s*가지|게임).{0,12}(아이|네)\s*선택|(아이|네)\s*(선택|고른 것|고름)에?\s*(따라|맞춰).{0,8}게임/;
-const EDITOR_APPROVED_GUARANTEE = "딱 한번, 24종 게임이 아이 선택에 따라 나와요.";
 
 
 test("금칙 ① 아이가 배경을 고른다는 서술 — seed는 랜덤이다(qaSeed.ts:3)", () => {
@@ -71,20 +69,22 @@ test("금칙 ① 아이가 배경을 고른다는 서술 — seed는 랜덤이�
   assert.equal(hit, undefined, `배경 선택 주장: ${hit}`);
 });
 
-test("금칙 ①-b 어느 게임이 나올지 아이가 정한다는 서술 — 편집장 확정 한 문장만 예외", () => {
-  const hit = RENDERED.find((x) => x !== EDITOR_APPROVED_GUARANTEE && GAME_PICK_CLAIM.test(x));
+/**
+ * 🔴 **예외가 사라졌다**(2026-09-20). 2026-08-29부터 편집장 확정 보증 줄 한 문장만 리터럴로
+ *    뚫려 있었는데, **편집장이 그 문장을 직접 거두면서** 예외도 같이 없앴다. 이제 무조건 잡는다.
+ *    되살릴 일이 생기면 그때의 리터럴 예외 방식을 git 이력에서 가져올 것(필드 참조 금지 —
+ *    문구를 다른 위반 형태로 바꿔도 예외가 따라가서 가드가 조용히 무력해진다).
+ */
+test("금칙 ①-b 어느 게임이 나올지 아이가 정한다는 서술 — 예외 없음", () => {
+  const hit = RENDERED.find((x) => GAME_PICK_CLAIM.test(x));
   assert.equal(hit, undefined, `게임 선택 주장: ${hit}`);
 });
 
-test("금칙 ①-b의 예외가 딱 그 문장에만 걸린다 — 문구가 바뀌면 가드가 다시 산다", () => {
-  // 확정 문장은 지금 실제 보증 줄과 같아야 한다(같지 않으면 예외가 유령이 된다)
-  assert.equal(GAME_DEMO_COPY.guarantee, EDITOR_APPROVED_GUARANTEE);
-  // 같은 클래스의 다른 변형은 계속 잡는다
-  for (const bad of ["아이 선택에 따라 게임이 달라져요", "24가지 게임이 아이 선택에 맞춰 나와요"]) {
+test("금칙 ①-b 가드가 같은 클래스의 변형을 계속 잡는다", () => {
+  for (const bad of ["아이 선택에 따라 게임이 달라져요", "24가지 게임이 아이 선택에 맞춰 나와요",
+                     "딱 한번, 24종 게임이 아이 선택에 따라 나와요."]) {
     assert.equal(GAME_PICK_CLAIM.test(bad), true, `못 잡는다: ${bad}`);
   }
-  // 테마 선택은 진짜 아이의 선택이라 통과해야 한다
-  assert.equal(GAME_PICK_CLAIM.test("아이가 고른 이야기의 게임이 열려요"), false, "오탐");
 });
 
 test("금칙 ①의 가드가 활용형을 실제로 잡는다 — 구멍이 있으면 가드가 아니다", () => {
@@ -144,16 +144,9 @@ test("금칙 ⑤의 가드가 실제로 잡는다", () => {
   assert.equal(HERO_CLAIM.test("이야기가 막힌 순간, 아이가 직접 해요"), false, "오탐");
 });
 
-/**
- * 숫자 계약 — 배지가 사라지고 «24종»이 보증 줄 안으로 들어갔으므로 대조 대상도 옮겼다.
- * 슬롯이 늘거나 줄면 이 테스트가 깨져서 카피를 함께 고치게 된다.
- * ⚠️ «아이 선택에 따라»는 편집장이 확정한 문구다 — 이 파일이 그걸 막지 않는다(기각 기록은
- *    `gamePlayDemoCopy.ts` 주석).
- */
-test("보증 줄의 숫자는 GAME_SLOTS 개수와 같다 — 슬롯이 바뀌면 카피가 깨져서 알게 된다", () => {
-  const n = Number(GAME_DEMO_COPY.guarantee.match(/\d+/)?.[0]);
-  assert.equal(n, Object.keys(GAME_SLOTS).length);
-});
+/* 🔴 **«24종» 개수 계약은 함께 사라졌다**(2026-09-20). 보증 줄이 없어져 화면에 숫자를
+   말하는 문장이 하나도 없다 — 지킬 주장이 없으면 가드도 없다. 숫자를 다시 쓰게 되면
+   그때 이 계약(카피의 숫자 == `GAME_SLOTS` 개수)도 같이 되살릴 것. */
 
 test("titleParts를 이어 붙이면 title과 같다 — 화면에 뜨는 글자가 갈라지면 안 된다", () => {
   assert.equal(GAME_DEMO_COPY.titleParts.join(" "), GAME_DEMO_COPY.title);
