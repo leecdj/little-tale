@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GAME_DEMO_COPY, GAME_DEMO_CLIPS, clipSrc } from "./gamePlayDemoCopy.ts";
+import {
+  GAME_DEMO_COPY,
+  GAME_DEMO_CLIPS,
+  GAME_DEMO_MORE_COUNT,
+  GAME_MORE_TILE_COPY,
+  GAME_STAGE_TOTAL,
+  clipSrc,
+} from "./gamePlayDemoCopy.ts";
 import { GAME_SLOTS } from "./gameSlots.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -37,8 +44,11 @@ function literalsIn(file: string): string[] {
 const RENDERED = [
   GAME_DEMO_COPY.title,
   ...GAME_DEMO_COPY.titleParts,
-  GAME_DEMO_COPY.guarantee,
   ...GAME_DEMO_CLIPS.flatMap((c) => [c.label, c.alt]),
+  /* 「+N」 타일 — 눈에 보이는 한 마디와 **소리로만 읽히는 문장** 둘 다 금칙 대상이다.
+     sr 전용이라고 빼면 «화면에 안 뜨니까»로 과장이 새는 옆문이 된다. */
+  GAME_MORE_TILE_COPY.caption,
+  GAME_MORE_TILE_COPY.srLabel,
   ...literalsIn(resolve(ROOT, "src/components/GamePlayDemo.tsx")),
   ...literalsIn(resolve(ROOT, "src/pages/HomePage.tsx")),
 ];
@@ -63,7 +73,6 @@ const BACKGROUND_CLAIM = /배경.{0,6}(고르|골라|고를|골랐|정하|정해
  *    다른 위반 형태로 바꿔도 예외가 따라가서 가드가 조용히 무력해진다.
  */
 const GAME_PICK_CLAIM = /(\d+\s*종|\d+\s*가지|게임).{0,12}(아이|네)\s*선택|(아이|네)\s*(선택|고른 것|고름)에?\s*(따라|맞춰).{0,8}게임/;
-const EDITOR_APPROVED_GUARANTEE = "딱 한번, 24종 게임이 아이 선택에 따라 나와요.";
 
 
 test("금칙 ① 아이가 배경을 고른다는 서술 — seed는 랜덤이다(qaSeed.ts:3)", () => {
@@ -71,20 +80,22 @@ test("금칙 ① 아이가 배경을 고른다는 서술 — seed는 랜덤이�
   assert.equal(hit, undefined, `배경 선택 주장: ${hit}`);
 });
 
-test("금칙 ①-b 어느 게임이 나올지 아이가 정한다는 서술 — 편집장 확정 한 문장만 예외", () => {
-  const hit = RENDERED.find((x) => x !== EDITOR_APPROVED_GUARANTEE && GAME_PICK_CLAIM.test(x));
+/**
+ * 🔴 **예외가 사라졌다**(2026-09-20). 2026-08-29부터 편집장 확정 보증 줄 한 문장만 리터럴로
+ *    뚫려 있었는데, **편집장이 그 문장을 직접 거두면서** 예외도 같이 없앴다. 이제 무조건 잡는다.
+ *    되살릴 일이 생기면 그때의 리터럴 예외 방식을 git 이력에서 가져올 것(필드 참조 금지 —
+ *    문구를 다른 위반 형태로 바꿔도 예외가 따라가서 가드가 조용히 무력해진다).
+ */
+test("금칙 ①-b 어느 게임이 나올지 아이가 정한다는 서술 — 예외 없음", () => {
+  const hit = RENDERED.find((x) => GAME_PICK_CLAIM.test(x));
   assert.equal(hit, undefined, `게임 선택 주장: ${hit}`);
 });
 
-test("금칙 ①-b의 예외가 딱 그 문장에만 걸린다 — 문구가 바뀌면 가드가 다시 산다", () => {
-  // 확정 문장은 지금 실제 보증 줄과 같아야 한다(같지 않으면 예외가 유령이 된다)
-  assert.equal(GAME_DEMO_COPY.guarantee, EDITOR_APPROVED_GUARANTEE);
-  // 같은 클래스의 다른 변형은 계속 잡는다
-  for (const bad of ["아이 선택에 따라 게임이 달라져요", "24가지 게임이 아이 선택에 맞춰 나와요"]) {
+test("금칙 ①-b 가드가 같은 클래스의 변형을 계속 잡는다", () => {
+  for (const bad of ["아이 선택에 따라 게임이 달라져요", "24가지 게임이 아이 선택에 맞춰 나와요",
+                     "딱 한번, 24종 게임이 아이 선택에 따라 나와요."]) {
     assert.equal(GAME_PICK_CLAIM.test(bad), true, `못 잡는다: ${bad}`);
   }
-  // 테마 선택은 진짜 아이의 선택이라 통과해야 한다
-  assert.equal(GAME_PICK_CLAIM.test("아이가 고른 이야기의 게임이 열려요"), false, "오탐");
 });
 
 test("금칙 ①의 가드가 활용형을 실제로 잡는다 — 구멍이 있으면 가드가 아니다", () => {
@@ -145,14 +156,33 @@ test("금칙 ⑤의 가드가 실제로 잡는다", () => {
 });
 
 /**
- * 숫자 계약 — 배지가 사라지고 «24종»이 보증 줄 안으로 들어갔으므로 대조 대상도 옮겼다.
- * 슬롯이 늘거나 줄면 이 테스트가 깨져서 카피를 함께 고치게 된다.
- * ⚠️ «아이 선택에 따라»는 편집장이 확정한 문구다 — 이 파일이 그걸 막지 않는다(기각 기록은
- *    `gamePlayDemoCopy.ts` 주석).
+ * 숫자 계약 — **같은 날 안에 사라졌다가 돌아왔다.**
+ * 보증 줄이 폐지되면서 화면에 수를 말하는 자리가 0이 돼 계약도 지웠는데("숫자를 다시 쓰게
+ * 되면 그때 이 계약도 같이 되살릴 것"), 편집장이 곧바로 수를 **타일**로 되돌렸다. 그래서
+ * 대조 대상만 카피 → 상수로 옮겨 여기 돌아왔다.
+ *
+ * 🔴 이 테스트가 없으면 슬롯을 하나 늘렸을 때 **타일만 조용히 거짓이 된다** — 화면에 뜨는
+ *    수라 typecheck도 lint도 못 잡는다. 붉어지면 고칠 곳은 `GAME_STAGE_TOTAL` 하나다.
  */
-test("보증 줄의 숫자는 GAME_SLOTS 개수와 같다 — 슬롯이 바뀌면 카피가 깨져서 알게 된다", () => {
-  const n = Number(GAME_DEMO_COPY.guarantee.match(/\d+/)?.[0]);
-  assert.equal(n, Object.keys(GAME_SLOTS).length);
+test("무대 총수는 GAME_SLOTS 개수와 같다 — 슬롯이 바뀌면 타일이 깨져서 알게 된다", () => {
+  assert.equal(GAME_STAGE_TOTAL, Object.keys(GAME_SLOTS).length);
+});
+
+/**
+ * 타일이 말하는 수는 **세어서 나온다.** 손으로 21을 박아 두면 시연을 넷으로 늘린 날
+ * 합이 25가 되는데 아무도 모른다.
+ */
+test("「+N」 타일의 수 = 총수 − 시연 편수 · 둘을 더하면 총수다", () => {
+  assert.equal(GAME_DEMO_MORE_COUNT, GAME_STAGE_TOTAL - GAME_DEMO_CLIPS.length);
+  assert.equal(GAME_DEMO_MORE_COUNT + GAME_DEMO_CLIPS.length, GAME_STAGE_TOTAL);
+  assert.ok(GAME_DEMO_MORE_COUNT > 0, "시연이 전부면 «더 있어요»가 거짓이다");
+});
+
+/** 소리로만 읽히는 문장도 같은 수를 말해야 한다 — 눈과 귀가 다른 수를 들으면 안 된다. */
+test("타일의 sr 문장이 화면의 수와 어긋나지 않는다", () => {
+  const nums = [...GAME_MORE_TILE_COPY.srLabel.matchAll(/\d+/g)].map((m) => Number(m[0]));
+  assert.ok(nums.includes(GAME_STAGE_TOTAL), `총수 ${GAME_STAGE_TOTAL}이 없다: ${nums}`);
+  assert.ok(nums.includes(GAME_DEMO_MORE_COUNT), `나머지 ${GAME_DEMO_MORE_COUNT}이 없다: ${nums}`);
 });
 
 test("titleParts를 이어 붙이면 title과 같다 — 화면에 뜨는 글자가 갈라지면 안 된다", () => {

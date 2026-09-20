@@ -279,7 +279,10 @@ const ChoiceCard = ({
       </span>
       <span
         className={cn(
-          "flex flex-1 w-full items-center justify-center px-2.5 py-2 text-center text-[16px] sm:text-lg font-semibold leading-snug break-keep text-foreground",
+          /* 폰 활자는 표준 종(`text-base` = 16px)이다 — 종전엔 같은 16을 임의값으로 적어 뒀고,
+             `check_type_scale.mjs`가 그걸 「임의 활자」 한 건으로 세고 있었다. 값은 그대로고
+             세는 수만 한 건 줄었다(2026-09-20 무대 배지 확대의 상환분). */
+          "flex flex-1 w-full items-center justify-center px-2.5 py-2 text-center text-base sm:text-lg font-semibold leading-snug break-keep text-foreground",
           tone.band,
         )}
       >

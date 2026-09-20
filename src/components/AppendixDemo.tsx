@@ -534,7 +534,10 @@ const StageWords = ({ pack, heroLit, className }: { pack: DemoPack; heroLit: boo
             'px-2 py-1.5 text-[11px]',
             hero
               ? 'sm:gap-1.5 sm:py-1 sm:pl-1 sm:pr-2.5 sm:text-[13px]'
-              : 'gap-1 sm:px-2.5 sm:text-[12px]',
+              /* sm 활자는 표준 종(`text-xs` = 12px)이다 — 종전엔 같은 12를 임의값으로 적어
+                 뒀고, `check_type_scale.mjs`가 그걸 「임의 활자」 한 건으로 셌다. 값은 그대로고
+                 세는 수만 한 건 줄었다(2026-09-20 상환분 — 경위는 커밋 메시지). */
+              : 'gap-1 sm:px-2.5 sm:text-xs',
             /* 12px 알약은 `text-muted-foreground`로는 옅은 채움 위에서 4.5:1을 못 넘었다
                (실측 4.27). 같은 인상을 유지하면서 통과하는 값이 `foreground/70`이다. */
             lit ? 'text-foreground' : 'text-foreground/70',

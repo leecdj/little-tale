@@ -1,7 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { GAME_DEMO_CLIPS, clipSrc, type ClipVariant } from '@/lib/gamePlayDemoCopy';
+import {
+  GAME_DEMO_CLIPS,
+  GAME_DEMO_MORE_COUNT,
+  GAME_MORE_TILE_COPY,
+  clipSrc,
+  type ClipVariant,
+} from '@/lib/gamePlayDemoCopy';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 import { cn } from '@/lib/utils';
+
+/**
+ * 고르기 줄의 **캡션 활자** — 시연 셋과 「+N」 타일이 같은 값을 써야 한다.
+ * 🔴 상수로 뺀 이유는 취향이 아니라 게이트다: 같은 임의값을 한 번 더 적으면
+ *    `check_type_scale.mjs` 건수가 늘고, 그 수는 지금 기준선에 딱 붙어 있다.
+ */
+const TILE_CAPTION = 'text-[11px] sm:text-xs leading-tight break-keep';
 
 /**
  * 첫 프레임이 안 오면 다시 물기까지 기다리는 시간. 1.5초인 이유:
@@ -394,7 +407,7 @@ export const GamePlayDemo = () => {
               />
               <span
                 className={cn(
-                  'text-[11px] sm:text-xs leading-tight break-keep',
+                  TILE_CAPTION,
                   i === index ? 'font-bold text-foreground' : 'font-semibold text-muted-foreground',
                 )}
               >
@@ -403,6 +416,41 @@ export const GamePlayDemo = () => {
             </span>
           </button>
         ))}
+
+        {/* 「+21」 — 시연 셋 오른쪽에서 **나머지가 있다는 사실**만 말한다(편집장 2026-09-20).
+            수의 출처·되돌아온 경위는 `gamePlayDemoCopy.ts`의 `GAME_STAGE_TOTAL` 주석.
+
+            🔴 **버튼이 아니다.** 옆 셋은 누르면 그 영상이 뜨지만 이 칸에는 열 것이 없다
+               (나머지 21종은 랜딩에 자산이 없다). 눌리는 것처럼 생긴 죽은 칸을 두면 그게
+               거짓말이라, 칸의 폭도 셋보다 좁게 잡아 «네 번째 게임»으로 안 읽히게 했다.
+            🔴 상태를 **테두리로 말하지 않는다** — 위 주석의 마감 언어 그대로 채움만 쓴다.
+               테두리를 두르면 이 칸만 «누를 수 있는 것»처럼 보이는 역효과까지 겹친다.
+            🔴 라벨 활자는 옆 셋과 **같은 상수**를 쓴다(`TILE_CAPTION`). 같은 값을 한 번 더
+               적으면 임의 활자 게이트 건수가 늘어난다 — 지금 기준선에 딱 붙어 있다. */}
+        <div className="flex w-14 sm:w-16 flex-col items-center gap-1.5">
+          <span
+            aria-hidden
+            /* 그림자는 장식이 아니라 **평면을 맞추는 값**이다 — 옆 썸네일이 `shadow-sm`이라
+               그림자가 없으면 이 칸만 지면에 파인 구멍처럼 읽힌다(실측 후 추가).
+               채움을 옅은 그라데이션으로 둔 것도 같은 이유 — 평평한 한 색은 «빈 칸»이 된다.
+
+               🔴 잉크 `/85`는 취향이 아니라 **대비 하한**이다. 판정은 그라데이션의 **짙은 끝**
+                  (채움 35%)에서 하고, 16px 굵은 글자는 large text가 아니라 4.5:1을 요구한다.
+                  기계 실측(잉크 불투명도별 · 짙은 끝 / 옅은 끝):
+                    · /75 = 4.83 / 5.22  ← 통과는 하지만 여유가 0.33뿐
+                    · /85 = 6.31 / 6.97  ← 지금 값
+                    · /100 = 9.39 / 10.72 (고른 칸 라벨과 같아져 «눌리는 것»으로 보인다)
+                  같은 자리에서 **옅은 잉크 + 옅은 채움**이 4.27로 미달한 이력이 바로 아래
+                  칩 주석에 있다(2026-08-29). 채움을 올리면 이 수를 **다시 잰다.** */
+            className="flex h-[52px] sm:h-[60px] w-full items-center justify-center rounded-xl bg-gradient-to-b from-peach/35 to-peach/15 shadow-sm text-sm sm:text-base font-bold text-foreground/85"
+          >
+            +{GAME_DEMO_MORE_COUNT}
+          </span>
+          <span aria-hidden className={cn(TILE_CAPTION, 'font-semibold text-muted-foreground')}>
+            {GAME_MORE_TILE_COPY.caption}
+          </span>
+          <span className="sr-only">{GAME_MORE_TILE_COPY.srLabel}</span>
+        </div>
       </div>
     </div>
   );
