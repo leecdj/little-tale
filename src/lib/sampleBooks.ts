@@ -58,8 +58,8 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     background: "하늘 사탕성",
     branch: 1,
     styleLabel: "3D CGI",
-    coverPage: 5,
-    coverImageUrl: "/assets/sample-books/magic-s3B/p05.webp",
+    coverPage: 2,
+    coverImageUrl: "/assets/sample-books/magic-s3B/p02.webp",
     coverThumbUrl: "/assets/sample-books/magic-s3B/cover-thumb.webp",
     pages: [
       { number: 1, content: "하늘 사탕성 앞에 구름이 뭉게뭉게 피었어요.\n다인이가 사탕 성벽에 손을 댔지요.\n\"딸기 맛 벽이다!\"\n그러고는 다인이는 빙글빙글 돌면서 신나게 놀았어요.\n\"나는 사탕성 대장!\"", imageUrl: "/assets/sample-books/magic-s3B/p01.webp" },
@@ -84,8 +84,8 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     background: "마법 숲",
     branch: 1,
     styleLabel: "3D CGI",
-    coverPage: 5,
-    coverImageUrl: "/assets/sample-books/magic-s0B/p05.webp",
+    coverPage: 3,
+    coverImageUrl: "/assets/sample-books/magic-s0B/p03.webp",
     coverThumbUrl: "/assets/sample-books/magic-s0B/cover-thumb.webp",
     pages: [
       { number: 1, content: "마법 숲에 은빛 안개가 스르르 깔렸어요.\n햇살이가 나무 사이로 들어가 별가루를 모았어요.\n후욱! 가루가 코끝까지 날아왔지요.\n햇살이는 셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요.\n“내 손이 마법 손이다!”", imageUrl: "/assets/sample-books/magic-s0B/p01.webp" },
@@ -110,8 +110,8 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     background: "깜깜 동굴",
     branch: 1,
     styleLabel: "2D 치비",
-    coverPage: 5,
-    coverImageUrl: "/assets/sample-books/adventure-s3B/p05.webp",
+    coverPage: 8,
+    coverImageUrl: "/assets/sample-books/adventure-s3B/p08.webp",
     coverThumbUrl: "/assets/sample-books/adventure-s3B/cover-thumb.webp",
     pages: [
       { number: 1, content: "It’s the door to a dark cave.\nDrip. Drip. Water drops bounced in the cave.\nKoni hopped like a grasshopper and played happily.\n“Yoo-hoo!”\n“Yoo-hoo, yoo-hoo!” The sound came back.\n“Is my voice chasing me?”", imageUrl: "/assets/sample-books/adventure-s3B/p01.webp" },
