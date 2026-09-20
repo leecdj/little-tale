@@ -35,14 +35,16 @@ const paymentSuccess = codeOnly(read("pages", "PaymentSuccess.tsx"));
 const choiceCards = codeOnly(read("components", "ChoiceCards.tsx"));
 const home = codeOnly(read("pages", "HomePage.tsx"));
 const library = codeOnly(read("pages", "MyLibrary.tsx"));
+const hiddenMilli = codeOnly(read("components", "book", "HiddenMilli.tsx"));
 const uxSfx = read("lib", "uxSfx.ts");
 
-/** 확정 팔레트 4곳 전부와 그 소비처 — **4/4 배선 완료**(2026-08-05 ⑦⑨ 폐지 후). */
+/** 확정 팔레트 5곳 전부와 그 소비처 — **5/5 배선 완료**(2026-08-05 ⑦⑨ 폐지 후). */
 const WIRED: Array<[cue: string, fn: string, where: string, src: string]> = [
   ["card-tap", "sfxCardTap", "ChoiceCards", choiceCards],
   ["page-flip", "sfxPageFlip", "PreviewStory", preview],
   ["payment-success", "sfxPaymentSuccess", "PaymentSuccess", paymentSuccess],
   ["library-resume", "sfxLibraryResume", "MyLibrary", library],
+  ["milli-caught", "sfxMilliCaught", "HiddenMilli", hiddenMilli],
 ];
 
 /**
@@ -119,7 +121,7 @@ test("🔴 [원형] 넘김음에 착지·음이 섞이지 않았다 (후보 ③ 
   );
 });
 
-test("🔴 [전수] 팔레트 4곳이 배선 또는 미배선으로 **전부** 분류된다", () => {
+test("🔴 [전수] 팔레트 5곳이 배선 또는 미배선으로 **전부** 분류된다", () => {
   const classified = new Set([...WIRED.map(([c]) => c), ...NOT_YET_WIRED]);
   for (const cue of UX_SFX_PALETTE) {
     assert.ok(classified.has(cue), `팔레트 '${cue}'가 어느 쪽으로도 분류되지 않았다 — 잊힌 큐`);

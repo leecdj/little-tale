@@ -7,6 +7,13 @@
  *    화풍·주인공·배경을 유지하고 "무엇을 하는 장면인가"만 바꾼다 (poc B+ 참조 패턴).
  * 안전: 결과는 원본을 덮지 않고 `{id}.new.webp`로 낸다 → 육안 승인 후 교체(로드맵 원칙4).
  *
+ * 🔴 **`*.advance.N` 카드를 다시 그리면 「숨은 밀리」 자세도 같이 낡는다**(2026-09-17).
+ *    책에 숨는 밀리 전신 스프라이트(`public/characters/milli-poses/`)는 그 카드들에서
+ *    떠낸 **파생물**이다(`scripts/gen_milli_poses.ts`). 카드만 바꾸면 자세는 옛 그림 그대로
+ *    남고, `hiddenMilli.test.ts`는 **파일이 있는지**만 보므로 조용히 통과한다.
+ *    ⇒ advance 카드를 교체했으면 `npx tsx scripts/gen_milli_poses.ts`를 이어서 돌린다.
+ *    (같은 계열 사고 이력: 카드 문구를 고치고 그림을 안 고쳐 어긋난 건 — DEV-LESSONS.)
+ *
  * 사용: node scripts/gen_choice_cards.ts [id ...]   (인자 없으면 TARGETS 전부)
  *       GEMINI_API_KEY 필요(.env — 메인 repo 또는 워크트리 상위).
  */
