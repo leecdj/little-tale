@@ -50,7 +50,11 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
           {/* Logo */}
           <button
             onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
-            className="flex items-center gap-2 group touch-target transition-transform duration-200 hover:scale-105"
+            /* `gap-2 sm:gap-2.5` — 데스크탑만 8→10px [2026-09-20].
+               🔴 폰은 **일부러 8px 그대로**다. 이 줄의 폭은 계약이다 — 360px에서 로고 121px가
+                  1px만 늘어도 우측 CTA와의 여유 13px이 깎인다(`<a>` 주석의 실측). 게다가 폰엔
+                  인스타가 없어서 «8 다음 4»라는 리듬 문제 자체가 없다. 고칠 것이 없는 쪽은 안 고친다. */
+            className="flex items-center gap-2 sm:gap-2.5 group touch-target transition-transform duration-200 hover:scale-105"
           >
             {/* 앱 안 얼굴과 **같은 컴포넌트**를 쓴다 — 전에는 여기만 별도 자산(타이트 크롭)에
                 둥근 사각형 + 주황 링이라 같은 캐릭터가 다른 얼굴로 보였다. 크롬을 복제하지 않고
@@ -63,6 +67,16 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
               Little Tale
             </span>
           </button>
+
+          {/* 세로 구분선 — «여기까지가 로고»를 말한다 [편집장 결정 2026-09-20 · 2-B].
+              구 렌더는 간격이 **8px 다음 4px**이라 뒤가 더 좁았고, 눈은 그걸 «인스타가 글자에
+              붙었다»로 읽었다 — 로고 덩어리가 어디서 끝나는지가 안 보이는 것이 결함의 정체였다.
+              간격만 벌리는 A안 대신 선을 고른 것은 편집장 판정이다(가장 확실한 분리).
+              🔴 **아이콘과 생사를 같이 한다**(`hidden sm:block`). 폰에서 살아 있으면 링크도 없는
+                 자리에 선만 남고, 좌측 칸 폭이 늘어 위 `gap` 주석이 지키는 13px 여유를 깎는다.
+              `bg-border` = §4-B ① 중립 헤어라인 — 새 색을 만들지 않는다. 높이 20px는 워드마크
+              글자 높이(28px)보다 낮게 잡아 선이 글자를 가로막지 않게 한다. */}
+          <span aria-hidden className="hidden sm:block ml-3.5 h-5 w-px bg-border" />
 
           {/* 인스타그램 — 브랜드 옆이 제자리다(계정은 로고가 가리키는 그 브랜드의 것).
               🔴 **데스크탑에만 있다**(`hidden sm:inline-flex`). 360px 폰에서 이 줄은
@@ -78,7 +92,10 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Little Tale 인스타그램 (새 창)"
-            className="hidden sm:inline-flex items-center justify-center h-9 w-9 ml-1 rounded-xl text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            /* `ml-3.5`(14px) — 구분선 양옆을 같은 14px로 둔다. 종전 `ml-1`(4px)이
+               «글자에 붙은» 원인이었다. 로고 내부(10px) < 구분선 바깥(14px) 순서라야
+               «얼굴+이름이 한 덩어리, 그 다음이 링크»로 읽힌다. */
+            className="hidden sm:inline-flex items-center justify-center h-9 w-9 ml-3.5 rounded-xl text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <Instagram className="h-5 w-5" strokeWidth={1.75} aria-hidden />
           </a>
