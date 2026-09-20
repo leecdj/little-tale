@@ -47,12 +47,30 @@ export type ObjectShotKey = {
  * 요구하면 **조용히 `null`이 되어 미리 구운 그림이 통째로 안 쓰인다** — 아무도 못 본다.
  * 첫 줄(「3D cute CGI character.」 등)이 그 화풍의 정체이므로 그것으로 가른다.
  */
+/**
+ * **구판 첫 줄 → 화풍 번호.** 화풍 문자열을 다시 쓸 때(2026-09-16 재질 앵커 수정) 남긴 다리.
+ *
+ * 🔴 없으면 **이미 DB에 있는 책들이 조용히 미리 구운 그림을 잃는다.** 그 책들의
+ *    `story_bible.visualAnchor.artStyle`은 구 문자열 그대로라 새 목록과 대조하면 `null`이 되고,
+ *    그러면 아무 데서도 404가 안 나면서 사물 샷이 **아이마다 그 자리에서 구워진다**(주사위).
+ *    이 파일 머리말이 경계하는 「아무도 못 보는 실패」가 정확히 그 모양이다.
+ *
+ * 크레용(2번)은 첫 줄을 그대로 뒀으므로 여기 없다 — 있으면 같은 값을 두 벌 들고 있게 된다.
+ * 🔴 이 표는 **늘어나기만 한다.** 화풍 문장을 또 고치면 그때의 구 첫 줄을 여기 더한다.
+ */
+const LEGACY_STYLE_HEADS: Readonly<Record<string, number>> = {
+  "3D cute CGI character.": 0,
+  "2D anime chibi character.": 1,
+};
+
 export function styleIndexOf(artStyle: string | undefined): number | null {
   if (!artStyle) return null;
   const head = artStyle.split("\n")[0]?.trim();
   if (!head) return null;
   const i = CHARACTER_VISUAL_STYLE_VARIANTS.findIndex((v) => v.split("\n")[0]?.trim() === head);
-  return i >= 0 ? i : null;
+  if (i >= 0) return i;
+  const legacy = LEGACY_STYLE_HEADS[head];
+  return typeof legacy === "number" ? legacy : null;
 }
 
 /**

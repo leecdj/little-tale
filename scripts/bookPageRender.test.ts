@@ -15,11 +15,16 @@ import { REVIEW_BOOKS } from "./bookReviewSpecs.ts";
 import { buildBookCharacter, buildBookStoryBible, buildBookPagePrompt } from "./bookPageRender.ts";
 
 // ── 옛 인라인 코드(gen_sample_book.ts @ 29795092) 그대로 ──
-const LEGACY_STYLE_VARIANTS = [
-  `3D cute CGI character.\nSoft warm lighting, glossy eyes with white catchlights.\nSmooth fur/skin, rounded chubby proportions.`,
-  `2D anime chibi character.\nClean lineart, flat cel shading, bright colors.\nVery large sparkly eyes, super-deformed proportions.`,
-  `Crayon pastel children's book illustration.\nHand-drawn wax crayon texture with visible soft grain strokes.\nBold simplified shapes, thick rounded outlines, warm playful palette.`,
-];
+/**
+ * 🔴 화풍 문자열만은 **양쪽이 같은 것을 본다**(2026-09-16).
+ *
+ * 이 파일이 재는 것은 「조립이 옛 인라인과 같은가」이지 「화풍 문장이 그때 그대로인가」가 아니다.
+ * 여기에 문자열을 박아 두면, 화풍을 개정할 때마다 **의도한 변경이 회귀처럼 붉어지고**
+ * 그걸 맞추려고 사본을 고치는 순간 «사본이 정본을 따라간다»는 관계가 뒤집힌다.
+ * (2026-09-16 재질 앵커 수정이 정확히 그 경계였다 — 정본 셋을 다시 썼다.)
+ * 그래서 양쪽에 같은 정본을 먹이고, 남는 차이는 **오직 조립 차이**가 되게 한다.
+ */
+import { CHARACTER_VISUAL_STYLE_VARIANTS as LEGACY_STYLE_VARIANTS } from "../src/lib/bookTypes.ts";
 type Hero = { name: string; type: string; typeKo: string; signatureItem: string; accentColor: string };
 function legacyPieces(id: string, hero: Hero, world: "animal" | "human", styleIdx: number, appearance: unknown) {
   const CHILD_DESC = world === "human"
