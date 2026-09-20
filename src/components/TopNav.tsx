@@ -1,10 +1,11 @@
-import { Menu, X } from 'lucide-react';
+import { Menu, X, Instagram } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { signOut } from '@/lib/auth';
 import { BrandFace } from '@/components/ui/BrandFace';
+import { BUSINESS_INFO } from '@/lib/businessInfo';
 
 interface TopNavProps {
   onNavigate: (section: string) => void;
@@ -41,6 +42,11 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
     <nav className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/50">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="flex justify-between items-center h-14 sm:h-16">
+          {/* 좌측 = 로고 + 인스타.
+              🔴 **둘을 한 칸으로 묶는다.** 이 줄은 `justify-between`이라 직계 자식 수가
+                 곧 배치다 — 인스타를 세 번째 자식으로 넣으면 로고·인스타·우측이 3등분으로
+                 벌어져 아이콘이 바 한복판에 뜬다. 묶으면 바깥은 계속 «좌 : 우» 둘이다. */}
+          <div className="flex items-center">
           {/* Logo */}
           <button
             onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
@@ -57,6 +63,26 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
               Little Tale
             </span>
           </button>
+
+          {/* 인스타그램 — 브랜드 옆이 제자리다(계정은 로고가 가리키는 그 브랜드의 것).
+              🔴 **데스크탑에만 있다**(`hidden sm:inline-flex`). 360px 폰에서 이 줄은
+                 로고 121 + 우측 194 = 315/328px로 **남는 폭이 13px**이다(라이브 실측
+                 2026-09-20) — 44px은커녕 아이콘 한 개도 안 들어간다. 폰의 진입점은
+                 푸터 «인스타그램» 줄이 맡는다(`Footer.tsx`, 같은 상수를 읽는다).
+                 ⚠️ 여기를 폰에 열려면 자리를 **뺏어 와야** 한다(워드마크 숨김 등) —
+                    그건 브랜드 노출을 깎는 거래라 편집장 판정 사안이다(2026-09-20 A안 채택).
+              잉크는 2계층 — 로고(브랜드)와 우측 CTA(전환) 사이에서 셋째 목소리가 되면
+              안 된다. 평상시 `muted-foreground`, 호버에만 또렷해진다. */}
+          <a
+            href={BUSINESS_INFO.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Little Tale 인스타그램 (새 창)"
+            className="hidden sm:inline-flex items-center justify-center h-9 w-9 ml-1 rounded-xl text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <Instagram className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+          </a>
+          </div>
 
           {/* 우측: 계정(보조) + 메인 CTA
               🔴 `h-11 sm:h-9` — 모바일에서만 44px. 데스크탑 렌더는 그대로 36px이다.
