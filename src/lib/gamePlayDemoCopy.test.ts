@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GAME_DEMO_COPY, GAME_DEMO_CLIPS, clipSrc } from "./gamePlayDemoCopy.ts";
+import {
+  GAME_DEMO_COPY,
+  GAME_DEMO_CLIPS,
+  GAME_DEMO_MORE_COUNT,
+  GAME_MORE_TILE_COPY,
+  GAME_STAGE_TOTAL,
+  clipSrc,
+} from "./gamePlayDemoCopy.ts";
 import { GAME_SLOTS } from "./gameSlots.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -38,6 +45,10 @@ const RENDERED = [
   GAME_DEMO_COPY.title,
   ...GAME_DEMO_COPY.titleParts,
   ...GAME_DEMO_CLIPS.flatMap((c) => [c.label, c.alt]),
+  /* 「+N」 타일 — 눈에 보이는 한 마디와 **소리로만 읽히는 문장** 둘 다 금칙 대상이다.
+     sr 전용이라고 빼면 «화면에 안 뜨니까»로 과장이 새는 옆문이 된다. */
+  GAME_MORE_TILE_COPY.caption,
+  GAME_MORE_TILE_COPY.srLabel,
   ...literalsIn(resolve(ROOT, "src/components/GamePlayDemo.tsx")),
   ...literalsIn(resolve(ROOT, "src/pages/HomePage.tsx")),
 ];
@@ -144,9 +155,35 @@ test("금칙 ⑤의 가드가 실제로 잡는다", () => {
   assert.equal(HERO_CLAIM.test("이야기가 막힌 순간, 아이가 직접 해요"), false, "오탐");
 });
 
-/* 🔴 **«24종» 개수 계약은 함께 사라졌다**(2026-09-20). 보증 줄이 없어져 화면에 숫자를
-   말하는 문장이 하나도 없다 — 지킬 주장이 없으면 가드도 없다. 숫자를 다시 쓰게 되면
-   그때 이 계약(카피의 숫자 == `GAME_SLOTS` 개수)도 같이 되살릴 것. */
+/**
+ * 숫자 계약 — **같은 날 안에 사라졌다가 돌아왔다.**
+ * 보증 줄이 폐지되면서 화면에 수를 말하는 자리가 0이 돼 계약도 지웠는데("숫자를 다시 쓰게
+ * 되면 그때 이 계약도 같이 되살릴 것"), 편집장이 곧바로 수를 **타일**로 되돌렸다. 그래서
+ * 대조 대상만 카피 → 상수로 옮겨 여기 돌아왔다.
+ *
+ * 🔴 이 테스트가 없으면 슬롯을 하나 늘렸을 때 **타일만 조용히 거짓이 된다** — 화면에 뜨는
+ *    수라 typecheck도 lint도 못 잡는다. 붉어지면 고칠 곳은 `GAME_STAGE_TOTAL` 하나다.
+ */
+test("무대 총수는 GAME_SLOTS 개수와 같다 — 슬롯이 바뀌면 타일이 깨져서 알게 된다", () => {
+  assert.equal(GAME_STAGE_TOTAL, Object.keys(GAME_SLOTS).length);
+});
+
+/**
+ * 타일이 말하는 수는 **세어서 나온다.** 손으로 21을 박아 두면 시연을 넷으로 늘린 날
+ * 합이 25가 되는데 아무도 모른다.
+ */
+test("「+N」 타일의 수 = 총수 − 시연 편수 · 둘을 더하면 총수다", () => {
+  assert.equal(GAME_DEMO_MORE_COUNT, GAME_STAGE_TOTAL - GAME_DEMO_CLIPS.length);
+  assert.equal(GAME_DEMO_MORE_COUNT + GAME_DEMO_CLIPS.length, GAME_STAGE_TOTAL);
+  assert.ok(GAME_DEMO_MORE_COUNT > 0, "시연이 전부면 «더 있어요»가 거짓이다");
+});
+
+/** 소리로만 읽히는 문장도 같은 수를 말해야 한다 — 눈과 귀가 다른 수를 들으면 안 된다. */
+test("타일의 sr 문장이 화면의 수와 어긋나지 않는다", () => {
+  const nums = [...GAME_MORE_TILE_COPY.srLabel.matchAll(/\d+/g)].map((m) => Number(m[0]));
+  assert.ok(nums.includes(GAME_STAGE_TOTAL), `총수 ${GAME_STAGE_TOTAL}이 없다: ${nums}`);
+  assert.ok(nums.includes(GAME_DEMO_MORE_COUNT), `나머지 ${GAME_DEMO_MORE_COUNT}이 없다: ${nums}`);
+});
 
 test("titleParts를 이어 붙이면 title과 같다 — 화면에 뜨는 글자가 갈라지면 안 된다", () => {
   assert.equal(GAME_DEMO_COPY.titleParts.join(" "), GAME_DEMO_COPY.title);
