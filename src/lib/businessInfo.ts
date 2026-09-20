@@ -1,6 +1,7 @@
 /**
- * 사업자 정보 단일 소스 — Footer·법정 페이지(약관·처리방침)·문의 링크가 함께 읽는다.
- * 개인정보 보호책임자·문의처를 각자 적으면 값이 갈라지므로 여기서만 관리한다.
+ * 사업자 정보 단일 소스 — Footer·법정 페이지(약관·처리방침)·문의 링크·**상단바**(`TopNav`의
+ * 인스타 링크)가 함께 읽는다. 개인정보 보호책임자·문의처를 각자 적으면 값이 갈라지므로
+ * 여기서만 관리한다.
  *
  * ⚠️ 값은 "사업자등록증과 글자 하나까지 동일하게" 채운다. 카카오 비즈앱 입력값과도
  *    일치해야 심사를 통과한다. 통신판매업 신고 전이면 `mailOrderNumber`를 ""로 두면
@@ -41,4 +42,14 @@ export const BUSINESS_INFO = {
    * 1:1 채팅 진입은 `/chat`을 붙인 딥링크 — 파생은 `lib/support.ts`가 한다(여기 복제 금지).
    */
   kakaoChannelUrl: "https://pf.kakao.com/_vxmaBX",
+  /**
+   * 인스타그램 계정 — 상단바(데스크탑)·푸터가 함께 읽는다.
+   *
+   * 🔴 **계정이 둘이고 언어로 갈린다**(마케팅 리포 `docs/ACCOUNTS.md` 2026-09-02 확정):
+   *    한국어 `@littletale_official` · 영어 `@littletale.kids`.
+   *    이 앱의 UI는 한국어뿐이라 **한국 계정만** 건다. 영어 랜딩이 생기면 그때
+   *    값을 하나 더 두고 화면에서 고르는 것이지, 이 값을 바꾸는 것이 아니다.
+   */
+  instagramUrl: "https://www.instagram.com/littletale_official/",
+  instagramHandle: "@littletale_official",
 };

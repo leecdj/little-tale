@@ -24,6 +24,13 @@ export const Footer = () => {
     ["전화", BUSINESS_INFO.phone],
     ["문의", BUSINESS_INFO.email, supportMailtoUrl()],
     ["카카오톡 문의", "1:1 채팅하기", KAKAO_CHAT_URL],
+    /**
+     * 🔴 이 줄이 **폰의 유일한 인스타 진입점**이다(2026-09-20 편집장 결정 1-A).
+     * 상단바 아이콘은 데스크탑 전용인데(360px에서 남는 폭 13px — `TopNav.tsx` 주석),
+     * 정작 인스타를 쓰는 사람은 폰이다. 푸터는 전 화면 공통이라 그 구멍을 메운다.
+     * ⚠️ 지우면 폰에서 계정으로 갈 길이 0이 된다 — 상단바에 있으니 중복이라고 읽지 말 것.
+     */
+    ["인스타그램", BUSINESS_INFO.instagramHandle, BUSINESS_INFO.instagramUrl],
   ];
   const rows = allRows.filter(([, value]) => value !== "");
 
