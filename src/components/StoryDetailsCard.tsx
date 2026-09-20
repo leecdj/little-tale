@@ -175,6 +175,14 @@ export const StoryDetailsCard = ({
                 onClick={() => setLocalLanguage(lang.value)}
                 icon={<span aria-hidden>{lang.flag}</span>}
                 label={lang.label}
+                /* 🔴 **언어 칩만 브랜드 면이다**(편집장 결정 2026-09-20 · 2-A).
+                   같은 카드의 테마 타일, 1단계의 종류·시그니처·색 그리드는 `wash` 그대로다 —
+                   여기만 세운 이유는 이 선택이 **결과물의 언어를 바꾸는 유일한 칸**이라서다
+                   (영어를 고르면 밀리의 말·힌트·게임·책이 전부 영어 — 바로 위 문구가 그 계약).
+                   연한 워시로는 «영어를 골랐다»가 흐려서, 부모가 모르고 지나치면 기대와
+                   다른 언어로 결제하는 자리가 된다.
+                   ⚠️ 이 prop을 다른 타일로 퍼뜨리지 말 것. 다 브랜드색이면 위계가 사라진다. */
+                selectedTone="brand"
               />
             ))}
           </div>

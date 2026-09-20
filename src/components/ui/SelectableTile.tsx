@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { PRIMARY } from "@/components/ui/button";
 
 interface SelectableTileProps {
   selected: boolean;
@@ -19,12 +20,31 @@ interface SelectableTileProps {
    * 생략하면 기존 렌더 그대로 — 안 넘긴 호출부는 한 픽셀도 안 바뀐다.
    */
   labelClassName?: string;
+  /**
+   * 고른 칸을 무엇으로 칠할지. 기본 `"wash"` = 지금까지의 연한 그라데이션 + 코랄 링.
+   * `"brand"`는 상단바 CTA와 같은 코랄 면 — **언어 칩 전용**이다(아래 `BRAND_SELECTED` 주석).
+   * 안 넘긴 호출부는 한 픽셀도 안 바뀐다.
+   */
+  selectedTone?: "wash" | "brand";
   style?: React.CSSProperties;
 }
 
 const SELECTED =
   "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 shadow-md ring-2 ring-primary/30 border-primary/20";
 const UNSELECTED = "bg-card border-border/60 hover:bg-muted/30";
+/**
+ * `selectedTone="brand"` — 고른 칸을 **상단바 CTA와 같은 면**으로 칠한다(편집장 결정 2026-09-20).
+ *
+ * 🔴 면은 `button.tsx`의 `PRIMARY`를 **import 한다.** 그 파일이 "면이 필요하면 손으로 칠하지
+ *    말고 이걸 가져다 쓰라"고 못 박아 뒀다 — 복제하면 다음 통일에서 이 자리만 빠진다.
+ * ⚠️ `shadow-sm`으로 글로우를 **낮춘다**(상단바 `NAV_CTA`와 같은 이유·같은 방법).
+ *    PRIMARY 기본 그림자 `0 6px 16px`는 랜딩 한복판 큰 버튼용이라, 40px 칩에 그대로
+ *    붙으면 칩이 카드 위에 떠 보인다. `cn`이 twMerge라 **뒤에 온 shadow가 이긴다.**
+ * ⚠️ 글자 굵기는 **안 건드린다.** PRIMARY의 `font-extrabold`는 버튼에 붙지만 라벨은 제
+ *    `font-medium`을 가진 자식 span이라 그대로다 — 의도한 것이다. 선택할 때 굵기가 바뀌면
+ *    글자 폭이 변해 칩이 움찔한다(요청은 «색»이었다).
+ */
+const BRAND_SELECTED = "border-transparent shadow-sm";
 // 이미지 타일: /30 링은 사진 위에서 안 보여서 불투명 링으로 강조.
 const IMAGE_SELECTED = "shadow-md ring-2 ring-primary border-primary/40";
 const IMAGE_UNSELECTED = "border-border/60 hover:brightness-105";
@@ -42,6 +62,7 @@ export const SelectableTile = ({
   disabled,
   className,
   labelClassName,
+  selectedTone = "wash",
   style,
 }: SelectableTileProps) => (
   <button
@@ -61,6 +82,8 @@ export const SelectableTile = ({
       selected
         ? imageSrc
           ? IMAGE_SELECTED
+          : selectedTone === "brand"
+          ? [PRIMARY, BRAND_SELECTED]
           : SELECTED
         : imageSrc
         ? IMAGE_UNSELECTED
