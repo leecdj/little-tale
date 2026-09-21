@@ -19,6 +19,7 @@ import { selectAppendixWords } from "../src/lib/appendix/selectAppendixWords.ts"
 import { bookBodyProseFor, introProseFor, playProseFor } from "../supabase/functions/_shared/prompts/companionBookProse.ts";
 import { paletteV2For } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 import { STORYBOOK_PAGE_COUNT } from "../supabase/functions/_shared/storyPageCount.ts";
+import { bestBreak, lineWidth, NARROW_COLUMN_CHARS } from "../src/lib/bookTypeset.ts";
 import { anchorsFor } from "../supabase/functions/_shared/pipeline/storyStructure.ts";
 import { pageWithRole } from "../supabase/functions/_shared/pageMap10.ts";
 
@@ -98,7 +99,7 @@ const KO_ONLY_GATES = new Set([
   "분량(글자)", "분량(줄)", "문장 길이", "짧은 문장", "리듬 균질",
   "끝 어미 3연속", "어미 4연속", "어미 편중", "존댓말", "문어체", "직유·추측",
   "부사류", "의성어 과다", "감탄사 0", "의식 반복", "고아 명사", "소품 반복", "쪽끝 훅",
-  "부록 낱말(뽑힌 5)", "3음절+", "낱말사전", "표제어 억지 결합", "대시",
+  "부록 낱말(뽑힌 5)", "3음절+", "낱말사전", "표제어 억지 결합", "대시", "접을 자리",
 ]);
 
 export function checkProse(input: {
@@ -423,6 +424,26 @@ export function checkProse(input: {
   const m2 = lens2.reduce((a, b) => a + b, 0) / Math.max(1, lens2.length);
   const cv = Math.sqrt(lens2.reduce((a, b) => a + (b - m2) ** 2, 0) / Math.max(1, lens2.length)) / Math.max(1, m2);
   if (cv < 0.36) out.push({ level: "WARN", gate: "리듬 균질", detail: `변동계수 ${cv.toFixed(2)} (실물 0.40~0.62 — 아주 짧은 줄과 긴 호흡을 섞는다)` });
+
+  // ── WARN: 접을 자리 없는 긴 줄 (편집장 판정 2026-09-21) ──
+  // 단 폭을 넘는 줄은 화면이 **우리가 고른 자리**에서 접는다(`src/lib/bookTypeset.ts`).
+  // 기준은 **가장 좁은 실기기(360px 폰 = 18자)** — 데스크톱 22.4자로만 보면 폰에서만 아무 데나
+  // 갈리는 줄 6건을 통째로 놓친다(실측).
+  // 그러니 길다는 것 자체는 결함이 아니다 — 결함은 **접을 자리가 시원찮은 줄**이다.
+  // 쉼표도, 절 경계도, 어구 경계도 없이 길면 브라우저가 낱말 사이를 아무 데나 가르게 되므로
+  // 그런 줄만 사람에게 돌려준다(「둥지는 가느다란 가지 / 끝에 아슬아슬…」 실측 1건 → 문장 단축).
+  // ⚠️ 여기서 재는 것은 **토큰이 박힌 저작본**이라 실제보다 길다(%HELPER_가% 10자 → 「강아지가」 4자).
+  //    그래서 토큰 줄은 건너뛴다 — 화면은 조립 뒤 실제 길이로 다시 판정한다.
+  for (const [i, page] of pages.entries()) {
+    for (const line of linesOf(page)) {
+      if (/%[A-Z0-9_가-힣]+%|\{[^}]+\}/.test(line)) continue;
+      if (lineWidth(line) <= NARROW_COLUMN_CHARS) continue;
+      const br = bestBreak(line, NARROW_COLUMN_CHARS);
+      if (!br || br.rank >= 4) {
+        out.push({ level: "WARN", gate: "접을 자리", detail: `p${i + 1} ${lineWidth(line).toFixed(1)}자 — 좁은 폰(18자)에서 쉼표·절 경계가 없어 아무 데서나 접힌다: "${line}"` });
+      }
+    }
+  }
 
   // ── WARN 5. 고아 명사 — 심지도 갚지도 않는 살 (R9 보조) ──
   const STOP = new Set("주인공 그때 오늘 하루 마음 소리 얼굴 순간 모습 생각 자리 사이 위로 아래 앞 뒤 옆 안 밖 곳 것 수 때 말 눈 손 발 물 빛 길 집 밤 낮 이것 저것 여기 저기".split(" "));

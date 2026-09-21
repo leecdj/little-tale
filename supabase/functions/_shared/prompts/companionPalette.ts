@@ -2651,7 +2651,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "무엇을 먼저 살펴볼까?",
         approaches: [
           { id: "friendship.explore.1.a", display: "📝 낙서를 자세히 보자!", value: "낙서를 자세히 읽기",
-            bookFrag: "적힌 이름을 코앞에서 자세히 읽어 보았어요",
+            bookFrag: "적힌 이름을 코앞에서 자세히 보았어요",
             result: "나무에 \"먼저 가서 기다릴게\"라고 적혀 있어! 옆에는 조개껍데기가 여기저기 널려 있어." },
           { id: "friendship.explore.1.b", display: "👀 주변을 둘러보자!", value: "주변을 둘러보기",
             bookFrag: "아지트 주변을 요리조리 둘러보았어요",
@@ -2789,7 +2789,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               bookFrag: "친구에게 공을 살짝 패스해 주었어요", result: "공을 살짝 패스했지만~" } ] },
           { question: "어떻게 하면 좋을까?", options: [
             { id: "friendship.ep2.mid1.a", display: "🍬 내 몫을 나눠주자!", value: "내 몫을 나눠주기",
-              bookFrag: "내 몫 간식을 선뜻 나눠 주었어요", result: "내 몫을 주려고 주머니를 뒤적뒤적했는데, 아뿔싸! 주머니가 텅 비었어." },
+              bookFrag: "자신의 몫까지 선뜻 나눠 주었어요", result: "내 몫을 주려고 주머니를 뒤적뒤적했는데, 아뿔싸! 주머니가 텅 비었어." },
             { id: "friendship.ep2.mid1.b", display: "🔍 더 있는지 찾아보자!", value: "더 있는지 찾아보기",
               bookFrag: "간식이 더 있는지 여기저기 찾아보았어요", result: "더 있는지 찾아봤지만, 아뿔싸! 바구니가 텅 비었어!" } ] } ],
         glimpses: [

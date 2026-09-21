@@ -1103,8 +1103,9 @@ And slowly stood up.`,
         /* p5 */ `The friend took steps toward the swing.
 Then stopped right in front of it.
 Reached out a hand, then put it down.
-{주인공} tried to follow, but a big seesaw was in the way.
-One side went thump and wobbled.
+{주인공} tried to follow,
+but a big seesaw was in the way!
+One side went thump, wobble!
 {주인공} %OBSTACLE_ACT%.
 Made it safely to the swing.`,
         /* p6 */ `By the swing sat the friend, looking sad.
@@ -1155,9 +1156,8 @@ Next to it was a small sandcastle.
         /* p3 */ `The sandcastle stopped at two floors.
 Dry sand crumbled away.
 {주인공} looked at the castle.
-“Is it done yet?”
 “Just a little more!”
-Huh? {주인공} saw small footprints!
+Huh? {주인공} sees small footprints!
 They led toward the beach.`,
         /* p4 */ `{주인공} was about to follow the footprints…
 Just then, %HELPER% came over.
@@ -1168,7 +1168,8 @@ Just then, %HELPER% came over.
         /* p5 */ `The two of them ran to the beach.
 “The sand here is wet!”
 {주인공} scooped up a handful of sand.
-On the way back, the squirrel family blocked the path!
+On the way back,
+the squirrel family blocked the path!
 “Don’t scare them.”
 {주인공} %OBSTACLE_ACT%.
 The squirrel family moved aside.`,
@@ -1214,7 +1215,7 @@ The flag flapped and the seashell rolled.
         /* p2 */ `{주인공} %APPROACH_ACT%.
 {주인공} counted the names on the seashell.
 “One, two… only two names?”
-There was an empty space next to them.
+There was a third spot next to them.
 “Who will write a name here?”`,
         /* p3 */ `{주인공} counted three chairs.
 “I will find one more friend.”
@@ -1224,8 +1225,8 @@ The footprints led to the ladder.`,
         /* p4 */ `{주인공} climbed down the ladder slowly.
 “Let’s find who made the footprints!”
 Just then, %HELPER% came over.
-The footprints had wet sand on them.
-“It looks like they went to the water!”`,
+“It looks like they went to the water!”
+The footprints had wet sand on them.`,
         /* p5 */ `The two of them followed the footprints to the water.
 “There are footprints here too!”
 %HELPER% looked ahead and {주인공} followed behind.
@@ -1254,7 +1255,7 @@ A child peeked out from between the branches.`,
 “Wanna play in our hideout?”
 The child nodded.
 “Yeah! I wanted to play too.”
-The three of them went back to the hideout together.`,
+The three of them walked to the hideout together.`,
         /* p10 */ `“Found a friend!”
 {주인공} %CELEBRATE_ACT%.
 The new friend pressed their name into the empty spot on the shell.
@@ -1353,7 +1354,6 @@ Just then, %HELPER% came over.
 They put the snack basket in the middle.
 “Let’s share one by one here.”
 All at once, whoosh! The sprinkler sprayed water!
-{주인공} hugged the basket tight.
 “The snacks can’t get wet!”
 {주인공} %OBSTACLE_ACT%.
 The snacks stayed dry and safe.`,
@@ -1362,7 +1362,8 @@ The kids gathered around, all excited.
 {주인공} %MID_ACT%.
 “Okay, take one each!”
 The kids took snacks one by one.
-Huh? Soon the basket was all empty!`,
+Huh?
+Soon the basket was all empty!`,
         /* p7 */ `The friend at the back turned quietly.
 “I’m okay. You eat first.”
 {주인공} looked at the friend.
@@ -1453,7 +1454,7 @@ The bird moved its wing a little and blinked.
 {주인공} %PLAY_ACT%.
 Just then, a colorful picnic blanket caught {주인공}'s eye.
 It was spread out wide with no owner around.`,
-        /* p2 */ `Just then, one side of the picnic blanket was a little bumpy.
+        /* p2 */ `Looking closely, one side of the picnic blanket rose up a little.
 {주인공} %APPROACH_ACT%.
 “Huh? What’s under here?”
 {주인공} peeked and saw a lunchbox.
@@ -1503,7 +1504,7 @@ Just then, a child ran over from far away.
 “Yeah! I was taking care of an injured bird and forgot it.”
 {주인공} smiled wide.
 “The picnic blanket and lunch box are over there too!”`,
-        /* p10 */ `“We did it together!”
+        /* p10 */ `“We found the owner!”
 {주인공} %CELEBRATE_ACT%.
 The friend sat in front of the picnic blanket.
 “You even watched my lunch box! Thank you so much!”

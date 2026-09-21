@@ -193,3 +193,31 @@ test('줄바꿈이 없는 옛 본문도 안전하다 — 1블록으로 기존과
   expect(blocks).toHaveLength(1);
   expect(blocks[0].textContent).toBe(legacy);
 });
+
+/**
+ * [조판 2026-09-21] 단 폭을 넘는 줄은 화면이 **우리가 고른 자리**에서 접는다(`bookTypeset.ts`).
+ * 여기서 고정하는 두 가지는 독립 검수가 실물에서 잡아낸 결함이다:
+ *   ① 접힌 조각 사이에 **여백을 주지 않는다** — 0.28em은 «저작된 호흡»의 표지라서,
+ *      강제로 접힌 줄에 그 여백이 붙으면 한 호흡이 두 호흡으로 읽힌다.
+ *   ② 접는 자리의 **공백을 잃지 않는다** — 화면엔 줄바꿈으로 보여도 textContent(복사·스크린리더·
+ *      브라우저 찾기)에서 「달려가바람에」처럼 낱말이 붙어 버렸다.
+ */
+const LONG = {
+  number: 5,
+  content: '아기 오리가 뒤뚱뒤뚱 달려가 바람에 떨어진 이름표를 콕 물어 왔어요!\n둘은 마주 보고 웃었어요.',
+};
+
+test('단 폭을 넘는 줄은 접히되 — 조각 사이엔 여백이 없다 (저작 줄 사이에만 있다)', () => {
+  render(<TextPage page={LONG} />);
+  const blocks = [...proseEl().querySelectorAll(':scope > span.block')];
+  expect(blocks).toHaveLength(3); // 긴 줄이 둘로 + 짧은 줄 하나
+  expect(blocks[0].className).not.toContain('mt-');          // 첫 줄
+  expect(blocks[1].className).not.toContain('mt-');          // 강제로 접힌 조각 — 같은 호흡
+  expect(blocks[2].className).toContain('mt-[0.28em]');      // 저작된 다음 줄 — 새 호흡
+});
+
+test('접어도 글자가 붙지 않는다 — textContent가 공백까지 원문 그대로다', () => {
+  render(<TextPage page={LONG} />);
+  expect(proseEl().textContent).toBe(LONG.content.split('\n').join(''));
+  expect(proseEl().textContent).toContain('달려가 바람에'); // 붙으면 「달려가바람에」
+});
