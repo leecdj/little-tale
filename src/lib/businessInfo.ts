@@ -45,11 +45,15 @@ export const BUSINESS_INFO = {
   /**
    * 인스타그램 계정 — 상단바(데스크탑)·푸터가 함께 읽는다.
    *
-   * 🔴 **계정이 둘이고 언어로 갈린다**(마케팅 리포 `docs/ACCOUNTS.md` 2026-09-02 확정):
-   *    한국어 `@littletale_official` · 영어 `@littletale.kids`.
-   *    이 앱의 UI는 한국어뿐이라 **한국 계정만** 건다. 영어 랜딩이 생기면 그때
-   *    값을 하나 더 두고 화면에서 고르는 것이지, 이 값을 바꾸는 것이 아니다.
+   * 🔴 **한국 계정 핸들이 `@littletale.kids` 로 바뀌었다**(2026-09-21 편집장 확정).
+   *    마케팅 리포 `docs/ACCOUNTS.md`(2026-09-02)는 이 핸들을 **영어 계정**으로 적고 있다 —
+   *    그 표가 낡은 것이니, 그 문서를 근거로 옛 핸들(`@littletale_official`)로 되돌리지 않는다.
+   *    영어 계정이 지금 어느 핸들인지·버퍼 채널 ID 가 어디에 붙는지는 **그 원장이 권위**다
+   *    (이 파일은 화면에 보이는 링크 하나만 안다).
+   *
+   * 🔴 **URL 과 표기는 한 쌍이다** — 푸터가 `instagramHandle` 을 글자로 같이 보여준다
+   *    (`Footer.tsx`). 한쪽만 고치면 링크와 글자가 어긋난 채 나간다.
    */
-  instagramUrl: "https://www.instagram.com/littletale_official/",
-  instagramHandle: "@littletale_official",
+  instagramUrl: "https://www.instagram.com/littletale.kids/",
+  instagramHandle: "@littletale.kids",
 };
