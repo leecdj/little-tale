@@ -18,7 +18,7 @@
 import { renderAuthoredTurn } from "../supabase/functions/_shared/prompts/companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/prompts/companionGameState.ts";
 import { buildAuthoredBookOutputs } from "../supabase/functions/_shared/prompts/companionBook.ts";
-import { typesetLine, bestBreak, lineWidth, BOOK_COLUMN_CHARS } from "../src/lib/bookTypeset.ts";
+import { typesetLine, bestBreak, lineWidth, overrideFor, BOOK_COLUMN_CHARS } from "../src/lib/bookTypeset.ts";
 
 const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
 const argv = process.argv.slice(2);
@@ -40,7 +40,7 @@ function playAnswers(theme: string, seed: number, pick: 0 | 1): QaPair[] {
   return answers;
 }
 
-type Row = { book: string; page: number; line: string; parts: string[]; rank: number; width: number };
+type Row = { book: string; page: number; line: string; parts: string[]; rank: number; width: number; chosen: boolean };
 const rows: Row[] = [];
 
 for (const theme of THEMES) {
@@ -55,7 +55,8 @@ for (const theme of THEMES) {
         for (const line of String(r.storyText ?? "").split("\n").map((s) => s.trim()).filter(Boolean)) {
           const parts = typesetLine(line);
           if (parts.length === 1) continue;
-          rows.push({ book, page: r.page, line, parts, rank: bestBreak(line)?.rank ?? -1, width: lineWidth(line) });
+          rows.push({ book, page: r.page, line, parts, rank: bestBreak(line)?.rank ?? -1, width: lineWidth(line),
+            chosen: overrideFor(line.trimEnd()) !== undefined });
         }
       }
     }
@@ -67,13 +68,16 @@ if (asJson) { console.log(JSON.stringify({ lang, cap: BOOK_COLUMN_CHARS, rows },
 // 🔴 조각의 꼬리 공백은 폭에서 빼고 잰다 — 접는 공백을 앞 조각이 데려가므로(원문 복원 계약)
 // 그대로 재면 경계선 줄이 0.245자만큼 부풀어 오탐한다(독립 검수 적발: en 1건).
 // 화면·게이트가 쓰는 기준(typesetLine의 `lineWidth(line.trimEnd())`)과 같은 자로 맞춘다.
-const risky = rows.filter((r) => r.rank >= 4 || r.parts.some((p) => lineWidth(p.trimEnd()) > BOOK_COLUMN_CHARS));
+// 편집장이 직접 고른 줄은 «시원찮음»에서 뺀다 — 사람이 이미 본 자리다.
+const risky = rows.filter((r) => !r.chosen
+  && (r.rank >= 4 || r.parts.some((p) => lineWidth(p.trimEnd()) > BOOK_COLUMN_CHARS)));
 const byRank = new Map<number, number>();
 for (const r of rows) byRank.set(r.rank, (byRank.get(r.rank) ?? 0) + 1);
 
 console.log(`\n📏 단 폭 ${BOOK_COLUMN_CHARS}자 (브라우저 실측) · ${lang} · 48권`);
 console.log(`   접히는 줄 ${rows.length}개 · 그중 3줄 이상 ${rows.filter((r) => r.parts.length > 2).length}개`);
 console.log(`   접은 자리: ${[...byRank].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${RANK_LABEL[k] ?? "?"} ${v}`).join(" · ")}`);
+console.log(`   편집장이 고른 줄 ${rows.filter((r) => r.chosen).length}개 (규칙이 아니라 사람이 정한 자리)`);
 console.log(`   ⚠️ 시원찮은 자리 ${risky.length}개 — 여기만 사람이 문장을 다시 보면 된다\n`);
 
 for (const r of (riskyOnly ? risky : rows)) {

@@ -82,3 +82,35 @@ test("«V-아/어 + 보조용언»은 가르지 않는다 — 「찾아 / 주었
   const serial = typesetLine("루미는 낙엽을 쓱쓱 쓸어 모아 커다란 낙엽 산을 쌓았어요.");
   assert.ok(!serial[0].trimEnd().endsWith("쓸어"), serial.join(" / "));
 });
+
+/**
+ * [편집판 회신 2026-09-21] 편집장이 고른 자리는 규칙을 이긴다(`bookTypesetOverrides.ts`).
+ * 아이 이름이 달라져도 같은 줄로 찾혀야 한다 — 키가 이름을 `*`로 덮기 때문.
+ */
+test("편집장이 고른 자리가 규칙을 이긴다", () => {
+  assert.deepEqual(
+    typesetLine("루미는 주머니 속 사탕을 아기 별에게 하나씩 먹였어요.").map((s) => s.trimEnd()),
+    ["루미는 주머니 속 사탕을", "아기 별에게 하나씩 먹였어요."],
+  );
+});
+
+test("이름이 길어져도 그 자리를 찾는다 — 키가 이름을 덮는다", () => {
+  assert.deepEqual(
+    typesetLine("서아린이는 주머니 속 사탕을 아기 별에게 하나씩 먹였어요.").map((s) => s.trimEnd()),
+    ["서아린이는 주머니 속 사탕을", "아기 별에게 하나씩 먹였어요."],
+  );
+});
+
+test("예외도 글자를 바꾸지 않는다 — 공백까지 원문 복원", () => {
+  const line = "루미는 하나, 둘, 셋 구호를 외치며 신나게 놀았어요.";
+  assert.equal(typesetLine(line).join(""), line);
+});
+
+test("예외 조각이 좁은 화면에서 넘치면 규칙이 그 안에서 한 번 더 접는다", () => {
+  const line = "루미는 셋, 둘, 하나 하이파이브를 짝 마주치며 신나게 놀았어요.";
+  const wide = typesetLine(line).map((s) => s.trimEnd());
+  assert.deepEqual(wide, ["루미는 셋, 둘, 하나", "하이파이브를 짝 마주치며 신나게 놀았어요."]);
+  const narrow = typesetLine(line, 18);
+  assert.ok(narrow.length > wide.length, `좁은 폰에서 더 접혀야 한다: ${narrow.join(" / ")}`);
+  assert.equal(narrow.join(""), line);
+});

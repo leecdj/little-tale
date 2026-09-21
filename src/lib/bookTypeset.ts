@@ -18,6 +18,7 @@
  * **전부 1.0으로 올림**한다 — 과대평가는 «접을 줄을 하나 더 접는» 쪽이고, 과소평가는 «넘치는 줄을
  * 놓치는» 쪽이다. 실측 대조(5,551줄): 불일치 27줄 전부 과대평가, 놓친 줄 0.
  */
+import { TYPESET_OVERRIDES } from "./bookTypesetOverrides.ts";
 
 /** 라틴 소문자·대문자·숫자 — 한글 1.0 기준 상대폭(Gowun Dodum + Newsreader 실측). */
 const LATIN: Record<string, number> = {
@@ -75,7 +76,14 @@ export function columnCharsFrom(widthPx: number, fontPx: number): number {
 /** 끊을 자리 등급 — 작을수록 좋은 자리. 편집장 판정: 쉼표 우선, 없으면 읽기 좋은 자리. */
 const BREAK_RANK = { sentence: 0, comma: 1, clause: 2, particle: 3, plain: 4, adnominal: 5 } as const;
 
-/** 연결어미 — 절이 끝나는 자리라 여기서 접으면 뜻이 안 갈린다. */
+/**
+ * 연결어미 — 절이 끝나는 자리라 여기서 접으면 뜻이 안 갈린다.
+ *
+ * ⚠️ **단음절 어미는 명사·부사에도 걸린다**(혼자·한가운데·마룻바닥「에서」). 알고 두는 한계다 —
+ *    고치려면 낱말이 용언인지 알아야 하는데 그 판정기가 없고, 좁히는 실험에서 **편집장이 이미
+ *    승인한 줄 3개가 조용히 바뀌었다**(2026-09-21). 검수받은 출력을 흔드느니 그 줄은
+ *    `bookTypesetOverrides.ts`(편집장이 고른 자리)가 덮는다.
+ */
 const CLAUSE_END = /(고|서|며|자|면|데|만|게|다가|지만|는데|아서|어서|고서|려고|니까|도록|자마자)$/;
 /**
  * -아/어 연결형(찾아·달려가·불어) — 편집장이 「…산딸기를 찾아 / 친구 앞에」를 고른 자리다.
@@ -206,12 +214,59 @@ export function bestBreak(line: string, cap = BOOK_COLUMN_CHARS): Break | null {
 }
 
 /**
+ * 편집장이 직접 고른 자리를 찾는다(`bookTypesetOverrides.ts`).
+ *
+ * 키는 **주인공 이름을 지운 줄**인데 조판 시점엔 그 이름이 무엇인지 모른다 — 그래서 낱말을 하나씩
+ * `*`로 덮어 가며 찾는다(줄당 최대 낱말 수만큼, 12회 안쪽). 덮지 않은 원문도 먼저 본다.
+ */
+export function overrideFor(line: string): number[] | undefined {
+  const exact = TYPESET_OVERRIDES[line];
+  if (exact) return exact;
+  const parts = line.split(/(\s+)/);
+  for (let i = 0; i < parts.length; i += 2) {
+    if (!parts[i]) continue;
+    const masked = parts.map((w, k) => (k === i ? "*" : w)).join("");
+    const hit = TYPESET_OVERRIDES[masked];
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+/** 낱말 번호로 자른다 — 접는 공백은 앞 조각이 데려간다(원문 복원 계약). */
+function splitAtWords(line: string, at: number[]): string[] {
+  if (!at.length) return [line];
+  const out: string[] = [];
+  let word = 0, start = 0, i = 0;
+  const marks = new Set(at);
+  while (i < line.length) {
+    if (line[i] === " ") {
+      let end = i;
+      while (line[end] === " ") end += 1;
+      word += 1;
+      if (marks.has(word)) { out.push(line.slice(start, end)); start = end; }
+      i = end;
+    } else i += 1;
+  }
+  out.push(line.slice(start));
+  return out.filter((s) => s.trim());
+}
+
+/**
  * 한 저작 줄을 화면 줄들로 조판한다. 단 폭 안이면 그대로 한 줄.
  * 넘치면 가장 좋은 자리에서 접고, 조각이 아직 넘치면 또 접는다(영어 두 문장 줄이 여기 걸린다).
+ *
+ * **편집장이 고른 자리가 있으면 그것이 규칙을 이긴다** — 그게 편집판의 뜻이다. 다만 그 조각이
+ * 좁은 화면에서 또 넘치면 규칙이 그 안에서 한 번 더 접는다(안 그러면 폰에서 아무 데나 갈린다).
  */
 export function typesetLine(line: string, cap = BOOK_COLUMN_CHARS): string[] {
+  const chosen = overrideFor(line.trimEnd());
+  if (chosen) return splitAtWords(line, chosen).flatMap((p) => byRule(p, cap));
+  return byRule(line, cap);
+}
+
+function byRule(line: string, cap: number): string[] {
   if (lineWidth(line.trimEnd()) <= cap) return [line];
   const br = bestBreak(line, cap);
   if (!br) return [line];
-  return [...typesetLine(br.head, cap), ...typesetLine(br.tail, cap)];
+  return [...byRule(br.head, cap), ...byRule(br.tail, cap)];
 }
