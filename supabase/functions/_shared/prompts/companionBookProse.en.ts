@@ -2467,64 +2467,68 @@ The whole candy castle sparkled and shone.
     0: [
       [ // nature s0A — 시냇가
         /* p1 */ `Trickle, trickle, the stream flowed by.
-{주인공} came to the water by the stone bridge.
-“Wow, it’s all sparkly!”
+{주인공} came up to the stone bridge.
 {주인공} %PLAY_ACT%.
-Splash! A fish swam between {주인공}'s toes.
-“Oh, that tickles!”`,
-        /* p2 */ `Just then, the bushes over there shimmered with green light.
-“Oh? It’s a green light.”
-{주인공} %APPROACH_ACT%.
-There was a small clover patch where it shimmered.
-“Wow, so many leaves!”
-{주인공}'s heart went thump, thump, thump.`,
-        /* p3 */ `{주인공} picked a leaf.
-“One, two, three!”
-Picked another one.
-“One, two, three!”
-{주인공} whispered.
+Splish, splash! A fish splashed in the stream.
+Pop! A water drop flew right into the bushes.
+Sparkle, sparkle!
+“Huh? The bushes just sparkled!”`,
+        /* p2 */ `{주인공} %APPROACH_ACT%.
+{주인공} gently pushed the grass aside.
+“Wow!”
+It was a small clover patch.
+“Look at all these leaves!”
+{주인공}’s heart went pitter-patter.
+“Could there be a four-leaf clover here?”`,
+        /* p3 */ `{주인공} counted the leaves one by one.
+“One, two, three.”
+“Huh? Three again.”
+{주인공} put both hands together.
 “One, two, three, four! Four-leaf, come out!”
-But they were all just three leaves.`,
-        /* p4 */ `{주인공} sat in front of the grass.
-“I will find it for sure!”
+Silence.
+“Where is number four hiding?”`,
+        /* p4 */ `{주인공} plopped down on the grass.
+“I won’t get up until a four-leaf comes out!”
 Just then, %HELPER% came over.
-“There’s a big clover patch across.”
-“Really?”
-The two of them jumped up.`,
-        /* p5 */ `The path across was all muddy.
-Just then, squish, squish, feet got stuck.
-“My foot disappeared!”
-Then {주인공} %OBSTACLE_ACT%.
-The two of them giggled and kept going.`,
-        /* p6 */ `{주인공} and %HELPER% reached the big clover field.
+“There’s a big clover patch across the way.”
+Up they jumped!
+“Let’s go, quick!”`,
+        /* p5 */ `The path across was squishy, squelchy mud.
+Squelch! One foot sank right in.
+“My foot is gone!”
+Heave-ho! Out came the foot.
+{주인공} %OBSTACLE_ACT%.
+“We made it! Look over there!”`,
+        /* p6 */ `At last, they reached the big clover field.
 {주인공} %MID_ACT%.
-“One, two, three, four! Four-leaf, come out!”
-“Stopped at three again!”
-All around were only three-leaf clovers.
-Just then, there was a rustling sound behind.`,
+“Louder this time!”
+“One! Two! Three! Four! Four-leaf, please come out!”
+Three, three, three again!
+Just then, behind them — rustle!`,
         /* p7 */ `Rustle, rustle.
 The tall grass wrapped around the two of them.
 The way back was gone.
-“Where are we?”
-{주인공}'s heart went thump, thump, thump.
+“Where are we? There’s no path!”
+{주인공}’s heart went boom-boom.
 %HELPER% whispered.
-“We can find the way again.”`,
-        /* p8 */ `{주인공} and %HELPER% stood back to back.
+“It’s okay. We can find the way again.”`,
+        /* p8 */ `{주인공} looked at %HELPER%.
+“One, two, three, go!”
 %SOL1_ACT%
-“It has to be here!”
-The two of them searched nose to the ground.
-But they kept finding only three-leaf clovers.`,
+“This is it!”
+“One, two, three…”`,
         /* p9 */ `%HELPER% suddenly stopped still.
+“Shh. Look here.”
 {주인공} crouched down beside %HELPER%.
-Just then, a leaf peeked out in the sunlight.
-“One, two, three, four! Four-leaf, come out!”
-“Four!”
-It was a four-leaf clover.`,
+In the sunlight, one little leaf swayed.
+“One, two, three, four! Four-leaf, come out.”
+The leaf answered.
+“One, two, three… four!”`,
         /* p10 */ `“Four leaves!”
 {주인공} %CELEBRATE_ACT%.
-{주인공} held the four-leaf clover tight.
-The four leaves smiled in {주인공}'s hand.
+{주인공} gently held the four-leaf clover.
 “Thank you, clover.”
+The two of them looked at each other and smiled.
 “Let’s come back and find more next time!”`,
       ],
       [ // nature s0B — 시냇가
