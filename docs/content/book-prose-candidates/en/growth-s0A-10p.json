@@ -4,28 +4,28 @@
   "branch": 0,
   "label": "growth s0A",
   "pages": [
-    "The morning sun looked into the library.\n{주인공} walked between the bookshelves.\n“Shh, this is a quiet land.”\n{주인공} %PLAY_ACT%.\nGrabbed the empty book cart, swish, swish!\n“I’m the library teacher!”",
-    "Just then, a big book caught {주인공}'s eye.\n{주인공} %APPROACH_ACT%.\nThe shiny title on the cover sparkled.\n“Wow, it’s so thick.”\nIt was heavy with both hands.\nThe pages were full of words.",
-    "{주인공} read the first line.\nEverything looked all wobbly.\n“How many pages so far?”\nNot even one page yet!\n“One page, then another! Let’s read to the end!”\nBut the book was still hard.",
-    "{주인공} sat at the desk.\n{주인공} squeezed both fists tight.\n“I’m going to read this whole book!”\nJust then, %HELPER% came over.\n“Reading it all at once might be hard.”\n“Let’s turn one page at a time.”",
-    "The two of them headed to the window seat.\nBut a big book cart was in the way.\nThe wheels went squeak, squeak!\n“Shh, we have to be quiet!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled softly.",
-    "{주인공} and %HELPER% at last sat at the window seat.\nBut a hard word popped up.\n{주인공} %MID_ACT%.\n“Aha, that’s what it means!”\n“One page, then another! Let’s read to the end!”\nThe pages went rustle, rustle.\nNext {주인공}'s eyelids started to droop.",
-    "{주인공}‘s fingers felt heavy on the page.\nThe words looked more and more crowded.\n{주인공}’s eyes started to close.\n“We still have half left... should we give up?”\n%HELPER% whispered.\n“Just a little more, let’s read together.”",
-    "{주인공} and %HELPER% tapped each other’s shoulders.\n%SOL1_ACT%\n“Phew, now we can finish it!”\nThe pages left got smaller, one by one.\n“How many pages so far?”\nAt last, only the final page remained.",
-    "{주인공} opened the last page.\n%HELPER% nodded.\n“One page, then another! Let’s read to the end!”\n{주인공} read the last line slowly.\nThud! The big book closed.\n“I read it all the way to the end!”",
-    "“I did it!”\n{주인공} %CELEBRATE_ACT%.\nBut it’s the library, so very quietly!\n{주인공} patted the book cover.\n“Thank you, book.”\n“I’ll come see you tomorrow and the next day!”"
+    "The morning library is a quiet land.\n{주인공} walked between the bookshelves.\n“Today, I’m the library keeper!”\n{주인공} %PLAY_ACT%.\n“Let’s go!” The empty book cart rolled through the gap, swish!\n“Is everything all right, dear guests?”",
+    "Just then, a big book caught {주인공}'s eye.\n“Wow! What’s that up on the bookshelf?”\n{주인공} lifted the storybook with both hands, and those arms went wobble, wobble!\n{주인공} %APPROACH_ACT%.\nThe pages were packed full of words.\n“How many sleeps until I read it all?”",
+    "{주인공} bravely read the first line.\nNo matter how much {주인공} read, the same line spun round and round.\n“How many pages so far? Still the first page!”\n“One page, then another! Let’s read to the end!”\nBut the book was still hard.\n“Ugh, my eyes are spinning round and round!”",
+    "{주인공} sat at the desk and squeezed both fists tight.\n“Just you wait. I’m going to read to the very end!”\nJust then, %HELPER% popped right up.\n“Whoa, you scared me!”\n“All at once is hard. Let’s turn one page at a time.”",
+    "The two of them headed to the window seat.\nBut a big book cart was in the way.\nThe wheels went creak, creak!\n“Shh! Mission start!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them covered their mouths and giggled.\n“Mission success!”",
+    "At last, they sat at the window seat.\nBut a hard word stood right in the way.\n{주인공} %MID_ACT%.\n“Aha! So that’s what it means!”\n“One page, then another! Let’s read to the end!”\nThe pages went rustle, rustle.\nLittle by little, {주인공}’s eyelids grew heavy.",
+    "{주인공}‘s fingers felt heavy on the page.\nThe words looked more and more packed together.\n{주인공}’s sleepy eyes almost closed.\n“We still have half left... should we give up?”\nJust then, %HELPER% whispered in {주인공}’s ear.\n“Just a little more. Let’s read together.”",
+    "{주인공} and %HELPER% hooked their pinky fingers tight.\n“All the way to the end, promise!”\n%SOL1_ACT%\nThe pages left got smaller, one by one.\n“Guess how many pages left? Just one page now!”",
+    "{주인공} opened the last page.\n%HELPER% nodded.\n“One page, then another! Let’s read to the end!”\n{주인공} read the last line slowly.\nThud! The big book closed.\n“I read it all! The real end!”",
+    "“I did it!”\n{주인공} %CELEBRATE_ACT%.\nBut this is the quiet land, so very, very quietly!\n{주인공} stroked the book cover softly.\n“Thank you, book.”\n“I’ll come see you tomorrow, and the day after too!”"
   ],
   "language": "en",
   "sourceKo": [
-    "도서관에 아침 햇살이 조용히 들었어요.\n{주인공:이가} 책꽂이 사이로 들어갔지요.\n“쉿, 여긴 조용한 나라야.”\n{주인공:이는} %PLAY_ACT%.\n빈 책수레를 잡고 스르륵, 스르륵!\n“나는 도서관 선생님이다!”",
-    "그때 큼직한 이야기책이 반짝 보였어요.\n{주인공:이는} %APPROACH_ACT%.\n표지에 적힌 은빛 제목이 반짝였어요.\n“우와, 진짜 두껍다.”\n두 손으로 받쳐도 묵직했지요.\n글자가 빽빽 모여 있었답니다.",
-    "{주인공:이가} 첫 줄을 읽어 보았어요.\n눈앞이 어질어질했지요.\n“몇 쪽까지 읽었지?”\n아직 한 쪽도 못 넘겼어요.\n“한 쪽, 또 한 쪽! 끝까지 읽자!”\n하지만 책은 여전히 어려웠답니다.",
-    "{주인공:이는} 책상 앞에 앉았어요.\n주먹을 꼭 쥐었지요.\n“이 책 끝까지 읽을 거야!”\n그때 %HELPER_가% 곁으로 다가왔어요.\n“한 번에 다 읽는 건 어려울 수 있어.”\n“한 쪽씩 넘겨 보자.”",
-    "둘은 창가 자리로 향했어요.\n그런데 길목에 커다란 책수레가 떡 버티고 있었지요.\n바퀴만 삐그덕삐그덕 울었어요.\n“쉿, 조용히 지나가야 해!”\n{주인공:이는} %OBSTACLE_ACT%.\n둘은 소리 죽여 킥킥 웃었답니다.",
-    "창가 자리에 드디어 앉았어요.\n그런데 어려운 낱말이 하나 턱 나왔지요.\n{주인공:이는} %MID_ACT%.\n“아하, 그런 뜻이구나!”\n“한 쪽, 또 한 쪽! 끝까지 읽자!”\n책장이 하나씩 사락 넘어갔어요.\n그때 눈꺼풀이 스르륵 무거워졌어요.",
-    "책장을 잡은 손가락이 무거워졌어요.\n글씨가 점점 더 빽빽하게 보였지요.\n눈이 가물가물 감기려 했어요.\n“아직 반이나 남았는데…… 포기할까?”\n%HELPER_가% 속삭였어요.\n“조금만 더, 같이 읽자.”",
-    "{주인공:이는} %HELPER_와% 서로 어깨를 톡톡 두드렸어요.\n%SOL1_ACT%\n“휴, 이제 끝까지 읽을 수 있겠어!”\n남은 쪽이 하나, 둘, 줄어들었어요.\n“몇 쪽까지 읽었지?”\n드디어 마지막 쪽이 남았답니다.",
-    "{주인공:이가} 마지막 쪽을 펼쳤어요.\n%HELPER_가% 고개를 끄덕였지요.\n“한 쪽, 또 한 쪽! 끝까지 읽자!”\n{주인공:이는} 마지막 줄을 또박또박 읽었어요.\n탁, 두꺼운 책이 덮였답니다.\n“내가 끝까지 읽었어!”",
-    "“내가 해냈다!”\n{주인공:이는} %CELEBRATE_ACT%.\n그래도 여기는 도서관, 아주 조그맣게요!\n책 표지를 손바닥으로 쓸어 보았어요.\n“고마워, 책아.”\n“내일도 모레도 너를 만나러 올게!”"
+    "아침 도서관은 조용한 나라예요.\n{주인공:이가} 책꽂이 사이로 들어갔지요.\n“오늘은 내가 도서관 지킴이!”\n{주인공:이는} %PLAY_ACT%.\n“가자!” 빈 책수레가 스르륵 굴러갔지요.\n“아무 일 없나요, 손님들?”",
+    "그때 큼직한 이야기책이 반짝 보였어요.\n“우와! 저게 뭐지?”\n두 손으로 들자 팔이 부들부들 떨렸지요.\n{주인공:이는} %APPROACH_ACT%.\n글자가 빼곡히 모여 있었답니다.\n“몇 밤 자야 다 읽지?”",
+    "{주인공:이가} 씩씩하게 첫 줄을 읽었어요.\n읽어도 읽어도 같은 줄만 뱅글뱅글 돌았지요.\n“몇 쪽 읽었지? 아직 첫 쪽!”\n“한 쪽, 또 한 쪽! 끝까지 읽자!”\n그래도 책은 여전히 어려웠답니다.\n“으으, 눈이 뱅글뱅글!”",
+    "{주인공:이는} 책상에 앉아 주먹을 꼭 쥐었어요.\n“두고 봐. 끝까지 읽을 거야!”\n그때 %HELPER_가% 불쑥 다가왔지요.\n“우왓, 깜짝이야!”\n“한 번에 다는 어려워. 우리 한 쪽씩 넘겨 보자.”",
+    "둘은 창가 자리로 향했어요.\n그런데 길목에 커다란 책수레가 떡 버티고 있었지요.\n바퀴가 삐그덕삐그덕 울었어요.\n“쉿! 작전 개시!”\n{주인공:이는} %OBSTACLE_ACT%.\n둘은 입을 꾹 막고 킥킥 웃었지요.\n“작전 대성공!”",
+    "드디어 창가 자리에 앉았어요.\n그런데 어려운 낱말이 턱 버티고 있었지요.\n{주인공:이는} %MID_ACT%.\n“아하! 그런 뜻이구나!”\n“한 쪽, 또 한 쪽! 끝까지 읽자!”\n책장이 하나씩 사락 넘어갔어요.\n눈꺼풀이 점점 무거워졌지요.",
+    "책장을 잡은 손가락이 무거워졌어요.\n글씨는 점점 더 빽빽해졌지요.\n눈도 가물가물 감기려 했어요.\n“아직 반이나 남았는데…… 포기할까?”\n그때 %HELPER_가% 귓가에 속삭였지요.\n“조금만 더. 우리, 같이 읽자.”",
+    "{주인공:이는} %HELPER_와% 새끼손가락을 꼬옥 걸었어요.\n“끝까지 가기, 약속!”\n%SOL1_ACT%\n남은 쪽이 하나, 둘, 줄어들었어요.\n“몇 쪽 남았게? 이제 딱 한 쪽!”",
+    "{주인공:이가} 마지막 쪽을 펼쳤어요.\n%HELPER_가% 고개를 끄덕였지요.\n“한 쪽, 또 한 쪽! 끝까지 읽자!”\n{주인공:이는} 마지막 줄을 또박또박 읽었어요.\n탁, 두꺼운 책이 덮였답니다.\n“다 읽었다아! 진짜 끝!”",
+    "“내가 해냈다!”\n{주인공:이는} %CELEBRATE_ACT%.\n그래도 여기는 조용한 나라, 아주 조그맣게요!\n책 표지를 손바닥으로 쓸어 주었지요.\n“고마워, 책아.”\n“내일도 모레도, 또 만나러 올게!”"
   ]
 }
