@@ -25,7 +25,14 @@ import { SampleCoverArt } from '@/components/sample/SampleCoverArt';
  */
 const LandingValueStack = () => (
   <div className="w-full max-w-[420px] sm:max-w-[560px] lg:max-w-[668px]">
-    <p className="mb-2.5 text-base font-semibold tracking-[0.14em] text-primary-ink">한 권에 담기는 것</p>
+    {/* 🔴 **라벨 한 줄만 폰에서 감춘다**(편집장 2026-09-23 「저거 문구만 없애라는 거야 —
+        책에 뭐가 있는지는 유지해야 해」). 감추는 것은 «한 권에 담기는 것»이라는 **이름표**이고,
+        아래 제공물 목록은 **전 구간 그대로** 선다. 이 칸은 2026-09-17에 외부 피드백(CoLearn
+        비교)의 «무엇을 사는가가 흐리다»에 답하려고 세운 것이라(결정 2-A), 목록까지 끄면 폰에서
+        그 답이 0이 된다 — 랜딩에서 제공물을 세어 주는 자리는 여기 하나뿐이다.
+        ⚠️ `mb-2.5`는 라벨이 지므로 폰에서는 간격도 같이 사라진다 — 목록이 표지 바로 아래 붙는
+           것이 의도다. 되살리려면 이 클래스에서 `hidden sm:block`만 떼면 된다. */}
+    <p className="hidden sm:block mb-2.5 text-base font-semibold tracking-[0.14em] text-primary-ink">한 권에 담기는 것</p>
     <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
       {LANDING_VALUE_STACK.map((item) => (
         <li key={item} className="flex items-start gap-2">
@@ -153,7 +160,12 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
       {/* 왼쪽 열 = 표지 3권 + 그 아래 «한 권에 담기는 것»(2-A). 표지 묶음의 마크업·클래스는
           그대로고, 세로로 하나 더 쌓였을 뿐이다 — 히어로 스택과 «같은 UI» 계약은 표지 묶음에
           걸린 것이라 이 래퍼는 그 계약 밖이다. */}
-      <div className="flex flex-col items-center gap-7 lg:gap-8">
+      {/* 표지 묶음 ↔ 제공물 목록 간격. [2026-09-23] `gap-7 lg:gap-8`(28/32px) →
+          **`gap-9 lg:gap-10`(36/40px)** — 편집장 「아주 조금 더 넓게, 모바일 데스크탑 둘 다」.
+          둘 다 +8px다. 표지는 «물건»이고 목록은 «명세»라 같은 덩어리로 붙어 읽히면 안 된다.
+          ⚠️ 폰에서는 바로 위 라벨(「한 권에 담기는 것」)이 숨으므로 이 간격이 표지와 목록
+             사이의 **유일한** 분리다 — 더 줄이지 말 것. */}
+      <div className="flex flex-col items-center gap-9 lg:gap-10">
       <div className="group flex items-end justify-center -space-x-5">
         {books.slice(0, 3).map((book, i) => (
           <button

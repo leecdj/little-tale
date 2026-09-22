@@ -6,7 +6,6 @@ import { ArrowLeft, Globe } from 'lucide-react';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { BrandFace } from '@/components/ui/BrandFace';
-import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { useAuth } from '@/hooks/useAuth';
 import { STORY_THEMES } from '@/lib/storyThemes';
 
@@ -94,8 +93,17 @@ export const StoryDetailsCard = ({
     onStartStory(localTheme, localLanguage);
   };
 
+  /* [2026-09-23 · 편집장 결정 C3] `shadow-xl` + **흰 링**.
+   * 🔴 그림자가 없던 것은 판정이 아니라 **잔재**다 — 2026-03-26 `gpt-engineer-app[bot]`이
+   * 「Removed shadow-card from UI」로 10개 파일에서 일괄 제거했고, 지운 자리에 빈칸 두 칸이
+   * 남아 있었다. DESIGN.md §7.2 카드 규격은 줄곧 `shadow-lg`를 적어 두고 있었다.
+   * 🔴 `shadow-xl` 혼자서는 **거의 티가 안 난다** — 그림자 토큰이 얕고(최대 투명도 0.10)
+   * 카드와 페이지 바탕의 명도차가 2%뿐이라서다. 히어로 `.hero-panel` 색면과 **한 쌍**이다.
+   * `ring-card`(흰 링)가 배경에서 «오려낸» 테두리를 만든다 — 링은 보더 바깥, 그림자 안쪽에
+   * 그려지므로 기존 `border-border/60` 실선을 그대로 둔 채 겹쳐 쓸 수 있다.
+  */
   return (
-    <div className="w-full bg-card rounded-xl  border border-border/60 overflow-hidden">
+    <div className="w-full bg-card rounded-xl border border-border/60 shadow-xl ring-4 ring-card overflow-hidden">
       {/* Header */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">
@@ -112,14 +120,23 @@ export const StoryDetailsCard = ({
         </h2>
       </div>
 
-      {/* 1·2단계와 **같은 컴포넌트** — 복제하면 두 화면이 어긋난다(CharacterPreviewPanel 헤더). */}
-      <CharacterPreviewPanel
-        customType={character.customTypeDescription}
-        type={character.type}
-        name={character.name}
-        signatureLabel={character.signatureItem}
-        accentColor={character.accentColor}
-      />
+      {/* 🔴 **3단계에는 주인공 프리뷰를 띄우지 않는다**(편집장 2026-09-23 「step 3에는 필요시
+          『내 주인공 / 루비 / 리본 / 빨강 / 이야기를 시작하면…』 이거는 안 보여도 돼」).
+
+          이건 미감이 아니라 **히어로 높이를 정하는 자리**라서 중요하다. 히어로 그리드의
+          `lg:min-h`는 «가장 큰 카드»가 정하는데, 그 카드가 줄곧 **이 3단계 카드**였다
+          (실측 1024: 1단계 831 · 2단계 809 · **3단계 918**). 즉 1단계 카드를 아무리 줄여도
+          히어로는 안 줄어들었다 — 줄이려면 여기를 줄여야 했다.
+          이 프리뷰 블록이 **160px**를 먹고 있었으므로, 걷으면 3단계가 918 → **758**이 되고
+          그때부터 최대치는 1단계(831)가 된다. 그래서 `min-h`를 960 → **880**으로 내렸다.
+
+          ⚠️ 잃는 것: 마지막 단계에서 «내가 만든 주인공»을 다시 확인할 자리가 없어진다.
+             1·2단계에는 그대로 있고, 3단계는 이야기 유형·언어만 고르는 화면이 된다.
+          ⚠️ 되살리면 `min-h`도 **같이** 960으로 되돌릴 것 — 안 되돌리면 3단계에서 카드가
+             바닥값을 넘어 왼쪽 글 열이 카드 높이에 다시 묶인다(HomePage의 그 주석).
+          🔴 「작가 이름을 3단계 맨 끝으로」는 **채택하지 않았다** — 이 카드가 높이를 정하는
+             자리라 여기로 옮기면 3단계가 758 → 856이 되어 `min-h`를 880이 아니라 900까지밖에
+             못 내린다. 1단계만 짧아지고 **히어로는 오히려 덜 줄어든다**(실측 기반 계산). */}
 
       <div className="px-5 sm:px-6 pb-6 space-y-5">
         {/* Theme */}

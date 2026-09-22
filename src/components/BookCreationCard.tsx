@@ -119,8 +119,17 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
     onNext();
   };
 
+  /* [2026-09-23 · 편집장 결정 C3] `shadow-xl` + **흰 링**.
+   * 🔴 그림자가 없던 것은 판정이 아니라 **잔재**다 — 2026-03-26 `gpt-engineer-app[bot]`이
+   * 「Removed shadow-card from UI」로 10개 파일에서 일괄 제거했고, 지운 자리에 빈칸 두 칸이
+   * 남아 있었다. DESIGN.md §7.2 카드 규격은 줄곧 `shadow-lg`를 적어 두고 있었다.
+   * 🔴 `shadow-xl` 혼자서는 **거의 티가 안 난다** — 그림자 토큰이 얕고(최대 투명도 0.10)
+   * 카드와 페이지 바탕의 명도차가 2%뿐이라서다. 히어로 `.hero-panel` 색면과 **한 쌍**이다.
+   * `ring-card`(흰 링)가 배경에서 «오려낸» 테두리를 만든다 — 링은 보더 바깥, 그림자 안쪽에
+   * 그려지므로 기존 `border-border/60` 실선을 그대로 둔 채 겹쳐 쓸 수 있다.
+  */
   return (
-    <div ref={rootRef} className="w-full bg-card rounded-xl  border border-border/60 overflow-hidden scroll-mt-20">
+    <div ref={rootRef} className="w-full bg-card rounded-xl border border-border/60 shadow-xl ring-4 ring-card overflow-hidden scroll-mt-20">
       {/* Header — compact, clean */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">
@@ -147,7 +156,16 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
         accentColor={localCharacter.accentColor}
       />
 
-      <div className="px-5 sm:px-6 pb-6 space-y-5">
+      {/* [2026-09-23 · 편집장 「height는 줄이고 width를 늘려서 깔끔하게」]
+          - 블록 사이 구분선 3개를 **걷었다**. 라벨이 이미 블록을 가르고 있어 선은 중복이었고,
+            DESIGN.md가 경계하는 «테두리 상자»를 카드 안에 세 번 더 만들고 있었다.
+            선 하나가 먹던 세로는 2px가 아니라 **22px**다(선 2px + `space-y` 간격이 한 번 더).
+          - 리듬 `space-y-5`(20px) → `space-y-4`(16px). 선이 사라져 블록 경계가 간격만으로
+            읽히므로 지나치게 벌리면 덩어리가 흩어진다.
+          🔴 **블록 순서는 안 건드렸다** — 주인공 이름 → 주인공 종류 → 작가 이름은 CEO 결정
+             T5(2026-07-30)이고 그 근거가 바로 아래 주석에 살아 있다. 「이름 두 칸을 나란히」로
+             세로를 더 줄이려면 그 결정을 먼저 뒤집어야 한다. */}
+      <div className="px-5 sm:px-6 pb-6 space-y-4">
         {/* ===== Step 1: Type + Name ===== */}
         {creationStep === 'name' && (
           <>
@@ -170,8 +188,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               />
             </div>
 
-            <div className="border-t border-border/50" />
-
             {/* Character type grid — 5 columns, generous touch targets */}
             <div className="space-y-2.5">
               <Label className="text-base font-semibold text-foreground">주인공 종류</Label>
@@ -184,6 +200,12 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                   라벨은 SelectableTile 공용 span이라 `labelClassName`으로만 키운다 — `className`은
                   버튼에 붙어서 글자를 못 바꾸고, 공용 컴포넌트를 고치면 시그니처·색·테마 타일이 같이 커진다.
                   모바일(<640)은 한 글자도 안 건드린다 — 폰에서는 타일이 57px라 지금이 이미 꽉 찬다. */}
+              {/* 🔴 아래 타일의 `sm:aspect-square`를 걷었다(2026-09-23). 정사각 구속은 **폭이
+                  커지면 높이가 같이 커진다** — 히어로 카드를 549 → 674px로 넓히자 타일이 94 →
+                  119px이 되어 카드가 오히려 **50px 더 길어졌다**(실측). 편집장 지시는 「height는
+                  줄이고 width를 늘려서」였으므로 정확히 반대로 간 셈이다.
+                  ⇒ 높이는 내용(아이콘 40 + 라벨 + 패딩)이 정하고 `min-h`가 바닥만 잡는다.
+                     폭이 더 늘어도 높이는 그대로다. 아래 signature 타일도 같은 이유로 함께 풀었다. */}
               <div className="grid grid-cols-5 gap-2">
                 {CHARACTER_TYPES.map(({ value, label }, index) => (
                   <SelectableTile
@@ -196,7 +218,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                     icon={<CharacterGlyph name={value} className="h-7 w-7 sm:h-10 sm:w-10" />}
                     label={label}
                     labelClassName="text-sm sm:text-base"
-                    className="sm:aspect-square sm:p-2"
+className="sm:min-h-[88px] sm:p-2"
                     style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
                   />
                 ))}
@@ -212,8 +234,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 maxLength={FREE_TEXT_MAX}
               />
             </div>
-
-            <div className="border-t border-border/50" />
 
             {/* [T5 2026-07-30 CEO] 작가(아이) 이름 — **주인공 블록 아래로**(계속 유효).
                 구 배치는 화면 첫 입력이 작가 이름이었는데, 이 카드의 제목은 "주인공을
@@ -270,7 +290,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                     }}
                     icon={<CharacterGlyph name={item.glyph} className="h-7 w-7 sm:h-8 sm:w-8" />}
                     label={item.label}
-                    className="sm:aspect-square"
+className="sm:min-h-[88px]"
                     style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
                   />
                 ))}
@@ -286,8 +306,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 className="border-dashed border-primary/60 bg-muted/30"
               />
             </div>
-
-            <div className="border-t border-border/50" />
 
             {/* Accent color */}
             <div className="space-y-2.5">

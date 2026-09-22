@@ -122,6 +122,8 @@ export default {
         "footer-ink": "hsl(var(--footer-ink))",
         "footer-ink-dim": "hsl(var(--footer-ink-dim))",
         "primary-ink": "hsl(var(--primary-ink))",
+        /* 랜딩 「Step. N」 전용 — **큰 글자 전용**이다. 근거·실측값은 index.css의 그 주석 */
+        "step-ink": "hsl(var(--step-ink))",
         stage: {
           top: "hsl(var(--stage-top))",
           bottom: "hsl(var(--stage-bottom))",
