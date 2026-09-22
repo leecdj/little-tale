@@ -94,8 +94,17 @@ export const StoryDetailsCard = ({
     onStartStory(localTheme, localLanguage);
   };
 
+  /* [2026-09-23 · 편집장 결정 C3] `shadow-xl` + **흰 링**.
+   * 🔴 그림자가 없던 것은 판정이 아니라 **잔재**다 — 2026-03-26 `gpt-engineer-app[bot]`이
+   * 「Removed shadow-card from UI」로 10개 파일에서 일괄 제거했고, 지운 자리에 빈칸 두 칸이
+   * 남아 있었다. DESIGN.md §7.2 카드 규격은 줄곧 `shadow-lg`를 적어 두고 있었다.
+   * 🔴 `shadow-xl` 혼자서는 **거의 티가 안 난다** — 그림자 토큰이 얕고(최대 투명도 0.10)
+   * 카드와 페이지 바탕의 명도차가 2%뿐이라서다. 히어로 `.hero-panel` 색면과 **한 쌍**이다.
+   * `ring-card`(흰 링)가 배경에서 «오려낸» 테두리를 만든다 — 링은 보더 바깥, 그림자 안쪽에
+   * 그려지므로 기존 `border-border/60` 실선을 그대로 둔 채 겹쳐 쓸 수 있다.
+  */
   return (
-    <div className="w-full bg-card rounded-xl  border border-border/60 overflow-hidden">
+    <div className="w-full bg-card rounded-xl border border-border/60 shadow-xl ring-4 ring-card overflow-hidden">
       {/* Header */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">

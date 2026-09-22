@@ -23,7 +23,7 @@ import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { StoryVarietyShowcase } from '@/components/StoryVarietyShowcase';
 import { WaveDivider } from '@/components/WaveDivider';
-import { StepMark } from '@/components/StepMark';
+import { StepMark, PlusMark } from '@/components/StepMark';
 import { MomentsList } from '@/components/MomentsList';
 import { ChoiceDemo } from '@/components/ChoiceDemo';
 import { GamePlayDemo } from '@/components/GamePlayDemo';
@@ -298,6 +298,15 @@ const HomePage = () => {
 
       {/* ========== HERO — Parents-first value proposition ========== */}
       <section className="relative overflow-hidden">
+        {/* [2026-09-23 · 편집장 결정 B4 「카드만 도려낸 것처럼」] **우측 색면.**
+            🔴 장식이 아니라 **카드가 떠오를 자리**다. 히어로 카드는 흰색(`--card` #FFFFFF)인데
+               페이지 바탕이 크림(`--background` #FAF7F2)이라 **명도차가 2%**였다 — 그 위에서는
+               그림자를 아무리 줘도 뜰 자리가 없었다(2026-09-23 실측 진단). 그래서 이 색면과
+               `BookCreationCard`·`StoryDetailsCard`의 `shadow-xl`은 **한 쌍**이다.
+               하나만 되돌리면 나머지가 무의미해진다.
+            🔴 아래 `storybook-pattern`보다 **먼저** 와야 한다 — 색면이 바닥, 빛무리가 그 위다.
+            방향이 뷰포트마다 다른 이유(폰은 세로)는 `index.css`의 `.hero-panel` 주석. */}
+        <div className="absolute inset-0 hero-panel pointer-events-none" aria-hidden />
         {/* Subtle background pattern */}
         <div className="absolute inset-0 storybook-pattern pointer-events-none" />
         
@@ -679,62 +688,6 @@ const HomePage = () => {
       </section>
       <WaveDivider fillClass="fill-mint/50" flip />
 
-      {/* ========== GAME DEMO — 이야기 한가운데, 아이가 직접 해 보는 순간 ========== */}
-      {/* [2026-08-29] 랜딩의 **네 번째 시연**. 그전까지 랜딩에 «게임»이라는 말이 **0건**이었다.
-
-          🔴 자리 = 챗 시연 **바로 다음**. 제품의 시간 순서다 — 24슬롯이 전부 `afterQuestion: 5`라
-             아이는 책이 만들어지기 훨씬 전에 게임을 만난다. 그래서 랜딩의 순서가
-             ①아이가 말한다(챗) → ②그 안에서 직접 해본다(여기) → ③책이 된다 → ④낱말이 남는다가 된다.
-          ⚠️ **한 번 부록 뒤로 옮겼다가 되돌렸다**(편집장 2026-08-29, 같은 날 두 판정).
-             옮긴 이유는 «게임이 앞에 나오면 교육적인 것이 묻힌다»였고, 되돌린 뒤에는 그 부담을
-             **카피가 진다** — 그래서 이 섹션의 제목은 «게임이 있다»가 아니라
-             «고르기만 하지 않아요. 직접 문제를 해결해요.»다. 카피를 밋밋하게 바꾸면 옮겼던
-             이유가 되살아난다.
-
-          🔴 형식이 형제 셋과 달라야 한다 — 챗은 세로로 자라고, 부록은 제자리에서 장을 넘기고,
-             여기는 화면 하나가 통째로 갈린다. 근거·구현은 `GamePlayDemo.tsx` 헤더.
-
-          🔴 카피는 `gamePlayDemoCopy.ts`가 단일 출처다. **여기서 문구를 새로 쓰지 말 것** —
-             금칙 4종(배경 선택·학습효과·후기형식·무조건 종료 약속)을 `gamePlayDemoCopy.test.ts`가
-             지키는데, 그 가드는 이 파일의 한글 리터럴까지 훑는다. 문구를 직접 박으면 테스트가 깬다.
-
-          배경 = **기본(크림)** — 바로 아래 «이런 동화책이 완성돼요»와 **같은 바탕**이다
-          (편집장 2026-08-29: "게임 배경색을 그 섹션 배경색과 동일하게").
-          🔴 그래서 **위아래 물결도 없다.** 물결은 두 색 사이의 이음매인데 이 섹션과 아래
-             섹션이 같은 색이면 이을 것이 없고, 그 자리에 남은 `fill-peach/25`는 이음매가
-             아니라 **크림 위에 뜬 주황 띠**로 읽힌다(같은 사고가 §과정 섹션에도 있었다 —
-             "내용 없는 크림 띠 56px" 주석). 민트(챗 시연)에서 크림으로 내려오는 이음매는
-             바로 위 `fill-mint/50 flip` 하나가 이미 맡고 있다(틴트 값은 2026-09-17 20→50, 물결도 짝으로).
-          ⚠️ 한때 피치였다(2026-08-29 목업 B안, 게임 무대 바닥이 `--peach`라는 근거). 되돌리려면
-             물결 두 개를 **같이** 되살려야 한다 — 하나만 되살리면 이음매가 한쪽만 생긴다. */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16">
-        <div className="max-w-[1100px] mx-auto">
-          <div className="text-center mb-8 sm:mb-12">
-            {/* 제목은 **문장 경계**에서 끊는다 — 그냥 두면 폰에서 «직접 문제를 / 해결해요»로
-                어절에서 감긴다(실측 390). span을 block↔inline으로 토글하는 방식은 선언문 h2가
-                쓰는 것과 같다: 문장은 하나로 유지되어 낭독도 안 끊기고, 넓은 화면에서는 사이
-                공백이 자연스럽게 살아난다. 조각의 원본은 `gamePlayDemoCopy.ts`다. */}
-            <StepMark num={2} />
-            <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
-              {GAME_DEMO_COPY.titleParts.map((part, i) => (
-                <span key={part} className="block sm:inline">
-                  {i > 0 ? ' ' : ''}{part}
-                </span>
-              ))}
-            </h2>
-            {/* 보증 줄 — 부모가 "게임"에서 뒷걸음질 치는 것을 **빈도**로 막는다: 한 권에 게임이
-                정확히 하나다(24슬롯 전부 `afterQuestion: 5`). 효과("집중력이 는다")는 주장하지
-                않는다 — 근거를 요구한다. 문구 근거·고친 자리는 `gamePlayDemoCopy.ts` 주석. */}
-            {/* [2026-09-20] 보증 줄(«딱 한번, 24종 게임이 아이 선택에 따라 나와요.») 제거 —
-                **편집장이 직접 거뒀다**(모바일·데스크탑 둘 다). 그 문장은 2026-08-29에 편집장이
-                저작하고 「임의로 고치지 말 것」으로 못박았던 것이라, 누가 조용히 지운 것으로
-                읽히지 않게 여기 적어 둔다. 되살리려면 `gamePlayDemoCopy.ts`의 git 이력에 원문과
-                판정 경위가 남아 있다(가드 예외도 함께 되살릴 것). */}
-          </div>
-          <GamePlayDemo />
-        </div>
-      </section>
-
       {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (스택 회전/스와이프) ========== */}
       {/* 귀속 카피 수정: pre-launch라 "아이들이 직접 만든"은 허위 귀속 — 결과물 약속형으로 전환.
           깨진 표지(sample-1·4)·중복(sample-2 2회) 제거 → 클린 2장 (2026-07-29 마케팅 감사 F1·F2). */}
@@ -743,7 +696,7 @@ const HomePage = () => {
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-12">
             {/* `mb-2`가 있었다 — 부제와의 간격이었고, 그 부제를 걷어낸 지금은 빈 여백이다 */}
-            <StepMark num={3} />
+            <StepMark num={2} />
             {/* [2026-09-23 편집장 확정] 「이런 동화책이 완성돼요.」 → 현행.
                 구 제목은 **지시어로 시작**해(「이런」) 바로 아래 표지 스택을 가리키는 캡션에 가까웠다.
                 단계 번호가 붙으면서 이 자리는 «3단계가 무엇인가»를 말해야 하므로, 앞 단계(대화)와
@@ -788,7 +741,7 @@ const HomePage = () => {
                 🔴 이 섹션 카피에 "책에 나온 낱말" 금지 — 부록 낱말은 본문 추출이 아니라
                    테마·배경 기반 선택(`selectAppendixWords`). 승인 표현은 "이 책 전용",
                    금지어 원본 = `checkoutProduct.ts`의 `APPENDIX_WORD_BANNED_PHRASES`. */}
-            <StepMark num={4} />
+            <StepMark num={3} />
             <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground">
               책을 덮어도, 낱말놀이가 남아요.
             </h2>
@@ -804,6 +757,66 @@ const HomePage = () => {
           [2026-09-23] **과정 섹션 은퇴** — 크림 한 구간이 통째로 빠져 낱말놀이(파랑) 다음이
           바로 왜(민트)다. 그래서 하늘색→민트를 물결 하나가 혼자 잇는다(바로 아래).
           왜 섹션은 보라로 한 차례 갔다가 같은 날 초록으로 정정됐다(그쪽 주석 참조). */}
+      {/* 하늘(낱말놀이) → 크림(게임) 이음매. **2026-09-23에 두 번 움직였다**: 은퇴한 과정
+          섹션의 것이라 한 번 걷었다가, 같은 날 게임 시연이 그 자리로 오면서 되살렸다.
+          ⚠️ 종전의 `hidden sm:block`은 **붙이지 않는다** — 과정 섹션은 폰에서 숨었지만 게임
+             시연은 전 구간에 뜬다. 폰에서만 물결을 빼면 하늘색이 크림으로 맨살로 끊긴다. */}
+      <WaveDivider fillClass="fill-sky/50" flip />
+      {/* ========== PLUS — 게임 시연 (번호 밖 · 번외) ========== */}
+      {/* [2026-08-29] 랜딩의 시연 하나. 그전까지 랜딩에 «게임»이라는 말이 **0건**이었다.
+
+          🔴 **자리 = 낱말놀이 다음, 번호 밖**(편집장 2026-09-23 「부모들한테는 게임이 후순위일
+             것 같아서」). 시연은 Step. 1 챗 → Step. 2 책 → Step. 3 낱말놀이로 **셋만** 번호를
+             달고, 게임은 `PlusMark`가 받는다.
+          🔴 **이 재편이 오래된 사실 충돌을 같이 푼다.** 제품의 실제 시간 순서는 챗 → 게임 → 책이다
+             (24슬롯이 전부 `afterQuestion: 5`라 아이는 책이 만들어지기 훨씬 전에 게임을 만난다).
+             그래서 게임에 번호를 달면 **책이 게임보다 먼저**라고 말하게 되는데 그건 거짓이었다.
+             번호에서 빼면 그 주장 자체가 사라진다 — 번외는 순서를 주장하지 않는다.
+          ⚠️ **배치는 2026-08-29에 한 번 뒤로 옮겼다가 되돌린 적이 있다**(같은 날 두 판정). 옮긴
+             이유는 «게임이 앞에 나오면 교육적인 것이 묻힌다»였고, 되돌린 뒤에는 그 부담을
+             **카피가 졌다**(그래서 제목이 «게임이 있다»가 아니었다). 이번 이동은 그때와 달리
+             **카피가 아니라 위계**가 진다 — `PlusMark`가 번호 밖에 선다. 되돌릴 일이 생기면
+             그 세 판정을 같이 읽을 것.
+
+          🔴 형식이 형제들과 달라야 한다 — 챗은 세로로 자라고, 부록은 제자리에서 장을 넘기고,
+             여기는 화면 하나가 통째로 갈린다. 근거·구현은 `GamePlayDemo.tsx` 헤더.
+
+          🔴 카피는 `gamePlayDemoCopy.ts`가 단일 출처다. **여기서 문구를 새로 쓰지 말 것** —
+             금칙 4종(배경 선택·학습효과·후기형식·무조건 종료 약속)을 `gamePlayDemoCopy.test.ts`가
+             지키는데, 그 가드는 이 파일의 한글 리터럴까지 훑는다.
+
+          배경 = **기본(크림)**. 위(낱말놀이)가 하늘색이고 아래(왜)가 민트라 **위아래 물결을 둘 다
+          이웃이 진다** — 위는 `fill-sky/50 flip`, 아래는 민트 물결이다.
+          ⚠️ 종전에는 이 섹션이 챗 바로 다음(크림↔크림 사이)이라 **물결이 하나도 없었다.** 자리를
+             되돌리면 그 두 물결도 같이 정리해야 한다. */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16">
+        <div className="max-w-[1100px] mx-auto">
+          <div className="text-center mb-8 sm:mb-12">
+            {/* 제목은 **문장 경계**에서 끊는다 — 그냥 두면 폰에서 «직접 문제를 / 해결해요»로
+                어절에서 감긴다(실측 390). span을 block↔inline으로 토글하는 방식은 선언문 h2가
+                쓰는 것과 같다: 문장은 하나로 유지되어 낭독도 안 끊기고, 넓은 화면에서는 사이
+                공백이 자연스럽게 살아난다. 조각의 원본은 `gamePlayDemoCopy.ts`다. */}
+            <PlusMark />
+            <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
+              {GAME_DEMO_COPY.titleParts.map((part, i) => (
+                <span key={part} className="block sm:inline">
+                  {i > 0 ? ' ' : ''}{part}
+                </span>
+              ))}
+            </h2>
+            {/* 보증 줄 — 부모가 "게임"에서 뒷걸음질 치는 것을 **빈도**로 막는다: 한 권에 게임이
+                정확히 하나다(24슬롯 전부 `afterQuestion: 5`). 효과("집중력이 는다")는 주장하지
+                않는다 — 근거를 요구한다. 문구 근거·고친 자리는 `gamePlayDemoCopy.ts` 주석. */}
+            {/* [2026-09-20] 보증 줄(«딱 한번, 24종 게임이 아이 선택에 따라 나와요.») 제거 —
+                **편집장이 직접 거뒀다**(모바일·데스크탑 둘 다). 그 문장은 2026-08-29에 편집장이
+                저작하고 「임의로 고치지 말 것」으로 못박았던 것이라, 누가 조용히 지운 것으로
+                읽히지 않게 여기 적어 둔다. 되살리려면 `gamePlayDemoCopy.ts`의 git 이력에 원문과
+                판정 경위가 남아 있다(가드 예외도 함께 되살릴 것). */}
+          </div>
+          <GamePlayDemo />
+        </div>
+      </section>
+
       {/* ========== 과정 섹션(구 「우리 아이가 동화책을 만드는 과정」) — 2026-09-23 은퇴 ==========
           편집장 결정1 「C3 은퇴·흡수」. **랜딩이 4단계를 두 번 말하고 있었다:**
           시연 넷(챗·게임·책·낱말놀이)은 연속으로 서 있는데 번호가 없었고, 여기 있던 과정 섹션만
@@ -836,9 +849,10 @@ const HomePage = () => {
       {/* 물결의 **투명한 위쪽은 그 자리의 페이지 배경을 그대로 보여준다.**
           [2026-08-14] 폰에서 과정 섹션이 없던 동안은 위가 하늘색 부록 섹션이라, 폰에서만 이
           물결 블록에 하늘색 바탕(`bg-sky/20 sm:bg-transparent`)을 깔아 **하늘색 → 민트**를
-          한 번에 이었다. [2026-09-23] 과정 섹션이 **은퇴**하면서 위가 전 구간 하늘색이 됐으므로
-          이 바탕을 `sm:` 분기 없이 전 구간으로 돌려놓았다 — 2026-08-14의 그 상태와 같다.
-          🔴 위 하늘색 물결(과정 섹션 전용)은 같은 커밋에서 함께 걷혔다. 되살릴 땐 **한 쌍**이다.
+          한 번에 이었다. [2026-09-23 두 번째] 과정 섹션 은퇴로 위가 하늘색이 돼 `bg-sky/50`을
+          전 구간으로 깔았다가, **같은 날 게임 시연이 그 자리로 오면서 위가 다시 크림**이 됐다.
+          크림 = 페이지 바탕이므로 바탕 클래스가 아예 필요 없다 — 그래서 걷었다.
+          🔴 위 게임 섹션을 다른 데로 옮기면 여기 바탕도 같이 다시 봐야 한다.
 
           🔴 채움이 `fill-mint/50`(반투명)이 **아니다.** 반투명 민트는 폰에서 그 하늘색 바탕과 섞여
              민트 섹션과 다른 색이 됐다(2026-08-14 실측, 당시 틴트 20%: 물결 rgb(215,233,229) vs
@@ -848,7 +862,6 @@ const HomePage = () => {
              크림이라 두 방식의 결과가 같지만, 불투명 채움을 유지한다 — 되돌릴 때 같이 살아야 한다. */}
       <WaveDivider
         fillStyle="color-mix(in srgb, hsl(var(--mint)) 50%, hsl(var(--background)))"
-        className="bg-sky/50"
       />
       {/* ========== WHY LITTLE TALE — 차별 메커니즘 × 부모 벤핏 통합 ========== */}
       {/* "AI 동화" 클레임은 이미 흔하다 — 벤핏 주장 앞에 "어떻게"(메커니즘)를 먼저 보여줘야
