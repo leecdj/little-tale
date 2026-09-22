@@ -667,15 +667,29 @@ const HomePage = () => {
             둘 다 찌그러진다.
             **모바일은 순간 리스트를 아예 감춘다**(편집장 판정) — 세로가 길어지고,
             데모 하나만으로 이 섹션의 일이 성립한다. */}
-        <div className="h-9 sm:h-11" aria-hidden />
+        {/* 🔴 여기 있던 `h-9 sm:h-11` 간격자는 **걷었다**(편집장 2026-09-23 「step 2·3에 비해
+            step 1 글자 위의 공백이 너무 크다」). 그건 삭제된 브랜드 선언문과 시연 사이의
+            간격이었는데, 선언문이 사라지자 섹션 패딩 위에 그대로 얹혀 이 단계만 36~44px 더
+            내려가 있었다. 지금은 형제 둘과 같이 섹션 `py-12 sm:py-16`만 진다. */}
         {/* [2026-09-23] 1단계 머리. 선언문이 삭제되면서 이 제목이 **이 섹션의 h2**가 됐다 —
             형제 셋(2·3·4단계)과 태그도 크기도 같다(`text-3xl sm:text-4xl`). 잠깐 h3·24/30px이었던
             것은 위에 선언문 h2가 서 있던 동안의 조치이고, 그 h2가 사라진 지금은 예외를 둘 근거가
             없다(같은 파일 「섹션 제목 여덟 개 중 하나만 크면 그건 위계가 아니라 예외」와 같은 규율). */}
         <div className="max-w-[880px] mx-auto px-6 text-center">
           <StepMark num={1} />
-          <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold leading-[1.5] tracking-tight text-foreground break-keep">
-            아이가 고른 대로, 이야기가 달라져요.
+          {/* 제목은 **쉼표(절 경계)**에서 끊는다 — 그냥 두면 폰에서 어절 아무 데서나 감긴다
+                (편집장 2026-09-23). span을 `block↔inline`으로 토글하는 방식은 이 파일이 줄곧 쓰던
+                것이다: 문장은 하나로 유지되어 낭독도 안 끊기고, 넓은 화면에서는 사이 공백이
+                자연스럽게 살아난다(`<br class="hidden">`은 브라우저마다 취급이 달라 쓰지 않는다).
+                🔴 전환점이 `sm`(640)이 아니라 **`md`(768)**인 이유: 640~767 구간에서도 제목은 이미
+                   36px(`sm:text-4xl`)인데 컨테이너 텍스트 폭이 592px라 한 줄에 못 든다 — `sm`으로
+                   끊으면 그 구간이 다시 어절에서 감긴다. */}
+          {/* 🔴 `leading-[1.5]`·`tracking-tight`을 걷었다 — 삭제된 브랜드 선언문 h2가 쓰던 값이
+              이 제목에 딸려 와 있었다. 그 결과 폰에서 이 제목만 줄높이 45px(형제 셋은 36px)로
+              벌어져 있었다(실측 2026-09-23). 형제와 **같은 토큰**이어야 넷이 한 줄로 읽힌다. */}
+          <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
+            <span className="block md:inline">아이가 고른 대로,</span>{' '}
+            <span className="block md:inline">이야기가 달라져요.</span>
           </h2>
         </div>
         <div className="h-7 sm:h-9" aria-hidden />
@@ -701,8 +715,16 @@ const HomePage = () => {
                 구 제목은 **지시어로 시작**해(「이런」) 바로 아래 표지 스택을 가리키는 캡션에 가까웠다.
                 단계 번호가 붙으면서 이 자리는 «3단계가 무엇인가»를 말해야 하므로, 앞 단계(대화)와
                 결과(책 한 권)를 한 문장으로 잇는 쪽으로 다시 썼다. */}
+            {/* 제목은 **쉼표(절 경계)**에서 끊는다 — 그냥 두면 폰에서 어절 아무 데서나 감긴다
+                (편집장 2026-09-23). span을 `block↔inline`으로 토글하는 방식은 이 파일이 줄곧 쓰던
+                것이다: 문장은 하나로 유지되어 낭독도 안 끊기고, 넓은 화면에서는 사이 공백이
+                자연스럽게 살아난다(`<br class="hidden">`은 브라우저마다 취급이 달라 쓰지 않는다).
+                🔴 전환점이 `sm`(640)이 아니라 **`md`(768)**인 이유: 640~767 구간에서도 제목은 이미
+                   36px(`sm:text-4xl`)인데 컨테이너 텍스트 폭이 592px라 한 줄에 못 든다 — `sm`으로
+                   끊으면 그 구간이 다시 어절에서 감긴다. */}
             <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
-              대화가 끝나면, 동화책 한 권이 남아요.
+              <span className="block md:inline">대화가 끝나면,</span>{' '}
+              <span className="block md:inline">동화책 한 권이 남아요.</span>
             </h2>
             {/* 🔴 부제 없음 — **두 번 지웠다.** [2026-08-06] 표지 스택이 곧 증거라 설명이
                 겹쳐서, [2026-08-29] 되살렸다가 편집장이 다시 걷어냈다("이거 삭제").
@@ -742,8 +764,16 @@ const HomePage = () => {
                    테마·배경 기반 선택(`selectAppendixWords`). 승인 표현은 "이 책 전용",
                    금지어 원본 = `checkoutProduct.ts`의 `APPENDIX_WORD_BANNED_PHRASES`. */}
             <StepMark num={3} />
-            <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground">
-              책을 덮어도, 낱말놀이가 남아요.
+            {/* 제목은 **쉼표(절 경계)**에서 끊는다 — 그냥 두면 폰에서 어절 아무 데서나 감긴다
+                (편집장 2026-09-23). span을 `block↔inline`으로 토글하는 방식은 이 파일이 줄곧 쓰던
+                것이다: 문장은 하나로 유지되어 낭독도 안 끊기고, 넓은 화면에서는 사이 공백이
+                자연스럽게 살아난다(`<br class="hidden">`은 브라우저마다 취급이 달라 쓰지 않는다).
+                🔴 전환점이 `sm`(640)이 아니라 **`md`(768)**인 이유: 640~767 구간에서도 제목은 이미
+                   36px(`sm:text-4xl`)인데 컨테이너 텍스트 폭이 592px라 한 줄에 못 든다 — `sm`으로
+                   끊으면 그 구간이 다시 어절에서 감긴다. */}
+            <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
+              <span className="block md:inline">책을 덮어도,</span>{' '}
+              <span className="block md:inline">낱말놀이가 남아요.</span>
             </h2>
           </div>
           <AppendixDemo />
@@ -798,8 +828,11 @@ const HomePage = () => {
                 공백이 자연스럽게 살아난다. 조각의 원본은 `gamePlayDemoCopy.ts`다. */}
             <PlusMark />
             <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
+              {/* 🔴 `block sm:inline`이 아니라 **전 구간 `block`**이다 — 편집장 2026-09-23
+                  「모바일 데스크탑 다」. 형제 셋(Step 제목)은 md부터 한 줄로 붙지만 이 제목만
+                  넓은 화면에서도 두 줄로 선다. 번외라 형제와 같은 리듬일 이유가 없다. */}
               {GAME_DEMO_COPY.titleParts.map((part, i) => (
-                <span key={part} className="block sm:inline">
+                <span key={part} className="block">
                   {i > 0 ? ' ' : ''}{part}
                 </span>
               ))}
@@ -1043,7 +1076,12 @@ const HomePage = () => {
                     {item.icon}
                     {item.eyebrow}
                   </p>
-                  <h3 className="text-3xl text-foreground leading-snug break-keep">{item.title}</h3>
+                  {/* 🔴 `text-3xl`(30px) → `text-2xl`(24px) — 한 단 낮춤(편집장 2026-09-23).
+                      이 넷은 **섹션 제목이 아니라 카드 제목**인데 30px이라 섹션 h2(30/36)와
+                      거의 같은 크기였다 — 위계가 아니라 평평함이 됐다. 24px이면 바로 위
+                      h2와 한 단 벌어지고, 아래 리드(18/20)와도 한 단 벌어진다.
+                      ⚠️ 칸 폭은 416px이라 24px에서도 「주인공 모습이 한결같아요」가 한 줄에 든다. */}
+                  <h3 className="text-2xl text-foreground leading-snug break-keep">{item.title}</h3>
                   {/* leading-relaxed(1.625) → 1.78. 행간이 좁으면 짧은 단락도 빽빽해 보인다. */}
                   <p className="mt-3 text-lg sm:text-xl text-foreground/80 leading-[1.78] break-keep max-w-[38ch]">
                     {item.lead}
