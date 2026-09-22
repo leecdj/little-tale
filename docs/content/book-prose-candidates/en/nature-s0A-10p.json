@@ -4,28 +4,28 @@
   "branch": 0,
   "label": "nature s0A",
   "pages": [
-    "Trickle, trickle, the stream flowed by.\n{주인공} came to the water by the stone bridge.\n“Wow, it’s all sparkly!”\n{주인공} %PLAY_ACT%.\nSplash! A fish swam between {주인공}'s toes.\n“Oh, that tickles!”",
-    "Just then, the bushes over there shimmered with green light.\n“Oh? It’s a green light.”\n{주인공} %APPROACH_ACT%.\nThere was a small clover patch where it shimmered.\n“Wow, so many leaves!”\n{주인공}'s heart went thump, thump, thump.",
-    "{주인공} picked a leaf.\n“One, two, three!”\nPicked another one.\n“One, two, three!”\n{주인공} whispered.\n“One, two, three, four! Four-leaf, come out!”\nBut they were all just three leaves.",
-    "{주인공} sat in front of the grass.\n“I will find it for sure!”\nJust then, %HELPER% came over.\n“There’s a big clover patch across.”\n“Really?”\nThe two of them jumped up.",
-    "The path across was all muddy.\nJust then, squish, squish, feet got stuck.\n“My foot disappeared!”\nThen {주인공} %OBSTACLE_ACT%.\nThe two of them giggled and kept going.",
-    "{주인공} and %HELPER% reached the big clover field.\n{주인공} %MID_ACT%.\n“One, two, three, four! Four-leaf, come out!”\n“Stopped at three again!”\nAll around were only three-leaf clovers.\nJust then, there was a rustling sound behind.",
-    "Rustle, rustle.\nThe tall grass wrapped around the two of them.\nThe way back was gone.\n“Where are we?”\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered.\n“We can find the way again.”",
-    "{주인공} and %HELPER% stood back to back.\n%SOL1_ACT%\n“It has to be here!”\nThe two of them searched nose to the ground.\nBut they kept finding only three-leaf clovers.",
-    "%HELPER% suddenly stopped still.\n{주인공} crouched down beside %HELPER%.\nJust then, a leaf peeked out in the sunlight.\n“One, two, three, four! Four-leaf, come out!”\n“Four!”\nIt was a four-leaf clover.",
-    "“Four leaves!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} held the four-leaf clover tight.\nThe four leaves smiled in {주인공}'s hand.\n“Thank you, clover.”\n“Let’s come back and find more next time!”"
+    "Trickle, trickle, the stream flowed by.\n{주인공} came up to the stone bridge.\n{주인공} %PLAY_ACT%.\nSplish, splash! A fish splashed in the stream.\nPop! A water drop flew right into the bushes.\nSparkle, sparkle!\n“Huh? The bushes just sparkled!”",
+    "{주인공} %APPROACH_ACT%.\n{주인공} gently pushed the grass aside.\n“Wow!”\nIt was a small clover patch.\n“Look at all these leaves!”\n{주인공}’s heart went pitter-patter.\n“Could there be a four-leaf clover here?”",
+    "{주인공} counted the leaves one by one.\n“One, two, three.”\n“Huh? Three again.”\n{주인공} put both hands together.\n“One, two, three, four! Four-leaf, come out!”\nSilence.\n“Where is number four hiding?”",
+    "{주인공} plopped down on the grass.\n“I won’t get up until a four-leaf comes out!”\nJust then, %HELPER% came over.\n“There’s a big clover patch across the way.”\nUp they jumped!\n“Let’s go, quick!”",
+    "The path across was squishy, squelchy mud.\nSquelch! One foot sank right in.\n“My foot is gone!”\nHeave-ho! Out came the foot.\n{주인공} %OBSTACLE_ACT%.\n“We made it! Look over there!”",
+    "At last, they reached the big clover field.\n{주인공} %MID_ACT%.\n“Louder this time!”\n“One! Two! Three! Four! Four-leaf, please come out!”\nThree, three, three again!\nJust then, behind them — rustle!",
+    "Rustle, rustle.\nThe tall grass wrapped around the two of them.\nThe way back was gone.\n“Where are we? There’s no path!”\n{주인공}’s heart went boom-boom.\n%HELPER% whispered.\n“It’s okay. We can find the way again.”",
+    "{주인공} looked at %HELPER%.\n“One, two, three, go!”\n%SOL1_ACT%\n“This is it!”\n“One, two, three…”",
+    "%HELPER% suddenly stopped still.\n“Shh. Look here.”\n{주인공} crouched down beside %HELPER%.\nIn the sunlight, one little leaf swayed.\n“One, two, three, four! Four-leaf, come out.”\nThe leaf answered.\n“One, two, three… four!”",
+    "“Four leaves!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} gently held the four-leaf clover.\n“Thank you, clover.”\nThe two of them looked at each other and smiled.\n“Let’s come back and find more next time!”"
   ],
   "language": "en",
   "sourceKo": [
-    "졸졸졸, 시냇물이 흘렀어요.\n{주인공:이가} 돌다리 앞 물가에 왔지요.\n\"와, 반짝반짝 빛난다!\"\n{주인공:이는} %PLAY_ACT%.\n찰방찰방! 물고기가 발가락 사이를 스윽 지나갔어요.\n\"앗, 간지러워!\"",
-    "그때 저쪽 풀숲이 초록빛으로 반짝였답니다.\n\"어? 초록 빛이야.\"\n{주인공:이는} %APPROACH_ACT%.\n반짝이던 곳엔 작은 클로버 밭이 있었어요.\n\"와, 잎이 잔뜩!\"\n{주인공} 마음이 두근두근했어요.",
-    "{주인공:이는} 잎 하나를 골랐어요.\n\"하나, 둘, 셋!\"\n또 골랐어요.\n\"하나, 둘, 셋!\"\n{주인공:이가} 속삭였어요.\n\"하나, 둘, 셋, 넷! 네 잎아, 나와라!\"\n하지만 모두 세 잎이었답니다.",
-    "{주인공:이는} 풀밭 앞에 앉았어요.\n\"꼭 찾을 거야!\"\n그때 %HELPER_가% 왔어요.\n\"건너편에 큰 클로버 밭이 있어.\"\n\"정말?\"\n둘은 벌떡 일어났지요.",
-    "건너편 길은 진흙탕이었지요.\n그때 질퍽질퍽, 발이 빠졌어요.\n\"내 발이 숨어 버렸어!\"\n그러고는 {주인공:이는} %OBSTACLE_ACT%.\n둘은 깔깔 웃으며 계속 갔답니다.",
-    "큰 클로버 밭에 닿았어요.\n{주인공:이는} %MID_ACT%.\n\"하나, 둘, 셋, 넷! 네 잎아, 나와라!\"\n\"또 셋에서 멈췄어!\"\n온통 세 잎뿐이었어요.\n그때 뒤에서 사각, 소리가 났어요.",
-    "사각, 사각.\n커다란 풀이 둘을 빙 둘러쌌어요.\n왔던 길이 보이지 않았지요.\n\"여기가 어디지?\"\n{주인공}의 가슴이 쿵쾅쿵쾅 뛰었답니다.\n%HELPER_가% 속삭였어요.\n\"길은 다시 찾으면 돼.\"",
-    "{주인공:이는} %HELPER_와% 등을 꼭 맞댔어요.\n%SOL1_ACT%\n\"여기라면 꼭 있을 거야!\"\n둘은 코를 박고 찾았지요.\n그래도 자꾸 세 잎만 나왔답니다.",
-    "%HELPER_가% 갑자기 딱 멈췄어요.\n{주인공:이가} 곁에 쪼그려 앉았지요.\n그때 햇빛 아래 잎이 살며시 보였어요.\n\"하나, 둘, 셋, 넷! 네 잎아, 나와라!\"\n\"넷!\"\n네잎클로버였어요.",
-    "\"네 잎이다!\"\n{주인공:이는} %CELEBRATE_ACT%.\n{주인공:이는} 네잎클로버를 꼭 쥐었지요.\n잎 네 장이 손바닥에서 웃었어요.\n\"고마워, 클로버야.\"\n\"다음에도 우리 같이 찾으러 오자!\""
+    "졸졸졸, 시냇물이 흘렀어요.\n{주인공:이가} 돌다리 앞에 왔어요.\n{주인공:이는} %PLAY_ACT%.\n찰방찰방! 물고기가 물장구를 쳤어요.\n퐁! 물방울이 풀숲까지 튀었어요.\n반짝반짝!\n\"어? 풀숲이 반짝했어!\"",
+    "{주인공:이는} %APPROACH_ACT%.\n풀잎을 살짝 헤쳤어요.\n\"우와!\"\n작은 클로버 밭이었지요.\n\"잎이 엄청 많아!\"\n가슴이 두근두근 뛰었어요.\n\"여기 네잎클로버도 있을까?\"",
+    "{주인공:이는} 잎을 하나씩 세었어요.\n\"하나, 둘, 셋.\"\n\"어? 또 셋이야.\"\n{주인공:이가} 두 손을 모았어요.\n\"하나, 둘, 셋, 넷! 네 잎아, 나와라!\"\n조용.\n\"넷은 어디 숨었지?\"",
+    "{주인공:이는} 풀밭에 털썩 앉았지요.\n\"네 잎 나올 때까지 안 일어날 거야!\"\n그때 %HELPER_가% 다가왔어요.\n\"건너편엔 큰 클로버 밭이 있는데?\"\n벌떡!\n\"얼른 가자!\"",
+    "건너편 길은 질퍽질퍽 진흙탕이었지요.\n철퍽! 한 발이 쑥 빠졌어요.\n\"내 발이 없어졌어!\"\n영차, 발을 쏙 뺐어요.\n{주인공:이는} %OBSTACLE_ACT%.\n\"건넜다! 저기 봐!\"",
+    "드디어 큰 클로버 밭에 닿았어요.\n{주인공:이는} %MID_ACT%.\n\"이번엔 더 크게!\"\n\"하나! 둘! 셋! 넷! 네 잎아, 제발 나와라!\"\n셋, 셋, 또 셋!\n그때 등 뒤에서 사각!",
+    "사각, 사각.\n키 큰 풀이 둘을 빙 둘러쌌어요.\n왔던 길이 사라져 버렸지요.\n\"여기가 어디야? 길이 없어!\"\n가슴이 쿵쾅쿵쾅 뛰었어요.\n%HELPER_가% 속삭였어요.\n\"괜찮아. 길은 다시 찾으면 돼.\"",
+    "{주인공:이는} %HELPER_와% 눈을 맞췄어요.\n\"하나, 둘, 셋, 출발!\"\n%SOL1_ACT%\n\"여기다!\"\n\"하나, 둘, 셋…\"",
+    "%HELPER_가% 갑자기 딱 멈췄어요.\n\"쉿. 여기 봐.\"\n{주인공:이가} 곁에 쪼그려 앉았지요.\n햇빛 아래 잎 하나가 살랑였어요.\n\"하나, 둘, 셋, 넷! 네 잎아, 나와라.\"\n잎이 대답했어요.\n\"하나, 둘, 셋… 넷!\"",
+    "\"네 잎이다!\"\n{주인공:이는} %CELEBRATE_ACT%.\n네잎클로버를 살며시 쥐었지요.\n\"고마워, 클로버야.\"\n둘은 마주 보고 웃었답니다.\n\"다음에도 우리 같이 찾으러 오자!\""
   ]
 }

@@ -1,11 +1,13 @@
 ---
-adr: 0058
+adr: 0059
 status: accepted
 date: 2026-09-22
 topic: security
 ---
 
-# ADR-0058: is_admin() 이 서버 키(service_role)도 통과시킨다
+<!-- 0058로 발행됐으나 병행 세션이 같은 번호(조판 ADR)를 먼저 실었다 — 0059로 재발행 (전례: ADR-0030 → #821) -->
+
+# ADR-0059: is_admin() 이 서버 키(service_role)도 통과시킨다
 
 ## Context
 
