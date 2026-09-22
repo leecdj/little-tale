@@ -5,27 +5,27 @@
  "label": "friendship s1B",
  "pages": [
   "The wind blew in the tree fort.\n{주인공} %PLAY_ACT%.\nThen {주인공} went up the ladder.\nThe flag flapped and the seashell rolled.\n“Oh? There’s a name on the seashell!”",
-  "{주인공} %APPROACH_ACT%.\n{주인공} counted the names on the seashell.\n“One, two… only two names?”\nThere was an empty space next to them.\n“Who will write a name here?”",
+  "{주인공} %APPROACH_ACT%.\n{주인공} counted the names on the seashell.\n“One, two… only two names?”\nThere was a third spot next to them.\n“Who will write a name here?”",
   "{주인공} counted three chairs.\n“I will find one more friend.”\nJust then, {주인공} saw little footprints under a chair.\n“Oh? Footprints!”\nThe footprints led to the ladder.",
-  "{주인공} climbed down the ladder slowly.\n“Let’s find who made the footprints!”\nJust then, %HELPER% came over.\nThe footprints had wet sand on them.\n“It looks like they went to the water!”",
+  "{주인공} climbed down the ladder slowly.\n“Let’s find who made the footprints!”\nJust then, %HELPER% came over.\n“It looks like they went to the water!”\nThe footprints had wet sand on them.",
   "The two of them followed the footprints to the water.\n“There are footprints here too!”\n%HELPER% looked ahead and {주인공} followed behind.\nJust then, rustle, rustle!\nThe leaves moved.\nA squirrel family was gathered in the middle of the path.\n{주인공} %OBSTACLE_ACT%.\nThe squirrel family happily moved aside.",
   "Footprints appeared again on the sandy shore.\nThis time, giggles came from somewhere.\n{주인공} %MID_ACT%.\n“Friend, where are you?”\nThe footprints led to a big tree.",
   "Huh? The footprints stopped right at the tree!\n“Where did they go?”\nJust then, a rustling sound came from above.\n{주인공} looked up fast.\nSomething shifted slightly among the leaves.",
   "{주인공} and %HELPER% looked at the tree.\n“Friend, where are you?”\n%SOL1_ACT%\n“There it is! Up in the tree!”\nA child peeked out from between the branches.",
-  "The child climbed down the tree slowly.\n{주인공} smiled and reached out a hand.\n“Wanna play in our hideout?”\nThe child nodded.\n“Yeah! I wanted to play too.”\nThe three of them went back to the hideout together.",
+  "The child climbed down the tree slowly.\n{주인공} smiled and reached out a hand.\n“Wanna play in our hideout?”\nThe child nodded.\n“Yeah! I wanted to play too.”\nThe three of them walked to the hideout together.",
   "“Found a friend!”\n{주인공} %CELEBRATE_ACT%.\nThe new friend pressed their name into the empty spot on the shell.\nThen plopped into the empty chair.\n“Hey friend, let’s play together again tomorrow!”"
  ],
  "language": "en",
  "sourceKo": [
   "나무 아지트에 바람이 불었어요.\n{주인공:이는} %PLAY_ACT%.\n그러고는 사다리를 톡톡 올라갔어요.\n깃발이 펄럭이고 조개껍데기가 데굴데굴 굴렀지요.\n“어? 조개껍데기에 이름이 적혀 있네!”",
-  "{주인공:이는} %APPROACH_ACT%.\n조개껍데기에 적힌 이름을 하나씩 세어 보았지요.\n“하나, 둘… 두 명뿐이네?”\n옆에는 빈자리가 남아 있었답니다.\n“여기엔 누가 이름을 쓰게 될까?”",
+  "{주인공:이는} %APPROACH_ACT%.\n조개껍데기에 적힌 이름을 하나씩 세어 보았지요.\n“하나, 둘… 두 명뿐이네?”\n옆에는 세 번째 자리가 남아 있었답니다.\n“여기엔 누가 이름을 쓰게 될까?”",
   "{주인공:이는} 의자 셋을 톡톡 세었어요.\n“친구 한 명을 찾을 거야.”\n그때 의자 아래에 작은 발자국이 보였어요.\n“어? 발자국이다!”\n발자국은 사다리 아래로 이어졌답니다.",
-  "{주인공:이가} 사다리를 조심조심 내려왔어요.\n“발자국 주인을 만나러!”\n그때 %HELPER_가% 곁으로 왔지요.\n발자국에는 젖은 모래가 묻어 있었어요.\n“물가로 간 것 같아!”",
+  "{주인공:이가} 사다리를 조심조심 내려왔어요.\n“발자국 주인을 만나러!”\n그때 %HELPER_가% 곁으로 왔지요.\n“물가로 간 것 같아!”\n발자국에는 젖은 모래가 묻어 있었어요.",
   "둘은 발자국을 따라 물가로 갔어요.\n“여기에도 발자국이 있어!”\n%HELPER_가% 앞을 살피고 {주인공:이가} 뒤를 따랐지요.\n그때, 사르륵!\n나뭇잎이 움직였어요.\n다람쥐 가족이 길 한가운데 모여 있었지요.\n{주인공:이는} %OBSTACLE_ACT%.\n다람쥐 가족이 반갑게 길을 비켜 주었답니다.",
   "물가 모래밭에 발자국이 또 나타났어요.\n이번에는 어디선가 까르르 웃음소리도 들렸지요.\n{주인공:이는} %MID_ACT%.\n“친구야, 어디 있어?”\n발자국은 커다란 나무 앞으로 이어졌어요.",
   "어라? 나무 앞에서 발자국이 뚝 사라졌어요!\n“어디로 갔지?”\n그때 나무 위에서 부스럭 소리가 났지요.\n{주인공:이가} 고개를 번쩍 들었어요.\n나뭇잎 사이로 무언가 살짝 움직였답니다.",
   "{주인공:이는} %HELPER_와% 나무를 쳐다봤어요.\n“친구야, 어디 있어?”\n%SOL1_ACT%\n“저기다! 나무 위에 있어!”\n나뭇가지 사이로 아이가 빼꼼 얼굴을 내밀었지요.",
-  "아이가 나무에서 조심조심 내려왔어요.\n{주인공:이가} 웃으며 손을 내밀었지요.\n“우리 아지트에서 같이 놀래?”\n아이가 고개를 끄덕였어요.\n“응! 나도 같이 놀고 싶었어.”\n셋은 함께 아지트로 돌아갔답니다.",
+  "아이가 나무에서 조심조심 내려왔어요.\n{주인공:이가} 웃으며 손을 내밀었지요.\n“우리 아지트에서 같이 놀래?”\n아이가 고개를 끄덕였어요.\n“응! 나도 같이 놀고 싶었어.”\n셋은 함께 아지트로 걸었어요.",
   "“친구를 찾았다!”\n{주인공:이는} %CELEBRATE_ACT%.\n새 친구가 조개껍데기 빈칸에 이름을 꾹꾹 썼어요.\n그러고는 빈 의자에 폭 앉았지요.\n“친구야, 내일도 우리 셋이 같이 놀자!”"
  ]
 }

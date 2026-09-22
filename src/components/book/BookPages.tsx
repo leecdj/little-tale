@@ -10,7 +10,7 @@
  *
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**.
  */
-import { Fragment, forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { HiddenMilli } from "@/components/book/HiddenMilli";
 import type { MilliSpot } from "@/lib/hiddenMilli";
 import { bookShellCopy, fill } from "@/lib/bookShellCopy";
@@ -29,6 +29,7 @@ import { authorLetter } from "@/lib/authorLetter";
 import { coverByline } from "@/lib/paywallCopy";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import { proseLines, proseSegments } from "@/lib/bookProse";
+import { typesetLine, columnCharsFrom, BOOK_COLUMN_CHARS } from "@/lib/bookTypeset";
 import type { TheaterPiece } from "@/lib/pieceTheater";
 import { cn } from "@/lib/utils";
 
@@ -68,11 +69,36 @@ import { cn } from "@/lib/utils";
  *    「합성이라서」를 근거로 되돌리지 말 것 — 이미 그 사실을 알고 고른 값이다.
  */
 export function BookProse({ content, className, style }: { content: string; className?: string; style?: CSSProperties }) {
+  /* [조판 2026-09-21 · 편집장 지적] 단 폭을 넘는 저작 줄은 **우리가 고른 자리**에서 접는다
+     (`bookTypeset.ts` — 쉼표 > 절 경계 > 어구 경계). 안 그러면 브라우저가 뜻과 무관한 자리에서
+     접는다(「…달려가 바람에 떨어진 / 이름표를…」). 이어진 조각(soft)에는 줄 사이 여백을 주지
+     않는다 — 0.28em은 «저작된 호흡»의 표지이고, 이 접힘은 한 호흡이 길어서 접힌 것뿐이다.
+
+     🔴 **단 폭을 상수로 두면 폰에서 틀린다.** 데스크톱은 글자·여백이 리프에 비례해 22.4자로
+        일정하지만, 폰은 글자가 17px 고정이고 상자만 줄어 360px에서 18자다(에뮬레이션 실측).
+        그래서 제 폭을 직접 잰다 — `useLayoutEffect`라 첫 페인트 **전**에 보정돼 깜빡임이 없다. */
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [cap, setCap] = useState(BOOK_COLUMN_CHARS);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const fontPx = parseFloat(getComputedStyle(el).fontSize);
+      setCap(columnCharsFrom(el.clientWidth, fontPx));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;       // jsdom·구형 브라우저 — 기본값으로 산다
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const typeset = proseLines(content).flatMap((line, i) =>
+    typesetLine(line, cap).map((text, k) => ({ text, key: `${i}-${k}`, spaced: i > 0 && k === 0 })));
   return (
-    <p className={className} style={style}>
-      {proseLines(content).map((line, i) => (
-        <span key={i} className={cn("block", i > 0 && "mt-[0.28em]")}>
-          {proseSegments(line).map((seg, j) =>
+    <p ref={ref} className={className} style={style}>
+      {typeset.map(({ text, key, spaced }) => (
+        <span key={key} className={cn("block", spaced && "mt-[0.28em]")}>
+          {proseSegments(text).map((seg, j) =>
             seg.dialogue
               /* 색 없음 — 잉크만 지문보다 진하게(위 헤더 「대사 = 굵기」). */
               ? <span key={j} className="text-foreground font-bold" data-dialogue>{seg.text}</span>
