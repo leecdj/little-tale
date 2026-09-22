@@ -4,28 +4,28 @@
   "branch": 1,
   "label": "growth s0B",
   "pages": [
-    "Morning light peeked into the library.\n{주인공} went between the bookshelves.\n“Shh, the books are sleeping!”\n{주인공} %PLAY_ACT%.\n“Today, I’m the library teacher!”",
-    "Just then, a white notebook caught {주인공}'s eye.\n{주인공} %APPROACH_ACT%.\nFrom the first page to the last, it was all blank.\n{주인공} softly touched the paper with a fingertip.\n“Should I write my story here?”\nThe notebook quietly waited.",
-    "{주인공} held the pencil tight.\n“One, two, three! Story, pop!”\nBut {주인공}'s hand stopped and wouldn’t move.\nThe notebook was still all blank.\n“What if I can’t make a story?”",
-    "{주인공} squeezed both fists tight.\n“I’ll make my story anyway.”\nJust then, %HELPER% stood by.\n“It’s okay, let’s start with just one line.”\n{주인공} nodded.",
-    "The two of them carried the notebook to the window.\nBut a book cart was in the way.\nThe wheels creaked, low and slow.\n“Quiet, quiet, no noise!”\nAnd {주인공} %OBSTACLE_ACT%.\n%HELPER% tiptoed across behind.",
-    "By the window, {주인공} and %HELPER% sat side by side.\n{주인공} %MID_ACT%.\nIdeas started to gather, one by one.\nA line of sunshine, a line about the cart, a line of laughing.\n“One, two, three! Story, pop!”\nWords flowed from the pencil tip, one by one.\nBut then the pencil stopped at the fourth line.",
-    "{주인공}'s mind went all blank.\nEven blanker than the notebook.\n“What should I write next?”\nThe pencil wouldn’t move.\n“What if I can’t write again?”\n%HELPER% spoke softly.\n“Let’s find it together.”",
-    "{주인공} and %HELPER% scooted close to the notebook.\n%SOL1_ACT%\nThe pencil scribbled away again.\n“Go, pencil, go!”\n{주인공} wrote line by line to the end.",
-    "{주인공} wrote the title in the last empty spot.\n{주인공} set the pencil down with a tap.\n“One, two, three! Story, pop!”\nThis time, the notebook became a wonderful storybook.\n“I have my own storybook!”\n%HELPER% cheered, “Hooray!”",
-    "“I did it!”\n{주인공} %CELEBRATE_ACT%.\nOf course, it’s a library, so whisper it!\n{주인공} placed the notebook neatly on the shelf.\n“Thank you, notebook.”\n“I’ll write the next story with you too!”"
+    "Morning light peeked into the library.\n{주인공} went between the bookshelves.\n“Shh, everyone is sleeping!”\n“Today, I’m the library keeper!”\n{주인공} %PLAY_ACT%.\n“Who will be my first visitor?”",
+    "Just then, a snowy white notebook peeked out.\n“My first visitor! Welcome, welcome!”\n{주인공} %APPROACH_ACT%.\nThere was not a single word inside.\n“Should I write my story here?”\nThe notebook quietly waited.",
+    "{주인공} held the pencil tight.\n“One, two, three! Story, pop!”\nBut the pencil stopped short. Freeze! It would not budge.\n“Pencil, what’s wrong?”\nThe notebook was still all white.\n“What do I do?”",
+    "{주인공} squeezed both fists tight.\n“I’ll write it anyway. It’s my story!”\nJust then, %HELPER% tiptoed close.\n“It’s okay, let’s start with just one line.”\n“Okay, just one line!”",
+    "The two of them carried the notebook to the window.\nBut a book cart blocked the way!\nOne little push, and the wheels creaked, low and slow.\n“Oh no! Quiet, quiet!”\nAnd {주인공} %OBSTACLE_ACT%.\n%HELPER% followed behind, giggling.\n“Phew, that was close!”",
+    "By the window, {주인공} and %HELPER% sat side by side.\n{주인공} %MID_ACT%.\nThey remembered the day, one thing at a time.\n“A line of sunshine, a line for the cart, a line of laughing!”\n“One, two, three! Story, pop!”\nThe words flowed and flowed, then stopped short at the fourth line.\n“Huh? Again?”",
+    "{주인공}'s mind went all blank.\nEven blanker than the notebook!\n“What should I write next?”\n“I don’t know. Not one bit!”\nThe pencil wouldn’t move.\nThen %HELPER% spoke softly.\n“Let’s find it together.”",
+    "{주인공} and %HELPER% put their foreheads together, bonk!\n%SOL1_ACT%\nScritch, scratch! The pencil raced along.\n“Go, pencil, go!”\n{주인공} wrote one line, then another, all the way to the end.\n“Now just one last thing is left!”",
+    "{주인공} wrote the title in the last empty spot.\n{주인공} set the pencil down with a tap.\nThe two of them shouted together.\n“One, two, three! Story, pop!”\nThis time, the notebook became a wonderful storybook!\n“Wow! It’s my very own storybook!”",
+    "“I did it!”\n{주인공} %CELEBRATE_ACT%.\nVery, very quietly, of course!\n{주인공} slid the notebook gently onto the bookshelf.\n“Thank you, notebook.”\n“I’ll write the next story with you too!”"
   ],
   "language": "en",
   "sourceKo": [
-    "도서관에 아침빛이 살며시 들었어요.\n{주인공:이는} 책꽂이 사이로 들어갔지요.\n\"쉿, 책들이 자고 있나 봐!\"\n{주인공:이는} %PLAY_ACT%.\n\"오늘은 내가 도서관 선생님!\"",
-    "그때 새하얀 공책이 눈에 들어왔어요.\n{주인공:이는} %APPROACH_ACT%.\n첫 장부터 마지막 장까지 새하얗게 비어 있었지요.\n{주인공:이는} 손끝으로 종이를 살살 쓸어 보았어요.\n\"여기에 내 이야기를 써 볼까?\"\n공책은 조용히 기다렸답니다.",
-    "{주인공:이가} 연필을 꼭 쥐었어요.\n\"하나, 둘, 셋! 이야기야, 톡!\"\n그런데 손이 멈칫, 꼼짝도 하지 않았지요.\n공책은 여전히 새하얬어요.\n\"이야기를 못 만들면 어떡하지?\"",
-    "{주인공:이는} 주먹을 꼭 쥐었어요.\n\"그래도 내 이야기를 만들 거야.\"\n그때 %HELPER_가% 곁에 서 있었지요.\n\"괜찮아, 딱 한 줄부터 시작하자.\"\n{주인공:이는} 고개를 끄덕였어요.",
-    "둘은 공책을 들고 창가로 걸어갔어요.\n그런데 책수레가 길 한가운데 서 있었지요.\n바퀴가 삐그덕, 낮게 울었어요.\n\"조용조용, 소리 내면 안 돼!\"\n그리고 {주인공:이는} %OBSTACLE_ACT%.\n%HELPER_가% 뒤따라 살금살금 건너왔답니다.",
-    "창가 자리에 나란히 앉았어요.\n{주인공:이는} %MID_ACT%.\n쓸 거리가 하나둘 모였지요.\n햇살 한 줄, 수레 한 줄, 웃음 한 줄.\n\"하나, 둘, 셋! 이야기야, 톡!\"\n연필 끝에서 글이 하나씩 나왔지요.\n그런데 네 번째 줄에서 연필이 뚝 멈췄답니다.",
-    "머릿속이 갑자기 새하얘졌어요.\n공책보다 더 하얗게요.\n\"그다음엔…… 무슨 말을 쓰지?\"\n연필이 꼼짝도 하지 않았지요.\n\"이번에도 못 쓰면 어떡하지?\"\n%HELPER_가% 조용히 말했어요.\n\"같이 찾아보자.\"",
-    "{주인공:이는} %HELPER_와% 공책 앞으로 바짝 다가앉았어요.\n%SOL1_ACT%\n연필이 다시 사각사각 달렸어요.\n\"연필아, 달려라!\"\n{주인공:이는} 한 줄씩 끝까지 적었답니다.",
-    "마지막 빈자리에 제목을 썼어요.\n{주인공:이는} 연필을 탁 내려놓았지요.\n\"하나, 둘, 셋! 이야기야, 톡!\"\n이번에는 공책이 멋진 이야기책이 되었어요.\n\"내 이야기책이 생겼다!\"\n%HELPER_가% 만세를 불렀어요.",
-    "\"내가 해냈다!\"\n{주인공:이는} %CELEBRATE_ACT%.\n물론 도서관이라 조용조용 외쳐야 해요!\n공책을 책꽂이에 나란히 꽂아 봤지요.\n\"고마워, 공책아.\"\n\"다음 이야기도 너랑 쓸게!\""
+    "도서관에 아침빛이 살며시 들었어요.\n{주인공:이는} 책꽂이 사이로 들어갔지요.\n\"쉿, 다들 자!\"\n\"오늘은 내가 도서관 지킴이!\"\n{주인공:이는} %PLAY_ACT%.\n\"첫 손님은 누구지?\"",
+    "그때 새하얀 공책이 빼꼼 보였어요.\n\"첫 손님이다! 어서 오세요!\"\n{주인공:이는} %APPROACH_ACT%.\n글자가 하나도 없었지요.\n\"내 이야기를 써 볼까?\"\n공책은 조용히 기다렸답니다.",
+    "{주인공:이가} 연필을 꼭 쥐었어요.\n\"하나, 둘, 셋! 이야기야, 톡!\"\n그런데 연필이 멈칫! 꼼짝도 안 했지요.\n\"연필아, 왜 그래?\"\n공책은 아직도 새하얬답니다.\n\"어떡하지?\"",
+    "{주인공:이는} 주먹을 불끈 쥐었어요.\n\"그래도 쓸 거야. 내 이야기니까!\"\n그때 %HELPER_가% 살짝 다가왔지요.\n\"괜찮아, 딱 한 줄부터 써 보자.\"\n\"좋아, 딱 한 줄!\"",
+    "둘은 공책을 들고 창가로 걸어갔어요.\n그런데 책수레가 길을 떡하니 막았지요!\n살짝 밀자 바퀴가 삐그덕 울었어요.\n\"안 돼! 조용조용!\"\n그리고 {주인공:이는} %OBSTACLE_ACT%.\n%HELPER_가% 킥킥 웃으며 뒤따라왔답니다.\n\"휴, 살았다!\"",
+    "창가 자리에 나란히 앉았어요.\n{주인공:이는} %MID_ACT%.\n오늘 겪은 일을 하나씩 떠올렸지요.\n\"햇살 한 줄, 수레 한 줄, 웃음 한 줄!\"\n\"하나, 둘, 셋! 이야기야, 톡!\"\n글이 술술 나오다가 넷째 줄에서 뚝 멈췄답니다.\n\"어? 또?\"",
+    "머릿속이 갑자기 새하얘졌어요.\n공책보다 더 하얗게요!\n\"그다음엔 무슨 말을 쓰지?\"\n\"몰라. 하나도 몰라!\"\n연필이 꼼짝도 하지 않았지요.\n그때 %HELPER_가% 조용히 말했어요.\n\"우리, 같이 찾아보자.\"",
+    "{주인공:이는} %HELPER_와% 이마를 콩 맞댔어요.\n%SOL1_ACT%\n연필이 사각사각 달렸어요.\n\"달려라, 달려!\"\n{주인공:이는} 한 줄, 또 한 줄, 끝까지 적었답니다.\n\"이제 마지막 한 가지만 남았어!\"",
+    "마지막 빈자리에 제목을 척 썼어요.\n{주인공:이는} 연필을 탁 내려놓았지요.\n둘이 함께 외쳤어요.\n\"하나, 둘, 셋! 이야기야, 톡!\"\n이번에는 공책이 멋진 이야기책이 되었답니다!\n\"우아! 내 이야기책이다!\"",
+    "\"내가 해냈다!\"\n{주인공:이는} %CELEBRATE_ACT%.\n물론 아주아주 조용하게요!\n공책을 책꽂이에 살며시 꽂았지요.\n\"고마워, 공책아.\"\n\"다음 이야기도 너랑 같이 쓸게!\""
   ]
 }

@@ -1515,125 +1515,128 @@ The friend sat in front of the picnic blanket.
   growth: {
     0: [
       [ // growth s0A — 도서관
-        /* p1 */ `The morning sun looked into the library.
+        /* p1 */ `The morning library is a quiet land.
 {주인공} walked between the bookshelves.
-“Shh, this is a quiet land.”
+“Today, I’m the library keeper!”
 {주인공} %PLAY_ACT%.
-Grabbed the empty book cart, swish, swish!
-“I’m the library teacher!”`,
+“Let’s go!” The empty book cart rolled through the gap, swish!
+“Is everything all right, dear guests?”`,
         /* p2 */ `Just then, a big book caught {주인공}'s eye.
+“Wow! What’s that up on the bookshelf?”
+{주인공} lifted the storybook with both hands, and those arms went wobble, wobble!
 {주인공} %APPROACH_ACT%.
-The shiny title on the cover sparkled.
-“Wow, it’s so thick.”
-It was heavy with both hands.
-The pages were full of words.`,
-        /* p3 */ `{주인공} read the first line.
-Everything looked all wobbly.
-“How many pages so far?”
-Not even one page yet!
+The pages were packed full of words.
+“How many sleeps until I read it all?”`,
+        /* p3 */ `{주인공} bravely read the first line.
+No matter how much {주인공} read, the same line spun round and round.
+“How many pages so far? Still the first page!”
 “One page, then another! Let’s read to the end!”
-But the book was still hard.`,
-        /* p4 */ `{주인공} sat at the desk.
-{주인공} squeezed both fists tight.
-“I’m going to read this whole book!”
-Just then, %HELPER% came over.
-“Reading it all at once might be hard.”
-“Let’s turn one page at a time.”`,
+But the book was still hard.
+“Ugh, my eyes are spinning round and round!”`,
+        /* p4 */ `{주인공} sat at the desk and squeezed both fists tight.
+“Just you wait. I’m going to read to the very end!”
+Just then, %HELPER% popped right up.
+“Whoa, you scared me!”
+“All at once is hard. Let’s turn one page at a time.”`,
         /* p5 */ `The two of them headed to the window seat.
 But a big book cart was in the way.
-The wheels went squeak, squeak!
-“Shh, we have to be quiet!”
+The wheels went creak, creak!
+“Shh! Mission start!”
 {주인공} %OBSTACLE_ACT%.
-The two of them giggled softly.`,
-        /* p6 */ `{주인공} and %HELPER% at last sat at the window seat.
-But a hard word popped up.
+The two of them covered their mouths and giggled.
+“Mission success!”`,
+        /* p6 */ `At last, they sat at the window seat.
+But a hard word stood right in the way.
 {주인공} %MID_ACT%.
-“Aha, that’s what it means!”
+“Aha! So that’s what it means!”
 “One page, then another! Let’s read to the end!”
 The pages went rustle, rustle.
-Next {주인공}'s eyelids started to droop.`,
+Little by little, {주인공}’s eyelids grew heavy.`,
         /* p7 */ `{주인공}‘s fingers felt heavy on the page.
-The words looked more and more crowded.
-{주인공}’s eyes started to close.
+The words looked more and more packed together.
+{주인공}’s sleepy eyes almost closed.
 “We still have half left... should we give up?”
-%HELPER% whispered.
-“Just a little more, let’s read together.”`,
-        /* p8 */ `{주인공} and %HELPER% tapped each other’s shoulders.
+Just then, %HELPER% whispered in {주인공}’s ear.
+“Just a little more. Let’s read together.”`,
+        /* p8 */ `{주인공} and %HELPER% hooked their pinky fingers tight.
+“All the way to the end, promise!”
 %SOL1_ACT%
-“Phew, now we can finish it!”
 The pages left got smaller, one by one.
-“How many pages so far?”
-At last, only the final page remained.`,
+“Guess how many pages left? Just one page now!”`,
         /* p9 */ `{주인공} opened the last page.
 %HELPER% nodded.
 “One page, then another! Let’s read to the end!”
 {주인공} read the last line slowly.
 Thud! The big book closed.
-“I read it all the way to the end!”`,
+“I read it all! The real end!”`,
         /* p10 */ `“I did it!”
 {주인공} %CELEBRATE_ACT%.
-But it’s the library, so very quietly!
-{주인공} patted the book cover.
+But this is the quiet land, so very, very quietly!
+{주인공} stroked the book cover softly.
 “Thank you, book.”
-“I’ll come see you tomorrow and the next day!”`,
+“I’ll come see you tomorrow, and the day after too!”`,
       ],
       [ // growth s0B — 도서관
         /* p1 */ `Morning light peeked into the library.
 {주인공} went between the bookshelves.
-“Shh, the books are sleeping!”
+“Shh, everyone is sleeping!”
+“Today, I’m the library keeper!”
 {주인공} %PLAY_ACT%.
-“Today, I’m the library teacher!”`,
-        /* p2 */ `Just then, a white notebook caught {주인공}'s eye.
+“Who will be my first visitor?”`,
+        /* p2 */ `Just then, a snowy white notebook peeked out.
+“My first visitor! Welcome, welcome!”
 {주인공} %APPROACH_ACT%.
-From the first page to the last, it was all blank.
-{주인공} softly touched the paper with a fingertip.
+There was not a single word inside.
 “Should I write my story here?”
 The notebook quietly waited.`,
         /* p3 */ `{주인공} held the pencil tight.
 “One, two, three! Story, pop!”
-But {주인공}'s hand stopped and wouldn’t move.
-The notebook was still all blank.
-“What if I can’t make a story?”`,
+But the pencil stopped short. Freeze! It would not budge.
+“Pencil, what’s wrong?”
+The notebook was still all white.
+“What do I do?”`,
         /* p4 */ `{주인공} squeezed both fists tight.
-“I’ll make my story anyway.”
-Just then, %HELPER% stood by.
+“I’ll write it anyway. It’s my story!”
+Just then, %HELPER% tiptoed close.
 “It’s okay, let’s start with just one line.”
-{주인공} nodded.`,
+“Okay, just one line!”`,
         /* p5 */ `The two of them carried the notebook to the window.
-But a book cart was in the way.
-The wheels creaked, low and slow.
-“Quiet, quiet, no noise!”
+But a book cart blocked the way!
+One little push, and the wheels creaked, low and slow.
+“Oh no! Quiet, quiet!”
 And {주인공} %OBSTACLE_ACT%.
-%HELPER% tiptoed across behind.`,
+%HELPER% followed behind, giggling.
+“Phew, that was close!”`,
         /* p6 */ `By the window, {주인공} and %HELPER% sat side by side.
 {주인공} %MID_ACT%.
-Ideas started to gather, one by one.
-A line of sunshine, a line about the cart, a line of laughing.
+They remembered the day, one thing at a time.
+“A line of sunshine, a line for the cart, a line of laughing!”
 “One, two, three! Story, pop!”
-Words flowed from the pencil tip, one by one.
-But then the pencil stopped at the fourth line.`,
+The words flowed and flowed, then stopped short at the fourth line.
+“Huh? Again?”`,
         /* p7 */ `{주인공}'s mind went all blank.
-Even blanker than the notebook.
+Even blanker than the notebook!
 “What should I write next?”
+“I don’t know. Not one bit!”
 The pencil wouldn’t move.
-“What if I can’t write again?”
-%HELPER% spoke softly.
+Then %HELPER% spoke softly.
 “Let’s find it together.”`,
-        /* p8 */ `{주인공} and %HELPER% scooted close to the notebook.
+        /* p8 */ `{주인공} and %HELPER% put their foreheads together, bonk!
 %SOL1_ACT%
-The pencil scribbled away again.
+Scritch, scratch! The pencil raced along.
 “Go, pencil, go!”
-{주인공} wrote line by line to the end.`,
+{주인공} wrote one line, then another, all the way to the end.
+“Now just one last thing is left!”`,
         /* p9 */ `{주인공} wrote the title in the last empty spot.
 {주인공} set the pencil down with a tap.
+The two of them shouted together.
 “One, two, three! Story, pop!”
-This time, the notebook became a wonderful storybook.
-“I have my own storybook!”
-%HELPER% cheered, “Hooray!”`,
+This time, the notebook became a wonderful storybook!
+“Wow! It’s my very own storybook!”`,
         /* p10 */ `“I did it!”
 {주인공} %CELEBRATE_ACT%.
-Of course, it’s a library, so whisper it!
-{주인공} placed the notebook neatly on the shelf.
+Very, very quietly, of course!
+{주인공} slid the notebook gently onto the bookshelf.
 “Thank you, notebook.”
 “I’ll write the next story with you too!”`,
       ],
@@ -1641,358 +1644,382 @@ Of course, it’s a library, so whisper it!
     1: [
       [ // growth s1A — 작은 무대
         /* p1 */ `The little stage lights turned on.
-{주인공} walked between the seats.
-Empty chairs were lined up neatly.
+“Wow! A stage!”
+{주인공} walked between the empty seats.
+“Chair guests, let’s put on a show!”
 {주인공} %PLAY_ACT%.
 “Today, I’m going to sing!”`,
         /* p2 */ `{주인공} %APPROACH_ACT%.
-The seats came into view.
-“What if I sing from here?”
-{주인공} took a big breath.
-{주인공}'s heart went thump, thump!`,
+“Ooh, this is fancy!”
+It was just the right spot for singing.
+{주인공}'s heart went thump, thump!
+“Should I try singing too?”`,
         /* p3 */ `{주인공} opened wide to sing.
 But no sound came out.
+Squeak! Out came a tiny mosquito sound.
 “Uh-oh, where did my voice go?”
-Not a peep came out.
 {주인공}’s heart went boom-boom.
 “What if I can’t sing?”`,
         /* p4 */ `{주인공} sat at the edge of the stage.
-{주인공} squeezed both fists tight.
-“I will sing in front of everyone.”
+“I’m still going to sing.”
 Just then, %HELPER% came over.
-“Start small, one step at a time.”
-{주인공} nodded slowly.`,
-        /* p5 */ `The two of them headed to the middle of the stage.
-Just then, the long curtain slid down.
-The way was all covered up.
-“Oh no, the curtain blocked the way!”
+“Just let out one small sound at a time.”
+{주인공} nodded gently.
+“Okay, I’ll try!”`,
+        /* p5 */ `The two of them walked to the middle of the stage.
+Just then, the long curtain slid down with a swish.
+“Oh no! The way is blocked!”
 {주인공} %OBSTACLE_ACT%.
-The curtain wiggled, and {주인공} giggled.`,
-        /* p6 */ `{주인공} finally stood in the middle of the stage.
-{주인공} %MID_ACT%.
+The curtain wiggled softly.
+“See that? Wasn’t I cool?”`,
+        /* p6 */ `At last, {주인공} stood in the middle of the stage.
 %HELPER% tapped the beat.
-Then a very tiny sound came out.
-“My voice is back!”
-Just then, a big light shone on {주인공}'s face.`,
-        /* p7 */ `The bright light made everything white.
+Pop! A tiny little voice came out.
+“It’s back! My voice!”
+{주인공} %MID_ACT%.
+A big bright light poured right down.`,
+        /* p7 */ `Everything turned white.
 {주인공} blinked and blinked.
-“Oh no! I can’t remember any words!”
+“Huh? All the words are gone!”
 {주인공}'s mouth moved with no sound.
-“What do I do now?”
-%HELPER% whispered nearby.
-“It’s okay, the song won’t run away.”`,
-        /* p8 */ `{주인공} and %HELPER% took a deep breath together.
+%HELPER% whispered softly.
+“It’s okay. The song won’t run away.”`,
+        /* p8 */ `{주인공} and %HELPER% faced each other and breathed together.
+Whoosh, ahh!
 %SOL1_ACT%
 The bright light wasn’t scary anymore.
-{주인공} took a breath and stood tall.
-“I can do it now.”`,
-        /* p9 */ `{주인공} looked ahead.
-Sang the first line clearly.
-The next line followed.
-All the way to the last line!
-Clap, clap, clap! The audience cheered.`,
+{주인공} stood up straight and tall.
+“Now I can sing!”`,
+        /* p9 */ `{주인공} looked up and faced the front.
+The first line rang out strong and clear.
+“Wait! I’m singing right now!”
+The second line, then the last line, all the way!
+Clap, clap, clap! Applause poured from the seats.`,
         /* p10 */ `“I did it!”
 {주인공} %CELEBRATE_ACT%.
 The lights spun around the stage.
-The floor sparkled and shone.
+The floor sparkled, shiny and bright.
 “Thank you, stage.”
 “Let’s sing here together next time!”`,
       ],
       [ // growth s1B — 작은 무대
-        /* p1 */ `A bright light turned on the little stage.
+        /* p1 */ `Pop! A bright light lit up the little stage.
 {주인공} walked between the seats.
-Empty chairs sparkled in rows.
+“Hello, empty chair guests! Watch me closely!”
 {주인공} %PLAY_ACT%.
 “I’m the star of the stage today!”`,
         /* p2 */ `{주인공} %APPROACH_ACT%.
-The round light sparkled yellow on the floor.
-“How about dancing here?”
-“I’m already excited. Wow!”`,
-        /* p3 */ `{주인공} took a step forward.
+“Huh? What is that?”
+In the middle of the stage, a round light sparkled.
+“A shiny yellow circle of light!”
+“How about dancing up there? I’m excited already!”`,
+        /* p3 */ `{주인공} hopped one step forward.
 Hands up, feet to the side!
 “One, two, three! Toes, dance!”
-But {주인공}'s feet got tangled.
+But the little feet got all twisted up.
+“Whoa? Toes, where are you going?”
 “What if I can’t dance?”`,
         /* p4 */ `{주인공} sat at the edge of the stage and squeezed a fist.
-“I still want to dance for fun.”
-Just then, %HELPER% came over.
-“Let’s count the beat together.”
-“I’ll count with you from the side.”`,
+“But I still want to dance to the end!”
+Just then, %HELPER% slid right over.
+“Did your toes lose their way?”
+“Count the beat one by one, and you’ll see the way. I’ll count with you!”
+“Really? Yes, let’s do it!”`,
         /* p5 */ `The two of them walked to the middle of the stage.
-But the curtain slid down softly.
-The round light hid behind the curtain.
-“Oh no, is the curtain playing hide and seek?”
+But then, swish! The curtain slid down.
+Poof! The circle of light hid behind the curtain.
+“Hey! Give my circle back!”
 {주인공} %OBSTACLE_ACT%.
-“There’s always a way!”`,
-        /* p6 */ `Finally, {주인공} stood in the middle of the round light.
+“Wait, circle of light! Here I come!”`,
+        /* p6 */ `At last, {주인공} stood right in the middle of the circle of light.
 {주인공} %MID_ACT%.
 “One, two, three! Toes, dance!”
-Toes tapped right on the beat.
-“It works!”`,
+Tap, tap! The toes landed right on every beat.
+“It works! My toes are listening!”`,
         /* p7 */ `Just then, feet got all tangled up.
-The body wobbled.
-“I feel like I’m going to fall!”
+The little body wobbled this way and that.
+“Whoa! The stage is spinning round and round!”
 {주인공} waved both arms in a hurry.
 %HELPER% quickly stood by.
-“Slowly, just look here.”`,
-        /* p8 */ `%SOL1_ACT%
-The wobbly body stood up straight again.
-{주인공} stood side by side with %HELPER% and tapped a toe.
-“Now I can do it.”`,
+“It’s okay. Slowly, just look right here!”`,
+        /* p8 */ `{주인공} looked right at %HELPER% and took a slow breath.
+%SOL1_ACT%
+{주인공} stood up tall and grinned.
+“So I just walk on the beat!”
+“Now, one last spin! Here I go!”`,
         /* p9 */ `{주인공} took another step.
 “One, two, three! Toes, dance!”
-Hands and feet matched the beat just right.
-Spin, all the way around!
+This time, hands and feet matched the beat just right.
+Whirl! One last spin, all the way around!
 Clap, clap, clap!
 “I danced all the way to the end!”`,
         /* p10 */ `“I did it!”
 {주인공} %CELEBRATE_ACT%.
-The lights twinkled around {주인공}'s toes.
-{주인공} brushed the stage floor with a hand.
+The lights twinkled and followed the dancing toes.
+{주인공} gently brushed the stage floor.
 “Thank you, stage.”
-“Let’s dance here again next time!”`,
+“Circle of light, let’s dance together again next time!”`,
       ],
     ],
     2: [
       [ // growth s2A — 미술 교실
         /* p1 */ `Sunlight streamed into the art room.
 {주인공} stood in front of the shelf.
-“There’s so much stuff!”
-Clay, paint, and paper were all lined up.
+“Hello, clay! Hello, drawing paper!”
+All the art things smiled and waited.
 {주인공} %PLAY_ACT%.
 “What should I try first today?”`,
-        /* p2 */ `Just then, the soft clay caught {주인공}'s eye.
+        /* p2 */ `Just then, one lump of clay stood out.
 {주인공} %APPROACH_ACT%.
-{주인공} pulled the clay closer.
-“Should I make a doll?”
-When {주인공} tried to shape the body, it kept squishing down.
-“Huh, why is it doing this?”`,
-        /* p3 */ `{주인공} stuck on the arms and legs.
+“Let’s make a doll!”
+Swoosh! One pull, and the little body stood up.
+The squishy body slowly flopped back down.
+“Huh? Why do you keep lying down?”`,
+        /* p3 */ `Poke, poke! On went the arms and legs.
 “Rub, rub, press! Arms and legs, stay on!”
 Plop, plop.
-The arms and legs fell off.
-Only the body was left standing.
-“What if I can’t make it?”`,
+The arms and legs ran off in every direction.
+Only the body was left, all alone.
+“Oh no! What if I can’t make it?”`,
         /* p4 */ `{주인공} squeezed both fists tight.
-“I will make it!”
+“I won’t give up! I will make it!”
 Just then, %HELPER% came over.
-“If you stick it on fast, it falls off.”
-“Let’s rub the clay first.”`,
-        /* p5 */ `The two of them decided to go to the big table.
-But on the way, a paint jar had tipped over.
-Colorful paint spilled on the floor!
-“It’s a rainbow puddle. Wow!”
+“Want to hear a little secret?”
+“Poke it on, and it plops off. Let’s rub, rub first!”`,
+        /* p5 */ `The two of them set off for the big table.
+Uh-oh! A paint jar had tipped over.
+Drip, drip! The paint spread out on the floor!
+“Wow! A rainbow puddle!”
 {주인공} %OBSTACLE_ACT%.
 The two of them giggled.`,
-        /* p6 */ `On the big table, {주인공} put the clay down softly.
+        /* p6 */ `{주인공} and %HELPER% set the clay on the big table.
 {주인공} %MID_ACT%.
 “Rub, rub, press! Arms and legs, stay on!”
-One arm stuck on tight.
-“One side is stuck!”
-Just then, the arm slowly drooped.`,
+Snap! One arm stuck on tight.
+“Yes! It’s on!”
+But then the arm slowly drooped down.
+“Whoa, no, no!”`,
         /* p7 */ `Plop! The arm fell off again.
 The leg rolled away too.
 “Stick it on, and it falls off!”
-“Should we give up?”
-%HELPER% said.
-“If it falls, just stick it back on.”`,
+“Should we give up now?”
+%HELPER% smiled and said,
+“If it falls off, we can stick it back on a hundred times!”`,
         /* p8 */ `{주인공} rolled up sleeves with %HELPER%.
+“Operation Rub, Rub!”
+Together they rubbed and rubbed until the clay was soft.
 %SOL1_ACT%
-“Will it work this time?”
-{주인공} held a breath and let go.`,
-        /* p9 */ `{주인공} picked up a brush and dotted the doll’s eyes.
-“Rub, rub, press! Arms and legs, stay on!”
-Even with a little shake, it didn’t move.
-The doll stood up straight.
-“Hello!”
+{주인공} held a breath and waited.
+“Please, please don’t fall off!”`,
+        /* p9 */ `“Rub, rub, press! Arms and legs, stay on!”
+They gave it a little shake.
+It didn’t budge one bit!
+“You’re not running away now!”
+{주인공} took a brush and dotted on two little eyes.
+The doll stood up tall.
 “I made it. I did it!”`,
         /* p10 */ `{주인공} %CELEBRATE_ACT%.
-{주인공} put the doll in the middle of the shelf.
+Up went the doll, right in the middle of the shelf.
+“It looks wonderful!”
 {주인공} smiled a big proud smile.
 “Thank you, clay.”
-“Let’s decide what to make tomorrow too!”`,
+“I’ll make things with you tomorrow, too.”`,
       ],
       [ // growth s2B — 미술 교실
-        /* p1 */ `The afternoon sun came into the art room.
+        /* p1 */ `The afternoon sun filled the art room.
 {주인공} stood in front of the shelf.
-“Wow, it’s full of fun art stuff!”
+“Wow! A mountain of paints!”
 {주인공} %PLAY_ACT%.
-“What should I try first today?”`,
-        /* p2 */ `Just then, a white piece of paper was waiting for {주인공}.
+Something white peeked out from the corner of the shelf.
+“Huh? What’s that?”`,
+        /* p2 */ `A snow-white sheet of drawing paper was waiting for {주인공}.
+“It was you! Let’s paint a picture together!”
 {주인공} %APPROACH_ACT%.
-{주인공} looked at the colorful paints one by one.
-And spread the white paper flat.
-{주인공} tapped the brush tip lightly.
-“Hmm, what should I draw?”
-The paper was still white and quiet.`,
-        /* p3 */ `{주인공} dipped the brush in paint and dabbed it.
+Smoothing the paper out, nice and flat.
+“What should I draw for you? Drumroll, please!”`,
+        /* p3 */ `{주인공} dipped the brush deep into the paint.
 “Swish, swish, come out, great picture!”
-Oh no! The paint dripped down.
-A big splotch appeared on the paper.
-“Oh no, what if I can’t draw well?”`,
+Oh no! Drip, drip! The paint ran right down.
+A splotch plopped onto the paper, splat!
+“No! My picture!”
+“What if I can’t paint at all?”`,
         /* p4 */ `{주인공} squeezed both fists tight.
-“I’ll still make a great picture.”
-Just then, %HELPER% came over.
-“Just a little water, and brush softly!”
-“Start with your favorite color.”`,
-        /* p5 */ `The two of them decided to go to the big table.
-But paint was all over the floor.
-Someone must have spilled a paint jar.
-“It’s a colorful lake. Wow!”
+“I won’t cry. I’ll paint it again!”
+Just then, %HELPER% slid right over.
+“Just a little water, and a gentle brush tip!”
+{주인공} looked up with big, shiny eyes.
+“Let’s try again at the big table!”`,
+        /* p5 */ `The two of them set off for the big table.
+A puddle of paint spread wide across the floor.
+“Look! A colorful lake!”
 {주인공} %OBSTACLE_ACT%.
-The two of them looked at each other and giggled.`,
-        /* p6 */ `{주인공} and %HELPER% spread the paper on the big table.
+The two of them giggled.
+“Okay, this time it’s for real!”`,
+        /* p6 */ `{주인공} and %HELPER% spread the drawing paper wide on the big table.
 {주인공} %MID_ACT%.
-“Swish, swish, come out, great picture!”
-Colors spread softly from the brush tip.
-“It’s working!”
-Just then, an elbow knocked over the water cup.`,
-        /* p7 */ `Water spilled all over the paper.
-The colors mixed and flowed together.
-“The picture is all smudged!”
-“What do we do now?”
-%HELPER% said quietly.
-“It’s okay! A smudge can be a great picture too.”`,
-        /* p8 */ `{주인공} and %HELPER% scooted close to the paper.
+“Brush tip nice and gentle, swish, swish!”
+The colors spread out soft and pretty.
+“It’s working, it’s working!”
+But then an elbow bumped the water cup. Thunk!
+“Uh-oh?”`,
+        /* p7 */ `Splash! Water poured all over the paper.
+The colors tangled and ran everywhere.
+“My picture! It’s all smudged!”
+A little sniffle tried to sneak out.
+Just then, %HELPER% patted {주인공} on the shoulder.
+“It’s okay. Together, the two of us can find a way!”`,
+        /* p8 */ `{주인공} and %HELPER% put their heads together and looked at the paper.
 %SOL1_ACT%
-“Hey! The smudge turned into a picture!”
-“Wow! It’s even better!”
-{주인공} held the brush tightly with confidence.`,
-        /* p9 */ `{주인공} added the last color.
+“Wow! Now I can paint!”
+%HELPER% smiled a big, warm smile.
+“See? What did I tell you?”
+{주인공} gripped the brush tight again.
+“Let’s go all the way to the end!”`,
+        /* p9 */ `{주인공} dotted on the very last color.
 “Swish, swish, come out, great picture!”
-The paper was filled with bright colors.
-“I painted it. I did it!”
-Brush tap!
-{주인공} smiled a big proud smile.`,
+This time, the paint listened well.
+The drawing paper filled up with grand, happy colors.
+{주인공} set the brush down with a proud little tap.
+“I painted it! I really, truly painted it!”`,
         /* p10 */ `“I did it!”
 {주인공} %CELEBRATE_ACT%.
-{주인공} put the painting on the shelf.
-The colors shone and sparkled.
+{주인공} set the painting neatly on the shelf.
+The colors shone bright and sparkly.
 “Thank you, paper.”
-“Let’s make another amazing picture next time!”`,
+“Next time, let’s paint together again!”`,
       ],
     ],
     3: [
       [ // growth s3A — 자전거 동산
         /* p1 */ `A cool breeze blew across Bike Hill.
-{주인공} stood at the bottom of the hill.
-The gravel path was bumpy.
+“Whee!”
+{주인공} zoomed down the slope.
 Out in the grass, {주인공} %PLAY_ACT%.
-“I can do anything today!”`,
-        /* p2 */ `Just then, {주인공} saw a two-wheeled bike beside the tree.
+“I can do anything today!”
+Just then, a tiny ring-a-ling came riding on the breeze.`,
+        /* p2 */ `The sound came from a bike beside the tree!
 {주인공} %APPROACH_ACT%.
-{주인공} rang the bell. Ding ding!
-“Oh? No training wheels?”
-{주인공}’s toes just touched the ground.
+{주인공} gave the bell a ring. Ding-ding!
+“Oh? You don’t have training wheels!”
+{주인공}’s toes only just touched the ground.
 “This is so exciting. Wow!”`,
         /* p3 */ `{주인공} took a deep breath and put a foot on the pedal.
-“Look ahead, pedal, ring-ring!”
-Oops! {주인공} wobbled to one side.
+“It’s a spell. Look ahead, pedal, ring-ring!”
+The wheel rolled one slow half turn.
+Wobble!
 {주인공} quickly put one foot down.
-“Phew, what if I can’t ride alone?”`,
+“Don’t wobble, bike!”
+“What if I can’t ride all by myself?”`,
         /* p4 */ `{주인공} stood next to the bike again.
 {주인공} squeezed both fists tight.
-“I’m going to ride this bike!”
-Just then, %HELPER% came over.
-“If you stop, you’ll wobble. Look ahead and go slow!”`,
+“Two-wheeler, today is the day I ride you!”
+Just then, %HELPER% came over with a big grin.
+“Your spell carried all the way down the uphill path! Let’s try it together!”
+“Okay!”`,
         /* p5 */ `The two of them took the flat path, avoiding the hill.
-But right in the middle of the path was a big patch of pebbles.
-Bumpity-bump, crunch-crunch!
-“Let’s take a little break here, bike.”
+A bumpy patch of gravel blocked the way.
+Crunch-crunch, bumpity-bump!
+“Bike, you take a little rest.”
 {주인공} %OBSTACLE_ACT%.
-%HELPER% followed, pushing the bike.`,
-        /* p6 */ `After the bumpy gravel, the path was smooth again.
+%HELPER% came along, pulling the bike.
+“Rocky road, when will you end?”`,
+        /* p6 */ `The path turned smooth again.
 {주인공} got on the seat and %MID_ACT%.
-%HELPER% held the seat tight from behind.
+%HELPER% held the saddle tight from behind.
+The two of them shouted together.
 “Look ahead, pedal, ring-ring!”
 The wheels rolled along, fast and strong.
-“Wow, I’m going!”
-Then all at once, there was nothing behind {주인공}.`,
-        /* p7 */ `The hand holding the seat let go!
+“Here I go! Huh? Why does it feel empty behind me?”`,
+        /* p7 */ `The hand holding the saddle had let go!
 {주인공} was pedaling all alone.
-The bike wobbled and shook.
-“I can’t do it alone!”
-The path looked so far away.
+The bike did a wibbly-wobbly dance.
+“Whoa, I can’t do it alone!”
 “Should we give up?”
-%HELPER% shouted from behind.
-“Can you hear me? Just look ahead and pedal!”`,
-        /* p8 */ `With %HELPER% right there, {주인공} looked straight ahead.
-Cheered on by %HELPER%, {주인공} pedaled hard.
+Just then, %HELPER% shouted.
+“Remember our spell?”`,
+        /* p8 */ `{주인공} and %HELPER% shouted with one voice.
+“Look ahead, pedal, ring-ring!”
 %SOL1_ACT%
-{주인공} held the handlebars tight.
-“Oh? I’m riding all by myself!”
-The wind tickled {주인공}’s cheeks.`,
-        /* p9 */ `The wheels spun round and round.
+{주인공}’s hands squeezed the handlebars tight.
+The wind tickled {주인공}’s cheeks.
+“Huh? Wow! I’m riding all by myself!”`,
+        /* p9 */ `The wheels sang a happy song.
+Zoom-zoom!
 “Look ahead, pedal, ring-ring!”
 {주인공} rode steadily and looked straight ahead.
-Zoom! All the way to the end without stopping!
-“I did it all by myself!”`,
-        /* p10 */ `“I did it!”
-{주인공} %CELEBRATE_ACT%.
-{주인공} parked the bike neatly by the tree.
-The seat glowed softly in the evening light.
+{주인공} didn’t stop once, all the way to the end of the path.
+“I did it! I rode all by myself!”`,
+        /* p10 */ `{주인공} %CELEBRATE_ACT%.
+{주인공} parked the two-wheeler neatly by the tree.
+The saddle glowed softly in the evening light.
 {주인공} smiled a big proud smile.
-“Thank you, bike.”
-“I’ll ride with you here again tomorrow!”`,
+“Thank you, bike. I’ll ride with you again tomorrow!”
+Ring-a-ling!
+The bell rang a happy hello, too.`,
       ],
       [ // growth s3B — 자전거 동산
         /* p1 */ `A cool breeze blew across Bike Hill.
 {주인공} stood at the bottom of the hill.
-The grass swayed softly.
 Out in the grass, {주인공} %PLAY_ACT%.
-“I can do anything today!”`,
+The wind scurried off, up and over the hill.
+“Huh? Where are you going?”`,
         /* p2 */ `Just then, {주인공} saw the top of the hill past the bike.
 {주인공} %APPROACH_ACT%.
-The hill stretched up and up.
-“Can I get all the way up there?”
-A tree stood at the top.
-“It’s really far. Wow!”`,
+The uphill slope stretched up and up.
+A tree stood tall at the very top.
+“Wow, it’s really far!”
+“Can I get all the way up there?”`,
         /* p3 */ `{주인공} pushed the pedals hard.
 “One turn, another turn! To the top!”
 Ding ding!
-But the wheels kept slipping back.
-{주인공} didn’t get far and had to stop.
+But the wheels slid back, and the bell’s ring went quiet.
+“Huh? Hey! I’m going backward!”
+The bike came to a sudden stop.
 “What if I can’t make it up?”`,
-        /* p4 */ `{주인공} held the bike and stood still.
-{주인공} squeezed both fists tight.
+        /* p4 */ `{주인공} held the bike tight.
+{주인공} squeezed both fists, too.
+“I won’t give up!”
 “I will get to the top!”
-Just then, %HELPER% came over.
-“Let’s take it step by step, not all at once.”`,
-        /* p5 */ `The two of them moved toward the hill again.
-But right in the middle of the path was a big patch of pebbles.
+Just then, %HELPER% came over with a big grin.
+“Let’s take it step by step, not all at once!”`,
+        /* p5 */ `The two of them set off toward the hill again.
+But a wide patch of gravel blocked the path.
 Bumpity-bump, crunch-crunch!
-“Bike, let’s go slowly here.”
+“Bike, let’s cross nice and slow.”
 {주인공} %OBSTACLE_ACT%.
-%HELPER% followed, pushing the bike.`,
-        /* p6 */ `After the pebbles, the real uphill path began.
+%HELPER% huffed and puffed, pulling the bike over every bump.
+“We’re not even halfway across!”`,
+        /* p6 */ `Past the gravel, the uphill path began.
 {주인공} %MID_ACT%.
 “One turn, another turn! To the top!”
 The bike slowly went up.
-“It’s going up!”
+“It’s working, it’s working! It’s going up!”
 Just then, {주인공}'s legs started to feel weak.`,
-        /* p7 */ `The pedals felt as heavy as rocks.
-{주인공} climbed off the bike with a plod.
+        /* p7 */ `This time, the pedals would not budge at all.
+Huff, puff!
+{주인공} slid off the bike, all worn out.
 “My legs have no strength left.”
 “I guess this is it.”
-When {주인공} got upset, %HELPER% stood right there too.
+Just then, %HELPER% came and stood right beside {주인공}.
 “Don’t just look up there, look right in front of you.”`,
-        /* p8 */ `%SOL1_ACT%
-“Phew, what a relief!”
-{주인공} stood next to %HELPER% and held the handlebars tight again.
-Then {주인공} got back on the seat.
+        /* p8 */ `{주인공} hooked pinky fingers with %HELPER%.
+“Let’s go together!”
+%SOL1_ACT%
+Then {주인공} hopped up onto the saddle.
 The wheels went around and around.`,
-        /* p9 */ `{주인공} looked up fast.
-“Wow! The big tree is right there!”
+        /* p9 */ `Just then, the air up above turned cool.
+{주인공} looked up fast.
+“Wow! The tree is right there!”
 “One turn, another turn! To the top!”
 {주인공} pedaled with spirit.
 Finally, {주인공} reached the tree.
-“I made it up the hill!”`,
+“The top! I made it all the way up!”`,
         /* p10 */ `“I did it!”
 {주인공} %CELEBRATE_ACT%.
-The hill spread out below.
-{주인공} parked the bike next to the tree.
+The whole hill spread out wide below.
+The breeze came back, soft and gentle.
 “Thank you, bike.”
-“Let’s climb this hill again tomorrow!”`,
+“Let’s climb it together again tomorrow!”`,
       ],
     ],
   },
