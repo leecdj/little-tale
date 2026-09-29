@@ -10,14 +10,16 @@
  * src 선택은 pickBackdropSrc(순수·테스트됨). 씬은 시드 고정 또는 막/목표 전환이라 순차적이지 않아
  * 다음 씬 프리로드는 제거했고, 현재 씬(모바일·데스크탑 변형)만 프리로드해 로드 실패를 조기 감지한다.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import {
   sceneBgSrc,
   sceneBgSrcForScene,
   sceneBgSrcForSceneWide,
+  sceneBgVideoForScene,
   pickBackdropSrc,
 } from "@/lib/sceneProgress";
+import { isLivingStageEnabled } from "@/lib/livingStageFlag";
 
 interface StageBackdropProps {
   theme: string;
@@ -51,6 +53,55 @@ const DESKTOP_MEDIA = "(min-width: 768px)";
 export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
   /** 로드 실패 확정(프로브·img onError) — 재시도 안 함 */
   const [failed, setFailed] = useState<Record<string, boolean>>({});
+  /**
+   * [살아 있는 무대] **어느 영상이** 실제로 재생 중인가(주소 자체를 담는다).
+   *
+   * 🔴 `canplay` 로 판정하면 안 된다(검수 FAIL 2026-09-27). `canplay` 는 «데이터가 쌓였다»일 뿐
+   *    «재생 중»이 아니다. 자동재생이 막히면(iOS 저전력 모드 → NotAllowedError) `canplay` 는
+   *    그대로 오고 `error` 는 안 와서, 정지한 첫 프레임이 0.92 로 **영영 고정된다.**
+   *    같은 리포의 `GamePlayDemo.tsx` 가 이미 같은 사고를 겪고 고쳤다(그쪽 검수 2026-08-29) —
+   *    **`play().catch()` 로 거절을 잡고 `onPlaying` 으로만 켠다.** 여기도 그 계약을 그대로 쓴다.
+   *
+   * 🔴 boolean 이 아니라 **주소**인 이유(검수 경고 2026-09-27): boolean 이면 씬이 갈릴 때
+   *    이펙트의 리셋이 한 틱 늦어, 새 영상이 렌더 첫 프레임에 직전 씬의 `true` 를 물려받는다.
+   *    「실제 재생 전엔 안 보인다」 계약에 한 프레임짜리 구멍이 생긴다. 주소를 담고 «지금 씬과
+   *    같은가»로 비교하면 그 구멍이 구조적으로 없다 — 리셋 이펙트도 함께 사라진다.
+   */
+  const [playingSrc, setPlayingSrc] = useState<string | null>(null);
+
+  /**
+   * 감속 설정이면 **영상을 아예 만들지 않는다.**
+   * 🔴 CSS 로 숨기기만 하면(`motion-reduce:hidden`) 브라우저는 여전히 받아서 재생한다 —
+   *    화면엔 없는데 대역폭·배터리만 쓴다. GamePlayDemo 도 JS 로 막는다.
+   */
+  const reducedMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const videoSrc =
+    isLivingStageEnabled() && !reducedMotion ? sceneBgVideoForScene(theme, scene) : null;
+
+  /* 씬이 갈리면 «재생 중»은 자동으로 거짓이 된다 — 담은 주소가 더는 지금 씬이 아니므로.
+     (리셋 이펙트가 필요 없다 = 한 틱 늦는 창도 없다) */
+  const videoPlaying = playingSrc !== null && playingSrc === videoSrc;
+
+  /**
+   * 재생은 **엘리먼트가 붙는 순간** 건다 — `autoPlay` 속성만으로는 거절을 잡을 수 없기 때문이다.
+   *
+   * 🔴 `useRef` + `[videoSrc]` 이펙트로 하면 **씬 전환에서 새 영상에 `play()` 가 안 불린다**
+   *    (자가 검증 2026-09-27). `AnimatePresence` 안에서는 옛 영상이 exit 하는 동안 두 엘리먼트가
+   *    **동시에 마운트**돼 하나의 ref 를 놓고 다투고, 이펙트가 볼 때 `current` 가 null 이거나
+   *    옛 것일 수 있다. `autoPlay` 를 뺀 상태라 그러면 **전환 후 영상이 영영 안 뜬다.**
+   *    ref 콜백은 «그 노드»를 인자로 받으므로 이 다툼 자체가 없다.
+   *
+   * 거절 이유가 무엇이든 결론은 하나다: 담은 주소가 안 채워지므로 **그림이 그대로 남는다.**
+   * 그게 이 화면에서 옳은 상태다(포스터 대신 «아래 그림»이 그 역할).
+   */
+  const kickPlay = useCallback((node: HTMLVideoElement | null) => {
+    if (!node) return;
+    void node.play().catch(() => setPlayingSrc(null));
+  }, []);
 
   // 현재 씬을 프리로드(모바일·데스크탑 변형 둘 다) — 실패 조기 감지 후 폴백.
   // (씬은 시드로 고정 또는 3막 전환이라 순차 +1 프리로드는 불필요 — 제거)
@@ -109,6 +160,43 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
       {/* 스크림은 씬 이미지가 있을 때만 — 없으면 테마 그라데이션뿐이라 덧댈 것이 없다.
           AnimatePresence **밖**에 두는 이유: 씬이 바뀌어도 조명은 그대로여야 한다.
           안에 넣으면 3.2s 크로스페이드마다 스크림이 같이 깜빡인다. */}
+      {/* [살아 있는 무대] 루프 영상 — 그림 «위»에 얹는다.
+          ⚠️ 그림을 대체하지 않는 이유: 영상이 못 뜨는 경우(파일 없음·autoplay 거부·감속 설정)가
+             실제로 있고, 그때 남아야 하는 것이 지금의 그림이다. 포스터 속성 대신 «아래 그림»이
+             그 역할을 한다 — 크로스페이드·stage-air·스크림을 그림과 똑같이 받기 때문이다.
+          ⚠️ muted 가 없으면 iOS 가 autoplay 자체를 거부한다. playsInline 이 없으면 전체화면으로 뜬다.
+          🔴 AnimatePresence «안»에 있어야 한다 — 밖에 두면 씬이 바뀔 때 옛 영상이 그 프레임에
+             뚝 끊기고, 그 아래 그림은 3.2초에 걸쳐 넘어간다. 「움직이던 것이 갑자기 멎는」
+             하드컷이 된다(검수 FAIL 2026-09-27). nature·adventure 는 영상이 첫 씬에만 있어
+             씬1→씬2 전환이 거의 모든 세션에서 일어난다 — 엣지 케이스가 아니다.
+          🔺 이 한 줄은 **자동 테스트가 못 잡는다**: jsdom 에서는 AnimatePresence 의 exit 중
+             자식이 동기 제거돼, 손 안 댄 `<img>` 크로스페이드조차 «즉시 사라짐»으로 보인다
+             (시도했다가 지웠다). 그래서 **그림과 «같은 기제»를 쓰는 것**으로 보증한다 —
+             그림 쪽 크로스페이드는 프로덕션에서 이미 도는 것이고, 영상은 그 안에 같이 넣었다.
+             최종 확인은 Preview 육안(로드맵 4단계). */}
+      <AnimatePresence initial={false}>
+        {videoSrc && (
+          <m.video
+            key={videoSrc}
+            ref={kickPlay}
+            src={videoSrc}
+            muted
+            loop
+            playsInline
+            preload="auto"
+            aria-hidden
+            initial={{ opacity: 0 }}
+            animate={{ opacity: videoPlaying ? BACKDROP_OPACITY : 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: CROSSFADE_S, ease: "easeInOut" }}
+            className="stage-air absolute inset-0 h-full w-full object-cover"
+            /* 🔴 «진짜 재생 중»일 때만 켠다 — canplay 는 거짓말을 한다(위 주석) */
+            onPlaying={() => setPlayingSrc(videoSrc)}
+            /* 파일이 깨졌거나 코덱이 없어도 끈다 — 그러면 그림이 남는다 */
+            onError={() => setPlayingSrc(null)}
+          />
+        )}
+      </AnimatePresence>
       {imgSrc && <div className="stage-scrim absolute inset-0" />}
       {/* [S10] 극저빈도 빛입자 — 사고 시간(최장 체류)에 방이 완전히 멎지 않게. 개당 16s+
           주기·딜레이 분산이라 화면엔 대개 1개만 떠 있다(과자극 경계 — 벽지는 벽지로 원칙과

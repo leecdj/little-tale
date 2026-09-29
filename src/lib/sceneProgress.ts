@@ -106,6 +106,18 @@ export function sceneBgSrcForScene(theme: string, scene: number | string): strin
 }
 
 /**
+ * 씬별 배경 «영상» — /assets/scenes/{theme}-{sceneIndex}.mp4.
+ *
+ * 그림과 **같은 이름, 확장자만 다르다** — 조회가 그대로 되고, 영상이 없는 씬은 자연히 그림으로 남는다.
+ * 🔴 모든 씬에 영상이 있지는 않다(2026-09-27 기준 nature-1·adventure-1·magic-5 셋뿐).
+ *    그래서 호출부는 «있으면 쓰고 없으면 그림»이어야 하며, 없는 것을 에러로 보지 않는다.
+ */
+export function sceneBgVideoForScene(theme: string, scene: number | string): string {
+  const key = typeof scene === "number" ? Math.min(5, Math.max(1, scene)) : scene;
+  return `/assets/scenes/${theme || "adventure"}-${key}.mp4`;
+}
+
+/**
  * 씬별 배경 — 데스크탑(가로 16:9) 변형: /assets/scenes/{theme}-{sceneIndex}-wide.webp.
  * 기본 {theme}-{n}.webp는 모바일(세로 3:4). StageBackdrop의 <picture>가 화면폭으로 서빙.
  * 한 장으론 모바일·데스크탑 세로/가로 요구가 정반대라 둘 다 최대 선명 불가 → 화면별 에셋 분리.
