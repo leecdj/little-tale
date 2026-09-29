@@ -45,6 +45,33 @@ function probe(f: string, entries: string) {
 }
 
 /** 프레임간 평균 밝기차 — 「정지가 아닌가」만 본다(바닥선). 높일 대상이 아니다. */
+/**
+ * 「정지인가」를 판정하는 자 — **2초 떨어진 두 프레임의 차이**를 본다.
+ *
+ * 🔴 프레임간 평균차(`motion`)로는 판정할 수 없다(실측 2026-09-29). growth-6 은 프레임간
+ *    0.120 이 나와 옛 경고선(<0.2)에 걸렸는데, 2초 차분은 평균 1.30·최대 89 였다 —
+ *    **움직인다. 느릴 뿐이다.** 하필 0.120 은 옛 정지 사고와 같은 숫자였고(그때는 차분이
+ *    «완전 검정»이었다) 그래서 나를 한 번 속였다. 프레임간 지표는 「느림」과 「멈춤」을
+ *    구별하지 못한다 — 부드럽고 느린 움직임은 인접 프레임이 거의 같기 때문이다.
+ *    정지 판정은 **시간을 벌려서** 해야 한다.
+ *
+ * 참고값(전부 사람이 「움직인다」고 확인한 것): nature-1 1.92 · friendship-1 2.30 ·
+ * family-2 2.24 · growth-6 1.30. 진짜 정지는 0 에 붙는다.
+ */
+function stillness(f: string): { mean: number; max: number } {
+  const A = "/tmp/_scene_f1.png", B = "/tmp/_scene_f2.png";
+  run(`ffmpeg -v error -y -ss 0.6 -i "${f}" -frames:v 1 "${A}"`);
+  run(`ffmpeg -v error -y -ss 2.6 -i "${f}" -frames:v 1 "${B}"`);
+  const out = run(`ffmpeg -v error -i "${A}" -i "${B}" -filter_complex ` +
+    `"blend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null - 2>&1`);
+  const mean = Number(/YAVG=([0-9.]+)/.exec(out)?.[1] ?? 0);
+  const outMax = run(`ffmpeg -v error -i "${A}" -i "${B}" -filter_complex ` +
+    `"blend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YMAX:file=-" -f null - 2>&1`);
+  const max = Number(/YMAX=([0-9.]+)/.exec(outMax)?.[1] ?? 0);
+  return { mean, max };
+}
+
+/** 프레임간 평균차 — 참고용으로만 찍는다. 🔴 정지 판정에 쓰지 마라(위 stillness 주석) */
 function motion(f: string): number {
   const tmp = "/tmp/_scene_yavg.txt";
   run(`ffmpeg -v error -y -i "${f}" -vf "format=gray,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=${tmp}" -f null -`);
@@ -99,8 +126,10 @@ async function main() {
   const kb = Math.round(Number(probe(out, "format=size")) / 1024);
   console.log(`\n출력 ${out}`);
   console.log(`  ${probe(out, "stream=width,height").replace(",", "×")} · ${kb}KB · 움직임 ${m.toFixed(3)}`);
-  console.log(m < 0.2
-    ? "  🔴 정지에 가깝다 — end_image 를 썼는지, 프롬프트에 동사가 있는지 확인해라"
+  const st = stillness(out);
+  console.log(`  2초 차분 평균 ${st.mean.toFixed(2)} · 최대 ${st.max}  (프레임간 참고값 ${m.toFixed(3)})`);
+  console.log(st.mean < 0.4
+    ? "  🔴 정지다 — end_image 를 썼는지, 프롬프트에 동사가 있는지 확인해라"
     : "  ✅ 정지가 아니다 (바닥선 통과). 잔잔한지 번잡한지는 «눈으로» 판정한다");
   console.log(`  🔺 객체 수가 원본 그림과 같은지 육안 확인 — 늘었으면 그 장은 못 쓴다(계약)`);
 }
