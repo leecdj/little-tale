@@ -112,9 +112,19 @@ export function sceneBgSrcForScene(theme: string, scene: number | string): strin
  * 🔴 모든 씬에 영상이 있지는 않다(2026-09-27 기준 nature-1·adventure-1·magic-5 셋뿐).
  *    그래서 호출부는 «있으면 쓰고 없으면 그림»이어야 하며, 없는 것을 에러로 보지 않는다.
  */
-export function sceneBgVideoForScene(theme: string, scene: number | string): string {
+export function sceneBgVideoForScene(
+  theme: string,
+  scene: number | string,
+  /**
+   * 🔴 데스크탑(가로) 변형을 달라는 것. 그림이 `-wide.webp` 로 갈리는 것과 **같은 축**이다.
+   *    이게 없으면 데스크탑에서 «가로 그림 위에 세로 영상»이 얹힌다 — 3:4 영상을 16:9 칸에
+   *    object-cover 로 채우면 **세로의 41%만** 보여서, 아래 가로 그림 대비 2.4배 확대된
+   *    가운데 띠가 된다(구도가 아예 다르다). 실측 비율: 세로 864×1184 / 가로 2752×1536.
+   */
+  wide = false,
+): string {
   const key = typeof scene === "number" ? Math.min(5, Math.max(1, scene)) : scene;
-  return `/assets/scenes/${theme || "adventure"}-${key}.mp4`;
+  return `/assets/scenes/${theme || "adventure"}-${key}${wide ? "-wide" : ""}.mp4`;
 }
 
 /**

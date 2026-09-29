@@ -58,10 +58,18 @@ const setFlag = (on: boolean) => { flagOn = on; };
 
 let matchMediaSpy: ReturnType<typeof vi.fn>;
 let playSpy: ReturnType<typeof vi.fn>;
+let reduceMotion = false;
+let wideScreen = false;
 
 beforeEach(() => {
   /* jsdom 엔 matchMedia 가 없다 — 기본은 «감속 아님» */
-  matchMediaSpy = vi.fn().mockReturnValue({ matches: false, media: '', addEventListener() {}, removeEventListener() {} });
+  /* 🔴 쿼리별로 답해야 한다 — 감속과 «데스크탑 폭»이 같은 matchMedia 를 쓰므로,
+     한 값만 돌려주면 감속 테스트가 화면폭까지 참으로 만들어 엉뚱한 경로를 잰다. */
+  reduceMotion = false; wideScreen = false;
+  matchMediaSpy = vi.fn().mockImplementation((q: string) => ({
+    matches: q.includes('prefers-reduced-motion') ? reduceMotion : wideScreen,
+    media: q, addEventListener() {}, removeEventListener() {},
+  }));
   Object.defineProperty(window, 'matchMedia', { writable: true, configurable: true, value: matchMediaSpy });
   /* jsdom 은 play() 를 구현하지 않는다 — 명시 재생이 터지지 않게 스텁 */
   playSpy = vi.fn().mockResolvedValue(undefined);
@@ -114,7 +122,7 @@ test('error 가 오면 꺼진다 — 그림이 남는 것이 옳은 화면', () 
 
 test('🔴 감속 설정이면 video 를 만들지 않는다 (CSS 로 숨기는 것으로는 부족하다)', () => {
   setFlag(true);
-  matchMediaSpy.mockReturnValue({ matches: true, media: '', addEventListener() {}, removeEventListener() {} });
+  reduceMotion = true;
   const { container } = render(<StageBackdrop theme="nature" scene={1} />);
   expect(video(container)).toBeNull();
 });
@@ -163,4 +171,28 @@ test('🔴 씬이 갈리면 새 영상은 «보이지 않는 상태»로 시작�
   expect(next.getAttribute('src')).toBe('/assets/scenes/nature-2.mp4');
   expect(Number(next.style.opacity || '0'),
     '새 영상이 playing 전에 보이면 「실제 재생 전엔 안 보인다」 계약이 깨진다').toBeLessThan(0.1);
+});
+
+test('🔴 데스크탑 폭이면 «가로» 영상을 요청한다 (그림이 -wide 로 갈리는 것과 같은 축)', () => {
+  setFlag(true);
+  wideScreen = true;
+  const { container } = render(<StageBackdrop theme="nature" scene={1} />);
+  /**
+   * 🔴 이 축을 놓쳤었다(2026-09-29 편집장 지적 「모바일이랑 데스크탑 따로 굽는건가?」).
+   *    세로 영상을 데스크탑에 그대로 깔면 3:4 를 16:9 칸에 object-cover 해서 세로의 41%만
+   *    보인다 — 아래 «가로» 그림과 구도가 아예 다르다(864×1184 vs 2752×1536).
+   *    가로 영상이 아직 없어도 맞는 주소를 요청해야 한다: 없으면 onError 로 그림이 남고,
+   *    나중에 구우면 코드 변경 없이 켜진다.
+   */
+  expect(video(container)!.getAttribute('src'),
+    '데스크탑에서 세로 영상을 깔면 가로 그림과 구도가 어긋난다').toBe('/assets/scenes/nature-1-wide.mp4');
+  /* 그림 쪽 가로 소스도 같은 축으로 서 있는지 — 둘이 갈리면 그게 결함이다 */
+  expect(container.querySelector('source')?.getAttribute('srcset')).toBe('/assets/scenes/nature-1-wide.webp');
+});
+
+test('폰 폭이면 세로 영상 — 기본 경로가 안 바뀐다', () => {
+  setFlag(true);
+  wideScreen = false;
+  const { container } = render(<StageBackdrop theme="nature" scene={1} />);
+  expect(video(container)!.getAttribute('src')).toBe('/assets/scenes/nature-1.mp4');
 });

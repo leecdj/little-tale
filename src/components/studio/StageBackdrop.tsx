@@ -79,8 +79,38 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /**
+   * 데스크탑인가 — **그림과 같은 미디어 쿼리**(`DESKTOP_MEDIA`)로 판정한다.
+   *
+   * 🔴 이게 없으면 데스크탑에서 «가로 그림 위에 세로 영상»이 얹힌다. 3:4 영상을 16:9 칸에
+   *    `object-cover` 로 채우면 세로의 **41%만** 보이고(= 2.4배 확대된 가운데 띠),
+   *    아래 가로 그림과 구도가 아예 달라 크로스페이드가 끝나는 순간 화면이 튄다.
+   *    그림이 `<picture>` 로 갈리는 것과 **같은 축으로** 영상도 갈라야 한다.
+   *
+   * 🔺 가로 영상 에셋은 **아직 없다**(2026-09-29). 없으면 `onError` → 주소가 안 채워지고
+   *    → 가로 «그림»이 그대로 남는다. 이미 테스트로 고정된 그 폴백 경로다.
+   *    그래서 이 코드는 **가로 영상을 나중에 구우면 변경 0으로 켜진다.**
+   *
+   * 리스너를 다는 이유: 창 크기는 실제로 바뀐다(감속 설정과 달리 세션 중 자주). 폭이 넘어가면
+   * `videoSrc` 가 갈리고, 주소 비교식이라 새 영상이 «재생 전» 상태로 시작한다.
+   */
+  const [isWide, setIsWide] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia(DESKTOP_MEDIA).matches,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(DESKTOP_MEDIA);
+    const sync = () => setIsWide(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
+
   const videoSrc =
-    isLivingStageEnabled() && !reducedMotion ? sceneBgVideoForScene(theme, scene) : null;
+    isLivingStageEnabled() && !reducedMotion ? sceneBgVideoForScene(theme, scene, isWide) : null;
 
   /* 씬이 갈리면 «재생 중»은 자동으로 거짓이 된다 — 담은 주소가 더는 지금 씬이 아니므로.
      (리셋 이펙트가 필요 없다 = 한 틱 늦는 창도 없다) */
