@@ -147,16 +147,19 @@ export const ChatBubble = ({
     return (
       <div
         data-stage-paper
+        /* 🔴 여백·모서리·기울기까지 **확정 시안 값 그대로**다(px 7/11/12). 내가 「더 나아 보이게」
+           고쳐서 한 번 반려당했다 — index.css `.stage-paper-torn` 주석에 경위. */
         className={cn(
-          "w-fit max-w-full animate-fade-in px-[15px] pt-[9px] pb-[22px]",
-          "stage-paper",
-          `stage-paper-${((paperIndex % 3) + 3) % 3}`,
+          "w-fit max-w-full animate-fade-in px-[11px] pt-[7px] pb-[12px]",
+          "stage-paper stage-paper-torn",
+          `stage-paper-r${((paperIndex % 4) + 4) % 4}`,
           className,
         )}
       >
         {/* 글자 크기는 ADR-0060 확정 20/22 (DESIGN.md §2 등재). `break-keep` = 한국어 단어 중간 줄바꿈 금지.
-            색은 토큰 — `--card-foreground`(28 16% 20%)가 크림 종이 위 본문색이다(하드코딩 금지). */}
-        <p className="stage-paper-ink break-keep text-[20px] font-bold leading-[1.45] text-card-foreground md:text-[22px]">
+            색도 확정 시안 값 hsl(28 22% 22%) — 토큰이 아닌 이유는 이 종이에만 쓰는 잉크색이라서다
+            (`--card-foreground` 28 16% 20% 와 채도가 다르다). 바꾸려면 시안을 같이 고친다. */}
+        <p className="stage-paper-ink break-keep text-[20px] font-bold leading-[1.45] text-[hsl(28_22%_22%)] md:text-[22px]">
           {message}
         </p>
       </div>
