@@ -67,7 +67,13 @@ export const StageMilli = ({ turn, bubbleIndex, bubbleCount, cardsUp, className 
             띠보다 위에 서면 밀리가 자기 말풍선을 가린다. */
       className={[
         "milli-stage pointer-events-none z-[5]",
-        "bottom-[80px] left-[-63px] h-[340px]",
+        /* 🔴 폰 왼쪽 −54px — **−63 에서 옮겼다**(편집장 확정 2026-10-01).
+           옛 값은 13장 시절 잉크 경계(0.2131) 기준이었는데, 몸짓 12장이 팔을 벌리며
+           0.1507 로 넓어져 세 포즈(21-shrug 9px · 16-run 6px · 15-spin 4px)의 손끝이
+           화면 밖으로 잘렸다(브라우저 실측). 계산 = 0.1507 × 356px ≈ 54 —
+           **가장 넓은 포즈의 잉크가 화면 안쪽에서 시작하는 최소값**이다.
+           ⚠️ 포즈를 더하면 `MILLI_INK_LEFT` 를 다시 재고 이 값도 같이 본다. */
+        "bottom-[80px] left-[-54px] h-[340px]",
         "md:bottom-[15px] md:left-[-34px] md:h-[476px]",
         /* 물러남은 **폰에서만** — 데스크톱은 카드가 오른쪽이라 겹치지 않는다. */
         cardsUp ? "translate-y-[-150px] scale-[.62] md:translate-y-0 md:scale-100" : "",

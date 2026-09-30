@@ -101,10 +101,12 @@ test('🔴 ⑤ 상자는 캔버스 비율 — 안 그러면 팔 벌린 포즈가
   ).toBe('962/920');
 });
 
-test('자리는 ADR-0060 확정 표 — 폰 340/−63/80 · 데스크톱 476/−34/15', () => {
+test('자리는 ADR-0060 확정 표 — 폰 340/−54/80 · 데스크톱 476/−34/15', () => {
   const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
   const cn = root(container).className;
-  for (const c of ['h-[340px]', 'left-[-63px]', 'bottom-[80px]', 'md:h-[476px]', 'md:left-[-34px]', 'md:bottom-[15px]'])
+  /* 🔴 폰 왼쪽은 −63 → **−54**(편집장 확정 2026-10-01). 몸짓 12장이 팔을 벌리며 잉크가
+     넓어져 세 포즈의 손끝이 잘렸다 — 경위는 `milliStagePose.ts` 의 `MILLI_INK_LEFT` 주석. */
+  for (const c of ['h-[340px]', 'left-[-54px]', 'bottom-[80px]', 'md:h-[476px]', 'md:left-[-34px]', 'md:bottom-[15px]'])
     expect(cn, `${c} 가 없다 — 표를 안 따르면 밀리가 땅에서 뜨거나 화면 밖으로 나간다`).toContain(c);
 });
 
