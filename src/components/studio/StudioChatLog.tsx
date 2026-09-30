@@ -12,6 +12,9 @@ import { Button } from "@/components/ui/button";
 import { AVATAR_SIZE } from "@/components/ui/AvatarPortrait";
 import { BRAND_FACE_URL } from "@/components/ui/BrandFace";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
+import { isLivingStageEnabled } from "@/lib/livingStageFlag";
+import { hasUnconsumedCharacterReveal } from "@/lib/storyResume";
+import { bandLines, bandLineStyle } from "@/lib/stageBubbleBand";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
 import type { BuiltInCharacter } from "@/lib/characterModels";
 import type { Character } from "@/lib/bookTypes";
@@ -117,9 +120,66 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
   const indicatorVisible =
     bubbleRevealActive || shouldShowChatLoadingIndicator({ isLoading, bubbleRevealActive });
 
+  /**
+   * [살아 있는 무대] **말풍선 띠** — 스크롤 칼럼이 아니라 보드 아래 고정된 띠 (ADR-0060).
+   *
+   * 왜 띠인가: 무대에는 보드(위)·밀리(가운데)·카드(아래)가 같이 산다. 채팅이 스크롤 칼럼이면
+   * 말풍선이 위로 자라 보드를 덮고, 아래로 자라 밀리를 덮는다. 띠는 **지금 하는 말만** 담는다 —
+   * 지난 말은 위로 작아지며 사라지고, 아이가 «고른 것»의 기록은 보드가 대신 남긴다.
+   *
+   * 🔴 컴포넌트를 숨기지 않고 **제자리에서 다시 그린다.** 숨기면 다섯 배선이 같이 죽는다 —
+   *    `containerRef`(스크롤 근접 판정) · `messagesEndRef` · `onPortraitReveal` ·
+   *    `TypingIndicator` · 재시도 버튼. 같은 개편에서 «PieceTracker 를 숨겨 조각 착지 좌표를
+   *    죽인» 검수 FAIL 을 이미 냈다(2026-09-30). 배선은 두고 그림만 바꾼다.
+   *
+   * 🔴 **편지/초상 소포가 «아직 소비되지 않았으면» 띠는 물러난다.** 그 순간은 말풍선이 아니라
+   *    «가운데 놓인 사물»이고(ADR-0045), 좁은 띠에 넣으면 소포가 찌그러진다.
+   *
+   *    ⚠️ 판정은 «마지막 메시지가 소포인가»가 아니라 `hasUnconsumedCharacterReveal` 이다
+   *    (검수 지적 2026-09-30). 소포 **뒤에 재시도 안내가 붙는 경로**가 실재한다
+   *    (`StoryStudio.tsx` deliverHeldQuestion 실패 → `block: "retry-notice"`). 마지막 블록만
+   *    보면 그때 띠가 켜지고, 소포는 `idx !== lastAiIdx` 에 걸려 사라진다 — `lastAiIdx` 는
+   *    정의상 `character-reveal` 을 건너뛰기 때문이다. 아이가 방금 본 자기 얼굴이 없어지는 것이다.
+   *    이 리포의 계약은 **「소비됨의 판정은 배열이 진실」**이고(block 없는 AI 질문이 와야 소비),
+   *    그 함수를 그대로 쓴다 — 같은 사실을 두 가지 방식으로 재지 않는다.
+   */
+  const banded = onStage && isLivingStageEnabled() && !hasUnconsumedCharacterReveal(messages);
+
   return (
-    <div ref={containerRef} className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth">
-      <div className="max-w-2xl lg:max-w-4xl mx-auto space-y-4 sm:space-y-5">
+    <div
+      ref={containerRef}
+      className={
+        banded
+          ? /* 자리 = ADR-0060 확정 px. 폰 왼 28·오른 16·아래에서 449 / 데스크톱 395·46·317.
+               `justify-end` = 새 줄이 **아래에** 서고 지난 줄이 위로 밀린다.
+
+               🔴 `top` 을 반드시 준다(검수 지적 2026-09-30). `bottom` 만 주면 상자 높이가
+                  내용만큼 늘어나 `overflow-hidden` 이 **아무것도 자르지 않는다** — 그러면
+                  「위로 넘치면 사라진다」를 지키는 것은 `bandLines` 의 줄 수 상한뿐인데,
+                  타이핑 인디케이터·재시도 버튼·게임 제안 버튼은 **그 상한을 안 거치고 더 쌓인다.**
+                  띠가 위로 자라 보드를 덮는 경로가 거기로 열린다. top 값 = 보드 아랫변 +10px
+                  (폰 26+51×2+8=136 → 146 / 데스크톱 29+60=89 → 100).
+
+               🔴 `pointer-events-none` 은 **껍데기에만** 건다. 종전엔 이것만 걸고 끝내서
+                  띠 안의 재시도 버튼과 게임 제안 버튼이 **눌리지 않았다**(검수 FAIL) —
+                  재시도 버튼은 Q1 실패 때 «유일한 탈출구»라고 이 파일 아래 주석이 말하는 그것이다.
+                  보드(`StagePieceBoard`)에서 그대로 베껴 온 것인데, 보드에는 누를 것이 없고
+                  띠에는 있다. 빈 자리는 통과시키고(무대 탭-애니웨어), 그린 것은 안쪽에서 되살린다. */
+            "pointer-events-none absolute top-[145px] bottom-[449px] left-[28px] right-[16px] z-10 " +
+            "flex flex-col justify-end overflow-hidden " +
+            "md:top-[100px] md:bottom-[317px] md:left-[395px] md:right-[46px]"
+          : "flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth"
+      }
+    >
+      <div
+        className={
+          banded
+            ? /* 🔴 `pointer-events-auto` = 껍데기에서 끈 것을 **그린 것에만** 되살린다.
+                 이게 없으면 재시도·게임 제안 버튼이 보이기만 하고 안 눌린다(검수 FAIL 2026-09-30). */
+              "pointer-events-auto flex flex-col items-start gap-[7px]"
+            : "max-w-2xl lg:max-w-4xl mx-auto space-y-4 sm:space-y-5"
+        }
+      >
         {(() => {
           // companion ON + sayBubbles 있을 때 마지막 AI 메시지를 버블 reveal로 표시 (lastAiIdx는 위에서 계산)
           const showBubbleRevealForIdx = (idx: number) =>
@@ -128,12 +188,19 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           const aiDisplayName = milliName(language);
 
           return messages.map((msg, idx) => {
+            /* 🔴 띠에는 **지금 하는 말 한 턴만** 산다. 히스토리와 아이의 답은 그리지 않는다 —
+               아이가 고른 것의 기록은 보드(`StagePieceBoard`)가 카드 그림으로 남긴다.
+               ⚠️ 걸러내되 `messages.map` 의 **인덱스 산술은 건드리지 않는다**(`idx === lastAiIdx`
+                  판정이 아래 세 분기에서 쓰인다). 그래서 배열을 필터하지 않고 null 을 돌려준다. */
+            if (banded && idx !== lastAiIdx) return null;
+
             // [ADR-0042] 게임 제안 — 일반 AI 버블(시퀀서 reveal)로 그리고, 낭독이 끝난 뒤 버튼을 붙인다.
             const gameOfferButtons =
               msg.block === "game-offer" && msg.gameOffer && idx === lastAiIdx && gameOfferReady &&
               onGameOfferPlay && onGameOfferDecline ? (
                 <GameOfferButtons
                   language={language}
+                  banded={banded}
                   decided={gameOfferDecided}
                   onPlay={() => onGameOfferPlay(msg.gameOffer!)}
                   onSkip={onGameOfferDecline}
@@ -164,26 +231,63 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
             // D7: companion ON + sayBubbles + 마지막 AI 메시지 → 버블별 순차 reveal
             if (msg.isAI && showBubbleRevealForIdx(idx)) {
               const visibleBubbles = sayBubbles.slice(0, revealedBubbleCount);
+              /* 🔴 띠에서는 «지난 줄이 위로 작아지며 남는다» — 꼬리 몇 줄만 살리고 나이를 매긴다
+                 (ADR-0060). 자르는 것은 **화면뿐**이다: 시퀀서·낭독은 `sayBubbles` 전체로 돈다. */
+              const lines = banded
+                ? bandLines(visibleBubbles)
+                : visibleBubbles.map((item, i) => ({
+                    item,
+                    age: visibleBubbles.length - 1 - i,
+                    desktopOnly: false,
+                  }));
               return (
-                <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
-                  {visibleBubbles.map((bubble, bIdx) => (
-                    <ChatBubble
-                      key={`${msg.id ?? idx}-bubble-${bIdx}`}
-                      message={bubble}
-                      isAI
-                      onStage={onStage}
-                      language={language}
-                      aiName={aiDisplayName}
-                      aiImageUrl={aiAvatarUrl}
-                      // [S10] 숨쉬기는 마지막(활성) AI 메시지의 마지막 버블 아바타만 —
-                      // 한 화면에 하나만 맥동(과자극 경계). 인디케이터가 떠 있으면 그쪽이 우선.
-                      breatheAvatar={!indicatorVisible && bIdx === visibleBubbles.length - 1}
-                      revealAvatar={!indicatorVisible && bIdx === visibleBubbles.length - 1 && portraitRevealable}
-                      onAvatarReveal={onPortraitReveal}
-                    />
-                  ))}
+                <div
+                  key={msg.id ?? idx}
+                  className={
+                    banded
+                      ? "flex flex-col items-start gap-[7px]"
+                      : "flex flex-col gap-2 animate-fade-in"
+                  }
+                >
+                  {lines.map(({ item: bubble, age, desktopOnly }) => {
+                    const bIdx = visibleBubbles.length - 1 - age;
+                    const key = `${msg.id ?? idx}-bubble-${bIdx}`;
+                    /* ⚠️ flag OFF 폴백 경로의 DOM 은 **한 노드도 늘리지 않는다**(절대룰 #6) —
+                       래퍼는 띠에서만 씌운다. 종전엔 `display:contents` 래퍼를 양쪽에 씌웠는데,
+                       레이아웃엔 무해해도 폴백 경로의 트리를 바꾸는 것이라 되돌렸다. */
+                    const bubbleEl = (
+                      <ChatBubble
+                        key={banded ? undefined : key}
+                        message={bubble}
+                        isAI
+                        onStage={onStage}
+                        language={language}
+                        paper={banded}
+                        aiName={banded ? undefined : aiDisplayName}
+                        aiImageUrl={banded ? undefined : aiAvatarUrl}
+                        // [S10] 숨쉬기는 마지막(활성) AI 메시지의 마지막 버블 아바타만 —
+                        // 한 화면에 하나만 맥동(과자극 경계). 인디케이터가 떠 있으면 그쪽이 우선.
+                        // ⚠️ 띠에는 아바타가 없다(밀리 본인이 아래에 선다) — 숨쉬기는 밀리가 가져간다.
+                        breatheAvatar={!banded && !indicatorVisible && age === 0}
+                        revealAvatar={!banded && !indicatorVisible && age === 0 && portraitRevealable}
+                        onAvatarReveal={onPortraitReveal}
+                      />
+                    );
+                    if (!banded) return bubbleEl;
+                    return (
+                      <div
+                        key={key}
+                        className={`w-full transition-[transform,opacity] duration-300 ${desktopOnly ? "hidden md:block" : ""}`}
+                        style={bandLineStyle(age)}
+                      >
+                        {bubbleEl}
+                      </div>
+                    );
+                  })}
                   {revealedBubbleCount < sayBubbles.length && (
-                    /* 다음 버블 대기 — 마스코트 포함 공용 인디케이터 (첫 버블 대기 시에도 마스코트 노출) */
+                    /* 다음 버블 대기 — 마스코트 포함 공용 인디케이터 (첫 버블 대기 시에도 마스코트 노출)
+                       ⚠️ 띠에서는 인디케이터가 줄 하나를 먹는다. 상한(폰 3)을 지키려고 여기서
+                          빼지는 않는다 — 인디케이터가 사라지면 «밀리가 말을 멈췄다»로 읽힌다. */
                     <TypingIndicator className="py-2" avatarUrl={aiAvatarUrl} onStage={onStage} />
                   )}
                   {gameOfferButtons}
@@ -193,25 +297,53 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
 
             // 답변 후: sayBubbles를 메시지에 저장해 3개 버블 히스토리 유지
             if (msg.isAI && msg.sayBubbles && msg.sayBubbles.length > 0) {
+              const stored = msg.sayBubbles;
+              /* 🔴 이 분기도 띠의 계약을 받는다 — 아이가 답한 뒤 «생각하는 동안» 화면에 떠 있는
+                 것이 바로 이 분기다. 여기만 유리로 두면 같은 말이 답하기 전후로 모양이 바뀐다. */
+              const storedLines = banded
+                ? bandLines(stored)
+                : stored.map((item, i) => ({ item, age: stored.length - 1 - i, desktopOnly: false }));
               return (
-                <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
-                  {msg.sayBubbles.map((bubble, bIdx) => (
-                    <ChatBubble
-                      key={`${msg.id ?? idx}-bubble-${bIdx}`}
-                      message={bubble}
-                      isAI
-                      onStage={onStage}
-                      language={language}
-                      aiName={aiDisplayName}
-                      aiImageUrl={aiAvatarUrl}
-                      // [S10] 마지막 AI 메시지(사고 시간에 화면에 떠 있는 그 메시지)의
-                      // 마지막 버블 아바타만 숨쉬기 — 스크롤백 동시 맥동 방지.
-                      // 로딩 중(인디케이터 표시)엔 직전 메시지도 정지(상호 배타).
-                      breatheAvatar={!indicatorVisible && idx === lastAiIdx && bIdx === msg.sayBubbles!.length - 1}
-                      revealAvatar={!indicatorVisible && idx === lastAiIdx && bIdx === msg.sayBubbles!.length - 1 && portraitRevealable}
-                      onAvatarReveal={onPortraitReveal}
-                    />
-                  ))}
+                <div
+                  key={msg.id ?? idx}
+                  className={
+                    banded
+                      ? "flex flex-col items-start gap-[7px]"
+                      : "flex flex-col gap-2 animate-fade-in"
+                  }
+                >
+                  {storedLines.map(({ item: bubble, age, desktopOnly }) => {
+                    const bIdx = stored.length - 1 - age;
+                    const key = `${msg.id ?? idx}-bubble-${bIdx}`;
+                    const bubbleEl = (
+                      <ChatBubble
+                        key={banded ? undefined : key}
+                        message={bubble}
+                        isAI
+                        onStage={onStage}
+                        language={language}
+                        paper={banded}
+                        aiName={banded ? undefined : aiDisplayName}
+                        aiImageUrl={banded ? undefined : aiAvatarUrl}
+                        // [S10] 마지막 AI 메시지(사고 시간에 화면에 떠 있는 그 메시지)의
+                        // 마지막 버블 아바타만 숨쉬기 — 스크롤백 동시 맥동 방지.
+                        // 로딩 중(인디케이터 표시)엔 직전 메시지도 정지(상호 배타).
+                        breatheAvatar={!banded && !indicatorVisible && idx === lastAiIdx && age === 0}
+                        revealAvatar={!banded && !indicatorVisible && idx === lastAiIdx && age === 0 && portraitRevealable}
+                        onAvatarReveal={onPortraitReveal}
+                      />
+                    );
+                    if (!banded) return bubbleEl;
+                    return (
+                      <div
+                        key={key}
+                        className={`w-full transition-[transform,opacity] duration-300 ${desktopOnly ? "hidden md:block" : ""}`}
+                        style={bandLineStyle(age)}
+                      >
+                        {bubbleEl}
+                      </div>
+                    );
+                  })}
                   {gameOfferButtons}
                 </div>
               );
@@ -224,10 +356,15 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 isAI={msg.isAI}
                 onStage={onStage}
                       language={language}
-                aiName={companion ? aiDisplayName : undefined}
-                aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
-                breatheAvatar={!indicatorVisible && msg.isAI && idx === lastAiIdx}
-                revealAvatar={!indicatorVisible && msg.isAI && idx === lastAiIdx && portraitRevealable}
+                /* 🔴 띠에서는 단문 버블도 종이다 — 여기만 유리로 남으면 «재시도 안내»나
+                   티저 같은 단문 턴에서 갑자기 말풍선 모양이 바뀐다(무대에 구멍이 하나 남는다).
+                   ⚠️ 아이(오른쪽) 버블은 띠에 오지 않는다 — `banded && idx !== lastAiIdx` 에서
+                      이미 걸러졌고 `lastAiIdx` 는 정의상 AI 메시지다. */
+                paper={banded && msg.isAI}
+                aiName={companion && !banded ? aiDisplayName : undefined}
+                aiImageUrl={msg.isAI && !banded ? aiAvatarUrl : undefined}
+                breatheAvatar={!banded && !indicatorVisible && msg.isAI && idx === lastAiIdx}
+                revealAvatar={!banded && !indicatorVisible && msg.isAI && idx === lastAiIdx && portraitRevealable}
                 onAvatarReveal={onPortraitReveal}
                 authorFaceUrl={!msg.isAI && companion ? authorFaceUrl : undefined}
                 /* [ADR-0048] 오른쪽 이름표 = **주인공 이름**(아이가 지은 것). 종전의 작가 이름이 아니다 —
@@ -264,7 +401,10 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       가운데 정렬하면 안 된다: 넓은 뷰포트에서 버튼이 **아이 말풍선 영역**(우측·bg-primary·
                       흰 글씨)으로 흘러가 "이미 말한 것"처럼 읽힌다(데스크탑 1440 실측). */}
                   <div className="flex gap-2.5 sm:gap-3">
-                    <div aria-hidden className="shrink-0" style={{ width: AVATAR_SIZE }} />
+                    {/* 🔴 띠에는 아바타가 없다 — 스페이서를 그대로 두면 버튼만 아바타 폭만큼
+                        오른쪽으로 밀려 종이 쪽지의 왼쪽 모서리와 어긋난다(검수 지적 2026-09-30).
+                        «아바타 행을 미러한다»는 위 규칙의 전제가 띠에서는 성립하지 않는다. */}
+                    {!banded && <div aria-hidden className="shrink-0" style={{ width: AVATAR_SIZE }} />}
                     <Button
                       type="button"
                       size="lg"

@@ -1,0 +1,306 @@
+import { test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, cleanup, fireEvent, screen } from '@testing-library/react';
+import { createRef } from 'react';
+import { StudioChatLog } from './StudioChatLog';
+import type { Message } from '@/pages/StoryStudio';
+import type { BuiltInCharacter } from '@/lib/characterModels';
+
+/**
+ * [살아 있는 무대] 말풍선 **띠**의 행동 가드 — ADR-0060.
+ *
+ * 🔴 왜 «행동»인가: 같은 개편의 배경 영상에서, 「코드에 그 속성이 있다」만 보는 테스트가
+ *    진짜 결함 셋을 **전부 통과시켰다**(검수 FAIL 2026-09-27). 그래서 여기는 오직
+ *    «화면에 무엇이 서는가»만 본다 — 종이인가 유리인가, 몇 줄이 서는가, 무엇이 안 서는가.
+ *
+ * 계약 여섯:
+ *  ① 띠에는 **지금 하는 말 한 턴만** 산다 — 히스토리·아이 답은 보드가 대신 남긴다
+ *  ② 말풍선은 **찢은 종이**(유리 아님) · 아바타·이름표 없음(밀리 본인이 아래 선다)
+ *  ③ 지난 줄은 **위로 작아지며** 남는다 — 왼쪽 끝은 고정
+ *  ④ 폰은 3줄 — 넘치면 **가장 오래된** 줄이 데스크톱 전용으로 물러난다
+ *  ⑤ 🔴 편지/초상 소포가 **아직 소비되지 않았으면** 띠가 물러난다(그 순간은 가운데 놓인 사물)
+ *  ⑥ 🔴 flag OFF 면 **한 군데도 안 바뀐다**(절대룰 #6 폴백 경로)
+ */
+
+let flagOn = true;
+vi.mock('@/lib/livingStageFlag', () => ({ isLivingStageEnabled: () => flagOn }));
+/* 무대 = sprout + companion. 이 파일은 무대 안의 «띠»만 보므로 companion 은 항상 ON. */
+vi.mock('@/lib/companionFlag', () => ({ isCompanionChatEnabled: () => true }));
+
+beforeEach(() => {
+  flagOn = true;
+});
+afterEach(cleanup);
+
+const CHARACTER = {
+  id: 'custom',
+  name: '루루',
+  description: '',
+  color: '',
+  imageUrl: '/characters/author-face.webp',
+} as BuiltInCharacter;
+
+const FOUR = ['첫째 줄이야', '둘째 줄이야', '셋째 줄이야', '넷째 줄이야?'];
+
+function props(over: Partial<Parameters<typeof StudioChatLog>[0]> = {}) {
+  return {
+    messages: [],
+    sayBubbles: [],
+    revealedBubbleCount: 0,
+    character: CHARACTER,
+    isLoading: false,
+    onStage: true,
+    messagesEndRef: createRef<HTMLDivElement>(),
+    containerRef: createRef<HTMLDivElement>(),
+    ...over,
+  } as Parameters<typeof StudioChatLog>[0];
+}
+
+/** 화면에 선 종이 쪽지들의 글귀 — 순서 그대로. */
+const papers = (c: HTMLElement) =>
+  [...c.querySelectorAll('[data-stage-paper]')].map((e) => e.textContent);
+
+/** 한 턴(마지막 AI) + 그 앞의 히스토리 + 아이 답 하나. */
+const HISTORY: Message[] = [
+  { id: 'h1', text: '옛날 이야기', isAI: true, sayBubbles: ['지난 턴 말이야'] },
+  { id: 'h2', text: '나는 용이 좋아', isAI: false },
+  { id: 'm1', text: FOUR.join(' '), isAI: true, sayBubbles: FOUR },
+];
+
+test('🔴 ① 띠에는 마지막 AI 턴만 선다 — 히스토리와 아이 답은 서지 않는다', () => {
+  const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
+  const shown = papers(container);
+  expect(shown, '지난 턴이 남으면 띠가 위로 자라 보드를 덮는다').not.toContain('지난 턴 말이야');
+  expect(container.textContent, '아이 답은 보드가 카드 그림으로 남긴다 — 띠에 두면 두 번 말한다')
+    .not.toContain('나는 용이 좋아');
+  expect(shown.length, '마지막 턴 4줄이 DOM 에 있어야 한다(폰에선 3줄만 보인다)').toBe(4);
+});
+
+test('🔴 ② 말풍선은 찢은 종이 — 유리(material-thick-milli)는 한 장도 없다', () => {
+  const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
+  expect(container.querySelectorAll('[data-stage-paper]').length).toBeGreaterThan(0);
+  expect(
+    container.querySelectorAll('.material-thick-milli').length,
+    '유리는 장면 영상을 비춰 장면마다 다른 색이 된다 — 무대에서는 종이다',
+  ).toBe(0);
+});
+
+test('🔴 ② 띠에는 아바타도 이름표도 없다 — 화자는 아래 선 밀리다', () => {
+  const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
+  expect(container.querySelectorAll('img').length, '얼굴 칩이 붙으면 종이 쪽지로 안 읽힌다').toBe(0);
+  expect(container.textContent).not.toContain('밀리');
+});
+
+test('🔴 ③ 지난 줄은 위로 작아지며 남는다 — 왼쪽 끝은 고정', () => {
+  const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
+  const wraps = [...container.querySelectorAll<HTMLElement>('[data-stage-paper]')].map(
+    (p) => p.parentElement!,
+  );
+  const scales = wraps.map((w) => w.style.transform);
+  expect(scales[scales.length - 1], '방금 나온 줄(마지막)은 온전한 크기').toBe('scale(1)');
+  expect(scales[0], '가장 오래된 줄이 가장 작다').toBe('scale(0.74)');
+  for (const w of wraps) {
+    expect(w.style.transformOrigin, '빠지면 줄마다 왼쪽 끝이 달라져 «흔들리는 것»으로 읽힌다')
+      .toBe('0 50%');
+  }
+});
+
+test('🔴 ④ 폰은 3줄 — 넘치면 «가장 오래된» 줄이 물러난다', () => {
+  const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
+  const wraps = [...container.querySelectorAll<HTMLElement>('[data-stage-paper]')].map(
+    (p) => p.parentElement!,
+  );
+  const hidden = wraps.filter((w) => w.className.includes('hidden'));
+  expect(hidden.length, '4줄 중 하나가 폰에서 물러나야 폰 상한 3줄이 지켜진다').toBe(1);
+  expect(hidden[0].textContent, '물러나는 것은 가장 오래된 줄 — 새것을 감추면 지금 말이 안 보인다')
+    .toBe(FOUR[0]);
+  expect(hidden[0].className).toMatch(/md:block/);
+});
+
+test('두 줄뿐인 흔한 턴은 아무것도 물러나지 않는다', () => {
+  const two = ['하나야', '둘이야'];
+  const { container } = render(
+    <StudioChatLog {...props({ messages: [{ id: 'm', text: two.join(' '), isAI: true, sayBubbles: two }] })} />,
+  );
+  expect(papers(container)).toEqual(two);
+  const wraps = [...container.querySelectorAll<HTMLElement>('[data-stage-paper]')].map((p) => p.parentElement!);
+  expect(wraps.filter((w) => w.className.includes('hidden')).length).toBe(0);
+});
+
+test('🔴 ⑤ 미소비 편지/초상 소포가 있으면 띠가 물러난다 — 좁은 띠에 넣으면 소포가 찌그러진다', () => {
+  const withParcel: Message[] = [
+    ...HISTORY,
+    { id: 'p', text: '편지가 왔어', isAI: true, block: 'character-reveal', revealPhase: 'done' },
+  ];
+  const { container } = render(<StudioChatLog {...props({ messages: withParcel })} />);
+  const root = container.firstElementChild as HTMLElement;
+  expect(root.className, '소포 순간에는 원래 칼럼으로 돌아간다').not.toMatch(/absolute/);
+  expect(root.className).toMatch(/overflow-y-auto/);
+  expect(container.textContent, '소포가 화면에 서야 한다').toContain('편지가 왔어');
+});
+
+test('🔴 ⑥ flag OFF — 종이 0장, 유리 그대로, 히스토리도 아이 답도 남는다', () => {
+  flagOn = false;
+  const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
+  expect(container.querySelectorAll('[data-stage-paper]').length, 'OFF 면 종이가 없다').toBe(0);
+  expect(container.querySelectorAll('.material-thick-milli').length).toBeGreaterThan(0);
+  expect(container.textContent, 'OFF 면 히스토리가 그대로 보인다').toContain('지난 턴 말이야');
+  expect(container.textContent).toContain('나는 용이 좋아');
+  const root = container.firstElementChild as HTMLElement;
+  expect(root.className).toMatch(/overflow-y-auto/);
+});
+
+test('🔴 ⑥ 무대가 아니면(onStage=false) 플래그가 켜져도 띠가 아니다', () => {
+  const { container } = render(<StudioChatLog {...props({ messages: HISTORY, onStage: false })} />);
+  expect(container.querySelectorAll('[data-stage-paper]').length).toBe(0);
+  expect(container.textContent).toContain('지난 턴 말이야');
+});
+
+test('시퀀서 reveal 중에도 같은 계약 — 공개된 줄만 종이로 선다', () => {
+  const { container } = render(
+    <StudioChatLog
+      {...props({
+        messages: [{ id: 'm1', text: FOUR.join(' '), isAI: true }],
+        sayBubbles: FOUR,
+        revealedBubbleCount: 2,
+      })}
+    />,
+  );
+  expect(papers(container), '아직 안 나온 줄이 미리 보이면 «한 줄씩»이 깨진다').toEqual([
+    FOUR[0],
+    FOUR[1],
+  ]);
+});
+
+
+/**
+ * 🔴 **jsdom 은 `pointer-events` 를 구현하지 않는다.** `fireEvent.click` 은 CSS 와 무관하게
+ * 그 노드에 이벤트를 꽂으므로, 클릭 테스트만으로는 «껍데기의 pointer-events-none 이 버튼까지
+ * 먹는» 결함을 **영영 못 잡는다** — 실제로 그 돌연변이를 넣었더니 16개가 전부 초록이었다
+ * (2026-09-30 돌연변이 검증). 그래서 여기서는 **조상 사슬을 직접 걷는다**:
+ * 버튼에서 위로 올라가며, `pointer-events-none` 을 만나기 전에 `pointer-events-auto` 를
+ * 만나야 한다. 브라우저의 실제 계산과 같은 순서다(가까운 선언이 이긴다).
+ *
+ * ⚠️ 이건 프록시다 — 최종 판정은 실제 브라우저다(ADR-0060 Preview 육안 목록).
+ */
+function pointerEventsReach(el: HTMLElement, stopAt: HTMLElement): 'auto' | 'none' | 'inherit-default' {
+  let node: HTMLElement | null = el;
+  while (node) {
+    /* 🔴 **토큰 단위로 본다.** `includes` 로 재면 `Button` 기본 클래스의
+       `disabled:pointer-events-none` 같은 **변형 접두사까지 집혀** 멀쩡한 사슬이
+       「막혔다」로 읽힌다(2026-09-30 실제로 이 오탐에 걸렸다). 변형은 조건부라
+       기본 상태의 계산과 무관하다. */
+    const tokens = String(node.className || '').split(/\s+/);
+    if (tokens.includes('pointer-events-auto')) return 'auto';
+    if (tokens.includes('pointer-events-none')) return 'none';
+    if (node === stopAt) break;
+    node = node.parentElement;
+  }
+  return 'inherit-default';
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * 검수 FAIL 2026-09-30 이 열어 준 구멍 셋. 전부 «DOM 에 있다»가 아니라
+ * «실제로 눌리는가 / 실제로 서 있는가»를 본다 — 앞의 열 개가 그걸 안 봐서 놓쳤다.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+test('🔴 띠 안의 재시도 버튼이 «눌린다» — 이게 Q1 실패 때 유일한 탈출구다', () => {
+  const onRetry = vi.fn();
+  const { container } = render(
+    <StudioChatLog
+      {...props({
+        messages: [
+          { id: 'r1', text: '앗, 이야기가 잠깐 멈췄어.', isAI: true, block: 'retry-notice', retryAction: 'first-question' },
+        ],
+        onRetryFirstQuestion: onRetry,
+      })}
+    />,
+  );
+  const btn = container.querySelector('button')!;
+  expect(btn, '버튼이 서 있어야 한다').toBeTruthy();
+  expect(
+    pointerEventsReach(btn, container.firstElementChild as HTMLElement),
+    '🔴 버튼에 닿기 전에 pointer-events-none 을 만나면, 보이기만 하고 «안 눌린다» — 아이가 막다른 길에 갇힌다',
+  ).toBe('auto');
+  fireEvent.click(btn);
+  expect(onRetry, '보이기만 하고 안 눌리면 아이가 막다른 길에 갇힌다 — 껍데기의 pointer-events-none 이 안쪽까지 먹으면 이렇게 된다')
+    .toHaveBeenCalledTimes(1);
+});
+
+test('🔴 띠 안의 게임 제안 버튼도 «눌린다»', () => {
+  const onPlay = vi.fn();
+  const onDecline = vi.fn();
+  render(
+    <StudioChatLog
+      {...props({
+        messages: [
+          /* 실제 배달 모양 그대로 — 게임 제안은 `sayBubbles` 를 달고 온다(StoryStudio). */
+          { id: 'g1', text: '놀이 하나 해 볼래?', isAI: true, block: 'game-offer',
+            gameOffer: { question: 4, cardIdx: 0 }, sayBubbles: ['놀이 하나 해 볼래?'] },
+        ],
+        gameOfferReady: true,
+        onGameOfferPlay: onPlay,
+        onGameOfferDecline: onDecline,
+      })}
+    />,
+  );
+  const [play] = screen.getAllByRole('button');
+  expect(
+    pointerEventsReach(play, document.body.firstElementChild as HTMLElement),
+    '재시도 버튼과 같은 사슬을 탄다 — 한쪽만 고치면 다른 쪽이 조용히 죽는다',
+  ).toBe('auto');
+  fireEvent.click(play);
+  expect(onPlay).toHaveBeenCalledTimes(1);
+});
+
+test('🔴 소포 뒤에 재시도 안내가 붙어도 소포가 사라지지 않는다 (검수 지적)', () => {
+  /**
+   * 실재하는 경로: 초상 리빌이 끝나고 다음 질문 배달이 실패하면
+   * `block: "retry-notice"` 가 소포 **뒤에** push 된다(StoryStudio deliverHeldQuestion).
+   * 마지막 블록만 보고 판정하면 그 순간 띠가 켜지고, 소포는 `lastAiIdx` 가 정의상
+   * character-reveal 을 건너뛰므로 필터에 걸려 사라진다 — 아이가 방금 본 자기 얼굴이 없어진다.
+   * 소비 판정은 «block 없는 AI 질문이 왔는가»다(storyResume: 배열이 진실).
+   */
+  const msgs: Message[] = [
+    { id: 'p', text: '편지가 왔어', isAI: true, block: 'character-reveal', revealPhase: 'done' },
+    { id: 'r', text: '앗, 잠깐 멈췄어.', isAI: true, block: 'retry-notice', retryAction: 'held-question' },
+  ];
+  const { container } = render(<StudioChatLog {...props({ messages: msgs, onRetryHeldQuestion: () => {} })} />);
+  expect(container.textContent, '소포는 아직 «소비되지 않았다» — 화면에 남아야 한다').toContain('편지가 왔어');
+  const root = container.firstElementChild as HTMLElement;
+  expect(root.className, '미소비 소포가 있으면 띠가 물러난다').not.toMatch(/absolute/);
+});
+
+test('block 없는 다음 질문이 오면 소포는 소비되고 띠가 돌아온다', () => {
+  const msgs: Message[] = [
+    { id: 'p', text: '편지가 왔어', isAI: true, block: 'character-reveal', revealPhase: 'done' },
+    { id: 'q', text: '다음 질문이야', isAI: true, sayBubbles: ['다음 질문이야'] },
+  ];
+  const { container } = render(<StudioChatLog {...props({ messages: msgs })} />);
+  const root = container.firstElementChild as HTMLElement;
+  expect(root.className, '소비된 뒤엔 띠로 돌아간다').toMatch(/absolute/);
+  expect(papers(container)).toEqual(['다음 질문이야']);
+  expect(container.textContent, '소비된 소포는 히스토리다 — 띠에 남지 않는다').not.toContain('편지가 왔어');
+});
+
+test('🔴 띠는 위아래가 다 묶여 있다 — top 이 없으면 위로 자라 보드를 덮는다', () => {
+  const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
+  const root = container.firstElementChild as HTMLElement;
+  expect(root.className, 'bottom 만 있으면 상자가 내용만큼 늘어나 overflow-hidden 이 아무것도 안 자른다')
+    .toMatch(/top-\[\d+px\]/);
+  expect(root.className).toMatch(/overflow-hidden/);
+});
+
+test('띠에서는 버튼 행의 아바타 자리표가 빠진다 — 종이 왼쪽 모서리와 맞아야 한다', () => {
+  const { container } = render(
+    <StudioChatLog
+      {...props({
+        messages: [{ id: 'r1', text: '앗.', isAI: true, block: 'retry-notice', retryAction: 'first-question' }],
+        onRetryFirstQuestion: () => {},
+      })}
+    />,
+  );
+  expect(
+    container.querySelectorAll('[aria-hidden][style*="width"]').length,
+    '띠엔 아바타가 없어 자리표를 두면 버튼만 오른쪽으로 밀린다',
+  ).toBe(0);
+});
