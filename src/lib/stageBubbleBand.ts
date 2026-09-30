@@ -40,7 +40,14 @@ export function bandLines<T>(bubbles: readonly T[]): BandLine<T>[] {
   });
 }
 
-/** ADR-0060 확정 수치. 첨자 = 나이. */
+/**
+ * 첨자 = 나이. 0·1·2 는 **편집장이 고른 시안의 값 그대로**다
+ * (`.ln[data-age="1"] {opacity:.68; scale(.9)}` · `[data-age="2"] {opacity:.42; scale(.81)}`).
+ *
+ * ⚠️ 나이 3 (`0.74` / `0.26`) 은 **시안에 없다.** 시안은 폰(3줄) 기준이고 데스크톱 4줄은
+ *    ADR-0060 표에만 있다. 그래서 앞 세 단계의 등비를 한 칸 연장해 내가 채운 값이다 —
+ *    편집장이 고른 값이 아니므로 **이 한 줄만은 판정 대상**이다. 나머지는 손대지 않는다.
+ */
 const AGE_SCALE = [1, 0.9, 0.81, 0.74] as const;
 const AGE_OPACITY = [1, 0.68, 0.42, 0.26] as const;
 

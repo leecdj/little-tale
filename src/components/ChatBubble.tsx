@@ -52,8 +52,6 @@ interface ChatBubbleProps {
    *    flag OFF 폴백 경로와 공용이라, 여기서 플래그를 읽으면 두 경로가 한 파일에서 엉킨다(절대룰 #6).
    */
   paper?: boolean;
-  /** 종이 실루엣 변주 선택용 인덱스 — 같은 실루엣이 연달으면 «복사»로 읽힌다. */
-  paperIndex?: number;
 }
 
 /** 선택지 카드(ChoiceCard)와 동일 크롬의 미니 카드 — 채팅 히스토리용 (탭 불가·체크 없음) */
@@ -138,7 +136,6 @@ export const ChatBubble = ({
   revealAvatar = false,
   onAvatarReveal,
   paper = false,
-  paperIndex = 0,
 }: ChatBubbleProps) => {
   const displayName = isAI ? (aiName ?? chatShellCopy(language).storyFriend) : characterName;
 
@@ -147,19 +144,19 @@ export const ChatBubble = ({
     return (
       <div
         data-stage-paper
-        /* 🔴 여백·모서리·기울기까지 **확정 시안 값 그대로**다(px 7/11/12). 내가 「더 나아 보이게」
-           고쳐서 한 번 반려당했다 — index.css `.stage-paper-torn` 주석에 경위. */
+        /* 🔴 여백까지 **편집장이 고른 시안(`.ln`) 값 그대로**다 — 14 / 19 / 22px.
+           내가 한 번은 「더 나아 보이게」 고쳤고(반려), 한 번은 **더 오래된 목업의 값**을
+           집어 왔다(여백·모서리·그림자가 다 달랐다). 경위 = index.css `.stage-paper` 주석. */
         className={cn(
-          "w-fit max-w-full animate-fade-in px-[11px] pt-[7px] pb-[12px]",
-          "stage-paper stage-paper-torn",
-          `stage-paper-r${((paperIndex % 4) + 4) % 4}`,
+          "w-fit max-w-full px-[19px] pt-[14px] pb-[22px]",
+          "stage-paper stage-paper-torn stage-paper-new",
           className,
         )}
       >
         {/* 글자 크기는 ADR-0060 확정 20/22 (DESIGN.md §2 등재). `break-keep` = 한국어 단어 중간 줄바꿈 금지.
-            색도 확정 시안 값 hsl(28 22% 22%) — 토큰이 아닌 이유는 이 종이에만 쓰는 잉크색이라서다
-            (`--card-foreground` 28 16% 20% 와 채도가 다르다). 바꾸려면 시안을 같이 고친다. */}
-        <p className="stage-paper-ink break-keep text-[20px] font-bold leading-[1.45] text-[hsl(28_22%_22%)] md:text-[22px]">
+            색도 시안 값 #33291d 그대로 — 토큰이 아닌 이유는 이 종이에만 쓰는 잉크색이라서다.
+            바꾸려면 시안을 같이 고친다. */}
+        <p className="stage-paper-ink break-keep text-[20px] font-bold leading-[1.45] text-[#33291d] md:text-[22px]">
           {message}
         </p>
       </div>

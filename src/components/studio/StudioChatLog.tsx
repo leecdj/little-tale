@@ -165,7 +165,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   재시도 버튼은 Q1 실패 때 «유일한 탈출구»라고 이 파일 아래 주석이 말하는 그것이다.
                   보드(`StagePieceBoard`)에서 그대로 베껴 온 것인데, 보드에는 누를 것이 없고
                   띠에는 있다. 빈 자리는 통과시키고(무대 탭-애니웨어), 그린 것은 안쪽에서 되살린다. */
-            "pointer-events-none absolute top-[146px] bottom-[449px] left-[28px] right-[16px] z-10 " +
+            "pointer-events-none absolute top-[145px] bottom-[449px] left-[28px] right-[16px] z-10 " +
             "flex flex-col justify-end overflow-hidden " +
             "md:top-[100px] md:bottom-[317px] md:left-[395px] md:right-[46px]"
           : "flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth"
@@ -263,7 +263,6 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                         onStage={onStage}
                         language={language}
                         paper={banded}
-                        paperIndex={bIdx}
                         aiName={banded ? undefined : aiDisplayName}
                         aiImageUrl={banded ? undefined : aiAvatarUrl}
                         // [S10] 숨쉬기는 마지막(활성) AI 메시지의 마지막 버블 아바타만 —
@@ -324,7 +323,6 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                         onStage={onStage}
                         language={language}
                         paper={banded}
-                        paperIndex={bIdx}
                         aiName={banded ? undefined : aiDisplayName}
                         aiImageUrl={banded ? undefined : aiAvatarUrl}
                         // [S10] 마지막 AI 메시지(사고 시간에 화면에 떠 있는 그 메시지)의
