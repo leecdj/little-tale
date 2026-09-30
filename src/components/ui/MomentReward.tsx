@@ -28,6 +28,11 @@ interface MomentRewardProps {
   art?: string;
   /** 「이야기 조각!」 글자. 무대에서는 **끈다**(편집장 확정 2026-09-30 — 배지 없이). */
   showLabel?: boolean;
+  /**
+   * 🔴 피날레급 화려함(파티클 20개). 기본은 «조각 번호가 5인가»인데, 매 질문 모드에서는
+   *    Q9·Q10 이 둘 다 5라 Q9 에도 터진다(검수 지적 2026-09-30). 그래서 밖에서 정할 수 있게 뺀다.
+   */
+  grand?: boolean;
 }
 
 const GemSvg = ({ index }: { index: number }) => (
@@ -38,13 +43,14 @@ const GemSvg = ({ index }: { index: number }) => (
 );
 
 export const MomentReward = ({
-  sceneIndex, onLanded, slotIndex, art, showLabel = true,
+  sceneIndex, onLanded, slotIndex, art, showLabel = true, grand: grandProp,
 }: MomentRewardProps) => {
   /* 색·화려함은 «장면»이 정하고, 날아갈 자리는 «슬롯»이 정한다 — 둘이 갈릴 수 있다.
      무대: 슬롯 0~9(질문마다) · 색은 5색을 돌려 쓴다. 기본: 슬롯 = 장면 − 1. */
   const idx = Math.min(4, Math.max(0, sceneIndex - 1));
   const targetSlot = slotIndex ?? idx;
-  const grand = idx >= 4; // 5번째(Q10 피날레 조각) = 더 화려
+  /* 기본은 지금 그대로(5번째 조각). 무대는 «진짜 마지막인가»를 밖에서 준다. */
+  const grand = grandProp ?? idx >= 4;
   const color = pieceColor(idx);
   const anchorRef = useRef<HTMLDivElement>(null);
   // 중앙 앵커 → 트래커 슬롯 델타. 측정 전엔 비행 보류(플래시 방지).

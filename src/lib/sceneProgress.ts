@@ -9,6 +9,46 @@ export function completedSceneIndex(answeredQuestion: number): number | null {
   return answeredQuestion / 2;
 }
 
+/**
+ * [보상 순간] 조각 하나가 날아가는 «계획» — 순수.
+ *
+ * 🔴 이 함수가 따로 있는 이유가 사고 하나다(검수 FAIL 2026-09-30, 두 번).
+ *    무대(매 질문 모드)에서 조각 번호를 `ceil(질문/2)` 로 올렸더니 **Q9 과 Q10 이 둘 다 5** 가 됐다.
+ *    그런데 「책 탄생」이 «조각 번호가 5인가»에 걸려 있어서 **Q9 에서 피날레가 터질 뻔했다.**
+ *    한 번 고쳤다고 믿었는데 내가 고친 것은 `interstitialOpenRef`(완료멘트 지연용)였고,
+ *    인터스티셜을 실제로 여는 `landPiece` 의 `landed >= 5` 는 그대로였다 —
+ *    **증상은 맞게 진단하고 엉뚱한 곳을 고쳤다.**
+ *    그래서 「몇 번째 조각인가」와 「이게 마지막인가」를 **다른 값으로 갈라** 여기 못박는다.
+ *    페이지 컴포넌트 안에 두면 다음에도 타입체크·기존 테스트가 멀쩡해 보인다.
+ */
+export interface MomentPlan {
+  /** 색·화려함을 정하는 조각 번호 1~5. 매 질문 모드에서는 Q9·Q10 이 둘 다 5다. */
+  sceneIndex: number;
+  /** 착지 칸 0~9 — 무대 보드. null 이면 옛 보석 5개 트래커 자리. */
+  slotIndex: number | null;
+  /** 🔴 «이 착지가 마지막인가» — 책 탄생이 여기 걸린다. sceneIndex===5 와 다르다. */
+  finale: boolean;
+}
+
+/**
+ * 답한 질문 → 조각 계획. `everyTurn`(살아 있는 무대)이면 매 질문, 아니면 짝수 질문만.
+ * null = 이번 질문엔 조각이 안 난다.
+ */
+export function planMoment(answeredQuestion: number, everyTurn: boolean): MomentPlan | null {
+  if (everyTurn) {
+    if (answeredQuestion < 1 || answeredQuestion > 10) return null;
+    return {
+      sceneIndex: Math.min(5, Math.ceil(answeredQuestion / 2)),
+      slotIndex: answeredQuestion - 1,
+      /* 🔴 질문 번호로 잠근다 — 조각 번호로 잠그면 Q9 이 통과한다. */
+      finale: answeredQuestion === 10,
+    };
+  }
+  const sc = completedSceneIndex(answeredQuestion);
+  if (sc == null) return null;
+  return { sceneIndex: sc, slotIndex: null, finale: sc === 5 };
+}
+
 /** 풀스크린 인터스티셜은 피날레(5번째 장면)만 — 중간 장면은 리액션만 (수집음은 2aee8d9에서 제거, 사용자 확정) */
 export function postAnswerPresentation(answeredQuestion: number): "reaction" | "interstitial" {
   return completedSceneIndex(answeredQuestion) === 5 ? "interstitial" : "reaction";

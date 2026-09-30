@@ -13,6 +13,7 @@ import { PieceTracker } from "@/components/ui/PieceTracker";
 import { StagePieceBoard } from "@/components/studio/StagePieceBoard";
 import { isLivingStageEnabled } from "@/lib/livingStageFlag";
 import { choiceCardArt } from "@/lib/choiceCardArt";
+import { planMoment } from "@/lib/sceneProgress";
 import { MomentReward, MOMENT_DURATION_MS } from "@/components/ui/MomentReward";
 import { piecesForQuestion } from "@/lib/rewardPieces";
 // [2026-09-16] Q3 페이월의 «고른 카드 한 줄» — 아이가 고른 카드를 그대로 쓴다(미리보기 대기 화면과 같은 추출 규칙).
@@ -1166,15 +1167,21 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
      null = 지금 경로(보석 5개 트래커). 값이 있으면 보드 칸이 착지 자리다. */
   const [momentSlot, setMomentSlot] = useState<number | null>(null);
   const [momentArt, setMomentArt] = useState<string | null>(null);
+  /** 🔴 이번 착지가 «마지막»인가 — 책 탄생이 여기 걸린다. 조각 번호(5)와 다른 값이다. */
+  const [momentFinale, setMomentFinale] = useState(false);
   const [piecesFilled, setPiecesFilled] = useState(0);
   // 이어하기(resume) 복원 시 트래커 초기 채움 — 질문 Q까지 답한 짝수(장면완성) 개수 = floor((Q-1)/2), 0~5 클램프.
   //   (Q3→1, Q5→2, Q10→4). 복원 지점(DB·localStorage)에서 setPiecesFilled(piecesForQuestion(q)).
 
   /** 조각 착지 처리(트래커 채움·수집음, 5번째면 책 탄생). 멱등 — onLanded와 안전망 타이머가 공유하되 한 번만 발화. */
-  const landPiece = useCallback((landed: number) => {
+  /* 🔴 `finale` 을 «인자로» 받는다 — `landed >= 5` 로는 못 판단한다(검수 FAIL 2026-09-30 ×2).
+     매 질문 모드에서 조각 번호는 Q9·Q10 이 둘 다 5라, 조각 번호로 잠그면 Q9 에서
+     책 탄생이 터진다. 「몇 번째 조각인가」와 「이게 마지막인가」는 다른 값이다.
+     판정은 `planMoment`(순수·유닛테스트 있음)가 한다. */
+  const landPiece = useCallback((landed: number, finale: boolean) => {
     setPiecesFilled((prev) => Math.max(prev, landed));
     setMoment((m) => (m === landed ? null : m));
-    if (landed >= 5) {
+    if (finale) {
       setInterstitialScene((s) => (s == null ? 5 : s)); // 이미 열렸으면 no-op
       sfx.play("scene-complete");
     } else {
@@ -1189,9 +1196,10 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
   useEffect(() => {
     if (moment == null) return;
     const landed = moment;
-    const t = window.setTimeout(() => landPiece(landed), MOMENT_DURATION_MS + 500);
+    const fin = momentFinale;
+    const t = window.setTimeout(() => landPiece(landed, fin), MOMENT_DURATION_MS + 500);
     return () => window.clearTimeout(t);
-  }, [moment, landPiece]);
+  }, [moment, momentFinale, landPiece]);
   useEffect(() => {
     if (!reaction) return;
     // 홀수 질문 리액션(마스코트 바운스)만 — 조각 fly-to는 MomentReward가 담당하므로 리액션 길이만 유지.
@@ -4303,27 +4311,20 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                             // [보상 순간 B] 장면 완성(Q2/4/6/8/10) → 중앙 조각 팡(MomentReward) → 하단 트래커에 꽂힘.
                             //   홀수 질문(장면 미완성)은 마스코트 리액션만.
                             /* 🔴 [살아 있는 무대] 조각은 «매 질문» 날아간다(편집장 확정 2026-09-30).
-                               보석 5개는 2·4·6·8·10번만 받았는데 보드는 열 칸이라 리듬이 어긋난다 —
-                               다섯은 날아오고 다섯은 소리 없이 켜지면 「왜 이건 날아오고 저건 아니지」가 된다.
-                               날아가는 것도 보석이 아니라 «방금 고른 카드»다: 연출과 결과물이 같아야
-                               「내가 만든 것이 저기 꽂혔다」가 된다.
-                               🔺 `completedSceneIndex` 는 건드리지 않는다 — 배경 막 전환과 Q10 피날레가
-                                  그 함수에 걸려 있다. 여기서는 «조각을 언제 쏘나»만 가른다. */
-                            const everyTurn = isLivingStageEnabled();
-                            const sc = everyTurn
-                              ? Math.min(5, Math.ceil(currentQuestion / 2))
-                              : completedSceneIndex(currentQuestion);
-                            if (sc != null) {
-                              setMoment(sc);
-                              setMomentSlot(everyTurn ? currentQuestion - 1 : null);
+                               보석 5개는 2·4·6·8·10 만 받았는데 보드는 열 칸이라 리듬이 어긋난다.
+                               날아가는 것도 보석이 아니라 «방금 고른 카드»다.
+                               🔴 판정은 `planMoment`(순수·유닛테스트)가 한다 — 여기서 손으로 계산하면
+                                  「몇 번째 조각인가」와 「마지막인가」가 섞여 Q9 에 책이 터진다. */
+                            const plan = planMoment(currentQuestion, isLivingStageEnabled());
+                            if (plan != null) {
+                              setMoment(plan.sceneIndex);
+                              setMomentSlot(plan.slotIndex);
+                              setMomentFinale(plan.finale);
                               /* 그림이 없는 카드(id 없음)면 보석이 날아간다 — 폴백을 없애지 않는다. */
                               const cardArt = choiceCardArt(option);
-                              setMomentArt(everyTurn && cardArt.kind === "image" ? cardArt.src : null);
-                              // Q10(5번째): 책 탄생 인터스티셜은 조각 착지 후(onLanded) 뜨지만, 완료멘트 지연
-                              //   계약(revealFinale @ ~L1730)이 interstitialOpenRef를 동기적으로 요구하므로 지금 세운다.
-                              /* 🔴 피날레는 «Q10 에 답했을 때»다 — 무대에서는 sc 가 매 질문 올라가므로
-                                 sc>=5 로는 Q9 에서도 참이 된다(Q9 → ceil(9/2)=5). 질문 번호로 잠근다. */
-                              if (completedSceneIndex(currentQuestion) === 5) interstitialOpenRef.current = true;
+                              setMomentArt(plan.slotIndex !== null && cardArt.kind === "image" ? cardArt.src : null);
+                              /* 완료멘트 지연 계약(revealFinale)은 «마지막»에만 세운다. */
+                              if (plan.finale) interstitialOpenRef.current = true;
                             } else if (hasShownCharacterReveal) {
                               // [편집장 2026-08-31] **리빌 전에는 리액션이 얼굴을 먼저 보여주지 않는다.**
                               //   리액션은 `character.imageUrl`을 원형으로 띄우는데, Q1 답 직후는
@@ -4433,7 +4434,8 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
           /* 「이야기 조각!」 글자는 무대에서 끈다 — 보드가 이미 «무엇을 골랐나»를 말한다
              (편집장 확정 2026-09-30: 배지 없이). */
           showLabel={momentSlot === null}
-          onLanded={() => landPiece(moment)}
+          grand={momentFinale}
+          onLanded={() => landPiece(moment, momentFinale)}
         />
       )}
       {/* ── [게임 배선] 게임 오버레이 ──
