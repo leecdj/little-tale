@@ -1,3 +1,6 @@
+<!-- 🔴 2026-10-01: 폰 밀리 x 를 −63 → −54 로 갱신했다. 몸짓 12장이 팔을 벌리며
+     잉크 경계가 0.2131 → 0.1507 로 넓어져 손끝이 잘렸기 때문이다(ADR-0060 정정 절).
+     ⚠️ 이 파일은 «정본»이다 — 코드가 바뀌면 여기도 같이 고친다. 이번에 한 번 빠뜨렸다. -->
 <title>밀리와 카드, 네 갈래</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Gowun+Dodum&display=swap">
@@ -162,16 +165,16 @@ const LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="rgba(60,48,32,.75)" s
    갈래마다 «무엇 하나»만 바꾼다 — 무엇을 내주는지가 보이게. */
 const OPTS = [
   { id:'A', name:'① 지금 이대로', tag:'now', tagTxt:'확정값',
-    mi:{h:340,x:-63,y:80,back:''}, cd:{l:20,r:20},
+    mi:{h:340,x:-54,y:80,back:''}, cd:{l:20,r:20},
     why:'카드가 <b>밀리의 다리 아래쪽</b>을 덮는다. 얼굴·상체는 보인다. <b>내주는 것: 없음.</b>' },
   { id:'B', name:'② 카드를 오른쪽으로', tag:'cost', tagTxt:'카드가 작아짐',
-    mi:{h:340,x:-63,y:80,back:''}, cd:{l:219,r:20},
+    mi:{h:340,x:-54,y:80,back:''}, cd:{l:219,r:20},
     why:'카드를 밀리 오른쪽 끝 너머로 민다. <b>카드 한 장이 절반 이하</b>로 작아진다 — 아이 손가락엔 작다.' },
   { id:'C', name:'③ 밀리를 왼쪽으로', tag:'cost', tagTxt:'밀리가 잘림',
     mi:{h:340,x:-262,y:80,back:''}, cd:{l:20,r:20},
     why:'밀리를 화면 밖으로 민다. 겹침은 사라지지만 <b>밀리가 거의 안 보인다.</b>' },
   { id:'D', name:'④ 카드 뜰 때만 물러남', tag:'rec', tagTxt:'추천',
-    mi:{h:340,x:-63,y:80,back:'translateY(-150px) scale(.62)'}, cd:{l:20,r:20},
+    mi:{h:340,x:-54,y:80,back:'translateY(-150px) scale(.62)'}, cd:{l:20,r:20},
     why:'평소엔 그대로 서 있고, <b>카드가 뜨는 순간에만</b> 작아지며 뒤로 물러난다. 승인본에 있던 장치다. <b>내주는 것: 크기가 한 번 변한다.</b>' },
 ];
 
