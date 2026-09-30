@@ -4157,6 +4157,9 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
           <StageMilli
             turn={currentQuestion}
             bubbleIndex={Math.max(0, revealedBubbleCount - 1)}
+            /* 🔴 총수를 같이 준다 — 없으면 「마지막 = 질문」 자리가 어긋난다(Q2 는 3 또는 4).
+               `sayBubbles` 가 비는 순간(복원·재시도)에는 1로 둬 표의 마지막 칸을 쓰게 한다. */
+            bubbleCount={Math.max(1, sayBubbles.length)}
             /* 🔴 `choicesReady`(게이트가 열렸는가)가 아니라 **카드가 실제로 떠 있는가**다.
                아이가 탭하면 카드는 사라지는데 `choicesReady` 는 true 그대로라, 종전엔 밀리가
                «카드 없이 물러난 채로» AI 응답(최대 45s)까지 얼어 있었다(검수 FAIL 2026-09-30).

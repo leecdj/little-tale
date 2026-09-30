@@ -16,6 +16,10 @@
  *
  * 비용: 장당 약 $0.24 (gemini-3-pro-image-preview, 4K). 13장 ≈ $3.1.
  * 🔴 굽기 전에 반드시 «이미 있는 파일»을 확인한다 — 이 스크립트는 없는 것만 굽는다.
+ * 🔴 **포즈를 더하면 목록이 세 곳이다**: 여기(`POSES`) · `normalize_milli_stage.ts`(`NAMES`) ·
+ *    `src/lib/milliStagePose.ts`(`MILLI_STAGE_POSES` + 배정 또는 벤치).
+ *    여기만 더하면 4K 원본이 `/tmp` 에 남고 스프라이트가 안 생긴다 — **비용만 나간다.**
+ *    그리고 새 포즈가 팔을 벌리면 **잉크 경계가 넓어져** 폰에서 손끝이 잘린다 — README 참조.
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -79,7 +83,7 @@ no drawn line beneath the boots, no cast shadow, no ellipse, no darker patch, no
 The flat teal must run cleanly right up to the soles of the boots and continue to the bottom edge.
 The boots sit on empty teal. If you are about to draw a line or a shadow under her, do not.`;
 
-/** 13 포즈 — 무대에서 챗 비트에 배정한다(배정표는 D4 에서 따로). */
+/** 25 포즈 — 기본 13 + 몸짓 12(편집장 승인 2026-09-30). 배정은 챗 비트에 매달린다. */
 const POSES: ReadonlyArray<{ name: string; d: string }> = [
   { name: "01-greet", d: "a WELCOMING pose: smiling warmly with an open happy mouth, one arm raised high waving hello, the other arm relaxed at her side" },
   { name: "02-wonder", d: "a CURIOUS pose: head tilted, one hand cupped behind her ear, eyes looking off to one side, mouth in a small curious \"o\", as if listening for something far away" },
@@ -93,6 +97,31 @@ const POSES: ReadonlyArray<{ name: string; d: string }> = [
   { name: "10-hesitate", d: "a HESITATING pose: her body turned to face LEFT and one boot stepped forward to the left as if about to go that way, but her HEAD is turned back over her shoulder looking straight at the viewer, one hand raised uncertainly near her chin, mouth in a small unsure line, eyebrows slightly raised — she cannot decide and is asking the viewer" },
   { name: "11-talk-open", d: "a TALKING pose: standing relaxed and facing the viewer, one hand lifted lightly in a small explaining gesture, eyes bright and looking at the viewer, MOUTH CLEARLY OPEN mid-word in a rounded speaking shape" },
   { name: "13-delight", d: "a DELIGHTED pose: both hands pressed together in front of her chest, shoulders lifted, eyes sparkling and happy, mouth open in a joyful smile, as if someone just did something wonderful for her" },
+  /**
+   * ── 몸짓 12장 (편집장 승인 2026-09-30) ──────────────────────────────────────
+   * 🔴 왜 더했나: 13장을 **그림으로** 다시 보니 «온몸이 움직이는» 카드가 08-cheer **한 장**뿐이었다.
+   *    나머지는 전부 서 있는 채 손·팔·얼굴만 움직인다. 그래서 위기·전진·절정·작별에
+   *    몸으로 말할 카드가 없었다(구멍 5곳). 감정이 아니라 **몸의 크기**로 갈라 채운다.
+   *
+   * 🔴 위 FRAMING 계약과 싸우는 지점이 있다: 계약은 「두 발이 같은 바닥선에 평평하게」인데
+   *    폴짝·뒷걸음·달리기·까치발은 **발이 그 선을 떠난다.** 그래서 각 설명에
+   *    「같은 카메라·같은 인물 높이는 지키되 발만 예외」를 못박는다 — 안 적으면 모델이
+   *    FRAMING 을 이겨서 그냥 서 있는 그림을 준다(옛 「끄덕임」 실패와 같은 축).
+   * 🔴 발이 뜨는 포즈는 **발밑에 아무것도 없다**가 더 중요해진다 — 모델이 「떠 있음」을
+   *    그림자로 설명하려 든다. CONTRACT 마지막 문단이 그걸 막는다.
+   */
+  { name: "14-jump", d: "a JOYFUL JUMP: both boots clearly OFF the ground and drawn ABOVE the bottom margin, knees bent and tucked, both arms thrown up and out, head tilted back, mouth wide open laughing, hair and the hem of the coat lifted upward by the motion. Keep the same camera distance and the same figure height as the other images - only her feet leave the ground line. Nothing at all under her feet" },
+  { name: "15-spin", d: "a SPINNING pose: her whole body twisted mid-turn, both arms flung wide open sideways, the skirt of the raincoat flaring outward in a circle, one boot up on its toe and the other lifted slightly, hair swept sideways by the turn, eyes happily closed, open laughing mouth. Same camera distance and figure height as the others" },
+  { name: "16-run", d: "a RUNNING pose: torso leaning forward, one knee driving high in front and the other leg stretched far back with the boot lifted off the ground, arms pumping, hair blown back behind her, mouth open in an excited shout, eyes looking ahead. Same camera distance and figure height as the others - only her feet leave the ground line" },
+  { name: "17-slump", d: "a DEFLATED pose: shoulders dropped low, both arms hanging loose and straight down, head tipped slightly forward and down, eyes looking down, mouth a small flat closed line, feet together and flat on the ground. Body language of being stuck - a little sad, not crying" },
+  { name: "18-stepback", d: "a STARTLED STEP BACK: she has just taken a step backwards - the front boot is up off the ground mid-step while the back boot is planted, torso leaning away, both palms raised flat in front of her chest as if to stop something, eyes wide, eyebrows high, mouth open in a small gasp. Same camera distance and figure height as the others" },
+  { name: "19-reachout", d: "a HAND OFFERED pose: standing tall and facing straight at the viewer, ONE arm extended forward TOWARD THE VIEWER with the palm open and fingers relaxed, clearly reaching out of the picture to be held, the other hand at her side, warm closed smile, eyes looking right at the viewer" },
+  { name: "20-wavebye", d: "a GOODBYE WAVE: her body turned about halfway away as if walking off, one boot forward mid-step, looking back over her shoulder at the viewer, the near arm raised high above her shoulder waving broadly with an open palm, warm open smile" },
+  { name: "21-shrug", d: "a PLAYFUL SHRUG: both arms swung out low and open to the sides with palms turned up, shoulders lifted, head tilted well over to one side, eyebrows raised, mouth in a lopsided amused smile - saying what now with a laugh in it, not distress" },
+  { name: "22-crouch", d: "a CROUCHING LOOK pose: knees deeply bent so her whole body is LOW and compact, leaning forward from the hips, one hand pointing down and forward at something small on the ground, the other hand on her knee, eyes wide with interest, mouth open in a small oh. Keep the same camera distance and the same overall figure height as the others even though she is crouched" },
+  { name: "23-highfive", d: "a HIGH FIVE pose: standing square to the viewer, ONE arm raised up with the palm flat and facing the viewer at head height, fingers spread, clearly offering a high five out of the picture, the other hand in a small fist at her waist, big open laughing mouth, eyes bright" },
+  { name: "24-peek", d: "a TIPTOE LOOKOUT pose: up on the tips of both boots with heels lifted off the ground, body stretched tall and slightly leaning forward, one flat hand held above her eyebrows shading her eyes, looking far into the distance, mouth in a small curious o. Same camera distance and figure height as the others" },
+  { name: "25-carry", d: "a CARRYING pose: both arms curled in front of her chest cradling something soft and invisible, elbows in close, body leaning back a little to balance the weight, looking down into her arms with a tender closed smile, feet together and flat on the ground" },
 ];
 
 async function gen(key: string, name: string, desc: string, extraRefs: Array<{ mimeType: string; data: string }> = []) {

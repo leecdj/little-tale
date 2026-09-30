@@ -20,7 +20,7 @@ afterEach(cleanup);
 const root = (c: HTMLElement) => c.querySelector('[data-stage-milli]') as HTMLElement;
 
 test('🔴 ① 층이 셋이다 — 한 층에 몰면 transform 이 서로를 덮어 조용히 죽는다', () => {
-  const { container } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp={false} />);
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
   const outer = root(container);
   const tilt = outer.querySelector('.milli-stage-tilt');
   const breath = outer.querySelector('.milli-stage-breath');
@@ -52,10 +52,10 @@ test('🔴 ① 층이 셋이다 — 한 층에 몰면 transform 이 서로를 �
 });
 
 test('🔴 ② 카드가 뜰 때만 물러난다 — 그리고 폰에서만', () => {
-  const { container: idle } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp={false} />);
+  const { container: idle } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
   expect(root(idle).className, '카드가 없으면 제자리다').not.toMatch(/translate-y-\[-150px\]/);
   cleanup();
-  const { container: up } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp />);
+  const { container: up } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp />);
   const cn = root(up).className;
   expect(cn, 'ADR-0060 확정 물러남').toMatch(/translate-y-\[-150px\]/);
   expect(cn).toMatch(/scale-\[\.62\]/);
@@ -74,10 +74,10 @@ test('🔴 ③ 눈 깜빡임은 «어느 포즈에도» 없다 — 편집장 202
   for (let t = 1; t <= 10; t++) {
     for (let b = 0; b < 4; b++) {
       cleanup();
-      const { container } = render(<StageMilli turn={t} bubbleIndex={b} cardsUp={false} />);
+      const { container } = render(<StageMilli turn={t} bubbleIndex={b} bubbleCount={3} cardsUp={false} />);
       expect(
         container.querySelectorAll('.milli-stage-blink').length,
-        `Q${t} ${b}번째 줄(${milliPoseFor(t, b)})에 깜빡임 패치가 섰다`,
+        `Q${t} ${b}번째 줄(${milliPoseFor(t, b, 3)})에 깜빡임 패치가 섰다`,
       ).toBe(0);
       expect(container.querySelectorAll('img').length, '그림은 포즈 한 장뿐이다').toBe(1);
     }
@@ -87,14 +87,14 @@ test('🔴 ③ 눈 깜빡임은 «어느 포즈에도» 없다 — 편집장 202
 test('④ 말풍선이 넘어가면 포즈도 넘어간다 — 굳어 보이면 안 된다', () => {
   const poses = [0, 1, 2].map((b) => {
     cleanup();
-    const { container } = render(<StageMilli turn={3} bubbleIndex={b} cardsUp={false} />);
+    const { container } = render(<StageMilli turn={3} bubbleIndex={b} bubbleCount={3} cardsUp={false} />);
     return root(container).getAttribute('data-stage-milli');
   });
   expect(new Set(poses).size, `세 줄이 ${new Set(poses).size}가지 포즈만 썼다`).toBe(3);
 });
 
 test('🔴 ⑤ 상자는 캔버스 비율 — 안 그러면 팔 벌린 포즈가 화면 밖으로 나간다', () => {
-  const { container } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp={false} />);
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
   expect(
     root(container).style.aspectRatio.replace(/\s/g, ''),
     '스프라이트 공통 캔버스 962×920 — 폰에서 좌측 −27px·−29px 실측 사고 2회의 원인이 이 상자였다',
@@ -102,21 +102,21 @@ test('🔴 ⑤ 상자는 캔버스 비율 — 안 그러면 팔 벌린 포즈가
 });
 
 test('자리는 ADR-0060 확정 표 — 폰 340/−63/80 · 데스크톱 476/−34/15', () => {
-  const { container } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp={false} />);
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
   const cn = root(container).className;
   for (const c of ['h-[340px]', 'left-[-63px]', 'bottom-[80px]', 'md:h-[476px]', 'md:left-[-34px]', 'md:bottom-[15px]'])
     expect(cn, `${c} 가 없다 — 표를 안 따르면 밀리가 땅에서 뜨거나 화면 밖으로 나간다`).toContain(c);
 });
 
 test('🔴 말풍선을 가리지 않는다 — 밀리는 「톡!」(z-8)·띠(z-10)·보드(z-20) 아래다', () => {
-  const { container } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp={false} />);
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
   expect(root(container).className, '위로 올라가면 밀리가 자기 말풍선을 가린다').toMatch(/z-\[5\]/);
 });
 
 test('그림이 실재하는 파일을 가리킨다 — 전 포즈', () => {
   for (let t = 1; t <= MILLI_STAGE_POSES.length; t++) {
     cleanup();
-    const { container } = render(<StageMilli turn={t} bubbleIndex={0} cardsUp={false} />);
+    const { container } = render(<StageMilli turn={t} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
     const img = container.querySelector('img')!;
     expect(img.getAttribute('src')).toMatch(/^\/characters\/milli-stage\/[0-9]{2}-[a-z-]+\.webp$/);
   }

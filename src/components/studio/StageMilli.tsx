@@ -33,6 +33,12 @@ interface StageMilliProps {
   /** 그 턴의 몇 번째 말풍선인가(0부터) — 「말이 넘어갈 때 밀리도 넘어간다」. */
   bubbleIndex: number;
   /**
+   * 그 턴의 **말풍선 총수**.
+   * 🔴 없으면 «마지막 = 질문» 자리가 어긋난다 — 턴마다 말풍선 수가 다르기 때문이다
+   *    (Q2 는 에피소드에 따라 3 또는 4). 사유는 `milliPoseFor` 주석.
+   */
+  bubbleCount: number;
+  /**
    * 선택 카드가 **실제로 떠 있는가**(허가가 났는가가 아니다 — `stageCardsVisible`).
    * 🔴 **카드가 뜰 때만 밀리가 물러난다**(ADR-0060, 폰 `translateY(-150px) scale(.62)`).
    *    「크기 고정」 원칙의 예외다. 그 예외를 둔 이유: 밀리를 바닥에 두고 카드를 크게 두면
@@ -45,8 +51,11 @@ interface StageMilliProps {
   className?: string;
 }
 
-export const StageMilli = ({ turn, bubbleIndex, cardsUp, className = "" }: StageMilliProps) => {
-  const pose = useMemo(() => milliPoseFor(turn, bubbleIndex), [turn, bubbleIndex]);
+export const StageMilli = ({ turn, bubbleIndex, bubbleCount, cardsUp, className = "" }: StageMilliProps) => {
+  const pose = useMemo(
+    () => milliPoseFor(turn, bubbleIndex, bubbleCount),
+    [turn, bubbleIndex, bubbleCount],
+  );
 
   return (
     <div
