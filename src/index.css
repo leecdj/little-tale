@@ -825,6 +825,57 @@
     paint-order: stroke fill;
   }
 
+  /**
+   * [살아 있는 무대] 「톡!」 — **확정 시안 `.next` 그대로**
+   * (`docs/charter/specs/0060-stage-picked.html`. 값이 갈리면 시안이 이긴다).
+   *
+   * 무엇인가: 새 동작이 **아니다.** 무대는 이미 «화면 아무 데나 탭 = 다음 줄»인데
+   * (`StoryStudio` 의 `onClick={() => bubbleSequencer.skipCurrent()}`)
+   * **탭할 수 있다는 표시가 없었다.** 「톡!」이 그 자리를 채운다 — 뜻은 ADR-0060 대로
+   * 「눌러야만 넘어간다」가 아니라 **「기다리지 않고 넘긴다」**.
+   *
+   * 🔴 그래서 이 버튼에 **제 핸들러를 달지 않는다.** 탭 컨테이너 안에 있어 클릭이
+   *    그 하나뿐인 핸들러로 버블링된다. 핸들러를 또 달면 한 번의 탭이 `skipCurrent` 를
+   *    두 번 불러, 두 번째가 **쉼(gap) 통로**를 열어 700ms 쉼까지 건너뛴다
+   *    (`useBubbleSequencer.ts` — `gate.receive` 가 `onAdvance` 를 동기 호출하고, 탭으로 끝난 버블은 쉼이 0 이라 `startBubble(idx+1)` 이 같은 콜스택에서 돌며 `tapRef` 를 다음 버블 핸들러로 동기 재할당한다).
+   *    한 제스처 = 한 호출이어야 한다.
+   */
+  .stage-tap-cue {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(178deg, #ffd873, #f9b73f);
+    color: #573a12;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    border: 3px solid #fff6dd;
+    border-radius: 999px;
+    /* 점토 턱 — 안쪽 두 겹(윗빛·아랫그늘) + `0 4px 0 -1px` 가 «눌리는 물건»을 만든다. */
+    box-shadow:
+      inset 0 3px 0 rgba(255, 255, 255, 0.62),
+      inset 0 -4px 0 rgba(150, 92, 10, 0.3),
+      0 4px 0 -1px #d9942a,
+      0 14px 22px -10px rgba(60, 38, 6, 0.6);
+    transition: opacity 260ms ease;
+  }
+  /* 까딱임은 «글자»만 — 버튼째 움직이면 점토 턱이 같이 떠 물건이 아니라 스티커로 보인다. */
+  .stage-tap-cue > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    animation: stage-tap-nudge 1.45s cubic-bezier(0.4, 0, 0.5, 1) infinite;
+  }
+  @keyframes stage-tap-nudge {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    42% { transform: translateY(-4px) scale(0.985, 1.03); }
+    62% { transform: translateY(0) scale(1.05, 0.94); }
+    76% { transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stage-tap-cue > span { animation: none; }
+  }
+
   .material-regular {
     background: hsl(var(--card) / 0.8);
     -webkit-backdrop-filter: blur(16px) saturate(110%);
