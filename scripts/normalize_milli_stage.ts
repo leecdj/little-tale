@@ -24,8 +24,16 @@ const ROOT = process.cwd();
 const SRC = process.env.MILLI_OUT ?? "/tmp/milli-stage-raw";
 const OUT = resolve(ROOT, "public/characters/milli-stage");
 
+/**
+ * 🔴 목록이 **하드코딩**이라, 포즈를 더하면 여기도 같이 더해야 한다. 안 더하면 4K 원본이
+ *    /tmp 에 멀쩡히 있는데 스프라이트가 안 나온다 — 조용히 빠진다(생성 비용은 이미 쓴 뒤다).
+ *    ③④(발끝선 정렬·높이 통일)를 안 거친 포즈를 무대에 쓰면 밀리가 «커졌다 작아진다».
+ */
 const NAMES = ["01-greet","02-wonder","03-resolve","04-invite","05-surprised","06-walk","07-brave",
-               "08-cheer","09-rest","10-hesitate","11-talk-open","12-talk-shut","13-delight"];
+               "08-cheer","09-rest","10-hesitate","11-talk-open","12-talk-shut","13-delight",
+               /* ── 몸짓 12장 (편집장 승인 2026-09-30) ── */
+               "14-jump","15-spin","16-run","17-slump","18-stepback","19-reachout",
+               "20-wavebye","21-shrug","22-crouch","23-highfive","24-peek","25-carry"];
 
 /** 작업 해상도 — 최종 스프라이트 높이의 여유분. */
 const WORK_H = 1400;
