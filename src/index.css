@@ -876,6 +876,69 @@
     .stage-tap-cue > span { animation: none; }
   }
 
+  /**
+   * [살아 있는 무대] 밀리 — **3층 리그**.
+   *
+   * 🔴 왜 층이 셋인가: CSS 애니메이션은 `transform` **한 칸을 서로 덮어쓴다.** 한 요소에
+   *    기울기·호흡·물러남을 다 걸면 마지막 하나만 남고 나머지는 조용히 죽는다
+   *    (이 리포에서 이미 겪었다 — 스프라이트 README 「살아 있게 하는 법」).
+   *    그래서 **채널마다 층을 따로** 준다.
+   *
+   * 🔴 회전축은 전부 **발밑**(`50% 100%`). 가운데로 돌리면 「이미지가 돈다」로 읽힌다.
+   *
+   * 주기가 서로 정수배가 **아닌 것**(5.5345 / 3.2345)은 Live2D 공식 호흡 기본값을 따른 것이다 —
+   *    겹치면 합성 패턴이 실질적으로 반복되지 않아 「루프 티」가 사라진다. 반올림하지 말 것.
+   *
+   * 폐기된 것(되살리지 말 것): **입모양 교체(립싱크)** — 평면 스티커 한 장 위에서 얼굴이 깨져
+   * 보였다 · **말할 때 끄덕임** — 단일 레이어라 머리만 못 움직여 몸 전체가 파르르 떨렸다.
+   * 둘 다 편집장 폐기 2026-09-24.
+   */
+  .milli-stage {
+    /* ① 바깥 = 자리 + **물러남**. 카드가 뜰 때만 움직인다(ADR-0060 확정 520ms). */
+    position: absolute;
+    transform-origin: 50% 100%;
+    transition: transform 520ms cubic-bezier(0.3, 0.8, 0.4, 1);
+    will-change: transform;
+  }
+  .milli-stage-tilt {
+    /* ② 기울기 — README 규격 ±1.05° · 5.5345s */
+    display: block;
+    height: 100%;
+    transform-origin: 50% 100%;
+    animation: milli-stage-tilt 5.5345s ease-in-out infinite;
+  }
+  .milli-stage-breath {
+    /* ③ 호흡 — README 규격 translateY -3px + scale(.997, 1.011) · 3.2345s */
+    display: block;
+    height: 100%;
+    transform-origin: 50% 100%;
+    animation: milli-stage-breath 3.2345s ease-in-out infinite;
+  }
+  @keyframes milli-stage-tilt {
+    0%, 100% { transform: rotate(-1.05deg); }
+    50% { transform: rotate(1.05deg); }
+  }
+  @keyframes milli-stage-breath {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    50% { transform: translateY(-3px) scale(0.997, 1.011); }
+  }
+  /**
+   * 깜빡임 — 감김 88ms, 3~4초 간격.
+   * 🔴 `12-talk-shut` 에서만 얹는다(패치가 그 포즈에서 잘려 나왔다). 호출부가 판정한다.
+   * 없으면 「robotic or zombie-eyed」로 읽힌다(README).
+   */
+  /**
+   * 🔴 **눈 깜빡임은 없앴다** (편집장 2026-09-30). 패치가 `12-talk-shut` 에서 잘려 나온 조각이라
+   *    13포즈 중 하나에서만 깜빡일 수 있었고, 그러면 생명감이 아니라 글리치로 읽힌다.
+   *    되살리려면 전 포즈용 패치를 다시 잘라야 한다 — 상수만 되돌려선 같은 문제가 그대로다.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    /* 감속에서는 **서 있기만** 한다 — 물러남도 즉시(위치는 지키되 움직임은 뺀다). */
+    .milli-stage { transition: none; }
+    .milli-stage-tilt,
+    .milli-stage-breath { animation: none; }
+  }
+
   .material-regular {
     background: hsl(var(--card) / 0.8);
     -webkit-backdrop-filter: blur(16px) saturate(110%);
