@@ -13,9 +13,14 @@
  */
 import { choiceCardArt } from "@/lib/choiceCardArt";
 import type { TheaterPiece } from "@/lib/pieceTheater";
+import { SPROUT_QUESTION_COUNT } from "@/lib/storyConstants";
 
-/** 질문 수 = 칸 수. 이야기 하나가 열 번의 선택으로 만들어진다. */
-export const BOARD_SLOTS = 10;
+/**
+ * 칸 수 = 질문 수. 이야기 하나가 열 번의 선택으로 만들어진다.
+ * 🔴 숫자를 베껴 적지 않는다 — 질문 수가 바뀌면 보드가 «거짓말»을 한다
+ *    (칸이 남거나 모자라는데 화면은 다 찼다고 말한다). 한 사실 = 한 곳.
+ */
+export const BOARD_SLOTS = SPROUT_QUESTION_COUNT;
 
 interface StagePieceBoardProps {
   /** 아이가 고른 카드 — `theaterPiecesFromMessages(messages)` 그대로(선별 없이). */
@@ -65,10 +70,19 @@ export const StagePieceBoard = ({ pieces, className = "" }: StagePieceBoardProps
                 ? "border-white/95 bg-white/60"
                 : "border-white/55 bg-white/[0.34] text-[hsl(28_20%_38%)]",
             ].join(" ")}
+            /* 🔴 조각이 날아와 꽂히는 자리. `MomentReward` 가 이 속성으로 좌표를 «실측»한다 —
+               없으면 조각이 화면 하단 폴백 좌표로 날아가 결과물과 따로 논다(검수 지적 2026-09-30).
+               보석 5개 트래커가 쓰던 것과 같은 계약이고, 여기서는 «질문마다» 한 칸이다. */
+            data-reward-slot={i}
             /* 스크린리더에는 «무엇을 골랐는지»가 라벨로 간다 — 그림만으로는 안 읽힌다. */
             aria-label={piece ? piece.label : "아직 고르지 않은 칸"}
           >
             {!on && <Lock />}
+            {/* 🔴 그림이 없는 «채워진» 칸도 빈 사각형으로 두지 않는다 — 빈칸은 「안 골랐다」로 읽힌다.
+               카드 그림 폴백은 이 리포의 「절대 깨지지 않는 폴백」 계약이다(DESIGN.md). */}
+            {on && art?.kind !== "image" && (
+              <span aria-hidden className="h-[42%] w-[42%] rounded-full bg-[hsl(var(--primary))]/45" />
+            )}
             {art?.kind === "image" && (
               <img
                 src={art.src}

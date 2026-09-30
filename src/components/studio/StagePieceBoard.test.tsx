@@ -55,13 +55,26 @@ test('🔴 순서는 고른 순서 그대로 — 뒤섞이면 「내가 만든 �
   ]);
 });
 
-test('그림 id 가 없는 카드도 칸을 차지한다 — 빈칸으로 두면 «안 골랐다»로 읽힌다', () => {
+test('🔴 그림 id 가 없는 카드도 «무언가»가 보인다 — 빈 사각형은 「안 골랐다」로 읽힌다', () => {
   const { container } = render(
     <StagePieceBoard pieces={[{ label: '타이핑으로 답한 것처럼 id 가 없는 경우' }]} />,
   );
-  expect(art(container), '그림이 없으면 img 를 만들지 않는다(글리프 폴백)').toEqual([]);
+  expect(art(container), '그림이 없으면 img 를 만들지 않는다').toEqual([]);
   /* 그래도 그 칸은 «채워진 칸»이라 자물쇠가 없다 */
   expect(lock(container)).toBe(BOARD_SLOTS - 1);
+  /* 🔴 그리고 빈칸으로 두지 않는다 — 검수 지적 2026-09-30.
+     자물쇠도 그림도 없는 사각형은 아이 눈에 「아직 안 고른 칸」과 구별되지 않는다.
+     「절대 깨지지 않는 폴백」이 이 리포의 카드 계약이다(DESIGN.md). */
+  const filledCell = container.querySelector('[aria-label="타이핑으로 답한 것처럼 id 가 없는 경우"]')!;
+  expect(filledCell.children.length,
+    '그림도 자물쇠도 없으면 빈 사각형이 된다 — 폴백 표시가 있어야 한다').toBeGreaterThan(0);
+});
+
+test('칸 수는 질문 수 상수를 따른다 — 숫자를 베껴 적지 않는다', async () => {
+  const { SPROUT_QUESTION_COUNT } = await import('@/lib/storyConstants');
+  expect(BOARD_SLOTS,
+    '질문 수가 바뀌면 보드가 거짓말을 한다(칸이 남거나 모자란데 다 찼다고 말한다)')
+    .toBe(SPROUT_QUESTION_COUNT);
 });
 
 test('열 개를 넘겨 와도 보드가 안 깨진다 — 앞 10개만', () => {
@@ -88,4 +101,18 @@ test('폰은 5열(2줄) · 데스크톱은 10열(1줄)', () => {
   const board = container.querySelector('[role="group"]')!;
   expect(board.className, '폰 2줄 / 데스크톱 1줄 = 편집장 확정(ADR-0060)').toMatch(/grid-cols-5/);
   expect(board.className).toMatch(/md:grid-cols-10/);
+});
+
+test('🔴 칸마다 착지 좌표가 있다 — 없으면 조각이 화면 밖으로 날아간다', () => {
+  /**
+   * 이 검사가 있는 이유(검수 FAIL 2026-09-30): 보석 5개 트래커를 물러나게 하면서
+   * 그 트래커의 `[data-reward-slot]` 을 착지 좌표로 쓰던 `MomentReward` 를 재배선하지 않았다.
+   * 결과 — 아이가 고른 카드는 보드에 이미 꽂혀 있는데, 팡 터진 조각은 **화면 하단
+   * 아무 의미 없는 좌표**로 날아가 사라졌다. 연출과 결과물이 따로 놀았다.
+   */
+  const { container } = render(<StagePieceBoard pieces={[]} />);
+  const targets = container.querySelectorAll('[data-reward-slot]');
+  expect(targets, '착지 자리가 칸 수만큼 있어야 한다').toHaveLength(BOARD_SLOTS);
+  expect([...targets].map((e) => e.getAttribute('data-reward-slot')))
+    .toEqual(Array.from({ length: BOARD_SLOTS }, (_, i) => String(i)));
 });
