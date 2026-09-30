@@ -10,6 +10,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { PieceTracker } from "@/components/ui/PieceTracker";
+import { StagePieceBoard } from "@/components/studio/StagePieceBoard";
+import { isLivingStageEnabled } from "@/lib/livingStageFlag";
 import { MomentReward, MOMENT_DURATION_MS } from "@/components/ui/MomentReward";
 import { piecesForQuestion } from "@/lib/rewardPieces";
 // [2026-09-16] Q3 페이월의 «고른 카드 한 줄» — 아이가 고른 카드를 그대로 쓴다(미리보기 대기 화면과 같은 추출 규칙).
@@ -4092,6 +4094,20 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
         </div>
       </header>
 
+      {/* [살아 있는 무대] 고른 카드 보드 10칸 — 하단 보석 5개(PieceTracker)를 대신한다.
+          그건 «몇 개 모았나»만 말하고 아이가 «무엇을» 골랐는지는 안 남는다.
+
+          🔴 자리 = «놀이 영역의 위 가운데». ADR-0060 표는 「위에서 26px」인데, 그 표를 만든
+             시안에는 **헤더가 없었다** — 그래서 화면 맨 위가 아니라 «헤더 아래 26px»로 읽는다.
+          🔴 흐름에 둔다(겹치지 않는다) — 보드는 세로를 실제로 먹어야 한다.
+             말풍선이 보드 아래에서 살아야 하는데, 겹쳐 두면 말풍선이 보드를 뚫고 올라간다.
+          플래그 뒤 — OFF 면 지금과 완전히 같다(하단 트래커 그대로). */}
+      {isStageMode && isLivingStageEnabled() && (
+        <div className="z-20 flex justify-center px-3 pt-[26px] pb-1">
+          <StagePieceBoard pieces={theaterPiecesFromMessages(messages)} />
+        </div>
+      )}
+
       {/* Main Content */}
       {/* [감사 P1 A-1] 탭 = 다음 버블. 그림책 앱의 보편 문법인데 이 화면엔 입력 경로가 없어
           매 턴 최대 ~19.5초(text-only 3버블)를 기다리는 수밖에 없었고, 그 전엔 선택지도 안 떴다.
@@ -4159,7 +4175,9 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
               pb-4로 28px을 확보해 카드 높이 560px까지 안전하다.
               short:(가로 저높이)는 카드가 flex-row라 높이가 ~96px뿐이라 pb-1 유지(밀도 우선).
               ⚠️ PICK_SCALE을 올리면 이 여백도 같이 올려야 한다. */}
-          {isStageMode && <PieceTracker completed={piecesFilled} language={chatLanguageRef.current} className="pb-4 short:pb-1 pt-0.5" />}
+          {/* 🔴 보드가 켜지면 보석 5개는 물러난다 — 둘 다 두면 «진행 표시»가 두 개가 된다.
+              플래그 OFF 면 지금 그대로 보석이 남는다(되돌릴 자리가 한 곳이어야 한다). */}
+          {isStageMode && !isLivingStageEnabled() && <PieceTracker completed={piecesFilled} language={chatLanguageRef.current} className="pb-4 short:pb-1 pt-0.5" />}
 
           {/* Input Area — safe-bottom for iPhone notch */}
           {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
