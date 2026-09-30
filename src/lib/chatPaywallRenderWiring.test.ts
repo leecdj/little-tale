@@ -48,7 +48,10 @@ test("① [OFF 동결] 페이월을 여는 곳은 403 분기 셋뿐이다", () =
 });
 
 test("② 페이월이 떠 있으면 선택 카드가 함께 서지 않는다 (카드 탭 = 다음 턴 요청)", () => {
-  const hintGrid = studio.indexOf("branchHintsOpen && choicesReady");
+  /* 🔴 앵커가 2026-09-30 에 바뀌었다 — 카드 가시 판정이 `stageCardsVisible()` 로 옮겨갔다
+     (살아 있는 무대: 밀리의 물러남이 같은 사실을 봐야 해서 한 곳으로 모았다).
+     이 가드가 보는 계약은 그대로다: **그 분기에 `!chatPaywallOpen` 이 붙어 있는가.** */
+  const hintGrid = studio.indexOf("branchHintsOpen &&\n                stageCardsVisible(");
   assert.ok(hintGrid > 0, "힌트 카드 분기를 못 찾았다 — 리네이밍되면 이 가드를 갱신할 것");
   const line = studio.slice(studio.lastIndexOf("{", hintGrid), hintGrid);
   assert.ok(

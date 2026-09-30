@@ -1,0 +1,123 @@
+import { test, expect, afterEach } from 'vitest';
+import { render, cleanup } from '@testing-library/react';
+import { StageMilli } from './StageMilli';
+import { milliPoseFor, MILLI_STAGE_POSES } from '@/lib/milliStagePose';
+
+/**
+ * [살아 있는 무대] 밀리의 **행동** 가드 — ADR-0060 + 스프라이트 README.
+ *
+ * 계약 다섯:
+ *  ① 🔴 **층이 셋이다.** CSS 애니메이션은 `transform` 한 칸을 서로 덮어쓰므로, 한 층에 몰면
+ *     마지막 하나만 남고 나머지가 **조용히 죽는다**(화면은 멀쩡해 보인다 — 그래서 여기서 센다).
+ *  ② 🔴 **카드가 뜰 때만 물러난다**, 그것도 **폰에서만**(데스크톱은 카드가 오른쪽이라 안 겹친다).
+ *  ③ 🔴 깜빡임 패치는 **그 포즈에서만** — 다른 포즈에 얹으면 볼과 눈 위에 그려진다.
+ *  ④ 말풍선이 넘어가면 포즈도 넘어간다.
+ *  ⑤ 크기 상자는 **캔버스 비율**로 잡는다 — 안 그러면 팔 벌린 포즈가 화면 밖으로 나간다.
+ */
+
+afterEach(cleanup);
+
+const root = (c: HTMLElement) => c.querySelector('[data-stage-milli]') as HTMLElement;
+
+test('🔴 ① 층이 셋이다 — 한 층에 몰면 transform 이 서로를 덮어 조용히 죽는다', () => {
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp={false} />);
+  const outer = root(container);
+  const tilt = outer.querySelector('.milli-stage-tilt');
+  const breath = outer.querySelector('.milli-stage-breath');
+  expect(outer.className, '① 바깥 = 자리 + 물러남').toMatch(/milli-stage\b/);
+  expect(tilt, '② 기울기 층이 없다').toBeTruthy();
+  expect(breath, '③ 호흡 층이 없다').toBeTruthy();
+
+  /**
+   * 🔴 **서로 다른 요소여야 한다.** 이 한 줄이 이 테스트의 전부다 —
+   *    처음엔 `tilt.contains(breath)` 만 봤는데, **`Node.contains` 는 자기 자신에 대해 true** 다.
+   *    그래서 두 클래스를 한 요소에 합치는 돌연변이가 8개를 전부 초록으로 통과했다
+   *    (2026-09-30 돌연변이 검증). 「층이 셋」을 가장 세게 주장해 놓고 가드가 비어 있었다.
+   *    같은 개편에서 세 번째로 나온 «자[尺]에 눈금이 없는» 사고다(DEV-LESSONS C13).
+   */
+  expect(
+    tilt,
+    '한 요소에 두 애니메이션을 걸면 transform 한 칸을 서로 덮어 **하나만 산다**(화면은 멀쩡해 보인다)',
+  ).not.toBe(breath);
+  expect(
+    tilt!.contains(breath!) && tilt !== breath,
+    '호흡이 기울기 «안»에 있어야 두 transform 이 곱해진다 — 형제로 두면 한쪽만 걸린다',
+  ).toBe(true);
+  expect(outer).not.toBe(tilt);
+  expect(outer.contains(tilt!), '기울기는 바깥 층 안이어야 물러남과 안 싸운다').toBe(true);
+
+  /* 층마다 «자기» 애니메이션 하나씩 — 한 층이 둘을 들고 있으면 위 규칙이 무의미하다. */
+  for (const [el, cls] of [[tilt!, 'milli-stage-breath'], [breath!, 'milli-stage-tilt']] as const)
+    expect(el.className, `한 층이 다른 층의 역할까지 들고 있다 (${cls})`).not.toContain(cls);
+});
+
+test('🔴 ② 카드가 뜰 때만 물러난다 — 그리고 폰에서만', () => {
+  const { container: idle } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp={false} />);
+  expect(root(idle).className, '카드가 없으면 제자리다').not.toMatch(/translate-y-\[-150px\]/);
+  cleanup();
+  const { container: up } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp />);
+  const cn = root(up).className;
+  expect(cn, 'ADR-0060 확정 물러남').toMatch(/translate-y-\[-150px\]/);
+  expect(cn).toMatch(/scale-\[\.62\]/);
+  expect(cn, '데스크톱은 카드가 오른쪽(555px)이라 겹치지 않는다 — 물러나면 공연히 작아진다')
+    .toMatch(/md:translate-y-0/);
+  expect(cn).toMatch(/md:scale-100/);
+});
+
+test('🔴 ③ 눈 깜빡임은 «어느 포즈에도» 없다 — 편집장 2026-09-30', () => {
+  /**
+   * 왜 걷었나: 패치가 `12-talk-shut` 에서 잘려 나온 조각이라 **13포즈 중 하나에서만**
+   * 깜빡일 수 있었다. 그러면 생명감이 아니라 «가끔 눈이 깜빡하는 글리치»로 읽힌다.
+   * 되살리려면 **전 포즈용 패치를 다시 잘라야** 한다 — 상수만 되돌리면 같은 문제가 그대로다.
+   * 살아 있음은 기울기·호흡 두 층이 맡는다.
+   */
+  for (let t = 1; t <= 10; t++) {
+    for (let b = 0; b < 4; b++) {
+      cleanup();
+      const { container } = render(<StageMilli turn={t} bubbleIndex={b} cardsUp={false} />);
+      expect(
+        container.querySelectorAll('.milli-stage-blink').length,
+        `Q${t} ${b}번째 줄(${milliPoseFor(t, b)})에 깜빡임 패치가 섰다`,
+      ).toBe(0);
+      expect(container.querySelectorAll('img').length, '그림은 포즈 한 장뿐이다').toBe(1);
+    }
+  }
+});
+
+test('④ 말풍선이 넘어가면 포즈도 넘어간다 — 굳어 보이면 안 된다', () => {
+  const poses = [0, 1, 2].map((b) => {
+    cleanup();
+    const { container } = render(<StageMilli turn={3} bubbleIndex={b} cardsUp={false} />);
+    return root(container).getAttribute('data-stage-milli');
+  });
+  expect(new Set(poses).size, `세 줄이 ${new Set(poses).size}가지 포즈만 썼다`).toBe(3);
+});
+
+test('🔴 ⑤ 상자는 캔버스 비율 — 안 그러면 팔 벌린 포즈가 화면 밖으로 나간다', () => {
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp={false} />);
+  expect(
+    root(container).style.aspectRatio.replace(/\s/g, ''),
+    '스프라이트 공통 캔버스 962×920 — 폰에서 좌측 −27px·−29px 실측 사고 2회의 원인이 이 상자였다',
+  ).toBe('962/920');
+});
+
+test('자리는 ADR-0060 확정 표 — 폰 340/−63/80 · 데스크톱 476/−34/15', () => {
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp={false} />);
+  const cn = root(container).className;
+  for (const c of ['h-[340px]', 'left-[-63px]', 'bottom-[80px]', 'md:h-[476px]', 'md:left-[-34px]', 'md:bottom-[15px]'])
+    expect(cn, `${c} 가 없다 — 표를 안 따르면 밀리가 땅에서 뜨거나 화면 밖으로 나간다`).toContain(c);
+});
+
+test('🔴 말풍선을 가리지 않는다 — 밀리는 「톡!」(z-8)·띠(z-10)·보드(z-20) 아래다', () => {
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} cardsUp={false} />);
+  expect(root(container).className, '위로 올라가면 밀리가 자기 말풍선을 가린다').toMatch(/z-\[5\]/);
+});
+
+test('그림이 실재하는 파일을 가리킨다 — 전 포즈', () => {
+  for (let t = 1; t <= MILLI_STAGE_POSES.length; t++) {
+    cleanup();
+    const { container } = render(<StageMilli turn={t} bubbleIndex={0} cardsUp={false} />);
+    const img = container.querySelector('img')!;
+    expect(img.getAttribute('src')).toMatch(/^\/characters\/milli-stage\/[0-9]{2}-[a-z-]+\.webp$/);
+  }
+});

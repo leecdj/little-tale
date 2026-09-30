@@ -12,6 +12,8 @@ import { ProgressStars } from "@/components/ui/ProgressStars";
 import { PieceTracker } from "@/components/ui/PieceTracker";
 import { StagePieceBoard } from "@/components/studio/StagePieceBoard";
 import { StageTapCue } from "@/components/studio/StageTapCue";
+import { StageMilli } from "@/components/studio/StageMilli";
+import { stageCardsVisible } from "@/lib/stageCardsVisible";
 import { isLivingStageEnabled } from "@/lib/livingStageFlag";
 import { choiceCardArt } from "@/lib/choiceCardArt";
 import { planMoment } from "@/lib/sceneProgress";
@@ -4145,6 +4147,27 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
         {isStageMode && isLivingStageEnabled() && (
           <StageTapCue visible={!choicesReady} language={chatLanguageRef.current} />
         )}
+        {/* [살아 있는 무대] 밀리가 무대에 선다 — 개편의 마지막 조각.
+            🔴 층 순서가 설계다: 배경 영상(뒤) → **밀리 z-5** → 「톡!」 z-8 → 말풍선 띠 z-10 → 보드 z-20.
+               밀리가 띠보다 위에 서면 자기 말풍선을 가린다.
+            🔴 포즈는 **말풍선이 넘어갈 때 같이 넘어간다**(ADR-0060 확정 규칙).
+               그래서 `revealedBubbleCount` 를 그대로 먹인다 — 줄이 하나 열릴 때마다 한 칸 돈다.
+               ⚠️ 「어느 포즈를 어디에」 배정표는 아직 없다(로드맵 D4) — 지금은 규칙만 지키는 순번이다. */}
+        {isStageMode && isLivingStageEnabled() && (
+          <StageMilli
+            turn={currentQuestion}
+            bubbleIndex={Math.max(0, revealedBubbleCount - 1)}
+            /* 🔴 `choicesReady`(게이트가 열렸는가)가 아니라 **카드가 실제로 떠 있는가**다.
+               아이가 탭하면 카드는 사라지는데 `choicesReady` 는 true 그대로라, 종전엔 밀리가
+               «카드 없이 물러난 채로» AI 응답(최대 45s)까지 얼어 있었다(검수 FAIL 2026-09-30).
+               아래 카드 렌더 조건과 **같은 함수**를 쓴다 — 두 곳에 따로 적으면 또 어긋난다. */
+            cardsUp={stageCardsVisible({
+              choicesReady,
+              fetching: branchHintsFetching,
+              optionCount: branchHintOptions.length,
+            })}
+          />
+        )}
         <div className="flex-1 flex flex-col">
           {/* Messages — [게임화 2단계-피벗] 모든 모드 StudioChatLog. 무대 모드는 채팅 UI 유지 + 풀스크린 테마 배경(StageBackdrop)
               [ADR-0045 결정 2] `portraitRevealable`을 넘기지 않는다 — 초상을 여는 문은 편지 하나다.
@@ -4263,8 +4286,14 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
               {/* [빈 카드칸 2026-08-29] 로더도 카드도 없는 상태(리빌 편지 직후: 게이트는 열렸는데
                   카드는 아직 0장)에서 예전엔 빈 grid가 mb-3만큼 하단을 밀고 4초 서 있었다.
                   보여줄 것이 있을 때만 컨테이너를 그린다 — 아래 두 분기의 조건과 한 쌍이다. */}
-              {!chatPaywallOpen && showBranchHintBulb && branchHintsOpen && choicesReady &&
-                (branchHintsFetching || branchHintOptions.length === 2) && (
+              {/* 🔴 조건을 **함수 하나로** 모았다 — 밀리의 물러남이 같은 식을 쓴다(검수 2026-09-30).
+                  종전엔 여기와 밀리가 서로 다른 식을 봐서, 탭 직후 카드는 없는데 밀리만 물러나 있었다. */}
+              {!chatPaywallOpen && showBranchHintBulb && branchHintsOpen &&
+                stageCardsVisible({
+                  choicesReady,
+                  fetching: branchHintsFetching,
+                  optionCount: branchHintOptions.length,
+                }) && (
                 <div className="mb-3 short:mb-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {branchHintsFetching && branchHintOptions.length < 2 ? (
                     <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground flex items-center gap-2">

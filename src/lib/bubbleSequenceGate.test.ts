@@ -59,9 +59,21 @@ test("[번쩍임] sayBubbles effect는 더 이상 게이트를 닫지 않는다(
 });
 
 test("[빈 카드칸] 보여줄 것이 없으면 카드 컨테이너 자체를 안 그린다", () => {
+  /**
+   * 🔴 판정식이 2026-09-30 에 `stageCardsVisible()` 로 **옮겨갔다**(살아 있는 무대 — 밀리의
+   *    물러남이 같은 사실을 봐야 해서 한 곳으로 모았다). 계약은 그대로다:
+   *    「허가가 났고 **또한** 보여줄 것(카드 2장 또는 로더)이 있을 때만 컨테이너를 그린다」.
+   *    식의 내용은 `stageCardsVisible.test.ts` 가 값으로 검증한다 — 여기서는
+   *    **그 판정을 실제로 쓰는지**만 본다.
+   */
   assert.match(
     studio,
-    /showBranchHintBulb && branchHintsOpen && choicesReady &&\s*\n?\s*\(branchHintsFetching \|\| branchHintOptions\.length === 2\)/,
+    /showBranchHintBulb && branchHintsOpen &&\s*\n?\s*stageCardsVisible\(\{/,
     "빈 grid가 남으면 리빌 편지 뒤 하단 여백이 이유 없이 4초 서 있다",
+  );
+  assert.doesNotMatch(
+    studio,
+    /branchHintsOpen && choicesReady &&/,
+    "판정이 인라인으로 되살아났다 — 밀리의 물러남과 두 곳에 갈라져 또 어긋난다",
   );
 });
