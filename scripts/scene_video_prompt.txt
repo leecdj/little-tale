@@ -1,5 +1,6 @@
-Bring this flat 2D children's storybook illustration gently to life, like a quiet breezy afternoon,
-so it feels like a living place rather than a picture.
+Bring this flat 2D children's storybook illustration fully and richly to life, so the child feels
+they are standing inside this place. The whole world should be moving — not a picture with a little
+wind in it, but a living place.
 
 🔴 THE PICTURE IS THE CONTRACT — OBJECT LOCK.
 Do NOT add, remove, duplicate or multiply ANY object, creature, plant or prop.
@@ -7,22 +8,39 @@ Whatever is drawn stays, in exactly the same number and the same place.
 No new animals, birds, insects, people, flowers or props may appear anywhere, at any moment.
 If you are about to add something that is not already drawn, do not.
 
-MOTION — only what is ALREADY drawn moves, and it moves slowly and gently:
-- Every creature that is drawn performs its own small idle motion in place — breathing, a head turn,
-  a tail or ear twitch, a wing ruffle, a slow blink. They stay where they are. They do not travel
-  across the scene and they do not leave the frame.
-- A light breeze moves through the whole picture: every tree, leaf mass, bush, plant and blade of
-  grass sways softly and springs back; any hanging or loose fabric stirs.
-- Every flower and small plant in the foreground nods gently.
-- Any water ripples continuously and its highlight lines drift slowly along the current.
-- Any sky drifts: clouds move slowly, any light source shimmers softly.
-- Any fire, lantern, sparkle or magical glow that is already drawn flickers and pulses softly.
-- A few loose leaves or petals drift down near the LEFT and RIGHT edges only.
-- Soft dappled light shifts across the ground as the foliage moves.
+🔴 NOTHING FLIES ACROSS THE PICTURE. This is the single most important rule after the object lock.
+- NO drifting leaves. NO falling petals. NO floating pollen, dust motes, fireflies, bubbles or
+  snowflakes. NO flock of anything. NO swarm. NO repeated small shapes travelling through the air.
+- Nothing detaches from a tree, plant or object and floats away.
+- Creatures already drawn do NOT fly or walk across the scene. They stay exactly where they are.
+- If several copies of the same small thing would be moving through the air, that is wrong —
+  remove that motion entirely.
 
-🔴 KEEP THE CENTRE CALM. Nothing moves across the middle of the frame. No creature or object
-crosses the central vertical band. The middle of the picture stays quiet and open —
-a character and text will be placed there.
+🔴 EVERY OBJECT PERSISTS FOR THE WHOLE CLIP.
+Whatever is visible in the first frame stays visible in every single frame afterwards, in the same
+place, at the same size. Nothing fades out, dissolves, thins away, blinks off, or materialises.
+Trees in particular: each trunk and its crown remain solid and fully drawn from beginning to end —
+they bend and sway, and that is all they do. A tree that is there must never stop being there.
+
+MOTION — move the WORLD, strongly. Everything below should be clearly, generously in motion:
+- WATER: flowing, rippling continuously across its whole surface, with highlight lines sliding
+  along the current and reflections wobbling. Any waterfall, stream or wave moves fully.
+- FOLIAGE: every tree crown, bush, reed bed, grass field and leaf mass sways in a real breeze —
+  large, rolling, continuous movement through the whole mass, not a faint tremble. The sway
+  travels across the picture like a gust passing through.
+- SKY: clouds move visibly across the sky and change shape softly; mist and haze roll; any sun,
+  moon or star shimmers and breathes.
+- LIGHT: dappled light shifts across the ground as the foliage moves; shadows slide; the whole
+  scene's lighting breathes slowly brighter and softer.
+- FIRE, LANTERN, MAGIC GLOW that is already drawn: flickers, pulses and casts moving light.
+- FABRIC, FLAGS, CURTAINS, LAUNDRY, TENTS that are already drawn: billow and ripple fully.
+- CREATURES already drawn: breathing, head turns, ear and tail flicks, wing ruffles, slow blinks —
+  rich and alive, but performed IN PLACE. They never travel.
+- GROUND COVER: flowers and small plants nod and bend with the same breeze.
+
+🔴 KEEP THE CENTRE OPEN. The strongest motion belongs at the left, right, top and bottom.
+Nothing travels through the central vertical band — a character and text sit there.
+The centre may still breathe and sway; it simply must not have anything crossing it.
 
 STYLE LOCK: identical flat 2D children's book illustration — same flat cel colours, same soft
 paper texture, same shapes, same composition, same palette, crisp clean edges.
