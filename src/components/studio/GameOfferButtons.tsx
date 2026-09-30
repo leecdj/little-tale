@@ -27,13 +27,20 @@ type Props = {
    * 경계는 «버튼이냐»가 아니라 **«누가 읽느냐»** — 이건 아이가 누른다.
    */
   language?: string;
+  /**
+   * [살아 있는 무대] 띠 안인가 — true 면 아바타 자리표를 두지 않는다.
+   * 🔴 띠에는 아바타가 없어서(밀리 본인이 아래 선다) 자리표를 그대로 두면 버튼만
+   *    아바타 폭만큼 오른쪽으로 밀려 종이 쪽지의 왼쪽 모서리와 어긋난다(검수 지적 2026-09-30).
+   *    «아바타 행을 미러한다»는 아래 규칙의 전제가 띠에서는 성립하지 않는다.
+   */
+  banded?: boolean;
 };
 
-export const GameOfferButtons = memo(({ decided, onPlay, onSkip, language }: Props) => {
+export const GameOfferButtons = memo(({ decided, onPlay, onSkip, language, banded = false }: Props) => {
   const c = chatShellCopy(language);
   return (
   <div className="flex gap-2.5 sm:gap-3" data-game-offer="buttons">
-    <div aria-hidden className="shrink-0" style={{ width: AVATAR_SIZE }} />
+    {!banded && <div aria-hidden className="shrink-0" style={{ width: AVATAR_SIZE }} />}
     <div className="flex flex-wrap gap-2">
       <Button
         type="button"

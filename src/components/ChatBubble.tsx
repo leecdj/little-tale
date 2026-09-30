@@ -39,6 +39,21 @@ interface ChatBubbleProps {
   /** [초상 탭-공개] AI 아바타에 "열 수 있음" 신호 — 호출부가 활성 아바타 하나에만 켠다 */
   revealAvatar?: boolean;
   onAvatarReveal?: () => void;
+  /**
+   * [살아 있는 무대] **찢은 종이** 말풍선 (ADR-0060). 유리 대신 종이, 아바타·이름표 없음.
+   *
+   * 왜 아바타·이름표가 없나: 밴드 바로 아래에 **밀리 본인이 서 있다.** 화자가 그림으로
+   * 이미 보이는데 얼굴 칩과 이름표를 또 붙이면 «같은 말을 세 번» 하는 것이고, 종이 쪽지에
+   * 칩이 붙어 쪽지로 안 읽힌다.
+   * ✅ 아바타를 지워도 죽는 배선이 없음을 확인했다 — `revealAvatar` 를 켜는 `portraitRevealable`
+   *    은 StoryStudio 가 **넘기지 않는다**(ADR-0045 결정 2: 초상을 여는 문은 편지 하나).
+   *
+   * 🔴 플래그를 여기서 읽지 않는다 — 호출부(StudioChatLog)가 판정해 내린다. 이 컴포넌트는
+   *    flag OFF 폴백 경로와 공용이라, 여기서 플래그를 읽으면 두 경로가 한 파일에서 엉킨다(절대룰 #6).
+   */
+  paper?: boolean;
+  /** 종이 실루엣 변주 선택용 인덱스 — 같은 실루엣이 연달으면 «복사»로 읽힌다. */
+  paperIndex?: number;
 }
 
 /** 선택지 카드(ChoiceCard)와 동일 크롬의 미니 카드 — 채팅 히스토리용 (탭 불가·체크 없음) */
@@ -122,8 +137,31 @@ export const ChatBubble = ({
   breatheAvatar = false,
   revealAvatar = false,
   onAvatarReveal,
+  paper = false,
+  paperIndex = 0,
 }: ChatBubbleProps) => {
   const displayName = isAI ? (aiName ?? chatShellCopy(language).storyFriend) : characterName;
+
+  /* [살아 있는 무대] 찢은 종이 쪽지 — 아바타·이름표 없이 종이 하나만. 사유는 `paper` prop 주석. */
+  if (paper) {
+    return (
+      <div
+        data-stage-paper
+        className={cn(
+          "w-fit max-w-full animate-fade-in px-[15px] pt-[9px] pb-[22px]",
+          "stage-paper",
+          `stage-paper-${((paperIndex % 3) + 3) % 3}`,
+          className,
+        )}
+      >
+        {/* 글자 크기는 ADR-0060 확정 20/22 (DESIGN.md §2 등재). `break-keep` = 한국어 단어 중간 줄바꿈 금지.
+            색은 토큰 — `--card-foreground`(28 16% 20%)가 크림 종이 위 본문색이다(하드코딩 금지). */}
+        <p className="stage-paper-ink break-keep text-[20px] font-bold leading-[1.45] text-card-foreground md:text-[22px]">
+          {message}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div
