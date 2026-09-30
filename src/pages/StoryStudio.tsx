@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { PieceTracker } from "@/components/ui/PieceTracker";
 import { StagePieceBoard } from "@/components/studio/StagePieceBoard";
+import { StageTapCue } from "@/components/studio/StageTapCue";
 import { isLivingStageEnabled } from "@/lib/livingStageFlag";
 import { choiceCardArt } from "@/lib/choiceCardArt";
 import { planMoment } from "@/lib/sceneProgress";
@@ -4136,6 +4137,14 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
         className="flex-1 flex overflow-hidden relative"
         onClick={() => bubbleSequencer.skipCurrent()}
       >
+        {/* [살아 있는 무대] 「톡!」 — 위의 «화면 아무 데나 탭»에 **표시**를 붙인다.
+            🔴 이 컨테이너 «안»에 두는 것이 설계다. 클릭이 바로 위 `onClick` 하나로 버블링되므로
+               버튼에 제 핸들러를 안 단다 — 달면 한 탭이 `skipCurrent` 를 두 번 불러 쉼까지 건너뛴다.
+            🔴 보드(위)와 달리 흐름이 아니라 **겹쳐** 둔다. 「톡!」은 세로를 먹으면 안 된다 —
+               먹으면 말풍선이 한 줄 밀린다(ADR-0060). 그래서 이 `relative` 안의 절대 배치다. */}
+        {isStageMode && isLivingStageEnabled() && (
+          <StageTapCue visible={!choicesReady} language={chatLanguageRef.current} />
+        )}
         <div className="flex-1 flex flex-col">
           {/* Messages — [게임화 2단계-피벗] 모든 모드 StudioChatLog. 무대 모드는 채팅 UI 유지 + 풀스크린 테마 배경(StageBackdrop)
               [ADR-0045 결정 2] `portraitRevealable`을 넘기지 않는다 — 초상을 여는 문은 편지 하나다.

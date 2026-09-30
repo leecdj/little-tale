@@ -66,6 +66,13 @@ export type ChatShellCopy = {
   /** 배달 실패 재시도 */
   retry: string;
   /**
+   * [살아 있는 무대] 「톡!」 — 탭할 수 있다는 표시(`StageTapCue`).
+   * 🔴 **아이가 누르는 것**이라 언어를 따른다(위 「누가 읽느냐」 경계).
+   *    뜻은 「눌러야 넘어간다」가 아니라 **「기다리지 않고 넘긴다」**이므로,
+   *    명령("Next")보다 **소리**에 가깝게 쓴다 — 한국어 「톡!」이 그 소리다.
+   */
+  tapToAdvance: string;
+  /**
    * ── Q10 뒤: 요약과 «제목 고르기» (편집장 지시 2026-09-02).
    *
    * 🔴 여기까지가 «챗 화면»이다. 요약 본문·제목 후보는 **서버가 이미 그 언어로** 내려보내고
@@ -125,6 +132,7 @@ const KO: ChatShellCopy = {
   playGame: "게임하기",
   skipGame: "건너뛰기",
   retry: "응, 다시!",
+  tapToAdvance: "톡!",
   questionCounter: "질문 {n}/{total}",
   previewTab: "미리보기",
   loadingChoices: "선택지를 가져오는 중이에요…",
@@ -173,6 +181,9 @@ const EN: ChatShellCopy = {
   playGame: "Play!",
   skipGame: "Not now",
   retry: "Yes, again!",
+  /* 「Tap!」 — 「Next」가 아니다. 다음으로 «가는 것»이 아니라 지금을 «앞당기는 것»이고,
+     그 차이는 4~8세에게 소리로 온다(한국어 「톡!」과 같은 자리). */
+  tapToAdvance: "Tap!",
   questionCounter: "Question {n}/{total}",
   previewTab: "Peek",
   loadingChoices: "Getting your choices…",
