@@ -18,6 +18,21 @@ interface MomentRewardProps {
   sceneIndex: number;
   /** 조각이 트래커 슬롯에 꽂히는 순간(비행 종료) — 수집음·트래커 fill 트리거. */
   onLanded?: () => void;
+  /**
+   * 🔴 [살아 있는 무대] 아래 셋은 **선택**이고, 안 주면 지금 동작 그대로다.
+   *    무대에서는 보석 5개가 아니라 «고른 카드 보드 10칸»이 착지 자리라서 셋이 갈린다.
+   */
+  /** 날아갈 곳 — `[data-reward-slot={slotIndex}]`. 기본값은 `sceneIndex - 1`(보석 5개). */
+  slotIndex?: number;
+  /** 날아가는 것 — 아이가 «방금 고른 카드 그림». 안 주면 보석(GemSvg). */
+  art?: string;
+  /** 「이야기 조각!」 글자. 무대에서는 **끈다**(편집장 확정 2026-09-30 — 배지 없이). */
+  showLabel?: boolean;
+  /**
+   * 🔴 피날레급 화려함(파티클 20개). 기본은 «조각 번호가 5인가»인데, 매 질문 모드에서는
+   *    Q9·Q10 이 둘 다 5라 Q9 에도 터진다(검수 지적 2026-09-30). 그래서 밖에서 정할 수 있게 뺀다.
+   */
+  grand?: boolean;
 }
 
 const GemSvg = ({ index }: { index: number }) => (
@@ -27,9 +42,15 @@ const GemSvg = ({ index }: { index: number }) => (
   </svg>
 );
 
-export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
+export const MomentReward = ({
+  sceneIndex, onLanded, slotIndex, art, showLabel = true, grand: grandProp,
+}: MomentRewardProps) => {
+  /* 색·화려함은 «장면»이 정하고, 날아갈 자리는 «슬롯»이 정한다 — 둘이 갈릴 수 있다.
+     무대: 슬롯 0~9(질문마다) · 색은 5색을 돌려 쓴다. 기본: 슬롯 = 장면 − 1. */
   const idx = Math.min(4, Math.max(0, sceneIndex - 1));
-  const grand = idx >= 4; // 5번째(Q10 피날레 조각) = 더 화려
+  const targetSlot = slotIndex ?? idx;
+  /* 기본은 지금 그대로(5번째 조각). 무대는 «진짜 마지막인가»를 밖에서 준다. */
+  const grand = grandProp ?? idx >= 4;
   const color = pieceColor(idx);
   const anchorRef = useRef<HTMLDivElement>(null);
   // 중앙 앵커 → 트래커 슬롯 델타. 측정 전엔 비행 보류(플래시 방지).
@@ -41,7 +62,7 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
     const a = anchor.getBoundingClientRect();
     const startX = a.left + a.width / 2;
     const startY = a.top + a.height / 2;
-    const slot = Array.from(document.querySelectorAll<HTMLElement>(`[data-reward-slot="${idx}"]`)).find(
+    const slot = Array.from(document.querySelectorAll<HTMLElement>(`[data-reward-slot="${targetSlot}"]`)).find(
       (el) => el.getBoundingClientRect().width > 0,
     );
     // 폴백: 슬롯을 못 찾으면 화면 하단으로(트래커 미장착 상황 방어).
@@ -51,7 +72,7 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
     }
     const r = slot.getBoundingClientRect();
     setTarget({ dx: r.left + r.width / 2 - startX, dy: r.top + r.height / 2 - startY });
-  }, [idx]);
+  }, [targetSlot]);
 
   // 파티클(중앙 버스트) — 방사형. 5번째(Q10)는 더 많이.
   const particles = Array.from({ length: grand ? 20 : 12 }, (_, k) => k);
@@ -86,7 +107,8 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
             </m.span>
           );
         })}
-        {/* 라벨 — 5번째는 "마지막 조각!" */}
+        {/* 라벨 — 5번째는 "마지막 조각!". 🔴 무대에서는 끈다(편집장 2026-09-30):
+            보드가 「무엇을 골랐나」를 이미 말하므로 글자가 한 번 더 말할 필요가 없다. */}
         {/* 라벨 가독 [2026-07-26 · 배지안 폐기, 글자 자체로 해결].
             이력: ① 원안 = 조각 색 그대로의 맨 글자 → 밝은 배경에서 묻힘(실측 1.5~1.8:1).
                   ② 배지(카드 칩) → 읽히긴 하나 **연출을 깨서 사용자 기각**.
@@ -110,6 +132,7 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
             렌더 + 흰 말풍선 위 B/C 대조. ⚠️ 색 이름을 적지 않는다 — `pieceColor` 순서가 바뀌면
             여기 적힌 이름이 거짓이 된다(2026-08-05 무지개 재배열).
             ⚠️ 키라인을 빼려면 흰 말풍선 위 케이스부터 다시 풀 것. blur 그림자로 되돌리는 건 기각된 길. */}
+        {showLabel && (
         <m.span
           className="absolute left-1/2 whitespace-nowrap text-[20px] font-extrabold tracking-tight"
           style={{
@@ -128,7 +151,9 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
         >
           {grand ? "마지막 조각!" : "이야기 조각!"}
         </m.span>
-        {/* 조각 gem — 중앙 팡 → 슬롯으로 비행 → 착지(onLanded). 측정 후에만 비행. 트래커 gem(~54px)에 맞춰 크게. */}
+        )}
+        {/* 날아가는 것 — 무대에서는 «아이가 방금 고른 카드 그림»이다. 연출과 결과물이 같아야
+            「내가 만든 것이 저기 꽂혔다」가 된다. 안 주면 지금처럼 보석이 날아간다. */}
         <m.span
           className="block h-14 w-14"
           initial={{ scale: 0.2, rotate: -20, opacity: 0, x: 0, y: 0 }}
@@ -146,7 +171,10 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
           transition={{ duration: MOMENT_DURATION_MS / 1000, ease: [0.4, 0, 0.3, 1], times: [0, 0.28, 0.62, 1] }}
           onAnimationComplete={() => target && onLanded?.()}
         >
-          <GemSvg index={idx} />
+          {art
+            ? <img src={art} alt="" className="h-full w-full rounded-lg border-2 border-white object-cover
+                 shadow-[0_6px_14px_rgba(0,0,0,.4)]" />
+            : <GemSvg index={idx} />}
         </m.span>
       </div>
     </div>
