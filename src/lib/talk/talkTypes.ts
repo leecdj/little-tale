@@ -7,7 +7,7 @@ export interface TalkItem {
   /** wish = 소원(도입 마법 장면) · self = 내 마음(위기 장면) · other = 예비(공감 장면, self 대신) */
   kind: "wish" | "self" | "other";
   scene: { page: number };
-  /** 밀리 ① 서술 — 그 쪽 그림에 보이는 것만. 1~3줄, 줄 = 한 호흡 ≤ 6어절 */
+  /** 밀리 ① 서술 — 그 쪽 그림에 보이는 것만. 1~3줄, 줄 = 한 호흡 ≤ 8어절(연결어미로 이은 두 절은 한 호흡으로 센다) */
   say: readonly TalkLine[];
   /** 밀리 ② 질문 — 정확히 2줄: [경험 확인(예/아니오), 행동·장면] */
   ask: readonly [TalkLine, TalkLine];
