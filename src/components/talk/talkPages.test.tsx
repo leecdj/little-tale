@@ -36,3 +36,9 @@ test("폰 그림 띠 — 그 항목의 그림 + kind 라벨(talkKindLabel 공용
   expect(band1).toContain("/img/7.webp");
   expect(band1).toContain(`${talkKindLabel(MAGIC_TALK[0].items[1].kind)} · 4/4`);
 });
+test("Task 14 — 시트로 비운 자리를 그림이 받는다: roomy:false(폰 실사용)면 그림 띠 230px, roomy:true면 종전 140px", () => {
+  const narrow = buildTalkLeaves({ ...base, mobileSpread: true, pageSide: 371 }); // 실제 세로 폰
+  expect(JSON.stringify(narrow[0].props)).toContain("h-[230px]");
+  const roomy = buildTalkLeaves({ ...base, mobileSpread: true, pageSide: 576 }); // 이론상 경계(실사용 없음)
+  expect(JSON.stringify(roomy[0].props)).toContain("h-[140px]");
+});

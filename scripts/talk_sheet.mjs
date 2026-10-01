@@ -114,17 +114,26 @@ async function connectCdp(port) {
  *    전부 리프폭 576으로 찍혔다, 「좁은 폰 320」을 눌러도). 문항 알약("토론 1 · 소원" 등)·
  *    도움말 토글·칩 텍스트는 이 절에만 있어 스코프가 없어도 사고는 안 났지만, 한 헬퍼로
  *    통일해 같은 함정을 다시 안 만든다.
+ *
+ * 🔴 **Task 14 — 시트 안쪽도 본다.** roomy(≥480)는 종전대로 `talk-harness` 안에서 칩을 찾지만,
+ *    !roomy(폰·아이패드 세로)는 도움말 토글을 누르면 칩이 `ParentHelpSheet`를 통해 `document.body`
+ *    끝에 **포털**된다 — `talk-harness` 밖이라 1차 스코프로는 못 찾는다. 두 번째 뿌리로
+ *    `[data-testid="talk-help-sheet"]`를 추가한다. 이 testid는 이 하네스의 TalkPage 하나만
+ *    만들 수 있어(한 번에 한 장만 뜬다) 전역으로 찾아도 "DOM에서 먼저 나오는 남의 버튼을 집는"
+ *    사고가 안 난다 — 위 주석이 경계하는 것과 다른 종류의 전역 쿼리다.
  */
 const clickButtonText = (want) => `
 (() => {
   const want = ${JSON.stringify(want)};
   const scope = document.querySelector('[data-testid="talk-harness"]');
-  if (!scope) return false;
-  const b = [...scope.querySelectorAll('button')]
-    .find((n) => (n.textContent || '').trim().startsWith(want));
-  if (!b) return false;
-  b.click();
-  return true;
+  const sheet = document.querySelector('[data-testid="talk-help-sheet"]');
+  const roots = [scope, sheet].filter(Boolean);
+  for (const root of roots) {
+    const b = [...root.querySelectorAll('button')]
+      .find((n) => (n.textContent || '').trim().startsWith(want));
+    if (b) { b.click(); return true; }
+  }
+  return false;
 })()`;
 
 /**
@@ -144,6 +153,24 @@ const READ_FRAMES = `
   const frames = [...scope.querySelectorAll('[data-testid="page-frame"]')];
   if (frames.length === 0) return null;
   const badges = [...scope.querySelectorAll('[data-testid="fit-badge"]')].map((n) => (n.textContent || '').trim());
+
+  /* 🔴 Task 14 — 시트(position:fixed)가 떠 있으면 캡처 영역에 시트까지 포함해야 한다("전/후"
+     스크린샷이 paper만 보이면 시트가 생긴 사실 자체를 사진으로 못 본다 — 결정은 그림으로).
+     시트는 "지금 뷰포트의 바닥"에 붙는 물건이라 그걸 박스에 더하면 되는데, 그러려면 **프레임이
+     지금 뷰포트 안에 있어야** 그 "바닥"이 프레임과 같은 자리를 가리킨다. 그런데 이 /_design
+     페이지는(다른 절의 효과 때문으로 보인다) 클릭 0번에도 \`scrollY\`가 7000대로 가 있을 때가
+     있다 — 그 상태에서 "지금 뷰포트 바닥"을 섞으면 프레임과 아무 상관없는 곳까지 박스가
+     벌어진다(실측 사고: 14000px+ 캡처, \`sheet.getBoundingClientRect()\`를 썼을 때도 같은
+     병이었다 — position:fixed는 뷰포트 기준이라 +scrollY를 더해도 "문서 좌표"가 안 된다).
+     그래서 시트가 있을 때는 **먼저 프레임이 보이는 곳으로 스크롤**해 둘을 같은 뷰포트에
+     놓는다 — \`behavior:'instant'\`로 전역 \`scroll-behavior:smooth\`(src/index.css:1012)를
+     이긴다(안 그러면 애니메이션 도중 좌표를 읽어 똑같이 어긋난다). */
+  const sheet = document.querySelector('[data-testid="talk-help-sheet"]');
+  if (sheet) {
+    const r0 = frames[0].getBoundingClientRect();
+    window.scrollTo({ top: Math.max(0, r0.top + window.scrollY - 40), left: 0, behavior: "instant" });
+  }
+
   const box = frames.reduce((acc, f) => {
     const r = f.getBoundingClientRect();
     return {
@@ -151,6 +178,10 @@ const READ_FRAMES = `
       right: Math.max(acc.right, r.right), bottom: Math.max(acc.bottom, r.bottom),
     };
   }, { x: Infinity, y: Infinity, right: -Infinity, bottom: -Infinity });
+  if (sheet) {
+    box.x = Math.min(box.x, 0); box.right = Math.max(box.right, window.innerWidth);
+    box.bottom = Math.max(box.bottom, window.innerHeight);
+  }
   const sx = window.scrollX, sy = window.scrollY;
   return {
     clip: { x: Math.max(0, box.x + sx - 8), y: Math.max(0, box.y + sy - 8),
@@ -180,12 +211,14 @@ const READ_TALK_OVERFLOW = `
 })()`;
 
 /** 도움말이 펼쳐져 있는가 — 토글을 두 번 누르는 실수(접혔다 열렸다)를 캡처 전에 걸러낸다.
- *  같은 이유로 `talk-harness-frames` 안쪽만 본다. */
+ *  roomy는 종전대로 `talk-harness-frames` 안의 인라인 바디를 본다. !roomy(Task 14)는 인라인
+ *  바디가 아예 없고 대신 포털된 \`talk-help-sheet\`가 뜬다 — 둘 중 하나라도 있으면 "열림". */
 const READ_HELP_OPEN = `
 (() => {
   const scope = document.querySelector('[data-testid="talk-harness-frames"]');
-  const el = scope?.querySelector('[data-testid="talk-help-body"]');
-  return !!el;
+  const inline = scope?.querySelector('[data-testid="talk-help-body"]');
+  const sheet = document.querySelector('[data-testid="talk-help-sheet"]');
+  return !!(inline || sheet);
 })()`;
 
 // ─────────────────────────── 실행 ───────────────────────────

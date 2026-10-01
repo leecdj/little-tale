@@ -43,7 +43,10 @@ export function buildTalkLeaves({ book, heroName, mobileSpread, pageSide, pages,
     }
     return [
       <TalkLeaf key={`talk-m-${item.n}`} variant="phone">
-        <div className="relative h-[140px] shrink-0 overflow-hidden bg-muted">
+        {/* Task 14 — 시트로 비운 자리를 그림이 받는다. roomy(≥480, 실사용은 없음)면 종전 140px, 폰 실사용
+            (!roomy)이면 230px(목업 기준, 폰 리프 371px). 도움말이 `ParentHelpSheet`로 빠져 종이가
+            말풍선·읽어줄게·손잡이만 남으면서 생긴 자리를 그림 띠가 받는다. */}
+        <div className={cn("relative shrink-0 overflow-hidden bg-muted", roomy ? "h-[140px]" : "h-[230px]")}>
           {page.isGeneratingImage ? (
             <ImageGenLoader />
           ) : page.imageUrl ? (

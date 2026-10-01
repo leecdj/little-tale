@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ChevronDown, CornerDownRight, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
@@ -7,6 +7,7 @@ import { useAppendixAudio, type AppendixTtsScope } from "@/hooks/useAppendixAudi
 import { fillHero, lineToText } from "@/lib/talk/fillHero";
 import { talkKindLabel, type TalkItem, type TalkLine } from "@/lib/talk/talkTypes";
 import { cn } from "@/lib/utils";
+import { ParentHelpSheet } from "./ParentHelpSheet";
 
 export interface TalkPageProps {
   item: TalkItem;
@@ -44,17 +45,18 @@ function Lines({ lines, heroName, className }: { lines: readonly TalkLine[]; her
  * 토론 오른쪽 종이 — 밀리가 ①말해 주고 ②묻는다. 움직이는 것은 도움말 펼침 한 덩어리뿐(`animate-pop` 1회).
  * 🔴 질문 말풍선은 어떤 상태 변화에도 다시 그리지 않는다 — 상태는 도움말·칩에만 있다.
  * 🔴 읽어줄게는 ①+②를 **스코프 재생**한다 — ①에 주인공 이름이 실려 전역 q9/에 못 앉는다(P0-4).
+ *
+ * 🔴 **도움말은 `roomy`로 갈린다**(Task 14 — 편집장 결정 2026-10-01 「결정1=B·결정2=A」, 컨트롤러 R15).
+ * roomy(≥480px, 데스크탑·노트북)는 종전 그대로 종이 안 인라인(`talk-help-body`, 아래 블록 — **건드리지
+ * 않는다**, 576·1180 넘침 0 계약이 이 정확한 렌더에 걸려 있다). 그 미만(폰·아이패드 세로, variant 무관)은
+ * `ParentHelpSheet` 바텀시트로 뜬다. `open`·`picked`는 **여기 TalkPage가 그대로 들고 있다** — 어느
+ * 표현(인라인/시트)을 쓰든 같은 state라 질문 말풍선(`talk-ask`)은 그 상태 변화에 전혀 영향받지 않는다.
  */
 export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, variant, className }: TalkPageProps) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const { play } = useAppendixAudio(true, tts);
   const phone = variant === "phone";
-  const helpBodyRef = useRef<HTMLDivElement | null>(null);
-  /* 폰은 펼치면 도움말이 아래로 자란다 — ref는 펼쳐진 본문에만 둔다(토글+본문을 함께 묶으면
-     그 블록 전체 하단을 뷰포트 바닥에 맞춰 ①②말풍선이 화면 위로 밀려난다). `block:"nearest"`는
-     필요한 최소량만 스크롤해 가능하면 말풍선을 화면에 남긴다. 사용자 탭의 결과라 자동재생이 아니다. */
-  useEffect(() => { if (open && phone) helpBodyRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [open, phone]);
   const readText = [...item.say, ...item.ask].map((ln) => lineToText(ln, heroName)).join(" ");
   const kindLabel = talkKindLabel(item.kind);
 
@@ -125,15 +127,17 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
         <button
           type="button"
           aria-expanded={open}
+          aria-haspopup={roomy ? undefined : "dialog"}
           onClick={() => setOpen((v) => !v)}
           className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-1 text-left text-sm font-semibold text-muted-foreground"
         >
           <span>부모님을 위한 도움말</span>
           <ChevronDown aria-hidden className={cn("h-[18px] w-[18px] transition-transform duration-200", open && "rotate-180")} />
         </button>
-        {open && (
-          /* 도움말 블록 내부 간격도 같은 이유로 desk만 좁힌다(gap-2 → gap-1) — phone은 원래 값 유지. */
-          <div ref={helpBodyRef} data-testid="talk-help-body" className={cn("flex flex-col", phone ? "gap-2" : "gap-1")}>
+        {open && roomy && (
+          /* 도움말 블록 내부 간격도 같은 이유로 desk만 좁힌다(gap-2 → gap-1) — phone은 원래 값 유지.
+             🔴 이 블록은 roomy(≥480)에서만 산다 — 건드리지 않는다(위 주석). */
+          <div data-testid="talk-help-body" className={cn("flex flex-col", phone ? "gap-2" : "gap-1")}>
             <div className="animate-pop motion-reduce:animate-none flex flex-col px-1">
               {([["알 수 있는 것", item.help.learn], ["묻는 이유", item.help.why]] as const).map(([lbl, text], i) => (
                 <div key={lbl} className={cn("grid grid-cols-[5.4em_1fr] items-start gap-x-3.5", phone ? "py-[5px]" : "py-[3px]", i > 0 && "border-t border-border/70")}>
@@ -159,6 +163,18 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
           </div>
         )}
       </div>
+      {!roomy && (
+        <ParentHelpSheet
+          open={open}
+          onClose={() => setOpen(false)}
+          learn={item.help.learn}
+          why={item.help.why}
+          follow={item.follow}
+          picked={picked}
+          onPick={setPicked}
+          heroName={heroName}
+        />
+      )}
     </div>
   );
 }

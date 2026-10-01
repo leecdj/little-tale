@@ -10,6 +10,9 @@ afterEach(cleanup);
 
 const item = MAGIC_TALK[0].items[1];
 const base = { item, heroName: "토리", position: 4, total: 4, roomy: true, narrow: false, tts: { storyId: "s1", childName: "토리" }, variant: "desk" as const };
+/** roomy:false — 아이패드 세로(narrow-desk, variant="desk")·폰 둘 다 이 축 하나로 묶인다
+ *  (컨트롤러 R15 — 시트는 «기기»가 아니라 «리프 폭»으로 건다). */
+const narrowBase = { ...base, roomy: false };
 
 test("말풍선 둘 — ①서술 ②질문. 책 대사는 “ ” + 대사 색", () => {
   render(<TalkPage {...base} />);
@@ -38,4 +41,59 @@ test("읽어줄게 = ①+② 한 번, scoped:true (이름 실린 문장은 전�
   expect(play).toHaveBeenCalledTimes(1);
   expect(play.mock.calls[0][1]).toEqual({ scoped: true });
   expect(String(play.mock.calls[0][0])).toContain("언제 그래?");
+});
+
+// ── Task 14: roomy:false(폰·아이패드 세로) = 바텀시트 ──────────────────────
+
+test("roomy:false — 손잡이를 누르면 talk-help-sheet가 뜬다(인라인 talk-help-body는 안 뜬다). 질문 말풍선은 같은 노드", () => {
+  render(<TalkPage {...narrowBase} />);
+  const ask = screen.getByTestId("talk-ask");
+  expect(screen.queryByTestId("talk-help-sheet")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /부모님을 위한 도움말/ }));
+  expect(screen.getByTestId("talk-help-sheet")).toBeTruthy();
+  expect(screen.queryByTestId("talk-help-body")).toBeNull();
+  expect(screen.getByTestId("talk-ask").isSameNode(ask)).toBe(true);
+});
+
+test("roomy:true — 시트는 한 번도 안 뜬다(576·1180 계약 — 종전 인라인만 존재)", () => {
+  render(<TalkPage {...base} />);
+  fireEvent.click(screen.getByRole("button", { name: /부모님을 위한 도움말/ }));
+  expect(screen.getByTestId("talk-help-body")).toBeTruthy();
+  expect(screen.queryByTestId("talk-help-sheet")).toBeNull();
+});
+
+test("시트가 열린 동안 스크림·시트에 pointerdown을 쏘면 위로 안 올라간다(react-pageflip 책장 넘김 방지)", () => {
+  const outerPointerDown = vi.fn();
+  render(
+    <div onPointerDown={outerPointerDown}>
+      <TalkPage {...narrowBase} />
+    </div>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /부모님을 위한 도움말/ }));
+  fireEvent.pointerDown(screen.getByTestId("talk-help-sheet"));
+  expect(outerPointerDown).not.toHaveBeenCalled();
+  fireEvent.pointerDown(screen.getByTestId("talk-help-sheet-scrim"));
+  expect(outerPointerDown).not.toHaveBeenCalled();
+});
+
+test("배경 탭 → 닫힘 · 닫기 버튼 → 닫힘 · 칩 선택 상태는 닫았다 열어도 유지(부모가 읽던 자리를 잃지 않는다)", () => {
+  render(<TalkPage {...narrowBase} />);
+  fireEvent.click(screen.getByRole("button", { name: /부모님을 위한 도움말/ }));
+  fireEvent.click(screen.getByRole("button", { name: "모른다고 하면" }));
+  expect(screen.getByTestId("talk-follow").textContent).toContain("처음 가는 곳에 갈 때는 어때?");
+
+  fireEvent.click(screen.getByTestId("talk-help-sheet-scrim"));
+  expect(screen.queryByTestId("talk-help-sheet")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: /부모님을 위한 도움말/ }));
+  expect(screen.getByTestId("talk-follow").textContent).toContain("처음 가는 곳에 갈 때는 어때?");
+
+  fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+  expect(screen.queryByTestId("talk-help-sheet")).toBeNull();
+});
+
+test("자동 열림 0 — 마운트 직후 시트도 인라인 도움말도 없다(roomy:false)", () => {
+  render(<TalkPage {...narrowBase} />);
+  expect(screen.queryByTestId("talk-help-sheet")).toBeNull();
+  expect(screen.queryByTestId("talk-help-body")).toBeNull();
 });
