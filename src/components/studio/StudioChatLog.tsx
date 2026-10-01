@@ -14,6 +14,7 @@ import { BRAND_FACE_URL } from "@/components/ui/BrandFace";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { isLivingStageEnabled } from "@/lib/livingStageFlag";
 import { hasUnconsumedCharacterReveal } from "@/lib/storyResume";
+import { stageLightsDown } from "@/lib/stageRevealDim";
 import { bandScrollLines, bandLineStyle } from "@/lib/stageBubbleBand";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
 import type { BuiltInCharacter } from "@/lib/characterModels";
@@ -160,7 +161,12 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
    * 띠 안쪽은 `overflow-hidden` 이라 소포를 그 안에 두면 잘린다. 그래서 map 에서는 null 을
    * 돌려주고(아래 `character-reveal` 분기), 컨테이너 **형제**로 가운데에 띄운다.
    */
-  const liftParcel = banded && hasUnconsumedCharacterReveal(messages);
+  /* 🔴 판정은 `stageLightsDown` 하나다 — `StoryStudio` 의 암전과 **같은 값**을 먹어야 한다.
+       따로 적으면 어둠만 켜지거나(까만 화면) 편지만 뜬다(결함 복귀). 사유 = 그 파일 머리. */
+  const liftParcel = stageLightsDown({
+    stageOn: banded,
+    hasUnconsumedReveal: hasUnconsumedCharacterReveal(messages),
+  });
   /** 들어 올릴 소포 — 가장 **나중** 것 하나(여러 개가 쌓이는 경로는 없지만 최신이 진실). */
   const parcelMsg = liftParcel
     ? [...messages].reverse().find((m) => m.block === "character-reveal")
@@ -178,7 +184,11 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
            편집장이 시안에서 고른 적이 없다. 프리뷰에서 보고 정한다. */}
     {parcelMsg && (
       <div data-stage-parcel className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-5">
-        <div className="pointer-events-auto w-full max-w-[320px] md:max-w-[360px]">
+        {/* 🔴 데스크톱 상한이 **초상의 진짜 크기**를 정한다 — 편집장 확정 2-나 「1.4배」(2026-10-01).
+            초상은 이 폭의 76%다. 종전 360px에서는 274px이 나왔다(320이 아니라). 448px을 내려면
+            448÷0.76 = 590px이 필요하다. `CharacterRevealParcel`의 `PORTRAIT_W`와 **한 쌍**이라
+            한쪽만 올리면 아무 일도 안 일어난다. */}
+        <div className="pointer-events-auto w-full max-w-[320px] md:max-w-[590px]">
           <CharacterRevealParcel
             language={language}
             key={parcelMsg.id ?? "reveal-lifted"}

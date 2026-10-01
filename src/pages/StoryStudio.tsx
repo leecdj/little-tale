@@ -74,6 +74,7 @@ import {
   hasUnconsumedOffer,
   heldQuestionNumber,
 } from "@/lib/storyResume";
+import { stageLightsDown } from "@/lib/stageRevealDim";
 import { shouldGuardStudioExit, shouldInterceptBrowserBack } from "@/lib/studioExitGuard";
 import { shouldDuckBgm } from "@/lib/bgmDucking";
 import { isTtsCircuitOpen } from "@/lib/ttsCircuit";
@@ -3975,6 +3976,28 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
           })}
         />
       )}
+      {/* 🔴 [불이 꺼진다] 편지가 열리는 동안 무대의 불을 끈다 — 편집장 확정 1-가(2026-10-01).
+          「모바일에선 뒤에 아무것도, 데스크탑에서도 작가님만」이 이 한 겹의 일이다.
+
+          · 자리가 **이 트리**인 이유: 보드(z-20)·카드(z-20)·밀리(z-5)·배경막은 전부 이 아래에
+            있고, 챗 트리 안(`StudioChatLog`)에서는 보드 위를 덮지 못한다 — 거기 `absolute`의
+            기준은 보드 **아래**에서 시작하는 안쪽 칸이다(2026-10-01 실측: y=205).
+          · z 는 보드·카드(20)보다 위, 편지(30)보다 아래다. 그래서 편지 하나만 빛 속에 남는다.
+          · `pointer-events-none` — 어둡게만 하고 **막지는 않는다**. 15~30초 동안 뒤로 가기와
+            소리 끄기가 죽으면 아이가 나가고 싶을 때 못 나간다.
+          · 조건은 `stageLightsDown` 하나다. 편지를 띄우는 `StudioChatLog` 가 **같은 함수**를 쓴다 —
+            따로 적으면 어둠만 켜져 까만 화면이 되거나, 편지만 떠서 결함이 그대로 돌아온다. */}
+      {stageLightsDown({
+        stageOn: isStageMode && isLivingStageEnabled(),
+        hasUnconsumedReveal: hasUnconsumedCharacterReveal(messages),
+      }) && (
+        <div
+          data-stage-dim
+          aria-hidden
+          className="ww-stage-dim pointer-events-none absolute inset-0 z-[25]"
+        />
+      )}
+
       {/* Header — compact, clear progress */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
         <div className="max-w-3xl lg:max-w-4xl mx-auto px-4 py-2.5 short:py-1 flex items-center justify-between gap-3">

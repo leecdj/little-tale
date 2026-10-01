@@ -67,6 +67,20 @@ export interface StagedPortraitProps {
   className?: string;
   /** 워시 덮어쓰기 — 대조 시트의 슬라이더 전용. 제품 호출부는 넘기지 않는다. */
   wash?: SceneWash;
+  /**
+   * 주인공 **뒤에 무엇을 두나** — 편집장 확정 4-나 「빛무리」(2026-10-01).
+   *
+   * - `"scene"`(기본) 그 장면의 무대 그림. 종전 동작 그대로 — 기존 호출부는 한 픽셀도 안 바뀐다.
+   * - `"glow"`   장소를 지우고 **빛**을 둔다. 편집장 지적의 원인이 구도였기 때문이다:
+   *              가로 무대를 3:4로 잘라 쓰니 구도가 어긋나고, 땅이 안 보여 캐릭터가 떠 보이고,
+   *              어두운 무대에서는 캐릭터가 묻혔다. 빛은 그 셋을 한 번에 지운다 —
+   *              **배경이 「장소」가 아니라 「조명」이 되면 주인공이 언제나 제일 밝다.**
+   *
+   * 🔴 `"glow"`에서도 **무대 파일을 안 읽는다**(네트워크 0). 그래서 무대 에셋이 없는 테마·씬에서도
+   *    폴백 분기를 안 탄다 — 아래 `bgSrc` 계산이 glow에서는 통째로 건너뛰어진다.
+   * 🔴 누끼·그림자·자리(`heroRectInFrame`)는 **그대로다.** 바뀌는 것은 뒤 한 겹뿐이다.
+   */
+  backdrop?: "scene" | "glow";
 }
 
 type SpriteState =
@@ -87,6 +101,7 @@ export const StagedPortrait = ({
   alt = "주인공",
   className,
   wash = DEFAULT_WASH,
+  backdrop = "scene",
 }: StagedPortraitProps) => {
   const [sprite, setSprite] = useState<SpriteState>({ phase: "loading" });
   /** 0=무대, 1=폴백 배경, 2=배경 없음(순백 카드로 진다) */
@@ -96,7 +111,15 @@ export const StagedPortrait = ({
     setBgStep(0);
   }, [sceneSrc, sceneFallbackSrc]);
 
-  const bgSrc = bgStep === 0 ? sceneSrc : bgStep === 1 ? sceneFallbackSrc : undefined;
+  /** 🔴 빛무리는 파일을 안 읽는다 — 무대 폴백 사슬 전체를 건너뛴다. */
+  const glow = backdrop === "glow";
+  const bgSrc = glow
+    ? "glow"
+    : bgStep === 0
+      ? sceneSrc
+      : bgStep === 1
+        ? sceneFallbackSrc
+        : undefined;
 
   useEffect(() => {
     let alive = true;
@@ -146,21 +169,48 @@ export const StagedPortrait = ({
     <div
       className={cn("relative w-full overflow-hidden rounded-2xl bg-card", className)}
       style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
-      data-staged="scene"
+      data-staged={glow ? "glow" : "scene"}
     >
-      {/* 무대 — 프레임은 3:4(0.750), 세로 무대 에셋은 0.730이라 위아래가 아주 조금 잘린다.
-          편집장 결정 D3-A: 레이아웃을 건드리지 않는 쪽. */}
-      <img
-        key={bgSrc}
-        src={bgSrc}
-        alt=""
-        aria-hidden
-        className="absolute inset-0 h-full w-full object-cover"
-        style={{ filter: washFilter(wash), transform: `scale(${SCENE_OVERSCAN})` }}
-        decoding="async"
-        loading="lazy"
-        onError={() => setBgStep((n) => (n === 0 && sceneFallbackSrc ? 1 : 2))}
-      />
+      {glow ? (
+        /* 빛무리 — 뒤에서 빛이 퍼져 나온다(편집장 확정 4-나).
+           ⚠️ 새 hex 0개. 금(`--gold`)·복숭아(`--peach`)·종이(`--paper`) 토큰만 쓴다(DESIGN.md §1).
+           ⚠️ 빛살(`ww-portrait-rays`)은 **돌지 않는다** — 돌면 로딩 스피너로 읽힌다(봉투 유광과 같은 규율).
+              `motion-reduce`에서도 그대로다. 움직이지 않으니 끌 것이 없다. */
+        <span aria-hidden className="absolute inset-0 overflow-hidden">
+          {/* ① 바탕 — 가운데가 가장 밝고 가장자리로 갈수록 따뜻해진다 */}
+          <span
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 42%, hsl(var(--paper)) 0%, hsl(var(--gold) / .45) 42%, hsl(var(--peach) / .55) 100%)",
+            }}
+          />
+          {/* ② 빛살 — 바탕 **위에** 얇게. 아래 두면 ①이 덮어 안 보인다. */}
+          <span className="ww-portrait-rays absolute inset-[-32%]" />
+          {/* ③ 가운데를 한 번 더 밝혀 주인공 뒤를 비운다 — 빛살이 얼굴과 겹쳐 어지러워지는 것을 막는다 */}
+          <span
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 46%, hsl(var(--paper) / .92) 0%, hsl(var(--paper) / .35) 34%, transparent 58%)",
+            }}
+          />
+        </span>
+      ) : (
+        /* 무대 — 프레임은 3:4(0.750), 세로 무대 에셋은 0.730이라 위아래가 아주 조금 잘린다.
+            편집장 결정 D3-A: 레이아웃을 건드리지 않는 쪽. */
+        <img
+          key={bgSrc}
+          src={bgSrc}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ filter: washFilter(wash), transform: `scale(${SCENE_OVERSCAN})` }}
+          decoding="async"
+          loading="lazy"
+          onError={() => setBgStep((n) => (n === 0 && sceneFallbackSrc ? 1 : 2))}
+        />
+      )}
 
       {/* 주인공 — 원판에서 차지하던 사각형 그대로. 늘리지도 줄이지도 않는다. */}
       <div

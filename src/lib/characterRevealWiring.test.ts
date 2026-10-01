@@ -167,7 +167,40 @@ test("[0045] 문구는 고정 한 줄 — 개인화도, 아이 이름도 없다(
   const text = /CHARACTER_REVEAL_TEXT = "([^"]+)"/.exec(copy)?.[1] ?? "";
   assert.ok(text.length > 0, "문구가 비었다");
   assert.equal(text.includes("?"), false, "물음표가 있다 — 편지는 아이의 대답을 기다리지 않고 스스로 열린다");
-  assert.equal(/\$\{/.test(copy), false, "문구에 보간이 있다 — 고정 한 줄이어야 TTS 캐시가 전역 1건이다");
+  /**
+   * 🔴 [2026-10-01] 이 검사는 종전에 **파일 전체**에 보간이 없는지를 봤다. 지키려던 것은
+   *    「낭독되는 문장이 아이마다 달라지면 TTS 캐시가 아이 수만큼 늘어난다」 하나였는데,
+   *    같은 파일에 **화면 전용** 문구(「{이름}를 만나봐!」 — 편집장 확정 3-다)가 들어오면서
+   *    파일 전체 검사는 사실과 어긋나게 됐다.
+   *
+   *    ⚠️ 그래서 느슨하게 푸는 것이 **아니다.** 검사를 지키려던 그 자리로 옮기고,
+   *       아래 테스트가 「보간되는 문구는 낭독 경로에 닿지 않는다」를 따로 못박는다.
+   *       둘을 합치면 종전보다 촘촘하다 — 종전 검사는 "낭독되는가"를 아예 안 봤다.
+   */
+  const narrated = /export const CHARACTER_REVEAL_TEXT(_EN)? = ("[^"]*");/g;
+  const found = [...copy.matchAll(narrated)].map((m) => m[2]);
+  assert.equal(found.length, 2, "낭독 문구 상수가 2개(한국어·영어)가 아니다");
+  for (const lit of found) {
+    assert.equal(/\$\{/.test(lit), false, `낭독 문구에 보간이 있다 — TTS 캐시가 아이 수만큼 늘어난다: ${lit}`);
+  }
+});
+
+/**
+ * 🔴 보간되는 문구(이름이 들어가는 줄)는 **화면에만** 산다.
+ *    낭독 목록을 만드는 곳은 `StoryStudio` 하나이고, 거기엔 `characterRevealText`만 들어간다.
+ *    이 선이 무너지면 아이 이름이 TTS로 합성돼 ①캐시가 아이 수만큼 늘고(원가) ②아이 이름이
+ *    음성 제공자에게 나간다(ADR-0043의 바깥 경계). 그래서 「안 썼다」가 아니라 「못 쓴다」로 둔다.
+ */
+test("[3-다] 이름이 든 문구는 낭독 경로에 못 들어간다 — 화면 전용이다", () => {
+  assert.match(copy, /export const revealDoneHeadline/, "이름 들어가는 문구 생성기가 없다");
+  assert.equal(
+    /revealDoneHeadline/.test(studio),
+    false,
+    "StoryStudio(낭독 목록을 만드는 곳)가 이름 문구를 부른다 — 아이 이름이 TTS로 나간다",
+  );
+  assert.match(parcel, /revealDoneHeadline\(/, "화면이 그 문구를 안 쓴다 — 열린 뒤 글자가 0개로 돌아갔다");
+  // 낭독에 실리는 것은 여전히 상수 함수 하나뿐이다.
+  assert.match(studio, /characterRevealText\(/, "낭독 문구 배선이 사라졌다");
 });
 
 /**
@@ -265,6 +298,42 @@ test("[3-A] 편지는 초상보다 작다 — 열릴 때 커져야 '사건'이 �
     `편지 상한(${desktop![1]}rem)이 초상(${portrait![1]}rem) 이상이다 — 열려도 크기가 안 변한다`,
   );
   assert.equal((parcel.match(/\$\{LETTER_W\}/g) ?? []).length, 2, "폭 상수를 쓰는 자리가 2곳이 아니다");
+
+  /**
+   * 🔴 [2026-10-01] 데스크톱 단(`md:`)이 새로 생겼다(편집장 확정 2-나 「1.4배」).
+   *    위 불변식은 `sm:` 한 단만 보고 있었으므로, 단을 늘린 그 순간 **검사 안 되는 구간**이
+   *    생긴다 — 거기서 편지가 초상보다 커지면 개봉이 「커지는 사건」이 아니게 되고 아무도 못 본다.
+   *    단이 늘면 검사도 같이 는다.
+   */
+  const letterMd = /md:max-w-\[([\d.]+)rem\]/.exec(w![1]);
+  const portraitMd = /md:max-w-\[([\d.]+)rem\]/.exec(
+    /const PORTRAIT_W = "([^"]+)"/.exec(parcel)?.[1] ?? "",
+  );
+  assert.ok(letterMd, "편지에 데스크톱(md) 상한이 없다");
+  assert.ok(portraitMd, "초상 폭이 상수(PORTRAIT_W)가 아니거나 데스크톱 상한이 없다");
+  assert.ok(
+    Number(letterMd![1]) < Number(portraitMd![1]),
+    `데스크톱에서 편지(${letterMd![1]}rem)가 초상(${portraitMd![1]}rem) 이상이다`,
+  );
+});
+
+/**
+ * 🔴 데스크톱 초상의 **진짜 크기**는 바깥 껍데기가 정한다 — 2026-10-01에 이것 때문에 틀렸다.
+ *    초상은 껍데기 폭의 76%다. 껍데기가 360px이던 시절 초상은 320이 아니라 **274px**이었고,
+ *    `max-w`만 올렸다면 화면은 한 픽셀도 안 변했을 것이다.
+ *    그래서 두 값은 한 쌍이고, 이 테스트가 그 쌍을 지킨다.
+ */
+test("[2-나] 들어 올린 소포의 껍데기가 초상 상한을 담는다 — 한쪽만 올리면 아무 일도 안 난다", () => {
+  const shell = /max-w-\[320px\] md:max-w-\[(\d+)px\]/.exec(chatLog);
+  assert.ok(shell, "들어 올린 소포 껍데기의 폭 상한을 찾지 못했다");
+  const portraitRem = Number(/const PORTRAIT_W = "[^"]*md:max-w-\[([\d.]+)rem\]/.exec(parcel)?.[1] ?? 0);
+  assert.ok(portraitRem > 0, "초상 데스크톱 상한을 찾지 못했다");
+  // 초상은 껍데기의 76% — 그 값이 상한에 **닿아야** 편집장이 고른 크기가 실제로 나온다.
+  const reachable = Number(shell![1]) * 0.76;
+  assert.ok(
+    reachable >= portraitRem * 16,
+    `껍데기 ${shell![1]}px의 76%(${Math.round(reachable)}px)가 초상 상한 ${portraitRem * 16}px에 못 미친다`,
+  );
 });
 
 // ── 3-A 빛: 진행률을 빛으로만 말하지 않는다 ──────────────────────────────────

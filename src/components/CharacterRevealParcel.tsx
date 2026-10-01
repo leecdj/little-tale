@@ -4,6 +4,7 @@ import { ANNOUNCE_MS } from "@/lib/revealLetterTiming";
 import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 import { StagedPortrait } from "@/components/studio/StagedPortrait";
 import { chatShellCopy } from "@/lib/chatShellCopy";
+import { revealLetterCopy, revealDoneHeadline } from "@/lib/characterRevealCopy";
 
 /**
  * CharacterRevealParcel — 주인공을 데려오는 "반딧불 봉투" (ADR-0045)
@@ -89,7 +90,20 @@ const OPEN_MS = 520;
  * 개봉이 "더 커지는 사건"이 아니라 단순 교체로 읽힌다(360px 안이 이 이유로 밀렸다).
  * 대기와 개봉 오버레이가 **같은 값**을 써야 봉투가 제자리에서 부푼다 — 그래서 상수다.
  */
-const LETTER_W = "w-[62%] max-w-[15rem] sm:max-w-[18.75rem]";
+/* 데스크톱은 **고정 폭**이다(편집장 확정 2-나 = 420px). 비율(62%)로 두면 껍데기가 590px이라
+   366px이 나와 「1.4배」에 못 미친다 — 그래서 md 에서만 폭 자체를 못박는다. */
+const LETTER_W = "w-[62%] max-w-[15rem] sm:max-w-[18.75rem] md:w-[26.25rem] md:max-w-[26.25rem]";
+
+/**
+ * 초상 폭 — 모바일은 카드의 76%, 데스크톱은 448px(편집장 확정 2-나 「1.4배」, 2026-10-01).
+ *
+ * 🔴 편지(26.25rem=420px)보다 **커야** 한다 — 위 `LETTER_W` 주석의 계약 그대로.
+ *    같거나 작아지면 개봉이 「더 커지는 사건」이 아니라 단순 교체로 읽힌다.
+ * ⚠️ 바깥 껍데기(`StudioChatLog`의 들어 올린 소포)도 **같이 커져야** 한다. 거기 상한이
+ *    작으면 여기 값은 닿지도 않는다 — 실제로 종전 데스크톱 초상은 320이 아니라 **274px**였다
+ *    (껍데기 360px × 76%). 두 값은 한 쌍이다.
+ */
+const PORTRAIT_W = "w-[76%] max-w-[20rem] md:max-w-[28rem]";
 
 /**
  * 편지 본체 — 도착·대기가 같은 사물을 공유하고 빛의 세기만 다르다.
@@ -100,7 +114,21 @@ const LETTER_W = "w-[62%] max-w-[15rem] sm:max-w-[18.75rem]";
  * 입체감은 Claymorphism 규율(아동 앱 정석 — 두툼한 라운딩·이중 그림자·부드러운 안쪽 음영)을
  * 우리 토큰으로만 구현한다. 새 hex 0개(DESIGN.md §1 토큰 우선).
  */
-const Parcel = ({ lit, breathing }: { lit: number; breathing: boolean }) => (
+const Parcel = ({
+  lit,
+  breathing,
+  address,
+}: {
+  lit: number;
+  breathing: boolean;
+  /**
+   * 봉투 겉면에 적히는 받는 사람 — 편집장 확정 3-다(2026-10-01).
+   * 🔴 **낭독되지 않는다.** 들리는 문장은 위쪽 `text` 하나 그대로다(`characterRevealCopy.ts` 참조).
+   * 열리는 오버레이(`opening`)에는 넘기지 않는다 — 봉투가 부풀어 사라지는 0.5초에 글자가
+   * 같이 늘어나면 읽히지 않고 번진 자국만 남는다.
+   */
+  address?: { label: string; to: string };
+}) => (
   <span className="relative block w-full">
     {/* 반딧불은 봉투 바깥까지 떠오른다 — reduced-motion에선 컨테이너째 숨긴다(StageBackdrop 선례) */}
     <span aria-hidden className="pointer-events-none absolute -inset-6 motion-reduce:hidden">
@@ -159,6 +187,19 @@ const Parcel = ({ lit, breathing }: { lit: number; breathing: boolean }) => (
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/45 via-transparent to-transparent"
       />
+      {/* 받는 사람 — 봉투 **아래 띠**. 플랩(위 64%)과 봉인(64% 지점)이 비워 둔 유일한 면이다.
+          위로 올리면 삼각 플랩의 금빛 면과 겹쳐 글자가 사라진다. */}
+      {address ? (
+        <span className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-[1px] px-2 pb-[7%]">
+          <span className="text-[9px] font-semibold leading-none tracking-[0.18em] text-ink/55 sm:text-[10px]">
+            {address.label}
+          </span>
+          {/* `ww-teaser-line` = 종이색 halo — 금빛 바탕에서도 같은 세기로 읽힌다(이름표와 같은 규율) */}
+          <span className="ww-teaser-line block break-keep text-center text-[15px] font-bold leading-tight text-ink sm:text-[17px] md:text-[21px]">
+            {address.to}
+          </span>
+        </span>
+      ) : null}
     </span>
   </span>
 );
@@ -194,6 +235,9 @@ export const CharacterRevealParcel = ({
     return () => window.clearTimeout(id);
   }, [phase, letterVisible]);
 
+  /** 봉투 겉면·열린 뒤 문구(화면 전용 — 낭독 X). 언어 분기는 `characterRevealCopy`가 들고 있다. */
+  const letterCopy = revealLetterCopy(language);
+
   const [opening, setOpening] = useState(false);
   useEffect(() => {
     if (phase !== "done" || !sawGenerating.current) return;
@@ -222,7 +266,11 @@ export const CharacterRevealParcel = ({
           >
             {/* 빛의 세기가 곧 진행률(3-A). 바닥값 0.2 — 0에서 시작하면 "꺼진 것"으로 보인다.
                 봉인은 대기 내내 숨쉰다(3-B) — 봉인된 채로 도착했으므로 "아직"이 사실이다. */}
-            <Parcel lit={0.2 + 0.8 * Math.min(1, Math.max(0, revealProgress / 100))} breathing />
+            <Parcel
+              lit={0.2 + 0.8 * Math.min(1, Math.max(0, revealProgress / 100))}
+              breathing
+              address={{ label: letterCopy.addressLabel, to: letterCopy.addressTo }}
+            />
           </div>
           <p className="text-sm font-medium text-muted-foreground">
             {revealProgressLabel ?? chatShellCopy(language).revealBrightening}
@@ -230,8 +278,17 @@ export const CharacterRevealParcel = ({
         </>
       )}
 
+      {/* 열린 뒤 — 큰 줄. 종전엔 이 자리에 **글자가 0개**였다(`text`가 빈 문자열로 들어온다).
+          편집장 확정 3-다: 얼굴이 나오면 「{이름}를 만나봐!」가 받친다.
+          🔴 화면 전용이다 — 낭독되는 문장은 위 `text` 하나뿐이고 여기선 이미 비어 있다. */}
+      {phase === "done" && portraitUrl ? (
+        <p className="break-keep text-center text-[19px] font-bold leading-snug text-foreground sm:text-[21px] md:text-[26px]">
+          {revealDoneHeadline(characterName, language)}
+        </p>
+      ) : null}
+
       {phase === "done" && portraitUrl && (
-        <div className="relative w-[76%] max-w-[20rem]">
+        <div className={`relative ${PORTRAIT_W}`}>
           {/* 초상 공개 = 아이가 만든 것의 첫 등장. 그려지듯 훑고(ww-portrait-draw) 빛이 한 번
               지나간다(reveal-sweep). 둘 다 1회 — 무한 반복은 얼굴 보기를 방해한다.
               ⚠️ 액자 비율은 **생성 비율과 같은 상수**에서 온다(`portraitAspect.ts`) — 예전엔
@@ -256,6 +313,10 @@ export const CharacterRevealParcel = ({
                  감싸면 비율 상자가 이중이 되어 높이가 어긋난다. 그리는 연출(ww-portrait-draw)은
                  이제 초상 한 장이 아니라 **카드 전체**에 걸린다 — 무대까지 함께 그려지듯 뜬다. */
               <StagedPortrait
+                /* 🔴 빛무리 — 편집장 확정 4-나(2026-10-01). 무대 그림은 더 이상 안 깐다.
+                   `sceneSrc`는 계속 넘긴다: 이 prop이 비면 위의 `stageSceneSrc ?` 분기가
+                   순백 카드로 떨어져 누끼·그림자까지 같이 사라진다 — 두 값이 한 사슬이다. */
+                backdrop="glow"
                 portraitUrl={portraitUrl}
                 sceneSrc={stageSceneSrc}
                 sceneFallbackSrc={stageSceneFallbackSrc}
@@ -305,6 +366,15 @@ export const CharacterRevealParcel = ({
           {/* [ADR-0037] 여기에 있던 진행 버튼이 사라졌다 — 사유는 파일 머리 주석. */}
         </div>
       )}
+
+      {/* 열린 뒤 — 작은 줄. 큰 줄이 «부르는 말»이라면 이것은 «이 얼굴이 누구 것인가»다.
+          액자 **밖**이다 — 안쪽 아래는 이름표가 이미 쓰고 있고(2026-08-30 편집장 결정),
+          두 글자 덩어리를 한 액자에 겹치면 이름이 안 읽힌다. */}
+      {phase === "done" && portraitUrl ? (
+        <p className="text-center text-[13px] font-medium text-muted-foreground sm:text-sm md:text-base">
+          {letterCopy.doneCaption}
+        </p>
+      ) : null}
     </div>
   );
 };

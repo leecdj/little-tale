@@ -56,3 +56,73 @@ export const CHARACTER_REVEAL_TEXT_EN = "Come and meet your story hero!";
  */
 export const characterRevealText = (language?: string): string =>
   language === "en" ? CHARACTER_REVEAL_TEXT_EN : CHARACTER_REVEAL_TEXT;
+
+/* ──────────────────────────────────────────────────────────────────────────
+   [받는 사람이 적혀 있다] 편집장 확정 3-다, 2026-10-01
+
+   아래 문구들은 **화면에만** 뜬다 — 낭독되는 것은 위 `CHARACTER_REVEAL_TEXT` 하나 그대로다.
+   🔴 그래서 `REVEAL_NARRATION_SPEECH_MS`(2440ms 실측)를 다시 잴 일이 없다. 낭독 문장을
+      바꿨다면 재야 했고, 그 경고는 `revealLetterTiming.ts:70`에 있다.
+
+   왜 봉투 «겉면»인가: 편집장이 고른 안의 뜻은 「이 편지에 받는 사람이 적혀 온다」였다.
+   위쪽 문장을 갈아 치우면 낭독과 화면이 어긋나므로, 적는 자리는 **봉투 아래 띠**다 —
+   삼각 플랩(위 64%)과 밀랍 봉인(64% 지점)이 비워 둔 유일한 면이다.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/** 봉투 겉면 — 작은 머리말. 「누가 받는 편지인가」를 먼저 말한다. */
+export const REVEAL_ADDRESS_LABEL = "받는 사람";
+export const REVEAL_ADDRESS_LABEL_EN = "To";
+
+/**
+ * 봉투 겉면 — 받는 사람.
+ * 🔴 아이 이름이 아니라 **호칭**이다(ADR-0043 — 실명은 Q1 인사 한 문장에서만).
+ *    위 파일 머리 주석의 「작가님」 규율을 그대로 쓴다.
+ */
+export const REVEAL_ADDRESS_TO = "작가님께";
+export const REVEAL_ADDRESS_TO_EN = "Dear Author";
+
+/** 열린 뒤 — 초상 아래 작은 줄. 「이 얼굴이 누구의 것인가」를 못박는다. */
+export const REVEAL_DONE_CAPTION = "작가님이 만든 주인공";
+export const REVEAL_DONE_CAPTION_EN = "The hero you made";
+
+/**
+ * 받침 판정 — `_shared/koreanJosa.ts`가 소스이고 이것은 **프런트 미러**다.
+ * (FE에서 `_shared`를 런타임 import 하는 선례가 없다 — `lib/appendix/parentTalk.ts:61`과 같은 규율.)
+ * 한글이 아닌 이름(영문·숫자)에는 조사를 붙이지 않는다 — 「Luna를」이 아니라 「Luna」로 끝낸다.
+ */
+const hasFinalConsonant = (name: string): boolean | null => {
+  const last = name.trim().slice(-1).charCodeAt(0);
+  if (!Number.isFinite(last) || last < 0xac00 || last > 0xd7a3) return null;
+  return (last - 0xac00) % 28 !== 0;
+};
+
+/**
+ * 열린 뒤 — 큰 줄. 아이가 **지은 이름**이 들어간다.
+ *
+ * ⚠️ 여기 들어오는 이름은 **캐릭터 이름**이지 아이 이름이 아니다(ADR-0043 그대로).
+ *    `CharacterRevealParcel`은 `customCharacter?.name`을 받는데, 그 값은 이름 짓기 화면에서
+ *    아이가 주인공에게 붙인 것이다.
+ * 이름이 없으면(복원·즉석 캐릭터) 이름 없는 판으로 진다 — 빈 조사(「를 만나봐!」)를 내지 않는다.
+ */
+export const revealDoneHeadline = (name?: string, language?: string): string => {
+  const n = (name ?? "").trim();
+  if (language === "en") return n ? `Meet ${n}!` : "Meet your hero!";
+  if (!n) return "네 주인공을 만나봐!";
+  // 한글이 아니면(영문·숫자) 받침을 읽을 수 없다 — 열린 소리로 치고 「를」로 간다.
+  const fin = hasFinalConsonant(n) ?? false;
+  return `${n}${fin ? "을" : "를"} 만나봐!`;
+};
+
+/** 그 판의 봉투 겉면·열린 뒤 문구 묶음 — 언어 분기를 한 곳에 둔다. */
+export const revealLetterCopy = (language?: string) =>
+  language === "en"
+    ? {
+        addressLabel: REVEAL_ADDRESS_LABEL_EN,
+        addressTo: REVEAL_ADDRESS_TO_EN,
+        doneCaption: REVEAL_DONE_CAPTION_EN,
+      }
+    : {
+        addressLabel: REVEAL_ADDRESS_LABEL,
+        addressTo: REVEAL_ADDRESS_TO,
+        doneCaption: REVEAL_DONE_CAPTION,
+      };
