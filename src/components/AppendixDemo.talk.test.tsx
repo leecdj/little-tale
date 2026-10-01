@@ -1,6 +1,6 @@
 /**
- * AppendixDemo.talk.test.tsx — Task 10·16: 랜딩 시연의 `VITE_BOOK_TALK` ON 경로.
- * ON 한국어 바퀴 = **낱말놀이 2비트 + 속마음 질문 2비트**(스펙 §12).
+ * AppendixDemo.talk.test.tsx — Task 10·16·18: 랜딩 시연의 `VITE_BOOK_TALK` ON 경로.
+ * ON 한국어 바퀴 = **속마음 질문 2비트 + 낱말놀이 2비트**(스펙 §13.1 — 순서 역전).
  *
  * `AppendixDemo.test.tsx`(기존 파일, **이 작업에서 한 글자도 안 바꿨다**)는 플래그를 전혀
  * 몰랐다 — jsdom 렌더는 ambient env의 `VITE_BOOK_TALK`를 그대로 물려받는데, 로컬/CI 둘 다
@@ -65,8 +65,11 @@ function advanceOneBeat(isLast: boolean) {
 const DEMO_SAMPLE = sampleBookById('magic-s3B')!;
 const DEMO_TALK_BOOK = resolveTalkBook(DEMO_SAMPLE)!;
 const TALK_ITEMS = DEMO_TALK_BOOK.items;
-/** ON 바퀴의 제목 넷 — 앞 둘은 종전 낱말놀이 비트, 뒤 둘은 두 쪽 **같은 이름**(§12). */
-const ON_TITLES = [DEMO_BEATS[0].title, DEMO_BEATS[1].title, TALK_LABEL, TALK_LABEL];
+/**
+ * ON 바퀴의 제목 넷 — **앞 둘이 속마음 질문**(두 쪽 같은 이름 · §12), 뒤 둘이 종전 낱말놀이
+ * 비트다(§13.1 순서 역전 — 책과 같은 순서).
+ */
+const ON_TITLES = [TALK_LABEL, TALK_LABEL, DEMO_BEATS[0].title, DEMO_BEATS[1].title];
 
 /**
  * 🔴 **시연의 책 = 랜딩이 열어 주는 책**(Task 17 · 편집장 2026-10-01). 종전 시연은 기준형
@@ -87,10 +90,10 @@ test('시연 책 = 샘플북 magic-s3B 「성 꼭대기의 아기 별」 — 배
   }
 });
 
-test('ON: 첫 바퀴 제목 넷 = 듣고 찾기 · 뜻 알기 · 속마음 질문 · 속마음 질문', async () => {
+test('ON: 첫 바퀴 제목 넷 = 속마음 질문 · 속마음 질문 · 듣고 찾기 · 뜻 알기', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
-  expect(ON_TITLES).toEqual(['듣고 찾기', '뜻 알기', '속마음 질문', '속마음 질문']);
+  expect(ON_TITLES).toEqual(['속마음 질문', '속마음 질문', '듣고 찾기', '뜻 알기']);
   // 은퇴한 종류별 배지(우리 책/속마음/함께)가 제목으로 서지 않는다.
   expect(ON_TITLES).not.toContain('우리 책');
 
@@ -102,13 +105,23 @@ test('ON: 첫 바퀴 제목 넷 = 듣고 찾기 · 뜻 알기 · 속마음 질�
   expect(openTitle(container)).toBe(DEMO_BEATS_EN[0].title);
 });
 
-test('ON: 앞 두 비트는 종전 낱말놀이 그대로 — 낱말·뜻이 그 자리에 선다', async () => {
+/**
+ * 🔴 **뒤 두 비트가 종전 낱말놀이 그대로다** — 자리만 3·4로 밀렸다(§13.1). 활동 분기는
+ * `pack.beats[index].slot`을 읽으므로, 섞인 묶음이 낱말놀이 비트의 슬롯 번호를 자리에 맞춰
+ * 3·4로 바꿔 쓰면 「듣고 찾기」가 **글자 쌓기**로 그려진다(`slot === 3` 분기) — 이 테스트가 그
+ * 함정을 잰다: 3비트는 보기 카드(주인공 낱말), 4비트는 사전 gloss여야 한다.
+ */
+test('ON: 뒤 두 비트는 종전 낱말놀이 그대로 — 낱말·뜻이 그 자리에 선다', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
-  // 1비트(듣고 찾기) — 보기 카드에 주인공 낱말이 있다.
+  // 1·2비트는 속마음 질문 — 넘겨서 낱말놀이 두 장으로 간다.
+  act(() => { vi.advanceTimersByTime(BEAT_MS); });
+  act(() => { vi.advanceTimersByTime(BEAT_MS); });
+  // 3비트(듣고 찾기) — 보기 카드에 주인공 낱말이 있다.
+  expect(openTitle(container)).toBe(DEMO_BEATS[0].title);
   expect(container.textContent).toContain(DEMO_WORD.word);
   act(() => { vi.advanceTimersByTime(BEAT_MS); });
-  // 2비트(뜻 알기) — 사전 gloss가 그대로 뜬다.
+  // 4비트(뜻 알기) — 사전 gloss가 그대로 뜬다.
   expect(openTitle(container)).toBe(DEMO_BEATS[1].title);
   expect(container.textContent).toContain(DEMO_WORD.gloss);
 });
@@ -117,7 +130,7 @@ test('ON: 말풍선 문구는 그 책의 items를 그대로 읽는다(복제 아
   vi.useFakeTimers();
   const { container } = await renderOn();
   const buttons = railButtons(container);
-  act(() => { buttons[2].click(); }); // 3번째 = 속마음 질문 ①(소원)
+  act(() => { buttons[0].click(); }); // 1번째 = 속마음 질문 ①(소원) — §13.1로 바퀴의 첫 장
   /* 저작에서 읽은 문장이 **그대로** 화면에 선다 — 리터럴을 여기 다시 타이핑하면 그게 복제다.
      `{주인공}` 자리는 그 샘플북의 주인공 이름으로 채워진다(시연이 여는 책과 같은 사람). */
   const wish = TALK_ITEMS[0];
@@ -130,15 +143,20 @@ test('ON: 말풍선 문구는 그 책의 items를 그대로 읽는다(복제 아
   expect(container.textContent).not.toContain('{주인공');
 });
 
-test('ON: 레일을 누르면 그 장으로 건너뛴다 — 4비트(낱말놀이 2 + 속마음 질문 2) 전부 탐색 가능', async () => {
+test('ON: 레일을 누르면 그 장으로 건너뛴다 — 4비트(속마음 질문 2 + 낱말놀이 2) 전부 탐색 가능', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   const buttons = railButtons(container);
   expect(buttons).toHaveLength(ON_TITLES.length * 2); // 펼침 레이아웃 + 폰 레이아웃
 
-  act(() => { buttons[3].click(); }); // 4번째 = 속마음 질문 ②(내 마음)
+  act(() => { buttons[1].click(); }); // 2번째 = 속마음 질문 ②(내 마음)
   expect(openTitle(container)).toBe(TALK_LABEL);
   expect(container.textContent).toContain('너도 가슴이 쿵쾅쿵쾅 뛸 때가 있어?');
+  // 3·4번째는 낱말놀이 — 제목이 그 둘이어야 한다(자리와 활동이 어긋나지 않았다).
+  act(() => { buttons[2].click(); });
+  expect(openTitle(container)).toBe(DEMO_BEATS[0].title);
+  act(() => { buttons[3].click(); });
+  expect(openTitle(container)).toBe(DEMO_BEATS[1].title);
 });
 
 test('ON: 레일 버튼은 초점을 받지 않는다 — aria-hidden 시연 층 WCAG 4.1.2 규율은 ON에서도 유지', async () => {
@@ -147,12 +165,20 @@ test('ON: 레일 버튼은 초점을 받지 않는다 — aria-hidden 시연 층
   for (const b of railButtons(container)) expect(b.tabIndex).toBe(-1);
 });
 
-test('ON: 스크린리더 요약 제목은 「낱말놀이 2장 + 속마음 질문 2장」 — 책 뒤 구성 그대로', async () => {
+test('ON: 스크린리더 요약 제목은 「속마음 질문 2장 + 낱말놀이 2장」 — 책 뒤 순서 그대로', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   const h4 = container.querySelector('h4');
-  expect(h4?.textContent).toBe(`책 뒤에 붙는 낱말놀이 2장 + ${TALK_LABEL} 2장`);
-  // 질문 두 줄도 요약에 실린다(낱말 절 + 질문 절, 두 절).
+  expect(h4?.textContent).toBe(`책 뒤에 붙는 ${TALK_LABEL} 2장 + 낱말놀이 2장`);
+  /* 🔴 **읽는 순서도 바퀴와 같다**(§13.1) — 질문 절이 낱말 절보다 **앞**에 있어야 한다.
+     눈으로 보는 순서와 귀로 듣는 순서가 어긋나면 낭독 사용자만 다른 책을 읽는다. */
+  const sr = container.querySelector('.sr-only')!.textContent ?? '';
+  const askAt = sr.indexOf('너도 가슴이 쿵쾅쿵쾅 뛸 때가 있어?');
+  const wordsAt = sr.indexOf('이 책 전용 낱말');
+  expect(askAt, '질문 절이 요약에 없다').toBeGreaterThan(-1);
+  expect(wordsAt, '낱말 절이 요약에 없다').toBeGreaterThan(-1);
+  expect(askAt, '요약이 낱말 절부터 읽는다 — 바퀴 순서(속마음 질문 먼저)와 어긋난다').toBeLessThan(wordsAt);
+  // 질문 두 줄도 요약에 실린다(질문 절 + 낱말 절, 두 절).
   expect(container.textContent).toContain('너도 가슴이 쿵쾅쿵쾅 뛸 때가 있어?');
   // 폐기된 이름(§11)은 렌더된 DOM 어디에도 없다 — 리터럴로 적지 않는다(소스 래칫이 훑는다).
   expect(container.textContent).not.toContain(['이야기', '나누기'].join(' '));

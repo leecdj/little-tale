@@ -44,19 +44,27 @@ export type StripCell =
   | { kind: "page"; page: number }
   /** 접힌 잠긴 본문 `count`장. `page` = 실제로 보낼 곳 = 첫 잠긴 쪽(= CTA 게이트). */
   | { kind: "locked-pages"; page: number; count: number }
-  /** 열려 있는 낱말놀이 한 칸. */
+  /**
+   * 열려 있는 낱말놀이 한 칸.
+   *
+   * 🔴 `slot`은 **뒤장 통산 번호**다 — 낱말놀이 안에서의 1·2가 아니다(스펙 §13.1로 순서가
+   *    뒤집힌 뒤로는 둘이 갈린다). 속마음 질문이 앞에 서는 구성에서 낱말놀이 칸은 뒤장
+   *    **3·4번째**이고, 그래서 배지 숫자·조각색이 스트립에서 1,2,3,4로 이어진다. 낱말놀이
+   *    쪽 자신의 머리글(`AppendixSlotPage`의 「낱말놀이 N / 총」)은 **제 절 안의 번호**를
+   *    말한다 — 그 둘은 자[尺]가 다른 두 숫자이고, 어느 쪽도 상대를 따라가지 않는다.
+   */
   | { kind: "appendix"; page: number; slot: number }
   /** 접힌 잠긴 낱말놀이 `count`칸. `page` = 첫 잠긴 슬롯 = 그 자리의 CTA 화면. */
   | { kind: "locked-appendix"; page: number; count: number }
   /**
-   * 열려 있는 토론 한 칸(「낱말놀이 2 + 속마음 질문 2」 · VITE_BOOK_TALK). 낱말놀이 칸 **뒤**에
-   * 선다 — 앞칸 수를 인자로 받으므로 앞칸이 0개인 구성에서도 같은 식이 성립한다.
+   * 열려 있는 토론 한 칸(「속마음 질문 2 + 낱말놀이 2」 · VITE_BOOK_TALK). 뒤장의 **맨 앞**에
+   * 선다(스펙 §13.1 — 「책은 대화로 시작해 놀이로 끝난다」). 낱말놀이가 그 뒤를 잇는다.
    *
-   * 🔴 `slot`은 **뒤장 전체에서 몇 번째**다 — 토론 안에서의 1·2가 아니다. 뒤장은 여전히 4장이고
-   *    (낱말놀이 2 + 속마음 질문 2) 그 4장은 **하나의 여정**이다. 토론 쪽 자신이 별 트레일에
-   *    3/4·4/4를 그리므로(`buildTalkLeaves`의 `position = backOffset + i + 1`) 스트립이 1·2를
-   *    말하면 두 화면이 서로 다른 번호를 가르친다. 덤으로 숫자가 1,2,1,2로 겹쳐
-   *    「칸 하나 = 목적지 하나」(이 파일 머리말)가 다시 깨진다.
+   * 🔴 `slot`은 **뒤장 전체에서 몇 번째**다. 뒤장은 여전히 4장이고(속마음 질문 2 + 낱말놀이 2)
+   *    그 4장은 **하나의 여정**이다. 토론 쪽 자신이 별 트레일에 1/4·2/4를 그리므로
+   *    (`buildTalkLeaves`의 `position = backOffset + i + 1`, 지금 `backOffset`은 0) 스트립도
+   *    같은 숫자를 말해야 두 화면이 한 번호를 가르친다. 덤으로 숫자가 1,2,1,2로 겹쳐
+   *    「칸 하나 = 목적지 하나」(이 파일 머리말)가 깨지는 것도 막는다.
    */
   | { kind: "talk"; page: number; slot: number };
 
@@ -70,19 +78,30 @@ export type StripInput = {
    * **뒤장이 시작되는 스토리 페이지**(= storyPageCount + 1). 이름은 부록이 뒤장의 전부였던
    * 시절에서 왔다 — 지금은 낱말놀이·토론 **둘의 공통 진입 쪽**이라, 낱말놀이가 0칸인 구성
    * (`appendixCount: 0 + talkCount: N`)에서도 반드시 넘겨야 한다. 안 넘기면 토론 칸도 안 생긴다.
+   *
+   * ⚠️ **낱말놀이가 시작되는 쪽이 아니다**(스펙 §13.1 이후). 토론이 `talkCount`장 앞에 서므로
+   *    낱말놀이 첫 칸은 `appendixEntry + talkCount`다 — 그 환산은 이 파일이 한다. 호출부가
+   *    낱말놀이 쪽을 직접 넘기면 토론 칸이 본문 위로 겹쳐 단조 증가가 깨진다.
    */
   appendixEntry?: number;
   /** 무료로 열려 있는 낱말놀이 칸 수(스펙 D8 = 1). */
   freeAppendixSlots?: number;
   /**
-   * 토론 칸 수(「낱말놀이 2 + 속마음 질문 2」면 2 · 스펙 §12). 낱말놀이 칸 **뒤**에 선다.
-   * ⚠️ 없거나 0이면 토론 칸이 **하나도** 안 생긴다 — 플래그 OFF 경로는 종전과 완전히 같다.
+   * 토론 칸 수(「속마음 질문 2 + 낱말놀이 2」면 2 · 스펙 §13.1). 뒤장 **맨 앞**에 선다.
+   * ⚠️ 없거나 0이면 토론 칸이 **하나도** 안 생긴다 — 플래그 OFF 경로는 종전과 완전히 같다
+   *    (낱말놀이가 `appendixEntry`에서 그대로 시작한다 — 아래 `talkCount` 0의 산술).
    */
   talkCount?: number;
 };
 
 /**
- * 책 → 칸 목록. 왼쪽부터 표지 · 열린 본문 · (접힌 잠긴 본문) · 열린 낱말놀이 · (접힌 잠긴 낱말놀이).
+ * 책 → 칸 목록. 왼쪽부터 표지 · 열린 본문 · (접힌 잠긴 본문) · **토론** · 열린 낱말놀이 ·
+ * (접힌 잠긴 낱말놀이).
+ *
+ * 🔴 **뒤장 순서가 뒤집혔다**(스펙 §13.1 · 편집장 2026-10-01 23:0x — 「부록에서 속마음 질문이
+ *    먼저 오고 그다음 단어가 나오도록」). 토론 칸이 뒤장 1·2, 낱말놀이가 3·4다. 플래그 OFF는
+ *    `talkCount`가 0이라 **산술이 종전과 같은 값을 낸다**(낱말놀이가 `appendixEntry`부터, 슬롯
+ *    번호도 1부터) — 리터럴로 고정한 테스트가 그 무변경의 자[尺]다(`pageStrip.test.ts`).
  *
  * 불변식: `page`를 가진 칸은 **왼쪽에서 오른쪽으로 단조 증가**한다. `activeCellIndex`의 스캔이
  * 이 순서에 기댄다.
@@ -105,29 +124,37 @@ export function buildStrip(input: StripInput): StripCell[] {
     cells.push({ kind: "locked-pages", page: openPages + 1, count: lockedPages });
   }
 
+  /*
+    뒤장 — **토론이 먼저, 낱말놀이가 나중**(스펙 §13.1). 둘 다 `appendixEntry`에서 출발점을
+    계산하므로 쪽 번호는 계속 늘어난다(단조 증가 불변식 유지).
+
+    ⚠️ `talkCount`가 0이면(플래그 OFF) 아래 두 블록의 산술이 **종전 그대로**다 — 낱말놀이가
+       `appendixEntry`부터 서고 슬롯 번호도 1부터다. 순서를 뒤집은 커밋이 OFF 경로를 한 칸도
+       움직이지 않는 이유가 그것이다.
+  */
+  const talkCount = Math.max(0, input.talkCount ?? 0);
+  if (talkCount > 0 && input.appendixEntry !== undefined) {
+    for (let s = 1; s <= talkCount; s++) {
+      cells.push({ kind: "talk", page: input.appendixEntry + s - 1, slot: s });
+    }
+  }
+
   if (appendixCount > 0 && input.appendixEntry !== undefined) {
-    const entry = input.appendixEntry;
+    /*
+      낱말놀이는 토론 **뒤**에서 시작한다. 쪽과 번호에 `talkCount`를 더하는 것이 이 커밋의
+      전부다 — `slot`은 여전히 **뒤장 통산**이라 스트립 배지가 1,2,3,4로 이어지고
+      (`StripCell`의 `appendix` 주석), 쪽은 토론 2장을 지난 자리다.
+      ⚠️ 열린 슬롯 수가 아니라 **토론 총 장수**를 더한다: 번호도 쪽도 책의 구조이지 결제
+         상태가 아니다(토론은 결제본에만 붙으므로 실제로 갈릴 일도 없다).
+    */
+    const entry = input.appendixEntry + talkCount;
     const openSlots = input.hasPaid ? appendixCount : freeAppendixSlots;
     for (let s = 1; s <= openSlots; s++) {
-      cells.push({ kind: "appendix", page: entry + s - 1, slot: s });
+      cells.push({ kind: "appendix", page: entry + s - 1, slot: talkCount + s });
     }
     const lockedSlots = appendixCount - openSlots;
     // 보낼 곳은 **첫 잠긴 슬롯** — 열린 슬롯 바로 다음 쪽이 그 장의 CTA 화면이다.
     if (lockedSlots > 0) cells.push({ kind: "locked-appendix", page: entry + openSlots, count: lockedSlots });
-  }
-
-  /*
-    토론 칸 — 낱말놀이 칸 **뒤**, 쪽 번호는 계속 늘어난다(단조 증가 불변식 유지).
-    ⚠️ `slot`에 `appendixCount`를 더해 **뒤장 통산 번호**로 만든다 — 토론 쪽의 별 트레일과
-       같은 숫자여야 한다(`StripCell`의 `talk` 주석). 열린 슬롯 수가 아니라 **총 장수**를
-       더하는 이유: 번호는 책의 구조(뒤장 4장 중 몇 번째)이지 결제 상태가 아니다.
-  */
-  const talkCount = Math.max(0, input.talkCount ?? 0);
-  if (talkCount > 0 && input.appendixEntry !== undefined) {
-    const start = input.appendixEntry + appendixCount;
-    for (let s = 1; s <= talkCount; s++) {
-      cells.push({ kind: "talk", page: start + s - 1, slot: appendixCount + s });
-    }
   }
 
   return cells;
@@ -153,10 +180,10 @@ export function activeCellIndex(cells: readonly StripCell[], currentPage: number
         ⚠️ **구간 밖까지 삼키지 않는다.** 잠긴 슬롯은 `page`부터 `count`장뿐이다. 범위를 안 두면
            책 밖의 쪽 번호(계산 사고·복원 중간 상태)까지 이 칸으로 빨려 들어가
            "마지막 page 칸에 머문다"는 기존 계약이 깨진다.
-        ⚠️ `break`하지 않고 `continue`다. 종전 근거는 "이 칸이 스트립의 마지막"이었지만 이제
-           **토론 칸이 뒤에 올 수 있다**(「낱말놀이 2 + 속마음 질문 2」) — `continue`라서 그 경우에도
-           맞는다: 잠긴 구간에 서 있으면 뒤의 토론 칸은 `page > currentPage`로 break하고,
-           토론 쪽에 서 있으면 위 범위 판정이 빗나가 그 토론 칸이 현재 칸이 된다.
+        ⚠️ `break`하지 않고 `continue`다. 종전 근거는 "이 칸이 스트립의 마지막"이었는데,
+           §13.1로 순서가 뒤집혀 **다시** 마지막이 됐다(토론이 앞으로 갔다). 그래도 `continue`를
+           되돌리지 않는다 — 뒤에 무엇이 오든 맞는 식이고(뒤 칸은 `page > currentPage`로 break),
+           이 자리가 「뒤에 칸이 올 수 있다」는 가정을 한 번 틀린 자리이기 때문이다.
            (실제로 둘이 같은 책에 함께 서지는 않는다 — 미결제 책에는 토론이 안 붙는다.)
       */
       if (currentPage >= cell.page && currentPage < cell.page + cell.count) active = i;

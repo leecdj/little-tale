@@ -36,7 +36,7 @@ import { PageStrip } from "@/components/book/PageStrip";
 import { PieceTheaterLoader, PieceGatherOverlay } from "@/components/book/PieceTheaterLoader";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
 import type { TheaterPiece } from "@/lib/pieceTheater";
-import { STORYBOOK_PAGE_COUNT, FREE_PREVIEW_PAGES, APPENDIX_PAGE_COUNT } from "@/lib/storyConstants";
+import { STORYBOOK_PAGE_COUNT, FREE_PREVIEW_PAGES, APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK } from "@/lib/storyConstants";
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
 import { ImageSwapFlashHarness } from "./design/ImageSwapFlashHarness";
 
@@ -643,9 +643,10 @@ const TalkHarness = () => {
     pageSide: leafSize.w,
     pages: TALK_SAMPLE_PAGES,
     tts: { storyId: "design-qa-talk", childName: name },
-    // 실물(PreviewStory)과 같은 쌍 — 낱말놀이가 2장으로 접힌 뒤라 속마음 질문은 3·4번째.
-    backOffset: 2,
-    backTotal: 2 + book.items.length,
+    /* 실물(PreviewStory)과 같은 쌍 — §13.1로 순서가 뒤집혀 속마음 질문이 뒤장 **1·2번째**다
+       (앞에 선 뒤장 장수 0). 낱말놀이가 3·4로 그 뒤를 잇는다. 분모는 여전히 뒤장 4장. */
+    backOffset: 0,
+    backTotal: WORDPLAY_SLOTS_WITH_TALK + book.items.length,
   });
   // 데스크탑은 문항당 리프 2개(삽화 + 토론) — 그 쌍을 나란히. 모바일은 문항당 1개.
   const left = mobile ? leaves[itemIndex] : leaves[itemIndex * 2];
@@ -1069,8 +1070,9 @@ const DesignPreview = () => {
             />
           </div>
           <div className="space-y-1.5">
-            {/* [Task 8 — 편집장 눈 필요] 속마음 질문 2문항이 접히면 낱말놀이는 2칸으로 접히고
-                뒤를 토론 2칸(`talkCount=2`)이 잇는다 — 뒤장 합은 그대로 4. ①과 같은 「그리는 중」
+            {/* [Task 8 — 편집장 눈 필요] 속마음 질문 2문항이 붙으면 토론 2칸(`talkCount=2`)이
+                뒤장 **앞**에 서고 낱말놀이가 2칸으로 접혀 뒤를 잇는다(§13.1) — 뒤장 합은 그대로 4.
+                ①과 같은 「그리는 중」
                 상태를 재현해 **펄스 유무 대비**를 한 줄에서 본다: 낱말놀이 칸(①과 같은 색)은
                 은은히 펄스하고, 토론 칸(`CellFace` — `cell.kind === "talk"`)은 펄스가 없다.
                 근거(Task 7 결정) — 그리는 동안의 펄스는 "그동안 할 일이 있다"는 유인인데, 토론

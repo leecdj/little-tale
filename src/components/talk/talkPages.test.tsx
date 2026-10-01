@@ -4,8 +4,8 @@ import { MAGIC_TALK } from "@/content/talk/magic";
 import { TALK_LABEL } from "@/lib/backMatterCopy";
 
 const pages = Array.from({ length: 10 }, (_, i) => ({ number: i + 1, imageUrl: `/img/${i + 1}.webp` }));
-/** §12 — 낱말놀이 2장 뒤에 속마음 질문 2장이라 `backOffset: 2` · `backTotal: 4`가 라이브 값이다. */
-const base = { book: MAGIC_TALK[0], heroName: "토리", pageSide: 576, pages, tts: { storyId: "s1", childName: "토리" }, backOffset: 2, backTotal: 4 };
+/** §13.1 — 속마음 질문이 뒤장 **맨 앞**이라 `backOffset: 0` · `backTotal: 4`가 라이브 값이다. */
+const base = { book: MAGIC_TALK[0], heroName: "토리", pageSide: 576, pages, tts: { storyId: "s1", childName: "토리" }, backOffset: 0, backTotal: 4 };
 
 test("데스크탑 = 문항당 2리프(왼 삽화·오른 토론) → 4, 폰 = 문항당 1리프 → 2", () => {
   expect(buildTalkLeaves({ ...base, mobileSpread: false })).toHaveLength(4);
@@ -29,17 +29,31 @@ test("R8 — 아이패드 세로(361px)는 roomy:false, 데스크탑(576px)은 r
     expect(roomyLeaves[i].props.children.props.roomy).toBe(true);
   }
 });
-/** 배지는 두 쪽 **같은 이름**(§12 — 종류별 라벨 은퇴) · 번호는 뒤장 통산(3·4). */
+/**
+ * 배지는 두 쪽 **같은 이름**(§12 — 종류별 라벨 은퇴) · 번호는 뒤장 통산 **1·2**(§13.1).
+ * 🔴 `backOffset`을 그대로 쓰는지 재는 자[尺]다 — 숫자를 컴포넌트에 박으면 여기서 3/4가 나온다.
+ */
 test("폰 그림 띠 — 그 항목의 그림 + 「속마음 질문」 · position/backTotal", () => {
   const leaves = buildTalkLeaves({ ...base, mobileSpread: true });
   for (const [i, page] of [1, 7].entries()) {
     const band = JSON.stringify(leaves[i].props);
     expect(band).toContain(`/img/${page}.webp`);
-    expect(band).toContain(`${TALK_LABEL} · ${i + 3}/4`);
+    expect(band).toContain(`${TALK_LABEL} · ${i + 1}/4`);
   }
   // 은퇴한 종류별 배지가 한 글자도 남지 않았다.
   for (const retired of ["우리 책", "함께"]) {
     expect(JSON.stringify(leaves.map((l) => l.props))).not.toContain(retired);
+  }
+});
+/**
+ * 🔴 **번호는 인자에서 온다 — 상수가 아니다.** 라이브 값(0)만 재면 「0을 박은 코드」와
+ * 「인자를 쓰는 코드」가 구별되지 않는다. 앞칸이 2개인 구성(§12 시절의 라이브 값)을 넣으면
+ * 3·4가 나와야 한다 — 순서가 또 바뀌는 날 이 통로가 살아 있다는 증거다.
+ */
+test("backOffset은 그대로 흘러간다 — 앞칸 2개면 3·4로 센다", () => {
+  const leaves = buildTalkLeaves({ ...base, mobileSpread: true, backOffset: 2 });
+  for (const [i] of [1, 7].entries()) {
+    expect(JSON.stringify(leaves[i].props)).toContain(`${TALK_LABEL} · ${i + 3}/4`);
   }
 });
 /**

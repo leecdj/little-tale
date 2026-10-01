@@ -11,7 +11,8 @@ afterEach(cleanup);
 /** ② 내 마음(self · p7) — 아래 단언들이 이 문항의 문구를 든다. 뒤장 4장 중 **4번째**다
  *  (낱말놀이 2장 뒤 속마음 질문 2장의 둘째 — 스펙 §12). */
 const item = MAGIC_TALK[0].items[1];
-const base = { item, heroName: "토리", position: 4, total: 4, roomy: true, narrow: false, tts: { storyId: "s1", childName: "토리" }, variant: "desk" as const };
+/** 라이브 값 — §13.1로 속마음 질문이 뒤장 1·2이므로 ②(내 마음)는 **2 / 4**다. */
+const base = { item, heroName: "토리", position: 2, total: 4, roomy: true, narrow: false, tts: { storyId: "s1", childName: "토리" }, variant: "desk" as const };
 /** roomy:false — 아이패드 세로(narrow-desk, variant="desk")·폰 둘 다 이 축 하나로 묶인다
  *  (컨트롤러 R15 — 시트는 «기기»가 아니라 «리프 폭»으로 건다). */
 const narrowBase = { ...base, roomy: false };
@@ -33,7 +34,7 @@ test("쪽 배지는 두 문항 모두 「속마음 질문」 — 종류별 라�
   }
   unmount();
   // ① 소원(wish)도 같은 배지다 — 종전엔 여기만 「우리 책」이었다.
-  const wish = render(<TalkPage {...base} item={MAGIC_TALK[0].items[0]} position={3} />);
+  const wish = render(<TalkPage {...base} item={MAGIC_TALK[0].items[0]} position={1} />);
   expect(wish.container.textContent).toContain("속마음 질문");
   expect(wish.container.textContent).not.toContain("우리 책");
 });

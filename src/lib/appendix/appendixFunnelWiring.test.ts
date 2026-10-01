@@ -82,7 +82,7 @@ test("완주 판정이 장수 상수를 읽는다 — 숫자를 박지 않는다
 });
 
 /**
- * 🔴 **토론 도달**(「낱말놀이 2 → 토론 2」)도 같은 네 쌍을 지킨다.
+ * 🔴 **토론 도달**(「토론 2 → 낱말놀이 2」 · §13.1)도 같은 네 쌍을 지킨다.
  *
  * ①클라 ②서버 ③발사 지점을 여기서 잡고, ④계기판 쿼리는 문서 태스크가 붙인다 —
  * 그때까지는 «분자는 쌓이는데 읽는 곳이 없는» 상태라는 것을 알고 있어야 한다.
@@ -100,10 +100,21 @@ test("토론 도달도 손잡이가 아니라 읽는 쪽으로 판정한다", ()
     preview.includes('trackFunnel("talk_opened")'),
     "PreviewStory가 talk_opened를 쏘지 않는다 — 뒤장을 반 가른 개편의 유일한 분자가 사라진다",
   );
+  /*
+    🔴 **문턱이 뒤장 진입 쪽 그 자체다**(스펙 §13.1 — 속마음 질문이 뒤장 첫 장). 종전엔
+       `+ appendixSlotCount`(낱말놀이 2장을 지나야 토론)였고, 순서가 뒤집히며 그 덧셈이 사라졌다.
+    ⚠️ 그래도 **식**이어야 한다 — 쪽 번호를 리터럴로 박으면(`>= 11`) 본문 장수가 바뀌는 날
+       조용히 틀린 쪽에서 찍힌다. 그래서 `appendixEntryPage(STORYBOOK_PAGE_COUNT)` 호출이
+       `talk_opened` **그 줄에** 있는지를 잰다.
+  */
   assert.match(
     preview,
-    /readStoryPage >= appendixEntryPage\(STORYBOOK_PAGE_COUNT\) \+ appendixSlotCount/,
-    "토론 첫 쪽 판정에 낱말놀이 장수가 숫자로 박혔다 — 장수가 바뀌면 영영 안 찍힌다",
+    /readStoryPage >= appendixEntryPage\(STORYBOOK_PAGE_COUNT\)\) trackFunnel\("talk_opened"\)/,
+    "토론 첫 쪽 판정이 뒤장 진입 식이 아니다 — 쪽 번호를 숫자로 박으면 본문 장수가 바뀌는 날 틀린 쪽에서 찍힌다",
+  );
+  assert.ok(
+    !preview.includes("+ appendixSlotCount) trackFunnel"),
+    "낱말놀이 장수를 아직 더하고 있다 — §13.1에서 토론은 뒤장 **첫 장**이라 지나갈 앞칸이 없다",
   );
 });
 

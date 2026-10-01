@@ -19,9 +19,12 @@ export interface BuildTalkLeavesArgs {
   pages: ReadonlyArray<{ number: number; imageUrl?: string; isGeneratingImage?: boolean }>;
   tts: AppendixTtsScope;
   /**
-   * 앞에 선 뒤장 수(낱말놀이 2) — 별 트레일에서 속마음 질문은 3·4번째다(스펙 §12).
-   * 숫자를 박지 않고 호출부가 넘긴다 — 앞칸 수가 달라지는 날에도 트레일과 스트립 칸이 같은
-   * 통산 번호를 말하게 하는 축이 이것이다.
+   * **앞에 선 뒤장 장수.** 별 트레일·폰 배지의 번호가 `backOffset + i + 1`이다.
+   *
+   * 🔴 스펙 §13.1로 순서가 뒤집혀 속마음 질문이 뒤장 **맨 앞**에 선다 → 라이브 값은 **0**이고
+   *    트레일은 1/4·2/4를 그린다(낱말놀이가 3·4를 잇는다). 그래도 인자로 남긴다 — 호출부가
+   *    넘기는 축이라야 앞칸 수가 또 달라지는 날에도 트레일과 스트립 칸(`pageStrip.ts`의
+   *    `StripCell.slot`)이 **같은 통산 번호**를 말한다. 숫자를 이 파일에 박지 않는다.
    */
   backOffset: number;
   backTotal: number;

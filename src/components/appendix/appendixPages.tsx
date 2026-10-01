@@ -48,10 +48,15 @@ export interface BuildAppendixLeavesArgs {
   storyPages?: readonly { number: number; content?: string }[];
   onGoToPage?: (page: number) => void;
   /**
-   * 낱말놀이 1번이 시작되는 **스토리 페이지**(= 본문 쪽수 + 1). 레일이 슬롯 → 쪽으로
-   * 환산할 때 쓴다 — 읽기 위치 바가 쓰는 것과 **같은 식**이다(`pageStrip.ts`:
-   * `entry + s - 1`). 상수를 부록 코드에 박지 않는다(스펙 S11).
+   * **낱말놀이 1번이 서는 스토리 페이지.** 레일·「N쪽 보기」가 슬롯 → 쪽으로 환산할 때 쓴다
+   * (`entry + target - 1`). 상수를 부록 코드에 박지 않는다(스펙 S11).
    * 없으면 레일은 종전처럼 진행 표시로만 남는다.
+   *
+   * 🔴 **「뒤장 첫 쪽」이 아니다**(스펙 §13.1 이후). 속마음 질문 2장이 뒤장 앞에 서는 구성에서
+   *    낱말놀이 1번은 `본문 쪽수 + 1 + 속마음 질문 장수`다 — 호출부가 그 값을 계산해 넘긴다
+   *    (`PreviewStory.tsx`의 `wordplayEntryPage`). 뜻이 둘로 갈린 이름이라 호출부에서 뒤장
+   *    첫 쪽을 그대로 주면 레일의 「2번」이 속마음 질문 2장으로 데려간다.
+   *    토론이 없는 경로(플래그 OFF·샘플북)는 두 값이 같으므로 종전 호출이 그대로 맞다.
    */
   appendixEntry?: number;
   /*
