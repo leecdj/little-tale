@@ -147,3 +147,41 @@ describe("캐릭터 뒤 배경 — 무대판만 빛무리, 옛 경로는 종전 
     expect(container.querySelector('[data-staged="glow"]')).toBeNull();
   });
 });
+
+/**
+ * 🔴 **어두운 무대 위의 잉크** — 2026-10-01에 라이브 캡처로만 잡힌 결함이다(검수 지적).
+ *    암전이 들어오면서 뒤가 `hsl(ink/.78)` 이 됐는데 글자는 어두운 잉크 그대로라 **묻혔다.**
+ *    소스에도 테스트에도 아무 흔적이 없었으니, 다음 사람이 이 분기를 지워도 조용히 통과한다.
+ *    암전과 글자색은 **한 쌍**이라는 계약을 여기서 지킨다.
+ */
+describe("무대가 어두우면 글자는 밝다 — 뒤를 어둡게 만든 쪽이 앞의 색도 책임진다", () => {
+  const lightInk = /text-\[hsl\(var\(--footer-ink\)\)\]/;
+
+  it("무대판의 큰 줄은 밝은 잉크다", () => {
+    const { container } = render(<CharacterRevealParcel {...base} stageDressed />);
+    const head = [...container.querySelectorAll("p")].find((e) => e.textContent?.includes("만나봐"));
+    expect(head).toBeTruthy();
+    expect(head!.className).toMatch(lightInk);
+  });
+
+  it("🔴 옛 챗 경로의 글자는 **어두운 잉크 그대로** — 밝은 바탕에 밝은 글자를 쓰면 안 보인다", async () => {
+    const { container } = render(
+      <CharacterRevealParcel text="편지가 왔어" phase="generating" revealProgress={50} />,
+    );
+    await waitFor(() => expect(container.querySelector(".ww-parcel-arrive")).not.toBeNull());
+    const say = [...container.querySelectorAll("p")].find((e) => e.textContent === "편지가 왔어");
+    expect(say).toBeTruthy();
+    expect(say!.className).toMatch(/text-foreground/);
+    expect(say!.className).not.toMatch(lightInk);
+  });
+
+  it("무대판의 도착 문구도 밝은 잉크다 — 넷 중 하나만 빠져도 그 줄이 묻힌다", async () => {
+    const { container } = render(
+      <CharacterRevealParcel text="편지가 왔어" phase="generating" revealProgress={50} stageDressed />,
+    );
+    await waitFor(() => expect(container.querySelector(".ww-parcel-arrive")).not.toBeNull());
+    const say = [...container.querySelectorAll("p")].find((e) => e.textContent === "편지가 왔어");
+    expect(say!.className).toMatch(lightInk);
+  });
+});
+

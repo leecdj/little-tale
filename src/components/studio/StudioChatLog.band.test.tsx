@@ -406,6 +406,41 @@ test('🔴 소포 뒤에 재시도 안내가 붙어도 소포가 사라지지 �
     .toContain('앗, 잠깐 멈췄어.');
 });
 
+/**
+ * 🔴 **편지가 떠 있는 동안 띠는 비어 있다** — 2026-10-01 라이브 캡처로만 잡힌 결함(검수 지적).
+ *
+ * 암전(「불이 꺼진다」)은 **밝기를 낮출 뿐 글자를 지우지 않는다.** 그래서 「{이름}를 만나봐!」가
+ * 띠의 질문 문장과 **글자끼리 겹쳐** 둘 다 안 읽혔다. 편집장이 고른 시안에는 말풍선이 없었다.
+ *
+ * ⚠️ 비우는 방식은 **투명도**여야 한다. 언마운트하면 `containerRef`·`messagesEndRef`·재시도
+ *    버튼·타이핑 인디케이터가 같이 죽고(2026-09-30 검수 FAIL), `banded` 를 끄면 한 턴 내내
+ *    옛 챗이 돌아온다(편집장이 폰에서 본 결함). 그 둘을 이 테스트가 같이 지킨다.
+ */
+test('🔴 편지가 떠 있으면 띠가 비워진다 — 글자끼리 겹치지 않게', () => {
+  const msgs: Message[] = [
+    { id: 'q', text: '어떻게 갈까?', isAI: true, sayBubbles: ['어떻게 갈까?'] },
+    { id: 'p', text: '편지가 왔어', isAI: true, block: 'character-reveal', revealPhase: 'done' },
+  ];
+  const { container } = render(<StudioChatLog {...props({ messages: msgs })} />);
+  /* ⚠️ `firstElementChild` 는 **편지 오버레이**다(컴포넌트가 프래그먼트라 소포가 먼저 온다).
+     띠는 `stage-band-fade` 를 든 그 상자다 — 잘못 잡으면 늘 통과하는 가짜 가드가 된다. */
+  const band = container.querySelector('.stage-band-fade') as HTMLElement;
+  expect(band, '띠 상자를 찾지 못했다').toBeTruthy();
+  expect(container.querySelector('[data-stage-parcel]'), '편지가 들어 올려져 있어야 한다').toBeTruthy();
+  expect(band.className, '🔴 띠가 비워지지 않았다 — 큰 줄과 질문 문장이 겹친다').toMatch(/opacity-0/);
+  expect(band.className, '🔴 띠를 끄면 안 된다 — 한 턴 내내 옛 챗이 돌아온다').toMatch(/absolute/);
+});
+
+test('편지가 없으면 띠는 **보인다** — 비우기가 눌러앉으면 아이 말이 영영 안 보인다', () => {
+  const msgs: Message[] = [
+    { id: 'q', text: '어떻게 갈까?', isAI: true, sayBubbles: ['어떻게 갈까?'] },
+  ];
+  const { container } = render(<StudioChatLog {...props({ messages: msgs })} />);
+  const band = container.querySelector('.stage-band-fade') as HTMLElement;
+  expect(band, '띠 상자를 찾지 못했다').toBeTruthy();
+  expect(band.className, '편지가 없는데 띠가 비어 있다').not.toMatch(/opacity-0/);
+});
+
 test('block 없는 다음 질문이 오면 소포가 소비된다 — 띠는 내내 띠였다', () => {
   const msgs: Message[] = [
     { id: 'p', text: '편지가 왔어', isAI: true, block: 'character-reveal', revealPhase: 'done' },
