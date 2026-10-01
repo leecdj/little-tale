@@ -125,26 +125,29 @@ describe("이름이 없어도 깨지지 않는다", () => {
 });
 
 /**
- * 🔴 빛무리(4-나)는 **배경 한 겹**이라 글자로 안 드러난다 — `data-staged` 속성으로 본다.
- *    `StagedPortrait` 은 무대판이면 `"glow"`, 종전 경로면 `"scene"` 을 찍는다.
+ * 🔴 배경은 **한 겹**이라 글자로 안 드러난다 — `data-staged` 속성으로 본다.
+ *    `StagedPortrait` 은 무대판이면 `"frame"`(금테 액자), 종전 경로면 `"scene"` 을 찍는다.
+ *    ⚠️ 2026-10-02에 `"glow"`(빛무리 4-나) → `"frame"`(금테 액자 4-다)로 **편집장이 갈아탔다.**
+ *       값을 바꾸면 이 테스트가 먼저 터지게 둔다 — 조용히 바뀌면 안 되는 자리다.
  */
-describe("캐릭터 뒤 배경 — 무대판만 빛무리, 옛 경로는 종전 무대 그림", () => {
+describe("캐릭터 뒤 배경 — 무대판만 금테 액자, 옛 경로는 종전 무대 그림", () => {
   const staged = {
     ...base,
     stageSceneSrc: "/assets/scenes/adventure-1.webp",
     stageSceneFallbackSrc: "/assets/scenes/adventure-1.webp",
   };
 
-  it("무대 차림이면 빛무리다", async () => {
+  it("무대 차림이면 금테 액자다", async () => {
     const { container } = render(<CharacterRevealParcel {...staged} stageDressed />);
-    await waitFor(() => expect(container.querySelector('[data-staged="glow"]')).not.toBeNull());
+    await waitFor(() => expect(container.querySelector('[data-staged="frame"]')).not.toBeNull());
     expect(container.querySelector('[data-staged="scene"]')).toBeNull();
+    expect(container.querySelector('[data-staged="glow"]')).toBeNull();
   });
 
   it("🔴 옛 챗 경로는 **종전 그대로** 무대 그림이다 — 되돌림 화면이 바뀌면 안 된다", async () => {
     const { container } = render(<CharacterRevealParcel {...staged} />);
     await waitFor(() => expect(container.querySelector('[data-staged="scene"]')).not.toBeNull());
-    expect(container.querySelector('[data-staged="glow"]')).toBeNull();
+    expect(container.querySelector('[data-staged="frame"]')).toBeNull();
   });
 });
 
@@ -234,6 +237,28 @@ describe("작은 줄·진행 라벨도 어두운 무대에서 뒤집힌다", () 
     const lbl = [...container.querySelectorAll("p")].find((e) => e.textContent === "주인공을 그리고 있어!");
     expect(lbl!.className).toMatch(/text-muted-foreground/);
     expect(lbl!.className).not.toMatch(dimInk);
+  });
+});
+
+/**
+ * 🔴 **이름표는 무대판에서만 사라진다** — 편집장 확정 2-나(2026-10-02).
+ *    큰 줄이 이미 「{이름}를 만나봐!」로 부르므로 한 화면에 이름이 두 번 나왔다.
+ *    ⚠️ 옛 챗 경로에는 큰 줄이 **없다** — 거기서까지 빼면 이름이 **0번**이 되어
+ *       아이가 자기 주인공의 이름을 한 번도 못 보고 지나간다. 그래서 양방향으로 박는다.
+ */
+describe("액자 안 이름표", () => {
+  it("무대판에는 이름표가 없다 — 큰 줄이 이름을 부른다", () => {
+    const { container } = render(<CharacterRevealParcel {...base} stageDressed />);
+    /* ⚠️ 전역 `screen` 은 앞 테스트가 남긴 판까지 본다 — **이 판 안에서만** 센다. */
+    expect(container.querySelector("figcaption")).toBeNull();
+    expect(within(container).getByText("보리를 만나봐!")).toBeTruthy();
+  });
+
+  it("🔴 옛 챗 경로에는 이름표가 **남는다** — 거기엔 큰 줄이 없다", () => {
+    const { container } = render(<CharacterRevealParcel {...base} />);
+    const cap = container.querySelector("figcaption");
+    expect(cap, "이름표가 사라졌다 — 이 경로에서는 이름이 0번이 된다").not.toBeNull();
+    expect(cap!.textContent).toContain("보리");
   });
 });
 

@@ -128,7 +128,7 @@ const LETTER_W_MD = "md:w-[26.25rem] md:max-w-[26.25rem]";
  * 밀린다(세로 800 중 띠 영역이 595 뿐이다). 즉 고르지 않은 「1.75배」 쪽 크기가 된다.
  * 3:4 이므로 높이 448 = **폭 336(21rem)**.
  */
-const PORTRAIT_W_MD = "md:w-[21rem] md:max-w-[21rem]";
+const PORTRAIT_W_MD = "md:w-[24rem] md:max-w-[24rem]";
 
 /** 대기와 개봉이 **같은 값**을 써야 봉투가 제자리에서 부푼다 — 그래서 함수 하나로 묶는다. */
 const letterWidth = (dressed: boolean) => `${LETTER_W}${dressed ? ` ${LETTER_W_MD}` : ""}`;
@@ -378,10 +378,10 @@ export const CharacterRevealParcel = ({
                  감싸면 비율 상자가 이중이 되어 높이가 어긋난다. 그리는 연출(ww-portrait-draw)은
                  이제 초상 한 장이 아니라 **카드 전체**에 걸린다 — 무대까지 함께 그려지듯 뜬다. */
               <StagedPortrait
-                /* 🔴 빛무리 — 편집장 확정 4-나(2026-10-01). 무대 그림은 더 이상 안 깐다.
+                /* 🔴 금테 액자 — 편집장 확정 4-다(2026-10-02). 빛무리(4-나)에서 갈아탔다.
                    `sceneSrc`는 계속 넘긴다: 이 prop이 비면 위의 `stageSceneSrc ?` 분기가
                    순백 카드로 떨어져 누끼·그림자까지 같이 사라진다 — 두 값이 한 사슬이다. */
-                backdrop={stageDressed ? "glow" : "scene"}
+                backdrop={stageDressed ? "frame" : "scene"}
                 portraitUrl={portraitUrl}
                 sceneSrc={stageSceneSrc}
                 sceneFallbackSrc={stageSceneFallbackSrc}
@@ -400,7 +400,12 @@ export const CharacterRevealParcel = ({
               aria-hidden
               className="animate-reveal-sweep pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/55 to-transparent motion-reduce:hidden"
             />
-            {characterName ? (
+            {/* 🔴 **무대판에서는 이름표를 안 단다** — 편집장 확정 2-나(2026-10-02).
+                 큰 줄이 이미 「{이름}를 만나봐!」로 이름을 부르고 있어 한 화면에 두 번 나왔다.
+                 ⚠️ 이것은 2026-08-30 결정(「액자 밖이 아니라 **안**으로」)을 **뒤집는 것**이고,
+                    편집장이 두 안을 그림으로 보고 고른 결과다. 옛 챗 경로(`stageDressed` false)는
+                    큰 줄이 없으므로 이름표를 **그대로 둔다** — 거기서 빼면 이름이 0번이 된다. */}
+            {!stageDressed && characterName ? (
               /* 이름표 — 얼굴만으로는 "이 아이가 누구인지"가 안 붙는다.
                  [편집장 2026-08-30] 액자 **밖 아래**에서 **안쪽 아래**로 들어왔다. 밖에 있으면
                  초상과 이름이 두 덩어리로 읽혀 "그림 + 캡션"이 되는데, 이 순간에 필요한 것은

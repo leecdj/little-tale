@@ -71,6 +71,8 @@ export interface StagedPortraitProps {
    * 주인공 **뒤에 무엇을 두나** — 편집장 확정 4-나 「빛무리」(2026-10-01).
    *
    * - `"scene"`(기본) 그 장면의 무대 그림. 종전 동작 그대로 — 기존 호출부는 한 픽셀도 안 바뀐다.
+   * - `"frame"` **금테 액자** — 편집장 확정 4-다(2026-10-02). 종이 바탕에 금선 타원을 두르고
+   *              그 안에 주인공을 세운다. 책 속표지의 문법이라 「이 책의 주인공」이 가장 분명하다.
    * - `"glow"`   장소를 지우고 **빛**을 둔다. 편집장 지적의 원인이 구도였기 때문이다:
    *              가로 무대를 3:4로 잘라 쓰니 구도가 어긋나고, 땅이 안 보여 캐릭터가 떠 보이고,
    *              어두운 무대에서는 캐릭터가 묻혔다. 빛은 그 셋을 한 번에 지운다 —
@@ -80,7 +82,7 @@ export interface StagedPortraitProps {
    *    폴백 분기를 안 탄다 — 아래 `bgSrc` 계산이 glow에서는 통째로 건너뛰어진다.
    * 🔴 누끼·그림자·자리(`heroRectInFrame`)는 **그대로다.** 바뀌는 것은 뒤 한 겹뿐이다.
    */
-  backdrop?: "scene" | "glow";
+  backdrop?: "scene" | "glow" | "frame";
 }
 
 type SpriteState =
@@ -111,9 +113,11 @@ export const StagedPortrait = ({
     setBgStep(0);
   }, [sceneSrc, sceneFallbackSrc]);
 
-  /** 🔴 빛무리는 파일을 안 읽는다 — 무대 폴백 사슬 전체를 건너뛴다. */
+  /** 🔴 그려 넣는 배경(빛무리·금테)은 파일을 안 읽는다 — 무대 폴백 사슬 전체를 건너뛴다. */
   const glow = backdrop === "glow";
-  const bgSrc = glow
+  const framed = backdrop === "frame";
+  const drawn = glow || framed;
+  const bgSrc = drawn
     ? "glow"
     : bgStep === 0
       ? sceneSrc
@@ -169,9 +173,36 @@ export const StagedPortrait = ({
     <div
       className={cn("relative w-full overflow-hidden rounded-2xl bg-card", className)}
       style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
-      data-staged={glow ? "glow" : "scene"}
+      data-staged={framed ? "frame" : glow ? "glow" : "scene"}
     >
-      {glow ? (
+      {framed ? (
+        /* 금테 액자 — 편집장 확정 4-다. 새 hex 0개(금·복숭아·종이 토큰만).
+           ⚠️ 타원은 **테두리만** 두른다 — 안쪽을 잘라내면(clip-path) 캐릭터의 귀·발이 잘린다.
+              누끼는 원판에서 차지하던 자리를 그대로 쓰므로(`heroRectInFrame`), 타원 밖으로
+              조금 넘치는 것이 정상이고 그래야 「액자에 갇힌」 게 아니라 「액자 앞에 선」 모양이 된다. */
+        <span aria-hidden className="absolute inset-0 overflow-hidden">
+          {/* 종이 결 — 비스듬한 아주 옅은 줄. 평평한 미색이면 「빈 칸」으로 읽힌다. */}
+          <span
+            className="absolute inset-0"
+            style={{
+              background:
+                "repeating-linear-gradient(112deg, hsl(var(--gold) / .07) 0 4px, hsl(var(--paper)) 4px 10px)",
+            }}
+          />
+          {/* 금선 타원 — 바깥 굵은 선 + 안쪽 가는 선(이중선이 「액자」를 만든다) */}
+          <span
+            className="absolute rounded-[50%]"
+            style={{
+              inset: "6% 9%",
+              border: "2px solid hsl(38 62% 56%)",
+              boxShadow:
+                "inset 0 0 0 1.5px hsl(var(--paper)), inset 0 0 0 3.5px hsl(38 62% 74%), 0 1px 6px hsl(var(--ink) / .12)",
+              background:
+                "radial-gradient(circle at 50% 34%, hsl(0 0% 100%) 0%, hsl(var(--peach) / .18) 100%)",
+            }}
+          />
+        </span>
+      ) : glow ? (
         /* 빛무리 — 뒤에서 빛이 퍼져 나온다(편집장 확정 4-나).
            ⚠️ 새 hex 0개. 금(`--gold`)·복숭아(`--peach`)·종이(`--paper`) 토큰만 쓴다(DESIGN.md §1).
            ⚠️ 빛살(`ww-portrait-rays`)은 **돌지 않는다** — 돌면 로딩 스피너로 읽힌다(봉투 유광과 같은 규율).
