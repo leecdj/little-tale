@@ -1947,11 +1947,17 @@ const PreviewStory = () => {
     return resolveTalkBook({ theme, background, pages: storyPages });
   }, [storyData?.theme, storyData?.factPack, storyPages, bookLang]);
   /**
-   * 뒤장의 **총수는 안 바뀐다**(`APPENDIX_PAGE_COUNT` = 4). 토론 2장이 낱말놀이 3·4 자리에
+   * 뒤장의 **총수는 안 바뀐다**(`APPENDIX_PAGE_COUNT`). 토론 2장이 낱말놀이 3·4 자리에
    * 들어서는 것이라, 낱말놀이는 앞 2장으로 접히고(`appendixSlotsFor`가 앞에서 자른다)
-   * 토론이 뒤 2장을 받는다. 합이 4가 아니면 플립 인덱스가 밀려 책 전체가 어긋난다.
+   * 토론이 뒤 2장을 받는다. 합이 그 상수가 아니면 플립 인덱스가 밀려 책 전체가 어긋난다.
+   *
+   * ⚠️ **OFF 값은 상수에서 읽는다** — 종전 스트립이 `APPENDIX_PAGE_COUNT`를 읽고 있었으므로
+   *    여기 `4`를 박으면 그 상수가 바뀌는 날 OFF 경로만 조용히 어긋난다(같은 커밋이 퍼널
+   *    문턱엔 "장수를 숫자로 박지 말라"는 가드를 세웠다 — 두 자가 같아야 한다).
+   *    ON 값 `2`는 아래 `talkCount`와 **합이 상수**라는 쌍으로만 성립한다. 그 쌍을 잠그는 것은
+   *    `buildAppendixLeaves`의 `slotCount?: 2 | 4` 타입과 `TalkBook.items`의 2-튜플 타입이다.
    */
-  const appendixSlotCount: 2 | 4 = talkBook ? 2 : 4;
+  const appendixSlotCount: 2 | 4 = talkBook ? 2 : APPENDIX_PAGE_COUNT;
   /** 토론 리프 수 — `items`가 2-튜플 타입이라 항상 2다(숫자를 박지 않고 데이터에서 읽는다). */
   const talkCount = talkBook ? talkBook.items.length : 0;
 
@@ -2936,8 +2942,13 @@ const PreviewStory = () => {
    * 와 **같은 종류의 위험**이다(개수 변화만 위험한 게 아니다). 그래서 여기에 축을 하나 더 둔다.
    * 미결제는 본문이 미완이라 영영 `notalk`이고, 플래그 OFF도 항상 `notalk` — 두 경우 접미사가
    * 상수라 remount 시점이 종전과 **완전히 같다**.
+   *
+   * ⚠️ 조건이 리프 조립과 **글자까지 같아야 한다**(`hasAppendix && talkBook` — 아래 조립부).
+   *    `talkBook`만 보면, 낱말이 없어 부록이 아예 안 서는 책(`selectAppendixWords`가 그 책의
+   *    풀 필터를 통과하지 못해 null)에서 `notalk → talk`으로 뒤집히는데 **트리는 1개도 안 바뀐다**
+   *    — 공짜로 플립북을 한 번 다시 세워 아이 눈에 깜빡임만 남는다. 축은 지키는 리프와 한 쌍이다.
    */
-  const flipRemountKey = `${mobileSpread ? "spread" : "double"}-${bookWidth}x${bookHeight}-${hasAppendix ? "apx" : "noapx"}-${talkBook ? "talk" : "notalk"}`;
+  const flipRemountKey = `${mobileSpread ? "spread" : "double"}-${bookWidth}x${bookHeight}-${hasAppendix ? "apx" : "noapx"}-${hasAppendix && talkBook ? "talk" : "notalk"}`;
   // remount 순간에만 재계산 → 그 위치부터 이어 읽기.
   const remountStartPage = useMemo(
     () => Math.max(0, storyPageToFlipIndex(lastStoryPageRef.current, mobileSpread)),

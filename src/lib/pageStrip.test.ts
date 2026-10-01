@@ -131,23 +131,35 @@ test("토론 칸도 page 단조 증가를 깨지 않는다 — activeCellIndex�
 });
 
 /**
- * 🔴 **플래그 OFF는 무변경이어야 한다**(스펙 전제 · 편집장 요구). 인자를 안 주거나 0이면
- *    `talkCount`가 아예 없던 때와 **칸 목록이 같아야** 한다 — 토론 블록이 길이 0 루프라도
+ * 🔴 **플래그 OFF는 무변경이어야 한다**(스펙 전제 · 편집장 요구). 토론 블록이 길이 0 루프라도
  *    돌아서 칸을 하나 흘리면 플립 인덱스가 밀려 책 전체가 어긋난다.
+ *
+ * ⚠️ 무변경을 증명하는 것은 아래 **박아 둔 리터럴**이다. 뒤에 붙은
+ *    `buildStrip(base)` ↔ `buildStrip({…, talkCount: 0})` 비교는 그게 아니라
+ *    **`0`과 `undefined`가 같은 길로 간다**는 별개의 계약만 말한다 — 둘이 같이 틀어지면
+ *    그 비교는 통과한다. 그래서 리터럴을 먼저 세운다.
  */
-test("talkCount가 없거나 0이면 종전 칸 목록과 동일하다 — OFF 경로 무변경", () => {
-  for (const base of [paid, free, { ...free, storyPageCount: 15, appendixEntry: 16 }]) {
-    const before = JSON.stringify(buildStrip(base));
-    assert.equal(JSON.stringify(buildStrip({ ...base, talkCount: 0 })), before, "talkCount: 0이 칸을 바꿨다");
-    assert.equal(JSON.stringify(buildStrip({ ...base, talkCount: undefined })), before, "talkCount: undefined가 칸을 바꿨다");
-  }
-  // 종전 모양 자체도 못 박는다 — 위 비교는 둘이 같이 틀어지면 통과한다.
+test("talkCount 없는 스트립은 종전 모양 그대로다 — 박아 둔 리터럴로 고정", () => {
   assert.deepEqual(kinds(buildStrip(free)), [
     "cover", "page", "page", "page", "page",
     "locked-pages", "appendix", "locked-appendix",
   ]);
   assert.equal(buildStrip(paid).length, 26);
   assert.equal(buildStrip(paid).some((c) => c.kind === "talk"), false);
+  assert.equal(buildStrip(free).some((c) => c.kind === "talk"), false);
+  // 15장 판(현행 본문 수)도 같이 — 상수가 바뀌어도 같은 식이 선다(스펙 S11).
+  assert.deepEqual(kinds(buildStrip({ ...free, storyPageCount: 15, freePreviewPages: 3, appendixEntry: 16 })), [
+    "cover", "page", "page", "page",
+    "locked-pages", "appendix", "locked-appendix",
+  ]);
+});
+
+test("talkCount 0과 undefined가 같은 길로 간다 — 「인자 없음」의 두 표기", () => {
+  for (const base of [paid, free, { ...free, storyPageCount: 15, appendixEntry: 16 }]) {
+    const before = JSON.stringify(buildStrip(base));
+    assert.equal(JSON.stringify(buildStrip({ ...base, talkCount: 0 })), before, "talkCount: 0이 칸을 바꿨다");
+    assert.equal(JSON.stringify(buildStrip({ ...base, talkCount: undefined })), before, "talkCount: undefined가 칸을 바꿨다");
+  }
 });
 
 test("appendixEntry가 없으면 토론 칸도 안 생긴다 — 목적지 없는 칸 금지", () => {
