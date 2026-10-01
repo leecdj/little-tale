@@ -103,6 +103,10 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
           >
             <Lines lines={item.ask} heroName={heroName} />
           </div>
+          {/* `size="sm"`의 기본 `h-9`(36px) 위에 `min-h-[44px]`를 더 얹는다 — 겹친 선언처럼 보이지만
+              우선순위가 있다: `min-height`가 `height`를 이긴다(CSS가 자유 치수를 고를 수 있을 때
+              min이 하한을 쳐 올린다). 그래서 실제 알약은 44px — 터치 타깃 하한(R10). `h-9`만 지우면
+              `size="sm"`의 다른 패딩·폰트 스케일까지 같이 빠지므로 `min-h`만 덧대 44px를 명시한다. */}
           <Button type="button" variant="default" size="sm" className={cn("self-start rounded-full font-extrabold min-h-[44px]", phone ? "px-3 text-[13px]" : "px-3.5")} onClick={() => void play(readText, { scoped: true })}>
             <Play aria-hidden /> 읽어줄게
           </Button>
