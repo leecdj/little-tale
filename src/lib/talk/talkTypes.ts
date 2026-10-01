@@ -21,3 +21,12 @@ export interface TalkBook {
   branch: "A" | "B";
   items: readonly [TalkItem, TalkItem];
 }
+
+/**
+ * 토론 리프 상단에 뜨는 분류 라벨 — wish(소원)는 「우리 책」, self/other(내 마음)는 「속마음」.
+ * `TalkPage`(데스크 변형)와 `talkPages.tsx`(폰 그림 띠) 두 곳이 같은 문구를 보여야 하는데,
+ * 각자 적으면 편집장이 워딩을 바꿀 때 한쪽만 고치고 drift가 생긴다 — 한 곳에서만 정한다.
+ */
+export function talkKindLabel(kind: TalkItem["kind"]): string {
+  return kind === "wish" ? "우리 책" : "속마음";
+}

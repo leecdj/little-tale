@@ -5,7 +5,7 @@ import { BrandFace } from "@/components/ui/BrandFace";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { useAppendixAudio, type AppendixTtsScope } from "@/hooks/useAppendixAudio";
 import { fillHero, lineToText } from "@/lib/talk/fillHero";
-import type { TalkItem, TalkLine } from "@/lib/talk/talkTypes";
+import { talkKindLabel, type TalkItem, type TalkLine } from "@/lib/talk/talkTypes";
 import { cn } from "@/lib/utils";
 
 export interface TalkPageProps {
@@ -56,7 +56,7 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
      필요한 최소량만 스크롤해 가능하면 말풍선을 화면에 남긴다. 사용자 탭의 결과라 자동재생이 아니다. */
   useEffect(() => { if (open && phone) helpBodyRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [open, phone]);
   const readText = [...item.say, ...item.ask].map((ln) => lineToText(ln, heroName)).join(" ");
-  const kindLabel = item.kind === "wish" ? "우리 책" : "속마음";
+  const kindLabel = talkKindLabel(item.kind);
 
   return (
     <div
