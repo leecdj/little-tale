@@ -9,6 +9,11 @@ export interface AppendixSlotPageProps {
   /** 쪽 꼬리표의 언어 — 책 안에 인쇄되는 면이라 낱말과 같아야 한다. 없으면 "ko". */
   lang?: "ko" | "en";
   slot: AppendixSlot;
+  /**
+   * 이 책에 실제로 선 장 수 — 쪽 마크("낱말놀이 N / 분모")의 분모.
+   * 없으면 종전(`APPENDIX_SLOTS.length` = 4) — 기존 호출부는 한 글자도 안 바뀐다.
+   */
+  slotCount?: number;
   authorName: string;
   /**
    * 페이지가 넉넉한가(`isRoomyPage`). **뷰포트가 아니라 페이지 한 변**이 기준이다 —
@@ -44,7 +49,7 @@ export interface AppendixSlotPageProps {
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**(`BookPages.tsx:11`).
  */
 export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps>(
-  ({ slot, authorName, roomy, narrow = false, withShell = true, lang = "ko", children, className }, ref) => {
+  ({ slot, authorName, roomy, narrow = false, withShell = true, lang = "ko", slotCount = APPENDIX_SLOTS.length, children, className }, ref) => {
   /**
    * ⚠️ **이 면의 포인터를 플립북에서 격리한다** — 활동 상자가 아니라 **면 전체**다.
    *
@@ -147,7 +152,7 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
             data-testid="appendix-page-mark"
             className={cn("tracking-wide text-muted-foreground/70", roomy ? "text-xs" : "text-[10px]")}
           >
-            {lang === "en" ? "Word play" : "낱말놀이"} {slot.index} / {APPENDIX_SLOTS.length}
+            {lang === "en" ? "Word play" : "낱말놀이"} {slot.index} / {slotCount}
           </span>
         </div>
       </div>

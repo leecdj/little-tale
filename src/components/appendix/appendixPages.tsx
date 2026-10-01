@@ -206,6 +206,7 @@ export function buildAppendixLeaves({
     const stage = (
       <AppendixStage
         wordLanguage={wordLanguage}
+        slotCount={slots.length}
         key={`apx-stage-${slot.index}`}
         words={words}
         // 레일과 삽화가 이 값을 따른다 — 장을 넘길 때마다 왼쪽 그림이 바뀐다.
@@ -225,6 +226,7 @@ export function buildAppendixLeaves({
     );
     const page = (
       <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy} narrow={narrow} lang={wordLanguage}
+        slotCount={slots.length}
         /* 폰은 위 래퍼가 종이를 두른다 — 겹치지 않게 여기서는 뺀다. */
         withShell={!mobileSpread}>
         {/*
