@@ -83,15 +83,23 @@ test("backMatterTail: ON = 낱말놀이 부록 2장 + 속마음 질문 2장", ()
  * 랜딩 섹션 제목(`HomePage.tsx`) — Task 10. 숫자는 없지만 **이름**이 걸린 자리라
  * 같은 단일 소스에 둔다(위 세 함수와 같은 이유 — R13 단일 이름).
  */
-test("backMatterHeadline: OFF는 오늘과 byte-identical(「낱말놀이가 남아요.」)", () => {
-  assert.equal(backMatterHeadline(false), "낱말놀이가 남아요.");
+test("backMatterHeadline: OFF는 오늘과 byte-identical(「책을 덮어도, 낱말놀이가 남아요.」)", () => {
+  assert.deepEqual(backMatterHeadline(false), ["책을 덮어도,", "낱말놀이가 남아요."]);
 });
 
-/** §12 — ON에서도 낱말놀이는 **남는다**(2장). 그래서 제목이 둘을 다 말한다. */
-test("backMatterHeadline: ON = 「낱말놀이와 속마음 질문이 남아요.」 — TALK_LABEL과 같은 이름", () => {
+/**
+ * ON 제목 = 편집장 확정 문구(Task 17 · 2026-10-01). **글자 그대로** 잠근다 —
+ * 종전 ON 문구(「낱말놀이와 속마음 질문이 남아요.」)는 장 이름을 제목에서 세고 있었는데,
+ * 지금 제목이 파는 것은 장의 수가 아니라 아이의 이야기가 이어진다는 약속이다(함수 주석).
+ * 그래서 이 한 자리만 `TALK_LABEL`을 안 쓰고, 그 사실을 아래 단언이 명시한다.
+ */
+test("backMatterHeadline: ON = 「책이 끝나도, 아이의 이야기는 계속돼요.」", () => {
   const on = backMatterHeadline(true);
-  assert.equal(on, `낱말놀이와 ${TALK_LABEL}이 남아요.`);
-  assert.ok(on.includes("낱말놀이"), `ON에서도 낱말놀이 2장이 남는다 — 제목이 그걸 빼면 거짓이다: ${on}`);
+  assert.deepEqual(on, ["책이 끝나도,", "아이의 이야기는 계속돼요."]);
+  assert.ok(
+    !on.join(" ").includes(TALK_LABEL),
+    `제목은 장 이름을 세지 않는다 — 수를 세는 자리는 backMatterParen·Items·Tail이다: ${on.join(" ")}`,
+  );
 });
 
 /**
@@ -153,11 +161,17 @@ test("소비자 문구 세 화면 코드(주석 제외) 어디에도 「낱말�
  * (과거 상태 — `git log -- src/pages/HomePage.tsx`로 확인, 3e591678 이후 그 파일이
  * 한 번도 안 바뀌었었다). 함수 호출로 돌아가면 이 패턴은 사라진다.
  */
-test("HomePage.tsx 가드: 섹션 제목이 「낱말놀이가 남아요」를 직접 박아 두지 않는다", () => {
+test("HomePage.tsx 가드: 섹션 제목 두 절 어느 쪽도 직접 박아 두지 않는다", () => {
   const src = stripComments(readFileSync(new URL("../pages/HomePage.tsx", import.meta.url), "utf8"));
   assert.ok(
     !/>\s*낱말놀이가 남아요\.?\s*</.test(src),
     "HomePage.tsx 코드에 「낱말놀이가 남아요」가 리터럴로 박혀 있다 — backMatterHeadline()을 거치지 않는다",
+  );
+  /* Task 17 — **첫 절도** 플래그를 탄다. 종전엔 「책을 덮어도,」가 리터럴로 서 있었고,
+     ON 제목이 문장째 바뀌면서 그 리터럴이 남으면 ON에서 앞뒤 절이 서로 다른 세대로 붙는다. */
+  assert.ok(
+    !/>\s*책을 덮어도,?\s*</.test(src),
+    "HomePage.tsx 코드에 「책을 덮어도,」가 리터럴로 박혀 있다 — 제목 두 절 전부 backMatterHeadline()을 거쳐야 한다",
   );
   assert.match(src, /backMatterHeadline\(/, "HomePage.tsx가 backMatterHeadline()을 호출하지 않는다");
 });

@@ -14,10 +14,12 @@
 import { test, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, type RenderResult } from '@testing-library/react';
 import { act } from 'react';
-import { MAGIC_TALK } from '@/content/talk/magic';
 import { TALK_LABEL } from '@/lib/backMatterCopy';
 import { DEMO_BEATS, DEMO_WORD } from '@/lib/appendixDemoBeats';
 import { DEMO_BEATS_EN } from '@/lib/appendixDemoBeats.en';
+import { sampleBookById } from '@/lib/sampleBooks';
+import { resolveTalkBook } from '@/lib/talk/resolveTalkBook';
+import { fillHero } from '@/lib/talk/fillHero';
 
 /** React 18+ act 경고 끄기 — `AppendixDemo.test.tsx`와 같은 이유(브라우저 API가 아니라 테스트 플래그). */
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -56,9 +58,34 @@ function advanceOneBeat(isLast: boolean) {
   act(() => { vi.advanceTimersByTime(isLast ? LAST_BEAT_MS : BEAT_MS); });
 }
 
-const TALK_ITEMS = MAGIC_TALK[0].items;
+/**
+ * 시연이 세우는 책 — **방문자가 실제로 여는 샘플북**(Task 17). 테스트도 컴포넌트와 **같은 길**로
+ * 찾는다(배열 자리 금지): 샘플북 id → `resolveTalkBook`(산문·인용문 대조).
+ */
+const DEMO_SAMPLE = sampleBookById('magic-s3B')!;
+const DEMO_TALK_BOOK = resolveTalkBook(DEMO_SAMPLE)!;
+const TALK_ITEMS = DEMO_TALK_BOOK.items;
 /** ON 바퀴의 제목 넷 — 앞 둘은 종전 낱말놀이 비트, 뒤 둘은 두 쪽 **같은 이름**(§12). */
 const ON_TITLES = [DEMO_BEATS[0].title, DEMO_BEATS[1].title, TALK_LABEL, TALK_LABEL];
+
+/**
+ * 🔴 **시연의 책 = 랜딩이 열어 주는 책**(Task 17 · 편집장 2026-10-01). 종전 시연은 기준형
+ *    (마법 숲/A)을 썼는데 그 책은 샘플 표지 셋에 없어, 「증거」 섹션이 방문자가 본 적 없는
+ *    책을 증거로 내밀고 있었다. 이 테스트가 그 둘이 다시 갈리는 것을 막는다.
+ */
+test('시연 책 = 샘플북 magic-s3B 「성 꼭대기의 아기 별」 — 배열 자리가 아니라 산문 대조로 찾는다', () => {
+  expect(DEMO_SAMPLE.title).toBe('성 꼭대기의 아기 별');
+  expect(DEMO_SAMPLE.heroName).toBe('다인');
+  expect(DEMO_TALK_BOOK.theme).toBe('magic');
+  expect(DEMO_TALK_BOOK.background).toBe('하늘 사탕성');
+  expect(DEMO_TALK_BOOK.branch).toBe('B');
+  // 두 문항의 쪽 그림이 **그 샘플북의 쪽 파일**이어야 한다(경로를 지어내지 않는다).
+  for (const it of TALK_ITEMS) {
+    const page = DEMO_SAMPLE.pages.find((p) => p.number === it.scene.page);
+    expect(page, `scene.page ${it.scene.page}가 샘플북에 없다`).toBeTruthy();
+    expect(page!.imageUrl).toContain('/assets/sample-books/magic-s3B/');
+  }
+});
 
 test('ON: 첫 바퀴 제목 넷 = 듣고 찾기 · 뜻 알기 · 속마음 질문 · 속마음 질문', async () => {
   vi.useFakeTimers();
@@ -86,16 +113,21 @@ test('ON: 앞 두 비트는 종전 낱말놀이 그대로 — 낱말·뜻이 그
   expect(container.textContent).toContain(DEMO_WORD.gloss);
 });
 
-test('ON: 말풍선 문구는 MAGIC_TALK[0].items를 그대로 읽는다(복제 아님) — say·ask 둘 다', async () => {
+test('ON: 말풍선 문구는 그 책의 items를 그대로 읽는다(복제 아님) — say·ask 둘 다', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   const buttons = railButtons(container);
   act(() => { buttons[2].click(); }); // 3번째 = 속마음 질문 ①(소원)
-  // ask 두 줄은 {주인공} 치환이 없는 리터럴이라 그대로 나와야 한다.
-  expect(container.textContent).toContain('너도 이런 마법 손이 있으면 좋겠어?');
-  expect(container.textContent).toContain('마법 손으로 제일 먼저 뭘 하고 싶어?');
-  // say는 {주인공:이가}가 채워진다 — heroName "토리"(받침 없음 → "가").
-  expect(container.textContent).toContain('토리가 별가루를 손에 모았더니');
+  /* 저작에서 읽은 문장이 **그대로** 화면에 선다 — 리터럴을 여기 다시 타이핑하면 그게 복제다.
+     `{주인공}` 자리는 그 샘플북의 주인공 이름으로 채워진다(시연이 여는 책과 같은 사람). */
+  const wish = TALK_ITEMS[0];
+  for (const ln of [...wish.say, ...wish.ask]) {
+    const text = fillHero(ln.map((p) => (typeof p === 'string' ? p : p.q)).join(''), DEMO_SAMPLE.heroName);
+    expect(container.textContent).toContain(text);
+  }
+  // 이름이 실제로 채워졌는지(토큰이 남아 있지 않은지) 따로 본다.
+  expect(container.textContent).toContain(DEMO_SAMPLE.heroName);
+  expect(container.textContent).not.toContain('{주인공');
 });
 
 test('ON: 레일을 누르면 그 장으로 건너뛴다 — 4비트(낱말놀이 2 + 속마음 질문 2) 전부 탐색 가능', async () => {
