@@ -4297,7 +4297,26 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                   fetching: branchHintsFetching,
                   optionCount: branchHintOptions.length,
                 }) && (
-                <div className="mb-3 short:mb-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div
+                  className={
+                    isStageMode && isLivingStageEnabled()
+                      ? /* 🔴 [무대] 카드는 **확정 시안 자리**에 선다 — ADR-0060 표:
+                           폰 좌 20 · 우 20 · 아래에서 24 / 데스크톱 좌 555 · 우 43 · 아래에서 20.
+
+                           종전엔 이 표를 **한 번도 받은 적이 없었다.** 흐름에 그대로 떨어져
+                           말풍선 띠와 겹쳤다 — 폰 390×844 실측(2026-10-01): 띠 205~395 ·
+                           카드 217~451 → **178px 겹침.** 편집장이 「카드 위치도 이상하고」라고
+                           두 번 말한 것이 이것이다.
+
+                           ⚠️ 기준 상자(`offsetParent`)는 보드 **아래**에서 시작하지만 아랫변은
+                              화면 아랫변과 같다 — 그래서 `bottom` 값은 시안 숫자 그대로 맞는다.
+                              (같은 이유로 `top` 값은 안 맞는다 — 띠가 그 함정에 빠져 있었다.) */
+                        "absolute bottom-[24px] left-[20px] right-[20px] z-20 " +
+                        "grid grid-cols-1 sm:grid-cols-2 gap-[6px] " +
+                        "md:bottom-[20px] md:left-[555px] md:right-[43px] md:gap-[10px]"
+                      : "mb-3 short:mb-1 grid grid-cols-1 sm:grid-cols-2 gap-2"
+                  }
+                >
                   {branchHintsFetching && branchHintOptions.length < 2 ? (
                     <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin shrink-0" />
@@ -4308,6 +4327,8 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                       {/* [2026-07-26 사용자] 질문 문구 제거 — 카드 그림이 이미 "무엇을 고르는지"를 말한다.
                         말풍선에서 방금 물어본 것을 라벨로 한 번 더 반복할 필요가 없다. */}
                       <ChoiceCards
+                        /* 무대에서는 바깥 상자가 이미 ADR-0060 치수다 — 안쪽에서 또 줄이면 이중이다. */
+                        stageSized={isStageMode && isLivingStageEnabled()}
                         options={branchHintOptions}
                         theme={storyTheme}
                         disabled={isLoading || gameSlot !== null}

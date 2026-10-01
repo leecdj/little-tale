@@ -36,6 +36,15 @@ const IDLE_NUDGE_MS = 9000;
 const PICK_SCALE = 1.1;
 
 interface ChoiceCardsProps {
+  /**
+   * [살아 있는 무대] 카드 상자가 **이미 시안 치수**인가 — 그러면 안쪽에서 또 줄이지 않는다.
+   *
+   * 🔴 아래 `lg:max-w-[80%]` 는 **옛 레이아웃**(칼럼 896px)에서 카드가 과대해 넣은 눌림이다.
+   *    무대에서는 바깥 상자가 ADR-0060 표대로 이미 좁다(데스크톱 555~1057 = 502px).
+   *    거기서 또 80% 를 먹이면 좌우로 **50px 씩 더 들어가** 시안과 어긋난다
+   *    (1100 폭 실측 2026-10-01: 카드 왼쪽 605 — 시안 555).
+   */
+  stageSized?: boolean;
   options: ChoiceOption[];
   onSelect: (option: ChoiceOption) => void;
   /** 카드 크롬 테마 톤 (스펙 §6 매핑) — 없으면 sky */
@@ -59,6 +68,7 @@ interface ChoiceCardsProps {
 }
 
 export const ChoiceCards = ({
+  stageSized = false,
   options,
   onSelect,
   theme,
@@ -132,8 +142,9 @@ export const ChoiceCards = ({
   const activeValue = pickedValue ?? selectedValue;
 
   return (
-    // 데스크탑(lg)은 칼럼 896px에서 카드가 과대 — 폭 80%로 눌러 탭 타깃을 적정화
-    <div className="grid grid-cols-2 gap-2.5 lg:max-w-[80%] lg:mx-auto">
+    /* 데스크탑(lg)은 **옛** 칼럼 896px 에서 카드가 과대 — 폭 80%로 눌러 탭 타깃을 적정화.
+       🔴 무대에서는 바깥 상자가 이미 시안 치수라 그 눌림이 **이중**이 된다(`stageSized`). */
+    <div className={stageSized ? "grid grid-cols-2 gap-2.5" : "grid grid-cols-2 gap-2.5 lg:max-w-[80%] lg:mx-auto"}>
       {options.map((option, index) => (
         <ChoiceCard
           key={`${option.value}-${index}`}

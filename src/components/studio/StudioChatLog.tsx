@@ -224,9 +224,9 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
 
                  ⚠️ `justify-end` 는 그대로 — 줄이 적을 때 아래에 붙는다. 스크롤이 생겨도
                     짧은 턴에서는 종전과 같은 자리에 선다. */
-            "pointer-events-none absolute top-[145px] bottom-[449px] left-[28px] right-[16px] z-10 " +
+            "pointer-events-none absolute top-0 bottom-[449px] left-[28px] right-[16px] z-10 " +
             "flex flex-col justify-end overflow-y-auto overscroll-contain stage-band-fade " +
-            "md:top-[100px] md:bottom-[317px] md:left-[395px] md:right-[46px]"
+            "md:bottom-[317px] md:left-[395px] md:right-[46px]"
           : "flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth"
       }
     >
@@ -318,9 +318,12 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       : "flex flex-col gap-2 animate-fade-in"
                   }
                 >
-                  {lines.map(({ item: bubble, age, desktopOnly }) => {
-                    const bIdx = visibleBubbles.length - 1 - age;
-                    const key = `${msg.id ?? idx}-bubble-${bIdx}`;
+                  {lines.map(({ item: bubble, age, desktopOnly }, lineIdx) => {
+                    /* 🔴 key 는 **줄의 자리**로 짓는다 — 나이로 지으면 안 된다.
+                       스크롤 ⓐ 이후 모든 줄의 나이가 0 이라 `length-1-age` 가 전부 같아져
+                       **key 가 겹쳤고**, React 가 낡은 노드를 남겨 **첫 줄이 두 번** 보였다
+                       (폰 실측 2026-10-01: 말풍선 3개인데 화면에 4장). */
+                    const key = `${msg.id ?? idx}-bubble-${lineIdx}`;
                     /* ⚠️ flag OFF 폴백 경로의 DOM 은 **한 노드도 늘리지 않는다**(절대룰 #6) —
                        래퍼는 띠에서만 씌운다. 종전엔 `display:contents` 래퍼를 양쪽에 씌웠는데,
                        레이아웃엔 무해해도 폴백 경로의 트리를 바꾸는 것이라 되돌렸다. */
@@ -381,9 +384,9 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       : "flex flex-col gap-2 animate-fade-in"
                   }
                 >
-                  {storedLines.map(({ item: bubble, age, desktopOnly }) => {
-                    const bIdx = stored.length - 1 - age;
-                    const key = `${msg.id ?? idx}-bubble-${bIdx}`;
+                  {storedLines.map(({ item: bubble, age, desktopOnly }, lineIdx) => {
+                    /* 🔴 위 분기와 같은 이유 — key 는 줄의 자리로 짓는다(나이는 전부 0 이다). */
+                    const key = `${msg.id ?? idx}-bubble-${lineIdx}`;
                     const bubbleEl = (
                       <ChatBubble
                         key={banded ? undefined : key}
