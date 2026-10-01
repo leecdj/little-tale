@@ -4121,7 +4121,13 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       {/* short:(가로 저높이) 는 세로가 귀하다 — 옆의 PieceTracker·선택카드와 같은 규율. */}
       {isStageMode && isLivingStageEnabled() && (
         <div className="z-20 flex justify-center px-3 pt-[26px] pb-1 short:pt-2 short:pb-0.5">
-          <StagePieceBoard pieces={theaterPiecesFromMessages(messages)} />
+          <StagePieceBoard
+            pieces={theaterPiecesFromMessages(messages)}
+            /* 🔴 날아오는 중인 칸은 **도착할 때까지 잠긴 채**다(편집장 2026-10-01).
+               `moment` 는 `landPiece` 가 null 로 되돌리고, 연출이 안 끝나도 아래 안전망
+               타이머가 강제로 착지시킨다 — 그래서 **칸이 영영 비는 경로가 없다.** */
+            pendingSlot={moment !== null ? momentSlot : null}
+          />
         </div>
       )}
 

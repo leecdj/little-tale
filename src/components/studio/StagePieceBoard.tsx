@@ -14,6 +14,7 @@
 import { choiceCardArt } from "@/lib/choiceCardArt";
 import type { TheaterPiece } from "@/lib/pieceTheater";
 import { SPROUT_QUESTION_COUNT } from "@/lib/storyConstants";
+import { boardSlotState } from "@/lib/stageBoardFill";
 
 /**
  * 칸 수 = 질문 수. 이야기 하나가 열 번의 선택으로 만들어진다.
@@ -25,6 +26,14 @@ export const BOARD_SLOTS = SPROUT_QUESTION_COUNT;
 interface StagePieceBoardProps {
   /** 아이가 고른 카드 — `theaterPiecesFromMessages(messages)` 그대로(선별 없이). */
   pieces: readonly TheaterPiece[];
+  /**
+   * 🔴 지금 **조각이 날아오고 있는** 칸 — 그 칸은 도착할 때까지 **잠긴 채로** 둔다.
+   *
+   * 없으면 아이의 답이 목록에 드는 즉시 칸이 차서, 조각이 **이미 찬 칸으로** 날아간다.
+   * 도착해도 바뀌는 게 없으니 「왜 날아가지?」가 된다(편집장 2026-10-01).
+   * 판정은 `stageBoardFill.boardSlotState` 한 곳이다.
+   */
+  pendingSlot?: number | null;
   className?: string;
 }
 
@@ -40,7 +49,7 @@ const Lock = () => (
   </svg>
 );
 
-export const StagePieceBoard = ({ pieces, className = "" }: StagePieceBoardProps) => {
+export const StagePieceBoard = ({ pieces, pendingSlot = null, className = "" }: StagePieceBoardProps) => {
   /* 🔴 10칸을 넘겨 고르는 일은 없어야 하지만(질문이 10개), 넘어와도 보드가 깨지지 않게 자른다. */
   const filled = pieces.slice(0, BOARD_SLOTS);
 
@@ -56,8 +65,10 @@ export const StagePieceBoard = ({ pieces, className = "" }: StagePieceBoardProps
     >
       {Array.from({ length: BOARD_SLOTS }, (_, i) => {
         const piece = filled[i];
-        const art = piece ? choiceCardArt(piece) : null;
-        const on = !!piece;
+        const state = boardSlotState({ hasPiece: !!piece, index: i, pendingSlot });
+        /* 🔴 «날아오는 중»은 보이기엔 잠긴 칸과 같다 — 그래야 착지가 «자물쇠가 열리는 순간»이 된다. */
+        const on = state === "filled";
+        const art = on && piece ? choiceCardArt(piece) : null;
         return (
           <div
             key={i}
@@ -74,8 +85,10 @@ export const StagePieceBoard = ({ pieces, className = "" }: StagePieceBoardProps
                없으면 조각이 화면 하단 폴백 좌표로 날아가 결과물과 따로 논다(검수 지적 2026-09-30).
                보석 5개 트래커가 쓰던 것과 같은 계약이고, 여기서는 «질문마다» 한 칸이다. */
             data-reward-slot={i}
+            /* 테스트·연출이 같은 말을 쓰게 한다. locked | arriving | filled */
+            data-slot-state={state}
             /* 스크린리더에는 «무엇을 골랐는지»가 라벨로 간다 — 그림만으로는 안 읽힌다. */
-            aria-label={piece ? piece.label : "아직 고르지 않은 칸"}
+            aria-label={on && piece ? piece.label : "아직 고르지 않은 칸"}
           >
             {!on && <Lock />}
             {/* 🔴 그림이 없는 «채워진» 칸도 빈 사각형으로 두지 않는다 — 빈칸은 「안 골랐다」로 읽힌다.
