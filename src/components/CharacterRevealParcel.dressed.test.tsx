@@ -1,0 +1,149 @@
+import { describe, it, expect, vi } from "vitest";
+
+/**
+ * 🔴 누끼는 canvas 를 쓴다 — jsdom 엔 canvas 가 없어 `StagedPortrait` 이 **영영 `"loading"`** 에
+ *    머문다. 그러면 빛무리 분기까지 렌더가 못 가고, 「빛무리를 무조건 켜라」로 망가뜨려도
+ *    테스트가 **초록으로 통과한다**(2026-10-01 변이 시험에서 실제로 0건 실패했다).
+ *    그래서 누끼만 가짜로 세워 그 분기를 열어 둔다 — 보려는 것은 누끼가 아니라 **뒤 한 겹**이다.
+ */
+vi.mock("@/components/games/spriteCutout", () => ({
+  cutoutPortraitSprite: () =>
+    Promise.resolve({
+      ok: true,
+      src: "data:image/png;base64,iVBORw0KGgo=",
+      box: { x: 0.2, y: 0.1, w: 0.6, h: 0.8 },
+      aspect: 0.75,
+    }),
+}));
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { CharacterRevealParcel } from "./CharacterRevealParcel";
+
+/**
+ * 「무대 차림」 게이트 — 2026-10-01 검수 FAIL 을 테스트로 박는다.
+ *
+ * ## 무엇이 틀렸었나
+ * 편집장이 고른 넷 중 셋(데스크톱 확대·받는 사람·빛무리)을 `CharacterRevealParcel` 안에
+ * **조건 없이** 넣었다. 그런데 이 컴포넌트는 「살아 있는 무대」가 꺼진 **옛 챗 인라인 경로에서도**
+ * 렌더된다(`StudioChatLog` 의 `banded === false` 분기). 즉 되돌림 경로의 화면이 조용히 바뀌고
+ * 있었다 — 절대룰 #6 위반이고, 플래그를 끄는 비상 경로의 화면이 달라진다는 뜻이다.
+ *
+ * ## ⚠️ 편지는 **0.5초 뒤에** 붙는다
+ * `ANNOUNCE_MS` 만큼 늦게 붙는 것이 설계다(결정 1-A — 말이 먼저, 편지가 나중).
+ * 그래서 `generating` 단계를 보는 검사는 **기다려야** 한다. 안 기다리면 「아직 안 붙은 것」을
+ * 「안 나온다」로 읽어, 게이트가 망가져도 초록이 뜬다(2026-10-01에 이 파일이 실제로 그랬다).
+ *
+ * ## 🔴 왜 소스 검사로는 못 잡나
+ * 같은 커밋에 소스 정규식 가드를 여럿 달았는데 **하나도 안 터졌다.** 「문자열이 파일에 있는가」는
+ * 「그 화면에 뜨는가」와 다른 질문이기 때문이다. 그래서 이 파일은 **실제로 렌더해서** 본다.
+ */
+
+const PORTRAIT = "/assets/choice-cards/adventure.advance.2.webp";
+
+const base = {
+  text: "",
+  phase: "done" as const,
+  portraitUrl: PORTRAIT,
+  characterName: "보리",
+};
+
+describe("무대 차림이 꺼져 있으면(옛 챗 경로) 새 연출이 하나도 안 나온다", () => {
+  it("🔴 열린 뒤 두 줄이 없다 — 종전엔 이 자리에 글자가 0개였다", () => {
+    render(<CharacterRevealParcel {...base} />);
+    expect(screen.queryByText(/만나봐/)).toBeNull();
+    expect(screen.queryByText("작가님이 만든 주인공")).toBeNull();
+  });
+
+  it("🔴 봉투 겉면에 받는 사람이 없다 — **편지가 붙은 뒤에** 본다", async () => {
+    const { container } = render(
+      <CharacterRevealParcel text="편지가 왔어" phase="generating" revealProgress={50} />,
+    );
+    // 먼저 편지가 실제로 붙는 것을 확인한다 — 안 그러면 「아직 없음」을 「게이트됨」으로 오독한다.
+    await waitFor(() => expect(container.querySelector(".ww-parcel-arrive")).not.toBeNull());
+    expect(screen.queryByText("받는 사람")).toBeNull();
+    expect(screen.queryByText("작가님께")).toBeNull();
+  });
+
+  it("🔴 데스크톱 확대 덧옷이 안 붙는다 — 폭이 종전 그대로다", async () => {
+    const { container } = render(
+      <CharacterRevealParcel text="편지가 왔어" phase="generating" revealProgress={50} />,
+    );
+    await waitFor(() => expect(container.querySelector(".ww-parcel-arrive")).not.toBeNull());
+    const letter = container.querySelector(".ww-parcel-arrive")!;
+    expect(letter.className).not.toMatch(/md:max-w-\[26\.25rem\]/);
+    expect(letter.className).toMatch(/sm:max-w-\[18\.75rem\]/);
+  });
+});
+
+describe("무대 차림이 켜져 있으면 편집장이 고른 넷이 전부 나온다", () => {
+  it("열린 뒤 두 줄이 이름과 함께 뜬다 — 「{이름}를 만나봐!」", () => {
+    render(<CharacterRevealParcel {...base} stageDressed />);
+    expect(screen.getByText("보리를 만나봐!")).toBeTruthy();
+    expect(screen.getByText("작가님이 만든 주인공")).toBeTruthy();
+  });
+
+  it("봉투 겉면에 받는 사람이 적혀 온다", async () => {
+    render(
+      <CharacterRevealParcel text="편지가 왔어" phase="generating" revealProgress={50} stageDressed />,
+    );
+    expect(await screen.findByText("작가님께")).toBeTruthy();
+    expect(screen.getByText("받는 사람")).toBeTruthy();
+  });
+
+  it("데스크톱 확대 덧옷이 붙는다 — 편지 420px", async () => {
+    const { container } = render(
+      <CharacterRevealParcel text="편지가 왔어" phase="generating" revealProgress={50} stageDressed />,
+    );
+    await waitFor(() => expect(container.querySelector(".ww-parcel-arrive")).not.toBeNull());
+    expect(container.querySelector(".ww-parcel-arrive")!.className).toMatch(/md:max-w-\[26\.25rem\]/);
+  });
+
+  it("영어 판에서는 영어로 적힌다 — 여기만 한국어로 남는 사고가 있었다(2026-09-01)", async () => {
+    /* ⚠️ 이 파일은 한 테스트 안에서 여러 판을 띄운다 — 전역 `screen` 으로 보면 앞 테스트가
+       남긴 한국어 봉투까지 걸린다(2026-10-01 실제로 걸렸다). **이 판 안에서만** 본다. */
+    const { container } = render(
+      <CharacterRevealParcel
+        text="A letter arrived"
+        phase="generating"
+        revealProgress={50}
+        language="en"
+        stageDressed
+      />,
+    );
+    const q = within(container);
+    await waitFor(() => expect(container.querySelector(".ww-parcel-arrive")).not.toBeNull());
+    expect(q.getByText("Dear Author")).toBeTruthy();
+    expect(q.queryByText("작가님께")).toBeNull();
+    expect(q.queryByText("받는 사람")).toBeNull();
+  });
+});
+
+describe("이름이 없어도 깨지지 않는다", () => {
+  it("이름 없는 판은 「네 주인공을 만나봐!」 — 빈 조사(「를 만나봐!」)를 내지 않는다", () => {
+    render(<CharacterRevealParcel {...base} characterName={undefined} stageDressed />);
+    expect(screen.getByText("네 주인공을 만나봐!")).toBeTruthy();
+  });
+});
+
+/**
+ * 🔴 빛무리(4-나)는 **배경 한 겹**이라 글자로 안 드러난다 — `data-staged` 속성으로 본다.
+ *    `StagedPortrait` 은 무대판이면 `"glow"`, 종전 경로면 `"scene"` 을 찍는다.
+ */
+describe("캐릭터 뒤 배경 — 무대판만 빛무리, 옛 경로는 종전 무대 그림", () => {
+  const staged = {
+    ...base,
+    stageSceneSrc: "/assets/scenes/adventure-1.webp",
+    stageSceneFallbackSrc: "/assets/scenes/adventure-1.webp",
+  };
+
+  it("무대 차림이면 빛무리다", async () => {
+    const { container } = render(<CharacterRevealParcel {...staged} stageDressed />);
+    await waitFor(() => expect(container.querySelector('[data-staged="glow"]')).not.toBeNull());
+    expect(container.querySelector('[data-staged="scene"]')).toBeNull();
+  });
+
+  it("🔴 옛 챗 경로는 **종전 그대로** 무대 그림이다 — 되돌림 화면이 바뀌면 안 된다", async () => {
+    const { container } = render(<CharacterRevealParcel {...staged} />);
+    await waitFor(() => expect(container.querySelector('[data-staged="scene"]')).not.toBeNull());
+    expect(container.querySelector('[data-staged="glow"]')).toBeNull();
+  });
+});

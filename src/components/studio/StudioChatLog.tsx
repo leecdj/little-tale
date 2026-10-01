@@ -200,6 +200,8 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
             characterName={customCharacter?.name}
             stageSceneSrc={stageSceneSrc}
             stageSceneFallbackSrc={stageSceneFallbackSrc}
+            /* 🔴 여기까지 왔다는 것은 `liftParcel` 이 참이라는 뜻 = 무대판이다(차림 ON). */
+            stageDressed
           />
         </div>
       </div>
@@ -303,6 +305,11 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   characterName={customCharacter?.name}
                   stageSceneSrc={stageSceneSrc}
                   stageSceneFallbackSrc={stageSceneFallbackSrc}
+                  /* 🔴 **옛 챗 인라인 경로** — 플래그가 꺼졌거나 무대가 아닌 판이다.
+                     `banded` 를 그대로 넘긴다(여기선 언제나 false 지만, 값을 **적어 둬야**
+                     다음 사람이 「어느 쪽인가」를 묻지 않는다). 되돌림 경로의 화면은
+                     한 픽셀도 바뀌면 안 된다(절대룰 #6 · 2026-10-01 검수 FAIL). */
+                  stageDressed={banded}
                 />
               );
             }

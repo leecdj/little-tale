@@ -86,9 +86,14 @@ export const REVEAL_DONE_CAPTION = "작가님이 만든 주인공";
 export const REVEAL_DONE_CAPTION_EN = "The hero you made";
 
 /**
- * 받침 판정 — `_shared/koreanJosa.ts`가 소스이고 이것은 **프런트 미러**다.
- * (FE에서 `_shared`를 런타임 import 하는 선례가 없다 — `lib/appendix/parentTalk.ts:61`과 같은 규율.)
- * 한글이 아닌 이름(영문·숫자)에는 조사를 붙이지 않는다 — 「Luna를」이 아니라 「Luna」로 끝낸다.
+ * 받침 판정 — FE 지역 구현이다(FE에서 `_shared`를 런타임 import 하는 선례가 없다,
+ * `lib/appendix/parentTalk.ts:61`과 같은 규율).
+ *
+ * ⚠️ **`_shared/koreanJosa.ts`의 «미러»가 아니다.** 비한글 이름에서 값이 갈린다:
+ *    거기 `josa()`는 끝 글자가 한글 음절 범위 밖이어도 `(code-0xac00)%28 !== 0`이 되어
+ *    「을」을 고르고, 여기는 **읽을 수 없다**를 명시적으로 돌려 「를」로 간다.
+ *    두 코드가 만나는 라이브 경로는 없지만, 「미러니까 같겠지」로 읽고 한쪽만 고치면
+ *    그때 어긋난다 — 그 차이를 `characterRevealCopy.test.ts`가 값으로 박아 뒀다.
  */
 const hasFinalConsonant = (name: string): boolean | null => {
   const last = name.trim().slice(-1).charCodeAt(0);

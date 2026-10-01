@@ -297,7 +297,12 @@ test("[3-A] 편지는 초상보다 작다 — 열릴 때 커져야 '사건'이 �
     Number(desktop![1]) < Number(portrait![1]),
     `편지 상한(${desktop![1]}rem)이 초상(${portrait![1]}rem) 이상이다 — 열려도 크기가 안 변한다`,
   );
-  assert.equal((parcel.match(/\$\{LETTER_W\}/g) ?? []).length, 2, "폭 상수를 쓰는 자리가 2곳이 아니다");
+  // 대기와 개봉이 **같은 값**을 쓴다 — 지금은 함수 하나(`letterWidth`)가 그것을 보장한다.
+  assert.equal(
+    (parcel.match(/letterWidth\(stageDressed\)/g) ?? []).length,
+    2,
+    "편지 폭을 만드는 자리가 2곳이 아니다 — 대기와 개봉이 다르면 봉투가 제자리에서 안 부푼다",
+  );
 
   /**
    * 🔴 [2026-10-01] 데스크톱 단(`md:`)이 새로 생겼다(편집장 확정 2-나 「1.4배」).
@@ -305,12 +310,10 @@ test("[3-A] 편지는 초상보다 작다 — 열릴 때 커져야 '사건'이 �
    *    생긴다 — 거기서 편지가 초상보다 커지면 개봉이 「커지는 사건」이 아니게 되고 아무도 못 본다.
    *    단이 늘면 검사도 같이 는다.
    */
-  const letterMd = /md:max-w-\[([\d.]+)rem\]/.exec(w![1]);
-  const portraitMd = /md:max-w-\[([\d.]+)rem\]/.exec(
-    /const PORTRAIT_W = "([^"]+)"/.exec(parcel)?.[1] ?? "",
-  );
-  assert.ok(letterMd, "편지에 데스크톱(md) 상한이 없다");
-  assert.ok(portraitMd, "초상 폭이 상수(PORTRAIT_W)가 아니거나 데스크톱 상한이 없다");
+  const letterMd = /const LETTER_W_MD = "[^"]*md:max-w-\[([\d.]+)rem\]/.exec(parcel);
+  const portraitMd = /const PORTRAIT_W_MD = "[^"]*md:max-w-\[([\d.]+)rem\]/.exec(parcel);
+  assert.ok(letterMd, "편지에 데스크톱(md) 덧옷이 없다");
+  assert.ok(portraitMd, "초상에 데스크톱(md) 덧옷이 없다");
   assert.ok(
     Number(letterMd![1]) < Number(portraitMd![1]),
     `데스크톱에서 편지(${letterMd![1]}rem)가 초상(${portraitMd![1]}rem) 이상이다`,
@@ -326,7 +329,7 @@ test("[3-A] 편지는 초상보다 작다 — 열릴 때 커져야 '사건'이 �
 test("[2-나] 들어 올린 소포의 껍데기가 초상 상한을 담는다 — 한쪽만 올리면 아무 일도 안 난다", () => {
   const shell = /max-w-\[320px\] md:max-w-\[(\d+)px\]/.exec(chatLog);
   assert.ok(shell, "들어 올린 소포 껍데기의 폭 상한을 찾지 못했다");
-  const portraitRem = Number(/const PORTRAIT_W = "[^"]*md:max-w-\[([\d.]+)rem\]/.exec(parcel)?.[1] ?? 0);
+  const portraitRem = Number(/const PORTRAIT_W_MD = "[^"]*md:max-w-\[([\d.]+)rem\]/.exec(parcel)?.[1] ?? 0);
   assert.ok(portraitRem > 0, "초상 데스크톱 상한을 찾지 못했다");
   // 초상은 껍데기의 76% — 그 값이 상한에 **닿아야** 편집장이 고른 크기가 실제로 나온다.
   const reachable = Number(shell![1]) * 0.76;
