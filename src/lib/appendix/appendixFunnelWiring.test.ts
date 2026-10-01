@@ -63,11 +63,20 @@ test("발사 지점이 손잡이가 아니라 진실의 자리다", () => {
   );
 });
 
-/** 장수를 숫자로 박으면 4→5장에서 `finished`가 영영 안 찍힌다. 상수를 읽어야 한다. */
+/**
+ * 장수를 숫자로 박으면 4→5장에서(또는 「낱말놀이 2 → 토론 2」가 접은 2장에서) `finished`가
+ * 영영 안 찍힌다. 비교는 **분모 인자**(`slotCount`)를 읽어야 하고, 그 기본값은 여전히
+ * 상수(`APPENDIX_SLOTS.length`)에서 와야 한다 — 인자 없는 호출부(OFF 경로)가 안 바뀐다.
+ */
 test("완주 판정이 장수 상수를 읽는다 — 숫자를 박지 않는다", () => {
   assert.match(
     bus,
-    /state\.solvedSlots\.length >= APPENDIX_SLOTS\.length/,
+    /markSlotSolved\(slot: number, slotCount: number = APPENDIX_SLOTS\.length\)/,
+    "markSlotSolved의 기본 장수가 상수(APPENDIX_SLOTS.length)를 읽지 않는다",
+  );
+  assert.match(
+    bus,
+    /state\.solvedSlots\.length >= slotCount/,
     "완주 판정에 장수가 하드코딩됐다 — 장수가 바뀌면 finished가 조용히 안 찍힌다",
   );
 });

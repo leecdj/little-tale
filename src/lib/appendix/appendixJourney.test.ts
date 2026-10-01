@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { APPENDIX_SLOTS, narrationFor } from "./appendixJourney.ts";
+import { APPENDIX_SLOTS, appendixSlotsFor, narrationFor } from "./appendixJourney.ts";
 import { APPENDIX_PAGE_COUNT } from "../storyConstants.ts";
 
 test("슬롯이 정확히 4개이고 index가 1..4로 이어진다 (2026-08-06 · 낱말 쓰기 폐지)", () => {
@@ -74,4 +74,13 @@ test("이름이 비면 토큰만 지우고 문장이 깨지지 않는다", () =>
   const s = narrationFor(APPENDIX_SLOTS[0], "");
   assert.ok(!s.includes("{이름}"));
   assert.ok(s.trim().length > 0);
+});
+
+test("slotCount=2면 앞 두 장(듣고 찾기 → 뜻 알기)만 — 순서·정체 불변", () => {
+  const two = appendixSlotsFor("ko", 2);
+  assert.deepEqual(two.map((s) => s.index), [1, 2]);
+  assert.deepEqual(two.map((s) => s.title), ["듣고 찾기", "뜻 알기"]);
+  assert.deepEqual(appendixSlotsFor("en", 2).map((s) => s.title), ["Listen and find", "What it means"]);
+  // 인자 없음 = 종전(4장) — 플래그 OFF 회귀 가드
+  assert.equal(appendixSlotsFor("ko").length, 4);
 });

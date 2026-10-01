@@ -91,6 +91,15 @@ test('결제자: 잠금 CTA 카드가 하나도 없다', () => {
  * 그래서 게이트도 인자가 아니라 **행동**으로 잰다: 부록 전체를 렌더만 하고 아무것도 누르지
  * 않았을 때 진행 상태가 움직이면 안 된다(무대가 자리를 비우는 것 = 활동이 말을 걸었다는 뜻).
  */
+test("slotCount=2면 데스크탑 4리프·폰 2리프, 인자 없음은 종전(8·4)", () => {
+  // 파일 상단의 SET(WORDS)·'지우'가 기존 테스트와 같은 픽스처다
+  const base = { wordSet: SET(WORDS), authorName: '지우', pageSide: 576, hasPaid: true, onPayClick: () => {} };
+  expect(buildAppendixLeaves({ ...base, mobileSpread: false, slotCount: 2 })).toHaveLength(4);
+  expect(buildAppendixLeaves({ ...base, mobileSpread: true, pageSide: 371, slotCount: 2 })).toHaveLength(2);
+  expect(buildAppendixLeaves({ ...base, mobileSpread: false })).toHaveLength(8);
+  expect(buildAppendixLeaves({ ...base, mobileSpread: true, pageSide: 371 })).toHaveLength(4);
+});
+
 test('아무것도 안 눌렀으면 부록은 조용하다 — 렌더만으로 진행이 움직이지 않는다', () => {
   const { container } = render(<>{buildAppendixLeaves({
     wordSet: SET(WORDS), authorName: '지우', mobileSpread: true, pageSide: 371,

@@ -100,13 +100,16 @@ export function solvedWordsIn(s: Pick<State, "solvedWordsBySlot">, slot: number)
  *    각 활동에 흩뿌리면 새 활동을 만들 때마다 빠뜨린다. **진실이 한 곳이면 계측도 한 곳.**
  * ⚠️ `trackFunnel`은 세션 1회 가드라 슬롯별로 안 갈린다 — 그건 의도다(단계 이름에 슬롯
  *    번호를 실으면 목록이 폭발한다). 여기서 세는 것은 "한 장이라도 끝냈나"와 "끝까지 갔나".
+ *
+ * `slotCount`는 **이 책에 실제로 선 장 수**다(「낱말놀이 2 → 토론 2」가 접으면 2).
+ * 없으면 종전(`APPENDIX_SLOTS.length` = 4) — 인자 없는 호출부는 한 글자도 안 바뀐다.
  */
-export function markSlotSolved(slot: number): void {
+export function markSlotSolved(slot: number, slotCount: number = APPENDIX_SLOTS.length): void {
   if (state.solvedSlots.includes(slot)) return;
   state = { ...state, solvedSlots: [...state.solvedSlots, slot] };
   trackFunnel("appendix_slot_cleared");
-  // 마지막 장까지 갔다 = 네 장이 하나의 여정으로 성립했다는 유일한 증거.
-  if (state.solvedSlots.length >= APPENDIX_SLOTS.length) trackFunnel("appendix_finished");
+  // 마지막 장까지 갔다 = 이 책의 낱말놀이가 하나의 여정으로 성립했다는 유일한 증거(2장이면 2장).
+  if (state.solvedSlots.length >= slotCount) trackFunnel("appendix_finished");
   persist(boundStoryId);
   emit();
 }
