@@ -161,7 +161,12 @@ test('🔴 ④ 줄 수 상한이 없다 — 넘치는 것은 **스크롤**이 �
     '감춘 줄이 있으면 올려도 안 보인다').toBe(0);
   const root = container.firstElementChild as HTMLElement;
   expect(root.className, '스크롤이 없으면 넘친 줄을 볼 길이 없다').toMatch(/overflow-y-auto/);
-  expect(root.className, 'top 이 없으면 상자가 내용만큼 자라 보드를 덮는다').toMatch(/top-\[145px\]/);
+  /* 🔴 2026-10-01 실측: `top-[145px]` 는 **보드 높이를 두 번 셌다.** 이 상자의 기준 상자
+     (`offsetParent`)가 이미 보드 **아래**에서 시작하는데(폰 390×844 에서 y=205) 거기서 또
+     145 를 내려가, 띠가 **45px** 로 눌리고 자리도 틀렸다(시안은 250px). `top-0` 이면
+     보드 아랫변 바로 아래에서 시작한다 — 실측 205~395 = 190px.
+     계약은 그대로다: **위가 묶여 있어야** 상자가 내용만큼 자라 보드를 덮지 않는다. */
+  expect(root.className, '위가 안 묶이면 상자가 내용만큼 자라 보드를 덮는다').toMatch(/\btop-(0|\[\d+px\])/);
 });
 
 test('두 줄뿐인 흔한 턴은 아무것도 물러나지 않는다', () => {
@@ -418,7 +423,10 @@ test('🔴 띠는 위아래가 다 묶여 있다 — top 이 없으면 위로 �
   const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
   const root = container.firstElementChild as HTMLElement;
   expect(root.className, 'bottom 만 있으면 상자가 내용만큼 늘어나 스크롤도 마스크도 아무 일을 안 한다')
-    .toMatch(/top-\[\d+px\]/);
+    .toMatch(/\btop-(0|\[\d+px\])/);
+  /* 🔴 그리고 **보드 높이를 두 번 세지 않는다** — 기준 상자가 이미 보드 아래에서 시작한다.
+     `top-[145px]` 였을 때 폰 실측이 45px(시안 250px)였다. */
+  expect(root.className, '보드 높이를 두 번 세면 띠가 45px 로 눌린다').not.toMatch(/top-\[1\d\dpx\]/);
   /* 🔴 2026-10-01: `overflow-hidden` → `overflow-y-auto`. 자르는 대신 **올려서 본다**(ⓐ).
      위로 자라 보드를 덮는 것은 여전히 고정된 `top` 이 막고, 닿기 전 사라짐은 마스크가 맡는다. */
   expect(root.className).toMatch(/overflow-y-auto/);
@@ -473,4 +481,84 @@ test('🔴 ⑧ 줄이 다 나왔으면 대기 「…」은 없다 — 아이는 
     />,
   );
   expect(dotPapers(container).length).toBe(0);
+});
+
+test('🔴 ⑨ 줄 수가 **말풍선 수와 정확히 같다** — key 가 겹치면 낡은 줄이 남는다', () => {
+  /**
+   * 🔴 실사고 2026-10-01 (로컬 실측에서 잡음, 안 잡았으면 그대로 나갔다):
+   *    key 를 «나이»로 짓고 있었다 — `${msg.id}-bubble-${length-1-age}`.
+   *    스크롤 ⓐ 이후 모든 줄의 나이가 0 이라 **세 줄의 key 가 전부 같아졌고**,
+   *    React 가 낡은 노드를 남겨 **첫 줄이 두 번** 보였다
+   *    (폰 실측: 말풍선 3개인데 화면에 4장, 첫 줄 중복).
+   *
+   *    typecheck·기존 테스트는 전부 초록이었다 — 화면을 실제로 그려 보기 전에는 안 보이는 결함이다.
+   */
+  const { container } = render(
+    <StudioChatLog
+      {...props({
+        messages: [{ id: 'm1', text: FOUR.join(' '), isAI: true }],
+        sayBubbles: FOUR,
+        revealedBubbleCount: FOUR.length,
+      })}
+    />,
+  );
+  const shown = papers(container);
+  expect(shown.length, `말풍선 ${FOUR.length}개인데 화면에 ${shown.length}장 — key 가 겹쳤다`)
+    .toBe(FOUR.length);
+  expect(new Set(shown).size, '같은 글이 두 번 서 있다').toBe(FOUR.length);
+  expect(shown).toEqual(FOUR);
+});
+
+test('🔴 ⑨ 저장된 턴에서도 줄 수가 같다 — 두 분기 모두 같은 함정에 있었다', () => {
+  const { container } = render(
+    <StudioChatLog {...props({ messages: [{ id: 'm1', text: FOUR.join(' '), isAI: true, sayBubbles: FOUR }] })} />,
+  );
+  const shown = papers(container);
+  expect(shown.length).toBe(FOUR.length);
+  expect(new Set(shown).size).toBe(FOUR.length);
+});
+
+test('🔴 ⑨ 한 줄씩 열릴 때마다 정확히 한 장씩 는다 — 「톡! 한 번 = 한 줄」', () => {
+  /**
+   * 🔴 **반드시 `rerender` 로 본다.** 매번 새로 마운트하면 이 결함이 **안 잡힌다** —
+   *    중복 key 는 새 마운트에서는 올바로 그려지고, **다시 그릴 때** 낡은 노드가 남는다.
+   *    실제로 돌연변이(키를 나이로 되돌리기)를 넣었더니 fresh-mount 판 테스트는
+   *    **28개가 전부 초록**이었다(2026-10-01). 아이 화면은 한 줄씩 «다시 그려지며» 열린다.
+   */
+  const render1 = (n: number) =>
+    props({
+      messages: [{ id: 'm1', text: FOUR.join(' '), isAI: true }],
+      sayBubbles: FOUR,
+      revealedBubbleCount: n,
+    });
+  const { container, rerender } = render(<StudioChatLog {...render1(1)} />);
+  expect(papers(container).length, '첫 줄').toBe(1);
+  for (let n = 2; n <= FOUR.length; n++) {
+    rerender(<StudioChatLog {...render1(n)} />);
+    const shown = papers(container);
+    expect(shown.length, `${n}줄 공개인데 화면에 ${shown.length}장 — key 가 겹쳐 낡은 줄이 남았다`)
+      .toBe(n);
+    expect(new Set(shown).size, '같은 글이 두 번 서 있다').toBe(n);
+    expect(shown, '순서도 그대로여야 한다').toEqual(FOUR.slice(0, n));
+  }
+});
+
+test('🔴 ⑨ 턴이 끝나 저장본으로 바뀌어도 줄이 안 는다 — 실제로 여기서 4장이 됐다', () => {
+  /* 폰 실측 2026-10-01: 탭 1 → 2줄, 탭 2 → **4줄**(첫 줄 중복). 그 전이가 이 테스트다. */
+  const live = props({
+    messages: [{ id: 'm1', text: FOUR.join(' '), isAI: true }],
+    sayBubbles: FOUR,
+    revealedBubbleCount: FOUR.length,
+  });
+  const stored = props({
+    messages: [{ id: 'm1', text: FOUR.join(' '), isAI: true, sayBubbles: FOUR }],
+    sayBubbles: [],
+    revealedBubbleCount: 0,
+  });
+  const { container, rerender } = render(<StudioChatLog {...live} />);
+  expect(papers(container).length).toBe(FOUR.length);
+  rerender(<StudioChatLog {...stored} />);
+  const shown = papers(container);
+  expect(shown.length, `저장본으로 바뀌며 ${shown.length}장이 됐다`).toBe(FOUR.length);
+  expect(new Set(shown).size).toBe(FOUR.length);
 });
