@@ -369,6 +369,12 @@ const A11Y_ONLY: Allow[] = [
   { text: "잠긴 ${cell.count}장 — 열어보기", why: "PageStrip.cellLabel — aria 전용" },
   { text: "${appendixLabel} ${cell.slot}번째", why: "PageStrip.cellLabel — aria 전용" },
   { text: "잠긴 ${appendixLabel} ${cell.count}개 — 열어보기", why: "PageStrip.cellLabel — aria 전용" },
+  /* `talkLabel`(「낱말놀이 2 → 토론 2」) — 소비처는 `cellLabel` 하나이고 그 반환값은
+     `aria-label`로만 나간다(실측 2026-10-01: `grep -rn "talkLabel" src` → 선언·기본값·
+     `cellLabel` 호출 셋뿐. 칸의 얼굴은 `aria-hidden` 숫자 배지라 글자가 안 뜬다).
+     ⚠️ 영어 책에는 토론이 아예 안 붙는다(`bookLang !== "ko"` → 리프 0) — 번역 대상이 아니라
+        **그 경로가 없는** 것이다. 영어 책에 토론을 열면 이 줄은 즉시 거짓이 된다. */
+  { text: "이야기 나누기", why: "PageStrip: aria-label 전용(cellLabel — 토론 칸)" },
 ];
 
 /**

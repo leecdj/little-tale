@@ -92,6 +92,73 @@ test("page를 가진 칸은 왼→오 단조 증가한다 — activeCellIndex �
   }
 });
 
+/* ── 토론 칸 (「낱말놀이 2 → 토론 2」 · VITE_BOOK_TALK) ──────── */
+
+/**
+ * 뒤장은 **여전히 4장**이다 — 낱말놀이 3·4 자리에 토론 2장이 선다. 그래서
+ * `appendixCount`는 2로 줄고 `talkCount`가 2로 들어온다(합 4 = APPENDIX_PAGE_COUNT 불변).
+ */
+const talk = { storyPageCount: 10, freePreviewPages: 10, hasPaid: true, appendixCount: 2, appendixEntry: 11, talkCount: 2 };
+
+test("talkCount=2면 낱말놀이 칸 뒤에 토론 칸 2개, 쪽 번호 단조 증가", () => {
+  const cells = buildStrip(talk);
+  const tail = cells.slice(-4);
+  assert.deepEqual(tail.map((c) => c.kind), ["appendix", "appendix", "talk", "talk"]);
+  assert.deepEqual(tail.map((c) => c.page), [11, 12, 13, 14]);
+});
+
+/**
+ * 🔴 `slot`은 **뒤장 전체에서 몇 번째**다 — 토론 안에서의 1·2가 아니다.
+ *
+ * 세 곳이 같은 숫자를 말해야 한다: 스트립 배지 · aria 라벨 · 토론 쪽 자신의 별 트레일
+ * (`buildTalkLeaves`의 `position = backOffset + i + 1` → 3/4·4/4). 토론 칸이 1·2를 들면
+ * 스트립에 숫자가 1,2,1,2로 두 번 나오고(「칸 하나 = 목적지 하나」 위반) 조각색도 겹친다.
+ */
+test("토론 칸의 slot은 뒤장 통산 번호다 — 배지·라벨·쪽 트레일이 같은 숫자를 말한다", () => {
+  const back = buildStrip(talk).slice(-4);
+  assert.deepEqual(back.map((c) => (c.kind === "appendix" || c.kind === "talk" ? c.slot : null)), [1, 2, 3, 4]);
+});
+
+test("토론 칸도 page 단조 증가를 깨지 않는다 — activeCellIndex가 그대로 선다", () => {
+  const cells = buildStrip(talk);
+  const pages = pagesOf(cells);
+  for (let i = 1; i < pages.length; i++) {
+    assert.ok(pages[i] > pages[i - 1], `단조 위반: ${pages[i - 1]} → ${pages[i]}`);
+  }
+  assert.equal(cells[activeCellIndex(cells, 13)].kind, "talk");
+  assert.equal(cells[activeCellIndex(cells, 14)].kind, "talk");
+  assert.equal(cells[activeCellIndex(cells, 12)].kind, "appendix");
+});
+
+/**
+ * 🔴 **플래그 OFF는 무변경이어야 한다**(스펙 전제 · 편집장 요구). 인자를 안 주거나 0이면
+ *    `talkCount`가 아예 없던 때와 **칸 목록이 같아야** 한다 — 토론 블록이 길이 0 루프라도
+ *    돌아서 칸을 하나 흘리면 플립 인덱스가 밀려 책 전체가 어긋난다.
+ */
+test("talkCount가 없거나 0이면 종전 칸 목록과 동일하다 — OFF 경로 무변경", () => {
+  for (const base of [paid, free, { ...free, storyPageCount: 15, appendixEntry: 16 }]) {
+    const before = JSON.stringify(buildStrip(base));
+    assert.equal(JSON.stringify(buildStrip({ ...base, talkCount: 0 })), before, "talkCount: 0이 칸을 바꿨다");
+    assert.equal(JSON.stringify(buildStrip({ ...base, talkCount: undefined })), before, "talkCount: undefined가 칸을 바꿨다");
+  }
+  // 종전 모양 자체도 못 박는다 — 위 비교는 둘이 같이 틀어지면 통과한다.
+  assert.deepEqual(kinds(buildStrip(free)), [
+    "cover", "page", "page", "page", "page",
+    "locked-pages", "appendix", "locked-appendix",
+  ]);
+  assert.equal(buildStrip(paid).length, 26);
+  assert.equal(buildStrip(paid).some((c) => c.kind === "talk"), false);
+});
+
+test("appendixEntry가 없으면 토론 칸도 안 생긴다 — 목적지 없는 칸 금지", () => {
+  const cells = buildStrip({ ...talk, appendixEntry: undefined });
+  assert.equal(cells.some((c) => c.kind === "talk"), false);
+});
+
+test("음수 talkCount는 0으로 떨어진다", () => {
+  assert.equal(buildStrip({ ...talk, talkCount: -3 }).some((c) => c.kind === "talk"), false);
+});
+
 /* ── 현재 칸 ─────────────────────────────────────────────── */
 
 test("결제자의 현재 쪽이 그 쪽의 칸을 가리킨다", () => {

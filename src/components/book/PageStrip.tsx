@@ -22,6 +22,10 @@ export interface PageStripProps {
   appendixEntry?: number;
   freeAppendixSlots?: number;
   appendixLabel?: string;
+  /** 토론 칸 수(「낱말놀이 2 → 토론 2」면 2) — 낱말놀이 칸 뒤에 선다. 0이면 종전과 같다. */
+  talkCount?: number;
+  /** 토론 칸의 이름. 소비자 문구와 **한 낱말**이어야 한다(R13 — 한 물건에 이름 둘 금지). */
+  talkLabel?: string;
   onJump: (storyPage: number) => void;
   /** 삽화를 아직 굽는 중인가 — 낱말놀이 칸을 은은히 펄스시켜 "지금 놀 수 있다"를 알린다. */
   drawing?: boolean;
@@ -61,6 +65,8 @@ export function PageStrip({
   appendixEntry,
   freeAppendixSlots = 0,
   appendixLabel = "낱말놀이",
+  talkCount = 0,
+  talkLabel = "이야기 나누기",
   onJump,
   drawing = false,
   className,
@@ -69,8 +75,8 @@ export function PageStrip({
   const activeRef = useRef<HTMLButtonElement>(null);
 
   const cells = useMemo(
-    () => buildStrip({ storyPageCount, freePreviewPages, hasPaid, appendixCount, appendixEntry, freeAppendixSlots }),
-    [storyPageCount, freePreviewPages, hasPaid, appendixCount, appendixEntry, freeAppendixSlots],
+    () => buildStrip({ storyPageCount, freePreviewPages, hasPaid, appendixCount, appendixEntry, freeAppendixSlots, talkCount }),
+    [storyPageCount, freePreviewPages, hasPaid, appendixCount, appendixEntry, freeAppendixSlots, talkCount],
   );
   const active = activeCellIndex(cells, currentPage);
 
@@ -97,7 +103,11 @@ export function PageStrip({
       //    무료 낱말놀이가 결제 게이트로 튕긴다 — 지난 배치가 없앤 "무료 슬롯이 잠겨 보이던"
       //    결함의 재발이다. 부록 칸의 잠금은 `buildStrip`이 이미 칸 단위로 갈라놨다.
       //    잠긴 부록 칸도 같다 — 그 쪽 자체가 CTA 화면이라 게이트로 되돌리면 갈 곳이 없어진다.
-      if (cell.kind === "appendix" || cell.kind === "locked-appendix") return onJump(cell.page);
+      //    🔴 **토론 칸도 같은 쪽에 선다.** 토론 쪽 번호(13·14)는 본문 무료 경계(3)보다 크므로
+      //       통과시키면 CTA 게이트로 튕긴다. 토론이 붙는 책은 결제본뿐이라 지금은 `hasPaid`
+      //       덕에 지나가지만, 그 전제를 저 함수에 맡기면 결제 상태가 렌더 사이에 뒤집히는 창에서
+      //       아이가 누른 칸이 아닌 곳으로 날아간다(부록이 겪은 그 결함).
+      if (cell.kind === "appendix" || cell.kind === "locked-appendix" || cell.kind === "talk") return onJump(cell.page);
       onJump(resolveJumpTarget(cell.page, freePreviewPages, hasPaid));
     },
     [onJump, freePreviewPages, hasPaid],
@@ -141,7 +151,14 @@ export function PageStrip({
     };
   }, [cells]);
 
-  /** 핀이 보낼 곳 — 낱말놀이 첫 칸. 전부 잠겼으면 첫 잠긴 칸(= 그 장의 CTA 화면)이다. */
+  /**
+   * 핀이 보낼 곳 — 낱말놀이 첫 칸. 전부 잠겼으면 첫 잠긴 칸(= 그 장의 CTA 화면)이다.
+   *
+   * ⚠️ 토론 칸은 여기 안 넣는다(「낱말놀이 2 → 토론 2」에서도). 토론은 **항상 낱말놀이 뒤**라
+   *    뒤장의 첫 칸은 어느 구성에서도 낱말놀이 칸이고, 핀의 문구(`${appendixLabel}로 가기`)와
+   *    목적지가 그대로 맞는다. 토론을 후보에 넣으면 낱말놀이가 0장인 가상의 구성에서만
+   *    쓰이는 분기가 생기고(현행 배선은 `hasAppendix`일 때만 토론을 끼운다) 그때 문구가 거짓이 된다.
+   */
   const firstAppendixIndex = useMemo(
     () => cells.findIndex((c) => c.kind === "appendix" || c.kind === "locked-appendix"),
     [cells],
@@ -200,7 +217,7 @@ export function PageStrip({
             type="button"
             role="tab"
             aria-selected={isActive}
-            aria-label={cellLabel(cell, appendixLabel)}
+            aria-label={cellLabel(cell, appendixLabel, talkLabel)}
             data-appendix-first={isFirstAppendix ? "" : undefined}
             tabIndex={isActive ? 0 : -1}
             onClick={() => go(cell)}
@@ -260,7 +277,7 @@ function cellKey(cell: StripCell): string {
   }
 }
 
-function cellLabel(cell: StripCell, appendixLabel: string): string {
+function cellLabel(cell: StripCell, appendixLabel: string, talkLabel: string): string {
   switch (cell.kind) {
     case "cover":
       return "표지";
@@ -272,6 +289,11 @@ function cellLabel(cell: StripCell, appendixLabel: string): string {
       return `${appendixLabel} ${cell.slot}번째`;
     case "locked-appendix":
       return `잠긴 ${appendixLabel} ${cell.count}개 — 열어보기`;
+    /* 낱말놀이와 **같은 문법**(`<뒤장 이름> N번째`)이다 — 뒤장 4장은 한 여정이고 번호는
+       그 안의 자리다. 그래서 2+2면 「낱말놀이 1·2번째 → 이야기 나누기 3·4번째」로 이어지고,
+       배지 숫자·토론 쪽의 별 트레일과도 같은 숫자를 말한다. */
+    case "talk":
+      return `${talkLabel} ${cell.slot}번째`;
   }
 }
 
@@ -292,14 +314,19 @@ function CellFace({ cell, imageUrl, drawing }: { cell: StripCell; imageUrl?: str
     return <span className="block h-full w-full animate-pulse bg-primary/15" aria-hidden />;
   }
 
-  if (cell.kind === "appendix") {
+  /* 🔴 **토론 칸이 낱말놀이 칸과 같은 얼굴이다**(「낱말놀이 2 → 토론 2」). 뒤장 4장은 한
+     여정이고 `slot`은 그 안의 통산 번호라, 배지 색(`pieceColor(slot-1)`)이 종전 3·4번 칸과
+     **같은 색**으로 이어진다 — 스트립의 뒤장 네 칸이 오늘과 같은 색·같은 숫자를 유지한다.
+     ⚠️ `drawing` 펄스는 낱말놀이에만 둔다. 그 유인(결정 C-1)은 «그림 굽는 동안 할 일»인데
+        토론 쪽은 **그 쪽 삽화 위에** 서므로, 아직 안 그려진 동안 부르면 빈 띠로 데려간다. */
+  if (cell.kind === "appendix" || cell.kind === "talk") {
     return (
       <span
         aria-hidden
         className={cn(
           "grid h-full w-full place-items-center bg-peach/30",
           // 그리는 동안은 아이가 할 일이 없다 — 그 시간을 낱말놀이로 채우는 유인(결정 C-1).
-          drawing && "animate-pulse",
+          drawing && cell.kind === "appendix" && "animate-pulse",
         )}
       >
         {/*

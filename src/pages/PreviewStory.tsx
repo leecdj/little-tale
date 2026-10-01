@@ -41,6 +41,9 @@ import { appendixWordLanguage } from "@/lib/appendix/selectAppendixWords";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
 import { restoreAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
+import { isBookTalkEnabled } from "@/lib/bookTalkFlag";
+import { resolveTalkBook } from "@/lib/talk/resolveTalkBook";
+import { buildTalkLeaves } from "@/components/talk/talkPages";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces, theaterArtUrls } from "@/lib/pieceTheater";
 import { loadTheaterPieces, saveTheaterPieces } from "@/lib/theaterPieceStore";
@@ -1922,6 +1925,35 @@ const PreviewStory = () => {
     return appendixWordLanguage({ theme, background, branch: 0, language: storyData?.language });
   }, [storyData?.theme, storyData?.factPack, storyData?.language]);
 
+  /**
+   * 토론 2문항 — 「낱말놀이 2 → 토론 2」(`VITE_BOOK_TALK`, 기본 OFF). 한국어 책에서만.
+   *
+   * 48권 중 **어느 권인가**를 FE는 모른다(스키마에 분기 A/B가 없다 — `appendixWords`가 같은
+   * 사정이다). 그래서 `resolveTalkBook`이 테마·배경이 맞는 후보들의 인용문을 **이 책의 산문에서
+   * 역판정**하고, 맞는 것이 **정확히 하나일 때만** 돌려준다. 못 맞추면 `null` → 뒤장은 종전
+   * 낱말놀이 4슬롯 그대로다(책 길이·플립 인덱스가 안 바뀐다).
+   *
+   * ⚠️ **본문이 다 오기 전엔 판정하지 않는다** — `appendixWords`의 `whole`과 같은 규칙이다
+   *    (앞 2쪽만 와 있으면 인용문이 안 잡혀 분기를 잘못 고르거나 로딩 중에 뒤장이 바뀐다).
+   *    이 길이 게이트가 **무료 경로의 방어선**도 겸한다: 무료 미리보기는 본문이 `STORYBOOK_PAGE_COUNT`
+   *    미만이라 언제나 `null`이다. `hasPaid`를 따로 보지 않는 이유가 그것이다(정직한 조건이
+   *    하나면 충분하고, 두 개면 어긋난다).
+   */
+  const talkBook = useMemo(() => {
+    if (!isBookTalkEnabled() || bookLang !== "ko") return null;
+    const theme = typeof storyData?.theme === "string" ? storyData.theme : "";
+    const background = backgroundFromFactPack(storyData?.factPack);
+    if (!theme || !background || storyPages.length < STORYBOOK_PAGE_COUNT) return null;
+    return resolveTalkBook({ theme, background, pages: storyPages });
+  }, [storyData?.theme, storyData?.factPack, storyPages, bookLang]);
+  /**
+   * 뒤장의 **총수는 안 바뀐다**(`APPENDIX_PAGE_COUNT` = 4). 토론 2장이 낱말놀이 3·4 자리에
+   * 들어서는 것이라, 낱말놀이는 앞 2장으로 접히고(`appendixSlotsFor`가 앞에서 자른다)
+   * 토론이 뒤 2장을 받는다. 합이 4가 아니면 플립 인덱스가 밀려 책 전체가 어긋난다.
+   */
+  const appendixSlotCount: 2 | 4 = talkBook ? 2 : 4;
+  /** 토론 리프 수 — `items`가 2-튜플 타입이라 항상 2다(숫자를 박지 않고 데이터에서 읽는다). */
+  const talkCount = talkBook ? talkBook.items.length : 0;
 
   /**
    * 읽기 위치 바 → 임의 페이지 점프.
@@ -2837,6 +2869,19 @@ const PreviewStory = () => {
   }, [hasAppendix, readStoryPage]);
 
   /**
+   * 🔴 **토론에 도달했다**(「낱말놀이 2 → 토론 2」) — `appendix_opened`가 분모, 이것이 분자.
+   *
+   * 판정은 바로 위와 **같은 자리**다 — 손잡이(넘김·스트립 칸·레일)가 아니라 **읽고 있는 쪽**.
+   * 들어오는 길이 셋이라 손잡이마다 심으면 하나 빠뜨리는 순간 분모가 조용히 작아진다.
+   * 토론 첫 쪽 = 부록 진입 쪽 + 낱말놀이 장수(2). 장수를 숫자로 박지 않는다 —
+   * 플래그 OFF면 `appendixSlotCount`가 4라 토론 쪽이 없고, `talkBook`이 null이라 아예 안 쏜다.
+   */
+  useEffect(() => {
+    if (!hasAppendix || !talkBook) return;
+    if (readStoryPage >= appendixEntryPage(STORYBOOK_PAGE_COUNT) + appendixSlotCount) trackFunnel("talk_opened");
+  }, [hasAppendix, talkBook, appendixSlotCount, readStoryPage]);
+
+  /**
    * 🔴 **부록 리프에서는 하단 낭독이 잠긴다**(감사 2026-08-14 · 편집장 채택, 발견 3-1).
    *
    * 브라우저 실측: 낱말놀이 1장에서 「읽어줄게」를 누르니 책이 **본문 1쪽으로 넘어가고 활동이
@@ -2881,7 +2926,18 @@ const PreviewStory = () => {
    *      ② 창 크기를 바꿨을 때 겉 하드커버만 커지고 **속 페이지는 옛 치수로 남던 것**도 같이
    *         고쳐진다(react-pageflip은 init 시점 치수만 쓴다 — 그래서 remount가 유일한 길이다).
    */
-  const flipRemountKey = `${mobileSpread ? "spread" : "double"}-${bookWidth}x${bookHeight}-${hasAppendix ? "apx" : "noapx"}`;
+  /*
+   * 🔴 **토론 축도 들어간다**(「낱말놀이 2 → 토론 2」 · 2026-10-01).
+   *
+   * `talkBook`은 **본문이 다 온 뒤에** null → 책으로 뒤집힌다(판정에 산문 전체가 필요하다).
+   * 그 순간 뒤장 리프의 **개수는 그대로**(4장)인데 뒤 2장의 정체가 낱말놀이 3·4에서 토론
+   * 1·2로 **제자리 교체**된다 — key가 다르니 React는 4개를 언마운트하고 4개를 꽂는다.
+   * react-pageflip은 DOM을 직접 재배치하므로 그 교체는 위 주석의 `insertBefore NotFoundError`
+   * 와 **같은 종류의 위험**이다(개수 변화만 위험한 게 아니다). 그래서 여기에 축을 하나 더 둔다.
+   * 미결제는 본문이 미완이라 영영 `notalk`이고, 플래그 OFF도 항상 `notalk` — 두 경우 접미사가
+   * 상수라 remount 시점이 종전과 **완전히 같다**.
+   */
+  const flipRemountKey = `${mobileSpread ? "spread" : "double"}-${bookWidth}x${bookHeight}-${hasAppendix ? "apx" : "noapx"}-${talkBook ? "talk" : "notalk"}`;
   // remount 순간에만 재계산 → 그 위치부터 이어 읽기.
   const remountStartPage = useMemo(
     () => Math.max(0, storyPageToFlipIndex(lastStoryPageRef.current, mobileSpread)),
@@ -3439,6 +3495,7 @@ const PreviewStory = () => {
                         ])),
 
                     /* 부록 4장 — 본문 뒤, 뒤표지 앞. 낱말이 없으면 빈 배열이라 안 끼워진다.
+                       (「낱말놀이 2 → 토론 2」가 켜지면 여기가 2장, 바로 아래 토론이 2장 — 합은 그대로 4.)
                        ⚠️ react-pageflip 자식에 falsy 금지 → 반드시 스프레드로. */
                     ...(hasAppendix
                       ? buildAppendixLeaves({
@@ -3462,6 +3519,33 @@ const PreviewStory = () => {
                           /* 슬롯 1 보상(책 문장 낭독)의 TTS 스코프 — childName이 있어야 이름 문장이
                              전역 q9/가 아니라 이 스토리 폴더로 간다(P0-4 · appendixPages 주석). */
                           tts: { storyId: sessionStorage.getItem("dbStoryId"), childName: authorName },
+                          /* 몇 장을 세우나 — 토론이 붙으면 앞 2장으로 접힌다. 인자를 안 주면
+                             종전 4장(기본값)이라 플래그 OFF 경로는 한 글자도 안 바뀐다. */
+                          slotCount: appendixSlotCount,
+                        })
+                      : []),
+
+                    /* 토론 2문항 — 낱말놀이 뒤, 뒤표지 앞. 책이 **대화로 끝난다**(스펙 §4).
+                       `talkBook`이 null이면(플래그 OFF · 영어 책 · 권 판정 실패 · 본문 미완)
+                       빈 배열이라 종전 부록 4슬롯 그대로다.
+                       ⚠️ react-pageflip 자식에 falsy 금지 → 부록과 **같은 스프레드 꼴**로 끼운다. */
+                    ...(hasAppendix && talkBook
+                      ? buildTalkLeaves({
+                          book: talkBook,
+                          /* 밀리가 부르는 이름은 **주인공**이다(아이 이름이 아니다 — ADR-0027).
+                             저작 토큰 `{주인공}`을 `fillHero`가 이 값으로 채운다. */
+                          heroName: characterName,
+                          mobileSpread,
+                          /* 여백 분기의 축은 부록과 **같은 것** — 뷰포트가 아니라 리프의 짧은 변. */
+                          pageSide: leafShortSide(bookWidth, bookHeight),
+                          pages: displayPages,
+                          /* 슬롯 1 보상과 같은 스코프 — childName이 있어야 이름이 실린 문장이
+                             전역이 아니라 이 스토리 폴더로 떨어진다(보안 P0-4). */
+                          tts: { storyId: sessionStorage.getItem("dbStoryId"), childName: authorName },
+                          /* 별 트레일의 분자·분모 — 뒤장은 한 여정이므로 토론은 3·4번째다.
+                             스트립 칸의 `slot`도 같은 숫자를 말한다(`pageStrip.ts`). */
+                          backOffset: appendixSlotCount,
+                          backTotal: appendixSlotCount + talkCount,
                         })
                       : []),
 
@@ -3580,7 +3664,11 @@ const PreviewStory = () => {
                       hasPaid={hasPaidDigital}
                       pages={displayPages}
                       coverImageUrl={coverImageUrl}
-                      appendixCount={hasAppendix ? APPENDIX_PAGE_COUNT : 0}
+                      /* 🔴 뒤장 칸 수는 **리프 조립과 같은 값**이어야 한다 — 토론이 붙으면
+                         낱말놀이 2 + 토론 2다. 한쪽만 고치면 스트립 칸과 실제 쪽이 어긋나
+                         아이가 누른 칸이 아닌 데로 간다. 합은 여전히 APPENDIX_PAGE_COUNT. */
+                      appendixCount={hasAppendix ? appendixSlotCount : 0}
+                      talkCount={hasAppendix ? talkCount : 0}
                       appendixEntry={hasAppendix ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
                       freeAppendixSlots={FREE_APPENDIX_SLOT}
                       drawing={imageProgress.isActive}
@@ -3693,7 +3781,10 @@ const PreviewStory = () => {
                     hasPaid={hasPaidDigital}
                     pages={displayPages}
                     coverImageUrl={coverImageUrl}
-                    appendixCount={hasAppendix ? APPENDIX_PAGE_COUNT : 0}
+                    /* 폰 스트립과 **같은 값** — 둘 중 하나만 고치면 그 판형에서만 뒤장이
+                       4칸 낱말놀이로 남는다(한 화면에 진실이 둘이 되는 그 결함). */
+                    appendixCount={hasAppendix ? appendixSlotCount : 0}
+                    talkCount={hasAppendix ? talkCount : 0}
                     appendixEntry={hasAppendix ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
                     freeAppendixSlots={FREE_APPENDIX_SLOT}
                     drawing={imageProgress.isActive}

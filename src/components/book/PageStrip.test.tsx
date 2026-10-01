@@ -149,6 +149,46 @@ test('부록이 없으면 낱말놀이 칸 자체가 안 생긴다', () => {
   expect(container.querySelector('[aria-label^="잠긴 낱말놀이"]')).toBeNull();
 });
 
+/* ── 토론 칸 (「낱말놀이 2 → 토론 2」) ──────────────────────── */
+
+/** 결제본 + 뒤장 2+2. 토론은 결제본에만 붙으므로 미결제 픽스처를 쓰지 않는다. */
+const talkProps = (overrides: Record<string, unknown> = {}) =>
+  props({ hasPaid: true, storyPageCount: 10, freePreviewPages: 10, appendixCount: 2, appendixEntry: 11, talkCount: 2, ...overrides });
+
+test('토론 칸이 낱말놀이 뒤에 두 개 서고, 이름은 「이야기 나누기」다', () => {
+  const { container } = render(<PageStrip {...talkProps()} />);
+  // 표지 + 본문 10 + 낱말놀이 2 + 토론 2 = 15칸. 뒤장 총수는 종전과 같다.
+  expect(tabs(container)).toHaveLength(15);
+  expect(tabs(container).slice(-4).map((t) => t.getAttribute('aria-label'))).toEqual([
+    '낱말놀이 1번째', '낱말놀이 2번째', '이야기 나누기 3번째', '이야기 나누기 4번째',
+  ]);
+});
+
+/** 토론 쪽 번호(13·14)는 본문 무료 경계보다 크다 — 게이트로 접히면 안 된다. */
+test('토론 칸을 탭하면 그 쪽으로 간다 — CTA 게이트로 되돌리지 않는다', () => {
+  const onJump = vi.fn();
+  const { container } = render(<PageStrip {...talkProps({ onJump })} />);
+  fireEvent.click(byLabel(container, '이야기 나누기 3번째'));
+  expect(onJump).toHaveBeenCalledWith(13);
+  fireEvent.click(byLabel(container, '이야기 나누기 4번째'));
+  expect(onJump).toHaveBeenCalledWith(14);
+});
+
+test('토론 쪽에 서 있으면 그 칸이 현재 칸이다 — 낱말놀이 칸이 눌려 있지 않다', () => {
+  const { container } = render(<PageStrip {...talkProps({ currentPage: 14 })} />);
+  expect(byLabel(container, '이야기 나누기 4번째').getAttribute('aria-selected')).toBe('true');
+  expect(byLabel(container, '낱말놀이 2번째').getAttribute('aria-selected')).toBe('false');
+});
+
+/** 🔴 플래그 OFF = 무변경. `talkCount`를 안 주면 칸도 라벨도 오늘과 같다. */
+test('talkCount가 없으면 토론 칸이 없고 종전 낱말놀이 4칸 그대로다', () => {
+  const { container } = render(<PageStrip {...props({ hasPaid: true, appendixCount: 4, appendixEntry: 21 })} />);
+  expect(container.querySelector('[aria-label^="이야기 나누기"]')).toBeNull();
+  expect(tabs(container).slice(-4).map((t) => t.getAttribute('aria-label'))).toEqual([
+    '낱말놀이 1번째', '낱말놀이 2번째', '낱말놀이 3번째', '낱말놀이 4번째',
+  ]);
+});
+
 test('본문 15장으로 바뀌어도 같은 컴포넌트가 성립한다 — 상수 결합 0', () => {
   const { container } = render(
     <PageStrip {...props({ storyPageCount: 15, freePreviewPages: 3, appendixEntry: 16 })} />,

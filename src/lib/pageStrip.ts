@@ -47,7 +47,17 @@ export type StripCell =
   /** 열려 있는 낱말놀이 한 칸. */
   | { kind: "appendix"; page: number; slot: number }
   /** 접힌 잠긴 낱말놀이 `count`칸. `page` = 첫 잠긴 슬롯 = 그 자리의 CTA 화면. */
-  | { kind: "locked-appendix"; page: number; count: number };
+  | { kind: "locked-appendix"; page: number; count: number }
+  /**
+   * 열려 있는 토론 한 칸(「낱말놀이 2 → 토론 2」 · VITE_BOOK_TALK). 낱말놀이 칸 **뒤**에 선다.
+   *
+   * 🔴 `slot`은 **뒤장 전체에서 몇 번째**다 — 토론 안에서의 1·2가 아니다. 뒤장은 여전히 4장이고
+   *    (낱말놀이 2 + 토론 2) 그 4장은 **하나의 여정**이다. 토론 쪽 자신이 별 트레일에
+   *    3/4·4/4를 그리므로(`buildTalkLeaves`의 `position = backOffset + i + 1`) 스트립이 1·2를
+   *    말하면 두 화면이 서로 다른 번호를 가르친다. 덤으로 숫자가 1,2,1,2로 겹쳐
+   *    「칸 하나 = 목적지 하나」(이 파일 머리말)가 다시 깨진다.
+   */
+  | { kind: "talk"; page: number; slot: number };
 
 export type StripInput = {
   storyPageCount: number;
@@ -59,6 +69,11 @@ export type StripInput = {
   appendixEntry?: number;
   /** 무료로 열려 있는 낱말놀이 칸 수(스펙 D8 = 1). */
   freeAppendixSlots?: number;
+  /**
+   * 토론 칸 수(「낱말놀이 2 → 토론 2」면 2). 낱말놀이 칸 **뒤**에 선다.
+   * ⚠️ 없거나 0이면 토론 칸이 **하나도** 안 생긴다 — 플래그 OFF 경로는 종전과 완전히 같다.
+   */
+  talkCount?: number;
 };
 
 /**
@@ -96,6 +111,20 @@ export function buildStrip(input: StripInput): StripCell[] {
     if (lockedSlots > 0) cells.push({ kind: "locked-appendix", page: entry + openSlots, count: lockedSlots });
   }
 
+  /*
+    토론 칸 — 낱말놀이 칸 **뒤**, 쪽 번호는 계속 늘어난다(단조 증가 불변식 유지).
+    ⚠️ `slot`에 `appendixCount`를 더해 **뒤장 통산 번호**로 만든다 — 토론 쪽의 별 트레일과
+       같은 숫자여야 한다(`StripCell`의 `talk` 주석). 열린 슬롯 수가 아니라 **총 장수**를
+       더하는 이유: 번호는 책의 구조(뒤장 4장 중 몇 번째)이지 결제 상태가 아니다.
+  */
+  const talkCount = Math.max(0, input.talkCount ?? 0);
+  if (talkCount > 0 && input.appendixEntry !== undefined) {
+    const start = input.appendixEntry + appendixCount;
+    for (let s = 1; s <= talkCount; s++) {
+      cells.push({ kind: "talk", page: start + s - 1, slot: appendixCount + s });
+    }
+  }
+
   return cells;
 }
 
@@ -119,7 +148,11 @@ export function activeCellIndex(cells: readonly StripCell[], currentPage: number
         ⚠️ **구간 밖까지 삼키지 않는다.** 잠긴 슬롯은 `page`부터 `count`장뿐이다. 범위를 안 두면
            책 밖의 쪽 번호(계산 사고·복원 중간 상태)까지 이 칸으로 빨려 들어가
            "마지막 page 칸에 머문다"는 기존 계약이 깨진다.
-        ⚠️ `break`하지 않고 `continue`다 — 이 칸은 스트립의 마지막이고, 뒤에 올 칸이 없다.
+        ⚠️ `break`하지 않고 `continue`다. 종전 근거는 "이 칸이 스트립의 마지막"이었지만 이제
+           **토론 칸이 뒤에 올 수 있다**(「낱말놀이 2 → 토론 2」) — `continue`라서 그 경우에도
+           맞는다: 잠긴 구간에 서 있으면 뒤의 토론 칸은 `page > currentPage`로 break하고,
+           토론 쪽에 서 있으면 위 범위 판정이 빗나가 그 토론 칸이 현재 칸이 된다.
+           (실제로 둘이 같은 책에 함께 서지는 않는다 — 미결제 책에는 토론이 안 붙는다.)
       */
       if (currentPage >= cell.page && currentPage < cell.page + cell.count) active = i;
       continue;

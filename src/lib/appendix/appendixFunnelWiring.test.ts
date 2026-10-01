@@ -81,6 +81,32 @@ test("완주 판정이 장수 상수를 읽는다 — 숫자를 박지 않는다
   );
 });
 
+/**
+ * 🔴 **토론 도달**(「낱말놀이 2 → 토론 2」)도 같은 네 쌍을 지킨다.
+ *
+ * ①클라 ②서버 ③발사 지점을 여기서 잡고, ④계기판 쿼리는 문서 태스크가 붙인다 —
+ * 그때까지는 «분자는 쌓이는데 읽는 곳이 없는» 상태라는 것을 알고 있어야 한다.
+ */
+test("토론 도달 단계가 클라·서버 양쪽에 있다 — 한쪽만 고치면 400으로 조용히 거부된다", () => {
+  assert.ok(clientStages.includes("'talk_opened'"), "클라 ClientFunnelStage에 talk_opened가 없다");
+  assert.ok(
+    serverStages.includes('"talk_opened"'),
+    "서버 화이트리스트에 talk_opened가 없다 — trackFunnel이 400을 삼켜 «계측이 있는 줄 알고 0건»이 쌓인다",
+  );
+});
+
+test("토론 도달도 손잡이가 아니라 읽는 쪽으로 판정한다", () => {
+  assert.ok(
+    preview.includes('trackFunnel("talk_opened")'),
+    "PreviewStory가 talk_opened를 쏘지 않는다 — 뒤장을 반 가른 개편의 유일한 분자가 사라진다",
+  );
+  assert.match(
+    preview,
+    /readStoryPage >= appendixEntryPage\(STORYBOOK_PAGE_COUNT\) \+ appendixSlotCount/,
+    "토론 첫 쪽 판정에 낱말놀이 장수가 숫자로 박혔다 — 장수가 바뀌면 영영 안 찍힌다",
+  );
+});
+
 /** 숫자가 쌓이는데 읽는 곳이 없으면 그건 계측이 아니다(orphan). */
 test("계기판에 읽는 쿼리가 있다 — 세 단계 전부", () => {
   for (const stage of STAGES) {
