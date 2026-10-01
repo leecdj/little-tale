@@ -162,14 +162,41 @@ async function main() {
    */
   const wide = dirRaw === "wide";
   const suffix = wide ? "-wide" : "";
-  const still = resolve(ROOT, `public/assets/scenes/${theme}-${sceneRaw}${suffix}.webp`);
+  /**
+   * 🔴 **출발 그림을 바꿀 수 있다** (`SCENE_START`) — 편집장 지시 2026-10-01.
+   *
+   * 기본은 그 장면의 원본 그림이다. 그런데 모델이 **원본에 없던 것을 자라게** 만들면
+   * (실제: 나무 0그루인 그림 → 나무 여러 그루인 영상) 루프의 머리 0.8초가
+   * «원본 그림 ↔ 꼬리»를 섞어 **나무가 스르르 생겼다 사라진다.**
+   *
+   * 그래서 **이미 다 자란 프레임**(앞선 판의 중간 프레임)을 출발로 주면,
+   * 머리와 꼬리가 같은 세계가 되어 흔들리기만 한다. 편집장 표현 그대로:
+   * 「새 영상에서 나무들이랑 다 있는 부분, 그걸 활용해서 클립을 만드는 거야」.
+   */
+  const still = process.env.SCENE_START
+    ? resolve(ROOT, process.env.SCENE_START)
+    : resolve(ROOT, `public/assets/scenes/${theme}-${sceneRaw}${suffix}.webp`);
   if (!existsSync(still)) throw new Error(`배경 그림이 없다: ${still}`);
   const out = resolve(ROOT, `public/assets/scenes/${theme}-${sceneRaw}${suffix}.mp4`);
   if (existsSync(out) && !process.env.FORCE) {
     console.log(`이미 있다 (FORCE=1 로 덮어쓴다): ${out}`);
     return;
   }
-  const prompt = readFileSync(PROMPT_FILE, "utf8");
+  /**
+   * 🔴 **장면 하나만 규칙을 풀 수 있다** (`SCENE_PROMPT_ADD`) — 편집장 지시 2026-10-01.
+   *
+   * 기본 프롬프트의 가장 강한 두 규칙은 「객체를 늘리지 마라」와 「아무것도 날아가지 마라」다.
+   * 그런데 growth-8 처럼 **원래 그림이 너무 고요한** 장면은 그 규칙대로 구우면 거의 정지로 보인다
+   * (편집장: 「너무 안 움직인다, 새가 좀 날아다니거나 해야겠다」).
+   *
+   * ⚠️ 이건 **의도된 예외**다. 그 장면의 영상은 원본 그림보다 객체가 늘어난다 —
+   *    굽고 나서 뜨는 「객체가 늘었으면 못 쓴다」 경고를 **그 장면에서는 합격으로 읽어야 한다.**
+   *    전역 프롬프트를 고치면 24편 전부가 바뀐다. 그래서 한 장면에만 붙인다.
+   * ⚠️ 과거에 반대 방향으로 과잉 교정한 적이 있다(「잔잔」을 두 번 오독 → 비행 전면 금지).
+   *    푸는 쪽도 **그 장면에만** 푼다.
+   */
+  const prompt = readFileSync(PROMPT_FILE, "utf8")
+    + (process.env.SCENE_PROMPT_ADD ? `\n\n${process.env.SCENE_PROMPT_ADD}\n` : "");
 
   console.log(`굽는다: ${theme}-${sceneRaw}${suffix}  (${wide ? "가로 16:9" : "세로 3:4"} · ${SCENE_RES} · ${SCENE_RES === "1080p" ? "17.5 크레딧 ≈ 1,200원" : "8.75 크레딧 ≈ 600원"})`);
   const raw = "/tmp/_scene_raw.mp4";
