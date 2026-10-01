@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { backMatterParen, backMatterItems, backMatterTail, TALK_LABEL } from "./backMatterCopy.ts";
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
+import { APPENDIX_WORD_BANNED_PHRASES } from "./checkoutProduct.ts";
 
 const NB = " ";
 
@@ -39,9 +40,13 @@ test("backMatterItems: ON = 두 줄(낱말놀이 2장 · 이야기 나누기 2�
   assert.equal(items.length, 2);
   assert.match(items[0], /낱말놀이 2장/);
   assert.match(items[1], new RegExp(`${TALK_LABEL} 2장`));
-  // F3 교훈 — 낱말 출처를 "책에 나온"으로 말하지 않는다(checkoutProduct.ts 머리 주석과 같은 금칙).
+  // F3 교훈 — 낱말 출처를 "책에 나온"으로 말하지 않는다. 금지어는 checkoutProduct.ts의
+  // APPENDIX_WORD_BANNED_PHRASES를 **import해서** 쓴다 — 여기 따로 리터럴로 옮겨 적으면
+  // 그쪽이 늘어도 여기는 모르는 드리프트가 생긴다(편집장 판정이 사는 곳은 한 곳뿐).
   for (const item of items) {
-    assert.ok(!/책에 나온|책 속 낱말|이야기에 나온/.test(item), `ON 항목 "${item}"에 허위 출처 표현`);
+    for (const banned of APPENDIX_WORD_BANNED_PHRASES) {
+      assert.ok(!item.includes(banned), `ON 항목 "${item}"에 허위 출처 표현 "${banned}"`);
+    }
   }
 });
 
