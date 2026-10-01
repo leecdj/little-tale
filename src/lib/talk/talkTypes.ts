@@ -1,24 +1,5 @@
 /** 책에서 나온 말은 {q}로 — 화면에선 “ ” + --book-dialogue 색, 한 줄 독립. */
 export type TalkLine = ReadonlyArray<string | { q: string }>;
-
-/**
- * 속마음 질문 지면의 **분리안** — 스펙 §13.2 「두 장이 각각 다른 시스템이야」.
- *
- * 왜 축이 여기 하나뿐인가: 낱말놀이의 현재 모양은 **플래그 OFF의 라이브 제품**이라 한 픽셀도
- * 못 건드린다(§13.2 금지). 그래서 「완전 다른 것처럼」은 전부 속마음 질문 쪽에서 만들어야 한다.
- *
- * - `current` — 지금 ON 경로가 그리는 모양(책 종이 + 액자 삽화). 캡처의 「전」이다.
- * - `ground`  — 안 A 「대화하는 자리」: **바탕을 바꾼다**(책 크림 종이 → 무대 그라데이션
- *               `--stage-top`→`--stage-bottom`) + 삽화가 리프를 꽉 채운다 + 절 이름이 머리글로 선다.
- * - `card`    — 안 B 「장면을 뽑아낸 카드」: **물성을 바꾼다**(바탕은 책 쪽에 가깝게 가라앉히고,
- *               삽화+대화가 그 위에 **한 장의 카드**로 떠 있다).
- *
- * 🔴 **제품 플래그가 아니다.** 고르는 곳은 QA 하네스(`/_design`)의 알약 하나이고, 기본값은
- *    `current`다 — 즉 `PreviewStory`·공유 뷰어·랜딩은 이 인자를 넘기지 않으므로 ON/OFF 두
- *    라이브 경로의 렌더가 이 타입 때문에 바뀌는 일은 없다. 편집장이 고르면 그 하나를 박고
- *    나머지와 이 타입을 **지운다**(후속 과제).
- */
-export type TalkTreatment = "current" | "ground" | "card";
 export type TalkFollowWhen = "바로 대답하면" | "모른다고 하면" | "다른 얘기를 하면";
 export interface TalkFollow { when: TalkFollowWhen; say: string }
 export interface TalkItem {

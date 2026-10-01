@@ -3564,10 +3564,11 @@ const PreviewStory = () => {
                           /* 슬롯 1 보상과 같은 스코프 — childName이 있어야 이름이 실린 문장이
                              전역이 아니라 이 스토리 폴더로 떨어진다(보안 P0-4). */
                           tts: { storyId: sessionStorage.getItem("dbStoryId"), childName: authorName },
-                          /* 별 트레일의 분자·분모 — 뒤장은 한 여정이고 속마음 질문이 그 **1·2**다
-                             (§13.1). 앞에 선 뒤장 장수가 0이므로 `backOffset`도 0 — 숫자가 아니라
-                             «앞에 아무것도 없다»는 구조다. 스트립 칸의 `slot`도 같은 1·2를
-                             말한다(`pageStrip.ts`). */
+                          /* 하단 진행 기호의 분자·분모 — 뒤장은 한 여정이고 속마음 질문이 그
+                             **1·2**다(§13.1). 앞에 선 뒤장 장수가 0이므로 `backOffset`도 0 —
+                             숫자가 아니라 «앞에 아무것도 없다»는 구조다. 스트립 칸의 `slot`도
+                             같은 1·2를 말한다(`pageStrip.ts`). 기호 자체는 낱말놀이와 **같은
+                             부품**이다(§13.3 · `BackMatterMark`). */
                           backOffset: 0,
                           backTotal: appendixSlotCount + talkCount,
                         })
@@ -3605,6 +3606,15 @@ const PreviewStory = () => {
                           /* 몇 장을 세우나 — 토론이 붙으면 앞 2장으로 접힌다. 인자를 안 주면
                              종전 4장(기본값)이라 플래그 OFF 경로는 한 글자도 안 바뀐다. */
                           slotCount: appendixSlotCount,
+                          /* 쪽 마크를 **뒤장 통산**으로 민다(§13.3 — 하나의 시스템). 속마음 질문
+                             `talkCount`장이 앞에 서므로 낱말놀이는 3/4·4/4를 말하고, 읽기 위치
+                             바의 칸 배지(`buildStrip`도 `talkCount + s`로 센다)와 같은 숫자·같은
+                             조각색이 된다.
+                             🔴 플래그 OFF·영어 책은 `talkCount`가 0이고 `appendixSlotCount`가 4라
+                                `backOffset: 0` · `backTotal: 4` — 종전 렌더와 byte-identical이다
+                                (`appendixMarkParity.test.tsx`가 그 자[尺]). */
+                          backOffset: talkCount,
+                          backTotal: appendixSlotCount + talkCount,
                         })
                       : []),
 

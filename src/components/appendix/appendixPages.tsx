@@ -91,6 +91,14 @@ export interface BuildAppendixLeavesArgs {
    * 슬롯 3·4 분기는 그대로 둔다 — 플래그 OFF가 종전 그대로여야 한다.
    */
   slotCount?: 2 | 4;
+  /**
+   * **앞에 선 뒤장 장수** — 쪽 마크(`BackMatterMark`)의 번호를 뒤장 통산으로 만든다
+   * (스펙 §13.3). 속마음 질문이 앞에 서는 구성은 2 → 낱말놀이가 **3/4·4/4**를 말한다.
+   * 🔴 없으면 0 = 플래그 OFF = 종전 렌더 byte-identical(`appendixMarkParity.test.tsx`).
+   */
+  backOffset?: number;
+  /** 뒤장 전체 장수(쪽 마크의 분모). 없으면 낱말놀이 장수 — OFF는 그 둘이 같은 값이다. */
+  backTotal?: number;
 }
 
 /**
@@ -187,7 +195,7 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, s
 export function buildAppendixLeaves({
   wordSet,
   wordLanguage = "ko", authorName, mobileSpread, pageSide, hasPaid, onPayClick, storyPages, onGoToPage,
-  appendixEntry, lockedPageCount = 0, tts, slotCount = 4,
+  appendixEntry, lockedPageCount = 0, tts, slotCount = 4, backOffset = 0, backTotal,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
   if (words.length === 0) return [];
@@ -232,6 +240,10 @@ export function buildAppendixLeaves({
     const page = (
       <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy} narrow={narrow} lang={wordLanguage}
         slotCount={slots.length}
+        /* 쪽 마크의 번호·분모 — 뒤장 통산이다(§13.3). 둘 다 **호출부가 아는 구조**이고
+           기본값(0 · slots.length)이 플래그 OFF의 종전 렌더를 그대로 낸다. */
+        backOffset={backOffset}
+        backTotal={backTotal}
         /* 폰은 위 래퍼가 종이를 두른다 — 겹치지 않게 여기서는 뺀다. */
         withShell={!mobileSpread}>
         {/*

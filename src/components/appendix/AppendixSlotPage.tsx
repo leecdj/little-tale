@@ -1,9 +1,9 @@
 import { forwardRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { BackMatterMark } from "@/components/book/BackMatterMark";
 import { PAGE_SHELL } from "@/components/book/BookPages";
 import { APPENDIX_SLOTS, narrationFor, type AppendixSlot } from "@/lib/appendix/appendixJourney";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
-import { pieceColor } from "@/lib/rewardPieces";
 
 export interface AppendixSlotPageProps {
   /** 쪽 꼬리표의 언어 — 책 안에 인쇄되는 면이라 낱말과 같아야 한다. 없으면 "ko". */
@@ -14,6 +14,20 @@ export interface AppendixSlotPageProps {
    * 없으면 종전(`APPENDIX_SLOTS.length` = 4) — 기존 호출부는 한 글자도 안 바뀐다.
    */
   slotCount?: number;
+  /**
+   * **앞에 선 뒤장 장수** — 쪽 마크의 번호를 «제 절 안의 번호»에서 «뒤장 통산»으로 옮기는 값
+   * (스펙 §13.3 · 편집장 2026-10-02 「하나 시스템으로 보이게」). 속마음 질문 2장이 앞에 서면
+   * 2이고, 낱말놀이는 **3/4·4/4**를 말한다 — 읽기 위치 바 칸 배지와 같은 숫자·같은 조각색이다.
+   *
+   * 🔴 기본값 0 = **플래그 OFF**. 그때는 낱말놀이가 뒤장 전부라 통산 번호가 제 절 안의 번호와
+   *    같은 값이고, 렌더가 종전과 byte-identical이다(`appendixMarkParity.test.tsx`).
+   */
+  backOffset?: number;
+  /**
+   * 뒤장 전체 장수(= 쪽 마크의 분모). 없으면 `slotCount` — OFF는 낱말놀이 장수가 곧 뒤장
+   * 장수라 두 값이 같다. 숫자를 이 파일에 박지 않는다(호출부가 구조를 안다).
+   */
+  backTotal?: number;
   authorName: string;
   /**
    * 페이지가 넉넉한가(`isRoomyPage`). **뷰포트가 아니라 페이지 한 변**이 기준이다 —
@@ -49,7 +63,8 @@ export interface AppendixSlotPageProps {
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**(`BookPages.tsx:11`).
  */
 export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps>(
-  ({ slot, authorName, roomy, narrow = false, withShell = true, lang = "ko", slotCount = APPENDIX_SLOTS.length, children, className }, ref) => {
+  ({ slot, authorName, roomy, narrow = false, withShell = true, lang = "ko", slotCount = APPENDIX_SLOTS.length,
+     backOffset = 0, backTotal, children, className }, ref) => {
   /**
    * ⚠️ **이 면의 포인터를 플립북에서 격리한다** — 활동 상자가 아니라 **면 전체**다.
    *
@@ -141,20 +156,20 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
           세 곳이 같은 색·같은 숫자를 말하면 아이가 배울 기호가 하나로 준다.
           ⚠️ 좁은 페이지에서도 남긴다 — 이 줄이 곧 "여기는 본문이 아니다"의 유일한 표시다.
              비용은 한 줄(≈18px)이고, 활동은 위 `flex-1`이 남는 세로를 그대로 가진다.
+
+          🔴 **네 번째 자리가 합류했다**(스펙 §13.3 · 편집장 2026-10-02 「하나 시스템으로 보이게」).
+             속마음 질문 지면이 쓰던 별 트레일이 은퇴하고 **같은 기호**를 쓴다 — 그래서 이 마크는
+             이제 부품 하나(`BackMatterMark`)에서 오고, 번호는 **뒤장 통산**이다(앞에 선 장수만큼
+             `backOffset`으로 밀린다 — 위 prop 주석). 플래그 OFF는 `backOffset` 0이라 종전과
+             byte-identical이고, 그 자[尺]는 `appendixMarkParity.test.tsx`가 쥔다.
         */}
-        <div className="flex flex-shrink-0 items-center justify-center gap-1.5 pt-1">
-          <span
-            className="h-1.5 w-1.5 shrink-0 rounded-full"
-            style={{ backgroundColor: pieceColor(slot.index - 1) }}
-            aria-hidden
-          />
-          <span
-            data-testid="appendix-page-mark"
-            className={cn("tracking-wide text-muted-foreground/70", roomy ? "text-xs" : "text-[10px]")}
-          >
-            {lang === "en" ? "Word play" : "낱말놀이"} {slot.index} / {slotCount}
-          </span>
-        </div>
+        <BackMatterMark
+          label={lang === "en" ? "Word play" : "낱말놀이"}
+          position={slot.index + backOffset}
+          total={backTotal ?? slotCount}
+          roomy={roomy}
+          testId="appendix-page-mark"
+        />
       </div>
     </div>
   );

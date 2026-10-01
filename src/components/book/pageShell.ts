@@ -10,18 +10,9 @@
  *    `ref`도 그쪽이 쓴다(DEV-LESSONS "리프 루트의 style").
  */
 
-/**
- * 리프 한 장의 **기하**(모서리·테두리·글꼴) — 색도 그림자도 없다. 크림 종이와 흰 종이가 이 값을
- * 공유하고, 「종이가 아닌 리프」(속마음 질문 분리안 §13.2)도 같은 기하 위에 선다.
- *
- * 🔴 `export`한 이유(2026-10-02, 스펙 §13.2): 속마음 질문 분리안 A·B는 **바탕색·그림자를 갈면서도
- *    리프의 기하는 그대로여야 한다** — react-pageflip이 넘기는 물건이 쪽마다 다른 모서리를 가지면
- *    펼침이 어긋난다. 이 문자열을 저쪽에 베껴 쓰면 radius 토큰이 바뀌는 날 두 벌이 갈린다.
- *    색·그림자는 아래 네 상수(`PAGE_SHELL*`)가, 기하는 이 하나가 쥔다.
- */
-export const PAGE_SHELL_FINISH =
+/** 종이의 마감 — 색을 뺀 전부(모서리·테두리·글꼴). 크림 종이와 흰 종이가 이 값을 공유한다. */
+const SHELL_FINISH =
   "h-full relative overflow-hidden rounded-lg border border-black/[0.06] font-sans ";
-const SHELL_FINISH = PAGE_SHELL_FINISH;
 
 /**
  * 종이가 지면 위에 떠 있는 그림자 — 세 겹(윗변 하이라이트 · 옆 · 아래). **낱장 전용.**

@@ -1,20 +1,24 @@
 import { useState } from "react";
 import { ChevronDown, CornerDownRight, Play } from "lucide-react";
+import { BackMatterMark } from "@/components/book/BackMatterMark";
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
-import { ProgressStars } from "@/components/ui/ProgressStars";
 import { useAppendixAudio, type AppendixTtsScope } from "@/hooks/useAppendixAudio";
 import { TALK_LABEL } from "@/lib/backMatterCopy";
 import { fillHero, lineToText } from "@/lib/talk/fillHero";
-import type { TalkItem, TalkLine, TalkTreatment } from "@/lib/talk/talkTypes";
+import type { TalkItem, TalkLine } from "@/lib/talk/talkTypes";
 import { cn } from "@/lib/utils";
 import { ParentHelpSheet } from "./ParentHelpSheet";
 
 export interface TalkPageProps {
   item: TalkItem;
   heroName: string;
-  /** 뒤 4장 중 몇 번째인가(낱말놀이 2 뒤라 3·4) — 별 트레일 */
+  /**
+   * 뒤 4장 중 몇 번째인가 — **뒤장 통산 번호**(§13.1로 속마음 질문이 맨 앞이라 1·2).
+   * 하단 가운데 진행 기호(`BackMatterMark`)의 분자이고, 조각색도 이 숫자가 정한다.
+   */
   position: number;
+  /** 뒤장 전체 장수 = 진행 기호의 분모(4). */
   total: number;
   /** desk 변형 안에서도 두 크기가 있다 — 데스크톱(576px)=true, 아이패드 세로(~361px)=false. */
   roomy: boolean;
@@ -22,11 +26,6 @@ export interface TalkPageProps {
   narrow: boolean;
   tts: AppendixTtsScope;
   variant: "desk" | "phone";
-  /**
-   * 분리안(§13.2) — 기본 `current`가 라이브 ON 모양이다. 이 축이 바꾸는 것은 **바탕과 머리글**
-   * 둘뿐이고, 말풍선·터치 타깃·시트·읽어줄게·`motion-reduce`는 세 안이 공유한다.
-   */
-  treatment?: TalkTreatment;
   className?: string;
 }
 
@@ -66,7 +65,7 @@ export function Lines({ lines, heroName, className }: { lines: readonly TalkLine
  * `ParentHelpSheet` 바텀시트로 뜬다. `open`·`picked`는 **여기 TalkPage가 그대로 들고 있다** — 어느
  * 표현(인라인/시트)을 쓰든 같은 state라 질문 말풍선(`talk-ask`)은 그 상태 변화에 전혀 영향받지 않는다.
  */
-export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, variant, treatment = "current", className }: TalkPageProps) {
+export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, variant, className }: TalkPageProps) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const { play } = useAppendixAudio(true, tts);
@@ -85,62 +84,29 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
                짧은 창 390 넘침이 131px 그대로였다). basis auto면 부족분이 생기고 → 띠가
                `shrink:999`로 먼저 140px까지 양보하고 → 그래도 모자라면 이 종이가 줄며 내부
                스크롤이 된다(잘림이 아니라 스크롤이 남는 것이 중요하다). grow 1은 그대로라
-               넉넉한 리프에서 종이가 남은 자리를 다 덮는다(틈 없음).
-
-               🔴 **분리안(§13.2)은 이 «올라오는 종이 카드»를 쓰지 않는다** — `-mt-[26px]` +
-                  위쪽 그림자 + 둥근 윗변이 바로 「그림 위로 종이가 올라온다」는 책의 말이다.
-                  A는 종이를 아예 걷어 대화가 **무대 바탕 위에** 바로 앉고(리프가 그라데이션),
-                  B는 그림까지 **한 카드 안**에 들어가므로 카드 안에서 겹칠 것이 없다.
-                  셋 다 `[flex:1_1_auto]`는 그대로다 — 띠 양보 계약(위 단락)은 안과 무관하다. */
-          ? cn(
-              "[flex:1_1_auto] gap-1 px-4 pb-1",
-              treatment === "current" && "relative z-[1] -mt-[26px] rounded-t-[18px] bg-paper pt-2.5 shadow-[0_-8px_20px_rgba(0,0,0,0.08)]",
-              treatment === "ground" && "pt-3",
-              treatment === "card" && "pt-2.5",
-            )
+               넉넉한 리프에서 종이가 남은 자리를 다 덮는다(틈 없음). */
+          ? "relative z-[1] -mt-[26px] [flex:1_1_auto] gap-1 rounded-t-[18px] bg-paper px-4 pt-2.5 pb-1 shadow-[0_-8px_20px_rgba(0,0,0,0.08)]"
           : roomy
             /* 부모 영역 밀도 조정(controller 2026-10-01 fix round 1) — R10이 읽어줄게·토글·칩을
                44px로 올리며 쓴 ~30px를 여기서 되찾는다. 576·1180(roomy=true) 전용 — 아이 쪽
                말풍선 자체 패딩·글자는 그대로, 여백만 줄인다. */
-            /* 🔴 안 B만 상·하를 **4px로 조인다**(`pt-1 pb-1`). 카드 들여쓰기(`TALK_CARD_INSET`)와
-               카드 테두리가 이미 바깥 여백을 주고 있어서, 그 위에 12px을 또 두면 같은 여백을 두 번
-               내는 셈이고 그 24px이 그대로 **펼침 여유**에서 빠진다. 가장 빡빡한 치수(노트북 1180 ·
-               리프 557)의 여유가 7px뿐이라 거기서 11px 넘쳤다 → 들여쓰기 8px + 이 4px 조합으로
-               **1180·576 둘 다 0**이 된다(실측 2026-10-02). 좌·우는 건드리지 않는다 — 줄바꿈 지점이
-               달라지면 「같은 글을 다른 안에서 본다」는 비교 조건이 깨진다. */
-            ? cn("h-full gap-1.5 px-8", treatment === "card" ? "pt-1 pb-1" : "pt-3 pb-3")
+            ? "h-full gap-1.5 px-8 pt-3 pb-3"
             /* narrow-desk(≈340-479px, 아이패드 세로)도 fix round 2에서 같은 폭으로 조인다 —
                root 수준 패딩·gap까지는 허용 범위지만, 이 칸이 접힘 상태에서도 넘치는 진짜
                원인은 아래(fix round 2 보고)라 이 한 줄만으로는 0에 못 미친다. */
-            : cn("h-full gap-1.5 px-5", treatment === "card" ? "pt-1 pb-1" : "pt-3 pb-3"),
+            : "h-full gap-1.5 px-5 pt-3 pb-3",
         className,
       )}
     >
-      {/* 🔴 두 쪽 **같은 이름**이다(스펙 §12 — 종류별 배지 「우리 책 / 속마음 / 함께」는 UI에서
-          은퇴했다). 이름은 `TALK_LABEL` 하나에서만 온다 — 진행 바 칸·소비자 문구와 같은 글자.
+      {/* 🔴 **상단 줄(별 트레일 + 코너 이름)이 통째로 은퇴했다**(스펙 §13.3 · 편집장 2026-10-02
+             「아니다 그냥 분리하지 말자. 하나 시스템으로 보이게 만들자」).
 
-          안 A(§13.2 「절 이름 머리글 노출」)에서는 그 이름이 **코너 라벨에서 머리글로 승격**한다 —
-          자리를 왼쪽 맨 앞으로 옮기고 헤어라인을 깔아 「여기서부터 다른 절」이라고 말한다.
-          별 트레일은 오른쪽으로 비켜 앉는다(읽는 순서: 이름 → 진행). **크기는 그대로 `text-xs`**다 —
-          지시가 「조용한 머리글」이고, 키울 세로가 애초에 없다(아래 주석의 1180 실측). */}
-      {!phone && (treatment === "ground" ? (
-        /* 🔴 **글자를 키우지 않는다 — 자리와 선만으로 머리글이 된다.** 처음엔 14px로 올렸는데
-           노트북 1180(리프 557)에서 문항 2 펼침이 **8px 넘쳤다**(실측 2026-10-02). 그 치수의
-           여유는 애초에 7px뿐이라(현재안 실측) 머리글이 쓸 수 있는 세로는 **한 자릿수**다.
-           그래서 크기는 코너 라벨과 **같은 `text-xs`**로 두고, 승격은 ①왼쪽 맨 앞이라는 자리
-           ②굵기·자간 ③아래 헤어라인으로만 한다. `pb-0.5`(2px)도 그 예산에서 나온 값이다. */
-        /* `items-center`다 — `items-baseline`로 뒀더니 별 트레일이 글자 베이스라인에 맞춰 내려앉으며
-           줄 상자가 **4px 높아졌다**(16 → 20px 실측). 1180의 여유가 7px뿐이라 그 4px이 비싸다. */
-        <div className="flex items-center justify-between border-b border-border/70 pb-0.5">
-          <span className="text-xs font-extrabold tracking-wide text-muted-foreground">{TALK_LABEL}</span>
-          <ProgressStars total={total} current={position} />
-        </div>
-      ) : (
-        <div className="flex items-center justify-between">
-          <ProgressStars total={total} current={position} />
-          <span className="text-xs font-semibold text-muted-foreground">{TALK_LABEL}</span>
-        </div>
-      ))}
+          별 트레일은 낱말놀이·읽기 위치 바·여정 레일이 공유하는 **조각색 점 + 숫자** 규칙 밖에서
+          네 번째 기호를 만든 것이었다(그 규칙의 근거 = 편집장 2026-08-14 · `AppendixSlotPage`의
+          쪽 마크 주석 「세 곳이 같은 색·같은 숫자를 말하면 아이가 배울 기호가 하나로 준다」).
+          이름과 번호는 이제 **지면 하단 가운데**의 `BackMatterMark` 한 줄이 같이 말한다 —
+          낱말놀이 쪽과 같은 자리·같은 치수·같은 문법이라 두 절이 한 물건으로 읽힌다.
+          덤으로 데스크 리프의 세로 한 줄(≈20px)이 펼침 여유로 돌아온다. */}
       <div className="flex items-start gap-2.5">
         <BrandFace size={phone ? 36 : 48} />
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -178,22 +144,8 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
       </div>
 
       {/* 토글↔패널 간격 — desk는 gap-1로 좁힌다(부모 영역, R10 44px의 대가를 여기서 되찾는다).
-          phone은 그대로(이미 371 접힘 0 계약을 만족 — 안 건드린다).
-
-          🔴 **안 A에서는 이 부모 영역이 «면»을 받는다**(`bg-card/75`) — 장식이 아니라 **대비 때문**이다.
-          A의 바탕은 아래로 갈수록 어두워지는 무대 그라데이션이고, 바닥(`--stage-bottom`)
-          위에서 `text-muted-foreground`는 **3.15:1**로 AA(4.5)를 못 넘는다(계산 실측 2026-10-02 —
-          토글 라벨·도움말 두 행 라벨 셋이 해당). 잉크를 올리면 「조용한 영역」이라는 위계가 깨지므로
-          면을 깔아 원래 잉크를 지킨다 — `--book-caption`을 쪼갰을 때와 같은 «면 색과 글자 색 분리»
-          패턴이다. 면 위 대비 **5.11:1**. 헤어라인은 면이 경계를 말하므로 걷는다.
-          부수 효과로 「대화 위 · 부모 패널 아래」라는 앱 화면의 꼴이 분명해진다(A의 주장과 같은 방향). */}
-      <div className={cn(
-        "mt-auto flex flex-col",
-        /* `py-0.5`(2+2) — 종전 `border-t`(1) + `pt-1`(4) = 5px와 **거의 같은 세로**다. 면을 깔면서
-           높이까지 늘리면 1180의 7px 예산을 그것만으로 다 쓴다(위 머리글 주석과 같은 실측). */
-        treatment === "ground" ? "rounded-xl bg-card/75 px-2 py-0.5" : "border-t border-border/60 pt-1",
-        phone ? "gap-1.5" : "gap-1",
-      )}>
+          phone은 그대로(이미 371 접힘 0 계약을 만족 — 안 건드린다). */}
+      <div className={cn("mt-auto flex flex-col border-t border-border/60 pt-1", phone ? "gap-1.5" : "gap-1")}>
         <button
           type="button"
           aria-expanded={open}
@@ -233,6 +185,13 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
           </div>
         )}
       </div>
+      {/* 🔴 **뒤장의 진행 기호**(§13.3) — 낱말놀이 쪽과 **같은 부품·같은 자리**(하단 가운데)다.
+             이름을 같이 말하므로 은퇴한 코너 라벨의 일까지 이 한 줄이 받는다. 번호는 뒤장
+             통산(`position` / `total`)이라 읽기 위치 바의 칸 배지와 같은 숫자·같은 조각색이다.
+          ⚠️ 폰에서도 선다 — 부록 폰 리프가 그렇기 때문이고(`AppendixSlotPage`의 「좁은 페이지에서도
+             남긴다」), 그 대신 그림 띠의 배지를 걷었다(같은 말을 한 리프에서 두 번 하지 않는다 ·
+             `talkPages.tsx`). 세로 비용은 띠가 먼저 양보해 흡수한다(`TALK_BAND_MAX` shrink 999). */}
+      <BackMatterMark label={TALK_LABEL} position={position} total={total} roomy={roomy} testId="talk-page-mark" />
       {!roomy && (
         <ParentHelpSheet
           open={open}

@@ -38,6 +38,45 @@ test("쪽 배지는 두 문항 모두 「속마음 질문」 — 종류별 라�
   expect(wish.container.textContent).toContain("속마음 질문");
   expect(wish.container.textContent).not.toContain("우리 책");
 });
+/* ── §13.3 하나의 시스템 — 진행 기호는 낱말놀이와 같은 것 하나 ──────────────── */
+
+/**
+ * 🔴 **별 트레일이 은퇴했다**(스펙 §13.3 · 편집장 2026-10-02 「하나 시스템으로 보이게」).
+ *
+ * 트레일은 낱말놀이 쪽 마크·읽기 위치 바 칸·여정 레일이 공유하는 조각색 점+숫자 규칙 밖에서
+ * 네 번째 기호를 만든 것이었다. `ProgressStars`는 코드에 남지만(책 만들기 흐름이 쓴다) **이
+ * 지면에서는** 한 번도 서지 않는다 — `role="progressbar"`가 그 존재의 자[尺]다.
+ */
+test("별 트레일 0 — 이 지면에 progressbar가 없다(§13.3 은퇴)", () => {
+  const { container } = render(<TalkPage {...base} />);
+  expect(container.querySelectorAll('[role="progressbar"]'), "별 트레일이 남아 있다").toHaveLength(0);
+  // 폰 변형에도 없다(애초에 없었다 — 되살아나지 않는 것을 잠근다).
+  cleanup();
+  const phone = render(<TalkPage {...base} roomy={false} variant="phone" />);
+  expect(phone.container.querySelectorAll('[role="progressbar"]')).toHaveLength(0);
+});
+
+/**
+ * 기호의 **문법**은 낱말놀이와 한 벌이다 — 「<절 이름> N / 총」 + 조각색 점, 하단 가운데.
+ * 분자가 2이므로 점 색은 `pieceColor(1)` = `--peach`(스트립의 2번째 칸과 같은 색).
+ */
+test("하단 진행 기호 — 「속마음 질문 2 / 4」 + 그 자리의 조각색 점", () => {
+  render(<TalkPage {...base} />);
+  const mark = screen.getByTestId("talk-page-mark");
+  expect(mark.textContent).toBe("속마음 질문 2 / 4");
+  const dot = mark.parentElement!.firstElementChild as HTMLElement;
+  expect(dot.getAttribute("style"), "조각색이 자리를 안 따른다").toContain("--peach");
+  /* 하단 가운데 — 부록 쪽 마크와 **같은 줄 꼴**(justify-center)이다. */
+  expect(mark.parentElement!.className).toContain("justify-center");
+  /* 지면의 **마지막** 자식 줄이다(= 바닥). 바텀시트는 roomy:true에선 렌더되지 않는다. */
+  expect(screen.getByTestId("talk-page").lastElementChild!.isSameNode(mark.parentElement)).toBe(true);
+});
+
+test("①소원은 1 / 4 — 번호는 인자에서 온다(지면에 박힌 숫자가 아니다)", () => {
+  render(<TalkPage {...base} item={MAGIC_TALK[0].items[0]} position={1} />);
+  expect(screen.getByTestId("talk-page-mark").textContent).toBe("속마음 질문 1 / 4");
+});
+
 test("도움말은 접혀 있고, 펼치면 두 행 + 칩 3 — 질문 노드는 같은 노드", () => {
   render(<TalkPage {...base} />);
   const ask = screen.getByTestId("talk-ask");

@@ -29,9 +29,6 @@
  *   node scripts/talk_sheet.mjs --out /tmp/talk-sheet/after
  *   node scripts/talk_sheet.mjs --out /tmp/talk-sheet/after --baseline /tmp/talk-sheet/before
  *        → sheet.html이 before/after를 나란히 놓는다(이게 편집장 제출물이다)
- *   node scripts/talk_sheet.mjs --treatment "안 A" --out /tmp/talk-sheet/anA
- *        → 하네스의 **분리안 알약**(스펙 §13.2)을 먼저 누르고 28컷을 찍는다. 안 주면 하네스
- *          기본값(「현재 — 책 종이」 = 라이브 ON 모양)이라 종전과 같은 시트가 나온다.
  */
 
 import { spawn } from "node:child_process";
@@ -58,15 +55,13 @@ const THIRD_CHIP_TEXT = "다른 얘기를 하면";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function parseArgs(argv) {
-  const out = { url: DEFAULT_URL, outDir: DEFAULT_OUT, baseline: null, renderOnly: false, treatment: null };
+  const out = { url: DEFAULT_URL, outDir: DEFAULT_OUT, baseline: null, renderOnly: false };
   for (let i = 2; i < argv.length; i += 2) {
     const k = argv[i];
     const v = argv[i + 1];
     if (k === "--url") out.url = v;
     else if (k === "--out") out.outDir = v;
     else if (k === "--baseline") out.baseline = v;
-    /** 분리안 알약(§13.2) — 라벨 **앞부분**이면 된다("안 A" / "안 B" / "현재"). */
-    else if (k === "--treatment") out.treatment = v;
     /* 재촬영 없이 시트만 다시 그린다 — 템플릿을 고쳤을 때 몇 분짜리 캡처를 되풀이하지 않는다. */
     else if (k === "--render-only") { out.renderOnly = true; i -= 1; }
   }
@@ -251,18 +246,9 @@ async function captureCut({ cdp, outDir, vp, item, state }) {
   };
 }
 
-async function capture({ cdp, outDir, treatment }) {
+async function capture({ cdp, outDir }) {
   const { evaluate } = cdp;
   const cuts = [];
-
-  /* 분리안을 먼저 고른다(§13.2) — 뷰포트·문항 알약과 달리 **한 번만** 누르면 되고, 그 상태는
-     이후 알약 클릭에도 유지된다(하네스 state). 못 찾으면 멈춘다 — 못 찾은 채로 찍으면 「현재」
-     28컷을 「안 A」라고 부르게 된다(하네스 알약을 전역으로 찾다 겪은 사고와 같은 종류). */
-  if (treatment) {
-    const ok = await evaluate(clickButtonText(treatment));
-    if (!ok) throw new Error(`분리안 알약을 못 찾았다: ${treatment} — /_design 하네스의 라벨을 확인할 것`);
-    await sleep(700);
-  }
 
   for (const vp of VIEWPORTS) {
     const okVp = await evaluate(clickButtonText(vp));
@@ -434,7 +420,7 @@ function writeSheet({ outDir, baseline, cuts, stamp }) {
 }
 
 async function main() {
-  const { url, outDir, baseline, renderOnly, treatment } = parseArgs(process.argv);
+  const { url, outDir, baseline, renderOnly } = parseArgs(process.argv);
   mkdirSync(outDir, { recursive: true });
 
   if (renderOnly) {
@@ -465,7 +451,7 @@ async function main() {
     });
     await cdp.send("Page.navigate", { url });
     await sleep(4000);
-    cuts = await capture({ cdp, outDir, treatment });
+    cuts = await capture({ cdp, outDir });
   } finally {
     chrome.kill();
   }

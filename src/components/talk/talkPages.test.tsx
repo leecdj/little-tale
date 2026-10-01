@@ -30,15 +30,22 @@ test("R8 — 아이패드 세로(361px)는 roomy:false, 데스크탑(576px)은 r
   }
 });
 /**
- * 배지는 두 쪽 **같은 이름**(§12 — 종류별 라벨 은퇴) · 번호는 뒤장 통산 **1·2**(§13.1).
- * 🔴 `backOffset`을 그대로 쓰는지 재는 자[尺]다 — 숫자를 컴포넌트에 박으면 여기서 3/4가 나온다.
+ * 폰 리프 — 그림 띠는 그 항목의 그림이고, 번호는 **`TalkPage`로 흘러간다**(§13.1 통산 1·2).
+ *
+ * 🔴 **띠 위의 배지(「속마음 질문 · N/4」)는 §13.3으로 은퇴했다** — 이름·번호를 말하는 기호는
+ *    이제 종이 하단 가운데의 `BackMatterMark` 하나뿐이다(낱말놀이와 같은 부품). 그래서 이
+ *    테스트는 «배지 문자열»이 아니라 «번호가 통로를 지나는가»를 잰다 — `backOffset`을 그대로
+ *    쓰는지의 자[尺]이고, 숫자를 컴포넌트에 박으면 아래 `backOffset: 2` 테스트가 붉어진다.
  */
-test("폰 그림 띠 — 그 항목의 그림 + 「속마음 질문」 · position/backTotal", () => {
+test("폰 리프 — 그 항목의 그림 + position/total이 TalkPage로 간다(띠 배지는 은퇴)", () => {
   const leaves = buildTalkLeaves({ ...base, mobileSpread: true });
   for (const [i, page] of [1, 7].entries()) {
-    const band = JSON.stringify(leaves[i].props);
-    expect(band).toContain(`/img/${page}.webp`);
-    expect(band).toContain(`${TALK_LABEL} · ${i + 1}/4`);
+    const leaf = JSON.stringify(leaves[i].props);
+    expect(leaf).toContain(`/img/${page}.webp`);
+    expect(leaf, "하단 기호의 분자가 TalkPage로 안 간다").toContain(`"position":${i + 1}`);
+    expect(leaf, "분모가 뒤장 4장이 아니다").toContain('"total":4');
+    expect(leaf, `띠 배지가 남아 있다(§13.3 은퇴) — 같은 말을 한 리프에서 두 번 한다`)
+      .not.toContain(`${TALK_LABEL} ·`);
   }
   // 은퇴한 종류별 배지가 한 글자도 남지 않았다.
   for (const retired of ["우리 책", "함께"]) {
@@ -53,7 +60,7 @@ test("폰 그림 띠 — 그 항목의 그림 + 「속마음 질문」 · positi
 test("backOffset은 그대로 흘러간다 — 앞칸 2개면 3·4로 센다", () => {
   const leaves = buildTalkLeaves({ ...base, mobileSpread: true, backOffset: 2 });
   for (const [i] of [1, 7].entries()) {
-    expect(JSON.stringify(leaves[i].props)).toContain(`${TALK_LABEL} · ${i + 3}/4`);
+    expect(JSON.stringify(leaves[i].props)).toContain(`"position":${i + 3}`);
   }
 });
 /**

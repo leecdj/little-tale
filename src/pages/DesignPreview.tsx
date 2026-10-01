@@ -626,29 +626,23 @@ const TALK_SAMPLE_PAGES = [
   { number: 7, imageUrl: "/assets/sample-books/magic-s0A/p07.webp" },
 ];
 
-/**
- * 🔴 **분리안 알약**(스펙 §13.2 — 「두 장이 각각 다른 시스템이야」). 판정은 편집장이 **실제 렌더
- * 두 안**을 보고 한다(목업 아님)는 것이 지시라, 두 안을 **같은 하네스에서 같은 조건으로** 띄운다.
- *
- * ⚠️ 제품 플래그가 아니다 — `PreviewStory`는 `treatment`를 넘기지 않으므로 ON/OFF 라이브 경로는
- *    종전 그대로다. 기본값 「현재」가 캡처의 **전(before)** 이다. 고른 하나를 박고 나머지를
- *    지우는 것은 후속 과제다.
- */
-const TALK_TREATMENTS = [
-  { key: "current", label: "현재 — 책 종이" },
-  { key: "ground", label: "안 A — 대화하는 자리" },
-  { key: "card", label: "안 B — 뽑아낸 카드" },
-] as const;
-
 const TalkHarness = () => {
   const book = MAGIC_TALK[0];
   const [itemIndex, setItemIndex] = useState(0);
   const [name, setName] = useState("토리");
   const [vpIndex, setVpIndex] = useState(0);
   const [nonce, setNonce] = useState(0);
-  const [treatment, setTreatment] = useState<(typeof TALK_TREATMENTS)[number]["key"]>("current");
-  /** 「낱말놀이 옆에 놓기」 — 분리가 됐는지는 **두 절을 나란히 놓고** 봐야 보인다(§13.2 판정 조건). */
-  const [contrast, setContrast] = useState(false);
+  /**
+   * 「뒤장 4장 한 줄로」 — 속마음 질문 2장 **다음에** 낱말놀이 2장을 이어 놓는다(§13.1 순서).
+   *
+   * 🔴 이것이 §13.3「하나의 시스템」의 **유일한 판정 자리**다. 통일된 것은 지면 하나가 아니라
+   *    네 장을 지나는 **기호**(조각색 점 + 「N / 4」, 하단 가운데)라서, 한 장만 보면 1/4이 맞게
+   *    세어졌는지도 두 절의 기호가 같은 물건인지도 보이지 않는다. 그래서 라이브 ON 인자
+   *    (`slotCount: 2` · 낱말놀이 `backOffset: 2`)를 그대로 써서 1/4→2/4→3/4→4/4를 한 줄에 놓는다.
+   * ⚠️ 분리안 알약(옛 §13.2)의 「옆에 놓기」와 다른 물건이다 — 안이 둘 없고 고를 것도 없다.
+   *    낱말놀이 렌더도 라이브와 **같은 `buildAppendixLeaves`** 그대로다(여기서 바꾸는 것 0).
+   */
+  const [backRow, setBackRow] = useState(false);
   const viewport = VIEWPORTS[vpIndex];
   const leafSize = leafSizeFor(viewport);
   const mobile = viewport.mobile;
@@ -664,30 +658,31 @@ const TalkHarness = () => {
        (앞에 선 뒤장 장수 0). 낱말놀이가 3·4로 그 뒤를 잇는다. 분모는 여전히 뒤장 4장. */
     backOffset: 0,
     backTotal: WORDPLAY_SLOTS_WITH_TALK + book.items.length,
-    treatment,
   });
   // 데스크탑은 문항당 리프 2개(삽화 + 토론) — 그 쌍을 나란히. 모바일은 문항당 1개.
   const left = mobile ? leaves[itemIndex] : leaves[itemIndex * 2];
   const right = mobile ? undefined : leaves[itemIndex * 2 + 1];
 
   /**
-   * 대조용 낱말놀이 장 — **같은 권**(`book.theme`/`background`/`branch`)의 낱말놀이다. 테마를
-   * 따로 고르지 않는 이유: 분리를 보려면 아이가 **실제로 연달아 넘기는 두 장**이어야 한다
-   * (§13.1 — 속마음 질문 2장 바로 다음이 낱말놀이 슬롯 1 「듣고 찾기」다).
-   * 🔴 낱말놀이는 **한 픽셀도 바꾸지 않는다**(§13.2 금지 — OFF 회귀) — 여기서도 라이브와 같은
-   *    `buildAppendixLeaves`를 그대로 호출해 옆에 놓기만 한다.
+   * 뒤장 3·4장(낱말놀이) — **같은 권**의 낱말이다(`book.theme`/`background`/`branch`). 테마를
+   * 따로 고르지 않는 이유: 기호가 이어지는지는 아이가 **실제로 연달아 넘기는 네 장**에서만 보인다.
+   * 🔴 낱말놀이 쪽을 **한 글자도 안 바꾼다** — 라이브와 같은 `buildAppendixLeaves`에 라이브 ON
+   *    인자(`slotCount: 2` · `backOffset: 2` · `backTotal: 4`)를 넘겨 3/4·4/4를 그린다.
    */
-  const contrastWordSet = contrast
+  const backWordSet = backRow
     ? selectAppendixWords({ theme: book.theme, background: book.background, branch: book.branch === "A" ? 0 : 1, language: "ko" })
     : null;
-  const contrastLeaves = contrastWordSet
+  const backWordplayLeaves = backWordSet
     ? buildAppendixLeaves({
-        wordSet: contrastWordSet, wordLanguage: "ko", authorName: name, mobileSpread: mobile,
+        wordSet: backWordSet, wordLanguage: "ko", authorName: name, mobileSpread: mobile,
         pageSide: leafSize.w, hasPaid: true, slotCount: WORDPLAY_SLOTS_WITH_TALK,
         /* 결제 뒤라 잠금이 없다(ADR-0049) — 이 콜백은 호출되지 않는다. 필수 인자라 자리만 채운다. */
-        onPayClick: () => window.alert("[QA] 대조용 — 잠금 없음"),
-        appendixEntry: appendixEntryPage(STORYBOOK_PAGE_COUNT),
+        onPayClick: () => window.alert("[QA] 뒤장 줄 — 잠금 없음"),
+        appendixEntry: appendixEntryPage(STORYBOOK_PAGE_COUNT) + book.items.length,
         tts: { storyId: "design-qa-talk-apx", childName: name },
+        /* §13.3 — 쪽 마크를 뒤장 통산으로. 속마음 질문 2장이 앞에 섰으므로 3/4·4/4다. */
+        backOffset: book.items.length,
+        backTotal: WORDPLAY_SLOTS_WITH_TALK + book.items.length,
       })
     : [];
 
@@ -714,17 +709,10 @@ const TalkHarness = () => {
         ))}
         <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 w-24 text-xs" />
         <Button size="sm" variant="outline" onClick={() => setNonce((n) => n + 1)}>처음부터</Button>
-      </div>
-
-      {/* 분리안(§13.2) — 「현재」가 전, A·B가 후다. 낱말놀이 쪽은 어느 안에서도 바뀌지 않는다. */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
-        <span className="text-xs text-muted-foreground">분리안</span>
-        {TALK_TREATMENTS.map((t) => (
-          <button key={t.key} type="button" className={`${pill} ${t.key === treatment ? on : off}`}
-            onClick={() => { setTreatment(t.key); setNonce((n) => n + 1); }}>{t.label}</button>
-        ))}
-        <button type="button" className={`${pill} ${contrast ? on : off}`}
-          onClick={() => setContrast((c) => !c)}>낱말놀이 옆에 놓기</button>
+        {/* §13.3 판정용 — 네 장을 한 줄에 놓는다(위 `backRow` 주석). 기본은 꺼짐: 폭이 넓어서
+            평소 QA(문항 하나 자세히 보기)에 방해가 된다. */}
+        <button type="button" className={`${pill} ${backRow ? on : off}`}
+          onClick={() => setBackRow((v) => !v)}>뒤장 4장 한 줄로</button>
       </div>
 
       {/* 규격 — 부록과 **같은 뷰포트 알약·같은 함수**(leafSizeFor). 숫자를 따로 손으로 안 짠다. */}
@@ -743,7 +731,7 @@ const TalkHarness = () => {
           `data-testid="talk-harness-frames"` — `PageFrame`을 부록 하네스와 공유하므로
           `[data-testid="page-frame"]`이 전역 쿼리에선 두 절 것이 섞인다(talk_sheet.mjs가 실제로
           그렇게 걸려 캡처 1장이 두 하네스를 통째로 담았다). 시트 스크립트는 이 래퍼 **안쪽**만 본다. */}
-      <div key={`${itemIndex}/${vpIndex}/${nonce}/${name}/${treatment}`}
+      <div key={`${itemIndex}/${vpIndex}/${nonce}/${name}`}
         data-testid="talk-harness-frames"
         className="relative left-1/2 w-screen -translate-x-1/2 px-5">
         <div className="mx-auto flex w-fit max-w-full items-start gap-3 overflow-x-auto pb-2">
@@ -752,22 +740,24 @@ const TalkHarness = () => {
         </div>
       </div>
 
-      {/* 🔴 **분리 판정용 대조 줄** — 속마음 질문 장(들) **옆에 낱말놀이 장**을 그대로 놓는다.
-          두 절이 다른 물건으로 보이는가는 한 장만 보고는 판정할 수 없다(§13.2 「완전 다른 것처럼」).
-          `data-testid`를 따로 둔다 — `talk_sheet.mjs`의 넘침 계측은 위 `talk-harness-frames`
-          **안쪽만** 보므로 이 줄이 끼어들어 클립이 벌어지는 사고가 구조적으로 안 난다.
+      {/* 🔴 **뒤장 4장 한 줄** — 1/4 → 2/4 → 3/4 → 4/4가 **같은 기호**로 이어지는지 보는 자리다
+             (§13.3). `data-testid`를 따로 둔다: `talk_sheet.mjs`의 넘침 계측은 위
+             `talk-harness-frames` **안쪽만** 보므로 이 줄이 끼어들어 클립이 벌어질 수 없다.
           ⚠️ 폭이 넓다(데스크탑 4리프 ≈ 2.4k px) — `max-w-full`을 걸지 않아야 캡처가 통째로 담긴다.
-             브라우저 창을 넓혀 찍는다(리프 치수는 창이 아니라 **뷰포트 알약**이 정한다). */}
-      {contrast && (
-        <div key={`contrast/${itemIndex}/${vpIndex}/${nonce}/${name}/${treatment}`}
-          data-testid="talk-contrast-frames"
+             리프 치수는 창이 아니라 **뷰포트 알약**이 정하므로 창을 넓혀 찍으면 된다. */}
+      {backRow && (
+        <div key={`back/${vpIndex}/${nonce}/${name}`}
+          data-testid="talk-backmatter-row"
           className="relative left-1/2 w-screen -translate-x-1/2 px-5">
           <div className="flex w-fit items-start gap-3 pb-2">
-            <PageFrame w={leafSize.w} h={leafSize.h} label={mobile ? "속마음 질문" : "속마음 질문 — 왼쪽"}>{left}</PageFrame>
-            {right ? <PageFrame w={leafSize.w} h={leafSize.h} label="속마음 질문 — 오른쪽">{right}</PageFrame> : null}
-            {(mobile ? contrastLeaves.slice(0, 1) : contrastLeaves.slice(0, 2)).map((leaf, i) => (
-              <PageFrame key={i} w={leafSize.w} h={leafSize.h}
-                label={mobile ? "낱말놀이" : i === 0 ? "낱말놀이 — 무대" : "낱말놀이 — 듣고 찾기"}>{leaf}</PageFrame>
+            {/* 속마음 질문 2장 — 데스크탑은 지면(오른쪽 리프)만 놓는다. 삽화 리프까지 넣으면
+                한 줄이 6리프가 되어 기호 네 개가 한 화면에 안 들어온다. */}
+            {(mobile ? [leaves[0], leaves[1]] : [leaves[1], leaves[3]]).map((leaf, i) => (
+              <PageFrame key={`t${i}`} w={leafSize.w} h={leafSize.h} label={`뒤장 ${i + 1} — ${TALK_ITEM_LABELS[i]}`}>{leaf}</PageFrame>
+            ))}
+            {/* 낱말놀이 2장 — 데스크탑은 리프가 (무대, 슬롯) 쌍이라 슬롯 쪽(홀수)만 놓는다. */}
+            {(mobile ? [backWordplayLeaves[0], backWordplayLeaves[1]] : [backWordplayLeaves[1], backWordplayLeaves[3]]).map((leaf, i) => (
+              leaf ? <PageFrame key={`w${i}`} w={leafSize.w} h={leafSize.h} label={`뒤장 ${i + 3} — 낱말놀이 ${i + 1}`}>{leaf}</PageFrame> : null
             ))}
           </div>
         </div>

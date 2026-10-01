@@ -92,10 +92,30 @@ test("리프 조립 순서 = 속마음 질문 → 낱말놀이 (소스의 자리
   ).toBeLessThan(apxAt);
 });
 
-test("별 트레일은 뒤장 1·2 — backOffset 0을 넘긴다", () => {
+test("속마음 질문 기호는 뒤장 1·2 — backOffset 0을 넘긴다", () => {
   expect(PREVIEW_SRC).toMatch(/backOffset: 0,/);
   expect(PREVIEW_SRC, "앞칸 수를 다시 더하고 있다 — 속마음 질문은 뒤장 맨 앞이다").not.toMatch(
     /backOffset: appendixSlotCount/,
+  );
+});
+
+/**
+ * 🔴 **낱말놀이 쪽 마크도 뒤장 통산이다**(스펙 §13.3 · 편집장 2026-10-02 「하나 시스템으로 보이게」).
+ *
+ * 두 절이 같은 부품(`BackMatterMark`)을 쓰는 것만으로는 「하나의 기호」가 성립하지 않는다 —
+ * 낱말놀이에 **앞칸 수**가 안 가면 그쪽이 3/4·4/4가 아니라 1/2·2/2를 말하고, 읽기 위치 바의
+ * 칸 배지(`buildStrip`은 `talkCount + s`로 센다)와 숫자·조각색이 어긋난다. 그 배선은 리프 수·
+ * 타입·스냅샷을 하나도 안 움직이므로 **소스를 읽어** 잠근다(위 순서 가드와 같은 방식).
+ *
+ * ⚠️ 리터럴 0/2/4를 찾지 않는다 — 플래그 OFF에서 `talkCount`가 0이 되는 것이 **구조**이고,
+ *    숫자를 박으면 ON·OFF 중 한쪽이 틀린다(`appendixMarkParity.test.tsx`가 그 결과를 잰다).
+ */
+test("낱말놀이 쪽 마크는 앞칸 수만큼 밀린다 — buildAppendixLeaves에 backOffset: talkCount", () => {
+  expect(PREVIEW_SRC, "낱말놀이가 앞칸 수를 못 받는다 — 뒤장 통산이 아니라 제 절 번호를 말한다").toMatch(
+    /backOffset: talkCount,/,
+  );
+  expect(PREVIEW_SRC, "낱말놀이 마크의 분모가 뒤장 전체(속마음 질문 + 낱말놀이)가 아니다").toMatch(
+    /backTotal: appendixSlotCount \+ talkCount,/,
   );
 });
 
