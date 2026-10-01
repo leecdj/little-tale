@@ -175,13 +175,65 @@ describe("무대가 어두우면 글자는 밝다 — 뒤를 어둡게 만든 �
     expect(say!.className).not.toMatch(lightInk);
   });
 
-  it("무대판의 도착 문구도 밝은 잉크다 — 넷 중 하나만 빠져도 그 줄이 묻힌다", async () => {
+  it("무대판의 도착 문구도 밝은 잉크다", async () => {
     const { container } = render(
       <CharacterRevealParcel text="편지가 왔어" phase="generating" revealProgress={50} stageDressed />,
     );
     await waitFor(() => expect(container.querySelector(".ww-parcel-arrive")).not.toBeNull());
     const say = [...container.querySelectorAll("p")].find((e) => e.textContent === "편지가 왔어");
     expect(say!.className).toMatch(lightInk);
+  });
+});
+
+/**
+ * 🔴 **작은 줄도 같이 뒤집힌다** — 검수 지적 2026-10-01(2차).
+ *
+ * 밝기 반전은 네 줄에 걸린다: 도착 문구 · 큰 줄 · **작은 줄** · **진행 라벨**.
+ * 앞 둘만 테스트하고 「넷 중 하나만 빠져도 묻힌다」고 주석에 적어 뒀는데, 검수자가 변이로
+ * 보였다 — `subInkOnStage` 를 고정해도 **전 스위트가 초록**이었다. 지키는 척한 절반을 채운다.
+ *
+ * 토큰이 둘로 갈린 이유: 큰 줄은 `--footer-ink`(밝은 글자), 작은 줄은 `--footer-ink-dim`
+ * (한 단 죽인 밝은 글자)이다. 둘 다 어두운 바닥용으로 이미 쓰던 토큰이라 새 hex 가 없다.
+ */
+describe("작은 줄·진행 라벨도 어두운 무대에서 뒤집힌다", () => {
+  const dimInk = /text-\[hsl\(var\(--footer-ink-dim\)\)\]/;
+
+  it("무대판의 작은 줄(「작가님이 만든 주인공」)은 밝은 잉크다", () => {
+    const { container } = render(<CharacterRevealParcel {...base} stageDressed />);
+    const cap = [...container.querySelectorAll("p")].find((e) => e.textContent === "작가님이 만든 주인공");
+    expect(cap, "작은 줄이 아예 없다").toBeTruthy();
+    expect(cap!.className).toMatch(dimInk);
+  });
+
+  it("무대판의 진행 라벨(「주인공을 그리는 중」)도 밝은 잉크다", async () => {
+    const { container } = render(
+      <CharacterRevealParcel
+        text="편지가 왔어"
+        phase="generating"
+        revealProgress={40}
+        revealProgressLabel="주인공을 그리고 있어!"
+        stageDressed
+      />,
+    );
+    await waitFor(() => expect(container.querySelector(".ww-parcel-arrive")).not.toBeNull());
+    const lbl = [...container.querySelectorAll("p")].find((e) => e.textContent === "주인공을 그리고 있어!");
+    expect(lbl, "진행 라벨이 없다").toBeTruthy();
+    expect(lbl!.className).toMatch(dimInk);
+  });
+
+  it("🔴 옛 챗 경로의 진행 라벨은 **어두운 잉크 그대로** — 밝은 바탕에 밝은 글자는 안 보인다", async () => {
+    const { container } = render(
+      <CharacterRevealParcel
+        text="편지가 왔어"
+        phase="generating"
+        revealProgress={40}
+        revealProgressLabel="주인공을 그리고 있어!"
+      />,
+    );
+    await waitFor(() => expect(container.querySelector(".ww-parcel-arrive")).not.toBeNull());
+    const lbl = [...container.querySelectorAll("p")].find((e) => e.textContent === "주인공을 그리고 있어!");
+    expect(lbl!.className).toMatch(/text-muted-foreground/);
+    expect(lbl!.className).not.toMatch(dimInk);
   });
 });
 
