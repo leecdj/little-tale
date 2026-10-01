@@ -17,7 +17,8 @@ import type { BuiltInCharacter } from '@/lib/characterModels';
  *  ② 말풍선은 **찢은 종이**(유리 아님) · 아바타·이름표 없음(밀리 본인이 아래 선다)
  *  ③ 지난 줄은 **위로 작아지며** 남는다 — 왼쪽 끝은 고정
  *  ④ 폰은 3줄 — 넘치면 **가장 오래된** 줄이 데스크톱 전용으로 물러난다
- *  ⑤ 🔴 편지/초상 소포가 **아직 소비되지 않았으면** 띠가 물러난다(그 순간은 가운데 놓인 사물)
+ *  ⑤ 🔴 편지/초상 소포는 띠를 **끄지 않는다** — 띠 밖(보드 위)에 가운데로 들어 올린다
+ *     (2026-10-01 개정. 종전 「띠가 물러난다」는 한 턴 내내 옛 챗을 되돌렸다)
  *  ⑥ 🔴 flag OFF 면 **한 군데도 안 바뀐다**(절대룰 #6 폴백 경로)
  */
 
@@ -137,16 +138,89 @@ test('두 줄뿐인 흔한 턴은 아무것도 물러나지 않는다', () => {
   expect(wraps.filter((w) => w.className.includes('hidden')).length).toBe(0);
 });
 
-test('🔴 ⑤ 미소비 편지/초상 소포가 있으면 띠가 물러난다 — 좁은 띠에 넣으면 소포가 찌그러진다', () => {
-  const withParcel: Message[] = [
-    ...HISTORY,
-    { id: 'p', text: '편지가 왔어', isAI: true, block: 'character-reveal', revealPhase: 'done' },
-  ];
+/**
+ * 🔴 ⑤ **소포는 띠를 끄지 않는다 — 소포만 들어 올린다** (편집장 2026-10-01, 계약 개정)
+ *
+ * 종전 계약은 「미소비 소포가 있으면 띠가 물러난다」였다. 의도는 「소포가 뜨는 **순간**」이었는데
+ * 「미소비」의 실제 길이는 **편지 배달 → 다음 질문 도착 = 한 턴 전체**였고, 그 내내 화면이
+ * 통째로 옛 챗으로 돌아갔다(아바타·이름표·유리 말풍선·아이 답). 편집장이 폰에서 보고
+ * 「이게 이전꺼랑 이번거랑 코드가 섞여있어」라고 한 것이 이것이다.
+ *
+ * 새 계약: **띠는 띠로 남고, 소포만 띠 밖에 가운데로 뜬다.**
+ */
+const withParcel: Message[] = [
+  ...HISTORY,
+  { id: 'p', text: '편지가 왔어', isAI: true, block: 'character-reveal', revealPhase: 'done' },
+];
+
+test('🔴 ⑤ 소포가 떠 있어도 **띠는 띠로 남는다** — 옛 챗이 돌아오지 않는다', () => {
   const { container } = render(<StudioChatLog {...props({ messages: withParcel })} />);
-  const root = container.firstElementChild as HTMLElement;
-  expect(root.className, '소포 순간에는 원래 칼럼으로 돌아간다').not.toMatch(/absolute/);
-  expect(root.className).toMatch(/overflow-y-auto/);
+  expect(papers(container).length, '소포 창에서도 말은 찢은 종이다').toBeGreaterThan(0);
+  expect(
+    container.querySelectorAll('.material-thick-milli').length,
+    '🔴 이 숫자가 0이 아니면 옛 유리 말풍선이 돌아온 것이다 — 편집장이 본 그 화면',
+  ).toBe(0);
+  expect(container.textContent, '아이 답은 보드가 남긴다 — 띠에 두면 두 번 말한다')
+    .not.toContain('나는 용이 좋아');
+  expect(container.textContent, '지난 턴도 띠에 쌓이지 않는다').not.toContain('지난 턴 말이야');
+});
+
+test('🔴 ⑤ 소포는 띠 **밖**에 뜬다 — 띠 안은 overflow-hidden 이라 넣으면 잘린다', () => {
+  const { container } = render(<StudioChatLog {...props({ messages: withParcel })} />);
   expect(container.textContent, '소포가 화면에 서야 한다').toContain('편지가 왔어');
+
+  const parcelText = [...container.querySelectorAll('*')].find(
+    (e) => e.children.length === 0 && e.textContent?.includes('편지가 왔어'),
+  )!;
+  expect(parcelText, '소포 글이 DOM 에 없다').toBeTruthy();
+
+  /* 소포에서 위로 올라가며 띠 껍데기(overflow-hidden 절대배치)를 만나면 안 된다 —
+     만나면 그 안에 그려진 것이고, 좁은 띠에서 잘린다. */
+  let el: HTMLElement | null = parcelText as HTMLElement;
+  let insideBand = false;
+  while (el && el !== container) {
+    if (el.className?.includes?.('overflow-hidden') && el.className.includes('absolute')) {
+      insideBand = true;
+      break;
+    }
+    el = el.parentElement;
+  }
+  expect(insideBand, '🔴 소포가 띠 안에 있다 — 잘린다').toBe(false);
+});
+
+test('🔴 ⑤ 소포가 보드보다 **위**에 뜬다 — 이 순간은 «가운데 놓인 사물»이다', () => {
+  const { container } = render(<StudioChatLog {...props({ messages: withParcel })} />);
+  const overlay = container.querySelector<HTMLElement>('[data-stage-parcel]');
+  expect(overlay, '소포 오버레이가 없다').toBeTruthy();
+  const z = Number(overlay!.className.match(/z-\[?(\d+)/)?.[1] ?? 0);
+  expect(z, `보드(z-20)보다 위여야 한다 — 지금 z-${z}`).toBeGreaterThan(20);
+});
+
+test('🔴 ⑤ 소포가 **두 번** 그려지지 않는다 — 띠 안 복사본이 남으면 두 장이 된다', () => {
+  const { container } = render(<StudioChatLog {...props({ messages: withParcel })} />);
+  const hits = [...container.querySelectorAll('*')].filter(
+    (e) => e.children.length === 0 && e.textContent?.trim() === '편지가 왔어',
+  );
+  expect(hits.length, `소포 글이 ${hits.length}곳 — 한 곳이어야 한다`).toBe(1);
+});
+
+test('🔴 ⑤ 소포가 소비되면(다음 질문 도착) 오버레이가 사라진다', () => {
+  const consumed: Message[] = [
+    ...withParcel,
+    { id: 'q2', text: '다음 질문이야', isAI: true, sayBubbles: ['다음 질문이야'] },
+  ];
+  const { container } = render(<StudioChatLog {...props({ messages: consumed })} />);
+  expect(container.textContent, '소비된 소포는 더 안 뜬다').not.toContain('편지가 왔어');
+  expect(papers(container)).toContain('다음 질문이야');
+});
+
+test('🔴 ⑤ flag OFF 면 소포가 **종전처럼 흐름 안에** 그려진다 — 폴백 경로 불변(절대룰 #6)', () => {
+  flagOn = false;
+  const { container } = render(<StudioChatLog {...props({ messages: withParcel })} />);
+  expect(container.querySelectorAll('[data-stage-parcel]').length, 'OFF 면 오버레이가 없다').toBe(0);
+  expect(container.textContent).toContain('편지가 왔어');
+  const root = container.firstElementChild as HTMLElement;
+  expect(root.className).toMatch(/overflow-y-auto/);
 });
 
 test('🔴 ⑥ flag OFF — 종이 0장, 유리 그대로, 히스토리도 아이 답도 남는다', () => {
@@ -277,18 +351,29 @@ test('🔴 소포 뒤에 재시도 안내가 붙어도 소포가 사라지지 �
   ];
   const { container } = render(<StudioChatLog {...props({ messages: msgs, onRetryHeldQuestion: () => {} })} />);
   expect(container.textContent, '소포는 아직 «소비되지 않았다» — 화면에 남아야 한다').toContain('편지가 왔어');
-  const root = container.firstElementChild as HTMLElement;
-  expect(root.className, '미소비 소포가 있으면 띠가 물러난다').not.toMatch(/absolute/);
+  expect(
+    container.querySelector('[data-stage-parcel]'),
+    '🔴 소포가 **들어 올려져** 있어야 한다 — 띠 안에 두면 잘린다',
+  ).toBeTruthy();
+  /* 🔴 계약 개정 2026-10-01: 종전엔 여기서 «띠가 물러난다»(absolute 아님)를 봤다.
+     그 동작이 바로 한 턴 내내 옛 챗을 되돌린 결함이었다. 이제는 **띠가 그대로 띠**다. */
+  expect(
+    container.querySelectorAll('.material-thick-milli').length,
+    '옛 유리 말풍선이 돌아오면 안 된다',
+  ).toBe(0);
+  expect(container.textContent, '재시도 버튼은 여전히 떠야 한다 — 유일한 탈출구다')
+    .toContain('앗, 잠깐 멈췄어.');
 });
 
-test('block 없는 다음 질문이 오면 소포는 소비되고 띠가 돌아온다', () => {
+test('block 없는 다음 질문이 오면 소포가 소비된다 — 띠는 내내 띠였다', () => {
   const msgs: Message[] = [
     { id: 'p', text: '편지가 왔어', isAI: true, block: 'character-reveal', revealPhase: 'done' },
     { id: 'q', text: '다음 질문이야', isAI: true, sayBubbles: ['다음 질문이야'] },
   ];
   const { container } = render(<StudioChatLog {...props({ messages: msgs })} />);
   const root = container.firstElementChild as HTMLElement;
-  expect(root.className, '소비된 뒤엔 띠로 돌아간다').toMatch(/absolute/);
+  expect(root.className, '띠는 소포와 무관하게 늘 띠다').toMatch(/absolute/);
+  expect(container.querySelector('[data-stage-parcel]'), '소비됐으면 오버레이가 없다').toBeNull();
   expect(papers(container)).toEqual(['다음 질문이야']);
   expect(container.textContent, '소비된 소포는 히스토리다 — 띠에 남지 않는다').not.toContain('편지가 왔어');
 });

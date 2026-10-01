@@ -132,20 +132,68 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
    *    `TypingIndicator` · 재시도 버튼. 같은 개편에서 «PieceTracker 를 숨겨 조각 착지 좌표를
    *    죽인» 검수 FAIL 을 이미 냈다(2026-09-30). 배선은 두고 그림만 바꾼다.
    *
-   * 🔴 **편지/초상 소포가 «아직 소비되지 않았으면» 띠는 물러난다.** 그 순간은 말풍선이 아니라
-   *    «가운데 놓인 사물»이고(ADR-0045), 좁은 띠에 넣으면 소포가 찌그러진다.
+   * 🔴 **소포는 띠를 «끄지» 않는다 — 소포만 들어 올린다** (편집장 2026-10-01).
    *
-   *    ⚠️ 판정은 «마지막 메시지가 소포인가»가 아니라 `hasUnconsumedCharacterReveal` 이다
-   *    (검수 지적 2026-09-30). 소포 **뒤에 재시도 안내가 붙는 경로**가 실재한다
-   *    (`StoryStudio.tsx` deliverHeldQuestion 실패 → `block: "retry-notice"`). 마지막 블록만
-   *    보면 그때 띠가 켜지고, 소포는 `idx !== lastAiIdx` 에 걸려 사라진다 — `lastAiIdx` 는
-   *    정의상 `character-reveal` 을 건너뛰기 때문이다. 아이가 방금 본 자기 얼굴이 없어지는 것이다.
-   *    이 리포의 계약은 **「소비됨의 판정은 배열이 진실」**이고(block 없는 AI 질문이 와야 소비),
-   *    그 함수를 그대로 쓴다 — 같은 사실을 두 가지 방식으로 재지 않는다.
+   *    종전엔 `banded` 에 `!hasUnconsumedCharacterReveal(messages)` 를 곱했다. 의도는
+   *    「소포가 뜨는 **순간**만 띠가 물러난다」였는데, 「소비 안 됨」의 실제 길이는
+   *    **편지 배달 → 다음 질문 도착**이다. 즉 **한 턴 전체**다.
+   *
+   *    그 창에서 화면은 통째로 옛 챗으로 돌아갔다 — 편집장이 폰에서 보고 보낸 스크린샷을
+   *    테스트로 재현하니: **찢은 종이 0장 · 옛 유리 3장 · 아바타 4개 · 아이 답과 이름표 노출.**
+   *    「이게 이전꺼랑 이번거랑 코드가 섞여있어」가 이것이었다. 무대 조각(보드·밀리·배경)은
+   *    멀쩡히 켜져 있는데 **말만 옛날 것**이라, 아이가 처음 겪는 턴이 가장 깨져 보였다.
+   *
+   *    그래서 띠는 **항상 띠**로 두고, 소포는 띠 **밖**(아래 `liftParcel` 오버레이)에
+   *    가운데로 띄운다 — 좁은 띠에 넣으면 찌그러진다는 원래 이유는 그대로 지켜진다.
+   *
+   *    ⚠️ 판정 함수는 바꾸지 않는다. 소포 **뒤에 재시도 안내가 붙는 경로**가 실재하고
+   *    (`StoryStudio.tsx` deliverHeldQuestion 실패 → `block: "retry-notice"`), 마지막 블록만
+   *    보면 소포가 `idx !== lastAiIdx` 에 걸려 사라진다 — `lastAiIdx` 는 정의상
+   *    `character-reveal` 을 건너뛰기 때문이다. 「소비됨의 판정은 배열이 진실」이라는 이
+   *    리포의 계약(`hasUnconsumedOffer`)을 그대로 쓴다.
    */
-  const banded = onStage && isLivingStageEnabled() && !hasUnconsumedCharacterReveal(messages);
+  const banded = onStage && isLivingStageEnabled();
+
+  /**
+   * 🔴 소포를 띠 **밖**으로 들어 올리나 — 띠는 켜 둔 채.
+   *
+   * 띠 안쪽은 `overflow-hidden` 이라 소포를 그 안에 두면 잘린다. 그래서 map 에서는 null 을
+   * 돌려주고(아래 `character-reveal` 분기), 컨테이너 **형제**로 가운데에 띄운다.
+   */
+  const liftParcel = banded && hasUnconsumedCharacterReveal(messages);
+  /** 들어 올릴 소포 — 가장 **나중** 것 하나(여러 개가 쌓이는 경로는 없지만 최신이 진실). */
+  const parcelMsg = liftParcel
+    ? [...messages].reverse().find((m) => m.block === "character-reveal")
+    : undefined;
 
   return (
+    <>
+    {/* 🔴 [살아 있는 무대] 들어 올린 소포 — 띠는 켜 둔 채 **그 위에 가운데로** 띄운다.
+        · 띠 안쪽(`overflow-hidden`)에 두면 잘리고, 띠를 끄면 한 턴 내내 옛 챗이 돌아온다.
+          두 번째가 편집장이 폰에서 본 결함이다(2026-10-01).
+        · z 는 보드(20)보다 위다 — 이 순간은 «가운데 놓인 사물»이고 보드가 가리면 안 된다.
+        · `pointer-events-none` 껍데기 + 안쪽만 되살림: 무대의 탭-애니웨어를 막지 않는다
+          (띠에서 같은 실수로 재시도 버튼을 죽인 적이 있다 — 검수 FAIL 2026-09-30).
+        ⚠️ 배경을 어둡게 깔지 **않았다.** 깔면 「소포만 보이는 순간」이 되지만 그건 새 연출이고,
+           편집장이 시안에서 고른 적이 없다. 프리뷰에서 보고 정한다. */}
+    {parcelMsg && (
+      <div data-stage-parcel className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-5">
+        <div className="pointer-events-auto w-full max-w-[320px] md:max-w-[360px]">
+          <CharacterRevealParcel
+            language={language}
+            key={parcelMsg.id ?? "reveal-lifted"}
+            text={parcelMsg.text}
+            phase={parcelMsg.revealPhase === "done" ? "done" : "generating"}
+            revealProgress={parcelMsg.revealProgress}
+            revealProgressLabel={parcelMsg.revealProgressLabel}
+            portraitUrl={parcelMsg.portraitUrl}
+            characterName={customCharacter?.name}
+            stageSceneSrc={stageSceneSrc}
+            stageSceneFallbackSrc={stageSceneFallbackSrc}
+          />
+        </div>
+      </div>
+    )}
     <div
       ref={containerRef}
       className={
@@ -208,6 +256,10 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
               ) : null;
 
             if (msg.block === "character-reveal") {
+              /* 🔴 띠에서는 여기서 그리지 않는다 — 띠 안쪽은 `overflow-hidden` 이라 잘린다.
+                 컨테이너 **형제**로 가운데에 띄운다(아래 `liftParcel` 오버레이). 종전엔 이걸
+                 위해 띠를 통째로 껐고, 그 바람에 한 턴 내내 옛 챗이 돌아왔다. */
+              if (banded) return null;
               /* 저장분 정규화 — done이 아닌 값은 전부 대기로 본다(StoryStudio가 복원 시 재착수한다). */
               const phase = msg.revealPhase === "done" ? "done" : "generating";
               return (
@@ -437,5 +489,6 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
         <div ref={messagesEndRef} />
       </div>
     </div>
+    </>
   );
 };
