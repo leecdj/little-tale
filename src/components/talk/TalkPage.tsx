@@ -24,8 +24,16 @@ export interface TalkPageProps {
   className?: string;
 }
 
-/** 한 줄 = 한 호흡(책 본문 조판과 같은 규칙). {q}는 “ ” + 대사 색으로 독립한다. */
-function Lines({ lines, heroName, className }: { lines: readonly TalkLine[]; heroName: string; className?: string }) {
+/**
+ * 한 줄 = 한 호흡(책 본문 조판과 같은 규칙). {q}는 “ ” + 대사 색으로 독립한다.
+ *
+ * 🔴 **export한다**(Task 10 — 랜딩 시연). `AppendixDemo.tsx`의 토론(ON) 활동 칸이 이 함수로
+ *    `MAGIC_TALK[0].items`의 say/ask를 그대로 그린다 — 문구를 복제하지 않고, {q} 따옴표·대사색
+ *    규칙도 **재사용**한다(포크 금지, 과업 지시). 시연은 TalkPage 전체가 아니라 **축소판**을
+ *    쓴다(이 파일의 실제 상호작용 버튼 셋 — 도움말 토글·칩·읽어줄게 — 은 `aria-hidden` 시연
+ *    층 안에 두면 WCAG 4.1.2 위반이라, 그 버튼들은 가져오지 않는다).
+ */
+export function Lines({ lines, heroName, className }: { lines: readonly TalkLine[]; heroName: string; className?: string }) {
   return (
     <>
       {lines.map((ln, i) => (

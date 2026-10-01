@@ -110,3 +110,20 @@ export function backMatterTail(flagOn: boolean): string {
     talk > 0 ? `${TALK_LABEL} ${talk}장` : null,
   ].filter((p): p is string => p !== null).join(" + ");
 }
+
+/**
+ * 랜딩 섹션 제목(`HomePage.tsx`, 「책을 덮어도, ___」 뒤) — 숫자는 없지만 **이름**은 말한다.
+ *
+ * ## 왜 있나 (Task 10 · 2026-10-01)
+ * 계획서는 이 파일을 HomePage.tsx까지 쓰기로 적어 뒀지만(Task 9 파일 목록), 실제 커밋은
+ * 거기 닿지 못했다(`git log -- src/pages/HomePage.tsx` 확인 — backMatterCopy를 만든
+ * 3e591678 이후로 그 파일이 한 번도 안 바뀌었다) — 바로 아래 `AppendixDemo`가 토론 4장을
+ * 보여주는데 그 제목이 여전히 "낱말놀이가 남아요"라고 말하는 간극이 남아 있었다. 이 함수가
+ * 그 빠진 자리를 채운다.
+ *
+ * OFF: `낱말놀이가 남아요.` — 오늘과 byte-identical.
+ * ON:  `이야기 나누기가 남아요.` (R13 — 제품 전체에서 이름 하나, `TALK_LABEL`과 같은 말)
+ */
+export function backMatterHeadline(flagOn: boolean): string {
+  return flagOn ? `${TALK_LABEL}가 남아요.` : "낱말놀이가 남아요.";
+}

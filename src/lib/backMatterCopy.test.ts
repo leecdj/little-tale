@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { backMatterParen, backMatterItems, backMatterTail, TALK_LABEL } from "./backMatterCopy.ts";
+import { backMatterParen, backMatterItems, backMatterTail, backMatterHeadline, TALK_LABEL } from "./backMatterCopy.ts";
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
 import { APPENDIX_WORD_BANNED_PHRASES } from "./checkoutProduct.ts";
 
@@ -60,6 +60,20 @@ test("backMatterTail: ON = 이야기 나누기 4장(낱말놀이 부록 절은 �
 });
 
 /**
+ * 랜딩 섹션 제목(`HomePage.tsx`) — Task 10. 숫자는 없지만 **이름**이 걸린 자리라
+ * 같은 단일 소스에 둔다(위 세 함수와 같은 이유 — R13 단일 이름).
+ */
+test("backMatterHeadline: OFF는 오늘과 byte-identical(「낱말놀이가 남아요.」)", () => {
+  assert.equal(backMatterHeadline(false), "낱말놀이가 남아요.");
+});
+
+test("backMatterHeadline: ON = 「이야기 나누기가 남아요.」 — TALK_LABEL과 같은 이름", () => {
+  const on = backMatterHeadline(true);
+  assert.equal(on, `${TALK_LABEL}가 남아요.`);
+  assert.ok(!on.includes("낱말놀이"), `ON 제목에 낱말놀이가 남아 있다: ${on}`);
+});
+
+/**
  * 하나의 이름 — Task 7 Ruling R13(편집장 확정 2026-10-01): 제품에 이 장의 이름은
  * 「이야기 나누기」 하나다. `PageStrip.tsx`의 진행 바 칸 라벨이 이미 그 이름을 쓰고
  * 있으므로(`talkLabel = "이야기 나누기"`), 소비자 문구는 **같은 글자**를 읽어야 한다.
@@ -110,4 +124,19 @@ test("소비자 문구 세 화면 코드(주석 제외) 어디에도 「낱말�
     const src = stripComments(readFileSync(new URL(f, import.meta.url), "utf8"));
     assert.ok(!/낱말놀이\s*4장/.test(src), `${f}: 하드코딩 「낱말놀이 4장」이 남아 있다`);
   }
+});
+
+/**
+ * HomePage.tsx 가드(Task 10) — 섹션 제목이 `backMatterHeadline()`을 거치지 않고
+ * "낱말놀이가 남아요"를 코드에 직접 박아 두면 ON에서도 그 문구가 그대로 남는다
+ * (과거 상태 — `git log -- src/pages/HomePage.tsx`로 확인, 3e591678 이후 그 파일이
+ * 한 번도 안 바뀌었었다). 함수 호출로 돌아가면 이 패턴은 사라진다.
+ */
+test("HomePage.tsx 가드: 섹션 제목이 「낱말놀이가 남아요」를 직접 박아 두지 않는다", () => {
+  const src = stripComments(readFileSync(new URL("../pages/HomePage.tsx", import.meta.url), "utf8"));
+  assert.ok(
+    !/>\s*낱말놀이가 남아요\.?\s*</.test(src),
+    "HomePage.tsx 코드에 「낱말놀이가 남아요」가 리터럴로 박혀 있다 — backMatterHeadline()을 거치지 않는다",
+  );
+  assert.match(src, /backMatterHeadline\(/, "HomePage.tsx가 backMatterHeadline()을 호출하지 않는다");
 });
