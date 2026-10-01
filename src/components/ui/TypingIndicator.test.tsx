@@ -74,3 +74,65 @@ test('🔴 StudioChatLog가 버블 대기 인디케이터에도 onStage를 넘�
   );
   expect(dotsPill().className).toContain('material-thick');
 });
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * [살아 있는 무대] 띠 안에서는 **찢은 종이** — 편집장 2026-10-01 (실기기 스크린샷)
+ *
+ * 🔴 위 네 테스트가 지키던 계약(「…」과 버블은 같은 면이다)이 **띠에서 다시 깨졌다.**
+ *    띠의 말풍선은 종이가 됐는데 「…」만 옛 유리+아바타로 남아서다 — 원인도 그때와 똑같은
+ *    **prop 미전달**이었다(띠 안에서 그려지는 여섯 중 `TypingIndicator` 만 `banded` 미수신).
+ *    그래서 같은 모양의 가드를 «종이» 축에도 세운다.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+const paperOf = (c: HTMLElement) => c.querySelector('[data-stage-paper]');
+
+test('🔴 paper 면 아바타가 없다 — 밀리 본인이 무대 아래에 선다', () => {
+  const { container } = render(<TypingIndicator paper avatarUrl="/x.webp" />);
+  expect(container.querySelector('img')).toBeNull();
+  expect(container.innerHTML).not.toContain('/x.webp');
+});
+
+test('🔴 paper 면 말풍선과 같은 종이 클래스 — 유리는 한 장도 없다', () => {
+  const { container } = render(<TypingIndicator paper />);
+  const el = paperOf(container)!;
+  expect(el).toBeTruthy();
+  expect(el.className).toContain('stage-paper');
+  expect(el.className).toContain('stage-paper-torn');
+  expect(container.querySelectorAll('.material-thick-milli').length).toBe(0);
+});
+
+test('🔴 종이 여백이 ChatBubble 의 paper 분기와 한 글자도 다르지 않다', () => {
+  /* 다르면 「…」→첫 줄로 넘어갈 때 종이가 한 번 들썩인다 — 위 네 테스트와 같은 병이다. */
+  const pad = /px-\[19px\] pt-\[14px\] pb-\[22px\]/;
+  const base = join(process.cwd(), 'src', 'components');
+  expect(readFileSync(join(base, 'ui', 'TypingIndicator.tsx'), 'utf8')).toMatch(pad);
+  expect(readFileSync(join(base, 'ChatBubble.tsx'), 'utf8')).toMatch(pad);
+});
+
+test('점 셋이 글자 한 줄 높이를 차지한다 — 「…」→첫 줄에서 종이가 안 들썩이게', () => {
+  const { container } = render(<TypingIndicator paper />);
+  const dots = container.querySelector('[aria-label="입력 중"]')!;
+  expect(dots.children).toHaveLength(3);
+  expect(dots.className).toContain('h-[29px]');
+});
+
+test('🔴 paper 가 아니면 종전 모습 그대로 — flag OFF 경로 불변(절대룰 #6)', () => {
+  const { container } = render(<TypingIndicator avatarUrl="/x.webp" onStage />);
+  expect(paperOf(container)).toBeNull();
+  expect(container.innerHTML).toContain('material-thick-milli');
+});
+
+// 근본 원인 가드(위 두 개의 «종이» 판) — 컴포넌트가 옳아도 안 넘기면 화면은 그대로 깨진다.
+test('🔴 StudioChatLog 가 `paper={banded}` 를 **두 호출부 모두** 넘긴다', () => {
+  const src = readFileSync(
+    join(process.cwd(), 'src', 'components', 'studio', 'StudioChatLog.tsx'),
+    'utf8',
+  );
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  const sites = code.match(/<TypingIndicator[^/]*\/>/g) ?? [];
+  expect(sites.length).toBeGreaterThanOrEqual(2);
+  for (const s of sites) expect(s).toContain('paper={banded}');
+});

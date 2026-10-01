@@ -55,9 +55,20 @@ function props(over: Partial<Parameters<typeof StudioChatLog>[0]> = {}) {
   } as Parameters<typeof StudioChatLog>[0];
 }
 
-/** 화면에 선 종이 쪽지들의 글귀 — 순서 그대로. */
+/**
+ * 화면에 선 **글 쪽지**들의 글귀 — 순서 그대로.
+ *
+ * 🔴 `[data-stage-paper-dots]` 는 뺀다. 2026-10-01 부터 대기 「…」도 **같은 종이**로 그린다
+ *    (편집장: 띠 안에서 「…」만 옛 아바타+회색 알약이었다). 종이인 것은 맞지만 **줄이 아니라
+ *    «다음 줄을 쓰는 중»이라는 표시**라, 여기 섞이면 「폰 3줄」 상한 검사가 한 줄을 잘못 센다.
+ */
 const papers = (c: HTMLElement) =>
-  [...c.querySelectorAll('[data-stage-paper]')].map((e) => e.textContent);
+  [...c.querySelectorAll('[data-stage-paper]:not([data-stage-paper-dots])')].map(
+    (e) => e.textContent,
+  );
+
+/** 대기 「…」 종이 — 띠 안에서 옛 모습으로 새지 않는지 보는 전용 선택자. */
+const dotPapers = (c: HTMLElement) => [...c.querySelectorAll('[data-stage-paper-dots]')];
 
 /** 한 턴(마지막 AI) + 그 앞의 히스토리 + 아이 답 하나. */
 const HISTORY: Message[] = [
@@ -303,4 +314,39 @@ test('띠에서는 버튼 행의 아바타 자리표가 빠진다 — 종이 왼
     container.querySelectorAll('[aria-hidden][style*="width"]').length,
     '띠엔 아바타가 없어 자리표를 두면 버튼만 오른쪽으로 밀린다',
   ).toBe(0);
+});
+
+test('🔴 ⑦ 아직 안 나온 줄이 있으면 대기 「…」이 **종이**로 선다 — 옛 아바타·회색 알약이 아니다', () => {
+  /**
+   * 편집장 2026-10-01 (실기기 스크린샷): 띠 안에서 말풍선은 찢은 종이인데 「…」만 옛 모습이었다.
+   * 원인은 한 줄 — 띠 안에서 그려지는 여섯 중 `TypingIndicator` 만 `banded` 를 안 받았다.
+   */
+  const { container } = render(
+    <StudioChatLog
+      {...props({
+        messages: [{ id: 'm1', text: FOUR.join(' '), isAI: true }],
+        sayBubbles: FOUR,
+        revealedBubbleCount: 2,
+      })}
+    />,
+  );
+  expect(dotPapers(container).length, '대기 「…」이 종이가 아니다 — 옛 UI 가 샌다').toBe(1);
+  expect(
+    container.querySelectorAll('.material-thick-milli').length,
+    '띠 안에 옛 유리 말풍선이 남아 있다',
+  ).toBe(0);
+  expect(container.querySelectorAll('img').length, '띠엔 아바타가 없다 — 밀리가 무대 아래에 선다').toBe(0);
+});
+
+test('🔴 ⑧ 줄이 다 나왔으면 대기 「…」은 없다 — 아이는 다 말한 밀리를 본다', () => {
+  const { container } = render(
+    <StudioChatLog
+      {...props({
+        messages: [{ id: 'm1', text: FOUR.join(' '), isAI: true }],
+        sayBubbles: FOUR,
+        revealedBubbleCount: FOUR.length,
+      })}
+    />,
+  );
+  expect(dotPapers(container).length).toBe(0);
 });
