@@ -57,6 +57,19 @@ test("roomy:false — 손잡이를 누르면 talk-help-sheet가 뜬다(인라인
   expect(screen.getByTestId("talk-ask").isSameNode(ask)).toBe(true);
 });
 
+/**
+ * 🔴 **폰 종이는 `flex: 1 1 auto`다**(fix round 1). 그림 띠(`talkPages.tsx`의 `TALK_BAND_MAX`)가
+ * 좁은 리프에서 자리를 양보하려면 종이의 «내용 높이»가 flex 계산에 들어와야 한다 — `flex-1`
+ * (basis 0%)로 되돌리면 컨테이너에 부족분이 **생기지 않아** 띠 설정이 조용히 무효가 된다
+ * (1차 시도 실측: 짧은 창 390 넘침 131px 불변). 그 짝을 여기서 잠근다.
+ */
+test("폰 종이는 flex:1 1 auto — basis 0%로 되돌리면 그림 띠의 양보가 죽는다", () => {
+  render(<TalkPage {...base} roomy={false} variant="phone" />);
+  const cls = screen.getByTestId("talk-page").className;
+  expect(cls, `폰 종이에 [flex:1_1_auto]가 없다: ${cls}`).toContain("[flex:1_1_auto]");
+  expect(cls.split(/\s+/), "flex-1(basis 0%)이 남아 있다").not.toContain("flex-1");
+});
+
 test("roomy:true — 시트는 한 번도 안 뜬다(576·1180 계약 — 종전 인라인만 존재)", () => {
   render(<TalkPage {...base} />);
   fireEvent.click(screen.getByRole("button", { name: /부모님을 위한 도움말/ }));

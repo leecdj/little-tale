@@ -66,7 +66,14 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
       className={cn(
         "flex min-h-0 flex-col overflow-x-hidden overflow-y-auto font-sans",
         phone
-          ? "relative z-[1] -mt-[26px] flex-1 gap-1 rounded-t-[18px] bg-paper px-4 pt-2.5 pb-1 shadow-[0_-8px_20px_rgba(0,0,0,0.08)]"
+          /* 🔴 `flex-1`(basis 0%)이 아니라 **`flex:1 1 auto`**다(fix round 1). basis 0%면 종이의
+               «내용 높이»가 flex 계산에 안 들어가서 리프가 짧아도 컨테이너에 부족분이 **생기지
+               않고**, 그래서 그림 띠가 양보할 기회가 없다(실측: 띠를 shrink 가능하게만 바꿨을 때
+               짧은 창 390 넘침이 131px 그대로였다). basis auto면 부족분이 생기고 → 띠가
+               `shrink:999`로 먼저 140px까지 양보하고 → 그래도 모자라면 이 종이가 줄며 내부
+               스크롤이 된다(잘림이 아니라 스크롤이 남는 것이 중요하다). grow 1은 그대로라
+               넉넉한 리프에서 종이가 남은 자리를 다 덮는다(틈 없음). */
+          ? "relative z-[1] -mt-[26px] [flex:1_1_auto] gap-1 rounded-t-[18px] bg-paper px-4 pt-2.5 pb-1 shadow-[0_-8px_20px_rgba(0,0,0,0.08)]"
           : roomy
             /* 부모 영역 밀도 조정(controller 2026-10-01 fix round 1) — R10이 읽어줄게·토글·칩을
                44px로 올리며 쓴 ~30px를 여기서 되찾는다. 576·1180(roomy=true) 전용 — 아이 쪽

@@ -27,8 +27,40 @@ export interface BuildTalkLeavesArgs {
 }
 
 /**
+ * 폰 그림 띠의 높이 — **고정 하나가 아니라 «최대·최소» 한 쌍**이다(검수 2026-10-01 fix round 1).
+ *
+ * Task 14가 시트로 비운 자리를 그림에 주면서 띠를 230px로 **고정**했는데, 그 상수는 폰 리프
+ * 371×640을 기준으로 고른 값이라 **짧은 리프에서 종이의 자리를 빼앗았다**(하네스 실측: 짧은 창
+ * 390에서 종이 넘침 41 → 131px · 320px 폰에서 93 → 183px — 리프가 364px인 기기에서 230px을
+ * 띠가 먹었다).
+ *
+ * 그래서 높이를 **재지 않고**(측정 코드 0) flex 수축 순서로 푼다 — 모자란 높이를 **띠가 먼저,
+ * 바닥(`MIN`)까지** 내놓고, 그래도 모자라면 종이가 줄며 내부 스크롤이 남는다(잘림이 아니다):
+ *   - 띠  = `flex: 0 999 230px` + `min-height: 140px` → 자라지 않고(grow 0), 부족분을 **먼저**
+ *           흡수하고(shrink 999 — 가중치가 종이를 압도한다), 140px에서 멈춘다.
+ *   - 종이 = `flex: 1 1 auto` + `min-h-0`(`TalkPage` 폰 변형) → basis **auto**라야 «내용 높이»가
+ *           flex 계산에 들어가 부족분이 **생긴다**. grow 1이라 넉넉한 리프에서는 남은 자리를
+ *           다 덮어 종전과 같은 그림(틈 없음)이고, shrink 1이라 바닥을 치면 스크롤로 받는다.
+ *
+ * 🔴 **`flex-1`(basis 0%)로는 이 효과가 0이다** — 실측으로 확인했다(띠만 수축 가능하게 바꾼 1차
+ *    시도: 짧은 창 390이 131px 그대로). basis 0%면 종이의 내용 높이가 레이아웃에 안 들어가
+ *    컨테이너에 «부족분»이 아예 생기지 않고, 그래서 띠가 양보할 기회도 없다.
+ *
+ * 실측(하네스 `band_probe`): 아이폰 390(리프 640)·크게 보기 390(766) = 띠 **230**·넘침 0(종전과
+ * 같다) · 짧은 창 390(416) = 띠 **140**·넘침 41/2/23/42 · 좁은 폰 320(364) = 띠 **140**·
+ * 넘침 93/94/75/94. 바닥 140px은 Task 14 이전 값이라 «최악이어도 그때만큼은 보인다».
+ *
+ * ⚠️ 두 값은 **Tailwind 리터럴 클래스**로 둔다 — 숫자를 조립해 클래스명을 만들면 JIT가 그
+ *    클래스를 못 본다(빌드에서 스타일이 통째로 사라지는 함정). `flex` 단축 속성 하나로 쓰는
+ *    것도 같은 이유다: `flex-1`·`basis-*`를 겹쳐 쓰면 **생성 순서**에 따라 뒤에 온 선언이
+ *    이겨서 조용히 무효가 된다(pageShell.ts의 `shadow-*` 두 번 사고와 같은 부류).
+ */
+const TALK_BAND_MAX = "[flex:0_999_230px]";
+const TALK_BAND_MIN = "min-h-[140px]";
+
+/**
  * 토론 리프. 데스크탑 = 왼쪽 그 책의 쪽 삽화(`ImagePage` 그대로) · 오른쪽 `TalkPage`.
- * 폰 = 한 리프: 그림 띠(140px) 위로 종이 카드가 올라온다(목업 v3.3).
+ * 폰 = 한 리프: 그림 띠(230px까지, 좁으면 140px로 양보) 위로 종이 카드가 올라온다(목업 v3.3).
  * ⚠️ 반환 배열에 falsy가 섞이면 react-pageflip이 크래시한다(부록 선례) — 항상 요소만.
  */
 export function buildTalkLeaves({ book, heroName, mobileSpread, pageSide, pages, tts, backOffset, backTotal }: BuildTalkLeavesArgs): ReactElement[] {
@@ -47,10 +79,15 @@ export function buildTalkLeaves({ book, heroName, mobileSpread, pageSide, pages,
     }
     return [
       <TalkLeaf key={`talk-m-${item.n}`} variant="phone">
-        {/* Task 14 — 시트로 비운 자리를 그림이 받는다. roomy(≥480, 실사용은 없음)면 종전 140px, 폰 실사용
-            (!roomy)이면 230px(목업 기준, 폰 리프 371px). 도움말이 `ParentHelpSheet`로 빠져 종이가
-            말풍선·읽어줄게·손잡이만 남으면서 생긴 자리를 그림 띠가 받는다. */}
-        <div className={cn("relative shrink-0 overflow-hidden bg-muted", roomy ? "h-[140px]" : "h-[230px]")}>
+        {/* Task 14 — 시트로 비운 자리를 그림이 받는다. roomy(≥480, 실사용은 없음)면 종전 140px 고정,
+            폰 실사용(!roomy)이면 **230px까지 쓰되 좁은 리프에서는 140px로 양보**한다
+            (`TALK_BAND_MAX`/`TALK_BAND_MIN` 머리 주석 — 고정 230이 짧은 리프의 종이를 빼앗았다). */}
+        <div
+          className={cn(
+            "relative overflow-hidden bg-muted",
+            roomy ? "h-[140px] shrink-0" : `${TALK_BAND_MAX} ${TALK_BAND_MIN}`,
+          )}
+        >
           {page.isGeneratingImage ? (
             <ImageGenLoader />
           ) : page.imageUrl ? (

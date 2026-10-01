@@ -46,6 +46,16 @@ test("종류 순서가 어긋나면 위반 — self와 other를 바꿔 놓으면
   assert.ok(v.some((m) => m.includes("문항3") && m.includes("kind는 self")), v.join(" | "));
 });
 
+/** `n`은 자리 번호 — 어긋나면 리프 key(`talk-${n}`)가 겹쳐 그 쪽이 빈다. */
+test("n이 자리 번호와 다르면 위반 — 3번 자리에 n:2를 적으면 잡는다", () => {
+  const bad = clone();
+  bad.items[2].n = 2;
+  const v = checkTalkBook(bad, prose);
+  assert.ok(v.some((m) => m.includes("문항3") && m.includes("n은 자리 번호 3")), v.join(" | "));
+  /* 기준형은 1·2·3·4가 제자리라 이 검사로 새 위반이 생기지 않는다. */
+  assert.deepEqual(checkTalkBook(s0A, prose).filter((m) => m.includes("자리 번호")), []);
+});
+
 test("kind 유효성 — 1은 wish, 4는 together가 아니면 위반", () => {
   const bad = clone();
   bad.items[0].kind = "self";

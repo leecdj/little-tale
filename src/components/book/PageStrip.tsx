@@ -22,7 +22,7 @@ export interface PageStripProps {
   appendixEntry?: number;
   freeAppendixSlots?: number;
   appendixLabel?: string;
-  /** 토론 칸 수(「낱말놀이 2 → 토론 2」면 2) — 낱말놀이 칸 뒤에 선다. 0이면 종전과 같다. */
+  /** 토론 칸 수(토론 4문항이면 4 · 스펙 §11) — 낱말놀이 칸 뒤에 선다. 0이면 종전과 같다. */
   talkCount?: number;
   /** 토론 칸의 이름. 소비자 문구와 **한 낱말**이어야 한다(R13 — 한 물건에 이름 둘 금지). */
   talkLabel?: string;
@@ -114,7 +114,9 @@ export function PageStrip({
   );
 
   /**
-   * 낱말놀이가 스크롤 밖에 있는가 — 오른쪽 끝 고정 칸(핀)을 띄울지의 판정.
+   * 뒤장 첫 칸이 스크롤 밖에 있는가 — 오른쪽 끝 고정 칸(핀)을 띄울지의 판정.
+   * (`data-appendix-first`는 §11 전 이름이다 — 뜻은 「뒤장 첫 칸」이고 토론 칸도 그 자리에 온다.
+   *  셀렉터를 바꾸면 이 파일 안에서만 쓰는 이름 하나가 또 갈라지므로 뜻만 여기 적어 둔다.)
    *
    * ## 왜 필요한가 (mobile-flow 감사 MOB-P1-008)
    * **결제한** 스트립은 20칸(1002px)이라 393px 화면에서 낱말놀이가 오른쪽 **633px 밖**에 산다.
@@ -152,19 +154,23 @@ export function PageStrip({
   }, [cells]);
 
   /**
-   * 핀이 보낼 곳 — 낱말놀이 첫 칸. 전부 잠겼으면 첫 잠긴 칸(= 그 장의 CTA 화면)이다.
+   * 핀이 보낼 곳 — **뒤장의 첫 칸.** 전부 잠겼으면 첫 잠긴 칸(= 그 장의 CTA 화면)이다.
    *
-   * ⚠️ 토론 칸은 여기 안 넣는다(「낱말놀이 2 → 토론 2」에서도). 토론은 **항상 낱말놀이 뒤**라
-   *    뒤장의 첫 칸은 어느 구성에서도 낱말놀이 칸이고, 핀의 문구(`${appendixLabel}로 가기`)와
-   *    목적지가 그대로 맞는다. 토론을 후보에 넣으면 낱말놀이가 0장인 가상의 구성에서만
-   *    쓰이는 분기가 생기고(현행 배선은 `hasAppendix`일 때만 토론을 끼운다) 그때 문구가 거짓이 된다.
+   * 🔴 **토론 칸도 후보다**(§11 개정으로 고쳤다). 종전 주석은 「토론은 항상 낱말놀이 뒤라 뒤장의
+   *    첫 칸은 어느 구성에서도 낱말놀이 칸」이고 낱말놀이 0장은 「가상의 구성」이라고 적었는데,
+   *    §11이 그 가상을 **라이브로** 만들었다 — ON 경로의 뒤장 4칸은 전부 토론이라 종전 조건이면
+   *    후보가 0개가 되어 **핀이 통째로 사라졌다**(스트립이 넘칠 때 뒤장으로 가는 단축 경로 상실).
+   *    그래서 후보를 「뒤장 칸」으로 넓히고, 핀의 문구는 **그 칸의 종류**에서 읽는다(아래 `pinLabel`) —
+   *    가리키는 곳과 말이 어긋나지 않는 유일한 방법이고, 새 낱말을 만들지 않는다(R13 — 이름은
+   *    「이야기 나누기」 하나). `buildStrip`이 낱말놀이 칸을 토론 칸보다 **앞에** 쌓으므로
+   *    둘이 함께 서는 구성에서도 첫 칸 = 낱말놀이 첫 칸이라 종전 동작이 그대로 보존된다.
    */
-  const firstAppendixIndex = useMemo(
-    () => cells.findIndex((c) => c.kind === "appendix" || c.kind === "locked-appendix"),
+  const firstBackMatterIndex = useMemo(
+    () => cells.findIndex((c) => c.kind === "appendix" || c.kind === "locked-appendix" || c.kind === "talk"),
     [cells],
   );
-  const hasAppendixCells = firstAppendixIndex >= 0;
-  const pinCell = hasAppendixCells ? cells[firstAppendixIndex] : undefined;
+  const hasBackMatterCells = firstBackMatterIndex >= 0;
+  const pinCell = hasBackMatterCells ? cells[firstBackMatterIndex] : undefined;
 
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
@@ -187,7 +193,7 @@ export function PageStrip({
    *    그만큼 좁아진다. 자리 예약을 `overflows`(스크롤과 무관)에만 걸어야 폭 변화가
    *    다시 판정을 흔드는 되먹임이 안 생긴다.
    */
-  const showPinSlot = hasAppendixCells && overflows;
+  const showPinSlot = hasBackMatterCells && overflows;
 
   return (
     <div className={cn("flex items-center gap-1.5", className)}>
@@ -209,7 +215,7 @@ export function PageStrip({
       <div className="mx-auto flex w-max items-center gap-1.5 px-1 py-1">
       {cells.map((cell, i) => {
         const isActive = i === active;
-        const isFirstAppendix = i === firstAppendixIndex;
+        const isFirstBackMatter = i === firstBackMatterIndex;
         return (
           <button
             key={cellKey(cell)}
@@ -218,7 +224,7 @@ export function PageStrip({
             role="tab"
             aria-selected={isActive}
             aria-label={cellLabel(cell, appendixLabel, talkLabel)}
-            data-appendix-first={isFirstAppendix ? "" : undefined}
+            data-appendix-first={isFirstBackMatter ? "" : undefined}
             tabIndex={isActive ? 0 : -1}
             onClick={() => go(cell)}
             className={cn(
@@ -240,14 +246,18 @@ export function PageStrip({
       </div>
     </div>
 
-      {/* 오른쪽 끝 낱말놀이 칸 — **칸 하나 = 목적지**라는 이 컴포넌트의 문법 그대로다.
+      {/* 오른쪽 끝 뒤장 칸 — **칸 하나 = 목적지**라는 이 컴포넌트의 문법 그대로다.
           "저쪽 끝에 이게 있다"를 설명 없이 말하고, 누르면 거기로 간다.
           도달하면(칸이 화면에 들어오면) 조용히 사라진다 — 같은 것이 두 개 보이지 않게. */}
       {showPinSlot && pinCell && (
         <button
           type="button"
           onClick={() => onJump(pinCell.page)}
-          aria-label={`${appendixLabel}로 가기`}
+          /* 🔴 문구는 **가리키는 칸의 종류**에서 읽는다 — 토론 칸이면 「이야기 나누기로 가기」.
+             ⚠️ 삼항을 상수로 빼지 말 것. 이 문자열이 `aria-label=` **그 줄에** 있어야
+                `check_child_korean.ts`가 a11y 전용으로 알아본다(`A11Y` 정규식은 줄 단위다) —
+                상수로 빼면 「아이가 읽는 새 문구」로 잡혀 래칫이 붉어진다(실측 2026-10-01). */
+          aria-label={`${pinCell.kind === "talk" ? talkLabel : appendixLabel}로 가기`}
           aria-hidden={!appendixOffscreen}
           tabIndex={appendixOffscreen ? 0 : -1}
           className={cn(

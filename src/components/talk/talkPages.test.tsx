@@ -37,9 +37,20 @@ test("폰 그림 띠 — 그 항목의 그림 + kind 라벨(talkKindLabel 공용
     expect(band).toContain(`${talkKindLabel(MAGIC_TALK[0].items[i].kind)} · ${i + 1}/4`);
   }
 });
-test("Task 14 — 시트로 비운 자리를 그림이 받는다: roomy:false(폰 실사용)면 그림 띠 230px, roomy:true면 종전 140px", () => {
-  const narrow = buildTalkLeaves({ ...base, mobileSpread: true, pageSide: 371 }); // 실제 세로 폰
-  expect(JSON.stringify(narrow[0].props)).toContain("h-[230px]");
-  const roomy = buildTalkLeaves({ ...base, mobileSpread: true, pageSide: 576 }); // 이론상 경계(실사용 없음)
-  expect(JSON.stringify(roomy[0].props)).toContain("h-[140px]");
+/**
+ * 🔴 **띠는 고정이 아니라 「최대 230 · 최소 140」 한 쌍이다**(fix round 1 — 고정 230px이
+ * 짧은 리프에서 종이 넘침을 90px 키웠다). 테스트도 그 쌍을 잰다: 폰 변형엔 `basis-[230px]`와
+ * `min-h-[140px]`가 함께 있고 **`shrink-0`이 없다**(있으면 양보가 불가능해져 회귀다).
+ */
+test("Task 14·fix1 — 폰 그림 띠는 «230까지, 140에서 멈춤»으로 양보 가능, roomy는 종전 140px 고정", () => {
+  const narrow = JSON.stringify(buildTalkLeaves({ ...base, mobileSpread: true, pageSide: 371 })[0].props); // 실제 세로 폰
+  expect(narrow, "띠가 230px로 서지 않는다").toContain("[flex:0_999_230px]");
+  expect(narrow, "바닥(140px)이 없으면 좁은 리프에서 그림이 사라질 수 있다").toContain("min-h-[140px]");
+  expect(narrow, "띠에 shrink-0이 남아 있으면 좁은 리프에서 한 px도 못 양보한다").not.toContain("shrink-0");
+  const roomy = JSON.stringify(buildTalkLeaves({ ...base, mobileSpread: true, pageSide: 576 })[0].props); // 이론상 경계(실사용 없음)
+  expect(roomy).toContain("h-[140px] shrink-0");
 });
+
+/* 띠의 짝(폰 종이가 `flex:1 1 auto`여야 부족분이 생긴다)은 그 클래스가 사는 곳에서 잠근다 —
+   `TalkPage.test.tsx`("폰 종이는 flex:1 1 auto"). 여기 `props`에는 자식 **엘리먼트**만 있고
+   그 안에서 계산되는 className은 없어서(실측) 이 파일에서는 못 잰다. */

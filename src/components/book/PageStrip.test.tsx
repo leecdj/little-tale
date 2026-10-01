@@ -190,6 +190,87 @@ test('talkCount가 없으면 토론 칸이 없고 종전 낱말놀이 4칸 그�
   ]);
 });
 
+/* ── 뒤장 핀(오른쪽 끝 고정 칸) — 두 플래그 상태 ───────────── */
+
+/**
+ * 핀은 **스트립이 넘칠 때 + 뒤장 첫 칸이 화면 밖일 때**만 뜬다. jsdom은 레이아웃이 0이라
+ * 두 조건이 영영 false다 — 그래서 레이아웃만 흉내 낸다(핀의 **존재·문구·목적지**가 이 테스트의
+ * 관심사이고, 「언제 뜨나」의 판정은 브라우저 실측이 한다 — `vitestSetup.ts` 머리말과 같은 입장).
+ *
+ * 🔴 이 테스트가 막는 회귀: §11로 뒤장 4칸이 전부 토론이 되면서 핀 후보가 `appendix` 칸뿐이던
+ *    종전 조건에서는 **핀이 통째로 사라졌다**(ON 경로에서 뒤장 단축 경로 상실).
+ */
+function fakeLayout() {
+  const saved = [
+    ['scrollWidth', Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth')],
+    ['clientWidth', Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')],
+    ['getBoundingClientRect', Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getBoundingClientRect')],
+  ] as const;
+  Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => 1000 });
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 300 });
+  Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    // 뒤장 첫 칸만 스크롤러(0~300) 오른쪽 밖에 둔다 → `appendixOffscreen` true.
+    value: function fake(this: HTMLElement) {
+      const off = this.hasAttribute?.('data-appendix-first');
+      const box = off ? { left: 900, width: 44 } : { left: 0, width: 300 };
+      return { ...box, right: box.left + box.width, top: 0, bottom: 44, height: 44, x: box.left, y: 0, toJSON() {} } as DOMRect;
+    },
+  });
+  return () => {
+    for (const [key, desc] of saved) {
+      if (desc) Object.defineProperty(HTMLElement.prototype, key, desc);
+      else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[key];
+    }
+  };
+}
+
+test('(ON) 핀이 살아 있고 「이야기 나누기로 가기」라고 말한다 — 누르면 뒤장 첫 쪽(11)으로', () => {
+  const restore = fakeLayout();
+  try {
+    const onJump = vi.fn();
+    const { container } = render(<PageStrip {...talkProps({ onJump })} />);
+    const pin = container.querySelector<HTMLElement>('[aria-label="이야기 나누기로 가기"]');
+    expect(pin, 'ON 경로에서 뒤장 핀이 사라졌다 — 낱말놀이 칸만 후보로 보고 있다').toBeTruthy();
+    expect(container.querySelector('[aria-label="낱말놀이로 가기"]')).toBeNull();
+    expect(pin!.getAttribute('aria-hidden')).toBe('false');
+    fireEvent.click(pin!);
+    expect(onJump).toHaveBeenCalledWith(11);
+  } finally {
+    restore();
+  }
+});
+
+test('(OFF) 핀 문구·목적지가 종전 그대로다 — 「낱말놀이로 가기」 → 첫 낱말놀이 쪽(21)', () => {
+  const restore = fakeLayout();
+  try {
+    const onJump = vi.fn();
+    const { container } = render(<PageStrip {...props({ onJump })} />);
+    const pin = container.querySelector<HTMLElement>('[aria-label="낱말놀이로 가기"]');
+    expect(pin, 'OFF 경로의 핀이 사라졌다 — 플래그 OFF는 무변경이어야 한다').toBeTruthy();
+    expect(container.querySelector('[aria-label="이야기 나누기로 가기"]')).toBeNull();
+    fireEvent.click(pin!);
+    expect(onJump).toHaveBeenCalledWith(21);
+  } finally {
+    restore();
+  }
+});
+
+/** 둘이 함께 서는 구성(앞칸 2 + 토론 2)에서는 첫 칸이 낱말놀이라 핀도 그쪽을 말한다 — 식의 일반성. */
+test('앞칸이 있으면 핀은 낱말놀이를 말한다 — 가리키는 칸과 문구가 어긋나지 않는다', () => {
+  const restore = fakeLayout();
+  try {
+    const onJump = vi.fn();
+    const { container } = render(<PageStrip {...talkProps({ appendixCount: 2, talkCount: 2, onJump })} />);
+    const pin = container.querySelector<HTMLElement>('[aria-label="낱말놀이로 가기"]');
+    expect(pin).toBeTruthy();
+    fireEvent.click(pin!);
+    expect(onJump).toHaveBeenCalledWith(11);
+  } finally {
+    restore();
+  }
+});
+
 test('본문 15장으로 바뀌어도 같은 컴포넌트가 성립한다 — 상수 결합 0', () => {
   const { container } = render(
     <PageStrip {...props({ storyPageCount: 15, freePreviewPages: 3, appendixEntry: 16 })} />,

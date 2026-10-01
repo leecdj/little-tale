@@ -226,6 +226,6 @@ Veo 금지(ADR-0008), 밀리 캐스팅 ADR-0007. 「살아 있는 무대」처�
 - `TalkBook.items` 2-튜플 → **4-튜플** · `kind`에 `"together"` 추가 · `n: 1|2` → `1|2|3|4`
 - 게이트(§3.5): 문항 수 4 · 종류 순서 wish → other → self → together · `scene.page` 4개 단조 증가 · 「나도 ~」 다리는 wish를 뺀 **셋** 모두
 - 배선: 뒤장 = 토론 4(`backOffset 0` · `backTotal 4`) · 진행 바 `appendixCount 0` + `talkCount 4` · **토론이 더는 부록 낱말 해석에 의존하지 않는다**(`hasAppendix` 결합 해제)
-- 계측: ON이면 `appendix_opened`·`appendix_slot_cleared`·`appendix_finished`가 **안 찍힌다** — 계기판 쿼리가 이걸 알아야 한다(Task 11)
+- 계측(**2026-10-01 정정** — 처음 적은 「ON이면 `appendix_opened`도 안 찍힌다」는 **틀렸다**): `appendix_opened`는 ON에서도 계속 찍히고 뜻이 「**뒤장에 도달**」이다 — 그것을 쏘는 것은 부록 컴포넌트가 아니라 `PreviewStory`의 «읽고 있는 쪽» 판정이고, `talk_opened`의 **분모**다(없애면 토론 도달률을 읽을 수 없다). ON에서 사라지는 것은 **`appendix_slot_cleared`·`appendix_finished`** 둘뿐이다(낱말놀이 슬롯 자체가 안 선다). 계기판 쿼리는 그렇게 읽어야 한다(Task 11)
 - **리프 수는 그대로**: 토론 4문항 × 2리프 = 데스크탑 8 / 폰 4 = 종전 부록 4슬롯과 동일 → 플립 인덱스·쪽 번호·`TOTAL_BOOK_PAGES` 불변
 - `buildAppendixLeaves({slotCount})`(Task 2)는 **OFF 경로 전용으로 남는다**(기본 4). 지금은 호출하는 2가 없다 — 지우지 않는다(OFF가 라이브 경로이고, 그 과제가 함께 고친 레일·쪽표시 버그는 유효하다)

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { CornerDownRight, X } from "lucide-react";
 import { fillHero } from "@/lib/talk/fillHero";
@@ -27,9 +27,18 @@ export interface ParentHelpSheetProps {
  * ## 사내 선례 — `WordArtZoom.tsx`를 그대로 베꼈다
  * - `createPortal`로 `document.body` 끝에 띄운다 — 리프 안에 두면 종이가 자른다(react-pageflip이
  *   리프에 `transform`을 걸어 `position:fixed`가 그 조상 기준으로 붙는 CSS containing-block 문제).
- * - `onPointerDown={(e) => e.stopPropagation()}` — **스크림·시트 루트 둘 다에** 건다. 없으면
- *   시트를 만지는 순간 react-pageflip이 포인터를 먹어 책장이 넘어간다(실사고 전례).
  * - 배경 탭으로 닫기 + 명시적 닫기 버튼 둘 다 — 아이는 아무 데나 탭한다.
+ *
+ * ## 🔴 책장 넘김을 막는 것은 **포털**이다 — stopPropagation이 아니다 (검수 2026-10-01)
+ * `page-flip` 소스를 읽으면 넘김을 시작하는 리스너는 `distElement`의 **`mousedown`/`touchstart`**
+ * 이고 이어지는 move/up은 **`window`**에 붙는다 — **포인터 이벤트는 한 번도 듣지 않는다.**
+ * 즉 종전의 `onPointerDown` stopPropagation만으로는 «실제로 책장을 넘기는 이벤트»에 대해
+ * 아무 일도 하지 않았다(오늘 안전한 이유는 시트가 `document.body` 끝에 포털돼 `distElement`
+ * 바깥에 살기 때문이다 — 그 DOM 위치가 유일한 방어선이다).
+ * 그래서 둘을 한다: ① `WordArtZoom` 선례대로 `onMouseDown`·`onTouchStart`까지 **스크림·시트
+ * 루트 둘 다에** 막아 포털이 아닌 경로(래퍼 안에 직접 그리는 미래의 변형)에서도 계약이 서게
+ * 하고, ② 테스트는 **포털 위치**(부모가 `document.body`)를 단언한다 — 포털이 사라지면 빨개지는
+ * 자리로 자[尺]를 옮긴 것이다(`ParentHelpSheet.test.tsx`).
  */
 export function ParentHelpSheet({ open, onClose, learn, why, follow, picked, onPick, heroName }: ParentHelpSheetProps) {
   // 뒤로가기·ESC로도 닫힌다(어른이 닫는 길) — WordArtZoom과 같은 이유.
@@ -40,6 +49,29 @@ export function ParentHelpSheet({ open, onClose, learn, why, follow, picked, onP
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  /**
+   * 초점 이동 — 열면 **닫기 버튼**으로, 닫으면 **열었던 손잡이**로 되돌린다.
+   *
+   * 손잡이는 이 컴포넌트 밖(`TalkPage`의 도움말 토글)에 있어 ref로 받지 않는다 — 열리는 순간의
+   * `document.activeElement`가 곧 그 손잡이다(어른이 눌러서 열었으므로). 그 노드를 들고 있다가
+   * 되돌리면 키보드·스크린리더 사용자가 **읽던 자리**로 돌아온다.
+   *
+   * ⚠️ 본문 스크롤 잠금은 **하지 않는다**(검수 판정) — 뒤의 책 화면은 스크롤되지 않으므로
+   *    잠글 것이 없다. 없는 문제를 막는 코드는 두지 않는다.
+   */
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<Element | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    openerRef.current = document.activeElement;
+    closeRef.current?.focus();
+    return () => {
+      const back = openerRef.current;
+      // 떠난 노드에 focus()를 부르면 아무 일도 안 나지만, 초점이 body로 떨어진 채 남는다 — 확인 후에만.
+      if (back instanceof HTMLElement && document.contains(back)) back.focus();
+    };
+  }, [open]);
+
   if (!open) return null;
 
   return createPortal(
@@ -48,14 +80,20 @@ export function ParentHelpSheet({ open, onClose, learn, why, follow, picked, onP
         data-testid="talk-help-sheet-scrim"
         role="presentation"
         onClick={onClose}
+        /* 세 쌍 다 막는다 — page-flip이 듣는 것은 mousedown/touchstart다(머리말 🔴). */
         onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
         className="fixed inset-0 z-40 bg-foreground/45 animate-fade-in motion-reduce:animate-none"
       />
       <div
         data-testid="talk-help-sheet"
         role="dialog"
+        aria-modal="true"
         aria-label="부모님을 위한 도움말"
         onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
         className={cn(
           "fixed inset-x-0 bottom-0 z-40 flex max-h-[55vh] flex-col rounded-t-[18px] bg-card",
           "shadow-[0_-8px_20px_rgba(0,0,0,0.08)] animate-pop motion-reduce:animate-none",
@@ -68,6 +106,7 @@ export function ParentHelpSheet({ open, onClose, learn, why, follow, picked, onP
         <div className="flex shrink-0 items-center justify-between px-4 pb-2">
           <span className="text-sm font-semibold text-muted-foreground">부모님을 위한 도움말</span>
           <button
+            ref={closeRef}
             type="button"
             aria-label="닫기"
             onClick={onClose}

@@ -36,7 +36,12 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
   }
   TALK_KIND_ORDER.forEach((kind, i) => {
     const item = book.items[i];
-    if (item && item.kind !== kind) at(i + 1, `kind는 ${kind}`);
+    if (!item) return;
+    if (item.kind !== kind) at(i + 1, `kind는 ${kind}`);
+    /* 🔴 `n`은 **자리 번호**다 — 리프 key가 `talk-img-${n}`·`talk-${n}`이라(`talkPages.tsx`)
+       저작자가 번호를 잘못 적으면 react-pageflip이 재배치하는 배열 안에서 **key가 중복**된다
+       (React가 리프를 잘못 짝지어 그 쪽이 통째로 빈다). 게이트가 숫자 하나로 막는다. */
+    if (item.n !== i + 1) at(i + 1, `n은 자리 번호 ${i + 1}(지금 ${item.n}) — 리프 key가 겹친다`);
   });
   /* 쪽은 **단조 증가** — 권마다 쪽 번호는 달라도 되지만 순서(시간)는 고정이다. */
   for (let i = 1; i < book.items.length; i++) {
