@@ -21,73 +21,69 @@ const core = (q: string) => q.replace(/[“”"]/g, "").trim();
 const hasExactWord = (t: string, word: string) =>
   t.trim().split(/\s+/).some((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") === word);
 
-/**
- * 뒤 4장 = 토론 4문항의 **고정 순서**(스펙 §11). 시간 순이고 바뀌지 않는다 —
- * 소원(도입) → 남의 마음(공감) → 내 마음(위기) → 함께(마무리).
- * 리프 수가 이 길이에 비례하므로(4 × 2리프 = 종전 부록 4슬롯) 길이도 함께 잠근다.
- */
-const TALK_KIND_ORDER = ["wish", "other", "self", "together"] as const;
-
 export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
   const v: string[] = [];
   const at = (n: number, m: string) => v.push(`${book.theme}/${book.background}/${book.branch} 문항${n}: ${m}`);
-  if (book.items.length !== TALK_KIND_ORDER.length) {
-    v.push(`${book.theme}/${book.background}/${book.branch}: 문항 수 ${book.items.length} ≠ ${TALK_KIND_ORDER.length}`);
-  }
-  TALK_KIND_ORDER.forEach((kind, i) => {
-    const item = book.items[i];
-    if (!item) return;
-    if (item.kind !== kind) at(i + 1, `kind는 ${kind}`);
+  /* 예비(`spare`)는 자리 다툼이 없으므로 라벨만 갈라 둔다 — 「예비1」로 읽히면 어느 쪽이
+     깨졌는지 한눈에 보인다. 문장 규칙 자체는 문항과 **완전히 같다**(아래 `lint`). */
+  const atSpare = (n: number, m: string) => v.push(`${book.theme}/${book.background}/${book.branch} 예비${n}: ${m}`);
+  if (book.items.length !== 2) v.push(`${book.theme}/${book.background}/${book.branch}: 문항 수 ${book.items.length} ≠ 2`);
+  if (book.items[0]?.kind !== "wish") at(1, "kind는 wish");
+  if (!["self", "other"].includes(book.items[1]?.kind ?? "")) at(2, "kind는 self 또는 other");
+  if (!(book.items[0]?.scene.page < book.items[1]?.scene.page)) at(2, `쪽 순서 — ${book.items[0]?.scene.page} → ${book.items[1]?.scene.page}`);
+  book.items.forEach((item, i) => {
     /* 🔴 `n`은 **자리 번호**다 — 리프 key가 `talk-img-${n}`·`talk-${n}`이라(`talkPages.tsx`)
        저작자가 번호를 잘못 적으면 react-pageflip이 재배치하는 배열 안에서 **key가 중복**된다
-       (React가 리프를 잘못 짝지어 그 쪽이 통째로 빈다). 게이트가 숫자 하나로 막는다. */
+       (React가 리프를 잘못 짝지어 그 쪽이 통째로 빈다). 게이트가 숫자 하나로 막는다.
+       ⚠️ `items`에만 건다 — 예비는 리프가 되지 않으므로 겹칠 key 자체가 없다(§12). */
     if (item.n !== i + 1) at(i + 1, `n은 자리 번호 ${i + 1}(지금 ${item.n}) — 리프 key가 겹친다`);
   });
-  /* 쪽은 **단조 증가** — 권마다 쪽 번호는 달라도 되지만 순서(시간)는 고정이다. */
-  for (let i = 1; i < book.items.length; i++) {
-    const prev = book.items[i - 1]?.scene.page;
-    const cur = book.items[i]?.scene.page;
-    if (!(prev < cur)) at(i + 1, `쪽 순서 — ${prev} → ${cur}`);
-  }
-  for (const it of book.items) {
+  for (const it of book.items) lint(it, (m) => at(it.n, m));
+  /* 예비 문항 풀(§12) — **문장 규칙은 똑같이** 받는다(꽂을 때 바로 써야 보관하는 의미가 있다).
+     쪽 순서·종류 순서는 안 본다: 예비는 «자리»가 없고, `other`(p3)와 `together`(p10)가 한
+     자리를 두고 겨루는 후보라 시간 순으로 줄 세울 대상이 아니다. */
+  (book.spare ?? []).forEach((it, i) => lint(it, (m) => atSpare(i + 1, m)));
+  return v;
+
+  /** 한 문항의 문장 규칙 — 문항·예비가 **같은 함수**를 지난다(규칙이 두 벌이 되지 않는다). */
+  function lint(it: TalkBook["items"][number], report: (m: string) => void): void {
     const childLines: TalkLine[] = [...it.say, ...it.ask];
     for (const ln of childLines) {
       const t = lineToText(ln, HERO);
-      if (words(t) > 8) at(it.n, `8어절 초과(${words(t)}): ${t}`);
-      if (hasExactWord(t, "왜")) at(it.n, `‘왜’ 금지: ${t}`);
-      if (/라고 말하며/.test(t)) at(it.n, `글말 연결어미: ${t}`);
-      if (/[«»]/.test(t)) at(it.n, `«» 금지: ${t}`);
-      if (EMOJI.test(t)) at(it.n, `이모지: ${t}`);
+      if (words(t) > 8) report(`8어절 초과(${words(t)}): ${t}`);
+      if (hasExactWord(t, "왜")) report(`‘왜’ 금지: ${t}`);
+      if (/라고 말하며/.test(t)) report(`글말 연결어미: ${t}`);
+      if (/[«»]/.test(t)) report(`«» 금지: ${t}`);
+      if (EMOJI.test(t)) report(`이모지: ${t}`);
     }
-    if (it.say.length < 1 || it.say.length > 3) at(it.n, `say는 1~3줄(${it.say.length})`);
-    if (it.ask.length !== 2) at(it.n, `ask는 2줄(${it.ask.length})`);
-    if (it.ask.length > 0 && !/(있어|좋겠어)\?$/.test(lineToText(it.ask[0], HERO))) at(it.n, `ask 첫 줄은 경험 확인 꼴: ${lineToText(it.ask[0], HERO)}`);
-    /* 「나도 ~」 다리 문장 — wish를 뺀 **셋 모두**(other·self·together). 아이가 자기 경험을
-       꺼내기 전에 밀리가 먼저 자기 얘기를 한다(§11로 대상이 둘에서 셋으로 늘었다). */
+    if (it.say.length < 1 || it.say.length > 3) report(`say는 1~3줄(${it.say.length})`);
+    if (it.ask.length !== 2) report(`ask는 2줄(${it.ask.length})`);
+    if (it.ask.length > 0 && !/(있어|좋겠어)\?$/.test(lineToText(it.ask[0], HERO))) report(`ask 첫 줄은 경험 확인 꼴: ${lineToText(it.ask[0], HERO)}`);
+    /* 「나도 ~」 다리 문장 — wish가 아닌 문항 전부(self·other·together). 아이가 자기 경험을
+       꺼내기 전에 밀리가 먼저 자기 얘기를 한다. */
     if (it.kind !== "wish" && it.say.length > 0) {
       const last = lineToText(it.say[it.say.length - 1], HERO);
-      if (!/^나도 /.test(last)) at(it.n, `마지막 서술 줄은 「나도 ~」 다리: ${last}`);
+      if (!/^나도 /.test(last)) report(`마지막 서술 줄은 「나도 ~」 다리: ${last}`);
     }
     for (const [k, t] of Object.entries(it.help)) {
       const trimmed = t.trim();
-      if (t.length > 72) at(it.n, `도움말 ${k} 72자 초과(${t.length})`);
-      if (/요[.!?]?$/.test(trimmed) && !/주세요[.!?]?$/.test(trimmed)) at(it.n, `도움말 ${k} 요 종결 — 합니다체로(‘~주세요’만 예외): ${t}`);
+      if (t.length > 72) report(`도움말 ${k} 72자 초과(${t.length})`);
+      if (/요[.!?]?$/.test(trimmed) && !/주세요[.!?]?$/.test(trimmed)) report(`도움말 ${k} 요 종결 — 합니다체로(‘~주세요’만 예외): ${t}`);
     }
     if (it.follow.length !== 3) {
-      at(it.n, `칩은 3개(${it.follow.length})`);
+      report(`칩은 3개(${it.follow.length})`);
     } else {
       const whens = it.follow.map((f) => f.when).join("|");
-      if (whens !== "바로 대답하면|모른다고 하면|다른 얘기를 하면") at(it.n, `칩 라벨 고정 위반: ${whens}`);
-      for (const f of it.follow) if (f.say.length > 30) at(it.n, `칩 30자 초과: ${f.say}`);
-      if (!it.follow[2].say.startsWith("그 얘기도 좋아")) at(it.n, `셋째 칩은 「그 얘기도 좋아」로 시작`);
+      if (whens !== "바로 대답하면|모른다고 하면|다른 얘기를 하면") report(`칩 라벨 고정 위반: ${whens}`);
+      for (const f of it.follow) if (f.say.length > 30) report(`칩 30자 초과: ${f.say}`);
+      if (!it.follow[2].say.startsWith("그 얘기도 좋아")) report(`셋째 칩은 「그 얘기도 좋아」로 시작`);
     }
     if (prose !== null) {
       for (const ln of childLines) for (const p of ln) {
-        if (typeof p !== "string" && !prose.includes(core(p.q))) at(it.n, `인용문이 산문에 없음: ${p.q}`);
+        if (typeof p !== "string" && !prose.includes(core(p.q))) report(`인용문이 산문에 없음: ${p.q}`);
       }
     }
   }
-  return v;
 }
 
 /** 배경 → 시드 인덱스(팔레트 순서) → 산문 파일 `docs/content/book-prose-candidates/<theme>-s<seed><branch>-10p.json` */

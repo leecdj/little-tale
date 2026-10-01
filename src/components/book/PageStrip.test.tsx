@@ -149,42 +149,41 @@ test('부록이 없으면 낱말놀이 칸 자체가 안 생긴다', () => {
   expect(container.querySelector('[aria-label^="잠긴 낱말놀이"]')).toBeNull();
 });
 
-/* ── 토론 칸 (토론 4문항 · 스펙 §11) ────────────────────────── */
+/* ── 토론 칸 (「낱말놀이 2 + 속마음 질문 2」 · 스펙 §12) ────────────────────── */
 
-/** 결제본 + 뒤장 4칸 전부 토론(낱말놀이 0). 토론은 결제본에만 붙으므로 미결제 픽스처를 쓰지 않는다. */
+/** 결제본 + 뒤장 4칸(낱말놀이 2 + 속마음 질문 2). 토론은 결제본에만 붙으므로 미결제 픽스처를 쓰지 않는다. */
 const talkProps = (overrides: Record<string, unknown> = {}) =>
-  props({ hasPaid: true, storyPageCount: 10, freePreviewPages: 10, appendixCount: 0, appendixEntry: 11, talkCount: 4, ...overrides });
+  props({ hasPaid: true, storyPageCount: 10, freePreviewPages: 10, appendixCount: 2, appendixEntry: 11, talkCount: 2, ...overrides });
 
-test('뒤장 4칸이 전부 「이야기 나누기」다 — 낱말놀이 칸은 하나도 없다', () => {
+test('뒤장 4칸 = 낱말놀이 1·2 → 「속마음 질문」 3·4 — 번호가 이어진다', () => {
   const { container } = render(<PageStrip {...talkProps()} />);
-  // 표지 + 본문 10 + 토론 4 = 15칸. 뒤장 총수는 종전과 같다.
+  // 표지 + 본문 10 + 뒤장 4 = 15칸. 뒤장 총수는 종전과 같다.
   expect(tabs(container)).toHaveLength(15);
   expect(tabs(container).slice(-4).map((t) => t.getAttribute('aria-label'))).toEqual([
-    '이야기 나누기 1번째', '이야기 나누기 2번째', '이야기 나누기 3번째', '이야기 나누기 4번째',
+    '낱말놀이 1번째', '낱말놀이 2번째', '속마음 질문 3번째', '속마음 질문 4번째',
   ]);
-  expect(container.querySelector('[aria-label^="낱말놀이"]')).toBeNull();
 });
 
-/** 토론 쪽 번호(11~14)는 본문 무료 경계보다 크다 — 게이트로 접히면 안 된다. */
+/** 토론 쪽 번호(13·14)는 본문 무료 경계보다 크다 — 게이트로 접히면 안 된다. */
 test('토론 칸을 탭하면 그 쪽으로 간다 — CTA 게이트로 되돌리지 않는다', () => {
   const onJump = vi.fn();
   const { container } = render(<PageStrip {...talkProps({ onJump })} />);
-  fireEvent.click(byLabel(container, '이야기 나누기 1번째'));
-  expect(onJump).toHaveBeenCalledWith(11);
-  fireEvent.click(byLabel(container, '이야기 나누기 4번째'));
+  fireEvent.click(byLabel(container, '속마음 질문 3번째'));
+  expect(onJump).toHaveBeenCalledWith(13);
+  fireEvent.click(byLabel(container, '속마음 질문 4번째'));
   expect(onJump).toHaveBeenCalledWith(14);
 });
 
 test('토론 쪽에 서 있으면 그 칸이 현재 칸이다 — 앞 토론 칸이 눌려 있지 않다', () => {
   const { container } = render(<PageStrip {...talkProps({ currentPage: 14 })} />);
-  expect(byLabel(container, '이야기 나누기 4번째').getAttribute('aria-selected')).toBe('true');
-  expect(byLabel(container, '이야기 나누기 3번째').getAttribute('aria-selected')).toBe('false');
+  expect(byLabel(container, '속마음 질문 4번째').getAttribute('aria-selected')).toBe('true');
+  expect(byLabel(container, '속마음 질문 3번째').getAttribute('aria-selected')).toBe('false');
 });
 
 /** 🔴 플래그 OFF = 무변경. `talkCount`를 안 주면 칸도 라벨도 오늘과 같다. */
 test('talkCount가 없으면 토론 칸이 없고 종전 낱말놀이 4칸 그대로다', () => {
   const { container } = render(<PageStrip {...props({ hasPaid: true, appendixCount: 4, appendixEntry: 21 })} />);
-  expect(container.querySelector('[aria-label^="이야기 나누기"]')).toBeNull();
+  expect(container.querySelector('[aria-label^="속마음 질문"]')).toBeNull();
   expect(tabs(container).slice(-4).map((t) => t.getAttribute('aria-label'))).toEqual([
     '낱말놀이 1번째', '낱말놀이 2번째', '낱말놀이 3번째', '낱말놀이 4번째',
   ]);
@@ -197,8 +196,10 @@ test('talkCount가 없으면 토론 칸이 없고 종전 낱말놀이 4칸 그�
  * 두 조건이 영영 false다 — 그래서 레이아웃만 흉내 낸다(핀의 **존재·문구·목적지**가 이 테스트의
  * 관심사이고, 「언제 뜨나」의 판정은 브라우저 실측이 한다 — `vitestSetup.ts` 머리말과 같은 입장).
  *
- * 🔴 이 테스트가 막는 회귀: §11로 뒤장 4칸이 전부 토론이 되면서 핀 후보가 `appendix` 칸뿐이던
- *    종전 조건에서는 **핀이 통째로 사라졌다**(ON 경로에서 뒤장 단축 경로 상실).
+ * 🔴 이 테스트가 막는 회귀: §11이 하루 동안 뒤장 4칸을 전부 토론으로 만들었을 때, 핀 후보가
+ *    `appendix` 칸뿐이던 종전 조건에서는 **핀이 통째로 사라졌다**(뒤장 단축 경로 상실).
+ *    §12로 낱말놀이 2칸이 앞에 돌아왔지만 그 넓힌 조건은 **그대로 둔다** — 아래 두 테스트가
+ *    「앞칸 있음(라이브)」과 「앞칸 0(토론만)」 두 구성을 모두 잰다.
  */
 function fakeLayout() {
   const saved = [
@@ -225,13 +226,14 @@ function fakeLayout() {
   };
 }
 
-test('(ON) 핀이 살아 있고 「이야기 나누기로 가기」라고 말한다 — 누르면 뒤장 첫 쪽(11)으로', () => {
+/** 🔴 앞칸이 **0개**인 구성(토론만) — fix round 1이 고친 바로 그 회귀를 잰다. */
+test('(앞칸 0) 핀이 살아 있고 「속마음 질문으로 가기」라고 말한다 — 누르면 뒤장 첫 쪽(11)으로', () => {
   const restore = fakeLayout();
   try {
     const onJump = vi.fn();
-    const { container } = render(<PageStrip {...talkProps({ onJump })} />);
-    const pin = container.querySelector<HTMLElement>('[aria-label="이야기 나누기로 가기"]');
-    expect(pin, 'ON 경로에서 뒤장 핀이 사라졌다 — 낱말놀이 칸만 후보로 보고 있다').toBeTruthy();
+    const { container } = render(<PageStrip {...talkProps({ appendixCount: 0, talkCount: 4, onJump })} />);
+    const pin = container.querySelector<HTMLElement>('[aria-label="속마음 질문으로 가기"]');
+    expect(pin, '뒤장 핀이 사라졌다 — 낱말놀이 칸만 후보로 보고 있다(fix round 1 회귀)').toBeTruthy();
     expect(container.querySelector('[aria-label="낱말놀이로 가기"]')).toBeNull();
     expect(pin!.getAttribute('aria-hidden')).toBe('false');
     fireEvent.click(pin!);
@@ -248,7 +250,7 @@ test('(OFF) 핀 문구·목적지가 종전 그대로다 — 「낱말놀이로 
     const { container } = render(<PageStrip {...props({ onJump })} />);
     const pin = container.querySelector<HTMLElement>('[aria-label="낱말놀이로 가기"]');
     expect(pin, 'OFF 경로의 핀이 사라졌다 — 플래그 OFF는 무변경이어야 한다').toBeTruthy();
-    expect(container.querySelector('[aria-label="이야기 나누기로 가기"]')).toBeNull();
+    expect(container.querySelector('[aria-label="속마음 질문으로 가기"]')).toBeNull();
     fireEvent.click(pin!);
     expect(onJump).toHaveBeenCalledWith(21);
   } finally {
@@ -256,14 +258,15 @@ test('(OFF) 핀 문구·목적지가 종전 그대로다 — 「낱말놀이로 
   }
 });
 
-/** 둘이 함께 서는 구성(앞칸 2 + 토론 2)에서는 첫 칸이 낱말놀이라 핀도 그쪽을 말한다 — 식의 일반성. */
-test('앞칸이 있으면 핀은 낱말놀이를 말한다 — 가리키는 칸과 문구가 어긋나지 않는다', () => {
+/** 🔴 **라이브 ON 구성**(앞칸 2 + 토론 2) — 첫 칸이 낱말놀이라 핀도 그쪽을 말한다(§12). */
+test('(ON 라이브) 앞칸이 있으면 핀은 낱말놀이를 말한다 — 가리키는 칸과 문구가 어긋나지 않는다', () => {
   const restore = fakeLayout();
   try {
     const onJump = vi.fn();
-    const { container } = render(<PageStrip {...talkProps({ appendixCount: 2, talkCount: 2, onJump })} />);
+    const { container } = render(<PageStrip {...talkProps({ onJump })} />);
     const pin = container.querySelector<HTMLElement>('[aria-label="낱말놀이로 가기"]');
     expect(pin).toBeTruthy();
+    expect(container.querySelector('[aria-label="속마음 질문으로 가기"]')).toBeNull();
     fireEvent.click(pin!);
     expect(onJump).toHaveBeenCalledWith(11);
   } finally {

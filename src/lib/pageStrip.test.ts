@@ -92,27 +92,27 @@ test("page를 가진 칸은 왼→오 단조 증가한다 — activeCellIndex �
   }
 });
 
-/* ── 토론 칸 (토론 4문항 · VITE_BOOK_TALK · 스펙 §11) ──────── */
+/* ── 토론 칸 (「낱말놀이 2 + 속마음 질문 2」 · VITE_BOOK_TALK · 스펙 §12) ──────── */
 
 /**
- * 뒤장은 **여전히 4장**인데 그 4칸이 전부 토론이다(§11 개정 — 낱말놀이는 ON 경로에서 0칸).
- * 그래서 `appendixCount: 0` + `talkCount: 4`(합 4 = APPENDIX_PAGE_COUNT 불변)가 라이브 ON 꼴이다.
+ * 뒤장은 **여전히 4장**이다 — 낱말놀이 3·4 자리에 속마음 질문 2장이 선다. 그래서
+ * `appendixCount`는 2로 줄고 `talkCount`가 2로 들어온다(합 4 = APPENDIX_PAGE_COUNT 불변).
  */
-const talk = { storyPageCount: 10, freePreviewPages: 10, hasPaid: true, appendixCount: 0, appendixEntry: 11, talkCount: 4 };
+const talk = { storyPageCount: 10, freePreviewPages: 10, hasPaid: true, appendixCount: 2, appendixEntry: 11, talkCount: 2 };
 
-test("appendixCount=0 · talkCount=4면 뒤장 4칸이 전부 토론이고 쪽은 뒤장 진입부터 선다", () => {
+test("talkCount=2면 낱말놀이 칸 뒤에 토론 칸 2개, 쪽 번호 단조 증가", () => {
   const cells = buildStrip(talk);
   const tail = cells.slice(-4);
-  assert.deepEqual(tail.map((c) => c.kind), ["talk", "talk", "talk", "talk"]);
+  assert.deepEqual(tail.map((c) => c.kind), ["appendix", "appendix", "talk", "talk"]);
   assert.deepEqual(tail.map((c) => c.page), [11, 12, 13, 14]);
-  assert.equal(cells.some((c) => c.kind === "appendix" || c.kind === "locked-appendix"), false, "ON 경로에 낱말놀이 칸이 남아 있다");
 });
 
 /**
- * 🔴 `slot`은 **뒤장 전체에서 몇 번째**다.
+ * 🔴 `slot`은 **뒤장 전체에서 몇 번째**다 — 토론 안에서의 1·2가 아니다.
  *
  * 세 곳이 같은 숫자를 말해야 한다: 스트립 배지 · aria 라벨 · 토론 쪽 자신의 별 트레일
- * (`buildTalkLeaves`의 `position = backOffset + i + 1` → §11에서 1/4~4/4).
+ * (`buildTalkLeaves`의 `position = backOffset + i + 1` → 3/4·4/4). 토론 칸이 1·2를 들면
+ * 스트립에 숫자가 1,2,1,2로 두 번 나오고(「칸 하나 = 목적지 하나」 위반) 조각색도 겹친다.
  */
 test("토론 칸의 slot은 뒤장 통산 번호다 — 배지·라벨·쪽 트레일이 같은 숫자를 말한다", () => {
   const back = buildStrip(talk).slice(-4);
@@ -120,16 +120,18 @@ test("토론 칸의 slot은 뒤장 통산 번호다 — 배지·라벨·쪽 트�
 });
 
 /**
- * 앞칸이 있어도 통산 번호가 이어진다 — `slot: appendixCount + s` 식의 **일반성**을 잠근다.
- * 라이브 ON 경로는 §11로 앞칸이 0개지만, 이 파일은 "뒤장 장수는 인자다"(머리말)라는 계약으로
- * 쓰였다. 앞칸이 생기는 날(또는 OFF↔ON 중간 상태) 번호가 1부터 다시 세어지면 스트립과 쪽
- * 트레일이 서로 다른 번호를 가르친다.
+ * 앞칸이 **0개**여도 식이 선다 — `slot: appendixCount + s`·`start: appendixEntry + appendixCount`의
+ * 일반성을 잠근다. 라이브는 §12로 앞칸 2개지만, 이 파일은 "뒤장 장수는 인자다"(머리말)라는
+ * 계약으로 쓰였고 §11이 하루 동안 그 구성을 실제로 태웠다 — 그때 `appendixEntry`를 안 넘기면
+ * 토론 칸이 **한 칸도 안 생긴다**는 함정이 드러났다. 그 경로를 자로 남긴다.
  */
-test("앞칸(낱말놀이)이 있으면 토론 slot이 그 뒤를 이어 센다 — 식의 일반성", () => {
-  const back = buildStrip({ ...talk, appendixCount: 2, talkCount: 2 }).slice(-4);
-  assert.deepEqual(back.map((c) => c.kind), ["appendix", "appendix", "talk", "talk"]);
-  assert.deepEqual(back.map((c) => (c.kind === "appendix" || c.kind === "talk" ? c.slot : null)), [1, 2, 3, 4]);
+test("앞칸이 0개여도 토론 칸이 뒤장 진입 쪽부터 선다 — 식의 일반성", () => {
+  const cells = buildStrip({ ...talk, appendixCount: 0, talkCount: 4 });
+  const back = cells.slice(-4);
+  assert.deepEqual(back.map((c) => c.kind), ["talk", "talk", "talk", "talk"]);
+  assert.deepEqual(back.map((c) => (c.kind === "talk" ? c.slot : null)), [1, 2, 3, 4]);
   assert.deepEqual(back.map((c) => c.page), [11, 12, 13, 14]);
+  assert.equal(cells.some((c) => c.kind === "appendix" || c.kind === "locked-appendix"), false);
 });
 
 test("토론 칸도 page 단조 증가를 깨지 않는다 — activeCellIndex가 그대로 선다", () => {
@@ -138,8 +140,9 @@ test("토론 칸도 page 단조 증가를 깨지 않는다 — activeCellIndex�
   for (let i = 1; i < pages.length; i++) {
     assert.ok(pages[i] > pages[i - 1], `단조 위반: ${pages[i - 1]} → ${pages[i]}`);
   }
-  for (const p of [11, 12, 13, 14]) assert.equal(cells[activeCellIndex(cells, p)].kind, "talk", `${p}쪽`);
-  assert.equal(cells[activeCellIndex(cells, 10)].kind, "page");
+  assert.equal(cells[activeCellIndex(cells, 13)].kind, "talk");
+  assert.equal(cells[activeCellIndex(cells, 14)].kind, "talk");
+  assert.equal(cells[activeCellIndex(cells, 12)].kind, "appendix");
 });
 
 /**

@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { useAppendixAudio, type AppendixTtsScope } from "@/hooks/useAppendixAudio";
+import { TALK_LABEL } from "@/lib/backMatterCopy";
 import { fillHero, lineToText } from "@/lib/talk/fillHero";
-import { talkKindLabel, type TalkItem, type TalkLine } from "@/lib/talk/talkTypes";
+import type { TalkItem, TalkLine } from "@/lib/talk/talkTypes";
 import { cn } from "@/lib/utils";
 import { ParentHelpSheet } from "./ParentHelpSheet";
 
@@ -66,7 +67,6 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
   const { play } = useAppendixAudio(true, tts);
   const phone = variant === "phone";
   const readText = [...item.say, ...item.ask].map((ln) => lineToText(ln, heroName)).join(" ");
-  const kindLabel = talkKindLabel(item.kind);
 
   return (
     <div
@@ -97,7 +97,9 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
       {!phone && (
         <div className="flex items-center justify-between">
           <ProgressStars total={total} current={position} />
-          <span className="text-xs font-semibold text-muted-foreground">{kindLabel}</span>
+          {/* 🔴 두 쪽 **같은 이름**이다(스펙 §12 — 종류별 배지 「우리 책 / 속마음 / 함께」는 UI에서
+              은퇴했다). 이름은 `TALK_LABEL` 하나에서만 온다 — 진행 바 칸·소비자 문구와 같은 글자. */}
+          <span className="text-xs font-semibold text-muted-foreground">{TALK_LABEL}</span>
         </div>
       )}
       <div className="flex items-start gap-2.5">

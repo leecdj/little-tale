@@ -795,7 +795,8 @@ const HomePage = () => {
                    36px(`sm:text-4xl`)인데 컨테이너 텍스트 폭이 592px라 한 줄에 못 든다 — `sm`으로
                    끊으면 그 구간이 다시 어절에서 감긴다. */}
             {/* 둘째 절 = `backMatterHeadline()`(Task 10) — OFF는 「낱말놀이가 남아요.」로
-                오늘과 byte-identical, ON은 「이야기 나누기가 남아요.」(R13 단일 이름).
+                오늘과 byte-identical, ON은 「낱말놀이와 속마음 질문이 남아요.」(§12 — 뒤 4장이
+                둘 다 남는다 · R13 단일 이름).
                 바로 아래 `AppendixDemo`가 보여주는 것과 이름이 갈리면 제목이 거짓말이 된다. */}
             <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
               <span className="block md:inline">책을 덮어도,</span>{' '}

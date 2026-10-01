@@ -1,5 +1,6 @@
 /**
- * AppendixDemo.talk.test.tsx — Task 10: 랜딩 시연의 `VITE_BOOK_TALK` ON 경로.
+ * AppendixDemo.talk.test.tsx — Task 10·16: 랜딩 시연의 `VITE_BOOK_TALK` ON 경로.
+ * ON 한국어 바퀴 = **낱말놀이 2비트 + 속마음 질문 2비트**(스펙 §12).
  *
  * `AppendixDemo.test.tsx`(기존 파일, **이 작업에서 한 글자도 안 바꿨다**)는 플래그를 전혀
  * 몰랐다 — jsdom 렌더는 ambient env의 `VITE_BOOK_TALK`를 그대로 물려받는데, 로컬/CI 둘 다
@@ -14,7 +15,8 @@ import { test, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, type RenderResult } from '@testing-library/react';
 import { act } from 'react';
 import { MAGIC_TALK } from '@/content/talk/magic';
-import { talkKindLabel } from '@/lib/talk/talkTypes';
+import { TALK_LABEL } from '@/lib/backMatterCopy';
+import { DEMO_BEATS, DEMO_WORD } from '@/lib/appendixDemoBeats';
 import { DEMO_BEATS_EN } from '@/lib/appendixDemoBeats.en';
 
 /** React 18+ act 경고 끄기 — `AppendixDemo.test.tsx`와 같은 이유(브라우저 API가 아니라 테스트 플래그). */
@@ -55,39 +57,55 @@ function advanceOneBeat(isLast: boolean) {
 }
 
 const TALK_ITEMS = MAGIC_TALK[0].items;
-const TALK_TITLES = TALK_ITEMS.map((item) => talkKindLabel(item.kind));
+/** ON 바퀴의 제목 넷 — 앞 둘은 종전 낱말놀이 비트, 뒤 둘은 두 쪽 **같은 이름**(§12). */
+const ON_TITLES = [DEMO_BEATS[0].title, DEMO_BEATS[1].title, TALK_LABEL, TALK_LABEL];
 
-test('ON: 첫 바퀴 제목 넷 = talkKindLabel(소원·남의 마음·내 마음·함께) — 낱말놀이 비트 0개', async () => {
+test('ON: 첫 바퀴 제목 넷 = 듣고 찾기 · 뜻 알기 · 속마음 질문 · 속마음 질문', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
-  expect(TALK_TITLES).toEqual(['우리 책', '속마음', '속마음', '함께']);
+  expect(ON_TITLES).toEqual(['듣고 찾기', '뜻 알기', '속마음 질문', '속마음 질문']);
+  // 은퇴한 종류별 배지(우리 책/속마음/함께)가 제목으로 서지 않는다.
+  expect(ON_TITLES).not.toContain('우리 책');
 
-  for (let i = 0; i < TALK_TITLES.length; i++) {
-    expect(openTitle(container)).toBe(TALK_TITLES[i]);
-    advanceOneBeat(i === TALK_TITLES.length - 1);
+  for (let i = 0; i < ON_TITLES.length; i++) {
+    expect(openTitle(container)).toBe(ON_TITLES[i]);
+    advanceOneBeat(i === ON_TITLES.length - 1);
   }
   // 한 바퀴 뒤 영어로 넘어간다 — 영어 바퀴는 ON이어도 낱말놀이 그대로(아래 별도 테스트가 더 깊이 본다)
   expect(openTitle(container)).toBe(DEMO_BEATS_EN[0].title);
 });
 
+test('ON: 앞 두 비트는 종전 낱말놀이 그대로 — 낱말·뜻이 그 자리에 선다', async () => {
+  vi.useFakeTimers();
+  const { container } = await renderOn();
+  // 1비트(듣고 찾기) — 보기 카드에 주인공 낱말이 있다.
+  expect(container.textContent).toContain(DEMO_WORD.word);
+  act(() => { vi.advanceTimersByTime(BEAT_MS); });
+  // 2비트(뜻 알기) — 사전 gloss가 그대로 뜬다.
+  expect(openTitle(container)).toBe(DEMO_BEATS[1].title);
+  expect(container.textContent).toContain(DEMO_WORD.gloss);
+});
+
 test('ON: 말풍선 문구는 MAGIC_TALK[0].items를 그대로 읽는다(복제 아님) — say·ask 둘 다', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
-  // 1비트(소원) — ask 두 줄은 {주인공} 치환이 없는 리터럴이라 그대로 나와야 한다.
+  const buttons = railButtons(container);
+  act(() => { buttons[2].click(); }); // 3번째 = 속마음 질문 ①(소원)
+  // ask 두 줄은 {주인공} 치환이 없는 리터럴이라 그대로 나와야 한다.
   expect(container.textContent).toContain('너도 이런 마법 손이 있으면 좋겠어?');
   expect(container.textContent).toContain('마법 손으로 제일 먼저 뭘 하고 싶어?');
   // say는 {주인공:이가}가 채워진다 — heroName "토리"(받침 없음 → "가").
   expect(container.textContent).toContain('토리가 별가루를 손에 모았더니');
 });
 
-test('ON: 레일을 누르면 그 장으로 건너뛴다 — 4비트(소원·남의 마음·내 마음·함께) 전부 탐색 가능', async () => {
+test('ON: 레일을 누르면 그 장으로 건너뛴다 — 4비트(낱말놀이 2 + 속마음 질문 2) 전부 탐색 가능', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   const buttons = railButtons(container);
-  expect(buttons).toHaveLength(TALK_TITLES.length * 2); // 펼침 레이아웃 + 폰 레이아웃
+  expect(buttons).toHaveLength(ON_TITLES.length * 2); // 펼침 레이아웃 + 폰 레이아웃
 
-  act(() => { buttons[2].click(); }); // 3번째(내 마음)
-  expect(openTitle(container)).toBe(TALK_TITLES[2]);
+  act(() => { buttons[3].click(); }); // 4번째 = 속마음 질문 ②(내 마음)
+  expect(openTitle(container)).toBe(TALK_LABEL);
   expect(container.textContent).toContain('너도 가슴이 쿵쾅쿵쾅 뛸 때가 있어?');
 });
 
@@ -97,23 +115,32 @@ test('ON: 레일 버튼은 초점을 받지 않는다 — aria-hidden 시연 층
   for (const b of railButtons(container)) expect(b.tabIndex).toBe(-1);
 });
 
-test('ON: 스크린리더 요약 제목은 「이야기 나누기 4장」 — 낱말놀이라는 말이 없다', async () => {
+test('ON: 스크린리더 요약 제목은 「낱말놀이 2장 + 속마음 질문 2장」 — 책 뒤 구성 그대로', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   const h4 = container.querySelector('h4');
-  expect(h4?.textContent).toBe('책 뒤에 붙는 이야기 나누기 4장');
-  expect(container.textContent).not.toContain('낱말놀이');
+  expect(h4?.textContent).toBe(`책 뒤에 붙는 낱말놀이 2장 + ${TALK_LABEL} 2장`);
+  // 질문 두 줄도 요약에 실린다(낱말 절 + 질문 절, 두 절).
+  expect(container.textContent).toContain('너도 가슴이 쿵쾅쿵쾅 뛸 때가 있어?');
+  // 폐기된 이름(§11)은 렌더된 DOM 어디에도 없다 — 리터럴로 적지 않는다(소스 래칫이 훑는다).
+  expect(container.textContent).not.toContain(['이야기', '나누기'].join(' '));
 });
 
 test('ON: 영어 바퀴는 손대지 않는다 — DEMO_BEATS_EN 제목·순서 그대로(한영 비대칭은 의도)', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
-  for (let i = 0; i < TALK_TITLES.length; i++) advanceOneBeat(i === TALK_TITLES.length - 1);
+  for (let i = 0; i < ON_TITLES.length; i++) advanceOneBeat(i === ON_TITLES.length - 1);
   // 지금 영어 첫 장이어야 한다
   DEMO_BEATS_EN.forEach((b, i) => {
     expect(openTitle(container)).toBe(b.title);
     advanceOneBeat(i === DEMO_BEATS_EN.length - 1);
   });
-  // 다시 한국어(토론) 1비트로 돌아온다
-  expect(openTitle(container)).toBe(TALK_TITLES[0]);
+  // 다시 한국어 1비트로 돌아온다
+  expect(openTitle(container)).toBe(ON_TITLES[0]);
+});
+
+/** 문항 수는 저작(2-튜플)에서 읽는다 — 시연이 제품보다 더/덜 보여주면 광고가 된다. */
+test('ON: 속마음 질문 비트 수 = MAGIC_TALK[0].items 길이(2)', () => {
+  expect(TALK_ITEMS).toHaveLength(2);
+  expect(ON_TITLES.filter((t) => t === TALK_LABEL)).toHaveLength(TALK_ITEMS.length);
 });

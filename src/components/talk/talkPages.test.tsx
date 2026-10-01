@@ -1,22 +1,22 @@
 import { test, expect } from "vitest";
 import { buildTalkLeaves } from "./talkPages";
 import { MAGIC_TALK } from "@/content/talk/magic";
-import { talkKindLabel } from "@/lib/talk/talkTypes";
+import { TALK_LABEL } from "@/lib/backMatterCopy";
 
 const pages = Array.from({ length: 10 }, (_, i) => ({ number: i + 1, imageUrl: `/img/${i + 1}.webp` }));
-/** §11 — 뒤 4장이 전부 토론이라 `backOffset: 0` · `backTotal: 4`(낱말놀이 0장)가 라이브 값이다. */
-const base = { book: MAGIC_TALK[0], heroName: "토리", pageSide: 576, pages, tts: { storyId: "s1", childName: "토리" }, backOffset: 0, backTotal: 4 };
+/** §12 — 낱말놀이 2장 뒤에 속마음 질문 2장이라 `backOffset: 2` · `backTotal: 4`가 라이브 값이다. */
+const base = { book: MAGIC_TALK[0], heroName: "토리", pageSide: 576, pages, tts: { storyId: "s1", childName: "토리" }, backOffset: 2, backTotal: 4 };
 
-test("데스크탑 = 문항당 2리프(왼 삽화·오른 토론) → 8, 폰 = 문항당 1리프 → 4", () => {
-  expect(buildTalkLeaves({ ...base, mobileSpread: false })).toHaveLength(8);
-  expect(buildTalkLeaves({ ...base, mobileSpread: true })).toHaveLength(4);
+test("데스크탑 = 문항당 2리프(왼 삽화·오른 토론) → 4, 폰 = 문항당 1리프 → 2", () => {
+  expect(buildTalkLeaves({ ...base, mobileSpread: false })).toHaveLength(4);
+  expect(buildTalkLeaves({ ...base, mobileSpread: true })).toHaveLength(2);
 });
 test("리프 배열에 falsy 없음(react-pageflip cloneElement(null) 크래시 방지)", () => {
   for (const leaf of buildTalkLeaves({ ...base, mobileSpread: false })) expect(leaf).toBeTruthy();
 });
-test("왼쪽 삽화는 scene.page의 그림 — 1·3·7·10쪽", () => {
+test("왼쪽 삽화는 scene.page의 그림 — 1·7쪽", () => {
   const leaves = buildTalkLeaves({ ...base, mobileSpread: false });
-  for (const [i, page] of [1, 3, 7, 10].entries()) {
+  for (const [i, page] of [1, 7].entries()) {
     expect(JSON.stringify(leaves[i * 2].props)).toContain(`/img/${page}.webp`);
   }
 });
@@ -24,17 +24,22 @@ test("R8 — 아이패드 세로(361px)는 roomy:false, 데스크탑(576px)은 r
   const narrowLeaves = buildTalkLeaves({ ...base, mobileSpread: false, pageSide: 361 });
   const roomyLeaves = buildTalkLeaves({ ...base, mobileSpread: false, pageSide: 576 });
   // 홀수 인덱스 리프 = TalkLeaf(오른쪽) → children은 단일 TalkPage 엘리먼트
-  for (const i of [1, 3, 5, 7]) {
+  for (const i of [1, 3]) {
     expect(narrowLeaves[i].props.children.props.roomy).toBe(false);
     expect(roomyLeaves[i].props.children.props.roomy).toBe(true);
   }
 });
-test("폰 그림 띠 — 그 항목의 그림 + kind 라벨(talkKindLabel 공용) · position/backTotal", () => {
+/** 배지는 두 쪽 **같은 이름**(§12 — 종류별 라벨 은퇴) · 번호는 뒤장 통산(3·4). */
+test("폰 그림 띠 — 그 항목의 그림 + 「속마음 질문」 · position/backTotal", () => {
   const leaves = buildTalkLeaves({ ...base, mobileSpread: true });
-  for (const [i, page] of [1, 3, 7, 10].entries()) {
+  for (const [i, page] of [1, 7].entries()) {
     const band = JSON.stringify(leaves[i].props);
     expect(band).toContain(`/img/${page}.webp`);
-    expect(band).toContain(`${talkKindLabel(MAGIC_TALK[0].items[i].kind)} · ${i + 1}/4`);
+    expect(band).toContain(`${TALK_LABEL} · ${i + 3}/4`);
+  }
+  // 은퇴한 종류별 배지가 한 글자도 남지 않았다.
+  for (const retired of ["우리 책", "함께"]) {
+    expect(JSON.stringify(leaves.map((l) => l.props))).not.toContain(retired);
   }
 });
 /**

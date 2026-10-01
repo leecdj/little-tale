@@ -8,10 +8,10 @@ import { MAGIC_TALK } from "@/content/talk/magic";
 // DOM에 쌓여 뒤 테스트의 getByRole이 "여러 개 찾음"으로 죽는다.
 afterEach(cleanup);
 
-/** ③ 내 마음(self · p7) — 아래 단언들이 이 문항의 문구를 든다. §11로 뒤장이 4문항이 되며
- *  이 문항의 자리가 2번째에서 **3번째**로 밀렸다(문구는 편집장 승인본 그대로). */
-const item = MAGIC_TALK[0].items[2];
-const base = { item, heroName: "토리", position: 3, total: 4, roomy: true, narrow: false, tts: { storyId: "s1", childName: "토리" }, variant: "desk" as const };
+/** ② 내 마음(self · p7) — 아래 단언들이 이 문항의 문구를 든다. 뒤장 4장 중 **4번째**다
+ *  (낱말놀이 2장 뒤 속마음 질문 2장의 둘째 — 스펙 §12). */
+const item = MAGIC_TALK[0].items[1];
+const base = { item, heroName: "토리", position: 4, total: 4, roomy: true, narrow: false, tts: { storyId: "s1", childName: "토리" }, variant: "desk" as const };
 /** roomy:false — 아이패드 세로(narrow-desk, variant="desk")·폰 둘 다 이 축 하나로 묶인다
  *  (컨트롤러 R15 — 시트는 «기기»가 아니라 «리프 폭»으로 건다). */
 const narrowBase = { ...base, roomy: false };
@@ -20,6 +20,22 @@ test("말풍선 둘 — ①서술 ②질문. 책 대사는 “ ” + 대사 색"
   render(<TalkPage {...base} />);
   expect(screen.getByTestId("talk-say").textContent).toContain("토리 가슴이 쿵쾅쿵쾅 뛰었어.");
   expect(screen.getByTestId("talk-ask").textContent).toContain("언제 그래?");
+});
+/**
+ * 🔴 **두 쪽 같은 배지**(스펙 §12 — 종류별 「우리 책 / 속마음 / 함께」는 UI에서 은퇴했다).
+ * 종류(`kind`)는 저작·게이트의 내부 구분으로만 남고, 화면에서 이름은 하나다.
+ */
+test("쪽 배지는 두 문항 모두 「속마음 질문」 — 종류별 라벨은 UI에 없다", () => {
+  const { container, unmount } = render(<TalkPage {...base} />);
+  expect(container.textContent).toContain("속마음 질문");
+  for (const retired of ["우리 책", "함께"]) {
+    expect(container.textContent, `은퇴한 종류 배지가 남아 있다: ${retired}`).not.toContain(retired);
+  }
+  unmount();
+  // ① 소원(wish)도 같은 배지다 — 종전엔 여기만 「우리 책」이었다.
+  const wish = render(<TalkPage {...base} item={MAGIC_TALK[0].items[0]} position={3} />);
+  expect(wish.container.textContent).toContain("속마음 질문");
+  expect(wish.container.textContent).not.toContain("우리 책");
 });
 test("도움말은 접혀 있고, 펼치면 두 행 + 칩 3 — 질문 노드는 같은 노드", () => {
   render(<TalkPage {...base} />);

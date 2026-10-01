@@ -28,41 +28,58 @@ test("쪽 번호가 안 늘면 위반 · 인용문이 산문에 없으면 위반
   assert.ok(v.some((m) => m.includes("인용문")));
 });
 
-/** §11 — 뒤 4장이 전부 토론이다. 셋이면 리프가 한 쌍 모자라 플립 인덱스가 밀린다. */
-test("문항이 4개가 아니면 위반 — 3개", () => {
+/** §12 — 속마음 질문은 **2문항**이다. 셋이면 리프가 한 쌍 더 생겨 플립 인덱스가 밀린다. */
+test("문항이 2개가 아니면 위반 — 1개", () => {
   const bad = clone();
-  bad.items = bad.items.slice(0, 3) as unknown as TalkBook["items"];
+  bad.items = bad.items.slice(0, 1) as unknown as TalkBook["items"];
   const v = checkTalkBook(bad, prose);
-  assert.ok(v.some((m) => m.includes("문항 수 3 ≠ 4")), v.join(" | "));
+  assert.ok(v.some((m) => m.includes("문항 수 1 ≠ 2")), v.join(" | "));
 });
 
-/** 종류 순서는 시간 순으로 고정 — wish → other → self → together(§11). */
-test("종류 순서가 어긋나면 위반 — self와 other를 바꿔 놓으면 둘 다 잡는다", () => {
+/** `n`은 자리 번호 — 어긋나면 리프 key(`talk-${n}`)가 겹쳐 그 쪽이 빈다(fix round 1 규칙 유지). */
+test("n이 자리 번호와 다르면 위반 — 2번 자리에 n:1을 적으면 잡는다", () => {
   const bad = clone();
-  bad.items[1].kind = "self";
-  bad.items[2].kind = "other";
+  bad.items[1].n = 1;
   const v = checkTalkBook(bad, prose);
-  assert.ok(v.some((m) => m.includes("문항2") && m.includes("kind는 other")), v.join(" | "));
-  assert.ok(v.some((m) => m.includes("문항3") && m.includes("kind는 self")), v.join(" | "));
-});
-
-/** `n`은 자리 번호 — 어긋나면 리프 key(`talk-${n}`)가 겹쳐 그 쪽이 빈다. */
-test("n이 자리 번호와 다르면 위반 — 3번 자리에 n:2를 적으면 잡는다", () => {
-  const bad = clone();
-  bad.items[2].n = 2;
-  const v = checkTalkBook(bad, prose);
-  assert.ok(v.some((m) => m.includes("문항3") && m.includes("n은 자리 번호 3")), v.join(" | "));
-  /* 기준형은 1·2·3·4가 제자리라 이 검사로 새 위반이 생기지 않는다. */
+  assert.ok(v.some((m) => m.includes("문항2") && m.includes("n은 자리 번호 2")), v.join(" | "));
+  /* 기준형은 1·2가 제자리라 이 검사로 새 위반이 생기지 않는다. */
   assert.deepEqual(checkTalkBook(s0A, prose).filter((m) => m.includes("자리 번호")), []);
 });
 
-test("kind 유효성 — 1은 wish, 4는 together가 아니면 위반", () => {
+test("kind 유효성 — 1은 wish, 2는 self/other가 아니면 위반", () => {
   const bad = clone();
   bad.items[0].kind = "self";
-  bad.items[3].kind = "wish";
+  bad.items[1].kind = "wish";
   const v = checkTalkBook(bad, prose);
   assert.ok(v.some((m) => m.includes("kind는 wish")));
-  assert.ok(v.some((m) => m.includes("kind는 together")));
+  assert.ok(v.some((m) => m.includes("kind는 self 또는 other")));
+});
+
+/* ── 예비 문항 풀(§12) — 같은 문장 규칙, 다른 라벨 ───────────────────────── */
+
+test("기준형의 예비 2항목도 0 위반 — 꽂을 때 바로 쓸 수 있는 상태로 보관한다", () => {
+  assert.equal(s0A.spare?.length, 2, "예비 풀이 비었다 — §12가 남기라고 한 남의 마음·함께가 사라졌다");
+  assert.deepEqual(checkTalkBook(s0A, prose).filter((m) => m.includes("예비")), []);
+});
+
+test("예비가 문장 규칙을 어기면 「예비N」으로 잡는다 — 문항 규칙과 같은 자", () => {
+  const bad = clone();
+  bad.spare![0].ask = [["왜 그걸 골랐어?"], ["«이거» 하나 둘 셋 넷 다섯 여섯 일곱 어절이야"]];
+  bad.spare![1].help.why = "이렇게 하면 좋아요.";
+  const v = checkTalkBook(bad, prose);
+  for (const key of ["왜", "«»", "8어절"]) {
+    assert.ok(v.some((m) => m.includes("예비1") && m.includes(key)), `예비1 ${key} 미탐지: ${v.join(" | ")}`);
+  }
+  assert.ok(v.some((m) => m.includes("예비2") && m.includes("요 종결")), v.join(" | "));
+});
+
+test("예비엔 쪽 순서·종류 순서를 적용하지 않는다 — 자리가 없는 후보이기 때문", () => {
+  const bad = clone();
+  /* 예비1(p3)·예비2(p10)를 거꾸로 돌려도 «순서» 위반은 안 난다. 문장 규칙만 본다. */
+  bad.spare![0].scene.page = 10;
+  bad.spare![1].scene.page = 3;
+  const v = checkTalkBook(bad, prose);
+  assert.deepEqual(v.filter((m) => m.includes("예비")), [], v.join(" | "));
 });
 
 test("이모지 금지", () => {
@@ -93,14 +110,12 @@ test("ask 첫 줄은 경험 확인 꼴 — ‘~볼래?’는 더 이상 허용�
   assert.ok(v.some((m) => m.includes("ask 첫 줄은 경험 확인 꼴")));
 });
 
-/** 「나도 ~」 다리는 wish를 뺀 **셋 모두**(other·self·together — §11). */
-test("wish를 뺀 세 문항은 say 마지막 줄이 「나도 ~」 다리 문장이어야 한다", () => {
-  for (const i of [1, 2, 3] as const) {
-    const bad = clone();
-    bad.items[i].say = [["별이 하늘까지 못 올라가서"], ["토리 가슴이 쿵쾅쿵쾅 뛰었어."]];
-    const v = checkTalkBook(bad, prose);
-    assert.ok(v.some((m) => m.includes(`문항${i + 1}`) && m.includes("「나도 ~」 다리")), `문항${i + 1}: ${v.join(" | ")}`);
-  }
+/** 「나도 ~」 다리는 wish가 아닌 문항 전부 — 라이브는 2번(self), 예비는 둘 다. */
+test("2문항 say 마지막 줄은 「나도 ~」 다리 문장이어야 한다", () => {
+  const bad = clone();
+  bad.items[1].say = [["별이 하늘까지 못 올라가서"], ["토리 가슴이 쿵쾅쿵쾅 뛰었어."]];
+  const v = checkTalkBook(bad, prose);
+  assert.ok(v.some((m) => m.includes("문항2") && m.includes("「나도 ~」 다리")), v.join(" | "));
   /* wish(1번)는 다리 문장을 요구하지 않는다 — 그 칸은 아이가 신나서 답하는 자리다. */
   const wish = clone();
   wish.items[0].say = [["{주인공:이가} 별가루를 손에 모았어."]];

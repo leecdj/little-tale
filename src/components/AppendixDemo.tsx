@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { Lines } from '@/components/talk/TalkPage';
-import { talkKindLabel, type TalkItem } from '@/lib/talk/talkTypes';
+import type { TalkItem } from '@/lib/talk/talkTypes';
 import { lineToText } from '@/lib/talk/fillHero';
 import { MAGIC_TALK } from '@/content/talk/magic';
 import { isBookTalkEnabled } from '@/lib/bookTalkFlag';
@@ -49,15 +49,15 @@ import { TALK_LABEL } from '@/lib/backMatterCopy';
  *
  * 네 비트 = 듣고 찾기 → 뜻 알기 → 글자 쌓기 → 질문하기 (= 부록 **네 장 전부**, 2026-08-06).
  *
- * 🔴 **`VITE_BOOK_TALK` ON이면 한국어 네 비트가 토론으로 통째로 바뀐다**(Task 10, 스펙 §11).
- *    낱말놀이는 ON 경로에서 **0장**이라 "듣고 찾기 → 뜻 알기 → 글자 쌓기 → 질문하기"는 이제
- *    OFF와 **영어 바퀴**만의 이야기다 — 한국어 ON 바퀴는 "소원 → 남의 마음 → 내 마음 → 함께"
- *    (`talkKindLabel` 라벨로는 「우리 책 → 속마음 → 속마음 → 함께」)로 바뀐다. 콘텐츠는
- *    `MAGIC_TALK[0].items`를 그대로 참조하고(복제 0), 영어 바퀴(`PACK_EN`)는 플래그와
- *    무관하게 손대지 않는다 — 영어 책은 런칭 때 토론이 숨고 낱말놀이 그대로이기 때문이다
- *    (스펙 §9, `PACK_KO_TALK` 머리 주석에 근거를 다시 적어 뒀다). OFF는 이 문서가 설명하는
- *    종전 동작 그대로 byte-identical이다(`AppendixDemo.test.tsx`가 안 바뀐 채로 계속 통과하는
- *    것이 그 증거).
+ * 🔴 **`VITE_BOOK_TALK` ON이면 한국어 바퀴가 「낱말놀이 2 + 속마음 질문 2」가 된다**
+ *    (Task 10 · 스펙 §12). 네 비트의 앞 둘은 종전 그대로 "듣고 찾기 → 뜻 알기"이고, 뒤 둘이
+ *    **속마음 질문**(소원 · 내 마음)으로 바뀐다 — 책 뒤 4장의 실제 구성과 같은 비율이다.
+ *    ON 경로에서 사라지는 것은 낱말놀이 3·4장("글자 쌓기 · 질문하기")이고 그 둘은 OFF와
+ *    **영어 바퀴**만의 이야기가 된다. 토론 콘텐츠는 `MAGIC_TALK[0].items`를 그대로 참조하고
+ *    (복제 0), 영어 바퀴(`PACK_EN`)는 플래그와 무관하게 손대지 않는다 — 영어 책은 런칭 때
+ *    토론이 숨고 낱말놀이 그대로이기 때문이다(스펙 §9, `PACK_KO_MIXED` 머리 주석에 근거를
+ *    다시 적어 뒀다). OFF는 이 문서가 설명하는 종전 동작 그대로 byte-identical이다
+ *    (`AppendixDemo.test.tsx`가 안 바뀐 채로 계속 통과하는 것이 그 증거).
  *
  * 🔴 **형식 = 실제 제품의 펼침**(편집장 지시 2026-08-06 — "실제 UI 그대로, 양쪽 페이지로").
  *    데스크탑 부록은 한 펼침이 **왼쪽 종이 = 무대(여정 레일·삽화·낱말) / 오른쪽 종이 = 활동 장**
@@ -150,11 +150,11 @@ const LAST_BEAT_MS = 4800;
 const STEP_AT = [0, 500, 1350] as const;
 /**
  * 🔴 **`DEMO_BEATS.length`로 고정한다 — `pack.beats.length`로 바꾸지 않는다**(Task 10).
- *    이유는 "항상 4"라서가 아니라 **스키마가 4를 강제하기 때문**이다: 토론(ON) 묶음은
- *    `TalkBook.items`(`talkTypes.ts`)가 **4-튜플**이고(스펙 §11), 낱말놀이 묶음은 이 파일
- *    자신의 `DEMO_BEATS`가 4개 고정이다. 두 분기가 우연히 같은 수가 아니라 **둘 다 4를 못
- *    벗어나는 자료형**이라 이 상수 하나로 안전하다. (만약 언젠가 토론 문항 수가 바뀌면
- *    `talkTypes.ts`의 튜플 타입부터 깨지므로 그 변경이 여기까지 조용히 새지 않는다.)
+ *    이유는 "항상 4"라서가 아니라 **스키마가 4를 강제하기 때문**이다: 섞인(ON) 묶음은
+ *    `WORDPLAY_BEATS_ON`(2) + `TalkBook.items`(`talkTypes.ts`의 **2-튜플** · 스펙 §12) = 4이고,
+ *    낱말놀이 묶음은 이 파일 자신의 `DEMO_BEATS`가 4개 고정이다. 두 분기가 우연히 같은 수가
+ *    아니라 **둘 다 4를 못 벗어나는 자료형**이라 이 상수 하나로 안전하다. (만약 언젠가 문항
+ *    수가 바뀌면 `talkTypes.ts`의 튜플 타입부터 깨지므로 그 변경이 여기까지 조용히 새지 않는다.)
  */
 const LAST = { beat: DEMO_BEATS.length - 1, step: STEP_AT.length - 1 };
 
@@ -178,13 +178,13 @@ export type { DemoLang };
  *    전부 같은 객체에서 나온다.
  *
  * 🔴 **`kind`로 갈리는 판별 유니언이다**(Task 10 — `VITE_BOOK_TALK`). ON일 때 한국어 묶음은
- *    더는 낱말놀이가 아니라 **토론 4장**이다(스펙 §11 — 소원→남의 마음→내 마음→함께, 낱말놀이는
- *    0장). 두 종류는 보여주는 것 자체가 달라(낱말·보기·음절 vs 밀리의 말풍선 둘) 필드를
- *    선택적으로 섞기보다 **갈라 두는 쪽이 안전하다** — `WordplayPack` 전용 필드가 `TalkPack`
- *    경로에서 `undefined`인 채로 쓰이는 사고를 타입이 막는다.
+ *    **섞인 묶음**(`MixedPack`)이다: 앞 두 비트는 여전히 낱말놀이고 뒤 두 비트가 속마음 질문이다
+ *    (스펙 §12 — 책 뒤 4장이 그 비율이다). 그래서 낱말놀이 자산(낱말·보기·음절·책 문장)은
+ *    **두 묶음이 공유**하고(`WordplayAssets`), 토론 전용 필드만 `MixedPack`에 더 붙는다 —
+ *    `MixedPack` 전용 필드(`talkItems`·`heroName`)를 낱말놀이 경로에서 읽는 사고는 `kind`
+ *    판별이 막고, 반대로 섞인 묶음이 낱말 다섯을 못 세우는 사고는 공유 덕에 생기지 않는다.
  */
-interface WordplayPack {
-  kind: 'wordplay';
+interface WordplayAssets {
   lang: DemoLang;
   word: { id: string; word: string; gloss: string };
   /** 한국어만 있다 — 영어 사전의 `syllables`는 비어 있고 3장이 다른 놀이다. */
@@ -213,22 +213,37 @@ interface WordplayPack {
   sr: { heading: string; wordsLabel: string; meansLabel: string; quoteLabel: string; talkLabel: string };
 }
 
+/** 낱말놀이만 도는 묶음 — OFF 한국어 바퀴와 영어 바퀴. */
+interface WordplayPack extends WordplayAssets {
+  kind: 'wordplay';
+}
+
 /**
- * 토론(ON) 묶음 — **콘텐츠는 `MAGIC_TALK[0]`을 그대로 참조한다**(복제 0, 과업 지시).
+ * 섞인(ON) 묶음 — 앞 `wordplayBeats`개는 낱말놀이, 나머지가 속마음 질문이다(스펙 §12).
+ * **토론 콘텐츠는 `MAGIC_TALK[0]`을 그대로 참조한다**(복제 0, 과업 지시).
  * 한국어 전용이다(스펙 §9 — 영어 책은 런칭 때 토론 숨김, 영어 시연은 그래서 그대로
- * `WordplayPack`으로 남는다 — 아래 `PACK_KO_TALK`·`pack` 선택 로직 주석 참조).
+ * `WordplayPack`으로 남는다 — 아래 `PACK_KO_MIXED`·`pack` 선택 로직 주석 참조).
  */
-interface TalkPack {
-  kind: 'talk';
+interface MixedPack extends WordplayAssets {
+  kind: 'mixed';
   lang: 'ko';
   heroName: string;
   /** `MAGIC_TALK[0].items` 그 자체 — 저작이 바뀌면 시연도 같이 바뀐다(드리프트 불가능). */
   talkItems: readonly TalkItem[];
-  beats: readonly { slot: number; title: string; cue?: string }[];
-  sr: { heading: string };
+  /** 앞 몇 비트가 낱말놀이인가 — 그 뒤부터가 속마음 질문이다(`isTalkBeat`의 경계). */
+  wordplayBeats: number;
 }
 
-type DemoPack = WordplayPack | TalkPack;
+type DemoPack = WordplayPack | MixedPack;
+
+/**
+ * 지금 비트가 속마음 질문인가 — 묶음의 종류와 자리 하나로 정해진다.
+ * ⚠️ 판별을 이 함수에 **숨기지 않는다**(호출부가 `pack.kind === 'mixed' && …`를 그대로 쓴다):
+ *    boolean을 돌려주는 헬퍼로는 TS가 `pack`을 `MixedPack`으로 좁히지 못해, 좁힘이 필요한
+ *    자리에서는 조건을 다시 적게 된다. 여기 두는 것은 **경계의 정의**이고, 좁힘이 필요 없는
+ *    자리(왼쪽 종이의 낱말 다섯 유무)만 이 함수를 쓴다.
+ */
+const isTalkBeat = (pack: DemoPack, index: number) => pack.kind === 'mixed' && index >= pack.wordplayBeats;
 
 const PACK_KO: WordplayPack = {
   kind: 'wordplay',
@@ -292,22 +307,41 @@ const TALK_DEMO_HERO = '토리';
 const TALK_DEMO_BOOK = MAGIC_TALK[0];
 
 /**
- * 한국어 토론(ON) 묶음.
+ * ON 바퀴에서 앞에 남는 낱말놀이 비트 수 — **책 뒤 4장의 구성과 같은 숫자**다
+ * (스펙 §12 · `PreviewStory`의 `appendixSlotCount` ON 값 2). 시연이 제품보다 더 주거나
+ * 덜 주면 그게 바로 이 파일이 막으려는 것이다(시연이 아니라 광고).
+ */
+const WORDPLAY_BEATS_ON = 2;
+
+/**
+ * 한국어 섞인(ON) 묶음 — 낱말놀이 2비트 + 속마음 질문 2비트.
  *
+ * 🔴 **낱말놀이 자산은 `PACK_KO`를 그대로 물려받는다**(`...PACK_KO`). 앞 두 비트가 종전과
+ *    **같은 비트**라 낱말·보기·책 문장·무대 낱말 다섯이 전부 같아야 한다 — 베껴 적으면
+ *    `appendixDemoBeats.test.ts`가 지키는 「원본과 일치」 계약이 ON 경로에서만 조용히 깨진다.
+ * 🔴 **비트 제목은 두 쪽 모두 `TALK_LABEL`**이다(스펙 §12 — 종류별 「우리 책 / 속마음 / 함께」
+ *    배지는 UI에서 은퇴했다). 책 안 쪽 배지와 같은 글자이고, 제품에 이름은 하나다(R13).
  * 🔴 **영어 묶음은 이 변경과 무관하다 — 그대로 둔다.** 영어 책은 런칭 때 토론이 숨고
- *    (스펙 §9 「영어 책: 런칭 때 토론 장 숨김, 낱말놀이 2장은 영어 그대로」 — §11 개정 뒤로도
- *    낱말놀이 자체가 0장이 되는 것은 **한국어 ON 경로뿐**이다), 그래서 `PACK_EN`과
+ *    (스펙 §9 「영어 책: 런칭 때 토론 장 숨김, 낱말놀이는 영어 그대로」), 그래서 `PACK_EN`과
  *    `appendixDemoBeats.en.ts`(`DEMO_BEATS_EN`·그 옆 `sr` 문자열)는 **손대지 않는다** — 나중에
  *    "한영 비대칭이 이상하다"며 맞추려 들지 말 것. 비대칭은 버그가 아니라 제품의 실제 범위다.
  */
-const PACK_KO_TALK: TalkPack = {
-  kind: 'talk',
+const PACK_KO_MIXED: MixedPack = {
+  ...PACK_KO,
+  kind: 'mixed',
   lang: 'ko',
   heroName: TALK_DEMO_HERO,
   talkItems: TALK_DEMO_BOOK.items,
-  beats: TALK_DEMO_BOOK.items.map((item, i) => ({ slot: i + 1, title: talkKindLabel(item.kind) })),
+  wordplayBeats: WORDPLAY_BEATS_ON,
+  /* 슬롯 번호는 **뒤장 통산**이다 — 낱말놀이 1·2 뒤로 속마음 질문이 3·4를 잇는다
+     (`pageStrip.ts`의 `slot: appendixCount + s`와 같은 셈법). */
+  beats: [
+    ...DEMO_BEATS.slice(0, WORDPLAY_BEATS_ON),
+    ...TALK_DEMO_BOOK.items.map((_, i) => ({ slot: WORDPLAY_BEATS_ON + i + 1, title: TALK_LABEL })),
+  ],
   sr: {
-    heading: `책 뒤에 붙는 ${TALK_LABEL} ${TALK_DEMO_BOOK.items.length}장`,
+    ...PACK_KO.sr,
+    heading: `책 뒤에 붙는 낱말놀이 ${WORDPLAY_BEATS_ON}장 + ${TALK_LABEL} ${TALK_DEMO_BOOK.items.length}장`,
   },
 };
 
@@ -328,14 +362,14 @@ export const AppendixDemo = () => {
    */
   const [lang, setLang] = useState<DemoLang>('ko');
   /**
-   * 🔴 **ON(`VITE_BOOK_TALK`)이면 한국어 묶음만 토론으로 갈린다**(Task 10). 영어 바퀴는 플래그와
-   *    무관하게 항상 `PACK_EN`이다 — 영어 책은 런칭 때 토론이 숨고 낱말놀이 그대로이므로
-   *    (스펙 §9, `PACK_KO_TALK` 머리 주석) 시연도 같은 비대칭을 보여줘야 정직하다.
+   * 🔴 **ON(`VITE_BOOK_TALK`)이면 한국어 묶음만 섞인 묶음으로 갈린다**(Task 10). 영어 바퀴는
+   *    플래그와 무관하게 항상 `PACK_EN`이다 — 영어 책은 런칭 때 토론이 숨고 낱말놀이 그대로이므로
+   *    (스펙 §9, `PACK_KO_MIXED` 머리 주석) 시연도 같은 비대칭을 보여줘야 정직하다.
    *    OFF면 한국어도 종전 `PACK_KO`(낱말놀이) 그대로라 **이 줄이 OFF의 모든 문자열을
    *    byte-identical로 지킨다** — `isBookTalkEnabled()`가 false면 삼항의 둘째 분기가 전과
    *    한 글자도 다르지 않다.
    */
-  const pack: DemoPack = lang === 'en' ? PACK_EN : isBookTalkEnabled() ? PACK_KO_TALK : PACK_KO;
+  const pack: DemoPack = lang === 'en' ? PACK_EN : isBookTalkEnabled() ? PACK_KO_MIXED : PACK_KO;
   /**
    * 언어 스위치의 접근성 라벨 — ON이면 한국어 반이 더는 낱말놀이가 아니므로 섹션을 가리키는
    * 중립 말로 바꾼다(Task 10). OFF는 오늘 문구 그대로(byte-identical).
@@ -499,8 +533,9 @@ export const AppendixDemo = () => {
               좌우 여백이 된다. 편집장이 "왼쪽 종이는 그대로"라 한 것의 실제 뜻이 이것이다 —
               삽화는 지금 크기 그대로 가운데 서고, 넓어진 것은 여백뿐이다. */}
           <ArtFrame pack={pack} beat={beat} className="min-h-0 flex-1 self-center aspect-square" />
-          {/* 토론(ON)은 낱말 다섯 줄이 없다 — 그 개념 자체가 없는 콘텐츠라 그냥 뺀다(Task 10). */}
-          {pack.kind === 'wordplay' && <StageWords pack={pack} heroLit={heroLit} />}
+          {/* 속마음 질문 비트에는 낱말 다섯 줄이 없다 — 그 쪽에는 그 개념 자체가 없다(Task 10).
+              §12로 ON 바퀴가 섞이면서 판정이 «묶음»이 아니라 **«지금 비트»**가 됐다. */}
+          {!isTalkBeat(pack, beat) && <StageWords pack={pack} heroLit={heroLit} />}
         </div>
 
         {/* 오른쪽 종이 = 활동 장. 높이는 펼침 틀(h-[480px])이 고정한다 — 장마다 종이 키가
@@ -530,8 +565,8 @@ export const AppendixDemo = () => {
         <ArtFrame pack={pack} beat={beat} className="mx-auto aspect-square w-full max-w-[192px] sm:max-w-[300px]" />
         {/* [2026-08-14] `max-w-[236px]`(3+2 접기)를 걷어냈다 — 이제 폰에서도 **한 줄**이다.
             이력: 4+1로 접혀 마지막 하나가 홀로 남던 것을 폭으로 묶어 3+2로 만들었었다. */}
-        {/* 토론(ON)은 낱말 다섯 줄이 없다 — 위 데스크탑과 같은 이유(Task 10). */}
-        {pack.kind === 'wordplay' && <StageWords pack={pack} heroLit={heroLit} className="mx-auto" />}
+        {/* 속마음 질문 비트에는 낱말 다섯 줄이 없다 — 위 데스크탑과 같은 이유(Task 10·§12). */}
+        {!isTalkBeat(pack, beat) && <StageWords pack={pack} heroLit={heroLit} className="mx-auto" />}
         {/* [2026-08-14] `flex flex-col` 추가 — **폰에서만 활동이 위에 붙어 있던 버그**(편집장 지적).
             `ActivityPane`은 "판의 세로 가운데"에 앉도록 `flex-1 justify-center`로 짜여
             있는데(그 판정 근거는 ActivityPane 주석), 이 칸이 flex 컨테이너가 아니라 **일반
@@ -565,19 +600,32 @@ export const AppendixDemo = () => {
             </li>
           ))}
         </ol>
-        {/* 🔴 토론(ON)은 낱말·뜻·책 문장 요약이 아니라 **밀리가 묻는 질문**을 읽어 준다
-            (Task 10) — 그게 이 장이 보여주는 것의 전부다. 문구는 `item.ask`를 그대로
-            읽는다(복제 0) — `TalkPage`의 `readText` 조립과 같은 방식(`lineToText`). */}
-        {pack.kind === 'talk' ? (
-          <p>
-            {pack.talkItems.map((item, i) => (
-              <span key={item.n}>
-                {i + 1}/{pack.talkItems.length} {talkKindLabel(item.kind)} —{' '}
-                {item.ask.map((ln) => lineToText(ln, pack.heroName)).join(' ')}
-                {i < pack.talkItems.length - 1 ? '. ' : '.'}
-              </span>
-            ))}
-          </p>
+        {/* 🔴 섞인(ON) 바퀴는 **두 절**을 읽어 준다(Task 10 · §12): 앞 두 비트가 보여주는
+            낱말·뜻·책 문장, 그리고 뒤 두 비트에서 **밀리가 묻는 질문**. 질문 문구는 `item.ask`를
+            그대로 읽는다(복제 0) — `TalkPage`의 `readText` 조립과 같은 방식(`lineToText`).
+            ⚠️ 낱말놀이 절에서 「마지막 장에서 부모가 건네는 질문」(`sr.talkLabel` + `talk.question`)은
+               **빼야 한다** — 그 문장은 낱말놀이 4장("질문하기")을 설명하는 것이고, ON 바퀴엔
+               그 장이 없다. 아래 else 갈래(OFF·영어)는 한 글자도 바꾸지 않는다(byte-identical). */}
+        {pack.kind === 'mixed' ? (
+          <>
+            <p>
+              {pack.sr.wordsLabel} {pack.stageWords.length}개: {pack.stageWords.map((w) => w.word).join(', ')}.
+            </p>
+            <p>
+              보기 낱말 {pack.word.word}
+              {pack.sr.meansLabel} {pack.word.gloss} 책 {pack.quote.page}
+              {pack.sr.quoteLabel} “{pack.quote.before}{pack.quote.word}{pack.quote.after}”.
+            </p>
+            <p>
+              {pack.talkItems.map((item, i) => (
+                <span key={item.n}>
+                  {i + 1}/{pack.talkItems.length} {TALK_LABEL} —{' '}
+                  {item.ask.map((ln) => lineToText(ln, pack.heroName)).join(' ')}
+                  {i < pack.talkItems.length - 1 ? '. ' : '.'}
+                </span>
+              ))}
+            </p>
+          </>
         ) : (
           <>
             <p>
@@ -597,10 +645,10 @@ export const AppendixDemo = () => {
 };
 
 /**
- * 토론(ON) 왼쪽 삽화 — 그 책의 **실제 쪽 그림**(기준형 magic s0A, `TALK_DEMO_BOOK`과 같은 책).
- * journey-N(여정 장식 삽화)이 아니라 **진짜 책 그림**이다 — 스펙 §1 "토론 왼쪽 = 그 책의 실제
- * 쪽 삽화, 쪽수는 읽은 순서". id는 하드코딩한 네 쪽이 아니라 `item.scene.page`에서 읽는다 —
- * 저작이 바뀌면(§11 재론으로 쪽이 또 바뀔 수도 있다) 이 경로가 조용히 같이 따라간다.
+ * 속마음 질문 비트의 왼쪽 삽화 — 그 책의 **실제 쪽 그림**(기준형 magic s0A, `TALK_DEMO_BOOK`과
+ * 같은 책). journey-N(여정 장식 삽화)이 아니라 **진짜 책 그림**이다 — 스펙 §1 "토론 왼쪽 = 그
+ * 책의 실제 쪽 삽화, 쪽수는 읽은 순서". id는 하드코딩한 쪽 번호가 아니라 `item.scene.page`에서
+ * 읽는다 — 저작이 바뀌면(쪽이 또 바뀔 수도 있다) 이 경로가 조용히 같이 따라간다.
  */
 const talkSceneArtSrc = (page: number) => `/assets/sample-books/magic-s0A/p${String(page).padStart(2, '0')}.webp`;
 
@@ -614,14 +662,18 @@ const talkSceneArtSrc = (page: number) => `/assets/sample-books/magic-s0A/p${Str
  * 틀은 중립 헤어라인 — 색 테두리를 두르지 않는다(진행은 레일이 말하고, 그림은 그림이 말한다).
  * 반경은 종이(`rounded-lg` = 16px)를 넘지 않는다 — 자식이 부모보다 둥글면 안쪽이 헐거워 보인다.
  *
- * 🔴 **토론(ON)은 다른 프레임 배열을 쓴다**(Task 10) — journey 장식 삽화 대신 그 책의 실제
- *    쪽(`talkSceneArtSrc`)이 넷 걸린다. 낱말놀이(OFF·영어)는 `DEMO_BEATS`/`BEAT_ART` 그대로라
- *    이 분기가 없으면 OFF 경로가 달라질 일도 없다.
+ * 🔴 **섞인(ON) 바퀴는 프레임 배열이 반쪽씩이다**(Task 10 · §12) — 앞 두 칸은 종전 journey
+ *    장식 삽화(`BEAT_ART`) 그대로고, 뒤 두 칸만 그 책의 실제 쪽(`talkSceneArtSrc`)이다.
+ *    낱말놀이(OFF·영어)는 `DEMO_BEATS`/`BEAT_ART` 그대로라 이 분기가 없으면 OFF 경로가
+ *    달라질 일도 없다.
  */
 const ArtFrame = ({ pack, beat, className }: { pack: DemoPack; beat: number; className?: string }) => (
   <div className={cn('relative overflow-hidden rounded-lg border border-black/[0.06] bg-card shadow-sm', className)}>
-    {(pack.kind === 'talk'
-      ? pack.talkItems.map((item) => talkSceneArtSrc(item.scene.page))
+    {(pack.kind === 'mixed'
+      ? [
+          ...DEMO_BEATS.slice(0, pack.wordplayBeats).map((_, i) => journeyArtSrc(BEAT_ART[i])),
+          ...pack.talkItems.map((item) => talkSceneArtSrc(item.scene.page)),
+        ]
       : DEMO_BEATS.map((_, i) => journeyArtSrc(BEAT_ART[i]))
     ).map((src, i) => (
       <img
@@ -645,10 +697,11 @@ const ArtFrame = ({ pack, beat, className }: { pack: DemoPack; beat: number; cla
  * 제 그림(`WordArt`)을 달고 색이 찬다(heroLit) — 나머지는 점 하나가 제 조각색을
  * 조용히 말하는 알약이다.
  *
- * 토론(ON) 경로에서는 호출되지 않는다 — 낱말 다섯이라는 개념이 없다(호출부의 `pack.kind`
- * 가드). 그래서 `pack`은 여기서 `WordplayPack`으로 좁혀 둔다.
+ * 속마음 질문 비트에서는 호출되지 않는다 — 낱말 다섯이라는 개념이 없다(호출부의 `isTalkBeat`
+ * 가드). 섞인 묶음도 낱말놀이 비트에서는 **이것을 그대로 세우므로**(§12) 인자는 공유 자산
+ * 타입(`WordplayAssets`)이다 — `kind`를 요구하면 섞인 묶음이 못 들어온다.
  */
-const StageWords = ({ pack, heroLit, className }: { pack: WordplayPack; heroLit: boolean; className?: string }) => (
+const StageWords = ({ pack, heroLit, className }: { pack: WordplayAssets; heroLit: boolean; className?: string }) => (
   /* [2026-08-14] **폰에서는 다섯이 한 줄**(편집장 지시). 종전엔 3+2로 접혀 두 줄이었고,
      "이 책의 낱말 다섯"이 한 세트로 안 읽혔다. 한 줄에 넣으려면 폭 예산이 모자라서
      같은 지시로 받은 허가 두 개를 쓴다: **주인공 그림 제거**(≈34px)와 알약 축소
@@ -912,11 +965,14 @@ const WordArt = ({ id, className }: { id: string; className?: string }) => {
  */
 
 const BeatBody = ({ pack, index, step }: { pack: DemoPack; index: number; step: number }) => {
-  /* 🔴 **토론(ON)은 완전히 다른 활동**이다(Task 10) — 낱말놀이 네 종류(듣고 찾기·뜻 알기·
-     글자 쌓기/Same sound·질문하기 `TalkBeat`) 어느 것도 "밀리가 말하고 묻는다"에 맞지 않는다.
-     이 이른 반환 뒤로 TS가 `pack`을 `WordplayPack`으로 좁혀서(판별 유니언), 아래 슬롯
-     분기들이 `pack: WordplayPack`인 자식들에게 그대로 넘겨도 타입이 맞는다. */
-  if (pack.kind === 'talk') return <TalkDemoBeat pack={pack} index={index} step={step} />;
+  /* 🔴 **속마음 질문 비트는 완전히 다른 활동**이다(Task 10) — 낱말놀이 네 종류(듣고 찾기·
+     뜻 알기·글자 쌓기/Same sound·질문하기 `TalkBeat`) 어느 것도 "밀리가 말하고 묻는다"에
+     맞지 않는다. §12로 ON 바퀴가 섞이면서 판정이 «묶음»에서 **«묶음 + 자리»**로 바뀌었다 —
+     앞 `wordplayBeats`개는 아래 슬롯 분기로 그냥 흘러간다(그 비트는 종전 그대로다).
+     `index`는 토론 안에서의 자리로 **다시 센다**(`pack.talkItems`의 인덱스). */
+  if (pack.kind === 'mixed' && index >= pack.wordplayBeats) {
+    return <TalkDemoBeat pack={pack} index={index - pack.wordplayBeats} step={step} />;
+  }
   const slot = pack.beats[index].slot;
   if (slot === 1) return <ListenBeat pack={pack} index={index} step={step} />;
   if (slot === 2) return <GlossBeat pack={pack} index={index} step={step} />;
@@ -952,7 +1008,7 @@ const BeatBody = ({ pack, index, step }: { pack: DemoPack; index: number; step: 
  *    여는 것과 같은 문법이다. 장 전환 자체의 BEAT_MS·LAST_BEAT_MS·reduced-motion은 이 파일의
  *    기존 effect가 그대로 몬다(이 컴포넌트는 손대지 않는다).
  */
-const TalkDemoBeat = ({ pack, index, step }: { pack: TalkPack; index: number; step: number }) => {
+const TalkDemoBeat = ({ pack, index, step }: { pack: MixedPack; index: number; step: number }) => {
   const item = pack.talkItems[index];
   return (
     <div className="flex items-start gap-2.5">
@@ -1004,7 +1060,7 @@ const TalkDemoBeat = ({ pack, index, step }: { pack: TalkPack; index: number; st
  * 소리는 내지 않는다 — 랜딩에서 TTS를 부르면 무인증 Edge 호출이고, 자동재생은 어차피
  * 브라우저가 막는다. "소리가 난다"는 사실만 퍼지는 링으로 말한다.
  */
-const ListenBeat = ({ pack, index, step }: { pack: WordplayPack; index: number; step: number }) => (
+const ListenBeat = ({ pack, index, step }: { pack: WordplayAssets; index: number; step: number }) => (
   /* [2026-08-14] `spread:` 치수는 펼침 키 480px에 맞춘 재배치다 — 근거는 펼침 틀 주석.
      오른쪽 지면의 쓸 수 있는 폭은 420 − 56(px-7) = **364px**이라 이 값을 넘기면 안 된다. */
   <div className="flex flex-col items-center text-center">
@@ -1080,7 +1136,7 @@ const ListenBeat = ({ pack, index, step }: { pack: WordplayPack; index: number; 
 );
 
 /** 뜻 알기 — 뜻을 먼저 들려주고, 맞히면 책 문장의 빈칸이 채워진다. */
-const GlossBeat = ({ pack, index: _index, step }: { pack: WordplayPack; index: number; step: number }) => (
+const GlossBeat = ({ pack, index: _index, step }: { pack: WordplayAssets; index: number; step: number }) => (
   /* 왼쪽 정렬 — 문장을 읽는 장이다(편집장 "왼쪽 정렬은 맞아"). */
   <div className="w-full">
     {/* 🔴 **뜻을 눈으로 먼저 보여준다**(편집장 지시 2026-08-06 — "그 뜻이 무엇인지 시각적으로
@@ -1178,7 +1234,7 @@ const GlossBeat = ({ pack, index: _index, step }: { pack: WordplayPack; index: n
  * 중앙 정렬 — 놀이 비트 둘(듣고 찾기·글자 쌓기)은 판이 무대처럼 가운데 선다.
  * 읽기 비트 둘(뜻 알기·질문하기)은 문장이라 왼쪽에서 시작한다.
  */
-const StackBeat = ({ pack, index: _index, step }: { pack: WordplayPack; index: number; step: number }) => (
+const StackBeat = ({ pack, index: _index, step }: { pack: WordplayAssets; index: number; step: number }) => (
   <div className="flex flex-col items-center text-center">
     {/* 조각을 키운다 — 이 장은 네 장 중 내용이 가장 짧아 지면 아래가 크게 비었다(실측 196px).
         글자 크기는 그대로 두고 **놀이 조각만** 키워 판을 채운다(카드뉴스 기준 "그림이 크면
@@ -1244,7 +1300,7 @@ const StackBeat = ({ pack, index: _index, step }: { pack: WordplayPack; index: n
  *      아이 = 오른쪽 primary(`DESIGN.md` §7 사용자 버블).
  *    - 꼬리 모양도 앱 관례(`ChatBubble`): 왼쪽 화자 bl 꼬리 · 오른쪽 화자 br 꼬리.
  */
-const TalkBeat = ({ pack, index: _index, step }: { pack: WordplayPack; index: number; step: number }) => (
+const TalkBeat = ({ pack, index: _index, step }: { pack: WordplayAssets; index: number; step: number }) => (
   /* 갈래 이름 배지("찾아오기")는 뺐다 — 오른쪽 지면의 안내문 정리와 같은 지시다(위 주석). */
   <div className="flex flex-col gap-2 spread:gap-2.5">
     <div
@@ -1337,7 +1393,7 @@ const TalkBeat = ({ pack, index: _index, step }: { pack: WordplayPack; index: nu
  *    **고른 것은 링 + 들림, 나머지는 흐림**(`ListenBeat`의 보기 카드와 같다).
  *    구조를 바꾸는 것이 아니라 «같은 사건을 시연의 시간 안에서 보이게» 하는 것이다.
  */
-const RhymeBeat = ({ pack, step }: { pack: WordplayPack; step: number }) => {
+const RhymeBeat = ({ pack, step }: { pack: WordplayAssets; step: number }) => {
   const r = pack.rhyme!;
   /** 오늘의 낱말에서 운을 떼어 보여 준다 — `b` + `ig`. 아이가 볼 것은 뒷조각이다. */
   const head = r.anchor.slice(0, r.anchor.length - r.rime.length);

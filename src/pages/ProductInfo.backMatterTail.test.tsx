@@ -19,6 +19,9 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
+/** §11의 폐기된 이름 — 리터럴로 적지 않는다(`backMatterCopy.test.ts`의 래칫이 소스를 훑는다). */
+const RETIRED_NAME = ["이야기", "나누기"].join(" ");
+
 afterEach(() => {
   cleanup();
   vi.doUnmock("@/lib/bookTalkFlag");
@@ -47,21 +50,22 @@ describe("/product — 「상품 구성」 줄의 VITE_BOOK_TALK 변형 (실렌�
     expect(text).toContain(
       "아이가 만든 동화책 1권(본문 10장 + 삽화 10장 + 낱말놀이 부록 4장) · 목소리 낭독 · 링크 공유 · 내 책장 보관",
     );
-    expect(text).not.toContain("이야기 나누기");
+    expect(text).not.toContain(RETIRED_NAME);
+    expect(text).not.toContain("속마음 질문");
   });
 
   /**
-   * 🔴 이쪽이 이 파일의 존재 이유다 — ON일 때 실제 DOM 텍스트가 「이야기 나누기 4장」을
-   * 말하는지. `backMatterTail()` 단위 테스트만으로는 호출부(JSX 한 줄 재배치)가 실제로
-   * 그 값을 그 자리에 꽂는지까지는 못 본다.
-   * (스펙 §11 — 종전 「낱말놀이 부록 2장 + 이야기 나누기 2장」은 폐기됐다. ON 경로에
-   * 낱말놀이는 0장이므로 이 줄에서 그 낱말 자체가 사라져야 한다.)
+   * 🔴 이쪽이 이 파일의 존재 이유다 — ON일 때 실제 DOM 텍스트가 「낱말놀이 부록 2장 +
+   * 속마음 질문 2장」을 말하는지. `backMatterTail()` 단위 테스트만으로는 호출부(JSX 한 줄
+   * 재배치)가 실제로 그 값을 그 자리에 꽂는지까지는 못 본다.
+   * (스펙 §12 — 뒤 4장은 낱말놀이 2 + 속마음 질문 2이고, 3·4장의 이름은 「속마음 질문」
+   * 하나다. §11의 옛 이름은 폐기됐으므로 어느 상태에서도 뜨지 않는다.)
    */
-  it("(ON) 상품 구성이 「이야기 나누기 4장」으로 바뀐다 — 낱말놀이는 한 번도 안 나온다", async () => {
+  it("(ON) 상품 구성이 「낱말놀이 부록 2장 + 속마음 질문 2장」으로 바뀐다", async () => {
     const text = await renderProductText(true);
     expect(text).toContain(
-      "아이가 만든 동화책 1권(본문 10장 + 삽화 10장 + 이야기 나누기 4장) · 목소리 낭독 · 링크 공유 · 내 책장 보관",
+      "아이가 만든 동화책 1권(본문 10장 + 삽화 10장 + 낱말놀이 부록 2장 + 속마음 질문 2장) · 목소리 낭독 · 링크 공유 · 내 책장 보관",
     );
-    expect(text).not.toContain("낱말놀이");
+    expect(text).not.toContain(RETIRED_NAME);
   });
 });

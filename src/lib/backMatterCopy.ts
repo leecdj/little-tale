@@ -3,8 +3,8 @@
  *
  * ## 왜 있나 (Task 9 · 2026-10-01)
  *
- * 토론 4문항(`VITE_BOOK_TALK` · 스펙 §11)이 켜지면 책 뒤 4장의 정체가 낱말놀이 4장에서
- * **이야기 나누기 4장**으로 바뀐다. 그런데 **그 사실을 파는 화면**(페이월 게이트·
+ * 「낱말놀이 2 + 속마음 질문 2」(`VITE_BOOK_TALK`)가 켜지면 책 뒤 4장의 정체가 낱말놀이 4장에서
+ * 낱말놀이 2장 + 속마음 질문 2장으로 바뀐다. 그런데 **그 사실을 파는 화면**(페이월 게이트·
  * 결제 시트·랜딩·상품 안내 페이지)은 전부 따로 "낱말놀이 N장"을 말해 왔다 — 페이월 게이트는
  * `CHECKOUT_VOLUME_PAREN`, 결제 시트·랜딩은 `CHECKOUT_VALUE_STACK_REST`, 상품 안내는
  * `ProductInfo.tsx`에 직접 박힌 문장. 세 곳이 각자 문구를 들고 있으면 플래그 전환 때 한 곳만
@@ -30,34 +30,30 @@ import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
 /**
  * 항목 안쪽 공백 — `checkoutProduct.ts`의 `CHECKOUT_VOLUME_PAREN`과 같은 이유로 NBSP다.
  * 괄호 전체가 " · " 나열 속 **한 항목**이라 안쪽에서 줄바꿈이 일어나면 "(본문 10장 +" /
- * "낱말놀이 2장 +" / "이야기 나누기 2장)"처럼 단어가 세 줄로 쪼개진다(390px 실측 2026-08-05,
- * 그 사고가 이 상수를 만들었다). 한 이름(「이야기 나누기」) 안쪽도 같은 괄호 문맥에 사는 동안은
+ * "낱말놀이 2장 +" / "속마음 질문 2장)"처럼 단어가 세 줄로 쪼개진다(390px 실측 2026-08-05,
+ * 그 사고가 이 상수를 만들었다). 한 이름(「속마음 질문」) 안쪽도 같은 괄호 문맥에 사는 동안은
  * 같은 규칙을 받는다 — 밖(목록 항목 `backMatterItems`)에서는 줄바꿈이 항목 경계에서만 일어나면
  * 되므로 일반 공백을 쓴다.
  */
 const NB = " ";
 
 /**
- * 책 뒤 4장의 이름 — 제품에 이름은 **하나**다(Task 6 Ruling R13, 2026-10-01 편집장 확정).
+ * 책 뒤 두 장의 이름 — 제품에 이름은 **하나**다(Task 6 Ruling R13 · 스펙 §12로 갱신,
+ * 편집장 2026-10-01 「교육부록에서 3,4장 이름은 속마음 질문 속마음 질문 이렇게 두자」).
+ * §11이 쓰던 옛 이름은 그 절과 함께 **폐기**됐고(`backMatterCopy.test.ts`의 래칫이 소스에서
+ * 되살아나는 것을 막는다), 「토론」은 내부 용어로만 남는다.
  * `PageStrip.tsx`의 `talkLabel` 기본값과 **글자 하나까지 같아야 한다** — 두 번째 이름을
  * 만들지 않는다. `backMatterCopy.test.ts`가 그 파일을 읽어 드리프트를 잠근다(리팩터 대신
  * 가드 — PageStrip은 이미 검수를 통과한 파일이라 불필요한 변경을 보태지 않는다).
  */
-export const TALK_LABEL = "이야기 나누기";
+export const TALK_LABEL = "속마음 질문";
 
 /**
  * 뒤 4장의 구성 — 플래그를 숫자로 바꾸는 **유일한 자리**. 책 길이는 안 바뀐다
  * (`APPENDIX_PAGE_COUNT`는 4 그대로, `TOTAL_BOOK_PAGES` 불변 — ADR·Task 6 결정).
- *
- * 🔴 **ON이면 낱말놀이는 0장이다**(스펙 §11 개정, 편집장 2026-10-01 「교육부록 빼고 속마음
- *    4장」). 종전 「낱말놀이 2 + 이야기 나누기 2」는 폐기됐다 — 뒤장 4칸이 전부 토론이다.
- *    두 숫자의 **합이 `APPENDIX_PAGE_COUNT`**라는 쌍은 그대로 유지한다(그래서 ON의 토론 수를
- *    `4`로 박지 않고 그 상수에서 읽는다 — 상수가 바뀌는 날 두 경로가 함께 따라간다).
  */
 function backMatterCounts(flagOn: boolean): { wordplay: number; talk: number } {
-  return flagOn
-    ? { wordplay: 0, talk: APPENDIX_PAGE_COUNT }
-    : { wordplay: APPENDIX_PAGE_COUNT, talk: 0 };
+  return flagOn ? { wordplay: 2, talk: 2 } : { wordplay: APPENDIX_PAGE_COUNT, talk: 0 };
 }
 
 /**
@@ -65,34 +61,34 @@ function backMatterCounts(flagOn: boolean): { wordplay: number; talk: number } {
  * "{이름}의 책" 뒤에 붙이는 분량 괄호.
  *
  * OFF: `(본문 10장 + 낱말놀이 4장)` — 오늘과 byte-identical(`backMatterCopy.test.ts`가 잠근다).
- * ON:  `(본문 10장 + 이야기 나누기 4장)`
+ * ON:  `(본문 10장 + 낱말놀이 2장 + 속마음 질문 2장)`
  */
 export function backMatterParen(flagOn: boolean): string {
   const { wordplay, talk } = backMatterCounts(flagOn);
-  const head = `(본문${NB}${STORYBOOK_PAGE_COUNT}장`;
-  const parts = [
-    wordplay > 0 ? `낱말놀이${NB}${wordplay}장` : null,
-    talk > 0 ? `이야기${NB}나누기${NB}${talk}장` : null,
-  ].filter((p): p is string => p !== null);
-  return `${[head, ...parts].join(`${NB}+${NB}`)})`;
+  const head = `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}${wordplay}장`;
+  if (talk === 0) return `${head})`;
+  /* 이름을 다시 타이핑하지 않는다 — `TALK_LABEL` 안쪽 공백만 NBSP로 바꿔 쓴다(위 `NB` 주석:
+     이 괄호 안에서는 이름 **안쪽**도 줄바꿈이 일어나면 안 된다). 리터럴로 적으면 편집장이
+     이름을 바꾸는 날 이 한 줄만 옛 이름으로 남는다. */
+  return `${head}${NB}+${NB}${TALK_LABEL.split(" ").join(NB)}${NB}${talk}장)`;
 }
 
 /**
- * 결제 시트·랜딩 가치 스택(`CHECKOUT_VALUE_STACK_REST`)이 세어 주는 뒤장 줄(들).
- * 호출부가 `...backMatterItems(flagOn)`으로 스택에 펼쳐 넣는다(줄 수가 바뀔 수 있으므로
- * 배열 그대로 유지한다 — §11로 지금은 양쪽 모두 한 줄이다).
+ * 결제 시트·랜딩 가치 스택(`CHECKOUT_VALUE_STACK_REST`)이 세어 주는 부록 줄(들).
+ * ON이면 **두 줄**이 된다 — 호출부가 `...backMatterItems(flagOn)`으로 스택에 펼쳐 넣는다.
  *
  * OFF: `["교육 부록 낱말놀이 4장 — 이 책 전용"]` — 오늘과 byte-identical.
- * ON:  `["이야기 나누기 4장 — 아이 속마음을 묻는 질문"]`
+ * ON:  `["낱말놀이 2장 — 이 책 전용 낱말", "속마음 질문 2장 — 아이 속마음을 묻는 질문"]`
  *
  * 🔒 "이 책 전용" 표현 규칙(출처를 "책에 나온"으로 말하지 않는다)은 `checkoutProduct.ts`의
  *    `APPENDIX_WORD_BANNED_PHRASES` 머리 주석 그대로 — 여기서도 지킨다.
  */
 export function backMatterItems(flagOn: boolean): string[] {
   const { wordplay, talk } = backMatterCounts(flagOn);
+  if (talk === 0) return [`교육 부록 낱말놀이 ${wordplay}장 — 이 책 전용`];
   return [
-    ...(wordplay > 0 ? [`교육 부록 낱말놀이 ${wordplay}장 — 이 책 전용`] : []),
-    ...(talk > 0 ? [`${TALK_LABEL} ${talk}장 — 아이 속마음을 묻는 질문`] : []),
+    `낱말놀이 ${wordplay}장 — 이 책 전용 낱말`,
+    `${TALK_LABEL} ${talk}장 — 아이 속마음을 묻는 질문`,
   ];
 }
 
@@ -101,14 +97,12 @@ export function backMatterItems(flagOn: boolean): string[] {
  * 괄호·목록과 문장 구조가 달라(그 페이지는 "삽화" 항목이 따로 있다) 재사용하지 않고 숫자만 공유.
  *
  * OFF: `낱말놀이 부록 4장` — 오늘과 byte-identical.
- * ON:  `이야기 나누기 4장`
+ * ON:  `낱말놀이 부록 2장 + 속마음 질문 2장`
  */
 export function backMatterTail(flagOn: boolean): string {
   const { wordplay, talk } = backMatterCounts(flagOn);
-  return [
-    wordplay > 0 ? `낱말놀이 부록 ${wordplay}장` : null,
-    talk > 0 ? `${TALK_LABEL} ${talk}장` : null,
-  ].filter((p): p is string => p !== null).join(" + ");
+  if (talk === 0) return `낱말놀이 부록 ${wordplay}장`;
+  return `낱말놀이 부록 ${wordplay}장 + ${TALK_LABEL} ${talk}장`;
 }
 
 /**
@@ -117,13 +111,14 @@ export function backMatterTail(flagOn: boolean): string {
  * ## 왜 있나 (Task 10 · 2026-10-01)
  * 계획서는 이 파일을 HomePage.tsx까지 쓰기로 적어 뒀지만(Task 9 파일 목록), 실제 커밋은
  * 거기 닿지 못했다(`git log -- src/pages/HomePage.tsx` 확인 — backMatterCopy를 만든
- * 3e591678 이후로 그 파일이 한 번도 안 바뀌었다) — 바로 아래 `AppendixDemo`가 토론 4장을
- * 보여주는데 그 제목이 여전히 "낱말놀이가 남아요"라고 말하는 간극이 남아 있었다. 이 함수가
+ * 3e591678 이후로 그 파일이 한 번도 안 바뀌었다) — 바로 아래 `AppendixDemo`가 속마음 질문을
+ * 보여주는데 그 제목이 여전히 "낱말놀이가 남아요"라고만 말하는 간극이 남아 있었다. 이 함수가
  * 그 빠진 자리를 채운다.
  *
  * OFF: `낱말놀이가 남아요.` — 오늘과 byte-identical.
- * ON:  `이야기 나누기가 남아요.` (R13 — 제품 전체에서 이름 하나, `TALK_LABEL`과 같은 말)
+ * ON:  `낱말놀이와 속마음 질문이 남아요.` — §12로 뒤 4장이 **둘 다** 남으므로 둘을 다 말한다
+ *      (R13 — 제품 전체에서 이름 하나, `TALK_LABEL`과 같은 말).
  */
 export function backMatterHeadline(flagOn: boolean): string {
-  return flagOn ? `${TALK_LABEL}가 남아요.` : "낱말놀이가 남아요.";
+  return flagOn ? `낱말놀이와 ${TALK_LABEL}이 남아요.` : "낱말놀이가 남아요.";
 }

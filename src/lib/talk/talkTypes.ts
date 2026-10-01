@@ -3,11 +3,22 @@ export type TalkLine = ReadonlyArray<string | { q: string }>;
 export type TalkFollowWhen = "바로 대답하면" | "모른다고 하면" | "다른 얘기를 하면";
 export interface TalkFollow { when: TalkFollowWhen; say: string }
 export interface TalkItem {
-  n: 1 | 2 | 3 | 4;
   /**
-   * 뒤 4장이 **전부 토론**이다(스펙 §11 개정 — 낱말놀이는 ON 경로에서 0장). 시간 순으로 고정:
-   * wish = 소원(도입 마법 장면) · other = 남의 마음(공감 장면) · self = 내 마음(위기 장면) ·
-   * together = 함께(마무리 장면 — 앞의 무거운 둘을 밝게 닫는다).
+   * 자리 번호 — `items` 안에서 1·2다(리프 key가 `talk-${n}`이라 겹치면 그 쪽이 빈다,
+   * 게이트가 막는다). `spare` 안에서는 **예비 풀 안의 번호**라 1·2로 다시 매긴다 —
+   * 실제로 쓰일 때 꽂히는 자리에 맞춰 바뀐다.
+   */
+  n: 1 | 2;
+  /**
+   * 문항의 종류 — **네 가지를 전부 유지한다**(스펙 §12). 라이브 두 문항은 `wish`(소원 · 도입
+   * 마법 장면)와 `self`(내 마음 · 위기 장면)이고, 나머지 둘은 **예비 풀**(`TalkBook.spare`)이
+   * 쓴다: `other` = 남의 마음(공감 장면 — 그 권의 위기 그림이 약하면 `self` 대신 쓴다, §3.4) ·
+   * `together` = 함께(마무리 장면 — 마무리 그림이 강한 권에서 쓸 수 있다).
+   *
+   * ⚠️ 종류는 **저작·게이트의 내부 구분**이다. 화면에 뜨는 이름이 아니다 — 책 안 두 쪽은
+   *    종류와 무관하게 둘 다 「속마음 질문」이다(§12, 종류별 배지는 UI에서 은퇴했다).
+   *    그래서 종류 → 라벨 함수(`talkKindLabel`)는 지웠다. 호출부가 0이 된 뒤 남겨 두면
+   *    다음 사람이 "이게 화면 이름이구나" 하고 다시 쓴다.
    */
   kind: "wish" | "other" | "self" | "together";
   scene: { page: number };
@@ -24,21 +35,21 @@ export interface TalkBook {
   background: string;
   branch: "A" | "B";
   /**
-   * 🔴 **4-튜플이다**(스펙 §11). 뒤장 리프 수가 이 길이에 비례하므로(문항 × 2리프 = 데스크탑 8 /
-   * 폰 4 = 종전 부록 4슬롯) 길이가 달라지면 플립 인덱스·쪽 번호·`TOTAL_BOOK_PAGES`가 전부
-   * 밀린다. 실행 가능한 가드는 `backMatterLeafCount.test.tsx`(두 빌더의 리프 수 대조)다.
+   * 🔴 **2-튜플이다**(스펙 §12 — 뒤 4장 = 낱말놀이 2 + 속마음 질문 2). 뒤장 리프 수가 이
+   * 길이에 비례하므로(낱말놀이 2슬롯 + 문항 2 × 2리프 = 데스크탑 8 / 폰 4 = 종전 부록
+   * 4슬롯) 길이가 달라지면 플립 인덱스·쪽 번호·`TOTAL_BOOK_PAGES`가 전부 밀린다.
+   * 실행 가능한 가드는 `backMatterLeafCount.test.tsx`(두 빌더의 리프 수 합 대조)다.
    */
-  items: readonly [TalkItem, TalkItem, TalkItem, TalkItem];
-}
-
-/**
- * 토론 리프 상단에 뜨는 분류 라벨 — wish(소원)는 「우리 책」, together(함께)는 「함께」,
- * other/self(남의 마음·내 마음)는 「속마음」.
- * `TalkPage`(데스크 변형)와 `talkPages.tsx`(폰 그림 띠) 두 곳이 같은 문구를 보여야 하는데,
- * 각자 적으면 편집장이 워딩을 바꿀 때 한쪽만 고치고 drift가 생긴다 — 한 곳에서만 정한다.
- */
-export function talkKindLabel(kind: TalkItem["kind"]): string {
-  if (kind === "wish") return "우리 책";
-  if (kind === "together") return "함께";
-  return "속마음";
+  items: readonly [TalkItem, TalkItem];
+  /**
+   * 예비 문항 풀 — **코드가 렌더하지 않는다.** 저작·검수만 읽는다.
+   *
+   * 왜 남기나(스펙 §12 「§11에서 살아남는 것」): 그 권의 **위기 그림이 약하면 ②를 「내 마음」
+   * 대신 「남의 마음」으로 쓴다**는 것이 §3.4의 원래 선정 규칙이고, 마무리 그림이 강한 권은
+   * 「함께」를 쓸 수 있다. 권마다 그림이 다르니 저작자가 고를 재료가 필요한데, 그 문구를
+   * 지워 버리면 다음 권에서 처음부터 다시 쓰게 된다. 게이트(`check_talk_content.ts`)는 이
+   * 항목들도 문항과 **같은 문장 규칙**(어절·자·칩·금칙·인용문)으로 검사한다 — 쓸 때 바로
+   * 꽂을 수 있어야 보관하는 의미가 있다. 쪽 순서·종류 순서만 예비엔 적용하지 않는다.
+   */
+  spare?: readonly TalkItem[];
 }

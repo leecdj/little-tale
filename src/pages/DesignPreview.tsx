@@ -607,11 +607,11 @@ const AppendixHarness = () => {
 };
 
 /**
- * [토론 QA 하네스] 「이야기 나누기 4장」을 **실제 `buildTalkLeaves`**로 그대로 렌더한다.
+ * [토론 QA 하네스] 「속마음 질문 2장」을 **실제 `buildTalkLeaves`**로 그대로 렌더한다.
  *
  * 저작된 권은 지금 하나뿐(마법 s0A — `MAGIC_TALK[0]`, 「마법 숲」·분기 A, Task 12 전)이라
- * 부록처럼 테마·배경·분기를 고르지 않는다 — 대신 **문항**(소원 / 남의 마음 / 내 마음 / 함께,
- * 스펙 §11로 둘에서 **넷**이 됐다)과 **뷰포트**(부록과 같은 알약·같은 `leafSizeFor`)를 고른다.
+ * 부록처럼 테마·배경·분기를 고르지 않는다 — 대신 **문항**(속마음 질문 1·소원 / 2·내 마음)과
+ * **뷰포트**(부록과 같은 알약·같은 `leafSizeFor`)를 고른다.
  *
  * 도움말 펼침·칩 고르기는 하네스가 흉내 내지 않는다 — `TalkPage` 안의 진짜 토글 버튼과
  * 칩을 그대로 클릭한다(`scripts/talk_sheet.mjs`도 같은 경로로 간다). props로 상태를 밀어
@@ -619,13 +619,11 @@ const AppendixHarness = () => {
  *
  * 왼쪽(데스크 변형)은 그 책의 실제 쪽 삽화 — magic-s0A 샘플북에서 `scene.page`와 같은 번호.
  */
-const TALK_ITEM_LABELS = ["토론 1 · 소원", "토론 2 · 남의 마음", "토론 3 · 내 마음", "토론 4 · 함께"] as const;
-/** 토론이 인용하는 쪽의 실제 삽화 — magic-s0A 샘플(scene.page 1·3·7·10과 같은 번호). */
+const TALK_ITEM_LABELS = ["토론 1 · 소원", "토론 2 · 내 마음"] as const;
+/** 토론이 인용하는 쪽의 실제 삽화 — magic-s0A 샘플(scene.page 1·7과 같은 번호). */
 const TALK_SAMPLE_PAGES = [
   { number: 1, imageUrl: "/assets/sample-books/magic-s0A/p01.webp" },
-  { number: 3, imageUrl: "/assets/sample-books/magic-s0A/p03.webp" },
   { number: 7, imageUrl: "/assets/sample-books/magic-s0A/p07.webp" },
-  { number: 10, imageUrl: "/assets/sample-books/magic-s0A/p10.webp" },
 ];
 
 const TalkHarness = () => {
@@ -645,9 +643,9 @@ const TalkHarness = () => {
     pageSide: leafSize.w,
     pages: TALK_SAMPLE_PAGES,
     tts: { storyId: "design-qa-talk", childName: name },
-    // 실물(PreviewStory)과 같은 쌍 — §11로 뒤장이 전부 토론이라 1~4번째다(앞칸 0).
-    backOffset: 0,
-    backTotal: book.items.length,
+    // 실물(PreviewStory)과 같은 쌍 — 낱말놀이가 2장으로 접힌 뒤라 속마음 질문은 3·4번째.
+    backOffset: 2,
+    backTotal: 2 + book.items.length,
   });
   // 데스크탑은 문항당 리프 2개(삽화 + 토론) — 그 쌍을 나란히. 모바일은 문항당 1개.
   const left = mobile ? leaves[itemIndex] : leaves[itemIndex * 2];
@@ -664,7 +662,7 @@ const TalkHarness = () => {
        DOM에서 먼저 나오는 부록 절 알약을 집어 부록의 뷰포트만 바뀌고 이 절은 그대로 있는
        사고가 난다(실측: 리프폭이 "좁은 폰 320"을 눌러도 계속 576이었다) — 그래서 식별자를 둔다. */
     <section data-testid="talk-harness" className="space-y-3">
-      <h2 className="font-sans text-2xl">이야기 나누기 4장 — 실물 QA</h2>
+      <h2 className="font-sans text-2xl">속마음 질문 2장 — 실물 QA</h2>
       <p className="text-muted-foreground text-sm">
         실제 컴포넌트·오디오·그림 그대로다(마법 s0A 1권). 도움말을 펼치고 칩을 눌러 — 아이가 가는 경로 그대로 확인한다.
       </p>
@@ -1071,19 +1069,19 @@ const DesignPreview = () => {
             />
           </div>
           <div className="space-y-1.5">
-            {/* [Task 8·15] §11로 뒤장 4칸이 **전부 토론**이다(`appendixCount=0` · `talkCount=4`) —
-                낱말놀이 칸은 ON 경로에서 사라졌다. ①과 같은 「그리는 중」 상태를 재현해 토론
-                칸에 **펄스가 없다**는 것을 본다(`CellFace` — `cell.kind === "talk"`).
+            {/* [Task 8 — 편집장 눈 필요] 속마음 질문 2문항이 접히면 낱말놀이는 2칸으로 접히고
+                뒤를 토론 2칸(`talkCount=2`)이 잇는다 — 뒤장 합은 그대로 4. ①과 같은 「그리는 중」
+                상태를 재현해 **펄스 유무 대비**를 한 줄에서 본다: 낱말놀이 칸(①과 같은 색)은
+                은은히 펄스하고, 토론 칸(`CellFace` — `cell.kind === "talk"`)은 펄스가 없다.
                 근거(Task 7 결정) — 그리는 동안의 펄스는 "그동안 할 일이 있다"는 유인인데, 토론
-                쪽은 그 쪽 삽화 **위에** 서므로 안 그려진 동안 부르면 빈 띠로 데려간다.
-                (종전 이 칸은 낱말놀이 2 + 토론 2의 **펄스 대비**를 보여 주는 자리였다 — 두 종류가
-                 더는 함께 서지 않으므로 그 판정 자체가 사라졌다.) */}
+                쪽은 그 쪽 삽화 **위에** 서므로 안 그려진 동안 부르면 빈 띠로 데려간다. 결함이
+                아니라 편집장 판정이 필요한 설계 결정 — `docs/content/book-talk-pages` Task 8 보고. */}
             <p className="text-xs font-semibold text-muted-foreground">
-              ⑤ 그리는 중 · 토론 4문항(talkCount=4) — 뒤장 4칸 전부 토론, 펄스 없음
+              ⑤ 그리는 중 · 속마음 질문 2문항(talkCount=2) — 낱말놀이 칸만 펄스, 토론 칸은 펄스 없음(편집장 판정 필요)
             </p>
             <PageStrip
               currentPage={FREE_PREVIEW_PAGES} storyPageCount={STORYBOOK_PAGE_COUNT}
-              appendixCount={0} talkCount={4} appendixEntry={appendixEntryPage(STORYBOOK_PAGE_COUNT)}
+              appendixCount={2} talkCount={2} appendixEntry={appendixEntryPage(STORYBOOK_PAGE_COUNT)}
               freeAppendixSlots={FREE_APPENDIX_SLOT} freePreviewPages={FREE_PREVIEW_PAGES}
               hasPaid={false} drawing pages={STRIP_PAGES(FREE_PREVIEW_PAGES - 1)} coverImageUrl={STRIP_COVER}
               onJump={() => {}}

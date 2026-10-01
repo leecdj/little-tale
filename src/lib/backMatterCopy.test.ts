@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, globSync } from "node:fs";
 import { backMatterParen, backMatterItems, backMatterTail, backMatterHeadline, TALK_LABEL } from "./backMatterCopy.ts";
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
 import { APPENDIX_WORD_BANNED_PHRASES } from "./checkoutProduct.ts";
@@ -20,27 +20,30 @@ test("backMatterParen: OFF는 오늘과 byte-identical", () => {
   assert.equal(backMatterParen(false), OFF_PAREN);
 });
 
-/** §11 — ON 경로에 낱말놀이는 **0장**이다. 뒤장 4장이 전부 이야기 나누기다. */
-test("backMatterParen: ON = 이야기 나누기 4장(낱말놀이는 말하지 않는다), 본문 수는 그대로", () => {
+/** §12 — ON 경로는 낱말놀이 2장 + 속마음 질문 2장이다(합은 `APPENDIX_PAGE_COUNT` 그대로). */
+test("backMatterParen: ON = 낱말놀이 2장 + 속마음 질문 2장, 본문 수는 그대로", () => {
   const on = backMatterParen(true);
   assert.equal(
     on,
-    `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}이야기${NB}나누기${NB}${APPENDIX_PAGE_COUNT}장)`,
+    `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}2장${NB}+${NB}속마음${NB}질문${NB}2장)`,
   );
-  assert.ok(!on.includes("낱말놀이"), `ON 괄호에 낱말놀이가 남아 있다: ${on}`);
-  assert.match(on, new RegExp(`이야기.나누기.${APPENDIX_PAGE_COUNT}장`));
+  assert.match(on, new RegExp(`낱말놀이.2장`));
+  assert.match(on, new RegExp(`속마음.질문.2장`));
   assert.ok(on.startsWith("(") && on.endsWith(")"), "괄호 꼴이 깨지면 이름 뒤 항목과 다시 안 섞인다");
+  /* 🔒 괄호 안은 **전부 NBSP** — 일반 공백이 섞이면 390px에서 이름이 두 줄로 쪼개진다
+     (`backMatterCopy.ts`의 `NB` 주석이 기록한 2026-08-05 사고). 이름 **안쪽**도 포함이다. */
+  assert.ok(!/ /.test(on.split(NB).join("")), `괄호 안에 일반 공백이 섞였다: ${JSON.stringify(on)}`);
 });
 
 test("backMatterItems: OFF는 오늘과 byte-identical(한 줄)", () => {
   assert.deepEqual(backMatterItems(false), OFF_ITEMS);
 });
 
-test("backMatterItems: ON = 한 줄(이야기 나누기 4장) — 낱말놀이 줄은 사라진다", () => {
+test("backMatterItems: ON = 두 줄(낱말놀이 2장 · 속마음 질문 2장)", () => {
   const items = backMatterItems(true);
-  assert.equal(items.length, 1);
-  assert.match(items[0], new RegExp(`${TALK_LABEL} ${APPENDIX_PAGE_COUNT}장`));
-  assert.ok(!items[0].includes("낱말놀이"), `ON 항목에 낱말놀이가 남아 있다: ${items[0]}`);
+  assert.equal(items.length, 2);
+  assert.match(items[0], /낱말놀이 2장/);
+  assert.match(items[1], new RegExp(`${TALK_LABEL} 2장`));
   // F3 교훈 — 낱말 출처를 "책에 나온"으로 말하지 않는다. 금지어는 checkoutProduct.ts의
   // APPENDIX_WORD_BANNED_PHRASES를 **import해서** 쓴다 — 여기 따로 리터럴로 옮겨 적으면
   // 그쪽이 늘어도 여기는 모르는 드리프트가 생긴다(편집장 판정이 사는 곳은 한 곳뿐).
@@ -55,8 +58,8 @@ test("backMatterTail(ProductInfo 전자상거래 고지): OFF는 오늘과 byte-
   assert.equal(backMatterTail(false), OFF_TAIL);
 });
 
-test("backMatterTail: ON = 이야기 나누기 4장(낱말놀이 부록 절은 빠진다)", () => {
-  assert.equal(backMatterTail(true), `${TALK_LABEL} ${APPENDIX_PAGE_COUNT}장`);
+test("backMatterTail: ON = 낱말놀이 부록 2장 + 속마음 질문 2장", () => {
+  assert.equal(backMatterTail(true), `낱말놀이 부록 2장 + ${TALK_LABEL} 2장`);
 });
 
 /**
@@ -67,16 +70,17 @@ test("backMatterHeadline: OFF는 오늘과 byte-identical(「낱말놀이가 남
   assert.equal(backMatterHeadline(false), "낱말놀이가 남아요.");
 });
 
-test("backMatterHeadline: ON = 「이야기 나누기가 남아요.」 — TALK_LABEL과 같은 이름", () => {
+/** §12 — ON에서도 낱말놀이는 **남는다**(2장). 그래서 제목이 둘을 다 말한다. */
+test("backMatterHeadline: ON = 「낱말놀이와 속마음 질문이 남아요.」 — TALK_LABEL과 같은 이름", () => {
   const on = backMatterHeadline(true);
-  assert.equal(on, `${TALK_LABEL}가 남아요.`);
-  assert.ok(!on.includes("낱말놀이"), `ON 제목에 낱말놀이가 남아 있다: ${on}`);
+  assert.equal(on, `낱말놀이와 ${TALK_LABEL}이 남아요.`);
+  assert.ok(on.includes("낱말놀이"), `ON에서도 낱말놀이 2장이 남는다 — 제목이 그걸 빼면 거짓이다: ${on}`);
 });
 
 /**
- * 하나의 이름 — Task 7 Ruling R13(편집장 확정 2026-10-01): 제품에 이 장의 이름은
- * 「이야기 나누기」 하나다. `PageStrip.tsx`의 진행 바 칸 라벨이 이미 그 이름을 쓰고
- * 있으므로(`talkLabel = "이야기 나누기"`), 소비자 문구는 **같은 글자**를 읽어야 한다.
+ * 하나의 이름 — Task 7 Ruling R13(스펙 §12로 갱신, 편집장 확정 2026-10-01): 제품에 이 장의
+ * 이름은 「속마음 질문」 하나다(§11의 옛 이름은 폐기). `PageStrip.tsx`의 진행 바 칸 라벨이
+ * 같은 이름을 쓰므로(`talkLabel = "속마음 질문"`), 소비자 문구는 **같은 글자**를 읽어야 한다.
  *
  * 이 테스트는 `TALK_LABEL`을 PageStrip.tsx로 리팩터하는 대신(그 파일은 이미 검수를
  * 통과했고 Task 9은 소비자 문구만 다룬다) **소스를 읽어 드리프트를 잠근다** — 둘 중
@@ -139,4 +143,20 @@ test("HomePage.tsx 가드: 섹션 제목이 「낱말놀이가 남아요」를 �
     "HomePage.tsx 코드에 「낱말놀이가 남아요」가 리터럴로 박혀 있다 — backMatterHeadline()을 거치지 않는다",
   );
   assert.match(src, /backMatterHeadline\(/, "HomePage.tsx가 backMatterHeadline()을 호출하지 않는다");
+});
+
+/**
+ * 폐기된 이름 래칫(§12) — §11이 쓰던 옛 이름은 그 절과 함께 **폐기**됐다. 한 곳이라도 남으면
+ * 제품에 이름이 둘이 된다(R13 위반). 이름 교체는 grep 한 번으로 끝나지 않는 종류의 일이라
+ * (라벨·주석·테스트 단언·스크립트 허용 목록까지 흩어져 있었다 — 실측 12파일 48곳) 자를 둔다.
+ *
+ * ⚠️ 바늘을 리터럴로 적지 않는다 — 적으면 **이 파일이 스스로 걸린다**(그리고 예외 목록을
+ *    만들게 되는데, 그 목록이 곧 래칫을 무르게 한다).
+ */
+test("폐기 이름 래칫: src/·scripts/ 어디에도 옛 이름(「이야기」+「나누기」)이 없다", () => {
+  const RETIRED = ["이야기", "나누기"].join(" ");
+  const files = [...globSync("src/**/*.{ts,tsx}"), ...globSync("scripts/**/*.{ts,tsx,mjs}")];
+  assert.ok(files.length > 100, `스캔 대상이 ${files.length}개뿐이다 — glob이 깨졌다(초록이 거짓이 된다)`);
+  const hits = files.filter((f) => readFileSync(f, "utf8").includes(RETIRED));
+  assert.deepEqual(hits, [], `폐기된 이름이 남은 파일: ${hits.join(", ")}`);
 });

@@ -5,7 +5,8 @@ import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 import type { AppendixTtsScope } from "@/hooks/useAppendixAudio";
 import { isRoomyPage } from "@/lib/appendix/pageSize";
-import { talkKindLabel, type TalkBook } from "@/lib/talk/talkTypes";
+import { TALK_LABEL } from "@/lib/backMatterCopy";
+import type { TalkBook } from "@/lib/talk/talkTypes";
 import { cn } from "@/lib/utils";
 import { TalkPage } from "./TalkPage";
 
@@ -18,9 +19,9 @@ export interface BuildTalkLeavesArgs {
   pages: ReadonlyArray<{ number: number; imageUrl?: string; isGeneratingImage?: boolean }>;
   tts: AppendixTtsScope;
   /**
-   * 앞에 선 뒤장 수 — 별 트레일의 시작 번호를 정한다. 스펙 §11로 뒤 4장이 전부 토론이라
-   * 라이브 값은 **0**(토론이 1~4번째)이다. 숫자를 박지 않고 호출부가 넘긴다 — 앞칸이 생기는
-   * 날에도 트레일과 스트립 칸이 같은 통산 번호를 말하게 하는 축이 이것이다.
+   * 앞에 선 뒤장 수(낱말놀이 2) — 별 트레일에서 속마음 질문은 3·4번째다(스펙 §12).
+   * 숫자를 박지 않고 호출부가 넘긴다 — 앞칸 수가 달라지는 날에도 트레일과 스트립 칸이 같은
+   * 통산 번호를 말하게 하는 축이 이것이다.
    */
   backOffset: number;
   backTotal: number;
@@ -96,7 +97,7 @@ export function buildTalkLeaves({ book, heroName, mobileSpread, pageSide, pages,
             <IllustrationPlaceholder className="aspect-auto h-full w-full rounded-none border-0" />
           )}
           <span className="absolute right-3 top-2.5 rounded-full bg-card/85 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-            {`${talkKindLabel(item.kind)} · ${position}/${backTotal}`}
+            {`${TALK_LABEL} · ${position}/${backTotal}`}
           </span>
         </div>
         <TalkPage item={item} heroName={heroName} position={position} total={backTotal} roomy={roomy} narrow={narrow} tts={tts} variant="phone" />
