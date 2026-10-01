@@ -78,13 +78,31 @@ const HISTORY: Message[] = [
   { id: 'm1', text: FOUR.join(' '), isAI: true, sayBubbles: FOUR },
 ];
 
-test('🔴 ① 띠에는 마지막 AI 턴만 선다 — 히스토리와 아이 답은 서지 않는다', () => {
+test('🔴 ① 지난 AI 턴은 띠에 남고, 아이 답은 끝내 안 남는다 (스크롤 ⓐ)', () => {
+  /**
+   * 🔴 계약 개정 2026-10-01 — 종전은 「마지막 AI 턴만 선다」였다.
+   *    편집장: 「스크롤하면 이전 텍스트들은 위에서 볼 수 있어야 해」 → 지난 **AI 턴**이 남는다.
+   *    바뀌지 않은 절반: **아이 답은 안 남는다** — 보드가 카드 그림으로 남긴다
+   *    (「오른쪽에는 아무것도 안 나올 거야, 선택된 카드나」).
+   */
   const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
   const shown = papers(container);
-  expect(shown, '지난 턴이 남으면 띠가 위로 자라 보드를 덮는다').not.toContain('지난 턴 말이야');
-  expect(container.textContent, '아이 답은 보드가 카드 그림으로 남긴다 — 띠에 두면 두 번 말한다')
+  expect(shown, '올려서 볼 수 있어야 한다').toContain('지난 턴 말이야');
+  expect(container.textContent, '🔴 아이 답이 돌아오면 안 된다 — 보드와 두 번 말하게 된다')
     .not.toContain('나는 용이 좋아');
-  expect(shown.length, '마지막 턴 4줄이 DOM 에 있어야 한다(폰에선 3줄만 보인다)').toBe(4);
+  expect(shown.length, '지난 턴 1줄 + 마지막 턴 4줄').toBe(5);
+});
+
+test('🔴 ① 지난 턴의 **버튼 블록**은 안 남는다 — 옛 선택지를 다시 누르면 안 된다', () => {
+  const msgs: Message[] = [
+    { id: 'g', text: '게임 할래?', isAI: true, block: 'game-offer',
+      gameOffer: { question: 1, cardIdx: 0 } } as Message,
+    { id: 'r', text: '앗, 잠깐 멈췄어.', isAI: true, block: 'retry-notice', retryAction: 'held-question' },
+    { id: 'q', text: '지금 질문', isAI: true, sayBubbles: ['지금 질문'] },
+  ];
+  const { container } = render(<StudioChatLog {...props({ messages: msgs, onRetryHeldQuestion: () => {} })} />);
+  expect(container.textContent, '지나간 재시도 버튼이 되살아나면 안 된다').not.toContain('앗, 잠깐 멈췄어.');
+  expect(papers(container)).toEqual(['지금 질문']);
 });
 
 test('🔴 ② 말풍선은 찢은 종이 — 유리(material-thick-milli)는 한 장도 없다', () => {
@@ -102,30 +120,48 @@ test('🔴 ② 띠에는 아바타도 이름표도 없다 — 화자는 아래 �
   expect(container.textContent).not.toContain('밀리');
 });
 
-test('🔴 ③ 지난 줄은 위로 작아지며 남는다 — 왼쪽 끝은 고정', () => {
+test('🔴 ③ 줄은 **전부 같은 크기**다 — 흐림은 줄 번호가 아니라 위치(마스크)가 맡는다', () => {
+  /**
+   * 🔴 계약 개정 2026-10-01 — 종전은 「지난 줄은 작아지며 흐려진다」(scale .9→.74 ·
+   *    opacity .68→.26)였다. 그 흐림은 **스크롤이 없어서** 있던 장치다. 올려 볼 수 있게 되면
+   *    **26% 로 흐려진 글은 못 읽는다** — 「위에서 볼 수 있어야 해」의 목적이 읽는 것이다.
+   *    같은 의도(위로 갈수록 사라진다)를 `.stage-band-fade` 마스크가 **위치로** 맡는다.
+   */
   const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
   const wraps = [...container.querySelectorAll<HTMLElement>('[data-stage-paper]')].map(
     (p) => p.parentElement!,
   );
-  const scales = wraps.map((w) => w.style.transform);
-  expect(scales[scales.length - 1], '방금 나온 줄(마지막)은 온전한 크기').toBe('scale(1)');
-  expect(scales[0], '가장 오래된 줄이 가장 작다').toBe('scale(0.74)');
   for (const w of wraps) {
-    expect(w.style.transformOrigin, '빠지면 줄마다 왼쪽 끝이 달라져 «흔들리는 것»으로 읽힌다')
-      .toBe('0 50%');
+    expect(w.style.transform, '올려서 읽을 글이 작아져 있으면 안 된다').toBe('scale(1)');
+    expect(w.style.opacity === '' || w.style.opacity === '1', '흐려져 있으면 못 읽는다').toBe(true);
   }
+  expect(wraps[0].style.transformOrigin, '왼쪽 끝은 여전히 고정이다').toBe('0 50%');
 });
 
-test('🔴 ④ 폰은 3줄 — 넘치면 «가장 오래된» 줄이 물러난다', () => {
+test('🔴 ③ 띠 위쪽이 **마스크로 사라진다** — 보드에 닿기 전에', () => {
+  /* 보드 칸이 반투명이라(rgba(255,255,255,.34)) 층 순서만으로는 비쳐 보인다 —
+     편집장이 시안에서 바로 잡아낸 지점이다. */
+  const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
+  const root = container.firstElementChild as HTMLElement;
+  expect(root.className, '마스크가 없으면 말풍선이 보드 밑에서 비쳐 겹쳐 보인다')
+    .toMatch(/stage-band-fade/);
+});
+
+test('🔴 ④ 줄 수 상한이 없다 — 넘치는 것은 **스크롤**이 받는다', () => {
+  /**
+   * 🔴 계약 개정 2026-10-01 — 종전은 「폰 3줄, 넘치면 가장 오래된 줄이 물러난다」였다.
+   *    자르면 「올려서 본다」가 성립하지 않는다. 띠가 보드를 덮는 것은 상한이 아니라
+   *    **고정된 `top` + 스크롤 + 마스크**가 막는다.
+   */
   const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
   const wraps = [...container.querySelectorAll<HTMLElement>('[data-stage-paper]')].map(
     (p) => p.parentElement!,
   );
-  const hidden = wraps.filter((w) => w.className.includes('hidden'));
-  expect(hidden.length, '4줄 중 하나가 폰에서 물러나야 폰 상한 3줄이 지켜진다').toBe(1);
-  expect(hidden[0].textContent, '물러나는 것은 가장 오래된 줄 — 새것을 감추면 지금 말이 안 보인다')
-    .toBe(FOUR[0]);
-  expect(hidden[0].className).toMatch(/md:block/);
+  expect(wraps.filter((w) => w.className.includes('hidden')).length,
+    '감춘 줄이 있으면 올려도 안 보인다').toBe(0);
+  const root = container.firstElementChild as HTMLElement;
+  expect(root.className, '스크롤이 없으면 넘친 줄을 볼 길이 없다').toMatch(/overflow-y-auto/);
+  expect(root.className, 'top 이 없으면 상자가 내용만큼 자라 보드를 덮는다').toMatch(/top-\[145px\]/);
 });
 
 test('두 줄뿐인 흔한 턴은 아무것도 물러나지 않는다', () => {
@@ -162,10 +198,10 @@ test('🔴 ⑤ 소포가 떠 있어도 **띠는 띠로 남는다** — 옛 챗�
   ).toBe(0);
   expect(container.textContent, '아이 답은 보드가 남긴다 — 띠에 두면 두 번 말한다')
     .not.toContain('나는 용이 좋아');
-  expect(container.textContent, '지난 턴도 띠에 쌓이지 않는다').not.toContain('지난 턴 말이야');
+  /* ⚠️ 「지난 턴」은 이제 **남는 것이 맞다**(스크롤 ⓐ). 여기서 보는 것은 아이 답뿐이다. */
 });
 
-test('🔴 ⑤ 소포는 띠 **밖**에 뜬다 — 띠 안은 overflow-hidden 이라 넣으면 잘린다', () => {
+test('🔴 ⑤ 소포는 띠 **밖**에 뜬다 — 띠 안은 스크롤 상자라 넣으면 같이 스크롤된다', () => {
   const { container } = render(<StudioChatLog {...props({ messages: withParcel })} />);
   expect(container.textContent, '소포가 화면에 서야 한다').toContain('편지가 왔어');
 
@@ -174,12 +210,12 @@ test('🔴 ⑤ 소포는 띠 **밖**에 뜬다 — 띠 안은 overflow-hidden �
   )!;
   expect(parcelText, '소포 글이 DOM 에 없다').toBeTruthy();
 
-  /* 소포에서 위로 올라가며 띠 껍데기(overflow-hidden 절대배치)를 만나면 안 된다 —
-     만나면 그 안에 그려진 것이고, 좁은 띠에서 잘린다. */
+  /* 소포에서 위로 올라가며 띠 껍데기(절대배치 스크롤 상자)를 만나면 안 된다 —
+     만나면 그 안에 그려진 것이고, 좁은 띠에서 잘리거나 말과 같이 스크롤돼 버린다. */
   let el: HTMLElement | null = parcelText as HTMLElement;
   let insideBand = false;
   while (el && el !== container) {
-    if (el.className?.includes?.('overflow-hidden') && el.className.includes('absolute')) {
+    if (el.className?.includes?.('stage-band-fade') && el.className.includes('absolute')) {
       insideBand = true;
       break;
     }
@@ -381,9 +417,12 @@ test('block 없는 다음 질문이 오면 소포가 소비된다 — 띠는 내
 test('🔴 띠는 위아래가 다 묶여 있다 — top 이 없으면 위로 자라 보드를 덮는다', () => {
   const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
   const root = container.firstElementChild as HTMLElement;
-  expect(root.className, 'bottom 만 있으면 상자가 내용만큼 늘어나 overflow-hidden 이 아무것도 안 자른다')
+  expect(root.className, 'bottom 만 있으면 상자가 내용만큼 늘어나 스크롤도 마스크도 아무 일을 안 한다')
     .toMatch(/top-\[\d+px\]/);
-  expect(root.className).toMatch(/overflow-hidden/);
+  /* 🔴 2026-10-01: `overflow-hidden` → `overflow-y-auto`. 자르는 대신 **올려서 본다**(ⓐ).
+     위로 자라 보드를 덮는 것은 여전히 고정된 `top` 이 막고, 닿기 전 사라짐은 마스크가 맡는다. */
+  expect(root.className).toMatch(/overflow-y-auto/);
+  expect(root.className).toMatch(/stage-band-fade/);
 });
 
 test('띠에서는 버튼 행의 아바타 자리표가 빠진다 — 종이 왼쪽 모서리와 맞아야 한다', () => {

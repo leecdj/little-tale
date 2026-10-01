@@ -14,7 +14,7 @@ import { BRAND_FACE_URL } from "@/components/ui/BrandFace";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { isLivingStageEnabled } from "@/lib/livingStageFlag";
 import { hasUnconsumedCharacterReveal } from "@/lib/storyResume";
-import { bandLines, bandLineStyle } from "@/lib/stageBubbleBand";
+import { bandScrollLines, bandLineStyle } from "@/lib/stageBubbleBand";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
 import type { BuiltInCharacter } from "@/lib/characterModels";
 import type { Character } from "@/lib/bookTypes";
@@ -203,7 +203,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
 
                🔴 `top` 을 반드시 준다(검수 지적 2026-09-30). `bottom` 만 주면 상자 높이가
                   내용만큼 늘어나 `overflow-hidden` 이 **아무것도 자르지 않는다** — 그러면
-                  「위로 넘치면 사라진다」를 지키는 것은 `bandLines` 의 줄 수 상한뿐인데,
+                  「위로 넘치면 사라진다」를 지키는 것은 줄 수 상한뿐이었는데,
                   타이핑 인디케이터·재시도 버튼·게임 제안 버튼은 **그 상한을 안 거치고 더 쌓인다.**
                   띠가 위로 자라 보드를 덮는 경로가 거기로 열린다. top 값 = 보드 아랫변 +10px
                   (폰 26+51×2+8=136 → 146 / 데스크톱 29+60=89 → 100).
@@ -213,8 +213,19 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   재시도 버튼은 Q1 실패 때 «유일한 탈출구»라고 이 파일 아래 주석이 말하는 그것이다.
                   보드(`StagePieceBoard`)에서 그대로 베껴 온 것인데, 보드에는 누를 것이 없고
                   띠에는 있다. 빈 자리는 통과시키고(무대 탭-애니웨어), 그린 것은 안쪽에서 되살린다. */
+            /* 🔴 [스크롤 ⓐ 2026-10-01] `overflow-hidden` → **세로 스크롤**.
+                 「스크롤하면 이전 텍스트들은 위에서 볼 수 있어야 해」(편집장). 띠 **안에서만**
+                 올라간다 — 무대는 그대로다(밀리·카드·보드가 자리를 안 옮긴다).
+
+                 🔴 `stage-band-fade` 가 **위쪽 가장자리를 지운다.** 없으면 올라간 말풍선이
+                    보드 밑으로 «들어가다 잘린» 모양이 되는데, 보드 칸이 반투명이라
+                    **비쳐서 겹쳐 보인다**(편집장이 시안에서 바로 잡아냈다). 층 순서(띠 10 <
+                    보드 20)만으로는 안 되고, 닿기 전에 사라져야 한다.
+
+                 ⚠️ `justify-end` 는 그대로 — 줄이 적을 때 아래에 붙는다. 스크롤이 생겨도
+                    짧은 턴에서는 종전과 같은 자리에 선다. */
             "pointer-events-none absolute top-[145px] bottom-[449px] left-[28px] right-[16px] z-10 " +
-            "flex flex-col justify-end overflow-hidden " +
+            "flex flex-col justify-end overflow-y-auto overscroll-contain stage-band-fade " +
             "md:top-[100px] md:bottom-[317px] md:left-[395px] md:right-[46px]"
           : "flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth"
       }
@@ -240,7 +251,13 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                아이가 고른 것의 기록은 보드(`StagePieceBoard`)가 카드 그림으로 남긴다.
                ⚠️ 걸러내되 `messages.map` 의 **인덱스 산술은 건드리지 않는다**(`idx === lastAiIdx`
                   판정이 아래 세 분기에서 쓰인다). 그래서 배열을 필터하지 않고 null 을 돌려준다. */
-            if (banded && idx !== lastAiIdx) return null;
+            /* 🔴 [스크롤 ⓐ] 지난 **AI 턴**은 띠에 남는다 — 올리면 보인다.
+               · 아이 답은 여전히 안 남긴다(보드가 카드 그림으로 남긴다 — 편집장:
+                 「오른쪽에는 아무것도 안 나올 거야, 선택된 카드나」).
+               · 지난 턴의 **특수 블록**(재시도 안내·게임 제안·소포)도 안 남긴다 —
+                 지나간 버튼이 되살아나면 아이가 옛 선택지를 다시 누른다. */
+            if (banded && !msg.isAI) return null;
+            if (banded && idx !== lastAiIdx && msg.block) return null;
 
             // [ADR-0042] 게임 제안 — 일반 AI 버블(시퀀서 reveal)로 그리고, 낭독이 끝난 뒤 버튼을 붙인다.
             const gameOfferButtons =
@@ -286,7 +303,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
               /* 🔴 띠에서는 «지난 줄이 위로 작아지며 남는다» — 꼬리 몇 줄만 살리고 나이를 매긴다
                  (ADR-0060). 자르는 것은 **화면뿐**이다: 시퀀서·낭독은 `sayBubbles` 전체로 돈다. */
               const lines = banded
-                ? bandLines(visibleBubbles)
+                ? bandScrollLines(visibleBubbles)
                 : visibleBubbles.map((item, i) => ({
                     item,
                     age: visibleBubbles.length - 1 - i,
@@ -353,7 +370,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
               /* 🔴 이 분기도 띠의 계약을 받는다 — 아이가 답한 뒤 «생각하는 동안» 화면에 떠 있는
                  것이 바로 이 분기다. 여기만 유리로 두면 같은 말이 답하기 전후로 모양이 바뀐다. */
               const storedLines = banded
-                ? bandLines(stored)
+                ? bandScrollLines(stored)
                 : stored.map((item, i) => ({ item, age: stored.length - 1 - i, desktopOnly: false }));
               return (
                 <div
