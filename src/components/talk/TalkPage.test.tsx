@@ -25,6 +25,7 @@ test("도움말은 접혀 있고, 펼치면 두 행 + 칩 3 — 질문 노드는
   expect(screen.getAllByRole("button", { pressed: false }).length).toBeGreaterThanOrEqual(3);
   fireEvent.click(screen.getByRole("button", { name: "모른다고 하면" }));
   expect(screen.getByTestId("talk-follow").textContent).toContain("처음 가는 곳에 갈 때는 어때?");
+  expect(screen.getByTestId("talk-follow").getAttribute("aria-live")).toBe("polite");
   expect(screen.getByTestId("talk-ask").isSameNode(ask)).toBe(true);
 });
 

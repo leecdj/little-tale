@@ -50,9 +50,11 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
   const [picked, setPicked] = useState<number | null>(null);
   const { play } = useAppendixAudio(true, tts);
   const phone = variant === "phone";
-  const helpRef = useRef<HTMLDivElement | null>(null);
-  /* 폰은 펼치면 도움말이 아래로 자란다 — 도움말 컨테이너만 보이게 끌어올린다(질문 노드는 그대로). 사용자 탭의 결과라 자동재생이 아니다. */
-  useEffect(() => { if (open && phone) helpRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [open, phone]);
+  const helpBodyRef = useRef<HTMLDivElement | null>(null);
+  /* 폰은 펼치면 도움말이 아래로 자란다 — ref는 펼쳐진 본문에만 둔다(토글+본문을 함께 묶으면
+     그 블록 전체 하단을 뷰포트 바닥에 맞춰 ①②말풍선이 화면 위로 밀려난다). `block:"nearest"`는
+     필요한 최소량만 스크롤해 가능하면 말풍선을 화면에 남긴다. 사용자 탭의 결과라 자동재생이 아니다. */
+  useEffect(() => { if (open && phone) helpBodyRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [open, phone]);
   const readText = [...item.say, ...item.ask].map((ln) => lineToText(ln, heroName)).join(" ");
   const kindLabel = item.kind === "wish" ? "우리 책" : "속마음";
 
@@ -101,24 +103,24 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
           >
             <Lines lines={item.ask} heroName={heroName} />
           </div>
-          <Button type="button" variant="default" size="sm" className={cn("self-start rounded-full font-extrabold", phone ? "h-[26px] px-3 text-[13px]" : "h-9 px-3.5")} onClick={() => void play(readText, { scoped: true })}>
+          <Button type="button" variant="default" size="sm" className={cn("self-start rounded-full font-extrabold min-h-[44px]", phone ? "px-3 text-[13px]" : "px-3.5")} onClick={() => void play(readText, { scoped: true })}>
             <Play aria-hidden /> 읽어줄게
           </Button>
         </div>
       </div>
 
-      <div ref={helpRef} className={cn("mt-auto flex flex-col border-t border-border/60 pt-1", phone ? "gap-1.5" : "gap-2")}>
+      <div className={cn("mt-auto flex flex-col border-t border-border/60 pt-1", phone ? "gap-1.5" : "gap-2")}>
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className={cn("flex w-full items-center justify-between rounded-xl px-1 text-left text-sm font-semibold text-muted-foreground", phone ? "min-h-8" : "min-h-10")}
+          className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-1 text-left text-sm font-semibold text-muted-foreground"
         >
           <span>부모님을 위한 도움말</span>
           <ChevronDown aria-hidden className={cn("h-[18px] w-[18px] transition-transform duration-200", open && "rotate-180")} />
         </button>
         {open && (
-          <div data-testid="talk-help-body" className="flex flex-col gap-2">
+          <div ref={helpBodyRef} data-testid="talk-help-body" className="flex flex-col gap-2">
             <div className="animate-pop motion-reduce:animate-none flex flex-col px-1">
               {([["알 수 있는 것", item.help.learn], ["묻는 이유", item.help.why]] as const).map(([lbl, text], i) => (
                 <div key={lbl} className={cn("grid grid-cols-[5.4em_1fr] items-start gap-x-3.5 py-[5px]", i > 0 && "border-t border-border/70")}>
@@ -130,13 +132,13 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
             <div className="animate-pop motion-reduce:animate-none flex flex-wrap gap-1.5 [animation-delay:60ms]">
               {item.follow.map((f, i) => (
                 <button key={f.when} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)}
-                  className={cn("rounded-full border border-border/60 bg-card font-semibold text-foreground transition-transform active:scale-[0.96]", phone ? "h-8 px-2.5 text-[13px]" : "h-9 px-3.5 text-sm", picked === i && "ring-2 ring-primary")}>
+                  className={cn("min-h-[44px] rounded-full border border-border/60 bg-card font-semibold text-foreground transition-transform active:scale-[0.96]", phone ? "px-2.5 text-[13px]" : "px-3.5 text-sm", picked === i && "ring-2 ring-primary")}>
                   {f.when}
                 </button>
               ))}
             </div>
             {picked !== null && (
-              <div data-testid="talk-follow" className={cn("flex items-start gap-2 px-1 break-keep text-foreground", phone ? "text-sm" : "text-base")}>
+              <div data-testid="talk-follow" aria-live="polite" className={cn("flex items-start gap-2 px-1 break-keep text-foreground", phone ? "text-sm" : "text-base")}>
                 <CornerDownRight aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <span>{fillHero(item.follow[picked].say, heroName)}</span>
               </div>
