@@ -188,7 +188,13 @@ const Parcel = ({
         한 덩어리로 읽힌다(2026-08-04 하네스 실측). 종이+금은 책장 완성본과 같은 언어라
         "이건 네 책이 될 것"이 색만으로 전달된다. 봉인만 코랄(밀랍)로 두어 열릴 지점을 찍는다. */}
     <span
-      className="ww-parcel relative block aspect-[1/0.68] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-paper via-peach/15 to-gold/55"
+      /* 🔴 `bg-paper` 가 **불투명 바닥**이다 — 2026-10-01 편집장 지적 「배경 이상한데」.
+           그라데이션 중간 멈춤이 `peach/15`(15%)·`gold/55`(55%)라 봉투 가운데가 거의 투명했다.
+           무대가 밝던 시절엔 뒤도 밝아 티가 안 났는데, 「불이 꺼진다」로 뒤가 어두워지자
+           **꽃·풀이 편지를 뚫고 올라왔다.** 색은 그대로 두고 바닥만 깐다(새 hex 0개).
+           ⚠️ `bg-paper`(background-color) 위에 그라데이션(background-image)이 얹히는 구조라
+              종전 색감은 보존된다 — 반투명 구간이 무대 대신 **종이**와 섞일 뿐이다. */
+      className="ww-parcel relative block aspect-[1/0.68] w-full overflow-hidden rounded-2xl bg-paper bg-gradient-to-b from-paper via-peach/15 to-gold/55"
       style={{ "--parcel-lit": String(lit) } as CSSProperties}
     >
       {/* 안쪽 음영 — 클레이 입체의 핵심. 위는 빛, 아래는 그늘이라 종이가 두툼해 보인다. */}
@@ -224,7 +230,12 @@ const Parcel = ({
              그래서 바닥에 붙이고(pb-[4%]) 글자도 한 단 줄인다.
           🔴 종이빛 띠를 깐다 — 금빛 바탕 위의 글자는 halo 만으로는 약하다(이름표와 같은 처방). */}
       {address ? (
-        <span className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-0 px-2 pb-[4%] pt-[9%] bg-gradient-to-t from-paper/80 via-paper/35 to-transparent">
+        /* 🔴 자리를 **두 번** 틀렸다. 봉인은 세로 50~78% 를 먹는다(중심 64% · 지름 = 폭 19% =
+             높이 28%). 글자 블록이 그보다 위에서 시작하면 「받는 사람」이 봉인 뒤로 들어간다.
+             2026-10-01 데스크톱 실화면에서 **정면으로 겹친 것**을 편집장이 봤다.
+             이제 블록을 세로 **80% 아래**로 못박는다 — `top-[80%]` 로 바닥을 고정하고
+             그 안에서 가운데 정렬한다(패딩으로 미는 방식은 글자 크기가 바뀌면 또 어긋난다). */
+        <span className="absolute inset-x-0 bottom-0 top-[80%] flex flex-col items-center justify-center gap-0 px-2 bg-gradient-to-t from-paper/85 via-paper/45 to-transparent">
           <span className="text-[8px] font-semibold leading-none tracking-[0.2em] text-ink/60 sm:text-[9px] md:text-[11px]">
             {address.label}
           </span>
