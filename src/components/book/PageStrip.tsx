@@ -290,8 +290,8 @@ function cellLabel(cell: StripCell, appendixLabel: string, talkLabel: string): s
     case "locked-appendix":
       return `잠긴 ${appendixLabel} ${cell.count}개 — 열어보기`;
     /* 낱말놀이와 **같은 문법**(`<뒤장 이름> N번째`)이다 — 뒤장 4장은 한 여정이고 번호는
-       그 안의 자리다. 그래서 2+2면 「낱말놀이 1·2번째 → 이야기 나누기 3·4번째」로 이어지고,
-       배지 숫자·토론 쪽의 별 트레일과도 같은 숫자를 말한다. */
+       그 안의 자리다. 지금(스펙 §11)은 4칸이 전부 토론이라 「이야기 나누기 1~4번째」이고,
+       배지 숫자·토론 쪽의 별 트레일과도 같은 숫자를 말한다(앞칸이 있으면 그 뒤를 이어 센다). */
     case "talk":
       return `${talkLabel} ${cell.slot}번째`;
   }
@@ -314,8 +314,8 @@ function CellFace({ cell, imageUrl, drawing }: { cell: StripCell; imageUrl?: str
     return <span className="block h-full w-full animate-pulse bg-primary/15" aria-hidden />;
   }
 
-  /* 🔴 **토론 칸이 낱말놀이 칸과 같은 얼굴이다**(「낱말놀이 2 → 토론 2」). 뒤장 4장은 한
-     여정이고 `slot`은 그 안의 통산 번호라, 배지 색(`pieceColor(slot-1)`)이 종전 3·4번 칸과
+  /* 🔴 **토론 칸이 낱말놀이 칸과 같은 얼굴이다**(토론 4문항 · 스펙 §11). 뒤장 4장은 한
+     여정이고 `slot`은 그 안의 통산 번호라, 배지 색(`pieceColor(slot-1)`)이 종전 1~4번 칸과
      **같은 색**으로 이어진다 — 스트립의 뒤장 네 칸이 오늘과 같은 색·같은 숫자를 유지한다.
      ⚠️ `drawing` 펄스는 낱말놀이에만 둔다. 그 유인(결정 C-1)은 «그림 굽는 동안 할 일»인데
         토론 쪽은 **그 쪽 삽화 위에** 서므로, 아직 안 그려진 동안 부르면 빈 띠로 데려간다. */

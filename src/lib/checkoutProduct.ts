@@ -197,10 +197,10 @@ const CHECKOUT_VALUE_STACK_FIRST_LINE_CHAT_PAYWALL = isChatPaywallCopyEnabled()
   : CHECKOUT_VALUE_STACK_FIRST_LINE_LEGACY;
 
 /**
- * [「낱말놀이 2 → 토론 2」 2026-10-01 · Task 9] 부록 줄은 이제 `backMatterItems`가 센다 —
- * ON이면 「낱말놀이 2장」·「이야기 나누기 2장」 **두 줄**로 펼쳐진다(그래서 스프레드).
- * 단일 소스는 `backMatterCopy.ts` — 페이월 게이트(`CHECKOUT_VOLUME_PAREN`)와 숫자가
- * 갈라지지 않는 이유가 그것이다. OFF면 오늘과 같은 한 줄 그대로.
+ * [토론 4문항 2026-10-01 · Task 9·15] 뒤장 줄은 이제 `backMatterItems`가 센다 —
+ * ON이면 「이야기 나누기 4장」 한 줄(낱말놀이는 0장 · 스펙 §11). 줄 수가 바뀔 수 있으므로
+ * 스프레드로 받는다. 단일 소스는 `backMatterCopy.ts` — 페이월 게이트(`CHECKOUT_VOLUME_PAREN`)와
+ * 숫자가 갈라지지 않는 이유가 그것이다. OFF면 오늘과 같은 한 줄 그대로.
  */
 const CHECKOUT_VALUE_STACK_REST: readonly string[] = [
   ...backMatterItems(isBookTalkEnabled()),
@@ -310,8 +310,8 @@ const NB = " ";
  * 🔒 괄호 안은 **전부 NBSP** — 아래 NB 주석의 이유가 그대로 적용된다. 한 덩어리로 붙어야
  *    "(본문 10장 +" / "낱말놀이 4장)"으로 갈라지지 않는다.
  *
- * [「낱말놀이 2 → 토론 2」 2026-10-01 · Task 9] 괄호 문구는 이제 `VITE_BOOK_TALK` 플래그를
- * 따른다 — ON이면 "(본문 10장 + 낱말놀이 2장 + 이야기 나누기 2장)". 단일 소스는
+ * [토론 4문항 2026-10-01 · Task 9·15] 괄호 문구는 이제 `VITE_BOOK_TALK` 플래그를
+ * 따른다 — ON이면 "(본문 10장 + 이야기 나누기 4장)". 단일 소스는
  * `backMatterCopy.ts`의 `backMatterParen` — OFF면 위 예시(오늘 문구)와 byte-identical이다.
  */
 export const CHECKOUT_VOLUME_PAREN = backMatterParen(isBookTalkEnabled());

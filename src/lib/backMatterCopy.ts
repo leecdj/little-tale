@@ -3,8 +3,8 @@
  *
  * ## 왜 있나 (Task 9 · 2026-10-01)
  *
- * 「낱말놀이 2 → 토론 2」(`VITE_BOOK_TALK`)가 켜지면 책 뒤 4장의 정체가 낱말놀이 4장에서
- * 낱말놀이 2장 + 이야기 나누기 2장으로 바뀐다. 그런데 **그 사실을 파는 화면**(페이월 게이트·
+ * 토론 4문항(`VITE_BOOK_TALK` · 스펙 §11)이 켜지면 책 뒤 4장의 정체가 낱말놀이 4장에서
+ * **이야기 나누기 4장**으로 바뀐다. 그런데 **그 사실을 파는 화면**(페이월 게이트·
  * 결제 시트·랜딩·상품 안내 페이지)은 전부 따로 "낱말놀이 N장"을 말해 왔다 — 페이월 게이트는
  * `CHECKOUT_VOLUME_PAREN`, 결제 시트·랜딩은 `CHECKOUT_VALUE_STACK_REST`, 상품 안내는
  * `ProductInfo.tsx`에 직접 박힌 문장. 세 곳이 각자 문구를 들고 있으면 플래그 전환 때 한 곳만
@@ -48,9 +48,16 @@ export const TALK_LABEL = "이야기 나누기";
 /**
  * 뒤 4장의 구성 — 플래그를 숫자로 바꾸는 **유일한 자리**. 책 길이는 안 바뀐다
  * (`APPENDIX_PAGE_COUNT`는 4 그대로, `TOTAL_BOOK_PAGES` 불변 — ADR·Task 6 결정).
+ *
+ * 🔴 **ON이면 낱말놀이는 0장이다**(스펙 §11 개정, 편집장 2026-10-01 「교육부록 빼고 속마음
+ *    4장」). 종전 「낱말놀이 2 + 이야기 나누기 2」는 폐기됐다 — 뒤장 4칸이 전부 토론이다.
+ *    두 숫자의 **합이 `APPENDIX_PAGE_COUNT`**라는 쌍은 그대로 유지한다(그래서 ON의 토론 수를
+ *    `4`로 박지 않고 그 상수에서 읽는다 — 상수가 바뀌는 날 두 경로가 함께 따라간다).
  */
 function backMatterCounts(flagOn: boolean): { wordplay: number; talk: number } {
-  return flagOn ? { wordplay: 2, talk: 2 } : { wordplay: APPENDIX_PAGE_COUNT, talk: 0 };
+  return flagOn
+    ? { wordplay: 0, talk: APPENDIX_PAGE_COUNT }
+    : { wordplay: APPENDIX_PAGE_COUNT, talk: 0 };
 }
 
 /**
@@ -58,31 +65,34 @@ function backMatterCounts(flagOn: boolean): { wordplay: number; talk: number } {
  * "{이름}의 책" 뒤에 붙이는 분량 괄호.
  *
  * OFF: `(본문 10장 + 낱말놀이 4장)` — 오늘과 byte-identical(`backMatterCopy.test.ts`가 잠근다).
- * ON:  `(본문 10장 + 낱말놀이 2장 + 이야기 나누기 2장)`
+ * ON:  `(본문 10장 + 이야기 나누기 4장)`
  */
 export function backMatterParen(flagOn: boolean): string {
   const { wordplay, talk } = backMatterCounts(flagOn);
-  const head = `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}${wordplay}장`;
-  if (talk === 0) return `${head})`;
-  return `${head}${NB}+${NB}이야기${NB}나누기${NB}${talk}장)`;
+  const head = `(본문${NB}${STORYBOOK_PAGE_COUNT}장`;
+  const parts = [
+    wordplay > 0 ? `낱말놀이${NB}${wordplay}장` : null,
+    talk > 0 ? `이야기${NB}나누기${NB}${talk}장` : null,
+  ].filter((p): p is string => p !== null);
+  return `${[head, ...parts].join(`${NB}+${NB}`)})`;
 }
 
 /**
- * 결제 시트·랜딩 가치 스택(`CHECKOUT_VALUE_STACK_REST`)이 세어 주는 부록 줄(들).
- * ON이면 **두 줄**이 된다 — 호출부가 `...backMatterItems(flagOn)`으로 스택에 펼쳐 넣는다.
+ * 결제 시트·랜딩 가치 스택(`CHECKOUT_VALUE_STACK_REST`)이 세어 주는 뒤장 줄(들).
+ * 호출부가 `...backMatterItems(flagOn)`으로 스택에 펼쳐 넣는다(줄 수가 바뀔 수 있으므로
+ * 배열 그대로 유지한다 — §11로 지금은 양쪽 모두 한 줄이다).
  *
  * OFF: `["교육 부록 낱말놀이 4장 — 이 책 전용"]` — 오늘과 byte-identical.
- * ON:  `["낱말놀이 2장 — 이 책 전용 낱말", "이야기 나누기 2장 — 아이 속마음을 묻는 질문"]`
+ * ON:  `["이야기 나누기 4장 — 아이 속마음을 묻는 질문"]`
  *
  * 🔒 "이 책 전용" 표현 규칙(출처를 "책에 나온"으로 말하지 않는다)은 `checkoutProduct.ts`의
  *    `APPENDIX_WORD_BANNED_PHRASES` 머리 주석 그대로 — 여기서도 지킨다.
  */
 export function backMatterItems(flagOn: boolean): string[] {
   const { wordplay, talk } = backMatterCounts(flagOn);
-  if (talk === 0) return [`교육 부록 낱말놀이 ${wordplay}장 — 이 책 전용`];
   return [
-    `낱말놀이 ${wordplay}장 — 이 책 전용 낱말`,
-    `${TALK_LABEL} ${talk}장 — 아이 속마음을 묻는 질문`,
+    ...(wordplay > 0 ? [`교육 부록 낱말놀이 ${wordplay}장 — 이 책 전용`] : []),
+    ...(talk > 0 ? [`${TALK_LABEL} ${talk}장 — 아이 속마음을 묻는 질문`] : []),
   ];
 }
 
@@ -91,10 +101,12 @@ export function backMatterItems(flagOn: boolean): string[] {
  * 괄호·목록과 문장 구조가 달라(그 페이지는 "삽화" 항목이 따로 있다) 재사용하지 않고 숫자만 공유.
  *
  * OFF: `낱말놀이 부록 4장` — 오늘과 byte-identical.
- * ON:  `낱말놀이 부록 2장 + 이야기 나누기 2장`
+ * ON:  `이야기 나누기 4장`
  */
 export function backMatterTail(flagOn: boolean): string {
   const { wordplay, talk } = backMatterCounts(flagOn);
-  if (talk === 0) return `낱말놀이 부록 ${wordplay}장`;
-  return `낱말놀이 부록 ${wordplay}장 + ${TALK_LABEL} ${talk}장`;
+  return [
+    wordplay > 0 ? `낱말놀이 부록 ${wordplay}장` : null,
+    talk > 0 ? `${TALK_LABEL} ${talk}장` : null,
+  ].filter((p): p is string => p !== null).join(" + ");
 }

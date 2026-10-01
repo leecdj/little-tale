@@ -17,7 +17,11 @@ export interface BuildTalkLeavesArgs {
   pageSide: number;
   pages: ReadonlyArray<{ number: number; imageUrl?: string; isGeneratingImage?: boolean }>;
   tts: AppendixTtsScope;
-  /** 앞에 선 뒤장 수(낱말놀이 2) — 별 트레일에서 토론은 3·4번째 */
+  /**
+   * 앞에 선 뒤장 수 — 별 트레일의 시작 번호를 정한다. 스펙 §11로 뒤 4장이 전부 토론이라
+   * 라이브 값은 **0**(토론이 1~4번째)이다. 숫자를 박지 않고 호출부가 넘긴다 — 앞칸이 생기는
+   * 날에도 트레일과 스트립 칸이 같은 통산 번호를 말하게 하는 축이 이것이다.
+   */
   backOffset: number;
   backTotal: number;
 }

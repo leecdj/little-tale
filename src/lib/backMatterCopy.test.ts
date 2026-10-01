@@ -20,14 +20,15 @@ test("backMatterParen: OFF는 오늘과 byte-identical", () => {
   assert.equal(backMatterParen(false), OFF_PAREN);
 });
 
-test("backMatterParen: ON = 낱말놀이 2장 + 이야기 나누기 2장, 본문 수는 그대로", () => {
+/** §11 — ON 경로에 낱말놀이는 **0장**이다. 뒤장 4장이 전부 이야기 나누기다. */
+test("backMatterParen: ON = 이야기 나누기 4장(낱말놀이는 말하지 않는다), 본문 수는 그대로", () => {
   const on = backMatterParen(true);
   assert.equal(
     on,
-    `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}2장${NB}+${NB}이야기${NB}나누기${NB}2장)`,
+    `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}이야기${NB}나누기${NB}${APPENDIX_PAGE_COUNT}장)`,
   );
-  assert.match(on, /낱말놀이.2장/);
-  assert.match(on, /이야기.나누기.2장/);
+  assert.ok(!on.includes("낱말놀이"), `ON 괄호에 낱말놀이가 남아 있다: ${on}`);
+  assert.match(on, new RegExp(`이야기.나누기.${APPENDIX_PAGE_COUNT}장`));
   assert.ok(on.startsWith("(") && on.endsWith(")"), "괄호 꼴이 깨지면 이름 뒤 항목과 다시 안 섞인다");
 });
 
@@ -35,11 +36,11 @@ test("backMatterItems: OFF는 오늘과 byte-identical(한 줄)", () => {
   assert.deepEqual(backMatterItems(false), OFF_ITEMS);
 });
 
-test("backMatterItems: ON = 두 줄(낱말놀이 2장 · 이야기 나누기 2장) — 「이 책 전용」 표현 유지", () => {
+test("backMatterItems: ON = 한 줄(이야기 나누기 4장) — 낱말놀이 줄은 사라진다", () => {
   const items = backMatterItems(true);
-  assert.equal(items.length, 2);
-  assert.match(items[0], /낱말놀이 2장/);
-  assert.match(items[1], new RegExp(`${TALK_LABEL} 2장`));
+  assert.equal(items.length, 1);
+  assert.match(items[0], new RegExp(`${TALK_LABEL} ${APPENDIX_PAGE_COUNT}장`));
+  assert.ok(!items[0].includes("낱말놀이"), `ON 항목에 낱말놀이가 남아 있다: ${items[0]}`);
   // F3 교훈 — 낱말 출처를 "책에 나온"으로 말하지 않는다. 금지어는 checkoutProduct.ts의
   // APPENDIX_WORD_BANNED_PHRASES를 **import해서** 쓴다 — 여기 따로 리터럴로 옮겨 적으면
   // 그쪽이 늘어도 여기는 모르는 드리프트가 생긴다(편집장 판정이 사는 곳은 한 곳뿐).
@@ -54,8 +55,8 @@ test("backMatterTail(ProductInfo 전자상거래 고지): OFF는 오늘과 byte-
   assert.equal(backMatterTail(false), OFF_TAIL);
 });
 
-test("backMatterTail: ON = 낱말놀이 부록 2장 + 이야기 나누기 2장", () => {
-  assert.equal(backMatterTail(true), `낱말놀이 부록 2장 + ${TALK_LABEL} 2장`);
+test("backMatterTail: ON = 이야기 나누기 4장(낱말놀이 부록 절은 빠진다)", () => {
+  assert.equal(backMatterTail(true), `${TALK_LABEL} ${APPENDIX_PAGE_COUNT}장`);
 });
 
 /**

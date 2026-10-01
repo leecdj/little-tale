@@ -21,13 +21,29 @@ const core = (q: string) => q.replace(/[“”"]/g, "").trim();
 const hasExactWord = (t: string, word: string) =>
   t.trim().split(/\s+/).some((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") === word);
 
+/**
+ * 뒤 4장 = 토론 4문항의 **고정 순서**(스펙 §11). 시간 순이고 바뀌지 않는다 —
+ * 소원(도입) → 남의 마음(공감) → 내 마음(위기) → 함께(마무리).
+ * 리프 수가 이 길이에 비례하므로(4 × 2리프 = 종전 부록 4슬롯) 길이도 함께 잠근다.
+ */
+const TALK_KIND_ORDER = ["wish", "other", "self", "together"] as const;
+
 export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
   const v: string[] = [];
   const at = (n: number, m: string) => v.push(`${book.theme}/${book.background}/${book.branch} 문항${n}: ${m}`);
-  if (book.items.length !== 2) v.push(`${book.theme}/${book.background}/${book.branch}: 문항 수 ${book.items.length} ≠ 2`);
-  if (book.items[0]?.kind !== "wish") at(1, "kind는 wish");
-  if (!["self", "other"].includes(book.items[1]?.kind ?? "")) at(2, "kind는 self 또는 other");
-  if (!(book.items[0]?.scene.page < book.items[1]?.scene.page)) at(2, `쪽 순서 — ${book.items[0]?.scene.page} → ${book.items[1]?.scene.page}`);
+  if (book.items.length !== TALK_KIND_ORDER.length) {
+    v.push(`${book.theme}/${book.background}/${book.branch}: 문항 수 ${book.items.length} ≠ ${TALK_KIND_ORDER.length}`);
+  }
+  TALK_KIND_ORDER.forEach((kind, i) => {
+    const item = book.items[i];
+    if (item && item.kind !== kind) at(i + 1, `kind는 ${kind}`);
+  });
+  /* 쪽은 **단조 증가** — 권마다 쪽 번호는 달라도 되지만 순서(시간)는 고정이다. */
+  for (let i = 1; i < book.items.length; i++) {
+    const prev = book.items[i - 1]?.scene.page;
+    const cur = book.items[i]?.scene.page;
+    if (!(prev < cur)) at(i + 1, `쪽 순서 — ${prev} → ${cur}`);
+  }
   for (const it of book.items) {
     const childLines: TalkLine[] = [...it.say, ...it.ask];
     for (const ln of childLines) {
@@ -41,6 +57,8 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
     if (it.say.length < 1 || it.say.length > 3) at(it.n, `say는 1~3줄(${it.say.length})`);
     if (it.ask.length !== 2) at(it.n, `ask는 2줄(${it.ask.length})`);
     if (it.ask.length > 0 && !/(있어|좋겠어)\?$/.test(lineToText(it.ask[0], HERO))) at(it.n, `ask 첫 줄은 경험 확인 꼴: ${lineToText(it.ask[0], HERO)}`);
+    /* 「나도 ~」 다리 문장 — wish를 뺀 **셋 모두**(other·self·together). 아이가 자기 경험을
+       꺼내기 전에 밀리가 먼저 자기 얘기를 한다(§11로 대상이 둘에서 셋으로 늘었다). */
     if (it.kind !== "wish" && it.say.length > 0) {
       const last = lineToText(it.say[it.say.length - 1], HERO);
       if (!/^나도 /.test(last)) at(it.n, `마지막 서술 줄은 「나도 ~」 다리: ${last}`);

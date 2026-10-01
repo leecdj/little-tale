@@ -28,13 +28,31 @@ test("쪽 번호가 안 늘면 위반 · 인용문이 산문에 없으면 위반
   assert.ok(v.some((m) => m.includes("인용문")));
 });
 
-test("kind 유효성 — 1은 wish, 2는 self/other가 아니면 위반", () => {
+/** §11 — 뒤 4장이 전부 토론이다. 셋이면 리프가 한 쌍 모자라 플립 인덱스가 밀린다. */
+test("문항이 4개가 아니면 위반 — 3개", () => {
   const bad = clone();
-  bad.items[0].kind = "self" as TalkBook["items"][0]["kind"];
-  bad.items[1].kind = "wish" as TalkBook["items"][1]["kind"];
+  bad.items = bad.items.slice(0, 3) as unknown as TalkBook["items"];
+  const v = checkTalkBook(bad, prose);
+  assert.ok(v.some((m) => m.includes("문항 수 3 ≠ 4")), v.join(" | "));
+});
+
+/** 종류 순서는 시간 순으로 고정 — wish → other → self → together(§11). */
+test("종류 순서가 어긋나면 위반 — self와 other를 바꿔 놓으면 둘 다 잡는다", () => {
+  const bad = clone();
+  bad.items[1].kind = "self";
+  bad.items[2].kind = "other";
+  const v = checkTalkBook(bad, prose);
+  assert.ok(v.some((m) => m.includes("문항2") && m.includes("kind는 other")), v.join(" | "));
+  assert.ok(v.some((m) => m.includes("문항3") && m.includes("kind는 self")), v.join(" | "));
+});
+
+test("kind 유효성 — 1은 wish, 4는 together가 아니면 위반", () => {
+  const bad = clone();
+  bad.items[0].kind = "self";
+  bad.items[3].kind = "wish";
   const v = checkTalkBook(bad, prose);
   assert.ok(v.some((m) => m.includes("kind는 wish")));
-  assert.ok(v.some((m) => m.includes("kind는 self 또는 other")));
+  assert.ok(v.some((m) => m.includes("kind는 together")));
 });
 
 test("이모지 금지", () => {
@@ -65,11 +83,18 @@ test("ask 첫 줄은 경험 확인 꼴 — ‘~볼래?’는 더 이상 허용�
   assert.ok(v.some((m) => m.includes("ask 첫 줄은 경험 확인 꼴")));
 });
 
-test("2문항 say 마지막 줄은 「나도 ~」 다리 문장이어야 한다", () => {
-  const bad = clone();
-  bad.items[1].say = [["별이 하늘까지 못 올라가서"], ["토리 가슴이 쿵쾅쿵쾅 뛰었어."]];
-  const v = checkTalkBook(bad, prose);
-  assert.ok(v.some((m) => m.includes("「나도 ~」 다리")));
+/** 「나도 ~」 다리는 wish를 뺀 **셋 모두**(other·self·together — §11). */
+test("wish를 뺀 세 문항은 say 마지막 줄이 「나도 ~」 다리 문장이어야 한다", () => {
+  for (const i of [1, 2, 3] as const) {
+    const bad = clone();
+    bad.items[i].say = [["별이 하늘까지 못 올라가서"], ["토리 가슴이 쿵쾅쿵쾅 뛰었어."]];
+    const v = checkTalkBook(bad, prose);
+    assert.ok(v.some((m) => m.includes(`문항${i + 1}`) && m.includes("「나도 ~」 다리")), `문항${i + 1}: ${v.join(" | ")}`);
+  }
+  /* wish(1번)는 다리 문장을 요구하지 않는다 — 그 칸은 아이가 신나서 답하는 자리다. */
+  const wish = clone();
+  wish.items[0].say = [["{주인공:이가} 별가루를 손에 모았어."]];
+  assert.deepEqual(checkTalkBook(wish, prose).filter((m) => m.includes("「나도 ~」 다리")), []);
 });
 
 test("칩 라벨은 세 문구 고정 — 순서·문구가 다르면 위반", () => {

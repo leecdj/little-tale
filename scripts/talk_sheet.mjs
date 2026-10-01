@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * 토론 대조 시트 — **2문항 × 2상태 × 6치수 = 24컷을 한 장으로** 낸다.
+ * 토론 대조 시트 — **4문항 × 2상태 × 7치수 = 56컷을 한 장으로** 낸다
+ * (§11로 문항이 둘에서 넷이 되며 컷 수가 두 배가 됐다 — 치수 목록은 그대로다).
  *
  * `scripts/apx_sheet.mjs`(부록 16컷 시트)를 복제했다 — CDP 최소 클라이언트·알약 클릭·
  * clip 계산·편집판 아티팩트(태그+메모+하단 트레이) 구조가 전부 같다. 다른 것은 셋뿐이다:
- * 찍는 대상(토론 1·2 문항), 상태 축(슬롯이 아니라 **접힘 vs 펼침+칩**), 재는 수치
+ * 찍는 대상(토론 1~4 문항), 상태 축(슬롯이 아니라 **접힘 vs 펼침+칩**), 재는 수치
  * (부록의 다섯 지표 대신 토론 리프 자신의 **스크롤 넘침** 하나).
  *
  * ## 왜 넘침 하나만 재는가
@@ -16,7 +17,7 @@
  *
  * ## 이 시트는 점수를 매기지 않는다 (apx_sheet.mjs와 같은 입장)
  * 넘침 수치는 **곁들이는 것**이지 판정이 아니다. 넘침 0이어도 카드가 그림 띠를 덮거나,
- * 글자가 답답하게 눌리거나, 칩이 겹쳐 보일 수 있다 — 그건 전부 숫자로 안 잡힌다. 24컷을
+ * 글자가 답답하게 눌리거나, 칩이 겹쳐 보일 수 있다 — 그건 전부 숫자로 안 잡힌다. 전 컷을
  * 빠짐없이 나란히 놓는 것이 이 스크립트의 일이고, "좋아 보이나"는 편집장이 눈으로 본다.
  *
  * ## 전제
@@ -24,7 +25,7 @@
  * - headless Chrome + CDP (`ws` 없이 Node 18+ 내장 WebSocket).
  *
  * ## 사용
- *   node scripts/talk_sheet.mjs                                # 지금 코드로 24컷 → /tmp/talk-sheet
+ *   node scripts/talk_sheet.mjs                                # 지금 코드로 56컷 → /tmp/talk-sheet
  *   node scripts/talk_sheet.mjs --out /tmp/talk-sheet/after
  *   node scripts/talk_sheet.mjs --out /tmp/talk-sheet/after --baseline /tmp/talk-sheet/before
  *        → sheet.html이 before/after를 나란히 놓는다(이게 편집장 제출물이다)
@@ -44,8 +45,8 @@ const DEFAULT_OUT = "/tmp/talk-sheet";
  *  「아이패드 세로 820」(fix round 2) — R8의 narrow-desk(≈340-479px 리프) 분기가 이 목록에
  *  없으면 한 번도 렌더되지 않는다. 문자열은 `DesignPreview.tsx`와 **정확히** 같아야 한다. */
 const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이패드 세로 820", "아이폰 390", "크게 보기 390", "짧은 창 390", "좁은 폰 320"];
-/** 문항 알약 라벨 — `TalkHarness`의 `TALK_ITEM_LABELS`와 **같은 글자**. */
-const ITEMS = ["토론 1 · 소원", "토론 2 · 내 마음"];
+/** 문항 알약 라벨 — `TalkHarness`의 `TALK_ITEM_LABELS`와 **같은 글자**(§11로 **넷**이 됐다). */
+const ITEMS = ["토론 1 · 소원", "토론 2 · 남의 마음", "토론 3 · 내 마음", "토론 4 · 함께"];
 /** 도움말 토글·셋째 칩 — `src/content/talk/magic.ts`의 고정 어휘(`TalkFollowWhen`) 그대로. */
 const HELP_TOGGLE_TEXT = "부모님을 위한 도움말";
 /** 셋째 칩 — follow[2]가 항상 「그 얘기도 좋아」로 시작하는 답을 담는다(가장 긴 답, 넘침 최악 케이스). */
@@ -110,7 +111,7 @@ async function connectCdp(port) {
  * ⚠️ **`[data-testid="talk-harness"]` 안쪽만 찾는다 — 전역 금지.** 이 절의 뷰포트 알약은
  *    부록 절(AppendixHarness)과 **같은 라벨 문구**를 쓴다(`leafSizeFor`를 재사용하는 계약이라
  *    문구도 같다). 전역으로 찾으면 DOM에서 먼저 나오는 부록 절 버튼을 집어, 부록의 뷰포트만
- *    바뀌고 이 절은 기본값(데스크탑 576)에 멈춰 있는 채 캡처된다 — 실제로 겪은 사고다(24컷
+ *    바뀌고 이 절은 기본값(데스크탑 576)에 멈춰 있는 채 캡처된다 — 실제로 겪은 사고다(전 컷이
  *    전부 리프폭 576으로 찍혔다, 「좁은 폰 320」을 눌러도). 문항 알약("토론 1 · 소원" 등)·
  *    도움말 토글·칩 텍스트는 이 절에만 있어 스코프가 없어도 사고는 안 났지만, 한 헬퍼로
  *    통일해 같은 함정을 다시 안 만든다.
@@ -374,7 +375,7 @@ function writeSheet({ outDir, baseline, cuts, stamp }) {
 </style>
 <div class="head">
   <h1>토론 조판 · ${stamp}</h1>
-  <p class="lede">${cuts.length}컷(2문항 × 2상태 × ${new Set(cuts.map((c) => c.뷰포트)).size}치수).
+  <p class="lede">${cuts.length}컷(${new Set(cuts.map((c) => c.문항)).size}문항 × 2상태 × ${new Set(cuts.map((c) => c.뷰포트)).size}치수).
   <b>고칠 것이 보이면 그 컷에 바로 적어 주세요</b> — 태그를 누르거나 메모를 쓰면 아래에 쌓입니다.
   <code>talk-page 넘침</code>은 곁들인 수치이고 <b>판정은 눈으로</b> 합니다 — 계약은 데스크탑 576
   펼침 0 · 폰 371 접힘 0.</p>

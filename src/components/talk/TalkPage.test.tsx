@@ -8,8 +8,10 @@ import { MAGIC_TALK } from "@/content/talk/magic";
 // DOM에 쌓여 뒤 테스트의 getByRole이 "여러 개 찾음"으로 죽는다.
 afterEach(cleanup);
 
-const item = MAGIC_TALK[0].items[1];
-const base = { item, heroName: "토리", position: 4, total: 4, roomy: true, narrow: false, tts: { storyId: "s1", childName: "토리" }, variant: "desk" as const };
+/** ③ 내 마음(self · p7) — 아래 단언들이 이 문항의 문구를 든다. §11로 뒤장이 4문항이 되며
+ *  이 문항의 자리가 2번째에서 **3번째**로 밀렸다(문구는 편집장 승인본 그대로). */
+const item = MAGIC_TALK[0].items[2];
+const base = { item, heroName: "토리", position: 3, total: 4, roomy: true, narrow: false, tts: { storyId: "s1", childName: "토리" }, variant: "desk" as const };
 /** roomy:false — 아이패드 세로(narrow-desk, variant="desk")·폰 둘 다 이 축 하나로 묶인다
  *  (컨트롤러 R15 — 시트는 «기기»가 아니라 «리프 폭»으로 건다). */
 const narrowBase = { ...base, roomy: false };
