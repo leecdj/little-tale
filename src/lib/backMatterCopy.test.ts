@@ -1,0 +1,107 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { backMatterParen, backMatterItems, backMatterTail, TALK_LABEL } from "./backMatterCopy.ts";
+import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
+
+const NB = " ";
+
+/**
+ * OFF 증거 — 이 리터럴은 Task 9 **변경 전** `checkoutProduct.ts`·`ProductInfo.tsx`에
+ * 실제로 있던 문구를 그대로 옮긴 것이다(git diff로 대조). 셋 다 지금 이 값과
+ * byte-identical이어야 "OFF는 오늘과 한 글자도 안 다르다"가 증명된다.
+ */
+const OFF_PAREN = `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}${APPENDIX_PAGE_COUNT}장)`;
+const OFF_ITEMS = [`교육 부록 낱말놀이 ${APPENDIX_PAGE_COUNT}장 — 이 책 전용`];
+const OFF_TAIL = `낱말놀이 부록 ${APPENDIX_PAGE_COUNT}장`;
+
+test("backMatterParen: OFF는 오늘과 byte-identical", () => {
+  assert.equal(backMatterParen(false), OFF_PAREN);
+});
+
+test("backMatterParen: ON = 낱말놀이 2장 + 이야기 나누기 2장, 본문 수는 그대로", () => {
+  const on = backMatterParen(true);
+  assert.equal(
+    on,
+    `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}2장${NB}+${NB}이야기${NB}나누기${NB}2장)`,
+  );
+  assert.match(on, /낱말놀이.2장/);
+  assert.match(on, /이야기.나누기.2장/);
+  assert.ok(on.startsWith("(") && on.endsWith(")"), "괄호 꼴이 깨지면 이름 뒤 항목과 다시 안 섞인다");
+});
+
+test("backMatterItems: OFF는 오늘과 byte-identical(한 줄)", () => {
+  assert.deepEqual(backMatterItems(false), OFF_ITEMS);
+});
+
+test("backMatterItems: ON = 두 줄(낱말놀이 2장 · 이야기 나누기 2장) — 「이 책 전용」 표현 유지", () => {
+  const items = backMatterItems(true);
+  assert.equal(items.length, 2);
+  assert.match(items[0], /낱말놀이 2장/);
+  assert.match(items[1], new RegExp(`${TALK_LABEL} 2장`));
+  // F3 교훈 — 낱말 출처를 "책에 나온"으로 말하지 않는다(checkoutProduct.ts 머리 주석과 같은 금칙).
+  for (const item of items) {
+    assert.ok(!/책에 나온|책 속 낱말|이야기에 나온/.test(item), `ON 항목 "${item}"에 허위 출처 표현`);
+  }
+});
+
+test("backMatterTail(ProductInfo 전자상거래 고지): OFF는 오늘과 byte-identical", () => {
+  assert.equal(backMatterTail(false), OFF_TAIL);
+});
+
+test("backMatterTail: ON = 낱말놀이 부록 2장 + 이야기 나누기 2장", () => {
+  assert.equal(backMatterTail(true), `낱말놀이 부록 2장 + ${TALK_LABEL} 2장`);
+});
+
+/**
+ * 하나의 이름 — Task 7 Ruling R13(편집장 확정 2026-10-01): 제품에 이 장의 이름은
+ * 「이야기 나누기」 하나다. `PageStrip.tsx`의 진행 바 칸 라벨이 이미 그 이름을 쓰고
+ * 있으므로(`talkLabel = "이야기 나누기"`), 소비자 문구는 **같은 글자**를 읽어야 한다.
+ *
+ * 이 테스트는 `TALK_LABEL`을 PageStrip.tsx로 리팩터하는 대신(그 파일은 이미 검수를
+ * 통과했고 Task 9은 소비자 문구만 다룬다) **소스를 읽어 드리프트를 잠근다** — 둘 중
+ * 하나가 이름을 바꾸면 다른 쪽을 안 고쳐도 여기서 빨개진다.
+ */
+test("단일 이름 가드: TALK_LABEL이 PageStrip.tsx의 talkLabel 기본값과 글자 하나까지 같다", () => {
+  const src = readFileSync(new URL("../components/book/PageStrip.tsx", import.meta.url), "utf8");
+  assert.match(
+    src,
+    new RegExp(`talkLabel\\s*=\\s*"${TALK_LABEL}"`),
+    `PageStrip.tsx의 talkLabel 기본값이 "${TALK_LABEL}"이 아니다 — 두 번째 이름이 생겼다`,
+  );
+});
+
+/** `check_child_korean.ts`의 `stripComments`와 같은 규칙 — 주석 속 역사적 예문("…15장…")은
+ * 코드가 아니라서 이 가드의 관심사가 아니다. 안 걷어내면 그 주석 자체가 오탐을 낸다
+ * (실측: PaywallGate.tsx·checkoutProduct.ts에 "(본문 15장 + 낱말놀이 4장)" 식 예문이 Task 9
+ * 이전부터 docblock에 있었다 — 주석까지 스캔하면 바뀐 게 없는 줄에서도 거짓 적발이 난다). */
+function stripComments(src: string): string {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/(?<!:)\/\/(?!\/)[^\n]*$/gm, "");
+}
+
+/**
+ * 소스 가드 — 플래그 ON일 때 소비자가 보는 세 화면(페이월 게이트·결제 시트가 읽는
+ * checkoutProduct.ts·상품 안내)의 **코드**(주석 제외)에 "낱말놀이 4장"이 하드코딩돼
+ * 있지 않다. Task 9 전에는 셋 다 이 패턴을 직접 템플릿 리터럴에 박고 있었다.
+ *
+ * ⚠️ 한계: 이건 소스 텍스트 스캔이다. `isBookTalkEnabled()`는 Vite 빌드 시점에
+ *    `import.meta.env.VITE_BOOK_TALK`로 치환되므로, 이 node 프로세스 안에서는 ON 상태의
+ *    **렌더값**을 직접 재현할 수 없다(`checkoutProduct.test.ts`의 OFF 동결 테스트와 같은
+ *    구조적 제약). 그래서 "ON이어도 4장이 안 남는다"는 위 `backMatterParen(true)` 등
+ *    **함수를 직접 부르는 테스트**가 수치를 보증하고, 이 테스트는 "그 값을 읽지 않고
+ *    문자 그대로 박아 둔 퇴행"만 잡는다 — 둘이 한 쌍이어야 전체가 증명된다.
+ */
+test("소비자 문구 세 화면 코드(주석 제외) 어디에도 「낱말놀이 4장」이 하드코딩돼 있지 않다", () => {
+  const files = [
+    "../components/PaywallGate.tsx",
+    "../pages/ProductInfo.tsx",
+    "./checkoutProduct.ts",
+  ];
+  for (const f of files) {
+    const src = stripComments(readFileSync(new URL(f, import.meta.url), "utf8"));
+    assert.ok(!/낱말놀이\s*4장/.test(src), `${f}: 하드코딩 「낱말놀이 4장」이 남아 있다`);
+  }
+});
