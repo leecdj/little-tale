@@ -238,7 +238,18 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                     짧은 턴에서는 종전과 같은 자리에 선다. */
             "pointer-events-none absolute top-0 bottom-[449px] left-[28px] right-[16px] z-10 " +
             "flex flex-col justify-end overflow-y-auto overscroll-contain stage-band-fade " +
-            "md:bottom-[317px] md:left-[395px] md:right-[46px]"
+            "md:bottom-[317px] md:left-[395px] md:right-[46px]" +
+            /* 🔴 [불이 꺼진다 2026-10-01] 편지가 떠 있는 동안 띠를 **투명하게** 비운다.
+                 어둠만 깔아서는 부족했다 — 실화면에서 「보리를 만나봐!」가 띠의 질문 문장과
+                 **글자끼리 겹쳐** 둘 다 안 읽혔다(암전은 밝기를 낮출 뿐 글자를 지우지 않는다).
+                 편집장이 고른 시안(1-가)에서도 말풍선은 아예 없었다.
+
+                 ⚠️ **끄지 않고 투명하게만** 한다. 언마운트하면 `containerRef`·`messagesEndRef`·
+                    재시도 버튼·타이핑 인디케이터가 같이 죽는다 — 같은 개편에서 이미 한 번 낸
+                    검수 FAIL 이다(2026-09-30). 배선은 살리고 그림만 뺀다.
+                 ⚠️ `banded` 는 **건드리지 않는다.** 그걸 끄면 한 턴 내내 옛 챗이 돌아온다
+                    (편집장이 폰에서 본 그 결함 — 이 파일 위 주석). */
+            (liftParcel ? " opacity-0 transition-opacity duration-300" : " transition-opacity duration-300")
           : "flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth"
       }
     >

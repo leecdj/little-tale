@@ -314,9 +314,24 @@ test("[3-A] 편지는 초상보다 작다 — 열릴 때 커져야 '사건'이 �
   const portraitMd = /const PORTRAIT_W_MD = "[^"]*md:max-w-\[([\d.]+)rem\]/.exec(parcel);
   assert.ok(letterMd, "편지에 데스크톱(md) 덧옷이 없다");
   assert.ok(portraitMd, "초상에 데스크톱(md) 덧옷이 없다");
+  /**
+   * 🔴 데스크톱에서는 **넓이로 잰다** — 폭 비교가 더 이상 통하지 않는다.
+   *    지키려는 것은 「열릴 때 **커진다**」 하나다. 폰에서는 둘 다 폭이 지배라 폭 비교로 충분했는데,
+   *    데스크톱에서 편지는 가로로 눕고(420×286) 초상은 세로로 선다(336×448) — 폭만 보면
+   *    편지가 더 넓지만 **사물은 더 커진다**(120k → 150k). 폭으로 계속 재면 편집장이 고른
+   *    그림(시안 2-나)을 구현할 수 없다. 자를 바꾼 것이 아니라 **같은 계약을 두 축에서 잰다.**
+   */
+  const area = (wRem: number, ratio: number) => wRem * 16 * (wRem * 16 * ratio);
+  const letterArea = area(Number(letterMd![1]), 0.68); // 편지 = 1 : 0.68
+  const portraitArea = area(Number(portraitMd![1]), 4 / 3); // 초상 = 3 : 4
   assert.ok(
-    Number(letterMd![1]) < Number(portraitMd![1]),
-    `데스크톱에서 편지(${letterMd![1]}rem)가 초상(${portraitMd![1]}rem) 이상이다`,
+    letterArea < portraitArea,
+    `데스크톱에서 편지(${Math.round(letterArea)}px²)가 초상(${Math.round(portraitArea)}px²) 이상이다 — 열려도 안 커진다`,
+  );
+  // 세로도 반드시 커진다 — 「열리며 솟는다」가 이 순간의 몸짓이다.
+  assert.ok(
+    Number(letterMd![1]) * 0.68 < Number(portraitMd![1]) * (4 / 3),
+    "데스크톱에서 편지가 초상보다 높다 — 열려도 안 솟는다",
   );
 });
 

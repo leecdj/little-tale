@@ -120,7 +120,15 @@ const PORTRAIT_W = "w-[76%] max-w-[20rem]";
  *    조용히 바뀐다(절대룰 #6). 그래서 크기도 조건부다.
  */
 const LETTER_W_MD = "md:w-[26.25rem] md:max-w-[26.25rem]";
-const PORTRAIT_W_MD = "md:max-w-[28rem]";
+/**
+ * 🔴 초상은 **448px «높이»** 다 — 폭이 아니다(2026-10-01 실화면에서 틀린 것을 잡았다).
+ *
+ * 편집장이 판정한 시안에서 초상은 화면 높이 800의 56% = **448 높이**를 차지했다. 나는 그 숫자를
+ * 폭으로 읽어 448×597 로 넣었고, 그러면 ①큰 줄이 보드와 **겹치고** ②작은 줄이 화면 밖으로
+ * 밀린다(세로 800 중 띠 영역이 595 뿐이다). 즉 고르지 않은 「1.75배」 쪽 크기가 된다.
+ * 3:4 이므로 높이 448 = **폭 336(21rem)**.
+ */
+const PORTRAIT_W_MD = "md:w-[21rem] md:max-w-[21rem]";
 
 /** 대기와 개봉이 **같은 값**을 써야 봉투가 제자리에서 부푼다 — 그래서 함수 하나로 묶는다. */
 const letterWidth = (dressed: boolean) => `${LETTER_W}${dressed ? ` ${LETTER_W_MD}` : ""}`;
@@ -265,6 +273,25 @@ export const CharacterRevealParcel = ({
   /** 봉투 겉면·열린 뒤 문구(화면 전용 — 낭독 X). 언어 분기는 `characterRevealCopy`가 들고 있다. */
   const letterCopy = revealLetterCopy(language);
 
+  /**
+   * 🔴 **어두운 무대 위에서는 잉크를 뒤집는다** — 2026-10-01 실화면에서 잡았다.
+   *
+   * 「불이 꺼진다」(편집장 확정 1-가)가 들어오면서 이 카드 뒤가 `hsl(ink/.78)` 가 됐다.
+   * 그런데 문구는 여전히 `text-foreground`(어두운 잉크)라 **읽히지 않았다** — 찍어 보기 전엔
+   * 몰랐다. 암전과 글자색은 **한 쌍**이다: 뒤를 어둡게 만든 쪽이 앞의 색도 책임져야 한다.
+   *
+   * `stageDressed` 가 곧 「암전이 켜져 있다」와 같은 값이다(둘 다 `stageLightsDown` 한 판정에서
+   * 온다) — 그래서 따로 prop 을 더 받지 않는다.
+   * 밝은 잉크는 `--footer-ink`(어두운 바닥 위 글자용으로 이미 쓰는 토큰)다. 새 hex 0개.
+   * 그림자는 글자가 밝은 그림(빛무리·초상) 위로 겹칠 때를 위한 것 — 한 겹으로 두 바탕을 덮는다.
+   */
+  const inkOnStage = stageDressed
+    ? "text-[hsl(var(--footer-ink))] [text-shadow:0_1px_6px_hsl(var(--ink)/0.85),0_0_18px_hsl(var(--ink)/0.6)]"
+    : "text-foreground";
+  const subInkOnStage = stageDressed
+    ? "text-[hsl(var(--footer-ink-dim))] [text-shadow:0_1px_5px_hsl(var(--ink)/0.8)]"
+    : "text-muted-foreground";
+
   const [opening, setOpening] = useState(false);
   useEffect(() => {
     if (phase !== "done" || !sawGenerating.current) return;
@@ -276,7 +303,7 @@ export const CharacterRevealParcel = ({
   return (
     <div className="animate-fade-in flex flex-col items-center gap-3 py-1">
       {text ? (
-        <p className="max-w-[26rem] break-keep text-center text-[15px] font-semibold leading-relaxed text-foreground sm:text-base">
+        <p className={`max-w-[26rem] break-keep text-center text-[15px] font-semibold leading-relaxed sm:text-base ${inkOnStage}`}>
           {text}
         </p>
       ) : null}
@@ -299,7 +326,7 @@ export const CharacterRevealParcel = ({
               address={stageDressed ? { label: letterCopy.addressLabel, to: letterCopy.addressTo } : undefined}
             />
           </div>
-          <p className="text-sm font-medium text-muted-foreground">
+          <p className={`text-sm font-medium ${subInkOnStage}`}>
             {revealProgressLabel ?? chatShellCopy(language).revealBrightening}
           </p>
         </>
@@ -309,7 +336,7 @@ export const CharacterRevealParcel = ({
           편집장 확정 3-다: 얼굴이 나오면 「{이름}를 만나봐!」가 받친다.
           🔴 화면 전용이다 — 낭독되는 문장은 위 `text` 하나뿐이고 여기선 이미 비어 있다. */}
       {stageDressed && phase === "done" && portraitUrl ? (
-        <p className="break-keep text-center text-[19px] font-bold leading-snug text-foreground sm:text-[21px] md:text-[26px]">
+        <p className={`break-keep text-center text-[19px] font-bold leading-snug sm:text-[21px] md:text-[26px] ${inkOnStage}`}>
           {revealDoneHeadline(characterName, language)}
         </p>
       ) : null}
@@ -398,7 +425,7 @@ export const CharacterRevealParcel = ({
           액자 **밖**이다 — 안쪽 아래는 이름표가 이미 쓰고 있고(2026-08-30 편집장 결정),
           두 글자 덩어리를 한 액자에 겹치면 이름이 안 읽힌다. */}
       {stageDressed && phase === "done" && portraitUrl ? (
-        <p className="text-center text-[13px] font-medium text-muted-foreground sm:text-sm md:text-base">
+        <p className={`text-center text-[13px] font-medium sm:text-sm md:text-base ${subInkOnStage}`}>
           {letterCopy.doneCaption}
         </p>
       ) : null}
