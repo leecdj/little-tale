@@ -68,9 +68,12 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
           : roomy
             /* 부모 영역 밀도 조정(controller 2026-10-01 fix round 1) — R10이 읽어줄게·토글·칩을
                44px로 올리며 쓴 ~30px를 여기서 되찾는다. 576·1180(roomy=true) 전용 — 아이 쪽
-               말풍선 자체 패딩·글자는 그대로, 여백만 줄인다. narrow(아이패드 세로)는 그대로 둔다. */
+               말풍선 자체 패딩·글자는 그대로, 여백만 줄인다. */
             ? "h-full gap-1.5 px-8 pt-3 pb-3"
-            : "h-full gap-2 px-5 pt-4 pb-4",
+            /* narrow-desk(≈340-479px, 아이패드 세로)도 fix round 2에서 같은 폭으로 조인다 —
+               root 수준 패딩·gap까지는 허용 범위지만, 이 칸이 접힘 상태에서도 넘치는 진짜
+               원인은 아래(fix round 2 보고)라 이 한 줄만으로는 0에 못 미친다. */
+            : "h-full gap-1.5 px-5 pt-3 pb-3",
         className,
       )}
     >

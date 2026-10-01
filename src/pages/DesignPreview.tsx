@@ -338,6 +338,16 @@ const PortraitRevealHarness = ({ loading = false }: { loading?: boolean }) => {
 const VIEWPORTS = [
   { label: "데스크탑 1440", vw: 1440, vh: 900, mobile: false, immersive: false },
   { label: "노트북 1180", vw: 1180, vh: 780, mobile: false, immersive: false },
+  /**
+   * 🔴 **아이패드 세로** — R8이 `TalkPage`에 만든 `roomy=false && !phone`(narrow-desk, ≈340-479px
+   *    리프) 분기가 이 목록엔 없어서 한 번도 렌더되지 않았다(controller 지적 2026-10-01,
+   *    fix round 2). 820×1180은 **합성 숫자가 아니라 실제 기기값**이다 — 현행 iPad(10세대)·
+   *    iPad Air 11"의 세로 CSS px. `computeSquareFlipDims` × `DESKTOP_BOOK_SCALE`로 역산하면
+   *    리프 385px(roomy=false·narrow=false — `isRoomyPage`는 480 미만, `narrow`는 340 미만만
+   *    해당해 385는 둘 다 아니다) — R8 주석의 "~361px"는 구형 4:3 iPad(768×1024) 기준 숫자였고,
+   *    지금은 쓰지 않는다. 데스크탑/노트북과 폰들 사이, **의도한 그 자리**에 끼워 넣는다.
+   */
+  { label: "아이패드 세로 820", vw: 820, vh: 1180, mobile: false, immersive: false },
   { label: "아이폰 390", vw: 390, vh: 844, mobile: true, immersive: false },
   /**
    * 🔴 **크게 보기**(읽기 몰입)를 치수로 세운다 [편집장 제약 2026-08-15].

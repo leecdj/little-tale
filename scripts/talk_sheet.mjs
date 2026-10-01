@@ -40,8 +40,10 @@ const CHROME =
 const DEFAULT_URL = "http://localhost:8080/_design";
 const DEFAULT_OUT = "/tmp/talk-sheet";
 
-/** 하네스의 뷰포트 알약 라벨 — `DesignPreview.tsx`의 `VIEWPORTS`와 **같은 글자**여야 찾는다. */
-const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이폰 390", "크게 보기 390", "짧은 창 390", "좁은 폰 320"];
+/** 하네스의 뷰포트 알약 라벨 — `DesignPreview.tsx`의 `VIEWPORTS`와 **같은 글자**여야 찾는다.
+ *  「아이패드 세로 820」(fix round 2) — R8의 narrow-desk(≈340-479px 리프) 분기가 이 목록에
+ *  없으면 한 번도 렌더되지 않는다. 문자열은 `DesignPreview.tsx`와 **정확히** 같아야 한다. */
+const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이패드 세로 820", "아이폰 390", "크게 보기 390", "짧은 창 390", "좁은 폰 320"];
 /** 문항 알약 라벨 — `TalkHarness`의 `TALK_ITEM_LABELS`와 **같은 글자**. */
 const ITEMS = ["토론 1 · 소원", "토론 2 · 내 마음"];
 /** 도움말 토글·셋째 칩 — `src/content/talk/magic.ts`의 고정 어휘(`TalkFollowWhen`) 그대로. */
@@ -163,18 +165,26 @@ const READ_FRAMES = `
  * `TalkPage`(`src/components/talk/TalkPage.tsx:62-73`)는 그 자체가 `overflow-y-auto` 상자다.
  * `scrollHeight - clientHeight`가 0을 넘으면 그 상자 안에서 뭔가 잘리거나 스크롤로 숨는다는 뜻 —
  * 계약은 "데스크탑 576 펼침 0 · 폰 371 접힘 0"이고, 판정은 숫자가 아니라 편집장의 눈이 한다.
+ *
+ * ⚠️ **`[data-testid="talk-harness-frames"]` 안쪽만 본다** — `READ_FRAMES`·`clickButtonText`와
+ *    같은 이유다(검수 지적 2026-10-01, fix round 2). `talk-page`는 오늘 한 번에 하나만 뜨므로
+ *    전역 쿼리도 우연히는 맞았지만, 그건 "안전"이 아니라 "아직 안 틀렸다"일 뿐이다 — 구조적으로
+ *    안전하게 스코프를 맞춘다.
  */
 const READ_TALK_OVERFLOW = `
 (() => {
-  const el = document.querySelector('[data-testid="talk-page"]');
+  const scope = document.querySelector('[data-testid="talk-harness-frames"]');
+  const el = scope?.querySelector('[data-testid="talk-page"]');
   if (!el) return null;
   return Math.round(el.scrollHeight - el.clientHeight);
 })()`;
 
-/** 도움말이 펼쳐져 있는가 — 토글을 두 번 누르는 실수(접혔다 열렸다)를 캡처 전에 걸러낸다. */
+/** 도움말이 펼쳐져 있는가 — 토글을 두 번 누르는 실수(접혔다 열렸다)를 캡처 전에 걸러낸다.
+ *  같은 이유로 `talk-harness-frames` 안쪽만 본다. */
 const READ_HELP_OPEN = `
 (() => {
-  const el = document.querySelector('[data-testid="talk-help-body"]');
+  const scope = document.querySelector('[data-testid="talk-harness-frames"]');
+  const el = scope?.querySelector('[data-testid="talk-help-body"]');
   return !!el;
 })()`;
 
