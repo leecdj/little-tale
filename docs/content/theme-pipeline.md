@@ -144,10 +144,33 @@ node --test src/lib/appendix/parentTalkEn.test.ts    # 질문 문장 전수
 
 ---
 
-## 6. 검증과 배포
+## 6. 속마음 질문 저작 (한국어 전용 — ADR-0061)
+
+플래그 `VITE_BOOK_TALK` ON에서 책 뒤 3·4번째 장이다. **영어 책은 저작 대상이 아니다**
+(`talkBook`이 `bookLang === "ko"`를 요구 — 영어는 옛 4슬롯 부록 그대로, 후속 과제).
+
+산출: `src/content/talk/<theme>.ts`의 `TalkBook.items`(권당 2문항 — ① 소원 · ② 내 마음)
++ `spare`(예비: 남의 마음 · 함께, 위기 그림이 약한 권이 ②를 예비로 바꿔 쓴다).
+저작 규칙 = 스펙 §3.2~§3.5(`docs/superpowers/specs/2026-10-01-book-talk-pages-design.md`),
+기준형 = `MAGIC_TALK[0]`(magic s0A, 목업 v3.3 승인본).
 
 ```bash
-npm run verify        # 차단 게이트 전부
+node scripts/check_talk_content.ts   # 권별 어절·자수·따옴표·인용문 게이트 — npm run talk-content
+```
+
+🔴 **인용문(`{q}`)은 그 권 산문(`book-prose-candidates/<theme>-s[0-3][AB]-10p.json`)에
+실제로 있는 줄이어야 한다** — 1번 저작(§1)이 끝난 뒤에 착수한다. 4번(한국어 부록 재정렬)과
+마찬가지로 **산문이 바뀌면 인용문도 다시 맞춰야 한다**.
+
+현재 진도(2026-10-01): magic s0A 1권만 기준형으로 저작, 나머지 47권(94문항)은
+`docs/BACKLOG.md` "[콘텐츠] 책 뒤 4장 — 속마음 질문 2문항 48권 저작" 항목이 다음 배치다.
+
+---
+
+## 7. 검증과 배포
+
+```bash
+npm run verify        # 차단 게이트 전부(talk-content 포함)
 ```
 
 **Edge 배포가 필요한 변경**: `supabase/functions/_shared/prompts/` 아래를 건드렸으면
