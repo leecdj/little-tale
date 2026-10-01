@@ -14,9 +14,12 @@ const HERO = "토리";
 const EMOJI = /\p{Extended_Pictographic}/u;
 const words = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
 const core = (q: string) => q.replace(/[“”"]/g, "").trim();
-/** 어절 끝의 문장부호·따옴표를 떼고 정확히 그 낱말인지 본다 — 부분일치는 ‘왜가리’ 같은 오탐을 낸다. */
+/**
+ * 어절 양 끝의 문장부호·따옴표를 떼고 정확히 그 낱말인지 본다 — 부분일치는 ‘왜가리’ 같은
+ * 오탐을 낸다. 끝만 떼면 여는 따옴표에 붙은 “왜(대사 시작)가 빠져나간다(2026-10-01 재검토) — 양 끝을 뗀다.
+ */
 const hasExactWord = (t: string, word: string) =>
-  t.trim().split(/\s+/).some((w) => w.replace(/[^\p{L}\p{N}]+$/u, "") === word);
+  t.trim().split(/\s+/).some((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") === word);
 
 export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
   const v: string[] = [];

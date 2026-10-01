@@ -148,3 +148,15 @@ test("‘왜가리’는 통과, ‘왜 그랬어?’는 위반 — 어절 단�
   const v = checkTalkBook(bad, prose);
   assert.ok(v.some((m) => m.includes("‘왜’ 금지")));
 });
+
+// --- Fix round 2: 여는 따옴표에 붙은 ‘왜(대사 시작)도 잡는다 — 끝만 떼면 놓친다 ---
+test("여는 따옴표에 붙은 ‘“왜’도 잡는다 — 양 끝을 떼야 한다", () => {
+  const bad = clone();
+  bad.items[0].say = [["“왜 그랬어?” 하고 물었어."]];
+  const v = checkTalkBook(bad, prose);
+  assert.ok(v.some((m) => m.includes("‘왜’ 금지")));
+
+  const ok = clone();
+  ok.items[0].say = [["풀밭에서 왜가리 한 마리가 날아올랐어."]];
+  assert.deepEqual(checkTalkBook(ok, prose).filter((m) => m.includes("‘왜’")), []);
+});
