@@ -744,6 +744,11 @@ KO에 그 사물이 있다  &&  EN에 옛 이름이 있다  &&  EN에 새 이름
     ⚠️ **머지된 기능 브랜치는 일부러 안 막는다** — 거기까지 막으면 정상 작업이 걸려
     사람이 `--no-verify`를 습관화하고, 그게 가드가 무력해지는 가장 흔한 경로다.
 - **게이트**: ① 커밋 전 브랜치 확인을 **별도 호출로**(컴파운드에 넣으면 무효 — 타 세션이 worktree 브랜치를 바꿀 수 있음) ② 푸시 후 `gh pr view <N> --json state` + `git merge-base --is-ancestor <sha> origin/main`으로 포함 검증 ③ 머지 확인되면 그 브랜치는 폐기 — **origin/main에서 새 브랜치 + cherry-pick**.
+- 🔴 **9번째(2026-10-01) — 스크래치 worktree에서, 훅 둘을 다 비켜 갔다.** 스펙 PR#1511을 머지했는지 **푸시 전에 안 봤다.**
+  worktree(`scratchpad/wt-talk`)에서 `git -C … push -q`로 밀었는데 ①`block-merged-branch-push.sh`는 그 worktree의 낡은 `origin/main`을 봤고
+  ②`delete_branch_on_merge`로 원격 브랜치가 이미 지워진 상태라 push가 **브랜치를 되살리며 조용히 성공**했다(`pull/new/...` 안내가 그 신호).
+  복구 = origin/main에서 `docs/talk-pages-spec-2` + cherry-pick → PR#1513, 고아 원격 브랜치 삭제.
+  → **게이트 ②를 ‘푸시 후’가 아니라 ‘푸시 전’으로 당긴다**: `git fetch origin && gh pr view --json state` 를 push 명령 **앞에** 같은 줄로 붙인다. 머지 뒤 한 시간이면 편집장은 이미 눌렀다고 봐야 한다.
 
 ### M1b. "다음 번호"는 브랜치마다 같은 답을 준다 — ADR 번호 충돌 (2026-08-02)
 - **무슨 일**: 두 세션이 각자 브랜치에서 `ls docs/decisions/`로 "다음은 0030"을 계산했고, 둘 다 맞았고,
