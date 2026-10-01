@@ -25,7 +25,7 @@
  * ⚠️ `allImportingTsExtensions`: 이 파일은 node 테스트 대상이라 `@/` 별칭을 못 쓴다
  *    (`docs/superpowers/sdd/.../global-constraints.md` Ruling R1) — 상대 경로 + `.ts`만.
  */
-import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
+import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK, TALK_SLOTS } from "./storyConstants.ts";
 
 /**
  * 항목 안쪽 공백 — `checkoutProduct.ts`의 `CHECKOUT_VOLUME_PAREN`과 같은 이유로 NBSP다.
@@ -51,9 +51,14 @@ export const TALK_LABEL = "속마음 질문";
 /**
  * 뒤 4장의 구성 — 플래그를 숫자로 바꾸는 **유일한 자리**. 책 길이는 안 바뀐다
  * (`APPENDIX_PAGE_COUNT`는 4 그대로, `TOTAL_BOOK_PAGES` 불변 — ADR·Task 6 결정).
+ *
+ * ⚠️ ON 쪽 숫자를 여기 박지 않는다 — `storyConstants.ts`의 `WORDPLAY_SLOTS_WITH_TALK`/`TALK_SLOTS`
+ *    한 쌍이 리프·진행 바·랜딩 시연과 **같은 숫자**를 보증한다(그 상수 머리 주석).
  */
 function backMatterCounts(flagOn: boolean): { wordplay: number; talk: number } {
-  return flagOn ? { wordplay: 2, talk: 2 } : { wordplay: APPENDIX_PAGE_COUNT, talk: 0 };
+  return flagOn
+    ? { wordplay: WORDPLAY_SLOTS_WITH_TALK, talk: TALK_SLOTS }
+    : { wordplay: APPENDIX_PAGE_COUNT, talk: 0 };
 }
 
 /**
@@ -78,8 +83,11 @@ export function backMatterParen(flagOn: boolean): string {
  * ON이면 **두 줄**이 된다 — 호출부가 `...backMatterItems(flagOn)`으로 스택에 펼쳐 넣는다.
  *
  * OFF: `["교육 부록 낱말놀이 4장 — 이 책 전용"]` — 오늘과 byte-identical.
- * ON:  `["낱말놀이 2장 — 이 책 전용 낱말", "속마음 질문 2장 — 아이 속마음을 묻는 질문"]`
+ * ON:  `["교육 부록 낱말놀이 2장 — 이 책 전용", "속마음 질문 2장 — 아이가 들려주는 이야기"]`
  *
+ * 🔴 **「교육 부록」을 빼지 말 것**(fix round 1 — 편집장 지적). 장수만 2로 줄 뿐 그 낱말은
+ *    OFF 줄과 **같은 자리에 같은 말**로 선다. 유료 화면의 가치 낱말이라 편집장 판정 없이
+ *    사라질 수 없고, 두 줄의 문법이 어긋나면 한 줄만 등급이 내려간 것처럼 읽힌다.
  * 🔒 "이 책 전용" 표현 규칙(출처를 "책에 나온"으로 말하지 않는다)은 `checkoutProduct.ts`의
  *    `APPENDIX_WORD_BANNED_PHRASES` 머리 주석 그대로 — 여기서도 지킨다.
  */
@@ -87,8 +95,8 @@ export function backMatterItems(flagOn: boolean): string[] {
   const { wordplay, talk } = backMatterCounts(flagOn);
   if (talk === 0) return [`교육 부록 낱말놀이 ${wordplay}장 — 이 책 전용`];
   return [
-    `낱말놀이 ${wordplay}장 — 이 책 전용 낱말`,
-    `${TALK_LABEL} ${talk}장 — 아이 속마음을 묻는 질문`,
+    `교육 부록 낱말놀이 ${wordplay}장 — 이 책 전용`,
+    `${TALK_LABEL} ${talk}장 — 아이가 들려주는 이야기`,
   ];
 }
 

@@ -32,7 +32,7 @@ import { BGM_READING_SCALE } from "@/lib/bgmCore";
 import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
 import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
-import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, TOTAL_BOOK_PAGES, ENABLE_PHYSICAL_GOODS, COVER_SOURCE_PAGE } from "@/lib/storyConstants";
+import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK, TOTAL_BOOK_PAGES, ENABLE_PHYSICAL_GOODS, COVER_SOURCE_PAGE } from "@/lib/storyConstants";
 import { PageStrip } from "@/components/book/PageStrip";
 import { BookClosing, type BookClosingPhase } from "@/components/book/BookClosing";
 import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
@@ -1963,12 +1963,14 @@ const PreviewStory = () => {
    * ⚠️ **OFF 값은 상수에서 읽는다** — 종전 스트립이 `APPENDIX_PAGE_COUNT`를 읽고 있었으므로
    *    여기 `4`를 박으면 그 상수가 바뀌는 날 OFF 경로만 조용히 어긋난다(같은 커밋이 퍼널
    *    문턱엔 "장수를 숫자로 박지 말라"는 가드를 세웠다 — 두 자가 같아야 한다).
-   *    ON 값 `2`는 아래 `talkCount`와 **합이 상수**라는 쌍으로만 성립한다. 그 쌍을 잠그는 것은
-   *    `buildAppendixLeaves`의 `slotCount?: 2 | 4` 타입과 `TalkBook.items`의 2-튜플 타입이고,
-   *    실행 가능한 자는 `backMatterLeafCount.test.tsx`(두 빌더 리프 수의 **합** = 부록 통짜
-   *    4슬롯)다 — 그 테스트가 이 문단을 정직하게 지킨다.
+   *    ON 값은 **숫자를 여기 박지 않는다**(fix round 1) — `WORDPLAY_SLOTS_WITH_TALK`가
+   *    소비자 문구(`backMatterCopy`)·랜딩 시연(`AppendixDemo`)과 같은 숫자를 보증한다.
+   *    그 값과 아래 `talkCount`의 **합이 `APPENDIX_PAGE_COUNT`**라는 쌍으로만 전체가 성립한다.
+   *    쌍을 잠그는 것은 `buildAppendixLeaves`의 `slotCount?: 2 | 4` 타입과 `TalkBook.items`의
+   *    2-튜플 타입이고, 실행 가능한 자는 `storyConstants.ts`의 로드 시점 가드와
+   *    `backMatterLeafCount.test.tsx`(두 빌더 리프 수의 **합** = 부록 통짜 4슬롯)다.
    */
-  const appendixSlotCount: 2 | 4 = talkBook ? 2 : APPENDIX_PAGE_COUNT;
+  const appendixSlotCount: 2 | 4 = talkBook ? WORDPLAY_SLOTS_WITH_TALK : APPENDIX_PAGE_COUNT;
   /** 토론 리프 수 — `items`가 2-튜플 타입이라 항상 2다(숫자를 박지 않고 데이터에서 읽는다). */
   const talkCount = talkBook ? talkBook.items.length : 0;
 

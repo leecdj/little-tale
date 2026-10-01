@@ -42,6 +42,7 @@ import type { TalkItem } from '@/lib/talk/talkTypes';
 import { lineToText } from '@/lib/talk/fillHero';
 import { MAGIC_TALK } from '@/content/talk/magic';
 import { isBookTalkEnabled } from '@/lib/bookTalkFlag';
+import { WORDPLAY_SLOTS_WITH_TALK } from '@/lib/storyConstants';
 import { TALK_LABEL } from '@/lib/backMatterCopy';
 
 /**
@@ -151,7 +152,7 @@ const STEP_AT = [0, 500, 1350] as const;
 /**
  * 🔴 **`DEMO_BEATS.length`로 고정한다 — `pack.beats.length`로 바꾸지 않는다**(Task 10).
  *    이유는 "항상 4"라서가 아니라 **스키마가 4를 강제하기 때문**이다: 섞인(ON) 묶음은
- *    `WORDPLAY_BEATS_ON`(2) + `TalkBook.items`(`talkTypes.ts`의 **2-튜플** · 스펙 §12) = 4이고,
+ *    `WORDPLAY_SLOTS_WITH_TALK` + `TalkBook.items`(`talkTypes.ts`의 **2-튜플** · 스펙 §12) = 4이고,
  *    낱말놀이 묶음은 이 파일 자신의 `DEMO_BEATS`가 4개 고정이다. 두 분기가 우연히 같은 수가
  *    아니라 **둘 다 4를 못 벗어나는 자료형**이라 이 상수 하나로 안전하다. (만약 언젠가 문항
  *    수가 바뀌면 `talkTypes.ts`의 튜플 타입부터 깨지므로 그 변경이 여기까지 조용히 새지 않는다.)
@@ -307,13 +308,6 @@ const TALK_DEMO_HERO = '토리';
 const TALK_DEMO_BOOK = MAGIC_TALK[0];
 
 /**
- * ON 바퀴에서 앞에 남는 낱말놀이 비트 수 — **책 뒤 4장의 구성과 같은 숫자**다
- * (스펙 §12 · `PreviewStory`의 `appendixSlotCount` ON 값 2). 시연이 제품보다 더 주거나
- * 덜 주면 그게 바로 이 파일이 막으려는 것이다(시연이 아니라 광고).
- */
-const WORDPLAY_BEATS_ON = 2;
-
-/**
  * 한국어 섞인(ON) 묶음 — 낱말놀이 2비트 + 속마음 질문 2비트.
  *
  * 🔴 **낱말놀이 자산은 `PACK_KO`를 그대로 물려받는다**(`...PACK_KO`). 앞 두 비트가 종전과
@@ -332,16 +326,16 @@ const PACK_KO_MIXED: MixedPack = {
   lang: 'ko',
   heroName: TALK_DEMO_HERO,
   talkItems: TALK_DEMO_BOOK.items,
-  wordplayBeats: WORDPLAY_BEATS_ON,
+  wordplayBeats: WORDPLAY_SLOTS_WITH_TALK,
   /* 슬롯 번호는 **뒤장 통산**이다 — 낱말놀이 1·2 뒤로 속마음 질문이 3·4를 잇는다
      (`pageStrip.ts`의 `slot: appendixCount + s`와 같은 셈법). */
   beats: [
-    ...DEMO_BEATS.slice(0, WORDPLAY_BEATS_ON),
-    ...TALK_DEMO_BOOK.items.map((_, i) => ({ slot: WORDPLAY_BEATS_ON + i + 1, title: TALK_LABEL })),
+    ...DEMO_BEATS.slice(0, WORDPLAY_SLOTS_WITH_TALK),
+    ...TALK_DEMO_BOOK.items.map((_, i) => ({ slot: WORDPLAY_SLOTS_WITH_TALK + i + 1, title: TALK_LABEL })),
   ],
   sr: {
     ...PACK_KO.sr,
-    heading: `책 뒤에 붙는 낱말놀이 ${WORDPLAY_BEATS_ON}장 + ${TALK_LABEL} ${TALK_DEMO_BOOK.items.length}장`,
+    heading: `책 뒤에 붙는 낱말놀이 ${WORDPLAY_SLOTS_WITH_TALK}장 + ${TALK_LABEL} ${TALK_DEMO_BOOK.items.length}장`,
   },
 };
 

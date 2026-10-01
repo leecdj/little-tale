@@ -2,7 +2,7 @@ import { test, expect } from "vitest";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { buildTalkLeaves } from "./talkPages";
 import { MAGIC_TALK } from "@/content/talk/magic";
-import { APPENDIX_PAGE_COUNT } from "@/lib/storyConstants";
+import { APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK } from "@/lib/storyConstants";
 import type { AppendixWordSet, WordEntry } from "@/lib/appendix/appendixTypes";
 
 const W = (id: string, word: string): WordEntry => ({
@@ -16,7 +16,7 @@ const book = MAGIC_TALK[0];
 const pages = Array.from({ length: 10 }, (_, i) => ({ number: i + 1, imageUrl: `/img/${i + 1}.webp` }));
 
 const appendixBase = { wordSet, authorName: "지우", hasPaid: true, onPayClick: () => {} };
-const talkBase = { book, heroName: "토리", pages, tts: { storyId: "s1", childName: "토리" }, backOffset: 2, backTotal: 2 + book.items.length };
+const talkBase = { book, heroName: "토리", pages, tts: { storyId: "s1", childName: "토리" }, backOffset: WORDPLAY_SLOTS_WITH_TALK, backTotal: WORDPLAY_SLOTS_WITH_TALK + book.items.length };
 
 /**
  * 뒤 4장의 **리프 수 불변식** — 오늘은 코드 어디에도 이걸 재는 실행문이 없다(Task 7 넘김 사항).
@@ -32,7 +32,7 @@ const talkBase = { book, heroName: "토리", pages, tts: { storyId: "s1", childN
  * 그래서 두 빌더를 **합쳐서** 재고, 종전 전체(slotCount 생략 = 4)와 직접 대조한다.
  */
 test("뒤장 리프 수 불변식(데스크탑) — 접힌 부록(slotCount:2) + 토론 리프 합 = 종전 부록(4슬롯) 리프 수", () => {
-  const folded = buildAppendixLeaves({ ...appendixBase, mobileSpread: false, pageSide: 576, slotCount: 2 }).length;
+  const folded = buildAppendixLeaves({ ...appendixBase, mobileSpread: false, pageSide: 576, slotCount: WORDPLAY_SLOTS_WITH_TALK }).length;
   const talk = buildTalkLeaves({ ...talkBase, mobileSpread: false, pageSide: 576 }).length;
   const whole = buildAppendixLeaves({ ...appendixBase, mobileSpread: false, pageSide: 576 }).length;
   expect(
@@ -44,7 +44,7 @@ test("뒤장 리프 수 불변식(데스크탑) — 접힌 부록(slotCount:2) +
 });
 
 test("뒤장 리프 수 불변식(폰) — 접힌 부록(slotCount:2) + 토론 리프 합 = 종전 부록(4슬롯) 리프 수", () => {
-  const folded = buildAppendixLeaves({ ...appendixBase, mobileSpread: true, pageSide: 371, slotCount: 2 }).length;
+  const folded = buildAppendixLeaves({ ...appendixBase, mobileSpread: true, pageSide: 371, slotCount: WORDPLAY_SLOTS_WITH_TALK }).length;
   const talk = buildTalkLeaves({ ...talkBase, mobileSpread: true, pageSide: 371 }).length;
   const whole = buildAppendixLeaves({ ...appendixBase, mobileSpread: true, pageSide: 371 }).length;
   expect(
@@ -58,8 +58,8 @@ test("뒤장 리프 수 불변식(폰) — 접힌 부록(slotCount:2) + 토론 �
 /**
  * 뒤장 **칸 수**(쪽 번호)도 그대로여야 한다 — 리프 수가 같아도 「앞칸 + 문항 수」가
  * `APPENDIX_PAGE_COUNT`와 다르면 별 트레일·스트립 칸·`talk_opened` 문턱이 서로 다른 숫자를
- * 말한다. `2`는 `PreviewStory`의 `appendixSlotCount`(ON 값)와 같은 숫자다.
+ * 말한다. 앞칸 수는 `PreviewStory`·소비자 문구·랜딩 시연이 **같이 읽는 상수**다.
  */
-test("낱말놀이 2칸 + 속마음 질문 문항 수 = APPENDIX_PAGE_COUNT — 뒤장 4칸을 꽉 채운다", () => {
-  expect(2 + book.items.length).toBe(APPENDIX_PAGE_COUNT);
+test("낱말놀이 칸 + 속마음 질문 문항 수 = APPENDIX_PAGE_COUNT — 뒤장 4칸을 꽉 채운다", () => {
+  expect(WORDPLAY_SLOTS_WITH_TALK + book.items.length).toBe(APPENDIX_PAGE_COUNT);
 });

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, globSync } from "node:fs";
 import { backMatterParen, backMatterItems, backMatterTail, backMatterHeadline, TALK_LABEL } from "./backMatterCopy.ts";
-import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
+import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK, TALK_SLOTS } from "./storyConstants.ts";
 import { APPENDIX_WORD_BANNED_PHRASES } from "./checkoutProduct.ts";
 
 const NB = " ";
@@ -18,6 +18,12 @@ const OFF_TAIL = `낱말놀이 부록 ${APPENDIX_PAGE_COUNT}장`;
 
 test("backMatterParen: OFF는 오늘과 byte-identical", () => {
   assert.equal(backMatterParen(false), OFF_PAREN);
+});
+
+/** 뒤장 두 몫의 합은 **언제나** 총 장수다 — 셋(문구·리프·시연)이 한 상수에서 읽는 근거. */
+test("뒤장 구성 상수: 낱말놀이 + 속마음 질문 = APPENDIX_PAGE_COUNT", () => {
+  assert.equal(WORDPLAY_SLOTS_WITH_TALK + TALK_SLOTS, APPENDIX_PAGE_COUNT);
+  assert.ok(WORDPLAY_SLOTS_WITH_TALK >= 1 && TALK_SLOTS >= 1);
 });
 
 /** §12 — ON 경로는 낱말놀이 2장 + 속마음 질문 2장이다(합은 `APPENDIX_PAGE_COUNT` 그대로). */
@@ -39,11 +45,22 @@ test("backMatterItems: OFF는 오늘과 byte-identical(한 줄)", () => {
   assert.deepEqual(backMatterItems(false), OFF_ITEMS);
 });
 
-test("backMatterItems: ON = 두 줄(낱말놀이 2장 · 속마음 질문 2장)", () => {
+/**
+ * 🔴 **「교육 부록」은 ON에서도 선다**(fix round 1 — 편집장 지적). 장수만 4 → 2로 줄 뿐
+ * 그 낱말은 OFF 줄과 같은 자리에 같은 말로 남는다. 두 줄의 문법도 평행해야 한다
+ * (둘 다 「… N장 — <짧은 값>」) — 한 줄만 꼴이 다르면 등급이 내려간 것처럼 읽힌다.
+ */
+test("backMatterItems: ON = 두 줄(교육 부록 낱말놀이 2장 · 속마음 질문 2장)", () => {
   const items = backMatterItems(true);
   assert.equal(items.length, 2);
-  assert.match(items[0], /낱말놀이 2장/);
-  assert.match(items[1], new RegExp(`${TALK_LABEL} 2장`));
+  assert.equal(items[0], `교육 부록 낱말놀이 ${WORDPLAY_SLOTS_WITH_TALK}장 — 이 책 전용`);
+  assert.equal(items[1], `${TALK_LABEL} ${TALK_SLOTS}장 — 아이가 들려주는 이야기`);
+  assert.ok(items[0].startsWith("교육 부록"), `ON에서 「교육 부록」이 빠졌다: ${items[0]}`);
+  /* 한 줄 안에서 같은 낱말을 두 번 말하지 않는다 — 「속마음 질문 … 속마음을 묻는 질문」 회귀. */
+  for (const word of ["속마음", "질문", "낱말놀이"]) {
+    const n = items.filter((l) => l.includes(word)).flatMap((l) => l.split(word).length - 1);
+    for (const c of n) assert.ok(c <= 1, `한 줄에 「${word}」이 ${c}번 — 중복 어휘`);
+  }
   // F3 교훈 — 낱말 출처를 "책에 나온"으로 말하지 않는다. 금지어는 checkoutProduct.ts의
   // APPENDIX_WORD_BANNED_PHRASES를 **import해서** 쓴다 — 여기 따로 리터럴로 옮겨 적으면
   // 그쪽이 늘어도 여기는 모르는 드리프트가 생긴다(편집장 판정이 사는 곳은 한 곳뿐).
@@ -59,7 +76,7 @@ test("backMatterTail(ProductInfo 전자상거래 고지): OFF는 오늘과 byte-
 });
 
 test("backMatterTail: ON = 낱말놀이 부록 2장 + 속마음 질문 2장", () => {
-  assert.equal(backMatterTail(true), `낱말놀이 부록 2장 + ${TALK_LABEL} 2장`);
+  assert.equal(backMatterTail(true), `낱말놀이 부록 ${WORDPLAY_SLOTS_WITH_TALK}장 + ${TALK_LABEL} ${TALK_SLOTS}장`);
 });
 
 /**
