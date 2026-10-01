@@ -66,7 +66,10 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
         phone
           ? "relative z-[1] -mt-[26px] flex-1 gap-1 rounded-t-[18px] bg-paper px-4 pt-2.5 pb-1 shadow-[0_-8px_20px_rgba(0,0,0,0.08)]"
           : roomy
-            ? "h-full gap-2.5 px-8 pt-5 pb-4"
+            /* 부모 영역 밀도 조정(controller 2026-10-01 fix round 1) — R10이 읽어줄게·토글·칩을
+               44px로 올리며 쓴 ~30px를 여기서 되찾는다. 576·1180(roomy=true) 전용 — 아이 쪽
+               말풍선 자체 패딩·글자는 그대로, 여백만 줄인다. narrow(아이패드 세로)는 그대로 둔다. */
+            ? "h-full gap-1.5 px-8 pt-3 pb-3"
             : "h-full gap-2 px-5 pt-4 pb-4",
         className,
       )}
@@ -113,7 +116,9 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
         </div>
       </div>
 
-      <div className={cn("mt-auto flex flex-col border-t border-border/60 pt-1", phone ? "gap-1.5" : "gap-2")}>
+      {/* 토글↔패널 간격 — desk는 gap-1로 좁힌다(부모 영역, R10 44px의 대가를 여기서 되찾는다).
+          phone은 그대로(이미 371 접힘 0 계약을 만족 — 안 건드린다). */}
+      <div className={cn("mt-auto flex flex-col border-t border-border/60 pt-1", phone ? "gap-1.5" : "gap-1")}>
         <button
           type="button"
           aria-expanded={open}
@@ -124,16 +129,17 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
           <ChevronDown aria-hidden className={cn("h-[18px] w-[18px] transition-transform duration-200", open && "rotate-180")} />
         </button>
         {open && (
-          <div ref={helpBodyRef} data-testid="talk-help-body" className="flex flex-col gap-2">
+          /* 도움말 블록 내부 간격도 같은 이유로 desk만 좁힌다(gap-2 → gap-1) — phone은 원래 값 유지. */
+          <div ref={helpBodyRef} data-testid="talk-help-body" className={cn("flex flex-col", phone ? "gap-2" : "gap-1")}>
             <div className="animate-pop motion-reduce:animate-none flex flex-col px-1">
               {([["알 수 있는 것", item.help.learn], ["묻는 이유", item.help.why]] as const).map(([lbl, text], i) => (
-                <div key={lbl} className={cn("grid grid-cols-[5.4em_1fr] items-start gap-x-3.5 py-[5px]", i > 0 && "border-t border-border/70")}>
+                <div key={lbl} className={cn("grid grid-cols-[5.4em_1fr] items-start gap-x-3.5", phone ? "py-[5px]" : "py-[3px]", i > 0 && "border-t border-border/70")}>
                   <span className="pt-[3px] text-xs font-semibold tracking-wide text-muted-foreground">{lbl}</span>
                   <p className={cn("m-0 break-keep leading-normal text-foreground", phone ? "text-[13px]" : "text-[13.5px]")}>{text}</p>
                 </div>
               ))}
             </div>
-            <div className="animate-pop motion-reduce:animate-none flex flex-wrap gap-1.5 [animation-delay:60ms]">
+            <div className={cn("animate-pop motion-reduce:animate-none flex flex-wrap [animation-delay:60ms]", phone ? "gap-1.5" : "gap-1")}>
               {item.follow.map((f, i) => (
                 <button key={f.when} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)}
                   className={cn("min-h-[44px] rounded-full border border-border/60 bg-card font-semibold text-foreground transition-transform active:scale-[0.96]", phone ? "px-2.5 text-[13px]" : "px-3.5 text-sm", picked === i && "ring-2 ring-primary")}>
