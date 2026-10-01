@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, CornerDownRight, Play } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { BrandFace } from "@/components/ui/BrandFace";
+import { ProgressStars } from "@/components/ui/ProgressStars";
+import { useAppendixAudio, type AppendixTtsScope } from "@/hooks/useAppendixAudio";
+import { fillHero, lineToText } from "@/lib/talk/fillHero";
+import type { TalkItem, TalkLine } from "@/lib/talk/talkTypes";
+import { cn } from "@/lib/utils";
+
+export interface TalkPageProps {
+  item: TalkItem;
+  heroName: string;
+  /** 뒤 4장 중 몇 번째인가(낱말놀이 2 뒤라 3·4) — 별 트레일 */
+  position: number;
+  total: number;
+  /** desk 변형 안에서도 두 크기가 있다 — 데스크톱(576px)=true, 아이패드 세로(~361px)=false. */
+  roomy: boolean;
+  /** 아주 좁은 리프(아이패드 세로 등)에서 두 말풍선 글자 크기를 한 단 낮춘다. */
+  narrow: boolean;
+  tts: AppendixTtsScope;
+  variant: "desk" | "phone";
+  className?: string;
+}
+
+/** 한 줄 = 한 호흡(책 본문 조판과 같은 규칙). {q}는 “ ” + 대사 색으로 독립한다. */
+function Lines({ lines, heroName, className }: { lines: readonly TalkLine[]; heroName: string; className?: string }) {
+  return (
+    <>
+      {lines.map((ln, i) => (
+        <span key={i} className={cn("block", i > 0 && "mt-[0.2em]", className)}>
+          {ln.map((p, j) =>
+            typeof p === "string"
+              ? <span key={j}>{fillHero(p, heroName)}</span>
+              : <span key={j} className="font-semibold text-book-dialogue">{fillHero(p.q, heroName)}</span>,
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * 토론 오른쪽 종이 — 밀리가 ①말해 주고 ②묻는다. 움직이는 것은 도움말 펼침 한 덩어리뿐(`animate-pop` 1회).
+ * 🔴 질문 말풍선은 어떤 상태 변화에도 다시 그리지 않는다 — 상태는 도움말·칩에만 있다.
+ * 🔴 읽어줄게는 ①+②를 **스코프 재생**한다 — ①에 주인공 이름이 실려 전역 q9/에 못 앉는다(P0-4).
+ */
+export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, variant, className }: TalkPageProps) {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null);
+  const { play } = useAppendixAudio(true, tts);
+  const phone = variant === "phone";
+  const helpRef = useRef<HTMLDivElement | null>(null);
+  /* 폰은 펼치면 도움말이 아래로 자란다 — 도움말 컨테이너만 보이게 끌어올린다(질문 노드는 그대로). 사용자 탭의 결과라 자동재생이 아니다. */
+  useEffect(() => { if (open && phone) helpRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [open, phone]);
+  const readText = [...item.say, ...item.ask].map((ln) => lineToText(ln, heroName)).join(" ");
+  const kindLabel = item.kind === "wish" ? "우리 책" : "속마음";
+
+  return (
+    <div
+      data-testid="talk-page"
+      className={cn(
+        "flex min-h-0 flex-col overflow-x-hidden overflow-y-auto font-sans",
+        phone
+          ? "relative z-[1] -mt-[26px] flex-1 gap-1 rounded-t-[18px] bg-paper px-4 pt-2.5 pb-1 shadow-[0_-8px_20px_rgba(0,0,0,0.08)]"
+          : roomy
+            ? "h-full gap-2.5 px-8 pt-5 pb-4"
+            : "h-full gap-2 px-5 pt-4 pb-4",
+        className,
+      )}
+    >
+      {!phone && (
+        <div className="flex items-center justify-between">
+          <ProgressStars total={total} current={position} />
+          <span className="text-xs font-semibold text-muted-foreground">{kindLabel}</span>
+        </div>
+      )}
+      <div className="flex items-start gap-2.5">
+        <BrandFace size={phone ? 36 : 48} />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="pl-1 text-xs font-semibold text-muted-foreground">밀리</span>
+          <div
+            data-testid="talk-say"
+            className={cn(
+              "rounded-[18px_18px_18px_5px] border border-border bg-card shadow-sm break-keep text-foreground/90",
+              phone
+                ? cn("px-2.5 py-1.5 leading-[1.38]", narrow ? "text-[12.5px]" : "text-[13.5px]")
+                : cn("px-4 py-3 leading-relaxed", narrow ? "text-sm" : "text-base"),
+            )}
+          >
+            <Lines lines={item.say} heroName={heroName} />
+          </div>
+          <div
+            data-testid="talk-ask"
+            className={cn(
+              "rounded-[18px_18px_18px_5px] border border-border bg-card shadow-sm break-keep font-medium",
+              phone
+                ? cn("px-2.5 py-1.5 leading-[1.45]", narrow ? "text-[14px]" : "text-[15px]")
+                : cn("px-4 py-3 leading-relaxed", narrow ? "text-[17px]" : "text-[19px]"),
+            )}
+          >
+            <Lines lines={item.ask} heroName={heroName} />
+          </div>
+          <Button type="button" variant="default" size="sm" className={cn("self-start rounded-full font-extrabold", phone ? "h-[26px] px-3 text-[13px]" : "h-9 px-3.5")} onClick={() => void play(readText, { scoped: true })}>
+            <Play aria-hidden /> 읽어줄게
+          </Button>
+        </div>
+      </div>
+
+      <div ref={helpRef} className={cn("mt-auto flex flex-col border-t border-border/60 pt-1", phone ? "gap-1.5" : "gap-2")}>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className={cn("flex w-full items-center justify-between rounded-xl px-1 text-left text-sm font-semibold text-muted-foreground", phone ? "min-h-8" : "min-h-10")}
+        >
+          <span>부모님을 위한 도움말</span>
+          <ChevronDown aria-hidden className={cn("h-[18px] w-[18px] transition-transform duration-200", open && "rotate-180")} />
+        </button>
+        {open && (
+          <div data-testid="talk-help-body" className="flex flex-col gap-2">
+            <div className="animate-pop motion-reduce:animate-none flex flex-col px-1">
+              {([["알 수 있는 것", item.help.learn], ["묻는 이유", item.help.why]] as const).map(([lbl, text], i) => (
+                <div key={lbl} className={cn("grid grid-cols-[5.4em_1fr] items-start gap-x-3.5 py-[5px]", i > 0 && "border-t border-border/70")}>
+                  <span className="pt-[3px] text-xs font-semibold tracking-wide text-muted-foreground">{lbl}</span>
+                  <p className={cn("m-0 break-keep leading-normal text-foreground", phone ? "text-[13px]" : "text-[13.5px]")}>{text}</p>
+                </div>
+              ))}
+            </div>
+            <div className="animate-pop motion-reduce:animate-none flex flex-wrap gap-1.5 [animation-delay:60ms]">
+              {item.follow.map((f, i) => (
+                <button key={f.when} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)}
+                  className={cn("rounded-full border border-border/60 bg-card font-semibold text-foreground transition-transform active:scale-[0.96]", phone ? "h-8 px-2.5 text-[13px]" : "h-9 px-3.5 text-sm", picked === i && "ring-2 ring-primary")}>
+                  {f.when}
+                </button>
+              ))}
+            </div>
+            {picked !== null && (
+              <div data-testid="talk-follow" className={cn("flex items-start gap-2 px-1 break-keep text-foreground", phone ? "text-sm" : "text-base")}>
+                <CornerDownRight aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                <span>{fillHero(item.follow[picked].say, heroName)}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
