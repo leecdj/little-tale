@@ -35,6 +35,7 @@ import { cutoutPortraitSprite } from "@/components/games/spriteCutout";
 import { washFilter, DEFAULT_WASH, SCENE_OVERSCAN, type SceneWash } from "@/lib/sceneWash";
 import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 import { heroRectInFrame, type HeroPlacedBox } from "@/lib/heroRect";
+import { heroRectInSafeArea } from "@/lib/heroSafeArea";
 import { cn } from "@/lib/utils";
 
 /**
@@ -43,6 +44,18 @@ import { cn } from "@/lib/utils";
  * 기본값 320은 **게임 스프라이트** 기준이라 이 크기에서 뭉갠다(`spriteCutout` 주석).
  */
 const CARD_SPRITE_MAX_DIM = 1024;
+
+/**
+ * 우표 톱니가 먹는 바깥 여백(%) — 톱니 바닥이 보이는 폭이다.
+ * 🔴 아래 `STAMP_SAFE_INSET` 과 **한 쌍**이다: 톱니(3.5) + 종이 안쪽 금선(7.5% of 93%) ≈ 10.5%
+ *    이므로 안전칸은 그보다 커야 한다. 한쪽만 바꾸면 긴 귀가 금선 위로 올라탄다.
+ */
+const STAMP_TEETH_INSET = 3.5;
+/**
+ * 주인공이 설 수 있는 칸의 여백(%) — 편집장 2026-10-02 「긴 경우도 안 짤리도록」.
+ * 장식은 전부 이 **밖**에 있다(`heroSafeArea.ts` 머리 주석의 계약).
+ */
+const STAMP_SAFE_INSET = 0.12;
 
 export interface StagedPortraitProps {
   /** 초상 **원판** URL(순백). 누끼는 이 컴포넌트가 뜬다. */
@@ -167,7 +180,12 @@ export const StagedPortrait = ({
     );
   }
 
-  const rect = heroRectInFrame(sprite, FRAME_ASPECT);
+  /**
+   * 🔴 액자가 있는 판에서는 **안전칸 안으로** 넣는다 — 장식과 겹칠 방법을 없앤다.
+   *    `scene`·`glow` 는 장식이 없으므로 종전 좌표 그대로다(회귀 0).
+   */
+  const placed = heroRectInFrame(sprite, FRAME_ASPECT);
+  const rect = framed ? heroRectInSafeArea(placed, { inset: STAMP_SAFE_INSET }) : placed;
 
   return (
     <div
@@ -176,31 +194,83 @@ export const StagedPortrait = ({
       data-staged={framed ? "frame" : glow ? "glow" : "scene"}
     >
       {framed ? (
-        /* 금테 액자 — 편집장 확정 4-다. 새 hex 0개(금·복숭아·종이 토큰만).
-           ⚠️ 타원은 **테두리만** 두른다 — 안쪽을 잘라내면(clip-path) 캐릭터의 귀·발이 잘린다.
-              누끼는 원판에서 차지하던 자리를 그대로 쓰므로(`heroRectInFrame`), 타원 밖으로
-              조금 넘치는 것이 정상이고 그래야 「액자에 갇힌」 게 아니라 「액자 앞에 선」 모양이 된다. */
+        /* 🔴 **우표** — 편집장 확정 「가 우표 고전」(2026-10-02), 톤은 우리 것으로.
+           「고전으로 가돼 색상이나 디자인들을 우리 톤에 알맞게 아동용으로 이쁜 엽서처럼」.
+
+           구조(바깥→안): 톱니 바닥 → 우표 종이 → 금선 이중 테두리 → 그림칸 → 소인
+           ⚠️ 톱니는 **그려 넣는다**(뚫지 않는다) — 투명 원으로 뚫으면 그 아래 깔린 단색 종이가
+              그대로 보여 아무 일도 안 일어난다(2026-10-02에 한 번 그랬다).
+           🔴 장식은 전부 **안전칸 밖**에만 있다. 주인공은 안전칸 안에 바닥 맞춤으로 서므로
+              (`heroRectInSafeArea`) 톱니·금선과 겹칠 방법이 구조적으로 없다 —
+              「토끼처럼 긴 경우도 안 짤리도록」(편집장 2026-10-02)이 그 계약이다. */
         <span aria-hidden className="absolute inset-0 overflow-hidden">
-          {/* 종이 결 — 비스듬한 아주 옅은 줄. 평평한 미색이면 「빈 칸」으로 읽힌다. */}
+          {/* ① 톱니 바닥 — 우표를 떼어낸 자리. 종이보다 한 단 어두운 **우리 미색**이다
+                 (갈색 계열을 쓰면 아동용 톤에서 혼자 칙칙해진다). */}
+          <span className="absolute inset-0" style={{ background: "hsl(38 44% 90%)" }} />
+          {/* ② 우표 종이 + 톱니 */}
           <span
-            className="absolute inset-0"
+            className="absolute"
             style={{
-              background:
-                "repeating-linear-gradient(112deg, hsl(var(--gold) / .07) 0 4px, hsl(var(--paper)) 4px 10px)",
+              inset: `${STAMP_TEETH_INSET}%`,
+              background: "hsl(var(--paper))",
+              borderRadius: "2px",
+              /* 🔴 소인 글자 크기가 `cqw` 를 쓴다 — 여기 `container-type` 이 없으면 그 단위가
+                 **조용히 무시되고** 글자가 기본 크기로 튄다(폰에서 소인을 뚫고 나간다). */
+              containerType: "inline-size",
             }}
-          />
-          {/* 금선 타원 — 바깥 굵은 선 + 안쪽 가는 선(이중선이 「액자」를 만든다) */}
-          <span
-            className="absolute rounded-[50%]"
-            style={{
-              inset: "6% 9%",
-              border: "2px solid hsl(38 62% 56%)",
-              boxShadow:
-                "inset 0 0 0 1.5px hsl(var(--paper)), inset 0 0 0 3.5px hsl(38 62% 74%), 0 1px 6px hsl(var(--ink) / .12)",
-              background:
-                "radial-gradient(circle at 50% 34%, hsl(0 0% 100%) 0%, hsl(var(--peach) / .18) 100%)",
-            }}
-          />
+          >
+            <span
+              className="absolute inset-0"
+              style={{
+                background: [
+                  "radial-gradient(circle at 50% 0, hsl(38 44% 90%) 0 7px, transparent 7.5px) 0 0/20px 20px repeat-x",
+                  "radial-gradient(circle at 50% 100%, hsl(38 44% 90%) 0 7px, transparent 7.5px) 0 100%/20px 20px repeat-x",
+                  "radial-gradient(circle at 0 50%, hsl(38 44% 90%) 0 7px, transparent 7.5px) 0 0/20px 20px repeat-y",
+                  "radial-gradient(circle at 100% 50%, hsl(38 44% 90%) 0 7px, transparent 7.5px) 100% 0/20px 20px repeat-y",
+                ].join(", "),
+              }}
+            />
+            {/* ③ 금선 이중 테두리 + 그림칸 — 안쪽은 아주 옅은 복숭아빛(아이 그림이 따뜻하게 앉는다) */}
+            <span
+              className="absolute"
+              style={{
+                inset: "7.5%",
+                borderRadius: "2px",
+                border: "1.5px solid hsl(38 62% 60%)",
+                boxShadow: "inset 0 0 0 1.5px hsl(var(--paper)), inset 0 0 0 2.5px hsl(38 62% 80%)",
+                background:
+                  "linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(var(--peach) / .13) 100%)",
+              }}
+            />
+            {/* ④ 소인 — **우리 로고를 도장처럼**(편집장 2026-10-02).
+                   오른쪽 위 모서리, 안전칸 바깥이라 그림을 가리지 않는다. */}
+            <span
+              className="absolute flex items-center justify-center rounded-full"
+              style={{
+                right: "4%",
+                top: "3.5%",
+                width: "25%",
+                aspectRatio: "1",
+                transform: "rotate(-13deg)",
+                border: "1.5px solid hsl(var(--ink) / .3)",
+                boxShadow: "inset 0 0 0 2.5px hsl(var(--paper) / .9), inset 0 0 0 3.5px hsl(var(--ink) / .22)",
+              }}
+            >
+              <span
+                className="block text-center font-bold uppercase"
+                style={{
+                  fontSize: "clamp(5px, 2.2cqw, 11px)",
+                  lineHeight: 1.05,
+                  letterSpacing: "0.04em",
+                  color: "hsl(var(--ink) / .42)",
+                }}
+              >
+                Little
+                <br />
+                Tale
+              </span>
+            </span>
+          </span>
         </span>
       ) : glow ? (
         /* 빛무리 — 뒤에서 빛이 퍼져 나온다(편집장 확정 4-나).
