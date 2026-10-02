@@ -73,10 +73,14 @@ HTML → chromium `page.pdf()`로 뽑는다(A4·2단 카드). 원고는 세션�
 
 프리뷰는 **라이브가 아니다** — `littletale.co.kr` 은 무대가 **꺼진 채** 그대로다. 플래그를
 Preview 타깃에만 켜 뒀기 때문이고, 같은 청크 같은 위치가 프로덕션 `includes("")` ·
-프리뷰 `includes("on")` 로 실측 확인됐다(2026-10-01). 즉 **여기서 「아니다」 하시면 아이는 못 본다.**
+프리뷰 `includes("on")` 로 실측 확인됐다(2026-10-02 재확인 — 프리뷰 번들 `LIVING_STAGE:"on"` ·
+프로덕션 번들엔 **그 문자열 자체가 없다**). 즉 **여기서 「아니다」 하시면 아이는 못 본다.**
+
+🆕 **이 주소는 2026-10-02 15:22 판**이다 — 그날 머지된 리빌 개편(PR#1523)이 들어 있다.
+   그 전 주소(`…lkxq8qozw…`)에는 **편지·우표·암전이 없다.**
 
 ```
-https://wonder-words-lkxq8qozw-leecdjs-projects.vercel.app
+https://wonder-words-74k7fh6wo-leecdjs-projects.vercel.app
 ```
 
 ⚠️ 첫 열기에서 **Vercel 로그인**을 묻는다 — 편집장님 본인 계정으로 한 번이면 끝이다
