@@ -2422,7 +2422,7 @@ const BOOK_PAGES: Record<string, Record<number, Array<string[] | null>>> = {
       [ // magic s3A — 하늘 사탕성
         /* p1 */ `하늘 사탕성 앞에 구름이 뭉게뭉게 피었어요.
 {주인공:이가} 사탕 성벽을 톡 만졌지요.
-"딸기 맛이야!"
+"딸기 냄새야!"
 {주인공:이는} %PLAY_ACT%.
 그때 어디선가 작은 소리가 들렸답니다.
 "어? 무슨 소리지?"`,
@@ -2482,7 +2482,7 @@ const BOOK_PAGES: Record<string, Record<number, Array<string[] | null>>> = {
       [ // magic s3B — 하늘 사탕성
         /* p1 */ `하늘 사탕성에 구름이 뭉게뭉게 피었어요.
 {주인공:이가} 성벽을 콕 만졌지요.
-"딸기 맛 벽이다!"
+"딸기 냄새 나는 벽이다!"
 {주인공:이는} %PLAY_ACT%.
 "나는 사탕성 대장!"
 그때 꼭대기에서 소리가 났답니다.`,

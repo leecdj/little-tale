@@ -2421,7 +2421,7 @@ The sparkling pond was full of laughter.`,
       [ // magic s3A — 하늘 사탕성
         /* p1 */ `Fluffy clouds puffed up in front of the sky candy castle.
 {주인공} touched the candy castle wall.
-“It tastes like strawberries!”
+“It smells like strawberries!”
 {주인공} %PLAY_ACT%.
 Just then, a small sound came from somewhere.
 “Huh? What’s that sound?”`,
@@ -2481,7 +2481,7 @@ The three picked a candy each and shared them.
       [ // magic s3B — 하늘 사탕성
         /* p1 */ `Fluffy clouds went puff, puff, puff around the sky candy castle.
 {주인공} poked the castle wall.
-“It’s a strawberry wall!”
+“This wall smells like strawberries!”
 {주인공} %PLAY_ACT%.
 “I’m the candy castle boss!”
 Just then, a sound came from the top.`,
