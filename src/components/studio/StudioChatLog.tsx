@@ -14,7 +14,7 @@ import { BRAND_FACE_URL } from "@/components/ui/BrandFace";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { isLivingStageEnabled } from "@/lib/livingStageFlag";
 import { hasUnconsumedCharacterReveal } from "@/lib/storyResume";
-import { bandLines, bandLineStyle } from "@/lib/stageBubbleBand";
+import { bandScrollLines, bandLineStyle } from "@/lib/stageBubbleBand";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
 import type { BuiltInCharacter } from "@/lib/characterModels";
 import type { Character } from "@/lib/bookTypes";
@@ -132,20 +132,68 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
    *    `TypingIndicator` · 재시도 버튼. 같은 개편에서 «PieceTracker 를 숨겨 조각 착지 좌표를
    *    죽인» 검수 FAIL 을 이미 냈다(2026-09-30). 배선은 두고 그림만 바꾼다.
    *
-   * 🔴 **편지/초상 소포가 «아직 소비되지 않았으면» 띠는 물러난다.** 그 순간은 말풍선이 아니라
-   *    «가운데 놓인 사물»이고(ADR-0045), 좁은 띠에 넣으면 소포가 찌그러진다.
+   * 🔴 **소포는 띠를 «끄지» 않는다 — 소포만 들어 올린다** (편집장 2026-10-01).
    *
-   *    ⚠️ 판정은 «마지막 메시지가 소포인가»가 아니라 `hasUnconsumedCharacterReveal` 이다
-   *    (검수 지적 2026-09-30). 소포 **뒤에 재시도 안내가 붙는 경로**가 실재한다
-   *    (`StoryStudio.tsx` deliverHeldQuestion 실패 → `block: "retry-notice"`). 마지막 블록만
-   *    보면 그때 띠가 켜지고, 소포는 `idx !== lastAiIdx` 에 걸려 사라진다 — `lastAiIdx` 는
-   *    정의상 `character-reveal` 을 건너뛰기 때문이다. 아이가 방금 본 자기 얼굴이 없어지는 것이다.
-   *    이 리포의 계약은 **「소비됨의 판정은 배열이 진실」**이고(block 없는 AI 질문이 와야 소비),
-   *    그 함수를 그대로 쓴다 — 같은 사실을 두 가지 방식으로 재지 않는다.
+   *    종전엔 `banded` 에 `!hasUnconsumedCharacterReveal(messages)` 를 곱했다. 의도는
+   *    「소포가 뜨는 **순간**만 띠가 물러난다」였는데, 「소비 안 됨」의 실제 길이는
+   *    **편지 배달 → 다음 질문 도착**이다. 즉 **한 턴 전체**다.
+   *
+   *    그 창에서 화면은 통째로 옛 챗으로 돌아갔다 — 편집장이 폰에서 보고 보낸 스크린샷을
+   *    테스트로 재현하니: **찢은 종이 0장 · 옛 유리 3장 · 아바타 4개 · 아이 답과 이름표 노출.**
+   *    「이게 이전꺼랑 이번거랑 코드가 섞여있어」가 이것이었다. 무대 조각(보드·밀리·배경)은
+   *    멀쩡히 켜져 있는데 **말만 옛날 것**이라, 아이가 처음 겪는 턴이 가장 깨져 보였다.
+   *
+   *    그래서 띠는 **항상 띠**로 두고, 소포는 띠 **밖**(아래 `liftParcel` 오버레이)에
+   *    가운데로 띄운다 — 좁은 띠에 넣으면 찌그러진다는 원래 이유는 그대로 지켜진다.
+   *
+   *    ⚠️ 판정 함수는 바꾸지 않는다. 소포 **뒤에 재시도 안내가 붙는 경로**가 실재하고
+   *    (`StoryStudio.tsx` deliverHeldQuestion 실패 → `block: "retry-notice"`), 마지막 블록만
+   *    보면 소포가 `idx !== lastAiIdx` 에 걸려 사라진다 — `lastAiIdx` 는 정의상
+   *    `character-reveal` 을 건너뛰기 때문이다. 「소비됨의 판정은 배열이 진실」이라는 이
+   *    리포의 계약(`hasUnconsumedOffer`)을 그대로 쓴다.
    */
-  const banded = onStage && isLivingStageEnabled() && !hasUnconsumedCharacterReveal(messages);
+  const banded = onStage && isLivingStageEnabled();
+
+  /**
+   * 🔴 소포를 띠 **밖**으로 들어 올리나 — 띠는 켜 둔 채.
+   *
+   * 띠 안쪽은 `overflow-hidden` 이라 소포를 그 안에 두면 잘린다. 그래서 map 에서는 null 을
+   * 돌려주고(아래 `character-reveal` 분기), 컨테이너 **형제**로 가운데에 띄운다.
+   */
+  const liftParcel = banded && hasUnconsumedCharacterReveal(messages);
+  /** 들어 올릴 소포 — 가장 **나중** 것 하나(여러 개가 쌓이는 경로는 없지만 최신이 진실). */
+  const parcelMsg = liftParcel
+    ? [...messages].reverse().find((m) => m.block === "character-reveal")
+    : undefined;
 
   return (
+    <>
+    {/* 🔴 [살아 있는 무대] 들어 올린 소포 — 띠는 켜 둔 채 **그 위에 가운데로** 띄운다.
+        · 띠 안쪽(`overflow-hidden`)에 두면 잘리고, 띠를 끄면 한 턴 내내 옛 챗이 돌아온다.
+          두 번째가 편집장이 폰에서 본 결함이다(2026-10-01).
+        · z 는 보드(20)보다 위다 — 이 순간은 «가운데 놓인 사물»이고 보드가 가리면 안 된다.
+        · `pointer-events-none` 껍데기 + 안쪽만 되살림: 무대의 탭-애니웨어를 막지 않는다
+          (띠에서 같은 실수로 재시도 버튼을 죽인 적이 있다 — 검수 FAIL 2026-09-30).
+        ⚠️ 배경을 어둡게 깔지 **않았다.** 깔면 「소포만 보이는 순간」이 되지만 그건 새 연출이고,
+           편집장이 시안에서 고른 적이 없다. 프리뷰에서 보고 정한다. */}
+    {parcelMsg && (
+      <div data-stage-parcel className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-5">
+        <div className="pointer-events-auto w-full max-w-[320px] md:max-w-[360px]">
+          <CharacterRevealParcel
+            language={language}
+            key={parcelMsg.id ?? "reveal-lifted"}
+            text={parcelMsg.text}
+            phase={parcelMsg.revealPhase === "done" ? "done" : "generating"}
+            revealProgress={parcelMsg.revealProgress}
+            revealProgressLabel={parcelMsg.revealProgressLabel}
+            portraitUrl={parcelMsg.portraitUrl}
+            characterName={customCharacter?.name}
+            stageSceneSrc={stageSceneSrc}
+            stageSceneFallbackSrc={stageSceneFallbackSrc}
+          />
+        </div>
+      </div>
+    )}
     <div
       ref={containerRef}
       className={
@@ -155,7 +203,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
 
                🔴 `top` 을 반드시 준다(검수 지적 2026-09-30). `bottom` 만 주면 상자 높이가
                   내용만큼 늘어나 `overflow-hidden` 이 **아무것도 자르지 않는다** — 그러면
-                  「위로 넘치면 사라진다」를 지키는 것은 `bandLines` 의 줄 수 상한뿐인데,
+                  「위로 넘치면 사라진다」를 지키는 것은 줄 수 상한뿐이었는데,
                   타이핑 인디케이터·재시도 버튼·게임 제안 버튼은 **그 상한을 안 거치고 더 쌓인다.**
                   띠가 위로 자라 보드를 덮는 경로가 거기로 열린다. top 값 = 보드 아랫변 +10px
                   (폰 26+51×2+8=136 → 146 / 데스크톱 29+60=89 → 100).
@@ -165,9 +213,20 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   재시도 버튼은 Q1 실패 때 «유일한 탈출구»라고 이 파일 아래 주석이 말하는 그것이다.
                   보드(`StagePieceBoard`)에서 그대로 베껴 온 것인데, 보드에는 누를 것이 없고
                   띠에는 있다. 빈 자리는 통과시키고(무대 탭-애니웨어), 그린 것은 안쪽에서 되살린다. */
-            "pointer-events-none absolute top-[145px] bottom-[449px] left-[28px] right-[16px] z-10 " +
-            "flex flex-col justify-end overflow-hidden " +
-            "md:top-[100px] md:bottom-[317px] md:left-[395px] md:right-[46px]"
+            /* 🔴 [스크롤 ⓐ 2026-10-01] `overflow-hidden` → **세로 스크롤**.
+                 「스크롤하면 이전 텍스트들은 위에서 볼 수 있어야 해」(편집장). 띠 **안에서만**
+                 올라간다 — 무대는 그대로다(밀리·카드·보드가 자리를 안 옮긴다).
+
+                 🔴 `stage-band-fade` 가 **위쪽 가장자리를 지운다.** 없으면 올라간 말풍선이
+                    보드 밑으로 «들어가다 잘린» 모양이 되는데, 보드 칸이 반투명이라
+                    **비쳐서 겹쳐 보인다**(편집장이 시안에서 바로 잡아냈다). 층 순서(띠 10 <
+                    보드 20)만으로는 안 되고, 닿기 전에 사라져야 한다.
+
+                 ⚠️ `justify-end` 는 그대로 — 줄이 적을 때 아래에 붙는다. 스크롤이 생겨도
+                    짧은 턴에서는 종전과 같은 자리에 선다. */
+            "pointer-events-none absolute top-0 bottom-[449px] left-[28px] right-[16px] z-10 " +
+            "flex flex-col justify-end overflow-y-auto overscroll-contain stage-band-fade " +
+            "md:bottom-[317px] md:left-[395px] md:right-[46px]"
           : "flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth"
       }
     >
@@ -192,7 +251,13 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                아이가 고른 것의 기록은 보드(`StagePieceBoard`)가 카드 그림으로 남긴다.
                ⚠️ 걸러내되 `messages.map` 의 **인덱스 산술은 건드리지 않는다**(`idx === lastAiIdx`
                   판정이 아래 세 분기에서 쓰인다). 그래서 배열을 필터하지 않고 null 을 돌려준다. */
-            if (banded && idx !== lastAiIdx) return null;
+            /* 🔴 [스크롤 ⓐ] 지난 **AI 턴**은 띠에 남는다 — 올리면 보인다.
+               · 아이 답은 여전히 안 남긴다(보드가 카드 그림으로 남긴다 — 편집장:
+                 「오른쪽에는 아무것도 안 나올 거야, 선택된 카드나」).
+               · 지난 턴의 **특수 블록**(재시도 안내·게임 제안·소포)도 안 남긴다 —
+                 지나간 버튼이 되살아나면 아이가 옛 선택지를 다시 누른다. */
+            if (banded && !msg.isAI) return null;
+            if (banded && idx !== lastAiIdx && msg.block) return null;
 
             // [ADR-0042] 게임 제안 — 일반 AI 버블(시퀀서 reveal)로 그리고, 낭독이 끝난 뒤 버튼을 붙인다.
             const gameOfferButtons =
@@ -208,6 +273,10 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
               ) : null;
 
             if (msg.block === "character-reveal") {
+              /* 🔴 띠에서는 여기서 그리지 않는다 — 띠 안쪽은 `overflow-hidden` 이라 잘린다.
+                 컨테이너 **형제**로 가운데에 띄운다(아래 `liftParcel` 오버레이). 종전엔 이걸
+                 위해 띠를 통째로 껐고, 그 바람에 한 턴 내내 옛 챗이 돌아왔다. */
+              if (banded) return null;
               /* 저장분 정규화 — done이 아닌 값은 전부 대기로 본다(StoryStudio가 복원 시 재착수한다). */
               const phase = msg.revealPhase === "done" ? "done" : "generating";
               return (
@@ -234,7 +303,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
               /* 🔴 띠에서는 «지난 줄이 위로 작아지며 남는다» — 꼬리 몇 줄만 살리고 나이를 매긴다
                  (ADR-0060). 자르는 것은 **화면뿐**이다: 시퀀서·낭독은 `sayBubbles` 전체로 돈다. */
               const lines = banded
-                ? bandLines(visibleBubbles)
+                ? bandScrollLines(visibleBubbles)
                 : visibleBubbles.map((item, i) => ({
                     item,
                     age: visibleBubbles.length - 1 - i,
@@ -249,9 +318,12 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       : "flex flex-col gap-2 animate-fade-in"
                   }
                 >
-                  {lines.map(({ item: bubble, age, desktopOnly }) => {
-                    const bIdx = visibleBubbles.length - 1 - age;
-                    const key = `${msg.id ?? idx}-bubble-${bIdx}`;
+                  {lines.map(({ item: bubble, age, desktopOnly }, lineIdx) => {
+                    /* 🔴 key 는 **줄의 자리**로 짓는다 — 나이로 지으면 안 된다.
+                       스크롤 ⓐ 이후 모든 줄의 나이가 0 이라 `length-1-age` 가 전부 같아져
+                       **key 가 겹쳤고**, React 가 낡은 노드를 남겨 **첫 줄이 두 번** 보였다
+                       (폰 실측 2026-10-01: 말풍선 3개인데 화면에 4장). */
+                    const key = `${msg.id ?? idx}-bubble-${lineIdx}`;
                     /* ⚠️ flag OFF 폴백 경로의 DOM 은 **한 노드도 늘리지 않는다**(절대룰 #6) —
                        래퍼는 띠에서만 씌운다. 종전엔 `display:contents` 래퍼를 양쪽에 씌웠는데,
                        레이아웃엔 무해해도 폴백 경로의 트리를 바꾸는 것이라 되돌렸다. */
@@ -288,7 +360,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                     /* 다음 버블 대기 — 마스코트 포함 공용 인디케이터 (첫 버블 대기 시에도 마스코트 노출)
                        ⚠️ 띠에서는 인디케이터가 줄 하나를 먹는다. 상한(폰 3)을 지키려고 여기서
                           빼지는 않는다 — 인디케이터가 사라지면 «밀리가 말을 멈췄다»로 읽힌다. */
-                    <TypingIndicator className="py-2" avatarUrl={aiAvatarUrl} onStage={onStage} />
+                    <TypingIndicator className="py-2" avatarUrl={aiAvatarUrl} onStage={onStage} paper={banded} />
                   )}
                   {gameOfferButtons}
                 </div>
@@ -301,7 +373,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
               /* 🔴 이 분기도 띠의 계약을 받는다 — 아이가 답한 뒤 «생각하는 동안» 화면에 떠 있는
                  것이 바로 이 분기다. 여기만 유리로 두면 같은 말이 답하기 전후로 모양이 바뀐다. */
               const storedLines = banded
-                ? bandLines(stored)
+                ? bandScrollLines(stored)
                 : stored.map((item, i) => ({ item, age: stored.length - 1 - i, desktopOnly: false }));
               return (
                 <div
@@ -312,9 +384,9 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       : "flex flex-col gap-2 animate-fade-in"
                   }
                 >
-                  {storedLines.map(({ item: bubble, age, desktopOnly }) => {
-                    const bIdx = stored.length - 1 - age;
-                    const key = `${msg.id ?? idx}-bubble-${bIdx}`;
+                  {storedLines.map(({ item: bubble, age, desktopOnly }, lineIdx) => {
+                    /* 🔴 위 분기와 같은 이유 — key 는 줄의 자리로 짓는다(나이는 전부 0 이다). */
+                    const key = `${msg.id ?? idx}-bubble-${lineIdx}`;
                     const bubbleEl = (
                       <ChatBubble
                         key={banded ? undefined : key}
@@ -432,10 +504,11 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
              (버블 reveal 시작 → 인디케이터가 그룹 안쪽 :138로 이동, 링 없음) 꺼지고,
              3번째 버블에서 다시 켜지는" 깜빡임이었다. 신호는 한 턴에 한 번, 마지막 버블에서만.
              ⚠️ 여기에 revealable을 되돌리려면 그 깜빡임부터 설명할 것. */
-          <TypingIndicator avatarUrl={aiAvatarUrl} onStage={onStage} />
+          <TypingIndicator avatarUrl={aiAvatarUrl} onStage={onStage} paper={banded} />
         ) : null}
         <div ref={messagesEndRef} />
       </div>
     </div>
+    </>
   );
 };

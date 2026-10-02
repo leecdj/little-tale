@@ -21,6 +21,8 @@ import {
 } from "@/lib/bubbleScheduler";
 import { isTurnAudioInFlight, peekTurnAudio, requestTurnAudio } from "@/lib/turnAudioCache";
 import { isChatTurnTtsEnabled } from "@/lib/chatTurnFlag";
+import { isLivingStageEnabled } from "@/lib/livingStageFlag";
+import { waitsForTap } from "@/lib/bubbleAdvance";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
 /**
@@ -68,6 +70,15 @@ function applyChatPlaybackRate(el: HTMLAudioElement): void {
  *    판정은 `chatTurnFlag`에 한 곳으로 모았다 — 선굽기도 같은 답을 봐야 한다(그 주석 참조).
  */
 const TURN_MODE = isChatTurnTtsEnabled();
+
+/**
+ * [살아 있는 무대] **다음 줄은 아이가 연다** — 판정은 `bubbleAdvance.waitsForTap`.
+ *
+ * 🔴 무대가 꺼져 있으면 이 값이 false 라 아래 분기가 **하나도 타지 않는다**(절대룰 #6).
+ *    모듈 로드 시 한 번만 읽는 것은 `TURN_MODE` 와 같은 규칙이다 — Vite 가 빌드 때
+ *    상수로 박으므로 세션 중에 바뀌지 않는다.
+ */
+const STAGE_TAP_MODE = isLivingStageEnabled();
 
 /** 턴 오디오 응답 — offsets는 씨딩된 턴에만 있다(콜드 경로는 null이 정상). */
 interface TurnAudio {
@@ -217,6 +228,17 @@ export function useBubbleSequencer({
           if (seqRef.current !== seq || finished) return;
           revealUpTo(i + 1);
           const done = i === bubbles.length - 1;
+          /* 🔴 [무대] 다음 «줄»은 아이가 연다 — 타이머를 아예 걸지 않는다.
+             마지막 줄 뒤(= 카드)는 해당 없다: `waitsForTap` 이 그때 false 를 준다.
+             ⚠️ 여기서 타이머를 안 걸므로 **탭 통로가 유일한 출구**다. 아래 `tapRef` 대입이
+                빠지면 아이가 영영 갇힌다 — 그 가드가 `useBubbleSequencer.stageTap.test.ts`. */
+          if (!done && waitsForTap({ stageOn: STAGE_TAP_MODE, nextIndex: i + 1, total: bubbles.length })) {
+            tapRef.current = () => {
+              if (seqRef.current !== seq || finished) return;
+              step(i + 1);
+            };
+            return;
+          }
           const t = setTimeout(() => (done ? finish() : step(i + 1)), textOnlyDisplayMs(bubbles[i]));
           timerRefs.current.push(t);
           // 탭은 «빨리 가자»다 — 쉼 없이 즉시 다음으로.
@@ -306,11 +328,77 @@ export function useBubbleSequencer({
             return offsets;
           };
 
+          /**
+           * onended 미도착 안전망(브라우저 stall).
+           * 🔴 **일부러 멈춰 둔 동안엔 걷어야 한다** — 안 걷으면 아이가 30초 안 누를 때
+           *    이 타이머가 `advance()` 를 불러 **구간을 통째로 건너뛴다.** 「눌러야 넘어간다」가
+           *    30초 뒤에 조용히 깨지는 모양이라 눈으로는 거의 안 잡힌다.
+           */
+          let stallTimer: ReturnType<typeof setTimeout> | null = null;
+          const clearStallGuard = () => {
+            if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
+          };
+          const armStallGuard = () => {
+            clearStallGuard();
+            stallTimer = setTimeout(advance, BUBBLE_SAFETY_CAP_MS);
+            timerRefs.current.push(stallTimer);
+          };
+
+          /** 줄을 읽는 **중의** 탭 — 「빨리 가자」. 다음 경계로 건너뛰고 그 줄을 연다. */
+          const armSkipTap = () => {
+            tapRef.current = () => {
+              if (seqRef.current !== seq || finished) return;
+              const o = ensureOffsets();
+              const next = o ? nextBoundaryAfter(o, el.currentTime) : null;
+              if (next === null) {
+                try { el.pause(); } catch { /* 이미 정리됨 */ }
+                advance(); // 구간의 마지막 버블에서 탭 = 다음 구간(없으면 턴 끝)
+                return;
+              }
+              el.currentTime = next; // 다음 버블 경계로 건너뛴다
+              revealUpTo(s.from + revealedCountAt(o, next));
+            };
+          };
+
+          /**
+           * 🔴 [무대] 줄 경계에서 **멈추고 아이를 기다린다** — 「톡!」을 눌러야 다음 줄이 열린다.
+           *
+           * 원테이크(ADR-0041)는 턴 전체가 오디오 **하나**라, 종전엔 재생 위치가 줄을
+           * 저절로 열었다. 「톡!」이 떠 있는데 안 눌러도 넘어가면 그 버튼은 장식이다
+           * (편집장 2026-10-01, 두 번째 지적). 그래서 경계에서 `pause()` 하고,
+           * 탭이 오면 그 줄을 열고 **같은 take 을 이어서** 재생한다 — 이음매가 생기지 않는다.
+           *
+           * ⚠️ 일찍 누르는 것은 막지 않는다: 줄을 읽는 중의 탭은 아래 `armSkipTap` 이 받아
+           *    **다음 경계로 건너뛴다.** 즉 기다리면 끝까지 듣고, 누르면 바로 넘어간다.
+           */
+          const waitAtBoundary = (want: number) => {
+            try { el.pause(); } catch { /* 이미 정리됨 */ }
+            clearStallGuard(); // 기다리는 중엔 안전망이 넘기면 안 된다
+            tapRef.current = () => {
+              if (seqRef.current !== seq || finished) return;
+              revealUpTo(want);
+              armStallGuard();
+              armSkipTap();
+              el.play().catch(() => {
+                // 재개 거부(iOS 등) — 소리는 포기하고 이 줄부터 글로 완주한다
+                if (seqRef.current === seq && !finished) runTextOnly(want - 1);
+              });
+            };
+          };
+
           el.ontimeupdate = () => {
             if (seqRef.current !== seq || finished) return;
             const o = ensureOffsets();
+            if (!o) return;
             // 오프셋은 **구간 안** 기준이라 구간 시작을 더해야 전체 count가 된다.
-            if (o) revealUpTo(s.from + revealedCountAt(o, el.currentTime));
+            const want = s.from + revealedCountAt(o, el.currentTime);
+            if (want <= revealed) return;
+            // `want - 1` = 지금 열리려는 줄의 번호. 첫 줄과 마지막 뒤는 기다리지 않는다.
+            if (waitsForTap({ stageOn: STAGE_TAP_MODE, nextIndex: want - 1, total: bubbles.length })) {
+              waitAtBoundary(want);
+              return;
+            }
+            revealUpTo(want);
           };
           el.onended = advance;
           el.onerror = () => {
@@ -333,21 +421,8 @@ export function useBubbleSequencer({
                * 옛 버블별 경로가 갖고 있던 성질인데 원테이크로 오며 사라졌던 것을 여기서 되살린다.
                */
               if (segments[si + 1]) void askSegment(si + 1);
-              // onended 미도착 안전망 — 브라우저 stall 등
-              const t = setTimeout(advance, BUBBLE_SAFETY_CAP_MS);
-              timerRefs.current.push(t);
-              tapRef.current = () => {
-                if (seqRef.current !== seq || finished) return;
-                const o = ensureOffsets();
-                const next = o ? nextBoundaryAfter(o, el.currentTime) : null;
-                if (next === null) {
-                  try { el.pause(); } catch { /* 이미 정리됨 */ }
-                  advance(); // 구간의 마지막 버블에서 탭 = 다음 구간(없으면 턴 끝)
-                  return;
-                }
-                el.currentTime = next; // 다음 버블 경계로 건너뛴다
-                revealUpTo(s.from + revealedCountAt(o, next));
-              };
+              armStallGuard(); // onended 미도착 안전망 — 브라우저 stall 등
+              armSkipTap();
             })
             .catch(() => {
               // iOS 재생 거부 등 — 소리는 포기하고 글로 완주한다
@@ -476,6 +551,17 @@ export function useBubbleSequencer({
           if (seqRef.current !== seq) return;
           if (isLast) {
             onAllDone();
+            return;
+          }
+          /* 🔴 [무대] 다음 «줄»은 아이가 연다 — 쉼 타이머를 걸지 않고 탭만 기다린다.
+             턴 원테이크(TURN_MODE)가 꺼진 폴백 경로도 **같은 계약**을 받아야 한다.
+             한쪽만 고치면 플래그에 따라 「톡!」이 되기도 안 되기도 한다. */
+          if (waitsForTap({ stageOn: STAGE_TAP_MODE, nextIndex: idx + 1, total: bubbles.length })) {
+            tapRef.current = () => {
+              if (seqRef.current !== seq) return;
+              tapRef.current = null;
+              startBubble(idx + 1);
+            };
             return;
           }
           // [숨 2026-08-19] 다음 버블까지 쉰다 — 종전엔 onended가 곧바로 다음 버블을 열어

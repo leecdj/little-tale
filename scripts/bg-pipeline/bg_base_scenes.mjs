@@ -33,9 +33,21 @@ Full bleed edge-to-edge, calm and readable behind chat UI.`;
 /** 도입 씬 = 그 시드 이야기의 '장소'만 (목표-중립, D2). 팔레트 시드 장소 주석과 1:1. */
 export const BASE_SPEC = {
   // adventure 시드2 (초록 언덕) — "바람에 날아온 지도" (bi0=지도 조각 모으기 / bi1=연 되찾기): 바람 부는 초록 언덕.
+  /**
+   * 🔴 2026-10-01 편집장: 「adventure-6 별로다 아예 이상하다 — **원본 그림을 더 화려하게 만들어서**
+   *    다시 굽자. 지금 뒤에 숲이 갑자기 생기고 연이 생겼다가 이상하다」.
+   *
+   *    왜 그랬나: 종전 world 가 **너무 비어 있었다**(빈 언덕 + 길 + 연 + 덤불 둘). 영상 모델은
+   *    빈 화면을 채우려 들기 때문에 5초 동안 **꽃밭과 숲을 새로 그려 넣었고**, 출발(빈 그림)과
+   *    도착(가득 찬 화면)이 너무 달라 루프가 깨졌다. 그림이 이미 풍성하면 모델은 **흔들기만** 한다.
+   *
+   *    ⚠️ `only: "d"` — **데스크톱(16:9)만** 다시 만든다. 폰 세로 그림은 그대로 두는데,
+   *       그 그림으로 구운 세로 영상이 이미 합격했기 때문이다(건드리면 둘이 어긋난다).
+   */
   "adventure-6": {
     ref: "adventure-1",
-    world: "breezy bright-green rolling grassy hills under a warm sky — a soft winding dirt path climbing up the biggest hill, gentle wind shown by a few curved swirl-lines and drifting leaves, a small colourful diamond kite flying high in the sky with a long wavy tail, scattered wildflowers and round bushes, a smiling sun peeking from a fluffy cloud, fresh cheerful morning light",
+    only: "d",
+    world: "breezy bright-green rolling grassy hills under a warm sky, RICHLY FILLED edge to edge — a soft winding dirt path climbing up the biggest hill; the whole foreground and the hill slopes are a DENSE wildflower meadow packed with many small colourful blooms and leafy stems in pink, white, yellow, red, blue and purple; many round leafy bushes clustered along both sides and over the hill ridges; a soft line of rounded trees along the far hills so the horizon is never empty; a small colourful diamond kite flying high with a long wavy tail; a smiling sun peeking from a fluffy cloud; a few curved wind swirl-lines; fresh cheerful morning light. No part of the picture may be a large empty flat area of plain grass or plain sky.",
   },
   // growth 시드0 (도서관) — "책 완독 / 나만의 이야기 만들기": 아늑한 어린이 도서관 실내.
   "growth-6": {

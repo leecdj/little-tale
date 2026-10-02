@@ -42,7 +42,23 @@
  *   → public/assets/scenes/nature-1.mp4 (그림과 같은 이름, 확장자만 다름)
  *
  * 비용: 720p 8.75 크레딧 ≈ 600원 / 1080p 17.5 ≈ 1,200원.
- *   🔴 확정본은 **720p** 로 구웠다 — 1080p 는 단가만 2배고 체감 차이를 못 봤다.
+ *
+ * 🔴 **종전 주석은 틀렸다 — 지우지 않고 반증을 붙인다** (2026-10-01, DEV-LESSONS C16):
+ *    「확정본은 720p 로 구웠다 — 1080p 는 단가만 2배고 **체감 차이를 못 봤다**.」
+ *    그 「체감」을 **어디서 봤는지가 안 적혀 있었다.** 실제 무대(데스크톱 전체폭)에서 재니:
+ *
+ *      가로 영상 **1280×720** vs 같은 장면 그림 **2752×1536** → 데스크톱 3024px 에서 **2.36배 확대**
+ *      세로 영상 832×1108 vs 그림 864×1184 → 폰에선 같은 수준 ✅
+ *
+ *    편집장 2026-10-01: 「전부 다 영상이 별로던데… 데스크탑에서는 우선 다 흐려」.
+ *    **가로 24편이 흐린 채로 구워졌다.**
+ *
+ * 🔴 아래 `MAX_W.wide = 1600` 은 **한 번도 안 걸렸다** — 원본이 1280 이라서다.
+ *    상한만 방향별로 가르고 **굽는 해상도를 안 올린** 절반짜리 판단이었다.
+ *
+ * ⚠️ **다시 구울 때**: 가로는 `--resolution 1080p`(1920×1080) 로 굽고 `MAX_W.wide` 도 함께 본다.
+ *    그래도 2752 에는 못 미친다(1.58배 확대) — 모델 최대가 1080p 다.
+ *    🔴 **전수를 굽기 전에 한 편으로 전후를 비교한다**(24편 28,800원 vs 1편 1,200원).
  */
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -58,9 +74,36 @@ const XFADE_FRAMES = 24;
  * 🔴 가로를 864 로 내보내면 데스크탑 전체폭에 늘어나 흐려진다(가로 원본은 2752 다).
  *    세로는 폰 폭이라 864 로 충분하다.
  */
-const MAX_W = { portrait: 864, wide: 1600 } as const;
-/** 인코딩 품질 — 낮을수록 좋다. 무게가 문제면 **해상도가 아니라 여기**를 올린다. */
-const CRF = 24;
+const MAX_W = {
+  portrait: 864,
+  /**
+   * 🔴 2026-10-01: 1600 은 **한 번도 안 걸렸다** — 굽는 원본이 720p(1280)라서다.
+   *    1080p 로 구우면 1920 이 들어오므로 이 값이 비로소 뜻을 갖는다.
+   *    `SCENE_MAX_W` 로 덮어쓸 수 있게 둔다(전/후 비교용).
+   */
+  wide: Number(process.env.SCENE_MAX_W ?? 1920),
+} as const;
+
+/**
+ * 굽는 해상도 — 모델이 받는 값은 `480p|720p|1080p` (`higgsfield model get wan3_0`).
+ * 🔴 기본을 720p 로 둔 것이 48편을 흐리게 만든 판단이다(DEV-LESSONS C16).
+ *    가로는 데스크탑 전체폭에 깔리므로 **1080p 가 맞다** — 그래도 그림(2752)에는 못 미친다.
+ */
+const SCENE_RES = process.env.SCENE_RES ?? "720p";
+/**
+ * 인코딩 품질 — 낮을수록 좋다(= 무겁다). 🔴 **무게가 문제면 해상도가 아니라 여기**를 올린다.
+ *
+ * 2026-10-01 실측(같은 1920×1080 원본, SSIM 은 1 이 원본과 동일):
+ *   CRF 24 → 1401KB · 0.9910   CRF 26 → 1088KB · 0.9893   **CRF 28 → 864KB · 0.9870**
+ *   (참고: VP9 864KB·0.9849 — 더 무겁고 더 나쁘다 / AV1 715KB·0.9924 — 가장 좋지만
+ *    Safari 는 **하드웨어 디코드가 되는 기기에서만** 재생한다. 아이들 구형 아이패드가 못 본다.)
+ *
+ * 🔴 **가로는 28** 로 간다 — 1080p 로 올리면서 무게를 지금 수준 근처로 잡는 유일한 손잡이다.
+ *    한 판(데스크톱)에 뜨는 영상은 테마에 따라 **1~5편**이다(`currentSceneIndex` = ceil(질문/2)).
+ *    모험·성장이 5편이라, CRF 24 로 두면 한 판 7MB 가 된다. 28 이면 4.3MB(지금 3.0MB).
+ *    SSIM 차이 0.004 는 눈에 안 보이고, 화소는 2.25배다.
+ */
+const CRF = Number(process.env.SCENE_CRF ?? 24);
 
 function run(cmd: string) { return execSync(cmd, { encoding: "utf8" }); }
 
@@ -119,21 +162,48 @@ async function main() {
    */
   const wide = dirRaw === "wide";
   const suffix = wide ? "-wide" : "";
-  const still = resolve(ROOT, `public/assets/scenes/${theme}-${sceneRaw}${suffix}.webp`);
+  /**
+   * 🔴 **출발 그림을 바꿀 수 있다** (`SCENE_START`) — 편집장 지시 2026-10-01.
+   *
+   * 기본은 그 장면의 원본 그림이다. 그런데 모델이 **원본에 없던 것을 자라게** 만들면
+   * (실제: 나무 0그루인 그림 → 나무 여러 그루인 영상) 루프의 머리 0.8초가
+   * «원본 그림 ↔ 꼬리»를 섞어 **나무가 스르르 생겼다 사라진다.**
+   *
+   * 그래서 **이미 다 자란 프레임**(앞선 판의 중간 프레임)을 출발로 주면,
+   * 머리와 꼬리가 같은 세계가 되어 흔들리기만 한다. 편집장 표현 그대로:
+   * 「새 영상에서 나무들이랑 다 있는 부분, 그걸 활용해서 클립을 만드는 거야」.
+   */
+  const still = process.env.SCENE_START
+    ? resolve(ROOT, process.env.SCENE_START)
+    : resolve(ROOT, `public/assets/scenes/${theme}-${sceneRaw}${suffix}.webp`);
   if (!existsSync(still)) throw new Error(`배경 그림이 없다: ${still}`);
   const out = resolve(ROOT, `public/assets/scenes/${theme}-${sceneRaw}${suffix}.mp4`);
   if (existsSync(out) && !process.env.FORCE) {
     console.log(`이미 있다 (FORCE=1 로 덮어쓴다): ${out}`);
     return;
   }
-  const prompt = readFileSync(PROMPT_FILE, "utf8");
+  /**
+   * 🔴 **장면 하나만 규칙을 풀 수 있다** (`SCENE_PROMPT_ADD`) — 편집장 지시 2026-10-01.
+   *
+   * 기본 프롬프트의 가장 강한 두 규칙은 「객체를 늘리지 마라」와 「아무것도 날아가지 마라」다.
+   * 그런데 growth-8 처럼 **원래 그림이 너무 고요한** 장면은 그 규칙대로 구우면 거의 정지로 보인다
+   * (편집장: 「너무 안 움직인다, 새가 좀 날아다니거나 해야겠다」).
+   *
+   * ⚠️ 이건 **의도된 예외**다. 그 장면의 영상은 원본 그림보다 객체가 늘어난다 —
+   *    굽고 나서 뜨는 「객체가 늘었으면 못 쓴다」 경고를 **그 장면에서는 합격으로 읽어야 한다.**
+   *    전역 프롬프트를 고치면 24편 전부가 바뀐다. 그래서 한 장면에만 붙인다.
+   * ⚠️ 과거에 반대 방향으로 과잉 교정한 적이 있다(「잔잔」을 두 번 오독 → 비행 전면 금지).
+   *    푸는 쪽도 **그 장면에만** 푼다.
+   */
+  const prompt = readFileSync(PROMPT_FILE, "utf8")
+    + (process.env.SCENE_PROMPT_ADD ? `\n\n${process.env.SCENE_PROMPT_ADD}\n` : "");
 
-  console.log(`굽는다: ${theme}-${sceneRaw}${suffix}  (${wide ? "가로 16:9" : "세로 3:4"} · 720p · 8.75 크레딧 ≈ 600원)`);
+  console.log(`굽는다: ${theme}-${sceneRaw}${suffix}  (${wide ? "가로 16:9" : "세로 3:4"} · ${SCENE_RES} · ${SCENE_RES === "1080p" ? "17.5 크레딧 ≈ 1,200원" : "8.75 크레딧 ≈ 600원"})`);
   const raw = "/tmp/_scene_raw.mp4";
   /* 🔴 --end-image 를 쓰지 않는다. 쓰면 영상이 정지한다(파일 머리 주석 ①). */
   const url = run(
     `higgsfield generate create wan3_0 --prompt ${JSON.stringify(prompt)} ` +
-    `--start-image "${still}" --aspect-ratio ${wide ? "16:9" : "3:4"} --duration 5 --resolution 720p ` +
+    `--start-image "${still}" --aspect-ratio ${wide ? "16:9" : "3:4"} --duration 5 --resolution ${SCENE_RES} ` +
     `--wait --wait-timeout 12m --wait-interval 8s`
   ).match(/https:\/\/\S+\.mp4/g)?.pop();
   if (!url) throw new Error("생성 실패 — 크레딧(higgsfield account status)과 API 상태를 확인해라");
