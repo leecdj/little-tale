@@ -101,6 +101,31 @@ test("읽어줄게 = ①+② 한 번, scoped:true (이름 실린 문장은 전�
   expect(String(play.mock.calls[0][0])).toContain("언제 그래?");
 });
 
+/**
+ * 🔴 **죽은 버튼 금지**(최종 전수 검수 Important ① · 2026-10-01).
+ *
+ * `useAppendixAudio`는 `storyId`가 없으면 `scoped` 재생을 **조용히 포기한다**(그 가드는 옳다 —
+ * 이름 실린 문장이 전역 `q9/`에 앉는 것을 막는다). 그래서 방어선은 화면 쪽에 하나 더 있어야
+ * 한다: 소리가 날 수 없는 지면에는 **소리 버튼을 그리지 않는다.** 네 살 아이에게 이 알약은
+ * 그 쪽의 유일한 소리 어포던스다.
+ */
+test("스코프가 없으면 읽어줄게 알약이 아예 없다 — 눌러도 안 나는 버튼을 그리지 않는다", () => {
+  for (const tts of [{}, { storyId: null, childName: "토리" }, { storyId: "", childName: "토리" }]) {
+    const { container, unmount } = render(<TalkPage {...base} tts={tts} />);
+    expect(
+      screen.queryByRole("button", { name: /읽어줄게/ }),
+      `storyId 없음(${JSON.stringify(tts)})인데 알약이 떴다 — 누르면 아무 일도 안 난다`,
+    ).toBeNull();
+    /* 지면 자체는 그대로 선다 — 말풍선 둘·도움말·쪽 마크는 소리와 무관하다. */
+    expect(container.textContent).toContain("언제 그래?");
+    expect(screen.getByTestId("talk-page-mark").textContent).toBe("속마음 질문 2 / 4");
+    unmount();
+  }
+  /* 스코프가 있으면 종전 그대로 — 라이브 경로(PreviewStory·샘플북)가 이 갈래다. */
+  render(<TalkPage {...base} />);
+  expect(screen.getByRole("button", { name: /읽어줄게/ })).toBeTruthy();
+});
+
 // ── Task 14: roomy:false(폰·아이패드 세로) = 바텀시트 ──────────────────────
 
 test("roomy:false — 손잡이를 누르면 talk-help-sheet가 뜬다(인라인 talk-help-body는 안 뜬다). 질문 말풍선은 같은 노드", () => {

@@ -71,6 +71,21 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
   const { play } = useAppendixAudio(true, tts);
   const phone = variant === "phone";
   const readText = [...item.say, ...item.ask].map((ln) => lineToText(ln, heroName)).join(" ");
+  /**
+   * 🔴 **스코프가 없으면 알약을 아예 안 그린다**(최종 전수 검수 Important ① · 2026-10-01).
+   *
+   * 읽어줄게는 `scoped: true`로만 재생한다 — ①에 주인공 이름이 실려 전역 `q9/` 캐시에 앉으면
+   * 안 되기 때문이다(보안 P0-4). 그런데 `useAppendixAudio`의 그 방어선은 `storyId`가 없을 때
+   * **조용히 return**한다(`useAppendixAudio.ts:47` — 그 가드 자체는 옳다). 그래서 버튼만 그대로
+   * 두면 네 살 아이가 이 지면의 **유일한 소리 어포던스**를 눌러도 아무 일이 없다 = 거짓
+   * 어포던스. 같은 리포가 `showPageCorners={false}`로 이미 한 번 내린 판정이다
+   * (`PreviewStory`·`SampleBookViewer` 주석 「안 넘어가는데 넘길 수 있다고 말하는 어포던스」).
+   *
+   * ⚠️ 라이브 경로는 언제나 참이다 — `PreviewStory`가 `sessionStorage.getItem("dbStoryId")`를,
+   *    샘플북이 `sample-<id>`를 넘긴다. 거짓이 되는 자리는 **하네스·시연·스토리 ID 유실**이고,
+   *    그때 보여야 할 것은 「눌러도 안 나는 버튼」이 아니라 「버튼이 없는 지면」이다.
+   */
+  const canRead = !!tts.storyId;
 
   return (
     <div
@@ -137,9 +152,11 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
               우선순위가 있다: `min-height`가 `height`를 이긴다(CSS가 자유 치수를 고를 수 있을 때
               min이 하한을 쳐 올린다). 그래서 실제 알약은 44px — 터치 타깃 하한(R10). `h-9`만 지우면
               `size="sm"`의 다른 패딩·폰트 스케일까지 같이 빠지므로 `min-h`만 덧대 44px를 명시한다. */}
-          <Button type="button" variant="default" size="sm" className={cn("self-start rounded-full font-extrabold min-h-[44px]", phone ? "px-3 text-[13px]" : "px-3.5")} onClick={() => void play(readText, { scoped: true })}>
-            <Play aria-hidden /> 읽어줄게
-          </Button>
+          {canRead && (
+            <Button type="button" variant="default" size="sm" className={cn("self-start rounded-full font-extrabold min-h-[44px]", phone ? "px-3 text-[13px]" : "px-3.5")} onClick={() => void play(readText, { scoped: true })}>
+              <Play aria-hidden /> 읽어줄게
+            </Button>
+          )}
         </div>
       </div>
 

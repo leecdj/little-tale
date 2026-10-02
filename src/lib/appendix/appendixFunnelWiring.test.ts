@@ -25,6 +25,20 @@ const dashboard = read("docs/DASHBOARD.md");
 
 const STAGES = ["appendix_opened", "appendix_slot_cleared", "appendix_finished"] as const;
 
+/**
+ * 🔴 **계기판 짝은 네 단계 전부다**(최종 전수 검수 Important ④ · 2026-10-01).
+ *
+ * 위 `STAGES`는 「부록 3단」 테스트의 대상이라 그대로 둔다(이름이 정직해야 한다). 계기판
+ * 쿼리(④번째 짝)는 `talk_opened`까지 **넷**이 대상이다 — 아래 루프가 셋만 돌던 동안
+ * `docs/DASHBOARD.md`에서 속마음질문도달 칸을 지워도 이 스위트가 **초록**이었다. 즉 뒤장을
+ * 반 가른 개편의 유일한 분자가 orphan이 되는 길이 열려 있었다(이 파일 머리 주석의 ④ 그대로).
+ *
+ * ⚠️ 넷은 각각 **다른 짝 집합**을 요구한다: `talk_opened`는 ①클라 ②서버 ③발사 ④계기판을
+ *    전부 갖췄지만(아래 두 테스트 + 이 루프), `appendix_slot_cleared`·`appendix_finished`는
+ *    플래그 ON에서 **분모가 2슬롯으로 바뀔 뿐** 사라지지 않는다. 그래서 ④는 합집합이다.
+ */
+const DASHBOARD_STAGES = [...STAGES, "talk_opened"] as const;
+
 test("부록 3단이 클라·서버 양쪽 목록에 있다 — 한쪽만 고치면 전부 400으로 거부된다", () => {
   for (const stage of STAGES) {
     assert.ok(clientStages.includes(`'${stage}'`), `클라 ClientFunnelStage에 ${stage}가 없다`);
@@ -119,11 +133,21 @@ test("토론 도달도 손잡이가 아니라 읽는 쪽으로 판정한다", ()
 });
 
 /** 숫자가 쌓이는데 읽는 곳이 없으면 그건 계측이 아니다(orphan). */
-test("계기판에 읽는 쿼리가 있다 — 세 단계 전부", () => {
-  for (const stage of STAGES) {
+test("계기판에 읽는 쿼리가 있다 — 네 단계 전부(토론 도달 포함)", () => {
+  for (const stage of DASHBOARD_STAGES) {
     assert.ok(
       dashboard.includes(stage),
       `DASHBOARD.md에 ${stage} 쿼리가 없다 — 숫자는 쌓이는데 아무도 안 본다`,
     );
   }
+});
+
+/**
+ * 🔴 **루프가 정말 넷을 돈다**는 것 자체를 잠근다 — 위 테스트는 목록이 셋으로 줄어도 초록이다
+ *    (그게 이 결함의 모양이었다). 목록의 길이와 내용을 단언하면 누가 `talk_opened`를 빼는 순간
+ *    이름이 아니라 **숫자**가 붉어진다.
+ */
+test("계기판 대상 목록에 토론 도달이 들어 있다 — 목록을 줄이면 이 줄이 먼저 붉어진다", () => {
+  assert.equal(DASHBOARD_STAGES.length, 4, "계기판 대상이 넷이 아니다");
+  assert.ok(DASHBOARD_STAGES.includes("talk_opened"), "talk_opened가 계기판 대상에서 빠졌다 — 고아가 될 길이 열린다");
 });

@@ -7,13 +7,17 @@
 import { readFileSync, existsSync } from "node:fs";
 import { TALK_BOOKS } from "../src/content/talk/index.ts";
 import { lineToText } from "../src/lib/talk/fillHero.ts";
+import { quoteCore, talkQuotesAllIn, talkQuotesOf } from "../src/lib/talk/resolveTalkBook.ts";
 import { appendixBackgroundsFor, appendixThemes } from "../src/lib/appendix/wordDictionary.ts";
+import { STORYBOOK_PAGE_COUNT } from "../src/lib/storyConstants.ts";
 import type { TalkBook, TalkLine } from "../src/lib/talk/talkTypes.ts";
 
 const HERO = "토리";
 const EMOJI = /\p{Extended_Pictographic}/u;
 const words = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
-const core = (q: string) => q.replace(/[“”"]/g, "").trim();
+/* 인용문 정규화는 **런타임 모듈의 함수**를 쓴다(`quoteCore`) — 게이트가 제 것을 따로 가지면
+   「게이트는 통과하는데 `resolveTalkBook`은 못 찾는다」가 성립한다. 판정의 자는 한 벌이다. */
+const core = quoteCore;
 /**
  * 어절 양 끝의 문장부호·따옴표를 떼고 정확히 그 낱말인지 본다 — 부분일치는 ‘왜가리’ 같은
  * 오탐을 낸다. 끝만 떼면 여는 따옴표에 붙은 “왜(대사 시작)가 빠져나간다(2026-10-01 재검토) — 양 끝을 뗀다.
@@ -47,6 +51,20 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
 
   /** 한 문항의 문장 규칙 — 문항·예비가 **같은 함수**를 지난다(규칙이 두 벌이 되지 않는다). */
   function lint(it: TalkBook["items"][number], report: (m: string) => void): void {
+    /*
+      🔴 **쪽 번호의 범위**(최종 전수 검수 Important ② · 2026-10-01). 종전 게이트는 「1번 쪽 <
+         2번 쪽」만 봤다 — `0`·`11`·`70`이 전부 통과했고, 그러면 `buildTalkLeaves`가
+         `pages.find(...)`에서 못 찾아 **그림 없는 쪽 객체로 폴백**한다(`talkPages.tsx:75`).
+         화면에는 자리표시자가 서는데 밀리 ①은 「그 쪽 그림에 보이는 것」을 말하고 있다 =
+         없는 삽화를 설명하는 지면이다. 94문항 저작에서 오타 한 번이면 나는 결함이라, 숫자가
+         아니라 **본문 장수 상수**로 막는다(`STORYBOOK_PAGE_COUNT` — 15→10 전환 때 바뀐 값이다).
+      ⚠️ 예비(`spare`)에도 건다 — 꽂히는 순간 같은 결함이 되고, 예비의 존재 이유가 「쓸 때
+         바로 꽂을 수 있음」이다(`TalkBook.spare` 주석). 쪽 **순서**만 예비에서 빠진다.
+    */
+    const page = it.scene.page;
+    if (!Number.isInteger(page) || page < 1 || page > STORYBOOK_PAGE_COUNT) {
+      report(`쪽 번호 ${page}는 1~${STORYBOOK_PAGE_COUNT} 밖 — 그 쪽 삽화가 없어 밀리가 없는 그림을 말한다`);
+    }
     const childLines: TalkLine[] = [...it.say, ...it.ask];
     for (const ln of childLines) {
       const t = lineToText(ln, HERO);
@@ -87,12 +105,63 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
 }
 
 /** 배경 → 시드 인덱스(팔레트 순서) → 산문 파일 `docs/content/book-prose-candidates/<theme>-s<seed><branch>-10p.json` */
-export function proseFor(book: TalkBook): string | null {
-  const seed = appendixBackgroundsFor(book.theme).indexOf(book.background);
+export function proseAt(theme: string, background: string, branch: "A" | "B"): string | null {
+  const seed = appendixBackgroundsFor(theme).indexOf(background);
   if (seed < 0) return null;
-  const path = `docs/content/book-prose-candidates/${book.theme}-s${seed}${book.branch}-10p.json`;
+  const path = `docs/content/book-prose-candidates/${theme}-s${seed}${branch}-10p.json`;
   if (!existsSync(path)) return null;
   return (JSON.parse(readFileSync(path, "utf8")).pages as string[]).join("\n");
+}
+
+/** 그 권 자신의 산문. 인용문 검사(`checkTalkBook`)가 쓴다. */
+export const proseFor = (book: TalkBook): string | null => proseAt(book.theme, book.background, book.branch);
+
+/** 형제 분기 — 한 (테마, 배경) 짝에는 A·B 둘뿐이다(팔레트 구조). */
+const sibling = (branch: "A" | "B"): "A" | "B" => (branch === "A" ? "B" : "A");
+
+/**
+ * 🔴 **분기 모호성 — 저작 시점에 깨져야 하는 계약**(최종 전수 검수 Important ③ · 2026-10-01).
+ *
+ * FE는 그 책이 A인지 B인지 모른다. `resolveTalkBook`은 테마·배경이 같은 후보 중 **인용문이
+ * 전부 그 책 산문에 있는 권이 정확히 하나일 때만** 돌려주고, 아니면 `null`을 낸다 — 그러면
+ * 독자는 조용히 종전 낱말놀이 4장을 받는다. 그런데 **결제 문구는 플래그만 읽는다**
+ * (`backMatterCopy`) — 이미 「속마음 질문 2장」을 약속한 상태다. 즉 모호한 권 하나가
+ * 「돈 받고 안 준 쪽」이 되고, 아무 로그도 남지 않는다.
+ *
+ * 그래서 저작 때 묻는다: **그 권의 인용문 열쇠가 형제 분기의 산문으로도 전부 참이 되는가.**
+ * 참이면 두 가지 중 하나가 일어난다 —
+ *   ① 형제도 저작돼 있으면 후보가 둘이라 `null`(조용한 폴백 = 거짓 약속)
+ *   ② 형제가 아직 저작 전이면, **형제 책을 읽는 독자에게 이 권의 문항이 뜬다**(더 나쁘다 —
+ *      밀리가 그 책에 없는 장면을 말한다)
+ * 둘 다 「인용문이 권을 특정하지 못한다」는 한 원인에서 나오므로 한 검사로 막는다.
+ *
+ * 판정식은 **런타임과 같은 함수**(`talkQuotesAllIn`)다 — 여기서 인용문을 다시 긁으면 두 셈이
+ * 갈리는 날 게이트가 초록인 채 라이브만 못 고른다.
+ */
+export function checkBranchUniqueness(
+  books: readonly TalkBook[],
+  proseOf: (theme: string, background: string, branch: "A" | "B") => string | null = proseAt,
+): string[] {
+  const v: string[] = [];
+  for (const b of books) {
+    const other = sibling(b.branch);
+    const otherProse = proseOf(b.theme, b.background, other);
+    const quotes = talkQuotesOf(b);
+    if (otherProse === null) {
+      v.push(`${b.theme}/${b.background}: 분기 ${other} 산문 파일이 없어 ${b.branch}의 유일성을 증명할 수 없다 — 배경 이름·시드 확인`);
+      continue;
+    }
+    if (quotes.length === 0) {
+      v.push(`${b.theme}/${b.background}: 분기 ${b.branch}에 책 인용문({q})이 0개 — 열쇠가 없으면 ${other}와 구분되지 않는다(문항에 {q} 한 줄 이상)`);
+      continue;
+    }
+    if (talkQuotesAllIn(b, otherProse)) {
+      v.push(
+        `${b.theme}/${b.background}: 분기 ${b.branch}의 인용문이 분기 ${other} 산문에도 전부 있다 — resolveTalkBook이 ${b.branch}/${other}를 구분하지 못한다(인용문: ${quotes.join(" / ")})`,
+      );
+    }
+  }
+  return v;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -107,11 +176,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       violations.push(`${b.theme}/${b.background}/${b.branch}: 검사 중 예외 — ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+  /* 분기 모호성 — 권별 검사가 아니라 (테마, 배경) 짝의 성질이라 따로 돈다(위 머리 주석). */
+  try {
+    violations.push(...checkBranchUniqueness(TALK_BOOKS));
+  } catch (e) {
+    violations.push(`분기 모호성 검사 중 예외 — ${e instanceof Error ? e.message : String(e)}`);
+  }
   // 저작 진행판 — 테마별 몇 권이 들어왔나(미착수는 결함이 아니라 «아직»)
   for (const theme of appendixThemes()) {
     const have = TALK_BOOKS.filter((b) => b.theme === theme).length;
     console.log(`${theme.padEnd(10)} ${have}/8`);
   }
   if (violations.length) { console.error(violations.join("\n")); process.exit(1); }
-  console.log(`talk-content: ${TALK_BOOKS.length}권 · 위반 0`);
+  /*
+    🔴 **분자를 항상 찍는다** — 「N/48권」은 플래그 ON의 선행조건이다(docs/BACKLOG.md). 결제
+       문구는 플래그만 읽고 모든 구매자에게 2+2를 약속하므로, 48권이 아닌 상태로 켜면 저작
+       안 된 권이 조용히 낱말놀이 4장을 받는다 = 거짓 약속. 숫자가 눈에 보여야 그 선행조건을
+       사람이 확인할 수 있다.
+  */
+  console.log(`talk-content: ${TALK_BOOKS.length}/48권 · 위반 0`);
 }
