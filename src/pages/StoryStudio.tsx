@@ -4319,7 +4319,12 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                               (같은 이유로 `top` 값은 안 맞는다 — 띠가 그 함정에 빠져 있었다.) */
                         "absolute bottom-[24px] left-[20px] right-[20px] z-20 " +
                         "grid grid-cols-1 sm:grid-cols-2 gap-[6px] " +
-                        "md:bottom-[20px] md:left-[555px] md:right-[43px] md:gap-[10px]"
+                        /* 🔴 데스크톱은 **폭을 고정**한다 — `left`+`right` 로만 묶으면 화면이 넓어질수록
+                           상자가 넓어지고, 카드가 정사각형이라 **세로로도 자라** 말풍선 띠를 덮는다.
+                           실측 2026-10-01: 1280×800 에서 카드 400~780(높이 380) vs 띠 아랫변 483
+                           → **83px 겹침**(셋째 말풍선이 68px 가려졌다). 시안 기준(1100)에서만 재서
+                           못 봤다. 502 = 시안의 그 폭(555~1057) 그대로이고, 오른쪽 끝 43 도 그대로다. */
+                        "md:bottom-[20px] md:left-auto md:w-[502px] md:right-[43px] md:gap-[10px]"
                       : "mb-3 short:mb-1 grid grid-cols-1 sm:grid-cols-2 gap-2"
                   }
                 >
