@@ -112,16 +112,20 @@ test("ask 첫 줄은 경험 확인 꼴 — ‘~볼래?’는 더 이상 허용�
   assert.ok(v.some((m) => m.includes("ask 첫 줄은 경험 확인 꼴")));
 });
 
-/** 「나도 ~」 다리는 wish가 아닌 문항 전부 — 라이브는 2번(self), 예비는 둘 다. */
-test("2문항 say 마지막 줄은 「나도 ~」 다리 문장이어야 한다", () => {
-  const bad = clone();
-  bad.items[1].say = [["별이 하늘까지 못 올라가서"], ["토리 가슴이 쿵쾅쿵쾅 뛰었어."]];
-  const v = checkTalkBook(bad, prose);
-  assert.ok(v.some((m) => m.includes("문항2") && m.includes("「나도 ~」 다리")), v.join(" | "));
-  /* wish(1번)는 다리 문장을 요구하지 않는다 — 그 칸은 아이가 신나서 답하는 자리다. */
-  const wish = clone();
-  wish.items[0].say = [["{주인공:이가} 별가루를 손에 모았어."]];
-  assert.deepEqual(checkTalkBook(wish, prose).filter((m) => m.includes("「나도 ~」 다리")), []);
+/**
+ * 🔴 **「나도 ~」 다리 요구는 폐지됐다**(규칙 A · 편집장 2026-10-02 · 스펙 §13.4) — 다리가
+ * 뒤따르는 질문을 미리 말해 버렸다. 종전에는 그 다리를 **요구하는** 테스트가 여기 있었다.
+ * 지금은 그 반대를 잠근다: 다리 없는 두 줄 ①이 **위반을 내지 않아야** 한다(규칙이 조용히
+ * 되살아나면 48권 저작이 통째로 붉어진다).
+ */
+test("2문항 ①이 다리 없는 두 줄이어도 위반 0 — 폐지된 「나도 ~」 규칙이 되살아나지 않는다", () => {
+  const two = clone();
+  two.items[1].say = [["별이 하늘까지 못 올라가서"], ["토리 가슴이 쿵쾅쿵쾅 뛰었어."]];
+  assert.deepEqual(checkTalkBook(two, prose), [], "다리 없는 ①을 게이트가 반려했다");
+  /* 예비(other·together)도 같다 — 규칙이 한 벌이므로 한쪽만 살아날 수 없다. */
+  const spare = clone();
+  spare.spare![0].say = [["아기 별이 잿빛이 되어 슬퍼 보여서"], ["토리는 별을 두 손으로 안아 줬어."]];
+  assert.deepEqual(checkTalkBook(spare, prose).filter((m) => m.includes("예비")), [], "예비에 다리를 요구한다");
 });
 
 test("칩 라벨은 세 문구 고정 — 순서·문구가 다르면 위반", () => {
@@ -170,7 +174,7 @@ test("도움말 ‘~주세요’ 종결은 통과, ‘~좋아요’ 종결은 �
 });
 
 // --- Fix 2: 한 권이 깨져도(say 0줄·follow 2개) 나머지 검사·진행판이 죽지 않는다 ---
-test("say가 비어 있으면(0줄) 위반을 내고 — 던지지 않는다(나도 다리 검사가 인덱싱으로 크래시하지 않음)", () => {
+test("say가 비어 있으면(0줄) 위반을 내고 — 던지지 않는다(줄 검사가 인덱싱으로 크래시하지 않음)", () => {
   const bad = clone();
   bad.items[1].say = [] as unknown as TalkBook["items"][1]["say"];
   let v: string[] = [];
@@ -280,7 +284,7 @@ test("형제 분기 산문 파일이 없으면 위반 — 유일성을 «증명 
 test("인용문이 0개면 위반 — 열쇠가 없는 권은 애초에 특정될 수 없다", () => {
   const noQuote = clone();
   noQuote.items[0].say = [["{주인공:이가} 별가루를 손에 모았어."]];
-  noQuote.items[1].say = [["별이 하늘까지 못 올라갔어."], ["나도 그럴 때가 있어."]];
+  noQuote.items[1].say = [["별이 하늘까지 못 올라갔어."], ["토리 가슴이 쿵쾅쿵쾅 뛰었어."]];
   const v = checkBranchUniqueness([noQuote]);
   assert.equal(v.length, 1, v.join(" | "));
   assert.ok(v[0].includes("인용문({q})이 0개"), v[0]);

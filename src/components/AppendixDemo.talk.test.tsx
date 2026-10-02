@@ -70,6 +70,14 @@ const TALK_ITEMS = DEMO_TALK_BOOK.items;
  * 비트다(§13.1 순서 역전 — 책과 같은 순서).
  */
 const ON_TITLES = [TALK_LABEL, TALK_LABEL, DEMO_BEATS[0].title, DEMO_BEATS[1].title];
+/**
+ * ②(내 마음)의 첫 질문 — **저작에서 읽는다.** 여기 리터럴로 타이핑하면 그게 복제고, 질문
+ * 문구가 바뀔 때(규칙 B · 편집장 2026-10-02) 테스트만 조용히 옛 문구를 지킨다.
+ */
+const ASK_SELF = fillHero(
+  TALK_ITEMS[1].ask[0].map((p) => (typeof p === 'string' ? p : p.q)).join(''),
+  DEMO_SAMPLE.heroName,
+);
 
 /**
  * 🔴 **시연의 책 = 랜딩이 열어 주는 책**(Task 17 · 편집장 2026-10-01). 종전 시연은 기준형
@@ -151,7 +159,7 @@ test('ON: 레일을 누르면 그 장으로 건너뛴다 — 4비트(속마음 �
 
   act(() => { buttons[1].click(); }); // 2번째 = 속마음 질문 ②(내 마음)
   expect(openTitle(container)).toBe(TALK_LABEL);
-  expect(container.textContent).toContain('너도 가슴이 쿵쾅쿵쾅 뛸 때가 있어?');
+  expect(container.textContent).toContain(ASK_SELF);
   // 3·4번째는 낱말놀이 — 제목이 그 둘이어야 한다(자리와 활동이 어긋나지 않았다).
   act(() => { buttons[2].click(); });
   expect(openTitle(container)).toBe(DEMO_BEATS[0].title);
@@ -173,13 +181,13 @@ test('ON: 스크린리더 요약 제목은 「속마음 질문 2장 + 낱말놀�
   /* 🔴 **읽는 순서도 바퀴와 같다**(§13.1) — 질문 절이 낱말 절보다 **앞**에 있어야 한다.
      눈으로 보는 순서와 귀로 듣는 순서가 어긋나면 낭독 사용자만 다른 책을 읽는다. */
   const sr = container.querySelector('.sr-only')!.textContent ?? '';
-  const askAt = sr.indexOf('너도 가슴이 쿵쾅쿵쾅 뛸 때가 있어?');
+  const askAt = sr.indexOf(ASK_SELF);
   const wordsAt = sr.indexOf('이 책 전용 낱말');
   expect(askAt, '질문 절이 요약에 없다').toBeGreaterThan(-1);
   expect(wordsAt, '낱말 절이 요약에 없다').toBeGreaterThan(-1);
   expect(askAt, '요약이 낱말 절부터 읽는다 — 바퀴 순서(속마음 질문 먼저)와 어긋난다').toBeLessThan(wordsAt);
   // 질문 두 줄도 요약에 실린다(질문 절 + 낱말 절, 두 절).
-  expect(container.textContent).toContain('너도 가슴이 쿵쾅쿵쾅 뛸 때가 있어?');
+  expect(container.textContent).toContain(ASK_SELF);
   // 폐기된 이름(§11)은 렌더된 DOM 어디에도 없다 — 리터럴로 적지 않는다(소스 래칫이 훑는다).
   expect(container.textContent).not.toContain(['이야기', '나누기'].join(' '));
 });

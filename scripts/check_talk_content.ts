@@ -77,12 +77,14 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
     if (it.say.length < 1 || it.say.length > 3) report(`say는 1~3줄(${it.say.length})`);
     if (it.ask.length !== 2) report(`ask는 2줄(${it.ask.length})`);
     if (it.ask.length > 0 && !/(있어|좋겠어)\?$/.test(lineToText(it.ask[0], HERO))) report(`ask 첫 줄은 경험 확인 꼴: ${lineToText(it.ask[0], HERO)}`);
-    /* 「나도 ~」 다리 문장 — wish가 아닌 문항 전부(self·other·together). 아이가 자기 경험을
-       꺼내기 전에 밀리가 먼저 자기 얘기를 한다. */
-    if (it.kind !== "wish" && it.say.length > 0) {
-      const last = lineToText(it.say[it.say.length - 1], HERO);
-      if (!/^나도 /.test(last)) report(`마지막 서술 줄은 「나도 ~」 다리: ${last}`);
-    }
+    /*
+      🔴 **「나도 ~」 다리 문장 요구는 폐지됐다**(규칙 A · 편집장 2026-10-02 · 스펙 §13.4).
+         게이트가 **요구하던** 줄이다 — 「나도 기다리는 동안 가슴이 콩닥거려.」 뒤에 곧바로
+         「너도 가슴이 콩닥콩닥할 때가 있어?」가 와서, 다리가 **뒤따르는 질문을 미리 말해
+         버렸다**. 이제 ①은 장면 두 줄이고 그다음이 바로 질문이다(장면 → 질문).
+      ⚠️ 되살리지 말 것. 새 검사를 보태지도 않았다 — 편집장이 **푼** 규칙이다. 「소리말은
+         ①에만」(규칙 B)은 낱말 목록이 열려 있어 기계가 아니라 사람 검수의 자다(조건 7).
+    */
     for (const [k, t] of Object.entries(it.help)) {
       const trimmed = t.trim();
       if (t.length > 72) report(`도움말 ${k} 72자 초과(${t.length})`);
