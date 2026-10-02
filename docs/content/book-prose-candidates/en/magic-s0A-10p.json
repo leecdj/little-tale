@@ -4,28 +4,28 @@
   "branch": 0,
   "label": "magic s0A",
   "pages": [
-    "A silver mist spread all through the magic forest.\n{주인공} popped out from between the trees.\n{주인공} gathered stardust in both hands.\nThe sparkly dust stuck to {주인공}'s hands.\n{주인공} %PLAY_ACT%.\n“My hands are magic hands!”",
-    "Just then, the bushes flickered softly.\nThe closer {주인공} got, the dimmer the light became.\n“Huh? Is someone breathing?”\n{주인공} %APPROACH_ACT%.\nThe baby star was curled up in the grass.\nIts whole body had turned gray.",
-    "“I fell from the sky,”\nThe baby star said in a tiny, sad voice.\n{주인공} held it with both hands and shouted.\n“Twinkle, twinkle, light up!”\nBut the hands stayed quiet.\n“How can I make it shine?”",
-    "{주인공} sat next to the baby star.\n“I won’t leave you alone.”\n“I’ll make sure your light shines!”\nJust then, %HELPER% came through the mist.\n%HELPER% whispered.\n“A star needs to be in its place to shine.”\n“Let’s follow the stardust.”",
-    "The three of them followed the stardust, step by step.\n%HELPER% looked ahead to check the way.\nBut the path was filled with bouncy mushrooms!\n“The path is all bouncy!”\n{주인공} %OBSTACLE_ACT%.\nThe three of them burst into giggles.",
-    "{주인공} %MID_ACT%.\nAfter a while, the tallest tree in the forest appeared.\nThe top seemed to touch the sky.\n“Twinkle, twinkle, light up!”\nThe gray edges glimmered softly.\n“Now we just need to go up to the sky!”",
-    "The baby star spread its little light.\nIt floated up a bit, then plopped down.\nThe sky was so, so high.\n“How can we get up there?”\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered.\n“There must be a way.”",
-    "{주인공} and %HELPER% looked up at the sky.\n%SOL1_ACT%\n“Goodbye! Be brave!”\nThe baby star got closer and closer to the sky.\n{주인공} held both hands tight.",
-    "The baby star stopped right in the middle of the sky.\nIt found its place!\n{주인공} and %HELPER% shouted.\n“Twinkle, twinkle, light up!”\nPop! The night sky smiled brightly.",
-    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThe baby star wiggled with joy.\nStardust softly fell from the sky.\n“Thank you, baby star.”\n“Let’s twinkle together tomorrow night too!”"
+    "A silver mist spread all through the magic forest.\n{주인공} popped out from between the trees.\nTap, tap! Stardust stuck to the back of each hand.\n{주인공} %PLAY_ACT%.\n“My hands are magic hands!”\nJust then, there was a tiny sound.\n“Hmm? What’s that sound?”",
+    "The bushes near the sound flickered softly.\n“Over there!”\n{주인공} %APPROACH_ACT%.\nA baby star was curled up quietly in the grass.\nBut its whole body was grey.\n“Why is this star so dark?”",
+    "“I fell from the sky,”\nThe baby star said with a grumpy little sigh.\n{주인공} held it with both hands and shouted.\n“Twinkle, twinkle, light up!”\nBut inside those hands, it stayed dark and quiet.\n{주인공} blew a warm hooo on it too, but it was no use.\n“How can I light it up?”",
+    "{주인공} sat next to the baby star.\n“I won’t leave you here alone. I’ll light you up, I promise!”\nJust then, %HELPER% popped out of the mist.\nAnd whispered, very softly.\n“A star needs to be in its place to light up. The stardust it dropped will make a trail.”\n“Okay! Let’s follow the stardust!”",
+    "The three of them walked along the stardust trail.\nBut the path ahead was covered in bouncy mushrooms.\nBoing! %HELPER% stepped on one and bounced high into the air.\n“Whoa! The path is all bouncy!”\n{주인공} %OBSTACLE_ACT%.\nThe three of them burst into giggles.",
+    "{주인공} %MID_ACT%.\nAt last, they reached the tallest tree in the forest.\nThe top was so high they couldn’t even see it.\n“All three together! Twinkle, twinkle, light up!”\nThen the grey edges gave a little twinkle.\n“It glowed! Now we just need to go up to the sky!”",
+    "The baby star fluttered, flap, flap, and flew up with all its might.\n“Just a little more!”\nBut plop, it sank right back down.\nThe night sky was so, so high.\n{주인공}'s heart went thump, thump, thump.\nJust then, %HELPER% whispered softly.\n“Don’t worry. There must be a way.”",
+    "{주인공} and %HELPER% shouted together.\n“Night sky, please help the baby star!”\n%SOL1_ACT%\n“Goodbye! Be brave!”\n{주인공} held both hands tight.\n“Please, light up!”",
+    "The baby star stopped right in the middle of the sky.\n“There! It found its spot!”\n{주인공} pressed both hands together and shouted again.\n“Twinkle, twinkle, light up!”\nFlash! The baby star lit up, dazzling bright.\nThe night sky, the forest, everything turned bright!",
+    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nUp in the sky, the baby star twinkled, blink, blink.\n“Thank you! Oh, thank you!”\nStardust drifted softly down.\n{주인공} waved a hand.\n“Let’s twinkle together tomorrow night too!”"
   ],
   "language": "en",
   "sourceKo": [
-    "마법 숲에 은빛 안개가 깔렸어요.\n{주인공:이가} 나무 사이로 쏙 나타났지요.\n{주인공:이는} 별가루를 두 손에 모았어요.\n반짝 가루가 손등에 톡톡 붙었어요.\n{주인공:이는} %PLAY_ACT%.\n“내 손, 마법 손!”",
-    "그때 풀숲이 희미하게 깜빡였어요.\n가까이 갈수록 빛이 여렸어요.\n“어? 누가 숨 쉬나?”\n{주인공:이는} %APPROACH_ACT%.\n풀밭에 아기 별이 살며시 웅크리고 있었어요.\n온몸이 잿빛으로 어두워져 있었답니다.",
-    "“나, 하늘에서 떨어졌어.”\n아기 별이 시무룩하게 작은 목소리로 말했어요.\n{주인공:이는} 두 손으로 보듬고 외쳤지요.\n“반짝반짝, 켜져라!”\n하지만 손안은 조용했어요.\n“어떻게 켜야 하지?”",
-    "{주인공:이는} 아기 별 곁에 앉았어요.\n“혼자 두고 가지 않을게.”\n“네 빛을 꼭 켜 줄게!”\n그때 %HELPER_가% 안개 사이로 다가왔어요.\n%HELPER_가% 귓속말로 말했지요.\n“별은 제자리에 있어야 켜져.”\n“별가루를 따라가 보자.”",
-    "셋은 별가루를 따라 한 발씩 걸었어요.\n%HELPER_가% 앞에서 길을 살폈지요.\n그런데 길목에 점프 버섯이 잔뜩 돋아 있었어요.\n“길이 통통 튀네!”\n{주인공:이는} %OBSTACLE_ACT%.\n셋은 깔깔 웃음이 터졌지요.",
-    "{주인공:이는} %MID_ACT%.\n그렇게 한참 가니 숲에서 가장 높은 나무가 나타났어요.\n꼭대기가 하늘에 닿을 듯했지요.\n“반짝반짝, 켜져라!”\n잿빛 가장자리가 살짝 빛났어요.\n“이제 하늘로 올라가면 돼!”",
-    "아기 별이 파닥, 작은 빛을 활짝 폈어요.\n조금 떠오르다 폭 내려앉았지요.\n하늘이 너무너무 높았어요.\n“저기까지 어떻게 올라가?”\n{주인공}의 가슴이 쿵쾅쿵쾅 뛰었답니다.\n%HELPER_가% 속삭였지요.\n“방법이 있을 거야.”",
-    "{주인공:이는} %HELPER_와% 하늘을 올려다보았어요.\n%SOL1_ACT%\n“잘 가! 씩씩하게!”\n아기 별이 점점 하늘과 가까워졌지요.\n{주인공:이는} 두 손을 꼭 모았답니다.",
-    "아기 별이 하늘 한가운데 딱 멈췄어요.\n제자리를 찾은 거예요!\n{주인공:이는} %HELPER_와% 외쳤답니다.\n“반짝반짝, 켜져라!”\n파앗! 밤하늘이 환하게 웃었어요.",
-    "“우리가 켰다!”\n{주인공:이는} %CELEBRATE_ACT%.\n아기 별은 초롱초롱 몸을 흔들었지요.\n별가루가 하늘에서 사르르 내렸어요.\n“고마워, 아기 별아.”\n“내일 밤에도 우리 같이 반짝이자!”"
+    "마법 숲에 은빛 안개가 깔렸어요.\n{주인공:이가} 나무 사이로 쏙 나타났지요.\n별가루가 손등에 톡톡 붙었답니다.\n{주인공:이는} %PLAY_ACT%.\n“내 손, 마법 손!”\n그때 작은 소리가 났어요.\n“음? 무슨 소리지?”",
+    "소리 나는 쪽 풀숲이 희미하게 깜빡였어요.\n“저기다!”\n{주인공:이는} %APPROACH_ACT%.\n풀밭에 아기 별이 살며시 웅크리고 있었지요.\n그런데 온몸이 잿빛이었답니다.\n“별이 왜 깜깜하지?”",
+    "“나, 하늘에서 떨어졌어.”\n아기 별이 시무룩하게 말했어요.\n{주인공:이는} 두 손으로 보듬고 외쳤지요.\n“반짝반짝, 켜져라!”\n하지만 손안은 캄캄, 조용했답니다.\n입김도 호오 불어 보았지만 소용없었어요.\n“어떻게 켜 주지?”",
+    "{주인공:이는} 아기 별 곁에 앉았어요.\n“혼자 두고 가지 않을게. 꼭 켜 줄게!”\n그때 %HELPER_가% 안개 속에서 쑥 나타났지요.\n그리고 가만히 귓속말을 했답니다.\n“별은 제자리에 있어야 켜져. 흘린 별가루가 쭉 이어져 있을 거야.”\n“좋아! 별가루를 따라가 보자!”",
+    "셋은 별가루를 따라 걸었어요.\n그런데 길목에 점프 버섯이 잔뜩 돋았지요.\n통! %HELPER_가% 버섯을 밟고 튕겨 올랐어요.\n“으악! 길이 통통 튀어!”\n{주인공:이는} %OBSTACLE_ACT%.\n셋은 깔깔 웃음이 터졌답니다.",
+    "{주인공:이는} %MID_ACT%.\n드디어 가장 높은 나무 앞에 닿았지요.\n꼭대기는 보이지도 않았어요.\n“셋이 같이! 반짝반짝, 켜져라!”\n그러자 잿빛 가장자리가 반짝 빛났답니다.\n“빛났어! 이제 하늘로 가면 돼!”",
+    "아기 별이 파닥파닥, 힘껏 날아올랐어요.\n“조금만 더!”\n그런데 폭, 도로 내려앉고 말았지요.\n밤하늘은 너무너무 높았어요.\n{주인공}의 가슴이 쿵쾅쿵쾅 뛰었답니다.\n그때 %HELPER_가% 가만히 속삭였지요.\n“걱정 마. 방법이 꼭 있을 거야.”",
+    "{주인공:이는} %HELPER_와% 함께 외쳤어요.\n“밤하늘아, 아기 별 좀 도와줘!”\n%SOL1_ACT%\n“잘 가! 씩씩하게!”\n{주인공:이는} 두 손을 꼭 모았답니다.\n“제발, 켜져라!”",
+    "아기 별이 하늘 한가운데 딱 멈췄어요.\n“저기야! 제자리를 찾았어!”\n{주인공:이는} 두 손을 모으고 다시 외쳤지요.\n“반짝반짝, 켜져라!”\n파앗! 아기 별이 눈부시게 켜졌답니다.\n밤하늘도, 숲도, 온통 환해졌어요!",
+    "“우리가 켰다!”\n{주인공:이는} %CELEBRATE_ACT%.\n하늘에서 아기 별이 초롱초롱 깜빡였지요.\n“고마워! 정말 고마워!”\n별가루가 사르르 내렸답니다.\n{주인공:이는} 손을 흔들었어요.\n“내일 밤에도 우리 같이 반짝이자!”"
   ]
 }

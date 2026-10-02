@@ -4,28 +4,28 @@
   "branch": 1,
   "label": "magic s0B",
   "pages": [
-    "A silver mist slowly spread all through the magic forest.\n{주인공} went between the trees and gathered star dust.\nWhoosh! The dust flew right up to {주인공}'s nose.\n{주인공} %PLAY_ACT%.\n“My hand is a magic hand!”",
-    "Just then, a big mushroom wobbled all by itself.\nA sniffle came from behind the mushroom.\n{주인공} stopped walking.\n“Who’s there?”\n{주인공} %APPROACH_ACT%.\nThere was the little fairy, hugging a gray star tight.",
-    "The little fairy spoke in a tiny voice.\n“The starlight went out. I couldn’t keep it safe.”\n{주인공} sat down next to the fairy.\n“You must feel really upset.”\nThe fairy hung its head low.",
-    "Just then, %HELPER% heard the sound and came over.\n“Starlight shines again when it hears laughing.”\n{주인공} looked at the fairy.\n“Then let’s go find the laughing flower!”\n%HELPER% pointed to the star dust on the ground.\n“There’s star dust around the laughing flower.”\nThe three of them followed the star dust along the path.",
-    "The three of them followed the stardust, step by step.\n%HELPER% looked ahead to check the way.\nBut oh no, so many bouncy mushrooms on the ground!\nBoing! They bounced up as soon as they stepped on one.\n“The forest wants to play with us!”\n{주인공} %OBSTACLE_ACT%.",
-    "{주인공} and %HELPER% reached a round clearing.\nBut the wish flower was nowhere to be seen.\n{주인공} %MID_ACT%.\n“It’s okay. Let’s look together.”\nTears welled up in the fairy’s eyes.",
-    "Just then, the little fairy started to cry out loud.\n“Boo hoo, I couldn’t keep the starlight safe…”\nTears fell and made puddles.\nThe forest flowers drooped their heads.\n%HELPER% spoke softly.\n“It’s okay to cry. We’re here with you.”",
-    "{주인공} and %HELPER% sat close to the fairy.\n%SOL1_ACT%\nThen wiped away the tears and sniffled.\nA tiny smile started to appear.",
-    "{주인공} looked at the stardust left in one hand.\nIt was the same dust {주인공} blew before.\n“Should I blow it softly?”\nWhoosh! The dust landed on the fairy’s nose.\n“Achoo!” The fairy burst into giggles.\nRight then, the laughing flower bloomed, and the gray star lit up bright.",
-    "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nThe little fairy waved too.\nThe little fairy held the baby star up high.\n“Thank you, fairy.”\n“Let’s laugh together next time too!”"
+    "A silver mist slowly spread all through the magic forest.\n{주인공} gathered stardust between the trees.\nWhoosh! The dust tickled the tip of {주인공}’s nose.\n“My hand is a magic hand!”\n{주인공} %PLAY_ACT%.\nJust then, a tiny sound came from somewhere.\n“Huh? What’s that sound?”",
+    "Over where the sound came from, a big mushroom wobbled and wobbled.\n“Is that mushroom dancing?”\nA sniffle came from behind the mushroom.\n“Who’s there?”\n{주인공} %APPROACH_ACT%.\nA little fairy was hugging a grey star tight.",
+    "The little fairy spoke in a tiny voice.\n“The starlight went out. I couldn’t keep it safe.”\n{주인공} sat down quietly beside the fairy.\n“You must feel really upset.”\nThe fairy hung its head low.\n“How can we turn it back on?”",
+    "Just then, %HELPER% came over and spoke.\n“Starlight turns back on when it meets laughter. Go find the laughing flower.”\n“Really? Then let’s go!”\n%HELPER% pointed at the stardust.\n“There’s stardust all around the laughing flower.”\nThe three of them set off, following the stardust.",
+    "The three of them walked along, following the stardust.\nBut oh no, so many bouncy mushrooms on the ground!\nAs soon as {주인공} stepped on one, boing! {주인공} bounced up high.\n“Wow, the forest wants to play with us!”\n{주인공} %OBSTACLE_ACT%.\n“I can see a bright spot over there!”",
+    "At last, the three of them reached a round clearing.\nBut there was not one laughing flower.\n“It has to be right here…”\n{주인공} %MID_ACT%.\n“It’s okay. Let’s look together.”\nTears welled up in the fairy’s eyes.",
+    "Just then, the little fairy started to cry out loud.\n“Boo hoo, I couldn’t keep the starlight safe…”\nTears fell and made puddles.\nThe forest flowers drooped their heads, too.\n%HELPER% spoke softly.\n“It’s okay to cry. We’re here with you.”",
+    "{주인공} and %HELPER% sat close to the fairy.\n%SOL1_ACT%\nThen the fairy wiped the tears away.\nThe corner of the fairy’s lip lifted up, just a little.\n“Huh? You just smiled, didn’t you?”",
+    "{주인공} looked at the stardust in one hand.\n“Tickle-tickle magic, here it goes!”\nWhoosh! The dust landed right on the fairy’s nose.\n“Achoo!”\nThe dust flew up with a sparkle, and the fairy let out a great big giggle.\nThe laughing flower bloomed wide, and pop! The light came back on in the grey star.",
+    "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nThe little fairy smiled big and waved too.\nThe fairy held the baby star up high.\n“Thank you! The star is shining bright again!”\n“Let’s laugh together next time too!”"
   ],
   "language": "en",
   "sourceKo": [
-    "마법 숲에 은빛 안개가 스르르 깔렸어요.\n{주인공:이가} 나무 사이로 들어가 별가루를 모았어요.\n후욱! 가루가 코끝까지 날아왔지요.\n{주인공:이는} %PLAY_ACT%.\n“내 손이 마법 손이다!”",
-    "그때 커다란 버섯이 혼자 흔들흔들했어요.\n버섯 뒤에서 훌쩍 소리가 났어요.\n{주인공:이가} 걸음을 멈췄지요.\n“누구 있어?”\n{주인공:이는} %APPROACH_ACT%.\n그곳에는 꼬마 요정이 잿빛 별을 꼭 안고 있었답니다.",
-    "꼬마 요정이 작은 목소리로 말했어요.\n“별빛이 꺼졌어. 내가 못 지켰어.”\n{주인공:이가} 요정 곁에 앉았어요.\n“많이 속상했구나.”\n요정은 고개를 푹 숙였어요.",
-    "그때 %HELPER_가% 소리를 듣고 다가왔지요.\n“별빛은 웃음소리를 만나면 다시 켜져.”\n{주인공:이가} 요정을 바라보았어요.\n“그럼 웃음꽃을 찾아가 보자!”\n%HELPER_가% 바닥에 별가루를 가리켰어요.\n“웃음꽃 주변에는 별가루가 있어.”\n셋은 별가루를 따라 길을 나섰답니다.",
-    "셋은 별가루를 따라 한 발씩 걸었어요.\n%HELPER_가% 앞에서 길을 살폈지요.\n그런데 길바닥에 점프 버섯이 잔뜩!\n밟자마자 뿅! 몸이 튀어 올랐지요.\n“숲이 우리랑 놀고 싶대!”\n{주인공:이는} %OBSTACLE_ACT%.",
-    "동그란 빈터에 도착했어요.\n하지만 웃음꽃은 보이지 않았어요.\n{주인공:이는} %MID_ACT%.\n“괜찮아. 같이 찾아보자.”\n요정의 눈에 눈물이 그렁그렁 차올랐답니다.",
-    "그때 꼬마 요정이 참았던 울음을 터뜨렸어요.\n“엉엉, 별빛을 내가 못 지켰어…….”\n눈물이 뚝뚝 웅덩이를 만들었지요.\n숲의 꽃들도 고개를 숙였어요.\n%HELPER_가% 조용히 말했어요.\n“울어도 괜찮아. 우리가 곁에 있을게.”",
-    "{주인공:이는} %HELPER_와% 요정 곁에 바짝 다가앉았어요.\n%SOL1_ACT%\n그러곤 눈물을 닦고 코를 훌쩍였어요.\n입꼬리가 아주 조금 올라갔답니다.",
-    "{주인공:이는} 손바닥에 남은 별가루를 보았어요.\n아까 후 불던 그 가루였지요.\n“살짝 불어 볼까?”\n후욱! 가루가 요정 코끝에 앉았어요.\n“에취!” 요정이 까르르 웃음을 터뜨렸답니다.\n그 순간 웃음꽃이 활짝 피고, 잿빛 별에도 빛이 톡 켜졌지요.",
-    "“마법이 통했다!”\n{주인공:이는} %CELEBRATE_ACT%.\n꼬마 요정도 손을 흔들었지요.\n꼬마 요정이 아기 별을 높이 들어 보였어요.\n“고마워, 요정아.”\n“다음에도 우리 같이 웃자!”"
+    "마법 숲에 은빛 안개가 스르르 깔렸어요.\n{주인공:이가} 별가루를 모았지요.\n후욱! 가루가 코끝을 간질였답니다.\n“내 손이 마법 손이다!”\n{주인공:이는} %PLAY_ACT%.\n그때 어디선가 작은 소리가 났어요.\n“어? 무슨 소리지?”",
+    "소리 나는 쪽에서 커다란 버섯이 흔들흔들했어요.\n“버섯이 춤을 추나?”\n버섯 뒤에서 훌쩍 소리가 났지요.\n“누구 있어?”\n{주인공:이는} %APPROACH_ACT%.\n꼬마 요정이 잿빛 별을 꼭 안고 있었답니다.",
+    "꼬마 요정이 작은 목소리로 말했지요.\n“별빛이 꺼졌어. 내가 못 지켰어.”\n{주인공:이가} 가만히 곁에 앉았어요.\n“많이 속상했구나.”\n요정은 고개를 푹 숙였답니다.\n“어떻게 하면 다시 켜질까?”",
+    "그때 %HELPER_가% 다가와 말했지요.\n“별빛은 웃음소리를 만나면 다시 켜져. 웃음꽃을 찾아봐.”\n“정말? 그럼 가 보자!”\n%HELPER_가% 별가루를 가리켰어요.\n“웃음꽃 주변에는 별가루가 떨어져 있어.”\n셋은 별가루를 따라 나섰답니다.",
+    "셋은 별가루를 따라 걸었지요.\n그런데 길바닥에 점프 버섯이 잔뜩!\n{주인공:이가} 밟자마자 뿅! 높이 튀어 올랐답니다.\n“우와, 숲이 우리랑 놀고 싶대!”\n{주인공:이는} %OBSTACLE_ACT%.\n“저기 환한 데가 보여!”",
+    "드디어 동그란 빈터에 도착했어요.\n하지만 웃음꽃이 한 송이도 없었지요.\n“분명 여기일 텐데…….”\n{주인공:이는} %MID_ACT%.\n“괜찮아. 같이 찾아보자.”\n요정의 눈에 눈물이 그렁그렁 차올랐답니다.",
+    "그때 꼬마 요정이 참았던 울음을 터뜨렸어요.\n“엉엉, 내가 별빛을 못 지켰어…….”\n눈물이 뚝뚝 웅덩이를 만들었지요.\n숲의 꽃들도 시무룩 고개를 숙였답니다.\n%HELPER_가% 조용히 말했어요.\n“울어도 괜찮아. 우리가 곁에 있을게.”",
+    "{주인공:이는} %HELPER_와% 요정 곁에 바짝 다가앉았어요.\n%SOL1_ACT%\n그러곤 눈물을 닦았어요.\n입꼬리가 살짝 올라갔답니다.\n“어라? 방금 웃었지?”",
+    "{주인공:이는} 손바닥의 별가루를 보았어요.\n“간질간질 마법, 간다!”\n후욱! 가루가 요정 코끝에 앉았답니다.\n“에취!”\n가루가 반짝 날리자 요정이 까르르 웃었어요.\n웃음꽃이 활짝 피고 잿빛 별에 빛이 톡 켜졌지요.",
+    "“마법이 통했다!”\n{주인공:이는} %CELEBRATE_ACT%.\n꼬마 요정도 방긋 웃으며 손을 흔들었지요.\n요정이 아기 별을 번쩍 들어 보였답니다.\n“고마워! 별이 다시 빛나!”\n“우리 다음에도 같이 웃자!”"
   ]
 }
