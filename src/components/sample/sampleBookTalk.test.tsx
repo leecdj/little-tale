@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import { SampleBookViewer } from "./SampleBookViewer";
-import { SAMPLE_BOOKS, sampleBookById } from "@/lib/sampleBooks";
+import { SAMPLE_BOOKS, sampleBookById, type SampleBook } from "@/lib/sampleBooks";
 import { APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK } from "@/lib/storyConstants";
 import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 
@@ -28,7 +28,11 @@ type Counts = { talk: number; talkMarks: string[]; wordplayMarks: string[]; stri
 function renderBook(id: string, extra: Partial<typeof PANEL> = {}): Counts {
   const book = sampleBookById(id);
   expect(book, `샘플북 ${id}가 사라졌다 — sampleBooks.ts가 재생성됐으면 이 테스트의 id도 함께 고친다`).toBeTruthy();
-  const { container } = render(<SampleBookViewer book={book!} {...PANEL} {...extra} />);
+  return renderSample(book!, extra);
+}
+
+function renderSample(book: SampleBook, extra: Partial<typeof PANEL> = {}): Counts {
+  const { container } = render(<SampleBookViewer book={book} {...PANEL} {...extra} />);
   const text = (sel: string) => [...container.querySelectorAll(sel)].map((e) => e.textContent ?? "");
   return {
     talk: container.querySelectorAll('[data-testid="talk-page"]').length,
@@ -106,15 +110,47 @@ test("ON · 폰 단면에서도 같은 갈래 — 치수가 구성을 바꾸지 
 });
 
 /**
- * 🔴 **저작이 없으면 ON에서도 종전 4칸이다**(fail-closed). `magic-s0B`는 마법 숲/**B**인데 저작은
- * 마법 숲/**A**뿐이라 `resolveTalkBook`이 못 고른다 — A의 인용문(「내 손, 마법 손!」)이 B 산문에
- * 없다는 것이 그 판정의 근거이고, 그 유일성 자체는 저작 게이트가 지킨다
- * (`scripts/check_talk_content.ts`의 `checkBranchUniqueness`).
+ * 두 번째 한국어 샘플. 2026-10-02 마법 8권 저작이 끝나(`MAGIC_TALK` 8/8) **이 권도 갈린다** —
+ * 「마법 숲/B」 저작의 인용문(「내 손이 마법 손이다!」·「많이 속상했구나.」)이 이 책 산문에만
+ * 있고 형제 분기 A 산문에는 없다는 것이 `resolveTalkBook`의 판정 근거이고, 그 유일성 자체는
+ * 저작 게이트가 지킨다(`scripts/check_talk_content.ts`의 `checkBranchUniqueness`).
  */
-test("ON · magic-s0B — 저작 없음(마법 숲은 A만) → 종전 낱말놀이 4장", () => {
+test("ON · magic-s0B(「꼬마 요정을 웃게 할 수 있을까?」) — 저작 완료 → 속마음 질문 2장", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderBook("magic-s0B");
-  expect(r.talk, "저작이 없는 권에 빈 속마음 질문 지면이 섰다").toBe(0);
+  expect(r.talk, "저작된 권인데 속마음 질문 지면이 2장이 아니다").toBe(2);
+  expect(r.talkMarks).toEqual(["속마음 질문 1 / 4", "속마음 질문 2 / 4"]);
+  expect(r.wordplayMarks).toEqual(["낱말놀이 3 / 4", "낱말놀이 4 / 4"]);
+});
+
+/**
+ * 🔴 **저작이 없으면 ON에서도 종전 4칸이다**(fail-closed).
+ *
+ * ⚠️ 종전 픽스처는 `magic-s0B`(마법 숲/B — 저작은 A뿐)였는데 **2026-10-02 마법 8권 저작으로
+ *    사라졌다.** 한국어 샘플 셋이 전부 갈리므로, 이 가드는 실제 샘플의 **인용문 열쇠만 지운
+ *    산문**으로 세운다 — 「어느 저작 권으로도 풀리지 않는 책」이 곧 런타임의 fail-closed
+ *    조건(`resolveTalkBook`의 `hits.length !== 1`)이고, 테마·배경·분기를 그대로 두므로
+ *    낱말 선정 경로는 실제 책과 **같은 길**을 탄다. 저작이 더 늘어도 다시 깨지지 않는다.
+ */
+const UNRESOLVABLE: SampleBook = (() => {
+  const b = sampleBookById("magic-s0B")!;
+  return {
+    ...b,
+    id: "magic-s0B-열쇠없음",
+    pages: b.pages.map((p) => ({
+      ...p,
+      content: p.content
+        .replace("내 손이 마법 손이다!", "내 손은 반짝 손!")
+        .replace("많이 속상했구나.", "참 속상했구나."),
+    })),
+  };
+})();
+
+test("ON · 인용문 열쇠가 없는 권 — resolveTalkBook이 못 골라 종전 낱말놀이 4장", () => {
+  vi.stubEnv("VITE_BOOK_TALK", "on");
+  const r = renderSample(UNRESOLVABLE);
+  expect(r.talk, "열쇠가 없는 권에 빈 속마음 질문 지면이 섰다").toBe(0);
+  expect(r.talkMarks, "열쇠가 없는 권에 속마음 질문 마크가 있다").toEqual([]);
   expect(r.wordplayMarks).toEqual([
     "낱말놀이 1 / 4", "낱말놀이 2 / 4", "낱말놀이 3 / 4", "낱말놀이 4 / 4",
   ]);
@@ -135,19 +171,20 @@ test("ON · adventure-s3B(영어) — 토론 숨김, 낱말놀이 4장(Word play
  * 렌더가 **문자 단위로 같아야** 한다. 숫자만 재면 클래스·중첩·style이 조용히 바뀌는 리팩터를
  * 못 잡는다(`appendixMarkParity.test.tsx`가 쓴 것과 같은 자[尺]).
  */
-test("OFF 동일성 — 저작 없는 샘플은 ON·OFF 뒤장 마크 HTML이 문자까지 같다", () => {
-  const marksHtml = (id: string) => {
-    const { container } = render(<SampleBookViewer book={sampleBookById(id)!} {...PANEL} />);
+test("OFF 동일성 — 갈리지 않는 샘플은 ON·OFF 뒤장 마크 HTML이 문자까지 같다", () => {
+  const marksHtml = (book: SampleBook) => {
+    const { container } = render(<SampleBookViewer book={book} {...PANEL} />);
     return [...container.querySelectorAll('[data-testid="appendix-page-mark"]')]
       .map((m) => m.parentElement!.outerHTML);
   };
-  for (const id of ["magic-s0B", "adventure-s3B"]) {
-    const off = marksHtml(id);
+  /* 갈리지 않는 두 사정 — 영어 책(§9 숨김)과 인용문 열쇠가 없는 권(fail-closed). */
+  for (const book of [sampleBookById("adventure-s3B")!, UNRESOLVABLE]) {
+    const off = marksHtml(book);
     cleanup(); resetAppendixProgress();
     vi.stubEnv("VITE_BOOK_TALK", "on");
-    const on = marksHtml(id);
+    const on = marksHtml(book);
     cleanup(); resetAppendixProgress(); vi.unstubAllEnvs();
-    expect(on, `${id}: 플래그만 켰는데 뒤장 렌더가 바뀌었다 — OFF는 라이브 제품이다`).toEqual(off);
+    expect(on, `${book.id}: 플래그만 켰는데 뒤장 렌더가 바뀌었다 — OFF는 라이브 제품이다`).toEqual(off);
     expect(off).toHaveLength(APPENDIX_PAGE_COUNT);
   }
 });
