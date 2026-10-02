@@ -57,6 +57,23 @@ const STAMP_TEETH_INSET = 3.5;
  */
 const STAMP_SAFE_INSET = 0.12;
 
+/**
+ * 우표의 색 — 편집장 확정 「나 복숭아」(2026-10-02).
+ *
+ * 🔴 **새 색이 아니다.** 전부 우리 토큰의 색상각(hue)에서 밝기·채도만 움직인 것이다 —
+ *    톱니·테두리는 `--peach`(18) 각, 소인은 `--primary`(12) 각. 종이는 `--paper`(40) 각.
+ *    금선이 `--gold`(38) 각을 어둡게 내려쓰던 것과 같은 방식이고, DESIGN.md §1(토큰 우선)의
+ *    금지 대상은 **토큰 밖에서 새로 들고 온 hex** 다.
+ * ⚠️ 한 줄만 바꾸면 톤이 깨진다 — 톱니 바닥과 테두리가 같은 색상각이어야 「한 벌」로 읽힌다.
+ */
+const STAMP_EDGE = "hsl(18 60% 86%)"; // 톱니 바닥(우표를 떼어낸 자리)
+const STAMP_PAPER = "hsl(40 60% 99%)"; // 우표 종이
+const STAMP_RULE = "hsl(18 72% 66%)"; // 테두리 바깥 선
+const STAMP_RULE_IN = "hsl(18 80% 84%)"; // 테두리 안쪽 선
+const STAMP_MARK_LINE = "hsl(12 60% 48% / .45)"; // 소인 바깥 링
+const STAMP_MARK_FAINT = "hsl(12 60% 48% / .3)"; // 소인 안쪽 점선
+const STAMP_MARK_INK = "hsl(12 65% 46% / .62)"; // 소인 글자
+
 export interface StagedPortraitProps {
   /** 초상 **원판** URL(순백). 누끼는 이 컴포넌트가 뜬다. */
   portraitUrl: string;
@@ -204,15 +221,17 @@ export const StagedPortrait = ({
               (`heroRectInSafeArea`) 톱니·금선과 겹칠 방법이 구조적으로 없다 —
               「토끼처럼 긴 경우도 안 짤리도록」(편집장 2026-10-02)이 그 계약이다. */
         <span aria-hidden className="absolute inset-0 overflow-hidden">
-          {/* ① 톱니 바닥 — 우표를 떼어낸 자리. 종이보다 한 단 어두운 **우리 미색**이다
-                 (갈색 계열을 쓰면 아동용 톤에서 혼자 칙칙해진다). */}
-          <span className="absolute inset-0" style={{ background: "hsl(38 44% 90%)" }} />
+          {/* ① 톱니 바닥 — 우표를 떼어낸 자리. **복숭아빛**이다(편집장 확정 「나 복숭아」, 2026-10-02).
+                 🔴 우표의 관례색(갈색 계열)을 쓰면 아동용 톤에서 혼자 칙칙해진다.
+                 색은 `--peach`(18 85% 72%)와 **같은 색상각**에서 밝기만 올린 것 — 새 색이 아니다
+                 (금선이 `--gold` 색상각에서 어둡게 내려쓰는 것과 같은 방식). */}
+          <span className="absolute inset-0" style={{ background: STAMP_EDGE }} />
           {/* ② 우표 종이 + 톱니 */}
           <span
             className="absolute"
             style={{
               inset: `${STAMP_TEETH_INSET}%`,
-              background: "hsl(var(--paper))",
+              background: STAMP_PAPER,
               borderRadius: "2px",
               /* 🔴 소인 글자 크기가 `cqw` 를 쓴다 — 여기 `container-type` 이 없으면 그 단위가
                  **조용히 무시되고** 글자가 기본 크기로 튄다(폰에서 소인을 뚫고 나간다). */
@@ -223,10 +242,10 @@ export const StagedPortrait = ({
               className="absolute inset-0"
               style={{
                 background: [
-                  "radial-gradient(circle at 50% 0, hsl(38 44% 90%) 0 7px, transparent 7.5px) 0 0/20px 20px repeat-x",
-                  "radial-gradient(circle at 50% 100%, hsl(38 44% 90%) 0 7px, transparent 7.5px) 0 100%/20px 20px repeat-x",
-                  "radial-gradient(circle at 0 50%, hsl(38 44% 90%) 0 7px, transparent 7.5px) 0 0/20px 20px repeat-y",
-                  "radial-gradient(circle at 100% 50%, hsl(38 44% 90%) 0 7px, transparent 7.5px) 100% 0/20px 20px repeat-y",
+                  `radial-gradient(circle at 50% 0, ${STAMP_EDGE} 0 7px, transparent 7.5px) 0 0/20px 20px repeat-x`,
+                  `radial-gradient(circle at 50% 100%, ${STAMP_EDGE} 0 7px, transparent 7.5px) 0 100%/20px 20px repeat-x`,
+                  `radial-gradient(circle at 0 50%, ${STAMP_EDGE} 0 7px, transparent 7.5px) 0 0/20px 20px repeat-y`,
+                  `radial-gradient(circle at 100% 50%, ${STAMP_EDGE} 0 7px, transparent 7.5px) 100% 0/20px 20px repeat-y`,
                 ].join(", "),
               }}
             />
@@ -236,10 +255,10 @@ export const StagedPortrait = ({
               style={{
                 inset: "7.5%",
                 borderRadius: "2px",
-                border: "1.5px solid hsl(38 62% 60%)",
-                boxShadow: "inset 0 0 0 1.5px hsl(var(--paper)), inset 0 0 0 2.5px hsl(38 62% 80%)",
+                border: `2px solid ${STAMP_RULE}`,
+                boxShadow: `inset 0 0 0 2px ${STAMP_PAPER}, inset 0 0 0 3.5px ${STAMP_RULE_IN}`,
                 background:
-                  "linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(var(--peach) / .13) 100%)",
+                  "linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(var(--peach) / .18) 100%)",
               }}
             />
             {/* ④ 소인 — **우리 로고를 도장처럼**(편집장 2026-10-02).
@@ -252,17 +271,24 @@ export const StagedPortrait = ({
                 width: "25%",
                 aspectRatio: "1",
                 transform: "rotate(-13deg)",
-                border: "1.5px solid hsl(var(--ink) / .3)",
-                boxShadow: "inset 0 0 0 2.5px hsl(var(--paper) / .9), inset 0 0 0 3.5px hsl(var(--ink) / .22)",
+                border: `1.5px solid ${STAMP_MARK_LINE}`,
+                boxShadow: `inset 0 0 0 2.5px ${STAMP_PAPER}, inset 0 0 0 3.5px ${STAMP_MARK_FAINT}`,
               }}
             >
+              {/* 🔴 **이중 링** — 편집장 확정 소인 B(2026-10-02). 안쪽에 점선 링을 한 겹 더 둔다.
+                     진짜 소인이 바깥 실선 + 안쪽 점선 두 겹이기 때문이다. */}
               <span
-                className="block text-center font-bold uppercase"
+                aria-hidden
+                className="absolute rounded-full"
+                style={{ inset: "14%", border: `1px dashed ${STAMP_MARK_FAINT}` }}
+              />
+              <span
+                className="relative block text-center font-bold uppercase"
                 style={{
                   fontSize: "clamp(5px, 2.2cqw, 11px)",
                   lineHeight: 1.05,
                   letterSpacing: "0.04em",
-                  color: "hsl(var(--ink) / .42)",
+                  color: STAMP_MARK_INK,
                 }}
               >
                 Little
