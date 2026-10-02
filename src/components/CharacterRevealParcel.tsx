@@ -4,6 +4,7 @@ import { ANNOUNCE_MS } from "@/lib/revealLetterTiming";
 import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 import { StagedPortrait } from "@/components/studio/StagedPortrait";
 import { chatShellCopy } from "@/lib/chatShellCopy";
+import { revealLetterCopy, revealDoneHeadline } from "@/lib/characterRevealCopy";
 
 /**
  * CharacterRevealParcel — 주인공을 데려오는 "반딧불 봉투" (ADR-0045)
@@ -64,6 +65,17 @@ export interface CharacterRevealParcelProps {
   stageSceneSrc?: string;
   /** 그 무대 파일이 없을 때의 배경(테마 벽지). 둘 다 실패하면 순백 카드로 진다. */
   stageSceneFallbackSrc?: string;
+  /**
+   * 🔴 **무대 차림인가** — 「살아 있는 무대」가 켜진 판에서 들어 올려진 편지인가.
+   *
+   * 기본값 `false` 가 설계다. 이 컴포넌트는 플래그가 꺼진 **옛 챗 인라인 경로에서도** 렌더되고
+   * (`StudioChatLog` 의 `banded === false` 분기), 그 화면은 되돌림 경로라 한 픽셀도 바뀌면
+   * 안 된다(절대룰 #6). 2026-10-01 검수 FAIL 이 정확히 이것이었다 — 새 문구·빛무리·확대가
+   * 플래그를 안 보고 무조건 렌더되고 있었다.
+   *
+   * 켜졌을 때만 더해지는 것: 봉투 겉면 받는 사람 · 열린 뒤 두 줄 · 빛무리 배경 · 데스크톱 확대.
+   */
+  stageDressed?: boolean;
 }
 
 /** 반딧불 3마리 — 개수가 늘면 "가끔 하나 떠오름"이 "입자 효과"가 된다(과자극 경계, S10과 같은 규율). */
@@ -92,6 +104,37 @@ const OPEN_MS = 520;
 const LETTER_W = "w-[62%] max-w-[15rem] sm:max-w-[18.75rem]";
 
 /**
+ * 초상 폭 — 카드의 76%, 상한 320px. 편지(18.75rem)보다 **커야** 개봉이 「커지는 사건」이 된다.
+ */
+const PORTRAIT_W = "w-[76%] max-w-[20rem]";
+
+/**
+ * 🔴 **무대판에서만 더해지는 덧옷** — 편집장 확정 2-나 「데스크톱 1.4배」(2026-10-01).
+ *
+ * 편지 420px · 초상 448px. 데스크톱은 **고정 폭**이다 — 비율(62%)로 두면 껍데기가 590px이라
+ * 366px이 나와 「1.4배」에 못 미친다.
+ *
+ * ⚠️ 바깥 껍데기(`StudioChatLog`의 들어 올린 소포)도 같이 커져야 한다. 거기 상한이 작으면
+ *    이 값은 닿지도 않는다 — 종전 데스크톱 초상은 320이 아니라 **274px**였다(360×0.76).
+ * 🔴 플래그가 꺼진 판(옛 챗 인라인 경로)에는 **안 붙는다.** 붙이면 되돌림 경로의 화면이
+ *    조용히 바뀐다(절대룰 #6). 그래서 크기도 조건부다.
+ */
+const LETTER_W_MD = "md:w-[26.25rem] md:max-w-[26.25rem]";
+/**
+ * 🔴 초상은 **448px «높이»** 다 — 폭이 아니다(2026-10-01 실화면에서 틀린 것을 잡았다).
+ *
+ * 편집장이 판정한 시안에서 초상은 화면 높이 800의 56% = **448 높이**를 차지했다. 나는 그 숫자를
+ * 폭으로 읽어 448×597 로 넣었고, 그러면 ①큰 줄이 보드와 **겹치고** ②작은 줄이 화면 밖으로
+ * 밀린다(세로 800 중 띠 영역이 595 뿐이다). 즉 고르지 않은 「1.75배」 쪽 크기가 된다.
+ * 3:4 이므로 높이 448 = **폭 336(21rem)**.
+ */
+const PORTRAIT_W_MD = "md:w-[24rem] md:max-w-[24rem]";
+
+/** 대기와 개봉이 **같은 값**을 써야 봉투가 제자리에서 부푼다 — 그래서 함수 하나로 묶는다. */
+const letterWidth = (dressed: boolean) => `${LETTER_W}${dressed ? ` ${LETTER_W_MD}` : ""}`;
+const portraitWidth = (dressed: boolean) => `${PORTRAIT_W}${dressed ? ` ${PORTRAIT_W_MD}` : ""}`;
+
+/**
  * 편지 본체 — 도착·대기가 같은 사물을 공유하고 빛의 세기만 다르다.
  *
  * [2026-08-05] 형태를 **소포에서 편지로** 바꿨다. 십자 리본 상자는 "선물"이라 편지가 날아오는
@@ -100,7 +143,21 @@ const LETTER_W = "w-[62%] max-w-[15rem] sm:max-w-[18.75rem]";
  * 입체감은 Claymorphism 규율(아동 앱 정석 — 두툼한 라운딩·이중 그림자·부드러운 안쪽 음영)을
  * 우리 토큰으로만 구현한다. 새 hex 0개(DESIGN.md §1 토큰 우선).
  */
-const Parcel = ({ lit, breathing }: { lit: number; breathing: boolean }) => (
+const Parcel = ({
+  lit,
+  breathing,
+  address,
+}: {
+  lit: number;
+  breathing: boolean;
+  /**
+   * 봉투 겉면에 적히는 받는 사람 — 편집장 확정 3-다(2026-10-01).
+   * 🔴 **낭독되지 않는다.** 들리는 문장은 위쪽 `text` 하나 그대로다(`characterRevealCopy.ts` 참조).
+   * 열리는 오버레이(`opening`)에는 넘기지 않는다 — 봉투가 부풀어 사라지는 0.5초에 글자가
+   * 같이 늘어나면 읽히지 않고 번진 자국만 남는다.
+   */
+  address?: { label: string; to: string };
+}) => (
   <span className="relative block w-full">
     {/* 반딧불은 봉투 바깥까지 떠오른다 — reduced-motion에선 컨테이너째 숨긴다(StageBackdrop 선례) */}
     <span aria-hidden className="pointer-events-none absolute -inset-6 motion-reduce:hidden">
@@ -131,7 +188,13 @@ const Parcel = ({ lit, breathing }: { lit: number; breathing: boolean }) => (
         한 덩어리로 읽힌다(2026-08-04 하네스 실측). 종이+금은 책장 완성본과 같은 언어라
         "이건 네 책이 될 것"이 색만으로 전달된다. 봉인만 코랄(밀랍)로 두어 열릴 지점을 찍는다. */}
     <span
-      className="ww-parcel relative block aspect-[1/0.68] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-paper via-peach/15 to-gold/55"
+      /* 🔴 `bg-paper` 가 **불투명 바닥**이다 — 2026-10-01 편집장 지적 「배경 이상한데」.
+           그라데이션 중간 멈춤이 `peach/15`(15%)·`gold/55`(55%)라 봉투 가운데가 거의 투명했다.
+           무대가 밝던 시절엔 뒤도 밝아 티가 안 났는데, 「불이 꺼진다」로 뒤가 어두워지자
+           **꽃·풀이 편지를 뚫고 올라왔다.** 색은 그대로 두고 바닥만 깐다(새 hex 0개).
+           ⚠️ `bg-paper`(background-color) 위에 그라데이션(background-image)이 얹히는 구조라
+              종전 색감은 보존된다 — 반투명 구간이 무대 대신 **종이**와 섞일 뿐이다. */
+      className="ww-parcel relative block aspect-[1/0.68] w-full overflow-hidden rounded-2xl bg-paper bg-gradient-to-b from-paper via-peach/15 to-gold/55"
       style={{ "--parcel-lit": String(lit) } as CSSProperties}
     >
       {/* 안쪽 음영 — 클레이 입체의 핵심. 위는 빛, 아래는 그늘이라 종이가 두툼해 보인다. */}
@@ -159,6 +222,29 @@ const Parcel = ({ lit, breathing }: { lit: number; breathing: boolean }) => (
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/45 via-transparent to-transparent"
       />
+      {/* 받는 사람 — 봉투 **맨 아래 띠**.
+          🔴 자리를 재서 넣는다(2026-10-01 실화면에서 한 번 틀렸다):
+             봉인은 세로 64%에 중심을 두고 지름이 폭의 19%다. 상자 비율이 1/0.68 이므로
+             그 지름은 **높이의 28%** — 즉 봉인은 세로 50%~78%를 먹는다. 글자 블록의 윗변이
+             78%보다 위면 「받는 사람」이 봉인 뒤로 들어간다(처음 pb-7%로 넣었다가 겹쳤다).
+             그래서 바닥에 붙이고(pb-[4%]) 글자도 한 단 줄인다.
+          🔴 종이빛 띠를 깐다 — 금빛 바탕 위의 글자는 halo 만으로는 약하다(이름표와 같은 처방). */}
+      {address ? (
+        /* 🔴 자리를 **두 번** 틀렸다. 봉인은 세로 50~78% 를 먹는다(중심 64% · 지름 = 폭 19% =
+             높이 28%). 글자 블록이 그보다 위에서 시작하면 「받는 사람」이 봉인 뒤로 들어간다.
+             2026-10-01 데스크톱 실화면에서 **정면으로 겹친 것**을 편집장이 봤다.
+             이제 블록을 세로 **80% 아래**로 못박는다 — `top-[80%]` 로 바닥을 고정하고
+             그 안에서 가운데 정렬한다(패딩으로 미는 방식은 글자 크기가 바뀌면 또 어긋난다). */
+        <span className="absolute inset-x-0 bottom-0 top-[80%] flex flex-col items-center justify-center gap-0 px-2 bg-gradient-to-t from-paper/85 via-paper/45 to-transparent">
+          <span className="text-[8px] font-semibold leading-none tracking-[0.2em] text-ink/60 sm:text-[9px] md:text-[11px]">
+            {address.label}
+          </span>
+          {/* `ww-teaser-line` = 종이색 halo — 띠와 겹쳐 두 겹으로 세운다 */}
+          <span className="ww-teaser-line block break-keep text-center text-[13px] font-bold leading-tight text-ink sm:text-[15px] md:text-[19px]">
+            {address.to}
+          </span>
+        </span>
+      ) : null}
     </span>
   </span>
 );
@@ -173,6 +259,7 @@ export const CharacterRevealParcel = ({
   stageSceneSrc,
   stageSceneFallbackSrc,
   language,
+  stageDressed = false,
 }: CharacterRevealParcelProps) => {
   /**
    * 열리는 연출은 **기다림을 본 아이에게만** 보여준다. 복원(새로고침·책장 이어하기)으로 이미
@@ -194,6 +281,28 @@ export const CharacterRevealParcel = ({
     return () => window.clearTimeout(id);
   }, [phase, letterVisible]);
 
+  /** 봉투 겉면·열린 뒤 문구(화면 전용 — 낭독 X). 언어 분기는 `characterRevealCopy`가 들고 있다. */
+  const letterCopy = revealLetterCopy(language);
+
+  /**
+   * 🔴 **어두운 무대 위에서는 잉크를 뒤집는다** — 2026-10-01 실화면에서 잡았다.
+   *
+   * 「불이 꺼진다」(편집장 확정 1-가)가 들어오면서 이 카드 뒤가 `hsl(ink/.78)` 가 됐다.
+   * 그런데 문구는 여전히 `text-foreground`(어두운 잉크)라 **읽히지 않았다** — 찍어 보기 전엔
+   * 몰랐다. 암전과 글자색은 **한 쌍**이다: 뒤를 어둡게 만든 쪽이 앞의 색도 책임져야 한다.
+   *
+   * `stageDressed` 가 곧 「암전이 켜져 있다」와 같은 값이다(둘 다 `stageLightsDown` 한 판정에서
+   * 온다) — 그래서 따로 prop 을 더 받지 않는다.
+   * 밝은 잉크는 `--footer-ink`(어두운 바닥 위 글자용으로 이미 쓰는 토큰)다. 새 hex 0개.
+   * 그림자는 글자가 밝은 그림(빛무리·초상) 위로 겹칠 때를 위한 것 — 한 겹으로 두 바탕을 덮는다.
+   */
+  const inkOnStage = stageDressed
+    ? "text-[hsl(var(--footer-ink))] [text-shadow:0_1px_6px_hsl(var(--ink)/0.85),0_0_18px_hsl(var(--ink)/0.6)]"
+    : "text-foreground";
+  const subInkOnStage = stageDressed
+    ? "text-[hsl(var(--footer-ink-dim))] [text-shadow:0_1px_5px_hsl(var(--ink)/0.8)]"
+    : "text-muted-foreground";
+
   const [opening, setOpening] = useState(false);
   useEffect(() => {
     if (phase !== "done" || !sawGenerating.current) return;
@@ -205,7 +314,7 @@ export const CharacterRevealParcel = ({
   return (
     <div className="animate-fade-in flex flex-col items-center gap-3 py-1">
       {text ? (
-        <p className="max-w-[26rem] break-keep text-center text-[15px] font-semibold leading-relaxed text-foreground sm:text-base">
+        <p className={`max-w-[26rem] break-keep text-center text-[15px] font-semibold leading-relaxed sm:text-base ${inkOnStage}`}>
           {text}
         </p>
       ) : null}
@@ -213,7 +322,7 @@ export const CharacterRevealParcel = ({
       {phase === "generating" && letterVisible && (
         <>
           <div
-            className={`ww-parcel-arrive ${LETTER_W}`}
+            className={`ww-parcel-arrive ${letterWidth(stageDressed)}`}
             role="progressbar"
             aria-valuenow={Math.round(revealProgress)}
             aria-valuemin={0}
@@ -222,16 +331,29 @@ export const CharacterRevealParcel = ({
           >
             {/* 빛의 세기가 곧 진행률(3-A). 바닥값 0.2 — 0에서 시작하면 "꺼진 것"으로 보인다.
                 봉인은 대기 내내 숨쉰다(3-B) — 봉인된 채로 도착했으므로 "아직"이 사실이다. */}
-            <Parcel lit={0.2 + 0.8 * Math.min(1, Math.max(0, revealProgress / 100))} breathing />
+            <Parcel
+              lit={0.2 + 0.8 * Math.min(1, Math.max(0, revealProgress / 100))}
+              breathing
+              address={stageDressed ? { label: letterCopy.addressLabel, to: letterCopy.addressTo } : undefined}
+            />
           </div>
-          <p className="text-sm font-medium text-muted-foreground">
+          <p className={`text-sm font-medium ${subInkOnStage}`}>
             {revealProgressLabel ?? chatShellCopy(language).revealBrightening}
           </p>
         </>
       )}
 
+      {/* 열린 뒤 — 큰 줄. 종전엔 이 자리에 **글자가 0개**였다(`text`가 빈 문자열로 들어온다).
+          편집장 확정 3-다: 얼굴이 나오면 「{이름}를 만나봐!」가 받친다.
+          🔴 화면 전용이다 — 낭독되는 문장은 위 `text` 하나뿐이고 여기선 이미 비어 있다. */}
+      {stageDressed && phase === "done" && portraitUrl ? (
+        <p className={`break-keep text-center text-[19px] font-bold leading-snug sm:text-[21px] md:text-[26px] ${inkOnStage}`}>
+          {revealDoneHeadline(characterName, language)}
+        </p>
+      ) : null}
+
       {phase === "done" && portraitUrl && (
-        <div className="relative w-[76%] max-w-[20rem]">
+        <div className={`relative ${portraitWidth(stageDressed)}`}>
           {/* 초상 공개 = 아이가 만든 것의 첫 등장. 그려지듯 훑고(ww-portrait-draw) 빛이 한 번
               지나간다(reveal-sweep). 둘 다 1회 — 무한 반복은 얼굴 보기를 방해한다.
               ⚠️ 액자 비율은 **생성 비율과 같은 상수**에서 온다(`portraitAspect.ts`) — 예전엔
@@ -256,6 +378,10 @@ export const CharacterRevealParcel = ({
                  감싸면 비율 상자가 이중이 되어 높이가 어긋난다. 그리는 연출(ww-portrait-draw)은
                  이제 초상 한 장이 아니라 **카드 전체**에 걸린다 — 무대까지 함께 그려지듯 뜬다. */
               <StagedPortrait
+                /* 🔴 금테 액자 — 편집장 확정 4-다(2026-10-02). 빛무리(4-나)에서 갈아탔다.
+                   `sceneSrc`는 계속 넘긴다: 이 prop이 비면 위의 `stageSceneSrc ?` 분기가
+                   순백 카드로 떨어져 누끼·그림자까지 같이 사라진다 — 두 값이 한 사슬이다. */
+                backdrop={stageDressed ? "frame" : "scene"}
                 portraitUrl={portraitUrl}
                 sceneSrc={stageSceneSrc}
                 sceneFallbackSrc={stageSceneFallbackSrc}
@@ -274,7 +400,12 @@ export const CharacterRevealParcel = ({
               aria-hidden
               className="animate-reveal-sweep pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/55 to-transparent motion-reduce:hidden"
             />
-            {characterName ? (
+            {/* 🔴 **무대판에서는 이름표를 안 단다** — 편집장 확정 2-나(2026-10-02).
+                 큰 줄이 이미 「{이름}를 만나봐!」로 이름을 부르고 있어 한 화면에 두 번 나왔다.
+                 ⚠️ 이것은 2026-08-30 결정(「액자 밖이 아니라 **안**으로」)을 **뒤집는 것**이고,
+                    편집장이 두 안을 그림으로 보고 고른 결과다. 옛 챗 경로(`stageDressed` false)는
+                    큰 줄이 없으므로 이름표를 **그대로 둔다** — 거기서 빼면 이름이 0번이 된다. */}
+            {!stageDressed && characterName ? (
               /* 이름표 — 얼굴만으로는 "이 아이가 누구인지"가 안 붙는다.
                  [편집장 2026-08-30] 액자 **밖 아래**에서 **안쪽 아래**로 들어왔다. 밖에 있으면
                  초상과 이름이 두 덩어리로 읽혀 "그림 + 캡션"이 되는데, 이 순간에 필요한 것은
@@ -297,7 +428,7 @@ export const CharacterRevealParcel = ({
               aria-hidden
               className="pointer-events-none absolute inset-0 flex items-center justify-center motion-reduce:hidden"
             >
-              <span className={`ww-parcel-open block ${LETTER_W}`}>
+              <span className={`ww-parcel-open block ${letterWidth(stageDressed)}`}>
                 <Parcel lit={1} breathing={false} />
               </span>
             </span>
@@ -305,6 +436,15 @@ export const CharacterRevealParcel = ({
           {/* [ADR-0037] 여기에 있던 진행 버튼이 사라졌다 — 사유는 파일 머리 주석. */}
         </div>
       )}
+
+      {/* 열린 뒤 — 작은 줄. 큰 줄이 «부르는 말»이라면 이것은 «이 얼굴이 누구 것인가»다.
+          액자 **밖**이다 — 안쪽 아래는 이름표가 이미 쓰고 있고(2026-08-30 편집장 결정),
+          두 글자 덩어리를 한 액자에 겹치면 이름이 안 읽힌다. */}
+      {stageDressed && phase === "done" && portraitUrl ? (
+        <p className={`text-center text-[13px] font-medium sm:text-sm md:text-base ${subInkOnStage}`}>
+          {letterCopy.doneCaption}
+        </p>
+      ) : null}
     </div>
   );
 };

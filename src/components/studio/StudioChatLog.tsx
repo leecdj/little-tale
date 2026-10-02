@@ -14,6 +14,7 @@ import { BRAND_FACE_URL } from "@/components/ui/BrandFace";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { isLivingStageEnabled } from "@/lib/livingStageFlag";
 import { hasUnconsumedCharacterReveal } from "@/lib/storyResume";
+import { stageLightsDown } from "@/lib/stageRevealDim";
 import { bandScrollLines, bandLineStyle } from "@/lib/stageBubbleBand";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
 import type { BuiltInCharacter } from "@/lib/characterModels";
@@ -160,7 +161,12 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
    * 띠 안쪽은 `overflow-hidden` 이라 소포를 그 안에 두면 잘린다. 그래서 map 에서는 null 을
    * 돌려주고(아래 `character-reveal` 분기), 컨테이너 **형제**로 가운데에 띄운다.
    */
-  const liftParcel = banded && hasUnconsumedCharacterReveal(messages);
+  /* 🔴 판정은 `stageLightsDown` 하나다 — `StoryStudio` 의 암전과 **같은 값**을 먹어야 한다.
+       따로 적으면 어둠만 켜지거나(까만 화면) 편지만 뜬다(결함 복귀). 사유 = 그 파일 머리. */
+  const liftParcel = stageLightsDown({
+    stageOn: banded,
+    hasUnconsumedReveal: hasUnconsumedCharacterReveal(messages),
+  });
   /** 들어 올릴 소포 — 가장 **나중** 것 하나(여러 개가 쌓이는 경로는 없지만 최신이 진실). */
   const parcelMsg = liftParcel
     ? [...messages].reverse().find((m) => m.block === "character-reveal")
@@ -178,7 +184,11 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
            편집장이 시안에서 고른 적이 없다. 프리뷰에서 보고 정한다. */}
     {parcelMsg && (
       <div data-stage-parcel className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-5">
-        <div className="pointer-events-auto w-full max-w-[320px] md:max-w-[360px]">
+        {/* 🔴 데스크톱 상한이 **초상의 진짜 크기**를 정한다 — 편집장 확정 2-나 「1.4배」(2026-10-01).
+            초상은 이 폭의 76%다. 종전 360px에서는 274px이 나왔다(320이 아니라). 448px을 내려면
+            448÷0.76 = 590px이 필요하다. `CharacterRevealParcel`의 `PORTRAIT_W`와 **한 쌍**이라
+            한쪽만 올리면 아무 일도 안 일어난다. */}
+        <div className="pointer-events-auto w-full max-w-[320px] md:max-w-[590px]">
           <CharacterRevealParcel
             language={language}
             key={parcelMsg.id ?? "reveal-lifted"}
@@ -190,6 +200,8 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
             characterName={customCharacter?.name}
             stageSceneSrc={stageSceneSrc}
             stageSceneFallbackSrc={stageSceneFallbackSrc}
+            /* 🔴 여기까지 왔다는 것은 `liftParcel` 이 참이라는 뜻 = 무대판이다(차림 ON). */
+            stageDressed
           />
         </div>
       </div>
@@ -226,7 +238,18 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                     짧은 턴에서는 종전과 같은 자리에 선다. */
             "pointer-events-none absolute top-0 bottom-[449px] left-[28px] right-[16px] z-10 " +
             "flex flex-col justify-end overflow-y-auto overscroll-contain stage-band-fade " +
-            "md:bottom-[317px] md:left-[395px] md:right-[46px]"
+            "md:bottom-[317px] md:left-[395px] md:right-[46px]" +
+            /* 🔴 [불이 꺼진다 2026-10-01] 편지가 떠 있는 동안 띠를 **투명하게** 비운다.
+                 어둠만 깔아서는 부족했다 — 실화면에서 「보리를 만나봐!」가 띠의 질문 문장과
+                 **글자끼리 겹쳐** 둘 다 안 읽혔다(암전은 밝기를 낮출 뿐 글자를 지우지 않는다).
+                 편집장이 고른 시안(1-가)에서도 말풍선은 아예 없었다.
+
+                 ⚠️ **끄지 않고 투명하게만** 한다. 언마운트하면 `containerRef`·`messagesEndRef`·
+                    재시도 버튼·타이핑 인디케이터가 같이 죽는다 — 같은 개편에서 이미 한 번 낸
+                    검수 FAIL 이다(2026-09-30). 배선은 살리고 그림만 뺀다.
+                 ⚠️ `banded` 는 **건드리지 않는다.** 그걸 끄면 한 턴 내내 옛 챗이 돌아온다
+                    (편집장이 폰에서 본 그 결함 — 이 파일 위 주석). */
+            (liftParcel ? " opacity-0 transition-opacity duration-300" : " transition-opacity duration-300")
           : "flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth"
       }
     >
@@ -293,6 +316,11 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   characterName={customCharacter?.name}
                   stageSceneSrc={stageSceneSrc}
                   stageSceneFallbackSrc={stageSceneFallbackSrc}
+                  /* 🔴 **옛 챗 인라인 경로** — 플래그가 꺼졌거나 무대가 아닌 판이다.
+                     `banded` 를 그대로 넘긴다(여기선 언제나 false 지만, 값을 **적어 둬야**
+                     다음 사람이 「어느 쪽인가」를 묻지 않는다). 되돌림 경로의 화면은
+                     한 픽셀도 바뀌면 안 된다(절대룰 #6 · 2026-10-01 검수 FAIL). */
+                  stageDressed={banded}
                 />
               );
             }

@@ -552,9 +552,16 @@
      였다. 그 전제(탭해서 열었다)가 사라졌다 — 선택 단계를 없애 봉투는 **봉인된 채로 도착**한다.
      아직 안 열린 것이 사실이므로 대기 내내 숨쉬고, 완료 순간에 열린다. 빛(--parcel-lit)과
      겹치지만 씰의 진폭(1.07)이 작아 산만하지 않다 — 하나는 "얼마나", 하나는 "아직"을 말한다. */
+  /* 🔴 `translate(-50%,-50%)` 를 **키프레임이 들고 있어야** 한다 (2026-10-01 실측으로 잡음).
+     봉인은 `-translate-x-1/2 -translate-y-1/2` 로 플랩 꼭짓점(세로 64%)에 **중심**을 맞춘다.
+     그런데 이 애니메이션이 `transform` 을 통째로 덮어써서 그 중앙 정렬이 **지워졌다** —
+     실측하니 봉인이 64~92% 에 걸려 있었다(설계는 50~78%). 14% 를 흘러내린 채 몇 달을 산 것이고,
+     ①「받는 사람」 글자와 정면으로 겹쳤고(편집장 2026-10-01) ②숨쉬기가 멈추는 순간
+     (`opening` 오버레이)에는 Tailwind 변환이 되살아나 봉인이 **툭 튀어 올랐다.**
+     키프레임이 이동을 같이 들면 둘 다 사라진다. */
   @keyframes ww-parcel-seal {
-    0%, 100% { transform: scale(1); opacity: 0.92; }
-    50% { transform: scale(1.07); opacity: 1; }
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.92; }
+    50% { transform: translate(-50%, -50%) scale(1.07); opacity: 1; }
   }
   .ww-parcel-seal {
     animation: ww-parcel-seal 2.6s ease-in-out infinite;
@@ -662,6 +669,38 @@
   }
   .ww-portrait-draw {
     animation: ww-portrait-draw 900ms cubic-bezier(0.22, 0.8, 0.3, 1) 1 both;
+  }
+
+  /* [빛무리 2026-10-01] 주인공 뒤의 빛살 — 편집장 확정 4-나.
+     🔴 **돌지 않는다.** 도는 방사선은 로딩 스피너로 읽힌다(봉투 유광과 같은 규율).
+        움직임이 0이라 `motion-reduce` 킬리스트에 넣을 것도 없다.
+     🔴 새 hex 0개 — 흰빛 한 가지의 농도만 쓴다(DESIGN.md §1 토큰 우선).
+        `conic-gradient`는 각도마다 색을 바꿀 뿐이라 토큰 밖 색을 만들지 않는다. */
+  .ww-portrait-rays {
+    background: repeating-conic-gradient(
+      from 0deg at 50% 44%,
+      hsl(0 0% 100% / 0.34) 0deg 7deg,
+      transparent 7deg 16deg
+    );
+  }
+
+  /* [불이 꺼진다 2026-10-01] 리빌 동안 무대를 덮는 암전 — 편집장 확정 1-가.
+     🔴 `pointer-events-none`은 **컴포넌트 쪽**에 있다. 여기서 막으면 뒤로 가기·소리 끄기가
+        15~30초 동안 죽는다 — 아이가 나가고 싶을 때 나갈 수 있어야 한다.
+     🔴 가운데 빛은 **편지 자리**(세로 46%)를 겨눈다. 편지 폭이 바뀌어도 자리는 그대로다. */
+  @keyframes ww-stage-dim-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .ww-stage-dim {
+    background:
+      radial-gradient(circle at 50% 46%, hsl(var(--gold) / 0.3) 0%, transparent 46%),
+      hsl(var(--ink) / 0.78);
+    animation: ww-stage-dim-in 520ms ease-out 1 both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* 어두워지는 **것**은 연출이 아니라 상태다 — 끄지 않고, 서서히 덮는 것만 즉시로 바꾼다 */
+    .ww-stage-dim { animation: none; }
   }
 
   /* [책 덮기 2026-08-15] 마지막 장이 왼쪽 모서리를 축으로 접힌다.
