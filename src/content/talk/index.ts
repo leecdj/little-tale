@@ -1,4 +1,5 @@
 import type { TalkBook } from "../../lib/talk/talkTypes.ts";
 import { MAGIC_TALK } from "./magic.ts";
+import { FAMILY_TALK } from "./family.ts";
 /** 테마 파일을 여기 모은다 — `resolveTalkBook`·게이트·TTS 씨딩이 전부 이 하나만 읽는다. */
-export const TALK_BOOKS: readonly TalkBook[] = [...MAGIC_TALK];
+export const TALK_BOOKS: readonly TalkBook[] = [...MAGIC_TALK, ...FAMILY_TALK];
