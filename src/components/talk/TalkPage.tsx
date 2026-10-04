@@ -20,9 +20,13 @@ export interface TalkPageProps {
   position: number;
   /** 뒤장 전체 장수 = 진행 기호의 분모(4). */
   total: number;
-  /** desk 변형 안에서도 두 크기가 있다 — 데스크톱(576px)=true, 아이패드 세로(~361px)=false. */
+  /** desk 변형 안에서도 두 크기가 있다 — 데스크톱(576px)=true, 아이패드 세로(385px)=false. */
   roomy: boolean;
-  /** 아주 좁은 리프(아이패드 세로 등)에서 두 말풍선 글자 크기를 한 단 낮춘다. */
+  /**
+   * **아주 좁은 폰 리프**(<340px — 짧은 창 296 · 좁은 폰 280)에서 말풍선 글자를 한 단 낮춘다.
+   * ⚠️ 이 깃발은 «폰 변형 안에서만» 쓴다 — desk 변형의 좁은 쪽(아이패드 세로)은 폭이 340을
+   *    넘어 여기에 걸리지 않는다. 그 자리는 아래 `deskSnug`가 본다(세 단 주석 참조).
+   */
   narrow: boolean;
   tts: AppendixTtsScope;
   variant: "desk" | "phone";
@@ -70,6 +74,28 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
   const [picked, setPicked] = useState<number | null>(null);
   const { play } = useAppendixAudio(true, tts);
   const phone = variant === "phone";
+  /**
+   * 🔴 **말풍선 밀도는 «변형»이 아니라 «리프가 실제로 얼마나 넓은가»를 따른다**(fix round 3).
+   *
+   * 종전엔 밀도가 변형으로 먼저 갈려(`phone ? … : …`) desk면 전부 데스크탑 조판
+   * (패딩 px-4 py-3 · 본문 16px · 질문 임의값 19px)을 썼다. 그런데 desk 변형에는 **두 폭**이
+   * 산다 — 데스크탑·노트북 리프 576·557px과 **아이패드 세로(820×1180 → 리프 385px)**. 385px
+   * 칸에 576px용 조판이 들어가 ①②가 각각 한 줄씩 더 접히고, 도움말이 **접힌 상태로도** 종이가
+   * 넘쳤다(하네스 실측: 아이패드 세로 토론1 접힘 넘침 72px). 세 번 지적되고 세 번 미뤄진 자리다.
+   *
+   * 그래서 세 단으로 읽는다 — 이 세 줄이 밀도의 전부다:
+   *   ① **폰**(`mobileSpread`)      = 종전 그대로(그 안에서 `narrow`가 <340px를 한 단 더 낮춘다).
+   *   ② **desk인데 안 넉넉한 리프**  = `deskSnug`. ≈340~479px, 실기기로는 **아이패드 세로**가
+   *      유일하다. 데스크탑 조판이 아니라 **조인 조판**을 쓴다(패딩 한 단·활자 한 단 낮춤 —
+   *      그 «한 단»은 종전 desk 분기가 쓰지도 않을 자리에 들고 있던 바로 그 값이다).
+   *   ③ **desk이고 넉넉한 리프**(576·557) = **한 글자도 안 바꾼다.** 576 펼침 0 · 1180 넘침 0은
+   *      편집장이 승인하고 하네스가 잰 계약 칸이라, 아래 두 말풍선의 그 가지는 클래스 문자열까지
+   *      종전과 같다.
+   *
+   * ⚠️ `narrow`(<340px)를 이 일에 겸임시키지 않는다 — 385px은 340을 넘어 애초에 안 걸리고,
+   *    그쪽은 «아주 좁은 폰»이라는 다른 뜻을 이미 갖고 있다(위 prop 주석).
+   */
+  const deskSnug = !phone && !roomy;
   const readText = [...item.say, ...item.ask].map((ln) => lineToText(ln, heroName)).join(" ");
   /**
    * 🔴 **스코프가 없으면 알약을 아예 안 그린다**(최종 전수 검수 Important ① · 2026-10-01).
@@ -106,9 +132,10 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
                44px로 올리며 쓴 ~30px를 여기서 되찾는다. 576·1180(roomy=true) 전용 — 아이 쪽
                말풍선 자체 패딩·글자는 그대로, 여백만 줄인다. */
             ? "h-full gap-1.5 px-8 pt-3 pb-3"
-            /* narrow-desk(≈340-479px, 아이패드 세로)도 fix round 2에서 같은 폭으로 조인다 —
-               root 수준 패딩·gap까지는 허용 범위지만, 이 칸이 접힘 상태에서도 넘치는 진짜
-               원인은 아래(fix round 2 보고)라 이 한 줄만으로는 0에 못 미친다. */
+            /* deskSnug(≈340-479px, 아이패드 세로)도 fix round 2에서 같은 폭으로 조인다. 다만 이
+               한 줄은 root 여백일 뿐이고, 접힘에서도 넘치던 **진짜 원인은 말풍선이 데스크탑
+               활자·패딩을 쓰고 있던 것**이었다 — fix round 3이 `deskSnug`로 그 쪽을 고쳤다
+               (72px → 0px). 이 줄은 그때 번 자리를 유지하는 쪽이라 그대로 둔다. */
             : "h-full gap-1.5 px-5 pt-3 pb-3",
         className,
       )}
@@ -130,9 +157,17 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
             data-testid="talk-say"
             className={cn(
               "rounded-[18px_18px_18px_5px] border border-border bg-card shadow-sm break-keep text-foreground/90",
+              /* 밀도 세 단 = `deskSnug` 주석. ③(roomy desk)의 문자열은 종전과 같다.
+                 💡 여기 `leading-*`는 **사실 죽어 있다**(이 커밋이 만든 일이 아니라 종전부터).
+                    `cn`의 tailwind-merge가 뒤에 온 활자 클래스를 행간 그룹과 충돌로 보고 앞의
+                    `leading-*`를 지운다 — 그래서 실제 행간은 «활자 한 단»이 같이 정한다
+                    (실측: 576은 16/24px · 385는 14/20px · 폰은 상속 1.5배). 밀도가 패딩과 활자
+                    두 손잡이로 움직이는 이유다. ③의 문자열을 바이트 그대로 두려고 남겨 둔다. */
               phone
                 ? cn("px-2.5 py-1.5 leading-[1.38]", narrow ? "text-[12.5px]" : "text-[13.5px]")
-                : cn("px-4 py-3 leading-relaxed", narrow ? "text-sm" : "text-base"),
+                : deskSnug
+                  ? "px-3 py-2 leading-relaxed text-sm"
+                  : "px-4 py-3 leading-relaxed text-base",
             )}
           >
             <Lines lines={item.say} heroName={heroName} />
@@ -141,9 +176,13 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
             data-testid="talk-ask"
             className={cn(
               "rounded-[18px_18px_18px_5px] border border-border bg-card shadow-sm break-keep font-medium",
+              /* 밀도 세 단 = `deskSnug` 주석. ②가 쓰는 임의값 17px은 종전 desk 분기가 들고만
+                 있던(한 번도 안 걸린) 바로 그 한 단이라, 활자 종수는 늘지 않는다. */
               phone
                 ? cn("px-2.5 py-1.5 leading-[1.45]", narrow ? "text-[14px]" : "text-[15px]")
-                : cn("px-4 py-3 leading-relaxed", narrow ? "text-[17px]" : "text-[19px]"),
+                : deskSnug
+                  ? "px-3 py-2 leading-relaxed text-[17px]"
+                  : "px-4 py-3 leading-relaxed text-[19px]",
             )}
           >
             <Lines lines={item.ask} heroName={heroName} />
