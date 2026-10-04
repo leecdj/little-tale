@@ -4,28 +4,28 @@
   "branch": 1,
   "label": "family s3B",
   "pages": [
-    "The night breeze tapped on the window.\n{주인공} %PLAY_ACT%.\nThen {주인공} hopped onto the bed.\nMoonlight softly settled on the quilt.\n{주인공} pulled the quilt all the way up and played star games.\n“This is the quiet, quiet room of stars!”",
-    "Just then, something bright sparkled under the pillow!\n{주인공} %APPROACH_ACT%.\nA twinkle peeked through the quilt.\nOut came a tiny star piece, as small as a fingernail.\nBut behind the piece, tiny letters sparkled.\n“Wow, is this a letter from the star world?”",
-    "{주인공} held the star piece in both hands.\n“What does it say?”\nBut the letters were too blurry.\n“Show us, little star!”\nNo matter how hard {주인공} looked, the letters would not come clear.\n“How can I figure out what it says?”",
-    "{주인공} moved to the window.\n“It will show better in the moonlight!”\nJust then, %HELPER% came over.\n“Let’s read it together. Two can see better than one.”\n“Okay, let’s solve the star piece’s secret!”",
-    "The two of them sat side by side by the window.\n%HELPER% put a pillow behind {주인공}'s back.\nWhen {주인공} placed the star piece, the letters twinkled.\nThen, pop!\nThe pillow burst behind them.\n“I can’t see because of the feathers!”\n{주인공} %OBSTACLE_ACT%.\nWhen the feathers settled, the star piece twinkled again.",
-    "{주인공} picked up the star piece right away.\n“Show us, little star!”\n{주인공} %MID_ACT%.\nThe blurry letters became clear for a moment.\n“‘Your, star is.’ I can’t see the rest!”\nBut then the letters went blurry again.",
-    "The night was getting late.\n{주인공}'s eyelids kept drooping.\nThe letters looked fuzzier and fuzzier.\n“I really want to read it before I fall asleep…”\n%HELPER% looked at {주인공}.\n“Sleepy?”\n“A little… but I’ll read it all the way.”",
-    "{주인공} scooted close with %HELPER% to the letter.\n“Show us, little star!”\n%SOL1_ACT%\nThe two of them held their breath.\n“I see it!”",
-    "{주인공} read the letter with %HELPER%.\n“Your star is waiting outside the window!”\nThe two of them gasped and looked up at the window.\nA big star was shining bright in the night sky.\nThe star piece quivered toward the big star.\n“That’s your home!”",
-    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\n{주인공} laid the star piece down on the windowsill\nto show it the big star.\nThe star piece twinkled brightly.\n“It’s like it’s saying thank you!”\n“Little star, let’s meet here again tomorrow night!”"
+    "The night breeze tapped on the windowsill.\n{주인공} %PLAY_ACT%.\nThen {주인공} hopped lightly onto the bed.\nMoonlight settled softly on the quilt.\n“This is the quiet, quiet room of stars!”\nJust then, a soft rustle sounded.\n“Huh? What’s that sound?”",
+    "Under the pillow, something twinkled, bright!\n{주인공} %APPROACH_ACT%.\nThe whole space under the pillow glowed bright.\n{주인공} pulled it out. Wow! It was a star piece, as small as a fingernail.\nThe piece rang out, Ring-a-ling, like a tiny bell.\nTiny writing was hiding behind the piece.\n“It must be a letter from Starland!”",
+    "{주인공} held the star piece in both hands.\n“What does it say?”\nBut the writing looked all blurry.\n“Show us, little star!”\n{주인공} opened both eyes wide, then squinted hard, but nothing helped.\nOnly the piece rang, Ring-a-ling-a-ling.\n“How can I read it?”",
+    "{주인공} ran quickly to the window.\n“It will show in the moonlight!”\nJust then, the piece rang, Ring-a-ling, even louder!\n“Huh? It must like the window!”\n%HELPER% came quietly closer.\n“Let’s read it together. Two can see better than one.”\n“Okay, let’s solve the secret!”",
+    "The two of them sat by the windowsill, and %HELPER% tucked a pillow behind {주인공}’s back.\n{주인공} set the star piece on the windowsill and leaned back with a thump.\nThen, pop! The pillow burst.\n“Oh no, a feather blizzard! I can’t see the star piece!”\n{주인공} %OBSTACLE_ACT%.\nWhen the feathers settled, the piece twinkled.\n“Okay, now let’s read it!”",
+    "{주인공} picked up the star piece right away.\n“This time I can read it!”\n{주인공} %MID_ACT%.\nThe writing became clear for a moment.\n“‘Your, star…’ Huh! I can’t see what’s next!”\nThe piece rang, Ring-a-ling-a-ling, in a hurry.\n“Little star, just a bit more!”",
+    "Without anyone noticing, the night grew late.\n{주인공}’s eyelids kept drooping, slower and slower.\n“I’m not sleepy! Not sleepy at all!”\nRight after, a yawn slipped out, Haaaah.\n%HELPER% quietly asked.\n“If you’re sleepy, should we read it tomorrow?”\n“No! I’ll read it tonight, for sure!”",
+    "{주인공} and %HELPER% bumped foreheads together over the letter.\n“Little star, just one last time!”\n%SOL1_ACT%\nThe writing grew clearer, bit by bit.\n“A little more, a little more!”",
+    "{주인공} and %HELPER% read the letter out loud.\n“Your star is waiting outside the window!”\nThe two of them looked up outside the window at once.\nIn the night sky, a big star shone bright.\nThe star piece rang back, Ring-a-ling-a-ling.\n“That’s why it kept ringing! That’s your home over there!”",
+    "“We did it!”\n{주인공} %CELEBRATE_ACT%.\nThen {주인공} laid the star piece down on the windowsill, carefully.\nIt was a spot where the big star showed clearly.\nThe star piece rang, Ring-a-ling, soft and warm.\n“That must mean thank you, and good night.”\n“Little star, let’s meet here again tomorrow night!”"
   ],
   "language": "en",
   "sourceKo": [
-    "밤바람이 창틀을 톡톡 두드렸어요.\n{주인공:이는} %PLAY_ACT%.\n그러고는 침대 위로 폴짝 올라갔지요.\n달빛이 이불 위로 부드럽게 내려앉았어요.\n이불을 머리끝까지 덮고 별 놀이를 했지요.\n“여기는 조용조용 별들의 방!”",
-    "그때 베개 밑에서 무언가 반짝, 빛났답니다!\n{주인공:이는} %APPROACH_ACT%.\n이불 사이로 반짝임이 새어 나오고 있었어요.\n꺼내 보니, 우와! 손톱만 한 별 조각이었지요.\n그런데 조각 뒤엔 깨알 같은 글씨가 반짝였어요.\n“이거, 별나라 편지인가 봐!”",
-    "{주인공:이는} 별 조각을 두 손에 올렸어요.\n“뭐라고 적혀 있을까?”\n그런데 글씨가 너무 흐릿했지요.\n“별 조각아, 보여 줘!”\n아무리 들여다봐도 읽을 수가 없었어요.\n“어떻게 내용을 알아내지?”",
-    "{주인공:이는} 창가로 자리를 옮겼어요.\n“달빛 아래면 더 잘 보일 거야!”\n그때 %HELPER_가% 곁으로 왔지요.\n“같이 읽어 보자. 둘이 보면 더 잘 보일 거야.”\n“좋아, 별 조각의 비밀을 밝혀 보자!”",
-    "둘은 창틀 앞에 나란히 앉았어요.\n%HELPER_가% 베개를 등에 받쳐 주었지요.\n별 조각을 올려놓자 글씨가 반짝였어요.\n그때 퍽!\n등 뒤 베개가 터졌어요.\n“깃털 때문에 안 보여!”\n{주인공:이는} %OBSTACLE_ACT%.\n깃털이 가라앉자 별 조각이 반짝였답니다.",
-    "{주인공:이는} 별 조각을 얼른 집어 들었어요.\n“별 조각아, 보여 줘!”\n{주인공:이는} %MID_ACT%.\n흐릿하던 글씨가 잠깐 또렷해졌지요.\n“‘너의, 별은.’ 그다음이 안 보여!”\n하지만 글씨는 다시 뿌옇게 흐려졌어요.",
-    "어느새 밤이 깊어지고 있었어요.\n{주인공}의 눈꺼풀도 자꾸만 내려왔지요.\n글씨도 점점 더 흐릿하게 보였어요.\n“잠들기 전에 꼭 읽고 싶은데…”\n%HELPER_가% {주인공:을를} 바라보았지요.\n“졸려?”\n“조금… 그래도 끝까지 읽을 거야.”",
-    "{주인공:이는} %HELPER_와% 편지 앞으로 바짝 다가앉았어요.\n“별 조각아, 보여 줘!”\n%SOL1_ACT%\n둘은 숨을 멈췄어요.\n“보인다!”",
-    "{주인공:이는} %HELPER_와% 편지를 함께 읽었어요.\n“너의 별은 창밖에서 기다리고 있어!”\n둘은 깜짝 놀라 동시에 창밖을 올려다보았지요.\n밤하늘에 큰 별 하나가 환하게 빛나고 있었어요.\n별 조각도 그 별을 향해 파르르 떨었지요.\n“저기가 네 집이구나!”",
-    "“우리가 해냈다!”\n{주인공:이는} %CELEBRATE_ACT%.\n{주인공:이는} 별 조각을 창틀 가운데 눕혀\n큰 별 쪽을 보여 줬어요.\n별 조각이 힘차게 깜빡였지요.\n“고맙다고 인사하는 것 같아!”\n“작은 별아, 내일 밤에도 우리 여기서 만나자!”"
+    "밤바람이 창틀을 톡톡 두드렸지요.\n{주인공:이는} %PLAY_ACT%.\n그러고는 침대 위로 사뿐 올라갔답니다.\n달빛이 이불 위에 내려앉았지요.\n“여기는 조용조용 별들의 방!”\n그때 사르락, 작은 소리가 났어요.\n“어? 무슨 소리지?”",
+    "베개 밑에서 반짝, 무언가 빛났지요!\n{주인공:이는} %APPROACH_ACT%.\n베개 밑이 온통 환했답니다.\n꺼내 보니, 우와! 손톱만 한 별 조각이었어요.\n조각이 리링, 방울 소리를 냈지요.\n조각 뒤엔 깨알 글씨가 숨어 있었어요.\n“별나라에서 온 편지인가 봐!”",
+    "{주인공:이는} 별 조각을 두 손에 올렸어요.\n“뭐라고 썼을까?”\n그런데 글씨가 영 뿌옇게만 보였지요.\n“별 조각아, 보여 줘!”\n눈을 크게 떠도, 가늘게 떠도 소용없었답니다.\n조각만 리링리링 울렸지요.\n“어떻게 읽어 내지?”",
+    "{주인공:이는} 창가로 쪼르르 달려갔어요.\n“달빛 아래면 보일 거야!”\n그때 조각이 리링! 더 크게 울렸지요.\n“어? 창가가 좋은가 봐!”\n%HELPER_가% 살며시 다가왔답니다.\n“같이 읽어 보자. 둘이 보면 더 잘 보여.”\n“좋아, 비밀을 밝히자!”",
+    "둘은 창틀 앞에 앉고, %HELPER_가% 베개를 등에 받쳐 주었지요.\n{주인공:이는} 별 조각을 창틀에 두고 등을 쿵 기댔답니다.\n그때 퍽! 베개가 터졌어요.\n“앗, 깃털 눈보라다! 별 조각이 안 보여!”\n{주인공:이는} %OBSTACLE_ACT%.\n깃털이 가라앉자 조각이 반짝였답니다.\n“자, 이제 읽어 보자!”",
+    "{주인공:이는} 별 조각을 얼른 집어 들었어요.\n“이번엔 읽을 수 있어!”\n{주인공:이는} %MID_ACT%.\n글씨가 잠깐 또렷해졌지요.\n“‘너의, 별…’ 어! 그다음이 안 보여!”\n조각이 리링리링, 급하게 울렸답니다.\n“별 조각아, 조금만 더!”",
+    "어느새 밤이 깊어졌어요.\n{주인공}의 눈꺼풀이 자꾸만 스르르 내려왔지요.\n“안 졸려! 하나도 안 졸려!”\n말끝에 하품이 하아암, 새어 나왔답니다.\n%HELPER_가% 가만히 물었어요.\n“졸리면 내일 읽을까?”\n“아니! 오늘 밤 꼭 읽을 거야!”",
+    "{주인공:이는} %HELPER_와% 편지 위로 이마를 콩 맞댔어요.\n“별 조각아, 마지막 한 번만!”\n%SOL1_ACT%\n글씨가 점점 또렷해졌지요.\n“조금만 더, 조금만 더!”",
+    "{주인공:이는} %HELPER_와% 편지를 소리 내어 읽었어요.\n“너의 별이 창밖에서 기다리고 있어!”\n둘은 동시에 창밖을 올려다보았지요.\n밤하늘에 큰 별이 환하게 빛났답니다.\n별 조각도 리링리링, 마주 울렸어요.\n“그래서 자꾸 울렸구나! 저기가 네 집이구나!”",
+    "“우리가 해냈다!”\n{주인공:이는} %CELEBRATE_ACT%.\n그러고는 별 조각을 창틀에 조심조심 눕혔지요.\n큰 별이 잘 보이는 자리였답니다.\n별 조각이 리링, 포근하게 울렸어요.\n“잘 자라는 인사구나.”\n“작은 별아, 내일 밤에도 여기서 만나자!”"
   ]
 }

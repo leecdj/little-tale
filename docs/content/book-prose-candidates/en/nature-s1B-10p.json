@@ -4,28 +4,28 @@
   "branch": 1,
   "label": "nature s1B",
   "pages": [
-    "Whoosh! The wind blew through the flower field.\n{주인공} stepped into the flower field.\n“Wow, there are so many flowers!”\n{주인공} %PLAY_ACT%.\nFlutter, flutter! A butterfly brushed {주인공}'s nose.",
-    "Just then, a tiny light blinked in the bushes.\n“Huh? Could it be a firefly?”\n{주인공} %APPROACH_ACT%.\n{주인공}'s heart went thump, thump, thump.\nUp close, the light was as small as a pea and yellow.\nWhen {주인공} reached out, the light popped away.",
-    "{주인공} sat down in front of the bushes.\n“Firefly, I won’t scare you!”\nThe little light blinked again.\n{주인공} couldn't hold back and shouted.\n“Hello?”\nThe light was startled and quickly hid away.",
-    "{주인공} squeezed both fists tight.\n“I really want to meet the firefly!”\nJust then, %HELPER% came over.\n“It’s still bright here. Let’s go to the shade inside the garden.”\n“Really? Okay, let’s go together!”\nThe two of them stood up bravely.",
-    "The two of them went into the narrow flower path.\nDandelion seeds whooshed away.\nThe middle of the path was all white.\n{주인공} felt a tickle in the nose and sneezed.\n“Achoo!”\nThen {주인공} %OBSTACLE_ACT%.",
-    "{주인공} and %HELPER% reached the inside of the flower garden.\nA light blinked under a leaf.\n{주인공} %MID_ACT%.\n“This time, I’ll wait quietly.”\nThe light twinkled from behind the leaf!\nJust then, {주인공} took a happy step closer.",
-    "The little light hid behind the leaf again.\nIt didn’t come out, even after waiting.\n“Maybe we’re too scary...”\nThe light hid even deeper.\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered.\n“We have to be gentle with shy ones.”",
-    "{주인공} and %HELPER% looked at each other.\n%SOL1_ACT%\nBlink, blink, the light answered.\n{주인공} stayed still and waited.",
-    "{주인공} slowly opened one hand.\n“Not scared now, right? Want to hop on?”\nOne, two, three.\nThe firefly softly landed on {주인공}’s hand.\n“Got you! Phew!”",
-    "Little lights lit up in the flower garden.\n{주인공} %CELEBRATE_ACT%.\nThe firefly spun in circles.\n“Hello, firefly!”\n“Let’s twinkle together tomorrow night too!”"
+    "Whoosh! The wind blew through the flower field.\n{주인공} stepped into the flower field.\n“Wow, there are so many flowers!”\n{주인공} %PLAY_ACT%.\nFlutter, flutter! A butterfly brushed {주인공}’s nose.\nRustle! A sound came from the bushes.\n“What was that?”",
+    "A light blinked between the bushes.\n“Huh? Could it be a firefly?”\n{주인공} %APPROACH_ACT%.\n{주인공}’s heart went pit-a-pat.\nA tiny yellow light, as small as a pea, blinked and blinked!\nWhen {주인공} gently reached out, the light quickly hid away.\n“Where did it go?”",
+    "{주인공} sat down in front of the bushes.\n“Firefly, I won’t scare you.”\nBlink! The light twinkled again.\n{주인공} felt so glad and shouted out loud.\n“Hello! Come play with me!”\nThe light was startled and quickly hid away.\n“Was my voice too loud?”",
+    "{주인공} squeezed both fists tight.\n“Still, I really want to meet the firefly!”\nJust then, %HELPER% quietly came over.\n“It’s too bright here. Fireflies like the shade.”\n{주인공} stood up bravely.\n“Okay, let’s go to the shade!”",
+    "The two of them went into the narrow flower path.\nDandelion seeds floated and swayed in the air.\nA white cloud of seeds blocked the path.\n{주인공}’s nose felt all tickly.\n“Achoo!”\nThen {주인공} %OBSTACLE_ACT%.\n“We made it through!”",
+    "At last, the two of them reached the inside of the flower garden.\nA light blinked under a leaf.\n{주인공} %MID_ACT%.\nThis time, {주인공} called very softly.\n“Hello, it’s me again.”\nTwinkle! The light peeked out from behind the leaf.\n{주인공} took a happy step closer.",
+    "Oh no! The light hid deeper behind the leaf.\nIt didn’t come out, even after waiting.\n“Maybe we were too scary...”\n{주인공}'s heart went thump, thump, thump.\nJust then, %HELPER% whispered quietly.\n“We have to be gentle with shy ones.”\n“Gentle... okay, let’s try!”",
+    "{주인공} and %HELPER% looked at each other and nodded.\n“Now, it’s our turn.”\n%SOL1_ACT%\nBlink, blink! The light answered softly.\n{주인공} stayed still and waited.",
+    "{주인공} gently opened one hand.\n“Don’t be scared now. Want to hop on?”\n“One, two, three!”\nSoftly, softly! The firefly landed on {주인공}’s hand.\nThe little yellow light twinkled and lit up {주인공}’s hand.\n“We met! I’m so glad!”",
+    "Little lights lit up one by one in the flower garden.\nWhirr! The firefly flew up and said hello.\n{주인공} %CELEBRATE_ACT%.\nThe flower garden twinkled and glowed.\n“Nice to meet you, firefly.”\n“Let’s twinkle together tomorrow night too.”"
   ],
   "language": "en",
   "sourceKo": [
-    "살랑살랑, 꽃밭에 바람이 불었어요.\n{주인공:이가} 꽃밭에 쏙 들어섰지요.\n“와, 꽃이 정말 많아!”\n{주인공:이는} %PLAY_ACT%.\n팔랑팔랑! 나비가 코끝을 스쳤어요.",
-    "그때 풀숲 사이 작은 빛이 깜빡했답니다.\n“어? 반딧불이일까?”\n{주인공:이는} %APPROACH_ACT%.\n{주인공} 마음이 두근두근했지요.\n가까이서 보니 빛은 콩알만큼 작고 노랬어요.\n손을 살며시 뻗자 빛이 쏙 사라졌답니다.",
-    "{주인공:이는} 풀숲 앞에 앉았어요.\n“반딧불이야, 내가 안 놀라게 할게!”\n작은 빛이 다시 깜빡였지요.\n{주인공:이가} 참지 못하고 크게 말했어요.\n“안녕?”\n빛은 깜짝 놀라 쏙 숨어 버렸답니다.",
-    "{주인공:이는} 주먹을 꼭 쥐었어요.\n“반딧불이를 꼭 만나고 싶어!”\n그때 %HELPER_가% 다가왔지요.\n“여긴 아직 환해. 꽃밭 안쪽 그늘로 가자.”\n“정말? 좋아, 같이 가자!”\n둘은 씩씩하게 일어났어요.",
-    "둘은 좁은 꽃길로 들어갔어요.\n민들레 홀씨가 후후 날렸어요.\n길 한가운데가 하얬지요.\n코가 간지러운 {주인공:이는} 재채기했어요.\n“에취!”\n그러자 {주인공:이는} %OBSTACLE_ACT%.",
-    "꽃밭 안쪽에 닿았어요.\n잎사귀 아래 빛이 깜빡였지요.\n{주인공:이는} %MID_ACT%.\n“이번엔 가만히 기다릴게.”\n빛이 잎 뒤에서 반짝!\n그때 {주인공:이가} 반가워 한 발 다가섰답니다.",
-    "작은 빛이 다시 잎 뒤로 쏙 숨었어요.\n기다려도 나오지 않았지요.\n“우리가 무서운가 봐…….”\n빛은 더 깊이 꼭꼭 숨었어요.\n{주인공} 마음이 쿵쾅쿵쾅 뛰었답니다.\n%HELPER_가% 속삭였어요.\n“부끄럼쟁이한텐 살살 다가가야 해.”",
-    "{주인공:이는} %HELPER_와% 서로를 바라보았어요.\n%SOL1_ACT%\n깜빡, 깜빡, 빛이 대답했지요.\n{주인공:이는} 꼼짝 않고 기다렸답니다.",
-    "{주인공:이는} 손을 살며시 폈지요.\n“이제 안 무섭지? 내 손에 올려볼래?”\n하나, 둘, 셋.\n반딧불이가 손등에 사뿐 내려앉았어요.\n“만났다! 다행이야!”",
-    "꽃밭에 작은 불빛이 하나씩 켜졌지요.\n{주인공:이는} %CELEBRATE_ACT%.\n반딧불이가 빙글빙글 돌았어요.\n“반가워, 반딧불이야.”\n“내일 밤에도 우리 같이 반짝이자!”"
+    "살랑살랑, 꽃밭에 바람이 불었어요.\n{주인공:이가} 꽃밭에 쏙 들어섰지요.\n\"와! 꽃이 엄청 많아!\"\n{주인공:이는} %PLAY_ACT%.\n팔랑팔랑! 나비가 코끝을 스쳤답니다.\n풀숲에서 바스락 소리가 났지요.\n\"뭐지?\"",
+    "풀숲 사이에서 빛이 깜빡했어요.\n\"어? 반딧불이인가?\"\n{주인공:이는} %APPROACH_ACT%.\n{주인공} 마음이 두근두근 뛰었지요.\n콩알만큼 작은 노란 빛이 깜빡깜빡!\n손을 살며시 뻗자, 빛이 쏙 숨었답니다.\n\"어디 갔어?\"",
+    "{주인공:이는} 풀숲 앞에 앉았어요.\n\"반딧불이야, 안 놀라게 할게.\"\n깜빡! 빛이 다시 반짝였지요.\n{주인공:이는} 반가워서 그만 크게 외쳤답니다.\n\"안녕! 나랑 놀자!\"\n빛이 깜짝 놀라 쏙 숨어 버렸어요.\n\"내 목소리가 너무 컸나?\"",
+    "{주인공:이는} 주먹을 꼭 쥐었어요.\n\"그래도 꼭 만나고 싶어!\"\n그때 %HELPER_가% 살그머니 다가왔지요.\n\"여긴 너무 환해. 반딧불이는 그늘을 좋아해.\"\n{주인공:이는} 씩씩하게 일어났답니다.\n\"좋아, 그늘로 가자!\"",
+    "둘은 좁은 꽃길로 들어갔어요.\n민들레 홀씨가 폴폴 날렸지요.\n하얀 홀씨 구름이 길을 막았답니다.\n{주인공} 코가 간질간질했지요.\n\"에취!\"\n그러자 {주인공:이는} %OBSTACLE_ACT%.\n\"통과!\"",
+    "드디어 꽃밭 안쪽에 닿았어요.\n잎사귀 아래에서 빛이 깜빡였지요.\n{주인공:이는} %MID_ACT%.\n이번엔 아주 작게 불렀답니다.\n\"안녕, 나 또 왔어.\"\n반짝! 잎 뒤에서 빛이 보였지요.\n{주인공:이가} 반가워 한 발 다가섰어요.",
+    "앗! 빛이 잎 뒤로 더 깊이 숨었어요.\n기다려도 나오지 않았지요.\n\"우리가 무서웠나 봐…….\"\n{주인공} 마음이 쿵쾅쿵쾅 뛰었답니다.\n그때 %HELPER_가% 조용히 속삭였지요.\n\"부끄럼쟁이한텐 살살 다가가야 해.\"\n\"살살…… 좋아, 해 보자!\"",
+    "{주인공:이는} %HELPER_와% 눈을 맞추고 끄덕였답니다.\n\"자, 우리 차례야.\"\n%SOL1_ACT%\n깜빡, 깜빡! 빛이 작게 대답했어요.\n{주인공:이는} 꼼짝 않고 기다렸지요.",
+    "{주인공:이는} 손바닥을 살며시 폈지요.\n\"이제 안 무서워. 이리 올래?\"\n\"하나, 둘, 셋!\"\n사뿐! 반딧불이가 손바닥에 내려앉았답니다.\n작고 노란 빛이 반짝반짝 손을 밝혔지요.\n\"만났다! 정말 다행이야!\"",
+    "꽃밭에 불빛이 하나씩 켜졌어요.\n포르르! 반딧불이가 날아올라 인사했지요.\n{주인공:이는} %CELEBRATE_ACT%.\n꽃밭이 반짝반짝 빛났답니다.\n\"반가워, 반딧불이야.\"\n\"내일 밤에도 우리 같이 반짝이자.\""
   ]
 }
