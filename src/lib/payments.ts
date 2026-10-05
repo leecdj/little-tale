@@ -62,6 +62,39 @@ export function tossClientKey(): string | undefined {
 }
 
 /**
+ * 결제 UI(결제위젯)의 이름 — **이 값이 어느 상점(MID)으로 결제가 접수될지를 정한다.**
+ *
+ * 상점관리자 > 결제위젯 > 결제 UI 설정에서 만든 UI의 이름이고, `littleagro`(계약 완료 MID)의
+ * «국내 일반결제» 서비스에 묶여 있다. 🔴 **글자까지 같아야 한다** — 없는 이름을 넘기면
+ * `InvalidVariantKeyError`로 결제창이 아예 안 뜬다.
+ *
+ * 왜 상수로 두는가: 토스 콘솔의 설정과 **한 쌍**이라 둘이 어긋나면 결제가 통째로 죽는다.
+ * 코드에 이름을 박아 두면 그 결합이 grep으로 보인다(환경변수로 숨기면 다음 사람이 못 찾는다).
+ * 자세한 경위는 `openTossPaymentWindow` 주석.
+ *
+ * ## 🔬 이 값이 맞는지 **재는 법** (읽기 전용 · 결제 생성 없음 · 콘솔 로그인 불필요)
+ *
+ * 이 상수의 정오는 타입체크·단위테스트가 못 잡는다(외부 상태다). 대신 토스 SDK가 쓰는
+ * 엔드포인트를 **공개 클라이언트 키 하나로** 그대로 부를 수 있다 — 오타 한 글자도 여기서 잡힌다:
+ *
+ * ```bash
+ * CK=live_gck_…                                  # Vercel VITE_TOSS_CLIENT_KEY 와 같은 값
+ * AUTH=$(printf '%s:' "$CK" | base64)
+ * curl -s "https://api.tosspayments.com/v1/payment-widget/widget-groups/keys?variantKey=littletale_pay" \
+ *   -H "Authorization: Basic $AUTH" -H "Origin: https://littletale.co.kr"
+ * # 기대: {"normal":{"mid":"littleagro",…}}   ← 계약 완료 MID
+ * # 비교: variantKey=DEFAULT  → {"normal":{"mid":"vwondeq6v7",…}}  ← 이 사고의 원인
+ * ```
+ *
+ * ⚠️ `UNAUTHORIZED_KEY`는 **원인이 둘**이다 — `Origin` 누락 **과** 틀린 키가 같은 코드를 준다.
+ *    그래서 Origin을 고정해 보내는 `npm run toss-variant-mid`로 가르는 게 빠르다(거기서 나오면 키 문제).
+ *    이름이 아예 없으면 404 + `{"code":"4015","message":"존재하지 않는 위젯입니다."}`가 온다 —
+ *    **대조군으로 그걸 한 번 보고 나서** 양성을 믿는다. 스크립트: `npm run toss-variant-mid`.
+ *    실측 기록·함정 = `docs/DEV-LESSONS.md` C17.
+ */
+export const PAYMENT_UI_VARIANT_KEY = "littletale_pay";
+
+/**
  * 결제위젯 연동 키인가 — 토스가 위젯용으로 따로 발급하는 키만 `_gck_`를 포함한다
  * (`test_gck_…` / `live_gck_…`). API 개별 연동 키(`test_ck_…`)로 `widgets()`를 부르면
  * SDK가 런타임에 거부하므로, **연동 방식은 키가 정한다**(모듈 상단 주석 참조).
@@ -142,8 +175,25 @@ export interface OpenPaymentWindowRequest {
  * `setAmount` → `renderPaymentWindow` → `on('paymentRequest')` → `requestPayment`.
  * 금액을 먼저 넣지 않으면 `NotSetupAmountError`가 난다(토스 v2 규격).
  *
- * ⚠️ `variantKey`를 넘기지 않는다 — 상점관리자에 그 이름의 UI가 없으면 렌더가 통째로 실패한다.
- *    생략하면 기본 UI가 뜨고, 결제수단 on/off는 상점관리자에서 코드 배포 없이 바뀐다.
+ * 🔴 **`variantKey`를 넘긴다 — 이것이 어느 상점(MID)으로 결제가 접수될지를 정한다** [2026-10-05].
+ *
+ *    종전엔 생략해서 **기본 결제 UI**를 썼다. 그런데 이 계정은 MID가 둘이고
+ *    (`littleagro` 계약 완료 · `vwondeq6v7` 계약 미완료), **기본 UI가 미계약 쪽에 묶여 있었다.**
+ *    그 결과 라이브 전환 뒤 모든 결제가 토스에서 중지됐다:
+ *      paymentKey `vwond20261005…` · mId `vwondeq6v7` · status `ABORTED`
+ *      failure `NOT_AVAILABLE_PAYMENT_BY_MERCHANT`("업체 사정으로 결제가 중지되었습니다")
+ *    `paymentKey`의 접두사가 상점을 가리킨다는 것이 결정적 단서였다.
+ *
+ *    토스 문서: *"하나의 결제 UI에는 다양한 MID의 결제서비스를 추가할 수 있다"* —
+ *    즉 **MID는 API 키가 아니라 «결제 UI»가 정한다.** API 키 화면에 MID 선택기가 없던 이유다.
+ *
+ * ⚠️ 이 값은 **상점관리자에 실제로 존재하는 UI 이름과 글자까지 같아야** 한다.
+ *    없는 이름을 넘기면 `InvalidVariantKeyError`로 **렌더가 통째로 실패**한다(결제창이 안 뜬다).
+ *    바꾸려면 상점관리자 > 결제위젯 > 결제 UI 설정에서 먼저 만들고 이 상수를 고친다.
+ *
+ * ⚠️ 모양이 **중첩 객체**다(`{ variantKey: { paymentMethod } }`). 평평한 문자열로 넘기면
+ *    SDK가 조용히 무시하고 기본 UI로 떨어진다 — 즉 **이 사고가 그대로 재발한다**.
+ *    `agreement`(약관 UI)는 넘기지 않는다 — 그쪽은 MID에 매이지 않고 기본값으로 충분하다.
  *
  * @returns `redirected: true` = 결제창이 떴다. 이후 사용자가 결제를 누르면 페이지가 언로드된다.
  *          창을 그냥 닫는 경우엔 **이벤트가 없다** — 호출측은 버튼을 다시 살려 둬야 한다
@@ -169,7 +219,9 @@ export async function openTossPaymentWindow(
     const widgets = toss.widgets({ customerKey: ANONYMOUS });
     await widgets.setAmount({ currency: "KRW", value: req.amount });
 
-    const paymentWindow = await widgets.renderPaymentWindow();
+    const paymentWindow = await widgets.renderPaymentWindow({
+      variantKey: { paymentMethod: PAYMENT_UI_VARIANT_KEY },
+    });
     /**
      * 🔴 **정리 책임을 넘긴다** — 안 넘기면 뒤로가기로 나간 결제창이 `document.body`에
      * 그대로 남아(디머 `z-index: 9999998` · `pointer-events: auto`) 아래 화면의 클릭을
