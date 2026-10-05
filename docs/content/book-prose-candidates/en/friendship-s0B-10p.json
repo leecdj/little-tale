@@ -1,31 +1,31 @@
 {
- "theme": "friendship",
- "background": "놀이터",
- "branch": 1,
- "label": "friendship s0B",
- "pages": [
-  "The afternoon sun came to the playground.\n{주인공} stood in the sandbox and looked around.\nThe slide was shiny and the swing waved hello.\n{주인공} %PLAY_ACT%.\n“Zoom, let’s go!”\nDown the slide {주인공} went.\n“One more time!”",
-  "{주인공} heard a sniffle while playing.\n{주인공} %APPROACH_ACT%.\nA friend had their face buried in their knees.\n“Huh? Why are you crying?”",
-  "“No one wants to play with me…”\nThe friend said in a small voice.\n{주인공} asked.\n“Then do you want to play with me?”\nThe friend shook their head.\nThe friend wasn't ready to open up.",
-  "{주인공} sat down next to the friend.\n“It’s okay. I’ll stay here until you smile.”\nJust then, %HELPER% came over.\n“You can talk slowly if you want.”\nBut the friend just looked at the swing.\nAnd slowly stood up.",
-  "The friend took steps toward the swing.\nThen stopped right in front of it.\nReached out a hand, then put it down.\n{주인공} tried to follow,\nbut a big seesaw was in the way!\nOne side went thump, wobble!\n{주인공} %OBSTACLE_ACT%.\nMade it safely to the swing.",
-  "By the swing sat the friend, looking sad.\n{주인공} %MID_ACT%.\n“Peekaboo! It’s a giggle delivery!”\nBut the friend just gave a tiny smile.\n“Smile door, are you open?”\nIt still seemed shut tight.",
-  "Tried to make the friend laugh again.\nHuh? The friend hung their head even lower.\nThe friend’s shoulders drooped even more.\n“Did I do something wrong?”\n{주인공} needed to know the real reason.",
-  "{주인공} %HELPER% sat quietly next to the friend.\n%SOL1_ACT%\n“I was upset because I couldn’t swing.”\nThat was the friend’s real feeling.\n“Oh, I see. Thanks for telling me.”",
-  "“Then we’ll give you a push! Let’s ride together!”\nThe friend softly got on the swing.\n{주인공} gave a soft push.\n“Wow, flying, flying!”\n“Smile door, are you open?”\n“Yes, wide open!”\nThe friend’s laughing spread across the playground.",
-  "“You finally laughed!”\n{주인공} %CELEBRATE_ACT%.\nThe friend’s face lit up.\n“Thanks for waiting.”\n“Friend, let’s play together tomorrow too!”"
- ],
- "language": "en",
- "sourceKo": [
-  "놀이터에 오후 햇살이 내려왔어요.\n{주인공:이는} 모래밭에 서서 놀이터를 둘러보았지요.\n미끄럼틀이 반짝이고 그네도 살랑살랑 손짓했어요.\n{주인공:이는} %PLAY_ACT%.\n“씽씽, 출발!”\n쭈르르 미끄럼틀을 내려왔지요.\n“한 번 더!”",
-  "한참 놀던 {주인공}의 귀에 훌쩍이는 소리가 들렸어요.\n{주인공:이는} %APPROACH_ACT%.\n한 친구가 무릎에 얼굴을 폭 묻고 있었지요.\n“어? 왜 울고 있지?”",
-  "“다들 나랑 안 놀아 줘…”\n친구가 작은 목소리로 말했어요.\n{주인공:이가} 물었지요.\n\"그럼 나랑 같이 놀래?\"\n친구는 고개를 저었어요.\n친구의 마음 문이 꼭 닫혀 있어요.",
-  "{주인공:이가} 친구 곁에 앉았어요.\n\"괜찮아. 웃을 때까지 여기 있을게.\"\n그때 %HELPER_가% 다가왔지요.\n\"말은 천천히 해도 괜찮아.\"\n그런데 친구가 말없이 그네를 바라보았어요.\n그리고 천천히 일어났지요.",
-  "친구가 그네 쪽으로 한 걸음씩 다가갔어요.\n그러다 그네 앞에서 멈춰 섰지요.\n손을 뻗었다가, 다시 내렸어요.\n{주인공:이는} 뒤따라가려는데,\n길에 커다란 시소가 있었어요!\n한쪽이 쿵, 기우뚱!\n{주인공:이는} %OBSTACLE_ACT%.\n무사히 건너 그네 앞에 닿았답니다.",
-  "친구는 그네 옆에 시무룩 앉아 있었어요.\n{주인공:이는} %MID_ACT%.\n\"까꿍! 웃음 배달이야!\"\n하지만 친구는 픽, 웃는 둥 마는 둥했지요.\n\"마음 문, 열렸니?\"\n아직 꼭꼭 닫혀 있나 봐요.",
-  "한 번 더 웃겨 보려는데,\n어라? 친구가 오히려 고개를 푹 숙였어요.\n어깨가 더 축 처졌지요.\n\"내가 뭘 잘못했나?\"\n진짜 속마음을 알아야 했어요.",
-  "{주인공:이는} %HELPER_와% 친구 곁에 가만히 앉았어요.\n%SOL1_ACT%\n\"사실은, 그네를 못 타서 속상했어.\"\n친구의 진짜 속마음이었지요.\n\"그랬구나. 말해 줘서 고마워.\"",
-  "\"그럼 우리가 밀어 줄게! 같이 타 보자!\"\n친구가 그네에 살며시 올랐어요.\n{주인공:이가} 살살 밀어 주었지요.\n\"우와, 난다, 날아!\"\n\"마음 문, 열렸니?\"\n\"응, 활짝 열렸어!\"\n친구의 웃음소리가 놀이터에 퍼졌어요.",
-  "“드디어 웃었다!”\n{주인공:이는} %CELEBRATE_ACT%.\n친구 얼굴이 환해졌어요.\n“기다려 줘서 고마워.”\n“친구야, 내일도 우리 같이 놀자!”"
- ]
+  "theme": "friendship",
+  "background": "놀이터",
+  "branch": 1,
+  "label": "friendship s0B",
+  "pages": [
+    "Afternoon sunlight poured down over the playground.\n{주인공} went hop, hop, hopping over to the sand pit.\nThe slide was shiny and the swing swayed back and forth.\n{주인공} %PLAY_ACT%.\n“Zoom, let’s go!”\nDown the slide {주인공} went, whoosh.\n“Huh? What’s that sound?”",
+    "{주인공} heard a little sniffle while playing and playing.\n{주인공} %APPROACH_ACT%.\nA friend had their face buried deep in their knees.\nThe friend’s shoulders shook and shook.\n“Are you crying?”\n“What happened?”",
+    "“Nobody wants to play with me.”\nThe friend said it in a tiny voice.\n{주인공} asked.\n“Why? Then do you want to play with me?”\nThe friend only shook their head.\nThen the friend peeked at the swing.\nThe friend’s heart was still closed up tight.",
+    "{주인공} sat down quietly beside the friend.\n“You don’t have to smile. I’ll wait.”\nJust then, %HELPER% snuggled up close.\n“It’s okay to say it slowly.”\nBut the friend looked at the swing.\nAnd the friend slowly stood up.\n“Where are you going?”",
+    "The friend stopped right in front of the swing.\nThe friend reached out a hand and put it back down.\nOn the path after the friend, a big seesaw stood in the way.\n“Oh, wobble, wobble! How do I get past?”\n{주인공} %OBSTACLE_ACT%.\nSafe and sound, {주인공} reached the swing.\n“Friend, why aren’t you swinging?”",
+    "Beside the swing, the friend plopped down.\n{주인공} %MID_ACT%.\n“Peekaboo!”\n“It’s a giggle delivery!”\nThe friend gave a tiny giggle and went quiet again.\nThe friend’s heart was still closed up tight, tight.",
+    "{주인공} was about to be silly one more time.\n“Huh?”\nThe friend hung their head down low.\nThe friend’s shoulders drooped even more.\n“Did I do something wrong?”\n{주인공} needed to know the real secret in the friend’s heart.",
+    "{주인공} and %HELPER% crouched down in front of the friend.\n%SOL1_ACT%\n“The truth is…”\n“I was sad because I couldn’t swing.”\n“Nobody would push me.”\n{주인공} nodded.\n“Oh, I see. Thank you for telling me.”",
+    "“Then we’ll push you!”\nThe friend climbed softly onto the swing.\n{주인공} gave a gentle push.\n“Flying, flying!”\n“My heart is wide open!”\nLaughter spread all across the playground.",
+    "“You finally laughed!”\n{주인공} and the friend %CELEBRATE_ACT%.\nThe friend held {주인공}’s hand tight.\n“Thank you for waiting for me.”\n“Let’s ride the slide together tomorrow too!”\n“Promise!”\nThe afternoon sunlight sparkled on the swing."
+  ],
+  "language": "en",
+  "sourceKo": [
+    "놀이터에 오후 햇살이 쏟아졌어요.\n{주인공:이는} 모래밭으로 콩콩 뛰어갔답니다.\n미끄럼틀이 반짝이고 그네가 살랑살랑 흔들렸지요.\n{주인공:이는} %PLAY_ACT%.\n“씽씽, 출발!”\n쭈르르 미끄럼틀을 내려왔지요.\n“어? 무슨 소리지?”",
+    "한참 놀던 {주인공}의 귀에 훌쩍이는 소리가 들렸지요.\n{주인공:이는} %APPROACH_ACT%.\n한 친구가 무릎에 얼굴을 푹 묻고 있었답니다.\n어깨가 자꾸 들썩였지요.\n“울어?”\n“무슨 일일까?”",
+    "“다들 나랑 안 놀아 줘.”\n친구가 작은 목소리로 말했답니다.\n{주인공:이가} 물었지요.\n“왜? 그럼 나랑 같이 놀래?”\n친구는 고개만 절레절레 저었어요.\n그러고는 그네를 힐끔 보았지요.\n친구 마음은 아직 꼭 닫혀 있었어요.",
+    "{주인공:이가} 친구 옆에 가만히 앉았어요.\n“안 웃어도 돼. 기다릴게.”\n그때 %HELPER_가% 곁에 바짝 붙었지요.\n“천천히 말해도 괜찮아.”\n그런데 친구가 그네를 보았답니다.\n그리고 천천히 일어났지요.\n“어디 가?”",
+    "친구가 그네 앞에서 딱 멈춰 섰어요.\n손을 뻗었다가 다시 내렸지요.\n뒤따라가는 길에 시소가 있었답니다.\n“앗, 기우뚱! 어떻게 지나갈까?”\n{주인공:이는} %OBSTACLE_ACT%.\n무사히 건너 그네 앞에 닿았지요.\n“친구야, 왜 안 타?”",
+    "그네 옆에 친구가 털썩 주저앉았지요.\n{주인공:이는} %MID_ACT%.\n“까꿍!”\n“웃음 배달이야!”\n친구가 픽, 웃다가 입을 다물었어요.\n친구 마음은 아직 꼭꼭 닫혀 있었답니다.",
+    "한 번 더 웃겨 주려던 참이었어요.\n“어라?”\n친구가 고개를 푹 숙였지요.\n어깨가 더 축 처졌답니다.\n“내가 뭘 잘못했나?”\n진짜 속마음을 알아야 했어요.",
+    "{주인공:이는} %HELPER_와% 친구 앞에 쪼그려 앉았답니다.\n%SOL1_ACT%\n“사실은…”\n“그네를 못 타서 속상했어.”\n“아무도 안 밀어 줬어.”\n{주인공:이가} 고개를 끄덕였지요.\n“그랬구나. 말해 줘서 고마워.”",
+    "“그럼 우리가 밀어 줄게!”\n친구가 그네에 살며시 올랐어요.\n{주인공:이가} 살살 밀어 주었지요.\n“난다, 날아!”\n“활짝 열렸어, 내 마음!”\n웃음소리가 놀이터에 퍼졌답니다.",
+    "“드디어 웃었다!”\n{주인공:이는} 친구와 %CELEBRATE_ACT%.\n친구가 손을 꼭 잡았답니다.\n“기다려 줘서 고마워.”\n“내일도 같이 미끄럼틀 타자!”\n“약속!”\n오후 햇살이 그네 위에서 반짝였지요."
+  ]
 }

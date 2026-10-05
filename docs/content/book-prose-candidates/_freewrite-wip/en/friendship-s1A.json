@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "{주인공} came to the tree house.\n{주인공} climbed up the ladder.\n“This is my secret base!”\n{주인공} %PLAY_ACT%.\nThe flag went flutter, flutter, and danced.\nDown below, tap! Something fell.\n“What was that sound?”",
+    "{주인공} went down the ladder.\n{주인공} %APPROACH_ACT%.\nA shell lay there on the sand.\n“Huh? What is this?”\nNext to it was a small sandcastle.\n“Who made this?”",
+    "The sandcastle stopped at two floors.\n{주인공} put a handful of sand on top.\nCrumble!\nThe dry sand slid down.\n“Why won’t it stay up?”\nSmall footprints led to the beach.\n“Who is it? Should I follow?”",
+    "{주인공} was just about to follow the footprints.\n%HELPER% came over close by.\n“The bottom of the sandcastle is all crumbly!”\n{주인공} touched the sand.\n“We need wet sand!”\n“To the beach!”",
+    "“The sand here is wet!”\n{주인공} filled a big shell up high with wet sand.\nOn the way back, the squirrel family blocked the path.\n“Shh! Don’t scare them.”\n{주인공} dug around in a pocket.\n{주인공} %OBSTACLE_ACT%.\nThe squirrel family moved aside.",
+    "{주인공} pressed the wet sand down tight under the sandcastle.\nThis time it did not slide down.\nWater came trickling right up to the foot of the sandcastle.\n{주인공} %MID_ACT%.\nThe sandcastle grew much stronger.\n“Is it done yet?”\n“Let’s go find whose castle it is!”",
+    "Just then, whoosh!\nThe sea wind blew in.\nA big wave came running.\nFoam soaked the foot of the sandcastle.\n“Oh no! The castle will fall!”\n{주인공}’s heart went thump, thump.\n“How can we keep it safe?”",
+    "“Now!”\n{주인공} stood close beside %HELPER%.\n%SOL1_ACT%\n“Phew, we saved it!”\nThe three of them caught their breath and looked up at the sandcastle.",
+    "The wave pulled back far away.\nIn the wet sand, every footprint showed up clear and sharp.\nJust then, someone came running from the beach.\n“My sandcastle! Thank you for keeping it safe!”\n{주인공} smiled and asked.\n“Want to build more together?”\n“Yeah!”",
+    "The three of them put the shell on top.\nSparkle!\n{주인공} %CELEBRATE_ACT%.\n“It’s our sandcastle!”\n“Let’s build it together again tomorrow!”\nThe three of them looked at the sandcastle for a long, long time."
+  ]
+}

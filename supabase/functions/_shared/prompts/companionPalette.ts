@@ -955,7 +955,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "다람쥐가 도토리 자국을 따라 길을 찾아냈어요!" },
           { id: "adventure.cs7.s2", display: "💦 물소리를 찾아보자!", value: "파랑새랑 물소리 듣기", item: "물소리",
             result: "파랑새가 귀를 쫑긋 세우고, 콸콸 물소리가 나는 쪽을 콕 집어줬어!",
-            bookFrag: "파랑새가 귀를 쫑긋 세우고 콸콸 물소리 나는 쪽을 짚어 주었어요!" },
+            bookFrag: "파랑새가 고개를 갸웃 기울이고 콸콸 물소리 나는 쪽을 짚어 주었어요!" },
           { id: "adventure.cs7.s3", display: "🐿️ 다람쥐랑 나무 표식을 찾자!", value: "다람쥐랑 나무 표식 찾기", item: "표식",
             result: "다람쥐가 나무마다 새겨진 표식을 살펴보며 길을 찾고 있어!",
             bookFrag: "다람쥐가 나무마다 새겨진 표식을 살펴 길을 찾아냈어요!" } ] },
@@ -1770,7 +1770,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "엉덩이를 씰룩씰룩 흔드니 모두 깔깔 웃었어!" },
       { id: "magic.celebrate.1", bookFrag: "두 팔을 번쩍 들고 폴짝폴짝 만세 점프를 했어요", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
         result: "만세! 폴짝 뛰어오르니 모두 신나게 웃었어!" },
-      { id: "magic.celebrate.2", bookFrag: "다 같이 빙글빙글 돌며 신나게 웃었어요", label: "빙글빙글", qFrag: "손잡고 빙글빙글 돌까", display: "🤝 손잡고 빙글빙글 돌자!", value: "손잡고 빙글빙글 돌기",
+      // 🔴 bookFrag에서 「다 같이」를 뺐다(2026-10-05): 책 문장이 주어를 주므로
+      //    조각이 집합 표지를 들면 「하늘이는 **다 같이** 빙글빙글 …」이 조립된다(8권 전부).
+      //    챗 display·value·qFrag·result·카드 그림은 불변 — 책 주입용 조각만 고친다.
+      { id: "magic.celebrate.2", bookFrag: "빙글빙글 돌며 신나게 웃었어요", label: "빙글빙글", qFrag: "손잡고 빙글빙글 돌까", display: "🤝 손잡고 빙글빙글 돌자!", value: "손잡고 빙글빙글 돌기",
         result: "손잡고 빙글빙글 도니, 웃음이 빵 터졌어!" },
       { id: "magic.celebrate.3", bookFrag: "짝!\n소리 나게 하이파이브를 했어요", label: "하이파이브", qFrag: "짝! 하이파이브를 할까", display: "🖐️ 하이파이브를 하자!", value: "짝 소리 나게 하이파이브하기",
         result: "짝! 하이파이브를 하자 온 세상이 반짝 웃으며 함께 기뻐했어!" },
@@ -3076,7 +3079,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "참새가 무너진 곳을 콕콕 알려 주어, 모래를 채워 성을 다시 튼튼하게 만들었어요!" },
           { id: "friendship.cs6.s2", display: "🏖️ 고양이랑 모래벽을 쌓자!", value: "고양이랑 모래벽 쌓기", item: "모래벽",
             result: "아기 고양이랑 앞발로 튼튼한 모래벽을 쌓았어! 파도가 와도 성이 끄떡없어!",
-            bookFrag: "아기 고양이와 앞발로 튼튼한 모래벽을 쌓았어요!\n파도가 와도 끄떡없었지요!" },
+            // 🔴 조각에 주어가 없어 **가장 가까운 주어가 주인공**이 됐다 — 사람 아이에게 앞발이
+            //    생겼다(2026-10-05 입말 렌즈). `%SOL1_ACT%`는 완결 문장이 통째로 들어오는
+            //    자리라 조각이 **제 주어를 들고** 있어야 한다. 영어 짝은 이미 맞다
+            //    (`with the kitten's paws`). 챗 문구·카드 그림은 불변.
+            bookFrag: "아기 고양이가 앞발로 거들어, 튼튼한 모래벽을 쌓았어요!\n파도가 와도 끄떡없었지요!" },
           { id: "friendship.cs6.s3", display: "🍃 참새랑 나뭇잎 지붕을 덮자!", value: "참새랑 나뭇잎 지붕 덮기", item: "지붕",
             result: "참새가 커다란 잎으로 성 위에 지붕을 덮어 줬어! 파도가 튕겨 나갔어!",
             bookFrag: "참새가 커다란 잎으로 성 위에 지붕을 덮어 주어, 파도가 튕겨 나갔어요!" } ] },

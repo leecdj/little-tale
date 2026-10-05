@@ -4,28 +4,28 @@
   "branch": 1,
   "label": "adventure s0B",
   "pages": [
-    "Soft leaves covered the path.\n{주인공} walked onto the forest path.\n“The air smells sweet!”\n{주인공} %PLAY_ACT%.\n{주인공} picked up a big pile of leaves and tossed them into the air.\n“The leaves are falling like snow!”",
-    "“Huh? The bushes are moving over there!”\nJust then, a little whimper came from the bushes.\n{주인공} %APPROACH_ACT%.\nInside the bushes, a baby rabbit was curled up.",
-    "The baby rabbit sniffled.\n“I can't find my home…”\nThere were little footprints on the wet dirt path.\nThe baby rabbit must have walked this way!\n“Follow the footprints, hop, hop, hop!”\nBut the footprints stopped at a big puddle.",
-    "{주인공} squeezed both fists tight.\n“I’ll find the rabbit's home!”\nJust then, %HELPER% came over.\n“There are footprints over there, too.”\n“Great, let’s all go that way!”",
-    "The three of them followed the footprints, hopping along.\n“What does your house look like?”\n“It has a green clover roof!”\nThe footprints went to a path full of leaves.\nOne step, and whoosh!\nA foot slid right in.\n“Oh no, the leaves ate my foot!”\n{주인공} %OBSTACLE_ACT%.",
-    "“Follow the footprints, hop, hop, hop!”\nThey jumped along again.\nJust then, rumble, rumble, came a sound from far away.\n“Let’s hurry before it rains!”\n{주인공} %MID_ACT%.\nOh? A carrot-shaped clock was by the path!\n“I dropped it! It’s our clock from home!”\nThe rabbit’s home must be getting close.",
-    "Raindrops started to fall one by one.\nPlop, plop.\nSoon, the rain came pouring down.\nThe stream quickly swelled and blocked the path.\nThe baby rabbit shivered and shook.\n“Are you scared?”\n“A little…”\n“It’s okay. We’re together!”",
-    "{주인공} looked at %HELPER%.\n“Let’s find a way!”\n%SOL1_ACT%\n“Phew! Everyone’s safe!”",
-    "There were clear footprints on the dirt on the other side.\n{주인공} and %HELPER% led the way.\nFinally, a green clover roof appeared.\n“It’s the baby rabbit’s house!”\nThe rabbit opened the door and called out.\n“Mom! I’m back!”",
-    "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nThe rabbit family hugged the baby rabbit close.\nThe rabbit’s mom gave a flower ring as a present.\n“Baby rabbit, let’s play together next time!”"
+    "Soft leaves covered the path.\n{주인공} stepped onto the forest path.\n{주인공} %PLAY_ACT%.\nUp went two big handfuls of fluffy leaves.\n“Poof, poof!”\n“It’s leaf snow!”\n“Hmm? What was that sound?”",
+    "“Huh? The bushes are shaking over there!”\nA sniffly, snuffly sound came from the bushes.\n{주인공} %APPROACH_ACT%.\nInside the bushes, a little rabbit was curled up tight.\n“Who are you?”",
+    "The baby rabbit sniffled.\n“I can’t find my home…”\nLittle footprints showed in the wet dirt.\n“You must have come this way!”\n“Hop, hop, hop!”\nThe footprints stopped right at a puddle.\n“Huh? The footprints stop here…”",
+    "{주인공} squeezed both fists tight.\n“I’ll find the rabbit’s home!”\nJust then, %HELPER% came up.\n“There are footprints in the dirt over there, too!”\n“All right!”\n“Let’s all go together!”",
+    "The three of them followed the footprints, hop, hop, hop.\n“What does your house look like?”\n“It has a green clover roof!”\nThe footprints led to a path piled high with leaves.\nOne step, and whoosh!\n“Oh no, the leaves ate my foot!”\n{주인공} %OBSTACLE_ACT%.",
+    "Off they hopped after the footprints again.\nRumble, rumble!\n“Let’s hurry before the rain comes!”\nThe three of them %MID_ACT%.\n“Oh? This stone tower is on the way to my house!”\nDark clouds were rolling closer and closer.",
+    "Raindrops started to fall one by one.\nSoon, the rain came pouring down.\nThe brook swelled up fast and blocked the path.\nThe baby rabbit shivered and shook.\n“Are you scared?”\n“A little…”\n“It’s okay. We’re together!”",
+    "{주인공} looked at %HELPER%.\n“All right!”\n“Let’s find the way together!”\n%SOL1_ACT%\n“Phew! Everyone is safe!”",
+    "Before long, the rain stopped.\nThe wet dirt made the footprints even clearer.\n{주인공} and %HELPER% led the way.\nFinally, a green clover roof appeared.\n“Over there! That’s the bunny home!”\nThe baby rabbit pushed the door wide open and shouted.\n“Mom! I’m here!”",
+    "At last, {주인공} and %HELPER% found the bunny home!\n{주인공} %CELEBRATE_ACT%.\nThe rabbit family hugged the baby rabbit close.\nThe rabbit’s mom gave a clover flower ring as a present.\n“Let’s play together again next time!”"
   ],
   "language": "en",
   "sourceKo": [
-    "폭신한 낙엽이 산책길에 깔렸어요.\n{주인공:이가} 숲속 산책길에 들어섰어요.\n“공기가 달콤해!”\n{주인공:이는} %PLAY_ACT%.\n{주인공:이가} 낙엽을 두 손 가득 들어 훌훌 날렸지요.\n“낙엽 눈이 펑펑 흩날려!”",
-    "\"어? 저기 풀숲이 흔들리고 있어!\"\n그때 풀숲에서 낑낑 소리가 났어요.\n{주인공:이는} %APPROACH_ACT%.\n풀숲에 아기 토끼가 웅크리고 있었답니다.",
-    "아기 토끼가 코를 훌쩍였어요.\n\"집을 잃어버렸어…\"\n젖은 흙 길에 작은 발자국이 있었어요.\n아기 토끼가 걸어온 길인가 봐요!\n\"발자국 따라, 콩콩콩!\"\n하지만 발자국은 물웅덩이 앞에서 뚝 끊겼어요.",
-    "{주인공:이가} 두 주먹을 꼭 쥐었어요.\n\"내가 토끼네 집을 찾아 줄거야!\"\n그때 %HELPER_가% 톡톡 다가왔어요.\n\"저쪽 흙에도 발자국이 있어.\"\n\"좋아, 다함께 저쪽으로 가자!\"",
-    "셋은 발자국을 콩콩 따라갔어요.\n“네 집은 어떻게 생겼어?”\n“초록 클로버 지붕이야!”\n발자국이 낙엽 수북한 길로 이어졌어요.\n한 발 내딛자, 푹!\n발이 쏙 빠졌어요.\n“앗, 낙엽이 내 발을 꿀꺽했어!”\n{주인공:이는} %OBSTACLE_ACT%.",
-    "\"발자국 따라, 콩콩콩!\"\n다시 콩콩 따라갔어요.\n그때 멀리서 우르릉 소리가 났지요.\n\"비 오기 전에 빨리 가자!\"\n{주인공:이는} %MID_ACT%.\n어라? 길가에 당근 모양 시계가 보였어요!\n\"내가 떨어뜨린 거야! 우리 집 시계!\"\n토끼 집이 가까워지고 있나 봐요.",
-    "빗방울이 하나둘 떨어지기 시작했어요.\n톡, 톡.\n어느새 소나기가 세차게 쏟아졌지요.\n개울물도 금세 불어나 길을 막았어요.\n아기 토끼가 오돌오돌 떨었어요.\n\"무서워?\"\n\"조금……\"\n\"괜찮아. 같이 있잖아!\"",
-    "{주인공:이는} %HELPER_와% 눈을 맞췄어요.\n\"우리가 길을 찾아보자!\"\n%SOL1_ACT%\n\"다행이야! 모두 무사해!\"",
-    "건너편 흙에 발자국이 또렷하게 이어져 있었어요.\n{주인공:이는} %HELPER_와% 앞장섰지요.\n마침내 초록 클로버 지붕이 보였어요.\n\"아기 토끼 집이야!\"\n토끼가 문을 열고 외쳤어요.\n\"엄마! 나왔어!\"",
-    "“우리가 찾았다!”\n{주인공:이는} %CELEBRATE_ACT%.\n토끼 가족이 아기 토끼를 꼭 안았지요.\n토끼 엄마가 꽃반지를 선물로 주었어요.\n“아기 토끼야, 다음에도 우리 같이 놀자!”"
+    "폭신한 낙엽이 산책길에 깔렸어요.\n{주인공:이가} 숲속 산책길에 들어섰지요.\n{주인공:이는} %PLAY_ACT%.\n낙엽을 두 손 가득 들어 올렸지요.\n“펑펑!”\n“낙엽 눈이다!”\n“응? 무슨 소리지?”",
+    "“어? 저기 풀숲이 흔들려!”\n풀숲에서 훌쩍훌쩍 소리가 들렸지요.\n{주인공:이는} %APPROACH_ACT%.\n풀숲 안에 작은 토끼가 웅크리고 있었답니다.\n“너는 누구야?”",
+    "아기 토끼가 코를 훌쩍였어요.\n“집을 잃어버렸어…”\n젖은 흙길에 발자국이 있었지요.\n“이 길로 왔나 봐!”\n“콩콩콩!”\n발자국이 물웅덩이 앞에서 뚝 멈췄지요.\n“어? 끊겼어……”",
+    "{주인공:이가} 두 주먹을 꼭 쥐었어요.\n“내가 토끼네 집을 찾아 줄 거야!”\n그때 %HELPER_가% 톡톡 다가왔지요.\n“저쪽 흙에도 발자국이 있어!”\n“좋아!”\n“다 함께 가자!”",
+    "셋은 발자국을 콩콩 따라갔지요.\n“네 집은 어떻게 생겼어?”\n“초록 클로버 지붕이야!”\n발자국이 낙엽 수북한 길로 이어졌지요.\n한 발 내딛자, 푹!\n“앗, 낙엽이 내 발을 꿀꺽했어!”\n{주인공:이는} %OBSTACLE_ACT%.",
+    "다시 발자국을 콩콩 따라갔지요.\n우르릉!\n“비 오기 전에 빨리 가자!”\n셋은 %MID_ACT%.\n“어라? 이 돌탑, 우리 집 가는 길에 있는 거야!”\n먹구름이 점점 몰려오고 있었지요.",
+    "빗방울이 하나둘 떨어지기 시작했어요.\n어느새 소나기가 세차게 쏟아졌지요.\n개울물도 금세 불어나 길을 막았답니다.\n아기 토끼가 오들오들 떨었어요.\n“무서워?”\n“조금……”\n“괜찮아. 같이 있잖아!”",
+    "{주인공:이는} %HELPER_와% 눈을 맞췄어요.\n“좋아!”\n“같이 길을 찾아보자!”\n%SOL1_ACT%\n“다행이야! 모두 무사해!”",
+    "어느새 비가 뚝 그쳤어요.\n젖은 흙이라 발자국이 더 또렷했지요.\n{주인공:이는} %HELPER_와% 앞장섰지요.\n마침내 초록 클로버 지붕이 보였어요.\n“저기야! 아기 토끼 집이야!”\n토끼가 문을 활짝 열고 외쳤답니다.\n“엄마! 나 왔어!”",
+    "드디어 아기 토끼네 집을 찾았지요.\n{주인공:이는} %CELEBRATE_ACT%.\n토끼 가족이 아기 토끼를 꼭 안았지요.\n토끼 엄마가 클로버 꽃반지를 끼워 주었어요.\n“다음에도 우리 같이 놀자!”"
   ]
 }
