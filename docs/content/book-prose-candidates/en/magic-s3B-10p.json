@@ -4,7 +4,7 @@
   "branch": 1,
   "label": "magic s3B",
   "pages": [
-    "Fluffy clouds went puff, puff, puff around the sky candy castle.\n{주인공} poked the castle wall.\n“It’s a strawberry wall!”\n{주인공} %PLAY_ACT%.\n“I’m the candy castle boss!”\nJust then, a sound came from the top.",
+    "Fluffy clouds went puff, puff, puff around the sky candy castle.\n{주인공} poked the castle wall.\n“This wall smells like strawberries!”\n{주인공} %PLAY_ACT%.\n“I’m the candy castle boss!”\nJust then, a sound came from the top.",
     "The bright light at the top of the castle slowly went out.\nSniffle, sniffle, a crying sound came too.\n“Who’s crying?”\n{주인공} %APPROACH_ACT%.\nThe gray star decoration shivered and shook.\n“Little star, what’s wrong?”",
     "The baby star spoke.\n“I’m so sleepy. My light won’t shine.”\n{주인공} shouted.\n“Hands together, hearts together! Shine, sparkle!”\nBut the star stayed cold.\nOnly a hungry growl came out.\n“Why won’t it light up?”",
     "{주인공} looked up at the top.\n“I won’t leave you alone. I’ll help you shine!”\nJust then, %HELPER% came over.\n“When stars are hungry, their light goes out. Feed them to light them up!”\n“Okay! Let’s climb up to the top of the wall!”",
@@ -17,7 +17,7 @@
   ],
   "language": "en",
   "sourceKo": [
-    "하늘 사탕성에 구름이 뭉게뭉게 피었어요.\n{주인공:이가} 성벽을 콕 만졌지요.\n\"딸기 맛 벽이다!\"\n{주인공:이는} %PLAY_ACT%.\n\"나는 사탕성 대장!\"\n그때 꼭대기에서 소리가 났답니다.",
+    "하늘 사탕성에 구름이 뭉게뭉게 피었어요.\n{주인공:이가} 성벽을 콕 만졌지요.\n\"딸기 냄새 나는 벽이다!\"\n{주인공:이는} %PLAY_ACT%.\n\"나는 사탕성 대장!\"\n그때 꼭대기에서 소리가 났답니다.",
     "성 꼭대기의 빛이 스르르 꺼졌어요.\n훌쩍훌쩍, 우는 소리도 들렸지요.\n\"누가 울지?\"\n{주인공:이는} %APPROACH_ACT%.\n잿빛 별 장식이 파르르 떨었답니다.\n\"별아, 왜 그래?\"",
     "아기 별이 말했어요.\n\"자꾸 졸려. 빛이 안 나.\"\n{주인공:이가} 외쳤지요.\n\"손 모아, 마음 모아! 켜져라, 반짝!\"\n그런데 별은 차갑기만 했답니다.\n꼬르륵 소리만 났어요.\n\"왜 안 켜지지?\"",
     "{주인공:이는} 꼭대기를 바라봤어요.\n\"혼자 두고 안 가. 내가 켜 줄게!\"\n그때 %HELPER_가% 곁으로 왔지요.\n\"별은 배고프면 빛이 꺼져. 먹여야 켜져!\"\n\"좋아! 성벽 꼭대기로 올라가 보자!\"",

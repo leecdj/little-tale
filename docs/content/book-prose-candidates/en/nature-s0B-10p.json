@@ -1,31 +1,31 @@
 {
- "theme": "nature",
- "background": "시냇가",
- "branch": 1,
- "label": "nature s0B",
- "pages": [
-  "The stream went trickle, trickle.\n{주인공} got to the water’s edge.\n“Wow, the water is so shiny!”\n{주인공} %PLAY_ACT%.\nSplish, splash! A fish swam between {주인공}'s toes.\n“Ooh, that tickles!”",
-  "Just then, a peep came from across the way.\n“Huh? What’s that sound?”\n{주인공} %APPROACH_ACT%.\nOn the tree across, there was a nest between the branches.\nThe nest was perched on the end of a thin branch.\nPeep, peep, came the little sound.",
-  "{주인공} looked at the nest quietly.\n“How do I get over there?”\nThe stream was in the way.\nJust then, a big gust of wind blew.\nThe nest wobbled dangerously.\n“Baby bird, hold on tight to your nest!”",
-  "{주인공} crouched by the water.\n{주인공} squeezed both fists tight.\n“I’ll protect the baby bird and the nest!”\nJust then, %HELPER% came over.\n“There’s a stone bridge over there. Let’s go to the tree together!”\n{주인공} jumped up.",
-  "The two of them crossed the stone bridge one by one.\nBut then a squishy mud puddle appeared on the path.\n{주인공}'s foot got stuck!\n“The mud grabbed me!”\n{주인공} %OBSTACLE_ACT%.\n%HELPER% came right behind.",
-  "Finally, they reached the big tree with vines.\nTwo baby birds were chirping.\n“Baby bird, hold on tight to your nest!”\n{주인공} %MID_ACT%.\n%HELPER% quickly moved closer to the nest.\nBut when the wind blew, the nest wobbled again.",
-  "Whoosh, whoosh!\nThe wind shook the big tree.\nThe nest tipped over.\nThe baby bird almost slipped out!\n{주인공}'s heart went thump, thump, thump.\n%HELPER% shouted.\n“We have to catch it now!”",
-  "“Let’s save the nest!”\n{주인공} and %HELPER% shouted together.\n%SOL1_ACT%\n{주인공} took a deep breath and reached out.\nThe wind got a little softer.\n“Just a little more!”",
-  "When the wind calmed down, %HELPER% checked the nest.\n{주인공} held the wobbly side steady.\n“It’s not shaking anymore!”\nThe nest stayed put.\n“I’m glad you’re okay!”",
-  "“We saved it!”\n{주인공} %CELEBRATE_ACT%.\nJust then, the mother bird flew over and sang.\nShe wrapped her wings around the baby birds.\n“Thank you, little bird.”\n“I’ll help you again next time!”"
- ],
- "language": "en",
- "sourceKo": [
-  "시냇물이 졸졸졸 흘렀어요.\n{주인공:이가} 물가에 도착했지요.\n“와, 물이 반짝반짝해!”\n{주인공:이는} %PLAY_ACT%.\n찰방찰방! 물고기가 발가락 사이로 스윽 지났어요.\n“앗, 간지러워!”",
-  "그때 건너편에서 삐약, 소리가 들렸답니다.\n“어? 무슨 소리지?”\n{주인공:이는} %APPROACH_ACT%.\n건너편 나무 위, 가지 사이에 둥지가 보였지요.\n둥지는 가느다란 가지 끝에 아슬아슬 얹혔어요.\n삐약삐약, 작은 소리가 들려왔어요.",
-  "{주인공:이는} 둥지를 가만히 바라보았답니다.\n“저기까지 어떻게 가지?”\n시냇물이 앞을 가로막고 있었어요.\n그때 바람이 훅 불었어요.\n둥지가 위태롭게 기우뚱했답니다.\n“아기 새야, 둥지에 꼭 붙어있어!”",
-  "{주인공:이는} 물가에 쪼그려 앉았어요.\n주먹을 꼭 쥐었지요.\n“아기 새와 둥지를 지킬 거야!”\n그때 %HELPER_가% 왔어요.\n“저기에 돌다리가 있어. 나무까지 같이 가자!”\n{주인공:이는} 벌떡 일어났답니다.",
-  "둘은 돌다리를 하나씩 건넜어요.\n그런데 길에 질퍽질퍽 진흙탕이 나타났지요.\n{주인공}의 발이 푹 빠졌어요.\n“진흙이 나를 붙잡아!”\n{주인공:이는} %OBSTACLE_ACT%.\n%HELPER_가% 뒤를 바짝 따라왔어요.",
-  "마침내 덩굴이 감긴 큰 나무 아래에 도착했어요.\n아기 새 둘이 삐약삐약 울고 있었지요.\n“아기 새야, 둥지에 꼭 붙어있어!”\n{주인공:이는} %MID_ACT%.\n%HELPER_가% 둥지 곁으로 재빠르게 다가갔지요.\n그런데 바람이 불자 둥지가 다시 기우뚱했답니다.",
-  "휘잉, 휘잉!\n바람이 커다란 나무를 흔들었어요.\n둥지가 훅 기울었지요.\n아기 새가 주르르 미끄러질 뻔했어요!\n{주인공}의 가슴이 쿵쾅쿵쾅 뛰었답니다.\n%HELPER_가% 외쳤어요.\n“지금 붙잡아야 해!”",
-  "“둥지를 지키자!”\n{주인공:이는} %HELPER_와% 동시에 외쳤어요.\n%SOL1_ACT%\n{주인공:이는} 숨을 한 번 고르고 손을 뻗었지요.\n바람이 조금씩 약해졌어요.\n“조금만 더!”",
-  "바람이 잠잠해지자 %HELPER_가% 둥지를 살폈어요.\n{주인공:이가} 흔들리는 쪽을 단단히 받쳐 주었지요.\n“이제 안 흔들려!”\n둥지가 꼼짝 않고 제자리에 멈췄어요.\n“다행이야!”",
-  "“우리가 지켰다!”\n{주인공:이는} %CELEBRATE_ACT%.\n그때 어미 새가 날아와 짹짹 노래했지요.\n아기 새들을 날개로 꼭 안았어요.\n“고마워, 아기 새야.”\n“다음에도 내가 구해 줄게!”"
- ]
+  "theme": "nature",
+  "background": "시냇가",
+  "branch": 1,
+  "label": "nature s0B",
+  "pages": [
+    "Trickle, trickle! The stream sparkled bright.\n{주인공} got to the water’s edge.\n“Wow, the water is so clear!”\n{주인공} %PLAY_ACT%.\nSplish, splash! A fish tickled {주인공}’s toes.\n“Ooh, that tickles!”\nJust then, a small sound came from far away.",
+    "Peep! Peep! This time it was loud and clear.\n“Who is that? It’s not a fish!”\n{주인공} %APPROACH_ACT%.\nUp in the tree across the stream, a nest sat at the end of a branch.\nThe nest was wobbling in the wind, just barely holding on.\n“The baby birds are over there!”",
+    "The wide stream blocked the way.\n“How do I get over there?”\nJust then, a gust of wind whooshed in.\nThe nest wobbled this way and that.\n“What do I do? Baby birds, hold on tight!”\nThe only answer was peep, peep, peep.",
+    "{주인공} crouched by the water.\n{주인공} squeezed both fists tight.\n“Baby birds, I’ll keep you safe!”\nJust then, %HELPER% came over and said,\n“There’s a stone bridge over there! Let’s go to the tree together!”\n{주인공} jumped right up.\n“Okay, let’s go!”",
+    "{주인공} hopped across the stone bridge, one stone at a time.\nBut then a squishy, soggy mud puddle appeared.\nSquelch! {주인공}’s foot sank right in.\n“Yikes, the mud is pulling my foot!”\nHeave-ho! {주인공} pulled it free and %OBSTACLE_ACT%.\n%HELPER% followed close behind.\n“The tree is just a little farther!”",
+    "At last, {주인공} and %HELPER% reached the big tree wrapped in vines.\nPeep, peep! Two baby birds were crying.\nThe mother bird was nowhere to be seen.\n“Baby birds! Wait just a little longer!”\n{주인공} %MID_ACT%.\n%HELPER% looked up at the nest with worry.\n“Oh no! It’s wobbling again!”",
+    "Whoosh! The wind shook the whole tree.\nThe nest tipped over.\nA baby bird almost slid right out!\n“No, don’t fall!”\n{주인공}'s heart went thump, thump, thump.\n%HELPER% shouted.\n“Now! It’s our turn to help!”",
+    "“Let’s save the nest!”\n{주인공} looked at %HELPER% and nodded.\n%SOL1_ACT%\nThe nest did not tip anymore.\n“Just a little more!”",
+    "Slowly, the wind calmed down.\n%HELPER% checked the nest carefully.\n{주인공} held the wobbly side steady.\n“Phew, we did it!”\n“Baby birds, you’re okay now! I’m so glad!”\nPeep, peep! At last, a brave little answer came back.",
+    "“We saved the nest!”\n{주인공} %CELEBRATE_ACT%.\nJust then, the mother bird came fluttering down.\nTweet, tweet! She wrapped her wings around the baby birds.\n“Thank you for keeping my babies safe!”\n“Baby birds, I’ll keep you safe next time, too!”\nThe stream went trickle, trickle, and sparkled bright."
+  ],
+  "language": "en",
+  "sourceKo": [
+    "졸졸졸! 시냇물이 반짝반짝 빛났어요.\n{주인공:이가} 물가에 도착했지요.\n“와, 물이 참 맑다!”\n{주인공:이는} %PLAY_ACT%.\n찰방찰방! 물고기가 발가락을 간질였답니다.\n“앗, 간지러워!”\n그때 멀리서 작은 소리가 들려왔지요.",
+    "삐약! 삐약! 이번에는 또렷하게 들렸답니다.\n“누구지? 물고기는 아니야!”\n{주인공:이는} %APPROACH_ACT%.\n건너편 나무 위, 가지 끝에 둥지가 보였지요.\n둥지는 바람에 아슬아슬 흔들리고 있었어요.\n“아기 새들이 저기 있구나!”",
+    "시냇물이 넓게 앞을 가로막았어요.\n“저기까지 어떻게 건너가지?”\n그때 바람이 훅 불어왔답니다.\n둥지가 기우뚱기우뚱 흔들렸어요.\n“어떡하지? 아기 새야, 꼭 붙어 있어!”\n돌아온 건 삐약삐약, 울음소리뿐이었지요.",
+    "{주인공:이는} 물가에 쪼그려 앉았어요.\n주먹을 꼭 쥐었지요.\n“아기 새야, 내가 꼭 지켜 줄게!”\n그때 %HELPER_가% 다가와 말했답니다.\n“저기 돌다리가 있어! 나무까지 같이 가자!”\n{주인공:이는} 벌떡 일어났어요.\n“좋아, 출발!”",
+    "{주인공:이는} 돌다리를 하나씩 폴짝 건넜어요.\n그런데 질퍽질퍽 진흙탕이 나타났지요.\n푹! {주인공}의 발이 빠졌답니다.\n“으악, 진흙이 발을 잡아당겨!”\n영차! 발을 쑥 뺀 {주인공:이는} %OBSTACLE_ACT%.\n%HELPER_가% 뒤를 바짝 따라왔지요.\n“조금만 가면 나무야!”",
+    "마침내 덩굴 감긴 큰 나무 아래에 도착했답니다.\n삐약삐약! 아기 새 둘이 울고 있었지요.\n어미 새는 어디에도 보이지 않았어요.\n“아기 새야! 조금만 기다려!”\n{주인공:이는} %MID_ACT%.\n%HELPER_가% 걱정스레 둥지를 올려다보았지요.\n“앗! 또 흔들려!”",
+    "휘이잉! 바람이 나무를 통째로 흔들었어요.\n둥지가 훅 기울었지요.\n아기 새가 주르르 미끄러질 뻔했답니다.\n“안 돼, 떨어지면 안 돼!”\n{주인공}의 가슴이 쿵쾅쿵쾅 뛰었어요.\n%HELPER_가% 소리쳤지요.\n“지금이야! 우리가 나설 차례야!”",
+    "“둥지를 지키자!”\n{주인공:이는} %HELPER_와% 눈을 맞추고 고개를 끄덕였어요.\n%SOL1_ACT%\n둥지가 더는 기울지 않았답니다.\n“조금만 더!”",
+    "바람이 스르르 잠잠해졌어요.\n%HELPER_가% 둥지를 꼼꼼히 살폈지요.\n{주인공:이가} 흔들리던 쪽을 단단히 받쳐 주었답니다.\n“휴, 다행이야!”\n“아기 새야, 이제 괜찮아!”\n삐약삐약! 마침내 씩씩한 대답이 돌아왔어요.",
+    "“우리가 둥지를 지켰다!”\n{주인공:이는} %CELEBRATE_ACT%.\n그때 어미 새가 포르르 날아왔지요.\n짹짹! 아기 새들을 날개로 꼭 안았답니다.\n“같이 지켜 줘서 고마워!”\n“아기 새야, 다음에도 꼭 지켜 줄게!”\n시냇물이 졸졸졸, 반짝반짝 빛났어요."
+  ]
 }

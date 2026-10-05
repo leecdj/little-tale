@@ -1,31 +1,31 @@
 {
- "theme": "nature",
- "background": "꽃밭",
- "branch": 0,
- "label": "nature s1A",
- "pages": [
-  "Whoosh! The wind blew through the flower field.\n{주인공} stood at the narrow path.\n“Look at all the flowers!”\n{주인공} %PLAY_ACT%.\nFlutter! A butterfly brushed {주인공}'s nose.",
-  "Just then, a tiny flower by both feet caught {주인공}’s eye.\n{주인공} %APPROACH_ACT%.\nThe little flower kept its petals shut tight.\n“Huh? Why aren’t you blooming?”\n{주인공} bent down and brought the nose close.\n“Maybe it’s sleeping.”",
-  "{주인공} softly shook the little flower.\n“One, two, three! Wake up, little flower!”\nThe petals didn’t move at all.\n“Just a little more!”\nEven with another shake, the petals stayed shut tight.",
-  "{주인공} sat on the grass and made a fist.\n“I will make it bloom!”\nJust then, %HELPER% came over.\n“That flower needs the wish flower to bloom.”\n“The wish flower is deeper in the garden.”\nThe two of them jumped up.",
-  "The two of them went into the narrow flower path.\nJust then, the path turned all white.\nDandelion seeds whooshed away.\n“I can’t see!”\n{주인공} %OBSTACLE_ACT%.\nFinally, the flower path came into view again.",
-  "{주인공} and %HELPER% reached the middle of the flower garden.\nIn the center was a big wish flower.\n{주인공} %MID_ACT%.\n“One, two, three! Wish flower, wake up!”\nBut the petals stayed tightly shut.",
-  "The big flower was very quiet.\n“Why won’t it open?”\nThe sun was going down.\n{주인공}'s heart went thump, thump!\n%HELPER% whispered.\n“Every flower likes something different.”",
-  "{주인공} and %HELPER% got really close to the wish flower.\n%SOL1_ACT%\nA rosy light peeked through the petals.\n“Just a little more!”\n{주인공} held still, hardly breathing.",
-  "{주인공} put both hands together.\n“One, two, three! Wish flower, wake up!”\nSwoosh! The petals opened wide.\nA sweet smell filled the air.\n“It’s blooming!”\nThe flower garden lit up.",
-  "“We woke it up!”\n{주인공} %CELEBRATE_ACT%.\nThe wish flower swayed softly.\nThe little flower by {주인공}'s feet opened wide too.\n“Thank you, wish flower.”\n“Let’s smell the flowers together tomorrow!”"
- ],
- "language": "en",
- "sourceKo": [
-  "살랑살랑, 꽃밭에 바람이 불었어요.\n{주인공:이가} 좁은 길 앞에 섰지요.\n“꽃이 잔뜩이야!”\n{주인공:이는} %PLAY_ACT%.\n팔랑팔랑, 나비가 코끝을 스쳤어요.",
-  "그때 발끝 옆 작은 꽃송이가 눈에 들어왔답니다.\n{주인공:이는} %APPROACH_ACT%.\n꽃송이는 꽃잎을 꼭 닫고 있었지요.\n“어? 너 왜 안 피었어?”\n{주인공:이가} 고개를 숙이고 코를 가까이 댔어요.\n“자고 있나 봐.”",
-  "{주인공:이가} 꽃송이를 살살 흔들었어요.\n“하나, 둘, 셋! 꽃송이, 깨어나라!”\n꽃잎은 꼼짝도 하지 않았지요.\n“조금만 더!”\n다시 흔들어도 꽃잎은 도무지 안 열렸어요.",
-  "{주인공:이는} 풀밭에 앉아 주먹을 꼭 쥐었어요.\n“꼭 피워 볼 거야!”\n그때 %HELPER_가% 다가왔지요.\n“그 꽃은 소원 꽃을 찾아야 피어.”\n“소원 꽃은 꽃밭 안쪽에 있어.”\n둘은 벌떡 일어났답니다.",
-  "둘은 좁은 꽃길로 들어갔어요.\n그때 길이 하얗게 변했지요.\n민들레 홀씨가 후후 날렸어요.\n“앞이 안 보여!”\n{주인공:이는} %OBSTACLE_ACT%.\n마침내 꽃길이 다시 보였어요.",
-  "꽃밭 안쪽에 도착했어요.\n가운데에 커다란 소원 꽃이 있었지요.\n{주인공:이는} %MID_ACT%.\n“하나, 둘, 셋! 소원 꽃, 깨어나라!”\n하지만 꽃잎은 여전히 꼭 다물려 있었답니다.",
-  "커다란 꽃송이는 조용하기만 했어요.\n“왜 안 열리지?”\n해가 점점 기울었어요.\n{주인공}의 가슴이 두근두근 뛰었답니다.\n%HELPER_가% 속삭였어요.\n“꽃마다 좋아하는 게 달라.”",
-  "{주인공:이는} %HELPER_와% 소원 꽃 곁으로 바짝 다가갔어요.\n%SOL1_ACT%\n꽃잎 사이로 발그레한 빛이 보였어요.\n“조금만 더!”\n{주인공:이는} 숨을 죽였지요.",
-  "{주인공:이가} 두 손을 모았어요.\n“하나, 둘, 셋! 소원 꽃, 깨어나라!”\n스르르, 꽃잎이 활짝 열렸지요.\n달콤한 향기가 퍼졌어요.\n“피었다!”\n꽃밭이 환해졌답니다.",
-  "“우리가 깨웠다!”\n{주인공:이는} %CELEBRATE_ACT%.\n소원 꽃이 살랑살랑 흔들렸지요.\n향기가 닿자 발끝의 작은 꽃송이도 활짝 열렸어요.\n“고마워, 소원 꽃아.”\n“내일도 우리 같이 향기 맡자!”"
- ]
+  "theme": "nature",
+  "background": "꽃밭",
+  "branch": 0,
+  "label": "nature s1A",
+  "pages": [
+    "Whoosh! The wind blew through the flower field.\n{주인공} stood at the narrow flower path.\n“Look at all the flowers!”\n{주인공} %PLAY_ACT%.\nFlutter! A butterfly brushed {주인공}’s nose.\n“Achoo!”\nJust then, something sparkled right by {주인공}’s feet.",
+    "Just then, a tiny flower by both feet caught {주인공}’s eye.\n{주인공} %APPROACH_ACT%.\nThe little flower kept its petals shut tight.\n“Huh? Why aren’t you blooming?”\n{주인공} took a good look, nose right up close.\n“Shh! Maybe it’s fast asleep.”",
+    "{주인공} softly shook the little flower.\n“One, two, three! Wake up, little flower!”\nThe petals didn’t move at all.\n“Then I’ll whisper! Wake up now!”\nStill, the petals would not open. Not at all.\n“You sleepyhead!”",
+    "{주인공} sat on the grass and made a fist.\n“Just you wait, I will make it bloom!”\nJust then, %HELPER% came over.\n“That flower blooms when the wish flower wakes up.”\n“The wish flower is deeper in the garden.”\n{주인공} jumped up.\n“Wish flower, wait for us!”",
+    "The two of them went into the narrow flower path.\nJust then, the path turned all white.\nPoof! Dandelion seeds filled the air all around.\n“Yikes! I can’t see!”\n{주인공} %OBSTACLE_ACT%.\nFinally, the flower path came into view again.\n“Yes, we’re almost there!”",
+    "At last, the two of them reached the deep part of the flower garden.\nRight in the middle stood a great big wish flower.\n“Wow, it’s so big!”\n{주인공} %MID_ACT%.\n“One, two, three! Wish flower, wake up!”\nThe petals still stayed shut tight.\n“Huh? Can’t it hear me?”",
+    "The petals didn’t move at all.\n“Was I too quiet? Wake uuup!”\nStill, everything stayed quiet.\nThe evening sun dipped down low.\n{주인공}'s heart went thump, thump!\n%HELPER% whispered.\n“Every flower likes something different.”",
+    "{주인공} and %HELPER% sat side by side next to the wish flower.\n“Let’s find out what you like.”\n%SOL1_ACT%\n“Oh! It moved!”\nA rosy light peeked out between the petals.\n{주인공} held still, hardly breathing.",
+    "{주인공} put both hands together.\n“One, two, three! Wish flower, wake up!”\nSwoosh! The petals opened wide.\n“It’s blooming!”\nA sweet smell filled the air.\nThe whole flower garden lit up.",
+    "“We woke it up!”\n{주인공} %CELEBRATE_ACT%.\nThe wish flower swayed softly.\nThe sweet smell floated all the way down the flower path.\nOver there, the little flower unfolded its petals too.\n“Thank you, wish flower. Let’s smell the flowers together tomorrow!”"
+  ],
+  "language": "en",
+  "sourceKo": [
+    "살랑살랑, 꽃밭에 바람이 불었어요.\n{주인공:이가} 좁은 꽃길 앞에 섰지요.\n“꽃이 잔뜩이야!”\n{주인공:이는} %PLAY_ACT%.\n팔랑팔랑, 나비가 코끝을 스쳤지요.\n“에취!”\n그때 발끝 옆에서 무언가 반짝, 빛났지요.",
+    "그때 발끝 옆 작은 꽃송이가 눈에 들어왔답니다.\n{주인공:이는} %APPROACH_ACT%.\n꽃송이는 꽃잎을 꼭 닫고 있었지요.\n“어? 너 왜 안 피었어?”\n{주인공:이가} 코를 바짝 대고 살폈어요.\n“쉿! 쿨쿨 자나 봐.”",
+    "{주인공:이가} 꽃송이를 살살 흔들었어요.\n“하나, 둘, 셋! 꽃송이, 깨어나라!”\n꽃잎은 꼼짝도 하지 않았지요.\n“그럼 귓속말로! 얼른 일어나!”\n그래도 꽃잎은 도무지 안 열렸답니다.\n“이 잠꾸러기!”",
+    "{주인공:이는} 풀밭에 앉아 주먹을 꼭 쥐었어요.\n“두고 봐, 꼭 피울 거야!”\n그때 %HELPER_가% 다가왔지요.\n“그 꽃은 소원 꽃이 깨어나야 피어.”\n“소원 꽃은 꽃밭 안쪽에 있어.”\n{주인공:이는} 벌떡 일어났답니다.\n“소원 꽃, 기다려!”",
+    "둘은 좁은 꽃길로 들어갔어요.\n그때 길이 갑자기 하얘졌지요.\n민들레 홀씨가 폴폴, 눈앞 가득 날렸어요.\n“으악! 앞이 안 보여!”\n{주인공:이는} %OBSTACLE_ACT%.\n마침내 꽃길이 다시 보였답니다.\n“좋아, 거의 다 왔어!”",
+    "드디어 꽃밭 안쪽에 도착했어요.\n한가운데에 커다란 소원 꽃이 있었지요.\n“우와, 크다!”\n{주인공:이는} %MID_ACT%.\n“하나, 둘, 셋! 소원 꽃, 깨어나라!”\n꽃잎은 여전히 꼭 다물려 있었답니다.\n“어라? 안 들리나?”",
+    "꽃잎은 꼼짝도 하지 않았어요.\n“목소리가 작았나? 깨어나라아!”\n그래도 조용했지요.\n저녁 해가 뉘엿뉘엿 기울었어요.\n{주인공}의 가슴이 두근두근 뛰었답니다.\n%HELPER_가% 속삭였어요.\n“꽃마다 좋아하는 게 달라.”",
+    "{주인공:이는} %HELPER_와% 소원 꽃 곁에 나란히 앉았어요.\n“네가 좋아하는 걸 찾아보자.”\n%SOL1_ACT%\n“어! 움직였어!”\n꽃잎 틈으로 발그레한 빛이 새어 나왔어요.\n{주인공:이는} 숨을 꼭 죽였답니다.",
+    "{주인공:이가} 두 손을 모았어요.\n“하나, 둘, 셋! 소원 꽃, 깨어나라!”\n스르르, 꽃잎이 활짝 열렸지요.\n“피었다!”\n달콤한 향기가 퍼졌어요.\n온 꽃밭이 환해졌답니다.",
+    "“우리가 깨웠다!”\n{주인공:이는} %CELEBRATE_ACT%.\n소원 꽃이 살랑살랑 흔들렸지요.\n향기는 꽃길 끝까지 날아갔어요.\n저만치 작은 꽃송이도 활짝 열렸답니다.\n“고마워, 소원 꽃아. 내일도 같이 향기 맡자!”"
+  ]
 }
