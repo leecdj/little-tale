@@ -5,9 +5,13 @@ import { resolve } from 'node:path';
 import { allWordEntries } from './appendix/wordDictionary.ts';
 import { APPENDIX_SLOTS } from './appendix/appendixJourney.ts';
 import { promptForWord, talkQuestionFor } from './appendix/parentTalk.ts';
+import { selectAppendixWords } from './appendix/selectAppendixWords.ts';
+import { buildListenQuestions } from './appendix/appendixQuestions.ts';
+import { sampleBookById } from './sampleBooks.ts';
 import { APPENDIX_WORD_BANNED_PHRASES } from './checkoutProduct.ts';
 import {
   DEMO_WORD, DEMO_CHOICES, DEMO_QUOTE, DEMO_TALK, DEMO_TALK_MORE, DEMO_BEATS, DEMO_STAGE_WORDS,
+  DEMO_WORD_MIXED, DEMO_CHOICES_MIXED, DEMO_STAGE_WORDS_MIXED,
 } from './appendixDemoBeats.ts';
 
 /**
@@ -134,6 +138,83 @@ test('무대 낱말이 다섯이고 전부 사전·그림이 실재한다', () =
   }
 });
 
+/**
+ * 🔴 아래 묶음은 **섞인(ON) 바퀴의 낱말놀이 두 비트**(듣고 찾기·뜻 알기)가 쓰는 자산을 잠근다.
+ * 이 바퀴는 「성 꼭대기의 아기 별」(`magic-s3B`)을 여는데, 종전엔 이 두 비트만 다른 책
+ * (`DEMO_WORD` 등 — 숲속 산책길)을 보여줘 **시연이 두 권을 한 책인 양 말했다**
+ * (검수 지적 2026-10-05 — `appendixDemoBeats.ts`의 `DEMO_WORD_MIXED` 머리 주석).
+ * 위 테스트들과 같은 대조이되 원본이 `magic-s3B`인 것만 다르다 — `DEMO_WORD` 등과 섞어 쓰면
+ * 안 된다(그게 바로 그 사고다).
+ */
+const MIXED_BOOK = sampleBookById('magic-s3B');
+
+/** 실제 런타임 호출부와 같은 입력 — `selectAppendixWords.ts`의 `prose` 주석(분기는 항상 0). */
+function mixedWordSet() {
+  const book = MIXED_BOOK!;
+  const prose = book.pages.map((p) => p.content).join('\n');
+  return selectAppendixWords({ theme: book.theme, background: book.background, branch: 0, language: book.language, prose });
+}
+
+test('섞인 바퀴가 여는 책(magic-s3B)이 실재한다', () => {
+  assert.ok(MIXED_BOOK, '샘플북 magic-s3B가 없다 — 섞인 바퀴 전체가 fail-closed로 떨어진다');
+});
+
+test('섞인 바퀴 목표 낱말이 부록 사전에 그대로 있다 (낱말·뜻) — 숲속 산책길이 아니라 하늘 사탕성', () => {
+  const entry = entryFor(DEMO_WORD_MIXED.id);
+  assert.ok(entry, `사전에 없는 id: ${DEMO_WORD_MIXED.id}`);
+  assert.equal(entry!.word, DEMO_WORD_MIXED.word);
+  assert.equal(entry!.gloss, DEMO_WORD_MIXED.gloss, '뜻풀이가 사전과 다르다 — 시연이 아닌 창작이 된다');
+  assert.notEqual(DEMO_WORD_MIXED.id, DEMO_WORD.id, '섞인 바퀴가 OFF 바퀴와 같은 낱말을 쓴다 — 다른 책이어야 한다');
+});
+
+test('섞인 바퀴 보기 3장이 전부 사전·그림에 실재하고 정답이 가운데다', () => {
+  assert.equal(DEMO_CHOICES_MIXED.length, 3, '실제 활동의 보기 수(CHOICE_COUNT)와 같아야 한다');
+  for (const c of DEMO_CHOICES_MIXED) {
+    const entry = entryFor(c.id);
+    assert.ok(entry, `사전에 없는 보기 id: ${c.id}`);
+    assert.equal(entry!.word, c.word, `보기 낱말이 사전과 다르다: ${c.id}`);
+    assert.ok(existsSync(resolve(ART_DIR, `${c.id}.webp`)), `부록 그림 없음: ${c.id}.webp`);
+  }
+  const hits = DEMO_CHOICES_MIXED.filter((c) => c.id === DEMO_WORD_MIXED.id);
+  assert.equal(hits.length, 1, '정답이 보기에 없거나 중복이다');
+  assert.equal(DEMO_CHOICES_MIXED[1]!.id, DEMO_WORD_MIXED.id, '정답이 가운데에 없다');
+});
+
+test('섞인 바퀴 보기 3장이 실제 문항 생성기(buildListenQuestions)가 그 책에 대해 내는 출력과 같다', () => {
+  const set = mixedWordSet();
+  assert.ok(set, '선택기가 null을 냈다 — 이 책 배경에 낱말 풀이 모자란다');
+  const q = buildListenQuestions(set!, 1).find((q) => q.answer.id === DEMO_WORD_MIXED.id);
+  assert.ok(q, `실제 생성기가 ${DEMO_WORD_MIXED.id}를 정답으로 내는 문항이 없다`);
+  const wrongIds = new Set(DEMO_CHOICES_MIXED.filter((c) => c.id !== DEMO_WORD_MIXED.id).map((c) => c.id));
+  const realWrongIds = new Set(q!.choices.filter((c) => c.id !== DEMO_WORD_MIXED.id).map((c) => c.id));
+  assert.deepEqual(wrongIds, realWrongIds, '오답 둘이 실제 문항 생성기 출력과 다르다 — 지어낸 보기다');
+});
+
+test('섞인 바퀴 무대 낱말 다섯이 실제 선택기(selectAppendixWords)의 출력과 순서까지 같다', () => {
+  const set = mixedWordSet();
+  assert.ok(set, '선택기가 null을 냈다');
+  assert.deepEqual(
+    DEMO_STAGE_WORDS_MIXED.map((w) => w.id),
+    set!.all.map((w) => w.id),
+    '선택기 출력과 순서가 다르다 — 런타임이 실제로 보여줄 세트와 어긋난다',
+  );
+  assert.ok(DEMO_STAGE_WORDS_MIXED.some((w) => w.id === DEMO_WORD_MIXED.id), '목표 낱말이 무대에 없다');
+  for (const w of DEMO_STAGE_WORDS_MIXED) {
+    const entry = entryFor(w.id);
+    assert.ok(entry, `사전에 없는 무대 낱말 id: ${w.id}`);
+    assert.equal(entry!.word, w.word, `무대 낱말이 사전과 다르다: ${w.id}`);
+    assert.ok(existsSync(resolve(ART_DIR, `${w.id}.webp`)), `무대 낱말 그림 없음: ${w.id}.webp`);
+  }
+});
+
+test('섞인 바퀴 목표 낱말이 그 책(magic-s3B) 산문에 실제로 나온다', () => {
+  const book = MIXED_BOOK!;
+  assert.ok(
+    book.pages.some((p) => p.content.includes(DEMO_WORD_MIXED.word)),
+    `${DEMO_WORD_MIXED.word}가 magic-s3B 산문에 없다`,
+  );
+});
+
 test('추가 질문 둘이 실제 질문 생성기의 출력과 같다', () => {
   // "질문들도 다양하게"(편집장 2026-08-06)의 근거가 **생성기 출력**이어야 시연이다 —
   // 지어낸 변주면 광고다. 낱말은 무대 다섯 안에서 고른다(화면 정합).
@@ -211,6 +292,7 @@ test('랜딩에 나가는 부록 문구가 낱말 출처를 거짓으로 말하�
     DEMO_TALK.question,
     ...DEMO_TALK_MORE.map((m) => m.question),
     DEMO_WORD.gloss,
+    DEMO_WORD_MIXED.gloss,
     // 컴포넌트/섹션이 직접 쓰는 액자 문구 — 데이터가 아니라 JSX 리터럴이라 따로 훑는다.
     ...literalsIn(resolve(ROOT, 'src/components/AppendixDemo.tsx')),
     ...literalsIn(resolve(ROOT, 'src/pages/HomePage.tsx')),
@@ -236,6 +318,10 @@ test('시연 문자열에 이모지가 없다 (DESIGN.md §9)', () => {
     ...DEMO_CHOICES.map((c) => c.word),
     ...DEMO_STAGE_WORDS.map((c) => c.word),
     ...DEMO_BEATS.flatMap((b) => (b.cue ? [b.title, b.cue] : [b.title])),
+    DEMO_WORD_MIXED.word,
+    DEMO_WORD_MIXED.gloss,
+    ...DEMO_CHOICES_MIXED.map((c) => c.word),
+    ...DEMO_STAGE_WORDS_MIXED.map((c) => c.word),
   ];
   for (const s of strings) assert.ok(!emoji.test(s), `이모지가 들어 있다: "${s}"`);
 });
