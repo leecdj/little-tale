@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "Soft leaves covered the path.\n{주인공} stepped onto the forest path.\n{주인공} %PLAY_ACT%.\nUp went two big handfuls of fluffy leaves.\n“Poof, poof!”\n“It’s leaf snow!”\n“Hmm? What was that sound?”",
+    "“Huh? The bushes are shaking over there!”\nA sniffly, snuffly sound came from the bushes.\n{주인공} %APPROACH_ACT%.\nInside the bushes, a little rabbit was curled up tight.\n“Who are you?”",
+    "The baby rabbit sniffled.\n“I can’t find my home…”\nLittle footprints showed in the wet dirt.\n“You must have come this way!”\n“Hop, hop, hop!”\nThe footprints stopped right at a puddle.\n“Huh? The footprints stop here…”",
+    "{주인공} squeezed both fists tight.\n“I’ll find the rabbit’s home!”\nJust then, %HELPER% came up.\n“There are footprints in the dirt over there, too!”\n“All right!”\n“Let’s all go together!”",
+    "The three of them followed the footprints, hop, hop, hop.\n“What does your house look like?”\n“It has a green clover roof!”\nThe footprints led to a path piled high with leaves.\nOne step, and whoosh!\n“Oh no, the leaves ate my foot!”\n{주인공} %OBSTACLE_ACT%.",
+    "Off they hopped after the footprints again.\nRumble, rumble!\n“Let’s hurry before the rain comes!”\nThe three of them %MID_ACT%.\n“Oh? This stone tower is on the way to my house!”\nDark clouds were rolling closer and closer.",
+    "Raindrops started to fall one by one.\nSoon, the rain came pouring down.\nThe brook swelled up fast and blocked the path.\nThe baby rabbit shivered and shook.\n“Are you scared?”\n“A little…”\n“It’s okay. We’re together!”",
+    "{주인공} looked at %HELPER%.\n“All right!”\n“Let’s find a way together!”\n%SOL1_ACT%\n“Phew! Everyone is safe!”",
+    "Before long, the rain stopped.\nThe wet dirt made the footprints even clearer.\n{주인공} and %HELPER% led the way.\nFinally, a green clover roof appeared.\n“Over there! That’s the bunny home!”\nThe baby rabbit pushed the door wide open and shouted.\n“Mom! I’m here!”",
+    "At last, {주인공} and %HELPER% found the bunny home!\n{주인공} %CELEBRATE_ACT%.\nThe rabbit family hugged the baby rabbit close.\nThe rabbit’s mom gave a clover flower ring as a present.\n“Let’s play together again next time!”"
+  ]
+}

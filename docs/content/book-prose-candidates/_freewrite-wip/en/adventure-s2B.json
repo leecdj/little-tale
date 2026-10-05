@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "The morning wind went softly on the green hill.\n{주인공} jumped up the green field.\n“Wow, it’s so wide up there!”\n{주인공} %PLAY_ACT%.\nWhooo, the dandelion seeds floated up in a round puff.\n“Oh, that’s ticklish!”\n“Achoo!”",
+    "And then it happened.\n“Eek... Eek...”\nA small sound came from the bushes.\n{주인공} stopped still, right there.\n“Huh? What was that sound?”\n{주인공} %APPROACH_ACT%.",
+    "In the bushes, a baby rabbit was curled up in a ball.\n“My red kite flew away.”\n“Boo hoo…”\nA tear fell plop onto a green leaf.\n{주인공} looked way up at the sky.\n“Don’t worry. Let’s find it together!”\nThe baby rabbit nodded with shining eyes.",
+    "Just then, %HELPER% came rustling over.\n“Oh, you came!”\nTorn red pieces of the kite tail lay on the ground.\n%HELPER% looked this way and that at the pieces.\n“Every piece points this way!”\n“Follow the red pieces!”",
+    "{주인공} went up the slope with %HELPER%.\nThe baby rabbit pattered along behind.\nA little way up, they saw another red piece.\n“There’s one over there too!”\nBut whoosh, a cloud of dandelion seeds came rushing in.\n{주인공} %OBSTACLE_ACT%.\nWhen the cloud cleared, the top of the hill came into view.",
+    "At the top, something red came into view far away.\n“Look! It’s the red kite!”\n{주인공} %MID_ACT%.\nJust then, the wind blew, swoosh!\nThe kite flew off toward the thorn bush.\n“Oh no, no!”",
+    "Whoosh! The wind blew even harder.\nOh no, the red kite got stuck in the thorn bush.\nThe kite string got all tangled in the thorns.\n{주인공}’s heart went thump, thump!\n“Are you scared?”\n“Yeah… but we have to save it.”",
+    "{주인공} and %HELPER% stood in front of the thorn bush.\n“Careful, slow, let’s save the kite.”\nThe three of them looked at each other and took one step closer.\n“Yah!”\n%SOL1_ACT%\nThe three of them held their breath and caught the kite gently.",
+    "But the kite tail was still caught in the thorns.\n“We have to get the tail out too!”\n“Nnngh!”\n%HELPER% lifted a twig up just a little.\nSwish, the tail slipped right down.\n“Oh, the kite tail is torn!”\nThe three of them tied the tail tight with a long leaf.",
+    "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nThe baby rabbit hugged the red kite tight.\n“Thank you! I can fly it again!”\n“Baby rabbit, let’s fly kites together next time!”"
+  ]
+}
