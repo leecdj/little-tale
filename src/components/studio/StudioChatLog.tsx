@@ -270,16 +270,16 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           const aiDisplayName = milliName(language);
 
           return messages.map((msg, idx) => {
-            /* 🔴 띠에는 **지금 하는 말 한 턴만** 산다. 히스토리와 아이의 답은 그리지 않는다 —
-               아이가 고른 것의 기록은 보드(`StagePieceBoard`)가 카드 그림으로 남긴다.
-               ⚠️ 걸러내되 `messages.map` 의 **인덱스 산술은 건드리지 않는다**(`idx === lastAiIdx`
-                  판정이 아래 세 분기에서 쓰인다). 그래서 배열을 필터하지 않고 null 을 돌려준다. */
-            /* 🔴 [스크롤 ⓐ] 지난 **AI 턴**은 띠에 남는다 — 올리면 보인다.
-               · 아이 답은 여전히 안 남긴다(보드가 카드 그림으로 남긴다 — 편집장:
-                 「오른쪽에는 아무것도 안 나올 거야, 선택된 카드나」).
-               · 지난 턴의 **특수 블록**(재시도 안내·게임 제안·소포)도 안 남긴다 —
-                 지나간 버튼이 되살아나면 아이가 옛 선택지를 다시 누른다. */
-            if (banded && !msg.isAI) return null;
+            /* ⚠️ 걸러내되 `messages.map` 의 **인덱스 산술은 건드리지 않는다**(`idx === lastAiIdx`
+               판정이 아래 세 분기에서 쓰인다). 그래서 배열을 필터하지 않고 null 을 돌려준다. */
+            /* 🔴 [스크롤 ⓐ] 지난 턴은 띠에 남는다 — 올리면 보인다.
+               · **아이가 고른 카드도 남는다**(편집장 2026-10-05: 「예전 텍스트를 스크롤 위로 하면
+                 선택한 카드랑 텍스트 기존에 보였잖아, 그 구간을 유지하자」).
+                 🔴 이것은 **앞선 지시를 뒤집는 것**이다 — 종전 주석은 「오른쪽에는 아무것도 안 나올
+                 거야, 선택된 카드나」였고 그래서 `!msg.isAI` 를 통째로 걸렀다. 보드가 카드 **그림**을
+                 남기긴 하지만 «무슨 말이었는지»는 안 남긴다 — 스크롤백이 하던 일은 그게 아니었다.
+               · 지난 턴의 **특수 블록**(재시도 안내·게임 제안·소포)은 **여전히 안 남긴다** —
+                 지나간 버튼이 되살아나면 아이가 옛 선택지를 다시 누른다. 아래 줄은 안 건드렸다. */
             if (banded && idx !== lastAiIdx && msg.block) return null;
 
             // [ADR-0042] 게임 제안 — 일반 AI 버블(시퀀서 reveal)로 그리고, 낭독이 끝난 뒤 버튼을 붙인다.
@@ -458,19 +458,29 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       language={language}
                 /* 🔴 띠에서는 단문 버블도 종이다 — 여기만 유리로 남으면 «재시도 안내»나
                    티저 같은 단문 턴에서 갑자기 말풍선 모양이 바뀐다(무대에 구멍이 하나 남는다).
-                   ⚠️ 아이(오른쪽) 버블은 띠에 오지 않는다 — `banded && idx !== lastAiIdx` 에서
-                      이미 걸러졌고 `lastAiIdx` 는 정의상 AI 메시지다. */
+                   ⚠️ 아이(오른쪽) 버블은 **종이가 아니다** — 코랄 말풍선 그대로 둔다. 아바타를 뺐으므로
+                      «누가 한 말인지»를 가르는 단서가 색뿐이다.
+                      🔴 2026-10-05 전까지 이 자리 주석은 「아이 버블은 띠에 오지 않는다」였다 — 이제 온다. */
                 paper={banded && msg.isAI}
                 aiName={companion && !banded ? aiDisplayName : undefined}
                 aiImageUrl={msg.isAI && !banded ? aiAvatarUrl : undefined}
                 breatheAvatar={!banded && !indicatorVisible && msg.isAI && idx === lastAiIdx}
                 revealAvatar={!banded && !indicatorVisible && msg.isAI && idx === lastAiIdx && portraitRevealable}
                 onAvatarReveal={onPortraitReveal}
-                authorFaceUrl={!msg.isAI && companion ? authorFaceUrl : undefined}
+                /* 🔴 띠에서는 **아이 쪽도 아바타가 없다** — 무대가 동그란 얼굴을 안 쓴다는 규율이
+                   종전엔 AI 쪽에만 걸려 있었다(`aiImageUrl={… && !banded}`). 아이 버블이 띠에
+                   들어오면서 같은 규율을 여기에도 건다. 안 걸면 왼쪽은 깨끗한데 오른쪽만 얼굴이 뜬다. */
+                authorFaceUrl={!msg.isAI && companion && !banded ? authorFaceUrl : undefined}
                 /* [ADR-0048] 오른쪽 이름표 = **주인공 이름**(아이가 지은 것). 종전의 작가 이름이 아니다 —
                    작가 이름은 표지 바이라인에 그대로 남는다(ADR-0027 저자성). */
-                characterName={msg.isAI ? undefined : (companion ? (character?.name || shell.friend) : (character?.name || shell.me))}
-                characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
+                characterName={
+                  msg.isAI || banded
+                    ? undefined
+                    : companion
+                      ? character?.name || shell.friend
+                      : character?.name || shell.me
+                }
+                characterImageUrl={msg.isAI || banded ? undefined : companion ? undefined : character?.imageUrl}
                 characterFaceBox={msg.isAI ? undefined : character?.portraitFaceBox}
                 hintCard={msg.isAI ? undefined : msg.hintCard}
                 theme={theme}
@@ -518,6 +528,17 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
               );
             }
 
+            /* 🔴 띠는 `items-start` 라 자식이 **내용 폭**으로 줄어든다 — 그러면 `ChatBubble` 안의
+               「아이 답은 오른쪽」 정렬이 **먹히지 않는다**(2026-10-05 실화면: 고른 카드가 왼쪽에 붙었다).
+               아이 버블만 폭을 꽉 채워 그 정렬을 되살린다. AI 쪽은 `w-fit` 이라야 종이가 글 길이에
+               맞게 찢기므로 **건드리지 않는다.** */
+            if (banded && !msg.isAI) {
+              return (
+                <div key={msg.id ?? `me-${idx}`} className="w-full">
+                  {bubble}
+                </div>
+              );
+            }
             return bubble;
           });
         })()}
