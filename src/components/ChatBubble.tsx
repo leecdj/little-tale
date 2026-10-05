@@ -18,6 +18,17 @@ interface ChatBubbleProps {
   characterImageUrl?: string;
   aiName?: string;
   aiImageUrl?: string;
+  /**
+   * 🔴 **아바타 자리를 통째로 없앤다** — 무대 띠처럼 「동그란 얼굴을 안 쓰는」 화면용.
+   *
+   * ⚠️ `aiImageUrl`·`authorFaceUrl` 을 `undefined` 로 비우는 것으로는 **안 사라진다.**
+   *    `AvatarPortrait` 는 URL 이 없으면 빈 자리가 아니라 `<Mascot>`(코랄 원 + SVG 얼굴)을
+   *    그리는 것이 계약이기 때문이다(「URL이 없거나 로드 실패 = 마스코트만」).
+   *    2026-10-05 에 그 전제를 틀리게 알고 「아바타 0개」라고 보고했다가 검수에서 잡혔다 —
+   *    계측이 `<img>` 만 세고 있어서 테스트도 초록이었다.
+   *    없애려는 쪽은 **이 신호를 명시적으로 내려야** 한다.
+   */
+  hideAvatar?: boolean;
   /** 작가(아이) 얼굴 아바타 URL — companion 모드 사용자 메시지에서 핑크 마스코트 대신 얼굴 표시 */
   authorFaceUrl?: string;
   /** 그 초상의 Vision 얼굴 상자 — 오른쪽(아이) 아바타 전용. 없으면 픽셀 폴백. */
@@ -126,6 +137,7 @@ export const ChatBubble = ({
   characterImageUrl,
   aiName,
   aiImageUrl,
+  hideAvatar = false,
   language,
   authorFaceUrl,
   characterFaceBox,
@@ -171,7 +183,7 @@ export const ChatBubble = ({
         className,
       )}
     >
-      {isAI && (
+      {isAI && !hideAvatar && (
         /* [ADR-0048] 왼쪽 = 밀리. **이미 얼굴 컷이라 줌을 끈다** — 켜면 1.6배가 더 들어가
            이마와 턱이 잘린다. 종전에 여기 줌이 켜져 있던 건 왼쪽이 «전신 장면 초상»이던 시절의
            설정이고, 스왑과 함께 반대쪽으로 옮겨갔다. */
@@ -243,7 +255,7 @@ export const ChatBubble = ({
         )}
       </div>
 
-      {!isAI &&
+      {!isAI && !hideAvatar &&
         (characterImageUrl ? (
           <AvatarPortrait imageUrl={characterImageUrl} alt={characterName || "캐릭터"} faceBox={characterFaceBox} />
         ) : (
