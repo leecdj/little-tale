@@ -4,7 +4,7 @@
   "branch": 0,
   "label": "family s2A",
   "pages": [
-    "The sun poured warm and bright across the yard.\n{주인공} jumped over to the garden by the swing.\nThe lettuce and the cherry tomatoes were growing fast and tall.\n{주인공} %PLAY_ACT%.\n{주인공} swung quick, then a small sound came.\n“Huh? What’s that sound?”",
+    "The sun poured warm and bright across the yard.\n{주인공} jumped over to the garden by the swing.\nThe lettuce and the cherry tomatoes were growing fast and tall.\n{주인공} %PLAY_ACT%.\n“Wow, so high!”\n{주인공} swung quick, then a small sound came.\n“Huh? What’s that sound?”",
     "Rustle, rustle! The lettuce leaves shook.\n{주인공} %APPROACH_ACT%.\nOh! A ladybug was flipped upside down.\nIts six legs went flap, flap, moving fast.\n“Oh no! It can’t get up by itself!”",
     "{주인공} reached out a finger softly.\n“Here, hold on and stand up!”\nSo its legs moved even faster.\n“Oh, I guess my hand looks scary!”\n{주인공} quickly pulled the hand back.\n“Then how can I help it up?”",
     "{주인공} crouched down in front of the ladybug.\n“Don’t be scared, little bug. I’ll help you up.”\nFlap, flap, the sound would not stop.\n“If only there were something to hold onto…”\nJust then, %HELPER% heard the sound and came running.\n“That’s it! Let’s find a big wide leaf!”",
@@ -17,7 +17,7 @@
   ],
   "language": "en",
   "sourceKo": [
-    "마당에 햇살이 가득 쏟아졌어요.\n{주인공:이가} 그네 옆 텃밭으로 폴짝 나왔지요.\n상추도 방울토마토도 쑥쑥 자랐답니다.\n{주인공:이는} %PLAY_ACT%.\n그네를 쓩 구르던 그때, 작은 소리가 들렸지요.\n“어? 무슨 소리지?”",
+    "마당에 햇살이 가득 쏟아졌어요.\n{주인공:이가} 텃밭으로 폴짝 나왔지요.\n상추도 토마토도 쑥쑥 자랐어요.\n{주인공:이는} %PLAY_ACT%.\n“우와, 높다!”\n그네를 쓩 구르던 그때, 소리가 났지요.\n“어? 무슨 소리지?”",
     "바스락바스락! 상추 잎이 흔들렸어요.\n{주인공:이가} %APPROACH_ACT%.\n어머! 무당벌레 한 마리가 뒤집혀 있었답니다.\n여섯 다리를 파닥파닥 바삐 저었지요.\n“큰일이야! 혼자서는 못 일어나나 봐.”",
     "{주인공:이가} 손가락을 살짝 내밀었어요.\n“자, 여기 잡고 일어나 봐!”\n그러자 다리가 더욱 바빠졌지요.\n“아이쿠, 손은 무서운가 봐!”\n{주인공:이는} 얼른 손을 거두었답니다.\n“그럼 어떻게 일으켜 주지?”",
     "{주인공:이는} 무당벌레 앞에 쪼그려 앉았어요.\n“겁내지 마. 꼭 일으켜 줄게.”\n파닥파닥, 소리는 멈추지 않았지요.\n“잡고 일어날 게 있으면 좋을 텐데….”\n그때 %HELPER_가% 소리를 듣고 달려왔답니다.\n“맞아! 넓은 잎을 찾아보자!”",
