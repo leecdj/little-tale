@@ -955,7 +955,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "다람쥐가 도토리 자국을 따라 길을 찾아냈어요!" },
           { id: "adventure.cs7.s2", display: "💦 물소리를 찾아보자!", value: "파랑새랑 물소리 듣기", item: "물소리",
             result: "파랑새가 귀를 쫑긋 세우고, 콸콸 물소리가 나는 쪽을 콕 집어줬어!",
-            bookFrag: "파랑새가 귀를 쫑긋 세우고 콸콸 물소리 나는 쪽을 짚어 주었어요!" },
+            bookFrag: "파랑새가 고개를 갸웃 기울이고 콸콸 물소리 나는 쪽을 짚어 주었어요!" },
           { id: "adventure.cs7.s3", display: "🐿️ 다람쥐랑 나무 표식을 찾자!", value: "다람쥐랑 나무 표식 찾기", item: "표식",
             result: "다람쥐가 나무마다 새겨진 표식을 살펴보며 길을 찾고 있어!",
             bookFrag: "다람쥐가 나무마다 새겨진 표식을 살펴 길을 찾아냈어요!" } ] },
@@ -1770,7 +1770,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "엉덩이를 씰룩씰룩 흔드니 모두 깔깔 웃었어!" },
       { id: "magic.celebrate.1", bookFrag: "두 팔을 번쩍 들고 폴짝폴짝 만세 점프를 했어요", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
         result: "만세! 폴짝 뛰어오르니 모두 신나게 웃었어!" },
-      { id: "magic.celebrate.2", bookFrag: "다 같이 빙글빙글 돌며 신나게 웃었어요", label: "빙글빙글", qFrag: "손잡고 빙글빙글 돌까", display: "🤝 손잡고 빙글빙글 돌자!", value: "손잡고 빙글빙글 돌기",
+      // 🔴 bookFrag에서 「다 같이」를 뺐다(2026-10-05): 책 문장이 주어를 주므로
+      //    조각이 집합 표지를 들면 「하늘이는 **다 같이** 빙글빙글 …」이 조립된다(8권 전부).
+      //    챗 display·value·qFrag·result·카드 그림은 불변 — 책 주입용 조각만 고친다.
+      { id: "magic.celebrate.2", bookFrag: "빙글빙글 돌며 신나게 웃었어요", label: "빙글빙글", qFrag: "손잡고 빙글빙글 돌까", display: "🤝 손잡고 빙글빙글 돌자!", value: "손잡고 빙글빙글 돌기",
         result: "손잡고 빙글빙글 도니, 웃음이 빵 터졌어!" },
       { id: "magic.celebrate.3", bookFrag: "짝!\n소리 나게 하이파이브를 했어요", label: "하이파이브", qFrag: "짝! 하이파이브를 할까", display: "🖐️ 하이파이브를 하자!", value: "짝 소리 나게 하이파이브하기",
         result: "짝! 하이파이브를 하자 온 세상이 반짝 웃으며 함께 기뻐했어!" },

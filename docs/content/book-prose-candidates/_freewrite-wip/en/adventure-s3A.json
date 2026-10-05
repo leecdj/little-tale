@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "The wind went whoosh at the dark cave entrance.\n{주인공} held the lantern tight and stepped softly inside.\n“Wow! It’s really deep in here!”\nDrip. Drip. Water drops fell.\n{주인공} %PLAY_ACT%.\n“Yahoo!”\n“Yahoooo!” The echo swirled back.\nBut far at the end, something blinked, faint and small.",
+    "Just then, a light went flash on the wall.\n“Huh? What’s that?”\n{주인공} %APPROACH_ACT%.\nOn the wall, someone had drawn a picture of the crystal room.\nAt the end of the picture, there was a little light mark.\n“What could this be?”",
+    "{주인공} put the light on the picture.\nLittle spots appeared one by one.\n“Twinkle, twinkle, turn on the light!”\n{주인공} tried pressing one.\nPress! Press!\nBut nothing happened.\n“Huh? Why will it not turn on?”",
+    "{주인공} looked deeper into the cave.\n“I’m going to find it!”\nTap, tap.\n%HELPER% came up.\n“In deep places, you have to listen well.”\n{주인공} perked up both ears.\n“Yes! Let’s find it together!”",
+    "The two of them went deeper into the cave.\nPebbles rolled and rolled.\n“Ah!”\n“The path goes two ways!”\n“The bigger the path, the longer the echo.”\n{주인공} %OBSTACLE_ACT%.\nThe echo came back long from the left.\n“The left must be deeper!”",
+    "{주인공} and %HELPER% ran down the left path.\nAt the end of the dark path, a big room appeared.\n“Found it! It’s the crystal room!”\nThe two of them %MID_ACT%.\nThen {주인공} shone the lantern.\n“Twinkle, twinkle, turn on the light!”\nBut the light didn’t turn on.",
+    "Right then, whoosh!\nA strong wind came.\nThe lantern blinked out.\n“Ah! It’s so dark!”\nNothing could be seen.\nWhoo, whoo. Only the wind could be heard.\n{주인공} stood close beside %HELPER%.",
+    "“What should we do?”\n{주인공} swallowed hard, gulp.\nDrip. Drip. The sound of water came.\n{주인공} and %HELPER% held their breath and listened.\n%SOL1_ACT%\nAt last, {주인공} got to the wall where the water dripped.\nA little light sparkled on the wall.",
+    "%HELPER% stopped right there.\n“Look, it’s bright!”\n{주인공} pushed the light spot.\n“Twinkle, twinkle, turn on the light!”\nFlash!\nThe crystal room woke up, bright and shining.\n“Wow, we did it!”",
+    "Big smiles spread all around.\n{주인공} %CELEBRATE_ACT%.\nThe crystals twinkled on and on, all the way to the end of the cave.\nThe crystals sparkled, twinkle, twinkle.\n“Crystal room, I’ll come again!”\n“Let’s come back together next time!”"
+  ]
+}

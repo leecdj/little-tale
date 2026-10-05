@@ -4,28 +4,28 @@
   "branch": 0,
   "label": "adventure s1A",
   "pages": [
-    "{주인공} reached the stream.\nSplash, splash, the water sang.\n“Today I’ll play by the stream!”\n{주인공} %PLAY_ACT%.\nThen, splash!\nWater drops jumped up.\n“It sounds like the water is clapping!”",
-    "Just then, something soft touched {주인공}'s toes.\n“Huh? Who tickled me?”\n{주인공} %APPROACH_ACT%.\nRound eyes blinked from the bushes.\nA baby rabbit was curled up in a ball.",
-    "The baby rabbit wiped its tears and said.\n“I got scared by the loud water sound and ran away. Then I lost my home.”\n“Our home is next to the big water sound.”\n{주인공} perked up both ears.\n“Ears up! Find the water sound!”\nBut all they could hear was a little trickling sound.",
-    "{주인공} sat down next to the baby rabbit.\n“I’ll find it for you!”\n{주인공} spoke bravely.\nJust then, %HELPER% walked to the water’s edge.\n“If we go with the stream, the sound will get louder.”\n“Great, let’s go together!”",
-    "%HELPER% led the way and looked between the rocks.\n“What does your home look like?”\n“It’s a round burrow.”\nAll at once, whoosh!\nA fish sprayed water.\nThe splash hid the path.\n{주인공} %OBSTACLE_ACT%.\nWhen the splash cleared, the path appeared.",
-    "{주인공} and %HELPER% went a little further, and ROAR, a big sound came.\n{주인공} %MID_ACT%.\n“Is this the sound? Ears up! Find the water sound!”\nThe baby rabbit perked up its ears.\n“It sounds closer! But it’s not here.”\nFrom over there, an even bigger ROAR echoed.",
-    "Then mist started to creep up.\nEverything turned all white and foggy.\n“The sound of water is everywhere. Which way should we go?”\nThe baby rabbit’s ears quivered.\n{주인공} asked softly.\n“Are you scared?”\n“A little….”\n%HELPER% stayed close.",
-    "{주인공} stopped with %HELPER%.\n“Let’s look slowly.”\n%SOL1_ACT%\n“That way! The big water sound!”\nThe three of them walked slowly.",
-    "Through the mist, the sound of rushing water grew clearer.\n“That’s the sound! I hear the big water sound!”\nThe three of them followed the sound of the water.\nA narrow path appeared behind the rock.\nAt the end of the path was a round cave.\nThe baby rabbit hopped up.\n“Mom! I’m here!”",
-    "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nWow! A rainbow sparkled over the splash!\nThe baby rabbit gave a rock as a gift.\n“Little rabbit, if you get lost again, we’ll help you!”"
+    "{주인공} hopped and hopped all the way to the stream.\nSplash, splash, the water sang.\n“Today I’m going to play and play!”\n{주인공} %PLAY_ACT%.\nSplash! The spray jumped up, tap, tap, tap.\n“Wow, the water is clapping its hands!”\nJust then, a rustle came from somewhere close by.",
+    "Just then something soft brushed {주인공}’s toes.\n“Huh?”\n“What touched me?”\n{주인공} %APPROACH_ACT%.\nTwo round eyes blinked in the grass.\nA baby rabbit was curled up in a little ball.",
+    "The baby rabbit wiped its tears and said.\n“I followed a butterfly, and the water sound went far away.”\n“Our home is next to the big water sound!”\n{주인공} perked up both ears.\n“Ears up! Find the water sound!”\nTrickle, trickle.\nOnly a tiny sound came back.",
+    "{주인공} plopped down beside the baby rabbit.\n“I’ll find it for you!”\n{주인공} called out bravely.\nJust then!\n%HELPER% came up to the water’s edge.\n“If we go with the stream, the sound will get louder.”\n“Great, let’s go together!”",
+    "%HELPER% led the way and peeked between the rocks.\n“What does your home look like?”\n“It’s a round burrow!”\nWhoosh! A fish sprayed water up high.\nThe spray hid the path in a flash.\n{주인공} %OBSTACLE_ACT%.\nWhen the splash cleared, the path appeared.",
+    "A little further on, ROAR, a big sound came rolling in.\n{주인공} %MID_ACT%.\n“Is this the sound? Ears up! Find the water sound!”\nThe baby rabbit perked up its ears.\n“It’s closer! But it’s not here.”\nROAR! An even bigger roar echoed from over there.",
+    "Then mist started to creep up.\nEverything turned all white and foggy.\n“The water sound is coming from everywhere! Which way is it?”\nThe baby rabbit’s ears shivered and shook.\n{주인공} asked softly.\n“Are you scared?”\n“A little….”\n%HELPER% stayed close.",
+    "{주인공} stopped with %HELPER%.\n“Let’s look slowly.”\nShhh! The three of them stood still, right where they were.\n%SOL1_ACT%\n“That way! The big water sound!”\nThe three of them walked slowly.",
+    "Gush, gush! Through the mist the water sound grew clear.\n“That’s the sound! I hear the big water sound!”\nFollowing the sound, the three of them found a narrow path behind the rock.\nAt the end of the path was a round cave.\nThe baby rabbit hopped up high.\n“Mom! I’m here!”",
+    "At last the three of them found the baby rabbit’s home.\n{주인공} %CELEBRATE_ACT%.\nWow! A rainbow sparkled up over the spray!\nThe baby rabbit gave a rock as a gift.\n“If you ever get lost again, we’ll help you!”"
   ],
   "language": "en",
   "sourceKo": [
-    "{주인공:이가} 시냇가에 도착했어요.\n찰랑찰랑, 시냇물이 노래했지요.\n“오늘은 시냇가에서 놀아야지!”\n{주인공:이는} %PLAY_ACT%.\n그러자 첨벙!\n물보라가 톡톡 튀었어요.\n“물이 박수치는 것 같아!”",
-    "그때 발끝에 보드라운 게 닿았어요.\n“어? 누가 간질였지?”\n{주인공:이는} %APPROACH_ACT%.\n풀숲에서 동그란 눈이 깜빡였어요.\n아기 토끼가 몸을 동그랗게 웅크리고 있었지요.",
-    "눈물을 닦으며 아기 토끼가 말했어요.\n“큰 물소리에 놀라 도망쳤어. 그러다 집을 잃어버렸어.”\n“우리 집은 큰 물소리 옆이야.”\n{주인공:이가} 귀를 쫑긋 세웠어요.\n“귀 쫑긋, 물소리 찾자!”\n하지만 들려오는 건 작은 졸졸 소리뿐이었어요.",
-    "{주인공:이는} 아기 토끼 옆에 콩 앉았어요.\n“내가 꼭 찾아 줄게!”\n씩씩하게 말했지요.\n그때 %HELPER_가% 물가로 왔어요.\n“물길을 따라가면 소리가 점점 커질 거야.”\n“좋아, 같이 가자!”",
-    "%HELPER_가% 앞장서서 돌 틈을 살폈어요.\n“네 집은 어떤 곳이야?”\n“동그란 굴이야.”\n그때 푸슛!\n물고기가 물을 뿜었어요.\n물보라가 앞을 가렸지요.\n{주인공:이는} %OBSTACLE_ACT%.\n물보라가 사라지자 길이 나타났답니다.",
-    "조금 더 가자 콰아아, 큰 소리가 들렸어요.\n{주인공:이는} %MID_ACT%.\n“이 소리인가 봐! 귀 쫑긋, 물소리 찾자!”\n아기 토끼가 귀를 쫑긋 세웠어요.\n“가까워진 것 같아! 그런데 여긴 아니야.”\n저쪽에서 더 큰 콰아아 소리가 울려왔어요.",
-    "그런데 물안개가 스멀스멀 피어올랐어요.\n앞이 뿌옇게 하얘졌지요.\n“물소리가 사방에서 들려. 어느 쪽으로 가야 하지?”\n아기 토끼의 귀가 바들바들 떨렸어요.\n{주인공:이가} 살짝 물었어요.\n“무서워?”\n“조금….”\n%HELPER_가% 곁에 바짝 붙었지요.",
-    "{주인공:이는} %HELPER_와% 걸음을 멈췄어요.\n“우리 천천히 찾아보자.”\n%SOL1_ACT%\n“저쪽이야! 큰 물소리가 나는 곳!”\n셋은 조심조심 걸음을 옮겼답니다.",
-    "안개 사이로 콸콸, 물소리가 또렷해졌어요.\n“저 소리야! 큰 물소리가 들려!”\n셋은 물소리를 따라갔어요.\n바위 뒤에서 좁은 길이 나타났지요.\n길 끝에는 동그란 굴이 있었어요.\n아기 토끼가 폴짝 뛰었어요.\n“엄마! 나 왔어!”",
-    "“우리가 찾았다!”\n{주인공:이는} %CELEBRATE_ACT%.\n우와! 물보라 위로 무지개가 반짝 떠올랐어요!\n아기 토끼가 조약돌 하나를 선물로 주었지요.\n“토끼야, 다음에 또 길 잃으면 우리가 도와줄게!”"
+    "{주인공:이가} 깡총깡총 뛰어 시냇가에 닿았답니다.\n찰랑찰랑, 시냇물이 노래했지요.\n“오늘은 신나게 놀아야지!”\n{주인공:이는} %PLAY_ACT%.\n첨벙! 물보라가 톡톡 튀었답니다.\n“우아, 물이 손뼉을 치네!”\n그때, 어디선가 바스락 소리가 났어요.",
+    "그때 발끝에 보드라운 게 살짝 닿았지요.\n“어?”\n“뭐가 닿았지?”\n{주인공:이는} %APPROACH_ACT%.\n풀숲에서 동그란 눈 두 개가 깜빡였답니다.\n아기 토끼가 몸을 동그랗게 웅크리고 있었어요.",
+    "눈물을 닦으며 아기 토끼가 말했어요.\n“나비를 따라가다가 물소리가 멀어졌어.”\n“우리 집은 큰 물소리 옆이야!”\n{주인공:이가} 귀를 쫑긋 세웠지요.\n“귀 쫑긋, 물소리 찾자!”\n졸졸.\n작은 소리만 들렸답니다.",
+    "{주인공:이는} 아기 토끼 옆에 콩 앉았지요.\n“내가 꼭 찾아 줄게!”\n씩씩하게 외쳤답니다.\n그때!\n%HELPER_가% 물가로 다가왔어요.\n“물길을 따라가면 소리가 점점 커질 거야.”\n“좋아, 같이 가자!”",
+    "%HELPER_가% 앞장서서 돌 틈을 살폈지요.\n“네 집은 어떤 곳이야?”\n“동그란 굴이야!”\n푸슛! 물고기가 물을 뿜었어요.\n물보라가 확 앞을 가렸지요.\n{주인공:이는} %OBSTACLE_ACT%.\n물보라가 사라지자 길이 나타났답니다.",
+    "조금 더 가자 콰아아, 큰 소리가 들렸지요.\n{주인공:이는} %MID_ACT%.\n“이 소리인가 봐! 귀 쫑긋, 물소리 찾자!”\n아기 토끼가 귀를 쫑긋 세웠지요.\n“가까워졌어! 그런데 여긴 아니야.”\n콰아아! 저쪽에서 더 큰 소리가 울려왔답니다.",
+    "그런데 물안개가 스멀스멀 피어올랐어요.\n앞이 뿌옇게 하얘졌지요.\n“물소리가 사방에서 들려! 어느 쪽이지?”\n아기 토끼의 귀가 바들바들 떨렸답니다.\n{주인공:이가} 살짝 물어보았어요.\n“무서워?”\n“조금….”\n%HELPER_가% 곁에 바짝 붙었지요.",
+    "{주인공:이는} %HELPER_와% 걸음을 멈췄어요.\n“우리 천천히 찾아보자.”\n쉿! 셋은 그 자리에 가만히 멈춰 섰지요.\n%SOL1_ACT%\n“저쪽이야! 큰 물소리가 나는 곳!”\n셋은 조심조심 걸음을 옮겼답니다.",
+    "콸콸! 안개 사이로 물소리가 또렷해졌지요.\n“저 소리야! 큰 물소리가 들려!”\n소리를 따라가니 바위 뒤에 좁은 길이 있었지요.\n길 끝에는 동그란 굴이 있었어요.\n아기 토끼가 폴짝 뛰어올랐답니다.\n“엄마! 나 왔어!”",
+    "드디어 아기 토끼의 집을 찾아냈지요.\n{주인공:이는} %CELEBRATE_ACT%.\n우와! 물보라 위로 무지개가 반짝 떠올랐답니다!\n아기 토끼가 조약돌 하나를 선물로 주었지요.\n“다음에 또 길을 잃으면, 우리가 꼭 도와줄게!”"
   ]
 }

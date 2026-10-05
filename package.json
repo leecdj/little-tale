@@ -19,7 +19,7 @@
     "toss-variant-mid": "bash scripts/toss_variant_mid.sh",
     "child-korean": "node scripts/check_child_korean.ts",
     "talk-content": "node scripts/check_talk_content.ts",
-    "verify": "npm test && npm run typecheck && npm run docs-lint && npm run backlog-verify && npm run type-scale && npm run border-scale && npm run en-level && npm run en-level-chat && npm run chat-shape && npm run chat-cast && npm run en-snapshot && npm run en-frag && npm run en-consistency && npm run helper-collision && npm run theme-pipeline && npm run child-korean && npm run talk-content",
+    "verify": "npm test && npm run typecheck && npm run docs-lint && npm run backlog-verify && npm run type-scale && npm run border-scale && npm run en-level && npm run en-level-chat && npm run chat-shape && npm run chat-cast && npm run en-snapshot && npm run en-frag && npm run en-consistency && npm run mutual-subject && npm run helper-collision && npm run theme-pipeline && npm run child-korean && npm run talk-content",
     "prepare": "husky",
     "backlog-verify": "node scripts/backlog_verify.ts",
     "type-scale": "node scripts/check_type_scale.mjs",
@@ -33,6 +33,7 @@
     "en-snapshot": "node scripts/check_en_snapshot.ts",
     "en-frag": "node scripts/check_palette_frag_en.ts",
     "en-consistency": "node scripts/check_en_consistency.ts",
+    "mutual-subject": "node scripts/check_mutual_subject.ts",
     "helper-collision": "node scripts/check_helper_collision.ts en && node scripts/check_helper_collision.ts ko",
     "chat-cast": "node scripts/check_chat_cast.ts"
   },
