@@ -110,10 +110,25 @@ test("🔴 선언한 인자는 **어디선가 쓰인다** — orphan 금지", ()
   const dim = read("src/lib/stageRevealDim.ts");
   const names = [...dim.matchAll(/^\s{2}(\w+)\??:/gm)].map((m) => m[1]);
   assert.ok(names.includes("paywallOpen"), "인자 목록을 못 읽었다");
+
+  /**
+   * 🔴 **호출 블록 안에서만** 찾는다. 처음엔 파일 전체(`studio.includes`)를 봤는데,
+   *    검수가 실험으로 구멍을 증명했다 — `fetching?: boolean` 을 **한 번도 안 넘기고** 더해도
+   *    `StoryStudio.tsx` 의 **무관한 줄**(`fetching: branchHintsFetching`)에 속아 초록이었다.
+   *    `theme` 도 같은 함정이다. 흔한 이름일수록 파일 전체 검색은 반드시 속는다.
+   */
+  const callArgs = (src: string) => {
+    const i = src.indexOf("stageLightsDown({");
+    if (i < 0) return null;
+    const rest = src.slice(i);
+    return rest.slice(0, rest.indexOf("})") + 2);
+  };
+  const blocks = [callArgs(studio), callArgs(chatLog)].filter(Boolean) as string[];
+  assert.ok(blocks.length > 0, "`stageLightsDown` 호출부를 한 군데도 못 찾았다");
   for (const n of names) {
     assert.ok(
-      studio.includes(`${n}:`) || chatLog.includes(`${n}:`),
-      `\`${n}\` 을 선언만 하고 아무도 안 넘긴다 — orphan`,
+      blocks.some((b) => new RegExp(`\\b${n}\\s*:`).test(b)),
+      `\`${n}\` 을 선언만 하고 **어느 호출부도 안 넘긴다** — orphan`,
     );
   }
 });
