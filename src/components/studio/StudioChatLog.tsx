@@ -467,9 +467,13 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 breatheAvatar={!banded && !indicatorVisible && msg.isAI && idx === lastAiIdx}
                 revealAvatar={!banded && !indicatorVisible && msg.isAI && idx === lastAiIdx && portraitRevealable}
                 onAvatarReveal={onPortraitReveal}
-                /* 🔴 띠에서는 **아이 쪽도 아바타가 없다** — 무대가 동그란 얼굴을 안 쓴다는 규율이
-                   종전엔 AI 쪽에만 걸려 있었다(`aiImageUrl={… && !banded}`). 아이 버블이 띠에
-                   들어오면서 같은 규율을 여기에도 건다. 안 걸면 왼쪽은 깨끗한데 오른쪽만 얼굴이 뜬다. */
+                /* 🔴 띠에서는 **양쪽 다 아바타가 없다.** URL 을 비우는 것만으로는 안 사라진다 —
+                   `AvatarPortrait` 가 URL 없을 때 `<Mascot>`(코랄 원 + SVG 얼굴)을 그리는 것이
+                   계약이라, 비우면 **마스코트가 대신 뜬다**(2026-10-05 검수가 잡았다. 내 테스트는
+                   `<img>` 만 세고 있어 초록이었고, 나는 그 초록을 「아바타 0개」로 보고했다).
+                   그래서 자리 자체를 없애는 `hideAvatar` 를 내린다. URL 은 그대로 둬도 되지만
+                   의도를 두 번 적어 두는 쪽이 읽기 쉬워 같이 비운다. */
+                hideAvatar={banded}
                 authorFaceUrl={!msg.isAI && companion && !banded ? authorFaceUrl : undefined}
                 /* [ADR-0048] 오른쪽 이름표 = **주인공 이름**(아이가 지은 것). 종전의 작가 이름이 아니다 —
                    작가 이름은 표지 바이라인에 그대로 남는다(ADR-0027 저자성). */

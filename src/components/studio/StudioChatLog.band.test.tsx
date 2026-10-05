@@ -103,8 +103,20 @@ test('🔴 아이 답은 띠에서도 **아바타·이름표 없이** 온다 —
    *    들여보내면서 같이 걸지 않으면 왼쪽은 깨끗한데 **오른쪽만 동그란 얼굴**이 뜬다.
    */
   const { container } = render(<StudioChatLog {...props({ messages: HISTORY })} />);
+  /**
+   * 🔴 **`<img>` 만 세면 안 잡힌다** — 검수 지적 2026-10-05, 그리고 내가 그 함정에 걸렸다.
+   *    `AvatarPortrait` 는 `imageUrl` 이 없으면 **빈 자리가 아니라 `<Mascot>`**(코랄 원 + SVG 얼굴)을
+   *    그린다. 그래서 「URL 을 비우면 아바타가 사라진다」는 내 전제가 틀렸고, `src` 만 보던 단언은
+   *    **아바타가 떠 있는데도 초록**이었다. 나는 그 초록을 편집장께 「아바타 0개」로 보고했다.
+   *    이제 **아바타가 설 수 있는 모든 모양**을 센다: 그림이든 SVG 마스코트든.
+   */
   const imgs = [...container.querySelectorAll('img')].map((i) => i.getAttribute('src') ?? '');
-  expect(imgs.some((s) => s.includes('author-face')), '아이 아바타가 띠에 떴다').toBe(false);
+  expect(imgs.some((s) => s.includes('author-face')), '아이 아바타 그림이 띠에 떴다').toBe(false);
+  expect(
+    container.querySelectorAll('.animate-bob').length,
+    '🔴 마스코트 폴백이 떴다 — `imageUrl` 을 비우는 것으로는 아바타가 안 사라진다',
+  ).toBe(0);
+  expect(container.querySelectorAll('svg').length, '띠에 SVG 얼굴이 있다').toBe(0);
   expect(container.textContent, '아이 이름표가 띠에 떴다').not.toContain('보리');
 });
 
