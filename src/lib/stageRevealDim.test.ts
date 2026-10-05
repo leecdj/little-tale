@@ -74,3 +74,62 @@ test("감속 사용자에게도 어둠 자체는 남는다 — 끄는 것은 덮
     "감속에서 어둠을 통째로 끈다 — 그 아이만 「뒤에 아무것도」를 못 본다",
   );
 });
+
+/* ───────────────────────────────────────────────────────────────────────────
+   🔴 **결제 패널도 같은 어둠을 쓴다** — 편집장 2026-10-05
+   「결제창이 저렇게 겹치면 안 되고 제일 앞에 있어야 하고, 결제창 나올 땐 편지 나올 때처럼
+    뒤에 흐림처리 동일한 거 넣자」
+   ─────────────────────────────────────────────────────────────────────────── */
+
+test("결제 패널이 뜨면 불이 꺼진다 — 편지와 같은 어둠이다", () => {
+  assert.equal(stageLightsDown({ stageOn: true, hasUnconsumedReveal: false, paywallOpen: true }), true);
+});
+
+test("🔴 플래그가 꺼져 있으면 결제 패널이 떠도 안 어두워진다 — flag-OFF 회귀 0", () => {
+  assert.equal(stageLightsDown({ stageOn: false, hasUnconsumedReveal: false, paywallOpen: true }), false);
+});
+
+test("🔴 둘 다 아니면 불은 켜져 있다 — 영영 어두운 경로가 없다", () => {
+  assert.equal(stageLightsDown({ stageOn: true, hasUnconsumedReveal: false, paywallOpen: false }), false);
+  assert.equal(stageLightsDown({ stageOn: true, hasUnconsumedReveal: false }), false);
+});
+
+test("편지와 결제가 겹쳐도 한 번만 어둡다 — 어둠은 하나다", () => {
+  assert.equal(stageLightsDown({ stageOn: true, hasUnconsumedReveal: true, paywallOpen: true }), true);
+});
+
+/* ── 아래는 「결제 패널이 맨 앞에 선다」를 소스로 지키는 가드 ────────────────── */
+
+test("🔴 결제 패널이 **어둠보다 위**에 선다 — 아니면 어둠에 묻힌다", () => {
+  /**
+   * `ChatPaywall` 은 z 도 position 도 없는 **일반 흐름**이다. 무대에서는 절대 배치된
+   * 밀리(z-5)·「톡!」(z-8)·띠(z-10)·보드/카드(z-20)가 전부 그 위로 올라탄다 —
+   * 편집장이 본 「겹친다」가 그것이다.
+   */
+  const lift = studio.slice(studio.indexOf("chatPaywallOpen && isStageMode && isLivingStageEnabled()"));
+  const z = /z-(\d+)/.exec(lift.slice(0, 160));
+  assert.ok(z, "결제 패널을 올리는 z 를 찾지 못했다");
+  assert.ok(Number(z![1]) > 25, `결제 패널 z(${z![1]})가 어둠(25) 이하다 — 어둠에 묻힌다`);
+});
+
+test("🔴 **상시로 올리지 않는다** — 평소엔 카드가 이 칸 위에 있어야 한다", () => {
+  /* ⚠️ `safe-bottom` 은 **주석에도** 나온다(iPhone notch 설명). 첫 등장으로 자르면 엉뚱한
+     자리를 본다 — 실제 `className` 이 있는 **마지막** 등장에서 센다. */
+  const at = studio.lastIndexOf("safe-bottom");
+  const lift = studio.slice(at, at + 260);
+  assert.match(
+    lift,
+    /chatPaywallOpen[\s\S]{0,160}?z-30/,
+    "결제 패널이 안 떠 있을 때도 올라가 있다 — 카드가 가려진다",
+  );
+  assert.ok(
+    !/^\s*className=\{`safe-bottom [^`]*z-30/.test(lift),
+    "z-30 이 조건 없이 상시로 붙어 있다",
+  );
+});
+
+test("🔴 결제 패널이 어둠을 **가리지 않는다** — 어둠은 탭을 안 먹는다", () => {
+  const dim = studio.slice(studio.indexOf("data-stage-dim"), studio.indexOf("data-stage-dim") + 220);
+  assert.match(dim, /pointer-events-none/, "어둠이 탭을 먹으면 결제 버튼이 안 눌린다");
+});
+
