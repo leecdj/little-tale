@@ -76,43 +76,126 @@ test("감속 사용자에게도 어둠 자체는 남는다 — 끄는 것은 덮
 });
 
 /* ───────────────────────────────────────────────────────────────────────────
-   🔴 **카드와 띠는 한 쌍이다** — 편집장 2026-10-05
+/* ───────────────────────────────────────────────────────────────────────────
+   🔴 **카드·띠·「톡!」 큐는 한 쌍이 아니라 한 셋이다** — 편집장 2026-10-05
    「세로형이 좋아, 그냥 좀더 키우지, 띠를 좀더 줄여서도」
 
-   데스크톱 카드를 키우면 그만큼 띠가 **위로 비켜** 줘야 한다. 한쪽만 바꾸면
-   ①카드만 키움 → 카드가 띠를 파고든다 ②띠만 줄임 → 띠 밑이 빈다.
-   두 값이 **다른 파일**에 있어서(카드=StoryStudio · 띠=StudioChatLog) 더 쉽게 어긋난다.
+   세 값이 **세 파일**에 흩어져 있어서 어긋났다 — 검수가 둘을 잡았다:
+     ① 카드를 `md:`(768+) 에서 키웠더니 **아이패드 가로(1024)** 에서 밀리를 93px 파고들었다.
+     ② 띠만 380 으로 올리고 「톡!」 큐를 두고 와서 띠와 큐 사이에 **63px 빈틈**이 났다.
+   그래서 값을 `stageWideCards.ts` 한 곳에 모았고, 아래가 그 맞물림을 센다.
+
+   🔴 이 테스트가 처음에 틀렸던 이유도 적어 둔다 — 카드 높이를 `폭 * (290/246)` 으로 쟀다.
+      그 비율은 소스 어디에도 없는, 내가 실측에서 뽑아 적은 숫자다. 실제 구조는
+      `ChoiceCards.tsx` 의 `aspect-square`(이미지 높이=폭) **더하기** 비율로 안 늘어나는
+      글자칸이다. 비율로 재면 카드를 키울수록 오차가 폭에 비례해 커진다.
+      지금은 `한 장 폭 + 글자칸` 으로 **덧셈** 모델을 쓴다 — 실측 두 점이 둘 다 맞는다
+      (502→246+44=290 ✅ · 610→300+44=344 ✅).
    ─────────────────────────────────────────────────────────────────────────── */
 
-test("🔴 카드가 띠를 파고들지 않는다 — 두 파일의 값이 맞물려 있다", () => {
-  const chatLog = read("src/components/studio/StudioChatLog.tsx");
+const wide = read("src/lib/stageWideCards.ts");
+const cue = read("src/components/studio/StageTapCue.tsx");
 
-  const cardW = Number(/md:w-\[(\d+)px\]/.exec(studio)?.[1] ?? 0);
-  const bandBottom = Number(/md:bottom-\[(\d+)px\]/.exec(chatLog)?.[1] ?? 0);
-  assert.ok(cardW > 0, "데스크톱 카드판 폭을 찾지 못했다");
-  assert.ok(bandBottom > 0, "띠 아래 여백을 찾지 못했다");
+/** 카드판 안쪽 치수(소스 근거: 2단 grid · gap 10 · 아래 여백 20 · 글자칸 44). */
+const GAP = 10;
+const BOARD_BOTTOM = 20;
+const LABEL_H = 44;
+const MILLI_RIGHT = 464;
+const BOARD_RIGHT = 43;
 
-  /* 실측 기준(1280×800): 카드는 2단 + gap 10, 세로비 290/246, 아래 여백 20. */
-  const H = 800;
-  const one = (cardW - 10) / 2;
-  const cardH = one * (290 / 246);
-  const cardTop = H - 20 - cardH;
-  const bandBottomY = H - bandBottom;
+/**
+ * 🔴 소스에서 숫자를 뽑을 때 **상수 이름에 못박는다.**
+ *    처음엔 파일의 `첫 w-[…px]` 를 썼는데, 그게 **주석 산문에 적힌 502** 를 읽어 와
+ *    「넓은 화면 카드가 502」라고 믿고 70px 빈틈을 보고했다. 파일 전체 regex 는 자가 아니다.
+ */
+const px = (src: string, re: RegExp, what: string) => {
+  const m = re.exec(src);
+  assert.ok(m, `${what} 값을 소스에서 찾지 못했다`);
+  return Number(m![1]);
+};
 
-  assert.ok(
-    cardTop >= bandBottomY,
-    `카드 위(${Math.round(cardTop)})가 띠 아래(${bandBottomY})보다 높다 — 카드가 띠를 덮는다. ` +
-      `카드판 ${cardW}px 이면 띠 bottom 은 최소 ${Math.ceil(H - cardTop)}px 이어야 한다`,
-  );
-  assert.ok(
-    cardTop - bandBottomY < 60,
-    `카드와 띠 사이가 ${Math.round(cardTop - bandBottomY)}px 비었다 — 띠를 그만큼 줄인 보람이 없다`,
-  );
+/** 카드판 폭 → 카드 윗변이 화면 아랫변에서 얼마나 떨어지는가. 화면 **높이와 무관**하다. */
+const cardTopFromBottom = (boardW: number) => BOARD_BOTTOM + (boardW - GAP) / 2 + LABEL_H;
+
+test("🔴 카드가 띠를 파고들지 않는다 — 두 브레이크포인트 **모두**, 화면 높이와 무관하게", () => {
+  /* 전에는 1280×800 **한 점**에서만 쟀다. 두 값 다 화면 아랫변 기준이라 대수로 전수가 된다. */
+  for (const [label, boardW, bandBottom] of [
+    ["md (768+)", px(studio, /md:w-\[(\d+)px\]/, "md 카드판 폭"), px(chatLog, /md:bottom-\[(\d+)px\]/, "md 띠")],
+    [
+      "넓은 화면",
+      px(wide, /WIDE_CARD_BOARD_W[\s\S]{0,200}?w-\[(\d+)px\]/, "넓은 화면 카드판 폭"),
+      px(wide, /WIDE_BAND_BOTTOM[\s\S]{0,200}?bottom-\[(\d+)px\]/, "넓은 화면 띠"),
+    ],
+  ] as [string, number, number][]) {
+    const need = cardTopFromBottom(boardW);
+    assert.ok(
+      bandBottom >= need,
+      `${label}: 카드판 ${boardW}px 이면 띠 bottom 이 최소 ${Math.ceil(need)}px 이어야 하는데 ${bandBottom}px 다 — 카드가 띠를 덮는다`,
+    );
+    assert.ok(
+      bandBottom - need < 60,
+      `${label}: 카드와 띠 사이가 ${Math.round(bandBottom - need)}px 비었다 — 띠를 줄인 보람이 없다`,
+    );
+  }
 });
 
-test("🔴 카드가 밀리를 안 가린다 — 왼쪽 끝이 밀리 오른쪽보다 멀어야 한다", () => {
-  /* 실측: 밀리 오른쪽 끝 464 · 카드판 오른쪽 여백 43 · 화면 1280. */
-  const cardW = Number(/md:w-\[(\d+)px\]/.exec(studio)?.[1] ?? 0);
-  const left = 1280 - 43 - cardW;
-  assert.ok(left > 464, `카드 왼쪽 끝(${left})이 밀리 오른쪽(464)을 파고든다`);
+test("🔴 카드가 밀리를 안 가린다 — 그 규칙이 걸리는 **모든** 폭에서", () => {
+  /* 🔴 전에는 1280 한 점만 쟀고, 그래서 1024 가 깨진 걸 못 봤다.
+     카드판은 고정 폭 + 오른쪽 끝 고정이라 **가장 좁은 화면이 최악**이다 → 그 지점이 통과하면 전수다. */
+  const minW = px(wide, /WIDE_CARD_BOARD_W[\s\S]{0,200}?min-width:(\d+)px/, "넓은 화면 최소 폭");
+  const boardW = px(wide, /WIDE_CARD_BOARD_W[\s\S]{0,200}?w-\[(\d+)px\]/, "넓은 화면 카드판 폭");
+  const left = minW - BOARD_RIGHT - boardW;
+  /* 🔴 「안 닿는다」가 아니라 **눈에 보이는 간격**을 요구한다 — 밀리 오른끝 464 는 실측값이고
+     1~3px 여유는 자의 오차 안이다. 카드 사이 간격(10)보다는 넓어야 둘이 따로 보인다. */
+  assert.ok(
+    left >= MILLI_RIGHT + 16,
+    `규칙이 걸리는 가장 좁은 화면(${minW}px)에서 카드 왼끝이 ${left} — 밀리 오른끝(${MILLI_RIGHT})과 ${left - MILLI_RIGHT}px 밖에 안 뜬다. ` +
+      `카드판 ${boardW}px 을 쓰려면 최소 폭이 ${MILLI_RIGHT + 16 + BOARD_RIGHT + boardW}px 이상이어야 한다`,
+  );
+
+  /* 🔴 `md:` 경로는 이 개정이 **건드리지 않는다**(768~1008 은 종전에도 겹쳤다 — 소관 밖, BACKLOG).
+     그래서 여기서 지킬 불변식은 「좁은 화면에서 안 겹친다」가 아니라
+     **「md 값이 ADR-0060 시안 숫자 그대로다」** 다 — 시안이 정본이라는 그 계약(`0060-stage-picked.html`).
+     임의의 폭(1009 등)을 자로 쓰면 경계에서 0px 라 늘 빨개지고, 재는 대상도 아니다. */
+  assert.equal(px(studio, /md:w-\[(\d+)px\]/, "md 카드판 폭"), 502, "md 카드판이 시안(502)을 벗어났다");
+  assert.equal(px(chatLog, /md:bottom-\[(\d+)px\]/, "md 띠"), 317, "md 띠가 시안(317)을 벗어났다");
+  assert.equal(px(cue, /md:bottom-\[(\d+)px\]/, "md 큐"), 317, "md 큐가 시안(317)을 벗어났다");
+});
+
+test("🔴 띠와 「톡!」 큐는 **같은 값**이다 — 큐가 띠 아랫변에 매여 있다", () => {
+  /* 큐는 `translateY(100%+12px)` 로 **띠의 아랫변**에 매달린다(StageTapCue 주석).
+     띠만 올리고 큐를 두고 오면 그 차이만큼 빈틈이 생긴다 — 실제로 63px 났다. */
+  assert.equal(
+    px(wide, /WIDE_BAND_BOTTOM[\s\S]{0,200}?bottom-\[(\d+)px\]/, "넓은 화면 띠"),
+    px(wide, /WIDE_CUE_BOTTOM[\s\S]{0,200}?bottom-\[(\d+)px\]/, "넓은 화면 큐"),
+    "띠와 큐의 넓은 화면 값이 다르다 — 둘 사이가 빈다",
+  );
+  assert.equal(
+    px(chatLog, /md:bottom-\[(\d+)px\]/, "md 띠"),
+    px(cue, /md:bottom-\[(\d+)px\]/, "md 큐"),
+    "띠와 큐의 md 값이 다르다 — 둘 사이가 빈다",
+  );
+  for (const [f, src, name] of [
+    ["StoryStudio", studio, "WIDE_CARD_BOARD_W"],
+    ["StudioChatLog", chatLog, "WIDE_BAND_BOTTOM"],
+    ["StageTapCue", cue, "WIDE_CUE_BOTTOM"],
+  ] as [string, string, string][]) {
+    assert.ok(src.includes(`\${${name}}`), `${f} 가 ${name} 을 안 쓴다 — 값이 또 흩어진다`);
+  }
+});
+
+test("🔴 넓은 화면 규칙엔 **높이 조건**이 있다 — 눕힌 폰에서 띠가 짜부라지지 않게", () => {
+  /* 띠는 `top-0 bottom-[…]` 상자라 높이 = 화면높이 − bottom.
+     폭만 보고 380 을 걸면 932×430 같은 눕힌 폰에서 띠가 50px 가 된다(타이핑·재시도·게임 버튼이 산다). */
+  /* 🔴 **실제 클래스 문자열**에서 읽는다. 전엔 읽기용 상수에서 읽어서, 클래스에서 높이 조건을
+     떼어내도 테스트가 초록이었다(변이 0건 — 가짜 가드였다). */
+  const minH = px(wide, /WIDE_BAND_BOTTOM[\s\S]{0,200}?min-height:(\d+)px/, "넓은 화면 최소 높이");
+  const conds = [...wide.matchAll(/\[@media\(([^\]]+)\)\]:/g)].map((m) => m[1]);
+  assert.equal(conds.length, 3, `미디어 조건이 3개여야 하는데 ${conds.length}개다`);
+  assert.equal(new Set(conds).size, 1, `세 클래스의 조건이 다르다: ${conds.join(" / ")}`);
+  const bandBottom = px(wide, /WIDE_BAND_BOTTOM[\s\S]{0,200}?bottom-\[(\d+)px\]/, "넓은 화면 띠");
+  assert.ok(
+    minH - bandBottom >= 250,
+    `최소 높이 ${minH}px 에서 띠가 ${minH - bandBottom}px 밖에 안 된다 — 말풍선 두 줄도 안 들어간다`,
+  );
 });

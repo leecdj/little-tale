@@ -17,6 +17,7 @@
  * 자리·생김새는 확정 시안 `.next` 그대로 — `docs/charter/specs/0060-stage-picked.html`.
  * 값이 갈리면 **시안이 이긴다**(ADR-0060).
  */
+import { WIDE_CUE_BOTTOM } from "@/lib/stageWideCards";
 import { chatShellCopy } from "@/lib/chatShellCopy";
 
 interface StageTapCueProps {
@@ -60,7 +61,7 @@ export const StageTapCue = ({ visible, language }: StageTapCueProps) => {
            화면이 커진다고 내가 키우지 않는다. 브레이크포인트로 갈리는 것은 ADR-0060 표가
            실제로 정한 둘뿐이다: **맞춤(오른쪽/왼쪽)** 과 **말풍선과의 간격(10/12)**. */
         "bottom-[449px] right-[16px] translate-y-[calc(100%+10px)] px-[22px] py-[13px] text-[15px]",
-        "md:bottom-[317px] md:left-[395px] md:right-auto md:translate-y-[calc(100%+12px)]",
+        `md:bottom-[317px] ${WIDE_CUE_BOTTOM} md:left-[395px] md:right-auto md:translate-y-[calc(100%+12px)]`,
         visible ? "opacity-100" : "pointer-events-none opacity-0",
       ].join(" ")}
     >

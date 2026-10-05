@@ -1,3 +1,4 @@
+import { WIDE_CARD_BOARD_W } from "@/lib/stageWideCards";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -4347,13 +4348,13 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                            실측 2026-10-01: 1280×800 에서 카드 400~780(높이 380) vs 띠 아랫변 483
                            → **83px 겹침**(셋째 말풍선이 68px 가려졌다). 시안 기준(1100)에서만 재서
                            못 봤다. 502 = 시안의 그 폭(555~1057) 그대로이고, 오른쪽 끝 43 도 그대로다. */
-                        /* 🔴 데스크톱 카드 폭 — 편집장 2026-10-05 「세로형이 좋아, 그냥 좀더 키우지, 띠를 좀더 줄여서도」.
-                           502 → **610px**(카드 한 장 246→300, 높이 290→354). 세로형 그대로다.
-                           ⚠️ 이 값은 띠의 `md:bottom-[…]` 과 **한 쌍**이다 — 카드가 높아진 만큼
-                              띠가 위로 비켜 줘야 한다. 한쪽만 바꾸면 카드가 띠를 파고든다.
-                              실측 기준(1280×800): 카드 위 426 · 띠 아래 420 · 사이 6px.
-                           ⚠️ 왼쪽 끝 627px — 밀리 오른쪽 끝(464)보다 커야 안 가린다. */
-                        "md:bottom-[20px] md:left-auto md:w-[610px] md:right-[43px] md:gap-[10px]"
+                         /* 🔴 데스크톱 카드 폭 — 편집장 2026-10-05 「세로형이 좋아, 그냥 좀더 키우지, 띠를 좀더 줄여서도」.
+                            **`md:` 는 502 그대로** 두고, **자리가 있는 화면에서만** 610 으로 키운다(카드 한 장 246→300).
+                            세로형 그대로다. 왜 `md:` 로 키우면 안 되는지(아이패드 가로 1024 가 깨졌다)와 높이 조건이
+                            왜 붙는지 = `stageWideCards.ts` 주석. 검수 FAIL 로 잡힌 회귀다.
+                            ⚠️ 이 값은 띠·「톡!」 큐와 **한 쌍이 아니라 한 셋**이다 — 세 값이 다 그 파일에 모여 있다.
+                            실측(1280×800, 610 적용): 카드 위 436 · 띠 아래 420 · 사이 16px · 카드 왼끝 627 > 밀리 464. */
+                        `md:bottom-[20px] md:left-auto md:w-[502px] ${WIDE_CARD_BOARD_W} md:right-[43px] md:gap-[10px]`
                       : "mb-3 short:mb-1 grid grid-cols-1 sm:grid-cols-2 gap-2"
                   }
                 >
