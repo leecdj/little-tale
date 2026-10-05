@@ -168,12 +168,31 @@ serve(async (req) => {
       return jsonOk({ ignored: true });
     }
 
-    // pending → confirmed (confirm-payment와 동일 전이 가드 — 경쟁 시 한쪽만 성공)
+    /**
+     * pending·failed → confirmed.
+     *
+     * 🔴 [2026-10-04] `failed`를 전이 대상에 **넣었다.** 종전엔 `.eq("status","pending")`이라
+     *    **`failed`로 떨어진 주문을 이 웹훅이 영원히 못 살렸다** — 조용히 `already:true`로
+     *    종결하고 끝났다. 그런데 이 함수의 존재 이유가 바로 「confirm이 실패해 돈은 나갔는데
+     *    책이 안 열린」 주문을 되살리는 것이다. 즉 **유일한 복구 경로가 정작 그 케이스를
+     *    제외하고 있었다.**
+     *
+     *    실제로 그 일이 났다(2026-10-03 01:13 KST, 9,900원): 토스는 결제를 승인했고
+     *    `confirm-payment`가 실패해 주문이 `failed`로 굳었다. 웹훅이 와도 복구되지 않았다.
+     *
+     * ⚠️ 보안은 약해지지 않는다. `failed`는 «결제가 무효»가 아니라 «우리 confirm이 실패»라는
+     *    뜻일 뿐이고, 이 지점에 오기까지 바로 위 `assessTossApiResult`가 토스에서 직접 조회한
+     *    결제로 **status DONE · 금액 일치 · orderId 일치** 3중 대조를 이미 통과했다.
+     *    되살리는 것은 «토스가 DONE이라고 말하는 결제»뿐이다.
+     *
+     * ⚠️ `confirmed`는 넣지 않는다 — 위에서 이미 멱등 수렴으로 처리하고 종결한다.
+     *    여기 넣으면 payment_key를 덮어써 unique 제약과 싸운다.
+     */
     const { data: updRows, error: updErr } = await admin
       .from("payment_orders")
       .update({ status: "confirmed", payment_key: rawKey, updated_at: new Date().toISOString() })
       .eq("id", ledger.id)
-      .eq("status", "pending")
+      .in("status", ["pending", "failed"])
       .select("id");
     if (updErr) {
       console.error("[toss-webhook] ledger confirm failed", updErr);

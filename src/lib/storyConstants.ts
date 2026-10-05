@@ -30,6 +30,22 @@ export const STORYBOOK_PAGE_COUNT = 10;
  */
 export const APPENDIX_PAGE_COUNT = 4;
 
+/**
+ * **속마음 질문이 설 때 앞에 남는 낱말놀이 장수**(스펙 §12 — 뒤 4장 = 낱말놀이 2 + 속마음 질문 2).
+ *
+ * 🔴 **셋이 같은 숫자를 말해야 한다**: 리프 조립·진행 바 칸(`PreviewStory`의 `appendixSlotCount`) ·
+ *    소비자 문구(`backMatterCopy`의 `backMatterCounts`) · 랜딩 시연(`AppendixDemo`의 앞 비트 수).
+ *    §11(뒤 4장 전부 토론)은 이 값이 0이라 셋이 저절로 맞았는데, §12로 되돌리며 셋이 각자
+ *    `2`를 박게 됐다 — 한 곳만 고치면 스트립 칸과 실제 쪽이 어긋나 아이가 누른 칸이 아닌
+ *    데로 간다(그 결함의 모양은 `pageStrip.ts`의 `talk` 칸 주석에 적혀 있다). 그래서 상수 하나로 묶는다.
+ * ⚠️ 이 값과 `TALK_SLOTS`의 **합이 `APPENDIX_PAGE_COUNT`**다 — 합이 깨지면 플립 인덱스가
+ *    밀려 책 전체가 어긋난다. 아래 자기 정합성 가드가 로드 시점에 잡는다.
+ */
+export const WORDPLAY_SLOTS_WITH_TALK = 2;
+
+/** 속마음 질문 장수 — **파생값이다**(숫자를 따로 박지 않는다). 합 = `APPENDIX_PAGE_COUNT`. */
+export const TALK_SLOTS = APPENDIX_PAGE_COUNT - WORDPLAY_SLOTS_WITH_TALK;
+
 /** 플립북 리프 계산 전용 총 페이지 수. 읽기 위치·페이지 매핑만 이걸 쓴다. */
 export const TOTAL_BOOK_PAGES = STORYBOOK_PAGE_COUNT + APPENDIX_PAGE_COUNT;
 
@@ -125,6 +141,13 @@ export const ENABLE_PHYSICAL_GOODS = false;
 if (FREE_QUESTION_LIMIT >= SPROUT_QUESTION_COUNT) {
   throw new Error(
     `FREE_QUESTION_LIMIT(${FREE_QUESTION_LIMIT})은 SPROUT_QUESTION_COUNT(${SPROUT_QUESTION_COUNT})보다 작아야 합니다.`,
+  );
+}
+
+/* 🔴 자기 정합성 가드 — 뒤장 두 몫의 합이 총 장수가 아니면 플립 인덱스가 밀린다(§12). */
+if (WORDPLAY_SLOTS_WITH_TALK < 1 || TALK_SLOTS < 1) {
+  throw new Error(
+    `뒤장 구성이 깨졌다 — 낱말놀이 ${WORDPLAY_SLOTS_WITH_TALK}장 + 속마음 질문 ${TALK_SLOTS}장 (합은 APPENDIX_PAGE_COUNT=${APPENDIX_PAGE_COUNT}, 둘 다 1장 이상이어야 한다)`,
   );
 }
 

@@ -17,6 +17,11 @@ export interface AppendixStageProps {
    * (운 모으기)과 이름이 어긋난다. 없으면 "ko"(기존 호출부 불변).
    */
   wordLanguage?: "ko" | "en";
+  /**
+   * 이 책에 실제로 선 장 수 — 레일 칸 수의 분모(`appendixSlotsFor`가 앞에서 자른다).
+   * 없으면 종전(4) — 기존 호출부는 한 글자도 안 바뀐다.
+   */
+  slotCount?: number;
   /** 지금 펼친 장(1~5). 레일과 삽화가 이 값을 따른다. */
   slot: number;
   /** 낱말이 자란 단계 1~5(스펙 §4.1). 슬롯을 지날 때마다 오른다. */
@@ -64,9 +69,10 @@ export interface AppendixStageProps {
  *     지금 카드로 나와 있는 낱말은 **자리가 빈다**. 세로를 아끼려고 가로로 흘린다.
  */
 export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
-  ({ words, slot, grownUpTo, linked, compact, onSlotSelect, hasPaid = true, wordLanguage = "ko", className }, ref) => {
-    /* 레일 이름은 낱말과 같은 언어를 쓴다 — 이름과 하는 일이 어긋나면 여정이 끊긴다. */
-    const slots = appendixSlotsFor(wordLanguage);
+  ({ words, slot, grownUpTo, linked, compact, onSlotSelect, hasPaid = true, wordLanguage = "ko", slotCount = 4, className }, ref) => {
+    /* 레일 이름은 낱말과 같은 언어를 쓴다 — 이름과 하는 일이 어긋나면 여정이 끊긴다.
+       칸 수는 이 책에 실제로 선 장 수를 따른다(「낱말놀이 2 → 토론 2」가 접으면 2칸). */
+    const slots = appendixSlotsFor(wordLanguage, slotCount);
     // ⚠️ 성장도 **버스에서 직접 읽는다.** 인자로 받으면 `buildAppendixLeaves` 호출 시점에
     //    한 번 계산돼 정적 값이 되고, 아이가 풀어도 무대가 안 자란다(실측 2026-08-04).
     const progress = useAppendixProgress();

@@ -24,6 +24,11 @@ export interface ParentTalkCardProps {
   narrow?: boolean;
   /** 이 장의 번호 — 완주를 어느 칸에 기록할지(레일·로드맵이 그 값을 읽는다). */
   slotIndex?: number;
+  /**
+   * 이 책에 실제로 선 장 수 — `markSlotSolved`가 "끝까지 갔나"를 판정하는 분모.
+   * 없으면 종전(4) — 기존 호출부는 한 글자도 안 바뀐다.
+   */
+  slotCount?: number;
   className?: string;
 }
 
@@ -46,7 +51,7 @@ export interface ParentTalkCardProps {
  * (`docs/PRODUCT.md` 부모 카피 규칙), 질문은 부모가 아이에게 건네는 말이다.
  */
 export function ParentTalkCard({
-  words, authorName, pages, roomy = true, narrow = false, slotIndex = 4, wordLanguage = "ko", className,
+  words, authorName, pages, roomy = true, narrow = false, slotIndex = 4, slotCount = 4, wordLanguage = "ko", className,
 }: ParentTalkCardProps) {
   const rows = todayWords(words, pages);
   /**
@@ -81,7 +86,7 @@ export function ParentTalkCard({
   const pick = (id: string) => {
     setPickedId(id);
     markWordSolved(slotIndex, id);
-    markSlotSolved(slotIndex);
+    markSlotSolved(slotIndex, slotCount);
   };
   /**
    * 좁은 페이지(폰 한 장 = 371px)에서 고른 뒤 **틈만** 한 치수 접는다.

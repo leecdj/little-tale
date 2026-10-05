@@ -16,6 +16,8 @@ import {
   SERVICE_DELIVERY_PERIOD_LABEL,
 } from '@/lib/checkoutProduct';
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from '@/lib/storyConstants';
+import { backMatterHeadline } from '@/lib/backMatterCopy';
+import { isBookTalkEnabled } from '@/lib/bookTalkFlag';
 import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelClient';
 import { finalCtaLead, midCtaCaption } from '@/lib/landingPriceCopy';
 import { TopNav } from '@/components/TopNav';
@@ -58,6 +60,8 @@ const HomePage = () => {
   const [language, setLanguage] = useState('ko');
   /** UI에서 레벨 선택 제거 — 기본 sprout(4-6세). StoryStudio·API는 storyLevel || 'sprout' 폴백. */
   const defaultStoryLevel = 'sprout';
+  /** 책 뒤 시연 섹션 제목 — 두 절 전부가 단일 소스에서 온다(`backMatterCopy.ts` · Task 17). */
+  const backMatterHead = backMatterHeadline(isBookTalkEnabled());
   /**
    * 랜딩 가격 실험의 군(편집장 결정 1-A, 2026-09-17) — 마운트에 한 번 읽는다. 계측(`trackFunnel`)이
    * 찍는 `variant`와 **같은 함수**라 «본 문구»와 «집계된 군»이 어긋날 수 없다. 활성 실험이 없으면
@@ -792,9 +796,15 @@ const HomePage = () => {
                 🔴 전환점이 `sm`(640)이 아니라 **`md`(768)**인 이유: 640~767 구간에서도 제목은 이미
                    36px(`sm:text-4xl`)인데 컨테이너 텍스트 폭이 592px라 한 줄에 못 든다 — `sm`으로
                    끊으면 그 구간이 다시 어절에서 감긴다. */}
+            {/* 제목 **두 절 전부** = `backMatterHeadline()`(Task 10 → Task 17) — OFF는
+                「책을 덮어도, 낱말놀이가 남아요.」로 오늘과 byte-identical, ON은
+                「책이 끝나도, 아이의 이야기는 계속돼요.」(편집장 2026-10-01 확정 문구).
+                🔴 첫 절을 여기 리터럴로 되돌리지 말 것 — ON은 **문장째** 다르다(그 근거는
+                   `backMatterCopy.ts`의 함수 주석). 한 문장이 두 파일에 반씩 살면 플래그를
+                   켜는 날 앞뒤 절이 서로 다른 세대의 문구로 붙는다. */}
             <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
-              <span className="block md:inline">책을 덮어도,</span>{' '}
-              <span className="block md:inline">낱말놀이가 남아요.</span>
+              <span className="block md:inline">{backMatterHead[0]}</span>{' '}
+              <span className="block md:inline">{backMatterHead[1]}</span>
             </h2>
           </div>
           <AppendixDemo />

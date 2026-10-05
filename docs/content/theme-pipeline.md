@@ -144,10 +144,35 @@ node --test src/lib/appendix/parentTalkEn.test.ts    # 질문 문장 전수
 
 ---
 
-## 6. 검증과 배포
+## 6. 속마음 질문 저작 (한국어 전용 — ADR-0061)
+
+플래그 `VITE_BOOK_TALK` ON에서 책 뒤 3·4번째 장이다. **영어 책은 저작 대상이 아니다**
+(`talkBook`이 `bookLang === "ko"`를 요구 — 영어는 옛 4슬롯 부록 그대로, 후속 과제).
+
+산출: `src/content/talk/<theme>.ts`의 `TalkBook.items`(권당 2문항 — ① 소원 · ② 내 마음)
++ `spare`(예비: 남의 마음 · 함께, 위기 그림이 약한 권이 ②를 예비로 바꿔 쓴다).
+저작 규칙 = 스펙 §3.2~§3.5(`docs/superpowers/specs/2026-10-01-book-talk-pages-design.md`),
+기준형 = `MAGIC_TALK[0]`(magic s0A, 목업 v3.3 승인본).
 
 ```bash
-npm run verify        # 차단 게이트 전부
+node scripts/check_talk_content.ts   # 권별 어절·자수·따옴표·인용문 게이트 — npm run talk-content
+```
+
+🔴 **인용문(`{q}`)은 그 권 산문(`book-prose-candidates/<theme>-s[0-3][AB]-10p.json`)에
+실제로 있는 줄이어야 한다** — 1번 저작(§1)이 끝난 뒤에 착수한다. 4번(한국어 부록 재정렬)과
+마찬가지로 **산문이 바뀌면 인용문도 다시 맞춰야 한다**.
+
+현재 진도(2026-10-05): **48/48권 저작 완료 · 편집장 편집판 6테마 전부 통과**. 이 단계는 닫혔다 —
+남은 것은 저작이 아니라 점화다(PR #1529 머지 → `track-funnel` 배포 → 플래그 ON → 라이브 실측).
+🔴 **산문을 다시 손대면 이 질문들도 다시 맞춰야 한다** — 인용문이 그 권 산문에 실제로 있는지를
+게이트가 보고, 형제 분기 산문과 겹치면 **어느 권인지 판별도 깨진다**(`npm run talk-content`).
+
+---
+
+## 7. 검증과 배포
+
+```bash
+npm run verify        # 차단 게이트 전부(talk-content 포함)
 ```
 
 **Edge 배포가 필요한 변경**: `supabase/functions/_shared/prompts/` 아래를 건드렸으면

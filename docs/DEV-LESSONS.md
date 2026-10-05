@@ -2403,3 +2403,45 @@ Vercel CLI는 **`.vercelignore`가 없을 때만** `.gitignore`로 폴백한다.
 ⚠️ C13(「테스트 환경이 결함을 표현 못 하면 초록으로 거짓말한다」)의 **자매**다. C13 은 결함을
    표현 못 하는 경우고, 이것은 **그 코드에 도달조차 못 하는** 경우다. 증상이 같아 구분이 안 된다 —
    그래서 「켜면 나온다」를 같이 박아 두는 것이 유일한 분별법이다.
+
+### C17. **외부 콘솔의 설정도 대개 API로 잴 수 있다** — 「사람만 할 수 있는 확인」이라고 접은 것이 커맨드 한 줄이었다 (2026-10-05)
+
+토스 라이브 키로 바꾼 뒤 **결제가 전부 실패**했다. 원인을 코드에서 찾느라 여러 세션을 썼다.
+실제 축은 코드가 아니라 **콘솔 설정**이었다 — 이 계정엔 MID가 둘이고(`littleagro` 계약 완료 ·
+`vwondeq6v7` 미완료), 우리가 `renderPaymentWindow()` 를 **인자 없이** 불러 쓰던 «기본 결제 UI»가
+**미계약 쪽에 묶여** 있었다. 토스는 MID를 API 키가 아니라 **결제 UI가** 정한다.
+
+그런데 그 결합을 확인하는 데 콘솔 로그인이 필요하지 않았다. 토스 SDK가 쓰는 엔드포인트를
+**라이브 클라이언트 키 하나로** 그대로 부를 수 있었다:
+
+```bash
+CK=live_gck_…                                   # 공개 클라이언트 키(시크릿 아님)
+AUTH=$(printf '%s:' "$CK" | base64)
+curl -s "https://api.tosspayments.com/v1/payment-widget/widget-groups/keys?variantKey=DEFAULT" \
+  -H "Authorization: Basic $AUTH" -H "Origin: https://littletale.co.kr"
+# → {"normal":{"mid":"vwondeq6v7",…}}   ← 근본원인이 한 줄에 나온다
+```
+
+🔴 **「외부 콘솔이라 grep 불가」로 접기 전에, 그 서비스의 프런트엔드가 무엇을 부르는지 본다.**
+   - 콘솔 UI 도 결국 API 를 부른다. 우리 쪽 SDK 가 부르는 것도 마찬가지다.
+   - 재는 법: 그 기능을 브라우저에서 한 번 실행시키고 **네트워크 패널의 요청을 읽는다**.
+     요청 헤더까지 보면 (`Authorization: Basic base64(clientKey:)`) 그대로 curl 로 옮길 수 있다.
+   - 옮겨지면 그 확인은 **사람 몫에서 AI 몫으로 넘어온다**(PLAYTEST-QUEUE 가 한 칸 줄어든다).
+   - 옮긴 것은 **리포에 둔다** — 임시 폴더(`*.local`)에 두면 다음 사람에겐 없는 파일이다.
+     이 건은 `npm run toss-variant-mid`(= `scripts/toss_variant_mid.sh`).
+
+🔴 **「돈이 걸린 외부 설정 ↔ 코드 상수」가 한 쌍이면, 배포 전에 그 쌍을 잰다.**
+   `variantKey` 는 콘솔에 실재하는 이름과 **글자까지** 같아야 하고, 틀리면 `INVALID_VARIANT_KEY` 로
+   **결제창이 아예 안 뜬다**. 배포하고 사람에게 「다시 결제해 보세요」를 시키는 대신,
+   라이브 도메인에서 `renderPaymentWindow` 를 직접 불러 **존재부터 확인**했다 —
+   이때 **대조군(없는 이름)을 같이 넣어야** 양성 결과가 증거가 된다(C11 카나리아와 같은 이유).
+
+⚠️ 함정 둘.
+   - 이 엔드포인트들은 **도메인 제한**이 걸려 있다. 그런데 `UNAUTHORIZED_KEY` 는 **원인이 둘**이다 —
+     `Origin` 누락**과** 틀린 키가 **같은 코드**를 준다(검수자가 틀린 키로 직접 확인). 즉 이 코드 하나로는
+     못 가른다. **Origin 을 고정해 보내는 쪽(`npm run toss-variant-mid`)으로 한 번 더 때려** 가른다 —
+     거기서도 나오면 키 문제, 손 curl 에서만 나오면 Origin 문제.
+     🔴 「한 오류코드 = 한 원인」으로 적어 두면 **다음 사람이 반대쪽을 영영 안 본다**(이 주석이 그랬다).
+   - 렌더 성공은 **MID 가 맞다는 증거가 아니다.** 미계약 MID 의 기본 UI 도 렌더는 된다.
+     중단은 승인 단계에서 일어난다(`status: ABORTED` · `NOT_AVAILABLE_PAYMENT_BY_MERCHANT`).
+     그래서 판정은 렌더가 아니라 **`widget-groups/keys` 의 `normal.mid`** 로 한다.
