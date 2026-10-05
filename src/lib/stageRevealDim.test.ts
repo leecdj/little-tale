@@ -85,6 +85,39 @@ test("결제 패널이 뜨면 불이 꺼진다 — 편지와 같은 어둠이다
   assert.equal(stageLightsDown({ stageOn: true, hasUnconsumedReveal: false, paywallOpen: true }), true);
 });
 
+test("🔴 **호출부가 그 값을 실제로 넘긴다** — 이 테스트가 없어서 반쪽만 들어갔다", () => {
+  /**
+   * 🔴 2026-10-05 실사고: `paywallOpen` 을 함수에 더해 놓고 **호출부에 안 넘겼다.**
+   *    결제 패널이 떠도 어둠이 영영 안 켜졌는데, 위 테스트들은 전부 초록이었다 —
+   *    인자를 **손으로 직접 넣어** 함수 로직만 재고 있었기 때문이다.
+   *
+   *    🔴 **순수함수 테스트는 배선을 증명하지 못한다.** 함수가 맞게 동작한다는 것과
+   *       그 함수가 맞게 불린다는 것은 다른 사실이고, 전자만 재면 후자가 0이어도 초록이다.
+   *       커널의 「producer 만 있고 consumer 0건 = orphan = 실패」가 이 모양이다.
+   */
+  const call = studio.slice(studio.indexOf("stageLightsDown({"));
+  const args = call.slice(0, call.indexOf("})") + 2);
+  assert.match(args, /stageOn:/, "호출부를 찾지 못했다");
+  assert.match(
+    args,
+    /paywallOpen:\s*chatPaywallOpen/,
+    "어둠 호출부가 결제 상태를 안 넘긴다 — 결제창이 떠도 안 어두워진다",
+  );
+});
+
+test("🔴 선언한 인자는 **어디선가 쓰인다** — orphan 금지", () => {
+  /* 함수가 받는 이름은 전부 호출부에 적어도 한 번 나와야 한다. */
+  const dim = read("src/lib/stageRevealDim.ts");
+  const names = [...dim.matchAll(/^\s{2}(\w+)\??:/gm)].map((m) => m[1]);
+  assert.ok(names.includes("paywallOpen"), "인자 목록을 못 읽었다");
+  for (const n of names) {
+    assert.ok(
+      studio.includes(`${n}:`) || chatLog.includes(`${n}:`),
+      `\`${n}\` 을 선언만 하고 아무도 안 넘긴다 — orphan`,
+    );
+  }
+});
+
 test("🔴 플래그가 꺼져 있으면 결제 패널이 떠도 안 어두워진다 — flag-OFF 회귀 0", () => {
   assert.equal(stageLightsDown({ stageOn: false, hasUnconsumedReveal: false, paywallOpen: true }), false);
 });

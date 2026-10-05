@@ -3990,6 +3990,8 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       {stageLightsDown({
         stageOn: isStageMode && isLivingStageEnabled(),
         hasUnconsumedReveal: hasUnconsumedCharacterReveal(messages),
+        /* 🔴 결제 패널도 **같은 어둠**을 쓴다(편집장 2026-10-05 「편지 나올 때처럼」). */
+        paywallOpen: chatPaywallOpen,
       }) && (
         <div
           data-stage-dim
