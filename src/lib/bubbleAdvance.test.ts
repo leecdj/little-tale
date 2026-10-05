@@ -66,11 +66,22 @@ test("🔴 타이머를 안 거는 분기마다 **탭 통로**가 같이 있다 
   assert.ok(blocks.length >= 3, `waitsForTap 분기가 ${blocks.length}곳 — 세 경로(원테이크·텍스트전용·폴백) 전부여야 한다`);
   blocks.forEach((b, i) => {
     const body = b.slice(0, b.indexOf("return;") + 7);
-    // 직접 대입하거나, 대입하는 헬퍼(`waitAtBoundary`)에 위임하거나 — 둘 중 하나는 있어야 한다.
+    /**
+     * 출구는 **셋 중 하나**면 된다:
+     *   ① `tapRef.current =`     — 탭 통로를 직접 연다
+     *   ② `waitAtBoundary(`      — 통로를 여는 헬퍼에 위임한다(아래에서 끝까지 따라간다)
+     *   ③ `startBubble(`         — **기다리지 않고 그 자리에서 다음 줄을 연다**
+     *
+     * 🔴 ③은 2026-10-05 에 더했다. 「탭으로 끝난 줄이면 그 탭이 곧 다음」 분기가 생기면서
+     *    «기다리는 것»이 아니라 «바로 가는» 갈래가 처음 생겼다. 그건 출구가 없는 것이 아니라
+     *    **이미 나간 것**이고, `startBubble` 이 다음 줄의 통로를 다시 연다.
+     *    ⚠️ 이 완화가 위험해지는 경우는 `startBubble` 이 체인을 안 잇는 날인데, 그때는
+     *       아래 「마지막 줄에서 onAllDone」 가드가 먼저 터진다.
+     */
     assert.match(
       body,
-      /tapRef\.current\s*=|waitAtBoundary\(/,
-      `waitsForTap 분기 ${i + 1}에 탭 통로가 없다 — 아이가 갇힌다`,
+      /tapRef\.current\s*=|waitAtBoundary\(|startBubble\(/,
+      `waitsForTap 분기 ${i + 1}에 출구가 없다 — 아이가 갇힌다`,
     );
   });
   /* 위임받은 헬퍼가 실제로 통로를 여는지까지 따라간다 — 여기서 멈추면 가드가 껍데기다. */
@@ -104,4 +115,84 @@ test("🔴 무대 판정은 **한 곳**에서만 읽는다 — 두 식이 갈리
   const reads = codeOnly.match(/isLivingStageEnabled\(\)/g) ?? [];
   assert.equal(reads.length, 1, `isLivingStageEnabled() 호출이 ${reads.length}곳 — 상수 하나(STAGE_TAP_MODE)로 모아야 한다`);
   assert.match(codeOnly, /const STAGE_TAP_MODE = isLivingStageEnabled\(\)/);
+});
+
+/* ───────────────────────────────────────────────────────────────────────────
+   🔴 **한 번 탭 = 한 줄** — 편집장 2026-10-05 「톡 눌리면 다시 두번째 버블이 나온다」
+
+   `waitsForTap` 자체는 맞았다. 틀린 것은 **시퀀서가 한 탭을 두 번 쓰는** 구조였다:
+   ①읽는 중의 탭이 「이 줄 다 읽었다」로 소비되고 ②그 뒤에 「다음 줄을 열 탭」을 또 기다렸다.
+   실측(브라우저, 글 전용 경로): 첫 줄 2.0s 자동 → 톡 1회 **아무 일 없음** → 톡 2회에 둘째 줄.
+
+   여기서 지키는 것은 **셈**이다 — 한 턴을 끝내는 데 필요한 탭 수가 줄 수와 어긋나면 안 된다.
+   (화면 쪽 계약은 `useBubbleSequencer` 의 `tappedThis` 분기가 들고 있다.)
+   ─────────────────────────────────────────────────────────────────────────── */
+
+test("🔴 줄 하나에 탭 하나 — 3줄이면 2번, 4줄이면 3번", () => {
+  assert.equal(tapsNeededForTurn({ stageOn: true, total: 3 }), 2);
+  assert.equal(tapsNeededForTurn({ stageOn: true, total: 4 }), 3);
+});
+
+test("🔴 **첫 줄은 공짜다** — 아무 말도 없는 화면에 「톡!」만 떠 있으면 4세는 배울 단서가 없다", () => {
+  assert.equal(waitsForTap({ stageOn: true, nextIndex: 0, total: 4 }), false);
+});
+
+test("🔴 둘째 줄부터는 기다린다 — 안 그러면 「톡!」이 장식이다", () => {
+  for (const i of [1, 2]) {
+    assert.equal(waitsForTap({ stageOn: true, nextIndex: i, total: 4 }), true, `줄 ${i}`);
+  }
+});
+
+test("마지막 줄 뒤는 안 기다린다 — 다음은 줄이 아니라 카드다", () => {
+  assert.equal(waitsForTap({ stageOn: true, nextIndex: 4, total: 4 }), false);
+});
+
+test("🔴 한 줄짜리 턴은 탭이 **0번**이다 — 첫 줄이자 마지막 줄이다", () => {
+  assert.equal(waitsForTap({ stageOn: true, nextIndex: 0, total: 1 }), false);
+  assert.equal(tapsNeededForTurn({ stageOn: true, total: 1 }), 0);
+});
+
+test("🔴 무대가 꺼져 있으면 탭은 **0번** — flag OFF 경로는 종전 자동 진행 그대로(절대룰 #6)", () => {
+  for (const i of [0, 1, 2, 3]) {
+    assert.equal(waitsForTap({ stageOn: false, nextIndex: i, total: 4 }), false, `줄 ${i}`);
+  }
+  assert.equal(tapsNeededForTurn({ stageOn: false, total: 4 }), 0);
+});
+
+test("🔴 **탭으로 끝난 줄은 기다리지 않고 바로 다음을 연다** — 한 탭이 두 번 쓰이면 안 된다", () => {
+  /**
+   * 편집장 2026-10-05 「톡 눌리면 다시 두번째 버블이 나온다」의 가드.
+   * 실측(브라우저): 고치기 전엔 톡 1회에 아무 일이 없고 **2회**에 둘째 줄이 열렸다.
+   *
+   * ⚠️ 이것은 **소스 패턴 가드**다 — 훅을 실제로 돌려 센 것이 아니다. 행동 증거는
+   *    브라우저 실측(커밋 메시지의 타임라인)이고, 이 가드는 그 수정이 **조용히 사라지는 것**만 막는다.
+   *    (훅 전체를 돌리려면 오디오·게이트·타이머를 다 세워야 해서 이 축에서는 과한 비용이다.)
+   */
+  const gateBlock = codeOnly.slice(codeOnly.indexOf("const gate = createBubbleGate("));
+  assert.ok(gateBlock.length > 0, "gate 콜백을 찾지 못했다");
+  const waitBranch = gateBlock.slice(gateBlock.indexOf("waitsForTap("));
+  assert.match(
+    waitBranch.slice(0, waitBranch.indexOf("return;") + 7),
+    /if \(tappedThis\)[\s\S]{0,120}?startBubble\(idx \+ 1\)/,
+    "탭으로 끝난 줄이 또 탭을 기다린다 — 아이가 두 번 눌러야 한 줄이 열린다",
+  );
+});
+
+test("🔴 경계에서 멈출 때 **그 줄의 시작으로 되감는다** — 안 그러면 둘째 줄이 중간에서 끊긴다", () => {
+  /**
+   * 편집장 2026-10-05 「두 번째 버블에서 끊긴다」.
+   * `ontimeupdate` 는 ~250ms 마다 오므로 경계를 **넘고 나서** 안다 — 되감지 않으면
+   * 다음 줄의 앞머리가 글 없이 울린 뒤 끊기고, 탭하면 그 중간부터 이어진다.
+   *
+   * ⚠️ 이 경로는 헤드리스에 오디오 엘리먼트가 안 떠서 **실측으로 재현하지 못했다.**
+   *    코드와 증상이 맞아떨어져 고쳤고 실기기 확인이 남아 있다 — 그 사실을 여기 적어 둔다.
+   */
+  const helper = codeOnly.slice(codeOnly.indexOf("const waitAtBoundary"));
+  const body = helper.slice(0, helper.indexOf("};") + 2);
+  assert.match(body, /el\.pause\(\)/, "경계에서 멈추지 않는다");
+  assert.match(
+    body,
+    /currentTime\s*=\s*atBoundary/,
+    "경계로 되감지 않는다 — 둘째 줄이 중간부터 재생된다",
+  );
 });

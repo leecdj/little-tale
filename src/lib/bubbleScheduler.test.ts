@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  boundaryStartOffset,
   shouldAdvance,
   createBubbleGate,
   decideBubbleMode,
@@ -371,3 +372,49 @@ test("턴 대기 상한: 선굽기가 도는 중이면 길게, 아니면 짧게 
     "콜드 합성 실측 7.3초를 못 덮으면 돈만 쓰고 소리는 못 듣는다",
   );
 });
+
+/* ───────────────────────────────────────────────────────────────────────────
+   `boundaryStartOffset` — 경계에서 멈출 때 **되감을 지점** (편집장 2026-10-05
+   「두 번째 버블에서 끊긴다」).
+
+   🔴 이 산술은 훅 안에 인라인돼 있었고 소스 정규식으로만 지켜졌다 — 「사라짐」은 막아도
+      **「틀린 숫자」는 못 잡았다**(검수 지적). DOM 이 필요 없는 순수 인덱싱이라 숫자로 잰다.
+      하나만 어긋나도 **엉뚱한 자리로 되감겨 줄이 반복 재생된다.**
+   ─────────────────────────────────────────────────────────────────────────── */
+
+const OFF = [0, 1.2, 2.9, 4.4]; // 네 줄짜리 구간
+
+test("한 구간짜리 턴 — 둘째 줄을 열 때는 둘째 줄의 시작으로 되감는다", () => {
+  // want=2 (두 줄이 드러나려 함), from=0 → 로컬 1번 줄 = 1.2s
+  assert.equal(boundaryStartOffset(OFF, 2, 0), 1.2);
+  assert.equal(boundaryStartOffset(OFF, 3, 0), 2.9);
+  assert.equal(boundaryStartOffset(OFF, 4, 0), 4.4);
+});
+
+test("🔴 **여러 구간**이면 구간 시작을 뺀다 — 전역 번호를 그대로 쓰면 엉뚱한 데로 간다", () => {
+  // 이 구간이 전체의 2번 줄부터 시작(from=2). want=3 → 로컬 0번 = 0s
+  assert.equal(boundaryStartOffset(OFF, 3, 2), 0);
+  assert.equal(boundaryStartOffset(OFF, 4, 2), 1.2);
+  assert.equal(boundaryStartOffset(OFF, 5, 2), 2.9);
+});
+
+test("🔴 범위 밖이면 **되감지 않는다**(null) — 없는 자리로 seek 하면 재생이 깨진다", () => {
+  assert.equal(boundaryStartOffset(OFF, 1, 0), 0); // 첫 줄은 0s — 유효하다
+  assert.equal(boundaryStartOffset(OFF, 0, 0), null); // 로컬 -1
+  assert.equal(boundaryStartOffset(OFF, 5, 0), null); // 로컬 4 — 배열 밖
+  assert.equal(boundaryStartOffset(OFF, 2, 5), null); // 구간 시작이 더 큼
+});
+
+test("오프셋이 없거나 비면 null — 호출부는 그 자리에서 그냥 기다린다", () => {
+  assert.equal(boundaryStartOffset(null, 2, 0), null);
+  assert.equal(boundaryStartOffset(undefined, 2, 0), null);
+  assert.equal(boundaryStartOffset([], 2, 0), null);
+});
+
+test("수상한 값에 갇히지 않는다 — NaN·Infinity", () => {
+  assert.equal(boundaryStartOffset(OFF, NaN, 0), null);
+  assert.equal(boundaryStartOffset(OFF, 2, NaN), null);
+  assert.equal(boundaryStartOffset([0, NaN, 2], 2, 0), null);
+  assert.equal(boundaryStartOffset([0, Infinity], 2, 0), null);
+});
+
