@@ -68,6 +68,29 @@ test('이름 한 칸이 주인공·작가를 둘 다 채운다 — 한쪽만 채
   expect(last!.authorName, '작가 이름이 안 담겼다 — 표지 바이라인·앞 면지 편지가 빈다').toBe('서아');
 });
 
+/**
+ * 🔴 **두 칸 시절 값으로 다시 들어오는 경로**(검수 지적) — 배포 경계를 넘긴 진행 중 세션이
+ *    `character` prop에 `name`≠`authorName`을 들고 마운트될 수 있다. 아이가 이름 칸을
+ *    다시 안 적어도 `handleFinish`가 **이름을 정본으로** 맞춰 올려야 한다.
+ */
+test('두 칸 시절 값으로 들어와도 이름이 정본이 된다 — 안 고치면 표지에 옛 작가명이 남는다', () => {
+  let last: Record<string, unknown> | null = null;
+  render(
+    <BookCreationCard
+      character={{ name: '코코', authorName: '민준', type: 'cat' } as never}
+      setCharacter={(c: unknown) => { last = c as Record<string, unknown>; }}
+      onNext={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^망토$/ }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${ACCENT_COLORS[0]!.value}$`) }));
+  fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
+
+  expect(last, 'setCharacter가 안 불렸다').not.toBeNull();
+  expect(last!.authorName, '옛 작가명이 그대로 남았다 — 이름 한 칸 결정이 이 경로엔 안 닿는다').toBe('코코');
+});
+
 /** 종전 「작가 이름」 칸이 되살아나면(리팩터·되돌리기) 아이가 두 번 적는 상태로 회귀한다. */
 test('「작가 이름」 칸은 없다', () => {
   renderCard();

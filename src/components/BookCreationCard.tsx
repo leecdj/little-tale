@@ -112,6 +112,11 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
 
     const finalCharacter = {
       ...localCharacter,
+      /* [이름 한 칸 2026-10-05] 🔴 **하이드레이션 경로를 여기서 닫는다**(검수 지적).
+         `onChange`만으로는 부족하다 — 배포 경계를 넘긴 진행 중 세션처럼 `character` prop이
+         **두 칸 시절 값**(name≠authorName)으로 채워진 채 마운트되면, 아이가 이름 칸을
+         다시 안 적는 한 그 차이가 그대로 올라간다. 이름이 하나인 지금은 `name`이 정본이다. */
+      authorName: (localCharacter.name ?? localCharacter.authorName ?? '').trim() || undefined,
       type: presetType,
       customTypeDescription: hasCustom ? customTrim : undefined,
       ...world,
