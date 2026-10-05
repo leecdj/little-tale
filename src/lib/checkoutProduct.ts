@@ -1,7 +1,9 @@
-import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
+import { STORYBOOK_PAGE_COUNT } from "./storyConstants.ts";
 import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { PERSONA_UI } from "./voicePersonas.ts";
 import { isChatPaywallCopyEnabled } from "./chatPaywallFlag.ts";
+import { isBookTalkEnabled } from "./bookTalkFlag.ts";
+import { backMatterParen, backMatterItems } from "./backMatterCopy.ts";
 
 /** 현재 판매: 디지털 동화책만 (실물 인쇄 없음) */
 /**
@@ -194,8 +196,14 @@ const CHECKOUT_VALUE_STACK_FIRST_LINE_CHAT_PAYWALL = isChatPaywallCopyEnabled()
   ? `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장 — 이야기를 마치면 전부`
   : CHECKOUT_VALUE_STACK_FIRST_LINE_LEGACY;
 
+/**
+ * [「낱말놀이 2 + 속마음 질문 2」 2026-10-01 · Task 9·16] 뒤장 줄은 이제 `backMatterItems`가
+ * 센다 — ON이면 「낱말놀이 2장」·「속마음 질문 2장」 **두 줄**로 펼쳐진다(그래서 스프레드).
+ * 단일 소스는 `backMatterCopy.ts` — 페이월 게이트(`CHECKOUT_VOLUME_PAREN`)와 숫자가
+ * 갈라지지 않는 이유가 그것이다. OFF면 오늘과 같은 한 줄 그대로.
+ */
 const CHECKOUT_VALUE_STACK_REST: readonly string[] = [
-  `교육 부록 낱말놀이 ${APPENDIX_PAGE_COUNT}장 — 이 책 전용`,
+  ...backMatterItems(isBookTalkEnabled()),
   `${PERSONA_UI.length}가지 목소리로 끝까지 읽어주기`,
   "링크 하나로 가족에게 보내기",
   // [2026-08-05 편집장 결정 E1] "내 책장 영구 저장 — 언제든 다시 읽기"에서 바꿨다.
@@ -300,10 +308,13 @@ const NB = " ";
  *
  * 🔒 두 숫자는 서로 다른 상수다(본문 ≠ 부록). 하드코딩 금지.
  * 🔒 괄호 안은 **전부 NBSP** — 아래 NB 주석의 이유가 그대로 적용된다. 한 덩어리로 붙어야
- *    "(본문 15장 +" / "낱말놀이 4장)"으로 갈라지지 않는다.
+ *    "(본문 10장 +" / "낱말놀이 4장)"으로 갈라지지 않는다.
+ *
+ * [「낱말놀이 2 + 속마음 질문 2」 2026-10-01 · Task 9·16] 괄호 문구는 이제 `VITE_BOOK_TALK`
+ * 플래그를 따른다 — ON이면 "(본문 10장 + 낱말놀이 2장 + 속마음 질문 2장)". 단일 소스는
+ * `backMatterCopy.ts`의 `backMatterParen` — OFF면 위 예시(오늘 문구)와 byte-identical이다.
  */
-export const CHECKOUT_VOLUME_PAREN =
-  `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}${APPENDIX_PAGE_COUNT}장)`;
+export const CHECKOUT_VOLUME_PAREN = backMatterParen(isBookTalkEnabled());
 
 /**
  * [2026-08-05 편집장 결정 E1] 마지막 항목이 `평생 소장`이었다.

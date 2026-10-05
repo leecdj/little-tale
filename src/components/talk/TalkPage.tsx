@@ -1,0 +1,265 @@
+import { useState } from "react";
+import { ChevronDown, CornerDownRight, Play } from "lucide-react";
+import { BackMatterMark } from "@/components/book/BackMatterMark";
+import { Button } from "@/components/ui/button";
+import { BrandFace } from "@/components/ui/BrandFace";
+import { useAppendixAudio, type AppendixTtsScope } from "@/hooks/useAppendixAudio";
+import { TALK_LABEL } from "@/lib/backMatterCopy";
+import { fillHero, lineToText } from "@/lib/talk/fillHero";
+import type { TalkItem, TalkLine } from "@/lib/talk/talkTypes";
+import { cn } from "@/lib/utils";
+import { ParentHelpSheet } from "./ParentHelpSheet";
+
+export interface TalkPageProps {
+  item: TalkItem;
+  heroName: string;
+  /**
+   * 뒤 4장 중 몇 번째인가 — **뒤장 통산 번호**(§13.1로 속마음 질문이 맨 앞이라 1·2).
+   * 하단 가운데 진행 기호(`BackMatterMark`)의 분자이고, 조각색도 이 숫자가 정한다.
+   */
+  position: number;
+  /** 뒤장 전체 장수 = 진행 기호의 분모(4). */
+  total: number;
+  /** desk 변형 안에서도 두 크기가 있다 — 데스크톱(576px)=true, 아이패드 세로(385px)=false. */
+  roomy: boolean;
+  /**
+   * **아주 좁은 폰 리프**(<340px — 짧은 창 296 · 좁은 폰 280)에서 말풍선 글자를 한 단 낮춘다.
+   * ⚠️ 이 깃발은 «폰 변형 안에서만» 쓴다 — desk 변형의 좁은 쪽(아이패드 세로)은 폭이 340을
+   *    넘어 여기에 걸리지 않는다. 그 자리는 아래 `deskSnug`가 본다(세 단 주석 참조).
+   */
+  narrow: boolean;
+  tts: AppendixTtsScope;
+  variant: "desk" | "phone";
+  className?: string;
+}
+
+/**
+ * 한 줄 = 한 호흡(책 본문 조판과 같은 규칙). {q}는 “ ” + 대사 색으로 독립한다.
+ *
+ * 🔴 **export한다**(Task 10 — 랜딩 시연). `AppendixDemo.tsx`의 토론(ON) 활동 칸이 이 함수로
+ *    `MAGIC_TALK[0].items`의 say/ask를 그대로 그린다 — 문구를 복제하지 않고, {q} 따옴표·대사색
+ *    규칙도 **재사용**한다(포크 금지, 과업 지시). 시연은 TalkPage 전체가 아니라 **축소판**을
+ *    쓴다(이 파일의 실제 상호작용 버튼 셋 — 도움말 토글·칩·읽어줄게 — 은 `aria-hidden` 시연
+ *    층 안에 두면 WCAG 4.1.2 위반이라, 그 버튼들은 가져오지 않는다).
+ */
+export function Lines({ lines, heroName, className }: { lines: readonly TalkLine[]; heroName: string; className?: string }) {
+  return (
+    <>
+      {lines.map((ln, i) => (
+        <span key={i} className={cn("block", i > 0 && "mt-[0.2em]", className)}>
+          {ln.map((p, j) =>
+            typeof p === "string"
+              ? <span key={j}>{fillHero(p, heroName)}</span>
+              : <span key={j} className="font-semibold text-book-dialogue">{fillHero(p.q, heroName)}</span>,
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * 토론 오른쪽 종이 — 밀리가 ①말해 주고 ②묻는다. 움직이는 것은 도움말 펼침 한 덩어리뿐(`animate-pop` 1회).
+ * 🔴 질문 말풍선은 어떤 상태 변화에도 다시 그리지 않는다 — 상태는 도움말·칩에만 있다.
+ * 🔴 읽어줄게는 ①+②를 **스코프 재생**한다 — ①에 주인공 이름이 실려 전역 q9/에 못 앉는다(P0-4).
+ *
+ * 🔴 **도움말은 `roomy`로 갈린다**(Task 14 — 편집장 결정 2026-10-01 「결정1=B·결정2=A」, 컨트롤러 R15).
+ * roomy(≥480px, 데스크탑·노트북)는 종전 그대로 종이 안 인라인(`talk-help-body`, 아래 블록 — **건드리지
+ * 않는다**, 576·1180 넘침 0 계약이 이 정확한 렌더에 걸려 있다). 그 미만(폰·아이패드 세로, variant 무관)은
+ * `ParentHelpSheet` 바텀시트로 뜬다. `open`·`picked`는 **여기 TalkPage가 그대로 들고 있다** — 어느
+ * 표현(인라인/시트)을 쓰든 같은 state라 질문 말풍선(`talk-ask`)은 그 상태 변화에 전혀 영향받지 않는다.
+ */
+export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, variant, className }: TalkPageProps) {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null);
+  const { play } = useAppendixAudio(true, tts);
+  const phone = variant === "phone";
+  /**
+   * 🔴 **말풍선 밀도는 «변형»이 아니라 «리프가 실제로 얼마나 넓은가»를 따른다**(fix round 3).
+   *
+   * 종전엔 밀도가 변형으로 먼저 갈려(`phone ? … : …`) desk면 전부 데스크탑 조판
+   * (패딩 px-4 py-3 · 본문 16px · 질문 임의값 19px)을 썼다. 그런데 desk 변형에는 **두 폭**이
+   * 산다 — 데스크탑·노트북 리프 576·557px과 **아이패드 세로(820×1180 → 리프 385px)**. 385px
+   * 칸에 576px용 조판이 들어가 ①②가 각각 한 줄씩 더 접히고, 도움말이 **접힌 상태로도** 종이가
+   * 넘쳤다(하네스 실측: 아이패드 세로 토론1 접힘 넘침 72px). 세 번 지적되고 세 번 미뤄진 자리다.
+   *
+   * 그래서 세 단으로 읽는다 — 이 세 줄이 밀도의 전부다:
+   *   ① **폰**(`mobileSpread`)      = 종전 그대로(그 안에서 `narrow`가 <340px를 한 단 더 낮춘다).
+   *   ② **desk인데 안 넉넉한 리프**  = `deskSnug`. ≈340~479px, 실기기로는 **아이패드 세로**가
+   *      유일하다. 데스크탑 조판이 아니라 **조인 조판**을 쓴다(패딩 한 단·활자 한 단 낮춤 —
+   *      그 «한 단»은 종전 desk 분기가 쓰지도 않을 자리에 들고 있던 바로 그 값이다).
+   *   ③ **desk이고 넉넉한 리프**(576·557) = **한 글자도 안 바꾼다.** 576 펼침 0 · 1180 넘침 0은
+   *      편집장이 승인하고 하네스가 잰 계약 칸이라, 아래 두 말풍선의 그 가지는 클래스 문자열까지
+   *      종전과 같다.
+   *
+   * ⚠️ `narrow`(<340px)를 이 일에 겸임시키지 않는다 — 385px은 340을 넘어 애초에 안 걸리고,
+   *    그쪽은 «아주 좁은 폰»이라는 다른 뜻을 이미 갖고 있다(위 prop 주석).
+   */
+  const deskSnug = !phone && !roomy;
+  const readText = [...item.say, ...item.ask].map((ln) => lineToText(ln, heroName)).join(" ");
+  /**
+   * 🔴 **스코프가 없으면 알약을 아예 안 그린다**(최종 전수 검수 Important ① · 2026-10-01).
+   *
+   * 읽어줄게는 `scoped: true`로만 재생한다 — ①에 주인공 이름이 실려 전역 `q9/` 캐시에 앉으면
+   * 안 되기 때문이다(보안 P0-4). 그런데 `useAppendixAudio`의 그 방어선은 `storyId`가 없을 때
+   * **조용히 return**한다(`useAppendixAudio.ts:47` — 그 가드 자체는 옳다). 그래서 버튼만 그대로
+   * 두면 네 살 아이가 이 지면의 **유일한 소리 어포던스**를 눌러도 아무 일이 없다 = 거짓
+   * 어포던스. 같은 리포가 `showPageCorners={false}`로 이미 한 번 내린 판정이다
+   * (`PreviewStory`·`SampleBookViewer` 주석 「안 넘어가는데 넘길 수 있다고 말하는 어포던스」).
+   *
+   * ⚠️ 라이브 경로는 언제나 참이다 — `PreviewStory`가 `sessionStorage.getItem("dbStoryId")`를,
+   *    샘플북이 `sample-<id>`를 넘긴다. 거짓이 되는 자리는 **하네스·시연·스토리 ID 유실**이고,
+   *    그때 보여야 할 것은 「눌러도 안 나는 버튼」이 아니라 「버튼이 없는 지면」이다.
+   */
+  const canRead = !!tts.storyId;
+
+  return (
+    <div
+      data-testid="talk-page"
+      className={cn(
+        "flex min-h-0 flex-col overflow-x-hidden overflow-y-auto font-sans",
+        phone
+          /* 🔴 `flex-1`(basis 0%)이 아니라 **`flex:1 1 auto`**다(fix round 1). basis 0%면 종이의
+               «내용 높이»가 flex 계산에 안 들어가서 리프가 짧아도 컨테이너에 부족분이 **생기지
+               않고**, 그래서 그림 띠가 양보할 기회가 없다(실측: 띠를 shrink 가능하게만 바꿨을 때
+               짧은 창 390 넘침이 131px 그대로였다). basis auto면 부족분이 생기고 → 띠가
+               `shrink:999`로 먼저 140px까지 양보하고 → 그래도 모자라면 이 종이가 줄며 내부
+               스크롤이 된다(잘림이 아니라 스크롤이 남는 것이 중요하다). grow 1은 그대로라
+               넉넉한 리프에서 종이가 남은 자리를 다 덮는다(틈 없음). */
+          ? "relative z-[1] -mt-[26px] [flex:1_1_auto] gap-1 rounded-t-[18px] bg-paper px-4 pt-2.5 pb-1 shadow-[0_-8px_20px_rgba(0,0,0,0.08)]"
+          : roomy
+            /* 부모 영역 밀도 조정(controller 2026-10-01 fix round 1) — R10이 읽어줄게·토글·칩을
+               44px로 올리며 쓴 ~30px를 여기서 되찾는다. 576·1180(roomy=true) 전용 — 아이 쪽
+               말풍선 자체 패딩·글자는 그대로, 여백만 줄인다. */
+            ? "h-full gap-1.5 px-8 pt-3 pb-3"
+            /* deskSnug(≈340-479px, 아이패드 세로)도 fix round 2에서 같은 폭으로 조인다. 다만 이
+               한 줄은 root 여백일 뿐이고, 접힘에서도 넘치던 **진짜 원인은 말풍선이 데스크탑
+               활자·패딩을 쓰고 있던 것**이었다 — fix round 3이 `deskSnug`로 그 쪽을 고쳤다
+               (72px → 0px). 이 줄은 그때 번 자리를 유지하는 쪽이라 그대로 둔다. */
+            : "h-full gap-1.5 px-5 pt-3 pb-3",
+        className,
+      )}
+    >
+      {/* 🔴 **상단 줄(별 트레일 + 코너 이름)이 통째로 은퇴했다**(스펙 §13.3 · 편집장 2026-10-02
+             「아니다 그냥 분리하지 말자. 하나 시스템으로 보이게 만들자」).
+
+          별 트레일은 낱말놀이·읽기 위치 바·여정 레일이 공유하는 **조각색 점 + 숫자** 규칙 밖에서
+          네 번째 기호를 만든 것이었다(그 규칙의 근거 = 편집장 2026-08-14 · `AppendixSlotPage`의
+          쪽 마크 주석 「세 곳이 같은 색·같은 숫자를 말하면 아이가 배울 기호가 하나로 준다」).
+          이름과 번호는 이제 **지면 하단 가운데**의 `BackMatterMark` 한 줄이 같이 말한다 —
+          낱말놀이 쪽과 같은 자리·같은 치수·같은 문법이라 두 절이 한 물건으로 읽힌다.
+          덤으로 데스크 리프의 세로 한 줄(≈20px)이 펼침 여유로 돌아온다. */}
+      <div className="flex items-start gap-2.5">
+        <BrandFace size={phone ? 36 : 48} />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="pl-1 text-xs font-semibold text-muted-foreground">밀리</span>
+          <div
+            data-testid="talk-say"
+            className={cn(
+              "rounded-[18px_18px_18px_5px] border border-border bg-card shadow-sm break-keep text-foreground/90",
+              /* 밀도 세 단 = `deskSnug` 주석. ③(roomy desk)의 문자열은 종전과 같다.
+                 💡 여기 `leading-*`는 **사실 죽어 있다**(이 커밋이 만든 일이 아니라 종전부터).
+                    `cn`의 tailwind-merge가 뒤에 온 활자 클래스를 행간 그룹과 충돌로 보고 앞의
+                    `leading-*`를 지운다 — 그래서 실제 행간은 «활자 한 단»이 같이 정한다
+                    (실측: 576은 16/24px · 385는 14/20px · 폰은 상속 1.5배). 밀도가 패딩과 활자
+                    두 손잡이로 움직이는 이유다. ③의 문자열을 바이트 그대로 두려고 남겨 둔다. */
+              phone
+                ? cn("px-2.5 py-1.5 leading-[1.38]", narrow ? "text-[12.5px]" : "text-[13.5px]")
+                : deskSnug
+                  ? "px-3 py-2 leading-relaxed text-sm"
+                  : "px-4 py-3 leading-relaxed text-base",
+            )}
+          >
+            <Lines lines={item.say} heroName={heroName} />
+          </div>
+          <div
+            data-testid="talk-ask"
+            className={cn(
+              "rounded-[18px_18px_18px_5px] border border-border bg-card shadow-sm break-keep font-medium",
+              /* 밀도 세 단 = `deskSnug` 주석. ②가 쓰는 임의값 17px은 종전 desk 분기가 들고만
+                 있던(한 번도 안 걸린) 바로 그 한 단이라, 활자 종수는 늘지 않는다. */
+              phone
+                ? cn("px-2.5 py-1.5 leading-[1.45]", narrow ? "text-[14px]" : "text-[15px]")
+                : deskSnug
+                  ? "px-3 py-2 leading-relaxed text-[17px]"
+                  : "px-4 py-3 leading-relaxed text-[19px]",
+            )}
+          >
+            <Lines lines={item.ask} heroName={heroName} />
+          </div>
+          {/* `size="sm"`의 기본 `h-9`(36px) 위에 `min-h-[44px]`를 더 얹는다 — 겹친 선언처럼 보이지만
+              우선순위가 있다: `min-height`가 `height`를 이긴다(CSS가 자유 치수를 고를 수 있을 때
+              min이 하한을 쳐 올린다). 그래서 실제 알약은 44px — 터치 타깃 하한(R10). `h-9`만 지우면
+              `size="sm"`의 다른 패딩·폰트 스케일까지 같이 빠지므로 `min-h`만 덧대 44px를 명시한다. */}
+          {canRead && (
+            <Button type="button" variant="default" size="sm" className={cn("self-start rounded-full font-extrabold min-h-[44px]", phone ? "px-3 text-[13px]" : "px-3.5")} onClick={() => void play(readText, { scoped: true })}>
+              <Play aria-hidden /> 읽어줄게
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* 토글↔패널 간격 — desk는 gap-1로 좁힌다(부모 영역, R10 44px의 대가를 여기서 되찾는다).
+          phone은 그대로(이미 371 접힘 0 계약을 만족 — 안 건드린다). */}
+      <div className={cn("mt-auto flex flex-col border-t border-border/60 pt-1", phone ? "gap-1.5" : "gap-1")}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-haspopup={roomy ? undefined : "dialog"}
+          onClick={() => setOpen((v) => !v)}
+          className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-1 text-left text-sm font-semibold text-muted-foreground"
+        >
+          <span>부모님을 위한 도움말</span>
+          <ChevronDown aria-hidden className={cn("h-[18px] w-[18px] transition-transform duration-200", open && "rotate-180")} />
+        </button>
+        {open && roomy && (
+          /* 도움말 블록 내부 간격도 같은 이유로 desk만 좁힌다(gap-2 → gap-1) — phone은 원래 값 유지.
+             🔴 이 블록은 roomy(≥480)에서만 산다 — 건드리지 않는다(위 주석). */
+          <div data-testid="talk-help-body" className={cn("flex flex-col", phone ? "gap-2" : "gap-1")}>
+            <div className="animate-pop motion-reduce:animate-none flex flex-col px-1">
+              {([["알 수 있는 것", item.help.learn], ["묻는 이유", item.help.why]] as const).map(([lbl, text], i) => (
+                <div key={lbl} className={cn("grid grid-cols-[5.4em_1fr] items-start gap-x-3.5", phone ? "py-[5px]" : "py-[3px]", i > 0 && "border-t border-border/70")}>
+                  <span className="pt-[3px] text-xs font-semibold tracking-wide text-muted-foreground">{lbl}</span>
+                  <p className={cn("m-0 break-keep leading-normal text-foreground", phone ? "text-[13px]" : "text-[13.5px]")}>{text}</p>
+                </div>
+              ))}
+            </div>
+            <div className={cn("animate-pop motion-reduce:animate-none flex flex-wrap [animation-delay:60ms]", phone ? "gap-1.5" : "gap-1")}>
+              {item.follow.map((f, i) => (
+                <button key={f.when} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)}
+                  className={cn("min-h-[44px] rounded-full border border-border/60 bg-card font-semibold text-foreground transition-transform active:scale-[0.96]", phone ? "px-2.5 text-[13px]" : "px-3.5 text-sm", picked === i && "ring-2 ring-primary")}>
+                  {f.when}
+                </button>
+              ))}
+            </div>
+            {picked !== null && (
+              <div data-testid="talk-follow" aria-live="polite" className={cn("flex items-start gap-2 px-1 break-keep text-foreground", phone ? "text-sm" : "text-base")}>
+                <CornerDownRight aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                <span>{fillHero(item.follow[picked].say, heroName)}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {/* 🔴 **뒤장의 진행 기호**(§13.3) — 낱말놀이 쪽과 **같은 부품·같은 자리**(하단 가운데)다.
+             이름을 같이 말하므로 은퇴한 코너 라벨의 일까지 이 한 줄이 받는다. 번호는 뒤장
+             통산(`position` / `total`)이라 읽기 위치 바의 칸 배지와 같은 숫자·같은 조각색이다.
+          ⚠️ 폰에서도 선다 — 부록 폰 리프가 그렇기 때문이고(`AppendixSlotPage`의 「좁은 페이지에서도
+             남긴다」), 그 대신 그림 띠의 배지를 걷었다(같은 말을 한 리프에서 두 번 하지 않는다 ·
+             `talkPages.tsx`). 세로 비용은 띠가 먼저 양보해 흡수한다(`TALK_BAND_MAX` shrink 999). */}
+      <BackMatterMark label={TALK_LABEL} position={position} total={total} roomy={roomy} testId="talk-page-mark" />
+      {!roomy && (
+        <ParentHelpSheet
+          open={open}
+          onClose={() => setOpen(false)}
+          learn={item.help.learn}
+          why={item.help.why}
+          follow={item.follow}
+          picked={picked}
+          onPick={setPicked}
+          heroName={heroName}
+        />
+      )}
+    </div>
+  );
+}

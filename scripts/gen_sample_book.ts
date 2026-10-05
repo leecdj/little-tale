@@ -110,20 +110,28 @@ const BOOKS: SampleSpec[] = [
      (`~/dev/wonder-words-ai-review-48-arcs/` — s0B 9/9 승인, s3B 8/9+p5 3차 별 제외 승인).
      화풍·세계·주인공은 통독 스펙표(`bookReviewSpecs.ts`)가 정한 값 — 여기서 바꾸면 그림과 어긋난다.
      ⚠️ 이 판정으로 «축 전부 비중복» 계약이 완화됐다(테마 마법×2·화풍 3D×2 허용) —
-     sampleBooks.test.ts의 축 목록(주인공·작가만 강제)과 함께 움직인다. */
-  {
-    // 제목 idx1(«성 꼭대기의 아기 별») — s0B가 이미 «~까?»라 물음표 표지 두 개가 나란히 서는 것을 피한다.
-    id: "magic-s3B", theme: "magic" as StoryTheme, seed: 3, pick: "B", language: "ko",
-    styleIdx: 0, world: "human", titleIdx: 1, coverPage: 2,
-    hero: { name: "다인", type: "child", typeKo: "어린이", signatureItem: "장화", accentColor: "남색" },
-    authorName: "도윤",
-  },
+     sampleBooks.test.ts의 축 목록(주인공·작가만 강제)과 함께 움직인다.
 
+     🔴 **배열 순서 = 화면 순서다**(Task 17 · 편집장 2026-10-01 「성 꼭대기의 아기 별을 가운데로」).
+        `SAMPLE_BOOKS`를 쓰는 두 자리가 **둘 다 배열 차례대로** 세 권을 깔고 **가운데(i===1)를
+        주인공으로** 삼는다 — 히어로 표지 스택(`HomePage.tsx`)과 「완성되면 이런 동화」 섹션
+        (`StoryVarietyShowcase`, `books.slice(0, 3)`). 가운데 칸만 `z-10` + 확대 + 빛 훑기를
+        받으므로 여기 순서를 바꾸면 **랜딩의 주인공 표지가 바뀐다.**
+        ⚠️ 이 목록은 `--emit`이 `src/lib/sampleBooks.ts`를 다시 쓸 때 그대로 흐른다(그 파일은
+           생성물이라 손으로 못 고친다) — 순서를 바꿨으면 `node scripts/gen_sample_book.ts --emit`. */
   {
     id: "magic-s0B", theme: "magic" as StoryTheme, seed: 0, pick: "B", language: "ko",
     styleIdx: 0, world: "animal", titleIdx: 0, coverPage: 3,
     hero: { name: "햇살", type: "cat", typeKo: "고양이", signatureItem: "모자", accentColor: "핑크" },
     authorName: "지안",
+  },
+  {
+    // 제목 idx1(«성 꼭대기의 아기 별») — s0B가 이미 «~까?»라 물음표 표지 두 개가 나란히 서는 것을 피한다.
+    // 🔴 **가운데 자리**(위 주석) — 랜딩 시연이 세우는 책도 이 권이다(`AppendixDemo.tsx`).
+    id: "magic-s3B", theme: "magic" as StoryTheme, seed: 3, pick: "B", language: "ko",
+    styleIdx: 0, world: "human", titleIdx: 1, coverPage: 2,
+    hero: { name: "다인", type: "child", typeKo: "어린이", signatureItem: "장화", accentColor: "남색" },
+    authorName: "도윤",
   },
   {
     id: "adventure-s3B", theme: "adventure" as StoryTheme, seed: 3, pick: "B", language: "en",

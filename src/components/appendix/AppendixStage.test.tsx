@@ -170,6 +170,20 @@ test('compact가 아니면 삽화와 낱말 무대가 그대로 선다 — 데�
   expect(container.querySelectorAll('[data-testid="stage-word"]')).toHaveLength(5);
 });
 
+/**
+ * 🔴 **레일도 slotCount를 따른다**(controller 지적 2026-10-01 — Task 2 후속).
+ *    `buildAppendixLeaves({ slotCount: 2 })`가 접은 책에서 레일이 여전히 4칸을 그리면
+ *    3·4번 칸이 존재하지 않는 장으로 안내한다. 레일 칸 수는 **이 책에 실제로 선 장 수**를
+ *    따라야 한다 — 인자 없는 호출부(OFF 경로)는 종전(4)과 한 글자도 안 다르다.
+ */
+test('slotCount=2면 레일이 2칸, 인자 없음은 종전(4칸)', () => {
+  const { container: two } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} slotCount={2} />);
+  expect(two.querySelectorAll('[data-testid="rail-step"]')).toHaveLength(2);
+  cleanup();
+  const { container: four } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
+  expect(four.querySelectorAll('[data-testid="rail-step"]')).toHaveLength(APPENDIX_SLOTS.length);
+});
+
 test('낱말 알약은 채움도 토큰이다 — 새 hex 발명 0, 색 테두리 0 (부록 재마감 2026-08-06)', () => {
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={5} />);
   const first = container.querySelector<HTMLElement>('[data-testid="stage-word"]')!;

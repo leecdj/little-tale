@@ -17,7 +17,7 @@
 - 책은 결제(챗 Q3) 뒤에만 생긴다 → 토론·낱말놀이 **잠금 없음**. 잠금 카드 분기는 OFF 경로에만
 - **영어 책**(`storyData.language !== "ko"`)은 토론 리프 **0개** — 낱말놀이 2장만
 - 디자인은 토큰·부품만: 말풍선 `bg-card border border-border rounded-[18px_18px_18px_5px]` · 별 트레일 `ProgressStars` · 읽어줄게 = `Button variant="default"` + lucide `Play` · 선택 `ring-2 ring-primary` · 아바타 `BrandFace` · **이모지 0 · 색 테두리 0 · 자동재생 0 · 질문 말풍선 재렌더 0**
-- 아이 문장: 한 줄 ≤ 6어절 · ‘왜’ 0 · ‘~라고 말하며’ 0 · «» 0 · `ask`는 정확히 2줄 · 2문항 `scene.page` 증가 · 부모 도움말 ‘~합니다’체, 각 행 ≤ 55자 · 셋째 칩 「그 얘기도 좋아」로 시작 (스펙 §3.2~3.5)
+- 아이 문장: 한 줄 ≤ 8어절 · ‘왜’ 0 · ‘~라고 말하며’ 0 · «» 0 · `ask`는 정확히 2줄 · 2문항 `scene.page` 증가 · 부모 도움말 ‘~합니다’체, 각 행 ≤ 72자 · 셋째 칩 「그 얘기도 좋아」로 시작 (스펙 §3.2~3.5. 수치는 컨트롤러 판정 R2 — 편집장 승인 기준형 magic s0A 실측 반영, 6어절/55자에서 상향)
 - 책 대사 표기 = `“ ”` + `text-book-dialogue`(토큰 `--book-dialogue`), 한 줄 독립
 - 소비자 문구 「낱말놀이 4장」 잔존 0 (페이월·결제 시트·ProductInfo·랜딩·pageStrip·스레드 6·10편)
 - 치수: 데스크탑 리프(576px)에서 도움말 펼침 넘침 0 · 폰(371px) 접힘 넘침 0 — 하네스 시트로 실측, **판정은 눈**
@@ -197,7 +197,7 @@ export interface TalkItem {
   /** wish = 소원(도입 마법 장면) · self = 내 마음(위기 장면) · other = 예비(공감 장면, self 대신) */
   kind: "wish" | "self" | "other";
   scene: { page: number };
-  /** 밀리 ① 서술 — 그 쪽 그림에 보이는 것만. 1~3줄, 줄 = 한 호흡 ≤ 6어절 */
+  /** 밀리 ① 서술 — 그 쪽 그림에 보이는 것만. 1~3줄, 줄 = 한 호흡 ≤ 8어절(연결어미로 이은 두 절은 한 호흡으로 센다) */
   say: readonly TalkLine[];
   /** 밀리 ② 질문 — 정확히 2줄: [경험 확인(예/아니오), 행동·장면] */
   ask: readonly [TalkLine, TalkLine];
@@ -408,12 +408,12 @@ const s0A = MAGIC_TALK[0];
 const prose = (JSON.parse(readFileSync("docs/content/book-prose-candidates/magic-s0A-10p.json", "utf8")).pages as string[]).join("\n");
 
 test("기준형 s0A는 0 위반", () => { assert.deepEqual(checkTalkBook(s0A, prose), []); });
-test("‘왜’·«»·7어절·ask 3줄·도움말 ‘요’ 종결을 잡는다", () => {
+test("‘왜’·«»·9어절·ask 3줄·도움말 ‘요’ 종결을 잡는다", () => {
   const bad = structuredClone(s0A);
   bad.items[0].ask = [["왜 그걸 골랐어?"], ["«이거» 하나 둘 셋 넷 다섯 여섯 일곱 어절이야"]];
   bad.items[0].help.why = "이렇게 하면 좋아요";
   const v = checkTalkBook(bad, prose);
-  for (const key of ["왜", "«»", "6어절", "요 종결"]) assert.ok(v.some((m) => m.includes(key)), key + " 미탐지: " + v.join(" | "));
+  for (const key of ["왜", "«»", "8어절", "요 종결"]) assert.ok(v.some((m) => m.includes(key)), key + " 미탐지: " + v.join(" | "));
 });
 test("쪽 번호가 안 늘면 위반 · 인용문이 산문에 없으면 위반", () => {
   const bad = structuredClone(s0A);
@@ -433,7 +433,7 @@ test("쪽 번호가 안 늘면 위반 · 인용문이 산문에 없으면 위반
 // scripts/check_talk_content.ts
 /**
  * 토론 콘텐츠 게이트 — 스펙 §3.5. `npm run talk-content` · `npm run verify`에 편입.
- * 수치는 폰 371px 실측에서 나온 예산이다(한 줄 ≤ 6어절 · 도움말 행 ≤ 55자 · 칩 ≤ 30자).
+ * 수치는 편집장 승인 기준형(magic s0A) 실측 예산이다(한 줄 ≤ 8어절 · 도움말 행 ≤ 72자 · 칩 ≤ 30자).
  */
 import { readFileSync, existsSync } from "node:fs";
 import { TALK_BOOKS } from "../src/content/talk/index.ts";
@@ -457,7 +457,7 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
     const childLines: TalkLine[] = [...it.say, ...it.ask];
     for (const ln of childLines) {
       const t = lineToText(ln, HERO);
-      if (words(t) > 6) at(it.n, `6어절 초과(${words(t)}): ${t}`);
+      if (words(t) > 8) at(it.n, `8어절 초과(${words(t)}): ${t}`);
       if (/왜/.test(t)) at(it.n, `‘왜’ 금지: ${t}`);
       if (/라고 말하며/.test(t)) at(it.n, `글말 연결어미: ${t}`);
       if (/[«»]/.test(t)) at(it.n, `«» 금지: ${t}`);
@@ -470,8 +470,8 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
       if (!/^나도 /.test(last)) at(it.n, `마지막 서술 줄은 「나도 ~」 다리: ${last}`);
     }
     for (const [k, t] of Object.entries(it.help)) {
-      if (t.length > 55) at(it.n, `도움말 ${k} 55자 초과(${t.length})`);
-      if (/요[.!?]?$/.test(t.trim())) at(it.n, `도움말 ${k} ‘요’ 종결 — 합니다체: ${t}`);
+      if (t.length > 72) at(it.n, `도움말 ${k} 72자 초과(${t.length})`);
+      if (/요[.!?]?$/.test(t.trim())) at(it.n, `도움말 ${k} 요 종결 — 합니다체로: ${t}`);
     }
     const whens = it.follow.map((f) => f.when).join("|");
     if (whens !== "바로 대답하면|모른다고 하면|다른 얘기를 하면") at(it.n, `칩 라벨 고정 위반: ${whens}`);

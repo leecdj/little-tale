@@ -1,7 +1,21 @@
 /**
- * SampleBookViewer — 랜딩 팝업 **안**의 동화책. 표지 → 본문 10쪽 → 부록 4칸 → 뒤표지.
+ * SampleBookViewer — 랜딩 팝업 **안**의 동화책. 표지 → 본문 10쪽 → 뒤 4장 → 뒤표지.
  *
  * spec: docs/superpowers/specs/2026-09-04-landing-sample-book-popup.md (Phase 2)
+ *       docs/superpowers/specs/2026-10-01-book-talk-pages-design.md §13.1 (뒤 4장의 구성·순서)
+ *
+ * ## 뒤 4장은 본편과 **같은 갈래**를 탄다 (`VITE_BOOK_TALK`)
+ * OFF = 낱말놀이 4칸(종전) · ON = **속마음 질문 2 → 낱말놀이 2**(§13.1 순서). 갈라 두면 랜딩이
+ * 자기모순이 된다 — 바로 위 헤드라인·시연·결제 시트가 전부 「속마음 질문 2 + 낱말놀이 2」를
+ * 말하는데 방문자가 열어 본 책은 「낱말놀이 1/4 … 4/4」라, 증거로 신뢰를 만드는 섹션이
+ * 신뢰를 깎는다(최종 전수 검수 Important ⑤ · 2026-10-01).
+ *
+ * ⚠️ **저작이 있는 샘플에서만 갈린다.** `resolveTalkBook`이 그 책 산문과 인용문을 대조해
+ *    고르므로(분기 A/B를 FE가 모르는 것은 본편과 같은 사정), 아직 저작 안 된 샘플은 ON에서도
+ *    종전 4칸 그대로다 — fail-closed. 2026-10-02 **마법 8권 저작 완료** 이후: 한국어 샘플
+ *    `magic-s3B`(「성 꼭대기의 아기 별」, 랜딩 대표 책)·`magic-s0B`(「꼬마 요정을 웃게 할 수
+ *    있을까?」) 둘 다 **갈린다** · `adventure-s3B`는 영어 책이라 §9로 **토론 숨김**.
+ *    남은 fail-closed 경로(인용문 열쇠가 없는 권)는 `sampleBookTalk.test.tsx`가 잠근다.
  *
  * ## 무엇을 하지 않는가 (`SharedStory`와 같은 계약)
  * 이미지 생성 0 · 결제 0 · 편집 0 · 인증 0 · DB 왕복 0. 책은 `sampleBooks.ts` 정적 테이블이고
@@ -14,7 +28,7 @@
  * 여기서 포크하면 «샘플로 본 책»과 «받은 책»이 다른 모양이 된다 — 그게 이 화면의 존재 이유를 깬다.
  *
  * ## 완본이다 (편집장 결정 1-A)
- * `hasPaid` = true. 부록 4칸이 전부 열려 있고 잠금 카드·결제 CTA가 없다. 샘플의 주인공은
+ * `hasPaid` = true. 뒤 4장이 전부 열려 있고 잠금 카드·결제 CTA가 없다. 샘플의 주인공은
  * 남의 아이라, 우리가 파는 값(내 아이 이름·얼굴·선택)은 어차피 샘플로 줄 수 없다.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -31,6 +45,9 @@ import {
   LetterPage,
 } from "@/components/book/BookPages";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
+import { buildTalkLeaves } from "@/components/talk/talkPages";
+import { isBookTalkEnabled } from "@/lib/bookTalkFlag";
+import { resolveTalkBook } from "@/lib/talk/resolveTalkBook";
 import { selectAppendixWords, appendixWordLanguage } from "@/lib/appendix/selectAppendixWords";
 import { appendixEntryPage } from "@/lib/appendix/appendixAccess";
 import { restoreAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
@@ -46,7 +63,7 @@ import {
   leafShortSide,
   DESKTOP_BOOK_SCALE,
 } from "@/lib/flipbookDims";
-import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, FREE_PREVIEW_PAGES } from "@/lib/storyConstants";
+import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK, FREE_PREVIEW_PAGES } from "@/lib/storyConstants";
 import {
   storyPageToFlipIndex,
   flipIndexToStoryPage,
@@ -119,6 +136,43 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
     [book],
   );
 
+  /**
+   * 속마음 질문 2문항 — **본편(`PreviewStory`)과 같은 쌍**을 쓴다(포크 금지, 이 파일 머리 계약).
+   *
+   * 🔴 `branch` 필드를 **쓰지 않는다**(샘플북의 `branch: number`는 시드 분기지 A/B 글자가
+   *    아니다). 본편이 그렇듯 `resolveTalkBook`이 그 책 **산문과 인용문을 대조**해 48권 중
+   *    하나를 고른다 — 테마·배경이 같은 후보 중 인용문이 전부 그 책 본문에 있는 하나다.
+   *    못 맞추면 `null`이고 뒤 4장은 종전 낱말놀이 4칸 그대로다(fail-closed).
+   * 🔴 영어 책은 토론을 **숨긴다**(스펙 §9) — `adventure-s3B`가 그 갈래다.
+   *
+   * ⚠️ 본편과 달리 **여기엔 로딩 상태가 없다.** 샘플북은 정적 테이블이라 `book.pages`가 처음부터
+   *    열 쪽 전부다 → `talkBook`은 `book.id` 하나로 결정되고 렌더 중에 null↔책으로 뒤집히지
+   *    않는다. 그래서 본편의 `flipRemountKey` talk 축에 해당하는 것이 필요 없다(아래 flipbook
+   *    `key`에 이미 `book.id`가 들어 있어 책이 바뀌면 remount된다). 본편은 본문이 비동기로
+   *    도착해 같은 책 안에서 값이 뒤집히기 때문에 그 축이 있었다.
+   */
+  const talkBook = useMemo(
+    () => (isBookTalkEnabled() && book.language === "ko" ? resolveTalkBook(book) : null),
+    [book],
+  );
+  /**
+   * 뒤장의 **총수는 안 바뀐다**(`APPENDIX_PAGE_COUNT` = 4). 속마음 질문 2장이 뒤장 1·2를 받고
+   * 낱말놀이가 3·4로 접힌다 — 그래서 `totalFlipPages`·플립 인덱스·스트립 칸 수가 그대로다.
+   * 🔴 OFF 값은 **상수에서 읽는다**(본편과 같은 이유 — 숫자를 박으면 그 상수가 바뀌는 날
+   *    OFF 경로만 조용히 어긋난다). ON 값도 `WORDPLAY_SLOTS_WITH_TALK`가 소비자 문구·랜딩
+   *    시연과 같은 숫자를 보증한다.
+   */
+  const appendixSlotCount: 2 | 4 = talkBook ? WORDPLAY_SLOTS_WITH_TALK : APPENDIX_PAGE_COUNT;
+  /** 속마음 질문 장수 — `items`가 2-튜플 타입이라 항상 2다(숫자를 박지 않고 데이터에서 읽는다). */
+  const talkCount = talkBook ? talkBook.items.length : 0;
+  /**
+   * 🔴 **낱말놀이 1장이 서는 스토리 쪽** — 뒤장 진입 쪽과 **다른 값이다**(스펙 §13.1).
+   * 뒤장 첫 쪽은 이제 속마음 질문 1장이고 낱말놀이는 그 뒤로 `talkCount`장 밀린다. 부록 레일의
+   * 「N쪽 보기」가 이 값으로 슬롯→쪽을 환산한다 — 뒤장 첫 쪽을 그대로 주면 레일의 「1번」이
+   * 속마음 질문으로 데려간다. OFF·영어 책은 `talkCount`가 0이라 **종전과 같은 값**이다.
+   */
+  const wordplayEntryPage = appendixEntryPage(STORYBOOK_PAGE_COUNT) + talkCount;
+
   const lang = book.language === "en" ? "en" : "ko";
   const vw = panelW ?? (typeof window !== "undefined" ? window.innerWidth : 1024);
   /**
@@ -189,7 +243,11 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
     mobileSpread,
   );
   const readStoryPage = flipIndexToStoryPage(currentLeaf, totalFlipPages, mobileSpread);
-  /** 부록 쪽에서는 낭독을 잠근다 — 누르면 활동이 사라진다(본편과 같은 규칙). */
+  /**
+   * 뒤장에서는 낭독을 잠근다 — 누르면 활동이 사라진다(본편과 같은 규칙).
+   * ⚠️ 판정이 **뒤장 첫 쪽** 기준이라 속마음 질문 2장도 이미 포함된다(본편도 같다 — 그쪽
+   *    `inAppendix`에 토론 쪽을 따로 더하지 않은 이유). 토론 지면엔 자기 「읽어줄게」가 있다.
+   */
   const inAppendix = !!appendixWords && readStoryPage >= appendixEntryPage(STORYBOOK_PAGE_COUNT);
 
   const ttsPages = useMemo(
@@ -290,7 +348,30 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
                   />,
                 ],
           ),
-          /* 부록 4칸 — 완본이므로 `hasPaid`는 언제나 true(잠금 카드·결제 CTA 없음). */
+          /* 속마음 질문 2문항 — **뒤장의 맨 앞**, 본문 바로 뒤다(스펙 §13.1 · 본편과 같은 순서).
+             ⚠️ **이 블록이 부록보다 위에 있는 것 자체가 순서다** — 두 블록을 맞바꾸면 쪽 번호
+                (`wordplayEntryPage`·스트립 칸)와 리프 순서가 어긋나 방문자가 누른 칸이 아닌
+                쪽으로 간다. 본편의 같은 계약은 `backMatterLeafCount.test.tsx`가 소스로 잠근다.
+             ⚠️ react-pageflip 자식에 falsy 금지 → 부록과 같은 스프레드 꼴로 끼운다.
+             🔴 조건이 `appendixWords && talkBook`인 이유는 본편과 같다 — 낱말이 없어 뒤장이 아예
+                안 서는 책에 토론만 끼우면 리프는 섰는데 `totalFlipPages`가 안 늘어난다. */
+          ...(appendixWords && talkBook
+            ? buildTalkLeaves({
+                book: talkBook,
+                /* 밀리가 부르는 이름은 **주인공**이다(저작 토큰 `{주인공}` — 작가 이름이 아니다). */
+                heroName: book.heroName,
+                mobileSpread,
+                pageSide: leafShortSide(bookWidth, bookHeight),
+                pages: book.pages,
+                /* 부록과 **같은 스코프** — 샘플은 모든 방문자가 같은 키라 첫 사람 뒤로 캐시 적중. */
+                tts: { storyId: `sample-${book.id}`, childName: book.authorName },
+                /* 뒤장 통산 번호의 분자·분모. 앞에 선 뒤장 장수가 0이므로 1/4·2/4를 말한다. */
+                backOffset: 0,
+                backTotal: appendixSlotCount + talkCount,
+              })
+            : []),
+          /* 낱말놀이 — 속마음 질문 **뒤**(ON) 또는 뒤장 전부(OFF). 완본이므로 `hasPaid`는 언제나
+             true(잠금 카드·결제 CTA 없음). */
           ...(appendixWords
             ? buildAppendixLeaves({
                 wordSet: appendixWords,
@@ -303,10 +384,18 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
                 onPayClick: () => {},
                 storyPages: book.pages,
                 onGoToPage: goToPage,
-                appendixEntry: appendixEntryPage(STORYBOOK_PAGE_COUNT),
+                /* 🔴 레일의 슬롯→쪽 환산 기준 = **낱말놀이 1장의 쪽**(스트립에 넘기는 뒤장 첫
+                   쪽과 다르다 — §13.1로 둘이 갈렸다). OFF는 `talkCount` 0이라 종전과 같은 값. */
+                appendixEntry: wordplayEntryPage,
                 lockedPageCount: 0,
                 /* TTS 캐시 스코프 — 샘플 3권은 **모든 방문자가 같은 키**를 쓰므로 첫 사람 뒤로는 캐시 적중. */
                 tts: { storyId: `sample-${book.id}`, childName: book.authorName },
+                /* 몇 장을 세우나 — 속마음 질문이 붙으면 앞 2장으로 접힌다. OFF는 4(기본). */
+                slotCount: appendixSlotCount,
+                /* 쪽 마크를 뒤장 통산으로 민다(§13.3) — ON이면 3/4·4/4, OFF는 0·4라 종전과
+                   byte-identical이다(`appendixMarkParity.test.tsx`가 그 자[尺]). */
+                backOffset: talkCount,
+                backTotal: appendixSlotCount + talkCount,
               })
             : []),
           /* 뒤 엔드페이퍼는 뒤표지 **앞**에 온다 — 마지막 펼침이 덮이는 모양으로 끝난다. */
@@ -347,7 +436,11 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
           hasPaid
           pages={book.pages}
           coverImageUrl={book.coverImageUrl}
-          appendixCount={appendixWords ? APPENDIX_PAGE_COUNT : 0}
+          /* 뒤장 칸 — ON이면 속마음 질문 2 + 낱말놀이 2, OFF면 낱말놀이 4. 합은 언제나 4다.
+             🔴 `appendixEntry`에는 **뒤장 첫 쪽**을 넘긴다(위 부록 레일의 `wordplayEntryPage`와
+                다른 값) — 낱말놀이 칸을 `+ talkCount`만큼 미는 것은 `buildStrip`의 일이다. */
+          appendixCount={appendixWords ? appendixSlotCount : 0}
+          talkCount={appendixWords ? talkCount : 0}
           appendixEntry={appendixWords ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
           onJump={goToPage}
         />

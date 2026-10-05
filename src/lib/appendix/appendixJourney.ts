@@ -105,9 +105,18 @@ export const APPENDIX_SLOTS_EN: readonly AppendixSlot[] = [
     lockedTeaser: "Here you look for the words at home." },
 ] as const;
 
-/** 그 언어의 네 장. 아직 그 언어판이 없으면 한국어로 떨어진다(낱말과 같은 규칙). */
-export function appendixSlotsFor(language: "ko" | "en"): readonly AppendixSlot[] {
-  return language === "en" ? APPENDIX_SLOTS_EN : APPENDIX_SLOTS;
+/**
+ * 그 언어의 장들. `slotCount`로 앞에서 자른다 — 「낱말놀이 2 → 토론 2」(VITE_BOOK_TALK)는 2,
+ * 종전 부록은 4(기본값 — 인자 없는 호출부는 한 글자도 안 바뀐다). 아직 그 언어판이 없으면
+ * 한국어로 떨어진다(낱말과 같은 규칙).
+ */
+export function appendixSlotsFor(language: "ko" | "en", slotCount = 4): readonly AppendixSlot[] {
+  const all = language === "en" ? APPENDIX_SLOTS_EN : APPENDIX_SLOTS;
+  const n = Math.max(1, Math.min(all.length, slotCount));
+  // ⚠️ 꽉 찬 길이(기본 호출)는 **같은 배열 레퍼런스**를 돌려준다 — `rhymeCollect.test.ts`가
+  //    `appendixSlotsFor("ko") === APPENDIX_SLOTS`를 참조 동일성으로 잡는다. slice()는 길이가
+  //    같아도 새 배열을 만들어 그 불변식을 깬다(OFF 경로 "한 글자도 안 바뀐다"엔 레퍼런스도 포함).
+  return n === all.length ? all : all.slice(0, n);
 }
 
 /**

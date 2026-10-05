@@ -26,6 +26,8 @@ import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { selectAppendixWords, appendixWordLanguage } from "@/lib/appendix/selectAppendixWords";
 import { appendixBackgroundsFor, appendixThemes } from "@/lib/appendix/wordDictionary";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
+import { buildTalkLeaves } from "@/components/talk/talkPages";
+import { MAGIC_TALK } from "@/content/talk/magic";
 import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE, IMMERSIVE_CHROME } from "@/lib/flipbookDims";
 import { DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
@@ -34,7 +36,7 @@ import { PageStrip } from "@/components/book/PageStrip";
 import { PieceTheaterLoader, PieceGatherOverlay } from "@/components/book/PieceTheaterLoader";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
 import type { TheaterPiece } from "@/lib/pieceTheater";
-import { STORYBOOK_PAGE_COUNT, FREE_PREVIEW_PAGES, APPENDIX_PAGE_COUNT } from "@/lib/storyConstants";
+import { STORYBOOK_PAGE_COUNT, FREE_PREVIEW_PAGES, APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK } from "@/lib/storyConstants";
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
 import { ImageSwapFlashHarness } from "./design/ImageSwapFlashHarness";
 
@@ -336,6 +338,16 @@ const PortraitRevealHarness = ({ loading = false }: { loading?: boolean }) => {
 const VIEWPORTS = [
   { label: "데스크탑 1440", vw: 1440, vh: 900, mobile: false, immersive: false },
   { label: "노트북 1180", vw: 1180, vh: 780, mobile: false, immersive: false },
+  /**
+   * 🔴 **아이패드 세로** — R8이 `TalkPage`에 만든 `roomy=false && !phone`(narrow-desk, ≈340-479px
+   *    리프) 분기가 이 목록엔 없어서 한 번도 렌더되지 않았다(controller 지적 2026-10-01,
+   *    fix round 2). 820×1180은 **합성 숫자가 아니라 실제 기기값**이다 — 현행 iPad(10세대)·
+   *    iPad Air 11"의 세로 CSS px. `computeSquareFlipDims` × `DESKTOP_BOOK_SCALE`로 역산하면
+   *    리프 385px(roomy=false·narrow=false — `isRoomyPage`는 480 미만, `narrow`는 340 미만만
+   *    해당해 385는 둘 다 아니다) — R8 주석의 "~361px"는 구형 4:3 iPad(768×1024) 기준 숫자였고,
+   *    지금은 쓰지 않는다. 데스크탑/노트북과 폰들 사이, **의도한 그 자리**에 끼워 넣는다.
+   */
+  { label: "아이패드 세로 820", vw: 820, vh: 1180, mobile: false, immersive: false },
   { label: "아이폰 390", vw: 390, vh: 844, mobile: true, immersive: false },
   /**
    * 🔴 **크게 보기**(읽기 몰입)를 치수로 세운다 [편집장 제약 2026-08-15].
@@ -594,6 +606,167 @@ const AppendixHarness = () => {
   );
 };
 
+/**
+ * [토론 QA 하네스] 「속마음 질문 2장」을 **실제 `buildTalkLeaves`**로 그대로 렌더한다.
+ *
+ * 하네스는 **편집장 승인 기준형 한 권**(마법 s0A — `MAGIC_TALK[0]`, 「마법 숲」·분기 A =
+ * 목업 v3.3의 자)에 못박아 둔다 — 넘침·치수 판정의 앵커가 권마다 흔들리면 「전/후」를 못
+ * 잰다. 그래서 부록처럼 테마·배경·분기를 고르지 않고, 대신 **문항**(속마음 질문 1·소원 /
+ * 2·내 마음)과 **뷰포트**(부록과 같은 알약·같은 `leafSizeFor`)를 고른다.
+ *
+ * 도움말 펼침·칩 고르기는 하네스가 흉내 내지 않는다 — `TalkPage` 안의 진짜 토글 버튼과
+ * 칩을 그대로 클릭한다(`scripts/talk_sheet.mjs`도 같은 경로로 간다). props로 상태를 밀어
+ * 넣으면 하네스가 못 보는 상태를 "본 척"하게 된다 — 아이가 못 가는 상태를 하네스만 간다.
+ *
+ * 왼쪽(데스크 변형)은 그 책의 실제 쪽 삽화 — magic-s0A 샘플북에서 `scene.page`와 같은 번호.
+ */
+const TALK_ITEM_LABELS = ["토론 1 · 소원", "토론 2 · 내 마음"] as const;
+/** 토론이 인용하는 쪽의 실제 삽화 — magic-s0A 샘플(scene.page 1·7과 같은 번호). */
+const TALK_SAMPLE_PAGES = [
+  { number: 1, imageUrl: "/assets/sample-books/magic-s0A/p01.webp" },
+  { number: 7, imageUrl: "/assets/sample-books/magic-s0A/p07.webp" },
+];
+
+const TalkHarness = () => {
+  const book = MAGIC_TALK[0];
+  const [itemIndex, setItemIndex] = useState(0);
+  const [name, setName] = useState("토리");
+  const [vpIndex, setVpIndex] = useState(0);
+  const [nonce, setNonce] = useState(0);
+  /**
+   * 「뒤장 4장 한 줄로」 — 속마음 질문 2장 **다음에** 낱말놀이 2장을 이어 놓는다(§13.1 순서).
+   *
+   * 🔴 이것이 §13.3「하나의 시스템」의 **유일한 판정 자리**다. 통일된 것은 지면 하나가 아니라
+   *    네 장을 지나는 **기호**(조각색 점 + 「N / 4」, 하단 가운데)라서, 한 장만 보면 1/4이 맞게
+   *    세어졌는지도 두 절의 기호가 같은 물건인지도 보이지 않는다. 그래서 라이브 ON 인자
+   *    (`slotCount: 2` · 낱말놀이 `backOffset: 2`)를 그대로 써서 1/4→2/4→3/4→4/4를 한 줄에 놓는다.
+   * ⚠️ 분리안 알약(옛 §13.2)의 「옆에 놓기」와 다른 물건이다 — 안이 둘 없고 고를 것도 없다.
+   *    낱말놀이 렌더도 라이브와 **같은 `buildAppendixLeaves`** 그대로다(여기서 바꾸는 것 0).
+   */
+  const [backRow, setBackRow] = useState(false);
+  const viewport = VIEWPORTS[vpIndex];
+  const leafSize = leafSizeFor(viewport);
+  const mobile = viewport.mobile;
+
+  const leaves = buildTalkLeaves({
+    book,
+    heroName: name,
+    mobileSpread: mobile,
+    pageSide: leafSize.w,
+    pages: TALK_SAMPLE_PAGES,
+    tts: { storyId: "design-qa-talk", childName: name },
+    /* 실물(PreviewStory)과 같은 쌍 — §13.1로 순서가 뒤집혀 속마음 질문이 뒤장 **1·2번째**다
+       (앞에 선 뒤장 장수 0). 낱말놀이가 3·4로 그 뒤를 잇는다. 분모는 여전히 뒤장 4장. */
+    backOffset: 0,
+    backTotal: WORDPLAY_SLOTS_WITH_TALK + book.items.length,
+  });
+  // 데스크탑은 문항당 리프 2개(삽화 + 토론) — 그 쌍을 나란히. 모바일은 문항당 1개.
+  const left = mobile ? leaves[itemIndex] : leaves[itemIndex * 2];
+  const right = mobile ? undefined : leaves[itemIndex * 2 + 1];
+
+  /**
+   * 뒤장 3·4장(낱말놀이) — **같은 권**의 낱말이다(`book.theme`/`background`/`branch`). 테마를
+   * 따로 고르지 않는 이유: 기호가 이어지는지는 아이가 **실제로 연달아 넘기는 네 장**에서만 보인다.
+   * 🔴 낱말놀이 쪽을 **한 글자도 안 바꾼다** — 라이브와 같은 `buildAppendixLeaves`에 라이브 ON
+   *    인자(`slotCount: 2` · `backOffset: 2` · `backTotal: 4`)를 넘겨 3/4·4/4를 그린다.
+   */
+  const backWordSet = backRow
+    ? selectAppendixWords({ theme: book.theme, background: book.background, branch: book.branch === "A" ? 0 : 1, language: "ko" })
+    : null;
+  const backWordplayLeaves = backWordSet
+    ? buildAppendixLeaves({
+        wordSet: backWordSet, wordLanguage: "ko", authorName: name, mobileSpread: mobile,
+        pageSide: leafSize.w, hasPaid: true, slotCount: WORDPLAY_SLOTS_WITH_TALK,
+        /* 결제 뒤라 잠금이 없다(ADR-0049) — 이 콜백은 호출되지 않는다. 필수 인자라 자리만 채운다. */
+        onPayClick: () => window.alert("[QA] 뒤장 줄 — 잠금 없음"),
+        appendixEntry: appendixEntryPage(STORYBOOK_PAGE_COUNT) + book.items.length,
+        tts: { storyId: "design-qa-talk-apx", childName: name },
+        /* §13.3 — 쪽 마크를 뒤장 통산으로. 속마음 질문 2장이 앞에 섰으므로 3/4·4/4다. */
+        backOffset: book.items.length,
+        backTotal: WORDPLAY_SLOTS_WITH_TALK + book.items.length,
+      })
+    : [];
+
+  const pill = "rounded-full border px-3 py-1 text-xs transition-colors";
+  const on = "bg-foreground text-background border-foreground";
+  const off = "bg-background text-muted-foreground border-border";
+
+  return (
+    /* `data-testid="talk-harness"` — 이 절의 뷰포트 알약은 부록 절(AppendixHarness)과 **같은
+       라벨**("데스크탑 1440" 등, `leafSizeFor` 재사용이 계약이라 문구도 재사용한다)을 쓴다.
+       텍스트로 버튼을 찾는 하네스 스크립트(`talk_sheet.mjs`)가 스코프 없이 전역으로 찾으면
+       DOM에서 먼저 나오는 부록 절 알약을 집어 부록의 뷰포트만 바뀌고 이 절은 그대로 있는
+       사고가 난다(실측: 리프폭이 "좁은 폰 320"을 눌러도 계속 576이었다) — 그래서 식별자를 둔다. */
+    <section data-testid="talk-harness" className="space-y-3">
+      <h2 className="font-sans text-2xl">속마음 질문 2장 — 실물 QA</h2>
+      <p className="text-muted-foreground text-sm">
+        실제 컴포넌트·오디오·그림 그대로다(마법 s0A 1권). 도움말을 펼치고 칩을 눌러 — 아이가 가는 경로 그대로 확인한다.
+      </p>
+
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+        {TALK_ITEM_LABELS.map((label, i) => (
+          <button key={label} type="button" className={`${pill} ${i === itemIndex ? on : off}`}
+            onClick={() => { setItemIndex(i); setNonce((n) => n + 1); }}>{label}</button>
+        ))}
+        <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 w-24 text-xs" />
+        <Button size="sm" variant="outline" onClick={() => setNonce((n) => n + 1)}>처음부터</Button>
+        {/* §13.3 판정용 — 네 장을 한 줄에 놓는다(위 `backRow` 주석). 기본은 꺼짐: 폭이 넓어서
+            평소 QA(문항 하나 자세히 보기)에 방해가 된다. */}
+        <button type="button" className={`${pill} ${backRow ? on : off}`}
+          onClick={() => setBackRow((v) => !v)}>뒤장 4장 한 줄로</button>
+      </div>
+
+      {/* 규격 — 부록과 **같은 뷰포트 알약·같은 함수**(leafSizeFor). 숫자를 따로 손으로 안 짠다. */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+        <span className="text-xs text-muted-foreground">뷰포트</span>
+        {VIEWPORTS.map((v, i) => (
+          <button key={v.label} type="button" className={`${pill} ${i === vpIndex ? on : off}`}
+            onClick={() => setVpIndex(i)}>
+            {v.label} · {leafSizeFor(v).w}×{leafSizeFor(v).h}{v.mobile ? " · 1장" : " · 2장"}
+          </button>
+        ))}
+      </div>
+
+      {/* ⚠️ 액자는 절대 늘리지 않는다(부록 하네스와 같은 이유 — 위 주석 참고). key가 바뀌면
+          TalkPage가 완전히 새로 마운트돼 열림·칩 선택이 접힘으로 돌아간다(진짜 다시 읽는 것과 같다).
+          `data-testid="talk-harness-frames"` — `PageFrame`을 부록 하네스와 공유하므로
+          `[data-testid="page-frame"]`이 전역 쿼리에선 두 절 것이 섞인다(talk_sheet.mjs가 실제로
+          그렇게 걸려 캡처 1장이 두 하네스를 통째로 담았다). 시트 스크립트는 이 래퍼 **안쪽**만 본다. */}
+      <div key={`${itemIndex}/${vpIndex}/${nonce}/${name}`}
+        data-testid="talk-harness-frames"
+        className="relative left-1/2 w-screen -translate-x-1/2 px-5">
+        <div className="mx-auto flex w-fit max-w-full items-start gap-3 overflow-x-auto pb-2">
+          <PageFrame w={leafSize.w} h={leafSize.h} label={mobile ? "모바일 — 그림 띠 + 토론" : "왼쪽 — 그 쪽 삽화"}>{left}</PageFrame>
+          {right ? <PageFrame w={leafSize.w} h={leafSize.h} label="오른쪽 — 토론">{right}</PageFrame> : null}
+        </div>
+      </div>
+
+      {/* 🔴 **뒤장 4장 한 줄** — 1/4 → 2/4 → 3/4 → 4/4가 **같은 기호**로 이어지는지 보는 자리다
+             (§13.3). `data-testid`를 따로 둔다: `talk_sheet.mjs`의 넘침 계측은 위
+             `talk-harness-frames` **안쪽만** 보므로 이 줄이 끼어들어 클립이 벌어질 수 없다.
+          ⚠️ 폭이 넓다(데스크탑 4리프 ≈ 2.4k px) — `max-w-full`을 걸지 않아야 캡처가 통째로 담긴다.
+             리프 치수는 창이 아니라 **뷰포트 알약**이 정하므로 창을 넓혀 찍으면 된다. */}
+      {backRow && (
+        <div key={`back/${vpIndex}/${nonce}/${name}`}
+          data-testid="talk-backmatter-row"
+          className="relative left-1/2 w-screen -translate-x-1/2 px-5">
+          <div className="flex w-fit items-start gap-3 pb-2">
+            {/* 속마음 질문 2장 — 데스크탑은 지면(오른쪽 리프)만 놓는다. 삽화 리프까지 넣으면
+                한 줄이 6리프가 되어 기호 네 개가 한 화면에 안 들어온다. */}
+            {(mobile ? [leaves[0], leaves[1]] : [leaves[1], leaves[3]]).map((leaf, i) => (
+              <PageFrame key={`t${i}`} w={leafSize.w} h={leafSize.h} label={`뒤장 ${i + 1} — ${TALK_ITEM_LABELS[i]}`}>{leaf}</PageFrame>
+            ))}
+            {/* 낱말놀이 2장 — 데스크탑은 리프가 (무대, 슬롯) 쌍이라 슬롯 쪽(홀수)만 놓는다. */}
+            {(mobile ? [backWordplayLeaves[0], backWordplayLeaves[1]] : [backWordplayLeaves[1], backWordplayLeaves[3]]).map((leaf, i) => (
+              leaf ? <PageFrame key={`w${i}`} w={leafSize.w} h={leafSize.h} label={`뒤장 ${i + 3} — 낱말놀이 ${i + 1}`}>{leaf}</PageFrame> : null
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};
+
 /* ── 조각 극장 하네스 ────────────────────────────────────
    대기(PieceTheaterLoader)와 도착(PieceGatherOverlay)을 실앱과 같은 정사각 페이지 안에서 본다.
    조각 5장 = 실앱의 "Q6~Q10 마지막 5장"을 흉내낸 실제 카드 에셋 id. */
@@ -684,6 +857,8 @@ const DesignPreview = () => {
       </header>
 
       <AppendixHarness />
+
+      <TalkHarness />
 
       {/* [조각 극장] 이미지 대기 자리표시 — 실앱에선 챗 완주 + 삽화 생성 중에만 잠깐 뜨는
           자리라 검수가 사실상 불가능했다. 진짜 컴포넌트를 진짜 책 페이지 비율(정사각)에 넣는다.
@@ -953,6 +1128,26 @@ const DesignPreview = () => {
               currentPage={3} storyPageCount={20} appendixCount={APPENDIX_PAGE_COUNT} appendixEntry={21}
               freeAppendixSlots={FREE_APPENDIX_SLOT} freePreviewPages={4}
               hasPaid={false} pages={STRIP_PAGES(3)} coverImageUrl={STRIP_COVER}
+              onJump={() => {}}
+            />
+          </div>
+          <div className="space-y-1.5">
+            {/* [Task 8 — 편집장 눈 필요] 속마음 질문 2문항이 붙으면 토론 2칸(`talkCount=2`)이
+                뒤장 **앞**에 서고 낱말놀이가 2칸으로 접혀 뒤를 잇는다(§13.1) — 뒤장 합은 그대로 4.
+                ①과 같은 「그리는 중」
+                상태를 재현해 **펄스 유무 대비**를 한 줄에서 본다: 낱말놀이 칸(①과 같은 색)은
+                은은히 펄스하고, 토론 칸(`CellFace` — `cell.kind === "talk"`)은 펄스가 없다.
+                근거(Task 7 결정) — 그리는 동안의 펄스는 "그동안 할 일이 있다"는 유인인데, 토론
+                쪽은 그 쪽 삽화 **위에** 서므로 안 그려진 동안 부르면 빈 띠로 데려간다. 결함이
+                아니라 편집장 판정이 필요한 설계 결정 — `docs/content/book-talk-pages` Task 8 보고. */}
+            <p className="text-xs font-semibold text-muted-foreground">
+              ⑤ 그리는 중 · 속마음 질문 2문항(talkCount=2) — 낱말놀이 칸만 펄스, 토론 칸은 펄스 없음(편집장 판정 필요)
+            </p>
+            <PageStrip
+              currentPage={FREE_PREVIEW_PAGES} storyPageCount={STORYBOOK_PAGE_COUNT}
+              appendixCount={2} talkCount={2} appendixEntry={appendixEntryPage(STORYBOOK_PAGE_COUNT)}
+              freeAppendixSlots={FREE_APPENDIX_SLOT} freePreviewPages={FREE_PREVIEW_PAGES}
+              hasPaid={false} drawing pages={STRIP_PAGES(FREE_PREVIEW_PAGES - 1)} coverImageUrl={STRIP_COVER}
               onJump={() => {}}
             />
           </div>

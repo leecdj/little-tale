@@ -91,6 +91,46 @@ test('결제자: 잠금 CTA 카드가 하나도 없다', () => {
  * 그래서 게이트도 인자가 아니라 **행동**으로 잰다: 부록 전체를 렌더만 하고 아무것도 누르지
  * 않았을 때 진행 상태가 움직이면 안 된다(무대가 자리를 비우는 것 = 활동이 말을 걸었다는 뜻).
  */
+test("slotCount=2면 데스크탑 4리프·폰 2리프, 인자 없음은 종전(8·4)", () => {
+  // 파일 상단의 SET(WORDS)·'지우'가 기존 테스트와 같은 픽스처다
+  const base = { wordSet: SET(WORDS), authorName: '지우', pageSide: 576, hasPaid: true, onPayClick: () => {} };
+  expect(buildAppendixLeaves({ ...base, mobileSpread: false, slotCount: 2 })).toHaveLength(4);
+  expect(buildAppendixLeaves({ ...base, mobileSpread: true, pageSide: 371, slotCount: 2 })).toHaveLength(2);
+  expect(buildAppendixLeaves({ ...base, mobileSpread: false })).toHaveLength(8);
+  expect(buildAppendixLeaves({ ...base, mobileSpread: true, pageSide: 371 })).toHaveLength(4);
+});
+
+/**
+ * 🔴 **레일·쪽 마크도 slotCount를 따른다**(controller 지적 2026-10-01 — Task 2 후속).
+ *    `AppendixStage`(왼쪽 면 여정 레일)와 `AppendixSlotPage`(쪽 마크 "낱말놀이 N / 분모")가
+ *    둘 다 `appendixPages.tsx:207·227` 안에서 조립된다 — 여기서 `slotCount`를 안 넘기면
+ *    둘 다 종전 4를 읽어, 접은 책에서 레일 3·4칸과 "/ 4"가 존재하지 않는 장을 가리킨다.
+ */
+test('slotCount=2면 레일 2칸 · 쪽 마크 분모 2, 인자 없음은 종전(4·4)', () => {
+  const two = render(<>{buildAppendixLeaves({
+    wordSet: SET(WORDS), authorName: '지우', mobileSpread: false, pageSide: 576,
+    hasPaid: true, onPayClick: () => {}, slotCount: 2,
+  })}</>);
+  // 데스크탑은 리프마다 레일이 선다(슬롯당 1장) — 전부 2칸이어야 한다.
+  for (const rail of two.container.querySelectorAll('[data-testid="journey-rail"]')) {
+    expect(rail.querySelectorAll('[data-testid="rail-step"]')).toHaveLength(2);
+  }
+  const marks = [...two.container.querySelectorAll('[data-testid="appendix-page-mark"]')].map((m) => m.textContent);
+  expect(marks).toEqual(['낱말놀이 1 / 2', '낱말놀이 2 / 2']);
+  two.unmount();
+
+  const four = render(<>{buildAppendixLeaves({
+    wordSet: SET(WORDS), authorName: '지우', mobileSpread: false, pageSide: 576,
+    hasPaid: true, onPayClick: () => {},
+  })}</>);
+  for (const rail of four.container.querySelectorAll('[data-testid="journey-rail"]')) {
+    expect(rail.querySelectorAll('[data-testid="rail-step"]')).toHaveLength(APPENDIX_SLOTS.length);
+  }
+  const marks4 = [...four.container.querySelectorAll('[data-testid="appendix-page-mark"]')].map((m) => m.textContent);
+  expect(marks4).toEqual(['낱말놀이 1 / 4', '낱말놀이 2 / 4', '낱말놀이 3 / 4', '낱말놀이 4 / 4']);
+  four.unmount();
+});
+
 test('아무것도 안 눌렀으면 부록은 조용하다 — 렌더만으로 진행이 움직이지 않는다', () => {
   const { container } = render(<>{buildAppendixLeaves({
     wordSet: SET(WORDS), authorName: '지우', mobileSpread: true, pageSide: 371,
