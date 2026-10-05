@@ -719,7 +719,7 @@ The timer was nowhere to be found.
 “If we leave them too long, they’ll turn black and burn!”
 “If we take them out too soon, they won’t be done!”
 “Oh no!”
-{주인공}’s heart thumped, thump-thump, so nervous!
+“My heart is thumping, thump-thump!”
 “Is there a way to keep track of the time?”`,
         /* p8 */ `Then {주인공} and %HELPER% locked eyes.
 “That’s it! We can count out loud!”
@@ -808,6 +808,7 @@ Warm, good smells filled the kitchen again.
 {주인공} jumped over to the garden by the swing.
 The lettuce and the cherry tomatoes were growing fast and tall.
 {주인공} %PLAY_ACT%.
+“Wow, so high!”
 {주인공} swung quick, then a small sound came.
 “Huh? What’s that sound?”`,
         /* p2 */ `Rustle, rustle! The lettuce leaves shook.
@@ -870,6 +871,7 @@ The swing rocked slowly in the breeze.`,
 {주인공} %PLAY_ACT%.
 {주인공} hopped onto the swing.
 Whoosh! Up it went, all the way to the clouds.
+“I’m the boss of the yard!”
 A warm, savory smell drifted over from the garden.
 “Sniff, sniff! What’s that smell?”`,
         /* p2 */ `Mom called from the kitchen window.
@@ -931,6 +933,7 @@ Grandpa took the plate and gave {주인공} a candy.
       [ // family s3A — 포근한 침대
         /* p1 */ `The night breeze tapped on the window.
 Starlight twinkled all across the night sky.
+“Is that star looking at me?”
 {주인공} %PLAY_ACT%.
 Then {주인공} snuggled deep under the quilt.
 Just then, something sparkled outside the window.

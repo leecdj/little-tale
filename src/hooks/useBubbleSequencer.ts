@@ -15,6 +15,7 @@ import {
   advanceGapMs,
   CHAT_PLAYBACK_RATE,
   estimateTurnOffsets,
+  boundaryStartOffset,
   nextBoundaryAfter,
   revealedCountAt,
   turnAudioWaitCapMs,
@@ -373,6 +374,24 @@ export function useBubbleSequencer({
            */
           const waitAtBoundary = (want: number) => {
             try { el.pause(); } catch { /* 이미 정리됨 */ }
+            /**
+             * 🔴 **경계로 되감는다** — 편집장 2026-10-05 「두 번째 버블에서 끊긴다」.
+             *
+             * `ontimeupdate` 는 ~250ms 마다 온다. 그래서 「경계를 넘었다」를 **넘고 나서** 안다 —
+             * 그 사이 다음 줄의 소리가 **이미 조금 울린다.** 그 자리에서 그냥 멈추면 아이는
+             * ①둘째 줄 소리의 앞머리를 글 없이 듣고 ②뚝 끊기고 ③탭하면 그 **중간부터** 이어진다.
+             * 「끊긴다」는 그 모양이다.
+             *
+             * 되감아 두면 멈춘 자리가 둘째 줄의 **시작**이라, 탭했을 때 그 줄이 처음부터 울린다.
+             * 되감는 지점 = 구간 안 오프셋 `o[want - s.from - 1]`(구간 시작을 뺀 번호).
+             *
+             * ⚠️ 이 경로는 **로컬에서 재현을 못 했다** — 헤드리스에 오디오 엘리먼트가 아예 안 뜬다
+             *    (글 전용 경로로 떨어진다). 코드와 증상이 맞아떨어져 고쳤고 **실기기 확인이 남는다.**
+             */
+            const atBoundary = boundaryStartOffset(ensureOffsets(), want, s.from);
+            if (typeof atBoundary === "number" && Number.isFinite(atBoundary) && el.currentTime > atBoundary) {
+              try { el.currentTime = atBoundary; } catch { /* seek 거부 — 그 자리에서 기다린다 */ }
+            }
             clearStallGuard(); // 기다리는 중엔 안전망이 넘기면 안 된다
             tapRef.current = () => {
               if (seqRef.current !== seq || finished) return;
@@ -557,6 +576,25 @@ export function useBubbleSequencer({
              턴 원테이크(TURN_MODE)가 꺼진 폴백 경로도 **같은 계약**을 받아야 한다.
              한쪽만 고치면 플래그에 따라 「톡!」이 되기도 안 되기도 한다. */
           if (waitsForTap({ stageOn: STAGE_TAP_MODE, nextIndex: idx + 1, total: bubbles.length })) {
+            /**
+             * 🔴 **탭으로 끝난 줄이면 그 탭이 곧 「다음」이다** — 편집장 2026-10-05
+             *    「톡 눌리면 다시 두번째 버블이 나온다」.
+             *
+             *    재현·실측(브라우저, 글 전용 경로): 첫 줄 2.0s 자동 → **톡 1회 = 아무 일 없음**
+             *    → 톡 2회 = 둘째 줄. 즉 **두 번 눌러야** 한 줄이 열렸다.
+             *
+             *    원인은 한 탭이 두 가지 일을 **차례로** 하기 때문이다: ①읽는 중의 탭이
+             *    「이 줄 다 읽었다」로 소비되고(`gate.receive("userTapped")`) ②그 뒤에야 여기서
+             *    「다음 줄을 열 탭」을 새로 기다린다. 아이에게 그 둘은 구분되지 않는다 —
+             *    탭은 언제나 **「다음」**이다.
+             *
+             *    스스로 끝난 줄(소리·타이머)은 종전대로 탭을 기다린다 — 그쪽이 「톡!」을
+             *    장식이 아니게 만든 원래 계약이다(2026-10-01).
+             */
+            if (tappedThis) {
+              startBubble(idx + 1);
+              return;
+            }
             tapRef.current = () => {
               if (seqRef.current !== seq) return;
               tapRef.current = null;

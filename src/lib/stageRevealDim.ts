@@ -20,6 +20,14 @@ export interface StageRevealDimInput {
   /** 무대 모드이고 「살아 있는 무대」가 켜져 있는가 — 호출부에서 이미 접어서 넘긴다. */
   stageOn: boolean;
   /**
+   * 결제 패널(`ChatPaywall`)이 떠 있는가 — 편집장 2026-10-05:
+   * 「결제창 나올 땐 편지 나올 때처럼 뒤에 흐림처리 동일한 거 넣자」.
+   *
+   * 🔴 리빌과 **같은 어둠**을 쓴다. 다른 어둠을 하나 더 만들면 둘이 어긋나고, 아이 눈에는
+   *    「무대가 조용해지는 순간」이 두 종류가 된다. 판정만 여기서 합치고 그림은 하나다.
+   */
+  paywallOpen?: boolean;
+  /**
    * 아직 **소비되지 않은** 주인공 리빌이 있는가(`storyResume.hasUnconsumedCharacterReveal`).
    * 🔴 「마지막 메시지가 편지인가」가 아니다 — 재시도 안내가 뒤에 붙는 경로가 있어
    *    그렇게 보면 편지가 살아 있는데 어둠이 걷힌다.
@@ -27,7 +35,16 @@ export interface StageRevealDimInput {
   hasUnconsumedReveal: boolean;
 }
 
-/** 지금 무대의 불을 꺼야 하는가. */
-export function stageLightsDown({ stageOn, hasUnconsumedReveal }: StageRevealDimInput): boolean {
-  return stageOn && hasUnconsumedReveal;
+/**
+ * 지금 무대의 불을 꺼야 하는가.
+ *
+ * 🔴 두 자리가 같은 어둠을 쓴다: **편지(리빌)** 와 **결제 패널**. 둘 다 「무대를 멈추고
+ *    한 가지만 보게 하는」 순간이다(편집장 2026-10-05).
+ */
+export function stageLightsDown({
+  stageOn,
+  hasUnconsumedReveal,
+  paywallOpen = false,
+}: StageRevealDimInput): boolean {
+  return stageOn && (hasUnconsumedReveal || paywallOpen);
 }

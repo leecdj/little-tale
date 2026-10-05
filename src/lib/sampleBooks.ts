@@ -88,7 +88,7 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     coverImageUrl: "/assets/sample-books/magic-s3B/p02.webp",
     coverThumbUrl: "/assets/sample-books/magic-s3B/cover-thumb.webp",
     pages: [
-      { number: 1, content: "하늘 사탕성 앞에 구름이 뭉게뭉게 피었어요.\n다인이가 사탕 성벽에 손을 댔지요.\n\"딸기 맛 벽이다!\"\n그러고는 다인이는 빙글빙글 돌면서 신나게 놀았어요.\n\"나는 사탕성 대장!\"", imageUrl: "/assets/sample-books/magic-s3B/p01.webp" },
+      { number: 1, content: "하늘 사탕성 앞에 구름이 뭉게뭉게 피었어요.\n다인이가 사탕 성벽에 손을 댔지요.\n\"딸기 냄새 나는 벽이다!\"\n그러고는 다인이는 빙글빙글 돌면서 신나게 놀았어요.\n\"나는 사탕성 대장!\"", imageUrl: "/assets/sample-books/magic-s3B/p01.webp" },
       { number: 2, content: "그때 성 꼭대기에서 반짝이던 빛이 스르르 꺼졌어요.\n꼭대기에선 훌쩍훌쩍 소리가 들렸어요.\n\"어? 누가 울어?\"\n빛을 잃은 별 장식이 파르르 떨고 있었답니다.\n온몸이 잿빛으로 어두워졌지요.", imageUrl: "/assets/sample-books/magic-s3B/p02.webp" },
       { number: 3, content: "아기 별이 작게 말했어요.\n\"자꾸 졸려. 빛이 안 나.\"\n다인이가 두 손을 모으고 외쳤어요.\n\"손 모아, 마음 모아! 켜져라, 반짝!\"\n하지만 별은 차갑기만 하고, 꼬르륵 소리만 났어요.", imageUrl: "/assets/sample-books/magic-s3B/p03.webp" },
       { number: 4, content: "다인이는 꼭대기를 바라봤어요.\n\"혼자 두고 안 가. 내가 켜 줄게!\"\n그때 마법사 할머니가 곁으로 왔지요.\n\"별은 배고프면 빛이 꺼져.\"\n\"성벽 꼭대기까지 올라가 보자!\"", imageUrl: "/assets/sample-books/magic-s3B/p04.webp" },

@@ -3991,6 +3991,8 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       {stageLightsDown({
         stageOn: isStageMode && isLivingStageEnabled(),
         hasUnconsumedReveal: hasUnconsumedCharacterReveal(messages),
+        /* 🔴 결제 패널도 **같은 어둠**을 쓴다(편집장 2026-10-05 「편지 나올 때처럼」). */
+        paywallOpen: chatPaywallOpen,
       }) && (
         <div
           data-stage-dim
@@ -4266,7 +4268,18 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
               슬래브는 **크롬**이고 보여줄 것(카드 그림)은 그 위에 따로 있으므로, 판을 지우고
               카드만 장면 위에 뜨게 한다(2026-07-26 사용자 확정). 무대가 아닌 경로는 배경이
               없으므로 기존 흰 면을 그대로 둔다. */}
-          <div className={`safe-bottom ${isStageMode ? "" : "bg-card/95 backdrop-blur-sm border-t border-border/50"}`}>
+          {/* 🔴 **결제 패널은 맨 앞에 선다** — 편집장 2026-10-05 「결제창이 저렇게 겹치면 안 되고
+               제일 앞에 있어야 하고」.
+               `ChatPaywall` 은 z 도 position 도 없는 **일반 흐름**이라, 무대에서는 절대 배치된
+               밀리(z-5)·「톡!」(z-8)·띠(z-10)·보드/카드(z-20)가 전부 그 **위로** 올라탄다.
+               그래서 패널이 뜰 때만 이 칸을 올린다 — 어둠(z-25)보다 위, 편지(z-30)와 같은 층.
+               ⚠️ 상시로 올리지 않는다: 평소 이 칸은 카드 밑에 있어야 하고, 늘 올려 두면
+                  카드와 겹치는 순간 카드가 가려진다. */}
+          <div
+            className={`safe-bottom ${isStageMode ? "" : "bg-card/95 backdrop-blur-sm border-t border-border/50"}${
+              chatPaywallOpen && isStageMode && isLivingStageEnabled() ? " relative z-30" : ""
+            }`}
+          >
             <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-3 short:py-2">
               {/* [Q3 챗 페이월] 결제 게이트가 뜨면 **입력 영역을 대체한다** — 카드가 남아 있으면
                   그게 곧 우회로다(카드 탭 = 다음 턴 요청). 아래 두 분기에 `!chatPaywallOpen`을
