@@ -955,7 +955,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "다람쥐가 도토리 자국을 따라 길을 찾아냈어요!" },
           { id: "adventure.cs7.s2", display: "💦 물소리를 찾아보자!", value: "파랑새랑 물소리 듣기", item: "물소리",
             result: "파랑새가 귀를 쫑긋 세우고, 콸콸 물소리가 나는 쪽을 콕 집어줬어!",
-            bookFrag: "파랑새가 귀를 쫑긋 세우고 콸콸 물소리 나는 쪽을 짚어 주었어요!" },
+            bookFrag: "파랑새가 고개를 갸웃 기울이고 콸콸 물소리 나는 쪽을 짚어 주었어요!" },
           { id: "adventure.cs7.s3", display: "🐿️ 다람쥐랑 나무 표식을 찾자!", value: "다람쥐랑 나무 표식 찾기", item: "표식",
             result: "다람쥐가 나무마다 새겨진 표식을 살펴보며 길을 찾고 있어!",
             bookFrag: "다람쥐가 나무마다 새겨진 표식을 살펴 길을 찾아냈어요!" } ] },
