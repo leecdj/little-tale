@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "The wind went swish around the tree house.\nThe flag flapped in the wind.\n{주인공} %PLAY_ACT%.\n{주인공} climbed up the ladder.\nRoll, roll, roll!\nA little shell stopped right at {주인공}’s feet.\n“Why is this here?”",
+    "Tiny letters were pressed into the shell.\n{주인공} %APPROACH_ACT%.\nCounting one by one, one of the names was {주인공}’s own.\n“Only two?”\nThe third spot was completely blank.\n“Who will write a name here?”",
+    "{주인공} gave the three chairs a tap, one count each.\n“Friend?”\nNot a sound came back.\nBut under a chair there was a little footprint.\nThe footprints led all the way down the ladder.\n“Whose footprints are these?”",
+    "{주인공} climbed down the ladder very carefully.\n“I will find who made these footprints!”\nJust then, %HELPER% came over.\n“This way!”\nThe footprints had wet sand on them.\n“Let’s go to the water!”",
+    "The two of them followed the footprints.\nRustle!\nA squirrel family pushed past a big leaf and blocked the path.\n“May we go past?”\n{주인공} %OBSTACLE_ACT%.\nThe squirrel family moved aside.\n“Thank you!”",
+    "Footprints showed up again on the sand by the water.\nA laugh came from somewhere.\n“Who is there?”\nThe two of them %MID_ACT%.\nBut no one answered.\nThe footprints led to a big tree.",
+    "At the tree the footprints stopped!\n“Where did they go?”\nJust then, a rustling sound came from up above.\n{주인공} looked up fast.\nSomething moved between the leaves.\n“Friend, is that you?”",
+    "{주인공} and %HELPER% stopped side by side under the tree.\n“How do we find them?”\n%SOL1_ACT%\n“Oh, over there!”\nA child peeked out from between the leaves.",
+    "The child climbed down slowly and carefully.\n{주인공} smiled and reached out a hand.\n“Want to play in our tree house?”\n“Yeah!”\nThe child’s face lit up.\n“I wanted to play too!”\nThe three of them walked to the tree house together.",
+    "“We found our third friend!”\n{주인공} %CELEBRATE_ACT%.\nThe new friend pressed a name into the blank spot on the shell.\n“This is my spot!”\nThen the new friend plopped right into the empty chair.\n“Let’s all three play together again tomorrow!”"
+  ]
+}

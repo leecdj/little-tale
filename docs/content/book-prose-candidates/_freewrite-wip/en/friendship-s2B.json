@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "Warm sunshine settled on the grassy field.\nKids were laughing and kicking a ball across the playground.\n{주인공} %PLAY_ACT%.\nJust then, one ball came rolling, rolling over.\nThump!\n{주인공} caught the ball in a big hug.\n“Huh? What’s that smell?”",
+    "From somewhere, a yummy smell came floating by.\n{주인공} %APPROACH_ACT%.\nFollowing the smell, {주인공} found a little basket.\nInside was a soft pile of bread and fruit.\nA picnic blanket lay folded beside it.\n“Wow!”\n“It’s our class picnic basket! Someone left it for all of us to share!”",
+    "All the kids gathered around in a rush.\n“Let’s share and eat together!”\n{주인공} began to count the snacks, one by one.\n“Seven, eight, nine…”\nHuh?\nThere were more open hands than snacks.\n“Oh no! What if there isn’t enough?”",
+    "{주인공} looked around at the friends.\n“Don’t worry, I’ll find a way to share it fair and even!”\nJust then, %HELPER% came over.\n“Then let’s think it out together.”\n{주인공} nodded.\n“Okay!”",
+    "{주인공} and %HELPER% looked at each other and spread the picnic blanket out wide.\nThe snack basket went right in the middle.\n“Let’s share them here, one by one!”\nWhoosh!\nThe sprinkler sprayed water everywhere.\n{주인공} hugged the basket tight and %OBSTACLE_ACT%.\nThe snacks stayed dry and safe.",
+    "{주인공} slid the picnic blanket over to where the squirt could not reach.\nThe basket went back in the middle.\nThe kids sat down in a circle, excited.\n{주인공} %MID_ACT%.\n“Take one at a time, everybody!”\nOne by one, the snacks vanished.\nClunk!\nIn no time, the basket was empty inside.",
+    "The friend at the very back turned away quietly.\n“I’m okay. You eat first.”\n{주인공} called the friend back.\n“No!”\n“It’s only a picnic if we eat together!”\nBut there were no snacks left.\n“What do we do? We need just one more!”",
+    "{주인공} and %HELPER% stood close beside the friend with empty hands.\n“Wait just a little!”\nJust then!\n%SOL1_ACT%\n“Wow, thank you!”\nThe friend had a snack in hand too.",
+    "Everyone had a snack in hand!\nThe sprinkler stopped with a hush, as if its job was done.\n“All together!”\n“Share, share, let’s all share!”\nThe voices spread right across the field.\nEveryone munched away, Yum, yum!",
+    "“Sharing all together tastes even better!”\n{주인공} %CELEBRATE_ACT%.\nThe friends shared snacks with each other too.\n“Let’s share again tomorrow!”\n“Promise!”\nLaughter filled the grassy field."
+  ]
+}

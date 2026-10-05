@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "The spring breeze blew softly on Picnic Hill.\n“Wow, I can see all the way over there!”\n{주인공} gently let go of the balloon string.\nThe balloon floated up into the sky.\n“Wow, it’s going so high!”\n{주인공} %PLAY_ACT%.\n“Huh? What’s that sound?”",
+    "From the edge of the picnic blanket came a little flap, flap.\n{주인공} %APPROACH_ACT%.\nA little bird was huddled on the picnic blanket.\n“Yikes, a bird!”\n“Birdie, what are you doing here?”",
+    "One of the bird’s wings was drooping down.\n{주인공} crouched down very gently.\n“Are you okay, little bird?”\n“Does it hurt a lot?”\nThe bird did not move at all.\n“Your wing won’t fold up!”\n“You can’t fly away like this!”",
+    "{주인공} squeezed both fists tight.\n“I’ll help you for sure!”\nJust then, %HELPER% came over.\n“If the bird gets scared, it will hurt even more, right?”\n“Okay! Let’s help the bird not feel scared.”",
+    "{주인공} made a cozy spot for the bird to rest.\nThe bird curled up into a little ball.\nJust then, whoosh!\nThe picnic things floated up into the air.\n“Oh no, the bird will get scared!”\n{주인공} %OBSTACLE_ACT%.",
+    "The wind calmed down.\n{주인공} %MID_ACT%.\nThe bird lifted its head a little.\n“Are you okay now, little bird?”\nThe bird moved its wing a little, then stopped.\nJust then, snap!\nA branch broke with a loud crack.",
+    "Yikes! The bird jumped in fright!\nTumble, tumble!\nThe bird rolled down the hill to get away!\n“Oh no, it’s dangerous with that hurt wing!”\n{주인공}’s heart went thump, thump, thump.\n“Let’s follow, quick!”",
+    "{주인공} scooped up the picnic blanket and ran down the hill with %HELPER%.\n“Stop, little bird!”\n%SOL1_ACT%\n{주인공} spread the picnic blanket out wide.\n“Let’s rest here.”\n{주인공} lifted the bird onto it very gently.",
+    "Just then, an animal doctor on a picnic came running.\n“Doctor, the bird is hurt!”\n“Let me take a look.”\n{주인공} picked up a branch to hold the wing steady.\nThe doctor wrapped the wing up with that branch.\nThe drooping wing folded up again.\n“Phew, it’ll be okay now!”",
+    "“We did it together!”\n{주인공} %CELEBRATE_ACT%.\nThe bird wiggled its wing a little.\n“It doesn’t hurt now, right?”\nThe bird looked at {주인공} and blinked.\n“We’ll come see you tomorrow too. We promise!”"
+  ]
+}
