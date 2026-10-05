@@ -28,11 +28,22 @@ const OUT = process.argv[4] ?? `/tmp/freewrite-${THEME}-en-brief`;
 mkdirSync(OUT, { recursive: true });
 const REPO_EN = `${BOOK_PROSE_DIR}/en`;
 
-/** 코퍼스 정본 지도 — 한 한국어 줄에 영어가 **하나뿐인** 것만 싣는다(갈린 줄은 강제하지 않는다). */
+/**
+ * 코퍼스 정본 지도 — 한 한국어 줄에 영어가 **하나뿐인** 것만 싣는다(갈린 줄은 강제하지 않는다).
+ *
+ * 🔴 **재저작 중인 테마는 정본의 재료가 될 수 없다**(2026-10-05 실사고).
+ * 지도는 라이브 한국어와 라이브 영어를 **같은 쪽·같은 줄 번호로** 짝지어 만든다. 그런데
+ * 한국어를 먼저 승격하고 이 생성기를 돌리면, 그 테마만 「**새** 한국어 ↔ **옛** 영어」가 짝이 되어
+ * 지도가 통째로 틀린다 — 그리고 브리핑은 그것을 「반드시 이 영어를 그대로 쓰세요」로 넘긴다.
+ * 우정 라운드에서 실제로 그렇게 됐고(이음말 어긋남 12건 + 조용히 밀린 줄들), 모험 라운드는
+ * 승격 **전에** 뽑아서 깨끗했다 — 즉 **결과가 명령 순서에 달려 있었다.**
+ * 순서에 안 흔들리게, 지금 재저작하는 테마는 재료에서 뺀다.
+ */
 const canon = new Map<string, string>();
 {
   const diverged = new Set<string>();
   for (const f of listProseFiles(REPO_EN, 10)) {
+    if (f.startsWith(`${THEME}-`)) continue;   // 이 테마는 지금 한·영이 어긋나 있을 수 있다
     const ko = JSON.parse(readFileSync(`${BOOK_PROSE_DIR}/${f}`, "utf8")).pages as string[];
     const en = JSON.parse(readFileSync(`${REPO_EN}/${f}`, "utf8")).pages as string[];
     for (let p = 0; p < Math.min(ko.length, en.length); p++) {

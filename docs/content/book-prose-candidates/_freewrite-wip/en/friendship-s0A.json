@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "Sunlight came tapping down onto the playground.\n{주인공} raced over to the sandbox.\nDown the slide {주인공} went, whooosh!\n“I’m the playground boss!”\n{주인공} %PLAY_ACT%.\n“What was that sound?”",
+    "Sniffle, sniffle.\nSomewhere nearby, someone was crying.\n{주인공} %APPROACH_ACT%.\nA friend had their face buried in their knees.\n“Are you okay?”\n“Why are you crying?”",
+    "The friend quietly shared a secret.\n“Nobody wants to play with me.”\n{주인공} crouched down beside the friend.\n“Wanna play with me?”\nThe friend shook their head.\n“No.”\n“You’ll go away soon too.”",
+    "But {주인공} did not go away.\n“I won’t go.”\n“Promise.”\nJust then, %HELPER% came over.\n“The jungle gym is quiet.”\n“Ask again softly.”",
+    "“Want to walk to the jungle gym together?”\nWhen the friend stood up, the three of them walked side by side.\nHuh?\nA great big seesaw blocked the way.\n{주인공} %OBSTACLE_ACT%.\nThe three of them got past the seesaw safely.\n“There it is!”",
+    "The three of them stopped in front of the jungle gym.\nThe friend pulled one foot back.\n“It’s so high. I’m scared.”\n“It’s okay if we go together!”\n{주인공} %MID_ACT%.\nThe two of them climbed the jungle gym one bar at a time.\n“Don’t let go of my hand!”",
+    "Oh no!\nHalfway up the jungle gym, the friend’s foot slipped!\n“Ahh! I’m going to fall!”\nThe hand {주인공} was holding slipped right out!\nThe friend just barely grabbed a metal bar and hung on.\nTwo little feet swung in the air, wibble wobble.\n{주인공}’s heart went thump, thump, thump.\n“Hold on just a little longer!”",
+    "%HELPER% came running toward the jungle gym, pitter patter.\n{주인공} and %HELPER% traded a quick look.\nAnd {주인공} leaned in close to the friend.\n%SOL1_ACT%\nThe friend let out a long breath, whew.\n“Thank you, thank you so much!”\n“I’m so glad!”",
+    "{주인공} softly reached out a hand again.\n“Wanna play with me?”\nThe friend’s eyes went round and wide.\n“You didn’t go away.”\nThe two hands held on tight, pinky and all.\n“Yes, I want to play with you!”",
+    "“We’re friends at last!”\n{주인공} %CELEBRATE_ACT%.\nTwo sets of footprints dotted the sand side by side.\nThe friend held {주인공}’s hand tight.\n“My friend.”\n“Tomorrow let’s ride the seesaw together!”"
+  ]
+}

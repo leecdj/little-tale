@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "The spring breeze blew softly on Picnic Hill.\n“Wow!”\n“The smell of grass tickles my nose!”\n{주인공} %PLAY_ACT%.\nJust then, a colorful picnic blanket caught {주인공}’s eye.\n“Huh? Why is nobody here?”",
+    "Looking closely, one side of the picnic blanket was all puffed up.\n{주인공} %APPROACH_ACT%.\n“Huh? What’s that?”\nWhen {주인공} lifted it very carefully, a lunchbox peeked out.\n“Someone must have forgotten it!”",
+    "{주인공} looked all around for the owner.\n{주인공} asked a kid standing nearby.\n“Is this your lunchbox?”\n“No. Mine is right here.”\nThe lunchbox had no name on it.\n{주인공} gave a little tilt of the head.\n“Then whose could it be?”",
+    "{주인공} softly covered the lunchbox back up.\n“We have to find the owner!”\nJust then, %HELPER% came over.\n“Look, the grass over there is pressed down!”\n“Really?”\n{주인공}’s eyes sparkled bright.\n“Someone must have gone that way!”",
+    "“Let’s wait here, all the things are still here!”\nThe two of them sat side by side next to the picnic blanket.\nJust then, whoosh!\nThe wind made everything float up into the air.\n“We have to catch them!”\n{주인공} %OBSTACLE_ACT%.\nNot one thing was lost.",
+    "The wind stopped.\n{주인공} looked around beside the picnic blanket.\nA small medicine bag was sitting there.\n“Huh? A name tag!”\n{주인공} %MID_ACT%.\nThere were no letters on it, only a little bird picture.\n“Maybe it belongs to a friend who takes care of birds!”",
+    "Just then, whoosh!\nThe wind blew again.\nThe name tag slipped right off!\n“Oh no! We can’t find the owner without it!”\n{주인공} reached out with both hands.\nBut it was too far to reach.\nThe name tag fluttered away down the hill.",
+    "{주인공} and %HELPER% ran down the hill side by side.\nThe wind stopped all at once.\n“It must have landed around here!”\n%SOL1_ACT%\n“Phew!”\n{주인공} held the found name tag tight.\n“Someone is running over from there!”",
+    "It was a child holding a little bird.\n“Oh, the bird from the picture!”\n{주인공} held out the name tag.\n“Is this name tag yours?”\n“Yes, it’s mine!”\n“I was taking care of a hurt bird and left it behind.”\n“Your picnic blanket is over there too, let’s go!”",
+    "“We did it, we found the owner!”\nThe two of them %CELEBRATE_ACT%.\nThe friend sat down in front of the picnic blanket.\n“You even kept my lunchbox safe!”\n“Thank you!”\n“Picnic Hill, let’s meet here again tomorrow!”"
+  ]
+}
