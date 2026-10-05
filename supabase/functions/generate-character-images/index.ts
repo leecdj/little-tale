@@ -246,6 +246,8 @@ GLOBAL NON-NEGOTIABLE RULES (must follow exactly):
 1) CANVAS & POSE
 - Vertical 3:4 portrait canvas (NOT square, NOT landscape)
 - FULL BODY, head-to-toe, centered, upright standing (NOT rotated)
+- Greeting the viewer with a cheerful wave, raised in a friendly hello
+- Smiling warmly with an open, happy mouth showing joy
 - Feet near bottom edge, head near top edge; character fills ~80% of frame
 
 2) SINGLE SUBJECT

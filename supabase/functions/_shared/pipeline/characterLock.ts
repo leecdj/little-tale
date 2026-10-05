@@ -232,7 +232,15 @@ prompt; Korean text there is read as part of the scene and the outfit comes out 
 1. HAIR: 정확한 색상, 길이, 스타일, 모든 액세서리 (핀, 리본, 모자)
 2. EYES: 정확한 색상, 모양, 크기, 표정
 3. FACE: 형태 (둥근/타원형/하트형), 피부색, 특징적인 부분
-4. BUILD: 체형, 키 인상, 자세
+4. BUILD: 체형·키 인상만.
+   🔴 **자세·동작·표정은 절대 쓰지 마세요.** 초상은 **인사하는 한 장면**일 뿐인데, 이 설명은
+   visualAnchor.appearance 가 되어 **본문 삽화 전 페이지 프롬프트에 박힙니다**(절대룰 #8).
+   "waving"·"raised arm"·"smiling" 같은 말이 한 번 들어가면 그 책은 **열 쪽 내내 같은 동작**을
+   하게 되고, 락은 책 한 권에 **한 번만** 뽑히므로 통째로 그 상태로 나갑니다.
+   실측(2026-10-05): 인사 자세 초상에서 이 금지문이 없으면 build 가
+   "standing upright with a friendly, waving posture" 로 나왔다. 넣으니 3/3 깨끗했다.
+   몸(체형·크기·비율)은 쓰되 **그 몸이 지금 하고 있는 일**은 빼세요.
+
 5. OUTFIT: 정확한 색상, 패턴, 옷 종류, 어떤 브랜드 영감 디테일
 6. ACCESSORIES: 안경, 가방, 스카프, 모든 테마 아이템 + 그것들의 정확한 모습
 7. SIGNATURE: 이 캐릭터를 한눈에 알아볼 수 있게 만드는 1-2 문장
