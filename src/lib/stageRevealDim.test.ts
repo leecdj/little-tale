@@ -74,3 +74,45 @@ test("감속 사용자에게도 어둠 자체는 남는다 — 끄는 것은 덮
     "감속에서 어둠을 통째로 끈다 — 그 아이만 「뒤에 아무것도」를 못 본다",
   );
 });
+
+/* ───────────────────────────────────────────────────────────────────────────
+   🔴 **카드와 띠는 한 쌍이다** — 편집장 2026-10-05
+   「세로형이 좋아, 그냥 좀더 키우지, 띠를 좀더 줄여서도」
+
+   데스크톱 카드를 키우면 그만큼 띠가 **위로 비켜** 줘야 한다. 한쪽만 바꾸면
+   ①카드만 키움 → 카드가 띠를 파고든다 ②띠만 줄임 → 띠 밑이 빈다.
+   두 값이 **다른 파일**에 있어서(카드=StoryStudio · 띠=StudioChatLog) 더 쉽게 어긋난다.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+test("🔴 카드가 띠를 파고들지 않는다 — 두 파일의 값이 맞물려 있다", () => {
+  const chatLog = read("src/components/studio/StudioChatLog.tsx");
+
+  const cardW = Number(/md:w-\[(\d+)px\]/.exec(studio)?.[1] ?? 0);
+  const bandBottom = Number(/md:bottom-\[(\d+)px\]/.exec(chatLog)?.[1] ?? 0);
+  assert.ok(cardW > 0, "데스크톱 카드판 폭을 찾지 못했다");
+  assert.ok(bandBottom > 0, "띠 아래 여백을 찾지 못했다");
+
+  /* 실측 기준(1280×800): 카드는 2단 + gap 10, 세로비 290/246, 아래 여백 20. */
+  const H = 800;
+  const one = (cardW - 10) / 2;
+  const cardH = one * (290 / 246);
+  const cardTop = H - 20 - cardH;
+  const bandBottomY = H - bandBottom;
+
+  assert.ok(
+    cardTop >= bandBottomY,
+    `카드 위(${Math.round(cardTop)})가 띠 아래(${bandBottomY})보다 높다 — 카드가 띠를 덮는다. ` +
+      `카드판 ${cardW}px 이면 띠 bottom 은 최소 ${Math.ceil(H - cardTop)}px 이어야 한다`,
+  );
+  assert.ok(
+    cardTop - bandBottomY < 60,
+    `카드와 띠 사이가 ${Math.round(cardTop - bandBottomY)}px 비었다 — 띠를 그만큼 줄인 보람이 없다`,
+  );
+});
+
+test("🔴 카드가 밀리를 안 가린다 — 왼쪽 끝이 밀리 오른쪽보다 멀어야 한다", () => {
+  /* 실측: 밀리 오른쪽 끝 464 · 카드판 오른쪽 여백 43 · 화면 1280. */
+  const cardW = Number(/md:w-\[(\d+)px\]/.exec(studio)?.[1] ?? 0);
+  const left = 1280 - 43 - cardW;
+  assert.ok(left > 464, `카드 왼쪽 끝(${left})이 밀리 오른쪽(464)을 파고든다`);
+});

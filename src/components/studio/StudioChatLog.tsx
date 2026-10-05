@@ -238,7 +238,10 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                     짧은 턴에서는 종전과 같은 자리에 선다. */
             "pointer-events-none absolute top-0 bottom-[449px] left-[28px] right-[16px] z-10 " +
             "flex flex-col justify-end overflow-y-auto overscroll-contain stage-band-fade " +
-            "md:bottom-[317px] md:left-[395px] md:right-[46px]" +
+            /* 🔴 띠 아래 여백 — 편집장 2026-10-05 로 317 → **380px**(띠 328→265px, 한 줄쯤 덜 보인다).
+               카드를 키우느라 비켜 준 자리다(`StoryStudio` 의 `md:w-[610px]` 과 한 쌍).
+               ⚠️ 한쪽만 바꾸면 안 된다: 이 값만 줄이면 띠 밑이 비고, 카드만 키우면 카드가 띠를 덮는다. */
+            "md:bottom-[380px] md:left-[395px] md:right-[46px]" +
             /* 🔴 [불이 꺼진다 2026-10-01] 편지가 떠 있는 동안 띠를 **투명하게** 비운다.
                  어둠만 깔아서는 부족했다 — 실화면에서 「보리를 만나봐!」가 띠의 질문 문장과
                  **글자끼리 겹쳐** 둘 다 안 읽혔다(암전은 밝기를 낮출 뿐 글자를 지우지 않는다).
