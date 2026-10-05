@@ -3275,7 +3275,7 @@ const PreviewStory = () => {
             >
               <Music className="w-4 h-4" aria-hidden />
             </Button>
-            <Button variant="ghost" size="sm" aria-label="제목·작가 수정" className="h-9 w-9 p-0 rounded-xl touch-target short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm" onClick={() => setIsEditDialogOpen(true)}>
+            <Button variant="ghost" size="sm" aria-label="제목 수정" className="h-9 w-9 p-0 rounded-xl touch-target short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm" onClick={() => setIsEditDialogOpen(true)}>
               <Edit className="w-4 h-4" />
             </Button>
           </div>

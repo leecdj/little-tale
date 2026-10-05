@@ -100,9 +100,17 @@ test("🔒 「제목 수정」 창은 작가 이름을 건드린다고 말하지
   const src = read("../pages/PreviewStory.tsx");
   assert.doesNotMatch(src, /htmlFor="author"/, "작가 이름 입력이 되살아났다 — 저장되지 않는 칸이다");
   assert.doesNotMatch(src, /제목과 작가명이/, "토스트가 아직 작가명을 바꿨다고 말한다");
-  assert.doesNotMatch(src, /제목 \/ 작가 수정/, "창 제목이 아직 작가를 고칠 수 있다고 말한다");
+  /* 🔴 구분자를 고정하지 않는다 — 창 제목은 슬래시, 진입 버튼 `aria-label`은 가운뎃점으로
+     달랐다(「제목 / 작가 수정」 vs 「제목·작가 수정」). 한 쪽만 적었더니 **aria-label 되돌림을
+     못 잡았다**(돌연변이로 확인). 스크린리더에만 옛 거짓말이 남는 것이 이 PR의 동기와 정반대다.
+     🔴 그리고 이 주석에 슬래시+별을 그대로 쓰면 **블록 주석이 거기서 닫혀 파일이 깨진다** —
+        실제로 한 번 깨뜨렸고, 그때 「원복 상태에서도 빨간불」이라 가드가 고장난 걸 알았다. */
+  assert.doesNotMatch(src, /작가\s*수정/, "창 제목·버튼 이름이 아직 작가를 고칠 수 있다고 말한다");
   // 표지 바이라인 복원은 **그대로 살아 있어야 한다** — 칸만 뺀 것이지 이름을 지운 게 아니다.
-  assert.match(src, /setAuthorName\(resolveAuthorName/, "표지 바이라인 복원이 같이 지워졌다");
+  /* 🔴 복원 경로는 **둘**이다 — 세션(`resolveAuthorName`)과 DB-load(`dbAuthorName` 분기).
+     한쪽만 보면 커버리지가 절반이고, 실제로 DB 분기를 지우는 돌연변이가 안 잡혔다(검수 지적). */
+  assert.match(src, /setAuthorName\(resolveAuthorName/, "세션 복원이 지워졌다 — 표지 바이라인이 빈다");
+  assert.match(src, /if \(dbAuthorName\) setAuthorName\(dbAuthorName\)/, "DB-load 복원이 지워졌다 — 재열람 시 「어린 작가」로 떨어진다");
 });
 
 test("🔒 스튜디오 헤더 아이콘 버튼에 접근 가능한 이름이 있다", () => {
