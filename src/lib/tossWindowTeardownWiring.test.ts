@@ -16,7 +16,10 @@ const SHEET = readFileSync("src/components/CheckoutSheet.tsx", "utf8");
 test("🔴 결제창을 띄우자마자 정리 책임을 넘긴다", () => {
   // 넘기지 않으면 뒤로가기로 나간 창의 디머가 남아 화면 전체의 클릭을 먹는다(재현됨).
   assert.match(PAYMENTS, /import \{ trackTossPaymentWindow \} from "\.\/tossPaymentWindow\.ts"/);
-  const iRender = PAYMENTS.indexOf("await widgets.renderPaymentWindow()");
+  // 앵커는 **인자를 포함하지 않는다** — 2026-10-05에 `variantKey`를 넘기기 시작하면서
+  // 빈 괄호를 찾던 옛 앵커가 깨졌다. 이 테스트가 지키는 것은 «순서»(렌더 → 핸들 인계)이고,
+  // 인자 모양은 `payments.test.ts`가 따로 잠근다.
+  const iRender = PAYMENTS.indexOf("widgets.renderPaymentWindow(");
   const iTrack = PAYMENTS.indexOf("trackTossPaymentWindow(paymentWindow)");
   assert.ok(iRender > 0, "renderPaymentWindow 호출이 없다");
   assert.ok(iTrack > iRender, "핸들을 넘기는 자리가 렌더보다 앞이거나 없다");

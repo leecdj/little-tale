@@ -22,6 +22,10 @@ export interface PageStripProps {
   appendixEntry?: number;
   freeAppendixSlots?: number;
   appendixLabel?: string;
+  /** 토론 칸 수(「속마음 질문 2 + 낱말놀이 2」면 2) — 뒤장 **맨 앞**에 선다(§13.1). 0이면 종전과 같다. */
+  talkCount?: number;
+  /** 토론 칸의 이름. 소비자 문구와 **한 낱말**이어야 한다(R13 — 한 물건에 이름 둘 금지). */
+  talkLabel?: string;
   onJump: (storyPage: number) => void;
   /** 삽화를 아직 굽는 중인가 — 낱말놀이 칸을 은은히 펄스시켜 "지금 놀 수 있다"를 알린다. */
   drawing?: boolean;
@@ -61,6 +65,8 @@ export function PageStrip({
   appendixEntry,
   freeAppendixSlots = 0,
   appendixLabel = "낱말놀이",
+  talkCount = 0,
+  talkLabel = "속마음 질문",
   onJump,
   drawing = false,
   className,
@@ -69,8 +75,8 @@ export function PageStrip({
   const activeRef = useRef<HTMLButtonElement>(null);
 
   const cells = useMemo(
-    () => buildStrip({ storyPageCount, freePreviewPages, hasPaid, appendixCount, appendixEntry, freeAppendixSlots }),
-    [storyPageCount, freePreviewPages, hasPaid, appendixCount, appendixEntry, freeAppendixSlots],
+    () => buildStrip({ storyPageCount, freePreviewPages, hasPaid, appendixCount, appendixEntry, freeAppendixSlots, talkCount }),
+    [storyPageCount, freePreviewPages, hasPaid, appendixCount, appendixEntry, freeAppendixSlots, talkCount],
   );
   const active = activeCellIndex(cells, currentPage);
 
@@ -97,14 +103,20 @@ export function PageStrip({
       //    무료 낱말놀이가 결제 게이트로 튕긴다 — 지난 배치가 없앤 "무료 슬롯이 잠겨 보이던"
       //    결함의 재발이다. 부록 칸의 잠금은 `buildStrip`이 이미 칸 단위로 갈라놨다.
       //    잠긴 부록 칸도 같다 — 그 쪽 자체가 CTA 화면이라 게이트로 되돌리면 갈 곳이 없어진다.
-      if (cell.kind === "appendix" || cell.kind === "locked-appendix") return onJump(cell.page);
+      //    🔴 **토론 칸도 같은 쪽에 선다.** 토론 쪽 번호(13·14)는 본문 무료 경계(3)보다 크므로
+      //       통과시키면 CTA 게이트로 튕긴다. 토론이 붙는 책은 결제본뿐이라 지금은 `hasPaid`
+      //       덕에 지나가지만, 그 전제를 저 함수에 맡기면 결제 상태가 렌더 사이에 뒤집히는 창에서
+      //       아이가 누른 칸이 아닌 곳으로 날아간다(부록이 겪은 그 결함).
+      if (cell.kind === "appendix" || cell.kind === "locked-appendix" || cell.kind === "talk") return onJump(cell.page);
       onJump(resolveJumpTarget(cell.page, freePreviewPages, hasPaid));
     },
     [onJump, freePreviewPages, hasPaid],
   );
 
   /**
-   * 낱말놀이가 스크롤 밖에 있는가 — 오른쪽 끝 고정 칸(핀)을 띄울지의 판정.
+   * 뒤장 첫 칸이 스크롤 밖에 있는가 — 오른쪽 끝 고정 칸(핀)을 띄울지의 판정.
+   * (`data-appendix-first`는 부록이 뒤장의 전부였던 시절 이름이다 — 뜻은 「뒤장 첫 칸」이고 토론 칸도 그 자리에 온다.
+   *  셀렉터를 바꾸면 이 파일 안에서만 쓰는 이름 하나가 또 갈라지므로 뜻만 여기 적어 둔다.)
    *
    * ## 왜 필요한가 (mobile-flow 감사 MOB-P1-008)
    * **결제한** 스트립은 20칸(1002px)이라 393px 화면에서 낱말놀이가 오른쪽 **633px 밖**에 산다.
@@ -141,13 +153,27 @@ export function PageStrip({
     };
   }, [cells]);
 
-  /** 핀이 보낼 곳 — 낱말놀이 첫 칸. 전부 잠겼으면 첫 잠긴 칸(= 그 장의 CTA 화면)이다. */
-  const firstAppendixIndex = useMemo(
-    () => cells.findIndex((c) => c.kind === "appendix" || c.kind === "locked-appendix"),
+  /**
+   * 핀이 보낼 곳 — **뒤장의 첫 칸.** 전부 잠겼으면 첫 잠긴 칸(= 그 장의 CTA 화면)이다.
+   *
+   * 🔴 **토론 칸도 후보다**(fix round 1 — 지우지 말 것). 종전 조건은 `appendix` 칸만 후보로
+   *    보면서 「토론은 항상 낱말놀이 뒤라 뒤장의 첫 칸은 어느 구성에서도 낱말놀이 칸」이고
+   *    낱말놀이 0장은 「가상의 구성」이라고 적어 뒀는데, §11(뒤 4장 전부 토론)이 그 가상을
+   *    하루 동안 **라이브로** 만들었고 그때 후보가 0개가 되어 **핀이 통째로 사라졌다**
+   *    (스트립이 넘칠 때 뒤장으로 가는 단축 경로 상실). 조건을 되돌리지 않는 것이 **두 번째로
+   *    값을 했다**: §13.1(순서 역전)로 `buildStrip`이 이제 **토론 칸을 먼저** 쌓으므로 라이브
+   *    2+2의 첫 칸이 토론 칸이다 — 「뒤장 칸 아무것이나」가 세 구성(OFF 4칸 · 토론만 · 2+2)에서
+   *    **모두** 참인 유일한 식이고, 핀 문구를 **그 칸의 종류**에서 읽으므로(아래 `aria-label`
+   *    삼항) 가리키는 곳과 말이 어긋나지 않는다. 라이브 ON에서 핀은 「속마음 질문으로 가기」,
+   *    플래그 OFF에서는 종전 그대로 「낱말놀이로 가기」다.
+   *    새 낱말은 만들지 않는다(R13 — 이름은 「속마음 질문」 하나).
+   */
+  const firstBackMatterIndex = useMemo(
+    () => cells.findIndex((c) => c.kind === "appendix" || c.kind === "locked-appendix" || c.kind === "talk"),
     [cells],
   );
-  const hasAppendixCells = firstAppendixIndex >= 0;
-  const pinCell = hasAppendixCells ? cells[firstAppendixIndex] : undefined;
+  const hasBackMatterCells = firstBackMatterIndex >= 0;
+  const pinCell = hasBackMatterCells ? cells[firstBackMatterIndex] : undefined;
 
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
@@ -170,7 +196,7 @@ export function PageStrip({
    *    그만큼 좁아진다. 자리 예약을 `overflows`(스크롤과 무관)에만 걸어야 폭 변화가
    *    다시 판정을 흔드는 되먹임이 안 생긴다.
    */
-  const showPinSlot = hasAppendixCells && overflows;
+  const showPinSlot = hasBackMatterCells && overflows;
 
   return (
     <div className={cn("flex items-center gap-1.5", className)}>
@@ -192,7 +218,7 @@ export function PageStrip({
       <div className="mx-auto flex w-max items-center gap-1.5 px-1 py-1">
       {cells.map((cell, i) => {
         const isActive = i === active;
-        const isFirstAppendix = i === firstAppendixIndex;
+        const isFirstBackMatter = i === firstBackMatterIndex;
         return (
           <button
             key={cellKey(cell)}
@@ -200,8 +226,8 @@ export function PageStrip({
             type="button"
             role="tab"
             aria-selected={isActive}
-            aria-label={cellLabel(cell, appendixLabel)}
-            data-appendix-first={isFirstAppendix ? "" : undefined}
+            aria-label={cellLabel(cell, appendixLabel, talkLabel)}
+            data-appendix-first={isFirstBackMatter ? "" : undefined}
             tabIndex={isActive ? 0 : -1}
             onClick={() => go(cell)}
             className={cn(
@@ -223,14 +249,24 @@ export function PageStrip({
       </div>
     </div>
 
-      {/* 오른쪽 끝 낱말놀이 칸 — **칸 하나 = 목적지**라는 이 컴포넌트의 문법 그대로다.
+      {/* 오른쪽 끝 뒤장 칸 — **칸 하나 = 목적지**라는 이 컴포넌트의 문법 그대로다.
           "저쪽 끝에 이게 있다"를 설명 없이 말하고, 누르면 거기로 간다.
           도달하면(칸이 화면에 들어오면) 조용히 사라진다 — 같은 것이 두 개 보이지 않게. */}
       {showPinSlot && pinCell && (
         <button
           type="button"
           onClick={() => onJump(pinCell.page)}
-          aria-label={`${appendixLabel}로 가기`}
+          /* 🔴 문구는 **가리키는 칸의 종류**에서 읽는다 — 토론 칸이면 「속마음 질문으로 가기」.
+             ⚠️ 삼항을 상수로 빼지 말 것. 이 문자열이 `aria-label=` **그 줄에** 있어야
+                `check_child_korean.ts`가 a11y 전용으로 알아본다(`A11Y` 정규식은 줄 단위다) —
+                상수로 빼면 「아이가 읽는 새 문구」로 잡혀 래칫이 붉어진다(실측 2026-10-01).
+             ⚠️ **조사가 두 이름에서 다르다.** 「낱말놀이」는 받침이 없어 「로」, 「속마음 질문」은
+                받침(ㄴ)이 있어 **「으로」**다 — 하나로 쓰면 한쪽이 「질문로 가기」 비문이 된다
+                (§12 이름 교체가 실제로 만든 결함). FE에 쓸 수 있는 조사 유틸이 없어
+                (`koreanJosa.ts`는 Edge `_shared`, `fillHero`의 `batchim`은 비공개) 두 이름이
+                고정 문자열인 이 자리에서는 **갈라 적는 쪽**을 고른다. 라벨을 바꾸는 사람은
+                조사도 같이 본다 — `PageStrip.test.tsx`의 핀 두 테스트가 전문을 박아 둔다. */
+          aria-label={`${pinCell.kind === "talk" ? `${talkLabel}으로` : `${appendixLabel}로`} 가기`}
           aria-hidden={!appendixOffscreen}
           tabIndex={appendixOffscreen ? 0 : -1}
           className={cn(
@@ -260,7 +296,7 @@ function cellKey(cell: StripCell): string {
   }
 }
 
-function cellLabel(cell: StripCell, appendixLabel: string): string {
+function cellLabel(cell: StripCell, appendixLabel: string, talkLabel: string): string {
   switch (cell.kind) {
     case "cover":
       return "표지";
@@ -272,6 +308,14 @@ function cellLabel(cell: StripCell, appendixLabel: string): string {
       return `${appendixLabel} ${cell.slot}번째`;
     case "locked-appendix":
       return `잠긴 ${appendixLabel} ${cell.count}개 — 열어보기`;
+    /* 낱말놀이와 **같은 문법**(`<뒤장 이름> N번째`)이다 — 뒤장 4장은 한 여정이고 번호는
+       그 안의 자리다. 그래서 §13.1 라이브 2+2면 「속마음 질문 1·2번째 → 낱말놀이 3·4번째」로
+       이어지고, 배지 숫자·두 절의 쪽 마크와도 같은 숫자를 말한다.
+       🔴 **자[尺]가 하나로 줄었다**(스펙 §13.3 · 편집장 2026-10-02). 종전엔 뒤장 쪽 자신의 마크가
+          «제 절 안의 번호»라 3·4번째 칸이 「1 / 2」라고 쓰고 있었다. 지금은 두 절 모두
+          `BackMatterMark`로 **뒤장 통산**(1/4…4/4)을 말하므로 스트립 칸과 쪽이 한 숫자다. */
+    case "talk":
+      return `${talkLabel} ${cell.slot}번째`;
   }
 }
 
@@ -292,14 +336,20 @@ function CellFace({ cell, imageUrl, drawing }: { cell: StripCell; imageUrl?: str
     return <span className="block h-full w-full animate-pulse bg-primary/15" aria-hidden />;
   }
 
-  if (cell.kind === "appendix") {
+  /* 🔴 **토론 칸이 낱말놀이 칸과 같은 얼굴이다**(「속마음 질문 2 + 낱말놀이 2」). 뒤장 4장은 한
+     여정이고 `slot`은 그 안의 통산 번호라, 배지 색(`pieceColor(slot-1)`)이 **자리를 따라간다** —
+     §13.1로 순서가 뒤집혀도 스트립의 뒤장 네 칸은 오늘과 같은 색·같은 숫자(1,2,3,4)를 왼쪽부터
+     유지하고, 바뀌는 것은 그 칸이 어느 절로 데려가는지(aria 라벨·목적지)뿐이다.
+     ⚠️ `drawing` 펄스는 낱말놀이에만 둔다. 그 유인(결정 C-1)은 «그림 굽는 동안 할 일»인데
+        토론 쪽은 **그 쪽 삽화 위에** 서므로, 아직 안 그려진 동안 부르면 빈 띠로 데려간다. */
+  if (cell.kind === "appendix" || cell.kind === "talk") {
     return (
       <span
         aria-hidden
         className={cn(
           "grid h-full w-full place-items-center bg-peach/30",
           // 그리는 동안은 아이가 할 일이 없다 — 그 시간을 낱말놀이로 채우는 유인(결정 C-1).
-          drawing && "animate-pulse",
+          drawing && cell.kind === "appendix" && "animate-pulse",
         )}
       >
         {/*

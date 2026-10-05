@@ -23,8 +23,10 @@ import {
   SERVICE_DELIVERY_PERIOD_DETAIL,
   SERVICE_DELIVERY_PERIOD_LABEL,
 } from "@/lib/checkoutProduct";
-import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "@/lib/storyConstants";
+import { STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
+import { isBookTalkEnabled } from "@/lib/bookTalkFlag";
+import { backMatterTail } from "@/lib/backMatterCopy";
 
 /** 항목 한 줄 — 라벨/값 2열. 모바일에서도 라벨이 붙어 있어야 무엇의 값인지 안 흩어진다. */
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -53,10 +55,14 @@ const ProductInfo = () => (
         </p>
       </div>
 
+      {/* [「낱말놀이 2 + 속마음 질문 2」 2026-10-01 · Task 9·16] 아래 "상품 구성" 줄의 뒤장
+          꼬리절은 `backMatterTail`이 센다 — ON이면 "낱말놀이 부록 2장 + 속마음 질문 2장". 단일
+          소스는 `backMatterCopy.ts`(페이월 게이트·결제 시트와 숫자가 갈라지지 않는 이유).
+          ⚠️ 문장을 줄바꿈하지 않는다 — 식(`{}`) 바로 앞뒤에서 JSX가 줄바꿈 공백을
+          지워 버려 "장 +낱말놀이"처럼 띄어쓰기가 사라질 수 있다(실측). */}
       <dl className="mt-4 space-y-3 text-sm">
         <Row label="상품 구성">
-          아이가 만든 동화책 1권(본문 {STORYBOOK_PAGE_COUNT}장 + 삽화 {STORYBOOK_PAGE_COUNT}장 +
-          낱말놀이 부록 {APPENDIX_PAGE_COUNT}장) · 목소리 낭독 · 링크 공유 · 내 책장 보관
+          아이가 만든 동화책 1권(본문 {STORYBOOK_PAGE_COUNT}장 + 삽화 {STORYBOOK_PAGE_COUNT}장 + {backMatterTail(isBookTalkEnabled())}) · 목소리 낭독 · 링크 공유 · 내 책장 보관
         </Row>
         <Row label="서비스 제공기간">
           <strong className="font-semibold">{SERVICE_DELIVERY_PERIOD_LABEL}</strong> —{" "}

@@ -557,32 +557,63 @@ FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 
 ---
 
-## ⑥-2 낱말놀이(부록)를 여는가, 끝내는가
+## ⑥-2 낱말놀이(부록)를 여는가, 끝내는가, 「속마음 질문」까지 가는가
 
 부록은 **유료 전용 가치이자 무료 1장 = 전환 후크**입니다. 2026-08-06 감사 전까지 계측이
 한 줄도 없어서, 몇 명이 열고 몇 명이 끝내는지 아무도 몰랐습니다.
 
+🔴 **[ADR-0061 · 2026-10-01] 플래그 `VITE_BOOK_TALK`가 ON이 되면 아래 세 단계의 "뜻"이
+바뀝니다.** 뒤 4장이 「속마음 질문 2장 + 낱말놀이 2장」으로 접히면서(스펙 §13.1 — 속마음 질문이
+**앞**입니다. 책 길이·장수는 그대로),
+`appendix_opened`는 이제 **"뒤장(back matter)에 도달"**을 세고(낱말놀이만이 아니라 속마음
+질문까지 포함한 뒤 4장 전체의 입구), `appendix_slot_cleared`·`appendix_finished`의 **분모가
+4장에서 2장(낱말놀이만)으로 줄어듭니다** — `markSlotSolved`가 그 책에 실제로 선 장수
+(`slotCount`)를 받기 때문입니다(`src/lib/appendix/appendixBus.ts` `markSlotSolved` ·
+`src/pages/PreviewStory.tsx`의 `appendixSlotCount: 2 | 4`). 즉 **ON 전/후 구간을 같은
+숫자로 이어 읽으면 "완주율이 갑자기 올랐다"로 오독합니다** — 실제로는 완주에 필요한 장수가
+줄었을 뿐입니다. 플래그 OFF(영어 책 포함)에서는 종전과 완전히 같습니다.
+
+⚠️ **이 절의 숫자는 플래그가 ON이고 `track-funnel`이 재배포된 뒤에만 의미가 있습니다.**
+`talk_opened`는 `supabase/functions/_shared/clientFunnelStages.ts`의 서버 화이트리스트에
+새로 추가된 단계라 **Edge를 다시 배포하기 전에는 400으로 거부되고 `trackFunnel`이 그 실패를
+조용히 삼켜 "0건"으로 쌓입니다**(절대룰 #3 — `_shared/` 변경은 배포가 반영).
+
 ```sql
 SELECT
-  SUM(CASE WHEN stage = 'appendix_opened'       THEN count ELSE 0 END) AS 부록도달,
+  SUM(CASE WHEN stage = 'appendix_opened'       THEN count ELSE 0 END) AS 뒤장도달,
+  SUM(CASE WHEN stage = 'talk_opened'           THEN count ELSE 0 END) AS 속마음질문도달,
   SUM(CASE WHEN stage = 'appendix_slot_cleared' THEN count ELSE 0 END) AS 한장이라도완주,
-  SUM(CASE WHEN stage = 'appendix_finished'     THEN count ELSE 0 END) AS 네장전부완주,
+  SUM(CASE WHEN stage = 'appendix_finished'     THEN count ELSE 0 END) AS 낱말놀이전부완주,
   ROUND(
     SUM(CASE WHEN stage = 'appendix_slot_cleared' THEN count ELSE 0 END) * 100.0
     / NULLIF(SUM(CASE WHEN stage = 'appendix_opened' THEN count ELSE 0 END), 0)
-  , 1) AS 첫장완주율_퍼센트
+  , 1) AS 첫장완주율_퍼센트,
+  ROUND(
+    SUM(CASE WHEN stage = 'talk_opened' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN stage = 'appendix_opened' THEN count ELSE 0 END), 0)
+  , 1) AS 속마음질문도달율_퍼센트
 FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 ```
 
-읽는 법 — **두 숫자가 서로 다른 것을 말합니다**:
+읽는 법 — **네 숫자가 서로 다른 것을 말합니다**:
 
-- **부록도달이 낮다** → 부록까지 오는 길이 문제입니다(책을 끝까지 안 넘기거나, 읽기 위치 바의
-  낱말놀이 칸을 아무도 안 누른다). 고칠 곳은 **진입**이지 부록 안이 아닙니다.
+- **뒤장도달이 낮다** → 뒤 4장까지 오는 길이 문제입니다(책을 끝까지 안 넘기거나, 읽기 위치 바의
+  낱말놀이 칸을 아무도 안 누른다). 고칠 곳은 **진입**이지 뒤장 안이 아닙니다.
+- **속마음질문도달율** → 🔴 **[스펙 §13.1 · 2026-10-01] 뜻이 바뀌었습니다.** 뒤 4장의 순서가
+  뒤집혀 **속마음 질문이 뒤장 첫 장**이 되면서, `talk_opened`의 문턱이 `appendix_opened`와
+  **같은 쪽**이 됐습니다. 그래서 이 비율은 더 이상 「아이가 낱말놀이를 지나 속마음 질문까지
+  갔나」가 아니라 **「뒤장에 도달한 책 중 속마음 질문이 실제로 선 책의 비율」**(= 저작 커버리지)
+  입니다 — 플래그 OFF·영어 책·권 판정 실패면 분자를 안 쏩니다. 100%에 가까우면 정상이고,
+  낮으면 **저작이나 권 판정(`resolveTalkBook`)이 빈 것**이지 아이가 멈춘 것이 아닙니다.
+  ⚠️ **속마음 질문 안의 이탈은 이 넷으로 못 읽습니다** — 재려면 새 단계가 필요합니다.
 - **첫장완주율이 낮다** → 열긴 여는데 활동이 재미없거나 어렵습니다. 고칠 곳은 **활동**입니다.
-- **네장전부완주가 첫장 대비 급락** → 네 장이 하나의 여정으로 안 읽힙니다. 장수를 의심하세요.
+- **낱말놀이전부완주가 첫장 대비 급락** → ON이면 **낱말놀이 2장**이 하나의 여정으로 안 읽힌다는
+  뜻입니다(OFF라면 여전히 4장 기준). 완주(`appendix_finished`)와 속마음질문도달(`talk_opened`)을
+  섞지 않습니다 — 전자는 낱말놀이를 **푼** 것이고 후자는 속마음 질문 쪽에 **선** 것입니다.
 
-⚠️ 세션당 1회만 세므로 **어느 장이 어려운지는 이 셋으로 알 수 없습니다.** 분모가 먼저 서고
-나서 볼 문제입니다.
+⚠️ 세션당 1회만 세므로 **어느 장이 어려운지는 이 넷으로 알 수 없습니다.** 분모가 먼저 서고
+나서 볼 문제입니다. 속마음 질문 2문항(소원·내 마음) 사이의 차이도 이 계측으로는 안 갈립니다
+(세션 1회 가드라 문항별로 안 나뉩니다).
 
 ---
 

@@ -37,8 +37,11 @@ const CHROME =
 const DEFAULT_URL = "http://localhost:8080/_design";
 const DEFAULT_OUT = "/tmp/apx-sheet";
 
-/** 하네스의 뷰포트 알약 라벨 — `DesignPreview.tsx`의 `VIEWPORTS`와 **같은 글자**여야 찾는다. */
-const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이폰 390", "크게 보기 390", "짧은 창 390", "좁은 폰 320"];
+/** 하네스의 뷰포트 알약 라벨 — `DesignPreview.tsx`의 `VIEWPORTS`와 **같은 글자**여야 찾는다.
+ *  「아이패드 세로 820」(fix round 2, talk_sheet.mjs와 같은 추가) — 이 목록은 `VIEWPORTS`를
+ *  공유하는 AppendixHarness도 같이 쓰므로, 토론 쪽에서 치수를 더하면 여기도 같이 더해야
+ *  슬롯 4개 × 치수가 어긋나지 않는다. */
+const VIEWPORTS = ["데스크탑 1440", "노트북 1180", "아이패드 세로 820", "아이폰 390", "크게 보기 390", "짧은 창 390", "좁은 폰 320"];
 /** 슬롯 알약 라벨 — `APPENDIX_SLOTS`의 제목. */
 const SLOTS = ["1. 듣고 찾기", "2. 뜻 알기", "3. 글자 쌓기", "4. 질문하기"];
 

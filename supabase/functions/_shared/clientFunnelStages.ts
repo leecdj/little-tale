@@ -143,6 +143,16 @@ export const CLIENT_FUNNEL_STAGES = [
   "appendix_opened",
   "appendix_slot_cleared",
   "appendix_finished",
+  /**
+   * [「낱말놀이 2 → 토론 2」 2026-10-01] 토론 첫 쪽 **도달**. `appendix_opened`가 분모다.
+   *
+   * ⚠️ 이 줄이 없으면 서버가 400 "unknown stage"로 거부하고 `trackFunnel`이 그 실패를 삼켜
+   *    **«계측이 있는 줄 알고 0건»**이 쌓인다(2026-08-01에 실제로 그랬다 —
+   *    `appendixFunnelWiring.test.ts` 머리말). 클라 유니온과 이 목록은 한 쌍이다.
+   * ⚠️ **배포가 반영이다**(절대룰 #3) — 이 파일은 `_shared`라 `track-funnel`을 다시 배포해야
+   *    새 단계가 통과한다. 그 전까지 `talk_opened`는 400으로 떨어진다.
+   */
+  "talk_opened",
   /** 결제 후 가치 실현. 둘 다 0이면 "샀는데 아무도 안 쓴다" = 환불·불만의 선행 신호. */
   "share_created",
   "pdf_downloaded",

@@ -48,10 +48,15 @@ export interface BuildAppendixLeavesArgs {
   storyPages?: readonly { number: number; content?: string }[];
   onGoToPage?: (page: number) => void;
   /**
-   * 낱말놀이 1번이 시작되는 **스토리 페이지**(= 본문 쪽수 + 1). 레일이 슬롯 → 쪽으로
-   * 환산할 때 쓴다 — 읽기 위치 바가 쓰는 것과 **같은 식**이다(`pageStrip.ts`:
-   * `entry + s - 1`). 상수를 부록 코드에 박지 않는다(스펙 S11).
+   * **낱말놀이 1번이 서는 스토리 페이지.** 레일·「N쪽 보기」가 슬롯 → 쪽으로 환산할 때 쓴다
+   * (`entry + target - 1`). 상수를 부록 코드에 박지 않는다(스펙 S11).
    * 없으면 레일은 종전처럼 진행 표시로만 남는다.
+   *
+   * 🔴 **「뒤장 첫 쪽」이 아니다**(스펙 §13.1 이후). 속마음 질문 2장이 뒤장 앞에 서는 구성에서
+   *    낱말놀이 1번은 `본문 쪽수 + 1 + 속마음 질문 장수`다 — 호출부가 그 값을 계산해 넘긴다
+   *    (`PreviewStory.tsx`의 `wordplayEntryPage`). 뜻이 둘로 갈린 이름이라 호출부에서 뒤장
+   *    첫 쪽을 그대로 주면 레일의 「2번」이 속마음 질문 2장으로 데려간다.
+   *    토론이 없는 경로(플래그 OFF·샘플북)는 두 값이 같으므로 종전 호출이 그대로 맞다.
    */
   appendixEntry?: number;
   /*
@@ -81,6 +86,19 @@ export interface BuildAppendixLeavesArgs {
    *    포기하고 낱말 단서로 물러선다(새는 것보다 낫다). 상세 = `appendixAudio.ts` 주석.
    */
   tts?: { storyId?: string | null; childName?: string | null };
+  /**
+   * 몇 장을 세우나. 「낱말놀이 2 → 토론 2」(VITE_BOOK_TALK)는 2, 종전은 4(기본).
+   * 슬롯 3·4 분기는 그대로 둔다 — 플래그 OFF가 종전 그대로여야 한다.
+   */
+  slotCount?: 2 | 4;
+  /**
+   * **앞에 선 뒤장 장수** — 쪽 마크(`BackMatterMark`)의 번호를 뒤장 통산으로 만든다
+   * (스펙 §13.3). 속마음 질문이 앞에 서는 구성은 2 → 낱말놀이가 **3/4·4/4**를 말한다.
+   * 🔴 없으면 0 = 플래그 OFF = 종전 렌더 byte-identical(`appendixMarkParity.test.tsx`).
+   */
+  backOffset?: number;
+  /** 뒤장 전체 장수(쪽 마크의 분모). 없으면 낱말놀이 장수 — OFF는 그 둘이 같은 값이다. */
+  backTotal?: number;
 }
 
 /**
@@ -177,7 +195,7 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, s
 export function buildAppendixLeaves({
   wordSet,
   wordLanguage = "ko", authorName, mobileSpread, pageSide, hasPaid, onPayClick, storyPages, onGoToPage,
-  appendixEntry, lockedPageCount = 0, tts,
+  appendixEntry, lockedPageCount = 0, tts, slotCount = 4, backOffset = 0, backTotal,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
   if (words.length === 0) return [];
@@ -190,7 +208,7 @@ export function buildAppendixLeaves({
   const narrow = pageSide < 340;
   /** 잠긴 장이 몇 개인가 — CTA 문구가 "낱말놀이 N개 열기"로 구체적이려면 필요하다. */
   /* 장의 제목·서사가 낱말과 같은 언어여야 한다 — 낱말만 영어이고 안내가 한국어면 반쪽이다. */
-  const slots = appendixSlotsFor(wordLanguage);
+  const slots = appendixSlotsFor(wordLanguage, slotCount);
   const lockedSlotCount = slots.filter((s) => !isSlotUnlocked(s.index, hasPaid)).length;
   /* 슬롯 → 쪽 환산 — 레일과 완료 로드맵이 **같은 식**을 쓴다(두 벌이면 어긋난다). */
   const slotNav = onGoToPage && appendixEntry !== undefined
@@ -201,6 +219,7 @@ export function buildAppendixLeaves({
     const stage = (
       <AppendixStage
         wordLanguage={wordLanguage}
+        slotCount={slots.length}
         key={`apx-stage-${slot.index}`}
         words={words}
         // 레일과 삽화가 이 값을 따른다 — 장을 넘길 때마다 왼쪽 그림이 바뀐다.
@@ -220,6 +239,11 @@ export function buildAppendixLeaves({
     );
     const page = (
       <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy} narrow={narrow} lang={wordLanguage}
+        slotCount={slots.length}
+        /* 쪽 마크의 번호·분모 — 뒤장 통산이다(§13.3). 둘 다 **호출부가 아는 구조**이고
+           기본값(0 · slots.length)이 플래그 OFF의 종전 렌더를 그대로 낸다. */
+        backOffset={backOffset}
+        backTotal={backTotal}
         /* 폰은 위 래퍼가 종이를 두른다 — 겹치지 않게 여기서는 뺀다. */
         withShell={!mobileSpread}>
         {/*
@@ -244,7 +268,7 @@ export function buildAppendixLeaves({
                슬롯 1은 낱말을 들려주고 맞히면 **책 문장**을 읽어주고, 슬롯 2는 뜻을 들려주고
                **그림으로만** 고르게 한다(편집장 결정 2-A · 2026-08-06). */}
             <ListenAndFind lang={wordLanguage} questions={buildListenQuestions(wordSet, slot.index)}
-              clue={ACTIVITY_CLUE[slot.index]!} slotIndex={slot.index}
+              clue={ACTIVITY_CLUE[slot.index]!} slotIndex={slot.index} slotCount={slots.length}
               pages={storyPages} roomy={roomy} narrow={narrow} tts={tts} />
           </SlotActivity>
         ) : slot.index === 4 ? (
@@ -253,7 +277,7 @@ export function buildAppendixLeaves({
            * 종전 슬롯 4 "낱말 쓰기"(WordPaint)는 폐지됐고, 질문하기가 5번에서 여기로 왔다.
            */
           <ParentTalkCard words={words} authorName={authorName} roomy={roomy} narrow={narrow} wordLanguage={wordLanguage}
-            pages={storyPages ?? []} />
+            pages={storyPages ?? []} slotCount={slots.length} />
         ) : (
           /*
            * 슬롯 3 — **글자 쌓기**(편집장 판정 2026-08-04, `game-design` 스킬 게이트 통과).

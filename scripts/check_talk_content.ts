@@ -1,0 +1,200 @@
+/**
+ * 토론 콘텐츠 게이트 — 스펙 §3.5. `npm run talk-content` · `npm run verify`에 편입.
+ * 수치는 편집장 승인 기준형(magic s0A = 목업 v3.3)을 실측해 정한 예산이다
+ * (한 줄 ≤ 8어절 · 도움말 행 ≤ 72자 · 칩 ≤ 30자 — 컨트롤러 판정 R2, 2026-10-01).
+ * 물리적 자(눈금)는 하네스 넘침 검사다(데스크탑 576 / 폰 371) — 이 수치는 그 결과를 반영한 것.
+ */
+import { readFileSync, existsSync } from "node:fs";
+import { TALK_BOOKS } from "../src/content/talk/index.ts";
+import { lineToText } from "../src/lib/talk/fillHero.ts";
+import { quoteCore, talkQuotesAllIn, talkQuotesOf } from "../src/lib/talk/resolveTalkBook.ts";
+import { appendixBackgroundsFor, appendixThemes } from "../src/lib/appendix/wordDictionary.ts";
+import { STORYBOOK_PAGE_COUNT } from "../src/lib/storyConstants.ts";
+import type { TalkBook, TalkLine } from "../src/lib/talk/talkTypes.ts";
+
+const HERO = "토리";
+const EMOJI = /\p{Extended_Pictographic}/u;
+const words = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
+/* 인용문 정규화는 **런타임 모듈의 함수**를 쓴다(`quoteCore`) — 게이트가 제 것을 따로 가지면
+   「게이트는 통과하는데 `resolveTalkBook`은 못 찾는다」가 성립한다. 판정의 자는 한 벌이다. */
+const core = quoteCore;
+/**
+ * 어절 양 끝의 문장부호·따옴표를 떼고 정확히 그 낱말인지 본다 — 부분일치는 ‘왜가리’ 같은
+ * 오탐을 낸다. 끝만 떼면 여는 따옴표에 붙은 “왜(대사 시작)가 빠져나간다(2026-10-01 재검토) — 양 끝을 뗀다.
+ */
+const hasExactWord = (t: string, word: string) =>
+  t.trim().split(/\s+/).some((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") === word);
+
+export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
+  const v: string[] = [];
+  const at = (n: number, m: string) => v.push(`${book.theme}/${book.background}/${book.branch} 문항${n}: ${m}`);
+  /* 예비(`spare`)는 자리 다툼이 없으므로 라벨만 갈라 둔다 — 「예비1」로 읽히면 어느 쪽이
+     깨졌는지 한눈에 보인다. 문장 규칙 자체는 문항과 **완전히 같다**(아래 `lint`). */
+  const atSpare = (n: number, m: string) => v.push(`${book.theme}/${book.background}/${book.branch} 예비${n}: ${m}`);
+  if (book.items.length !== 2) v.push(`${book.theme}/${book.background}/${book.branch}: 문항 수 ${book.items.length} ≠ 2`);
+  if (book.items[0]?.kind !== "wish") at(1, "kind는 wish");
+  if (!["self", "other"].includes(book.items[1]?.kind ?? "")) at(2, "kind는 self 또는 other");
+  if (!(book.items[0]?.scene.page < book.items[1]?.scene.page)) at(2, `쪽 순서 — ${book.items[0]?.scene.page} → ${book.items[1]?.scene.page}`);
+  book.items.forEach((item, i) => {
+    /* 🔴 `n`은 **자리 번호**다 — 리프 key가 `talk-img-${n}`·`talk-${n}`이라(`talkPages.tsx`)
+       저작자가 번호를 잘못 적으면 react-pageflip이 재배치하는 배열 안에서 **key가 중복**된다
+       (React가 리프를 잘못 짝지어 그 쪽이 통째로 빈다). 게이트가 숫자 하나로 막는다.
+       ⚠️ `items`에만 건다 — 예비는 리프가 되지 않으므로 겹칠 key 자체가 없다(§12). */
+    if (item.n !== i + 1) at(i + 1, `n은 자리 번호 ${i + 1}(지금 ${item.n}) — 리프 key가 겹친다`);
+  });
+  for (const it of book.items) lint(it, (m) => at(it.n, m));
+  /* 예비 문항 풀(§12) — **문장 규칙은 똑같이** 받는다(꽂을 때 바로 써야 보관하는 의미가 있다).
+     쪽 순서·종류 순서는 안 본다: 예비는 «자리»가 없고, `other`(p3)와 `together`(p10)가 한
+     자리를 두고 겨루는 후보라 시간 순으로 줄 세울 대상이 아니다. */
+  (book.spare ?? []).forEach((it, i) => lint(it, (m) => atSpare(i + 1, m)));
+  return v;
+
+  /** 한 문항의 문장 규칙 — 문항·예비가 **같은 함수**를 지난다(규칙이 두 벌이 되지 않는다). */
+  function lint(it: TalkBook["items"][number], report: (m: string) => void): void {
+    /*
+      🔴 **쪽 번호의 범위**(최종 전수 검수 Important ② · 2026-10-01). 종전 게이트는 「1번 쪽 <
+         2번 쪽」만 봤다 — `0`·`11`·`70`이 전부 통과했고, 그러면 `buildTalkLeaves`가
+         `pages.find(...)`에서 못 찾아 **그림 없는 쪽 객체로 폴백**한다(`talkPages.tsx:75`).
+         화면에는 자리표시자가 서는데 밀리 ①은 「그 쪽 그림에 보이는 것」을 말하고 있다 =
+         없는 삽화를 설명하는 지면이다. 94문항 저작에서 오타 한 번이면 나는 결함이라, 숫자가
+         아니라 **본문 장수 상수**로 막는다(`STORYBOOK_PAGE_COUNT` — 15→10 전환 때 바뀐 값이다).
+      ⚠️ 예비(`spare`)에도 건다 — 꽂히는 순간 같은 결함이 되고, 예비의 존재 이유가 「쓸 때
+         바로 꽂을 수 있음」이다(`TalkBook.spare` 주석). 쪽 **순서**만 예비에서 빠진다.
+    */
+    const page = it.scene.page;
+    if (!Number.isInteger(page) || page < 1 || page > STORYBOOK_PAGE_COUNT) {
+      report(`쪽 번호 ${page}는 1~${STORYBOOK_PAGE_COUNT} 밖 — 그 쪽 삽화가 없어 밀리가 없는 그림을 말한다`);
+    }
+    const childLines: TalkLine[] = [...it.say, ...it.ask];
+    for (const ln of childLines) {
+      const t = lineToText(ln, HERO);
+      if (words(t) > 8) report(`8어절 초과(${words(t)}): ${t}`);
+      if (hasExactWord(t, "왜")) report(`‘왜’ 금지: ${t}`);
+      if (/라고 말하며/.test(t)) report(`글말 연결어미: ${t}`);
+      if (/[«»]/.test(t)) report(`«» 금지: ${t}`);
+      if (EMOJI.test(t)) report(`이모지: ${t}`);
+    }
+    if (it.say.length < 1 || it.say.length > 3) report(`say는 1~3줄(${it.say.length})`);
+    if (it.ask.length !== 2) report(`ask는 2줄(${it.ask.length})`);
+    if (it.ask.length > 0 && !/(있어|좋겠어)\?$/.test(lineToText(it.ask[0], HERO))) report(`ask 첫 줄은 경험 확인 꼴: ${lineToText(it.ask[0], HERO)}`);
+    /*
+      🔴 **「나도 ~」 다리 문장 요구는 폐지됐다**(규칙 A · 편집장 2026-10-02 · 스펙 §13.4).
+         게이트가 **요구하던** 줄이다 — 「나도 기다리는 동안 가슴이 콩닥거려.」 뒤에 곧바로
+         「너도 가슴이 콩닥콩닥할 때가 있어?」가 와서, 다리가 **뒤따르는 질문을 미리 말해
+         버렸다**. 이제 ①은 장면 두 줄이고 그다음이 바로 질문이다(장면 → 질문).
+      ⚠️ 되살리지 말 것. 새 검사를 보태지도 않았다 — 편집장이 **푼** 규칙이다. 「소리말은
+         ①에만」(규칙 B)은 낱말 목록이 열려 있어 기계가 아니라 사람 검수의 자다(조건 7).
+    */
+    for (const [k, t] of Object.entries(it.help)) {
+      const trimmed = t.trim();
+      if (t.length > 72) report(`도움말 ${k} 72자 초과(${t.length})`);
+      if (/요[.!?]?$/.test(trimmed) && !/주세요[.!?]?$/.test(trimmed)) report(`도움말 ${k} 요 종결 — 합니다체로(‘~주세요’만 예외): ${t}`);
+    }
+    if (it.follow.length !== 3) {
+      report(`칩은 3개(${it.follow.length})`);
+    } else {
+      const whens = it.follow.map((f) => f.when).join("|");
+      if (whens !== "바로 대답하면|모른다고 하면|다른 얘기를 하면") report(`칩 라벨 고정 위반: ${whens}`);
+      for (const f of it.follow) if (f.say.length > 30) report(`칩 30자 초과: ${f.say}`);
+      if (!it.follow[2].say.startsWith("그 얘기도 좋아")) report(`셋째 칩은 「그 얘기도 좋아」로 시작`);
+    }
+    if (prose !== null) {
+      for (const ln of childLines) for (const p of ln) {
+        if (typeof p !== "string" && !prose.includes(core(p.q))) report(`인용문이 산문에 없음: ${p.q}`);
+      }
+    }
+  }
+}
+
+/** 배경 → 시드 인덱스(팔레트 순서) → 산문 파일 `docs/content/book-prose-candidates/<theme>-s<seed><branch>-10p.json` */
+export function proseAt(theme: string, background: string, branch: "A" | "B"): string | null {
+  const seed = appendixBackgroundsFor(theme).indexOf(background);
+  if (seed < 0) return null;
+  const path = `docs/content/book-prose-candidates/${theme}-s${seed}${branch}-10p.json`;
+  if (!existsSync(path)) return null;
+  return (JSON.parse(readFileSync(path, "utf8")).pages as string[]).join("\n");
+}
+
+/** 그 권 자신의 산문. 인용문 검사(`checkTalkBook`)가 쓴다. */
+export const proseFor = (book: TalkBook): string | null => proseAt(book.theme, book.background, book.branch);
+
+/** 형제 분기 — 한 (테마, 배경) 짝에는 A·B 둘뿐이다(팔레트 구조). */
+const sibling = (branch: "A" | "B"): "A" | "B" => (branch === "A" ? "B" : "A");
+
+/**
+ * 🔴 **분기 모호성 — 저작 시점에 깨져야 하는 계약**(최종 전수 검수 Important ③ · 2026-10-01).
+ *
+ * FE는 그 책이 A인지 B인지 모른다. `resolveTalkBook`은 테마·배경이 같은 후보 중 **인용문이
+ * 전부 그 책 산문에 있는 권이 정확히 하나일 때만** 돌려주고, 아니면 `null`을 낸다 — 그러면
+ * 독자는 조용히 종전 낱말놀이 4장을 받는다. 그런데 **결제 문구는 플래그만 읽는다**
+ * (`backMatterCopy`) — 이미 「속마음 질문 2장」을 약속한 상태다. 즉 모호한 권 하나가
+ * 「돈 받고 안 준 쪽」이 되고, 아무 로그도 남지 않는다.
+ *
+ * 그래서 저작 때 묻는다: **그 권의 인용문 열쇠가 형제 분기의 산문으로도 전부 참이 되는가.**
+ * 참이면 두 가지 중 하나가 일어난다 —
+ *   ① 형제도 저작돼 있으면 후보가 둘이라 `null`(조용한 폴백 = 거짓 약속)
+ *   ② 형제가 아직 저작 전이면, **형제 책을 읽는 독자에게 이 권의 문항이 뜬다**(더 나쁘다 —
+ *      밀리가 그 책에 없는 장면을 말한다)
+ * 둘 다 「인용문이 권을 특정하지 못한다」는 한 원인에서 나오므로 한 검사로 막는다.
+ *
+ * 판정식은 **런타임과 같은 함수**(`talkQuotesAllIn`)다 — 여기서 인용문을 다시 긁으면 두 셈이
+ * 갈리는 날 게이트가 초록인 채 라이브만 못 고른다.
+ */
+export function checkBranchUniqueness(
+  books: readonly TalkBook[],
+  proseOf: (theme: string, background: string, branch: "A" | "B") => string | null = proseAt,
+): string[] {
+  const v: string[] = [];
+  for (const b of books) {
+    const other = sibling(b.branch);
+    const otherProse = proseOf(b.theme, b.background, other);
+    const quotes = talkQuotesOf(b);
+    if (otherProse === null) {
+      v.push(`${b.theme}/${b.background}: 분기 ${other} 산문 파일이 없어 ${b.branch}의 유일성을 증명할 수 없다 — 배경 이름·시드 확인`);
+      continue;
+    }
+    if (quotes.length === 0) {
+      v.push(`${b.theme}/${b.background}: 분기 ${b.branch}에 책 인용문({q})이 0개 — 열쇠가 없으면 ${other}와 구분되지 않는다(문항에 {q} 한 줄 이상)`);
+      continue;
+    }
+    if (talkQuotesAllIn(b, otherProse)) {
+      v.push(
+        `${b.theme}/${b.background}: 분기 ${b.branch}의 인용문이 분기 ${other} 산문에도 전부 있다 — resolveTalkBook이 ${b.branch}/${other}를 구분하지 못한다(인용문: ${quotes.join(" / ")})`,
+      );
+    }
+  }
+  return v;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const violations: string[] = [];
+  for (const b of TALK_BOOKS) {
+    // 책 한 권이 망가져도(예상 못한 throw) 나머지 47권 검사와 진행판은 계속 돈다 — fail-loud(위반으로 기록), fail-silent 금지(죽지 않음).
+    try {
+      const prose = proseFor(b);
+      if (prose === null) violations.push(`${b.theme}/${b.background}/${b.branch}: 산문 파일 없음(배경 이름 또는 시드 확인)`);
+      violations.push(...checkTalkBook(b, prose));
+    } catch (e) {
+      violations.push(`${b.theme}/${b.background}/${b.branch}: 검사 중 예외 — ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  /* 분기 모호성 — 권별 검사가 아니라 (테마, 배경) 짝의 성질이라 따로 돈다(위 머리 주석). */
+  try {
+    violations.push(...checkBranchUniqueness(TALK_BOOKS));
+  } catch (e) {
+    violations.push(`분기 모호성 검사 중 예외 — ${e instanceof Error ? e.message : String(e)}`);
+  }
+  // 저작 진행판 — 테마별 몇 권이 들어왔나(미착수는 결함이 아니라 «아직»)
+  for (const theme of appendixThemes()) {
+    const have = TALK_BOOKS.filter((b) => b.theme === theme).length;
+    console.log(`${theme.padEnd(10)} ${have}/8`);
+  }
+  if (violations.length) { console.error(violations.join("\n")); process.exit(1); }
+  /*
+    🔴 **분자를 항상 찍는다** — 「N/48권」은 플래그 ON의 선행조건이다(docs/BACKLOG.md). 결제
+       문구는 플래그만 읽고 모든 구매자에게 2+2를 약속하므로, 48권이 아닌 상태로 켜면 저작
+       안 된 권이 조용히 낱말놀이 4장을 받는다 = 거짓 약속. 숫자가 눈에 보여야 그 선행조건을
+       사람이 확인할 수 있다.
+  */
+  console.log(`talk-content: ${TALK_BOOKS.length}/48권 · 위반 0`);
+}

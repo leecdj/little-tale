@@ -50,6 +50,11 @@ export interface ListenAndFindProps {
   clue?: ClueKind;
   slotIndex?: number;
   /**
+   * 이 책에 실제로 선 장 수 — `markSlotSolved`가 "끝까지 갔나"를 판정하는 분모.
+   * 없으면 종전(4) — 기존 호출부는 한 글자도 안 바뀐다.
+   */
+  slotCount?: number;
+  /**
    * 맞힌 순간 **책의 그 문장**을 보여주기 위한 본문. 없으면(또는 못 찾으면) 조용히 빠진다.
    *
    * 슬롯 1·2에 넘긴다 — 같은 문장을 **다르게** 쓴다:
@@ -92,7 +97,7 @@ export interface ListenAndFindProps {
  * 오디오는 `q9/` 전역 캐시에서 온다(씨딩 완료 — `scripts/seed_appendix_tts.ts`).
  * 실패해도 조용하다 — 낱말은 글자로 화면에 있다.
  */
-export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, narrow = false, lang = "ko", tts, onAllDone }: ListenAndFindProps) {
+export function ListenAndFind({ questions, clue = "word", slotIndex = 1, slotCount = 4, pages, roomy = true, narrow = false, lang = "ko", tts, onAllDone }: ListenAndFindProps) {
   const shell = bookShellCopy(lang);
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
@@ -256,7 +261,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   const goNext = useCallback(() => {
     if (qi + 1 >= questions.length) {
       // 슬롯 1 완주 — 무대가 자라고 지도가 나타난다(§7.2 ②: 정점에 보여준다).
-      markSlotSolved(slotIndex);
+      markSlotSolved(slotIndex, slotCount);
       onAllDone?.();
       return;
     }
@@ -266,7 +271,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
     /* 다음 낱말도 **스피커부터**다 — 단서를 안 듣고는 고를 수가 없으니 이 유도는 온보딩이
        아니라 규칙 그 자체다. 그래서 문항마다 되살아나고, 누르면 그 문항 동안 사라진다. */
     setCued(false);
-  }, [qi, questions.length, onAllDone, slotIndex]);
+  }, [qi, questions.length, onAllDone, slotIndex, slotCount]);
 
   if (!q) return null;
   /**

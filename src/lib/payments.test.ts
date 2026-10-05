@@ -7,7 +7,9 @@ import {
   isWidgetClientKey,
   openTossPaymentWindow,
   paymentErrorMessage,
+  PAYMENT_UI_VARIANT_KEY,
 } from "./payments.ts";
+import { readFileSync } from "fs";
 
 const base = {
   isAnonymous: true,
@@ -148,4 +150,48 @@ test("openTossPaymentWindow: 위젯 키가 아니면 SDK를 부르지 않고 실
 test("paymentErrorMessage: 사용자 취소는 오류가 아니라 취소 문구", () => {
   assert.match(paymentErrorMessage({ code: "USER_CANCEL" }), /취소/);
   assert.match(paymentErrorMessage({ code: "PAY_PROCESS_CANCELED" }), /취소/);
+});
+
+/**
+ * 결제 UI(variantKey) 계약 — **이 값이 어느 상점(MID)으로 결제가 접수될지를 정한다.**
+ *
+ * 사고(2026-10-05): variantKey를 안 넘겨 «기본 결제 UI»를 썼는데, 이 계정은 MID가 둘이고
+ * 기본 UI가 **계약 미완료 상점**(vwondeq6v7)에 묶여 있었다. 라이브 전환 뒤 모든 결제가
+ * ABORTED / NOT_AVAILABLE_PAYMENT_BY_MERCHANT로 중지됐다.
+ *
+ * 모양이 중첩 객체(`{variantKey:{paymentMethod}}`)인 것이 핵심이다 — 평평한 문자열로
+ * 넘기면 SDK가 조용히 무시하고 기본 UI로 떨어져 **같은 사고가 그대로 재발한다.**
+ * 타입이 1차 방어이고, 이 테스트가 «넘기는 것 자체»를 잠근다.
+ */
+test("결제 UI 이름이 비어 있지 않다 — 비면 기본 UI(미계약 MID)로 떨어진다", () => {
+  assert.equal(typeof PAYMENT_UI_VARIANT_KEY, "string");
+  assert.ok(PAYMENT_UI_VARIANT_KEY.trim().length > 0, "variantKey가 비었다");
+});
+
+test("renderPaymentWindow에 variantKey를 중첩 객체로 넘긴다", () => {
+  const src = readFileSync(new URL("./payments.ts", import.meta.url), "utf8");
+  const code = src
+    .split("\n")
+    .filter((l) => {
+      const t = l.trim();
+      return t && !t.startsWith("//") && !t.startsWith("*") && !t.startsWith("/*");
+    })
+    .join("\n");
+
+  const at = code.indexOf("renderPaymentWindow(");
+  assert.ok(at > 0, "renderPaymentWindow 호출을 못 찾았다 — 이름이 바뀌었으면 이 테스트도 고친다");
+  const win = code.slice(at, at + 220);
+
+  assert.ok(
+    !/renderPaymentWindow\(\s*\)/.test(win),
+    "renderPaymentWindow를 인자 없이 부른다 — 기본 UI(미계약 MID)로 떨어져 결제가 전부 중지된다",
+  );
+  assert.ok(
+    /variantKey\s*:\s*\{[^}]*paymentMethod\s*:/.test(win),
+    "variantKey가 중첩 객체 모양이 아니다 — 평평한 문자열은 SDK가 조용히 무시한다",
+  );
+  assert.ok(
+    win.includes("PAYMENT_UI_VARIANT_KEY"),
+    "상수를 쓰지 않고 문자열을 직접 박았다 — 콘솔 설정과의 결합이 grep으로 안 보이게 된다",
+  );
 });
