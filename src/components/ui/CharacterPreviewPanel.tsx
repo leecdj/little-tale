@@ -103,7 +103,7 @@ export const CharacterPreviewPanel = ({
             'truncate text-lg sm:text-xl font-bold leading-tight',
             name?.trim() ? 'text-foreground' : 'text-muted-foreground',
           )}>
-            {name?.trim() || '이름을 지어줄까요?'}
+            {name?.trim() || '이름을 알려 줄까요?'}
           </p>
           {(previewSignature || customSignature || previewAccent) && (
             <div className="flex flex-wrap items-center gap-1.5">

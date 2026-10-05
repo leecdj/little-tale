@@ -1,10 +1,10 @@
 ---
 adr: 0027
-status: accepted
+status: superseded
 date: 2026-07-31
 topic: product, content
 supersedes:
-superseded-by:
+superseded-by: 0062
 ---
 
 # ADR-0027: 책 본문에 아이는 등장하지 않는다 — 저자성은 표지·공유·책장에서만 표현한다

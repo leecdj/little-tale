@@ -72,13 +72,17 @@ test("🔒 `이야기 시작!` 재진입 가드가 state가 아니라 ref다", (
   assert.match(src, /startingRef\.current = false; setStarting\(false\); \}, 3000\)/, "안전 해제가 사라지면 죽은 버튼이 될 수 있다");
 });
 
-test("🔒 이름 입력 3종에 길이 상한이 있다", () => {
+test("🔒 이름·자유입력 3종에 길이 상한이 있다", () => {
   const src = read("../components/BookCreationCard.tsx");
   assert.match(src, /const NAME_MAX = 12/);
   assert.match(src, /const FREE_TEXT_MAX = 30/);
-  // character-name · author-name · customType · customSignatureItem = 4개 입력
+  /* character-name · customType · customSignatureItem = **3개** 입력.
+     🔴 2026-10-05에 4 → 3이 됐다 — 편집장이 「작가 이름 + 주인공 이름 = 아이 이름」으로
+     합쳐 `author-name` 칸이 사라졌다(`BookCreationCard.tsx`). 이 수는 **입력 개수**이지
+     상한의 세기가 아니므로, 칸이 줄면 같이 줄어야 한다. 늘어나는 방향일 때만 위험하다
+     (상한 없는 새 입력이 생긴 것) — 그때는 이 가드가 빨개져서 알려 준다. */
   const caps = src.match(/maxLength=\{(NAME_MAX|FREE_TEXT_MAX)\}/g) ?? [];
-  assert.equal(caps.length, 4, `maxLength 배선이 4개여야 한다 (현재 ${caps.length})`);
+  assert.equal(caps.length, 3, `maxLength 배선이 3개여야 한다 (현재 ${caps.length})`);
 });
 
 test("🔒 스튜디오 헤더 아이콘 버튼에 접근 가능한 이름이 있다", () => {
