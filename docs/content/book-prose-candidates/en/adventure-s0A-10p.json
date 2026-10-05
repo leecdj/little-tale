@@ -4,28 +4,28 @@
   "branch": 0,
   "label": "adventure s0A",
   "pages": [
-    "Soft leaves covered the path.\n{주인공} walked right in.\nCrunch! Crunch! with every step!\n{주인공} picked up a big bunch of leaves and threw them high.\n“It’s snowing! Leaf snow!”\n{주인공} %PLAY_ACT%.\n“I’m the treasure hunting boss!”",
-    "While playing, tap!\nSomething rolled away from {주인공}'s foot.\n“Huh? What’s this?”\n{주인공} %APPROACH_ACT%.\nA little rock appeared.\n“There’s a tree picture on it!”",
-    "{주인공} held the pebble up high.\nThe picture looked just like the big tree ahead.\n“Maybe this pebble is a treasure map!”\nAnd {주인공} put the pebble in the tree’s low hole and shouted.\n“One, two, three! Open, treasure!”\nOh no! Only a shell came out.",
-    "{주인공} brushed off empty hands.\n“I’ll find more trees like this!”\nJust then, %HELPER% came down the path.\n“I want to look too.”\n{주인공}'s heart went thump, thump!",
-    "The two of them climbed the hill.\nCrunch, crunch, the leaves sang.\nThe ground under the leaves was soft, and {주인공}'s foot sank in.\n“Whoa, it swallowed my foot!”\n%HELPER% said.\n“Let’s move to the edge.”\n{주인공} %OBSTACLE_ACT%.",
-    "{주인공} and %HELPER% reached the big treasure tree.\n{주인공} %MID_ACT%.\n“The picture is the same!”\n“One, two, three! Open, treasure!”\nSomething sparkled in the hole above.\n“Almost there!”\nThe two of them looked up.",
-    "Just then, Rrrr, rrrr.\nThe sound got louder under the tree.\nA big bear was sleeping there.\n{주인공}'s heart went thump, thump!\n%HELPER% whispered.\n“Are you scared?”\n{주인공} whispered back, a little scared.",
-    "{주인공} held still with %HELPER% and put their heads together.\n“Let’s find a way so the bear doesn’t wake up.”\n%SOL1_ACT%\nThe bear kept sleeping.\n“Phew, we did it!”\nThe two of them smiled quietly.",
-    "%HELPER% checked the bear from under the tree.\n{주인공} got up to the high hole with the pebble.\nIn a small voice, so the bear didn’t wake up.\n“One, two, three! Open, treasure!”\nClick!\nThe treasure box jumped out!\nThe two of them hugged the box and walked far away from the bear.",
-    "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nInside the box, an acorn crown sparkled.\n“Thanks for helping me find the way!”\n“Trail, I’ll come back tomorrow!”"
+    "Fluffy leaves piled up on the path.\n{주인공} stepped in softly.\nCrunch!\n{주인공} scooped up two big handfuls of leaves and tossed them high.\n“Oh, snow! Leaf snow!”\n{주인공} %PLAY_ACT%.\n“I’m the treasure hunting boss!”",
+    "While playing, tap!\nSomething rolled away, round and round.\n“Huh? What’s this?”\n{주인공} %APPROACH_ACT%.\nIt was a little round pebble.\n“Oh, a tree picture!”",
+    "{주인공} held the pebble up high.\nBut the tree in the picture had a little round hole.\n“Wow, this must be a treasure map!”\n{주인공} slipped the pebble into a gap in the tree.\n“One, two, three! Open, treasure!”\nPlop! Only one piece of bark came out.",
+    "{주인공} brushed off empty hands.\n“That’s okay! I’ll find a tree with a hole!”\nJust then, %HELPER% came along the path.\n“Let’s look together!”\n{주인공}'s heart went thump, thump!",
+    "The two of them climbed the hill.\nCrunch, crunch, the leaves sang.\n{주인공}'s foot sank deep into a fluffy pile of leaves.\n“Oh no, the leaves ate my foot!”\n%HELPER% giggled.\n{주인공} %OBSTACLE_ACT%.",
+    "Along the leafy path, the two of them %MID_ACT%.\nAt last they reached the big treasure tree.\n“The picture is the same. We found it!”\n“One, two, three! Open, treasure!”\nSomething sparkled inside the hole.\n“It’s all covered in moss!”",
+    "But just then, snore, snore! The sound under the tree grew louder.\nOver there, a big bear was fast asleep.\n“A bear!”\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered.\n“Are you scared?”\n{주인공} whispered back, a little scared.",
+    "{주인공} and %HELPER% put their heads close together.\n“Shh, let’s find a way so the bear doesn’t wake up!”\n%SOL1_ACT%\nThe bear kept sleeping.\n“Phew, we did it!”\nThe two of them smiled quietly.",
+    "%HELPER% kept a quiet eye on the bear.\n{주인공} touched the pebble gently to the hole.\nIn a very tiny whisper, so the bear would not wake up.\n“One, two, three! Open, treasure!”\nClick!\nThe treasure box jumped out!\nThe two of them hugged the box and tiptoed away.",
+    "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nTa-da!\nInside the box, an acorn crown sparkled.\n“Thanks for helping me find the way!”\n“Trail, I’ll come back tomorrow!”"
   ],
   "language": "en",
   "sourceKo": [
-    "폭신한 낙엽이 산책길에 깔렸어요.\n{주인공:이가} 쏙 들어섰지요.\n발이 닿을 때마다 바스락!\n{주인공:이는} 낙엽을 한 아름 안아 훌훌 뿌렸어요.\n“눈이다, 낙엽 눈!”\n{주인공:이는} %PLAY_ACT%.\n“나는 보물 찾기 대장!”",
-    "신나게 놀던 발끝에, 콕!\n무언가 차여 데굴 굴러갔어요.\n“어? 이게 뭐지?”\n{주인공:이는} %APPROACH_ACT%.\n작은 조약돌이 나왔어요.\n“나무 그림이 있네!”",
-    "{주인공:이는} 조약돌을 높이 들었어요.\n그림이 앞에 있는 커다란 나무와 똑같았지요.\n“조약돌이 보물 지도인가 봐!”\n그리고 조약돌을 나무의 낮은 구멍에 대고 외쳤어요.\n“하나, 둘, 셋! 열려라, 보물!”\n이런! 나온 건 껍질뿐이었어요.",
-    "{주인공:이는} 빈손을 톡톡 털었어요.\n“같은 나무를 더 찾을 거야!”\n그때 %HELPER_가% 산책길로 왔어요.\n“나도 같이 살펴볼래.”\n가슴이 두근두근 뛰었답니다.",
-    "둘은 언덕길을 올랐어요.\n바스락, 바스락, 낙엽이 노래했지요.\n낙엽 밑 땅이 물렁해서 {주인공}의 발이 쏙 들어갔어요.\n“앗, 내 발을 꿀꺽했어!”\n%HELPER_가% 말했어요.\n“가장자리로 나가자.”\n{주인공:이는} %OBSTACLE_ACT%.",
-    "커다란 보물 나무에 닿았어요.\n{주인공:이는} %MID_ACT%.\n“그림이 똑같아!”\n“하나, 둘, 셋! 열려라, 보물!”\n높은 구멍 안에서 무언가 반짝 빛났어요.\n“거의 닿는데!”\n둘은 위를 바라봤어요.",
-    "그때 드르렁, 드르렁.\n소리가 나무 아래서 커졌어요.\n커다란 곰이 자고 있었지요.\n{주인공}의 마음이 쿵쾅쿵쾅!\n%HELPER_가% 속삭였어요.\n“무서워?”\n{주인공:이는} 조금 무섭다고 속삭였답니다.",
-    "{주인공:이는} %HELPER_와% 숨을 죽이고 머리를 맞댔어요.\n“곰이 깨지 않게, 우리 방법을 찾자.”\n%SOL1_ACT%\n곰은 여전히 쿨쿨.\n“다행이야, 성공!”\n둘은 소리 없이 씩 웃었지요.",
-    "%HELPER_가% 나무 아래에서 곰 쪽을 살펴 주었어요.\n{주인공:이는} 높은 구멍에 조약돌을 대었지요.\n곰이 깨지 않게, 아주 작은 목소리로.\n“하나, 둘, 셋! 열려라, 보물!”\n찰칵!\n보물 상자가 쏙 나왔어요!\n둘은 상자를 안고 살금살금, 곰에게서 멀리 나왔답니다.",
-    "“우리가 찾았다!”\n{주인공:이는} %CELEBRATE_ACT%.\n상자 안에서 도토리 왕관이 반짝반짝 빛났지요.\n“같이 방법을 찾아 줘서 고마워!”\n“산책길아, 내일도 또 올게!”"
+    "폭신한 낙엽이 산책길에 쌓였어요.\n{주인공:이가} 사뿐 들어섰지요.\n바스락!\n{주인공:이는} 낙엽을 두 손 가득 떠서 훌훌 뿌렸어요.\n“어, 눈이다! 낙엽 눈!”\n{주인공:이는} %PLAY_ACT%.\n“나는 보물 찾는 대장이야!”",
+    "신나게 놀던 발끝에, 콕!\n뭔가 데굴데굴 굴러갔어요.\n“어? 이게 뭘까?”\n{주인공:이는} %APPROACH_ACT%.\n작고 동그란 조약돌이었지요.\n“앗, 나무 그림이다!”",
+    "{주인공:이는} 조약돌을 번쩍 들었어요.\n그런데 그림 속 나무에만 동그란 구멍이 있었어요.\n“우아, 이게 보물 지도인가 봐!”\n나무 틈에 조약돌을 쏙 넣었어요.\n“하나, 둘, 셋! 열려라, 보물!”\n뚝! 나온 건 나무껍질 한 조각뿐이었어요.",
+    "{주인공:이는} 빈손을 톡톡 털었어요.\n“괜찮아! 구멍 있는 나무를 찾을 거야!”\n그때 %HELPER_가% 산책길 저쪽에서 왔어요.\n“같이 찾아볼래!”\n{주인공:이는} 가슴이 두근두근 뛰었답니다.",
+    "둘은 언덕길을 올랐어요.\n바스락, 바스락, 낙엽이 노래했지요.\n폭신한 낙엽 더미에 {주인공}의 발이 쑥 들어갔어요.\n“앗, 낙엽이 내 발을 꿀꺽했어!”\n%HELPER_가% 까르르 웃었어요.\n{주인공:이는} %OBSTACLE_ACT%.",
+    "낙엽 길을 따라 둘은 %MID_ACT%.\n드디어 커다란 보물 나무에 닿았지요.\n“그림이 똑같아, 찾았어!”\n“하나, 둘, 셋! 열려라, 보물!”\n구멍 안에서 뭔가 반짝 빛났어요.\n“이끼가 잔뜩 끼었네!”",
+    "그런데 그때, 드르렁드르렁! 나무 아래서 소리가 커졌어요.\n저기, 커다란 곰이 쿨쿨 자고 있었지요.\n“곰이다!”\n{주인공}의 가슴이 쿵쾅쿵쾅 뛰었어요.\n%HELPER_가% 속삭였지요.\n“무서워?”\n{주인공:이는} 살짝 무섭다고 소곤거렸답니다.",
+    "{주인공:이는} %HELPER_와% 살짝 머리를 맞댔어요.\n“쉿, 곰이 깨지 않게 방법을 찾자!”\n%SOL1_ACT%\n곰은 여전히 쿨쿨.\n“다행이야, 성공!”\n둘은 소리 없이 씩 웃었지요.",
+    "%HELPER_가% 곰 쪽을 가만히 지켜보았어요.\n{주인공:이는} 구멍에 조약돌을 살짝 대었지요.\n곰이 깨지 않게 아주 작게 속삭였어요.\n“하나, 둘, 셋! 열려라, 보물!”\n찰칵!\n보물 상자가 쏙 나왔어요!\n둘은 상자를 안고 살금살금 빠져나왔답니다.",
+    "“우리가 찾았다!”\n{주인공:이는} %CELEBRATE_ACT%.\n짜잔!\n상자 안에서 도토리 왕관이 반짝반짝 빛났지요.\n“같이 방법을 찾아 줘서 고마워!”\n“산책길아, 내일도 또 올게!”"
   ]
 }
