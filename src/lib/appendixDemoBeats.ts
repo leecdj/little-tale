@@ -110,22 +110,27 @@ export const DEMO_STAGE_WORDS: readonly DemoWord[] = [
  *    이 상수들을 모른다(byte-identical 불변식).
  */
 export const DEMO_WORD_MIXED = {
-  id: 'm-castle-satangseong',
-  word: '사탕성',
+  /* 🔴 종전엔 `m-castle-satangseong`(사탕성)이었다. 샘플북 산문을 현행 코퍼스로 재생성하자
+     (`gen_sample_book.ts --meta` · 2026-10-05) **선택기가 뽑는 다섯이 달라져** 사탕성이
+     빠졌다 — `selectAppendixWords`는 산문에 실재하는 낱말만 고르고 다섯은 해시로 뽑는다.
+     새 다섯 중 종전과 가장 같은 결(성에 관한 명사)인 「성벽」으로 옮겼다. 값은 지어낸 것이
+     아니라 실제 선택기·문항 생성기 출력에서 옮겨 적었고 테스트가 매번 대조한다. */
+  id: 'm-castle-seongbyeok',
+  word: '성벽',
   /** 사전 gloss 원문 */
-  gloss: '사탕으로 지은 커다란 성이에요.',
+  gloss: '성을 빙 둘러싼 높고 두꺼운 담이에요.',
 } as const;
 
 /**
  * 보기 3장 — **실제 문항 생성기의 출력 그대로**다(`buildListenQuestions(wordSet, 1)`에서
  * 정답이 `m-castle-satangseong`인 문항의 `choices`를 뽑아, 정답만 가운데로 옮겼다 — 자리를
  * 가운데 두는 규칙은 `DEMO_CHOICES`와 같다). 오답을 눈대중으로 고르지 않고 그 함수가 실제로
- * 낸 두 낱말(`m-castle-seongbyeok`·`u-kungkwang`)을 그대로 쓴다 — 지어낸 보기면 시연이 아니다.
+ * 낸 두 낱말(`u-banjjak`·`m-castle-kkoreureuk`)을 그대로 쓴다 — 지어낸 보기면 시연이 아니다.
  */
 export const DEMO_CHOICES_MIXED: readonly DemoWord[] = [
+  { id: 'u-banjjak', word: '반짝반짝' },
   { id: 'm-castle-seongbyeok', word: '성벽' },
-  { id: 'm-castle-satangseong', word: '사탕성' },
-  { id: 'u-kungkwang', word: '쿵쾅쿵쾅' },
+  { id: 'm-castle-kkoreureuk', word: '꼬르륵' },
 ];
 
 /**
@@ -135,11 +140,11 @@ export const DEMO_CHOICES_MIXED: readonly DemoWord[] = [
  * 다섯 전부가 이 책 산문에 실제로 나온다(선택기의 `inThisBook` 필터).
  */
 export const DEMO_STAGE_WORDS_MIXED: readonly DemoWord[] = [
-  { id: 'u-kungkwang', word: '쿵쾅쿵쾅' },
-  { id: 'u-banjjak', word: '반짝반짝' },
-  { id: 'm-castle-munggae', word: '뭉게뭉게' },
-  { id: 'm-castle-satangseong', word: '사탕성' },
+  { id: 'm-castle-ppuing', word: '뿌잉뿌잉' },
+  { id: 'm-castle-mikkeul', word: '미끌미끌' },
   { id: 'm-castle-seongbyeok', word: '성벽' },
+  { id: 'u-banjjak', word: '반짝반짝' },
+  { id: 'm-castle-kkoreureuk', word: '꼬르륵' },
 ];
 
 /**
