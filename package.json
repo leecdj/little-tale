@@ -31,7 +31,7 @@
     "en-snapshot": "node scripts/check_en_snapshot.ts",
     "en-frag": "node scripts/check_palette_frag_en.ts",
     "en-consistency": "node scripts/check_en_consistency.ts",
-    "mutual-subject": "npx tsx scripts/check_mutual_subject.ts",
+    "mutual-subject": "node scripts/check_mutual_subject.ts",
     "helper-collision": "node scripts/check_helper_collision.ts en && node scripts/check_helper_collision.ts ko",
     "chat-cast": "node scripts/check_chat_cast.ts"
   },

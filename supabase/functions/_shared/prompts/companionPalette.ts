@@ -1770,7 +1770,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "엉덩이를 씰룩씰룩 흔드니 모두 깔깔 웃었어!" },
       { id: "magic.celebrate.1", bookFrag: "두 팔을 번쩍 들고 폴짝폴짝 만세 점프를 했어요", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
         result: "만세! 폴짝 뛰어오르니 모두 신나게 웃었어!" },
-      { id: "magic.celebrate.2", bookFrag: "다 같이 빙글빙글 돌며 신나게 웃었어요", label: "빙글빙글", qFrag: "손잡고 빙글빙글 돌까", display: "🤝 손잡고 빙글빙글 돌자!", value: "손잡고 빙글빙글 돌기",
+      // 🔴 bookFrag에서 「다 같이」를 뺐다(2026-10-05): 책 문장이 주어를 주므로
+      //    조각이 집합 표지를 들면 「하늘이는 **다 같이** 빙글빙글 …」이 조립된다(8권 전부).
+      //    챗 display·value·qFrag·result·카드 그림은 불변 — 책 주입용 조각만 고친다.
+      { id: "magic.celebrate.2", bookFrag: "빙글빙글 돌며 신나게 웃었어요", label: "빙글빙글", qFrag: "손잡고 빙글빙글 돌까", display: "🤝 손잡고 빙글빙글 돌자!", value: "손잡고 빙글빙글 돌기",
         result: "손잡고 빙글빙글 도니, 웃음이 빵 터졌어!" },
       { id: "magic.celebrate.3", bookFrag: "짝!\n소리 나게 하이파이브를 했어요", label: "하이파이브", qFrag: "짝! 하이파이브를 할까", display: "🖐️ 하이파이브를 하자!", value: "짝 소리 나게 하이파이브하기",
         result: "짝! 하이파이브를 하자 온 세상이 반짝 웃으며 함께 기뻐했어!" },

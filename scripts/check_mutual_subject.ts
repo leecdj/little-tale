@@ -19,13 +19,26 @@ import { paletteV2For, episodeFor } from "../supabase/functions/_shared/prompts/
 import { BOOK_PROSE_DIR, proseFileName } from "./bookProseFiles.ts";
 
 const THEMES = ["growth", "magic", "nature", "adventure", "family", "friendship"];
-/** 둘 이상이 있어야 성립하는 말 */
-const MUTUAL = /서로|나란히|바짝 붙어|마주 보|같이 손|함께 손|둘이 함께|손을 맞/;
+/**
+ * 둘 이상이 있어야 성립하는 말.
+ *
+ * 🔴 첫 판은 **상호 동작만** 봤고 «집합 표지»를 놓쳤다(검수 2026-10-05).
+ * `magic.celebrate.2`의 bookFrag가 「**다 같이** 빙글빙글 돌며 신나게 웃었어요」인데
+ * 마법 8권 전부가 `{주인공:이는} %CELEBRATE_ACT%.`라, 아이가 그 카드를 고르면
+ * **지금 이 순간에도** 「하늘이는 다 같이 빙글빙글 돌며 웃었어요」가 조립된다.
+ * 내가 막겠다고 만든 결함 유형인데 내 정규식이 못 봤다.
+ *
+ * 홑 「같이」·「함께」는 **조사 「와/과」가 앞에 오면 정상**이다(「%HELPER_와% 함께 …」).
+ * 그래서 그 둘은 선행 「와/과」가 없을 때만 센다 — 부정 선행 탐색으로 가른다.
+ */
+const MUTUAL = /서로|나란히|바짝 붙어|마주 보|같이 손|함께 손|둘이 함께|손을 맞|다\s*같이|(?<![와과]\s?)(?:같이|함께)/;
 /** 단수 주어로 토큰 줄을 여는 형태 */
 const SINGULAR = /\{주인공:이[는가]\}\s*%[A-Z0-9_]+%/;
 
 const DIR = process.argv[2];
 let hits = 0, scanned = 0, missing = 0;
+/** 🔴 비어 있는 풀은 «검사했다»가 아니라 «안 봤다»다 — 끝에 소리내어 보고한다. */
+const emptyPools = new Set<string>();
 
 for (const theme of THEMES) {
   const pal: any = paletteV2For(theme);
@@ -38,13 +51,32 @@ for (const theme of THEMES) {
       const pages: string[] = JSON.parse(readFileSync(file, "utf8")).pages;
       scanned++;
       const frag = (o: any) => String(o?.bookFrag ?? o?.value ?? "");
+      /**
+       * 🔴 **첫 판은 풀 이름을 두 개 틀렸고, 그래서 조용히 통과했다**(2026-10-05).
+       * `pal.plays`·`pal.celebrates`로 읽었는데 팔레트의 실제 키는 `playActions`·
+       * `celebrateActions`이고, `ep.approach`도 실제로는 `approaches`다.
+       * `?? []`가 그 오타를 **빈 배열로 삼켜** 「48권 0건」을 찍었다 — 검수가 실재하는
+       * 결함(`magic.celebrate.2` 「다 같이 …」)을 코드로 들고 와서야 드러났다.
+       * 그래서 아래 `emptyPools` 보고가 있다: 풀이 비면 **소리내어 실패**한다.
+       * 무음 통과는 게이트가 아니다.
+       */
       const pools: Record<string, string[]> = {
         "%MID_ACT%": (ep?.mids ?? []).flatMap((m: any) => (m.options ?? []).map(frag)),
         "%OBSTACLE_ACT%": (ep?.obstaclePlay?.options ?? []).map(frag),
-        "%APPROACH_ACT%": (ep?.approach?.options ?? []).map(frag),
-        "%PLAY_ACT%": (pal.plays ?? []).map(frag),
-        "%CELEBRATE_ACT%": (pal.celebrates ?? []).map(frag),
+        "%APPROACH_ACT%": (ep?.approaches ?? []).flatMap((a: any) =>
+          Array.isArray(a?.options) ? a.options.map(frag) : [frag(a)]),
+        "%PLAY_ACT%": (pal.playActions ?? []).map(frag),
+        "%CELEBRATE_ACT%": (pal.celebrateActions ?? []).map(frag),
+        /* 해법 카드 풀도 빠져 있었다 — 해법은 조력자 쌍마다 갈리므로
+           그 시드의 challengeSet 양쪽 해법을 모두 넣는다. */
+        "%SOL1_ACT%": [0, 1].flatMap((b) => {
+          const cs: any = pal.challengeSets?.[ep?.crisisSingle?.[b] ?? -1];
+          return (cs?.solutions ?? []).map(frag);
+        }),
       };
+      for (const [tok, frags] of Object.entries(pools)) {
+        if (frags.length === 0) emptyPools.add(`${theme} ${tok}`);
+      }
       pages.forEach((pg, i) => {
         for (const line of pg.split("\n")) {
           if (!SINGULAR.test(line)) continue;
@@ -64,4 +96,9 @@ for (const theme of THEMES) {
   }
 }
 console.log(`\n${scanned}권 검사${missing ? ` (없는 파일 ${missing})` : ""} · 비문 ${hits}건`);
-process.exit(hits ? 1 : 0);
+if (emptyPools.size) {
+  console.log(`\n🔴 카드 풀이 비어 있다 — 이 자리는 «통과»가 아니라 «안 봤다»다:`);
+  for (const e of [...emptyPools].sort()) console.log(`   · ${e}`);
+  console.log(`   팔레트 접근자 이름이 바뀌었는지 확인할 것(이 게이트가 실제로 당한 사고다).`);
+}
+process.exit(hits || emptyPools.size ? 1 : 0);

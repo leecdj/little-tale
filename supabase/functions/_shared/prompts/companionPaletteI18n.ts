@@ -497,7 +497,7 @@ const TABLE: Record<string, Record<string, BookI18n>> = {
     "magic.cs11.s3": { bookFrag: "The unicorn made candy steps on the slippery wall. The two climbed up step by step." },
     "magic.celebrate.0": { bookFrag: "wiggled and did a happy dance" },
     "magic.celebrate.1": { bookFrag: "raised both arms high and jumped for joy" },
-    "magic.celebrate.2": { bookFrag: "spun around together, laughing" },
+    "magic.celebrate.2": { bookFrag: "spun around and around, laughing" },
     "magic.celebrate.3": { bookFrag: "gave a high five with a loud clap" },
     "magic.ep0.title.0.0": { bookFrag: "Can We Light the Baby Star Again?" },
     "magic.ep0.title.0.1": { bookFrag: "Looking for the Star That Went Out" },
