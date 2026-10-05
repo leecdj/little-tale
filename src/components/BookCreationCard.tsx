@@ -63,7 +63,10 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
     rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [creationStep]);
 
-  const canProceedToPersonality = (localCharacter.type || customType) && localCharacter.name && (!isCompanionChatEnabled() || !!localCharacter.authorName?.trim());
+  /* [이름 한 칸 2026-10-05 · 편집장] 종전엔 「주인공 이름」과 「작가 이름」 두 칸이었고
+     companion 챗이 켜지면 작가 이름까지 필수였다. 이제 한 칸이 둘을 다 채우므로
+     조건도 하나다 — `authorName`은 아래 입력에서 `name`과 같은 값으로 흐른다. */
+  const canProceedToPersonality = (localCharacter.type || customType) && !!localCharacter.name?.trim();
   const resolvedSignatureItem =
     (selectedSignatureIndex !== null && !customSignatureItem
       ? SIGNATURE_ITEMS[selectedSignatureIndex]?.label
@@ -162,9 +165,10 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
             선 하나가 먹던 세로는 2px가 아니라 **22px**다(선 2px + `space-y` 간격이 한 번 더).
           - 리듬 `space-y-5`(20px) → `space-y-4`(16px). 선이 사라져 블록 경계가 간격만으로
             읽히므로 지나치게 벌리면 덩어리가 흩어진다.
-          🔴 **블록 순서는 안 건드렸다** — 주인공 이름 → 주인공 종류 → 작가 이름은 CEO 결정
-             T5(2026-07-30)이고 그 근거가 바로 아래 주석에 살아 있다. 「이름 두 칸을 나란히」로
-             세로를 더 줄이려면 그 결정을 먼저 뒤집어야 한다. */}
+          🔴 **2026-10-05에 그 결정이 뒤집혔다** — 편집장이 「작가 이름과 주인공 이름을 합쳐
+             아이 이름 하나로」로 정했다. 그래서 블록은 둘이다(이름 → 종류). T5(2026-07-30)의
+             「작가 이름은 맨 아래」는 **칸이 둘일 때의 결정**이었고, 칸이 하나가 된 지금은
+             적용 대상이 없다. 그 경위는 아래 이름 입력 주석에 옮겨 적었다. */}
       <div className="px-5 sm:px-6 pb-6 space-y-4">
         {/* ===== Step 1: Type + Name ===== */}
         {creationStep === 'name' && (
@@ -176,16 +180,28 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 한참 아래로 밀려 못 보고 지나치기 쉬웠다.
                 ⚠️ 모바일 전용 `order-*`로 하지 않는다 — 시각 순서만 뒤집히고 DOM·탭 순서는
                 그대로라 키보드·스크린리더 사용자가 다른 순서를 겪는다. 전 폭 동일 순서로 간다. */}
-            {/* Character name */}
+            {/* [이름 한 칸 2026-10-05 · 편집장 결정] 「작가 이름 + 주인공 이름 = 아이 이름」.
+                종전엔 칸이 둘이었다 — 주인공 이름(예: 루비·코코·별이 = 반려동물 결)과
+                작가 이름(예: 민준·서아 = 아이 결)이 따로였고, 아이가 둘을 다 적어야 했다.
+                이제 한 칸이다: **아이가 자기 이름을 적으면 그 이름이 주인공이 되고 표지의
+                작가도 된다.** 그래서 라벨·예시·도움말을 아이 이름 쪽으로 다 옮겼다 —
+                예시가 「루비, 코코」로 남아 있으면 아이가 반려동물 이름을 적는다.
+                ⚠️ `authorName`에 **같은 값을 같이 넣는다.** 그 필드를 읽는 자리가 29곳이고
+                   (표지 「○○ 작가」·앞 면지 「○○ 작가님께」·결제창 「○○ 작가의 동화책」·
+                   부모 프레임 「○○의 책」) 모델을 바꾸면 그 전부와 DB·공유링크까지 번진다.
+                   값만 합치면 **소비부는 하나도 안 건드린다**(가장 좁은 변경). */}
             <div className="space-y-2.5">
-              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">주인공 이름</Label>
+              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">네 이름</Label>
               <Input
                 id="character-name"
-                placeholder="예: 루비, 코코, 별이"
+                placeholder="예: 민준, 서아"
                 maxLength={NAME_MAX}
                 value={localCharacter.name || ''}
-                onChange={(e) => setLocalCharacter({ ...localCharacter, name: e.target.value })}
+                onChange={(e) => setLocalCharacter({ ...localCharacter, name: e.target.value, authorName: e.target.value })}
               />
+              {/* 화면이 **무엇에 쓰이는 이름인지** 말해 준다 — 편집장 B안의 핵심이다.
+                  이 한 줄이 없으면 아이는 「주인공 이름」을 적던 칸에 왜 자기 이름을 적는지 모른다. */}
+              <p className="text-sm text-muted-foreground">이 이름으로 주인공이 되고, 표지에 「작가」로도 적혀요.</p>
             </div>
 
             {/* Character type grid — 5 columns, generous touch targets */}
@@ -232,25 +248,6 @@ className="sm:min-h-[88px] sm:p-2"
                 className="border-dashed border-primary/60 bg-muted/30"
                 placeholder="또는 직접 입력 (예: 꽃잎 옷을 입은 요정)"
                 maxLength={FREE_TEXT_MAX}
-              />
-            </div>
-
-            {/* [T5 2026-07-30 CEO] 작가(아이) 이름 — **주인공 블록 아래로**(계속 유효).
-                구 배치는 화면 첫 입력이 작가 이름이었는데, 이 카드의 제목은 "주인공을
-                만들어봐요"이고 바로 위 프리뷰도 "내 주인공"이다. 아이 이름을 먼저 물으면
-                무엇을 만드는 화면인지가 흐려진다 — 주인공(이름→종류)을 먼저 세우고,
-                그 책을 누가 썼는지를 마지막에 묻는 순서가 화면의 주어와 일치한다.
-                (2026-07-31에 주인공 내부 순서만 종류→이름에서 이름→종류로 바뀌었고,
-                 "작가 이름은 맨 아래"라는 이 결정 자체는 그대로다.)
-                표지 바이라인("작가: OO")으로 흐르는 값이라 필드 자체는 그대로 유지. */}
-            <div className="space-y-2.5">
-              <Label htmlFor="author-name" className="text-base font-semibold text-foreground">작가 이름</Label>
-              <Input
-                id="author-name"
-                placeholder="예: 민준, 서아"
-                maxLength={NAME_MAX}
-                value={localCharacter.authorName || ''}
-                onChange={(e) => setLocalCharacter({ ...localCharacter, authorName: e.target.value })}
               />
             </div>
 
