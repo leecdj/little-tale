@@ -4,14 +4,18 @@ import { DemoLangSwitch, type DemoLang } from '@/components/ui/DemoLangSwitch';
 import {
   DEMO_BEATS,
   DEMO_CHOICES,
+  DEMO_CHOICES_MIXED,
   DEMO_QUOTE,
   DEMO_STAGE_WORDS,
+  DEMO_STAGE_WORDS_MIXED,
   DEMO_TALK,
   DEMO_TALK_MORE,
   DEMO_WORD,
+  DEMO_WORD_MIXED,
   appendixArtSrc,
   type DemoWord,
 } from '@/lib/appendixDemoBeats';
+import { bookQuoteFor, clozeFor } from '@/lib/appendix/bookQuote';
 import {
   DEMO_BEATS_EN,
   DEMO_CHILD_REPLY_EN,
@@ -44,7 +48,7 @@ import { resolveTalkBook } from '@/lib/talk/resolveTalkBook';
 import { sampleBookById } from '@/lib/sampleBooks';
 import { isBookTalkEnabled } from '@/lib/bookTalkFlag';
 import { TALK_SLOTS, WORDPLAY_SLOTS_WITH_TALK } from '@/lib/storyConstants';
-import { TALK_LABEL } from '@/lib/backMatterCopy';
+import { TALK_LABEL, TALK_LABEL_SHORT } from '@/lib/backMatterCopy';
 
 /**
  * 랜딩 "낱말놀이 시연" — 책 뒤에 붙는 부록이 무엇을 하는 물건인지 **재생해서 보여준다.**
@@ -206,7 +210,8 @@ interface WordplayAssets {
   quoteCaption: string;
   talk: { label: string; question: string };
   talkMore: readonly { word: string; question: string }[];
-  beats: readonly { slot: number; title: string; cue?: string }[];
+  /** `shortTitle`은 좁은 레일에서만 쓰는 표기다 — 자리 문제이지 이름이 둘인 게 아니다. */
+  beats: readonly { slot: number; title: string; cue?: string; shortTitle?: string }[];
   /** 마지막 장의 아이 대답 — 랜딩 카피(제품 문장이 아니다). */
   childReply: string;
   /**
@@ -327,16 +332,43 @@ const TALK_DEMO_SAMPLE = sampleBookById('magic-s3B');
 const TALK_DEMO_BOOK = TALK_DEMO_SAMPLE ? resolveTalkBook(TALK_DEMO_SAMPLE) : null;
 
 /**
+ * 섞인(ON) 바퀴의 낱말놀이 두 비트가 보여줄 책 문장 — **`DEMO_QUOTE`를 베끼지 않는다.**
+ *
+ * 🔴 **한 책으로 맞춘다**(검수 지적 2026-10-05 — "두 권이 섞여 나간다"). 종전엔 이 바퀴의
+ *    낱말놀이 두 비트가 `PACK_KO`(숲속 산책길 「폭신한」)를 그대로 물려받아, 「성 꼭대기의
+ *    아기 별」 쪽 그림 옆에 다른 책 문장이 "내 책 1쪽"으로 걸렸다. `DEMO_WORD_MIXED`
+ *    (이 바퀴가 실제로 여는 책의 낱말 — `appendixDemoBeats.ts` 주석)로 고쳤으면 문장도 **그
+ *    낱말이 든 그 책 문장**이어야 짝이 맞는다.
+ * 🔴 **옮겨 적지 않고 그 책 산문에서 직접 뽑는다**(`bookQuoteFor`+`clozeFor` —
+ *    `ListenAndFind.tsx`가 실제로 쓰는 그 두 함수, `appendix/bookQuote.ts`). `TALK_DEMO_SAMPLE`은
+ *    토론 비트를 위해 이미 들여와 있어 번들 무게가 추가로 들지 않는다 — 문장을 손으로 옮겨
+ *    적을 이유가 없다(옮겨 적은 문장은 산문이 바뀌면 조용히 낡는다. 여기는 그 책 자체가 원본
+ *    이라 낡을 수가 없다).
+ * ⚠️ 못 찾으면 `null`이다 — 아래 `PACK_KO_MIXED`가 그 경우도 fail-closed로 `PACK_KO`에 남는다
+ *    (바로 아래 `PACK_KO_MIXED` 주석과 같은 안전망).
+ */
+const MIXED_QUOTE = TALK_DEMO_SAMPLE
+  ? (() => {
+      const quote = bookQuoteFor(TALK_DEMO_SAMPLE.pages, DEMO_WORD_MIXED.word);
+      return quote ? clozeFor(quote, DEMO_WORD_MIXED.word) : null;
+    })()
+  : null;
+
+/**
  * 한국어 섞인(ON) 묶음 — **속마음 질문 2비트 + 낱말놀이 2비트**(스펙 §13.1 순서 역전).
  *
  * 🔴 **저작이 아직 없으면 `null`이다.** 그러면 ON에서도 한국어 바퀴가 `PACK_KO`(낱말놀이)로
  *    남는다 — 시연이 죽는 대신 종전 화면이 선다(fail-closed). 그 사고가 조용히 지나가지
  *    않도록 `AppendixDemo.talk.test.tsx`가 «이 묶음이 null이 아니고 그 책이 magic-s3B다»를
- *    잠근다.
- * 🔴 **낱말놀이 자산은 `PACK_KO`를 그대로 물려받는다**(`...PACK_KO`). 낱말놀이 두 비트가 종전과
- *    **같은 비트**라(자리만 뒤로 갔다) 낱말·보기·책 문장·무대 낱말 다섯이 전부 같아야 한다 —
- *    베껴 적으면 `appendixDemoBeats.test.ts`가 지키는 「원본과 일치」 계약이 ON 경로에서만
- *    조용히 깨진다.
+ *    잠근다. `MIXED_QUOTE`가 못 찾아도 같은 안전망을 탄다.
+ * 🔴 **낱말놀이 자산은 더는 `PACK_KO`에서 오지 않는다**(아래 `word`·`choices`·`stageWords`·
+ *    `quote`·`quoteCaption` 재정의). `PACK_KO`는 숲속 산책길 책이고 이 바퀴가 여는 책은
+ *    「성 꼭대기의 아기 별」이라 — 낱말놀이 두 비트가 자리만 뒤로 간 "같은 비트"라도 **보여주는
+ *    책은 바퀴 전체가 하나여야 한다**(이 파일의 defect 수정 근거, `appendixDemoBeats.ts`의
+ *    `DEMO_WORD_MIXED` 주석). `...PACK_KO`는 여전히 깔아 둔다 — `syllables`·`talk`·`talkMore`·
+ *    `moreLabel`은 이 바퀴의 낱말놀이 비트(3·4번째 = 듣고 찾기·뜻 알기)가 화면에 못 올린다
+ *    (`BeatBody`가 `slot 3`·`slot 4` 분기를 안 타므로 `StackBeat`·`TalkBeat`가 안 선다 — 아래
+ *    `beats` 주석). 안 쓰는 자리를 새로 채우면 그게 오히려 "안 쓰인다"는 사실을 가린다.
  * 🔴 **비트 제목은 두 쪽 모두 `TALK_LABEL`**이다(스펙 §12 — 종류별 「우리 책 / 속마음 / 함께」
  *    배지는 UI에서 은퇴했다). 책 안 쪽 배지와 같은 글자이고, 제품에 이름은 하나다(R13).
  * 🔴 **영어 묶음은 이 변경과 무관하다 — 그대로 둔다.** 영어 책은 런칭 때 토론이 숨고
@@ -344,7 +376,7 @@ const TALK_DEMO_BOOK = TALK_DEMO_SAMPLE ? resolveTalkBook(TALK_DEMO_SAMPLE) : nu
  *    `appendixDemoBeats.en.ts`(`DEMO_BEATS_EN`·그 옆 `sr` 문자열)는 **손대지 않는다** — 나중에
  *    "한영 비대칭이 이상하다"며 맞추려 들지 말 것. 비대칭은 버그가 아니라 제품의 실제 범위다.
  */
-const PACK_KO_MIXED: MixedPack | null = TALK_DEMO_SAMPLE && TALK_DEMO_BOOK
+const PACK_KO_MIXED: MixedPack | null = TALK_DEMO_SAMPLE && TALK_DEMO_BOOK && MIXED_QUOTE
   ? {
       ...PACK_KO,
       kind: 'mixed',
@@ -354,6 +386,13 @@ const PACK_KO_MIXED: MixedPack | null = TALK_DEMO_SAMPLE && TALK_DEMO_BOOK
       heroName: TALK_DEMO_SAMPLE.heroName,
       talkItems: TALK_DEMO_BOOK.items,
       talkBeats: TALK_SLOTS,
+      /* 낱말놀이 두 비트(듣고 찾기·뜻 알기)가 보여줄 자산 — 이 바퀴가 여는 책(`magic-s3B`)의
+         것으로 바꾼다. 위 defect 설명 참조. */
+      word: DEMO_WORD_MIXED,
+      choices: DEMO_CHOICES_MIXED,
+      stageWords: DEMO_STAGE_WORDS_MIXED,
+      quote: MIXED_QUOTE,
+      quoteCaption: `내 책 ${MIXED_QUOTE.page}쪽`,
       /**
        * 🔴 **순서가 책과 같아야 한다**(§13.1): 속마음 질문 2 → 낱말놀이 2.
        *
@@ -365,7 +404,13 @@ const PACK_KO_MIXED: MixedPack | null = TALK_DEMO_SAMPLE && TALK_DEMO_BOOK
        *    (실제로 걸릴 함정이라 여기 적어 둔다). 토론 비트의 3·4는 키 충돌만 피하는 값이다.
        */
       beats: [
-        ...TALK_DEMO_BOOK.items.map((_, i) => ({ slot: WORDPLAY_SLOTS_WITH_TALK + i + 1, title: TALK_LABEL })),
+        ...TALK_DEMO_BOOK.items.map((_, i) => ({
+          slot: WORDPLAY_SLOTS_WITH_TALK + i + 1,
+          title: TALK_LABEL,
+          /* 폰에서 알약 넷이 폭을 나누면 긴 이름이 「속마음 …」으로 잘린다 — 잘린 글자보다
+             일부러 줄인 글자가 낫다(근거·제약 = `TALK_LABEL_SHORT` 주석). 넓으면 긴 이름이 선다. */
+          shortTitle: TALK_LABEL_SHORT,
+        })),
         ...DEMO_BEATS.slice(0, WORDPLAY_SLOTS_WITH_TALK),
       ],
       sr: {
@@ -1003,7 +1048,20 @@ const Rail = ({
               {i + 1}
             </span>
             {/* ⚠️ 줄바꿈 금지 — 제목이 두 줄로 접히는 칸만 키가 자라 줄이 어긋난다 */}
-            <span className="min-w-0 flex-1 truncate text-center text-[10.5px] font-bold leading-none">{b.title}</span>
+            <span className="min-w-0 flex-1 truncate text-center text-[10.5px] font-bold leading-none">
+              {/* 짧은 형이 있는 칸만 폭으로 갈린다 — 폰은 짧게, sm(640px) 이상은 긴 이름.
+                  🔴 재지 않고 **중단점**으로 가른다: 이 섹션은 폰에서 세로로 쌓여 뷰포트 폭이
+                     곧 칸 폭이다. 자바스크립트로 재면 첫 그림에서 한 번 깜빡인다.
+                  🔴 `truncate`는 그대로 둔다 — 짧은 형이 없는 칸(영어 장 이름)의 최후 보루다. */}
+              {b.shortTitle ? (
+                <>
+                  <span className="sm:hidden">{b.shortTitle}</span>
+                  <span className="hidden sm:inline">{b.title}</span>
+                </>
+              ) : (
+                b.title
+              )}
+            </span>
           </button>
         </li>
       );

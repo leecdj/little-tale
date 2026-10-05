@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "Fluffy leaves piled up on the path.\n{주인공} stepped in softly.\nCrunch!\n{주인공} scooped up two big handfuls of leaves and tossed them high.\n“Oh, snow! Leaf snow!”\n{주인공} %PLAY_ACT%.\n“I’m the treasure hunting boss!”",
+    "While playing, tap!\nSomething rolled away, round and round.\n“Huh? What’s this?”\n{주인공} %APPROACH_ACT%.\nIt was a little round pebble.\n“Oh, a tree picture!”",
+    "{주인공} held the pebble up high.\nBut the tree in the picture had a little round hole.\n“Wow, this must be a treasure map!”\n{주인공} slipped the pebble into a gap in the tree.\n“One, two, three! Open, treasure!”\nPlop! Only one piece of bark came out.",
+    "{주인공} brushed off empty hands.\n“That’s okay! I’ll find a tree with a hole!”\nJust then, %HELPER% came along the path.\n“Let’s look together!”\n{주인공}'s heart went thump, thump!",
+    "The two of them climbed the hill.\nCrunch, crunch, the leaves sang.\n{주인공}'s foot sank deep into a fluffy pile of leaves.\n“Oh no, the leaves ate my foot!”\n%HELPER% giggled.\n{주인공} %OBSTACLE_ACT%.",
+    "Along the leafy path, the two of them %MID_ACT%.\nAt last they reached the big treasure tree.\n“The picture is the same. We found it!”\n“One, two, three! Open, treasure!”\nSomething sparkled inside the hole.\n“It’s all covered in moss!”",
+    "But just then, snore, snore! The sound under the tree grew louder.\nOver there, a big bear was fast asleep.\n“A bear!”\n{주인공}'s heart went thump, thump, thump.\n%HELPER% whispered.\n“Are you scared?”\n{주인공} whispered back, a little scared.",
+    "{주인공} and %HELPER% put their heads close together.\n“Shh, let’s find a way so the bear doesn’t wake up!”\n%SOL1_ACT%\nThe bear kept sleeping.\n“Phew, we did it!”\nThe two of them smiled quietly.",
+    "%HELPER% kept a quiet eye on the bear.\n{주인공} touched the pebble gently to the hole.\nIn a very tiny whisper, so the bear would not wake up.\n“One, two, three! Open, treasure!”\nClick!\nThe treasure box jumped out!\nThe two of them hugged the box and tiptoed away.",
+    "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nTa-da!\nInside the box, an acorn crown sparkled.\n“Thanks for helping me find the way!”\n“Trail, I’ll come back tomorrow!”"
+  ]
+}

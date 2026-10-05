@@ -93,6 +93,65 @@ export const DEMO_STAGE_WORDS: readonly DemoWord[] = [
 ];
 
 /**
+ * 섞인(ON) 바퀴의 낱말놀이 두 비트(듣고 찾기·뜻 알기)가 쓰는 자산 — **다른 책**(`a-forest-*`,
+ * 모험/숲속 산책길)이 아니라 그 바퀴가 실제로 여는 책 「성 꼭대기의 아기 별」
+ * (`magic-s3B` · 배경 `하늘 사탕성`)의 낱말이다.
+ *
+ * 🔴 **왜 따로 있나 — 이미 한 번 두 책이 섞여 나간 사고**(검수 지적 2026-10-05). 섞인(ON) 바퀴는
+ *    앞 두 비트가 `magic-s3B`의 속마음 질문(쪽 그림·주인공 전부 그 책)인데, 종전엔 뒤 두
+ *    낱말놀이 비트가 `PACK_KO`(이 파일의 `DEMO_WORD` 등 — 숲속 산책길 책)를 그대로 물려받고
+ *    있었다. 그 결과 화면 하나가 "성 꼭대기의 아기 별" 쪽 그림 옆에 "폭신한 낙엽이 산책길에
+ *    깔렸어요"(다른 책 문장)를 "내 책 1쪽"이라고 걸고 있었다 — 시연이 두 권을 한 책인 양 보여줬다.
+ * 🔴 **값은 사전에서 옮겨 적었다**(`wordDictionary.ts`의 `magic/하늘 사탕성` 풀 — `m-castle-*`·
+ *    공유 정서어 `u-*`). 79KB 사전을 랜딩 번들에 통째로 들이지 않는 이유는 `DEMO_WORD` 머리
+ *    주석과 같다. `appendixDemoBeats.test.ts`가 사전·실제 선택기(`selectAppendixWords`)·실제
+ *    문항 생성기(`buildListenQuestions`) 출력과 매번 대조한다.
+ * ⚠️ `AppendixDemo.tsx`의 `PACK_KO_MIXED`에서만 쓰인다 — OFF·영어 바퀴(`PACK_KO`·`PACK_EN`)는
+ *    이 상수들을 모른다(byte-identical 불변식).
+ */
+export const DEMO_WORD_MIXED = {
+  id: 'm-castle-satangseong',
+  word: '사탕성',
+  /** 사전 gloss 원문 */
+  gloss: '사탕으로 지은 커다란 성이에요.',
+} as const;
+
+/**
+ * 보기 3장 — **실제 문항 생성기의 출력 그대로**다(`buildListenQuestions(wordSet, 1)`에서
+ * 정답이 `m-castle-satangseong`인 문항의 `choices`를 뽑아, 정답만 가운데로 옮겼다 — 자리를
+ * 가운데 두는 규칙은 `DEMO_CHOICES`와 같다). 오답을 눈대중으로 고르지 않고 그 함수가 실제로
+ * 낸 두 낱말(`m-castle-seongbyeok`·`u-kungkwang`)을 그대로 쓴다 — 지어낸 보기면 시연이 아니다.
+ */
+export const DEMO_CHOICES_MIXED: readonly DemoWord[] = [
+  { id: 'm-castle-seongbyeok', word: '성벽' },
+  { id: 'm-castle-satangseong', word: '사탕성' },
+  { id: 'u-kungkwang', word: '쿵쾅쿵쾅' },
+];
+
+/**
+ * 무대에 서는 낱말 다섯 — **실제 선택기의 출력 순서 그대로**다(`selectAppendixWords({ theme:
+ * "magic", background: "하늘 사탕성", branch: 0, prose: <이 책 산문> })`. 런타임 호출부가
+ * 분기를 몰라 `branch: 0`으로 고정한다는 사실은 `selectAppendixWords.ts`의 `prose` 주석 참조).
+ * 다섯 전부가 이 책 산문에 실제로 나온다(선택기의 `inThisBook` 필터).
+ */
+export const DEMO_STAGE_WORDS_MIXED: readonly DemoWord[] = [
+  { id: 'u-kungkwang', word: '쿵쾅쿵쾅' },
+  { id: 'u-banjjak', word: '반짝반짝' },
+  { id: 'm-castle-munggae', word: '뭉게뭉게' },
+  { id: 'm-castle-satangseong', word: '사탕성' },
+  { id: 'm-castle-seongbyeok', word: '성벽' },
+];
+
+/**
+ * ⚠️ **여기에 `DEMO_QUOTE_MIXED`가 없는 것은 빠뜨린 게 아니다.** `DEMO_QUOTE`(숲속 산책길)는
+ *    산문 파일을 사전처럼 import할 수 없어(Edge 코드) 옮겨 적고 테스트로 대조하지만, 이 책은
+ *    `AppendixDemo.tsx`가 이미 `src/lib/sampleBooks.ts`를 들여오고 있다(토론 비트의 쪽 그림·
+ *    주인공용) — 번들 무게가 추가로 들지 않는다. 그래서 문장은 **옮겨 적지 않고** `AppendixDemo.tsx`
+ *    에서 `bookQuoteFor`+`clozeFor`(`appendix/bookQuote.ts` — `ListenAndFind.tsx`가 실제로 쓰는
+ *    그 두 함수)로 그 책의 `pages`에서 직접 뽑는다. 옮겨 적을 것이 없으면 낡을 수도 없다.
+ */
+
+/**
  * 책 문장 — `companionBookProse.ts`의 adventure 1페이지 첫 줄을 `clozeFor`와 같은 방식으로
  * 쪼갠 것("폭신한 낙엽이 산책길에 깔렸어요.").
  *
@@ -160,6 +219,12 @@ export interface DemoBeat {
   /** 부록 슬롯 번호 — 레일 표시와 테스트 대조에 쓴다 */
   slot: number;
   title: string;
+  /**
+   * 레일 알약이 좁을 때만 대신 세우는 짧은 표기(`TALK_LABEL_SHORT`). 없으면 `title`을 쓴다.
+   * 🔴 이름이 둘이 되는 게 아니다 — 자리가 모자라 `truncate`가 물던 칸에서만 바뀐다
+   *    (근거·제약 = `backMatterCopy.ts`의 `TALK_LABEL_SHORT` 주석).
+   */
+  shortTitle?: string;
   /** 그 장 화면에 실제로 뜨는 안내문. 화면에 안내문이 없는 장은 **없다**(지어내지 않는다). */
   cue?: string;
 }

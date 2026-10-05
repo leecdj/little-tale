@@ -1,1850 +1,1850 @@
 {
- "family.play.0": {
-  "bookFrag": "clapped happily and played"
- },
- "family.play.1": {
-  "bookFrag": "hopped up and down and played excitedly"
- },
- "family.play.2": {
-  "bookFrag": "counted three, two, one and high-fived excitedly"
- },
- "family.play.3": {
-  "bookFrag": "tiptoed and played excitedly"
- },
- "family.explore.0.a": {
-  "bookFrag": "gently pulled out the teddy bear from under the sofa"
- },
- "family.explore.0.b": {
-  "bookFrag": "pulled the calendar close and examined it carefully"
- },
- "family.ep0.obstacle.a": {
-  "bookFrag": "took off socks and tiptoed barefoot across"
- },
- "family.ep0.obstacle.b": {
-  "bookFrag": "hopped like a penguin, heel to toe, across"
- },
- "family.ep0.mid0.a": {
-  "bookFrag": "quickly hid the supplies in the box"
- },
- "family.ep0.mid0.b": {
-  "bookFrag": "sneaked behind the sofa"
- },
- "family.ep0.mid1.a": {
-  "bookFrag": "extended a long stick and gently pushed"
- },
- "family.ep0.mid1.b": {
-  "bookFrag": "lowered the fishing rod gently to hook"
- },
- "family.explore.1.a": {
-  "bookFrag": "looked up at the tiger toy on top of the fridge"
- },
- "family.explore.1.b": {
-  "bookFrag": "quietly examined the cookie cutter on the shelf"
- },
- "family.ep1.obstacle.a": {
-  "bookFrag": "caught the floating flour with a tap and put it in the bowl"
- },
- "family.ep1.obstacle.b": {
-  "bookFrag": "waved arms like a ghost to catch the floating flour"
- },
- "family.ep1.mid0.a": {
-  "bookFrag": "opened the drawer with a rattle and searched every corner"
- },
- "family.ep1.mid0.b": {
-  "bookFrag": "pricked up ears and listened for the ticking sound"
- },
- "family.ep1.mid1.a": {
-  "bookFrag": "quickly brought a basket and held it underneath"
- },
- "family.ep1.mid1.b": {
-  "bookFrag": "stood on a chair and stretched out both hands"
- },
- "family.explore.2.a": {
-  "bookFrag": "quietly examined the leaf"
- },
- "family.explore.2.b": {
-  "bookFrag": "ran quickly to grandmother"
- },
- "family.ep2.obstacle.a": {
-  "bookFrag": "splashed through the spray"
- },
- "family.ep2.obstacle.b": {
-  "bookFrag": "slipped through the rainbow-lit water stream"
- },
- "family.ep2.mid0.a": {
-  "bookFrag": "gently held the leaf to stop it from shaking"
- },
- "family.ep2.mid0.b": {
-  "bookFrag": "waited quietly until the wind stopped"
- },
- "family.ep2.mid1.a": {
-  "bookFrag": "stood on tiptoe on the step"
- },
- "family.ep2.mid1.b": {
-  "bookFrag": "jumped up and stretched out a hand"
- },
- "family.explore.3.a": {
-  "bookFrag": "lifted the pillow slightly and looked underneath"
- },
- "family.explore.3.b": {
-  "bookFrag": "approached the window and looked up at the night sky"
- },
- "family.ep3.obstacle.a": {
-  "bookFrag": "blew the feathers away with a puff and moved forward"
- },
- "family.ep3.obstacle.b": {
-  "bookFrag": "gently tapped the feathers to make them fly and moved forward"
- },
- "family.ep3.mid0.a": {
-  "bookFrag": "asked the cloud with a puff"
- },
- "family.ep3.mid0.b": {
-  "bookFrag": "sang a twinkling star song"
- },
- "family.ep3.mid1.a": {
-  "bookFrag": "looked closely at the letters through a magnifying glass"
- },
- "family.ep3.mid1.b": {
-  "bookFrag": "shone a flashlight"
- },
- "family.goal.0": {
-  "helpeeName": "the puppy"
- },
- "family.goal.1": {
-  "helpeeName": "teddy bear"
- },
- "family.goal.2": {
-  "helpeeName": "tiger doll"
- },
- "family.goal.5": {
-  "helpeeName": "ladybug"
- },
- "family.helper.0": {
-  "label": "Mom"
- },
- "family.helper.1": {
-  "label": "Dad"
- },
- "family.helper.2": {
-  "label": "the puppy"
- },
- "family.helper.3": {
-  "label": "Grandma"
- },
- "family.cs4.s0": {
-  "bookFrag": "{주인공} and Mom held their breath and tiptoed, and grabbed the balloon string tight!\nDangdang was still fast asleep in dreamland."
- },
- "family.cs4.s1": {
-  "bookFrag": "{주인공} rode on Dad’s shoulders, reached up high, and grabbed the balloon!"
- },
- "family.cs4.s2": {
-  "bookFrag": "{주인공} and Mom gently covered the balloon with the basket!\nDangdang was still fast asleep in dreamland."
- },
- "family.cs4.s3": {
-  "bookFrag": "Dad reached up with a long stick and hooked the balloon string down!"
- },
- "family.cs5.s0": {
-  "bookFrag": "Heave-ho! As they lifted the sofa slightly, the teddy bear popped out!"
- },
- "family.cs5.s1": {
-  "bookFrag": "Heave-ho! As they gently pushed from the other side, the teddy bear popped out!"
- },
- "family.cs5.s2": {
-  "bookFrag": "As they gently pushed the broom in, the teddy bear popped out!"
- },
- "family.cs5.s3": {
-  "bookFrag": "Heave-ho! As they lifted the sofa slightly, the teddy bear popped out!"
- },
- "family.cs6.s0": {
-  "bookFrag": "La la la! They sang the song three times, and ding dong!\nThe oven rang."
- },
- "family.cs6.s1": {
-  "bookFrag": "Woof! Woof! Woof!\nThe puppy barked exactly three times, and ding dong!\nThe oven rang."
- },
- "family.cs6.s2": {
-  "bookFrag": "Clap, clap, clap!\nThey clapped a hundred times, and ding dong!\nThe oven rang."
- },
- "family.cs6.s3": {
-  "bookFrag": "Tap, tap, tap! They counted a hundred footsteps, and ding dong!\nThe oven rang."
- },
- "family.cs7.s0": {
-  "bookFrag": "{주인공} and Dad stretched out their arms and caught the tiger doll in a big hug!"
- },
- "family.cs7.s1": {
-  "bookFrag": "{주인공} and the puppy spread the blanket wide, and the tiger doll landed softly!"
- },
- "family.cs7.s2": {
-  "bookFrag": "Swoosh!\nDad spread the apron wide and caught the tiger doll in a big hug!"
- },
- "family.cs7.s3": {
-  "bookFrag": "{주인공} and the puppy slid the cushion over, and the tiger doll landed softly!"
- },
- "family.cs8.s0": {
-  "bookFrag": "The puppy piled up a little hill of dirt with its paws, and the ants slowly turned back!"
- },
- "family.cs8.s1": {
-  "bookFrag": "Grandma dripped a few drops of honey, and the ants lined up and went that way!"
- },
- "family.cs8.s2": {
-  "bookFrag": "The puppy gently covered the path with a big leaf, and the ants turned another way!"
- },
- "family.cs8.s3": {
-  "bookFrag": "Grandma sprinkled sweet flower petals, and the ants followed the smell!"
- },
- "family.cs9.s0": {
-  "bookFrag": "{주인공} gave a friendly little nod,\nand Badugi wagged its tail!"
- },
- "family.cs9.s1": {
-  "bookFrag": "Grandma held out a cookie, and Badugi ate it up and went quiet!"
- },
- "family.cs9.s2": {
-  "bookFrag": "{주인공} rolled a soft ball, and Badugi ran after it, happy as can be!"
- },
- "family.cs9.s3": {
-  "bookFrag": "Grandma poured some cool milk, and Badugi lapped it up and calmed down!"
- },
- "family.cs10.s0": {
-  "bookFrag": "Grandma waved the flashlight beam across the sky,\nand the clouds slowly moved out of the way!"
- },
- "family.cs10.s1": {
-  "bookFrag": "{주인공} and Mom went whoo! together, and the clouds slowly began to move!"
- },
- "family.cs10.s2": {
-  "bookFrag": "Grandma whispered a star story, and the clouds listened and quietly moved aside!"
- },
- "family.cs10.s3": {
-  "bookFrag": "Mom opened the window wide, and the night breeze pushed the clouds away!"
- },
- "family.cs11.s0": {
-  "bookFrag": "{주인공} and Grandma read it out loud, one line each, nice and clear!"
- },
- "family.cs11.s1": {
-  "bookFrag": "Mom read it out loud, pointing to each letter with her finger!"
- },
- "family.cs11.s2": {
-  "bookFrag": "{주인공} put on Grandma’s glasses, and the letters came out clear!"
- },
- "family.cs11.s3": {
-  "bookFrag": "{주인공} took a sip of warm milk, and their eyes went wide awake!"
- },
- "family.celebrate.0": {
-  "bookFrag": "did a happy wiggle dance"
- },
- "family.celebrate.1": {
-  "bookFrag": "raised both arms and jumped up and down in a hooray jump"
- },
- "family.celebrate.2": {
-  "bookFrag": "gave a loud high-five"
- },
- "family.celebrate.3": {
-  "bookFrag": "rolled around excitedly"
- },
- "family.ep0.title.0.0": {
-  "bookFrag": "What Shall We Do for Puppy's Birthday?"
- },
- "family.ep0.title.0.1": {
-  "bookFrag": "Shh! A Secret Birthday Party"
- },
- "family.ep0.title.0.2": {
-  "bookFrag": "The Puppy's Surprise Birthday Party"
- },
- "family.ep0.title.1.0": {
-  "bookFrag": "Can We Get the Teddy Bear Out?"
- },
- "family.ep0.title.1.1": {
-  "bookFrag": "Finding the Teddy Bear Under the Sofa"
- },
- "family.ep0.title.1.2": {
-  "bookFrag": "The Teddy Bear Under the Sofa"
- },
- "family.ep1.title.0.0": {
-  "bookFrag": "Will the Star Cookies Be Ready?"
- },
- "family.ep1.title.0.1": {
-  "bookFrag": "The Sweet Cookie Mission"
- },
- "family.ep1.title.0.2": {
-  "bookFrag": "Star Cookies from the Cozy Kitchen"
- },
- "family.ep1.title.1.0": {
-  "bookFrag": "Can We Reach the Hanging Doll?"
- },
- "family.ep1.title.1.1": {
-  "bookFrag": "The Tiger Doll on the Fridge"
- },
- "family.ep1.title.1.2": {
-  "bookFrag": "Careful! The Doll Rescue"
- },
- "family.ep2.title.0.0": {
-  "bookFrag": "Can the Ladybug Fly Again?"
- },
- "family.ep2.title.0.1": {
-  "bookFrag": "The Ladybug on the Leaf"
- },
- "family.ep2.title.0.2": {
-  "bookFrag": "Help the Ladybug Fly!"
- },
- "family.ep2.title.1.0": {
-  "bookFrag": "Can We Deliver the Snacks Safely?"
- },
- "family.ep2.title.1.1": {
-  "bookFrag": "The Running Snack Helper"
- },
- "family.ep2.title.1.2": {
-  "bookFrag": "Snacks Across the Yard"
- },
- "family.ep3.title.0.0": {
-  "bookFrag": "Will the Star Hear My Wish?"
- },
- "family.ep3.title.0.1": {
-  "bookFrag": "The Biggest Star Outside the Window"
- },
- "family.ep3.title.0.2": {
-  "bookFrag": "Wishing from a Cozy Bed"
- },
- "family.ep3.title.1.0": {
-  "bookFrag": "What Is the Star Piece's Secret?"
- },
- "family.ep3.title.1.1": {
-  "bookFrag": "The Shiny Star Piece Under the Pillow"
- },
- "family.ep3.title.1.2": {
-  "bookFrag": "The Secret of the Shiny Piece"
- },
- "adventure.play.0": {
-  "bookFrag": "tied the shoelaces tightly and walked bravely"
- },
- "adventure.play.1": {
-  "bookFrag": "slung the backpack over the shoulder and walked excitedly"
- },
- "adventure.play.2": {
-  "bookFrag": "shouted 'Yahoo~!' loudly and walked excitedly"
- },
- "adventure.play.3": {
-  "bookFrag": "hopped like a grasshopper and played happily"
- },
- "adventure.explore.0.a": {
-  "bookFrag": "crept up quietly"
- },
- "adventure.explore.0.b": {
-  "bookFrag": "said “Hello?” and carefully stepped closer"
- },
- "adventure.ep0.obstacle.a": {
-  "bookFrag": "leaped out like a frog"
- },
- "adventure.ep0.obstacle.b": {
-  "bookFrag": "rolled over the leaves and slipped out"
- },
- "adventure.ep0.mid0.a": {
-  "bookFrag": "walked softly, muffling footsteps"
- },
- "adventure.ep0.mid0.b": {
-  "bookFrag": "stayed close together and walked side by side"
- },
- "adventure.ep0.mid1.a": {
-  "bookFrag": "ran swiftly along the walking path"
- },
- "adventure.ep0.mid1.b": {
-  "bookFrag": "walked along the path with a leaf umbrella"
- },
- "adventure.explore.1.a": {
-  "bookFrag": "reached out a hand and approached gently"
- },
- "adventure.explore.1.b": {
-  "bookFrag": "called out 'Who's there?' and stepped closer carefully"
- },
- "adventure.ep1.obstacle.a": {
-  "bookFrag": "splashed through the water with a paddle"
- },
- "adventure.ep1.obstacle.b": {
-  "bookFrag": "splashed water droplets excitedly while passing by"
- },
- "adventure.ep1.mid0.a": {
-  "bookFrag": "ran swiftly along the water's edge"
- },
- "adventure.ep1.mid0.b": {
-  "bookFrag": "held the rabbit's hand tightly and walked cautiously along the water's edge"
- },
- "adventure.ep1.mid1.a": {
-  "bookFrag": "walked boldly with chest out"
- },
- "adventure.ep1.mid1.b": {
-  "bookFrag": "sang a song while walking"
- },
- "adventure.explore.2.a": {
-  "bookFrag": "pulled the piece of paper close and examined it closely"
- },
- "adventure.explore.2.b": {
-  "bookFrag": "ran quickly towards the sound"
- },
- "adventure.ep2.obstacle.a": {
-  "bookFrag": "blew through the dandelion seeds and ran out"
- },
- "adventure.ep2.obstacle.b": {
-  "bookFrag": "passed gently through the dandelion seeds like a butterfly"
- },
- "adventure.ep2.mid0.a": {
-  "bookFrag": "tiptoed and looked around carefully"
- },
- "adventure.ep2.mid0.b": {
-  "bookFrag": "pricked up ears and followed the sound of the wind"
- },
- "adventure.ep2.mid1.a": {
-  "bookFrag": "ran faster than the wind"
- },
- "adventure.ep2.mid1.b": {
-  "bookFrag": "waited for the wind to calm and crept up quietly"
- },
- "adventure.explore.3.a": {
-  "bookFrag": "crept up quietly"
- },
- "adventure.explore.3.b": {
-  "bookFrag": "held breath and approached cautiously"
- },
- "adventure.ep3.obstacle.a": {
-  "bookFrag": "shouted “I love you!” out loud"
- },
- "adventure.ep3.obstacle.b": {
-  "bookFrag": "sang a lalala song"
- },
- "adventure.ep3.mid0.a": {
-  "bookFrag": "stayed close and took one step at a time"
- },
- "adventure.ep3.mid0.b": {
-  "bookFrag": "walked bravely with chest out"
- },
- "adventure.ep3.mid1.a": {
-  "bookFrag": "walked along the trail of sparkling dust"
- },
- "adventure.ep3.mid1.b": {
-  "bookFrag": "pricked up ears and followed the sound of water"
- },
- "adventure.goal.1": {
-  "helpeeName": "baby rabbit"
- },
- "adventure.goal.4": {
-  "helpeeName": "baby rabbit"
- },
- "adventure.goal.6": {
-  "helpeeName": "baby rabbit"
- },
- "adventure.helper.0": {
-  "label": "the puppy"
- },
- "adventure.helper.1": {
-  "label": "the bluebird"
- },
- "adventure.helper.2": {
-  "label": "the squirrel"
- },
- "adventure.helper.3": {
-  "label": "their explorer friend"
- },
- "adventure.cs4.s0": {
-  "bookFrag": "The puppy sniffed and found a soft, mossy path!\nThey tiptoed past without a sound."
- },
- "adventure.cs4.s1": {
-  "bookFrag": "{주인공} rode on the bluebird’s back and flew softly over the bear!"
- },
- "adventure.cs4.s2": {
-  "bookFrag": "The puppy gently pushed away the rustling leaves with its nose!"
- },
- "adventure.cs4.s3": {
-  "bookFrag": "As the bluebird sang a lullaby softly, the bear fell into a deeper sleep!"
- },
- "adventure.cs5.s0": {
-  "bookFrag": "The puppy found a log bridge!\nHeave-ho! They made it safely across!"
- },
- "adventure.cs5.s1": {
-  "bookFrag": "{주인공} rode on the bluebird’s back and landed softly on the other side of the stream!"
- },
- "adventure.cs5.s2": {
-  "bookFrag": "The puppy hopped ahead onto the stepping stones!\nHop, hop! They made it safely across!"
- },
- "adventure.cs5.s3": {
-  "bookFrag": "The bluebird flew up high and showed them the shallow way!\nSplish, splash! They made it safely across!"
- },
- "adventure.cs6.s0": {
-  "bookFrag": "Just then, flap, flap!\nThe bluebird found a secret path between the rocks!"
- },
- "adventure.cs6.s1": {
-  "bookFrag": "The squirrel tapped only on the dry rocks and led the way behind the waterfall!"
- },
- "adventure.cs6.s2": {
-  "bookFrag": "The bluebird stretched out its wings, and {주인공} flew along with it!"
- },
- "adventure.cs6.s3": {
-  "bookFrag": "The squirrel cleared away the slippery moss to make a stepping spot!"
- },
- "adventure.cs7.s0": {
-  "bookFrag": "The bluebird flew way up above the mist."
- },
- "adventure.cs7.s1": {
-  "bookFrag": "The squirrel found the path by following the acorn trail!"
- },
- "adventure.cs7.s2": {
-  "bookFrag": "The bluebird listened hard and pointed to where the water was rushing!"
- },
- "adventure.cs7.s3": {
-  "bookFrag": "The squirrel looked at the marks on each tree and found the path!"
- },
- "adventure.cs8.s0": {
-  "bookFrag": "The squirrel zipped up the tree and asked nicely,\nand the magpie handed over the piece!"
- },
- "adventure.cs8.s1": {
-  "bookFrag": "Whoosh!\nTheir explorer friend hooked a rope over a branch and got the piece down!"
- },
- "adventure.cs8.s2": {
-  "bookFrag": "The squirrel held out an acorn, and the magpie happily traded it for the map piece!"
- },
- "adventure.cs8.s3": {
-  "bookFrag": "Their explorer friend leaned a ladder on the tree, climbed up carefully, and got the piece!"
- },
- "adventure.cs9.s0": {
-  "bookFrag": "The squirrel slipped between the thorns and gently untied the knot!"
- },
- "adventure.cs9.s1": {
-  "bookFrag": "Whoosh!\nTheir explorer friend hooked a rope on the kite and pulled it out of the thorn bush!"
- },
- "adventure.cs9.s2": {
-  "bookFrag": "The squirrel carefully pushed the sharp thorns down, and {주인공} pulled the kite string free!"
- },
- "adventure.cs9.s3": {
-  "bookFrag": "Their explorer friend put on thick gloves and pushed the thorns down, and out came the kite!"
- },
- "adventure.cs10.s0": {
-  "bookFrag": "Their explorer friend took a lantern out of the backpack and clicked it on!\nThe cave was bright again!"
- },
- "adventure.cs10.s1": {
-  "bookFrag": "The puppy sniffed, sniff, sniff, and led the way through the dark!"
- },
- "adventure.cs10.s2": {
-  "bookFrag": "Their explorer friend gently gathered fireflies in a glass jar, and the jar lit up the cave!"
- },
- "adventure.cs10.s3": {
-  "bookFrag": "The puppy held out its tail, swish!\nThey held on tight and moved ahead, one step at a time!"
- },
- "adventure.cs11.s0": {
-  "bookFrag": "Whoosh!\nTheir explorer friend cast the fishing line, hooked the sparkly stone,\nand reeled it in slowly!"
- },
- "adventure.cs11.s1": {
-  "bookFrag": "Splash! The puppy jumped into the puddle and came out with the sparkly stone in its mouth!"
- },
- "adventure.cs11.s2": {
-  "bookFrag": "Their explorer friend scooped out the water with a bucket, and there was the sparkly stone at the bottom!"
- },
- "adventure.cs11.s3": {
-  "bookFrag": "The puppy brought a long stick, and {주인공} reached out and fished up the sparkly stone!"
- },
- "adventure.celebrate.0": {
-  "bookFrag": "shouted “Yahoo~!” so loudly it rang all around"
- },
- "adventure.celebrate.1": {
-  "bookFrag": "raised both arms high and jumped for joy"
- },
- "adventure.celebrate.2": {
-  "bookFrag": "did a happy wiggle dance"
- },
- "adventure.celebrate.3": {
-  "bookFrag": "gave a big, loud high five"
- },
- "adventure.ep0.title.0.0": {
-  "bookFrag": "What Was That Shiny Thing?"
- },
- "adventure.ep0.title.0.1": {
-  "bookFrag": "The Acorn Crown in the Tree Hole"
- },
- "adventure.ep0.title.0.2": {
-  "bookFrag": "The Shiny Acorn Crown"
- },
- "adventure.ep0.title.1.0": {
-  "bookFrag": "Where Is the Rabbit's Home?"
- },
- "adventure.ep0.title.1.1": {
-  "bookFrag": "Rabbit, Let's Go Home!"
- },
- "adventure.ep0.title.1.2": {
-  "bookFrag": "A Little Rabbit on the Path"
- },
- "adventure.ep1.title.0.0": {
-  "bookFrag": "Can the Baby Rabbit Find Its Home?"
- },
- "adventure.ep1.title.0.1": {
-  "bookFrag": "Looking for Rabbit's Home"
- },
- "adventure.ep1.title.0.2": {
-  "bookFrag": "The Baby Rabbit on the Leaf Boat"
- },
- "adventure.ep1.title.1.0": {
-  "bookFrag": "What's at the Rainbow Waterfall?"
- },
- "adventure.ep1.title.1.1": {
-  "bookFrag": "Finding the Rainbow Waterfall"
- },
- "adventure.ep1.title.1.2": {
-  "bookFrag": "Whoosh! The Rainbow Waterfall"
- },
- "adventure.ep2.title.0.0": {
-  "bookFrag": "Looking for the Treasure Map"
- },
- "adventure.ep2.title.0.1": {
-  "bookFrag": "Where Could the Last Piece Be?"
- },
- "adventure.ep2.title.0.2": {
-  "bookFrag": "The Day We Finished the Treasure Map"
- },
- "adventure.ep2.title.1.0": {
-  "bookFrag": "How Far Will the Kite Fly?"
- },
- "adventure.ep2.title.1.1": {
-  "bookFrag": "Looking for the Red Kite"
- },
- "adventure.ep2.title.1.2": {
-  "bookFrag": "The Baby Rabbit and the Red Kite"
- },
- "adventure.ep3.title.0.0": {
-  "bookFrag": "What's Deep in the Cave?"
- },
- "adventure.ep3.title.0.1": {
-  "bookFrag": "The Sparkling Crystal Cave"
- },
- "adventure.ep3.title.0.2": {
-  "bookFrag": "The Dark Cave Adventure"
- },
- "adventure.ep3.title.1.0": {
-  "bookFrag": "Where Did the Stone Roll To?"
- },
- "adventure.ep3.title.1.1": {
-  "bookFrag": "The Shiny Stone That Rolled Away"
- },
- "adventure.ep3.title.1.2": {
-  "bookFrag": "The Baby Rabbit's Shiny Stone"
- },
- "friendship.play.0": {
-  "bookFrag": "called out “One, two, three!” and played happily"
- },
- "friendship.play.1": {
-  "bookFrag": "hopped up and down and played excitedly"
- },
- "friendship.play.2": {
-  "bookFrag": "spun around and played excitedly"
- },
- "friendship.play.3": {
-  "bookFrag": "raised both arms and shouted hooray, playing excitedly"
- },
- "friendship.explore.0.a": {
-  "bookFrag": "went straight to the crying friend"
- },
- "friendship.explore.0.b": {
-  "bookFrag": "slowly approached the swing swaying alone"
- },
- "friendship.ep0.obstacle.a": {
-  "bookFrag": "dashed over and leaped over the seesaw"
- },
- "friendship.ep0.obstacle.b": {
-  "bookFrag": "rode the seesaw up and hopped over"
- },
- "friendship.ep0.mid0.a": {
-  "bookFrag": "held the friend's hand tightly"
- },
- "friendship.ep0.mid0.b": {
-  "bookFrag": "crossed one step first and reached out a hand"
- },
- "friendship.ep0.mid1.a": {
-  "bookFrag": "made a funny face"
- },
- "friendship.ep0.mid1.b": {
-  "bookFrag": "put on a puppet show with hands"
- },
- "friendship.explore.1.a": {
-  "bookFrag": "looked at the written names up close"
- },
- "friendship.explore.1.b": {
-  "bookFrag": "looked around the hideout carefully"
- },
- "friendship.ep1.obstacle.a": {
-  "bookFrag": "gently placed the pretty petals"
- },
- "friendship.ep1.obstacle.b": {
-  "bookFrag": "gently placed the acorn"
- },
- "friendship.ep1.mid0.a": {
-  "bookFrag": "stacked the seashells neatly"
- },
- "friendship.ep1.mid0.b": {
-  "bookFrag": "redirected the water flow here and there"
- },
- "friendship.ep1.mid1.a": {
-  "bookFrag": "tiptoed following the small footprints"
- },
- "friendship.ep1.mid1.b": {
-  "bookFrag": "followed the sound of giggles"
- },
- "friendship.explore.2.a": {
-  "bookFrag": "approached the last remaining friend"
- },
- "friendship.explore.2.b": {
-  "bookFrag": "waved from afar to the friend first"
- },
- "friendship.ep2.obstacle.a": {
-  "bookFrag": "darted through the streams of water"
- },
- "friendship.ep2.obstacle.b": {
-  "bookFrag": "slipped through the rainbow of water droplets"
- },
- "friendship.ep2.mid0.a": {
-  "bookFrag": "smiled brightly and extended a hand"
- },
- "friendship.ep2.mid0.b": {
-  "bookFrag": "gently passed the ball to the friend"
- },
- "friendship.ep2.mid1.a": {
-  "bookFrag": "willingly shared the very last snack"
- },
- "friendship.ep2.mid1.b": {
-  "bookFrag": "searched here and there for more snacks"
- },
- "friendship.explore.3.a": {
-  "bookFrag": "tiptoed towards where something was moving"
- },
- "friendship.explore.3.b": {
-  "bookFrag": "went towards the empty picnic blanket left alone"
- },
- "friendship.ep3.obstacle.a": {
-  "bookFrag": "leapt up and quickly caught the picnic items"
- },
- "friendship.ep3.obstacle.b": {
-  "bookFrag": "swiftly caught the floating items with the basket"
- },
- "friendship.ep3.mid0.a": {
-  "bookFrag": "gently placed the piece of bread"
- },
- "friendship.ep3.mid0.b": {
-  "bookFrag": "held {주인공} breath and waited quietly"
- },
- "friendship.ep3.mid1.a": {
-  "bookFrag": "brought the name tag close and looked at it carefully"
- },
- "friendship.ep3.mid1.b": {
-  "bookFrag": "held the name tag up to the sunlight"
- },
- "friendship.goal.0": {
-  "helpeeName": "new friend"
- },
- "friendship.goal.1": {
-  "helpeeName": "upset friend"
- },
- "friendship.helper.0": {
-  "label": "the puppy"
- },
- "friendship.helper.1": {
-  "label": "the kitten"
- },
- "friendship.helper.2": {
-  "label": "the sparrow"
- },
- "friendship.helper.3": {
-  "label": "the duckling"
- },
- "friendship.cs4.s0": {
-  "bookFrag": "{주인공} hugged the friend tight, and the puppy snuggled up close.\nThen the friend quietly began to talk."
- },
- "friendship.cs4.s1": {
-  "bookFrag": "{주인공} hugged the friend tight, and the kitten snuggled up close.\nThen the friend let their feelings out."
- },
- "friendship.cs4.s2": {
-  "bookFrag": "{주인공} and the puppy waited quietly by the friend’s side.\nThen the friend found some courage."
- },
- "friendship.cs4.s3": {
-  "bookFrag": "The kitten looked gently at the friend.\nThat warm look gave the friend courage."
- },
- "friendship.cs5.s0": {
-  "bookFrag": "Heave-ho!\n{주인공} held the friend’s hand tight and pulled, and the puppy pulled too!"
- },
- "friendship.cs5.s1": {
-  "bookFrag": "Heave-ho!\n{주인공} held the friend’s hand tight and pulled, and the kitten pulled too!"
- },
- "friendship.cs5.s2": {
-  "bookFrag": "The puppy made a soft sand cushion, and the friend landed gently!"
- },
- "friendship.cs5.s3": {
-  "bookFrag": "The kitten reached out a paw and held the friend’s hand tight!"
- },
- "friendship.cs6.s0": {
-  "bookFrag": "The kitten held onto the flagpole tight."
- },
- "friendship.cs6.s1": {
-  "bookFrag": "The sparrow showed where the wall had crumbled, and {주인공} filled it with sand so the castle stood strong again!"
- },
- "friendship.cs6.s2": {
-  "bookFrag": "{주인공} and the kitten built a strong sand wall with the kitten’s paws!\nEven the waves couldn’t knock it down!"
- },
- "friendship.cs6.s3": {
-  "bookFrag": "The sparrow covered the castle with a big leaf, and the waves bounced right off!"
- },
- "friendship.cs7.s0": {
-  "bookFrag": "The kitten climbed up the tree and looked between the branches!"
- },
- "friendship.cs7.s1": {
-  "bookFrag": "The sparrow flew up high and pointed out a spot between the branches!"
- },
- "friendship.cs7.s2": {
-  "bookFrag": "The kitten found the yarn tangled in the branches!\nThe yarn went up and up!"
- },
- "friendship.cs7.s3": {
-  "bookFrag": "The sparrow sang a sweet song, and the treetop quietly moved!"
- },
- "friendship.cs8.s0": {
-  "bookFrag": "The sparrow cheered, “You can do it!” and the friend smiled big!"
- },
- "friendship.cs8.s1": {
-  "bookFrag": "The duckling quacked its loudest cheer, and the friend stepped forward, brave and sure!"
- },
- "friendship.cs8.s2": {
-  "bookFrag": "The sparrow clapped, chirp, chirp, and the friend grinned and looked at the ball again!"
- },
- "friendship.cs8.s3": {
-  "bookFrag": "The duckling patted the friend with its soft wing, and the friend smiled, feeling brave!"
- },
- "friendship.cs9.s0": {
-  "bookFrag": "The sparrow found a wild berry in the grass and set it down in front of the friend!"
- },
- "friendship.cs9.s1": {
-  "bookFrag": "The duckling waddled around and found one last snack in the grass!"
- },
- "friendship.cs9.s2": {
-  "bookFrag": "The sparrow picked a red berry from the tree and gave it to the friend!"
- },
- "friendship.cs9.s3": {
-  "bookFrag": "The duckling broke its saved snack in two, and the friend took half and smiled big!"
- },
- "friendship.cs10.s0": {
-  "bookFrag": "The duckling waddled over fast and blocked the way!"
- },
- "friendship.cs10.s1": {
-  "bookFrag": "The puppy ran down quick and gently blocked the way!"
- },
- "friendship.cs10.s2": {
-  "bookFrag": "The duckling spread its big wings wide and softly caught the rolling bird!"
- },
- "friendship.cs10.s3": {
-  "bookFrag": "The puppy fetched a fluffy scarf and spread it wide to catch the rolling bird!"
- },
- "friendship.cs11.s0": {
-  "bookFrag": "The baby duck waddled over fast and picked up the name tag blown by the wind!"
- },
- "friendship.cs11.s1": {
-  "bookFrag": "The puppy sniffed and followed the scent to pick up the name tag blown by the wind!"
- },
- "friendship.cs11.s2": {
-  "bookFrag": "The baby duck parted the grass with its beak, and the name tag was caught in the grass!"
- },
- "friendship.cs11.s3": {
-  "bookFrag": "The puppy parted the grass, and the name tag was caught in the grass!"
- },
- "friendship.celebrate.0": {
-  "bookFrag": "gave the friend a big high five"
- },
- "friendship.celebrate.1": {
-  "bookFrag": "raised both arms and jumped up and down"
- },
- "friendship.celebrate.2": {
-  "bookFrag": "did a happy wiggle dance"
- },
- "friendship.celebrate.3": {
-  "bookFrag": "held hands and spun around and around"
- },
- "friendship.ep0.title.0.0": {
-  "bookFrag": "Is It More Fun Together?"
- },
- "friendship.ep0.title.0.1": {
-  "bookFrag": "The Day We Made a New Friend"
- },
- "friendship.ep0.title.0.2": {
-  "bookFrag": "A New Friend at the Playground"
- },
- "friendship.ep0.title.1.0": {
-  "bookFrag": "Can We Make Our Friend Smile?"
- },
- "friendship.ep0.title.1.1": {
-  "bookFrag": "Looking for a Friend's Smile"
- },
- "friendship.ep0.title.1.2": {
-  "bookFrag": "The Day We Laughed Out Loud"
- },
- "friendship.ep1.title.0.0": {
-  "bookFrag": "Can We Finish the Sandcastle?"
- },
- "friendship.ep1.title.0.1": {
-  "bookFrag": "The Sandcastle That Crumbled Down"
- },
- "friendship.ep1.title.0.2": {
-  "bookFrag": "The Big Sandcastle Plan"
- },
- "friendship.ep1.title.1.0": {
-  "bookFrag": "Where Is the Missing Friend?"
- },
- "friendship.ep1.title.1.1": {
-  "bookFrag": "Looking for Our Missing Friend"
- },
- "friendship.ep1.title.1.2": {
-  "bookFrag": "The Day the Three of Us Met"
- },
- "friendship.ep2.title.0.0": {
-  "bookFrag": "Who Will Be on My Team?"
- },
- "friendship.ep2.title.0.1": {
-  "bookFrag": "A New Friend on the Field"
- },
- "friendship.ep2.title.0.2": {
-  "bookFrag": "Our Team Full of Laughs"
- },
- "friendship.ep2.title.1.0": {
-  "bookFrag": "Can We Share the Snacks?"
- },
- "friendship.ep2.title.1.1": {
-  "bookFrag": "The Basket That Wasn't Enough"
- },
- "friendship.ep2.title.1.2": {
-  "bookFrag": "A Small Snack, a Big Smile"
- },
- "friendship.ep3.title.0.0": {
-  "bookFrag": "Can the Little Bird Fly Again?"
- },
- "friendship.ep3.title.0.1": {
-  "bookFrag": "The Little Bird with a Hurt Wing"
- },
- "friendship.ep3.title.0.2": {
-  "bookFrag": "The Baby Bird on Picnic Hill"
- },
- "friendship.ep3.title.1.0": {
-  "bookFrag": "Whose Picnic Blanket Is This?"
- },
- "friendship.ep3.title.1.1": {
-  "bookFrag": "The Picnic Blanket All Alone"
- },
- "friendship.ep3.title.1.2": {
-  "bookFrag": "The Secret of the Lost Picnic Blanket"
- },
- "growth.play.0": {
-  "bookFrag": "rolled up both sleeves and started bravely"
- },
- "growth.play.1": {
-  "bookFrag": "took a deep breath and started carefully"
- },
- "growth.play.2": {
-  "bookFrag": "clapped both hands and shouted 'fighting' before starting"
- },
- "growth.play.3": {
-  "bookFrag": "jumped up in place and started energetically"
- },
- "growth.explore.0.a": {
-  "bookFrag": "gently opened the thick book"
- },
- "growth.explore.0.b": {
-  "bookFrag": "turned the pages of the blank notebook one by one"
- },
- "growth.ep0.obstacle.a": {
-  "bookFrag": "crawled flat under the cart"
- },
- "growth.ep0.obstacle.b": {
-  "bookFrag": "held still, hardly breathing, and hopped past the cart"
- },
- "growth.ep0.mid0.a": {
-  "bookFrag": "looked at the picture and quietly guessed the meaning"
- },
- "growth.ep0.mid0.b": {
-  "bookFrag": "whispered a question to the person next to {주인공}"
- },
- "growth.ep0.mid1.a": {
-  "bookFrag": "searched through the pages for a hint"
- },
- "growth.ep0.mid1.b": {
-  "bookFrag": "quietly asked the passing librarian"
- },
- "growth.explore.1.a": {
-  "bookFrag": "sneaked up onto the stage"
- },
- "growth.explore.1.b": {
-  "bookFrag": "looked up quietly from under the stage"
- },
- "growth.ep1.obstacle.a": {
-  "bookFrag": "flipped over the curtain hem with a somersault"
- },
- "growth.ep1.obstacle.b": {
-  "bookFrag": "spun around and slipped through the curtains"
- },
- "growth.ep1.mid0.a": {
-  "bookFrag": "took a deep breath and gave a small ahem"
- },
- "growth.ep1.mid0.b": {
-  "bookFrag": "sang each line clearly and precisely"
- },
- "growth.ep1.mid1.a": {
-  "bookFrag": "clapped hands and counted the beat"
- },
- "growth.ep1.mid1.b": {
-  "bookFrag": "hummed the song and kept the rhythm"
- },
- "growth.explore.2.a": {
-  "bookFrag": "squeezed the soft clay"
- },
- "growth.explore.2.b": {
-  "bookFrag": "gently opened the colorful paint containers"
- },
- "growth.ep2.obstacle.a": {
-  "bookFrag": "stamped handprints while crossing the paint puddle"
- },
- "growth.ep2.obstacle.b": {
-  "bookFrag": "stamped footprints while crossing the paint puddle"
- },
- "growth.ep2.mid0.a": {
-  "bookFrag": "carefully examined where to attach the arms and legs"
- },
- "growth.ep2.mid0.b": {
-  "bookFrag": "dampened with water and attached the arms and legs"
- },
- "growth.ep2.mid1.a": {
-  "bookFrag": "looked out the window and chose what to draw"
- },
- "growth.ep2.mid1.b": {
-  "bookFrag": "quietly thought of a favorite thing"
- },
- "growth.explore.3.a": {
-  "bookFrag": "approached the bicycle and gently touched it"
- },
- "growth.explore.3.b": {
-  "bookFrag": "looked up quietly at the hill"
- },
- "growth.ep3.obstacle.a": {
-  "bookFrag": "took big strides and jumped over the pebbles"
- },
- "growth.ep3.obstacle.b": {
-  "bookFrag": "hopped lightly over each pebble"
- },
- "growth.ep3.mid0.a": {
-  "bookFrag": "sat up tall and looked straight ahead"
- },
- "growth.ep3.mid0.b": {
-  "bookFrag": "pressed down hard on the pedals with both feet"
- },
- "growth.ep3.mid1.a": {
-  "bookFrag": "climbed the hill slowly in a zigzag"
- },
- "growth.ep3.mid1.b": {
-  "bookFrag": "climbed the hill, taking breaks to rest"
- },
- "growth.helper.0": {
-  "label": "the friend"
- },
- "growth.helper.1": {
-  "label": "the teacher"
- },
- "growth.helper.2": {
-  "label": "the buddy"
- },
- "growth.helper.3": {
-  "label": "the big brother"
- },
- "growth.cs16.s0": {
-  "bookFrag": "{주인공} took turns reading a page with a friend. The pages rustled as they turned once more."
- },
- "growth.cs16.s1": {
-  "bookFrag": "The teacher mouthed each line together with {주인공}, and those sleepy eyes opened wide."
- },
- "growth.cs16.s2": {
-  "bookFrag": "{주인공} read each line, pointing at the letters with a friend. The blurred letters became clear again."
- },
- "growth.cs16.s3": {
-  "bookFrag": "{주인공} stretched out with the teacher and felt fresh all over, eyes wide awake."
- },
- "growth.cs17.s0": {
-  "bookFrag": "{주인공} continued the conversation, taking turns saying a word with a friend. The stuck story began to flow smoothly again."
- },
- "growth.cs17.s1": {
-  "bookFrag": "The teacher asked, “What comes next?” Suddenly the blank mind sparked with ideas."
- },
- "growth.cs17.s2": {
-  "bookFrag": "{주인공} drew what came to mind with a friend. The stuck story began to roll again."
- },
- "growth.cs17.s3": {
-  "bookFrag": "{주인공} read the first sentence aloud again with the teacher. The next part of the story popped up."
- },
- "growth.cs18.s0": {
-  "bookFrag": "The teacher sang along with {주인공} using mouth shapes. Then the forgotten lyrics came back one by one."
- },
- "growth.cs18.s1": {
-  "bookFrag": "The buddy sang the first line, saying, “Let's sing together!” The forgotten lyrics became clear again."
- },
- "growth.cs18.s2": {
-  "bookFrag": "The teacher showed gestures matching the lyrics one by one. As {주인공} followed along, the lyrics flowed smoothly."
- },
- "growth.cs18.s3": {
-  "bookFrag": "The buddy showed hand movements matching the lyrics one by one. Moving together, the lyrics came back."
- },
- "growth.cs19.s0": {
-  "bookFrag": "The teacher tapped the beat with gestures beside {주인공}. The tangled steps matched perfectly again."
- },
- "growth.cs19.s1": {
-  "bookFrag": "The buddy held both hands tightly, and the wobbly body found its balance again."
- },
- "growth.cs19.s2": {
-  "bookFrag": "{주인공} counted the beat with the teacher, “One, two, three!” The tangled steps matched the beat perfectly."
- },
- "growth.cs19.s3": {
-  "bookFrag": "{주인공} matched movements with the buddy as if looking in a mirror. The tangled dance unraveled smoothly."
- },
- "growth.cs20.s0": {
-  "bookFrag": "{주인공} and the buddy pressed the arms and legs firmly from both sides. The limbs stuck tightly to the body."
- },
- "growth.cs20.s1": {
-  "bookFrag": "The brother said, “This is how you insert it!” and slipped in a thin rod. The limbs stayed firmly attached without shaking."
- },
- "growth.cs20.s2": {
-  "bookFrag": "{주인공} added bits of clay in between with the buddy. The limbs stuck snugly to the body."
- },
- "growth.cs20.s3": {
-  "bookFrag": "{주인공} pressed firmly with the brother on both sides. The wobbly limbs stuck snugly to the body."
- },
- "growth.cs21.s0": {
-  "bookFrag": "{주인공} and the buddy colored the smudge into fluffy clouds.\nThe smudge became a cloud in the sky!"
- },
- "growth.cs21.s1": {
-  "bookFrag": "The big brother pulled out a fresh sheet of paper.\nThey picked what to draw together, and new ideas bubbled up!"
- },
- "growth.cs21.s2": {
-  "bookFrag": "{주인공} and the buddy painted right over the smudge in every color.\nThe smudge turned into a pretty pattern!"
- },
- "growth.cs21.s3": {
-  "bookFrag": "The big brother wiped the smudge softly with a sponge.\nThe paper was fresh again!"
- },
- "growth.cs22.s0": {
-  "bookFrag": "The big brother cheered, “Nice! Keep going!”\nThe wobbly bike went straight again!"
- },
- "growth.cs22.s1": {
-  "bookFrag": "The friend cheered from behind, “Slow and steady, just like that!”\nCourage came back to the feet on the pedals!"
- },
- "growth.cs22.s2": {
-  "bookFrag": "The big brother called out the beat, “One, two! One, two!”\nThe wobbly body found its balance!"
- },
- "growth.cs22.s3": {
-  "bookFrag": "The friend ran alongside, calling out the beat!\nThe bike rolled straight and steady!"
- },
- "growth.cs23.s0": {
-  "bookFrag": "The big brother held the seat and ran along behind!\nThe bike did not wobble one bit!"
- },
- "growth.cs23.s1": {
-  "bookFrag": "The friend called out, “Look ahead, not down!”\nThe front wheel went straight again!"
- },
- "growth.cs23.s2": {
-  "bookFrag": "The big brother kept a hand on the seat, just barely!\nThe bike rolled along, straight and true!"
- },
- "growth.cs23.s3": {
-  "bookFrag": "The friend rode alongside, right next to {주인공}!\nTogether they rolled straight ahead!"
- },
- "growth.celebrate.0": {
-  "bookFrag": "happily shouted “I did it, I did it!” one more time"
- },
- "growth.celebrate.1": {
-  "bookFrag": "raised both arms high and did a joyful jump"
- },
- "growth.celebrate.2": {
-  "bookFrag": "danced a shoulder dance with a proud sway"
- },
- "growth.celebrate.3": {
-  "bookFrag": "gave a high five with a loud clap"
- },
- "growth.ep0.title.0.0": {
-  "bookFrag": "Can I Read This Book to the End?"
- },
- "growth.ep0.title.0.1": {
-  "bookFrag": "A Special Book at the Library"
- },
- "growth.ep0.title.0.2": {
-  "bookFrag": "The Big Thick Book"
- },
- "growth.ep0.title.1.0": {
-  "bookFrag": "Can I Write My Own Story?"
- },
- "growth.ep0.title.1.1": {
-  "bookFrag": "A Brand New White Notebook"
- },
- "growth.ep0.title.1.2": {
-  "bookFrag": "My Story, One Line at a Time"
- },
- "growth.ep1.title.0.0": {
-  "bookFrag": "Can I Sing in Front of Everyone?"
- },
- "growth.ep1.title.0.1": {
-  "bookFrag": "Under the Shining Lights"
- },
- "growth.ep1.title.0.2": {
-  "bookFrag": "My First Song on the Stage"
- },
- "growth.ep1.title.1.0": {
-  "bookFrag": "Can I Stay on the Beat?"
- },
- "growth.ep1.title.1.1": {
-  "bookFrag": "The Star of the Shining Stage"
- },
- "growth.ep1.title.1.2": {
-  "bookFrag": "Round and Round We Dance"
- },
- "growth.ep2.title.0.0": {
-  "bookFrag": "Can I Make a Clay Doll?"
- },
- "growth.ep2.title.0.1": {
-  "bookFrag": "A Soft Ball of Clay"
- },
- "growth.ep2.title.0.2": {
-  "bookFrag": "The Clay Doll from Art Class"
- },
- "growth.ep2.title.1.0": {
-  "bookFrag": "Can I Finish Drawing My Picture?"
- },
- "growth.ep2.title.1.1": {
-  "bookFrag": "A Clean Sheet of Paper"
- },
- "growth.ep2.title.1.2": {
-  "bookFrag": "A One-of-a-Kind Picture"
- },
- "growth.ep3.title.0.0": {
-  "bookFrag": "Can I Ride It All by Myself?"
- },
- "growth.ep3.title.0.1": {
-  "bookFrag": "My Wobbly First Bike Ride"
- },
- "growth.ep3.title.0.2": {
-  "bookFrag": "The Bike on the Bumpy Path"
- },
- "growth.ep3.title.1.0": {
-  "bookFrag": "Can I Get to the Top of the Hill?"
- },
- "growth.ep3.title.1.1": {
-  "bookFrag": "Ride to the Very Top!"
- },
- "growth.ep3.title.1.2": {
-  "bookFrag": "The Little Bike at the Top"
- },
- "magic.play.0": {
-  "bookFrag": "leaped up with a countdown of three, two, one, and played joyfully"
- },
- "magic.play.1": {
-  "bookFrag": "waved the wand with a whoosh, scattering stardust"
- },
- "magic.play.2": {
-  "bookFrag": "chanted 'Surisuri Yap' and sparked a twinkling flame"
- },
- "magic.play.3": {
-  "bookFrag": "spun around and played happily"
- },
- "magic.explore.0.a": {
-  "bookFrag": "tiptoed closer"
- },
- "magic.explore.0.b": {
-  "bookFrag": "said “Hello?” and carefully stepped closer"
- },
- "magic.ep0.obstacle.a": {
-  "bookFrag": "hopped across using the mushrooms as stepping stones"
- },
- "magic.ep0.obstacle.b": {
-  "bookFrag": "skipped lightly to the bouncy rhythm"
- },
- "magic.ep0.mid0.a": {
-  "bookFrag": "hurriedly urged the steps along"
- },
- "magic.ep0.mid0.b": {
-  "bookFrag": "walked while holding the extinguished baby star close"
- },
- "magic.ep0.mid1.a": {
-  "bookFrag": "quickly made a funny face"
- },
- "magic.ep0.mid1.b": {
-  "bookFrag": "held the fairy's hand tightly"
- },
- "magic.explore.1.a": {
-  "bookFrag": "approached quietly and sat by the windowsill"
- },
- "magic.explore.1.b": {
-  "bookFrag": "asked “Why are you crying?” in a gentle voice"
- },
- "magic.ep1.obstacle.a": {
-  "bookFrag": "slid down the slide stairs with a whoosh"
- },
- "magic.ep1.obstacle.b": {
-  "bookFrag": "raised both hands high and slid down swiftly"
- },
- "magic.ep1.mid0.a": {
-  "bookFrag": "held the breath and tiptoed closer"
- },
- "magic.ep1.mid0.b": {
-  "bookFrag": "hummed a cheerful song"
- },
- "magic.ep1.mid1.a": {
-  "bookFrag": "poured a trickle of water"
- },
- "magic.ep1.mid1.b": {
-  "bookFrag": "sang a gentle morning song"
- },
- "magic.explore.2.a": {
-  "bookFrag": "approached the lotus leaf and peered quietly"
- },
- "magic.explore.2.b": {
-  "bookFrag": "came close to the big door and examined it quietly"
- },
- "magic.ep2.obstacle.a": {
-  "bookFrag": "popped the rainbow bubbles with a 'pop pop' sound"
- },
- "magic.ep2.obstacle.b": {
-  "bookFrag": "blew a big bubble with a 'whoo' and floated forward"
- },
- "magic.ep2.mid0.a": {
-  "bookFrag": "walked diligently around the water's edge"
- },
- "magic.ep2.mid0.b": {
-  "bookFrag": "looked around for a nearby path"
- },
- "magic.ep2.mid1.a": {
-  "bookFrag": "pressed an ear against the door and listened quietly"
- },
- "magic.ep2.mid1.b": {
-  "bookFrag": "examined the pictures carved on the door closely"
- },
- "magic.explore.3.a": {
-  "bookFrag": "knocked on the castle gate"
- },
- "magic.explore.3.b": {
-  "bookFrag": "looked up quietly at the top of the castle"
- },
- "magic.ep3.obstacle.a": {
-  "bookFrag": "bounced across the jelly floor"
- },
- "magic.ep3.obstacle.b": {
-  "bookFrag": "rolled across the jelly path"
- },
- "magic.ep3.mid0.a": {
-  "bookFrag": "knocked on the door"
- },
- "magic.ep3.mid0.b": {
-  "bookFrag": "called out “Is anyone there?” in a big voice"
- },
- "magic.ep3.mid1.a": {
-  "bookFrag": "climbed up the candy wall"
- },
- "magic.ep3.mid1.b": {
-  "bookFrag": "looked around for another path"
- },
- "magic.goal.0": {
-  "helpeeName": "the baby star"
- },
- "magic.goal.1": {
-  "helpeeName": "the little fairy"
- },
- "magic.goal.2": {
-  "helpeeName": "the wish flower"
- },
- "magic.helper.0": {
-  "label": "the baby unicorn"
- },
- "magic.helper.1": {
-  "label": "the owl"
- },
- "magic.helper.2": {
-  "label": "the baby dragon"
- },
- "magic.helper.3": {
-  "label": "the wizard granny"
- },
- "magic.cs4.s0": {
-  "bookFrag": "Then, zap! A rainbow bridge stretched from the unicorn's horn up to the sky. The baby star trotted up the bridge."
- },
- "magic.cs4.s1": {
-  "bookFrag": "The owl spread its wings wide and offered its broad back. The baby star hopped on."
- },
- "magic.cs4.s2": {
-  "bookFrag": "Sparkling star wind blew from the unicorn's horn. The baby star floated up on the breeze."
- },
- "magic.cs4.s3": {
-  "bookFrag": "The owl gently gathered warm night air with its wings. The baby star floated up."
- },
- "magic.cs5.s0": {
-  "bookFrag": "The unicorn created a small rainbow over the puddle of tears. The fairy's eyes widened."
- },
- "magic.cs5.s1": {
-  "bookFrag": "The owl spread its soft wings and gently tickled the fairy. The fairy paused its crying."
- },
- "magic.cs5.s2": {
-  "bookFrag": "The unicorn wiggled its horn to tickle the fairy. The fairy's eyes widened."
- },
- "magic.cs5.s3": {
-  "bookFrag": "The owl gathered its wings to make a hopping rabbit shadow. The fairy tilted its head, following the shadow."
- },
- "magic.cs6.s0": {
-  "bookFrag": "The owl hid behind its wings and then popped out, saying 'Peek-a-boo!' The fairy was so surprised it held its breath."
- },
- "magic.cs6.s1": {
-  "bookFrag": "The baby dragon brewed warm tea with its breath. The fairy took a sip."
- },
- "magic.cs6.s2": {
-  "bookFrag": "The owl folded and unfolded its wings, counting one, two, three. The fairy caught its breath and counted along."
- },
- "magic.cs6.s3": {
-  "bookFrag": "The baby dragon blew a soft, warm breath to wrap the fairy snugly. The fairy slowly caught its breath."
- },
- "magic.cs7.s0": {
-  "bookFrag": "Flap! The owl flew up between the clouds and found a path of sunlight."
- },
- "magic.cs7.s1": {
-  "bookFrag": "The baby dragon blew a soft breath to push the dark clouds away."
- },
- "magic.cs7.s2": {
-  "bookFrag": "Flap! The owl flew up and pointed out a gap in the clouds. Light streamed through the gap."
- },
- "magic.cs7.s3": {
-  "bookFrag": "The baby dragon swung its strong tail to gently scatter the dark clouds."
- },
- "magic.cs8.s0": {
-  "bookFrag": "The baby dragon flapped its wings energetically to give {주인공} a ride. They soared over the water."
- },
- "magic.cs8.s1": {
-  "bookFrag": "The wizard granny waved her wand and a path of lotus leaves spread out. The two hopped across."
- },
- "magic.cs8.s2": {
-  "bookFrag": "The baby dragon stretched its tail over the water to make a tail bridge. They tiptoed across."
- },
- "magic.cs8.s3": {
-  "bookFrag": "The wizard granny tapped her wand and a large magic bubble enveloped them. The bubble floated gently over the water."
- },
- "magic.cs9.s0": {
-  "bookFrag": "Heave-ho! The baby dragon pushed the door with its strong tail. The hardened moss crumbled away."
- },
- "magic.cs9.s1": {
-  "bookFrag": "The wizard granny sprinkled sparkling magic powder. The moss melted away."
- },
- "magic.cs9.s2": {
-  "bookFrag": "The baby dragon blew warm breath. The moss softened and peeled off."
- },
- "magic.cs9.s3": {
-  "bookFrag": "The two clasped hands and chanted a spell loudly. The moss in the keyhole dissolved."
- },
- "magic.cs10.s0": {
-  "bookFrag": "Poof! A large cotton candy bloomed from the wizard granny's wand. The jelly bear's eyes widened with delight."
- },
- "magic.cs10.s1": {
-  "bookFrag": "Candy rain poured from the unicorn's horn. Candy piled up in front of the jelly bear."
- },
- "magic.cs10.s2": {
-  "bookFrag": "Ta-da! The wizard granny pulled out a sweet honey jar. The fragrant smell of honey wafted through the air."
- },
- "magic.cs10.s3": {
-  "bookFrag": "Red strawberries grew from the unicorn's horn. Strawberries piled up in front of the jelly bear."
- },
- "magic.cs11.s0": {
-  "bookFrag": "The wizard granny's wand stretched and turned into a ladder. The two climbed up the ladder step by step."
- },
- "magic.cs11.s1": {
-  "bookFrag": "The unicorn stretched a rainbow from its horn to the top. The two rode the rainbow up."
- },
- "magic.cs11.s2": {
-  "bookFrag": "The wizard granny chanted 'Yap!' and their bodies became light and floated upwards."
- },
- "magic.cs11.s3": {
-  "bookFrag": "The unicorn made candy steps on the slippery wall. The two climbed up step by step."
- },
- "magic.celebrate.0": {
-  "bookFrag": "wiggled and did a happy dance"
- },
- "magic.celebrate.1": {
-  "bookFrag": "raised both arms high and jumped for joy"
- },
- "magic.celebrate.2": {
-  "bookFrag": "spun around together, laughing"
- },
- "magic.celebrate.3": {
-  "bookFrag": "gave a high five with a loud clap"
- },
- "magic.ep0.title.0.0": {
-  "bookFrag": "Can We Light the Baby Star Again?"
- },
- "magic.ep0.title.0.1": {
-  "bookFrag": "Looking for the Star That Went Out"
- },
- "magic.ep0.title.0.2": {
-  "bookFrag": "The Baby Star in the Magic Forest"
- },
- "magic.ep0.title.1.0": {
-  "bookFrag": "Can We Make the Little Fairy Smile?"
- },
- "magic.ep0.title.1.1": {
-  "bookFrag": "Looking for the Place Where Laughs Grow"
- },
- "magic.ep0.title.1.2": {
-  "bookFrag": "The Little Fairy Under the Big Mushroom"
- },
- "magic.ep1.title.0.0": {
-  "bookFrag": "Can We Stop the Hiccups?"
- },
- "magic.ep1.title.0.1": {
-  "bookFrag": "The Floating Wizard Tower"
- },
- "magic.ep1.title.0.2": {
-  "bookFrag": "The Hiccup Fairy in the Wizard Tower"
- },
- "magic.ep1.title.1.0": {
-  "bookFrag": "When Will the Wish Flower Bloom?"
- },
- "magic.ep1.title.1.1": {
-  "bookFrag": "The Wish Flower Asleep on the Windowsill"
- },
- "magic.ep1.title.1.2": {
-  "bookFrag": "The Wish Flower and the Wizard's Tower"
- },
- "magic.ep2.title.0.0": {
-  "bookFrag": "Can We Wake the Wish Flower?"
- },
- "magic.ep2.title.0.1": {
-  "bookFrag": "The Day the Wish Flower Bloomed"
- },
- "magic.ep2.title.0.2": {
-  "bookFrag": "The Wish Flower by the Sparkling Pond"
- },
- "magic.ep2.title.1.0": {
-  "bookFrag": "Who Locked This Door?"
- },
- "magic.ep2.title.1.1": {
-  "bookFrag": "The Big Mossy Door"
- },
- "magic.ep2.title.1.2": {
-  "bookFrag": "The Day the Big Door Opened"
- },
- "magic.ep3.title.0.0": {
-  "bookFrag": "Can We Open the Candy Castle Door?"
- },
- "magic.ep3.title.0.1": {
-  "bookFrag": "A Sweet Secret in the Sky"
- },
- "magic.ep3.title.0.2": {
-  "bookFrag": "The Sky Candy Castle Adventure"
- },
- "magic.ep3.title.1.0": {
-  "bookFrag": "Will the Star at the Top Light Up Again?"
- },
- "magic.ep3.title.1.1": {
-  "bookFrag": "The Baby Star at the Top of the Castle"
- },
- "magic.ep3.title.1.2": {
-  "bookFrag": "The Secret of the Dark Baby Star"
- },
- "nature.play.0": {
-  "bookFrag": "perked up both ears and played, listening to the sound of the wind"
- },
- "nature.play.1": {
-  "bookFrag": "sniffed the scent of grass and played excitedly"
- },
- "nature.play.2": {
-  "bookFrag": "tiptoed quietly and played excitedly"
- },
- "nature.play.3": {
-  "bookFrag": "stretched up tall and played excitedly"
- },
- "nature.explore.0.a": {
-  "bookFrag": "stepped towards the clover meadow"
- },
- "nature.explore.0.b": {
-  "bookFrag": "looked up at the tree where the sound came from"
- },
- "nature.ep0.obstacle.a": {
-  "bookFrag": "took off both shoes and walked through the squishy mud"
- },
- "nature.ep0.obstacle.b": {
-  "bookFrag": "stepped on broad leaves like stepping stones and passed through"
- },
- "nature.ep0.mid0.a": {
-  "bookFrag": "examined each blade of grass closely"
- },
- "nature.ep0.mid0.b": {
-  "bookFrag": "trusted the partner leading the way and followed behind"
- },
- "nature.ep0.mid1.a": {
-  "bookFrag": "supported a sturdy branch"
- },
- "nature.ep0.mid1.b": {
-  "bookFrag": "tied a nest with strong vines"
- },
- "nature.explore.1.a": {
-  "bookFrag": "gently peered into the unusually sparkling flower"
- },
- "nature.explore.1.b": {
-  "bookFrag": "tiptoed towards the flickering light in the grass"
- },
- "nature.ep1.obstacle.a": {
-  "bookFrag": "blew a puff and moved through the cloud of dandelion seeds"
- },
- "nature.ep1.obstacle.b": {
-  "bookFrag": "popped the dandelion seeds and passed through"
- },
- "nature.ep1.mid0.a": {
-  "bookFrag": "dropped a dewdrop onto a petal"
- },
- "nature.ep1.mid0.b": {
-  "bookFrag": "sang a gentle song to the flower"
- },
- "nature.ep1.mid1.a": {
-  "bookFrag": "held still, hardly breathing, and waited quietly"
- },
- "nature.ep1.mid1.b": {
-  "bookFrag": "searched for a dark spot under the shade of a tree"
- },
- "nature.explore.2.a": {
-  "bookFrag": "gently peered into the hole in the tree"
- },
- "nature.explore.2.b": {
-  "bookFrag": "carefully looked down at the pile of fallen leaves"
- },
- "nature.ep2.obstacle.a": {
-  "bookFrag": "swept up the fallen leaves and piled them into a big leaf mountain"
- },
- "nature.ep2.obstacle.b": {
-  "bookFrag": "jumped into the soft pile of leaves"
- },
- "nature.ep2.mid0.a": {
-  "bookFrag": "threaded the leaves together with long blades of grass"
- },
- "nature.ep2.mid0.b": {
-  "bookFrag": "borrowed a spider's web to weave the fallen leaves"
- },
- "nature.ep2.mid1.a": {
-  "bookFrag": "shone a flashlight gently into the hole in the tree"
- },
- "nature.ep2.mid1.b": {
-  "bookFrag": "perked up both ears and listened to the sounds inside the tree hole"
- },
- "nature.explore.3.a": {
-  "bookFrag": "gently looked into the pile of fallen leaves"
- },
- "nature.explore.3.b": {
-  "bookFrag": "quietly looked up at the tree at the top of the hill"
- },
- "nature.ep3.obstacle.a": {
-  "bookFrag": "swept the leaves together and built a big pile of leaves"
- },
- "nature.ep3.obstacle.b": {
-  "bookFrag": "leaped into the soft pile of leaves"
- },
- "nature.ep3.mid0.a": {
-  "bookFrag": "perked up both ears with a buddy and listened carefully"
- },
- "nature.ep3.mid0.b": {
-  "bookFrag": "gently sifted through the leaves with care"
- },
- "nature.ep3.mid1.a": {
-  "bookFrag": "gathered a heap of leaves and tried to make a bridge"
- },
- "nature.ep3.mid1.b": {
-  "bookFrag": "stepped on the stones one by one"
- },
- "nature.goal.1": {
-  "helpeeName": "the baby bird"
- },
- "nature.goal.2": {
-  "helpeeName": "the firefly"
- },
- "nature.goal.5": {
-  "helpeeName": "the baby owl"
- },
- "nature.goal.6": {
-  "helpeeName": "the hedgehog"
- },
- "nature.helper.0": {
-  "label": "the squirrel"
- },
- "nature.helper.1": {
-  "label": "the butterfly"
- },
- "nature.helper.2": {
-  "label": "the frog"
- },
- "nature.helper.3": {
-  "label": "the rabbit"
- },
- "nature.cs4.s0": {
-  "bookFrag": "The squirrel quickly found a path through the grass. Following along, {주인공} reached a place full of clovers."
- },
- "nature.cs4.s1": {
-  "bookFrag": "The tiger butterfly soared up and showed the way from the sky. Walking as directed, {주인공} soon found a clover field."
- },
- "nature.cs4.s2": {
-  "bookFrag": "The squirrel placed acorns along the path {주인공} had taken. At the end of the acorn trail, {주인공} found a clover field."
- },
- "nature.cs4.s3": {
-  "bookFrag": "The tiger butterfly fluttered between the clover flowers, guiding the way. Following along, {주인공} found {주인공}self in the middle of the clovers."
- },
- "nature.cs5.s0": {
-  "bookFrag": "Tadadak! The squirrel quickly climbed the tree and held the nest tightly."
- },
- "nature.cs5.s1": {
-  "bookFrag": "The tiger butterfly fluttered near the nest, leading the way. {주인공} quickly grabbed the nest."
- },
- "nature.cs5.s2": {
-  "bookFrag": "Tadadak! The squirrel brought a thicker branch to support the nest."
- },
- "nature.cs5.s3": {
-  "bookFrag": "The tiger butterfly spread its large wings wide to block the wind."
- },
- "nature.cs6.s0": {
-  "bookFrag": "The tiger butterfly gently shook its wings, tickling the petals. The petals began to open slightly."
- },
- "nature.cs6.s1": {
-  "bookFrag": "This time, the frog sang a croaky song. The sleeping flower bud gently stirred."
- },
- "nature.cs6.s2": {
-  "bookFrag": "The tiger butterfly sprinkled pollen from its wings. The sleeping flower sneezed and opened its petals."
- },
- "nature.cs6.s3": {
-  "bookFrag": "The frog sprinkled droplets of water from the pond. The petals began to open little by little."
- },
- "nature.cs7.s0": {
-  "bookFrag": "Danced gently with the tiger butterfly. The firefly felt safe and peeked out."
- },
- "nature.cs7.s1": {
-  "bookFrag": "The frog hopped over and greeted, \"Hello!\" The firefly shyly came a little closer."
- },
- "nature.cs7.s2": {
-  "bookFrag": "The tiger butterfly gently spread the fragrant scent of flowers. The firefly flew over softly."
- },
- "nature.cs7.s3": {
-  "bookFrag": "Made a cozy shade with leaves alongside the frog. The firefly felt safe and came closer."
- },
- "nature.cs8.s0": {
-  "bookFrag": "The frog stretched out its tongue and skillfully caught the flying leaves."
- },
- "nature.cs8.s1": {
-  "bookFrag": "Hippity-hop! The rabbit hopped around and skillfully picked up the leaves."
- },
- "nature.cs8.s2": {
-  "bookFrag": "The frog hopped around and gathered the scattered leaves in one place."
- },
- "nature.cs8.s3": {
-  "bookFrag": "The rabbit swept the leaves into a pile with its fluffy tail."
- },
- "nature.cs9.s0": {
-  "bookFrag": "The frog jumped around comically. The baby owl stopped crying with a giggle."
- },
- "nature.cs9.s1": {
-  "bookFrag": "The rabbit gently carried the baby on its soft back. The baby owl smiled shyly."
- },
- "nature.cs9.s2": {
-  "bookFrag": "The frog sang a friendly ribbit-ribbit song. The baby owl beamed with a smile."
- },
- "nature.cs9.s3": {
-  "bookFrag": "The rabbit sat close to the baby and gently patted it. The baby owl relaxed and smiled shyly."
- },
- "nature.cs10.s0": {
-  "bookFrag": "The rabbit dug through the leaves with its front paws. The hedgehog popped out."
- },
- "nature.cs10.s1": {
-  "bookFrag": "The squirrel wrapped the hedgehog's spines with leaves. They could gently take out the hedgehog."
- },
- "nature.cs10.s2": {
-  "bookFrag": "The rabbit gently pushed the leaves aside. They carefully took out the hedgehog."
- },
- "nature.cs10.s3": {
-  "bookFrag": "The squirrel gently rolled the pile of leaves. The hedgehog rolled out."
- },
- "nature.cs11.s0": {
-  "bookFrag": "Hopped in sync with the rabbit! Crossed the puddle in one leap."
- },
- "nature.cs11.s1": {
-  "bookFrag": "The squirrel placed a sturdy branch. Crossed safely using it as a bridge."
- },
- "nature.cs11.s2": {
-  "bookFrag": "Rode on the rabbit's back. Lightly crossed the puddle."
- },
- "nature.cs11.s3": {
-  "bookFrag": "The squirrel held the vine tightly. Swung across with a whoosh."
- },
- "nature.celebrate.0": {
-  "bookFrag": "made a square with two hands and went click, like taking a picture of the day"
- },
- "nature.celebrate.1": {
-  "bookFrag": "raised both arms high and jumped up and down"
- },
- "nature.celebrate.2": {
-  "bookFrag": "spun around and around, so happy"
- },
- "nature.celebrate.3": {
-  "bookFrag": "shouted “Yahoo~!” loud enough to reach the sky"
- },
- "nature.ep0.title.0.0": {
-  "bookFrag": "Where Could the Four-Leaf Clover Be?"
- },
- "nature.ep0.title.0.1": {
-  "bookFrag": "Looking for a Four-Leaf Clover"
- },
- "nature.ep0.title.0.2": {
-  "bookFrag": "The Four-Leaf Clover by the Stream"
- },
- "nature.ep0.title.1.0": {
-  "bookFrag": "Will the Baby Bird's Nest Be All Right?"
- },
- "nature.ep0.title.1.1": {
-  "bookFrag": "The Nest That Leaned Over"
- },
- "nature.ep0.title.1.2": {
-  "bookFrag": "Can We Help the Baby Bird?"
- },
- "nature.ep1.title.0.0": {
-  "bookFrag": "When Will the Sleeping Wish Flower Bloom?"
- },
- "nature.ep1.title.0.1": {
-  "bookFrag": "Wake Up, Little Flower!"
- },
- "nature.ep1.title.0.2": {
-  "bookFrag": "The Moment a Flower Blooms"
- },
- "nature.ep1.title.1.0": {
-  "bookFrag": "Can We Meet the Firefly?"
- },
- "nature.ep1.title.1.1": {
-  "bookFrag": "A Little Light in the Grass"
- },
- "nature.ep1.title.1.2": {
-  "bookFrag": "The Friend Who Shines in the Dark"
- },
- "nature.ep2.title.0.0": {
-  "bookFrag": "Can We Make a Crown of Leaves?"
- },
- "nature.ep2.title.0.1": {
-  "bookFrag": "The One and Only Leaf Crown"
- },
- "nature.ep2.title.0.2": {
-  "bookFrag": "A Crown from the Autumn Forest"
- },
- "nature.ep2.title.1.0": {
-  "bookFrag": "Where Is Baby Owl's Mom?"
- },
- "nature.ep2.title.1.1": {
-  "bookFrag": "A Friend in the Dark Tree"
- },
- "nature.ep2.title.1.2": {
-  "bookFrag": "A Little Owl in the Forest"
- },
- "nature.ep3.title.0.0": {
-  "bookFrag": "Who Is in the Pile of Leaves?"
- },
- "nature.ep3.title.0.1": {
-  "bookFrag": "The Hedgehog Rescue"
- },
- "nature.ep3.title.0.2": {
-  "bookFrag": "A Little Friend Hidden in the Leaves"
- },
- "nature.ep3.title.1.0": {
-  "bookFrag": "What Sparkled on the Hill?"
- },
- "nature.ep3.title.1.1": {
-  "bookFrag": "Looking for the Golden Tree"
- },
- "nature.ep3.title.1.2": {
-  "bookFrag": "The Golden Tree at the Top of the Hill"
- }
+  "family.play.0": {
+    "bookFrag": "clapped happily and played"
+  },
+  "family.play.1": {
+    "bookFrag": "hopped up and down and played excitedly"
+  },
+  "family.play.2": {
+    "bookFrag": "counted three, two, one and high-fived excitedly"
+  },
+  "family.play.3": {
+    "bookFrag": "tiptoed and played excitedly"
+  },
+  "family.explore.0.a": {
+    "bookFrag": "gently pulled out the teddy bear from under the sofa"
+  },
+  "family.explore.0.b": {
+    "bookFrag": "pulled the calendar close and examined it carefully"
+  },
+  "family.ep0.obstacle.a": {
+    "bookFrag": "took off socks and tiptoed barefoot across"
+  },
+  "family.ep0.obstacle.b": {
+    "bookFrag": "hopped like a penguin, heel to toe, across"
+  },
+  "family.ep0.mid0.a": {
+    "bookFrag": "quickly hid the supplies in the box"
+  },
+  "family.ep0.mid0.b": {
+    "bookFrag": "sneaked behind the sofa"
+  },
+  "family.ep0.mid1.a": {
+    "bookFrag": "extended a long stick and gently pushed"
+  },
+  "family.ep0.mid1.b": {
+    "bookFrag": "lowered the fishing rod gently to hook"
+  },
+  "family.explore.1.a": {
+    "bookFrag": "looked up at the tiger toy on top of the fridge"
+  },
+  "family.explore.1.b": {
+    "bookFrag": "quietly examined the cookie cutter on the shelf"
+  },
+  "family.ep1.obstacle.a": {
+    "bookFrag": "caught the floating flour with a tap and put it in the bowl"
+  },
+  "family.ep1.obstacle.b": {
+    "bookFrag": "waved arms like a ghost to catch the floating flour"
+  },
+  "family.ep1.mid0.a": {
+    "bookFrag": "opened the drawer with a rattle and searched every corner"
+  },
+  "family.ep1.mid0.b": {
+    "bookFrag": "pricked up ears and listened for the ticking sound"
+  },
+  "family.ep1.mid1.a": {
+    "bookFrag": "quickly brought a basket and held it underneath"
+  },
+  "family.ep1.mid1.b": {
+    "bookFrag": "stood on a chair and stretched out both hands"
+  },
+  "family.explore.2.a": {
+    "bookFrag": "quietly examined the leaf"
+  },
+  "family.explore.2.b": {
+    "bookFrag": "ran quickly to grandmother"
+  },
+  "family.ep2.obstacle.a": {
+    "bookFrag": "splashed through the spray"
+  },
+  "family.ep2.obstacle.b": {
+    "bookFrag": "slipped through the rainbow-lit water stream"
+  },
+  "family.ep2.mid0.a": {
+    "bookFrag": "gently held the leaf to stop it from shaking"
+  },
+  "family.ep2.mid0.b": {
+    "bookFrag": "waited quietly until the wind stopped"
+  },
+  "family.ep2.mid1.a": {
+    "bookFrag": "stood on tiptoe on the step"
+  },
+  "family.ep2.mid1.b": {
+    "bookFrag": "jumped up and stretched out a hand"
+  },
+  "family.explore.3.a": {
+    "bookFrag": "lifted the pillow slightly and looked underneath"
+  },
+  "family.explore.3.b": {
+    "bookFrag": "approached the window and looked up at the night sky"
+  },
+  "family.ep3.obstacle.a": {
+    "bookFrag": "blew the feathers away with a puff and moved forward"
+  },
+  "family.ep3.obstacle.b": {
+    "bookFrag": "gently tapped the feathers to make them fly and moved forward"
+  },
+  "family.ep3.mid0.a": {
+    "bookFrag": "asked the cloud with a puff"
+  },
+  "family.ep3.mid0.b": {
+    "bookFrag": "sang a twinkling star song"
+  },
+  "family.ep3.mid1.a": {
+    "bookFrag": "looked closely at the letters through a magnifying glass"
+  },
+  "family.ep3.mid1.b": {
+    "bookFrag": "shone a flashlight"
+  },
+  "family.goal.0": {
+    "helpeeName": "the puppy"
+  },
+  "family.goal.1": {
+    "helpeeName": "teddy bear"
+  },
+  "family.goal.2": {
+    "helpeeName": "tiger doll"
+  },
+  "family.goal.5": {
+    "helpeeName": "ladybug"
+  },
+  "family.helper.0": {
+    "label": "Mom"
+  },
+  "family.helper.1": {
+    "label": "Dad"
+  },
+  "family.helper.2": {
+    "label": "the puppy"
+  },
+  "family.helper.3": {
+    "label": "Grandma"
+  },
+  "family.cs4.s0": {
+    "bookFrag": "{주인공} and Mom held their breath and tiptoed, and grabbed the balloon string tight!\nDangdang was still fast asleep in dreamland."
+  },
+  "family.cs4.s1": {
+    "bookFrag": "{주인공} rode on Dad’s shoulders, reached up high, and grabbed the balloon!"
+  },
+  "family.cs4.s2": {
+    "bookFrag": "{주인공} and Mom gently covered the balloon with the basket!\nDangdang was still fast asleep in dreamland."
+  },
+  "family.cs4.s3": {
+    "bookFrag": "Dad reached up with a long stick and hooked the balloon string down!"
+  },
+  "family.cs5.s0": {
+    "bookFrag": "Heave-ho! As they lifted the sofa slightly, the teddy bear popped out!"
+  },
+  "family.cs5.s1": {
+    "bookFrag": "Heave-ho! As they gently pushed from the other side, the teddy bear popped out!"
+  },
+  "family.cs5.s2": {
+    "bookFrag": "As they gently pushed the broom in, the teddy bear popped out!"
+  },
+  "family.cs5.s3": {
+    "bookFrag": "Heave-ho! As they lifted the sofa slightly, the teddy bear popped out!"
+  },
+  "family.cs6.s0": {
+    "bookFrag": "La la la! They sang the song three times, and ding dong!\nThe oven rang."
+  },
+  "family.cs6.s1": {
+    "bookFrag": "Woof! Woof! Woof!\nThe puppy barked exactly three times, and ding dong!\nThe oven rang."
+  },
+  "family.cs6.s2": {
+    "bookFrag": "Clap, clap, clap!\nThey clapped a hundred times, and ding dong!\nThe oven rang."
+  },
+  "family.cs6.s3": {
+    "bookFrag": "Tap, tap, tap! They counted a hundred footsteps, and ding dong!\nThe oven rang."
+  },
+  "family.cs7.s0": {
+    "bookFrag": "{주인공} and Dad stretched out their arms and caught the tiger doll in a big hug!"
+  },
+  "family.cs7.s1": {
+    "bookFrag": "{주인공} and the puppy spread the blanket wide, and the tiger doll landed softly!"
+  },
+  "family.cs7.s2": {
+    "bookFrag": "Swoosh!\nDad spread the apron wide and caught the tiger doll in a big hug!"
+  },
+  "family.cs7.s3": {
+    "bookFrag": "{주인공} and the puppy slid the cushion over, and the tiger doll landed softly!"
+  },
+  "family.cs8.s0": {
+    "bookFrag": "The puppy piled up a little hill of dirt with its paws, and the ants slowly turned back!"
+  },
+  "family.cs8.s1": {
+    "bookFrag": "Grandma dripped a few drops of honey, and the ants lined up and went that way!"
+  },
+  "family.cs8.s2": {
+    "bookFrag": "The puppy gently covered the path with a big leaf, and the ants turned another way!"
+  },
+  "family.cs8.s3": {
+    "bookFrag": "Grandma sprinkled sweet flower petals, and the ants followed the smell!"
+  },
+  "family.cs9.s0": {
+    "bookFrag": "{주인공} gave a friendly little nod,\nand Badugi wagged its tail!"
+  },
+  "family.cs9.s1": {
+    "bookFrag": "Grandma held out a cookie, and Badugi ate it up and went quiet!"
+  },
+  "family.cs9.s2": {
+    "bookFrag": "{주인공} rolled a soft ball, and Badugi ran after it, happy as can be!"
+  },
+  "family.cs9.s3": {
+    "bookFrag": "Grandma poured some cool milk, and Badugi lapped it up and calmed down!"
+  },
+  "family.cs10.s0": {
+    "bookFrag": "Grandma waved the flashlight beam across the sky,\nand the clouds slowly moved out of the way!"
+  },
+  "family.cs10.s1": {
+    "bookFrag": "{주인공} and Mom went whoo! together, and the clouds slowly began to move!"
+  },
+  "family.cs10.s2": {
+    "bookFrag": "Grandma whispered a star story, and the clouds listened and quietly moved aside!"
+  },
+  "family.cs10.s3": {
+    "bookFrag": "Mom opened the window wide, and the night breeze pushed the clouds away!"
+  },
+  "family.cs11.s0": {
+    "bookFrag": "{주인공} and Grandma read it out loud, one line each, nice and clear!"
+  },
+  "family.cs11.s1": {
+    "bookFrag": "Mom read it out loud, pointing to each letter with her finger!"
+  },
+  "family.cs11.s2": {
+    "bookFrag": "{주인공} put on Grandma’s glasses, and the letters came out clear!"
+  },
+  "family.cs11.s3": {
+    "bookFrag": "{주인공} took a sip of warm milk, and their eyes went wide awake!"
+  },
+  "family.celebrate.0": {
+    "bookFrag": "did a happy wiggle dance"
+  },
+  "family.celebrate.1": {
+    "bookFrag": "raised both arms and jumped up and down in a hooray jump"
+  },
+  "family.celebrate.2": {
+    "bookFrag": "gave a loud high-five"
+  },
+  "family.celebrate.3": {
+    "bookFrag": "rolled around excitedly"
+  },
+  "family.ep0.title.0.0": {
+    "bookFrag": "What Shall We Do for Puppy's Birthday?"
+  },
+  "family.ep0.title.0.1": {
+    "bookFrag": "Shh! A Secret Birthday Party"
+  },
+  "family.ep0.title.0.2": {
+    "bookFrag": "The Puppy's Surprise Birthday Party"
+  },
+  "family.ep0.title.1.0": {
+    "bookFrag": "Can We Get the Teddy Bear Out?"
+  },
+  "family.ep0.title.1.1": {
+    "bookFrag": "Finding the Teddy Bear Under the Sofa"
+  },
+  "family.ep0.title.1.2": {
+    "bookFrag": "The Teddy Bear Under the Sofa"
+  },
+  "family.ep1.title.0.0": {
+    "bookFrag": "Will the Star Cookies Be Ready?"
+  },
+  "family.ep1.title.0.1": {
+    "bookFrag": "The Sweet Cookie Mission"
+  },
+  "family.ep1.title.0.2": {
+    "bookFrag": "Star Cookies from the Cozy Kitchen"
+  },
+  "family.ep1.title.1.0": {
+    "bookFrag": "Can We Reach the Hanging Doll?"
+  },
+  "family.ep1.title.1.1": {
+    "bookFrag": "The Tiger Doll on the Fridge"
+  },
+  "family.ep1.title.1.2": {
+    "bookFrag": "Careful! The Doll Rescue"
+  },
+  "family.ep2.title.0.0": {
+    "bookFrag": "Can the Ladybug Fly Again?"
+  },
+  "family.ep2.title.0.1": {
+    "bookFrag": "The Ladybug on the Leaf"
+  },
+  "family.ep2.title.0.2": {
+    "bookFrag": "Help the Ladybug Fly!"
+  },
+  "family.ep2.title.1.0": {
+    "bookFrag": "Can We Deliver the Snacks Safely?"
+  },
+  "family.ep2.title.1.1": {
+    "bookFrag": "The Running Snack Helper"
+  },
+  "family.ep2.title.1.2": {
+    "bookFrag": "Snacks Across the Yard"
+  },
+  "family.ep3.title.0.0": {
+    "bookFrag": "Will the Star Hear My Wish?"
+  },
+  "family.ep3.title.0.1": {
+    "bookFrag": "The Biggest Star Outside the Window"
+  },
+  "family.ep3.title.0.2": {
+    "bookFrag": "Wishing from a Cozy Bed"
+  },
+  "family.ep3.title.1.0": {
+    "bookFrag": "What Is the Star Piece's Secret?"
+  },
+  "family.ep3.title.1.1": {
+    "bookFrag": "The Shiny Star Piece Under the Pillow"
+  },
+  "family.ep3.title.1.2": {
+    "bookFrag": "The Secret of the Shiny Piece"
+  },
+  "adventure.play.0": {
+    "bookFrag": "tied the shoelaces tightly and walked bravely"
+  },
+  "adventure.play.1": {
+    "bookFrag": "slung the backpack over the shoulder and walked excitedly"
+  },
+  "adventure.play.2": {
+    "bookFrag": "shouted 'Yahoo~!' loudly and walked excitedly"
+  },
+  "adventure.play.3": {
+    "bookFrag": "hopped like a grasshopper and played happily"
+  },
+  "adventure.explore.0.a": {
+    "bookFrag": "crept up quietly"
+  },
+  "adventure.explore.0.b": {
+    "bookFrag": "said “Hello?” and carefully stepped closer"
+  },
+  "adventure.ep0.obstacle.a": {
+    "bookFrag": "leaped out like a frog"
+  },
+  "adventure.ep0.obstacle.b": {
+    "bookFrag": "rolled over the leaves and slipped out"
+  },
+  "adventure.ep0.mid0.a": {
+    "bookFrag": "walked softly, muffling footsteps"
+  },
+  "adventure.ep0.mid0.b": {
+    "bookFrag": "stayed close together and walked side by side"
+  },
+  "adventure.ep0.mid1.a": {
+    "bookFrag": "ran swiftly along the walking path"
+  },
+  "adventure.ep0.mid1.b": {
+    "bookFrag": "walked along the path with a leaf umbrella"
+  },
+  "adventure.explore.1.a": {
+    "bookFrag": "reached out a hand and approached gently"
+  },
+  "adventure.explore.1.b": {
+    "bookFrag": "called out 'Who's there?' and stepped closer carefully"
+  },
+  "adventure.ep1.obstacle.a": {
+    "bookFrag": "splashed through the water with a paddle"
+  },
+  "adventure.ep1.obstacle.b": {
+    "bookFrag": "splashed water droplets excitedly while passing by"
+  },
+  "adventure.ep1.mid0.a": {
+    "bookFrag": "ran swiftly along the water's edge"
+  },
+  "adventure.ep1.mid0.b": {
+    "bookFrag": "held the rabbit's hand tightly and walked cautiously along the water's edge"
+  },
+  "adventure.ep1.mid1.a": {
+    "bookFrag": "walked boldly with chest out"
+  },
+  "adventure.ep1.mid1.b": {
+    "bookFrag": "sang a song while walking"
+  },
+  "adventure.explore.2.a": {
+    "bookFrag": "pulled the piece of paper close and examined it closely"
+  },
+  "adventure.explore.2.b": {
+    "bookFrag": "ran quickly towards the sound"
+  },
+  "adventure.ep2.obstacle.a": {
+    "bookFrag": "blew through the dandelion seeds and ran out"
+  },
+  "adventure.ep2.obstacle.b": {
+    "bookFrag": "passed gently through the dandelion seeds like a butterfly"
+  },
+  "adventure.ep2.mid0.a": {
+    "bookFrag": "tiptoed and looked around carefully"
+  },
+  "adventure.ep2.mid0.b": {
+    "bookFrag": "pricked up ears and followed the sound of the wind"
+  },
+  "adventure.ep2.mid1.a": {
+    "bookFrag": "ran faster than the wind"
+  },
+  "adventure.ep2.mid1.b": {
+    "bookFrag": "waited for the wind to calm and crept up quietly"
+  },
+  "adventure.explore.3.a": {
+    "bookFrag": "crept up quietly"
+  },
+  "adventure.explore.3.b": {
+    "bookFrag": "held breath and approached cautiously"
+  },
+  "adventure.ep3.obstacle.a": {
+    "bookFrag": "shouted “I love you!” out loud"
+  },
+  "adventure.ep3.obstacle.b": {
+    "bookFrag": "sang a lalala song"
+  },
+  "adventure.ep3.mid0.a": {
+    "bookFrag": "stayed close and took one step at a time"
+  },
+  "adventure.ep3.mid0.b": {
+    "bookFrag": "walked bravely with chest out"
+  },
+  "adventure.ep3.mid1.a": {
+    "bookFrag": "walked along the trail of sparkling dust"
+  },
+  "adventure.ep3.mid1.b": {
+    "bookFrag": "pricked up ears and followed the sound of water"
+  },
+  "adventure.goal.1": {
+    "helpeeName": "baby rabbit"
+  },
+  "adventure.goal.4": {
+    "helpeeName": "baby rabbit"
+  },
+  "adventure.goal.6": {
+    "helpeeName": "baby rabbit"
+  },
+  "adventure.helper.0": {
+    "label": "the puppy"
+  },
+  "adventure.helper.1": {
+    "label": "the bluebird"
+  },
+  "adventure.helper.2": {
+    "label": "the squirrel"
+  },
+  "adventure.helper.3": {
+    "label": "their explorer friend"
+  },
+  "adventure.cs4.s0": {
+    "bookFrag": "The puppy sniffed and found a soft, mossy path!\nThey tiptoed past without a sound."
+  },
+  "adventure.cs4.s1": {
+    "bookFrag": "{주인공} rode on the bluebird’s back and flew softly over the bear!"
+  },
+  "adventure.cs4.s2": {
+    "bookFrag": "The puppy gently pushed away the rustling leaves with its nose!"
+  },
+  "adventure.cs4.s3": {
+    "bookFrag": "As the bluebird sang a lullaby softly, the bear fell into a deeper sleep!"
+  },
+  "adventure.cs5.s0": {
+    "bookFrag": "The puppy found a log bridge!\nHeave-ho! They made it safely across!"
+  },
+  "adventure.cs5.s1": {
+    "bookFrag": "{주인공} rode on the bluebird’s back and landed softly on the other side of the stream!"
+  },
+  "adventure.cs5.s2": {
+    "bookFrag": "The puppy hopped ahead onto the stepping stones!\nHop, hop! They made it safely across!"
+  },
+  "adventure.cs5.s3": {
+    "bookFrag": "The bluebird flew up high and showed them the shallow way!\nSplish, splash! They made it safely across!"
+  },
+  "adventure.cs6.s0": {
+    "bookFrag": "Just then, flap, flap!\nThe bluebird found a secret path between the rocks!"
+  },
+  "adventure.cs6.s1": {
+    "bookFrag": "The squirrel tapped only on the dry rocks and led the way behind the waterfall!"
+  },
+  "adventure.cs6.s2": {
+    "bookFrag": "The bluebird stretched out its wings, and {주인공} flew along with it!"
+  },
+  "adventure.cs6.s3": {
+    "bookFrag": "The squirrel cleared away the slippery moss to make a stepping spot!"
+  },
+  "adventure.cs7.s0": {
+    "bookFrag": "The bluebird flew way up above the mist."
+  },
+  "adventure.cs7.s1": {
+    "bookFrag": "The squirrel found the path by following the acorn trail!"
+  },
+  "adventure.cs7.s2": {
+    "bookFrag": "The bluebird listened hard and pointed to where the water was rushing!"
+  },
+  "adventure.cs7.s3": {
+    "bookFrag": "The squirrel looked at the marks on each tree and found the path!"
+  },
+  "adventure.cs8.s0": {
+    "bookFrag": "The squirrel zipped up the tree and asked nicely,\nand the magpie handed over the piece!"
+  },
+  "adventure.cs8.s1": {
+    "bookFrag": "Whoosh!\nTheir explorer friend hooked a rope over a branch and got the piece down!"
+  },
+  "adventure.cs8.s2": {
+    "bookFrag": "The squirrel held out an acorn, and the magpie happily traded it for the map piece!"
+  },
+  "adventure.cs8.s3": {
+    "bookFrag": "Their explorer friend leaned a ladder on the tree, climbed up carefully, and got the piece!"
+  },
+  "adventure.cs9.s0": {
+    "bookFrag": "The squirrel slipped between the thorns and gently untied the knot!"
+  },
+  "adventure.cs9.s1": {
+    "bookFrag": "Whoosh!\nTheir explorer friend hooked a rope on the kite and pulled it out of the thorn bush!"
+  },
+  "adventure.cs9.s2": {
+    "bookFrag": "The squirrel carefully pushed the sharp thorns down, and {주인공} pulled the kite string free!"
+  },
+  "adventure.cs9.s3": {
+    "bookFrag": "Their explorer friend put on thick gloves and pushed the thorns down, and out came the kite!"
+  },
+  "adventure.cs10.s0": {
+    "bookFrag": "Their explorer friend took a lantern out of the backpack and clicked it on!\nThe cave was bright again!"
+  },
+  "adventure.cs10.s1": {
+    "bookFrag": "The puppy sniffed, sniff, sniff, and led the way through the dark!"
+  },
+  "adventure.cs10.s2": {
+    "bookFrag": "Their explorer friend gently gathered fireflies in a glass jar, and the jar lit up the cave!"
+  },
+  "adventure.cs10.s3": {
+    "bookFrag": "The puppy held out its tail, swish!\nThey held on tight and moved ahead, one step at a time!"
+  },
+  "adventure.cs11.s0": {
+    "bookFrag": "Whoosh!\nTheir explorer friend cast the fishing line, hooked the sparkly stone,\nand reeled it in slowly!"
+  },
+  "adventure.cs11.s1": {
+    "bookFrag": "Splash! The puppy jumped into the puddle and came out with the sparkly stone in its mouth!"
+  },
+  "adventure.cs11.s2": {
+    "bookFrag": "Their explorer friend scooped out the water with a bucket, and there was the sparkly stone at the bottom!"
+  },
+  "adventure.cs11.s3": {
+    "bookFrag": "The puppy brought a long stick, and {주인공} reached out and fished up the sparkly stone!"
+  },
+  "adventure.celebrate.0": {
+    "bookFrag": "shouted “Yahoo~!” so loudly it rang all around"
+  },
+  "adventure.celebrate.1": {
+    "bookFrag": "raised both arms high and jumped for joy"
+  },
+  "adventure.celebrate.2": {
+    "bookFrag": "did a happy wiggle dance"
+  },
+  "adventure.celebrate.3": {
+    "bookFrag": "gave a big, loud high five"
+  },
+  "adventure.ep0.title.0.0": {
+    "bookFrag": "What Was That Shiny Thing?"
+  },
+  "adventure.ep0.title.0.1": {
+    "bookFrag": "The Acorn Crown in the Tree Hole"
+  },
+  "adventure.ep0.title.0.2": {
+    "bookFrag": "The Shiny Acorn Crown"
+  },
+  "adventure.ep0.title.1.0": {
+    "bookFrag": "Where Is the Rabbit's Home?"
+  },
+  "adventure.ep0.title.1.1": {
+    "bookFrag": "Rabbit, Let's Go Home!"
+  },
+  "adventure.ep0.title.1.2": {
+    "bookFrag": "A Little Rabbit on the Path"
+  },
+  "adventure.ep1.title.0.0": {
+    "bookFrag": "Can the Baby Rabbit Find Its Home?"
+  },
+  "adventure.ep1.title.0.1": {
+    "bookFrag": "Looking for Rabbit's Home"
+  },
+  "adventure.ep1.title.0.2": {
+    "bookFrag": "The Baby Rabbit on the Leaf Boat"
+  },
+  "adventure.ep1.title.1.0": {
+    "bookFrag": "What's at the Rainbow Waterfall?"
+  },
+  "adventure.ep1.title.1.1": {
+    "bookFrag": "Finding the Rainbow Waterfall"
+  },
+  "adventure.ep1.title.1.2": {
+    "bookFrag": "Whoosh! The Rainbow Waterfall"
+  },
+  "adventure.ep2.title.0.0": {
+    "bookFrag": "Looking for the Treasure Map"
+  },
+  "adventure.ep2.title.0.1": {
+    "bookFrag": "Where Could the Last Piece Be?"
+  },
+  "adventure.ep2.title.0.2": {
+    "bookFrag": "The Day We Finished the Treasure Map"
+  },
+  "adventure.ep2.title.1.0": {
+    "bookFrag": "How Far Will the Kite Fly?"
+  },
+  "adventure.ep2.title.1.1": {
+    "bookFrag": "Looking for the Red Kite"
+  },
+  "adventure.ep2.title.1.2": {
+    "bookFrag": "The Baby Rabbit and the Red Kite"
+  },
+  "adventure.ep3.title.0.0": {
+    "bookFrag": "What's Deep in the Cave?"
+  },
+  "adventure.ep3.title.0.1": {
+    "bookFrag": "The Sparkling Crystal Cave"
+  },
+  "adventure.ep3.title.0.2": {
+    "bookFrag": "The Dark Cave Adventure"
+  },
+  "adventure.ep3.title.1.0": {
+    "bookFrag": "Where Did the Stone Roll To?"
+  },
+  "adventure.ep3.title.1.1": {
+    "bookFrag": "The Shiny Stone That Rolled Away"
+  },
+  "adventure.ep3.title.1.2": {
+    "bookFrag": "The Baby Rabbit's Shiny Stone"
+  },
+  "friendship.play.0": {
+    "bookFrag": "called out “One, two, three!” and played happily"
+  },
+  "friendship.play.1": {
+    "bookFrag": "hopped up and down and played excitedly"
+  },
+  "friendship.play.2": {
+    "bookFrag": "spun around and played excitedly"
+  },
+  "friendship.play.3": {
+    "bookFrag": "raised both arms and shouted hooray, playing excitedly"
+  },
+  "friendship.explore.0.a": {
+    "bookFrag": "went straight to the crying friend"
+  },
+  "friendship.explore.0.b": {
+    "bookFrag": "slowly approached the swing swaying alone"
+  },
+  "friendship.ep0.obstacle.a": {
+    "bookFrag": "dashed over and leaped over the seesaw"
+  },
+  "friendship.ep0.obstacle.b": {
+    "bookFrag": "rode the seesaw up and hopped over"
+  },
+  "friendship.ep0.mid0.a": {
+    "bookFrag": "held the friend's hand tightly"
+  },
+  "friendship.ep0.mid0.b": {
+    "bookFrag": "crossed one step first and reached out a hand"
+  },
+  "friendship.ep0.mid1.a": {
+    "bookFrag": "made a funny face"
+  },
+  "friendship.ep0.mid1.b": {
+    "bookFrag": "put on a puppet show with hands"
+  },
+  "friendship.explore.1.a": {
+    "bookFrag": "looked at the written names up close"
+  },
+  "friendship.explore.1.b": {
+    "bookFrag": "looked around the hideout carefully"
+  },
+  "friendship.ep1.obstacle.a": {
+    "bookFrag": "gently placed the pretty petals"
+  },
+  "friendship.ep1.obstacle.b": {
+    "bookFrag": "gently placed the acorn"
+  },
+  "friendship.ep1.mid0.a": {
+    "bookFrag": "stacked the seashells neatly"
+  },
+  "friendship.ep1.mid0.b": {
+    "bookFrag": "redirected the water flow here and there"
+  },
+  "friendship.ep1.mid1.a": {
+    "bookFrag": "tiptoed following the small footprints"
+  },
+  "friendship.ep1.mid1.b": {
+    "bookFrag": "followed the sound of giggles"
+  },
+  "friendship.explore.2.a": {
+    "bookFrag": "approached the last remaining friend"
+  },
+  "friendship.explore.2.b": {
+    "bookFrag": "waved from afar to the friend first"
+  },
+  "friendship.ep2.obstacle.a": {
+    "bookFrag": "darted through the streams of water"
+  },
+  "friendship.ep2.obstacle.b": {
+    "bookFrag": "slipped through the rainbow of water droplets"
+  },
+  "friendship.ep2.mid0.a": {
+    "bookFrag": "smiled brightly and extended a hand"
+  },
+  "friendship.ep2.mid0.b": {
+    "bookFrag": "gently passed the ball to the friend"
+  },
+  "friendship.ep2.mid1.a": {
+    "bookFrag": "willingly shared the very last snack"
+  },
+  "friendship.ep2.mid1.b": {
+    "bookFrag": "searched here and there for more snacks"
+  },
+  "friendship.explore.3.a": {
+    "bookFrag": "tiptoed towards where something was moving"
+  },
+  "friendship.explore.3.b": {
+    "bookFrag": "went towards the empty picnic blanket left alone"
+  },
+  "friendship.ep3.obstacle.a": {
+    "bookFrag": "leapt up and quickly caught the picnic items"
+  },
+  "friendship.ep3.obstacle.b": {
+    "bookFrag": "swiftly caught the floating items with the basket"
+  },
+  "friendship.ep3.mid0.a": {
+    "bookFrag": "gently placed the piece of bread"
+  },
+  "friendship.ep3.mid0.b": {
+    "bookFrag": "held {주인공} breath and waited quietly"
+  },
+  "friendship.ep3.mid1.a": {
+    "bookFrag": "brought the name tag close and looked at it carefully"
+  },
+  "friendship.ep3.mid1.b": {
+    "bookFrag": "held the name tag up to the sunlight"
+  },
+  "friendship.goal.0": {
+    "helpeeName": "new friend"
+  },
+  "friendship.goal.1": {
+    "helpeeName": "upset friend"
+  },
+  "friendship.helper.0": {
+    "label": "the puppy"
+  },
+  "friendship.helper.1": {
+    "label": "the kitten"
+  },
+  "friendship.helper.2": {
+    "label": "the sparrow"
+  },
+  "friendship.helper.3": {
+    "label": "the duckling"
+  },
+  "friendship.cs4.s0": {
+    "bookFrag": "{주인공} hugged the friend tight, and the puppy snuggled up close.\nThen the friend quietly began to talk."
+  },
+  "friendship.cs4.s1": {
+    "bookFrag": "{주인공} hugged the friend tight, and the kitten snuggled up close.\nThen the friend let their feelings out."
+  },
+  "friendship.cs4.s2": {
+    "bookFrag": "{주인공} and the puppy waited quietly by the friend’s side.\nThen the friend found some courage."
+  },
+  "friendship.cs4.s3": {
+    "bookFrag": "The kitten looked gently at the friend.\nThat warm look gave the friend courage."
+  },
+  "friendship.cs5.s0": {
+    "bookFrag": "Heave-ho!\n{주인공} held the friend’s hand tight and pulled, and the puppy pulled too!"
+  },
+  "friendship.cs5.s1": {
+    "bookFrag": "Heave-ho!\n{주인공} held the friend’s hand tight and pulled, and the kitten pulled too!"
+  },
+  "friendship.cs5.s2": {
+    "bookFrag": "The puppy made a soft sand cushion, and the friend landed gently!"
+  },
+  "friendship.cs5.s3": {
+    "bookFrag": "The kitten reached out a paw and held the friend’s hand tight!"
+  },
+  "friendship.cs6.s0": {
+    "bookFrag": "The kitten held onto the flagpole tight."
+  },
+  "friendship.cs6.s1": {
+    "bookFrag": "The sparrow showed where the wall had crumbled, and {주인공} filled it with sand so the castle stood strong again!"
+  },
+  "friendship.cs6.s2": {
+    "bookFrag": "{주인공} and the kitten built a strong sand wall with the kitten’s paws!\nEven the waves couldn’t knock it down!"
+  },
+  "friendship.cs6.s3": {
+    "bookFrag": "The sparrow covered the castle with a big leaf, and the waves bounced right off!"
+  },
+  "friendship.cs7.s0": {
+    "bookFrag": "The kitten climbed up the tree and looked between the branches!"
+  },
+  "friendship.cs7.s1": {
+    "bookFrag": "The sparrow flew up high and pointed out a spot between the branches!"
+  },
+  "friendship.cs7.s2": {
+    "bookFrag": "The kitten found the yarn tangled in the branches!\nThe yarn went up and up!"
+  },
+  "friendship.cs7.s3": {
+    "bookFrag": "The sparrow sang a sweet song, and the treetop quietly moved!"
+  },
+  "friendship.cs8.s0": {
+    "bookFrag": "The sparrow cheered, “You can do it!” and the friend smiled big!"
+  },
+  "friendship.cs8.s1": {
+    "bookFrag": "The duckling quacked its loudest cheer, and the friend stepped forward, brave and sure!"
+  },
+  "friendship.cs8.s2": {
+    "bookFrag": "The sparrow clapped, chirp, chirp, and the friend grinned and looked at the ball again!"
+  },
+  "friendship.cs8.s3": {
+    "bookFrag": "The duckling patted the friend with its soft wing, and the friend smiled, feeling brave!"
+  },
+  "friendship.cs9.s0": {
+    "bookFrag": "The sparrow found a wild berry in the grass and set it down in front of the friend!"
+  },
+  "friendship.cs9.s1": {
+    "bookFrag": "The duckling waddled around and found one last snack in the grass!"
+  },
+  "friendship.cs9.s2": {
+    "bookFrag": "The sparrow picked a red berry from the tree and gave it to the friend!"
+  },
+  "friendship.cs9.s3": {
+    "bookFrag": "The duckling broke its saved snack in two, and the friend took half and smiled big!"
+  },
+  "friendship.cs10.s0": {
+    "bookFrag": "The duckling waddled over fast and blocked the way!"
+  },
+  "friendship.cs10.s1": {
+    "bookFrag": "The puppy ran down quick and gently blocked the way!"
+  },
+  "friendship.cs10.s2": {
+    "bookFrag": "The duckling spread its big wings wide and softly caught the rolling bird!"
+  },
+  "friendship.cs10.s3": {
+    "bookFrag": "The puppy fetched a fluffy scarf and spread it wide to catch the rolling bird!"
+  },
+  "friendship.cs11.s0": {
+    "bookFrag": "The baby duck waddled over fast and picked up the name tag blown by the wind!"
+  },
+  "friendship.cs11.s1": {
+    "bookFrag": "The puppy sniffed and followed the scent to pick up the name tag blown by the wind!"
+  },
+  "friendship.cs11.s2": {
+    "bookFrag": "The baby duck parted the grass with its beak, and the name tag was caught in the grass!"
+  },
+  "friendship.cs11.s3": {
+    "bookFrag": "The puppy parted the grass, and the name tag was caught in the grass!"
+  },
+  "friendship.celebrate.0": {
+    "bookFrag": "gave the friend a big high five"
+  },
+  "friendship.celebrate.1": {
+    "bookFrag": "raised both arms and jumped up and down"
+  },
+  "friendship.celebrate.2": {
+    "bookFrag": "did a happy wiggle dance"
+  },
+  "friendship.celebrate.3": {
+    "bookFrag": "held hands and spun around and around"
+  },
+  "friendship.ep0.title.0.0": {
+    "bookFrag": "Is It More Fun Together?"
+  },
+  "friendship.ep0.title.0.1": {
+    "bookFrag": "The Day We Made a New Friend"
+  },
+  "friendship.ep0.title.0.2": {
+    "bookFrag": "A New Friend at the Playground"
+  },
+  "friendship.ep0.title.1.0": {
+    "bookFrag": "Can We Make Our Friend Smile?"
+  },
+  "friendship.ep0.title.1.1": {
+    "bookFrag": "Looking for a Friend's Smile"
+  },
+  "friendship.ep0.title.1.2": {
+    "bookFrag": "The Day We Laughed Out Loud"
+  },
+  "friendship.ep1.title.0.0": {
+    "bookFrag": "Can We Finish the Sandcastle?"
+  },
+  "friendship.ep1.title.0.1": {
+    "bookFrag": "The Sandcastle That Crumbled Down"
+  },
+  "friendship.ep1.title.0.2": {
+    "bookFrag": "The Big Sandcastle Plan"
+  },
+  "friendship.ep1.title.1.0": {
+    "bookFrag": "Where Is the Missing Friend?"
+  },
+  "friendship.ep1.title.1.1": {
+    "bookFrag": "Looking for Our Missing Friend"
+  },
+  "friendship.ep1.title.1.2": {
+    "bookFrag": "The Day the Three of Us Met"
+  },
+  "friendship.ep2.title.0.0": {
+    "bookFrag": "Who Will Be on My Team?"
+  },
+  "friendship.ep2.title.0.1": {
+    "bookFrag": "A New Friend on the Field"
+  },
+  "friendship.ep2.title.0.2": {
+    "bookFrag": "Our Team Full of Laughs"
+  },
+  "friendship.ep2.title.1.0": {
+    "bookFrag": "Can We Share the Snacks?"
+  },
+  "friendship.ep2.title.1.1": {
+    "bookFrag": "The Basket That Wasn't Enough"
+  },
+  "friendship.ep2.title.1.2": {
+    "bookFrag": "A Small Snack, a Big Smile"
+  },
+  "friendship.ep3.title.0.0": {
+    "bookFrag": "Can the Little Bird Fly Again?"
+  },
+  "friendship.ep3.title.0.1": {
+    "bookFrag": "The Little Bird with a Hurt Wing"
+  },
+  "friendship.ep3.title.0.2": {
+    "bookFrag": "The Baby Bird on Picnic Hill"
+  },
+  "friendship.ep3.title.1.0": {
+    "bookFrag": "Whose Picnic Blanket Is This?"
+  },
+  "friendship.ep3.title.1.1": {
+    "bookFrag": "The Picnic Blanket All Alone"
+  },
+  "friendship.ep3.title.1.2": {
+    "bookFrag": "The Secret of the Lost Picnic Blanket"
+  },
+  "growth.play.0": {
+    "bookFrag": "rolled up both sleeves and started bravely"
+  },
+  "growth.play.1": {
+    "bookFrag": "took a deep breath and started carefully"
+  },
+  "growth.play.2": {
+    "bookFrag": "clapped both hands and shouted 'fighting' before starting"
+  },
+  "growth.play.3": {
+    "bookFrag": "jumped up in place and started energetically"
+  },
+  "growth.explore.0.a": {
+    "bookFrag": "gently opened the thick book"
+  },
+  "growth.explore.0.b": {
+    "bookFrag": "turned the pages of the blank notebook one by one"
+  },
+  "growth.ep0.obstacle.a": {
+    "bookFrag": "crawled flat under the cart"
+  },
+  "growth.ep0.obstacle.b": {
+    "bookFrag": "held still, hardly breathing, and hopped past the cart"
+  },
+  "growth.ep0.mid0.a": {
+    "bookFrag": "looked at the picture and quietly guessed the meaning"
+  },
+  "growth.ep0.mid0.b": {
+    "bookFrag": "whispered a question to the person next to {주인공}"
+  },
+  "growth.ep0.mid1.a": {
+    "bookFrag": "searched through the pages for a hint"
+  },
+  "growth.ep0.mid1.b": {
+    "bookFrag": "quietly asked the passing librarian"
+  },
+  "growth.explore.1.a": {
+    "bookFrag": "sneaked up onto the stage"
+  },
+  "growth.explore.1.b": {
+    "bookFrag": "looked up quietly from under the stage"
+  },
+  "growth.ep1.obstacle.a": {
+    "bookFrag": "flipped over the curtain hem with a somersault"
+  },
+  "growth.ep1.obstacle.b": {
+    "bookFrag": "spun around and slipped through the curtains"
+  },
+  "growth.ep1.mid0.a": {
+    "bookFrag": "took a deep breath and gave a small ahem"
+  },
+  "growth.ep1.mid0.b": {
+    "bookFrag": "sang each line clearly and precisely"
+  },
+  "growth.ep1.mid1.a": {
+    "bookFrag": "clapped hands and counted the beat"
+  },
+  "growth.ep1.mid1.b": {
+    "bookFrag": "hummed the song and kept the rhythm"
+  },
+  "growth.explore.2.a": {
+    "bookFrag": "squeezed the soft clay"
+  },
+  "growth.explore.2.b": {
+    "bookFrag": "gently opened the colorful paint containers"
+  },
+  "growth.ep2.obstacle.a": {
+    "bookFrag": "stamped handprints while crossing the paint puddle"
+  },
+  "growth.ep2.obstacle.b": {
+    "bookFrag": "stamped footprints while crossing the paint puddle"
+  },
+  "growth.ep2.mid0.a": {
+    "bookFrag": "carefully examined where to attach the arms and legs"
+  },
+  "growth.ep2.mid0.b": {
+    "bookFrag": "dampened with water and attached the arms and legs"
+  },
+  "growth.ep2.mid1.a": {
+    "bookFrag": "looked out the window and chose what to draw"
+  },
+  "growth.ep2.mid1.b": {
+    "bookFrag": "quietly thought of a favorite thing"
+  },
+  "growth.explore.3.a": {
+    "bookFrag": "approached the bicycle and gently touched it"
+  },
+  "growth.explore.3.b": {
+    "bookFrag": "looked up quietly at the hill"
+  },
+  "growth.ep3.obstacle.a": {
+    "bookFrag": "took big strides and jumped over the pebbles"
+  },
+  "growth.ep3.obstacle.b": {
+    "bookFrag": "hopped lightly over each pebble"
+  },
+  "growth.ep3.mid0.a": {
+    "bookFrag": "sat up tall and looked straight ahead"
+  },
+  "growth.ep3.mid0.b": {
+    "bookFrag": "pressed down hard on the pedals with both feet"
+  },
+  "growth.ep3.mid1.a": {
+    "bookFrag": "climbed the hill slowly in a zigzag"
+  },
+  "growth.ep3.mid1.b": {
+    "bookFrag": "climbed the hill, taking breaks to rest"
+  },
+  "growth.helper.0": {
+    "label": "the friend"
+  },
+  "growth.helper.1": {
+    "label": "the teacher"
+  },
+  "growth.helper.2": {
+    "label": "the buddy"
+  },
+  "growth.helper.3": {
+    "label": "the big brother"
+  },
+  "growth.cs16.s0": {
+    "bookFrag": "{주인공} took turns reading a page with a friend. The pages rustled as they turned once more."
+  },
+  "growth.cs16.s1": {
+    "bookFrag": "The teacher mouthed each line together with {주인공}, and those sleepy eyes opened wide."
+  },
+  "growth.cs16.s2": {
+    "bookFrag": "{주인공} read each line, pointing at the letters with a friend. The blurred letters became clear again."
+  },
+  "growth.cs16.s3": {
+    "bookFrag": "{주인공} stretched out with the teacher and felt fresh all over, eyes wide awake."
+  },
+  "growth.cs17.s0": {
+    "bookFrag": "{주인공} continued the conversation, taking turns saying a word with a friend. The stuck story began to flow smoothly again."
+  },
+  "growth.cs17.s1": {
+    "bookFrag": "The teacher asked, “What comes next?” Suddenly the blank mind sparked with ideas."
+  },
+  "growth.cs17.s2": {
+    "bookFrag": "{주인공} drew what came to mind with a friend. The stuck story began to roll again."
+  },
+  "growth.cs17.s3": {
+    "bookFrag": "{주인공} read the first sentence aloud again with the teacher. The next part of the story popped up."
+  },
+  "growth.cs18.s0": {
+    "bookFrag": "The teacher sang along with {주인공} using mouth shapes. Then the forgotten lyrics came back one by one."
+  },
+  "growth.cs18.s1": {
+    "bookFrag": "The buddy sang the first line, saying, “Let's sing together!” The forgotten lyrics became clear again."
+  },
+  "growth.cs18.s2": {
+    "bookFrag": "The teacher showed gestures matching the lyrics one by one. As {주인공} followed along, the lyrics flowed smoothly."
+  },
+  "growth.cs18.s3": {
+    "bookFrag": "The buddy showed hand movements matching the lyrics one by one. Moving together, the lyrics came back."
+  },
+  "growth.cs19.s0": {
+    "bookFrag": "The teacher tapped the beat with gestures beside {주인공}. The tangled steps matched perfectly again."
+  },
+  "growth.cs19.s1": {
+    "bookFrag": "The buddy held both hands tightly, and the wobbly body found its balance again."
+  },
+  "growth.cs19.s2": {
+    "bookFrag": "{주인공} counted the beat with the teacher, “One, two, three!” The tangled steps matched the beat perfectly."
+  },
+  "growth.cs19.s3": {
+    "bookFrag": "{주인공} matched movements with the buddy as if looking in a mirror. The tangled dance unraveled smoothly."
+  },
+  "growth.cs20.s0": {
+    "bookFrag": "{주인공} and the buddy pressed the arms and legs firmly from both sides. The limbs stuck tightly to the body."
+  },
+  "growth.cs20.s1": {
+    "bookFrag": "The brother said, “This is how you insert it!” and slipped in a thin rod. The limbs stayed firmly attached without shaking."
+  },
+  "growth.cs20.s2": {
+    "bookFrag": "{주인공} added bits of clay in between with the buddy. The limbs stuck snugly to the body."
+  },
+  "growth.cs20.s3": {
+    "bookFrag": "{주인공} pressed firmly with the brother on both sides. The wobbly limbs stuck snugly to the body."
+  },
+  "growth.cs21.s0": {
+    "bookFrag": "{주인공} and the buddy colored the smudge into fluffy clouds.\nThe smudge became a cloud in the sky!"
+  },
+  "growth.cs21.s1": {
+    "bookFrag": "The big brother pulled out a fresh sheet of paper.\nThey picked what to draw together, and new ideas bubbled up!"
+  },
+  "growth.cs21.s2": {
+    "bookFrag": "{주인공} and the buddy painted right over the smudge in every color.\nThe smudge turned into a pretty pattern!"
+  },
+  "growth.cs21.s3": {
+    "bookFrag": "The big brother wiped the smudge softly with a sponge.\nThe paper was fresh again!"
+  },
+  "growth.cs22.s0": {
+    "bookFrag": "The big brother cheered, “Nice! Keep going!”\nThe wobbly bike went straight again!"
+  },
+  "growth.cs22.s1": {
+    "bookFrag": "The friend cheered from behind, “Slow and steady, just like that!”\nCourage came back to the feet on the pedals!"
+  },
+  "growth.cs22.s2": {
+    "bookFrag": "The big brother called out the beat, “One, two! One, two!”\nThe wobbly body found its balance!"
+  },
+  "growth.cs22.s3": {
+    "bookFrag": "The friend ran alongside, calling out the beat!\nThe bike rolled straight and steady!"
+  },
+  "growth.cs23.s0": {
+    "bookFrag": "The big brother held the seat and ran along behind!\nThe bike did not wobble one bit!"
+  },
+  "growth.cs23.s1": {
+    "bookFrag": "The friend called out, “Look ahead, not down!”\nThe front wheel went straight again!"
+  },
+  "growth.cs23.s2": {
+    "bookFrag": "The big brother kept a hand on the seat, just barely!\nThe bike rolled along, straight and true!"
+  },
+  "growth.cs23.s3": {
+    "bookFrag": "The friend rode alongside, right next to {주인공}!\nTogether they rolled straight ahead!"
+  },
+  "growth.celebrate.0": {
+    "bookFrag": "happily shouted “I did it, I did it!” one more time"
+  },
+  "growth.celebrate.1": {
+    "bookFrag": "raised both arms high and did a joyful jump"
+  },
+  "growth.celebrate.2": {
+    "bookFrag": "danced a shoulder dance with a proud sway"
+  },
+  "growth.celebrate.3": {
+    "bookFrag": "gave a high five with a loud clap"
+  },
+  "growth.ep0.title.0.0": {
+    "bookFrag": "Can I Read This Book to the End?"
+  },
+  "growth.ep0.title.0.1": {
+    "bookFrag": "A Special Book at the Library"
+  },
+  "growth.ep0.title.0.2": {
+    "bookFrag": "The Big Thick Book"
+  },
+  "growth.ep0.title.1.0": {
+    "bookFrag": "Can I Write My Own Story?"
+  },
+  "growth.ep0.title.1.1": {
+    "bookFrag": "A Brand New White Notebook"
+  },
+  "growth.ep0.title.1.2": {
+    "bookFrag": "My Story, One Line at a Time"
+  },
+  "growth.ep1.title.0.0": {
+    "bookFrag": "Can I Sing in Front of Everyone?"
+  },
+  "growth.ep1.title.0.1": {
+    "bookFrag": "Under the Shining Lights"
+  },
+  "growth.ep1.title.0.2": {
+    "bookFrag": "My First Song on the Stage"
+  },
+  "growth.ep1.title.1.0": {
+    "bookFrag": "Can I Stay on the Beat?"
+  },
+  "growth.ep1.title.1.1": {
+    "bookFrag": "The Star of the Shining Stage"
+  },
+  "growth.ep1.title.1.2": {
+    "bookFrag": "Round and Round We Dance"
+  },
+  "growth.ep2.title.0.0": {
+    "bookFrag": "Can I Make a Clay Doll?"
+  },
+  "growth.ep2.title.0.1": {
+    "bookFrag": "A Soft Ball of Clay"
+  },
+  "growth.ep2.title.0.2": {
+    "bookFrag": "The Clay Doll from Art Class"
+  },
+  "growth.ep2.title.1.0": {
+    "bookFrag": "Can I Finish Drawing My Picture?"
+  },
+  "growth.ep2.title.1.1": {
+    "bookFrag": "A Clean Sheet of Paper"
+  },
+  "growth.ep2.title.1.2": {
+    "bookFrag": "A One-of-a-Kind Picture"
+  },
+  "growth.ep3.title.0.0": {
+    "bookFrag": "Can I Ride It All by Myself?"
+  },
+  "growth.ep3.title.0.1": {
+    "bookFrag": "My Wobbly First Bike Ride"
+  },
+  "growth.ep3.title.0.2": {
+    "bookFrag": "The Bike on the Bumpy Path"
+  },
+  "growth.ep3.title.1.0": {
+    "bookFrag": "Can I Get to the Top of the Hill?"
+  },
+  "growth.ep3.title.1.1": {
+    "bookFrag": "Ride to the Very Top!"
+  },
+  "growth.ep3.title.1.2": {
+    "bookFrag": "The Little Bike at the Top"
+  },
+  "magic.play.0": {
+    "bookFrag": "leaped up with a countdown of three, two, one, and played joyfully"
+  },
+  "magic.play.1": {
+    "bookFrag": "waved the wand with a whoosh, scattering stardust"
+  },
+  "magic.play.2": {
+    "bookFrag": "chanted 'Surisuri Yap' and sparked a twinkling flame"
+  },
+  "magic.play.3": {
+    "bookFrag": "spun around and played happily"
+  },
+  "magic.explore.0.a": {
+    "bookFrag": "tiptoed closer"
+  },
+  "magic.explore.0.b": {
+    "bookFrag": "said “Hello?” and carefully stepped closer"
+  },
+  "magic.ep0.obstacle.a": {
+    "bookFrag": "hopped across using the mushrooms as stepping stones"
+  },
+  "magic.ep0.obstacle.b": {
+    "bookFrag": "skipped lightly to the bouncy rhythm"
+  },
+  "magic.ep0.mid0.a": {
+    "bookFrag": "hurriedly urged the steps along"
+  },
+  "magic.ep0.mid0.b": {
+    "bookFrag": "walked while holding the extinguished baby star close"
+  },
+  "magic.ep0.mid1.a": {
+    "bookFrag": "quickly made a funny face"
+  },
+  "magic.ep0.mid1.b": {
+    "bookFrag": "held the fairy's hand tightly"
+  },
+  "magic.explore.1.a": {
+    "bookFrag": "approached quietly and sat by the windowsill"
+  },
+  "magic.explore.1.b": {
+    "bookFrag": "asked “Why are you crying?” in a gentle voice"
+  },
+  "magic.ep1.obstacle.a": {
+    "bookFrag": "slid down the slide stairs with a whoosh"
+  },
+  "magic.ep1.obstacle.b": {
+    "bookFrag": "raised both hands high and slid down swiftly"
+  },
+  "magic.ep1.mid0.a": {
+    "bookFrag": "held the breath and tiptoed closer"
+  },
+  "magic.ep1.mid0.b": {
+    "bookFrag": "hummed a cheerful song"
+  },
+  "magic.ep1.mid1.a": {
+    "bookFrag": "poured a trickle of water"
+  },
+  "magic.ep1.mid1.b": {
+    "bookFrag": "sang a gentle morning song"
+  },
+  "magic.explore.2.a": {
+    "bookFrag": "approached the lotus leaf and peered quietly"
+  },
+  "magic.explore.2.b": {
+    "bookFrag": "came close to the big door and examined it quietly"
+  },
+  "magic.ep2.obstacle.a": {
+    "bookFrag": "popped the rainbow bubbles with a 'pop pop' sound"
+  },
+  "magic.ep2.obstacle.b": {
+    "bookFrag": "blew a big bubble with a 'whoo' and floated forward"
+  },
+  "magic.ep2.mid0.a": {
+    "bookFrag": "walked diligently around the water's edge"
+  },
+  "magic.ep2.mid0.b": {
+    "bookFrag": "looked around for a nearby path"
+  },
+  "magic.ep2.mid1.a": {
+    "bookFrag": "pressed an ear against the door and listened quietly"
+  },
+  "magic.ep2.mid1.b": {
+    "bookFrag": "examined the pictures carved on the door closely"
+  },
+  "magic.explore.3.a": {
+    "bookFrag": "knocked on the castle gate"
+  },
+  "magic.explore.3.b": {
+    "bookFrag": "looked up quietly at the top of the castle"
+  },
+  "magic.ep3.obstacle.a": {
+    "bookFrag": "bounced across the jelly floor"
+  },
+  "magic.ep3.obstacle.b": {
+    "bookFrag": "rolled across the jelly path"
+  },
+  "magic.ep3.mid0.a": {
+    "bookFrag": "knocked on the door"
+  },
+  "magic.ep3.mid0.b": {
+    "bookFrag": "called out “Is anyone there?” in a big voice"
+  },
+  "magic.ep3.mid1.a": {
+    "bookFrag": "climbed up the candy wall"
+  },
+  "magic.ep3.mid1.b": {
+    "bookFrag": "looked around for another path"
+  },
+  "magic.goal.0": {
+    "helpeeName": "the baby star"
+  },
+  "magic.goal.1": {
+    "helpeeName": "the little fairy"
+  },
+  "magic.goal.2": {
+    "helpeeName": "the wish flower"
+  },
+  "magic.helper.0": {
+    "label": "the baby unicorn"
+  },
+  "magic.helper.1": {
+    "label": "the owl"
+  },
+  "magic.helper.2": {
+    "label": "the baby dragon"
+  },
+  "magic.helper.3": {
+    "label": "the wizard granny"
+  },
+  "magic.cs4.s0": {
+    "bookFrag": "Then, zap! A rainbow bridge stretched from the unicorn's horn up to the sky. The baby star trotted up the bridge."
+  },
+  "magic.cs4.s1": {
+    "bookFrag": "The owl spread its wings wide and offered its broad back. The baby star hopped on."
+  },
+  "magic.cs4.s2": {
+    "bookFrag": "Sparkling star wind blew from the unicorn's horn. The baby star floated up on the breeze."
+  },
+  "magic.cs4.s3": {
+    "bookFrag": "The owl gently gathered warm night air with its wings. The baby star floated up."
+  },
+  "magic.cs5.s0": {
+    "bookFrag": "The unicorn created a small rainbow over the puddle of tears. The fairy's eyes widened."
+  },
+  "magic.cs5.s1": {
+    "bookFrag": "The owl spread its soft wings and gently tickled the fairy. The fairy paused its crying."
+  },
+  "magic.cs5.s2": {
+    "bookFrag": "The unicorn wiggled its horn to tickle the fairy. The fairy's eyes widened."
+  },
+  "magic.cs5.s3": {
+    "bookFrag": "The owl gathered its wings to make a hopping rabbit shadow. The fairy tilted its head, following the shadow."
+  },
+  "magic.cs6.s0": {
+    "bookFrag": "The owl hid behind its wings and then popped out, saying 'Peek-a-boo!' The fairy was so surprised it held its breath."
+  },
+  "magic.cs6.s1": {
+    "bookFrag": "The baby dragon brewed warm tea with its breath. The fairy took a sip."
+  },
+  "magic.cs6.s2": {
+    "bookFrag": "The owl folded and unfolded its wings, counting one, two, three. The fairy caught its breath and counted along."
+  },
+  "magic.cs6.s3": {
+    "bookFrag": "The baby dragon blew a soft, warm breath to wrap the fairy snugly. The fairy slowly caught its breath."
+  },
+  "magic.cs7.s0": {
+    "bookFrag": "Flap! The owl flew up between the clouds and found a path of sunlight."
+  },
+  "magic.cs7.s1": {
+    "bookFrag": "The baby dragon blew a soft breath to push the dark clouds away."
+  },
+  "magic.cs7.s2": {
+    "bookFrag": "Flap! The owl flew up and pointed out a gap in the clouds. Light streamed through the gap."
+  },
+  "magic.cs7.s3": {
+    "bookFrag": "The baby dragon swung its strong tail to gently scatter the dark clouds."
+  },
+  "magic.cs8.s0": {
+    "bookFrag": "The baby dragon flapped its wings energetically to give {주인공} a ride. They soared over the water."
+  },
+  "magic.cs8.s1": {
+    "bookFrag": "The wizard granny waved her wand and a path of lotus leaves spread out. The two hopped across."
+  },
+  "magic.cs8.s2": {
+    "bookFrag": "The baby dragon stretched its tail over the water to make a tail bridge. They tiptoed across."
+  },
+  "magic.cs8.s3": {
+    "bookFrag": "The wizard granny tapped her wand and a large magic bubble enveloped them. The bubble floated gently over the water."
+  },
+  "magic.cs9.s0": {
+    "bookFrag": "Heave-ho! The baby dragon pushed the door with its strong tail. The hardened moss crumbled away."
+  },
+  "magic.cs9.s1": {
+    "bookFrag": "The wizard granny sprinkled sparkling magic powder. The moss melted away."
+  },
+  "magic.cs9.s2": {
+    "bookFrag": "The baby dragon blew warm breath. The moss softened and peeled off."
+  },
+  "magic.cs9.s3": {
+    "bookFrag": "The two clasped hands and chanted a spell loudly. The moss in the keyhole dissolved."
+  },
+  "magic.cs10.s0": {
+    "bookFrag": "Poof! A large cotton candy bloomed from the wizard granny's wand. The jelly bear's eyes widened with delight."
+  },
+  "magic.cs10.s1": {
+    "bookFrag": "Candy rain poured from the unicorn's horn. Candy piled up in front of the jelly bear."
+  },
+  "magic.cs10.s2": {
+    "bookFrag": "Ta-da! The wizard granny pulled out a sweet honey jar. The fragrant smell of honey wafted through the air."
+  },
+  "magic.cs10.s3": {
+    "bookFrag": "Red strawberries grew from the unicorn's horn. Strawberries piled up in front of the jelly bear."
+  },
+  "magic.cs11.s0": {
+    "bookFrag": "The wizard granny's wand stretched and turned into a ladder. The two climbed up the ladder step by step."
+  },
+  "magic.cs11.s1": {
+    "bookFrag": "The unicorn stretched a rainbow from its horn to the top. The two rode the rainbow up."
+  },
+  "magic.cs11.s2": {
+    "bookFrag": "The wizard granny chanted 'Yap!' and their bodies became light and floated upwards."
+  },
+  "magic.cs11.s3": {
+    "bookFrag": "The unicorn made candy steps on the slippery wall. The two climbed up step by step."
+  },
+  "magic.celebrate.0": {
+    "bookFrag": "wiggled and did a happy dance"
+  },
+  "magic.celebrate.1": {
+    "bookFrag": "raised both arms high and jumped for joy"
+  },
+  "magic.celebrate.2": {
+    "bookFrag": "spun around and around, laughing"
+  },
+  "magic.celebrate.3": {
+    "bookFrag": "gave a high five with a loud clap"
+  },
+  "magic.ep0.title.0.0": {
+    "bookFrag": "Can We Light the Baby Star Again?"
+  },
+  "magic.ep0.title.0.1": {
+    "bookFrag": "Looking for the Star That Went Out"
+  },
+  "magic.ep0.title.0.2": {
+    "bookFrag": "The Baby Star in the Magic Forest"
+  },
+  "magic.ep0.title.1.0": {
+    "bookFrag": "Can We Make the Little Fairy Smile?"
+  },
+  "magic.ep0.title.1.1": {
+    "bookFrag": "Looking for the Place Where Laughs Grow"
+  },
+  "magic.ep0.title.1.2": {
+    "bookFrag": "The Little Fairy Under the Big Mushroom"
+  },
+  "magic.ep1.title.0.0": {
+    "bookFrag": "Can We Stop the Hiccups?"
+  },
+  "magic.ep1.title.0.1": {
+    "bookFrag": "The Floating Wizard Tower"
+  },
+  "magic.ep1.title.0.2": {
+    "bookFrag": "The Hiccup Fairy in the Wizard Tower"
+  },
+  "magic.ep1.title.1.0": {
+    "bookFrag": "When Will the Wish Flower Bloom?"
+  },
+  "magic.ep1.title.1.1": {
+    "bookFrag": "The Wish Flower Asleep on the Windowsill"
+  },
+  "magic.ep1.title.1.2": {
+    "bookFrag": "The Wish Flower and the Wizard's Tower"
+  },
+  "magic.ep2.title.0.0": {
+    "bookFrag": "Can We Wake the Wish Flower?"
+  },
+  "magic.ep2.title.0.1": {
+    "bookFrag": "The Day the Wish Flower Bloomed"
+  },
+  "magic.ep2.title.0.2": {
+    "bookFrag": "The Wish Flower by the Sparkling Pond"
+  },
+  "magic.ep2.title.1.0": {
+    "bookFrag": "Who Locked This Door?"
+  },
+  "magic.ep2.title.1.1": {
+    "bookFrag": "The Big Mossy Door"
+  },
+  "magic.ep2.title.1.2": {
+    "bookFrag": "The Day the Big Door Opened"
+  },
+  "magic.ep3.title.0.0": {
+    "bookFrag": "Can We Open the Candy Castle Door?"
+  },
+  "magic.ep3.title.0.1": {
+    "bookFrag": "A Sweet Secret in the Sky"
+  },
+  "magic.ep3.title.0.2": {
+    "bookFrag": "The Sky Candy Castle Adventure"
+  },
+  "magic.ep3.title.1.0": {
+    "bookFrag": "Will the Star at the Top Light Up Again?"
+  },
+  "magic.ep3.title.1.1": {
+    "bookFrag": "The Baby Star at the Top of the Castle"
+  },
+  "magic.ep3.title.1.2": {
+    "bookFrag": "The Secret of the Dark Baby Star"
+  },
+  "nature.play.0": {
+    "bookFrag": "perked up both ears and played, listening to the sound of the wind"
+  },
+  "nature.play.1": {
+    "bookFrag": "sniffed the scent of grass and played excitedly"
+  },
+  "nature.play.2": {
+    "bookFrag": "tiptoed quietly and played excitedly"
+  },
+  "nature.play.3": {
+    "bookFrag": "stretched up tall and played excitedly"
+  },
+  "nature.explore.0.a": {
+    "bookFrag": "stepped towards the clover meadow"
+  },
+  "nature.explore.0.b": {
+    "bookFrag": "looked up at the tree where the sound came from"
+  },
+  "nature.ep0.obstacle.a": {
+    "bookFrag": "took off both shoes and walked through the squishy mud"
+  },
+  "nature.ep0.obstacle.b": {
+    "bookFrag": "stepped on broad leaves like stepping stones and passed through"
+  },
+  "nature.ep0.mid0.a": {
+    "bookFrag": "examined each blade of grass closely"
+  },
+  "nature.ep0.mid0.b": {
+    "bookFrag": "trusted the partner leading the way and followed behind"
+  },
+  "nature.ep0.mid1.a": {
+    "bookFrag": "supported a sturdy branch"
+  },
+  "nature.ep0.mid1.b": {
+    "bookFrag": "tied a nest with strong vines"
+  },
+  "nature.explore.1.a": {
+    "bookFrag": "gently peered into the unusually sparkling flower"
+  },
+  "nature.explore.1.b": {
+    "bookFrag": "tiptoed towards the flickering light in the grass"
+  },
+  "nature.ep1.obstacle.a": {
+    "bookFrag": "blew a puff and moved through the cloud of dandelion seeds"
+  },
+  "nature.ep1.obstacle.b": {
+    "bookFrag": "popped the dandelion seeds and passed through"
+  },
+  "nature.ep1.mid0.a": {
+    "bookFrag": "dropped a dewdrop onto a petal"
+  },
+  "nature.ep1.mid0.b": {
+    "bookFrag": "sang a gentle song to the flower"
+  },
+  "nature.ep1.mid1.a": {
+    "bookFrag": "held still, hardly breathing, and waited quietly"
+  },
+  "nature.ep1.mid1.b": {
+    "bookFrag": "searched for a dark spot under the shade of a tree"
+  },
+  "nature.explore.2.a": {
+    "bookFrag": "gently peered into the hole in the tree"
+  },
+  "nature.explore.2.b": {
+    "bookFrag": "carefully looked down at the pile of fallen leaves"
+  },
+  "nature.ep2.obstacle.a": {
+    "bookFrag": "swept up the fallen leaves and piled them into a big leaf mountain"
+  },
+  "nature.ep2.obstacle.b": {
+    "bookFrag": "jumped into the soft pile of leaves"
+  },
+  "nature.ep2.mid0.a": {
+    "bookFrag": "threaded the leaves together with long blades of grass"
+  },
+  "nature.ep2.mid0.b": {
+    "bookFrag": "borrowed a spider's web to weave the fallen leaves"
+  },
+  "nature.ep2.mid1.a": {
+    "bookFrag": "shone a flashlight gently into the hole in the tree"
+  },
+  "nature.ep2.mid1.b": {
+    "bookFrag": "perked up both ears and listened to the sounds inside the tree hole"
+  },
+  "nature.explore.3.a": {
+    "bookFrag": "gently looked into the pile of fallen leaves"
+  },
+  "nature.explore.3.b": {
+    "bookFrag": "quietly looked up at the tree at the top of the hill"
+  },
+  "nature.ep3.obstacle.a": {
+    "bookFrag": "swept the leaves together and built a big pile of leaves"
+  },
+  "nature.ep3.obstacle.b": {
+    "bookFrag": "leaped into the soft pile of leaves"
+  },
+  "nature.ep3.mid0.a": {
+    "bookFrag": "perked up both ears with a buddy and listened carefully"
+  },
+  "nature.ep3.mid0.b": {
+    "bookFrag": "gently sifted through the leaves with care"
+  },
+  "nature.ep3.mid1.a": {
+    "bookFrag": "gathered a heap of leaves and tried to make a bridge"
+  },
+  "nature.ep3.mid1.b": {
+    "bookFrag": "stepped on the stones one by one"
+  },
+  "nature.goal.1": {
+    "helpeeName": "the baby bird"
+  },
+  "nature.goal.2": {
+    "helpeeName": "the firefly"
+  },
+  "nature.goal.5": {
+    "helpeeName": "the baby owl"
+  },
+  "nature.goal.6": {
+    "helpeeName": "the hedgehog"
+  },
+  "nature.helper.0": {
+    "label": "the squirrel"
+  },
+  "nature.helper.1": {
+    "label": "the butterfly"
+  },
+  "nature.helper.2": {
+    "label": "the frog"
+  },
+  "nature.helper.3": {
+    "label": "the rabbit"
+  },
+  "nature.cs4.s0": {
+    "bookFrag": "The squirrel quickly found a path through the grass. Following along, {주인공} reached a place full of clovers."
+  },
+  "nature.cs4.s1": {
+    "bookFrag": "The tiger butterfly soared up and showed the way from the sky. Walking as directed, {주인공} soon found a clover field."
+  },
+  "nature.cs4.s2": {
+    "bookFrag": "The squirrel placed acorns along the path {주인공} had taken. At the end of the acorn trail, {주인공} found a clover field."
+  },
+  "nature.cs4.s3": {
+    "bookFrag": "The tiger butterfly fluttered between the clover flowers, guiding the way. Following along, {주인공} found {주인공}self in the middle of the clovers."
+  },
+  "nature.cs5.s0": {
+    "bookFrag": "Tadadak! The squirrel quickly climbed the tree and held the nest tightly."
+  },
+  "nature.cs5.s1": {
+    "bookFrag": "The tiger butterfly fluttered near the nest, leading the way. {주인공} quickly grabbed the nest."
+  },
+  "nature.cs5.s2": {
+    "bookFrag": "Tadadak! The squirrel brought a thicker branch to support the nest."
+  },
+  "nature.cs5.s3": {
+    "bookFrag": "The tiger butterfly spread its large wings wide to block the wind."
+  },
+  "nature.cs6.s0": {
+    "bookFrag": "The tiger butterfly gently shook its wings, tickling the petals. The petals began to open slightly."
+  },
+  "nature.cs6.s1": {
+    "bookFrag": "This time, the frog sang a croaky song. The sleeping flower bud gently stirred."
+  },
+  "nature.cs6.s2": {
+    "bookFrag": "The tiger butterfly sprinkled pollen from its wings. The sleeping flower sneezed and opened its petals."
+  },
+  "nature.cs6.s3": {
+    "bookFrag": "The frog sprinkled droplets of water from the pond. The petals began to open little by little."
+  },
+  "nature.cs7.s0": {
+    "bookFrag": "Danced gently with the tiger butterfly. The firefly felt safe and peeked out."
+  },
+  "nature.cs7.s1": {
+    "bookFrag": "The frog hopped over and greeted, \"Hello!\" The firefly shyly came a little closer."
+  },
+  "nature.cs7.s2": {
+    "bookFrag": "The tiger butterfly gently spread the fragrant scent of flowers. The firefly flew over softly."
+  },
+  "nature.cs7.s3": {
+    "bookFrag": "Made a cozy shade with leaves alongside the frog. The firefly felt safe and came closer."
+  },
+  "nature.cs8.s0": {
+    "bookFrag": "The frog stretched out its tongue and skillfully caught the flying leaves."
+  },
+  "nature.cs8.s1": {
+    "bookFrag": "Hippity-hop! The rabbit hopped around and skillfully picked up the leaves."
+  },
+  "nature.cs8.s2": {
+    "bookFrag": "The frog hopped around and gathered the scattered leaves in one place."
+  },
+  "nature.cs8.s3": {
+    "bookFrag": "The rabbit swept the leaves into a pile with its fluffy tail."
+  },
+  "nature.cs9.s0": {
+    "bookFrag": "The frog jumped around comically. The baby owl stopped crying with a giggle."
+  },
+  "nature.cs9.s1": {
+    "bookFrag": "The rabbit gently carried the baby on its soft back. The baby owl smiled shyly."
+  },
+  "nature.cs9.s2": {
+    "bookFrag": "The frog sang a friendly ribbit-ribbit song. The baby owl beamed with a smile."
+  },
+  "nature.cs9.s3": {
+    "bookFrag": "The rabbit sat close to the baby and gently patted it. The baby owl relaxed and smiled shyly."
+  },
+  "nature.cs10.s0": {
+    "bookFrag": "The rabbit dug through the leaves with its front paws. The hedgehog popped out."
+  },
+  "nature.cs10.s1": {
+    "bookFrag": "The squirrel wrapped the hedgehog's spines with leaves. They could gently take out the hedgehog."
+  },
+  "nature.cs10.s2": {
+    "bookFrag": "The rabbit gently pushed the leaves aside. They carefully took out the hedgehog."
+  },
+  "nature.cs10.s3": {
+    "bookFrag": "The squirrel gently rolled the pile of leaves. The hedgehog rolled out."
+  },
+  "nature.cs11.s0": {
+    "bookFrag": "Hopped in sync with the rabbit! Crossed the puddle in one leap."
+  },
+  "nature.cs11.s1": {
+    "bookFrag": "The squirrel placed a sturdy branch. Crossed safely using it as a bridge."
+  },
+  "nature.cs11.s2": {
+    "bookFrag": "Rode on the rabbit's back. Lightly crossed the puddle."
+  },
+  "nature.cs11.s3": {
+    "bookFrag": "The squirrel held the vine tightly. Swung across with a whoosh."
+  },
+  "nature.celebrate.0": {
+    "bookFrag": "made a square with two hands and went click, like taking a picture of the day"
+  },
+  "nature.celebrate.1": {
+    "bookFrag": "raised both arms high and jumped up and down"
+  },
+  "nature.celebrate.2": {
+    "bookFrag": "spun around and around, so happy"
+  },
+  "nature.celebrate.3": {
+    "bookFrag": "shouted “Yahoo~!” loud enough to reach the sky"
+  },
+  "nature.ep0.title.0.0": {
+    "bookFrag": "Where Could the Four-Leaf Clover Be?"
+  },
+  "nature.ep0.title.0.1": {
+    "bookFrag": "Looking for a Four-Leaf Clover"
+  },
+  "nature.ep0.title.0.2": {
+    "bookFrag": "The Four-Leaf Clover by the Stream"
+  },
+  "nature.ep0.title.1.0": {
+    "bookFrag": "Will the Baby Bird's Nest Be All Right?"
+  },
+  "nature.ep0.title.1.1": {
+    "bookFrag": "The Nest That Leaned Over"
+  },
+  "nature.ep0.title.1.2": {
+    "bookFrag": "Can We Help the Baby Bird?"
+  },
+  "nature.ep1.title.0.0": {
+    "bookFrag": "When Will the Sleeping Wish Flower Bloom?"
+  },
+  "nature.ep1.title.0.1": {
+    "bookFrag": "Wake Up, Little Flower!"
+  },
+  "nature.ep1.title.0.2": {
+    "bookFrag": "The Moment a Flower Blooms"
+  },
+  "nature.ep1.title.1.0": {
+    "bookFrag": "Can We Meet the Firefly?"
+  },
+  "nature.ep1.title.1.1": {
+    "bookFrag": "A Little Light in the Grass"
+  },
+  "nature.ep1.title.1.2": {
+    "bookFrag": "The Friend Who Shines in the Dark"
+  },
+  "nature.ep2.title.0.0": {
+    "bookFrag": "Can We Make a Crown of Leaves?"
+  },
+  "nature.ep2.title.0.1": {
+    "bookFrag": "The One and Only Leaf Crown"
+  },
+  "nature.ep2.title.0.2": {
+    "bookFrag": "A Crown from the Autumn Forest"
+  },
+  "nature.ep2.title.1.0": {
+    "bookFrag": "Where Is Baby Owl's Mom?"
+  },
+  "nature.ep2.title.1.1": {
+    "bookFrag": "A Friend in the Dark Tree"
+  },
+  "nature.ep2.title.1.2": {
+    "bookFrag": "A Little Owl in the Forest"
+  },
+  "nature.ep3.title.0.0": {
+    "bookFrag": "Who Is in the Pile of Leaves?"
+  },
+  "nature.ep3.title.0.1": {
+    "bookFrag": "The Hedgehog Rescue"
+  },
+  "nature.ep3.title.0.2": {
+    "bookFrag": "A Little Friend Hidden in the Leaves"
+  },
+  "nature.ep3.title.1.0": {
+    "bookFrag": "What Sparkled on the Hill?"
+  },
+  "nature.ep3.title.1.1": {
+    "bookFrag": "Looking for the Golden Tree"
+  },
+  "nature.ep3.title.1.2": {
+    "bookFrag": "The Golden Tree at the Top of the Hill"
+  }
 }

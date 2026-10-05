@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "{주인공} hopped and hopped all the way to the stream.\nSplash, splash, the water sang.\n“Today I’m going to play and play!”\n{주인공} %PLAY_ACT%.\nSplash! The spray jumped up, tap, tap, tap.\n“Wow, the water is clapping its hands!”\nJust then, a rustle came from somewhere close by.",
+    "Just then something soft brushed {주인공}’s toes.\n“Huh?”\n“What touched me?”\n{주인공} %APPROACH_ACT%.\nTwo round eyes blinked in the grass.\nA baby rabbit was curled up in a little ball.",
+    "The baby rabbit wiped its tears and said.\n“I followed a butterfly, and the water sound went far away.”\n“Our home is next to the big water sound!”\n{주인공} perked up both ears.\n“Ears up! Find the water sound!”\nTrickle, trickle.\nOnly a tiny sound came back.",
+    "{주인공} plopped down beside the baby rabbit.\n“I’ll find it for you!”\n{주인공} called out bravely.\nJust then!\n%HELPER% came up to the water’s edge.\n“If we go with the stream, the sound will get louder.”\n“Great, let’s go together!”",
+    "%HELPER% led the way and peeked between the rocks.\n“What does your home look like?”\n“It’s a round burrow!”\nWhoosh! A fish sprayed water up high.\nThe spray hid the path in a flash.\n{주인공} %OBSTACLE_ACT%.\nWhen the splash cleared, the path appeared.",
+    "A little further on, ROAR, a big sound came rolling in.\n{주인공} %MID_ACT%.\n“Is this the sound? Ears up! Find the water sound!”\nThe baby rabbit perked up its ears.\n“It’s closer! But it’s not here.”\nROAR! An even bigger roar echoed from over there.",
+    "Then mist started to creep up.\nEverything turned all white and foggy.\n“The water sound is coming from everywhere! Which way is it?”\nThe baby rabbit’s ears shivered and shook.\n{주인공} asked softly.\n“Are you scared?”\n“A little….”\n%HELPER% stayed close.",
+    "{주인공} stopped with %HELPER%.\n“Let’s look slowly.”\nShhh! The three of them stood still, right where they were.\n%SOL1_ACT%\n“That way! The big water sound!”\nThe three of them walked slowly.",
+    "Gush, gush! Through the mist the water sound grew clear.\n“That’s the sound! I hear the big water sound!”\nFollowing the sound, the three of them found a narrow path behind the rock.\nAt the end of the path was a round cave.\nThe baby rabbit hopped up high.\n“Mom! I’m here!”",
+    "At last the three of them found the baby rabbit’s home.\n{주인공} %CELEBRATE_ACT%.\nWow! A rainbow sparkled up over the spray!\nThe baby rabbit gave a rock as a gift.\n“If you ever get lost again, we’ll help you!”"
+  ]
+}

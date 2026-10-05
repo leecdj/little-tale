@@ -15,11 +15,12 @@ import { test, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, type RenderResult } from '@testing-library/react';
 import { act } from 'react';
 import { TALK_LABEL } from '@/lib/backMatterCopy';
-import { DEMO_BEATS, DEMO_WORD } from '@/lib/appendixDemoBeats';
+import { DEMO_BEATS, DEMO_WORD, DEMO_WORD_MIXED } from '@/lib/appendixDemoBeats';
 import { DEMO_BEATS_EN } from '@/lib/appendixDemoBeats.en';
 import { sampleBookById } from '@/lib/sampleBooks';
 import { resolveTalkBook } from '@/lib/talk/resolveTalkBook';
 import { fillHero } from '@/lib/talk/fillHero';
+import { bookQuoteFor, clozeFor } from '@/lib/appendix/bookQuote';
 
 /** React 18+ act 경고 끄기 — `AppendixDemo.test.tsx`와 같은 이유(브라우저 API가 아니라 테스트 플래그). */
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -114,24 +115,54 @@ test('ON: 첫 바퀴 제목 넷 = 속마음 질문 · 속마음 질문 · 듣고
 });
 
 /**
- * 🔴 **뒤 두 비트가 종전 낱말놀이 그대로다** — 자리만 3·4로 밀렸다(§13.1). 활동 분기는
+ * 🔴 **뒤 두 비트는 종전 낱말놀이 비트(듣고 찾기·뜻 알기) 그대로지만 — 보여주는 낱말은
+ *    이 바퀴가 여는 책(`magic-s3B`)의 것이다.** 자리만 3·4로 밀렸다(§13.1). 활동 분기는
  * `pack.beats[index].slot`을 읽으므로, 섞인 묶음이 낱말놀이 비트의 슬롯 번호를 자리에 맞춰
  * 3·4로 바꿔 쓰면 「듣고 찾기」가 **글자 쌓기**로 그려진다(`slot === 3` 분기) — 이 테스트가 그
- * 함정을 잰다: 3비트는 보기 카드(주인공 낱말), 4비트는 사전 gloss여야 한다.
+ * 함정을 잰다: 3비트는 보기 카드(목표 낱말), 4비트는 사전 gloss여야 한다.
+ *
+ * 🔴 **이미 한 번 두 책이 섞여 나간 사고**(검수 지적 2026-10-05) — 종전엔 이 자리에서
+ *    `DEMO_WORD`(숲속 산책길 「폭신한」)를 검사했다. 그 테스트 자체가 버그를 보지 못하고
+ *    지나가고 있었다 — 화면이 실제로 다른 책 낱말을 보여주는데 테스트가 그것을 "정상"이라고
+ *    단언했기 때문이다. 지금은 `DEMO_WORD_MIXED`(「성 꼭대기의 아기 별」낱말)를 검사하고,
+ *    옛 책의 낱말이 **전혀 안 나온다**는 것까지 함께 잠근다.
  */
-test('ON: 뒤 두 비트는 종전 낱말놀이 그대로 — 낱말·뜻이 그 자리에 선다', async () => {
+test('ON: 뒤 두 비트는 종전 낱말놀이 자리 그대로 — 단 이 바퀴가 여는 책(magic-s3B)의 낱말·뜻이 선다', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   // 1·2비트는 속마음 질문 — 넘겨서 낱말놀이 두 장으로 간다.
   act(() => { vi.advanceTimersByTime(BEAT_MS); });
   act(() => { vi.advanceTimersByTime(BEAT_MS); });
-  // 3비트(듣고 찾기) — 보기 카드에 주인공 낱말이 있다.
+  // 3비트(듣고 찾기) — 보기 카드에 이 책의 목표 낱말이 있다.
   expect(openTitle(container)).toBe(DEMO_BEATS[0].title);
-  expect(container.textContent).toContain(DEMO_WORD.word);
+  expect(container.textContent).toContain(DEMO_WORD_MIXED.word);
   act(() => { vi.advanceTimersByTime(BEAT_MS); });
-  // 4비트(뜻 알기) — 사전 gloss가 그대로 뜬다.
+  // 4비트(뜻 알기) — 이 책 낱말의 사전 gloss가 그대로 뜬다.
   expect(openTitle(container)).toBe(DEMO_BEATS[1].title);
-  expect(container.textContent).toContain(DEMO_WORD.gloss);
+  expect(container.textContent).toContain(DEMO_WORD_MIXED.gloss);
+  // 🔴 회귀 잠금 — 숲속 산책길 책(DEMO_WORD)의 낱말·뜻은 이 바퀴 어디에도 없어야 한다.
+  expect(container.textContent).not.toContain(DEMO_WORD.word);
+  expect(container.textContent).not.toContain(DEMO_WORD.gloss);
+});
+
+/**
+ * 🔴 쪽 캡션("내 책 N쪽")과 그 문장도 **이 책에서 직접 뽑는다**(`bookQuoteFor`+`clozeFor` —
+ *    `AppendixDemo.tsx`의 `MIXED_QUOTE`와 같은 길). 리터럴로 다시 타이핑하면 그게 복제이고
+ *    산문이 바뀌면 조용히 낡는다 — 그래서 이 테스트도 **같은 함수로 다시 구한 값**과 대조한다
+ *    (그 함수 자체가 틀렸다면 이 테스트로는 못 잡는다 — 대신 `appendixDemoBeats.test.ts`가
+ *    목표 낱말이 그 책 산문에 실제로 있다는 것을 사전·산문 양쪽으로 잠근다).
+ */
+test('ON: 뜻 알기 장의 책 문장·쪽수가 이 책(magic-s3B) 산문에서 뽑은 값과 같다', async () => {
+  vi.useFakeTimers();
+  const { container } = await renderOn();
+  act(() => { vi.advanceTimersByTime(BEAT_MS); });
+  act(() => { vi.advanceTimersByTime(BEAT_MS); });
+  act(() => { vi.advanceTimersByTime(BEAT_MS); }); // 3비트(듣고 찾기) 지나서 4비트(뜻 알기)로
+  expect(openTitle(container)).toBe(DEMO_BEATS[1].title);
+  const quote = bookQuoteFor(DEMO_SAMPLE.pages, DEMO_WORD_MIXED.word)!;
+  const cloze = clozeFor(quote, DEMO_WORD_MIXED.word)!;
+  expect(container.textContent).toContain(`${cloze.before}${cloze.word}${cloze.after}`);
+  expect(container.textContent).toContain(`내 책 ${cloze.page}쪽`);
 });
 
 test('ON: 말풍선 문구는 그 책의 items를 그대로 읽는다(복제 아님) — say·ask 둘 다', async () => {

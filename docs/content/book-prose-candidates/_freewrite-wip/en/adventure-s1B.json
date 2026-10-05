@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "The sun sparkled by the stream.\n{주인공} jumped down to the water.\n{주인공} %PLAY_ACT%.\nSplash! A drop landed on {주인공}'s nose!\n“Wow, that’s cold!”\n“Huh? What is that sound?”",
+    "Just then, trickle, trickle, a water sound came from inside the forest.\nA drop sparkled and splashed from over there.\n“Oh, over there!”\n{주인공} %APPROACH_ACT%.\nThe water sparkled and flowed deeper into the forest.\n“Let’s follow the water!”",
+    "{주인공} hopped toward the water sound.\n“Follow the water, one step!”\nBut the tall reeds swished and blocked the way.\n“Huh? I can’t see the path!”\nBeyond the reeds, roar, roar, came the water sound.",
+    "Just then, %HELPER% came over.\n“I’ve heard this water sound before!”\n{주인공}’s eyes went big and round.\n“What is it?”\n“Follow it, and you’ll find the rainbow waterfall!”\n“Really? Let’s go together!”",
+    "{주인공} and %HELPER% went under the tall reeds.\nThe narrow stream led to deeper water.\n“Huh? How do we go from here?”\nJust then, pssshh, a fish sprayed water.\nDrops covered {주인공}’s eyes.\n{주인공} %OBSTACLE_ACT%.\nWhen the water settled, stones appeared in the stream.",
+    "“There are stones here! Follow the water, one step!”\n{주인공} jumped over every stone.\nPast the last stone, a big rock came into view.\n{주인공} %MID_ACT%.\nJust then, from behind the rock, ROAR, a big sound echoed!\n“The rainbow waterfall must be close!”",
+    "{주인공} looked behind the rock.\nThe path to the waterfall was right there.\nBut the path was all wet.\nOne step ahead, and slip!\n{주인공}’s feet slipped again and again.\n{주인공} almost fell in with a big splash!\n“Whoa!”",
+    "{주인공} held on to the rock tight.\n“Let’s find the way together!”\n%SOL1_ACT%\n“This way!”\n{주인공} went slowly behind the waterfall.",
+    "As {주인공} got behind the waterfall…\nWhoosh!\nA big stream of water came down!\n“Oh, it’s so bright!”\nA rainbow appeared in the sunny drops.\n“Wow!”\n“We found it! The rainbow waterfall!”",
+    "“We made it!”\n{주인공} %CELEBRATE_ACT%.\nA cold drop landed on {주인공}'s face!\n“The waterfall gave me a kiss!”\n“Waterfall, let’s meet again next time!”"
+  ]
+}
