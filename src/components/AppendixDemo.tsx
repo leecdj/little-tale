@@ -48,7 +48,7 @@ import { resolveTalkBook } from '@/lib/talk/resolveTalkBook';
 import { sampleBookById } from '@/lib/sampleBooks';
 import { isBookTalkEnabled } from '@/lib/bookTalkFlag';
 import { TALK_SLOTS, WORDPLAY_SLOTS_WITH_TALK } from '@/lib/storyConstants';
-import { TALK_LABEL } from '@/lib/backMatterCopy';
+import { TALK_LABEL, TALK_LABEL_SHORT } from '@/lib/backMatterCopy';
 
 /**
  * 랜딩 "낱말놀이 시연" — 책 뒤에 붙는 부록이 무엇을 하는 물건인지 **재생해서 보여준다.**
@@ -210,7 +210,8 @@ interface WordplayAssets {
   quoteCaption: string;
   talk: { label: string; question: string };
   talkMore: readonly { word: string; question: string }[];
-  beats: readonly { slot: number; title: string; cue?: string }[];
+  /** `shortTitle`은 좁은 레일에서만 쓰는 표기다 — 자리 문제이지 이름이 둘인 게 아니다. */
+  beats: readonly { slot: number; title: string; cue?: string; shortTitle?: string }[];
   /** 마지막 장의 아이 대답 — 랜딩 카피(제품 문장이 아니다). */
   childReply: string;
   /**
@@ -403,7 +404,13 @@ const PACK_KO_MIXED: MixedPack | null = TALK_DEMO_SAMPLE && TALK_DEMO_BOOK && MI
        *    (실제로 걸릴 함정이라 여기 적어 둔다). 토론 비트의 3·4는 키 충돌만 피하는 값이다.
        */
       beats: [
-        ...TALK_DEMO_BOOK.items.map((_, i) => ({ slot: WORDPLAY_SLOTS_WITH_TALK + i + 1, title: TALK_LABEL })),
+        ...TALK_DEMO_BOOK.items.map((_, i) => ({
+          slot: WORDPLAY_SLOTS_WITH_TALK + i + 1,
+          title: TALK_LABEL,
+          /* 폰에서 알약 넷이 폭을 나누면 긴 이름이 「속마음 …」으로 잘린다 — 잘린 글자보다
+             일부러 줄인 글자가 낫다(근거·제약 = `TALK_LABEL_SHORT` 주석). 넓으면 긴 이름이 선다. */
+          shortTitle: TALK_LABEL_SHORT,
+        })),
         ...DEMO_BEATS.slice(0, WORDPLAY_SLOTS_WITH_TALK),
       ],
       sr: {
@@ -1041,7 +1048,20 @@ const Rail = ({
               {i + 1}
             </span>
             {/* ⚠️ 줄바꿈 금지 — 제목이 두 줄로 접히는 칸만 키가 자라 줄이 어긋난다 */}
-            <span className="min-w-0 flex-1 truncate text-center text-[10.5px] font-bold leading-none">{b.title}</span>
+            <span className="min-w-0 flex-1 truncate text-center text-[10.5px] font-bold leading-none">
+              {/* 짧은 형이 있는 칸만 폭으로 갈린다 — 폰은 짧게, sm(640px) 이상은 긴 이름.
+                  🔴 재지 않고 **중단점**으로 가른다: 이 섹션은 폰에서 세로로 쌓여 뷰포트 폭이
+                     곧 칸 폭이다. 자바스크립트로 재면 첫 그림에서 한 번 깜빡인다.
+                  🔴 `truncate`는 그대로 둔다 — 짧은 형이 없는 칸(영어 장 이름)의 최후 보루다. */}
+              {b.shortTitle ? (
+                <>
+                  <span className="sm:hidden">{b.shortTitle}</span>
+                  <span className="hidden sm:inline">{b.title}</span>
+                </>
+              ) : (
+                b.title
+              )}
+            </span>
           </button>
         </li>
       );

@@ -219,6 +219,12 @@ export interface DemoBeat {
   /** 부록 슬롯 번호 — 레일 표시와 테스트 대조에 쓴다 */
   slot: number;
   title: string;
+  /**
+   * 레일 알약이 좁을 때만 대신 세우는 짧은 표기(`TALK_LABEL_SHORT`). 없으면 `title`을 쓴다.
+   * 🔴 이름이 둘이 되는 게 아니다 — 자리가 모자라 `truncate`가 물던 칸에서만 바뀐다
+   *    (근거·제약 = `backMatterCopy.ts`의 `TALK_LABEL_SHORT` 주석).
+   */
+  shortTitle?: string;
   /** 그 장 화면에 실제로 뜨는 안내문. 화면에 안내문이 없는 장은 **없다**(지어내지 않는다). */
   cue?: string;
 }
