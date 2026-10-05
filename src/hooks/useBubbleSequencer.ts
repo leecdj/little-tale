@@ -15,6 +15,7 @@ import {
   advanceGapMs,
   CHAT_PLAYBACK_RATE,
   estimateTurnOffsets,
+  boundaryStartOffset,
   nextBoundaryAfter,
   revealedCountAt,
   turnAudioWaitCapMs,
@@ -387,7 +388,7 @@ export function useBubbleSequencer({
              * ⚠️ 이 경로는 **로컬에서 재현을 못 했다** — 헤드리스에 오디오 엘리먼트가 아예 안 뜬다
              *    (글 전용 경로로 떨어진다). 코드와 증상이 맞아떨어져 고쳤고 **실기기 확인이 남는다.**
              */
-            const atBoundary = ensureOffsets()?.[want - s.from - 1];
+            const atBoundary = boundaryStartOffset(ensureOffsets(), want, s.from);
             if (typeof atBoundary === "number" && Number.isFinite(atBoundary) && el.currentTime > atBoundary) {
               try { el.currentTime = atBoundary; } catch { /* seek 거부 — 그 자리에서 기다린다 */ }
             }

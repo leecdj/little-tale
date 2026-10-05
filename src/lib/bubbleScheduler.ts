@@ -243,6 +243,35 @@ export function revealedCountAt(offsets: readonly number[], t: number): number {
  * 탭("빨리 가자")했을 때 건너뛸 지점 (순수).
  * 다음 버블 경계로 seek한다. 마지막 버블이면 null — 호출부가 턴을 끝낸다.
  */
+/**
+ * 지금 열리려는 줄이 **시작하는 시각** — 경계에서 멈출 때 되감을 지점 (순수).
+ *
+ * 🔴 왜 함수로 빼나: `ontimeupdate` 는 ~250ms 마다 와서 경계를 **넘고 나서** 안다. 그 자리에서
+ *    그냥 멈추면 다음 줄의 앞머리가 글 없이 울린 뒤 끊기고, 탭하면 **중간부터** 이어진다
+ *    (편집장 2026-10-05 「두 번째 버블에서 끊긴다」). 되감으려면 그 줄의 시작을 알아야 한다.
+ *
+ * ⚠️ 이 산술은 훅 안에 인라인돼 있었고 소스 정규식으로만 지켜졌다 — 「사라짐」은 막아도
+ *    **「틀린 숫자」는 못 잡는다**(검수 지적 2026-10-05). DOM·오디오가 전혀 필요 없는
+ *    순수 배열 인덱싱이라 여기서 구체 숫자로 잰다.
+ *
+ * @param offsets 구간 안 오프셋. `offsets[i]` = i번째 줄의 시작 시각, `offsets[0] === 0`.
+ * @param want    **전체** 기준으로 드러나려는 줄 수(개수, 1-based).
+ * @param from    이 구간이 전체에서 시작하는 줄 번호(0-based).
+ * @returns 되감을 시각. 범위 밖이거나 값이 수상하면 `null` — 호출부는 그 자리에서 그냥 기다린다.
+ */
+export function boundaryStartOffset(
+  offsets: readonly number[] | null | undefined,
+  want: number,
+  from: number,
+): number | null {
+  if (!offsets || offsets.length === 0) return null;
+  if (!Number.isFinite(want) || !Number.isFinite(from)) return null;
+  const local = want - from - 1; // 구간 안 0-based 번호
+  if (local < 0 || local >= offsets.length) return null;
+  const at = offsets[local];
+  return typeof at === "number" && Number.isFinite(at) ? at : null;
+}
+
 export function nextBoundaryAfter(offsets: readonly number[], t: number): number | null {
   for (let i = 1; i < offsets.length; i++) {
     if (offsets[i] > t + 0.05) return offsets[i];
