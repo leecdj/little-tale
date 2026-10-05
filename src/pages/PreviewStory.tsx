@@ -1784,7 +1784,7 @@ const PreviewStory = () => {
   }, [generateTextPagesAsync]);
 
   const handleSaveChanges = () => {
-    toast({ title: "저장 완료!", description: "제목과 작가명이 성공적으로 변경되었습니다." });
+    toast({ title: "저장 완료!", description: "제목이 바뀌었어요." });
     const storedStorybook = sessionStorage.getItem('generatedStorybook');
     if (storedStorybook) {
       try {
@@ -4414,9 +4414,9 @@ const PreviewStory = () => {
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>제목 / 작가 수정</DialogTitle>
+            <DialogTitle>제목 수정</DialogTitle>
             <DialogDescription>
-              이야기의 제목과 작가 이름을 변경할 수 있습니다.
+              이야기의 제목을 바꿀 수 있어요.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -4424,10 +4424,16 @@ const PreviewStory = () => {
               <Label htmlFor="title">이야기 제목</Label>
               <Input id="title" value={storyTitle} onChange={(e) => setStoryTitle(e.target.value)} placeholder="이야기 제목을 입력하세요" />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="author">작가 이름</Label>
-              <Input id="author" value={authorName} onChange={(e) => setAuthorName(e.target.value)} placeholder="작가 이름을 입력하세요" />
-            </div>
+            {/* [작가 칸 제거 2026-10-05 · ADR-0062 「이름은 하나」]
+                🔴 이 칸은 **저장된 적이 없다.** `handleSaveChanges`는 `storybook.title`만 쓰고
+                   `authorName`은 state에만 남아, 새로고침하면 `resolveAuthorName`이 DB에서 다시
+                   읽어 되돌아갔다. 그런데 토스트는 「제목과 **작가명**이 변경되었습니다」라고 말했다.
+                🔴 **저장되게 고치는 쪽을 택하지 않았다.** 이름이 하나가 된 지금(ADR-0062)
+                   그 이름은 표지뿐 아니라 **이미 구워진 본문 10쪽의 주인공 이름**이다. 표지만
+                   고치면 「표지는 서아 · 본문은 서야」로 갈려 **일관된 오타보다 나쁘다.**
+                   즉 ⑴은 고칠 수 없는 것을 고친 척하는 길이었다.
+                ⇒ 이 칸은 **되던 기능이 아니라 거짓말**이었으므로 뺀다. 제목만 고친다.
+                   (`authorName` state와 DB 복원은 그대로 둔다 — 표지 바이라인이 그걸 읽는다.) */}
           </div>
           {/* [버튼 계층 통일] 팝업 7종 공통 규칙 — 위=hero 채움=주 동작, 아래=ghost 텍스트=물러나기.
               여기만 단색 코랄 + 흰 아웃라인이라 다른 팝업과 한 벌로 안 읽혔다. */}
