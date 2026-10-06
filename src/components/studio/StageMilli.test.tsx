@@ -145,7 +145,9 @@ test('🔴 [겹침 금지] 높이가 상한과 공식 중 작은 쪽이다 — �
      「데스크탑은 밀리 크기는 그대로. **모바일에서만** 줄이라는 것이었다 — 버블에 높이가
      더 필요하면 그걸 위해서」. 데스크톱 띠는 265px 라 모자라지 않고, 가로로도 띠(left 395)와
      밀리(오른끝 ≈464)가 거의 안 겹친다 — 그 판단이 실측으로 맞았다. */
-  expect(cn, '폰 높이가 공식으로 묶여 있지 않다').toContain('h-[min(160px,calc(100dvh_-_387px))]');
+  /* 🔴 `max(0px, …)` 가 **반드시** 있어야 한다 — 없으면 화면이 387px 보다 짧을 때 음수가 되어
+     CSS 가 정의되지 않은 값을 받는다(아이폰 SE 가로 375px, 챗은 가로모드 잠금이 없다). */
+  expect(cn, '폰 높이가 공식으로 묶여 있지 않다').toContain('h-[min(160px,max(0px,calc(100dvh_-_387px)))]');
   expect(cn, '데스크톱은 확정 표 476 그대로여야 한다').toContain('md:h-[476px]');
   expect(cn, '옛 폰 고정 높이가 남아 있다').not.toContain('h-[340px]');
 });
@@ -158,11 +160,19 @@ test('🔴 [겹침 금지] 공식이 실제로 겹침 0을 준다 — 화면 높
   /* 🔴 폰만 센다. 읽는 동안 띠 아랫변은 `PHONE_BAND_BOTTOM_READING`(240 = 바닥 80 + 밀리 160)
      이고, 밀리는 `min(160, H−387)` 이다. 데스크톱은 세로로 겹치지만 **가로로 비켜 있어**
      글을 안 가린다(실측) — 그래서 이 전수에서 뺀다. */
-  const phoneMilli = (H: number) => Math.min(160, H - 387);
-  const phoneBandBottom = (H: number) => Math.min(240, (H - 205) - 102);
-  for (let H = 560; H <= 1200; H += 1) {
-    expect(phoneMilli(H) + 80 <= phoneBandBottom(H), `폰 ${H}px 에서 밀리가 띠를 덮는다`).toBe(true);
+  /* 🔴 **320 부터 센다** (검수 지적 2026-10-06). 종전엔 560 부터 세서 **깨지는 구간을
+     통째로 빼고** 있었다 — 챗은 가로모드 잠금이 없고 아이폰 SE 가로가 **375px** 다.
+     그 구간에서 `100dvh − 387` 이 음수가 되어 밀리가 0 으로 클램프됐다(실측). */
+  const phoneMilli = (H: number) => Math.min(160, Math.max(0, H - 387));
+  const phoneBandBottom = (H: number) => Math.min(240, Math.max(0, (H - 205) - 102));
+  for (let H = 320; H <= 1200; H += 1) {
+    expect(phoneMilli(H) >= 0, `${H}px 에서 밀리 높이가 음수다 — CSS 가 정의되지 않은 값을 받는다`).toBe(true);
+    expect(phoneMilli(H) + 80 <= phoneBandBottom(H) || phoneMilli(H) === 0,
+      `폰 ${H}px 에서 밀리가 띠를 덮는다`).toBe(true);
   }
+  /* 실측 앵커 — 667×375 가로(아이폰 SE)에서 밀리는 **0** 이고 그게 의도다.
+     바닥을 72px 로 깔면 그 화면에서 띠를 52px 덮는다(산술로 반증했다). */
+  expect(phoneMilli(375), '375px 에서 밀리가 0 이 아니다').toBe(0);
 });
 
 test('🔴 말풍선을 가리지 않는다 — 밀리는 「톡!」(z-8)·띠(z-10)·보드(z-20) 아래다', () => {
