@@ -28,7 +28,11 @@
 import { Loader2 } from "lucide-react";
 import { CheckoutValueStack } from "./CheckoutValueStack";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
-import { CHAT_PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
+import {
+  CHAT_PAYWALL_CTA_ACTION,
+  CHAT_PAYWALL_PRICE_LINE_LEAD,
+  CHAT_PAYWALL_PRICE_LINE_SUFFIX,
+} from "@/lib/paywallCopy";
 import { RefundNotice } from "./TermsConsent";
 import { trackFunnel } from "@/lib/funnelClient";
 import { PaywallChosenCards } from "./PaywallChosenCards";
@@ -184,42 +188,60 @@ export const ChatPaywall = ({
           잠시만요…
         </div>
       ) : step === "login" ? (
-        <button
-          type="button"
-          onClick={() => {
-            void trackFunnel(
-              "chat_paywall_login_started",
-              funnelScope ? `chat_paywall_login_started:${funnelScope}` : undefined,
-            );
-            onLogin?.();
-          }}
-          className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
-        >
+        <>
           {/**
-            * 🔴 **금액을 여기서도 말한다** (편집장 결정 C · 2026-10-06).
+            * 🔴 **가격은 버튼 «위»에 온다** (편집장 확정 2026-10-06 — 목업 셋을 보고 「안 2」).
             *
-            * 종전엔 이 분기(비로그인)에만 금액이 없었다 — 아래 `gate` 분기는
-            * `{CHAT_PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}` 로 **₩9,900 을 말한다.**
-            * 즉 **금액을 알려면 계정을 먼저 만들어야** 했고, 그게 의도라고 적은 주석은
-            * 어디에도 없었다(설계검토 2026-10-06 발견 — 아무도 모르던 비대칭).
+            * ## 두 세션이 같은 구멍을 같은 날 고쳤다
             *
-            * 왜 고치는가: ⑴비용 — 벽에서 이탈하면 버리는 돈이 **68원**인데, 시트까지 끌고
-            * 와서 이탈하면 **계정 1건이 영구 생성**되고 초상 업로드·DB row 가 이미 났다.
-            * ⑵이 파일 위쪽(2026-09-16 편집장 지시)이 **「가격이 덧셈보다 먼저 온다」** 를
-            * 이미 못박았다 — 「무엇을 사는지 모르는 채 시험을 치는 화면」이 그때 걷어낸 것이고,
-            * 비로그인 경로는 그 교훈이 **안 닿은 자리**였다.
+            * 비로그인 분기에만 금액이 없었다 — 아래 결제 분기는 `… · ₩9,900` 을 말하는데
+            * 이쪽은 「로그인하고 이어서 만들기」 하나뿐이라, **금액을 알려면 계정을 먼저
+            * 만들어야** 했다(라이브 실측: 이 화면 글자 전체에서 `9,900` **0건**).
             *
-            * ⚠️ **아이 면이 아니다.** 금지선은 「숫자」가 아니라 「누구의 면인가」이고
-            *    (MON-P0-001: 잠금 지면은 감정만, 결제 CTA 는 부모 영역), 이 패널은 라운딩 0 ·
-            *    전폭 가로줄로 **영수증의 시각 가족**에 속한다. 그리고 재화(이용권)와 달리
-            *    **가격은 모일 수 없어** 수집 루프가 생기지 않는다 — **번들 축과 별개**다.
-            *    (그 결정은 «권당 가격»만 금지하고 단품 ₩9,900 은 대상이 아니다.
-            *     ⚠️ 번호로 인용하지 않는다 — 그 ADR 은 **지금 main 에 없고** 다른 세션의
-            *     미머지 브랜치에 있다. 검수가 「존재하지 않는 결정 기록을 근거로 인용하면
-            *     차후 검수자를 오도한다」고 잡았다. 머지되면 번호를 적는다.)
+            * 먼저 머지된 판은 **버튼 «안»**에 붙였다(`… · ₩9,900`). 그 뒤 편집장이
+            * 목업 셋을 보고 **버튼 «위» 한 줄**을 골랐다. 그래서 이 판이 그것을 대체한다.
+            * 버린 이유: 버튼 안에 넣으면 글자가 길어져 좁은 폰에서 두 줄이 되고,
+            * 가격과 행동이 한 덩어리라 **「가격을 읽고 → 결정」 순서가 흐려진다.**
+            * 위 한 줄은 「무엇을 → 얼마에 → 누른다」를 지킨다 —
+            * 이 파일 위쪽 2026-09-16 지시(**「가격이 덧셈보다 먼저 온다」**)와 같은 결이다.
+            *
+            * ## 먼저 머지된 판이 적어 둔 근거 (그대로 살린다)
+            *
+            * ⑴ **비용 비대칭** — 벽에서 이탈하면 버리는 돈이 68원인데, 시트까지 끌고 와서
+            *    이탈하면 **계정 1건이 영구 생성**되고 초상 업로드·DB row 가 이미 났다.
+            * ⑵ **금지선은 「숫자」가 아니라 「누구의 면인가」**다(MON-P0-001: 잠금 지면은
+            *    감정만, 결제 CTA 는 부모 영역). 이 패널은 라운딩 0 · 전폭 가로줄로
+            *    **영수증의 시각 가족**에 속한다.
+            * ⑶ **가격은 모일 수 없어 수집 루프가 생기지 않는다** — 재화(이용권)와 다르고,
+            *    묶음 축과도 별개다(그 결정은 «권당 가격»만 금지하고 단품은 대상이 아니다).
+            *    ⚠️ 그 결정을 **번호로 인용하지 않는다** — 해당 ADR 은 아직 main 에 없다.
+            *       없는 기록을 근거로 적으면 다음 검수자를 오도한다(검수 지적).
+            *
+            * ## 두 가지 함정
+            * ⚠️ **아래 결제 분기에는 이 줄을 넣지 않는다.** 그쪽 버튼이 이미
+            *    `… · ₩9,900` 을 달고 있어, 넣으면 같은 숫자가 두 번 보인다.
+            * ⚠️ 항목 **안쪽** 공백은 NBSP 다. 일반 공백이면 한국어 `break-keep` 이
+            *    거기서 줄을 끊어 낱말 하나가 혼자 다음 줄로 떨어진다(`paywallCopy.ts` 주석).
             */}
-          로그인하고 이어서 만들기 · {DIGITAL_PRICE_LABEL}
-        </button>
+          <p className="mb-2 text-center text-xs font-semibold text-foreground break-keep">
+            {CHAT_PAYWALL_PRICE_LINE_LEAD}
+            {"\u00A0"}
+            {DIGITAL_PRICE_LABEL} · {CHAT_PAYWALL_PRICE_LINE_SUFFIX}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              void trackFunnel(
+                "chat_paywall_login_started",
+                funnelScope ? `chat_paywall_login_started:${funnelScope}` : undefined,
+              );
+              onLogin?.();
+            }}
+            className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+          >
+            로그인하고 이어서 만들기
+          </button>
+        </>
       ) : (
         <button
           type="button"

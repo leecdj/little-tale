@@ -16,6 +16,7 @@ import {
   signUpWithEmail, isEmailAlreadyRegistered,
 } from "@/lib/auth";
 import { validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments";
+import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { markTermsConsentPending, clearPendingTermsConsent } from "@/lib/pendingTermsConsent";
 import { recordTermsAgreement } from "@/lib/legalConsent";
 import { TermsAgreementCheckbox } from "@/components/TermsConsent";
@@ -631,7 +632,13 @@ const Login = () => {
                   ? `${withSubjectParticle(heroName)} 기다리고 있어요 · 로그인하면 바로 시작해요`
                   : "주인공이 기다리고 있어요 · 로그인하면 바로 시작해요"
                 : intent === "chat-return"
-                  ? "만들던 이야기는 그대로 있어요 · 로그인하면 이어서 만들어요"
+                  /* 🔴 [편집장 확정 2026-10-06] 결제 벽에서 넘어온 사람에게 **금액과 함께
+                     「지금은 결제하지 않는다」**를 말한다. 카카오 로그인은 사이트를 완전히
+                     떠났다 돌아오는 길이라 그 사이가 가장 위험한데, 종전엔 이 화면에
+                     금액이 0건이라 부모가 **얼마인지 모른 채** 떠났다.
+                     ⚠️ 금액만 적으면 「로그인하면 바로 빠져나가나」로 읽힌다 —
+                        뒷말이 본체다. 떼지 말 것. */
+                  ? `만들던 이야기는 그대로 있어요 · 동화책 한 권 ${DIGITAL_PRICE_LABEL} · 지금은 결제하지 않아요`
                   : intent === "pay"
                     ? "만들던 책이 기다리고 있어요 · 로그인하면 이어서 볼게요"
                     : "내 책장이 기다리고 있어요"}

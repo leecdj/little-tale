@@ -12,6 +12,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { ChatPaywall } from "./ChatPaywall";
 import { trackFunnel } from "@/lib/funnelClient";
+import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 
 // funnelClient는 supabase 클라이언트를 거쳐 실제 네트워크를 친다(voidfire-and-forget) —
 // 이 파일은 "어떤 스테이지가 불렸는가"만 보면 되므로 모듈 전체를 목(mock)한다.
@@ -474,6 +475,35 @@ describe("ChatPaywall — 로그인 스텝 (ADR-0053 D2)", () => {
   it("step을 안 주면 종전대로 결제 단계 — 단독 렌더 하네스가 안 깨진다", () => {
     setup();
     expect(screen.getByRole("button", { name: /받기/ })).toBeTruthy();
+  });
+
+  /**
+   * 🔴 [검수 지적 2026-10-06] **가격이 실제로 화면에 떠야 한다** — 소스에 있는 것과 다르다.
+   *
+   * 이 줄이 생긴 사고: 결제 벽의 버튼이 로그인 여부로 갈리는데 **비로그인 쪽에만 금액이
+   * 없었다.** 그래서 부모가 얼마인지 모르는 채 카카오 로그인부터 해야 했고, 그 화면 글자
+   * 전체에서 `9,900` 검색 결과가 **0건**이었다(라이브 실측). 편집장이 목업 셋을 보고
+   * 「안 2 — 버튼 위 한 줄」을 골라 메웠다.
+   *
+   * ⚠️ 그 가드가 `priceBeforeLogin.test.ts`에 있는데 그건 **소스 문자열 검사**다
+   *    (`WALL.indexOf`·`branch.includes`). 분기가 바뀌어 이 줄이 **안 그려져도** 소스엔
+   *    그대로 남아 무음 통과한다. 그래서 이 한 줄이 따로 있다: 렌더된 DOM 에 실제로 있는지.
+   *    (같은 분업 원칙 = `check_child_korean.ts` 머리 주석 "소스 쪽은 늘어나는 것,
+   *    렌더 쪽은 실제로 뜨는 것")
+   *
+   * 🔴 **이 테스트가 못 보는 것을 적어 둔다**(프록시로 착각하지 않도록): CSS 로 가려지는
+   *    경우(`className="hidden"`·`display:none`)는 여기서 **잡히지 않는다.** jsdom 에는
+   *    Tailwind 가 컴파일돼 들어오지 않아 `hidden` 클래스가 실제 `display:none` 을 만들지
+   *    않고, 이 리포엔 `toBeVisible()`(jest-dom)도 없다. 그 축의 증거는 **브라우저 실측**
+   *    뿐이다(360px 캡처, 2026-10-06). 여기에 computed-style 단언을 더하면 jsdom 에서
+   *    항상 통과하는 **거짓 가드**가 된다 — 그래서 일부러 안 넣는다.
+   *
+   * 🔴 숫자를 여기 박지 않는다 — `DIGITAL_PRICE_LABEL`에서 온다. 가격이 바뀌는 날
+   *    이 테스트만 옛 가격을 지키면 가드가 거짓이 된다.
+   */
+  it("🔴 비로그인 스텝에도 가격이 **렌더된다** — 모르는 채 계정부터 만들게 하지 않는다", () => {
+    setup({ step: "login" });
+    expect(screen.getByText(new RegExp(DIGITAL_PRICE_LABEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeTruthy();
   });
 
   it("🔴 로그인 버튼은 onLogin을 부르고, 그때 login_started를 쏜다", () => {
