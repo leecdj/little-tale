@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowLeft, ChevronRight, RefreshCw, TrendingDown, TrendingUp, Minus, ShieldAlert,
+  AlertTriangle, ArrowLeft, RefreshCw, TrendingDown, TrendingUp, Minus, ShieldAlert,
 } from 'lucide-react';
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -136,14 +136,6 @@ function KpiCard({
 }
 
 /**
- * 섹션은 **접힌 채로 시작한다**(`open`으로 열 것만 연다).
- *
- * 왜: 지표가 12개로 불면서 전부 펼쳐두면 폰에서 스크롤만 길어지고 아무것도 안 읽힌다.
- * 계기판의 일은 "전부 보여주기"가 아니라 **"봐야 할 것을 위로 올리기"**다.
- * `<details>`를 쓰는 이유는 접힘 상태가 브라우저 기본 동작이라 키보드·스크린리더가
- * 그대로 동작하기 때문이다(직접 만든 토글은 그걸 다시 구현해야 한다).
- */
-/**
  * 절 제목 → 앵커 id. 한글 제목이라 slug 대신 **코드포인트 합**으로 짧은 안정 키를 만든다
  * (같은 제목이면 같은 id, 제목을 바꾸면 id도 바뀐다 — 목차와 절이 같은 함수를 쓰므로 안 갈린다).
  */
@@ -165,10 +157,8 @@ function SectionIndex({ titles }: { titles: string[] }) {
         <button
           key={t} type="button"
           onClick={() => {
-            const el = document.getElementById(sectionId(t));
-            if (!el) return;
-            if (el instanceof HTMLDetailsElement) el.open = true;
-            el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            // 접히는 칸이 없어졌으니 «열기»는 없다 — 자리로 데려가기만 한다.
+            document.getElementById(sectionId(t))?.scrollIntoView({ block: 'start', behavior: 'smooth' });
           }}
           className="min-h-9 rounded-full border border-border bg-card px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
         >
@@ -276,27 +266,37 @@ function RankBars({
   );
 }
 
+/**
+ * Section — **접히지 않는다.** 편집장 2026-10-07 「클릭해서 열리는 게 아니라 깔끔하게 열리게」.
+ *
+ * 🔴 왜 아코디언을 버리나: **접힌 칸은 안 본 칸이 된다.** 편집장이 유입경로 표를 끝내 못 찾은
+ *    적이 있고(2026-10-06 「유입경로 창 자체가 없어」) 그때 숨은 토글을 없앴는데, 아코디언이
+ *    같은 일을 한 번 더 하고 있었다. 화면이 길어지는 문제는 **절을 합치고 2단으로 놓아** 푼다 —
+ *    숨겨서 풀지 않는다.
+ */
 function Section({
-  title, note, children, open = false, right,
+  title, note, children, right,
 }: {
-  title: string; note?: string; children: React.ReactNode; open?: boolean; right?: React.ReactNode;
+  title: string; note?: string; children: React.ReactNode; right?: React.ReactNode;
 }) {
   return (
-    <details id={sectionId(title)} open={open} className="group scroll-mt-28 rounded-2xl border border-border bg-card">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-4 py-4 [&::-webkit-details-marker]:hidden">
-        <ChevronRight
-          className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
-          aria-hidden
-        />
+    <section
+      id={sectionId(title)}
+      aria-labelledby={`${sectionId(title)}-h`}
+      className="scroll-mt-28 rounded-2xl border border-border bg-card"
+    >
+      <div className="flex min-h-12 items-baseline gap-2.5 border-b border-border px-4 py-3.5">
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold text-foreground break-keep">{title}</span>
+          {/* 🔴 제목은 heading이다 — 접힘을 없애며 요약 줄이 쥐던 이름을 잃었다(검수 2026-10-07).
+              스크린리더의 heading 목록이 곧 이 화면의 목차다. */}
+          <h2 id={`${sectionId(title)}-h`} className="block text-sm font-bold text-foreground break-keep">{title}</h2>
           {note && <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground break-keep">{note}</span>}
         </span>
-        {/* 접혀 있어도 핵심 값 하나는 보인다 — 열지 않고도 "봐야 하나"를 판단할 수 있게. */}
+        {/* 제목 줄에 핵심 값 하나 — 스크롤하다 멈출 자리를 눈이 먼저 고른다. */}
         {right && <span className="shrink-0 font-mono text-xs tabular-nums text-foreground">{right}</span>}
-      </summary>
-      <div className="px-4 pb-5 pt-1">{children}</div>
-    </details>
+      </div>
+      <div className="px-4 pb-5 pt-4">{children}</div>
+    </section>
   );
 }
 
@@ -802,7 +802,6 @@ const AdminDashboard = () => {
         <Section
           title="퍼널 — 사람이 지나가는 순서"
           note="한 사람당 한 번 세는 단계만 있습니다. 칸 사이 숫자가 이탈률입니다."
-          open
         >
           <FunnelBars rows={funnel} worst={drop} />
           <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
@@ -860,7 +859,6 @@ const AdminDashboard = () => {
 
         <Section
           title="질문별 이탈 — 몇 번째에서 지치나"
-          open
           note="여기 숫자는 답변 횟수입니다(사람 수 아님). 첫 답변(Q2)을 100%로 봅니다."
           right={questions.length ? `Q${questions[questions.length - 1]?.q}까지` : undefined}
         >
@@ -896,7 +894,7 @@ const AdminDashboard = () => {
           </p>
         </Section>
 
-        <Section title="테마별" note="어떤 이야기를 가장 많이 골랐나 — 최근 30일." open>
+        <Section title="테마별" note="어떤 이야기를 가장 많이 골랐나 — 최근 30일.">
           {themes.length === 0 ? <Empty what="테마 선택" /> : (
             <ResponsiveContainer width="100%" height={Math.max(180, themes.length * 36)}>
               <BarChart data={themes.map((r) => ({ ...r, label: themeLabel(r.theme) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
@@ -923,8 +921,36 @@ const AdminDashboard = () => {
         </>)}
 
         {tab === 'money' && (<>
-        <SectionIndex titles={['유입경로별', '일별 추세', '사용자 (정식 가입)', '시장별 (방문자)', '책 언어별 (선택)', '시간대별', '바이럴', '화풍별 결제율', '단위경제']} />
-        <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다." open>
+
+        {/* 돈의 네 줄 — 탭을 열면 이것부터 보인다. 아래 절들은 이 넷을 설명한다. */}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} sub="결제 1건당 평균" />
+          <KpiCard
+            label="오늘 그림값" value={won(kpi?.cost_today_krw ?? 0)} verdict={costVerdict(kpi?.cost_today_krw ?? 0)}
+            sub={`오늘 그린 ${kpi?.images_today ?? 0}장 · 장당 58원`}
+          />
+          <KpiCard
+            label="책 품질 폴백" value={pct(quality?.fallback_rate ?? null)} verdict={fallbackVerdict(quality?.fallback_rate ?? null)}
+            sub={`덜 좋은 방법으로 만든 비율 (${quality?.fallback ?? 0}/${(quality?.authored ?? 0) + (quality?.fallback ?? 0)})`}
+          />
+          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`끝까지 간 책 ${kpi?.stories?.completed ?? 0}`} />
+        </div>
+
+        {/**
+         * 🔴 2단 배치 — 편집장 2026-10-07 「중요한 것만 두고, 중복되는 건 빼고,
+         *    클릭해서 열리는 게 아니라 깔끔하게 열리게」.
+         *
+         * 절을 아홉에서 **여섯**으로 줄였다. 합친 둘은 **같은 질문**을 묻던 것들이다:
+         *   · 시장별 + 책 언어별 → 「해외」 (둘 다 "해외를 열 가치가 있나")
+         *   · 바이럴 + 단위경제 → 「돈이 남고 퍼지나」 (둘 다 "한 명이 얼마를 남기나")
+         *   · 화풍별 + 실험     → 「실험」 (둘 다 "무작위 배정 결과를 읽는다")
+         * 시간대별은 「유입경로별」 안으로 들어갔다 — 둘 다 "광고를 어디에·몇 시에".
+         */}
+        {/* 🔴 grid가 아니라 columns다 — grid 2단은 행마다 **가장 큰 카드**에 높이를 맞춰
+            짧은 쪽 아래에 빈칸이 생긴다(브라우저 실측 2026-10-07). columns는 벽돌처럼 채운다. */}
+        <div className="[&>section]:mb-5 [&>section]:break-inside-avoid sm:[&>section]:mb-6 lg:columns-2 lg:gap-6">
+
+        <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다. 아래는 몇 시에 트나.">
           {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
             <RankBars
               color={METRIC_COLOR.visit}
@@ -948,20 +974,51 @@ const AdminDashboard = () => {
             고객은 못 사는 광고라 끄는 게 맞습니다. <b className="text-foreground">direct</b>는
             출처 표시 없이 들어온 방문입니다.
           </Reading>
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="mb-2 text-xs font-bold text-foreground break-keep">시간대별 — {market && MARKET_UTC_OFFSET[market] !== undefined ? `${market} 현지시` : '한국 시각'} 기준</p>
+          {hourly.length === 0 ? <Empty what="시간대별 방문" /> : (
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart
+                data={hourly
+                  .map((h) => ({
+                    ...h,
+                    // 저장은 UTC 하나로 통일하고 환산은 읽는 쪽에서 한다 —
+                    // 그래야 시장을 바꿔도 같은 데이터가 그 시장의 시계로 읽힌다.
+                    label: `${hourInZone(h.hour_utc, MARKET_UTC_OFFSET[market ?? 'ko'] ?? 9)}시`,
+                    order: hourInZone(h.hour_utc, MARKET_UTC_OFFSET[market ?? 'ko'] ?? 9),
+                  }))
+                  .sort((a, b) => a.order - b.order)}
+                margin={{ left: -20, right: 8 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={10} interval={2} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Bar dataKey="visits" name="방문" fill={`hsl(var(--${METRIC_COLOR.visit}))`} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="payments" name="결제" fill={`hsl(var(--${METRIC_COLOR.payment}))`} radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+          <Reading>
+            <b className="text-foreground">방문이 몰리는 시간</b>에 광고를 트고, 결제 막대가 같이
+            서는 시간을 우선합니다(방문만 많고 결제가 없는 시간대는 구경만 하는 시간입니다).
+            저장은 UTC 하나로 하고 화면이 현지시로 바꿔 보여줍니다 — 위 시장 선택을 바꾸면
+            그 나라 시계로 다시 그려집니다.
+          </Reading>
+          </div>
         </Section>
 
         {/**
          * 🔴 세 선을 한 차트에 겹치지 않는다 — **팔레트 검증기가 막았다.**
          *
-         * 우리 `--accent`(하늘)와 `--secondary`(민트)는 정상 시력에서도 ΔE 8.5로,
-         * 하한(15)에 한참 못 미친다. 즉 "미리보기" 선과 "결제" 선이 **누구에게나** 같아 보인다.
-         * 색맹 이슈 이전의 문제이고, 범례를 달아도 해결되지 않는다(dataviz: normal-vision
-         * floor 미달은 보조 인코딩으로 면제되지 않는다 — 시리즈를 쪼개거나 facet하라).
-         *
-         * 그래서 **single-series 세 개**로 나눈다. 각 차트는 시리즈가 하나뿐이라 범례가
-         * 필요 없고(제목이 이름을 진다), 폰에서도 각각이 단순해 읽기 쉽다.
+         * 우리 `--accent`(하늘)와 `--secondary`(민트)는 정상 시력에서도 ΔE 8.5로, 하한(15)에
+         * 한참 못 미친다. 즉 "미리보기" 선과 "결제" 선이 **누구에게나** 같아 보인다. 색맹 이슈
+         * 이전의 문제이고 범례를 달아도 해결되지 않는다(dataviz: normal-vision floor 미달은
+         * 보조 인코딩으로 면제되지 않는다 — 시리즈를 쪼개거나 facet하라). 그래서 single-series
+         * 세 개로 나눈다 — 각 차트는 시리즈가 하나라 범례가 필요 없고(제목이 이름을 진다)
+         * 폰에서도 각각이 단순해 읽기 쉽다.
          */}
-
         <Section title="일별 추세" note="셋을 따로 그립니다 — 겹치면 선 색이 서로 구별되지 않습니다.">
           {trend.length === 0 ? <Empty what="일별 방문·결제" /> : (
             <div className="space-y-3">
@@ -1000,9 +1057,6 @@ const AdminDashboard = () => {
             대개 공유·입소문이라 <b className="text-foreground">바이럴</b> 표를 같이 봅니다.
           </Reading>
         </Section>
-        </>)}
-
-        {tab === 'money' && (<>
 
         {/**
          * 사용자 — **정식 가입만** 센다.
@@ -1076,15 +1130,71 @@ const AdminDashboard = () => {
             </>
           )}
         </Section>
-        </>)}
 
-        {tab === 'money' && (<>
+        {/* 🔴 바이럴 — 이 목표에서 가장 중요한 숫자. 광고로는 목표의 2.4%밖에 못 산다.
+            단위경제와 한 카드에 둔다: 둘 다 "한 명이 얼마를 남기고, 몇 명을 데려오나"다. */}
+        <Section
+          title="돈이 남고 퍼지나"
+          note="결제 → 공유 → 열림 → 방문 → 결제. 광고가 못 채우는 97.6%가 여기서 나와야 합니다."
+          right={viral?.k_attributed != null ? `K ${viral.k_attributed}` : undefined}
+        >
+          <div className="grid grid-cols-2 gap-2.5">
+            <KpiCard
+              label="K (귀속)" value={viral?.k_attributed != null ? String(viral.k_attributed) : '—'}
+              verdict={kFactorVerdict(viral?.k_attributed ?? null)}
+              sub={`결제 ${viral?.paid_orders ?? 0} 중 ${viral?.attributed_payments ?? 0}건`}
+            />
+            <KpiCard label="공유율" value={pct(viral?.share_rate ?? null)} sub={`결제 ${viral?.payments ?? 0} → 공유 ${viral?.shares ?? 0}`} />
+            <KpiCard label="링크당 열람" value={viral?.views_per_share != null ? `${viral.views_per_share}회` : '—'} sub={`총 ${viral?.views ?? 0}회`} />
+            <KpiCard label="열람→방문" value={pct(viral?.view_to_visit ?? null)} sub={`유입 ${viral?.referred_visits ?? 0}명`} />
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
+            네 칸을 왼쪽부터 읽으면 어디가 막혔는지 보입니다 — 공유율이 낮으면 공유 버튼이 문제고,
+            링크당 열람이 1 미만이면 만들어 놓고 안 보내는 것이며, 열람→방문이 낮으면 공유 화면의
+            CTA가 약한 겁니다.
+            <br />
+            <b className="text-foreground">K는 결제 원장 귀속 기준</b>입니다 — "이 결제가 어느 공유
+            링크에서 왔나"를 직접 기록합니다(방문자 식별자를 만들지 않고, 링크 ID만 씁니다).
+            <br />
+            ⚠️ 링크를 보고 <b className="text-foreground">며칠 뒤</b> 결제하면 세션이 끊겨 귀속에서
+            빠집니다. 그래서 실제 K는 이 값보다 조금 높습니다 — 하한선으로 읽으세요.
+          </p>
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="mb-2 text-xs font-bold text-foreground break-keep">
+              단위경제 — 최근 90일 · 거래 원장 기준(퍼널 카운터로는 원천 불가){unit ? ` · LTV ${won(unit.ltv_krw)}` : ''}
+            </p>
+          <div className="grid grid-cols-2 gap-2.5">
+            <KpiCard label="구매자 수" value={String(unit?.buyers ?? 0)} sub="한 번이라도 산 사람" />
+            <KpiCard label="재구매율" value={pct(unit?.repeat_rate ?? null)} sub={`2권 이상 산 사람 ${unit?.repeat_buyers ?? 0}명`} />
+            <KpiCard label="LTV" value={won(unit?.ltv_krw ?? 0)} sub="1인 누적 결제" />
+            <KpiCard
+              label="가입→결제"
+              value={unit?.signup_to_pay_hours ? `${unit.signup_to_pay_hours}시간` : '—'}
+              sub="가입부터 첫 결제까지"
+            />
+          </div>
+          <Reading>
+            퍼널 카운터로는 원천적으로 못 보는 것들입니다 — 이건 <b className="text-foreground">결제
+            원장</b>에서 직접 셉니다(개인 행은 나가지 않고 집계만 합니다).
+            <br />
+            <b className="text-foreground">LTV</b> = 한 사람이 지금까지 쓴 총액. 단품 판매라
+            대부분 1권 값이고, 이 값이 객단가보다 뚜렷이 크면 재구매가 돌기 시작한 것입니다.
+            <b className="text-foreground"> 재구매율</b>이 광고비 상한을 정합니다 — 높을수록 한 명을
+            데려오는 데 더 써도 됩니다.
+            <b className="text-foreground"> 가입→결제</b>가 길어지면 결제 결심에 시간이 걸린다는
+            뜻이라, 미리보기에서 설득이 덜 됐는지 봅니다.
+          </Reading>
+          </div>
+        </Section>
 
         <Section
-          title="시장별 (방문자)"
-          note="어느 나라를 열 가치가 있나 — 브라우저 언어 기준."
+          title="해외 — 열 가치가 있나"
+          note="위는 방문자의 브라우저 언어, 아래는 부모가 고른 책 언어. 다른 축입니다."
           right={coverage ? `계측 ${pct(coverage.market_coverage)}` : undefined}
         >
+          <p className="mb-2 text-xs font-bold text-foreground break-keep">
+            시장별 (방문자) — 어느 나라를 열 가치가 있나
+          </p>
           {/**
            * 🔴 커버리지를 표보다 **먼저** 보여준다.
            *
@@ -1128,9 +1238,10 @@ const AdminDashboard = () => {
               </p>
             </>
           )}
-        </Section>
-
-        <Section title="책 언어별 (선택)" note="번역할 가치가 있나 — 해외를 안 열어도 오늘부터 쌓입니다." right={bookLangs[0] ? `${bookLangs[0].book_lang} ${pct(bookLangs[0].share)}` : undefined}>
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="mb-2 text-xs font-bold text-foreground break-keep">
+              책 언어별 (선택) — 번역할 가치가 있나{bookLangs[0] ? ` · ${bookLangs[0].book_lang} ${pct(bookLangs[0].share)}` : ''}
+            </p>
           {bookLangs.length === 0 ? <Empty what="완성된 책" /> : (
             <>
               <RankBars
@@ -1156,177 +1267,12 @@ const AdminDashboard = () => {
               </p>
             </>
           )}
-        </Section>
-
-        <Section
-          title="시간대별"
-          note={`광고를 몇 시에 트나 — ${market && MARKET_UTC_OFFSET[market] !== undefined ? `${market} 현지시` : '한국 시각'} 기준.`}
-        >
-          {hourly.length === 0 ? <Empty what="시간대별 방문" /> : (
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart
-                data={hourly
-                  .map((h) => ({
-                    ...h,
-                    // 저장은 UTC 하나로 통일하고 환산은 읽는 쪽에서 한다 —
-                    // 그래야 시장을 바꿔도 같은 데이터가 그 시장의 시계로 읽힌다.
-                    label: `${hourInZone(h.hour_utc, MARKET_UTC_OFFSET[market ?? 'ko'] ?? 9)}시`,
-                    order: hourInZone(h.hour_utc, MARKET_UTC_OFFSET[market ?? 'ko'] ?? 9),
-                  }))
-                  .sort((a, b) => a.order - b.order)}
-                margin={{ left: -20, right: 8 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={10} interval={2} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="visits" name="방문" fill={`hsl(var(--${METRIC_COLOR.visit}))`} radius={[4, 4, 0, 0]} />
-                <Bar dataKey="payments" name="결제" fill={`hsl(var(--${METRIC_COLOR.payment}))`} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-          <Reading>
-            <b className="text-foreground">방문이 몰리는 시간</b>에 광고를 트고, 결제 막대가 같이
-            서는 시간을 우선합니다(방문만 많고 결제가 없는 시간대는 구경만 하는 시간입니다).
-            저장은 UTC 하나로 하고 화면이 현지시로 바꿔 보여줍니다 — 위 시장 선택을 바꾸면
-            그 나라 시계로 다시 그려집니다.
-          </Reading>
-        </Section>
-        </>)}
-
-        {tab === 'money' && (<>
-
-        {/* 🔴 바이럴 — 이 목표에서 가장 중요한 숫자. 광고로는 목표의 2.4%밖에 못 산다. */}
-        <Section
-          title="바이럴"
-          note="결제 → 공유 → 열림 → 방문 → 결제. 광고가 못 채우는 97.6%가 여기서 나와야 합니다."
-          right={viral?.k_attributed != null ? `K ${viral.k_attributed}` : undefined}
-          open
-        >
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <KpiCard
-              label="K (귀속)" value={viral?.k_attributed != null ? String(viral.k_attributed) : '—'}
-              verdict={kFactorVerdict(viral?.k_attributed ?? null)}
-              sub={`결제 ${viral?.paid_orders ?? 0} 중 ${viral?.attributed_payments ?? 0}건`}
-            />
-            <KpiCard label="공유율" value={pct(viral?.share_rate ?? null)} sub={`결제 ${viral?.payments ?? 0} → 공유 ${viral?.shares ?? 0}`} />
-            <KpiCard label="링크당 열람" value={viral?.views_per_share != null ? `${viral.views_per_share}회` : '—'} sub={`총 ${viral?.views ?? 0}회`} />
-            <KpiCard label="열람→방문" value={pct(viral?.view_to_visit ?? null)} sub={`유입 ${viral?.referred_visits ?? 0}명`} />
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
-            네 칸을 왼쪽부터 읽으면 어디가 막혔는지 보입니다 — 공유율이 낮으면 공유 버튼이 문제고,
-            링크당 열람이 1 미만이면 만들어 놓고 안 보내는 것이며, 열람→방문이 낮으면 공유 화면의
-            CTA가 약한 겁니다.
-            <br />
-            <b className="text-foreground">K는 결제 원장 귀속 기준</b>입니다 — "이 결제가 어느 공유
-            링크에서 왔나"를 직접 기록합니다(방문자 식별자를 만들지 않고, 링크 ID만 씁니다).
-            <br />
-            ⚠️ 링크를 보고 <b className="text-foreground">며칠 뒤</b> 결제하면 세션이 끊겨 귀속에서
-            빠집니다. 그래서 실제 K는 이 값보다 조금 높습니다 — 하한선으로 읽으세요.
-          </p>
         </Section>
 
-        {/* 실험 — 활성 실험이 없으면 섹션 자체를 띄우지 않는다. 빈 표는 "실패했나"로 읽힌다. */}
-        {expRows.length > 0 && (() => {
-          /**
-           * 분모·분자는 **실험이 선언한 지표**를 따른다(`experiments.ts` metric). 페이월 실험은
-           * «미리보기 도달 → 결제»(페이월 앞의 진짜 분모, DASHBOARD.md ④), 랜딩 실험은
-           * «랜딩 방문 → 시작»이다 — [2026-09-17] 랜딩 가격 실험(1-A)이 첫 소비자.
-           * 활성 실험이 없으면 이 블록 자체가 안 뜬다(expRows가 빈다).
-           */
-          const exp = activeExperiment(new Date().toISOString().slice(0, 10));
-          const metric = experimentMetric(exp ?? {});
-          const stats = expRows.map((r) => ({
-            arm: r.variant,
-            exposed: r[metric.exposed],
-            converted: r[metric.converted],
-          }));
-          const v = experimentVerdict(stats);
-          const COL = { visits: '방문', previews: '미리보기', starts: '시작', payments: '결제' } as const;
-          return (
-            <Section title="실험" note="판정은 화면이 아니라 테스트된 규칙이 합니다.">
-              <div className={`mb-3 rounded-2xl border p-3 ${
-                v.kind === 'winner' ? 'border-secondary bg-card' : 'border-border bg-muted'
-              }`}>
-                <p className="text-xs font-bold text-foreground break-keep">
-                  {v.kind === 'winner'
-                    ? `승자: ${v.arm} (+${v.liftPct}% · 확신도 ${v.confidence}%)`
-                    : v.kind === 'no_difference' ? '차이 없음' : '아직 판단할 수 없습니다'}
-                </p>
-                {v.kind !== 'winner' && (
-                  <p className="mt-0.5 text-[11px] text-muted-foreground break-keep">{v.reason}</p>
-                )}
-              </div>
-              <div className="-mx-4 overflow-x-auto px-4">
-                <table className="w-full min-w-[420px] text-xs">
-                  <thead>
-                    <tr className="text-muted-foreground">
-                      <th className="py-1 text-left font-normal">군</th>
-                      <th className="py-1 text-right font-normal">{COL[metric.exposed]}</th>
-                      <th className="py-1 text-right font-normal">{COL[metric.converted]}</th>
-                      <th className="py-1 text-right font-normal">전환율</th>
-                      {/* 결제는 언제나 같이 보인다 — 랜딩 실험이 시작률을 올리고 결제를 깎는 경우를 놓치지 않기 위해. */}
-                      {metric.converted !== 'payments' && <th className="py-1 text-right font-normal">결제</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {expRows.map((r) => (
-                      <tr key={r.variant} className="border-t border-border">
-                        <td className="py-1.5 font-bold text-foreground">{r.variant}</td>
-                        <td className="py-1.5 text-right text-foreground">{r[metric.exposed]}</td>
-                        <td className="py-1.5 text-right text-foreground">{r[metric.converted]}</td>
-                        <td className="py-1.5 text-right font-bold text-foreground">
-                          {pct(r[metric.exposed] ? Math.round((r[metric.converted] / r[metric.exposed]) * 10000) / 100 : null)}
-                        </td>
-                        {metric.converted !== 'payments' && <td className="py-1.5 text-right text-foreground">{r.payments}</td>}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <Reading>
-                판정 규칙은 둘입니다 — <b className="text-foreground">군당 전환 30건 이상</b>이고
-                차이가 <b className="text-foreground">우연으로 설명되지 않을 때</b>(95%)만 승자를
-                말합니다. 그 전에는 눈에 보이는 차이가 대부분 우연이라, 믿고 제품을 바꾸면
-                되돌릴 근거조차 안 남습니다. 분모·분자는 실험이 정합니다 — 지금 실험은{' '}
-                <b className="text-foreground">{COL[metric.exposed]} → {COL[metric.converted]}</b>입니다.
-              </Reading>
-            </Section>
-          );
-        })()}
-        </>)}
-
-        {tab === 'money' && (<>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} sub="결제 1건당 평균" />
-          <KpiCard
-            label="오늘 그림값" value={won(kpi?.cost_today_krw ?? 0)} verdict={costVerdict(kpi?.cost_today_krw ?? 0)}
-            sub={`오늘 그린 ${kpi?.images_today ?? 0}장 · 장당 58원`}
-          />
-          <KpiCard
-            label="책 품질 폴백" value={pct(quality?.fallback_rate ?? null)} verdict={fallbackVerdict(quality?.fallback_rate ?? null)}
-            sub={`덜 좋은 방법으로 만든 비율 (${quality?.fallback ?? 0}/${(quality?.authored ?? 0) + (quality?.fallback ?? 0)})`}
-          />
-          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`끝까지 간 책 ${kpi?.stories?.completed ?? 0}`} />
-        </div>
-
-        {/**
-         * 화풍별 결제율 — 이 계기판에서 **유일하게 인과를 읽을 수 있는 표**다.
-         *
-         * 화풍은 사용자가 고르지 않는다. `StoryStudio`가 무작위로 배정한다
-         * (src/pages/StoryStudio.tsx:681). 무작위 배정이라 "크레용을 고르는 사람"과
-         * "3D를 고르는 사람"이 애초에 다른 사람일 가능성이 없고, 따라서 결제율 차이를
-         * 화풍 탓으로 돌릴 수 있다. 다른 표(테마별·시장별)는 전부 사용자가 고른 축이라
-         * 상관관계까지만 말할 수 있다.
-         *
-         * 🔴 그래서 더더욱 **표본 게이트가 필수**다. 인과를 읽을 수 있다는 말은
-         * 얇은 표본으로 화풍을 갈아엎기 딱 좋다는 뜻이기도 하다. 판정은 화면이 아니라
-         * 테스트된 규칙(`artStyleReadiness`)이 한다.
-         */}
         <Section
-          title="화풍별 결제율"
-          note="화풍은 무작위로 배정됩니다 — 취향 조사가 아니라 실험입니다."
+          title="실험 — 무작위 배정 결과"
+          note="화풍은 아이가 고르지 않고 무작위로 배정됩니다. 그래서 여기만 인과를 읽을 수 있습니다."
           right={artStyles.length ? pct(artStyleCoverage(artStyles)) : undefined}
         >
           {artStyles.length === 0 ? <Empty what="책" /> : (
@@ -1377,35 +1323,85 @@ const AdminDashboard = () => {
               </Reading>
             </>
           )}
+        {/* 실험 — 활성 실험이 없으면 섹션 자체를 띄우지 않는다. 빈 표는 "실패했나"로 읽힌다. */}
+        {expRows.length > 0 && (() => {
+          /**
+           * 분모·분자는 **실험이 선언한 지표**를 따른다(`experiments.ts` metric). 페이월 실험은
+           * «미리보기 도달 → 결제»(페이월 앞의 진짜 분모, DASHBOARD.md ④), 랜딩 실험은
+           * «랜딩 방문 → 시작»이다 — [2026-09-17] 랜딩 가격 실험(1-A)이 첫 소비자.
+           * 활성 실험이 없으면 이 블록 자체가 안 뜬다(expRows가 빈다).
+           */
+          const exp = activeExperiment(new Date().toISOString().slice(0, 10));
+          const metric = experimentMetric(exp ?? {});
+          const stats = expRows.map((r) => ({
+            arm: r.variant,
+            exposed: r[metric.exposed],
+            converted: r[metric.converted],
+          }));
+          const v = experimentVerdict(stats);
+          const COL = { visits: '방문', previews: '미리보기', starts: '시작', payments: '결제' } as const;
+          return (
+            <div className="mt-5 border-t border-border pt-4">
+              <p className="mb-2 text-xs font-bold text-foreground break-keep">
+                A/B 실험 — 판정은 화면이 아니라 테스트된 규칙이 합니다.
+              </p>
+              <div className={`mb-3 rounded-2xl border p-3 ${
+                v.kind === 'winner' ? 'border-secondary bg-card' : 'border-border bg-muted'
+              }`}>
+                <p className="text-xs font-bold text-foreground break-keep">
+                  {v.kind === 'winner'
+                    ? `승자: ${v.arm} (+${v.liftPct}% · 확신도 ${v.confidence}%)`
+                    : v.kind === 'no_difference' ? '차이 없음' : '아직 판단할 수 없습니다'}
+                </p>
+                {v.kind !== 'winner' && (
+                  <p className="mt-0.5 text-[11px] text-muted-foreground break-keep">{v.reason}</p>
+                )}
+              </div>
+              <div className="-mx-4 overflow-x-auto px-4">
+                <table className="w-full min-w-[420px] text-xs">
+                  <thead>
+                    <tr className="text-muted-foreground">
+                      <th className="py-1 text-left font-normal">군</th>
+                      <th className="py-1 text-right font-normal">{COL[metric.exposed]}</th>
+                      <th className="py-1 text-right font-normal">{COL[metric.converted]}</th>
+                      <th className="py-1 text-right font-normal">전환율</th>
+                      {/* 결제는 언제나 같이 보인다 — 랜딩 실험이 시작률을 올리고 결제를 깎는 경우를 놓치지 않기 위해. */}
+                      {metric.converted !== 'payments' && <th className="py-1 text-right font-normal">결제</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {expRows.map((r) => (
+                      <tr key={r.variant} className="border-t border-border">
+                        <td className="py-1.5 font-bold text-foreground">{r.variant}</td>
+                        <td className="py-1.5 text-right text-foreground">{r[metric.exposed]}</td>
+                        <td className="py-1.5 text-right text-foreground">{r[metric.converted]}</td>
+                        <td className="py-1.5 text-right font-bold text-foreground">
+                          {pct(r[metric.exposed] ? Math.round((r[metric.converted] / r[metric.exposed]) * 10000) / 100 : null)}
+                        </td>
+                        {metric.converted !== 'payments' && <td className="py-1.5 text-right text-foreground">{r.payments}</td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Reading>
+                판정 규칙은 둘입니다 — <b className="text-foreground">군당 전환 30건 이상</b>이고
+                차이가 <b className="text-foreground">우연으로 설명되지 않을 때</b>(95%)만 승자를
+                말합니다. 그 전에는 눈에 보이는 차이가 대부분 우연이라, 믿고 제품을 바꾸면
+                되돌릴 근거조차 안 남습니다. 분모·분자는 실험이 정합니다 — 지금 실험은{' '}
+                <b className="text-foreground">{COL[metric.exposed]} → {COL[metric.converted]}</b>입니다.
+              </Reading>
+            </div>
+          );
+        })()}
         </Section>
 
-        <Section title="단위경제" note="최근 90일 · 거래 원장 기준(퍼널 카운터로는 원천 불가)." right={unit ? won(unit.ltv_krw) : undefined}>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <KpiCard label="구매자 수" value={String(unit?.buyers ?? 0)} sub="한 번이라도 산 사람" />
-            <KpiCard label="재구매율" value={pct(unit?.repeat_rate ?? null)} sub={`2권 이상 산 사람 ${unit?.repeat_buyers ?? 0}명`} />
-            <KpiCard label="LTV" value={won(unit?.ltv_krw ?? 0)} sub="1인 누적 결제" />
-            <KpiCard
-              label="가입→결제"
-              value={unit?.signup_to_pay_hours ? `${unit.signup_to_pay_hours}시간` : '—'}
-              sub="가입부터 첫 결제까지"
-            />
-          </div>
-          <Reading>
-            퍼널 카운터로는 원천적으로 못 보는 것들입니다 — 이건 <b className="text-foreground">결제
-            원장</b>에서 직접 셉니다(개인 행은 나가지 않고 집계만 합니다).
-            <br />
-            <b className="text-foreground">LTV</b> = 한 사람이 지금까지 쓴 총액. 단품 판매라
-            대부분 1권 값이고, 이 값이 객단가보다 뚜렷이 크면 재구매가 돌기 시작한 것입니다.
-            <b className="text-foreground"> 재구매율</b>이 광고비 상한을 정합니다 — 높을수록 한 명을
-            데려오는 데 더 써도 됩니다.
-            <b className="text-foreground"> 가입→결제</b>가 길어지면 결제 결심에 시간이 걸린다는
-            뜻이라, 미리보기에서 설득이 덜 됐는지 봅니다.
-          </Reading>
-        </Section>
+        </div>
         </>)}
 
+
         {tab === 'today' && (<>
-        <Section title="에러·경보" note="최근 3일. 여기가 비어 있으면 정상입니다." right={errors.length ? `${errors.length}건` : "0건"} open={errors.length > 0}>
+        <Section title="에러·경보" note="최근 3일. 여기가 비어 있으면 정상입니다." right={errors.length ? `${errors.length}건` : "0건"}>
           {errors.length === 0 ? (
             <p className="text-xs text-muted-foreground break-keep">기록된 실패가 없습니다.</p>
           ) : (

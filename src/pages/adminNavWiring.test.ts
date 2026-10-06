@@ -33,7 +33,11 @@ test("🔴 [숨은 토글 0] 숫자 카드가 화면을 바꾸지 않는다 — 
 
 test("🔴 [탭] 모든 절이 탭 하나에 속한다 — 탭 밖에 떠다니는 절이 없다", () => {
   const ids = [...codeOnly.matchAll(/\{tab === '([a-z]+)' && \(<>/g)].map((m) => m[1]);
-  assert.ok(ids.length >= 6, `탭 블록이 ${ids.length}개뿐이다 — 재구성 시 이 가드도 갱신`);
+  // 🔴 «블록이 몇 개냐»로 세지 않는다 — 합치면 줄고 쪼개면 는다. 계약은 **선언된 탭마다
+  //    블록이 적어도 하나 있다**는 것이다(없으면 그 탭은 영영 빈 화면이다).
+  for (const id of ['today', 'funnel', 'money']) {
+    assert.ok(ids.includes(id), `'${id}' 탭에 절이 하나도 없다 — 열면 빈 화면이다`);
+  }
   // 탭 하나에 블록이 여럿일 수 있다(파일 순서를 지키려고) — 그래도 선언된 넷 밖은 없어야 한다.
   const declared = [...SRC.matchAll(/\{ id: '([a-z]+)', label:/g)].map((m) => m[1]);
   // 🔴 넷이다 — 2026-10-07에 다섯(제품)에서 셋으로 줄였다(편집장: 「비슷한 건 합치고」).
@@ -60,8 +64,71 @@ test("🔴 [조용한 손실] 탭 블록 **밖**에 떠 있는 절이 0개다", 
     else if (/<Section[\s>]/.test(line) && depth === 0) outside++;
   }
   assert.equal(outside, 0, `탭 밖에 뜬 절이 ${outside}개 — 모든 탭에 중복으로 뜬다`);
+  /**
+   * 🔴 개수가 아니라 **이름**으로 못박는다(2026-10-07). 종전 `>= 15`는 절을 합칠 때마다
+   * 오탐이고, 정작 «어느 절이 사라졌나»는 말해 주지 못했다. 합쳐서 사라진 제목은
+   * 아래 「합쳐진 절의 본문」이 따로 지킨다.
+   */
   const titles = [...main.matchAll(/title="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(titles.length >= 15, `절 제목이 ${titles.length}개 — 15개 밑이면 어딘가 사라졌다`);
+  const REQUIRED = [
+    '에러·경보',
+    '퍼널 — 사람이 지나가는 순서', '게임 진입 — 아이가 조작을 시작하나',
+    '질문별 이탈 — 몇 번째에서 지치나', '테마별',
+    '유입경로별', '일별 추세', '사용자 (정식 가입)',
+    '돈이 남고 퍼지나', '해외 — 열 가치가 있나', '실험 — 무작위 배정 결과',
+  ];
+  const missing = REQUIRED.filter((t) => !titles.includes(t));
+  assert.deepEqual(missing, [], `사라진 절: ${missing.join(' · ')}`);
+});
+
+test("🔴 [접힘 0] 눌러서 여는 칸이 없다 — 접힌 칸은 «안 본 칸»이 된다", () => {
+  // 편집장 2026-10-07 「클릭해서 열리는 게 아니라 깔끔하게 열리게」.
+  assert.ok(!/<details/.test(codeOnly), "아코디언이 돌아왔다 — 접힌 절은 안 본 절이 된다");
+  assert.ok(!/<summary/.test(codeOnly), "summary가 돌아왔다 — Section은 늘 열려 있다");
+  assert.match(codeOnly, /function Section\(\{[\s\S]{0,600}<section\s[\s\S]{0,120}id=\{sectionId\(title\)\}/,
+    "Section이 <section>으로 렌더되지 않는다");
+});
+
+test("🔴 [합쳐진 절] 합치면서 본문이 사라지지 않았다", () => {
+  /**
+   * 아홉 절을 여섯으로 합쳤다(편집장: 「중복되는 건 빼고」). 합쳐진 쪽은 제목이 `title=`에서
+   * 사라지므로 위 가드가 못 본다 — **본문이 살아 있는지**를 여기서 따로 센다.
+   */
+  const merged: [string, string][] = [
+    ['시간대별', 'hourly.length === 0'],
+    ['책 언어별', 'bookLangs.length === 0'],
+    ['단위경제', 'unit?.signup_to_pay_hours'],
+    ['A/B 실험', 'expRows.length > 0'],
+  ];
+  for (const [what, probe] of merged) {
+    assert.ok(codeOnly.includes(probe), `${what} 본문이 사라졌다 — 「${probe}」가 없다`);
+  }
+  // 카드 안에 카드를 넣지 않는다 — 합친 쪽은 구분선 블록으로 내린다.
+  const money = codeOnly.split("{tab === 'money' && (<>")[1]?.split('</>)}')[0] ?? '';
+  assert.ok(money.length > 1000, 'money 탭 본문을 못 잘랐다 — 이 가드가 빈 검사가 됐다');
+  assert.equal((money.match(/<Section[\s>]/g) ?? []).length, 6,
+    '사업 탭 절이 여섯이 아니다 — 늘릴 거면 편집장의 「중요한 것만」을 먼저 확인하라');
+});
+
+test("🔴 [반폭] 2단 안의 KPI 격자는 4단이 아니다 — 숫자가 카드 밖으로 넘친다", () => {
+  /**
+   * `sm:grid-cols-4`는 **뷰포트** 기준인데, `lg:columns-2` 안의 카드는 **반폭**이다.
+   * 1024~1279px에서 한 칸이 79px이 되어 「19,800원」이 카드 테두리를 뚫었다(검수 실측 2026-10-07).
+   * 🔴 소스 가드는 레이아웃을 못 본다 — 그래서 **이 조합 자체**를 금지한다.
+   *    실제 넘침 여부는 1024·1280·1440·390에서 `scrollWidth <= clientWidth`로 따로 실측한다.
+   */
+  const money = codeOnly.split("{tab === 'money' && (<>")[1]?.split('</>)}')[0] ?? '';
+  assert.ok(money.length > 1000, 'money 탭 본문을 못 잘랐다 — 이 가드가 빈 검사가 됐다');
+  const col = money.indexOf('lg:columns-2');
+  assert.notEqual(col, -1, '2단 배치가 사라졌다 — 바꿨다면 이 가드도 같이 고쳐라');
+  const inside = money.slice(col);
+  assert.ok(!/sm:grid-cols-4/.test(inside), '반폭 카드 안에 4단 격자가 있다 — 1024px에서 숫자가 넘친다');
+  assert.ok(!/sm:grid-cols-3/.test(inside), '반폭 카드 안에 3단 격자가 있다 — 같은 이유로 넘친다');
+});
+
+test("🔴 [이름] 절 제목이 heading이다 — 접힘을 없애며 summary가 쥐던 이름을 잃었다", () => {
+  assert.match(codeOnly, /aria-labelledby=\{`\$\{sectionId\(title\)\}-h`\}/, 'section에 접근 가능한 이름이 없다');
+  assert.match(codeOnly, /<h2 id=\{`\$\{sectionId\(title\)\}-h`\}/, '절 제목이 heading이 아니다');
 });
 
 test("🔴 [첫 화면] 「오늘」이 기본이고, 거기 쌓인 카드가 적다", () => {

@@ -126,8 +126,13 @@ export default function MarketingDashboardPanel() {
   const split = useMemo(() => (dash ? splitDocument(dash.html) : null), [dash]);
   const srcDoc = split ? (split.parts ? split.parts[tab] : split.whole) : '';
 
+  /*
+   * 🔴 폭을 묶지 않는다 — 편집장 2026-10-07 「그 안에 공간에 두지 말고 더 넓게 쓰도록」.
+   * 본문은 Aside가 2단으로 짠 현황판이라 1024px에 가두면 두 단이 서로 밀려 세로로 길어진다.
+   * 넓은 화면에서는 왼쪽 세로 메뉴를 뺀 나머지를 **전부** 쓴다.
+   */
   return (
-    <section className="mx-auto max-w-5xl space-y-4 px-4 py-5">
+    <section className="w-full space-y-3 px-3 py-4 sm:px-4">
       {/**
        * 🔴 **위 탭과 다른 모양이어야 한다.** 같은 알약을 두 줄로 쌓으면 어느 쪽이 상위인지
        * 눈이 못 가른다. 위(제품 탭)는 채운 알약, 여기(현황판 안)는 **밑줄**로 — 위계를
@@ -199,7 +204,17 @@ export default function MarketingDashboardPanel() {
             /* 🔴 빈 sandbox = 스크립트·폼·팝업·상위이동 전부 차단. 값을 추가하지 말 것. */
             sandbox=""
             referrerPolicy="no-referrer"
-            className="h-[calc(100dvh-250px)] min-h-[520px] w-full border-0 bg-card"
+            /*
+             * 264px = 이 화면에서 iframe 위아래가 쓰는 세로(탭 줄·메타 줄·꼬리 안내·여백).
+             * 🔴 어림으로 정하지 않았다 — 1024·1280·1440 세 폭에서 `pageH - iframeH`가 전부
+             *    264로 같았다(브라우저 실측 2026-10-07). 종전 170은 아래 줄을 못 넣은 값이라
+             *    어느 폭에서나 페이지 스크롤이 94px 남았다(검수 지적).
+             * ⚠️ 화면 세로가 824px 밑이면 `min-h`(560)가 이겨 스크롤이 조금 남는다
+             *    (실측: 1024×768 56px · 1280×800 24px · 390×844 97px). 일부러 그렇게 둔다 —
+             *    현황판 본문을 560px 밑으로 눌러 두 단이 서로 밀리는 것보다 낫다.
+             *    1440×900에서는 정확히 맞는다(페이지 900 = 화면 900).
+             */
+            className="h-[calc(100dvh-264px)] min-h-[560px] w-full border-0 bg-card"
           />
         </div>
       )}
