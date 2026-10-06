@@ -96,7 +96,6 @@ export function TalkPage({ item, heroName, lang, position, total, roomy, narrow,
   /* 🔴 **아이가 보는 글자만 갈린다.** 부모 영역(도움말·칩)의 «내용»은 저작이 언어별로 들고
      있고(`content/talk/en/`), 여기서 갈리는 것은 **틀 문구**다 — 부록이 같은 축으로
      갈리는 선례 그대로(`AppendixSlotPage` · `ListenAndFind` · `ParentTalkCard`). */
-  const en = lang === "en";
   const T = talkPageCopy(lang);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
