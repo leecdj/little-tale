@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { activeExperiment, experimentMetric, experimentVerdict } from '@/lib/experiments';
 import {
-  AdminForbiddenError, CONVERSION_BREAKEVEN, conversionVerdict, costVerdict, fallbackVerdict,
+  AdminForbiddenError, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
   fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, fetchQuestionDropoff, hourInZone, bookLangDemand,
@@ -529,9 +529,9 @@ const AdminDashboard = () => {
    *
    * | 어디 | 분모 | 분모를 말하는 자리 |
    * |---|---|---|
-   * | 「오늘」 맨 윗줄(아래 `conversion`) | `preview_reached` | 그 줄의 라벨 「미리보기까지 본 100명 중 몇 명이 사나」 |
+   * | 「오늘」 맨 윗줄(아래 `conversion`) | `story_start_clicked` | 그 줄의 라벨 「만들기 누른 100명 중 몇 명이 사나」 |
    * | 「어디서 들어오나」 (`admin_source_stats`) | `landing_view` | 카드 note 「들어온 100명 중 몇 명이 사는지…」 |
-   * | 「해외」 시장 표 (`admin_market_stats`) | `preview_reached` | 소제목 「…미리보기까지 본 100명 중 몇 명이 사나」 |
+   * | 「해외」 시장 표 (`admin_market_stats`) | `preview_reached` | 소제목 「…책 화면이 열린 100명 중 결제까지 간 비율」 |
    *
    * 🔴 열 머리글은 48px라 긴 이름이 잘린다(브라우저 실측). 그래서 열은 둘 다 짧게 「산 비율」이고
    *    **분모는 전폭인 안내문이 진다.** 안내문을 지우면 `adminChartWiring.test.ts`가 막는다.
@@ -539,10 +539,18 @@ const AdminDashboard = () => {
    * SQL을 고쳐 분모가 바뀌면 **여기 말도 같이 바꾼다.**
    */
   const conversion = useMemo(() => {
-    const prev = kpi?.funnel?.preview_reached ?? 0;
+    /**
+     * 🔴 분모는 **「만들기 누름」**이다 — 편집장 결정 2026-10-07.
+     *
+     * 종전 분모는 `preview_reached`였다. ADR-0049로 페이월이 챗 안으로 들어온 뒤
+     * (2026-09-05 라이브) **결제 없이는 책 화면에 못 간다** — 즉 그 분모는 이미 결제한
+     * 사람이라 비율이 구조적으로 100%에 수렴했다. 편집장이 매일 보던 맨 윗줄이
+     * 「전환율」이 아닌 다른 것을 재고 있었다(편집장이 「무료는 캐릭터만 볼 수 있잖아」로 발견).
+     */
+    const started = kpi?.funnel?.story_start_clicked ?? 0;
     const paid = kpi?.funnel?.payment_confirmed ?? 0;
-    if (!prev) return null;
-    return Math.round((paid / prev) * 10_000) / 100;
+    if (!started) return null;
+    return Math.round((paid / started) * 10_000) / 100;
   }, [kpi]);
 
   const drop = useMemo(() => biggestDropoff(funnel), [funnel]);
@@ -769,14 +777,23 @@ const AdminDashboard = () => {
         <section className="rounded-2xl border border-border bg-card p-5" aria-label="오늘의 요약">
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <p className="text-[11px] text-muted-foreground">미리보기까지 본 100명 중 몇 명이 사나</p>
-              <p className={`mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold ${VERDICT_CLASS[conversionVerdict(conversion)]}`}>
-                <VerdictIcon verdict={conversionVerdict(conversion)} />
+              <p className="text-[11px] text-muted-foreground">만들기 누른 100명 중 몇 명이 사나</p>
+              {/**
+                * 🔴 **이 숫자에는 색을 칠하지 않는다**(2026-10-07). 판정선 `CONVERSION_BREAKEVEN`
+                *    (4.66%)은 두 번 무효가 됐다:
+                *    ① `PRODUCT.md`가 스스로 폐기했다 — 「2026-07-30 실사값이고 낡았다 … 이 숫자를
+                *       읽고 판단하면 **손익분기를 몇 배 높게 본다**」(무료 원가가 한 자릿수 배 하락).
+                *    ② 분모가 `preview_reached`에서 `story_start_clicked`로 바뀌어 **애초에 다른
+                *       밑에서 잰 값**이 됐다. 새 분모의 비율은 거의 항상 그 선보다 낮게 나온다.
+                *    그대로 두면 런칭 첫날 맨 윗줄이 **근거 없는 빨강**으로 뜬다 — 직전까지의
+                *    근거 없는 초록과 대칭인 거짓이다. 다시 잰 뒤 색을 되돌린다(BACKLOG).
+                */}
+              <p className="mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold text-foreground">
                 {pct(conversion)}
               </p>
-              {/* 🔴 숫자를 손으로 쓰지 않는다 — 4.66을 「5%」로 반올림했더니 4.66~4.99% 구간에서
-                  판정 색은 「괜찮음」인데 문장은 「낮다」가 되어 화면이 자기모순이었다(검수 2026-10-07). */}
-              <p className="text-[11px] text-muted-foreground">{CONVERSION_BREAKEVEN}%보다 낮으면 팔수록 손해예요</p>
+              <p className="text-[11px] text-muted-foreground">
+                좋다·나쁘다는 아직 색으로 말하지 않아요 — 손익분기를 다시 재야 합니다
+              </p>
             </div>
             <div className="border-t border-border pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
               {/* 🔴 「명」이 아니다 — `k_attributed`는 소개로 생긴 **결제 건수 ÷ 전체 결제 건수**다
@@ -813,7 +830,7 @@ const AdminDashboard = () => {
         <SectionIndex titles={['손님이 지나가는 순서', '몇 번째 질문에서 지치나', '아이가 게임을 직접 만지나', '어떤 이야기를 고르나']} />
         {/* 🔴 되살린 둘(검수 지적 2026-10-07) — 탭을 가르며 조용히 증발했었다. */}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <KpiCard label="미리보기 도달" sub="표지가 실제로 뜬 사람" value={String(kpi?.funnel?.preview_reached ?? 0)} />
+          <KpiCard label="책 화면 열림" sub="책이 그려질 수 있게 된 순간" value={String(kpi?.funnel?.preview_reached ?? 0)} />
           <KpiCard label="만들다 멈춘 책" sub="아직 끝내지 않은 것" value={String(kpi?.stories?.in_progress ?? 0)} />
           <KpiCard label="고른 이야기 가짓수" sub="몇 가지 이야기가 쓰였나" value={String(kpi?.stories?.themes_used ?? 0)} />
           <KpiCard label="들어온 길" sub="광고 링크 종류" value={String(sources.length)} />
@@ -977,7 +994,7 @@ const AdminDashboard = () => {
               color={METRIC_COLOR.visit}
               labelHead="경로"
               barHead="방문"
-              columns={['미리보기', '결제', '산 비율']}
+              columns={['책 열림', '결제', '산 비율']}
               rows={sources.map((s) => ({
                 key: s.source, label: s.source, value: s.visits,
                 cells: [
@@ -1046,7 +1063,7 @@ const AdminDashboard = () => {
               {([
                 /* 색은 차트가 아니라 **지표**에 붙는다 — 뜻은 `METRIC_COLOR` 한 곳에만 있다. */
                 { key: 'visits' as const, label: '방문', color: METRIC_COLOR.visit },
-                { key: 'previews' as const, label: '미리보기', color: METRIC_COLOR.step },
+                { key: 'previews' as const, label: '책 화면 열림', color: METRIC_COLOR.step },
                 { key: 'payments' as const, label: '결제', color: METRIC_COLOR.payment },
               ]).map((series) => (
                 <div key={series.key}>
@@ -1208,7 +1225,7 @@ const AdminDashboard = () => {
             <b className="text-foreground"> 다시 산 비율</b>이 광고비 상한을 정합니다 — 높을수록 한 명을
             데려오는 데 더 써도 됩니다.
             <b className="text-foreground"> 가입하고 사기까지</b>가 길어지면 결제 결심에 시간이 걸린다는
-            뜻이라, 미리보기에서 설득이 덜 됐는지 봅니다.
+            뜻이라, 결제 직전 화면에서 설득이 덜 됐는지 봅니다.
           </Reading>
           </div>
         </Section>
@@ -1219,7 +1236,7 @@ const AdminDashboard = () => {
           right={coverage ? `계측 ${pct(coverage.market_coverage)}` : undefined}
         >
           <p className="mb-2 text-xs font-bold text-foreground break-keep">
-            시장별 (방문자) — 미리보기까지 본 100명 중 몇 명이 사나
+            시장별 (방문자) — 책 화면이 열린 100명 중 결제까지 간 비율
           </p>
           {/**
            * 🔴 커버리지를 표보다 **먼저** 보여준다.
@@ -1248,7 +1265,7 @@ const AdminDashboard = () => {
                 color={METRIC_COLOR.visit}
                 labelHead="시장"
                 barHead="방문"
-                columns={['미리보기', '결제', '산 비율']}
+                columns={['책 열림', '결제', '산 비율']}
                 rows={markets.map((m) => ({
                   key: m.market, label: m.market, value: m.visits,
                   cells: [
@@ -1365,7 +1382,7 @@ const AdminDashboard = () => {
             converted: r[metric.converted],
           }));
           const v = experimentVerdict(stats);
-          const COL = { visits: '방문', previews: '미리보기', starts: '시작', payments: '결제' } as const;
+          const COL = { visits: '방문', previews: '책 열림', starts: '시작', payments: '결제' } as const;
           return (
             <div className="mt-5 border-t border-border pt-4">
               <p className="mb-2 text-xs font-bold text-foreground break-keep">

@@ -52,7 +52,7 @@ SELECT
     WHEN 'chat_paywall_shown'    THEN '5a. 챗 페이월 열림'
     WHEN 'chat_paywall_gate_passed' THEN '5b. 결제하기 탭'  -- [2026-09-16] 뜻이 바뀌었다: 덧셈이 결제 시트로 옮겨가 이 단계는 «CTA를 눌렀다»를 센다(이름은 유지 — 바꾸면 track-funnel 재배포)
     WHEN 'chat_paywall_dismissed'   THEN '  └ 나중에 할게요'
-    WHEN 'preview_reached'       THEN '5. 미리보기 봄'
+    WHEN 'preview_reached'       THEN '5. 책 화면 열림'
     WHEN 'paywall_shown'         THEN '6. 결제창 열림'
     WHEN 'account_created'       THEN '  └ 계정 만듦 (신규 가입만 — 단계 아님)'
     WHEN 'payment_started'       THEN '7. 결제 시작'
@@ -92,7 +92,13 @@ ORDER BY
   END, stage;
 ```
 
-**읽는 법**: 위에서 아래로 숫자가 **뚝 떨어지는 곳**이 문제 지점입니다. 예를 들어 `5. 미리보기 봄`이 100인데 `6. 결제창 열림`이 5라면, 미리보기를 보고 95명이 그냥 나갔다는 뜻입니다.
+**읽는 법**: 위에서 아래로 숫자가 **뚝 떨어지는 곳**이 문제 지점입니다.
+
+🔴 **그런데 이 차례는 지금 제품이 아닙니다**(2026-10-07 발견). ADR-0049로 페이월이 챗 안으로
+들어온 뒤(2026-09-05 라이브) **결제 없이는 책 화면에 못 갑니다** — 즉 `5. 책 화면 열림`은
+**결제 뒤**에 오고, 그걸 분모로 쓴 비율은 100%에 수렴합니다. 차례를 다시 세우는 일은
+`docs/BACKLOG.md` NOW의 「퍼널 차례가 «지금 제품»이 아니다」 항목입니다 — 그 전까지 아래
+④ 쿼리의 분모도 믿지 마세요.
 
 **[사건] 읽는 법** (**2026-08-29 개정 ADR-0045**): Q1(늦어도 Q2)에 답하면 편지가 도착해 **아이가 만든 주인공**이 열립니다. `도착함`이 분모, `주인공을 봄`이 분자예요.
 
@@ -409,7 +415,7 @@ WHERE day >= CURRENT_DATE - 7;
 ```sql
 -- 최근 7일. ⚠️ 이 숫자의 한계를 아래 주의사항에서 꼭 읽으세요.
 SELECT
-  SUM(CASE WHEN stage = 'preview_reached'   THEN count ELSE 0 END) AS 미리보기_본사람,
+  SUM(CASE WHEN stage = 'preview_reached'   THEN count ELSE 0 END) AS 책화면_열린수,
   SUM(CASE WHEN stage = 'payment_confirmed' THEN count ELSE 0 END) AS 결제한사람,
   ROUND(
     SUM(CASE WHEN stage = 'payment_confirmed' THEN count ELSE 0 END) * 100.0
@@ -467,7 +473,7 @@ GROUP BY variant ORDER BY variant;
 SELECT
   source AS 유입경로,
   SUM(CASE WHEN stage = 'landing_view'     THEN count ELSE 0 END) AS 방문,
-  SUM(CASE WHEN stage = 'preview_reached'  THEN count ELSE 0 END) AS 미리보기,
+  SUM(CASE WHEN stage = 'preview_reached'  THEN count ELSE 0 END) AS 책화면_열림,
   SUM(CASE WHEN stage = 'payment_confirmed' THEN count ELSE 0 END) AS 결제,
   ROUND(
     SUM(CASE WHEN stage = 'payment_confirmed' THEN count ELSE 0 END) * 100.0

@@ -90,7 +90,7 @@ test("🔴 지표→색 매핑이 고정이다 — 같은 뜻은 같은 색", ()
   assert.match(code, /name="방문" fill=\{`hsl\(var\(--\$\{METRIC_COLOR\.visit\}\)\)`\}/);
   assert.match(code, /name="결제" fill=\{`hsl\(var\(--\$\{METRIC_COLOR\.payment\}\)\)`\}/);
   assert.match(code, /label: '방문', color: METRIC_COLOR\.visit/);
-  assert.match(code, /label: '미리보기', color: METRIC_COLOR\.step/);
+  assert.match(code, /label: '책 화면 열림', color: METRIC_COLOR\.step/);
   assert.match(code, /label: '결제', color: METRIC_COLOR\.payment/);
 });
 
@@ -116,11 +116,11 @@ test("🔴 항목 비교는 표가 아니라 가로 막대다 — 숫자를 읽�
   }
 });
 
-test("🔴 표를 막대로 바꿀 때 열이 사라지지 않았다 — 미리보기·비중·판정 색", () => {
+test("🔴 표를 막대로 바꿀 때 열이 사라지지 않았다 — 책 열림·비중·판정 색", () => {
   // 유입경로·시장: 방문/미리보기/결제/결제율 네 숫자가 전부 남아야 한다.
   // 유입경로·시장 둘 다 같은 세 열이다 — 분모 구분은 안내문이 진다(아래 전용 테스트).
-  assert.equal((code.match(/columns=\{\['미리보기', '결제', '산 비율'\]\}/g) ?? []).length, 2,
-    "유입경로·시장에서 미리보기 열이 사라졌다");
+  assert.equal((code.match(/columns=\{\['책 열림', '결제', '산 비율'\]\}/g) ?? []).length, 2,
+    "유입경로·시장에서 「책 열림」 열이 사라졌다");
   // 🔴 머리글만 보고 끝내지 않는다 — `cells`가 머리글보다 짧으면 RankBars가 `—`로 조용히 채운다.
   for (const cell of ["String(s.previews)", "String(s.payments)", "pct(s.conversion)"]) {
     assert.ok(code.includes(cell), `유입경로 셀이 안 그려진다: ${cell}`);
@@ -148,7 +148,7 @@ test("🔴 표를 막대로 바꿀 때 열이 사라지지 않았다 — 미리�
   }
   // 머리글 개수 = 셀 개수. 타입이 못 막는 자리라 여기서 센다.
   const pairs: [string, number][] = [
-    ["columns={['미리보기', '결제', '산 비율']}", 3],
+    ["columns={['책 열림', '결제', '산 비율']}", 3],
     ["columns={['비중']}", 1],
     ["columns={['권수', '비중', '결제']}", 3],
   ];
@@ -175,10 +175,14 @@ test("🔴 「산 비율」마다 분모를 말하는 문구가 곁에 있다 �
   //    **전폭인 안내문**이 말하고 열 이름은 짧게 둔다. 안내문이 사라지면 여기서 걸린다.
   assert.ok(code.includes('들어온 100명 중 몇 명이 사는지'),
     '유입경로 안내문이 「방문 기준」임을 말하지 않는다 — 그 열의 분모는 landing_view다');
-  assert.ok(code.includes('시장별 (방문자) — 미리보기까지 본 100명 중 몇 명이 사나'),
-    '시장 소제목이 「미리보기 기준」임을 말하지 않는다 — 그 열의 분모는 preview_reached다');
-  assert.ok(code.includes('미리보기까지 본 100명 중 몇 명이 사나'),
-    '「오늘」 맨 윗줄이 분모를 말하지 않는다');
+  assert.ok(code.includes('시장별 (방문자) — 책 화면이 열린 100명 중 결제까지 간 비율'),
+    '시장 소제목이 제 분모를 말하지 않는다 — 그 열의 분모는 책 화면 열림이다');
+  // 🔴 맨 윗줄은 **분모가 다르다**(`story_start_clicked`). 종전엔 시장 소제목과 같은 문자열을
+  //    단정해 맨 윗줄 라벨을 지워도 통과하는 빈 검사였다(검수 2026-10-07).
+  assert.ok(code.includes('만들기 누른 100명 중 몇 명이 사나'),
+    '「오늘」 맨 윗줄이 제 분모를 말하지 않는다 — 그 분모는 story_start_clicked다');
+  assert.match(code, /story_start_clicked[\s\S]{0,200}payment_confirmed[\s\S]{0,200}paid \/ started/,
+    '맨 윗줄이 「만들기 누름」을 분모로 쓰지 않는다');
   assert.ok(!code.includes("'결제율'"), '분모를 말하지 않는 「결제율」이 돌아왔다');
 });
 
