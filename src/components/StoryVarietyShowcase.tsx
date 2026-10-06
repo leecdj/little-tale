@@ -276,8 +276,11 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                대비 실측은 전부 `sm` 이상 이야기로 계속 유효하다 — 폰 수치(13px·px-1)만 이제
                화면에 안 뜬다. 되살릴 때 그 표부터 읽을 것.
             ⚠️ 「24개의 무대」 머리말은 그대로 둔다 — 수는 여전히 참이고(`uniformBackgroundCount`)
-               폰에서 **세어 주기는 하되 나열하지 않을** 뿐이다. */}
-        <ul className="grid grid-cols-2 gap-3 sm:flex sm:flex-col sm:gap-2">
+               폰에서 **세어 주기는 하되 나열하지 않을** 뿐이다.
+            🔴 **[정정] 2열이 아니라 「2행」이었다**(편집장 「테마 2row로 하란 거였어」).
+               여섯이므로 2행 = **가로 3개씩**이다. 한 칸은 390에서 (358 − 간격 16) ÷ 3 ≈ **114px**
+               (360에서는 104px) — 2열(173px)보다는 작지만 종전 72px보다는 여전히 크다. */}
+        <ul className="grid grid-cols-3 gap-2 sm:flex sm:flex-col sm:gap-2">
           {STORY_THEMES.map((t) => (
             <li key={t.value} className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
               {/* 썸네일은 **배지가 1줄로 서는 한도**에서 최대로 키운 값이다(편집장 2026-08-29
@@ -290,7 +293,7 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                      "이미지를 키우자"는 **모바일** 지시였고, 데스크탑엔 원래 여백이 있었다.
               */}
               {/* 🔴 폰은 **칸을 가득 채우는 정사각**이다(위 `ul` 주석) — 390에서 한 칸이
-                  (358 − 간격 12) ÷ 2 ≈ **173px**. 고정 px이 아니라 `w-full aspect-square`인
+                  (358 − 간격 16) ÷ 3 ≈ **114px**. 고정 px이 아니라 `w-full aspect-square`인
                   이유는 320~430 사이에서 칸 폭이 계속 달라지기 때문이다.
                   `sm`부터는 **종전 고정값 그대로**(72 → md 60 → lg 72) — 그 숫자들의 근거는
                   아래 「배지가 1줄로 서는 한도」 주석이고, 그 계산은 폰과 무관해졌다. */}
@@ -324,10 +327,21 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                        흰 글자가 AA를 넘도록 잡은 값이다 — 옅게 바꾸려면 6장 전부 실측하고 바꿀 것.
                        `pb-1.5`는 글자를 아래 모서리에서 띄운 값(편집장 "너무 하단에 붙어 있어").
                        글자를 더 올리면 그라데이션이 옅은 구간으로 들어가므로 **올릴 때마다 다시 잰다.** */}
-                {/* 폰은 칸이 두 배 넘게 커졌으므로 이름도 한 단 올린다(16 → `sm`부터 종전 14).
+                {/* 폰 이름 크기 — **14 → 20px**(`text-xl`).
+                    🔴 한 번 **30px(`text-3xl`)까지 올렸다가 편집장이 물렸다**(「2배로」 → 「너무 크다」).
+                       **이유는 자리가 아니라 눈이다** — 30px에서도 두 글자는 54px이고 가장 좁은
+                       칸이 104px(360px 기기)이라 폭은 넉넉했다. 114px 칸에서 54px 글자가
+                       그림을 덮어 «사진 위 이름표»가 아니라 «이름 위 사진»으로 읽혔을 뿐이다.
+                       20px이면 36px이라 칸의 3분의 1이다.
+                    ⚠️ **글자폭을 `scrollWidth`로 재지 말 것.** 이 `span`은 `inset-x-0`라 늘 칸
+                       전체 폭이고, 한때 그 값을 글자폭으로 읽어 「여유 2px」이라는 **거짓 수치**를
+                       이 자리에 적었다(2026-10-07). 재려면 `Range.selectNodeContents(span)`의
+                       bounding box를 쓴다 — 위 54/36px이 그렇게 잰 값이다.
+                    ⚠️ 테마 이름은 **여섯 전부 두 글자**다(모험·마법·우정·가족·성장·자연).
+                       세 글자가 생겨도 20px이면 54px이라 아직 넉넉하다.
                     🔴 그라데이션 세기는 **안 건드린다** — 위 「최악(순백 배경)에서도 AA」 계산이
                        글자 크기가 아니라 면 대비에 걸려 있다. 글자만 커지는 것은 안전한 방향이다. */}
-                <span className="absolute inset-x-0 bottom-0 pt-5 pb-1.5 bg-gradient-to-t from-black/80 via-black/55 to-transparent text-center text-base sm:text-sm font-semibold text-white leading-tight">
+                <span className="absolute inset-x-0 bottom-0 pt-5 pb-1.5 bg-gradient-to-t from-black/80 via-black/55 to-transparent text-center text-xl sm:text-sm font-semibold text-white leading-tight">
                   {t.label}
                 </span>
               </div>
