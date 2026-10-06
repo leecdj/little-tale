@@ -6,6 +6,8 @@ import {
   parseChatLoginReturn,
   serializeChatLoginReturn,
   shouldReopenPaywallOnReturn,
+  paidInThisSession,
+  PAID_SESSION_KEY,
 } from "./chatLoginReturn.ts";
 
 /**
@@ -61,9 +63,9 @@ test("키는 탭 단위 표식이다 — 버전이 이름에 박혀 있다", () 
  * 이 가드는 그 복원을 잠그고, 동시에 **억지로 띄우지 않는 쪽**도 잠근다.
  */
 test("🔴 [복귀] 벽을 만난 적이 있으면 다시 띄운다", () => {
-  assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: 5 }), true);
-  assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: 1 }), true);
-  assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: 10 }), true);
+  assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: 5 }, false), true);
+  assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: 1 }, false), true);
+  assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: 10 }, false), true);
 });
 
 test("🔴 [복귀] 모르면 띄우지 않는다 — 무료 구간 아이에게 벽을 세우지 않는다", () => {
@@ -74,7 +76,7 @@ test("🔴 [복귀] 모르면 띄우지 않는다 — 무료 구간 아이에게
                      { reopenPaywallAtQ: -1 }, { reopenPaywallAtQ: "5" },
                      { reopenPaywallAtQ: NaN }, { reopenPaywallAtQ: Infinity }]) {
     assert.equal(
-      shouldReopenPaywallOnReturn(bad as { reopenPaywallAtQ?: unknown } | null),
+      shouldReopenPaywallOnReturn(bad as { reopenPaywallAtQ?: unknown } | null, false),
       false,
       `${JSON.stringify(bad)} 에서 벽을 띄웠다`,
     );
@@ -86,6 +88,32 @@ test("🔴 [경계 숫자 복제 금지] 질문 번호를 «비교»하지 않�
      한 곳 더 생기고, 실제로 그 복제가 20곳까지 번진 전례가 있다(ADR-0063).
      서버가 이미 403 으로 막았으니 **「돌아왔다 + 벽을 봤다」면 그 벽은 아직 유효하다.** */
   for (let q = 1; q <= 12; q += 1) {
-    assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: q }), true, `q=${q}`);
+    assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: q }, false), true, `q=${q}`);
   }
+});
+
+/*
+ * 🔴 **결제한 사람에게 벽을 세우지 않는다** (독립 검수 FAIL 반영 2026-10-06).
+ *
+ * 검수가 찾은 구멍: 표식은 탭이 안 닫히면 며칠 산다. 그 사이 **다른 기기·탭에서 결제를 끝내고**
+ * 원래 탭에서 로그인을 마치면, `q` 만 보는 판정이 **돈 낸 부모에게 「₩9,900 결제가 필요합니다」**
+ * 를 다시 보여 준다. 브라우저 back 으로도 같은 일이 난다 — history 의 `state` 는 사라지지 않는다.
+ */
+test("🔴 [결제가 모든 것을 이긴다] 이미 결제했으면 어떤 q 에도 벽을 열지 않는다", () => {
+  for (let q = 1; q <= 12; q += 1) {
+    assert.equal(
+      shouldReopenPaywallOnReturn({ reopenPaywallAtQ: q }, true),
+      false,
+      `q=${q} 인데 결제한 사람에게 벽이 열렸다`,
+    );
+  }
+  // 미결제면 같은 입력이 참이어야 한다 — 「항상 false」로 고친 것이 아님을 보인다
+  assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: 5 }, false), true);
+});
+
+test("[결제 판정] 세션 저장소가 막혀도 터지지 않고 «모른다 = 미결제»로 떨어진다", () => {
+  /* 저장소가 막힌 브라우저에서 throw 하면 챗 진입이 통째로 죽는다.
+     그리고 「모른다」를 「결제했다」로 읽으면 **진짜 벽이 안 서서 공짜로 샌다.** */
+  assert.equal(typeof paidInThisSession(), "boolean");
+  assert.equal(PAID_SESSION_KEY, "hasPaid", "StoryStudio:1046 이 읽는 키와 같아야 한다");
 });

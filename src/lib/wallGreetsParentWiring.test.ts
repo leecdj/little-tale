@@ -60,3 +60,43 @@ test("🔴 [금액 대칭] 벽의 두 분기가 **둘 다** 금액을 말한다"
     `벽에서 금액이 ${hits}곳에만 쓰인다 — import 1 + 두 분기 2 = 최소 3이어야 한다. ` +
     "한 분기만 금액을 말하면 「금액을 알려면 로그인해야 하는」 비대칭이 돌아온다");
 });
+
+/*
+ * ── 독립 검수 FAIL 반영 (2026-10-06) — [심각] 둘을 배선으로 잠근다 ──────────────
+ * 둘 다 「순수 판정은 맞는데 호출부가 안 쓴다」로 조용히 깨지는 모양이다.
+ */
+
+test("🔴 [심각1] 벽 재노출이 «결제 상태»를 교차검증한다", () => {
+  const studio = codeOnly(read("pages", "StoryStudio.tsx"));
+  /* 초기값이 결제 여부를 같이 본다 — 안 보면 다른 탭에서 결제한 부모에게 벽이 선다. */
+  const init = (studio.match(/useState\(([\s\S]{0,500}?)\);/g) ?? [])
+    .find((b) => b.includes("shouldReopenPaywallOnReturn"));
+  assert.ok(init, "복귀 판정이 useState 초기값에 없다");
+  assert.ok(init.includes("paidInThisSession"),
+    "초기값이 결제 여부를 안 본다 — 다른 탭에서 결제한 부모에게 벽이 다시 선다");
+  /* 그리고 서버 재조회가 결제를 확정하면 벽을 **닫아야** 한다(세션이 못 잡는 경로). */
+  const paidBranch = studio.match(/payment_status === 'paid'[\s\S]{0,600}?\}/);
+  assert.ok(paidBranch, "결제 재조회 분기를 못 찾았다");
+  assert.ok(/setChatPaywallOpen\(false\)/.test(paidBranch[0]),
+    "서버가 결제를 확정했는데 벽을 안 닫는다 — 렌더는 hasPaid 와 독립이다");
+});
+
+test("🔴 [심각2] 벽 재노출이 퍼널 스코프를 «얼린다» — 분모·분자가 갈라지지 않게", () => {
+  const studio = codeOnly(read("pages", "StoryStudio.tsx"));
+  assert.match(studio, /const freezeChatPaywallScope = \(\) =>/,
+    "스코프 동결이 따로 떼어져 있지 않다");
+  /* `trackChatPaywallShown` 은 동결을 **재사용**해야 한다 — 복붙하면 한쪽만 바뀐다. */
+  const shown = studio.match(/const trackChatPaywallShown = \(\) => \{[\s\S]{0,300}?\};/);
+  assert.ok(shown, "trackChatPaywallShown 을 못 찾았다");
+  assert.ok(shown[0].includes("freezeChatPaywallScope()"),
+    "trackChatPaywallShown 이 동결 함수를 재사용하지 않는다 — 두 곳이 갈라진다");
+  /* 복귀 effect 가 동결을 부른다. 안 부르면 분자가 `chat_paywall:new` 로 쏘여
+     원래 스코프가 「shown=1·gate_passed=0」 영구 미전환으로 오독된다. */
+  const effect = studio.match(/paywallReopenHandledRef\.current = true;[\s\S]{0,400}?\}, \[\]\);/);
+  assert.ok(effect, "복귀 뒤처리 effect 를 못 찾았다");
+  assert.ok(effect[0].includes("freezeChatPaywallScope()"),
+    "복귀 경로가 스코프를 안 얼린다 — 분모와 분자가 다른 키로 갈라진다");
+  /* 🔴 그리고 history 슬롯을 소모해야 한다 — back 으로 되살아나면 벽이 또 선다. */
+  assert.ok(/replace: true/.test(effect[0]),
+    "history 슬롯을 소모하지 않는다 — 브라우저 back 으로 벽이 다시 선다");
+});
