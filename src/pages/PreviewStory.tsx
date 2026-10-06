@@ -43,6 +43,7 @@ import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAc
 import { restoreAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { isBookTalkEnabled } from "@/lib/bookTalkFlag";
 import { resolveTalkBook } from "@/lib/talk/resolveTalkBook";
+import { TALK_BOOKS_EN } from "@/content/talk/en";
 import { buildTalkLeaves } from "@/components/talk/talkPages";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces, theaterArtUrls } from "@/lib/pieceTheater";
@@ -1949,11 +1950,16 @@ const PreviewStory = () => {
    *    아니다. 그래도 조건을 쌍으로 두는 이유는 그 추론이 **다른 파일의 테스트**에 기대기 때문이다.
    */
   const talkBook = useMemo(() => {
-    if (!isBookTalkEnabled() || bookLang !== "ko") return null;
+    /* 🔴 **영어도 연다**(2026-10-07). 종전엔 `bookLang !== "ko"`로 막혀 있었고, 그동안
+       영어를 고른 부모는 결제창에서 「속마음 질문 2장」을 약속받고 **낱말놀이 4장**을 받았다
+       (결제 문구는 언어를 안 본다). 여는 선행조건은 한국어 때와 같다 — `talk-content-en`이
+       **48/48권**을 찍는 것이고, 지금 찍는다. 저작이 없는 언어는 코퍼스가 비어 `resolveTalkBook`이
+       null을 내므로 **조용히 종전 낱말놀이 4장**으로 돌아간다(fail-closed). */
+    if (!isBookTalkEnabled()) return null;
     const theme = typeof storyData?.theme === "string" ? storyData.theme : "";
     const background = backgroundFromFactPack(storyData?.factPack);
     if (!theme || !background || storyPages.length < STORYBOOK_PAGE_COUNT) return null;
-    return resolveTalkBook({ theme, background, pages: storyPages });
+    return resolveTalkBook({ theme, background, pages: storyPages }, bookLang === "en" ? TALK_BOOKS_EN : undefined);
   }, [storyData?.theme, storyData?.factPack, storyPages, bookLang]);
   /**
    * 뒤장의 **총수는 안 바뀐다**(`APPENDIX_PAGE_COUNT`). 속마음 질문 2장이 뒤장 **1·2**를 받고
@@ -3554,6 +3560,7 @@ const PreviewStory = () => {
                     ...(hasAppendix && talkBook
                       ? buildTalkLeaves({
                           book: talkBook,
+                          lang: bookLang,
                           /* 밀리가 부르는 이름은 **주인공**이다(아이 이름이 아니다 — ADR-0027).
                              저작 토큰 `{주인공}`을 `fillHero`가 이 값으로 채운다. */
                           heroName: characterName,

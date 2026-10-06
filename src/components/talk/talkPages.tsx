@@ -12,6 +12,8 @@ import { TalkPage } from "./TalkPage";
 export interface BuildTalkLeavesArgs {
   book: TalkBook;
   heroName: string;
+  /** 그 책의 언어 — `TalkPage`의 틀 문구가 이 축으로 갈린다(부록과 같은 축). */
+  lang?: string;
   mobileSpread: boolean;
   /** 리프 한 변 px — 부록과 같은 축(`leafShortSide`). 뷰포트로 나누지 않는다. */
   pageSide: number;
@@ -68,7 +70,7 @@ const TALK_BAND_MIN = "min-h-[140px]";
  * 폰 = 한 리프: 그림 띠(230px까지, 좁으면 140px로 양보) 위로 종이 카드가 올라온다(목업 v3.3).
  * ⚠️ 반환 배열에 falsy가 섞이면 react-pageflip이 크래시한다(부록 선례) — 항상 요소만.
  */
-export function buildTalkLeaves({ book, heroName, mobileSpread, pageSide, pages, tts, backOffset, backTotal }: BuildTalkLeavesArgs): ReactElement[] {
+export function buildTalkLeaves({ book, heroName, lang, mobileSpread, pageSide, pages, tts, backOffset, backTotal }: BuildTalkLeavesArgs): ReactElement[] {
   const roomy = isRoomyPage(pageSide);
   const narrow = pageSide < 340;
   return book.items.flatMap((item, i) => {
@@ -78,7 +80,7 @@ export function buildTalkLeaves({ book, heroName, mobileSpread, pageSide, pages,
       return [
         <ImagePage key={`talk-img-${item.n}`} page={page} />,
         <TalkLeaf key={`talk-${item.n}`} variant="desk">
-          <TalkPage item={item} heroName={heroName} position={position} total={backTotal} roomy={roomy} narrow={narrow} tts={tts} variant="desk" />
+          <TalkPage item={item} heroName={heroName} lang={lang} position={position} total={backTotal} roomy={roomy} narrow={narrow} tts={tts} variant="desk" />
         </TalkLeaf>,
       ];
     }
@@ -108,7 +110,7 @@ export function buildTalkLeaves({ book, heroName, mobileSpread, pageSide, pages,
                     (≈18px)만큼 두꺼워진다 — 부족분은 띠가 `shrink:999`로 먼저 양보해 흡수한다
                     (위 `TALK_BAND_MAX` 주석 · 폰 390 접힘 넘침 0 실측 유지). */}
         </div>
-        <TalkPage item={item} heroName={heroName} position={position} total={backTotal} roomy={roomy} narrow={narrow} tts={tts} variant="phone" />
+        <TalkPage item={item} heroName={heroName} lang={lang} position={position} total={backTotal} roomy={roomy} narrow={narrow} tts={tts} variant="phone" />
       </TalkLeaf>,
     ];
   });
