@@ -914,6 +914,12 @@ create index if not exists payment_orders_funnel_source_idx
   on public.payment_orders (funnel_source);
 ```
 
+🔴 **그리고 하나 더 — 런칭일 A/B를 켰기 때문이다.** `landing_price` 실험이 10/7부터 돌고,
+관리자 「실험」 표가 **군별 «시작» 수**를 읽는데 그 열을 만드는 마이그레이션이 아직 안 올라갔다.
+안 하면 실험이 돌긴 하는데 **판정 화면이 비어** 군당 30건을 셀 수가 없다.
+리포의 `supabase/migrations/20260917040000_experiment_results_starts.sql` 전문을 같은 창에
+붙여넣고 실행한다(이것도 재적용 안전하게 쓰여 있다).
+
 3. 같은 창에서 **열이 생겼는지 확인**한다 (이 줄이 통과해야 다음 단계로 간다):
 
 ```sql
@@ -921,6 +927,7 @@ select funnel_source from public.payment_orders limit 1;
 ```
 
 - [ ] **위 select가 에러 없이 돌았다** (행이 0건이어도 통과 — 열이 있다는 뜻)
+- [ ] **실험 마이그레이션도 돌렸다**(`experiment_results_starts`) — 안 하면 10/7 A/B 판정 화면이 빈다
 
 4. 알려 주시면 **그 다음은 AI가 합니다** — Edge **4개** 배포 → curl 실측 → `funnel_events` 확인(WORKFLOW §8.0).
    `confirm-payment` · `create-payment-order` · `toss-webhook` · **`track-funnel`**

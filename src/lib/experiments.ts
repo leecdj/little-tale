@@ -95,9 +95,17 @@ export const EXPERIMENTS: Experiment[] = [
       { key: 'control', weight: 50, label: '현행 — 가격은 FAQ 접힘 칸에만' },
       { key: 'price', weight: 50, label: '최종 CTA 부제 + 중간 CTA 캡션에 가격 한 줄' },
     ],
-    // 🔴 런칭 당일 이 두 줄을 고친다: startsOn = 런칭일 · active = true (위 주석).
-    startsOn: '2026-09-18',
-    active: false,
+    /**
+     * 🔴 [점화 2026-10-06] 런칭일(10/7)에 켠다 — 편집장 지시(T7 · 사이트 실험 슬롯 1).
+     * 종전 주석대로 **두 줄만** 고쳤다: `startsOn` = 런칭일 · `active` = true.
+     * 같이 `experiments.test.ts`의 「지금 켜진 실험이 없다」 기대값을 0 → 1로 올렸다 —
+     * 그 테스트가 뜻하던 것은 「런칭 전」이고, 켜는 날 그 뜻이 바뀐다.
+     * ⚠️ 판정은 `/admin` 실험 절에서 보고, **군당 시작 30건** 전까지는 「아직 모른다」다.
+     * ⚠️ #1563이 결제 벽 가격을 이미 모두에게 보이게 했지만 이 실험은 **랜딩** 가격 노출이라
+     *    축이 다르다. 지표도 코드에 선언된 그대로 «방문 → 시작»을 쓴다(편집장 확인).
+     */
+    startsOn: '2026-10-07',
+    active: true,
     metric: { exposed: 'visits', converted: 'starts' },
   },
 ];
