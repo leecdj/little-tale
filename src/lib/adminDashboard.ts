@@ -332,7 +332,15 @@ export const STAGE_LABEL: Record<string, string> = {
   chat_gate_returned: '로그인하고 돌아옴',
   chat_q1: '첫 질문 답함',
   chat_q10: '마지막 질문까지',
-  preview_reached: '미리보기 봄',
+  /**
+   * 🔴 「미리보기」라고 부르지 않는다 — 편집장 2026-10-07 「미리보기가 뭔데 대체? 미리보기
+   * 없어졌잖아. 무료는 캐릭터만 볼 수 있잖아.」 **맞는 말이다**: ADR-0049로 챗 안에 페이월이
+   * 들어오면서 「무료 미리보기 3장」은 폐지됐고(2026-09-05 라이브), 무료 구간에 남은 시각
+   * 자산은 캐릭터 초상뿐이다. 그래서 이 단계는 **결제한 사람이 책 화면에 닿은 순간**이다
+   * (`clientFunnelStages.ts`의 「preview_reached는 결제 후 미리보기 화면 도달」과 같은 사실).
+   * 발사 조건도 「3쪽이 떴다」가 아니라 「책이 그려질 수 있게 됐다」다(PreviewStory, ADR-0045).
+   */
+  preview_reached: '책 화면 열림',
   paywall_shown: '결제창 열림',
   account_created: '계정 만듦',
   payment_started: '결제 시작',
