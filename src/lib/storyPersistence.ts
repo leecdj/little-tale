@@ -161,7 +161,16 @@ export async function mergePagesToDb(
  * 서버가 금액·대상 스토리를 먼저 기록한다(금액 위조 차단의 전제 — 보안 10단계 ②).
  * 반환된 orderId·amount를 그대로 결제창에 넘긴다(클라 재계산 금지).
  */
-export async function createPaymentOrder(storyId?: string): Promise<CreateOrderResult> {
+export async function createPaymentOrder(
+  storyId?: string,
+  /**
+   * 🔴 **상품 키만 보낸다. 금액은 보내지 않는다.**
+   *    금액의 진실은 서버 카탈로그(`_shared/pricing.ts`)이고, 여기서 금액을 실으면
+   *    본문을 고쳐 5권을 9,900원에 사는 길이 열린다. 서버는 모르는 키를 400으로 끊는다.
+   *    생략하면 서버가 'single' 로 읽는다 — 묶음 이전과 같은 동작이다.
+   */
+  productKey?: string,
+): Promise<CreateOrderResult> {
   const { data, error } = await supabase.functions.invoke('create-payment-order', {
     // [공유 귀속 2026-08-04] 이 세션을 데려온 공유 링크를 함께 넘긴다. 서버가 토큰을
     // share id로 바꿔 원장에 남긴다 — 그래야 K가 "같은 기간 비율"이 아니라
@@ -174,11 +183,16 @@ export async function createPaymentOrder(storyId?: string): Promise<CreateOrderR
      *    성공 화면에서 쏘면 가장 중요한 단계가 가장 잘 소실된다. 결제창을 열기 전인 이
      *    자리가 출처가 아직 살아 있는 마지막 지점이다.
      * 🔴 서버는 이 값을 **신뢰하지 않는다** — `normalizeFunnelSource`로 접는다(금액과 같은 원칙).
+     *
+     * [묶음 2026-10-06] `productKey`도 같은 몸통에 실린다(단품 / 3권 / 5권).
+     * 🔴 **금액은 안 보낸다.** 서버가 상품 카탈로그에서 꺼내 쓴다 — 클라이언트가 금액을
+     *    말할 수 있으면 1원으로 책을 여는 길이 생긴다. 보내는 것은 «무엇을 사는가»뿐이다.
      */
     body: {
       storyId: storyId ?? undefined,
       referredByShare: funnelReferral(),
       source: funnelSource(),
+      productKey,
     },
   });
   if (error) {
