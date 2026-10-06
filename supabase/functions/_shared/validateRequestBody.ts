@@ -78,7 +78,9 @@ export const storyQuestionsBodySchema = z
      * `chatPaywallGate.verifyChatPaid`는 이제 `storyId`가 없으면 소유권 조회에 들어가기 전에
      * `{ ok:false, reason:"no-story-id" }`로 **fail-closed**한다(다른 책의 결제를 빌려 쓰던
      * 경로였다). 스키마에서 `optional()`인 것은 구 클라이언트 호환 때문이지 폴백이 있어서가
-     * 아니다 — **안 보내면 q>=4가 막힌다.** 근거·사고 경위는 `chatPaywallGate.ts`의 같은 함수 주석.
+     * 아니다 — **안 보내면 유료 구간이 막힌다**(경계 = `CHAT_PAYWALL_FIRST_PAID_Q`, 숫자를 여기
+     * 복제하지 않는다 — 실제로 4→5 로 옮겨졌다 2026-10-06). 근거·사고 경위는
+     * `chatPaywallGate.ts`의 같은 함수 주석.
      */
     storyId: z.string().uuid().optional(),
     // [보안 2026-07-28 M-4] scenePlan·planOnly 제거. planOnly는 무인증 24회 호출로 6테마 전

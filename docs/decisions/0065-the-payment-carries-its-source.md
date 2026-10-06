@@ -1,5 +1,5 @@
 ---
-adr: 0063
+adr: 0065
 status: accepted
 date: 2026-10-06
 topic: analytics, payments
@@ -7,7 +7,7 @@ supersedes:
 superseded-by:
 ---
 
-# ADR-0063: 결제가 자기 출처를 들고 다닌다 — 그리고 PII 가드의 계약을 「인자 개수」에서 「무엇이 실리나」로 옮긴다
+# ADR-0065: 결제가 자기 출처를 들고 다닌다 — 그리고 PII 가드의 계약을 「인자 개수」에서 「무엇이 실리나」로 옮긴다
 
 ## Context
 

@@ -93,7 +93,7 @@ import { isWallLifted, readServerGateOn } from "@/lib/wallLifted";
 import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
 import { saveDraftPortrait, loadDraftPortrait, clearDraftPortrait, type DraftPortrait } from "@/lib/draftPortrait";
 import { uploadPortraitToStorage } from "@/lib/uploadPortrait";
-import { CHAT_LOGIN_RETURN_KEY, CHAT_LOGIN_RETURN_TO, serializeChatLoginReturn } from "@/lib/chatLoginReturn";
+import { CHAT_LOGIN_RETURN_KEY, CHAT_LOGIN_RETURN_TO, paidInThisSession, serializeChatLoginReturn, shouldReopenPaywallOnReturn } from "@/lib/chatLoginReturn";
 import { writeStoryHandoff, stripDataUrlPortraits } from "@/lib/sessionHandoff";
 import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import { bookAnswers } from "@/lib/companionAnswers";
@@ -688,7 +688,29 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     // [ADR-0053] dev 검수 하네스 `?_popup=chat-paywall`. 이 화면은 **Edge 시크릿이 꺼져 있어
     //   프런트만으로는 도달 불가**라(403이 안 온다), 켜기 전 육안·왕복 검수의 유일한 입구다.
     //   프로덕션에서는 `devPopup()`이 항상 null이므로 종전과 byte-동일하다.
-    () => devPopup() === "chat-paywall",
+    //
+    /**
+     * 🔴 **로그인 왕복에서 돌아왔으면 벽이 선다** (편집장 결정 A · 2026-10-06).
+     *
+     * 종전엔 돌아와도 안 떴다 — 부모가 **카드를 다시 탭해 403 을 다시 받아야** 했다.
+     * 설계검토가 센 **열 걸음 중 7번**이고, 로그인하러 나갔다 온 사람에게 그 탭은
+     * 「왜 또 눌러야 하지」다.
+     *
+     * 🔴 **마운트 시점 초기값으로 넣는다 — effect 가 아니다.** effect 로 열면 ⑴한 프레임
+     *    벽 없는 챗이 보이고 ⑵그 사이 다른 턴 로직이 돌 수 있다. 라우트 진입마다 새
+     *    마운트이므로(이 파일 566행 주석) 초기값이 정확히 한 번 평가된다.
+     *
+     * ⚠️ `shouldReopenPaywallOnReturn` 이 판정을 쥔다 — 「돌아왔는가」와 「벽을 만난
+     *    적이 있는가」 둘을 다 요구한다. 숫자를 여기서 비교하지 않는다(순수 함수로 잠근다).
+     */
+    () => devPopup() === "chat-paywall" ||
+      shouldReopenPaywallOnReturn(
+        location.state as { reopenPaywallAtQ?: unknown } | null,
+        /* 🔴 결제 교차검증(검수 FAIL 반영) — 같은 키를 `hasPaid` state 도 읽지만(:1046)
+           그 선언이 여기보다 **뒤**라 초기값에서 못 쓴다. 키를 복제하지 않으려고
+           `paidInThisSession()` 한 곳을 둘이 공유한다. */
+        paidInThisSession(),
+      ),
   );
   /** 페이월 패널에서 부모가 결제로 넘어갔는가 — 시트(`CheckoutSheet`)의 open. */
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -769,11 +791,47 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    * 스코프를 얼리는 것과 발화가 한 줄에 묶여 있어야 한다: 갈라 두면 세 분기 중 하나가
    * 스코프 갱신을 빠뜨려 분모가 이전 이야기의 키로 잠긴다.
    */
-  const trackChatPaywallShown = () => {
+  /**
+   * 🔴 **스코프 동결만** — `shown` 은 쏘지 않는다 (검수 FAIL 반영 2026-10-06).
+   *
+   * 독립 검수가 찾은 것: 로그인 복귀로 벽이 다시 열리는 경로는 `chatPaywallOpen=true` 를
+   * 만드는 **네 번째** 자리인데 스코프를 안 얼렸다. 그러면 분모는 원래 스코프
+   * (`chat_paywall:<storyId>`)에 남고 분자(`gate_passed`)는 기본값 `chat_paywall:new` 로
+   * 쏘여서 ⑴원래 스코프가 **「shown=1·gate_passed=0」 영구 미전환**으로 오독되고
+   * ⑵`new` 스코프에 **분모 없는 유령 분자**가 생긴다.
+   *
+   * 재노출에 `shown` 을 다시 쏘지 않는 이유: 같은 이야기의 벽을 **두 번 센 것**이 되어
+   * 분모가 부푼다(dedup 은 서버가 스코프로 하므로 같은 스코프면 안 세지만, 스코프가 아직
+   * 안 얼린 시점이라 그 보장이 없다). **이미 센 벽을 다시 세지 않는다.**
+   */
+  const freezeChatPaywallScope = () => {
     chatPaywallFunnelScopeRef.current =
       `chat_paywall:${dbStoryIdRef.current ?? currentStoryIdRef.current ?? "new"}`;
+  };
+  const trackChatPaywallShown = () => {
+    freezeChatPaywallScope();
     void trackFunnel("chat_paywall_shown", `chat_paywall_shown:${chatPaywallFunnelScopeRef.current}`);
   };
+  /**
+   * 🔴 **로그인 복귀로 벽이 다시 열렸을 때의 뒤처리** (검수 FAIL 반영 2026-10-06). 둘을 한다.
+   *
+   * ⑴ **history 슬롯을 1회성으로 소모한다.** `location.state` 는 읽어도 사라지지 않아
+   *    브라우저 back 으로 **몇 번이든 되살아난다** — 그러면 결제를 끝낸 뒤 back 한 부모에게
+   *    벽이 다시 선다. `replace` 로 그 자리의 state 를 비워 **되살아날 값을 없앤다.**
+   * ⑵ **퍼널 스코프를 얼린다**(위 함수). 복원이 이야기 id 를 채운 뒤여야 맞는 값이 나오므로
+   *    effect 에서 한다 — 마운트 초기값 자리에서는 `dbStoryIdRef` 가 아직 null 이다.
+   */
+  const paywallReopenHandledRef = useRef(false);
+  useEffect(() => {
+    if (paywallReopenHandledRef.current) return;
+    const st = location.state as { reopenPaywallAtQ?: unknown } | null;
+    if (!st || st.reopenPaywallAtQ === undefined) return;
+    paywallReopenHandledRef.current = true;
+    freezeChatPaywallScope();
+    const { reopenPaywallAtQ: _consumed, ...rest } = st as Record<string, unknown>;
+    navigate(location.pathname, { replace: true, state: rest });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /** [Fix round 1 — Critical] `openChatCheckout` 더블탭 가드 — DB row 생성 대기 중 재진입 방지. */
   const openingChatCheckoutRef = useRef(false);
   const creatingDbRef = useRef(false);
@@ -1400,7 +1458,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    * 읽는 곳이 **0곳**이었다(대입만 있고 소비 0 — Model C 전환 때 게이트가 미리보기로
    * 옮겨가며 남은 잔해다). 그런데 이 브랜치가 «무료 구간»이라는 개념을 되살리면서,
    * 화면에 «무료 질문 한도 = 5»가 살아 있는 것처럼 보이는 상태가 됐다 —
-   * 실제 경계는 서버 상수 `CHAT_PAYWALL_FIRST_PAID_Q = 4`(첫 유료 질문) 하나다.
+   * 실제 경계는 서버 상수 `CHAT_PAYWALL_FIRST_PAID_Q`(첫 유료 질문) 하나다.
    * 죽은 5와 살아 있는 4가 같은 화면에 있으면 다음 사람이 어느 쪽을 고칠지 알 수 없다.
    *
    * **상수 자체는 안 지웠다** — `storyConstants.ts`에 자기 정합성 가드(sprout 문항 수보다
@@ -2351,6 +2409,17 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       if (r?.payment_status === 'paid') {
         setHasPaid(true);
         sessionStorage.setItem('hasPaid', 'true');
+        /**
+         * 🔴 **결제가 확정되면 벽을 닫는다** (검수 FAIL 반영 2026-10-06).
+         *
+         * 이 재조회의 목적이 원래 「탭 닫아 sessionStorage 소실돼도 결제완료면 게이트
+         * 재노출 방지」인데, 종전엔 `hasPaid` 만 세우고 **벽의 열림 상태는 안 만졌다.**
+         * 렌더가 `{chatPaywallOpen && <ChatPaywall/>}` 로 `hasPaid` 와 **독립**이라,
+         * 로그인 복귀가 벽을 연 뒤 이 조회가 「이미 결제됨」을 확정해도 벽이 그대로 서 있었다.
+         * 세션 1차 방어(`paidInThisSession`)가 못 잡는 경로 — **다른 기기·탭에서 결제** — 가
+         * 여기서 닫힌다.
+         */
+        setChatPaywallOpen(false);
       }
       // [②-4] 재유도 입력 복원 — SavedStory엔 fact_pack/outline_20이 없고(로컬 스키마 밖)
       // 이 row 조회가 이미 그 값을 들고 온다(select *). 안 채우면 완주 복원 → 제목 확정 →

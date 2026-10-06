@@ -427,8 +427,43 @@ export function useBubbleSequencer({
             runTextOnly(Math.max(s.from, revealed - 1));
           };
 
+          /**
+           * 🔴 **`play()`는 거부도 해소도 안 할 수 있다** — 그 자리가 비어 있었다
+           *    (2026-10-06 · 편집장 모바일 실사고 「…과 톡 버튼만 뜬다」).
+           *
+           * 아래 `.then()` 안에만 ⑴글 공개 ⑵안전망 ⑶탭 통로가 있었다. iOS 에서 `play()`
+           * 프로미스가 **미해결로 남으면 셋이 동시에 죽는다**: 글이 안 열리고, 안전망이 안 돌고,
+           * **톡을 눌러도 아무 일이 없다.** 거부(reject)는 `.catch` 가 받지만 «영영 보류»는
+           * 받는 곳이 없었다 — 아이가 완전히 갇히는 유일한 구멍이었다.
+           *
+           * 그래서 **소리를 기다리는 일에 바닥을 깐다**: 글은 늦어도 `FIRST_BUBBLE_SYNC_GRACE_MS`
+           * 뒤에 열리고, 그 뒤는 이미 검증된 «글로 완주» 경로(= `.catch` 와 같은 `runTextOnly`)로
+           * 간다. 탭 통로도 **play 이전에** 연다 — 아이가 기다리지 않고 나갈 수 있어야 한다.
+           *
+           * ⚠️ **늦은 합류는 금지**다(이 파일의 기존 계약). 바닥이 먼저 터진 뒤 `play()` 가
+           *    뒤늦게 해소되면 글과 소리가 **둘 다** 체인을 몰아 줄이 건너뛴다. `degradedToText`
+           *    가 그 순간 소리를 멈추고 물러나게 한다.
+           */
+          let degradedToText = false;
+          const degradeToText = (from: number) => {
+            if (degradedToText || seqRef.current !== seq || finished) return;
+            degradedToText = true;
+            clearStallGuard();
+            try { el.pause(); } catch { /* 이미 정리됨 */ }
+            runTextOnly(from);
+          };
+          /** 소리가 아직 안 울렸는데 아이가 눌렀다 — 기다리게 하지 않는다. */
+          tapRef.current = () => degradeToText(s.from);
+          const startFloor = setTimeout(() => degradeToText(s.from), FIRST_BUBBLE_SYNC_GRACE_MS);
+          timerRefs.current.push(startFloor);
+
           el.play()
             .then(() => {
+              clearTimeout(startFloor);
+              if (degradedToText) {
+                el.pause(); // 늦은 합류 금지 — 글이 이미 체인을 몰고 있다
+                return;
+              }
               if (seqRef.current !== seq || finished) {
                 el.pause();
                 return;
@@ -445,7 +480,8 @@ export function useBubbleSequencer({
             })
             .catch(() => {
               // iOS 재생 거부 등 — 소리는 포기하고 글로 완주한다
-              if (seqRef.current === seq && !finished) runTextOnly(s.from);
+              clearTimeout(startFloor);
+              degradeToText(s.from);
             });
         });
       };

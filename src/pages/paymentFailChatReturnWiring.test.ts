@@ -8,7 +8,7 @@ import { chatPayReturnMatches, parseChatPayReturn } from "../lib/chatPayReturn.t
  *
  * `PaymentFail`은 「내 책으로 돌아가기」를 `/preview/{id}` 또는 `/story-studio/preview`로만
  * 보냈다. Q3 페이월에서 취소한 부모에게 그 주소는 **아직 한 쪽도 쓰이지 않은 책**이다 —
- * 아이가 답한 것은 Q1~Q3뿐이다. 성공 착지는 이미 챗으로 돌아가는 배선을 갖고 있었는데
+ * 아이가 답한 것은 Q1~Q4뿐이다. 성공 착지는 이미 챗으로 돌아가는 배선을 갖고 있었는데
  * (`paymentSuccessChatReturnWiring.test.ts`) 실패 쪽에만 없었다.
  *
  * ## 성공과 무엇이 다른가 — 대조 대상이 다르다

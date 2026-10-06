@@ -225,7 +225,11 @@ const cardTopFromBottom = (boardW: number) => BOARD_BOTTOM + (boardW - GAP) / 2 
 test("🔴 카드가 띠를 파고들지 않는다 — 두 브레이크포인트 **모두**, 화면 높이와 무관하게", () => {
   /* 전에는 1280×800 **한 점**에서만 쟀다. 두 값 다 화면 아랫변 기준이라 대수로 전수가 된다. */
   for (const [label, boardW, bandBottom] of [
-    ["md (768+)", px(studio, /md:w-\[(\d+)px\]/, "md 카드판 폭"), px(chatLog, /md:bottom-\[(\d+)px\]/, "md 띠")],
+    /* 🔴 md 띠 값은 이제 `min()` 안에 산다(바닥이 깔렸다) — **상한**에서 읽는다.
+       재는 뜻은 그대로다: 「카드판이 그 폭일 때 띠 아랫변이 카드를 비켜 주는가」. 상한이
+       큰 화면에서의 실제 값이므로 이 단언의 자[尺]는 바뀌지 않는다. */
+    ["md (768+)", px(studio, /md:w-\[(\d+)px\]/, "md 카드판 폭"),
+      px(wide, /MD_BAND_BOTTOM[\s\S]{0,120}?md:bottom-\[min\((\d+)px/, "md 띠 상한")],
     [
       "넓은 화면",
       px(wide, /WIDE_CARD_BOARD_W[\s\S]{0,200}?w-\[(\d+)px\]/, "넓은 화면 카드판 폭"),
@@ -263,8 +267,15 @@ test("🔴 카드가 밀리를 안 가린다 — 그 규칙이 걸리는 **모�
      **「md 값이 ADR-0060 시안 숫자 그대로다」** 다 — 시안이 정본이라는 그 계약(`0060-stage-picked.html`).
      임의의 폭(1009 등)을 자로 쓰면 경계에서 0px 라 늘 빨개지고, 재는 대상도 아니다. */
   assert.equal(px(studio, /md:w-\[(\d+)px\]/, "md 카드판 폭"), 502, "md 카드판이 시안(502)을 벗어났다");
-  assert.equal(px(chatLog, /md:bottom-\[(\d+)px\]/, "md 띠"), 317, "md 띠가 시안(317)을 벗어났다");
-  assert.equal(px(cue, /md:bottom-\[(\d+)px\]/, "md 큐"), 317, "md 큐가 시안(317)을 벗어났다");
+  /* 🔴 [2026-10-06] 정규식을 `min()` 의 **상한**에서 읽게 바꿨다 — 단언의 뜻은 그대로다
+     (「시안 숫자가 살아 있다」). md 값에 바닥을 깔았기 때문이고(눕힌 폰에서 띠가 0px 였다),
+     상한이 317 이라 **큰 화면 계산값은 종전과 완전히 같다**(브라우저 실측). */
+  assert.equal(px(wide, /MD_BAND_BOTTOM[\s\S]{0,120}?md:bottom-\[min\((\d+)px/, "md 상한"), 317,
+    "md 띠·큐의 상한이 시안(317)을 벗어났다");
+  for (const [name, src] of [["띠", chatLog], ["큐", cue]] as [string, string][]) {
+    assert.ok(src.includes("${MD_BAND_BOTTOM}"), `${name} 가 MD_BAND_BOTTOM 을 안 쓴다 — md 값이 또 흩어진다`);
+    assert.ok(!/md:bottom-\[\d+px\]/.test(src), `${name} 에 박힌 md 숫자가 남아 있다`);
+  }
 });
 
 test("🔴 띠와 「톡!」 큐는 **같은 값**이다 — 큐가 띠 아랫변에 매여 있다", () => {
@@ -275,11 +286,21 @@ test("🔴 띠와 「톡!」 큐는 **같은 값**이다 — 큐가 띠 아랫�
     px(wide, /WIDE_CUE_BOTTOM[\s\S]{0,200}?bottom-\[(\d+)px\]/, "넓은 화면 큐"),
     "띠와 큐의 넓은 화면 값이 다르다 — 둘 사이가 빈다",
   );
-  assert.equal(
-    px(chatLog, /md:bottom-\[(\d+)px\]/, "md 띠"),
-    px(cue, /md:bottom-\[(\d+)px\]/, "md 큐"),
-    "띠와 큐의 md 값이 다르다 — 둘 사이가 빈다",
-  );
+  /* 🔴 md 는 **두 리터럴을 비교하지 않는다 — 한 상수를 공유하는지 본다**(2026-10-06).
+     종전엔 각 파일의 `md:bottom-[317px]` 를 꺼내 서로 같은지 쟀는데, 이제 둘 다
+     `${MD_BAND_BOTTOM}` 을 쓴다. 「같은 상수를 쓴다 + 제 숫자를 안 들고 있다」가
+     「두 숫자가 같다」보다 **강한** 불변식이다 — 숫자가 같아도 한쪽만 바꾸면 깨지지만,
+     상수를 공유하면 **갈라질 수가 없다.** */
+  for (const [name, src] of [["띠", chatLog], ["큐", cue]] as [string, string][]) {
+    assert.ok(
+      src.includes("${MD_BAND_BOTTOM}"),
+      `${name} 가 MD_BAND_BOTTOM 을 안 쓴다 — md 값이 갈라질 수 있다`,
+    );
+    assert.ok(
+      !/md:bottom-\[\d+px\]/.test(src),
+      `${name} 가 제 md 숫자를 들고 있다 — 상수와 어긋날 수 있다`,
+    );
+  }
   for (const [f, src, name] of [
     ["StoryStudio", studio, "WIDE_CARD_BOARD_W"],
     ["StudioChatLog", chatLog, "WIDE_BAND_BOTTOM"],
@@ -287,6 +308,74 @@ test("🔴 띠와 「톡!」 큐는 **같은 값**이다 — 큐가 띠 아랫�
   ] as [string, string, string][]) {
     assert.ok(src.includes(`\${${name}}`), `${f} 가 ${name} 을 안 쓴다 — 값이 또 흩어진다`);
   }
+});
+
+/*
+ * 🔴 **폰에서 띠에 «바닥»이 있다** (편집장 결정 A · 2026-10-06).
+ *
+ * 왜 필요한가 — 실무대 실측(`getBoundingClientRect`):
+ *     390×844 → 띠 190px (5줄)  ✅
+ *     390×745 → 띠  91px (2줄)  ⚠️ 아이폰 13·14 에 주소창이 보이는 상태
+ *     390×667 → 띠  13px (0줄)  🔴 SE·8 — **질문이 들어갈 자리가 없었다**
+ * 편집장이 「질문 자체가 안 보이는 **경우가** 있다」고 한 「경우」가 화면 높이였다.
+ *
+ * 고친 뒤 실측: 667 → **102px**(3줄, 바닥이 물림) · 844 → **190px**(종전과 동일, 안 건드림).
+ */
+test("🔴 [바닥] 폰 띠·큐가 `min()` 으로 최소 높이를 지킨다 — 짧은 화면에서 질문이 사라지지 않게", () => {
+  const FLOOR = 102; // 말풍선 3줄(한 줄 ≈ 34px)
+  const CAP = 449; // 큰 화면에서의 종전 값 — 바뀌면 안 된다
+  for (const [name, src] of [["띠", chatLog], ["큐", cue]] as [string, string][]) {
+    const m = src.match(/\$\{PHONE_BAND_BOTTOM\}/);
+    assert.ok(m, `${name} 가 PHONE_BAND_BOTTOM 을 안 쓴다 — 값이 또 흩어진다`);
+    assert.ok(
+      !/bottom-\[449px\]/.test(src),
+      `${name} 에 박힌 449 가 남아 있다 — 상수를 안 쓰면 바닥이 한쪽에만 걸린다`,
+    );
+  }
+  /* 상수 자체의 모양 — 상한(449)과 바닥(102)이 **둘 다** 있어야 한다. */
+  const cls = px(wide, /PHONE_BAND_BOTTOM[\s\S]{0,120}?bottom-\[min\((\d+)px/, "폰 띠 상한");
+  assert.equal(cls, CAP, `폰 띠 상한이 ${CAP} 를 벗어났다 — 큰 화면의 종전 자리가 바뀐다`);
+  const floor = px(wide, /PHONE_BAND_BOTTOM[\s\S]{0,120}?100%_-_(\d+)px/, "폰 띠 바닥");
+  assert.equal(floor, FLOOR, `띠 바닥이 ${FLOOR}px(3줄) 가 아니다`);
+});
+
+test("🔴 [바닥] 수식이 실측과 맞는다 — 짧은 화면에서 3줄, 큰 화면에서 종전 그대로", () => {
+  /* 띠 높이 = 부모높이 − bottom, bottom = min(449, 부모높이 − 102).
+     부모높이 = 화면높이 − 205(헤더+보드, 실측). `100%` 가 부모를 보므로 코드엔 205 가 없다 —
+     여기서만 실측값을 자로 쓴다. */
+  const PARENT_TOP = 205;
+  const CAP = px(wide, /PHONE_BAND_BOTTOM[\s\S]{0,120}?bottom-\[min\((\d+)px/, "상한");
+  const FLOOR = px(wide, /PHONE_BAND_BOTTOM[\s\S]{0,120}?100%_-_(\d+)px/, "바닥");
+  const bandH = (h: number) => {
+    const parent = h - PARENT_TOP;
+    return parent - Math.min(CAP, parent - FLOOR);
+  };
+  /* 실측 두 점과 일치해야 한다 — 이 둘이 이 테스트의 앵커다(브라우저에서 직접 쟀다). */
+  assert.equal(bandH(667), 102, "390×667 에서 3줄이 아니다 — 실측은 102px 였다");
+  assert.equal(bandH(844), 190, "390×844 에서 종전(190px)과 달라졌다 — 큰 화면을 건드리면 안 된다");
+  /* 어떤 높이에서도 바닥 아래로 내려가지 않는다 — 눕힌 폰까지 훑는다. */
+  for (let h = 420; h <= 1000; h += 1) {
+    assert.ok(bandH(h) >= FLOOR, `화면높이 ${h} 에서 띠가 ${bandH(h)}px — 바닥(${FLOOR}) 아래다`);
+  }
+});
+
+/*
+ * 🔴 **`md:` 에도 같은 바닥이 있다** — 눕힌 폰(932×430)에서 띠가 **0px** 였다(실측).
+ * `md:` 는 폭만 보므로 가로 폰이 그대로 걸린다. 부모 307px 에 bottom 317px → 음수 → 소멸.
+ * 띠가 0 이면 말풍선뿐 아니라 **재시도 버튼**(Q1 실패의 유일한 탈출구)도 같이 사라진다.
+ */
+test("🔴 [바닥·md] 눕힌 폰에서 md 띠가 소멸하지 않는다", () => {
+  const CAP = px(wide, /MD_BAND_BOTTOM[\s\S]{0,120}?md:bottom-\[min\((\d+)px/, "md 상한");
+  const FLOOR = px(wide, /MD_BAND_BOTTOM[\s\S]{0,120}?100%_-_(\d+)px/, "md 바닥");
+  assert.equal(FLOOR, 102, "md 바닥이 102px(3줄)가 아니다");
+  /* 실측 앵커 — 932×430 에서 부모가 307px 였다(헤더+보드가 `short:` 로 줄어든 값). */
+  const PARENT_AT_932x430 = 307;
+  const h = PARENT_AT_932x430 - Math.min(CAP, PARENT_AT_932x430 - FLOOR);
+  assert.equal(PARENT_AT_932x430 - h, PARENT_AT_932x430 - FLOOR, "바닥이 안 물린다");
+  assert.equal(h, FLOOR, `눕힌 폰에서 띠가 ${h}px — 3줄(${FLOOR})이어야 한다. 고치기 전엔 0px 였다`);
+  /* 큰 데스크톱은 종전 그대로 — 상한이 이긴다. */
+  const DESKTOP_PARENT = 800 - 100;
+  assert.equal(Math.min(CAP, DESKTOP_PARENT - FLOOR), CAP, "데스크톱에서 상한(317)이 이기지 않는다 — 종전 자리가 바뀐다");
 });
 
 test("🔴 넓은 화면 규칙엔 **높이 조건**이 있다 — 눕힌 폰에서 띠가 짜부라지지 않게", () => {
