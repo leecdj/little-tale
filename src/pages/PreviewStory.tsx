@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { bookShellCopy } from "@/lib/bookShellCopy";
 import { BrandFace } from "@/components/ui/BrandFace";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid, Play, Pause } from "lucide-react";
+import { Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid, Play, Pause } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
@@ -3228,9 +3228,11 @@ const PreviewStory = () => {
           가로 폰(short)에서는 "동화책만 깨끗하게" 위해 바를 띄워서 접는다:
           흐름에서 빼(absolute) 세로 공간 0, 배경·테두리·제목 제거하고 아이콘만 남김. */}
       {/* 🔴 크게 보기(세로 폰)에서는 헤더 자체를 걷는다 [편집장 확정 2026-08-15]. 56px은 이 화면에서
-          가장 큰 단일 크롬이고, "책만 보이게" 하려면 남길 이유가 없다. 뒤로가기·소리·편집은
+          가장 큰 단일 크롬이고, "책만 보이게" 하려면 남길 이유가 없다. 책장·소리·편집은
           축소 버튼(떠 있는 알약)을 눌러 돌아오면 그 자리에 있다 — 그래서 그 버튼이 이 화면의
           **유일한 출구**다(`previewShellLayout.ts` immersive 절과 같은 계약).
+          ⚠️ [2026-10-07] 그 「뒤로가기」는 이제 **「내 책장」**이다(아래 버튼 주석). 크게 보기에서
+             헤더를 걷는다는 계약은 그대로다 — 바뀐 것은 헤더 안의 그 한 버튼이 가는 곳이다.
           ⚠️ **가로 폰도 폭이 좁으면 이 갈래에 들어온다**(검수 지적 2026-08-15 · 실측으로 확인).
           `short:`는 폭이 아니라 방향·높이·포인터로 정의돼 있어(`tailwind.config.ts`) `isMobile`
           (폭 768 미만)과 겹칠 수 있다 — iPhone SE 가로(667×375)가 그 예다. 그 조합에서도 결과는
@@ -3246,8 +3248,35 @@ const PreviewStory = () => {
           {/* 🔴 `touch-target`(=min 44px)은 옆의 소리 버튼에만 붙어 있었다 — 같은 줄 세 버튼이
               36 / 44 / 36으로 섞여 있었다는 뜻이다(mobile-flow 감사 MOB-P1-007 실측).
               바가 `h-14`(56px)라 44는 그대로 들어가고, 아이콘 크기(w-4)는 안 건드린다. */}
-          <Button variant="ghost" size="sm" aria-label="뒤로가기" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl touch-target short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm">
-            <ArrowLeft className="w-4 h-4" aria-hidden />
+          {/* ## 🔴 [2026-10-07 편집장 안 B] **출구가 히스토리에서 «내 책장»으로 바뀌었다**
+              종전은 `navigate(-1)` + `ArrowLeft`였다. 그게 **목적지가 아니라 브라우저 히스토리**라
+              들어온 길에 따라 도착지가 갈렸다 — 책장에서 열었으면 맞고, **결제 직후 복귀면 결제
+              페이지로**, **링크·북마크로 직접 열었으면 갈 데가 없었다**(히스토리가 없다).
+              이 화면에서 「내 책장」이 나오던 자리는 **완독 블록**(끝까지 넘겨야 나온다)과
+              **오류 블록**(로드 실패) 둘뿐이라, 읽다 말고 나가려는 사람에게는 길이 없었다.
+              🔴 **버튼 수·치수는 하나도 안 바뀐다**(h-9 w-9 · rounded-xl · touch-target) —
+                 아이콘과 가는 곳만 바뀐다. 안 A(화살표 옆에 책장을 하나 더)는 **나가는 문이
+                 둘**이 되고 제목 폭이 42px 줄어 물렸다.
+              ⚠️ **대가**: 챗에서 막 만든 책을 보다 나가면 챗이 아니라 책장으로 간다.
+                 그 사람에게도 **기기의 뒤로가기**는 그대로 있고, 완독 블록의 「다음 모험」
+                 동선도 살아 있다 — 편집장이 그 대가를 알고 고른 안이다.
+              🔴 **색이 튄다**(편집장 「색이 틔게 해줘」) — 오른쪽 두 아이콘은 `text-foreground`
+                 인데 이 버튼만 **피치 면 + 코코아 잉크**다. 이 쌍은 이 리포가 이미 승인해 둔
+                 조합이고(`--peach/20` + `--hero-ink`, 랜딩 히어로 칩·상단바 샘플 알약과 같은 값)
+                 새 색을 만들지 않는다.
+                 🚫 **코랄 잉크(`--primary-ink`)를 피치 면 위에 올리지 말 것** — 그 조합이
+                    4.56:1(AA 하한 4.5, 여유 0.06)이라 알파를 한 칸만 올려도 미달로 떨어진다.
+                    코코아(`--hero-ink`)면 **12.15:1**이다. 근거는 `HomePage.tsx`의 «짝 잉크» 주석.
+              ⚠️ `short:`(가로 폰) 분기는 종전 그대로 둔다 — 거기선 바가 떠 있어서 배경이 필요하다.
+                 피치 면이 이미 있으므로 `short:bg-card/70`은 **덮어쓰지 않게** 뒤에 두지 않는다. */}
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="내 책장으로"
+            onClick={() => navigate("/my-library")}
+            className="h-9 w-9 p-0 rounded-xl touch-target bg-peach/20 text-hero-ink hover:bg-peach/35 hover:text-hero-ink short:pointer-events-auto short:backdrop-blur-sm"
+          >
+            <BookOpen className="w-4 h-4" aria-hidden />
           </Button>
           <h1 className="text-base font-bold text-foreground short:hidden">{storyTitle}</h1>
           <div className="flex items-center gap-1.5">
