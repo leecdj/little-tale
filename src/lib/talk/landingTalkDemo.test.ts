@@ -45,8 +45,23 @@ test("🔴 [랜딩] 문구를 옮겨 적지 않았다 — 저작이 원본이다
   assert.match(lib, /TALK_BOOKS/, "저작 묶음을 읽지 않고 다른 길로 문구를 얻는다");
 });
 
-test("🔴 [랜딩] 모바일에서는 카드를 그리지 않는다 (편집장 2차)", () => {
+test("🔴 [랜딩] 두 뷰포트 모두에 그린다 — 뷰포트 분기가 없다 (편집장 4차)", () => {
+  /**
+   * 2차에 모바일에서 숨겼다가 4차에 되돌렸다. 그때 복잡했던 것은 카드가 세 줄이었기
+   * 때문이고, 3차에서 한 줄(68px)로 줄면서 그 이유가 사라졌다.
+   * 🔴 이 단언은 «되돌린 것을 또 되돌리지 않는다»가 아니라 **분기를 되살리려면 이 테스트를
+   *    먼저 고치게** 만드는 장치다 — 숨김은 조용히 들어오면 안 되는 종류의 변경이다.
+   */
   const card = readFileSync(join(repoRoot, "src", "components", "HeroTalkCard.tsx"), "utf8");
-  assert.match(card, /hidden[^"]*lg:block/,
-    "모바일에서 숨기는 분기가 없다 — 폰 첫 화면이 복잡해진다");
+  const jsx = card.slice(card.indexOf("<figure"));
+  assert.ok(!/hidden[\s"]*[^"]*lg:block/.test(jsx),
+    "뷰포트 분기(hidden lg:block)가 돌아왔다 — 편집장 4차는 모바일에도 보이게다");
+});
+
+test("🔴 [랜딩] 큰 글씨 아래 「이야기를 만들고 나면…」 한 줄이 없다 (편집장 4차)", () => {
+  /** 카드가 같은 말을 증거로 하고 있어 겹쳤다. 되살리려면 카드를 먼저 치워야 한다. */
+  const home = readFileSync(join(repoRoot, "src", "pages", "HomePage.tsx"), "utf8");
+  const jsxOnly = home.split("\n").filter((l) => !l.trim().startsWith("*") && !l.includes("//")).join("\n");
+  assert.ok(!/이야기를 만들고 나면/.test(jsxOnly.replace(/\{\/\*[\s\S]*?\*\/\}/g, "")),
+    "걷어낸 한 줄이 되살아났다 — 카드와 같은 말을 두 번 한다");
 });

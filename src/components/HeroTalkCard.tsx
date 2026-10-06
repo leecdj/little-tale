@@ -5,12 +5,12 @@
  * 릴스가 증명하는 것은 「아이 속마음」이고 큰 글씨는 「동화를 만드는 아이로」다. 둘을 잇는
  * 증거가 이 줄이고, 종전엔 **Step 3까지 스크롤해야** 만났다.
  *
- * ## 🔴 모바일에서는 그리지 않는다 (편집장 2차: 「모바일에서는 안 이뻐, 복잡해, 없애자」)
- * 폰에서는 큰 글씨 → 한 줄 약속 → 배지 → **주인공 만들기**가 한 호흡이어야 하는데, 카드가
- * 그 사이에 끼면 퍼널이 늘어지고 첫 화면이 복잡해진다. 데스크탑은 **왼쪽 단에 빈 자리가
- * 남아** 있어 같은 문제가 없다(오른쪽에 생성 카드가 따로 선다).
- * ⚠️ `hidden lg:block` — **DOM에서 빼지 않고 숨긴다.** 이유: 두 뷰포트의 트리가 갈리면
- *    `lg` 경계를 넘나들 때(창 크기 변경·회전) 회전 타이머가 재시작되고 그 순간 질문이 튄다.
+ * ## 모바일에도 그린다 (편집장 4차 — 2차 지시를 되돌린 것)
+ * 2차에 「모바일에서는 안 이뻐, 복잡해, 없애자」로 숨겼었다. 그때 복잡했던 것은 **카드가
+ * 두 줄짜리(장면+질문)에 점까지 세 줄이었기 때문**이고, 3차에서 **질문 한 줄 + 점은 구석**
+ * (112 → 68px)으로 줄면서 그 이유가 사라졌다. 그래서 4차에 되돌린다 — 폰에서도 보인다.
+ * 함께 **큰 글씨 아래 한 줄 약속**(「이야기를 만들고 나면…」)을 걷었다: 이 카드가 같은 말을
+ * **증거로** 하고 있어 둘이 겹쳤다(편집장 4차).
  *
  * ## 🔴 질문만 남긴다 — 장면은 뗐다 (편집장 2차: 「한 줄로만, 볼드처럼」)
  * 첫 판은 「장면 + 질문」 두 줄이었는데 **사탕 성 장면이 이상했다.** 장면은 그 책을 읽은
@@ -60,14 +60,15 @@ export const HeroTalkCard = () => {
 
   return (
     <figure
-      className="relative mt-5 hidden w-full max-w-md rounded-2xl border border-border bg-card px-4 py-3 shadow-sm sm:mt-6 lg:block"
+      className="relative mt-5 w-full max-w-md rounded-2xl border border-border bg-card px-4 py-3 shadow-sm sm:mt-6"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {/* [편집장 3차] 「책 마지막엔」 → **「책 마지막엔 속마음 질문」**. 제품의 이름을 다시 넣는다. */}
+      {/* [편집장 3차→4차] 「책 마지막엔」 → 「책 마지막엔 속마음 질문」 → **「동화책 마지막엔 속마음 질문」**.
+          «책»만으로는 무슨 책인지 모른다 — 첫 화면에 온 부모는 아직 이 제품이 뭘 만드는지 모른다. */}
       <figcaption className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-primary-ink">
         <MessageCircleHeart className="h-4 w-4 shrink-0" aria-hidden />
-        <span>책 마지막엔 속마음 질문</span>
+        <span>동화책 마지막엔 속마음 질문</span>
       </figcaption>
 
       {/* 칸 높이 고정 — 보이지 않는 가장 긴 사본이 바닥을 깐다(`invisible`은 자리를 차지한다). */}
