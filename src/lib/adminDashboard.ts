@@ -21,10 +21,13 @@ export interface KpiSummary {
   generated_at: string;
 }
 
+/**
+ * 퍼널의 차례·샛길·구멍 판정은 `funnelChain.ts`(순수)가 쥔다 — 화면은 거기서 직접 가져온다.
+ * 여기서 재수출하지 않는 이유: 소비부가 없는 재수출은 orphan이고, 「생길 수 있으니 남긴다」는
+ * YAGNI다(검수 권고 2026-10-07). `FunnelStageRow`만 내보낸다 — `fetchFunnelStages`의 반환형이라
+ * 이 모듈의 공개 API다.
+ */
 export type { FunnelStageRow } from './funnelChain';
-export {
-  FUNNEL_CHAIN, FUNNEL_SIDE_BRANCHES, funnelChainRows, funnelSideRows, biggestDropoff,
-} from './funnelChain';
 import type { FunnelStageRow } from './funnelChain';
 export interface ThemeRow { theme: string; started: number; completed: number; paid: number; completion_rate: number | null }
 export interface DailyRow { day: string; visits: number; previews: number; payments: number; books: number }
@@ -308,8 +311,6 @@ export function costVerdict(krw: number): Verdict {
   if (krw <= 60_000) return 'ok';
   return 'bad';
 }
-
-/** 퍼널에서 가장 크게 새는 지점. "다음에 뭘 고칠까"의 답이라 계기판이 직접 지목한다. */
 
 /** 단계 기계이름 → 사람 말. 화면·AI 답변이 같은 이름을 쓰게 하려고 여기 하나만 둔다. */
 export const STAGE_LABEL: Record<string, string> = {

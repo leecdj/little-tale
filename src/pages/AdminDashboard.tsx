@@ -24,19 +24,19 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { activeExperiment, experimentMetric, experimentVerdict } from '@/lib/experiments';
 import {
-  AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
+  AdminForbiddenError, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
   fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, fetchQuestionDropoff, hourInZone, bookLangDemand,
   fetchGameFunnel, inputStartVerdict, type GameFunnel,
   kFactorVerdict, MARKET_UTC_OFFSET,
   fetchArtStyleStats, fetchUserStats, providerLabel,
-  funnelChainRows, funnelSideRows,
   stageLabel, themeLabel,
   type ArtStyleRow, type BookLangRow, type DailyRow, type DimensionCoverage, type ExperimentRow, type ViralStats, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
   type MarketRow, type QualityStats, type QuestionRow, type Range, type SourceRow, type ThemeRow,
   type UnitEconomics, type UserStats, type Verdict,
 } from '@/lib/adminDashboard';
+import { biggestDropoff, funnelChainRows, funnelSideRows } from '@/lib/funnelChain';
 import {
   ART_STYLE_MIN_BOOKS_PER_ARM, artStyleCoverage, artStyleLabel, artStyleReadiness,
 } from '@/lib/artStyle';
