@@ -79,12 +79,22 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
           <span aria-hidden className="hidden sm:block ml-3.5 h-5 w-px bg-border" />
 
           {/* 인스타그램 — 브랜드 옆이 제자리다(계정은 로고가 가리키는 그 브랜드의 것).
-              🔴 **데스크탑에만 있다**(`hidden sm:inline-flex`). 360px 폰에서 이 줄은
-                 로고 121 + 우측 194 = 315/328px로 **남는 폭이 13px**이다(라이브 실측
-                 2026-09-20) — 44px은커녕 아이콘 한 개도 안 들어간다. 폰의 진입점은
-                 푸터 «인스타그램» 줄이 맡는다(`Footer.tsx`, 같은 상수를 읽는다).
-                 ⚠️ 여기를 폰에 열려면 자리를 **뺏어 와야** 한다(워드마크 숨김 등) —
-                    그건 브랜드 노출을 깎는 거래라 편집장 판정 사안이다(2026-09-20 A안 채택).
+              ## 🔴 [2026-10-07] **폰에도 열었다 — 자리는 CTA 라벨에서 가져왔다**
+              종전엔 데스크탑 전용이었다(`hidden sm:inline-flex`). 이유는 자리였다: 360px에서
+              로고 121 + 우측 194 = 315/328px라 **남는 폭이 13px**이었고(2026-09-20 실측,
+              2026-10-07 재실측도 **그대로 13px**) 44px은커녕 아이콘 하나도 안 들어갔다.
+              그때 적어 둔 길은 「자리를 뺏어 와야 한다(워드마크 숨김 등) — 브랜드를 깎는
+              거래라 편집장 판정 사안」이었는데, **편집장이 세 번째 길을 냈다**: 워드마크가
+              아니라 **CTA 라벨을 줄인다**(「동화책 만들기」 → **「시작하기」**, 그리고 로그인
+              상태의 「내 책장」 → 폰에서만 「책장」). 브랜드도 로그인 동선도 안 깎고 자리가 생긴다.
+              ⚠️ 그래서 이 아이콘과 **아래 CTA 라벨은 한 쌍이다.** 라벨을 긴 것으로 되돌리면
+                 360px에서 이 줄이 다시 터진다 — 되돌릴 땐 둘을 같이 보고, **360에서 잰다**.
+              ⚠️ 폰에서 44px(`h-11`)인 이유는 우측 버튼들과 같다(손가락). 데스크탑 36px 불변.
+              ⚠️ `shrink-0` — 없으면 **아주 좁은 폭에서 탭 상자부터 줄어든다**(329px 실측:
+                 44 → 34px). 줄어들 것은 글자가 있는 워드마크지 손가락이 닿는 칸이 아니다.
+              ⚠️ 구분선은 **데스크탑에만 남는다**(위 `hidden sm:block`) — 선 하나에 양옆
+                 14px씩이 붙어 29px을 먹는데, 그건 폰에서 이 아이콘 하나 값보다 비싸다.
+                 그래서 폰은 `ml-0.5`로 로고에 바짝 붙인다.
               잉크는 2계층 — 로고(브랜드)와 우측 CTA(전환) 사이에서 셋째 목소리가 되면
               안 된다. 평상시 `muted-foreground`, 호버에만 또렷해진다. */}
           <a
@@ -95,7 +105,7 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
             /* `ml-3.5`(14px) — 구분선 양옆을 같은 14px로 둔다. 종전 `ml-1`(4px)이
                «글자에 붙은» 원인이었다. 로고 내부(10px) < 구분선 바깥(14px) 순서라야
                «얼굴+이름이 한 덩어리, 그 다음이 링크»로 읽힌다. */
-            className="hidden sm:inline-flex items-center justify-center h-9 w-9 ml-3.5 rounded-xl text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex shrink-0 items-center justify-center h-11 w-11 ml-0.5 sm:h-9 sm:w-9 sm:ml-3.5 rounded-xl text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <Instagram className="h-5 w-5" strokeWidth={1.75} aria-hidden />
           </a>
@@ -131,7 +141,10 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                     onClick={() => navigate('/my-library')}
                     className={NAV_CTA}
                   >
-                    <span className="text-base font-bold">내 책장</span>
+                    {/* 같은 이유로 폰에서만 짧다 — 로그인 상태의 좌측은 「로그아웃」(4자)이라
+                        비로그인(「로그인」 3자)보다 넓어서, 이쪽이 오히려 더 빠듯하다. */}
+                    <span className="text-base font-bold sm:hidden">책장</span>
+                    <span className="hidden text-base font-bold sm:inline">내 책장</span>
                   </Button>
                 )}
               </>
@@ -164,7 +177,14 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                     }}
                     className={NAV_CTA}
                   >
-                    <span className="text-base font-bold">동화책 만들기</span>
+                    {/* 🔴 **「동화책 만들기」 → 「시작하기」**(편집장 2026-10-07).
+                        긴 라벨이 360px 상단바의 마지막 여유를 먹어 인스타 아이콘이 못 섰다 —
+                        경위는 위 아이콘 주석. 중간에 「+ 동화책」 안을 거쳤고 편집장이
+                        **「그냥 시작하기」**로 정했다(기호 하나로 동사를 때우지 않는다).
+                        ⚠️ **뷰포트 분기가 없다** — 두 폭에서 같은 한 마디다. 이 페이지가 이미
+                           쓰는 말이기도 하다(랜딩 바닥 「지금 무료로 시작하기」).
+                        ⚠️ 가는 곳(`#create`)·색·크기는 그대로다. 라벨만 바뀐다. */}
+                    <span className="text-base font-bold">시작하기</span>
                   </Button>
                 )}
               </>

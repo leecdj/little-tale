@@ -265,9 +265,21 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
         {/* 테마 한 줄 = 작은 그림 + 이름 + 그 테마의 배경 넷(배지).
             배경 이름은 백엔드 팔레트의 미러이고 드리프트 가드가 CI에서 대조한다
             (storyThemes.ts) — 없는 장소를 광고하지 않기 위해서다. */}
-        <ul className="flex flex-col gap-2">
+        {/* 🔴 **[2026-10-07 편집장] 폰은 배경 이름을 버리고 그림 2열로 간다.**
+            지시: 「모바일에서는 … 숲속 산책길·시냇가·초록 언덕·깜깜 동굴 이런 거 다 없애고
+            2열로 하자, 그에 따라 크기는 키워도 되고」.
+            종전 폰 렌더는 **한 줄에 작은 썸네일(72px) + 배지 넷**이었고, 배지가 1줄로 서게
+            하려고 활자를 임의값 13px까지 내리고 좌우 여백을 4px로 깎아 겨우 맞춰 둔 상태였다
+            (아래 배지 주석의 실측 표가 그 싸움의 기록이다 — 여유 8.2px). 배지를 걷으면
+            **그 싸움 자체가 폰에서 사라지고** 썸네일이 72 → 약 171px로 커진다.
+            ⚠️ `sm`부터는 **종전 그대로**다(한 줄에 썸네일 + 배지). 아래 배지 주석의 폭 계산·
+               대비 실측은 전부 `sm` 이상 이야기로 계속 유효하다 — 폰 수치(13px·px-1)만 이제
+               화면에 안 뜬다. 되살릴 때 그 표부터 읽을 것.
+            ⚠️ 「24개의 무대」 머리말은 그대로 둔다 — 수는 여전히 참이고(`uniformBackgroundCount`)
+               폰에서 **세어 주기는 하되 나열하지 않을** 뿐이다. */}
+        <ul className="grid grid-cols-2 gap-3 sm:flex sm:flex-col sm:gap-2">
           {STORY_THEMES.map((t) => (
-            <li key={t.value} className="flex items-center gap-2">
+            <li key={t.value} className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
               {/* 썸네일은 **배지가 1줄로 서는 한도**에서 최대로 키운 값이다(편집장 2026-08-29
                   "간격 자체는 테마 이미지를 더 키우자"). 한도를 정하는 것은 가장 긴 조합
                   «가족»(거실 소파·고소한 부엌·마당 그네·포근한 침대)이고, 남는 폭은 뷰포트마다 다르다.
@@ -277,13 +289,21 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                   ⚠️ 한때 lg 88 · xl 96까지 키웠다가 되돌렸다 — 1440 섹션이 612 → 852px로 불었다.
                      "이미지를 키우자"는 **모바일** 지시였고, 데스크탑엔 원래 여백이 있었다.
               */}
-              <div className="relative w-[72px] h-[72px] md:w-[60px] md:h-[60px] lg:w-[72px] lg:h-[72px] shrink-0 rounded-lg overflow-hidden border border-border/60">
+              {/* 🔴 폰은 **칸을 가득 채우는 정사각**이다(위 `ul` 주석) — 390에서 한 칸이
+                  (358 − 간격 12) ÷ 2 ≈ **173px**. 고정 px이 아니라 `w-full aspect-square`인
+                  이유는 320~430 사이에서 칸 폭이 계속 달라지기 때문이다.
+                  `sm`부터는 **종전 고정값 그대로**(72 → md 60 → lg 72) — 그 숫자들의 근거는
+                  아래 「배지가 1줄로 서는 한도」 주석이고, 그 계산은 폰과 무관해졌다. */}
+              <div className="relative w-full aspect-square sm:w-[72px] sm:h-[72px] sm:aspect-auto md:w-[60px] md:h-[60px] lg:w-[72px] lg:h-[72px] sm:shrink-0 rounded-lg overflow-hidden border border-border/60">
                 <img
                   src={t.image}
                   alt=""
                   aria-hidden
-                  width={72}
-                  height={72}
+                  /* 내재 크기는 **가장 큰 렌더**(폰 ≈173px)에 맞춘다 — 72로 두면 폰에서
+                     원본보다 큰 칸에 72px 자원을 올리는 꼴이라 레이아웃 시프트 계산이 틀어진다.
+                     파일 자체는 그대로다(`object-cover`가 칸에 맞춘다). */
+                  width={176}
+                  height={176}
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover"
@@ -304,7 +324,10 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                        흰 글자가 AA를 넘도록 잡은 값이다 — 옅게 바꾸려면 6장 전부 실측하고 바꿀 것.
                        `pb-1.5`는 글자를 아래 모서리에서 띄운 값(편집장 "너무 하단에 붙어 있어").
                        글자를 더 올리면 그라데이션이 옅은 구간으로 들어가므로 **올릴 때마다 다시 잰다.** */}
-                <span className="absolute inset-x-0 bottom-0 pt-5 pb-1.5 bg-gradient-to-t from-black/80 via-black/55 to-transparent text-center text-sm font-semibold text-white leading-tight">
+                {/* 폰은 칸이 두 배 넘게 커졌으므로 이름도 한 단 올린다(16 → `sm`부터 종전 14).
+                    🔴 그라데이션 세기는 **안 건드린다** — 위 「최악(순백 배경)에서도 AA」 계산이
+                       글자 크기가 아니라 면 대비에 걸려 있다. 글자만 커지는 것은 안전한 방향이다. */}
+                <span className="absolute inset-x-0 bottom-0 pt-5 pb-1.5 bg-gradient-to-t from-black/80 via-black/55 to-transparent text-center text-base sm:text-sm font-semibold text-white leading-tight">
                   {t.label}
                 </span>
               </div>
@@ -352,7 +375,7 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                         가장 긴 «하늘 사탕성»이 칸 안에 드는지 다시 잰다.
                   좌우 여백은 `px-1.5`가 기본이고 `xl`에서만 넓힌다 — 1024에서 `px-2`로 뒀을 때
                   가장 긴 «가족»(거실 소파·고소한 부엌·마당 그네·포근한 침대)이 접혔던 값이다. */}
-              <ul className="min-w-0 flex flex-wrap gap-1 lg:flex-1 lg:grid lg:grid-cols-2">
+              <ul className="hidden min-w-0 sm:flex flex-wrap gap-1 lg:flex-1 lg:grid lg:grid-cols-2">
                 {backgroundNamesFor(t.value).map((name) => (
                   <li
                     key={name}
