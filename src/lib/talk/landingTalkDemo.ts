@@ -44,12 +44,31 @@ export interface LandingTalkCard {
  * 🔴 `say`/`ask`는 여러 줄이고 `{주인공}` 치환이 필요하다 — `lineToText`가 그걸 한다.
  *    **이름을 우리가 지어 넣지 않는다**(그 책의 주인공 이름이 들어간다).
  */
-export const LANDING_TALK_CARD: LandingTalkCard | null = (() => {
-  const item = BOOK?.items[0];
-  if (!item || !SAMPLE) return null;
+export const LANDING_TALK_CARDS: readonly LandingTalkCard[] = (() => {
+  if (!BOOK || !SAMPLE) return [];
   const hero = SAMPLE.heroName;
-  const scene = item.say.map((ln) => lineToText(ln, hero)).join(" ");
-  const question = item.ask.map((ln) => lineToText(ln, hero)).join(" ");
-  if (!scene.trim() || !question.trim()) return null;
-  return { scene, question };
+
+  /**
+   * 🔴 **자리가 아니라 뜻으로 정렬한다**(`AppendixDemo`가 샘플북을 고를 때와 같은 규율 —
+   * 저작 순서가 바뀌면 자리로 고른 것은 조용히 다른 문항이 된다).
+   * `kind: "self"`(아이 자신의 감정을 묻는 문항)가 **먼저** 선다. 첫 화면이 파는 것은
+   * 「이런 게 있으면 좋겠어?」라는 상상이 아니라 **아이가 자기 얘기를 하는 순간**이기 때문이다
+   * (편집장 2026-10-06 「진짜 속마음 꺼내는 것처럼」). 나머지는 저작 순서 그대로 뒤에 붙는다.
+   */
+  const ordered = [...BOOK.items].sort((a, b) => Number(b.kind === "self") - Number(a.kind === "self"));
+
+  /**
+   * 🔴 질문은 **첫 줄 하나만**이다. 저작의 둘째 줄은 아이가 답한 **뒤에** 묻는 후속 질문이라,
+   * 한꺼번에 보이면 질문이 두 개로 읽혀 무엇에 답할지가 흐려진다(편집장 「깔끔하게 축약」).
+   * 책에서 부모가 만나는 전체 문항은 그대로다 — 줄이는 것은 **첫 화면 미리보기**뿐이다.
+   */
+  return ordered
+    .map((item) => ({
+      scene: item.say.map((ln) => lineToText(ln, hero)).join(" "),
+      question: lineToText(item.ask[0], hero),
+    }))
+    .filter((c) => c.scene.trim() !== "" && c.question.trim() !== "");
 })();
+
+/** 첫 화면이 처음 그리는 한 장 — 없으면 카드를 아예 안 그린다(빈 카드보다 낫다). */
+export const LANDING_TALK_CARD: LandingTalkCard | null = LANDING_TALK_CARDS[0] ?? null;
