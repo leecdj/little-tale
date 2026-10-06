@@ -85,7 +85,13 @@ export function separatelyPrice(o: CheckoutProductOption): number {
   return o.books * 9900;
 }
 
-export const SEPARATELY_LABEL = "따로 사면";
+/* 🪦 `SEPARATELY_LABEL`("따로 사면") 은 **은퇴했다**(편집장 2026-10-06 「그 워딩 없애고
+   숫자만, 진짜 하는 것처럼 깔끔하게」). 작대기 옆에 레이블 없이 금액만 선다.
+   남겨 두면 소비처 0건의 orphan 이 되고, 다음 사람이 「쓰던 건가」를 다시 판정해야 한다.
+
+   되살리려거든 이유부터 확인할 것: 레이블의 일은 「작대기가 *원래 이 값이었다*로 읽히는 것」을
+   막는 거였다. 지금은 **1권 칸이 ₩9,900 을 바로 옆에 보여주므로** 부모가 29,700 = 9,900 × 3 을
+   그 자리에서 검산할 수 있어 그 역할이 화면 배치로 넘어갔다 — 세로 카드 시절엔 그게 없었다. */
 
 /** 상품 키로 찾기 — 모르는 키는 `null`(서버와 같은 입장: 기본값으로 떨어뜨리지 않는다). */
 export function findCheckoutProduct(key: unknown): CheckoutProductOption | null {

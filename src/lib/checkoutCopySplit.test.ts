@@ -107,10 +107,15 @@ test("checkoutProduct.ts: 챗 페이월 배달기간 문구는 새 문장을 짓
  */
 test("CheckoutSheet.tsx: 서비스 제공기간 줄이 variant로 분기한다 (플래그 전역 상수를 직접 쓰지 않는다)", () => {
   const src = read("components/CheckoutSheet.tsx");
+  /* 종전 앵커는 `{SERVICE_DELIVERY_PERIOD_LABEL} —` 였다(라벨 뒤에 대시가 붙던 한 문단).
+     2026-10-06 에 그 줄이 **`<details>`** 로 바뀌면서 대시가 사라졌다 — 라벨은 `summary` 에
+     **펼치지 않아도 보이게** 남고, 뒤따르는 설명 문장만 접힌다(편집장 「구지 필요 없는 말이 많다」).
+     🔴 잠그는 것은 **마크업이 아니라 두 가지**다: ⑴라벨이 이 파일에 실제로 렌더된다
+     ⑵설명은 `variant` 로 갈린다. 그래서 앵커를 라벨 참조 하나로 느슨하게 둔다 —
+     마크업을 다시 바꿔도 이 가드가 거짓 실패를 내지 않게. */
   assert.ok(
-    src.includes('SERVICE_DELIVERY_PERIOD_LABEL} —{" "}') ||
-      src.includes("{SERVICE_DELIVERY_PERIOD_LABEL} —"),
-    "서비스 제공기간 줄 자체를 못 찾았다 — 마크업이 바뀌었으면 이 테스트를 갱신할 것",
+    src.includes("{SERVICE_DELIVERY_PERIOD_LABEL}"),
+    "서비스 제공기간 **라벨**이 시트에서 사라졌다 — 토스 가맹 심사 요건이다(deliveryPeriodLock.test.ts 참조)",
   );
   assert.ok(
     src.includes("SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL") &&

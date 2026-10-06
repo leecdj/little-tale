@@ -64,6 +64,14 @@ import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsen
 import { trackFunnel } from "@/lib/funnelClient";
 import { useAuth } from "@/hooks/useAuth";
 import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
+import { isBundleEnabled } from "@/lib/bundleFlag";
+import { CheckoutBundleChoice } from "@/components/CheckoutBundleChoice";
+import {
+  CHECKOUT_PRODUCTS,
+  DEFAULT_CHECKOUT_PRODUCT_KEY,
+  findCheckoutProduct,
+  type CheckoutProductKey,
+} from "@/lib/checkoutProduct";
 
 /**
  * 🔴 [점화 Phase 1 Task 2 — 2026-09-04 편집장 확정] 결제 시트 제목·설명의 화면별 분기.
@@ -155,6 +163,21 @@ export const CheckoutSheet = ({
    * 아이 혼자 결제가 가능했다. dev 키 "pay-checkout"은 결제 시트 자체를
    * 검수하는 키라 통과 상태로 시작한다(게이트 화면 검수는 "pay-gate").
    */
+  /**
+   * 몇 권을 사는가 (묶음 Task 8 · ADR-0064).
+   *
+   * 🔴 **기본은 1권.** 비싼 쪽을 미리 골라 두면 「안 고르면 더 내는」 구조가 된다(다크패턴 금지).
+   * 🔴 플래그가 꺼져 있으면 이 값은 **영원히 'single'** 이고 선택 UI 도 안 그린다 —
+   *    `bundleGate.ts`(서버)가 따로 막지만, 프런트가 묶음 키를 보내는 일 자체가 없어야
+   *    400 이 뜨는 화면을 아무도 못 본다.
+   * ⚠️ 시트를 닫았다 열면 1권으로 **되돌아간다**. 지난번 선택을 기억하면
+   *    「분명 1권 눌렀는데 3권으로 결제됐다」가 생긴다 — 되돌리기 어려운 쪽이 기본이면 안 된다.
+   */
+  const bundleOn = isBundleEnabled();
+  const [productKey, setProductKey] = useState<CheckoutProductKey>(DEFAULT_CHECKOUT_PRODUCT_KEY);
+  const selectedProduct = findCheckoutProduct(bundleOn ? productKey : DEFAULT_CHECKOUT_PRODUCT_KEY)
+    ?? CHECKOUT_PRODUCTS[0];
+
   const [adultVerified, setAdultVerified] = useState(adultVerifiedInitially);
   /**
    * 결제위젯 모드인가 — 주입된 클라이언트 키가 결정한다(`payments.ts` 상단 주석).
@@ -285,7 +308,10 @@ export const CheckoutSheet = ({
 
     const tossClientKey = import.meta.env?.VITE_TOSS_CLIENT_KEY as string | undefined;
     if (tossClientKey) {
-      const order = await createPaymentOrder(resolveStoryId() ?? undefined);
+      // 🔴 **무엇을 사는지만** 보낸다. 금액은 서버가 카탈로그에서 꺼낸다 —
+      //    클라이언트가 금액을 말할 수 있으면 1원으로 책을 여는 길이 생긴다.
+      //    플래그 OFF 면 `selectedProduct` 가 항상 단품이라 보내는 값도 오늘과 같다.
+      const order = await createPaymentOrder(resolveStoryId() ?? undefined, selectedProduct.key);
       if (!order.ok) {
         // 🔴 이미 산 책이면 **결제창을 열지 않고 그 책으로 보낸다**(서버 409 already_paid).
         // 이 경로가 실제로 도달하는 이유: 결제 후 빈 책 착지(R4)·오래 켜둔 탭·다른 기기에서
@@ -384,7 +410,7 @@ export const CheckoutSheet = ({
           /* 🔴 결제위젯이 붙으면 시트가 결제수단 목록만큼 길어져 390×844에서 버튼이 화면 밖으로
              나간다(중심 배치라 넘친 만큼이 위아래로 잘린다). dvh를 쓰는 이유: 모바일 주소창이
              접혔다 펴질 때 vh는 갱신되지 않아 잘린 채로 굳는다. */
-          className="max-h-[85dvh] overflow-y-auto sm:max-w-[360px]"
+          className="max-h-[85dvh] overflow-y-auto sm:max-w-[420px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {!adultVerified ? (
@@ -492,12 +518,23 @@ export const CheckoutSheet = ({
                     <p className="min-w-0 font-medium text-foreground text-sm truncate">
                       {checkoutDisplayName(storyTitle, authorName)}
                     </p>
-                    <p className="font-bold text-foreground whitespace-nowrap">
-                      ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()}
-                    </p>
+                    {/* 🔴 선택지가 있으면 이 자리의 금액은 **중복**이다 — 바로 아래 「1권 ₩9,900」
+                        칸이 같은 수를 다시 말한다(실측 2026-10-06: 한 화면에 ₩9,900 이 두 번 떴다).
+                        그래서 묶음이 켜져 있으면 제목만 남기고, 금액은 선택 보드와 결제 버튼이 진다.
+                        꺼져 있으면 오늘과 같다 — 그때는 이 줄이 금액을 말하는 유일한 자리다. */}
+                    {bundleOn ? null : (
+                      <p className="font-bold text-foreground whitespace-nowrap">
+                        ₩{selectedProduct.price.toLocaleString("ko-KR")}
+                      </p>
+                    )}
                   </div>
                   {/* [F8] 한 줄 설명 → 수량화 가치 스택. 문구 단일 소스 = checkoutProduct.
                       variant 분기는 위 DialogTitle과 같은 축(CHECKOUT_VALUE_STACK 주석 참조). */}
+                  {/* 🔴 선택은 값 목록 **위**에 온다 — 「몇 권인가」가 정해져야 아래 목록이
+                      무엇의 목록인지 뜻이 선다. 플래그 OFF 면 이 줄은 통째로 없다(오늘과 동일). */}
+                  {bundleOn ? (
+                    <CheckoutBundleChoice value={productKey} onChange={setProductKey} />
+                  ) : null}
                   <div className="mt-2">
                     <CheckoutValueStack variant={variant} />
                   </div>
@@ -516,13 +553,25 @@ export const CheckoutSheet = ({
                       정본 = `2026-09-04-paywall-ignition-checklist.md` 행 14)가 "프런트
                       먼저 켜도 안전하다"고 말하는 전제 자체가 이 화면 분기가 끝났다는
                       것이었는데, 이 문구만 그 분기 밖에 남아 그 전제를 깨고 있었다. */}
-                  <p className="mt-2 border-t border-border/50 pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
-                    <span className="font-medium text-foreground/80">서비스 제공기간</span>{" "}
-                    {SERVICE_DELIVERY_PERIOD_LABEL} —{" "}
-                    {variant === "chatPaywall"
-                      ? SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL
-                      : SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY}
-                  </p>
+                  {/* 🔴 **라벨은 접지 않는다.** 「서비스 제공기간 · 결제 즉시」가 토스 가맹 심사
+                      요건의 그 필드이고, 묶음을 재심사 없이 팔 수 있는 조건이 **이 값이 기존과
+                      동일한 것**이다(`deliveryPeriodLock.test.ts` 머리 주석 — 토스 1:1 회신
+                      「동일하시다면 별도 검토 없이 판매 가능」). 접거나 링크로 빼면
+                      「상품 페이지 내에 명확히 기재」가 흔들린다.
+                      ⚠️ 접는 것은 **뒤따르는 설명 문장**뿐이다(편집장 2026-10-06 「구지 필요 없는
+                         말이 많다」). 같은 화면 안에 그대로 있고 한 번 눌러 펴면 보인다. */}
+                  <details className="group mt-2 border-t border-border/50 pt-2">
+                    <summary className="flex cursor-pointer list-none items-center gap-1 text-[11px] text-muted-foreground marker:hidden">
+                      <span className="font-medium text-foreground/80">서비스 제공기간</span>
+                      <span className="text-foreground/80">{SERVICE_DELIVERY_PERIOD_LABEL}</span>
+                      <span className="ml-auto underline underline-offset-2">자세히</span>
+                    </summary>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground break-keep">
+                      {variant === "chatPaywall"
+                        ? SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL
+                        : SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY}
+                    </p>
+                  </details>
                 </div>
 
                 {/* 🔴 결제수단은 이 시트에 **그리지 않는다** — '결제하기'를 누르면 토스가
@@ -540,14 +589,19 @@ export const CheckoutSheet = ({
                 {/* [ADR-0031 §이메일 검증] 오타 방어의 실물 — 근거는 checkoutProduct의 주석.
                     결제 버튼 바로 위여야 한다: 상품 카드 옆에 두면 "무엇을 사는가"에 섞여 읽히고,
                     주소는 **결제를 누르기 직전**에 봐야 자각으로 이어진다. */}
+                {/* ⚠️ 주소 자체는 **접지 않는다** — 이 줄의 일은 오타 자각이고(ADR-0031 §이메일 검증),
+                    접으면 안 펴 본 사람에게는 없는 것과 같다. 접는 것은 뒤의 비밀번호 설명뿐이다. */}
                 {checkoutAccountAddress(user?.email) && (
-                  <p className="text-xs leading-relaxed text-muted-foreground break-keep">
-                    이 책은{" "}
-                    <span className="font-semibold text-foreground break-all">
-                      {checkoutAccountAddress(user?.email)}
-                    </span>{" "}
-                    {CHECKOUT_ACCOUNT_NOTICE_TAIL}
-                  </p>
+                  <details className="text-xs text-muted-foreground">
+                    <summary className="flex cursor-pointer list-none items-center gap-1 break-keep marker:hidden">
+                      <span>저장될 곳</span>
+                      <span className="font-semibold text-foreground break-all">
+                        {checkoutAccountAddress(user?.email)}
+                      </span>
+                      <span className="ml-auto shrink-0 underline underline-offset-2">자세히</span>
+                    </summary>
+                    <p className="mt-1 leading-relaxed break-keep">{CHECKOUT_ACCOUNT_NOTICE_TAIL}</p>
+                  </details>
                 )}
 
                 {/* 로그인 유저는 계정 만들기 단계를 건너뛰므로 동의 체크박스가 여기에 있어야 한다.
@@ -578,7 +632,7 @@ export const CheckoutSheet = ({
                       결제 처리 중...
                     </>
                   ) : (
-                    `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하기`
+                    `₩${selectedProduct.price.toLocaleString("ko-KR")} 결제하기`
                   )}
                 </Button>
                 <Button

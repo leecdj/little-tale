@@ -713,7 +713,13 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       ),
   );
   /** 페이월 패널에서 부모가 결제로 넘어갔는가 — 시트(`CheckoutSheet`)의 open. */
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(
+    // [dev 검수 2026-10-06] `?_popup=chat-checkout` — **챗 변형**의 결제 시트를 그대로 연다.
+    // 묶음(1·3·5권) 화면은 이 변형에서만 라이브와 같은 문구를 쓴다(`pay-checkout` 은 레거시다).
+    // 🔴 `canOpenChatCheckout` 가드를 건너뛰므로 DB 책 없이도 열린다 — 검수 전용이고,
+    //    프로덕션 번들에서는 `devPopup()` 이 항상 null 이라 종전과 byte-동일하다.
+    () => devPopup() === "chat-checkout",
+  );
   /**
    * [Fix round 2 — Important] `openChatCheckout`이 `saveProgressToDb()`를 기다리는 동안 —
    * 참이면 `ChatPaywall`의 결제 버튼이 스피너로 바뀌고 눌리지 않는다. 이 state가 없던

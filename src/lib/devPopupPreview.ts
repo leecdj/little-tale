@@ -23,6 +23,12 @@ import type { FactPack } from "@/lib/bookTypes";
  *   /story-studio?_popup=title | exit | save | reveal-offer | reveal-wait | reveal-done
  *   /story-studio/preview?_popup=edit | pay-gate | pay-checkout
  *
+ * 🔴 `chat-checkout` 은 **챗 경로의 결제 시트**다(`/story-studio?_popup=chat-checkout`).
+ *    `pay-checkout` 과 **다른 화면**이다 — 그쪽은 `variant="legacy"`(미리보기 즉시인도)라
+ *    값 목록·제목·제공기간 문구가 전부 옛 판으로 뜬다. 라이브에서 묶음이 실제로 뜨는 자리는
+ *    챗 결제 벽이므로, 묶음 화면을 검수하려면 **이 키**를 써야 한다.
+ *    (2026-10-06 실측 사고: `pay-checkout` 으로 찍어 편집장께 옛 목록을 보여 드렸다.)
+ *
  * ⚠️ [③-B 2026-08-14] `pay-account`·`pay-claim` 키를 제거했다 — 그 두 화면(계정 생성 폼·
  *    인라인 승계)이 익명 폐기와 함께 사라졌다. 키만 남기면 열어도 아무것도 안 뜨는
  *    "고장난 검수 링크"가 된다.
@@ -47,6 +53,7 @@ export type DevPopupKey =
    * 즉 프런트만으로는 어떤 방법으로도 도달할 수 없고, 켜기 전에는 검수 자체가 불가능하다.
    */
   | "chat-paywall"
+  | "chat-checkout"
   ;
 
 const KEYS: readonly DevPopupKey[] = [
@@ -61,6 +68,7 @@ const KEYS: readonly DevPopupKey[] = [
   "pay-gate",
   "pay-checkout",
   "chat-paywall",
+  "chat-checkout",
 ];
 
 /** 현재 URL이 요청한 팝업 키. dev가 아니거나 미지정/오타면 null. */
