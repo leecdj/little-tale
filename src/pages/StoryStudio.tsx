@@ -4245,7 +4245,12 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                버튼에 제 핸들러를 안 단다 — 달면 한 탭이 `skipCurrent` 를 두 번 불러 쉼까지 건너뛴다.
             🔴 보드(위)와 달리 흐름이 아니라 **겹쳐** 둔다. 「톡!」은 세로를 먹으면 안 된다 —
                먹으면 말풍선이 한 줄 밀린다(ADR-0060). 그래서 이 `relative` 안의 절대 배치다. */}
-        {isStageMode && isLivingStageEnabled() && (
+        {/* 🔴 **「톡!」을 지웠다** (편집장 지시 2026-10-06) — 줄이 저절로 이어지므로
+            누를 것이 없다. 없는 버튼은 장식이 될 수 없다(2026-10-01 「안 눌러도 넘어가면
+            그 버튼은 장식이다」 지적의 해소 — 관문을 만드는 대신 버튼을 지웠다).
+            🔴 컴포넌트·스타일·import 는 **지우지 않고 남긴다** — 되돌림이 `false &&` 한 조각이 되게.
+            화면 아무 데나 탭 = 지금 줄 건너뛰기는 **그대로**다(바로 위 `onClick`). */}
+        {false && isStageMode && isLivingStageEnabled() && (
           <StageTapCue visible={!choicesReady} language={chatLanguageRef.current} />
         )}
         {/* [살아 있는 무대] 밀리가 무대에 선다 — 개편의 마지막 조각.
@@ -4299,6 +4304,14 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
             messages={messages}
             sayBubbles={sayBubbles}
             revealedBubbleCount={revealedBubbleCount}
+            /* 🔴 읽는 동안에는 띠가 밀리 머리까지 내려와 넓어진다 — 카드가 뜨면 되돌아간다.
+               `StageMilli` 와 **같은 값**을 쓴다(`stageCardsVisible`) — 둘이 갈리면
+               밀리는 비켰는데 띠는 안 넓어지거나, 그 반대가 된다. */
+            cardsUp={stageCardsVisible({
+              choicesReady,
+              fetching: branchHintsFetching,
+              optionCount: branchHintOptions.length,
+            })}
             character={character}
             customCharacter={customCharacter}
             theme={storyTheme}

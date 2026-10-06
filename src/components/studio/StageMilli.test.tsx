@@ -117,13 +117,52 @@ test('🔴 ⑤ 상자는 캔버스 비율 — 안 그러면 팔 벌린 포즈가
   ).toBe('962/920');
 });
 
-test('자리는 ADR-0060 확정 표 — 폰 340/−54/80 · 데스크톱 476/−34/15', () => {
+test('자리는 ADR-0060 확정 표 — 왼쪽·바닥은 그대로, **높이만** 줄었다', () => {
   const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
   const cn = root(container).className;
   /* 🔴 폰 왼쪽은 −63 → **−54**(편집장 확정 2026-10-01). 몸짓 12장이 팔을 벌리며 잉크가
      넓어져 세 포즈의 손끝이 잘렸다 — 경위는 `milliStagePose.ts` 의 `MILLI_INK_LEFT` 주석. */
-  for (const c of ['h-[340px]', 'left-[-54px]', 'bottom-[80px]', 'md:h-[476px]', 'md:left-[-34px]', 'md:bottom-[15px]'])
+  for (const c of ['left-[-25px]', 'bottom-[80px]', 'md:left-[-34px]', 'md:bottom-[15px]'])
     expect(cn, `${c} 가 없다 — 표를 안 따르면 밀리가 땅에서 뜨거나 화면 밖으로 나간다`).toContain(c);
+});
+
+/*
+ * 🔴 **높이는 표의 숫자가 아니라 «공식»이다** (편집장 지시 2026-10-06, 런칭 D-1).
+ *
+ * 지시: 「모바일에서 밀리 크기를 더 줄일 거야 … 지금 보면 모바일에서 **첫 버블이 완전
+ * 가려진다**」. 실측으로 재현됐다 — 390×667 에서 띠(102px)의 **60px(59%)이 밀리 위**였고,
+ * 버블은 `justify-end` 라 아래부터 쌓이므로 **첫 버블이 정확히 그 자리**였다.
+ * 데스크톱(1280×800)도 **111px** 겹쳤다.
+ *
+ * 그래서 높이를 고정값이 아니라 **상한 ∧ 공식**으로 둔다 — 화면이 짧아지면 자동으로 더
+ * 작아져 **겹침이 구조적으로 불가능**하다. 상한(240·280)은 심미 판정이라 바뀔 수 있고,
+ * 공식의 상수(387·272)는 띠·보드 치수에서 나온 것이라 **그쪽이 바뀌면 같이 고쳐야 한다.**
+ */
+test('🔴 [겹침 금지] 높이가 상한과 공식 중 작은 쪽이다 — 짧은 화면에서 자동으로 더 작아진다', () => {
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
+  const cn = root(container).className;
+  /* 🔴 **폰만 공식이다 — 데스크톱은 확정 표 그대로** (편집장 2026-10-06 정정):
+     「데스크탑은 밀리 크기는 그대로. **모바일에서만** 줄이라는 것이었다 — 버블에 높이가
+     더 필요하면 그걸 위해서」. 데스크톱 띠는 265px 라 모자라지 않고, 가로로도 띠(left 395)와
+     밀리(오른끝 ≈464)가 거의 안 겹친다 — 그 판단이 실측으로 맞았다. */
+  expect(cn, '폰 높이가 공식으로 묶여 있지 않다').toContain('h-[min(160px,calc(100dvh_-_387px))]');
+  expect(cn, '데스크톱은 확정 표 476 그대로여야 한다').toContain('md:h-[476px]');
+  expect(cn, '옛 폰 고정 높이가 남아 있다').not.toContain('h-[340px]');
+});
+
+test('🔴 [겹침 금지] 공식이 실제로 겹침 0을 준다 — 화면 높이 전수', () => {
+  /* 겹치지 않는 조건: 밀리높이 + 바닥여백 ≤ 띠 아랫변(화면 아래로부터).
+     폰   바닥 80 · 띠 아랫변 = min(449, H − 307)
+     데스크 바닥 15 · 띠 아랫변 = min(317, H − 257)
+     (205·155 = 헤더+보드 높이 실측 · 102 = 띠 최소 3줄) */
+  /* 🔴 폰만 센다. 읽는 동안 띠 아랫변은 `PHONE_BAND_BOTTOM_READING`(240 = 바닥 80 + 밀리 160)
+     이고, 밀리는 `min(160, H−387)` 이다. 데스크톱은 세로로 겹치지만 **가로로 비켜 있어**
+     글을 안 가린다(실측) — 그래서 이 전수에서 뺀다. */
+  const phoneMilli = (H: number) => Math.min(160, H - 387);
+  const phoneBandBottom = (H: number) => Math.min(240, (H - 205) - 102);
+  for (let H = 560; H <= 1200; H += 1) {
+    expect(phoneMilli(H) + 80 <= phoneBandBottom(H), `폰 ${H}px 에서 밀리가 띠를 덮는다`).toBe(true);
+  }
 });
 
 test('🔴 말풍선을 가리지 않는다 — 밀리는 「톡!」(z-8)·띠(z-10)·보드(z-20) 아래다', () => {
@@ -138,4 +177,40 @@ test('그림이 실재하는 파일을 가리킨다 — 전 포즈', () => {
     const img = container.querySelector('img')!;
     expect(img.getAttribute('src')).toMatch(/^\/characters\/milli-stage\/[0-9]{2}-[a-z-]+\.webp$/);
   }
+});
+
+
+/*
+ * 🔴 **높이와 왼쪽은 한 쌍이다** (편집장 2026-10-06: 「밀리가 너무 왼쪽으로 치우쳐 있다」).
+ *
+ * `left` 의 뜻은 「**잉크**(실제 그림)가 화면 안쪽에서 시작하게 투명 여백만큼만 밀어낸다」이고,
+ * 그 여백은 **폭에 비례**한다 — `MILLI_INK_LEFT`(0.1507) × 폭. 폭은 높이에 비례한다
+ * (캔버스 962×920).
+ *
+ * 내가 높이만 340 → 160 으로 줄이고 `left` 를 그대로 둬서 폭이 356 → 167 이 됐는데도
+ * 54px 을 밀어내 **밀리의 32% 가 화면 밖으로 잘렸다**(실측: 보이는 폭 113px).
+ * 0.1507 × 167 ≈ **25** 로 고쳤다 → 잘림 **15%**, 보이는 폭 **142px**.
+ *
+ * 이 가드가 **그 비례를 센다** — 다음에 높이를 바꾸면 여기서 먼저 빨개진다.
+ */
+test('🔴 [한 쌍] 폰 왼쪽 오프셋이 높이에서 나온 잉크 비율과 맞는다', () => {
+  const INK = 0.1507;              // MILLI_INK_LEFT
+  const CANVAS = { w: 962, h: 920 };
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
+  const cn = root(container).className;
+
+  const hCap = Number(/h-\[min\((\d+)px/.exec(cn)?.[1]);
+  const left = Number(/(?:^|\s)left-\[-(\d+)px\]/.exec(cn)?.[1]);
+  expect(Number.isFinite(hCap) && Number.isFinite(left), '높이 상한이나 left 를 못 읽었다').toBe(true);
+
+  const width = hCap * CANVAS.w / CANVAS.h;
+  const want = INK * width;
+  expect(
+    Math.abs(left - want) <= 2,
+    `폰 left 가 ${left}px 인데 높이 ${hCap}px(폭 ${width.toFixed(0)}px)에서는 ` +
+    `${want.toFixed(1)}px 이어야 한다 — 높이만 바꾸고 left 를 안 바꾸면 밀리가 화면 밖으로 잘린다`,
+  ).toBe(true);
+  /* 실측 앵커: 390 폭에서 보이는 폭이 **140px 이상**이어야 「치우쳐 보이지 않는다」. */
+  expect(width - left >= 140,
+    `보이는 폭이 ${(width-left).toFixed(0)}px — 140px 미만이면 치우쳐 보인다`).toBe(true);
 });

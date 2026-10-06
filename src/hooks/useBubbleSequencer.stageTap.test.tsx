@@ -143,22 +143,22 @@ describe("🔴 소리가 시작되지 않아도 아이는 갇히지 않는다", 
     expect(revealedCount(onReveal)).toBeGreaterThanOrEqual(1);
   });
 
-  test("[무대 계약] 첫 줄이 열린 뒤 다음 줄은 «탭»이 연다 — 타이머가 대신 열지 않는다", async () => {
+  /*
+   * 🔴 **계약이 뒤집혔다** (편집장 지시 2026-10-06, 같은 날 저녁) — 줄은 **저절로** 이어진다.
+   * 이 테스트는 아침에 「탭이 연다」를 못박았는데, 저녁에 탭 관문 자체를 없앴다.
+   * 뜻은 그대로 둔다: **아이가 갇히지 않는다.** 다만 「무엇이 여는가」가 탭 → 타이머로 바뀌었다.
+   */
+  test('[무대 계약] 소리가 없어도 줄이 «저절로» 끝까지 열린다 — 아이가 멈춰 서지 않는다', async () => {
     fakeEl = new FakeAudio("hang");
     const { hook, onReveal } = mount();
 
     await act(async () => { hook.result.current.playBubbles(BUBBLES); });
     await act(async () => { await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(FIRST_BUBBLE_SYNC_GRACE_MS + 10); });
-    const afterFloor = revealedCount(onReveal);
-    expect(afterFloor).toBeGreaterThanOrEqual(1);
+    expect(revealedCount(onReveal)).toBeGreaterThanOrEqual(1);
 
-    // 한참 기다려도 저절로 늘지 않는다(무대 모드 = 아이가 넘긴다)
+    // 🔴 기다리면 **저절로** 끝까지 간다 — 종전엔 여기서 멈춰 탭을 기다렸다
     await act(async () => { vi.advanceTimersByTime(20_000); });
-    expect(revealedCount(onReveal)).toBe(afterFloor);
-
-    // 누르면 늘어난다 — 출구가 있다
-    await act(async () => { hook.result.current.skipCurrent(); });
-    expect(revealedCount(onReveal)).toBeGreaterThan(afterFloor);
+    expect(revealedCount(onReveal), '줄이 저절로 안 이어진다').toBe(BUBBLES.length);
   });
 });

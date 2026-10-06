@@ -3,7 +3,7 @@
  * 모든 모드 상시 사용. 무대 모드(sprout+companion)는 채팅 UI 그대로 + 풀스크린 테마 배경(StageBackdrop) — 2026-07-12 피벗.
  * (추출 당시의 "byte-동일 계약"은 그 리팩터 커밋 전용 게이트였음 — 이후 기능 변경 허용)
  */
-import { MD_BAND_BOTTOM, PHONE_BAND_BOTTOM, WIDE_BAND_BOTTOM } from "@/lib/stageWideCards";
+import { MD_BAND_BOTTOM, PHONE_BAND_BOTTOM, PHONE_BAND_BOTTOM_READING, WIDE_BAND_BOTTOM } from "@/lib/stageWideCards";
 import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
@@ -53,6 +53,21 @@ interface StudioChatLogProps {
   theme?: string;
   /** 무대 모드(장면 배경 있음) — AI 버블을 반투명 머티리얼로 */
   onStage?: boolean;
+  /**
+   * 🔴 **선택 카드가 떠 있는가** — 띠의 아랫변을 가른다 (편집장 지시 2026-10-06).
+   *
+   * 지시: 「**버블은 읽힐 때 절대로 가려지면 안 돼. 그 무엇에도.**」
+   *
+   * 읽는 동안에는 아래에 **밀리밖에 없다**(카드는 모든 줄이 열린 뒤에 뜬다). 그런데 띠의
+   * 아랫변은 **카드 기준**(449px)으로 잡혀 있어서, 읽는 내내 쓰지도 않는 자리를 비워 두고
+   * 글칸이 짧은 폰에서 **102px** 로 짜부라졌다 — 그래서 내용이 상자를 꽉 채우고 **위로
+   * 12px 삐져나가 보드(z-20)에 덮였다**(실측: 글 top 193 · 띠 top 205 · 보드 bottom 205).
+   *
+   * 그래서 **읽는 동안만** 아랫변을 밀리 머리까지 내린다(폰 240 = 바닥 80 + 밀리 160).
+   * 카드가 뜨면 **검증된 지금 자리로 돌아간다** — 카드·띠 커플링을 건드리지 않는다
+   * (그 커플링은 이미 두 번 깨졌다: 63px 빈틈 · 83px 침범, `stageWideCards.ts`).
+   */
+  cardsUp?: boolean;
   isLoading: boolean;
   /**
    * [초상 탭-공개] 활성 아바타에 "열 수 있음" 신호를 띄울지 — StoryStudio가 판정
@@ -88,7 +103,7 @@ interface StudioChatLogProps {
 }
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
-  const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
+  const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false, cardsUp = false,
     isLoading, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onRetryFirstQuestion,
     onRetryHeldQuestion, gameOfferReady = false, gameOfferDecided = false, onGameOfferPlay, onGameOfferDecline,
     stageSceneSrc, stageSceneFallbackSrc, language } = props;
@@ -245,8 +260,21 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
 
                  ⚠️ `justify-end` 는 그대로 — 줄이 적을 때 아래에 붙는다. 스크롤이 생겨도
                     짧은 턴에서는 종전과 같은 자리에 선다. */
-            `pointer-events-none absolute top-0 ${PHONE_BAND_BOTTOM} left-[28px] right-[16px] z-10 ` +
-            "flex flex-col justify-end overflow-y-auto overscroll-contain stage-band-fade " +
+            `pointer-events-none absolute top-0 ${cardsUp ? PHONE_BAND_BOTTOM : PHONE_BAND_BOTTOM_READING} left-[28px] right-[16px] z-10 ` +
+            /* 🔴 **`justify-end` 를 뺐다 — 그것 때문에 과거 채팅을 못 올려 봤다**
+                 (편집장 2026-10-06: 「스크롤 하면서 과거 채팅 볼 수 있는 거지? 전처럼」).
+
+               `justify-content:flex-end` + `overflow-y-auto` 는 알려진 함정이다 — 넘친 내용이
+               **위로 나가는데 스크롤 영역에 안 잡혀** 영영 닿을 수 없다. 브라우저 실측:
+
+                   전: scrollHeight 200 = clientHeight 200  →  **스크롤 불가**(첫 줄은 띠 밖 top 116)
+                   후: scrollHeight **303** > 200           →  올려서 첫 줄이 보인다
+
+               대신 **첫 자식에 `mt-auto`** 를 준다(`[&>*:first-child]:mt-auto`). 줄이 적을 때
+               아래에 붙는 성질은 그대로이고, 넘칠 때만 스크롤이 생긴다.
+               ⚠️ 이 띠는 2026-10-01 에 「상한 → 스크롤로」 바꾸며 스크롤을 전제했는데,
+                  `justify-end` 가 남아 **그때부터 줄곧 스크롤이 죽어 있었다.** */
+            "flex flex-col [&>*:first-child]:mt-auto overflow-y-auto overscroll-contain stage-band-fade " +
               /* 🔴 띠 아래 여백 — `md:` 는 **시안의 317 그대로**, 넓고 키 큰 화면에서만 380 으로 비킨다
                  (띠 328→265px, 한 줄쯤 덜 보인다). 카드를 키우느라 내준 자리다.
                  ⚠️ 이 값은 카드판 폭·「톡!」 큐와 **한 셋**이다 — 세 값이 다 `stageWideCards.ts` 에 있다.
