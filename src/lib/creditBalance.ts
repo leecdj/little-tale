@@ -91,3 +91,29 @@ export function creditBalanceLine(balance: CreditBalance): string | null {
   if (balance < 1) return null;
   return `남은 이야기 ${balance}권`;
 }
+
+/**
+ * 벽을 띄우기 전에 **이용권으로 조용히 열 수 있는가** (묶음 Task 9).
+ *
+ * 서버는 이용권을 **보지 않는다** — Q5 를 미결제로 보고 403 을 준다. 그래서 중계가 프런트다:
+ * 403 을 받으면 ⑴잔량이 있으면 한 장 써서 이어가고 ⑵없으면 벽을 띄운다.
+ *
+ * 🔴 **`dbStoryId` 를 요구한다.** 차감 RPC 가 「이 책에 한 장」을 쓰는 구조라 대상 책이 없으면
+ *    쓸 수가 없다. 없는데 시도하면 **이용권만 사라지고 책은 안 열리는** 모양이 가능해진다 —
+ *    환불 근거도 애매한 가장 나쁜 실패다. 없으면 벽으로 간다(벽은 DB row 없이도 뜬다 · D1).
+ *
+ * ⚠️ **「조회 중」에는 쓰지 않는다.** 기다렸다 쓰면 그 몇 초 동안 벽도 안 뜨고 다음 질문도
+ *    안 와서 **아이 화면이 멈춘 것처럼** 보인다. 모르면 벽을 띄운다 — 이용권이 있는 사람이
+ *    벽을 한 번 보는 것은 **되돌릴 수 있는** 실수고, 멈춘 화면은 아니다.
+ *
+ * ⚠️ 이 함수는 **쓸지 말지만** 정한다. 실제로 빠졌는지는 서버가 답한다 — 잔량이 1이라고
+ *    읽었어도 다른 탭이 먼저 썼을 수 있다. 그래서 호출부는 402 를 **정상 분기**로 다룬다.
+ */
+export function shouldSpendCredit(s: {
+  creditBalance: CreditBalance;
+  dbStoryId: string | null;
+}): boolean {
+  if (typeof s.creditBalance !== "number") return false;
+  if (s.creditBalance < 1) return false;
+  return typeof s.dbStoryId === "string" && s.dbStoryId.trim() !== "";
+}

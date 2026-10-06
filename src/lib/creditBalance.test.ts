@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import {
   creditBalanceFromLots,
   shouldShowPaywall,
+  shouldSpendCredit,
   creditBalanceLine,
   type CreditLotRow,
 } from "./creditBalance.ts";
@@ -102,5 +103,45 @@ test("🔴 재화 낱말을 쓰지 않는다 — 「코인·포인트·충전」
   const line = creditBalanceLine(5) ?? "";
   for (const banned of ["코인", "포인트", "충전", "크레딧"]) {
     assert.ok(!line.includes(banned), `「${banned}」이 책장 줄에 있다`);
+  }
+});
+
+/* ── 이용권으로 조용히 열까 ────────────────────────────── */
+
+const STORY = "11111111-2222-3333-4444-555555555555";
+
+test("잔량이 있고 대상 책이 있으면 쓴다", () => {
+  assert.equal(shouldSpendCredit({ creditBalance: 1, dbStoryId: STORY }), true);
+  assert.equal(shouldSpendCredit({ creditBalance: 5, dbStoryId: STORY }), true);
+});
+
+test("잔량이 0이면 안 쓴다 — 벽이 뜬다", () => {
+  assert.equal(shouldSpendCredit({ creditBalance: 0, dbStoryId: STORY }), false);
+});
+
+test("🔴 대상 책이 없으면 **안 쓴다** — 이용권만 사라지고 책은 안 열리는 모양을 막는다", () => {
+  for (const id of [null, "", "   "]) {
+    assert.equal(
+      shouldSpendCredit({ creditBalance: 3, dbStoryId: id }),
+      false,
+      `dbStoryId=${JSON.stringify(id)} 인데 쓰려 한다`,
+    );
+  }
+});
+
+test("🔴 「조회 중」엔 안 쓴다 — 기다리면 아이 화면이 멈춘 것처럼 보인다", () => {
+  assert.equal(shouldSpendCredit({ creditBalance: "loading", dbStoryId: STORY }), false);
+});
+
+test("🔴 「영영 안 옴」에도 안 쓴다 — 비로그인은 쓸 이용권 자체가 없다", () => {
+  assert.equal(shouldSpendCredit({ creditBalance: "unavailable", dbStoryId: STORY }), false);
+});
+
+test("🔴 벽과 차감은 **동시에 참이 될 수 없다** — 둘 다 뜨면 결제하고도 한 장이 빠진다", () => {
+  const balances = [0, 1, 3, "loading", "unavailable"] as const;
+  for (const b of balances) {
+    const wall = shouldShowPaywall({ creditBalance: b });
+    const spend = shouldSpendCredit({ creditBalance: b, dbStoryId: STORY });
+    assert.ok(!(wall && spend), `잔량 ${String(b)} 에서 벽과 차감이 둘 다 참이다`);
   }
 });

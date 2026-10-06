@@ -219,6 +219,42 @@ export async function createPaymentOrder(
 }
 
 /**
+ * 이용권 한 장으로 이 책을 연다 (묶음 Task 9).
+ *
+ * 서버 RPC(`spend_story_credit`)가 **한 트랜잭션**으로 소유권 확인 · 책 잠금 · lot 잠금 ·
+ * 차감 · `paid` 마킹을 한다. 둘로 나누면 사이에서 실패했을 때 **이용권만 사라지고 책은
+ * 안 열린다**(결제 기록도 없어 환불 근거가 애매해진다).
+ *
+ * ## 돌아오는 값 셋 — 호출부가 **다르게** 다뤄야 한다
+ *
+ *   `opened`   한 장 빠졌고 책이 열렸다 → 이야기를 잇는다
+ *   `already`  **이미 열려 있던 책**이라 한 장도 안 빠졌다 → 이야기를 잇는다(차감 없음).
+ *              다른 탭이 먼저 열었거나, 같은 탭에서 두 번 눌렀을 때 온다.
+ *   `none`     쓸 이용권이 없다(402) → **벽을 띄운다.**
+ *              🔴 이건 **정상 분기**다. 화면이 「1권 남음」으로 읽었어도 그 사이 다른 탭이
+ *                 먼저 썼을 수 있다 — 잔량 판정은 화면이 하고 **진실은 서버가 쥔다.**
+ *   `error`    네트워크·서버 오류 → 벽을 띄운다(안전한 쪽).
+ */
+export async function spendStoryCredit(
+  storyId: string,
+): Promise<{ result: 'opened' | 'already' | 'none' | 'error' }> {
+  const { data, error } = await supabase.functions.invoke('spend-credit', {
+    body: { storyId },
+  });
+  if (error) {
+    // ⚠️ `error.context`는 **소비되지 않은 Response**라 body가 ReadableStream이다 —
+    //    clone().text()로 읽지 않으면 402인지 500인지 구분이 통째로 뭉개진다(F9 교훈).
+    const { status } = await readInvokeError(error);
+    if (status === 402) return { result: 'none' };
+    console.error('spendStoryCredit failed', error);
+    return { result: 'error' };
+  }
+  const d = data as { ok?: boolean; already?: boolean } | null;
+  if (!d?.ok) return { result: 'error' };
+  return { result: d.already === true ? 'already' : 'opened' };
+}
+
+/**
  * 결제 승인 — 서버측 confirm-payment Edge(service role)로 payment_status='paid' 마킹.
  * 클라이언트는 더 이상 stories.payment_status를 직접 UPDATE하지 않는다(RLS로 봉쇄됨).
  * storyId 없으면 서버가 유저의 in-progress row를 해석해 마킹한다.

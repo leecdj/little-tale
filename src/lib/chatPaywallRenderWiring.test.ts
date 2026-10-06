@@ -33,18 +33,28 @@ const codeOnly = (s: string) =>
   s.split("\n").filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*")).join("\n");
 const studio = codeOnly(readFileSync(join(srcDir, "pages", "StoryStudio.tsx"), "utf8"));
 
-test("① [OFF 동결] 페이월을 여는 곳은 403 분기 셋뿐이다", () => {
+test("① [OFF 동결] 페이월을 여는 곳은 **한 곳**이고, 403 분기 셋이 거기로 모인다", () => {
+  /* 🔴 2026-10-07 에 «셋»에서 «하나»로 바뀌었다. 종전엔 403 분기 셋이 각자
+     `setChatPaywallOpen(true)` 를 불렀고, 이 가드는 그 수가 정확히 3 인지를 봤다.
+     묶음(이용권)이 붙으면서 그 모양이 **위험**해졌다 — 벽을 띄우기 전에 「잔량이 있으면
+     한 장 쓰고 지나간다」가 끼는데, 복제된 세 자리 중 **한 곳만** 배선하면 같은 부모가
+     어떤 경로로 막혔느냐에 따라 어떤 날은 열리고 어떤 날은 벽을 본다.
+     그래서 셋을 `openPaywallOrSpendCredit` 하나로 모았다.
+
+     이 가드가 지키는 계약은 **그대로**다: 벽이 뜨는 입구가 통제돼 있는가.
+     다만 이제 「셋이 각자」가 아니라 「하나로 모였는가 + 셋이 전부 그리로 가는가」를 센다. */
   const opens = studio.match(/setChatPaywallOpen\(true\)/g) ?? [];
   assert.equal(
     opens.length,
-    3,
-    `setChatPaywallOpen(true) 호출이 ${opens.length}곳이다 — 403 분기 3곳이어야 한다. ` +
-      `늘었다면 서버 플래그와 무관하게 페이월이 뜰 수 있다는 뜻이고, 그러면 "플래그 OFF에서 ` +
-      `오늘과 동일"이 더 이상 참이 아니다`,
+    1,
+    `setChatPaywallOpen(true) 호출이 ${opens.length}곳이다 — 입구는 하나여야 한다. ` +
+      `늘었다면 그 자리에만 이용권 차감이 빠져 묶음을 산 부모가 다시 벽을 본다`,
   );
+  const routed = studio.match(/await openPaywallOrSpendCredit\(/g) ?? [];
+  assert.equal(routed.length, 3, `403 경로는 셋인데 ${routed.length}곳만 그 입구로 간다`);
   // 각 호출이 실제로 403 판정 뒤에 있는지는 chatPaywallCallSiteWiring.test.ts가 본다.
   const judgements = studio.match(/isChatPaywallResponse\(response\)/g) ?? [];
-  assert.equal(judgements.length, 3, "403 판정 수와 페이월 열기 수가 어긋난다");
+  assert.equal(judgements.length, 3, "403 판정 수와 페이월 경로 수가 어긋난다");
 });
 
 test("② 페이월이 떠 있으면 선택 카드가 함께 서지 않는다 (카드 탭 = 다음 턴 요청)", () => {
@@ -94,13 +104,20 @@ test("③ 결제 후 재개는 deliverHeldQuestion 하나다 — 새 story-quest
   );
 });
 
-test("④ 세 호출부가 막힌 턴을 보존한다 — 없으면 결제 후 재개할 번호가 사라진다", () => {
-  const holds = studio.match(/chatPaywallHeldRef\.current = /g) ?? [];
+test("④ 막힌 턴이 보존된다 — 없으면 결제 후 재개할 번호가 사라진다", () => {
+  /* 🔴 2026-10-07: 보존이 세 자리에 복제돼 있던 것을 `openPaywallOrSpendCredit` 한 곳으로 모았다
+     (①의 같은 이유). 그래서 「3곳 이상」이 아니라 **「그 입구가 보존한다 + 셋이 거기로 간다」**를 잰다.
+     계약은 그대로다: Q3 답변 직후의 페이월은 `heldQuestionNumber`(블록 메시지 전용)로
+     되도출되지 않으므로, 막힌 턴을 **그 순간에** 붙잡아 두지 않으면 재개할 번호가 사라진다. */
+  const at = studio.indexOf("const openPaywallOrSpendCredit");
+  assert.ok(at > 0, "openPaywallOrSpendCredit 을 못 찾았다 — 이름이 바뀌었으면 이 가드도 갱신할 것");
+  const body = studio.slice(at, at + 1200);
   assert.ok(
-    holds.length >= 3,
-    `막힌 턴 보존이 ${holds.length}곳뿐이다 — 403 분기 3곳 모두에 있어야 한다. ` +
-      `Q3 답변 직후의 페이월은 heldQuestionNumber(블록 메시지 전용)로 되도출되지 않는다`,
+    body.includes("chatPaywallHeldRef.current = held"),
+    "입구가 막힌 턴을 보존하지 않는다 — 결제·차감 뒤 재개할 번호가 사라진다",
   );
+  const routed = studio.match(/await openPaywallOrSpendCredit\(/g) ?? [];
+  assert.equal(routed.length, 3, `403 분기 셋 중 ${routed.length}곳만 그 입구로 간다`);
 });
 
 test("⑤ 결제 복귀 표식은 챗이 심고 착지가 소비한다 — 오펀 금지", () => {
@@ -437,11 +454,18 @@ test("⑮ [계측] chat_paywall 3단이 같은 dedup 스코프를 쓴다", () =>
     "trackChatPaywallShown 헬퍼가 없다 — 세 403 분기가 각자 계측하면 스코프 갱신을 " +
       "빠뜨리는 분기가 생긴다",
   );
+  /* 🔴 2026-10-07: 「3곳」에서 **「1곳」**으로 바뀌었다. 403 분기 셋이 각자 계측하던 것을
+     `openPaywallOrSpendCredit` 하나로 모았다(① 참조 — 벽 앞에 이용권 차감이 끼면서
+     복제된 자리 중 하나만 배선되는 사고를 구조로 막아야 했다).
+     🔴 지키는 성질은 **더 강해졌다**: 종전엔 「세 분기가 전부 헬퍼를 쓴다」였는데
+     이제 「발화 자리가 아예 하나뿐」이라 빠뜨릴 분기 자체가 없다.
+     ⚠️ 그리고 그 한 곳은 **벽을 실제로 띄울 때만** 쏜다 — 차감으로 지나간 턴까지 세면
+        분모가 부풀어 전환율이 실제보다 낮게 읽힌다. 그 순서는 `creditBypassWiring.test.ts`. */
   const shownCalls = studio.match(/trackChatPaywallShown\(\)/g) ?? [];
   assert.equal(
     shownCalls.length,
-    3, // 403 분기 3곳(정의부는 `= () => {` 라 이 정규식에 안 걸린다)
-    `trackChatPaywallShown 호출이 ${shownCalls.length}곳이다 — 403 분기 3곳이어야 한다`,
+    1, // 공용 입구 1곳(정의부는 `= () => {` 라 이 정규식에 안 걸린다)
+    `trackChatPaywallShown 호출이 ${shownCalls.length}곳이다 — 공용 입구 1곳이어야 한다`,
   );
   assert.ok(
     !/void trackFunnel\("chat_paywall_shown"\)/.test(studio),
