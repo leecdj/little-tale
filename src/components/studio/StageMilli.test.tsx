@@ -122,7 +122,7 @@ test('자리는 ADR-0060 확정 표 — 왼쪽·바닥은 그대로, **높이만
   const cn = root(container).className;
   /* 🔴 폰 왼쪽은 −63 → **−54**(편집장 확정 2026-10-01). 몸짓 12장이 팔을 벌리며 잉크가
      넓어져 세 포즈의 손끝이 잘렸다 — 경위는 `milliStagePose.ts` 의 `MILLI_INK_LEFT` 주석. */
-  for (const c of ['left-[-54px]', 'bottom-[80px]', 'md:left-[-34px]', 'md:bottom-[15px]'])
+  for (const c of ['left-[-25px]', 'bottom-[80px]', 'md:left-[-34px]', 'md:bottom-[15px]'])
     expect(cn, `${c} 가 없다 — 표를 안 따르면 밀리가 땅에서 뜨거나 화면 밖으로 나간다`).toContain(c);
 });
 
@@ -177,4 +177,40 @@ test('그림이 실재하는 파일을 가리킨다 — 전 포즈', () => {
     const img = container.querySelector('img')!;
     expect(img.getAttribute('src')).toMatch(/^\/characters\/milli-stage\/[0-9]{2}-[a-z-]+\.webp$/);
   }
+});
+
+
+/*
+ * 🔴 **높이와 왼쪽은 한 쌍이다** (편집장 2026-10-06: 「밀리가 너무 왼쪽으로 치우쳐 있다」).
+ *
+ * `left` 의 뜻은 「**잉크**(실제 그림)가 화면 안쪽에서 시작하게 투명 여백만큼만 밀어낸다」이고,
+ * 그 여백은 **폭에 비례**한다 — `MILLI_INK_LEFT`(0.1507) × 폭. 폭은 높이에 비례한다
+ * (캔버스 962×920).
+ *
+ * 내가 높이만 340 → 160 으로 줄이고 `left` 를 그대로 둬서 폭이 356 → 167 이 됐는데도
+ * 54px 을 밀어내 **밀리의 32% 가 화면 밖으로 잘렸다**(실측: 보이는 폭 113px).
+ * 0.1507 × 167 ≈ **25** 로 고쳤다 → 잘림 **15%**, 보이는 폭 **142px**.
+ *
+ * 이 가드가 **그 비례를 센다** — 다음에 높이를 바꾸면 여기서 먼저 빨개진다.
+ */
+test('🔴 [한 쌍] 폰 왼쪽 오프셋이 높이에서 나온 잉크 비율과 맞는다', () => {
+  const INK = 0.1507;              // MILLI_INK_LEFT
+  const CANVAS = { w: 962, h: 920 };
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
+  const cn = root(container).className;
+
+  const hCap = Number(/h-\[min\((\d+)px/.exec(cn)?.[1]);
+  const left = Number(/(?:^|\s)left-\[-(\d+)px\]/.exec(cn)?.[1]);
+  expect(Number.isFinite(hCap) && Number.isFinite(left), '높이 상한이나 left 를 못 읽었다').toBe(true);
+
+  const width = hCap * CANVAS.w / CANVAS.h;
+  const want = INK * width;
+  expect(
+    Math.abs(left - want) <= 2,
+    `폰 left 가 ${left}px 인데 높이 ${hCap}px(폭 ${width.toFixed(0)}px)에서는 ` +
+    `${want.toFixed(1)}px 이어야 한다 — 높이만 바꾸고 left 를 안 바꾸면 밀리가 화면 밖으로 잘린다`,
+  ).toBe(true);
+  /* 실측 앵커: 390 폭에서 보이는 폭이 **140px 이상**이어야 「치우쳐 보이지 않는다」. */
+  expect(width - left >= 140,
+    `보이는 폭이 ${(width-left).toFixed(0)}px — 140px 미만이면 치우쳐 보인다`).toBe(true);
 });
