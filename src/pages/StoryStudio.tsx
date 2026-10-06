@@ -95,7 +95,7 @@ import { saveDraftPortrait, loadDraftPortrait, clearDraftPortrait, type DraftPor
 import { uploadPortraitToStorage } from "@/lib/uploadPortrait";
 import { CHAT_LOGIN_RETURN_KEY, CHAT_LOGIN_RETURN_TO, paidInThisSession, serializeChatLoginReturn, shouldReopenPaywallOnReturn } from "@/lib/chatLoginReturn";
 import { writeStoryHandoff, stripDataUrlPortraits } from "@/lib/sessionHandoff";
-import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
+import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload, spendStoryCredit } from "@/lib/storyPersistence";
 import { bookAnswers } from "@/lib/companionAnswers";
 import type { Json } from "@/integrations/supabase/types";
 import { milliHeroFor } from "@/lib/gameHero";
@@ -140,6 +140,8 @@ import { readPendingStoryStart } from '@/lib/pendingStoryStart';
 import { trackFunnel } from '@/lib/funnelClient';
 import { isChatPaywallResponse } from "@/lib/chatPaywallResponse";
 import { ChatPaywall } from "@/components/ChatPaywall";
+import { useCreditBalance } from "@/hooks/useCreditBalance";
+import { shouldSpendCredit } from "@/lib/creditBalance";
 import { CheckoutSheet } from "@/components/CheckoutSheet";
 import { resolvePayGate } from "@/lib/payStepGate";
 import { CHAT_PAY_RETURN_KEY, serializeChatPayReturn } from "@/lib/chatPayReturn";
@@ -713,7 +715,19 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       ),
   );
   /** 페이월 패널에서 부모가 결제로 넘어갔는가 — 시트(`CheckoutSheet`)의 open. */
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  /**
+   * 이용권 잔량 (묶음 Task 9). 🔴 **아이 화면에 그리지 않는다** — 재화를 세어 보여주면
+   * 수집 루프가 생긴다(ADR-0064 결정 2). 여기서는 오직 «벽을 띄울까 / 한 장 쓸까» 판정에만 쓴다.
+   */
+  const { balance: creditBalance, refresh: refreshCreditBalance } = useCreditBalance();
+
+  const [checkoutOpen, setCheckoutOpen] = useState(
+    // [dev 검수 2026-10-06] `?_popup=chat-checkout` — **챗 변형**의 결제 시트를 그대로 연다.
+    // 묶음(1·3·5권) 화면은 이 변형에서만 라이브와 같은 문구를 쓴다(`pay-checkout` 은 레거시다).
+    // 🔴 `canOpenChatCheckout` 가드를 건너뛰므로 DB 책 없이도 열린다 — 검수 전용이고,
+    //    프로덕션 번들에서는 `devPopup()` 이 항상 null 이라 종전과 byte-동일하다.
+    () => devPopup() === "chat-checkout",
+  );
   /**
    * [Fix round 2 — Important] `openChatCheckout`이 `saveProgressToDb()`를 기다리는 동안 —
    * 참이면 `ChatPaywall`의 결제 버튼이 스피너로 바뀌고 눌리지 않는다. 이 state가 없던
@@ -1800,10 +1814,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
           // [Task 8] 막힌 턴을 담아 둔다 — 결제가 끝나면 `flushHeldQuestion`이 이 번호로
           //   같은 요청을 다시 쏜다(재개 경로 신설 금지). 이 자리는 메시지 배열에서
           //   되도출되지 않는다 — `heldQuestionNumber`는 블록 메시지에서만 번호를 준다.
-          chatPaywallHeldRef.current = held;
-          setChatPaywallOpen(true);
-          setIsLoading(false);
-          trackChatPaywallShown();
+          await openPaywallOrSpendCredit(held);
           return { ok: true };
         }
         heldQuestionRef.current = held;
@@ -2541,10 +2552,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
           // [Task 8] 막힌 턴을 담아 둔다 — 결제가 끝나면 `flushHeldQuestion`이 이 번호로
           //   같은 요청을 다시 쏜다(재개 경로 신설 금지). 이 자리는 메시지 배열에서
           //   되도출되지 않는다 — `heldQuestionNumber`는 블록 메시지에서만 번호를 준다.
-          chatPaywallHeldRef.current = { question: plan.questionNumber, ctx: qa };
-          setChatPaywallOpen(true);
-          setIsLoading(false);
-          trackChatPaywallShown();
+          await openPaywallOrSpendCredit({ question: plan.questionNumber, ctx: qa });
           return;
         }
         throw new Error(`story-questions ${response.status}`);
@@ -3125,10 +3133,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
           // [Task 8] 막힌 턴을 담아 둔다 — 결제가 끝나면 `flushHeldQuestion`이 이 번호로
           //   같은 요청을 다시 쏜다(재개 경로 신설 금지). 이 자리는 메시지 배열에서
           //   되도출되지 않는다 — `heldQuestionNumber`는 블록 메시지에서만 번호를 준다.
-          chatPaywallHeldRef.current = { question: nextQuestion, ctx: previousAnswers };
-          setChatPaywallOpen(true);
-          setIsLoading(false);
-          trackChatPaywallShown();
+          await openPaywallOrSpendCredit({ question: nextQuestion, ctx: previousAnswers });
           return;
         }
 
@@ -3688,6 +3693,56 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     // 표식은 이 탭에서 쓸 일이 끝났다(리다이렉트가 없었으므로 착지도 없다).
     try { sessionStorage.removeItem(CHAT_PAY_RETURN_KEY); } catch { /* 정리성 — 실패 무해 */ }
     void deliverHeldQuestion();
+  };
+
+  /**
+   * 서버가 403(`chat_paywall_required`)을 줬다 — **벽을 띄울까, 이용권 한 장을 쓸까**.
+   *
+   * 🔴 **서버는 이용권을 보지 않는다.** `chatPaywallGate` 는 「이 책이 결제됐나」만 보고 403 을
+   *    준다. 그래서 묶음을 산 부모의 두 번째 책도 **똑같이 403 이 온다** — 중계가 여기다.
+   *    이 함수가 없으면 3권을 사도 두 번째 책에서 다시 결제 화면을 만난다.
+   *
+   * 🔴 **세 호출부가 전부 이 함수를 통과한다.** 종전엔 같은 다섯 줄이 세 군데 복제돼 있었고,
+   *    그 모양이면 차감을 **한 군데만** 붙이는 사고가 난다(그러면 어떤 경로로 막혔느냐에 따라
+   *    같은 부모가 어떤 날은 열리고 어떤 날은 벽을 본다). 복제를 먼저 지우고 붙였다.
+   *
+   * ## 차감이 성공해도 «열렸다»가 두 가지다
+   *
+   *   `opened`   한 장 빠지고 책이 열렸다
+   *   `already`  **이미 열려 있던 책** — 한 장도 안 빠졌다(다른 탭이 먼저 열었거나 두 번 눌렀다)
+   *
+   * 둘 다 **이야기를 잇는다.** 다른 것은 잔량뿐이라 화면 판정에 영향이 없다.
+   *
+   * ## 실패는 전부 벽으로 — 그게 안전한 쪽이다
+   *
+   * `none`(402)은 **정상 분기**다. 화면이 「1권 남음」으로 읽었어도 그 사이 다른 탭이 먼저
+   * 썼을 수 있다 — 잔량 판정은 화면이 하고 **진실은 서버가 쥔다.** 벽이 뜨면 결제하면 된다.
+   * `error`도 벽이다 — 열어 주는 쪽으로 실패하면 **공짜로 책이 열린다.**
+   *
+   * ⚠️ `trackChatPaywallShown()` 은 **벽을 실제로 띄울 때만** 부른다. 차감으로 지나간 턴까지
+   *    세면 퍼널의 「벽을 봤다」가 부풀고, 전환율이 실제보다 낮게 읽힌다.
+   */
+  const openPaywallOrSpendCredit = async (
+    held: { question: number; ctx: Array<{ question: string; answer: string }> },
+  ) => {
+    chatPaywallHeldRef.current = held;
+    setIsLoading(false);
+
+    const storyId = dbStoryIdRef.current;
+    if (shouldSpendCredit({ creditBalance, dbStoryId: storyId }) && storyId) {
+      const { result } = await spendStoryCredit(storyId);
+      if (result === "opened" || result === "already") {
+        // 잔량이 줄었다 — 책장 줄과 다음 턴 판정이 옛 수를 쓰지 않게 다시 읽는다.
+        refreshCreditBalance();
+        // 🔴 **재개 경로를 새로 만들지 않는다** — 결제가 끝났을 때와 같은 자리를 탄다.
+        //    (이 함수가 heldRef 를 올리고 `deliverHeldQuestion` 까지 한다.)
+        resumeChatAfterPayment();
+        return;
+      }
+    }
+
+    setChatPaywallOpen(true);
+    trackChatPaywallShown();
   };
 
   // Auto-save every answer

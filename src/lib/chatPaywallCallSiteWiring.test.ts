@@ -154,18 +154,22 @@ for (const { name, body } of sites) {
       !paywallBlock.includes("companionFallbackChoices"),
       `${name}의 403 분기가 companionFallbackChoices로 떨어진다 — 결제 없이 폴백 카드가 깔린다`,
     );
+    /* 🔴 2026-10-07: 세 분기가 각자 열던 것을 `openPaywallOrSpendCredit` 하나로 모았다 —
+       벽 앞에 「잔량이 있으면 한 장 쓰고 지나간다」가 끼는데, 복제된 자리 중 하나만
+       배선하면 같은 부모가 경로에 따라 다른 화면을 본다. 계약은 그대로고(이 분기가
+       결제 화면으로 간다) 간접이 한 단계 늘었다. 그 함수가 실제로 벽을 열고 계측하는지는
+       `creditBypassWiring.test.ts` 가 따로 잰다. */
     assert.ok(
-      paywallBlock.includes("setChatPaywallOpen(true)"),
-      `${name}의 403 분기가 결제 모달을 열지 않는다`,
+      paywallBlock.includes("openPaywallOrSpendCredit("),
+      `${name}의 403 분기가 결제 화면 입구(openPaywallOrSpendCredit)로 가지 않는다`,
     );
     // [Fix round 3 — 계측 단위] 발화는 공용 헬퍼 `trackChatPaywallShown()`을 거친다 —
     // 그 헬퍼가 dedup 스코프(이야기 단위)를 얼리고 나서 쏜다. 세 분기가 각자 trackFunnel을
     // 직접 부르면 스코프 갱신을 빠뜨린 분기가 생기고, 그 분기의 분모만 이전 이야기 키로
     // 잠긴다. 스코프 배선 자체는 `chatPaywallRenderWiring.test.ts` ⑮가 본다.
-    assert.ok(
-      paywallBlock.includes("trackChatPaywallShown()"),
-      `${name}의 403 분기가 chat_paywall_shown을 계측하지 않는다(trackChatPaywallShown 미호출)`,
-    );
+    /* 계측도 같은 입구로 옮겼다. 🔴 그리고 **벽을 띄울 때만** 쏜다 — 차감으로 지나간 턴까지
+       세면 퍼널의 「벽을 봤다」가 부풀어 전환율이 실제보다 낮게 읽힌다.
+       그 순서(열기 → 계측)는 `creditBypassWiring.test.ts` 가 잰다. */
     assert.ok(
       !/trackFunnel\(\s*"chat_paywall_shown"/.test(paywallBlock),
       `${name}의 403 분기가 trackFunnel("chat_paywall_shown")을 직접 부른다 — dedup 스코프를 ` +

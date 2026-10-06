@@ -35,6 +35,69 @@ export const DIGITAL_STORY_PRODUCT = {
 
 export type DigitalCheckoutProduct = typeof DIGITAL_STORY_PRODUCT;
 
+/* ────────────────────── 묶음(3·5권) — 프런트 카탈로그 ────────────────────── */
+
+/**
+ * 🔴 **표시 전용이다. 청구액의 진실은 서버다**(`supabase/functions/_shared/pricing.ts`).
+ *    프런트는 결제 요청에 **상품 키만** 보내고 금액을 보내지 않는다 —
+ *    보내면 위조로 5권을 9,900원에 사는 길이 열린다.
+ *    두 곳의 숫자가 갈리면 「화면엔 23,700인데 청구는 다른 금액」이 된다.
+ *    `pricingSync.test.ts` 가 두 파일을 읽어 CI 에서 강제한다.
+ *
+ * ⚠️ 묶음은 `VITE_BUNDLE` 이 꺼져 있으면 **화면에 없다**(`bundleFlag.ts`).
+ *    서버도 `BUNDLE_ENABLED` 로 따로 막는다 — 프런트 플래그는 Edge 를 못 막기 때문이다.
+ */
+export type CheckoutProductKey = "single" | "bundle3" | "bundle5";
+
+export interface CheckoutProductOption {
+  key: CheckoutProductKey;
+  /** 몇 권짜리인가 — 지금 여는 책을 포함한다 */
+  books: number;
+  /** 총액(원) */
+  price: number;
+  /** 버튼·카드에 쓰는 짧은 이름 */
+  label: string;
+}
+
+/**
+ * 🔴 **기본 선택은 1권이다.** 비싼 쪽을 미리 골라 두지 않는다(다크패턴 금지, ADR-0064).
+ *    배열 순서가 곧 화면 순서이고, 첫 항목이 기본값이다.
+ */
+export const CHECKOUT_PRODUCTS: readonly CheckoutProductOption[] = [
+  { key: "single", books: 1, price: 9900, label: "1권" },
+  { key: "bundle3", books: 3, price: 23700, label: "3권" },
+  { key: "bundle5", books: 5, price: 34500, label: "5권" },
+];
+
+export const DEFAULT_CHECKOUT_PRODUCT_KEY: CheckoutProductKey = "single";
+
+/** 권당 가격 — **결제 시트 표시 전용**. 페이월(챗 벽)에는 쓰지 않는다(ADR-0064 결정 7). */
+export function perBookPrice(o: CheckoutProductOption): number {
+  return Math.round(o.price / o.books);
+}
+
+/**
+ * 「따로 사면 N원」 — 취소선 옆에 붙는 **레이블이 계약이다**(ADR-0064).
+ * 🔴 「할인」이라고 쓰지 않는다. 우리는 **저렴**한 것이지 할인하는 것이 아니다 —
+ *    할인은 「원래 비싼데 깎아 준다」를 뜻하고, 그러면 정가가 부풀려졌다는 인상을 남긴다.
+ */
+export function separatelyPrice(o: CheckoutProductOption): number {
+  return o.books * 9900;
+}
+
+/* 🪦 `SEPARATELY_LABEL`("따로 사면") 은 **은퇴했다**(편집장 2026-10-06 「그 워딩 없애고
+   숫자만, 진짜 하는 것처럼 깔끔하게」). 작대기 옆에 레이블 없이 금액만 선다.
+   남겨 두면 소비처 0건의 orphan 이 되고, 다음 사람이 「쓰던 건가」를 다시 판정해야 한다.
+
+   되살리려거든 이유부터 확인할 것: 레이블의 일은 「작대기가 *원래 이 값이었다*로 읽히는 것」을
+   막는 거였다. 지금은 **1권 칸이 ₩9,900 을 바로 옆에 보여주므로** 부모가 29,700 = 9,900 × 3 을
+   그 자리에서 검산할 수 있어 그 역할이 화면 배치로 넘어갔다 — 세로 카드 시절엔 그게 없었다. */
+
+/** 상품 키로 찾기 — 모르는 키는 `null`(서버와 같은 입장: 기본값으로 떨어뜨리지 않는다). */
+export function findCheckoutProduct(key: unknown): CheckoutProductOption | null {
+  return CHECKOUT_PRODUCTS.find((p) => p.key === key) ?? null;
+}
+
 /**
  * 🔴 서비스 제공기간 — **표기 자체가 결제 심사 요건이다**(2026-08-13 토스페이먼츠 계약 심사).
  *

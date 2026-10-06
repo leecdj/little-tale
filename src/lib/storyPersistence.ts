@@ -161,7 +161,16 @@ export async function mergePagesToDb(
  * 서버가 금액·대상 스토리를 먼저 기록한다(금액 위조 차단의 전제 — 보안 10단계 ②).
  * 반환된 orderId·amount를 그대로 결제창에 넘긴다(클라 재계산 금지).
  */
-export async function createPaymentOrder(storyId?: string): Promise<CreateOrderResult> {
+export async function createPaymentOrder(
+  storyId?: string,
+  /**
+   * 🔴 **상품 키만 보낸다. 금액은 보내지 않는다.**
+   *    금액의 진실은 서버 카탈로그(`_shared/pricing.ts`)이고, 여기서 금액을 실으면
+   *    본문을 고쳐 5권을 9,900원에 사는 길이 열린다. 서버는 모르는 키를 400으로 끊는다.
+   *    생략하면 서버가 'single' 로 읽는다 — 묶음 이전과 같은 동작이다.
+   */
+  productKey?: string,
+): Promise<CreateOrderResult> {
   const { data, error } = await supabase.functions.invoke('create-payment-order', {
     // [공유 귀속 2026-08-04] 이 세션을 데려온 공유 링크를 함께 넘긴다. 서버가 토큰을
     // share id로 바꿔 원장에 남긴다 — 그래야 K가 "같은 기간 비율"이 아니라
@@ -174,11 +183,16 @@ export async function createPaymentOrder(storyId?: string): Promise<CreateOrderR
      *    성공 화면에서 쏘면 가장 중요한 단계가 가장 잘 소실된다. 결제창을 열기 전인 이
      *    자리가 출처가 아직 살아 있는 마지막 지점이다.
      * 🔴 서버는 이 값을 **신뢰하지 않는다** — `normalizeFunnelSource`로 접는다(금액과 같은 원칙).
+     *
+     * [묶음 2026-10-06] `productKey`도 같은 몸통에 실린다(단품 / 3권 / 5권).
+     * 🔴 **금액은 안 보낸다.** 서버가 상품 카탈로그에서 꺼내 쓴다 — 클라이언트가 금액을
+     *    말할 수 있으면 1원으로 책을 여는 길이 생긴다. 보내는 것은 «무엇을 사는가»뿐이다.
      */
     body: {
       storyId: storyId ?? undefined,
       referredByShare: funnelReferral(),
       source: funnelSource(),
+      productKey,
     },
   });
   if (error) {
@@ -202,6 +216,42 @@ export async function createPaymentOrder(storyId?: string): Promise<CreateOrderR
     return { ok: false };
   }
   return { ok: true, orderId: d.orderId, storyId: d.storyId, amount: d.amount };
+}
+
+/**
+ * 이용권 한 장으로 이 책을 연다 (묶음 Task 9).
+ *
+ * 서버 RPC(`spend_story_credit`)가 **한 트랜잭션**으로 소유권 확인 · 책 잠금 · lot 잠금 ·
+ * 차감 · `paid` 마킹을 한다. 둘로 나누면 사이에서 실패했을 때 **이용권만 사라지고 책은
+ * 안 열린다**(결제 기록도 없어 환불 근거가 애매해진다).
+ *
+ * ## 돌아오는 값 셋 — 호출부가 **다르게** 다뤄야 한다
+ *
+ *   `opened`   한 장 빠졌고 책이 열렸다 → 이야기를 잇는다
+ *   `already`  **이미 열려 있던 책**이라 한 장도 안 빠졌다 → 이야기를 잇는다(차감 없음).
+ *              다른 탭이 먼저 열었거나, 같은 탭에서 두 번 눌렀을 때 온다.
+ *   `none`     쓸 이용권이 없다(402) → **벽을 띄운다.**
+ *              🔴 이건 **정상 분기**다. 화면이 「1권 남음」으로 읽었어도 그 사이 다른 탭이
+ *                 먼저 썼을 수 있다 — 잔량 판정은 화면이 하고 **진실은 서버가 쥔다.**
+ *   `error`    네트워크·서버 오류 → 벽을 띄운다(안전한 쪽).
+ */
+export async function spendStoryCredit(
+  storyId: string,
+): Promise<{ result: 'opened' | 'already' | 'none' | 'error' }> {
+  const { data, error } = await supabase.functions.invoke('spend-credit', {
+    body: { storyId },
+  });
+  if (error) {
+    // ⚠️ `error.context`는 **소비되지 않은 Response**라 body가 ReadableStream이다 —
+    //    clone().text()로 읽지 않으면 402인지 500인지 구분이 통째로 뭉개진다(F9 교훈).
+    const { status } = await readInvokeError(error);
+    if (status === 402) return { result: 'none' };
+    console.error('spendStoryCredit failed', error);
+    return { result: 'error' };
+  }
+  const d = data as { ok?: boolean; already?: boolean } | null;
+  if (!d?.ok) return { result: 'error' };
+  return { result: d.already === true ? 'already' : 'opened' };
 }
 
 /**
