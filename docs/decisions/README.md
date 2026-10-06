@@ -90,6 +90,7 @@
 - [ADR-0016](0016-game-shell-silent-portal-ritual.md) — 게임 셸은 서사를 말하지 않는다(챗 단일 화자 — intro/outro 화면·카피 소멸, 카드 탭=시작, 포털 의식 1.3s, BGM 페이드 브리지, 피날레 가시+자동 복귀) · **결정 2·3(카드탭=시작·포털)은 ADR-0042가 대체**
 
 - [ADR-0065](0065-the-payment-carries-its-source.md) — 결제가 자기 출처를 들고 다닌다(원장에 `funnel_source`, 확정 시 퍼널 축으로) · **F4 PII 가드 계약을 「인자 개수」에서 「무엇이 실리나」로 개정**(정규화 산출물만 허용·`toss-webhook`을 가드 대상에 편입) · `direct`를 허용 목록에 추가
+- [ADR-0066](0066-the-planner-writes-behind-a-second-gate.md) — 플래너는 **두 번째 관문** 뒤에서 쓴다(`is_admin_human()` = 이메일만, service_role 불통과) · SECURITY DEFINER 쓰기 함수 0개, **RLS 정책만**이 막는다 · `assert_admin()`이 자기 마이그레이션에서 금지한 「쓰기 함수 추가」를 피한 길
 
 ## 대체된 결정 (superseded)
 
