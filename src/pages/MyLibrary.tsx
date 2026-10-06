@@ -7,6 +7,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FROM_LIBRARY } from '@/lib/previewEntry';
 import { TopNav } from '@/components/TopNav';
+import { useCreditBalance } from "@/hooks/useCreditBalance";
+import { creditBalanceLine } from "@/lib/creditBalance";
 import { CharacterGlyph } from '@/components/CharacterGlyph';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { characterGlyphName } from '@/lib/characterGlyphs';
@@ -61,6 +63,11 @@ const safeLocalStorage = (): Storage | undefined => {
 };
 
 const MyLibrary = () => {
+  /**
+   * 남은 이용권 (묶음 · 편집장 확정 C1 「남은 이야기 N권」 · 배치 B2 「책장 상단 한 줄」).
+   * 🔴 **부모 면이라 여기에만 둔다** — 아이 화면에 재화를 세어 보여주면 수집 루프가 생긴다.
+   */
+  const { balance: creditBalance } = useCreditBalance();
   const navigate = useNavigate();
   const { navigateTo } = useAppNavigation();
   const { toast } = useToast();
@@ -561,7 +568,17 @@ const MyLibrary = () => {
         <div className="flex items-center justify-between mb-6 sm:mb-8">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground">내 동화책</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">만들고 있거나 완성된 이야기들</p>
+            {/* 🔴 **0·모름이면 줄 자체가 없다**(`creditBalanceLine` 이 null 을 돌려준다).
+                「남은 이야기 0권」은 가진 적 없는 사람에게 «잃었다»는 인상을 준다.
+                ⚠️ 설명 줄을 **대체**한다 — 둘을 같이 세우면 머리가 세 줄이 되고,
+                   잔량이 있는 날만 레이아웃이 밀린다. 있을 때 더 쓸모 있는 쪽을 남긴다. */}
+            {creditBalanceLine(creditBalance) ? (
+              <p className="text-sm font-semibold text-primary mt-0.5">
+                {creditBalanceLine(creditBalance)}
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground mt-0.5">만들고 있거나 완성된 이야기들</p>
+            )}
           </div>
           {!currentTabEmpty && (
             <Button
