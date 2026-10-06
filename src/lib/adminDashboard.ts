@@ -21,7 +21,11 @@ export interface KpiSummary {
   generated_at: string;
 }
 
-export interface FunnelStageRow { stage: string; total: number; rank: number }
+export type { FunnelStageRow } from './funnelChain';
+export {
+  FUNNEL_CHAIN, FUNNEL_SIDE_BRANCHES, funnelChainRows, funnelSideRows, biggestDropoff,
+} from './funnelChain';
+import type { FunnelStageRow } from './funnelChain';
 export interface ThemeRow { theme: string; started: number; completed: number; paid: number; completion_rate: number | null }
 export interface DailyRow { day: string; visits: number; previews: number; payments: number; books: number }
 export interface SourceRow { source: string; visits: number; previews: number; payments: number; conversion: number | null }
@@ -306,19 +310,6 @@ export function costVerdict(krw: number): Verdict {
 }
 
 /** 퍼널에서 가장 크게 새는 지점. "다음에 뭘 고칠까"의 답이라 계기판이 직접 지목한다. */
-export function biggestDropoff(rows: FunnelStageRow[]): { from: string; to: string; lostPct: number } | null {
-  const ordered = rows.filter((r) => r.rank < 99).sort((a, b) => a.rank - b.rank);
-  let worst: { from: string; to: string; lostPct: number } | null = null;
-  for (let i = 0; i < ordered.length - 1; i++) {
-    const a = ordered[i];
-    const b = ordered[i + 1];
-    if (a.total <= 0) continue;
-    const lostPct = ((a.total - b.total) / a.total) * 100;
-    if (lostPct <= 0) continue;
-    if (!worst || lostPct > worst.lostPct) worst = { from: a.stage, to: b.stage, lostPct };
-  }
-  return worst;
-}
 
 /** 단계 기계이름 → 사람 말. 화면·AI 답변이 같은 이름을 쓰게 하려고 여기 하나만 둔다. */
 export const STAGE_LABEL: Record<string, string> = {
