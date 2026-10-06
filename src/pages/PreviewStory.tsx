@@ -3262,19 +3262,33 @@ const PreviewStory = () => {
                  동선도 살아 있다 — 편집장이 그 대가를 알고 고른 안이다.
               🔴 **색이 튄다**(편집장 「색이 틔게 해줘」) — 오른쪽 두 아이콘은 `text-foreground`
                  인데 이 버튼만 **피치 면 + 코코아 잉크**다. 이 쌍은 이 리포가 이미 승인해 둔
-                 조합이고(`--peach/20` + `--hero-ink`, 랜딩 히어로 칩·상단바 샘플 알약과 같은 값)
-                 새 색을 만들지 않는다.
-                 🚫 **코랄 잉크(`--primary-ink`)를 피치 면 위에 올리지 말 것** — 그 조합이
-                    4.56:1(AA 하한 4.5, 여유 0.06)이라 알파를 한 칸만 올려도 미달로 떨어진다.
-                    코코아(`--hero-ink`)면 **12.15:1**이다. 근거는 `HomePage.tsx`의 «짝 잉크» 주석.
-              ⚠️ `short:`(가로 폰) 분기는 종전 그대로 둔다 — 거기선 바가 떠 있어서 배경이 필요하다.
-                 피치 면이 이미 있으므로 `short:bg-card/70`은 **덮어쓰지 않게** 뒤에 두지 않는다. */}
+                 조합이고(랜딩 히어로 칩·상단바 샘플 알약과 같은 값) 새 색을 만들지 않는다.
+                 🚫 **코랄 잉크(`--primary-ink`)를 피치 면 위에 올리지 말 것** — 계산값 **4.79:1**로
+                    AA 하한(4.5) 바로 위라 알파를 한 칸만 올려도 미달이다. 코코아(`--hero-ink`)는
+                    **12.67:1**이다. 같은 취지의 선례 = `HomePage.tsx`의 «짝 잉크» 주석.
+
+              ## 🔴 **대비는 모드마다 다시 계산한다 — 위 12.67은 «평상시»의 수다** [검수 FAIL 교훈]
+              처음엔 `short:bg-card/70`을 지우고 「피치 면이 이미 있으니 받침이 필요 없다」고 적었다.
+              **틀렸다.** `short:`(가로 폰)에서는 이 헤더가 `short:bg-transparent` + `absolute`로
+              **책 그림 위에 투명하게 뜬다**(위 헤더 주석) — 뒤가 카드가 아니라 **임의의 삽화**다.
+              그 조건에서 `bg-peach/20`은 받침이 아니다. 계산(검수 뒤 실측):
+
+                  배경          형제(card/70+foreground)   peach/20+hero-ink
+                  흰 그림              12.46:1                 12.67:1
+                  **검은 그림**          **5.91:1**            **1.07:1**  ← 사실상 안 보인다
+
+              이 제품엔 밤·동굴·암전 장면이 실제로 있다. 그래서 `short:`에서 **받침을 되살린다** —
+              다만 `bg-card/70`으로 되돌리면 그 모드에서만 피치가 사라지므로(「색이 튀게」가 죽는다)
+              **`short:bg-peach/85`**로 올린다: 검은 그림 위 **5.10:1**로 형제(5.91)와 사실상 같고,
+              WCAG 1.4.11 비텍스트 하한 3:1을 넉넉히 넘는다. (/70은 3.58로 턱걸이라 안 쓴다.)
+              🔴 **알파를 내리려면 검은 배경 기준으로 다시 계산할 것.** 흰 배경 수치만 보면
+                 /20에서도 12.67이라 «통과»로 읽힌다 — 그 착각이 이 FAIL의 정체다. */}
           <Button
             variant="ghost"
             size="sm"
             aria-label="내 책장으로"
             onClick={() => navigate("/my-library")}
-            className="h-9 w-9 p-0 rounded-xl touch-target bg-peach/20 text-hero-ink hover:bg-peach/35 hover:text-hero-ink short:pointer-events-auto short:backdrop-blur-sm"
+            className="h-9 w-9 p-0 rounded-xl touch-target bg-peach/20 text-hero-ink hover:bg-peach/35 hover:text-hero-ink short:pointer-events-auto short:bg-peach/85 short:backdrop-blur-sm"
           >
             <BookOpen className="w-4 h-4" aria-hidden />
           </Button>
