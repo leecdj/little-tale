@@ -131,3 +131,50 @@ test("🔴 프런트 플래그를 Edge 에서 import 하지 않는다 — Deno �
     "Edge 가 프런트 플래그를 읽는다 — import.meta.env 는 Deno 에 없어 **항상 꺼진다**",
   );
 });
+
+/* ── 승인 시 적립 배선 (Task 6) ─────────────────────────────── */
+
+const CONFIRM = readFileSync(new URL("../confirm-payment/index.ts", import.meta.url), "utf8")
+  .split("\n")
+  .filter((l) => {
+    const t = l.trim();
+    return t && !t.startsWith("//") && !t.startsWith("*") && !t.startsWith("/*");
+  })
+  .join("\n");
+
+test("🔴 적립 권수를 **원장에서** 읽는다 — 요청 본문이 아니라", () => {
+  // 판정은 `grantFromLedger` 안으로 옮겼다(도달성을 실행으로 재려고 — creditGrantReach.test.ts).
+  // 핸들러는 그 함수에 **원장 행**을 넘기기만 한다.
+  assert.ok(/grantFromLedger\(targetLedger/.test(CONFIRM), "원장 기반 판정을 안 쓴다");
+  assert.ok(
+    /story_credit_lots/.test(CONFIRM),
+    "적립 테이블에 쓰지 않는다 — 묶음을 팔고 이용권을 안 준다",
+  );
+  assert.ok(
+    !/body\.productKey|req\.productKey/.test(CONFIRM),
+    "요청 본문의 productKey 를 읽는다 — bundle5 를 보내고 9,900원 내는 길이 열린다",
+  );
+});
+
+test("🔴 중복 적립은 unique 위반(23505)을 성공으로 읽는다 — 재시도·웹훅이 겹친다", () => {
+  assert.ok(
+    /23505/.test(CONFIRM),
+    "unique 위반을 따로 다루지 않는다 — 멱등 재확인이 500 으로 떨어진다",
+  );
+});
+
+test("🔴 적립은 paid 마킹 **뒤**다 — 앞이면 적립 실패가 책을 못 열게 한다", () => {
+  const iPaid = CONFIRM.indexOf('payment_status: "paid"');
+  const iGrant = CONFIRM.indexOf("story_credit_lots");
+  assert.ok(iPaid > 0 && iGrant > 0, "두 지점 중 하나를 못 찾았다");
+  assert.ok(iGrant > iPaid, "적립이 paid 마킹보다 앞이다 — 돈은 나갔는데 책이 안 열린다");
+});
+
+test("🔴 열 책이 없는 주문(묶음만 구매)에 .eq(\"id\", null) 을 쏘지 않는다", () => {
+  const at = CONFIRM.indexOf('payment_status: "paid"');
+  const before = CONFIRM.slice(Math.max(0, at - 300), at);
+  assert.ok(
+    /if\s*\(targetStoryId\)/.test(before),
+    "null 가드가 없다 — 0행을 고치고 성공으로 보고한다(Edge 는 typecheck 대상이 아니라 아무도 안 잡는다)",
+  );
+});

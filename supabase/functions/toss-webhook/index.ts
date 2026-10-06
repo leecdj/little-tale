@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { normalizeFunnelSource } from "../_shared/clientFunnelStages.ts";
 import { assessTossApiResult, type PaymentLedgerRow } from "../_shared/paymentLedger.ts";
+import { grantFromLedger } from "../_shared/storyCredits.ts";
 
 /**
  * 🔴 **레이트리밋을 두지 않는다 — 2026-08-14에 넣었다가 되돌렸다.**
@@ -53,6 +54,39 @@ import { assessTossApiResult, type PaymentLedgerRow } from "../_shared/paymentLe
  *
  * ⚠️ 운영 배선: Toss 개발자센터 > 웹훅에 이 함수 URL을 등록해야 실제로 호출된다.
  */
+/**
+ * 이용권 적립 — confirm-payment 와 **같은 판정 함수**를 쓴다.
+ *
+ * 🔴 두 경로가 각자 판정하면 한쪽이 조용히 약해진다. 재료는 `grantFromLedger` 하나가 만든다.
+ * 🔴 실패해도 **던지지 않는다.** 웹훅이 500 을 내면 토스가 재시도하는데, 이미 끝난 결제를
+ *    계속 두드리게 된다. 못 받은 권수는 원장(`product_key`·`credits_granted`)에 남아
+ *    정산 가능한 결손이다 — confirm-payment 와 같은 입장.
+ * 🔴 만료 기준 시각을 **호출부가 명시한다.** 여기서 추론하면 틀린다:
+ *    · 이미 confirmed 인 주문 → `updated_at` 이 **승인 시각**이다(confirm-payment 가 찍었다)
+ *    · 이 웹훅이 방금 전이시킨 주문 → 우리가 읽은 `updated_at` 은 **갱신 전**(주문 생성) 값이라
+ *      그걸 쓰면 유효기간이 앞당겨진다. 그 경우엔 지금이 승인 시각이다.
+ *    한 함수 안에서 둘을 구분할 수 없으므로 인자로 받는다.
+ */
+async function grantCredits(
+  // supabase-js 쿼리빌더의 구조적 서브셋 — `storyOwnership.ts` 의 `DbClient` 와 같은 관례다.
+  // 구체 타입을 쓰면 제네릭이 안 맞고(실제로 TS2345 3건), URL import 를 끌어오면 _shared 의
+  // node --test 체인이 깨진다.
+  // deno-lint-ignore no-explicit-any
+  admin: { from: (table: string) => any },
+  ledger: PaymentLedgerRow,
+  paidAt: Date,
+): Promise<void> {
+  const lot = grantFromLedger(ledger, paidAt);
+  if (!lot) return;
+  const { error } = await admin.from("story_credit_lots").insert(lot);
+  if (error && (error as { code?: string }).code !== "23505") {
+    console.error("[toss-webhook] credit grant failed — order_id로 정산할 것", {
+      orderId: lot.order_id,
+      error,
+    });
+  }
+}
+
 serve(async (req) => {
   if (req.method !== "POST") {
     return new Response("method not allowed", { status: 405 });
@@ -135,7 +169,7 @@ serve(async (req) => {
 
     const { data, error: ledErr } = await admin
       .from("payment_orders")
-      .select("id, story_id, user_id, amount, status, payment_key, funnel_source")
+      .select("id, story_id, user_id, amount, status, payment_key, funnel_source, product_key, credits_granted, updated_at")
       .eq("id", verified.orderId)
       .maybeSingle();
     if (ledErr) {
@@ -151,14 +185,26 @@ serve(async (req) => {
       // confirm-payment가 이미 전이시킴 — 단 "원장 confirmed ≠ stories paid 성공"
       // (검수 지적 2026-07-30): 전이 직후 stories UPDATE가 실패했을 수 있다.
       // 이 웹훅이 그 케이스의 최후 안전망이므로 paid 마킹(멱등)을 반드시 수행하고 종결한다.
-      const { error: convergeErr } = await admin
-        .from("stories")
-        .update({ payment_status: "paid", last_saved_at: new Date().toISOString() })
-        .eq("id", ledger.story_id);
-      if (convergeErr) {
-        console.error("[toss-webhook] paid converge failed", convergeErr);
-        return new Response(JSON.stringify({ ok: false }), { status: 500 }); // Toss 재시도 유도
+      // 🔴 열 책이 없는 주문(책장에서 묶음만 구매)은 건너뛴다 — `.eq("id", null)` 은
+      //    **0행을 고치고 성공으로 보고**한다(2026-10-06 `story_id` NOT NULL 완화).
+      if (ledger.story_id) {
+        const { error: convergeErr } = await admin
+          .from("stories")
+          .update({ payment_status: "paid", last_saved_at: new Date().toISOString() })
+          .eq("id", ledger.story_id);
+        if (convergeErr) {
+          console.error("[toss-webhook] paid converge failed", convergeErr);
+          return new Response(JSON.stringify({ ok: false }), { status: 500 }); // Toss 재시도 유도
+        }
       }
+      // 🔴 적립도 여기서 한다. confirm-payment 가 전이는 시켰는데 적립에서 실패했을 수 있고,
+      //    이 웹훅이 그 경우의 **유일한 복구 경로**다(paid 마킹을 여기서 수렴시키는 것과 같은 이유).
+      // 이미 confirmed — `updated_at` 이 confirm-payment 가 찍은 **승인 시각**이다.
+      await grantCredits(
+        admin,
+        ledger,
+        ledger.updated_at ? new Date(ledger.updated_at) : new Date(),
+      );
       return jsonOk({ ok: true, already: true });
     }
 
@@ -203,14 +249,19 @@ serve(async (req) => {
       return jsonOk({ ok: true, already: true });
     }
 
-    const { error: paidErr } = await admin
-      .from("stories")
-      .update({ payment_status: "paid", last_saved_at: new Date().toISOString() })
-      .eq("id", ledger.story_id);
-    if (paidErr) {
-      console.error("[toss-webhook] mark paid failed", paidErr);
-      return new Response(JSON.stringify({ ok: false }), { status: 500 });
+    // 🔴 위와 같은 이유로 null 가드. 열 책이 없는 주문이 있다.
+    if (ledger.story_id) {
+      const { error: paidErr } = await admin
+        .from("stories")
+        .update({ payment_status: "paid", last_saved_at: new Date().toISOString() })
+        .eq("id", ledger.story_id);
+      if (paidErr) {
+        console.error("[toss-webhook] mark paid failed", paidErr);
+        return new Response(JSON.stringify({ ok: false }), { status: 500 });
+      }
     }
+    // 이 웹훅이 방금 전이시켰다 — **지금**이 승인 시각이다(읽어 둔 updated_at 은 갱신 전 값).
+    await grantCredits(admin, ledger, new Date());
 
     /**
      * 전이가 성공한 쪽에서만 카운트 — confirm-payment 경로와 이중 카운트 없음.

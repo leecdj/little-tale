@@ -12,6 +12,7 @@ import {
   assessTossApiResult,
   type PaymentLedgerRow,
 } from "../_shared/paymentLedger.ts";
+import { grantFromLedger } from "../_shared/storyCredits.ts";
 
 /**
  * confirm-payment — 결제 승인의 유일한 서버측 진입점.
@@ -63,7 +64,22 @@ serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceKey);
     const tossSecret = Deno.env.get("TOSS_SECRET_KEY");
 
-    let targetStoryId: string;
+    /**
+     * 🔴 **null 일 수 있다**(2026-10-06). 책장에서 묶음만 사는 주문에는 대상 책이 없다.
+     *    `string` 으로 두면 `.eq("id", null)` 이 되어 **조용히 0행을 업데이트**한다 —
+     *    `npm run typecheck` 는 `src/` 만 보므로 이 파일의 타입 오류는 **아무도 안 잡는다.**
+     */
+    let targetStoryId: string | null;
+
+    // 적립의 재료 — 실검증 경로에서만 채워진다(mock 모드엔 원장이 없다).
+
+    let targetLedger: PaymentLedgerRow | null = null;
+    /**
+     * 적립 만료의 기준이 될 **승인 시각**. 추론하지 않고 분기마다 명시한다 —
+     * `targetLedger.updated_at` 을 그냥 쓰면 **방금 전이시킨 경로에서 갱신 «전»** 값이라
+     * 유효기간이 앞당겨진다(toss-webhook 에서 실제로 만난 함정).
+     */
+    let grantPaidAt = new Date();
     // 원장 pending→confirmed 전이를 *이번 호출*이 수행했는가 — 퍼널 카운트는 전이 1회당 1번만.
     let didConfirmTransition = false;
     /**
@@ -82,7 +98,7 @@ serve(async (req) => {
       if (typeof orderId === "string" && orderId.trim() !== "") {
         const { data, error: ledErr } = await admin
           .from("payment_orders")
-          .select("id, story_id, user_id, amount, status, payment_key, funnel_source")
+          .select("id, story_id, user_id, amount, status, payment_key, funnel_source, product_key, credits_granted, updated_at")
           .eq("id", orderId)
           .maybeSingle();
         if (ledErr) {
@@ -113,6 +129,9 @@ serve(async (req) => {
         // 전이 후 stories UPDATE에서 실패했으면 여기가 유일한 복구 경로다.
         // 아래 공통 paid 마킹(멱등)으로 흘려보내 원장↔stories를 수렴시킨다.
         targetStoryId = row.story_id;
+        targetLedger = row;
+        // 이미 confirmed — `updated_at` 이 **앞선 호출이 찍은 승인 시각**이다.
+        grantPaidAt = row.updated_at ? new Date(row.updated_at) : new Date();
       } else {
         // Toss 승인 — 금액·주문은 **원장 값**으로 요청한다(클라 값 아님).
         const basic = btoa(`${tossSecret}:`);
@@ -181,6 +200,12 @@ serve(async (req) => {
         }
 
         targetStoryId = row.story_id;
+        // 🔴 **정상 승인 경로에도 반드시 있어야 한다.** 한때 `already-confirmed` 분기에만
+        //    있었고, 그 결과 happy path 에서 적립이 **한 번도 실행되지 않았다**(2026-10-06 검수).
+        //    「블록이 존재하는가」를 재는 테스트는 이 구멍을 못 봤다 — 도달성은 다른 질문이다.
+        targetLedger = row;
+        // 방금 전이시켰다 — **지금**이 승인 시각이다(읽어 둔 updated_at 은 갱신 전 값).
+        grantPaidAt = new Date();
       }
     } else {
       // ── 2-B. mock 모드 (TOSS_SECRET_KEY 없음, 현 프로덕션) — 소유권만 검증. 기존 동작 그대로. ──
@@ -203,13 +228,46 @@ serve(async (req) => {
     // 책을 뺏는 그림이라, 9,900원짜리 한 권에서 그 브랜드 손상이 남용 손실보다 크다.
     // 남용 상한은 "재량 환불 계정당 1회"가 CS 기준에서 건다(docs/REFUND-OPS.md §3).
     // ⚠️ 되돌리는 경로가 없는 것을 **버그로 보고 고치지 말 것** — 뒤집으려면 문서부터 고친다.
-    const { error: updErr } = await admin
-      .from("stories")
-      .update({ payment_status: "paid", last_saved_at: new Date().toISOString() })
-      .eq("id", targetStoryId);
-    if (updErr) {
-      l.error("mark paid failed", updErr);
-      return errorResponse("mark paid failed", 500);
+    // 🔴 열 책이 없는 주문(책장에서 묶음만 구매)은 이 단계를 건너뛴다.
+    //    건너뛰지 않으면 `.eq("id", null)` 로 0행을 고치고 **성공으로 보고**한다.
+    if (targetStoryId) {
+      const { error: updErr } = await admin
+        .from("stories")
+        .update({ payment_status: "paid", last_saved_at: new Date().toISOString() })
+        .eq("id", targetStoryId);
+      if (updErr) {
+        l.error("mark paid failed", updErr);
+        return errorResponse("mark paid failed", 500);
+      }
+    }
+
+    /**
+     * ── 4. 이용권 적립 (묶음 전용) ───────────────────────────────────────────
+     *
+     * 🔴 **권수는 원장이 정한다.** 요청 본문이 아니라 `payment_orders.product_key` 를 읽는다 —
+     *    클라이언트가 `bundle5` 를 보내고 9,900원을 내는 길을 원천에서 막는다.
+     *
+     * 🔴 **중복 적립은 DB 가 막는다.** `story_credit_lots_order_uniq`(order_id unique)가
+     *    승인 재시도·웹훅 중복·경쟁 confirm 을 전부 한 행으로 수렴시킨다.
+     *    그래서 `didConfirmTransition` 과 무관하게 **항상 시도**한다 — 전이를 수행한 호출에서만
+     *    적립하면, 경쟁자가 전이시키고 그쪽 적립이 실패했을 때 **아무도 다시 안 준다.**
+     *
+     * 🔴 **순서가 paid 마킹 뒤인 것은 의도다.** 적립이 실패해도 **책은 이미 열려 있다** —
+     *    고객이 지금 당장 필요한 건 그것이다. 못 받은 권수는 원장(`credits_granted`)에
+     *    그대로 남아 있어 **나중에 정산 가능한 결손**이지 소실이 아니다.
+     *    반대로 적립을 먼저 하고 실패해 500 을 내면, 돈은 나갔는데 책도 안 열린다.
+     */
+    const lot = grantFromLedger(targetLedger, grantPaidAt);
+    if (lot) {
+      const { error: lotErr } = await admin.from("story_credit_lots").insert(lot);
+      // 23505 = unique 위반 = 이미 적립됨. 그건 성공이지 오류가 아니다.
+      if (lotErr && (lotErr as { code?: string }).code !== "23505") {
+        l.error("credit grant failed — 결손이 남았다. order_id로 정산할 것", {
+          orderId: lot.order_id,
+          productKey: lot.product_key,
+          error: lotErr,
+        });
+      }
     }
 
     // 익명 퍼널 카운터(F4) — 결제 확정. PII 없음(단계명만, storyId 미전달).

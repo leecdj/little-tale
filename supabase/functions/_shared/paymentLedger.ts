@@ -9,7 +9,11 @@
 
 export interface PaymentLedgerRow {
   id: string;
-  story_id: string;
+  /**
+   * 🔴 **null 일 수 있다**(2026-10-06). 책장에서 묶음만 사는 경로에는 대상 책이 없다.
+   *    기존 주문은 전부 값이 있다 — NOT NULL 을 «완화»만 했다.
+   */
+  story_id: string | null;
   user_id: string;
   amount: number;
   status: "pending" | "confirmed" | "failed";
@@ -20,6 +24,15 @@ export interface PaymentLedgerRow {
    *    이 값이 끼면 귀속 실패가 결제를 막는다. 승인 **뒤** 계측에만 쓴다.
    */
   funnel_source?: string | null;
+  /**
+   * 무엇을 샀는가. **null 은 단품 시절의 주문**이다(이 기능 이전 행) — 'single' 로 읽는다.
+   * 🔴 적립 권수는 **이 원장이 정한다.** 승인 때 클라이언트 말을 다시 듣지 않는다.
+   */
+  product_key?: string | null;
+  /** 이 결제로 이용권에 쌓일 권수. null 은 0 과 같게 읽는다(단품 시절 행). */
+  credits_granted?: number | null;
+  /** 마지막 갱신 시각. confirmed 행에서는 **승인 시각**이다(만료 계산의 기준). */
+  updated_at?: string | null;
 }
 
 export type ConfirmAssessment =

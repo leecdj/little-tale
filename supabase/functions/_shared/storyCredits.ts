@@ -207,3 +207,65 @@ export function lotToCreate(
     expiresAt: expiresAtFrom(paidAt),
   };
 }
+
+/**
+ * 원장 행에서 **적립 대상 상품 키**를 읽는다 — 적립할 게 없으면 `null`.
+ *
+ * 🔴 여기가 「무엇을 적립하나」의 **유일한 출처**다. 요청 본문을 보지 않는다.
+ * 🔴 `product_key` 가 null 인 행은 **단품 시절의 주문**이다(이 기능 이전). 'single' 로 읽고,
+ *    단품은 적립이 0이므로 null 을 돌려준다 — 과거 주문에 이용권이 생기지 않는다.
+ * 🔴 모르는 키도 null — 원장이 오염됐을 때 **조용히 권수를 주지 않는다.**
+ */
+export function ledgerProductKey(
+  row: { product_key?: string | null } | null | undefined,
+): ProductKey | null {
+  const key = row?.product_key ?? "single";
+  if (!Object.prototype.hasOwnProperty.call(PRODUCTS, key)) return null;
+  const k = key as ProductKey;
+  return creditsForProduct(k) > 0 ? k : null;
+}
+
+/**
+ * 승인 흐름에서 **적립을 실행할지**와 그 재료를 한 번에 정한다.
+ *
+ * ## 왜 함수로 뽑았나 (2026-10-06 검수 [심각])
+ *
+ * 적립 블록을 Edge 핸들러 안에 인라인으로 두었더니, **정상 승인 경로에서 원장 변수가
+ * 세팅되지 않아 적립이 한 번도 실행되지 않았다.** 소스 문자열 검사도, 「블록을 지우면
+ * 빨개지는가」 변이 시험도 그 구멍을 못 봤다 — 둘 다 **「있는가」만 재고 「도달하는가」를
+ * 안 쟀기** 때문이다. 도달성은 실행해 봐야 안다.
+ *
+ * 그래서 판정을 **IO 없는 함수**로 꺼낸다. 핸들러는 이 함수가 돌려준 것을 그대로 insert 하고,
+ * 테스트는 「원장이 이러면 이게 나온다」를 **실행으로** 확인한다.
+ *
+ * `null` = 적립할 것이 없다(단품·과거 주문·오염된 키·원장 없음).
+ */
+export function grantFromLedger(
+  ledger: { id: string; user_id: string; product_key?: string | null } | null | undefined,
+  paidAt: Date,
+): {
+  user_id: string;
+  order_id: string;
+  product_key: ProductKey;
+  granted: number;
+  remaining: number;
+  order_total_krw: number;
+  single_price_krw: number;
+  expires_at: string;
+} | null {
+  if (!ledger) return null;
+  const key = ledgerProductKey(ledger);
+  if (!key) return null;
+  const made = lotToCreate(key, paidAt);
+  if (!made) return null;
+  return {
+    user_id: ledger.user_id,
+    order_id: ledger.id,
+    product_key: key,
+    granted: made.granted,
+    remaining: made.remaining,
+    order_total_krw: made.orderTotalKrw,
+    single_price_krw: made.singlePriceKrw,
+    expires_at: made.expiresAt,
+  };
+}

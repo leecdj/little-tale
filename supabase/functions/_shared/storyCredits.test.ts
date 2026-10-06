@@ -11,6 +11,7 @@ import {
   refundQuote,
   REFUND_FULL_GRACE_DAYS,
   lotToCreate,
+  ledgerProductKey,
   type CreditLot,
 } from "./storyCredits.ts";
 import { CREDIT_VALID_DAYS, PRODUCTS } from "./pricing.ts";
@@ -221,4 +222,29 @@ test("적립 직후 그 lot은 바로 쓸 수 있다", () => {
   const fresh: CreditLot = { id: "new", productKey: "bundle3", ...made };
   assert.equal(isLive(fresh, NOW), true);
   assert.equal(liveBalance([fresh], NOW), 2);
+});
+
+/* ── 원장이 적립을 정한다 (Task 6) ──────────────────────────── */
+
+test("🔴 묶음 주문만 적립 대상이다", () => {
+  assert.equal(ledgerProductKey({ product_key: "bundle3" }), "bundle3");
+  assert.equal(ledgerProductKey({ product_key: "bundle5" }), "bundle5");
+});
+
+test("🔴 단품은 적립하지 않는다 — 적립하면 공짜 책이 한 권 생긴다", () => {
+  assert.equal(ledgerProductKey({ product_key: "single" }), null);
+});
+
+test("🔴 product_key 가 null 인 과거 주문에 이용권이 생기지 않는다", () => {
+  // 이 기능 이전의 주문은 전부 null 이다. 'single' 로 읽어 적립 0.
+  assert.equal(ledgerProductKey({ product_key: null }), null);
+  assert.equal(ledgerProductKey({}), null);
+  assert.equal(ledgerProductKey(null), null);
+  assert.equal(ledgerProductKey(undefined), null);
+});
+
+test("🔴 모르는 키는 조용히 null — 원장이 오염돼도 권수를 주지 않는다", () => {
+  for (const bad of ["bundle4", "BUNDLE3", " bundle3", "toString", "__proto__", ""]) {
+    assert.equal(ledgerProductKey({ product_key: bad }), null, `${bad}가 적립됐다`);
+  }
 });
