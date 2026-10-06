@@ -69,50 +69,48 @@ test("turnScript가 정규화까지 한다 — 호출부에 맡기면 씨더/서
   assert.equal(turnScript([turnScript(["괜찮니~?"])]), "괜찮니?");
 });
 
-test("turnCacheIdentity: 해시와 이름판정이 **같은 문자열**에서 나온다 (q9 사고 재발 방지)", async () => {
-  const storyId = "11111111-2222-3333-4444-555555555555";
-  // 이름이 **다른 버블**에 있어도 턴 전체가 이름 종속이다 — 버블 단위로 검사하면
-  // 그 턴이 전역 캐시로 새어 membership oracle이 살아난다(2026-07-30 적발된 그 벡터).
-  const withName = await turnCacheIdentity(["안녕!", "지우야, 가자."], { childName: "지우", storyId });
-  assert.equal(withName.nameBearing, true);
-  assert.ok(withName.keyBase.startsWith(`${storyId}/t-`), "이름 든 턴은 스토리 스코프");
+/**
+ * 🔴 [이름 충돌 2026-10-07] **턴 캐시는 이름을 모른다** — 알면 씨딩분을 통째로 버렸다.
+ *
+ * 종전엔 `isNameBearingText(script, childName)` 로 네임스페이스를 갈랐는데, 그 판정은
+ * `script.includes(name)` 이라 **챗이 말한 보통 낱말**이 어느 아이의 이름과 같기만 하면
+ * 참이 됐다. 그 순간 키가 전역 `t{n}/` → `{storyId}/t-…` 로 옮겨 가 매 세션 콜드가 되고,
+ * 콜드는 대기 상한 8,000ms 를 늘 넘으므로 **그 턴이 확정 무음**이 됐다.
+ *
+ *     라이브 A/B(같은 문장 "파랑새가 포르르! 하늘에서 길을 알려 줬어! …"):
+ *       "토토" 3,825ms cached=true  ↔  "하늘" 11,448ms cached=false
+ *     그 「하늘」은 아이 이름이 아니라 **sky** 다. 거짓 양성이었다.
+ *
+ * 챗 턴에 이름이 안 들어가는 것은 **런타임 추측이 아니라 CI 가 지킨다** —
+ * `src/lib/chatTurnTtsWiring.test.ts` ⑨ (전 질문 × 전 테마 × 전 시드 × 두 말, 3,216턴).
+ */
+test("turnCacheIdentity: 이름을 받지 않는다 — 키는 언제나 전역 하나", async () => {
+  // 이름처럼 보이는 낱말이 문장에 있어도 **전역**이다. 종전엔 여기서 스토리 스코프로 샜다.
+  const looksLikeName = await turnCacheIdentity(["안녕!", "하늘에서 길을 알려 줬어."]);
+  assert.match(looksLikeName.keyBase, /^t\d+\//, "전역이 아니다 — 씨딩분을 못 쓰고 무음이 된다");
+  assert.ok(!looksLikeName.keyBase.includes("/t-"), "스토리 스코프 접두가 붙었다");
 
-  const noName = await turnCacheIdentity(["안녕!", "같이 가자."], { childName: "지우", storyId });
-  assert.equal(noName.nameBearing, false);
-  assert.match(noName.keyBase, /^t\d+\//, "이름 없으면 전역 공유(버전 접두는 TURN_VER가 정한다)");
+  // 같은 문장이면 **누가 읽어도 같은 키** — 그래서 코퍼스 하나로 전 사용자를 덮는다.
+  const again = await turnCacheIdentity(["안녕!", "하늘에서 길을 알려 줬어."]);
+  assert.equal(again.keyBase, looksLikeName.keyBase);
+
+  /**
+   * 함수가 받는 것은 버블뿐이다(시그니처를 문서처럼 고정한다).
+   *
+   * ⚠️ **이 단언은 약하다 — 혼자서는 못 지킨다.** `Function.length` 는 **첫 기본값 앞까지만**
+   *    세므로, `opts = {…}` 처럼 기본값 있는 둘째 인자를 다시 붙이면 **값이 1로 그대로다**
+   *    (변이 시험에서 실제로 0건이 빨개져 드러났다). 그래서 **실제 방어는
+   *    `_shared/securitySurface.test.ts`** 의 소스 검사가 한다 — 턴 분기를 중괄호로 떠내
+   *    그 안에 `childName` 이 없는지 본다. 이 줄은 가드의 전부가 아니다(검수 지적 2026-10-07).
+   */
+  assert.equal(turnCacheIdentity.length, 1, "인자가 늘었다 — 이름이 다시 흘러들 자리가 열렸다");
 
   // 해시는 정규화된 스크립트에서 나온다 — 표기만 다른 입력은 같은 캐시를 맞춰야 한다
-  const a = await turnCacheIdentity(["괜찮니~?"], { storyId });
-  const b = await turnCacheIdentity(["괜찮니?"], { storyId });
+  const a = await turnCacheIdentity(["괜찮니~?"]);
+  const b = await turnCacheIdentity(["괜찮니?"]);
   assert.equal(a.hash, b.hash);
   assert.equal(a.script, "괜찮니?");
-});
-
-/**
- * 🔴 [이름 충돌 2026-10-07] 이름이 들어도 **전역 자리는 계산할 수 있어야** 한다.
- *
- * `isNameBearingText`는 `script.includes(name)` 이라, 턴 문장이 아이 이름을 **우연히**
- * 부분문자열로 품기만 해도 키가 스토리 스코프로 옮겨 가 씨딩 코퍼스(6,084건)를 통째로 못 썼다.
- * 콜드는 대기 상한 8초를 늘 넘으므로 그 턴은 확정 무음이다 — 라이브 A/B 로 증명:
- * 같은 문장에 아이 이름만 "토토"(3.8s·cached) ↔ "하늘"(11.4s·미스)로 갈렸다.
- *
- * 그래서 읽기용 전역 키를 따로 낸다. **쓰기는 여전히 `keyBase`** — 그 분리가 깨지면
- * 이름에서 나온 문장이 전역에 생겨 q9 membership oracle 이 되살아난다.
- */
-test("turnCacheIdentity: globalKeyBase는 이름과 무관하게 전역 — 읽기로 씨딩분을 쓴다", async () => {
-  const storyId = "11111111-2222-3333-4444-555555555555";
-  const withName = await turnCacheIdentity(["안녕!", "지우야, 가자."], { childName: "지우", storyId });
-  assert.equal(withName.nameBearing, true);
-  assert.ok(withName.keyBase.startsWith(`${storyId}/t-`), "쓰는 자리는 스토리 스코프를 유지한다");
-  assert.match(withName.globalKeyBase, /^t\d+\//, "읽는 자리는 전역 — 씨딩분을 조회할 수 있어야 한다");
-  assert.notEqual(withName.keyBase, withName.globalKeyBase);
-
-  // 전역 자리는 **같은 해시**다 — 다른 해시를 쓰면 씨딩분을 영원히 못 맞춘다.
-  assert.equal(withName.globalKeyBase, `${withName.globalKeyBase.split("/")[0]}/${withName.hash}`);
-
-  // 이름 무관 턴은 두 키가 **같다** → 조회가 한 번뿐이라 추가 비용이 0이다.
-  const noName = await turnCacheIdentity(["안녕!", "같이 가자."], { childName: "지우", storyId });
-  assert.equal(noName.keyBase, noName.globalKeyBase);
+  assert.equal(a.keyBase, b.keyBase);
 });
 
 test("표본율은 모델이 선언한 값을 쓴다 — 하드코딩만 두면 조용히 음높이가 틀어진다", () => {

@@ -351,40 +351,54 @@ test("[ADR-0041] generate-tts는 turnAudioKeyBase를 직접 부르지 않는다 
 });
 
 /**
- * 🔴 [이름 충돌 2026-10-07] **`globalKeyBase`는 읽기 전용이다** — 업로드에 쓰면 q9 사고가 되살아난다.
+ * 🔴 [이름 충돌 2026-10-07] **턴 분기는 `childName` 을 쓰지 않는다.**
  *
- * 전역 `t{n}/`에서 조회를 허용하는 근거는 「거기 있는 문장은 이름을 바꿔도 안 바뀌는 문장」
- * (씨더가 이름 쌍 두 벌을 비교해 그런 것만 올린다)이라는 **쓰기 쪽 불변식**이다. 그 불변식이
- * 깨지는 순간 ⑴ 이름에서 유도된 키가 공개 버킷에 생겨 membership oracle 이 되살아나고
- * ⑵ 전역은 스토리 삭제에 안 딸려 가므로 삭제권 이행이 다시 불가능해진다.
+ * 종전엔 `isNameBearingText(script, childName)` 으로 캐시 네임스페이스를 갈랐는데, 그 판정은
+ * `문장.includes(이름)` 이라 **챗이 말한 보통 낱말**이 어느 아이의 이름과 같기만 하면 참이 됐다.
+ * 그러면 키가 전역 `t{n}/` → `{storyId}/t-…` 로 옮겨 가 씨딩분 6,084개를 **한 개도 못 쓰고**
+ * 매 세션 콜드(8.5~29.5초)로 굽고, 대기 상한 8초를 넘으므로 **그 턴이 확정 무음**이 된다.
+ * 라이브 A/B: 같은 문장에 아이 이름만 "토토"(3.8초·히트) ↔ "하늘"(11.4초·미스).
  *
- * 그래서 「업로드 인자에 globalKeyBase 가 없다」를 소스로 못박는다. 주석으로 적어 두는 것은
- * 가드가 아니다 — 이 분리는 적어 두면 지켜지는 종류가 아니다(q9가 그렇게 뚫렸다).
+ * 챗 턴에 이름이 안 들어가는 것은 `src/lib/chatTurnTtsWiring.test.ts` ⑨가 전수로 지킨다
+ * (전 질문 × 전 테마 × 전 시드 × 두 말, 3,216턴 — 「이름을 바꾸면 문장이 달라지는가」).
+ *
+ * ⚠️ 함수 시그니처만으로는 못 지킨다 — **기본값 있는 인자를 더하면 `Function.length` 가
+ *    안 변한다**(이 가드를 쓰기 전 변이 시험에서 0건이 빨개져 드러났다). 그래서 소스를 본다.
+ *    `kind:"question"` 분기는 롤백 경로라 종전 판정을 그대로 쓴다 — 거기선 허용된다.
  */
-test("[이름 충돌] generate-tts의 업로드 키는 globalKeyBase가 아니다 — 전역은 읽기 전용", () => {
+test("[이름 충돌] generate-tts 턴 분기에 childName 이 흘러들지 않는다", () => {
   const code = codeOnly(read("generate-tts/index.ts"));
-  assert.match(code, /\bidentity\.globalKeyBase\b/, "전역 조회 경로가 사라졌다 — 이름 충돌 무음이 되돌아온다");
-
+  const start = code.indexOf('if (kind === "turn")');
+  assert.ok(start > 0, "턴 분기를 찾지 못했다 — 리팩터 시 이 가드도 갱신");
   /**
-   * 업로드 호출의 **첫 인자**에 globalKeyBase 가 섞이면 안 된다.
-   *
-   * ⚠️ **이 스캐너는 간접 대입을 못 잡는다**(검수 지적 2026-10-07): `const wavKey =
-   * `${identity.globalKeyBase}.wav`` 처럼 지역변수를 거치면 업로드 인자에는 리터럴
-   * `globalKeyBase` 가 없다. 그 변조를 실제로 잡는 것은 **아래의 정확 패턴 핀**이다.
-   * 둘을 같이 두는 이유: 스캐너는 **새로 생길** 업로드 호출을 보고, 핀은 **지금 있는**
-   * 그 한 줄을 지킨다. 업로드 호출을 추가하는 사람은 둘 다 통과시켜야 한다.
+   * 🔴 블록 끝은 **중괄호를 세어** 찾는다. 초판은 「질문 분기의 첫 심볼까지」로 잘랐는데
+   *    그 심볼 **바로 앞 줄**이 질문 분기의 `isNameBearingText(…, childName)` 이라
+   *    슬라이스가 그것을 삼켜 **내 올바른 코드에서도 빨개졌다**(변이 시험에서 드러났다).
+   *    경계를 어림잡으면 가드가 엉뚱한 것을 잰다.
    */
-  const uploads = [...code.matchAll(/\.upload\(([^,]*),/g)].map((m) => m[1]);
-  assert.ok(uploads.length > 0, "업로드 호출을 못 찾았다 — 이 가드가 아무것도 안 지키고 있다");
-  for (const arg of uploads) {
-    assert.ok(
-      !/globalKeyBase/.test(arg),
-      `업로드 키에 globalKeyBase 발견(${arg.trim()}) — 이름에서 나온 문장이 전역에 생긴다(q9 membership oracle)`,
-    );
+  const open = code.indexOf("{", start);
+  assert.ok(open > start, "턴 분기의 여는 중괄호를 찾지 못했다");
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < code.length; i++) {
+    if (code[i] === "{") depth++;
+    else if (code[i] === "}") {
+      depth--;
+      if (depth === 0) { end = i; break; }
+    }
   }
-
-  // 턴 업로드는 이름 판정을 지키는 `identity.keyBase` 로만 한다.
-  assert.match(code, /const wavKey = `\$\{identity\.keyBase\}\.wav`/, "턴 업로드 키가 keyBase 가 아니다");
+  assert.ok(end > open, "턴 분기의 닫는 중괄호를 찾지 못했다 — 중괄호가 안 맞는다");
+  const turnBlock = code.slice(start, end);
+  // 블록을 제대로 떠냈는지 자기 증명 — 턴 분기에만 있는 심볼이 들어 있어야 한다.
+  assert.match(turnBlock, /synthesizeTurn\(/, "턴 분기를 못 떠냈다 — 경계 계산이 틀렸다");
+  assert.ok(!/questionAudioKey\(/.test(turnBlock), "질문 분기까지 삼켰다 — 경계가 너무 넓다");
+  assert.ok(
+    !/childName/.test(turnBlock),
+    "턴 분기에 childName 이 돌아왔다 — 챗이 말한 보통 낱말이 아이 이름과 같기만 하면 " +
+      "씨딩분을 통째로 버리고 그 턴이 무음이 된다(2026-10-07에 걷어낸 그 결함).",
+  );
+  assert.match(turnBlock, /turnCacheIdentity\(\s*bubbles\s*\)/,
+    "턴 키를 버블 하나만으로 내지 않는다 — 이름이 다시 끼어들 자리가 열렸다");
 });
 
 test("[ADR-0041] 턴 합성은 캐시 미스 뒤에만 — 비용 가드가 합성 호출보다 앞선다", () => {

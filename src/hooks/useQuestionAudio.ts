@@ -85,7 +85,7 @@ export function useQuestionAudio(
      * 플래그가 꺼져 있으면 아래 Typecast 경로가 그대로 돈다(되돌리기는 플래그 한 칸).
      */
     if (isChatTurnTtsEnabled()) {
-      const turnP = requestTurnAudio(storyId, [text], { childName }).then((a) => {
+      const turnP = requestTurnAudio(storyId, [text]).then((a) => {
         if (a?.audioUrl) urlCacheRef.current.set(text, a.audioUrl);
         return a?.audioUrl ?? null;
       });

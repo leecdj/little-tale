@@ -19,7 +19,7 @@
  */
 
 import { pcmToWav } from "./pcmWav.ts";
-import { hashTextForCache, isNameBearingText, normalizeTextForTts, turnAudioKeyBase } from "./ttsHelpers.ts";
+import { hashTextForCache, normalizeTextForTts, turnCacheKeyBase } from "./ttsHelpers.ts";
 import { ttsLanguageForText } from "./ttsLanguage.ts";
 
 const MODEL = "gemini-2.5-flash-preview-tts";
@@ -155,47 +155,49 @@ export function turnScript(bubbles: readonly string[]): string {
 }
 
 /**
- * 턴 하나의 **캐시 정체성 일괄 계산** — 스크립트·해시·이름판정·키를 한 곳에서 낸다.
+ * 턴 하나의 **캐시 정체성 일괄 계산** — 스크립트·해시·키를 한 곳에서 낸다.
  *
- * 🔴 왜 따로 두나: 셋이 **같은 문자열에서** 나와야 한다. q9에서 실제로 터진 사고가 이것이다 —
+ * 🔴 왜 따로 두나: 둘이 **같은 문자열에서** 나와야 한다. q9에서 실제로 터진 사고가 이것이다 —
  *    해시는 (prev,text,next) 3-튜플로 뜨는데 이름 검사는 현재 버블만 해서, 이웃 버블에 이름이
  *    있는 문장들이 전역 캐시로 새어 membership oracle이 되살아났다(2026-07-30 검수 적발).
- *    호출부가 `isNameBearingText`를 **버블 단위로** 부르면 그 사고가 그대로 재발한다.
- *    그래서 호출부에 선택권을 주지 않고 여기서 묶는다.
+ *
+ * ## 🔴 이름을 받지 않는다 (편집장 지시 2026-10-07 · 「이름이 절대로 챗 안에 안 들어가게 하면
+ *    이런 문제가 사라지잖아」)
+ *
+ * **챗 턴 문장에는 아이 이름도 주인공 이름도 들어가지 않는다.** 그래서 이름을 알 필요가 없고,
+ * 알면 **해롭다.** 종전엔 `isNameBearingText(script, childName)` 로 네임스페이스를 갈랐는데
+ * 그 판정은 `script.includes(name)` 이라, 챗이 말한 **보통 낱말**이 어느 아이의 이름과 같기만
+ * 하면 참이 됐다. 그 순간 키가 전역 `t{n}/` 에서 `{storyId}/t-…` 로 옮겨 가 씨딩해 둔 6,084개를
+ * **한 개도 못 쓰고** 매 세션 콜드로 굽고, 콜드는 대기 상한 8,000ms 를 늘 넘으므로
+ * **그 턴이 확정 무음**이 됐다(「Q4에서 갑자기 음성이 안 된다」의 원인).
+ *
+ *     라이브 A/B — 같은 문장 `"파랑새가 포르르! 하늘에서 길을 알려 줬어! …"`:
+ *       childName "토토"  →  3,825ms · cached=true  · 전역 t2/      → 들린다
+ *       childName "하늘"  → 11,448ms · cached=false · 스토리 스코프 → 🔴 무음
+ *     그 「하늘」은 **아이 이름이 아니라 sky** 다. 거짓 양성이었다.
+ *
+ * 전수 실측(2026-10-07): 전 테마·전 시드·Q1~Q10 을 두 이름 쌍으로 렌더해 비교 —
+ * **ko 1,608턴 · en 1,608턴 모두 childName 종속 0 · heroName 종속 0.**
+ * 그래서 「이름이 들었는가」를 **런타임에 추측하지 않고**, 「이름이 들 수 없다」를
+ * **CI 에서 못박는다** — `src/lib/chatTurnTtsWiring.test.ts` ⑨.
+ *
+ * 🔴 **그 가드가 이 함수의 안전 근거 전부다.** 챗 저작에 이름 토큰을 다시 넣으면 이름에서
+ *    유도된 문장이 공개 전역 버킷에 생겨 q9 membership oracle 이 되살아난다. 가드는
+ *    **두 이름 쌍의 렌더를 비교**하므로(씨더가 전역에 올릴 것을 고르는 바로 그 방법) 그 순간
+ *    빨개진다. 넣어야 할 일이 생기면 ADR-0041 개정 절과 ADR-0046 을 먼저 읽을 것 —
+ *    런타임·씨더·가드 **셋을 함께** 되살려야 한다.
+ *
+ * ⚠️ 책 낭독(`kind:"page"`)은 사정이 다르다 — ADR-0062 로 아이 이름이 **책 본문에 선다.**
+ *    그 분기는 `ttsCacheKey(storyId, …)` 로 **언제나 스토리 스코프**라 영향이 없다.
+ *    질문 낭독(`kind:"question"`, 롤백 경로)도 종전 이름 판정을 그대로 쓴다 — 건드리지 않았다.
  */
 export async function turnCacheIdentity(
   bubbles: readonly string[],
-  opts: { childName?: string | null; storyId: string },
-): Promise<{
-  script: string;
-  hash: string;
-  nameBearing: boolean;
-  /** **쓰는** 자리. 이름 판정을 그대로 지킨다 — 이름이 들면 스토리 스코프. */
-  keyBase: string;
-  /**
-   * **읽기 전용** 전역 자리(씨딩 코퍼스). `keyBase`와 같을 수도 있다(이름 무관 턴).
-   *
-   * 🔴 **왜 읽기에만 쓰는가 — 그 자리에 물건이 있다는 것이 「이 문장은 이름과 무관하다」의
-   *    증거다.** 전역 `t{n}/`에는 씨더만 올리고(`scripts/seed_turn_tts.ts`), 씨더는 **이름 쌍
-   *    두 벌의 렌더가 같은 턴만** 올린다. 즉 전역에 있는 문장은 아이 이름을 바꿔도 한 글자도
-   *    안 바뀌는 문장이고, 그러니 그것을 서빙하는 것은 **어떤 아이에 대해서도 아무것도 말하지
-   *    않는다** — membership oracle이 성립하지 않는다(그 사고의 전제는 「키가 이름에서
-   *    유도된다」였다). 쓰기는 아래 `keyBase`로만 하므로 이름에서 나온 문장이 전역에 새로
-   *    생기는 일도 없고, 삭제권(스토리 삭제로 회수)도 그대로다.
-   */
-  globalKeyBase: string;
-}> {
+): Promise<{ script: string; hash: string; keyBase: string }> {
   const script = turnScript(bubbles);
   const hash = await hashTextForCache(script);
-  // ⚠️ 해시 입력과 **같은 범위**를 검사한다 — 이 한 줄이 위 사고의 재발 방지선이다.
-  const nameBearing = isNameBearingText(script, opts.childName);
-  return {
-    script,
-    hash,
-    nameBearing,
-    keyBase: turnAudioKeyBase(hash, { nameBearing, storyId: opts.storyId }),
-    globalKeyBase: turnAudioKeyBase(hash, { nameBearing: false, storyId: opts.storyId }),
-  };
+  // 전역 하나뿐이다 — 가를 이름이 없다(위 주석). `turnAudioKeyBase`는 테스트가 키 «모양»만 볼 때 쓴다.
+  return { script, hash, keyBase: turnCacheKeyBase(hash) };
 }
 
 /** 요청 본문 (순수 — 테스트가 모양을 고정한다). */
