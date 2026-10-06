@@ -533,19 +533,16 @@ const HomePage = () => {
                        즉 **모바일 14는 «안 키운 것»이 아니라 «키울 자리가 없는 것»이다.** */}
               </div>
 
-              {/* [릴스→랜딩 다리 2026-10-06 편집장 확정] **Step 3에 있던 속마음 질문 한 장을
-                  첫 화면으로 올린다.** 위 한 줄이 약속한 것을 이 카드가 바로 보여 준다 —
-                  종전엔 그 증거가 Step 3 시연에만 있어 스크롤해야 만났다.
+              {/* [릴스→랜딩 다리 2026-10-06 편집장 확정] Step 3에 있던 속마음 질문 한 장을
+                  첫 화면으로 올렸다 — 종전엔 그 증거가 Step 3 시연에만 있어 스크롤해야 만났다.
 
-                  🔴 문구를 여기 적지 않는다 — 샘플북의 **저작 문항**을 `landingTalkDemo`가 푼다.
-                     Step 3 시연(`AppendixDemo`)과 **같은 책**을 보도록 테스트가 대조한다.
-                  🔴 「밀리」 이름은 넣지 않는다(편집장 — 아직 알려지지 않은 이름이다).
-                  ⚠️ **폭 예산은 위 배지 줄과 무관하다** — 이 카드는 `max-w-md`로 자기 폭을 가지고
-                     배지와 같은 줄에 서지 않는다. 그래서 360px 여유 1.4px 계산을 건드리지 않는다.
-                  ⚠️ 자리가 배지 **아래**, 아래 「먼저 구경」 문구 **위**다. 순서가 계약이다:
-                     약속(큰 글씨) → 풀어 쓴 약속(한 줄) → **증거(이 카드)** → 구경 → 만들기. */}
-              <HeroTalkCard />
-
+                  ⚠️ **[2026-10-07 편집장 6차] 이 자리(배지 바로 아래)에서 내렸다.** 지금은
+                     **샘플 보기 진입점 바로 아래**에 선다 — 아래 두 자리(`lg:hidden` 알약 /
+                     `hidden lg:flex` 표지 스택)가 그것이고, 둘 다 그 버튼과 **한 `w-fit` 칸에
+                     묶어** 버튼과 이 줄이 서로의 가운데를 공유하게 했다.
+                     종전 순서 계약은 「약속(큰 글씨) → 증거(이 카드) → 구경 → 만들기」였고,
+                     지금은 **「약속 → 구경 → 증거 → 만들기」**다 — 구경하라는 말 바로 밑에서
+                     «무엇을 구경하게 되는지»를 한 줄로 보여 주는 자리가 됐다. */}
 
               {/* [2026-08-30 편집장] **모바일·태블릿 전용 샘플 진입점.**
                   아래 표지 스택이 `lg` 전용이라 1024 미만에는 「이런 동화책이 완성돼요」로 가는 길이
@@ -581,14 +578,23 @@ const HomePage = () => {
                      두면 대비부터 무너진다.
                   🔴 히어로에서 **유일한 찬색**이다. 그래서 코랄 CTA와 안 싸우고 눈에 먼저 걸린다 —
                      의도된 것이니 «히어로 톤에서 튄다»는 이유로 되돌리지 말 것. */}
-              <button
-                type="button"
-                onClick={scrollToSamples}
-                className="lg:hidden mx-auto sm:mx-0 mt-3 flex w-fit items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-lg font-semibold text-hero-ink transition-colors hover:bg-peach/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
-              >
-                Little Tale로 만든 샘플 동화책 보기
-                <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
-              </button>
+              {/* 🔴 **버튼과 속마음 줄은 한 칸이다**(편집장 6차 「그 버튼에 중앙정렬」).
+                  `w-fit` + `items-center`라 둘이 **서로의 가운데**를 공유한다 — 칸 자체는
+                  종전 버튼이 쓰던 위치 규칙(`mx-auto sm:mx-0`)을 그대로 물려받아 폰에서는
+                  가운데, `sm`부터는 왼쪽에 선다. 그래서 어느 폭에서도 둘의 관계가 안 변한다.
+                  ⚠️ 위치·바깥 여백 클래스가 **버튼에서 이 칸으로 올라왔다** — 버튼에 다시
+                     `mx-auto`나 `mt-3`을 붙이면 두 겹이 돼 간격이 어긋난다. */}
+              <div className="lg:hidden mx-auto sm:mx-0 mt-3 flex w-fit flex-col items-center">
+                <button
+                  type="button"
+                  onClick={scrollToSamples}
+                  className="flex w-fit items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-lg font-semibold text-hero-ink transition-colors hover:bg-peach/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
+                >
+                  Little Tale로 만든 샘플 동화책 보기
+                  <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
+                </button>
+                <HeroTalkCard />
+              </div>
               {/* 완성 동화책 증거 — 그림책을 파는 첫 화면에 그림이 0장이던 문제(2026-07-25 감사 L·1).
                   새 아트를 만들지 않고 기존 샘플 자산(3번째 섹션)을 히어로로 끌어올린다.
                   데스크탑 전용: 모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안 늘어진다.
@@ -602,7 +608,10 @@ const HomePage = () => {
                    · hover/focus = 겹친 3권이 부채처럼 펼쳐지며 뜬다.
                   둘은 역할이 달라(있다 vs 눌러도 된다) 겹치지 않는다.
                   모바일엔 hover가 없고 이 블록 자체가 lg 전용이라, 캡션 링크가 어포던스를 진다. */}
-              <div className="hidden lg:block mt-[88px]">
+              {/* 🔴 알약 쪽과 **같은 패턴**이다(편집장 6차) — `w-fit` + `items-center`로 표지
+                  스택 버튼과 속마음 줄이 서로의 가운데를 공유한다. `block` → `flex`로 바꾼
+                  것뿐이라 표지 자체의 자리는 안 움직인다(버튼이 칸의 폭을 정한다). */}
+              <div className="hidden lg:flex mt-[88px] w-fit flex-col items-center">
                 <button
                   type="button"
                   onClick={scrollToSamples}
@@ -654,6 +663,7 @@ const HomePage = () => {
                     <ChevronRight className="w-[18px] h-[18px] transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </p>
                 </button>
+                <HeroTalkCard />
               </div>
 
             </div>

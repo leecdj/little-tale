@@ -30,19 +30,49 @@
  *      줄(`아이 안전 콘텐츠 · 한국어·영어 · 모바일·PC`)과 **같은 평면**에 선다. 그 줄이
  *      히어로 신뢰 블록의 한 톤이라(HomePage의 「히어로 신뢰 블록은 한 톤이다」 주석),
  *      그 아래에 면을 가진 상자가 하나 더 서면 톤이 둘이 된다.
- *   ⑵ **정렬을 배지 줄과 묶는다.** 배지 줄이 `justify-center sm:justify-start`이므로 여기도
- *      같은 분기를 쓴다 — 「줄 잇는 것처럼」이 성립하려면 **두 줄의 왼쪽 끝이 같은 x**여야
- *      하고, 배지가 가운데 서는 폭(폰)에서 이 줄만 왼쪽에 붙으면 그 연결이 깨진다.
+ *   ⑵ 정렬을 배지 줄과 묶었다(`justify-center sm:justify-start`).
+ *      ⚠️ **[2026-10-07 6차] 이 분기는 사라졌다** — 아래 ⑸ 참조. 자리가 배지 아래가 아니라
+ *         **샘플 보기 버튼 아래**로 옮겨가면서, 맞출 대상이 「배지 줄의 왼쪽 끝」이 아니라
+ *         「그 버튼의 가운데」가 됐다. 그래서 이 컴포넌트는 **늘 가운데**이고, 어디에 서느냐는
+ *         `HomePage`의 두 자리(`lg:hidden` 알약 / `hidden lg:flex` 표지 스택)가 정한다.
  *      🔴 `max-w-md`를 떼지 않는다 — 긴 질문이 히어로 폭 전체로 퍼지면 한 줄이 아니라
- *         문단으로 읽힌다. 자리만 왼쪽으로 가고 폭은 그대로다.
+ *         문단으로 읽힌다.
  *   ⑶ **점(전환 버튼) 제거.** 셋이 도는 것을 사람이 고를 일이 없다는 판정이다.
  *      ⚠️ 그래서 **WCAG 2.2.2(5초 넘게 자동 갱신되는 콘텐츠엔 멈출 수단)**를 받치는 것이
  *         둘만 남았다: `prefers-reduced-motion`(아예 안 돈다)과 **포인터를 얹으면 멈춤**.
  *         셋째를 지우는 변경을 또 하려면 그 둘 중 하나는 반드시 남겨야 한다.
  *   ⑷ **주기 단축**(아래 `ROTATE_MS`).
  *
- * ⚠️ **글자는 한 글자도 안 바뀐다**(「스타일은 폰트랑 유지」) — 라벨 `text-xs font-semibold
- *    text-primary-ink` + 아이콘, 질문 `text-base font-bold`. 바뀐 것은 **상자와 자리**뿐이다.
+ * ⚠️ 5차에서는 **글자가 한 글자도 안 바뀌었다**(「스타일은 폰트랑 유지」) — 바뀐 것은 상자와
+ *    자리뿐이었다. 질문 줄의 색·굵기는 **7차**에 비로소 바뀐다(아래 ⑺).
+ *
+ * ## 🔴 [2026-10-07 편집장 6차] 자리를 **샘플 보기 버튼 아래**로 옮겼다
+ *
+ * 지시 원문: 「이거는 샘플보기 밑으로 해서 그 버튼에 중앙정렬되게 하고 두 줄 스페이싱을
+ * 지금보다 2배로 … 모바일도」. 둘이 바뀐다:
+ *
+ *   ⑸ **늘 가운데 정렬이다**(`text-center`·`justify-center` — 분기 없음). 맞출 대상이
+ *      **샘플 보기 버튼**이고, 이 컴포넌트는 `HomePage`에서 그 버튼과 **한 `w-fit` 칸에
+ *      묶여** 선다(`flex flex-col items-center`). 그래서 버튼과 이 줄이 **서로의 가운데**를
+ *      공유한다 — 칸이 폰에서 가운데로, `sm`부터 왼쪽으로 옮겨가도 둘의 관계는 안 변한다.
+ *      ⚠️ 그래서 **여기서 좌우 정렬을 다시 분기하지 말 것.** 분기를 넣는 순간 버튼과
+ *         이 줄의 중심이 갈린다(그게 ⑵에서 걷어낸 상태다).
+ *      ⚠️ 자리는 `HomePage`에 **둘** 있다 — `lg` 미만은 알약 버튼 밑, `lg`부터는 표지 스택
+ *         밑이다(샘플 진입점 자체가 그렇게 둘로 갈려 있다). 둘 중 하나만 보이지만 **둘 다
+ *         마운트된다** — 안 보이는 쪽도 제 타이머를 돈다. 2.8초마다 도는 인터벌 하나라
+ *         감수한 값이고, 합치려면 진입점 둘을 먼저 합쳐야 한다.
+ *   ⑹ **두 줄 사이 간격 2배**(`mb-1` 4px → `mb-2` 8px). 라벨과 질문은 다른 말이지 한 문단이
+ *      아니다 — 붙어 있으면 질문이 라벨의 꼬리처럼 읽힌다.
+ *
+ * ## 🔴 [2026-10-07 편집장 7차] 질문 줄의 **잉크를 라벨과 맞추고 볼드를 뺐다**
+ *
+ * 지시 원문: 「폰트색을 『동화책 마지막엔 속마음 질문』 이걸로 동일하지만 볼드 처리 없이,
+ * 연하게 아주 조금, 두 번째 문장만」.
+ *
+ *   ⑺ 질문 줄 `font-bold text-foreground` → **`text-primary-ink/90`, 굵기 없음.**
+ *      두 줄이 같은 계열의 잉크를 쓰면서 **크기와 굵기로만** 위계를 만든다
+ *      (라벨 `text-xs font-semibold` / 질문 `text-base` 보통). 상세·금지선은 그 줄 주석.
+ *      ⚠️ **첫 줄(라벨)은 안 건드린다** — 「두 번째 문장만」이 지시다.
  */
 import { useEffect, useState } from "react";
 import { MessageCircleHeart } from "lucide-react";
@@ -79,19 +109,21 @@ export const HeroTalkCard = () => {
   const question = questions[i] ?? questions[0];
 
   return (
-    /* 바깥 `div`가 **정렬만** 한다 — 안쪽 `figure`가 `max-w-md`로 폭을 들고 있어서,
-       정렬과 폭을 한 요소에 겹치면 `mx-auto`/`max-w`가 서로를 덮는다(폰에서 가운데 정렬이
-       먹지 않던 모양). 분기 값은 위 배지 줄과 **같은 문자열**이어야 한다. */
-    <div className="mt-4 flex justify-center sm:justify-start sm:mt-5">
+    /* 바깥 `div`가 **세로 간격과 가운데 정렬만** 한다 — 안쪽 `figure`가 `max-w-md`로 폭을 들고
+       있어서, 정렬과 폭을 한 요소에 겹치면 `mx-auto`/`max-w`가 서로를 덮는다(폰에서 가운데
+       정렬이 먹지 않던 모양). 좌우 분기는 없다 — 근거는 머리 주석 ⑸. */
+    <div className="mt-4 flex w-full justify-center sm:mt-5">
       <figure
-        className="w-full max-w-md text-center sm:text-left"
+        className="w-full max-w-md text-center"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >
         {/* [편집장 3차→4차] 「책 마지막엔」 → 「책 마지막엔 속마음 질문」 → **「동화책 마지막엔 속마음 질문」**.
             «책»만으로는 무슨 책인지 모른다 — 첫 화면에 온 부모는 아직 이 제품이 뭘 만드는지 모른다.
-            ⚠️ `justify-center sm:justify-start` — 아이콘+글자 묶음도 질문 줄과 같은 축에 선다. */}
-        <figcaption className="mb-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-primary-ink sm:justify-start">
+            ⚠️ 아이콘+글자 묶음도 질문 줄과 같은 축(가운데)에 선다.
+            ⚠️ `mb-2` = 두 줄 사이 간격. 편집장 6차로 `mb-1`(4px)에서 **2배**가 됐다 —
+               이 값을 줄이면 질문이 라벨의 꼬리처럼 읽힌다(머리 주석 ⑹). */}
+        <figcaption className="mb-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-primary-ink">
           <MessageCircleHeart className="h-4 w-4 shrink-0" aria-hidden />
           <span>동화책 마지막엔 속마음 질문</span>
         </figcaption>
@@ -100,16 +132,27 @@ export const HeroTalkCard = () => {
         <div className="relative">
           <div aria-hidden className="invisible">
             {questions.map((q, n) => (
-              <p key={n} className={`text-base font-bold leading-snug break-keep ${n === 0 ? "" : "absolute inset-x-0 top-0"}`}>
+              /* 🔴 보이는 줄과 **같은 활자 클래스**여야 한다(크기·굵기·행간). 하나라도 갈리면
+                 이 사본이 재는 높이가 실제 줄의 높이가 아니게 돼 아래가 들썩인다. */
+              <p key={n} className={`text-base leading-snug break-keep ${n === 0 ? "" : "absolute inset-x-0 top-0"}`}>
                 {q}
               </p>
             ))}
           </div>
           {/* 실제로 읽히는 한 줄. `aria-live`는 쓰지 않는다 — 자동으로 도는 장식을 스크린리더가
-              매번 읽으면 그게 방해다. 셋 다 위 사본에 **정적으로** 들어 있어 읽을 수 있다. */}
+              매번 읽으면 그게 방해다. 셋 다 위 사본에 **정적으로** 들어 있어 읽을 수 있다.
+
+              🔴 [2026-10-07 편집장 7차] **라벨과 같은 잉크, 볼드 없이, 아주 조금 연하게.**
+                 종전은 `font-bold text-foreground`(먹색 굵은 글씨)라 라벨(`text-primary-ink`)과
+                 **다른 색 · 다른 무게**로 서서 두 줄이 한 묶음으로 안 읽혔다. 이제 같은 잉크를
+                 쓰되 `/90`으로 한 칸만 내려 **라벨이 머리, 이 줄이 몸**이라는 위계만 남긴다.
+                 ⚠️ 굵기를 다시 올리지 말 것 — 「볼드 처리 없이」가 지시다. 크기(`text-base`)는
+                    그대로이므로 라벨(`text-xs`)과의 위계는 **크기와 굵기**가 이미 만든다.
+                 ⚠️ `/90`보다 더 내리지 말 것: `--primary-ink`는 크림 위 5.51:1이라 여유가
+                    크지 않다(같은 잉크의 대비 근거 = `StoryVarietyShowcase`의 킥커 주석). */}
           <p
             key={i}
-            className="absolute inset-x-0 top-0 animate-fade-in text-base font-bold leading-snug text-foreground break-keep motion-reduce:animate-none"
+            className="absolute inset-x-0 top-0 animate-fade-in text-base leading-snug text-primary-ink/90 break-keep motion-reduce:animate-none"
           >
             {question}
           </p>
