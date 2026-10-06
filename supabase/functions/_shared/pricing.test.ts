@@ -2,7 +2,7 @@
  * 상품 카탈로그 불변식.
  *
  * 여기서 잠그는 것은 «가격이 얼마인가»가 아니라 **구조가 성립하는가**다 —
- * 번들이 단권보다 싸야 하고, 권당 단가가 나누어떨어져야 하며(환불 계산의 전제),
+ * 번들이 단권보다 싸야 하고, 권당 단가가 나누어떨어져야 하며(결제 시트 표시의 전제),
  * 모르는 키가 조용히 통과하면 안 된다.
  */
 import { test } from "node:test";
@@ -28,13 +28,13 @@ test("단권 상수와 카탈로그가 같은 금액을 말한다", () => {
   assert.equal(DIGITAL_STORY_PRICE_KRW, PRODUCTS.single.amount);
 });
 
-test("권당 단가가 나누어떨어진다 — 환불이 권당으로 계산된다(결정 E)", () => {
+test("권당 단가가 나누어떨어진다 — 결제 시트가 「권당 ○○원」을 표시한다", () => {
   for (const k of KEYS) {
     const { amount, books } = PRODUCTS[k];
     assert.equal(
       amount % books,
       0,
-      `${k}: ${amount}원 / ${books}권이 나누어떨어지지 않는다 — 미사용분 환불에 반올림 손실이 생긴다`,
+      `${k}: ${amount}원 / ${books}권이 나누어떨어지지 않는다 — 표시 권당가가 반올림돼 합계와 어긋난다`,
     );
   }
   assert.equal(unitPriceKrw("single"), 9900);
@@ -81,4 +81,6 @@ test("🔴 유효기간은 12개월을 넘지 않는다 — 넘기면 토스 입
   assert.ok(Number.isInteger(CREDIT_VALID_DAYS));
   assert.ok(CREDIT_VALID_DAYS > 0);
   assert.ok(CREDIT_VALID_DAYS <= 365, `${CREDIT_VALID_DAYS}일 — 12개월 초과는 입점 불가`);
+  // 🔴 2026-10-06 2차 승인으로 **180일 확정**. 약관(제7조 ④)에 적힌 숫자라 함께 바꿔야 한다.
+  assert.equal(CREDIT_VALID_DAYS, 180, "유효기간이 바뀌었다 — 약관 제7조 ④도 같은 커밋에서 고칠 것");
 });

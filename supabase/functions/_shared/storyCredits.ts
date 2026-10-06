@@ -8,12 +8,13 @@
  *
  * 편집장 확정 두 가지가 스칼라 잔량으로는 계산 불가다:
  *   D — 유효기간이 **결제일로부터 1년**이고 결제 건마다 따로 센다 → 건별 만료일이 필요
- *   E — 환불이 **남은 권수 × 권당 단가**인데 단가가 상품마다 다르다 → 건별 단가가 필요
+ *   E — 환불이 **결제 총액 − (쓴 권수 × 결제 당시 단품가)** 인데 둘 다 건별로 다르다 →
+ *       결제 시점의 총액과 단품가를 **건별로 동결**해야 한다
  * 그래서 이용권은 «구매 건(lot)»으로 보관하고, 잔량은 그 합으로 **계산**한다.
  * 합계를 따로 저장하지 않는다 — 진실이 둘이 되면 어긋나는 날이 온다.
  */
 
-import { PRODUCTS, CREDIT_VALID_DAYS, unitPriceKrw, type ProductKey } from "./pricing.ts";
+import { PRODUCTS, CREDIT_VALID_DAYS, type ProductKey } from "./pricing.ts";
 
 /** 이용권 한 덩어리 — `story_credit_lots` 한 행에 대응한다. */
 export interface CreditLot {
@@ -23,8 +24,17 @@ export interface CreditLot {
   granted: number;
   /** 아직 안 쓴 권수 */
   remaining: number;
-  /** 적립 당시 권당 단가(원) — 나중에 가격이 바뀌어도 **이 값으로** 환불한다 */
-  unitPriceKrw: number;
+  /**
+   * 결제 당시 **주문 총액**(원). 환불의 출발점이다.
+   * 🔴 라이브 카탈로그를 다시 보지 않는다 — 그때 낸 돈을 기준으로 돌려줘야 한다.
+   */
+  orderTotalKrw: number;
+  /**
+   * 결제 당시 **단품 가격**(원). 환불에서 쓴 권수를 차감하는 단가다.
+   * 🔴 이것도 동결한다 — 약관이 「단품 상품의 판매가격(**결제 당시** 9,900원)」이라고 약속하므로,
+   *    나중에 단품가를 올리면 옛 구매자의 환불액이 계약 문구와 달라진다(2026-10-06 검수 [심각]).
+   */
+  singlePriceKrw: number;
   /** 만료 시각(ISO) */
   expiresAt: string;
 }
@@ -81,13 +91,94 @@ export function pickLotToSpend(lots: readonly CreditLot[], now: Date): CreditLot
   })[0];
 }
 
+/* ───────────────────────── 환불 (약관에 적히는 계산) ───────────────────────── */
+
 /**
- * 한 주문의 **환불 가능액**(결정 E) — 남은 권수 × 그 주문의 권당 단가.
- * 이미 쓴 권수는 환불하지 않는다. 만료된 lot도 환불하지 않는다(유효기간이 지나면 권리가 없다).
+ * 한 권도 안 썼으면 **전액 환불**이 되는 유예 기간(일).
+ * 편집장 승인 2026-10-06(2차). 약관에 적히는 숫자다 — 바꾸면 약관도 같은 커밋에서 바꾼다.
  */
-export function refundableKrw(lot: CreditLot, now: Date): number {
-  if (!isLive(lot, now)) return 0;
-  return lot.remaining * lot.unitPriceKrw;
+export const REFUND_FULL_GRACE_DAYS = 7;
+
+export type RefundReason =
+  /** 7일 이내 + 한 권도 안 씀 → 전액 */
+  | "full_within_grace"
+  /** 쓴 권수를 단권가로 차감한 잔액 */
+  | "used_deducted"
+  /** 유효기간 경과 → 미사용분 소멸 */
+  | "expired"
+  /** 차감하고 나니 남는 게 없다 */
+  | "nothing_left";
+
+export interface RefundQuote {
+  krw: number;
+  reason: RefundReason;
+  /** 이미 쓴 권수(결제 때 바로 연 그 책을 포함한다) */
+  usedBooks: number;
+  /** 아직 안 쓴 권수 */
+  remainingBooks: number;
+}
+
+/**
+ * 묶음 주문의 환불액 (편집장 승인 2026-10-06 — **1차의 「권당 단가」 안을 덮는다**).
+ *
+ * 규칙:
+ *   ① 결제 후 `REFUND_FULL_GRACE_DAYS` 이내 **그리고 한 권도 안 썼으면** → 전액
+ *   ② 그 밖에는 → 주문 총액 − (쓴 권수 × **단권가 9,900원**)
+ *   ③ 유효기간(`CREDIT_VALID_DAYS`) 경과 → 0 (미사용분 소멸)
+ *
+ * 🔴 차감 단가가 **권당 단가(7,900·6,900)가 아니라 단권가(9,900)** 인 것이 핵심이다.
+ *    묶음 할인은 «끝까지 쓸 때» 주는 것이라, 중간에 그만두면 쓴 만큼은 정가로 센다.
+ *    예: 3권 23,700원에서 1권 사용 후 환불 → 23,700 − 9,900 = **13,800원**.
+ *
+ * ⚠️ 그래서 **남은 권수가 있어도 환불액이 0이 되는 구간이 생긴다.**
+ *    5권(34,500)에서 4권을 쓰면 34,500 − 39,600 < 0 → 0원인데 1권이 남아 있다.
+ *    이건 결함이 아니라 위 규칙의 귀결이다. 다만 **고객에게는 그렇게 안 보인다** —
+ *    약관에 「차감 후 잔액이 없으면 환불액이 없습니다」를 명시하지 않으면 분쟁이 된다.
+ *
+ * 🔴 `usedBooks`는 **결제와 동시에 연 그 책을 포함한다.** 묶음을 사면 그 자리에서 한 권이
+ *    열리기 때문이다(책장에서 묶음만 산 경우에만 0). 포함하지 않으면 한 권을 공짜로 돌려준다.
+ */
+export function refundQuote(
+  order: {
+    productKey: ProductKey;
+    /** 결제 당시 총액 — lot 에 동결된 값을 넘긴다 */
+    totalKrw: number;
+    /** 결제 당시 단품가 — lot 에 동결된 값을 넘긴다 */
+    singlePriceKrw: number;
+    remaining: number;
+    paidAt: Date;
+  },
+  now: Date,
+): RefundQuote {
+  const books = PRODUCTS[order.productKey].books;
+  /**
+   * ⚠️ clamp 방향이 **비대칭**이고, 그건 의도다.
+   *   · `remaining` 이 음수로 오염 → 0 으로 올린다 = 쓴 권수를 최대로 본다 = **환불 최소**
+   *   · `remaining` 이 권수 초과로 오염 → books 로 내린다 = 쓴 권수를 0 으로 본다 = **환불 최대**
+   * 즉 양쪽 다 «데이터가 틀렸을 때 계산이 터지지 않는 것»을 택했지, 어느 한쪽에 유리하게
+   * 기울인 것이 아니다. 오염된 `remaining` 자체는 DB check 제약(`0 <= remaining <= granted`)이
+   * 먼저 막으므로, 여기 도달하는 경우는 코드 버그뿐이다 — **그때는 조용히 틀린 돈을 주느니
+   * 양 끝으로 튀어 눈에 띄는 쪽**이 낫다.
+   */
+  const remainingBooks = Math.max(0, Math.min(order.remaining, books));
+  const usedBooks = books - remainingBooks;
+
+  if (now.getTime() >= new Date(expiresAtFrom(order.paidAt)).getTime()) {
+    return { krw: 0, reason: "expired", usedBooks, remainingBooks };
+  }
+
+  const graceEnds = order.paidAt.getTime() + REFUND_FULL_GRACE_DAYS * 86400000;
+  if (usedBooks === 0 && now.getTime() <= graceEnds) {
+    return { krw: order.totalKrw, reason: "full_within_grace", usedBooks, remainingBooks };
+  }
+
+  // 🔴 라이브 카탈로그(`PRODUCTS.single.amount`)가 아니라 **동결된 결제 당시 단품가**를 쓴다.
+  //    약관이 「결제 당시」라고 약속했고, 단품가는 앞으로 바뀔 수 있다.
+  const deducted = order.totalKrw - usedBooks * order.singlePriceKrw;
+  if (deducted <= 0) {
+    return { krw: 0, reason: "nothing_left", usedBooks, remainingBooks };
+  }
+  return { krw: deducted, reason: "used_deducted", usedBooks, remainingBooks };
 }
 
 /**
@@ -97,13 +188,22 @@ export function refundableKrw(lot: CreditLot, now: Date): number {
 export function lotToCreate(
   productKey: ProductKey,
   paidAt: Date,
-): { granted: number; remaining: number; unitPriceKrw: number; expiresAt: string } | null {
+): {
+  granted: number;
+  remaining: number;
+  orderTotalKrw: number;
+  singlePriceKrw: number;
+  expiresAt: string;
+} | null {
   const granted = creditsForProduct(productKey);
   if (granted <= 0) return null;
   return {
     granted,
     remaining: granted,
-    unitPriceKrw: unitPriceKrw(productKey),
+    // 🔴 환불 재료 둘을 **결제 시점에 박는다**(`story_credit_lots.order_total_krw`·`single_price_krw`).
+    //    나중에 가격이 바뀌어도 그때 낸 돈과 그때의 단품가로 계산해야 약관과 어긋나지 않는다.
+    orderTotalKrw: PRODUCTS[productKey].amount,
+    singlePriceKrw: PRODUCTS.single.amount,
     expiresAt: expiresAtFrom(paidAt),
   };
 }

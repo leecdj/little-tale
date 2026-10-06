@@ -8,11 +8,12 @@ import {
   liveBalance,
   canSpend,
   pickLotToSpend,
-  refundableKrw,
+  refundQuote,
+  REFUND_FULL_GRACE_DAYS,
   lotToCreate,
   type CreditLot,
 } from "./storyCredits.ts";
-import { CREDIT_VALID_DAYS } from "./pricing.ts";
+import { CREDIT_VALID_DAYS, PRODUCTS } from "./pricing.ts";
 
 const NOW = new Date("2026-10-06T00:00:00Z");
 const day = (n: number) => new Date(NOW.getTime() + n * 86400000).toISOString();
@@ -23,7 +24,8 @@ function lot(over: Partial<CreditLot> = {}): CreditLot {
     productKey: "bundle3",
     granted: 2,
     remaining: 2,
-    unitPriceKrw: 7900,
+    orderTotalKrw: 23700,
+    singlePriceKrw: 9900,
     expiresAt: day(365),
     ...over,
   };
@@ -80,7 +82,7 @@ test("remaining 0은 살아 있지 않다", () => {
 test("잔량은 살아 있는 lot들의 합", () => {
   const lots = [
     lot({ id: "a", remaining: 2 }),
-    lot({ id: "b", remaining: 4, productKey: "bundle5", unitPriceKrw: 6900 }),
+    lot({ id: "b", remaining: 4, productKey: "bundle5", orderTotalKrw: 34500 }),
     lot({ id: "c", remaining: 3, expiresAt: day(-5) }), // 만료 — 안 센다
   ];
   assert.equal(liveBalance(lots, NOW), 6);
@@ -115,32 +117,84 @@ test("만료된 것은 고르지 않는다", () => {
   assert.equal(pickLotToSpend([dead, alive], NOW)?.id, "alive");
 });
 
-/* ── 환불 (결정 E) ───────────────────────────────────────────── */
+/* ── 환불 (편집장 승인 2026-10-06 · 2차) ───────────────────── */
 
-test("환불액 = 남은 권수 × 권당 단가 — 쓴 권수는 안 돌려준다", () => {
-  // 3권(23,700) 사서 1권 썼다 → 이용권 2권 중 1권 남음 → 7,900원
-  assert.equal(refundableKrw(lot({ granted: 2, remaining: 1 }), NOW), 7900);
-  // 한 권도 안 썼다 → 2권 × 7,900
-  assert.equal(refundableKrw(lot({ granted: 2, remaining: 2 }), NOW), 15800);
-  // 5권짜리는 단가가 다르다
-  assert.equal(
-    refundableKrw(lot({ productKey: "bundle5", granted: 4, remaining: 4, unitPriceKrw: 6900 }), NOW),
-    27600,
+const order = (over: Partial<Parameters<typeof refundQuote>[0]> = {}) => ({
+  productKey: "bundle3" as const,
+  totalKrw: PRODUCTS.bundle3.amount,
+  singlePriceKrw: PRODUCTS.single.amount,
+  remaining: 2,
+  paidAt: NOW,
+  ...over,
+});
+const later = (days: number) => new Date(NOW.getTime() + days * 86400000);
+
+test("7일 이내 + 한 권도 안 썼으면 전액 — 책장에서 묶음만 산 경우", () => {
+  const q = refundQuote(order({ remaining: 3 }), later(6));
+  assert.equal(q.krw, 23700);
+  assert.equal(q.reason, "full_within_grace");
+  assert.equal(q.usedBooks, 0);
+});
+
+test("🔴 7일이 지나면 전액이 아니다 — 안 썼어도 차감 규칙으로 넘어간다", () => {
+  const q = refundQuote(order({ remaining: 3 }), later(REFUND_FULL_GRACE_DAYS + 1));
+  assert.equal(q.reason, "used_deducted");
+  assert.equal(q.krw, 23700); // 쓴 게 0이라 차감도 0 — 금액은 같지만 사유가 다르다
+});
+
+test("🔴 쓴 권수는 **단권가 9,900원**으로 차감한다 — 권당 단가가 아니다", () => {
+  // 편집장 예시: 3권 23,700원에서 1권 사용 후 환불 → 13,800원
+  const q = refundQuote(order({ remaining: 2 }), later(10));
+  assert.equal(q.usedBooks, 1);
+  assert.equal(q.krw, 13800);
+  assert.equal(q.reason, "used_deducted");
+  // 권당 단가(7,900)로 계산했다면 15,800이 나온다 — 그 안은 덮였다
+  assert.notEqual(q.krw, 15800);
+});
+
+test("결제와 동시에 연 책도 «쓴 권수»에 든다 — 안 그러면 한 권을 공짜로 돌려준다", () => {
+  // 묶음 3권을 페이월에서 사면 그 자리에서 1권이 열린다 → remaining 2
+  assert.equal(refundQuote(order({ remaining: 2 }), later(1)).usedBooks, 1);
+  // 그래서 7일 이내여도 전액이 아니다
+  assert.equal(refundQuote(order({ remaining: 2 }), later(1)).reason, "used_deducted");
+});
+
+test("🔴 남은 권수가 있어도 환불액이 0이 되는 구간이 있다 — 약관에 명시해야 한다", () => {
+  // 5권 34,500에서 4권 사용 → 34,500 − 39,600 < 0
+  const q = refundQuote(
+    { productKey: "bundle5", totalKrw: 34500, singlePriceKrw: 9900, remaining: 1, paidAt: NOW },
+    later(20),
   );
+  assert.equal(q.usedBooks, 4);
+  assert.equal(q.remainingBooks, 1, "남은 권수는 분명히 1이다");
+  assert.equal(q.krw, 0, "그런데 환불액은 0 — 이게 분쟁이 되는 자리다");
+  assert.equal(q.reason, "nothing_left");
 });
 
-test("다 썼으면 환불액 0", () => {
-  assert.equal(refundableKrw(lot({ remaining: 0 }), NOW), 0);
+test("음수로 내려가지 않는다", () => {
+  const q = refundQuote(
+    { productKey: "bundle5", totalKrw: 34500, singlePriceKrw: 9900, remaining: 0, paidAt: NOW },
+    later(20),
+  );
+  assert.ok(q.krw >= 0);
 });
 
-test("🔴 만료된 이용권은 환불하지 않는다 — 유효기간이 지나면 권리가 없다", () => {
-  assert.equal(refundableKrw(lot({ remaining: 2, expiresAt: day(-1) }), NOW), 0);
+test("🔴 유효기간이 지나면 0 — 미사용분 소멸", () => {
+  const q = refundQuote(order({ remaining: 3 }), later(CREDIT_VALID_DAYS + 1));
+  assert.equal(q.krw, 0);
+  assert.equal(q.reason, "expired");
 });
 
-test("🔴 환불은 **적립 당시** 단가로 한다 — 나중에 가격이 올라도 내려도", () => {
-  // lot에 박힌 unitPriceKrw를 쓰지 카탈로그를 다시 보지 않는다.
-  const oldPrice = lot({ remaining: 2, unitPriceKrw: 5000 });
-  assert.equal(refundableKrw(oldPrice, NOW), 10000);
+test("유효기간 경과는 유예기간보다 세다 — 둘 다 해당해도 소멸", () => {
+  // paidAt으로부터 180일 뒤인데 «그 시점 기준 7일 이내»인 척할 수는 없다.
+  const q = refundQuote(order({ remaining: 3 }), later(CREDIT_VALID_DAYS));
+  assert.equal(q.reason, "expired");
+});
+
+test("remaining이 권수를 넘어도 깨지지 않는다 — 데이터가 틀려도 음수 사용권수는 안 만든다", () => {
+  const q = refundQuote(order({ remaining: 99 }), later(1));
+  assert.equal(q.usedBooks, 0);
+  assert.equal(q.remainingBooks, PRODUCTS.bundle3.books);
 });
 
 /* ── 적립 재료 ───────────────────────────────────────────────── */
@@ -154,12 +208,12 @@ test("번들은 권수·단가·만료가 채워진 lot 재료를 준다", () =>
   assert.deepEqual(a, {
     granted: 2,
     remaining: 2,
-    unitPriceKrw: 7900,
+    orderTotalKrw: 23700,
+    singlePriceKrw: 9900,
     expiresAt: expiresAtFrom(NOW),
   });
   const b = lotToCreate("bundle5", NOW);
   assert.equal(b?.granted, 4);
-  assert.equal(b?.unitPriceKrw, 6900);
 });
 
 test("적립 직후 그 lot은 바로 쓸 수 있다", () => {

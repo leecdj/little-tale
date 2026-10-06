@@ -833,43 +833,87 @@ git commit -m "feat(결제): 시트에 1·3·5권 선택 — 기본은 1권"
 
 ## Task 9: 페이월 우회 — 잔량이 있으면 뜨지 않는다
 
+> 🔴 **초안이 틀렸다(2026-10-06 다른 세션 설계검토 [심각]).** 아래는 교정본이다.
+>
+> 초안은 `shouldShowPaywall({dbStoryId, creditBalance})` 였고 두 겹의 혼동이 있었다:
+>
+> **① `creditBalance === null` 이 두 가지를 뜻했다.** 「조회 중」(로그인됨·곧 도착)과
+>    「세션이 없어 **영원히 안 옴**」이 같은 값이다. 초안은 둘 다 **벽을 안 띄우게** 했는데,
+>    비로그인은 잔량이 영영 null 이므로 **벽이 영영 안 뜬다.**
+>
+> **② 「시트를 열어도 되나」를 「벽을 보여줄까」 판정에 썼다.** `canOpenChatCheckout(dbStoryId)` 는
+>    **결제 시트**를 여는 관문이다(그 파일 주석: DB row 없이 열면 결제가 엉뚱한 책에 붙는다).
+>    벽 **카드**를 그리는 것과는 다른 질문인데 초안이 둘을 한 함수에 묶었다.
+>
+> 합치면: **서버는 Q5 를 403 으로 막는데 프런트는 벽을 안 띄운다** → 아이가 다음 질문도 못 받고
+> 벽도 못 보는 화면에 앉는다. 그리고 ADR-0053 **D1**(「페이월 카드 자체는 로그인 없이 보인다 —
+> 그래야 `chat_paywall_shown` 이 전원에게 잡힌다」)을 정면으로 어긴다. 퍼널 분모가
+> 비로그인에서 통째로 빠져 **전환율이 실제보다 좋아 보인다.**
+>
+> 같은 모양의 사고가 같은 날 있었다 — PR #1554 는 `resolveChildProfileId` 의 「모르겠다」를
+> 「없다」로 렌더해 **결제한 책을 사라지게** 했다. 여기는 반대 방향(「모르겠다」를 「있다」로)이지만
+> 축은 같다: **3상태를 2상태로 눌렀다.**
+
 **Files:**
-- Modify: `src/lib/chatCheckoutGate.ts`
+- Modify: `src/lib/chatCheckoutGate.ts` (벽 판정 **추가** — `canOpenChatCheckout` 은 **그대로 둔다**)
 - Modify: 페이월 호출부 (`StoryStudio`)
 - Test: `src/lib/chatCheckoutGate.test.ts`
+
+**Interfaces:**
+- Produces: `type CreditBalance = number | "loading" | "unavailable"` · `shouldShowPaywall(s: { creditBalance: CreditBalance }): boolean`
+- 🔴 `shouldShowPaywall` 은 **`dbStoryId` 를 받지 않는다.** 벽 카드는 DB row 와 무관하게 뜬다(D1).
+  시트를 여는 순간에만 `canOpenChatCheckout(dbStoryId)` 가 따로 판정한다 — **두 관문은 분리한다.**
 
 - [ ] **Step 1: 실패하는 테스트를 쓴다**
 
 ```ts
-test("잔량이 있으면 페이월을 열지 않는다", () => {
-  expect(shouldShowPaywall({ dbStoryId: "s1", creditBalance: 1 })).toBe(false);
-  expect(shouldShowPaywall({ dbStoryId: "s1", creditBalance: 0 })).toBe(true);
+test("잔량이 있으면 벽을 안 띄운다", () => {
+  expect(shouldShowPaywall({ creditBalance: 1 })).toBe(false);
+  expect(shouldShowPaywall({ creditBalance: 3 })).toBe(false);
 });
 
-test("잔량을 모르면(로딩 중) 페이월을 열지 않는다 — 깜빡임 방지", () => {
-  expect(shouldShowPaywall({ dbStoryId: "s1", creditBalance: null })).toBe(false);
+test("잔량이 0이면 벽을 띄운다", () => {
+  expect(shouldShowPaywall({ creditBalance: 0 })).toBe(true);
 });
 
-test("DB row가 없으면 잔량과 무관하게 열지 않는다", () => {
-  expect(shouldShowPaywall({ dbStoryId: null, creditBalance: 3 })).toBe(false);
+test("조회 중이면 안 띄운다 — 떴다 닫히면 아이 화면이 깜빡인다", () => {
+  expect(shouldShowPaywall({ creditBalance: "loading" })).toBe(false);
+});
+
+test("🔴 잔량을 받을 수 없으면(비로그인) **띄운다** — 서버가 어차피 403으로 막는다", () => {
+  // 안 띄우면 아이는 다음 질문도 못 받고 벽도 못 보는 화면에 갇힌다.
+  // 그리고 ADR-0053 D1: 페이월 카드는 로그인 없이 보여야 chat_paywall_shown이 전원에게 잡힌다.
+  expect(shouldShowPaywall({ creditBalance: "unavailable" })).toBe(true);
 });
 ```
 
-- [ ] **Step 2~4**: 실패 확인 → `shouldShowPaywall` 구현 → 통과 확인
+- [ ] **Step 2~4**: 실패 확인 → 구현 → 통과 확인
 
 ```ts
 /**
- * 🔴 잔량을 모를 때(null) 페이월을 열지 않는 이유: 열었다가 잔량이 도착해 닫으면
- *    아이 화면에서 판이 깜빡인다. 조회가 끝날 때까지 기다린다.
+ * 잔량의 세 상태를 **구분**한다 — 두 개로 누르면 하나가 다른 하나로 둔갑한다.
+ *
+ *   number        조회가 끝났다. 0이면 벽, 1 이상이면 조용히 차감
+ *   "loading"     로그인돼 있고 조회 중 — **곧 온다.** 기다린다(깜빡임 방지)
+ *   "unavailable" 세션이 없어 **영영 안 온다** — 벽을 띄운다
+ *
+ * 🔴 `"unavailable"` 을 「잔량 있음」으로 읽으면 **아이가 막힌 화면에 갇힌다.**
+ *    fail-open 이 아니다 — 서버(`chatPaywallGate`)가 어차피 403 으로 막으므로
+ *    여기서 벽을 띄우는 것은 **이미 막힌 사실을 화면에 말해 주는 것**뿐이다.
  */
-export function shouldShowPaywall(s: { dbStoryId: string | null | undefined; creditBalance: number | null }): boolean {
-  if (!canOpenChatCheckout(s.dbStoryId)) return false;
-  if (s.creditBalance === null) return false;
+export function shouldShowPaywall(s: { creditBalance: CreditBalance }): boolean {
+  if (s.creditBalance === "loading") return false;
+  if (s.creditBalance === "unavailable") return true;
   return s.creditBalance < 1;
 }
 ```
 
-- [ ] **Step 5: 커밋**
+- [ ] **Step 5: 호출부가 세 상태를 실제로 구분하는지 가드**
+
+잔량 훅이 비로그인에서 `"unavailable"` 을 돌려주는지(`null` 로 뭉개지 않는지) 배선 테스트로 잠근다 —
+순수 함수만 맞고 호출부가 `null` 을 넘기면 **타입은 통과하는데 같은 사고가 난다.**
+
+- [ ] **Step 6: 커밋**
 
 ```bash
 git commit -am "feat(결제): 이용권이 남아 있으면 페이월이 뜨지 않는다"
@@ -977,14 +1021,33 @@ git commit -m "feat(이벤트): 이용권 증정 스크립트 — 멱등, 매출
 
 ---
 
-## Task 11: 심사 완료 후에만 — 제공기간 표기와 약관
+## Task 11: 제공기간 표기와 약관 — **뒤집혔다 (2026-10-06 토스 회신)**
 
-> 🔴 **이 Task는 카드사 심사가 끝나고 라이브 결제 실측이 통과한 뒤에 연다.** 앞당기면 재심사다.
+> 🔴 **이 Task의 첫 항목은 이제 「하지 말 것」이다.** 토스 1:1 문의 회신(2026-10-06):
+> *"**동일하시다면** 별도 검토 없이 판매 가능하실 것으로 사료됩니다."* ·
+> *"검토 필요하다면 담당자 확인 수준"* · *"추가 설정하실 것은 없습니다"*
+>
+> 즉 **재심사 없이 런칭일 동시 출시가 열렸는데, 그 조건이 「제공기간 표기가 기존과 동일할 것」이다.**
+> 라벨을 번들용으로 바꾸는 순간 그 조건이 깨지고 우리가 받은 답이 무효가 된다.
+>
+> 우리가 제시해 받아들여진 논리: 묶음도 **결제와 동시에 N권분 권한이 전부** 부여되고 그 뒤에
+> 추가로 제공되는 것이 없다 → 제공기간은 「결제 즉시」로 **동일**하다. 180일은 제공기간이 아니라
+> **이미 제공된 권한의 사용 기한**이다(단권의 「다시 읽기 무제한」을 제공기간으로 적지 않는 것과 같다).
 
-- [ ] `SERVICE_DELIVERY_PERIOD_LABEL`을 번들에 맞게 재작성 (단권은 「결제 즉시」 유지, 번들은 이용권 만료까지) — 🔴 12개월 초과 금지
-- [ ] 약관 제8조에 **미사용 이용권 환불 기준** 추가 (`src/pages/Terms.tsx:217` 인접)
-- [ ] `CREDIT_VALID_DAYS` 확정 — 기본 365, 편집장 판단 대기(6개월 안이 토스 여유가 크다)
+- [x] ~~`SERVICE_DELIVERY_PERIOD_LABEL`을 번들에 맞게 재작성~~ → 🔴 **금지.** 단권·묶음 **모두 「결제 즉시」로 동일하게 유지**한다. `deliveryPeriodLock.test.ts`가 이 값이 플래그를 타지 않는지 잠근다.
+- [ ] 유효기간 180일은 **제공기간란이 아니라** 상품 설명·약관에만 적는다
+- [x] 약관 제7조 ④(묶음이 주는 것)·제8조 ④(묶음 환불) — 플래그 뒤에 추가 완료
+- [x] `CREDIT_VALID_DAYS` = **180** 확정(편집장 승인 2026-10-06 · 1차의 365를 덮음)
 - [ ] 이용정보 › 계좌이체 › 에스크로 → 미사용으로 변경
+- [ ] 🔴 **`/product`(`ProductInfo.tsx`)에 묶음 고지** — 그 파일 주석이 *"결제대행사가 직접 심사하는 상품 페이지"*라고 못박고 있는데 이 계획에 빠져 있었다(2026-10-06 검수 [경고]). 묶음 가격·유효기간 180일·환불 기준을 **플래그 뒤에** 넣는다. 🔴 제공기간 표기는 건드리지 않는다(위 첫 항목).
+
+---
+
+## 🔄 전제가 바뀐 것 (다른 세션 알림 2026-10-06)
+
+- 🔴 **무료 구간이 Q1~Q3 → Q1~Q4로 넓어졌다**(ADR-0063 · `CHAT_PAYWALL_FIRST_PAID_Q` 4→5, Edge 6종 배포 완료·라이브 실측 Q4 200/Q5 403). 본문에 「Q3 페이월」로 적힌 문장은 **낡았다** — Task 9(페이월 우회)를 짤 때 그 상수를 다시 읽을 것. 숫자를 여기 복제하지 않는다.
+- 🔴 **`libraryCardKind`에 `chatUnfinishedBy`가 생겼다**(PR #1554 머지). `paid`를 「챗이 끝났다」로 읽어 **중간에 결제한 사람의 이어하기 카드가 사라지던** 결함을 고친 것이다. **묶음·이용권은 「결제했지만 아직 안 쓴」 상태를 훨씬 더 많이 만든다** — 책장 작업(B2 한 줄) 전에 그 판정을 반드시 읽고 간다.
+- [ ] ~~하루 다회 구매 제한~~ → 토스 답변 5번은 **1일 한도 요구가 아니라 등록 최고가액 1,000만원**이었다. 우리 최대 34,500원과 무관 — **요구 근거 없음**. 자체 판단으로 넣을 수는 있으나 지금은 넣지 않는다.
 
 ---
 
