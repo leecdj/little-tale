@@ -30,6 +30,7 @@ import { hashTextForCache, nameHeadCount, turnCacheKeyBase } from "../supabase/f
 import { synthesizeTurn, turnScript } from "../supabase/functions/_shared/tts/geminiTurnTts.ts";
 import { offsetsFromWords, parseSilences, snapToSilence, type Silence } from "../supabase/functions/_shared/tts/turnAlign.ts";
 import { stripLeadingEmoji } from "../src/lib/choiceCardArt.ts";
+import { companionWrapUpText, WRAP_UP_THEMES } from "../src/lib/companionWrapUp.ts";
 
 const THEMES = ["adventure", "magic", "friendship", "family", "growth", "nature"];
 const SEEDS = [0, 1, 2, 3];
@@ -140,9 +141,38 @@ for (const theme of THEMES) {
  * 클라가 보내는 문자열은 `stripLeadingEmoji(option.display)` 그대로다 — 정규화는 turnScript가 한다.
  * 이름이 든 라벨(두 이름 쌍의 렌더가 다른 것)은 전역 캐시 금지라 제외한다(버블과 같은 정책).
  */
-const items = [...turns.values(), ...labels.values()];
+/**
+ * 🔴 [2026-10-07] **피날레 마무리 멘트도 씨딩한다** — 챗이 말하는 마지막 한 줄이다.
+ *
+ * 그 줄(`src/lib/companionWrapUp.ts`)은 버블 경로로 승격돼 **같은 턴 TTS 를 타는데**, 종전엔
+ * 아이 이름을 호명해 문장이 아이마다 달라 **씨딩이 구조적으로 불가**했다. 그래서 매 완주마다
+ * 콜드 합성(8.5~29.5초, 이미지와 같은 지갑)이 나가고, 대기 상한 8초를 넘겨 **늘 무음**이었다.
+ *
+ * 같은 날 이름 호명을 걷어 **테마당 한 줄**로 수렴했다 — 그런데 **씨딩 후보에 안 넣어서
+ * 「캐시 가능해졌지만 아무도 굽지 않는」 상태**가 됐다(검수 적발 2026-10-07 2차: producer 만
+ * 있고 consumer 0 = orphan 의 변형). 여기 넣어 12줄로 닫는다.
+ *
+ * ⚠️ 언어 인자는 **`"ko"`/`"en"`** 이다 — `"korean"`/`"english"` 를 넘기면 `=== "en"` 판정이
+ *    늘 거짓이 되어 **영어 자리에 한국어가 구워진다**(그 실수를 임시 스크립트에서 한 번 했다).
+ * ⚠️ 이름 무관이라 전역이 맞다 — 혹시 이름이 되살아나면 `chatTurnTtsWiring.test.ts` ⑨ 가
+ *    CI 에서 먼저 빨개진다(그 가드가 이 12줄을 센다).
+ */
+const wrapUps = new Map<string, TurnItem>();
+for (const lang of ["ko", "en"]) {
+  if (LANG !== lang) continue; // 씨딩은 한 번에 한 언어 — 호출부 계약(--lang)과 같게
+  for (const theme of WRAP_UP_THEMES) {
+    const line = companionWrapUpText(theme, undefined, lang).trim();
+    if (!line) continue;
+    const s = turnScript([line]);
+    if (s && !wrapUps.has(s) && !turns.has(s) && !labels.has(s)) {
+      wrapUps.set(s, { bubbles: [line], script: s });
+    }
+  }
+}
+
+const items = [...turns.values(), ...labels.values(), ...wrapUps.values()];
 const chars = items.reduce((s, it) => s + it.script.length, 0);
-console.log(`턴 원테이크 코퍼스 [${LANG}] — 이름 무관 ${turns.size}턴 + 카드 라벨 ${labels.size}건 = ${items.length}건 · ${chars.toLocaleString()}자`);
+console.log(`턴 원테이크 코퍼스 [${LANG}] — 이름 무관 ${turns.size}턴 + 카드 라벨 ${labels.size}건 + 마무리멘트 ${wrapUps.size}건 = ${items.length}건 · ${chars.toLocaleString()}자`);
 console.log(`  (이름 종속 ${nameBoundTurns}턴은 씨딩 대상이 아니다 — 런타임에 스토리 스코프로 굽는다)`);
 console.log(`  (그중 ${nameBoundTails}턴은 **이름 없는 꼬리**를 씨딩했다 — 런타임 콜드는 앞머리 한 조각뿐)`);
 if (!RUN && !OUT_DIR) {

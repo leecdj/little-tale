@@ -397,8 +397,28 @@ test("[이름 충돌] generate-tts 턴 분기에 childName 이 흘러들지 않�
     "턴 분기에 childName 이 돌아왔다 — 챗이 말한 보통 낱말이 아이 이름과 같기만 하면 " +
       "씨딩분을 통째로 버리고 그 턴이 무음이 된다(2026-10-07에 걷어낸 그 결함).",
   );
-  assert.match(turnBlock, /turnCacheIdentity\(\s*bubbles\s*\)/,
-    "턴 키를 버블 하나만으로 내지 않는다 — 이름이 다시 끼어들 자리가 열렸다");
+
+  /**
+   * 🔴 **업로드는 전역이 아니다** — 이 단언이 2026-10-07 오후 사고의 재발 방지선이다.
+   *
+   * 이름 판정을 걷으면서 쓰기까지 전역(`t{n}/`)으로 보냈는데, 챗에 **이름이 든 줄이 하나
+   * 남아 있었다**(피날레 마무리 멘트 `src/lib/companionWrapUp.ts` — 버블 경로로 승격돼 턴
+   * TTS 를 탄다). 그래서 아이 **실명이 든 문장의 해시**가 공개 버킷에 생겼다 = q9
+   * membership oracle 부활. 「전 턴 이름 종속 0」이라는 측정은 `renderAuthoredTurn`
+   * (Q1~Q10)만 센 것이었고 그 줄은 범위 밖이었다 — **주장의 범위 밖에서 불변식이 깨졌다.**
+   *
+   * 그래서 이제 코드가 지킨다: 전역에 쓰는 것은 씨더 하나이고, Edge 합성분은 스토리
+   * 스코프로만 간다. 어떤 문장이 흘러들어도 전역이 이름에서 유도될 수 없다.
+   */
+  assert.match(turnBlock, /const wavKey = `\$\{identity\.writeKeyBase\}\.wav`/,
+    "턴 업로드가 writeKeyBase(스토리 스코프)를 안 쓴다 — 이름 든 문장이 공개 전역 버킷에 생긴다");
+  const uploadArgs = [...turnBlock.matchAll(/\.upload\(([^,]*),/g)].map((m) => m[1]);
+  assert.ok(uploadArgs.length > 0, "턴 업로드 호출을 못 찾았다 — 이 가드가 아무것도 안 지킨다");
+  for (const arg of uploadArgs) {
+    assert.ok(!/readKeyBase/.test(arg), `업로드 키에 readKeyBase 발견(${arg.trim()}) — 전역은 읽기 전용이다`);
+  }
+  assert.match(turnBlock, /turnCacheIdentity\(\s*bubbles\s*,\s*\{\s*storyId\s*\}\s*\)/,
+    "턴 키를 버블+storyId 로 내지 않는다 — 쓰는 자리를 스토리로 가를 수가 없다");
 });
 
 test("[ADR-0041] 턴 합성은 캐시 미스 뒤에만 — 비용 가드가 합성 호출보다 앞선다", () => {

@@ -67,20 +67,34 @@ test("🔴 [회상 제거] StoryStudio에 회상 게이트 잔재가 없다", ()
   }
 });
 
-test("🔴 [남는 안전망] 낭독+요약 이중 게이트는 그대로다", () => {
+/**
+ * 🔴 [뒤집힘 2026-10-07] **낭독 게이트와 그 8초 백스톱을 걷었다** — 팝업이 낭독을 안 기다린다.
+ *
+ * 편집장 「제목 고르는 팝업이 너무 늦게 뜬다 — 책이 완성됐어요 팝업이 닫히면 바로 뜨도록」.
+ * 실측: 연출 2.6초 + 낭독 대기 8초 + 재생 8.5초 = **최대 19초**. 그리고 그 낭독은 **늘
+ * 무음**이었다(마무리 멘트가 아이 이름을 품어 씨딩 불가 → 매번 콜드 → 상한 초과).
+ *
+ * 백스톱을 함께 걷을 수 있었던 이유: 그것은 「낭독 신호가 안 오면」을 위한 것이었고,
+ * 이제 기다리는 항이 요약 하나인데 **요약은 성공·실패 양쪽에서 켜진다**(아래 폴백 가드).
+ *
+ * 이제 이 가드가 지키는 것은 **되돌아가지 않는다**는 것 — 낭독 항이 다시 끼면 19초가 돌아온다.
+ */
+test("🔴 [뒤집힘] 제목 팝업은 낭독을 기다리지 않는다 — 요약 단일 게이트", () => {
   assert.match(
     studio,
-    /shouldOpenTitleDialog\(\{[\s\S]{0,200}narrationDone: finaleNarrationDoneRef\.current,[\s\S]{0,80}summaryDone: finaleSummaryDoneRef\.current,/,
-    "이중 게이트 호출이 사라졌다 — 팝업이 마무리 멘트 낭독을 끊는 2026-07-12 버그로 회귀",
+    /shouldOpenTitleDialog\(\{[\s\S]{0,160}summaryDone: finaleSummaryDoneRef\.current,/,
+    "요약 게이트 호출이 사라졌다 — 팝업을 여는 유일한 문이 없어진다",
   );
-});
-
-test("🔴 [남는 안전망] 낭독 8초 백스톱이 살아 있다", () => {
-  assert.match(
-    studio,
-    /finaleNarrationDoneRef\.current = true;[\s\S]{0,80}maybeOpenTitleDialog\(\);[\s\S]{0,40}\}, 8000\)/,
-    "낭독 백스톱이 없다 — TTS 실패 세션에서 제목 팝업이 영영 안 열린다",
+  assert.ok(
+    !/narrationDone/.test(studio),
+    "낭독 게이트가 되살아났다 — 팝업이 최대 19초 늦어지고, 그 낭독은 씨딩 불가라 늘 무음이다",
   );
+  assert.ok(
+    !/finaleNarrationDoneRef/.test(studio),
+    "낭독 ref 가 되살아났다 — 소비처 없이 남으면 orphan, 게이트로 쓰이면 19초 회귀",
+  );
+  // 게이트 모듈 자체에도 그 항이 없어야 한다(호출부만 지우면 판정이 남는다).
+  assert.ok(!/narrationDone/.test(gate), "게이트 모듈에 낭독 항이 남아 있다");
 });
 
 test("🔴 [남는 안전망] 요약 실패 재시도·폴백이 살아 있다", () => {

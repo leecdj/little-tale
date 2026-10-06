@@ -193,11 +193,53 @@ export function turnScript(bubbles: readonly string[]): string {
  */
 export async function turnCacheIdentity(
   bubbles: readonly string[],
-): Promise<{ script: string; hash: string; keyBase: string }> {
+  opts: { storyId: string },
+): Promise<{
+  script: string;
+  hash: string;
+  /** **읽는 자리** — 씨더가 구워 둔 전역 코퍼스. 이름을 안 보므로 늘 여기를 먼저 본다. */
+  readKeyBase: string;
+  /**
+   * 🔴 **쓰는 자리 — 언제나 스토리 스코프다.** Edge 는 전역에 **쓰지 않는다.**
+   *
+   * 2026-10-07 오후에 이 분리가 없어서 사고가 났다. 이름 판정을 걷으면서 쓰기까지 전역으로
+   * 보냈는데, 챗에 **이름이 든 줄이 하나 남아 있었다** — 피날레 마무리 멘트
+   * (`src/lib/companionWrapUp.ts`, 「{아이이름}, 너와 함께한 모험 최고였어!」). 그 줄은
+   * 버블 경로로 승격돼 턴 TTS 를 타므로, 아이 **실명이 든 문장의 해시**가 공개 버킷에
+   * 생겼다 — q9 membership oracle 이 그대로 되살아난 것이다.
+   *
+   * 내 측정이 「전 턴 이름 종속 0」이라고 말한 것은 `renderAuthoredTurn`(Q1~Q10)**만** 센
+   * 것이었고 이 줄은 그 밖이었다. 주장으로 지키던 불변식이 주장의 범위 밖에서 깨졌다.
+   *
+   * 그래서 이제 **코드가 지킨다**: 전역에 쓰는 코드는 씨더(`scripts/seed_turn_tts.ts`) 하나뿐이고,
+   * 씨더는 두 이름 쌍의 렌더가 **같은** 턴만 올린다. 어떤 문장이 흘러들어도 Edge 의 합성분은
+   * `{storyId}/` 로 가므로 **전역이 이름에서 유도될 수 없다** — 그게 이 분리가 사는 이유다.
+   *
+   * 🔴 **「스토리 삭제로 회수된다」고 쓰지 말 것 — 거짓이다**(검수 적발 2026-10-07, 2차).
+   *    여기 들어오는 `storyId` 는 DB `stories.id` 가 **아니다.** 턴 경로가 넘기는 값은
+   *    `ttsSessionIdRef.current`(= `q1pre-<uuid>`, `src/lib/ttsSessionId.ts`)인데,
+   *    `storyDeletionPlan` 이 지우는 프리픽스는 **`{dbStoryId}/`** 뿐이다. 즉 챗 TTS 는
+   *    이 작업 훨씬 전부터 **회수 불가**이고 이 변경이 그 상태를 바꾸지 않는다 —
+   *    ADR-0041 의 기존 절(86~99행)이 **이미 그렇게 적어 뒀는데 내가 또 틀렸다.**
+   *    「이름이 비슷한 두 변수를 같은 것으로 보는」 그 사고의 재발이다.
+   *    회수는 별도 축이 담당한다(BACKLOG 「스토리지 고아를 한 배치로 회수한다」).
+   *    ⚠️ 그래서 이 분리의 가치는 **오직 「전역 오염 방지」 하나**다. 거기에 삭제권을
+   *       얹어 읽으면, 다음에 이름이 섞였을 때 **없는 안전망을 있다고 믿는다.**
+   *
+   * 대가: 씨딩 안 된 턴은 **스토리마다 다시 굽는다**(전역 공유를 못 받는다). 코퍼스가 꽉 찬
+   * 한국어에선 0건이고, 비어 있던 영어 46턴은 씨딩으로 메운다 — 공유로 아끼려다 공개 버킷에
+   * 이름을 남기는 것보다 다시 굽는 편이 싸다.
+   */
+  writeKeyBase: string;
+}> {
   const script = turnScript(bubbles);
   const hash = await hashTextForCache(script);
-  // 전역 하나뿐이다 — 가를 이름이 없다(위 주석). `turnAudioKeyBase`는 테스트가 키 «모양»만 볼 때 쓴다.
-  return { script, hash, keyBase: turnCacheKeyBase(hash) };
+  return {
+    script,
+    hash,
+    readKeyBase: turnCacheKeyBase(hash),
+    writeKeyBase: `${opts.storyId}/t-${hash}`,
+  };
 }
 
 /** 요청 본문 (순수 — 테스트가 모양을 고정한다). */

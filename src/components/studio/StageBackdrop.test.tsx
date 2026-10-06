@@ -38,6 +38,14 @@ import { StageBackdrop } from './StageBackdrop';
  */
 let flagOn = false;
 vi.mock('@/lib/livingStageFlag', () => ({ isLivingStageEnabled: () => flagOn }));
+/**
+ * 🔴 배경 영상에는 **전용 스위치**가 따로 있고 **기본 OFF** 다(`stageVideoFlag.ts`,
+ *    편집장 2026-10-07 「기존 그림으로 다시 돌아간다」). 아래 영상 계약들은 그 스위치가
+ *    **켜졌을 때**의 행동을 지킨다 — 되살릴 날의 회귀를 막기 위해 남겨 둔다.
+ *    기본값이 OFF 라는 것 자체는 맨 아래 별도 테스트가 센다.
+ */
+let videoFlagOn = false;
+vi.mock('@/lib/stageVideoFlag', () => ({ isStageVideoEnabled: () => videoFlagOn }));
 
 /**
  * [살아 있는 무대] 배경 영상의 **행동** 가드.
@@ -54,7 +62,8 @@ vi.mock('@/lib/livingStageFlag', () => ({ isLivingStageEnabled: () => flagOn }))
  *  ④ 감속 설정이면 `<video>` 를 **만들지 않는다** (CSS 로 숨기기만 하면 대역폭은 그대로 나간다)
  */
 
-const setFlag = (on: boolean) => { flagOn = on; };
+/** 무대와 영상을 **함께** 켠다 — 아래 영상 계약들은 「영상이 켜진 무대」를 전제한다. */
+const setFlag = (on: boolean) => { flagOn = on; videoFlagOn = on; };
 
 let matchMediaSpy: ReturnType<typeof vi.fn>;
 let playSpy: ReturnType<typeof vi.fn>;
@@ -78,7 +87,7 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => { cleanup(); flagOn = false; vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); flagOn = false; videoFlagOn = false; vi.restoreAllMocks(); });
 
 const video = (c: HTMLElement) => c.querySelector('video');
 
@@ -195,4 +204,26 @@ test('폰 폭이면 세로 영상 — 기본 경로가 안 바뀐다', () => {
   wideScreen = false;
   const { container } = render(<StageBackdrop theme="nature" scene={1} />);
   expect(video(container)!.getAttribute('src')).toBe('/assets/scenes/nature-1.mp4');
+});
+
+/**
+ * 🔴 [되돌림 2026-10-07] **무대는 켜고 영상만 끈다** — 편집장 「q1에서 영상으로 바꾼 거 그냥
+ *    기존 그림으로 다시 돌아간다」.
+ *
+ * `VITE_LIVING_STAGE` 를 끄는 것으로 되돌리면 **무대 개편 전체**(말풍선 규격·고른 카드 보드·
+ * 밀리)가 같이 사라진다. 그래서 영상 층에만 전용 스위치를 두고 기본을 OFF 로 했다.
+ *
+ * 이 테스트가 지키는 것 둘:
+ *   ① 무대가 켜져 있어도 영상 스위치가 꺼졌으면 `<video>` 가 **아예 없다**
+ *      (CSS 로 숨기기만 하면 영상 대역폭은 그대로 나간다 — 기존 계약 ④와 같은 규율)
+ *   ② 그래도 **배경 그림은 그대로 선다** — 「되돌아간다」가 「배경이 사라진다」가 되면 안 된다
+ */
+test('🔴 [되돌림] 무대 ON + 영상 OFF — video 는 없고 배경 그림은 남는다', () => {
+  flagOn = true;
+  videoFlagOn = false;
+  const { container } = render(<StageBackdrop theme="nature" scene={1} />);
+  expect(container.querySelector('video'), '영상 스위치가 꺼졌는데 video 가 섰다 — 되돌림이 안 먹었다')
+    .toBeNull();
+  expect(container.querySelector('img'), '배경 그림이 사라졌다 — 되돌림이 배경까지 걷어냈다')
+    .not.toBeNull();
 });

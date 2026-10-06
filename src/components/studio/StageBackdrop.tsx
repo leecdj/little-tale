@@ -20,6 +20,7 @@ import {
   pickBackdropSrc,
 } from "@/lib/sceneProgress";
 import { isLivingStageEnabled } from "@/lib/livingStageFlag";
+import { isStageVideoEnabled } from "@/lib/stageVideoFlag";
 
 interface StageBackdropProps {
   theme: string;
@@ -109,8 +110,19 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
     return () => mq.removeEventListener?.("change", sync);
   }, []);
 
+  /**
+   * 🔴 **배경 영상은 기본 OFF 다** (편집장 지시 2026-10-07 — 「q1에서 영상으로 바꾼 거 그냥
+   *    기존 그림으로 다시 돌아간다」). 스위치를 `livingStageFlag` 와 **따로** 둔 이유는
+   *    그걸 끄면 무대 개편 전체(말풍선 규격·카드 보드·밀리)가 같이 되돌아가기 때문이다 —
+   *    되돌리라고 한 것은 **배경이 움직이는 것 하나**다. 근거 = `stageVideoFlag.ts`.
+   *
+   * 아래 그림(`<img>`)은 이 판정과 무관하게 **항상 선다.** 그래서 영상을 안 얹으면
+   * 화면은 개편 전 그림으로 돌아가고, 무대의 나머지는 그대로다.
+   */
   const videoSrc =
-    isLivingStageEnabled() && !reducedMotion ? sceneBgVideoForScene(theme, scene, isWide) : null;
+    isStageVideoEnabled() && isLivingStageEnabled() && !reducedMotion
+      ? sceneBgVideoForScene(theme, scene, isWide)
+      : null;
 
   /* 씬이 갈리면 «재생 중»은 자동으로 거짓이 된다 — 담은 주소가 더는 지금 씬이 아니므로.
      (리셋 이펙트가 필요 없다 = 한 틱 늦는 창도 없다) */
