@@ -37,6 +37,7 @@ import {
   type UnitEconomics, type UserStats, type Verdict,
 } from '@/lib/adminDashboard';
 import { biggestDropoff, funnelChainRows, funnelSideRows } from '@/lib/funnelChain';
+import { rankBarSort, rankBarTop, rankBarWidth } from '@/lib/rankBars';
 import {
   ART_STYLE_MIN_BOOKS_PER_ARM, artStyleCoverage, artStyleLabel, artStyleReadiness,
 } from '@/lib/artStyle';
@@ -79,6 +80,29 @@ const VERDICT_CLASS: Record<Verdict, string> = {
   bad: 'text-destructive',
   unknown: 'text-muted-foreground',
 };
+
+/**
+ * 차트 색의 뜻 — **색은 섹션이 아니라 지표에 붙는다.**
+ *
+ * 왜 상수인가: 섹션마다 손으로 색을 고르면 「방문」이 섹션마다 다른 색이 된다
+ * (reviewer 2026-10-07 지적: 유입경로 방문은 스카이, 시장별 방문은 세이지였다).
+ * 여기를 거치지 않는 색 선택은 `adminChartWiring.test.ts`가 막는다.
+ *
+ * 값(HSL)은 `src/index.css`에서 팔레트 검증기로 계산해 못박았다 — 브랜드 토큰
+ * (`--primary`·`--secondary`·`--accent`·`--lilac`)은 **정상 시력에서도** ΔE 8.5로
+ * 하한(15)에 못 미쳐 차트에 쓸 수 없다. 되돌리면 같은 테스트가 막는다.
+ */
+const METRIC_COLOR = {
+  /** 돈 — 결제·매출·결제율 (코랄) */
+  payment: 'chart-1',
+  /** 방문 — 유입 (스카이) */
+  visit: 'chart-2',
+  /** 완성된 책 — 권수 (세이지) */
+  book: 'chart-3',
+  /** 중간 단계 — 미리보기·시작 (금색) */
+  step: 'chart-4',
+} as const;
+type MetricColor = (typeof METRIC_COLOR)[keyof typeof METRIC_COLOR];
 
 const won = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 const pct = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '—' : `${n}%`);
@@ -152,6 +176,103 @@ function SectionIndex({ titles }: { titles: string[] }) {
         </button>
       ))}
     </nav>
+  );
+}
+
+/**
+ * RankBars — **항목 비교는 가로 막대**(`dashboard` 스킬 §3). 큰 값부터.
+ *
+ * 🔴 왜 표가 아닌가: 편집장 2026-10-07 「차트랑 시각적인 요소를 많이 넣어. 데이터도 눈에
+ *    바로 보이게」. 숫자 다섯 줄을 읽어서 비교하는 것과 길이를 한 번에 보는 것은 다른 일이다.
+ * 🔴 왜 recharts가 아닌가: 시리즈 하나짜리 순위 막대에 차트 라이브러리는 과하다 —
+ *    같은 파일의 `FunnelBars`가 이미 CSS 막대이고, 둘이 같은 모양이어야 한 화면으로 읽힌다.
+ * 🔴 왜 `columns`가 있나: 표를 막대로 바꾸면서 **열이 조용히 사라졌다**(reviewer 2026-10-07:
+ *    미리보기·비중·판정 색 유실). 막대는 그 섹션의 **결정 지표 하나**만 그리고,
+ *    표에 있던 나머지 숫자는 머리글과 함께 오른쪽에 그대로 남긴다.
+ *
+ * 마크 규격(dataviz): 끝을 둥글게 · 바탕과 띄움 · 값은 막대 **밖**에 글자 토큰으로
+ * (막대 색 위에 숫자를 얹지 않는다 — 대비가 보장되지 않는다) · 시리즈 하나라 범례 없음.
+ */
+type RankRow = {
+  key: string;
+  label: string;
+  /** 막대 길이가 되는 값 = 그 섹션의 결정 지표. */
+  value: number;
+  /** 막대 오른쪽 숫자 표기. 비율 막대처럼 표기가 `value`와 다를 때만 쓴다. */
+  valueText?: string;
+  /** 판정 색(`VERDICT_CLASS`) — 표에서 색이 칠해져 있던 칸만. */
+  valueClass?: string;
+  /** 표에 함께 있던 나머지 숫자 — `columns`와 같은 순서. */
+  cells?: { text: string; className?: string }[];
+};
+
+function RankBars({
+  rows, color, labelHead, barHead, columns = [],
+}: {
+  rows: RankRow[];
+  color: MetricColor;
+  labelHead: string;
+  barHead: string;
+  columns?: string[];
+}) {
+  if (rows.length === 0) return null;
+  const sorted = rankBarSort(rows);
+  const top = rankBarTop(sorted.map((r) => r.value));
+  return (
+    <div>
+      {/* 머리글 — 막대가 **무슨 값**인지 글자로 말한다. 길이만 보고 추측하게 두지 않는다. */}
+      <div className="flex items-center gap-2 pb-1.5 text-xs text-muted-foreground">
+        <span className="w-20 shrink-0 truncate">{labelHead}</span>
+        <span className="min-w-0 flex-1">{barHead}</span>
+        <span className="w-10 shrink-0" aria-hidden="true" />
+        {/* 좁은 화면에서는 열 머리글이 숫자 옆에 붙는다(아래) — 가로 스크롤을 만들지 않는다. */}
+        <span className="hidden gap-2 sm:flex">
+          {columns.map((c) => (
+            <span key={c} className="w-12 shrink-0 truncate text-right">{c}</span>
+          ))}
+        </span>
+      </div>
+      <ol className="space-y-1.5">
+        {sorted.map((r) => (
+          <li
+            key={r.key}
+            className="flex flex-wrap items-center gap-x-2 gap-y-1"
+            title={[
+              `${r.label} — ${barHead} ${r.valueText ?? r.value}`,
+              ...(r.cells ?? []).map((c, i) => `${columns[i] ?? ''} ${c.text}`),
+            ].join(' · ')}
+          >
+            <span className="w-20 shrink-0 truncate text-xs text-muted-foreground" title={r.label}>
+              {r.label}
+            </span>
+            <span className="h-5 min-w-0 flex-1 overflow-hidden rounded-sm bg-muted">
+              <span
+                className="block h-5 rounded-sm"
+                style={{ width: `${rankBarWidth(r.value, top)}%`, background: `hsl(var(--${color}))` }}
+              />
+            </span>
+            <span className={`w-10 shrink-0 whitespace-nowrap text-right font-mono text-xs tabular-nums ${r.valueClass ?? 'text-foreground'}`}>
+              {r.valueText ?? r.value}
+            </span>
+            {columns.length > 0 && (
+              /* 🔴 폰에서는 **줄바꿈**해서 다 보인다 — 가로 스크롤 뒤에 숨기면 안 본 것과 같다
+                 (편집장은 폰으로도 본다. 브라우저 실측 2026-10-07: 390px에서 결제율이 잘렸다). */
+              <span className="flex w-full justify-end gap-3 pl-[88px] sm:w-auto sm:gap-2 sm:pl-0">
+                {columns.map((c, i) => (
+                  <span
+                    key={c}
+                    className={`whitespace-nowrap font-mono text-xs tabular-nums sm:w-12 sm:text-right ${r.cells?.[i]?.className ?? 'text-muted-foreground'}`}
+                  >
+                    <span className="font-sans text-muted-foreground sm:hidden">{c} </span>
+                    {r.cells?.[i]?.text ?? '—'}
+                  </span>
+                ))}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -785,10 +906,10 @@ const AdminDashboard = () => {
                 <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
                 {/* 시리즈가 둘 이상이면 범례는 필수 — 정체가 색만으로 전달되면 안 된다. */}
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="started" name="시작" fill="hsl(var(--primary))" radius={[0, 6, 6, 0]}>
-                  {themes.map((_, i) => <Cell key={i} fill="hsl(var(--primary))" />)}
+                <Bar dataKey="started" name="시작" fill={`hsl(var(--${METRIC_COLOR.step}))`} radius={[0, 6, 6, 0]}>
+                  {themes.map((_, i) => <Cell key={i} fill={`hsl(var(--${METRIC_COLOR.step}))`} />)}
                 </Bar>
-                <Bar dataKey="completed" name="완성" fill="hsl(var(--secondary))" radius={[0, 6, 6, 0]} />
+                <Bar dataKey="completed" name="완성" fill={`hsl(var(--${METRIC_COLOR.book}))`} radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -805,30 +926,21 @@ const AdminDashboard = () => {
         <SectionIndex titles={['유입경로별', '일별 추세', '사용자 (정식 가입)', '시장별 (방문자)', '책 언어별 (선택)', '시간대별', '바이럴', '화풍별 결제율', '단위경제']} />
         <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다." open>
           {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
-            <div className="-mx-4 overflow-x-auto px-4">
-              <table className="w-full min-w-[420px] text-xs">
-                <thead>
-                  <tr className="text-muted-foreground">
-                    <th className="py-1 text-left font-normal">경로</th>
-                    <th className="py-1 text-right font-normal">방문</th>
-                    <th className="py-1 text-right font-normal">미리보기</th>
-                    <th className="py-1 text-right font-normal">결제</th>
-                    <th className="py-1 text-right font-normal">결제율</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sources.map((s) => (
-                    <tr key={s.source} className="border-t border-border">
-                      <td className="py-1.5 text-foreground">{s.source}</td>
-                      <td className="py-1.5 text-right text-foreground">{s.visits}</td>
-                      <td className="py-1.5 text-right text-foreground">{s.previews}</td>
-                      <td className="py-1.5 text-right text-foreground">{s.payments}</td>
-                      <td className="py-1.5 text-right font-bold text-foreground">{pct(s.conversion)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <RankBars
+              color={METRIC_COLOR.visit}
+              labelHead="경로"
+              barHead="방문"
+              columns={['미리보기', '결제', '결제율']}
+              rows={sources.map((s) => ({
+                key: s.source, label: s.source, value: s.visits,
+                cells: [
+                  { text: String(s.previews) },
+                  { text: String(s.payments) },
+                  /* 결정 지표 — 종전 표에서도 이 칸만 굵었다. */
+                  { text: pct(s.conversion), className: 'font-bold text-foreground' },
+                ],
+              }))}
+            />
           )}
           <Reading>
             광고 링크를 <code>littletale.co.kr/?src=insta</code>처럼 만들면 여기서 갈립니다.
@@ -854,9 +966,10 @@ const AdminDashboard = () => {
           {trend.length === 0 ? <Empty what="일별 방문·결제" /> : (
             <div className="space-y-3">
               {([
-                { key: 'visits' as const, label: '방문' },
-                { key: 'previews' as const, label: '미리보기' },
-                { key: 'payments' as const, label: '결제' },
+                /* 색은 차트가 아니라 **지표**에 붙는다 — 뜻은 `METRIC_COLOR` 한 곳에만 있다. */
+                { key: 'visits' as const, label: '방문', color: METRIC_COLOR.visit },
+                { key: 'previews' as const, label: '미리보기', color: METRIC_COLOR.step },
+                { key: 'payments' as const, label: '결제', color: METRIC_COLOR.payment },
               ]).map((series) => (
                 <div key={series.key}>
                   <p className="mb-0.5 flex items-baseline justify-between text-[11px]">
@@ -874,7 +987,7 @@ const AdminDashboard = () => {
                       <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={9} interval="preserveStartEnd" />
                       <YAxis stroke="hsl(var(--muted-foreground))" fontSize={9} width={34} allowDecimals={false} />
                       <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
-                      <Line type="monotone" dataKey={series.key} name={series.label} stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey={series.key} name={series.label} stroke={`hsl(var(--${series.color}))`} strokeWidth={2} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -995,30 +1108,20 @@ const AdminDashboard = () => {
           )}
           {markets.length === 0 ? <Empty what="방문" /> : (
             <>
-              <div className="-mx-4 overflow-x-auto px-4">
-                <table className="w-full min-w-[420px] text-xs">
-                  <thead>
-                    <tr className="text-muted-foreground">
-                      <th className="py-1 text-left font-normal">시장</th>
-                      <th className="py-1 text-right font-normal">방문</th>
-                      <th className="py-1 text-right font-normal">미리보기</th>
-                      <th className="py-1 text-right font-normal">결제</th>
-                      <th className="py-1 text-right font-normal">전환율</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {markets.map((m) => (
-                      <tr key={m.market} className="border-t border-border">
-                        <td className="py-1.5 font-bold text-foreground">{m.market}</td>
-                        <td className="py-1.5 text-right text-foreground">{m.visits}</td>
-                        <td className="py-1.5 text-right text-foreground">{m.previews}</td>
-                        <td className="py-1.5 text-right text-foreground">{m.payments}</td>
-                        <td className="py-1.5 text-right font-bold text-foreground">{pct(m.conversion)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <RankBars
+                color={METRIC_COLOR.visit}
+                labelHead="시장"
+                barHead="방문"
+                columns={['미리보기', '결제', '전환율']}
+                rows={markets.map((m) => ({
+                  key: m.market, label: m.market, value: m.visits,
+                  cells: [
+                    { text: String(m.previews) },
+                    { text: String(m.payments) },
+                    { text: pct(m.conversion), className: 'font-bold text-foreground' },
+                  ],
+                }))}
+              />
               <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
                 해외에 열기 전까지는 거의 <b className="text-foreground">ko 한 줄</b>입니다. 그게 정상이고,
                 여는 날부터 자동으로 채워집니다.
@@ -1030,28 +1133,17 @@ const AdminDashboard = () => {
         <Section title="책 언어별 (선택)" note="번역할 가치가 있나 — 해외를 안 열어도 오늘부터 쌓입니다." right={bookLangs[0] ? `${bookLangs[0].book_lang} ${pct(bookLangs[0].share)}` : undefined}>
           {bookLangs.length === 0 ? <Empty what="완성된 책" /> : (
             <>
-              <div className="-mx-4 overflow-x-auto px-4">
-                <table className="w-full min-w-[420px] text-xs">
-                  <thead>
-                    <tr className="text-muted-foreground">
-                      <th className="py-1 text-left font-normal">책 언어</th>
-                      <th className="py-1 text-right font-normal">권수</th>
-                      <th className="py-1 text-right font-normal">비중</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bookLangs.map((b) => (
-                      <tr key={b.book_lang} className="border-t border-border">
-                        <td className="py-1.5 font-bold text-foreground">{b.book_lang}</td>
-                        <td className="py-1.5 text-right text-foreground">{b.books}</td>
-                        <td className={`py-1.5 text-right font-bold ${VERDICT_CLASS[bookLangDemand(b.share)]}`}>
-                          {pct(b.share)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <RankBars
+                color={METRIC_COLOR.book}
+                labelHead="책 언어"
+                barHead="권수"
+                columns={['비중']}
+                rows={bookLangs.map((b) => ({
+                  key: b.book_lang, label: b.book_lang, value: b.books,
+                  /* 판정 색 — 비중 10% 이상이면 번역 우선순위 위(`bookLangDemand`). */
+                  cells: [{ text: pct(b.share), className: `font-bold ${VERDICT_CLASS[bookLangDemand(b.share)]}` }],
+                }))}
+              />
               <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
                 한국 부모가 어떤 언어의 책을 원하는지입니다. 비중 10% 이상이면 그 언어 번역을
                 우선순위 위로 올릴 근거가 됩니다.
@@ -1089,8 +1181,8 @@ const AdminDashboard = () => {
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
                 <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="visits" name="방문" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="payments" name="결제" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="visits" name="방문" fill={`hsl(var(--${METRIC_COLOR.visit}))`} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="payments" name="결제" fill={`hsl(var(--${METRIC_COLOR.payment}))`} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -1250,39 +1342,29 @@ const AdminDashboard = () => {
                   고정하지 마세요.</b>
                 </p>
               )}
-              <div className="-mx-4 overflow-x-auto px-4">
-                <table className="w-full min-w-[380px] text-xs">
-                  <thead>
-                    <tr className="text-muted-foreground">
-                      <th className="py-1 text-left font-normal">화풍</th>
-                      <th className="py-1 text-right font-normal">권수</th>
-                      <th className="py-1 text-right font-normal">비중</th>
-                      <th className="py-1 text-right font-normal">결제</th>
-                      <th className="py-1 text-right font-normal">결제율</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {artStyles.map((a) => (
-                      <tr key={a.style_index ?? 'none'} className="border-t border-border">
-                        <td className="py-1.5 font-bold text-foreground">{artStyleLabel(a.style_index)}</td>
-                        <td className="py-1.5 text-right text-foreground">{a.books}</td>
-                        <td className="py-1.5 text-right text-muted-foreground">{pct(a.share)}</td>
-                        <td className="py-1.5 text-right text-foreground">{a.paid}</td>
-                        {/* 판정 가능할 때만 색을 칠한다 — 얇은 표본에 색을 칠하면 그 색이 결론이 된다. */}
-                        <td
-                          className={`py-1.5 text-right font-bold ${
-                            artStyleReadiness(artStyles) === 'readable'
-                              ? VERDICT_CLASS[conversionVerdict(a.conversion)]
-                              : 'text-foreground'
-                          }`}
-                        >
-                          {pct(a.conversion)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {/* 🔴 막대는 **결제율**이다 — 화풍은 무작위 배정이라 권수 막대는 거의 균등해서
+                  정보가 없다(reviewer 2026-10-07). 권수는 오른쪽 열에 그대로 남는다. */}
+              <RankBars
+                color={METRIC_COLOR.payment}
+                labelHead="화풍"
+                barHead="결제율"
+                columns={['권수', '비중', '결제']}
+                rows={artStyles.map((a) => ({
+                  key: String(a.style_index ?? 'none'),
+                  label: artStyleLabel(a.style_index),
+                  value: a.conversion ?? 0,
+                  valueText: pct(a.conversion),
+                  /* 판정 가능할 때만 색을 칠한다 — 얇은 표본에 색을 칠하면 그 색이 결론이 된다. */
+                  valueClass: artStyleReadiness(artStyles) === 'readable'
+                    ? `font-bold ${VERDICT_CLASS[conversionVerdict(a.conversion)]}`
+                    : 'font-bold text-foreground',
+                  cells: [
+                    { text: String(a.books) },
+                    { text: pct(a.share) },
+                    { text: String(a.paid) },
+                  ],
+                }))}
+              />
               <Reading>
                 화풍은 아이가 고르는 게 아니라 <b className="text-foreground">무작위로 배정</b>됩니다.
                 그래서 이 표의 차이는 "그 화풍을 좋아하는 사람이 원래 잘 사더라"가 아니라
