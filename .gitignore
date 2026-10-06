@@ -111,3 +111,6 @@ docs/content/book-prose-candidates/_native-review-*.txt
 
 # 샘플북 제작 중간산출(참조 초상·원본 PNG) — 배포물 아님
 .sample-book-tmp/
+
+# 속마음 질문 책상의 데이터 — `node scripts/make_talk_desk_data.ts` 가 다시 만든다(원본은 src/content/talk/)
+scripts/talk-desk/talk-data.js
