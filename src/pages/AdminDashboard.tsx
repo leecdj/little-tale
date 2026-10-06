@@ -62,11 +62,14 @@ const RANGES = [1, 7, 30] as const;
  *    같은 판단을 하려고 탭을 왕복하게 되고, 그건 한 줄로 쌓아 둔 것과 다르지 않다.
  */
 const TABS = [
-  { id: 'today', label: '오늘' },
-  { id: 'funnel', label: '퍼널' },
-  { id: 'money', label: '사업' },
-  { id: 'mkt', label: '마케팅' },
+  { id: 'today', label: '오늘', group: '지금' },
+  { id: 'funnel', label: '퍼널', group: '숫자' },
+  { id: 'money', label: '사업', group: '숫자' },
+  { id: 'mkt', label: '마케팅', group: '밖' },
 ] as const;
+
+/** 메뉴 묶음 — 선언 순서가 화면 순서다. */
+const TAB_GROUPS = ['지금', '숫자', '밖'] as const;
 type TabId = (typeof TABS)[number]['id'];
 const REFRESH_MS = 60_000;
 
@@ -441,13 +444,66 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-background pb-16">
+    <div className="min-h-[100dvh] bg-background">
+      <div className="lg:flex">
+        {/**
+         * 🔴 **넓은 화면은 왼쪽 세로 메뉴**(편집장 2026-10-07 「상단보다 왼쪽에 있는 게 더
+         * 대시보드 같고, 실제로」). 맞는 말이고 이유도 있다 — 탭이 늘어도 가로로 안 밀리고,
+         * 지금 어디 있는지가 **늘 보이며**, 넓은 화면의 왼쪽 여백을 쓴다.
+         *
+         * 🔴 **폰은 그대로 위쪽 알약 줄이다.** 세로 메뉴를 폰에 두면 본문 폭을 먹고, 아래 고정
+         * 바는 브라우저 주소창·홈 인디케이터와 자리를 다툰다(이 화면엔 이미 sticky 헤더가 있다).
+         * 한 레이아웃을 두 폭에 욱여넣지 않는다 — 폭마다 맞는 모양이 다르다.
+         */}
+        <aside
+          className="sticky top-0 hidden h-[100dvh] w-[196px] shrink-0 flex-col gap-1 border-r border-border bg-background px-3 py-4 lg:flex"
+          aria-label="관리자 메뉴"
+        >
+          <button
+            type="button" onClick={() => navigate('/')}
+            className="mb-2 flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-muted-foreground hover:bg-muted"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            홈으로
+          </button>
+          {/**
+           * 🔴 **세로 메뉴라서 묶음을 달 수 있다.** 가로 탭일 때는 「유입·성장·돈」이 겹쳐 보여
+           * 하나로 합쳤는데(2026-10-07 오전), 세로로 오면서 제약이 달라졌다 — 라벨을 얹으면
+           * 여럿이어도 「어느 질문의 칸인지」가 보인다. 편집장이 인터뷰에서 메뉴 여덟을 직접
+           * 고른 것도 같은 뜻이다(「구조화해서 탭으로 나눠서 이름을 바꾸든 더 직관적으로」).
+           */}
+          <div role="tablist" aria-label="관리자 화면" className="flex flex-col gap-1">
+            {TAB_GROUPS.map((g) => (
+              <div key={g} className="flex flex-col gap-1">
+                <span className="px-3 pb-0.5 pt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  {g}
+                </span>
+                {TABS.filter((t) => t.group === g).map(({ id, label }) => (
+                  <button
+                    key={id} type="button" role="tab" aria-selected={tab === id}
+                    onClick={() => pickTab(id)}
+                    className={`min-h-11 rounded-xl px-3 text-left text-sm font-bold transition-colors ${
+                      tab === id
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+          <span className="mt-auto px-3 text-[11px] text-muted-foreground">{ago} 갱신</span>
+        </aside>
+
+      <div className="min-w-0 flex-1 pb-16">
       {/* 헤더 — 스크롤해도 범위·갱신시각이 보여야 "지금 뭘 보고 있는지"를 잃지 않는다 */}
       <header className="sticky top-0 z-10 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-2">
           <button
             type="button" onClick={() => navigate('/')}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-muted"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-muted lg:hidden"
             aria-label="홈으로"
           >
             <ArrowLeft className="h-5 w-5 text-foreground" aria-hidden />
@@ -455,7 +511,7 @@ const AdminDashboard = () => {
           <h1 className="sr-only">운영 계기판</h1>
           {/* 탭 — 폰에서 여섯이 한 줄에 안 들어가면 가로로 밀린다(줄바꿈하면 헤더가 두 겹이 된다). */}
           <div
-            className="-mx-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="-mx-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
             role="tablist" aria-label="관리자 화면"
           >
             {TABS.map(({ id, label }) => (
@@ -1298,6 +1354,8 @@ const AdminDashboard = () => {
         </p>
       </main>
       )}
+      </div>
+      </div>
     </div>
   );
 };
