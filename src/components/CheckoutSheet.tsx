@@ -362,10 +362,24 @@ export const CheckoutSheet = ({
       return;
     }
 
+    /* 🔴 **mock 결제는 묶음을 모른다**(검수 지적 2026-10-07).
+       이 분기는 Toss 키가 **둘 다 없을 때만** 탄다(로컬 QA). 서버 주문을 만들지 않으므로
+       원장도 없고, 그래서 `grantFromLedger` 가 안 돌아 **이용권이 0장 적립된다.**
+       화면은 「결제 성공」이라 말하는데 다음 책에서 벽을 다시 만나는 — **소리 없는** 실패다.
+       라이브는 테스트 키가 선배선돼 있어(PR#566) 이 분기를 안 타지만, 로컬에서 `VITE_BUNDLE`
+       만 켜고 QA 하면 바로 걸린다. 조용히 끝내지 말고 **눈에 보이게** 막는다. */
+    if (selectedProduct.key !== DEFAULT_CHECKOUT_PRODUCT_KEY) {
+      setPayEmailError(
+        "이 환경에서는 묶음을 살 수 없어요. Toss 키를 넣고 다시 시도해 주세요(로컬 전용 안내).",
+      );
+      setIsPaying(false);
+      return;
+    }
+
     const paidStoryIdForPayment = resolveStoryId();
     const pay = await requestPayment({
       storyId: paidStoryIdForPayment,
-      amount: DIGITAL_STORY_PRODUCT.price,
+      amount: selectedProduct.price,
       // [F8] 주문명 개인화는 제목까지만 — 아이 이름은 제3자(토스) 결제 기록에
       // 전파되므로 넣지 않는다(checkoutOrderName 주석 참조). 화면 표기와 의도적으로 다르다.
       orderName: checkoutOrderName(storyTitle),

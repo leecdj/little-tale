@@ -2,7 +2,7 @@
  * 잔량 훅 **배선** — 세 상태를 실제로 구분해서 내보내는가 (묶음 Task 9 Step 5).
  *
  * 🔴 왜 순수 테스트(`creditBalance.test.ts`)만으로 부족한가:
- *    `shouldShowPaywall` 이 `"loading"` 과 `"unavailable"` 을 아무리 잘 갈라도,
+ *    `shouldSpendCredit` 이 `"loading"` 과 `"unavailable"` 을 아무리 잘 갈라도,
  *    **훅이 둘 다 `null`(또는 둘 다 `"loading"`)로 넘기면 같은 사고가 난다.** 타입은 통과한다.
  *    설계검토가 [심각]으로 잡은 결함이 정확히 그 모양이었으므로, 배선을 따로 잠근다.
  *

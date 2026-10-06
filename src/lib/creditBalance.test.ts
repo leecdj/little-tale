@@ -1,15 +1,15 @@
 /**
  * 잔량 세 상태 + 합산 규칙 (묶음 Task 9).
  *
- * 🔴 이 파일이 지키는 핵심은 **`"unavailable"` 에서 벽이 뜬다**는 것이다.
- *    그 한 줄이 뒤집히면 비로그인 아이가 「다음 질문도 못 받고 벽도 못 보는」 화면에 갇힌다 —
- *    설계검토가 [심각]으로 잡은 바로 그 사고다. 둘로 접으려는 리팩터를 여기서 막는다.
+ * 🔴 이 파일이 지키는 핵심은 **세 상태가 둘로 접히지 않는 것**이다.
+ *    「조회 중」과 「영영 안 옴」이 같은 값이 되면 비로그인 아이가 「다음 질문도 못 받고
+ *    벽도 못 보는」 화면에 갇힌다 — 설계검토가 [심각]으로 잡은 바로 그 사고다.
+ *    상태 구분 자체는 `useCreditBalance.test.tsx`(배선)가, 쓰임은 `shouldSpendCredit` 이 잰다.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   creditBalanceFromLots,
-  shouldShowPaywall,
   shouldSpendCredit,
   creditBalanceLine,
   type CreditLotRow,
@@ -56,34 +56,6 @@ test("살아 있는 것과 죽은 것이 섞여 있으면 살아 있는 것만",
     live(2),
   ];
   assert.equal(creditBalanceFromLots(rows, NOW), 3);
-});
-
-/* ── 벽을 띄울까 ────────────────────────────────────────── */
-
-test("잔량이 있으면 벽을 안 띄운다", () => {
-  assert.equal(shouldShowPaywall({ creditBalance: 1 }), false);
-  assert.equal(shouldShowPaywall({ creditBalance: 3 }), false);
-});
-
-test("잔량이 0이면 벽을 띄운다", () => {
-  assert.equal(shouldShowPaywall({ creditBalance: 0 }), true);
-});
-
-test("조회 중이면 안 띄운다 — 떴다 닫히면 아이 화면이 깜빡인다", () => {
-  assert.equal(shouldShowPaywall({ creditBalance: "loading" }), false);
-});
-
-test("🔴 잔량을 받을 수 없으면(비로그인·조회 실패) **띄운다**", () => {
-  // 안 띄우면 아이는 다음 질문도 못 받고 벽도 못 보는 화면에 갇힌다(서버가 403으로 막으므로).
-  // 그리고 ADR-0053 D1: 페이월 카드는 로그인 없이 보여야 chat_paywall_shown 이 전원에게 잡힌다.
-  assert.equal(shouldShowPaywall({ creditBalance: "unavailable" }), true);
-});
-
-test("🔴 「조회 중」과 「영영 안 옴」이 **다른 답**을 낸다 — 둘로 접으면 여기서 깨진다", () => {
-  assert.notEqual(
-    shouldShowPaywall({ creditBalance: "loading" }),
-    shouldShowPaywall({ creditBalance: "unavailable" }),
-  );
 });
 
 /* ── 책장 머리 줄 ──────────────────────────────────────── */
@@ -135,13 +107,4 @@ test("🔴 「조회 중」엔 안 쓴다 — 기다리면 아이 화면이 멈�
 
 test("🔴 「영영 안 옴」에도 안 쓴다 — 비로그인은 쓸 이용권 자체가 없다", () => {
   assert.equal(shouldSpendCredit({ creditBalance: "unavailable", dbStoryId: STORY }), false);
-});
-
-test("🔴 벽과 차감은 **동시에 참이 될 수 없다** — 둘 다 뜨면 결제하고도 한 장이 빠진다", () => {
-  const balances = [0, 1, 3, "loading", "unavailable"] as const;
-  for (const b of balances) {
-    const wall = shouldShowPaywall({ creditBalance: b });
-    const spend = shouldSpendCredit({ creditBalance: b, dbStoryId: STORY });
-    assert.ok(!(wall && spend), `잔량 ${String(b)} 에서 벽과 차감이 둘 다 참이다`);
-  }
 });
