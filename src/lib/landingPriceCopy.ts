@@ -12,7 +12,7 @@ import { DIGITAL_PRICE_LABEL } from './checkoutProduct.ts';
  * 🔴 «완성된 책 한 권»은 두 인도 모델(레거시 즉시인도 · 챗 페이월 Q4)에서 다 참이다 — 결제가 여는
  *    것은 어느 쪽이든 «그 책 전체»다. 「전체 공개」·「남은 이야기」 같은 시점 접미는 쓰지 않는다
  *    (그건 결제 시트의 몫, `checkoutProduct.ts`).
- * 🔴 «시작은 무료»는 Q1~Q3 무료 구간(ADR-0049)과 레거시(질문 전부 무료) 둘 다에서 참이다.
+ * 🔴 «시작은 무료»는 Q1~Q4 무료 구간(ADR-0049)과 레거시(질문 전부 무료) 둘 다에서 참이다.
  */
 export const PRICE_ARM = 'price';
 

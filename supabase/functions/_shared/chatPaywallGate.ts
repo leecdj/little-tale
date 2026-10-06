@@ -49,7 +49,8 @@ export function isPaidGatedQuestion(q: number, flagOn: boolean): boolean {
   // `currentQuestionNumber: z.number().int()`로 정수 아닌 값을 이미 400에서 걷어낸다. 하지만
   // 그 전제는 이 파일 밖에 있고 안정적이지 않다 — 형제 스키마 `storyHintsBodySchema`의 동급
   // 필드는 이미 `z.union([zStr, z.number()])`로 느슨해졌다. zod 쪽이 조용히 같은 방향으로
-  // 풀리면, "판정 불능 = 무료 통과"였던 옛 동작은 결제 없이 q>=4 콘텐츠가 새는 경로가 된다.
+  // 풀리면, "판정 불능 = 무료 통과"였던 옛 동작은 결제 없이 **유료 구간**(= `CHAT_PAYWALL_FIRST_PAID_Q`
+  // 이상) 콘텐츠가 새는 경로가 된다. ⚠️ 여기에 숫자를 박지 말 것 — 경계는 옮겨진다(4→5, 2026-10-06).
   // 페이월의 기본값은 fail-closed다 — 판정 불능은 안전한 쪽(막음)으로 떨어져야 한다.
   if (!Number.isInteger(q)) return true;
   return q >= CHAT_PAYWALL_FIRST_PAID_Q;
@@ -83,7 +84,7 @@ export async function verifyChatPaid(
   // 지금 플레이 중인 책은 DB에 없고, 그런데 그 유저가 **다른** 책을 이미 결제해서 그 책이
   // (정상적으로) `payment_status='paid'`인 채 `in-progress`로 남아 있으면(`storyOwnership.ts`
   // 주석이 이 상태를 정상으로 취급), 폴백이 그 오래된 결제 책을 골라 이번 신규 책이 그 결제를
-  // 빌려 쓴다 — q>=4가 공짜가 되는 실제 우회로.
+  // 빌려 쓴다 — **유료 구간이 공짜가 되는** 실제 우회로(경계는 `CHAT_PAYWALL_FIRST_PAID_Q`).
   //
   // storyId를 모르면 "그 책"의 결제 상태를 검증할 방법이 없다 — 어떤 책을 볼지도 모르는데
   // 결제됐다고 판정할 근거가 없다. 그리고 "책 row가 없다"는 "결제된 적이 없다"와 동치다 —

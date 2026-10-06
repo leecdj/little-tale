@@ -73,7 +73,8 @@ export function isCompanionLlmEnabled(env?: EnvLike): boolean {
 
 /**
  * [Q3 페이월] 챗 유료 게이트 토글. OFF(기본) = 현행 byte-동일(q 제한 없음).
- * ON = q>=4에 신원·소유권·결제 확인, 미결제는 403 chat_paywall_required.
+ * ON = q>=5에 신원·소유권·결제 확인, 미결제는 403 chat_paywall_required.
+ *   (경계는 `CHAT_PAYWALL_FIRST_PAID_Q` 하나가 정한다 — 4→5, 2026-10-06 ADR-0063.)
  * env CHAT_PAYWALL_Q3=on. 🔴 이 플래그가 게이트의 **유일한 진실**이다 —
  * 프런트는 403을 보고 반응하므로 프런트 플래그와 어긋나도 챗은 정상 동작한다.
  */

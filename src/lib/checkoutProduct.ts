@@ -172,7 +172,7 @@ export const APPENDIX_WORD_BANNED_PHRASES: readonly string[] = [
  *
  * `CheckoutSheet.tsx`가 `PreviewStory` 전용이던 동안은 그 전제가 참이었다. Task 8이
  * `CheckoutSheet`를 `StoryStudio`(챗 페이월, Q4)와 공유하게 되면서 **이 컴포넌트가 그리는
- * 값 스택도 Q4 결제 화면에 함께 뜬다** — 그런데 Q4 시점엔 책이 존재하지 않는다(Q1~Q3만
+ * 값 스택도 Q4 결제 화면에 함께 뜬다** — 그런데 Q4 시점엔 책이 존재하지 않는다(Q1~Q4만
  * 답한 상태). "전체 공개"는 그 순간 즉시 언락을 약속하는 것처럼 읽혀 `PAYWALL_CTA_ACTION`
  * 이 라운드 3~5에서 겪은 것과 같은 종류의 오도다(`paywallCopy.ts` 상단 주석).
  *
