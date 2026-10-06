@@ -29,6 +29,11 @@ import {
   DEMO_TALK_EN,
   DEMO_TALK_MORE_EN,
   DEMO_WORD_EN,
+  DEMO_WORD_MIXED_EN,
+  DEMO_CHOICES_MIXED_EN,
+  DEMO_STAGE_WORDS_MIXED_EN,
+  DEMO_QUOTE_MIXED_EN,
+  DEMO_QUOTE_CAPTION_MIXED_EN,
 } from '@/lib/appendixDemoBeats.en';
 import { pieceColor } from '@/lib/rewardPieces';
 import { journeyArtSrc } from '@/lib/appendix/wordArt';
@@ -41,14 +46,15 @@ import { useInViewOnce } from '@/hooks/useInViewOnce';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { BrandFace } from '@/components/ui/BrandFace';
-import { Lines } from '@/components/talk/TalkPage';
+import { Lines, talkPageCopy } from '@/components/talk/TalkPage';
 import type { TalkItem } from '@/lib/talk/talkTypes';
 import { lineToText } from '@/lib/talk/fillHero';
 import { resolveTalkBook } from '@/lib/talk/resolveTalkBook';
+import { TALK_BOOKS_EN } from '@/content/talk/en';
 import { sampleBookById } from '@/lib/sampleBooks';
 import { isBookTalkEnabled } from '@/lib/bookTalkFlag';
 import { TALK_SLOTS, WORDPLAY_SLOTS_WITH_TALK } from '@/lib/storyConstants';
-import { TALK_LABEL, TALK_LABEL_SHORT } from '@/lib/backMatterCopy';
+import { TALK_LABEL, TALK_LABEL_SHORT, TALK_LABEL_EN } from '@/lib/backMatterCopy';
 
 /**
  * 랜딩 "낱말놀이 시연" — 책 뒤에 붙는 부록이 무엇을 하는 물건인지 **재생해서 보여준다.**
@@ -242,7 +248,19 @@ interface WordplayPack extends WordplayAssets {
  */
 interface MixedPack extends WordplayAssets {
   kind: 'mixed';
-  lang: 'ko';
+  /**
+   * 🔴 [2026-10-07] **`'ko'`가 아니라 `DemoLang`이다.** 영어 책도 속마음 질문 2장을 받게 되면서
+   *    (영어 저작 48/48 — `content/talk/en/index.ts`) 섞인 묶음이 두 언어로 선다.
+   *    타입을 `'ko'`로 좁혀 두면 영어 묶음이 **타입 단계에서** 못 만들어진다.
+   */
+  lang: DemoLang;
+  /**
+   * 토론 비트의 쪽 그림을 꺼낼 **그 책의 쪽들**.
+   * 🔴 종전엔 `talkSceneArtSrc`가 `TALK_DEMO_SAMPLE`(한국어 책)을 **모듈 전역에서 직접** 읽었다.
+   *    영어 묶음이 생기는 순간 그 배선은 「영어 바퀴에 한국어 책 그림」을 뜻한다 — 그래서
+   *    출처를 묶음 안으로 들였다. 묶음 하나가 한 책을 전부 책임진다는 이 파일의 규율 그대로다.
+   */
+  scenePages: readonly { number: number; imageUrl?: string }[];
   heroName: string;
   /** 그 책의 `items` 그 자체 — 저작이 바뀌면 시연도 같이 바뀐다(드리프트 불가능). */
   talkItems: readonly TalkItem[];
@@ -384,6 +402,8 @@ const PACK_KO_MIXED: MixedPack | null = TALK_DEMO_SAMPLE && TALK_DEMO_BOOK && MI
       /* 주인공은 자리표가 아니라 **그 책의 주인공**이다 — 시연이 여는 책과 같은 이름이어야
          왼쪽 쪽 그림 속 아이와 오른쪽 말풍선의 이름이 한 사람으로 읽힌다. */
       heroName: TALK_DEMO_SAMPLE.heroName,
+      /* 쪽 그림의 출처 = **이 묶음이 여는 바로 그 책**(위 `scenePages` 주석). */
+      scenePages: TALK_DEMO_SAMPLE.pages,
       talkItems: TALK_DEMO_BOOK.items,
       talkBeats: TALK_SLOTS,
       /* 낱말놀이 두 비트(듣고 찾기·뜻 알기)가 보여줄 자산 — 이 바퀴가 여는 책(`magic-s3B`)의
@@ -421,6 +441,107 @@ const PACK_KO_MIXED: MixedPack | null = TALK_DEMO_SAMPLE && TALK_DEMO_BOOK && MI
     }
   : null;
 
+/**
+ * 영어 토론 시연이 세우는 책 — **방문자가 실제로 열 수 있는 영어 샘플북**
+ * 「The Baby Rabbit's Shiny Stone」(`adventure-s3B`). 한국어가 `magic-s3B` 하나로 맞춘 것과
+ * 같은 규율이다(`TALK_DEMO_SAMPLE` 주석) — 시연이 보여 주는 쪽 그림과 바로 위 섹션이
+ * 열어 주는 책이 같은 책이어야 한다.
+ *
+ * 🔴 **코퍼스는 `TALK_BOOKS_EN`이다.** `resolveTalkBook`의 기본 코퍼스는 한국어라, 두 번째
+ *    인자를 안 넘기면 영어 책의 인용문이 한국어 코퍼스에서 안 잡혀 조용히 `null`이 된다
+ *    (= 영어 바퀴가 종전 낱말놀이 4장으로 남는다. 바로 그게 2026-10-07까지의 상태였다).
+ *    소비처 둘(`PreviewStory`·`SampleBookViewer`)이 같은 한 줄을 쓴다 — 거기 주석 참조.
+ */
+const TALK_DEMO_SAMPLE_EN = sampleBookById('adventure-s3B');
+const TALK_DEMO_BOOK_EN = TALK_DEMO_SAMPLE_EN ? resolveTalkBook(TALK_DEMO_SAMPLE_EN, TALK_BOOKS_EN) : null;
+
+/**
+ * 영어 섞인(ON) 묶음 — **속마음 질문 2비트 + 낱말놀이 2비트.**
+ *
+ * ## 🔴 왜 생겼나 (2026-10-07) — 종전 주석이 뒤집혔다
+ *
+ * 바로 위 `PACK_KO_MIXED` 주석에 **「영어 묶음은 이 변경과 무관하다 — 그대로 둔다 …
+ * 비대칭은 버그가 아니라 제품의 실제 범위다」**라고 적혀 있었다. 그 근거는 스펙 §9
+ * (「영어 책: 런칭 때 토론 장 숨김」)였고, **그 전제가 끝났다**:
+ *   · 영어 속마음 질문 저작이 **48/48권**이다(`npm run talk-content-en` — 위반 0).
+ *   · 그래서 `PreviewStory`·`SampleBookViewer` 둘 다 영어 코퍼스를 연다
+ *     (`bookLang === "en" ? TALK_BOOKS_EN : undefined`).
+ *   · 라이브 실측(2026-10-07): 영어 샘플북 팝업의 쪽 레일이 **「속마음 질문 1·2번째 ·
+ *     낱말놀이 3·4번째」**를 그린다. 영어 책은 **이미** 속마음 질문 2장을 받고 있다.
+ *
+ * 즉 비대칭은 더는 제품의 범위가 아니라 **시연만 낡은 상태**였다 — 그리고 결제 문구는
+ * 언어를 안 보고 「속마음 질문 2쪽」을 약속하므로, 시연이 영어에서 그걸 안 보여 주면
+ * **파는 것과 보여 주는 것이 어긋난다.** 그래서 영어도 섞인 묶음을 세운다.
+ *
+ * ## 한국어 묶음과 **다른 점은 둘뿐**
+ *
+ *   ⑴ **3장이 없다.** 한국어·영어 모두 ON이면 낱말놀이가 앞 두 종류(1·2장)만 남으므로
+ *      (`appendixSlotsFor(lang, WORDPLAY_SLOTS_WITH_TALK)` — 「앞에서 자른다」) 영어 전용
+ *      3장 «Same sound»(운 모으기)는 **ON 바퀴에 없다.** 아쉽지만 **제품이 그렇다** —
+ *      시연이 제품에 없는 장을 보여 주면 그게 광고다. OFF·플래그 전 상태에서는 그대로 산다.
+ *      ⚠️ `...PACK_EN`이 `rhyme`·`rhymeCue`를 그대로 물려받는데 **안 쓰인다**(위 이유로
+ *         slot 3이 이 묶음의 `beats`에 없다). 한국어 묶음이 `syllables`·`talk`를 안 쓰면서
+ *         그대로 둔 것과 같은 판단이다 — 안 쓰는 자리를 새로 채우면 그게 오히려 「안 쓰인다」는
+ *         사실을 가린다.
+ *   ⑵ **장 이름이 영어다**(`TALK_LABEL_EN` = 「Heart talk」). 제품의 영어 책이 종이에
+ *      찍는 바로 그 글자이고(`TalkPage.tsx`의 영어 `mark`), `backMatterCopy.test.ts`가
+ *      두 자의 드리프트를 잠근다. 🔴 `TALK_LABEL`(한국어)을 여기 쓰지 말 것 — 영어 종이
+ *      한가운데 한국어 이름이 서면 그 자리에서 고장으로 읽힌다(`moreLabel` 주석의 같은 선).
+ *      `shortTitle`도 안 준다: 「Heart talk」는 10자라 알약에서 안 잘린다(한국어 「속마음
+ *      질문」이 잘려서 짧은 형이 필요했던 것과 사정이 다르다).
+ *
+ * 🔴 **낱말놀이 두 비트의 자산도 이 책 것이다**(`DEMO_*_MIXED_EN`). `PACK_EN`은 숲 책
+ *    (adventure s0A · 「path」)이라 그대로 물려받으면 **두 권이 한 바퀴에 섞인다** —
+ *    한국어에서 2026-10-05에 실제로 났던 사고이고, 그 수정 근거가 `DEMO_WORD_MIXED` 주석이다.
+ * 🔴 **저작이 없으면 `null`이다** → 영어 바퀴가 `PACK_EN`(낱말놀이 4장)으로 남는다(fail-closed).
+ *    `AppendixDemo.talk.test.tsx`가 「null이 아니고 그 책이 adventure-s3B다」를 잠근다.
+ * ⚠️ `MIXED_QUOTE`(한국어)처럼 런타임에 `clozeFor`로 만들지 않는다 — 그 함수는 영어에서 늘
+ *    `null`이다(가드가 `/[가-힣]/`). 경위·드리프트 방어는 `DEMO_QUOTE_MIXED_EN` 주석.
+ */
+const PACK_EN_MIXED: MixedPack | null = TALK_DEMO_SAMPLE_EN && TALK_DEMO_BOOK_EN
+  ? {
+      ...PACK_EN,
+      kind: 'mixed',
+      lang: 'en',
+      /* 주인공은 **그 책의 주인공**이다 — 시연이 여는 책과 같은 이름이어야 왼쪽 쪽 그림 속
+         아이와 오른쪽 말풍선의 이름이 한 사람으로 읽힌다.
+         💡 이 책의 `heroName`은 「코니」인데 **영어 산문은 그 아이를 「Koni」로 쓴다** — 그래서
+            말풍선이 "Then 코니 shouted"가 된다. 시연이 만든 것이 아니라 **라이브 영어 샘플북이
+            지금 그렇게 렌더하고 있고**(2026-10-07 실측), 고치는 자리는 여기가 아니라
+            `docs/content/sample-books/adventure-s3B.json`(→ `sampleBooks.ts` 생성)이다.
+            편집장 판정 대기 — 여기서 「Koni」를 따로 적으면 이름의 원본이 둘이 된다. */
+      heroName: TALK_DEMO_SAMPLE_EN.heroName,
+      scenePages: TALK_DEMO_SAMPLE_EN.pages,
+      talkItems: TALK_DEMO_BOOK_EN.items,
+      talkBeats: TALK_SLOTS,
+      word: DEMO_WORD_MIXED_EN,
+      choices: DEMO_CHOICES_MIXED_EN,
+      stageWords: DEMO_STAGE_WORDS_MIXED_EN,
+      quote: DEMO_QUOTE_MIXED_EN,
+      quoteCaption: DEMO_QUOTE_CAPTION_MIXED_EN,
+      /**
+       * 순서는 책과 같다(§13.1): 속마음 질문 2 → 낱말놀이 2.
+       * ⚠️ 낱말놀이 비트는 `DEMO_BEATS_EN`의 **원래 슬롯 번호(1·2)를 지고** 뒤로 간다 —
+       *    자리를 따라 3·4로 바꿔 쓰면 `BeatBody`의 `slot === 3` 분기가 「Listen and find」를
+       *    운 모으기로 그린다(한국어 쪽 `beats` 주석과 같은 함정).
+       */
+      beats: [
+        ...TALK_DEMO_BOOK_EN.items.map((_, i) => ({
+          slot: WORDPLAY_SLOTS_WITH_TALK + i + 1,
+          title: TALK_LABEL_EN,
+        })),
+        ...DEMO_BEATS_EN.slice(0, WORDPLAY_SLOTS_WITH_TALK),
+      ],
+      sr: {
+        ...PACK_EN.sr,
+        /* 🔴 **요약은 한국어다** — 듣는 사람이 한국어 랜딩의 부모라는 이 묶음의 기존 선
+           (`PACK_EN`의 `sr` 주석). 장 이름만 영어로 둔다: 화면에 영어로 찍힌 글자를
+           한국어로 바꿔 읽어 주면 눈과 귀가 다른 것을 가리킨다. */
+        heading: `책 뒤에 붙는 영어 ${TALK_LABEL_EN}(속마음 질문) ${TALK_DEMO_BOOK_EN.items.length}장 + 낱말놀이 ${WORDPLAY_SLOTS_WITH_TALK}장`,
+      },
+    }
+  : null;
+
 export const AppendixDemo = () => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
   const [beat, setBeat] = useState(0);
@@ -438,15 +559,24 @@ export const AppendixDemo = () => {
    */
   const [lang, setLang] = useState<DemoLang>('ko');
   /**
-   * 🔴 **ON(`VITE_BOOK_TALK`)이면 한국어 묶음만 섞인 묶음으로 갈린다**(Task 10). 영어 바퀴는
-   *    플래그와 무관하게 항상 `PACK_EN`이다 — 영어 책은 런칭 때 토론이 숨고 낱말놀이 그대로이므로
-   *    (스펙 §9, `PACK_KO_MIXED` 머리 주석) 시연도 같은 비대칭을 보여줘야 정직하다.
-   *    OFF면 한국어도 종전 `PACK_KO`(낱말놀이) 그대로라 **이 줄이 OFF의 모든 문자열을
-   *    byte-identical로 지킨다** — `isBookTalkEnabled()`가 false면 삼항의 둘째 분기가 전과
-   *    한 글자도 다르지 않다.
+   * 🔴 **ON(`VITE_BOOK_TALK`)이면 두 바퀴가 다 섞인 묶음이 된다.**
+   *
+   * ⚠️ [2026-10-07 정정] 종전 주석은 **「영어 바퀴는 플래그와 무관하게 항상 `PACK_EN`이다 —
+   *    영어 책은 런칭 때 토론이 숨고 낱말놀이 그대로이므로 시연도 같은 비대칭을 보여줘야
+   *    정직하다」**였다. 그 전제(스펙 §9)가 끝났다 — 영어 저작 48/48 · 영어 책이 실제로
+   *    속마음 질문 2장을 받는다(근거 전문 = `PACK_EN_MIXED` 머리 주석). 지금은 **시연이
+   *    낡은 쪽이었고**, 그래서 영어도 같은 분기를 탄다.
+   *
+   * 🔴 **언어마다 따로 fail-closed다.** 한쪽 저작이 비어 묶음이 `null`이면 **그 언어만**
+   *    종전 낱말놀이 바퀴로 남는다 — 한국어가 비었다고 영어까지 되돌리지 않는다.
+   *    OFF면 둘 다 종전 묶음 그대로라 **이 줄이 OFF의 모든 문자열을 byte-identical로 지킨다.**
    */
-  const mixedOn = isBookTalkEnabled() && PACK_KO_MIXED !== null;
-  const pack: DemoPack = lang === 'en' ? PACK_EN : mixedOn && PACK_KO_MIXED ? PACK_KO_MIXED : PACK_KO;
+  const talkOn = isBookTalkEnabled();
+  const mixedKo = talkOn ? PACK_KO_MIXED : null;
+  const mixedEn = talkOn ? PACK_EN_MIXED : null;
+  const pack: DemoPack = lang === 'en' ? (mixedEn ?? PACK_EN) : (mixedKo ?? PACK_KO);
+  /** 지금 서 있는 바퀴가 섞인 묶음인가 — 라벨·안내가 이 값을 따른다(플래그가 아니라 **실물**). */
+  const mixedOn = pack.kind === 'mixed';
   /**
    * 언어 스위치의 접근성 라벨 — ON이면 한국어 반이 더는 낱말놀이가 아니므로 섹션을 가리키는
    * 중립 말로 바꾼다(Task 10). OFF는 오늘 문구 그대로(byte-identical).
@@ -752,8 +882,9 @@ export const AppendixDemo = () => {
  *    `imageUrl`을 그대로 쓴다 — 팝업이 그 쪽에 거는 **바로 그 파일**이라 갈릴 자리가 없다.
  * ⚠️ 쪽 번호는 하드코딩이 아니라 `item.scene.page`에서 온다 — 저작이 쪽을 옮기면 그림도 따라간다.
  */
-const talkSceneArtSrc = (page: number) =>
-  TALK_DEMO_SAMPLE?.pages.find((p) => p.number === page)?.imageUrl ?? '';
+/** 그 **묶음의 책**에서 그 쪽의 그림. 없으면 빈 문자열 → `<img onError>`가 조용히 숨긴다. */
+const talkSceneArtSrc = (pack: MixedPack, page: number) =>
+  pack.scenePages.find((p) => p.number === page)?.imageUrl ?? '';
 
 /**
  * 지금 장의 삽화 — 넷을 겹쳐 두고 크로스페이드한다.
@@ -776,7 +907,7 @@ const ArtFrame = ({ pack, beat, className }: { pack: DemoPack; beat: number; cla
   <div className={cn('relative overflow-hidden rounded-lg border border-black/[0.06] bg-card shadow-sm', className)}>
     {(pack.kind === 'mixed'
       ? [
-          ...pack.talkItems.map((item) => talkSceneArtSrc(item.scene.page)),
+          ...pack.talkItems.map((item) => talkSceneArtSrc(pack, item.scene.page)),
           ...DEMO_BEATS.slice(0, WORDPLAY_SLOTS_WITH_TALK).map((_, i) => journeyArtSrc(BEAT_ART[i])),
         ]
       : DEMO_BEATS.map((_, i) => journeyArtSrc(BEAT_ART[i]))
@@ -1148,11 +1279,18 @@ const BeatBody = ({ pack, index, step }: { pack: DemoPack; index: number; step: 
  */
 const TalkDemoBeat = ({ pack, index, step }: { pack: MixedPack; index: number; step: number }) => {
   const item = pack.talkItems[index];
+  /* 🔴 **틀 문구는 그 책의 언어다**(2026-10-07). 종전엔 「밀리」·「읽어줄게」·「부모님을 위한
+     도움말」이 여기 한국어 리터럴로 박혀 있었다 — 한국어 전용 칸이었으니 맞았지만, 영어
+     바퀴(`PACK_EN_MIXED`)가 서는 순간 **영어 종이 한가운데 한국어 라벨**이 됐다(실측).
+     `Lines`와 같이 `TalkPage.tsx`에서 **가져다 쓴다** — 복제하면 한쪽만 바뀐다.
+     ⚠️ 바깥(스크린리더 요약·언어 스위치)은 그대로 한국어다. 선은 이 파일의 `moreLabel`
+        주석 그대로: 「아이가 노는 면은 그 책의 언어, 부모가 조작·결제하는 면은 한국어」. */
+  const T = talkPageCopy(pack.lang);
   return (
     <div className="flex items-start gap-2.5">
       <BrandFace size={40} className="spread:h-12 spread:w-12 shrink-0" />
       <div className="flex min-w-0 flex-col gap-1.5">
-        <span className="pl-1 text-xs font-semibold text-muted-foreground">밀리</span>
+        <span className="pl-1 text-xs font-semibold text-muted-foreground">{T.milli}</span>
         <div
           className={cn(
             'rounded-[18px_18px_18px_5px] border border-border bg-card shadow-sm break-keep px-3.5 py-2.5 spread:px-4 spread:py-3',
@@ -1179,10 +1317,10 @@ const TalkDemoBeat = ({ pack, index, step }: { pack: MixedPack; index: number; s
           tabIndex={-1}
           className="pointer-events-none self-start rounded-full font-extrabold px-3.5"
         >
-          <Play aria-hidden /> 읽어줄게
+          <Play aria-hidden /> {T.read}
         </Button>
         <div className="mt-2 flex w-full items-center justify-between border-t border-border/60 pt-2 text-left text-sm font-semibold text-muted-foreground">
-          <span>부모님을 위한 도움말</span>
+          <span>{T.help}</span>
           <ChevronDown aria-hidden className="h-[18px] w-[18px]" />
         </div>
       </div>

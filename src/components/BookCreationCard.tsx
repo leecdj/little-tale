@@ -196,7 +196,10 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                    부모 프레임 「○○의 책」) 모델을 바꾸면 그 전부와 DB·공유링크까지 번진다.
                    값만 합치면 **소비부는 하나도 안 건드린다**(가장 좁은 변경). */}
             <div className="space-y-2.5">
-              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">네 이름</Label>
+              {/* [2026-10-07 편집장] 「네 이름」 → **「너의 이름」**. 뜻은 같지만 「네」는 소리 내
+                  읽을 때 「내」와 구별이 안 가고(부모가 아이에게 읽어 주는 칸이다), 글자로도
+                  한 음절이라 라벨이 명령처럼 툭 끊긴다. 「너의」가 아이에게 건네는 말투다. */}
+              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">너의 이름</Label>
               <Input
                 id="character-name"
                 placeholder="예: 민준, 서아"

@@ -298,9 +298,11 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
       new RegExp(`낱말놀이\\s*${WORDPLAY_SLOTS_WITH_TALK}쪽,\\s*속마음\\s*질문\\s*${TALK_SLOTS}쪽`),
     );
 
-    /* 🔴 레거시(PreviewStory)·랜딩은 이 판정의 대상이 아니었다 — 플래그 OFF 롤백 경로가
+    /* 🔴 **레거시(PreviewStory)만** 이 판정의 대상이 아니다 — 플래그 OFF 롤백 경로가
        byte-identical 이어야 하므로(`checkoutCopySplit.test.ts` 머리 주석) 같은 ON 환경에서도
-       레거시 배열은 옛 모양 그대로다. 이게 깨지면 롤백 경로가 조용히 함께 바뀐 것이다. */
+       레거시 배열은 옛 모양 그대로다. 이게 깨지면 롤백 경로가 조용히 함께 바뀐 것이다.
+       ⚠️ **랜딩은 2026-10-07에 이쪽으로 넘어왔다** — 같은 네 줄이고 ON에서 문자열까지 같다
+          (`landingValueStack.test.tsx`). 이 줄을 랜딩에도 적용된다고 읽지 말 것. */
     expect(mod.CHECKOUT_VALUE_STACK.join(" / ")).toMatch(/링크 하나로/);
     expect(mod.CHECKOUT_VALUE_STACK.join(" / ")).toMatch(/교육 부록/);
 

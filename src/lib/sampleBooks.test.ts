@@ -37,6 +37,30 @@ test("세 권이 서로 안 겹친다 — 주인공·작가 (2026-09-16 완화 �
   }
 });
 
+/**
+ * 🔴 **주인공 이름은 그 책 산문에 실재한다**(2026-10-07).
+ *
+ * 영어 샘플북 `adventure-s3B`의 `heroName`이 「코니」였는데 **그 책 영어 산문은 그 아이를
+ * 「Koni」로 쓴다.** 그 둘이 갈리는 순간 속마음 질문 말풍선이 `fillHero`로 조립되면서
+ * **"Then 코니 shouted"**가 됐다 — 라이브 영어 샘플북과 랜딩 시연 둘 다에서(2026-10-07 실측).
+ * 쪽 그림·표지는 멀쩡해 보여서 눈에 안 띄는 자리였다.
+ *
+ * ⚠️ 이 테스트가 **영어 책의 이름 번역 정책**을 정하는 것은 아니다. 실제 아이 책에서는
+ *    아이가 적은 이름이 그대로 영어 산문에 들어간다(그건 별개의 제품 결정이다). 여기서 재는
+ *    것은 더 좁은 불변식 하나 — **샘플북의 메타와 그 샘플북 자신의 산문이 어긋나지 않는다.**
+ * ⚠️ 원본은 `docs/content/sample-books/<id>.json`이고 `sampleBooks.ts`는 생성물이다
+ *    (`gen_sample_book.ts`). 한쪽만 고치면 다음 재생성 때 되돌아온다 — **둘 다 고친다.**
+ */
+test("주인공 이름이 그 책 산문에 실재한다 — 메타와 본문이 다른 사람을 가리키지 않는다", () => {
+  for (const b of SAMPLE_BOOKS) {
+    const prose = b.pages.map((p) => p.content).join("\n");
+    assert.ok(
+      prose.includes(b.heroName),
+      `${b.id}: heroName "${b.heroName}"이 그 책 산문에 없다 — 말풍선이 "Then ${b.heroName} said"처럼 어긋난다`,
+    );
+  }
+});
+
 test("각 권은 본문 계약 장수를 채운다", () => {
   for (const b of SAMPLE_BOOKS) {
     assert.equal(b.pages.length, STORYBOOK_PAGE_COUNT, `${b.id} 쪽수`);

@@ -150,3 +150,82 @@ export const DEMO_CHILD_REPLY_EN = 'Found it! The little road on my rug!';
  * 한국어로 남기면 그 자리에서 고장으로 읽힌다(실측 2026-09-05 · 영어 4장 스크린샷).
  */
 export const DEMO_MORE_LABEL_EN = 'More questions like this';
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * 섞인(ON) 영어 바퀴 — 「속마음 질문 2 + 낱말놀이 2」가 **영어에도 켜진 뒤**(2026-10-07)
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * ## 🔴 왜 위쪽 상수들로는 안 되나 — **다른 책이다**
+ *
+ * 위 `DEMO_WORD_EN`·`DEMO_QUOTE_EN` 묶음은 **adventure s0A**(숲 · 「path」)의 것이다. 그런데
+ * 섞인 바퀴의 앞 두 비트(속마음 질문)는 **랜딩이 실제로 열어 주는 영어 샘플북**
+ * 「The Baby Rabbit's Shiny Stone」(`adventure-s3B` · 배경 `깜깜 동굴`)의 저작 문항이다 —
+ * 한국어 바퀴가 `magic-s3B` 하나로 맞춘 것과 **같은 규율**이다(`DEMO_WORD_MIXED` 머리 주석의
+ * 「두 권이 섞여 나간다」 사고). 그래서 뒤 두 낱말놀이 비트도 그 책의 낱말이어야 한다.
+ *
+ * ## 값의 출처 — 지어낸 것이 0이다
+ *
+ * 전부 **실제 선택기·문항 생성기**의 출력을 옮겨 적었다:
+ *   `selectAppendixWords({ theme: "adventure", background: "깜깜 동굴", branch: 1,
+ *                          language: "en", prose: <그 책 산문> })` → 다섯
+ *   `buildListenQuestions(set, 1)` → 보기 3장
+ *   `bookQuoteFor(그 책 pages, "blue stone")` → 책 문장
+ * `appendixDemoBeats.en.test.ts`가 매번 그 셋을 다시 돌려 대조한다 — 낡으면 붉어진다.
+ *
+ * ## 🔴 `branch`가 **1**이다 — 0이 아니다
+ * 랜딩 팝업(`SampleBookViewer`)이 `branch: book.branch`를 그대로 넘기므로, 시연이 `0`으로
+ * 뽑으면 **표지를 눌러 연 그 책과 다른 다섯**이 뜬다(실측: 0 → cry·roll·bright·did it·lantern
+ * / 1 → roll·cry·find·drop·blue stone. 라이브 팝업이 보여 주는 보기는 roll·cry·find다).
+ * ⚠️ 한국어 `DEMO_WORD_MIXED` 쪽은 **아직 `branch: 0` 기준**이라 같은 어긋남이 남아 있다
+ *    (그 주석이 「런타임 호출부가 분기를 모른다」를 근거로 들었는데, 샘플북 경로는 분기를
+ *    안다). 거기는 보이는 낱말 다섯이 바뀌는 변경이라 편집장 판정 몫으로 남긴다 — 이 영어
+ *    묶음을 베껴 가면서 `branch: 0`을 따라 쓰지 말 것.
+ */
+export const DEMO_WORD_MIXED_EN = {
+  id: 'a-cave-banjjakdol',
+  word: 'blue stone',
+  /** 사전 gloss 원문 */
+  gloss: 'The blue stone shines with a little blue light.',
+} as const;
+
+/**
+ * 보기 3장 — `buildListenQuestions(set, 1)`에서 정답이 `a-cave-banjjakdol`인 문항의 `choices`
+ * 그대로다(그 생성기가 이미 정답을 가운데 둔다 — 손으로 옮기지 않았다).
+ */
+export const DEMO_CHOICES_MIXED_EN: readonly DemoWord[] = [
+  { id: 'a-cave-degul', word: 'roll' },
+  { id: 'a-cave-banjjakdol', word: 'blue stone' },
+  { id: 'a-cave-ureumsori', word: 'cry' },
+];
+
+/** 무대에 서는 낱말 다섯 — 선택기 출력 **순서 그대로**. 다섯 전부 그 책 산문에 실재한다. */
+export const DEMO_STAGE_WORDS_MIXED_EN: readonly DemoWord[] = [
+  { id: 'a-cave-degul', word: 'roll' },
+  { id: 'a-cave-ureumsori', word: 'cry' },
+  { id: 'a-cave-chajanael', word: 'find' },
+  { id: 'a-cave-mulbangul', word: 'drop' },
+  { id: 'a-cave-banjjakdol', word: 'blue stone' },
+];
+
+/**
+ * 책 문장 — 그 책 **9쪽**의 "The blue stone shone so bright!"를 낱말 자리에서 가른 것.
+ *
+ * 🔴 **왜 한국어처럼 `clozeFor`를 불러 런타임에 만들지 않았나** — 그 함수가 **영어에서는 늘
+ *    `null`을 낸다.** 가드가 `/[가-힣]/`라서(「낱말을 빼고 한글이 한 자도 안 남으면 빈칸을
+ *    파지 않는다」) 영어 문장은 before·after에 한글이 있을 수 없다. 즉 이건 영어에만 있는
+ *    **기존 결함**이고(실제 영어 책의 2장도 같은 이유로 빈칸이 안 파인다), 고치는 것은
+ *    제품 동작을 바꾸는 변경이라 이 커밋의 몫이 아니다 — 위 `DEMO_QUOTE_EN`이 이미 같은
+ *    이유로 손으로 가른 값이고, 이 상수는 그 관례를 따른다.
+ * ⚠️ 그래서 **드리프트 방어가 테스트 몫이다**: `before + word + after`를 도로 붙이면
+ *    `bookQuoteFor(그 책 pages, word).sentence`와 한 글자도 다르지 않아야 한다.
+ */
+export const DEMO_QUOTE_MIXED_EN = {
+  before: 'The ',
+  word: 'blue stone',
+  after: ' shone so bright!',
+  page: 9,
+} as const;
+
+/** 2장 책 문장 캡션 — 위 `DEMO_QUOTE_CAPTION_EN`과 같은 형식, 쪽만 그 책 것이다. */
+export const DEMO_QUOTE_CAPTION_MIXED_EN = `My book, p.${DEMO_QUOTE_MIXED_EN.page}`;

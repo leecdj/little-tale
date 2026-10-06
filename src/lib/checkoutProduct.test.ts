@@ -17,6 +17,7 @@ import {
 } from "./checkoutProduct.ts";
 import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
+import { backMatterNounItem } from "./backMatterCopy.ts";
 import { PERSONA_UI } from "./voicePersonas.ts";
 
 test("checkoutDisplayName: 제목+실명 → 《제목》 — {이름} 작가의 동화책", () => {
@@ -105,18 +106,47 @@ test("가치 스택: 게이트가 약속한 낱말놀이 부록이 결제 시트
 });
 
 /**
- * [편집장 결정 2-A · 2026-09-17] 랜딩 「완성돼요」 섹션이 «한 권에 담기는 것»을 센다.
- * 결제 시트와 **다른 수**를 말하면 부모가 두 화면 사이에서 어긋남을 본다 — 그래서 재료가 같아야
- * 하고, 첫 줄의 결제 접미(「전체 공개」·「이야기를 마치면 전부」)와 가격은 랜딩에 없어야 한다
- * (가격 노출은 별도 결정 1-A의 실험 대상이다).
+ * [편집장 결정 2-A · 2026-09-17 → **확정 2026-10-07**] 랜딩 「완성돼요」 섹션이
+ * «한 권에 담기는 것»을 센다. 2026-10-07에 챗 페이월과 같은 「안 B — 명사만」으로 정리됐다:
+ * **네 줄 · 대시 0 · 링크줄 없음 · 설명절 없음**(근거·경위 = `LANDING_VALUE_STACK` 머리 주석).
+ *
+ * 🔴 이 파일은 `node --test`라 **플래그가 언제나 OFF**다(`import.meta.env`가 undefined).
+ *    그래서 여기서 재는 것은 **모양의 불변식**이고, 부록 줄이 ON에서 「낱말놀이 2쪽, 속마음
+ *    질문 2쪽」이 되는 것과 랜딩·챗 페이월이 ON에서 **문자열까지 같아지는 것**은
+ *    `landingValueStack.test.ts`(vitest)가 잰다. 두 자를 한 파일에 둘 수 없는 제약이다.
+ * ⚠️ 항목을 여기 다시 타이핑하지 않는다 — 숫자·부록 줄은 소스와 **같은 함수·상수**로 조립해
+ *    대조한다. 리터럴로 적으면 분량이 바뀌는 날 이 테스트만 옛 수를 지킨다.
  */
-test("랜딩 가치 스택: 결제 시트와 같은 재료 · 결제 접미 없음 · 가격 없음", () => {
-  assert.equal(LANDING_VALUE_STACK.length, CHECKOUT_VALUE_STACK.length, "항목 수가 결제 시트와 같다");
-  assert.deepEqual(LANDING_VALUE_STACK.slice(1), CHECKOUT_VALUE_STACK.slice(1),
-    "둘째 줄부터는 결제 시트와 같은 배열(REST)을 공유한다");
-  assert.equal(LANDING_VALUE_STACK[0], `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장`,
-    "첫 줄은 수량 상수로 조립되고 결제 접미가 없다");
+test("랜딩 가치 스택: 네 줄 · 대시 0 · 링크줄 없음 · 결제 접미 없음 · 가격 없음", () => {
+  assert.equal(LANDING_VALUE_STACK.length, 4,
+    "네 줄이 아니다 — 다섯째 줄이 늘었으면 그게 회귀다(2026-10-07 확정)");
+
   const joined = LANDING_VALUE_STACK.join(" / ");
+
+  // ⑴ 대시 — 한 줄이 「무엇 — 왜 좋은지」 두 가지를 말하지 않는다.
+  assert.ok(!joined.includes("—"), "대시가 남아 있다 — 한 줄은 한 가지만 말한다");
+  // ⑵ 공유는 **기능으로는 살아 있다**(F9). 값 목록에서만 뺀다.
+  assert.ok(!joined.includes("링크"), "「링크 하나로 가족에게 보내기」가 되살아났다 — 물건이 아니라 행동이다");
+  // ⑶ 설명절 — 챗 페이월과 같은 판정(2026-10-06 「안 B」).
+  for (const clause of ["교육 부록", "이 책 전용", "아이가 들려주는 이야기"]) {
+    assert.ok(!joined.includes(clause), `설명절 "${clause}"가 남아 있다 — 명사만 센다`);
+  }
+  // ⑷ 단위 — 「페이지」·「삽화」는 결제 시트와 다른 낱말이었다.
+  for (const old of ["페이지", "삽화"]) {
+    assert.ok(!joined.includes(old), `옛 단위 "${old}"가 남아 있다 — 「쪽」·「그림」으로 통일했다`);
+  }
+
+  /* 줄별 재료 — 숫자는 상수에서, 부록 줄은 **소스와 같은 함수**에서 온다.
+     안쪽 공백은 NBSP라 `\s*`로 잰다(`backMatterNounItem` 주석). */
+  assert.match(LANDING_VALUE_STACK[0],
+    new RegExp(`^동화책\\s*${STORYBOOK_PAGE_COUNT}쪽, 그림\\s*${STORYBOOK_PAGE_COUNT}장$`),
+    "첫 줄이 수량 상수로 조립되지 않았다");
+  assert.equal(LANDING_VALUE_STACK[1], backMatterNounItem(false),
+    "부록 줄이 `backMatterNounItem`에서 오지 않는다 — 숫자가 갈라질 길이 생겼다");
+  assert.match(LANDING_VALUE_STACK[2], new RegExp(`^${PERSONA_UI.length}가지\\s*목소리\\s*낭독$`),
+    "목소리 줄이 `PERSONA_UI` 수에서 오지 않는다");
+
+  // 결제 시점 접미·가격은 랜딩에 뜻이 없다(결정 1-A는 가격 노출을 별도 실험으로 둔다).
   for (const suffix of ["전체 공개", "이야기를 마치면"]) {
     assert.ok(!joined.includes(suffix), `결제 시점 접미 "${suffix}"는 랜딩에 뜻이 없다`);
   }
@@ -124,6 +154,12 @@ test("랜딩 가치 스택: 결제 시트와 같은 재료 · 결제 접미 없�
   for (const banned of APPENDIX_WORD_BANNED_PHRASES) {
     assert.ok(!joined.includes(banned), `부록 문구 "${banned}"는 허위 — 랜딩에서도 같은 금칙`);
   }
+
+  /* 🔴 **레거시 결제 시트는 이 정리의 대상이 아니다** — 플래그 OFF 롤백 경로가 byte-identical
+     이어야 한다(`checkoutCopySplit.test.ts` 머리 주석). 랜딩만 바뀌고 그쪽은 그대로여야
+     하므로, 둘이 다시 같아지면(= 레거시도 함께 정리됐으면) 그건 의도치 않은 동반 변경이다. */
+  assert.ok(CHECKOUT_VALUE_STACK.join(" / ").includes("링크 하나로"),
+    "레거시 시트에서 공유 줄이 함께 사라졌다 — 롤백 경로가 조용히 바뀌었다");
 });
 
 /**

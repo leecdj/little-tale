@@ -31,7 +31,6 @@ import { ChoiceDemo } from '@/components/ChoiceDemo';
 import { GamePlayDemo } from '@/components/GamePlayDemo';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { AppendixDemo } from '@/components/AppendixDemo';
-import { LaunchEventBanner } from '@/components/LaunchEventBanner';
 import { HeroTalkCard } from '@/components/HeroTalkCard';
 import { SampleBookDialog, type CoverOrigin } from '@/components/sample/SampleBookDialog';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
@@ -302,13 +301,13 @@ const HomePage = () => {
           TopNav·Footer는 밖에 남는다 — 랜드마크는 겹치지 않아야 한다. */}
       <main id="main">
 
-      {/* [이벤트 2026-10-06 편집장 확정] 랜딩 맨 위 — 체험권 응모를 인스타로 보낸다.
-          🔴 랜딩에 체험권 언급이 **0건**이었다. 10/7부터 인스타 소개에 체험권이 걸리는데
-             링크를 타고 온 부모가 사이트에서 그 말을 못 봤다.
-          🔴 발표일(10/14 KST)에 **스스로 사라진다** — 끝난 이벤트를 파는 문구가 남으면 안 된다.
-             수명·문구·주소는 `src/lib/launchEvent.ts` 단일 소스(날짜 경계 테스트 포함).
-          ⚠️ `main` 안쪽 맨 위다 — TopNav(랜드마크) 밖으로 내보내면 스킵 링크가 띠를 건너뛴다. */}
-      <LaunchEventBanner />
+      {/* [2026-10-07 편집장 지시 「이거 없애자」] 여기 있던 **오픈 이벤트 띠**(50가족 무료
+          체험권 → 인스타)를 걷었다. 하루 전(10-06)에 확정했던 것이라 경위를 남긴다:
+          띠·문구·수명(10/14 KST 자동 소멸)·날짜 경계 테스트가 한 벌이었고 전부 함께 지웠다
+          (`LaunchEventBanner.tsx` · `lib/launchEvent.ts` · `lib/launchEvent.test.ts`).
+          🔴 되살릴 일이 생기면 **새로 쓰지 말고 이 커밋을 revert**할 것 — 자동 소멸 로직과
+             KST 경계 테스트가 거기 그대로 있다(사람이 내리는 띠는 반드시 남는다는 것이
+             그 설계의 이유였다). */}
 
       {/* ========== HERO — Parents-first value proposition ========== */}
       <section className="relative overflow-hidden">
