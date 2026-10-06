@@ -351,7 +351,7 @@ export const STAGE_LABEL: Record<string, string> = {
   pdf_downloaded: 'PDF 저장(종료)',
   error_shown: '오류 화면 봄',
   image_retry_clicked: '그림 다시 만들기',
-  hint_card_art_missing: '힌트 카드 폴백',
+  hint_card_art_missing: '힌트 카드를 기본값으로 대체',
   err_login: '로그인 실패',
   err_payment: '결제 실패',
   err_image: '그림 실패',

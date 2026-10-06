@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { activeExperiment, experimentMetric, experimentVerdict } from '@/lib/experiments';
 import {
-  AdminForbiddenError, conversionVerdict, costVerdict, fallbackVerdict,
+  AdminForbiddenError, CONVERSION_BREAKEVEN, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
   fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, fetchQuestionDropoff, hourInZone, bookLangDemand,
@@ -64,13 +64,13 @@ const RANGES = [1, 7, 30] as const;
  */
 const TABS = [
   { id: 'today', label: '오늘', group: '지금' },
-  { id: 'funnel', label: '퍼널', group: '숫자' },
+  { id: 'funnel', label: '손님 흐름', group: '숫자' },
   { id: 'money', label: '사업', group: '숫자' },
-  { id: 'mkt', label: '마케팅', group: '밖' },
+  { id: 'mkt', label: '마케팅', group: '바깥일' },
 ] as const;
 
 /** 메뉴 묶음 — 선언 순서가 화면 순서다. */
-const TAB_GROUPS = ['지금', '숫자', '밖'] as const;
+const TAB_GROUPS = ['지금', '숫자', '바깥일'] as const;
 type TabId = (typeof TABS)[number]['id'];
 const REFRESH_MS = 60_000;
 
@@ -354,7 +354,7 @@ function FunnelBars({
                   }`}
                 >
                   <TrendingDown className="h-3 w-3 shrink-0" aria-hidden />
-                  {Math.round(lost)}% 이탈
+                  {Math.round(lost)}% 그만둠
                   {isWorst && <span className="font-normal break-keep">— 가장 큰 구멍</span>}
                 </span>
               </div>
@@ -370,7 +370,7 @@ function FunnelBars({
         <li className="pt-2 text-[11px] text-muted-foreground break-keep">
           옆길: {sides.map((r) => `${stageLabel(r.stage)} ${r.total}명`).join(' · ')}
           {/* 🔴 방향을 단정하지 않는다 — 벽은 적을수록 좋고 가입은 많을수록 좋다. */}
-          <span className="block">— 모두가 거치는 칸이 아니라 이탈 계산에서 뺍니다.</span>
+          <span className="block">— 모두가 거치는 칸이 아니라 그만둔 비율 계산에서 뺍니다.</span>
         </li>
       )}
     </ol>
@@ -523,6 +523,21 @@ const AdminDashboard = () => {
   const criticals = useMemo(() => errors.filter((e) => e.severity === 'critical'), [errors]);
   const warnings = useMemo(() => errors.filter((e) => e.severity === 'warning'), [errors]);
 
+  /**
+   * 🔴 「산 비율」은 한 가지가 아니다 — **분모가 셋이다.** 이름을 같게 쓰면 거짓이 된다
+   *    (검수 2026-10-07: 「100명 오면 몇 명이 사나」라고 썼는데 분모가 방문이 아니었다).
+   *
+   * | 어디 | 분모 | 분모를 말하는 자리 |
+   * |---|---|---|
+   * | 「오늘」 맨 윗줄(아래 `conversion`) | `preview_reached` | 그 줄의 라벨 「미리보기까지 본 100명 중 몇 명이 사나」 |
+   * | 「어디서 들어오나」 (`admin_source_stats`) | `landing_view` | 카드 note 「들어온 100명 중 몇 명이 사는지…」 |
+   * | 「해외」 시장 표 (`admin_market_stats`) | `preview_reached` | 소제목 「…미리보기까지 본 100명 중 몇 명이 사나」 |
+   *
+   * 🔴 열 머리글은 48px라 긴 이름이 잘린다(브라우저 실측). 그래서 열은 둘 다 짧게 「산 비율」이고
+   *    **분모는 전폭인 안내문이 진다.** 안내문을 지우면 `adminChartWiring.test.ts`가 막는다.
+   *
+   * SQL을 고쳐 분모가 바뀌면 **여기 말도 같이 바꾼다.**
+   */
   const conversion = useMemo(() => {
     const prev = kpi?.funnel?.preview_reached ?? 0;
     const paid = kpi?.funnel?.payment_confirmed ?? 0;
@@ -754,28 +769,32 @@ const AdminDashboard = () => {
         <section className="rounded-2xl border border-border bg-card p-5" aria-label="오늘의 요약">
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <p className="text-[11px] text-muted-foreground">살아남는가 · 전환율</p>
+              <p className="text-[11px] text-muted-foreground">미리보기까지 본 100명 중 몇 명이 사나</p>
               <p className={`mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold ${VERDICT_CLASS[conversionVerdict(conversion)]}`}>
                 <VerdictIcon verdict={conversionVerdict(conversion)} />
                 {pct(conversion)}
               </p>
-              <p className="text-[11px] text-muted-foreground">생사선 4.66% — 아래면 팔수록 손해</p>
+              {/* 🔴 숫자를 손으로 쓰지 않는다 — 4.66을 「5%」로 반올림했더니 4.66~4.99% 구간에서
+                  판정 색은 「괜찮음」인데 문장은 「낮다」가 되어 화면이 자기모순이었다(검수 2026-10-07). */}
+              <p className="text-[11px] text-muted-foreground">{CONVERSION_BREAKEVEN}%보다 낮으면 팔수록 손해예요</p>
             </div>
             <div className="border-t border-border pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-              <p className="text-[11px] text-muted-foreground">스스로 자라는가 · K</p>
+              {/* 🔴 「명」이 아니다 — `k_attributed`는 소개로 생긴 **결제 건수 ÷ 전체 결제 건수**다
+                  (share_attribution.sql). 「0.053명」은 뜻이 없어서 100건 기준으로 풀어 쓴다. */}
+              <p className="text-[11px] text-muted-foreground">결제 100건 중 몇 건이 소개로 오나</p>
               <p className={`mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold ${VERDICT_CLASS[kFactorVerdict(viral?.k_attributed ?? null)]}`}>
                 <VerdictIcon verdict={kFactorVerdict(viral?.k_attributed ?? null)} />
-                {viral?.k_attributed != null ? viral.k_attributed : '—'}
+                {viral?.k_attributed != null ? `${Math.round(viral.k_attributed * 100)}건` : '—'}
               </p>
-              <p className="text-[11px] text-muted-foreground">광고로는 목표의 2.4%뿐</p>
+              <p className="text-[11px] text-muted-foreground">광고만으로는 목표의 2.4%밖에 못 채워요</p>
             </div>
             <div className="border-t border-border pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-              <p className="text-[11px] text-muted-foreground">어디가 새는가</p>
+              <p className="text-[11px] text-muted-foreground">가장 많이 그만두는 곳</p>
               <p className="mt-0.5 text-base font-bold text-foreground break-keep">
                 {drop ? `${stageLabel(drop.from)} → ${stageLabel(drop.to)}` : '—'}
               </p>
               <p className="text-[11px] text-muted-foreground">
-                {drop ? `${Math.round(drop.lostPct)}% 이탈 — 가장 큰 구멍` : '데이터가 쌓이면 표시됩니다'}
+                {drop ? `여기 온 100명 중 ${Math.round(drop.lostPct)}명이 그만둬요` : '숫자가 쌓이면 보여 드려요'}
               </p>
             </div>
           </div>
@@ -791,23 +810,25 @@ const AdminDashboard = () => {
         </>)}
 
         {tab === 'funnel' && (<>
-        <SectionIndex titles={['퍼널 — 사람이 지나가는 순서', '질문별 이탈 — 몇 번째에서 지치나', '게임 진입 — 아이가 조작을 시작하나', '테마별']} />
+        <SectionIndex titles={['손님이 지나가는 순서', '몇 번째 질문에서 지치나', '아이가 게임을 직접 만지나', '어떤 이야기를 고르나']} />
         {/* 🔴 되살린 둘(검수 지적 2026-10-07) — 탭을 가르며 조용히 증발했었다. */}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <KpiCard label="미리보기 도달" sub="표지가 실제로 뜬 사람" value={String(kpi?.funnel?.preview_reached ?? 0)} />
-          <KpiCard label="진행 중 방치" sub="만들다 멈춘 책" value={String(kpi?.stories?.in_progress ?? 0)} />
-          <KpiCard label="테마 종류" sub="고른 테마 가짓수" value={String(kpi?.stories?.themes_used ?? 0)} />
-          <KpiCard label="유입경로" sub="광고 링크 종류" value={String(sources.length)} />
+          <KpiCard label="만들다 멈춘 책" sub="아직 끝내지 않은 것" value={String(kpi?.stories?.in_progress ?? 0)} />
+          <KpiCard label="고른 이야기 가짓수" sub="몇 가지 이야기가 쓰였나" value={String(kpi?.stories?.themes_used ?? 0)} />
+          <KpiCard label="들어온 길" sub="광고 링크 종류" value={String(sources.length)} />
         </div>
         <Section
-          title="퍼널 — 사람이 지나가는 순서"
-          note="한 사람당 한 번 세는 단계만 있습니다. 칸 사이 숫자가 이탈률입니다."
+          title="손님이 지나가는 순서"
+          note="한 사람을 한 번만 셉니다. 칸 사이 숫자는 그 사이에서 그만둔 비율이에요."
         >
           <FunnelBars rows={funnel} worst={drop} />
           <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
-            여기 숫자는 <b className="text-foreground">사람 수</b>입니다(세션당 1회).
-            채팅 질문은 답할 때마다 세는 다른 척도라 아래 <b className="text-foreground">「질문별 이탈」</b> 표가 따로 답합니다 — 섞으면
-            "시작을 안 눌렀는데 채팅을 했다"처럼 앞뒤가 안 맞습니다. <b className="text-foreground">옆길</b>로 적힌 줄은 단계가 아니라 곁가지라 이탈 계산에서 뺍니다.
+            여기 숫자는 <b className="text-foreground">사람 수</b>입니다(한 사람을 한 번만 셉니다).
+            채팅 질문은 답할 때마다 세어서 <b className="text-foreground">세는 방식이 다릅니다</b> — 그래서 아래
+            <b className="text-foreground">「몇 번째 질문에서 지치나」</b>가 따로 답합니다. 섞으면
+            "시작을 안 눌렀는데 채팅을 했다"처럼 앞뒤가 안 맞습니다. <b className="text-foreground">옆길</b>로 적힌 줄은
+            모두가 거치는 칸이 아니라서 그만둔 비율 계산에서 뺍니다.
           </p>
         </Section>
 
@@ -818,8 +839,8 @@ const AdminDashboard = () => {
           *    분모가 전혀 다르다(질문별 이탈을 따로 뺀 것과 같은 이유).
           */}
         <Section
-          title="게임 진입 — 아이가 조작을 시작하나"
-          note="게임이 뜬 아이 중 실제로 화면을 만진 비율입니다. 완주는 분모로 못 씁니다 — 아무것도 안 해도 45초 뒤 완주로 들어오기 때문입니다."
+          title="아이가 게임을 직접 만지나"
+          note="게임이 뜬 아이 중 실제로 화면을 만진 비율이에요. 「완주」로는 못 잽니다 — 가만히 둬도 45초 뒤 완주로 들어오거든요."
           right={game && game.started > 0 ? `${Math.round((game.first_input / game.started) * 100)}%` : undefined}
         >
           {!game || game.started === 0 ? (
@@ -827,30 +848,30 @@ const AdminDashboard = () => {
           ) : (
             <>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <KpiCard label="게임 시작" value={String(game.started)} sub="분모" />
+                <KpiCard label="게임이 뜬 횟수" value={String(game.started)} sub="「손을 댄 비율」의 기준" />
                 <KpiCard
-                  label="조작 개시율"
+                  label="손을 댄 비율"
                   value={`${Math.round((game.first_input / game.started) * 100)}%`}
                   sub={`${game.first_input}명이 손을 댔어요`}
                   verdict={inputStartVerdict(game)}
                 />
                 <KpiCard
-                  label="늦게 시작"
+                  label="늦게 시작한 비율"
                   value={game.first_input > 0 ? `${Math.round((game.input_late / game.first_input) * 100)}%` : '—'}
-                  sub="첫 조작까지 5초 넘음"
+                  sub="손을 댄 아이 중, 첫 터치까지 5초 넘음"
                 />
-                <KpiCard label="건너뜀" value={String(game.skipped)} sub="아이가 누른 출구" />
+                <KpiCard label="게임을 건너뜀" value={String(game.skipped)} sub="아이가 직접 나가기를 누름 (책은 계속)" />
                 <KpiCard label="완주" value={String(game.cleared)} sub="끝까지 놀았어요" />
-                <KpiCard label="오류 스킵" value={String(game.error_skipped)} sub="우리 잘못" />
+                <KpiCard label="고장 나서 건너뜀" value={String(game.error_skipped)} sub="우리 잘못" />
               </div>
               <Reading>
                 <b className="text-foreground">두 숫자를 같이 봐야 무엇을 고칠지 갈립니다.</b>{' '}
-                <b className="text-foreground">조작 개시율이 낮으면</b> 진입 안내(시연·큐)가 안 통한 것이라
-                장면을 다시 만들어야 하고,{' '}
-                <b className="text-foreground">개시율은 높은데 늦게 시작이 많으면</b> 통하긴 했으나
-                느린 것이라 시연 길이를 조정하면 됩니다. 둘 다 좋으면 그대로 두세요.
+                <b className="text-foreground">손을 댄 비율이 낮으면</b> 「이렇게 하는 거야」를 보여 주는
+                안내가 안 통한 것이라 그 장면을 다시 만들어야 하고,{' '}
+                <b className="text-foreground">손은 댔는데 늦게 시작한 아이가 많으면</b> 안내는 통했지만
+                긴 것이라 길이만 줄이면 됩니다. 둘 다 좋으면 그대로 두세요.
                 <br />
-                게임은 책 한 권에 <b className="text-foreground">한 번</b>뿐이라 분모가 천천히 쌓입니다 —
+                게임은 책 한 권에 <b className="text-foreground">한 번</b>뿐이라 숫자가 천천히 쌓입니다 —
                 20건이 안 되면 판정을 보류합니다.
               </Reading>
             </>
@@ -858,8 +879,8 @@ const AdminDashboard = () => {
         </Section>
 
         <Section
-          title="질문별 이탈 — 몇 번째에서 지치나"
-          note="여기 숫자는 답변 횟수입니다(사람 수 아님). 첫 답변(Q2)을 100%로 봅니다."
+          title="몇 번째 질문에서 지치나"
+          note="여기 숫자는 «답한 횟수»예요(사람 수가 아닙니다). 첫 답을 100으로 놓고 봅니다."
           right={questions.length ? `Q${questions[questions.length - 1]?.q}까지` : undefined}
         >
           {questions.length === 0 ? <Empty what="채팅 답변" /> : (
@@ -890,11 +911,11 @@ const AdminDashboard = () => {
           )}
           <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
             Q1은 없습니다 — 서버가 일부러 Q2부터 셉니다(첫 질문은 화면 진입만으로도 올라
-            숫자가 오염됩니다). 그래서 <b className="text-foreground">Q2가 분모</b>입니다.
+            숫자가 섞입니다). 그래서 <b className="text-foreground">첫 답을 기준(100)</b>으로 봅니다.
           </p>
         </Section>
 
-        <Section title="테마별" note="어떤 이야기를 가장 많이 골랐나 — 최근 30일.">
+        <Section title="어떤 이야기를 고르나" note="최근 30일 동안 아이들이 고른 이야기입니다.">
           {themes.length === 0 ? <Empty what="테마 선택" /> : (
             <ResponsiveContainer width="100%" height={Math.max(180, themes.length * 36)}>
               <BarChart data={themes.map((r) => ({ ...r, label: themeLabel(r.theme) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
@@ -924,16 +945,16 @@ const AdminDashboard = () => {
 
         {/* 돈의 네 줄 — 탭을 열면 이것부터 보인다. 아래 절들은 이 넷을 설명한다. */}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} sub="결제 1건당 평균" />
+          <KpiCard label="한 번 살 때 금액" value={won(kpi?.payment?.aov ?? 0)} sub="한 번 결제에 평균 얼마" />
           <KpiCard
             label="오늘 그림값" value={won(kpi?.cost_today_krw ?? 0)} verdict={costVerdict(kpi?.cost_today_krw ?? 0)}
             sub={`오늘 그린 ${kpi?.images_today ?? 0}장 · 장당 58원`}
           />
           <KpiCard
-            label="책 품질 폴백" value={pct(quality?.fallback_rate ?? null)} verdict={fallbackVerdict(quality?.fallback_rate ?? null)}
-            sub={`덜 좋은 방법으로 만든 비율 (${quality?.fallback ?? 0}/${(quality?.authored ?? 0) + (quality?.fallback ?? 0)})`}
+            label="덜 좋게 만든 책" value={pct(quality?.fallback_rate ?? null)} verdict={fallbackVerdict(quality?.fallback_rate ?? null)}
+            sub={`${(quality?.authored ?? 0) + (quality?.fallback ?? 0)}권 중 ${quality?.fallback ?? 0}권`}
           />
-          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`끝까지 간 책 ${kpi?.stories?.completed ?? 0}`} />
+          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`그중 끝까지 간 책 ${kpi?.stories?.completed ?? 0}권`} />
         </div>
 
         {/**
@@ -950,13 +971,13 @@ const AdminDashboard = () => {
             짧은 쪽 아래에 빈칸이 생긴다(브라우저 실측 2026-10-07). columns는 벽돌처럼 채운다. */}
         <div className="[&>section]:mb-5 [&>section]:break-inside-avoid sm:[&>section]:mb-6 lg:columns-2 lg:gap-6">
 
-        <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다. 아래는 몇 시에 트나.">
+        <Section title="어디서 들어오나" note="들어온 100명 중 몇 명이 사는지가 높은 곳에 광고비를 몰면 됩니다. 아래는 몇 시에 오나.">
           {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
             <RankBars
               color={METRIC_COLOR.visit}
               labelHead="경로"
               barHead="방문"
-              columns={['미리보기', '결제', '결제율']}
+              columns={['미리보기', '결제', '산 비율']}
               rows={sources.map((s) => ({
                 key: s.source, label: s.source, value: s.visits,
                 cells: [
@@ -1019,7 +1040,7 @@ const AdminDashboard = () => {
          * 세 개로 나눈다 — 각 차트는 시리즈가 하나라 범례가 필요 없고(제목이 이름을 진다)
          * 폰에서도 각각이 단순해 읽기 쉽다.
          */}
-        <Section title="일별 추세" note="셋을 따로 그립니다 — 겹치면 선 색이 서로 구별되지 않습니다.">
+        <Section title="날마다 늘고 있나" note="셋을 따로 그립니다 — 한 그림에 겹치면 선 색이 서로 구별되지 않아요.">
           {trend.length === 0 ? <Empty what="일별 방문·결제" /> : (
             <div className="space-y-3">
               {([
@@ -1054,7 +1075,7 @@ const AdminDashboard = () => {
           <Reading>
             셋이 같이 오르면 유입이 는 것이고, <b className="text-foreground">방문만 오르고
             결제가 그대로면</b> 트래픽은 샀는데 제품이 못 받은 것입니다. 결제만 튀는 날은
-            대개 공유·입소문이라 <b className="text-foreground">바이럴</b> 표를 같이 봅니다.
+            대개 공유·입소문이라 <b className="text-foreground">「돈이 남나, 입소문이 도나」</b>를 같이 봅니다.
           </Reading>
         </Section>
 
@@ -1066,8 +1087,8 @@ const AdminDashboard = () => {
          * 사람"**이 그 숫자에 묻힌다. 그래서 익명은 이 표에 없다 — 방문은 퍼널이 답한다.
          */}
         <Section
-          title="사용자 (정식 가입)"
-          note="가입 벽을 넘은 사람만 — 익명 세션은 세지 않습니다(방문은 퍼널이 답합니다)."
+          title="가입한 사람"
+          note="가입까지 한 사람만 셉니다. 그냥 둘러본 사람은 「손님 흐름」이 답합니다."
           right={users ? `누적 ${users.total_real}` : undefined}
         >
           {users && users.available === false && (
@@ -1078,7 +1099,7 @@ const AdminDashboard = () => {
               <b className="text-foreground">가입자 수를 읽지 못했습니다.</b> 아래 숫자는 0이 아니라
               <b className="text-foreground"> 측정 실패</b>입니다 — 계정 정보 접근 권한 문제일 수 있습니다.
               <br />
-              다른 표(퍼널·결제·화풍)는 이 문제와 무관하게 정상입니다.
+              다른 숫자(손님 흐름·결제·그림체)는 이 문제와 무관하게 정상입니다.
             </p>
           )}
           {!users || users.available === false ? <Empty what="가입" /> : (
@@ -1089,7 +1110,7 @@ const AdminDashboard = () => {
                   value={String(users.signups)}
                   sub={`직전 동기간 ${users.signups_prev}`}
                 />
-                <KpiCard label="누적" value={String(users.total_real)} sub="정식 계정 전체" />
+                <KpiCard label="지금까지 전부" value={String(users.total_real)} sub="가입한 사람 모두" />
                 <KpiCard
                   label="이 구간 로그인"
                   value={String(users.active)}
@@ -1131,57 +1152,62 @@ const AdminDashboard = () => {
           )}
         </Section>
 
-        {/* 🔴 바이럴 — 이 목표에서 가장 중요한 숫자. 광고로는 목표의 2.4%밖에 못 산다.
-            단위경제와 한 카드에 둔다: 둘 다 "한 명이 얼마를 남기고, 몇 명을 데려오나"다. */}
+        {/* 🔴 입소문 — 이 목표에서 가장 중요한 숫자. 광고로는 목표의 2.4%밖에 못 산다.
+            「한 사람이 쓴 돈」과 한 카드에 둔다: 둘 다 "한 명이 얼마를 남기고, 몇 명을 데려오나"다.
+            🔴 `right`에는 **진짜 건수**를 쓴다. ×100 환산값(「결제 100건 중 N건」의 N)을 그냥 적으면
+            소개로 온 결제가 N건이라는 뜻으로 읽혀 카드 본문과 숫자가 어긋난다(검수 2026-10-07). */}
         <Section
-          title="돈이 남고 퍼지나"
+          title="돈이 남나, 입소문이 도나"
           note="결제 → 공유 → 열림 → 방문 → 결제. 광고가 못 채우는 97.6%가 여기서 나와야 합니다."
-          right={viral?.k_attributed != null ? `K ${viral.k_attributed}` : undefined}
+          right={viral ? `소개 ${viral.attributed_payments}건` : undefined}
         >
           <div className="grid grid-cols-2 gap-2.5">
             <KpiCard
-              label="K (귀속)" value={viral?.k_attributed != null ? String(viral.k_attributed) : '—'}
+              label="결제 100건 중 소개로 온 건수"
+              value={viral?.k_attributed != null ? `${Math.round(viral.k_attributed * 100)}건` : '—'}
               verdict={kFactorVerdict(viral?.k_attributed ?? null)}
-              sub={`결제 ${viral?.paid_orders ?? 0} 중 ${viral?.attributed_payments ?? 0}건`}
+              sub={`산 ${viral?.paid_orders ?? 0}건 중 ${viral?.attributed_payments ?? 0}건이 소개로`}
             />
-            <KpiCard label="공유율" value={pct(viral?.share_rate ?? null)} sub={`결제 ${viral?.payments ?? 0} → 공유 ${viral?.shares ?? 0}`} />
-            <KpiCard label="링크당 열람" value={viral?.views_per_share != null ? `${viral.views_per_share}회` : '—'} sub={`총 ${viral?.views ?? 0}회`} />
-            <KpiCard label="열람→방문" value={pct(viral?.view_to_visit ?? null)} sub={`유입 ${viral?.referred_visits ?? 0}명`} />
+            <KpiCard label="사고 나서 공유한 비율" value={pct(viral?.share_rate ?? null)} sub={`산 ${viral?.payments ?? 0}건 중 ${viral?.shares ?? 0}건 공유`} />
+            <KpiCard label="공유 링크 1개가 열린 횟수" value={viral?.views_per_share != null ? `${viral.views_per_share}회` : '—'} sub={`다 합쳐 ${viral?.views ?? 0}번 열림`} />
+            <KpiCard label="열어 보고 들어온 비율" value={pct(viral?.view_to_visit ?? null)} sub={`그렇게 들어온 방문 ${viral?.referred_visits ?? 0}건`} />
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
-            네 칸을 왼쪽부터 읽으면 어디가 막혔는지 보입니다 — 공유율이 낮으면 공유 버튼이 문제고,
-            링크당 열람이 1 미만이면 만들어 놓고 안 보내는 것이며, 열람→방문이 낮으면 공유 화면의
-            CTA가 약한 겁니다.
+            네 칸을 왼쪽부터 읽으면 어디가 막혔는지 보입니다 — <b className="text-foreground">사고 나서 공유한 비율</b>이
+            낮으면 공유 버튼이 문제고, <b className="text-foreground">공유 링크 1개가 열린 횟수</b>가 1회 미만이면
+            만들어 놓고 안 보내는 것이며, <b className="text-foreground">열어 보고 들어온 비율</b>이 낮으면
+            공유 화면의 「만들러 가기」가 약한 겁니다.
             <br />
-            <b className="text-foreground">K는 결제 원장 귀속 기준</b>입니다 — "이 결제가 어느 공유
+            <b className="text-foreground">소개 수는 실제 결제 기록으로 셉니다</b> — "이 결제가 어느 공유
             링크에서 왔나"를 직접 기록합니다(방문자 식별자를 만들지 않고, 링크 ID만 씁니다).
             <br />
-            ⚠️ 링크를 보고 <b className="text-foreground">며칠 뒤</b> 결제하면 세션이 끊겨 귀속에서
-            빠집니다. 그래서 실제 K는 이 값보다 조금 높습니다 — 하한선으로 읽으세요.
+            ⚠️ 링크를 보고 <b className="text-foreground">며칠 뒤</b> 결제하면 연결이 끊겨 셈에서
+            빠집니다. 그래서 <b className="text-foreground">실제로 소개로 오는 비율은 이 값보다 조금 높습니다</b>
+            — 하한선으로 읽으세요.
           </p>
           <div className="mt-5 border-t border-border pt-4">
             <p className="mb-2 text-xs font-bold text-foreground break-keep">
-              단위경제 — 최근 90일 · 거래 원장 기준(퍼널 카운터로는 원천 불가){unit ? ` · LTV ${won(unit.ltv_krw)}` : ''}
+              한 사람이 쓴 돈 — 최근 90일, 실제 결제 기록 기준{unit ? ` · 1인 ${won(unit.ltv_krw)}` : ''}
             </p>
           <div className="grid grid-cols-2 gap-2.5">
             <KpiCard label="구매자 수" value={String(unit?.buyers ?? 0)} sub="한 번이라도 산 사람" />
-            <KpiCard label="재구매율" value={pct(unit?.repeat_rate ?? null)} sub={`2권 이상 산 사람 ${unit?.repeat_buyers ?? 0}명`} />
-            <KpiCard label="LTV" value={won(unit?.ltv_krw ?? 0)} sub="1인 누적 결제" />
+            <KpiCard label="다시 산 비율" value={pct(unit?.repeat_rate ?? null)} sub={`2권 이상 산 사람 ${unit?.repeat_buyers ?? 0}명`} />
+            <KpiCard label="한 사람이 쓴 돈" value={won(unit?.ltv_krw ?? 0)} sub="지금까지 다 합쳐서" />
             <KpiCard
-              label="가입→결제"
+              label="가입하고 사기까지"
               value={unit?.signup_to_pay_hours ? `${unit.signup_to_pay_hours}시간` : '—'}
               sub="가입부터 첫 결제까지"
             />
           </div>
           <Reading>
-            퍼널 카운터로는 원천적으로 못 보는 것들입니다 — 이건 <b className="text-foreground">결제
+            방문 수를 세는 것만으로는 원천적으로 못 보는 것들입니다 — 이건 <b className="text-foreground">결제
             원장</b>에서 직접 셉니다(개인 행은 나가지 않고 집계만 합니다).
             <br />
-            <b className="text-foreground">LTV</b> = 한 사람이 지금까지 쓴 총액. 단품 판매라
-            대부분 1권 값이고, 이 값이 객단가보다 뚜렷이 크면 재구매가 돌기 시작한 것입니다.
-            <b className="text-foreground"> 재구매율</b>이 광고비 상한을 정합니다 — 높을수록 한 명을
+            <b className="text-foreground">한 사람이 쓴 돈</b> = 그 사람이 지금까지 쓴 총액. 한 권씩 파는 구조라
+            대부분 1권 값이고, 이 값이 <b className="text-foreground">한 번 살 때 금액</b>보다 뚜렷이 크면 다시 사기 시작한 것입니다.
+            <b className="text-foreground"> 다시 산 비율</b>이 광고비 상한을 정합니다 — 높을수록 한 명을
             데려오는 데 더 써도 됩니다.
-            <b className="text-foreground"> 가입→결제</b>가 길어지면 결제 결심에 시간이 걸린다는
+            <b className="text-foreground"> 가입하고 사기까지</b>가 길어지면 결제 결심에 시간이 걸린다는
             뜻이라, 미리보기에서 설득이 덜 됐는지 봅니다.
           </Reading>
           </div>
@@ -1193,7 +1219,7 @@ const AdminDashboard = () => {
           right={coverage ? `계측 ${pct(coverage.market_coverage)}` : undefined}
         >
           <p className="mb-2 text-xs font-bold text-foreground break-keep">
-            시장별 (방문자) — 어느 나라를 열 가치가 있나
+            시장별 (방문자) — 미리보기까지 본 100명 중 몇 명이 사나
           </p>
           {/**
            * 🔴 커버리지를 표보다 **먼저** 보여준다.
@@ -1222,7 +1248,7 @@ const AdminDashboard = () => {
                 color={METRIC_COLOR.visit}
                 labelHead="시장"
                 barHead="방문"
-                columns={['미리보기', '결제', '전환율']}
+                columns={['미리보기', '결제', '산 비율']}
                 rows={markets.map((m) => ({
                   key: m.market, label: m.market, value: m.visits,
                   cells: [
@@ -1262,7 +1288,7 @@ const AdminDashboard = () => {
                 ⚠️ <b className="text-foreground">지금은 테마마다 다릅니다</b>(2026-09-01 실측) — 영어를 고르면
                 챗·카드는 <b className="text-foreground">6테마 전부</b> 영어인데(EN_CHAT ON), 완성된 책은
                 <b className="text-foreground"> 가족·모험·우정 3테마만</b> 영어입니다. 나머지 셋은 그 언어 산문이
-                아직 없어 <b className="text-foreground">권 단위로 한국어에 폴백</b>합니다(반쪽 섞임 방지).
+                아직 없어 <b className="text-foreground">그 책은 통째로 한국어로</b> 나옵니다(반쪽 섞임 방지).
                 재저작이 끝나면 이 줄을 지우세요.
               </p>
             </>
@@ -1271,8 +1297,8 @@ const AdminDashboard = () => {
         </Section>
 
         <Section
-          title="실험 — 무작위 배정 결과"
-          note="화풍은 아이가 고르지 않고 무작위로 배정됩니다. 그래서 여기만 인과를 읽을 수 있습니다."
+          title="그림체 실험"
+          note="그림체는 아이가 고르는 게 아니라 우리가 무작위로 나눠 줍니다. 그래서 여기 차이만 「그림체 때문」이라고 말할 수 있어요."
           right={artStyles.length ? pct(artStyleCoverage(artStyles)) : undefined}
         >
           {artStyles.length === 0 ? <Empty what="책" /> : (
@@ -1364,7 +1390,7 @@ const AdminDashboard = () => {
                       <th className="py-1 text-left font-normal">군</th>
                       <th className="py-1 text-right font-normal">{COL[metric.exposed]}</th>
                       <th className="py-1 text-right font-normal">{COL[metric.converted]}</th>
-                      <th className="py-1 text-right font-normal">전환율</th>
+                      <th className="py-1 text-right font-normal">산 비율</th>
                       {/* 결제는 언제나 같이 보인다 — 랜딩 실험이 시작률을 올리고 결제를 깎는 경우를 놓치지 않기 위해. */}
                       {metric.converted !== 'payments' && <th className="py-1 text-right font-normal">결제</th>}
                     </tr>
@@ -1388,7 +1414,7 @@ const AdminDashboard = () => {
                 판정 규칙은 둘입니다 — <b className="text-foreground">군당 전환 30건 이상</b>이고
                 차이가 <b className="text-foreground">우연으로 설명되지 않을 때</b>(95%)만 승자를
                 말합니다. 그 전에는 눈에 보이는 차이가 대부분 우연이라, 믿고 제품을 바꾸면
-                되돌릴 근거조차 안 남습니다. 분모·분자는 실험이 정합니다 — 지금 실험은{' '}
+                되돌릴 근거조차 안 남습니다. 무엇을 무엇으로 나누는지는 실험이 정합니다 — 지금은{' '}
                 <b className="text-foreground">{COL[metric.exposed]} → {COL[metric.converted]}</b>입니다.
               </Reading>
             </div>
@@ -1401,7 +1427,7 @@ const AdminDashboard = () => {
 
 
         {tab === 'today' && (<>
-        <Section title="에러·경보" note="최근 3일. 여기가 비어 있으면 정상입니다." right={errors.length ? `${errors.length}건` : "0건"}>
+        <Section title="문제·경보" note="최근 3일. 여기가 비어 있으면 정상입니다." right={errors.length ? `${errors.length}건` : "0건"}>
           {errors.length === 0 ? (
             <p className="text-xs text-muted-foreground break-keep">기록된 실패가 없습니다.</p>
           ) : (
@@ -1427,8 +1453,8 @@ const AdminDashboard = () => {
 
 
         <p className="pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
-          숫자는 개인을 추적하지 않는 일자×단계 집계입니다. 같은 사람인지 알 수 없으므로 전환율은
-          방향 판단용이고 소수점은 믿지 마세요. 재방문·기기별 성과는 원천적으로 볼 수 없습니다.
+          숫자는 개인을 따라다니지 않고 날짜·단계별로만 셉니다. 같은 사람인지 알 수 없으니
+          비율은 «방향»만 보고 소수점은 믿지 마세요. 「누가 다시 왔나」·「어느 기기에서 샀나」는 애초에 못 봅니다.
         </p>
       </main>
       )}

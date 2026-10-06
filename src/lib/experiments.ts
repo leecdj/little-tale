@@ -206,7 +206,7 @@ export function experimentVerdict(stats: ArmStat[]): ExperimentVerdict {
   const p2 = rate(rest);
   const pooled = (best.converted + rest.converted) / (best.exposed + rest.exposed);
   const se = Math.sqrt(pooled * (1 - pooled) * (1 / best.exposed + 1 / rest.exposed));
-  if (se === 0) return { kind: 'no_difference', reason: '두 군의 전환율이 같습니다' };
+  if (se === 0) return { kind: 'no_difference', reason: '두 쪽의 산 비율이 같습니다' };
 
   const z = Math.abs(p1 - p2) / se;
   if (z < Z_95) {
