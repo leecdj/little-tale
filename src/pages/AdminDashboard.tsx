@@ -242,6 +242,25 @@ const AdminDashboard = () => {
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [tick, setTick] = useState(0); // "N초 전" 표시를 살아 있게 하는 시계
   const [focus, setFocus] = useState<'funnel' | 'theme' | 'source'>('funnel');
+  /**
+   * 🔴 포커스를 바꾸면 **그 절로 화면을 옮긴다** (2026-10-06 실사용 보고: 「유입경로 창 자체가 없어」).
+   *
+   * 왜 필요한가: 포커스 블록은 길이가 극단적으로 다르다 — 퍼널은 절이 셋에 차트까지 있고
+   * 유입경로는 표 하나다. 아래로 스크롤해 퍼널을 보던 중에 「유입경로」 칸을 누르면
+   * **본문이 통째로 짧아지는데 스크롤 위치는 그대로**라, 바뀐 절이 화면 **위쪽 밖**에 남는다.
+   * 사용자 눈에는 «버튼이 안 눌린다»로 보인다. 카드는 정상 동작하는데도 그렇다.
+   */
+  const focusRef = useRef<HTMLDivElement | null>(null);
+  const focusTouched = useRef(false);
+  const pickFocus = useCallback((next: 'funnel' | 'theme' | 'source') => {
+    focusTouched.current = true;
+    setFocus(next);
+  }, []);
+  useEffect(() => {
+    // 첫 렌더에는 움직이지 않는다 — 화면을 열자마자 스크롤이 튀면 그게 더 혼란스럽다.
+    if (!focusTouched.current) return;
+    focusRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [focus]);
   // 상단 탭 — 「계기판」(제품 숫자)과 「마케팅」(Aside 현황판)은 **다른 원본**이라 한 화면에
   // 섞지 않는다. 섞으면 어느 숫자가 우리 DB에서 온 것인지 구분이 안 된다.
   const [tab, setTab] = useState<'dash' | 'mkt'>('dash');
@@ -521,11 +540,11 @@ const AdminDashboard = () => {
 
         {/* KPI 카드 — 클릭하면 아래 상세가 바뀐다 */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <KpiCard label="홈 방문" sub="첫 화면을 본 사람" value={String(kpi?.funnel?.landing_view ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
-          <KpiCard label="미리보기 도달" sub="표지가 실제로 뜬 사람" value={String(kpi?.funnel?.preview_reached ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
+          <KpiCard label="홈 방문" sub="첫 화면을 본 사람" value={String(kpi?.funnel?.landing_view ?? 0)} onClick={() => pickFocus('funnel')} active={focus === 'funnel'} />
+          <KpiCard label="미리보기 도달" sub="표지가 실제로 뜬 사람" value={String(kpi?.funnel?.preview_reached ?? 0)} onClick={() => pickFocus('funnel')} active={focus === 'funnel'} />
           <KpiCard
             label="전환율" value={pct(conversion)} verdict={conversionVerdict(conversion)}
-            sub={`생사선 4.66%`} onClick={() => setFocus('funnel')} active={focus === 'funnel'}
+            sub={`생사선 4.66%`} onClick={() => pickFocus('funnel')} active={focus === 'funnel'}
           />
           <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`결제 실패 ${pct(kpi?.payment?.fail_rate ?? null)}`} />
           <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} sub="결제 완료분 합계" />
@@ -538,12 +557,13 @@ const AdminDashboard = () => {
             label="책 품질 폴백" value={pct(quality?.fallback_rate ?? null)} verdict={fallbackVerdict(quality?.fallback_rate ?? null)}
             sub={`덜 좋은 방법으로 만든 비율 (${quality?.fallback ?? 0}/${(quality?.authored ?? 0) + (quality?.fallback ?? 0)})`}
           />
-          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`끝까지 간 책 ${kpi?.stories?.completed ?? 0}`} onClick={() => setFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="진행 중 방치" sub="만들다 멈춘 책" value={String(kpi?.stories?.in_progress ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="테마 종류" sub="고른 테마 가짓수" value={String(kpi?.stories?.themes_used ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="유입경로" sub="광고 링크 종류" value={String(sources.length)} onClick={() => setFocus('source')} active={focus === 'source'} />
+          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`끝까지 간 책 ${kpi?.stories?.completed ?? 0}`} onClick={() => pickFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="진행 중 방치" sub="만들다 멈춘 책" value={String(kpi?.stories?.in_progress ?? 0)} onClick={() => pickFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="테마 종류" sub="고른 테마 가짓수" value={String(kpi?.stories?.themes_used ?? 0)} onClick={() => pickFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="유입경로" sub="광고 링크 종류" value={String(sources.length)} onClick={() => pickFocus('source')} active={focus === 'source'} />
         </div>
 
+        <div ref={focusRef} className="scroll-mt-28 space-y-4">
         {focus === 'funnel' && (
           <>
           <Section
@@ -645,7 +665,7 @@ const AdminDashboard = () => {
         )}
 
         {focus === 'theme' && (
-          <Section title="테마별" note="어떤 이야기를 가장 많이 골랐나 — 최근 30일.">
+          <Section title="테마별" note="어떤 이야기를 가장 많이 골랐나 — 최근 30일." open>
             {themes.length === 0 ? <Empty what="테마 선택" /> : (
               <ResponsiveContainer width="100%" height={Math.max(180, themes.length * 36)}>
                 <BarChart data={themes.map((r) => ({ ...r, label: themeLabel(r.theme) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
@@ -672,7 +692,7 @@ const AdminDashboard = () => {
         )}
 
         {focus === 'source' && (
-          <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다.">
+          <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다." open>
             {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
               <div className="-mx-4 overflow-x-auto px-4">
                 <table className="w-full min-w-[420px] text-xs">
@@ -707,6 +727,7 @@ const AdminDashboard = () => {
             </Reading>
           </Section>
         )}
+        </div>
 
         {/**
          * 🔴 세 선을 한 차트에 겹치지 않는다 — **팔레트 검증기가 막았다.**
@@ -719,6 +740,7 @@ const AdminDashboard = () => {
          * 그래서 **single-series 세 개**로 나눈다. 각 차트는 시리즈가 하나뿐이라 범례가
          * 필요 없고(제목이 이름을 진다), 폰에서도 각각이 단순해 읽기 쉽다.
          */}
+
         <Section title="일별 추세" note="셋을 따로 그립니다 — 겹치면 선 색이 서로 구별되지 않습니다.">
           {trend.length === 0 ? <Empty what="일별 방문·결제" /> : (
             <div className="space-y-3">
