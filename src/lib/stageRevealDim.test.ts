@@ -325,7 +325,10 @@ test("🔴 [바닥] 폰 띠·큐가 `min()` 으로 최소 높이를 지킨다 �
   const FLOOR = 102; // 말풍선 3줄(한 줄 ≈ 34px)
   const CAP = 449; // 큰 화면에서의 종전 값 — 바뀌면 안 된다
   for (const [name, src] of [["띠", chatLog], ["큐", cue]] as [string, string][]) {
-    const m = src.match(/\$\{PHONE_BAND_BOTTOM\}/);
+    /* 🔴 [2026-10-06] 띠는 이제 **둘을 가른다** — 읽는 동안(`…_READING`)과 카드가 뜬 뒤.
+       그래서 「그 상수를 쓰는가」를 **둘 중 하나**로 센다. 큐는 종전대로 하나다
+       (큐는 지금 화면에서 빠져 있지만 컴포넌트는 남겨 뒀다 — 되돌림을 한 조각으로). */
+    const m = src.match(/\$\{(?:cardsUp \? )?PHONE_BAND_BOTTOM/);
     assert.ok(m, `${name} 가 PHONE_BAND_BOTTOM 을 안 쓴다 — 값이 또 흩어진다`);
     assert.ok(
       !/bottom-\[449px\]/.test(src),
@@ -337,6 +340,24 @@ test("🔴 [바닥] 폰 띠·큐가 `min()` 으로 최소 높이를 지킨다 �
   assert.equal(cls, CAP, `폰 띠 상한이 ${CAP} 를 벗어났다 — 큰 화면의 종전 자리가 바뀐다`);
   const floor = px(wide, /PHONE_BAND_BOTTOM[\s\S]{0,120}?100%_-_(\d+)px/, "폰 띠 바닥");
   assert.equal(floor, FLOOR, `띠 바닥이 ${FLOOR}px(3줄) 가 아니다`);
+});
+
+/*
+ * 🔴 **읽는 동안의 아랫변도 같은 바닥을 지킨다** (편집장 지시 2026-10-06).
+ * 「버블은 읽힐 때 절대로 가려지면 안 돼. 그 무엇에도.」 — 읽는 동안에는 띠 아래에 밀리뿐이라
+ * 아랫변을 밀리 머리(바닥 80 + 밀리 160 = 240)까지 내린다. 그래도 **3줄 바닥은 유지**한다.
+ */
+test("🔴 [바닥·읽는 중] 읽는 동안 아랫변이 밀리 머리와 맞고, 3줄 바닥도 지킨다", () => {
+  const CAP = px(wide, /PHONE_BAND_BOTTOM_READING[\s\S]{0,160}?bottom-\[min\((\d+)px/, "읽는 중 상한");
+  const FLOOR = px(wide, /PHONE_BAND_BOTTOM_READING[\s\S]{0,160}?100%_-_(\d+)px/, "읽는 중 바닥");
+  assert.equal(CAP, 240, "읽는 중 아랫변이 240(= 바닥 80 + 밀리 160)이 아니다 — 밀리가 글을 받친다");
+  assert.equal(FLOOR, 102, "읽는 중에도 3줄 바닥을 지켜야 한다");
+  /* 읽는 중이 카드 있을 때보다 **낮아야** 글칸이 넓어진다. */
+  const CARDS = px(wide, /PHONE_BAND_BOTTOM =[\s\S]{0,60}?bottom-\[min\((\d+)px/, "카드 있을 때 상한");
+  assert.ok(CAP < CARDS, `읽는 중(${CAP})이 카드 있을 때(${CARDS})보다 낮지 않다 — 넓어지지 않는다`);
+  /* 실측 앵커 — 390×667 에서 102px → 222px 로 넓어졌다. */
+  const h667 = (667 - 205) - Math.min(CAP, (667 - 205) - FLOOR);
+  assert.equal(h667, 222, `390×667 에서 띠가 ${h667}px — 실측은 222px 였다`);
 });
 
 test("🔴 [바닥] 수식이 실측과 맞는다 — 짧은 화면에서 3줄, 큰 화면에서 종전 그대로", () => {

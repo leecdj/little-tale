@@ -4304,6 +4304,14 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
             messages={messages}
             sayBubbles={sayBubbles}
             revealedBubbleCount={revealedBubbleCount}
+            /* 🔴 읽는 동안에는 띠가 밀리 머리까지 내려와 넓어진다 — 카드가 뜨면 되돌아간다.
+               `StageMilli` 와 **같은 값**을 쓴다(`stageCardsVisible`) — 둘이 갈리면
+               밀리는 비켰는데 띠는 안 넓어지거나, 그 반대가 된다. */
+            cardsUp={stageCardsVisible({
+              choicesReady,
+              fetching: branchHintsFetching,
+              optionCount: branchHintOptions.length,
+            })}
             character={character}
             customCharacter={customCharacter}
             theme={storyTheme}

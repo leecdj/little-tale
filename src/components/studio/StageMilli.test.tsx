@@ -141,11 +141,13 @@ test('자리는 ADR-0060 확정 표 — 왼쪽·바닥은 그대로, **높이만
 test('🔴 [겹침 금지] 높이가 상한과 공식 중 작은 쪽이다 — 짧은 화면에서 자동으로 더 작아진다', () => {
   const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
   const cn = root(container).className;
-  expect(cn, '폰 높이가 공식으로 묶여 있지 않다').toContain('h-[min(240px,calc(100dvh_-_387px))]');
-  expect(cn, '데스크톱 높이가 공식으로 묶여 있지 않다').toContain('md:h-[min(280px,calc(100dvh_-_272px))]');
-  /* 🔴 옛 고정값이 남아 있으면 둘 중 하나가 이겨 공식이 죽는다. */
+  /* 🔴 **폰만 공식이다 — 데스크톱은 확정 표 그대로** (편집장 2026-10-06 정정):
+     「데스크탑은 밀리 크기는 그대로. **모바일에서만** 줄이라는 것이었다 — 버블에 높이가
+     더 필요하면 그걸 위해서」. 데스크톱 띠는 265px 라 모자라지 않고, 가로로도 띠(left 395)와
+     밀리(오른끝 ≈464)가 거의 안 겹친다 — 그 판단이 실측으로 맞았다. */
+  expect(cn, '폰 높이가 공식으로 묶여 있지 않다').toContain('h-[min(160px,calc(100dvh_-_387px))]');
+  expect(cn, '데스크톱은 확정 표 476 그대로여야 한다').toContain('md:h-[476px]');
   expect(cn, '옛 폰 고정 높이가 남아 있다').not.toContain('h-[340px]');
-  expect(cn, '옛 데스크톱 고정 높이가 남아 있다').not.toContain('md:h-[476px]');
 });
 
 test('🔴 [겹침 금지] 공식이 실제로 겹침 0을 준다 — 화면 높이 전수', () => {
@@ -153,11 +155,13 @@ test('🔴 [겹침 금지] 공식이 실제로 겹침 0을 준다 — 화면 높
      폰   바닥 80 · 띠 아랫변 = min(449, H − 307)
      데스크 바닥 15 · 띠 아랫변 = min(317, H − 257)
      (205·155 = 헤더+보드 높이 실측 · 102 = 띠 최소 3줄) */
-  const phone = (H: number) => Math.min(240, H - 387) + 80 <= Math.min(449, H - 307);
-  const desk = (H: number) => Math.min(280, H - 272) + 15 <= Math.min(317, H - 257);
+  /* 🔴 폰만 센다. 읽는 동안 띠 아랫변은 `PHONE_BAND_BOTTOM_READING`(240 = 바닥 80 + 밀리 160)
+     이고, 밀리는 `min(160, H−387)` 이다. 데스크톱은 세로로 겹치지만 **가로로 비켜 있어**
+     글을 안 가린다(실측) — 그래서 이 전수에서 뺀다. */
+  const phoneMilli = (H: number) => Math.min(160, H - 387);
+  const phoneBandBottom = (H: number) => Math.min(240, (H - 205) - 102);
   for (let H = 560; H <= 1200; H += 1) {
-    expect(phone(H), `폰 ${H}px 에서 밀리가 띠를 덮는다`).toBe(true);
-    expect(desk(H), `데스크톱 ${H}px 에서 밀리가 띠를 덮는다`).toBe(true);
+    expect(phoneMilli(H) + 80 <= phoneBandBottom(H), `폰 ${H}px 에서 밀리가 띠를 덮는다`).toBe(true);
   }
 });
 
