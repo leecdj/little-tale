@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, globSync } from "node:fs";
-import { backMatterParen, backMatterItems, backMatterTail, backMatterHeadline, TALK_LABEL } from "./backMatterCopy.ts";
+import { backMatterParen, backMatterItems, backMatterTail, backMatterHeadline, TALK_LABEL, TALK_LABEL_EN } from "./backMatterCopy.ts";
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK, TALK_SLOTS } from "./storyConstants.ts";
 import { APPENDIX_WORD_BANNED_PHRASES } from "./checkoutProduct.ts";
 
@@ -118,6 +118,23 @@ test("단일 이름 가드: TALK_LABEL이 PageStrip.tsx의 talkLabel 기본값�
     new RegExp(`talkLabel\\s*=\\s*"${TALK_LABEL}"`),
     `PageStrip.tsx의 talkLabel 기본값이 "${TALK_LABEL}"이 아니다 — 두 번째 이름이 생겼다`,
   );
+});
+
+/**
+ * 같은 규율의 **영어판**(2026-10-07). 한국어 쪽(`PageStrip`)은 리터럴을 **대조**해 드리프트를
+ * 막지만, 영어 쪽은 한 걸음 더 갔다 — `TalkPage.tsx`가 `TALK_LABEL_EN`을 **직접 import해서
+ * 쓴다**(랜딩 시연의 영어 레일이 같은 상수를 읽으므로 두 자리가 구조적으로 한 값이다).
+ * 그래서 이 가드가 재는 것은 「글자가 같은가」가 아니라 **「리터럴로 되돌아가지 않았는가」**다.
+ * 🔴 `mark: "Heart talk"`처럼 다시 박으면 영어 이름이 둘이 된다 — 그 순간 빨개진다.
+ */
+test("단일 이름 가드(영어): TalkPage.tsx가 TALK_LABEL_EN을 쓴다 — 리터럴로 되돌아가지 않는다", () => {
+  const src = readFileSync(new URL("../components/talk/TalkPage.tsx", import.meta.url), "utf8");
+  assert.match(src, /mark:\s*TALK_LABEL_EN\b/,
+    "TalkPage.tsx의 영어 mark가 TALK_LABEL_EN이 아니다 — 영어 이름이 둘이 됐다");
+  assert.ok(!new RegExp(`mark:\\s*"${TALK_LABEL_EN}"`).test(src),
+    `TalkPage.tsx가 "${TALK_LABEL_EN}"을 리터럴로 되돌려 박았다`);
+  // 상수 자체도 비어 있지 않아야 한다(위 가드가 빈 문자열로 무의미해지는 것을 막는다).
+  assert.equal(TALK_LABEL_EN, "Heart talk");
 });
 
 /** `check_child_korean.ts`의 `stripComments`와 같은 규칙 — 주석 속 역사적 예문("…15장…")은

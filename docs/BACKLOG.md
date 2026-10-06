@@ -146,8 +146,10 @@
 
 ### 🧹 정리
 
-
-
+- [ ] **[판정] 랜딩 「한 권에 담기는 것」을 폰에도 되살릴까** (편집장 지시 2026-10-07로 **네 줄이 됐다**) — 이 목록은 `sm`(640) 미만에서 통째로 숨어 있다(`StoryVarietyShowcase.tsx`의 `hidden sm:block`, 2026-09-23 편집장 3차 판정 「이거 다 하이드」). **주 트래픽이 폰이라 「무엇을 사는가」에 답하는 자리가 거기선 0**이고, 나머지는 결제 시트라 퍼널을 통과한 뒤에야 나온다. 숨긴 당시 이유가 여섯 줄의 길이·대시 절이었다면 **그 전제가 끝났다** — 지금은 네 줄이고 대시가 없다. 되살리면 한 줄 변경(`hidden sm:block` → `w-full`). `[확인법]` `grep -c 'hidden sm:block w-full' src/components/StoryVarietyShowcase.tsx` 가 0 이면 폰에도 선다 (S)
+- [ ] **[영어] 영어 책 「뜻 알기」 장은 빈칸이 구조적으로 안 파인다** (2026-10-07 발견) — `clozeFor`(`src/lib/appendix/bookQuote.ts`)의 가드가 `/[가-힣]/`라, 영어 문장은 낱말을 빼도 한글이 한 자도 안 남아 **언제나 `null`**이다. 그래서 영어 책 2장은 빈칸 대신 문장을 통째로 보여 준다(호출부 `ListenAndFind.tsx`의 폴백). 가드의 **원래 뜻**은 「낱말이 곧 문장 전부면 빈칸을 파지 않는다」이므로 언어 중립판은 「남는 쪽에 **글자**가 있는가」다(영어면 `/[A-Za-z]/`). 🔴 고치면 **영어 책의 실제 렌더가 바뀐다** — 랜딩 시연(`DEMO_QUOTE_EN`·`DEMO_QUOTE_MIXED_EN`)이 손으로 가른 빈칸을 보여 주는 것도 이 결함 때문이다. `[확인법]` `grep -c '가-힣' src/lib/appendix/bookQuote.ts` 가 0 (S)
+- [ ] **[시연] 한국어 랜딩 시연의 낱말 다섯이 팝업이 여는 책과 다르다** (2026-10-07 발견) — `DEMO_WORD_MIXED`·`DEMO_CHOICES_MIXED`·`DEMO_STAGE_WORDS_MIXED`(`appendixDemoBeats.ts`)가 `selectAppendixWords({… branch: 0 …})` 기준인데, 표지를 눌러 열리는 `SampleBookViewer`는 **`branch: book.branch`(=1)**를 넘긴다. 실측: branch 0 → 뿌잉뿌잉·미끌미끌·성벽·반짝반짝·꼬르륵 / branch 1 → 쿵쾅쿵쾅·미끌미끌·사탕성·뿌잉뿌잉·하나씩. 주석이 근거로 든 「런타임 호출부가 분기를 모른다」는 `PreviewStory` 얘기고 **샘플북 경로는 분기를 안다**. 영어 묶음(`DEMO_*_MIXED_EN`)은 2026-10-07에 `branch: 1`로 맞췄다. 🔴 고치면 **랜딩에 보이는 낱말 다섯·보기 카드 그림이 바뀐다** → 편집장 판정 몫. `[확인법]` `grep -c 'branch: 0' src/lib/appendixDemoBeats.ts` 가 0 (S)
+- [ ] **[저작] 영어 마법 테마 속마음 질문에 한국어 조사 토큰 1건** (2026-10-07 발견) — `src/content/talk/en/magic.ts`에 `{주인공:이가}`가 한 군데 남아 있다(나머지 134건은 전부 조사 없는 `{주인공}`). `fillHero`는 비한글 이름에 **받침형 폴백**을 붙이므로 영어 문장에 한국어 조사가 그대로 선다. 저작 한 줄 수정. `[확인법]` `grep -c '{주인공:' src/content/talk/en/` 가 0 (S)
 
 ---
 

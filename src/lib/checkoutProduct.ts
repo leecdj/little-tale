@@ -313,14 +313,16 @@ export const CHECKOUT_VALUE_STACK: readonly string[] = [
  *   ⑷ 부록 줄이 두 줄 → **한 줄**(`backMatterNounItem`. 그 함수 주석에 「교육 부록」·
  *      「이 책 전용」이 왜 여기엔 없는지의 판정 경위가 있다).
  *
- * ## 적용 범위 — 이 화면 하나다
+ * ## 적용 범위 — 결제 벽 + 랜딩 (레거시 시트는 제외)
  *
- * 편집장 회신 머리말이 **「결제 벽 값 목록」**이었다. 그래서 레거시 시트(`PreviewStory`)와
- * 랜딩(`LANDING_VALUE_STACK`)은 `CHECKOUT_VALUE_STACK_REST`를 그대로 쓴다 —
- * 전자는 **플래그 OFF 롤백 경로라 byte-identical이 계약**이고(`checkoutCopySplit.test.ts`
- * 머리 주석), 후자는 2026-09-17 별도 결정(2-A)의 소관이다.
- * ⚠️ 그래서 지금 **랜딩이 결제 벽보다 한 줄(공유)을 더 말한다.** 숫자는 여전히 같은 상수에서
- *    오므로 어긋나지 않지만, 랜딩까지 정리하려면 그건 편집장 판정을 한 번 더 받아야 한다.
+ * 편집장 회신 머리말이 **「결제 벽 값 목록」**이었고, 그래서 처음엔 이 화면 하나였다.
+ * ⚠️ 그 상태가 남긴 간극을 여기 적어 뒀었다 — **랜딩이 결제 벽보다 한 줄(공유)을 더 말한다**,
+ *    「랜딩까지 정리하려면 편집장 판정을 한 번 더 받아야 한다」. **2026-10-07에 그 판정이 났다**
+ *    (`LANDING_VALUE_STACK` 머리 주석). 랜딩은 이제 같은 네 줄이고, 플래그 ON에서 이 배열과
+ *    **문자열까지 같다**(`landingValueStack.test.tsx`가 그 일치를 잠근다).
+ * 🔴 **레거시 시트(`PreviewStory` → `CHECKOUT_VALUE_STACK`)는 여전히 제외다** —
+ *    **플래그 OFF 롤백 경로라 byte-identical이 계약**이기 때문이다(`checkoutCopySplit.test.ts`
+ *    머리 주석). 셋을 "통일"하려 들지 말 것.
  *
  * ## 플래그
  *
@@ -350,16 +352,55 @@ export const CHECKOUT_VALUE_STACK_CHAT_PAYWALL: readonly string[] = [
  *
  * 외부 피드백(CoLearn 비교)이 짚은 유효타 하나가 «무엇을 사는가가 흐리다»였다 — 제공물 명세가
  * 결제 시트에만 있고 랜딩은 시연 넷에 흩어 놓았다. 그래서 결제 시트와 **같은 재료**로 랜딩에도
- * 한 번 센다: 수량은 같은 상수(`STORYBOOK_PAGE_COUNT`·`APPENDIX_PAGE_COUNT`·`PERSONA_UI`)에서
- * 오고 나머지 네 줄은 `CHECKOUT_VALUE_STACK_REST` 그대로다 — 두 자리가 다른 수를 말할 수 없다.
+ * 한 번 센다: 수량은 같은 상수(`STORYBOOK_PAGE_COUNT`·`WORDPLAY_SLOTS_WITH_TALK`·`TALK_SLOTS`·
+ * `PERSONA_UI`)에서 온다 — 두 자리가 다른 수를 말할 수 없다.
  *
- * 첫 줄만 결제 시트와 다르다: 「전체 공개」(레거시)·「이야기를 마치면 전부」(챗 페이월)는
+ * ## [편집장 확정 2026-10-07] 여섯 줄 → **네 줄**
+ *
+ * 2026-10-06에 챗 페이월이 「안 B — 명사만」으로 정리될 때 랜딩은 범위 밖이라 여섯 줄로
+ * 남았고, 그 커밋이 주석에 **「랜딩까지 정리하려면 편집장 판정을 한 번 더 받아야 한다」**고
+ * 적어 뒀다(`CHECKOUT_VALUE_STACK_REST_CHAT_PAYWALL` 머리 주석). 그 판정이 났다. 네 가지가
+ * 챗 페이월과 **같은 방식**으로 바뀐다:
+ *
+ *   ⑴ **대시(—) 제거.** 한 줄이 「무엇 — 왜 좋은지」 두 가지를 말하지 않는다.
+ *   ⑵ **「링크 하나로 가족에게 보내기」 삭제.** 받는 **물건**이 아니라 할 수 있는 **행동**이라
+ *      다른 줄과 층위가 달랐다. 🔴 기능을 끈 게 아니다 — 공유는 그대로 산다(F9).
+ *   ⑶ **부록 두 줄 → 한 줄**(`backMatterNounItem`). 낱말놀이·속마음 질문은 **같은 뒤 4장**이라
+ *      두 줄로 세면 뒤장이 여덟 장인 것처럼 읽힌다.
+ *   ⑷ **「페이지」→「쪽」**, 「삽화」→「그림」 — 결제 시트와 같은 낱말.
+ *
+ * 결과가 `CHECKOUT_VALUE_STACK_CHAT_PAYWALL`과 **문자열까지 같다**(플래그 ON 기준 —
+ * `checkoutProduct.test.ts`가 그 일치를 잠근다). 두 화면이 같은 약속을 하는 것이 이 정리의
+ * 목적이므로, 한쪽만 고치면 그 테스트가 붉어진다.
+ *
+ * 🔴 **그런데 플래그를 타지 않는다** — `CHECKOUT_VALUE_STACK_REST_CHAT_PAYWALL`은
+ *    `isChatPaywallCopyEnabled()` 뒤에 있지만 여기는 없다. 랜딩은 **결제 롤아웃 플래그의
+ *    소관이 아니다**(누구나 보는 공개 페이지이고, Q3 게이트를 끄는 날 랜딩 카피가 옛 여섯
+ *    줄로 되돌아가는 것은 아무도 의도한 바가 아니다). 숫자가 갈라질 길은 여전히 없다 —
+ *    양쪽 다 `backMatterCounts` 하나를 통과한다(`backMatterCopy.ts` 머리 주석).
+ * 🔴 `VITE_BOOK_TALK`는 **탄다** — 그건 롤아웃 플래그가 아니라 **책에 실제로 무엇이 들었는가**
+ *    이기 때문이다. OFF면 「낱말놀이 4쪽」 한 줄이고 줄 수는 그대로 넷이다.
+ *
+ * 첫 줄은 결제 접미가 없다: 「전체 공개」(레거시)·「이야기를 마치면 전부」(챗 페이월)는
  * **결제 시점의 인도 방식**을 말하는 접미라 아직 아무것도 시작하지 않은 랜딩에선 뜻이 없다.
  * 가격은 여기 넣지 않는다 — 랜딩 가격 노출은 별도 결정(1-A, 런칭 A/B)이다.
+ *
+ * ⚠️ **공백은 NBSP다** — 소비처(`LandingValueStack`)가 `break-keep`으로 렌더하므로 항목
+ *    안쪽이 일반 공백이면 「속마음 질문 / 2쪽」처럼 낱말 하나가 혼자 다음 줄로 떨어진다.
+ *    쉼표 **뒤 한 곳만** 일반 공백이다 — 끊길 자리를 우리가 고른다(`backMatterNounItem` 주석).
+ * ⚠️ 이 목록은 **폰에서 안 보인다**(편집장 2026-09-23 3차 판정 — `StoryVarietyShowcase.tsx`의
+ *    `hidden sm:block` 주석). 되살릴지는 그 판정의 소관이고 여기서 정하지 않는다.
  */
+const LANDING_VALUE_STACK_REST: readonly string[] = [
+  backMatterNounItem(isBookTalkEnabled()),
+  `${PERSONA_UI.length}가지${NB}목소리${NB}낭독`,
+  // 🔴 「영구/평생」으로 바꾸지 말 것 — 이유는 `CHECKOUT_VALUE_STACK_REST`의 같은 줄 주석.
+  `내${NB}책장에${NB}보관, 다시${NB}읽기${NB}무제한`,
+];
+
 export const LANDING_VALUE_STACK: readonly string[] = [
-  `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장`,
-  ...CHECKOUT_VALUE_STACK_REST,
+  `동화책${NB}${STORYBOOK_PAGE_COUNT}쪽, 그림${NB}${STORYBOOK_PAGE_COUNT}장`,
+  ...LANDING_VALUE_STACK_REST,
 ];
 
 /**

@@ -165,7 +165,7 @@ Veo 금지(ADR-0008), 밀리 캐스팅 ADR-0007. 「살아 있는 무대」처�
 | `PaywallGate.tsx` `CHECKOUT_VOLUME_PAREN` | «본문 N장 + 낱말놀이 4장» | «본문 N장 + 이야기 나누기 2장 + 낱말놀이 2장» (문구는 편집장 검수) |
 | `checkoutProduct.ts` | 결제 시트 부록 항목(`selectAppendixWords` 참조) | 토론 항목으로 교체 — «이 책 전용 낱말» 허위표시 규칙은 그대로 유효 |
 | `bookShellCopy.ts` · `StoryVarietyShowcase.tsx` · `ReadAloudPlayer.tsx` | 「낱말놀이」 문구 | 전수 치환 |
-| 랜딩 `AppendixDemo.tsx` + `appendixDemoBeats(.en).ts` | 낱말놀이 4비트 시연 | **낱말놀이 2비트 → 토론 2비트**(펼침 고정·내용만 갈아 끼우는 §8.0 규율 유지). 영어 시연은 낱말놀이 2비트만 |
+| 랜딩 `AppendixDemo.tsx` + `appendixDemoBeats(.en).ts` | 낱말놀이 4비트 시연 | **낱말놀이 2비트 → 토론 2비트**(펼침 고정·내용만 갈아 끼우는 §8.0 규율 유지). ~~영어 시연은 낱말놀이 2비트만~~ → **[2026-10-07] 영어 시연도 토론 2 + 낱말놀이 2**(영어 저작 48/48 · `PACK_EN_MIXED`) |
 | `appendixFunnelWiring` · `docs/DASHBOARD.md` | 부록 계측 스테이지 | 이름 갱신 — 스테이지 이름을 바꾸면 쿼리도 같이(커널 라우팅 규칙) |
 | 스레드 6편(10/7)·10편(10/13) | «낱말놀이 4장» 약속 | 게시 전 문구 수정 — **되돌리기 어려운 쪽은 이것** |
 | `docs/PRODUCT.md` · `theme-pipeline.md` 「부록」 단계 | 부록 저작 단계 | 「토론 저작」 단계로 |

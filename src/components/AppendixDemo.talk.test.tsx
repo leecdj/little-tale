@@ -14,11 +14,12 @@
 import { test, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, type RenderResult } from '@testing-library/react';
 import { act } from 'react';
-import { TALK_LABEL } from '@/lib/backMatterCopy';
+import { TALK_LABEL, TALK_LABEL_EN } from '@/lib/backMatterCopy';
 import { DEMO_BEATS, DEMO_WORD, DEMO_WORD_MIXED } from '@/lib/appendixDemoBeats';
-import { DEMO_BEATS_EN } from '@/lib/appendixDemoBeats.en';
+import { DEMO_BEATS_EN, DEMO_WORD_MIXED_EN, DEMO_QUOTE_MIXED_EN } from '@/lib/appendixDemoBeats.en';
 import { sampleBookById } from '@/lib/sampleBooks';
 import { resolveTalkBook } from '@/lib/talk/resolveTalkBook';
+import { TALK_BOOKS_EN } from '@/content/talk/en';
 import { fillHero } from '@/lib/talk/fillHero';
 import { bookQuoteFor, clozeFor } from '@/lib/appendix/bookQuote';
 
@@ -110,8 +111,9 @@ test('ON: 첫 바퀴 제목 넷 = 속마음 질문 · 속마음 질문 · 듣고
     expect(openTitle(container)).toBe(ON_TITLES[i]);
     advanceOneBeat(i === ON_TITLES.length - 1);
   }
-  // 한 바퀴 뒤 영어로 넘어간다 — 영어 바퀴는 ON이어도 낱말놀이 그대로(아래 별도 테스트가 더 깊이 본다)
-  expect(openTitle(container)).toBe(DEMO_BEATS_EN[0].title);
+  /* 한 바퀴 뒤 영어로 넘어간다. [2026-10-07] 영어도 ON이면 **섞인 바퀴**라 첫 장이
+     `DEMO_BEATS_EN[0]`(Listen and find)이 아니라 **「Heart talk」**다 — 아래 별도 테스트가 넷을 다 본다. */
+  expect(openTitle(container)).toBe(TALK_LABEL_EN);
 });
 
 /**
@@ -223,17 +225,71 @@ test('ON: 스크린리더 요약 제목은 「속마음 질문 2장 + 낱말놀�
   expect(container.textContent).not.toContain(['이야기', '나누기'].join(' '));
 });
 
-test('ON: 영어 바퀴는 손대지 않는다 — DEMO_BEATS_EN 제목·순서 그대로(한영 비대칭은 의도)', async () => {
+/**
+ * ## 🔴 [2026-10-07] 이 테스트는 **뒤집힌 계약**을 재던 자리다
+ *
+ * 종전 이름: 「ON: 영어 바퀴는 손대지 않는다 — DEMO_BEATS_EN 제목·순서 그대로(한영 비대칭은
+ * 의도)」. 그 계약의 근거는 스펙 §9(「영어 책: 런칭 때 토론 장 숨김」)였고, 영어 저작이
+ * 48/48이 되면서(`npm run talk-content-en` 위반 0) **영어 책도 속마음 질문 2장을 받는다** —
+ * 라이브 영어 샘플북 팝업의 쪽 레일이 「속마음 질문 1·2번째 · 낱말놀이 3·4번째」다(실측).
+ * 그래서 비대칭은 더 이상 제품의 범위가 아니고, 이 테스트는 **반대 방향으로** 잠근다.
+ *
+ * ⚠️ 영어 ON 바퀴에 **「Same sound」(DEMO_BEATS_EN[2])는 없다** — 낱말놀이가 앞 두 종류만
+ *    남기 때문이다(`appendixSlotsFor`가 앞에서 자른다). 그게 제품의 실제 모양이다.
+ */
+test('ON: 영어 바퀴도 섞인다 — Heart talk 2 + Listen and find · What it means', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   for (let i = 0; i < ON_TITLES.length; i++) advanceOneBeat(i === ON_TITLES.length - 1);
-  // 지금 영어 첫 장이어야 한다
-  DEMO_BEATS_EN.forEach((b, i) => {
-    expect(openTitle(container)).toBe(b.title);
-    advanceOneBeat(i === DEMO_BEATS_EN.length - 1);
+
+  /* 영어 ON 네 장 — 장 이름은 **제품의 영어 이름**(`TALK_LABEL_EN`)이고, 낱말놀이 둘은
+     `DEMO_BEATS_EN`의 앞 두 장을 **그 배열에서** 읽는다(여기 리터럴로 적지 않는다). */
+  const EN_ON_TITLES = [TALK_LABEL_EN, TALK_LABEL_EN, DEMO_BEATS_EN[0].title, DEMO_BEATS_EN[1].title];
+  expect(EN_ON_TITLES).toEqual(['Heart talk', 'Heart talk', 'Listen and find', 'What it means']);
+  // 🔴 영어 레일에 한국어 이름이 서면 영어 종이 한가운데가 고장으로 읽힌다.
+  expect(EN_ON_TITLES).not.toContain(TALK_LABEL);
+  // 🔴 3장 「Same sound」는 ON 바퀴에 없다 — 제품이 앞 두 종류만 남기기 때문이다.
+  expect(EN_ON_TITLES).not.toContain(DEMO_BEATS_EN[2].title);
+
+  EN_ON_TITLES.forEach((title, i) => {
+    expect(openTitle(container)).toBe(title);
+    advanceOneBeat(i === EN_ON_TITLES.length - 1);
   });
   // 다시 한국어 1비트로 돌아온다
   expect(openTitle(container)).toBe(ON_TITLES[0]);
+});
+
+/**
+ * 영어 섞인 바퀴가 **한 책**으로 서 있는가 — 한국어에서 2026-10-05에 실제로 났던
+ * 「두 권이 섞여 나간다」 사고의 영어판 방어다. 속마음 질문(앞 둘)과 낱말놀이(뒤 둘)가
+ * 서로 다른 책에서 오면 시연이 두 권을 한 책인 양 보여 준다.
+ */
+test('ON: 영어 바퀴는 adventure-s3B 한 권이다 — 질문·낱말·문장·쪽그림이 같은 책', () => {
+  const sample = sampleBookById('adventure-s3B')!;
+  expect(sample.language).toBe('en');
+  expect(sample.title).toBe("The Baby Rabbit's Shiny Stone");
+
+  /* 🔴 코퍼스를 안 넘기면 한국어 코퍼스에서 안 잡혀 조용히 null이 된다 — 그게 2026-10-07
+     이전의 상태였다(영어 바퀴가 낱말놀이 4장으로 남던 이유). */
+  const book = resolveTalkBook(sample, TALK_BOOKS_EN);
+  expect(book, '영어 속마음 질문이 안 잡힌다 — 영어 바퀴가 조용히 낱말놀이 4장으로 돌아간다').toBeTruthy();
+  expect(book!.theme).toBe('adventure');
+  expect(book!.items).toHaveLength(2);
+
+  // 쪽 그림은 **그 샘플북의 쪽 파일**이어야 한다(경로를 지어내지 않는다).
+  for (const it of book!.items) {
+    const page = sample.pages.find((p) => p.number === it.scene.page);
+    expect(page, `scene.page ${it.scene.page}가 샘플북에 없다`).toBeTruthy();
+    expect(page!.imageUrl).toContain('/assets/sample-books/adventure-s3B/');
+  }
+
+  /* 낱말놀이 두 비트의 낱말·문장도 **같은 책**에서 와야 한다.
+     🔴 `clozeFor`는 영어에서 늘 null이므로(가드가 `/[가-힣]/`) 여기서는 **직접 재조립**해
+        원문과 대조한다 — 그 경위는 `DEMO_QUOTE_MIXED_EN` 주석. */
+  const quote = bookQuoteFor(sample.pages, DEMO_WORD_MIXED_EN.word);
+  expect(quote, `"${DEMO_WORD_MIXED_EN.word}"가 그 책 산문에 없다`).toBeTruthy();
+  expect(DEMO_QUOTE_MIXED_EN.before + DEMO_QUOTE_MIXED_EN.word + DEMO_QUOTE_MIXED_EN.after).toBe(quote!.sentence);
+  expect(DEMO_QUOTE_MIXED_EN.page).toBe(quote!.page);
 });
 
 /** 문항 수는 저작(2-튜플)에서 읽는다 — 시연이 제품보다 더/덜 보여주면 광고가 된다. */

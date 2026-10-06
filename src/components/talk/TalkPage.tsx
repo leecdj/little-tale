@@ -4,7 +4,7 @@ import { BackMatterMark } from "@/components/book/BackMatterMark";
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
 import { useAppendixAudio, type AppendixTtsScope } from "@/hooks/useAppendixAudio";
-import { TALK_LABEL } from "@/lib/backMatterCopy";
+import { TALK_LABEL, TALK_LABEL_EN } from "@/lib/backMatterCopy";
 import { fillHero, lineToText } from "@/lib/talk/fillHero";
 import type { TalkItem, TalkLine } from "@/lib/talk/talkTypes";
 import { cn } from "@/lib/utils";
@@ -75,14 +75,28 @@ export function Lines({ lines, heroName, className }: { lines: readonly TalkLine
  * `ParentHelpSheet` 바텀시트로 뜬다. `open`·`picked`는 **여기 TalkPage가 그대로 들고 있다** — 어느
  * 표현(인라인/시트)을 쓰든 같은 state라 질문 말풍선(`talk-ask`)은 그 상태 변화에 전혀 영향받지 않는다.
  */
+/**
+ * 이 장의 **틀 문구** — 저작(말풍선·도움말 본문)이 아니라 화면이 들고 있는 라벨들이다.
+ *
+ * 🔴 **내보내는 이유**(2026-10-07): 랜딩 시연의 토론 칸(`AppendixDemo`의 `TalkDemoBeat`)이
+ *    같은 라벨을 그린다. 종전엔 거기에 「밀리」·「읽어줄게」·「부모님을 위한 도움말」이
+ *    한국어 리터럴로 박혀 있었고, 영어 바퀴가 생기자 **영어 종이 한가운데 한국어 라벨**이
+ *    섰다(실측 스크린샷). 시연이 `Lines`를 이 파일에서 가져다 쓰는 것과 **같은 이유**로
+ *    복제 대신 재사용한다 — 틀 문구가 두 벌이면 한쪽만 바뀐다.
+ * ⚠️ `mark`는 책 안 쪽 꼬리 표시다. 한국어는 `TALK_LABEL`, 영어는 `TALK_LABEL_EN`
+ *    (둘 다 `backMatterCopy.ts`가 원본 — 제품에 그 이름은 언어당 하나다).
+ */
+export function talkPageCopy(lang: TalkPageProps["lang"]) {
+  return lang === "en"
+    ? { milli: "Milli", help: "A note for grown-ups", learn: "What you learn", why: "Why ask this", mark: TALK_LABEL_EN, read: "Read to me" }
+    : { milli: "밀리", help: "부모님을 위한 도움말", learn: "알 수 있는 것", why: "묻는 이유", mark: TALK_LABEL, read: "읽어줄게" };
+}
+
 export function TalkPage({ item, heroName, lang, position, total, roomy, narrow, tts, variant, className }: TalkPageProps) {
   /* 🔴 **아이가 보는 글자만 갈린다.** 부모 영역(도움말·칩)의 «내용»은 저작이 언어별로 들고
      있고(`content/talk/en/`), 여기서 갈리는 것은 **틀 문구**다 — 부록이 같은 축으로
      갈리는 선례 그대로(`AppendixSlotPage` · `ListenAndFind` · `ParentTalkCard`). */
-  const en = lang === "en";
-  const T = en
-    ? { milli: "Milli", help: "A note for grown-ups", learn: "What you learn", why: "Why ask this", mark: "Heart talk", read: "Read to me" }
-    : { milli: "밀리", help: "부모님을 위한 도움말", learn: "알 수 있는 것", why: "묻는 이유", mark: TALK_LABEL, read: "읽어줄게" };
+  const T = talkPageCopy(lang);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const { play } = useAppendixAudio(true, tts);

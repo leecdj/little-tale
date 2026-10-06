@@ -136,7 +136,12 @@ const BOOKS: SampleSpec[] = [
   {
     id: "adventure-s3B", theme: "adventure" as StoryTheme, seed: 3, pick: "B", language: "en",
     styleIdx: 1, world: "animal", titleIdx: 2, coverPage: 8,
-    hero: { name: "코니", type: "fox", typeKo: "여우", signatureItem: "배낭", accentColor: "주황" },
+    /* 🔴 **영어 책이다 — 이름도 그 책 산문의 철자여야 한다**(2026-10-07).
+       여기 「코니」로 두면 영어 산문 생성기가 본문엔 「Koni」를 쓰고 메타(`heroName`)엔
+       「코니」가 남아, 속마음 질문 말풍선이 `fillHero`로 조립되며 **"Then 코니 shouted"**가 된다
+       (라이브 영어 샘플북·랜딩 시연 둘 다에서 실측됐다). 불변식은
+       `sampleBooks.test.ts`의 「주인공 이름이 그 책 산문에 실재한다」가 잠근다. */
+    hero: { name: "Koni", type: "fox", typeKo: "여우", signatureItem: "배낭", accentColor: "주황" },
     authorName: "Ella",
   },
 ];

@@ -53,7 +53,7 @@ test('이름 한 칸이 주인공·작가를 둘 다 채운다 — 한쪽만 채
   /* `setCharacter`는 **2단계 끝**(`handleFinish`)에서만 불린다 — 1단계의 「다음으로」는
      화면만 넘긴다. 그래서 시그니처까지 고르고 마무리해야 값이 밖으로 나온다
      (이 사실을 모른 채 1단계에서 단언했다가 가드가 빨개져 알았다). */
-  fireEvent.change(screen.getByLabelText(/네 이름/), { target: { value: '서아' } });
+  fireEvent.change(screen.getByLabelText(/너의 이름/), { target: { value: '서아' } });
   fireEvent.click(screen.getByRole('button', { name: /고양이/ }));
   fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
   fireEvent.click(screen.getByRole('button', { name: /^망토$/ }));
@@ -116,7 +116,7 @@ test('종류를 고르면 기대치 각주가 나타난다', () => {
 function goToSignatureStep() {
   renderCard();
   /* [이름 한 칸 2026-10-05] 「작가 이름」 칸이 없어졌다 — 한 칸이 주인공·작가를 다 채운다. */
-  fireEvent.change(screen.getByLabelText(/네 이름/), { target: { value: '지우' } });
+  fireEvent.change(screen.getByLabelText(/너의 이름/), { target: { value: '지우' } });
   fireEvent.click(screen.getByRole('button', { name: /고양이/ }));
   fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
 }

@@ -64,6 +64,25 @@ export const TALK_LABEL = "속마음 질문";
 export const TALK_LABEL_SHORT = "속마음";
 
 /**
+ * **영어 책**에서 이 장을 부르는 이름 — 제품이 실제로 종이 위에 찍는 글자다
+ * (`TalkPage.tsx`의 `T.mark`, 영어 분기. 라이브 영어 샘플북 쪽 꼬리가 「Heart talk 1 / 4」).
+ *
+ * ## 왜 여기 있나 (2026-10-07)
+ * 영어 저작이 48/48이 되면서 **랜딩 시연의 영어 바퀴도** 속마음 질문 두 장을 보여 주게 됐고
+ * (`AppendixDemo`의 `PACK_EN_MIXED`), 그 레일 알약이 장 이름을 적어야 한다. 그 자리에
+ * `"Heart talk"`를 리터럴로 적으면 제품에 **영어 이름이 둘** 생긴다 — `TALK_LABEL`을
+ * 한곳에 모은 것과 같은 이유로 여기 둔다.
+ *
+ * 🔴 **`TALK_LABEL`의 번역이 아니다.** 한국어 이름은 「속마음 질문」이고 영어 이름은
+ *    「Heart talk」다 — 둘 다 **그 언어의 제품 문자열**이지, 한쪽이 다른 쪽에서 파생되지 않는다.
+ *    (그래서 `TALK_LABEL_SHORT` 같은 「자리가 모자랄 때의 표기」와도 성격이 다르다.)
+ * ⚠️ `TalkPage.tsx`는 **리팩터하지 않았다** — 이미 검수를 통과한 파일이라 불필요한 변경을
+ *    보태지 않는다. 대신 `backMatterCopy.test.ts`가 그 파일을 읽어 드리프트를 잠근다
+ *    (`TALK_LABEL`↔`PageStrip.tsx` 가드와 같은 수법).
+ */
+export const TALK_LABEL_EN = "Heart talk";
+
+/**
  * 뒤 4장의 구성 — 플래그를 숫자로 바꾸는 **유일한 자리**. 책 길이는 안 바뀐다
  * (`APPENDIX_PAGE_COUNT`는 4 그대로, `TOTAL_BOOK_PAGES` 불변 — ADR·Task 6 결정).
  *
@@ -134,8 +153,11 @@ export function backMatterItems(flagOn: boolean): string[] {
  *    그 지적의 조건은 「편집장 판정 없이 사라질 수 없다」였고 — **2026-10-06에 그 판정이 났다.**
  *    목업 셋(설명절 2단 / 명사만 / 이모지 묶음)을 렌더해 보여 드렸고 편집장이 「안 B — 명사만」을
  *    골랐다. 즉 이건 누락이 아니라 **대체된 결정**이다.
- *    ⚠️ 적용 범위는 **챗 페이월 값 목록 하나**다. `backMatterItems`(레거시 시트·랜딩)는
- *       그대로 두 줄이고 그 낱말들을 계속 달고 있다 — 거긴 이 판정의 대상이 아니었다.
+ *    ⚠️ [2026-10-07 갱신] 처음 적용 범위는 **챗 페이월 값 목록 하나**였다. 그 뒤 편집장이
+ *       **랜딩도 같은 네 줄로** 정리하라고 판정해(`LANDING_VALUE_STACK` 머리 주석) 이 함수의
+ *       소비처가 둘이 됐다 — 챗 페이월 + 랜딩. **레거시 시트(`PreviewStory` →
+ *       `CHECKOUT_VALUE_STACK`)만** 여전히 `backMatterItems` 두 줄이고 그 낱말들을 달고 있다
+ *       (플래그 OFF 롤백 경로라 byte-identical이 계약 — `checkoutCopySplit.test.ts`).
  *
  * ## 단위가 「장」이 아니라 「쪽」인 이유
  *

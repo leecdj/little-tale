@@ -105,7 +105,7 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     language: "en",
     title: "The Baby Rabbit's Shiny Stone",
     authorName: "Ella",
-    heroName: "코니",
+    heroName: "Koni",
     theme: "adventure",
     background: "깜깜 동굴",
     branch: 1,
