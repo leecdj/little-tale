@@ -114,8 +114,29 @@ test("⑤ 음성 네 경로가 **세션 고정** 네임스페이스를 쓴다 �
       "ttsSessionIdRef.current",
       `${site} 가 세션 고정 값을 안 쓴다 — 도중에 바뀌면 선굽기가 데운 캐시를 못 찾는다`,
     );
+    /**
+     * 🔴 **턴 선굽기는 아이 이름을 안 받는다** (편집장 지시 2026-10-07).
+     *
+     * 챗 턴 문장에는 이름이 안 들어가므로(아래 ⑨가 전수로 못박는다) 서버가 알 필요가 없고,
+     * 알면 `script.includes(name)` 이 **챗이 말한 보통 낱말을 이름으로 오인**해 씨딩분
+     * 6,084개를 통째로 버리고 그 턴을 무음으로 만든다(라이브 A/B: "토토" 3.8초 히트 ↔
+     * "하늘" 11.4초 미스). 게다가 그 값은 `authorName` = **아이 실명**이라, 쓰지도 않을
+     * 개인정보를 서버로 보내던 셈이다.
+     *
+     * 두 훅은 `childName` 을 **계속 받는다** — `kind:"question"` 폴백(플래그 롤백 경로)이
+     * 아직 그 판정을 쓴다. 비상 경로라 건드리지 않았다.
+     */
     const childName = /childName:\s*([^,\n}]+)/.exec(seg)?.[1]?.trim();
-    assert.equal(childName, "customCharacter?.authorName ?? undefined", `${site} 의 childName 식이 갈렸다`);
+    if (site === "prewarmTurnAudio(") {
+      assert.equal(
+        childName,
+        undefined,
+        "턴 선굽기에 childName 이 되돌아왔다 — 보통 낱말이 아이 이름과 같기만 하면 그 턴이 " +
+          "무음이 된다(2026-10-07에 걷어낸 그 결함).",
+      );
+    } else {
+      assert.equal(childName, "customCharacter?.authorName ?? undefined", `${site} 의 childName 식이 갈렸다`);
+    }
   }
   // 🔴 세션 도중에 값이 바뀌는 원인 자체를 금지한다.
   const code = studio.replace(/\/\/[^\n]*/g, "");
@@ -193,7 +214,7 @@ test("⑧ take 경계는 서버가 준 turnSplit뿐 — 클라가 이름으로 �
  *    Q1은 전역 씨딩 대상에서 빠지고 매 세션 콜드가 된다 — 그게 ADR-0046이 분할까지 해가며
  *    막으려던 «Q1만 무음»이다. 되살릴 일이 생기면 ADR-0046을 먼저 읽을 것.
  */
-test("⑨ Q1 인사는 이름에 종속되지 않는다 — 전 테마·전 시드 (ADR-0048)", async () => {
+test("⑨ 챗 턴은 어디서도 이름에 종속되지 않는다 — 전 질문 × 전 테마 × 전 시드 × 두 말 (ADR-0048)", async () => {
   const { renderAuthoredTurn } = await import(
     "../../supabase/functions/_shared/prompts/companionTemplates.ts"
   );
@@ -201,63 +222,107 @@ test("⑨ Q1 인사는 이름에 종속되지 않는다 — 전 테마·전 시�
     "../../supabase/functions/_shared/prompts/companionGameState.ts"
   );
   /**
-   * 🔴 판정은 프로덕션이 쓰는 **그 함수**로 한다 — `isNameBearingText`.
+   * 🔴 **범위를 Q1·한국어(24턴)에서 «전 질문 × 전 테마 × 전 시드 × 두 말»(3,216턴)로 넓혔고,
+   *    판정 방법을 바꿨다** (2026-10-07).
    *
-   * 초판은 `nameHeadCount(bubbles, …) !== 0`이었는데, 그 함수는 «선두 연속 구간»만 세므로
-   * 이름이 **두 번째 버블**에만 들어가면 0을 돌려준다 — 이름이 실제로 들어갔는데 테스트는
-   * 초록이다(검수 지적 2026-09-05, FAIL). 대리 지표로 불변식을 지킬 수는 없다.
+   * 이 가드는 이제 **서버가 이름을 안 받는 근거 전부**다. `generate-tts` 턴 분기가
+   * `childName` 을 받지 않게 됐으므로, 「챗에 이름이 들 수 없다」를 **런타임이 아니라
+   * 여기서** 지킨다. 종전 범위는 Q1·ko·빈 상태뿐이라 그 밖에서 이름이 들어와도 몰랐다.
    *
-   * ⚠️ 서버는 `isNameBearingText(turnScript(bubbles), …)`로 **이어붙인 스크립트**를 검사한다.
-   *    여기서 `turnScript`를 import하지 않는 이유는 하나뿐이다 — 그 함수가 사는
-   *    `geminiTurnTts.ts`를 앱 tsconfig(`strict: false`) 스코프로 끌어오면 그 파일의
-   *    판별 유니온 내로잉이 깨져 typecheck가 통째로 빨개진다(💡 별건, 아래 note).
-   *    대신 **버블 단위 검사**를 쓴다: 조인 전 원문을 보므로 정규화가 글자를 지우는 만큼
-   *    **서버 판정보다 엄격하다**(놓치는 방향이 아니다).
+   * ## 🔴 판정은 `isNameBearingText` 로 하지 않는다 — 그 함수가 이 사고의 원인이다
+   *
+   * 그것은 `문장.includes(이름)` 이다. 이름이 **보통 낱말 안에 우연히** 들어 있기만 해도
+   * 참이 되고, 바로 그래서 라이브에서 낭독이 죽었다(「하늘」이라는 아이에게 「**하늘**에서
+   * 길을 알려 줬어」가 이름 문장으로 판정돼 씨딩분 6,084개를 못 쓰고 11.4초 콜드 → 무음).
+   *
+   * 이 가드를 그 함수로 짜 봤더니 **그 자리에서 거짓 양성 13건**이 났다 — 검사용 이름
+   * 「체가」가 이런 문장들 안에 있었다(2026-10-07 실측):
+   *
+   *     "팀 **전체가** 소리쳤어!"              "숲 **전체가** 시무룩해졌어!"
+   *     "꽃밭 **전체가** 작은 별들로 …"         "작은 생명**체가** 움직이고 있어!"
+   *
+   * 그래서 **정확한 불변식 하나**만 쓴다: **이름을 바꾸면 문장이 달라지는가.**
+   * 글자가 어떻게 생겼든 이름에 «종속»되면 잡고, 우연히 같은 글자는 안 잡는다.
+   * 이것은 씨더(`seed_turn_tts.ts`)가 「전역에 올릴 것」을 고르는 바로 그 방법이라,
+   * 새로운 신뢰 가정을 들여오지 않는다 — 이미 쓰고 있던 자[尺]를 가드로 세운 것이다.
    */
-  const { isNameBearingText } = await import("../../supabase/functions/_shared/tts/ttsHelpers.ts");
-
-  /**
-   * 🔴 판정을 **이름 붙은 하나**로 묶는다 — 아래 루프와 decoy가 **같은 코드 경로**를 탄다.
-   *
-   * 2차 검수가 잡은 것: decoy를 `isNameBearingText`에 직접 걸어 두면 그건 «그 함수의 성질»만
-   * 증명하고, 루프가 그 함수를 실제로 쓰는지는 아무것도 안 지킨다. 실제로 루프만
-   * `nameHeadCount`로 되돌려도 테스트 9건이 전부 초록이었다(검수자 재현). 「보호하는 척만
-   * 하는 가드」— 이번 라운드가 잡으려던 바로 그 병을 decoy가 다시 앓고 있었다.
-   * 판정이 한 줄이면 그 줄을 약화시키는 순간 decoy가 먼저 깨진다.
-   */
-  const isTurnNameBound = (bubbles: readonly string[], name: string) =>
-    bubbles.some((b) => isNameBearingText(b, name));
-
+  const PAIR_A = { childName: "체가", heroName: "체나" };
+  const PAIR_B = { childName: "첵강", heroName: "첵낭" };
+  /** 유일한 판정 — 루프와 decoy가 **같은 이 줄**을 탄다. */
+  const differs = (a: readonly string[], b: readonly string[]) => a.join("\n") !== b.join("\n");
   const bound: string[] = [];
-  for (const theme of ["adventure", "magic", "friendship", "family", "growth", "nature"]) {
-    for (const seed of [0, 1, 2, 3]) {
-      const state = deriveGameStateV2([], theme, seed);
-      const t = renderAuthoredTurn({
-        q: 1, theme, seed, childName: "체가", heroName: "체나", state, language: "ko",
-      });
-      const bubbles = [...t.say, t.questionBubble].map((b: string) => b.trim()).filter(Boolean);
-      if (isTurnNameBound(bubbles, "체가")) bound.push(`${theme}/${seed}`);
+  let turnsChecked = 0;
+  for (const language of ["ko", "en"]) {
+    for (const theme of ["adventure", "magic", "friendship", "family", "growth", "nature"]) {
+      for (const seed of [0, 1, 2, 3]) {
+        // 선택지마다 frontier를 넓힌다 — 안 넓히면 빈 답변 하나만 보고 이후 턴을 통째로 놓친다
+        // (씨더가 2026-08-27에 실제로 그렇게 짜서 코퍼스를 과소 집계했다).
+        let frontier: Array<Array<{ question: string; answer: string; optionId: string }>> = [[]];
+        for (let q = 1; q <= 10; q++) {
+          const next: typeof frontier = [];
+          const seen = new Set<string>();
+          for (const answers of frontier) {
+            const state = deriveGameStateV2(answers, theme, seed);
+            const sk = JSON.stringify(state);
+            if (seen.has(sk)) continue;
+            seen.add(sk);
+            const render = (p: typeof PAIR_A) => {
+              const t = renderAuthoredTurn({ q, theme, seed, ...p, state, language });
+              return [...t.say, t.questionBubble].map((b: string) => b.trim()).filter(Boolean);
+            };
+            const a = render(PAIR_A);
+            const b = render(PAIR_B);
+            turnsChecked++;
+            if (a.join("\n") !== b.join("\n")) {
+              bound.push(`${language}/${theme}/${seed}/Q${q}`);
+            }
+            const t = renderAuthoredTurn({ q, theme, seed, ...PAIR_A, state, language });
+            for (const c of t.choices) {
+              next.push([...answers, { question: t.questionBubble, answer: c.value, optionId: c.id }]);
+            }
+          }
+          frontier = next;
+        }
+      }
     }
   }
+  // 범위가 조용히 쪼그라드는 것을 막는다 — 실측 3,216턴(ko·en 각 1,608).
+  assert.ok(
+    turnsChecked >= 3000,
+    `검사한 턴이 ${turnsChecked}건뿐이다 — 범위가 줄었다(실측 3,216). BFS가 선택지로 안 넓어지면 ` +
+      "이 가드는 첫 턴만 보고 초록이 된다(2026-08-27 씨더 과소집계와 같은 함정).",
+  );
   /**
-   * 🔴 **이 검사가 실제로 빨개지는지 스스로 증명한다.** 초판은 `nameHeadCount`를 썼는데
-   *    이름이 «두 번째 버블»에만 있으면 0을 돌려줘 초록이었다 — 지키는 척만 하는 가드였다.
-   *    합성 픽스처로 그 자리를 못박는다(팔레트를 건드리지 않고).
+   * 🔴 **이 검사가 실제로 빨개지는지 스스로 증명한다** — 루프와 **같은 판정 함수**로.
+   *
+   * 검수가 두 번 잡은 병이다: decoy를 루프와 다른 코드로 짜 두면 그건 «그 비교의 성질»만
+   * 증명하고 루프가 그 비교를 쓰는지는 아무것도 안 지킨다(2026-09-05 FAIL). 그래서
+   * 판정을 `differs` 한 줄로 묶고 루프·decoy가 둘 다 그것을 부른다 — 약화시키면 여기가 먼저 깨진다.
    */
-  const decoy = ["안녕! 나는 밀리야.", "체가야, 오늘도 신나는 하루야!", "무엇부터 해볼까?"];
+  const decoyA = ["안녕! 나는 밀리야.", "체가야, 오늘도 신나는 하루야!"];
+  const decoyB = ["안녕! 나는 밀리야.", "첵강아, 오늘도 신나는 하루야!"];
   assert.equal(
-    isTurnNameBound(decoy, "체가"),
+    differs(decoyA, decoyB),
     true,
-    "이름이 비-선두 버블에 있는데 못 잡는다 — 판정이 대리 지표로 되돌아갔다(검수 2026-09-05 FAIL 사유). " +
-      "이 줄은 위 루프와 **같은 함수**를 부른다 — 그래서 판정이 약해지면 여기가 먼저 깨진다.",
+    "이름이 들어간 턴을 못 잡는다 — 판정이 무력화됐다. 이 줄은 위 루프와 **같은 함수**를 부른다.",
+  );
+  // 거짓 양성 쪽도 못박는다 — 「전체가」에 「체가」가 들어 있어도 **종속이 아니다**(그게 이 사고다).
+  const coincidence = ["팀 전체가 소리쳤어!", "작은 생명체가 움직이고 있어!"];
+  assert.equal(
+    differs(coincidence, coincidence),
+    false,
+    "우연히 같은 글자를 이름 종속으로 본다 — `isNameBearingText` 로 되돌아간 것이다(그게 라이브 무음의 원인).",
   );
 
   assert.deepEqual(
     bound,
     [],
-    "Q1 인사에 아이 이름이 들어갔다 — 그 턴은 전역 씨딩이 불가해져 **매 세션 콜드**로 구워지고, " +
-      "대기 상한을 넘기면 Q1이 무음이 된다(ADR-0046이 인사 분할까지 해가며 막던 그 결함). " +
-      "되살리려면 ADR-0046을 먼저 읽고 선굽기·씨더·런타임 세 곳을 함께 되살릴 것: " + bound.join(", "),
+    "🔴 **챗 턴에 이름이 들어왔다.** 그 턴은 전역 씨딩이 불가해져 매 세션 콜드로 구워지고, " +
+      "대기 상한 8초를 넘기면 **무음**이 된다(ADR-0046이 인사 분할까지 해가며 막던 그 결함). " +
+      "게다가 2026-10-07부터 `generate-tts` 턴 분기가 `childName` 을 **안 받으므로**, 이름에서 " +
+      "유도된 문장이 **공개 전역 버킷에 그대로 올라가** q9 membership oracle 이 되살아난다. " +
+      "되살리려면 ADR-0041 개정 절과 ADR-0046을 먼저 읽고 런타임·씨더·이 가드 **셋을 함께** " +
+      "되살릴 것: " + [...new Set(bound)].slice(0, 12).join(", ") + (bound.length > 12 ? ` …외 ${bound.length - 12}건` : ""),
   );
 });
 

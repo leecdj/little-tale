@@ -1614,14 +1614,15 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     //     sayBubbles 있으면 시퀀서가 완료 후 setChoicesReady(true) 호출
     // 다음 턴 선굽기 — 실패는 조용히 무시한다(보너스이고, 본 흐름은 스스로 합성한다).
     if (Array.isArray(inlinePrewarmTurns) && inlinePrewarmTurns.length > 0) {
-      // 🔴 **결정성 계약**: 아래 두 값은 `useBubbleSequencer`에 넘기는 것과 **글자 그대로 같아야**
-      //    한다. 다르면 선굽기가 데운 키를 재생이 조회하지 못해 워밍이 통째로 무효가 되고,
-      //    이름 든 턴은 스토리 스코프가 갈려 **같은 턴을 두 번 합성**한다(지갑은 이미지와 공유).
+      // 🔴 **결정성 계약**: 아래 `storyId`는 `useBubbleSequencer`에 넘기는 것과 **글자 그대로
+      //    같아야** 한다. 다르면 선굽기가 데운 키를 재생이 조회하지 못해 워밍이 통째로 무효가
+      //    되고 **같은 턴을 두 번 합성**한다(지갑은 이미지와 공유).
       //    (q1VoicePrefetch가 같은 이유로 같은 경고를 달고 있다 — 2026-07-11 실사고.)
+      //    ⚠️ 종전엔 `childName`도 이 계약에 묶여 있었는데 **2026-10-07에 인자째 빠졌다** —
+      //    챗 턴에는 이름이 안 들어가므로 서버가 알 필요가 없다(turnAudioCache 주석).
       void prewarmTurnAudio(
         ttsSessionIdRef.current,
         inlinePrewarmTurns,
-        { childName: customCharacter?.authorName ?? undefined },
       ).catch(() => { /* 선굽기 실패는 무해 — 본 흐름이 스스로 합성한다 */ });
     }
     if (Array.isArray(inlineSayBubbles) && inlineSayBubbles.length > 0) {

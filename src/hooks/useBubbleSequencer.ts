@@ -270,7 +270,7 @@ export function useBubbleSequencer({
         const seg = sliceOf(si);
         if (!seg?.length) return Promise.resolve(null);
         const hit = peekTurnAudio(storyId, seg);
-        return hit ? Promise.resolve(hit) : requestTurnAudio(storyId, seg, { childName });
+        return hit ? Promise.resolve(hit) : requestTurnAudio(storyId, seg);
       };
 
       const playSegment = (si: number) => {

@@ -46,7 +46,6 @@ export function peekTurnAudio(storyId: string, bubbles: readonly string[]): Turn
 export function requestTurnAudio(
   storyId: string,
   bubbles: readonly string[],
-  opts: { childName?: string } = {},
 ): Promise<TurnAudio | null> {
   const key = localKey(storyId, bubbles);
   const hit = resolved.get(key);
@@ -66,9 +65,18 @@ export function requestTurnAudio(
       const res = await fetch(`${base}/functions/v1/generate-tts`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${pub}` },
-        // 🔴 조인된 스크립트를 보내지 않는다 — 서버가 bubbles로 만든다.
-        //    클라가 스크립트를 만들면 원본이 둘이 되어 씨더 해시와 갈라진다.
-        body: JSON.stringify({ storyId, childName: opts.childName, kind: "turn", persona: "child", bubbles }),
+        /**
+         * 🔴 조인된 스크립트를 보내지 않는다 — 서버가 bubbles로 만든다.
+         *    클라가 스크립트를 만들면 원본이 둘이 되어 씨더 해시와 갈라진다.
+         *
+         * 🔴 **아이 이름도 보내지 않는다** (편집장 지시 2026-10-07). 챗 턴 문장에는 이름이
+         *    안 들어가므로 서버가 알 필요가 없고, 알면 `script.includes(name)` 이 **챗이 말한
+         *    보통 낱말을 이름으로 오인**해 씨딩분을 통째로 버리고 그 턴을 무음으로 만들었다
+         *    (「Q4에서 갑자기 음성이 안 된다」 — 라이브 A/B: "토토" 3.8초 히트 ↔ "하늘" 11.4초 미스).
+         *    덧붙여 이 값은 `character.authorName` = **아이 실명**이라, 쓰지도 않을 개인정보를
+         *    서버로 보내던 셈이다. 근거·가드 = `geminiTurnTts.ts`의 `turnCacheIdentity` 주석.
+         */
+        body: JSON.stringify({ storyId, kind: "turn", persona: "child", bubbles }),
       });
       if (!res.ok) {
         recordTtsFailure(res.status, Date.now(), attempt.token);
@@ -109,12 +117,11 @@ export function requestTurnAudio(
 export async function prewarmTurnAudio(
   storyId: string,
   candidates: readonly (readonly string[])[],
-  opts: { childName?: string } = {},
 ): Promise<void> {
   for (const bubbles of candidates) {
     if (!bubbles?.length) continue;
     if (peekTurnAudio(storyId, bubbles)) continue;
-    await requestTurnAudio(storyId, bubbles, opts);
+    await requestTurnAudio(storyId, bubbles);
   }
 }
 

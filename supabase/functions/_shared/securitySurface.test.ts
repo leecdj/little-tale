@@ -350,6 +350,57 @@ test("[ADR-0041] generate-tts는 turnAudioKeyBase를 직접 부르지 않는다 
   assert.match(code, /\bturnCacheIdentity\s*\(/, "턴 분기는 turnCacheIdentity로 키를 얻어야 한다");
 });
 
+/**
+ * 🔴 [이름 충돌 2026-10-07] **턴 분기는 `childName` 을 쓰지 않는다.**
+ *
+ * 종전엔 `isNameBearingText(script, childName)` 으로 캐시 네임스페이스를 갈랐는데, 그 판정은
+ * `문장.includes(이름)` 이라 **챗이 말한 보통 낱말**이 어느 아이의 이름과 같기만 하면 참이 됐다.
+ * 그러면 키가 전역 `t{n}/` → `{storyId}/t-…` 로 옮겨 가 씨딩분 6,084개를 **한 개도 못 쓰고**
+ * 매 세션 콜드(8.5~29.5초)로 굽고, 대기 상한 8초를 넘으므로 **그 턴이 확정 무음**이 된다.
+ * 라이브 A/B: 같은 문장에 아이 이름만 "토토"(3.8초·히트) ↔ "하늘"(11.4초·미스).
+ *
+ * 챗 턴에 이름이 안 들어가는 것은 `src/lib/chatTurnTtsWiring.test.ts` ⑨가 전수로 지킨다
+ * (전 질문 × 전 테마 × 전 시드 × 두 말, 3,216턴 — 「이름을 바꾸면 문장이 달라지는가」).
+ *
+ * ⚠️ 함수 시그니처만으로는 못 지킨다 — **기본값 있는 인자를 더하면 `Function.length` 가
+ *    안 변한다**(이 가드를 쓰기 전 변이 시험에서 0건이 빨개져 드러났다). 그래서 소스를 본다.
+ *    `kind:"question"` 분기는 롤백 경로라 종전 판정을 그대로 쓴다 — 거기선 허용된다.
+ */
+test("[이름 충돌] generate-tts 턴 분기에 childName 이 흘러들지 않는다", () => {
+  const code = codeOnly(read("generate-tts/index.ts"));
+  const start = code.indexOf('if (kind === "turn")');
+  assert.ok(start > 0, "턴 분기를 찾지 못했다 — 리팩터 시 이 가드도 갱신");
+  /**
+   * 🔴 블록 끝은 **중괄호를 세어** 찾는다. 초판은 「질문 분기의 첫 심볼까지」로 잘랐는데
+   *    그 심볼 **바로 앞 줄**이 질문 분기의 `isNameBearingText(…, childName)` 이라
+   *    슬라이스가 그것을 삼켜 **내 올바른 코드에서도 빨개졌다**(변이 시험에서 드러났다).
+   *    경계를 어림잡으면 가드가 엉뚱한 것을 잰다.
+   */
+  const open = code.indexOf("{", start);
+  assert.ok(open > start, "턴 분기의 여는 중괄호를 찾지 못했다");
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < code.length; i++) {
+    if (code[i] === "{") depth++;
+    else if (code[i] === "}") {
+      depth--;
+      if (depth === 0) { end = i; break; }
+    }
+  }
+  assert.ok(end > open, "턴 분기의 닫는 중괄호를 찾지 못했다 — 중괄호가 안 맞는다");
+  const turnBlock = code.slice(start, end);
+  // 블록을 제대로 떠냈는지 자기 증명 — 턴 분기에만 있는 심볼이 들어 있어야 한다.
+  assert.match(turnBlock, /synthesizeTurn\(/, "턴 분기를 못 떠냈다 — 경계 계산이 틀렸다");
+  assert.ok(!/questionAudioKey\(/.test(turnBlock), "질문 분기까지 삼켰다 — 경계가 너무 넓다");
+  assert.ok(
+    !/childName/.test(turnBlock),
+    "턴 분기에 childName 이 돌아왔다 — 챗이 말한 보통 낱말이 아이 이름과 같기만 하면 " +
+      "씨딩분을 통째로 버리고 그 턴이 무음이 된다(2026-10-07에 걷어낸 그 결함).",
+  );
+  assert.match(turnBlock, /turnCacheIdentity\(\s*bubbles\s*\)/,
+    "턴 키를 버블 하나만으로 내지 않는다 — 이름이 다시 끼어들 자리가 열렸다");
+});
+
 test("[ADR-0041] 턴 합성은 캐시 미스 뒤에만 — 비용 가드가 합성 호출보다 앞선다", () => {
   const code = codeOnly(read("generate-tts/index.ts"));
   const guard = code.indexOf('enforceSynthesisRateLimit("turn"');

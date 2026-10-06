@@ -146,7 +146,7 @@ export function prefetchQ1Voice(args: {
           ? [bubbles.slice(0, split), bubbles.slice(split)]
           : [bubbles];
         for (const seg of segments) {
-          if (seg.length) await requestTurnAudio(bucketId, seg, { childName: character?.authorName ?? undefined });
+          if (seg.length) await requestTurnAudio(bucketId, seg);
         }
         return; // 턴 모드에선 버블별 워밍이 죽은 경로다 — 두 번 굽지 않는다
       }

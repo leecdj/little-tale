@@ -133,10 +133,16 @@ serve(async (req) => {
       if (!bubbles?.length) return errorResponse("bubbles required for turn kind", 400);
       /**
        * 🔴 `turnCacheIdentity`를 반드시 거친다 — `turnAudioKeyBase`를 직접 부르지 말 것.
-       * 해시 입력과 이름 판정이 **같은 문자열**에서 나와야 한다(q9 membership oracle 재발 방지).
+       * 해시와 키가 **같은 문자열**에서 나와야 한다(q9 membership oracle 재발 방지).
        * 이 규율은 `_shared/securitySurface.test.ts`가 소스 검사로 강제한다.
+       *
+       * 🔴 **`childName`을 넘기지 않는다** (편집장 지시 2026-10-07 — 「이름이 절대로 챗 안에
+       *    안 들어가게 하면 이런 문제가 사라지잖아」). 챗 턴 문장에는 아이 이름도 주인공 이름도
+       *    안 들어가므로(전수 실측: ko 1,608턴 · en 1,608턴 전건 비종속) 알 필요가 없고, 알면
+       *    `script.includes(name)` 이 **챗이 말한 보통 낱말을 이름으로 오인**해 씨딩분 6,084개를
+       *    통째로 버리고 그 턴을 무음으로 만든다. 근거·안전 가드는 `turnCacheIdentity` 주석.
        */
-      const identity = await turnCacheIdentity(bubbles, { childName, storyId });
+      const identity = await turnCacheIdentity(bubbles);
       const slash = identity.keyBase.indexOf("/");
       const dir = identity.keyBase.slice(0, slash);
       const file = identity.keyBase.slice(slash + 1);
