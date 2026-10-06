@@ -326,6 +326,24 @@ export type ClientFunnelStage = (typeof CLIENT_FUNNEL_STAGES)[number];
  */
 export const CLIENT_FUNNEL_SOURCES = [
   "insta", "kakao", "naver", "blog", "yt", "band", "cafe", "mom", "x", "fb", "google",
+  /**
+   * [인스타·스레드 계열 2026-10-06] 🔴 **이 목록은 마케팅 레포 `ops/link.py`의 `SOURCES`와 한 쌍이다.**
+   * 링크를 만드는 쪽이 그 파일이고, 받는 쪽이 여기다. 둘은 **같게 맞추지 않는다** — 성질이 다르다:
+   *   - 받는 쪽(여기)은 **넓을수록 안전**하다. 값 하나 더 받는 비용이 0이고, 미등록이면 `other`로
+   *     접혀 그 채널이 조용히 사라진다.
+   *   - 만드는 쪽(`ops/link.py`)은 **좁을수록 안전**하다. 안 적고 쓰면 오타가 그대로 유입된다.
+   * 그래서 여기엔 **쓸 계획이 있는 값 전부**를 미리 넣는다. 추가할 때마다 `track-funnel` 재배포가
+   * 필요하고(이 목록은 서버 소유 — 이 파일 상단 원칙), 그 재배포를 빠뜨리면 새 채널이 **조용히 0**이 된다.
+   *
+   * ⚠️ 등록부 실물은 다섯이다(`igbio`·`threads`·`igstory`·`igad`·`share` — 마케팅 레포 Claude 실측
+   *    2026-10-06, `ops/link.py:28-34` · `--check` 통과). `igreel`·`igdm`·`cardnews`는 아직 **만드는
+   *    쪽에 없다** — 여기 있는 것은 선배선이다.
+   * ⚠️ **`igreel` 열이 0인 것은 결함이 아니다**(설계). 릴스 캡션은 링크가 눌리지 않아 릴스를 본 부모는
+   *    프로필(`igbio`)을 거치는 것이 유일한 길이고, 마케팅 레포의 캡션 린터가 캡션 링크를 기계로
+   *    반려한다(`ops/link.py:28` 주석 · `scripts/check-comment.py:917` A33 — 같은 실측의 진술).
+   * 🔴 `igad`는 예산이 0이어도 **뺀다고 이득이 없다** — 광고를 켜는 날 재배포가 한 번 더 들 뿐이다.
+   */
+  "igbio", "igstory", "igreel", "igdm", "cardnews", "threads", "igad",
   // [P5] 공유 링크를 타고 들어온 방문. **광고가 아니라 유기적 유입의 분자**라,
   // 다른 출처와 같은 축에 있어야 "결제 1건이 새 방문 몇 명을 만드나"가 계산된다.
   "share",

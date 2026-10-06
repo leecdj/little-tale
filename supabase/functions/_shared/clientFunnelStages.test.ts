@@ -119,6 +119,21 @@ test("[퍼널] 실험군은 형식만 본다 — 레지스트리 대조는 선�
   assert.equal(normalizeFunnelVariant(undefined), "none");
 });
 
+test("🔴 [런칭] 인스타·스레드 계열 출처가 목록에 있다 — 빠지면 런칭 주 유입을 못 센다", () => {
+  // 2026-10-06 실측: 이 일곱이 없어서 `?src=igbio`로 들어온 방문이 전부 `other`로 접혔다.
+  // 런칭 주의 질문이 "인스타가 몇 명을 데려왔나"인데, 그 답이 구조적으로 나오지 않는 상태였다.
+  // 🔴 이 목록은 마케팅 레포 `ops/link.py`의 `SOURCES`와 한 쌍이다(소스 파일 주석 참조).
+  for (const src of ["igbio", "igstory", "igreel", "igdm", "cardnews", "threads", "igad"]) {
+    assert.equal(normalizeFunnelSource(src), src, `${src}가 other로 접힌다 — 그 채널이 조용히 사라진다`);
+    assert.ok((CLIENT_FUNNEL_SOURCES as readonly string[]).includes(src), `${src} 미등록`);
+  }
+  // 꼬리표 형식 계약 — 클라가 `[a-z0-9]{1,12}`로 정제해 보내므로(funnelClient.captureFunnelSource)
+  // 12자를 넘거나 대문자·기호가 섞인 값을 목록에 적으면 **영원히 매칭되지 않는다.**
+  for (const src of CLIENT_FUNNEL_SOURCES) {
+    assert.match(src, /^[a-z0-9]{1,12}$/, `${src}: 클라 정제 규칙과 어긋나 절대 매칭되지 않는다`);
+  }
+});
+
 test("🔴 [P5] 공유 유입이 유입경로 목록에 있다 — 바이럴 계수의 분자다", () => {
   // 이게 빠지면 공유 링크를 타고 온 방문이 'other'로 접혀 K가 항상 0으로 보인다.
   // 광고가 목표의 2.4%뿐이라(설계 §2) K는 이 제품의 주력 지표다 — 조용히 죽으면 안 된다.
