@@ -6,6 +6,12 @@ import { resolveOwnedStoryId } from "../_shared/storyOwnership.ts";
 import { DIGITAL_STORY_PRICE_KRW } from "../_shared/pricing.ts";
 // 공유 귀속 — 토큰 형식 검증만 재사용한다(비밀은 저장하지 않고 share id로 바꾼다).
 import { isWellFormedToken } from "../_shared/shareLink.ts";
+/**
+ * 유입 출처 정규화 — **클라가 보낸 값을 그대로 저장하지 않는다.** 금액과 같은 원칙이다
+ * (이 파일 머리 주석: 진실은 서버가 소유). 허용 목록 밖은 `other`, 형식 밖은 `direct`로
+ * 접히므로 임의 문자열이 원장에 들어오지 못하고, 그래서 이 열은 PII가 될 수 없다.
+ */
+import { normalizeFunnelSource } from "../_shared/clientFunnelStages.ts";
 
 /**
  * create-payment-order — 결제창을 열기 *전에* 서버가 주문 원장을 발급한다.
@@ -40,7 +46,14 @@ serve(async (req) => {
       return errorResponse("unauthorized", 401);
     }
 
-    let body: { storyId?: string; referredByShare?: string } = {};
+    /**
+     * ⚠️ **이 타입 선언을 빠뜨리면 CI가 못 잡는다.** Deno 함수는 `npm run typecheck`
+     * (tsconfig.app.json = 프런트) 범위 **밖**이라 `body.source`를 읽으면서 타입에 없으면
+     * `deno check`만 TS2339를 내고 CI는 초록이다. 런타임은 JS라 `undefined`로 조용히 돌아가
+     * **출처가 영원히 direct로 쌓이는** 결함이 된다(검수 지적 2026-10-06 — 실제로 그랬다).
+     * `paymentSourceWiring.test.ts`가 이 선언을 문자열로 잠근다.
+     */
+    let body: { storyId?: string; referredByShare?: string; source?: string } = {};
     try {
       body = await req.json();
     } catch {
@@ -140,6 +153,20 @@ serve(async (req) => {
      * 실패는 전부 조용한 null이다 — 귀속은 있으면 좋은 정보이지 결제의 조건이 아니다.
      * 여기서 400을 던지면 잘못된 ref 하나가 **결제를 막는다**.
      */
+    /**
+     * [결제 귀속 2026-10-06] 이 결제를 데려온 **유입 출처**를 원장에 박는다.
+     *
+     * 왜 여기인가: 출처는 브라우저 `sessionStorage`에 살고(`funnelClient.ts`) 서버는 그걸
+     * 모른다. 그래서 종전엔 `payment_confirmed`가 **전부 `direct`** 로 쌓여 「인스타가 결제
+     * 몇 건을 데려왔나」가 구조적으로 안 보였다. 결제 성공 화면에서 클라가 쏘는 방식은
+     * 더 나빠진다 — 인스타 인앱에서 외부 브라우저로 튕기면 세션이 갈려 출처가 사라지고,
+     * **결제는 대개 그 튕긴 뒤에 일어난다.** 결제창을 열기 전인 이 자리가 가장 안전하다.
+     *
+     * 🔴 `normalizeFunnelSource`를 거친다 — 클라 값을 신뢰하지 않는다(금액과 같은 원칙).
+     * 공유 귀속과 달리 DB 조회가 없다: 꼬리표는 그 자체가 값이고 비밀이 아니다.
+     */
+    const funnelSource = normalizeFunnelSource(body.source);
+
     let referredByShare: string | null = null;
     if (isWellFormedToken(body.referredByShare)) {
       const { data: refShare } = await admin
@@ -157,6 +184,7 @@ serve(async (req) => {
         story_id: owned.storyId,
         user_id: user.id,
         amount: DIGITAL_STORY_PRICE_KRW,
+        funnel_source: funnelSource,
         ...(referredByShare ? { referred_by_share: referredByShare } : {}),
       })
       .select("id")

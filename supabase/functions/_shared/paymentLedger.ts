@@ -14,6 +14,12 @@ export interface PaymentLedgerRow {
   amount: number;
   status: "pending" | "confirmed" | "failed";
   payment_key: string | null;
+  /**
+   * [결제 귀속 2026-10-06] 이 결제를 데려온 유입 출처 꼬리표. 옛 주문은 `null`이다.
+   * 🔴 **거부 판정에 쓰지 않는다** — `assessConfirm`·`assessTossApiResult`의 3중 대조에
+   *    이 값이 끼면 귀속 실패가 결제를 막는다. 승인 **뒤** 계측에만 쓴다.
+   */
+  funnel_source?: string | null;
 }
 
 export type ConfirmAssessment =

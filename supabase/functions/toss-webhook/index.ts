@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
+import { normalizeFunnelSource } from "../_shared/clientFunnelStages.ts";
 import { assessTossApiResult, type PaymentLedgerRow } from "../_shared/paymentLedger.ts";
 
 /**
@@ -134,7 +135,7 @@ serve(async (req) => {
 
     const { data, error: ledErr } = await admin
       .from("payment_orders")
-      .select("id, story_id, user_id, amount, status, payment_key")
+      .select("id, story_id, user_id, amount, status, payment_key, funnel_source")
       .eq("id", verified.orderId)
       .maybeSingle();
     if (ledErr) {
@@ -211,8 +212,14 @@ serve(async (req) => {
       return new Response(JSON.stringify({ ok: false }), { status: 500 });
     }
 
-    // 전이가 성공한 쪽에서만 카운트 — confirm-payment 경로와 이중 카운트 없음
-    bumpFunnel("payment_confirmed");
+    /**
+     * 전이가 성공한 쪽에서만 카운트 — confirm-payment 경로와 이중 카운트 없음.
+     * [결제 귀속 2026-10-06] 출처를 함께 싣는다. **이 경로를 빼먹으면 조용히 새어나간다** —
+     * 웹훅은 결제창 복귀가 끊긴 결제를 건져 오는 자리라, 여기서만 확정되는 결제가 전부
+     * `direct`로 쌓인다. 값은 원장이 소유하고(`funnel_source`), 닫힌 허용 목록으로 접는다.
+     */
+    const paidSource = normalizeFunnelSource(ledger.funnel_source);
+    bumpFunnel("payment_confirmed", { source: paidSource });
     console.log(`[toss-webhook] recovered payment for order ${ledger.id}`);
     return jsonOk({ ok: true });
   } catch (error) {

@@ -93,6 +93,24 @@ test("[퍼널] 미등록 출처는 거부가 아니라 other로 접는다", () =
   assert.equal(normalizeFunnelSource(undefined), "direct");
 });
 
+test("🔴 [귀속] 'direct'는 접히지 않는다 — 출처 없음과 미등록 출처는 다른 칸이다", () => {
+  /**
+   * 2026-10-06까지 `direct`가 목록에 없어서 **클라가 보낸 'direct'가 `other`로 접혔다.**
+   * 그래서 「출처 표시 없이 들어온 방문」과 「미등록 출처(오타·배포 누락)」가 한 칸에 섞였고,
+   * 관리자 화면의 설명(`direct` = 출처 표시 없음)과 실제가 달랐다.
+   * 결제 귀속이 그 구멍을 드러냈다 — 직접 유입 결제는 `other`, 옛 주문·mock은 `direct`로
+   * **같은 채널이 두 열로 갈렸다.** 이 단언이 그 회귀를 막는다.
+   */
+  assert.equal(normalizeFunnelSource("direct"), "direct", "'direct'가 other로 접힌다 — 두 칸이 섞인다");
+  assert.ok((CLIENT_FUNNEL_SOURCES as readonly string[]).includes("direct"));
+  // 미등록은 여전히 other여야 한다 — 그게 이 목록의 존재 이유다.
+  assert.equal(normalizeFunnelSource("zzznope"), "other");
+  // 클라가 세션 값 없을 때 보내는 문자열과 **같아야** 한다(funnelClient.funnelSource).
+  const client = readFileSync(join(repoRoot, "src", "lib", "funnelClient.ts"), "utf8");
+  assert.match(client, /getItem\(SRC_KEY\) \?\? 'direct'/,
+    "클라 기본값이 'direct'가 아니다 — 서버 목록과 어긋나면 그 값이 다시 접힌다");
+});
+
 test("[퍼널] 시장은 지역 접미사를 벗기고 목록 밖은 other로 접는다", () => {
   assert.equal(normalizeFunnelMarket("ko-KR"), "ko");   // 브라우저가 지역을 달고 온다
   assert.equal(normalizeFunnelMarket("en_US"), "en");

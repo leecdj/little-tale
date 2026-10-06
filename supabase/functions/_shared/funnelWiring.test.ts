@@ -32,6 +32,12 @@ const HOOKED = [
   "generate-preview-pages/index.ts",
   "generate-images/index.ts",
   "confirm-payment/index.ts",
+  /**
+   * 🔴 [2026-10-06] **웹훅이 이 목록에 없어서 F4 PII 가드를 한 번도 받지 않았다**(검수 지적).
+   * `toss-webhook`은 결제창 복귀가 끊긴 결제를 건져 오는 자리이고 `payment_confirmed`를
+   * 직접 센다 — 가드 밖에 둘 이유가 없었다. 출처 축을 새로 싣는 파일이기도 하다.
+   */
+  "toss-webhook/index.ts",
 ];
 
 test("[F4] 퍼널 훅 4곳이 전부 배선돼 있다 (import + 호출)", () => {
@@ -113,15 +119,63 @@ test("[F4] 엣지 RPC 이름과 마이그레이션 정의가 일치한다", () =
   );
 });
 
-test("[F4] 호출부는 개인 식별 인자를 넘기지 않는다 — 단계명 리터럴만 허용", () => {
+test("[F4] 호출부는 개인 식별 인자를 넘기지 않는다 — 단계명 리터럴 + 정규화된 집계 축만", () => {
+  /**
+   * [결제 귀속 2026-10-06] 계약을 **넓히면서 동시에 좁힌다.**
+   *
+   * 넓히는 쪽: `bumpFunnel("payment_confirmed", { source: paidSource })`처럼 **집계 축 하나**를
+   * 식별자로 넘기는 것을 허용한다. 종전 패턴은 「인자 전체가 문자열 리터럴 하나」였고, 그래서
+   * 결제 확정에 출처를 실을 길이 아예 없었다 — 그 결과 관리자 「유입경로」 표의 결제 열이
+   * **구조적으로 전부 `direct`** 였다. 이 가드가 막으려던 것은 **PII 유입**이지 인자 개수가
+   * 아니다(위 F4 개정 주석이 이미 그렇게 적어 뒀다).
+   *
+   * 좁히는 쪽 — 허용의 대가로 셋을 **강제**한다:
+   *   ① 축 이름은 `FunnelDims`의 허용 키 하나뿐이고, 값은 **단순 식별자**여야 한다
+   *      (`row.x`·`a ?? b`·함수호출·템플릿 전부 불허 — 그 자리에 무엇이든 끼울 수 있게 되면
+   *       이 가드가 하는 일이 없어진다).
+   *   ② 금지 식별자 목록(storyId·userId·email·childName…)은 그대로 적용한다.
+   *   ③ 🔴 **축을 넘기는 파일은 `normalizeFunnelSource`를 거쳐야 한다.** 그 함수가 닫힌
+   *      허용 목록(`CLIENT_FUNNEL_SOURCES`)으로 접기 때문에 실리는 값이 **채널 라벨일 수밖에
+   *      없고**, 그것이 「PII가 들어갈 수 없다」의 실제 근거다. 느슨해진 패턴을 안전하게
+   *      만드는 장치를 가드가 직접 확인한다 — 안 그러면 다음 사람이 정규화 없이 같은 모양을
+   *      쓰고 이 가드는 통과시킨다.
+   */
+  const STAGE_ONLY = /^["'`][a-z0-9_$@{}. ]+["'`]$/i;
+  const CHAT_Q = /^`chat_q\$\{currentQuestionNumber\}`$/;
+  const STAGE_WITH_AXIS =
+    /^["'`][a-z0-9_]+["'`],\s*\{\s*(hour|source|variant|market|bookLang):\s*([A-Za-z][A-Za-z0-9]*)\s*\}$/;
+  const BANNED = ["storyid", "userid", "email", "user.id", "childname", "token", "paymentkey", "name"];
+  const NORMALIZERS = "normalizeFunnelSource|normalizeFunnelMarket|normalizeFunnelVariant|normalizeFunnelHour";
+
   for (const rel of HOOKED) {
     const code = codeOnly(read(rel));
     for (const m of code.matchAll(/bumpFunnel\(([^)]*)\)/g)) {
       const arg = m[1].trim();
+      const axis = STAGE_WITH_AXIS.exec(arg);
       assert.ok(
-        /^["'`][a-z0-9_$@{}. ]+["'`]$/i.test(arg) || /^`chat_q\$\{currentQuestionNumber\}`$/.test(arg),
-        `${rel}: bumpFunnel 인자가 리터럴이 아니다(${arg}) — 동적 식별자 유입 금지`,
+        STAGE_ONLY.test(arg) || CHAT_Q.test(arg) || axis,
+        `${rel}: bumpFunnel 인자가 리터럴·정규화된 축이 아니다(${arg}) — 동적 식별자 유입 금지`,
       );
+      // 🔴 소문자로 비교한다 — 검수 지적: 대소문자 구분 비교는 `userEmail`을 통과시킨다.
+      const lower = arg.toLowerCase();
+      for (const banned of BANNED) {
+        assert.ok(!lower.includes(banned), `${rel}: bumpFunnel 인자에 ${banned}가 있다 — PII 0 위반(${arg})`);
+      }
+      /**
+       * 🔴 **축 식별자가 정규화의 산출물임을 선언으로 확인한다**(검수 지적 2026-10-06).
+       * 종전 초안은 「파일 어딘가에 정규화 함수 이름이 있는지」만 봤다 — `import` 한 줄만
+       * 있어도 통과했고, `{ source: userEmail }`이 그대로 지나갔다. 그 가드는 하는 일이 없다.
+       * 이제 그 **식별자 자체**가 `const <id> = normalizeFunnel…(`로 선언됐는지 본다.
+       */
+      if (axis) {
+        const ident = axis[2];
+        const declared = new RegExp(`const\\s+${ident}\\s*=\\s*(${NORMALIZERS})\\(`);
+        assert.ok(
+          declared.test(code),
+          `${rel}: bumpFunnel 축 값 \`${ident}\`가 정규화 산출물이 아니다 — ` +
+          `\`const ${ident} = normalizeFunnelSource(...)\` 형태로 선언해야 한다(허용 목록 밖 값·PII 차단)`,
+        );
+      }
     }
   }
 });
