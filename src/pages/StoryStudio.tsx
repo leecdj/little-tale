@@ -1370,7 +1370,8 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
   // companion: 마무리 멘트를 버블 경로로 승격 → 시퀀서 onAllDone이 낭독 완료를 알린다.
   // OFF: 낭독은 questionAudio 폴백이라 시퀀서 신호가 없음 → 낭독 게이트를 미리 열어 기존
   //   (요약 완료 즉시 팝업) 동작을 그대로 보존.
-  const finaleNarrationDoneRef = useRef(false);
+  // 🔴 [2026-10-07] `finaleNarrationDoneRef`·8초 백스톱을 **걷었다** — 팝업이 마무리 낭독을
+  //    기다리지 않는다(근거 = `finaleTitleGate.ts` 머리 주석: 최대 19초였고 그 소리는 늘 무음이었다).
   const finaleSummaryDoneRef = useRef(false);
   // [회상 제거 2026-08-02] 세 번째 게이트였던 조각 회상(S9, recallDone)은 챗에서 빠졌다.
   //   요약·제목이 결정론 즉답(실측 0.8~1.6s)이라 채울 대기가 없었고, 회상 한 바퀴(7.8s)가
@@ -1383,7 +1384,6 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     if (
       shouldOpenTitleDialog({
         pending: finalePendingRef.current,
-        narrationDone: finaleNarrationDoneRef.current,
         summaryDone: finaleSummaryDoneRef.current,
       })
     ) {
@@ -1399,11 +1399,10 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     childName: customCharacter?.authorName ?? undefined,
     onAllDone: () => {
       setChoicesReady(true);
-      // finale 플로우일 때만: 마무리 멘트 낭독 완료 신호 (다른 버블 완료는 스코프 밖).
-      if (finalePendingRef.current) {
-        finaleNarrationDoneRef.current = true;
-        maybeOpenTitleDialog();
-      }
+      // 🔴 [2026-10-07] 낭독 완료는 더 이상 팝업을 열지 않는다 — 요약만 기다린다.
+      //    여기서 한 번 더 부르는 것은 **요약이 낭독보다 늦게 끝난 경우**의 보험이다
+      //    (요약 쪽 완료에서도 같은 함수를 부른다 — 멱등).
+      if (finalePendingRef.current) maybeOpenTitleDialog();
     },
     onReveal: (count) => {
       // 도착음(팔레트 ④)은 2026-08-03 폐지 — 답이 왔다는 사실은 버블 등장과 낭독이 이미 알린다.
@@ -2854,9 +2853,8 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
         const finaleBubbleMode = isCompanionChatEnabled();
         finalePendingRef.current = true;
         finaleSummaryDoneRef.current = false;
-        // companion: 시퀀서 onAllDone이 낭독 완료를 알림. OFF: 시퀀서 신호가 없으므로 낭독
-        //   게이트를 미리 열어 기존(요약 완료 즉시 팝업) 동작 보존.
-        finaleNarrationDoneRef.current = !finaleBubbleMode;
+        // 🔴 [2026-10-07] 낭독 게이트가 사라졌으므로 ON/OFF 가 같은 경로다 —
+        //    두 경우 모두 «요약 완료 즉시 팝업».
         // [회상 제거 2026-08-02] 여기 있던 조각 회상(S9) 무장 코드를 걷어냈다 — 요약이
         //   결정론 즉답(실측 0.8~1.6s)이라 낭독 중에 도착하고, 대기 표시는 점 3개 폴백이
         //   그대로 맡는다. 팝업은 이제 낭독 완료 직후에 열린다(약 8초 단축).
@@ -2874,15 +2872,11 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
             ...(finaleBubbleMode ? { sayBubbles: [finalWrapUpText] } : {}),
           },
         ]);
-        if (finaleBubbleMode) {
-          applySayBubbles([finalWrapUpText]);
-          // 안전망: 낭독 신호가 어떤 이유로든 안 오면 8s 후 낭독 완료로 간주(멱등 — cleanup 불필요).
-          // 구 20s는 TTS 실패 세션에서 "안 닫히는 화면"처럼 느껴짐 (편집장 2026-07-17).
-          window.setTimeout(() => {
-            finaleNarrationDoneRef.current = true;
-            maybeOpenTitleDialog();
-          }, 8000);
-        }
+        if (finaleBubbleMode) applySayBubbles([finalWrapUpText]);
+        // 🔴 [2026-10-07] 낭독 8초 백스톱을 **걷었다.** 그 타이머는 「낭독 신호가 안 오면
+        //    8초 뒤 팝업을 허락한다」였는데, 이제 팝업이 낭독을 아예 안 기다리므로 지킬 것이
+        //    없다. 갇힘 방지는 요약 쪽이 맡는다 — 요약은 성공·실패 양쪽에서 `summaryDone`을
+        //    켠다(실패 시 결정론 제목 폴백).
         };
         if (interstitialOpenRef.current) pendingFinaleRef.current = revealFinale;
         else revealFinale();

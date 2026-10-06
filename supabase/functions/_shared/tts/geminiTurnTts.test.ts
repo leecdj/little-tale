@@ -84,33 +84,36 @@ test("turnScript가 정규화까지 한다 — 호출부에 맡기면 씨더/서
  * 챗 턴에 이름이 안 들어가는 것은 **런타임 추측이 아니라 CI 가 지킨다** —
  * `src/lib/chatTurnTtsWiring.test.ts` ⑨ (전 질문 × 전 테마 × 전 시드 × 두 말, 3,216턴).
  */
-test("turnCacheIdentity: 이름을 받지 않는다 — 키는 언제나 전역 하나", async () => {
-  // 이름처럼 보이는 낱말이 문장에 있어도 **전역**이다. 종전엔 여기서 스토리 스코프로 샜다.
-  const looksLikeName = await turnCacheIdentity(["안녕!", "하늘에서 길을 알려 줬어."]);
-  assert.match(looksLikeName.keyBase, /^t\d+\//, "전역이 아니다 — 씨딩분을 못 쓰고 무음이 된다");
-  assert.ok(!looksLikeName.keyBase.includes("/t-"), "스토리 스코프 접두가 붙었다");
+test("turnCacheIdentity: 이름을 안 받고, **읽는 자리와 쓰는 자리가 갈린다**", async () => {
+  const storyId = "11111111-2222-3333-4444-555555555555";
 
-  // 같은 문장이면 **누가 읽어도 같은 키** — 그래서 코퍼스 하나로 전 사용자를 덮는다.
-  const again = await turnCacheIdentity(["안녕!", "하늘에서 길을 알려 줬어."]);
-  assert.equal(again.keyBase, looksLikeName.keyBase);
+  // 이름처럼 보이는 낱말이 문장에 있어도 **읽기는 전역**이다 — 씨딩분을 쓴다.
+  const a = await turnCacheIdentity(["안녕!", "하늘에서 길을 알려 줬어."], { storyId });
+  assert.match(a.readKeyBase, /^t\d+\//, "읽는 자리가 전역이 아니다 — 씨딩분을 못 쓰고 무음이 된다");
 
   /**
-   * 함수가 받는 것은 버블뿐이다(시그니처를 문서처럼 고정한다).
-   *
-   * ⚠️ **이 단언은 약하다 — 혼자서는 못 지킨다.** `Function.length` 는 **첫 기본값 앞까지만**
-   *    세므로, `opts = {…}` 처럼 기본값 있는 둘째 인자를 다시 붙이면 **값이 1로 그대로다**
-   *    (변이 시험에서 실제로 0건이 빨개져 드러났다). 그래서 **실제 방어는
-   *    `_shared/securitySurface.test.ts`** 의 소스 검사가 한다 — 턴 분기를 중괄호로 떠내
-   *    그 안에 `childName` 이 없는지 본다. 이 줄은 가드의 전부가 아니다(검수 지적 2026-10-07).
+   * 🔴 **쓰는 자리는 언제나 스토리 스코프다.** 이 단언이 2026-10-07 오후 사고의 재발 방지선이다 —
+   *    이름 판정을 걷으면서 쓰기까지 전역으로 보냈는데, 챗에 이름이 든 줄이 하나 남아 있어
+   *    (피날레 마무리 멘트) 아이 **실명이 든 문장의 해시**가 공개 버킷에 생겼다.
+   *    이제 전역에 쓰는 코드는 씨더 하나뿐이고, 그래서 전역은 이름에서 유도될 수 없다.
    */
-  assert.equal(turnCacheIdentity.length, 1, "인자가 늘었다 — 이름이 다시 흘러들 자리가 열렸다");
+  assert.ok(a.writeKeyBase.startsWith(`${storyId}/t-`), "쓰는 자리가 스토리 스코프가 아니다");
+  assert.notEqual(a.readKeyBase, a.writeKeyBase);
+
+  // 같은 문장이면 **누가 읽어도 같은 읽기 키** — 코퍼스 하나로 전 사용자를 덮는다.
+  const b = await turnCacheIdentity(["안녕!", "하늘에서 길을 알려 줬어."], { storyId: "other-story" });
+  assert.equal(a.readKeyBase, b.readKeyBase);
+  assert.notEqual(a.writeKeyBase, b.writeKeyBase, "쓰는 자리가 스토리별로 안 갈린다");
+
+  // 두 키가 **같은 해시**에서 나온다 — 갈리면 씨딩분을 영원히 못 맞춘다.
+  assert.ok(a.readKeyBase.endsWith(a.hash) && a.writeKeyBase.endsWith(a.hash));
 
   // 해시는 정규화된 스크립트에서 나온다 — 표기만 다른 입력은 같은 캐시를 맞춰야 한다
-  const a = await turnCacheIdentity(["괜찮니~?"]);
-  const b = await turnCacheIdentity(["괜찮니?"]);
-  assert.equal(a.hash, b.hash);
-  assert.equal(a.script, "괜찮니?");
-  assert.equal(a.keyBase, b.keyBase);
+  const c = await turnCacheIdentity(["괜찮니~?"], { storyId });
+  const d = await turnCacheIdentity(["괜찮니?"], { storyId });
+  assert.equal(c.hash, d.hash);
+  assert.equal(c.script, "괜찮니?");
+  assert.equal(c.readKeyBase, d.readKeyBase);
 });
 
 test("표본율은 모델이 선언한 값을 쓴다 — 하드코딩만 두면 조용히 음높이가 틀어진다", () => {

@@ -142,27 +142,34 @@ serve(async (req) => {
        *    `script.includes(name)` 이 **챗이 말한 보통 낱말을 이름으로 오인**해 씨딩분 6,084개를
        *    통째로 버리고 그 턴을 무음으로 만든다. 근거·안전 가드는 `turnCacheIdentity` 주석.
        */
-      const identity = await turnCacheIdentity(bubbles);
-      const slash = identity.keyBase.indexOf("/");
-      const dir = identity.keyBase.slice(0, slash);
-      const file = identity.keyBase.slice(slash + 1);
+      const identity = await turnCacheIdentity(bubbles, { storyId });
+      /**
+       * 조회는 **전역(씨딩분) → 스토리 스코프(이 이야기가 전에 구운 것)** 순이다.
+       * 쓰기는 아래에서 **언제나 스토리 스코프** — 근거는 `turnCacheIdentity` 의 `writeKeyBase` 주석
+       * (전역에 쓰는 것은 씨더 하나여야 q9 membership oracle 이 구조적으로 불가능해진다).
+       */
+      for (const keyBase of [identity.readKeyBase, identity.writeKeyBase]) {
+        const slash = keyBase.indexOf("/");
+        const dir = keyBase.slice(0, slash);
+        const file = keyBase.slice(slash + 1);
 
-      // list의 search는 **substring**이라 정확 이름 매칭으로 확정한다(page 경로와 같은 규율).
-      const { data: listed, error: listErr } = await supabase.storage.from(BUCKET).list(dir, { search: file });
-      if (listErr) {
-        // 조회 실패는 "미스"로 흘러가 재합성된다(정확성은 안전 — 같은 스크립트면 같은 키).
-        // 조용하면 원인 모를 합성비 증가로만 보이므로 흔적을 남긴다.
-        console.error("[generate-tts] turn cache list failed — treating as miss:", listErr.message);
-      }
-      // 씨딩은 mp3, Edge 콜드 경로는 WAV를 쓴다(ADR-0041 §4) — 가벼운 쪽을 먼저 고른다.
-      const hit = listed?.find((o) => o.name === `${file}.mp3`) ?? listed?.find((o) => o.name === `${file}.wav`);
-      if (hit) {
-        const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(`${dir}/${hit.name}`);
-        return successResponse({
-          audioUrl: pub.publicUrl,
-          cached: true,
-          offsets: await readTurnOffsets(supabase, dir, file, listed, bubbles.length),
-        });
+        // list의 search는 **substring**이라 정확 이름 매칭으로 확정한다(page 경로와 같은 규율).
+        const { data: listed, error: listErr } = await supabase.storage.from(BUCKET).list(dir, { search: file });
+        if (listErr) {
+          // 조회 실패는 "미스"로 흘러가 재합성된다(정확성은 안전 — 같은 스크립트면 같은 키).
+          // 조용하면 원인 모를 합성비 증가로만 보이므로 흔적을 남긴다.
+          console.error("[generate-tts] turn cache list failed — treating as miss:", listErr.message);
+        }
+        // 씨딩은 mp3, Edge 콜드 경로는 WAV를 쓴다(ADR-0041 §4) — 가벼운 쪽을 먼저 고른다.
+        const hit = listed?.find((o) => o.name === `${file}.mp3`) ?? listed?.find((o) => o.name === `${file}.wav`);
+        if (hit) {
+          const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(`${dir}/${hit.name}`);
+          return successResponse({
+            audioUrl: pub.publicUrl,
+            cached: true,
+            offsets: await readTurnOffsets(supabase, dir, file, listed, bubbles.length),
+          });
+        }
       }
 
       // ── 비용 가드(캐시 미스 시에만 = 실제 합성 직전) ──
@@ -181,7 +188,7 @@ serve(async (req) => {
         if (e instanceof GeminiTtsNoAudioError) return errorResponse("TTS_NO_AUDIO", 502);
         throw e;
       }
-      const wavKey = `${identity.keyBase}.wav`;
+      const wavKey = `${identity.writeKeyBase}.wav`; // 🔴 전역이 아니다 — 위 주석
       const { error: upErr } = await supabase.storage.from(BUCKET).upload(wavKey, wav, {
         contentType: "audio/wav", upsert: true,
       });

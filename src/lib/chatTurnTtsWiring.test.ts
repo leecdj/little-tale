@@ -288,8 +288,8 @@ test("⑨ 챗 턴은 어디서도 이름에 종속되지 않는다 — 전 질�
   }
   // 범위가 조용히 쪼그라드는 것을 막는다 — 실측 3,216턴(ko·en 각 1,608).
   assert.ok(
-    turnsChecked >= 3000,
-    `검사한 턴이 ${turnsChecked}건뿐이다 — 범위가 줄었다(실측 3,216). BFS가 선택지로 안 넓어지면 ` +
+    turnsChecked >= 3200,
+    `검사한 턴이 ${turnsChecked}건뿐이다 — 범위가 줄었다(실측 3,228 = 턴 3,216 + 마무리멘트 12). BFS가 선택지로 안 넓어지면 ` +
       "이 가드는 첫 턴만 보고 초록이 된다(2026-08-27 씨더 과소집계와 같은 함정).",
   );
   /**
@@ -313,6 +313,27 @@ test("⑨ 챗 턴은 어디서도 이름에 종속되지 않는다 — 전 질�
     false,
     "우연히 같은 글자를 이름 종속으로 본다 — `isNameBearingText` 로 되돌아간 것이다(그게 라이브 무음의 원인).",
   );
+
+  /**
+   * 🔴 **범위 밖에서 불변식이 깨졌다 — 그래서 범위를 넓힌다** (2026-10-07 오후 사고).
+   *
+   * 위 루프는 `renderAuthoredTurn`(Q1~Q10)만 돈다. 그런데 **챗이 말하는 줄은 그것만이
+   * 아니었다** — 피날레 마무리 멘트(`companionWrapUp.ts`)가 아이 실명을 호명하고 있었고,
+   * 그 줄은 버블 경로로 승격돼 **같은 턴 TTS 를 탄다.** 「전 턴 이름 종속 0」이라는 측정이
+   * 참이면서도 공개 버킷에 이름이 들어간 이유가 그것이다.
+   *
+   * 교훈: **«전수»의 범위를 말하지 않으면 그 주장은 범위 밖에서 깨진다.**
+   * 그래서 여기서 턴 TTS 를 타는 **다른 문구들까지** 같은 자로 잰다.
+   */
+  const { companionWrapUpText, WRAP_UP_THEMES } = await import("./companionWrapUp.ts");
+  for (const language of ["ko", "en"]) {
+    for (const theme of WRAP_UP_THEMES as string[]) {
+      turnsChecked++;
+      const a = [companionWrapUpText(theme, PAIR_A.childName, language)];
+      const b = [companionWrapUpText(theme, PAIR_B.childName, language)];
+      if (differs(a, b)) bound.push(`마무리멘트/${language}/${theme}`);
+    }
+  }
 
   assert.deepEqual(
     bound,

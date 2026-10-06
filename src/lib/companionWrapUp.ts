@@ -54,13 +54,31 @@ export function companionWrapUpText(
   language?: string,
 ): string {
   const key = (theme ?? "").trim();
-  const name = childName?.trim();
+  /**
+   * 🔴 **이름을 부르지 않는다** (2026-10-07 · 편집장 「이름이 절대로 챗 안에 안 들어가게」).
+   *
+   * 이 한 줄이 **챗에 남아 있던 유일한 이름 호명**이었다. ADR-0048(밀리 승격)이 Q1~Q10 의
+   * 이름 토큰을 24→0 으로 걷었는데 피날레는 그 범위 밖이라 살아남았다.
+   *
+   * 그 잔존이 두 가지를 동시에 망가뜨렸다:
+   *  ⑴ **프라이버시** — 이 줄은 버블 경로로 승격돼 턴 TTS 를 탄다. 턴 캐시가 이름을 안 보게
+   *     바뀐 뒤에는 아이 **실명이 든 문장의 해시**가 공개 버킷에 생겼다(q9 membership oracle).
+   *     지금은 Edge 가 전역에 안 쓰게 고쳤지만, **애초에 이름이 없으면 그 걱정이 없다.**
+   *  ⑵ **속도** — 이름이 들면 문장이 아이마다 달라 **씨딩이 불가**하고, 그래서 매 세션 콜드
+   *     8.5~29.5초다. 대기 상한이 8초이므로 이 줄은 **늘 무음**이었고, 제목 팝업이 그 낭독을
+   *     기다리느라 늦게 떴다(편집장 「제목 고르는 팝업이 너무 늦게 뜬다」의 측정된 원인).
+   *     이름을 빼면 테마당 한 줄로 수렴해 **12줄만 씨딩하면 전 사용자가 캐시 히트**다.
+   *
+   * ⚠️ `childName` 인자는 **남긴다** — 호출부(`StoryStudio`)·테스트의 시그니처를 건드리지 않고,
+   *    되돌리고 싶으면 이 함수 안에서만 되살릴 수 있게. 쓰이지 않는 것을 `void` 로 명시한다.
+   */
+  void childName;
   if (language === "en") {
     const together = THEME_TOGETHER_EN[key] ?? FALLBACK_TOGETHER_EN;
-    return `${name ? `${name}, ` : ""}${together} was the best! Now let's make our story into a picture book!`;
+    return `${together.charAt(0).toUpperCase()}${together.slice(1)} was the best! Now let's make our story into a picture book!`;
   }
   const together = THEME_TOGETHER[key] ?? FALLBACK_TOGETHER;
-  return `${name ? `${name}, ` : ""}${together} 최고였어! 이제 우리 이야기를 멋진 그림책으로 만들자!`;
+  return `${together} 최고였어! 이제 우리 이야기를 멋진 그림책으로 만들자!`;
 }
 
 /** 가드 테스트용 — 저작 테마 키 전수. 두 언어가 같은 테마를 덮는지 테스트가 대조한다. */
