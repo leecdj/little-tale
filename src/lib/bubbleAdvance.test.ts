@@ -26,9 +26,33 @@ test("첫 줄은 기다리지 않는다 — 밀리가 스스로 입을 연다", 
   assert.equal(waitsForTap({ stageOn: true, nextIndex: 0, total: 3 }), false);
 });
 
-test("가운데 줄은 아이가 연다", () => {
-  assert.equal(waitsForTap({ stageOn: true, nextIndex: 1, total: 3 }), true);
-  assert.equal(waitsForTap({ stageOn: true, nextIndex: 2, total: 3 }), true);
+/*
+ * 🔴 **줄은 저절로 이어진다 — 탭 관문을 없앴다** (편집장 지시 2026-10-06, 런칭 D-1).
+ *
+ * 한 바퀴 돌아 제자리로 왔다: ADR-0060 원안은 「**눌러야만 넘어가는 것이 아니라 기다리지
+ * 않고 넘기는 것**」(탭 = 가속기)이었다 → 10-01 에 「안 눌러도 넘어가면 그 버튼은 장식」
+ * 지적으로 **관문**이 됐다 → 10-06 에 그 대가가 둘 드러나 되돌렸다:
+ *   ⑴ 🔴 탭이 **유일한 출구**가 되어 아이가 갇혔다(`play()` 가 미해결일 때 글·안전망·탭이
+ *      동시에 죽었다 — 그날 고친 버그). 관문이 아니었으면 불가능한 모양이다.
+ *   ⑵ 질문당 버블 3개(라이브 실측) → **10문항이면 탭 약 20번.** 아이의 «의미 있는 선택»은
+ *      10번(카드)인데 「다음」을 20번 더 누른다.
+ * 「장식」 지적은 **「톡!」 자체를 화면에서 지워** 해소했다 — 없는 버튼은 장식이 될 수 없다.
+ */
+test("🔴 [뒤집힘] 어떤 줄에서도 기다리지 않는다 — 저절로 이어진다", () => {
+  for (const total of [1, 2, 3, 4, 8]) {
+    for (let next = 0; next <= total; next += 1) {
+      assert.equal(
+        waitsForTap({ stageOn: true, nextIndex: next, total }),
+        false,
+        `total=${total} next=${next} 에서 기다린다 — 줄이 저절로 안 이어진다`,
+      );
+    }
+  }
+});
+
+test("🔴 [뒤집힘] 무대가 켜져 있어도 마찬가지다 — 무대는 «보는 것»이지 «누르는 것»이 아니다", () => {
+  assert.equal(waitsForTap({ stageOn: true, nextIndex: 1, total: 3 }), false);
+  assert.equal(waitsForTap({ stageOn: false, nextIndex: 1, total: 3 }), false);
 });
 
 test("🔴 마지막 줄 **뒤**는 기다리지 않는다 — 다음은 줄이 아니라 카드다", () => {
@@ -39,9 +63,12 @@ test("🔴 마지막 줄 **뒤**는 기다리지 않는다 — 다음은 줄이 
   );
 });
 
-test("버블 2개 턴 — 탭 1번", () => {
-  assert.equal(waitsForTap({ stageOn: true, nextIndex: 1, total: 2 }), true);
+test("버블 2개 턴 — 기다리는 자리가 없다", () => {
+  assert.equal(waitsForTap({ stageOn: true, nextIndex: 1, total: 2 }), false);
   assert.equal(waitsForTap({ stageOn: true, nextIndex: 2, total: 2 }), false);
+  /* ⚠️ `tapsNeededForTurn` 은 **안 건드렸다** — 「이 턴에 탭이 몇 번 필요한가」를 세는
+     별개 함수이고, 되돌릴 때 쓸 수 있도록 남긴다. 지금은 아무도 그 값으로 분기하지 않는다
+     (호출부 grep: 이 테스트뿐). */
   assert.equal(tapsNeededForTurn({ stageOn: true, total: 2 }), 1);
 });
 
@@ -63,6 +90,8 @@ test("🔴 타이머를 안 거는 분기마다 **탭 통로**가 같이 있다 
    * 그 블록 안에 `tapRef.current =` 대입이 없으면 출구가 0개가 된다.
    */
   const blocks = codeOnly.split(/if \(\s*(?:!done &&\s*)?waitsForTap\(/).slice(1);
+  /* 🔴 분기는 **그대로 남겨 뒀다**(판정만 항상 거짓). 되돌림이 `bubbleAdvance.ts` 한 줄이
+     되게 하려는 것이고, 그래서 이 갇힘 가드도 **계속 유효하다** — 되살리는 순간 다시 센다. */
   assert.ok(blocks.length >= 3, `waitsForTap 분기가 ${blocks.length}곳 — 세 경로(원테이크·텍스트전용·폴백) 전부여야 한다`);
   blocks.forEach((b, i) => {
     const body = b.slice(0, b.indexOf("return;") + 7);
@@ -137,9 +166,12 @@ test("🔴 **첫 줄은 공짜다** — 아무 말도 없는 화면에 「톡!�
   assert.equal(waitsForTap({ stageOn: true, nextIndex: 0, total: 4 }), false);
 });
 
-test("🔴 둘째 줄부터는 기다린다 — 안 그러면 「톡!」이 장식이다", () => {
+test("🔴 [뒤집힘] 둘째 줄부터도 기다리지 않는다 — 「톡!」을 화면에서 지웠다", () => {
+  /* 이 테스트의 옛 이름은 「안 그러면 「톡!」이 장식이다」였다. 그 걱정은 유효했지만
+     답이 바뀌었다 — **버튼을 남기고 관문을 만드는 대신, 버튼을 지웠다.**
+     없는 버튼은 장식이 될 수 없다(편집장 지시 2026-10-06). */
   for (const i of [1, 2]) {
-    assert.equal(waitsForTap({ stageOn: true, nextIndex: i, total: 4 }), true, `줄 ${i}`);
+    assert.equal(waitsForTap({ stageOn: true, nextIndex: i, total: 4 }), false, `줄 ${i}`);
   }
 });
 

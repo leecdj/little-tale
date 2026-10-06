@@ -117,13 +117,48 @@ test('🔴 ⑤ 상자는 캔버스 비율 — 안 그러면 팔 벌린 포즈가
   ).toBe('962/920');
 });
 
-test('자리는 ADR-0060 확정 표 — 폰 340/−54/80 · 데스크톱 476/−34/15', () => {
+test('자리는 ADR-0060 확정 표 — 왼쪽·바닥은 그대로, **높이만** 줄었다', () => {
   const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
   const cn = root(container).className;
   /* 🔴 폰 왼쪽은 −63 → **−54**(편집장 확정 2026-10-01). 몸짓 12장이 팔을 벌리며 잉크가
      넓어져 세 포즈의 손끝이 잘렸다 — 경위는 `milliStagePose.ts` 의 `MILLI_INK_LEFT` 주석. */
-  for (const c of ['h-[340px]', 'left-[-54px]', 'bottom-[80px]', 'md:h-[476px]', 'md:left-[-34px]', 'md:bottom-[15px]'])
+  for (const c of ['left-[-54px]', 'bottom-[80px]', 'md:left-[-34px]', 'md:bottom-[15px]'])
     expect(cn, `${c} 가 없다 — 표를 안 따르면 밀리가 땅에서 뜨거나 화면 밖으로 나간다`).toContain(c);
+});
+
+/*
+ * 🔴 **높이는 표의 숫자가 아니라 «공식»이다** (편집장 지시 2026-10-06, 런칭 D-1).
+ *
+ * 지시: 「모바일에서 밀리 크기를 더 줄일 거야 … 지금 보면 모바일에서 **첫 버블이 완전
+ * 가려진다**」. 실측으로 재현됐다 — 390×667 에서 띠(102px)의 **60px(59%)이 밀리 위**였고,
+ * 버블은 `justify-end` 라 아래부터 쌓이므로 **첫 버블이 정확히 그 자리**였다.
+ * 데스크톱(1280×800)도 **111px** 겹쳤다.
+ *
+ * 그래서 높이를 고정값이 아니라 **상한 ∧ 공식**으로 둔다 — 화면이 짧아지면 자동으로 더
+ * 작아져 **겹침이 구조적으로 불가능**하다. 상한(240·280)은 심미 판정이라 바뀔 수 있고,
+ * 공식의 상수(387·272)는 띠·보드 치수에서 나온 것이라 **그쪽이 바뀌면 같이 고쳐야 한다.**
+ */
+test('🔴 [겹침 금지] 높이가 상한과 공식 중 작은 쪽이다 — 짧은 화면에서 자동으로 더 작아진다', () => {
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
+  const cn = root(container).className;
+  expect(cn, '폰 높이가 공식으로 묶여 있지 않다').toContain('h-[min(240px,calc(100dvh_-_387px))]');
+  expect(cn, '데스크톱 높이가 공식으로 묶여 있지 않다').toContain('md:h-[min(280px,calc(100dvh_-_272px))]');
+  /* 🔴 옛 고정값이 남아 있으면 둘 중 하나가 이겨 공식이 죽는다. */
+  expect(cn, '옛 폰 고정 높이가 남아 있다').not.toContain('h-[340px]');
+  expect(cn, '옛 데스크톱 고정 높이가 남아 있다').not.toContain('md:h-[476px]');
+});
+
+test('🔴 [겹침 금지] 공식이 실제로 겹침 0을 준다 — 화면 높이 전수', () => {
+  /* 겹치지 않는 조건: 밀리높이 + 바닥여백 ≤ 띠 아랫변(화면 아래로부터).
+     폰   바닥 80 · 띠 아랫변 = min(449, H − 307)
+     데스크 바닥 15 · 띠 아랫변 = min(317, H − 257)
+     (205·155 = 헤더+보드 높이 실측 · 102 = 띠 최소 3줄) */
+  const phone = (H: number) => Math.min(240, H - 387) + 80 <= Math.min(449, H - 307);
+  const desk = (H: number) => Math.min(280, H - 272) + 15 <= Math.min(317, H - 257);
+  for (let H = 560; H <= 1200; H += 1) {
+    expect(phone(H), `폰 ${H}px 에서 밀리가 띠를 덮는다`).toBe(true);
+    expect(desk(H), `데스크톱 ${H}px 에서 밀리가 띠를 덮는다`).toBe(true);
+  }
 });
 
 test('🔴 말풍선을 가리지 않는다 — 밀리는 「톡!」(z-8)·띠(z-10)·보드(z-20) 아래다', () => {
