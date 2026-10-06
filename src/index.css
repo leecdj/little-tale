@@ -959,7 +959,11 @@
     /* ① 바깥 = 자리 + **물러남**. 카드가 뜰 때만 움직인다(ADR-0060 확정 520ms). */
     position: absolute;
     transform-origin: 50% 100%;
-    transition: transform 520ms cubic-bezier(0.3, 0.8, 0.4, 1);
+    /* 🔴 투명도도 같이 전환한다 (2026-10-06) — 카드가 뜰 때 밀리가 «비키는» 연출이
+       transform 이 아니라 opacity 로 바뀌었다. transform 만 전환하면 밀리가 한 프레임에
+       뚝 사라져 «사라진 것»이 아니라 «고장»으로 읽힌다. 같은 520ms 를 쓴다. */
+    transition: transform 520ms cubic-bezier(0.3, 0.8, 0.4, 1),
+      opacity 520ms cubic-bezier(0.3, 0.8, 0.4, 1);
     will-change: transform;
   }
   .milli-stage-tilt {

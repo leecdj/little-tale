@@ -3,7 +3,7 @@
  * 모든 모드 상시 사용. 무대 모드(sprout+companion)는 채팅 UI 그대로 + 풀스크린 테마 배경(StageBackdrop) — 2026-07-12 피벗.
  * (추출 당시의 "byte-동일 계약"은 그 리팩터 커밋 전용 게이트였음 — 이후 기능 변경 허용)
  */
-import { WIDE_BAND_BOTTOM } from "@/lib/stageWideCards";
+import { PHONE_BAND_BOTTOM, WIDE_BAND_BOTTOM } from "@/lib/stageWideCards";
 import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
@@ -214,12 +214,20 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           ? /* 자리 = ADR-0060 확정 px. 폰 왼 28·오른 16·아래에서 449 / 데스크톱 395·46·317.
                `justify-end` = 새 줄이 **아래에** 서고 지난 줄이 위로 밀린다.
 
-               🔴 `top` 을 반드시 준다(검수 지적 2026-09-30). `bottom` 만 주면 상자 높이가
-                  내용만큼 늘어나 `overflow-hidden` 이 **아무것도 자르지 않는다** — 그러면
-                  「위로 넘치면 사라진다」를 지키는 것은 줄 수 상한뿐이었는데,
-                  타이핑 인디케이터·재시도 버튼·게임 제안 버튼은 **그 상한을 안 거치고 더 쌓인다.**
-                  띠가 위로 자라 보드를 덮는 경로가 거기로 열린다. top 값 = 보드 아랫변 +10px
-                  (폰 26+51×2+8=136 → 146 / 데스크톱 29+60=89 → 100).
+               🔴 `top` 을 반드시 준다(검수 지적 2026-09-30) — `bottom` 만 주면 상자 높이가
+                  내용만큼 늘어나 `overflow-hidden` 이 **아무것도 자르지 않는다.** 그러면
+                  「위로 넘치면 사라진다」를 지키는 것은 줄 수 상한뿐인데, 타이핑 인디케이터·
+                  재시도 버튼·게임 제안 버튼은 **그 상한을 안 거치고 더 쌓인다.**
+
+               🔴 **그 `top` 은 `0` 이다 — 146px 이 아니다** (2026-10-06 정정).
+                  이 주석은 오래 「top = 보드 아랫변 +10px(폰 146 / 데스크톱 100)」이라는
+                  **산술을 적고 있었는데 코드는 `top-0`** 이었다. 코드가 맞다:
+                  보드(`StagePieceBoard`)는 **흐름에 있고**(`pt-[26px]`, absolute 가 아니다)
+                  이 띠의 부모(`flex-1 … relative`)가 **보드 다음에** 열린다. 그래서
+                  `top-0` 은 이미 «보드 아랫변»이고, 거기에 146 을 더하면 **보드 높이를
+                  두 번 세는 것**이다(그 사고를 고친 것이 커밋 843801d7 「띠가 보드 높이를
+                  두 번 세던 것」). 산술만 남아 있으면 다음 사람이 그 되돌림을 또 한다 —
+                  그래서 숫자를 지우고 **왜 0 인지**를 적는다.
 
                🔴 `pointer-events-none` 은 **껍데기에만** 건다. 종전엔 이것만 걸고 끝내서
                   띠 안의 재시도 버튼과 게임 제안 버튼이 **눌리지 않았다**(검수 FAIL) —
@@ -237,7 +245,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
 
                  ⚠️ `justify-end` 는 그대로 — 줄이 적을 때 아래에 붙는다. 스크롤이 생겨도
                     짧은 턴에서는 종전과 같은 자리에 선다. */
-            "pointer-events-none absolute top-0 bottom-[449px] left-[28px] right-[16px] z-10 " +
+            `pointer-events-none absolute top-0 ${PHONE_BAND_BOTTOM} left-[28px] right-[16px] z-10 ` +
             "flex flex-col justify-end overflow-y-auto overscroll-contain stage-band-fade " +
               /* 🔴 띠 아래 여백 — `md:` 는 **시안의 317 그대로**, 넓고 키 큰 화면에서만 380 으로 비킨다
                  (띠 328→265px, 한 줄쯤 덜 보인다). 카드를 키우느라 내준 자리다.

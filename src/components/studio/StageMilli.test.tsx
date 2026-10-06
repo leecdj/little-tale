@@ -51,17 +51,33 @@ test('🔴 ① 층이 셋이다 — 한 층에 몰면 transform 이 서로를 �
     expect(el.className, `한 층이 다른 층의 역할까지 들고 있다 (${cls})`).not.toContain(cls);
 });
 
-test('🔴 ② 카드가 뜰 때만 물러난다 — 그리고 폰에서만', () => {
+test('🔴 ② 카드가 뜨면 폰에서 비킨다 — 그리고 «위로 올라가지 않는다»', () => {
   const { container: idle } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp={false} />);
-  expect(root(idle).className, '카드가 없으면 제자리다').not.toMatch(/translate-y-\[-150px\]/);
+  expect(root(idle).className, '카드가 없으면 보인다').toMatch(/opacity-100/);
   cleanup();
   const { container: up } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp />);
   const cn = root(up).className;
-  expect(cn, 'ADR-0060 확정 물러남').toMatch(/translate-y-\[-150px\]/);
-  expect(cn).toMatch(/scale-\[\.62\]/);
-  expect(cn, '데스크톱은 카드가 오른쪽(555px)이라 겹치지 않는다 — 물러나면 공연히 작아진다')
-    .toMatch(/md:translate-y-0/);
-  expect(cn).toMatch(/md:scale-100/);
+  expect(cn, '폰에서는 비킨다 — 그 세로가 글 몫이 된다').toMatch(/opacity-0/);
+  expect(cn, '데스크톱은 카드가 오른쪽(555px)이라 겹치지 않는다 — 지우면 무대가 빈다')
+    .toMatch(/md:opacity-100/);
+});
+
+/*
+ * 🔴 **밀리는 말풍선 띠로 올라가지 않는다** (편집장 실사고 ⑤ · 2026-10-06).
+ *
+ * 종전 물러남이 `translateY(-150px)` 였다 — 아래 카드를 피해 **위로** 갔는데 그 위가
+ * 띠(z-10)다. 밀리(z-5)가 글 뒤에 실루엣으로 서서 「질문이 안 보인다」가 됐다.
+ * 이 가드는 **되돌림을 막는다**: 누가 「물러남이 더 예쁘다」고 transform 을 되살리면
+ * 여기서 먼저 빨개진다. 자리(`bottom-[80px]`)는 그대로여야 한다 — 발이 움직이면
+ * 돌아올 때 포즈 전환이 튄다.
+ */
+test('🔴 [되돌림 금지] 카드가 떠도 밀리가 위로 이동·축소하지 않는다', () => {
+  const { container } = render(<StageMilli turn={1} bubbleIndex={0} bubbleCount={3} cardsUp />);
+  const cn = root(container).className;
+  expect(cn, '위로 올라가면 말풍선 띠 뒤에 선다').not.toMatch(/translate-y-\[-/);
+  expect(cn, '축소도 하지 않는다 — 비키는 것으로 자리를 내준다').not.toMatch(/scale-\[/);
+  expect(cn, '바닥 자리는 그대로여야 한다 — 발이 움직이면 포즈 전환이 튄다')
+    .toMatch(/bottom-\[80px\]/);
 });
 
 test('🔴 ③ 눈 깜빡임은 «어느 포즈에도» 없다 — 편집장 2026-09-30', () => {

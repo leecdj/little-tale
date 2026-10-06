@@ -289,6 +289,55 @@ test("🔴 띠와 「톡!」 큐는 **같은 값**이다 — 큐가 띠 아랫�
   }
 });
 
+/*
+ * 🔴 **폰에서 띠에 «바닥»이 있다** (편집장 결정 A · 2026-10-06).
+ *
+ * 왜 필요한가 — 실무대 실측(`getBoundingClientRect`):
+ *     390×844 → 띠 190px (5줄)  ✅
+ *     390×745 → 띠  91px (2줄)  ⚠️ 아이폰 13·14 에 주소창이 보이는 상태
+ *     390×667 → 띠  13px (0줄)  🔴 SE·8 — **질문이 들어갈 자리가 없었다**
+ * 편집장이 「질문 자체가 안 보이는 **경우가** 있다」고 한 「경우」가 화면 높이였다.
+ *
+ * 고친 뒤 실측: 667 → **102px**(3줄, 바닥이 물림) · 844 → **190px**(종전과 동일, 안 건드림).
+ */
+test("🔴 [바닥] 폰 띠·큐가 `min()` 으로 최소 높이를 지킨다 — 짧은 화면에서 질문이 사라지지 않게", () => {
+  const FLOOR = 102; // 말풍선 3줄(한 줄 ≈ 34px)
+  const CAP = 449; // 큰 화면에서의 종전 값 — 바뀌면 안 된다
+  for (const [name, src] of [["띠", chatLog], ["큐", cue]] as [string, string][]) {
+    const m = src.match(/\$\{PHONE_BAND_BOTTOM\}/);
+    assert.ok(m, `${name} 가 PHONE_BAND_BOTTOM 을 안 쓴다 — 값이 또 흩어진다`);
+    assert.ok(
+      !/bottom-\[449px\]/.test(src),
+      `${name} 에 박힌 449 가 남아 있다 — 상수를 안 쓰면 바닥이 한쪽에만 걸린다`,
+    );
+  }
+  /* 상수 자체의 모양 — 상한(449)과 바닥(102)이 **둘 다** 있어야 한다. */
+  const cls = px(wide, /PHONE_BAND_BOTTOM[\s\S]{0,120}?bottom-\[min\((\d+)px/, "폰 띠 상한");
+  assert.equal(cls, CAP, `폰 띠 상한이 ${CAP} 를 벗어났다 — 큰 화면의 종전 자리가 바뀐다`);
+  const floor = px(wide, /PHONE_BAND_BOTTOM[\s\S]{0,120}?100%_-_(\d+)px/, "폰 띠 바닥");
+  assert.equal(floor, FLOOR, `띠 바닥이 ${FLOOR}px(3줄) 가 아니다`);
+});
+
+test("🔴 [바닥] 수식이 실측과 맞는다 — 짧은 화면에서 3줄, 큰 화면에서 종전 그대로", () => {
+  /* 띠 높이 = 부모높이 − bottom, bottom = min(449, 부모높이 − 102).
+     부모높이 = 화면높이 − 205(헤더+보드, 실측). `100%` 가 부모를 보므로 코드엔 205 가 없다 —
+     여기서만 실측값을 자로 쓴다. */
+  const PARENT_TOP = 205;
+  const CAP = px(wide, /PHONE_BAND_BOTTOM[\s\S]{0,120}?bottom-\[min\((\d+)px/, "상한");
+  const FLOOR = px(wide, /PHONE_BAND_BOTTOM[\s\S]{0,120}?100%_-_(\d+)px/, "바닥");
+  const bandH = (h: number) => {
+    const parent = h - PARENT_TOP;
+    return parent - Math.min(CAP, parent - FLOOR);
+  };
+  /* 실측 두 점과 일치해야 한다 — 이 둘이 이 테스트의 앵커다(브라우저에서 직접 쟀다). */
+  assert.equal(bandH(667), 102, "390×667 에서 3줄이 아니다 — 실측은 102px 였다");
+  assert.equal(bandH(844), 190, "390×844 에서 종전(190px)과 달라졌다 — 큰 화면을 건드리면 안 된다");
+  /* 어떤 높이에서도 바닥 아래로 내려가지 않는다 — 눕힌 폰까지 훑는다. */
+  for (let h = 420; h <= 1000; h += 1) {
+    assert.ok(bandH(h) >= FLOOR, `화면높이 ${h} 에서 띠가 ${bandH(h)}px — 바닥(${FLOOR}) 아래다`);
+  }
+});
+
 test("🔴 넓은 화면 규칙엔 **높이 조건**이 있다 — 눕힌 폰에서 띠가 짜부라지지 않게", () => {
   /* 띠는 `top-0 bottom-[…]` 상자라 높이 = 화면높이 − bottom.
      폭만 보고 380 을 걸면 932×430 같은 눕힌 폰에서 띠가 50px 가 된다(타이핑·재시도·게임 버튼이 산다). */
