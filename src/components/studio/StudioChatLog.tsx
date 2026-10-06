@@ -3,7 +3,7 @@
  * 모든 모드 상시 사용. 무대 모드(sprout+companion)는 채팅 UI 그대로 + 풀스크린 테마 배경(StageBackdrop) — 2026-07-12 피벗.
  * (추출 당시의 "byte-동일 계약"은 그 리팩터 커밋 전용 게이트였음 — 이후 기능 변경 허용)
  */
-import { WIDE_BAND_BOTTOM } from "@/lib/stageWideCards";
+import { PHONE_BAND_BOTTOM, WIDE_BAND_BOTTOM } from "@/lib/stageWideCards";
 import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
@@ -245,7 +245,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
 
                  ⚠️ `justify-end` 는 그대로 — 줄이 적을 때 아래에 붙는다. 스크롤이 생겨도
                     짧은 턴에서는 종전과 같은 자리에 선다. */
-            "pointer-events-none absolute top-0 bottom-[449px] left-[28px] right-[16px] z-10 " +
+            `pointer-events-none absolute top-0 ${PHONE_BAND_BOTTOM} left-[28px] right-[16px] z-10 ` +
             "flex flex-col justify-end overflow-y-auto overscroll-contain stage-band-fade " +
               /* 🔴 띠 아래 여백 — `md:` 는 **시안의 317 그대로**, 넓고 키 큰 화면에서만 380 으로 비킨다
                  (띠 328→265px, 한 줄쯤 덜 보인다). 카드를 키우느라 내준 자리다.
