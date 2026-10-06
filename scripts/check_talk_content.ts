@@ -25,7 +25,20 @@ const core = quoteCore;
 const hasExactWord = (t: string, word: string) =>
   t.trim().split(/\s+/).some((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") === word);
 
-export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
+export type TalkLang = "ko" | "en";
+/** 언어마다 셋 고정·순서 고정 — 화면의 칩 라벨이자 저작 계약이다. */
+const CHIPS: Record<TalkLang, string> = {
+  ko: "바로 대답하면|모른다고 하면|다른 얘기를 하면",
+  en: "If they answer right away|If they say they don't know|If they change the subject",
+};
+/**
+ * 🔴 **구조는 한 벌, 문장만 가른다.** 부록은 한국어판·영어판 **파일을 나눴는데**
+ *    (`parentTalkEn.ts` 머리 주석 — 그쪽은 조사·받침에 함수가 통째로 매여 있었다), 여기는
+ *    나누지 않았다. 이 함수가 보는 것의 절반(문항 2개·kind 순서·쪽 순서·`n` 자리번호·인용문이
+ *    산문에 있는가·분기 모호성)은 **언어와 무관한 뒤장 기하**다. 그걸 복사하면 한쪽만 고치는
+ *    날이 오고, 그날 영어 책의 플립 인덱스가 조용히 어긋난다. 갈리는 것은 `lintKo`/`lintEn`뿐이다.
+ */
+export function checkTalkBook(book: TalkBook, prose: string | null, lang: TalkLang = "ko"): string[] {
   const v: string[] = [];
   const at = (n: number, m: string) => v.push(`${book.theme}/${book.background}/${book.branch} 문항${n}: ${m}`);
   /* 예비(`spare`)는 자리 다툼이 없으므로 라벨만 갈라 둔다 — 「예비1」로 읽히면 어느 쪽이
@@ -51,6 +64,11 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
 
   /** 한 문항의 문장 규칙 — 문항·예비가 **같은 함수**를 지난다(규칙이 두 벌이 되지 않는다). */
   function lint(it: TalkBook["items"][number], report: (m: string) => void): void {
+    /* 🔴 **두 경로 모두 `lintShared`를 지난다.** 영어 분기를 넣을 때 한국어 쪽에서 이 호출을
+       빠뜨렸고, 그러자 쪽 범위·칩 라벨·인용문 검사가 통째로 죽었는데 **게이트는 초록이었다**
+       (검사가 사라지면 위반도 사라진다 — 2026-10-07, 테스트가 잡았다). 분기보다 공유가 먼저다. */
+    lintShared(it, report);
+    if (lang === "en") { lintEn(it, report); return; }
     /*
       🔴 **쪽 번호의 범위**(최종 전수 검수 Important ② · 2026-10-01). 종전 게이트는 「1번 쪽 <
          2번 쪽」만 봤다 — `0`·`11`·`70`이 전부 통과했고, 그러면 `buildTalkLeaves`가
@@ -61,10 +79,6 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
       ⚠️ 예비(`spare`)에도 건다 — 꽂히는 순간 같은 결함이 되고, 예비의 존재 이유가 「쓸 때
          바로 꽂을 수 있음」이다(`TalkBook.spare` 주석). 쪽 **순서**만 예비에서 빠진다.
     */
-    const page = it.scene.page;
-    if (!Number.isInteger(page) || page < 1 || page > STORYBOOK_PAGE_COUNT) {
-      report(`쪽 번호 ${page}는 1~${STORYBOOK_PAGE_COUNT} 밖 — 그 쪽 삽화가 없어 밀리가 없는 그림을 말한다`);
-    }
     const childLines: TalkLine[] = [...it.say, ...it.ask];
     for (const ln of childLines) {
       const t = lineToText(ln, HERO);
@@ -91,8 +105,6 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
       if (!quoted && /어[.]$/.test(t)) report(`장면 줄은 「-대」로 끝난다(규칙 D · §13.6): ${t}`);
       if (quoted && /^(그래서|그랬더니|그러고는) /.test(t)) report(`인용 줄 머리는 「그러곤」(규칙 D · §13.6): ${t}`);
     }
-    if (it.say.length < 1 || it.say.length > 3) report(`say는 1~3줄(${it.say.length})`);
-    if (it.ask.length !== 2) report(`ask는 2줄(${it.ask.length})`);
     /*
       🔴 **첫 줄은 «예·아니오로 답할 수 있는 문»이다** — 그게 계약이고, 종결어미 목록은 그 계약의
          프록시다. 종전 자는 「있어?·좋겠어?」 **둘뿐**이라, 편집장이 돌려준 「이런 마법사 탑에
@@ -127,33 +139,104 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
       if (t.length > 72) report(`도움말 ${k} 72자 초과(${t.length})`);
       if (/요[.!?]?$/.test(trimmed) && !/주세요[.!?]?$/.test(trimmed)) report(`도움말 ${k} 요 종결 — 합니다체로(‘~주세요’만 예외): ${t}`);
     }
-    if (it.follow.length !== 3) {
-      report(`칩은 3개(${it.follow.length})`);
-    } else {
-      const whens = it.follow.map((f) => f.when).join("|");
-      if (whens !== "바로 대답하면|모른다고 하면|다른 얘기를 하면") report(`칩 라벨 고정 위반: ${whens}`);
+    if (it.follow.length === 3) {
       for (const f of it.follow) if (f.say.length > 30) report(`칩 30자 초과: ${f.say}`);
       if (!it.follow[2].say.startsWith("그 얘기도 좋아")) report(`셋째 칩은 「그 얘기도 좋아」로 시작`);
     }
+  }
+
+  /**
+   * 언어를 안 타는 것들 — **뒤장의 기하와 열쇠**다. 영어판을 따로 쓰면 이 절반이 복사되고,
+   * 한쪽만 고치는 날 영어 책의 플립 인덱스가 조용히 어긋난다.
+   */
+  function lintShared(it: TalkBook["items"][number], report: (m: string) => void): void {
+    /*
+      🔴 **쪽 번호의 범위**(2026-10-01). 종전 게이트는 「1번 쪽 < 2번 쪽」만 봤다 — `0`·`11`·`70`이
+         전부 통과했고, 그러면 `buildTalkLeaves`가 `pages.find(...)`에서 못 찾아 **그림 없는 쪽
+         객체로 폴백**한다(`talkPages.tsx:75`). 화면엔 자리표시자가 서는데 밀리 ①은 「그 쪽 그림에
+         보이는 것」을 말하고 있다 = 없는 삽화를 설명하는 지면이다. 숫자가 아니라 **본문 장수
+         상수**로 막는다. ⚠️ 예비(`spare`)에도 건다 — 꽂히는 순간 같은 결함이다.
+    */
+    const page = it.scene.page;
+    if (!Number.isInteger(page) || page < 1 || page > STORYBOOK_PAGE_COUNT) {
+      report(`쪽 번호 ${page}는 1~${STORYBOOK_PAGE_COUNT} 밖 — 그 쪽 삽화가 없어 밀리가 없는 그림을 말한다`);
+    }
+    if (it.say.length < 1 || it.say.length > 3) report(`say는 1~3줄(${it.say.length})`);
+    if (it.ask.length !== 2) report(`ask는 2줄(${it.ask.length})`);
+    if (it.follow.length !== 3) report(`칩은 3개(${it.follow.length})`);
+    else {
+      const whens = it.follow.map((f) => f.when).join("|");
+      if (whens !== CHIPS[lang]) report(`칩 라벨 고정 위반(${lang}): ${whens}`);
+    }
+    /* 🔴 인용문은 **그 책 본문에 글자 그대로** 있어야 한다 — `resolveTalkBook`이 A·B권을 가르는
+       열쇠다. 영어도 같은 검사를 **영어 본문**으로 받는다(한국어 인용을 옮겨 적으면 여기서 죽는다). */
     if (prose !== null) {
-      for (const ln of childLines) for (const p of ln) {
+      for (const ln of [...it.say, ...it.ask]) for (const p of ln) {
         if (typeof p !== "string" && !prose.includes(core(p.q))) report(`인용문이 산문에 없음: ${p.q}`);
       }
     }
   }
+
+  /**
+   * 영어 문장 규칙 — 한국어 규칙의 **뜻**을 옮긴 것이지 글자를 옮긴 것이 아니다.
+   *
+   * - **길이**: 한국어 8어절의 짝 = **12단어**. 영어 본문 48권 2,994줄 실측에서 97%가 12단어
+   *   이하였다(중앙값 6). 자를 눈대중으로 정하지 않았다.
+   * - **‘why’ 금지**: 한국어가 ‘왜’를 전면 금지한 이유와 같다 — 4~8세에게 추궁으로 들린다.
+   * - **규칙 D의 짝**: 영어엔 전언 어미(「-대」)가 없다. 같은 일을 하는 것은 어순이라, 인용이
+   *   든 `say` 줄은 **`Then …`**으로 연다(한국어 「그러곤 … 하고 외쳤어」의 짝).
+   * - **첫 줄**: 조동사로 열고 물음표로 닫는다. 의문사로 시작하면 예·아니오로 답할 수 없다 —
+   *   한국어처럼 「의문사 전면 금지」로 하지 않은 이유는 안긴 절의 의문사(`…ever seen what…`)가
+   *   멀쩡하기 때문이다(한국어에서 전면 금지가 멀쩡한 두 문장을 잡은 실측이 있다).
+   */
+  function lintEn(it: TalkBook["items"][number], report: (m: string) => void): void {
+    const EN_WORDS = 12, EN_HELP = 120, EN_CHIP = 55;
+    const EN_OPENERS = /^(Have|Has|Do|Does|Did|Is|Are|Was|Were|Can|Could|Would|Will|Should)\b/;
+    for (const ln of [...it.say, ...it.ask]) {
+      const t = lineToText(ln, HERO);
+      if (words(t) > EN_WORDS) report(`${EN_WORDS}단어 초과(${words(t)}): ${t}`);
+      if (/\bwhy\b/i.test(t)) report(`‘why’ 금지 — 아이에게 추궁으로 들린다: ${t}`);
+      if (/[«»]/.test(t)) report(`«» 금지: ${t}`);
+      if (EMOJI.test(t)) report(`이모지: ${t}`);
+    }
+    for (const ln of it.say) {
+      if (ln.some((p) => typeof p !== "string") && !/^Then /.test(lineToText(ln, HERO))) {
+        report(`인용이 든 줄은 「Then …」으로 연다(규칙 D의 영어 짝 · §13.7): ${lineToText(ln, HERO)}`);
+      }
+    }
+    const first = lineToText(it.ask[0], HERO);
+    if (it.ask.length > 0) {
+      if (!first.endsWith("?")) report(`ask 첫 줄은 물음표로 닫는다: ${first}`);
+      if (!EN_OPENERS.test(first)) report(`ask 첫 줄은 예·아니오로 답하는 꼴(Have/Would/Is…)로 연다: ${first}`);
+    }
+    for (const [k, t] of Object.entries(it.help)) {
+      if (t.length > EN_HELP) report(`도움말 ${k} ${EN_HELP}자 초과(${t.length})`);
+      if (!/\.$/.test(t.trim())) report(`도움말 ${k}는 마침표로 닫는다(부모에게 건네는 안내문): ${t}`);
+    }
+    if (it.follow.length === 3) {
+      for (const f of it.follow) if (f.say.length > EN_CHIP) report(`칩 ${EN_CHIP}자 초과: ${f.say}`);
+      if (!it.follow[2].say.startsWith("That's a good story too")) report(`셋째 칩은 「That's a good story too」로 시작`);
+    }
+  }
 }
 
-/** 배경 → 시드 인덱스(팔레트 순서) → 산문 파일 `docs/content/book-prose-candidates/<theme>-s<seed><branch>-10p.json` */
-export function proseAt(theme: string, background: string, branch: "A" | "B"): string | null {
+/**
+ * 배경 → 시드 인덱스(팔레트 순서) → 산문 파일.
+ * 영어는 **같은 이름이 `en/` 아래** 있다(48권 전부) — 인용문 검사가 그 책의 **영어 본문**을 봐야
+ * 한다. 한국어 산문으로 영어 인용을 검사하면 영원히 「산문에 없음」이 뜬다.
+ */
+export function proseAt(theme: string, background: string, branch: "A" | "B", lang: TalkLang = "ko"): string | null {
   const seed = appendixBackgroundsFor(theme).indexOf(background);
   if (seed < 0) return null;
-  const path = `docs/content/book-prose-candidates/${theme}-s${seed}${branch}-10p.json`;
+  const dir = lang === "en" ? "docs/content/book-prose-candidates/en" : "docs/content/book-prose-candidates";
+  const path = `${dir}/${theme}-s${seed}${branch}-10p.json`;
   if (!existsSync(path)) return null;
   return (JSON.parse(readFileSync(path, "utf8")).pages as string[]).join("\n");
 }
 
 /** 그 권 자신의 산문. 인용문 검사(`checkTalkBook`)가 쓴다. */
-export const proseFor = (book: TalkBook): string | null => proseAt(book.theme, book.background, book.branch);
+export const proseFor = (book: TalkBook, lang: TalkLang = "ko"): string | null =>
+  proseAt(book.theme, book.background, book.branch, lang);
 
 /** 형제 분기 — 한 (테마, 배경) 짝에는 A·B 둘뿐이다(팔레트 구조). */
 const sibling = (branch: "A" | "B"): "A" | "B" => (branch === "A" ? "B" : "A");
@@ -204,34 +287,38 @@ export function checkBranchUniqueness(
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  /* `--lang en`이면 영어 코퍼스를 같은 자로 잰다. 산문도 영어 쪽을 본다(인용문 열쇠가 거기 있다). */
+  const lang: TalkLang = process.argv.includes("--lang=en") || process.argv.includes("--lang") && process.argv[process.argv.indexOf("--lang") + 1] === "en" ? "en" : "ko";
+  const { TALK_BOOKS_EN } = await import("../src/content/talk/en/index.ts");
+  const corpus = lang === "en" ? TALK_BOOKS_EN : TALK_BOOKS;
   const violations: string[] = [];
-  for (const b of TALK_BOOKS) {
-    // 책 한 권이 망가져도(예상 못한 throw) 나머지 47권 검사와 진행판은 계속 돈다 — fail-loud(위반으로 기록), fail-silent 금지(죽지 않음).
+  for (const b of corpus) {
+    // 책 한 권이 망가져도(예상 못한 throw) 나머지 검사와 진행판은 계속 돈다 — fail-loud, fail-silent 금지.
     try {
-      const prose = proseFor(b);
+      const prose = proseFor(b, lang);
       if (prose === null) violations.push(`${b.theme}/${b.background}/${b.branch}: 산문 파일 없음(배경 이름 또는 시드 확인)`);
-      violations.push(...checkTalkBook(b, prose));
+      violations.push(...checkTalkBook(b, prose, lang));
     } catch (e) {
       violations.push(`${b.theme}/${b.background}/${b.branch}: 검사 중 예외 — ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  /* 분기 모호성 — 권별 검사가 아니라 (테마, 배경) 짝의 성질이라 따로 돈다(위 머리 주석). */
+  /* 분기 모호성 — 권별 검사가 아니라 (테마, 배경) 짝의 성질이라 따로 돈다. 영어는 **영어 산문**으로. */
   try {
-    violations.push(...checkBranchUniqueness(TALK_BOOKS));
+    violations.push(...checkBranchUniqueness(corpus, (t, bg, br) => proseAt(t, bg, br, lang)));
   } catch (e) {
     violations.push(`분기 모호성 검사 중 예외 — ${e instanceof Error ? e.message : String(e)}`);
   }
   // 저작 진행판 — 테마별 몇 권이 들어왔나(미착수는 결함이 아니라 «아직»)
   for (const theme of appendixThemes()) {
-    const have = TALK_BOOKS.filter((b) => b.theme === theme).length;
+    const have = corpus.filter((b) => b.theme === theme).length;
     console.log(`${theme.padEnd(10)} ${have}/8`);
   }
   if (violations.length) { console.error(violations.join("\n")); process.exit(1); }
   /*
-    🔴 **분자를 항상 찍는다** — 「N/48권」은 플래그 ON의 선행조건이다(docs/BACKLOG.md). 결제
-       문구는 플래그만 읽고 모든 구매자에게 2+2를 약속하므로, 48권이 아닌 상태로 켜면 저작
-       안 된 권이 조용히 낱말놀이 4장을 받는다 = 거짓 약속. 숫자가 눈에 보여야 그 선행조건을
-       사람이 확인할 수 있다.
+    🔴 **분자를 항상 찍는다** — 「N/48권」은 플래그 ON의 선행조건이다. 결제 문구는 **언어를 보지
+       않고** 모든 구매자에게 2+2를 약속하므로, 48권이 아닌 상태로 그 언어를 켜면 저작 안 된 권이
+       조용히 낱말놀이 4장을 받는다 = 거짓 약속. 영어가 지금 그 상태라 **렌더가 닫혀 있다**
+       (`src/content/talk/en/index.ts` 머리 주석). 숫자가 눈에 보여야 사람이 그 선행조건을 센다.
   */
-  console.log(`talk-content: ${TALK_BOOKS.length}/48권 · 위반 0`);
+  console.log(`talk-content${lang === "en" ? "-en" : ""}: ${corpus.length}/48권 · 위반 0`);
 }

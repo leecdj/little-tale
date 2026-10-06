@@ -1,6 +1,14 @@
 /** 책에서 나온 말은 {q}로 — 화면에선 “ ” + --book-dialogue 색, 한 줄 독립. */
 export type TalkLine = ReadonlyArray<string | { q: string }>;
-export type TalkFollowWhen = "바로 대답하면" | "모른다고 하면" | "다른 얘기를 하면";
+/**
+ * 칩 라벨 — **언어마다 셋 고정**이고 순서도 고정이다(게이트가 그 순서로 대조한다).
+ * 영어를 **같은 유니온에 넣는 이유**: 모양(3개·순서·뜻)이 같기 때문이다. 부록이 한국어판·
+ * 영어판 파일을 나눈 것(`parentTalkEn.ts` 머리 주석)은 그쪽 함수가 **조사·받침 같은 한국어
+ * 문법에 매여** 있어서였다. 칩 라벨에는 그런 문법이 없다 — 나누면 같은 계약이 두 벌이 된다.
+ */
+export type TalkFollowWhen =
+  | "바로 대답하면" | "모른다고 하면" | "다른 얘기를 하면"
+  | "If they answer right away" | "If they say they don't know" | "If they change the subject";
 export interface TalkFollow { when: TalkFollowWhen; say: string }
 export interface TalkItem {
   /**
