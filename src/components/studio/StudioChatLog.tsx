@@ -261,7 +261,20 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                  ⚠️ `justify-end` 는 그대로 — 줄이 적을 때 아래에 붙는다. 스크롤이 생겨도
                     짧은 턴에서는 종전과 같은 자리에 선다. */
             `pointer-events-none absolute top-0 ${cardsUp ? PHONE_BAND_BOTTOM : PHONE_BAND_BOTTOM_READING} left-[28px] right-[16px] z-10 ` +
-            "flex flex-col justify-end overflow-y-auto overscroll-contain stage-band-fade " +
+            /* 🔴 **`justify-end` 를 뺐다 — 그것 때문에 과거 채팅을 못 올려 봤다**
+                 (편집장 2026-10-06: 「스크롤 하면서 과거 채팅 볼 수 있는 거지? 전처럼」).
+
+               `justify-content:flex-end` + `overflow-y-auto` 는 알려진 함정이다 — 넘친 내용이
+               **위로 나가는데 스크롤 영역에 안 잡혀** 영영 닿을 수 없다. 브라우저 실측:
+
+                   전: scrollHeight 200 = clientHeight 200  →  **스크롤 불가**(첫 줄은 띠 밖 top 116)
+                   후: scrollHeight **303** > 200           →  올려서 첫 줄이 보인다
+
+               대신 **첫 자식에 `mt-auto`** 를 준다(`[&>*:first-child]:mt-auto`). 줄이 적을 때
+               아래에 붙는 성질은 그대로이고, 넘칠 때만 스크롤이 생긴다.
+               ⚠️ 이 띠는 2026-10-01 에 「상한 → 스크롤로」 바꾸며 스크롤을 전제했는데,
+                  `justify-end` 가 남아 **그때부터 줄곧 스크롤이 죽어 있었다.** */
+            "flex flex-col [&>*:first-child]:mt-auto overflow-y-auto overscroll-contain stage-band-fade " +
               /* 🔴 띠 아래 여백 — `md:` 는 **시안의 317 그대로**, 넓고 키 큰 화면에서만 380 으로 비킨다
                  (띠 328→265px, 한 줄쯤 덜 보인다). 카드를 키우느라 내준 자리다.
                  ⚠️ 이 값은 카드판 폭·「톡!」 큐와 **한 셋**이다 — 세 값이 다 `stageWideCards.ts` 에 있다.
