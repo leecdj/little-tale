@@ -350,6 +350,43 @@ test("[ADR-0041] generate-tts는 turnAudioKeyBase를 직접 부르지 않는다 
   assert.match(code, /\bturnCacheIdentity\s*\(/, "턴 분기는 turnCacheIdentity로 키를 얻어야 한다");
 });
 
+/**
+ * 🔴 [이름 충돌 2026-10-07] **`globalKeyBase`는 읽기 전용이다** — 업로드에 쓰면 q9 사고가 되살아난다.
+ *
+ * 전역 `t{n}/`에서 조회를 허용하는 근거는 「거기 있는 문장은 이름을 바꿔도 안 바뀌는 문장」
+ * (씨더가 이름 쌍 두 벌을 비교해 그런 것만 올린다)이라는 **쓰기 쪽 불변식**이다. 그 불변식이
+ * 깨지는 순간 ⑴ 이름에서 유도된 키가 공개 버킷에 생겨 membership oracle 이 되살아나고
+ * ⑵ 전역은 스토리 삭제에 안 딸려 가므로 삭제권 이행이 다시 불가능해진다.
+ *
+ * 그래서 「업로드 인자에 globalKeyBase 가 없다」를 소스로 못박는다. 주석으로 적어 두는 것은
+ * 가드가 아니다 — 이 분리는 적어 두면 지켜지는 종류가 아니다(q9가 그렇게 뚫렸다).
+ */
+test("[이름 충돌] generate-tts의 업로드 키는 globalKeyBase가 아니다 — 전역은 읽기 전용", () => {
+  const code = codeOnly(read("generate-tts/index.ts"));
+  assert.match(code, /\bidentity\.globalKeyBase\b/, "전역 조회 경로가 사라졌다 — 이름 충돌 무음이 되돌아온다");
+
+  /**
+   * 업로드 호출의 **첫 인자**에 globalKeyBase 가 섞이면 안 된다.
+   *
+   * ⚠️ **이 스캐너는 간접 대입을 못 잡는다**(검수 지적 2026-10-07): `const wavKey =
+   * `${identity.globalKeyBase}.wav`` 처럼 지역변수를 거치면 업로드 인자에는 리터럴
+   * `globalKeyBase` 가 없다. 그 변조를 실제로 잡는 것은 **아래의 정확 패턴 핀**이다.
+   * 둘을 같이 두는 이유: 스캐너는 **새로 생길** 업로드 호출을 보고, 핀은 **지금 있는**
+   * 그 한 줄을 지킨다. 업로드 호출을 추가하는 사람은 둘 다 통과시켜야 한다.
+   */
+  const uploads = [...code.matchAll(/\.upload\(([^,]*),/g)].map((m) => m[1]);
+  assert.ok(uploads.length > 0, "업로드 호출을 못 찾았다 — 이 가드가 아무것도 안 지키고 있다");
+  for (const arg of uploads) {
+    assert.ok(
+      !/globalKeyBase/.test(arg),
+      `업로드 키에 globalKeyBase 발견(${arg.trim()}) — 이름에서 나온 문장이 전역에 생긴다(q9 membership oracle)`,
+    );
+  }
+
+  // 턴 업로드는 이름 판정을 지키는 `identity.keyBase` 로만 한다.
+  assert.match(code, /const wavKey = `\$\{identity\.keyBase\}\.wav`/, "턴 업로드 키가 keyBase 가 아니다");
+});
+
 test("[ADR-0041] 턴 합성은 캐시 미스 뒤에만 — 비용 가드가 합성 호출보다 앞선다", () => {
   const code = codeOnly(read("generate-tts/index.ts"));
   const guard = code.indexOf('enforceSynthesisRateLimit("turn"');

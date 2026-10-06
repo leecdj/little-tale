@@ -166,12 +166,36 @@ export function turnScript(bubbles: readonly string[]): string {
 export async function turnCacheIdentity(
   bubbles: readonly string[],
   opts: { childName?: string | null; storyId: string },
-): Promise<{ script: string; hash: string; nameBearing: boolean; keyBase: string }> {
+): Promise<{
+  script: string;
+  hash: string;
+  nameBearing: boolean;
+  /** **쓰는** 자리. 이름 판정을 그대로 지킨다 — 이름이 들면 스토리 스코프. */
+  keyBase: string;
+  /**
+   * **읽기 전용** 전역 자리(씨딩 코퍼스). `keyBase`와 같을 수도 있다(이름 무관 턴).
+   *
+   * 🔴 **왜 읽기에만 쓰는가 — 그 자리에 물건이 있다는 것이 「이 문장은 이름과 무관하다」의
+   *    증거다.** 전역 `t{n}/`에는 씨더만 올리고(`scripts/seed_turn_tts.ts`), 씨더는 **이름 쌍
+   *    두 벌의 렌더가 같은 턴만** 올린다. 즉 전역에 있는 문장은 아이 이름을 바꿔도 한 글자도
+   *    안 바뀌는 문장이고, 그러니 그것을 서빙하는 것은 **어떤 아이에 대해서도 아무것도 말하지
+   *    않는다** — membership oracle이 성립하지 않는다(그 사고의 전제는 「키가 이름에서
+   *    유도된다」였다). 쓰기는 아래 `keyBase`로만 하므로 이름에서 나온 문장이 전역에 새로
+   *    생기는 일도 없고, 삭제권(스토리 삭제로 회수)도 그대로다.
+   */
+  globalKeyBase: string;
+}> {
   const script = turnScript(bubbles);
   const hash = await hashTextForCache(script);
   // ⚠️ 해시 입력과 **같은 범위**를 검사한다 — 이 한 줄이 위 사고의 재발 방지선이다.
   const nameBearing = isNameBearingText(script, opts.childName);
-  return { script, hash, nameBearing, keyBase: turnAudioKeyBase(hash, { nameBearing, storyId: opts.storyId }) };
+  return {
+    script,
+    hash,
+    nameBearing,
+    keyBase: turnAudioKeyBase(hash, { nameBearing, storyId: opts.storyId }),
+    globalKeyBase: turnAudioKeyBase(hash, { nameBearing: false, storyId: opts.storyId }),
+  };
 }
 
 /** 요청 본문 (순수 — 테스트가 모양을 고정한다). */

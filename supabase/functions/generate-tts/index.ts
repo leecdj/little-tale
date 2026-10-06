@@ -137,26 +137,59 @@ serve(async (req) => {
        * 이 규율은 `_shared/securitySurface.test.ts`가 소스 검사로 강제한다.
        */
       const identity = await turnCacheIdentity(bubbles, { childName, storyId });
-      const slash = identity.keyBase.indexOf("/");
-      const dir = identity.keyBase.slice(0, slash);
-      const file = identity.keyBase.slice(slash + 1);
 
-      // list의 search는 **substring**이라 정확 이름 매칭으로 확정한다(page 경로와 같은 규율).
-      const { data: listed, error: listErr } = await supabase.storage.from(BUCKET).list(dir, { search: file });
-      if (listErr) {
-        // 조회 실패는 "미스"로 흘러가 재합성된다(정확성은 안전 — 같은 스크립트면 같은 키).
-        // 조용하면 원인 모를 합성비 증가로만 보이므로 흔적을 남긴다.
-        console.error("[generate-tts] turn cache list failed — treating as miss:", listErr.message);
-      }
-      // 씨딩은 mp3, Edge 콜드 경로는 WAV를 쓴다(ADR-0041 §4) — 가벼운 쪽을 먼저 고른다.
-      const hit = listed?.find((o) => o.name === `${file}.mp3`) ?? listed?.find((o) => o.name === `${file}.wav`);
-      if (hit) {
-        const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(`${dir}/${hit.name}`);
-        return successResponse({
-          audioUrl: pub.publicUrl,
-          cached: true,
-          offsets: await readTurnOffsets(supabase, dir, file, listed, bubbles.length),
-        });
+      /**
+       * 🔴 **조회는 전역을 먼저 본다 — 아이 이름이 씨딩 코퍼스를 통째로 못 쓰게 만들고 있었다.**
+       *
+       * `isNameBearingText`는 `script.includes(name)` 이다. 그래서 턴 문장이 아이 이름을
+       * **우연히 부분문자열로** 품기만 해도 키가 전역 `t{n}/`에서 스토리 스코프로 옮겨 가고,
+       * 씨딩해 둔 6,084개를 **한 개도 못 쓴 채** 매 세션 콜드로 굽는다. 콜드는 대기 상한
+       * 8,000ms(`turnAudioWaitCapMs`)를 늘 넘으므로 그 턴은 **확정 무음**이다.
+       *
+       * 라이브 A/B (2026-10-07, 같은 문장 `"파랑새가 포르르! 하늘에서 길을 알려 줬어! …"`):
+       *     아이 이름 "토토"  →  3,825ms · cached=true  · 전역 t2/      → 들린다
+       *     아이 이름 "하늘"  → 11,448ms · cached=false · 스토리 스코프 → 🔴 무음
+       *
+       * 규모: 흔한 아이 이름 49개 중 **12개가 충돌**한다(「하늘」 330턴 · 「소리」 204턴 ·
+       * 「노을」 112턴). 턴 문장에 나오는 2자 한글 조각이 **3,282종**이라 어느 이름이든
+       * 걸릴 수 있다. 「Q4에서 갑자기 음성이 안 된다」(편집장 2026-10-06)의 결정론적 원인.
+       *
+       * 🔴 **왜 안전한가**: 전역에는 씨더만 쓰고, 씨더는 이름 쌍 두 벌의 렌더가 **같은** 턴만
+       *    올린다 — 전역에 있는 문장은 이름을 바꿔도 안 바뀌는 문장이다. 그것을 서빙하는 것은
+       *    어떤 아이에 대해서도 아무것도 말하지 않으므로 q9가 겪은 membership oracle이 성립하지
+       *    않는다(그 사고의 전제는 「키가 이름에서 유도된다」였다). **쓰기는 아래에서 여전히
+       *    `identity.keyBase`** — 이름에서 나온 문장이 전역에 새로 생기지 않고, 삭제권도 그대로다.
+       *    근거 전문은 `turnCacheIdentity`의 `globalKeyBase` 주석.
+       *
+       * 이름 무관 턴은 두 키가 같으므로 조회가 **한 번**이다(추가 비용 0). 추가 조회는
+       * 충돌했을 때만 일어나고, 그때는 8~30초를 버는 자리다.
+       */
+      const candidates = identity.nameBearing
+        ? [identity.globalKeyBase, identity.keyBase]
+        : [identity.keyBase];
+
+      for (const keyBase of candidates) {
+        const slash = keyBase.indexOf("/");
+        const dir = keyBase.slice(0, slash);
+        const file = keyBase.slice(slash + 1);
+
+        // list의 search는 **substring**이라 정확 이름 매칭으로 확정한다(page 경로와 같은 규율).
+        const { data: listed, error: listErr } = await supabase.storage.from(BUCKET).list(dir, { search: file });
+        if (listErr) {
+          // 조회 실패는 "미스"로 흘러가 재합성된다(정확성은 안전 — 같은 스크립트면 같은 키).
+          // 조용하면 원인 모를 합성비 증가로만 보이므로 흔적을 남긴다.
+          console.error("[generate-tts] turn cache list failed — treating as miss:", listErr.message);
+        }
+        // 씨딩은 mp3, Edge 콜드 경로는 WAV를 쓴다(ADR-0041 §4) — 가벼운 쪽을 먼저 고른다.
+        const hit = listed?.find((o) => o.name === `${file}.mp3`) ?? listed?.find((o) => o.name === `${file}.wav`);
+        if (hit) {
+          const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(`${dir}/${hit.name}`);
+          return successResponse({
+            audioUrl: pub.publicUrl,
+            cached: true,
+            offsets: await readTurnOffsets(supabase, dir, file, listed, bubbles.length),
+          });
+        }
       }
 
       // ── 비용 가드(캐시 미스 시에만 = 실제 합성 직전) ──

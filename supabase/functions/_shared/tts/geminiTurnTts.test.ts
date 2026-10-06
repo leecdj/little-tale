@@ -88,6 +88,33 @@ test("turnCacheIdentity: 해시와 이름판정이 **같은 문자열**에서 �
   assert.equal(a.script, "괜찮니?");
 });
 
+/**
+ * 🔴 [이름 충돌 2026-10-07] 이름이 들어도 **전역 자리는 계산할 수 있어야** 한다.
+ *
+ * `isNameBearingText`는 `script.includes(name)` 이라, 턴 문장이 아이 이름을 **우연히**
+ * 부분문자열로 품기만 해도 키가 스토리 스코프로 옮겨 가 씨딩 코퍼스(6,084건)를 통째로 못 썼다.
+ * 콜드는 대기 상한 8초를 늘 넘으므로 그 턴은 확정 무음이다 — 라이브 A/B 로 증명:
+ * 같은 문장에 아이 이름만 "토토"(3.8s·cached) ↔ "하늘"(11.4s·미스)로 갈렸다.
+ *
+ * 그래서 읽기용 전역 키를 따로 낸다. **쓰기는 여전히 `keyBase`** — 그 분리가 깨지면
+ * 이름에서 나온 문장이 전역에 생겨 q9 membership oracle 이 되살아난다.
+ */
+test("turnCacheIdentity: globalKeyBase는 이름과 무관하게 전역 — 읽기로 씨딩분을 쓴다", async () => {
+  const storyId = "11111111-2222-3333-4444-555555555555";
+  const withName = await turnCacheIdentity(["안녕!", "지우야, 가자."], { childName: "지우", storyId });
+  assert.equal(withName.nameBearing, true);
+  assert.ok(withName.keyBase.startsWith(`${storyId}/t-`), "쓰는 자리는 스토리 스코프를 유지한다");
+  assert.match(withName.globalKeyBase, /^t\d+\//, "읽는 자리는 전역 — 씨딩분을 조회할 수 있어야 한다");
+  assert.notEqual(withName.keyBase, withName.globalKeyBase);
+
+  // 전역 자리는 **같은 해시**다 — 다른 해시를 쓰면 씨딩분을 영원히 못 맞춘다.
+  assert.equal(withName.globalKeyBase, `${withName.globalKeyBase.split("/")[0]}/${withName.hash}`);
+
+  // 이름 무관 턴은 두 키가 **같다** → 조회가 한 번뿐이라 추가 비용이 0이다.
+  const noName = await turnCacheIdentity(["안녕!", "같이 가자."], { childName: "지우", storyId });
+  assert.equal(noName.keyBase, noName.globalKeyBase);
+});
+
 test("표본율은 모델이 선언한 값을 쓴다 — 하드코딩만 두면 조용히 음높이가 틀어진다", () => {
   assert.equal(sampleRateFromMimeType("audio/L16;codec=pcm;rate=24000"), 24000);
   assert.equal(sampleRateFromMimeType("audio/L16;codec=pcm;rate=48000"), 48000);
