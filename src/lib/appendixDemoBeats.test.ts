@@ -148,11 +148,17 @@ test('무대 낱말이 다섯이고 전부 사전·그림이 실재한다', () =
  */
 const MIXED_BOOK = sampleBookById('magic-s3B');
 
-/** 실제 런타임 호출부와 같은 입력 — `selectAppendixWords.ts`의 `prose` 주석(분기는 항상 0). */
+/**
+ * **이 바퀴가 여는 책을 화면이 실제로 여는 방식 그대로** 뽑는다.
+ * 🔴 `branch`는 **책의 것**이다(`book.branch`) — `SampleBookViewer`가 그렇게 넘긴다.
+ *    종전엔 `0` 고정이었고(근거로 든 「런타임은 분기를 모른다」는 `PreviewStory` 얘기다),
+ *    그래서 시연과 팝업이 서로 다른 다섯을 보여줬다. 경위 = `DEMO_WORD_MIXED` 머리 주석.
+ *    ⚠️ 여기에 리터럴 분기를 다시 박으면 그 사고가 조용히 돌아온다.
+ */
 function mixedWordSet() {
   const book = MIXED_BOOK!;
   const prose = book.pages.map((p) => p.content).join('\n');
-  return selectAppendixWords({ theme: book.theme, background: book.background, branch: 0, language: book.language, prose });
+  return selectAppendixWords({ theme: book.theme, background: book.background, branch: book.branch, language: book.language, prose });
 }
 
 test('섞인 바퀴가 여는 책(magic-s3B)이 실재한다', () => {

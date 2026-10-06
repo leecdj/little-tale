@@ -110,41 +110,51 @@ export const DEMO_STAGE_WORDS: readonly DemoWord[] = [
  *    이 상수들을 모른다(byte-identical 불변식).
  */
 export const DEMO_WORD_MIXED = {
-  /* 🔴 종전엔 `m-castle-satangseong`(사탕성)이었다. 샘플북 산문을 현행 코퍼스로 재생성하자
-     (`gen_sample_book.ts --meta` · 2026-10-05) **선택기가 뽑는 다섯이 달라져** 사탕성이
-     빠졌다 — `selectAppendixWords`는 산문에 실재하는 낱말만 고르고 다섯은 해시로 뽑는다.
-     새 다섯 중 종전과 가장 같은 결(성에 관한 명사)인 「성벽」으로 옮겼다. 값은 지어낸 것이
-     아니라 실제 선택기·문항 생성기 출력에서 옮겨 적었고 테스트가 매번 대조한다. */
-  id: 'm-castle-seongbyeok',
-  word: '성벽',
+  /* ## 🔴 [2026-10-07] **분기를 틀리게 넣고 있었다 — 사탕성으로 돌아온다**
+     2026-10-05에 「선택기가 뽑는 다섯이 달라져 사탕성이 빠졌다」며 「성벽」으로 옮겼는데,
+     달라진 원인은 산문이 아니라 **내가 넣은 `branch`**였다. 그때 `branch: 0`으로 돌렸고
+     근거로 「런타임 호출부가 분기를 모른다」(`selectAppendixWords.ts`의 `prose` 주석)를 들었다.
+     그 말은 `PreviewStory`(stories row에 분기가 없다) 얘기이고, **이 바퀴가 여는 샘플북
+     경로는 분기를 안다** — `SampleBookViewer`가 `branch: book.branch`를 그대로 넘긴다
+     (magic-s3B는 **1**). 그래서 시연이 보여 주던 다섯과 표지를 눌러 열리는 책의 다섯이
+     **서로 달랐다**(실측 2026-10-07: 0 → 뿌잉뿌잉·미끌미끌·성벽·반짝반짝·꼬르륵 /
+     1 → 쿵쾅쿵쾅·미끌미끌·사탕성·뿌잉뿌잉·하나씩).
+     🔴 그러니 이 묶음의 원본은 **`branch: 1`**이다. 「두 권이 섞여 나간다」를 고친 그 수정이
+        **분기 축에서는 아직 안 고쳐져 있었다**는 뜻이다 — 같은 사고의 두 번째 면이다.
+     값은 지어낸 것이 아니라 실제 선택기·문항 생성기 출력에서 옮겨 적었고 테스트가 매번 대조한다. */
+  id: 'm-castle-satangseong',
+  word: '사탕성',
   /** 사전 gloss 원문 */
-  gloss: '성을 빙 둘러싼 높고 두꺼운 담이에요.',
+  gloss: '사탕으로 지은 커다란 성이에요.',
 } as const;
 
 /**
  * 보기 3장 — **실제 문항 생성기의 출력 그대로**다(`buildListenQuestions(wordSet, 1)`에서
  * 정답이 `m-castle-satangseong`인 문항의 `choices`를 뽑아, 정답만 가운데로 옮겼다 — 자리를
  * 가운데 두는 규칙은 `DEMO_CHOICES`와 같다). 오답을 눈대중으로 고르지 않고 그 함수가 실제로
- * 낸 두 낱말(`u-banjjak`·`m-castle-kkoreureuk`)을 그대로 쓴다 — 지어낸 보기면 시연이 아니다.
+ * 낸 두 낱말(`m-castle-ppuing`·`u-dahaeng`)을 그대로 쓴다 — 지어낸 보기면 시연이 아니다.
+ * ⚠️ 생성기 원출력은 `[뿌잉뿌잉, 하나씩, 사탕성]`이고 정답이 **끝**에 있었다 — 가운데로 옮긴
+ *    것이 이 배열의 유일한 손질이다(위 규칙).
  */
 export const DEMO_CHOICES_MIXED: readonly DemoWord[] = [
-  { id: 'u-banjjak', word: '반짝반짝' },
-  { id: 'm-castle-seongbyeok', word: '성벽' },
-  { id: 'm-castle-kkoreureuk', word: '꼬르륵' },
+  { id: 'm-castle-ppuing', word: '뿌잉뿌잉' },
+  { id: 'm-castle-satangseong', word: '사탕성' },
+  { id: 'u-dahaeng', word: '하나씩' },
 ];
 
 /**
  * 무대에 서는 낱말 다섯 — **실제 선택기의 출력 순서 그대로**다(`selectAppendixWords({ theme:
- * "magic", background: "하늘 사탕성", branch: 0, prose: <이 책 산문> })`. 런타임 호출부가
- * 분기를 몰라 `branch: 0`으로 고정한다는 사실은 `selectAppendixWords.ts`의 `prose` 주석 참조).
+ * "magic", background: "하늘 사탕성", branch: 1, language: "ko", prose: <이 책 산문> })`).
+ * 🔴 **`branch: 1`이다** — 이 바퀴가 여는 책을 `SampleBookViewer`가 그 분기로 열기 때문이다.
+ *    `branch: 0`을 쓰던 경위와 그 사고는 위 `DEMO_WORD_MIXED` 머리 주석.
  * 다섯 전부가 이 책 산문에 실제로 나온다(선택기의 `inThisBook` 필터).
  */
 export const DEMO_STAGE_WORDS_MIXED: readonly DemoWord[] = [
-  { id: 'm-castle-ppuing', word: '뿌잉뿌잉' },
+  { id: 'u-kungkwang', word: '쿵쾅쿵쾅' },
   { id: 'm-castle-mikkeul', word: '미끌미끌' },
-  { id: 'm-castle-seongbyeok', word: '성벽' },
-  { id: 'u-banjjak', word: '반짝반짝' },
-  { id: 'm-castle-kkoreureuk', word: '꼬르륵' },
+  { id: 'm-castle-satangseong', word: '사탕성' },
+  { id: 'm-castle-ppuing', word: '뿌잉뿌잉' },
+  { id: 'u-dahaeng', word: '하나씩' },
 ];
 
 /**
