@@ -39,6 +39,7 @@ import {
 import {
   ART_STYLE_MIN_BOOKS_PER_ARM, artStyleCoverage, artStyleLabel, artStyleReadiness,
 } from '@/lib/artStyle';
+import MarketingDashboardPanel from '@/components/admin/MarketingDashboardPanel';
 
 const RANGES = [1, 7, 30] as const;
 const REFRESH_MS = 60_000;
@@ -241,6 +242,9 @@ const AdminDashboard = () => {
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [tick, setTick] = useState(0); // "N초 전" 표시를 살아 있게 하는 시계
   const [focus, setFocus] = useState<'funnel' | 'theme' | 'source'>('funnel');
+  // 상단 탭 — 「계기판」(제품 숫자)과 「마케팅」(Aside 현황판)은 **다른 원본**이라 한 화면에
+  // 섞지 않는다. 섞으면 어느 숫자가 우리 DB에서 온 것인지 구분이 안 된다.
+  const [tab, setTab] = useState<'dash' | 'mkt'>('dash');
 
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
@@ -301,10 +305,10 @@ const AdminDashboard = () => {
 
   // 자동 갱신 — 폰을 켜두고 보는 화면이라 사람이 새로고침을 누르지 않아도 최신이어야 한다.
   useEffect(() => {
-    if (!isLoggedIn || forbidden) return;
+    if (!isLoggedIn || forbidden || tab !== 'dash') return;
     const id = setInterval(() => { void load(); }, REFRESH_MS);
     return () => clearInterval(id);
-  }, [isLoggedIn, forbidden, load]);
+  }, [isLoggedIn, forbidden, tab, load]);
 
   // "N초 전"이 멈춰 있으면 화면이 죽은 건지 조용한 건지 구분이 안 된다.
   useEffect(() => {
@@ -368,7 +372,21 @@ const AdminDashboard = () => {
           >
             <ArrowLeft className="h-5 w-5 text-foreground" aria-hidden />
           </button>
-          <h1 className="text-base font-bold text-foreground">계기판</h1>
+          <h1 className="sr-only">운영 계기판</h1>
+          <div className="flex items-center gap-1" role="tablist" aria-label="관리자 화면">
+            {([['dash', '계기판'], ['mkt', '마케팅']] as const).map(([id, label]) => (
+              <button
+                key={id} type="button" role="tab" aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                className={`min-h-11 rounded-full px-3 text-sm font-bold transition-colors ${
+                  tab === id ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {tab === 'dash' && (
           <div className="ml-auto flex items-center gap-1">
             {RANGES.map((r) => (
               <button
@@ -389,7 +407,9 @@ const AdminDashboard = () => {
               <RefreshCw className={`h-4 w-4 text-foreground ${busy ? 'animate-spin' : ''}`} aria-hidden />
             </button>
           </div>
+          )}
         </div>
+        {tab === 'dash' && (
         <div className="mx-auto mt-1 flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
           <span>{ago} 갱신 · 60초마다 자동</span>
           {/* 임의 구간 — 둘 다 채워야 적용된다. 프리셋 버튼은 그대로 두고 여기서만 덮어쓴다. */}
@@ -425,8 +445,12 @@ const AdminDashboard = () => {
             </select>
           </label>
         </div>
+        )}
       </header>
 
+      {tab === 'mkt' && <MarketingDashboardPanel />}
+
+      {tab === 'dash' && (
       <main className="mx-auto max-w-5xl space-y-4 px-4 py-4">
         {loadError && (
           <div className="rounded-2xl border border-destructive bg-card p-3 text-sm text-destructive break-keep">
@@ -1179,6 +1203,7 @@ const AdminDashboard = () => {
           방향 판단용이고 소수점은 믿지 마세요. 재방문·기기별 성과는 원천적으로 볼 수 없습니다.
         </p>
       </main>
+      )}
     </div>
   );
 };

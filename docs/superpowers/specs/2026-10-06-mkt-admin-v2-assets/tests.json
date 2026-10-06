@@ -1,0 +1,143 @@
+{
+  "goal": {
+    "period": "2026-10-07~2026-11-06",
+    "revenue_krw": 5000000,
+    "daily_krw": 161290,
+    "single_price_krw": 9900,
+    "payments_if_single": 506
+  },
+  "tests": [
+    {
+      "id": "T1",
+      "stage": "측정",
+      "name": "런칭 3일 기준선",
+      "hypothesis": "(실험 아님) 출처별 퍼널 첫 측정",
+      "metric": "단계별 전환율, 출처별",
+      "rule": "10/10에 방문→결제 비율로 리포트 2절 줄 선택",
+      "start": "2026-10-07",
+      "owner": "aside+product_claude",
+      "status": "진행",
+      "result": "",
+      "updated": "2026-10-06"
+    },
+    {
+      "id": "T2",
+      "stage": "유입(유료)",
+      "name": "메타 광고 30만원, 소재 3~4안 (A 매일 밤 이야기 / B 영상은 보면 끝 / C 제품 소개 캐러셀 / D 속마음 릴스 조건부)",
+      "hypothesis": "제품 소개 캐러셀·릴스 광고의 결제 1건 비용이 객단가보다 싸다",
+      "metric": "1단계: 광고비÷사이트 시작 (src=metaa~metad) / 2단계: 광고비÷결제",
+      "rule": "1단계 10/8~10/11 균등 예산, 시작 1건당 비용 최저 안 1등 → 2단계 10/12~10/15 남은 예산. 결제 1건 비용 ≤ 객단가 50% 추가 예산 제안, > 100% 중단",
+      "start": "2026-10-08",
+      "owner": "user+aside",
+      "status": "준비 (사용자 광고 관리자 로그인 대기)",
+      "result": "",
+      "updated": "2026-10-06",
+      "budget_krw": 300000,
+      "plan": "세션 85qvDiBJFmmYrTCa artifacts/메타광고_30만원_테스트안_2026-10-06.md"
+    },
+    {
+      "id": "T3",
+      "stage": "유입(인스타)",
+      "name": "프로필 개편 전후",
+      "hypothesis": "본 사람 대비 프로필 방문 1.2% → 2%",
+      "metric": "프로필 방문÷본 사람 (주간), 링크 탭",
+      "rule": "2주 평균 1.6% 이상 유지",
+      "start": "2026-10-07",
+      "owner": "aside",
+      "status": "진행 예정",
+      "result": "",
+      "updated": "2026-10-06"
+    },
+    {
+      "id": "T4",
+      "stage": "유입(인스타)",
+      "name": "댓글 키워드 → 자동 DM",
+      "hypothesis": "키워드 DM이 사이트 방문을 더 데려온다",
+      "metric": "?src=igdm 방문, 댓글 수",
+      "rule": "편당 igdm 방문 ≥ 같은 기간 igbio의 30%면 2편 확대",
+      "start": "2026-10-13",
+      "owner": "user(도구)+marketing_claude",
+      "status": "준비",
+      "result": "",
+      "updated": "2026-10-06"
+    },
+    {
+      "id": "T5",
+      "stage": "유입(인스타)",
+      "name": "릴스 형식 v1/v2, 엔딩 A/B",
+      "hypothesis": "v2·B가 본 사람당 팔로우·프로필 방문이 높다",
+      "metric": "게시 2일 후 팔로우율, 프로필 방문",
+      "rule": "편 3개씩 모이면 비교, 1.5배 이상 차이면 기울임",
+      "start": "2026-10-05",
+      "owner": "marketing_claude+aside",
+      "status": "진행",
+      "result": "A 엔딩 2편: 팔로우율 0.28%(엄마 미워), 0.22%(어린이집), 10/6 기준 누적",
+      "updated": "2026-10-06"
+    },
+    {
+      "id": "T6",
+      "stage": "유입(스레드)",
+      "name": "스레드 프로필 링크",
+      "hypothesis": "대표 계정 방문은 결제율이 높다",
+      "metric": "?src=threads 방문·결제율",
+      "rule": "2주 뒤 결제율 > igbio면 제품 이야기 비중 확대 검토",
+      "start": "2026-10-07",
+      "owner": "aside",
+      "status": "진행 예정",
+      "result": "",
+      "updated": "2026-10-06"
+    },
+    {
+      "id": "T7",
+      "stage": "사이트(실험 슬롯)",
+      "name": "랜딩 가격 한 줄 (landing_price)",
+      "hypothesis": "CTA 옆 가격 한 줄이 시작률을 바꾼다",
+      "metric": "방문→시작 (experiments.ts 선언)",
+      "rule": "군당 30건 이상, 95% (코드 규칙)",
+      "start": "2026-10-07 (켜기)",
+      "owner": "product_claude",
+      "status": "런칭일 켜기 대기",
+      "result": "",
+      "updated": "2026-10-06"
+    },
+    {
+      "id": "T8",
+      "stage": "객단가",
+      "name": "묶음 3·5권 첫 2주",
+      "hypothesis": "묶음이 결제 1건 평균을 12,000원 이상으로",
+      "metric": "묶음 비율, 결제 1건 평균",
+      "rule": "2주 뒤 묶음 10% 미만이면 노출 위치 검토",
+      "start": "묶음 켜지는 날",
+      "owner": "product_claude",
+      "status": "출시 시점 확인 중",
+      "result": "",
+      "updated": "2026-10-06"
+    },
+    {
+      "id": "T9",
+      "stage": "사이트(실험 슬롯)",
+      "name": "나중에 아이와 하기",
+      "hypothesis": "부모 혼자 온 방문을 저녁에 다시 데려온다",
+      "metric": "저장 후 재방문→시작",
+      "rule": "재방문 10% 이상 유지",
+      "start": "T7 판정 후",
+      "owner": "product_claude",
+      "status": "대기",
+      "result": "",
+      "updated": "2026-10-06"
+    },
+    {
+      "id": "T10",
+      "stage": "재구매·추천",
+      "name": "완성 화면 추천 안내",
+      "hypothesis": "완성 직후 추천 안내가 추천 유입을 만든다",
+      "metric": "추천 방문→결제",
+      "rule": "구현 여부 먼저 확인",
+      "start": "3주차",
+      "owner": "product_claude",
+      "status": "확인 필요",
+      "result": "",
+      "updated": "2026-10-06"
+    }
+  ]
+}

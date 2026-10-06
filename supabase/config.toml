@@ -65,3 +65,7 @@ verify_jwt = false
 # 토큰 미설정이면 함수가 스스로 503으로 거부한다 — 열린 삭제 엔드포인트가 되지 않게.
 [functions.purge-storage]
 verify_jwt = false
+
+# 마케팅 현황판 조회(임시 창구) — 관리자 전용. 게이트웨이 JWT + 함수 내 is_admin() 이중.
+[functions.mkt-dashboard]
+verify_jwt = true
