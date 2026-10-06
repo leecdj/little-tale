@@ -14,6 +14,12 @@ export interface TalkPageProps {
   item: TalkItem;
   heroName: string;
   /**
+   * 그 **책의** 언어(`"en"`이면 영어 책). 부록 쪽 표식이 이미 같은 축으로 갈린다
+   * (`AppendixSlotPage.tsx` — `lang === "en" ? "Word play" : "낱말놀이"`). 뷰어 언어가 아니라
+   * **책의 언어**다: 한 아이가 한국어 책과 영어 책을 둘 다 가질 수 있다.
+   */
+  lang?: string;
+  /**
    * 뒤 4장 중 몇 번째인가 — **뒤장 통산 번호**(§13.1로 속마음 질문이 맨 앞이라 1·2).
    * 하단 가운데 진행 기호(`BackMatterMark`)의 분자이고, 조각색도 이 숫자가 정한다.
    */
@@ -69,7 +75,14 @@ export function Lines({ lines, heroName, className }: { lines: readonly TalkLine
  * `ParentHelpSheet` 바텀시트로 뜬다. `open`·`picked`는 **여기 TalkPage가 그대로 들고 있다** — 어느
  * 표현(인라인/시트)을 쓰든 같은 state라 질문 말풍선(`talk-ask`)은 그 상태 변화에 전혀 영향받지 않는다.
  */
-export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, variant, className }: TalkPageProps) {
+export function TalkPage({ item, heroName, lang, position, total, roomy, narrow, tts, variant, className }: TalkPageProps) {
+  /* 🔴 **아이가 보는 글자만 갈린다.** 부모 영역(도움말·칩)의 «내용»은 저작이 언어별로 들고
+     있고(`content/talk/en/`), 여기서 갈리는 것은 **틀 문구**다 — 부록이 같은 축으로
+     갈리는 선례 그대로(`AppendixSlotPage` · `ListenAndFind` · `ParentTalkCard`). */
+  const en = lang === "en";
+  const T = en
+    ? { milli: "Milli", help: "A note for grown-ups", learn: "What you learn", why: "Why ask this", mark: "Heart talk", read: "Read to me" }
+    : { milli: "밀리", help: "부모님을 위한 도움말", learn: "알 수 있는 것", why: "묻는 이유", mark: TALK_LABEL, read: "읽어줄게" };
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const { play } = useAppendixAudio(true, tts);
@@ -152,7 +165,7 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
       <div className="flex items-start gap-2.5">
         <BrandFace size={phone ? 36 : 48} />
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="pl-1 text-xs font-semibold text-muted-foreground">밀리</span>
+          <span className="pl-1 text-xs font-semibold text-muted-foreground">{T.milli}</span>
           <div
             data-testid="talk-say"
             className={cn(
@@ -193,7 +206,7 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
               `size="sm"`의 다른 패딩·폰트 스케일까지 같이 빠지므로 `min-h`만 덧대 44px를 명시한다. */}
           {canRead && (
             <Button type="button" variant="default" size="sm" className={cn("self-start rounded-full font-extrabold min-h-[44px]", phone ? "px-3 text-[13px]" : "px-3.5")} onClick={() => void play(readText, { scoped: true })}>
-              <Play aria-hidden /> 읽어줄게
+              <Play aria-hidden /> {T.read}
             </Button>
           )}
         </div>
@@ -209,7 +222,7 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
           onClick={() => setOpen((v) => !v)}
           className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-1 text-left text-sm font-semibold text-muted-foreground"
         >
-          <span>부모님을 위한 도움말</span>
+          <span>{T.help}</span>
           <ChevronDown aria-hidden className={cn("h-[18px] w-[18px] transition-transform duration-200", open && "rotate-180")} />
         </button>
         {open && roomy && (
@@ -217,7 +230,7 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
              🔴 이 블록은 roomy(≥480)에서만 산다 — 건드리지 않는다(위 주석). */
           <div data-testid="talk-help-body" className={cn("flex flex-col", phone ? "gap-2" : "gap-1")}>
             <div className="animate-pop motion-reduce:animate-none flex flex-col px-1">
-              {([["알 수 있는 것", item.help.learn], ["묻는 이유", item.help.why]] as const).map(([lbl, text], i) => (
+              {([[T.learn, item.help.learn], [T.why, item.help.why]] as const).map(([lbl, text], i) => (
                 <div key={lbl} className={cn("grid grid-cols-[5.4em_1fr] items-start gap-x-3.5", phone ? "py-[5px]" : "py-[3px]", i > 0 && "border-t border-border/70")}>
                   <span className="pt-[3px] text-xs font-semibold tracking-wide text-muted-foreground">{lbl}</span>
                   <p className={cn("m-0 break-keep leading-normal text-foreground", phone ? "text-[13px]" : "text-[13.5px]")}>{text}</p>
@@ -247,7 +260,7 @@ export function TalkPage({ item, heroName, position, total, roomy, narrow, tts, 
           ⚠️ 폰에서도 선다 — 부록 폰 리프가 그렇기 때문이고(`AppendixSlotPage`의 「좁은 페이지에서도
              남긴다」), 그 대신 그림 띠의 배지를 걷었다(같은 말을 한 리프에서 두 번 하지 않는다 ·
              `talkPages.tsx`). 세로 비용은 띠가 먼저 양보해 흡수한다(`TALK_BAND_MAX` shrink 999). */}
-      <BackMatterMark label={TALK_LABEL} position={position} total={total} roomy={roomy} testId="talk-page-mark" />
+      <BackMatterMark label={T.mark} position={position} total={total} roomy={roomy} testId="talk-page-mark" />
       {!roomy && (
         <ParentHelpSheet
           open={open}

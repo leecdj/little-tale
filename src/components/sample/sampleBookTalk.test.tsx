@@ -156,14 +156,17 @@ test("ON · 인용문 열쇠가 없는 권 — resolveTalkBook이 못 골라 종
   ]);
 });
 
-/** 영어 책은 런칭 때 토론을 **숨긴다**(스펙 §9) — 낱말놀이 4장은 영어 그대로. */
-test("ON · adventure-s3B(영어) — 토론 숨김, 낱말놀이 4장(Word play)", () => {
+/**
+ * 🔴 **영어 책도 속마음 질문을 받는다**(편집장 2026-10-07 — 스펙 §9의 「런칭 때 숨김, 영어
+ * 토론은 후속」을 그 후속이 닫았다). 종전 이 테스트는 **0장**을 지키고 있었다. 뒤집는 이유:
+ * 결제 문구는 언어를 보지 않고 「속마음 질문 2장」을 약속하는데 영어 책만 낱말놀이 4장을
+ * 받으면 **거짓 약속**이다. 선행조건은 한국어 때와 같고(`talk-content-en` 48/48권) 지금 찬다.
+ */
+test("ON · adventure-s3B(영어) — 속마음 질문 2장 + 낱말놀이 2장(Word play)", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderBook("adventure-s3B");
-  expect(r.talk, "영어 책에 속마음 질문이 섰다 — 스펙 §9는 숨김이다").toBe(0);
-  expect(r.wordplayMarks).toEqual([
-    "Word play 1 / 4", "Word play 2 / 4", "Word play 3 / 4", "Word play 4 / 4",
-  ]);
+  expect(r.talk, "영어 책에 속마음 질문이 안 섰다 — 영어 저작 48/48 뒤에는 서야 한다").toBe(2);
+  expect(r.wordplayMarks).toEqual(["Word play 3 / 4", "Word play 4 / 4"]);
 });
 
 /**
@@ -177,8 +180,9 @@ test("OFF 동일성 — 갈리지 않는 샘플은 ON·OFF 뒤장 마크 HTML이
     return [...container.querySelectorAll('[data-testid="appendix-page-mark"]')]
       .map((m) => m.parentElement!.outerHTML);
   };
-  /* 갈리지 않는 두 사정 — 영어 책(§9 숨김)과 인용문 열쇠가 없는 권(fail-closed). */
-  for (const book of [sampleBookById("adventure-s3B")!, UNRESOLVABLE]) {
+  /* 갈리지 않는 사정은 이제 **하나**다 — 인용문 열쇠가 없는 권(fail-closed).
+     영어 책은 2026-10-07부터 갈린다(바로 위 테스트) — 여기 두면 그 변경을 거꾸로 막는다. */
+  for (const book of [UNRESOLVABLE]) {
     const off = marksHtml(book);
     cleanup(); resetAppendixProgress();
     vi.stubEnv("VITE_BOOK_TALK", "on");
@@ -230,7 +234,12 @@ test("뒤장 총수는 상수 쌍으로 선다 — 숫자를 박지 않는다", 
   expect(WORDPLAY_SLOTS_WITH_TALK + 2).toBe(APPENDIX_PAGE_COUNT);
 });
 
-/** 영어 책 가드는 **플래그와 한 줄에** 있어야 한다 — 따로 두면 한쪽만 지워진다. */
-test("영어 책·플래그 가드가 talkBook 판정 안에 있다", () => {
-  expect(SRC).toMatch(/isBookTalkEnabled\(\) && book\.language === "ko" \? resolveTalkBook\(book\) : null/);
+/**
+ * 🔴 **코퍼스는 책의 언어가 고른다** — 한 줄 안에 있어야 한다. 따로 두면 한쪽만 바뀌어
+ * 영어 책이 한국어 질문을 받는다(그 반대도 같다). 종전 가드는 「영어면 아예 null」이었고,
+ * 영어 저작이 48/48이 된 2026-10-07에 그 계약이 바뀌었다.
+ */
+test("코퍼스 선택이 talkBook 판정과 한 줄에 있다", () => {
+  expect(SRC).toMatch(/resolveTalkBook\(book, book\.language === "en" \? TALK_BOOKS_EN : undefined\)/);
+  expect(SRC).toMatch(/isBookTalkEnabled\(\)/);
 });

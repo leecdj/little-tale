@@ -1,5 +1,10 @@
 import type { TalkBook } from "../../../lib/talk/talkTypes.ts";
 import { MAGIC_TALK_EN } from "./magic.ts";
+import { FAMILY_TALK_EN } from "./family.ts";
+import { ADVENTURE_TALK_EN } from "./adventure.ts";
+import { FRIENDSHIP_TALK_EN } from "./friendship.ts";
+import { GROWTH_TALK_EN } from "./growth.ts";
+import { NATURE_TALK_EN } from "./nature.ts";
 /**
  * 영어 속마음 질문 — `resolveTalkBook(args, TALK_BOOKS_EN)`이 이 하나만 읽는다.
  *
@@ -15,4 +20,9 @@ import { MAGIC_TALK_EN } from "./magic.ts";
  */
 export const TALK_BOOKS_EN: readonly TalkBook[] = [
   ...MAGIC_TALK_EN,
+  ...FAMILY_TALK_EN,
+  ...ADVENTURE_TALK_EN,
+  ...FRIENDSHIP_TALK_EN,
+  ...GROWTH_TALK_EN,
+  ...NATURE_TALK_EN,
 ];

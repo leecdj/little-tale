@@ -48,6 +48,7 @@ import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { buildTalkLeaves } from "@/components/talk/talkPages";
 import { isBookTalkEnabled } from "@/lib/bookTalkFlag";
 import { resolveTalkBook } from "@/lib/talk/resolveTalkBook";
+import { TALK_BOOKS_EN } from "@/content/talk/en";
 import { selectAppendixWords, appendixWordLanguage } from "@/lib/appendix/selectAppendixWords";
 import { appendixEntryPage } from "@/lib/appendix/appendixAccess";
 import { restoreAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
@@ -152,7 +153,10 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
    *    도착해 같은 책 안에서 값이 뒤집히기 때문에 그 축이 있었다.
    */
   const talkBook = useMemo(
-    () => (isBookTalkEnabled() && book.language === "ko" ? resolveTalkBook(book) : null),
+    /* 🔴 영어 샘플(`adventure-s3B`)도 연다 — 저작이 48/48권이 된 2026-10-07부터.
+       코퍼스를 책의 언어로 고르고, 없으면 `resolveTalkBook`이 null을 내 종전 낱말놀이 4장으로
+       조용히 돌아간다(fail-closed). */
+    () => (isBookTalkEnabled() ? resolveTalkBook(book, book.language === "en" ? TALK_BOOKS_EN : undefined) : null),
     [book],
   );
   /**
@@ -357,6 +361,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
                 안 서는 책에 토론만 끼우면 리프는 섰는데 `totalFlipPages`가 안 늘어난다. */
           ...(appendixWords && talkBook
             ? buildTalkLeaves({
+                lang: book.language,
                 book: talkBook,
                 /* 밀리가 부르는 이름은 **주인공**이다(저작 토큰 `{주인공}` — 작가 이름이 아니다). */
                 heroName: book.heroName,
