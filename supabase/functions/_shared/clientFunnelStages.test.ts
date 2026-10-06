@@ -141,10 +141,18 @@ test("🔴 [런칭] 인스타·스레드 계열 출처가 목록에 있다 — �
   // 2026-10-06 실측: 이 일곱이 없어서 `?src=igbio`로 들어온 방문이 전부 `other`로 접혔다.
   // 런칭 주의 질문이 "인스타가 몇 명을 데려왔나"인데, 그 답이 구조적으로 나오지 않는 상태였다.
   // 🔴 이 목록은 마케팅 레포 `ops/link.py`의 `SOURCES`와 한 쌍이다(소스 파일 주석 참조).
-  for (const src of ["igbio", "igstory", "igreel", "igdm", "cardnews", "threads", "igad"]) {
+  for (const src of ["igbio", "igstory", "igreel", "igdm", "cardnews", "threads", "igad",
+                     "metaa", "metab", "metac", "metad"]) {
     assert.equal(normalizeFunnelSource(src), src, `${src}가 other로 접힌다 — 그 채널이 조용히 사라진다`);
     assert.ok((CLIENT_FUNNEL_SOURCES as readonly string[]).includes(src), `${src} 미등록`);
   }
+  // 🔴 밑줄이 든 요청값은 **영원히 매칭되지 않는다**(아래 형식 계약). 그래서 `ad_meta`가 아니라
+  // `admeta`로 등록했다 — 이 단언이 그 실수가 되살아나는 것을 막는다.
+  // 🔴 밑줄이 든 값은 **영원히 매칭되지 않는다**(아래 형식 계약) — 그래서 메타 광고 꼬리표를
+  // `ad_meta`가 아니라 `metaa`~`metad`로 등록했다. 이 단언이 그 실수가 되살아나는 것을 막는다.
+  assert.equal(normalizeFunnelSource("ad_meta"), "direct", "밑줄 값은 형식에서 걸러진다(등록해도 소용없다)");
+  // 소재 넷이 **각자** 서야 한다 — 뭉치면 「어느 소재가 데려왔나」를 못 본다(광고의 목적).
+  assert.equal(new Set(["metaa", "metab", "metac", "metad"].map(normalizeFunnelSource)).size, 4);
   // 꼬리표 형식 계약 — 클라가 `[a-z0-9]{1,12}`로 정제해 보내므로(funnelClient.captureFunnelSource)
   // 12자를 넘거나 대문자·기호가 섞인 값을 목록에 적으면 **영원히 매칭되지 않는다.**
   for (const src of CLIENT_FUNNEL_SOURCES) {
