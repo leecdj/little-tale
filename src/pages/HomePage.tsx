@@ -31,6 +31,8 @@ import { ChoiceDemo } from '@/components/ChoiceDemo';
 import { GamePlayDemo } from '@/components/GamePlayDemo';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { AppendixDemo } from '@/components/AppendixDemo';
+import { LaunchEventBanner } from '@/components/LaunchEventBanner';
+import { HeroTalkCard } from '@/components/HeroTalkCard';
 import { SampleBookDialog, type CoverOrigin } from '@/components/sample/SampleBookDialog';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
 import { SampleCoverArt } from '@/components/sample/SampleCoverArt';
@@ -300,6 +302,14 @@ const HomePage = () => {
           TopNav·Footer는 밖에 남는다 — 랜드마크는 겹치지 않아야 한다. */}
       <main id="main">
 
+      {/* [이벤트 2026-10-06 편집장 확정] 랜딩 맨 위 — 체험권 응모를 인스타로 보낸다.
+          🔴 랜딩에 체험권 언급이 **0건**이었다. 10/7부터 인스타 소개에 체험권이 걸리는데
+             링크를 타고 온 부모가 사이트에서 그 말을 못 봤다.
+          🔴 발표일(10/14 KST)에 **스스로 사라진다** — 끝난 이벤트를 파는 문구가 남으면 안 된다.
+             수명·문구·주소는 `src/lib/launchEvent.ts` 단일 소스(날짜 경계 테스트 포함).
+          ⚠️ `main` 안쪽 맨 위다 — TopNav(랜드마크) 밖으로 내보내면 스킵 링크가 띠를 건너뛴다. */}
+      <LaunchEventBanner />
+
       {/* ========== HERO — Parents-first value proposition ========== */}
       <section className="relative overflow-hidden">
         {/* [2026-09-23 · 편집장 결정 B4 「카드만 도려낸 것처럼」] **우측 색면.**
@@ -391,8 +401,19 @@ const HomePage = () => {
                 올림의 방향만 바뀐 것이고 **기법은 그대로다** — 여전히 translate이고, 여전히
                 px이다. 내부 간격(20/30/88 + 캡션 32)은 한 덩어리로 같이 내려가 그대로 유지된다.
                 🔴 이 값을 다시 만질 때도 `mt`/`pt`로 바꾸지 말 것 — 위 ①②의 실패 이력이 그대로
-                살아 있다(margin은 행 높이에 참여해 lg:min-h로 끊어 둔 결합을 되살린다). */}
-            <div className="lg:-translate-y-[74px]">
+                살아 있다(margin은 행 높이에 참여해 lg:min-h로 끊어 둔 결합을 되살린다).
+
+                [2026-10-06] **74 → 25px** (편집장 「너무 상단에 있어서 오른쪽 주인공 만드는 칸과
+                얼라인이 안 돼 보인다」). 값을 임의로 고른 것이 아니다 — 이 열에 한 줄(속마음
+                약속)과 카드가 붙어 **열이 길어졌고**, 부모가 `lg:items-center`라 길어진 만큼
+                덩어리가 **위로** 밀렸다. 두 번에 걸쳐 쟀다:
+                  · 카드 1장(97px)일 때 — 좌측 top 162 vs 우측 192 → 30 줄여 **44**
+                  · 예시 둘이 도는 카드(135px)로 커진 뒤 — 좌측 top 173 → 19 더 줄여 **25**
+                즉 **카드 높이가 커진 만큼의 절반씩** 다시 떠올랐다(centering의 산수). 기법은
+                그대로 translate다.
+                ⚠️ 이 열의 높이를 또 바꾸면(문구 줄 추가 등) 같은 양만큼 이 값도 다시 재야 한다 —
+                   `items-center`가 높이와 위치를 묶어 두기 때문이다. 재는 법은 BASELINE의 이 절. */}
+            <div className="lg:-translate-y-[25px]">
               {/* 소셜프루프 배지 자리 — 실사용자 수치 확보 전까지 비움.
                   구 "1,200+명" 배지는 pre-launch 허위 표시(표시광고법 리스크)라 제거
                   (2026-07-29 마케팅 감사 F1). 실측 수치가 생기면 서버 카운터 기반으로 복원한다. */}
@@ -443,6 +464,15 @@ const HomePage = () => {
                   동화를 만드는 아이로.
                 </span>
               </h1>
+
+              {/* [릴스→랜딩 다리 2026-10-06] **편집장 확정 문장 — 그대로 둔다.**
+                  릴스가 매일 증명하는 것은 「아이 속마음」인데 큰 글씨는 「동화를 만드는 아이로」다.
+                  둘을 잇는 문장이 첫 화면에 없어서, 릴스를 보고 온 부모가 기대한 것을 **Step 3까지
+                  스크롤해야** 만났다. 이 한 줄과 아래 `HeroTalkCard`가 그 다리다.
+                  ⚠️ 큰 글씨는 안 건드렸다(편집장 지시 「그대로」). */}
+              <p className="mt-4 text-base sm:text-lg leading-relaxed text-muted-foreground text-center sm:text-left break-keep">
+                이야기를 만들고 나면, 우리 아이 속마음을 들을 수 있어요
+              </p>
 
               {/* Trust badges — 안전 배지는 모바일에서도 노출한다.
                   구 hidden sm:flex는 주 트래픽(모바일)에서 핵심 안심 요소를 숨겼다(2026-07-29 마케팅 감사 F13). */}
@@ -500,6 +530,19 @@ const HomePage = () => {
                        굵기는 폭을 늘린다 — 여유 1.4px인 360px에서 볼드를 걸면 즉시 2줄이 된다.
                        즉 **모바일 14는 «안 키운 것»이 아니라 «키울 자리가 없는 것»이다.** */}
               </div>
+
+              {/* [릴스→랜딩 다리 2026-10-06 편집장 확정] **Step 3에 있던 속마음 질문 한 장을
+                  첫 화면으로 올린다.** 위 한 줄이 약속한 것을 이 카드가 바로 보여 준다 —
+                  종전엔 그 증거가 Step 3 시연에만 있어 스크롤해야 만났다.
+
+                  🔴 문구를 여기 적지 않는다 — 샘플북의 **저작 문항**을 `landingTalkDemo`가 푼다.
+                     Step 3 시연(`AppendixDemo`)과 **같은 책**을 보도록 테스트가 대조한다.
+                  🔴 「밀리」 이름은 넣지 않는다(편집장 — 아직 알려지지 않은 이름이다).
+                  ⚠️ **폭 예산은 위 배지 줄과 무관하다** — 이 카드는 `max-w-md`로 자기 폭을 가지고
+                     배지와 같은 줄에 서지 않는다. 그래서 360px 여유 1.4px 계산을 건드리지 않는다.
+                  ⚠️ 자리가 배지 **아래**, 아래 「먼저 구경」 문구 **위**다. 순서가 계약이다:
+                     약속(큰 글씨) → 풀어 쓴 약속(한 줄) → **증거(이 카드)** → 구경 → 만들기. */}
+              <HeroTalkCard />
 
 
               {/* [2026-08-30 편집장] **모바일·태블릿 전용 샘플 진입점.**

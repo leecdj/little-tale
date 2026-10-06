@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { funnelReferral } from '@/lib/funnelClient';
+import { funnelReferral, funnelSource } from '@/lib/funnelClient';
 import { readInvokeError } from './invokeError';
 import type { CreateOrderResult } from './paymentOrder';
 export { isAlreadyPaidOrder } from './paymentOrder';
@@ -166,7 +166,20 @@ export async function createPaymentOrder(storyId?: string): Promise<CreateOrderR
     // [공유 귀속 2026-08-04] 이 세션을 데려온 공유 링크를 함께 넘긴다. 서버가 토큰을
     // share id로 바꿔 원장에 남긴다 — 그래야 K가 "같은 기간 비율"이 아니라
     // **"이 결제가 낳은 결제"**가 된다. 없으면 undefined로 빠지고 결제는 그대로 진행된다.
-    body: { storyId: storyId ?? undefined, referredByShare: funnelReferral() },
+    /**
+     * [결제 귀속 2026-10-06] `source`를 함께 넘긴다 — 서버가 원장에 박아 두면
+     * `payment_confirmed`가 출처를 달고 쌓인다. 종전엔 결제가 전부 `direct`였다.
+     * 🔴 **왜 결제 성공 화면이 아니라 여기인가**: 출처는 `sessionStorage`에 살고, 인스타
+     *    인앱 → 외부 브라우저 전환에서 세션이 갈린다. 결제는 대개 그 전환 뒤에 끝나므로
+     *    성공 화면에서 쏘면 가장 중요한 단계가 가장 잘 소실된다. 결제창을 열기 전인 이
+     *    자리가 출처가 아직 살아 있는 마지막 지점이다.
+     * 🔴 서버는 이 값을 **신뢰하지 않는다** — `normalizeFunnelSource`로 접는다(금액과 같은 원칙).
+     */
+    body: {
+      storyId: storyId ?? undefined,
+      referredByShare: funnelReferral(),
+      source: funnelSource(),
+    },
   });
   if (error) {
     // 🔴 409 already_paid는 "실패"가 아니라 **다른 행동을 하라는 신호**다 — 이미 산 책이니

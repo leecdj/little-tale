@@ -88,6 +88,8 @@
 - [ADR-0015](0015-game-stake-not-punishment.md) — 미니게임 실수 정책 "스테이크≠벌"(칸 -1·바닥 0 허용, 게임오버·초기화 금지 — 운영 규칙 원본은 game-design 스킬 v2.1)
 - [ADR-0016](0016-game-shell-silent-portal-ritual.md) — 게임 셸은 서사를 말하지 않는다(챗 단일 화자 — intro/outro 화면·카피 소멸, 카드 탭=시작, 포털 의식 1.3s, BGM 페이드 브리지, 피날레 가시+자동 복귀) · **결정 2·3(카드탭=시작·포털)은 ADR-0042가 대체**
 
+- [ADR-0065](0065-the-payment-carries-its-source.md) — 결제가 자기 출처를 들고 다닌다(원장에 `funnel_source`, 확정 시 퍼널 축으로) · **F4 PII 가드 계약을 「인자 개수」에서 「무엇이 실리나」로 개정**(정규화 산출물만 허용·`toss-webhook`을 가드 대상에 편입) · `direct`를 허용 목록에 추가
+
 ## 대체된 결정 (superseded)
 
 - [ADR-0027](0027-child-absent-from-book-body.md) — 책 본문에 아이는 등장하지 않는다(저자성은 표지·공유·책장에서만) → **ADR-0062가 대체**(아이가 주인공이 된다 — 다만 2인칭 금지 셋은 0062가 이어받는다)

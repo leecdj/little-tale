@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleCors } from "../_shared/cors.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
+import { normalizeFunnelSource } from "../_shared/clientFunnelStages.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { shouldMockApprove } from "../_shared/paymentGate.ts";
 import { resolveOwnedStoryId } from "../_shared/storyOwnership.ts";
@@ -65,6 +66,15 @@ serve(async (req) => {
     let targetStoryId: string;
     // 원장 pending→confirmed 전이를 *이번 호출*이 수행했는가 — 퍼널 카운트는 전이 1회당 1번만.
     let didConfirmTransition = false;
+    /**
+     * [결제 귀속 2026-10-06] 원장에 적힌 유입 출처. **여기(바깥)에 선언하는 이유**가 있다 —
+     * `ledger`는 실검증 모드 블록 안에만 사는 지역 변수라 아래 퍼널 호출 자리에서 안 보인다.
+     * 🔴 그런데 Deno 함수는 `npm run typecheck`(tsconfig.app.json = 프런트) 범위 **밖**이라,
+     *    거기서 `ledger`를 참조하면 CI가 초록인 채로 **운영에서만 터진다.** 실제로 초안이
+     *    그렇게 쓰였고 스코프를 눈으로 확인해서 잡았다. 블록 밖으로 끌어내 그 경로를 없앤다.
+     * mock 모드는 원장을 읽지 않으므로 `null`로 남고 `direct`로 접힌다(= 오늘과 같은 동작).
+     */
+    let orderFunnelSource: string | null = null;
 
     if (!shouldMockApprove(tossSecret)) {
       // ── 2-A. 실검증 모드 — 원장 대조 후 Toss confirm ──
@@ -72,7 +82,7 @@ serve(async (req) => {
       if (typeof orderId === "string" && orderId.trim() !== "") {
         const { data, error: ledErr } = await admin
           .from("payment_orders")
-          .select("id, story_id, user_id, amount, status, payment_key")
+          .select("id, story_id, user_id, amount, status, payment_key, funnel_source")
           .eq("id", orderId)
           .maybeSingle();
         if (ledErr) {
@@ -80,6 +90,8 @@ serve(async (req) => {
           return errorResponse("order lookup failed", 500);
         }
         ledger = data as PaymentLedgerRow | null;
+        // 승인 판정에는 쓰지 않는다(3중 대조 불변) — 승인 뒤 계측에만 쓴다.
+        orderFunnelSource = ledger?.funnel_source ?? null;
       }
 
       const assessment = assessTossConfirm({
@@ -205,7 +217,18 @@ serve(async (req) => {
     // stories 수렴 재시도)이 전환 지표를 부풀리지 않게 한다. mock 모드는 기존 동작 유지.
     const mockMode = shouldMockApprove(tossSecret);
     if (mockMode || didConfirmTransition) {
-      bumpFunnel("payment_confirmed");
+      /**
+       * [결제 귀속 2026-10-06] 출처를 함께 싣는다 — 이게 없으면 관리자 「유입경로」 표의
+       * 결제 열이 **전부 `direct`** 다(`funnelCounter.ts`가 `p_source`를 그렇게 접는다).
+       * 값의 출처는 **원장**이다(주문 발급 때 서버가 박았다) — 클라가 지금 보내는 값이
+       * 아니다. 그래야 결제 왕복에서 세션이 갈려도 귀속이 살아남는다.
+       *
+       * 🔴 PII 0 계약 그대로다: `normalizeFunnelSource`가 닫힌 허용 목록으로 접으므로
+       *    실리는 것은 채널 라벨뿐이고 개인을 가리킬 수 없다. mock 모드엔 원장이 없어
+       *    `undefined` → `direct`로 접힌다 = **오늘과 같은 동작**(무회귀).
+       */
+      const paidSource = normalizeFunnelSource(orderFunnelSource);
+      bumpFunnel("payment_confirmed", { source: paidSource });
     }
     return successResponse({ ok: true, storyId: targetStoryId, mock: mockMode });
   } catch (error) {

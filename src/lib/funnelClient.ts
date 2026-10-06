@@ -346,7 +346,12 @@ export function funnelReferral(): string | undefined {
   }
 }
 
-function funnelSource(): string {
+/**
+ * [결제 귀속 2026-10-06] `export`가 된 이유: **주문 발급(`createPaymentOrder`)이 같은 값을
+ * 써야 한다.** 결제 확정의 출처를 서버가 알 길이 여기 말고 없다 — 출처는 `sessionStorage`에
+ * 살고 서버는 그걸 못 본다. 복제해서 쓰지 말 것(두 곳이 다른 답을 내면 귀속이 갈린다).
+ */
+export function funnelSource(): string {
   try {
     return sessionStorage.getItem(SRC_KEY) ?? 'direct';
   } catch {
