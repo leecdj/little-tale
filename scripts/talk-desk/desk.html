@@ -1,0 +1,608 @@
+<title>속마음 질문 책상</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* ── 토큰 ─────────────────────────────────────────────────────────────────────
+   제품 토큰(src/index.css)에서 끌어온다 — 이 화면이 보여주는 것이 그 책의 지면이다.
+   paper 40 50% 98% · book-paper 40 70% 94% · ink 28 30% 22% · book-dialogue 14 70% 42% */
+:root{
+  --ground:#FBF7F0; --panel:#FFFFFF; --leaf:#FAF2E3; --rail:#F4EEE4;
+  --line:#E7DED0; --line-2:#F0E9DD;
+  --ink:#3F3326; --ink-2:#6D6050; --ink-3:#9B8E7C;
+  --say:#B64527;            /* 책 대사 — 제품의 --book-dialogue */
+  --edit:#166B57;  --edit-bg:#E7F2ED;
+  --warn:#A32338;  --warn-bg:#FBEAEC;
+  --gold:#C99B53;
+  --shadow:0 1px 2px hsl(28 30% 22% / .05), 0 10px 26px hsl(28 30% 22% / .07);
+  --shadow-sm:0 1px 2px hsl(28 30% 22% / .06);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --ground:#17130F; --panel:#211B16; --leaf:#2A2219; --rail:#1C1713;
+  --line:#352C23; --line-2:#2A231C;
+  --ink:#F0E7D9; --ink-2:#B9AA97; --ink-3:#8B7E6D;
+  --say:#EB9471; --edit:#79CCAF; --edit-bg:#15302A; --warn:#F08B9C; --warn-bg:#331A20;
+  --gold:#D7AE6B;
+  --shadow:0 1px 2px rgb(0 0 0 / .4), 0 12px 30px rgb(0 0 0 / .34);
+  --shadow-sm:0 1px 2px rgb(0 0 0 / .4);
+}}
+:root[data-theme="dark"]{
+  --ground:#17130F; --panel:#211B16; --leaf:#2A2219; --rail:#1C1713;
+  --line:#352C23; --line-2:#2A231C;
+  --ink:#F0E7D9; --ink-2:#B9AA97; --ink-3:#8B7E6D;
+  --say:#EB9471; --edit:#79CCAF; --edit-bg:#15302A; --warn:#F08B9C; --warn-bg:#331A20;
+  --gold:#D7AE6B;
+  --shadow:0 1px 2px rgb(0 0 0 / .4), 0 12px 30px rgb(0 0 0 / .34);
+  --shadow-sm:0 1px 2px rgb(0 0 0 / .4);
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font-family:"IBM Plex Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;
+  font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.serif{font-family:"Gowun Batang","Apple SD Gothic Neo",serif}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border:1px solid transparent;border-radius:9px;
+  padding:7px 13px;font-weight:600;background:transparent;color:inherit;
+  transition:background .14s,border-color .14s,color .14s}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{border-color:var(--line);background:var(--panel);color:var(--ink-2);box-shadow:var(--shadow-sm)}
+.btn:hover{color:var(--ink);border-color:var(--ink-3)}
+.btn.on{background:var(--say);border-color:var(--say);color:#fff}
+.btn[disabled]{opacity:.42;cursor:default;box-shadow:none}
+
+/* ── 머리 ──────────────────────────────────────────────────────────────────── */
+header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--ground) 92%,transparent);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:12px;padding:11px 20px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;line-height:1.2;margin-right:4px}
+.brand b{font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+.brand span{font-size:11px;color:var(--ink-3);letter-spacing:.1em;font-weight:500}
+.nav{display:flex;align-items:center;gap:6px;margin-left:auto}
+.nav .where{font-size:12.5px;color:var(--ink-3);min-width:62px;text-align:center}
+.stat{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-2);
+  padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+.stat b{font-weight:700;font-variant-numeric:tabular-nums}
+.stat.e b{color:var(--edit)} .stat.w b{color:var(--warn)}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.dot.e{background:var(--edit)} .dot.w{background:var(--warn)}
+
+/* ── 틀 ───────────────────────────────────────────────────────────────────── */
+.shell{display:grid;grid-template-columns:272px minmax(0,1fr);gap:0;align-items:start}
+#rail{position:sticky;top:53px;height:calc(100vh - 53px);overflow-y:auto;background:var(--rail);
+  border-right:1px solid var(--line);padding:12px 0 40px}
+.railtop{padding:4px 16px 10px;display:flex;gap:7px;align-items:center}
+.railtop button{padding:4px 9px;font-size:11.5px;border-radius:7px}
+.tgroup{margin-top:6px}
+.tgroup > h3{margin:0;padding:8px 16px 5px;font-size:10.5px;font-weight:700;letter-spacing:.14em;
+  color:var(--ink-3);text-transform:uppercase;position:sticky;top:0;
+  background:color-mix(in srgb,var(--rail) 94%,transparent);backdrop-filter:blur(6px)}
+.bk{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:baseline;width:100%;
+  text-align:left;border-radius:0;border:0;border-left:3px solid transparent;
+  padding:7px 14px 7px 13px;font-weight:500;color:var(--ink-2);font-size:13px}
+.bk:hover{background:color-mix(in srgb,var(--panel) 60%,transparent);color:var(--ink)}
+.bk[aria-current="true"]{background:var(--panel);border-left-color:var(--say);color:var(--ink);
+  font-weight:600;box-shadow:var(--shadow-sm)}
+.bk .cd{font-size:10.5px;color:var(--ink-3);letter-spacing:.02em}
+.bk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk .mk{display:flex;gap:4px;align-items:center;font-size:10px;font-weight:700}
+.bk .mk .n{color:var(--edit)} .bk .mk .wn{color:var(--warn)}
+
+main{padding:22px 28px 180px;max-width:860px}
+
+/* ── 권 머리 ──────────────────────────────────────────────────────────────── */
+.bookhead{margin-bottom:18px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
+  font-weight:700;display:flex;gap:9px;align-items:center}
+.bookhead h2{margin:5px 0 0;font-size:27px;font-weight:700;letter-spacing:-.02em;
+  text-wrap:balance;font-family:"Gowun Batang",serif}
+.bookhead .sub{margin-top:5px;font-size:13px;color:var(--ink-2)}
+
+/* ── 지면 ─────────────────────────────────────────────────────────────────── */
+.leafcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow);margin-top:18px;overflow:hidden}
+.lh{display:flex;align-items:center;gap:9px;padding:13px 18px;border-bottom:1px solid var(--line-2);
+  flex-wrap:wrap}
+.lh .q{font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+.chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);
+  color:var(--ink-3);white-space:nowrap}
+.chip.k{color:var(--say);border-color:color-mix(in srgb,var(--say) 36%,transparent);
+  background:color-mix(in srgb,var(--say) 8%,transparent)}
+.lh .sp{margin-left:auto;display:flex;gap:6px;align-items:center}
+
+.prose{margin:0;padding:12px 18px;background:var(--leaf);border-bottom:1px solid var(--line-2);
+  font-family:"Gowun Batang",serif;font-size:13.5px;line-height:1.85;color:var(--ink-2);
+  white-space:pre-line}
+.prose .cap{display:block;font-family:"IBM Plex Sans KR",sans-serif;font-size:10.5px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin-bottom:5px}
+details.prosewrap > summary{list-style:none;cursor:pointer;padding:9px 18px;font-size:11.5px;
+  color:var(--ink-3);font-weight:600;letter-spacing:.04em;background:var(--leaf);
+  border-bottom:1px solid var(--line-2)}
+details.prosewrap > summary::-webkit-details-marker{display:none}
+details.prosewrap > summary::before{content:"▸ ";color:var(--ink-3)}
+details.prosewrap[open] > summary::before{content:"▾ "}
+details.prosewrap[open] > summary{border-bottom:0}
+
+.block{padding:14px 18px;border-top:1px solid var(--line-2)}
+.block:first-of-type{border-top:0}
+.blabel{font-size:10.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--ink-3);margin-bottom:7px;display:flex;gap:8px;align-items:baseline}
+.blabel em{font-style:normal;letter-spacing:0;text-transform:none;font-weight:500;font-size:11.5px}
+
+/* 칸 — 상자가 아니라 «지면 위의 글자»다. 왼쪽 안내선이 상태를 말한다. */
+.f{position:relative;padding-left:13px;margin-top:4px}
+.f + .f{margin-top:5px}
+.f::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:3px;border-radius:2px;
+  background:var(--line);transition:background .14s}
+.f:hover::before{background:var(--ink-3)}
+.f.ed::before{background:var(--edit)}
+.f.wn::before{background:var(--warn)}
+.f textarea{display:block;width:100%;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:inherit;font:inherit;padding:6px 10px;resize:none;overflow:hidden;
+  transition:background .14s,border-color .14s}
+.f textarea:hover{background:color-mix(in srgb,var(--leaf) 70%,transparent)}
+.f textarea:focus{outline:none;background:var(--leaf);border-color:var(--line)}
+.f.ed textarea{background:var(--edit-bg)}
+.f.wn textarea{background:var(--warn-bg)}
+/* 셈·되돌리기는 평소에 자리를 차지하지 않는다 — 두 줄이 한 호흡으로 읽혀야 지면이다.
+   손을 대거나(hover·focus) 고친 칸·걸린 칸에서만 내려온다. */
+.f .meta{display:none;gap:9px;align-items:baseline;padding:1px 10px 0}
+.f:hover .meta,.f:focus-within .meta,.f.ed .meta,.f.wn .meta{display:flex}
+.f .cnt{font-size:11px;color:var(--ink-3);margin-left:auto}
+.f .cnt.bad{color:var(--warn);font-weight:700}
+.f .undo{padding:1px 7px;font-size:10.5px;font-weight:600;border-radius:6px;border:1px solid var(--line);
+  color:var(--ink-3);visibility:hidden}
+.f.ed .undo{visibility:visible}
+.f .undo:hover{color:var(--ink);border-color:var(--ink-3)}
+.f .was{font-size:11.5px;color:var(--ink-3);padding:0 10px;display:none;overflow-wrap:anywhere}
+.f.ed .was{display:block}
+.f .was s{text-decoration-color:var(--ink-3)}
+.f .bad{font-size:11.5px;color:var(--warn);padding:2px 10px 0;display:flex;flex-direction:column;gap:1px}
+.f .was em{font-style:normal;color:var(--ink-3);letter-spacing:.06em;font-size:10.5px;
+  text-transform:uppercase;font-weight:700;margin-right:5px}
+
+/* 밀리가 말하는 줄 · 질문 — 지면 활자로 */
+.say textarea{font-family:"Gowun Batang",serif;font-size:16.5px;line-height:1.72}
+.ask textarea{font-family:"Gowun Batang",serif;font-size:18.5px;line-height:1.66;font-weight:700;
+  letter-spacing:-.01em}
+.help{background:var(--leaf)}
+.help textarea{font-size:13.5px;line-height:1.7;color:var(--ink-2)}
+.chips .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 10px;align-items:start}
+.chips .row + .row{margin-top:7px}
+.chips .when{font-size:11.5px;color:var(--ink-3);font-weight:600;padding-top:9px;text-align:right}
+.chips .f{margin-top:0}
+.chips textarea{font-size:14px}
+
+/* 책 대사 표시 — “ ” 는 손대지 말라는 신호를 색으로 준다 */
+.hintline{font-size:11.5px;color:var(--ink-3);padding:0 18px 14px}
+.hintline b{color:var(--say);font-weight:600}
+
+/* 권 경고 */
+.bookwarn{margin-top:16px;border:1px solid color-mix(in srgb,var(--warn) 38%,transparent);
+  background:var(--warn-bg);border-radius:12px;padding:12px 15px;font-size:12.5px;color:var(--warn)}
+.bookwarn b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+
+/* ── 트레이 ───────────────────────────────────────────────────────────────── */
+footer{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--panel);
+  border-top:1px solid var(--line);box-shadow:0 -10px 30px hsl(28 30% 22% / .08)}
+.tray{max-height:min(62vh,520px);overflow:auto;border-bottom:1px solid var(--line-2);display:none;
+  padding:14px 20px}
+.tray.open{display:block}
+.tray h4{margin:0 0 8px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3)}
+.tray textarea{width:100%;min-height:220px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;
+  line-height:1.75;background:var(--leaf);color:var(--ink);border:1px solid var(--line);
+  border-radius:10px;padding:12px;resize:vertical;white-space:pre}
+.tray .how{font-size:12px;color:var(--ink-2);margin:0 0 10px;max-width:72ch}
+.fbar{display:flex;align-items:center;gap:10px;padding:10px 20px;flex-wrap:wrap}
+.fbar .grow{margin-left:auto;display:flex;gap:8px}
+#toast{position:fixed;left:50%;bottom:74px;transform:translate(-50%,8px);background:var(--ink);
+  color:var(--ground);padding:9px 17px;border-radius:999px;font-size:13px;font-weight:600;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ── 좁은 화면 ────────────────────────────────────────────────────────────── */
+#railtoggle{display:none}
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  #rail{position:fixed;left:0;top:0;bottom:0;width:286px;height:100vh;z-index:70;
+    transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgb(0 0 0 / .25)}
+  #rail.open{transform:none}
+  #railtoggle{display:inline-block}
+  main{padding:16px 15px 190px}
+  .bookhead h2{font-size:22px}
+  .chips .row{grid-template-columns:minmax(0,1fr)}
+  .chips .when{text-align:left;padding-top:0}
+  .ask textarea{font-size:17px}
+  #scrim{position:fixed;inset:0;background:rgb(0 0 0 / .4);z-index:65;display:none}
+  #scrim.open{display:block}
+  /* 머리의 「경고 N」이 같은 말을 이미 한다 — 좁은 화면에서는 바닥 문장을 접는다 */
+  #warnMsg{display:none!important}
+  .fbar{padding:9px 14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header>
+  <div class="bar">
+    <button class="btn" id="railtoggle" aria-label="권 목차 열기">목차</button>
+    <span class="brand"><b>속마음 질문 책상</b><span>48권 · 96문항</span></span>
+    <span class="stat e"><span class="dot e"></span>고침 <b id="nEdit">0</b></span>
+    <span class="stat w"><span class="dot w"></span>경고 <b id="nWarn">0</b></span>
+    <div class="nav">
+      <button class="btn" id="prev" aria-label="앞 권">‹</button>
+      <span class="where mono" id="where">1 / 48</span>
+      <button class="btn" id="next" aria-label="뒤 권">›</button>
+      <button class="btn on" id="openTray">고친 것 모아 보기</button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav id="rail" aria-label="권 목차">
+    <div class="railtop">
+      <button class="btn" id="onlyEd">고친 권만</button>
+      <button class="btn" id="onlyWn">경고 있는 권만</button>
+    </div>
+    <div id="railList"></div>
+  </nav>
+  <main id="main"></main>
+</div>
+<div id="scrim"></div>
+
+<footer>
+  <div class="tray" id="tray">
+    <h4>돌려줄 것</h4>
+    <p class="how">아래 글을 <b>전부 선택해 복사</b>해서 대화창에 붙여넣어 주세요. 고친 칸만 들어 있고,
+      주소(<span class="mono">권/문항/칸</span>)로 제가 그 자리에 되박습니다. 칸을 비우면
+      <span class="mono">(없음)</span>으로 나갑니다.</p>
+    <textarea id="out" readonly spellcheck="false"></textarea>
+  </div>
+  <div class="fbar">
+    <span class="stat" id="warnMsg" hidden></span>
+    <div class="grow">
+      <button class="btn" id="resetAll" disabled>전부 되돌리기</button>
+      <button class="btn" id="selectAll">전부 선택</button>
+      <button class="btn on" id="copy">복사</button>
+    </div>
+  </div>
+</footer>
+<div id="toast"></div>
+
+<script src="talk-data.js"></script>
+<script>
+/* ────────────────────────────────────────────────────────────────────────────
+   게이트를 화면에서 그대로 돌린다. 숫자·규칙은 scripts/check_talk_content.ts 에서 옮긴 것이고,
+   사람이 고친 워딩이 그 게이트를 통과해야 되박을 수 있다 — 그래서 여기서 미리 보여준다.
+   ──────────────────────────────────────────────────────────────────────────── */
+const D = window.TALK;
+const HERO = D.hero, LIM = D.limits;
+const BOOKS = D.themes.flatMap(t => t.books.map(b => ({...b, theme:t.key, themeKo:t.ko})));
+
+/* src/lib/talk/fillHero.ts 의 미러 — 어절은 «아이 이름이 들어간 뒤»로 센다. */
+const PAIRS = {"이가":["이","가"],"이는":["은","는"],"을를":["을","를"],"이도":["이도","도"]};
+const batchim = n => { const c = n.charCodeAt(n.length-1);
+  return (c < 0xac00 || c > 0xd7a3) ? true : (c - 0xac00) % 28 !== 0; };
+const fillHero = (t, name) => t.replace(/\{주인공(?::([가-힣]+))?\}/g, (_, k) => {
+  if (!k) return name; const p = PAIRS[k]; return p ? name + (batchim(name) ? p[0] : p[1]) : name; });
+const words = t => t.trim().split(/\s+/).filter(Boolean).length;
+const hasWord = (t, w) => t.trim().split(/\s+/)
+  .some(x => x.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") === w);
+const quoteCore = q => q.replace(/[“”"]/g, "").trim();
+const EMOJI = /\p{Extended_Pictographic}/u;
+const quotesIn = s => [...s.matchAll(/“[^”]*”/g)].map(m => m[0]);
+
+/** 한 칸의 위반 — 빈 배열이면 통과. */
+function check(kind, v, book) {
+  const out = [];
+  const t = fillHero(v, HERO).trim();
+  if (kind === "say" || kind === "ask1" || kind === "ask2") {
+    if (!t) out.push("빈 줄은 둘 수 없다");
+    if (words(t) > LIM.words) out.push(`${LIM.words}어절 초과 — 지금 ${words(t)}어절`);
+    if (hasWord(t, "왜")) out.push("‘왜’는 아이에게 추궁으로 들린다 — 전면 금지");
+    if (/라고 말하며/.test(t)) out.push("‘라고 말하며’는 글말 — 입말로");
+    if (/[«»]/.test(t)) out.push("«» 금지");
+    if (EMOJI.test(t)) out.push("이모지 금지");
+    for (const q of quotesIn(v)) if (!book.all.includes(quoteCore(q)))
+      out.push(`“ ” 안의 말이 이 권 본문에 없다 — ${q}`);
+    if (kind === "ask1" && !/(있어|좋겠어)\?$/.test(t))
+      out.push("첫 줄은 「~있어?」 또는 「~좋겠어?」로 끝나야 한다");
+  }
+  if (kind === "help") {
+    if (!v.trim()) out.push("빈 칸은 둘 수 없다");
+    if (v.length > LIM.help) out.push(`${LIM.help}자 초과 — 지금 ${v.length}자`);
+    if (/요[.!?]?$/.test(v.trim()) && !/주세요[.!?]?$/.test(v.trim()))
+      out.push("합니다체로 — ‘~요’ 종결은 걸린다(‘~주세요’만 예외)");
+  }
+  if (kind === "chip" || kind === "chip3") {
+    if (!v.trim()) out.push("빈 칸은 둘 수 없다");
+    if (v.length > LIM.chip) out.push(`${LIM.chip}자 초과 — 지금 ${v.length}자`);
+    if (kind === "chip3" && !v.startsWith("그 얘기도 좋아"))
+      out.push("「그 얘기도 좋아」로 시작해야 한다");
+  }
+  return out;
+}
+
+/* ── 칸 목록 ────────────────────────────────────────────────────────────────
+   주소 = 권코드/문항/칸. 통짜 번호를 쓰지 않는 이유 = 권이 늘거나 순서가 바뀌어도 자리가 안 밀린다. */
+function slots(book) {
+  const out = [];
+  for (const it of book.items) {
+    it.say.forEach((v, i) => out.push({ a:`${book.code}/${it.n}/say${i+1}`, kind:"say", v, it }));
+    out.push({ a:`${book.code}/${it.n}/ask1`, kind:"ask1", v:it.ask[0], it });
+    out.push({ a:`${book.code}/${it.n}/ask2`, kind:"ask2", v:it.ask[1], it });
+    out.push({ a:`${book.code}/${it.n}/learn`, kind:"help", v:it.learn, it });
+    out.push({ a:`${book.code}/${it.n}/why`, kind:"help", v:it.why, it });
+    it.chips.forEach((c, i) => out.push({
+      a:`${book.code}/${it.n}/chip${i+1}`, kind:i===2?"chip3":"chip", v:c.say, it }));
+  }
+  return out;
+}
+const ORIG = new Map(), KIND = new Map(), BOOKOF = new Map();
+for (const b of BOOKS) for (const s of slots(b)) { ORIG.set(s.a, s.v); KIND.set(s.a, s.kind); BOOKOF.set(s.a, b); }
+
+/* ── 저장 ──────────────────────────────────────────────────────────────────
+   칸마다 «저장 당시의 원본»을 같이 적어 둔다. 원본이 그새 바뀐 칸은 몰래 덮지 않는다 —
+   덮으면 적용된 워딩이 안 먹은 것처럼 보인다(copydesk 2026-08-23 사고). */
+const LS = "talk-desk:v1";
+let SAVED = {}; try { SAVED = JSON.parse(localStorage.getItem(LS) || "{}"); } catch {}
+const EDIT = new Map();
+for (const [a, rec] of Object.entries(SAVED)) {
+  if (!ORIG.has(a)) continue;
+  if (rec.o === ORIG.get(a) && rec.v !== ORIG.get(a)) EDIT.set(a, rec.v);
+}
+function save() {
+  const o = {};
+  for (const [a, v] of EDIT) o[a] = { v, o: ORIG.get(a) };
+  SAVED = o; try { localStorage.setItem(LS, JSON.stringify(o)); } catch {}
+}
+const val = a => EDIT.has(a) ? EDIT.get(a) : ORIG.get(a);
+
+/* ── 셈 ───────────────────────────────────────────────────────────────────── */
+function bookState(b) {
+  let ed = 0, wn = 0;
+  for (const s of slots(b)) {
+    const v = val(s.a);
+    if (v !== ORIG.get(s.a)) ed++;
+    wn += check(s.kind, v, b).length;
+  }
+  return { ed, wn: wn + branchWarn(b).length };
+}
+/** 분기 모호성 — 이 권의 인용문이 형제 분기 산문에도 전부 있으면 런타임이 두 권을 못 가른다. */
+function branchWarn(b) {
+  const qs = b.items.flatMap(it => [
+    ...it.say.map((_, i) => val(`${b.code}/${it.n}/say${i+1}`)),
+    val(`${b.code}/${it.n}/ask1`), val(`${b.code}/${it.n}/ask2`),
+  ]).flatMap(quotesIn);
+  if (!qs.length) return ["이 권에 책 대사(“ ”)가 하나도 없다 — 형제 분기와 구분할 열쇠가 사라진다"];
+  if (b.sib && qs.every(q => b.sib.includes(quoteCore(q))))
+    return ["이 권의 책 대사가 형제 분기 본문에도 전부 있다 — 두 권을 구분하지 못해 질문 2장이 안 뜬다"];
+  return [];
+}
+
+/* ── 그리기 ───────────────────────────────────────────────────────────────── */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+let cur = 0, filter = null;
+
+function railHTML() {
+  return D.themes.map(t => {
+    const rows = t.books.map(b => {
+      const i = BOOKS.findIndex(x => x.code === b.code);
+      const st = bookState(b);
+      if (filter === "ed" && !st.ed) return "";
+      if (filter === "wn" && !st.wn) return "";
+      return `<button class="bk" data-go="${i}" aria-current="${i === cur}">
+        <span class="cd mono">s${b.code.slice(-2)}</span>
+        <span class="nm">${esc(b.title || b.bg)}</span>
+        <span class="mk">${st.ed ? `<i class="n">${st.ed}</i>` : ""}${st.wn ? `<i class="wn">!${st.wn}</i>` : ""}</span>
+      </button>`;
+    }).join("");
+    return rows ? `<div class="tgroup"><h3>${t.ko}</h3>${rows}</div>` : "";
+  }).join("");
+}
+
+function fieldHTML(a, cls, extra) {
+  const v = val(a), o = ORIG.get(a), kind = KIND.get(a), b = BOOKOF.get(a);
+  const bad = check(kind, v, b);
+  const ed = v !== o;
+  const lim = kind === "help" ? LIM.help : (kind === "chip" || kind === "chip3") ? LIM.chip : null;
+  const cnt = lim ? `${v.length} / ${lim}자`
+    : `${words(fillHero(v, HERO))} / ${LIM.words}어절`;
+  return `<div class="f ${cls} ${ed ? "ed" : ""} ${bad.length ? "wn" : ""}" data-a="${a}">
+    <textarea rows="1" spellcheck="false" aria-label="${esc(extra || a)}">${esc(v)}</textarea>
+    <div class="meta">
+      <button class="undo" type="button">되돌리기</button>
+      <span class="cnt mono ${bad.length ? "bad" : ""}">${cnt}</span>
+    </div>
+    <div class="was"><em>본래</em><s>${esc(o)}</s></div>
+    ${bad.length ? `<div class="bad">${bad.map(x => `<span>⚠ ${esc(x)}</span>`).join("")}</div>` : ""}
+  </div>`;
+}
+
+function itemHTML(b, it) {
+  const sayF = it.say.map((_, i) =>
+    fieldHTML(`${b.code}/${it.n}/say${i+1}`, "say", `밀리가 말하는 ${i+1}째 줄`)).join("");
+  const chips = it.chips.map((c, i) => `<div class="row">
+      <span class="when">${esc(c.when)}</span>
+      ${fieldHTML(`${b.code}/${it.n}/chip${i+1}`, "", `${c.when} 되묻는 말`)}
+    </div>`).join("");
+  return `<section class="leafcard">
+    <div class="lh">
+      <span class="q">속마음 질문 ${it.n === 1 ? "①" : "②"}</span>
+      <span class="chip k">${esc(it.kindKo)}</span>
+      <span class="chip">본문 ${it.page}쪽</span>
+    </div>
+    <details class="prosewrap" ${it.n === 1 ? "open" : ""}>
+      <summary>이 질문이 가리키는 쪽 — 본문 ${it.page}쪽 <span style="font-weight:400">(%…% 자리는 아이가 고른 카드가 꽂힌다)</span></summary>
+      <p class="prose">${esc(it.prose)}</p>
+    </details>
+    <div class="block say">
+      <div class="blabel">밀리가 먼저 말한다 <em>그 쪽 그림에 보이는 것만 · 한 줄 ${LIM.words}어절까지</em></div>
+      ${sayF}
+    </div>
+    <div class="block ask">
+      <div class="blabel">그리고 묻는다 <em>첫 줄은 예·아니오로 답할 수 있게, 둘째 줄은 장면을</em></div>
+      ${fieldHTML(`${b.code}/${it.n}/ask1`, "", "질문 첫 줄")}
+      ${fieldHTML(`${b.code}/${it.n}/ask2`, "", "질문 둘째 줄")}
+    </div>
+    <div class="block help">
+      <div class="blabel">부모 도움말 <em>합니다체 · 각 ${LIM.help}자까지</em></div>
+      ${fieldHTML(`${b.code}/${it.n}/learn`, "", "무엇을 알 수 있나")}
+      ${fieldHTML(`${b.code}/${it.n}/why`, "", "왜 이렇게 묻나")}
+    </div>
+    <div class="block chips">
+      <div class="blabel">아이가 이렇게 답하면 <em>되묻는 말 · 각 ${LIM.chip}자까지</em></div>
+      ${chips}
+    </div>
+    <p class="hintline"><b>“ ”</b> 안의 말과 <b>{주인공:이가}</b> 토큰은 그대로 두세요 —
+      앞의 것은 이 권을 알아보는 열쇠고, 뒤의 것은 아이 이름이 들어가는 자리입니다.</p>
+  </section>`;
+}
+
+function render() {
+  const b = BOOKS[cur];
+  const bw = branchWarn(b);
+  $("#main").innerHTML = `
+    <div class="bookhead">
+      <div class="eyebrow"><span>${esc(b.themeKo)}</span><span>·</span><span>${esc(b.bg)}</span>
+        <span>·</span><span>${b.branch}분기</span></div>
+      <h2>${esc(b.title || `${b.bg} ${b.branch}권`)}</h2>
+      <div class="sub mono">${esc(b.code)}${b.title ? "" : ` · <span class="chip">제목 미등재</span>`}</div>
+    </div>
+    ${bw.length ? `<div class="bookwarn"><b>이 권이 위험하다</b>${bw.map(esc).join("<br>")}</div>` : ""}
+    ${b.items.map(it => itemHTML(b, it)).join("")}`;
+  $("#railList").innerHTML = railHTML();
+  $("#where").textContent = `${cur + 1} / ${BOOKS.length}`;
+  $("#prev").disabled = cur === 0;
+  $("#next").disabled = cur === BOOKS.length - 1;
+  document.querySelectorAll("#main textarea").forEach(grow);
+  wireFields();
+  wireRail();
+  tally();
+}
+
+function grow(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
+
+/* 🔴 본문과 레일의 배선을 갈라 둔다. 한 함수로 묶으면 레일을 다시 그릴 때마다(타자마다)
+   본문 칸에 input 리스너가 **한 겹 더** 붙어, 한 번 누른 타자가 여러 번 처리된다. */
+function wireFields() {
+  document.querySelectorAll("#main .f").forEach(f => {
+    const a = f.dataset.a, ta = $("textarea", f);
+    ta.addEventListener("input", () => {
+      if (ta.value === ORIG.get(a)) EDIT.delete(a); else EDIT.set(a, ta.value);
+      save(); grow(ta); repaint(f, a); tally();
+    });
+    $(".undo", f).addEventListener("click", () => {
+      ta.value = ORIG.get(a); EDIT.delete(a); save(); grow(ta); repaint(f, a); tally(); ta.focus();
+    });
+  });
+}
+
+function wireRail() {
+  document.querySelectorAll("#railList .bk").forEach(btn =>
+    btn.addEventListener("click", () => { cur = +btn.dataset.go; closeRail(); render();
+      window.scrollTo({ top: 0, behavior: "instant" }); }));
+}
+
+/** 레일만 다시 — 배지(고침·경고)가 바뀌었을 때. 본문 배선은 건드리지 않는다. */
+function redrawRail() { $("#railList").innerHTML = railHTML(); wireRail(); }
+
+/** 그 칸만 다시 칠한다 — 전체를 다시 그리면 타자 중에 포커스가 날아간다. */
+function repaint(f, a) {
+  const v = val(a), kind = KIND.get(a), b = BOOKOF.get(a);
+  const bad = check(kind, v, b);
+  f.classList.toggle("ed", v !== ORIG.get(a));
+  f.classList.toggle("wn", bad.length > 0);
+  const lim = kind === "help" ? LIM.help : (kind === "chip" || kind === "chip3") ? LIM.chip : null;
+  const cnt = $(".cnt", f);
+  cnt.textContent = lim ? `${v.length} / ${lim}자` : `${words(fillHero(v, HERO))} / ${LIM.words}어절`;
+  cnt.classList.toggle("bad", bad.length > 0);
+  let box = $(".bad", f);
+  if (bad.length) {
+    if (!box) { box = document.createElement("div"); box.className = "bad"; f.appendChild(box); }
+    box.innerHTML = bad.map(x => `<span>⚠ ${esc(x)}</span>`).join("");
+  } else if (box) box.remove();
+}
+
+let trayTimer = null;
+function tally() {
+  let ed = 0, wn = 0;
+  for (const b of BOOKS) { const s = bookState(b); ed += s.ed; wn += s.wn; }
+  $("#nEdit").textContent = ed;
+  $("#nWarn").textContent = wn;
+  $("#resetAll").disabled = !ed;
+  const wm = $("#warnMsg");
+  wm.hidden = !wn;
+  wm.innerHTML = `<span class="dot w"></span>게이트에 걸리는 칸이 <b>${wn}</b>개 있습니다 — 그대로 보내도 되지만, 제가 되박을 때 막힙니다`;
+  // 레일 배지와 트레이는 타자마다 전부 훑어야 하므로 한 박자 늦춘다
+  clearTimeout(trayTimer);
+  trayTimer = setTimeout(() => { redrawRail(); $("#out").value = sheet(); }, 180);
+}
+
+/** 돌려줄 글 — 주소 + 고친 값. 근거(규칙)와 남은 경고를 같이 싣는다. */
+function sheet() {
+  const L = ["# 속마음 질문 — 고친 칸"];
+  const rows = [];
+  for (const b of BOOKS) for (const s of slots(b)) {
+    const v = val(s.a);
+    if (v !== ORIG.get(s.a)) rows.push(`${s.a}: ${v.trim() === "" ? "(없음)" : v.replace(/\n/g, "//")}`);
+  }
+  L.push("", `## 고친 칸 (${rows.length})`);
+  L.push(...(rows.length ? rows : ["(없음 — 워딩 그대로 간다)"]));
+  const warns = [];
+  for (const b of BOOKS) {
+    for (const w of branchWarn(b)) warns.push(`${b.code}: ${w}`);
+    for (const s of slots(b)) for (const w of check(s.kind, val(s.a), b)) warns.push(`${s.a}: ${w}`);
+  }
+  if (warns.length) {
+    L.push("", `## 게이트에 걸리는 칸 (${warns.length}) — 되박기 전에 확인이 필요하다`);
+    L.push(...warns);
+  }
+  L.push("", "## 주소 읽는 법", "권코드/문항번호/칸이름 — 예: magic-s0A/2/ask1 = 마법 숲 A권, 속마음 질문 ②, 질문 첫 줄",
+    "say1·say2 = 밀리가 먼저 말하는 줄 · ask1·ask2 = 질문 두 줄 · learn·why = 부모 도움말 · chip1~3 = 되묻는 말");
+  return L.join("\n");
+}
+
+/* ── 손잡이 ───────────────────────────────────────────────────────────────── */
+function toast(m) {
+  const t = $("#toast"); t.textContent = m; t.classList.add("on");
+  clearTimeout(t.__h); t.__h = setTimeout(() => t.classList.remove("on"), 1800);
+}
+const closeRail = () => { $("#rail").classList.remove("open"); $("#scrim").classList.remove("open"); };
+$("#railtoggle").addEventListener("click", () => {
+  $("#rail").classList.toggle("open"); $("#scrim").classList.toggle("open"); });
+$("#scrim").addEventListener("click", closeRail);
+$("#prev").addEventListener("click", () => { if (cur > 0) { cur--; render(); window.scrollTo({top:0}); } });
+$("#next").addEventListener("click", () => { if (cur < BOOKS.length - 1) { cur++; render(); window.scrollTo({top:0}); } });
+$("#openTray").addEventListener("click", () => {
+  const t = $("#tray"); t.classList.toggle("open");
+  $("#openTray").textContent = t.classList.contains("open") ? "접기" : "고친 것 모아 보기";
+  if (t.classList.contains("open")) { $("#out").value = sheet(); $("#out").scrollIntoView({block:"nearest"}); }
+});
+for (const [id, key] of [["onlyEd","ed"],["onlyWn","wn"]]) {
+  $("#" + id).addEventListener("click", () => {
+    filter = filter === key ? null : key;
+    $("#onlyEd").classList.toggle("on", filter === "ed");
+    $("#onlyWn").classList.toggle("on", filter === "wn");
+    redrawRail();
+  });
+}
+$("#resetAll").addEventListener("click", () => {
+  if (!EDIT.size) return;
+  if (!confirm(`고친 ${EDIT.size}칸을 전부 본래 문장으로 되돌립니다. 되돌릴 수 없습니다.`)) return;
+  EDIT.clear(); save(); render(); toast("전부 되돌렸습니다");
+});
+$("#selectAll").addEventListener("click", () => {
+  const t = $("#tray"); if (!t.classList.contains("open")) $("#openTray").click();
+  const o = $("#out"); o.focus(); o.select(); toast("전부 선택했습니다 — ⌘C로 복사하세요");
+});
+$("#copy").addEventListener("click", async () => {
+  const s = sheet();
+  try { await navigator.clipboard.writeText(s); toast(`고친 ${EDIT.size}칸을 복사했습니다`); }
+  catch { $("#selectAll").click(); }
+});
+addEventListener("resize", () => document.querySelectorAll("#main textarea").forEach(grow));
+if (document.fonts && document.fonts.ready)
+  document.fonts.ready.then(() => document.querySelectorAll("#main textarea").forEach(grow));
+render();
+</script>
