@@ -20,7 +20,7 @@ import { sfxLibraryResume } from '@/lib/uxSfx';
 // [2026-08-15] `pagesLengthOf`·`firstPageImageUrlOf`를 더는 안 쓴다 — 목록 쿼리가 `pages`를
 // 받지 않고 PostgREST 계산 필드(`page_count`·`first_page_image_url`)가 그 두 값을 직접 준다.
 // 두 헬퍼는 그 계산 필드의 **의미 기준**으로 남아 있고 각자의 테스트가 잠근다(SQL이 이 규칙을 옮긴 것).
-import { libraryCardKind } from '@/lib/libraryCardKind';
+import { libraryCardKind, chatUnfinishedBy } from '@/lib/libraryCardKind';
 import { resolveLibraryCardArt, withSubjectParticle, type LibraryCardArt } from '@/lib/libraryCardArt';
 import { deleteStoryEverywhere, loadAllInProgress } from '@/lib/storyPersistence';
 import { dbRowToSavedStory, type AdoptableStory } from '@/lib/dbResume';
@@ -226,6 +226,18 @@ const MyLibrary = () => {
              *    (근거·순서 = storyPersistence.ts의 IN_PROGRESS_LIST_COLUMNS 주석).
              */
             pagesLength: typeof r.row.page_count === 'number' ? r.row.page_count : 0,
+            /**
+             * 🔴 **결제했어도 챗이 안 끝났으면 이 목록에 남는다** (2026-10-06 · 편집장 실사고).
+             *
+             * 위 주석("paid는 여기서 걸러져 완성 탭 슬롯으로 간다 — 이 목록엔 미결제만 남는다")은
+             * 결제가 **챗이 끝난 뒤** 일어난다는 전제였다. ADR-0049가 결제를 **챗 중간**(첫 유료
+             * 질문 Q4)으로 옮겨 그 전제가 깨졌다 — 편집장이 결제하고 Q4에서 나가니
+             * `paid`가 이어하기 카드를 삼켜 **자기 이야기로 돌아갈 길이 0개**가 됐다.
+             *
+             * `current_question`은 `IN_PROGRESS_LIST_COLUMNS`가 이미 받아 온다(새 왕복 0).
+             * 판정은 `chatUnfinishedBy` — 증명될 때만 참이라 애매한 자리는 종전대로 간다.
+             */
+            chatUnfinished: chatUnfinishedBy(r.row.current_question, SPROUT_QUESTIONS),
           });
           if (kind !== 'preview-ready' && kind !== 'chat-in-progress') return [];
           const raw = r.row as { final_title?: unknown; title?: unknown; character_data?: { name?: unknown } | null };
@@ -311,9 +323,16 @@ const MyLibrary = () => {
           // status='completed'만 보고, 이어하기 카드는 paid면 null을 돌려주므로
           // 어디에도 안 나타났다 — 그래서 "책이 안 보여서 다시 결제"가 실제로 발생했다(#651 원장).
           // 기존 두 필터는 각각 이유가 있어(입고 연출 / 챗 회귀 방지) **건드리지 않고** 슬롯만 더한다.
+          /**
+           * 🔴 `current_question`을 같이 받는다 (2026-10-06). 결제가 챗 **중간**에 일어나므로
+           *    (ADR-0049 · 첫 유료 질문 Q4) 「paid + in-progress」가 더는 「그림 굽는 중」과
+           *    같은 뜻이 아니다. 챗이 안 끝난 책은 **이어하기 탭이 가져가야 한다** —
+           *    여기 남겨 두면 ①한 책이 두 탭에 동시에 뜨고(ADR-0030 분할 위반)
+           *    ②이 카드는 `/preview/:id`로만 보내 **빈 책**이 열린다(편집장 실사고).
+           */
           supabase
             .from('stories')
-            .select('id, final_title, title, last_saved_at')
+            .select('id, final_title, title, last_saved_at, current_question')
             .eq('child_profile_id', profileId)
             .eq('status', 'in-progress')
             .eq('payment_status', 'paid')
@@ -330,10 +349,17 @@ const MyLibrary = () => {
         }));
         setCompletedStorybooks(books);
 
-        setPaidInProgress((paidRes.data || []).map((r) => ({
-          id: r.id,
-          title: r.final_title || r.title || '나만의 동화책',
-        })));
+        /**
+         * 🔴 **챗이 안 끝난 책은 이 슬롯이 가져가지 않는다** (2026-10-06 · 편집장 실사고).
+         * 같은 판정(`chatUnfinishedBy`)을 두 목록이 공유해야 **한 row = 한 카드**가 유지된다
+         * (ADR-0030). 위 이어하기 목록이 그 책을 `chat-in-progress`로 집어 가므로 여기선 빠진다.
+         */
+        setPaidInProgress((paidRes.data || [])
+          .filter((r) => !chatUnfinishedBy(r.current_question, SPROUT_QUESTIONS))
+          .map((r) => ({
+            id: r.id,
+            title: r.final_title || r.title || '나만의 동화책',
+          })));
       // [S18 · 감사 E-1] 입고 연출 후보 계산만 여기서 — 지난 방문 이후 새로 들어온 책.
       //   첫 방문은 기준선만 세우고 연출 0(전 권 동시 반짝 방지 — libraryArrival).
       //   ⚠️ markBooksSeen("봤음" 기록)은 여기서 하지 않는다. 기본 탭이 '진행 중'이라
