@@ -74,6 +74,23 @@ export function checkTalkBook(book: TalkBook, prose: string | null): string[] {
       if (/[«»]/.test(t)) report(`«» 금지: ${t}`);
       if (EMOJI.test(t)) report(`이모지: ${t}`);
     }
+    /*
+      🔴 **규칙 D — 밀리는 «전해 주는 사람»이다**(스펙 §13.6 · 편집장 2026-10-06 승인).
+         인용(“ ”)이 **없는** 장면 줄은 「-었대」로 끝나고, 인용이 **든** 줄은 「하고 외쳤어」를
+         그대로 둔다(아이가 소리 내어 한 말을 전언으로 접지 않는다). 인용 줄 머리의
+         「그래서·그랬더니·그러고는」은 「그러곤」으로 짧게.
+      왜 기계가 보나: 이건 취향이 아니라 **닫힌 규칙**이고, 저작이 한 번 더 돌 때 조용히
+         옛 말투로 되돌아간 전례가 바로 있다 — 1차 적용이 마법 8권을 건너뛰어 랜딩 시연이
+         여는 책만 옛 말투로 남았고, **사람 눈이 아니라 시연 화면에서** 드러났다(2026-10-07).
+         48권을 눈으로 다시 읽는 대신 여기서 센다.
+      ⚠️ `say`에만 건다 — 질문(`ask`)은 아이에게 묻는 말이라 「-대」가 아니다.
+    */
+    for (const ln of it.say) {
+      const t = lineToText(ln, HERO);
+      const quoted = ln.some((p) => typeof p !== "string");
+      if (!quoted && /어[.]$/.test(t)) report(`장면 줄은 「-대」로 끝난다(규칙 D · §13.6): ${t}`);
+      if (quoted && /^(그래서|그랬더니|그러고는) /.test(t)) report(`인용 줄 머리는 「그러곤」(규칙 D · §13.6): ${t}`);
+    }
     if (it.say.length < 1 || it.say.length > 3) report(`say는 1~3줄(${it.say.length})`);
     if (it.ask.length !== 2) report(`ask는 2줄(${it.ask.length})`);
     /*
