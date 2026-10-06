@@ -42,7 +42,6 @@ export const FUNNEL_CHAIN: readonly string[] = [
   'story_start_clicked',
   'preview_reached',
   'paywall_shown',
-  'account_created',
   'payment_started',
   'payment_confirmed',
   'book_completed',
@@ -52,7 +51,19 @@ export const FUNNEL_CHAIN: readonly string[] = [
  * 퍼널 **옆**에 붙는 샛길 — 단계가 아니다. 차례에 끼우면 이탈률 계산이 거짓말을 한다.
  * 화면은 이걸 막대 아래 한 줄로 따로 적는다(「게이트 비용」).
  */
-export const FUNNEL_SIDE_BRANCHES: readonly string[] = ['chat_gate_blocked', 'chat_gate_returned'];
+export const FUNNEL_SIDE_BRANCHES: readonly string[] = [
+  'chat_gate_blocked',
+  'chat_gate_returned',
+  /**
+   * 🔴 `account_created`는 **단계가 아니다** (검수 지적 2026-10-07 — 「로그인 벽」과 같은 종류).
+   * 발화처는 `src/pages/Login.tsx` 한 곳뿐이고 **신규 가입 성공 때만** 쏜다 — 이미 계정이
+   * 있는 사람은 거치지 않고 바로 결제로 간다. 리포가 이미 두 곳에 적어 둔 사실이다
+   * (`docs/specs/2026-07-30-inline-claim-on-duplicate-email.md` 「신규 가입만 센다」 ·
+   *  `docs/audits/2026-08-02-library-persistence-audit.md` 「paywall_shown↔payment_started 사이가 빈다」).
+   * 차례에 두면 `결제창 10 → 계정 만듦 2`가 「80% 이탈 — 가장 큰 구멍」으로 뜬다.
+   */
+  'account_created',
+];
 
 /** 차례대로 정렬하고 샛길·미등재를 뺀다. 화면과 판정이 **같은 줄 세우기**를 쓰게 하는 한 곳. */
 export function funnelChainRows(rows: FunnelStageRow[]): FunnelStageRow[] {

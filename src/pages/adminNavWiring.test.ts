@@ -20,8 +20,12 @@ const codeOnly = SRC.split("\n").filter((l) => !l.trim().startsWith("*") && !l.t
 test("🔴 [숨은 토글 0] 숫자 카드가 화면을 바꾸지 않는다 — 이동은 탭으로만", () => {
   assert.ok(!/const \[focus, setFocus\]/.test(codeOnly), "focus 상태가 되살아났다 — 숨은 토글의 뿌리다");
   assert.ok(!/pickFocus\(/.test(codeOnly), "pickFocus가 되살아났다");
-  const cards = codeOnly.match(/<KpiCard[^/]*onClick=/g) ?? [];
-  assert.deepEqual(cards, [], "KpiCard에 onClick이 붙었다 — 누르면 뭔가 바뀌는데 그걸 말해 주는 표시가 없다");
+  // 🔴 종전 정규식 `<KpiCard[^/]*onClick=`은 sub의 `${a}/${b}`에서 끊겨 재도입을 못 잡았다(검수 지적).
+  //    그래서 «KpiCard가 버튼인가»를 정의부에서 직접 본다 — 누를 게 없는 칸이 눌러 보이면 안 된다.
+  const def = codeOnly.slice(codeOnly.indexOf("function KpiCard("), codeOnly.indexOf("function Section("));
+  assert.ok(def.length > 50, "KpiCard 정의를 못 찾았다 — 리팩터 시 이 가드도 갱신");
+  assert.ok(!/<button/.test(def), "KpiCard가 다시 <button>이 됐다 — 눌러 보이는데 아무 일도 안 일어난다");
+  assert.ok(!/onClick/.test(def), "KpiCard에 onClick이 돌아왔다 — 이동은 탭이 한다");
 });
 
 test("🔴 [탭] 모든 절이 탭 하나에 속한다 — 탭 밖에 떠다니는 절이 없다", () => {
@@ -32,10 +36,27 @@ test("🔴 [탭] 모든 절이 탭 하나에 속한다 — 탭 밖에 떠다니�
   for (const id of ids) {
     assert.ok(declared.includes(id), `TABS에 없는 탭 '${id}'을 쓴다 — 영영 안 보이는 절이 된다`);
   }
-  // 열고 닫는 수가 같아야 한다(한쪽이 모자라면 빌드가 깨지지만, 수를 세어 두면 의도가 남는다).
   const opens = (codeOnly.match(/&& \(<>/g) ?? []).length;
   const closes = (codeOnly.match(/<\/>\)\}/g) ?? []).length;
   assert.equal(opens, closes, "탭 블록의 여닫이 수가 다르다");
+});
+
+test("🔴 [조용한 손실] 탭 블록 **밖**에 떠 있는 절이 0개다", () => {
+  /**
+   * 종전 가드는 탭 id와 여닫이 수만 봐서, 절 하나를 통째로 지우거나 탭 밖으로 빼도 통과했다
+   * (검수 지적 2026-10-07). 탭 밖에 있으면 **모든 탭에 뜬다** — 구조가 조용히 무너진다.
+   * 그래서 본문을 탭 블록 기준으로 잘라, 밖에 남은 `<Section`을 센다.
+   */
+  const main = codeOnly.slice(codeOnly.indexOf("<main className="));
+  let outside = 0, depth = 0;
+  for (const line of main.split("\n")) {
+    if (/&& \(<>/.test(line)) depth++;
+    else if (/<\/>\)\}/.test(line)) depth = Math.max(0, depth - 1);
+    else if (/<Section[\s>]/.test(line) && depth === 0) outside++;
+  }
+  assert.equal(outside, 0, `탭 밖에 뜬 절이 ${outside}개 — 모든 탭에 중복으로 뜬다`);
+  const titles = [...main.matchAll(/title="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(titles.length >= 15, `절 제목이 ${titles.length}개 — 15개 밑이면 어딘가 사라졌다`);
 });
 
 test("🔴 [첫 화면] 「오늘」이 기본이고, 거기 쌓인 카드가 적다", () => {

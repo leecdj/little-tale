@@ -85,28 +85,24 @@ function VerdictIcon({ verdict }: { verdict: Verdict }) {
 }
 
 function KpiCard({
-  label, value, sub, verdict = 'unknown', active, onClick,
+  label, value, sub, verdict = 'unknown',
 }: {
-  label: string; value: string; sub?: string; verdict?: Verdict; active?: boolean; onClick?: () => void;
+  label: string; value: string; sub?: string; verdict?: Verdict;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      // 터치 타깃 ≥44px(접근성 §10). 선택된 카드는 테두리로만 구분한다 — 색을 바꾸면
-      // 판정색(빨강=나쁨)과 선택 표시가 섞여서 "빨간 게 나쁜 건지 눌린 건지" 모르게 된다.
-      className={`min-h-[76px] rounded-2xl border p-3 text-left transition-colors ${
-        active ? 'border-primary bg-card' : 'border-border bg-card hover:bg-muted'
-      }`}
-      aria-pressed={active}
-    >
+    /**
+     * 🔴 **버튼이 아니다** (검수 지적 2026-10-07). 한때 `<button onClick>`이라 누르면 아래 절이
+     * 바뀌었는데 그걸 말해 주는 표시가 없었다 — 편집장이 유입경로 표를 끝내 못 찾은 원인이다.
+     * 이동은 이제 탭이 한다. 누를 게 없는 칸이 눌러 보이면 그 실패가 이름만 바꿔 돌아온다.
+     */
+    <div className="min-h-[76px] rounded-2xl border border-border bg-card p-3 text-left">
       <span className="block text-xs text-muted-foreground break-keep">{label}</span>
       <span className={`mt-1 flex items-center gap-1 text-xl font-bold ${VERDICT_CLASS[verdict]}`}>
         {verdict !== 'unknown' && <VerdictIcon verdict={verdict} />}
         {value}
       </span>
       {sub && <span className="mt-0.5 block text-[11px] text-muted-foreground break-keep">{sub}</span>}
-    </button>
+    </div>
   );
 }
 
@@ -211,7 +207,8 @@ function FunnelBars({
       {sides.length > 0 && (
         <li className="pt-2 text-[11px] text-muted-foreground break-keep">
           옆길: {sides.map((r) => `${stageLabel(r.stage)} ${r.total}명`).join(' · ')}
-          <span className="block">— 단계가 아니라 곁가지입니다. 적을수록 좋습니다.</span>
+          {/* 🔴 방향을 단정하지 않는다 — 벽은 적을수록 좋고 가입은 많을수록 좋다. */}
+          <span className="block">— 모두가 거치는 칸이 아니라 이탈 계산에서 뺍니다.</span>
         </li>
       )}
     </ol>
@@ -234,13 +231,6 @@ function Reading({ children }: { children: React.ReactNode }) {
 }
 
 /** 지표 묶음의 경계. 12개가 한 줄로 이어지면 어디까지가 한 주제인지 안 보인다. */
-function GroupLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="px-1 pt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-      {children}
-    </h2>
-  );
-}
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -291,6 +281,12 @@ const AdminDashboard = () => {
     if (!tabTouched.current) return;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [tab]);
+
+  /**
+   * 🔴 「오늘」 탭의 숫자는 **오늘이 아니라 선택 구간**이다(기본 7일). 라벨이 그 사실을
+   * 말하지 않으면 7일 합계를 오늘 매출로 읽는다(검수 지적 2026-10-07).
+   */
+  const rangeLabel = from && to ? `${from}~${to}` : `최근 ${days}일`;
 
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
@@ -572,14 +568,21 @@ const AdminDashboard = () => {
 
         {/* 오늘 봐야 하는 넷. 나머지는 탭 안에 있다 — 한 화면에 쌓지 않는다. */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <KpiCard label="홈 방문" sub="첫 화면을 본 사람" value={String(kpi?.funnel?.landing_view ?? 0)} />
+          <KpiCard label="홈 방문" sub={`${rangeLabel} · 첫 화면을 본 사람`} value={String(kpi?.funnel?.landing_view ?? 0)} />
           <KpiCard label="시작 누름" sub="만들기를 누른 사람" value={String(kpi?.funnel?.story_start_clicked ?? 0)} />
           <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`결제 실패 ${pct(kpi?.payment?.fail_rate ?? null)}`} />
-          <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} sub="결제 완료분 합계" />
+          <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} sub={`${rangeLabel} 결제 완료분`} />
         </div>
         </>)}
 
         {tab === 'funnel' && (<>
+        {/* 🔴 되살린 둘(검수 지적 2026-10-07) — 탭을 가르며 조용히 증발했었다. */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <KpiCard label="미리보기 도달" sub="표지가 실제로 뜬 사람" value={String(kpi?.funnel?.preview_reached ?? 0)} />
+          <KpiCard label="진행 중 방치" sub="만들다 멈춘 책" value={String(kpi?.stories?.in_progress ?? 0)} />
+          <KpiCard label="테마 종류" sub="고른 테마 가짓수" value={String(kpi?.stories?.themes_used ?? 0)} />
+          <KpiCard label="유입경로" sub="광고 링크 종류" value={String(sources.length)} />
+        </div>
         <Section
           title="퍼널 — 사람이 지나가는 순서"
           note="한 사람당 한 번 세는 단계만 있습니다. 칸 사이 숫자가 이탈률입니다."
@@ -641,6 +644,7 @@ const AdminDashboard = () => {
 
         <Section
           title="질문별 이탈 — 몇 번째에서 지치나"
+          open
           note="여기 숫자는 답변 횟수입니다(사람 수 아님). 첫 답변(Q2)을 100%로 봅니다."
           right={questions.length ? `Q${questions[questions.length - 1]?.q}까지` : undefined}
         >

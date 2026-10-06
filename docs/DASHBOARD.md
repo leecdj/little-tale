@@ -30,6 +30,10 @@
 
 ```sql
 -- 오늘의 계기판. 위에서 아래로 = 사람이 지나가는 순서.
+-- 🔴 `└`로 들여쓴 줄은 **단계가 아니라 곁가지**다 — 모두가 거치지 않으므로 이탈률 분모로 쓰지 않는다.
+--    `account_created`를 2026-10-07에 여기로 내렸다: `Login.tsx` 한 곳에서 **신규 가입 때만** 쏘는데
+--    번호가 붙어 있어 「결제창 → 계정 만듦 80% 이탈」 같은 가짜 구멍을 만든다.
+--    화면 쪽 정본은 `src/lib/funnelChain.ts`의 `FUNNEL_CHAIN`·`FUNNEL_SIDE_BRANCHES`다.
 SELECT
   CASE stage
     WHEN 'landing_view'          THEN '1. 홈페이지 봄'
@@ -50,10 +54,10 @@ SELECT
     WHEN 'chat_paywall_dismissed'   THEN '  └ 나중에 할게요'
     WHEN 'preview_reached'       THEN '5. 미리보기 봄'
     WHEN 'paywall_shown'         THEN '6. 결제창 열림'
-    WHEN 'account_created'       THEN '7. 계정 만듦'
-    WHEN 'payment_started'       THEN '8. 결제 시작'
-    WHEN 'payment_confirmed'     THEN '9. 결제 완료 💰'
-    WHEN 'book_completed'        THEN '10. 책 완성됨 📖'
+    WHEN 'account_created'       THEN '  └ 계정 만듦 (신규 가입만 — 단계 아님)'
+    WHEN 'payment_started'       THEN '7. 결제 시작'
+    WHEN 'payment_confirmed'     THEN '8. 결제 완료 💰'
+    WHEN 'book_completed'        THEN '9. 책 완성됨 📖'
     WHEN 'book_authored'         THEN '   [품질] 좋은 방법으로 만듦 ✅'
     WHEN 'book_llm_fallback_checksum' THEN '   [품질] 덜 좋은 방법 (데이터 어긋남) ⚠️'
     WHEN 'book_llm_fallback_nodata'   THEN '   [품질] 덜 좋은 방법 (재료 없음) ⚠️'

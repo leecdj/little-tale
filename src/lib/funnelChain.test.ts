@@ -41,6 +41,26 @@ test("🔴 가장 큰 구멍을 샛길에서 찾지 않는다 — 실제로 났�
   assert.equal(d!.to, 'preview_reached');
 });
 
+test("🔴 account_created를 구멍으로 고르지 않는다 — 신규 가입만 세는 칸이다", () => {
+  // 검수 지적 2026-10-07. Login.tsx 한 곳에서만, **신규 가입 성공 때만** 쏜다.
+  // 이미 계정이 있는 사람은 안 거치고 바로 결제로 간다 → 차례에 두면 가짜 구멍이 선다.
+  const rows = [
+    row('landing_view', 100, 1), row('story_start_clicked', 60, 2),
+    row('preview_reached', 20, 7), row('paywall_shown', 10, 8),
+    row('account_created', 2, 9), row('payment_started', 5, 10),
+    row('payment_confirmed', 4, 11),
+  ];
+  const d = biggestDropoff(rows);
+  assert.ok(d, "판정이 null이다");
+  assert.notEqual(d!.from, 'account_created', "가입 칸을 구멍의 출발로 골랐다");
+  assert.notEqual(d!.to, 'account_created', "가입 칸을 구멍의 도착으로 골랐다");
+  // 결제창 10 → 결제 시작 5가 진짜 구멍(50%)이고, 그 앞 미리보기 20 → 결제창 10도 50%다.
+  assert.equal(d!.from, 'story_start_clicked');  // 60 → 20 = 66.7%가 이 표본의 진짜 구멍
+  assert.equal(d!.to, 'preview_reached');
+  // 옆길에는 뜬다 — 숨기는 게 아니라 «단계가 아니다»라고 말하는 것이다.
+  assert.ok(funnelSideRows(rows).some((r) => r.stage === 'account_created'));
+});
+
 test("샛길 행은 0건이면 안 보여준다 — 빈 줄은 「고장났나」로 읽힌다", () => {
   assert.deepEqual(funnelSideRows([row('chat_gate_blocked', 0, 3)]), []);
   assert.equal(funnelSideRows([row('chat_gate_blocked', 6, 3)]).length, 1);
