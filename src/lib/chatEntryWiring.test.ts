@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
  *
  * 이 브랜치에서 가장 조용하게 틀릴 수 있는 곳이 여기다. `wallLifted`에 프런트 플래그를
  * 그냥 꽂아도 화면은 멀쩡히 돌고 테스트도 대부분 통과한다 — 다만 「프런트 ON + Edge 미설정」
- * 조합에서 **Q4~Q10이 무인증·무료**로 열릴 뿐이고, 그건 배포 뒤에야 드러난다.
+ * 조합에서 **Q5~Q10이 무인증·무료**로 열릴 뿐이고, 그건 배포 뒤에야 드러난다.
  */
 
 const FILES = ["src/App.tsx", "src/pages/HomePage.tsx"] as const;

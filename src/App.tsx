@@ -172,7 +172,7 @@ const StoryStudioRoute = () => {
         authLoading: loading,
         isLoggedIn,
         // [ADR-0053] 벽 제거는 **프런트 플래그 AND 서버 확인**일 때만(fail-closed).
-        // 프런트 플래그를 여기 직접 넣으면 「프런트 ON + Edge 미설정」에서 Q4~Q10이
+        // 프런트 플래그를 여기 직접 넣으면 「프런트 ON + Edge 미설정」에서 Q5~Q10이
         // 무인증·무료로 열린다 — 근거는 `wallLifted.ts`.
         wallLifted: isWallLifted({
           frontFlag: isChatPaywallCopyEnabled(),

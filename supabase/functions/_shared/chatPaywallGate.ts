@@ -18,8 +18,23 @@ import { resolveOwnedStoryId } from "./storyOwnership.ts";
 /** 프런트가 이 문자열로 페이월을 식별한다. 바꾸면 `src/lib/chatPaywallResponse.ts`도 함께. */
 export const CHAT_PAYWALL_ERROR = "chat_paywall_required";
 
-/** 무료 구간은 Q1~Q3. 여기가 유일한 정의 — 문구·약관에 숫자를 복제하지 않는다. */
-export const CHAT_PAYWALL_FIRST_PAID_Q = 4;
+/**
+ * 무료 구간은 **Q1~Q4**. 여기가 유일한 정의 — 문구·약관에 숫자를 복제하지 않는다.
+ *
+ * 🔴 **4 → 5 (2026-10-06 · 편집장 결정 1-A).** 종전엔 아이가 Q3을 답한 **직후, Q4를 받기
+ *    전에** 벽을 만났다. 결정: 「Q4까지 하고 나서 물어본다」 — 이야기가 더 서 있는 자리에서
+ *    설득하고, 로그인·결제가 겹치는 체감 단계도 한 턴 뒤로 밀린다.
+ *
+ * ⚠️ **원가 판단 정정**: 제안 때 「무료가 한 턴 늘면 원가도 한 턴」이라고 적었는데
+ *    **과장이었다.** 챗 텍스트는 전부 결정론 저작이라 LLM 비용이 **0**이고, 늘어나는 것은
+ *    그 턴의 **낭독 TTS뿐**이다. 편집장이 「원가 나갈 게 없지 않나」로 반박했고 그 쪽이 맞다.
+ *
+ * ⚠️ **`FREE_QUESTION_LIMIT`(프런트, 값 5)와 숫자가 같아졌지만 같은 축이 아니다.** 그쪽은
+ *    「무료 질문 **한도**」(은퇴 상수, 소비부 0)이고 이쪽은 「첫 **유료** 질문 번호」다 —
+ *    지금 무료는 네 문항이고 다섯째가 유료다. 숫자가 겹쳐 더 헷갈리게 됐으니 한 축으로
+ *    읽지 말 것(`src/lib/storyConstants.ts`의 은퇴 표시 참조).
+ */
+export const CHAT_PAYWALL_FIRST_PAID_Q = 5;
 
 type DbClient = Parameters<typeof resolveOwnedStoryId>[0];
 
@@ -34,7 +49,8 @@ export function isPaidGatedQuestion(q: number, flagOn: boolean): boolean {
   // `currentQuestionNumber: z.number().int()`로 정수 아닌 값을 이미 400에서 걷어낸다. 하지만
   // 그 전제는 이 파일 밖에 있고 안정적이지 않다 — 형제 스키마 `storyHintsBodySchema`의 동급
   // 필드는 이미 `z.union([zStr, z.number()])`로 느슨해졌다. zod 쪽이 조용히 같은 방향으로
-  // 풀리면, "판정 불능 = 무료 통과"였던 옛 동작은 결제 없이 q>=4 콘텐츠가 새는 경로가 된다.
+  // 풀리면, "판정 불능 = 무료 통과"였던 옛 동작은 결제 없이 **유료 구간**(= `CHAT_PAYWALL_FIRST_PAID_Q`
+  // 이상) 콘텐츠가 새는 경로가 된다. ⚠️ 여기에 숫자를 박지 말 것 — 경계는 옮겨진다(4→5, 2026-10-06).
   // 페이월의 기본값은 fail-closed다 — 판정 불능은 안전한 쪽(막음)으로 떨어져야 한다.
   if (!Number.isInteger(q)) return true;
   return q >= CHAT_PAYWALL_FIRST_PAID_Q;
@@ -68,7 +84,7 @@ export async function verifyChatPaid(
   // 지금 플레이 중인 책은 DB에 없고, 그런데 그 유저가 **다른** 책을 이미 결제해서 그 책이
   // (정상적으로) `payment_status='paid'`인 채 `in-progress`로 남아 있으면(`storyOwnership.ts`
   // 주석이 이 상태를 정상으로 취급), 폴백이 그 오래된 결제 책을 골라 이번 신규 책이 그 결제를
-  // 빌려 쓴다 — q>=4가 공짜가 되는 실제 우회로.
+  // 빌려 쓴다 — **유료 구간이 공짜가 되는** 실제 우회로(경계는 `CHAT_PAYWALL_FIRST_PAID_Q`).
   //
   // storyId를 모르면 "그 책"의 결제 상태를 검증할 방법이 없다 — 어떤 책을 볼지도 모르는데
   // 결제됐다고 판정할 근거가 없다. 그리고 "책 row가 없다"는 "결제된 적이 없다"와 동치다 —

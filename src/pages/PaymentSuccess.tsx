@@ -24,7 +24,7 @@ import { sfxPaymentSuccess } from "@/lib/uxSfx";
  * 이 화면을 "옛 미리보기 플로우 전용"으로 본 판정은 **틀렸다**: `payments.ts`가 `successUrl`을
  * `${origin}/payment/success`로 **하드코딩**하므로 챗(Q4)에서 시작한 결제도 여기 도착한다.
  * 그런데 그 부모를 `/preview/:id`로 보내면 **아직 한 쪽도 안 쓰인 책**이 열린다 —
- * 아이가 답한 것은 Q1~Q3뿐이라 본문이 없다. 그래서 챗이 남긴 표식(`chatPayReturn.ts`)이
+ * 아이가 답한 것은 Q1~Q4뿐이라 본문이 없다. 그래서 챗이 남긴 표식(`chatPayReturn.ts`)이
  * 있고 그 표식이 이 결제와 같은 책을 가리킬 때만 **챗으로** 돌려보낸다.
  * 표식이 없으면(=오늘의 모든 결제) 아래 흐름은 한 글자도 다르지 않다.
  */

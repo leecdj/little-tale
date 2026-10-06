@@ -1,7 +1,7 @@
 /**
  * Q3 페이월 게이트 계약. 여기서 잠그는 것 다섯:
  *   ① 플래그 OFF면 어떤 q도 게이트되지 않는다(현행 byte-동일 보증)
- *   ② q>=4만 게이트된다 (무료 구간 Q1~Q3)
+ *   ② q>=5만 게이트된다 (무료 구간 Q1~Q4 — 2026-10-06 결정 1-A)
  *   ③ 결제 상태를 **직접** 본다 — 소유권 통과 ≠ 결제 통과
  *   ④ [Fix round 1] 판정 불능(정수 아닌 q)은 fail-closed — 무료로 흘려보내지 않는다
  *   ⑤ [Fix round 1 — Finding 1] storyId 없으면 fail-closed — "최근 in-progress 책"으로
@@ -49,8 +49,9 @@ const PROFILES = [{ id: "p1" }];
 const PAID: Row = { id: "s-paid", child_profile_id: "p1", payment_status: "paid", status: "in-progress" };
 const UNPAID: Row = { id: "s-unpaid", child_profile_id: "p1", payment_status: "unpaid", status: "in-progress" };
 
-test("첫 유료 질문은 4다", () => {
-  assert.equal(CHAT_PAYWALL_FIRST_PAID_Q, 4);
+test("첫 유료 질문은 5다 — 무료 구간 Q1~Q4", () => {
+  // 🔴 편집장 결정 1-A (2026-10-06): 무료는 Q1~Q4, 첫 유료는 Q5.
+  assert.equal(CHAT_PAYWALL_FIRST_PAID_Q, 5);
 });
 
 test("플래그 OFF면 어떤 q도 게이트되지 않는다", () => {
@@ -59,10 +60,13 @@ test("플래그 OFF면 어떤 q도 게이트되지 않는다", () => {
   }
 });
 
-test("플래그 ON이면 q>=4만 게이트된다", () => {
+test("플래그 ON이면 q>=5만 게이트된다 — 무료는 Q1~Q4", () => {
   assert.equal(isPaidGatedQuestion(1, true), false);
   assert.equal(isPaidGatedQuestion(3, true), false);
-  assert.equal(isPaidGatedQuestion(4, true), true);
+  /* 🔴 경계가 여기다 (2026-10-06 결정 1-A): Q4는 **받을 수 있고**, Q5에서 물어본다.
+     종전엔 Q4가 true라 아이가 Q3을 답한 지점에서 바로 벽을 만났다. */
+  assert.equal(isPaidGatedQuestion(4, true), false);
+  assert.equal(isPaidGatedQuestion(5, true), true);
   assert.equal(isPaidGatedQuestion(10, true), true);
 });
 
@@ -86,11 +90,36 @@ test("[Fix round 1] prewarm 억제: 플래그 OFF면 어떤 nextQ도 억제하�
   }
 });
 
-test("[Fix round 1] prewarm 억제: 플래그 ON이면 nextQ>=4를 억제한다", () => {
+test("[Fix round 1] prewarm 억제: 플래그 ON이면 nextQ>=5를 억제한다", () => {
   assert.equal(isPrewarmSuppressed(1, true), false);
   assert.equal(isPrewarmSuppressed(3, true), false);
-  assert.equal(isPrewarmSuppressed(4, true), true);
+  /* 🔴 게이트와 **같은 경계**여야 한다 — 어긋나면 돈 안 낸 턴을 미리 굽거나,
+     반대로 받을 수 있는 턴을 조용히 억제해 Q4 낭독이 콜드로 떨어진다. */
+  assert.equal(isPrewarmSuppressed(4, true), false);
+  assert.equal(isPrewarmSuppressed(5, true), true);
   assert.equal(isPrewarmSuppressed(10, true), true);
+});
+
+/*
+ * 🔴 **단일 정의 계약** — 게이트와 prewarm 억제가 «같은 상수»를 보는가.
+ *
+ * 넣은 이유: 경계를 옮길 때 **한 쪽만 고쳐도 위 두 테스트는 따로따로 통과**한다.
+ * 이 테스트는 「둘이 같은 자를 쓴다」와 「그 자가 상수다」를 직접 잠근다 —
+ * 다음에 경계를 또 옮기면 여기서 먼저 빨개진다.
+ */
+test("🔴 [단일 정의] 게이트와 prewarm 억제가 정확히 같은 경계를 쓴다", () => {
+  for (let q = 1; q <= 12; q += 1) {
+    assert.equal(
+      isPaidGatedQuestion(q, true),
+      isPrewarmSuppressed(q, true),
+      `q=${q} — 게이트와 prewarm 억제가 어긋난다`,
+    );
+    assert.equal(
+      isPaidGatedQuestion(q, true),
+      q >= CHAT_PAYWALL_FIRST_PAID_Q,
+      `q=${q} — 상수가 진실이어야 한다`,
+    );
+  }
 });
 
 test("결제된 책이면 통과한다", async () => {
