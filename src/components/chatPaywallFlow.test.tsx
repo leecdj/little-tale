@@ -31,6 +31,7 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { ChatPaywall } from "./ChatPaywall";
 import { CheckoutSheet } from "./CheckoutSheet";
+import { STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 
 /**
  * 조각 극장에 물릴 «아이가 고른 카드» 픽스처.
@@ -230,9 +231,19 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
       return el!;
     });
     expect(dialog.textContent).toMatch(/남은 이야기와 동화책 받기/);
-    // 레거시 "전체 공개" 첫 줄이 아니라 챗 페이월 첫 줄("이야기를 마치면 전부")이 떠야 한다.
-    expect(dialog.textContent).toMatch(/이야기를 마치면 전부/);
+    /* 레거시 "전체 공개" 첫 줄이 아니라 **챗 페이월 첫 줄**이 떠야 한다는 것이 이 세 줄의 요점이다.
+       문구 자체는 편집장 확정 2026-10-06 「안 B — 명사만」으로 갈렸다
+       (종전: "본문 N페이지 + 삽화 N장 — 이야기를 마치면 전부"). 그래서 옛 문구가 다시 뜨면
+       그것도 회귀다 — 아래 not.toMatch 가 그 방향을 잠근다.
+       🔴 숫자는 상수에서 뽑는다. 10을 여기 박으면 책 분량이 바뀌는 날 이 테스트만 옛 수를 지킨다.
+       `\\s*`로 재는 이유: 항목 안쪽 공백은 NBSP다(`checkoutProduct.ts`의 `NB` 주석) —
+       일반 공백으로 재면 NBSP가 안 걸려 무음 실패한다. JS `\\s`는 NBSP를 포함한다. */
+    const firstLine = new RegExp(
+      `동화책\\s*${STORYBOOK_PAGE_COUNT}쪽,\\s*그림\\s*${STORYBOOK_PAGE_COUNT}장`,
+    );
+    expect(dialog.textContent).toMatch(firstLine);
     expect(dialog.textContent).not.toMatch(/, 전체 공개/);
+    expect(dialog.textContent).not.toMatch(/이야기를 마치면 전부/);
     // [2026-09-04 코디네이터 지시] 서비스 제공기간 문구도 같은 축으로 갈린다 — 챗 페이월은
     // "남은 이야기가 모두 열려요"(책이 아직 없다는 사실을 반영).
     expect(dialog.textContent).toMatch(/남은 이야기가 모두 열려요/);
@@ -242,6 +253,57 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
     // 새 모델이어야 한다는 것이 이 통합 렌더 테스트의 요점이다.
     expect(dialog.textContent).toMatch(/단순 변심 환불은 제한/);
     expect(dialog.textContent).not.toMatch(/환불이 제한/);
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  /**
+   * [편집장 확정 2026-10-06 「안 B — 명사만」] 값 목록의 **구조** 불변식.
+   *
+   * 왜 DOM 이 아니라 배열을 재나: 결제 시트 전체 textContent 에는 서비스 제공기간 줄의
+   * 대시("결제 즉시 — 결제와 동시에…")가 들어 있어, 화면 전체에서 「대시 0」을 재면
+   * 그 줄에 걸려 영원히 실패한다. 재야 하는 범위는 **값 목록 네 줄**이라 배열로 잰다.
+   *
+   * 여기서 잠그는 것 넷 — 편집장이 목업 셋을 보고 고른 그 모양 그대로다:
+   *   ⑴ 대시(—) 0개      — 한 줄이 「무엇 — 왜 좋은지」 두 가지를 말하던 구조를 깼다
+   *   ⑵ 「링크 하나로…」 없음 — 받는 «물건»이 아니라 할 수 있는 «행동»이라 뺐다
+   *                          (🔴 공유 **기능**은 그대로 산다 — 목록에서만 뺀 것)
+   *   ⑶ 설명절 없음        — 「교육 부록」·「이 책 전용」·「아이가 들려주는 이야기」
+   *   ⑷ 네 줄             — 다섯째 줄이 다시 늘면 그게 회귀다
+   *
+   * ⚠️ `VITE_BOOK_TALK`도 함께 ON으로 둔다. 바로 위 렌더 테스트는 그 플래그를 안 켜서
+   *    부록이 「낱말놀이 4쪽」 한 줄로 나오는데, **라이브는 켜져 있어** 「낱말놀이 2쪽,
+   *    속마음 질문 2쪽」이다. 라이브에서 실제로 보이는 쪽을 재지 않으면 의미가 없다.
+   */
+  it("[안 B] 챗 페이월 값 목록: 대시 0 · 링크줄 없음 · 설명절 없음 · 네 줄", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
+    vi.stubEnv("VITE_BOOK_TALK", "on");
+    const mod = await import("@/lib/checkoutProduct");
+    const stack = mod.CHECKOUT_VALUE_STACK_CHAT_PAYWALL;
+
+    expect(stack).toHaveLength(4);
+    const joined = stack.join(" / ");
+
+    expect(joined).not.toMatch(/—/);
+    expect(joined).not.toMatch(/링크/);
+    for (const clause of ["교육 부록", "이 책 전용", "아이가 들려주는 이야기"]) {
+      expect(joined).not.toContain(clause);
+    }
+
+    /* 부록 줄은 book-talk ON 모양이어야 한다. 숫자는 상수에서 — 여기 박으면 분량이 바뀌는 날
+       이 테스트만 옛 수를 지킨다. 안쪽 공백은 NBSP라 `\\s*`로 잰다. */
+    const { WORDPLAY_SLOTS_WITH_TALK, TALK_SLOTS } = await import("@/lib/storyConstants");
+    expect(joined).toMatch(
+      new RegExp(`낱말놀이\\s*${WORDPLAY_SLOTS_WITH_TALK}쪽,\\s*속마음\\s*질문\\s*${TALK_SLOTS}쪽`),
+    );
+
+    /* 🔴 레거시(PreviewStory)·랜딩은 이 판정의 대상이 아니었다 — 플래그 OFF 롤백 경로가
+       byte-identical 이어야 하므로(`checkoutCopySplit.test.ts` 머리 주석) 같은 ON 환경에서도
+       레거시 배열은 옛 모양 그대로다. 이게 깨지면 롤백 경로가 조용히 함께 바뀐 것이다. */
+    expect(mod.CHECKOUT_VALUE_STACK.join(" / ")).toMatch(/링크 하나로/);
+    expect(mod.CHECKOUT_VALUE_STACK.join(" / ")).toMatch(/교육 부록/);
+
     vi.unstubAllEnvs();
     vi.resetModules();
   });

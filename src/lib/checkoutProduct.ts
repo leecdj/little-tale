@@ -3,7 +3,20 @@ import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { PERSONA_UI } from "./voicePersonas.ts";
 import { isChatPaywallCopyEnabled } from "./chatPaywallFlag.ts";
 import { isBookTalkEnabled } from "./bookTalkFlag.ts";
-import { backMatterParen, backMatterItems } from "./backMatterCopy.ts";
+import { backMatterParen, backMatterItems, backMatterNounItem } from "./backMatterCopy.ts";
+
+/**
+ * 항목 **안쪽** 공백 — 일반 공백을 쓰면 안 되는 자리다.
+ * 한국어 `break-keep`은 "공백에서만 줄을 끊는다"라, 항목 안 공백이 그대로 개행 지점이 된다.
+ * 390px 실측(2026-08-05)에서 "··· 평생 / 소장"으로 갈라져 마지막 줄에 "소장" 한 단어만 남았다.
+ * NBSP로 묶으면 줄은 항목과 항목 사이(" · ")에서만 끊긴다. 일반 공백으로 되돌리지 말 것.
+ *
+ * 🔴 **선언 위치를 아래로 내리지 말 것.** 이 파일의 상수들은 모듈 로드 시점에 위에서
+ *    아래로 평가된다 — `const`는 호이스팅되지 않으므로 소비처보다 아래 있으면
+ *    `ReferenceError`로 모듈 전체가 죽는다(결제 시트가 안 뜬다). 2026-10-06에 값 목록이
+ *    NBSP를 쓰기 시작하면서 실제로 그 선 아래에 있었고, 그래서 여기로 올렸다.
+ */
+const NB = " ";
 
 /** 현재 판매: 디지털 동화책만 (실물 인쇄 없음) */
 /**
@@ -193,7 +206,7 @@ const CHECKOUT_VALUE_STACK_FIRST_LINE_LEGACY =
  * 실제로 OFF 갈래를 타는 건 테스트뿐이지만, 그 경우도 "오늘과 같은 문구"가 안전하다.
  */
 const CHECKOUT_VALUE_STACK_FIRST_LINE_CHAT_PAYWALL = isChatPaywallCopyEnabled()
-  ? `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장 — 이야기를 마치면 전부`
+  ? `동화책${NB}${STORYBOOK_PAGE_COUNT}쪽, 그림${NB}${STORYBOOK_PAGE_COUNT}장`
   : CHECKOUT_VALUE_STACK_FIRST_LINE_LEGACY;
 
 /**
@@ -220,10 +233,53 @@ export const CHECKOUT_VALUE_STACK: readonly string[] = [
   ...CHECKOUT_VALUE_STACK_REST,
 ];
 
-/** 챗 페이월(`StoryStudio`) 전용 — 첫 줄만 다르고 나머지는 레거시와 같은 배열을 공유한다. */
+/**
+ * 챗 페이월 전용 나머지 줄 — **명사만** (편집장 확정 2026-10-06 「안 B」).
+ *
+ * ## 무엇이 바뀌었나
+ *
+ * 편집장 지적: 「너무 지저분하다 · dash 말고 깔끔하게 어떤 밸류를 얻는지 보이게」.
+ * 목업 셋을 실제 패널 모양으로 렌더해 드리고 「안 B — 명사만」을 받았다. 네 가지가 바뀐다:
+ *
+ *   ⑴ **대시(—) 전부 제거.** 종전엔 한 줄이 「무엇 — 왜 좋은지」 두 가지를 말했다.
+ *      이제 한 줄은 한 가지만 말한다.
+ *   ⑵ **「링크 하나로 가족에게 보내기」 삭제** (편집장 명시 지시 「이건 없애자」).
+ *      이건 받는 **물건**이 아니라 할 수 있는 **행동**이라 다른 줄과 층위가 달랐다.
+ *      🔴 기능을 끈 게 아니다 — 공유는 그대로 산다(F9). 값 **목록에서만** 뺀다.
+ *   ⑶ **「페이지」→「쪽」.**
+ *   ⑷ 부록 줄이 두 줄 → **한 줄**(`backMatterNounItem`. 그 함수 주석에 「교육 부록」·
+ *      「이 책 전용」이 왜 여기엔 없는지의 판정 경위가 있다).
+ *
+ * ## 적용 범위 — 이 화면 하나다
+ *
+ * 편집장 회신 머리말이 **「결제 벽 값 목록」**이었다. 그래서 레거시 시트(`PreviewStory`)와
+ * 랜딩(`LANDING_VALUE_STACK`)은 `CHECKOUT_VALUE_STACK_REST`를 그대로 쓴다 —
+ * 전자는 **플래그 OFF 롤백 경로라 byte-identical이 계약**이고(`checkoutCopySplit.test.ts`
+ * 머리 주석), 후자는 2026-09-17 별도 결정(2-A)의 소관이다.
+ * ⚠️ 그래서 지금 **랜딩이 결제 벽보다 한 줄(공유)을 더 말한다.** 숫자는 여전히 같은 상수에서
+ *    오므로 어긋나지 않지만, 랜딩까지 정리하려면 그건 편집장 판정을 한 번 더 받아야 한다.
+ *
+ * ## 플래그
+ *
+ * `CHAT_PAYWALL_CTA_ACTION`·`CHECKOUT_VALUE_STACK_FIRST_LINE_CHAT_PAYWALL`과 **같은 게이트**를
+ * 쓴다. OFF면 레거시 배열 그대로라 `checkoutCopySplit.test.ts`의 「첫 줄만 다르다」 계약이
+ * OFF에서 그대로 성립한다(그 파일은 `node --test`라 항상 OFF를 본다 — ON 갈래의 증거는
+ * vitest 쪽 `chatPaywallFlow.test.tsx`가 댄다).
+ */
+const CHECKOUT_VALUE_STACK_REST_CHAT_PAYWALL: readonly string[] = isChatPaywallCopyEnabled()
+  ? [
+      backMatterNounItem(isBookTalkEnabled()),
+      `${PERSONA_UI.length}가지${NB}목소리${NB}낭독`,
+      // 🔴 「영구/평생」으로 바꾸지 말 것 — 이유는 위 `CHECKOUT_VALUE_STACK_REST`의 같은 줄 주석.
+      //    쉼표 **뒤 한 곳만** 일반 공백이다(끊길 자리를 우리가 고른다).
+      `내${NB}책장에${NB}보관, 다시${NB}읽기${NB}무제한`,
+    ]
+  : CHECKOUT_VALUE_STACK_REST;
+
+/** 챗 페이월(`StoryStudio`) 전용 — 플래그 ON이면 첫 줄도 나머지도 「안 B」 문구다. */
 export const CHECKOUT_VALUE_STACK_CHAT_PAYWALL: readonly string[] = [
   CHECKOUT_VALUE_STACK_FIRST_LINE_CHAT_PAYWALL,
-  ...CHECKOUT_VALUE_STACK_REST,
+  ...CHECKOUT_VALUE_STACK_REST_CHAT_PAYWALL,
 ];
 
 /**
@@ -288,13 +344,6 @@ export function checkoutAccountAddress(email?: string | null): string | null {
  * [2026-08-05 편집장 결정 ②] 그 분량은 이 줄에서 빠져 `CHECKOUT_VOLUME_PAREN`으로 갔다 —
  * 이유는 그쪽 주석. 여기 남는 것은 **혜택**뿐이다.
  */
-/**
- * 항목 **안쪽** 공백 — 일반 공백을 쓰면 안 되는 자리다.
- * 한국어 `break-keep`은 "공백에서만 줄을 끊는다"라, 항목 안 공백이 그대로 개행 지점이 된다.
- * 390px 실측(2026-08-05)에서 "··· 평생 / 소장"으로 갈라져 마지막 줄에 "소장" 한 단어만 남았다.
- * NBSP로 묶으면 줄은 항목과 항목 사이(" · ")에서만 끊긴다. 일반 공백으로 되돌리지 말 것.
- */
-const NB = " ";
 
 /**
  * 소유 프레이밍에 붙는 **분량 괄호** — `paywallParentFrame`이 만든 "{이름}의 책" 바로 뒤에
