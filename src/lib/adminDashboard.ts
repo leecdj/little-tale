@@ -177,7 +177,19 @@ export interface GameFunnel {
   cleared: number;
   error_skipped: number;
 }
-export const fetchGameFunnel = (r: Range) => call<GameFunnel>('admin_game_funnel', args(r, false));
+/**
+ * 🔴 이 함수만 SQL이 `RETURNS TABLE`이다 — 단일 객체로 읽는 다른 RPC는 전부 `RETURNS JSONB`.
+ *
+ * PostgREST는 table 함수를 **행 배열**로 준다. 객체로 받으면 `.started`가 `undefined`가 되고
+ * 화면에 `undefined` / `NaN%`가 뜬다(2026-10-07 편집장 계기판에서 실제로 떴다). 더 나쁜 건
+ * 판정이다 — `undefined < 20`은 false라 `unknown`을 비껴가고, `NaN`이 모든 비교에서 false라
+ * **「bad」 배지가 붙었다**. 숫자가 깨진 게 아니라 **없는 결론이 떴다.**
+ *
+ * 집계라 행은 항상 한 줄이다. 빈 배열이면 null — 판정 함수가 `unknown`으로 받는다.
+ * 모양이 다시 어긋나는 것은 `src/lib/adminRpcShape.test.ts`가 SQL과 TS를 맞춰 보고 막는다.
+ */
+export const fetchGameFunnel = async (r: Range): Promise<GameFunnel | null> =>
+  (await call<GameFunnel[]>('admin_game_funnel', args(r, false)))?.[0] ?? null;
 
 /**
  * 조작 개시율 판정 — "게임이 뜬 아이 중 몇 %가 손을 댔나".
