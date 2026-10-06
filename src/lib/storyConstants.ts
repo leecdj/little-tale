@@ -60,7 +60,7 @@ export const TOTAL_BOOK_PAGES = STORYBOOK_PAGE_COUNT + APPENDIX_PAGE_COUNT;
  *    그래서 지웠다(그 자리 주석에 경위).
  *
  *    ⚠️ **무료 구간의 진실은 이제 여기가 아니다.** Q3 챗 페이월이 켜지면 경계는
- *    `supabase/functions/_shared/chatPaywallGate.ts`의 `CHAT_PAYWALL_FIRST_PAID_Q = 4`
+ *    `supabase/functions/_shared/chatPaywallGate.ts`의 `CHAT_PAYWALL_FIRST_PAID_Q`
  *    (첫 **유료** 질문) 하나다 — 서버가 대본을 쥐고 있어 그쪽만이 집행력을 갖는다.
  *    이 상수의 5와 그 4는 **뜻도 단위도 다르다**(한도 vs 첫 유료 번호). 둘을 한 축으로
  *    읽으면 무료 구간을 하나 더 준 것으로 오해한다. 지우지 않은 이유는 딱 하나 —

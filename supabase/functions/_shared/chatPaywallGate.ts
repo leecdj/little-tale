@@ -18,8 +18,23 @@ import { resolveOwnedStoryId } from "./storyOwnership.ts";
 /** 프런트가 이 문자열로 페이월을 식별한다. 바꾸면 `src/lib/chatPaywallResponse.ts`도 함께. */
 export const CHAT_PAYWALL_ERROR = "chat_paywall_required";
 
-/** 무료 구간은 Q1~Q3. 여기가 유일한 정의 — 문구·약관에 숫자를 복제하지 않는다. */
-export const CHAT_PAYWALL_FIRST_PAID_Q = 4;
+/**
+ * 무료 구간은 **Q1~Q4**. 여기가 유일한 정의 — 문구·약관에 숫자를 복제하지 않는다.
+ *
+ * 🔴 **4 → 5 (2026-10-06 · 편집장 결정 1-A).** 종전엔 아이가 Q3을 답한 **직후, Q4를 받기
+ *    전에** 벽을 만났다. 결정: 「Q4까지 하고 나서 물어본다」 — 이야기가 더 서 있는 자리에서
+ *    설득하고, 로그인·결제가 겹치는 체감 단계도 한 턴 뒤로 밀린다.
+ *
+ * ⚠️ **원가 판단 정정**: 제안 때 「무료가 한 턴 늘면 원가도 한 턴」이라고 적었는데
+ *    **과장이었다.** 챗 텍스트는 전부 결정론 저작이라 LLM 비용이 **0**이고, 늘어나는 것은
+ *    그 턴의 **낭독 TTS뿐**이다. 편집장이 「원가 나갈 게 없지 않나」로 반박했고 그 쪽이 맞다.
+ *
+ * ⚠️ **`FREE_QUESTION_LIMIT`(프런트, 값 5)와 숫자가 같아졌지만 같은 축이 아니다.** 그쪽은
+ *    「무료 질문 **한도**」(은퇴 상수, 소비부 0)이고 이쪽은 「첫 **유료** 질문 번호」다 —
+ *    지금 무료는 네 문항이고 다섯째가 유료다. 숫자가 겹쳐 더 헷갈리게 됐으니 한 축으로
+ *    읽지 말 것(`src/lib/storyConstants.ts`의 은퇴 표시 참조).
+ */
+export const CHAT_PAYWALL_FIRST_PAID_Q = 5;
 
 type DbClient = Parameters<typeof resolveOwnedStoryId>[0];
 

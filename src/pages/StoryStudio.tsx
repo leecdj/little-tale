@@ -1400,7 +1400,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    * 읽는 곳이 **0곳**이었다(대입만 있고 소비 0 — Model C 전환 때 게이트가 미리보기로
    * 옮겨가며 남은 잔해다). 그런데 이 브랜치가 «무료 구간»이라는 개념을 되살리면서,
    * 화면에 «무료 질문 한도 = 5»가 살아 있는 것처럼 보이는 상태가 됐다 —
-   * 실제 경계는 서버 상수 `CHAT_PAYWALL_FIRST_PAID_Q = 4`(첫 유료 질문) 하나다.
+   * 실제 경계는 서버 상수 `CHAT_PAYWALL_FIRST_PAID_Q`(첫 유료 질문) 하나다.
    * 죽은 5와 살아 있는 4가 같은 화면에 있으면 다음 사람이 어느 쪽을 고칠지 알 수 없다.
    *
    * **상수 자체는 안 지웠다** — `storyConstants.ts`에 자기 정합성 가드(sprout 문항 수보다
