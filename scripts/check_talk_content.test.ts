@@ -354,3 +354,43 @@ test("proseAt이 형제 분기 산문을 집는다 — 마법 숲 A의 형제는
   assert.ok(a!.includes("내 손, 마법 손!"), "A 산문에 A의 인용문이 없다");
   assert.ok(!b!.includes("내 손, 마법 손!"), "B 산문에 A의 인용문이 있다 — 모호성 검사의 전제가 깨졌다");
 });
+
+/* ── 영어판 ────────────────────────────────────────────────────────────────────
+   🔴 자가 **두 벌이 아니라 한 벌**이라는 것을 여기서 잠근다. 영어 분기를 넣을 때 한국어 쪽에서
+   `lintShared` 호출을 빠뜨려 쪽 범위·칩 라벨·인용문 검사가 통째로 죽었는데 **게이트는 초록**
+   이었다(2026-10-07 — 검사가 사라지면 위반도 사라진다). 그래서 두 언어를 같은 파일에서 센다. */
+import { TALK_BOOKS_EN } from "../src/content/talk/en/index.ts";
+
+const enProse = (b: TalkBook) => proseAt(b.theme, b.background, b.branch, "en");
+
+test("영어 저작은 영어 게이트를 통과한다 — 지금 들어온 권 전부", () => {
+  assert.ok(TALK_BOOKS_EN.length > 0, "영어 저작이 비어 있다");
+  for (const b of TALK_BOOKS_EN) {
+    assert.deepEqual(checkTalkBook(b, enProse(b), "en"), [], `${b.theme}/${b.background}/${b.branch}`);
+  }
+});
+
+/** 🔴 영어 인용문은 **영어 본문**에 있어야 한다 — 한국어 산문으로 재면 영원히 「산문에 없음」이다. */
+test("영어 인용문이 영어 본문에 없으면 잡는다", () => {
+  const bad = structuredClone(TALK_BOOKS_EN[0]) as TalkBook;
+  bad.items[0].say = [[{ q: "“a line that is not in the book”" }]];
+  assert.ok(checkTalkBook(bad, enProse(bad), "en").some((m) => m.includes("인용문이 산문에 없음")));
+});
+
+test("영어 문장 규칙 — 12단어·‘why’·「Then」·조동사 첫 줄", () => {
+  const bad = structuredClone(TALK_BOOKS_EN[0]) as TalkBook;
+  bad.items[0].say = [["One two three four five six seven eight nine ten eleven twelve thirteen."],
+                      ["{주인공} shouted, ", { q: "“My hands are magic hands!”" }]];
+  bad.items[0].ask = [["What would you like to do?"], ["Why do you think so?"]];
+  const v = checkTalkBook(bad, enProse(bad), "en");
+  for (const key of ["12단어 초과", "Then", "예·아니오로 답하는 꼴", "‘why’ 금지"]) {
+    assert.ok(v.some((m) => m.includes(key)), key + " 미탐지: " + v.join(" | "));
+  }
+});
+
+/** 🔴 음성 대조 — 안긴 의문사는 결함이 아니다(한국어에서 전면 금지가 멀쩡한 문장을 잡은 전례). */
+test("조동사로 열면 안긴 의문사가 있어도 통과한다", () => {
+  const ok = structuredClone(TALK_BOOKS_EN[0]) as TalkBook;
+  ok.items[0].ask = [["Have you ever seen what a wizard does?"], ["What happened then?"]];
+  assert.deepEqual(checkTalkBook(ok, enProse(ok), "en").filter((m) => m.includes("ask 첫 줄")), []);
+});
