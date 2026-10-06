@@ -2,6 +2,7 @@ import { test, expect, vi, afterEach } from "vitest";
 import { render, fireEvent, screen, cleanup } from "@testing-library/react";
 import { TalkPage } from "./TalkPage";
 import { MAGIC_TALK } from "@/content/talk/magic";
+import { lineToText } from "@/lib/talk/fillHero";
 
 // ⚠️ vitest.config.ts는 globals:false — RTL 자동 cleanup(afterEach 전역 의존)이 등록되지
 // 않는다(ParentGate.test.tsx와 같은 관례). 명시하지 않으면 한 파일 안 여러 render()가
@@ -16,11 +17,17 @@ const base = { item, heroName: "토리", position: 2, total: 4, roomy: true, nar
 /** roomy:false — 아이패드 세로(narrow-desk, variant="desk")·폰 둘 다 이 축 하나로 묶인다
  *  (컨트롤러 R15 — 시트는 «기기»가 아니라 «리프 폭»으로 건다). */
 const narrowBase = { ...base, roomy: false };
+/* 🔴 기대 문장을 **손으로 박지 않는다**. 이 파일이 지키는 것은 «그려지는가»지 «무슨
+   문장인가»가 아니다 — 저작이 한 번 바뀔 때마다 세 단언이 깨져, 멀쩡한 저작 변경이
+   빨간 테스트로 돌아왔다(2026-10-06). 같은 항목에서 뽑으면 가드는 그대로다:
+   말풍선이 줄을 빠뜨리면 여전히 떨어진다. */
+const SAY = lineToText(item.say[item.say.length - 1], "토리");
+const ASK = lineToText(item.ask[1], "토리");
 
 test("말풍선 둘 — ①서술 ②질문. 책 대사는 “ ” + 대사 색", () => {
   render(<TalkPage {...base} />);
-  expect(screen.getByTestId("talk-say").textContent).toContain("토리 가슴이 쿵쾅쿵쾅 뛰었어.");
-  expect(screen.getByTestId("talk-ask").textContent).toContain("언제 그래?");
+  expect(screen.getByTestId("talk-say").textContent).toContain(SAY);
+  expect(screen.getByTestId("talk-ask").textContent).toContain(ASK);
 });
 /**
  * 🔴 **두 쪽 같은 배지**(스펙 §12 — 종류별 「우리 책 / 속마음 / 함께」는 UI에서 은퇴했다).
@@ -98,7 +105,7 @@ test("읽어줄게 = ①+② 한 번, scoped:true (이름 실린 문장은 전�
   fireEvent.click(screen.getByRole("button", { name: /읽어줄게/ }));
   expect(play).toHaveBeenCalledTimes(1);
   expect(play.mock.calls[0][1]).toEqual({ scoped: true });
-  expect(String(play.mock.calls[0][0])).toContain("언제 그래?");
+  expect(String(play.mock.calls[0][0])).toContain(ASK);
 });
 
 /**
@@ -117,7 +124,7 @@ test("스코프가 없으면 읽어줄게 알약이 아예 없다 — 눌러도 
       `storyId 없음(${JSON.stringify(tts)})인데 알약이 떴다 — 누르면 아무 일도 안 난다`,
     ).toBeNull();
     /* 지면 자체는 그대로 선다 — 말풍선 둘·도움말·쪽 마크는 소리와 무관하다. */
-    expect(container.textContent).toContain("언제 그래?");
+    expect(container.textContent).toContain(ASK);
     expect(screen.getByTestId("talk-page-mark").textContent).toBe("속마음 질문 2 / 4");
     unmount();
   }

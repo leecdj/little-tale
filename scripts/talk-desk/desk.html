@@ -304,8 +304,16 @@ function check(kind, v, book) {
     if (EMOJI.test(t)) out.push("이모지 금지");
     for (const q of quotesIn(v)) if (!book.all.includes(quoteCore(q)))
       out.push(`“ ” 안의 말이 이 권 본문에 없다 — ${q}`);
-    if (kind === "ask1" && !/(있어|좋겠어)\?$/.test(t))
-      out.push("첫 줄은 「~있어?」 또는 「~좋겠어?」로 끝나야 한다");
+    /* 계약 = 「예·아니오로 답할 수 있는 첫 줄」. 종결어미는 그 프록시라 넷을 받고,
+       넓힌 「싶어?」에만 의문사를 막는다 — check_talk_content.ts와 같은 자다. */
+    if (kind === "ask1") {
+      if (!/(있어|있었어|좋겠어|싶어)\?$/.test(t))
+        out.push("첫 줄은 「~있어?」·「~좋겠어?」·「~싶어?」로 끝나야 한다");
+      else if (/싶어\?$/.test(t)) {
+        const wh = ["뭐", "뭘", "무엇", "무슨", "어떤", "어디", "언제", "누구", "누가", "어떻게", "몇"].find(w => t.includes(w));
+        if (wh) out.push(`의문사 ‘${wh}’가 들어 예·아니오로 답할 수 없다 — 장면은 둘째 줄에서`);
+      }
+    }
   }
   if (kind === "help") {
     if (!v.trim()) out.push("빈 칸은 둘 수 없다");
