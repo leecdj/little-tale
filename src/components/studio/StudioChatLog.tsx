@@ -3,7 +3,7 @@
  * 모든 모드 상시 사용. 무대 모드(sprout+companion)는 채팅 UI 그대로 + 풀스크린 테마 배경(StageBackdrop) — 2026-07-12 피벗.
  * (추출 당시의 "byte-동일 계약"은 그 리팩터 커밋 전용 게이트였음 — 이후 기능 변경 허용)
  */
-import { PHONE_BAND_BOTTOM, WIDE_BAND_BOTTOM } from "@/lib/stageWideCards";
+import { MD_BAND_BOTTOM, PHONE_BAND_BOTTOM, WIDE_BAND_BOTTOM } from "@/lib/stageWideCards";
 import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
@@ -251,7 +251,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                  (띠 328→265px, 한 줄쯤 덜 보인다). 카드를 키우느라 내준 자리다.
                  ⚠️ 이 값은 카드판 폭·「톡!」 큐와 **한 셋**이다 — 세 값이 다 `stageWideCards.ts` 에 있다.
                     이것만 줄이면 큐와의 사이가 비고(실제로 63px 났다), 카드만 키우면 카드가 띠를 덮는다. */
-            `md:bottom-[317px] ${WIDE_BAND_BOTTOM} md:left-[395px] md:right-[46px] ` +
+            `${MD_BAND_BOTTOM} ${WIDE_BAND_BOTTOM} md:left-[395px] md:right-[46px] ` +
             /* 🔴 [불이 꺼진다 2026-10-01] 편지가 떠 있는 동안 띠를 **투명하게** 비운다.
                  어둠만 깔아서는 부족했다 — 실화면에서 「보리를 만나봐!」가 띠의 질문 문장과
                  **글자끼리 겹쳐** 둘 다 안 읽혔다(암전은 밝기를 낮출 뿐 글자를 지우지 않는다).
