@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { activeExperiment, experimentMetric, experimentVerdict } from '@/lib/experiments';
 import {
-  AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
+  AdminForbiddenError, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
   fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, fetchQuestionDropoff, hourInZone, bookLangDemand,
@@ -36,12 +36,36 @@ import {
   type MarketRow, type QualityStats, type QuestionRow, type Range, type SourceRow, type ThemeRow,
   type UnitEconomics, type UserStats, type Verdict,
 } from '@/lib/adminDashboard';
+import { biggestDropoff, funnelChainRows, funnelSideRows } from '@/lib/funnelChain';
 import {
   ART_STYLE_MIN_BOOKS_PER_ARM, artStyleCoverage, artStyleLabel, artStyleReadiness,
 } from '@/lib/artStyle';
 import MarketingDashboardPanel from '@/components/admin/MarketingDashboardPanel';
 
 const RANGES = [1, 7, 30] as const;
+
+/**
+ * 🔴 **탭 여섯 = 묻는 질문 여섯.** 한 화면에 전부 쌓지 않는다.
+ *
+ * 2026-10-07 편집장: 「너무 한 페이지에 많은 걸 보여주려고 하지 말고 진짜 직관적인
+ * 대시보드처럼 구조화하여」. 그 전날까지 이 화면은 **절 14개가 접힌 채 한 줄로 쌓여** 있었고,
+ * 숫자 칸 넷이 «눌러야 아래가 바뀌는 숨은 토글»이었다 — 편집장이 유입경로 표를 끝내 못 찾았다.
+ *
+ * 그래서 규칙 둘:
+ *   ① 이동은 **보이는 탭**으로만 한다. 숨은 토글 0.
+ *   ② 탭 하나에 **카드 3~5개**. 넘치면 탭을 늘리지 절을 쌓지 않는다.
+ *
+ * 순서는 보는 빈도다 — 매일(오늘) → 자주(퍼널·유입) → 주 1회(성장·돈) → 별개(마케팅).
+ */
+const TABS = [
+  { id: 'today', label: '오늘' },
+  { id: 'funnel', label: '퍼널' },
+  { id: 'source', label: '유입' },
+  { id: 'growth', label: '성장' },
+  { id: 'money', label: '돈' },
+  { id: 'mkt', label: '마케팅' },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
 const REFRESH_MS = 60_000;
 
 const VERDICT_CLASS: Record<Verdict, string> = {
@@ -61,28 +85,24 @@ function VerdictIcon({ verdict }: { verdict: Verdict }) {
 }
 
 function KpiCard({
-  label, value, sub, verdict = 'unknown', active, onClick,
+  label, value, sub, verdict = 'unknown',
 }: {
-  label: string; value: string; sub?: string; verdict?: Verdict; active?: boolean; onClick?: () => void;
+  label: string; value: string; sub?: string; verdict?: Verdict;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      // 터치 타깃 ≥44px(접근성 §10). 선택된 카드는 테두리로만 구분한다 — 색을 바꾸면
-      // 판정색(빨강=나쁨)과 선택 표시가 섞여서 "빨간 게 나쁜 건지 눌린 건지" 모르게 된다.
-      className={`min-h-[76px] rounded-2xl border p-3 text-left transition-colors ${
-        active ? 'border-primary bg-card' : 'border-border bg-card hover:bg-muted'
-      }`}
-      aria-pressed={active}
-    >
+    /**
+     * 🔴 **버튼이 아니다** (검수 지적 2026-10-07). 한때 `<button onClick>`이라 누르면 아래 절이
+     * 바뀌었는데 그걸 말해 주는 표시가 없었다 — 편집장이 유입경로 표를 끝내 못 찾은 원인이다.
+     * 이동은 이제 탭이 한다. 누를 게 없는 칸이 눌러 보이면 그 실패가 이름만 바꿔 돌아온다.
+     */
+    <div className="min-h-[76px] rounded-2xl border border-border bg-card p-3 text-left">
       <span className="block text-xs text-muted-foreground break-keep">{label}</span>
       <span className={`mt-1 flex items-center gap-1 text-xl font-bold ${VERDICT_CLASS[verdict]}`}>
         {verdict !== 'unknown' && <VerdictIcon verdict={verdict} />}
         {value}
       </span>
       {sub && <span className="mt-0.5 block text-[11px] text-muted-foreground break-keep">{sub}</span>}
-    </button>
+    </div>
   );
 }
 
@@ -135,7 +155,9 @@ function FunnelBars({
   rows: FunnelStageRow[];
   worst: { from: string; to: string; lostPct: number } | null;
 }) {
-  const ordered = rows.filter((r) => r.rank < 99).sort((a, b) => a.rank - b.rank);
+  // 🔴 DB rank가 아니라 `FUNNEL_CHAIN`이 차례를 정한다 — 그 이유는 adminDashboard.ts에.
+  const ordered = funnelChainRows(rows);
+  const sides = funnelSideRows(rows);
   if (ordered.length === 0) return <Empty what="방문·질문·결제" />;
   const top = Math.max(1, ordered[0].total);
 
@@ -178,6 +200,17 @@ function FunnelBars({
           </li>
         );
       })}
+      {/**
+       * 🔴 샛길은 **단계가 아니다.** 차례에 끼우면 «적을수록 좋은 수»가 «큰 구멍»으로 읽힌다 —
+       * 2026-10-06에 실제로 그렇게 읽혔다(로그인 벽 6명을 「94% 이탈」로 표시).
+       */}
+      {sides.length > 0 && (
+        <li className="pt-2 text-[11px] text-muted-foreground break-keep">
+          옆길: {sides.map((r) => `${stageLabel(r.stage)} ${r.total}명`).join(' · ')}
+          {/* 🔴 방향을 단정하지 않는다 — 벽은 적을수록 좋고 가입은 많을수록 좋다. */}
+          <span className="block">— 모두가 거치는 칸이 아니라 이탈 계산에서 뺍니다.</span>
+        </li>
+      )}
     </ol>
   );
 }
@@ -198,13 +231,6 @@ function Reading({ children }: { children: React.ReactNode }) {
 }
 
 /** 지표 묶음의 경계. 12개가 한 줄로 이어지면 어디까지가 한 주제인지 안 보인다. */
-function GroupLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="px-1 pt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-      {children}
-    </h2>
-  );
-}
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -241,29 +267,26 @@ const AdminDashboard = () => {
   const [busy, setBusy] = useState(false);
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [tick, setTick] = useState(0); // "N초 전" 표시를 살아 있게 하는 시계
-  const [focus, setFocus] = useState<'funnel' | 'theme' | 'source'>('funnel');
-  /**
-   * 🔴 포커스를 바꾸면 **그 절로 화면을 옮긴다** (2026-10-06 실사용 보고: 「유입경로 창 자체가 없어」).
-   *
-   * 왜 필요한가: 포커스 블록은 길이가 극단적으로 다르다 — 퍼널은 절이 셋에 차트까지 있고
-   * 유입경로는 표 하나다. 아래로 스크롤해 퍼널을 보던 중에 「유입경로」 칸을 누르면
-   * **본문이 통째로 짧아지는데 스크롤 위치는 그대로**라, 바뀐 절이 화면 **위쪽 밖**에 남는다.
-   * 사용자 눈에는 «버튼이 안 눌린다»로 보인다. 카드는 정상 동작하는데도 그렇다.
-   */
-  const focusRef = useRef<HTMLDivElement | null>(null);
-  const focusTouched = useRef(false);
-  const pickFocus = useCallback((next: 'funnel' | 'theme' | 'source') => {
-    focusTouched.current = true;
-    setFocus(next);
-  }, []);
-  useEffect(() => {
-    // 첫 렌더에는 움직이지 않는다 — 화면을 열자마자 스크롤이 튀면 그게 더 혼란스럽다.
-    if (!focusTouched.current) return;
-    focusRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }, [focus]);
   // 상단 탭 — 「계기판」(제품 숫자)과 「마케팅」(Aside 현황판)은 **다른 원본**이라 한 화면에
   // 섞지 않는다. 섞으면 어느 숫자가 우리 DB에서 온 것인지 구분이 안 된다.
-  const [tab, setTab] = useState<'dash' | 'mkt'>('dash');
+  const [tab, setTab] = useState<TabId>('today');
+  /**
+   * 🔴 탭을 바꾸면 **맨 위로 올린다.** 탭마다 길이가 달라서, 긴 탭을 보다 짧은 탭으로 가면
+   * 스크롤 위치가 그대로라 **빈 화면이 뜬 것처럼 보인다** — 2026-10-06에 숨은 토글로 같은
+   * 일을 겪었다(편집장: 「창 자체가 없어」). 첫 렌더에는 움직이지 않는다.
+   */
+  const tabTouched = useRef(false);
+  const pickTab = useCallback((next: TabId) => { tabTouched.current = true; setTab(next); }, []);
+  useEffect(() => {
+    if (!tabTouched.current) return;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [tab]);
+
+  /**
+   * 🔴 「오늘」 탭의 숫자는 **오늘이 아니라 선택 구간**이다(기본 7일). 라벨이 그 사실을
+   * 말하지 않으면 7일 합계를 오늘 매출로 읽는다(검수 지적 2026-10-07).
+   */
+  const rangeLabel = from && to ? `${from}~${to}` : `최근 ${days}일`;
 
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
@@ -324,7 +347,7 @@ const AdminDashboard = () => {
 
   // 자동 갱신 — 폰을 켜두고 보는 화면이라 사람이 새로고침을 누르지 않아도 최신이어야 한다.
   useEffect(() => {
-    if (!isLoggedIn || forbidden || tab !== 'dash') return;
+    if (!isLoggedIn || forbidden || tab === 'mkt') return;
     const id = setInterval(() => { void load(); }, REFRESH_MS);
     return () => clearInterval(id);
   }, [isLoggedIn, forbidden, tab, load]);
@@ -392,20 +415,26 @@ const AdminDashboard = () => {
             <ArrowLeft className="h-5 w-5 text-foreground" aria-hidden />
           </button>
           <h1 className="sr-only">운영 계기판</h1>
-          <div className="flex items-center gap-1" role="tablist" aria-label="관리자 화면">
-            {([['dash', '계기판'], ['mkt', '마케팅']] as const).map(([id, label]) => (
+          {/* 탭 — 폰에서 여섯이 한 줄에 안 들어가면 가로로 밀린다(줄바꿈하면 헤더가 두 겹이 된다). */}
+          <div
+            className="-mx-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="tablist" aria-label="관리자 화면"
+          >
+            {TABS.map(({ id, label }) => (
               <button
                 key={id} type="button" role="tab" aria-selected={tab === id}
-                onClick={() => setTab(id)}
-                className={`min-h-11 rounded-full px-3 text-sm font-bold transition-colors ${
-                  tab === id ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'
+                onClick={() => pickTab(id)}
+                className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${
+                  tab === id
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted'
                 }`}
               >
                 {label}
               </button>
             ))}
           </div>
-          {tab === 'dash' && (
+          {tab !== 'mkt' && (
           <div className="ml-auto flex items-center gap-1">
             {RANGES.map((r) => (
               <button
@@ -428,7 +457,7 @@ const AdminDashboard = () => {
           </div>
           )}
         </div>
-        {tab === 'dash' && (
+        {tab !== 'mkt' && (
         <div className="mx-auto mt-1 flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
           <span>{ago} 갱신 · 60초마다 자동</span>
           {/* 임의 구간 — 둘 다 채워야 적용된다. 프리셋 버튼은 그대로 두고 여기서만 덮어쓴다. */}
@@ -469,7 +498,7 @@ const AdminDashboard = () => {
 
       {tab === 'mkt' && <MarketingDashboardPanel />}
 
-      {tab === 'dash' && (
+      {tab !== 'mkt' && (
       <main className="mx-auto max-w-5xl space-y-4 px-4 py-4">
         {loadError && (
           <div className="rounded-2xl border border-destructive bg-card p-3 text-sm text-destructive break-keep">
@@ -500,6 +529,7 @@ const AdminDashboard = () => {
             </p>
           </div>
         )}
+        {tab === 'today' && (<>
 
         {/**
          * 오늘의 세 줄. 나머지 지표 열두 개는 이 셋을 설명하려고 있는 것이다 —
@@ -536,198 +566,181 @@ const AdminDashboard = () => {
           </div>
         </section>
 
-        <GroupLabel>퍼널</GroupLabel>
-
-        {/* KPI 카드 — 클릭하면 아래 상세가 바뀐다 */}
+        {/* 오늘 봐야 하는 넷. 나머지는 탭 안에 있다 — 한 화면에 쌓지 않는다. */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <KpiCard label="홈 방문" sub="첫 화면을 본 사람" value={String(kpi?.funnel?.landing_view ?? 0)} onClick={() => pickFocus('funnel')} active={focus === 'funnel'} />
-          <KpiCard label="미리보기 도달" sub="표지가 실제로 뜬 사람" value={String(kpi?.funnel?.preview_reached ?? 0)} onClick={() => pickFocus('funnel')} active={focus === 'funnel'} />
-          <KpiCard
-            label="전환율" value={pct(conversion)} verdict={conversionVerdict(conversion)}
-            sub={`생사선 4.66%`} onClick={() => pickFocus('funnel')} active={focus === 'funnel'}
-          />
+          <KpiCard label="홈 방문" sub={`${rangeLabel} · 첫 화면을 본 사람`} value={String(kpi?.funnel?.landing_view ?? 0)} />
+          <KpiCard label="시작 누름" sub="만들기를 누른 사람" value={String(kpi?.funnel?.story_start_clicked ?? 0)} />
           <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`결제 실패 ${pct(kpi?.payment?.fail_rate ?? null)}`} />
-          <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} sub="결제 완료분 합계" />
-          <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} sub="결제 1건당 평균" />
-          <KpiCard
-            label="오늘 그림값" value={won(kpi?.cost_today_krw ?? 0)} verdict={costVerdict(kpi?.cost_today_krw ?? 0)}
-            sub={`오늘 그린 ${kpi?.images_today ?? 0}장 · 장당 58원`}
-          />
-          <KpiCard
-            label="책 품질 폴백" value={pct(quality?.fallback_rate ?? null)} verdict={fallbackVerdict(quality?.fallback_rate ?? null)}
-            sub={`덜 좋은 방법으로 만든 비율 (${quality?.fallback ?? 0}/${(quality?.authored ?? 0) + (quality?.fallback ?? 0)})`}
-          />
-          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`끝까지 간 책 ${kpi?.stories?.completed ?? 0}`} onClick={() => pickFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="진행 중 방치" sub="만들다 멈춘 책" value={String(kpi?.stories?.in_progress ?? 0)} onClick={() => pickFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="테마 종류" sub="고른 테마 가짓수" value={String(kpi?.stories?.themes_used ?? 0)} onClick={() => pickFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="유입경로" sub="광고 링크 종류" value={String(sources.length)} onClick={() => pickFocus('source')} active={focus === 'source'} />
+          <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} sub={`${rangeLabel} 결제 완료분`} />
         </div>
+        </>)}
 
-        <div ref={focusRef} className="scroll-mt-28 space-y-4">
-        {focus === 'funnel' && (
-          <>
-          <Section
-            title="퍼널 — 사람이 지나가는 순서"
-            note="한 사람당 한 번 세는 단계만 있습니다. 칸 사이 숫자가 이탈률입니다."
-            open
-          >
-            <FunnelBars rows={funnel} worst={drop} />
-            <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
-              여기 숫자는 <b className="text-foreground">사람 수</b>입니다(세션당 1회).
-              채팅 질문은 답할 때마다 세는 다른 척도라 아래 별도 표로 뺐습니다 — 섞으면
-              "시작을 안 눌렀는데 채팅을 했다"처럼 앞뒤가 안 맞습니다.
-            </p>
-          </Section>
+        {tab === 'funnel' && (<>
+        {/* 🔴 되살린 둘(검수 지적 2026-10-07) — 탭을 가르며 조용히 증발했었다. */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <KpiCard label="미리보기 도달" sub="표지가 실제로 뜬 사람" value={String(kpi?.funnel?.preview_reached ?? 0)} />
+          <KpiCard label="진행 중 방치" sub="만들다 멈춘 책" value={String(kpi?.stories?.in_progress ?? 0)} />
+          <KpiCard label="테마 종류" sub="고른 테마 가짓수" value={String(kpi?.stories?.themes_used ?? 0)} />
+          <KpiCard label="유입경로" sub="광고 링크 종류" value={String(sources.length)} />
+        </div>
+        <Section
+          title="퍼널 — 사람이 지나가는 순서"
+          note="한 사람당 한 번 세는 단계만 있습니다. 칸 사이 숫자가 이탈률입니다."
+          open
+        >
+          <FunnelBars rows={funnel} worst={drop} />
+          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
+            여기 숫자는 <b className="text-foreground">사람 수</b>입니다(세션당 1회).
+            채팅 질문은 답할 때마다 세는 다른 척도라 아래 <b className="text-foreground">「질문별 이탈」</b> 표가 따로 답합니다 — 섞으면
+            "시작을 안 눌렀는데 채팅을 했다"처럼 앞뒤가 안 맞습니다. <b className="text-foreground">옆길</b>로 적힌 줄은 단계가 아니라 곁가지라 이탈 계산에서 뺍니다.
+          </p>
+        </Section>
 
-          {/**
-            * 게임 진입 — 편집장 피드백(2026-08-13) "게임에 진입할 때 뭘 해야 할지 몰라
-            * 당황스럽다"에 대응한 것들(온보딩 큐 수정·진입 시연)이 통했는지 보는 자리.
-            * ⚠️ 결제 퍼널과 **다른 척도**라 위 막대에 못 섞는다 — 게임은 책 한 권에 1회뿐이라
-            *    분모가 전혀 다르다(질문별 이탈을 따로 뺀 것과 같은 이유).
-            */}
-          <Section
-            title="게임 진입 — 아이가 조작을 시작하나"
-            note="게임이 뜬 아이 중 실제로 화면을 만진 비율입니다. 완주는 분모로 못 씁니다 — 아무것도 안 해도 45초 뒤 완주로 들어오기 때문입니다."
-            right={game && game.started > 0 ? `${Math.round((game.first_input / game.started) * 100)}%` : undefined}
-          >
-            {!game || game.started === 0 ? (
-              <Empty what="게임 진입" />
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  <KpiCard label="게임 시작" value={String(game.started)} sub="분모" />
-                  <KpiCard
-                    label="조작 개시율"
-                    value={`${Math.round((game.first_input / game.started) * 100)}%`}
-                    sub={`${game.first_input}명이 손을 댔어요`}
-                    verdict={inputStartVerdict(game)}
-                  />
-                  <KpiCard
-                    label="늦게 시작"
-                    value={game.first_input > 0 ? `${Math.round((game.input_late / game.first_input) * 100)}%` : '—'}
-                    sub="첫 조작까지 5초 넘음"
-                  />
-                  <KpiCard label="건너뜀" value={String(game.skipped)} sub="아이가 누른 출구" />
-                  <KpiCard label="완주" value={String(game.cleared)} sub="끝까지 놀았어요" />
-                  <KpiCard label="오류 스킵" value={String(game.error_skipped)} sub="우리 잘못" />
-                </div>
-                <Reading>
-                  <b className="text-foreground">두 숫자를 같이 봐야 무엇을 고칠지 갈립니다.</b>{' '}
-                  <b className="text-foreground">조작 개시율이 낮으면</b> 진입 안내(시연·큐)가 안 통한 것이라
-                  장면을 다시 만들어야 하고,{' '}
-                  <b className="text-foreground">개시율은 높은데 늦게 시작이 많으면</b> 통하긴 했으나
-                  느린 것이라 시연 길이를 조정하면 됩니다. 둘 다 좋으면 그대로 두세요.
-                  <br />
-                  게임은 책 한 권에 <b className="text-foreground">한 번</b>뿐이라 분모가 천천히 쌓입니다 —
-                  20건이 안 되면 판정을 보류합니다.
-                </Reading>
-              </>
-            )}
-          </Section>
-
-          <Section
-            title="질문별 이탈 — 몇 번째에서 지치나"
-            note="여기 숫자는 답변 횟수입니다(사람 수 아님). 첫 답변(Q2)을 100%로 봅니다."
-            right={questions.length ? `Q${questions[questions.length - 1]?.q}까지` : undefined}
-          >
-            {questions.length === 0 ? <Empty what="채팅 답변" /> : (
-              <ol className="space-y-0">
-                {questions.map((row, i) => {
-                  const prev = questions[i - 1];
-                  const lost = prev && prev.answers > 0
-                    ? ((prev.answers - row.answers) / prev.answers) * 100 : null;
-                  return (
-                    <li key={row.q} className="flex items-center gap-2 py-1">
-                      <span className="w-8 shrink-0 text-[11px] text-muted-foreground">Q{row.q}</span>
-                      <span className="h-4 flex-1 overflow-hidden rounded-sm bg-muted">
-                        <span
-                          className="block h-4 rounded-sm bg-primary"
-                          style={{ width: `${Math.max(2, row.remaining_pct ?? 0)}%` }}
-                        />
-                      </span>
-                      <span className="w-10 shrink-0 text-right font-mono text-xs tabular-nums text-foreground">
-                        {row.answers}
-                      </span>
-                      <span className="w-14 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted-foreground">
-                        {lost != null && lost > 0 ? `-${Math.round(lost)}%` : '—'}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-            <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
-              Q1은 없습니다 — 서버가 일부러 Q2부터 셉니다(첫 질문은 화면 진입만으로도 올라
-              숫자가 오염됩니다). 그래서 <b className="text-foreground">Q2가 분모</b>입니다.
-            </p>
-          </Section>
-          </>
-        )}
-
-        {focus === 'theme' && (
-          <Section title="테마별" note="어떤 이야기를 가장 많이 골랐나 — 최근 30일." open>
-            {themes.length === 0 ? <Empty what="테마 선택" /> : (
-              <ResponsiveContainer width="100%" height={Math.max(180, themes.length * 36)}>
-                <BarChart data={themes.map((r) => ({ ...r, label: themeLabel(r.theme) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
-                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <YAxis type="category" dataKey="label" width={64} stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
-                  {/* 시리즈가 둘 이상이면 범례는 필수 — 정체가 색만으로 전달되면 안 된다. */}
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="started" name="시작" fill="hsl(var(--primary))" radius={[0, 6, 6, 0]}>
-                    {themes.map((_, i) => <Cell key={i} fill="hsl(var(--primary))" />)}
-                  </Bar>
-                  <Bar dataKey="completed" name="완성" fill="hsl(var(--secondary))" radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-            <Reading>
-              <b className="text-foreground">시작</b>은 그 테마로 만들기 시작한 책,
-              <b className="text-foreground"> 완성</b>은 끝까지 간 책입니다. 둘의 차이가 크면
-              그 테마의 이야기가 중간에 지치게 만든다는 뜻이라, 그 테마의 챗 흐름을 먼저 봅니다.
-              어느 테마가 인기인지는 <b className="text-foreground">시작</b>이 답합니다.
-            </Reading>
-          </Section>
-        )}
-
-        {focus === 'source' && (
-          <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다." open>
-            {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
-              <div className="-mx-4 overflow-x-auto px-4">
-                <table className="w-full min-w-[420px] text-xs">
-                  <thead>
-                    <tr className="text-muted-foreground">
-                      <th className="py-1 text-left font-normal">경로</th>
-                      <th className="py-1 text-right font-normal">방문</th>
-                      <th className="py-1 text-right font-normal">미리보기</th>
-                      <th className="py-1 text-right font-normal">결제</th>
-                      <th className="py-1 text-right font-normal">결제율</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sources.map((s) => (
-                      <tr key={s.source} className="border-t border-border">
-                        <td className="py-1.5 text-foreground">{s.source}</td>
-                        <td className="py-1.5 text-right text-foreground">{s.visits}</td>
-                        <td className="py-1.5 text-right text-foreground">{s.previews}</td>
-                        <td className="py-1.5 text-right text-foreground">{s.payments}</td>
-                        <td className="py-1.5 text-right font-bold text-foreground">{pct(s.conversion)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+        {/**
+          * 게임 진입 — 편집장 피드백(2026-08-13) "게임에 진입할 때 뭘 해야 할지 몰라
+          * 당황스럽다"에 대응한 것들(온보딩 큐 수정·진입 시연)이 통했는지 보는 자리.
+          * ⚠️ 결제 퍼널과 **다른 척도**라 위 막대에 못 섞는다 — 게임은 책 한 권에 1회뿐이라
+          *    분모가 전혀 다르다(질문별 이탈을 따로 뺀 것과 같은 이유).
+          */}
+        <Section
+          title="게임 진입 — 아이가 조작을 시작하나"
+          note="게임이 뜬 아이 중 실제로 화면을 만진 비율입니다. 완주는 분모로 못 씁니다 — 아무것도 안 해도 45초 뒤 완주로 들어오기 때문입니다."
+          right={game && game.started > 0 ? `${Math.round((game.first_input / game.started) * 100)}%` : undefined}
+        >
+          {!game || game.started === 0 ? (
+            <Empty what="게임 진입" />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <KpiCard label="게임 시작" value={String(game.started)} sub="분모" />
+                <KpiCard
+                  label="조작 개시율"
+                  value={`${Math.round((game.first_input / game.started) * 100)}%`}
+                  sub={`${game.first_input}명이 손을 댔어요`}
+                  verdict={inputStartVerdict(game)}
+                />
+                <KpiCard
+                  label="늦게 시작"
+                  value={game.first_input > 0 ? `${Math.round((game.input_late / game.first_input) * 100)}%` : '—'}
+                  sub="첫 조작까지 5초 넘음"
+                />
+                <KpiCard label="건너뜀" value={String(game.skipped)} sub="아이가 누른 출구" />
+                <KpiCard label="완주" value={String(game.cleared)} sub="끝까지 놀았어요" />
+                <KpiCard label="오류 스킵" value={String(game.error_skipped)} sub="우리 잘못" />
               </div>
-            )}
-            <Reading>
-              광고 링크를 <code>littletale.co.kr/?src=insta</code>처럼 만들면 여기서 갈립니다.
-              <b className="text-foreground"> 방문은 많은데 결제율이 0</b>이면 트래픽은 사는데
-              고객은 못 사는 광고라 끄는 게 맞습니다. <b className="text-foreground">direct</b>는
-              출처 표시 없이 들어온 방문입니다.
-            </Reading>
-          </Section>
-        )}
-        </div>
+              <Reading>
+                <b className="text-foreground">두 숫자를 같이 봐야 무엇을 고칠지 갈립니다.</b>{' '}
+                <b className="text-foreground">조작 개시율이 낮으면</b> 진입 안내(시연·큐)가 안 통한 것이라
+                장면을 다시 만들어야 하고,{' '}
+                <b className="text-foreground">개시율은 높은데 늦게 시작이 많으면</b> 통하긴 했으나
+                느린 것이라 시연 길이를 조정하면 됩니다. 둘 다 좋으면 그대로 두세요.
+                <br />
+                게임은 책 한 권에 <b className="text-foreground">한 번</b>뿐이라 분모가 천천히 쌓입니다 —
+                20건이 안 되면 판정을 보류합니다.
+              </Reading>
+            </>
+          )}
+        </Section>
+
+        <Section
+          title="질문별 이탈 — 몇 번째에서 지치나"
+          open
+          note="여기 숫자는 답변 횟수입니다(사람 수 아님). 첫 답변(Q2)을 100%로 봅니다."
+          right={questions.length ? `Q${questions[questions.length - 1]?.q}까지` : undefined}
+        >
+          {questions.length === 0 ? <Empty what="채팅 답변" /> : (
+            <ol className="space-y-0">
+              {questions.map((row, i) => {
+                const prev = questions[i - 1];
+                const lost = prev && prev.answers > 0
+                  ? ((prev.answers - row.answers) / prev.answers) * 100 : null;
+                return (
+                  <li key={row.q} className="flex items-center gap-2 py-1">
+                    <span className="w-8 shrink-0 text-[11px] text-muted-foreground">Q{row.q}</span>
+                    <span className="h-4 flex-1 overflow-hidden rounded-sm bg-muted">
+                      <span
+                        className="block h-4 rounded-sm bg-primary"
+                        style={{ width: `${Math.max(2, row.remaining_pct ?? 0)}%` }}
+                      />
+                    </span>
+                    <span className="w-10 shrink-0 text-right font-mono text-xs tabular-nums text-foreground">
+                      {row.answers}
+                    </span>
+                    <span className="w-14 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted-foreground">
+                      {lost != null && lost > 0 ? `-${Math.round(lost)}%` : '—'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
+            Q1은 없습니다 — 서버가 일부러 Q2부터 셉니다(첫 질문은 화면 진입만으로도 올라
+            숫자가 오염됩니다). 그래서 <b className="text-foreground">Q2가 분모</b>입니다.
+          </p>
+        </Section>
+
+        <Section title="테마별" note="어떤 이야기를 가장 많이 골랐나 — 최근 30일." open>
+          {themes.length === 0 ? <Empty what="테마 선택" /> : (
+            <ResponsiveContainer width="100%" height={Math.max(180, themes.length * 36)}>
+              <BarChart data={themes.map((r) => ({ ...r, label: themeLabel(r.theme) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <YAxis type="category" dataKey="label" width={64} stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
+                {/* 시리즈가 둘 이상이면 범례는 필수 — 정체가 색만으로 전달되면 안 된다. */}
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Bar dataKey="started" name="시작" fill="hsl(var(--primary))" radius={[0, 6, 6, 0]}>
+                  {themes.map((_, i) => <Cell key={i} fill="hsl(var(--primary))" />)}
+                </Bar>
+                <Bar dataKey="completed" name="완성" fill="hsl(var(--secondary))" radius={[0, 6, 6, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+          <Reading>
+            <b className="text-foreground">시작</b>은 그 테마로 만들기 시작한 책,
+            <b className="text-foreground"> 완성</b>은 끝까지 간 책입니다. 둘의 차이가 크면
+            그 테마의 이야기가 중간에 지치게 만든다는 뜻이라, 그 테마의 챗 흐름을 먼저 봅니다.
+            어느 테마가 인기인지는 <b className="text-foreground">시작</b>이 답합니다.
+          </Reading>
+        </Section>
+        </>)}
+
+        {tab === 'source' && (<>
+        <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다." open>
+          {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
+            <div className="-mx-4 overflow-x-auto px-4">
+              <table className="w-full min-w-[420px] text-xs">
+                <thead>
+                  <tr className="text-muted-foreground">
+                    <th className="py-1 text-left font-normal">경로</th>
+                    <th className="py-1 text-right font-normal">방문</th>
+                    <th className="py-1 text-right font-normal">미리보기</th>
+                    <th className="py-1 text-right font-normal">결제</th>
+                    <th className="py-1 text-right font-normal">결제율</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sources.map((s) => (
+                    <tr key={s.source} className="border-t border-border">
+                      <td className="py-1.5 text-foreground">{s.source}</td>
+                      <td className="py-1.5 text-right text-foreground">{s.visits}</td>
+                      <td className="py-1.5 text-right text-foreground">{s.previews}</td>
+                      <td className="py-1.5 text-right text-foreground">{s.payments}</td>
+                      <td className="py-1.5 text-right font-bold text-foreground">{pct(s.conversion)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <Reading>
+            광고 링크를 <code>littletale.co.kr/?src=insta</code>처럼 만들면 여기서 갈립니다.
+            <b className="text-foreground"> 방문은 많은데 결제율이 0</b>이면 트래픽은 사는데
+            고객은 못 사는 광고라 끄는 게 맞습니다. <b className="text-foreground">direct</b>는
+            출처 표시 없이 들어온 방문입니다.
+          </Reading>
+        </Section>
 
         {/**
          * 🔴 세 선을 한 차트에 겹치지 않는다 — **팔레트 검증기가 막았다.**
@@ -778,13 +791,9 @@ const AdminDashboard = () => {
             대개 공유·입소문이라 <b className="text-foreground">바이럴</b> 표를 같이 봅니다.
           </Reading>
         </Section>
+        </>)}
 
-        {/* 두 표를 나눈 이유: 아이는 «어디서 왔나»와 «무엇을 원했나»가 다를 수 있다.
-            ⚠️ 옛 주석은 「채팅은 한국어로 하고 **책만** 다른 언어」였는데 **뒤집혔다**
-               (2026-09-01 · EN_CHAT ON) — 이제 영어를 고르면 챗·카드도 영어다.
-            한국 방문자가 영어 책을 만들 수 있으므로 "어디서 왔나"와 "무엇을 원했나"는
-            다른 축이다. 한 표에 섞으면 해외를 여는 순간 분모와 분자가 다른 사람을 가리킨다. */}
-        <GroupLabel>성장</GroupLabel>
+        {tab === 'growth' && (<>
 
         {/**
          * 사용자 — **정식 가입만** 센다.
@@ -858,6 +867,9 @@ const AdminDashboard = () => {
             </>
           )}
         </Section>
+        </>)}
+
+        {tab === 'source' && (<>
 
         <Section
           title="시장별 (방문자)"
@@ -993,6 +1005,9 @@ const AdminDashboard = () => {
             그 나라 시계로 다시 그려집니다.
           </Reading>
         </Section>
+        </>)}
+
+        {tab === 'growth' && (<>
 
         {/* 🔴 바이럴 — 이 목표에서 가장 중요한 숫자. 광고로는 목표의 2.4%밖에 못 산다. */}
         <Section
@@ -1092,8 +1107,22 @@ const AdminDashboard = () => {
             </Section>
           );
         })()}
+        </>)}
 
-        <GroupLabel>돈</GroupLabel>
+        {tab === 'money' && (<>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} sub="결제 1건당 평균" />
+          <KpiCard
+            label="오늘 그림값" value={won(kpi?.cost_today_krw ?? 0)} verdict={costVerdict(kpi?.cost_today_krw ?? 0)}
+            sub={`오늘 그린 ${kpi?.images_today ?? 0}장 · 장당 58원`}
+          />
+          <KpiCard
+            label="책 품질 폴백" value={pct(quality?.fallback_rate ?? null)} verdict={fallbackVerdict(quality?.fallback_rate ?? null)}
+            sub={`덜 좋은 방법으로 만든 비율 (${quality?.fallback ?? 0}/${(quality?.authored ?? 0) + (quality?.fallback ?? 0)})`}
+          />
+          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`끝까지 간 책 ${kpi?.stories?.completed ?? 0}`} />
+        </div>
+
         {/**
          * 화풍별 결제율 — 이 계기판에서 **유일하게 인과를 읽을 수 있는 표**다.
          *
@@ -1195,8 +1224,9 @@ const AdminDashboard = () => {
             뜻이라, 미리보기에서 설득이 덜 됐는지 봅니다.
           </Reading>
         </Section>
+        </>)}
 
-        <GroupLabel>문제</GroupLabel>
+        {tab === 'today' && (<>
         <Section title="에러·경보" note="최근 3일. 여기가 비어 있으면 정상입니다." right={errors.length ? `${errors.length}건` : "0건"} open={errors.length > 0}>
           {errors.length === 0 ? (
             <p className="text-xs text-muted-foreground break-keep">기록된 실패가 없습니다.</p>
@@ -1219,6 +1249,8 @@ const AdminDashboard = () => {
             사람 수</b>이지 발생 횟수가 아닙니다 — 한 사람이 다섯 번 실패해도 1로 셉니다.
           </Reading>
         </Section>
+        </>)}
+
 
         <p className="pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
           숫자는 개인을 추적하지 않는 일자×단계 집계입니다. 같은 사람인지 알 수 없으므로 전환율은

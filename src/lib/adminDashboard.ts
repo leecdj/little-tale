@@ -21,7 +21,14 @@ export interface KpiSummary {
   generated_at: string;
 }
 
-export interface FunnelStageRow { stage: string; total: number; rank: number }
+/**
+ * 퍼널의 차례·샛길·구멍 판정은 `funnelChain.ts`(순수)가 쥔다 — 화면은 거기서 직접 가져온다.
+ * 여기서 재수출하지 않는 이유: 소비부가 없는 재수출은 orphan이고, 「생길 수 있으니 남긴다」는
+ * YAGNI다(검수 권고 2026-10-07). `FunnelStageRow`만 내보낸다 — `fetchFunnelStages`의 반환형이라
+ * 이 모듈의 공개 API다.
+ */
+export type { FunnelStageRow } from './funnelChain';
+import type { FunnelStageRow } from './funnelChain';
 export interface ThemeRow { theme: string; started: number; completed: number; paid: number; completion_rate: number | null }
 export interface DailyRow { day: string; visits: number; previews: number; payments: number; books: number }
 export interface SourceRow { source: string; visits: number; previews: number; payments: number; conversion: number | null }
@@ -303,21 +310,6 @@ export function costVerdict(krw: number): Verdict {
   if (krw < 30_000) return 'good';
   if (krw <= 60_000) return 'ok';
   return 'bad';
-}
-
-/** 퍼널에서 가장 크게 새는 지점. "다음에 뭘 고칠까"의 답이라 계기판이 직접 지목한다. */
-export function biggestDropoff(rows: FunnelStageRow[]): { from: string; to: string; lostPct: number } | null {
-  const ordered = rows.filter((r) => r.rank < 99).sort((a, b) => a.rank - b.rank);
-  let worst: { from: string; to: string; lostPct: number } | null = null;
-  for (let i = 0; i < ordered.length - 1; i++) {
-    const a = ordered[i];
-    const b = ordered[i + 1];
-    if (a.total <= 0) continue;
-    const lostPct = ((a.total - b.total) / a.total) * 100;
-    if (lostPct <= 0) continue;
-    if (!worst || lostPct > worst.lostPct) worst = { from: a.stage, to: b.stage, lostPct };
-  }
-  return worst;
 }
 
 /** 단계 기계이름 → 사람 말. 화면·AI 답변이 같은 이름을 쓰게 하려고 여기 하나만 둔다. */
