@@ -45,6 +45,30 @@ export function serializeChatLoginReturn(v: ChatLoginReturn): string {
 }
 
 /** 손상·구버전·타입 불일치는 전부 `null`(=표식 없음)로 접는다 — 복원이 실패해도 로그인은 끝났다. */
+/**
+ * 🔴 **로그인 왕복에서 돌아왔을 때 벽을 다시 띄울까** (편집장 결정 A · 2026-10-06).
+ *
+ * 복귀 state 의 `reopenPaywallAtQ` 가 **벽을 만난 질문 번호**다(표식의 `q`).
+ * 참이려면 둘이 다 필요하다 — ⑴복귀 state 가 있고 ⑵그 안에 **쓸 수 있는 질문 번호**가 있다.
+ *
+ * 왜 「있으면 띄운다」가 아닌가: 표식 없이 이 화면에 오는 경로가 실제로 있다
+ * (답이 하나도 없어 로컬 기록이 안 만들어진 세션 — `Login.tsx` 의 그 주석). 그 사람은
+ * **벽을 만난 적이 없을 수 있다.** 모르면 띄우지 않는다 — 억지로 띄우면 아직 무료 구간인
+ * 아이에게 벽이 선다.
+ *
+ * ⚠️ 숫자를 **비교하지 않는다.** 「Q 몇 번 이상이면」을 여기 넣으면 경계 숫자가 복제된다
+ *    (ADR-0049 §1 「그 숫자를 복제하지 않는다」 — 실제로 20곳에 복제됐던 전례가 있다).
+ *    서버가 이미 403 으로 막았기 때문에 **「돌아왔다 + 벽을 봤다」면 그 벽은 아직 유효하다.**
+ */
+export function shouldReopenPaywallOnReturn(
+  state: { reopenPaywallAtQ?: unknown } | null | undefined,
+): boolean {
+  if (!state) return false;
+  const q = state.reopenPaywallAtQ;
+  if (typeof q !== "number" || !Number.isFinite(q)) return false;
+  return q >= 1; // 질문 번호는 1부터다(`storyPersistence` 기본값) — 0·음수는 미상
+}
+
 export function parseChatLoginReturn(raw: string | null | undefined): ChatLoginReturn | null {
   if (!raw) return null;
   try {

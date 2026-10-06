@@ -93,7 +93,7 @@ import { isWallLifted, readServerGateOn } from "@/lib/wallLifted";
 import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
 import { saveDraftPortrait, loadDraftPortrait, clearDraftPortrait, type DraftPortrait } from "@/lib/draftPortrait";
 import { uploadPortraitToStorage } from "@/lib/uploadPortrait";
-import { CHAT_LOGIN_RETURN_KEY, CHAT_LOGIN_RETURN_TO, serializeChatLoginReturn } from "@/lib/chatLoginReturn";
+import { CHAT_LOGIN_RETURN_KEY, CHAT_LOGIN_RETURN_TO, serializeChatLoginReturn, shouldReopenPaywallOnReturn } from "@/lib/chatLoginReturn";
 import { writeStoryHandoff, stripDataUrlPortraits } from "@/lib/sessionHandoff";
 import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import { bookAnswers } from "@/lib/companionAnswers";
@@ -688,7 +688,23 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     // [ADR-0053] dev 검수 하네스 `?_popup=chat-paywall`. 이 화면은 **Edge 시크릿이 꺼져 있어
     //   프런트만으로는 도달 불가**라(403이 안 온다), 켜기 전 육안·왕복 검수의 유일한 입구다.
     //   프로덕션에서는 `devPopup()`이 항상 null이므로 종전과 byte-동일하다.
-    () => devPopup() === "chat-paywall",
+    //
+    /**
+     * 🔴 **로그인 왕복에서 돌아왔으면 벽이 선다** (편집장 결정 A · 2026-10-06).
+     *
+     * 종전엔 돌아와도 안 떴다 — 부모가 **카드를 다시 탭해 403 을 다시 받아야** 했다.
+     * 설계검토가 센 **열 걸음 중 7번**이고, 로그인하러 나갔다 온 사람에게 그 탭은
+     * 「왜 또 눌러야 하지」다.
+     *
+     * 🔴 **마운트 시점 초기값으로 넣는다 — effect 가 아니다.** effect 로 열면 ⑴한 프레임
+     *    벽 없는 챗이 보이고 ⑵그 사이 다른 턴 로직이 돌 수 있다. 라우트 진입마다 새
+     *    마운트이므로(이 파일 566행 주석) 초기값이 정확히 한 번 평가된다.
+     *
+     * ⚠️ `shouldReopenPaywallOnReturn` 이 판정을 쥔다 — 「돌아왔는가」와 「벽을 만난
+     *    적이 있는가」 둘을 다 요구한다. 숫자를 여기서 비교하지 않는다(순수 함수로 잠근다).
+     */
+    () => devPopup() === "chat-paywall" ||
+      shouldReopenPaywallOnReturn(location.state as { reopenPaywallAtQ?: unknown } | null),
   );
   /** 페이월 패널에서 부모가 결제로 넘어갔는가 — 시트(`CheckoutSheet`)의 open. */
   const [checkoutOpen, setCheckoutOpen] = useState(false);

@@ -5,6 +5,7 @@ import {
   CHAT_LOGIN_RETURN_TO,
   parseChatLoginReturn,
   serializeChatLoginReturn,
+  shouldReopenPaywallOnReturn,
 } from "./chatLoginReturn.ts";
 
 /**
@@ -50,4 +51,41 @@ test("🔴 복귀 주소는 앱 내부 페이지다 — 하드 착지로는 챗�
 test("키는 탭 단위 표식이다 — 버전이 이름에 박혀 있다", () => {
   // 형식이 바뀌면 키를 올린다. 옛 탭이 남긴 표식을 새 코드가 읽어 엉뚱한 곳으로 보내지 않게.
   assert.match(CHAT_LOGIN_RETURN_KEY, /_v\d+$/);
+});
+
+/*
+ * 🔴 **복귀하면 벽이 다시 선다** (편집장 결정 A · 2026-10-06).
+ *
+ * 설계검토가 비로그인 부모의 단계를 **열 걸음**으로 셌고 그중 7번이 이것이었다 —
+ * 로그인에서 돌아와도 벽이 안 떠서 **카드를 다시 탭해 403 을 다시 받아야** 했다.
+ * 이 가드는 그 복원을 잠그고, 동시에 **억지로 띄우지 않는 쪽**도 잠근다.
+ */
+test("🔴 [복귀] 벽을 만난 적이 있으면 다시 띄운다", () => {
+  assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: 5 }), true);
+  assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: 1 }), true);
+  assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: 10 }), true);
+});
+
+test("🔴 [복귀] 모르면 띄우지 않는다 — 무료 구간 아이에게 벽을 세우지 않는다", () => {
+  /* 표식 없이 이 화면에 오는 경로가 실제로 있다(답이 하나도 없어 로컬 기록이 안 만들어진
+     세션 — Login.tsx 주석). 그 사람은 벽을 만난 적이 **없을 수 있다.** */
+  for (const bad of [null, undefined, {}, { reopenPaywallAtQ: undefined },
+                     { reopenPaywallAtQ: null }, { reopenPaywallAtQ: 0 },
+                     { reopenPaywallAtQ: -1 }, { reopenPaywallAtQ: "5" },
+                     { reopenPaywallAtQ: NaN }, { reopenPaywallAtQ: Infinity }]) {
+    assert.equal(
+      shouldReopenPaywallOnReturn(bad as { reopenPaywallAtQ?: unknown } | null),
+      false,
+      `${JSON.stringify(bad)} 에서 벽을 띄웠다`,
+    );
+  }
+});
+
+test("🔴 [경계 숫자 복제 금지] 질문 번호를 «비교»하지 않는다 — 1 이상이면 전부 참", () => {
+  /* ADR-0049 §1 「그 숫자를 복제하지 않는다」. 여기에 「Q5 이상이면」을 넣으면 경계가
+     한 곳 더 생기고, 실제로 그 복제가 20곳까지 번진 전례가 있다(ADR-0063).
+     서버가 이미 403 으로 막았으니 **「돌아왔다 + 벽을 봤다」면 그 벽은 아직 유효하다.** */
+  for (let q = 1; q <= 12; q += 1) {
+    assert.equal(shouldReopenPaywallOnReturn({ reopenPaywallAtQ: q }), true, `q=${q}`);
+  }
 });
