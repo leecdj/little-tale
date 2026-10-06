@@ -55,14 +55,16 @@ const RANGES = [1, 7, 30] as const;
  *   ① 이동은 **보이는 탭**으로만 한다. 숨은 토글 0.
  *   ② 탭 하나에 **카드 3~5개**. 넘치면 탭을 늘리지 절을 쌓지 않는다.
  *
- * 순서는 보는 빈도다 — 매일(오늘) → 자주(퍼널·유입) → 주 1회(성장·돈) → 별개(마케팅).
+ * 순서는 보는 빈도다 — 매일(오늘) → 자주(퍼널) → 주 1회(사업) → 별개(마케팅).
+ *
+ * 🔴 **다섯에서 셋으로 줄였다**(편집장 2026-10-07 「나머지 5개는 너무 겹쳐서 비슷한 건 합치고」).
+ *    유입·성장·돈은 묻는 질문이 사실상 하나였다 — 「사업이 되고 있나」. 탭을 많이 두면
+ *    같은 판단을 하려고 탭을 왕복하게 되고, 그건 한 줄로 쌓아 둔 것과 다르지 않다.
  */
 const TABS = [
   { id: 'today', label: '오늘' },
   { id: 'funnel', label: '퍼널' },
-  { id: 'source', label: '유입' },
-  { id: 'growth', label: '성장' },
-  { id: 'money', label: '돈' },
+  { id: 'money', label: '사업' },
   { id: 'mkt', label: '마케팅' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -95,13 +97,13 @@ function KpiCard({
      * 바뀌었는데 그걸 말해 주는 표시가 없었다 — 편집장이 유입경로 표를 끝내 못 찾은 원인이다.
      * 이동은 이제 탭이 한다. 누를 게 없는 칸이 눌러 보이면 그 실패가 이름만 바꿔 돌아온다.
      */
-    <div className="min-h-[76px] rounded-2xl border border-border bg-card p-3 text-left">
+    <div className="min-h-[84px] rounded-2xl border border-border bg-card px-4 py-3.5 text-left">
       <span className="block text-xs text-muted-foreground break-keep">{label}</span>
-      <span className={`mt-1 flex items-center gap-1 text-xl font-bold ${VERDICT_CLASS[verdict]}`}>
+      <span className={`mt-1.5 flex items-center gap-1 text-[22px] font-bold leading-none ${VERDICT_CLASS[verdict]}`}>
         {verdict !== 'unknown' && <VerdictIcon verdict={verdict} />}
         {value}
       </span>
-      {sub && <span className="mt-0.5 block text-[11px] text-muted-foreground break-keep">{sub}</span>}
+      {sub && <span className="mt-1.5 block text-[11px] leading-snug text-muted-foreground break-keep">{sub}</span>}
     </div>
   );
 }
@@ -114,14 +116,50 @@ function KpiCard({
  * `<details>`를 쓰는 이유는 접힘 상태가 브라우저 기본 동작이라 키보드·스크린리더가
  * 그대로 동작하기 때문이다(직접 만든 토글은 그걸 다시 구현해야 한다).
  */
+/**
+ * 절 제목 → 앵커 id. 한글 제목이라 slug 대신 **코드포인트 합**으로 짧은 안정 키를 만든다
+ * (같은 제목이면 같은 id, 제목을 바꾸면 id도 바뀐다 — 목차와 절이 같은 함수를 쓰므로 안 갈린다).
+ */
+function sectionId(title: string): string {
+  let h = 0;
+  for (let i = 0; i < title.length; i++) h = (h * 31 + title.charCodeAt(i)) >>> 0;
+  return `sec-${h.toString(36)}`;
+}
+
+/**
+ * 탭 안 목차. 🔴 **탭을 늘리는 대신 이걸 쓴다**(편집장 2026-10-07 「3개 탭으로 나누고」).
+ * 절이 다섯을 넘는 탭은 그 자체로 다시 긴 스크롤이 된다 — 그런데 탭을 더 쪼개면 「비슷한 건
+ * 합치라」는 지시와 싸운다. 그래서 **탭은 셋으로 두고, 그 안을 목차로 건너뛴다.**
+ */
+function SectionIndex({ titles }: { titles: string[] }) {
+  return (
+    <nav aria-label="이 탭의 절" className="flex flex-wrap gap-1.5">
+      {titles.map((t) => (
+        <button
+          key={t} type="button"
+          onClick={() => {
+            const el = document.getElementById(sectionId(t));
+            if (!el) return;
+            if (el instanceof HTMLDetailsElement) el.open = true;
+            el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          }}
+          className="min-h-9 rounded-full border border-border bg-card px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+        >
+          {t}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 function Section({
   title, note, children, open = false, right,
 }: {
   title: string; note?: string; children: React.ReactNode; open?: boolean; right?: React.ReactNode;
 }) {
   return (
-    <details open={open} className="group rounded-2xl border border-border bg-card">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 p-4 [&::-webkit-details-marker]:hidden">
+    <details id={sectionId(title)} open={open} className="group scroll-mt-28 rounded-2xl border border-border bg-card">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-4 py-4 [&::-webkit-details-marker]:hidden">
         <ChevronRight
           className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
           aria-hidden
@@ -133,7 +171,7 @@ function Section({
         {/* 접혀 있어도 핵심 값 하나는 보인다 — 열지 않고도 "봐야 하나"를 판단할 수 있게. */}
         {right && <span className="shrink-0 font-mono text-xs tabular-nums text-foreground">{right}</span>}
       </summary>
-      <div className="px-4 pb-4">{children}</div>
+      <div className="px-4 pb-5 pt-1">{children}</div>
     </details>
   );
 }
@@ -499,7 +537,7 @@ const AdminDashboard = () => {
       {tab === 'mkt' && <MarketingDashboardPanel />}
 
       {tab !== 'mkt' && (
-      <main className="mx-auto max-w-5xl space-y-4 px-4 py-4">
+      <main className="mx-auto max-w-5xl space-y-5 px-4 pb-10 pt-5 sm:space-y-6">
         {loadError && (
           <div className="rounded-2xl border border-destructive bg-card p-3 text-sm text-destructive break-keep">
             {loadError}
@@ -536,8 +574,8 @@ const AdminDashboard = () => {
          * 살아남는가(전환율) · 스스로 자라는가(K) · 어디가 새는가.
          * 이걸 위로 올리지 않으면 스크롤 어딘가에 묻혀서 아무도 안 본다.
          */}
-        <section className="rounded-2xl border border-border bg-card p-4" aria-label="오늘의 요약">
-          <div className="grid gap-3 sm:grid-cols-3">
+        <section className="rounded-2xl border border-border bg-card p-5" aria-label="오늘의 요약">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <p className="text-[11px] text-muted-foreground">살아남는가 · 전환율</p>
               <p className={`mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold ${VERDICT_CLASS[conversionVerdict(conversion)]}`}>
@@ -567,7 +605,7 @@ const AdminDashboard = () => {
         </section>
 
         {/* 오늘 봐야 하는 넷. 나머지는 탭 안에 있다 — 한 화면에 쌓지 않는다. */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <KpiCard label="홈 방문" sub={`${rangeLabel} · 첫 화면을 본 사람`} value={String(kpi?.funnel?.landing_view ?? 0)} />
           <KpiCard label="시작 누름" sub="만들기를 누른 사람" value={String(kpi?.funnel?.story_start_clicked ?? 0)} />
           <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`결제 실패 ${pct(kpi?.payment?.fail_rate ?? null)}`} />
@@ -576,8 +614,9 @@ const AdminDashboard = () => {
         </>)}
 
         {tab === 'funnel' && (<>
+        <SectionIndex titles={['퍼널 — 사람이 지나가는 순서', '질문별 이탈 — 몇 번째에서 지치나', '게임 진입 — 아이가 조작을 시작하나', '테마별']} />
         {/* 🔴 되살린 둘(검수 지적 2026-10-07) — 탭을 가르며 조용히 증발했었다. */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <KpiCard label="미리보기 도달" sub="표지가 실제로 뜬 사람" value={String(kpi?.funnel?.preview_reached ?? 0)} />
           <KpiCard label="진행 중 방치" sub="만들다 멈춘 책" value={String(kpi?.stories?.in_progress ?? 0)} />
           <KpiCard label="테마 종류" sub="고른 테마 가짓수" value={String(kpi?.stories?.themes_used ?? 0)} />
@@ -706,7 +745,8 @@ const AdminDashboard = () => {
         </Section>
         </>)}
 
-        {tab === 'source' && (<>
+        {tab === 'money' && (<>
+        <SectionIndex titles={['유입경로별', '일별 추세', '사용자 (정식 가입)', '시장별 (방문자)', '책 언어별 (선택)', '시간대별', '바이럴', '화풍별 결제율', '단위경제']} />
         <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다." open>
           {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
             <div className="-mx-4 overflow-x-auto px-4">
@@ -793,7 +833,7 @@ const AdminDashboard = () => {
         </Section>
         </>)}
 
-        {tab === 'growth' && (<>
+        {tab === 'money' && (<>
 
         {/**
          * 사용자 — **정식 가입만** 센다.
@@ -869,7 +909,7 @@ const AdminDashboard = () => {
         </Section>
         </>)}
 
-        {tab === 'source' && (<>
+        {tab === 'money' && (<>
 
         <Section
           title="시장별 (방문자)"
@@ -1007,7 +1047,7 @@ const AdminDashboard = () => {
         </Section>
         </>)}
 
-        {tab === 'growth' && (<>
+        {tab === 'money' && (<>
 
         {/* 🔴 바이럴 — 이 목표에서 가장 중요한 숫자. 광고로는 목표의 2.4%밖에 못 산다. */}
         <Section
@@ -1016,7 +1056,7 @@ const AdminDashboard = () => {
           right={viral?.k_attributed != null ? `K ${viral.k_attributed}` : undefined}
           open
         >
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <KpiCard
               label="K (귀속)" value={viral?.k_attributed != null ? String(viral.k_attributed) : '—'}
               verdict={kFactorVerdict(viral?.k_attributed ?? null)}
@@ -1110,7 +1150,7 @@ const AdminDashboard = () => {
         </>)}
 
         {tab === 'money' && (<>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} sub="결제 1건당 평균" />
           <KpiCard
             label="오늘 그림값" value={won(kpi?.cost_today_krw ?? 0)} verdict={costVerdict(kpi?.cost_today_krw ?? 0)}
@@ -1202,7 +1242,7 @@ const AdminDashboard = () => {
         </Section>
 
         <Section title="단위경제" note="최근 90일 · 거래 원장 기준(퍼널 카운터로는 원천 불가)." right={unit ? won(unit.ltv_krw) : undefined}>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <KpiCard label="구매자 수" value={String(unit?.buyers ?? 0)} sub="한 번이라도 산 사람" />
             <KpiCard label="재구매율" value={pct(unit?.repeat_rate ?? null)} sub={`2권 이상 산 사람 ${unit?.repeat_buyers ?? 0}명`} />
             <KpiCard label="LTV" value={won(unit?.ltv_krw ?? 0)} sub="1인 누적 결제" />

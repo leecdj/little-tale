@@ -22,7 +22,10 @@ test("🔴 [숨은 토글 0] 숫자 카드가 화면을 바꾸지 않는다 — 
   assert.ok(!/pickFocus\(/.test(codeOnly), "pickFocus가 되살아났다");
   // 🔴 종전 정규식 `<KpiCard[^/]*onClick=`은 sub의 `${a}/${b}`에서 끊겨 재도입을 못 잡았다(검수 지적).
   //    그래서 «KpiCard가 버튼인가»를 정의부에서 직접 본다 — 누를 게 없는 칸이 눌러 보이면 안 된다.
-  const def = codeOnly.slice(codeOnly.indexOf("function KpiCard("), codeOnly.indexOf("function Section("));
+  // 🔴 KpiCard **자신의 본문만** 자른다. 종전엔 `function Section(`까지 잘라서, 그 사이에 들어온
+  //    `SectionIndex`(진짜 버튼이 맞다)의 onClick을 KpiCard의 것으로 오해해 빨개졌다.
+  const defStart = codeOnly.indexOf("function KpiCard(");
+  const def = codeOnly.slice(defStart, codeOnly.indexOf("function sectionId(", defStart));
   assert.ok(def.length > 50, "KpiCard 정의를 못 찾았다 — 리팩터 시 이 가드도 갱신");
   assert.ok(!/<button/.test(def), "KpiCard가 다시 <button>이 됐다 — 눌러 보이는데 아무 일도 안 일어난다");
   assert.ok(!/onClick/.test(def), "KpiCard에 onClick이 돌아왔다 — 이동은 탭이 한다");
@@ -31,8 +34,10 @@ test("🔴 [숨은 토글 0] 숫자 카드가 화면을 바꾸지 않는다 — 
 test("🔴 [탭] 모든 절이 탭 하나에 속한다 — 탭 밖에 떠다니는 절이 없다", () => {
   const ids = [...codeOnly.matchAll(/\{tab === '([a-z]+)' && \(<>/g)].map((m) => m[1]);
   assert.ok(ids.length >= 6, `탭 블록이 ${ids.length}개뿐이다 — 재구성 시 이 가드도 갱신`);
+  // 탭 하나에 블록이 여럿일 수 있다(파일 순서를 지키려고) — 그래도 선언된 넷 밖은 없어야 한다.
   const declared = [...SRC.matchAll(/\{ id: '([a-z]+)', label:/g)].map((m) => m[1]);
-  assert.deepEqual(declared, ['today', 'funnel', 'source', 'growth', 'money', 'mkt']);
+  // 🔴 넷이다 — 2026-10-07에 다섯(제품)에서 셋으로 줄였다(편집장: 「비슷한 건 합치고」).
+  assert.deepEqual(declared, ['today', 'funnel', 'money', 'mkt']);
   for (const id of ids) {
     assert.ok(declared.includes(id), `TABS에 없는 탭 '${id}'을 쓴다 — 영영 안 보이는 절이 된다`);
   }
@@ -89,4 +94,19 @@ test("🔴 [정직] 퍼널 막대가 DB rank가 아니라 FUNNEL_CHAIN을 쓴다
     "rank 99 필터가 되살아났다 — 챗 10문항이 통째로 사라지고 샛길이 단계로 들어온다",
   );
   assert.match(codeOnly, /funnelSideRows\(rows\)/, "샛길을 따로 안 보여준다");
+});
+
+test("🔴 [마케팅] 현황판도 탭 셋으로 갈린다 — 한 장 스크롤로 되돌아가지 않게", () => {
+  const raw = readFileSync("src/components/admin/MarketingDashboardPanel.tsx", "utf8");
+  // 🔴 주석을 뺀 **실행되는 코드**만 본다 — 이 파일의 머리말이 `allow-scripts`를 «넣지 말라»고
+  //    이름으로 언급하므로, 날것으로 검사하면 근거 주석 때문에 가드가 늘 빨개진다.
+  const panel = raw.replace(/\/\*[\s\S]*?\*\//g, "").split("\n")
+    .filter((l) => !l.trim().startsWith("//")).join("\n");
+  assert.match(panel, /MKT_TABS\.map/, "마케팅 탭을 렌더하지 않는다");
+  assert.match(panel, /sandbox=""/, "격리가 풀렸다");
+  assert.ok(!/allow-scripts|allow-same-origin/.test(panel), "sandbox에 allow-*가 들어왔다");
+  // 🔴 1.6MB 파싱은 useMemo 한 번. 탭마다 다시 하면 폰에서 눈에 띄게 끊긴다.
+  assert.match(panel, /useMemo\(\(\) => \(dash \? splitDocument/, "탭을 누를 때마다 다시 파싱한다");
+  const lib = readFileSync("src/lib/marketingSections.ts", "utf8");
+  assert.match(lib, /isUsableSplit/, "빈 탭이 생겨도 그대로 내보낸다 — fail-open이 없다");
 });
