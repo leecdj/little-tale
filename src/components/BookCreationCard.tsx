@@ -222,7 +222,12 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
 
             {/* Character type grid — 5 columns, generous touch targets */}
             <div className="space-y-2.5">
-              <Label className="text-base font-semibold text-foreground">주인공 종류</Label>
+              {/* [카피 2026-10-07 · 편집장 A안] 「주인공 종류」 → 「내 주인공 모습」.
+                  「종류」는 분류하는 말이라 **아이가 자기 주인공을 고르는 행위**와 결이 달랐다.
+                  🔴 편집장 지시는 「내 주인공 외모」였고, 「외모」(外貌)가 한자어라
+                     4~5세가 모른다고 이견을 냈다 → **A안 「모습」으로 확정**(2026-10-07).
+                     같은 뜻이면서 유아가 아는 말이다. 「외모」로 되돌리지 말 것. */}
+              <Label className="text-base font-semibold text-foreground">내 주인공 모습</Label>
               {/* [2026-08-16] 데스크탑만 **그림 32 → 40 · 라벨 12 → 14px**(편집장 지시).
                   93px 타일 안에서 내용이 50px밖에 안 써서 그림이 작아 보였다 — 글리프 작화 원칙도
                   "40px 안팎에서 읽혀야 한다"(CharacterGlyph.tsx 주석)로 40이 원래 기준선이다.

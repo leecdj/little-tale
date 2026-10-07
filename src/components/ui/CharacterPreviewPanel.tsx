@@ -103,7 +103,10 @@ export const CharacterPreviewPanel = ({
             'truncate text-lg sm:text-xl font-bold leading-tight',
             name?.trim() ? 'text-foreground' : 'text-muted-foreground',
           )}>
-            {name?.trim() || '이름을 알려 줄까요?'}
+            {/* [카피 2026-10-07 · 편집장] 「이름을 알려 줄까요?」 → 「이름이 뭐예요?」.
+               청유형 간접 요청보다 **직접 질문**이 짧고 아이 말에 가깝다. 이 칸은
+               아이가 이름을 적기 전에만 보이는 자리표라 질문투가 자연스럽다. */}
+            {name?.trim() || '이름이 뭐예요?'}
           </p>
           {(previewSignature || customSignature || previewAccent) && (
             <div className="flex flex-wrap items-center gap-1.5">
