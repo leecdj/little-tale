@@ -38,6 +38,7 @@ import {
 } from '@/lib/adminDashboard';
 import { biggestDropoff, funnelChainRows, funnelSideRows } from '@/lib/funnelChain';
 import { rankBarSort, rankBarTop, rankBarWidth } from '@/lib/rankBars';
+import { shouldRefetchOnReturn } from '@/lib/adminRefresh';
 import {
   ART_STYLE_MIN_BOOKS_PER_ARM, artStyleCoverage, artStyleLabel, artStyleReadiness,
 } from '@/lib/artStyle';
@@ -452,6 +453,11 @@ const AdminDashboard = () => {
   const rangeLabel = from && to ? `${from}~${to}` : `최근 ${days}일`;
 
   const mounted = useRef(true);
+  /* 마지막으로 숫자를 받은 시각 — 탭에서 돌아왔을 때 「또 당길까」를 묻는 데만 쓴다.
+     state(`fetchedAt`)를 effect 의존성에 넣으면 60초마다 타이머가 새로 서므로 ref로 둔다. */
+  const fetchedAtRef = useRef(0);
+  /* 성공했을 때만 찍는다 — 그래서 **실패가 이어지는 동안에는** 탭에서 돌아올 때마다 다시
+     시도한다. 의도다(검수 W3): 숫자를 못 받고 있는 화면이라면 다시 해 보는 쪽이 맞다. */
   useEffect(() => () => { mounted.current = false; }, []);
 
   const load = useCallback(async () => {
@@ -496,7 +502,8 @@ const AdminDashboard = () => {
        */
       const exp = activeExperiment(new Date().toISOString().slice(0, 10));
       setExpRows(exp ? await fetchExperimentResults(exp.startsOn, exp.endsOn ?? null) : []);
-      setForbidden(false); setLoadError(null); setFetchedAt(Date.now());
+      setForbidden(false); setLoadError(null);
+      fetchedAtRef.current = Date.now(); setFetchedAt(fetchedAtRef.current);
     } catch (err) {
       if (!mounted.current) return;
       if (err instanceof AdminForbiddenError) { setForbidden(true); setLoadError(null); }
@@ -508,17 +515,40 @@ const AdminDashboard = () => {
 
   useEffect(() => { if (isLoggedIn) void load(); }, [isLoggedIn, load]);
 
-  // 자동 갱신 — 폰을 켜두고 보는 화면이라 사람이 새로고침을 누르지 않아도 최신이어야 한다.
+  /* 자동 갱신 — 폰을 켜두고 보는 화면이라 사람이 새로고침을 누르지 않아도 최신이어야 한다.
+     🔴 **보고 있지 않은 탭은 긁지 않는다**(2026-10-07). 한 번 돌 때 집계 RPC가 여러 개 나가는데,
+        계기판을 켜 둔 채 덮어 두면 아무도 안 보는 숫자를 하루 종일 긁는다.
+        돌아오면 **한 주기가 지났을 때만** 한 번 당긴다 — 무조건 당기면 탭 전환이 연타가 된다
+        (규칙·근거 = `src/lib/adminRefresh.ts`). */
   useEffect(() => {
     if (!isLoggedIn || forbidden || tab === 'mkt') return;
-    const id = setInterval(() => { void load(); }, REFRESH_MS);
-    return () => clearInterval(id);
+    let id: ReturnType<typeof setInterval> | null = null;
+    const stop = () => { if (id !== null) { clearInterval(id); id = null; } };
+    const start = () => { if (id === null) id = setInterval(() => { void load(); }, REFRESH_MS); };
+    const onVisibility = () => {
+      if (document.hidden) { stop(); return; }
+      if (shouldRefetchOnReturn(fetchedAtRef.current, Date.now(), REFRESH_MS)) void load();
+      start();
+    };
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { stop(); document.removeEventListener('visibilitychange', onVisibility); };
   }, [isLoggedIn, forbidden, tab, load]);
 
-  // "N초 전"이 멈춰 있으면 화면이 죽은 건지 조용한 건지 구분이 안 된다.
+  /* "N초 전"이 멈춰 있으면 화면이 죽은 건지 조용한 건지 구분이 안 된다.
+     이쪽은 DB를 안 긁지만, 안 보이는 화면을 5초마다 다시 그리는 건 폰 배터리를 쓴다. */
   useEffect(() => {
-    const id = setInterval(() => setTick((n) => n + 1), 5_000);
-    return () => clearInterval(id);
+    let id: ReturnType<typeof setInterval> | null = null;
+    const stop = () => { if (id !== null) { clearInterval(id); id = null; } };
+    const start = () => { if (id === null) id = setInterval(() => setTick((n) => n + 1), 5_000); };
+    const onVisibility = () => {
+      if (document.hidden) { stop(); return; }
+      setTick((n) => n + 1); // 덮어 둔 사이 멈춘 시계를 돌아오자마자 맞춘다
+      start();
+    };
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { stop(); document.removeEventListener('visibilitychange', onVisibility); };
   }, []);
 
   const criticals = useMemo(() => errors.filter((e) => e.severity === 'critical'), [errors]);
