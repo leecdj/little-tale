@@ -3721,21 +3721,34 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     held: { question: number; ctx: Array<{ question: string; answer: string }> },
   ) => {
     chatPaywallHeldRef.current = held;
-    setIsLoading(false);
 
     const storyId = dbStoryIdRef.current;
     if (shouldSpendCredit({ creditBalance, dbStoryId: storyId }) && storyId) {
+      /* 🔴 **여기서 로딩 표시를 끄지 않는다**(편집장 실측 2026-10-07 「바로 이어지는 게 아니라
+         좀 걸린다」). 종전엔 이 함수 맨 위에서 껐는데, 그러면 아직 **왕복이 둘 남은** 채로
+         표시가 사라져 화면이 **멈춘 것처럼** 보였다:
+
+           ① Q5 요청 → 403                     (여기까지 왔다)
+           ② `spend-credit` 왕복                ← 표시가 꺼진 구간 🔴
+           ③ `flushHeldQuestion` 의 Q5 재요청   (여기서 다시 켜진다)
+
+         ②는 실측 80~320ms 지만 모바일 회선에선 더 길고, **아무 표시가 없으면** 아이는
+         자기 탭이 먹힌 줄 알고 다시 누른다(4~8세는 화면이 안 바뀌면 반드시 연타한다 —
+         `startingRef` 주석의 그 성질). 끄는 것은 **벽을 실제로 띄울 때 한 번**이면 된다. */
       const { result } = await spendStoryCredit(storyId);
       if (result === "opened" || result === "already") {
         // 잔량이 줄었다 — 책장 줄과 다음 턴 판정이 옛 수를 쓰지 않게 다시 읽는다.
         refreshCreditBalance();
         // 🔴 **재개 경로를 새로 만들지 않는다** — 결제가 끝났을 때와 같은 자리를 탄다.
         //    (이 함수가 heldRef 를 올리고 `deliverHeldQuestion` 까지 한다.)
+        //    ⚠️ 로딩은 그 안의 `flushHeldQuestion` 이 이어서 켠 채로 유지한다 — 끊김 없음.
         resumeChatAfterPayment();
         return;
       }
     }
 
+    // 벽을 띄우는 순간이 **표시를 끄는 유일한 자리**다 — 벽 자체가 「기다림이 끝났다」는 신호다.
+    setIsLoading(false);
     setChatPaywallOpen(true);
     trackChatPaywallShown();
   };
