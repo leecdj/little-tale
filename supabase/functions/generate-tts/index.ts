@@ -24,6 +24,39 @@ import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits, reso
 const BUCKET = "story-tts";
 
 /**
+ * 캐시 확인은 **정확한 키 하나**로 묻는다 — `list(dir, { search })`로 묻지 않는다.
+ *
+ * ## 왜 (2026-10-07 실측 — `pg_stat_statements` 4개월 누적)
+ * `search`는 **부분 문자열** 매칭이라 색인을 못 쓴다. 그 조회 하나가 DB 실행시간의 90%였고
+ * **한 번에 평균 1.8초**였다. 비용 얘기가 아니다 — 아이가 소리를 누르면, 이미 만들어 둔
+ * 파일인데도 「있나?」를 찾느라 그만큼 기다린다.
+ * `exists()`는 `HEAD /object/<버킷>/<키>` 한 번 = `(bucket_id, name)` 정확 조회다.
+ *
+ * ## 실패는 미스로 흘린다 (종전과 같다)
+ * 정확성은 안전하다 — 같은 스크립트면 같은 키라, 미스가 되면 다시 합성될 뿐 틀린 소리가
+ * 나가지 않는다. 없는 파일(404)은 평범한 미스라 조용하고, **그 밖의 실패만** 흔적을 남긴다
+ * (조용하면 「원인 모를 합성비 증가」로만 보인다 — 종전 주석의 걱정 그대로다).
+ */
+async function objectExists(
+  supabase: {
+    storage: { from: (b: string) => { exists: (k: string) => Promise<{ data: boolean }> } };
+  },
+  key: string,
+  label: string,
+): Promise<boolean> {
+  try {
+    const { data } = await supabase.storage.from(BUCKET).exists(key);
+    return data === true;
+  } catch (e) {
+    console.error(
+      `[generate-tts] ${label} cache check failed — treating as miss:`,
+      e instanceof Error ? e.message : e,
+    );
+    return false;
+  }
+}
+
+/**
  * 턴 오디오 옆에 놓인 버블 경계 오프셋을 읽는다(씨딩이 만든다 — ADR-0041 §5).
  *
  * 없으면 null이고 그게 **정상**이다: Edge 콜드 경로는 정렬(Whisper)을 돌리지 않으므로
@@ -34,11 +67,14 @@ async function readTurnOffsets(
   supabase: { storage: { from: (b: string) => { download: (k: string) => Promise<{ data: Blob | null }> } } },
   dir: string,
   file: string,
-  listed: Array<{ name: string }> | null | undefined,
   bubbleCount: number,
 ): Promise<number[] | null> {
   const name = `${file}.offsets.json`;
-  if (!listed?.some((o) => o.name === name)) return null;
+  /* 있는지 따로 묻지 않는다 — **받아 보고 없으면 null**이다. 종전엔 목록을 뒤져 확인한 뒤
+     다시 받았는데, 그 확인이 느린 조회였다(objectExists 주석).
+     `download()`는 없는 키에 **throw 하지 않는다** — `{ data: null, error }`로 돌아오므로
+     바로 아래 `if (!data)`가 받는다(`BlobDownloadBuilder`). 아래 catch가 받는 건 파싱·`text()`
+     예외다. 어느 쪽이든 null — 어긋난 오프셋은 없느니만 못하다. */
   try {
     const { data } = await supabase.storage.from(BUCKET).download(`${dir}/${name}`);
     if (!data) return null;
@@ -153,21 +189,18 @@ serve(async (req) => {
         const dir = keyBase.slice(0, slash);
         const file = keyBase.slice(slash + 1);
 
-        // list의 search는 **substring**이라 정확 이름 매칭으로 확정한다(page 경로와 같은 규율).
-        const { data: listed, error: listErr } = await supabase.storage.from(BUCKET).list(dir, { search: file });
-        if (listErr) {
-          // 조회 실패는 "미스"로 흘러가 재합성된다(정확성은 안전 — 같은 스크립트면 같은 키).
-          // 조용하면 원인 모를 합성비 증가로만 보이므로 흔적을 남긴다.
-          console.error("[generate-tts] turn cache list failed — treating as miss:", listErr.message);
+        // 씨딩은 mp3, Edge 콜드 경로는 WAV를 쓴다(ADR-0041 §4) — 가벼운 쪽을 **먼저** 묻는다.
+        // mp3가 맞으면 wav는 묻지 않는다(정확 조회라 두 번이어도 종전 한 번보다 싸다).
+        let hitName: string | null = null;
+        for (const ext of ["mp3", "wav"]) {
+          if (await objectExists(supabase, `${keyBase}.${ext}`, "turn")) { hitName = `${file}.${ext}`; break; }
         }
-        // 씨딩은 mp3, Edge 콜드 경로는 WAV를 쓴다(ADR-0041 §4) — 가벼운 쪽을 먼저 고른다.
-        const hit = listed?.find((o) => o.name === `${file}.mp3`) ?? listed?.find((o) => o.name === `${file}.wav`);
-        if (hit) {
-          const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(`${dir}/${hit.name}`);
+        if (hitName) {
+          const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(`${dir}/${hitName}`);
           return successResponse({
             audioUrl: pub.publicUrl,
             cached: true,
-            offsets: await readTurnOffsets(supabase, dir, file, listed, bubbles.length),
+            offsets: await readTurnOffsets(supabase, dir, file, bubbles.length),
           });
         }
       }
@@ -217,9 +250,7 @@ serve(async (req) => {
       // 현재 버블에 이름이 없어도 prev/next에 있으면 해시가 이름에 종속된다.
       const nameBearing = isNameBearingText(`${normPrev}\x1f${normQ}\x1f${normNext}`, childName);
       const qKey = questionAudioKey(qHash, { nameBearing, storyId });
-      const [qDir, qFile] = qKey.split("/");
-      const { data: qListed } = await supabase.storage.from(BUCKET).list(qDir, { search: qFile });
-      if (qListed?.some((o) => o.name === qFile)) {
+      if (await objectExists(supabase, qKey, "question")) {
         const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(qKey);
         return successResponse({ audioUrl: pub.publicUrl, cached: true });
       }
@@ -268,18 +299,9 @@ serve(async (req) => {
      */
     const pageLang = ttsLanguageForText(normPage);
     const key = ttsCacheKey(storyId, pageNumber, persona, await hashTextForCache(normPage), pageLang);
-    const fileName = key.split("/")[1];
 
-    // 1) 캐시 hit? (search는 substring이라 정확 이름 매칭으로 확정)
-    const { data: listed, error: listErr } = await supabase.storage.from(BUCKET).list(storyId, {
-      search: fileName,
-    });
-    // 조회 실패는 "미스"로 흘러가 재합성된다(정확성은 안전 — 같은 텍스트면 같은 키·같은 음성).
-    // 다만 조용하면 **원인 모를 합성비 증가**로만 보이므로 흔적을 남긴다.
-    if (listErr) {
-      console.error("[generate-tts] page cache list failed — treating as miss:", listErr.message);
-    }
-    if (listed?.some((o) => o.name === fileName)) {
+    // 1) 캐시 hit? — 정확한 키 하나로 묻는다(objectExists 주석)
+    if (await objectExists(supabase, key, "page")) {
       const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(key);
       return successResponse({ audioUrl: pub.publicUrl, cached: true });
     }
