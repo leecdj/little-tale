@@ -72,3 +72,44 @@ test("🔴 실패하면 **벽** 쪽으로 떨어진다 — 열어 주는 쪽으�
     "성공 조건이 「opened·already」 둘이 아니다 — 느슨해지면 실패에도 책이 열린다",
   );
 });
+
+/**
+ * 🔴 **차감하는 동안 로딩 표시를 끄지 않는다** (편집장 실측 2026-10-07 — 묶음 첫 실주행).
+ *
+ * 보고는 「바로 이어지는 게 아니라 좀 걸린다」였는데, 원인은 느린 서버가 아니라
+ * **표시가 먼저 꺼진 것**이었다. 종전엔 이 함수 맨 위에서 `setIsLoading(false)` 를 불렀고
+ * 그 뒤로 왕복이 **둘** 남아 있었다:
+ *
+ *     ① Q5 요청 → 403                    (여기까지 온 상태)
+ *     ② `spend-credit` 왕복               ← 표시가 꺼진 구간 🔴 (실측 80~320ms, 모바일은 더)
+ *     ③ `flushHeldQuestion` 의 Q5 재요청  (여기서 다시 켜진다)
+ *
+ * ②에 아무 표시가 없으면 멈춘 화면으로 읽히고, **4~8세는 화면이 안 바뀌면 반드시 연타한다**
+ * (`startingRef` 주석의 그 성질 — 연타는 엣지 케이스가 아니라 기본 조작이다).
+ *
+ * 계약: **끄는 자리는 「벽을 띄울 때」 하나뿐**이고 차감 호출보다 **뒤**에 있어야 한다.
+ */
+test("🔴 `setIsLoading(false)` 가 차감보다 **뒤**에 온다 — 먼저 끄면 화면이 멈춘 것처럼 보인다", () => {
+  const at = CODE.indexOf("const openPaywallOrSpendCredit");
+  assert.ok(at > 0, "openPaywallOrSpendCredit 을 못 찾았다 — 이름이 바뀌었으면 이 가드도 갱신할 것");
+  const body = CODE.slice(at, at + 1600);
+
+  const offAt = body.indexOf("setIsLoading(false)");
+  const spendAt = body.indexOf("spendStoryCredit(");
+  const wallAt = body.indexOf("setChatPaywallOpen(true)");
+  assert.ok(offAt > 0 && spendAt > 0 && wallAt > 0, "세 앵커 중 하나를 못 찾았다");
+
+  assert.ok(
+    offAt > spendAt,
+    "차감을 부르기 **전**에 로딩을 끈다 — 왕복 둘이 남은 채 표시가 사라져 멈춘 화면이 된다",
+  );
+  assert.ok(
+    offAt < wallAt,
+    "끄는 자리가 벽을 띄우는 줄보다 뒤다 — 끄는 것은 **벽과 한 쌍**이어야 한다",
+  );
+  assert.equal(
+    body.split("setIsLoading(false)").length - 1,
+    1,
+    "이 함수 안에 로딩을 끄는 자리가 둘 이상이다 — 하나가 다시 차감 앞으로 올 수 있다",
+  );
+});
