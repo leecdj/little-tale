@@ -67,6 +67,7 @@ import {
   type SceneSpecLite,
   paidBookIsEmpty,
   canRestoreFromSession,
+  paidDeliveryBase,
 } from "@/lib/previewAsync";
 import { cameFromLibrary } from "@/lib/previewEntry";
 import { trackFunnel } from "@/lib/funnelClient";
@@ -1632,7 +1633,12 @@ const PreviewStory = () => {
     if (bgTextPromiseRef.current) return bgTextPromiseRef.current; // 진행 중이면 dedupe
     const p = (async () => {
       const rawBase = sessionStorage.getItem("storyGenRequestBase");
-      const base = rawBase ? (JSON.parse(rawBase) as Record<string, unknown>) : {};
+      // 🔴 탭 전역 base가 **이 책의 것일 때만** 쓴다 — 다른 책 base면 그 책 본문이 이 책에 저장된다
+      //    (실사고 2026-10-07 · `paidDeliveryBase` 주석).
+      const base = paidDeliveryBase(
+        rawBase ? (JSON.parse(rawBase) as Record<string, unknown>) : {},
+        sessionStorage.getItem("dbStoryId"),
+      );
       const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || storyTitleRef.current || shell.myStorybook;
       const fg = storyPagesRef.current.filter((pg) => pg.number <= FREE_PREVIEW_PAGES);
       const outline20 = Array.isArray((base as { outline20?: unknown }).outline20)

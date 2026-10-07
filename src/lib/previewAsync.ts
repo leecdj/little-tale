@@ -199,3 +199,21 @@ export function canRestoreFromSession(
   if (!cachedStoryId || !currentStoryId) return false;
   return cachedStoryId === currentStoryId;
 }
+
+/**
+ * 결제 후 뒷이야기 배달에 쓸 생성 바디 — **지금 책의 base일 때만** 그대로 쓴다.
+ *
+ * `storyGenRequestBase`도 `generatedStorybook`처럼 **탭 전역 키**다. 방금 B책을 만든 탭에서
+ * 책장의 A책(결제됨·쪽 모자람)을 열면 배달이 B책 base를 집어 들고, `base.storyId`(B)로 서버에
+ * 물어 **B책 본문을 A책에 저장**한다(실사고 2026-10-07 · be81eae5 4~10쪽 = 5c20d2bd).
+ * 다른 책이거나 표식이 없으면 base를 버리고 지금 책 id만 보낸다 — 서버가 stories row에서
+ * 재료를 채운다(Toss 복귀 새 탭과 같은 경로). 지금 책 id를 모르면 대조할 수 없어 종전대로 쓴다.
+ */
+export function paidDeliveryBase(
+  base: Record<string, unknown>,
+  currentStoryId: string | null | undefined,
+): Record<string, unknown> {
+  if (!currentStoryId) return base;
+  if (base.storyId === currentStoryId) return base;
+  return { storyId: currentStoryId };
+}
