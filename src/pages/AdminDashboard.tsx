@@ -42,6 +42,7 @@ import {
   ART_STYLE_MIN_BOOKS_PER_ARM, artStyleCoverage, artStyleLabel, artStyleReadiness,
 } from '@/lib/artStyle';
 import MarketingDashboardPanel from '@/components/admin/MarketingDashboardPanel';
+import TodayPlanner from '@/components/admin/TodayPlanner';
 
 const RANGES = [1, 7, 30] as const;
 
@@ -644,7 +645,8 @@ const AdminDashboard = () => {
       <div className="min-w-0 flex-1 pb-16">
       {/* 헤더 — 스크롤해도 범위·갱신시각이 보여야 "지금 뭘 보고 있는지"를 잃지 않는다 */}
       <header className="sticky top-0 z-10 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-2">
+        <div className="mx-auto max-w-5xl">
+        <div className="flex items-center gap-2">
           <button
             type="button" onClick={() => navigate('/')}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-muted lg:hidden"
@@ -653,25 +655,6 @@ const AdminDashboard = () => {
             <ArrowLeft className="h-5 w-5 text-foreground" aria-hidden />
           </button>
           <h1 className="sr-only">운영 계기판</h1>
-          {/* 탭 — 폰에서 여섯이 한 줄에 안 들어가면 가로로 밀린다(줄바꿈하면 헤더가 두 겹이 된다). */}
-          <div
-            className="-mx-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
-            role="tablist" aria-label="관리자 화면"
-          >
-            {TABS.map(({ id, label }) => (
-              <button
-                key={id} type="button" role="tab" aria-selected={tab === id}
-                onClick={() => pickTab(id)}
-                className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${
-                  tab === id
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:bg-muted'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
           {tab !== 'mkt' && (
           <div className="ml-auto flex items-center gap-1">
             {RANGES.map((r) => (
@@ -695,8 +678,33 @@ const AdminDashboard = () => {
           </div>
           )}
         </div>
+        {/**
+         * 🔴 탭은 **제 줄을 갖는다**(2026-10-07). 종전엔 범위 버튼과 한 줄을 나눠 써서
+         *    폰에서 탭 띠에 170px밖에 안 남았고, 「손님 흐름」처럼 긴 이름이 들어오자
+         *    두 글자만 보이고 잘렸다(브라우저 실측 390px). 헤더가 한 겹 늘어나는 비용보다
+         *    **탭을 못 읽는 비용**이 크다. 넓은 화면은 왼쪽 세로 메뉴를 쓰므로 이 줄이 없다.
+         */}
+        <div
+          className="-mx-1 mt-2 flex items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+          role="tablist" aria-label="관리자 화면"
+        >
+          {TABS.map(({ id, label }) => (
+            <button
+              key={id} type="button" role="tab" aria-selected={tab === id}
+              onClick={() => pickTab(id)}
+              className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${
+                tab === id
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:bg-muted'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        </div>
         {tab !== 'mkt' && (
-        <div className="mx-auto mt-1 flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+        <div className="mx-auto mt-2 flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
           <span>{ago} 갱신 · 60초마다 자동</span>
           {/* 임의 구간 — 둘 다 채워야 적용된다. 프리셋 버튼은 그대로 두고 여기서만 덮어쓴다. */}
           <label className="flex items-center gap-1">
@@ -770,8 +778,16 @@ const AdminDashboard = () => {
         {tab === 'today' && (<>
 
         {/**
+         * 🔴 **결정이 숫자보다 위다**(편집장 결정 2026-10-07, 2-A).
+         *
+         * 인터뷰에서 가장 아픈 자리로 꼽은 것이 「내가 결정해야 하는 게 남은지 모르겠다」였다.
+         * 숫자는 봐도 **할 일이 나오지 않는다** — 그래서 「지금 사장님이 막고 있는 것」이 먼저다.
+         */}
+        <TodayPlanner onGoTab={(t) => pickTab(t as TabId)} />
+
+        {/**
          * 오늘의 세 줄. 나머지 지표 열두 개는 이 셋을 설명하려고 있는 것이다 —
-         * 살아남는가(전환율) · 스스로 자라는가(K) · 어디가 새는가.
+         * 살아남는가 · 스스로 자라는가 · 어디가 새는가.
          * 이걸 위로 올리지 않으면 스크롤 어딘가에 묻혀서 아무도 안 본다.
          */}
         <section className="rounded-2xl border border-border bg-card p-5" aria-label="오늘의 요약">
