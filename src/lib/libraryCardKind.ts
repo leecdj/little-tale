@@ -61,7 +61,31 @@ export function libraryCardKind(row: LibraryCardInput): LibraryCardKind {
    *    참이 되고(증명되는 쪽), q = 총수는 종전대로 `paid-in-progress`다.
    */
   if (row.payment_status === "paid") {
-    return row.chatUnfinished ? "chat-in-progress" : "paid-in-progress";
+    if (row.chatUnfinished) return "chat-in-progress";
+    /**
+     * 🔴 **「만드는 중」은 보여줄 것이 있을 때만이다** (2026-10-07 · 편집장 지시).
+     *
+     * 위 ⚠️ 문단이 남겨 둔 「애매한 칸」의 처방이다. `current_question = 총수`는
+     * «챗이 끝났다»와 «마지막 질문을 푸는 중»이 **구분되지 않고**, 종전엔 그 칸을 통째로
+     * `paid-in-progress`로 보냈다. 그런데 이 카드는 `/preview/:id`로**만** 보낸다 —
+     * 거기 0장이면 「책을 불러오고 있어요 · 다시 불러오기」 복구 카드가 서고
+     * (`PreviewStory.tsx`), 챗이 **안 끝난** 책은 다시 불러올 본문이 애초에 없어
+     * **그 버튼이 영원히 같은 빈 책을 다시 부른다 — 막다른 길**이다.
+     *
+     * 그래서 판정을 「보여줄 것이 있는가」로 바꾼다. 이것은 바로 위 `preview-ready`가
+     * 이미 쓰는 원칙과 **같은 원칙**이다(이 파일 머리 ⚠️: 「pages 기준이면 카드가 여는
+     * `/preview/:id`에 보여줄 것이 항상 존재해 빈 책 화면이 구조적으로 불가능하다」).
+     * 그 원칙이 한쪽 카드에만 적용돼 있던 것이 이 결함이었다.
+     *
+     * ⚠️ **감수한 것 하나** — 챗을 정말 끝냈고 생성이 아직 한 장도 못 쓴 창(실측 추정
+     * 10~60초, 다른 기기·탭에서 책장을 열 때만 보인다)에서는 이어하기로 간다. 그러면
+     * 마지막 질문을 한 번 더 묻는다. **막다른 길보다 질문 한 번이 싸다**는 판단이다.
+     *   그 창까지 가르려면 「answers 전량」이 필요한데, 그 컬럼은 JSONB라 완성 탭 조회가
+     *   2026-08-04에 일부러 걷어낸 것이다(응답 25,674 B → 435 B). 창의 크기 대비 비용이
+     *   맞지 않아 **일부러 안 가른다**. `final_title`도 못 쓴다 — `status='completed'`와
+     *   **같은 update**에서 써지므로 생성 대기 중엔 비어 있다(`storyPersistence.ts`).
+     */
+    return row.pagesLength >= 1 ? "paid-in-progress" : "chat-in-progress";
   }
   if (row.pagesLength >= 1) return "preview-ready";
   return "chat-in-progress";

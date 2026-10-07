@@ -143,6 +143,30 @@ test("🔴 [사라진 책] 결제 + 챗 미완 + 로컬 기록 없음 — 이어
   );
 });
 
+test("🔴 [막다른 길] 결제 + 완주 미상 + 0장 — 「만드는 중」이 아니라 이어하기 1장", () => {
+  // 32조합이 이미 덮지만(카드 수는 1장으로 같았다) **어느 카드인지**가 바뀌었다 —
+  // 그건 개수 검사가 못 본다. 종전엔 `paid-slot` 1장이었고, 그 카드는 `/preview/:id`로만
+  // 보내 0장이면 「다시 불러오기」가 영원히 같은 빈 책을 다시 부른다(막다른 길).
+  const row = validRow({ id: "bk-paid-empty", payment_status: "paid", pages: [] });
+  const kind = libraryCardKind({
+    status: "in-progress",
+    payment_status: "paid",
+    pagesLength: 0,
+    chatUnfinished: false, // q = 총수 — «끝남»과 «마지막 질문 중»이 구분 안 되는 칸
+  });
+  assert.equal(kind, "chat-in-progress", "0장인 결제본을 빈 책으로 보냈다");
+  assert.deepEqual(cardsFor({ kind, row, hasLocalMapping: false }), ["db-resume"]);
+  // 한 장이라도 그려지면 그 순간부터 「만드는 중」이 맞다 — 그리는 중이라는 증거가 생긴다.
+  const drawing = libraryCardKind({
+    status: "in-progress",
+    payment_status: "paid",
+    pagesLength: 1,
+    chatUnfinished: false,
+  });
+  assert.equal(drawing, "paid-in-progress");
+  assert.deepEqual(cardsFor({ kind: drawing, row, hasLocalMapping: false }), ["paid-slot"]);
+});
+
 test("[분할 예외] 복원 불가(fail-closed) chat 행은 로컬 매핑 없으면 카드 0장 — 깨진 이어하기보다 안 보이는 쪽", () => {
   // messages가 비어 dbRowToSavedStory가 null — dbResume 카드가 의도적으로 안 뜬다.
   const broken: InProgressRow = { ...validRow({ id: "bk-broken" }), row: { messages: [], current_question: 3 } };
