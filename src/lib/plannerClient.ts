@@ -43,7 +43,11 @@ function fail(err: PgError): never {
 export async function fetchTasks(): Promise<AdminTask[]> {
   const { data, error } = await table().select(COLS);
   if (error) fail(error);
-  return (data as AdminTask[] | null) ?? [];
+  /* 🔴 **캐스트가 아니라 검사**로 받는다(2026-10-07 브라우저 실측에서 잡혔다).
+     목록이 아닌 것이 오면 `splitPlanner`의 `.filter`가 터지고, 그 예외가 경계까지 올라가
+     **계기판 전체가 「앗, 이야기가 잠깐 멈췄어요」로 바뀐다** — 할 일 칸 하나 때문에
+     숫자를 다 못 보게 된다. 플래너는 조용히 비는 쪽이 맞다. */
+  return Array.isArray(data) ? (data as AdminTask[]) : [];
 }
 
 export async function createTask(input: {

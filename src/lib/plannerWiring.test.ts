@@ -85,3 +85,12 @@ test("AI가 올린 것은 표식이 남는다 — 사장님이 지웠는지 판�
   assert.match(SQL, /source\s+TEXT NOT NULL DEFAULT 'human' CHECK \(source IN \('human', 'ai'\)\)/);
   assert.match(PANEL, /Claude가 올림/, "화면이 AI가 올린 것을 표시하지 않는다");
 });
+
+test("🔴 목록이 아닌 응답이 와도 계기판 전체가 죽지 않는다 — 캐스트 말고 검사로 받는다", () => {
+  /* 2026-10-07 브라우저 실측: 표가 목록 아닌 것을 돌려주자 `splitPlanner`의 `.filter`가 터져
+     계기판이 통째로 오류 화면이 됐다. 할 일 칸 하나 때문에 숫자를 다 못 보면 안 된다. */
+  const fn = CLIENT.slice(CLIENT.indexOf("export async function fetchTasks"));
+  const body = fn.slice(0, fn.indexOf("\n}"));
+  assert.match(body, /Array\.isArray\(\s*data\s*\)/,
+    "fetchTasks가 응답이 목록인지 확인하지 않는다 — 아니면 계기판 전체가 오류 화면이 된다");
+});
