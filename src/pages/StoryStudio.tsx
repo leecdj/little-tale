@@ -2702,6 +2702,29 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
   const finishGame = useCallback(() => {
     if (!gameOpenRef.current) return;
     gameOpenRef.current = false;
+    /**
+     * 🔴 **「…」를 먼저 세우고 게임을 닫는다** (편집장 ④, 2026-10-07).
+     *
+     * 편집장: 「게임 끝나고 나면 **이전 버블 게임하기가 있다가 다시 사라졌다가 … 나왔다가**
+     * 버블이 나오는데 로딩 시간이 걸린다.」 그 네 장면이 그대로 코드였다 —
+     *
+     *     ① `setGameSlot(null)`  → 게임이 걷히고 **옛 「게임하기」 제안 버블**이 다시 보인다
+     *     ② 그다음 `deliverHeldQuestion()` 이 `setIsLoading(true)` → 「…」
+     *     ③ 서버 왕복
+     *     ④ 새 버블
+     *
+     * ①이 보이는 이유는 **순서**다. 질문을 가져오는 일이 게임을 닫은 **뒤**에 시작하므로,
+     * 그 사이 한 커밋 동안 아이는 「방금 누른 버튼」을 다시 본다 — 눌러도 되나 싶은 화면이다.
+     *
+     * 그래서 **같은 커밋에서** 기다림을 먼저 선언한다. React 가 둘을 한 번에 그리므로
+     * 게임이 걷히는 그 프레임에 이미 「…」가 서 있고, 옛 제안 버블이 혼자 보이는 창이 없다.
+     *
+     * ⚠️ `setIsLoading(true)` 는 `flushHeldQuestion` 도 부른다 — **멱등**이라 두 번 불러도
+     *    같다. 여기서 먼저 부르는 것은 «그 프레임»을 위해서지 상태를 바꾸려는 게 아니다.
+     * 💡 더 나아가 **게임이 도는 동안 미리 가져오는** 길이 있다(게임은 ~45초다). 다만 그러면
+     *    낭독이 게임 소리 위에 겹칠 수 있어 «가져오기»와 «들려주기»를 갈라야 한다 — 별건이다.
+     */
+    setIsLoading(true);
     setGameSlot(null);
     void deliverHeldQuestionRef.current?.();
   }, []);

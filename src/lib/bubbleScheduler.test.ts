@@ -20,6 +20,7 @@ import {
   revealedCountAt,
   nextBoundaryAfter,
   turnAudioWaitCapMs,
+  shouldLateJoin,
 } from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
@@ -418,3 +419,51 @@ test("수상한 값에 갇히지 않는다 — NaN·Infinity", () => {
   assert.equal(boundaryStartOffset([0, Infinity], 2, 0), null);
 });
 
+
+/**
+ * 🔴 [늦은 합류 2026-10-07] 상한을 넘겨 도착한 소리를 **버리지 않는다** — 다만 조건이 있다.
+ *
+ * 편집장 실기기 2회에서 **Q8·Q2**, 서로 **다른 질문**에서 무음이 났다. 코퍼스는 790/790
+ * 꽉 차 있으므로 「없어서」가 아니라 **「늦어서」**다 — 폰 왕복이 상한 8초를 넘긴 것이다.
+ *
+ * 합류가 안전한 이유는 **지점**에 있다: 아직 안 열린 첫 줄의 경계에서 울리므로 소리가 글을
+ * 앞지를 수 없다. 그래서 **실측 오프셋이 없으면 합류하지 않는다**(추정으로 되감으면 경계가
+ * 틀려 바로 그 어긋남이 난다 — 금지의 원래 이유였다).
+ */
+test("늦은 합류: 평소 조건이면 참", () => {
+  assert.equal(
+    shouldLateJoin({ finished: false, hasRealOffsets: true, revealedCount: 1, segmentTo: 3, audioAlreadyPlaying: false }),
+    true,
+  );
+});
+
+test("늦은 합류: 🔴 실측 오프셋이 없으면 거짓 — 추정으로 되감지 않는다(콜드 경로 제외)", () => {
+  assert.equal(
+    shouldLateJoin({ finished: false, hasRealOffsets: false, revealedCount: 1, segmentTo: 3, audioAlreadyPlaying: false }),
+    false,
+  );
+});
+
+test("늦은 합류: 턴이 끝났으면 거짓 — 카드가 떴는데 소리가 나면 더 이상하다", () => {
+  assert.equal(
+    shouldLateJoin({ finished: true, hasRealOffsets: true, revealedCount: 1, segmentTo: 3, audioAlreadyPlaying: false }),
+    false,
+  );
+});
+
+test("늦은 합류: 글이 이미 다 열렸으면 거짓 — 읽을 줄이 없다", () => {
+  for (const revealed of [3, 4]) {
+    assert.equal(
+      shouldLateJoin({ finished: false, hasRealOffsets: true, revealedCount: revealed, segmentTo: 3, audioAlreadyPlaying: false }),
+      false,
+      `revealedCount=${revealed}`,
+    );
+  }
+});
+
+test("늦은 합류: 이미 소리가 붙어 있으면 거짓 — 두 목소리가 겹친다", () => {
+  assert.equal(
+    shouldLateJoin({ finished: false, hasRealOffsets: true, revealedCount: 1, segmentTo: 3, audioAlreadyPlaying: true }),
+    false,
+  );
+});

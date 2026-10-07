@@ -370,3 +370,93 @@ test("⑩ 대기 상한 판정은 askSegment 뒤 — 자기 요청도 «진행 �
       "캐시 히트 왕복(브라우저 1.9~3.9s)이 그 상한을 넘으면 Q1이 무음이 된다(2026-09-15 재현).",
   );
 });
+
+/**
+ * 🔴 [늦은 합류 2026-10-07] **상한을 넘겨도 소리를 버리지 않는다** — 그런데 그 배선이
+ *    «판정만 있고 안 쓰는» 모양이 되면 아무것도 안 지킨다(오늘 `length` 가드에서 겪은 함정).
+ *
+ * 그래서 소스로 네 가지를 못박는다:
+ *   ① 상한 초과 갈래가 `fetched` 를 **다시 기다린다**(안 그러면 늦은 소리가 아무 데도 안 간다)
+ *   ② 그 안에서 `shouldLateJoin` 으로 **판정**한다(조건을 여기서 손으로 다시 쓰면 갈라진다)
+ *   ③ 합류는 **`startAudio` 같은 함수**를 탄다(두 벌로 베끼면 한쪽만 고쳐진다 — 이 파일의 사고 이력)
+ *   ④ 실측 오프셋 **개수가 버블 수와 같을 때만** 참으로 넘긴다(한 칸 밀린 오프셋은 없느니만 못하다)
+ */
+test("⑪ 늦은 합류 — 상한 초과 뒤에도 소리를 기다리고, 판정은 shouldLateJoin 한 줄이다", () => {
+  const turn = hook.slice(hook.indexOf("const runTurn"), hook.indexOf("const playBubbles"));
+  assert.ok(turn.length > 0, "runTurn 블록을 찾지 못했다");
+
+  assert.match(turn, /runTextOnly\(s\.from\);[\s\S]{0,400}?fetched\.then\(/,
+    "① 상한 초과 뒤 `fetched` 를 다시 기다리지 않는다 — 늦게 온 소리가 버려진다(그게 Q8·Q2 무음이었다)");
+  assert.match(turn, /shouldLateJoin\(\{/,
+    "② 합류 판정이 `shouldLateJoin` 이 아니다 — 조건을 손으로 다시 쓰면 순수 테스트와 갈라진다");
+  assert.match(turn, /startAudio\(late,/,
+    "③ 늦은 합류가 `startAudio` 를 안 탄다 — 오디오 시작부가 두 벌이 되면 한쪽만 고쳐진다");
+  assert.match(turn, /hasRealOffsets:\s*Array\.isArray\(late\.offsets\)\s*&&\s*late\.offsets\.length === seg\.length/,
+    "④ 오프셋 **개수**를 안 센다 — 한 칸 밀린 오프셋으로 되감으면 글과 소리가 어긋난다");
+
+  // 평소 경로가 바뀌지 않았는지 — 상한 안에 도착하면 구간 **처음**부터다.
+  assert.match(turn, /startAudio\(audio,\s*s\.from\)/,
+    "평소 경로가 구간 처음에서 시작하지 않는다 — 늦은 합류가 정상 경로를 덮었다");
+});
+
+/**
+ * 🔴 [게임 뒤 깜빡임 2026-10-07] 게임이 걷히는 **그 프레임**에 이미 「…」가 서 있어야 한다.
+ *
+ * 편집장: 「게임 끝나고 나면 이전 버블 **게임하기가 있다가 다시 사라졌다가** … 나왔다가
+ * 버블이 나온다.」 원인은 순서였다 — 게임을 닫고 **그다음에** 질문을 가져오니, 그 사이
+ * 한 커밋 동안 아이가 **방금 누른 버튼**을 다시 본다.
+ *
+ * 지키는 것: `setIsLoading(true)` 가 `setGameSlot(null)` **앞**에 있을 것. 순서가 뒤집히면
+ * 그 창이 그대로 돌아오고, 눈으로는 한 프레임이라 거의 안 잡힌다(그래서 소스로 센다).
+ */
+test("⑫ 게임 종료 — 「…」를 세운 뒤에 게임을 닫는다(옛 제안 버블이 혼자 보이는 창 금지)", () => {
+  const block = studio.slice(studio.indexOf("const finishGame"), studio.indexOf("const finishGame") + 900);
+  assert.ok(block.length > 0, "finishGame 블록을 찾지 못했다");
+  const loading = block.indexOf("setIsLoading(true)");
+  const close = block.indexOf("setGameSlot(null)");
+  const deliver = block.indexOf("deliverHeldQuestionRef.current?.()");
+  assert.ok(loading > 0, "게임 종료가 기다림을 선언하지 않는다 — 옛 「게임하기」 버블이 한 프레임 보인다");
+  assert.ok(close > 0 && deliver > 0, "게임 닫기·질문 배달이 둘 다 있어야 한다");
+  assert.ok(loading < close, "「…」가 게임 닫기보다 **뒤**다 — 깜빡임이 돌아온다");
+  assert.ok(close < deliver, "질문 배달이 게임 닫기보다 앞이면 낭독이 게임 소리 위에 겹친다");
+});
+
+/**
+ * 🔴 [검수 적발 2026-10-07] 위 ⑪은 «부르는가»만 본다 — **인자 값**은 안 봤고, 거기 버그가 있었다.
+ *
+ * `boundaryStartOffset(offsets, want, from)` 의 `want` 는 **1-based** 다
+ * (`local = want - from - 1` · `bubbleScheduler.test.ts` 가 그 산술을 고정한다).
+ * `joinFrom` 은 0-based 「아직 안 열린 첫 줄」이므로 **반드시 +1** 해야 그 줄의 시작이 나온다.
+ *
+ * 안 더하면: 한 칸 **이른** 경계(= 이미 열린 줄)로 되감고, 가장 흔한 `joinFrom = s.from + 1`
+ * 에서는 `at === 0` 이 되어 `at > 0` 가드에 걸려 **되감기가 통째로 스킵**된다 —
+ * 소리가 세그먼트 처음부터 다시 울린다. 주석이 약속한 것과 정반대다.
+ */
+test("⑬ 늦은 합류 되감기 — `want` 에 1-based 를 준다(joinFrom + 1)", () => {
+  const turn = hook.slice(hook.indexOf("const runTurn"), hook.indexOf("const playBubbles"));
+  assert.match(
+    turn,
+    /boundaryStartOffset\(audio\.offsets,\s*joinFrom \+ 1,\s*s\.from\)/,
+    "되감기 인자가 1-based 가 아니다 — 한 칸 이른 줄로 되감거나(또는 0이 되어) 되감기가 스킵된다",
+  );
+});
+
+/**
+ * 🔴 [검수 적발 2026-10-07] **늦은 합류가 글 체인을 멈춰 세우는가.**
+ *
+ * 멈추지 않으면 글 타이머가 소리보다 먼저 끝에 닿아 **`finish()` 가 울리는 소리를 끊고 카드를
+ * 조기에 띄운다.** 그리고 `shouldLateJoin` 이 참인 조건 자체가 「아직 안 열린 줄이 남았다」라,
+ * 두 체인이 겹치는 창은 **드문 경우가 아니라 이 기능이 겨냥하는 바로 그 흔한 경우**다.
+ */
+test("⑭ 늦은 합류 — 글 전용 체인을 «세대»로 무효화한다", () => {
+  const turn = hook.slice(hook.indexOf("const runTurn"), hook.indexOf("const playBubbles"));
+  assert.match(turn, /let textChain = 0;/, "글 체인 세대가 없다 — 늦은 합류 뒤에도 타이머가 계속 돈다");
+  assert.match(turn, /const gen = \+\+textChain;/, "runTextOnly 가 세대를 안 잡는다");
+  assert.match(turn, /if \(gen !== textChain \|\| seqRef\.current !== seq \|\| finished\) return;/,
+    "글 체인의 step 이 세대를 안 본다 — 무효화해도 계속 돈다");
+  assert.match(turn, /audioStarted = true;[\s\S]{0,200}?textChain\+\+;/,
+    "소리가 시작될 때 글 체인을 무효로 만들지 않는다");
+  // ④ 구간 지역 플래그 — 앞 구간의 끝난 엘리먼트를 보면 Q1 분할 턴에서 합류가 막힌다.
+  assert.match(turn, /audioAlreadyPlaying:\s*audioStarted,/,
+    "합류 판정이 구간 지역 플래그가 아니다 — 앞 구간의 stale 엘리먼트로 거짓 양성이 난다");
+});

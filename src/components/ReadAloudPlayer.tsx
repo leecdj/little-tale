@@ -118,6 +118,36 @@ export const ReadAloudPlayer = forwardRef<ReadAloudHandle, ReadAloudProps>(funct
   useEffect(() => { personaRef.current = persona; }, [persona]);
   useEffect(() => { onPlayingChange?.(playing); }, [playing, onPlayingChange]);
 
+  /**
+   * 🔴 **첫 쪽만 미리 굽는다** — 「읽어줘」를 누르는 그 순간의 침묵을 없앤다 (편집장 ⑥, 2026-10-07).
+   *
+   * 편집장: 「동화책 읽어주기도 느린 거 같다.」 실측(2026-10-07 라이브):
+   *
+   *     1쪽 처음   **3,640ms**  cached=false   ← 누르고 3.6초 기다린다
+   *     1쪽 두 번째   583ms     cached=true
+   *
+   * 책은 챗과 달리 **쪽마다 콜드**다 — 10-05 결정(ADR-0062)으로 아이 이름이 본문에 서면서
+   * 문장이 책마다 달라졌고, 그래서 전역 캐시를 못 쓴다. 느릴 수밖에 없는 구조다.
+   *
+   * ## 왜 **첫 쪽만** 인가 (비용)
+   *
+   * 연속재생 중에는 **이미 다음 쪽을 미리 굽는다**(`playAt` 끝). 그래서 비어 있던 자리는
+   * 「누르기 전」 하나뿐이다. 전 쪽을 미리 구우면 **낭독을 안 쓰는 집에서도** 책 한 권치
+   * 합성비가 나간다 — 첫 쪽만 데우면 그 위험이 1/10 이고, 눌렀을 때의 체감은 **0초**가 된다.
+   *
+   * ⚠️ **한 번만** 한다(`warmedRef`). 페르소나를 바꾸면 목소리가 달라 캐시도 달라지지만,
+   *    그때는 아이가 이미 듣고 있는 중이라 연속재생의 선굽기가 받는다 — 여기서 또 굽지 않는다.
+   * ⚠️ 실패는 **조용히** 무시한다. 미리 굽기는 보너스고, 실패해도 누르면 종전대로 동작한다.
+   */
+  const warmedRef = useRef(false);
+  useEffect(() => {
+    if (warmedRef.current) return;
+    const first = pages[0];
+    if (!storyId || !first?.content?.trim()) return;
+    warmedRef.current = true;
+    void fetchPageAudio(storyId, first, personaRef.current).catch(() => { /* 보너스다 */ });
+  }, [storyId, pages]);
+
   const playAt = useCallback(async (i: number) => {
     const page = pages[i];
     if (!page) { setPlaying(false); return; }

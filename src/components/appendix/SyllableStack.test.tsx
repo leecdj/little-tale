@@ -3,7 +3,13 @@ import { test, expect, afterEach, vi } from 'vitest';
 /** jsdom엔 오디오 재생이 없다(`HTMLMediaElement.play` 미구현) — 훅째로 대역(`ListenAndFind.test`와 같은 방식). */
 const playSpy = vi.fn();
 vi.mock('@/hooks/useAppendixAudio', () => ({
-  useAppendixAudio: () => ({ play: (...args: unknown[]) => { playSpy(...args); return Promise.resolve(); } }),
+  /* 🔴 `prewarm` 도 내준다 — 2026-10-07에 미리 굽기가 붙었다(편집장 ⑤).
+     모의가 그 열쇠를 빠뜨리면 **컴포넌트가 마운트에서 터진다**(실제로 50건이 그렇게 빨개졌다).
+     데운 내용은 여기서 안 센다 — 미리 굽기의 계약은 `useAppendixAudio` 쪽 테스트가 본다. */
+  useAppendixAudio: () => ({
+    play: (...args: unknown[]) => { playSpy(...args); return Promise.resolve(); },
+    prewarm: () => Promise.resolve(),
+  }),
 }));
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { SyllableStack } from './SyllableStack';
