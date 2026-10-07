@@ -140,13 +140,17 @@ test('무대 낱말이 다섯이고 전부 사전·그림이 실재한다', () =
 
 /**
  * 🔴 아래 묶음은 **섞인(ON) 바퀴의 낱말놀이 두 비트**(듣고 찾기·뜻 알기)가 쓰는 자산을 잠근다.
- * 이 바퀴는 「성 꼭대기의 아기 별」(`magic-s3B`)을 여는데, 종전엔 이 두 비트만 다른 책
+ * 이 바퀴는 「꼬마 요정을 웃게 할 수 있을까?」(`magic-s0B`)를 여는데, 종전엔 이 두 비트만 다른 책
  * (`DEMO_WORD` 등 — 숲속 산책길)을 보여줘 **시연이 두 권을 한 책인 양 말했다**
  * (검수 지적 2026-10-05 — `appendixDemoBeats.ts`의 `DEMO_WORD_MIXED` 머리 주석).
- * 위 테스트들과 같은 대조이되 원본이 `magic-s3B`인 것만 다르다 — `DEMO_WORD` 등과 섞어 쓰면
+ * 위 테스트들과 같은 대조이되 원본이 `magic-s0B`인 것만 다르다 — `DEMO_WORD` 등과 섞어 쓰면
  * 안 된다(그게 바로 그 사고다).
+ * ⚠️ **여는 책은 2026-10-07에 `magic-s3B` → `magic-s0B`로 옮겼다**(편집장 — 「뿌잉뿌잉 같은
+ *    이상한 단어」). 바꾼 축이 낱말이 아니라 책인 이유는 `appendixDemoBeats.ts`의
+ *    `DEMO_WORD_MIXED` 머리 주석. **이 파일의 id를 손으로 고쳐 통과시키지 말 것** — 아래
+ *    대조는 실제 선택기·생성기 출력과 맞추는 것이고, 그게 이 테스트의 존재 이유다.
  */
-const MIXED_BOOK = sampleBookById('magic-s3B');
+const MIXED_BOOK = sampleBookById('magic-s0B');
 
 /**
  * **이 바퀴가 여는 책을 화면이 실제로 여는 방식 그대로** 뽑는다.
@@ -161,11 +165,11 @@ function mixedWordSet() {
   return selectAppendixWords({ theme: book.theme, background: book.background, branch: book.branch, language: book.language, prose });
 }
 
-test('섞인 바퀴가 여는 책(magic-s3B)이 실재한다', () => {
-  assert.ok(MIXED_BOOK, '샘플북 magic-s3B가 없다 — 섞인 바퀴 전체가 fail-closed로 떨어진다');
+test('섞인 바퀴가 여는 책(magic-s0B)이 실재한다', () => {
+  assert.ok(MIXED_BOOK, '샘플북 magic-s0B가 없다 — 섞인 바퀴 전체가 fail-closed로 떨어진다');
 });
 
-test('섞인 바퀴 목표 낱말이 부록 사전에 그대로 있다 (낱말·뜻) — 숲속 산책길이 아니라 하늘 사탕성', () => {
+test('섞인 바퀴 목표 낱말이 부록 사전에 그대로 있다 (낱말·뜻) — 숲속 산책길이 아니라 마법 숲', () => {
   const entry = entryFor(DEMO_WORD_MIXED.id);
   assert.ok(entry, `사전에 없는 id: ${DEMO_WORD_MIXED.id}`);
   assert.equal(entry!.word, DEMO_WORD_MIXED.word);
@@ -213,11 +217,11 @@ test('섞인 바퀴 무대 낱말 다섯이 실제 선택기(selectAppendixWords
   }
 });
 
-test('섞인 바퀴 목표 낱말이 그 책(magic-s3B) 산문에 실제로 나온다', () => {
+test('섞인 바퀴 목표 낱말이 그 책(magic-s0B) 산문에 실제로 나온다', () => {
   const book = MIXED_BOOK!;
   assert.ok(
     book.pages.some((p) => p.content.includes(DEMO_WORD_MIXED.word)),
-    `${DEMO_WORD_MIXED.word}가 magic-s3B 산문에 없다`,
+    `${DEMO_WORD_MIXED.word}가 magic-s0B 산문에 없다`,
   );
 });
 

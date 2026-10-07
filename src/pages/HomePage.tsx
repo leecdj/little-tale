@@ -500,7 +500,13 @@ const HomePage = () => {
                   못 박으면 범위 밖 부모를 첫 화면에서 돌려세운다. 「한국어·영어」는 반대로
                   영어책 기대를 첫 화면에 세우는 값이라 두 뷰포트 모두에 올린다.
                   결과: 분기가 사라져 모바일·데스크탑이 같은 셋을 본다(아래 실측 참조). */}
-              <div className="mt-11 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-lg sm:font-bold text-muted-foreground">
+              {/* ⚠️ **폰 윗여백이 44 → 24px이다**(편집장 2026-10-07 「저거 배지 3개는 오히려
+                  헤딩이랑 모바일에서 더 가까워야 될 듯」). 같은 날 바로 아래에 표지 3권이
+                  들어오면서 **이 배지가 누구 편인지가 바뀌었다** — 종전엔 위아래가 둘 다 글이라
+                  배지가 중간에 떠 있어도 됐지만, 지금은 아래가 «물건»이다. 배지를 제목 쪽으로
+                  붙여 «제목 + 배지»를 한 덩어리로 만들고, 그 덩어리와 표지 사이를 36px(`mt-9`)로
+                  벌려 둘을 가른다. 두 값은 **한 쌍이다** — 하나만 바꾸면 덩어리가 도로 풀린다. */}
+              <div className="mt-6 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-lg sm:font-bold text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-primary-ink" />
                   <span>아이 안전 콘텐츠</span>
@@ -598,14 +604,67 @@ const HomePage = () => {
                   가운데, `sm`부터는 왼쪽에 선다. 그래서 어느 폭에서도 둘의 관계가 안 변한다.
                   ⚠️ 위치·바깥 여백 클래스가 **버튼에서 이 칸으로 올라왔다** — 버튼에 다시
                      `mx-auto`나 `mt-3`을 붙이면 두 겹이 돼 간격이 어긋난다. */}
-              <div className="lg:hidden mx-auto sm:mx-0 mt-3 flex w-fit flex-col items-center">
+              {/* 🔴 **[2026-10-07 편집장] 폰에도 표지를 데려왔다** — 「모바일에서도 리틀테일 샘플
+                  그림 있는 거, 데스크탑에 있는 거처럼 그거 모바일에도 넣어두자」.
+                  바로 아래 `hidden lg:flex` 블록의 주석이 「데스크탑 전용: 모바일은 텍스트 다음에
+                  생성 폼이 바로 와야 퍼널이 안 늘어진다」고 적어 둔 그 결정을 **편집장이 뒤집은
+                  것**이다 — 「그림책을 파는 첫 화면에 그림이 0장」(2026-07-25 감사 L·1)이라는
+                  원래의 지적이 폰에서는 **아직 안 풀려 있었다**: 데스크탑만 그 감사의 처방을
+                  받았고 주 트래픽인 폰은 알약 하나로 남아 있었다.
+                  ⚠️ 그래서 **퍼널이 그만큼 길어진다는 것은 사실이고 의도된 비용이다.** 되돌리려
+                     들면 위 두 판정(감사 L·1 / 이 지시)을 같이 읽을 것.
+                  🔴 데스크탑과 **같은 물건·같은 UI**다 — 같은 `SAMPLE_BOOKS`·같은 겹침(−20px)·
+                     같은 반짝임·같은 알약. **크기만** 다르다(데스크탑 192 → 폰 108 / sm 132).
+                     ⚠️ 데스크탑 쪽은 같은 날 **148 → 192로 한 번 커졌다**(PR#1617). 두 값이 한
+                        쌍은 아니지만 — 폰은 폭 예산이 따로다(아래) — 아래 블록을 고칠 때 이
+                        블록도 같이 본다. 둘이 «같은 UI»라는 계약은 크기가 아니라 **형태**다.
+                  ⚠️ 폭 예산: 390에서 3×108 − 겹침 40 = **284px**(가용 358). sm(640)에서는
+                     3×132 − 40 = 356px. 키우려면 이 수부터 다시 잰다.
+                  ⚠️ 데스크탑과 달리 hover가 없다 — 「눌러도 된다」는 **알약이 혼자 진다**
+                     (그래서 표지를 알약과 **한 버튼**으로 묶었다. 표지만 누르면 아무 일도
+                     안 일어나는 상태를 만들지 말 것).
+                  🔴 **접근성 이름 = 보이는 글자 그대로**(WCAG 2.5.3 Label in Name).
+                     `aria-label` 자체는 있어야 한다 — 없으면 표지 3장의 `alt`가 이름에 섞여
+                     「꼬마 요정을… 성 꼭대기의… Little Tale로 만든…」이 된다.
+                     ⚠️ 아래 데스크탑 쌍둥이는 **다른 문장**(「완성된 동화책 샘플 보기」)이라
+                        보이는 글자와 어긋나 있다 — 기존 결함이고 여기서는 복제하지 않았다. */}
+              {/* ⚠️ **간격이 `mt-3`(12px)이 아니라 `mt-9`(36px)인 것은 표지가 들어왔기 때문이다**
+                  (편집장 2026-10-07 「책이랑 위에 배지랑 너무 가깝다」). 종전 12px은 위가 배지 줄,
+                  아래가 **알약 하나**였을 때의 값이다 — 글 다음에 글이 오면 12px로 충분했지만
+                  지금은 아래가 «물건»(표지 3권)이라 같은 값이면 배지에 붙어 읽힌다.
+                  표지를 들어내는 날 이 값도 함께 되돌린다. */}
+              <div className="lg:hidden mx-auto sm:mx-0 mt-9 flex w-fit flex-col items-center">
                 <button
                   type="button"
                   onClick={scrollToSamples}
-                  className="flex w-fit items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-lg font-semibold text-hero-ink transition-colors hover:bg-peach/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
+                  aria-label="Little Tale로 만든 샘플 동화책 보기"
+                  className="group flex w-fit flex-col items-center rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-background"
                 >
-                  Little Tale로 만든 샘플 동화책 보기
-                  <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
+                  <div className="flex items-end -space-x-5">
+                    {SAMPLE_BOOKS.map((book, i) => (
+                      <span
+                        key={book.id}
+                        className={cn(
+                          'relative block rounded-xl',
+                          i === 1 ? 'z-10 scale-[1.06]' : i === 0 ? '-rotate-6' : 'rotate-6',
+                        )}
+                      >
+                        <SampleCoverArt book={book} sizeClassName="w-[108px] h-[108px] sm:w-[132px] sm:h-[132px]" />
+                        {i === 1 && (
+                          <span
+                            aria-hidden
+                            className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden"
+                          >
+                            <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="mt-5 flex w-fit items-center gap-1.5 rounded-full bg-peach/20 px-5 py-2.5 text-lg font-semibold text-hero-ink transition-colors group-hover:bg-peach/35">
+                    Little Tale로 만든 샘플 동화책 보기
+                    <ChevronRight className="w-[18px] h-[18px]" aria-hidden />
+                  </span>
                 </button>
                 <HeroTalkCard />
               </div>

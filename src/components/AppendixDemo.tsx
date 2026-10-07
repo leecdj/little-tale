@@ -66,7 +66,7 @@ import { TALK_LABEL, TALK_LABEL_SHORT, TALK_LABEL_EN } from '@/lib/backMatterCop
  *    (소원 · 내 마음)이고 뒤 둘이 종전 낱말놀이 "듣고 찾기 → 뜻 알기"다 — 책 뒤 4장의 실제
  *    순서와 같아야 한다(시연이 제품과 다른 순서를 보여주면 그게 광고다).
  *    ON 경로에서 사라지는 것은 낱말놀이 3·4장("글자 쌓기 · 질문하기")이고 그 둘은 OFF와
- *    **영어 바퀴**만의 이야기가 된다. 토론 콘텐츠는 **랜딩이 여는 샘플북**(`magic-s3B`)의
+ *    **영어 바퀴**만의 이야기가 된다. 토론 콘텐츠는 **랜딩이 여는 샘플북**(`magic-s0B`)의
  *    저작 문항을 그대로 참조하고
  *    (복제 0), 영어 바퀴(`PACK_EN`)는 플래그와 무관하게 손대지 않는다 — 영어 책은 런칭 때
  *    토론이 숨고 낱말놀이 그대로이기 때문이다(스펙 §9, `PACK_KO_MIXED` 머리 주석에 근거를
@@ -340,13 +340,19 @@ const PACK_EN: WordplayPack = {
  *
  * 🔴 종전에는 기준형(magic s0A, 목업 v3.3 원본)을 썼는데 그 책은 랜딩 표지 셋에 **없다** —
  *    시연이 보여주는 쪽 그림과 바로 위 섹션이 열어 주는 책이 서로 다른 책이었다. 증거로
- *    신뢰를 만들려는 섹션이 «본 적 없는 책»을 증거로 내미는 상태라, 지금은 「성 꼭대기의
- *    아기 별」(`magic-s3B`) 한 권으로 맞춘다 — 쪽 그림·주인공 이름·저작 문항이 전부 그 책이다.
+ *    신뢰를 만들려는 섹션이 «본 적 없는 책»을 증거로 내미는 상태라, **랜딩 표지 셋 중 한 권**
+ *    으로 맞춘다 — 쪽 그림·주인공 이름·저작 문항이 전부 그 책이다.
+ * 🔴 **[2026-10-07 편집장] 그 한 권이 `magic-s3B` → `magic-s0B`로 바뀌었다** — 「부록 데모
+ *    단어들 다른 편으로 보여주자. 단어가 뿌잉뿌잉 이런 거 이상한 단어가 있어서」. 바꾼 축은
+ *    **낱말이 아니라 책**이다(낱말은 선택기 출력이라 손으로 못 고친다 — 근거·실측·고른 책이
+ *    하나뿐인 이유는 전부 `appendixDemoBeats.ts`의 `DEMO_WORD_MIXED` 머리 주석).
+ *    ⚠️ 그래서 **주인공이 `다인` → `햇살`로, 쪽 그림이 하늘 사탕성 → 마법 숲으로 같이
+ *       바뀐다.** 한 바퀴는 한 권이어야 하므로 그게 정상이다.
  * 🔴 **배열 자리로 고르지 않는다**(검수 지적 — `MAGIC_TALK[0]`은 저작 순서가 바뀌면 조용히
  *    다른 책이 된다). `resolveTalkBook`이 그 샘플북의 **산문과 인용문을 대조**해 고른다 —
  *    테마·배경이 같은 후보 중 인용문이 전부 그 책 본문에 있는 하나다(그 함수 주석).
  */
-const TALK_DEMO_SAMPLE = sampleBookById('magic-s3B');
+const TALK_DEMO_SAMPLE = sampleBookById('magic-s0B');
 const TALK_DEMO_BOOK = TALK_DEMO_SAMPLE ? resolveTalkBook(TALK_DEMO_SAMPLE) : null;
 
 /**
@@ -377,7 +383,7 @@ const MIXED_QUOTE = TALK_DEMO_SAMPLE
  *
  * 🔴 **저작이 아직 없으면 `null`이다.** 그러면 ON에서도 한국어 바퀴가 `PACK_KO`(낱말놀이)로
  *    남는다 — 시연이 죽는 대신 종전 화면이 선다(fail-closed). 그 사고가 조용히 지나가지
- *    않도록 `AppendixDemo.talk.test.tsx`가 «이 묶음이 null이 아니고 그 책이 magic-s3B다»를
+ *    않도록 `AppendixDemo.talk.test.tsx`가 «이 묶음이 null이 아니고 그 책이 magic-s0B다»를
  *    잠근다. `MIXED_QUOTE`가 못 찾아도 같은 안전망을 탄다.
  * 🔴 **낱말놀이 자산은 더는 `PACK_KO`에서 오지 않는다**(아래 `word`·`choices`·`stageWords`·
  *    `quote`·`quoteCaption` 재정의). `PACK_KO`는 숲속 산책길 책이고 이 바퀴가 여는 책은
@@ -393,7 +399,7 @@ const MIXED_QUOTE = TALK_DEMO_SAMPLE
  *    (「영어 책: 런칭 때 토론 장 숨김」)을 근거로 **「비대칭은 버그가 아니라 제품의 실제
  *    범위다」**라고 못 박고 있었다. 영어 저작이 48/48이 되면서 그 전제가 사라졌고, 지금은
  *    영어도 섞인 묶음을 세운다 — 근거 전문은 아래 `PACK_EN_MIXED` 머리 주석.
- *    🔴 그래도 **두 묶음을 하나로 합치지는 말 것.** 여는 책이 다르고(한국어 `magic-s3B` /
+ *    🔴 그래도 **두 묶음을 하나로 합치지는 말 것.** 여는 책이 다르고(한국어 `magic-s0B` /
  *       영어 `adventure-s3B`), 낱말놀이 자산·장 이름·틀 문구가 전부 그 책·그 언어를 따른다.
  */
 const PACK_KO_MIXED: MixedPack | null = TALK_DEMO_SAMPLE && TALK_DEMO_BOOK && MIXED_QUOTE
@@ -408,7 +414,7 @@ const PACK_KO_MIXED: MixedPack | null = TALK_DEMO_SAMPLE && TALK_DEMO_BOOK && MI
       scenePages: TALK_DEMO_SAMPLE.pages,
       talkItems: TALK_DEMO_BOOK.items,
       talkBeats: TALK_SLOTS,
-      /* 낱말놀이 두 비트(듣고 찾기·뜻 알기)가 보여줄 자산 — 이 바퀴가 여는 책(`magic-s3B`)의
+      /* 낱말놀이 두 비트(듣고 찾기·뜻 알기)가 보여줄 자산 — 이 바퀴가 여는 책(`magic-s0B`)의
          것으로 바꾼다. 위 defect 설명 참조. */
       word: DEMO_WORD_MIXED,
       choices: DEMO_CHOICES_MIXED,
@@ -445,7 +451,7 @@ const PACK_KO_MIXED: MixedPack | null = TALK_DEMO_SAMPLE && TALK_DEMO_BOOK && MI
 
 /**
  * 영어 토론 시연이 세우는 책 — **방문자가 실제로 열 수 있는 영어 샘플북**
- * 「The Baby Rabbit's Shiny Stone」(`adventure-s3B`). 한국어가 `magic-s3B` 하나로 맞춘 것과
+ * 「The Baby Rabbit's Shiny Stone」(`adventure-s3B`). 한국어가 `magic-s0B` 하나로 맞춘 것과
  * 같은 규율이다(`TALK_DEMO_SAMPLE` 주석) — 시연이 보여 주는 쪽 그림과 바로 위 섹션이
  * 열어 주는 책이 같은 책이어야 한다.
  *
