@@ -13,6 +13,31 @@ const W = (id: string, word: string): WordEntry => ({
 });
 const WORDS = [W('a', '졸졸졸'), W('b', '둥지'), W('c', '풀숲'), W('d', '주먹'), W('e', '다행')];
 
+/**
+ * 🔴 **여정 레일을 보는 테스트는 전부 `compact`(폰)로 렌더한다**(2026-10-07).
+ *
+ * 레일이 **펼침(데스크탑) 왼쪽 면에서 걷혔기** 때문이다 — 편집장 2026-10-07
+ * 「부록에서 낱말카드 왼쪽 상단에 『1 듣고 찾기』 『2 뜻 알기』 이거 없애, 어차피 속마음
+ * 질문에서도 그림만 있으니」. 경위·잃는 것은 `AppendixStage.tsx`의 그 자리 주석.
+ *
+ * ⚠️ 이 테스트들을 **지우지 않았다.** 레일은 폰에서 **여전히 무대의 전부**이고(그 분기가
+ *    레일 하나만 그린다), 불 켜짐·채움 강도·배지 색·칸 수 계약은 거기서 그대로 살아야 한다.
+ *    자[尺]를 버리는 대신 **자가 겨눌 화면을 옮긴 것**이다.
+ */
+test('🔴 펼침(데스크탑) 왼쪽 면에는 여정 레일이 없다 — 편집장 2026-10-07', () => {
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
+  expect(container.querySelector('[data-testid="journey-rail"]')).toBeNull();
+  // 그림과 무대는 그대로 선다 — 걷은 것은 레일 하나다.
+  expect(container.querySelector('[data-testid="journey-art"]')).not.toBeNull();
+  expect(container.querySelectorAll('[data-testid="stage-word"]').length).toBeGreaterThan(0);
+});
+
+test('🔴 폰(compact)에는 레일이 그대로 있다 — 거기선 무대의 전부라 걷으면 빈 지면이 된다', () => {
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} compact />);
+  expect(container.querySelector('[data-testid="journey-rail"]')).not.toBeNull();
+  expect(container.querySelectorAll('[data-testid="rail-step"]')).toHaveLength(APPENDIX_SLOTS.length);
+});
+
 test('낱말 다섯 개가 전부 무대에 놓인다', () => {
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
   expect(container.querySelectorAll('[data-testid="stage-word"]')).toHaveLength(5);
@@ -53,7 +78,7 @@ test('장마다 다른 여정 삽화가 걸린다 — 배경 한 장 반복이 �
  *    이제 불은 **실제로 끝낸 칸만** 켜진다. 그래야 색이 성취를 뜻하고, 꺼진 칸이 잠금을 말한다.
  */
 test('여정 레일: 넘겨 지나가는 것만으로는 불이 안 켜진다 — 지금 칸은 자세로만 표시', () => {
-  const { container } = render(<AppendixStage words={WORDS} slot={3} grownUpTo={1} />);
+  const { container } = render(<AppendixStage words={WORDS} slot={3} grownUpTo={1} compact />);
   const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
   expect(steps).toHaveLength(APPENDIX_SLOTS.length);
   expect(steps.map((s) => s.getAttribute('data-state')))
@@ -63,7 +88,7 @@ test('여정 레일: 넘겨 지나가는 것만으로는 불이 안 켜진다 �
 test('여정 레일: 채움 강도가 상태를 말한다 — 끝낸 칸 16% · 지금 칸 9% · 남은 칸 회색(부록 재마감 2026-08-06)', () => {
   markSlotSolved(1);
   markSlotSolved(2);
-  const { container } = render(<AppendixStage words={WORDS} slot={4} grownUpTo={1} />);
+  const { container } = render(<AppendixStage words={WORDS} slot={4} grownUpTo={1} compact />);
   const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
   expect(steps.map((s) => s.getAttribute('data-state')))
     .toEqual(['done', 'done', 'todo', 'now']);
@@ -80,7 +105,7 @@ test('여정 레일: 채움 강도가 상태를 말한다 — 끝낸 칸 16% · 
  *    하루 안에 세 번 움직인 항목이라 최종 상태를 잠근다.
  */
 test('여정 레일: 배지는 처음부터 제 조각색, 칸 테두리는 없다 — 결정 1-A(2026-08-06)', () => {
-  const { container } = render(<AppendixStage words={WORDS} slot={3} grownUpTo={1} />);
+  const { container } = render(<AppendixStage words={WORDS} slot={3} grownUpTo={1} compact />);
   const steps = [...container.querySelectorAll<HTMLElement>('[data-testid="rail-step"]')];
   // 칸 자체는 테두리 없는 알약이다.
   for (const s of steps) expect(s.style.borderColor).toBe('');
@@ -92,14 +117,14 @@ test('여정 레일: 배지는 처음부터 제 조각색, 칸 테두리는 없�
 
 test('여정 레일: 어떤 상태도 칸을 움직이거나 흐리지 않는다 — 정렬 계약(2026-08-06)', () => {
   markSlotSolved(1);
-  const { container } = render(<AppendixStage words={WORDS} slot={2} grownUpTo={1} />);
+  const { container } = render(<AppendixStage words={WORDS} slot={2} grownUpTo={1} compact />);
   for (const s of container.querySelectorAll('[data-testid="rail-step"]')) {
     expect(s.className).not.toMatch(/translate-y|opacity-55/);
   }
 });
 
 test('레일은 그 장의 이름을 말한다 — 머리글과 같은 한 이름', () => {
-  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} compact />);
   const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
   expect(steps.map((s) => s.textContent))
     .toEqual(APPENDIX_SLOTS.map((s) => `${s.index}${s.title}`));
@@ -177,10 +202,10 @@ test('compact가 아니면 삽화와 낱말 무대가 그대로 선다 — 데�
  *    따라야 한다 — 인자 없는 호출부(OFF 경로)는 종전(4)과 한 글자도 안 다르다.
  */
 test('slotCount=2면 레일이 2칸, 인자 없음은 종전(4칸)', () => {
-  const { container: two } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} slotCount={2} />);
+  const { container: two } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} slotCount={2} compact />);
   expect(two.querySelectorAll('[data-testid="rail-step"]')).toHaveLength(2);
   cleanup();
-  const { container: four } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
+  const { container: four } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} compact />);
   expect(four.querySelectorAll('[data-testid="rail-step"]')).toHaveLength(APPENDIX_SLOTS.length);
 });
 

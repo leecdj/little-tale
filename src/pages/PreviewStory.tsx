@@ -1232,6 +1232,21 @@ const PreviewStory = () => {
   }, [storyPages, coverImageUrl]);
 
   /**
+   * 🔴 **표지가 「오는 중」인가** — `CoverPage`가 대기 화면을 돌릴지의 단 하나의 신호
+   * (편집장 2026-10-07 「표지책도 빈 모양으로 두지 말고 … 원 circle 그거 넣자」).
+   *
+   * 위 effect가 말하듯 표지는 `COVER_SOURCE_PAGE`쪽 그림을 **물려받는다**. 그러므로
+   * 「표지가 오는 중」 = 「그 쪽이 생성 중」이고, 새 상태를 만들면 두 진실이 생긴다.
+   *
+   * 🔴 **`!coverImageUrl`을 조건으로 쓰지 않는다.** 그림이 영영 안 오는 경로가 많다 —
+   *    표지 생성 실패 · 공유 뷰어 · 오래된 책. 거기서 「URL이 없다」만 보고 로더를 돌리면
+   *    **영원히 도는 화면**이 된다(fail-silent). `isGeneratingImage`는 성공·실패 양쪽에서
+   *    꺼지므로(위 `fetchPageImage` 분기들), 실패하면 로더가 멈추고 글자 표지로 내려앉는다.
+   */
+  const coverIsGenerating =
+    !coverImageUrl && storyPages.some((pg) => pg.number === COVER_SOURCE_PAGE && pg.isGeneratingImage === true);
+
+  /**
    * [ADR-0045] 미리보기 **도달** 계측 — 표지가 아니라 **책이 그려질 수 있게 된 시점**에 센다.
    *
    * 왜 옮겼나: 종전엔 `coverImageUrl`이 신호였고, 그때 표지는 챗에서 미리 구워 세션에 있었으므로
@@ -3527,8 +3542,16 @@ const PreviewStory = () => {
                     ...(mobileSpread ? [] : [<LetterPage key="lead-letter" theme={storyData?.theme} authorName={authorName} language={bookLang} />]),
 
                     /* Cover */
+                    /* 🔴 표지도 **그림이 오는 중이면** 쪽과 같은 대기 화면을 쓴다(편집장 2026-10-07 —
+                       「표지책도 빈 모양으로 두지 말고 … 생성중인 화면 있지, 원 circle 그거 넣자」).
+                       신호를 새로 만들지 않는다: 표지는 `COVER_SOURCE_PAGE`쪽 그림을 물려받으므로
+                       **그 쪽이 생성 중인가**가 곧 「표지가 오는 중인가」다. 그 플래그는 성공·실패
+                       양쪽에서 꺼지므로(`fetchPageImage`의 finally 계열), 생성이 실패하면 로더가
+                       멈추고 종전 글자 표지로 내려앉는다 — 영원히 도는 화면이 안 된다.
+                       (공유 뷰어·샘플북은 이 prop을 안 넘기므로 종전 그대로 — 회귀 0.) */
                     <CoverPage
-                language={bookLang} key="cover" title={storyTitle} author={authorName} coverImageUrl={coverImageUrl} />,
+                language={bookLang} key="cover" title={storyTitle} author={authorName} coverImageUrl={coverImageUrl}
+                isGeneratingCover={coverIsGenerating} pieces={theaterPieces} theme={theaterTheme} />,
 
                     /* Story Pages — 데스크톱: 그림+글 펼침 / 모바일: spread 한 장 */
                     ...(mobileSpread

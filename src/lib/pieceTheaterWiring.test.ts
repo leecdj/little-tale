@@ -8,10 +8,15 @@ import { fileURLToPath } from "url";
  * [조각 극장] 배선 가드 — 순수 규칙(pieceTheater.test.ts)이 실제로 화면까지 흐르는지
  * 소스에서 확인한다 (previewImagePersistWiring·previewLazyImages 방침).
  *
- * 지키는 계약(편집장 확정 2026-08-02, B안):
- *  ① 이미지 생성 대기 두 곳(데스크톱 ImagePage·모바일 SpreadPage) 전부 — 조각이 있으면
- *     극장, 없으면 기존 ImageGenLoader 폴백(DB 재열람·공유 뷰어 회귀 0).
- *  ② PreviewStory가 챗 메시지(hintCard)에서 조각을 뽑아 두 페이지 컴포넌트에 넘긴다.
+ * 지키는 계약(편집장 확정 2026-08-02, B안 · **표지 합류 2026-10-07**):
+ *  ① 이미지 생성 대기 **세 곳**(데스크톱 ImagePage·모바일 SpreadPage·**표지 CoverPage**) 전부 —
+ *     조각이 있으면 극장, 없으면 기존 ImageGenLoader 폴백(DB 재열람·공유 뷰어 회귀 0).
+ *     🔴 2→3이 된 경위: 표지만 대기 화면이 **없어서** 제목 글자판으로 서 있었다(편집장
+ *        2026-10-07 「표지책도 빈 모양으로 두지 말고 … 원 circle 그거 넣자」). 이 수는
+ *        «대기 화면을 가진 자리»의 수다 — 새 자리를 만들면 여기도 같이 올린다.
+ *  ② PreviewStory가 챗 메시지(hintCard)에서 조각을 뽑아 **세** 컴포넌트에 넘긴다.
+ *  ⑥ 표지의 대기는 **「그림이 없다」가 아니라 「오는 중이다」**로 켠다 — 그 구분이 없으면
+ *     표지 생성 실패·공유 뷰어에서 **영원히 도는 화면**이 된다(fail-silent).
  *  ③ 도착 순간 수렴(PieceGatherOverlay)은 justArrived 게이트 안에서만 — 상시 걸면
  *     react-pageflip display:none 페이지에서 "넘어갈 때마다 재생"으로 회귀(develop-in [B]와 동일).
  *  ④ 공유 뷰어(SharedStory)는 조각을 넘기지 않는다 — 완성본 전용 화면에 극장 무대가 없다.
@@ -24,17 +29,36 @@ const bookPages = codeOnly(readFileSync(join(srcDir, "components", "book", "Book
 const preview = codeOnly(readFileSync(join(srcDir, "pages", "PreviewStory.tsx"), "utf8"));
 const shared = codeOnly(readFileSync(join(srcDir, "pages", "SharedStory.tsx"), "utf8"));
 
-test("🔴 [배선①] 생성 대기 두 곳 모두 조각 유무로 극장/기존 로더를 가른다", () => {
+test("🔴 [배선①] 생성 대기 세 곳 모두 조각 유무로 극장/기존 로더를 가른다", () => {
   const theaterBranches = (bookPages.match(/pieces && pieces\.length > 0 \? <PieceTheaterLoader/g) ?? []).length;
-  assert.equal(theaterBranches, 2, `극장 분기가 ${theaterBranches}곳 — ImagePage·SpreadPage 2곳이어야 한다`);
-  const fallbacks = (bookPages.match(/<ImageGenLoader \/>/g) ?? []).length;
-  assert.equal(fallbacks, 2, `기존 로더 폴백이 ${fallbacks}곳 — 조각 0장 경로(재열람·공유)가 죽으면 안 된다`);
+  assert.equal(theaterBranches, 3, `극장 분기가 ${theaterBranches}곳 — ImagePage·SpreadPage·CoverPage 3곳이어야 한다`);
+  /* ⚠️ 여는 태그만 센다 — 표지는 `<ImageGenLoader language={language} />`로 **언어를 넘긴다**
+     (단계 문구가 아이가 읽는 말이라 책 언어를 따라야 한다). `<ImageGenLoader />` 리터럴로
+     세면 표지가 폴백을 갖고도 **0으로 세어져** 가드가 거짓 초록이 된다. */
+  const fallbacks = (bookPages.match(/<ImageGenLoader[\s/]/g) ?? []).length;
+  assert.equal(fallbacks, 3, `기존 로더 폴백이 ${fallbacks}곳 — 조각 0장 경로(재열람·공유)가 죽으면 안 된다`);
 });
 
-test("🔴 [배선②] PreviewStory가 메시지→조각 선별을 배선하고 두 컴포넌트에 넘긴다", () => {
+test("🔴 [배선②] PreviewStory가 메시지→조각 선별을 배선하고 세 컴포넌트에 넘긴다", () => {
   assert.match(preview, /selectTheaterPieces\(theaterPiecesFromMessages\(/, "조각 선별 배선이 사라졌다");
   const passes = (preview.match(/pieces=\{theaterPieces\}/g) ?? []).length;
-  assert.equal(passes, 2, `pieces 전달이 ${passes}곳 — SpreadPage·ImagePage 2곳이어야 한다`);
+  assert.equal(passes, 3, `pieces 전달이 ${passes}곳 — SpreadPage·ImagePage·CoverPage 3곳이어야 한다`);
+});
+
+test("🔴 [배선⑥] 표지 대기는 「오는 중」으로 켠다 — 「그림이 없다」로 켜면 영원히 도는 화면이 된다", () => {
+  /* 이 가드가 지키는 사고: `isGeneratingCover={!coverImageUrl}` 로 쓰면 표지 생성이 실패한
+     책·오래된 책에서 로더가 **영영** 돈다. 아이는 「곧 나온다」로 읽고 기다리는데 아무것도
+     안 온다(fail-silent). 그래서 켜는 조건은 반드시 그 쪽의 `isGeneratingImage`여야 한다 —
+     그 플래그는 성공·실패 양쪽에서 꺼진다. */
+  assert.match(
+    preview,
+    /const coverIsGenerating\s*=[\s\S]{0,260}?isGeneratingImage === true/,
+    "표지 대기 신호가 `isGeneratingImage`에 걸려 있지 않다 — 실패 시 영원히 도는 로더 위험",
+  );
+  assert.match(preview, /isGeneratingCover=\{coverIsGenerating\}/, "표지 대기 신호가 CoverPage에 안 닿는다");
+  /* 공유 뷰어·샘플북은 이 prop을 **안 넘긴다**(기본값 false = 종전 글자 표지). 넘기기 시작하면
+     위 fail-silent 위험이 그 화면들로 번진다 — 완성본 전용 화면엔 「오는 중」이 없다. */
+  assert.ok(!shared.includes("isGeneratingCover"), "SharedStory가 표지 대기를 켠다 — 완성본 화면에 「오는 중」은 없다");
 });
 
 test("🔴 [배선③] 수렴 오버레이는 justArrived 게이트 안에서만 마운트된다", () => {
