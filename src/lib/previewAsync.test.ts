@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { foregroundRange, backgroundRange, isTextLocked, toPriorPages, padWithLockedPlaceholders, mergePagesByNumber, sceneFromBeat, authoredPagesInRange, canMarkCompleted, needsTextSelfHeal, isSummaryUsable, paidBookIsEmpty, canRestoreFromSession } from './previewAsync.ts';
+import { foregroundRange, backgroundRange, isTextLocked, toPriorPages, padWithLockedPlaceholders, mergePagesByNumber, sceneFromBeat, authoredPagesInRange, canMarkCompleted, needsTextSelfHeal, isSummaryUsable, paidBookIsEmpty, canRestoreFromSession, paidDeliveryBase } from './previewAsync.ts';
 
 // 미리보기 async 2+18 split: 포그라운드=무료 미리보기 N장, 백그라운드=나머지.
 test("foregroundRange = 1..freePreviewPages", () => {
@@ -202,4 +202,25 @@ test("[결제복구] 표식 없는 구버전 사본은 거부 — 틀린 책보�
   assert.equal(canRestoreFromSession(undefined, "story-a"), false);
   assert.equal(canRestoreFromSession(null, "story-a"), false);
   assert.equal(canRestoreFromSession("story-a", undefined), false);
+});
+
+// [결제배달 2026-10-08 · 실사고 be81eae5] storyGenRequestBase는 탭 전역 — 방금 만든 B책의 base로
+// 책장에서 연 A책의 뒷이야기를 받아 A책에 저장했다(로라 책 4~10쪽이 동섭 책으로 덮였다).
+test("[결제배달] 다른 책의 base는 버리고 지금 책 id만 보낸다 — 서버가 row에서 재료를 채운다", () => {
+  const base = { storyId: "story-b", theme: "family", outline20: [{ page: 4, storyText: "B책" }] };
+  assert.deepEqual(paidDeliveryBase(base, "story-a"), { storyId: "story-a" });
+});
+
+test("[결제배달] 같은 책의 base는 그대로 쓴다(결제 직후 정상 경로)", () => {
+  const base = { storyId: "story-a", theme: "family" };
+  assert.equal(paidDeliveryBase(base, "story-a"), base);
+});
+
+test("[결제배달] 표식 없는 base는 어느 책 것인지 모른다 — 버린다", () => {
+  assert.deepEqual(paidDeliveryBase({ theme: "family" }, "story-a"), { storyId: "story-a" });
+});
+
+test("[결제배달] 지금 책 id를 모르면 대조할 수 없다 — 종전대로 base를 쓴다", () => {
+  const base = { storyId: "story-b" };
+  assert.equal(paidDeliveryBase(base, null), base);
 });
