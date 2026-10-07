@@ -3310,10 +3310,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         mids: [
           { question: "어떻게 읽지?", options: [
             { id: "growth.ep0.mid0.a", bookFrag: "그림을 보고 뜻을 가만히 짐작해 보았어요", display: "📔 그림을 자세히 보자!", value: "그림을 보고 알아맞혀 보기", result: "그림을 보고 알아맞혀 보는데~" },
-            { id: "growth.ep0.mid0.b", bookFrag: "옆자리에 소곤소곤 물어보았어요", display: "🧒 친구에게 물어보자!", value: "친구에게 물어보기", result: "친구에게 살짝 물어봤는데~" } ] },
+            { id: "growth.ep0.mid0.b", bookFrag: "아는 글자부터 한 자씩 또박또박 읽었어요", display: "🔤 아는 글자부터 읽어 보자!", value: "아는 글자부터 읽어 보기", result: "아는 글자부터 한 자씩 읽어 보는데~" } ] },
           { question: "어떻게 이야기를 이어 갈까?", options: [
             { id: "growth.ep0.mid1.a", bookFrag: "책장을 뒤져 힌트를 찾아보았어요", display: "📚 책에서 힌트를 찾자!", value: "책에서 힌트를 찾기", result: "힌트를 찾아보니~" },
-            { id: "growth.ep0.mid1.b", bookFrag: "곁을 지나던 사서 선생님께 조용히 여쭤보았어요", display: "👩‍🏫 선생님께 여쭤보자!", value: "선생님께 여쭤보기", result: "선생님께 살짝 여쭤보니~" } ] } ],
+            { id: "growth.ep0.mid1.b", bookFrag: "다음 장면을 가만히 그려 보았어요", display: "💭 다음 장면을 상상해 보자!", value: "다음 장면을 상상해 보기", result: "다음 장면을 가만히 떠올려 보니~" } ] } ],
         glimpses: [
           "반쯤 읽었는데~ 어려운 단어가 턱 나왔어! 무슨 뜻인지 하나도 모르겠어.",
           "첫 문장은 술술 썼어! 그런데 다음 이야기가 뭘 써야 할지 하나도 안 떠올라." ],
@@ -4517,7 +4517,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         mids: [
           { question: "네잎클로버를 어떻게 찾아보지?", options: [
             { id: "nature.ep0.mid0.a", bookFrag: "풀잎을 한 잎씩 자세히 살펴보았어요", display: "🔍 자세히 한 잎씩 보자!", value: "자세히 한 잎씩 보기", result: "한 잎씩 자세히 살펴봤지만~" },
-            { id: "nature.ep0.mid0.b", bookFrag: "앞장선 짝꿍을 믿고 그 뒤를 따라갔어요", display: "🐿️ 다람쥐 코를 믿어 보자!", value: "다람쥐 코를 믿어 보기", result: "다람쥐 코를 믿고 따라갔지만~" } ] },
+            { id: "nature.ep0.mid0.b", bookFrag: "코를 킁킁거리며 풀 내음을 맡아 보았어요", display: "👃 킁킁 냄새로 찾아보자!", value: "킁킁 냄새로 찾아보기", result: "킁킁 냄새를 따라가 봤지만~" } ] },
           { question: "둥지를 어떻게 안전하게 붙잡아 줄까?", options: [
             { id: "nature.ep0.mid1.a", bookFrag: "튼튼한 나뭇가지를 받쳐 보았어요", display: "🧶 나뭇가지로 받치자!", value: "나뭇가지로 받치기", result: "나뭇가지로 받치려는데~" },
             { id: "nature.ep0.mid1.b", bookFrag: "질긴 덩굴로 둥지를 묶어 보았어요", display: "🌿 덩굴로 묶자!", value: "덩굴로 묶기", result: "덩굴로 둥지를 묶으려는데~" } ] } ],
@@ -4704,9 +4704,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { question: "단풍잎을 어떻게 엮어 볼까?", options: [
             { id: "nature.ep2.mid0.a", bookFrag: "질긴 풀줄기로 단풍잎을 엮었어요", display: "🌿 풀줄기로 엮자!", value: "풀줄기로 엮기", result: "좋아, 풀줄기로 하나씩 엮어 보자." },
             { id: "nature.ep2.mid0.b", bookFrag: "거미줄을 살짝 빌려 단풍잎을 엮었어요", display: "🕸️ 거미줄을 빌리자!", value: "거미줄을 빌려 엮기", result: "좋아, 거미줄을 살짝 빌려 엮어 보자." } ] },
-          { question: "안을 어떻게 살펴볼까?", options: [
+          { question: "안을 어떻게 알아볼까?", options: [
             { id: "nature.ep2.mid1.a", bookFrag: "손전등을 나무 구멍 속으로 가만히 비추었어요", display: "🔦 손전등을 비추자!", value: "손전등을 비추기", result: "손전등을 비춰 보는데~" },
-            { id: "nature.ep2.mid1.b", bookFrag: "귀를 쫑긋 세우고 나무 구멍 속 소리에 귀 기울였어요", display: "🐇 토끼랑 귀를 기울이자!", value: "토끼랑 귀를 기울이기", result: "토끼랑 귀를 쫑긋 세우고 들어 보는데~" } ] } ],
+            { id: "nature.ep2.mid1.b", bookFrag: "귀를 쫑긋 세우고 나무 구멍 속 소리에 귀 기울였어요", display: "👂 귀를 기울여 보자!", value: "귀를 기울여 보기", result: "귀를 쫑긋 세우고 들어 보는데~" } ] } ],
         glimpses: [
           "빨강, 노랑 단풍잎을 잔뜩 모았어! 이제 왕관을 만들 차례야!",
           "나무 구멍 안을 들여다봤지만 너무 캄캄해! 안에서 훌쩍훌쩍 우는 소리가 들려." ],
@@ -4789,7 +4789,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q6 전진+복선 — 카드가 목표별이라 mids 사용 (%MID_ACT%는 p9)
         mids: [
           { question: "어떻게 찾을까?", options: [
-            { id: "nature.ep3.mid0.a", bookFrag: "짝꿍과 함께 귀를 쫑긋 세우고 소리를 들었어요", display: "🐇 토끼랑 소리를 듣자!", value: "토끼랑 소리를 듣기", result: "토끼가 귀를 쫑긋 세우고 들어 보니~ 낙엽 속에서 작은 숨소리가 들려!" },
+            { id: "nature.ep3.mid0.a", bookFrag: "짝꿍과 함께 귀를 쫑긋 세우고 소리를 들었어요", display: "👂 소리를 들어 보자!", value: "소리를 들어 보기", result: "귀를 쫑긋 세우고 들어 보니~ 낙엽 속에서 작은 숨소리가 들려!" },
             { id: "nature.ep3.mid0.b", bookFrag: "살살 낙엽을 조심조심 헤쳐 보았어요", display: "🖐️ 살살 낙엽을 헤치자!", value: "살살 낙엽을 헤치기", result: "낙엽을 살살 헤쳐 보니~ 고슴도치가 조심스레 모습을 드러내!" } ] },
           { question: "웅덩이를 어떻게 건널까?", options: [
             { id: "nature.ep3.mid1.a", bookFrag: "수북한 낙엽을 모아 다리를 놓아 보았어요", display: "🍂 낙엽으로 다리를 만들자!", value: "낙엽 다리를 놓기", result: "낙엽 다리를 놓으려는데~" },
@@ -5013,7 +5013,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { crisis: "아기 부엉이가 엄마를 잃고 겁먹어 훌쩍임",
         crisisIntro: "부스스! 아기 부엉이가 잔뜩 겁먹은 채 웅크리고 있어! 엄마를 잃어버려 훌쩍훌쩍 울고 있어!",
         crisisIntroChat: "아기 부엉이가 훌쩍훌쩍 울고 있었어! 엄마를 기다리는 거 같아.",
-        crisisQuestion: "아기 부엉이를 웃겨줄까?",
+        crisisQuestion: "아기 부엉이를 어떻게 달래 줄까?",
         solutions: [
           { id: "nature.cs9.s0", display: "🐸 개구리랑 웃겨 주자!", value: "개구리랑 우스꽝스럽게 뛰어 웃겨 주기", item: "개구리",
             result: "개구리가 우스꽝스럽게 폴짝폴짝 뛰자, 아기 부엉이가 울음을 그쳤어!",

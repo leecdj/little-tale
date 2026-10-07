@@ -954,13 +954,13 @@
     "bookFrag": "looked at the picture and quietly guessed the meaning"
   },
   "growth.ep0.mid0.b": {
-    "bookFrag": "whispered a question to the person next to {주인공}"
+    "bookFrag": "read the familiar letters one at a time"
   },
   "growth.ep0.mid1.a": {
     "bookFrag": "searched through the pages for a hint"
   },
   "growth.ep0.mid1.b": {
-    "bookFrag": "quietly asked the passing librarian"
+    "bookFrag": "quietly pictured the next scene"
   },
   "growth.explore.1.a": {
     "bookFrag": "sneaked up onto the stage"
@@ -1563,7 +1563,7 @@
     "bookFrag": "examined each blade of grass closely"
   },
   "nature.ep0.mid0.b": {
-    "bookFrag": "trusted the partner leading the way and followed behind"
+    "bookFrag": "sniffed the grassy smell with a wiggling nose"
   },
   "nature.ep0.mid1.a": {
     "bookFrag": "supported a sturdy branch"
