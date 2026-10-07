@@ -301,6 +301,53 @@ export function nextBoundaryAfter(offsets: readonly number[], t: number): number
  *    RPC+뭄바이 RTT)라 상한을 넘나들며 Q1이 간헐 무음이 됐다. 재정렬 후 false 갈래는
  *    «요청이 즉시 끝났거나 낼 수 없음»(peek 히트·서킷 차단 — 어느 쪽도 상한이 안 묶는다)뿐이다.
  */
+/**
+ * 🔴 **늦게 도착한 소리를 받아도 되는가** (편집장 지시 2026-10-07 — 「안전하게 다 진행하자」).
+ *
+ * ## 왜 필요한가
+ *
+ * 상한(`turnAudioWaitCapMs`)을 넘기면 그 턴은 **통째로 글 전용**이 되고 **뒤늦게 온 오디오는
+ * 버렸다**. 그 금지의 이유는 어긋남이었다 — 「글은 3번 버블인데 소리는 2번」. 타당했지만
+ * 그때 전제가 「콜드는 아이 이름이 든 턴뿐」이었고, 그 전제가 2026-10-07에 깨졌다:
+ *
+ *   · 캐시 히트도 **브라우저 왕복**이 길면 상한을 넘는다(유선은 중앙 0.6초지만 **폰은 다르다**)
+ *   · 편집장 실기기 2회에서 **Q8·Q2** — 서로 **다른 질문**에서 무음이 났다.
+ *     코퍼스 구멍이면 같은 자리에서 나야 한다(한국어 790/790 적재 확인) ⇒ **「없어서」가
+ *     아니라 「늦어서」**다. 무작위 무음의 정체가 이 상한이다.
+ *
+ * ## 어긋남을 **구조적으로** 막는 법
+ *
+ * 합류 지점을 「지금 화면에 안 열린 **첫 버블의 경계**」로 잡는다. 그러면 소리는 **아이가
+ * 아직 안 본 줄**부터 울리므로 «글이 앞서고 소리가 뒤따르는» 일이 일어날 수가 없다.
+ * 그래서 이 판정은 **실측 오프셋이 있을 때만** 참이다 — 추정 오프셋으로 되감으면 그 경계가
+ * 틀려 바로 그 어긋남이 난다(콜드 경로는 오프셋이 없으므로 **자동으로 제외**된다).
+ *
+ * ## 거짓이어야 하는 자리
+ *
+ * - `finished` — 턴이 끝났다. 카드가 떠 있는데 소리가 나면 그게 더 이상하다.
+ * - 오프셋 없음 — 위 이유. **추정으로 합류하지 않는다.**
+ * - 남은 줄 없음 — 글이 이미 다 열렸다. 읽을 것이 없다.
+ * - 이미 소리가 붙었다 — 두 목소리가 겹친다.
+ */
+export function shouldLateJoin(opts: {
+  /** 턴이 이미 끝났는가(카드가 떴는가). */
+  finished: boolean;
+  /** 이 구간에 **실측** 오프셋이 있는가(씨딩분만 참 — 콜드는 거짓). */
+  hasRealOffsets: boolean;
+  /** 지금 화면에 열린 버블 수(턴 전체 기준). */
+  revealedCount: number;
+  /** 이 구간의 끝(턴 전체 기준, 배타적). */
+  segmentTo: number;
+  /** 이 구간에 이미 오디오가 붙어 있는가. */
+  audioAlreadyPlaying: boolean;
+}): boolean {
+  if (opts.finished) return false;
+  if (!opts.hasRealOffsets) return false;
+  if (opts.audioAlreadyPlaying) return false;
+  // 아직 안 열린 줄이 **하나라도** 있어야 합류할 자리가 있다.
+  return opts.revealedCount < opts.segmentTo;
+}
+
 export function turnAudioWaitCapMs(opts: { prewarmInFlight: boolean }): number {
   return opts.prewarmInFlight ? 8000 : 3000;
 }

@@ -19,6 +19,7 @@ import {
   nextBoundaryAfter,
   revealedCountAt,
   turnAudioWaitCapMs,
+  shouldLateJoin,
 } from "@/lib/bubbleScheduler";
 import { isTurnAudioInFlight, peekTurnAudio, requestTurnAudio } from "@/lib/turnAudioCache";
 import { isChatTurnTtsEnabled } from "@/lib/chatTurnFlag";
@@ -224,9 +225,22 @@ export function useBubbleSequencer({
       };
 
       /** 오디오 없이 글자수 비례로 진행 — 체인은 어떤 경우에도 완주한다. */
+      /**
+       * 🔴 **글 전용 체인의 세대** — 늦은 합류가 이 숫자를 올려 **먼저 돌던 체인을 무효로** 만든다
+       *    (검수 적발 2026-10-07 · 가장 위험했던 자리).
+       *
+       * 늦은 합류가 소리를 시작해도 `runTextOnly` 가 예약해 둔 타이머 체인은 **계속 돌았다.**
+       * 가드가 `seqRef`·`finished` 뿐인데 둘 다 안 바뀌기 때문이다. 그러면 글 체인이 소리보다
+       * 먼저 끝에 닿아 **`finish()` 가 울리는 중인 소리를 끊고 카드를 조기에 띄운다** —
+       * 이 기능이 막으려던 어긋남을 **반대 방향으로** 재현하는 모양이다.
+       * 게다가 `shouldLateJoin` 이 참인 조건 자체가 「아직 안 열린 줄이 남았다」라, 두 체인이
+       * 겹치는 창은 **드문 경우가 아니라 이 기능이 겨냥하는 바로 그 흔한 경우**였다.
+       */
+      let textChain = 0;
       const runTextOnly = (from: number) => {
+        const gen = ++textChain;
         const step = (i: number) => {
-          if (seqRef.current !== seq || finished) return;
+          if (gen !== textChain || seqRef.current !== seq || finished) return;
           revealUpTo(i + 1);
           const done = i === bubbles.length - 1;
           /* 🔴 [무대] 다음 «줄»은 아이가 연다 — 타이머를 아예 걸지 않는다.
@@ -308,16 +322,67 @@ export function useBubbleSequencer({
           timerRefs.current.push(t);
         });
 
-        void Promise.race([fetched, cap]).then((audio) => {
-          if (seqRef.current !== seq || finished) return;
-          if (!audio) {
-            runTextOnly(s.from); // 상한 초과·실패 — 이 지점부터 텍스트로 완주(늦은 합류 없음)
-            return;
-          }
+        /**
+         * 🔴 **오디오 시작부를 함수로 감쌌다 — 늦은 합류가 «같은 코드»를 타게** (2026-10-07).
+         *
+         * 안쪽은 **한 줄도 안 바꿨다.** 두 벌로 베끼면 한쪽만 고쳐져 갈라지는데, 이 블록은
+         * 글·소리·안전망·탭 통로가 얽힌 자리라 갈라지면 조용히 깨진다(이 파일의 사고 이력이
+         * 전부 그 모양이다). 그래서 **감싸기만** 했다.
+         *
+         * `joinFrom` = 소리를 **어느 줄부터** 울릴 것인가(턴 전체 기준 번호).
+         * 평소에는 `s.from`(구간 처음)이고, 늦은 합류일 때만 **아직 안 열린 첫 줄**이 온다.
+         */
+        /**
+         * 🔴 이 **구간**에 소리가 붙었는가 — 지역 변수다(검수 적발 2026-10-07 ④).
+         *    `audioRefs.current[0]` 를 보면 **앞 구간의 끝난 엘리먼트**가 남아 있어
+         *    (해제가 핸들러만 지우고 ref 는 안 비운다) Q1 류 2-구간 턴에서 거짓 양성이 되고,
+         *    그러면 **역사적으로 가장 취약했던 그 턴**에서 늦은 합류가 통째로 막힌다.
+         *
+         * ⚠️ **이 값이 「합류를 두 번 막는」 장치는 아니다**(검수 2차 지적 2026-10-07).
+         *    합류가 재발하지 않는 진짜 이유는 **구조**다 — `startAudio` 의 호출 지점은 구간당
+         *    둘뿐이고(정상 경로 · 늦은 합류) 그 둘은 같은 `Promise.race` 의 if/else 라 **상호
+         *    배타적**이며, 늦은 합류 쪽의 `shouldLateJoin` 은 `fetched.then(...)` 안에서
+         *    **정확히 한 번** 평가된다. 그래서 평가 시점의 `audioStarted` 는 사실상 늘 `false` 다.
+         *    즉 이 항은 **방어적**이고, 실제로 막고 있는 것은 ④(구간 간 stale 참조)뿐이다.
+         *    🔴 한때 「이 가드가 degradeToText 뒤의 재합류를 막는다」고 적었는데 **틀렸다** —
+         *       결론은 맞았고 메커니즘 설명이 틀렸다. 주석이 없는 방어선을 있다고 말하면,
+         *       다음 사람이 그걸 믿고 진짜 방어선(구조)을 걷어낸다.
+         */
+        let audioStarted = false;
+        const startAudio = (audio: TurnAudio, joinFrom: number) => {
+          audioStarted = true;
+          /* 🔴 **글 체인을 무효로 만든다** — 소리가 인수했으니 타이머가 더 몰면 안 된다.
+             (평소 경로에서도 부른다: 그땐 돌던 체인이 없어 아무 일도 안 한다.) */
+          textChain++;
           releaseEl(); // 앞 구간 엘리먼트의 핸들러를 남기지 않는다
           const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지
           audioRefs.current[0] = el;
           el.src = audio.audioUrl;
+          /**
+           * 🔴 **늦은 합류면 그 줄의 시작으로 되감는다** (2026-10-07).
+           *
+           * `joinFrom > s.from` 인 경우가 곧 늦은 합류다 — 글이 이미 몇 줄 열린 뒤에 소리가
+           * 도착한 것이므로, **아직 안 열린 첫 줄의 경계**에서 울려야 글과 소리가 다시 붙는다.
+           * 그 경계는 `boundaryStartOffset`이 내고, **실측 오프셋이 없으면 `shouldLateJoin`이
+           * 애초에 거짓**이라 여기 도달하지 않는다(추정 오프셋으로 되감으면 경계가 틀린다).
+           *
+           * ⚠️ `currentTime` 대입은 메타데이터가 오기 전이면 무시될 수 있어 **두 번** 건다 —
+           *    지금 한 번, `loadedmetadata`에서 한 번. 평소 경로(joinFrom === s.from)에서는
+           *    아무 일도 하지 않으므로 종전 동작이 한 글자도 안 바뀐다.
+           */
+          if (joinFrom > s.from) {
+            /* 🔴 `want` 는 **1-based** 다(`local = want - from - 1`). `joinFrom` 은 0-based
+               «아직 안 열린 첫 줄»이므로 **+1** 해야 그 줄의 시작이 나온다. 그냥 넘기면 한 칸
+               이른 경계(= 이미 열린 줄)로 되감고, 가장 흔한 `joinFrom = s.from + 1` 에서는
+               `at === 0` 이 되어 되감기가 통째로 스킵된다 — 주석이 약속한 것과 정반대다.
+               (검수 적발 2026-10-07. 기존 호출부 `waitAtBoundary` 도 `want` 에 1-based 를 준다.) */
+            const at = boundaryStartOffset(audio.offsets, joinFrom + 1, s.from);
+            if (typeof at === "number" && Number.isFinite(at) && at > 0) {
+              const seek = () => { try { el.currentTime = at; } catch { /* seek 거부 — 처음부터 울린다 */ } };
+              seek();
+              el.addEventListener("loadedmetadata", seek, { once: true });
+            }
+          }
 
           /** 실측 오프셋이 있으면 그것, 없으면 글자수 비례 추정(콜드 경로는 항상 없다). */
           let offsets = audio.offsets;
@@ -468,7 +533,9 @@ export function useBubbleSequencer({
                 el.pause();
                 return;
               }
-              revealUpTo(s.from + 1); // 소리와 첫 글이 같이 시작한다
+              /* 소리와 글이 같이 시작한다. 늦은 합류면 **합류한 줄**이 그 첫 글이다
+                 (평소에는 `joinFrom === s.from` 이라 종전과 같은 값). */
+              revealUpTo(joinFrom + 1);
               /**
                * 🔴 **파이프라이닝** — 이 구간이 울리는 동안 다음 구간을 굽는다.
                * Q1 앞머리(2.4~2.7초)가 꼬리의 조회를 덮어, 씨딩 전이라도 콜드가 그만큼 가려진다.
@@ -483,6 +550,39 @@ export function useBubbleSequencer({
               clearTimeout(startFloor);
               degradeToText(s.from);
             });
+        };
+
+        void Promise.race([fetched, cap]).then((audio) => {
+          if (seqRef.current !== seq || finished) return;
+          if (audio) {
+            startAudio(audio, s.from);
+            return;
+          }
+          /**
+           * 🔴 **상한 초과 — 글로 먼저 가되, 소리를 버리지는 않는다** (편집장 지시 2026-10-07).
+           *
+           * 종전엔 여기서 끝이었다(「늦은 합류 없음」). 그 금지의 이유는 어긋남이었고 타당했지만,
+           * 전제(「콜드는 이름 든 턴뿐」)가 깨졌다 — **캐시 히트도 폰에서는 상한을 넘는다.**
+           * 편집장 실기기 2회에서 **Q8·Q2**, 서로 **다른 질문**에서 무음이 났다(코퍼스는
+           * 790/790 꽉 차 있다) ⇒ 「없어서」가 아니라 **「늦어서」**다.
+           *
+           * 어긋남은 **합류 지점**으로 막는다 — 아직 **안 열린 첫 줄**의 경계에서 시작하므로
+           * 소리가 글을 앞지를 수가 없다. 판정은 `shouldLateJoin` 한 줄이고, 그 안에서
+           * **실측 오프셋이 없으면 거짓**이다(추정으로 되감으면 그 경계가 틀린다 = 콜드 제외).
+           */
+          runTextOnly(s.from);
+          void fetched.then((late) => {
+            if (!late) return;
+            if (!shouldLateJoin({
+              finished,
+              hasRealOffsets: Array.isArray(late.offsets) && late.offsets.length === seg.length,
+              revealedCount: revealed,
+              segmentTo: s.to,
+              audioAlreadyPlaying: audioStarted,
+            })) return;
+            if (seqRef.current !== seq) return;
+            startAudio(late, Math.max(s.from, revealed));
+          });
         });
       };
 

@@ -137,7 +137,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, slotCou
    */
   const [brokenArt, setBrokenArt] = useState<ReadonlySet<string>>(() => new Set());
 
-  const { play } = useAppendixAudio(true, tts);
+  const { play, prewarm } = useAppendixAudio(true, tts);
   const q = questions[qi];
   /** 찾을 낱말이 책에서 처음 나온 문장 — 슬롯 1의 정답 보상(눈+귀)과 슬롯 2의 빈칸이 쓴다. */
   const quote = q && pages ? bookQuoteFor(pages, q.answer.word) : null;
@@ -175,6 +175,32 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, slotCou
   const answerId = q?.answer.id ?? null;
   /** 스피커가 들려줄 말 — 단서 종류가 고른다. 슬롯 1 = 낱말 · 슬롯 2 = 뜻. */
   const cueText = q ? (effClue === "gloss" ? q.answer.gloss : q.answer.word) : "";
+
+  /**
+   * 🔴 **이 문항에서 울릴 소리를 미리 굽는다** (편집장 ⑤, 2026-10-07).
+   *
+   * 「부록 2장 버튼 클릭하면 너무 오래 걸린다, **여러 번 눌려야 된다**.」 원인은 지연이 아니라
+   * **구조**였다 — 챗은 다음 턴을 미리 굽는데 **부록은 미리 굽는 코드가 0곳**이라, 탭하고
+   * 서버를 다녀오는 1~4초가 **통째로 침묵**이었다. 아이는 안 눌린 줄 알고 또 누른다.
+   *
+   * 데우는 것은 **이 문항에서 실제로 울릴 것**뿐이다:
+   *   · 단서(`cueText`) — 스피커를 누르면 첫 번째로 울린다
+   *   · 보기 낱말들 — 오답을 누르면 그 낱말을 읽어 준다(§3.2 글자 못 읽는 아이의 길)
+   *   · 정답 소리 — 맞히면 낱말(슬롯 2) 또는 책 문장(슬롯 1)
+   *
+   * 🔴 **안 쓸 것은 안 굽는다.** 이 넷은 아이가 **거의 반드시** 듣는 것들이라 미리 굽기가
+   *    헛되지 않는다 — 안 그러면 쓰지도 않을 합성에 지갑과 디스크를 쓴다.
+   * 🔴 **책 문장은 스코프가 있을 때만**(`canSpeakQuote`) — 없으면 `play` 가 조용히 무시하므로
+   *    데우는 것도 의미가 없고, 이름 실린 문장을 전역으로 보내면 안 된다(P0-4).
+   * ⚠️ 한 번 데운 것은 다시 안 굽는다 — 그 기억은 훅(`warmedRef`)이 갖는다.
+   */
+  useEffect(() => {
+    if (!q) return;
+    void prewarm([cueText, ...q.choices.map((c) => c.word), effClue === "gloss" ? q.answer.word : null]);
+    if (canSpeakQuote && quote?.sentence) void prewarm([quote.sentence], { scoped: true });
+    // deps 는 **값**으로 — `q` 객체는 렌더마다 새로 만들어진다(아래 effect 와 같은 함정).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answerId, cueText, effClue, canSpeakQuote, prewarm]);
 
   /**
    * 🔴 **자동재생은 없다**(편집장 지시 2026-08-06). 여기 있던 effect는 문항이 바뀔 때마다
