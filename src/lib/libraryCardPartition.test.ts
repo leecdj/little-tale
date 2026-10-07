@@ -79,31 +79,68 @@ function cardsFor(input: {
   return cards;
 }
 
-test("🔴 [분할 전수] 모든 (상태 × 결제 × pages × 로컬매핑) 조합에서 한 책 = 카드 1장", () => {
-  const combos: Array<{ status: string; payment: string; pages: unknown[]; local: boolean }> = [];
+/**
+ * 🔴 **축을 하나 더했다: `chatUnfinished`** (2026-10-07 · 편집장 실사고 — 책이 사라졌다).
+ *
+ * 종전 전수는 16조합이었고 `chatUnfinished`를 **아예 넘기지 않았다**. 그래서 paid 행은 전부
+ * `paid-in-progress`로만 떨어졌고, ADR-0049 이후 실제로 존재하는 네 번째 상태
+ * —**결제했는데 챗이 아직 안 끝난 책**— 이 이 전수의 사각지대였다. 그 사각지대에서
+ * `libraryCardKind`(2026-10-06 수정됨)와 `dbRowToSavedStory`(안 고쳐짐)가 엇갈려
+ * **카드 0장**이 났고, 편집장의 두 권(q=5·q=7)이 책장에서 통째로 사라졌다.
+ *
+ * 이 테스트가 그때 32조합이었다면 **그 자리에서 빨갛게 떴다.** 분할 전수의 값은 조합 수가
+ * 아니라 «축이 실제 상태 공간을 덮는가»에 있다 — 축이 모자란 전수는 통과해도 증거가 아니다.
+ */
+test("🔴 [분할 전수] 모든 (상태 × 결제 × pages × 챗미완 × 로컬매핑) 조합에서 한 책 = 카드 1장", () => {
+  const combos: Array<{ status: string; payment: string; pages: unknown[]; chatUnfinished: boolean; local: boolean }> = [];
   for (const status of ["in-progress", "completed"]) {
     for (const payment of ["unpaid", "paid"]) {
       for (const pages of [[], [{ pageNumber: 1, text: "p1" }]]) {
-        for (const local of [true, false]) combos.push({ status, payment, pages, local });
+        for (const chatUnfinished of [false, true]) {
+          for (const local of [true, false]) combos.push({ status, payment, pages, chatUnfinished, local });
+        }
       }
     }
   }
-  assert.equal(combos.length, 16, "전수 조합 수가 계약과 다르다 — 축이 늘었으면 테스트를 확장할 것");
+  assert.equal(combos.length, 32, "전수 조합 수가 계약과 다르다 — 축이 늘었으면 테스트를 확장할 것");
 
   for (const c of combos) {
-    const row = validRow({ id: `bk-${c.status}-${c.payment}-${c.pages.length}-${c.local}`, payment_status: c.payment, pages: c.pages });
+    const row = validRow({
+      id: `bk-${c.status}-${c.payment}-${c.pages.length}-${c.chatUnfinished}-${c.local}`,
+      payment_status: c.payment,
+      pages: c.pages,
+    });
     const kind = libraryCardKind({
       status: c.status,
       payment_status: c.payment,
       pagesLength: c.pages.length,
+      chatUnfinished: c.chatUnfinished,
     });
     const cards = cardsFor({ kind, row, hasLocalMapping: c.local });
     assert.equal(
       cards.length,
       1,
-      `[${c.status}/${c.payment}/pages=${c.pages.length}/local=${c.local}] → kind=${kind}, cards=[${cards.join(",")}] — 정확히 1장이어야 한다`,
+      `[${c.status}/${c.payment}/pages=${c.pages.length}/챗미완=${c.chatUnfinished}/local=${c.local}] → kind=${kind}, cards=[${cards.join(",")}] — 정확히 1장이어야 한다`,
     );
   }
+});
+
+test("🔴 [사라진 책] 결제 + 챗 미완 + 로컬 기록 없음 — 이어하기 카드 1장이어야 한다", () => {
+  // 위 전수가 이미 덮지만, **이 한 조합이 2026-10-07에 실제로 0장이었다.** 이름을 붙여
+  // 따로 남긴다 — 전수 메시지(`cards=[]`)만으로는 다음 사람이 무슨 사고였는지 모른다.
+  const row = validRow({ id: "bk-paid-unfinished", payment_status: "paid", pages: [] });
+  const kind = libraryCardKind({
+    status: "in-progress",
+    payment_status: "paid",
+    pagesLength: 0,
+    chatUnfinished: true,
+  });
+  assert.equal(kind, "chat-in-progress");
+  assert.deepEqual(
+    cardsFor({ kind, row, hasLocalMapping: false }),
+    ["db-resume"],
+    "결제한 책이 두 탭 어디에도 안 보인다 — 돈을 받고 책을 숨기는 모양이다",
+  );
 });
 
 test("[분할 예외] 복원 불가(fail-closed) chat 행은 로컬 매핑 없으면 카드 0장 — 깨진 이어하기보다 안 보이는 쪽", () => {
