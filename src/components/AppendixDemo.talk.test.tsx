@@ -64,7 +64,7 @@ function advanceOneBeat(isLast: boolean) {
  * 시연이 세우는 책 — **방문자가 실제로 여는 샘플북**(Task 17). 테스트도 컴포넌트와 **같은 길**로
  * 찾는다(배열 자리 금지): 샘플북 id → `resolveTalkBook`(산문·인용문 대조).
  */
-const DEMO_SAMPLE = sampleBookById('magic-s3B')!;
+const DEMO_SAMPLE = sampleBookById('magic-s0B')!;
 const DEMO_TALK_BOOK = resolveTalkBook(DEMO_SAMPLE)!;
 const TALK_ITEMS = DEMO_TALK_BOOK.items;
 /**
@@ -86,17 +86,17 @@ const ASK_SELF = fillHero(
  *    (마법 숲/A)을 썼는데 그 책은 샘플 표지 셋에 없어, 「증거」 섹션이 방문자가 본 적 없는
  *    책을 증거로 내밀고 있었다. 이 테스트가 그 둘이 다시 갈리는 것을 막는다.
  */
-test('시연 책 = 샘플북 magic-s3B 「성 꼭대기의 아기 별」 — 배열 자리가 아니라 산문 대조로 찾는다', () => {
-  expect(DEMO_SAMPLE.title).toBe('성 꼭대기의 아기 별');
-  expect(DEMO_SAMPLE.heroName).toBe('다인');
+test('시연 책 = 샘플북 magic-s0B 「꼬마 요정을 웃게 할 수 있을까?」 — 배열 자리가 아니라 산문 대조로 찾는다', () => {
+  expect(DEMO_SAMPLE.title).toBe('꼬마 요정을 웃게 할 수 있을까?');
+  expect(DEMO_SAMPLE.heroName).toBe('햇살');
   expect(DEMO_TALK_BOOK.theme).toBe('magic');
-  expect(DEMO_TALK_BOOK.background).toBe('하늘 사탕성');
+  expect(DEMO_TALK_BOOK.background).toBe('마법 숲');
   expect(DEMO_TALK_BOOK.branch).toBe('B');
   // 두 문항의 쪽 그림이 **그 샘플북의 쪽 파일**이어야 한다(경로를 지어내지 않는다).
   for (const it of TALK_ITEMS) {
     const page = DEMO_SAMPLE.pages.find((p) => p.number === it.scene.page);
     expect(page, `scene.page ${it.scene.page}가 샘플북에 없다`).toBeTruthy();
-    expect(page!.imageUrl).toContain('/assets/sample-books/magic-s3B/');
+    expect(page!.imageUrl).toContain('/assets/sample-books/magic-s0B/');
   }
 });
 
@@ -118,7 +118,7 @@ test('ON: 첫 바퀴 제목 넷 = 속마음 질문 · 속마음 질문 · 듣고
 
 /**
  * 🔴 **뒤 두 비트는 종전 낱말놀이 비트(듣고 찾기·뜻 알기) 그대로지만 — 보여주는 낱말은
- *    이 바퀴가 여는 책(`magic-s3B`)의 것이다.** 자리만 3·4로 밀렸다(§13.1). 활동 분기는
+ *    이 바퀴가 여는 책(`magic-s0B`)의 것이다.** 자리만 3·4로 밀렸다(§13.1). 활동 분기는
  * `pack.beats[index].slot`을 읽으므로, 섞인 묶음이 낱말놀이 비트의 슬롯 번호를 자리에 맞춰
  * 3·4로 바꿔 쓰면 「듣고 찾기」가 **글자 쌓기**로 그려진다(`slot === 3` 분기) — 이 테스트가 그
  * 함정을 잰다: 3비트는 보기 카드(목표 낱말), 4비트는 사전 gloss여야 한다.
@@ -126,10 +126,10 @@ test('ON: 첫 바퀴 제목 넷 = 속마음 질문 · 속마음 질문 · 듣고
  * 🔴 **이미 한 번 두 책이 섞여 나간 사고**(검수 지적 2026-10-05) — 종전엔 이 자리에서
  *    `DEMO_WORD`(숲속 산책길 「폭신한」)를 검사했다. 그 테스트 자체가 버그를 보지 못하고
  *    지나가고 있었다 — 화면이 실제로 다른 책 낱말을 보여주는데 테스트가 그것을 "정상"이라고
- *    단언했기 때문이다. 지금은 `DEMO_WORD_MIXED`(「성 꼭대기의 아기 별」낱말)를 검사하고,
+ *    단언했기 때문이다. 지금은 `DEMO_WORD_MIXED`(「꼬마 요정을 웃게 할 수 있을까?」낱말)를 검사하고,
  *    옛 책의 낱말이 **전혀 안 나온다**는 것까지 함께 잠근다.
  */
-test('ON: 뒤 두 비트는 종전 낱말놀이 자리 그대로 — 단 이 바퀴가 여는 책(magic-s3B)의 낱말·뜻이 선다', async () => {
+test('ON: 뒤 두 비트는 종전 낱말놀이 자리 그대로 — 단 이 바퀴가 여는 책(magic-s0B)의 낱말·뜻이 선다', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   // 1·2비트는 속마음 질문 — 넘겨서 낱말놀이 두 장으로 간다.
@@ -154,7 +154,7 @@ test('ON: 뒤 두 비트는 종전 낱말놀이 자리 그대로 — 단 이 바
  *    (그 함수 자체가 틀렸다면 이 테스트로는 못 잡는다 — 대신 `appendixDemoBeats.test.ts`가
  *    목표 낱말이 그 책 산문에 실제로 있다는 것을 사전·산문 양쪽으로 잠근다).
  */
-test('ON: 뜻 알기 장의 책 문장·쪽수가 이 책(magic-s3B) 산문에서 뽑은 값과 같다', async () => {
+test('ON: 뜻 알기 장의 책 문장·쪽수가 이 책(magic-s0B) 산문에서 뽑은 값과 같다', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   act(() => { vi.advanceTimersByTime(BEAT_MS); });

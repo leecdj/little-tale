@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, Pointer } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { STORY_THEMES, backgroundNamesFor, uniformBackgroundCount } from '@/lib/storyThemes';
 import type { SampleBook } from '@/lib/sampleBooks';
@@ -30,8 +30,8 @@ import { SampleCoverArt } from '@/components/sample/SampleCoverArt';
  *      · 체크  `--muted-foreground`  — 글자와 **같은 색**
  *    즉 이 블록은 **색이 아니라 자간·크기로만** 층을 만든다. 되살리려거든 묻고 할 것.
  * 항목은 **두 열**이다 — 세로로 길게 서면 «리스트를 읽는 페이지»가 된다.
- * [2026-10-07 8차→10차] **폰에서 되살렸다 — 다만 한 열이다.** 8차에 「모바일에도 2열」로
- * 갔다가 10차 「모바일은 그냥 1컬럼으로」로 되돌렸다(근거는 열 주석). 되살린 것 자체는 그대로다 —
+ * [2026-10-07 8차→11차] **폰에서 되살렸고, 폰도 두 열이다.** 8차 2열 → 10차 1열 → **11차 다시
+ * 2열**(「모바일에서 한 권에 담기는 것 4개 2row로 하자」 — 근거는 열 주석). 되살린 것 자체는 그대로다 —
  * 그 전까지 폰에서는 **블록째 숨겨져 있었다**(아래 소비처 주석의 2026-09-23 3차 판정).
  * [2026-10-07] 여섯 줄(3+3) → **네 줄(2+2)**. 대시 절이 빠지면서 한 줄이 한 가지만 말하고,
  * 두 열이 같은 키로 서서 칸이 안 어긋난다 — 홀수였을 때 생기던 꼬리 한 줄이 없다.
@@ -64,16 +64,31 @@ const LandingValueStack = () => (
         차지하고 둘째 칸이 바로 뒤에 붙는다. 둘째 칸만 `1fr`인 이유는 **줄바꿈 여지**다 —
         둘 다 `max-content`면 글자가 길어지는 날 칸을 넘어도 안 접힌다.
 
-        🔴 **폰은 한 열이다**(편집장 10차 「모바일은 그냥 1컬럼으로」). 8차에 두 열로 한 번
-        갔다가 되돌렸다 — 390px에서 두 열이면 칸이 171px라 네 항목 중 셋이 두 줄로 접히고,
-        그러면 «네 줄»이 눈에는 일곱 줄로 보인다. 한 열이면 네 줄이 네 줄 그대로다.
-        ⚠️ 폰에서 `max-content`를 쓰지 않는 이유는 그대로 유효하다 — 가장 긴 항목의 자연 폭이
-           390px 가용폭(≈358)을 넘을 수 있어 한 열이어도 접힐 여지가 있어야 한다. */}
+        ⚠️ **폰 분기는 아래 11차 주석이 정본이다** — 여기 있던 「폰은 한 열이다」(10차)는
+           2026-10-07 11차에 뒤집혔다. 폰에서 `max-content`를 쓰지 않는 이유만 그대로 유효하다:
+           가장 긴 항목의 자연 폭이 폰 가용폭을 넘어 **접힐 여지가 있어야** 한다. */}
     {/* 🔴 [2026-10-07 · 편집장] **줄 사이를 2배로** — 「사이에 공백 지금보다 2배」.
         `gap-y-1.5`(실측 6px) → `gap-y-3`(12px). 데스크탑·폰 **둘 다**(지시가 「모바일도」였고,
         이 값엔 `sm:` 분기가 없어 한 값이 두 폭을 함께 움직인다 — 가르지 않았다).
         ⚠️ 2열 구간(sm+)에서는 **열 간격(`gap-x-5`)은 그대로**다. 지시는 세로였다. */}
-    <ul className="grid gap-y-3 sm:grid-cols-[max-content_1fr] sm:gap-x-5">
+    {/* 🔴 **[2026-10-07 편집장 11차] 폰도 두 열이다** — 「모바일에서 한 권에 담기는 것 4개
+        2row로 하자」. 10차의 「모바일은 그냥 1컬럼으로」를 **편집장이 다시 뒤집었다**(8차 2열 →
+        10차 1열 → 11차 2열).
+        🔴 **접힌다 — 알고 가는 것이다.** 실측(2026-10-07, CDP 기기 에뮬레이션):
+             390px → 열 173px · 글자칸 149px | 360px → 열 158px · 글자칸 134px
+             긴 둘(「낱말놀이 2쪽, 속마음 질문 2쪽」 177px · 「내 책장에 보관, 다시 읽기 무제한」
+             186px)이 **두 폭 모두에서 2줄**이 된다. 둘 다 쉼표에서 깨끗이 깨진다.
+        ⚠️ **없앨 수 없는 접힘이다**: 간격을 0으로 깎아도(+6) 체크를 떼어도(+24) 186px에
+           못 미친다. 남는 길은 13px인데 그건 랜딩 활자 **잠금값 밖**이다. 그러니
+           「접힌다」를 이유로 혼자 1열로 되돌리지 말 것 — 그 판정은 사람이 내렸다.
+        ⚠️ 🔴 **창 크기 조절로 재면 거짓이 나온다.** 브라우저 창에는 최소 폭(약 500px)이 있어
+           「390으로 줄였다」가 실제로는 500px 렌더다 — 그 자로 재면 네 줄이 전부 한 줄로 보인다
+           (2026-10-07에 그렇게 한 번 잘못 보고했다). **기기 에뮬레이션으로 잴 것.**
+        ⚠️ 폰 열 간격은 `gap-x-3`(12px)으로 sm(20px)보다 **좁다** — 글자칸을 최대한 남기려는
+           값이다. 폰에서 `max-content`를 쓰지 않는 이유는 그대로 유효하다(접힐 여지).
+        ⚠️ 줄 수가 넷이 아니게 되는 날 2+2 균형이 깨진다 — `LANDING_VALUE_STACK`을 고치면
+           여기 열 수도 같이 본다. */}
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-[max-content_1fr] sm:gap-x-5">
       {LANDING_VALUE_STACK.map((item) => (
         <li key={item} className="flex items-start gap-2">
           {/* 🔴 [2026-10-07 · 편집장] **체크를 글자와 같은 색으로** — 「체크포인트는 텍스트
@@ -261,6 +276,39 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                 className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden"
               >
                 <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
+              </span>
+            )}
+            {/* 🔴 **[2026-10-07 편집장] 탭 배지 — 「눌러도 된다」를 글자 없이 말한다**(후보 4안 중 B).
+                이 표지 셋은 **진짜 눌린다**(누르면 그 책이 팝업으로 열린다). 그런데 그렇다는 신호가
+                종전엔 **위의 빛 하나뿐**이었고, 그건 82%를 쉬므로 「여기 있다」까지만 말하고
+                「눌러도 된다」는 못 말한다. 데스크탑은 hover가 부채처럼 펼쳐 주지만 **폰엔 hover가
+                없어** 어포던스가 0이었다 — 주 트래픽이 거기다.
+                🔴 **글자를 안 쓴다**: 함께 올린 네 안 중 알약(A)·칩(D)은 각각 세로를 56px 늘리거나
+                   그 책 **제목을 가렸고**, 움직임만 쓰는 안(C)은 스크롤로 지나치면 안 보였다.
+                   편집장이 고른 것이 이 손 아이콘 하나다 — 아이도 읽지 않고 안다.
+                ⚠️ **오른쪽 표지를 조금 덮는다. 알고 고른 비용이다.** 가운데 카드가 `z-10`이라
+                   배지가 위에 선다. 자리를 옮기면(가운데 아래 등) 이번엔 그 책 제목을 덮으므로,
+                   «어디를 덮을 것인가»의 선택이지 «안 덮을 수 있다»가 아니다.
+                ⚠️ 색은 `--primary`(코랄)다 — 이 섹션에서 **유일한 찬색**이라 눈에 먼저 걸린다.
+                   「히어로 CTA와 같은 색이라 튄다」는 이유로 묻히지 말 것, 그게 이 배지의 일이다.
+                🔴 **배지 원만 `pointer-events-auto`다 — 그러지 않으면 다른 책이 열린다.**
+                   배지는 가운데 카드 상자 **밖으로 8~10px 비어져 나온다**(`-right-2`). 그 띠에는
+                   겹침(−20px) 때문에 **오른쪽 표지 버튼의 상자가 실재**하고, 배지가 클릭을 안
+                   받으면 탭이 배지를 통과해 **오른쪽 책**이 열린다. 보이는 신호(가운데 책을
+                   누르라는 손)와 결과가 어긋나는 것이다. 실측(2026-10-07, `elementFromPoint`):
+                     배지 가운데 → 가운데 책 ✅ / 배지 오른쪽 끝 −3px → **오른쪽 책** ❌
+                   배지가 가운데 버튼의 자식이므로 클릭을 받으면 그대로 가운데 버튼으로 올라간다.
+                   ⚠️ **고리는 `pointer-events-none`으로 남긴다** — 속이 빈 56px 상자라 과녁으로
+                      바꾸면 «보이지 않는 곳»이 눌리게 된다.
+                ⚠️ 뷰포트 분기가 **없다**: 폰에서 생긴 문제지만 데스크탑에서도 참인 말이고,
+                   한쪽에만 달면 같은 섹션이 두 화면에서 다른 약속을 하게 된다. */}
+            {i === 1 && (
+              <span aria-hidden className="pointer-events-none">
+                <span className="pointer-events-auto absolute -bottom-2 -right-2 z-20 block h-9 w-9 rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)] lg:-bottom-2.5 lg:-right-2.5 lg:h-11 lg:w-11">
+                  <Pointer className="absolute left-1/2 top-1/2 h-[19px] w-[19px] -translate-x-1/2 -translate-y-1/2 text-primary-foreground lg:h-[23px] lg:w-[23px]" strokeWidth={2.2} />
+                </span>
+                {/* 테두리 고리 — 배지를 지면에서 한 번 떼어 놓는다(그림자만으로는 어두운 표지 위에서 사라진다). */}
+                <span className="absolute -bottom-[18px] -right-[18px] z-10 block h-[56px] w-[56px] rounded-full border-2 border-primary/50 lg:-bottom-5 lg:-right-5 lg:h-[64px] lg:w-[64px]" />
               </span>
             )}
           </button>

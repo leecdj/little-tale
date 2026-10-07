@@ -161,7 +161,7 @@ export const DEMO_MORE_LABEL_EN = 'More questions like this';
  * 위 `DEMO_WORD_EN`·`DEMO_QUOTE_EN` 묶음은 **adventure s0A**(숲 · 「path」)의 것이다. 그런데
  * 섞인 바퀴의 앞 두 비트(속마음 질문)는 **랜딩이 실제로 열어 주는 영어 샘플북**
  * 「The Baby Rabbit's Shiny Stone」(`adventure-s3B` · 배경 `깜깜 동굴`)의 저작 문항이다 —
- * 한국어 바퀴가 `magic-s3B` 하나로 맞춘 것과 **같은 규율**이다(`DEMO_WORD_MIXED` 머리 주석의
+ * 한국어 바퀴가 `magic-s0B` 하나로 맞춘 것과 **같은 규율**이다(`DEMO_WORD_MIXED` 머리 주석의
  * 「두 권이 섞여 나간다」 사고). 그래서 뒤 두 낱말놀이 비트도 그 책의 낱말이어야 한다.
  *
  * ## 값의 출처 — 지어낸 것이 0이다
