@@ -39,7 +39,14 @@ import { join } from 'node:path';
  * (`/20`·`/40`·`/60`)으로 흩어져 있던 것을 한 값(`/60`)으로 모아 1종을 갚았다.
  * ⚠️ 올리는 커밋은 리뷰에서 반드시 사유를 묻는다 — 새 색·새 알파를 만들었다는 뜻이다.
  */
-const BASELINE = 16;
+/**
+ * [2026-10-07] 16 → **15**. 활자 게이트와 같은 교정이다 — 계기판 부품(`src/components/admin/`)이
+ * 세어지고 있었고, `border-primary`의 일회성 알파 셋(`/25`·`/35`·`/45`)이 전부 거기서 나왔다.
+ * (네 번째 제외분 `border-secondary`는 `AdminDashboard.tsx` 본문에서 나왔다 — 같은 계기판이고
+ *  그 파일은 `SKIP_FILE`로 따로 빠진다. 19종 → 15종은 **부품 3 + 본체 1**이다.)
+ * 제품 화면만 세면 15종이고, 기준선을 그 실측치에 붙인다.
+ */
+const BASELINE = 15;
 
 const ROOT = 'src';
 const SKIP_DIR = new Set(['_versions', 'node_modules']);
@@ -53,8 +60,19 @@ const SKIP_DIR = new Set(['_versions', 'node_modules']);
  *   (모든 톤이 border`/50`·band`/25`·tile`/15`·wash`/40`). 그 테스트가 이 면제의 근거이므로
  *   **지우면 여기 구멍이 난다.** (아이 화면 테마색은 `docs/DESIGN.md` §7.5 계약.)
  * - 테스트 파일 — 값을 **주장**하는 자리지 쓰는 자리가 아니다.
+ * - `/admin` 계기판 · `/play` 놀이 인덱스 — **제품 화면이 아니다**(App.tsx: 관리자 전용 ·
+ *   「어디서도 링크되지 않는다」). 계기판은 상태색(좋음/경고/위험)을 쓰는 것이 일이라
+ *   제품 팔레트의 종수로 세면 **읽히라고 쓴 색을 벌주게** 된다. 활자 게이트와 같은 기준:
+ *   **「고치기 번거롭다」가 아니라 「아이·부모에게 안 보인다」**로만 뺀다.
  */
-const SKIP_FILE = new Set(['src/pages/DesignPreview.tsx', 'src/lib/cardTone.ts']);
+const SKIP_FILE = new Set([
+  'src/pages/DesignPreview.tsx',
+  'src/lib/cardTone.ts',
+  'src/pages/AdminDashboard.tsx',
+  'src/pages/PlayIndex.tsx',
+]);
+/** 계기판 부품도 함께 — `src/components/admin/`(활자 게이트와 같은 이유·같은 실측). */
+const SKIP_PREFIX = ['src/components/admin/'];
 const IS_TEST = /\.test\.tsx?$/;
 /** 중립(border·input·muted·card·foreground)은 대상이 아니다 — 헤어라인은 ①계층이다. */
 const COLOR_BORDER =
@@ -73,7 +91,7 @@ function walk(dir) {
 
 const hits = [];
 for (const file of walk(ROOT)) {
-  if (SKIP_FILE.has(file) || IS_TEST.test(file)) continue;
+  if (SKIP_FILE.has(file) || IS_TEST.test(file) || SKIP_PREFIX.some((p) => file.startsWith(p))) continue;
   readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
     for (const m of line.matchAll(COLOR_BORDER)) hits.push({ file, line: i + 1, token: m[0] });
   });

@@ -61,12 +61,39 @@ import { join } from 'node:path';
  * ⚠️ 같은 날 데스크톱용으로 한 건을 더 지어냈다가 **되돌렸다** — 시안에는 크기가 하나뿐이고,
  *    화면이 커진다고 키우는 것은 내 판단이었다. 확정값을 늘리려면 시안을 먼저 고친다.
  */
-const BASELINE = 134;
+/**
+ * [2026-10-07] 134 → **123**. 숫자가 줄어든 것은 코드를 고쳐서가 아니라 **자의 사정권을
+ * 바로잡아서**다 — 계기판(`/admin`+`src/components/admin/`)과 놀이 인덱스(`/play`)는
+ * 아이·부모가 보는 화면이 아니다. 그 셋을 빼니 **제품 화면의 실제 수는 123**이었다.
+ * 🔴 기준선은 **실측치에 붙여 둔다.** 134로 두면 제품 화면이 11건을 더 들일 자리를
+ *    미리 비워 주는 셈이고, 그러면 이 자는 다음 드리프트를 못 잡는다.
+ */
+const BASELINE = 123;
 
 const ROOT = 'src';
 const SKIP_DIR = new Set(['_versions', 'node_modules']);
-/** `/_design` 갤러리는 토큰 전시장이라 임의값이 자료다 — 제품 화면이 아니다. */
-const SKIP_FILE = new Set(['src/pages/DesignPreview.tsx']);
+/**
+ * 제품 화면이 **아닌** 것들 — 이 자는 「아이·부모가 보는 화면의 활자 일관성」을 지킨다.
+ *
+ * - `/_design` 갤러리는 토큰 전시장이라 임의값이 **자료**다.
+ * - `/admin` 계기판은 관리자 전용이다(App.tsx: 「본인만 보는 화면」·DB가 allowlist로 막는다).
+ *   숫자를 빽빽이 읽는 화면이라 활자 스케일이 제품과 다른 것이 **맞다**.
+ * - `/play` 놀이 인덱스는 실기기 검증용이고 App.tsx 주석이 「어디서도 링크되지 않는다」고 못박는다.
+ *
+ * 🔴 **빼는 기준은 「고치기 번거롭다」가 아니라 「아이·부모에게 안 보인다」**이다.
+ *    제품 흐름에서 도달하는 화면은 아무리 숫자가 커도 여기 넣지 않는다 — 그 순간 이 자는
+ *    제 구실을 잃고, 다음에 진짜 제품 화면이 토큰을 어겨도 기준선 안에 숨는다.
+ *    (2026-10-07: 기준선 134에 168건이 걸려 있었는데 **초과분 34가 전부 `/admin` 한 화면**이었다.
+ *     기준선을 168로 올리는 길도 있었지만, 그러면 제품 화면 34건이 들어올 자리를 미리 비워 주는 셈이다.)
+ */
+const SKIP_FILE = new Set([
+  'src/pages/DesignPreview.tsx',
+  'src/pages/AdminDashboard.tsx',
+  'src/pages/PlayIndex.tsx',
+]);
+/** 화면 하나가 아니라 **부품까지** 빼야 한다 — 계기판은 `src/components/admin/`에 조각이 산다.
+ *  파일로만 뺐다가 `admin/TodayPlanner.tsx`가 그대로 세어졌다(2026-10-07 실측). */
+const SKIP_PREFIX = ['src/components/admin/'];
 const ARBITRARY_FONT_SIZE = /\btext-\[[0-9]+(?:\.[0-9]+)?px\]/g;
 
 /** @returns {string[]} */
@@ -83,7 +110,7 @@ function walk(dir) {
 
 const hits = [];
 for (const file of walk(ROOT)) {
-  if (SKIP_FILE.has(file)) continue;
+  if (SKIP_FILE.has(file) || SKIP_PREFIX.some((p) => file.startsWith(p))) continue;
   const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, i) => {
     for (const m of line.matchAll(ARBITRARY_FONT_SIZE)) {
