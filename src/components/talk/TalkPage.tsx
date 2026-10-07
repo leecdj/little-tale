@@ -21,7 +21,7 @@ export interface TalkPageProps {
   lang?: string;
   /**
    * 뒤 4장 중 몇 번째인가 — **뒤장 통산 번호**(§13.1로 속마음 질문이 맨 앞이라 1·2).
-   * 하단 가운데 진행 기호(`BackMatterMark`)의 분자이고, 조각색도 이 숫자가 정한다.
+   * **상단 왼쪽** 진행 기호(`BackMatterMark`)의 분자이고, 조각색도 이 숫자가 정한다.
    */
   position: number;
   /** 뒤장 전체 장수 = 진행 기호의 분모(4). */
@@ -173,9 +173,18 @@ export function TalkPage({ item, heroName, lang, position, total, roomy, narrow,
           별 트레일은 낱말놀이·읽기 위치 바·여정 레일이 공유하는 **조각색 점 + 숫자** 규칙 밖에서
           네 번째 기호를 만든 것이었다(그 규칙의 근거 = 편집장 2026-08-14 · `AppendixSlotPage`의
           쪽 마크 주석 「세 곳이 같은 색·같은 숫자를 말하면 아이가 배울 기호가 하나로 준다」).
-          이름과 번호는 이제 **지면 하단 가운데**의 `BackMatterMark` 한 줄이 같이 말한다 —
+          이름과 번호는 이제 **지면 상단 왼쪽**의 `BackMatterMark` 한 줄이 같이 말한다 —
+          (§13.3 당시엔 하단 가운데였고, 2026-10-07 A안으로 상단 왼쪽이 됐다) —
           낱말놀이 쪽과 같은 자리·같은 치수·같은 문법이라 두 절이 한 물건으로 읽힌다.
           덤으로 데스크 리프의 세로 한 줄(≈20px)이 펼침 여유로 돌아온다. */}
+      {/* 🔴 **뒤장의 진행 기호**(§13.3) — 낱말놀이 쪽과 **같은 부품·같은 자리**다.
+             자리가 **상단 왼쪽**으로 돌아왔다(편집장 2026-10-07 A안 — 「부록 데모처럼 왼쪽에 상단」).
+             2026-08-14에 하단 가운데로 내렸던 것을 되돌린 것이고, 두 절이 **함께** 움직인다 —
+             한쪽만 옮기면 §13.3이 세운 「하나 시스템」이 그 자리에서 깨진다.
+             번호는 뒤장 통산이라 읽기 위치 바의 칸 배지와 같은 숫자·같은 조각색이다.
+          ⚠️ 폰에서도 선다 — 부록 폰 리프가 그렇기 때문이고, 그 대신 그림 띠의 배지를 걷었다
+             (같은 말을 한 리프에서 두 번 하지 않는다 · `talkPages.tsx`). */}
+      <BackMatterMark label={T.mark} position={position} total={total} roomy={roomy} testId="talk-page-mark" />
       <div className="flex items-start gap-2.5">
         <BrandFace size={phone ? 36 : 48} />
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -268,13 +277,6 @@ export function TalkPage({ item, heroName, lang, position, total, roomy, narrow,
           </div>
         )}
       </div>
-      {/* 🔴 **뒤장의 진행 기호**(§13.3) — 낱말놀이 쪽과 **같은 부품·같은 자리**(하단 가운데)다.
-             이름을 같이 말하므로 은퇴한 코너 라벨의 일까지 이 한 줄이 받는다. 번호는 뒤장
-             통산(`position` / `total`)이라 읽기 위치 바의 칸 배지와 같은 숫자·같은 조각색이다.
-          ⚠️ 폰에서도 선다 — 부록 폰 리프가 그렇기 때문이고(`AppendixSlotPage`의 「좁은 페이지에서도
-             남긴다」), 그 대신 그림 띠의 배지를 걷었다(같은 말을 한 리프에서 두 번 하지 않는다 ·
-             `talkPages.tsx`). 세로 비용은 띠가 먼저 양보해 흡수한다(`TALK_BAND_MAX` shrink 999). */}
-      <BackMatterMark label={T.mark} position={position} total={total} roomy={roomy} testId="talk-page-mark" />
       {!roomy && (
         <ParentHelpSheet
           open={open}

@@ -8,6 +8,11 @@ import type { AppendixWordSet, WordEntry } from "@/lib/appendix/appendixTypes";
 /**
  * 낱말놀이 **쪽 마크의 플래그 OFF 무변경** 자[尺] — 스펙 §13.3.
  *
+ * 🔴 **기준선이 2026-10-07에 한 번 재설정됐다** — 편집장 A안으로 마크 자리가 하단 가운데 →
+ *    상단 왼쪽으로 옮겨지며 `justify-center pt-1` → `justify-start pb-1` 이 됐다. 아래 머리말의
+ *    「고쳐서 초록 만들지 말 것」은 **그대로 유효**하다 — 그때는 편집장 지시로 **의도해서** 바꿨고
+ *    그 사실을 `markHtml` 위에 적었다. 지시 없이 이 리터럴을 고치는 것은 여전히 금지다.
+ *
  * ## 왜 outerHTML 리터럴인가
  * §13.3이 속마음 질문 쪽의 별 트레일을 은퇴시키고 두 절이 **한 부품**(`BackMatterMark`)을 쓰게
  * 했고, 그러면서 낱말놀이 마크의 번호가 「제 절 안」에서 「뒤장 통산」으로 옮겼다. 그 공식이
@@ -40,8 +45,14 @@ const PIECE = ["--primary", "--peach", "--gold", "--mint"] as const;
  */
 const SIZE = { roomy: "text-xs", narrow: "text-[10px]" } as const;
 
+/**
+ * 🔴 [자리 이동 2026-10-07 · A안] `justify-center pt-1` → **`justify-start pb-1`**.
+ *    편집장 「부록 데모처럼 왼쪽에 상단」. 이 리터럴이 바뀌는 것이 **그 변경의 증거**다 —
+ *    자리를 되돌리면 여기가 먼저 빨개진다(이 테스트의 존재 이유 그대로).
+ *    ⚠️ 숫자·색·글자 단은 **한 글자도 안 바꿨다** — 바뀐 것은 정렬과 여백 방향뿐이다.
+ */
 const markHtml = (n: number, text: string, roomy: boolean) =>
-  '<div class="flex flex-shrink-0 items-center justify-center gap-1.5 pt-1">' +
+  '<div class="flex flex-shrink-0 items-center justify-start gap-1.5 pb-1">' +
   '<span class="h-1.5 w-1.5 shrink-0 rounded-full" ' +
   `style="background-color: hsl(var(${PIECE[n - 1]}));" aria-hidden="true"></span>` +
   `<span data-testid="appendix-page-mark" class="tracking-wide text-muted-foreground/70 ` +

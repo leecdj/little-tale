@@ -23,6 +23,8 @@ import { ChoiceCards } from "@/components/ChoiceCards";
 import { GameGlyph } from "@/components/GameGlyph";
 import { GLYPH_NAMES } from "@/lib/gameGlyphs";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
+import { HiddenMilli } from "@/components/book/HiddenMilli";
+import { hidingSpot, hidingPages } from "@/lib/hiddenMilli";
 import { selectAppendixWords, appendixWordLanguage } from "@/lib/appendix/selectAppendixWords";
 import { appendixBackgroundsFor, appendixThemes } from "@/lib/appendix/wordDictionary";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
@@ -778,6 +780,53 @@ const THEATER_SAMPLE: TheaterPiece[] = [
   { id: "adventure.advance.3", label: "반짝이는 돌 줍기" },
 ];
 
+/**
+ * [숨은 밀리 QA 하네스] 삽화 위의 밀리와 **안내 문구**를 실제 컴포넌트로 띄운다.
+ *
+ * 왜 여기인가: 숨은 밀리는 `PreviewStory`·`SharedStory`에만 있어 **결제한 책 한 권**이
+ * 있어야 보인다. 그래서 편집장이 「동화책에서 밀리를 찾아라가 잘 안 보인다」(2026-10-07)고
+ * 했을 때 **그 화면을 띄울 자리가 없었다** — 부록·속마음 질문이 같은 이유로 여기 있는 것과
+ * 같은 사정이다. 배경 밝기를 갈아 가며 문구가 읽히는지 보는 것이 이 블록의 일이다.
+ */
+const HiddenMilliHarness = () => {
+  const [found, setFound] = useState(false);
+  const [bg, setBg] = useState(0);
+  /* 밝은 배경일수록 흰 글자가 묻힌다 — 그게 「안 보인다」의 조건이었다. */
+  const BGS = [
+    { label: "밝은 낙엽", css: "linear-gradient(140deg,#ffe9b8,#ffd089)" },
+    { label: "풀밭", css: "linear-gradient(140deg,#cfe8a8,#9fd27a)" },
+    { label: "밤하늘", css: "linear-gradient(140deg,#2b3566,#121a3d)" },
+    { label: "흰 눈", css: "linear-gradient(140deg,#ffffff,#eef3fb)" },
+  ];
+  /* 🔴 자리는 **실제 규칙이 내는 것**을 쓴다 — 손으로 지어내면 하네스만 다른 조건이 된다.
+     (실패하면 그 자체가 신호다: 규칙이 그 쪽에 밀리를 안 두는 것이다.) */
+  const spot = hidingSpot("디자인 하네스", hidingPages("디자인 하네스", 10)[0], 10);
+  return (
+    <section className="space-y-3">
+      <h2 className="font-sans text-2xl">숨은 밀리 — 실물 QA</h2>
+      <p className="text-sm text-muted-foreground">
+        실제 컴포넌트다. 배경을 갈아 가며 <strong>안내 문구가 읽히는지</strong>와 밀리를 눌렀을 때
+        반응을 본다. (편집장 2026-10-07 「잘 안 보인다 — 글자가 애니메이션으로 빛나게 더 크게, 로고는 왼쪽」)
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {BGS.map((b, i) => (
+          <Button key={b.label} size="sm" variant={i === bg ? "default" : "outline"} onClick={() => setBg(i)}>
+            {b.label}
+          </Button>
+        ))}
+        <Button size="sm" variant="outline" onClick={() => setFound(false)}>다시 숨기기</Button>
+      </div>
+      <div
+        data-testid="hidden-milli-harness"
+        className="relative mx-auto aspect-square w-full max-w-[480px] overflow-hidden rounded-2xl border border-border"
+        style={{ background: BGS[bg].css }}
+      >
+        {spot && <HiddenMilli spot={spot} found={found} onFound={() => setFound(true)} language="ko" />}
+      </div>
+    </section>
+  );
+};
+
 const TheaterHarness = () => {
   const [count, setCount] = useState(5);
   const [arrivedKey, setArrivedKey] = useState(0); // >0이면 도착 오버레이 1회 재생
@@ -863,6 +912,7 @@ const DesignPreview = () => {
       {/* [조각 극장] 이미지 대기 자리표시 — 실앱에선 챗 완주 + 삽화 생성 중에만 잠깐 뜨는
           자리라 검수가 사실상 불가능했다. 진짜 컴포넌트를 진짜 책 페이지 비율(정사각)에 넣는다.
           도착 연출(PieceGatherOverlay)은 justArrived 700ms 창에서만 살아 있으므로 버튼으로 되감는다. */}
+      <HiddenMilliHarness />
       <TheaterHarness />
 
       {/* [보상 순간 B 프로토] 조각 성장 + 중앙 순간 — 실제 앱 엔진(motion·토큰)으로 렌더 */}

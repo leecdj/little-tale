@@ -126,6 +126,17 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
                같은 말을 위아래로 두 번 하지 않는다(이 파일이 이미 지키던 규율).
                덤: 좁은 페이지에서는 이 줄이 아예 없었는데, 이제 전 화면에 위치 표시가 선다.
           */}
+          {/* 🔴 **진행 기호가 지면 맨 위 왼쪽에 선다**(편집장 2026-10-07 A안 — 「부록 데모처럼
+              왼쪽에 상단」). 2026-08-14에 하단으로 내렸던 것을 되돌린 것이고, 그때의 근거
+              (「본문은 하단 쪽수인데 부록만 상단이라 두 문법」)는 편집장이 알고 뒤집었다.
+              자리만 옮겼다 — 부품·숫자·색은 그대로다(`BackMatterMark`). */}
+          <BackMatterMark
+            label={lang === "en" ? "Word play" : "낱말놀이"}
+            position={slot.index + backOffset}
+            total={backTotal ?? slotCount}
+            roomy={roomy}
+            testId="appendix-page-mark"
+          />
           <h2 className={cn("font-bold tracking-tight", roomy ? "text-xl" : "text-lg")}>{slot.title}</h2>
           {/*
             🔴 서사가 **다시 올라온다**(편집장 지시 2026-08-14 오후 — 오전 감사 발견 3-2의 뒤집기).
@@ -163,13 +174,6 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
              `backOffset`으로 밀린다 — 위 prop 주석). 플래그 OFF는 `backOffset` 0이라 종전과
              byte-identical이고, 그 자[尺]는 `appendixMarkParity.test.tsx`가 쥔다.
         */}
-        <BackMatterMark
-          label={lang === "en" ? "Word play" : "낱말놀이"}
-          position={slot.index + backOffset}
-          total={backTotal ?? slotCount}
-          roomy={roomy}
-          testId="appendix-page-mark"
-        />
       </div>
     </div>
   );

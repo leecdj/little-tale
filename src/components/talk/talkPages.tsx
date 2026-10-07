@@ -20,7 +20,7 @@ export interface BuildTalkLeavesArgs {
   pages: ReadonlyArray<{ number: number; imageUrl?: string; isGeneratingImage?: boolean }>;
   tts: AppendixTtsScope;
   /**
-   * **앞에 선 뒤장 장수.** 하단 진행 기호(`BackMatterMark`)의 번호가 `backOffset + i + 1`이다
+   * **앞에 선 뒤장 장수.** 상단 왼쪽 진행 기호(`BackMatterMark`)의 번호가 `backOffset + i + 1`이다
    * (별 트레일·띠 배지는 §13.3으로 은퇴 — 기호는 낱말놀이와 공유하는 조각색 점 하나다).
    *
    * 🔴 스펙 §13.1로 순서가 뒤집혀 속마음 질문이 뒤장 **맨 앞**에 선다 → 라이브 값은 **0**이고
