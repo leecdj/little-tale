@@ -207,9 +207,17 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 value={localCharacter.name || ''}
                 onChange={(e) => setLocalCharacter({ ...localCharacter, name: e.target.value, authorName: e.target.value })}
               />
-              {/* 화면이 **무엇에 쓰이는 이름인지** 말해 준다 — 편집장 B안의 핵심이다.
-                  이 한 줄이 없으면 아이는 「주인공 이름」을 적던 칸에 왜 자기 이름을 적는지 모른다. */}
-              <p className="text-sm text-muted-foreground">이 이름으로 주인공이 되고, 표지에 「작가」로도 적혀요.</p>
+              {/* 🪦 「이 이름으로 주인공이 되고, 표지에 「작가」로도 적혀요.」 — **뺐다**
+                  (편집장 2026-10-07 「이거 다 모바일 데스크탑 없애자」. 폭으로 가르지 말고
+                   **양쪽 다** 없애라는 뜻이라 반응형 숨김이 아니라 삭제다).
+
+                  이 줄은 원래 「무엇에 쓰이는 이름인지」를 말해 주려고 있었다(편집장 B안).
+                  그 역할은 같은 날 라벨이 **「네 이름」 → 「너의 이름」**으로 바뀌면서
+                  **라벨 자신에게 넘어갔다** — 「너의」가 이미 「아이 본인의 이름」을 말한다.
+                  설명이 남아 있으면 첫 화면 첫 칸에서 같은 말을 두 번 하는 셈이다.
+
+                  🔴 되살리려거든 그 전제부터 확인할 것: 라벨이 다시 「주인공 이름」류로
+                     돌아갔다면 이 줄이 필요하다. 라벨이 「너의 이름」인 한은 중복이다. */}
             </div>
 
             {/* Character type grid — 5 columns, generous touch targets */}
