@@ -6,9 +6,16 @@
  *
  * 그런데 두 필터는 **각각 이유가 있어** 어느 쪽을 완화해도 다른 게 깨진다:
  *   - 완성 탭(`status='completed'`)을 열면 → S18 입고 축하가 조기 소비되어 진짜 완성 시 안 뜬다
- *   - 이어하기(`paid`면 null)를 열면 → 결제 고객이 Q&A 챗으로 회귀한다
+ *   - 결제 고객을 Q&A 챗으로 되돌리면 → 완성/재시도 경로 대신 이미 끝난 질문으로 돌아간다
  * 그래서 **추가만** 했다. 이 테스트는 그 "건드리지 않음"을 잠근다 — 나중에 누가
  * "합치면 간단한데"라고 생각하는 순간 실패해야 한다.
+ *
+ * 🔴 **둘째 필터의 «주인»이 바뀌었다** (2026-10-07). 종전엔 그 판정을 `dbRowToSavedStory`가
+ *    `payment_status === 'paid' → null` 로 들고 있었다. ADR-0049가 결제를 챗 **중간**으로
+ *    옮기면서 「paid = 챗 끝남」이 거짓이 됐고, 2026-10-06에 `libraryCardKind`만 고쳐지고
+ *    이 사본이 남아 **「결제했는데 챗 미완」인 책이 두 목록 어디에도 없어 사라졌다**
+ *    (편집장 실사고, q=5·q=7). 사본을 걷고 판정은 `libraryCardKind` 하나로 남겼다 —
+ *    아래 테스트는 그 **주인 쪽에서** 같은 불변식을 잠근다.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,6 +23,10 @@ import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { dbRowToSavedStory } from "./dbResume.ts";
+import { libraryCardKind, chatUnfinishedBy } from "./libraryCardKind.ts";
+import { getQuestionCountForLevel } from "./storyConstants.ts";
+
+const SPROUT_QUESTIONS = getQuestionCountForLevel("sprout");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = readFileSync(join(here, "..", "pages", "MyLibrary.tsx"), "utf8");
@@ -28,15 +39,47 @@ test("완성 탭 쿼리는 여전히 completed만 본다 (입고 연출 보존)"
   );
 });
 
-test("이어하기 카드는 여전히 paid를 제외한다 (챗 회귀 방지)", () => {
-  // 계약의 실제 소유자는 dbResume — 여기서 직접 호출해 확인한다(문자열 검사보다 강하다).
-  const paidRow = {
+test("챗이 끝난 결제본은 이어하기 카드가 되지 않는다 (챗 회귀 방지 — 주인은 libraryCardKind)", () => {
+  // 계약의 소유자에게 직접 묻는다. `chat-in-progress`가 아니면 MyLibrary가
+  // `dbRowToSavedStory`를 **호출조차 하지 않는다**(:257 종류 게이트).
+  assert.equal(
+    libraryCardKind({
+      status: "in-progress",
+      payment_status: "paid",
+      pagesLength: 0,
+      chatUnfinished: chatUnfinishedBy(SPROUT_QUESTIONS, SPROUT_QUESTIONS), // q = 총수 → 미완 아님
+    }),
+    "paid-in-progress",
+    "챗이 끝난 결제본이 이어하기 카드로 돌아왔다",
+  );
+  // 반대편 — 챗이 안 끝난 결제본은 이어하기가 **가져가야** 한다. 이게 2026-10-07에 사라진 책이다.
+  assert.equal(
+    libraryCardKind({
+      status: "in-progress",
+      payment_status: "paid",
+      pagesLength: 0,
+      chatUnfinished: chatUnfinishedBy(5, SPROUT_QUESTIONS),
+    }),
+    "chat-in-progress",
+    "결제했는데 챗 미완인 책을 완성 탭 슬롯이 가져가면, 이 슬롯은 /preview/:id로만 보내 빈 책이 열린다",
+  );
+  // 그리고 그 책은 실제로 복원 가능한 형태가 나와야 한다 — 안 나오면 카드가 버려져 또 사라진다.
+  const paidUnfinished = {
     id: "s1",
     payment_status: "paid",
     dbUpdatedAt: 1,
-    row: { messages: [{ role: "assistant", content: "x" }], current_question: 2, character_data: { name: "루비" } },
+    row: { messages: [{ text: "안녕!", isAI: true }], current_question: 5, character_data: { name: "루비" } },
   };
-  assert.equal(dbRowToSavedStory(paidRow as never), null, "결제된 책이 이어하기 카드로 돌아왔다");
+  assert.ok(dbRowToSavedStory(paidUnfinished as never), "결제한 책이 이어하기 후보에서 탈락했다");
+});
+
+test("완성 탭 슬롯은 챗이 안 끝난 결제본을 가져가지 않는다 (한 row = 한 카드)", () => {
+  // 이어하기 목록과 **같은 판정**(chatUnfinishedBy)을 공유해야 빈틈도 겹침도 없다.
+  assert.match(
+    page,
+    /\.filter\(\(r\) => !chatUnfinishedBy\(r\.current_question, SPROUT_QUESTIONS\)\)/,
+    "슬롯이 챗 미완 결제본까지 가져간다 — 이어하기와 두 카드로 뜨거나 빈 책이 열린다",
+  );
 });
 
 test("슬롯은 별도 state에 담긴다 — completedStorybooks에 합치지 않는다", () => {

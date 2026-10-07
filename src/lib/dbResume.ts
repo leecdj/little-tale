@@ -120,13 +120,31 @@ function characterFromDb(cd: Record<string, unknown> | null | undefined): Charac
 /** saveStory()에 바로 넣을 수 있는 형태(id·savedAt은 saveStory가 생성). */
 export type AdoptableStory = Omit<SavedStory, 'id' | 'savedAt'>;
 
-/** DB in-progress row → 채택 가능한 SavedStory. 복원 불가면 null (fail-closed). */
+/**
+ * DB in-progress row → 채택 가능한 SavedStory. **복원 불가면** null (fail-closed).
+ *
+ * 🔴 **결제 여부를 보지 않는다** (2026-10-07 · 편집장 실사고 — 책이 사라졌다).
+ *
+ * 여기 `if (row.payment_status === 'paid') return null;` 한 줄이 있었다. 근거는
+ * 「결제 고객을 Q&A 챗으로 유인하면 이미 끝난 질문으로 되돌린다」였고, 그건 결제가
+ * **챗이 끝난 뒤**(미리보기 → 결제 → 전체 책) 일어난다는 옛 모델에서만 참이다.
+ * ADR-0049가 결제를 **챗 중간**(첫 유료 질문 Q4)으로 옮기면서 전제가 깨졌다.
+ *
+ * 2026-10-06에 `libraryCardKind`의 같은 전제는 고쳐졌다(paid + 챗 미완 → `chat-in-progress`).
+ * 그래서 「챗 안 끝난 결제본」은 완성 탭 슬롯에서 **빠지고**(MyLibrary의 `chatUnfinishedBy`
+ * 필터) 이어하기 목록으로 넘어오는데, 그걸 받는 이 함수가 **못 따라와 null을 돌려줬다** —
+ * 두 목록 어디에도 안 남아 **책이 통째로 사라졌다**. 편집장이 이용권으로 만든
+ * 두 권(q=5·q=7)이 실제로 그 상태였다.
+ *
+ * ⚠️ 그렇다고 「결제 고객의 챗 회귀 방지」를 버린 게 아니다 — 그 판정의 **주인이
+ *    `libraryCardKind` 하나로 정리된** 것이다. 챗이 끝난 결제본은 거기서
+ *    `paid-in-progress`로 확정돼 이 함수에 도달조차 하지 않는다(소비부 `MyLibrary.tsx`가
+ *    `kind === 'chat-in-progress'`일 때만 호출한다). 판정을 두 곳에 두면 오늘처럼
+ *    **한쪽만 고쳐져 책이 사라진다** — 그 재발을 막으려 여기선 판정을 하지 않는다.
+ *
+ * 즉 이 함수의 소관은 단 하나다: **이 row로 챗을 되살릴 수 있는가.**
+ */
 export function dbRowToSavedStory(row: InProgressRow): AdoptableStory | null {
-  // 결제완료·완성 전 창(status=in-progress + paid)은 이 카드의 소관이 아니다 —
-  // 결제 고객을 Q&A 챗으로 유인하면 완성/재시도 경로 대신 이미 끝난 질문으로 되돌린다.
-  // 그 복구는 완성 흐름(PreviewStory)이 담당해야 할 별개 문제라 여기선 노출하지 않는다.
-  if (row.payment_status === 'paid') return null;
-
   const r = row.row;
   const messages = r.messages;
   if (!isMessageArray(messages)) return null;

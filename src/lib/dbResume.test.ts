@@ -124,9 +124,32 @@ test('variationSeed는 dbRowToSavedStory 산출물에 항상 실린다 (StoryStu
   assert.equal(s.variationSeed, seedFromStoryId(ROW_ID));
 });
 
-test('paid in-progress row는 카드 후보에서 제외 — 결제 고객을 챗으로 되돌리지 않는다', () => {
+/**
+ * 🔴 **뒤집힌 계약** (2026-10-07). 종전 이름은 「paid in-progress row는 카드 후보에서 제외 —
+ * 결제 고객을 챗으로 되돌리지 않는다」였고 `null`을 요구했다.
+ *
+ * 지운 게 아니라 **주인을 옮겼다.** 「결제 고객의 챗 회귀 방지」는 여전히 계약이지만,
+ * ADR-0049로 결제가 챗 **중간**으로 오면서 「paid = 챗 끝남」이 거짓이 됐고, 그 판정은
+ * `libraryCardKind` 한 곳으로 정리됐다(2026-10-06). 여기 남은 사본이 못 따라와
+ * 「결제했는데 챗 미완」인 책이 **두 목록 어디에도 안 남아 사라졌다**(편집장 실사고, q=5·q=7).
+ *
+ * 그래서 이 함수에 요구하는 것은 복원 가능성 하나다 — 결제 여부로 거르지 **않는다**.
+ */
+test('🔴 paid row도 복원 가능하면 이어하기 형태를 돌려준다 — 결제했는데 책이 사라지지 않게', () => {
   const row = makeRow();
-  assert.equal(dbRowToSavedStory({ ...row, payment_status: 'paid' }), null);
+  const s = dbRowToSavedStory({ ...row, payment_status: 'paid' });
+  assert.ok(s, '결제한 책이 이어하기 후보에서 탈락했다 — 완성 탭 슬롯도 챗 미완이면 안 받으므로 책이 사라진다');
+  // 미결제 row와 **같은** 산출물이어야 한다(결제 여부가 복원 내용을 바꾸지 않는다).
+  assert.deepEqual(s, dbRowToSavedStory({ ...row, payment_status: 'unpaid' }));
+  assert.equal(s.dbStoryId, ROW_ID, 'dbStoryId가 없으면 StoryStudio가 결제상태를 되살릴 row를 못 찾는다');
+});
+
+test('복원 불가 판정은 결제 여부와 무관하다 (fail-closed는 그대로)', () => {
+  for (const payment_status of ['unpaid', 'paid']) {
+    assert.equal(dbRowToSavedStory({ ...makeRow({ messages: [] }), payment_status }), null, payment_status);
+    assert.equal(dbRowToSavedStory({ ...makeRow({ character_data: null }), payment_status }), null, payment_status);
+    assert.equal(dbRowToSavedStory({ ...makeRow({ current_question: 0 }), payment_status }), null, payment_status);
+  }
 });
 
 test('answers의 optionId·source를 보존한다 — goal 배경 분기·서버 게임상태가 소비', () => {
