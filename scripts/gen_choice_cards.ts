@@ -53,6 +53,19 @@ const STYLE =
 
 // 재생성 대상 (누적): id → 새 장면 영어 설명. 참조 = 현재 같은 id webp.
 const TARGETS: Record<string, string> = {
+  // [동료 어긋남 2026-10-07] 전진 카드는 조력자 게이팅이 없는데 이 다섯 장이 **조력자를 이름으로 불렀다**.
+  //   문구를 «아이 혼자 하는 동작»으로 중립화했으니 그림에서도 그 동료를 **지운다**
+  //   (2026-08-31 adventure.ep3.mid0.a와 같은 계열. 자는 scripts/check_chat_helper_cards.ts).
+  "nature.ep2.mid1.b":
+    "the same red-haired child in a yellow raincoat and red boots, at the same big brown tree trunk with the same round dark hole, in the same warm autumn forest with the same yellow and orange leaves on the ground and the same background trees. IMPORTANT CHANGE FROM THE REFERENCE: the white rabbit is COMPLETELY REMOVED. There is NO rabbit, NO bunny, NO animal anywhere in the image. The child is alone. The child leans in close to the tree trunk right beside the hole, one hand cupped behind their own ear, eyes closed, listening carefully to the hole. Do NOT draw any white outline, halo, cut-out border or sticker edge",
+  "nature.ep3.mid0.a":
+    "the same red-haired child in a yellow raincoat, red boots and dark trousers, kneeling on the same autumn hill beside the same round pile of red, orange and yellow leaves, with the same bare brown trees and the same golden-yellow tree in the background. IMPORTANT CHANGE FROM THE REFERENCE: the white rabbit is COMPLETELY REMOVED. There is NO rabbit, NO bunny, NO animal anywhere in the image. The child is alone. The child leans toward the leaf pile with one hand cupped behind their own ear and eyes gently closed, listening for a sound in the leaves. Do NOT draw any white outline, halo, cut-out border or sticker edge",
+  "nature.ep0.mid0.b":
+    "the same red-haired child in a yellow raincoat with the hood up and red boots, crouching on the same green grassy bank beside the same winding blue stream, under the same big tree with the same small nest on a branch, with the same scattered clover leaves on the grass. IMPORTANT CHANGE FROM THE REFERENCE: the grey squirrel is COMPLETELY REMOVED. There is NO squirrel, NO animal anywhere in the image. The child is alone. The child bends down low with their nose close to a patch of clover on the grass, eyes half closed, sniffing the clover. Do NOT draw any white outline, halo, cut-out border or sticker edge",
+  "growth.ep0.mid0.b":
+    "the same red-haired child in a yellow raincoat and red boots, in the same warm library with the same tall bookshelves, the same window on the right, the same low wooden table with an open book on it and the same pink patterned rug. IMPORTANT CHANGE FROM THE REFERENCE: the second brown-haired child in the green striped shirt is COMPLETELY REMOVED. There is only ONE child in the image. The red-haired child kneels alone at the low table, leaning over the open book, one index finger pointing at the page and mouth slightly open as if sounding the letters out loud. Do NOT draw any white outline, halo, cut-out border or sticker edge",
+  "growth.ep0.mid1.b":
+    "the same red-haired child in a yellow raincoat and red boots, standing in the same library aisle with the same tall wooden bookshelves on both sides, the same bright window at the back and the same small table with an open book. IMPORTANT CHANGE FROM THE REFERENCE: the adult woman librarian in the mint cardigan is COMPLETELY REMOVED. There is NO adult, only the one child. The child stands alone looking up with a dreamy smile and eyes gently closed, hands softly clasped, and one soft round white thought cloud floats in the air above them containing a tiny simple star and a tiny simple bird. Absolutely no text or letters inside the thought cloud. Do NOT draw any white outline, halo, cut-out border or sticker edge",
   // [조력자 몸 조건 2026-08-31] 전진 카드는 조력자 게이팅이 없는데 이 카드가 «손»을 불렀다.
   // adventure 조력자에 파랑새·강아지가 들어간다 → 「바짝 붙어서」로 바꿨고 그림도 따라온다.
   // (짝 카드 ep0.mid0.b는 원래 손을 안 잡고 나란히 걷는 그림이라 그대로 둔다)
