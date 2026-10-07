@@ -103,7 +103,12 @@ test('🔴 부록 — 무대 면(왼쪽)도 넘김으로 새지 않는다', () =
   const { container, presses } = renderInFlipbook(
     <AppendixStage words={WORDS} slot={1} grownUpTo={1} />,
   );
-  press(container.querySelector('[data-testid="journey-rail"]')!);
+  /* 🔴 종전엔 여정 레일을 눌렀다. 레일이 **펼침에서 걷히면서**(편집장 2026-10-07 ·
+     `AppendixStage.tsx` 그 자리 주석) 누를 대상이 사라졌고, 테스트는 `null.dispatchEvent`로
+     죽었다. 계약 자체는 그대로 살아 있다 — **이 면 어디를 눌러도 책장이 안 넘어간다**.
+     그래서 자[尺]를 버리지 않고 **남아 있는 요소**(그 장의 삽화)로 겨눈다. 삽화는 이 면의
+     세로 대부분을 먹으므로 아이 손가락이 실제로 닿는 자리이기도 하다. */
+  press(container.querySelector('[data-testid="journey-art"]')!);
   expect(presses()).toBe(0);
 });
 

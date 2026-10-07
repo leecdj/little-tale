@@ -576,8 +576,44 @@ SpreadPage.displayName = "SpreadPage";
 // react-pageflip은 showCover=true일 때 createSpread에서 pages[0]·마지막 낱장을 hard로 강제 덮어쓴다.
 // → showCover={false} + 데스크톱 앞/뒤 BlankPage(짝 맞춤)로 표지·뒤표지가 hard 낱장이 안 되게 한다.
 // (넘김 트리거 자체는 disableFlipByClick={false}가 보장 — 그 prop 주석 참조.)
-export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; coverImageUrl?: string; language?: string }>(
-  ({ title, author, coverImageUrl, language }, ref) => {
+/**
+ * 표지. 그림이 아직 없을 때 **두 가지 다른 상태**가 있고, 화면도 둘이어야 한다.
+ *
+ * ## 왜 로더가 생겼나 (편집장 2026-10-07 「표지책도 빈 모양으로 두지 말고 … 생성중인
+ *    화면 있지, 원 circle 그거 넣자」)
+ * 표지는 `COVER_SOURCE_PAGE`(3쪽) 그림을 물려받는데 그건 1쪽보다 늦게 온다. 그 사이
+ * 표지는 **제목 + 금색 선 두 줄**만 선 채였다. 설계 당시 적힌 이유는 「빈 액자가 아니라
+ * 완성된 다른 얼굴이라 기다림이 결손으로 안 읽힌다」(PreviewStory의 COVER_SOURCE_PAGE
+ * 주석)였는데, 실제로 보고 내려온 판정은 그 반대였다 — **본문 쪽은 전부 마법진이 도는데
+ * 표지만 아무 일도 안 일어나니 「만들다 만 것」으로 읽힌다.** 그래서 쪽이 쓰는 그 로더를
+ * 표지에도 그대로 쓴다(새 연출을 만들지 않는다 — 한 책 안에서 대기 화면이 둘이면 그게 더
+ * 산만하다).
+ *
+ * ## 🔴 「생성 중」과 「영영 없음」을 반드시 가른다
+ * 이 분기는 **공유 뷰어·샘플북·표지 생성 실패**도 지난다. 거기서 로더를 돌리면 영원히 도는
+ * 화면이 된다(fail-silent). 그래서 로더는 호출부가 `isGeneratingCover`를 **명시로 켤 때만**
+ * 돈다 — 기본값은 꺼짐이고, 그때는 종전의 글자 표지 그대로다(공유·샘플 회귀 0).
+ * 켜는 책임은 한 곳뿐이다: 미리보기가 `COVER_SOURCE_PAGE` 쪽의 `isGeneratingImage`를 본다.
+ * 그 플래그는 성공·실패 양쪽에서 꺼지므로, 생성이 실패해도 로더는 멈추고 글자 표지로 내려앉는다.
+ *
+ * 조각(`pieces`)이 있으면 쪽과 같은 조각 극장, 없으면 같은 폴백(`ImageGenLoader`) —
+ * 분기 규칙도 `BookPages`의 쪽 분기와 한 식이다.
+ */
+export const CoverPage = forwardRef<
+  HTMLDivElement,
+  {
+    title: string;
+    author: string;
+    coverImageUrl?: string;
+    language?: string;
+    /** 표지 그림이 **오는 중**인가. 기본 false — 켜지 않으면 종전 글자 표지 그대로다. */
+    isGeneratingCover?: boolean;
+    /** 아이가 고른 조각. 쪽과 같은 규칙으로 극장/폴백을 가른다(쪽 분기와 같은 `readonly`). */
+    pieces?: readonly TheaterPiece[];
+    theme?: string;
+  }
+>(
+  ({ title, author, coverImageUrl, language, isGeneratingCover = false, pieces, theme }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   return (
     <div ref={ref} className="book-page h-full font-sans">
@@ -617,6 +653,14 @@ export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: str
               </p>
             </div>
           </>
+        ) : isGeneratingCover ? (
+          /* 표지 그림이 오는 중 — 쪽과 **같은** 대기 화면을 쓴다(머리말의 분기 규칙 참조).
+             제목·저자는 일부러 겹쳐 두지 않는다: 조각 극장은 「글자는 대기 문구 한 줄뿐」이
+             계약이고(PieceTheaterLoader 머리말), 그 위에 제목까지 얹으면 작은 정사각
+             화면에 글이 둘이 된다 — 그 파일이 이미 한 번 빼낸 결함이다. */
+          <div className="absolute inset-0">
+            {pieces && pieces.length > 0 ? <PieceTheaterLoader pieces={pieces} theme={theme} /> : <ImageGenLoader language={language} />}
+          </div>
         ) : (
           <div
             className="relative h-full w-full grid place-items-center text-center p-8
