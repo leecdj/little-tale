@@ -64,19 +64,31 @@ test("별 트레일 0 — 이 지면에 progressbar가 없다(§13.3 은퇴)", (
 });
 
 /**
- * 기호의 **문법**은 낱말놀이와 한 벌이다 — 「<절 이름> N / 총」 + 조각색 점, 하단 가운데.
+ * 기호의 **문법**은 낱말놀이와 한 벌이다 — 「<절 이름> N / 총」 + 조각색 점, **상단 왼쪽**.
  * 분자가 2이므로 점 색은 `pieceColor(1)` = `--peach`(스트립의 2번째 칸과 같은 색).
  */
-test("하단 진행 기호 — 「속마음 질문 2 / 4」 + 그 자리의 조각색 점", () => {
+/**
+ * 🔴 [자리 이동 2026-10-07 · A안] **하단 가운데 → 상단 왼쪽.** 편집장 「1,2,3,4, 부록을
+ *    부록 데모처럼 왼쪽에 상단 그렇게 보이게 하라」.
+ *
+ * 2026-08-14에 상단 왼쪽 → 하단 가운데로 내렸던 것을 되돌린 것이다(그때 근거는 「본문 쪽수가
+ * 하단인데 부록만 상단이라 한 책에 두 문법」이었고, 편집장이 그걸 알고 뒤집었다).
+ *
+ * 🔴 **두 절이 함께 움직인다** — 속마음 질문과 낱말놀이는 §13.3이 세운 **한 시스템**이라,
+ *    한쪽만 옮기면 그 자리에서 깨진다. 그래서 이 테스트는 **첫 자식**인지를 보고,
+ *    부록 쪽은 `appendixMarkParity.test.tsx`가 같은 변경을 outerHTML로 쥔다.
+ */
+test("상단 진행 기호 — 「속마음 질문 2 / 4」 + 그 자리의 조각색 점", () => {
   render(<TalkPage {...base} />);
   const mark = screen.getByTestId("talk-page-mark");
   expect(mark.textContent).toBe("속마음 질문 2 / 4");
   const dot = mark.parentElement!.firstElementChild as HTMLElement;
   expect(dot.getAttribute("style"), "조각색이 자리를 안 따른다").toContain("--peach");
-  /* 하단 가운데 — 부록 쪽 마크와 **같은 줄 꼴**(justify-center)이다. */
-  expect(mark.parentElement!.className).toContain("justify-center");
-  /* 지면의 **마지막** 자식 줄이다(= 바닥). 바텀시트는 roomy:true에선 렌더되지 않는다. */
-  expect(screen.getByTestId("talk-page").lastElementChild!.isSameNode(mark.parentElement)).toBe(true);
+  /* 왼쪽 정렬 — 부록 쪽 마크와 **같은 줄 꼴**(justify-start)이다. */
+  expect(mark.parentElement!.className, "가운데 정렬로 되돌아갔다").toContain("justify-start");
+  expect(mark.parentElement!.className, "아래 여백이 남아 있다 — 위로 옮겨야 한다").toContain("pb-1");
+  /* 지면의 **첫** 자식 줄이다(= 맨 위). 종전엔 마지막 자식(= 바닥)이었다. */
+  expect(screen.getByTestId("talk-page").firstElementChild!.isSameNode(mark.parentElement), "맨 위가 아니다").toBe(true);
 });
 
 test("①소원은 1 / 4 — 번호는 인자에서 온다(지면에 박힌 숫자가 아니다)", () => {

@@ -2,7 +2,8 @@ import { pieceColor } from "@/lib/rewardPieces";
 import { cn } from "@/lib/utils";
 
 /**
- * 뒤장 한 장의 **진행 기호** — 조각색 점 + 「<절 이름> N / 총」, 하단 가운데.
+ * 뒤장 한 장의 **진행 기호** — 조각색 점 + 「<절 이름> N / 총」, **상단 왼쪽**.
+ * (2026-08-14~10-07 사이에는 하단 가운데였다 — 자리를 되돌린 경위는 아래 함수 주석.)
  *
  * ## 왜 하나의 부품인가 (스펙 §13.3 · 편집장 2026-10-02 「하나 시스템으로 보이게 만들자」)
  *
@@ -45,8 +46,24 @@ export interface BackMatterMarkProps {
 }
 
 export function BackMatterMark({ label, position, total, roomy, testId }: BackMatterMarkProps) {
+  /**
+   * 🔴 **자리가 하단 가운데 → 상단 왼쪽으로 돌아왔다** (편집장 지시 2026-10-07, A안).
+   *
+   * 「1,2,3,4, 부록을 **부록 데모처럼 왼쪽에 상단** 그렇게 보이게 하라.」
+   *
+   * 이 마크는 2026-08-14에 **상단 왼쪽 → 하단 가운데**로 내려간 것이었다. 그때 근거는
+   * 「본문 쪽수가 하단 가운데인데 부록만 상단 왼쪽이라 한 책에 두 문법이었다」였고,
+   * **그 근거는 지금도 사실이다** — 뒤집는 쪽을 편집장이 골랐다(A안, 2026-10-07).
+   * 즉 이것은 「본문과 같은 문법」보다 **「랜딩 부록 시연과 같은 문법」**을 택한 것이다.
+   * 아이가 랜딩에서 본 그 레일을 책 뒤에서 다시 만나는 쪽을 중히 본다.
+   *
+   * ⚠️ **되돌리려면 여기 한 곳**이다(두 소비처가 같은 부품을 쓴다). 되돌릴 때는
+   *    `AppendixSlotPage`·`TalkPage` 안의 **자리**도 함께 내려야 한다 — 정렬만 바꾸면
+   *    왼쪽 정렬된 마크가 지면 아래에 남는다.
+   * ⚠️ 세로 비용은 0이다 — 아래 여백(`pt-1`)을 위 여백으로 옮겼을 뿐이다.
+   */
   return (
-    <div className="flex flex-shrink-0 items-center justify-center gap-1.5 pt-1">
+    <div className="flex flex-shrink-0 items-center justify-start gap-1.5 pb-1">
       <span
         className="h-1.5 w-1.5 shrink-0 rounded-full"
         style={{ backgroundColor: pieceColor(position - 1) }}

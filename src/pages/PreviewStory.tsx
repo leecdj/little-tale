@@ -3614,7 +3614,7 @@ const PreviewStory = () => {
                           /* 슬롯 1 보상과 같은 스코프 — childName이 있어야 이름이 실린 문장이
                              전역이 아니라 이 스토리 폴더로 떨어진다(보안 P0-4). */
                           tts: { storyId: sessionStorage.getItem("dbStoryId"), childName: authorName },
-                          /* 하단 진행 기호의 분자·분모 — 뒤장은 한 여정이고 속마음 질문이 그
+                          /* 상단 왼쪽 진행 기호의 분자·분모 — 뒤장은 한 여정이고 속마음 질문이 그
                              **1·2**다(§13.1). 앞에 선 뒤장 장수가 0이므로 `backOffset`도 0 —
                              숫자가 아니라 «앞에 아무것도 없다»는 구조다. 스트립 칸의 `slot`도
                              같은 1·2를 말한다(`pageStrip.ts`). 기호 자체는 낱말놀이와 **같은

@@ -19,6 +19,7 @@
  *   (그 파일 머리말).
  */
 import { cn } from "@/lib/utils";
+import { BrandFace } from "@/components/ui/BrandFace";
 import { sfxMilliCaught } from "@/lib/uxSfx";
 import { bookShellCopy } from "@/lib/bookShellCopy";
 import { MILLI_POSE_DIR, type MilliSpot } from "@/lib/hiddenMilli";
@@ -141,11 +142,30 @@ export function HiddenMilli({
              밝은 낙엽·풀밭 위에서 금색이 배경에 묻혀 「앗 잡혔다!」가 안 읽혔다.
              상태는 색이 아니라 **문구·빛·반짝·소리** 넷이 이미 말한다(색만으로 정보를
              나르지 않는다 — 접근성 관례이기도 하다). */}
-      <div className="absolute inset-x-0 bottom-0 flex justify-center pb-2.5 px-3">
+      {/* 🔴 **더 크게·빛나게·로고를 왼쪽에**(편집장 2026-10-07 — 「동화책에서 「밀리를 찾아라」가
+          잘 안 보인다 … 배지 형식 말고 **글자가 애니메이션으로 빛나게 더 크게**, 밀리 로고는 왼쪽에」).
+
+          바뀐 것 셋:
+            글자   11px → `text-sm`(14px). Tailwind 스케일로 올린다 — 임의값 활자 게이트
+                   (`check_type_scale.mjs`)가 임의 px 를 세므로, 키우면서 기준선을 밀지 않는다.
+            빛     검은 그림자만 있던 것에 **금빛 숨**을 더한다(`animate-milli-hint-glow`).
+                   상자를 되살리지 않는 이유는 위 주석 그대로다 — 상자는 2026-09-17에 지웠고
+                   그 판정(「문구가 진해서 동화책 이미지를 죽인다」)은 지금도 유효하다.
+            로고   왼쪽에 `BrandFace` — 아이가 챗에서 만난 그 얼굴이라, 「누구를 찾는가」를
+                   글자보다 먼저 말한다. `animate={false}`(기본): 얼굴이 흔들리면 **그게 정답
+                   표시**가 되어 찾기가 시시해진다(이 파일이 밀리 그림에 이미 지키는 규율).
+
+          ⚠️ 자리는 그대로 하단 가운데다(「위치는 동일하되」). `truncate` 도 유지한다 —
+             좁은 리프에서 두 줄이 되면 삽화를 덮는다. */}
+      <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 pb-2.5 px-3">
+        <BrandFace size={22} className="shadow-[0_1px_3px_rgba(0,0,0,.45)]" />
         <span
           className={cn(
-            "max-w-full truncate text-[11px] font-semibold break-keep text-white",
-            "[text-shadow:0_1px_2px_rgba(0,0,0,.5),0_0_10px_rgba(0,0,0,.35)]",
+            "max-w-full truncate text-sm font-bold break-keep text-white",
+            "animate-milli-hint-glow motion-reduce:animate-none",
+            /* reduced-motion 에서도 읽혀야 하므로 정지 상태의 금빛을 여기 둔다
+               (애니메이션이 꺼지면 이 값이 그대로 남는다). */
+            "[text-shadow:1px_1px_0_rgba(0,0,0,.6),-1px_1px_0_rgba(0,0,0,.6),1px_-1px_0_rgba(0,0,0,.6),-1px_-1px_0_rgba(0,0,0,.6),0_2px_4px_rgba(0,0,0,.45),0_0_10px_rgba(255,214,102,.55)]",
           )}
         >
           {found ? shell.foundMilli : shell.findMilli}
