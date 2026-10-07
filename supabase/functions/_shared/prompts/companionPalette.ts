@@ -4704,7 +4704,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { question: "단풍잎을 어떻게 엮어 볼까?", options: [
             { id: "nature.ep2.mid0.a", bookFrag: "질긴 풀줄기로 단풍잎을 엮었어요", display: "🌿 풀줄기로 엮자!", value: "풀줄기로 엮기", result: "좋아, 풀줄기로 하나씩 엮어 보자." },
             { id: "nature.ep2.mid0.b", bookFrag: "거미줄을 살짝 빌려 단풍잎을 엮었어요", display: "🕸️ 거미줄을 빌리자!", value: "거미줄을 빌려 엮기", result: "좋아, 거미줄을 살짝 빌려 엮어 보자." } ] },
-          { question: "안을 어떻게 살펴볼까?", options: [
+          { question: "안을 어떻게 알아볼까?", options: [
             { id: "nature.ep2.mid1.a", bookFrag: "손전등을 나무 구멍 속으로 가만히 비추었어요", display: "🔦 손전등을 비추자!", value: "손전등을 비추기", result: "손전등을 비춰 보는데~" },
             { id: "nature.ep2.mid1.b", bookFrag: "귀를 쫑긋 세우고 나무 구멍 속 소리에 귀 기울였어요", display: "👂 귀를 기울여 보자!", value: "귀를 기울여 보기", result: "귀를 쫑긋 세우고 들어 보는데~" } ] } ],
         glimpses: [

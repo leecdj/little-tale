@@ -3616,7 +3616,7 @@ const TABLE: Record<string, Record<string, string>> = {
     "nature.ep2.mid0.b.display": "🕸️ Let's borrow a spider web!",
     "nature.ep2.mid0.b.value": "borrowed a spider web",
     "nature.ep2.mid0.b.result": "Great, let's use a spider's web to make them.",
-    "nature.episodes.2.mids.1.question": "How should we check inside?",
+    "nature.episodes.2.mids.1.question": "How can we find out what's inside?",
     "nature.ep2.mid1.a.display": "🔦 Let's use a flashlight!",
     "nature.ep2.mid1.a.value": "used a flashlight",
     "nature.ep2.mid1.a.result": "I used a light inside~",

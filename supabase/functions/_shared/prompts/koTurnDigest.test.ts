@@ -727,7 +727,7 @@ const DIGEST: Record<string, string> = {
   "nature.2.B.q3": "cda64f223a4d",
   "nature.2.B.q4": "8c4d4d4ebd97",
   "nature.2.B.q5": "c16d10263287",
-  "nature.2.B.q6": "868bd91bce09",
+  "nature.2.B.q6": "04e1c3255bc0",
   "nature.2.B.q7": "1b29ddc0b901",
   "nature.2.B.q8": "e3fca720ed27",
   "nature.2.B.q9": "7722c143a0c0",
