@@ -3712,8 +3712,39 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
   const resumeChatAfterPayment = () => {
     setCheckoutOpen(false);
     setChatPaywallOpen(false);
-    // 이 세션의 다른 화면(미리보기 등)이 결제 상태를 읽는 자리 — 시트가 sessionStorage에
-    // 이미 세웠고, 이 컴포넌트의 state도 맞춰 둔다.
+    /**
+     * 🔴 **이 탭이 「이 책은 열렸다」를 아는 자리**(편집장 실측 2026-10-07 — 「결제 후인데 동화책
+     *    뒤 페이지가 lock 되어 있다」).
+     *
+     * ## 종전 주석의 전제가 틀렸다
+     * 여기엔 「시트가 sessionStorage 에 이미 세웠고」라고 적혀 있었다. 그건 **결제 시트로 들어온
+     * 경우에만** 참이다(`CheckoutSheet` 가 두 자리에서 쓴다). 그런데 이 함수의 호출부는 셋이고,
+     * 그중 **이용권 경로(`openPaywallOrSpendCredit`)는 시트를 아예 안 띄운다** — 잔량이 있으면
+     * 벽 없이 서버가 조용히 한 장을 쓴다(ADR-0064 결정 2). 그래서 그 경로에서는 아무도 세션
+     * 플래그를 안 썼고, `setHasPaid(true)` 는 **이 컴포넌트의 state 하나**만 올렸다.
+     *
+     * ## 그 한 줄이 비면 무슨 일이 나는가 (실측 2026-10-07 · story 3d1fbef3)
+     * 아이가 책을 만들러 가면 `PreviewStory` 는 **새 컴포넌트**다. 거기서 `hasPaidDigital` 의
+     * 초기값이 바로 이 세션 플래그다. 비어 있으면 그 화면은 「미결제」로 믿고:
+     *   ⑴ 뒤 페이지를 잠그고 페이월을 띄운다(편집장이 본 그 화면)
+     *   ⑵ **무료 범위(FREE_PREVIEW_PAGES)까지만 그림을 굽는다** — 4쪽부터는 영영 안 온다.
+     *      그래서 책장은 「결제 완료 · 그림을 만들고 있어요」인데 그림이 끝내 안 차고,
+     *      열어 보면 자리표시뿐인 «빈 책»으로 읽힌다.
+     * DB 는 그동안 `payment_status='paid'` 다(RPC 가 한 트랜잭션에서 마킹한다) — 즉
+     * **서버는 샀다고 하고 화면만 안 샀다고 하는** 상태였다. 그 책의 실제 모양이 증거다:
+     * 10쪽 글 전부 있고 그림은 1·3쪽(= 무료 범위)에만 있었다.
+     *
+     * ## 그래서 전제를 지우고 **여기서 직접 쓴다**
+     * 호출부가 셋인데 그중 하나만 플래그를 세우는 모양이면, 네 번째 호출부가 생길 때 또 샌다.
+     * 이 함수는 이름 그대로 **「이 책은 이제 열렸다」가 참인 자리**이고, 세 호출부가 전부 그렇다
+     * (시트 결제 성공 · 이미 결제됨 · 이용권 차감). 시트 경로에서는 같은 값을 다시 쓰는 것이라
+     * 무해하다(멱등).
+     * ⚠️ 이 키는 **탭 전역**이라 다른 책으로 전염될 수 있는데, 그 방어선은 이미 있다 —
+     *    `/preview/:id` 가 DB 에서 미결제를 확인하면 이 플래그를 지운다(`PreviewStory` 의
+     *    `if (!dbPaid) sessionStorage.removeItem('hasPaid')`). 즉 진실은 DB 가 쥐고,
+     *    이 플래그는 **같은 탭 안에서 화면 사이를 건너가는 전달자**일 뿐이다.
+     */
+    try { sessionStorage.setItem('hasPaid', 'true'); } catch { /* 스토리지 거부(사생활 모드)는 무해 — state 는 아래가 올린다 */ }
     setHasPaid(true);
     // 막혔던 턴을 `heldQuestionRef`로 올린다 — flush가 소비하면서 비운다.
     if (chatPaywallHeldRef.current) {
