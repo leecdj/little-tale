@@ -326,8 +326,10 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
              유효타 «무엇을 사는가가 흐리다»에 답하려고 편집장이 직접 세운 것이고(결정 2-A),
              랜딩에서 제공물을 **세어 주는 자리는 여기 하나뿐**이다(나머지는 결제 시트라 퍼널을
              통과한 뒤에야 나온다). 숨기는 동안 **주 트래픽인 폰에서 그 답이 0**이었다.
-             다시 숨기려 들면 그 대가부터 읽을 것. */}
-      <div className="w-full">
+             다시 숨기려 들면 그 대가부터 읽을 것.
+          🔴 **[2026-10-07 편집장 12차] 폰에서 다시 숨겼다** — 「모바일에서 한 권에 담기는 것 … 이거
+             없애」. 위 «잃는 것»을 알고 내린 판정이다. `sm`부터는 그대로 선다. */}
+      <div className="hidden w-full sm:block">
         <LandingValueStack />
       </div>
       </div>
@@ -352,8 +354,10 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                폰에서 **세어 주기는 하되 나열하지 않을** 뿐이다.
             🔴 **[정정] 2열이 아니라 「2행」이었다**(편집장 「테마 2row로 하란 거였어」).
                여섯이므로 2행 = **가로 3개씩**이다. 한 칸은 390에서 (358 − 간격 16) ÷ 3 ≈ **114px**
-               (360에서는 104px) — 2열(173px)보다는 작지만 종전 72px보다는 여전히 크다. */}
-        <ul className="grid grid-cols-3 gap-2 sm:flex sm:flex-col sm:gap-2">
+               (360에서는 104px) — 2열(173px)보다는 작지만 종전 72px보다는 여전히 크다.
+            🔴 **[2026-10-07 편집장] 다시 「1row」로** — 「테마 3칸 2row 너무 커」. 여섯이 **가로 한 줄**
+               이다. 한 칸은 390에서 (358 − 간격 6×5) ÷ 6 ≈ **55px**(360에서 50px). */}
+        <ul className="grid grid-cols-6 gap-1.5 sm:flex sm:flex-col sm:gap-2">
           {STORY_THEMES.map((t) => (
             <li key={t.value} className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
               {/* 썸네일은 **배지가 1줄로 서는 한도**에서 최대로 키운 값이다(편집장 2026-08-29
@@ -400,7 +404,9 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                        흰 글자가 AA를 넘도록 잡은 값이다 — 옅게 바꾸려면 6장 전부 실측하고 바꿀 것.
                        `pb-1.5`는 글자를 아래 모서리에서 띄운 값(편집장 "너무 하단에 붙어 있어").
                        글자를 더 올리면 그라데이션이 옅은 구간으로 들어가므로 **올릴 때마다 다시 잰다.** */}
-                {/* 폰 이름 크기 — **14 → 20px**(`text-xl`).
+                {/* 🔴 [2026-10-07] 1row(칸 ≈55px)로 바뀌며 폰 이름은 **12px(`text-xs`)** 이다 — 두 글자 ≈24px.
+                    아래 20px 기록은 3칸 2row(114px) 시절 이야기다.
+                    폰 이름 크기 — **14 → 20px**(`text-xl`).
                     🔴 한 번 **30px(`text-3xl`)까지 올렸다가 편집장이 물렸다**(「2배로」 → 「너무 크다」).
                        **이유는 자리가 아니라 눈이다** — 30px에서도 두 글자는 54px이고 가장 좁은
                        칸이 104px(360px 기기)이라 폭은 넉넉했다. 114px 칸에서 54px 글자가
@@ -414,7 +420,7 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
                        세 글자가 생겨도 20px이면 54px이라 아직 넉넉하다.
                     🔴 그라데이션 세기는 **안 건드린다** — 위 「최악(순백 배경)에서도 AA」 계산이
                        글자 크기가 아니라 면 대비에 걸려 있다. 글자만 커지는 것은 안전한 방향이다. */}
-                <span className="absolute inset-x-0 bottom-0 pt-5 pb-1.5 bg-gradient-to-t from-black/80 via-black/55 to-transparent text-center text-xl sm:text-sm font-semibold text-white leading-tight">
+                <span className="absolute inset-x-0 bottom-0 pt-3 pb-1 sm:pt-5 sm:pb-1.5 bg-gradient-to-t from-black/80 via-black/55 to-transparent text-center text-xs sm:text-sm font-semibold text-white leading-tight">
                   {t.label}
                 </span>
               </div>
