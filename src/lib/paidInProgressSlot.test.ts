@@ -46,7 +46,10 @@ test("챗이 끝난 결제본은 이어하기 카드가 되지 않는다 (챗 �
     libraryCardKind({
       status: "in-progress",
       payment_status: "paid",
-      pagesLength: 0,
+      // 🔴 `pagesLength: 0` 이었다 (2026-10-07에 교체). 그 조합은 이제 **막다른 길 방지**로
+      //    이어하기로 간다 — 0장인 책을 `/preview/:id`로 보내면 「다시 불러오기」가 영원히
+      //    같은 빈 책을 다시 부른다. 「만드는 중」의 뜻은 **그리는 중**이므로 1장 이상이 전제다.
+      pagesLength: 1,
       chatUnfinished: chatUnfinishedBy(SPROUT_QUESTIONS, SPROUT_QUESTIONS), // q = 총수 → 미완 아님
     }),
     "paid-in-progress",
@@ -73,13 +76,56 @@ test("챗이 끝난 결제본은 이어하기 카드가 되지 않는다 (챗 �
   assert.ok(dbRowToSavedStory(paidUnfinished as never), "결제한 책이 이어하기 후보에서 탈락했다");
 });
 
-test("완성 탭 슬롯은 챗이 안 끝난 결제본을 가져가지 않는다 (한 row = 한 카드)", () => {
-  // 이어하기 목록과 **같은 판정**(chatUnfinishedBy)을 공유해야 빈틈도 겹침도 없다.
+test("🔴 완성 탭 슬롯이 판정을 손수 재현하지 않는다 — 주인에게 묻는다", () => {
+  /**
+   * 🔴 종전 이 테스트는 `!chatUnfinishedBy(...)` 라는 **필터 모양**을 regex로 잠갔다.
+   * 그게 문제였다 — 그 필터 자체가 `libraryCardKind`의 **사본**이었고, 사본질이 바로
+   * 2026-10-06·10-07 두 사고의 원인이었다(한쪽만 고쳐져 책이 사라졌다).
+   * 이제 잠그는 것은 모양이 아니라 **「사본이 없다」**다.
+   */
   assert.match(
     page,
-    /\.filter\(\(r\) => !chatUnfinishedBy\(r\.current_question, SPROUT_QUESTIONS\)\)/,
-    "슬롯이 챗 미완 결제본까지 가져간다 — 이어하기와 두 카드로 뜨거나 빈 책이 열린다",
+    /setPaidInProgress\(\(paidRes\.data \|\| \[\]\)\s*\n\s*\.filter\(\(r\) => libraryCardKind\(\{/,
+    "슬롯이 libraryCardKind에게 묻지 않는다 — 판정 사본이 다시 생겼다",
   );
+  assert.match(
+    page,
+    /\}\) === 'paid-in-progress'\)/,
+    "슬롯이 'paid-in-progress' 하나만 받는지가 안 보인다",
+  );
+  // 두 목록이 **같은 입력**을 넣어야 한 row = 한 카드가 유지된다 — 슬롯도 pages를 본다.
+  assert.match(
+    page,
+    /last_saved_at, current_question, page_count'\)/,
+    "슬롯 조회가 page_count를 안 받는다 — 「보여줄 것이 있는가」를 판정할 재료가 없다",
+  );
+});
+
+test("한 row = 한 카드 — 슬롯과 이어하기가 같은 함수로 갈린다 (계약)", () => {
+  // 모양 검사가 아니라 실제 호출. 슬롯이 받는 것과 이어하기가 받는 것이 겹치지 않아야 한다.
+  const kindOf = (pagesLength: number, q: number) =>
+    libraryCardKind({
+      status: "in-progress",
+      payment_status: "paid",
+      pagesLength,
+      chatUnfinished: chatUnfinishedBy(q, SPROUT_QUESTIONS),
+    });
+  // 그리는 중 → 슬롯
+  assert.equal(kindOf(3, SPROUT_QUESTIONS), "paid-in-progress");
+  // 챗 미완 → 이어하기 (2026-10-07에 사라졌던 책)
+  assert.equal(kindOf(0, 5), "chat-in-progress");
+  // 완주 미상 + 0장 → 이어하기 (막다른 길 방지)
+  assert.equal(kindOf(0, SPROUT_QUESTIONS), "chat-in-progress");
+  // 어떤 조합도 둘 다에 속하지 않는다(판정이 if-체인 하나라 구조적으로 보장되는 것을 명시).
+  for (const pages of [0, 1, 3, 10]) {
+    for (const q of [1, 5, SPROUT_QUESTIONS, SPROUT_QUESTIONS + 1]) {
+      const k = kindOf(pages, q);
+      assert.ok(
+        k === "paid-in-progress" || k === "chat-in-progress",
+        `paid + in-progress 가 제3의 카드로 갔다: pages=${pages} q=${q} → ${k}`,
+      );
+    }
+  }
 });
 
 test("슬롯은 별도 state에 담긴다 — completedStorybooks에 합치지 않는다", () => {

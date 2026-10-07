@@ -339,7 +339,10 @@ const MyLibrary = () => {
            */
           supabase
             .from('stories')
-            .select('id, final_title, title, last_saved_at, current_question')
+            /* `page_count`는 PostgREST 계산 필드다 — 본문 JSONB를 받지 않는다
+               (migration 20260804110000, 위 완성 조회가 쓰는 것과 같은 것).
+               아래 `libraryCardKind`가 「보여줄 것이 있는가」를 이 값으로 판정한다. */
+            .select('id, final_title, title, last_saved_at, current_question, page_count')
             .eq('child_profile_id', profileId)
             .eq('status', 'in-progress')
             .eq('payment_status', 'paid')
@@ -357,12 +360,46 @@ const MyLibrary = () => {
         setCompletedStorybooks(books);
 
         /**
-         * 🔴 **챗이 안 끝난 책은 이 슬롯이 가져가지 않는다** (2026-10-06 · 편집장 실사고).
-         * 같은 판정(`chatUnfinishedBy`)을 두 목록이 공유해야 **한 row = 한 카드**가 유지된다
-         * (ADR-0030). 위 이어하기 목록이 그 책을 `chat-in-progress`로 집어 가므로 여기선 빠진다.
+         * 🔴 **판정을 손수 재현하지 않는다 — 주인에게 묻는다** (2026-10-07).
+         *
+         * 여기 `!chatUnfinishedBy(r.current_question, SPROUT_QUESTIONS)` 한 줄이 있었다.
+         * 2026-10-06에 「챗이 안 끝난 책은 이 슬롯이 가져가지 않는다」를 고치면서 **같은
+         * 판정의 사본**을 여기 만든 것인데, 그 사본질이 바로 그 날 사고의 원인이었다 —
+         * `libraryCardKind`와 `dbRowToSavedStory`가 같은 전제의 사본을 각자 들고 있다가
+         * 한쪽만 고쳐져 **책이 두 목록 어디에도 없이 사라졌다**(2026-10-07 · 사본 셋째).
+         *
+         * 그래서 두 목록이 **같은 함수에 같은 입력**을 넣고, 이 슬롯은 그 결과가
+         * `paid-in-progress`인 것만 받는다. 판정이 늘어나도(오늘 `pagesLength`가 늘었다)
+         * 두 쪽이 자동으로 함께 움직인다 — 사본을 고칠 자리가 없기 때문이다.
+         *
+         * ⚠️ `status`·`payment_status`는 **조회가 이미 고정**했다(`.eq` 두 개) — 그래서
+         *    리터럴로 넘긴다. 그 둘을 조회에서 풀면 여기도 같이 풀어야 한다.
+         *
+         * 🔴 **이 변경이 새로 연 레이스 — 알고 수용한다**(검수 지적 2026-10-07).
+         *    이 판정이 `page_count`에 의존하게 되면서, **두 조회가 같은 row의 page_count를
+         *    각자 읽는다**(위 `inProgressTask`와 이 `completedTask`는 서로 다른 왕복이다).
+         *    생성 중 0 → 1 전환이 그 둘 사이에 떨어지면 한쪽은 0, 한쪽은 1을 본다:
+         *      · 이어하기가 0, 슬롯이 1 → 같은 책이 **두 탭에 동시**
+         *      · 이어하기가 1, 슬롯이 0 → **카드 0장** (오늘 고친 그 증상의 순간판)
+         *    창은 두 조회의 간격(`Promise.all` 동시 발사 — 수백 ms)이고, **다음 로드에서
+         *    저절로 회복된다**(양쪽이 같은 값을 본다). 종전엔 paid 분기가 `page_count`를
+         *    안 봐서 이 레이스가 없었다 — 즉 **내가 만든 창**이다.
+         *
+         *    왜 그래도 수용하나: 고치기 전의 결함은 **영구적**이었다(조건이 안 변하므로
+         *    영원히 막다른 길). 영구 결함 ↔ 새로고침 한 번에 사라지는 수백 ms 창의 교환이다.
+         *    근본해결은 **조회를 하나로 합치는 것**이고(첫 조회가 이미 paid row를 전부
+         *    들고 온다 — `IN_PROGRESS_LIST_COLUMNS`에 `payment_status`·`page_count`가 있다),
+         *    그건 두 탭의 **로딩 플래그 분리**(위 §S20)를 되돌려야 해서 이 파일이 반복해서
+         *    막아 온 「가짜 빈 상태」를 다시 건드린다. 그래서 별개 작업으로 남긴다(BACKLOG).
+         *    🔴 **합칠 때 지울 것**: 이 `completedTask`의 paid 조회 전체.
          */
         setPaidInProgress((paidRes.data || [])
-          .filter((r) => !chatUnfinishedBy(r.current_question, SPROUT_QUESTIONS))
+          .filter((r) => libraryCardKind({
+            status: 'in-progress',
+            payment_status: 'paid',
+            pagesLength: typeof r.page_count === 'number' ? r.page_count : 0,
+            chatUnfinished: chatUnfinishedBy(r.current_question, SPROUT_QUESTIONS),
+          }) === 'paid-in-progress')
           .map((r) => ({
             id: r.id,
             title: r.final_title || r.title || '나만의 동화책',

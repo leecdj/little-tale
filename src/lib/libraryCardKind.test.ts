@@ -56,7 +56,39 @@ test("🔴 [결제는 챗 중간에 일어난다] paid + 챗 미완 = 이어하�
   }
 });
 
-test("[애매한 자리는 종전대로] paid + 완주 미상 = paid-in-progress (카드 깜빡임 금지)", () => {
+/**
+ * 🔴 **「만드는 중」은 보여줄 것이 있을 때만** (2026-10-07 · 편집장 지시).
+ *
+ * 위 테스트가 「애매한 자리는 종전대로」로 잠가 둔 그 칸(`current_question = 총수`)이
+ * **막다른 길**이었다. 그 카드는 `/preview/:id`로만 보내고, 거기 0장이면
+ * 「다시 불러오기」가 영원히 같은 빈 책을 다시 부른다 — 챗이 안 끝난 책에는
+ * 불러올 본문이 애초에 없기 때문이다. 그래서 pages가 그 칸을 가른다.
+ */
+test("🔴 [막다른 길 금지] paid + 완주 미상 + pages=0 = 이어하기 — 빈 책으로 보내지 않는다", () => {
+  assert.equal(
+    libraryCardKind({ status: "in-progress", payment_status: "paid", pagesLength: 0 }),
+    "chat-in-progress",
+    "보여줄 것이 0장인데 「만드는 중」으로 보냈다 — /preview/:id의 「다시 불러오기」가 막다른 길이 된다",
+  );
+  assert.equal(
+    libraryCardKind({ status: "in-progress", payment_status: "paid", pagesLength: 0, chatUnfinished: false }),
+    "chat-in-progress",
+    "명시적 false도 같다 — 「끝났다고 증명됨」이 아니라 「미완이 증명되지 않음」일 뿐이다",
+  );
+  // 한 장만 있으면 보여줄 것이 생긴다 — 그 순간부터 「만드는 중」이 맞다(생성이 진행 중이라는 증거).
+  assert.equal(
+    libraryCardKind({ status: "in-progress", payment_status: "paid", pagesLength: 1 }),
+    "paid-in-progress",
+  );
+  // 이것은 바로 위 `preview-ready`가 이미 쓰는 원칙과 **같은 원칙**이다 — 두 카드가 같은 목적지를
+  // 열므로 같은 하한(pages ≥ 1)을 가져야 한다. 한쪽에만 적용돼 있던 것이 이 결함이었다.
+  assert.equal(
+    libraryCardKind({ status: "in-progress", payment_status: "unpaid", pagesLength: 0 }),
+    "chat-in-progress",
+  );
+});
+
+test("[애매한 자리는 종전대로] paid + 완주 미상 + pages 있음 = paid-in-progress (카드 깜빡임 금지)", () => {
   assert.equal(libraryCardKind({ status: "in-progress", payment_status: "paid", pagesLength: 7 }), "paid-in-progress");
   assert.equal(
     libraryCardKind({ status: "in-progress", payment_status: "paid", pagesLength: 7, chatUnfinished: false }),
