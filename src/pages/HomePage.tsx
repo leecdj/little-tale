@@ -27,7 +27,6 @@ import { WaveDivider } from '@/components/WaveDivider';
 import { StepMark, PlusMark } from '@/components/StepMark';
 import { ChoiceDemo } from '@/components/ChoiceDemo';
 import { AppendixDemo } from '@/components/AppendixDemo';
-import { MomentsList } from '@/components/MomentsList';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { HeroTalkCard } from '@/components/HeroTalkCard';
 import { SampleBookDialog, type CoverOrigin } from '@/components/sample/SampleBookDialog';
@@ -874,11 +873,9 @@ const HomePage = () => {
           </h2>
         </div>
         <div className="h-7 sm:h-9" aria-hidden />
-        <div className="max-w-[1100px] mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-9 lg:gap-14 items-center">
+        {/* [2026-10-08] 데스크탑 오른쪽 «순간» 목록(MomentsList)을 뺐다 — 편집장 「이거 없애자」. 시연만 가운데. */}
+        <div className="max-w-[560px] mx-auto px-4 sm:px-6">
           <ChoiceDemo />
-          <div className="hidden lg:block">
-            <MomentsList showKicker={false} />
-          </div>
         </div>
       </section>
       <WaveDivider fillClass="fill-mint/50" flip />
