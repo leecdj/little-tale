@@ -9,6 +9,7 @@ import { CharacterGlyph } from '@/components/CharacterGlyph';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { trackFunnel } from '@/lib/funnelClient';
+import { useAuth } from '@/hooks/useAuth';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { isCompanionChatEnabled } from '@/lib/companionFlag';
@@ -37,7 +38,12 @@ const FREE_TEXT_MAX = 30;
 interface BookCreationCardProps {
   character: Character | null;
   setCharacter: (character: Character) => void;
-  onNext: () => void;
+  /** 마무리 — 확정된 주인공을 넘긴다(부모가 같은 클릭 안에서 바로 시작할 수 있게). */
+  onNext: (character: Character) => void;
+  /** [2026-10-08 테마 먼저] 이 카드가 2단계일 때 — 진행 별 위치, 마무리 버튼 문구, 뒤로(테마 고르기로). */
+  stepCurrent?: number;
+  finishLabel?: string;
+  onBack?: () => void;
 }
 
 type CreationStep = 'name' | 'personality';
@@ -49,13 +55,14 @@ type CreationStep = 'name' | 'personality';
  */
 export const SKIP_SIGNATURE_STEP = true;
 
-export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreationCardProps) => {
+export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent, finishLabel, onBack }: BookCreationCardProps) => {
   const [creationStep, setCreationStep] = useState<CreationStep>('name');
   const [localCharacter, setLocalCharacter] = useState<Partial<Character>>(character || {});
   // [S14] 재마운트 하이드레이션 — HomePage가 테마 스텝 전환 시 이 카드를 언마운트하므로,
   // 로컬 상태를 character prop에서 역매핑해 복원한다. 안 하면 "왕관 골랐던 아이가
   // 뒤로 갔다 오면 시그니처가 비는" 기존 결함(설계검토 실증) 그대로.
   const [customType, setCustomType] = useState(character?.customTypeDescription ?? '');
+  const { isLoggedIn, loading: authLoading } = useAuth();
   /**
    * [계측 2026-10-08] 폼에 **처음 손을 댄 순간**(이름·모습·직접 입력 중 무엇이든 마운트 때 값에서 바뀜).
    * 세션 1회는 `trackFunnel`이 지킨다. 마운트 때 이미 채워진 값(로그인 왕복 복원)은 손댄 것으로 세지 않는다.
@@ -140,7 +147,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
       accentColor: localCharacter.accentColor,
     };
     setCharacter(finalCharacter as Character);
-    onNext();
+    onNext(finalCharacter as Character);
   };
 
   /* [2026-09-23 · 편집장 결정 C3] `shadow-xl` + **흰 링**.
@@ -160,7 +167,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
           {/* 43 = 36 × 1.2 (편집장 판정 2026-08-03). 3단계 StoryDetailsCard와 같은 값을 쓴다 —
               한쪽만 바꾸면 1·2단계와 3단계에서 얼굴이 커졌다 작아진다. */}
           <BrandFace size={43} />
-          <ProgressStars total={SKIP_SIGNATURE_STEP ? 2 : 3} current={creationStep === 'name' ? 1 : 2} />
+          <ProgressStars total={SKIP_SIGNATURE_STEP ? 2 : 3} current={stepCurrent ?? (creationStep === 'name' ? 1 : 2)} />
         </div>
         {/* 부제 삭제(사용자 판정 2026-07-31) — 제목이 이미 무엇을 하는 화면인지 말한다.
             한 줄 더 얹으면 설명이지 안내가 아니고, 아래 프리뷰가 진짜 안내다. */}
@@ -288,16 +295,34 @@ className="sm:min-h-[88px] sm:p-2"
               />
             </div>
 
-            {/* Next button — full width, prominent */}
-            <Button
-              onClick={SKIP_SIGNATURE_STEP ? handleFinish : handleGoToPersonality}
-              disabled={!canProceedToPersonality}
-              size="lg"
-              variant="hero" className="w-full font-bold shadow-md"
-            >
-              다음으로
-              <ArrowRight className="ml-1 w-4 h-4" />
-            </Button>
+            {/* Next button — full width, prominent. 테마 먼저 흐름에선 뒤로(테마) + 마무리 문구. */}
+            {/* [2026-10-08 테마 먼저] 이 카드가 마지막 단계일 때 — 로그인 전 안심 한 줄을 시작 버튼 바로 위에.
+                위치·문구는 종전 StoryDetailsCard 마지막 단계의 것을 그대로 옮겼다(PR#1178 되돌림 판정 — 버튼 바로 위). */}
+            {finishLabel && !authLoading && !isLoggedIn && (
+              <p className="text-center text-xs text-muted-foreground break-keep">고른 주인공 그대로 이어가요</p>
+            )}
+            <div className="flex gap-3">
+              {onBack && (
+                <Button
+                  onClick={() => {
+                    /* 뒤로 가도 적던 것을 잃지 않게 — 초안을 부모 상태에 맡겨 두면 다시 올 때 하이드레이션된다. */
+                    setCharacter({ ...localCharacter, customTypeDescription: customType.trim() || undefined } as Character);
+                    onBack();
+                  }}
+                  variant="outline" size="lg" className="px-4" aria-label="이야기 방향 다시 고르기">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+              )}
+              <Button
+                onClick={SKIP_SIGNATURE_STEP ? handleFinish : handleGoToPersonality}
+                disabled={!canProceedToPersonality}
+                size="lg"
+                variant="hero" className="flex-1 w-full font-bold shadow-md"
+              >
+                {finishLabel ?? '다음으로'}
+                <ArrowRight className="ml-1 w-4 h-4" />
+              </Button>
+            </div>
           </>
         )}
 
