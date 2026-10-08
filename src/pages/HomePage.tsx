@@ -32,7 +32,7 @@ import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, ChevronRight, Pointer, ChevronDown, Shield, MonitorSmartphone, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
+import { BookOpen, ChevronRight, Pointer, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import { supportMailtoUrl } from '@/lib/support';
@@ -558,9 +558,11 @@ const HomePage = () => {
                        두 자가 짧아 아래 폭 예산이 산다. 「모바일·데스크탑」은 390px에서도 2줄이었다.
                     ⚠️ 아이콘은 `MonitorSmartphone` — 한 아이콘 안에 모니터와 폰이 같이 있어
                        «둘 다»를 글자보다 먼저 말한다(`Smartphone` 하나면 PC 쪽이 안 읽힌다). */}
+                {/* [2026-10-08 편집장] 「모바일·PC」 → **「15분 완성」**(360px 한 줄 폭 예산 — 「15분이면 한 권」·「15분이면 완성」은 360에서 2줄, 실측) — 약속이 «오늘 밤·잠들기 전»이 되면서
+                    첫 화면에서 답할 질문이 다시 «얼마나 걸리나»가 됐다(FAQ 「약 15분 정도」와 같은 값). */}
                 <div className="flex items-center gap-1.5">
-                  <MonitorSmartphone className="w-4 h-4 text-primary-ink" />
-                  <span>모바일·PC</span>
+                  <Clock className="w-4 h-4 text-primary-ink" />
+                  <span>15분 완성</span>
                 </div>
                 {/* ⚠️ 폭 예산 — 세 장 합 = 118.5 + 88.2 + **79.9** + 간격 20×2 = **326.6px**
                     (2026-08-30 CDP 실측, 「모바일·PC」로 바꾼 뒤 값. 종전 340.8px).
@@ -776,7 +778,7 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 pb-14 sm:pb-16 pt-6 sm:pt-8">
         <div className="max-w-[1000px] mx-auto">
           <h2 className="ww-hero-weight text-center font-sans text-3xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
-            “몰라.” 한마디에,{' '}<br className="sm:hidden" /><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">대화가 끝나죠?</span>
+            “몰라” 한마디에,{' '}<br className="sm:hidden" /><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">대화가 끝나죠?</span>
           </h2>
 
           {/* 막연한 질문(지움) 대신 → 아래 카드의 장면 질문. 대비는 여기 한 번만(카드마다 두면 지저분 — 편집장 2026-10-08). */}
