@@ -1355,6 +1355,10 @@ html.lt-night, html.lt-night body { background-color: hsl(232 44% 12%); }
 .landing-night .shadow-xl { box-shadow: 0 20px 50px -10px rgba(0,0,0,.55) !important; }
 /* 아이 대답은 밤 시안의 강조색(금빛)으로 통일 — 히어로·«몰라» 카드가 같은 목소리(편집장 2026-10-08). */
 /* «그냥 물으면» 상자 — 밤하늘 위에서 테두리가 묻히지 않게 한 톤 밝게(편집장 2026-10-08). */
+/* [2026-10-08 편집장 «제목 볼드가 눈이 아프다»] 밤 바탕 위 큰 제목 — 거의 흰색 + 획 덧그리기(.ww-hero-weight)가 번져 보였다.
+   한 톤 낮춘 크림 + 획을 절반만(0.3px, 좌우만). 「아이 생각」 그라데이션 글자는 덧그리기 없이. */
+.landing-night h1, .landing-night h2, .landing-night .ww-hero-weight { color: hsl(38 32% 85%); text-shadow: .3px 0 0 currentColor, -.3px 0 0 currentColor !important; }
+.landing-night .ww-hero-weight-grad { text-shadow: none !important; }
 .landing-night .step-badge { background-color: hsl(var(--peach)) !important; color: hsl(var(--hero-ink)) !important; }
 .landing-night .talk-plain { --tw-ring-color: hsl(230 32% 52% / .7) !important; }
 .landing-night .talk-answer { background-color: hsl(var(--peach)) !important; color: hsl(var(--hero-ink)) !important; }

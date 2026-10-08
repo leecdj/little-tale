@@ -784,7 +784,7 @@ const HomePage = () => {
           ⚠️ 아이 대답은 편집장 결정으로 지어낸 문안이다(실제 대답 수집 전) — 각 컴포넌트 머리 주석. */}
       {/* [2026-10-08 편집장 «모바일에서 히어로와 그 아래가 구분이 안 된다»] 크림(히어로) → 흰 물결 → 흰 «몰라» 섹션. */}
       <WaveDivider fillClass="fill-card" />
-      <section className="bg-card px-4 sm:px-6 pb-14 sm:pb-16 pt-6 sm:pt-8">
+      <section className="bg-card px-4 sm:px-6 pb-14 sm:pb-16 pt-[37px] sm:pt-[46px]">
         <div className="max-w-[1000px] mx-auto">
           <h2 className="ww-hero-weight text-center font-sans text-3xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
             “몰라” 한마디에,{' '}<br className="sm:hidden" /><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">대화가 끝나죠?</span>
