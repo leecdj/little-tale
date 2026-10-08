@@ -32,6 +32,18 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- --background: hsl(40 30% 97%) 근사값 — 브라우저 UI 틴트용 -->
     <meta name="theme-color" content="#FAF8F3" />
+    <!-- [2026-10-08] 랜딩(/)은 밤하늘 톤이 기본 — 첫 페인트 전에 표시해 크림 → 남색 깜빡임을 막는다(?night=0이면 종전). -->
+    <script>
+      (function () {
+        try {
+          if (location.pathname === "/" && !/[?&]night=0(&|$)/.test(location.search)) {
+            document.documentElement.classList.add("lt-night");
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute("content", "#141a33");
+          }
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Open Graph — 카카오톡·페이스북·슬랙 스크레이퍼는 JS를 실행하지 않으므로
          공유 카드는 전적으로 이 정적 태그가 결정한다 (2026-07-29 마케팅 감사 F5). -->
@@ -77,6 +89,9 @@
         #lt-splash .lt-dots i:nth-child(3){animation-delay:.3s}
         @keyframes lt-bounce{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(-6px);opacity:1}}
         @media (prefers-reduced-motion: reduce){#lt-splash .lt-dots i{animation:none}}
+        html.lt-night,html.lt-night body,html.lt-night #lt-splash{background:#141a33}
+        html.lt-night #lt-splash .lt-mark{color:#f6c45a}
+        html.lt-night #lt-splash .lt-dots i{background:#f6c45a}
       </style>
       <div id="lt-splash" role="status" aria-label="불러오는 중">
         <span class="lt-mark">Little Tale</span>
