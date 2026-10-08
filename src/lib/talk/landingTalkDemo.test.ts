@@ -45,17 +45,19 @@ test("🔴 [랜딩] 문구를 옮겨 적지 않았다 — 저작이 원본이다
   assert.match(lib, /TALK_BOOKS/, "저작 묶음을 읽지 않고 다른 길로 문구를 얻는다");
 });
 
-test("🔴 [랜딩] 두 뷰포트 모두에 그린다 — 뷰포트 분기가 없다 (편집장 4차)", () => {
+test("🔴 [랜딩] 두 뷰포트 모두에 그린다 — 한쪽만 숨기지 않는다 (편집장 4차·2026-10-09)", () => {
   /**
-   * 2차에 모바일에서 숨겼다가 4차에 되돌렸다. 그때 복잡했던 것은 카드가 세 줄이었기
-   * 때문이고, 3차에서 한 줄(68px)로 줄면서 그 이유가 사라졌다.
-   * 🔴 이 단언은 «되돌린 것을 또 되돌리지 않는다»가 아니라 **분기를 되살리려면 이 테스트를
-   *    먼저 고치게** 만드는 장치다 — 숨김은 조용히 들어오면 안 되는 종류의 변경이다.
+   * 2차에 모바일에서 숨겼다가 4차에 되돌렸다. 2026-10-09 편집장이 «데스크탑은 인용 두 줄(A안),
+   * 모바일은 덜어낸 카드(3안)»로 **모양만** 갈랐다 — 그래서 분기 자체는 허용하되,
+   * 🔴 분기가 있으면 반드시 **짝**(`lg:hidden` 하나 + `hidden lg:block` 하나)이어야 한다.
+   *    한쪽만 남으면 그 뷰포트에서 속마음 예시가 조용히 사라진다.
    */
   const card = readFileSync(join(repoRoot, "src", "components", "HeroTalkCard.tsx"), "utf8");
-  const jsx = card.slice(card.indexOf("<figure"));
-  assert.ok(!/hidden[\s"]*[^"]*lg:block/.test(jsx),
-    "뷰포트 분기(hidden lg:block)가 돌아왔다 — 편집장 4차는 모바일에도 보이게다");
+  const root = card.slice(card.indexOf("export const HeroTalkCard"));
+  const mobile = (root.match(/"lg:hidden"/g) ?? []).length;
+  const desktop = (root.match(/"hidden lg:block"/g) ?? []).length;
+  assert.equal(mobile, desktop,
+    `뷰포트 분기가 짝이 안 맞는다(모바일 ${mobile} · 데스크탑 ${desktop}) — 한쪽에서 카드가 사라진다`);
 });
 
 test("🔴 [랜딩] 큰 글씨 아래 「이야기를 만들고 나면…」 한 줄이 없다 (편집장 4차)", () => {
