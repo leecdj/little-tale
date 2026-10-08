@@ -534,12 +534,16 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
               <BookProse
                 content={bodyText}
                 className={cn(
-                  "my-auto text-foreground/90 text-left break-keep font-book transition-colors duration-300",
+                  "my-auto text-foreground text-left break-keep font-book transition-colors duration-300",
                   isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
                 )}
                 style={{
                 fontSize: `${(tablet ? tabletProseFontPx : phoneProseFontPx)(language)}px`,
                 lineHeight: PROSE_LINE_HEIGHT,
+                /* [2026-10-08 편집장 «폰 책 글이 흐리다 — 그림 크기는 그대로»] 고운돋움은 굵기가 400 한 벌이라
+                   가늘게 읽힌다. 글자 크기·행간은 그대로(넘침 0 계약 유지) 두고 **획만** 0.35px 덧그려 진하게 한다 —
+                   히어로 제목 `.ww-hero-weight`와 같은 기법의 약한 판. 색도 /90 → 100%. */
+                textShadow: "0.35px 0 0 currentColor, -0.35px 0 0 currentColor, 0 0.35px 0 currentColor",
               }}
               />
             </div>

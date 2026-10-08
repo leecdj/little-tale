@@ -137,10 +137,11 @@ test("크게 보기 예산이 PreviewStory와 어긋나지 않는다 — 하네�
   const src = await readFile(new URL("../pages/PreviewStory.tsx", import.meta.url), "utf8");
   const pill = src.match(/const IMMERSIVE_PILL_PX = (\d+);/);
   const pad = src.match(/const IMMERSIVE_PADDING_PX = (\d+);/);
-  assert.ok(pill && pad, "PreviewStory에서 크게 보기 상수를 못 찾았다 — 이름이 바뀌었으면 이 테스트도 고친다");
+  const bar = src.match(/const IMMERSIVE_BAR_PX = (\d+);/);
+  assert.ok(pill && pad && bar, "PreviewStory에서 크게 보기 상수를 못 찾았다 — 이름이 바뀌었으면 이 테스트도 고친다");
   assert.equal(Number(pill[1]), IMMERSIVE_CHROME.bottomBarPx, "떠 있는 알약 높이가 두 곳에서 다르다");
   assert.equal(Number(pad[1]), IMMERSIVE_CHROME.mainPaddingPx, "크게 보기 여백이 두 곳에서 다르다");
-  assert.equal(IMMERSIVE_CHROME.headerPx, 0, "크게 보기는 헤더를 걷는다");
+  assert.equal(Number(bar[1]), IMMERSIVE_CHROME.headerPx, "크게 보기 제목+X 바 높이가 두 곳에서 다르다");
 });
 
 /** 크게 보기는 평상시보다 **세로가 넓다** — 요구(스크롤 0)가 걸린 화면이 더 좁으면 애초에 성립 못 한다. */
