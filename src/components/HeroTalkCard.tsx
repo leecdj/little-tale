@@ -15,7 +15,7 @@ const ANSWER = ["응, 어제 민준이가 내 블록 탑", "무너뜨려서 울�
 
 /** 아이 쪽 동그라미 — 밀리 얼굴(묻는 쪽)과 헷갈리지 않게 아이 이름(«지우»)으로 선다. */
 export const ChildDot = ({ name, className = "" }: { name: string; className?: string }) => (
-  <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[hsl(var(--peach))] text-[11px] font-bold text-hero-ink ring-2 ring-white ${className}`}>
+  <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center talk-answer rounded-full bg-[hsl(var(--peach))] text-[11px] font-bold text-hero-ink ring-2 ring-white ${className}`}>
     {name}
   </span>
 );
@@ -42,7 +42,7 @@ export const HeroTalkCard = () => (
         </p>
       </div>
       <div className="mt-3 flex items-end justify-end gap-2">
-        <p className="w-fit max-w-[82%] rounded-[20px_20px_6px_20px] bg-[hsl(var(--peach))] px-4 py-2.5 text-[15px] lg:text-base font-semibold leading-snug text-hero-ink shadow-[0_8px_24px_rgba(220,110,70,.22)] break-keep">
+        <p className="w-fit max-w-[82%] talk-answer rounded-[20px_20px_6px_20px] bg-[hsl(var(--peach))] px-4 py-2.5 text-[15px] lg:text-base font-semibold leading-snug text-hero-ink shadow-[0_8px_24px_rgba(220,110,70,.22)] break-keep">
           {ANSWER[0]}<br />{ANSWER[1]}
         </p>
         <ChildDot name={AUTHOR} />
