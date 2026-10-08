@@ -498,7 +498,7 @@ const HomePage = () => {
                   className="ww-hero-weight inline-block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
                 >
-                  {/* [2026-10-08] 「아이가 만든 동화책」은 형광펜 밑줄, 「아이 생각」은 그라데이션. 두 줄 고정(폰·데스크탑). */}
+                  {/* [2026-10-08] 「아이가 만든 동화책」은 형광펜 밑줄, 「아이 생각」은 그라데이션(편집장 — 밑줄 유지). 두 줄 고정(폰·데스크탑). */}
                   <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이가 만든 동화책</span>으로,
                 </span>
                 <span
@@ -774,20 +774,16 @@ const HomePage = () => {
 
       {/* ========== 부모의 고민 → 우리가 푸는 방식 — [2026-10-08 랜딩] ==========
           타깃 고민 하나: «아이 마음을 알고 싶은데, 물어보면 대화가 안 된다.»
-          실제 책 장면 그림 위에 실제 속마음 질문 두 장(LandingTalkSpread) → «“몰라” 대신, 아이 이야기가 나와요.»
-          🔴 아이 대답은 지어내지 않는다(후기·사례 금지). */}
+          «그냥 물으면 vs 아이가 만든 동화로 물으면»(LandingTalkSpread) → «“몰라” 대신, 아이 이야기가 나와요.» → 3단계.
+          ⚠️ 아이 대답은 편집장 결정으로 지어낸 문안이다(실제 대답 수집 전) — 각 컴포넌트 머리 주석. */}
       <section className="px-4 sm:px-6 pb-14 sm:pb-16 pt-6 sm:pt-8">
         <div className="max-w-[1000px] mx-auto">
           <h2 className="ww-hero-weight text-center font-sans text-3xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
             “몰라” 한마디에,{' '}<br className="sm:hidden" /><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">대화가 끝나죠?</span>
           </h2>
 
-          {/* 막연한 질문(지움) 대신 → 아래 카드의 장면 질문. 대비는 여기 한 번만(카드마다 두면 지저분 — 편집장 2026-10-08). */}
-          <p className="mt-4 text-center text-base sm:text-xl text-muted-foreground break-keep">
-            <span className="line-through decoration-1">“오늘 어땠어?”</span> 대신, 이렇게 물어요.
-          </p>
-
-          <div className="mt-6">
+          {/* [2026-10-08 편집장] 대비는 아래 «그냥 물으면 vs 아이가 만든 동화로 물으면»이 진다 — 취소선 줄은 걷었다. */}
+          <div className="mt-8">
             <LandingTalkSpread />
           </div>
 
@@ -797,8 +793,37 @@ const HomePage = () => {
               “몰라” 대신, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 이야기가 나와요.</span>
             </p>
             <p className="mt-3 text-base sm:text-lg text-muted-foreground">
-              아이가 만든 책 속 장면으로 묻거든요.{' '}<br className="sm:hidden" />부모님은 아이 생각을 들으면 돼요.
+              자기가 만든 주인공 얘기니까,{' '}<br className="sm:hidden" />아이가 먼저 말을 꺼내요.
             </p>
+          </div>
+
+          {/* [2026-10-08 편집장] «아이가 만든»을 보이는 자리 — 그림 없는 글 카드 셋(주어는 전부 «아이가»). */}
+          <div className="mt-16">
+            <h2 className="ww-hero-weight text-center font-sans text-2xl sm:text-3xl font-bold tracking-tight text-foreground break-keep">
+              동화는 아이가 직접 만들어요
+            </h2>
+            <ol className="mt-7 grid gap-3 sm:gap-4 md:grid-cols-3">
+              {([
+                ['아이가 주인공을 정해요', '누가 이야기의 주인공이 될지, 아이가 직접 만들어요.'],
+                ['아이가 고른 대로 이야기가 이어져요', '아이가 고른 선택이 그대로 책 속 장면이 돼요.'],
+                ['마지막 장에서 속마음을 나눠요', '완성된 책 끝에 속마음 질문이 있어요. 부모님은 아이 대답을 들으면 돼요.'],
+              ] as const).map(([t, d], n) => (
+                <li key={t} className="flex gap-3 rounded-2xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/50 md:flex-col">
+                  <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[hsl(var(--peach)/.5)] text-sm font-bold text-primary-ink">{n + 1}</span>
+                  <div className="min-w-0">
+                    <p className="font-bold text-foreground break-keep">{t}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground break-keep">{d}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-8 flex flex-col items-center gap-2.5">
+              <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
+                <BookOpen className="w-5 h-5 mr-2" />
+                오늘 밤 이야기 만들기
+              </Button>
+              <p className="text-sm text-muted-foreground break-keep">15분이면 한 권 완성 · 미리보기 무료 · 완성할 때 9,900원</p>
+            </div>
           </div>
         </div>
       </section>
@@ -861,7 +886,7 @@ const HomePage = () => {
             {isChatPaywallCopyEnabled()
               ? '주인공과 이야기 앞부분은 무료예요.'
               : '주인공과 이야기 앞부분 미리보기는 무료예요.'}{' '}
-            <br className="sm:hidden" />책을 완성할 때 결제해요.
+            <br className="sm:hidden" />책을 완성할 때 9,900원이에요.
           </p>
           <div className="text-left">
             <div ref={creationRef} id="create" className="scroll-mt-20">
@@ -1010,6 +1035,13 @@ const HomePage = () => {
                 <p className="text-lg text-muted-foreground leading-relaxed px-4 sm:px-5 pb-4 sm:pb-5 -mt-1">{faq.a}</p>
               </details>
             ))}
+          </div>
+          {/* [2026-10-08] 다 읽고 내려온 부모의 마지막 행동 — 첫 화면과 같은 버튼·같은 문구로 시작 폼에 데려간다. */}
+          <div className="mt-10 flex justify-center">
+            <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
+              <BookOpen className="w-5 h-5 mr-2" />
+              오늘 밤 이야기 만들기
+            </Button>
           </div>
         </div>
       </section>
