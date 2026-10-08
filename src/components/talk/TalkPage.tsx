@@ -56,7 +56,7 @@ export function Lines({ lines, heroName, className }: { lines: readonly TalkLine
           {ln.map((p, j) =>
             typeof p === "string"
               ? <span key={j}>{fillHero(p, heroName)}</span>
-              : <span key={j} className="font-semibold text-book-dialogue">{fillHero(p.q, heroName)}</span>,
+              : <span key={j} className="font-dialogue text-[1.15em] font-bold text-book-dialogue">{fillHero(p.q, heroName)}</span>,
           )}
         </span>
       ))}
