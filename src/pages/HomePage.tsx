@@ -504,14 +504,14 @@ const HomePage = () => {
                   className="ww-hero-weight inline-block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
                 >
-                  {/* [2026-10-08] 「아이가 만든 동화책」은 형광펜 밑줄, 「아이 속마음」은 그라데이션(편집장 — 밑줄 유지 · 2026-10-09 «생각 → 속마음»). 두 줄 고정(폰·데스크탑). */}
-                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이가 만든 동화책</span>으로,
+                  {/* [2026-10-08] 「아이가 만든 동화」는 형광펜 밑줄, 「아이 속마음」은 그라데이션(편집장 — 밑줄 유지).
+                      [2026-10-09 편집장] «생각 → 속마음», 그리고 «재우기 전»·«책»을 빼고 짧게 — 「아이가 만든 동화로, / 아이 속마음을 들어요.」 두 줄 고정(폰·데스크탑). */}
+                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이가 만든 동화</span>로,
                 </span>
                 <span
                   className="ww-hero-weight block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '150ms', animationFillMode: 'backwards' }}
                 >
-                  재우기 전{' '}
                   <span className="ww-hero-weight-grad bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent">아이 속마음</span>을 들어요.
                 </span>
               </h1>
@@ -798,7 +798,8 @@ const HomePage = () => {
           {/* [2026-10-08 편집장] 제목(고민) → 카드 두 장(장면) → 이 줄(해결). 제목 아래 설명 줄은 걷었다 — 답은 카드 뒤에 한 번. */}
           <div className="mt-10 text-center break-keep">
             <p className="ww-hero-weight font-sans text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              “몰라” 대신, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 이야기가 나와요.</span>
+              {/* [2026-10-09 편집장] 폰에서는 「“몰라” 대신,」 / 「아이 이야기가 나와요.」 두 줄 — 쉼표 뒤에서 끊는다. sm+는 한 줄 그대로. */}
+              “몰라” 대신,<br className="sm:hidden" />{' '}<span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 이야기가 나와요.</span>
             </p>
             <p className="mt-3 text-base sm:text-lg text-muted-foreground">
               자기가 만든 주인공 얘기니까,{' '}<br className="sm:hidden" />아이가 먼저 말을 꺼내요.
