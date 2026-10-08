@@ -1072,7 +1072,9 @@ const SquareStoryCard = ({
       aria-label={ariaLabel}
       className="absolute inset-0 flex flex-col justify-end text-left"
     >
-      <span className="w-full bg-gradient-to-t from-ink/85 via-ink/40 to-transparent px-3 pb-2.5 pt-12 text-white">
+      {/* [2026-10-09 전수조사] 책장은 밤 화면 — 종전 갈색 잉크 스크림(ink/85→40)이 글 자리(카드 중간)에선 이미 옅어져
+          «~가 기다리고 있어요»·제목이 흰 초상 바탕 위에 흰 글자로 떴다. 남색 스크림을 더 높이·더 짙게 깐다. */}
+      <span className="w-full bg-gradient-to-t from-[hsl(232_46%_9%/0.94)] via-[hsl(232_46%_9%/0.72)] to-transparent px-3 pb-2.5 pt-20 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
         {who && (
           <span className="block truncate text-[11px] opacity-90">
             {withSubjectParticle(who)} 기다리고 있어요

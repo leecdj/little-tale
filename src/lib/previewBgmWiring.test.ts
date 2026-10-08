@@ -95,6 +95,7 @@ test("[미리보기 BGM] 배경음 버튼이 **챗과 같은 아이콘·색 상�
   assert.doesNotMatch(preview, /<Volume2\b/, "스피커 아이콘이 남아 있다 — 챗에서 그건 읽어주기다");
   // 상태 색은 그대로, hover만 상태 색으로 고정됐다(2026-08-05 — 터치 sticky hover가
   // 켜진 버튼을 회색으로 보이게 하던 결함. 챗 헤더와 같은 수정).
-  assert.match(preview, /text-muted-foreground opacity-40 hover:text-muted-foreground/, "꺼짐 색 상태가 없다");
-  assert.match(preview, /text-primary bg-primary\/5 hover:text-primary/, "켜짐 색 상태가 없다");
+  // [2026-10-09] 밤 틀에서 꺼짐(opacity-40)이 사라져 보여 75% + 테두리로, 켜짐도 바탕·테두리 한 단계 올렸다 — 계약(두 상태가 색으로 갈린다)은 그대로.
+  assert.match(preview, /text-muted-foreground opacity-75 ring-1 ring-inset ring-border hover:text-muted-foreground/, "꺼짐 색 상태가 없다");
+  assert.match(preview, /text-primary bg-primary\/15 ring-1 ring-inset ring-primary\/30 hover:text-primary/, "켜짐 색 상태가 없다");
 });

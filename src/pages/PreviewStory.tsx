@@ -3360,9 +3360,12 @@ const PreviewStory = () => {
             size="sm"
             aria-label="내 책장으로"
             onClick={() => navigate("/my-library")}
-            className="h-9 w-9 p-0 rounded-xl touch-target bg-peach/20 text-hero-ink hover:bg-peach/35 hover:text-hero-ink short:pointer-events-auto short:bg-peach/85 short:backdrop-blur-sm"
+            /* [2026-10-09 편집장 «데스크탑에선 책장 버튼에 "책장"이라고 쓰자»] 폰은 아이콘만(자리 아낌), sm+는 아이콘+글자.
+               밤 틀에서 종전 `bg-peach/20 + text-hero-ink`(진한 남색 글자)는 남색 위에서 회색 덩어리로 읽혀 금빛 유리로 바꿨다. */
+            className="h-9 w-9 sm:w-auto sm:gap-1.5 sm:px-3 p-0 rounded-xl touch-target bg-primary/15 text-primary ring-1 ring-inset ring-primary/30 hover:bg-primary/25 hover:text-primary short:pointer-events-auto short:bg-peach/85 short:text-hero-ink short:backdrop-blur-sm"
           >
             <BookOpen className="w-4 h-4" aria-hidden />
+            <span className="hidden sm:inline text-sm font-semibold">{bookLang === "en" ? "Bookshelf" : "책장"}</span>
           </Button>
           <h1 className="text-base font-bold text-foreground short:hidden">{storyTitle}</h1>
           <div className="flex items-center gap-1.5">
@@ -3387,8 +3390,8 @@ const PreviewStory = () => {
                 // 🔴 hover 색을 상태 색으로 고정 — 터치 기기는 탭한 요소가 :hover에 붙잡혀
                 //   켜져 있는 버튼이 회색으로 보인다(챗 헤더 버튼과 같은 수정·같은 근거).
                 sfx.muted
-                  ? "text-muted-foreground opacity-40 hover:text-muted-foreground hover:bg-muted/50"
-                  : "text-primary bg-primary/5 hover:text-primary hover:bg-primary/10",
+                  ? "text-muted-foreground opacity-75 ring-1 ring-inset ring-border hover:text-muted-foreground hover:bg-muted/50"
+                  : "text-primary bg-primary/15 ring-1 ring-inset ring-primary/30 hover:text-primary hover:bg-primary/20",
               )}
               onClick={sfx.toggleMuted}
               aria-pressed={!sfx.muted}

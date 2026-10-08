@@ -424,7 +424,9 @@ export const CheckoutSheet = ({
           /* 🔴 결제위젯이 붙으면 시트가 결제수단 목록만큼 길어져 390×844에서 버튼이 화면 밖으로
              나간다(중심 배치라 넘친 만큼이 위아래로 잘린다). dvh를 쓰는 이유: 모바일 주소창이
              접혔다 펴질 때 vh는 갱신되지 않아 잘린 채로 굳는다. */
-          className="max-h-[85dvh] overflow-y-auto sm:max-w-[420px]"
+          /* [2026-10-09 편집장 «결제 팝업도 밤으로»] 시트 틀은 밤(`theme-night` 토큰). 토스 결제위젯은 iframe이라
+             자기 색(흰 바탕)으로 그려진다 — 그 자리는 «흰 카드»로 남는 것이 정상이다. */
+          className="theme-night bg-background max-h-[85dvh] overflow-y-auto sm:max-w-[420px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {!adultVerified ? (

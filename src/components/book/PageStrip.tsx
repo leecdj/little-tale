@@ -346,6 +346,7 @@ function CellFace({ cell, imageUrl, drawing }: { cell: StripCell; imageUrl?: str
     return (
       <span
         aria-hidden
+        data-strip-tile
         className={cn(
           "grid h-full w-full place-items-center bg-peach/30",
           // 그리는 동안은 아이가 할 일이 없다 — 그 시간을 낱말놀이로 채우는 유인(결정 C-1).
@@ -372,6 +373,8 @@ function CellFace({ cell, imageUrl, drawing }: { cell: StripCell; imageUrl?: str
           ⚠️ 새 hex 0 — peach·SCENE_TOKENS 전부 기존 토큰(DESIGN §2).
         */}
         <span
+          /* `data-strip-badge` — 밤 화면에선 무지개 대신 금빛 네 농도(index.css). 낮은 종전 그대로. */
+          data-strip-badge={cell.slot}
           className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold tabular-nums text-white"
           style={{ backgroundColor: pieceColor(cell.slot - 1) }}
         >
