@@ -351,7 +351,7 @@ const HomePage = () => {
             지금이 적정"은 뒤집혔다 — nav CTA가 hero 그라데이션으로 커진 뒤 상단바가
             시각적으로 무거워져서, 24px로는 헤드라인이 바에 붙어 읽힌다.
             `sm:pt-10`(640px+)·`lg:pt-6`은 불변 — 지시 범위가 모바일이다. */}
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-10 lg:pt-6 pb-10 sm:pb-16 lg:pb-20">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-10 lg:pt-6 pb-10 sm:pb-12 lg:pb-4">
           {/* [2026-07-31] items-start → lg:items-center. 좌측 글 덩어리(459px)와 우측 생성
               카드(889px)의 높이 차가 커서, 위 맞춤이면 좌측 중심이 우측 중심보다 **215px 위**에
               뜬다(실측). 글이 화면 위쪽에 붕 떠 보이던 원인.
@@ -395,7 +395,7 @@ const HomePage = () => {
                  줄겠지»라고 생각하면 틀린다.
               ⚠️ 카드 구성을 바꾸면 **세 단계를 두 폭(1024·1440)에서 전부** 다시 재고 이 값을
                  갱신할 것. 딱 맞추지 말 것 — 서브픽셀·폰트 힌팅·줌으로 몇 px은 쉽게 뒤집힌다. */}
-          <div className="grid lg:grid-cols-[1fr,1fr] gap-8 lg:gap-14 items-start lg:items-center lg:py-16">
+          <div className="grid lg:grid-cols-[1fr,1fr] gap-8 lg:gap-14 items-start lg:items-center lg:pt-16 lg:pb-6">
             {/* Text — always first */}
             {/* 정렬은 그리드 규칙으로만 — 과거 lg:mt-[4.2cm](물리 단위 매직넘버)로 우측 카드에
                 억지로 맞췄으나, 한 창 크기에서만 맞고 스텝1↔2 카드 높이 변화 때 어긋났으며
@@ -776,7 +776,9 @@ const HomePage = () => {
           타깃 고민 하나: «아이 마음을 알고 싶은데, 물어보면 대화가 안 된다.»
           «그냥 물으면 vs 아이가 만든 동화로 물으면»(LandingTalkSpread) → «“몰라” 대신, 아이 이야기가 나와요.» → 3단계.
           ⚠️ 아이 대답은 편집장 결정으로 지어낸 문안이다(실제 대답 수집 전) — 각 컴포넌트 머리 주석. */}
-      <section className="px-4 sm:px-6 pb-14 sm:pb-16 pt-6 sm:pt-8">
+      {/* [2026-10-08 편집장 «모바일에서 히어로와 그 아래가 구분이 안 된다»] 크림(히어로) → 흰 물결 → 흰 «몰라» 섹션. */}
+      <WaveDivider fillClass="fill-card" />
+      <section className="bg-card px-4 sm:px-6 pb-14 sm:pb-16 pt-6 sm:pt-8">
         <div className="max-w-[1000px] mx-auto">
           <h2 className="ww-hero-weight text-center font-sans text-3xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
             “몰라” 한마디에,{' '}<br className="sm:hidden" /><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">대화가 끝나죠?</span>
