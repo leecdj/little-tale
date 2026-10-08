@@ -498,8 +498,8 @@ const HomePage = () => {
                   className="ww-hero-weight inline-block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
                 >
-                  {/* [2026-10-08] 「아이가 만든 동화책」은 형광펜 밑줄, 「아이 생각」은 그라데이션. 두 줄 고정(폰·데스크탑). */}
-                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이가 만든 동화책</span>으로,
+                  {/* [2026-10-08] 강조는 약속 하나 — 「아이 생각」(그라데이션)만. 「아이가 만든 동화책」 밑줄은 걷었다(강조가 둘이면 둘 다 약해진다). 두 줄 고정(폰·데스크탑). */}
+                  아이가 만든 동화책으로,
                 </span>
                 <span
                   className="ww-hero-weight block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
@@ -797,7 +797,7 @@ const HomePage = () => {
               “몰라” 대신, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 이야기가 나와요.</span>
             </p>
             <p className="mt-3 text-base sm:text-lg text-muted-foreground">
-              아이가 만든 책 속 장면으로 묻거든요.{' '}<br className="sm:hidden" />부모님은 아이 생각을 들으면 돼요.
+              자기가 만든 이야기라서,{' '}<br className="sm:hidden" />아이가 자기 얘기를 해요.
             </p>
           </div>
         </div>
@@ -861,7 +861,7 @@ const HomePage = () => {
             {isChatPaywallCopyEnabled()
               ? '주인공과 이야기 앞부분은 무료예요.'
               : '주인공과 이야기 앞부분 미리보기는 무료예요.'}{' '}
-            <br className="sm:hidden" />책을 완성할 때 결제해요.
+            <br className="sm:hidden" />책을 완성할 때 9,900원이에요.
           </p>
           <div className="text-left">
             <div ref={creationRef} id="create" className="scroll-mt-20">
@@ -1010,6 +1010,13 @@ const HomePage = () => {
                 <p className="text-lg text-muted-foreground leading-relaxed px-4 sm:px-5 pb-4 sm:pb-5 -mt-1">{faq.a}</p>
               </details>
             ))}
+          </div>
+          {/* [2026-10-08] 다 읽고 내려온 부모의 마지막 행동 — 첫 화면과 같은 버튼·같은 문구로 시작 폼에 데려간다. */}
+          <div className="mt-10 flex justify-center">
+            <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
+              <BookOpen className="w-5 h-5 mr-2" />
+              오늘 밤 이야기 만들기
+            </Button>
           </div>
         </div>
       </section>

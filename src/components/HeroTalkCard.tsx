@@ -87,6 +87,18 @@ import { LANDING_TALK_QUESTIONS } from "@/lib/talk/landingTalkDemo";
  * 🔴 더 줄이지 말 것 — 2800은 **가장 긴 질문을 소리 내지 않고 한 번 읽는 시간**에 맞춘 값이다
  *    (한국어 묵독 ≈ 초당 7~8자 · 이 셋의 최장 길이 기준). 이보다 짧으면 읽다 끊긴다.
  */
+/**
+ * [2026-10-08 편집장] 질문마다 **아이가 할 법한 대답** 한 줄 — 약속(«아이 생각을 들어요»)의 모양을 첫 화면에서 보인다.
+ * 🔴 **실제 사례가 아니라 지어낸 예시다**(편집장 결정 — 실제 대답 수집은 아직 안 한다). 화면에 「예시」 표시는 달지 않는다(편집장 2026-10-08).
+ *    실제 대답이 모이면 이 표를 실제 대답으로 바꾼다. 질문 목록(`LANDING_TALK_QUESTIONS`)이 바뀌면 여기 열쇠도 같이 바꾼다 —
+ *    짝이 없는 질문은 대답 줄 없이 질문만 선다(조용히 빈칸).
+ */
+const SAMPLE_ANSWERS: Record<string, string> = {
+  "너도 무언가 잘 안 돼서 떨린 적 있어?": "응, 발표할 때 손이 덜덜 떨렸어.",
+  "너도 올라가기 무서운 데가 있어?": "놀이터 그물 꼭대기! 아빠가 잡아 주면 갈 수 있어.",
+  "너도 아끼는 게 망가질까 봐 걱정한 적 있어?": "내 토끼 인형. 그래서 동생한테 안 빌려줘.",
+};
+
 const ROTATE_MS = 2800;
 
 const prefersReducedMotion = () => {
@@ -144,9 +156,10 @@ export const HeroTalkCard = () => {
             {questions.map((q, n) => (
               /* 🔴 보이는 줄과 **같은 활자 클래스**여야 한다(크기·굵기·행간). 하나라도 갈리면
                  이 사본이 재는 높이가 실제 줄의 높이가 아니게 돼 아래가 들썩인다. */
-              <p key={n} className={`text-base leading-snug break-keep ${n === 0 ? "" : "absolute inset-x-0 top-0"}`}>
-                {q}
-              </p>
+              <div key={n} className={n === 0 ? "" : "absolute inset-x-0 top-0"}>
+                <p className="text-base leading-snug break-keep">{q}</p>
+                {SAMPLE_ANSWERS[q] && <p className="mt-2 text-sm leading-snug break-keep">“{SAMPLE_ANSWERS[q]}”</p>}
+              </div>
             ))}
           </div>
           {/* 실제로 읽히는 한 줄. `aria-live`는 쓰지 않는다 — 자동으로 도는 장식을 스크린리더가
@@ -160,12 +173,15 @@ export const HeroTalkCard = () => {
                     그대로이므로 라벨(`text-xs`)과의 위계는 **크기와 굵기**가 이미 만든다.
                  ⚠️ `/90`보다 더 내리지 말 것: `--primary-ink`는 크림 위 5.51:1이라 여유가
                     크지 않다(같은 잉크의 대비 근거 = `StoryVarietyShowcase`의 킥커 주석). */}
-          <p
-            key={i}
-            className="absolute inset-x-0 top-0 animate-fade-in text-base leading-snug text-primary-ink/90 break-keep motion-reduce:animate-none"
-          >
-            {question}
-          </p>
+          <div key={i} className="absolute inset-x-0 top-0 animate-fade-in motion-reduce:animate-none">
+            <p className="text-base leading-snug text-primary-ink/90 break-keep">{question}</p>
+            {/* 아이 대답 — 질문(코랄 잉크)과 다른 목소리라 먹색. */}
+            {SAMPLE_ANSWERS[question] && (
+              <p className="mt-2 text-sm leading-snug text-foreground/85 break-keep">
+                “{SAMPLE_ANSWERS[question]}”
+              </p>
+            )}
+          </div>
         </div>
       </figure>
     </div>

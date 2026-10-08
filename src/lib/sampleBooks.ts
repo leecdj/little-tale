@@ -80,7 +80,8 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     id: "magic-s0B",
     language: "ko",
     title: "꼬마 요정을 웃게 할 수 있을까?",
-    authorName: "지안",
+    /* [2026-10-08] 지안 → 지우 — 광고(「지우가 만든 동화」)·랜딩 «몰라» 카드 배지와 같은 이름. */
+    authorName: "지우",
     heroName: "햇살",
     theme: "magic",
     background: "마법 숲",
