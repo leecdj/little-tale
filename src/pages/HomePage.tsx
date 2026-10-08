@@ -81,6 +81,8 @@ const HomePage = () => {
   const [priceArm] = useState(() => experimentArm());
 
   const scrollToCreation = () => {
+    /* [계측 2026-10-08] 랜딩 시작 버튼 클릭(세션 1회) — 이 함수(맨 아래 CTA)와 TopNav 「시작하기」(홈일 때) 두 곳이 쏜다. */
+    trackFunnel('landing_cta_clicked');
     creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
