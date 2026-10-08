@@ -11,9 +11,9 @@ import type { TalkLine } from '@/lib/talk/talkTypes';
  */
 /** 두 권 다 「마법 숲」 — s0A는 샘플 팝업에 없는 권이라 그림은 `public/assets/sample-books`에서 직접 쓴다. */
 const CARDS = [
-  /* 장면 말풍선만 랜딩용으로 줄였다(원문 3줄 → 2줄, 2번 카드와 같은 길이 — 편집장 2026-10-08). 질문(ask)은 원문 그대로. */
-  { bookId: 'magic-s0B', branch: 'B', page: 3, sayShort: [['{주인공:이가} 요정 곁에 앉아'], [{ q: '“많이 속상했구나.”' }, ' 했대.']] as readonly TalkLine[], alt: '책 속 장면: 속상한 꼬마 요정 곁에 앉은 주인공' },
-  { bookId: 'magic-s0A', branch: 'A', page: 7, sayShort: undefined, alt: '책 속 장면: 하늘로 올라가지 못한 별' },
+  /* 장면 말풍선만 랜딩용으로 줄였다(원문 3줄 → 2줄, 2번 카드와 같은 길이 — 편집장 2026-10-08). 질문도 폰 줄바꿈에 맞춰 편집장 문안으로. */
+  { bookId: 'magic-s0B', branch: 'B', page: 3, sayShort: [['{주인공:이가} 요정 곁에 앉아'], ['“많이 속상했구나.” 라고 말했어.']] as readonly TalkLine[], askShort: [['너도 친구가 속상해'], ['보인 적 있어?'], ['그때 너는 뭐라고 말해?']] as readonly TalkLine[], alt: '책 속 장면: 속상한 꼬마 요정 곁에 앉은 주인공' },
+  { bookId: 'magic-s0A', branch: 'A', page: 7, sayShort: undefined, askShort: undefined, alt: '책 속 장면: 하늘로 올라가지 못한 별' },
 ] as const;
 
 const HERO = '햇살';
@@ -22,7 +22,7 @@ const RESOLVED = CARDS.flatMap((c) => {
   const item = talk?.items.find((it) => it.scene.page === c.page);
   if (!item) return [];
   const img = `/assets/sample-books/${c.bookId}/p${String(c.page).padStart(2, '0')}.webp`;
-  return [{ ...c, item, img, say: c.sayShort ?? item.say }];
+  return [{ ...c, item, img, say: c.sayShort ?? item.say, ask: c.askShort ?? item.ask }];
 });
 
 export const LandingTalkSpread = () => {
@@ -37,7 +37,7 @@ export const LandingTalkSpread = () => {
             <div className="flex flex-col justify-center gap-2 bg-[hsl(40_45%_96%)] p-3">
               <span className="text-[11px] font-semibold tracking-[0.08em] text-primary-ink">{TALK_LABEL}</span>
               <div className="text-[12px] leading-snug text-muted-foreground break-keep"><Lines lines={c.say} heroName={HERO} /></div>
-              <div className="text-[14px] font-bold leading-snug text-foreground break-keep"><Lines lines={c.item.ask} heroName={HERO} /></div>
+              <div className="text-[14px] font-bold leading-snug text-foreground break-keep"><Lines lines={c.ask} heroName={HERO} /></div>
             </div>
           </div>
           {/* 데스크탑: 그림 위에 질문 말풍선 */}
@@ -54,7 +54,7 @@ export const LandingTalkSpread = () => {
                   <Lines lines={c.say} heroName={HERO} />
                 </div>
                 <div className="self-start rounded-[16px_16px_16px_5px] bg-white px-3.5 py-2 text-base font-semibold leading-snug text-foreground shadow-md break-keep">
-                  <Lines lines={c.item.ask} heroName={HERO} />
+                  <Lines lines={c.ask} heroName={HERO} />
                 </div>
               </div>
             </div>
