@@ -11,7 +11,7 @@ import { MessageCircleHeart } from "lucide-react";
 const AUTHOR = "지우";
 /* [2026-10-08 편집장] 랜딩 문안 — 책 3쪽 장면(우는 요정)에 기대어 «아이 자신의 최근 일»을 묻는다. 책 안 질문 원문은 그대로. */
 const QUESTION = ["너도 요정처럼", "친구 때문에 속상했던 적 있어?"] as const;
-const ANSWER = ["응, 민준이가 내 블록 탑", "무너뜨려서 울었어."] as const;
+const ANSWER = ["응, 어제 민준이가 내 블록 탑", "무너뜨려서 울었어."] as const;
 
 /** 아이 쪽 동그라미 — 밀리 얼굴(묻는 쪽)과 헷갈리지 않게 아이 이름(«지우»)으로 선다. */
 export const ChildDot = ({ name, className = "" }: { name: string; className?: string }) => (
