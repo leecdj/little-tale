@@ -21,18 +21,18 @@ export const ChildDot = ({ name, className = "" }: { name: string; className?: s
 );
 
 export const HeroTalkCard = () => (
-  <div className="mt-4 flex w-full justify-center sm:mt-5">
-    <figure className="w-full max-w-md rounded-3xl bg-card p-4 text-left shadow-[0_12px_32px_rgba(70,40,90,.10)] ring-1 ring-border/50">
-      <figcaption className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-primary-ink">
+  <div className="mt-8 flex w-full justify-center sm:mt-10">
+    <figure className="w-full max-w-md rounded-3xl bg-card p-4 lg:p-5 text-left shadow-[0_12px_32px_rgba(70,40,90,.10)] ring-1 ring-border/50">
+      <figcaption className="mb-3 flex items-center gap-1.5 text-xs lg:text-sm font-semibold text-primary-ink">
         <MessageCircleHeart className="h-4 w-4 shrink-0" aria-hidden />
-        <span>{AUTHOR} 작가의 동화, 속마음 질문</span>
+        <span>{AUTHOR} 작가 동화 속 속마음 질문</span>
       </figcaption>
-      <p className="ml-auto w-fit max-w-[85%] rounded-[16px_16px_5px_16px] bg-muted px-3.5 py-2 text-[15px] leading-snug text-foreground break-keep">
+      <p className="ml-auto w-fit max-w-[85%] rounded-[16px_16px_5px_16px] bg-muted px-3.5 py-2 text-[15px] lg:text-base leading-snug text-foreground break-keep">
         {QUESTION[0]}<br />{QUESTION[1]}
       </p>
       <div className="mt-2.5 flex items-end gap-2">
         <ChildDot name={AUTHOR} />
-        <p className="w-fit max-w-[80%] rounded-[16px_16px_16px_5px] bg-[hsl(var(--peach)/.45)] px-3.5 py-2 text-[15px] font-semibold leading-snug text-hero-ink break-keep">
+        <p className="w-fit max-w-[80%] rounded-[16px_16px_16px_5px] bg-[hsl(var(--peach)/.45)] px-3.5 py-2 text-[15px] lg:text-base font-semibold leading-snug text-hero-ink break-keep">
           {ANSWER[0]}<br />{ANSWER[1]}
         </p>
       </div>

@@ -23,12 +23,21 @@ export const LandingTalkSpread = () => (
     {/* 그냥 물으면 */}
     <div className="flex flex-col">
       <Label tone="muted">그냥 물으면</Label>
-      <div className="flex flex-1 flex-col justify-center gap-2.5 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/50">
-        <p className="ml-auto w-fit rounded-[16px_16px_5px_16px] bg-muted px-3.5 py-2 text-[15px] text-foreground">오늘 어땠어?</p>
-        <div className="flex items-end gap-2">
-          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-sm font-bold text-muted-foreground">…</span>
-          <p className="w-fit rounded-[16px_16px_16px_5px] bg-muted/70 px-3.5 py-2 text-[15px] text-muted-foreground">몰라.</p>
-        </div>
+      <div className="flex flex-1 flex-col justify-center gap-4 rounded-3xl bg-card p-5 md:p-6 shadow-sm ring-1 ring-border/50">
+        {/* 폰은 한 번만, 데스크탑은 «묻고 또 물어도 몰라»를 세 번 — 오른쪽 카드 높이만큼 빈칸이 생기던 자리(편집장 2026-10-08). */}
+        {([
+          ['오늘 어땠어?', '몰라.', true],
+          ['유치원에서 뭐 했어?', '그냥…', false],
+          ['친구랑은 재밌게 놀았어?', '몰라.', false],
+        ] as const).map(([q, a, phone]) => (
+          <div key={q} className={phone ? 'flex flex-col gap-2.5' : 'hidden md:flex flex-col gap-2.5'}>
+            <p className="ml-auto w-fit rounded-[16px_16px_5px_16px] bg-muted px-3.5 py-2 text-[15px] text-foreground">{q}</p>
+            <div className="flex items-end gap-2">
+              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-sm font-bold text-muted-foreground">…</span>
+              <p className="w-fit rounded-[16px_16px_16px_5px] bg-muted/70 px-3.5 py-2 text-[15px] text-muted-foreground">{a}</p>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
 
