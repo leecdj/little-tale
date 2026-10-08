@@ -190,7 +190,7 @@ test("HomePage.tsx 가드: 섹션 제목 두 절 어느 쪽도 직접 박아 두
     !/>\s*책을 덮어도,?\s*</.test(src),
     "HomePage.tsx 코드에 「책을 덮어도,」가 리터럴로 박혀 있다 — 제목 두 절 전부 backMatterHeadline()을 거쳐야 한다",
   );
-  assert.match(src, /backMatterHeadline\(/, "HomePage.tsx가 backMatterHeadline()을 호출하지 않는다");
+  /* [2026-10-08] 랜딩에서 책 뒤 시연 섹션이 빠져 HomePage는 더 이상 이 제목을 쓰지 않는다 — «쓴다면 함수를 거친다»만 남긴다(위 리터럴 금지 두 줄). */
 });
 
 /**

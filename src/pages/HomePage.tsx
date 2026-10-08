@@ -16,7 +16,6 @@ import {
   SERVICE_DELIVERY_PERIOD_LABEL,
 } from '@/lib/checkoutProduct';
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from '@/lib/storyConstants';
-import { backMatterHeadline } from '@/lib/backMatterCopy';
 import { isBookTalkEnabled } from '@/lib/bookTalkFlag';
 import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
@@ -62,13 +61,13 @@ const HomePage = () => {
   const { navigateTo } = useAppNavigation();
   const creationRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<1 | 2>(1);
-  const [character, setCharacter] = useState<Character | null>(null);
+  const [characterState, setCharacter] = useState<Character | null>(null);
+  const character = characterState;
   const [theme, setTheme] = useState('');
   const [language, setLanguage] = useState('ko');
   /** UI에서 레벨 선택 제거 — 기본 sprout(4-6세). StoryStudio·API는 storyLevel || 'sprout' 폴백. */
   const defaultStoryLevel = 'sprout';
   /** 책 뒤 시연 섹션 제목 — 두 절 전부가 단일 소스에서 온다(`backMatterCopy.ts` · Task 17). */
-  const backMatterHead = backMatterHeadline(isBookTalkEnabled());
   /**
    * 랜딩 가격 실험의 군(편집장 결정 1-A, 2026-09-17) — 마운트에 한 번 읽는다. 계측(`trackFunnel`)이
    * 찍는 `variant`와 **같은 함수**라 «본 문구»와 «집계된 군»이 어긋날 수 없다. 활성 실험이 없으면
@@ -217,7 +216,8 @@ const HomePage = () => {
    */
   const pendingStartRef = useRef<{ finalTheme: string; finalLanguage: string } | null>(null);
 
-  const handleStartStory = useCallback((finalTheme: string, finalLanguage: string) => {
+  const handleStartStory = useCallback((finalTheme: string, finalLanguage: string, characterOverride?: Character) => {
+    const character = characterOverride ?? characterState;
     // 클릭 제스처에서 오디오 언락 — SPA라 플래그가 라우트 전환을 넘어 유지 → Q1 버블부터 자동재생 허용
     unlockAudioOnGesture();
     // 이야기 1권 범위 세션 키 정리 — navigate **전에** 해야 한다.
@@ -283,7 +283,7 @@ const HomePage = () => {
       state: { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel, variationSeed },
       // storyBible 제거 — StoryStudio가 랜덤 스타일로 구성 + 초상 백그라운드 생성
     });
-  }, [navigate, character, authLoading, isLoggedIn]);
+  }, [navigate, characterState, authLoading, isLoggedIn]);
   // 세션이 확정되면 예약된 시작을 이어서 진행한다(체감 지연 없이).
   useEffect(() => {
     if (authLoading || !pendingStartRef.current) return;
@@ -297,13 +297,19 @@ const HomePage = () => {
   /* [2026-10-08 테마 먼저] 1단계(테마) → 2단계(주인공). 2단계 마무리는 `setCharacter` 직후라 같은 렌더의
      `character`가 아직 옛 값이다 — 그래서 «시작 대기» 표시만 세우고, 주인공이 들어온 다음 렌더에서 시작한다. */
   const handleThemePicked = useCallback(() => setStep(2), []);
-  const [startPending, setStartPending] = useState(false);
-  const handleCharacterDone = useCallback(() => setStartPending(true), []);
-  useEffect(() => {
-    if (!startPending || !character || !theme) return;
-    setStartPending(false);
-    handleStartStory(theme, language);
-  }, [startPending, character, theme, language, handleStartStory]);
+  /**
+   * 2단계 마무리 = 실제 시작. **클릭 안에서 동기로** 시작한다(검수 지적) — effect로 미루면
+   * `unlockAudioOnGesture`가 사용자 제스처 밖에서 돌 수 있다(iOS · Q1 무음). 주인공은 인자로 직접 받는다.
+   * 🔒 재진입 가드는 ref다(PRD-P0-001 — state 가드는 같은 tick 연타를 못 막는다). 3초 안전 해제.
+   */
+  const startingRef = useRef(false);
+  const handleCharacterDone = useCallback((c: Character) => {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    window.setTimeout(() => { startingRef.current = false; }, 3000);
+    setCharacter(c);
+    handleStartStory(theme, language, c);
+  }, [theme, language, handleStartStory]);
 
   return (
     /* `landing-dusk` — 랜딩만 «잠들기 전» 노을 톤(index.css). 공용 토큰은 그대로라 다른 화면은 안 바뀐다. */
@@ -541,7 +547,7 @@ const HomePage = () => {
                 {/* [2026-08-30 편집장] 「약 15분 소요」 → **「모바일·PC」**(세 장 유지, 자리 교체).
                     첫 화면에서 답할 질문이 «얼마나 걸리나»에서 «내 기기에서 되나»로 바뀌었다 —
                     부모가 폰으로 광고를 보고 들어오므로 "이건 PC로만 되는 거 아냐"가 먼저 걸린다.
-                    🔴 시간 약속이 사라진 것은 아니다: **1단계 `StepMark`의 meta(「약 15분」)**와
+                    🔴 시간 약속이 사라진 것은 아니다: **FAQ(「약 15분 정도」) 한 곳**이 진다 — [2026-10-08] 1단계 `StepMark`는 시연 섹션과 함께 빠졌다. 종전 문장: 1단계 StepMark의 meta와
                        FAQ(「약 15분 정도」)가 그대로 들고 있다. 종전엔 그 값을 HOW IT WORKS 섹션의
                        1단계 메타 칩이 졌는데, 그 섹션이 2026-09-23에 은퇴하면서 값이 시연 1단계
                        라벨로 **이관**됐다(그 은퇴 주석). 다만 **첫 화면에는 없어졌다** —
@@ -819,7 +825,7 @@ const HomePage = () => {
           히어로 배지에 있어** 손실이 작다고 봤는데, 2026-08-30에 그 배지가 「모바일·PC」로
           교체되면서 **첫 화면의 시간 신호는 0이 됐다**(근거는 그 배지 주석 — 첫 질문이
           «얼마나 걸리나»에서 «내 기기에서 되나»로 바뀌었다는 편집장 판단). 시간 약속은 이제
-          **바로 아래 1단계 `StepMark`의 meta**와 FAQ **둘만** 진다 — 그 둘 중 하나라도 빼면
+          **FAQ 하나만** 진다([2026-10-08] 1단계 StepMark는 시연 섹션과 함께 빠졌다) — 그 둘 중 하나라도 빼면
           제품이 소요 시간을 어디서도 말하지 않게 되므로, 손대기 전에 여기를 먼저 읽을 것.
 
           논지 순서도 맞다: 선언문이 **주장**이고 "왜"의 4카드가 **근거**인데,

@@ -72,6 +72,14 @@ test("🔒 `이야기 시작!` 재진입 가드가 state가 아니라 ref다", (
   assert.match(src, /startingRef\.current = false; setStarting\(false\); \}, 3000\)/, "안전 해제가 사라지면 죽은 버튼이 될 수 있다");
 });
 
+test("🔒 [테마 먼저 2026-10-08] 랜딩 실제 시작(2단계 마무리)도 ref 재진입 가드 + 3초 안전 해제", () => {
+  const src = read("../pages/HomePage.tsx");
+  const body = src.slice(src.indexOf("const handleCharacterDone"));
+  assert.match(body, /if \(startingRef\.current\) return;/, "랜딩 시작 경로의 ref 재진입 가드가 사라졌다");
+  assert.match(body, /startingRef\.current = true;/, "동기 잠금이 사라졌다");
+  assert.match(body, /startingRef\.current = false; \}, 3000\)/, "안전 해제가 사라지면 죽은 버튼이 될 수 있다");
+});
+
 test("🔒 이름·자유입력 3종에 길이 상한이 있다", () => {
   const src = read("../components/BookCreationCard.tsx");
   assert.match(src, /const NAME_MAX = 12/);

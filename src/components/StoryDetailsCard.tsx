@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { ArrowLeft, Globe } from 'lucide-react';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
+import { trackFunnel } from '@/lib/funnelClient';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { useAuth } from '@/hooks/useAuth';
 import { SKIP_SIGNATURE_STEP } from '@/components/BookCreationCard';
@@ -63,6 +64,11 @@ export const StoryDetailsCard = ({
   first = false,
 }: StoryDetailsCardProps) => {
   const [localTheme, setLocalTheme] = useState(theme);
+  /* [계측 2026-10-08 테마 먼저] 첫 단계면 «폼 첫 손대기»는 테마 고르기다 — 마운트 때 값에서 바뀌면 센다(세션 1회). */
+  const initialThemeRef = useRef(theme);
+  useEffect(() => {
+    if (first && localTheme && localTheme !== initialThemeRef.current) trackFunnel('creation_form_started');
+  }, [first, localTheme]);
   const [localLanguage, setLocalLanguage] = useState(language || 'ko');
   // 게이트 예고 문구를 로그인 안 한 사람에게만 보인다 (아래 렌더 주석 참조).
   const { isLoggedIn, loading: authLoading } = useAuth();
