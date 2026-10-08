@@ -37,13 +37,6 @@ export interface TalkPageProps {
   tts: AppendixTtsScope;
   variant: "desk" | "phone";
   className?: string;
-  /**
-   * [2026-10-08 랜딩] 도움말을 펼친 채로·특정 다음 말(«모른다고 하면» 등)을 고른 채로 시작한다.
-   * 책 안에서는 쓰지 않는다(기본 = 접힘·미선택 그대로). 랜딩 «몰라» 섹션이 desk 변형에서만 켠다 —
-   * phone 변형의 도움말은 시트라 펼친 채 시작하면 화면을 덮는다.
-   */
-  initialHelpOpen?: boolean;
-  initialFollow?: number;
 }
 
 /**
@@ -99,13 +92,13 @@ export function talkPageCopy(lang: TalkPageProps["lang"]) {
     : { milli: "밀리", help: "부모님을 위한 도움말", learn: "알 수 있는 것", why: "묻는 이유", mark: TALK_LABEL, read: "읽어줄게" };
 }
 
-export function TalkPage({ item, heroName, lang, position, total, roomy, narrow, tts, variant, className, initialHelpOpen = false, initialFollow }: TalkPageProps) {
+export function TalkPage({ item, heroName, lang, position, total, roomy, narrow, tts, variant, className }: TalkPageProps) {
   /* 🔴 **아이가 보는 글자만 갈린다.** 부모 영역(도움말·칩)의 «내용»은 저작이 언어별로 들고
      있고(`content/talk/en/`), 여기서 갈리는 것은 **틀 문구**다 — 부록이 같은 축으로
      갈리는 선례 그대로(`AppendixSlotPage` · `ListenAndFind` · `ParentTalkCard`). */
   const T = talkPageCopy(lang);
-  const [open, setOpen] = useState(initialHelpOpen);
-  const [picked, setPicked] = useState<number | null>(initialFollow ?? null);
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null);
   const { play } = useAppendixAudio(true, tts);
   const phone = variant === "phone";
   /**

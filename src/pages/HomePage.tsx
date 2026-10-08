@@ -731,7 +731,7 @@ const HomePage = () => {
                 <div className="flex w-fit flex-col items-center">
                   {/* [2026-10-08 편집장] 표지를 누르면 **그 책이 바로 열린다**(샘플 팝업) — 종전 「샘플 동화책 보기」 버튼(아래 섹션으로
                       스크롤)을 걷었다. 가운데 권엔 손 배지로 «눌러도 된다»를 말한다. */}
-                  <div className="flex items-end -space-x-5">
+                  <div className="flex items-end -space-x-5 xl:-space-x-6">
                     {SAMPLE_BOOKS.map((book, i) => (
                       <button
                         key={book.id}
@@ -748,7 +748,7 @@ const HomePage = () => {
                           i === 1 ? 'z-10 scale-[1.06]' : i === 0 ? '-rotate-6' : 'rotate-6',
                         )}
                       >
-                        <SampleCoverArt book={book} sizeClassName="w-[163px] h-[163px]" />
+                        <SampleCoverArt book={book} sizeClassName="w-[163px] h-[163px] xl:w-[196px] xl:h-[196px]" />
                         {i === 1 && (
                           <>
                             <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
@@ -771,8 +771,7 @@ const HomePage = () => {
 
       {/* ========== 부모의 고민 → 우리가 푸는 방식 — [2026-10-08 랜딩] ==========
           타깃 고민 하나: «아이 마음을 알고 싶은데, 물어보면 대화가 안 된다.»
-          지금(막연한 질문 → «몰라») 한 줄 → **실제 책 속마음 질문 펼침**(LandingTalkSpread = 제품 TalkPage 그대로).
-          그 쪽의 「부모님을 위한 도움말」에 «모른다고 하면» 다음 말이 실제로 들어 있다.
+          실제 책 장면 그림 위에 실제 속마음 질문 두 장(LandingTalkSpread) → «“몰라” 대신, 아이 이야기가 나와요.»
           🔴 아이 대답은 지어내지 않는다(후기·사례 금지). */}
       <section className="px-4 sm:px-6 pb-14 sm:pb-16 pt-6 sm:pt-8">
         <div className="max-w-[1000px] mx-auto">
@@ -780,13 +779,18 @@ const HomePage = () => {
             “몰라.” 한마디에,{' '}<br className="sm:hidden" /><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">대화가 끝나죠?</span>
           </h2>
 
-          {/* [2026-10-08 편집장 「워딩이 많고 지저분」] 제목이 고민을 말하고, 한 줄이 답을 말하고, 나머지는 책 쪽이 보여 준다. */}
-          <p className="mt-4 text-center text-base sm:text-xl text-muted-foreground break-keep">
-            리틀테일은 아이가 만든 책에서 <span className="font-semibold text-foreground bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이의 생각</span>을 물어요.
-          </p>
-
-          <div className="mt-6">
+          <div className="mt-8">
             <LandingTalkSpread />
+          </div>
+
+          {/* [2026-10-08 편집장] 제목(고민) → 카드 두 장(장면) → 이 줄(해결). 제목 아래 설명 줄은 걷었다 — 답은 카드 뒤에 한 번. */}
+          <div className="mt-10 text-center break-keep">
+            <p className="ww-hero-weight font-sans text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              “몰라” 대신, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 이야기가 나와요.</span>
+            </p>
+            <p className="mt-3 text-base sm:text-lg text-muted-foreground">
+              아이가 만든 책 속 장면으로 묻거든요.{' '}<br className="sm:hidden" />부모님은 아이 생각을 들으면 돼요.
+            </p>
           </div>
         </div>
       </section>
