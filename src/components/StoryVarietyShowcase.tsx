@@ -210,7 +210,7 @@ interface StoryVarietyShowcaseProps {
  */
 export const StoryVarietyShowcase = ({ books, onOpen, showThemes = true }: StoryVarietyShowcaseProps) => {
   return (
-    <div className={showThemes ? 'grid md:grid-cols-2 lg:grid-cols-[1fr_280px] gap-10 md:gap-8 lg:gap-12 items-center' : 'flex justify-center'}>
+    <div className={showThemes ? 'grid md:grid-cols-2 lg:grid-cols-[1fr_280px] gap-10 md:gap-8 lg:gap-12 items-center' : 'w-full'}>
       {/* ── 좌: 완성본 3권 — 히어로와 같은 UI, 크기만 다르다 ───────────── */}
       {/* 🔴 **겹치지 않는다** [2026-09-04, 두 번 고쳐서 여기 왔다].
           ① 표지에 제목이 얹히면서 종전 겹침(−16/−24/−40px)이 바깥 두 권의 제목을 글자 단위로
@@ -239,8 +239,36 @@ export const StoryVarietyShowcase = ({ books, onOpen, showThemes = true }: Story
           둘 다 +8px다. 표지는 «물건»이고 목록은 «명세»라 같은 덩어리로 붙어 읽히면 안 된다.
           ⚠️ [2026-09-23 정정] 폰에서는 목록이 통째로 숨으므로 이 간격은 **데스크탑에서만** 일을
              한다(자식이 하나면 `gap`은 적용되지 않는다). */}
-      <div className="flex flex-col items-center gap-9 lg:gap-10">
-      <div className="group flex items-end justify-center -space-x-5">
+      <div className="flex w-full min-w-0 flex-col items-center gap-9 lg:gap-10">
+      {/* ── 폰: 가로 넘김(스와이프) — 한 권씩 크게, 다음 권이 오른쪽에 살짝 보인다 ──────────
+          [2026-10-08 편집장] 「모바일은 책을 swipe … 다양한 거 볼 수 있게」. 부채(겹침)로 세 권을
+          104px에 욱여넣던 것을 한 권 ≈ 68vw(390에서 265px)로 키웠다. 「다음 권이 비어져 보이는 것」이
+          넘길 수 있다는 신호다 — 그래서 칸 폭을 100%가 아니라 68vw로 둔다. 누르면 그 책이 열린다(부채와 같은 동작). */}
+      <div
+        className="sm:hidden -mx-4 flex w-[calc(100%+2rem)] snap-x snap-mandatory gap-4 overflow-x-auto px-[16vw] pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label="샘플 동화책 — 옆으로 넘겨 보세요"
+      >
+        {books.slice(0, 3).map((book, i) => (
+          <button
+            key={book.id}
+            type="button"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              onOpen(book, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            }}
+            aria-label={`${book.authorName} 작가의 동화책 「${book.title}」 읽어보기`}
+            className="relative shrink-0 snap-center rounded-xl shadow-[0_10px_28px_rgba(0,0,0,.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[.98]"
+          >
+            <SampleCoverArt book={book} sizeClassName="w-[68vw] h-[68vw] max-w-[300px] max-h-[300px]" />
+            {i === 0 && (
+              <span aria-hidden className="pointer-events-none absolute -bottom-2 -right-2 z-20 block h-10 w-10 rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
+                <Pointer className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 text-primary-foreground" strokeWidth={2.2} />
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="group hidden sm:flex items-end justify-center -space-x-5">
         {books.slice(0, 3).map((book, i) => (
           <button
             key={book.id}
@@ -269,7 +297,7 @@ export const StoryVarietyShowcase = ({ books, onOpen, showThemes = true }: Story
                 (`SampleCoverArt` 헤더). 그림만 걸어 두면 «무슨 책인지 모르는 그림 세 장»이 된다. */}
             <SampleCoverArt
               book={book}
-              sizeClassName="w-[104px] h-[104px] sm:w-[140px] sm:h-[140px] md:w-[116px] md:h-[116px] lg:w-[236px] lg:h-[236px]"
+              sizeClassName="sm:w-[180px] sm:h-[180px] md:w-[210px] md:h-[210px] lg:w-[300px] lg:h-[300px]"
             />
             {/* 가운데 한 장만 빛이 훑는다 — 히어로와 같은 신호("여기 있다"). ChoiceCards의 ww-card-shimmer 재사용. */}
             {i === 1 && (
@@ -331,16 +359,8 @@ export const StoryVarietyShowcase = ({ books, onOpen, showThemes = true }: Story
              다시 숨기려 들면 그 대가부터 읽을 것.
           🔴 **[2026-10-07 편집장 12차] 폰에서 다시 숨겼다** — 「모바일에서 한 권에 담기는 것 … 이거
              없애」. 위 «잃는 것»을 알고 내린 판정이다. `sm`부터는 그대로 선다. */}
-      {/* [2026-10-08 랜딩 개편] 책 구성은 접어 둔다 — 「책 구성 보기」를 누르면 펼쳐진다. */}
-      <details className="group/vs w-full text-center">
-        <summary className="mx-auto inline-flex cursor-pointer list-none items-center gap-1 rounded-full bg-peach/20 px-4 py-2 text-base font-semibold text-hero-ink hover:bg-peach/35 [&::-webkit-details-marker]:hidden">
-          책 구성 보기
-          <span aria-hidden className="transition-transform group-open/vs:rotate-180">▾</span>
-        </summary>
-        <div className="mt-5">
-          <LandingValueStack />
-        </div>
-      </details>
+      {/* [2026-10-08 랜딩 개편 2차] 「책 구성 보기」(한 권에 담기는 것)를 랜딩에서 뺐다 — 편집장
+          「이거도 다 없애고」. 구성 수는 결제 시트·판매 상품 안내가 계속 센다(`LANDING_VALUE_STACK`). */}
       </div>
 
       {/* ── 우: 테마 6종 · 배경 배지 ─────────────────────────────────── */}
