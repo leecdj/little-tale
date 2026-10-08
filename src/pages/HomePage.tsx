@@ -511,7 +511,7 @@ const HomePage = () => {
                   className="ww-hero-weight block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '150ms', animationFillMode: 'backwards' }}
                 >
-                  잠들기 전{' '}
+                  재우기 전{' '}
                   <span className="ww-hero-weight-grad bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent">아이 생각</span>을 들어요.
                 </span>
               </h1>

@@ -6,7 +6,7 @@
  * - 대답 = 🔴 **지어낸 문안**이다(편집장 결정 — 실제 대답 수집 전). 실제 대답이 모이면 바꾼다.
  * 작가 이름은 광고(「지우가 만든 동화」)·«몰라» 카드·표지와 같은 «지우» 하나다.
  */
-import { BookOpen, MessageCircleHeart } from "lucide-react";
+import { BookOpen } from "lucide-react";
 
 const AUTHOR = "지우";
 /* [2026-10-08 편집장] 랜딩 문안 — 책 3쪽 장면(우는 요정)에 기대어 «아이 자신의 최근 일»을 묻는다. 책 안 질문 원문은 그대로. */
@@ -21,32 +21,30 @@ export const ChildDot = ({ name, className = "" }: { name: string; className?: s
 );
 
 /**
- * [2026-10-08 편집장 «배경이랑 안 이쁘다»] 흰 상자를 걷었다 — 말풍선 둘이 히어로 바탕 위에 바로 뜬다.
- * 질문 = 책(펼친 책 아이콘)이 묻는 흰 풍선(왼쪽), 대답 = 지우가 하는 살구 풍선(오른쪽). 라벨은 위 가운데 작은 알약.
+ * [2026-10-08 편집장 «쪼개 두니 지저분하다 — 밤 테마에 맞게»] 말풍선·아이콘·동그라미로 흩어 놓던 것을
+ * **카드 한 장**으로 묶는다: 위 라벨 → 큰 따옴표와 질문(크림) → 별 하나가 박힌 가는 선 → 지우의 대답(금빛).
+ * 밤 바탕에서는 반투명 남색 유리 카드(.landing-night .bg-card)로 뜬다.
  */
 export const HeroTalkCard = () => (
   <div className="mt-8 flex w-full justify-center sm:mt-10">
-    <figure className="w-full max-w-md">
-      <figcaption className="mb-3.5 flex justify-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1 text-xs lg:text-sm font-semibold text-primary-ink shadow-sm ring-1 ring-primary/10 backdrop-blur">
-          <MessageCircleHeart className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          {AUTHOR} 작가 동화 속 속마음 질문
-        </span>
+    <figure className="relative w-full max-w-md rounded-3xl bg-card px-5 py-5 sm:px-6 text-left shadow-[0_18px_44px_-12px_rgba(0,0,0,.45)] ring-1 ring-white/10">
+      <figcaption className="flex items-center gap-1.5 text-xs lg:text-sm font-semibold tracking-wide text-primary-ink">
+        <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        {AUTHOR} 작가 동화 속 속마음 질문
       </figcaption>
-      <div className="flex items-end gap-2">
-        <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-primary-ink shadow-sm ring-1 ring-border/60">
-          <BookOpen className="h-4 w-4" />
-        </span>
-        <p className="w-fit max-w-[82%] rounded-[20px_20px_20px_6px] bg-white px-4 py-2.5 text-[15px] lg:text-base leading-snug text-foreground shadow-[0_8px_24px_rgba(70,40,90,.10)] break-keep">
-          {QUESTION[0]}<br />{QUESTION[1]}
-        </p>
+      <p className="mt-3 text-[17px] lg:text-lg font-semibold leading-snug text-foreground break-keep">
+        <span aria-hidden className="mr-1 font-serif text-2xl leading-none text-primary-ink/80">“</span>
+        {QUESTION[0]}<br />{QUESTION[1]}
+      </p>
+      <div aria-hidden className="my-4 flex items-center gap-2 text-primary-ink/60">
+        <span className="h-px flex-1 bg-current opacity-40" />
+        <span className="text-[10px]">✦</span>
+        <span className="h-px flex-1 bg-current opacity-40" />
       </div>
-      <div className="mt-3 flex items-end justify-end gap-2">
-        <p className="w-fit max-w-[82%] talk-answer rounded-[20px_20px_6px_20px] bg-[hsl(var(--peach))] px-4 py-2.5 text-[15px] lg:text-base font-semibold leading-snug text-hero-ink shadow-[0_8px_24px_rgba(220,110,70,.22)] break-keep">
-          {ANSWER[0]}<br />{ANSWER[1]}
-        </p>
-        <ChildDot name={AUTHOR} />
-      </div>
+      <p className="flex items-start gap-2.5 break-keep">
+        <span className="talk-answer mt-0.5 shrink-0 rounded-full bg-[hsl(var(--peach))] px-2.5 py-0.5 text-xs font-bold text-hero-ink">{AUTHOR}</span>
+        <span className="text-[16px] lg:text-[17px] leading-snug text-primary-ink">{ANSWER[0]}<br />{ANSWER[1]}</span>
+      </p>
     </figure>
   </div>
 );
