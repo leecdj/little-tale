@@ -10,13 +10,15 @@
 import { MessageCircleHeart } from "lucide-react";
 
 const AUTHOR = "지우";
-const QUESTION = "너도 친구가 속상해 보인 적 있어?";
-const ANSWER = "응! 하윤이가 울어서 꼭 안아 줬어.";
+/* 책 3쪽 질문 원문 두 줄 — 앞줄만 떼면 대답(«뭐라고 말해 줬는지»)과 짝이 안 맞는다(편집장 2026-10-08). */
+const QUESTION = ["너도 친구가 속상해 보인 적 있어?", "그때 너는 뭐라고 말해 줘?"] as const;
+/* 책 속 햇살의 말(«많이 속상했구나»)을 아이가 따라 하는 대답 — 장면과 이어진다. */
+const ANSWER = "하윤이가 울길래 “많이 속상했구나” 해 줬어.";
 
-/** 아이 쪽 동그라미 — 밀리 얼굴(묻는 쪽)과 헷갈리지 않게 이름 첫 글자로 선다. */
+/** 아이 쪽 동그라미 — 밀리 얼굴(묻는 쪽)과 헷갈리지 않게 아이 이름(«지우»)으로 선다. */
 export const ChildDot = ({ name, className = "" }: { name: string; className?: string }) => (
-  <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[hsl(var(--peach))] text-sm font-bold text-hero-ink ring-2 ring-white ${className}`}>
-    {name.slice(-1)}
+  <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[hsl(var(--peach))] text-[11px] font-bold text-hero-ink ring-2 ring-white ${className}`}>
+    {name}
   </span>
 );
 
@@ -28,7 +30,7 @@ export const HeroTalkCard = () => (
         <span>{AUTHOR} 작가의 동화, 마지막 장 속마음 질문</span>
       </figcaption>
       <p className="ml-auto w-fit max-w-[85%] rounded-[16px_16px_5px_16px] bg-muted px-3.5 py-2 text-[15px] leading-snug text-foreground break-keep">
-        {QUESTION}
+        {QUESTION[0]}<br />{QUESTION[1]}
       </p>
       <div className="mt-2.5 flex items-end gap-2">
         <ChildDot name={AUTHOR} />

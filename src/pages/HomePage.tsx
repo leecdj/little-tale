@@ -498,8 +498,8 @@ const HomePage = () => {
                   className="ww-hero-weight inline-block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
                 >
-                  {/* [2026-10-08] 강조는 약속 하나 — 「아이 생각」(그라데이션)만. 「아이가 만든 동화책」 밑줄은 걷었다(강조가 둘이면 둘 다 약해진다). 두 줄 고정(폰·데스크탑). */}
-                  아이가 만든 동화책으로,
+                  {/* [2026-10-08] 「아이가 만든 동화책」은 형광펜 밑줄, 「아이 생각」은 그라데이션(편집장 — 밑줄 유지). 두 줄 고정(폰·데스크탑). */}
+                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이가 만든 동화책</span>으로,
                 </span>
                 <span
                   className="ww-hero-weight block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
