@@ -182,10 +182,11 @@ export const ChatStageDemo = () => {
   const windowed = items.slice(Math.max(0, items.length - WINDOW_LG));
 
   /* [폰] 무대 위엔 밀리의 «지금 줄» 하나만, 카드는 무대 아래 따로. */
-  let latestIdx = -1;
-  visible.forEach((s, i) => { if (s.kind === 'milli') latestIdx = i; });
-  const latest = latestIdx >= 0 ? (visible[latestIdx] as Extract<Step, { kind: 'milli' }>) : null;
-  const cardsUp = visible.some((s) => s.kind === 'cards');
+  /** 폰 무대의 대화 기록 — 밀리 줄 + 아이 대답(pick), 최근 셋. */
+  const talk = visible
+    .map((s, i) => ({ s, i }))
+    .filter(({ s }) => s.kind === 'milli' || s.kind === 'pick')
+    .slice(-3);
 
   /* 밀리 — 노드 하나, 줄마다 src만 바뀐다(실제 무대와 같은 방식). 바깥 두 겹이 기울기·호흡. */
   const milli = (
@@ -210,27 +211,36 @@ export const ChatStageDemo = () => {
       {/* ── 폰: 위는 작은 가로 무대(밀리 + 지금 줄), 아래는 카드 줄. 실제 챗과 배치는 다르지만
           좁은 화면에서 «카드가 밀리를 덮는» 일이 없게 둘을 갈랐다(편집장 2026-10-08 「깔끔하게」). ── */}
       <div className="lg:hidden">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] ring-1 ring-white/70 shadow-[0_16px_40px_rgba(40,20,70,.22)]">
+        {/* 한 상자 안에 전부 — 위는 밀리와 대화, 아래는 반투명 판 위의 선택 카드(편집장 2026-10-08 「박스 하나에」). */}
+        <div className="relative aspect-[9/12] overflow-hidden rounded-[22px] ring-1 ring-white/70 shadow-[0_16px_40px_rgba(40,20,70,.22)]">
           <img src={BACKDROP} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[35%_50%]" />
-          <div aria-hidden className="absolute bottom-0 left-[-7%] h-[78%] aspect-[962/920]">{milli}</div>
-          {latest && (
-            <div key={`${lang}-${q}-${latestIdx}`} className="absolute right-[4%] top-[7%] w-[56%] animate-fade-in">
-              <div className="stage-paper stage-paper-torn w-fit max-w-full px-[13px] pt-[10px] pb-[15px]">
-                <p className="stage-paper-ink whitespace-pre-line break-keep text-[14.5px] font-bold leading-[1.45] text-[#33291d]">
-                  {latest.text}
+          <div aria-hidden className="absolute bottom-[42%] left-[-8%] h-[31%] aspect-[962/920]">{milli}</div>
+          {/* 무대 위 대화 기록 — 밀리 줄과 아이 대답이 아래부터 차례로 쌓이고, 넘치면 가장 오래된 줄이 통째로 빠진다.
+              «물음 → 대답 → 다음 말»이 한 화면에서 이어져 읽힌다(편집장 2026-10-08 「대화가 이어지는 것처럼」). */}
+          <div key={`${lang}-${q}`} className="absolute right-[3.5%] top-[4%] bottom-[43%] flex w-[63%] flex-col justify-end gap-2">
+            {talk.map(({ s: st, i: idx }) =>
+              st.kind === 'milli' ? (
+                <div key={idx} className="stage-paper stage-paper-torn w-fit max-w-full self-start px-[12px] pt-[9px] pb-[14px] animate-fade-in">
+                  <p className="stage-paper-ink whitespace-pre-line break-keep text-[13.5px] font-bold leading-[1.45] text-[#33291d]">
+                    {st.text}
+                  </p>
+                </div>
+              ) : cards ? (
+                <p
+                  key={idx}
+                  className="self-end rounded-[16px_16px_5px_16px] bg-primary px-3 py-1.5 text-[13px] font-semibold text-primary-foreground shadow-[0_4px_12px_hsl(12_80%_60%/.35)] break-keep animate-fade-in"
+                >
+                  {cards.options[0].label}
                 </p>
-              </div>
-            </div>
-          )}
-        </div>
-        {/* 카드 줄 — 자리를 늘 잡아 두고(보이지 않을 때도) 높이가 튀지 않게 한다. */}
-        <div
-          className={cn(
-            'mt-3 grid grid-cols-2 gap-3 transition-all duration-300 ease-out',
-            cardsUp ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
-          )}
-          aria-hidden={!cardsUp}
-        >
+              ) : null,
+            )}
+          </div>
+          {/* 선택 카드 판 — 상자 아래쪽에 **늘** 서 있다(편집장 2026-10-08 「항상 있도록, 빈 공간 없어 보이게」).
+              질문이 바뀌면 그 질문의 카드로 갈리고(`key`), 아이가 고르는 순간 한 장이 들린다. */}
+          <div
+            key={`cards-${lang}-${q}`}
+            className="absolute inset-x-[3%] bottom-[3%] grid grid-cols-2 gap-2.5 rounded-[18px] bg-white/35 p-2.5 backdrop-blur-sm ring-1 ring-white/60 animate-fade-in"
+          >
           {cards?.options.map((opt, j) => {
             const chosen = !!pickedStep && j === 0;
             const other = !!pickedStep && j !== 0;
@@ -246,7 +256,7 @@ export const ChatStageDemo = () => {
                 <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-[11px] object-cover" />
                 <span
                   className={cn(
-                    'mt-1.5 block rounded-lg px-1.5 py-1.5 text-center text-[13px] font-bold leading-snug break-keep transition-colors duration-300',
+                    'mt-1.5 block rounded-lg px-1 py-1.5 text-center text-[12.5px] font-bold leading-snug break-keep transition-colors duration-300',
                     chosen ? 'bg-primary text-primary-foreground' : 'bg-peach/25 text-foreground',
                   )}
                 >
@@ -260,6 +270,7 @@ export const ChatStageDemo = () => {
               </div>
             );
           })}
+          </div>
         </div>
       </div>
 
