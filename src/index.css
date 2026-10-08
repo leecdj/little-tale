@@ -1315,3 +1315,46 @@
 .landing-dusk .fill-sky\/50 { fill: color-mix(in srgb, hsl(var(--dusk-step3)) 50%, hsl(var(--background))); }
 .landing-dusk .fill-peach\/50 { fill: color-mix(in srgb, hsl(var(--dusk-cta)) 50%, hsl(var(--background))); }
 .landing-dusk main .leading-\[0\] { position: relative; z-index: 1; margin-block: -2px; }
+
+/**
+ * [2026-10-08 편집장 시안] «동화 속 밤하늘 탐험» — `?night=1`일 때만 랜딩 루트에 `landing-night`가 붙는다.
+ * 하늘은 `NightSky`(고정 캔버스)가 그리고, 여기서는 섹션 바탕을 비워 하늘이 비치게 + 글자·카드·강조를 밤 톤으로.
+ * 강조색은 코랄 → **달빛 금빛**(밤하늘 속 불빛). 🔴 공용 토큰은 이 클래스 안에서만 다시 정의한다.
+ */
+.landing-dusk.landing-night {
+  --background: 230 45% 10%;
+  --foreground: 40 45% 94%;
+  --card: 232 34% 17%;
+  --card-foreground: 40 45% 94%;
+  --muted: 232 28% 22%;
+  --muted-foreground: 230 22% 78%;
+  --border: 232 26% 32%;
+  --input: 232 26% 32%;
+  --primary: 42 92% 64%;
+  --primary-foreground: 228 50% 12%;
+  --primary-ink: 42 92% 70%;
+  --hero-from: 46 96% 74%;
+  --hero-to: 34 92% 62%;
+  --hero-ink: 228 50% 12%;
+  --peach: 42 88% 62%;
+  --footer-ink: 40 45% 92%;
+  --footer-ink-dim: 230 22% 74%;
+  background: transparent !important;
+  color: hsl(var(--foreground));
+}
+.landing-night main, .landing-night footer { position: relative; z-index: 1; }
+.landing-night main section, .landing-night main section.bg-card, .landing-night footer { background: transparent !important; backdrop-filter: none !important; }
+.landing-night main .leading-\[0\], .landing-night .hero-panel, .landing-night .storybook-pattern { display: none !important; }
+.landing-night nav { background-color: hsl(232 40% 12% / .55) !important; border-color: hsl(232 30% 30% / .5) !important; }
+.landing-night .bg-card { background-color: hsl(232 36% 18% / .72) !important; backdrop-filter: blur(10px); }
+.landing-night .bg-background { background-color: hsl(232 36% 14% / .7) !important; }
+.landing-night [class*="bg-white"] { color: hsl(228 40% 14%) !important; }
+.landing-night [class*="bg-white"] .text-primary-ink { color: hsl(28 80% 38%) !important; }
+.landing-night .shadow-xl { box-shadow: 0 20px 50px -10px rgba(0,0,0,.55) !important; }
+.night-moon {
+  position: absolute; left: 47%; top: calc(84px - var(--night-p, 0) * 260px);
+  width: 64px; height: 64px; border-radius: 50%;
+  box-shadow: inset -16px 8px 0 0 #f8e6b8, 0 0 60px 6px rgba(255, 220, 150, .18);
+  opacity: calc(1 - var(--night-p, 0) * 1.6);
+}
+@media (max-width: 639px) { .night-moon { left: auto; right: 5%; top: calc(64px - var(--night-p, 0) * 200px); width: 38px; height: 38px; box-shadow: inset -10px 5px 0 0 #f8e6b8, 0 0 50px 4px rgba(255,220,150,.18); } }

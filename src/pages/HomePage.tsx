@@ -25,6 +25,10 @@ import { WaveDivider } from '@/components/WaveDivider';
 import { LandingTalkSpread } from '@/components/LandingTalkSpread';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { HeroTalkCard } from '@/components/HeroTalkCard';
+import { NightSky } from '@/components/NightSky';
+
+/** 밤하늘 시안 스위치 — 주소에 `?night=1`. 결정 전까지 운영 화면은 그대로. */
+const NIGHT_PREVIEW = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('night') === '1';
 import { SampleBookDialog, type CoverOrigin } from '@/components/sample/SampleBookDialog';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
 import { SampleCoverArt } from '@/components/sample/SampleCoverArt';
@@ -314,7 +318,9 @@ const HomePage = () => {
 
   return (
     /* `landing-dusk` — 랜딩만 «잠들기 전» 노을 톤(index.css). 공용 토큰은 그대로라 다른 화면은 안 바뀐다. */
-    <div className="landing-dusk min-h-screen bg-background">
+    <div className={cn('landing-dusk min-h-screen bg-background', NIGHT_PREVIEW && 'landing-night')}>
+      {/* [2026-10-08 시안] «동화 속 밤하늘 탐험» — `?night=1`에서만. 운영 기본 화면은 그대로다. */}
+      {NIGHT_PREVIEW && <NightSky />}
       <TopNav onNavigate={navigateTo} />
 
       {/* 🔴 `<main id="main">` — 앱 전체에 본문 랜드마크가 18개 페이지 중 4개뿐이었고
