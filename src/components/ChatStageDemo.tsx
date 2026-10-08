@@ -212,12 +212,12 @@ export const ChatStageDemo = () => {
           좁은 화면에서 «카드가 밀리를 덮는» 일이 없게 둘을 갈랐다(편집장 2026-10-08 「깔끔하게」). ── */}
       <div className="lg:hidden">
         {/* 한 상자 안에 전부 — 위는 밀리와 대화, 아래는 반투명 판 위의 선택 카드(편집장 2026-10-08 「박스 하나에」). */}
-        <div className="relative aspect-[9/12] overflow-hidden rounded-[22px] ring-1 ring-white/70 shadow-[0_16px_40px_rgba(40,20,70,.22)]">
-          <img src={BACKDROP} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[35%_50%]" />
-          <div aria-hidden className="absolute bottom-[42%] left-[-8%] h-[31%] aspect-[962/920]">{milli}</div>
+        <div className="relative aspect-[9/10.4] overflow-hidden rounded-[22px] ring-1 ring-white/70 shadow-[0_16px_40px_rgba(40,20,70,.22)]">
+          <img src={BACKDROP} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[30%_70%]" />
+          <div aria-hidden className="absolute bottom-[49%] left-[-7%] h-[44%] aspect-[962/920]">{milli}</div>
           {/* 무대 위 대화 기록 — 밀리 줄과 아이 대답이 아래부터 차례로 쌓이고, 넘치면 가장 오래된 줄이 통째로 빠진다.
               «물음 → 대답 → 다음 말»이 한 화면에서 이어져 읽힌다(편집장 2026-10-08 「대화가 이어지는 것처럼」). */}
-          <div key={`${lang}-${q}`} className="absolute right-[3.5%] top-[4%] bottom-[43%] flex w-[63%] flex-col justify-end gap-2">
+          <div key={`${lang}-${q}`} className="absolute right-[3%] top-[2.5%] bottom-[51.5%] flex w-[61%] flex-col justify-end gap-2">
             {talk.map(({ s: st, i: idx }) =>
               st.kind === 'milli' ? (
                 <div key={idx} className="stage-paper stage-paper-torn w-fit max-w-full self-start px-[12px] pt-[9px] pb-[14px] animate-fade-in">
