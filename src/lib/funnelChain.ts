@@ -39,6 +39,8 @@ export interface FunnelStageRow { stage: string; total: number; rank: number }
  */
 export const FUNNEL_CHAIN: readonly string[] = [
   'landing_view',
+  'landing_cta_clicked',
+  'creation_form_started',
   'story_start_clicked',
   'preview_reached',
   'paywall_shown',

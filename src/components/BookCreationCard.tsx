@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { CharacterGlyph } from '@/components/CharacterGlyph';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
+import { trackFunnel } from '@/lib/funnelClient';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { isCompanionChatEnabled } from '@/lib/companionFlag';
@@ -55,6 +56,15 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
   // 로컬 상태를 character prop에서 역매핑해 복원한다. 안 하면 "왕관 골랐던 아이가
   // 뒤로 갔다 오면 시그니처가 비는" 기존 결함(설계검토 실증) 그대로.
   const [customType, setCustomType] = useState(character?.customTypeDescription ?? '');
+  /**
+   * [계측 2026-10-08] 폼에 **처음 손을 댄 순간**(이름·모습·직접 입력 중 무엇이든 마운트 때 값에서 바뀜).
+   * 세션 1회는 `trackFunnel`이 지킨다. 마운트 때 이미 채워진 값(로그인 왕복 복원)은 손댄 것으로 세지 않는다.
+   */
+  const initialFormRef = useRef(`${character?.name ?? ''}|${character?.type ?? ''}|${character?.customTypeDescription ?? ''}`);
+  useEffect(() => {
+    const now = `${localCharacter.name ?? ''}|${localCharacter.type ?? ''}|${customType}`;
+    if (now !== initialFormRef.current) trackFunnel('creation_form_started');
+  }, [localCharacter.name, localCharacter.type, customType]);
   const [customSignatureItem, setCustomSignatureItem] = useState(
     () => hydrateSignature(character?.signatureItem).custom,
   );

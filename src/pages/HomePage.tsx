@@ -81,6 +81,8 @@ const HomePage = () => {
   const [priceArm] = useState(() => experimentArm());
 
   const scrollToCreation = () => {
+    /* [계측 2026-10-08] 랜딩의 «시작» 버튼은 전부 이 함수로 온다 — 어느 버튼이든 같은 단계로 센다(세션 1회). */
+    trackFunnel('landing_cta_clicked');
     creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
