@@ -6,8 +6,6 @@
  * - 대답 = 🔴 **지어낸 문안**이다(편집장 결정 — 실제 대답 수집 전). 실제 대답이 모이면 바꾼다.
  * 작가 이름은 광고(「지우가 만든 동화」)·«몰라» 카드·표지와 같은 «지우» 하나다.
  */
-import { BookOpen } from "lucide-react";
-
 const AUTHOR = "지우";
 /* [2026-10-08 편집장] 랜딩 문안 — 책 3쪽 장면(우는 요정)에 기대어 «아이 자신의 최근 일»을 묻는다. 책 안 질문 원문은 그대로. */
 const QUESTION = ["너도 요정처럼", "친구 때문에 속상했던 적 있어?"] as const;
@@ -21,30 +19,36 @@ export const ChildDot = ({ name, className = "" }: { name: string; className?: s
 );
 
 /**
- * [2026-10-08 편집장 «쪼개 두니 지저분하다 — 밤 테마에 맞게»] 말풍선·아이콘·동그라미로 흩어 놓던 것을
- * **카드 한 장**으로 묶는다: 위 라벨 → 큰 따옴표와 질문(크림) → 별 하나가 박힌 가는 선 → 지우의 대답(금빛).
- * 밤 바탕에서는 반투명 남색 유리 카드(.landing-night .bg-card)로 뜬다.
+ * [2026-10-09 편집장 «데스크탑은 A»] 상자 없이 인용 두 줄 — 질문(크림) + 아래 지우의 대답(금빛). 라벨·선·칩 없음.
+ * 데스크탑 첫 화면은 책 세 권이 주인공이라 그 아래는 캡션처럼 조용히 둔다.
  */
-export const HeroTalkCard = () => (
-  <div className="mt-8 flex w-full justify-center sm:mt-10">
-    <figure className="relative w-full max-w-md rounded-3xl bg-card px-5 py-5 sm:px-6 text-left shadow-[0_18px_44px_-12px_rgba(0,0,0,.45)] ring-1 ring-white/10">
-      <figcaption className="flex items-center gap-1.5 text-xs lg:text-sm font-semibold tracking-wide text-primary-ink">
-        <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        {AUTHOR} 작가 동화 속 속마음 질문
-      </figcaption>
-      <p className="mt-3 text-[17px] lg:text-lg font-semibold leading-snug text-foreground break-keep">
-        <span aria-hidden className="mr-1 font-serif text-2xl leading-none text-primary-ink/80">“</span>
-        {QUESTION[0]}<br />{QUESTION[1]}
-      </p>
-      <div aria-hidden className="my-4 flex items-center gap-2 text-primary-ink/60">
-        <span className="h-px flex-1 bg-current opacity-40" />
-        <span className="text-[10px]">✦</span>
-        <span className="h-px flex-1 bg-current opacity-40" />
-      </div>
-      <p className="flex items-start gap-2.5 break-keep">
-        <span className="talk-answer mt-0.5 shrink-0 rounded-full bg-[hsl(var(--peach))] px-2.5 py-0.5 text-xs font-bold text-hero-ink">{AUTHOR}</span>
-        <span className="text-[16px] lg:text-[17px] leading-snug text-primary-ink">{ANSWER[0]}<br />{ANSWER[1]}</span>
+const QuoteLines = ({ className = "" }: { className?: string }) => (
+  <figure className={`mx-auto max-w-md text-center ${className}`}>
+    <p className="text-[17px] lg:text-lg font-semibold leading-snug text-foreground break-keep">“{QUESTION[0]} {QUESTION[1]}”</p>
+    <p className="mt-2.5 lg:mt-3 text-[15px] lg:text-base leading-snug text-primary-ink break-keep">— {AUTHOR}: {ANSWER[0]} {ANSWER[1]}</p>
+  </figure>
+);
+
+/**
+ * [2026-10-09 편집장 «모바일은 3안»] 종전 카드(라벨 아이콘·별 구분선·이름 칩)에서 정보를 덜어낸다: 아이콘·별 구분선·이름 칩을 빼고,
+ * 짧은 라벨 → 질문(크림) → 대답(금빛) → «— 지우» 꼬리 한 줄.
+ */
+const CardLite = () => (
+  <div className="mt-8 flex w-full justify-center">
+    <figure className="w-full max-w-md rounded-3xl bg-card px-5 py-5 text-left shadow-[0_18px_44px_-12px_rgba(0,0,0,.45)] ring-1 ring-white/10">
+      <figcaption className="text-xs font-semibold tracking-wide text-muted-foreground">동화 속 속마음 질문</figcaption>
+      <p className="mt-2 text-[17px] font-semibold leading-snug text-foreground break-keep">“{QUESTION[0]}<br />{QUESTION[1]}”</p>
+      <p className="mt-3.5 border-l-2 border-primary-ink/50 pl-3 text-[16px] leading-snug text-primary-ink break-keep">
+        {ANSWER[0]}<br />{ANSWER[1]}
+        <span className="mt-1 block text-xs font-semibold text-muted-foreground">— {AUTHOR}</span>
       </p>
     </figure>
   </div>
+);
+
+export const HeroTalkCard = () => (
+  <>
+    <div className="lg:hidden"><CardLite /></div>
+    <div className="hidden lg:block"><QuoteLines className="mt-10" /></div>
+  </>
 );
