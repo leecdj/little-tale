@@ -48,8 +48,6 @@ export interface SampleBook {
 }
 
 export const SAMPLE_BOOKS: SampleBook[] = [
-  /* [2026-10-08 편집장] 순서 = 랜딩 진열 순서. 가운데(1번)가 대표 책 「꼬마 요정을 웃게 할 수 있을까?」 —
-     데스크탑 부채·폰 스와이프 모두 가운데에서 시작한다. */
   {
     id: "magic-s3B",
     language: "ko",
@@ -64,23 +62,22 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     coverImageUrl: "/assets/sample-books/magic-s3B/p02.webp",
     coverThumbUrl: "/assets/sample-books/magic-s3B/cover-thumb.webp",
     pages: [
-      { number: 1, content: "하늘 사탕성에 구름이 뭉게뭉게 피었어요.\n다인이가 성벽을 콕 만졌지요.\n\"딸기 냄새 나는 벽이다!\"\n다인이는 빙글빙글 돌면서 신나게 놀았어요.\n\"나는 사탕성 대장!\"\n그때 꼭대기에서 소리가 났답니다.", imageUrl: "/assets/sample-books/magic-s3B/p01.webp" },
-      { number: 2, content: "성 꼭대기의 빛이 스르르 꺼졌어요.\n훌쩍훌쩍, 우는 소리도 들렸지요.\n\"누가 울지?\"\n잿빛 별 장식이 파르르 떨었답니다.\n\"별아, 왜 그래?\"", imageUrl: "/assets/sample-books/magic-s3B/p02.webp" },
-      { number: 3, content: "아기 별이 말했어요.\n\"자꾸 졸려. 빛이 안 나.\"\n다인이가 외쳤지요.\n\"손 모아, 마음 모아! 켜져라, 반짝!\"\n그런데 별은 차갑기만 했답니다.\n꼬르륵 소리만 났어요.\n\"왜 안 켜지지?\"", imageUrl: "/assets/sample-books/magic-s3B/p03.webp" },
-      { number: 4, content: "다인이는 꼭대기를 바라봤어요.\n\"혼자 두고 안 가. 내가 켜 줄게!\"\n그때 마법사 할머니가 곁으로 왔지요.\n\"별은 배고프면 빛이 꺼져. 먹여야 켜져!\"\n\"좋아! 성벽 꼭대기로 올라가 보자!\"", imageUrl: "/assets/sample-books/magic-s3B/p04.webp" },
-      { number: 5, content: "둘은 사탕을 주머니 가득 주웠어요.\n\"아기 별 밥이야!\"\n그런데 앞뜰이 온통 말랑 젤리였지요.\n뿌잉뿌잉! 발이 자꾸 튕겼어요.\n\"바닥이 나랑 놀고 싶대!\"\n다인이는 젤리 바닥을 푹신푹신 점프하며 건넜어요.", imageUrl: "/assets/sample-books/magic-s3B/p05.webp" },
-      { number: 6, content: "성벽 아래에 닿았지요.\n다인이는 사탕 벽을 붙잡고 영차영차 올라 보았어요.\n\"손 모아, 마음 모아! 켜져라, 반짝!\"\n아기 별빛이 깜빡였지요.\n\"기다려! 금방 갈게!\"\n하지만 꼭대기는 까마득히 높았답니다.", imageUrl: "/assets/sample-books/magic-s3B/p06.webp" },
-      { number: 7, content: "사탕 벽은 반들반들 미끌미끌했어요.\n오르려다 주르륵 미끄러졌지요.\n\"으악, 잡을 데가 없어!\"\n가슴이 쿵쾅쿵쾅 뛰었어요.\n그때 마법사 할머니가 속삭였지요.\n\"길은 꼭 있어. 같이 찾아보자.\"", imageUrl: "/assets/sample-books/magic-s3B/p07.webp" },
-      { number: 8, content: "다인이는 마법사 할머니와 눈을 맞췄어요.\n\"하나, 둘, 셋!\"\n마법사 할머니의 지팡이가 쭈욱 늘어나 사다리로 변했어요.\n둘은 사다리를 한 칸씩 차근차근 올라갔지요.\n드디어 꼭대기에 올라섰어요!\n\"우아, 구름이 코앞이야!\"\n아기 별이 반갑게 깜빡깜빡했답니다.", imageUrl: "/assets/sample-books/magic-s3B/p08.webp" },
-      { number: 9, content: "다인이는 주머니 속 사탕을 하나씩 먹였어요.\n냠, 냠, 냠!\n아기 별 볼이 발그레 물들었지요.\n\"손 모아, 마음 모아! 켜져라, 반짝!\"\n파앗!\n아기 별이 환하게 켜졌답니다.", imageUrl: "/assets/sample-books/magic-s3B/p09.webp" },
-      { number: 10, content: "\"마법이 통했다!\"\n다인이는 짝!\n소리 나게 하이파이브를 했어요.\n별빛이 성벽을 타고 흘렀지요.\n온 사탕성이 반짝반짝 물들었어요.\n\"고마워! 이제 안 졸려!\"\n\"내일 밤에도 같이 반짝이자!\"", imageUrl: "/assets/sample-books/magic-s3B/p10.webp" },
+      { number: 1, content: "하늘 사탕성 위로 구름이 뭉게뭉게 피었어요.\n다인이가 사탕 성벽에 손을 대 보았지요.\n\"우와, 달콤해! 딸기 냄새다!\"\n그러고는 다인이는 빙글빙글 돌면서 신나게 놀았어요.\n\"나는 사탕성 대장이다!\"\n그때 꼭대기 빛이 한 번 깜빡했답니다.", imageUrl: "/assets/sample-books/magic-s3B/p01.webp" },
+      { number: 2, content: "스르르, 꼭대기 빛이 꺼졌어요.\n훌쩍훌쩍, 울음소리도 들렸지요.\n\"어? 누가 울지?\"\n별 장식이 파르르 떨고 있었답니다.\n\"별님이 잿빛이 됐어!\"", imageUrl: "/assets/sample-books/magic-s3B/p02.webp" },
+      { number: 3, content: "아기 별이 조그맣게 말했어요.\n\"자꾸 졸려. 빛이 안 나.\"\n다인이가 두 손을 모아 외쳤지요.\n\"손 모아, 마음 모아! 켜져라, 반짝!\"\n그런데 별은 캄캄, 차갑기만 했답니다.\n그때 별 배 속에서 꼬르륵 소리가 났어요.\n\"어라? 방금 그 소리 뭐지?\"", imageUrl: "/assets/sample-books/magic-s3B/p03.webp" },
+      { number: 4, content: "다인이는 꼭대기를 바라보았어요.\n\"혼자 두고 안 가. 내가 켜 줄게!\"\n그때 마법사 할머니가 곁으로 다가왔지요.\n\"별은 배고프면 빛이 꺼져.\"\n다인이가 눈을 반짝이며 물었지요.\n\"그럼 사탕도 밥이 될까?\"\n\"좋은 생각! 꼭대기로 올라가 보자!\"", imageUrl: "/assets/sample-books/magic-s3B/p04.webp" },
+      { number: 5, content: "둘은 가는 길에 사탕을 주머니 가득 주웠어요.\n그런데 앞뜰이 온통 말랑 젤리였지요.\n뿌잉뿌잉! 걸을 때마다 몸이 튕겨 올랐어요.\n\"우와, 바닥이 나랑 놀고 싶대!\"\n다인이는 젤리 바닥을 푹신푹신 점프하며 건넜어요.\n마법사 할머니가 뿌잉 튕기며 뒤따라왔지요.\n\"성벽아, 기다려! 우리가 간다!\"", imageUrl: "/assets/sample-books/magic-s3B/p05.webp" },
+      { number: 6, content: "드디어 성벽 아래에 닿았답니다.\n두 손 모아 외쳤지요.\n\"손 모아, 마음 모아! 켜져라, 반짝!\"\n깜빡. 별빛이 조금 켜졌어요.\n\"가까이 가니 통했어!\"\n다인이는 사탕 벽을 붙잡고 영차영차 올라 보았어요.\n하지만 꼭대기는 까마득했지요.", imageUrl: "/assets/sample-books/magic-s3B/p06.webp" },
+      { number: 7, content: "사탕 벽은 미끌미끌했어요.\n한 발 올리면 주르륵! 또 주르륵!\n\"으악, 오를 수가 없어!\"\n다인의 가슴이 쿵쾅쿵쾅 뛰었지요.\n\"별님이 다 꺼지면 어떡해?\"\n마법사 할머니가 살며시 속삭였답니다.\n\"길은 꼭 있어. 같이 찾자!\"", imageUrl: "/assets/sample-books/magic-s3B/p07.webp" },
+      { number: 8, content: "다인이는 마법사 할머니와 눈을 맞췄어요.\n\"가자! 하나, 둘, 셋!\"\n마법사 할머니의 지팡이가 쭈욱 늘어나 사다리로 변했어요.\n둘은 사다리를 한 칸씩 차근차근 올라갔지요.\n\"우아, 하늘이 코앞이야!\"\n아기 별이 마주 깜빡깜빡 인사했지요.", imageUrl: "/assets/sample-books/magic-s3B/p08.webp" },
+      { number: 9, content: "다인이는 주머니 속 사탕을 꺼냈어요.\n\"자, 별님 밥! 하나씩 꼭꼭 먹어.\"\n아기 별 볼이 발그레 물들었지요.\n\"손 모아, 마음 모아! 켜져라, 반짝!\"\n파앗!\n아기 별이 환하게 켜졌답니다.", imageUrl: "/assets/sample-books/magic-s3B/p09.webp" },
+      { number: 10, content: "\"마법이 통했다!\"\n다인이는 짝!\n소리 나게 하이파이브를 했어요.\n별빛이 성벽을 타고 주르르 흘렀지요.\n온 사탕성이 반짝반짝 물들었답니다.\n\"이제 배고프면 꼭 말해, 아기 별아!\"\n\"응! 내일 밤에도 같이 반짝이자!\"", imageUrl: "/assets/sample-books/magic-s3B/p10.webp" },
     ],
   },
   {
     id: "magic-s0B",
     language: "ko",
     title: "꼬마 요정을 웃게 할 수 있을까?",
-    /* [2026-10-08] 지안 → 지우 — 광고(「지우가 만든 동화」)·랜딩 «몰라» 카드 배지와 같은 이름. */
     authorName: "지우",
     heroName: "햇살",
     theme: "magic",
@@ -91,16 +88,16 @@ export const SAMPLE_BOOKS: SampleBook[] = [
     coverImageUrl: "/assets/sample-books/magic-s0B/p03.webp",
     coverThumbUrl: "/assets/sample-books/magic-s0B/cover-thumb.webp",
     pages: [
-      { number: 1, content: "마법 숲에 은빛 안개가 스르르 깔렸어요.\n햇살이가 별가루를 모았지요.\n후욱! 가루가 코끝을 간질였답니다.\n“내 손이 마법 손이다!”\n햇살이는 셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요.\n그때 어디선가 작은 소리가 났어요.\n“어? 무슨 소리지?”", imageUrl: "/assets/sample-books/magic-s0B/p01.webp" },
-      { number: 2, content: "소리 나는 쪽에서 커다란 버섯이 흔들흔들했어요.\n“버섯이 춤을 추나?”\n버섯 뒤에서 훌쩍 소리가 났지요.\n“누구 있어?”\n햇살이는 살금살금 다가갔어요.\n꼬마 요정이 잿빛 별을 꼭 안고 있었답니다.", imageUrl: "/assets/sample-books/magic-s0B/p02.webp" },
-      { number: 3, content: "꼬마 요정이 작은 목소리로 말했지요.\n“별빛이 꺼졌어. 내가 못 지켰어.”\n햇살이가 가만히 곁에 앉았어요.\n“많이 속상했구나.”\n요정은 고개를 푹 숙였답니다.\n“어떻게 하면 다시 켜질까?”", imageUrl: "/assets/sample-books/magic-s0B/p03.webp" },
-      { number: 4, content: "그때 아기 유니콘이 다가와 말했지요.\n“별빛은 웃음소리를 만나면 다시 켜져. 웃음꽃을 찾아봐.”\n“정말? 그럼 가 보자!”\n아기 유니콘이 별가루를 가리켰어요.\n“웃음꽃 주변에는 별가루가 떨어져 있어.”\n셋은 별가루를 따라 나섰답니다.", imageUrl: "/assets/sample-books/magic-s0B/p04.webp" },
-      { number: 5, content: "셋은 별가루를 따라 걸었지요.\n그런데 길바닥에 점프 버섯이 잔뜩!\n햇살이가 밟자마자 뿅! 높이 튀어 올랐답니다.\n“우와, 숲이 우리랑 놀고 싶대!”\n햇살이는 버섯을 징검다리 삼아 폴짝폴짝 건너뛰었어요.\n“저기 환한 데가 보여!”", imageUrl: "/assets/sample-books/magic-s0B/p05.webp" },
-      { number: 6, content: "드디어 동그란 빈터에 도착했어요.\n하지만 웃음꽃이 한 송이도 없었지요.\n“분명 여기일 텐데…….”\n햇살이는 얼른 웃긴 표정을 지어 보였어요.\n“괜찮아. 같이 찾아보자.”\n요정의 눈에 눈물이 그렁그렁 차올랐답니다.", imageUrl: "/assets/sample-books/magic-s0B/p06.webp" },
-      { number: 7, content: "그때 꼬마 요정이 참았던 울음을 터뜨렸어요.\n“엉엉, 내가 별빛을 못 지켰어…….”\n눈물이 뚝뚝 웅덩이를 만들었지요.\n숲의 꽃들도 시무룩 고개를 숙였답니다.\n아기 유니콘이 조용히 말했어요.\n“울어도 괜찮아. 우리가 곁에 있을게.”", imageUrl: "/assets/sample-books/magic-s0B/p07.webp" },
-      { number: 8, content: "햇살이는 아기 유니콘과 요정 곁에 바짝 다가앉았어요.\n유니콘이 눈물 웅덩이 위에 작은 무지개를 띄웠어요.\n요정이 눈을 동그랗게 떴지요.\n그러곤 눈물을 닦았어요.\n입꼬리가 살짝 올라갔답니다.\n“어라? 방금 웃었지?”", imageUrl: "/assets/sample-books/magic-s0B/p08.webp" },
-      { number: 9, content: "햇살이는 손바닥의 별가루를 보았어요.\n“간질간질 마법, 간다!”\n후욱! 가루가 요정 코끝에 앉았답니다.\n“에취!”\n가루가 반짝 날리자 요정이 까르르 웃었어요.\n웃음꽃이 활짝 피고 잿빛 별에 빛이 톡 켜졌지요.", imageUrl: "/assets/sample-books/magic-s0B/p09.webp" },
-      { number: 10, content: "“마법이 통했다!”\n햇살이는 씰룩씰룩 엉덩이 춤을 추었어요.\n꼬마 요정도 방긋 웃으며 손을 흔들었지요.\n요정이 아기 별을 번쩍 들어 보였답니다.\n“고마워! 별이 다시 빛나!”\n“우리 다음에도 같이 웃자!”", imageUrl: "/assets/sample-books/magic-s0B/p10.webp" },
+      { number: 1, content: "마법 숲에 은빛 안개가 스르르 깔렸어요.\n햇살이가 반짝이는 별가루를 한 줌 모았지요.\n후욱! 가루가 코끝에 앉았어요.\n\"에취! 간지럽잖아!\"\n햇살이는 셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요.\n그때 숲 저쪽에서 훌쩍 소리가 났지요.", imageUrl: "/assets/sample-books/magic-s0B/p01.webp" },
+      { number: 2, content: "커다란 버섯이 혼자 흔들흔들 움직였어요.\n버섯 뒤에서 훌쩍훌쩍 울음소리가 들렸지요.\n햇살이가 우뚝 멈췄어요.\n\"누구야? 버섯이 우나?\"\n햇살이는 살금살금 다가갔어요.\n꼬마 요정이 잿빛 별을 안고 있었답니다.\n\"어? 별이 왜 잿빛이지?\"", imageUrl: "/assets/sample-books/magic-s0B/p02.webp" },
+      { number: 3, content: "꼬마 요정이 조그만 목소리로 말했어요.\n\"별빛이 꺼졌어. 내가 못 지켰어.\"\n햇살이가 요정 곁에 살며시 앉았지요.\n\"많이 속상했구나.\"\n요정은 고개를 푹 숙였답니다.\n\"다시는 안 켜지면 어떡해?\"", imageUrl: "/assets/sample-books/magic-s0B/p03.webp" },
+      { number: 4, content: "그때 아기 유니콘이 다가와 말했어요.\n\"별빛은 웃음소리를 만나면 다시 켜져.\"\n\"정말?\" 햇살이가 벌떡 일어났지요.\n\"웃음꽃을 찾자!\"\n아기 유니콘이 별가루 길을 가리켰답니다.\n\"따라와! 이 길 끝에 웃음꽃이 있어!\"", imageUrl: "/assets/sample-books/magic-s0B/p04.webp" },
+      { number: 5, content: "셋은 별가루를 따라 나란히 걸었어요.\n그런데 길바닥에 점프 버섯이 잔뜩 깔렸지요.\n밟자마자 뿅! 몸이 하늘로 튀어 올랐어요.\n\"으아! 숲이 우리랑 놀고 싶대!\"\n햇살이는 버섯을 징검다리 삼아 폴짝폴짝 건너뛰었어요.\n\"웃음꽃아, 조금만 기다려!\"", imageUrl: "/assets/sample-books/magic-s0B/p05.webp" },
+      { number: 6, content: "동그란 빈터에 도착했어요.\n별가루 길이 딱 멈춘 곳이었지요.\n\"여기다! 어라?\"\n웃음꽃이 한 송이도 없었어요.\n요정 눈에 눈물이 그렁그렁 차올랐답니다.\n햇살이는 얼른 웃긴 표정을 지어 보였어요.\n\"괜찮아. 꼭 찾아 줄게.\"", imageUrl: "/assets/sample-books/magic-s0B/p06.webp" },
+      { number: 7, content: "그때 요정이 울음을 왈칵 터뜨렸어요.\n\"엉엉! 내가 별빛을 못 지켰단 말이야!\"\n눈물이 뚝뚝 떨어져 웅덩이가 되었지요.\n숲의 꽃들도 시무룩 고개를 숙였답니다.\n아기 유니콘이 조용히 말했어요.\n\"울어도 괜찮아. 우리가 꼭 웃게 해 줄게.\"", imageUrl: "/assets/sample-books/magic-s0B/p07.webp" },
+      { number: 8, content: "햇살이는 아기 유니콘과 눈을 맞추고 찡긋 웃었어요.\n그리고 요정 곁에 바짝 다가앉았지요.\n유니콘이 눈물 웅덩이 위에 작은 무지개를 띄웠어요.\n요정이 눈을 동그랗게 떴지요.\n요정이 눈물을 쓱 닦고 코를 훌쩍였어요.\n입꼬리가 아주 조금 올라갔답니다.\n\"웃을 뻔했지?\"", imageUrl: "/assets/sample-books/magic-s0B/p08.webp" },
+      { number: 9, content: "햇살이는 손바닥의 별가루를 보았어요.\n\"맞다! 나도 에취 했잖아!\"\n후욱! 가루가 요정 코끝에 앉았지요.\n\"앗, 간지러워! 에, 에취!\"\n제 재채기에 요정이 까르르 웃었어요.\n웃음꽃이 피자 잿빛 별에 빛이 톡 켜졌어요.\n\"별이 켜졌다!\"", imageUrl: "/assets/sample-books/magic-s0B/p09.webp" },
+      { number: 10, content: "\"마법이 통했다!\"\n햇살이는 씰룩씰룩 엉덩이 춤을 추었어요.\n꼬마 요정이 빛나는 별을 번쩍 들었지요.\n\"고마워! 별이 다시 빛났어.\"\n\"다음에도 같이 웃자!\"\n은빛 숲에 웃음소리가 반짝반짝 퍼졌답니다.", imageUrl: "/assets/sample-books/magic-s0B/p10.webp" },
     ],
   },
   {

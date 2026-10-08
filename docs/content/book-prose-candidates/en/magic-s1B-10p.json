@@ -4,28 +4,28 @@
   "branch": 1,
   "label": "magic s1B",
   "pages": [
-    "Morning sunlight poured into the wizard tower.\nCreak! {주인공} pushed open the round door.\n“Wow! Things are floating all around!”\n{주인공} %PLAY_ACT%.\n“I’m a little wizard!”\nJust then, a tiny sound came from somewhere.\n“Huh? What’s that sound?”",
-    "Snore, snore, the sound came from the pot on the window ledge.\n{주인공} %APPROACH_ACT%.\nInside the pot, the wish flower was fast asleep, closed up tight.\nThe bud was bowing its little head.\n“It just sleeps and sleeps.”\n“Little flower, when will you bloom?”",
-    "{주인공} cupped the bud with both hands.\n{주인공}’s fingertips felt warm right away.\n“Hands together, light together, bloom, wish flower!”\nBut snore, snore, the bud only snored louder.\n“Sleepyhead!”\n“How can I make the flower bloom?”",
-    "{주인공} sat down right in front of the pot.\n“Don’t worry. I’ll help you bloom!”\nJust then, %HELPER% tiptoed over.\n“Want to know a secret?”\n“The wish flower loves sunlight best. Let’s go to the sunny room downstairs!”",
-    "The two of them dashed to the stairs.\nJust then, Rumble! The stairs turned into a slide!\n“Yikes! The tower is playing tricks again!”\n“Leave the flowerpot to me!”\n%HELPER% shouted bravely.\n{주인공} %OBSTACLE_ACT%.\n“Wow, that’s so fast!”",
-    "The sunny room was full of bright sunlight.\nThe two of them set the pot gently by the window.\n{주인공} %MID_ACT%.\n“Hands together, light together, bloom, wish flower!”\nThe bud peeked open, just a little bit.\n“Look! It opened its mouth!”\nJust then, Boom! It grew dark outside the window.",
-    "Boom! The dark clouds hid the sun.\nThe room went dark in a blink.\n“Oh no! The sunlight is hiding!”\nThe bud shut its mouth tight, too.\n“No! Don’t go back to sleep!”\n%HELPER% whispered.\n“Let’s find the sunlight together!”",
-    "{주인공} stood side by side with %HELPER% at the window.\nThe two of them shouted together.\n“Storm cloud, move over!”\n%SOL1_ACT%\nThe darkness melted away, and the room grew light again.\nWhoo, the bud let out a big breath.\n“Now it’s stretching at last!”",
-    "{주인공} moved the pot into the sunlight.\n{주인공} cupped the bud with both hands again.\n“Hands together, light together, bloom, wish flower!”\nSwish, pop!\nThe sunset-colored petals spread open wide.\nA sweet scent filled the whole tower.\n“Huh? The petals are sparkling!”",
-    "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nStar dust floated from the petals.\nThe window ledge sparkled bright.\n“Thank you, wish flower.”\n“Let’s enjoy the sunshine together tomorrow morning too!”"
+    "Morning came to the wizard’s tower.\n{주인공} pushed the round door.\n“Wow! Things are floating all around!”\n{주인공} %PLAY_ACT%.\n“I’m a little wizard!”\nJust then, there was a tiny sound.\n“What’s that sound?”",
+    "The sound came from the window.\n{주인공} %APPROACH_ACT%.\nZzz, zzz. Zzz, zzz.\nIn a flowerpot, a wishing flower was fast asleep.\nIts bud was shut tight, and its head was bowed low.\n“Shh, it’s sleeping!”",
+    "{주인공} cupped the bud in both hands.\nThose fingertips felt warm and cozy.\n“Wake up, it’s morning!”\n“Hands together, light together, bloom, wishing flower!”\nZzz, zzz.\nThe bud stayed shut tight.\n“How do I wake it up?”",
+    "{주인공} stayed right by the flowerpot.\n“I’ve decided.”\n“I’ll stay until it wakes up!”\nJust then, %HELPER% came over.\n“A wishing flower wakes up in the sunshine.”\n“The sun room downstairs is the brightest!”",
+    "The two of them went to the stairs.\nRattle! The stairs turned into a slide.\n“The tower is playing tricks!”\n%HELPER% took care of the flowerpot.\n{주인공} %OBSTACLE_ACT%.\nZzz. The flower kept right on sleeping.",
+    "The sun room was bright all over.\n{주인공} %MID_ACT%.\n“Hands together, light together, bloom, wishing flower!”\nWiggle, wiggle.\nThe bud opened up just a tiny bit.\n“It’s waking up!”\nJust then, rumble, it grew dark outside the window.",
+    "Rumble! Storm clouds covered up the sun.\nThe sun room went dark.\n“Oh no! The sunshine is hiding!”\nThe bud closed up tight and fell back asleep.\n%HELPER% whispered.\n“Let’s find the sunshine again!”",
+    "{주인공} and %HELPER% looked up at the sky.\n“Please! I’ll keep the flower safe in my hands!”\n%SOL1_ACT%\nThe clouds melted away, and the window grew bright again.\nThe bud took a soft little breath.\n“It’s stretching!”",
+    "{주인공} moved the flowerpot into the middle of the sunshine.\nBoth hands cupped the bud gently.\n“Hands together, light together, bloom, wishing flower!”\nSwish, pop! It bloomed wide open!\nSunset-colored petals spread out.\nA sweet smell filled the whole tower.\n“It woke up!”",
+    "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nStardust floated up from the petals.\nThe window ledge sparkled and shone.\n“Thank you, wishing flower.”\n“I’ll wake you up again tomorrow morning!”"
   ],
   "language": "en",
   "sourceKo": [
-    "마법사 탑에 아침 햇살이 쏟아졌어요.\n{주인공:이가} 끼익, 둥근 문을 밀었지요.\n\"우와! 물건들이 둥실둥실 떠다녀!\"\n{주인공:이는} %PLAY_ACT%.\n\"나는 꼬마 마법사!\"\n그때 어디선가 작은 소리가 났답니다.\n\"어? 무슨 소리지?\"",
-    "새근새근, 소리는 창턱 화분에서 났지요.\n{주인공:이는} %APPROACH_ACT%.\n화분 속, 소원 꽃이 꼭 닫힌 채 잠들어 있었답니다.\n봉오리가 고개를 폭 숙이고 있었지요.\n\"쿨쿨 잠만 자네.\"\n\"꽃아, 언제 필 거야?\"",
-    "{주인공:이는} 봉오리를 두 손으로 폭 감쌌어요.\n손끝이 금세 포근해졌지요.\n\"손 모아, 빛 모아, 피어라 소원 꽃!\"\n그런데 쿨쿨, 봉오리는 코만 더 골았답니다.\n\"잠꾸러기!\"\n\"어떻게 해야 꽃이 필까?\"",
-    "{주인공:이는} 화분 앞에 딱 버티고 앉았어요.\n\"걱정 마. 꼭 피워 줄게!\"\n그때 %HELPER_가% 살금살금 다가왔지요.\n\"비법을 알려 줄까?\"\n\"소원 꽃은 햇빛을 제일 좋아해. 아래층 해님 방으로 가 보자!\"",
-    "둘은 계단으로 다다다 달려갔어요.\n그때 드르륵! 계단이 미끄럼틀로 변했지요.\n\"으악! 탑이 또 장난치네!\"\n\"화분은 맡겨 줘!\"\n%HELPER_가% 씩씩하게 외쳤답니다.\n{주인공:이는} %OBSTACLE_ACT%.\n\"우아, 진짜 빠르다!\"",
-    "해님 방은 햇살로 가득했어요.\n둘은 화분을 창가에 살며시 놓았지요.\n{주인공:이는} %MID_ACT%.\n\"손 모아, 빛 모아, 피어라 소원 꽃!\"\n봉오리가 빼꼼, 조금 벌어졌답니다.\n\"봐! 입을 벌렸어!\"\n그때 우르릉! 창밖이 어두워졌지요.",
-    "우르릉! 먹구름이 해를 꽁꽁 가렸어요.\n방 안이 순식간에 캄캄해졌지요.\n\"앗! 햇빛이 숨었어!\"\n봉오리도 입을 꼭 다물어 버렸답니다.\n\"안 돼! 다시 자면 안 돼!\"\n%HELPER_가% 속삭였지요.\n\"같이 햇빛을 찾아보자!\"",
-    "{주인공:이는} %HELPER_와% 창가에 나란히 섰어요.\n둘은 입을 모아 외쳤지요.\n\"구름아, 비켜!\"\n%SOL1_ACT%\n방 안이 다시 환해졌답니다.\n봉오리가 후우, 숨을 쉬었어요.\n\"이제야 기지개를 켜네!\"",
-    "{주인공:이는} 화분을 햇살 가운데로 옮겼어요.\n봉오리를 다시 두 손으로 감쌌지요.\n\"손 모아, 빛 모아, 피어라 소원 꽃!\"\n사르르, 활짝!\n노을빛 꽃잎이 쫙 펼쳐졌어요.\n달콤한 향기가 탑을 가득 채웠답니다.\n\"어? 꽃잎이 반짝거려!\"",
-    "\"마법이 통했다!\"\n{주인공:이는} %CELEBRATE_ACT%.\n꽃잎에서 별가루가 폴폴 날렸지요.\n창턱이 반짝반짝 빛났답니다.\n\"고마워, 소원 꽃아.\"\n\"내일 아침에도 같이 햇빛 쬐자!\""
+    "마법사 탑에 아침이 왔어요.\n{주인공:이가} 둥근 문을 밀었지요.\n\"와! 물건들이 둥실둥실!\"\n{주인공:이는} %PLAY_ACT%.\n\"난 꼬마 마법사!\"\n그때 작은 소리가 났지요.\n\"무슨 소리지?\"",
+    "소리는 창가에서 났어요.\n{주인공:이는} %APPROACH_ACT%.\n새근새근, 새근새근.\n화분 속 소원 꽃이 쿨쿨 자고 있었지요.\n봉오리를 꼭 닫고 고개를 폭 숙였답니다.\n\"쉿, 자고 있네!\"",
+    "{주인공:이는} 봉오리를 두 손으로 감쌌어요.\n손끝이 포근했지요.\n\"일어나, 아침이야!\"\n\"손 모아, 빛 모아, 피어라 소원 꽃!\"\n쿠우, 쿠우.\n봉오리는 꼭 닫힌 그대로였지요.\n\"어떻게 깨우지?\"",
+    "{주인공:이는} 화분 옆에 딱 붙었어요.\n\"정했어.\"\n\"일어날 때까지 있을래!\"\n그때 %HELPER_가% 다가왔지요.\n\"소원 꽃은 햇빛을 쬐면 잠이 깨.\"\n\"아래층 해님 방이 제일 환해!\"",
+    "둘은 계단으로 갔어요.\n드르륵! 계단이 미끄럼틀로 변했지요.\n\"탑이 장난치네!\"\n화분은 %HELPER_가% 맡았지요.\n{주인공:이는} %OBSTACLE_ACT%.\n쿨쿨. 꽃은 계속 잤답니다.",
+    "해님 방은 온통 환했어요.\n{주인공:이는} %MID_ACT%.\n\"손 모아, 빛 모아, 피어라 소원 꽃!\"\n꼼질꼼질.\n봉오리가 아주 조금 벌어졌지요.\n\"깨어난다!\"\n그때 우르릉, 창밖이 어두워졌답니다.",
+    "우르릉! 먹구름이 해를 꽁꽁 가렸어요.\n해님 방이 캄캄해졌지요.\n\"앗! 햇빛이 숨었어!\"\n봉오리도 입을 꼭 다물고 잠들었지요.\n%HELPER_가% 속삭였어요.\n\"햇빛을 다시 찾아보자!\"",
+    "{주인공:이는} %HELPER_와% 하늘을 보았어요.\n\"부탁해! 꽃은 내가 감싸고 있을게!\"\n%SOL1_ACT%\n창가가 다시 환해졌지요.\n봉오리가 살며시 숨을 쉬었답니다.\n\"기지개를 켜네!\"",
+    "{주인공:이는} 화분을 햇살 가운데로 옮겼어요.\n두 손으로 봉오리를 감쌌지요.\n\"손 모아, 빛 모아, 피어라 소원 꽃!\"\n사르르, 활짝!\n노을빛 꽃잎이 피어났어요.\n향기가 탑 안 가득 퍼졌답니다.\n\"일어났다!\"",
+    "\"마법이 통했다!\"\n{주인공:이는} %CELEBRATE_ACT%.\n꽃잎에서 별가루가 폴폴 날렸지요.\n창턱이 반짝반짝 빛났어요.\n\"고마워, 소원 꽃아.\"\n\"내일 아침에도 내가 깨워 줄게!\""
   ]
 }

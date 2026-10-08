@@ -30,7 +30,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
     items: [
       {
         n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} gathered stardust, and both hands sparkled."], ["Then {주인공} shouted, ", { q: "“My hands are magic hands!”" }]],
+        say: [["{주인공} gathered two whole handfuls of stardust."], ["Then {주인공} shouted, ", { q: "“My hands are magic hands!”" }]],
         ask: [["Would you like magic hands like that?"], ["What would you do with them first?"]],
         help: {
           learn: "What a child does with magic hands shows what they long for now. Ask who they would show it to.",
@@ -64,7 +64,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
     items: [
       {
         n: 1, kind: "wish", scene: { page: 1 },
-        say: [["A silver mist spread through the magic forest."], ["{주인공} gathered stardust between the trees."], ["Then {주인공} shouted, ", { q: "“My hand is a magic hand!”" }]],
+        say: [["{주인공} gathered a handful of sparkly stardust."], ["The dust landed right on {주인공}’s nose."], ["Then {주인공} shouted, ", { q: "“Achoo! That tickles!”" }]],
         ask: [["Would you like sparkly stardust like that?"], ["What would you do with the stardust?"]],
         help: {
           learn: "What a child does with stardust shows the play they love now. Ask where they would use it.",
@@ -78,7 +78,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
       },
       {
         n: 2, kind: "other", scene: { page: 3 },
-        say: [["The little fairy hung its head low."], ["{주인공} sat down quietly beside the fairy."], ["Then {주인공} said, ", { q: "“You must feel really upset.”" }]],
+        say: [["The little fairy hung its head low."], ["{주인공} sat down quietly beside the fairy."], ["Then {주인공} said, ", { q: "“You must feel so sad.”" }]],
         ask: [["Have you ever seen a friend look upset?"], ["What did you say to them?"]],
         help: {
           learn: "How a child comforts a friend shows the words they have for feelings. Ask what happened next.",
@@ -98,7 +98,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
     items: [
       {
         n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} pushed the round door open with a creak."], ["Everything in the tower was flying around."], ["Then {주인공} shouted, ", { q: "“I am the tower wizard!”" }]],
+        say: [["{주인공} pushed the round door open with a creak."], ["Everything in the tower was flying around."], ["Then {주인공} shouted, ", { q: "“I’m the tower wizard!”" }]],
         ask: [["Would you like to visit a wizard tower?"], ["What magic would you do up there?"]],
         help: {
           learn: "The magic a child picks shows what they wish they could do. Ask who the magic would be for.",
@@ -146,7 +146,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
       },
       {
         n: 2, kind: "self", scene: { page: 7 },
-        say: [["Dark clouds hid the sun in a blink."], ["Then {주인공} said, ", { q: "“Oh no! The sunlight is hiding!”" }]],
+        say: [["Dark clouds hid the sun in a blink."], ["Then {주인공} said, ", { q: "“Oh no! The sunshine is hiding!”" }]],
         ask: [["Have you ever been startled when it went dark?"], ["Who did you look for first?"]],
         help: {
           learn: "Who a child looks for in the dark shows who makes them feel safe. Ask what that person said.",
@@ -166,7 +166,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
     items: [
       {
         n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} stood by the bright, still water."], ["Boing! A water drop bounced up and down."], ["Then {주인공} shouted, ", { q: "“The water is so clear and shiny!”" }]],
+        say: [["Morning light danced on the clear water."], ["Plop! A water drop jumped up."], ["Then {주인공} shouted, ", { q: "“The water answered me!”" }]],
         ask: [["Have you ever been to a pond like this?"], ["What would you do if you went again?"]],
         help: {
           learn: "A pond they remember shows where a child likes to play. Ask who took them there.",
@@ -214,7 +214,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
       },
       {
         n: 2, kind: "self", scene: { page: 7 },
-        say: [["Green moss was packed tight in the keyhole."], ["Then {주인공} said, ", { q: "“When will we get it all off?”" }]],
+        say: [["Green moss was packed tight in the keyhole."], ["Then {주인공} said, ", { q: "“How do we open this?”" }]],
         ask: [["Have you ever felt stuck no matter what?"], ["Who do you ask when that happens?"]],
         help: {
           learn: "Who a child asks for help shows who they trust. Ask what that person did.",
@@ -234,7 +234,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
     items: [
       {
         n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} touched the candy castle wall."], ["Then {주인공} shouted, ", { q: "“It smells like strawberries!”" }], ["Laughter floated all the way up to the clouds."]],
+        say: [["Clouds puffed up in front of the candy castle."], ["{주인공} touched the candy castle wall."], ["Then {주인공} shouted, ", { q: "“Wow, it smells like strawberries!”" }]],
         ask: [["Would you like a wall like that?"], ["What flavor would you look for?"]],
         help: {
           learn: "The flavor they look for is the food a child loves most now. Ask who they would share it with.",
@@ -248,7 +248,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
       },
       {
         n: 2, kind: "self", scene: { page: 8 },
-        say: [["The jelly bear gobbled it all up in a flash."], ["Then the jelly bear said, ", { q: "“Thanks! Now I feel strong!”" }]],
+        say: [["The jelly bear gobbled it all up in a flash."], ["Then the jelly bear said, ", { q: "“Thank you! Full tummy, big muscles!”" }]],
         ask: [["Have you ever felt good after helping someone?"], ["What did you help with?"]],
         help: {
           learn: "What a child helped with shows what they can already do. Ask how the other person reacted.",
@@ -268,7 +268,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
     items: [
       {
         n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} poked the sky candy castle wall."], ["Then {주인공} shouted, ", { q: "“This wall smells like strawberries!”" }]],
+        say: [["{주인공} put a hand on the candy wall."], ["Then {주인공} shouted, ", { q: "“Wow, it’s sweet! It smells like strawberries!”" }]],
         ask: [["Would you like a candy castle like that?"], ["What would you do at the castle?"]],
         help: {
           learn: "What a child does at the castle shows what they wish for now. Ask who they would go with.",
@@ -282,7 +282,7 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
       },
       {
         n: 2, kind: "self", scene: { page: 7 },
-        say: [["The candy wall was shiny and slippery."], ["Then {주인공} said, ", { q: "“Yikes, there’s nothing to hold on to!”" }]],
+        say: [["The candy wall was shiny and slippery."], ["Then {주인공} said, ", { q: "“Aaah, I can’t climb up!”" }]],
         ask: [["Is there a place you are scared to climb?"], ["How did you climb it?"]],
         help: {
           learn: "A place a child fears to climb shows where their body feels unsure. Ask what helped them.",
