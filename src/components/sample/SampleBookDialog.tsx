@@ -147,6 +147,9 @@ export function SampleBookDialog({ book, open, origin, onClose }: Props) {
           className={cn(
             "fixed inset-0 z-50 m-auto",
             "flex w-[min(1200px,92vw)] h-[min(880px,88dvh)] flex-col overflow-hidden",
+            /* [2026-10-08 편집장 «폰 샘플 책 글이 안 보인다»] 폰은 화면 전체를 쓴다 — 그림은 1:1 그대로(2026-09-04 판정)
+               두고, 팝업 바깥 여백을 책에 돌려 본문 칸을 늘린다. ⚠️ `max-sm:`은 이 설정(raw screen `short`)에선 안 생긴다. */
+            "[@media(max-width:639px)]:h-[100dvh] [@media(max-width:639px)]:w-full [@media(max-width:639px)]:rounded-none [@media(max-width:639px)]:border-0",
             "rounded-3xl border border-border/60 bg-background shadow-[0_32px_80px_-20px_rgba(0,0,0,0.45)] outline-none",
             "sample-book-pop",
           )}
@@ -171,7 +174,7 @@ export function SampleBookDialog({ book, open, origin, onClose }: Props) {
             </DialogPrimitive.Close>
           </header>
 
-          <div ref={panelRef} className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+          <div ref={panelRef} className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-3 py-4 [@media(max-width:639px)]:px-2 [@media(max-width:639px)]:py-2">
             <div className="flex min-h-full flex-col items-center justify-center">
               <SampleBookViewer book={book} panelW={panel?.w} panelH={panel?.h} />
             </div>

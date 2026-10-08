@@ -76,6 +76,8 @@ import type { SampleBook } from "@/lib/sampleBooks";
 const HEADER_PX = 56;
 /** 폰 경로에서 읽기 컨트롤이 먹는 세로(넘김 44 + 읽어주기 48 + 여백). */
 const MOBILE_CONTROLS_PX = 116;
+/** 폰에서 걷는 쪽 칸 줄의 몫(칸 높이 + 위 간격) — `phoneNoStrip` 참조. */
+const PHONE_STRIP_PX = 64;
 
 interface Props {
   book: SampleBook;
@@ -176,6 +178,14 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
    * 속마음 질문으로 데려간다. OFF·영어 책은 `talkCount`가 0이라 **종전과 같은 값**이다.
    */
   const wordplayEntryPage = appendixEntryPage(STORYBOOK_PAGE_COUNT) + talkCount;
+  /**
+   * [2026-10-08 편집장 «모바일 데모 동화책에서 낱말 3·4 없애자»] 폰(단면)에서는 뒤장을 **속마음 질문 2장만** 세운다.
+   * 랜딩이 파는 것은 속마음 질문이라, 폰의 좁은 화면에서 낱말놀이 2장은 끝을 흐린다. 데스크탑(펼침)은 그대로 4장.
+   * 낱말이 없거나 속마음 질문이 없는 책은 종전 그대로다(빼면 뒤장이 0장이 된다).
+   */
+  const phoneTalkOnly = mobileSpread && !tabletSingle && !!appendixWords && talkCount > 0;
+  /** 뒤장 장수 — 폰(속마음 질문만)은 2, 그 밖은 종전처럼 4(`APPENDIX_PAGE_COUNT`). */
+  const backPageCount = phoneTalkOnly ? talkCount : APPENDIX_PAGE_COUNT;
 
   const lang = book.language === "en" ? "en" : "ko";
   const vw = panelW ?? (typeof window !== "undefined" ? window.innerWidth : 1024);
@@ -188,6 +198,11 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
    * ⚠️ `headerPx: 0` — 팝업 헤더는 `panelH`에 **이미 빠져 있다**. 기본값 56을 그대로 두면
    *    폰에서 헤더를 두 번 빼서 책이 그만큼 작아진다.
    */
+  /**
+   * [2026-10-08 편집장 «폰 샘플 책 글이 잘 보이게»] 폰은 쪽 칸 줄(`PageStrip`)을 걷고 그 높이를 리프에 준다.
+   * 그림은 1:1 그대로라(2026-09-04 판정) 늘어난 높이가 전부 본문 칸으로 간다. 넘기기는 아래 ‹ › 버튼이 진다.
+   */
+  const phoneNoStrip = mobileSpread && !tabletSingle;
   const vh = panelH ?? ((typeof window !== "undefined" ? window.innerHeight : 768) - HEADER_PX);
   /**
    * 🔴 **판형이 치수를 고른다 — `isMobile`이 아니다.** 두 함수를 «둘 다» 부르고 `isMobile`로
@@ -198,7 +213,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
    */
   const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh, {
     headerPx: 0,
-    bottomBarPx: MOBILE_CONTROLS_PX,
+    bottomBarPx: phoneNoStrip ? MOBILE_CONTROLS_PX - PHONE_STRIP_PX : MOBILE_CONTROLS_PX,
     ...(tabletSingle ? { maxW: TABLET_LEAF_MAX_W } : {}),
   });
   const { pageW, pageH } = computeSquareFlipDims(vw, vh, false);
@@ -243,7 +258,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
    * 여기서 직접 계산하면 폰(단면)과 데스크탑(펼침)의 오프셋이 두 벌이 된다.
    */
   const totalFlipPages = computeTotalFlipPages(
-    appendixWords ? STORYBOOK_PAGE_COUNT + APPENDIX_PAGE_COUNT : STORYBOOK_PAGE_COUNT,
+    appendixWords ? STORYBOOK_PAGE_COUNT + backPageCount : STORYBOOK_PAGE_COUNT,
     mobileSpread,
   );
   const readStoryPage = flipIndexToStoryPage(currentLeaf, totalFlipPages, mobileSpread);
@@ -372,12 +387,12 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
                 tts: { storyId: `sample-${book.id}`, childName: book.authorName },
                 /* 뒤장 통산 번호의 분자·분모. 앞에 선 뒤장 장수가 0이므로 1/4·2/4를 말한다. */
                 backOffset: 0,
-                backTotal: appendixSlotCount + talkCount,
+                backTotal: phoneTalkOnly ? talkCount : appendixSlotCount + talkCount,
               })
             : []),
           /* 낱말놀이 — 속마음 질문 **뒤**(ON) 또는 뒤장 전부(OFF). 완본이므로 `hasPaid`는 언제나
              true(잠금 카드·결제 CTA 없음). */
-          ...(appendixWords
+          ...(appendixWords && !phoneTalkOnly
             ? buildAppendixLeaves({
                 wordSet: appendixWords,
                 wordLanguage: appendixLang,
@@ -433,7 +448,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
           그 안에 안 들어가 **부록 칸이 잘렸다**(실측 2026-09-04) — 부록이 있다는 사실 자체가
           스트립의 몫인데 그게 안 보이면 바를 단 이유가 없다. 폰에서는 책이 좁으므로 같이 좁아진다. */}
       <div className="mt-4 flex w-full flex-col gap-3" style={{ maxWidth: spreadPx }}>
-        <PageStrip
+        {!phoneNoStrip && <PageStrip
           currentPage={readStoryPage}
           storyPageCount={STORYBOOK_PAGE_COUNT}
           freePreviewPages={FREE_PREVIEW_PAGES}
@@ -444,11 +459,11 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
           /* 뒤장 칸 — ON이면 속마음 질문 2 + 낱말놀이 2, OFF면 낱말놀이 4. 합은 언제나 4다.
              🔴 `appendixEntry`에는 **뒤장 첫 쪽**을 넘긴다(위 부록 레일의 `wordplayEntryPage`와
                 다른 값) — 낱말놀이 칸을 `+ talkCount`만큼 미는 것은 `buildStrip`의 일이다. */
-          appendixCount={appendixWords ? appendixSlotCount : 0}
+          appendixCount={appendixWords && !phoneTalkOnly ? appendixSlotCount : 0}
           talkCount={appendixWords ? talkCount : 0}
           appendixEntry={appendixWords ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
           onJump={goToPage}
-        />
+        />}
 
         <div className="flex items-center gap-2.5 sm:gap-3">
           <Button
