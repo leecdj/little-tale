@@ -76,8 +76,10 @@ import type { SampleBook } from "@/lib/sampleBooks";
 const HEADER_PX = 56;
 /** 폰 경로에서 읽기 컨트롤이 먹는 세로(넘김 44 + 읽어주기 48 + 여백). */
 const MOBILE_CONTROLS_PX = 116;
-/** 폰에서 걷는 쪽 칸 줄의 몫(칸 높이 + 위 간격) — `phoneNoStrip` 참조. */
-const PHONE_STRIP_PX = 64;
+/** 쪽 칸 줄을 걷은 폰의 컨트롤 몫 — 버튼 52 + 위 간격(mt-4) 16. 실제 그려지는 값과 같아야 한다. */
+const PHONE_CONTROLS_PX = 68;
+/** 이 거리(px) 이상 가로로 밀면 넘긴다 — 세로 이동보다 커야 한다(글 칸 세로 스크롤과 안 겹치게). */
+const SWIPE_MIN_PX = 40;
 
 interface Props {
   book: SampleBook;
@@ -213,7 +215,11 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
    */
   const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh, {
     headerPx: 0,
-    bottomBarPx: phoneNoStrip ? MOBILE_CONTROLS_PX - PHONE_STRIP_PX : MOBILE_CONTROLS_PX,
+    bottomBarPx: phoneNoStrip ? PHONE_CONTROLS_PX : MOBILE_CONTROLS_PX,
+    /* [2026-10-09 편집장 «폰에서 페이지 넘길 수도 없고 읽어주기도 안 보인다»] 폰 팝업 여백은 py-2(16)다.
+       기본값(짧은 화면 16 · 보통 40)에 맡기면 인스타 인앱처럼 세로가 520 아래로 떨어질 때
+       컨트롤 몫이 모자라 ‹ 읽어줄게 › 줄이 화면 밖으로 밀렸다(375×560 실측: 다음 버튼 아래끝 568). */
+    ...(phoneNoStrip ? { mainPaddingPx: 16 } : {}),
     ...(tabletSingle ? { maxW: TABLET_LEAF_MAX_W } : {}),
   });
   const { pageW, pageH } = computeSquareFlipDims(vw, vh, false);
@@ -222,6 +228,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
   const bookWidth = mobileSpread ? spreadW : Math.round(pageW * DESKTOP_BOOK_SCALE);
   const bookHeight = mobileSpread ? spreadH : Math.round(pageH * DESKTOP_BOOK_SCALE);
 
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const flip = (dir: "next" | "prev") => {
     const api = flipRef.current?.pageFlip?.();
     if (dir === "next") api?.flipNext();
@@ -287,7 +294,22 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
            폭은 내용에 맞추고(`w-fit`) **세로만** 잘라 낸다.
         ⚠️ 넘김 자체는 이 상자 안에서 일어난다 — 잘라도 애니메이션은 그대로다(실측 확인).
       */}
-      <div style={{ height: bookHeight }} className="w-fit overflow-hidden">
+      <div
+        style={{ height: bookHeight }}
+        /* `book-night` = 데모 책 종이를 밤하늘로(index.css — 데모 한정, 본편 책은 낮 그대로). */
+        className="book-night w-fit overflow-hidden"
+        /* [2026-10-09 편집장 «폰에서 페이지를 못 넘긴다»] 폰은 `useMouseEvents=false`라 라이브러리 스와이프가 꺼져 있고,
+           리프는 `useFlipIsolation`이 touchstart를 bubble 단계에서 막는다 → **capture**에서 받아 직접 넘긴다.
+           세로 이동이 더 크면 글 칸 스크롤이니 넘기지 않는다. 데스크탑(펼침)은 종전 그대로 마우스로 넘긴다. */
+        onTouchStartCapture={mobileSpread ? (e) => { const t = e.touches[0]; swipeStart.current = { x: t.clientX, y: t.clientY }; } : undefined}
+        onTouchEndCapture={mobileSpread ? (e) => {
+          const s0 = swipeStart.current; swipeStart.current = null;
+          const t = e.changedTouches[0];
+          if (!s0 || !t) return;
+          const dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+          if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 1.5) flip(dx < 0 ? "next" : "prev");
+        } : undefined}
+      >
       <HTMLFlipBook
         /* 🔴 치수가 key에 들어간다 — react-pageflip은 **init 시점 치수만** 쓴다(DESIGN.md §8.3).
            팝업은 첫 렌더에서 패널 높이를 아직 모르고(측정은 effect), 창 크기도 바뀐다. 치수가
@@ -343,6 +365,9 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
             title={book.title}
             author={book.authorName}
             coverImageUrl={book.coverImageUrl}
+            /* [2026-10-09 편집장 «첫 장 그림이 늘어져 보인다»] 폰 리프는 세로로 길어(약 370×520) 정사각 표지를
+               꽉 채우면 1.4배 확대·잘림이 된다 → 폰은 그림을 정사각 그대로 두고 남는 세로를 흐린 같은 그림으로 채운다. */
+            artFit={mobileSpread ? "square" : "cover"}
           />,
           ...book.pages.flatMap((p) =>
             mobileSpread
