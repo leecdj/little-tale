@@ -22,6 +22,7 @@ import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { WaveDivider } from '@/components/WaveDivider';
+import { LandingTalkSpread } from '@/components/LandingTalkSpread';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { HeroTalkCard } from '@/components/HeroTalkCard';
 import { SampleBookDialog, type CoverOrigin } from '@/components/sample/SampleBookDialog';
@@ -680,7 +681,7 @@ const HomePage = () => {
                   <BookOpen className="w-5 h-5 mr-2" />
                   오늘 밤 이야기 만들기
                 </Button>
-                <p className="text-sm text-muted-foreground break-keep">
+                <p className="hidden sm:block text-sm text-muted-foreground break-keep">
                   {isChatPaywallCopyEnabled() ? '주인공과 이야기 앞부분은 무료예요.' : '주인공과 이야기 앞부분 미리보기는 무료예요.'}
                 </p>
               </div>
@@ -719,7 +720,6 @@ const HomePage = () => {
                       </button>
                     ))}
                   </div>
-                  <p className="mt-4 text-sm text-muted-foreground">표지를 누르면 바로 읽어볼 수 있어요</p>
                 </div>
                 <HeroTalkCard />
               </div>
@@ -762,7 +762,6 @@ const HomePage = () => {
                       </button>
                     ))}
                   </div>
-                  <p className="mt-5 text-sm text-muted-foreground">표지를 누르면 바로 읽어볼 수 있어요</p>
                 </div>
                 <HeroTalkCard />
               </div>
@@ -770,41 +769,25 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ========== 부모의 상황 → 속마음 질문 — [2026-10-08 랜딩 재배치] ==========
-          랜딩 전체의 약속(히어로 「잠들기 전 아이 생각을 들어요」)이 «어떻게»를 처음 보여 주는 자리.
-          카드 둘 = 부모의 저녁 장면 + **실제 책 그림**(public/assets/sample-books/<책>/pNN) + 그 책의 **실제 속마음 질문 원문**
-          (src/content/talk/<테마>.ts — 장면 쪽수도 원문의 scene.page). 원문을 고치면 여기도 고친다.
+      {/* ========== 부모의 고민 → 우리가 푸는 방식 — [2026-10-08 랜딩] ==========
+          타깃 고민 하나: «아이 마음을 알고 싶은데, 물어보면 대화가 안 된다.»
+          지금(막연한 질문 → «몰라») 한 줄 → **실제 책 속마음 질문 펼침**(LandingTalkSpread = 제품 TalkPage 그대로).
+          그 쪽의 「부모님을 위한 도움말」에 «모른다고 하면» 다음 말이 실제로 들어 있다.
           🔴 아이 대답은 지어내지 않는다(후기·사례 금지). */}
-      <section className="px-4 sm:px-6 pb-14 sm:pb-20 pt-6 sm:pt-10">
-        <div className="max-w-[1040px] mx-auto">
+      <section className="px-4 sm:px-6 pb-14 sm:pb-16 pt-6 sm:pt-8">
+        <div className="max-w-[1000px] mx-auto">
           <h2 className="ww-hero-weight text-center font-sans text-3xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
-            이런 순간, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">있으셨죠?</span>
+            “몰라.” 한마디에,{' '}<br className="sm:hidden" /><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">대화가 끝나죠?</span>
           </h2>
 
-          <ul className="mt-8 sm:mt-10 grid gap-5 md:grid-cols-2">
-            {([
-              { moment: ['“오늘 어땠어?” 물으면', '“몰라”로 끝나요.'], img: '/assets/sample-books/magic-s0B/p03.webp', scene: '꼬마 요정이 고개를 푹 숙이고 있었대.', q: ['너도 친구가 속상해 보인 적 있어?', '그때 너는 뭐라고 말해 줘?'] },
-              { moment: ['잘 안 되면 짜증만 내고', '왜 그런지는 말을 안 해요.'], img: '/assets/sample-books/magic-s0A/p07.webp', scene: '별이 하늘까지 못 올라가서 가슴이 쿵쾅쿵쾅 뛰었대.', q: ['너도 무언가 잘 안 돼서 떨린 적 있어?', '언제 그랬어?'] },
-            ] as const).map((c) => (
-              <li key={c.img} className="flex flex-col rounded-3xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/60">
-                <p className="px-1 text-[15px] sm:text-base leading-relaxed text-muted-foreground break-keep">{c.moment[0]}<br />{c.moment[1]}</p>
-                {/* 책 한 펼침 — 왼쪽 = 실제 책 그림, 오른쪽 = 마지막 장의 속마음 질문 */}
-                <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-2xl ring-1 ring-border/70">
-                  <img src={c.img} alt="" loading="lazy" className="aspect-square h-full w-full object-cover" />
-                  <div className="flex flex-col justify-center gap-2 bg-[hsl(40_45%_96%)] p-3 sm:p-4">
-                    <span className="text-[11px] sm:text-xs font-semibold tracking-[0.08em] text-primary-ink">속마음 질문</span>
-                    <p className="text-[12px] sm:text-[13px] leading-snug text-muted-foreground break-keep">{c.scene}</p>
-                    <p className="text-[14px] sm:text-base font-bold leading-snug text-foreground break-keep">{c.q[0]} {c.q[1]}</p>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <p className="mx-auto mt-10 max-w-[680px] text-center text-lg sm:text-xl leading-relaxed text-foreground break-keep">
-            막연한 “오늘 어땠어?” 대신, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">이야기 속 장면으로</span> 물어요.<br />
-            <span className="text-base sm:text-lg text-muted-foreground">부모님은 질문을 읽어주고, 아이 생각을 들어주기만 하면 돼요.</span>
+          {/* [2026-10-08 편집장 「워딩이 많고 지저분」] 제목이 고민을 말하고, 한 줄이 답을 말하고, 나머지는 책 쪽이 보여 준다. */}
+          <p className="mt-4 text-center text-base sm:text-xl text-muted-foreground break-keep">
+            리틀테일은 아이가 만든 책에서 <span className="font-semibold text-foreground bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이의 생각</span>을 물어요.
           </p>
+
+          <div className="mt-6">
+            <LandingTalkSpread />
+          </div>
         </div>
       </section>
 
