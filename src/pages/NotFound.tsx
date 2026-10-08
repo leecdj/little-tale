@@ -2,6 +2,7 @@ import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { Button } from "@/components/ui/button";
+import { useNightChrome } from "@/hooks/useNightChrome";
 
 /**
  * 없는 주소로 들어왔을 때 — **캐치올 라우트**(`App.tsx`의 `path="*"`)라
@@ -25,6 +26,7 @@ import { Button } from "@/components/ui/button";
  */
 const NotFound = () => {
   const location = useLocation();
+  useNightChrome(); // 🌙 밤 테마 «틀» 화면 — DESIGN.md §3-N (2026-10-09 전수조사)
 
   useEffect(() => {
     // 진단 정보는 콘솔에만 — 화면에는 내보내지 않는다
@@ -32,7 +34,7 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
+    <div className="theme-night flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
       <GameGlyph name="sparkle" className="h-16 w-16 text-primary" aria-hidden />
       <p className="text-lg font-bold text-foreground">여긴 길이 없는 곳이에요</p>
       <p className="text-sm text-muted-foreground">

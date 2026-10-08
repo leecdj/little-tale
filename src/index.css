@@ -1363,8 +1363,10 @@
 .theme-night footer { background-color: hsl(232 46% 8%) !important; }
 .theme-night footer nav { background-color: transparent !important; border-color: transparent !important; }
 .theme-night .bg-background { background-color: hsl(232 36% 14% / .7) !important; }
-.theme-night [class*="bg-white"] { color: hsl(228 40% 14%) !important; }
-.theme-night [class*="bg-white"] .text-primary-ink { color: hsl(28 80% 38%) !important; }
+/* 🔴 [2026-10-09] `[class*="bg-white"]`만 쓰면 `hover:bg-white/10`(밤 유리 위 살짝 밝힘)까지 걸려 그 버튼 글자가 진한 잉크가 됐다
+   (샘플 책 팝업 닫기 X가 사라짐). 클래스 **머리**가 bg-white인 것만 — 맨 앞이거나 공백 뒤. 변형(hover:·focus:·sm:)은 안 걸린다. */
+.theme-night [class^="bg-white"], .theme-night [class*=" bg-white"] { color: hsl(228 40% 14%) !important; }
+.theme-night :is([class^="bg-white"], [class*=" bg-white"]) .text-primary-ink { color: hsl(28 80% 38%) !important; }
 /* 글자로 쓰인 --ink만 크림으로(책장 «읽기»·«이어 쓰기»·진행 중 제목). 바탕·그늘로 쓰인 ink는 어두운 그대로. */
 .theme-night .text-ink { color: hsl(var(--foreground)) !important; }
 
@@ -1391,8 +1393,22 @@
 }
 /* 글 쪽 오른쪽 아래 «접힌 귀» — 크림이 박힌 고정색이라 토큰으로 안 바뀐다(데스크탑 펼침에서 크림 삼각형이 떴다). */
 .book-night [class*="40_26%_88%"] { background-image: linear-gradient(315deg, hsl(236 34% 30%) 46%, transparent 47%) !important; }
+/* [2026-10-09 전수조사] 주액션(PRIMARY = from-hero-from) — 밤에선 그림자가 낮의 코랄(12 80% 60%)이라 금빛 버튼 둘레에
+   주황 번짐이 떴다 → 금빛 글로우. 꺼짐(disabled)은 금빛 50% 투명이 남색 위에서 탁한 갈색이 됐다 → 한 톤 밝은 남색 + 흐린 크림.
+   `html.lt-night` = 밤 화면 + 그 위의 다이얼로그(포털)까지. */
+html.lt-night [class*="from-hero-from"] { box-shadow: 0 6px 18px -4px hsl(42 90% 55% / .35) !important; }
+html.lt-night [class*="from-hero-from"]:disabled {
+  background: hsl(232 30% 24%) !important; color: hsl(40 45% 94% / .5) !important;
+  box-shadow: none !important; opacity: 1 !important;
+}
 /* 밤 틀에서는 낮의 코랄·피치 무늬(storybook-pattern)를 걷는다 — 책 보기 화면 바탕. */
 .theme-night .storybook-pattern { display: none; }
+/* [2026-10-09 편집장 «작가님께 쓰는 글이 톤에 안 맞는다»] 데스크탑 첫 펼침 왼쪽 «작가님께» 편지 —
+   낮의 피치 워시가 남색 위에 탁한 자줏빛으로 얹히고 글자는 진한 잉크(`text-ink`)라 거의 안 읽혔다.
+   밤 종이에서는 워시를 걷고(종이의 별 하늘이 그대로 보인다) 편지 잉크만 크림으로 바꾼다.
+   `--ink`를 편지 상자 안에서만 바꾸는 이유: 전역 `--ink`는 표지 스크림 등에 쓰여 바꾸면 안 된다(§3-N). */
+.book-night .letter-wash { display: none; }
+.book-night [data-letter] { --ink: 40 45% 94%; }
 /* 밤 데모에서는 대사(“ ”)를 금빛으로 — 낮 본편의 «검정 + 볼드»에 해당하는 «가장 눈에 띄는 잉크». */
 .book-night [data-dialogue] { color: hsl(var(--book-dialogue)); }
 /* 종이에 작은 별 — 고정 좌표(매번 같은 하늘), 글 읽기를 방해하지 않게 옅게. */

@@ -152,8 +152,11 @@ export function SampleBookDialog({ book, open, origin, onClose }: Props) {
             "[@media(max-width:639px)]:h-[100dvh] [@media(max-width:639px)]:w-full [@media(max-width:639px)]:rounded-none [@media(max-width:639px)]:border-0",
             /* [2026-10-09 편집장 «데모도 바꾼 색 톤으로»] 틀은 밤(DESIGN.md §3-N) — 남색 그라데이션. 책 종이는 `--book-*`라 낮 그대로다.
                ⚠️ `.theme-night`을 달지 않는다 — 그 클래스는 `.bg-card`를 유리로 덮어 책 안 카드까지 어두워진다. 틀의 두 면만 직접 칠한다. */
-            "rounded-3xl border border-white/10 bg-[linear-gradient(180deg,hsl(232_44%_13%),hsl(248_34%_19%))] shadow-[0_32px_80px_-20px_rgba(0,0,0,0.6)] outline-none",
+            "rounded-3xl border border-white/10 bg-[hsl(232_44%_13%)] shadow-[0_32px_80px_-20px_rgba(0,0,0,0.6)] outline-none",
             "sample-book-pop",
+            /* [2026-10-09] 실제 책 보기(`PreviewStory`)와 같은 `theme-night` — 흰 ‹ 버튼·«엄마» 목소리 알약이 밤 유리로 간다.
+               책 종이는 안쪽 `.book-night`가 다시 잡으므로 데모 == 실제 책이다. */
+            "theme-night",
           )}
           style={{ "--pop-from-x": `${fromX}px`, "--pop-from-y": `${fromY}px` } as React.CSSProperties}
           aria-describedby={undefined}

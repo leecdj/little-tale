@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { useNightChrome } from "@/hooks/useNightChrome";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -15,6 +16,7 @@ import { resetPasswordErrorMessage } from "@/lib/resetPasswordErrors";
 const ResetPassword = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  useNightChrome(); // 🌙 밤 테마 «틀» 화면 — 로그인과 한 흐름(2026-10-09 전수조사)
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -74,7 +76,7 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="theme-night min-h-screen bg-background">
       <header className="sticky top-0 z-10 bg-card/90 backdrop-blur-xl border-b border-border/50">
         <div className="max-w-md mx-auto px-4 h-14 flex items-center">
           <h1 className="text-base font-bold text-foreground">비밀번호 재설정</h1>
