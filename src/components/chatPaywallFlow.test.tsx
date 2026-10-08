@@ -293,10 +293,10 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
 
     /* 부록 줄은 book-talk ON 모양이어야 한다. 숫자는 상수에서 — 여기 박으면 분량이 바뀌는 날
        이 테스트만 옛 수를 지킨다. 안쪽 공백은 NBSP라 `\\s*`로 잰다. */
-    const { WORDPLAY_SLOTS_WITH_TALK, TALK_SLOTS } = await import("@/lib/storyConstants");
-    expect(joined).toMatch(
-      new RegExp(`낱말놀이\\s*${WORDPLAY_SLOTS_WITH_TALK}쪽,\\s*속마음\\s*질문\\s*${TALK_SLOTS}쪽`),
-    );
+    /* [2026-10-09 편집장] ON 뒤장 = 속마음 질문 2장뿐 — 낱말놀이 절이 빠진다. */
+    const { TALK_SLOTS } = await import("@/lib/storyConstants");
+    expect(joined).toMatch(new RegExp(`속마음\\s*질문\\s*${TALK_SLOTS}쪽`));
+    expect(joined).not.toMatch(/낱말놀이/);
 
     /* 🔴 **레거시(PreviewStory)만** 이 판정의 대상이 아니다 — 플래그 OFF 롤백 경로가
        byte-identical 이어야 하므로(`checkoutCopySplit.test.ts` 머리 주석) 같은 ON 환경에서도
@@ -304,7 +304,9 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
        ⚠️ **랜딩은 2026-10-07에 이쪽으로 넘어왔다** — 같은 네 줄이고 ON에서 문자열까지 같다
           (`landingValueStack.test.tsx`). 이 줄을 랜딩에도 적용된다고 읽지 말 것. */
     expect(mod.CHECKOUT_VALUE_STACK.join(" / ")).toMatch(/링크 하나로/);
-    expect(mod.CHECKOUT_VALUE_STACK.join(" / ")).toMatch(/교육 부록/);
+    /* [2026-10-09] ON 뒤장에서 낱말놀이가 빠져 «교육 부록 …» 줄이 사라졌다 — 레거시의 «설명절 있는 꼴»은
+       남은 속마음 질문 줄의 설명절(«— 아이가 들려주는 이야기»)로 잰다. */
+    expect(mod.CHECKOUT_VALUE_STACK.join(" / ")).toMatch(/아이가 들려주는 이야기/);
 
     vi.unstubAllEnvs();
     vi.resetModules();

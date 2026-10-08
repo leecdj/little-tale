@@ -44,15 +44,15 @@ describe("랜딩 가치 스택 (플래그 ON)", () => {
    * 숫자는 상수에서 읽는다(여기 박으면 분량이 바뀌는 날 이 테스트만 옛 수를 지킨다).
    * 안쪽 공백은 NBSP라 `\s*`로 잰다.
    */
-  it("부록 줄이 ON 모양이다 — 낱말놀이 N쪽, 속마음 질문 N쪽", async () => {
+  /* [2026-10-09 편집장 «실제 책에서도 낱말 부록 2장은 없앤다»] ON 부록 줄 = «속마음 질문 2쪽»뿐. */
+  it("부록 줄이 ON 모양이다 — 속마음 질문 N쪽(낱말놀이 없음)", async () => {
     vi.resetModules();
     vi.stubEnv("VITE_BOOK_TALK", "on");
     const { LANDING_VALUE_STACK } = await import("@/lib/checkoutProduct");
-    const { WORDPLAY_SLOTS_WITH_TALK, TALK_SLOTS } = await import("@/lib/storyConstants");
+    const { TALK_SLOTS } = await import("@/lib/storyConstants");
 
-    expect(LANDING_VALUE_STACK.join(" / ")).toMatch(
-      new RegExp(`낱말놀이\\s*${WORDPLAY_SLOTS_WITH_TALK}쪽,\\s*속마음\\s*질문\\s*${TALK_SLOTS}쪽`),
-    );
+    expect(LANDING_VALUE_STACK.join(" / ")).toMatch(new RegExp(`속마음\\s*질문\\s*${TALK_SLOTS}쪽`));
+    expect(LANDING_VALUE_STACK.join(" / ")).not.toMatch(/낱말놀이/);
     expect(LANDING_VALUE_STACK).toHaveLength(4);
   });
 

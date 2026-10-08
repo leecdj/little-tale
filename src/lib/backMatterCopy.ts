@@ -89,9 +89,13 @@ export const TALK_LABEL_EN = "Heart talk";
  * ⚠️ ON 쪽 숫자를 여기 박지 않는다 — `storyConstants.ts`의 `WORDPLAY_SLOTS_WITH_TALK`/`TALK_SLOTS`
  *    한 쌍이 리프·진행 바·랜딩 시연과 **같은 숫자**를 보증한다(그 상수 머리 주석).
  */
+/* 🔴 [2026-10-09 편집장 «실제 책에서도 낱말 부록 2장은 없앤다»] ON 뒤장 = **속마음 질문 2장뿐**(PreviewStory `talkOnlyBack`).
+   그래서 ON의 낱말놀이 수는 0이고, 아래 문장 틀은 0일 때 낱말놀이 절을 **통째로 뺀다**(«낱말놀이 0장»을 말하지 않는다).
+   OFF(롤백 경로)는 종전 낱말놀이 4장 — byte-identical. 옛 책(속마음 질문이 안 서는 책)이 받는 낱말놀이 4장은
+   «파는 문구»가 아니라 이미 산 책의 보존이라 여기서 세지 않는다. */
 function backMatterCounts(flagOn: boolean): { wordplay: number; talk: number } {
   return flagOn
-    ? { wordplay: WORDPLAY_SLOTS_WITH_TALK, talk: TALK_SLOTS }
+    ? { wordplay: 0, talk: TALK_SLOTS }
     : { wordplay: APPENDIX_PAGE_COUNT, talk: 0 };
 }
 
@@ -104,7 +108,9 @@ function backMatterCounts(flagOn: boolean): { wordplay: number; talk: number } {
  */
 export function backMatterParen(flagOn: boolean): string {
   const { wordplay, talk } = backMatterCounts(flagOn);
-  const head = `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}${wordplay}장`;
+  const head = wordplay > 0
+    ? `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}${wordplay}장`
+    : `(본문${NB}${STORYBOOK_PAGE_COUNT}장`;
   if (talk === 0) return `${head})`;
   /* 이름을 다시 타이핑하지 않는다 — `TALK_LABEL` 안쪽 공백만 NBSP로 바꿔 쓴다(위 `NB` 주석:
      이 괄호 안에서는 이름 **안쪽**도 줄바꿈이 일어나면 안 된다). 리터럴로 적으면 편집장이
@@ -129,7 +135,7 @@ export function backMatterItems(flagOn: boolean): string[] {
   const { wordplay, talk } = backMatterCounts(flagOn);
   if (talk === 0) return [`교육 부록 낱말놀이 ${wordplay}장 — 이 책 전용`];
   return [
-    `교육 부록 낱말놀이 ${wordplay}장 — 이 책 전용`,
+    ...(wordplay > 0 ? [`교육 부록 낱말놀이 ${wordplay}장 — 이 책 전용`] : []),
     `${TALK_LABEL} ${talk}장 — 아이가 들려주는 이야기`,
   ];
 }
@@ -180,7 +186,8 @@ export function backMatterNounItem(flagOn: boolean): string {
   const { wordplay, talk } = backMatterCounts(flagOn);
   const head = `낱말놀이${NB}${wordplay}쪽`;
   if (talk === 0) return head;
-  return `${head}, ${TALK_LABEL.split(" ").join(NB)}${NB}${talk}쪽`;
+  const talkPart = `${TALK_LABEL.split(" ").join(NB)}${NB}${talk}쪽`;
+  return wordplay > 0 ? `${head}, ${talkPart}` : talkPart;
 }
 
 /**
@@ -193,7 +200,7 @@ export function backMatterNounItem(flagOn: boolean): string {
 export function backMatterTail(flagOn: boolean): string {
   const { wordplay, talk } = backMatterCounts(flagOn);
   if (talk === 0) return `낱말놀이 부록 ${wordplay}장`;
-  return `낱말놀이 부록 ${wordplay}장 + ${TALK_LABEL} ${talk}장`;
+  return wordplay > 0 ? `낱말놀이 부록 ${wordplay}장 + ${TALK_LABEL} ${talk}장` : `${TALK_LABEL} ${talk}장`;
 }
 
 /**

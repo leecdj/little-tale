@@ -27,13 +27,14 @@ test("뒤장 구성 상수: 낱말놀이 + 속마음 질문 = APPENDIX_PAGE_COUN
 });
 
 /** §12 — ON 경로는 낱말놀이 2장 + 속마음 질문 2장이다(합은 `APPENDIX_PAGE_COUNT` 그대로). */
-test("backMatterParen: ON = 낱말놀이 2장 + 속마음 질문 2장, 본문 수는 그대로", () => {
+/* [2026-10-09 편집장 «실제 책에서도 낱말 부록 2장은 없앤다»] ON 뒤장 = 속마음 질문 2장뿐 — 낱말놀이 절이 통째로 빠진다. */
+test("backMatterParen: ON = 본문 10장 + 속마음 질문 2장(낱말놀이 없음), 본문 수는 그대로", () => {
   const on = backMatterParen(true);
   assert.equal(
     on,
-    `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}2장${NB}+${NB}속마음${NB}질문${NB}2장)`,
+    `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}속마음${NB}질문${NB}2장)`,
   );
-  assert.match(on, new RegExp(`낱말놀이.2장`));
+  assert.doesNotMatch(on, /낱말놀이/, "ON 괄호에 낱말놀이가 남았다");
   assert.match(on, new RegExp(`속마음.질문.2장`));
   assert.ok(on.startsWith("(") && on.endsWith(")"), "괄호 꼴이 깨지면 이름 뒤 항목과 다시 안 섞인다");
   /* 🔒 괄호 안은 **전부 NBSP** — 일반 공백이 섞이면 390px에서 이름이 두 줄로 쪼개진다
@@ -50,12 +51,11 @@ test("backMatterItems: OFF는 오늘과 byte-identical(한 줄)", () => {
  * 그 낱말은 OFF 줄과 같은 자리에 같은 말로 남는다. 두 줄의 문법도 평행해야 한다
  * (둘 다 「… N장 — <짧은 값>」) — 한 줄만 꼴이 다르면 등급이 내려간 것처럼 읽힌다.
  */
-test("backMatterItems: ON = 두 줄(교육 부록 낱말놀이 2장 · 속마음 질문 2장)", () => {
+test("backMatterItems: ON = 한 줄(속마음 질문 2장) — 낱말놀이 줄은 없다", () => {
   const items = backMatterItems(true);
-  assert.equal(items.length, 2);
-  assert.equal(items[0], `교육 부록 낱말놀이 ${WORDPLAY_SLOTS_WITH_TALK}장 — 이 책 전용`);
-  assert.equal(items[1], `${TALK_LABEL} ${TALK_SLOTS}장 — 아이가 들려주는 이야기`);
-  assert.ok(items[0].startsWith("교육 부록"), `ON에서 「교육 부록」이 빠졌다: ${items[0]}`);
+  assert.equal(items.length, 1);
+  assert.equal(items[0], `${TALK_LABEL} ${TALK_SLOTS}장 — 아이가 들려주는 이야기`);
+  assert.ok(!items.some((l) => l.includes("낱말놀이")), `ON에 낱말놀이 줄이 남았다: ${items.join(" / ")}`);
   /* 한 줄 안에서 같은 낱말을 두 번 말하지 않는다 — 「속마음 질문 … 속마음을 묻는 질문」 회귀. */
   for (const word of ["속마음", "질문", "낱말놀이"]) {
     const n = items.filter((l) => l.includes(word)).flatMap((l) => l.split(word).length - 1);
@@ -75,8 +75,8 @@ test("backMatterTail(ProductInfo 전자상거래 고지): OFF는 오늘과 byte-
   assert.equal(backMatterTail(false), OFF_TAIL);
 });
 
-test("backMatterTail: ON = 낱말놀이 부록 2장 + 속마음 질문 2장", () => {
-  assert.equal(backMatterTail(true), `낱말놀이 부록 ${WORDPLAY_SLOTS_WITH_TALK}장 + ${TALK_LABEL} ${TALK_SLOTS}장`);
+test("backMatterTail: ON = 속마음 질문 2장(낱말놀이 부록 없음)", () => {
+  assert.equal(backMatterTail(true), `${TALK_LABEL} ${TALK_SLOTS}장`);
 });
 
 /**

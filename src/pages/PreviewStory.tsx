@@ -32,7 +32,7 @@ import { BGM_READING_SCALE } from "@/lib/bgmCore";
 import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
 import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
-import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK, TOTAL_BOOK_PAGES, ENABLE_PHYSICAL_GOODS, COVER_SOURCE_PAGE } from "@/lib/storyConstants";
+import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK, ENABLE_PHYSICAL_GOODS, COVER_SOURCE_PAGE } from "@/lib/storyConstants";
 import { PageStrip } from "@/components/book/PageStrip";
 import { BookClosing, type BookClosingPhase } from "@/components/book/BookClosing";
 import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
@@ -2117,7 +2117,22 @@ const PreviewStory = () => {
    * 티저에 **도달할 경로가 0**이었다(실측 2026-08-04). 잠금은 슬롯 단위로 건다
    * (`isSlotUnlocked`) — 부록의 존재 자체를 숨기지 않는다.
    */
-  const hasAppendix = !!appendixWords;
+  /*
+   * 🔴 [2026-10-09 편집장 «실제 책에서도 낱말 부록 2장은 없애 — 안전하게»] 플래그 ON(`VITE_BOOK_TALK`)의 뒤장 규칙:
+   *   ① 속마음 질문이 서는 책(`talkBook`) → 뒤장 = **속마음 질문 2장뿐**(낱말놀이 0) → n/12
+   *   ② 결제했고 본문이 다 왔는데 속마음 질문이 안 서는 책(옛 책 — 재저작 전 산문이라 인용 열쇠가 안 맞음)
+   *      → **종전 낱말놀이 4장 그대로**(편집장: 이미 산 책의 쪽을 줄이지 않는다) → n/14
+   *   ③ 미결제(무료 미리보기) → **뒤장 없음**. 무료 낱말놀이 미끼도 함께 걷혀(편집장 결정) 무료 쪽 끝에서
+   *      바로 결제 팝업 — 부록 없는 책의 기존 경로(`appendixEntryFlip === null`)를 그대로 탄다.
+   * 플래그 OFF는 종전 그대로(`!!appendixWords` · 낱말놀이 4장) — 롤백 경로가 한 글자도 안 바뀐다.
+   */
+  const hasAppendix = !!appendixWords && (
+    !isBookTalkEnabled() || !!talkBook || (hasPaidDigital && storyPages.length >= STORYBOOK_PAGE_COUNT)
+  );
+  /** ① 속마음 질문만 서는 뒤장인가 — 낱말놀이 리프·스트립 칸을 0으로. */
+  const talkOnlyBack = hasAppendix && !!talkBook;
+  /** 이 책의 뒤장 장수 — 총 쪽 수·쪽 번호 분모(n/12 · n/14 · n/10)의 단일 원본. */
+  const backPageCount = !hasAppendix ? 0 : talkOnlyBack ? talkCount : appendixSlotCount + talkCount;
 
   /*
    * 🔴 [2026-08-14 편집장 지시] 잠긴 낱말놀이 안내 **팝업(Dialog)을 폐지했다.**
@@ -2158,7 +2173,7 @@ const PreviewStory = () => {
     if (hasPaidDigital) return; // 유료는 전량 생성 경로 그대로
     const storyPageNow = flipIndexToStoryPage(
       currentPage,
-      computeTotalFlipPages(hasAppendix ? TOTAL_BOOK_PAGES : STORYBOOK_PAGE_COUNT, mobileSpread),
+      computeTotalFlipPages(STORYBOOK_PAGE_COUNT + backPageCount, mobileSpread),
       mobileSpread,
     );
     if (freeImagePageCap(storyPageNow) <= PREVIEW_EAGER_PAGES) return; // eager 몫은 마운트가 이미 처리
@@ -2207,7 +2222,7 @@ const PreviewStory = () => {
    * 둘이었던 것이 사고의 형태다. 여기를 고쳐 **총수의 원본을 하나로** 만든다.
    */
   const totalBookPages = computeTotalFlipPages(
-    displayPages.length + (hasAppendix ? APPENDIX_PAGE_COUNT : 0),
+    displayPages.length + backPageCount,
     mobileSpread,
   );
 
@@ -3635,6 +3650,7 @@ const PreviewStory = () => {
                     ...(mobileSpread
                       ? displayPages.map((page) => (
                           <SpreadPage
+                            pageTotal={STORYBOOK_PAGE_COUNT + backPageCount}
                             language={bookLang}
                             tablet={tabletSingle}
                             key={`spread-${page.number}`}
@@ -3675,6 +3691,7 @@ const PreviewStory = () => {
                             onMilliFound={() => milli.markFound(page.number)}
                           />,
                           <TextPage
+                            pageTotal={STORYBOOK_PAGE_COUNT + backPageCount}
                             key={`txt-${page.number}`}
                             page={page}
                             /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
@@ -3721,14 +3738,14 @@ const PreviewStory = () => {
                              같은 1·2를 말한다(`pageStrip.ts`). 기호 자체는 낱말놀이와 **같은
                              부품**이다(§13.3 · `BackMatterMark`). */
                           backOffset: 0,
-                          backTotal: appendixSlotCount + talkCount,
+                          backTotal: backPageCount,
                         })
                       : []),
 
                     /* 낱말놀이 — 속마음 질문 **뒤**, 뒤표지 앞. 낱말이 없으면 빈 배열이라 안 끼워진다.
                        (「속마음 질문 2 + 낱말놀이 2」가 켜지면 위가 2장, 여기가 2장 — 합은 그대로 4.)
                        ⚠️ react-pageflip 자식에 falsy 금지 → 반드시 스프레드로. */
-                    ...(hasAppendix
+                    ...(hasAppendix && !talkOnlyBack
                       ? buildAppendixLeaves({
                           wordSet: appendixWords!,
                           wordLanguage: appendixLang,
@@ -3892,7 +3909,7 @@ const PreviewStory = () => {
                          어긋나 아이가 누른 칸이 아닌 데로 간다. 합은 여전히 APPENDIX_PAGE_COUNT.
                          ⚠️ 순서는 `buildStrip`이 안다 — 여기 넘기는 `appendixEntry`는 여전히
                             **뒤장 첫 쪽**이고, 낱말놀이를 `+ talkCount`로 미는 것은 그 함수다. */
-                      appendixCount={hasAppendix ? appendixSlotCount : 0}
+                      appendixCount={hasAppendix && !talkOnlyBack ? appendixSlotCount : 0}
                       talkCount={hasAppendix ? talkCount : 0}
                       appendixEntry={hasAppendix ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
                       freeAppendixSlots={FREE_APPENDIX_SLOT}
