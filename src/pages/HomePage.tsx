@@ -351,7 +351,7 @@ const HomePage = () => {
             지금이 적정"은 뒤집혔다 — nav CTA가 hero 그라데이션으로 커진 뒤 상단바가
             시각적으로 무거워져서, 24px로는 헤드라인이 바에 붙어 읽힌다.
             `sm:pt-10`(640px+)·`lg:pt-6`은 불변 — 지시 범위가 모바일이다. */}
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-10 lg:pt-6 pb-10 sm:pb-16 lg:pb-20">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-10 lg:pt-6 pb-10 sm:pb-12 lg:pb-4">
           {/* [2026-07-31] items-start → lg:items-center. 좌측 글 덩어리(459px)와 우측 생성
               카드(889px)의 높이 차가 커서, 위 맞춤이면 좌측 중심이 우측 중심보다 **215px 위**에
               뜬다(실측). 글이 화면 위쪽에 붕 떠 보이던 원인.
@@ -395,7 +395,7 @@ const HomePage = () => {
                  줄겠지»라고 생각하면 틀린다.
               ⚠️ 카드 구성을 바꾸면 **세 단계를 두 폭(1024·1440)에서 전부** 다시 재고 이 값을
                  갱신할 것. 딱 맞추지 말 것 — 서브픽셀·폰트 힌팅·줌으로 몇 px은 쉽게 뒤집힌다. */}
-          <div className="grid lg:grid-cols-[1fr,1fr] gap-8 lg:gap-14 items-start lg:items-center lg:py-16">
+          <div className="grid lg:grid-cols-[1fr,1fr] gap-8 lg:gap-14 items-start lg:items-center lg:pt-16 lg:pb-6">
             {/* Text — always first */}
             {/* 정렬은 그리드 규칙으로만 — 과거 lg:mt-[4.2cm](물리 단위 매직넘버)로 우측 카드에
                 억지로 맞췄으나, 한 창 크기에서만 맞고 스텝1↔2 카드 높이 변화 때 어긋났으며
@@ -776,7 +776,9 @@ const HomePage = () => {
           타깃 고민 하나: «아이 마음을 알고 싶은데, 물어보면 대화가 안 된다.»
           «그냥 물으면 vs 아이가 만든 동화로 물으면»(LandingTalkSpread) → «“몰라” 대신, 아이 이야기가 나와요.» → 3단계.
           ⚠️ 아이 대답은 편집장 결정으로 지어낸 문안이다(실제 대답 수집 전) — 각 컴포넌트 머리 주석. */}
-      <section className="px-4 sm:px-6 pb-14 sm:pb-16 pt-6 sm:pt-8">
+      {/* [2026-10-08 편집장 «모바일에서 히어로와 그 아래가 구분이 안 된다»] 크림(히어로) → 흰 물결 → 흰 «몰라» 섹션. */}
+      <WaveDivider fillClass="fill-card" />
+      <section className="bg-card px-4 sm:px-6 pb-14 sm:pb-16 pt-6 sm:pt-8">
         <div className="max-w-[1000px] mx-auto">
           <h2 className="ww-hero-weight text-center font-sans text-3xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
             “몰라” 한마디에,{' '}<br className="sm:hidden" /><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">대화가 끝나죠?</span>
@@ -797,34 +799,41 @@ const HomePage = () => {
             </p>
           </div>
 
-          {/* [2026-10-08 편집장] «아이가 만든»을 보이는 자리 — 그림 없는 글 카드 셋(주어는 전부 «아이가»). */}
-          <div className="mt-16">
-            <h2 className="ww-hero-weight text-center font-sans text-2xl sm:text-3xl font-bold tracking-tight text-foreground break-keep">
-              동화는 아이가 직접 만들어요
-            </h2>
-            <ol className="mt-7 grid gap-3 sm:gap-4 md:grid-cols-3">
-              {([
-                ['아이가 주인공을 정해요', '누가 이야기의 주인공이 될지, 아이가 직접 만들어요.'],
-                ['아이가 고른 대로 이야기가 이어져요', '아이가 고른 선택이 그대로 책 속 장면이 돼요.'],
-                ['마지막 장에서 속마음을 나눠요', '완성된 책 끝에 속마음 질문이 있어요. 부모님은 아이 대답을 들으면 돼요.'],
-              ] as const).map(([t, d], n) => (
-                <li key={t} className="flex gap-3 rounded-2xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/50 md:flex-col">
-                  <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[hsl(var(--peach)/.5)] text-sm font-bold text-primary-ink">{n + 1}</span>
-                  <div className="min-w-0">
-                    <p className="font-bold text-foreground break-keep">{t}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground break-keep">{d}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <div className="mt-8 flex flex-col items-center gap-2.5">
-              <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
-                <BookOpen className="w-5 h-5 mr-2" />
-                오늘 밤 이야기 만들기
-              </Button>
-              <p className="text-sm text-muted-foreground break-keep">15분이면 한 권 완성 · 미리보기 무료 · 완성할 때 9,900원</p>
+        </div>
+      </section>
+
+      {/* [2026-10-08 편집장 «위 섹션과 구분이 안 된다»] 3단계를 «몰라» 섹션에서 떼어 자기 띠에 둔다.
+          바탕 = 따뜻한 모래색 — 위(크림)보다 한 톤 짙고 아래 시작 섹션(살구)보다 옅어, 크림 → 모래 → 살구로 저녁 톤이 이어진다. */}
+      <section className="bg-[hsl(34_42%_93%)] px-4 sm:px-6 py-14 sm:py-16">
+        <div className="max-w-[1000px] mx-auto">
+            {/* [2026-10-08 편집장] «아이가 만든»을 보이는 자리 — 그림 없는 글 카드 셋(주어는 전부 «아이가»). */}
+            <div>
+              <h2 className="ww-hero-weight text-center font-sans text-2xl sm:text-3xl font-bold tracking-tight text-foreground break-keep">
+                동화는 아이가 직접 만들어요
+              </h2>
+              <ol className="mt-7 grid gap-3 sm:gap-4 md:grid-cols-3">
+                {([
+                  ['아이가 주인공을 정해요', '이름도, 모습도 아이가 정해요. 아이가 바로 그 책의 주인공이에요.'],
+                  ['아이가 고른 대로 이야기가 이어져요', '용을 도와줄까, 몰래 지나갈까? 아이의 선택이 그대로 다음 장면이 돼요.'],
+                  ['마지막 장에서 속마음을 나눠요', '완성된 책 끝에 속마음 질문이 있어요. 부모님은 아이 대답을 들으면 돼요.'],
+                ] as const).map(([t, d], n) => (
+                  <li key={t} className="flex gap-3 rounded-2xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/50 md:flex-col">
+                    <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[hsl(var(--peach)/.5)] text-sm font-bold text-primary-ink">{n + 1}</span>
+                    <div className="min-w-0">
+                      <p className="font-bold text-foreground break-keep">{t}</p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground break-keep">{d}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-8 flex flex-col items-center gap-2.5">
+                <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
+                  <BookOpen className="w-5 h-5 mr-2" />
+                  오늘 밤 이야기 만들기
+                </Button>
+                <p className="text-sm text-muted-foreground break-keep">15분이면 한 권 완성 · 미리보기 무료 · 완성할 때 9,900원</p>
+              </div>
             </div>
-          </div>
         </div>
       </section>
 
@@ -859,8 +868,9 @@ const HomePage = () => {
       {/* 🔴 후기 형식 금지: 별점·이름·나이·"후기"·"진짜" 라벨을 쓰면 표시광고법 리스크가
           되돌아온다(감사 F1). 약속 프레임으로만 쓴다.
           실사용자 후기(기명 동의) 확보 시 MomentsList 자리를 실후기로 교체. */}
-      {/* [2026-10-08 편집장] 채팅 시연 섹션(«아이가 정하는 대로…»)은 뺐다. 크림 → 살구(시작) 물결 하나. */}
-      <WaveDivider fillClass="fill-peach/50" />
+      {/* [2026-10-08 편집장] 채팅 시연 섹션(«아이가 정하는 대로…»)은 뺐다. 모래(3단계) → 살구(시작) 물결 하나 —
+          물결의 바탕을 위 띠와 같은 모래색으로 칠해야 사이에 크림 실금이 안 선다. */}
+      <WaveDivider fillClass="fill-peach/50" className="bg-[hsl(34_42%_93%)]" />
       {/* ========== FINAL CTA ========== */}
       <section className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/50">
         <div className="max-w-2xl mx-auto text-center">

@@ -154,7 +154,9 @@ export const StoryDetailsCard = ({
         {/* Theme */}
         <div className="space-y-2.5">
           <Label className="text-sm font-semibold text-foreground">이야기 유형</Label>
-          <div className="grid grid-cols-3 gap-2">
+          {/* [2026-10-08 편집장 «테마 타일이 쓸데없이 크다 — 사진은 꽉 차게, 2줄 → 1줄»] 그림 타일 그대로(정사각 · 꽉 찬 사진 · 하단 라벨),
+              3열 2줄 → **데스크탑 6열 1줄**(폰은 3열 2줄 그대로 — 편집장 2026-10-08). 정사각이라 폭이 줄면 높이도 같이 줄어 2단계 주인공 타일과 비슷한 높이가 된다. */}
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
             {THEMES.map((t, index) => (
               <SelectableTile
                 key={t.value}

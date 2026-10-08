@@ -179,13 +179,18 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
       {/* 라이브 조립 프리뷰 — 탭마다 즉시 반영(스프링 팝).
           [T6] 3단계(StoryDetailsCard)에서도 같은 패널을 써야 해서 컴포넌트로 추출했다.
           마크업을 복제하면 두 화면이 서로 어긋난다 — 설계 근거는 그 파일 헤더 주석. */}
-      <CharacterPreviewPanel
-        customType={customType}
-        type={localCharacter.type}
-        name={localCharacter.name}
-        signatureLabel={resolvedSignatureItem}
-        accentColor={localCharacter.accentColor}
-      />
+      {/* [2026-10-08 편집장 «내 주인공 / 이름이 뭐예요? — 없애자»] 랜딩 시작 폼(2단계, `finishLabel`이 있는 자리)에서는
+          조립 프리뷰를 걷는다 — 바로 아래 이름 칸과 모습 타일이 같은 일을 하고, 카드가 그만큼 짧아진다.
+          다른 진입(편집 등)은 종전 그대로. */}
+      {!finishLabel && (
+        <CharacterPreviewPanel
+          customType={customType}
+          type={localCharacter.type}
+          name={localCharacter.name}
+          signatureLabel={resolvedSignatureItem}
+          accentColor={localCharacter.accentColor}
+        />
+      )}
 
       {/* [2026-09-23 · 편집장 「height는 줄이고 width를 늘려서 깔끔하게」]
           - 블록 사이 구분선 3개를 **걷었다**. 라벨이 이미 블록을 가르고 있어 선은 중복이었고,
