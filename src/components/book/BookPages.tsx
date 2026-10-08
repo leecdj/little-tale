@@ -615,9 +615,15 @@ export const CoverPage = forwardRef<
     /** 아이가 고른 조각. 쪽과 같은 규칙으로 극장/폴백을 가른다(쪽 분기와 같은 `readonly`). */
     pieces?: readonly TheaterPiece[];
     theme?: string;
+    /**
+     * 그림을 리프에 어떻게 앉히나. 기본 `cover` = 종전(꽉 채움).
+     * `square` = 정사각 그림을 위에 **그대로** 두고 남는 세로를 같은 그림을 흐려 채운다 —
+     * 세로로 긴 폰 리프에서 정사각 표지가 1.4배 확대·잘려 «늘어져» 보이던 것(2026-10-09 편집장)을 막는다.
+     */
+    artFit?: "cover" | "square";
   }
 >(
-  ({ title, author, coverImageUrl, language, isGeneratingCover = false, pieces, theme }, ref) => {
+  ({ title, author, coverImageUrl, language, isGeneratingCover = false, pieces, theme, artFit = "cover" }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   return (
     <div ref={ref} className="book-page h-full font-sans">
@@ -628,7 +634,31 @@ export const CoverPage = forwardRef<
       >
         {coverImageUrl ? (
           <>
-            <img src={coverImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            {artFit === "square" ? (
+              <>
+                {/* 안쪽 쪽(`SpreadPage`)과 같은 짜임 — 위 정사각 그림 그대로 + 아래 크림 종이. 제목은 종이 위 진한 글자라
+                    그림 위 스크림이 필요 없다(그림이 한 군데도 가려지지 않는다). */}
+                <div className="absolute inset-0 bg-book-paper" aria-hidden />
+                <div className="absolute inset-x-0 top-0 aspect-square">
+                  <img src={coverImageUrl} alt="" className="h-full w-full object-cover" />
+                </div>
+                {/* 그림 몫만큼 비워 두고(리프 여백 p-6/sm:p-10을 되돌려 폭 = 리프 폭) 제목은 **그림 아래 남는 칸 가운데**에 앉힌다. */}
+                <div className="relative -mx-6 -mt-6 aspect-square w-[calc(100%+3rem)] shrink-0 sm:-mx-10 sm:-mt-10 sm:w-[calc(100%+5rem)]" aria-hidden />
+                <div className="relative flex w-full min-h-0 flex-1 flex-col items-center justify-center gap-1.5 px-2 text-center">
+                  <span className="hidden text-xs text-[hsl(var(--book-caption))] [@media(min-height:640px)]:inline" aria-hidden>✦</span>
+                  <h2 className="text-xl font-bold leading-snug text-foreground break-keep">{title}</h2>
+                  <p className="text-sm text-[hsl(var(--book-caption))]">
+                    <span className="inline-block animate-write-in motion-reduce:animate-none">{coverByline(author, language)}</span>
+                  </p>
+                </div>
+                {/* 폰은 밀어서 넘긴다는 걸 첫 장에서 한 번 말한다(2026-10-09 «폰에서 페이지를 못 넘긴다»). 낮은 칸이면 숨는다. */}
+                <p className="relative hidden pb-1 text-xs text-[hsl(var(--book-caption))] opacity-80 [@media(min-height:640px)]:block" aria-hidden>
+                  {language === "en" ? "Swipe to turn the page ›" : "옆으로 밀어서 넘겨요 ›"}
+                </p>
+              </>
+            ) : (
+              <>
+                <img src={coverImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
             {/* [5-1] 제목·저자 스크림 — 삽화는 매 책마다 새로 생성되므로 배경색을 설계 시점에 알 수 없다.
                 보호막 없이 얹으면 가독이 책마다 복불복이 된다(2026-07-25 실측: 저자명 2.0:1로 AA 미달,
                 제목의 drop-shadow는 "어두운 글자 밑 밝은 그림자"라 무효였다).
@@ -656,6 +686,8 @@ export const CoverPage = forwardRef<
                 </span>
               </p>
             </div>
+              </>
+            )}
           </>
         ) : isGeneratingCover ? (
           /* 표지 그림이 오는 중 — 쪽과 **같은** 대기 화면을 쓴다(머리말의 분기 규칙 참조).

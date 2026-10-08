@@ -150,24 +150,23 @@ export function SampleBookDialog({ book, open, origin, onClose }: Props) {
             /* [2026-10-08 편집장 «폰 샘플 책 글이 안 보인다»] 폰은 화면 전체를 쓴다 — 그림은 1:1 그대로(2026-09-04 판정)
                두고, 팝업 바깥 여백을 책에 돌려 본문 칸을 늘린다. ⚠️ `max-sm:`은 이 설정(raw screen `short`)에선 안 생긴다. */
             "[@media(max-width:639px)]:h-[100dvh] [@media(max-width:639px)]:w-full [@media(max-width:639px)]:rounded-none [@media(max-width:639px)]:border-0",
-            "rounded-3xl border border-border/60 bg-background shadow-[0_32px_80px_-20px_rgba(0,0,0,0.45)] outline-none",
+            /* [2026-10-09 편집장 «데모도 바꾼 색 톤으로»] 틀은 밤(DESIGN.md §3-N) — 남색 그라데이션. 책 종이는 `--book-*`라 낮 그대로다.
+               ⚠️ `.theme-night`을 달지 않는다 — 그 클래스는 `.bg-card`를 유리로 덮어 책 안 카드까지 어두워진다. 틀의 두 면만 직접 칠한다. */
+            "rounded-3xl border border-white/10 bg-[linear-gradient(180deg,hsl(232_44%_13%),hsl(248_34%_19%))] shadow-[0_32px_80px_-20px_rgba(0,0,0,0.6)] outline-none",
             "sample-book-pop",
           )}
           style={{ "--pop-from-x": `${fromX}px`, "--pop-from-y": `${fromY}px` } as React.CSSProperties}
           aria-describedby={undefined}
         >
-          {/* 무대 — 미리보기와 같은 밝은 코랄·피치 톤(DESIGN.md §8.3) */}
-          <div className="pointer-events-none absolute inset-0 storybook-pattern" aria-hidden />
-
-          <header className="relative z-10 flex h-14 shrink-0 items-center gap-3 border-b border-border/50 bg-card/80 px-3 backdrop-blur-sm">
+          <header className="relative z-10 flex h-14 shrink-0 items-center gap-3 border-b border-white/10 bg-[hsl(232_44%_10%/0.7)] px-3 backdrop-blur-sm">
             <div className="min-w-0 flex-1 text-center">
-              <DialogPrimitive.Title className="truncate text-base font-bold text-foreground">
+              <DialogPrimitive.Title className="truncate text-base font-bold text-[hsl(40_45%_94%)]">
                 {book.title}
               </DialogPrimitive.Title>
             </div>
             {/* 44×44 — 아이 손가락 하한(UX 우선순위 2). 아이콘 자리는 그대로 두고 히트만 넓힌다. */}
             <DialogPrimitive.Close
-              className="absolute right-2 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute right-2 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full text-[hsl(40_45%_94%/0.75)] transition-colors hover:bg-white/10 hover:text-[hsl(40_45%_94%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={book.language === "en" ? "Close" : "닫기"}
             >
               <X className="h-5 w-5" />
