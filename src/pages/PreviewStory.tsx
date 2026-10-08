@@ -2126,13 +2126,17 @@ const PreviewStory = () => {
    *      바로 결제 팝업 — 부록 없는 책의 기존 경로(`appendixEntryFlip === null`)를 그대로 탄다.
    * 플래그 OFF는 종전 그대로(`!!appendixWords` · 낱말놀이 4장) — 롤백 경로가 한 글자도 안 바뀐다.
    */
+  /* 🔴 [reviewer 2026-10-09 #3] ON에선 **결제가 먼저**다 — 미결제 세션은 본문이 무료 쪽까지만 와서 `talkBook`이 늘 null이지만
+     (ADR-0019), 본문 10쪽을 다 가진 미결제 행(옛 책·dev 상태)이 있으면 속마음 질문이 미결제 독자에게 섰다. 결제를 직접 본다. */
   const hasAppendix = !!appendixWords && (
-    !isBookTalkEnabled() || !!talkBook || (hasPaidDigital && storyPages.length >= STORYBOOK_PAGE_COUNT)
+    !isBookTalkEnabled() || (hasPaidDigital && (!!talkBook || storyPages.length >= STORYBOOK_PAGE_COUNT))
   );
   /** ① 속마음 질문만 서는 뒤장인가 — 낱말놀이 리프·스트립 칸을 0으로. */
   const talkOnlyBack = hasAppendix && !!talkBook;
   /** 이 책의 뒤장 장수 — 총 쪽 수·쪽 번호 분모(n/12 · n/14 · n/10)의 단일 원본. */
   const backPageCount = !hasAppendix ? 0 : talkOnlyBack ? talkCount : appendixSlotCount + talkCount;
+  /** 쪽 번호 분모 — ON에서만 뒤장까지 센다. OFF(롤백)는 prop을 안 넘겨 종전 «n / 10» 그대로(reviewer #2). */
+  const pageTotalProp = isBookTalkEnabled() ? STORYBOOK_PAGE_COUNT + backPageCount : undefined;
 
   /*
    * 🔴 [2026-08-14 편집장 지시] 잠긴 낱말놀이 안내 **팝업(Dialog)을 폐지했다.**
@@ -3650,7 +3654,7 @@ const PreviewStory = () => {
                     ...(mobileSpread
                       ? displayPages.map((page) => (
                           <SpreadPage
-                            pageTotal={STORYBOOK_PAGE_COUNT + backPageCount}
+                            pageTotal={pageTotalProp}
                             language={bookLang}
                             tablet={tabletSingle}
                             key={`spread-${page.number}`}
@@ -3691,7 +3695,7 @@ const PreviewStory = () => {
                             onMilliFound={() => milli.markFound(page.number)}
                           />,
                           <TextPage
-                            pageTotal={STORYBOOK_PAGE_COUNT + backPageCount}
+                            pageTotal={pageTotalProp}
                             key={`txt-${page.number}`}
                             page={page}
                             /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
@@ -4031,7 +4035,7 @@ const PreviewStory = () => {
                     coverImageUrl={coverImageUrl}
                     /* 폰 스트립과 **같은 값** — 둘 중 하나만 고치면 그 판형에서만 뒤장이
                        4칸 낱말놀이로 남는다(한 화면에 진실이 둘이 되는 그 결함). */
-                    appendixCount={hasAppendix ? appendixSlotCount : 0}
+                    appendixCount={hasAppendix && !talkOnlyBack ? appendixSlotCount : 0}
                     talkCount={hasAppendix ? talkCount : 0}
                     appendixEntry={hasAppendix ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
                     freeAppendixSlots={FREE_APPENDIX_SLOT}
