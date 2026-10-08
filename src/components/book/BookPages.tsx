@@ -603,6 +603,19 @@ SpreadPage.displayName = "SpreadPage";
  * 조각(`pieces`)이 있으면 쪽과 같은 조각 극장, 없으면 같은 폴백(`ImageGenLoader`) —
  * 분기 규칙도 `BookPages`의 쪽 분기와 한 식이다.
  */
+/** 폰 표지(`artFit="square"`) 아래 밤하늘 — 작은 별 점들. 고정 좌표라 매번 같은 하늘이다(깜빡이는 건 금별만). */
+const COVER_STARFIELD = [
+  "8% 22%", "21% 64%", "34% 30%", "47% 82%", "58% 18%", "69% 56%", "83% 34%", "92% 74%",
+  "14% 88%", "39% 52%", "76% 90%", "63% 40%", "27% 12%", "88% 12%",
+].map((pos, i) => `radial-gradient(circle at ${pos}, hsl(45 100% 92% / ${i % 3 === 0 ? 0.9 : 0.55}) ${i % 4 === 0 ? 1.4 : 0.9}px, transparent 1.8px)`).join(", ");
+/** 반짝이는 금별 몇 알 — 제목 둘레를 피해서 가장자리에 둔다. */
+const COVER_TWINKLES = [
+  { left: "9%", bottom: "30%", size: 14, delay: "0s" },
+  { left: "86%", bottom: "38%", size: 11, delay: ".6s" },
+  { left: "18%", bottom: "8%", size: 9, delay: "1.1s" },
+  { left: "78%", bottom: "10%", size: 13, delay: ".3s" },
+] as const;
+
 export const CoverPage = forwardRef<
   HTMLDivElement,
   {
@@ -636,23 +649,35 @@ export const CoverPage = forwardRef<
           <>
             {artFit === "square" ? (
               <>
-                {/* 안쪽 쪽(`SpreadPage`)과 같은 짜임 — 위 정사각 그림 그대로 + 아래 크림 종이. 제목은 종이 위 진한 글자라
-                    그림 위 스크림이 필요 없다(그림이 한 군데도 가려지지 않는다). */}
-                <div className="absolute inset-0 bg-book-paper" aria-hidden />
+                {/* [2026-10-09 편집장 «표지 하단은 우리 밤 톤 — 밤하늘처럼 화려하게, 작가 이름 크게»]
+                    위 = 정사각 그림 그대로(늘이지 않는다) · 아래 = 남색 밤하늘(작은 별 + 반짝이는 금별) 위에 제목(크림)과
+                    **작가 이름(금빛, 크게)**. 그림 아래 끝은 밤하늘로 녹인다. 색은 DESIGN.md §3-N 밤 토큰 값과 같다. */}
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_115%,hsl(256_42%_30%),hsl(236_46%_16%)_55%,hsl(232_48%_10%))]" aria-hidden />
+                <div className="absolute inset-x-0 bottom-0 top-1/2 opacity-90" style={{ backgroundImage: COVER_STARFIELD }} aria-hidden />
+                {COVER_TWINKLES.map((t, i) => (
+                  <span
+                    key={i}
+                    className="absolute animate-twinkle text-[hsl(42_95%_75%)] drop-shadow-[0_0_6px_hsl(42_95%_70%/0.9)] motion-reduce:animate-none"
+                    style={{ left: t.left, bottom: t.bottom, fontSize: t.size, animationDelay: t.delay }}
+                    aria-hidden
+                  >✦</span>
+                ))}
                 <div className="absolute inset-x-0 top-0 aspect-square">
                   <img src={coverImageUrl} alt="" className="h-full w-full object-cover" />
+                  <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-b from-transparent to-[hsl(236_46%_16%)]" aria-hidden />
                 </div>
                 {/* 그림 몫만큼 비워 두고(리프 여백 p-6/sm:p-10을 되돌려 폭 = 리프 폭) 제목은 **그림 아래 남는 칸 가운데**에 앉힌다. */}
                 <div className="relative -mx-6 -mt-6 aspect-square w-[calc(100%+3rem)] shrink-0 sm:-mx-10 sm:-mt-10 sm:w-[calc(100%+5rem)]" aria-hidden />
-                <div className="relative flex w-full min-h-0 flex-1 flex-col items-center justify-center gap-1.5 px-2 text-center">
-                  <span className="hidden text-xs text-[hsl(var(--book-caption))] [@media(min-height:640px)]:inline" aria-hidden>✦</span>
-                  <h2 className="text-xl font-bold leading-snug text-foreground break-keep">{title}</h2>
-                  <p className="text-sm text-[hsl(var(--book-caption))]">
-                    <span className="inline-block animate-write-in motion-reduce:animate-none">{coverByline(author, language)}</span>
+                <div className="relative flex w-full min-h-0 flex-1 flex-col items-center justify-center gap-1 px-2 text-center">
+                  <h2 className="text-lg font-bold leading-snug text-[hsl(40_45%_94%)] break-keep drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">{title}</h2>
+                  <p className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight">
+                    <span className="-my-2 inline-block animate-write-in px-4 py-2 text-[hsl(43_96%_72%)] [text-shadow:0_0_14px_hsl(42_95%_60%/0.65),0_0_2px_hsl(45_100%_85%/0.8)] motion-reduce:animate-none">
+                      {coverByline(author, language)}
+                    </span>
                   </p>
                 </div>
                 {/* 폰은 밀어서 넘긴다는 걸 첫 장에서 한 번 말한다(2026-10-09 «폰에서 페이지를 못 넘긴다»). 낮은 칸이면 숨는다. */}
-                <p className="relative hidden pb-1 text-xs text-[hsl(var(--book-caption))] opacity-80 [@media(min-height:640px)]:block" aria-hidden>
+                <p className="relative hidden pb-1 text-xs text-[hsl(40_45%_94%/0.6)] [@media(min-height:640px)]:block" aria-hidden>
                   {language === "en" ? "Swipe to turn the page ›" : "옆으로 밀어서 넘겨요 ›"}
                 </p>
               </>
