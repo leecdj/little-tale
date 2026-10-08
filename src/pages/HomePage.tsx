@@ -721,8 +721,8 @@ const HomePage = () => {
                             <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
                               <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
                             </span>
-                            <span aria-hidden className="pointer-events-none absolute -top-2.5 -right-2.5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
-                              <Pointer className="h-[18px] w-[18px] text-primary-foreground" strokeWidth={2.2} />
+                            <span aria-hidden className="pointer-events-none absolute bottom-1 right-1 z-20 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
+                              <Pointer className="h-[15px] w-[15px] sm:h-[17px] sm:w-[17px] text-primary-foreground" strokeWidth={2.2} />
                             </span>
                           </>
                         )}
@@ -763,8 +763,8 @@ const HomePage = () => {
                             <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
                               <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
                             </span>
-                            <span aria-hidden className="pointer-events-none absolute -top-2.5 -right-2.5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
-                              <Pointer className="h-[18px] w-[18px] text-primary-foreground" strokeWidth={2.2} />
+                            <span aria-hidden className="pointer-events-none absolute bottom-1 right-1 z-20 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
+                              <Pointer className="h-[15px] w-[15px] sm:h-[17px] sm:w-[17px] text-primary-foreground" strokeWidth={2.2} />
                             </span>
                           </>
                         )}
