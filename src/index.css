@@ -1339,10 +1339,12 @@
   --peach: 42 88% 62%;
   --footer-ink: 40 45% 92%;
   --footer-ink-dim: 230 22% 74%;
-  background: transparent !important;
+  /* 캔버스가 비는 순간(첫 그림 전·크기 변경)에도 크림이 비치지 않게 남색을 깐다 — 깜빡임 방지. */
+  background: hsl(232 44% 12%) !important;
   color: hsl(var(--foreground));
 }
 .landing-night main, .landing-night footer { position: relative; z-index: 1; }
+html.lt-night, html.lt-night body { background-color: hsl(232 44% 12%); }
 .landing-night main section, .landing-night main section.bg-card, .landing-night footer { background: transparent !important; backdrop-filter: none !important; }
 .landing-night main .leading-\[0\], .landing-night .hero-panel, .landing-night .storybook-pattern { display: none !important; }
 .landing-night nav { background-color: hsl(232 40% 12% / .55) !important; border-color: hsl(232 30% 30% / .5) !important; }

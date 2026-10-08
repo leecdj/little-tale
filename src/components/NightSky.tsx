@@ -25,6 +25,13 @@ export const NightSky = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    /* html 바탕도 밤으로(index.html이 첫 페인트 전에 이미 붙여 둔다). 다른 화면으로 나가면 떼어 낸다 —
+       안 떼면 책장 등 밝은 화면 뒤에 남색이 남는다. */
+    const root = document.documentElement;
+    root.classList.add('lt-night');
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    const prevTheme = themeMeta?.getAttribute('content') ?? null;
+    themeMeta?.setAttribute('content', '#141a33');
 
     let w = 0, h = 0, dpr = 1;
     let stars: Star[] = [];
@@ -46,12 +53,16 @@ export const NightSky = () => {
     let seededW = 0;
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth; h = window.innerHeight;
+      const nw = window.innerWidth, nh = window.innerHeight;
+      /* 🔴 폰 주소창이 들락거릴 때마다(높이만 수십 px 변화) 캔버스를 다시 잡으면 그 순간 화면이 비어
+         깜빡인다. 폭이 같고 높이가 줄거나 조금 늘 때는 그대로 둔다 — 캔버스는 이미 그보다 크거나 같다. */
+      if (nw === w && nh <= h + 2) return;
+      w = nw; h = Math.max(nh, w === seededW ? h : 0);
       canvas.width = w * dpr; canvas.height = h * dpr;
       canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (w !== seededW) { seededW = w; seedStars(); }
-      if (reduce) draw(performance.now(), true);
+      draw(performance.now(), true); // 크기를 바꾼 그 프레임에 바로 다시 그린다 — 빈 프레임이 안 보이게
     };
 
     let progress = 0;
@@ -143,6 +154,8 @@ export const NightSky = () => {
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVis);
       document.documentElement.style.removeProperty('--night-p');
+      root.classList.remove('lt-night');
+      if (themeMeta) themeMeta.setAttribute('content', prevTheme && prevTheme !== '#141a33' ? prevTheme : '#FAF8F3');
     };
   }, []);
 
