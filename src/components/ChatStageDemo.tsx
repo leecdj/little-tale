@@ -28,6 +28,7 @@ type Step =
   | { kind: 'pick' };
 
 const BACKDROP = '/assets/scenes/magic-5-wide.webp';
+
 const poseSrc = (id: string) => `/characters/milli-stage/${id}.webp`;
 /**
  * 밀리 포즈 — **줄마다 바뀐다**(질문 SCRIPT의 단계와 1:1). 편집장 2026-10-08 「밀리가 계속 바뀌긴 해야 해,
@@ -111,8 +112,8 @@ const STEP_MS = 1300;
 const PICK_WAIT_MS = 1600;
 /** 마지막 줄을 읽는 시간 — 다음 질문으로 넘어가기 전. */
 const HOLD_MS = 2600;
-/** 대화 칸에 동시에 서는 최대 묶음 수 — 넘치면 가장 오래된 줄이 빠진다(위를 흐리게 자르지 않는다). */
-const WINDOW = 4;
+/** 대화 칸(데스크탑)에 동시에 서는 최대 묶음 수 — 넘치면 가장 오래된 줄이 빠진다(위를 흐리게 자르지 않는다). */
+const WINDOW_LG = 4;
 
 export const ChatStageDemo = () => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
@@ -176,33 +177,112 @@ export const ChatStageDemo = () => {
   const seq = POSE_SEQ[q % POSE_SEQ.length];
   const pose = seq[Math.min(seq.length - 1, Math.max(0, shown - 1))];
 
-  /* 화면에 세울 묶음 — 밀리 줄·카드·아이의 대답(고른 카드 문구). 'pick'은 아이의 대답 버블이 된다. */
+  /* [데스크탑] 화면에 세울 묶음 — 밀리 줄·카드·아이의 대답(고른 카드 문구). 'pick'은 아이의 대답 버블이 된다. */
   const items = visible.map((s, i) => ({ s, i }));
-  const windowed = items.slice(Math.max(0, items.length - WINDOW));
+  const windowed = items.slice(Math.max(0, items.length - WINDOW_LG));
+
+  /* [폰] 무대 위엔 밀리의 «지금 줄» 하나만, 카드는 무대 아래 따로. */
+  /** 폰 무대의 대화 기록 — 밀리 줄 + 아이 대답(pick), 최근 셋. */
+  const talk = visible
+    .map((s, i) => ({ s, i }))
+    .filter(({ s }) => s.kind === 'milli' || s.kind === 'pick')
+    .slice(-3);
+
+  /* 밀리 — 노드 하나, 줄마다 src만 바뀐다(실제 무대와 같은 방식). 바깥 두 겹이 기울기·호흡. */
+  const milli = (
+    <>
+      <span className="absolute bottom-[1%] left-1/2 h-[7%] w-[55%] -translate-x-1/2 rounded-[50%] bg-black/25 blur-md" />
+      <span className="milli-stage-tilt relative block h-full">
+        <span className="milli-stage-breath relative block h-full">
+          <img
+            src={poseSrc(pose)}
+            alt=""
+            draggable={false}
+            className="absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_8px_14px_rgba(0,0,0,.22)]"
+          />
+        </span>
+      </span>
+    </>
+  );
 
   return (
-    <div ref={ref} className="w-full max-w-[1040px] mx-auto">
-      <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-4" />
-      <div className="relative aspect-[16/9] overflow-hidden rounded-[28px] ring-1 ring-white/70 shadow-[0_24px_60px_rgba(40,20,70,.22)]">
+    <div ref={ref} className="w-full max-w-[440px] lg:max-w-[1040px] mx-auto">
+      <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-3 lg:mb-4" />
+      {/* ── 폰: 위는 작은 가로 무대(밀리 + 지금 줄), 아래는 카드 줄. 실제 챗과 배치는 다르지만
+          좁은 화면에서 «카드가 밀리를 덮는» 일이 없게 둘을 갈랐다(편집장 2026-10-08 「깔끔하게」). ── */}
+      <div className="lg:hidden">
+        {/* 한 상자 안에 전부 — 위는 밀리와 대화, 아래는 반투명 판 위의 선택 카드(편집장 2026-10-08 「박스 하나에」). */}
+        <div className="relative aspect-[9/10.4] overflow-hidden rounded-[22px] ring-1 ring-white/70 shadow-[0_16px_40px_rgba(40,20,70,.22)]">
+          <img src={BACKDROP} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[30%_70%]" />
+          <div aria-hidden className="absolute bottom-[49%] left-[-7%] h-[44%] aspect-[962/920]">{milli}</div>
+          {/* 무대 위 대화 기록 — 밀리 줄과 아이 대답이 아래부터 차례로 쌓이고, 넘치면 가장 오래된 줄이 통째로 빠진다.
+              «물음 → 대답 → 다음 말»이 한 화면에서 이어져 읽힌다(편집장 2026-10-08 「대화가 이어지는 것처럼」). */}
+          <div key={`${lang}-${q}`} className="absolute right-[3%] top-[2.5%] bottom-[51.5%] flex w-[61%] flex-col justify-end gap-2">
+            {talk.map(({ s: st, i: idx }) =>
+              st.kind === 'milli' ? (
+                <div key={idx} className="stage-paper stage-paper-torn w-fit max-w-full self-start px-[12px] pt-[9px] pb-[14px] animate-fade-in">
+                  <p className="stage-paper-ink whitespace-pre-line break-keep text-[13.5px] font-bold leading-[1.45] text-[#33291d]">
+                    {st.text}
+                  </p>
+                </div>
+              ) : cards ? (
+                <p
+                  key={idx}
+                  className="self-end rounded-[16px_16px_5px_16px] bg-primary px-3 py-1.5 text-[13px] font-semibold text-primary-foreground shadow-[0_4px_12px_hsl(12_80%_60%/.35)] break-keep animate-fade-in"
+                >
+                  {cards.options[0].label}
+                </p>
+              ) : null,
+            )}
+          </div>
+          {/* 선택 카드 판 — 상자 아래쪽에 **늘** 서 있다(편집장 2026-10-08 「항상 있도록, 빈 공간 없어 보이게」).
+              질문이 바뀌면 그 질문의 카드로 갈리고(`key`), 아이가 고르는 순간 한 장이 들린다. */}
+          <div
+            key={`cards-${lang}-${q}`}
+            className="absolute inset-x-[3%] bottom-[3%] grid grid-cols-2 gap-2.5 rounded-[18px] bg-white/35 p-2.5 backdrop-blur-sm ring-1 ring-white/60 animate-fade-in"
+          >
+          {cards?.options.map((opt, j) => {
+            const chosen = !!pickedStep && j === 0;
+            const other = !!pickedStep && j !== 0;
+            return (
+              <div
+                key={opt.id}
+                className={cn(
+                  'relative rounded-[16px] bg-white p-1.5 shadow-[0_6px_18px_rgba(40,20,70,.16)] transition-all duration-300 ease-out',
+                  chosen && '-translate-y-1 ring-[3px] ring-primary shadow-[0_10px_24px_hsl(12_80%_55%/.4)]',
+                  other && 'scale-[.96]',
+                )}
+              >
+                <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-[11px] object-cover" />
+                <span
+                  className={cn(
+                    'mt-1.5 block rounded-lg px-1 py-1.5 text-center text-[12.5px] font-bold leading-snug break-keep transition-colors duration-300',
+                    chosen ? 'bg-primary text-primary-foreground' : 'bg-peach/25 text-foreground',
+                  )}
+                >
+                  {opt.label}
+                </span>
+                {chosen && (
+                  <span className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg animate-fade-in">
+                    <Check className="h-4 w-4" strokeWidth={3} />
+                  </span>
+                )}
+              </div>
+            );
+          })}
+          </div>
+        </div>
+      </div>
+
+      {/* ── 데스크탑: 실제 챗 무대와 같은 배치 ── */}
+      <div className="relative hidden lg:block aspect-[16/9] overflow-hidden rounded-[28px] ring-1 ring-white/70 shadow-[0_24px_60px_rgba(40,20,70,.22)]">
         <img src={BACKDROP} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
 
-        {/* 왼쪽: 무대 밀리 — 노드 하나, 줄마다 src만 바뀐다(실제 무대와 같은 방식). 바깥 두 겹이 기울기·호흡. */}
-        <div aria-hidden className="absolute bottom-0 left-[-2%] h-[84%] aspect-[962/920]">
-          <span className="absolute bottom-[1%] left-1/2 h-[7%] w-[55%] -translate-x-1/2 rounded-[50%] bg-black/25 blur-md" />
-          <span className="milli-stage-tilt relative block h-full">
-            <span className="milli-stage-breath relative block h-full">
-              <img
-                src={poseSrc(pose)}
-                alt=""
-                draggable={false}
-                className="absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_8px_14px_rgba(0,0,0,.22)]"
-              />
-            </span>
-          </span>
-        </div>
+        {/* 왼쪽: 무대 밀리 */}
+        <div aria-hidden className="absolute bottom-0 left-[-2%] h-[84%] aspect-[962/920]">{milli}</div>
 
-        {/* 오른쪽: 대화 — 아래부터 쌓인다. 오래된 줄은 흐리게 자르지 않고 통째로 빠진다. */}
-        <div key={`${lang}-${q}`} className="absolute inset-y-[5%] right-[3.5%] flex w-[55%] flex-col justify-end gap-3">
+        {/* 오른쪽 55%: 대화 — 아래부터 쌓인다. */}
+        <div key={`${lang}-${q}`} className="absolute right-[3.5%] top-[5%] bottom-[5%] flex w-[55%] flex-col justify-end gap-3">
           {windowed.map(({ s, i }) => {
             if (s.kind === 'milli') {
               return (

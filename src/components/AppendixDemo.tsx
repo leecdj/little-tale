@@ -593,6 +593,9 @@ export const AppendixDemo = ({ talkOnly = false }: { talkOnly?: boolean } = {}) 
       ? {
           ...fullPack,
           beats: fullPack.beats.slice(0, fullPack.talkItems.length),
+          /* [2026-10-08 편집장] 랜딩은 한국어 속마음 질문 두 장의 순서를 뒤집는다 — 「너도 친구가 속상해 보인 적
+             있어?」(요정을 달래는 장면)가 먼저 와야 Step 1 시연(우는 요정)에서 바로 이어진다. 영어는 그대로. */
+          talkItems: lang === 'ko' ? [...fullPack.talkItems].reverse() : fullPack.talkItems,
           sr: { ...fullPack.sr, heading: fullPack.sr.heading.split(' + ')[0] },
         }
       : fullPack;

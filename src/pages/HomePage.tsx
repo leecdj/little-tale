@@ -25,7 +25,6 @@ import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { StoryVarietyShowcase } from '@/components/StoryVarietyShowcase';
 import { WaveDivider } from '@/components/WaveDivider';
 import { StepMark, PlusMark } from '@/components/StepMark';
-import { ChoiceDemo } from '@/components/ChoiceDemo';
 import { ChatStageDemo } from '@/components/ChatStageDemo';
 import { AppendixDemo } from '@/components/AppendixDemo';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
@@ -50,6 +49,9 @@ import { isChatPaywallCopyEnabled } from '@/lib/chatPaywallFlag';
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 /** [2026-10-08 랜딩 개편 시연] FAQ 우선 순서. */
+/** Step 3 질문 카드의 책 — 그 질문(「너도 친구가 속상해 보인 적 있어?」)이 실제로 들어 있는 샘플. 순서가 아니라 id로 잡는다. */
+const TALK_SAMPLE_BOOK = SAMPLE_BOOKS.find((b) => b.id === 'magic-s0B') ?? SAMPLE_BOOKS[0];
+
 const FAQ_ORDER = [
   '어디까지 무료이고, 언제 결제하나요?',
   '부모가 함께해야 하나요?',
@@ -875,11 +877,9 @@ const HomePage = () => {
         </div>
         <div className="h-7 sm:h-9" aria-hidden />
         {/* [2026-10-08] 데스크탑 오른쪽 «순간» 목록(MomentsList)을 뺐다 — 편집장 「이거 없애자」. 시연만 가운데. */}
-        {/* 폰·태블릿은 종전 카드 시연, 데스크탑(lg↑)은 실제 챗 화면처럼 «무대» 시연. */}
-        <div className="max-w-[560px] mx-auto px-4 sm:px-6 lg:hidden">
-          <ChoiceDemo />
-        </div>
-        <div className="hidden lg:block px-6">
+        {/* 실제 챗 화면처럼 «무대» 시연 — 폰은 세로판, 데스크탑(lg↑)은 넓은판(ChatStageDemo 안에서 갈린다).
+            종전 카드 시연(ChoiceDemo)은 2026-10-08 폰도 무대로 바꾸며 랜딩에서 내렸다. */}
+        <div className="px-4 sm:px-6">
           <ChatStageDemo />
         </div>
       </section>
@@ -972,17 +972,17 @@ const HomePage = () => {
           <figure className="mx-auto max-w-md rounded-2xl bg-card p-5 sm:p-6 shadow-[0_8px_24px_rgba(0,0,0,.08)] flex items-center gap-4 sm:gap-5 text-left">
             <button
               type="button"
-              aria-label={`${SAMPLE_BOOKS[0].title} 읽어보기`}
+              aria-label={`${TALK_SAMPLE_BOOK.title} 읽어보기`}
               onClick={(e) => {
                 const rc = e.currentTarget.getBoundingClientRect();
-                openSampleBook(SAMPLE_BOOKS[0], { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2 });
+                openSampleBook(TALK_SAMPLE_BOOK, { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2 });
               }}
               className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <SampleCoverArt book={SAMPLE_BOOKS[0]} sizeClassName="w-[88px] h-[88px] sm:w-[104px] sm:h-[104px]" />
+              <SampleCoverArt book={TALK_SAMPLE_BOOK} sizeClassName="w-[88px] h-[88px] sm:w-[104px] sm:h-[104px]" />
             </button>
             <div className="min-w-0">
-              <figcaption className="text-xs sm:text-sm text-muted-foreground mb-1.5 break-keep">「{SAMPLE_BOOKS[0].title}」 책 뒤 질문</figcaption>
+              <figcaption className="text-xs sm:text-sm text-muted-foreground mb-1.5 break-keep">「{TALK_SAMPLE_BOOK.title}」 책 뒤 질문</figcaption>
               <blockquote className="font-sans text-lg sm:text-xl font-semibold leading-snug text-foreground break-keep">
                 너도 친구가 속상해 보인 적 있어?<br />그때 너는 뭐라고 말해 줘?
               </blockquote>

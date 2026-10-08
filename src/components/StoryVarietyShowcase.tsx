@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Check, Pointer } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { STORY_THEMES, backgroundNamesFor, uniformBackgroundCount } from '@/lib/storyThemes';
@@ -209,6 +210,15 @@ interface StoryVarietyShowcaseProps {
  *    실측**이므로, 이 파일을 고칠 때는 목록을 외우지 말고 charter_audit를 다시 돌린다.
  */
 export const StoryVarietyShowcase = ({ books, onOpen, showThemes = true }: StoryVarietyShowcaseProps) => {
+  /* 폰 스와이프는 **가운데 권에서 시작**한다 — 첫 권에서 시작하면 왼쪽이 비어 «넘길 수 있다»가 한쪽만
+     보인다(편집장 2026-10-08 「왼쪽이 비어 보이고」). 양옆 권이 비어져 보여야 좌우 둘 다로 읽힌다. */
+  const swipeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = swipeRef.current;
+    const mid = el?.children[1] as HTMLElement | undefined;
+    if (!el || !mid) return;
+    el.scrollLeft = mid.offsetLeft - (el.clientWidth - mid.offsetWidth) / 2;
+  }, []);
   return (
     <div className={showThemes ? 'grid md:grid-cols-2 lg:grid-cols-[1fr_280px] gap-10 md:gap-8 lg:gap-12 items-center' : 'w-full'}>
       {/* ── 좌: 완성본 3권 — 히어로와 같은 UI, 크기만 다르다 ───────────── */}
@@ -245,6 +255,7 @@ export const StoryVarietyShowcase = ({ books, onOpen, showThemes = true }: Story
           104px에 욱여넣던 것을 한 권 ≈ 68vw(390에서 265px)로 키웠다. 「다음 권이 비어져 보이는 것」이
           넘길 수 있다는 신호다 — 그래서 칸 폭을 100%가 아니라 68vw로 둔다. 누르면 그 책이 열린다(부채와 같은 동작). */}
       <div
+        ref={swipeRef}
         className="sm:hidden -mx-4 flex w-[calc(100%+2rem)] snap-x snap-mandatory gap-4 overflow-x-auto px-[16vw] pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="샘플 동화책 — 옆으로 넘겨 보세요"
       >
@@ -260,7 +271,7 @@ export const StoryVarietyShowcase = ({ books, onOpen, showThemes = true }: Story
             className="relative shrink-0 snap-center rounded-xl shadow-[0_10px_28px_rgba(0,0,0,.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[.98]"
           >
             <SampleCoverArt book={book} sizeClassName="w-[68vw] h-[68vw] max-w-[300px] max-h-[300px]" />
-            {i === 0 && (
+            {i === 1 && (
               <span aria-hidden className="pointer-events-none absolute -bottom-2 -right-2 z-20 block h-10 w-10 rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
                 <Pointer className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 text-primary-foreground" strokeWidth={2.2} />
               </span>
