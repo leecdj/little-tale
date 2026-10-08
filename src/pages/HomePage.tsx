@@ -302,7 +302,8 @@ const HomePage = () => {
   const handleBackToStep1 = useCallback(() => setStep(1), []);
 
   return (
-    <div className="min-h-screen bg-background">
+    /* `landing-dusk` — 랜딩만 «잠들기 전» 노을 톤(index.css). 공용 토큰은 그대로라 다른 화면은 안 바뀐다. */
+    <div className="landing-dusk min-h-screen bg-background">
       <TopNav onNavigate={navigateTo} />
 
       {/* 🔴 `<main id="main">` — 앱 전체에 본문 랜드마크가 18개 페이지 중 4개뿐이었고
@@ -1011,7 +1012,7 @@ const HomePage = () => {
           **불투명하게** 칠한다(반투명 피치를 하늘 위에 얹으면 섞여서 다른 색이 된다 — WaveDivider 주석). */}
       <WaveDivider
         className="bg-sky/50"
-        fillStyle="color-mix(in srgb, hsl(var(--peach)) 50%, hsl(var(--background)))"
+        fillStyle="color-mix(in srgb, hsl(var(--dusk-cta)) 50%, hsl(var(--background)))"
       />
       {/* ========== FINAL CTA ========== */}
       <section className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/50">

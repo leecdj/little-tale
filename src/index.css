@@ -1281,3 +1281,37 @@
     to { opacity: 0; }
   }
 }
+
+/* 랜딩 전용 팔레트 — 미디어쿼리·레이어 밖(전 뷰포트). 한때 lg 미디어 블록 안에 들어가 폰에 안 먹었다. */
+/**
+ * [2026-10-08 편집장 확정 · 안 A «노을 라벤더»] 랜딩만 «잠들기 전» 톤 — 크림(노을 히어로) → 라벤더(Step 1)
+ * → 크림 → 페리윙클(Step 3) → 살구(시작) → 짙은 보라 푸터. 해 질 녘에서 밤으로 흐른다.
+ * 🔴 **공용 토큰을 고치지 않는다** — `--mint`·`--sky`는 제품 화면(챗·책장 등)도 쓴다. 이 클래스 안에서만
+ *    다시 정의해 랜딩 섹션 바탕(`bg-mint/50`·`bg-sky/50`)과 물결 이음매(`fill-*`·color-mix)가 함께 따라온다.
+ * 색 근거: Step 1 챗 무대 벽지(magic-5)의 보라 하늘 — 섹션 바탕이 무대 하늘과 같은 계열이라 이어진다.
+ */
+.landing-dusk {
+  /* 🔴 공용 --mint·--sky·--peach는 **다시 정의하지 않는다**(reviewer FAIL 2026-10-08) — 캐릭터 글리프 그라데이션
+     (characterGlyphs)·보상 조각 무지개(rewardPieces)·형광펜이 같은 토큰을 써서 생성 폼까지 보라로 물들었다.
+     섹션 바탕·물결 전용 토큰을 따로 둔다. */
+  --dusk-step1: 262 42% 80%;
+  --dusk-step3: 232 48% 84%;
+  --dusk-cta: 22 82% 78%;
+  --footer-ink: 260 40% 95%;
+  --footer-ink-dim: 258 22% 84%;
+}
+.landing-dusk footer {
+  background: hsl(258 30% 28%);
+}
+/**
+ * 랜딩 이음매 — 섹션·물결이 반투명(`/50`)이면 소수점 픽셀 경계(예: y=1223.59)에서 두 가장자리의 안티앨리어싱이
+ * 겹쳐 **밝은 머리카락 줄**이 선다(폰·데스크탑 둘 다). 그래서 랜딩에서만 ① 같은 색을 **불투명**으로 섞어 칠하고
+ * ② 물결을 위아래로 1px씩 이웃에 겹친다 — 불투명이라 겹쳐도 진해지지 않는다. 겉보기 색은 종전 `/50` 합성과 같다.
+ */
+.landing-dusk .bg-mint\/50 { background-color: color-mix(in srgb, hsl(var(--dusk-step1)) 50%, hsl(var(--background))); }
+.landing-dusk .bg-sky\/50 { background-color: color-mix(in srgb, hsl(var(--dusk-step3)) 50%, hsl(var(--background))); }
+.landing-dusk .bg-peach\/50 { background-color: color-mix(in srgb, hsl(var(--dusk-cta)) 50%, hsl(var(--background))); }
+.landing-dusk .fill-mint\/50 { fill: color-mix(in srgb, hsl(var(--dusk-step1)) 50%, hsl(var(--background))); }
+.landing-dusk .fill-sky\/50 { fill: color-mix(in srgb, hsl(var(--dusk-step3)) 50%, hsl(var(--background))); }
+.landing-dusk .fill-peach\/50 { fill: color-mix(in srgb, hsl(var(--dusk-cta)) 50%, hsl(var(--background))); }
+.landing-dusk main .leading-\[0\] { position: relative; z-index: 1; margin-block: -1px; }

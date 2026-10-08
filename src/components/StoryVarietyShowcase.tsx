@@ -256,7 +256,7 @@ export const StoryVarietyShowcase = ({ books, onOpen, showThemes = true }: Story
           넘길 수 있다는 신호다 — 그래서 칸 폭을 100%가 아니라 68vw로 둔다. 누르면 그 책이 열린다(부채와 같은 동작). */}
       <div
         ref={swipeRef}
-        className="sm:hidden -mx-4 flex w-[calc(100%+2rem)] snap-x snap-mandatory gap-4 overflow-x-auto px-[16vw] pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="sm:hidden -mx-4 flex w-[calc(100%+2rem)] snap-x snap-mandatory gap-4 overflow-x-auto px-[16vw] pt-6 pb-10 -mt-6 -mb-7 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="샘플 동화책 — 옆으로 넘겨 보세요"
       >
         {books.slice(0, 3).map((book, i) => (
