@@ -101,7 +101,8 @@ export function BookProse({ content, className, style }: { content: string; clas
           {proseSegments(text).map((seg, j) =>
             seg.dialogue
               /* 색 없음 — 잉크만 지문보다 진하게(위 헤더 「대사 = 굵기」). */
-              ? <span key={j} className="text-foreground font-bold" data-dialogue>{seg.text}</span>
+              /* [2026-10-09 편집장 C안] 대사는 손글씨(개구체 700). 개구는 같은 크기에서 글자가 작게 앉아 1.15em으로 맞춘다. */
+              ? <span key={j} className="font-dialogue text-[1.15em] leading-[1.35] text-foreground font-bold" data-dialogue>{seg.text}</span>
               : <Fragment key={j}>{seg.text}</Fragment>,
           )}
         </span>

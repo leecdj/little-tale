@@ -164,6 +164,12 @@ test('대사는 굵기만 — 색도 기울기도 없다 [편집장 2026-09-04]'
   expect(dialogue.className).toContain('text-foreground');
 });
 
+test('대사는 지문과 **다른 글꼴**(손글씨) [편집장 2026-10-09 C안]', () => {
+  render(<TextPage page={{ number: 5, content: `"어?"\n커다란 곰이 자고 있었어요.` }} />);
+  expect(proseEl().querySelector('[data-dialogue]')!.className).toContain('font-dialogue');
+  expect(screen.getByText(/커다란 곰이 자고 있었어요/).className).not.toContain('font-dialogue');
+});
+
 /**
  * 왼끝 앵커 가드 [2026-09-03 · D2].
  *
