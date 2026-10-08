@@ -793,7 +793,7 @@ const HomePage = () => {
               “몰라” 대신, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 이야기가 나와요.</span>
             </p>
             <p className="mt-3 text-base sm:text-lg text-muted-foreground">
-              자기가 만든 이야기라서,{' '}<br className="sm:hidden" />아이가 자기 얘기를 해요.
+              자기가 만든 주인공 얘기니까,{' '}<br className="sm:hidden" />아이가 먼저 말을 꺼내요.
             </p>
           </div>
 
