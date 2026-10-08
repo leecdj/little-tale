@@ -185,8 +185,10 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
    * 랜딩이 파는 것은 속마음 질문이라, 폰의 좁은 화면에서 낱말놀이 2장은 끝을 흐린다. 데스크탑(펼침)은 그대로 4장.
    * 낱말이 없거나 속마음 질문이 없는 책은 종전 그대로다(빼면 뒤장이 0장이 된다).
    */
-  const phoneTalkOnly = mobileSpread && !tabletSingle && !!appendixWords && talkCount > 0;
-  /** 뒤장 장수 — 폰(속마음 질문만)은 2, 그 밖은 종전처럼 4(`APPENDIX_PAGE_COUNT`). */
+  /* [2026-10-09 편집장 «데스크탑 데모도 12로 — 낱말놀이 빼고»] 폰만이던 «속마음 질문 2장만»을 모든 판형으로 넓혔다.
+     이름(`phoneTalkOnly`)은 diff를 작게 두려고 그대로 — 이제 «폰»이 아니라 «데모 전체»다. */
+  const phoneTalkOnly = !!appendixWords && talkCount > 0;
+  /** 뒤장 장수 — 속마음 질문만(2). 속마음 질문이 없는 책은 종전처럼 4(`APPENDIX_PAGE_COUNT`). */
   const backPageCount = phoneTalkOnly ? talkCount : APPENDIX_PAGE_COUNT;
   /**
    * [2026-10-09 편집장 «데모 쪽 번호는 1/10이 아니라 부록 속마음 2장까지 — 12»] 본문 쪽 아래 «n / N»의 N.

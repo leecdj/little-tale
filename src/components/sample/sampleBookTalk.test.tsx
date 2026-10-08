@@ -80,33 +80,29 @@ test("OFF — 샘플 3권 전부 낱말놀이 4장(1/4…4/4) · 속마음 질�
  * 랜딩 대표 책. 저작된 2권 중 샘플 표지에 **있는** 유일한 권이고(다른 하나는 마법 숲/A =
  * 샘플이 아니다), 시연(`AppendixDemo`)이 세우는 책과도 같다 — 보여준 책을 열면 그 책이 나온다.
  */
-test("ON · magic-s3B(「성 꼭대기의 아기 별」) — 속마음 질문 2장이 뒤장 1·2, 낱말놀이가 3·4", () => {
+/* [2026-10-09 편집장 «데모는 속마음 질문 2장까지 — 낱말놀이 빼고(데스크탑도)»] 종전 «속마음 1·2 + 낱말놀이 3·4»는
+   폰만 속마음 2장이었다. 이제 모든 판형에서 데모 뒤장 = 속마음 질문 2장(분모 2), 낱말놀이 0. */
+test("ON · magic-s3B(「성 꼭대기의 아기 별」) — 데모 뒤장은 속마음 질문 2장뿐", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderBook("magic-s3B");
   expect(r.talk, "속마음 질문 지면이 2장이 아니다").toBe(2);
-  expect(r.talkMarks).toEqual(["속마음 질문 1 / 4", "속마음 질문 2 / 4"]);
-  expect(r.wordplayMarks, "낱말놀이가 뒤장 통산 3·4를 말하지 않는다").toEqual([
-    "낱말놀이 3 / 4", "낱말놀이 4 / 4",
-  ]);
+  expect(r.talkMarks).toEqual(["속마음 질문 1 / 2", "속마음 질문 2 / 2"]);
+  expect(r.wordplayMarks, "데모에 낱말놀이가 남아 있다").toEqual([]);
   /* 스트립 칸도 같은 숫자·같은 순서 — 세 곳이 한 기호를 말한다(§13.3). */
-  expect(r.stripCells).toEqual([
-    "속마음 질문 1번째", "속마음 질문 2번째", "낱말놀이 3번째", "낱말놀이 4번째",
-  ]);
+  expect(r.stripCells).toEqual(["속마음 질문 1번째", "속마음 질문 2번째"]);
 });
 
-test("ON · 뒤장 순서는 속마음 질문 → 낱말놀이 (DOM 자리로 확인)", () => {
+test("ON · 데모 뒤장 = 속마음 질문 1·2 (DOM 자리로 확인)", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
-  expect(backMatterOrder("magic-s3B")).toEqual([
-    "속마음 질문 1 / 4", "속마음 질문 2 / 4", "낱말놀이 3 / 4", "낱말놀이 4 / 4",
-  ]);
+  expect(backMatterOrder("magic-s3B")).toEqual(["속마음 질문 1 / 2", "속마음 질문 2 / 2"]);
 });
 
 test("ON · 폰 단면에서도 같은 갈래 — 치수가 구성을 바꾸지 않는다", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderBook("magic-s3B", { panelW: 390, panelH: 640 });
   expect(r.talk).toBe(2);
-  expect(r.talkMarks).toEqual(["속마음 질문 1 / 4", "속마음 질문 2 / 4"]);
-  expect(r.wordplayMarks).toEqual(["낱말놀이 3 / 4", "낱말놀이 4 / 4"]);
+  expect(r.talkMarks).toEqual(["속마음 질문 1 / 2", "속마음 질문 2 / 2"]);
+  expect(r.wordplayMarks).toEqual([]);
 });
 
 /**
@@ -119,8 +115,8 @@ test("ON · magic-s0B(「꼬마 요정을 웃게 할 수 있을까?」) — 저�
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderBook("magic-s0B");
   expect(r.talk, "저작된 권인데 속마음 질문 지면이 2장이 아니다").toBe(2);
-  expect(r.talkMarks).toEqual(["속마음 질문 1 / 4", "속마음 질문 2 / 4"]);
-  expect(r.wordplayMarks).toEqual(["낱말놀이 3 / 4", "낱말놀이 4 / 4"]);
+  expect(r.talkMarks).toEqual(["속마음 질문 1 / 2", "속마음 질문 2 / 2"]);
+  expect(r.wordplayMarks).toEqual([]);
 });
 
 /**
@@ -162,11 +158,11 @@ test("ON · 인용문 열쇠가 없는 권 — resolveTalkBook이 못 골라 종
  * 결제 문구는 언어를 보지 않고 「속마음 질문 2장」을 약속하는데 영어 책만 낱말놀이 4장을
  * 받으면 **거짓 약속**이다. 선행조건은 한국어 때와 같고(`talk-content-en` 48/48권) 지금 찬다.
  */
-test("ON · adventure-s3B(영어) — 속마음 질문 2장 + 낱말놀이 2장(Word play)", () => {
+test("ON · adventure-s3B(영어) — 속마음 질문 2장(데모는 낱말놀이 없음)", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderBook("adventure-s3B");
   expect(r.talk, "영어 책에 속마음 질문이 안 섰다 — 영어 저작 48/48 뒤에는 서야 한다").toBe(2);
-  expect(r.wordplayMarks).toEqual(["Word play 3 / 4", "Word play 4 / 4"]);
+  expect(r.wordplayMarks).toEqual([]);
 });
 
 /**
