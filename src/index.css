@@ -1321,8 +1321,23 @@
  * 하늘은 `NightSky`(고정 캔버스)가 그리고, 여기서는 섹션 바탕을 비워 하늘이 비치게 + 글자·카드·강조를 밤 톤으로.
  * 강조색은 코랄 → **달빛 금빛**(밤하늘 속 불빛). 🔴 공용 토큰은 이 클래스 안에서만 다시 정의한다.
  */
-.landing-dusk.landing-night {
+/**
+ * 🌙 공용 밤 테마 `.theme-night` — [2026-10-08 편집장 «안전하게 디자인 시스템으로»]
+ * 랜딩·책장·로그인·결제 결과 등 «틀» 화면이 같은 밤 톤을 쓴다(DESIGN.md §3-N).
+ * 🔴 공용 토큰(:root)은 건드리지 않고 **이 클래스 안에서만** 다시 정의한다 — 클래스를 단 화면만 바뀐다.
+ * 🔴 «내용» 화면(챗 무대·책 종이 --book-*)은 이 테마를 달지 않는다. 포털(다이얼로그·시트)은 루트 밖이라 밝은 그대로다.
+ */
+.theme-night {
   --background: 230 45% 10%;
+  --ring: 42 92% 64%;
+  /* 글자 전용 토큰도 밤에 맞춘다(reviewer 2026-10-08 — 완성 배지·로그인 힌트가 남색 위 진초록이었다).
+     ⚠️ --ink는 바꾸지 않는다 — 표지 아래 그늘(from-ink)·삭제 버튼(bg-ink)이 «어두운 막»으로 써서. 글자만 아래 .text-ink 규칙으로. */
+  --secondary: 150 30% 40%;
+  --secondary-foreground: 150 40% 80%;
+  --mint-foreground: 150 45% 76%;
+  --peach-foreground: 40 45% 92%;
+  --sky-foreground: 210 50% 84%;
+  --lilac-foreground: 270 40% 86%;
   --foreground: 40 45% 94%;
   --card: 232 34% 17%;
   --card-foreground: 40 45% 94%;
@@ -1339,26 +1354,48 @@
   --peach: 42 88% 62%;
   --footer-ink: 40 45% 92%;
   --footer-ink-dim: 230 22% 74%;
+  color: hsl(var(--foreground));
+  background-image: radial-gradient(120% 60% at 70% 0%, hsl(256 36% 22% / .9) 0%, transparent 60%);
+}
+.theme-night nav { background-color: hsl(232 40% 12% / .6) !important; border-color: hsl(232 30% 30% / .5) !important; }
+.theme-night .bg-card { background-color: hsl(232 36% 18% / .72) !important; backdrop-filter: blur(10px); }
+/* 공용 푸터(Footer.tsx — 기본 진초록)도 밤으로. 푸터 안 <nav>는 위 nav 유리 규칙에서 뺀다. */
+.theme-night footer { background-color: hsl(232 46% 8%) !important; }
+.theme-night footer nav { background-color: transparent !important; border-color: transparent !important; }
+.theme-night .bg-background { background-color: hsl(232 36% 14% / .7) !important; }
+.theme-night [class*="bg-white"] { color: hsl(228 40% 14%) !important; }
+.theme-night [class*="bg-white"] .text-primary-ink { color: hsl(28 80% 38%) !important; }
+/* 글자로 쓰인 --ink만 크림으로(책장 «읽기»·«이어 쓰기»·진행 중 제목). 바탕·그늘로 쓰인 ink는 어두운 그대로. */
+.theme-night .text-ink { color: hsl(var(--foreground)) !important; }
+.theme-night .shadow-xl { box-shadow: 0 20px 50px -10px rgba(0,0,0,.55) !important; }
+/* 밤 바탕 위 큰 제목 — 한 톤 낮춘 크림 + 획 덧그리기 절반(눈부심 방지, 편집장 2026-10-08). */
+.theme-night h1, .theme-night h2, .theme-night .ww-hero-weight { color: hsl(38 32% 85%); text-shadow: .3px 0 0 currentColor, -.3px 0 0 currentColor !important; }
+.theme-night .ww-hero-weight-grad { text-shadow: none !important; }
+
+/* 밤 화면 위에 뜨는 팝업·시트(포털 — 루트 밖)는 **밝은 면 그대로**, 강조색만 금빛으로 맞춘다(코랄이 혼자 튀지 않게).
+   html.lt-night은 밤 화면이 떠 있는 동안만 붙는다(useNightChrome). */
+html.lt-night [role="dialog"], html.lt-night [role="alertdialog"] {
+  --primary: 40 88% 52%;
+  --ring: 40 88% 52%;
+  --primary-foreground: 228 50% 12%;
+  --hero-from: 46 96% 70%;
+  --hero-to: 36 92% 58%;
+  --hero-ink: 228 50% 12%;
+}
+
+/* 랜딩 전용 — 하늘(NightSky 캔버스)이 비치도록 바탕은 남색 한 장, 그라데이션은 캔버스가 그린다. */
+.landing-dusk.landing-night {
   /* 캔버스가 비는 순간(첫 그림 전·크기 변경)에도 크림이 비치지 않게 남색을 깐다 — 깜빡임 방지. */
   background: hsl(232 44% 12%) !important;
-  color: hsl(var(--foreground));
 }
 .landing-night main, .landing-night footer { position: relative; z-index: 1; }
 html.lt-night, html.lt-night body { background-color: hsl(232 44% 12%); }
 .landing-night main section, .landing-night main section.bg-card, .landing-night footer { background: transparent !important; backdrop-filter: none !important; }
 .landing-night main .leading-\[0\], .landing-night .hero-panel, .landing-night .storybook-pattern { display: none !important; }
-.landing-night nav { background-color: hsl(232 40% 12% / .55) !important; border-color: hsl(232 30% 30% / .5) !important; }
-.landing-night .bg-card { background-color: hsl(232 36% 18% / .72) !important; backdrop-filter: blur(10px); }
-.landing-night .bg-background { background-color: hsl(232 36% 14% / .7) !important; }
-.landing-night [class*="bg-white"] { color: hsl(228 40% 14%) !important; }
-.landing-night [class*="bg-white"] .text-primary-ink { color: hsl(28 80% 38%) !important; }
-.landing-night .shadow-xl { box-shadow: 0 20px 50px -10px rgba(0,0,0,.55) !important; }
 /* 아이 대답은 밤 시안의 강조색(금빛)으로 통일 — 히어로·«몰라» 카드가 같은 목소리(편집장 2026-10-08). */
 /* «그냥 물으면» 상자 — 밤하늘 위에서 테두리가 묻히지 않게 한 톤 밝게(편집장 2026-10-08). */
 /* [2026-10-08 편집장 «제목 볼드가 눈이 아프다»] 밤 바탕 위 큰 제목 — 거의 흰색 + 획 덧그리기(.ww-hero-weight)가 번져 보였다.
    한 톤 낮춘 크림 + 획을 절반만(0.3px, 좌우만). 「아이 생각」 그라데이션 글자는 덧그리기 없이. */
-.landing-night h1, .landing-night h2, .landing-night .ww-hero-weight { color: hsl(38 32% 85%); text-shadow: .3px 0 0 currentColor, -.3px 0 0 currentColor !important; }
-.landing-night .ww-hero-weight-grad { text-shadow: none !important; }
 .landing-night .step-badge { background-color: hsl(var(--peach)) !important; color: hsl(var(--hero-ink)) !important; }
 .landing-night .talk-plain { --tw-ring-color: hsl(230 32% 52% / .7) !important; }
 .landing-night .talk-answer { background-color: hsl(var(--peach)) !important; color: hsl(var(--hero-ink)) !important; }

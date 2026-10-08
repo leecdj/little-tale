@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNightChrome } from '@/hooks/useNightChrome';
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { GameGlyph } from "@/components/GameGlyph";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ import { sfxPaymentSuccess } from "@/lib/uxSfx";
  * 표식이 없으면(=오늘의 모든 결제) 아래 흐름은 한 글자도 다르지 않다.
  */
 const PaymentSuccess = () => {
+  useNightChrome(); // 🌙 밤 테마 «틀» 화면 — DESIGN.md §3-N
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [state, setState] = useState<"confirming" | "failed">("confirming");
@@ -136,7 +138,7 @@ const PaymentSuccess = () => {
 
   if (state === "failed") {
     return (
-      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
+      <div className="theme-night flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
         <GameGlyph name="sparkle" className="h-16 w-16 text-primary" aria-hidden />
         <p className="text-lg font-bold text-foreground">결제 확인이 조금 늦어지고 있어요</p>
         <p className="max-w-sm text-sm text-muted-foreground">
@@ -169,7 +171,7 @@ const PaymentSuccess = () => {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
+    <div className="theme-night flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
       <GameGlyph name="sparkle" className="h-16 w-16 animate-pulse text-primary" aria-hidden />
       <p className="text-lg font-bold text-foreground">결제를 확인하고 있어요…</p>
       {/* [Q3 챗 페이월] 챗에서 결제한 부모에게 "곧 책이 열려요"는 거짓이다 — 책은 아이가

@@ -318,7 +318,7 @@ const HomePage = () => {
 
   return (
     /* `landing-dusk` — 랜딩만 «잠들기 전» 노을 톤(index.css). 공용 토큰은 그대로라 다른 화면은 안 바뀐다. */
-    <div className={cn('landing-dusk min-h-screen bg-background', NIGHT_PREVIEW && 'landing-night')}>
+    <div className={cn('landing-dusk min-h-screen bg-background', NIGHT_PREVIEW && 'theme-night landing-night')}>
       {/* [2026-10-08 편집장 확정] «동화 속 밤하늘 탐험» — 랜딩 기본. `?night=0`이면 종전 밝은 화면. */}
       {NIGHT_PREVIEW && <NightSky />}
       <TopNav onNavigate={navigateTo} />

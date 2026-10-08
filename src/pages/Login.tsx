@@ -3,6 +3,7 @@
  * 신규 유저는 로그인 불필요 — "그냥 만들기 시작하기"로 익명 시작.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNightChrome } from '@/hooks/useNightChrome';
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +69,7 @@ const FieldHintLine = ({ hint }: { hint: FieldHint }) => {
 };
 
 const Login = () => {
+  useNightChrome(); // 🌙 밤 테마 «틀» 화면 — DESIGN.md §3-N
   const navigate = useNavigate();
   const { toast } = useToast();
   // 결제 시트 등에서 ?returnTo=<내부경로>로 진입한 유저는 로그인 후 그 화면으로 복귀
@@ -545,7 +547,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="theme-night min-h-screen bg-background">
       <header className="sticky top-0 z-10 bg-card/90 backdrop-blur-xl border-b border-border/50">
         <div className="max-w-md mx-auto px-4 h-14 flex items-center gap-3">
           {/* `touch-target`(min 44) — 로그인은 챗과 결제 **둘 다의 관문**이라 여기 36px은

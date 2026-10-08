@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useNightChrome } from '@/hooks/useNightChrome';
 
 /**
  * 랜딩 «동화 속 밤하늘 탐험» 배경 — [2026-10-08 편집장 확정, 랜딩 기본 · `?night=0`이면 끔].
@@ -18,6 +19,7 @@ const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] -
 
 export const NightSky = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  useNightChrome(); // html 바탕·theme-color — index.html이 첫 페인트 전에 이미 붙여 둔다
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -25,13 +27,6 @@ export const NightSky = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    /* html 바탕도 밤으로(index.html이 첫 페인트 전에 이미 붙여 둔다). 다른 화면으로 나가면 떼어 낸다 —
-       안 떼면 책장 등 밝은 화면 뒤에 남색이 남는다. */
-    const root = document.documentElement;
-    root.classList.add('lt-night');
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    const prevTheme = themeMeta?.getAttribute('content') ?? null;
-    themeMeta?.setAttribute('content', '#141a33');
 
     let w = 0, h = 0, dpr = 1;
     let stars: Star[] = [];
@@ -154,8 +149,6 @@ export const NightSky = () => {
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVis);
       document.documentElement.style.removeProperty('--night-p');
-      root.classList.remove('lt-night');
-      if (themeMeta) themeMeta.setAttribute('content', prevTheme && prevTheme !== '#141a33' ? prevTheme : '#FAF8F3');
     };
   }, []);
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNightChrome } from '@/hooks/useNightChrome';
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { GameGlyph } from "@/components/GameGlyph";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import { getSavedStories } from "@/lib/storyStorage";
  * 표식이 없으면 이 화면은 **한 글자도 안 바뀐다.**
  */
 const PaymentFail = () => {
+  useNightChrome(); // 🌙 밤 테마 «틀» 화면 — DESIGN.md §3-N
   const [params] = useSearchParams();
   const navigate = useNavigate();
 
@@ -103,7 +105,7 @@ const PaymentFail = () => {
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
+    <div className="theme-night flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
       <GameGlyph name="sparkle" className="h-16 w-16 text-primary" aria-hidden />
       <p className="text-lg font-bold text-foreground">결제가 완료되지 않았어요</p>
       <p className="max-w-sm text-sm text-muted-foreground">

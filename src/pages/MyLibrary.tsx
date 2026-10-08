@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useMemo } from 'react';
+import { useNightChrome } from '@/hooks/useNightChrome';
 import { useNavigate } from 'react-router-dom';
 import { FROM_LIBRARY } from '@/lib/previewEntry';
 import { TopNav } from '@/components/TopNav';
@@ -63,6 +64,7 @@ const safeLocalStorage = (): Storage | undefined => {
 };
 
 const MyLibrary = () => {
+  useNightChrome(); // 🌙 밤 테마 «틀» 화면 — DESIGN.md §3-N
   /**
    * 남은 이용권 (묶음 · 편집장 확정 C1 「남은 이야기 N권」 · 배치 B2 「책장 상단 한 줄」).
    * 🔴 **부모 면이라 여기에만 둔다** — 아이 화면에 재화를 세어 보여주면 수집 루프가 생긴다.
@@ -596,7 +598,7 @@ const MyLibrary = () => {
   const currentTabEmpty = activeTab === 'in-progress' ? inProgressCount === 0 : completedCount === 0;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="theme-night min-h-screen bg-background">
       <TopNav onNavigate={navigateTo} />
 
       {/* 본문 랜드마크 — App.tsx "본문으로 건너뛰기"의 착지점(2026-08-23). TopNav는 밖. */}
