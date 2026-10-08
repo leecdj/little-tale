@@ -26,6 +26,7 @@ import { StoryVarietyShowcase } from '@/components/StoryVarietyShowcase';
 import { WaveDivider } from '@/components/WaveDivider';
 import { StepMark, PlusMark } from '@/components/StepMark';
 import { ChoiceDemo } from '@/components/ChoiceDemo';
+import { ChatStageDemo } from '@/components/ChatStageDemo';
 import { AppendixDemo } from '@/components/AppendixDemo';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { HeroTalkCard } from '@/components/HeroTalkCard';
@@ -874,8 +875,12 @@ const HomePage = () => {
         </div>
         <div className="h-7 sm:h-9" aria-hidden />
         {/* [2026-10-08] 데스크탑 오른쪽 «순간» 목록(MomentsList)을 뺐다 — 편집장 「이거 없애자」. 시연만 가운데. */}
-        <div className="max-w-[560px] mx-auto px-4 sm:px-6">
+        {/* 폰·태블릿은 종전 카드 시연, 데스크탑(lg↑)은 실제 챗 화면처럼 «무대» 시연. */}
+        <div className="max-w-[560px] mx-auto px-4 sm:px-6 lg:hidden">
           <ChoiceDemo />
+        </div>
+        <div className="hidden lg:block px-6">
+          <ChatStageDemo />
         </div>
       </section>
       <WaveDivider fillClass="fill-mint/50" flip />
