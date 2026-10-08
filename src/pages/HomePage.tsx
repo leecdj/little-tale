@@ -867,9 +867,10 @@ const HomePage = () => {
           {/* 🔴 `leading-[1.5]`·`tracking-tight`을 걷었다 — 삭제된 브랜드 선언문 h2가 쓰던 값이
               이 제목에 딸려 와 있었다. 그 결과 폰에서 이 제목만 줄높이 45px(형제 셋은 36px)로
               벌어져 있었다(실측 2026-09-23). 형제와 **같은 토큰**이어야 넷이 한 줄로 읽힌다. */}
-          <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
-            <span className="block md:inline">아이가 고르면,</span>{' '}
-            <span className="block md:inline">이야기가 달라져요.</span>
+          {/* [2026-10-08] Step 제목 = 히어로와 같은 활자(굵기·자간·ww-hero-weight) + 형광펜 밑줄. */}
+          <h2 className="ww-hero-weight mt-4 font-sans text-3xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
+            <span className="block md:inline">아이가 정하는 대로,</span>{' '}
+            <span className="block md:inline"><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">이야기가 달라져요</span>.</span>
           </h2>
         </div>
         <div className="h-7 sm:h-9" aria-hidden />
@@ -902,9 +903,9 @@ const HomePage = () => {
                 🔴 전환점이 `sm`(640)이 아니라 **`md`(768)**인 이유: 640~767 구간에서도 제목은 이미
                    36px(`sm:text-4xl`)인데 컨테이너 텍스트 폭이 592px라 한 줄에 못 든다 — `sm`으로
                    끊으면 그 구간이 다시 어절에서 감긴다. */}
-            <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
+            <h2 className="ww-hero-weight mt-4 font-sans text-3xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
               <span className="block md:inline">아이가 만든 이야기가</span>{' '}
-              <span className="block md:inline">동화책으로 남아요.</span>
+              <span className="block md:inline"><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">동화책</span>으로 남아요.</span>
             </h2>
             {/* 🔴 부제 없음 — **두 번 지웠다.** [2026-08-06] 표지 스택이 곧 증거라 설명이
                 겹쳐서, [2026-08-29] 되살렸다가 편집장이 다시 걷어냈다("이거 삭제").
@@ -957,13 +958,13 @@ const HomePage = () => {
                 🔴 첫 절을 여기 리터럴로 되돌리지 말 것 — ON은 **문장째** 다르다(그 근거는
                    `backMatterCopy.ts`의 함수 주석). 한 문장이 두 파일에 반씩 살면 플래그를
                    켜는 날 앞뒤 절이 서로 다른 세대의 문구로 붙는다. */}
-            <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
-              <span className="block md:inline">책 뒤 질문으로</span>{' '}
-              <span className="block md:inline">아이 생각을 들어보세요.</span>
+            <h2 className="ww-hero-weight mt-4 font-sans text-3xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
+              <span className="block md:inline">다 읽고 나면,</span>{' '}
+              <span className="block md:inline"><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">속마음 질문</span>이 이어져요.</span>
             </h2>
           </div>
           {/* 책 뒤 질문 플래그가 켜져 있으면 원래 부록 시연(속마음 질문이 먼저 선다), 꺼져 있으면 실제 샘플 질문 카드 한 장. */}
-          {isBookTalkEnabled() ? <AppendixDemo /> : (
+          {isBookTalkEnabled() ? <AppendixDemo talkOnly /> : (
           <>
           {/* 실제 샘플 「꼬마 요정을 웃게 할 수 있을까?」의 책 뒤 질문(src/content/talk/magic.ts). */}
           <figure className="mx-auto max-w-md rounded-2xl bg-card p-5 sm:p-6 shadow-[0_8px_24px_rgba(0,0,0,.08)] flex items-center gap-4 sm:gap-5 text-left">
