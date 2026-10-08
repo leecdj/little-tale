@@ -781,7 +781,7 @@ const HomePage = () => {
 
           {/* 막연한 질문(지움) 대신 → 아래 카드의 장면 질문. 대비는 여기 한 번만(카드마다 두면 지저분 — 편집장 2026-10-08). */}
           <p className="mt-4 text-center text-base sm:text-xl text-muted-foreground break-keep">
-            <span className="line-through decoration-primary/70 decoration-2">“오늘 어땠어?”</span> 대신, 이렇게 물어요.
+            <span className="line-through decoration-1">“오늘 어땠어?”</span> 대신, 이렇게 물어요.
           </p>
 
           <div className="mt-6">
