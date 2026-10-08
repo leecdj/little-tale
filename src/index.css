@@ -1391,6 +1391,8 @@
 }
 /* 글 쪽 오른쪽 아래 «접힌 귀» — 크림이 박힌 고정색이라 토큰으로 안 바뀐다(데스크탑 펼침에서 크림 삼각형이 떴다). */
 .book-night [class*="40_26%_88%"] { background-image: linear-gradient(315deg, hsl(236 34% 30%) 46%, transparent 47%) !important; }
+/* 밤 데모에서는 대사(“ ”)를 금빛으로 — 낮 본편의 «검정 + 볼드»에 해당하는 «가장 눈에 띄는 잉크». */
+.book-night [data-dialogue] { color: hsl(var(--book-dialogue)); }
 /* 종이에 작은 별 — 고정 좌표(매번 같은 하늘), 글 읽기를 방해하지 않게 옅게. */
 .book-night .bg-book-paper {
   background-image:
