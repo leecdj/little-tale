@@ -327,7 +327,7 @@ export function costVerdict(krw: number): Verdict {
 /** 단계 기계이름 → 사람 말. 화면·AI 답변이 같은 이름을 쓰게 하려고 여기 하나만 둔다. */
 export const STAGE_LABEL: Record<string, string> = {
   landing_view: '홈 방문',
-  landing_cta_clicked: '첫 화면 버튼 누름',
+  landing_cta_clicked: '랜딩 시작 버튼 누름',
   creation_form_started: '주인공 만들기 시작',
   story_start_clicked: '시작 누름',
   chat_gate_blocked: '로그인 벽에 막힘',

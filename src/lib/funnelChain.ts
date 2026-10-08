@@ -39,7 +39,6 @@ export interface FunnelStageRow { stage: string; total: number; rank: number }
  */
 export const FUNNEL_CHAIN: readonly string[] = [
   'landing_view',
-  'landing_cta_clicked',
   'creation_form_started',
   'story_start_clicked',
   'preview_reached',
@@ -54,6 +53,11 @@ export const FUNNEL_CHAIN: readonly string[] = [
  * 화면은 이걸 막대 아래 한 줄로 따로 적는다(「게이트 비용」).
  */
 export const FUNNEL_SIDE_BRANCHES: readonly string[] = [
+  /**
+   * [2026-10-08 · 검수 지적] `landing_cta_clicked`는 **차례가 아니다** — 폼이 히어로에 있어 버튼을 안 누르고
+   * 바로 이름을 적는 사람이 많다. 차례에 두면 `방문 100 → 버튼 15 → 폼 50`이 「85% 그만둠」 가짜 구멍으로 뜬다.
+   */
+  'landing_cta_clicked',
   'chat_gate_blocked',
   'chat_gate_returned',
   /**
