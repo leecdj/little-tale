@@ -28,6 +28,10 @@ type Step =
   | { kind: 'pick' };
 
 const BACKDROP = '/assets/scenes/magic-5-wide.webp';
+/** 폰(세로) 무대 벽지 — 실제 챗이 768px 미만에서 까는 세로판(3:4). 같은 장면의 세로 구도다. */
+const BACKDROP_TALL = '/assets/scenes/magic-5.webp';
+/** 데스크탑 판형이 시작하는 폭 — `lg`(1024)와 같다. */
+const LG_QUERY = '(min-width: 1024px)';
 const poseSrc = (id: string) => `/characters/milli-stage/${id}.webp`;
 /**
  * 밀리 포즈 — **줄마다 바뀐다**(질문 SCRIPT의 단계와 1:1). 편집장 2026-10-08 「밀리가 계속 바뀌긴 해야 해,
@@ -111,8 +115,11 @@ const STEP_MS = 1300;
 const PICK_WAIT_MS = 1600;
 /** 마지막 줄을 읽는 시간 — 다음 질문으로 넘어가기 전. */
 const HOLD_MS = 2600;
-/** 대화 칸에 동시에 서는 최대 묶음 수 — 넘치면 가장 오래된 줄이 빠진다(위를 흐리게 자르지 않는다). */
-const WINDOW = 4;
+/** 대화 칸에 동시에 서는 최대 묶음 수 — 넘치면 가장 오래된 줄이 빠진다(위를 흐리게 자르지 않는다).
+ *  폰은 세로 판이 좁아 셋. */
+const WINDOW_LG = 4;
+/* 폰은 둘 — 「지저분하다」(편집장 2026-10-08). 세로 판에 셋 이상이 서면 종이·카드·버블이 엉긴다. */
+const WINDOW_SM = 2;
 
 export const ChatStageDemo = () => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
@@ -122,6 +129,16 @@ export const ChatStageDemo = () => {
   const [shown, setShown] = useState(0);
   const [restart, setRestart] = useState(0);
   const timers = useRef<number[]>([]);
+  const [isLg, setIsLg] = useState(
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(LG_QUERY).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(LG_QUERY);
+    const on = () => setIsLg(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
 
   const reduced =
     typeof window !== 'undefined' &&
@@ -131,13 +148,13 @@ export const ChatStageDemo = () => {
   /* 화면에 들어오면 벽지·카드·포즈를 미리 당겨 둔다 — 줄이 뜨는 순간 빈 칸이 안 보이게. */
   useEffect(() => {
     if (!inView) return;
-    const srcs = new Set([BACKDROP]);
+    const srcs = new Set([isLg ? BACKDROP : BACKDROP_TALL]);
     ALL_POSES.forEach((id) => srcs.add(poseSrc(id)));
     SCRIPT.ko.flat().forEach((s) => {
       if (s.kind === 'cards') s.options.forEach((o) => srcs.add(choiceCardSrc(o.id)));
     });
     srcs.forEach((src) => { const im = new Image(); im.src = src; });
-  }, [inView]);
+  }, [inView, isLg]);
 
   useEffect(() => {
     if (!inView) return;
@@ -177,17 +194,22 @@ export const ChatStageDemo = () => {
   const pose = seq[Math.min(seq.length - 1, Math.max(0, shown - 1))];
 
   /* 화면에 세울 묶음 — 밀리 줄·카드·아이의 대답(고른 카드 문구). 'pick'은 아이의 대답 버블이 된다. */
-  const items = visible.map((s, i) => ({ s, i }));
-  const windowed = items.slice(Math.max(0, items.length - WINDOW));
+  /* 폰은 아이 대답 버블을 세우지 않는다 — 고른 카드의 코랄 테두리·체크가 이미 «골랐다»를 말한다. */
+  const items = visible.map((s, i) => ({ s, i })).filter(({ s }) => isLg || s.kind !== 'pick');
+  const windowed = items.slice(Math.max(0, items.length - (isLg ? WINDOW_LG : WINDOW_SM)));
 
   return (
-    <div ref={ref} className="w-full max-w-[1040px] mx-auto">
-      <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-4" />
-      <div className="relative aspect-[16/9] overflow-hidden rounded-[28px] ring-1 ring-white/70 shadow-[0_24px_60px_rgba(40,20,70,.22)]">
-        <img src={BACKDROP} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+    <div ref={ref} className="w-full max-w-[440px] lg:max-w-[1040px] mx-auto">
+      <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-3 lg:mb-4" />
+      <div className="relative aspect-[3/4] lg:aspect-[16/9] overflow-hidden rounded-[22px] lg:rounded-[28px] ring-1 ring-white/70 shadow-[0_18px_44px_rgba(40,20,70,.22)] lg:shadow-[0_24px_60px_rgba(40,20,70,.22)]">
+        {/* 벽지 — 폰은 세로판, 데스크탑은 넓은판(실제 무대와 같은 분기). */}
+        <picture>
+          <source media={LG_QUERY} srcSet={BACKDROP} />
+          <img src={BACKDROP_TALL} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        </picture>
 
         {/* 왼쪽: 무대 밀리 — 노드 하나, 줄마다 src만 바뀐다(실제 무대와 같은 방식). 바깥 두 겹이 기울기·호흡. */}
-        <div aria-hidden className="absolute bottom-0 left-[-2%] h-[84%] aspect-[962/920]">
+        <div aria-hidden className="absolute bottom-0 left-[-7%] h-[34%] lg:left-[-2%] lg:h-[84%] aspect-[962/920]">
           <span className="absolute bottom-[1%] left-1/2 h-[7%] w-[55%] -translate-x-1/2 rounded-[50%] bg-black/25 blur-md" />
           <span className="milli-stage-tilt relative block h-full">
             <span className="milli-stage-breath relative block h-full">
@@ -202,12 +224,16 @@ export const ChatStageDemo = () => {
         </div>
 
         {/* 오른쪽: 대화 — 아래부터 쌓인다. 오래된 줄은 흐리게 자르지 않고 통째로 빠진다. */}
-        <div key={`${lang}-${q}`} className="absolute inset-y-[5%] right-[3.5%] flex w-[55%] flex-col justify-end gap-3">
+        {/* 폰: 위쪽 전체 폭(밀리 머리 위까지) · 데스크탑: 오른쪽 55%. */}
+        <div
+          key={`${lang}-${q}`}
+          className="absolute left-[5%] right-[5%] top-[5%] bottom-[33%] flex flex-col justify-end gap-3.5 lg:left-auto lg:right-[3.5%] lg:top-[5%] lg:bottom-[5%] lg:w-[55%] lg:gap-3"
+        >
           {windowed.map(({ s, i }) => {
             if (s.kind === 'milli') {
               return (
-                <div key={i} className="stage-paper stage-paper-torn w-fit max-w-full px-[19px] pt-[14px] pb-[22px] animate-fade-in">
-                  <p className="stage-paper-ink whitespace-pre-line break-keep text-[19px] font-bold leading-[1.45] text-[#33291d]">
+                <div key={i} className="stage-paper stage-paper-torn w-fit max-w-full px-[14px] pt-[10px] pb-[16px] lg:px-[19px] lg:pt-[14px] lg:pb-[22px] animate-fade-in">
+                  <p className="stage-paper-ink whitespace-pre-line break-keep text-[15px] lg:text-[19px] font-bold leading-[1.45] text-[#33291d]">
                     {s.text}
                   </p>
                 </div>
@@ -215,7 +241,7 @@ export const ChatStageDemo = () => {
             }
             if (s.kind === 'cards') {
               return (
-                <div key={i} className="grid grid-cols-2 gap-4 px-1 pt-2 animate-fade-in">
+                <div key={i} className="grid grid-cols-2 gap-2.5 px-0.5 pt-1.5 lg:gap-4 lg:px-1 lg:pt-2 animate-fade-in">
                   {s.options.map((opt, j) => {
                     const chosen = !!pickedStep && j === 0;
                     const other = !!pickedStep && j !== 0;
@@ -223,24 +249,24 @@ export const ChatStageDemo = () => {
                       <div
                         key={opt.id}
                         className={cn(
-                          'relative rounded-[20px] bg-white p-2 transition-all duration-300 ease-out',
+                          'relative rounded-[16px] lg:rounded-[20px] bg-white p-1.5 lg:p-2 transition-all duration-300 ease-out',
                           'shadow-[0_8px_22px_rgba(40,20,70,.22)]',
-                          chosen && '-translate-y-1.5 scale-[1.03] ring-4 ring-primary shadow-[0_14px_30px_hsl(12_80%_55%/.45)]',
+                          chosen && '-translate-y-1 lg:-translate-y-1.5 scale-[1.03] ring-[3px] lg:ring-4 ring-primary shadow-[0_14px_30px_hsl(12_80%_55%/.45)]',
                           other && 'scale-[.95]',
                         )}
                       >
-                        <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-[14px] object-cover" />
+                        <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-[11px] lg:rounded-[14px] object-cover" />
                         <span
                           className={cn(
-                            'mt-2 block rounded-xl px-2.5 py-2 text-center text-[15px] font-bold leading-snug break-keep transition-colors duration-300',
+                            'mt-1.5 lg:mt-2 block rounded-lg lg:rounded-xl px-1.5 py-1.5 lg:px-2.5 lg:py-2 text-center text-[12.5px] lg:text-[15px] font-bold leading-snug break-keep transition-colors duration-300',
                             chosen ? 'bg-primary text-primary-foreground' : 'bg-peach/25 text-foreground',
                           )}
                         >
                           {opt.label}
                         </span>
                         {chosen && (
-                          <span className="absolute -right-2.5 -top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg animate-fade-in">
-                            <Check className="h-5 w-5" strokeWidth={3} />
+                          <span className="absolute -right-2 -top-2 lg:-right-2.5 lg:-top-2.5 flex h-7 w-7 lg:h-9 lg:w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg animate-fade-in">
+                            <Check className="h-4 w-4 lg:h-5 lg:w-5" strokeWidth={3} />
                           </span>
                         )}
                       </div>
@@ -252,7 +278,7 @@ export const ChatStageDemo = () => {
             /* 'pick' — 아이의 대답이 오른쪽 버블로 선다(실제 챗의 아이 버블과 같은 색·꼬리). */
             return cards ? (
               <div key={i} className="flex justify-end animate-fade-in">
-                <p className="rounded-[20px_20px_6px_20px] bg-primary px-5 py-2.5 text-[17px] font-semibold text-primary-foreground shadow-[0_4px_12px_hsl(12_80%_60%/.35)] break-keep">
+                <p className="rounded-[18px_18px_5px_18px] lg:rounded-[20px_20px_6px_20px] bg-primary px-3.5 py-2 text-[14px] lg:px-5 lg:py-2.5 lg:text-[17px] font-semibold text-primary-foreground shadow-[0_4px_12px_hsl(12_80%_60%/.35)] break-keep">
                   {cards.options[0].label}
                 </p>
               </div>
