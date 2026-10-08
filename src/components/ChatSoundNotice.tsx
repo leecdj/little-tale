@@ -67,7 +67,7 @@ export const ChatSoundNotice = ({ language }: { language?: string } = {}) => {
       role="status"
       aria-live="polite"
     >
-      <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-border/60 bg-card/95 py-2 pl-4 pr-2 shadow-lg backdrop-blur-md">
+      <div className="theme-night pointer-events-auto flex items-center gap-2.5 rounded-full border border-border/60 bg-card/95 py-2 pl-4 pr-2 shadow-lg backdrop-blur-md">
         <span className="text-lg" aria-hidden>
           <Volume2 className="w-4 h-4" aria-hidden />
         </span>

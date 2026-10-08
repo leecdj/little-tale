@@ -504,7 +504,7 @@ const HomePage = () => {
                   className="ww-hero-weight inline-block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
                 >
-                  {/* [2026-10-08] 「아이가 만든 동화책」은 형광펜 밑줄, 「아이 생각」은 그라데이션(편집장 — 밑줄 유지). 두 줄 고정(폰·데스크탑). */}
+                  {/* [2026-10-08] 「아이가 만든 동화책」은 형광펜 밑줄, 「아이 속마음」은 그라데이션(편집장 — 밑줄 유지 · 2026-10-09 «생각 → 속마음»). 두 줄 고정(폰·데스크탑). */}
                   <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이가 만든 동화책</span>으로,
                 </span>
                 <span
@@ -512,7 +512,7 @@ const HomePage = () => {
                   style={{ animationDelay: '150ms', animationFillMode: 'backwards' }}
                 >
                   재우기 전{' '}
-                  <span className="ww-hero-weight-grad bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent">아이 생각</span>을 들어요.
+                  <span className="ww-hero-weight-grad bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent">아이 속마음</span>을 들어요.
                 </span>
               </h1>
 
@@ -896,7 +896,7 @@ const HomePage = () => {
           {/* [2026-10-08 랜딩 재배치] 주인공 만들기 폼이 여기로 왔다 — 부모가 다 이해한 뒤에 이름을 묻는다.
               첫 화면 버튼·TopNav 「시작하기」가 이 폼으로 내려온다(creationRef). */}
           <h2 className="ww-hero-weight font-sans text-2xl sm:text-4xl font-bold tracking-tight mb-2 text-foreground break-keep">
-            오늘 밤, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 생각</span>을 들어볼까요?
+            오늘 밤, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 속마음</span>을 들어볼까요?
           </h2>
           <p className="mb-6 text-sm sm:text-base text-muted-foreground break-keep">
             {isChatPaywallCopyEnabled()

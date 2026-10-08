@@ -1,5 +1,6 @@
 import { WIDE_CARD_BOARD_W } from "@/lib/stageWideCards";
 import { cn } from "@/lib/utils";
+import { useNightChrome } from "@/hooks/useNightChrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChoiceCards } from "@/components/ChoiceCards";
@@ -516,6 +517,9 @@ async function resolveBranchChoices(
 const StoryStudio = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  /* [2026-10-09 편집장 «채팅 화면 제외 상단 이런 거는 전부 밤»] 틀(상단 바·소리 안내)만 밤 — 무대·말풍선·카드·조각은
+     낮 그대로(DESIGN.md §3-N «틀은 밤, 내용은 낮»). 폰 상단바 색도 밤 상단 바와 이어지게. */
+  useNightChrome();
   // loading을 함께 받는다 — 결제 시트를 여는 판정(`resolvePayGate`)이 세션 해석 전에는
   // 로그인 여부를 false로 계산하기 때문이다(PreviewStory의 감사 P0-5와 같은 축).
   const { isLoggedIn, loading: authLoading } = useAuth();
@@ -4200,7 +4204,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
       )}
 
       {/* Header — compact, clear progress */}
-      <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
+      <header className="theme-night bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
         <div className="max-w-3xl lg:max-w-4xl mx-auto px-4 py-2.5 short:py-1 flex items-center justify-between gap-3">
           <Button
             variant="ghost"
@@ -4275,7 +4279,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
               aria-pressed={readAloud}
               aria-label={readAloud ? "읽어주기 끄기" : "읽어주기 켜기"}
               // 🔴 hover 색을 **상태 색으로 고정**한다 — 이유는 아래 배경음 버튼 주석 참조.
-              className={`h-9 w-9 p-0 rounded-xl touch-target ${readAloud ? "text-primary bg-primary/5 hover:text-primary hover:bg-primary/10" : "text-muted-foreground opacity-40 hover:text-muted-foreground hover:bg-muted/50"}`}
+              className={`h-9 w-9 p-0 rounded-xl touch-target ${readAloud ? "text-primary bg-primary/15 ring-1 ring-inset ring-primary/30 hover:text-primary hover:bg-primary/20" : "text-muted-foreground opacity-75 ring-1 ring-inset ring-border hover:text-muted-foreground hover:bg-muted/50"}`}
             >
               {readAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </Button>
@@ -4298,7 +4302,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                * hover를 상태와 같은 색으로 덮으면 `cn`(tailwind-merge)이 ghost의 hover를 지운다.
                * 배경만 5%→10%로 살짝 짙어져 데스크탑 피드백은 남고, **색은 절대 거짓말하지 않는다.**
                */
-              className={`h-9 w-9 p-0 rounded-xl touch-target ${sfx.muted ? "text-muted-foreground opacity-40 hover:text-muted-foreground hover:bg-muted/50" : "text-primary bg-primary/5 hover:text-primary hover:bg-primary/10"}`}
+              className={`h-9 w-9 p-0 rounded-xl touch-target ${sfx.muted ? "text-muted-foreground opacity-75 ring-1 ring-inset ring-border hover:text-muted-foreground hover:bg-muted/50" : "text-primary bg-primary/15 ring-1 ring-inset ring-primary/30 hover:text-primary hover:bg-primary/20"}`}
             >
               <Music className="w-4 h-4" />
             </Button>

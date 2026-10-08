@@ -1401,6 +1401,15 @@ html.lt-night [class*="from-hero-from"]:disabled {
   background: hsl(232 30% 24%) !important; color: hsl(40 45% 94% / .5) !important;
   box-shadow: none !important; opacity: 1 !important;
 }
+/* [2026-10-09 편집장 «뒤장 칸 1~4 동그라미 — 금빛 계열로»] 책 쪽 칸 줄(PageStrip)의 뒤장 배지는 챗 조각과 같은
+   무지개 팔레트(`pieceColor`)라 밤 화면에서 코랄·민트가 튀었다. 팔레트 자체는 챗 조각 트래커와 공유라 건드리지 않고,
+   **밤 화면의 칸 줄만** 금빛 네 농도로 바꾼다(숫자가 순서를 말하므로 색은 한 가족이면 된다). 칸 바탕도 금빛 워시 → 남색 유리. */
+html.lt-night [data-strip-tile] { background-color: hsl(232 30% 22%) !important; }
+html.lt-night [data-strip-badge] { color: hsl(228 50% 12%) !important; }
+html.lt-night [data-strip-badge="1"] { background-color: hsl(44 95% 72%) !important; }
+html.lt-night [data-strip-badge="2"] { background-color: hsl(42 88% 64%) !important; }
+html.lt-night [data-strip-badge="3"] { background-color: hsl(39 80% 57%) !important; }
+html.lt-night [data-strip-badge="4"] { background-color: hsl(36 72% 50%) !important; }
 /* 밤 틀에서는 낮의 코랄·피치 무늬(storybook-pattern)를 걷는다 — 책 보기 화면 바탕. */
 .theme-night .storybook-pattern { display: none; }
 /* [2026-10-09 편집장 «작가님께 쓰는 글이 톤에 안 맞는다»] 데스크탑 첫 펼침 왼쪽 «작가님께» 편지 —
