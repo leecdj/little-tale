@@ -19,18 +19,16 @@ import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from '@/lib/storyConstants'
 import { backMatterHeadline } from '@/lib/backMatterCopy';
 import { isBookTalkEnabled } from '@/lib/bookTalkFlag';
 import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelClient';
-import { finalCtaLead, midCtaCaption } from '@/lib/landingPriceCopy';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { StoryVarietyShowcase } from '@/components/StoryVarietyShowcase';
 import { WaveDivider } from '@/components/WaveDivider';
 import { StepMark, PlusMark } from '@/components/StepMark';
-import { MomentsList } from '@/components/MomentsList';
 import { ChoiceDemo } from '@/components/ChoiceDemo';
-import { GamePlayDemo } from '@/components/GamePlayDemo';
-import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { AppendixDemo } from '@/components/AppendixDemo';
+import { MomentsList } from '@/components/MomentsList';
+import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
 import { HeroTalkCard } from '@/components/HeroTalkCard';
 import { SampleBookDialog, type CoverOrigin } from '@/components/sample/SampleBookDialog';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
@@ -50,6 +48,16 @@ import { isChatPaywallCopyEnabled } from '@/lib/chatPaywallFlag';
    섹션도 이제 실제 샘플북 표지(`SAMPLE_BOOKS`)를 쓴다. 파일은 지우지 않고 남겨 뒀다 —
    지우는 것은 별도 정리의 몫이고, 되돌릴 일이 있으면 여기 주석이 자리를 알려 준다. */
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
+
+/** [2026-10-08 랜딩 개편 시연] FAQ 우선 순서. */
+const FAQ_ORDER = [
+  '어디까지 무료이고, 언제 결제하나요?',
+  '부모가 함께해야 하나요?',
+  '책이 완성되기까지 얼마나 걸리나요?',
+  '아이의 개인정보는 안전한가요?',
+  '만든 동화책은 어디에서 볼 수 있나요?',
+  '환불이 되나요?',
+];
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -470,18 +478,21 @@ const HomePage = () => {
                   갈리는 이유와 대비 근거는 `src/index.css`의 그 규칙 주석에 있다.
                   🔴 줄2에 `.ww-hero-weight`(currentColor)를 쓰면 **아무 일도 안 일어난다** —
                      `text-transparent`라 그림자까지 투명해진다. 두 클래스를 바꿔 달지 말 것. */}
-              <h1 className="font-sans text-4xl/[1.25] lg:text-5xl/[1.25] xl:text-[54px]/[1.25] font-bold tracking-tight text-foreground text-center sm:text-left">
+              {/* [2026-10-08 랜딩 개편 시연] 대상 문구 + 새 제목 + 설명. */}
+              <h1 className="font-sans text-[min(28px,7.3vw)]/[1.35] sm:text-4xl/[1.25] lg:text-[36px]/[1.3] xl:text-[42px]/[1.3] font-bold tracking-tight text-foreground text-center sm:text-left break-keep">
                 <span
-                  className="ww-hero-weight inline-block animate-fade-in motion-reduce:animate-none"
+                  className="ww-hero-weight inline-block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
                 >
-                  동화를 읽는 아이에서,
+                  {/* [2026-10-08] 「아이가 만든 동화책」은 형광펜 밑줄, 「아이 생각」은 그라데이션. 두 줄 고정(폰·데스크탑). */}
+                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이가 만든 동화책</span>으로,
                 </span>
                 <span
-                  className="ww-hero-weight-grad block animate-fade-in motion-reduce:animate-none bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent"
+                  className="ww-hero-weight block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '150ms', animationFillMode: 'backwards' }}
                 >
-                  동화를 만드는 아이로.
+                  잠들기 전{' '}
+                  <span className="ww-hero-weight-grad bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent">아이 생각</span>을 들어요.
                 </span>
               </h1>
 
@@ -633,6 +644,23 @@ const HomePage = () => {
                   아래가 **알약 하나**였을 때의 값이다 — 글 다음에 글이 오면 12px로 충분했지만
                   지금은 아래가 «물건»(표지 3권)이라 같은 값이면 배지에 붙어 읽힌다.
                   표지를 들어내는 날 이 값도 함께 되돌린다. */}
+              {/* 완성 동화책 증거 — 그림책을 파는 첫 화면에 그림이 0장이던 문제(2026-07-25 감사 L·1).
+                  새 아트를 만들지 않고 기존 샘플 자산(3번째 섹션)을 히어로로 끌어올린다.
+                  데스크탑 전용: 모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안 늘어진다.
+                  1-1에서 4.2cm 매직넘버를 걷어내 생긴 약 330px 공백이 이 자리다. */}
+              {/* 깨진 영문 표지(sample-1·4)는 신규 생성 클린 표지(5·6·7)로 대체 (마케팅 감사 F2 + 2026-07-30 사용자 판정: 5권 스택 유지) */}
+              {/* [2026-07-31] 장식 → 버튼. 구 상태는 `<img aria-hidden>` 3장이라 클릭도 포커스도
+                  안 되는 순수 장식이었다. 이제 "이런 동화책이 완성돼요" 섹션으로 데려간다.
+                  어포던스를 라벨이 아니라 **두 신호**로 나눠 준다:
+                   · 대기 = 가운데 표지 위로 빛이 한 번 훑는다(ww-card-shimmer 재사용, ChoiceCards 선례).
+                     18%만 지나가고 82%는 쉬어서 "로딩바"가 아니라 "가끔 반짝"으로 읽힌다.
+                   · hover/focus = 겹친 3권이 부채처럼 펼쳐지며 뜬다.
+                  둘은 역할이 달라(있다 vs 눌러도 된다) 겹치지 않는다.
+                  모바일엔 hover가 없고 이 블록 자체가 lg 전용이라, 캡션 링크가 어포던스를 진다. */}
+              {/* 🔴 알약 쪽과 **같은 패턴**이다(편집장 6차) — `w-fit` + `items-center`로 표지
+                  스택 버튼과 속마음 줄이 서로의 가운데를 공유한다. `block` → `flex`로 바꾼
+                  것뿐이라 표지 자체의 자리는 안 움직인다(버튼이 칸의 폭을 정한다). */}
+              {/* [2026-10-08 랜딩 개편] 히어로 표지·속마음 카드 — 폰(아래)과 데스크탑(그 아래) 둘 다. */}
               <div className="lg:hidden mx-auto sm:mx-0 mt-9 flex w-fit flex-col items-center">
                 <button
                   type="button"
@@ -668,22 +696,6 @@ const HomePage = () => {
                 </button>
                 <HeroTalkCard />
               </div>
-              {/* 완성 동화책 증거 — 그림책을 파는 첫 화면에 그림이 0장이던 문제(2026-07-25 감사 L·1).
-                  새 아트를 만들지 않고 기존 샘플 자산(3번째 섹션)을 히어로로 끌어올린다.
-                  데스크탑 전용: 모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안 늘어진다.
-                  1-1에서 4.2cm 매직넘버를 걷어내 생긴 약 330px 공백이 이 자리다. */}
-              {/* 깨진 영문 표지(sample-1·4)는 신규 생성 클린 표지(5·6·7)로 대체 (마케팅 감사 F2 + 2026-07-30 사용자 판정: 5권 스택 유지) */}
-              {/* [2026-07-31] 장식 → 버튼. 구 상태는 `<img aria-hidden>` 3장이라 클릭도 포커스도
-                  안 되는 순수 장식이었다. 이제 "이런 동화책이 완성돼요" 섹션으로 데려간다.
-                  어포던스를 라벨이 아니라 **두 신호**로 나눠 준다:
-                   · 대기 = 가운데 표지 위로 빛이 한 번 훑는다(ww-card-shimmer 재사용, ChoiceCards 선례).
-                     18%만 지나가고 82%는 쉬어서 "로딩바"가 아니라 "가끔 반짝"으로 읽힌다.
-                   · hover/focus = 겹친 3권이 부채처럼 펼쳐지며 뜬다.
-                  둘은 역할이 달라(있다 vs 눌러도 된다) 겹치지 않는다.
-                  모바일엔 hover가 없고 이 블록 자체가 lg 전용이라, 캡션 링크가 어포던스를 진다. */}
-              {/* 🔴 알약 쪽과 **같은 패턴**이다(편집장 6차) — `w-fit` + `items-center`로 표지
-                  스택 버튼과 속마음 줄이 서로의 가운데를 공유한다. `block` → `flex`로 바꾼
-                  것뿐이라 표지 자체의 자리는 안 움직인다(버튼이 칸의 폭을 정한다). */}
               <div className="hidden lg:flex mt-[88px] w-fit flex-col items-center">
                 <button
                   type="button"
@@ -856,7 +868,7 @@ const HomePage = () => {
               이 제목에 딸려 와 있었다. 그 결과 폰에서 이 제목만 줄높이 45px(형제 셋은 36px)로
               벌어져 있었다(실측 2026-09-23). 형제와 **같은 토큰**이어야 넷이 한 줄로 읽힌다. */}
           <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
-            <span className="block md:inline">아이가 고른 대로,</span>{' '}
+            <span className="block md:inline">아이가 고르면,</span>{' '}
             <span className="block md:inline">이야기가 달라져요.</span>
           </h2>
         </div>
@@ -864,7 +876,7 @@ const HomePage = () => {
         <div className="max-w-[1100px] mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-9 lg:gap-14 items-center">
           <ChoiceDemo />
           <div className="hidden lg:block">
-            <MomentsList />
+            <MomentsList showKicker={false} />
           </div>
         </div>
       </section>
@@ -891,8 +903,8 @@ const HomePage = () => {
                    36px(`sm:text-4xl`)인데 컨테이너 텍스트 폭이 592px라 한 줄에 못 든다 — `sm`으로
                    끊으면 그 구간이 다시 어절에서 감긴다. */}
             <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
-              <span className="block md:inline">대화가 끝나면,</span>{' '}
-              <span className="block md:inline">동화책 한 권이 남아요.</span>
+              <span className="block md:inline">아이가 만든 이야기가</span>{' '}
+              <span className="block md:inline">동화책으로 남아요.</span>
             </h2>
             {/* 🔴 부제 없음 — **두 번 지웠다.** [2026-08-06] 표지 스택이 곧 증거라 설명이
                 겹쳐서, [2026-08-29] 되살렸다가 편집장이 다시 걷어냈다("이거 삭제").
@@ -906,7 +918,7 @@ const HomePage = () => {
               (SampleSpreadStagger.tsx 실측 주석) 구조적으로 양립하지 않는다.
               표지 3장 = 신규 생성 클린 세트(5·6·7). 2·3은 히어로 스택이 계속 쓴다. */}
           {/* 표지를 누르면 팝업으로 **그 책**이 열린다(라우트 이동 없음). 근거·주의 = 그 파일 헤더. */}
-          <StoryVarietyShowcase books={SAMPLE_BOOKS} onOpen={openSampleBook} />
+          <StoryVarietyShowcase books={SAMPLE_BOOKS} onOpen={openSampleBook} showThemes={false} />
         </div>
       </section>
 
@@ -946,11 +958,35 @@ const HomePage = () => {
                    `backMatterCopy.ts`의 함수 주석). 한 문장이 두 파일에 반씩 살면 플래그를
                    켜는 날 앞뒤 절이 서로 다른 세대의 문구로 붙는다. */}
             <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
-              <span className="block md:inline">{backMatterHead[0]}</span>{' '}
-              <span className="block md:inline">{backMatterHead[1]}</span>
+              <span className="block md:inline">책 뒤 질문으로</span>{' '}
+              <span className="block md:inline">아이 생각을 들어보세요.</span>
             </h2>
           </div>
-          <AppendixDemo />
+          {/* 책 뒤 질문 플래그가 켜져 있으면 원래 부록 시연(속마음 질문이 먼저 선다), 꺼져 있으면 실제 샘플 질문 카드 한 장. */}
+          {isBookTalkEnabled() ? <AppendixDemo /> : (
+          <>
+          {/* 실제 샘플 「꼬마 요정을 웃게 할 수 있을까?」의 책 뒤 질문(src/content/talk/magic.ts). */}
+          <figure className="mx-auto max-w-md rounded-2xl bg-card p-5 sm:p-6 shadow-[0_8px_24px_rgba(0,0,0,.08)] flex items-center gap-4 sm:gap-5 text-left">
+            <button
+              type="button"
+              aria-label={`${SAMPLE_BOOKS[0].title} 읽어보기`}
+              onClick={(e) => {
+                const rc = e.currentTarget.getBoundingClientRect();
+                openSampleBook(SAMPLE_BOOKS[0], { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2 });
+              }}
+              className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <SampleCoverArt book={SAMPLE_BOOKS[0]} sizeClassName="w-[88px] h-[88px] sm:w-[104px] sm:h-[104px]" />
+            </button>
+            <div className="min-w-0">
+              <figcaption className="text-xs sm:text-sm text-muted-foreground mb-1.5 break-keep">「{SAMPLE_BOOKS[0].title}」 책 뒤 질문</figcaption>
+              <blockquote className="font-sans text-lg sm:text-xl font-semibold leading-snug text-foreground break-keep">
+                너도 친구가 속상해 보인 적 있어?<br />그때 너는 뭐라고 말해 줘?
+              </blockquote>
+            </div>
+          </figure>
+          </>
+          )}
         </div>
       </section>
 
@@ -965,335 +1001,51 @@ const HomePage = () => {
           섹션의 것이라 한 번 걷었다가, 같은 날 게임 시연이 그 자리로 오면서 되살렸다.
           ⚠️ 종전의 `hidden sm:block`은 **붙이지 않는다** — 과정 섹션은 폰에서 숨었지만 게임
              시연은 전 구간에 뜬다. 폰에서만 물결을 빼면 하늘색이 크림으로 맨살로 끊긴다. */}
-      <WaveDivider fillClass="fill-sky/50" flip />
-      {/* ========== PLUS — 게임 시연 (번호 밖 · 번외) ========== */}
-      {/* [2026-08-29] 랜딩의 시연 하나. 그전까지 랜딩에 «게임»이라는 말이 **0건**이었다.
-
-          🔴 **자리 = 낱말놀이 다음, 번호 밖**(편집장 2026-09-23 「부모들한테는 게임이 후순위일
-             것 같아서」). 시연은 Step. 1 챗 → Step. 2 책 → Step. 3 낱말놀이로 **셋만** 번호를
-             달고, 게임은 `PlusMark`가 받는다.
-          🔴 **이 재편이 오래된 사실 충돌을 같이 푼다.** 제품의 실제 시간 순서는 챗 → 게임 → 책이다
-             (24슬롯이 전부 `afterQuestion: 5`라 아이는 책이 만들어지기 훨씬 전에 게임을 만난다).
-             그래서 게임에 번호를 달면 **책이 게임보다 먼저**라고 말하게 되는데 그건 거짓이었다.
-             번호에서 빼면 그 주장 자체가 사라진다 — 번외는 순서를 주장하지 않는다.
-          ⚠️ **배치는 2026-08-29에 한 번 뒤로 옮겼다가 되돌린 적이 있다**(같은 날 두 판정). 옮긴
-             이유는 «게임이 앞에 나오면 교육적인 것이 묻힌다»였고, 되돌린 뒤에는 그 부담을
-             **카피가 졌다**(그래서 제목이 «게임이 있다»가 아니었다). 이번 이동은 그때와 달리
-             **카피가 아니라 위계**가 진다 — `PlusMark`가 번호 밖에 선다. 되돌릴 일이 생기면
-             그 세 판정을 같이 읽을 것.
-
-          🔴 형식이 형제들과 달라야 한다 — 챗은 세로로 자라고, 부록은 제자리에서 장을 넘기고,
-             여기는 화면 하나가 통째로 갈린다. 근거·구현은 `GamePlayDemo.tsx` 헤더.
-
-          🔴 카피는 `gamePlayDemoCopy.ts`가 단일 출처다. **여기서 문구를 새로 쓰지 말 것** —
-             금칙 4종(배경 선택·학습효과·후기형식·무조건 종료 약속)을 `gamePlayDemoCopy.test.ts`가
-             지키는데, 그 가드는 이 파일의 한글 리터럴까지 훑는다.
-
-          배경 = **기본(크림)**. 위(낱말놀이)가 하늘색이고 아래(왜)가 민트라 **위아래 물결을 둘 다
-          이웃이 진다** — 위는 `fill-sky/50 flip`, 아래는 민트 물결이다.
-          ⚠️ 종전에는 이 섹션이 챗 바로 다음(크림↔크림 사이)이라 **물결이 하나도 없었다.** 자리를
-             되돌리면 그 두 물결도 같이 정리해야 한다. */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16">
-        <div className="max-w-[1100px] mx-auto">
-          <div className="text-center mb-8 sm:mb-12">
-            {/* 제목은 **문장 경계**에서 끊는다 — 그냥 두면 폰에서 «직접 문제를 / 해결해요»로
-                어절에서 감긴다(실측 390). span을 block↔inline으로 토글하는 방식은 선언문 h2가
-                쓰는 것과 같다: 문장은 하나로 유지되어 낭독도 안 끊기고, 넓은 화면에서는 사이
-                공백이 자연스럽게 살아난다. 조각의 원본은 `gamePlayDemoCopy.ts`다. */}
-            <PlusMark />
-            <h2 className="mt-4 font-sans text-3xl sm:text-4xl font-semibold text-foreground break-keep">
-              {/* 🔴 `block sm:inline`이 아니라 **전 구간 `block`**이다 — 편집장 2026-09-23
-                  「모바일 데스크탑 다」. 형제 셋(Step 제목)은 md부터 한 줄로 붙지만 이 제목만
-                  넓은 화면에서도 두 줄로 선다. 번외라 형제와 같은 리듬일 이유가 없다. */}
-              {GAME_DEMO_COPY.titleParts.map((part, i) => (
-                <span key={part} className="block">
-                  {i > 0 ? ' ' : ''}{part}
-                </span>
-              ))}
-            </h2>
-            {/* 보증 줄 — 부모가 "게임"에서 뒷걸음질 치는 것을 **빈도**로 막는다: 한 권에 게임이
-                정확히 하나다(24슬롯 전부 `afterQuestion: 5`). 효과("집중력이 는다")는 주장하지
-                않는다 — 근거를 요구한다. 문구 근거·고친 자리는 `gamePlayDemoCopy.ts` 주석. */}
-            {/* [2026-09-20] 보증 줄(«딱 한번, 24종 게임이 아이 선택에 따라 나와요.») 제거 —
-                **편집장이 직접 거뒀다**(모바일·데스크탑 둘 다). 그 문장은 2026-08-29에 편집장이
-                저작하고 「임의로 고치지 말 것」으로 못박았던 것이라, 누가 조용히 지운 것으로
-                읽히지 않게 여기 적어 둔다. 되살리려면 `gamePlayDemoCopy.ts`의 git 이력에 원문과
-                판정 경위가 남아 있다(가드 예외도 함께 되살릴 것). */}
-          </div>
-          <GamePlayDemo />
-        </div>
-      </section>
-
-      {/* ========== 과정 섹션(구 「우리 아이가 동화책을 만드는 과정」) — 2026-09-23 은퇴 ==========
-          편집장 결정1 「C3 은퇴·흡수」. **랜딩이 4단계를 두 번 말하고 있었다:**
-          시연 넷(챗·게임·책·낱말놀이)은 연속으로 서 있는데 번호가 없었고, 여기 있던 과정 섹션만
-          번호 원 1~4를 달고 있었다. 그런데 두 순서가 어긋났다 — 시연 2번은 «게임», 과정 2번은
-          «책 완성»이라 한 페이지에서 「2단계」가 두 가지를 가리켰다. 게다가 이 섹션은
-          `hidden sm:block`이라 **폰에서 안 보였다**: 주 트래픽인 폰 부모는 번호 붙은 4단계를
-          한 번도 못 봤다.
-          ⇒ 번호는 시연 넷이 독점한다(`StepMark`). 자산은 복제가 아니라 **이동**했다 —
-             피치 링 + 코랄 숫자라는 어휘가 그대로 시연 제목 위로 갔다.
-
-          🔴 **이 섹션이 지고 있던 값이 어디로 갔는지** (하나라도 빠지면 은퇴가 아니라 소실이다):
-             - 「약 15분」  → **1단계 `StepMark` meta**. 히어로 배지가 2026-08-30에 「모바일·PC」로
-                             교체되면서 첫 화면의 시간 신호가 0이 됐으므로, 지금 이 값을 지는 것은
-                             **그 라벨과 FAQ 둘뿐**이다. 둘 중 하나라도 빼면 제품이 소요 시간을
-                             어디서도 말하지 않게 된다.
-             - 「자동 생성」 → **3단계 `StepMark` meta**.
-             - 「한국어·영어」→ 이관 불필요. **히어로 배지가 두 뷰포트 모두에 이미 들고 있다**
-                             (편집장 확정 2026-08-24, 같은 파일 위쪽 배지 주석).
-             - 「교육 부록」  → 이관 불필요. 4단계 제목이 「낱말놀이」를 직접 말한다.
-             - 구 3단계 「읽고, 듣고, 영어로도 즐겨요」 → **3단계(책) 섹션이 흡수**. 그 섹션의
-                             `LANDING_VALUE_STACK`이 「N가지 목소리로 끝까지 읽어주기」를 이미 센다.
-
-          🔴 물결 **두 개**가 이 섹션과 함께 움직였다:
-             ① 위쪽 `fill-sky/50 flip hidden sm:block` — 이 섹션 전용 이음매라 **같이 걷었다**.
-             ② 아래 민트 물결의 `sm:bg-transparent` — 과정이 폰에서만 숨던 시절의 분기였다.
-                이제 위가 **전 구간 하늘색**이므로 `bg-sky/50`을 전 구간으로 되돌렸다(2026-08-14
-                상태와 같다). 되살릴 일이 생기면 이 둘을 **같이** 되돌릴 것.
-          되살리는 법: 이 커밋의 git 이력에 섹션 본문과 판정 경위(2026-08-14·09-17·09-20의
-          숨김/되살림 3회)가 통째로 남아 있다. */}
-      {/* 물결의 **투명한 위쪽은 그 자리의 페이지 배경을 그대로 보여준다.**
-          [2026-08-14] 폰에서 과정 섹션이 없던 동안은 위가 하늘색 부록 섹션이라, 폰에서만 이
-          물결 블록에 하늘색 바탕(`bg-sky/20 sm:bg-transparent`)을 깔아 **하늘색 → 민트**를
-          한 번에 이었다. [2026-09-23 두 번째] 과정 섹션 은퇴로 위가 하늘색이 돼 `bg-sky/50`을
-          전 구간으로 깔았다가, **같은 날 게임 시연이 그 자리로 오면서 위가 다시 크림**이 됐다.
-          크림 = 페이지 바탕이므로 바탕 클래스가 아예 필요 없다 — 그래서 걷었다.
-          🔴 위 게임 섹션을 다른 데로 옮기면 여기 바탕도 같이 다시 봐야 한다.
-
-          🔴 채움이 `fill-mint/50`(반투명)이 **아니다.** 반투명 민트는 폰에서 그 하늘색 바탕과 섞여
-             민트 섹션과 다른 색이 됐다(2026-08-14 실측, 당시 틴트 20%: 물결 rgb(215,233,229) vs
-             섹션 rgb(229,240,231) — 편집장 "사이 공간에 섞인 색이 있어"). 대신 민트 섹션이 실제로
-             렌더되는 색(mint **50%** + 크림 — 2026-09-17 틴트 상향, 섹션 `bg-mint/50`과 같은 비율)을
-             `color-mix`로 계산해 **불투명하게** 칠한다. 🔴 섹션 틴트를 바꾸면 이 퍼센트도 같이 바꾼다. 지금은 뒤가 전 구간
-             크림이라 두 방식의 결과가 같지만, 불투명 채움을 유지한다 — 되돌릴 때 같이 살아야 한다. */}
-      <WaveDivider
-        fillStyle="color-mix(in srgb, hsl(var(--mint)) 50%, hsl(var(--background)))"
-      />
-      {/* ========== WHY LITTLE TALE — 차별 메커니즘 × 부모 벤핏 통합 ========== */}
-      {/* "AI 동화" 클레임은 이미 흔하다 — 벤핏 주장 앞에 "어떻게"(메커니즘)를 먼저 보여줘야
-          믿긴다(2026-07-29 마케팅 감사 F7). 카피는 전부 실구현 이내: 캐릭터 일관성=참조 그림
-          방식(Vision appearance lock 미배선이라 언급 금지), 질문=대화식 책읽기 프레임 실적용,
-          구조=5장면 팔레트.
-          배경 = **mint(초록)** — "AI가 정답을 만드는 시대" 섹션(bg-mint/50, 2026-09-17 20→50)과 동일(편집장
-          재지시 2026-08-06: 보라(lilac/20)로 한 차례 갔다가 같은 날 초록으로 정정).
-          내부 강조(룰·아이브로우·아이콘·칩)도 초록 계열(mint-foreground)로 통일.
-          구 "왜 부모님들이 선택할까요?" 벤핏 4카드는 이 카드들에 결과 문장으로 녹였다:
-          창의력→카드1 · 읽기습관/언어→카드3 · 가족추억→카드4 · 안전보장→그리드 하단 노트. */}
-      {/* [2026-07-31] 섹션 세로 패딩 64 → 88(데스크탑). "답답하다" 판정의 절반은 섹션 자체가
-          숨 쉴 곳이 없다는 것이었다 — 실측 밀도 0.94(세로 624px 중 584px가 텍스트 블록). */}
-      <section className="px-4 sm:px-6 py-12 sm:py-[88px] bg-mint/50">
-        <div className="max-w-[1100px] mx-auto">
-          <div className="text-center mb-6 sm:mb-8">
-            {/* [2026-08-30] 부제(「그냥 "AI가 만들어 주는 동화"가 아니에요.」)를 걷어냈다 — 편집장
-                지시, 두 뷰포트 모두. h2의 `mb-2`도 같이 뗀다: 그 부제와의 간격이었으므로 남기면
-                빈 여백이 된다(같은 파일 「이런 동화책이 완성돼요.」에서 이미 밟은 자리다). */}
-            <h2 className="font-sans text-3xl sm:text-4xl font-semibold text-foreground">
-              왜 Little Tale인가요?
-            </h2>
-          </div>
-
-          {/* [2026-07-31 개편] 박스 카드 → **무박스**. 카드 배경·테두리·그림자·상단 코랄 바·
-              46px 아이콘 타일을 전부 걷어내고, 남긴 그래픽은 좌측 코랄 세로 룰 하나뿐이다.
-              위쪽 20px만 진하고 아래로 흐려져 "문단이 여기서 시작한다"만 말한다.
-
-              **층 5→3**: 구 상태는 아이브로우/제목/리드/서포트/칩 5층이었는데, 한글은 굵기축이
-              없어(Gowun Dodum, DESIGN.md §2) font-semibold가 가짜 볼드로 렌더된다. 굵기로 갈라야
-              할 5층이 크기·색만으로 갈리니 전부 뭉개져 보였다. 서포트 줄을 없애 3층으로 줄인다.
-
-              **[2026-08-14] 등장 모션 없음** — 구 상태는 선이 그려지고(draw-in) 글이 따라
-              올라왔다(rise-in). 편집장 지시로 제거: 스크롤이 이 섹션에 닿는 순간 네 항목이
-              지연을 두고 나타나 읽기 시작이 늦어졌다. 지금은 처음부터 그려진 상태다.
-              모션을 다시 얹고 싶으면 여기가 아니라 DESIGN.md §6부터 고친다.
-
-              **[2026-07-31] 좌측 쏠림 해소** — 섹션이 max-w-[1100px]이라 컬럼이 526px인데 리드는
-              가독성 때문에 max-w-[38ch](=339px)로 잠겨 있어 **오른쪽 169px가 매 행마다 버려졌다**(실측).
-              글이 왼쪽에 몰려 보이던 원인이 이것. 텍스트를 늘리면 한 줄이 길어져 가독이 깨지므로,
-              **텍스트 폭은 두고 그리드를 텍스트에 맞춰 좁혀 가운데 정렬**한다.
-              880 = (리드 339 + 룰·간격 18 + 좌우 숨 ~60) × 2 + gap 48. 헤더는 섹션 폭 기준으로
-              가운데 그대로라, 좁아진 그리드가 헤더 아래 자연스럽게 앉는다. */}
-          {/* [2026-07-31] "답답하다" 해소 — 실측 진단: **간격이 거꾸로였다.**
-              구 상태 row-gap 32 < column-gap 48. 무박스라 카드 경계가 없어 간격이 유일한 구분
-              수단인데 위아래가 좌우보다 좁아 4개가 한 덩어리로 뭉쳤다(항목 높이 146px 대비 4.6:1).
-              → row-gap을 걷어내고 **항목마다 상하 패딩 + 행 사이 1px 선**으로 바꾼다.
-              패딩 28/32 × 2 = 실질 행 간격 56/64px(열 간격 48보다 크다) + 선이 덩어리를 쪼갠다.
-              선을 다시 긋는 게 무박스 결정과 반쯤 충돌하지만, 여백만으로 가면 섹션이 130px
-              길어져 하단 FAQ·최종 CTA 도달률을 깎는다 — 선은 그 비용 없이 같은 분리를 준다. */}
-          <div className="grid sm:grid-cols-2 gap-x-12 max-w-[880px] mx-auto">
-            {[
-              {
-                eyebrow: '공동 저자',
-                title: '아이가 대답하며 만들어요',
-                // [2026-08-07] "세상에 하나뿐인 이야기가 돼요" → "아이의 대답에서 이야기가 자라요".
-                // "세상에 하나뿐인"은 이 시장 전 경쟁사가 쓰는 상투구라 차별 문장에서 역효과.
-                // "이야기가 자라요"는 마케팅 콘텐츠의 시그니처 문형(카드뉴스 "이야기가 저 혼자 자라요")과 동일 축.
-                lead: '부모가 대신 입력하지 않아요. 아이가 답하고 고를 때마다 그 대답에서 이야기가 자라요.',
-                // [TRU-P0-004 A안 · 편집장 확정 2026-08-07] "창의력 발달" → 행동 서술.
-                // 효과 단언은 근거(연구 인용·전문가 감수·자체 데이터)가 0건이라, 검증하려는
-                // 부모 앞에서 이 카드뿐 아니라 나머지 주장까지 함께 무너진다. 게다가 효과 약속은
-                // 경쟁사도 전부 하는 말이라 변별력이 없다 — 우리 차별점은 **아이가 저자가 되는
-                // 행위** 자체이고, 그건 근거가 필요 없다(제품이 그렇게 동작한다).
-                benefit: '아이가 짓는 이야기',
-                icon: <MessagesSquare className="w-[14px] h-[14px] text-mint-foreground" strokeWidth={1.75} />,
-              },
-              {
-                eyebrow: '그림 일관성',
-                title: '주인공 모습이 한결같아요',
-                // "참조 그림으로 고정해"가 딱딱하다는 판정 → "기준으로 삼아"로 평이하게.
-                // [2026-08-14 편집장 확정 · A-2] 쉼표로 이어붙인 45자 한 문장 → 두 문장.
-                // 한글은 굵기축이 없어(Gowun Dodum, DESIGN.md §2) **길이가 유일한 가독 수단**이다 —
-                // 쪼개야 숨이 는다. 그리고 구 리드의 "기준으로 삼아"는 우리 쪽 메커니즘 설명이라
-                // 부모가 타 서비스에서 겪은 불만(장마다 얼굴이 바뀐다)과 만나지 않았다.
-                // 새 첫 문장은 북극성("만드는 아이")을 곧바로 치고, "한 사람으로"가 '일관성'이라는
-                // 기술어를 사람 말로 옮긴다.
-                lead: '주인공 얼굴은 아이가 정해요. 그 얼굴 그대로 첫 장부터 마지막 장까지 한 사람으로 나와요.',
-                benefit: '그림책 완성도',
-                icon: <ImageIcon className="w-[14px] h-[14px] text-mint-foreground" strokeWidth={1.75} />,
-              },
-              {
-                // 칩 두 조각(읽기 습관 / 언어)을 리드가 각각 책임진다 — "더 자주 펼치고" · "다른 언어로도".
-                // 구 리드는 표현·상상을 말하는데 칩은 읽기 습관을 말해 서로 어긋나 있었다.
-                // [TRU-P0-004 A안 · 편집장 확정 2026-08-07] "발달심리 설계" → "대화식 책읽기".
-                // 구 아이브로우는 **학문이 이 설계를 뒷받침한다**는 주장인데 감수·인용이 0건이었다.
-                // 의심이 기본값인 학부모는 "무슨 이론? 누가 감수?"를 묻고, 답이 없으면 이 카드
-                // 하나가 아니라 페이지 전체의 신뢰가 깎인다. 새 아이브로우는 주장이 아니라
-                // **방식의 이름**이라 리드가 그대로 책임진다 — 질문 형식이 대화식 책읽기인 건 사실이다.
-                eyebrow: '대화식 책읽기',
-                // [2026-08-14 편집장 확정 · B-1] "질문이 곧 성장이에요" → "자꾸 다시 펼쳐요". 이유 둘.
-                //  ① '성장'은 바로 위 아이브로우를 내린 것과 **같은 종류의 효과 단언**이었다.
-                //     TRU-P0-004가 '발달심리 설계'와 칩 '읽기 습관·언어'를 근거 0건으로 판정해 내렸는데
-                //     제목만 살아남아 **처방이 절반만 반영**돼 있었다(2026-08-14 발견).
-                //  ② 이 카드의 칩은 '다시 펼치는 책'(재독)인데 제목만 성장을 말해 아이브로우·제목·칩
-                //     셋이 따로 놀았다. 새 제목은 단언이 아니라 **아이가 하는 행동**이라 "무슨 근거?"를
-                //     부르지 않으면서 칩과 같은 축에 선다 — 방식(아이브로우)→결과(제목)→이유(리드).
-                title: '자꾸 다시 펼쳐요',
-                // [2026-08-07] "발달심리의 대화식 책읽기를 반영한" → 평이하게. 전문용어 나열은
-                // 브랜드 톤 금지(부모를 존중하되 논문처럼 말하지 않는다). "내가 만든 책"은 아이
-                // 목소리라 따옴표를 입힌다(부모 대상 카피 한복판에서 화자가 점프하던 문제).
-                // [2026-08-14 편집장 확정 · C-3] 두 곳을 고친다.
-                //  ① 구 첫 문장 "아이와 나누는 대화식 책읽기 방식의 질문이에요"는 **아이브로우를 그대로
-                //     되풀이**해 3층(방식/결과/이유) 중 한 층이 비어 있었다 → 질문의 성격을 말하게 한다.
-                //  ② 🔴 "다른 언어로도 즐겨요" 삭제 — **라이브 근거가 없다.** 라이브 책 본문을 조립하는
-                //     결정론 저작 `_shared/prompts/companionBook.ts`(515줄)에 언어 분기가 **0건**이고,
-                //     `LANGUAGE_CONFIG`(constants.ts)를 소비하는 곳은 폴백 LLM 프롬프트 3곳뿐이다
-                //     (`prompts/storybook.ts:108`·`summary.ts:100`·`storybook/toolDefinition.ts:17`).
-                //     라이브 텍스트는 LLM이 만들지 않으므로 그 경로는 부모가 보는 결과가 아니다.
-                //     대신 **실기능인 목소리 선택**으로 바꾼다(`PersonaPicker.tsx` → `PreviewStory.tsx:3335`
-                //     → `generate-tts` resolveVoice).
-                //     ⚠️ 같은 다국어 주장이 이 페이지 :360 배지와 :657 3단계에도 있었다 — **셋 다 닫혔다**
-                //        (2026-08-24). 편집장 지시 "동화책 언어는 한국어랑 영어만 우선 두자"로 문구뿐 아니라
-                //        **고르는 자리부터** 닫았다: 배지 "5개 언어 지원"→"한국어·영어" · 3단계 desc를
-                //        "영어로도 즐겨요"로 · `StoryDetailsCard.LANGUAGES`·`LANGUAGE_CONFIG`에서 ja/zh/es 제거.
-                //        근거 = 프로덕션 `stories` 실측(ko 19·en 1·**ja/zh/es 0권**).
-                // [2026-08-15 편집장 지시 · 2줄 맞춤] "들을 수도 있어요" → "들어요".
-                // 3줄째에 "있어요." 한 낱말만 남는 **위도우**였다(마지막 줄 채움 13% — 실측).
-                // 실은 정보 3개(대답할 자리·재독·목소리 선택)를 하나도 안 버렸다 — 사라진 건
-                // "수도"의 '그것도' 뉘앙스뿐이다. 316px·339px 양쪽에서 2줄·채움 83%(실측).
-                lead: '아이가 대답할 자리를 남겨 둔 질문이에요. "내가 만든 책"이라 자주 펼치고 목소리를 골라 들어요.',
-                benefit: '다시 펼치는 책',
-                icon: <GraduationCap className="w-[14px] h-[14px] text-mint-foreground" strokeWidth={1.75} />,
-              },
-              {
-                // 구 칩 "가족 추억"의 근거는 삭제된 서포트 줄에만 있었다("오래도록 간직할 가족의 특별한
-                // 추억"). 서포트를 없앤 이상 칩도 리드에서 나와야 한다 → "끝까지 읽는 재미".
-                // "만남에서 위기, 절정과 여운까지 … 얹혀"는 어렵다는 판정 → 평이한 말로 바꿨다.
-                eyebrow: '5막 구조',
-                title: '이야기 구조가 탄탄해요',
-                // 구 문장은 병렬이 깨져 있었다 — "시작되고 / 생기고"는 절인데 "잘 풀리는"은
-                // 관형어라, 독자가 세 번째 절을 기다리는 자리에 수식어가 왔다.
-                // 셋을 전부 절로 맞추고 종결어미로 닫는다. "함께"가 공동 저자 프레임도 받는다.
-                // [2026-08-07] "탄탄해서" → "이어져" — 제목("구조가 탄탄해요")과 같은 낱말을
-                // 리드가 반복하고 있었다. 제목이 판정을, 리드가 이유(연결)를 나눠 진다.
-                // [2026-08-14 편집장 확정 · D-1 수정본] "끝까지 지루하지 않아요" 삭제 — 부정 프레임이라
-                // 부모 머릿속에 '지루함'을 먼저 심었다. 구 후반절 "다섯 장면이 이어져"도 구조 사실일 뿐
-                // 부모가 얻는 것이 아니어서, 오르막·내리막(=긴장 곡선)과 "따라와요"(=칩 '끝까지 읽는 재미')로
-                // 바꿨다. 세 절의 병렬(만나고/부딪히고/넘어요)은 2026-08-07 판정 그대로 지킨다.
-                // ⚠️ 편집장이 "다섯 장면" → "5막 구조"로 고쳐 넣었다(아이브로우와 같은 말). 위 C-3에서
-                //    아이브로우 반복을 결함으로 판정해 걷어낸 것과 같은 자리라 AI 초안은 "다섯 장면"이었다.
-                //    편집장 확정이 우선하므로 그대로 둔다 — 되돌리려면 이 낱말 하나만 바꾸면 된다.
-                // [2026-08-15 편집장 확정 · 2줄 맞춤] "만나고," 삭제.
-                // 3줄째에 "따라와요." 한 낱말만 남는 위도우였다(채움 17% — 실측). 지금 2줄·채움 91%.
-                // 🔴 **이 리드는 이제 2절이고, 2026-08-07의 3절 병렬 판정은 여기서 끝난다.**
-                //    AI는 대신 "위기를"을 지워 3절을 지키는 안을 냈고 렌더는 동일했지만(둘 다 2줄·91%),
-                //    편집장이 "만나고" 삭제로 재확정했다. 되살리는 것은 병렬 복원이 아니라 이 결정을
-                //    뒤집는 일이다 — "왜 2절인가"를 모른 채 만남 비트를 도로 넣지 말 것.
-                lead: '이야기 속에서 부딪히고 위기를 넘어요. 오르막과 내리막이 있는 5막 구조라 끝까지 따라와요.',
-                benefit: '끝까지 읽는 재미',
-                icon: <BookOpenCheck className="w-[14px] h-[14px] text-mint-foreground" strokeWidth={1.75} />,
-              },
-            ].map((item, i) => (
-              <div
-                key={i}
-                className={cn(
-                  'grid grid-cols-[auto,1fr] gap-x-4 py-7 sm:py-8',
-                  // 행 구분선 — **1열(모바일)과 2열(sm+)의 "마지막 행"이 다르다.**
-                  //   모바일: 4개가 세로로 쌓이므로 0·1·2에 선(3은 마지막이라 없음)
-                  //   sm+   : 2열이라 0·1이 첫 행 → 여기까지만 선, 2·3은 둘째 행이라 없음
-                  // 그래서 i===2만 "모바일엔 있고 데스크탑엔 없는" 분기를 탄다.
-                  i < 2 && 'border-b border-border',
-                  i === 2 && 'border-b border-border sm:border-b-0',
-                )}
-              >
-                {/* 좌측 코랄 룰 — 무박스에서 유일한 그래픽.
-                    self-stretch가 없으면 콘텐츠 높이로 줄어 그라데이션이 안 보인다.
-                    [2026-08-14] 등장 모션(draw-in) 제거 — 처음부터 그려진 상태로 둔다. */}
-                <span
-                  aria-hidden
-                  className={cn(
-                    'w-0.5 self-stretch rounded-full origin-top',
-                    /* 룰도 초록 — mint-foreground(진초록)가 이 섹션의 강조색이다. */
-                    'bg-[linear-gradient(hsl(var(--mint-foreground))_0_20px,hsl(var(--mint-foreground)/0.16)_20px_100%)]',
-                  )}
-                />
-                <div>
-                  <p className="flex items-center gap-1.5 text-base font-medium text-mint-foreground mb-1">
-                    {item.icon}
-                    {item.eyebrow}
-                  </p>
-                  {/* 🔴 `text-3xl`(30px) → `text-2xl`(24px) — 한 단 낮춤(편집장 2026-09-23).
-                      이 넷은 **섹션 제목이 아니라 카드 제목**인데 30px이라 섹션 h2(30/36)와
-                      거의 같은 크기였다 — 위계가 아니라 평평함이 됐다. 24px이면 바로 위
-                      h2와 한 단 벌어지고, 아래 리드(18/20)와도 한 단 벌어진다.
-                      ⚠️ 칸 폭은 416px이라 24px에서도 「주인공 모습이 한결같아요」가 한 줄에 든다. */}
-                  <h3 className="text-2xl text-foreground leading-snug break-keep">{item.title}</h3>
-                  {/* leading-relaxed(1.625) → 1.78. 행간이 좁으면 짧은 단락도 빽빽해 보인다. */}
-                  <p className="mt-3 text-lg sm:text-xl text-foreground/80 leading-[1.78] break-keep max-w-[38ch]">
-                    {item.lead}
-                  </p>
-                  {/* [2026-08-06] 칩도 초록 계열 — 섹션이 mint가 되며 "한 섹션 한 색" 규율을
-                      초록으로 통일한다(룰·아이브로우·칩 전부 mint-foreground/mint 톤).
-                      이력: 세이지 칩 → 중립 --muted(07-31) → 보라 → 초록(같은 날 정정).
-                      토큰만 사용(DESIGN.md 하드코딩 hex 금지). */}
-                  <span className="inline-block mt-3.5 text-base rounded-full bg-mint/30 text-mint-foreground px-2.5 py-1">
-                    {item.benefit}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* [2026-07-31] 안전 보장 한 줄 제거(편집장 판정).
-              안심 메시지는 히어로 "아이 안전 콘텐츠" 배지와 FAQ "AI가 만드는 내용이 안전한가요?"에
-              이미 있어 이 자리는 세 번째 반복이었다. 안전 주장 자체가 사라진 게 아니다. */}
-
-          {/* 중간 CTA — 히어로 폼과 최종 CTA 사이 전환 진입점(감사 F13) */}
-          <div className="text-center mt-7">
-            <Button variant="outline" onClick={scrollToCreation}>
-              지금 무료로 시작하기
-              <ChevronRight className="w-4 h-4 ml-1" />
-            </Button>
-            {/* [실험 1-A · 2026-09-17] price 군에만 서는 캡션 — 「이야기 만들기는 무료 · 완성된 책 한 권 ₩9,900」.
-                control은 `null`이라 이 노드 자체가 없다(빈 여백 0). 문구·근거 = `landingPriceCopy.ts`.
-                잉크는 이 초록 섹션의 짝 잉크(`--mint-foreground`, 10.78:1 실측 — MomentsList 킥커와 같은 값). */}
-            {midCtaCaption(priceArm) && (
-              <p className="mt-3 text-base text-mint-foreground break-keep">{midCtaCaption(priceArm)}</p>
-            )}
-          </div>
-        </div>
-      </section>
-      <WaveDivider fillClass="fill-mint/50" flip />
+      {/* [2026-10-08 랜딩 개편 시연] 게임 시연 · 「왜 Little Tale인가요?」 섹션을 랜딩에서 뺐다. 제품 기능은 그대로. */}
 
       {/* ========== FAQ ========== */}
+      {/* 하늘색 → 피치 이음매. 위는 하늘 섹션과 같은 바탕(bg-sky/50)을 깔고, 물결은 피치 섹션과 같은 색을
+          **불투명하게** 칠한다(반투명 피치를 하늘 위에 얹으면 섞여서 다른 색이 된다 — WaveDivider 주석). */}
+      <WaveDivider
+        className="bg-sky/50"
+        fillStyle="color-mix(in srgb, hsl(var(--peach)) 50%, hsl(var(--background)))"
+      />
+      {/* ========== FINAL CTA ========== */}
+      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/50">
+        <div className="max-w-2xl mx-auto text-center">
+
+          {/* [2026-08-14] **폰에서는 이 제목을 감춘다**(편집장 지시). `whitespace-nowrap`이라
+              390px에서 한 줄이 지면보다 길었고, 바로 아래 문장과 버튼이 할 말을 이미 한다.
+              nowrap을 푸는 대신 감추는 이유: 두 줄로 접으면 최종 CTA가 제목·부제·버튼 3층이
+              되어 폰에서 버튼이 접힌 화면 밖으로 밀린다. */}
+          {/* [실험 1-A · 2026-09-17] 첫 줄만 군에 따라 갈린다 — control 「무료로 시작해보세요.」 /
+              price 「시작은 무료, 완성된 책 한 권 ₩9,900.」 둘째 줄은 같다. 문구·근거 = `landingPriceCopy.ts`.
+              🔴 히어로는 두 군 모두 손대지 않는다(실험 레지스트리 주석).
+              💡 `{' '}` 하나를 더했다 — 종전엔 `.<br/>카드`가 붙어 있어 데스크탑(`sm:hidden`으로 br이
+                 사라지는 구간)에서 「시작해보세요.카드 등록」으로 마침표 뒤 공백 없이 이어졌다(1280 실측).
+                 폰에서는 br이 줄을 바꾸므로 끝 공백은 보이지 않는다. */}
+          {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).
+              "무료·결제 나중" 메시지는 바로 위 본문과 FAQ 가격 문항이 이미 전달한다. */}
+          <h2 className="hidden sm:block font-sans text-3xl sm:text-4xl font-semibold mb-6 text-foreground whitespace-nowrap">
+            아이의 상상이 한 권의 동화책이 되는 순간
+          </h2>
+          <Button
+            size="lg"
+            variant="hero"
+            onClick={scrollToCreation}
+          >
+            <BookOpen className="w-4 h-4 mr-2" />
+            무료로 만들기 시작
+          </Button>
+          <p className="mt-4 text-sm sm:text-base text-muted-foreground break-keep">
+            {isChatPaywallCopyEnabled()
+              ? '주인공과 이야기 앞부분은 무료예요.'
+              : '주인공과 이야기 앞부분 미리보기는 무료예요.'}{' '}
+            <br className="sm:hidden" />책을 완성할 때 결제해요.
+          </p>
+        </div>
+      </section>
+      <WaveDivider fillClass="fill-peach/50" flip />
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-2xl mx-auto">
           <h2 className="font-sans text-3xl sm:text-4xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
@@ -1313,7 +1065,7 @@ const HomePage = () => {
                 a: '한국어는 4~8세 아이들에게 가장 잘 맞아요. AI 친구가 쉬운 말로 질문하고, 아이가 직접 선택하며 이야기를 만들어가요. 영어를 선택하면 대화부터 책까지 모두 영어로 진행돼요. 초등 수준의 단어와 표현으로 구성해, 영어를 처음 시작한 초등학생도 부담 없이 읽을 수 있어요.',
               },
               {
-                q: '얼마인가요? 어디까지 무료인가요?',
+                q: '어디까지 무료이고, 언제 결제하나요?',
                 /**
                  * [Q3 페이월 Fix round 2 · Finding 2] 재검토가 "가장 소비자 영향이 큰 미방
                  * 오류"로 지목한 자리 — ON에서 "질문 전부/표지 미리보기까지 무료"가 남으면
@@ -1327,7 +1079,7 @@ const HomePage = () => {
               // [2026-08-07] 부모-아이 연결 축 보강. 구 답은 "혼자서도"에서 끝나 카드뉴스가 파는
               // 부모-아이 대화 프레임과 끊겼다(인스타 유입 부모가 "부모는 빠지세요"로 읽는다).
               // "그래서 어떻게 됐어?"는 마케팅 시그니처 질문(여러 편 반복·각인) — 랜딩 첫 상륙.
-              { q: '부모가 함께해야 하나요?', a: '아이 혼자서도 즐길 수 있어요. AI 친구가 질문을 읽어주고 선택을 도와줘요. 곁에서 "그래서 어떻게 됐어?" 한마디만 보태 주면, 아이의 이야기가 훨씬 커져요.' },
+              { q: '부모가 함께해야 하나요?', a: '함께하면 가장 좋아요. 곁에서 "그래서 어떻게 됐어?" 한마디만 보태 주면, 아이의 이야기가 훨씬 커져요. 아이 혼자서도 할 수 있도록 AI 친구가 질문을 읽어주고 선택을 도와줘요.' },
               { q: '책이 완성되기까지 얼마나 걸리나요?', a: '약 15분 정도 걸려요. 중간에 멈춰도 답할 때마다 자동으로 저장되니, 책장의 "만들던 이야기"에서 언제든 이어서 만들 수 있어요.' },
               /* [TRU-P0-002] 구 답변("안전한 콘텐츠만 생성되도록 설계되어 있어요")은 경쟁사가 전부
                  쓰는 문장이라 정보량이 0이었다 — 무엇을 막는지 말하지 않으면 "구체적으로 못 말하는
@@ -1391,7 +1143,12 @@ const HomePage = () => {
               },
               { q: '아이의 개인정보는 안전한가요?', a: '수집하는 정보를 최소한으로 유지하고, 광고·행태 추적 도구는 사용하지 않아요. 자세한 내용은 하단의 개인정보 처리방침에서 확인할 수 있어요.' },
               { q: '만든 동화책은 어디에서 볼 수 있나요?', a: '완성된 동화책은 언제든 내 책장에서 다시 읽을 수 있어요. 원하는 목소리를 선택해 읽거나 들을 수도 있어요.' },
-            ].map((faq, i) => (
+            ]
+              /* [2026-10-08 랜딩 개편 시연] 구매 판단 순서로 정렬 — 목록에 없는 문항은 뒤로. */
+              .map((faq, idx) => ({ faq, rank: FAQ_ORDER.indexOf(faq.q) === -1 ? 100 + idx : FAQ_ORDER.indexOf(faq.q) }))
+              .sort((a, b) => a.rank - b.rank)
+              .map(({ faq }) => faq)
+              .map((faq, i) => (
               <details key={i} className="group bg-card rounded-xl border border-border/60 overflow-hidden">
                 <summary className="flex items-center justify-between gap-3 cursor-pointer list-none p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
                   {/* `text-sm`(14) → `text-base`(16) [2026-08-23]. h3가 18·16·14 세 크기로
@@ -1411,39 +1168,6 @@ const HomePage = () => {
         </div>
       </section>
 
-      <WaveDivider fillClass="fill-peach/50" />
-      {/* ========== FINAL CTA ========== */}
-      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/50">
-        <div className="max-w-2xl mx-auto text-center">
-
-          {/* [2026-08-14] **폰에서는 이 제목을 감춘다**(편집장 지시). `whitespace-nowrap`이라
-              390px에서 한 줄이 지면보다 길었고, 바로 아래 문장과 버튼이 할 말을 이미 한다.
-              nowrap을 푸는 대신 감추는 이유: 두 줄로 접으면 최종 CTA가 제목·부제·버튼 3층이
-              되어 폰에서 버튼이 접힌 화면 밖으로 밀린다. */}
-          <h2 className="hidden sm:block font-sans text-3xl sm:text-4xl font-semibold mb-3 text-foreground whitespace-nowrap">
-            아이의 상상이 한 권의 동화책이 되는 순간
-          </h2>
-          {/* [실험 1-A · 2026-09-17] 첫 줄만 군에 따라 갈린다 — control 「무료로 시작해보세요.」 /
-              price 「시작은 무료, 완성된 책 한 권 ₩9,900.」 둘째 줄은 같다. 문구·근거 = `landingPriceCopy.ts`.
-              🔴 히어로는 두 군 모두 손대지 않는다(실험 레지스트리 주석).
-              💡 `{' '}` 하나를 더했다 — 종전엔 `.<br/>카드`가 붙어 있어 데스크탑(`sm:hidden`으로 br이
-                 사라지는 구간)에서 「시작해보세요.카드 등록」으로 마침표 뒤 공백 없이 이어졌다(1280 실측).
-                 폰에서는 br이 줄을 바꾸므로 끝 공백은 보이지 않는다. */}
-          <p className="text-lg sm:text-xl text-foreground/80 mb-6 leading-relaxed">
-            {finalCtaLead(priceArm)}{' '}<br className="sm:hidden" />카드 등록 없이 바로 시작할 수 있어요.
-          </p>
-          {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).
-              "무료·결제 나중" 메시지는 바로 위 본문과 FAQ 가격 문항이 이미 전달한다. */}
-          <Button
-            size="lg"
-            variant="hero"
-            onClick={scrollToCreation}
-          >
-            <BookOpen className="w-4 h-4 mr-2" />
-            동화책 만들기
-          </Button>
-        </div>
-      </section>
 
       </main>
 

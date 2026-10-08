@@ -152,6 +152,8 @@ interface StoryVarietyShowcaseProps {
   books: SampleBook[];
   /** 표지를 눌렀다 — 두 번째 인자는 «누른 표지의 화면 중심»(팝업이 그 점에서 자란다). */
   onOpen: (book: SampleBook, origin: { x: number; y: number }) => void;
+  /** 우측 테마 6종 · 배경 배지 열. [2026-10-08 랜딩 개편] 랜딩은 `false` — 표지 열만 가운데 선다. */
+  showThemes?: boolean;
 }
 
 /**
@@ -206,9 +208,9 @@ interface StoryVarietyShowcaseProps {
  *    사라졌다 — 한 단계씩 올리라는 지시였다. **잠금 판정은 값 목록이 아니라 상단 뷰포트
  *    실측**이므로, 이 파일을 고칠 때는 목록을 외우지 말고 charter_audit를 다시 돌린다.
  */
-export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProps) => {
+export const StoryVarietyShowcase = ({ books, onOpen, showThemes = true }: StoryVarietyShowcaseProps) => {
   return (
-    <div className="grid md:grid-cols-2 lg:grid-cols-[1fr_280px] gap-10 md:gap-8 lg:gap-12 items-center">
+    <div className={showThemes ? 'grid md:grid-cols-2 lg:grid-cols-[1fr_280px] gap-10 md:gap-8 lg:gap-12 items-center' : 'flex justify-center'}>
       {/* ── 좌: 완성본 3권 — 히어로와 같은 UI, 크기만 다르다 ───────────── */}
       {/* 🔴 **겹치지 않는다** [2026-09-04, 두 번 고쳐서 여기 왔다].
           ① 표지에 제목이 얹히면서 종전 겹침(−16/−24/−40px)이 바깥 두 권의 제목을 글자 단위로
@@ -329,12 +331,20 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
              다시 숨기려 들면 그 대가부터 읽을 것.
           🔴 **[2026-10-07 편집장 12차] 폰에서 다시 숨겼다** — 「모바일에서 한 권에 담기는 것 … 이거
              없애」. 위 «잃는 것»을 알고 내린 판정이다. `sm`부터는 그대로 선다. */}
-      <div className="hidden w-full sm:block">
-        <LandingValueStack />
-      </div>
+      {/* [2026-10-08 랜딩 개편] 책 구성은 접어 둔다 — 「책 구성 보기」를 누르면 펼쳐진다. */}
+      <details className="group/vs w-full text-center">
+        <summary className="mx-auto inline-flex cursor-pointer list-none items-center gap-1 rounded-full bg-peach/20 px-4 py-2 text-base font-semibold text-hero-ink hover:bg-peach/35 [&::-webkit-details-marker]:hidden">
+          책 구성 보기
+          <span aria-hidden className="transition-transform group-open/vs:rotate-180">▾</span>
+        </summary>
+        <div className="mt-5">
+          <LandingValueStack />
+        </div>
+      </details>
       </div>
 
       {/* ── 우: 테마 6종 · 배경 배지 ─────────────────────────────────── */}
+      {showThemes && (
       <div className="text-left">
         <StoryVarietyCounts />
         {/* 테마 한 줄 = 작은 그림 + 이름 + 그 테마의 배경 넷(배지).
@@ -482,6 +492,7 @@ export const StoryVarietyShowcase = ({ books, onOpen }: StoryVarietyShowcaseProp
           ))}
         </ul>
       </div>
+      )}
     </div>
   );
 };

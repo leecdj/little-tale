@@ -26,7 +26,8 @@ const MOMENTS = [
   { icon: BookOpen, text: '책을 덮자마자 "다음 이야기 만들자!" 하는 순간' },
 ];
 
-export const MomentsList = () => {
+/** `showKicker` — [2026-10-08 랜딩 개편] 랜딩은 머리말 없이 목록만 둔다. */
+export const MomentsList = ({ showKicker = true }: { showKicker?: boolean } = {}) => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
   return (
     <div ref={ref}>
@@ -39,7 +40,7 @@ export const MomentsList = () => {
           🔴 실측(섹션 바탕 = mint/20 위 크림 = rgb(229,239,232)):
              · primary-ink(코랄) 4.67:1 → · secondary-foreground(딥그린) **10.78:1**  ← 지금 값
              · `--mint`(면 색) 1.58:1 — 초록이라고 이걸 쓰면 안 읽힌다(①과 같은 사고). */}
-      <p className="text-base font-semibold tracking-[0.14em] text-secondary-foreground mb-3">그래서 이런 게 남아요</p>
+      {showKicker && <p className="text-base font-semibold tracking-[0.14em] text-secondary-foreground mb-3">그래서 이런 게 남아요</p>}
       <div>
         {MOMENTS.map((m, i) => (
           <div

@@ -384,7 +384,7 @@ const convertToBuiltInCharacter = (
     portraitFaceBox,
     /* 이름 뒤 조사를 쓰지 않는다 — 프런트엔 josa 헬퍼가 없어 "민준는"처럼 틀린다(원래 그랬다).
        조사 자리를 없애면 어떤 이름이 와도 안 깨진다. */
-    intro: `${kindKo} 친구예요. 시그니처 아이템은 ${character.signatureItem}이에요!`,
+    intro: character.signatureItem ? `${kindKo} 친구예요. 시그니처 아이템은 ${character.signatureItem}이에요!` : `${kindKo} 친구예요.`,
     personality: '따뜻하고 상냥해요',
     dream: `${theme} 이야기 속에서 멋진 모험을 하고 싶어요!`,
     likes: '새로운 모험, 친구들과 놀기, 재미있는 이야기',

@@ -7,6 +7,7 @@ import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { useAuth } from '@/hooks/useAuth';
+import { SKIP_SIGNATURE_STEP } from '@/components/BookCreationCard';
 import { STORY_THEMES } from '@/lib/storyThemes';
 
 interface StoryDetailsCardProps {
@@ -109,7 +110,7 @@ export const StoryDetailsCard = ({
         <div className="flex items-center gap-3 mb-3">
           {/* 43 = 36 × 1.2 — 1·2단계 BookCreationCard와 같은 값(그쪽 주석 참조) */}
           <BrandFace size={43} />
-          <ProgressStars total={3} current={3} />
+          <ProgressStars total={SKIP_SIGNATURE_STEP ? 2 : 3} current={SKIP_SIGNATURE_STEP ? 2 : 3} />
         </div>
         {/* [T6 2026-07-30 CEO] 부제 "어떤 이야기를 만들어볼까요?" 삭제 — 제목이 이미 무엇을
             하는 화면인지 말한다(1·2단계에서 같은 이유로 이미 지운 줄이다). 그 자리는

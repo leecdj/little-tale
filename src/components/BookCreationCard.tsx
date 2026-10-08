@@ -41,6 +41,13 @@ interface BookCreationCardProps {
 
 type CreationStep = 'name' | 'personality';
 
+/**
+ * [2026-10-08 랜딩 개편 시연] 「시그니처를 골라요」(소품·좋아하는 색) 단계를 건너뛴다.
+ * 둘 다 서버에서 optional이고(validateRequestBody), 프롬프트는 값이 없으면 그 줄을 빼고 만든다
+ * (prompts/core.ts · questions.ts · generate-character-images). `false`로 돌리면 종전 흐름.
+ */
+export const SKIP_SIGNATURE_STEP = true;
+
 export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreationCardProps) => {
   const [creationStep, setCreationStep] = useState<CreationStep>('name');
   const [localCharacter, setLocalCharacter] = useState<Partial<Character>>(character || {});
@@ -73,8 +80,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
       : customSignatureItem.trim()) || '';
   const canFinish =
     !!canProceedToPersonality &&
-    resolvedSignatureItem.length > 0 &&
-    !!localCharacter.accentColor;
+    (SKIP_SIGNATURE_STEP || (resolvedSignatureItem.length > 0 && !!localCharacter.accentColor));
 
   const handleGoToPersonality = () => {
     if (!canProceedToPersonality) return;
@@ -144,12 +150,12 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
           {/* 43 = 36 × 1.2 (편집장 판정 2026-08-03). 3단계 StoryDetailsCard와 같은 값을 쓴다 —
               한쪽만 바꾸면 1·2단계와 3단계에서 얼굴이 커졌다 작아진다. */}
           <BrandFace size={43} />
-          <ProgressStars total={3} current={creationStep === 'name' ? 1 : 2} />
+          <ProgressStars total={SKIP_SIGNATURE_STEP ? 2 : 3} current={creationStep === 'name' ? 1 : 2} />
         </div>
         {/* 부제 삭제(사용자 판정 2026-07-31) — 제목이 이미 무엇을 하는 화면인지 말한다.
             한 줄 더 얹으면 설명이지 안내가 아니고, 아래 프리뷰가 진짜 안내다. */}
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-          {creationStep === 'name' ? '주인공을 만들어봐요' : '시그니처를 골라요'}
+          {creationStep === 'name' ? '이야기 주인공을 정해볼까요?' : '시그니처를 골라요'}
         </h2>
       </div>
 
@@ -274,7 +280,7 @@ className="sm:min-h-[88px] sm:p-2"
 
             {/* Next button — full width, prominent */}
             <Button
-              onClick={handleGoToPersonality}
+              onClick={SKIP_SIGNATURE_STEP ? handleFinish : handleGoToPersonality}
               disabled={!canProceedToPersonality}
               size="lg"
               variant="hero" className="w-full font-bold shadow-md"
