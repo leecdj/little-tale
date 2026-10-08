@@ -797,34 +797,41 @@ const HomePage = () => {
             </p>
           </div>
 
-          {/* [2026-10-08 편집장] «아이가 만든»을 보이는 자리 — 그림 없는 글 카드 셋(주어는 전부 «아이가»). */}
-          <div className="mt-16">
-            <h2 className="ww-hero-weight text-center font-sans text-2xl sm:text-3xl font-bold tracking-tight text-foreground break-keep">
-              동화는 아이가 직접 만들어요
-            </h2>
-            <ol className="mt-7 grid gap-3 sm:gap-4 md:grid-cols-3">
-              {([
-                ['아이가 주인공을 정해요', '누가 이야기의 주인공이 될지, 아이가 직접 만들어요.'],
-                ['아이가 고른 대로 이야기가 이어져요', '아이가 고른 선택이 그대로 책 속 장면이 돼요.'],
-                ['마지막 장에서 속마음을 나눠요', '완성된 책 끝에 속마음 질문이 있어요. 부모님은 아이 대답을 들으면 돼요.'],
-              ] as const).map(([t, d], n) => (
-                <li key={t} className="flex gap-3 rounded-2xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/50 md:flex-col">
-                  <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[hsl(var(--peach)/.5)] text-sm font-bold text-primary-ink">{n + 1}</span>
-                  <div className="min-w-0">
-                    <p className="font-bold text-foreground break-keep">{t}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground break-keep">{d}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <div className="mt-8 flex flex-col items-center gap-2.5">
-              <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
-                <BookOpen className="w-5 h-5 mr-2" />
-                오늘 밤 이야기 만들기
-              </Button>
-              <p className="text-sm text-muted-foreground break-keep">15분이면 한 권 완성 · 미리보기 무료 · 완성할 때 9,900원</p>
+        </div>
+      </section>
+
+      {/* [2026-10-08 편집장 «위 섹션과 구분이 안 된다»] 3단계를 «몰라» 섹션에서 떼어 자기 띠에 둔다.
+          바탕 = 따뜻한 모래색 — 위(크림)보다 한 톤 짙고 아래 시작 섹션(살구)보다 옅어, 크림 → 모래 → 살구로 저녁 톤이 이어진다. */}
+      <section className="bg-[hsl(34_42%_93%)] px-4 sm:px-6 py-14 sm:py-16">
+        <div className="max-w-[1000px] mx-auto">
+            {/* [2026-10-08 편집장] «아이가 만든»을 보이는 자리 — 그림 없는 글 카드 셋(주어는 전부 «아이가»). */}
+            <div>
+              <h2 className="ww-hero-weight text-center font-sans text-2xl sm:text-3xl font-bold tracking-tight text-foreground break-keep">
+                동화는 아이가 직접 만들어요
+              </h2>
+              <ol className="mt-7 grid gap-3 sm:gap-4 md:grid-cols-3">
+                {([
+                  ['아이가 주인공을 정해요', '누가 이야기의 주인공이 될지, 아이가 직접 만들어요.'],
+                  ['아이가 고른 대로 이야기가 이어져요', '아이가 고른 선택이 그대로 책 속 장면이 돼요.'],
+                  ['마지막 장에서 속마음을 나눠요', '완성된 책 끝에 속마음 질문이 있어요. 부모님은 아이 대답을 들으면 돼요.'],
+                ] as const).map(([t, d], n) => (
+                  <li key={t} className="flex gap-3 rounded-2xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/50 md:flex-col">
+                    <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[hsl(var(--peach)/.5)] text-sm font-bold text-primary-ink">{n + 1}</span>
+                    <div className="min-w-0">
+                      <p className="font-bold text-foreground break-keep">{t}</p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground break-keep">{d}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-8 flex flex-col items-center gap-2.5">
+                <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
+                  <BookOpen className="w-5 h-5 mr-2" />
+                  오늘 밤 이야기 만들기
+                </Button>
+                <p className="text-sm text-muted-foreground break-keep">15분이면 한 권 완성 · 미리보기 무료 · 완성할 때 9,900원</p>
+              </div>
             </div>
-          </div>
         </div>
       </section>
 
@@ -859,8 +866,9 @@ const HomePage = () => {
       {/* 🔴 후기 형식 금지: 별점·이름·나이·"후기"·"진짜" 라벨을 쓰면 표시광고법 리스크가
           되돌아온다(감사 F1). 약속 프레임으로만 쓴다.
           실사용자 후기(기명 동의) 확보 시 MomentsList 자리를 실후기로 교체. */}
-      {/* [2026-10-08 편집장] 채팅 시연 섹션(«아이가 정하는 대로…»)은 뺐다. 크림 → 살구(시작) 물결 하나. */}
-      <WaveDivider fillClass="fill-peach/50" />
+      {/* [2026-10-08 편집장] 채팅 시연 섹션(«아이가 정하는 대로…»)은 뺐다. 모래(3단계) → 살구(시작) 물결 하나 —
+          물결의 바탕을 위 띠와 같은 모래색으로 칠해야 사이에 크림 실금이 안 선다. */}
+      <WaveDivider fillClass="fill-peach/50" className="bg-[hsl(34_42%_93%)]" />
       {/* ========== FINAL CTA ========== */}
       <section className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/50">
         <div className="max-w-2xl mx-auto text-center">
