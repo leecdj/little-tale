@@ -28,7 +28,7 @@ test('🔴 제목·표지·주소가 실제 껍데기에 주입된다 (카드가
 
 test('🔴 홈 기본값이 남지 않는다 — 남으면 받는 사람이 여전히 홈페이지 카드를 본다', () => {
   const out = injectShareOg(SHELL, META);
-  assert.doesNotMatch(out, /og:title" content="Little Tale — 아이가 직접/);
+  assert.doesNotMatch(out, /og:title" content="Little Tale — 아이가 만든 동화책으로/);
   assert.doesNotMatch(out, /og:image" content="https:\/\/littletale\.co\.kr\/og-image\.jpg"/);
   assert.doesNotMatch(out, /og:url" content="https:\/\/littletale\.co\.kr\/"/);
 });
