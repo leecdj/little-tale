@@ -11,7 +11,10 @@ import { SKIP_SIGNATURE_STEP } from '@/components/BookCreationCard';
 import { STORY_THEMES } from '@/lib/storyThemes';
 
 interface StoryDetailsCardProps {
-  character: Character;
+  /** 테마 먼저 흐름(first)에선 아직 주인공이 없다. */
+  character?: Character | null;
+  /** [2026-10-08 테마 먼저] 첫 단계로 쓸 때 — 진행 별 1, 뒤로 없음, 버튼 「다음으로」, 로그인 안내 줄 없음. */
+  first?: boolean;
   theme: string;
   setTheme: (theme: string) => void;
   language: string;
@@ -57,6 +60,7 @@ export const StoryDetailsCard = ({
   setLanguage,
   onBack,
   onStartStory,
+  first = false,
 }: StoryDetailsCardProps) => {
   const [localTheme, setLocalTheme] = useState(theme);
   const [localLanguage, setLocalLanguage] = useState(language || 'ko');
@@ -85,6 +89,7 @@ export const StoryDetailsCard = ({
 
   const handleSubmit = () => {
     if (!localTheme || !localLanguage) return;
+    if (first) { setTheme(localTheme); setLanguage(localLanguage); onStartStory(localTheme, localLanguage); return; }
     if (startingRef.current) return;
     startingRef.current = true;
     setStarting(true);
@@ -110,7 +115,7 @@ export const StoryDetailsCard = ({
         <div className="flex items-center gap-3 mb-3">
           {/* 43 = 36 × 1.2 — 1·2단계 BookCreationCard와 같은 값(그쪽 주석 참조) */}
           <BrandFace size={43} />
-          <ProgressStars total={SKIP_SIGNATURE_STEP ? 2 : 3} current={SKIP_SIGNATURE_STEP ? 2 : 3} />
+          <ProgressStars total={SKIP_SIGNATURE_STEP ? 2 : 3} current={first ? 1 : SKIP_SIGNATURE_STEP ? 2 : 3} />
         </div>
         {/* [T6 2026-07-30 CEO] 부제 "어떤 이야기를 만들어볼까요?" 삭제 — 제목이 이미 무엇을
             하는 화면인지 말한다(1·2단계에서 같은 이유로 이미 지운 줄이다). 그 자리는
@@ -236,7 +241,7 @@ export const StoryDetailsCard = ({
           (`story_start_clicked` 15 · `chat_gate_blocked` 6), 답을 받으려면 **런칭 후 A/B**다
           (`funnel_events`에 `variant` 축이 이미 있다). 그 전에 추측으로 옮기지 않는다.
         */}
-        {!authLoading && !isLoggedIn && (
+        {!first && !authLoading && !isLoggedIn && (
           <p className="text-center text-xs text-muted-foreground break-keep">
             {/* ⚠️ 이 시점에 실재하는 것만 말한다 — 아직 이야기는 시작도 안 했고,
                 세션이 들고 가는 것은 주인공·테마·언어다(`savePendingStoryStart`).
@@ -270,16 +275,18 @@ export const StoryDetailsCard = ({
 
         {/* Buttons */}
         <div className="flex gap-3">
-          <Button onClick={onBack} variant="outline" size="lg" className="px-4">
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
+          {!first && (
+            <Button onClick={onBack} variant="outline" size="lg" className="px-4">
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+          )}
           <Button
             onClick={handleSubmit}
             disabled={!localTheme || !localLanguage || starting}
             size="lg"
             variant="hero" className="flex-1 font-bold shadow-md"
           >
-            {starting ? '시작하는 중...' : '이야기 시작!'}
+            {first ? '다음으로' : starting ? '시작하는 중...' : '이야기 시작!'}
           </Button>
         </div>
       </div>
