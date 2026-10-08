@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { bookShellCopy } from "@/lib/bookShellCopy";
 import { BrandFace } from "@/components/ui/BrandFace";
-import { Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid, Play, Pause } from "lucide-react";
+import { Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, X, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid, Play, Pause } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
@@ -198,6 +198,12 @@ const IMMERSIVE_PADDING_PX = 8;
  * ⚠️ 알약의 크기·`bottom-3`을 바꾸면 이 숫자도 같이 바꾼다 — 아래 렌더의 클래스와 한 쌍이다.
  */
 const IMMERSIVE_PILL_PX = 70;
+/**
+ * [2026-10-08 편집장 «실제 동화책도 폰에서 팝업처럼, X 누르면 리뷰·다음 모험»] 크게 보기(폰) 맨 위의
+ * **제목 + X 바** 높이(px). 랜딩 샘플 책 팝업 헤더와 같은 모양이다. DOM의 `h-[52px]`와 한 쌍 —
+ * 몰입 치수 예산의 `headerPx`로 들어가, 바가 생긴 만큼 책이 줄어 화면을 넘지 않는다.
+ */
+const IMMERSIVE_BAR_PX = 52;
 /** 재시도 지수 백오프 기준(ms): 800 → 1600 → 3200. 일시 과부하 회복 시간 확보 */
 const IMAGE_RETRY_DELAY_MS = 800;
 /**
@@ -2122,6 +2128,21 @@ const PreviewStory = () => {
 
   const hasPaidDigitalRef = useRef(hasPaidDigital);
 
+  /** 책 덮기(크게 보기 X) — 위 바 주석. 결제한 책은 완독 블록으로 내려간다. */
+  const closeBook = useCallback(() => {
+    setControlsHidden(false);
+    if (!hasPaidDigital) return;
+    window.setTimeout(() => {
+      document.getElementById("book-done")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  }, [hasPaidDigital]);
+  /** 책 다시 펼치기 — 덮인 책을 탭하거나 완독 블록 맨 위 버튼. 크게 보기로 돌아가 맨 위에서 다시 읽는다. */
+  const openBook = useCallback(() => {
+    setControlsHidden(true);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+
   // [lazy 2026-08-02] 도달 기반 무료 이미지 생성 — 3·4쪽은 독자가 가까워질 때 굽는다
   //   (previewLazyImages.ts 계약: 도달 쪽수 +1 선행, 무료 경계 절대 불침범).
   //   flip 인덱스는 시트 단위(데스크톱 = 쪽당 그림·글 2장)라 쪽수로 환산해 판정한다.
@@ -2823,7 +2844,13 @@ const PreviewStory = () => {
              317px이라 가장 긴 쪽(287px)이 들어간다(실측). 이걸 주려면 컨트롤 분기까지
              `mobileSpread`로 옮겨야 하므로 별도 결정이다. */
           ...(controlsHidden
-            ? { headerPx: 0, bottomBarPx: IMMERSIVE_PILL_PX, mainPaddingPx: IMMERSIVE_PADDING_PX }
+            ? {
+                /* 위 제목+X 바는 `short:hidden`(가로 폰)이라 그때는 예산에서도 뺀다 — 안 뜨는 바 몫으로 책을
+                   줄이지 않게(reviewer 2026-10-08: SE 가로 297→245px). 판정식은 tailwind `short` 스크린과 같다. */
+                headerPx: typeof window !== "undefined" && window.matchMedia?.("(orientation: landscape) and (max-height: 520px) and (pointer: coarse)").matches ? 0 : IMMERSIVE_BAR_PX,
+                bottomBarPx: IMMERSIVE_PILL_PX,
+                mainPaddingPx: IMMERSIVE_PADDING_PX,
+              }
             : {}),
         },
       );
@@ -3259,6 +3286,23 @@ const PreviewStory = () => {
           (폭 768 미만)과 겹칠 수 있다 — iPhone SE 가로(667×375)가 그 예다. 그 조합에서도 결과는
           성립한다: 헤더가 `absolute`(세로 0)에서 아예 사라지고 책이 275→297px로 커진다
           (667×375 브라우저 실측). 완료 섹션은 원래부터 `short:hidden`이라 이중으로 막힌다. */}
+      {/* [2026-10-08 편집장] 크게 보기(세로 폰) = **샘플 책 팝업과 같은 모양** — 맨 위 제목 + X.
+          X는 책을 덮는 문이다: 크게 보기를 풀고(아래 도구·완독 블록이 돌아온다), 결제한 책이면 완독 블록
+          (축하 → 다음 모험 → 별점)으로 내려간다. 결제 전이면 종전 「작게 보기」와 같다 — 결제 안내가 그 자리에 있다.
+          ⚠️ 가로 폰(`short:`)은 종전대로 바 없이 책만(스크롤 0 계약). */}
+      {isMobile && controlsHidden && storyPages.length > 0 && (
+        <div className="short:hidden sticky top-0 z-30 flex h-[52px] items-center border-b border-border/50 bg-card/90 px-3 backdrop-blur-xl">
+          <h1 className="min-w-0 flex-1 truncate px-11 text-center text-base font-bold text-foreground">{storyTitle}</h1>
+          <button
+            type="button"
+            onClick={closeBook}
+            aria-label={storyData?.language === "en" ? "Close book" : "책 덮기"}
+            className="absolute right-2 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+      )}
       <header
         className={cn(
           "bg-card/90 backdrop-blur-xl border-b border-border/50 sticky top-0 z-10 short:absolute short:inset-x-0 short:bg-transparent short:backdrop-blur-none short:border-0 short:z-20 short:pointer-events-none",
@@ -3394,7 +3438,14 @@ const PreviewStory = () => {
                 stacking context다. 지금 자손엔 position:fixed가 없어 무해하지만, 나중에
                 fixed 요소를 여기 넣으면 뷰포트가 아니라 이 상자에 갇힌다. */}
             <div
-              className={cn("relative mx-auto", storyPages.length > 0 && "animate-book-landing")}
+              /* [2026-10-08] 폰에서 책이 덮인(크게 보기 아님) 상태면 **책을 탭하면 다시 크게 펼친다** —
+                 샘플 책 표지를 누르면 열리는 것과 같은 동작. 캡처 단계에서 받아 넘김 클릭과 겹치지 않게 한다. */
+              onClickCapture={isMobile && !controlsHidden && storyPages.length > 0 ? (e) => {
+                /* 책 안의 진짜 버튼(결제 안내·다시 시도·뒤장 활동·숨은 밀리 등)은 그대로 둔다 — 빈 종이·그림을 탭할 때만 편다(reviewer 지적). */
+                if ((e.target as HTMLElement).closest("button, a, input, textarea, select, [role='button']")) return;
+                e.preventDefault(); e.stopPropagation(); openBook();
+              } : undefined}
+              className={cn("relative mx-auto", storyPages.length > 0 && "animate-book-landing", isMobile && !controlsHidden && storyPages.length > 0 && "cursor-pointer")}
               style={{
                 width: mobileSpread ? bookWidth + 8 : bookWidth * 2 + 8,
                 maxWidth: "95vw",
@@ -3758,11 +3809,14 @@ const PreviewStory = () => {
                     ? <Pause className="w-4 h-4" aria-hidden />
                     : <Play className="w-4 h-4" aria-hidden />}
                 </button>
+                {/* [2026-10-08] 「작게 보기(⤡)」는 걷었다 — 같은 일을 맨 위 X(`closeBook`)가 한다. 출구가 둘이면
+                    둘 다 뜻이 흐려진다(⤡로는 «여기 리뷰·다음 모험이 있다»가 안 읽혔다). 가로 폰(short)은 위 바가
+                    없으므로 거기서만 남긴다. */}
                 <button
                   type="button"
                   onClick={() => setControlsHidden(false)}
                   aria-label="읽기 도구 보기 (작게 보기)"
-                  className="grid place-items-center h-9 w-9 rounded-full bg-card border border-border/50 text-foreground active:scale-95 transition touch-target"
+                  className="hidden short:grid place-items-center h-9 w-9 rounded-full bg-card border border-border/50 text-foreground active:scale-95 transition touch-target"
                 >
                   <Minimize2 className="w-4 h-4" aria-hidden />
                 </button>
@@ -3882,7 +3936,9 @@ const PreviewStory = () => {
                         loadingLabel={shell.gettingReady}
                         // 부록 리프에서는 잠근다 — 누르면 활동이 사라진다(위 `inAppendix` 주석)
                         disabled={inAppendix}
-                        className="flex-1 min-w-0 rounded-full h-11 text-sm shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
+                        /* [2026-10-08] 결제 전 세로 폰은 한 줄에 「크게 보기」까지 7칸이라 글자가 옆 칸을 덮는다(390px 실측) —
+                           그때만 ▶ 아이콘만 보인다. 글자는 0px로 남겨 버튼 이름(스크린리더)은 그대로다. 결제한 책은 그 칸이 빠져 글자가 들어간다. */
+                        className={cn("flex-1 min-w-0 rounded-full h-11 text-sm shadow-[0_4px_12px_hsl(var(--primary)/.35)]", !hasPaidDigital && "text-[0px] gap-0 [&_svg]:size-5")}
                       />
                       {!bookClosed && (
                         <Button
@@ -3904,13 +3960,17 @@ const PreviewStory = () => {
                           )}
                         </Button>
                       )}
-                      {/* 같은 라인 — 별도 줄을 안 만들어 책 높이를 뺏지 않는다 */}
+                      {/* 같은 라인 — 별도 줄을 안 만들어 책 높이를 뺏지 않는다
+                          [2026-10-08] 세로 폰에서는 걷는다 — 한 줄 7칸에 「읽어줄게」가 48px로 눌려 글자가 옆 칸을
+                          덮었다(390px 실측). 다시 크게 보는 길은 «책 탭»과 완독 블록의 「책 다시 펼치기」가 진다.
+                          가로 폰(short)은 그 둘이 없으므로 거기서만 남긴다. 결제 전 책은 완독 블록(=「책 다시 펼치기」)이 없으므로
+                          세로 폰에서도 남긴다 — 키보드·스크린리더의 유일한 길이다(reviewer 2026-10-08). */}
                       <button
                         type="button"
                         onClick={() => setControlsHidden(true)}
                         aria-pressed={false}
                         aria-label="읽기 도구 숨기고 크게 보기"
-                        className="shrink-0 h-11 w-11 rounded-full bg-card shadow-md border border-border/50 grid place-items-center text-foreground active:scale-[0.97] transition-all duration-150 touch-target"
+                        className={cn(hasPaidDigital ? "hidden short:grid" : "grid", "shrink-0 h-11 w-11 rounded-full bg-card shadow-md border border-border/50 place-items-center text-foreground active:scale-[0.97] transition-all duration-150 touch-target")}
                       >
                         <Maximize2 className="w-5 h-5" aria-hidden />
                       </button>
@@ -4069,7 +4129,14 @@ const PreviewStory = () => {
               나오고, 잠그기만 하면 카드가 화면 밖에 갇힌다(2026-07-11 사고 그대로).
               돌아오는 길은 축소 버튼 하나 — 누르면 이 조건과 스크롤이 함께 풀린다. */}
           {(hasPaidDigital || !isMobile) && !(isMobile && controlsHidden) && (
-          <div className="mt-12 md:mt-10 max-w-4xl mx-auto space-y-5 short:hidden pb-32 md:pb-8">
+          <div id="book-done" className="mt-12 md:mt-10 max-w-4xl mx-auto space-y-5 short:hidden pb-32 md:pb-8">
+            {/* [2026-10-08 편집장] X로 덮고 내려왔을 때 **가장 먼저** 보이는 자리 — 다시 여는 길을 글자로 둔다. */}
+            {isMobile && storyPages.length > 0 && (
+              <Button variant="outline" size="lg" onClick={openBook} className="md:hidden w-full rounded-full touch-target-lg bg-card">
+                <BookOpen className="w-4 h-4 mr-1.5" aria-hidden />
+                {storyData?.language === "en" ? "Open the book again" : "책 다시 펼치기"}
+              </Button>
+            )}
             {/* 🔴 결제했는데 책이 비어 있으면 "완성됐어요"는 거짓말이다 — 돈 낸 사람에게
                 가장 하면 안 되는 말. 복구 안내 + 재시도로 바꾼다(ADR-0012 §3 정직성 계약의 연장).
                 실결제 복귀 시 DB가 비어 도달할 수 있다(위 2겹 방어가 다 실패한 경우). */}
