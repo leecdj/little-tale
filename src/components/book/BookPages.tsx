@@ -276,7 +276,9 @@ export const TextPage = forwardRef<HTMLDivElement, {
   leafPx?: number;
   /** 그 책의 언어 (ADR-0052) — 영어 본문은 줄이 1.7배 길어 크기를 따로 쥔다. */
   language?: string;
-}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShots, onPayClick, leafPx, language }, ref) => {
+  /** 쪽 번호의 분모 — 기본 본문 장수(10). 데모처럼 뒤장(속마음 질문 등)까지 한 권으로 세면 그 합을 넘긴다(2026-10-09). */
+  pageTotal?: number;
+}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShots, onPayClick, leafPx, language, pageTotal }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   const scale = deskProseScale(leafPx, language);
   return (
@@ -340,7 +342,7 @@ export const TextPage = forwardRef<HTMLDivElement, {
         style={{ height: `${scale.footPx}px` }}
       >
         <span className="text-muted-foreground/55 tracking-wide" style={{ fontSize: `${scale.footFontPx}px` }}>
-          {page.number} / {STORYBOOK_PAGE_COUNT}
+          {page.number} / {pageTotal ?? STORYBOOK_PAGE_COUNT}
         </span>
       </div>
     </div>
@@ -384,7 +386,9 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   milliSpot?: MilliSpot | null;
   milliFound?: boolean;
   onMilliFound?: () => void;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry, language, tablet, milliSpot, milliFound, onMilliFound }, ref) => {
+  /** 쪽 번호의 분모 — TextPage와 같은 계약(기본 10). */
+  pageTotal?: number;
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry, language, tablet, milliSpot, milliFound, onMilliFound, pageTotal }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   const shell = bookShellCopy(language);
   const bodyText = page.content.trim();
@@ -448,7 +452,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
           </div>
           <div className="flex-shrink-0 text-center pb-2 pt-0.5">
             <span className="text-[10px] text-muted-foreground/55 tracking-wide">
-              {page.number} / {STORYBOOK_PAGE_COUNT}
+              {page.number} / {pageTotal ?? STORYBOOK_PAGE_COUNT}
             </span>
           </div>
         </div>
@@ -565,7 +569,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
           </div>
           <div className="flex-shrink-0 text-center pb-2 pt-0.5">
             <span className="text-[10px] text-muted-foreground/55 tracking-wide">
-              {page.number} / {STORYBOOK_PAGE_COUNT}
+              {page.number} / {pageTotal ?? STORYBOOK_PAGE_COUNT}
             </span>
           </div>
         </div>

@@ -188,6 +188,12 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
   const phoneTalkOnly = mobileSpread && !tabletSingle && !!appendixWords && talkCount > 0;
   /** 뒤장 장수 — 폰(속마음 질문만)은 2, 그 밖은 종전처럼 4(`APPENDIX_PAGE_COUNT`). */
   const backPageCount = phoneTalkOnly ? talkCount : APPENDIX_PAGE_COUNT;
+  /**
+   * [2026-10-09 편집장 «데모 쪽 번호는 1/10이 아니라 부록 속마음 2장까지 — 12»] 본문 쪽 아래 «n / N»의 N.
+   * 이 화면이 실제로 넘겨 볼 수 있는 쪽 수 = 본문 10 + 뒤장(폰 = 속마음 질문 2 → **12**, 데스크탑 = 4 → 14).
+   * 뒤장이 없는 책(낱말 없음)은 종전 10.
+   */
+  const readTotal = STORYBOOK_PAGE_COUNT + (appendixWords ? backPageCount : 0);
 
   const lang = book.language === "en" ? "en" : "ko";
   const vw = panelW ?? (typeof window !== "undefined" ? window.innerWidth : 1024);
@@ -375,6 +381,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
                   <SpreadPage
                     key={`s-${p.number}`}
                     page={{ number: p.number, content: p.content, imageUrl: p.imageUrl }}
+                    pageTotal={readTotal}
                     language={lang}
                     tablet={tabletSingle}
                     isReadAloudHighlight={readAloudPlaying && readAloudPage === p.number}
@@ -385,6 +392,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
                   <TextPage
                     key={`t-${p.number}`}
                     page={{ number: p.number, content: p.content }}
+                    pageTotal={readTotal}
                     /* 조판이 이 값에 비례한다(`bookTypeScale.ts`) — 안 넘기면 글이 상자를 넘는다. */
                     leafPx={bookWidth}
                     language={lang}
