@@ -56,7 +56,7 @@ export const LandingTalkSpread = () => (
         </p>
         <div className="absolute inset-x-3.5 bottom-3.5 flex items-end gap-2">
           <ChildDot name={AUTHOR} />
-          <p className="w-fit max-w-[85%] rounded-[16px_16px_16px_5px] bg-[hsl(40_80%_96%)] px-3.5 py-2 text-[14px] sm:text-[15px] font-semibold leading-snug text-hero-ink shadow-md break-keep">
+          <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-[hsl(40_80%_96%)] px-3.5 py-2 text-[14px] sm:text-[15px] font-semibold leading-snug text-hero-ink shadow-md break-keep">
             {ANSWER[0]}<br />{ANSWER[1]}
           </p>
         </div>

@@ -1351,10 +1351,14 @@
 .landing-night [class*="bg-white"] { color: hsl(228 40% 14%) !important; }
 .landing-night [class*="bg-white"] .text-primary-ink { color: hsl(28 80% 38%) !important; }
 .landing-night .shadow-xl { box-shadow: 0 20px 50px -10px rgba(0,0,0,.55) !important; }
+/* 아이 대답은 밤에도 주황 — 히어로·«몰라» 카드가 같은 목소리(편집장 2026-10-08). */
+.landing-night .talk-answer { background-color: hsl(18 88% 68%) !important; color: hsl(18 72% 14%) !important; }
 .night-moon {
-  position: absolute; left: 47%; top: calc(84px - var(--night-p, 0) * 260px);
-  width: 64px; height: 64px; border-radius: 50%;
-  box-shadow: inset -16px 8px 0 0 #f8e6b8, 0 0 60px 6px rgba(255, 220, 150, .18);
+  position: absolute; left: 7%; top: calc(78px - var(--night-p, 0) * 260px);
+  width: 58px; height: 58px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, #fffbea 0%, #fbeec6 55%, #efd9a0 100%);
+  box-shadow: 0 0 40px 8px rgba(255, 228, 160, .28), 0 0 120px 30px rgba(255, 220, 150, .12);
   opacity: calc(1 - var(--night-p, 0) * 1.6);
 }
-@media (max-width: 639px) { .night-moon { left: auto; right: 5%; top: calc(64px - var(--night-p, 0) * 200px); width: 38px; height: 38px; box-shadow: inset -10px 5px 0 0 #f8e6b8, 0 0 50px 4px rgba(255,220,150,.18); } }
+
+@media (max-width: 639px) { .night-moon { left: 6%; top: calc(66px - var(--night-p, 0) * 200px); width: 34px; height: 34px; } }
