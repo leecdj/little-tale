@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * 랜딩 «동화 속 밤하늘 탐험» 배경 — [2026-10-08 편집장 시안, `?night=1`에서만].
+ * 랜딩 «동화 속 밤하늘 탐험» 배경 — [2026-10-08 편집장 확정, 랜딩 기본 · `?night=0`이면 끔].
  *
  * 화면 뒤에 고정된 하늘 한 장: 스크롤할수록 해 질 녘 보라 → 깊은 남색으로 짙어지고, 별이 늘어나며 반짝인다.
  * 가끔 별똥별이 지나간다. 캔버스 하나라 가볍다(별 ≤ 260개, 30fps 상한, 탭이 안 보이면 멈춤).
@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react';
  *
  * 스크롤 진행도(0~1)는 루트에 `--night-p`로도 흘려, CSS(달·안개)가 같은 축을 쓴다.
  */
-type Star = { x: number; y: number; r: number; base: number; speed: number; phase: number; depth: number; warm: boolean };
+type Star = { nx: number; ny: number; r: number; base: number; speed: number; phase: number; depth: number; warm: boolean };
 
 const TOP = [258, 38, 24];    // 해 질 녘 보라 (hsl)
 const BOTTOM = [228, 52, 7];  // 깊은 밤 남색
@@ -31,8 +31,8 @@ export const NightSky = () => {
     const seedStars = () => {
       const count = Math.round(Math.min(260, (w * h) / 5200));
       stars = Array.from({ length: count }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
+        nx: Math.random(),
+        ny: Math.random(),
         r: Math.random() < 0.08 ? 1.4 + Math.random() * 0.9 : 0.5 + Math.random() * 0.8,
         base: 0.35 + Math.random() * 0.55,
         speed: 0.6 + Math.random() * 1.8,
@@ -41,13 +41,17 @@ export const NightSky = () => {
         warm: Math.random() < 0.18,
       }));
     };
+    /* 별 자리는 0~1 비율로 들고 있다가 그릴 때 화면 크기를 곱한다 — 폰 주소창이 들락거리며 resize가
+       계속 나도 별이 다시 뿌려지지 않는다(reviewer 2026-10-08). 개수는 폭이 바뀔 때만 다시 정한다. */
+    let seededW = 0;
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth; h = window.innerHeight;
       canvas.width = w * dpr; canvas.height = h * dpr;
       canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      seedStars();
+      if (w !== seededW) { seededW = w; seedStars(); }
+      if (reduce) draw(performance.now(), true);
     };
 
     let progress = 0;
@@ -61,11 +65,14 @@ export const NightSky = () => {
     let nextShoot = performance.now() + 4000;
 
     let raf = 0, last = 0, running = true;
-    const draw = (t: number) => {
-      if (!running) return;
-      raf = requestAnimationFrame(draw);
-      if (t - last < 33) return; // ~30fps
-      last = t;
+    /** `once` = 움직임 줄이기 모드의 1회 그리기(루프 없음 — 스크롤·크기 변경 때만 다시 그린다). */
+    function draw(t: number, once = false) {
+      if (!once) {
+        if (!running) return;
+        raf = requestAnimationFrame((tt) => draw(tt));
+        if (t - last < 33) return; // ~30fps
+        last = t;
+      }
 
       // 하늘 — 스크롤할수록 위·아래 색이 함께 깊어진다
       const top = mix(TOP, BOTTOM, Math.min(1, progress * 1.4));
@@ -83,12 +90,13 @@ export const NightSky = () => {
         const tw = reduce ? 1 : 0.55 + 0.45 * Math.sin(t / 1000 * s.speed + s.phase);
         const a = s.base * tw;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        const x = s.nx * w, y = s.ny * h;
+        ctx.arc(x, y, s.r, 0, Math.PI * 2);
         ctx.fillStyle = s.warm ? `rgba(255,226,170,${a})` : `rgba(255,255,255,${a})`;
         ctx.fill();
         if (s.r > 1.3) { // 큰 별엔 빛 번짐
           ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r * 3.2, 0, Math.PI * 2);
+          ctx.arc(x, y, s.r * 3.2, 0, Math.PI * 2);
           ctx.fillStyle = s.warm ? `rgba(255,214,150,${a * 0.12})` : `rgba(200,215,255,${a * 0.12})`;
           ctx.fill();
         }
@@ -114,23 +122,25 @@ export const NightSky = () => {
           if (shoot.life <= 0) { shoot = null; nextShoot = t + 5000 + Math.random() * 6000; }
         }
       }
-    };
+    }
 
     const onVis = () => {
+      if (reduce) return;
       running = !document.hidden;
-      if (running) raf = requestAnimationFrame(draw); else cancelAnimationFrame(raf);
+      if (running) raf = requestAnimationFrame((tt) => draw(tt)); else cancelAnimationFrame(raf);
     };
 
+    const onScroll = () => { readScroll(); if (reduce) draw(performance.now(), true); };
     resize(); readScroll();
-    raf = requestAnimationFrame(draw);
+    if (reduce) draw(performance.now(), true); else raf = requestAnimationFrame((tt) => draw(tt));
     window.addEventListener('resize', resize);
-    window.addEventListener('scroll', readScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('visibilitychange', onVis);
     return () => {
       running = false;
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', readScroll);
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVis);
       document.documentElement.style.removeProperty('--night-p');
     };
