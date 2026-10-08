@@ -959,10 +959,8 @@ const HomePage = () => {
                    `backMatterCopy.ts`의 함수 주석). 한 문장이 두 파일에 반씩 살면 플래그를
                    켜는 날 앞뒤 절이 서로 다른 세대의 문구로 붙는다. */}
             <h2 className="ww-hero-weight mt-4 font-sans text-3xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
-              <span className="block md:inline">잠들기 전,</span>{' '}
-              <span className="block md:inline"><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">속마음 질문</span>으로</span>{' '}
-              {/* 폰에서 「…으로 이야기 / 나눠요.」로 찢어지지 않게 세 줄로 나눈다(390px 실측). md부터는 한 줄. */}
-              <span className="block md:inline">이야기 나눠요.</span>
+              <span className="block md:inline">다 읽고 나면,</span>{' '}
+              <span className="block md:inline"><span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">속마음 질문</span>이 이어져요.</span>
             </h2>
           </div>
           {/* 책 뒤 질문 플래그가 켜져 있으면 원래 부록 시연(속마음 질문이 먼저 선다), 꺼져 있으면 실제 샘플 질문 카드 한 장. */}
