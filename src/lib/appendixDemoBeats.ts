@@ -113,6 +113,8 @@ export const DEMO_STAGE_WORDS: readonly DemoWord[] = [
  *    저작 문항**도 전부 이 책 것이 된다(주인공 `다인` → `햇살`). 그게 결함이 아니라 계약이다:
  *    한 바퀴는 **한 권**이어야 한다(아래 「두 책이 섞여 나간 사고」).
  *    실측(2026-10-07): 이 책의 다섯 = **고마워 · 잿빛 · 별가루 · 까르르 · 웃음꽃**.
+ *    실측(2026-10-09 · 마법 판정판 복원으로 산문이 바뀐 뒤): **별가루 · 고마워 · 웃음꽃 · 잿빛 · 반짝반짝**.
+ *    목표 낱말(별가루)은 그대로다 — 보기·무대만 생성기 출력으로 다시 옮겨 적었다.
  *
  * 🔴 **왜 따로 있나 — 이미 한 번 두 책이 섞여 나간 사고**(검수 지적 2026-10-05). 섞인(ON) 바퀴는
  *    앞 두 비트가 그 책의 속마음 질문(쪽 그림·주인공 전부 그 책)인데, 종전엔 뒤 두
@@ -149,12 +151,12 @@ export const DEMO_WORD_MIXED = {
  * 보기 3장 — **실제 문항 생성기의 출력 그대로**다(`buildListenQuestions(wordSet, 1)`에서
  * 정답이 `m-forest-byeolgaru`인 문항의 `choices`를 뽑아, 정답만 가운데로 옮겼다 — 자리를
  * 가운데 두는 규칙은 `DEMO_CHOICES`와 같다). 오답을 눈대중으로 고르지 않고 그 함수가 실제로
- * 낸 두 낱말(`m-forest-kkareureu`·`m-forest-useumkkot`)을 그대로 쓴다 — 지어낸 보기면 시연이 아니다.
- * ⚠️ 생성기 원출력은 `[까르르, 웃음꽃, 별가루]`이고 정답이 **끝**에 있었다 — 가운데로 옮긴
+ * 낸 두 낱말(`u-jumeok`·`m-forest-useumkkot`)을 그대로 쓴다 — 지어낸 보기면 시연이 아니다.
+ * ⚠️ 생성기 원출력(2026-10-09)은 `[별가루, 고마워, 웃음꽃]`이고 정답이 **처음**에 있었다 — 가운데로 옮긴
  *    것이 이 배열의 유일한 손질이다(위 규칙).
  */
 export const DEMO_CHOICES_MIXED: readonly DemoWord[] = [
-  { id: 'm-forest-kkareureu', word: '까르르' },
+  { id: 'u-jumeok', word: '고마워' },
   { id: 'm-forest-byeolgaru', word: '별가루' },
   { id: 'm-forest-useumkkot', word: '웃음꽃' },
 ];
@@ -167,11 +169,11 @@ export const DEMO_CHOICES_MIXED: readonly DemoWord[] = [
  * 다섯 전부가 이 책 산문에 실제로 나온다(선택기의 `inThisBook` 필터).
  */
 export const DEMO_STAGE_WORDS_MIXED: readonly DemoWord[] = [
-  { id: 'u-jumeok', word: '고마워' },
-  { id: 'm-forest-jaetbit', word: '잿빛' },
   { id: 'm-forest-byeolgaru', word: '별가루' },
-  { id: 'm-forest-kkareureu', word: '까르르' },
+  { id: 'u-jumeok', word: '고마워' },
   { id: 'm-forest-useumkkot', word: '웃음꽃' },
+  { id: 'm-forest-jaetbit', word: '잿빛' },
+  { id: 'u-banjjak', word: '반짝반짝' },
 ];
 
 /**

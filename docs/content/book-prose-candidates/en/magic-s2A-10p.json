@@ -4,28 +4,28 @@
   "branch": 0,
   "label": "magic s2A",
   "pages": [
-    "The morning light sparkled on the pond.\n{주인공} stood by the water.\n“The water is so clear and shiny!”\n{주인공} %PLAY_ACT%.\nBoing! A water drop bounced up and down.\nA sweet smell came drifting softly by.\n“What is that smell?”",
-    "The smell came from the middle of the pond.\nOn a lily pad, the sleepy wish flower was nodding off.\n{주인공} %APPROACH_ACT%.\n“Good morning!”\nThe petals wiggled just a little.\nBut the flower bowed its head low.\n“Did you hear me? Wake up!”",
-    "{주인공} scooped up a handful of water.\n“Wish flower, drink up and bloom big!”\nHeave-ho! {주인공} splashed it far, far away.\nThe water went splash, right in front of the flower.\nThe petals stayed tightly closed.\n“Hmm, what is missing?”",
-    "{주인공} crouched by the water.\n“I gave it water. Why won’t it bloom?”\nJust then, %HELPER% quietly came over.\n“I’ll tell you a secret.”\n“That flower only drinks water from the middle of the pond.”\n“Really? Then let’s get closer!”",
-    "The two of them walked along the water’s edge.\n%HELPER% led the way.\nFizz, fizz! Rainbow bubbles puffed up everywhere.\n“Oh no! The path is blocked!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled between the bubbles.",
-    "{주인공} %MID_ACT%.\n{주인공} reached the end of the water’s edge.\n“Wish flower, drink up and bloom big!”\nThe petals trembled just a bit.\n“It hears better up close!”\nBut the flower was still far away.\n“Just a little more! Closer, closer!”",
-    "The water was deep, with no path to step on.\n“Oh no! How do we get over there?”\nThe ripples just went splash, splash in reply.\n{주인공}'s heart went thump, thump, thump.\nJust then, %HELPER% grinned and whispered.\n“If there is no path, we can make one!”",
-    "{주인공} and %HELPER% looked at each other and nodded.\n“One, two, three!”\n%SOL1_ACT%\nAt last, they reached the lily pad in the middle of the pond.\nThe wish flower was right in front of them.\n“Did you wait for me? I’m here!”",
-    "In front of the flower, {주인공} put both hands together.\n{주인공} scooped up water from the middle of the pond.\n“Wish flower, drink up and bloom big!”\nSplash!\nThe wish flower lifted its head high.\nPop! The petals burst open, and the pond turned bright.",
-    "“The magic worked!”\n{주인공} %CELEBRATE_ACT%.\nSparkles floated from the petals.\nThe waves shimmered and shone.\n“Thank you, wish flower.”\n“Let’s bloom together again next time!”\nThe wish flower nodded back, sprinkling glitter everywhere."
+    "Morning light danced on the clear water of Sparkle Pond.\n{주인공} %PLAY_ACT%.\nPlop! A water drop jumped up.\n“The water answered me!”\nJust then, a strange sound came drifting over.\n“Fwoo… hsss… fwoo…”\n“What’s that sound?”",
+    "The sound came from the middle of the pond.\n{주인공} %APPROACH_ACT%.\nOn a lily pad, a wishing flower was nodding off, all sleepy.\n“Hello?”\n“Mmm… five more minutes…”\n“The flower is talking in its sleep!”",
+    "{주인공} scooped up a handful of water.\n{주인공} flung it hard, all the way over there.\n“Wishing flower, drink up and bloom!”\nSplash! The water landed just in front of the flower.\nThe flower pulled its petals up like a blanket.\n“Oh my, it wants to sleep even more?”",
+    "{주인공} knelt down by the water.\n“How do I wake it up?”\nJust then, %HELPER% came over.\n“Want to hear a little secret?”\n“That flower blooms when water touches the middle of its petals.”\n“Okay! Let’s find a way to get close!”",
+    "%HELPER% led the way.\nBubble, bubble! Rainbow bubbles puffed up everywhere.\n“The whole path is blocked!”\n{주인공} %OBSTACLE_ACT%.\nThe two of them giggled among the bubbles.\n“Flower, wait for us!”",
+    "{주인공} %MID_ACT%.\nAt last, {주인공} reached the very edge of the water.\nTap, tap! {주인공} tapped on the water.\nRipples spread out in round little rings.\nThe lily pad swayed and the petals gave a shiver.\n“It worked! But it’s too far away!”",
+    "The water was deep, with no path to walk on.\n“How do we get there?”\n{주인공}'s heart went thump, thump, thump.\nThe flower just kept on snoozing.\n%HELPER% grinned and whispered.\n“If there’s no path, we can make one!”",
+    "{주인공} looked at %HELPER%.\n“One, two, three!”\n%SOL1_ACT%\nAt last, they reached the lily pad in the middle of the pond.\nThe wishing flower was right there, so close!\n“Now it’s really time to wake it up!”",
+    "{주인공} tapped on the water, tap, tap.\nRipples spread out gently.\n“Wishing flower, drink up and bloom!”\nSplash! Water poured right into the middle of the petals.\n“Mmm… it’s morning!”\nThe flower bloomed wide open.\n“Wow, the pond is so bright!”",
+    "“It woke up! It bloomed!”\n{주인공} %CELEBRATE_ACT%.\nGlitter floated up into the air.\nEvery ripple sparkled and shone.\nThe wishing flower smiled and spoke.\n“Thank you for waking me up!”\n“Let’s make flowers bloom together again!”"
   ],
   "language": "en",
   "sourceKo": [
-    "반짝 연못에 아침 물빛이 찰랑였어요.\n{주인공:이가} 물가에 섰지요.\n\"물이 반질반질해!\"\n{주인공:이는} %PLAY_ACT%.\n통! 물방울이 통통 뛰었지요.\n솔솔, 달콤한 냄새가 났답니다.\n\"무슨 냄새지?\"",
-    "냄새는 연못 한가운데서 왔어요.\n연잎 위, 소원 꽃이 꾸벅꾸벅 졸고 있었지요.\n{주인공:이는} %APPROACH_ACT%.\n\"좋은 아침이야!\"\n꽃잎이 살짝 들썩했답니다.\n하지만 꽃은 고개를 폭 숙였지요.\n\"들었지? 일어나 봐!\"",
-    "{주인공:이는} 물을 한 손 가득 떴어요.\n\"소원 꽃아, 물 먹고 활짝 피자!\"\n영차! 저만치 멀리멀리 뿌렸지요.\n물은 찰랑, 꽃 앞에 떨어졌답니다.\n꽃잎은 꼭 닫힌 채였지요.\n\"으음, 뭐가 모자라지?\"",
-    "{주인공:이는} 물가에 쪼그려 앉았어요.\n\"물을 줬는데 왜 안 필까?\"\n그때 %HELPER_가% 살며시 다가왔지요.\n\"비밀 하나 알려 줄게.\"\n\"저 꽃은 연못 한가운데 물만 마셔.\"\n\"정말? 그럼 가까이 가 보자!\"",
-    "둘은 물가를 따라 걸었어요.\n%HELPER_가% 앞장을 섰지요.\n뽀글뽀글! 무지개 방울이 잔뜩 부풀었어요.\n\"으앗! 길이 막혔어!\"\n{주인공:이는} %OBSTACLE_ACT%.\n둘은 방울 사이에서 깔깔 웃었답니다.",
-    "{주인공:이는} %MID_ACT%.\n물가 끝자락에 닿았지요.\n\"소원 꽃아, 물 먹고 활짝 피자!\"\n꽃잎이 파르르 떨렸답니다.\n\"가까우면 잘 듣나 봐!\"\n하지만 꽃은 아직 멀리 있었지요.\n\"조금만 더! 더 가까이!\"",
-    "물은 깊고, 밟을 길이 하나도 없었지요.\n\"어떡해? 저기까지 어떻게 가?\"\n물결만 찰랑찰랑 대답했어요.\n{주인공}의 가슴이 쿵쾅쿵쾅 뛰었답니다.\n그때 %HELPER_가% 씩 웃으며 속삭였지요.\n\"길이 없으면, 만들면 되지!\"",
-    "{주인공:이는} %HELPER_와% 눈을 맞추고 끄덕였어요.\n\"하나, 둘, 셋!\"\n%SOL1_ACT%\n드디어 연못 한가운데 연잎에 닿았답니다.\n소원 꽃이 바로 눈앞이었어요.\n\"기다렸지? 내가 왔어!\"",
-    "꽃 앞에서 {주인공:이가} 두 손을 모았어요.\n연못 한가운데 물을 가득 떴지요.\n\"소원 꽃아, 물 먹고 활짝 피자!\"\n찰랑!\n소원 꽃이 고개를 번쩍 들었답니다.\n팡! 꽃잎이 활짝 열리며 연못이 환해졌지요.",
-    "\"마법이 통했다!\"\n{주인공:이는} %CELEBRATE_ACT%.\n꽃잎에서 빛가루가 폴폴 날렸지요.\n물결마다 반짝반짝 빛났답니다.\n\"고마워, 소원 꽃아.\"\n\"다음에도 같이 피우자!\"\n소원 꽃이 끄덕끄덕 대답했지요."
+    "반짝 연못에 아침 물빛이 찰랑였어요.\n{주인공:이는} %PLAY_ACT%.\n통! 물방울이 뛰었지요.\n\"물이 대답했다!\"\n그때 이상한 소리가 들려왔지요.\n\"푸우… 쌔액… 푸우…\"\n\"무슨 소리지?\"",
+    "소리는 연못 한가운데에서 났지요.\n{주인공:이는} %APPROACH_ACT%.\n연잎 위 소원 꽃이 꾸벅꾸벅 졸고 있었어요.\n\"안녕?\"\n\"음냐… 오 분만…\"\n\"잠꼬대하는 꽃이야!\"",
+    "{주인공:이는} 물을 한 손 가득 떠 올렸어요.\n저만치 힘껏 뿌렸지요.\n\"소원 꽃아, 물 먹고 활짝 피자!\"\n찰랑! 물이 꽃 앞에 떨어졌어요.\n꽃은 꽃잎을 폭 끌어당겨 덮었답니다.\n\"세상에, 더 자겠다는 거야?\"",
+    "{주인공:이는} 물가에 무릎을 굽혔어요.\n\"어떻게 깨우지?\"\n그때 %HELPER_가% 다가왔지요.\n\"비밀 하나 알려 줄까?\"\n\"저 꽃은 꽃잎 한가운데에 물이 닿아야 피어나.\"\n\"좋아! 가까이 갈 길을 찾자!\"",
+    "%HELPER_가% 앞장서 걸었지요.\n보글보글! 무지개 방울이 부풀었어요.\n\"길이 몽땅 막혔어!\"\n{주인공:이는} %OBSTACLE_ACT%.\n둘은 방울 사이에서 깔깔 웃었지요.\n\"꽃아, 기다려!\"",
+    "{주인공:이는} %MID_ACT%.\n드디어 물가 끝자락에 닿았지요.\n통통! 물을 두드렸어요.\n물결이 동글동글 퍼져 갔지요.\n연잎이 흔들리고 꽃잎이 파르르 떨렸답니다.\n\"통했다! 그런데 너무 멀어!\"",
+    "물은 깊고, 밟고 갈 길이 없었지요.\n\"어떻게 가?\"\n{주인공}의 가슴이 쿵쾅쿵쾅 뛰었답니다.\n꽃은 쿨쿨 잘도 잤어요.\n%HELPER_가% 씩 웃으며 속삭였지요.\n\"길이 없으면, 만들면 되지!\"",
+    "{주인공:이는} %HELPER_와% 눈을 맞췄어요.\n\"하나, 둘, 셋!\"\n%SOL1_ACT%\n드디어 연못 한가운데 연잎에 닿았답니다.\n소원 꽃이 바로 코앞이에요.\n\"이제 진짜 깨울 시간이야!\"",
+    "{주인공:이가} 물을 통통 두드렸어요.\n물결이 살랑 퍼져 갔지요.\n\"소원 꽃아, 물 먹고 활짝 피자!\"\n꽃잎 한가운데에 물을 찰랑 부었답니다.\n\"음냐… 아침이다!\"\n꽃이 활짝 피어났지요.\n\"우아, 연못이 환해!\"",
+    "\"일어났다! 활짝 폈다!\"\n{주인공:이는} %CELEBRATE_ACT%.\n빛가루가 폴폴 날렸지요.\n물결마다 반짝반짝 빛났답니다.\n소원 꽃이 방긋 말했지요.\n\"깨워 줘서 고마워!\"\n\"다음에도 우리 같이 꽃 피우자!\""
   ]
 }

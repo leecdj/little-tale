@@ -34,6 +34,10 @@ const canon = new Map<string, string>();
 {
   const diverged = new Set<string>();
   for (const f of listProseFiles(REPO_EN, 10)) {
+    /* 🔴 [2026-10-09] 브리핑 생성기(`gen_freewrite_en_brief.ts`)와 같은 규칙 — 재저작 중인 테마는 정본 재료에서 뺀다.
+       한국어를 먼저 승격하면 그 테마만 «새 한국어 ↔ 옛 영어»가 짝이 되어, 새 영어가 줄마다 «정본 불일치»로 찍혔다
+       (마법 복원 라운드 실측: 8권 전부 수십 건). 생성기만 고치고 검증기는 안 고쳐 둔 반쪽 수선이었다. */
+    if (f.startsWith(`${THEME}-`)) continue;
     const ko = JSON.parse(readFileSync(`${BOOK_PROSE_DIR}/${f}`, "utf8")).pages as string[];
     const en = JSON.parse(readFileSync(`${REPO_EN}/${f}`, "utf8")).pages as string[];
     for (let p = 0; p < Math.min(ko.length, en.length); p++) {

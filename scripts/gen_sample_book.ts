@@ -120,18 +120,23 @@ const BOOKS: SampleSpec[] = [
         ⚠️ 이 목록은 `--emit`이 `src/lib/sampleBooks.ts`를 다시 쓸 때 그대로 흐른다(그 파일은
            생성물이라 손으로 못 고친다) — 순서를 바꿨으면 `node scripts/gen_sample_book.ts --emit`. */
   {
-    id: "magic-s0B", theme: "magic" as StoryTheme, seed: 0, pick: "B", language: "ko",
-    styleIdx: 0, world: "animal", titleIdx: 0, coverPage: 3,
-    hero: { name: "햇살", type: "cat", typeKo: "고양이", signatureItem: "모자", accentColor: "핑크" },
-    authorName: "지안",
-  },
-  {
     // 제목 idx1(«성 꼭대기의 아기 별») — s0B가 이미 «~까?»라 물음표 표지 두 개가 나란히 서는 것을 피한다.
-    // 🔴 **가운데 자리**(위 주석) — 랜딩 시연이 세우는 책도 이 권이다(`AppendixDemo.tsx`).
+    // (2026-10-08부터 가운데는 magic-s0B — 아래 주석.) 랜딩 부록 시연이 세우는 책은 여전히 이 권이다(`AppendixDemo.tsx`).
     id: "magic-s3B", theme: "magic" as StoryTheme, seed: 3, pick: "B", language: "ko",
     styleIdx: 0, world: "human", titleIdx: 1, coverPage: 2,
     hero: { name: "다인", type: "child", typeKo: "어린이", signatureItem: "장화", accentColor: "남색" },
     authorName: "도윤",
+  },
+  /* [2026-10-08 편집장] 순서 = 랜딩 진열 순서. **가운데(1번)가 대표 책 「꼬마 요정을 웃게 할 수 있을까?」** —
+     데스크탑 부채·폰 스와이프 모두 가운데에서 시작한다.
+     🔴 그날은 생성물만 손으로 바꿔서 다음 `--emit`에 순서가 되돌아갔다(2026-10-09 발견) — 순서의 원본은 이 배열이다. */
+  {
+    id: "magic-s0B", theme: "magic" as StoryTheme, seed: 0, pick: "B", language: "ko",
+    styleIdx: 0, world: "animal", titleIdx: 0, coverPage: 3,
+    hero: { name: "햇살", type: "cat", typeKo: "고양이", signatureItem: "모자", accentColor: "핑크" },
+    /* [2026-10-08 편집장] 지안 → 지우 — 광고(「지우가 만든 동화」)·랜딩 «몰라» 카드 배지와 같은 이름.
+       🔴 그날은 생성물(sampleBooks.ts)만 손으로 고쳐서 다음 `--emit`에 «지안»으로 되돌아갔다(2026-10-09 마법 복원 때 발견) — 원본은 여기다. */
+    authorName: "지우",
   },
   {
     id: "adventure-s3B", theme: "adventure" as StoryTheme, seed: 3, pick: "B", language: "en",

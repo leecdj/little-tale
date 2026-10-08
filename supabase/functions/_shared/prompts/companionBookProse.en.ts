@@ -2121,519 +2121,531 @@ The breeze came back, soft and gentle.
   magic: {
     0: [
       [ // magic s0A — 마법 숲
-        /* p1 */ `A silver mist spread all through the magic forest.
+        /* p1 */ `A silver mist spread through the magic forest.
 {주인공} popped out from between the trees.
-Tap, tap! Stardust stuck to the back of each hand.
-{주인공} %PLAY_ACT%.
+{주인공} gathered two whole handfuls of stardust.
 “My hands are magic hands!”
-Just then, there was a tiny sound.
-“Hmm? What’s that sound?”`,
-        /* p2 */ `The bushes near the sound flickered softly.
-“Over there!”
+{주인공} %PLAY_ACT%.
+But one speck of stardust fluttered off into the bushes.`,
+        /* p2 */ `Just then, the bushes flickered softly.
+“Hmm? Who’s hiding?”
 {주인공} %APPROACH_ACT%.
 A baby star was curled up quietly in the grass.
-But its whole body was grey.
-“Why is this star so dark?”`,
-        /* p3 */ `“I fell from the sky,”
-The baby star said with a grumpy little sigh.
-{주인공} held it with both hands and shouted.
+Its whole body was grey.
+The baby star looked into {주인공}’s eyes and gave one tiny blink of light!`,
+        /* p3 */ `“I fell from the sky.”
+The baby star sounded grumpy and sad.
+{주인공} cupped it gently in both hands.
 “Twinkle, twinkle, light up!”
-But inside those hands, it stayed dark and quiet.
-{주인공} blew a warm hooo on it too, but it was no use.
-“How can I light it up?”`,
-        /* p4 */ `{주인공} sat next to the baby star.
-“I won’t leave you here alone. I’ll light you up, I promise!”
-Just then, %HELPER% popped out of the mist.
+{주인공} blew on it, hoo, hoo, and patted it, pat, pat.
+Still, it stayed quiet in those hands.
+“Huh? Why won’t it light up?”`,
+        /* p4 */ `{주인공} sat snuggled right next to the baby star.
+“Don’t worry. I’ll light you up, I promise!”
+Then it blinked, blink, blink, two times!
+Just then, %HELPER% came through the mist.
 And whispered, very softly.
-“A star needs to be in its place to light up. The stardust it dropped will make a trail.”
-“Okay! Let’s follow the stardust!”`,
-        /* p5 */ `The three of them walked along the stardust trail.
-But the path ahead was covered in bouncy mushrooms.
-Boing! %HELPER% stepped on one and bounced high into the air.
+“A star has to be in its spot to light up.”
+“Let’s follow the stardust trail!”`,
+        /* p5 */ `The three of them followed the stardust trail, step by step.
+But the path ahead was full of bouncy mushrooms.
+%HELPER% stepped on one first, and boing! Up it bounced.
 “Whoa! The path is all bouncy!”
 {주인공} %OBSTACLE_ACT%.
-The three of them burst into giggles.`,
+The three of them burst into giggles.
+“Look, the stardust goes all the way over there!”`,
         /* p6 */ `{주인공} %MID_ACT%.
-At last, they reached the tallest tree in the forest.
-The top was so high they couldn’t even see it.
-“All three together! Twinkle, twinkle, light up!”
-Then the grey edges gave a little twinkle.
-“It glowed! Now we just need to go up to the sky!”`,
-        /* p7 */ `The baby star fluttered, flap, flap, and flew up with all its might.
-“Just a little more!”
-But plop, it sank right back down.
-The night sky was so, so high.
+After a long walk, the three of them reached the biggest tree.
+Its top was so high it nearly touched the sky.
+All three of them shouted together.
+“Twinkle, twinkle, light up!”
+Blink, blink, blink! The grey edges gave a little glow.
+“That’s three! Now we just need to get up to the sky!”`,
+        /* p7 */ `“I want to try flying up!”
+The baby star fluttered and floated up a little.
+But then, plop, it sank right back down.
+“It’s too high!”
+The sky was still so far away.
 {주인공}'s heart went thump, thump, thump.
-Just then, %HELPER% whispered softly.
-“Don’t worry. There must be a way.”`,
-        /* p8 */ `{주인공} and %HELPER% shouted together.
-“Night sky, please help the baby star!”
+%HELPER% whispered softly.
+“It’s okay. There must be a way.”`,
+        /* p8 */ `{주인공} and %HELPER% looked up at the sky.
+“Stardust, light the way!”
+The two of them gathered the stardust and blew it up into the sky, whoo.
 %SOL1_ACT%
 “Goodbye! Be brave!”
 {주인공} held both hands tight.
-“Please, light up!”`,
+“A little more, just a little more!”`,
         /* p9 */ `The baby star stopped right in the middle of the sky.
-“There! It found its spot!”
-{주인공} pressed both hands together and shouted again.
+“Here! This is my spot!”
+{주인공} shouted, loud and clear.
 “Twinkle, twinkle, light up!”
-Flash! The baby star lit up, dazzling bright.
-The night sky, the forest, everything turned bright!`,
-        /* p10 */ `“We did it!”
+All the saved-up blinks burst out at once.
+Flash! The night sky lit up with a big, bright smile.`,
+        /* p10 */ `“We lit it! We did it!”
 {주인공} %CELEBRATE_ACT%.
-Up in the sky, the baby star twinkled, blink, blink.
-“Thank you! Oh, thank you!”
-Stardust drifted softly down.
-{주인공} waved a hand.
-“Let’s twinkle together tomorrow night too!”`,
+The baby star twinkled brightly and said hello.
+Stardust drifted softly down from the sky.
+“Thank you. You’re my very first friends.”
+“Let’s twinkle together tomorrow night too!”
+{주인공} waved up at the sky for a long, long time.`,
       ],
       [ // magic s0B — 마법 숲
-        /* p1 */ `A silver mist slowly spread all through the magic forest.
-{주인공} gathered stardust between the trees.
-Whoosh! The dust tickled the tip of {주인공}’s nose.
-“My hand is a magic hand!”
+        /* p1 */ `A silver mist drifted softly through the magic forest.
+{주인공} gathered a handful of sparkly stardust.
+Whoosh! The dust landed right on {주인공}’s nose.
+“Achoo! That tickles!”
 {주인공} %PLAY_ACT%.
-Just then, a tiny sound came from somewhere.
-“Huh? What’s that sound?”`,
-        /* p2 */ `Over where the sound came from, a big mushroom wobbled and wobbled.
-“Is that mushroom dancing?”
-A sniffle came from behind the mushroom.
-“Who’s there?”
+Just then, there was a sniffle from across the forest.`,
+        /* p2 */ `A big mushroom was wobbling all by itself.
+Sniffle, sniffle. Someone was crying behind it.
+{주인공} stopped still.
+“Who’s there? Is the mushroom crying?”
 {주인공} %APPROACH_ACT%.
-A little fairy was hugging a grey star tight.`,
+A little fairy was hugging a grey star.
+“Huh? Why is the star grey?”`,
         /* p3 */ `The little fairy spoke in a tiny voice.
 “The starlight went out. I couldn’t keep it safe.”
-{주인공} sat down quietly beside the fairy.
-“You must feel really upset.”
-The fairy hung its head low.
-“How can we turn it back on?”`,
+{주인공} quietly sat down beside the fairy.
+“You must feel so sad.”
+The fairy’s head drooped low.
+“What if it never lights up again?”`,
         /* p4 */ `Just then, %HELPER% came over and spoke.
-“Starlight turns back on when it meets laughter. Go find the laughing flower.”
-“Really? Then let’s go!”
-%HELPER% pointed at the stardust.
-“There’s stardust all around the laughing flower.”
-The three of them set off, following the stardust.`,
-        /* p5 */ `The three of them walked along, following the stardust.
-But oh no, so many bouncy mushrooms on the ground!
-As soon as {주인공} stepped on one, boing! {주인공} bounced up high.
-“Wow, the forest wants to play with us!”
+“Starlight comes back when it hears laughter.”
+“Really?” {주인공} jumped right up.
+“Let’s find the laughing flowers!”
+%HELPER% pointed to the stardust trail.
+“Follow me! The laughing flowers are at the end of this trail!”`,
+        /* p5 */ `The three of them walked side by side along the stardust.
+But the path was covered with bouncy mushrooms.
+The moment they stepped on one, boing! Up they flew!
+“Whoa! The forest wants to play with us!”
 {주인공} %OBSTACLE_ACT%.
-“I can see a bright spot over there!”`,
-        /* p6 */ `At last, the three of them reached a round clearing.
-But there was not one laughing flower.
-“It has to be right here…”
+“Laughing flowers, just wait a little!”`,
+        /* p6 */ `A round clearing opened up in front of the three of them.
+It was right where the stardust trail stopped.
+“Here it is! Huh?”
+There wasn’t a single laughing flower.
+Tears welled up in the fairy’s eyes.
 {주인공} %MID_ACT%.
-“It’s okay. Let’s look together.”
-Tears welled up in the fairy’s eyes.`,
-        /* p7 */ `Just then, the little fairy started to cry out loud.
-“Boo hoo, I couldn’t keep the starlight safe…”
-Tears fell and made puddles.
-The forest flowers drooped their heads, too.
-%HELPER% spoke softly.
-“It’s okay to cry. We’re here with you.”`,
-        /* p8 */ `{주인공} and %HELPER% sat close to the fairy.
+“It’s okay. We’ll find them, I promise.”`,
+        /* p7 */ `Just then, the fairy burst into tears.
+“Waah! I couldn’t keep the starlight safe!”
+Drip, drop, the tears made a little puddle.
+Even the forest flowers drooped their heads.
+%HELPER% said softly.
+“It’s okay to cry. We’ll make you laugh, for sure.”`,
+        /* p8 */ `{주인공} caught %HELPER%’s eye and gave a little wink.
+And {주인공} sat down close beside the fairy.
 %SOL1_ACT%
-Then the fairy wiped the tears away.
-The corner of the fairy’s lip lifted up, just a little.
-“Huh? You just smiled, didn’t you?”`,
-        /* p9 */ `{주인공} looked at the stardust in one hand.
-“Tickle-tickle magic, here it goes!”
-Whoosh! The dust landed right on the fairy’s nose.
-“Achoo!”
-The dust flew up with a sparkle, and the fairy let out a great big giggle.
-The laughing flower bloomed wide, and pop! The light came back on in the grey star.`,
+The fairy wiped away the tears with a sniffle.
+The corners of the fairy’s lips curled up, just a tiny bit.
+“You almost laughed, didn’t you?”`,
+        /* p9 */ `{주인공} looked at the stardust in one palm.
+“I know! It made me sneeze too!”
+Whoosh! The dust landed on the fairy’s nose.
+“Oh, it tickles! Ah, ah, achoo!”
+The fairy giggled at that big sneeze.
+The laughing flowers bloomed, and the grey star lit up, pop!
+“The star is shining!”`,
         /* p10 */ `“The magic worked!”
 {주인공} %CELEBRATE_ACT%.
-The little fairy smiled big and waved too.
-The fairy held the baby star up high.
-“Thank you! The star is shining bright again!”
-“Let’s laugh together next time too!”`,
+The little fairy held up the shining star.
+“Thank you! The star is bright again.”
+“Let’s laugh together again next time!”
+Laughter sparkled all through the silver forest.`,
       ],
     ],
     1: [
       [ // magic s1A — 마법사 탑
-        /* p1 */ `The morning sun came into the wizard tower.
-{주인공} pushed the round door open with a creak.
-“Wow! Everything is flying around!”
+        /* p1 */ `Morning sunlight peeked into the wizard’s tower.
+{주인공} pushed the round door and stepped inside.
+“Whoa! Everything is floating around!”
 {주인공} %PLAY_ACT%.
-“I am the tower wizard!”
-Just then, there was a tiny sound.
-“Huh? What’s that sound?”`,
-        /* p2 */ `Hiccup! The curtain gave a wiggle.
-{주인공} gently lifted the curtain.
-A little fairy was curled up on the window ledge.
-Tears filled its eyes.
+“I’m the tower wizard!”
+Just then, from somewhere came a tiny hiccup!`,
+        /* p2 */ `Hic! Sniff! The sound came from behind the curtain on the window ledge.
+“Huh? Who’s there?”
+A little fairy was curled up behind the curtain.
+Two tiny bare feet wiggled.
 {주인공} %APPROACH_ACT%.
-Hiccup! The fairy’s little shoulders gave a jump.`,
-        /* p3 */ `The fairy sniffled and said.
-“I can’t make a wish because of my hiccups.”
-“Then take my giggle magic!”
-{주인공} puffed up both cheeks.
-“Sparkle, sparkle! Giggles, pop!”
-The corners of the fairy’s mouth wiggled up.
-But then, hiccup! It popped out again.`,
-        /* p4 */ `{주인공} looked into the fairy’s eyes.
-“Don’t worry. I’ll make you smile for sure!”
+The fairy wiped away a tear.
+Hic! There it was again.`,
+        /* p3 */ `The fairy spoke, almost crying.
+“My hiccups won’t let me make a wish.”
+{주인공} puffed up both cheeks and shouted.
+“Sparkle, sparkle! Laughter, pop!”
+The corners of the fairy’s mouth twitched up.
+Just then, hic! The smile hid away again.`,
+        /* p4 */ `{주인공} sat down beside the fairy.
+“I won’t leave you alone. I’ll make you laugh, I promise!”
 Just then, %HELPER% came over.
-“There’s a giggle box in a deep room under the tower.”
-“Great! Let’s all go find it together!”
-The fairy hopped right up, hiccup and all.`,
+“There’s a laughter box in the deep room under the tower.”
+The fairy looked up quickly.
+“Okay! Let’s go find it together!”`,
         /* p5 */ `The three of them went down the stairs one by one.
-%HELPER% looked ahead to check the way.
-The stairs gave a loud rumble and turned into a slide!
-“The tower is so playful!”
+%HELPER% checked the way up ahead.
+But rumble! The stairs turned into a slide.
+“Aaah! This tower is a little trickster!”
 {주인공} %OBSTACLE_ACT%.
-The fairy let out a little giggle.
-“Hiccup! Just you wait, you silly tower!”`,
-        /* p6 */ `At the end of the slide, there was a deep room.
-A box on the shelf rattled.
-“There it is! The giggle box!”
+The hiccupping fairy let out a tiny giggle.
+“Just a little more!”`,
+        /* p6 */ `At the end of the slide was a deep room.
+A box on the shelf rattled and shook.
+“There it is! The laughter box!”
 {주인공} %MID_ACT%.
-“Sparkle, sparkle! Laughing pop pop!”
-The fairy’s hiccups stopped for a moment.
-Then HICCUP! A big one popped out.`,
-        /* p7 */ `HICCUP! HICCUP!
-With each hiccup, sparkle dust burst out.
-The whole room was covered in sparkle dust.
+“Sparkle, sparkle! Laughter, pop pop!”
+The hiccups stopped.
+But hic! A great big hiccup burst out.`,
+        /* p7 */ `Hic! Hic!
+With every hiccup, sparkly dust went pop, pop!
+The whole room filled up with dust.
 “Oh no! The box will get buried!”
-Tears filled the fairy’s eyes again.
-%HELPER% shouted.
-“Let’s stop the hiccups first!”`,
-        /* p8 */ `{주인공} and %HELPER% quietly sat down by the fairy.
-They gently patted its back.
+The fairy’s eyes filled with tears.
+%HELPER% said.
+“Let’s put the hiccups to sleep first!”`,
+        /* p8 */ `{주인공} and %HELPER% gently sat down next to the fairy.
+“Don’t cry, little hiccup. We’ll stay with you.”
 %SOL1_ACT%
-The hiccup sounds got softer and softer.
+The hiccups got quieter and quieter.
 The last hiccup melted away with a pop.
-The sparkle dust softly settled down.`,
-        /* p9 */ `{주인공} slowly opened the giggle box.
-A feather floated up from the box.
-“Twinkle, twinkle! Giggles, pop pop pop!”
-The feather softly tickled the fairy’s feet.
-“Ha ha ha, that tickles!”
-The fairy burst into giggles.`,
-        /* p10 */ `“Wow, the magic worked!”
+The sparkly dust slowly settled down.
+“There! Now let’s open the laughter box!”`,
+        /* p9 */ `{주인공} opened the laughter box just a little.
+A feather floated up out of the box.
+“Sparkle, sparkle! Laughter, pop pop pop!”
+The feather tickled the bottom of the fairy’s feet.
+“Eek, that tickles!”
+The fairy giggled and giggled.`,
+        /* p10 */ `“The magic worked!”
 {주인공} %CELEBRATE_ACT%.
-The fairy clasped both hands together.
-“Oh, thank you! Now I can make my wish!”
-“Yes! I’ll come back to laugh with you again!”
-Warm, happy giggles filled the whole tower.`,
+Instead of hiccups, the room was full of laughter.
+“Thank you! Now I can make my wish.”
+The fairy pressed two hands together.
+“Please let the three of us laugh together again!”
+The three of them smiled big at each other.`,
       ],
       [ // magic s1B — 마법사 탑
-        /* p1 */ `Morning sunlight poured into the wizard tower.
-Creak! {주인공} pushed open the round door.
+        /* p1 */ `Morning came to the wizard’s tower.
+{주인공} pushed the round door.
 “Wow! Things are floating all around!”
 {주인공} %PLAY_ACT%.
 “I’m a little wizard!”
-Just then, a tiny sound came from somewhere.
-“Huh? What’s that sound?”`,
-        /* p2 */ `Snore, snore, the sound came from the pot on the window ledge.
+Just then, there was a tiny sound.
+“What’s that sound?”`,
+        /* p2 */ `The sound came from the window.
 {주인공} %APPROACH_ACT%.
-Inside the pot, the wish flower was fast asleep, closed up tight.
-The bud was bowing its little head.
-“It just sleeps and sleeps.”
-“Little flower, when will you bloom?”`,
-        /* p3 */ `{주인공} cupped the bud with both hands.
-{주인공}’s fingertips felt warm right away.
-“Hands together, light together, bloom, wish flower!”
-But snore, snore, the bud only snored louder.
-“Sleepyhead!”
-“How can I make the flower bloom?”`,
-        /* p4 */ `{주인공} sat down right in front of the pot.
-“Don’t worry. I’ll help you bloom!”
-Just then, %HELPER% tiptoed over.
-“Want to know a secret?”
-“The wish flower loves sunlight best. Let’s go to the sunny room downstairs!”`,
-        /* p5 */ `The two of them dashed to the stairs.
-Just then, Rumble! The stairs turned into a slide!
-“Yikes! The tower is playing tricks again!”
-“Leave the flowerpot to me!”
-%HELPER% shouted bravely.
+Zzz, zzz. Zzz, zzz.
+In a flowerpot, a wishing flower was fast asleep.
+Its bud was shut tight, and its head was bowed low.
+“Shh, it’s sleeping!”`,
+        /* p3 */ `{주인공} cupped the bud in both hands.
+Those fingertips felt warm and cozy.
+“Wake up, it’s morning!”
+“Hands together, light together, bloom, wishing flower!”
+Zzz, zzz.
+The bud stayed shut tight.
+“How do I wake it up?”`,
+        /* p4 */ `{주인공} stayed right by the flowerpot.
+“I’ve decided.”
+“I’ll stay until it wakes up!”
+Just then, %HELPER% came over.
+“A wishing flower wakes up in the sunshine.”
+“The sun room downstairs is the brightest!”`,
+        /* p5 */ `The two of them went to the stairs.
+Rattle! The stairs turned into a slide.
+“The tower is playing tricks!”
+%HELPER% took care of the flowerpot.
 {주인공} %OBSTACLE_ACT%.
-“Wow, that’s so fast!”`,
-        /* p6 */ `The sunny room was full of bright sunlight.
-The two of them set the pot gently by the window.
+Zzz. The flower kept right on sleeping.`,
+        /* p6 */ `The sun room was bright all over.
 {주인공} %MID_ACT%.
-“Hands together, light together, bloom, wish flower!”
-The bud peeked open, just a little bit.
-“Look! It opened its mouth!”
-Just then, Boom! It grew dark outside the window.`,
-        /* p7 */ `Boom! The dark clouds hid the sun.
-The room went dark in a blink.
-“Oh no! The sunlight is hiding!”
-The bud shut its mouth tight, too.
-“No! Don’t go back to sleep!”
+“Hands together, light together, bloom, wishing flower!”
+Wiggle, wiggle.
+The bud opened up just a tiny bit.
+“It’s waking up!”
+Just then, rumble, it grew dark outside the window.`,
+        /* p7 */ `Rumble! Storm clouds covered up the sun.
+The sun room went dark.
+“Oh no! The sunshine is hiding!”
+The bud closed up tight and fell back asleep.
 %HELPER% whispered.
-“Let’s find the sunlight together!”`,
-        /* p8 */ `{주인공} stood side by side with %HELPER% at the window.
-The two of them shouted together.
-“Storm cloud, move over!”
+“Let’s find the sunshine again!”`,
+        /* p8 */ `{주인공} and %HELPER% looked up at the sky.
+“Please! I’ll keep the flower safe in my hands!”
 %SOL1_ACT%
-The darkness melted away, and the room grew light again.
-Whoo, the bud let out a big breath.
-“Now it’s stretching at last!”`,
-        /* p9 */ `{주인공} moved the pot into the sunlight.
-{주인공} cupped the bud with both hands again.
-“Hands together, light together, bloom, wish flower!”
-Swish, pop!
-The sunset-colored petals spread open wide.
-A sweet scent filled the whole tower.
-“Huh? The petals are sparkling!”`,
+The clouds melted away, and the window grew bright again.
+The bud took a soft little breath.
+“It’s stretching!”`,
+        /* p9 */ `{주인공} moved the flowerpot into the middle of the sunshine.
+Both hands cupped the bud gently.
+“Hands together, light together, bloom, wishing flower!”
+Swish, pop! It bloomed wide open!
+Sunset-colored petals spread out.
+A sweet smell filled the whole tower.
+“It woke up!”`,
         /* p10 */ `“The magic worked!”
 {주인공} %CELEBRATE_ACT%.
-Star dust floated from the petals.
-The window ledge sparkled bright.
-“Thank you, wish flower.”
-“Let’s enjoy the sunshine together tomorrow morning too!”`,
+Stardust floated up from the petals.
+The window ledge sparkled and shone.
+“Thank you, wishing flower.”
+“I’ll wake you up again tomorrow morning!”`,
       ],
     ],
     2: [
       [ // magic s2A — 반짝 연못
-        /* p1 */ `The morning light sparkled on the pond.
-{주인공} stood by the water.
-“The water is so clear and shiny!”
+        /* p1 */ `Morning light danced on the clear water of Sparkle Pond.
 {주인공} %PLAY_ACT%.
-Boing! A water drop bounced up and down.
-A sweet smell came drifting softly by.
-“What is that smell?”`,
-        /* p2 */ `The smell came from the middle of the pond.
-On a lily pad, the sleepy wish flower was nodding off.
+Plop! A water drop jumped up.
+“The water answered me!”
+Just then, a strange sound came drifting over.
+“Fwoo… hsss… fwoo…”
+“What’s that sound?”`,
+        /* p2 */ `The sound came from the middle of the pond.
 {주인공} %APPROACH_ACT%.
-“Good morning!”
-The petals wiggled just a little.
-But the flower bowed its head low.
-“Did you hear me? Wake up!”`,
+On a lily pad, a wishing flower was nodding off, all sleepy.
+“Hello?”
+“Mmm… five more minutes…”
+“The flower is talking in its sleep!”`,
         /* p3 */ `{주인공} scooped up a handful of water.
-“Wish flower, drink up and bloom big!”
-Heave-ho! {주인공} splashed it far, far away.
-The water went splash, right in front of the flower.
-The petals stayed tightly closed.
-“Hmm, what is missing?”`,
-        /* p4 */ `{주인공} crouched by the water.
-“I gave it water. Why won’t it bloom?”
-Just then, %HELPER% quietly came over.
-“I’ll tell you a secret.”
-“That flower only drinks water from the middle of the pond.”
-“Really? Then let’s get closer!”`,
-        /* p5 */ `The two of them walked along the water’s edge.
-%HELPER% led the way.
-Fizz, fizz! Rainbow bubbles puffed up everywhere.
-“Oh no! The path is blocked!”
+{주인공} flung it hard, all the way over there.
+“Wishing flower, drink up and bloom!”
+Splash! The water landed just in front of the flower.
+The flower pulled its petals up like a blanket.
+“Oh my, it wants to sleep even more?”`,
+        /* p4 */ `{주인공} knelt down by the water.
+“How do I wake it up?”
+Just then, %HELPER% came over.
+“Want to hear a little secret?”
+“That flower blooms when water touches the middle of its petals.”
+“Okay! Let’s find a way to get close!”`,
+        /* p5 */ `%HELPER% led the way.
+Bubble, bubble! Rainbow bubbles puffed up everywhere.
+“The whole path is blocked!”
 {주인공} %OBSTACLE_ACT%.
-The two of them giggled between the bubbles.`,
+The two of them giggled among the bubbles.
+“Flower, wait for us!”`,
         /* p6 */ `{주인공} %MID_ACT%.
-{주인공} reached the end of the water’s edge.
-“Wish flower, drink up and bloom big!”
-The petals trembled just a bit.
-“It hears better up close!”
-But the flower was still far away.
-“Just a little more! Closer, closer!”`,
-        /* p7 */ `The water was deep, with no path to step on.
-“Oh no! How do we get over there?”
-The ripples just went splash, splash in reply.
+At last, {주인공} reached the very edge of the water.
+Tap, tap! {주인공} tapped on the water.
+Ripples spread out in round little rings.
+The lily pad swayed and the petals gave a shiver.
+“It worked! But it’s too far away!”`,
+        /* p7 */ `The water was deep, with no path to walk on.
+“How do we get there?”
 {주인공}'s heart went thump, thump, thump.
-Just then, %HELPER% grinned and whispered.
-“If there is no path, we can make one!”`,
-        /* p8 */ `{주인공} and %HELPER% looked at each other and nodded.
+The flower just kept on snoozing.
+%HELPER% grinned and whispered.
+“If there’s no path, we can make one!”`,
+        /* p8 */ `{주인공} looked at %HELPER%.
 “One, two, three!”
 %SOL1_ACT%
 At last, they reached the lily pad in the middle of the pond.
-The wish flower was right in front of them.
-“Did you wait for me? I’m here!”`,
-        /* p9 */ `In front of the flower, {주인공} put both hands together.
-{주인공} scooped up water from the middle of the pond.
-“Wish flower, drink up and bloom big!”
-Splash!
-The wish flower lifted its head high.
-Pop! The petals burst open, and the pond turned bright.`,
-        /* p10 */ `“The magic worked!”
+The wishing flower was right there, so close!
+“Now it’s really time to wake it up!”`,
+        /* p9 */ `{주인공} tapped on the water, tap, tap.
+Ripples spread out gently.
+“Wishing flower, drink up and bloom!”
+Splash! Water poured right into the middle of the petals.
+“Mmm… it’s morning!”
+The flower bloomed wide open.
+“Wow, the pond is so bright!”`,
+        /* p10 */ `“It woke up! It bloomed!”
 {주인공} %CELEBRATE_ACT%.
-Sparkles floated from the petals.
-The waves shimmered and shone.
-“Thank you, wish flower.”
-“Let’s bloom together again next time!”
-The wish flower nodded back, sprinkling glitter everywhere.`,
+Glitter floated up into the air.
+Every ripple sparkled and shone.
+The wishing flower smiled and spoke.
+“Thank you for waking me up!”
+“Let’s make flowers bloom together again!”`,
       ],
       [ // magic s2B — 반짝 연못
-        /* p1 */ `The water shimmered on the sparkling pond.
-{주인공} tiptoed to the water’s edge.
+        /* p1 */ `Morning light shimmered on Sparkle Pond.
+{주인공} tiptoed carefully to the water.
 “The water is a mirror!”
 {주인공} %PLAY_ACT%.
-Just then, thump, thump! A sound rang out.
-“What’s that sound?”`,
-        /* p2 */ `The sound came from the big mossy door!
-“It’s that door!”
+Just then, boom! A sound rang out.
+“Huh? What’s that sound?”`,
+        /* p2 */ `Boom, bang! Boom, bang!
+The sound came from a big door covered in moss.
 {주인공} %APPROACH_ACT%.
-{주인공} softly touched the cold handle.
-Thump-thump! The door trembled all over.
-“I hear something inside!”`,
-        /* p3 */ `Someone shouted from inside the door.
-“The lock is stuck, and I can’t get out! I’m the gatekeeper!”
+{주인공} gently touched the cold door handle.
+The handle gave a little shiver.
+“Someone must be in there!”`,
+        /* p3 */ `“Hey! Is someone out there?”
+The gatekeeper shouted from inside the door.
+“It’s locked, and I can’t get out!”
 {주인공} put both hands together and shouted.
-“Knock, knock, knock! Door, door, open up!”
-But the door didn’t budge at all.
-“Why won’t it open?”`,
-        /* p4 */ `{주인공} made two tight fists in front of the door.
-“Wait just a little! I’ll open it for you, I promise!”
-Just then, %HELPER% came over.
-“If we look at the door closely, we’ll see how to open it.”
+“Knock, knock, knock! Door, oh door, open up!”
+The door didn’t budge one bit.
+“What do I do?”`,
+        /* p4 */ `{주인공} sat down in front of the door.
+“I’ll open it for you, I promise!”
+Then the door answered, boom, boom.
+Just then, %HELPER% came up close.
+“If we look closely at the door, we’ll find a way.”
 “Okay! Let’s look together!”`,
-        /* p5 */ `Bubbles fizzed and puffed up by the water’s edge.
-The rainbow bubbles covered the door right up.
-“Oh no! The door is hiding!”
+        /* p5 */ `Just then, bubbles popped up from the water, pop, pop.
+Rainbow bubbles covered up the door.
+“Oh! The door is hiding!”
+“A bubble booped my nose! That tickles!”
 {주인공} %OBSTACLE_ACT%.
-Giggles came from inside the door too.
-“I’m coming!”`,
-        /* p6 */ `{주인공} stepped right up to the door again.
+“Hee hee! They’re tickle bubbles!”`,
+        /* p6 */ `{주인공} stood close to the door again.
 {주인공} %MID_ACT%.
-“This time, both of us! Knock, knock, knock! Door, door, open up!”
-Clunk! The door moved just a tiny bit.
-“Something must be stuck inside!”`,
-        /* p7 */ `The keyhole was full of green moss.
-Moss was packed into the door crack too.
-“The moss was holding the door shut!”
-“When will we get it all off?”
-%HELPER% said calmly.
-“Don’t worry. Let’s peel off the moss first, nice and slow!”`,
-        /* p8 */ `{주인공} and %HELPER% tugged and tugged at the moss.
-The moss didn’t budge one bit.
+This time, the two of them shouted together.
+“Knock, knock, knock! Door, oh door, open up!”
+Clunk! The door rattled, but it stayed shut.
+“Huh? Why won’t it open?”`,
+        /* p7 */ `The keyhole was stuffed with green moss.
+Moss filled the door crack too, so the door wouldn’t move.
+“Achoo! My nose is so tickly!”
+“How do we open this?”
+%HELPER%’s eyes lit up.
+“Let’s clear away the moss first!”`,
+        /* p8 */ `{주인공} and %HELPER% counted to three side by side.
+“One, two, three!”
 %SOL1_ACT%
-Clunk! The door wobbled.
-“It’s going to open soon!”`,
-        /* p9 */ `{주인공} grabbed the handle tight.
-“All together! Knock, knock, knock! Door, door, open up!”
-Inside, the gatekeeper shouted along too.
-With a long screech, the door slowly opened.
-The gatekeeper raised both arms high.
-“Can I really come out now?”`,
-        /* p10 */ `“Of course! The magic worked!”
+Clunk! The door gave a little shake.
+“Yes! It’s going to open now!”
+A big “Hooray!” came from inside the door.`,
+        /* p9 */ `{주인공} held the door handle with both hands.
+The three of them stood in a row and shouted together.
+“Knock, knock, knock! Door, oh door, open up!”
+Screech.
+The big door slowly opened.
+“It’s open!”`,
+        /* p10 */ `“The magic worked!”
+The gatekeeper hopped right out.
+“No matter how hard I banged from inside, it wouldn’t work!”
 {주인공} %CELEBRATE_ACT%.
-The gatekeeper jumped out, laughing too.
-“So nice to meet you, gatekeeper!”
-“Let’s play together every day!”
-The sparkling pond was full of laughter.`,
+“Let’s play together every day now!”
+Laughter filled all of Sparkle Pond.`,
       ],
     ],
     3: [
       [ // magic s3A — 하늘 사탕성
-        /* p1 */ `Fluffy clouds puffed up in front of the sky candy castle.
-{주인공} touched the candy castle wall.
-“It smells like strawberries!”
+        /* p1 */ `Clouds puffed up in front of the candy castle in the sky.
+{주인공} gave the candy wall a little tap.
+“Wow, it smells like strawberries!”
 {주인공} %PLAY_ACT%.
-Just then, a small sound came from somewhere.
-“Huh? What’s that sound?”`,
-        /* p2 */ `The sound came from the big castle gate.
-Clang! Clang!
+But from somewhere came a tiny sound.`,
+        /* p2 */ `Clang! A sound came from the castle gate.
+“Huh? What was that?”
 {주인공} %APPROACH_ACT%.
-The door was shut tight.
-“Someone must be inside!”
-Just then, another clang rang out.`,
-        /* p3 */ `{주인공} pushed and pushed the castle door with both hands.
-“One, two, three! Open, candy door!”
-The stubborn door didn’t budge.
-Only a sweet strawberry smell drifted out.
-“Hey, stop teasing me!”
-“How do I get in?”`,
-        /* p4 */ `{주인공} plopped down in front of the door.
+The gate was shut tight.
+Clang, clang! There it was again.
+“Someone must be inside!”`,
+        /* p3 */ `{주인공} pushed the gate hard with both hands.
+“One, two, three! Open up, candy gate!”
+The teasing gate wouldn’t budge.
+Only a sweet smell drifted out.
+“Hmph! Can’t I do it alone?”`,
+        /* p4 */ `{주인공} plopped down in front of the gate.
 “I’m still going to open it!”
 Just then, %HELPER% quietly came over.
-“I have a good idea. Cross the front yard, and you’ll find a small side door.”
-“Really? Let’s go!”`,
-        /* p5 */ `The whole front yard was jelly!
-One step, and boing! {주인공} bounced right up.
-“My bottom keeps bouncing up!”
+“If two of us shout, maybe the gate will listen.”
+“Let’s go around the front yard and try again!”`,
+        /* p5 */ `The two of them ran to the front yard.
+Huh? The ground was all jelly!
+One step, and boing! Up into the air they went.
+“My bottom keeps flying to the sky!”
 {주인공} %OBSTACLE_ACT%.
-The two of them giggled.
-“Wait for us, side door!”`,
-        /* p6 */ `{주인공} and %HELPER% finally reached the small side door.
+“Hee hee! See you again, jelly path!”`,
+        /* p6 */ `Back at the gate, the two of them stood tall.
 {주인공} %MID_ACT%.
-“One, two, three! Open, candy door!”
-Thump, thump, footsteps came closer from inside.
-“Will it open? Will it open?”
-The door opened just a tiny bit.`,
-        /* p7 */ `Huh? A big jelly bear was sitting by the door!
-“I came out to open the door…”
-Rumble, rumble!
-“I’m too hungry to stand up.”
+The two of them shouted together.
+“One, two, three! Open up, candy gate!”
+The gate opened just a crack.
+“Shouting together worked!”
+Thump, thump! Footsteps came closer and closer from inside.`,
+        /* p7 */ `Oh my! A big jelly bear was sitting in front of the gate.
+“I heard you and came running, but…”
+Grrrumble! The jelly bear’s tummy thundered.
+“I’m too hungry to take one more step.”
 %HELPER% whispered.
-“Then let’s share some food first!”`,
-        /* p8 */ `{주인공} looked at %HELPER% and nodded.
-“Yummy treats, coming right up!”
+“When a friend is hungry, let’s share some food first.”`,
+        /* p8 */ `{주인공} and %HELPER% shouted together.
+“Come out, yummy magic!”
 %SOL1_ACT%
-The jelly bear gobbled it all up in a flash, yum yum!
-“Thanks! Now I feel strong!”`,
-        /* p9 */ `Feeling strong again, the jelly bear marched to the big castle gate.
-“This time, let’s all shout together!”
-“One, two, three! Open, candy door!”
-The jelly bear lifted the door handle, heave-ho!
-Creak!
-The castle gate swung wide open, and a sweet breeze rushed out.`,
-        /* p10 */ `“The magic worked!”
+Munch, munch! The jelly bear gobbled it up in no time.
+“Thank you! Full tummy, big muscles!”`,
+        /* p9 */ `The jelly bear jumped up, full of energy.
+“This time, let’s all three shout!”
+“One, two, three! Open up, candy gate!”
+Three voices made the gate go boom.
+Creeeak! The castle gate swung wide open.
+“Wow! Look over there!”`,
+        /* p10 */ `“It’s open! The magic worked!”
 {주인공} %CELEBRATE_ACT%.
-A dazzling candy garden spread out before them.
-The three picked a candy each and shared them.
-“Thanks, jelly bear!”
-“Next time, let’s have a candy party together!”`,
+A dazzling candy garden spread out wide.
+The three of them picked candies and shared them.
+“Thank you, jelly bear! Let’s eat together again!”`,
       ],
       [ // magic s3B — 하늘 사탕성
-        /* p1 */ `Fluffy clouds went puff, puff, puff around the sky candy castle.
-{주인공} poked the castle wall.
-“This wall smells like strawberries!”
-{주인공} %PLAY_ACT%.
-“I’m the candy castle boss!”
-Just then, a sound came from the top.`,
-        /* p2 */ `The bright light at the top of the castle slowly went out.
-Sniffle, sniffle, a crying sound came too.
-“Who’s crying?”
+        /* p1 */ `Clouds puffed up over the candy castle in the sky.
+{주인공} put a hand on the candy wall.
+“Wow, it’s sweet! It smells like strawberries!”
+Then {주인공} %PLAY_ACT%.
+“I’m the boss of the candy castle!”
+Just then, the light at the top blinked once.`,
+        /* p2 */ `Swish, the light at the top went out.
+Sniffle, sniffle. Someone was crying, too.
+“Huh? Who’s crying?”
 {주인공} %APPROACH_ACT%.
-The gray star decoration shivered and shook.
-“Little star, what’s wrong?”`,
-        /* p3 */ `The baby star spoke.
+A star decoration was trembling.
+“The star has turned grey!”`,
+        /* p3 */ `The baby star spoke in a tiny voice.
 “I’m so sleepy. My light won’t shine.”
-{주인공} shouted.
-“Hands together, hearts together! Shine, sparkle!”
-But the star stayed cold.
-Only a hungry growl came out.
-“Why won’t it light up?”`,
+{주인공} put both hands together and shouted.
+“Hands together, hearts together! Light up, twinkle!”
+But the star stayed dark and cold.
+Just then, the star’s tummy went growl.
+“Huh? What was that sound just now?”`,
         /* p4 */ `{주인공} looked up at the top.
-“I won’t leave you alone. I’ll help you shine!”
+“I won’t leave you alone. I’ll light you up!”
 Just then, %HELPER% came over.
-“When stars are hungry, their light goes out. Feed them to light them up!”
-“Okay! Let’s climb up to the top of the wall!”`,
-        /* p5 */ `The two of them picked up candy and filled their pockets.
-“Food for the baby star!”
+“A star’s light goes out when it’s hungry.”
+{주인공} asked with sparkling eyes.
+“Then can candy be star food?”
+“Good idea! Let’s climb up to the top!”`,
+        /* p5 */ `On the way, the two of them filled their pockets with candy.
 But the front yard was all squishy jelly.
-Boing, boing! Their feet kept bouncing up.
-“The ground wants to play with me!”
-{주인공} %OBSTACLE_ACT%.`,
-        /* p6 */ `{주인공} and %HELPER% reached the bottom of the castle wall.
+Boing, boing! Every step bounced them up.
+“Wow, the ground wants to play with me!”
+{주인공} %OBSTACLE_ACT%.
+%HELPER% bounced along behind, boing.
+“Wall, wait for us! Here we come!”`,
+        /* p6 */ `At last, the two of them reached the bottom of the castle wall.
+Hands together, they shouted.
+“Hands together, hearts together! Light up, twinkle!”
+Blink. The starlight came on a little.
+“Getting closer worked!”
 {주인공} %MID_ACT%.
-“Hands together, hearts together! Shine, sparkle!”
-The baby star’s light flickered.
-“Wait! I’ll be there soon!”
-But the top was so very high.`,
-        /* p7 */ `The candy wall was shiny and slippery.
-{주인공} tried to climb up and slid right back down.
-“Yikes, there’s nothing to hold on to!”
-{주인공}’s heart went boom-boom.
-Just then, %HELPER% whispered.
-“There’s always a way. Let’s find it together.”`,
+But the top was still so far away.`,
+        /* p7 */ `The candy wall was slippery.
+One step up, and slide! Slide again!
+“Aaah, I can’t climb up!”
+{주인공}'s heart went thump, thump, thump.
+“What if the star goes out completely?”
+%HELPER% whispered softly.
+“There’s always a way. Let’s find it together!”`,
         /* p8 */ `{주인공} looked at %HELPER%.
-“One, two, three!”
+“Let’s go! One, two, three!”
 %SOL1_ACT%
-At last, they stood at the very top!
-“Wow, the clouds are right in front of my nose!”
-The baby star blinked happily.`,
-        /* p9 */ `{주인공} fed the baby star candy from the pocket, one by one.
-Yum, yum, yum!
-The baby star’s cheeks turned rosy.
-“Hands together, hearts together! Shine, sparkle!”
-Zap!
-The baby star lit up brightly.`,
+“Wow, the sky is right here!”
+The baby star blinked back hello.`,
+        /* p9 */ `{주인공} took the candy out of the pockets.
+“Here, star food! Eat them one by one.”
+The baby star’s cheeks turned rosy pink.
+“Hands together, hearts together! Light up, twinkle!”
+Flash!
+The baby star lit up, so bright!`,
         /* p10 */ `“The magic worked!”
 {주인공} %CELEBRATE_ACT%.
-The starlight flowed down the castle wall.
+Starlight flowed down along the castle wall.
 The whole candy castle sparkled and shone.
-“Thank you! I’m not sleepy anymore!”
-“Let’s twinkle together again tomorrow night!”`,
+“Now tell us when you’re hungry, baby star!”
+“Okay! Let’s twinkle together tomorrow night too!”`,
       ],
     ],
   },
