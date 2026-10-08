@@ -23,6 +23,13 @@ export const CLIENT_FUNNEL_STAGES = [
    */
   "landing_view",
   /**
+   * [2026-10-08] 랜딩 첫 화면의 시작 버튼을 눌렀다. `landing_view`와 `story_start_clicked`(폼 **끝**) 사이가
+   * 통째로 비어 «첫 화면 탓인지 폼 탓인지»를 가를 수 없었다 — 이 단계와 아래 `creation_form_started`가 그 칸이다.
+   */
+  "landing_cta_clicked",
+  /** [2026-10-08] 주인공 만들기 폼에 처음 손을 댔다(이름 입력 또는 모습 선택). 폼 자체의 이탈 분모. */
+  "creation_form_started",
+  /**
    * "만들기"를 눌렀다 = **챗 진입 시도**. 랜딩과 chat_q1 사이의 잃어버린 분모.
    * 로그인 게이트(`chatEntryGate.ts`) 판정 **전**에 찍는다 — 게이트가 켜지든 꺼지든
    * 같은 뜻이어야 게이트 도입 전후를 비교할 수 있다.

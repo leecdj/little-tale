@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { signOut } from '@/lib/auth';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { BUSINESS_INFO } from '@/lib/businessInfo';
+import { trackFunnel } from '@/lib/funnelClient';
 
 interface TopNavProps {
   onNavigate: (section: string) => void;
@@ -170,6 +171,8 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                       // 구 동작은 scrollTo(0,0)이라 이미 홈이면 사실상 "맨 위로" 버튼이었다
                       // (2026-07-29 마케팅 감사 F13). 홈 밖이면 hash로 이동, HomePage가 스크롤한다.
                       if (window.location.pathname === '/') {
+                        /* [계측 2026-10-08] 랜딩에서 누른 시작 버튼 — 맨 아래 CTA와 같은 단계로 센다(세션 1회). */
+                        trackFunnel('landing_cta_clicked');
                         document.getElementById('create')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       } else {
                         navigate('/#create');

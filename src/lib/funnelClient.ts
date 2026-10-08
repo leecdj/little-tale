@@ -18,6 +18,10 @@ import { activeExperiment, assignedArm } from '@/lib/experiments';
 /** 프런트가 보고하는 단계 — 서버 화이트리스트(`_shared/clientFunnelStages.ts`)와 같아야 한다. */
 export type ClientFunnelStage =
   | 'landing_view'
+  /** [2026-10-08] 랜딩 첫 화면 시작 버튼 클릭(서버 `clientFunnelStages.ts`와 같은 이름). */
+  | 'landing_cta_clicked'
+  /** [2026-10-08] 주인공 만들기 폼 첫 손대기(이름 입력 또는 모습 선택). */
+  | 'creation_form_started'
   | 'story_start_clicked'
   | 'chat_gate_blocked'
   | 'chat_gate_returned'

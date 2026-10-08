@@ -37,6 +37,8 @@
 SELECT
   CASE stage
     WHEN 'landing_view'          THEN '1. 홈페이지 봄'
+    WHEN 'landing_cta_clicked'   THEN '  └ 랜딩 시작 버튼 누름'  -- [2026-10-08] 곁가지(폼이 히어로라 안 누르고 바로 적는 사람이 많다)
+    WHEN 'creation_form_started' THEN '1b. 주인공 만들기 시작'  -- [2026-10-08] 폼 첫 손대기
     WHEN 'story_start_clicked'   THEN '2. 시작 눌렀다'
     WHEN 'chat_gate_blocked'     THEN '  └ 로그인 벽에 막힘'
     WHEN 'chat_gate_returned'    THEN '  └ 로그인하고 돌아옴'
@@ -70,7 +72,7 @@ WHERE day = CURRENT_DATE
 GROUP BY stage
 ORDER BY
   CASE stage
-    WHEN 'landing_view' THEN 1 WHEN 'story_start_clicked' THEN 2
+    WHEN 'landing_view' THEN 1 WHEN 'landing_cta_clicked' THEN 1.3 WHEN 'creation_form_started' THEN 1.6 WHEN 'story_start_clicked' THEN 2
     WHEN 'chat_gate_blocked' THEN 3 WHEN 'chat_gate_returned' THEN 4
     WHEN 'chat_q1' THEN 5
     WHEN 'reveal_offered' THEN 6 WHEN 'reveal_opened' THEN 7
