@@ -550,7 +550,12 @@ const PACK_EN_MIXED: MixedPack | null = TALK_DEMO_SAMPLE_EN && TALK_DEMO_BOOK_EN
     }
   : null;
 
-export const AppendixDemo = () => {
+/**
+ * `talkOnly` — [2026-10-08 랜딩 개편] 책 뒤 질문(속마음 질문)만 보여 준다. 섞인 묶음(플래그 ON)에서
+ * 낱말놀이 장(듣고 찾기·뜻 알기)을 빼고, 장 번호 탭(레일)을 감춘다. 두 장 사이를 넘기는 움직임은 그대로.
+ * 섞인 묶음이 없는 언어(플래그 OFF·저작 공백)는 종전 바퀴 그대로다.
+ */
+export const AppendixDemo = ({ talkOnly = false }: { talkOnly?: boolean } = {}) => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
   const [beat, setBeat] = useState(0);
   /** 0=머리글 1=판 2=결과 */
@@ -582,7 +587,17 @@ export const AppendixDemo = () => {
   const talkOn = isBookTalkEnabled();
   const mixedKo = talkOn ? PACK_KO_MIXED : null;
   const mixedEn = talkOn ? PACK_EN_MIXED : null;
-  const pack: DemoPack = lang === 'en' ? (mixedEn ?? PACK_EN) : (mixedKo ?? PACK_KO);
+  const fullPack: DemoPack = lang === 'en' ? (mixedEn ?? PACK_EN) : (mixedKo ?? PACK_KO);
+  const pack: DemoPack =
+    talkOnly && fullPack.kind === 'mixed'
+      ? {
+          ...fullPack,
+          beats: fullPack.beats.slice(0, fullPack.talkItems.length),
+          sr: { ...fullPack.sr, heading: fullPack.sr.heading.split(' + ')[0] },
+        }
+      : fullPack;
+  /** 바퀴의 마지막 자리 — `talkOnly`면 속마음 질문 ②, 아니면 종전 `LAST.beat`(4장 고정). */
+  const lastBeat = talkOnly ? pack.beats.length - 1 : LAST.beat;
   /** 지금 서 있는 바퀴가 섞인 묶음인가 — 라벨·안내가 이 값을 따른다(플래그가 아니라 **실물**). */
   const mixedOn = pack.kind === 'mixed';
   /**
@@ -636,13 +651,13 @@ export const AppendixDemo = () => {
          *    같은 순간 `beat`가 마지막 장에서 0으로 떨어지므로 그것만으로 다시 돈다.
          *    (`setLang`은 함수형 갱신이라 낡은 값을 읽지 않는다.)
          */
-        if (beat === LAST.beat) setLang((l) => (l === 'ko' ? 'en' : 'ko'));
-        setBeat((b) => (b + 1) % DEMO_BEATS.length);
+        if (beat === lastBeat) setLang((l) => (l === 'ko' ? 'en' : 'ko'));
+        setBeat((b) => (b + 1) % (lastBeat + 1));
         setStep(0);
-      }, beat === LAST.beat ? LAST_BEAT_MS : BEAT_MS),
+      }, beat === lastBeat ? LAST_BEAT_MS : BEAT_MS),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [inView, reduced, beat, restart]);
+  }, [inView, reduced, beat, restart, lastBeat]);
 
   /**
    * 레일을 누르면 **그 장으로 건너뛰고, 거기서부터 계속 흐른다**(편집장 지시 2026-08-30 —
@@ -753,7 +768,7 @@ export const AppendixDemo = () => {
         {/* 왼쪽 종이 = 무대. 안쪽(책등) 모서리는 **직각** — 두 장이 각자 네 모서리를 둥글리면
             맞닿는 자리에 모래시계 이음매가 생긴다. 실제 책은 책등이 붙는다. */}
         <div className={cn(PAGE_SHELL_DEMO_LEFT, 'w-1/2 rounded-r-none flex flex-col gap-4 p-6')}>
-          <Rail pack={pack} beat={beat} step={step} onPick={pick} />
+          {!talkOnly && <Rail pack={pack} beat={beat} step={step} onPick={pick} />}
           {/* [2026-08-16] 폭이 960으로 벌어지면서 **삽화 틀에 정사각 상한**을 건다(결정 1-A의 짝).
               종전엔 틀이 지면 폭을 다 써서 370×334(1.11:1)였고 정사각 원본(1024²)을 좌우로 10%
               잘라 먹고 있었다. 960에서는 432×334(1.29:1) = 23% 잘림이 된다 — 폭을 벌린 대가를
@@ -789,7 +804,7 @@ export const AppendixDemo = () => {
              320px 폭에서 질문하기 장의 내용이 이미 244px다(실측). 248을 내리는 순간 그 폭에서
              장이 넘어갈 때마다 카드가 위아래로 출렁인다. min-h가 막고 있는 게 정확히 그거다. */}
       <div className={cn(PAGE_SHELL_DEMO, 'spread:hidden flex flex-col gap-3 sm:gap-3.5 p-4 sm:p-5')} aria-hidden>
-        <Rail pack={pack} beat={beat} step={step} onPick={pick} />
+        {!talkOnly && <Rail pack={pack} beat={beat} step={step} onPick={pick} />}
         {/* ⚠️ 삽화 원본은 **정사각(1024×1024)**이다. 좁은 화면에서 가로 띠(610×200 = 3:1)로
             깔았더니 `object-cover`가 위아래를 잘라 인물이 통째로 잘렸다(700px 실촬영).
             지면 폭을 다 쓰지 말고 **정사각 판으로 띄운다** — 카드뉴스 기준의 "카드로 띄운 그림"과
@@ -853,14 +868,18 @@ export const AppendixDemo = () => {
                 </span>
               ))}
             </p>
-            <p>
-              {pack.sr.wordsLabel} {pack.stageWords.length}개: {pack.stageWords.map((w) => w.word).join(', ')}.
-            </p>
-            <p>
-              보기 낱말 {pack.word.word}
-              {pack.sr.meansLabel} {pack.word.gloss} 책 {pack.quote.page}
-              {pack.sr.quoteLabel} “{pack.quote.before}{pack.quote.word}{pack.quote.after}”.
-            </p>
+            {!talkOnly && (
+              <>
+                <p>
+                  {pack.sr.wordsLabel} {pack.stageWords.length}개: {pack.stageWords.map((w) => w.word).join(', ')}.
+                </p>
+                <p>
+                  보기 낱말 {pack.word.word}
+                  {pack.sr.meansLabel} {pack.word.gloss} 책 {pack.quote.page}
+                  {pack.sr.quoteLabel} “{pack.quote.before}{pack.quote.word}{pack.quote.after}”.
+                </p>
+              </>
+            )}
           </>
         ) : (
           <>

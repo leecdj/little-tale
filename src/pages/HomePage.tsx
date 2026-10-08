@@ -963,7 +963,7 @@ const HomePage = () => {
             </h2>
           </div>
           {/* 책 뒤 질문 플래그가 켜져 있으면 원래 부록 시연(속마음 질문이 먼저 선다), 꺼져 있으면 실제 샘플 질문 카드 한 장. */}
-          {isBookTalkEnabled() ? <AppendixDemo /> : (
+          {isBookTalkEnabled() ? <AppendixDemo talkOnly /> : (
           <>
           {/* 실제 샘플 「꼬마 요정을 웃게 할 수 있을까?」의 책 뒤 질문(src/content/talk/magic.ts). */}
           <figure className="mx-auto max-w-md rounded-2xl bg-card p-5 sm:p-6 shadow-[0_8px_24px_rgba(0,0,0,.08)] flex items-center gap-4 sm:gap-5 text-left">
