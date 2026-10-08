@@ -29,6 +29,7 @@ import {
 } from "@/components/book/BookPages";
 import { supabase } from "@/integrations/supabase/client";
 import { useSinglePageBook, TABLET_LEAF_MAX_W } from "@/hooks/use-single-page-book";
+import { useNightChrome } from "@/hooks/useNightChrome";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 import { FALLBACK_AUTHOR_NAME } from "@/lib/paywallCopy";
 
@@ -63,6 +64,9 @@ const SharedStory = () => {
    * ⚠️ 미리보기와 **같은 판형 규칙**이어야 한다 — 갈리면 링크로 받은 책만 다른 모양이 된다.
    */
   const { singlePage: mobileSpread, tablet: tabletSingle } = useSinglePageBook();
+  /* [2026-10-09 편집장 «실제 책도 데모랑 똑같이»] 공유 책도 밤 틀 + 밤 종이. 🔴 조기 return보다 **위**에 둔다(훅 순서). */
+  useNightChrome();
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [state, setState] = useState<LoadState>("loading");
   const [book, setBook] = useState<SharedBook | null>(null);
 
@@ -164,13 +168,23 @@ const SharedStory = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="theme-night book-night min-h-screen bg-background flex flex-col">
       <header className="h-14 flex items-center justify-center border-b border-border/50 bg-card/80 backdrop-blur-sm">
         <h1 className="text-base font-bold text-foreground truncate px-4">{book.title}</h1>
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-center px-3 py-4">
-        <div>
+        <div
+          /* 폰 스와이프 — 데모·책 보기와 같은 규칙(가로 40px+, 세로의 1.5배). 리프가 touchstart를 막아 capture에서 받는다. */
+          onTouchStartCapture={mobileSpread ? (e) => { const t = e.touches[0]; swipeStart.current = { x: t.clientX, y: t.clientY }; } : undefined}
+          onTouchEndCapture={mobileSpread ? (e) => {
+            const s0 = swipeStart.current; swipeStart.current = null;
+            const t = e.changedTouches[0];
+            if (!s0 || !t) return;
+            const dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+            if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.5) flip(dx < 0 ? "next" : "prev");
+          } : undefined}
+        >
           <HTMLFlipBook
             key={mobileSpread ? "spread" : "double"}
             ref={flipRef}
@@ -224,6 +238,7 @@ const SharedStory = () => {
                 title={book.title}
                 author={author}
                 coverImageUrl={book.coverImageUrl ?? undefined}
+                artFit={mobileSpread ? "square" : "cover"}
               />,
               ...book.pages.flatMap((p) =>
                 mobileSpread

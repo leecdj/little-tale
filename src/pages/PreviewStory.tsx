@@ -100,6 +100,7 @@ import { FALLBACK_AUTHOR_NAME, coverByline, PAYWALL_CTA_ACTION } from "@/lib/pay
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { shareButtonLabel, canNativeShare } from "@/lib/shareButtonLabel";
 import { cn } from "@/lib/utils";
+import { useNightChrome } from "@/hooks/useNightChrome";
 import { devLang, devPopup, devPreviewState, devPreviewPages, isPaidDevState, DEV_POPUP_SAMPLE, DEV_PREVIEW_STORY_META } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { cropFullBleed } from "@/lib/fullBleedCrop";
@@ -1870,6 +1871,11 @@ const PreviewStory = () => {
    *    글자가 폰보다 작아졌다(16.04 vs 17px). `tablet`은 같은 단면 안에서 폰과 치수를 가른다.
    */
   const { singlePage: mobileSpread, tablet: tabletSingle } = useSinglePageBook();
+  /* [2026-10-09 편집장 «실제 책도 데모랑 똑같이»] 책 보기 화면 = 밤 틀(`theme-night`) + 밤 종이(`book-night`).
+     html 바탕·폰 상단바 색을 밤으로 맞추고 화면을 떠나면 되돌린다(DESIGN.md §3-N 적용법 2). */
+  useNightChrome();
+  /** 폰 스와이프 시작점 — 데모(`SampleBookViewer`)와 같은 규칙: 가로 40px+ 이고 세로보다 1.5배 크면 넘긴다. */
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
 
   /**
    * 부록 낱말 — 미저작 테마면 null이고, 그때는 부록을 **아예 안 끼운다**.
@@ -3260,7 +3266,8 @@ const PreviewStory = () => {
      */
     <div
       className={cn(
-        "relative bg-background",
+        /* 밤 틀 + 밤 종이 — 책 쪽은 전부 토큰이라 `book-night`가 종이·글·대사 색을 바꾼다(index.css). */
+        "relative bg-background theme-night book-night",
         previewShellLayoutClass({ isMobile, hasPaidDigital, immersive: isMobile && controlsHidden }),
       )}
     >
@@ -3445,6 +3452,16 @@ const PreviewStory = () => {
                 if ((e.target as HTMLElement).closest("button, a, input, textarea, select, [role='button']")) return;
                 e.preventDefault(); e.stopPropagation(); openBook();
               } : undefined}
+              /* [2026-10-09] 폰은 라이브러리 스와이프가 꺼져 있고(useMouseEvents=false) 리프가 touchstart를 막는다 →
+                 capture에서 받아 넘긴다. 다음은 `handleGoToNext`(결제 게이트 포함) — 화살표와 같은 길이다. */
+              onTouchStartCapture={mobileSpread ? (e) => { const t = e.touches[0]; swipeStart.current = { x: t.clientX, y: t.clientY }; } : undefined}
+              onTouchEndCapture={mobileSpread ? (e) => {
+                const s0 = swipeStart.current; swipeStart.current = null;
+                const t = e.changedTouches[0];
+                if (!s0 || !t) return;
+                const dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+                if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0) handleGoToNext(); else goToPrev(); }
+              } : undefined}
               className={cn("relative mx-auto", storyPages.length > 0 && "animate-book-landing", isMobile && !controlsHidden && storyPages.length > 0 && "cursor-pointer")}
               style={{
                 width: mobileSpread ? bookWidth + 8 : bookWidth * 2 + 8,
@@ -3608,6 +3625,7 @@ const PreviewStory = () => {
                        (공유 뷰어·샘플북은 이 prop을 안 넘기므로 종전 그대로 — 회귀 0.) */
                     <CoverPage
                 language={bookLang} key="cover" title={storyTitle} author={authorName} coverImageUrl={coverImageUrl}
+                artFit={mobileSpread ? "square" : "cover"}
                 isGeneratingCover={coverIsGenerating} pieces={theaterPieces} theme={theaterTheme} />,
 
                     /* Story Pages — 데스크톱: 그림+글 펼침 / 모바일: spread 한 장 */
