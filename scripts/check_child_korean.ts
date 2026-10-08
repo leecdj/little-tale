@@ -406,6 +406,7 @@ const NOT_ON_SCREEN: Allow[] = [
   { text: "오디오 URL 오류", why: "throw — 화면엔 안 뜬다" },
   { text: "${kindKo} 친구", why: "storyBible 데이터 폴백 — 프롬프트로 가고 화면엔 안 뜬다" },
   { text: "${kindKo} 친구예요. 시그니처 아이템은 ${character.signatureItem}이에요!", why: "storyBible 데이터 폴백" },
+  { text: "${kindKo} 친구예요.", why: "storyBible 데이터 폴백 — 시그니처 소품이 없을 때(2026-10-08 시그니처 단계 생략)" },
   { text: "따뜻하고 상냥해요", why: "storyBible 데이터 폴백" },
   { text: "${theme} 이야기 속에서 멋진 모험을 하고 싶어요!", why: "storyBible 데이터 폴백" },
   { text: "새로운 모험, 친구들과 놀기, 재미있는 이야기", why: "storyBible 데이터 폴백" },

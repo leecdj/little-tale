@@ -1,6 +1,6 @@
 import { test, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
-import { BookCreationCard } from './BookCreationCard';
+import { BookCreationCard, SKIP_SIGNATURE_STEP } from './BookCreationCard';
 import { ACCENT_COLORS } from '@/lib/characterCreation';
 
 /**
@@ -33,6 +33,18 @@ function preview(): HTMLElement {
 afterEach(cleanup);
 
 /**
+ * 1단계 「다음으로」 뒤 마무리까지. [2026-10-08] 시그니처 단계가 꺼져 있으면(`SKIP_SIGNATURE_STEP`)
+ * 1단계 버튼이 곧 마무리다 — 그때는 아무것도 더 누르지 않는다.
+ */
+function finishFromNameStep() {
+  fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
+  if (SKIP_SIGNATURE_STEP) return;
+  fireEvent.click(screen.getByRole('button', { name: /^망토$/ }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${ACCENT_COLORS[0]!.value}$`) }));
+  fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
+}
+
+/**
  * [이름 한 칸 2026-10-05 · 편집장] 「작가 이름 + 주인공 이름 = 아이 이름」.
  *
  * 🔴 이 가드가 지키는 것은 **보이는 칸이 하나**라는 것이 아니라, 그 한 칸이
@@ -55,13 +67,8 @@ test('이름 한 칸이 주인공·작가를 둘 다 채운다 — 한쪽만 채
      (이 사실을 모른 채 1단계에서 단언했다가 가드가 빨개져 알았다). */
   fireEvent.change(screen.getByLabelText(/너의 이름/), { target: { value: '서아' } });
   fireEvent.click(screen.getByRole('button', { name: /고양이/ }));
-  fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
-  fireEvent.click(screen.getByRole('button', { name: /^망토$/ }));
-  /* `canFinish`는 **색까지** 요구한다(시그니처만으로는 버튼이 잠겨 있다) — 이걸 빠뜨려
-     가드가 두 번 빨개졌고, 그래서 「값이 안 나온다」가 아니라 「경로를 덜 밟았다」였다. */
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${ACCENT_COLORS[0]!.value}$`) }));
-  /* 2단계 버튼도 라벨이 「다음으로」다 — 1단계 버튼은 이미 사라진 화면이라 중복이 아니다. */
-  fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
+  /* 시그니처 단계가 켜져 있으면 `canFinish`가 **색까지** 요구한다 — 헬퍼가 그 경로를 다 밟는다. */
+  finishFromNameStep();
 
   expect(last, 'setCharacter가 한 번도 안 불렸다 — 마무리 버튼이 값을 올리지 않는다').not.toBeNull();
   expect(last!.name, '주인공 이름이 안 담겼다').toBe('서아');
@@ -82,10 +89,7 @@ test('두 칸 시절 값으로 들어와도 이름이 정본이 된다 — 안 �
       onNext={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
-  fireEvent.click(screen.getByRole('button', { name: /^망토$/ }));
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${ACCENT_COLORS[0]!.value}$`) }));
-  fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
+  finishFromNameStep();
 
   expect(last, 'setCharacter가 안 불렸다').not.toBeNull();
   expect(last!.authorName, '옛 작가명이 그대로 남았다 — 이름 한 칸 결정이 이 경로엔 안 닿는다').toBe('코코');
@@ -121,7 +125,7 @@ function goToSignatureStep() {
   fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
 }
 
-test('시그니처 아이템은 한 자리에만 — 프리뷰에 글리프가 정확히 1개', () => {
+test.skipIf(SKIP_SIGNATURE_STEP)('시그니처 아이템은 한 자리에만 — 프리뷰에 글리프가 정확히 1개', () => {
   goToSignatureStep();
   fireEvent.click(screen.getByRole('button', { name: /^망토$/ }));
 
@@ -140,4 +144,26 @@ test('시그니처 아이템은 한 자리에만 — 프리뷰에 글리프가 �
    */
   const capeGlyphs = panel.querySelectorAll('img[src*="/character-art/cape.webp"]');
   expect(capeGlyphs.length).toBe(1);
+});
+
+/**
+ * [2026-10-08 랜딩 개편] 시그니처 단계를 건너뛰면 1단계 「다음으로」 한 번에 주인공이 확정된다.
+ * 소품·색은 비어 있고, 서버(validateRequestBody)와 프롬프트는 빈 값을 받아 그 줄을 뺀다.
+ */
+test.runIf(SKIP_SIGNATURE_STEP)('시그니처 단계 없이 이름·모습만으로 주인공이 확정된다', () => {
+  let last: Record<string, unknown> | null = null;
+  render(
+    <BookCreationCard
+      character={null}
+      setCharacter={(c: unknown) => { last = c as Record<string, unknown>; }}
+      onNext={() => {}}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText(/너의 이름/), { target: { value: '서아' } });
+  fireEvent.click(screen.getByRole('button', { name: /고양이/ }));
+  fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
+
+  expect(last, '1단계 다음으로가 주인공을 확정하지 않았다').not.toBeNull();
+  expect(last!.signatureItem).toBe('');
+  expect(screen.queryByText('시그니처를 골라요')).toBeNull();
 });
