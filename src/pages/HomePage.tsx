@@ -691,7 +691,8 @@ const HomePage = () => {
                 <div className="flex w-fit flex-col items-center">
                   {/* [2026-10-08 편집장] 표지를 누르면 **그 책이 바로 열린다**(샘플 팝업) — 종전 「샘플 동화책 보기」 버튼(아래 섹션으로
                       스크롤)을 걷었다. 가운데 권엔 손 배지로 «눌러도 된다»를 말한다. */}
-                  <div className="flex items-end -space-x-5">
+                  {/* [2026-10-08 편집장 «폰 표지가 너무 작다»] 108px → 화면 폭 34%(최대 140px), 겹침 20→28px — 360px에서도 한 줄. */}
+                  <div className="flex items-end -space-x-7">
                     {SAMPLE_BOOKS.map((book, i) => (
                       <button
                         key={book.id}
@@ -708,7 +709,7 @@ const HomePage = () => {
                           i === 1 ? 'z-10 scale-[1.06]' : i === 0 ? '-rotate-6' : 'rotate-6',
                         )}
                       >
-                        <SampleCoverArt book={book} sizeClassName="w-[108px] h-[108px] sm:w-[132px] sm:h-[132px]" />
+                        <SampleCoverArt book={book} sizeClassName="w-[34vw] h-[34vw] max-w-[140px] max-h-[140px] sm:w-[140px] sm:h-[140px]" />
                         {i === 1 && (
                           <>
                             <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
