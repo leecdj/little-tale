@@ -154,15 +154,19 @@ export const StoryDetailsCard = ({
         {/* Theme */}
         <div className="space-y-2.5">
           <Label className="text-sm font-semibold text-foreground">이야기 유형</Label>
-          <div className="grid grid-cols-3 gap-2">
+          {/* [2026-10-08 편집장 «테마 타일이 쓸데없이 크다 — 2단계(주인공 모습)와 같은 크기로»]
+              큰 배경 그림 타일(200px 정사각) → 2단계 주인공 타일과 **같은 물건**: 아이콘(그 테마 그림을 작은 동그라미로) +
+              라벨, 같은 글자·패딩·최소 높이. 6개를 한 줄에 둔다(폰도 한 줄 — 편집장 종전 지시 «테마 1row»). */}
+          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
             {THEMES.map((t, index) => (
               <SelectableTile
                 key={t.value}
-                layout="grid"
                 selected={localTheme === t.value}
                 onClick={() => setLocalTheme(t.value)}
-                imageSrc={t.image}
+                icon={<img src={t.image} alt="" aria-hidden className="h-7 w-7 min-w-7 sm:h-10 sm:w-10 sm:min-w-10 shrink-0 rounded-full object-cover" />}
                 label={t.label}
+                labelClassName="text-sm sm:text-base"
+                className="sm:min-h-[88px] sm:p-2"
                 style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
               />
             ))}
