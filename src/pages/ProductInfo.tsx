@@ -16,6 +16,7 @@
  */
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useNightChrome } from "@/hooks/useNightChrome";
 import { LegalLayout } from "@/components/LegalLayout";
 import {
   DIGITAL_PRICE_LABEL,
@@ -36,7 +37,12 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
   </div>
 );
 
-const ProductInfo = () => (
+/* [2026-10-09 편집장 «브랜드 톤과 안 맞는 곳 전수조사»] 짧은 안내 + 주액션이 있는 «틀» 화면이라 밤 테마.
+   `LegalLayout`은 이용약관·개인정보와 공유하므로(그 둘은 «긴 글 = 낮», DESIGN.md §3-N) 레이아웃이 아니라 이 화면을 감싼다. */
+const ProductInfo = () => {
+  useNightChrome();
+  return (
+  <div className="theme-night">
   <LegalLayout title="판매 상품 안내" showEffectiveDate={false}>
     <div className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6">
       <div className="flex items-baseline justify-between gap-3 border-b border-border/50 pb-4">
@@ -106,6 +112,8 @@ const ProductInfo = () => (
       </Button>
     </p>
   </LegalLayout>
-);
+  </div>
+  );
+};
 
 export default ProductInfo;

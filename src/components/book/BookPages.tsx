@@ -671,8 +671,8 @@ export const CoverPage = forwardRef<
                 <div className="relative -mx-6 -mt-6 aspect-square w-[calc(100%+3rem)] shrink-0 sm:-mx-10 sm:-mt-10 sm:w-[calc(100%+5rem)]" aria-hidden />
                 <div className="relative flex w-full min-h-0 flex-1 flex-col items-center justify-center gap-1 px-2 text-center">
                   <h2 className="text-lg font-bold leading-snug text-[hsl(40_45%_94%)] break-keep drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">{title}</h2>
-                  <p className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight">
-                    <span className="-my-2 inline-block animate-write-in px-4 py-2 text-[hsl(43_96%_72%)] [text-shadow:0_0_14px_hsl(42_95%_60%/0.65),0_0_2px_hsl(45_100%_85%/0.8)] motion-reduce:animate-none">
+                  <p className="mt-1 text-[26px] font-bold leading-tight tracking-tight">
+                    <span className="-my-2 inline-block animate-write-in px-4 py-2 text-[hsl(42_70%_70%)] [text-shadow:0_0_10px_hsl(42_80%_55%/0.3)] motion-reduce:animate-none">
                       {coverByline(author, language)}
                     </span>
                   </p>
@@ -1083,14 +1083,15 @@ export const LetterPage = forwardRef<HTMLDivElement, { theme?: string; authorNam
     const letter = authorLetter(theme, authorName, language);
     return (
       <div ref={ref} className="book-page h-full font-sans">
-        <div ref={leafRef} className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-10 py-12 text-center")}>
+        <div ref={leafRef} data-letter className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-10 py-12 text-center")}>
           {/* peach 색 워시 — 종이 자체를 물들인다(면지 관습). 강도 근거는 헤더 주석. */}
-          <div className="pointer-events-none absolute inset-0 bg-peach/25" aria-hidden />
+          {/* `letter-wash` — 밤 종이(`.book-night`)에서는 걷는다(index.css). 낮 종이에서는 종전 그대로. */}
+          <div className="letter-wash pointer-events-none absolute inset-0 bg-peach/25" aria-hidden />
           <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-peach/40 to-transparent opacity-70"
+            className="letter-wash pointer-events-none absolute inset-0 bg-gradient-to-b from-peach/40 to-transparent opacity-70"
             aria-hidden
           />
-          <div className="pointer-events-none absolute inset-0 storybook-pattern" aria-hidden />
+          <div className="letter-wash pointer-events-none absolute inset-0 storybook-pattern" aria-hidden />
 
           <div className="relative flex w-full max-w-[19rem] flex-col items-center gap-4">
             <div className="h-px w-14 bg-gold/70" aria-hidden />
