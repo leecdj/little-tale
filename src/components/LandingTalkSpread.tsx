@@ -11,11 +11,11 @@ import type { TalkLine } from '@/lib/talk/talkTypes';
  */
 /** 둘 다 히어로 가운데 샘플 책 「꼬마 요정을 웃게 할 수 있을까?」(`magic-s0B`) — 그림은 `public/assets/sample-books`. */
 const CARDS = [
-  /* 장면 말풍선만 랜딩용으로 줄였다(원문 3줄 → 2줄, 2번 카드와 같은 길이 — 편집장 2026-10-08). 질문도 폰 줄바꿈에 맞춰 편집장 문안으로. */
-  { bookId: 'magic-s0B', branch: 'B', page: 3, sayShort: [['{주인공:이가} 요정 곁에 앉아'], ['“많이 속상했구나.” 라고 말했어.']] as readonly TalkLine[], askShort: [['너도 친구가 속상해'], ['보인 적 있어?'], ['그때 너는 뭐라고 말해?']] as readonly TalkLine[], alt: '책 속 장면: 속상한 꼬마 요정 곁에 앉은 주인공' },
+  /* 장면 말풍선만 랜딩용으로 줄였다(원문 3줄 → 2줄, 2번 카드와 같은 길이 — 편집장 2026-10-08). 질문도 폰 줄바꿈에 맞춰 편집장 문안으로. 데스크탑 말풍선은 폭이 넉넉해 두 줄(`askDesk`). */
+  { bookId: 'magic-s0B', branch: 'B', page: 3, sayShort: [['{주인공:이가} 요정 곁에 앉아'], ['“많이 속상했구나.” 라고 말했어.']] as readonly TalkLine[], askShort: [['너도 친구가 속상해'], ['보인 적 있어?'], ['그때 너는 뭐라고 말해?']] as readonly TalkLine[], askDesk: [['너도 친구가 속상해 보인 적 있어?'], ['그때 너는 뭐라고 말해?']] as readonly TalkLine[], alt: '책 속 장면: 속상한 꼬마 요정 곁에 앉은 주인공' },
   /* 2번도 같은 책(「꼬마 요정을 웃게 할 수 있을까?」) — 랜딩 전체가 책 한 권으로 이어진다(편집장 2026-10-08 «캐릭터·장면이 너무 다양»).
      질문은 랜딩에서만 편집장 문안(원문 「너도 반짝이는 별가루가 있으면 좋겠어? 별가루로 뭘 하고 싶어?」은 책 안에서 그대로). */
-  { bookId: 'magic-s0B', branch: 'B', page: 1, alt: '책 속 장면: 별가루를 손에 모은 주인공', sayShort: [['{주인공:이가} 별가루를 모으며'], ['“내 손이 마법 손이다!” 외쳤어.']] as readonly TalkLine[], askShort: [['네가 마법을'], ['부릴 수 있다면,'], ['뭘 해보고 싶어?']] as readonly TalkLine[] },
+  { bookId: 'magic-s0B', branch: 'B', page: 1, alt: '책 속 장면: 별가루를 손에 모은 주인공', sayShort: [['{주인공:이가} 별가루를 모으며'], ['“내 손이 마법 손이다!” 외쳤어.']] as readonly TalkLine[], askShort: [['너도 마법을'], ['부릴 수 있다면,'], ['꼭 해보고 싶은 게 있어?']] as readonly TalkLine[], askDesk: [['너도 마법을 부릴 수 있다면,'], ['꼭 해보고 싶은 게 있어?']] as readonly TalkLine[] },
 ] as const;
 
 const HERO = '햇살';
@@ -24,7 +24,7 @@ const RESOLVED = CARDS.flatMap((c) => {
   const item = talk?.items.find((it) => it.scene.page === c.page);
   if (!item) return [];
   const img = `/assets/sample-books/${c.bookId}/p${String(c.page).padStart(2, '0')}.webp`;
-  return [{ ...c, item, img, say: c.sayShort ?? item.say, ask: c.askShort ?? item.ask }];
+  return [{ ...c, item, img, say: c.sayShort ?? item.say, ask: c.askShort ?? item.ask, askDesk: c.askDesk ?? c.askShort ?? item.ask }];
 });
 
 export const LandingTalkSpread = () => {
@@ -56,7 +56,7 @@ export const LandingTalkSpread = () => {
                   <Lines lines={c.say} heroName={HERO} />
                 </div>
                 <div className="self-start rounded-[16px_16px_16px_5px] bg-white px-3.5 py-2 text-base font-semibold leading-snug text-foreground shadow-md break-keep">
-                  <Lines lines={c.ask} heroName={HERO} />
+                  <Lines lines={c.askDesk} heroName={HERO} />
                 </div>
               </div>
             </div>
