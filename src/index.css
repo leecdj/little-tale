@@ -1352,6 +1352,8 @@
 .landing-night [class*="bg-white"] .text-primary-ink { color: hsl(28 80% 38%) !important; }
 .landing-night .shadow-xl { box-shadow: 0 20px 50px -10px rgba(0,0,0,.55) !important; }
 /* 아이 대답은 밤 시안의 강조색(금빛)으로 통일 — 히어로·«몰라» 카드가 같은 목소리(편집장 2026-10-08). */
+/* «그냥 물으면» 상자 — 밤하늘 위에서 테두리가 묻히지 않게 한 톤 밝게(편집장 2026-10-08). */
+.landing-night .talk-plain { --tw-ring-color: hsl(230 32% 52% / .7) !important; }
 .landing-night .talk-answer { background-color: hsl(var(--peach)) !important; color: hsl(var(--hero-ink)) !important; }
 .night-moon {
   position: absolute; left: 7%; top: calc(78px - var(--night-p, 0) * 260px);
