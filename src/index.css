@@ -1367,6 +1367,42 @@
 .theme-night [class*="bg-white"] .text-primary-ink { color: hsl(28 80% 38%) !important; }
 /* 글자로 쓰인 --ink만 크림으로(책장 «읽기»·«이어 쓰기»·진행 중 제목). 바탕·그늘로 쓰인 ink는 어두운 그대로. */
 .theme-night .text-ink { color: hsl(var(--foreground)) !important; }
+
+/**
+ * 🌙📖 `.book-night` — 랜딩 샘플 책(데모) 종이를 «밤하늘의 책»으로 [2026-10-09 편집장 «글 있는 부분도 밤하늘의 책처럼»].
+ * §3-N «책 종이는 낮»의 **데모 한정 예외**다 — 본편(`PreviewStory`·공유 책)에는 달지 않는다.
+ * 책 쪽은 전부 토큰(`bg-book-paper`·`text-foreground`·`--book-*`)으로 칠해져 있어 이 클래스 안에서 토큰만 바꾸면 된다.
+ * 대비(이 바탕 234 42% 15% 위): 본문 크림 40 45% 94% ≈ 13:1 · 대사 금빛 42 90% 68% ≈ 9:1 · 캡션 40 55% 76% ≈ 8:1.
+ */
+.book-night {
+  --book-paper: 234 42% 15%;
+  --foreground: 40 45% 94%;
+  --muted-foreground: 232 22% 74%;
+  --book-dialogue: 42 90% 68%;
+  --book-caption: 40 55% 76%;
+  --border: 232 30% 32%;
+  --card-foreground: 40 45% 94%;
+  --muted: 232 30% 24%;
+  /* 속마음 질문 장의 아래 시트(`TalkPage` bg-paper)도 밤으로 — 말풍선(--card)이 그 위에서 한 톤 밝게 뜬다. */
+  --paper: 234 38% 18%;
+  --card: 232 32% 26%;
+  /* 🔴 상속 글자색은 **조상에서 계산된 값**이 내려온다 — 토큰만 바꾸면 색을 안 단 글자(질문 말풍선)는 낮의 진한 잉크로 남는다. */
+  color: hsl(var(--foreground));
+}
+/* 글 쪽 오른쪽 아래 «접힌 귀» — 크림이 박힌 고정색이라 토큰으로 안 바뀐다(데스크탑 펼침에서 크림 삼각형이 떴다). */
+.book-night [class*="40_26%_88%"] { background-image: linear-gradient(315deg, hsl(236 34% 30%) 46%, transparent 47%) !important; }
+/* 종이에 작은 별 — 고정 좌표(매번 같은 하늘), 글 읽기를 방해하지 않게 옅게. */
+.book-night .bg-book-paper {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, hsl(45 100% 92% / .55), transparent 60%),
+    radial-gradient(1px 1px at 78% 9%, hsl(45 100% 92% / .45), transparent 60%),
+    radial-gradient(1.4px 1.4px at 88% 46%, hsl(45 100% 92% / .5), transparent 60%),
+    radial-gradient(1px 1px at 6% 62%, hsl(45 100% 92% / .4), transparent 60%),
+    radial-gradient(1.4px 1.4px at 32% 88%, hsl(45 100% 92% / .45), transparent 60%),
+    radial-gradient(1px 1px at 64% 94%, hsl(45 100% 92% / .4), transparent 60%),
+    radial-gradient(1px 1px at 94% 82%, hsl(45 100% 92% / .5), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, hsl(256 40% 28% / .7), transparent 65%);
+}
 .theme-night .shadow-xl { box-shadow: 0 20px 50px -10px rgba(0,0,0,.55) !important; }
 /* 밤 바탕 위 큰 제목 — 한 톤 낮춘 크림 + 획 덧그리기 절반(눈부심 방지, 편집장 2026-10-08). */
 .theme-night h1, .theme-night h2, .theme-night .ww-hero-weight { color: hsl(38 32% 85%); text-shadow: .3px 0 0 currentColor, -.3px 0 0 currentColor !important; }

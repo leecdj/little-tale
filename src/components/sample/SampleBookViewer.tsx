@@ -296,7 +296,8 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
       */}
       <div
         style={{ height: bookHeight }}
-        className="w-fit overflow-hidden"
+        /* `book-night` = 데모 책 종이를 밤하늘로(index.css — 데모 한정, 본편 책은 낮 그대로). */
+        className="book-night w-fit overflow-hidden"
         /* [2026-10-09 편집장 «폰에서 페이지를 못 넘긴다»] 폰은 `useMouseEvents=false`라 라이브러리 스와이프가 꺼져 있고,
            리프는 `useFlipIsolation`이 touchstart를 bubble 단계에서 막는다 → **capture**에서 받아 직접 넘긴다.
            세로 이동이 더 크면 글 칸 스크롤이니 넘기지 않는다. 데스크탑(펼침)은 종전 그대로 마우스로 넘긴다. */
