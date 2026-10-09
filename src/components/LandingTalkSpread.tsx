@@ -1,5 +1,5 @@
 import { ChildDot } from '@/components/HeroTalkCard';
-import { PenLine } from 'lucide-react';
+import { PenLine, Sparkles, X } from 'lucide-react';
 
 /**
  * 랜딩 «몰라» 섹션 — **그냥 물으면 vs 아이가 만든 동화로 물으면** 나란히 [2026-10-08 편집장 재설계].
@@ -14,8 +14,21 @@ const IMG = '/assets/sample-books/magic-s0B/p01.webp';
 const QUESTION = '너도 마법을 부릴 수 있다면, 뭘 해보고 싶어?';
 const ANSWER = ['동생을 아기 나라로 보내는 마법!', '그럼 엄마랑 나만 놀 수 있잖아.'] as const;
 
+/**
+ * [2026-10-09 편집장 «그냥 물으면 / 아이가 만든 동화로 물으면 — 잘 보이게 강조»] 14px 회색·금색 글씨 → **알약 배지**.
+ * 비교의 두 축이 이 섹션의 요점이라 제목급으로 읽혀야 한다. 문제 쪽은 회색 + ✕, 해결 쪽은 브랜드 면 + 반짝.
+ */
 const Label = ({ children, tone }: { children: string; tone: 'muted' | 'primary' }) => (
-  <p className={`mb-2 text-sm font-semibold ${tone === 'primary' ? 'text-primary-ink' : 'text-muted-foreground'}`}>{children}</p>
+  <p
+    className={`mb-3 inline-flex w-fit items-center gap-1.5 rounded-full px-3.5 py-1.5 text-base sm:text-lg font-bold break-keep ${
+      tone === 'primary'
+        ? 'bg-primary text-primary-foreground shadow-[0_6px_16px_hsl(var(--primary)/.35)]'
+        : 'bg-muted text-muted-foreground ring-1 ring-border'
+    }`}
+  >
+    {tone === 'primary' ? <Sparkles aria-hidden className="h-4 w-4" /> : <X aria-hidden className="h-4 w-4" />}
+    {children}
+  </p>
 );
 
 export const LandingTalkSpread = () => (
