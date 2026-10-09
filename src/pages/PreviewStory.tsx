@@ -3751,6 +3751,9 @@ const PreviewStory = () => {
                 artFit={mobileSpread ? "square" : "cover"}
                 isGeneratingCover={coverIsGenerating} pieces={theaterPieces} theme={theaterTheme} />,
 
+                    /* [2026-10-09] 폰은 표지 **다음** 장이 편지다(데스크탑은 표지 왼쪽). 리프 수는 `MOBILE_LEAD_LEAVES`가 센다. */
+                    ...(mobileSpread ? [<LetterPage key="lead-letter-m" theme={storyData?.theme} authorName={authorName} language={bookLang} />] : []),
+
                     /* Story Pages — 데스크톱: 그림+글 펼침 / 모바일: spread 한 장 */
                     ...(mobileSpread
                       ? displayPages.map((page) => (

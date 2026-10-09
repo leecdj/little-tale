@@ -441,6 +441,10 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
                꽉 채우면 1.4배 확대·잘림이 된다 → 폰은 그림을 정사각 그대로 두고 남는 세로를 흐린 같은 그림으로 채운다. */
             artFit={mobileSpread ? "square" : "cover"}
           />,
+          /* [2026-10-09] 폰은 표지 다음 장이 편지 — 본편과 같은 순서(`MOBILE_LEAD_LEAVES`). */
+          ...(mobileSpread
+            ? [<LetterPage key="front-letter-m" theme={book.theme} authorName={book.authorName} language={lang} />]
+            : []),
           ...book.pages.flatMap((p) =>
             mobileSpread
               ? [

@@ -28,22 +28,24 @@ test("desktop: 앞 블랭크 오프셋(+1) 리프가 image+text 짝으로 매핑
   assert.equal(storyPageToFlipIndex(0, false), 0); // 표지/시작
 });
 
-test("mobile spread: one flip per story page (블랭크 없음 — 불변)", () => {
+test("mobile spread: 표지(0) · 편지(1) · 본문 k = k+1 (2026-10-09 폰 편지)", () => {
   const total = computeTotalFlipPages(20, true);
-  assert.equal(total, 22);
-  assert.equal(flipIndexToStoryPage(1, total, true), 1);
-  assert.equal(flipIndexToStoryPage(2, total, true), 2);
-  assert.equal(storyPageToFlipIndex(3, true), 3);
-  assert.equal(computeLastFreeFlipIndex(2, true), 2);
+  assert.equal(total, 23);
+  assert.equal(flipIndexToStoryPage(0, total, true), 0); // 표지
+  assert.equal(flipIndexToStoryPage(1, total, true), 0); // 편지 = 표지 칸
+  assert.equal(flipIndexToStoryPage(2, total, true), 1);
+  assert.equal(storyPageToFlipIndex(0, true), 0);
+  assert.equal(storyPageToFlipIndex(3, true), 4);
+  assert.equal(computeLastFreeFlipIndex(2, true), 3);
   assert.equal(computeLastFreeFlipIndex(2, false), 5); // 데스크톱 +1 오프셋: 2*2+1
 });
 
 test("shouldOpenPaywallOnNext(mobile): 마지막 무료 페이지(p4)에서는 넘겨서 CTA 페이지(p5)를 보여준다", () => {
-  const lastFree = computeLastFreeFlipIndex(4, true); // 4 (mobile spread, p4)
-  assert.equal(shouldOpenPaywallOnNext(3, lastFree, false), false);
+  const lastFree = computeLastFreeFlipIndex(4, true); // 5 (mobile spread, p4 = 리프 5 — 편지 한 장 뒤)
   assert.equal(shouldOpenPaywallOnNext(4, lastFree, false), false);
-  assert.equal(shouldOpenPaywallOnNext(5, lastFree, false), true);
+  assert.equal(shouldOpenPaywallOnNext(5, lastFree, false), false);
   assert.equal(shouldOpenPaywallOnNext(6, lastFree, false), true);
+  assert.equal(shouldOpenPaywallOnNext(7, lastFree, false), true);
 });
 
 test("shouldOpenPaywallOnNext(desktop): 스프레드 왼쪽 리프 경계 — p4(8)는 넘김, p5 CTA(10)에서 모달", () => {
@@ -71,11 +73,11 @@ test("상수 분리: 총 페이지 = 본문 + 부록. 본문 수는 부록 때�
 
 test("mobile: 부록을 포함한 총 페이지에서도 마지막 리프가 마지막 페이지로 매핑된다", () => {
   const total = computeTotalFlipPages(TOTAL_BOOK_PAGES, true);
-  assert.equal(total, TOTAL_BOOK_PAGES + 2);
+  assert.equal(total, TOTAL_BOOK_PAGES + 3);
   assert.equal(flipIndexToStoryPage(total - 1, total, true), TOTAL_BOOK_PAGES);
-  assert.equal(flipIndexToStoryPage(TOTAL_BOOK_PAGES, total, true), TOTAL_BOOK_PAGES);
+  assert.equal(flipIndexToStoryPage(TOTAL_BOOK_PAGES + 1, total, true), TOTAL_BOOK_PAGES);
   const firstAppendix = STORYBOOK_PAGE_COUNT + 1;
-  assert.equal(flipIndexToStoryPage(firstAppendix, total, true), firstAppendix); // 부록 1장
+  assert.equal(flipIndexToStoryPage(firstAppendix + 1, total, true), firstAppendix); // 부록 1장(편지 한 장 뒤)
 });
 
 test("desktop: 부록을 포함해도 리프 짝 매핑이 유지된다", () => {
@@ -104,7 +106,7 @@ test("음성 대조: 본문만(부록 0)일 때 기존 동작이 그대로다 �
 test("무료 부록 구간: 모바일은 슬롯 하나 = 리프 하나", () => {
   const entry = STORYBOOK_PAGE_COUNT + 1;
   const range = freeAppendixFlipRange({ appendixEntryPage: entry, freeSlots: 1, spreadMode: true });
-  assert.deepEqual(range, { start: entry, end: entry });
+  assert.deepEqual(range, { start: entry + 1, end: entry + 1 }); // 편지 한 장 뒤
 });
 
 test("무료 부록 구간: 데스크탑은 슬롯 하나 = 리프 둘(무대+슬롯)", () => {
@@ -117,8 +119,8 @@ test("무료 부록 슬롯에서는 '다음'이 결제 모달을 열지 않는�
   const entry = STORYBOOK_PAGE_COUNT + 1;
   const lastFree = computeLastFreeFlipIndex(3, true);
   const range = freeAppendixFlipRange({ appendixEntryPage: entry, freeSlots: 1, spreadMode: true });
-  assert.equal(shouldOpenPaywallOnNext(entry, lastFree, false, range), false); // 무료 슬롯 1
-  assert.equal(shouldOpenPaywallOnNext(entry + 1, lastFree, false, range), true); // 잠긴 슬롯 2
+  assert.equal(shouldOpenPaywallOnNext(entry + 1, lastFree, false, range), false); // 무료 슬롯 1(리프 = entry+1)
+  assert.equal(shouldOpenPaywallOnNext(entry + 2, lastFree, false, range), true); // 잠긴 슬롯 2
 });
 
 test("본문 게이트는 그대로다 — 부록 구간을 넘겨도 회귀 0", () => {
