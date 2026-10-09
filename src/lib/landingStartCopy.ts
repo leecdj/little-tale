@@ -60,6 +60,12 @@ export const CHARACTER_LABEL_EN: Readonly<Record<string, string>> = {
   bear: 'Bear', lion: 'Lion', dinosaur: 'Dino', fairy: 'Fairy', wizard: 'Wizard',
 };
 
+/**
+ * [2026-10-09 편집장 «공룡·토끼·곰·여우 빼고»] 랜딩 시작 폼에 보이는 모습 6종(3×2).
+ * 다른 진입(편집 등)은 `CHARACTER_TYPES` 10종 그대로다(이미 그 모습으로 만든 책을 깨지 않게).
+ */
+export const LANDING_CHARACTER_VALUES: readonly string[] = ['child', 'cat', 'dog', 'lion', 'fairy', 'wizard'];
+
 export function startLang(language: string): StartLang {
   return language === 'en' ? 'en' : 'ko';
 }

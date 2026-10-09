@@ -12,7 +12,7 @@ import { trackFunnel } from '@/lib/funnelClient';
 import { useAuth } from '@/hooks/useAuth';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { StartSteps } from '@/components/StartSteps';
-import { START_COPY, CHARACTER_LABEL_EN, startLang } from '@/lib/landingStartCopy';
+import { START_COPY, CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, startLang } from '@/lib/landingStartCopy';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { isCompanionChatEnabled } from '@/lib/companionFlag';
 // [S14] 선택지 데이터·하이드레이션 로직은 순수 lib — 컴포넌트 테스트 인프라 부재 보완
@@ -308,8 +308,9 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
                   줄이고 width를 늘려서」였으므로 정확히 반대로 간 셈이다.
                   ⇒ 높이는 내용(아이콘 40 + 라벨 + 패딩)이 정하고 `min-h`가 바닥만 잡는다.
                      폭이 더 늘어도 높이는 그대로다. 아래 signature 타일도 같은 이유로 함께 풀었다. */}
-              <div className="grid grid-cols-5 gap-2">
-                {CHARACTER_TYPES.map(({ value, label }, index) => (
+              {/* [2026-10-09 편집장 «공룡·토끼·곰·여우 빼고»] 랜딩은 6종 3×2 — 칸이 커져 누르기 쉽다. 다른 진입은 10종 그대로. */}
+              <div className={cn("grid gap-2", finishLabel ? "grid-cols-3" : "grid-cols-5")}>
+                {(finishLabel ? CHARACTER_TYPES.filter((c) => LANDING_CHARACTER_VALUES.includes(c.value)) : CHARACTER_TYPES).map(({ value, label }, index) => (
                   <SelectableTile
                     key={value}
                     selected={localCharacter.type === value && !customType}
