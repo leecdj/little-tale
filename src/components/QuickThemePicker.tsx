@@ -45,6 +45,8 @@ export function QuickThemePicker({
     <div className="w-full bg-card rounded-xl border border-border/60 shadow-xl ring-4 ring-card overflow-hidden px-5 sm:px-6 pt-5 sm:pt-6 pb-5">
       <StartSteps current={1} />
       <h2 className="mt-3 text-xl sm:text-2xl font-bold text-foreground break-keep">어떤 이야기를 만들까요?</h2>
+      {/* [2026-10-09 편집장] 첫 화면에서 «얼마나 걸리나»와 «두 길»을 먼저 말한다 — 고르는 것은 끝(③ 시작!)에서. */}
+      <p className="mt-1 text-sm text-muted-foreground break-keep">1분이면 동화가 나와요 · 아이와 함께 만들 수도 있어요</p>
 
       <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-2 lg:gap-3" role="group" aria-label="이야기 유형 고르기 — 누르면 바로 시작해요">
         {STORY_THEMES.map((t) => (

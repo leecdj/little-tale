@@ -545,7 +545,7 @@ const HomePage = () => {
                 >
                   {/* [2026-10-08] 「아이가 만든 동화」는 형광펜 밑줄, 「아이 속마음」은 그라데이션(편집장 — 밑줄 유지).
                       [2026-10-09 편집장] «생각 → 속마음», 그리고 «재우기 전»·«책»을 빼고 짧게 — 「아이가 만든 동화로, / 아이 속마음을 들어요.」 두 줄 고정(폰·데스크탑). */}
-                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이가 만든 동화</span>로,
+                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이가 주인공인 동화</span>로,
                 </span>
                 <span
                   className="ww-hero-weight block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
@@ -609,7 +609,8 @@ const HomePage = () => {
                     첫 화면에서 답할 질문이 다시 «얼마나 걸리나»가 됐다(FAQ 「약 15분 정도」와 같은 값). */}
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-primary-ink" />
-                  <span>15분 완성</span>
+                  {/* [2026-10-09 ADR-0067] 「15분 완성」 → 「1분이면 준비」 — 15분은 이제 «아이와 함께 만들기»만의 시간이다. */}
+                  <span>1분이면 준비</span>
                 </div>
                 {/* ⚠️ 폭 예산 — 세 장 합 = 118.5 + 88.2 + **79.9** + 간격 20×2 = **326.6px**
                     (2026-08-30 CDP 실측, 「모바일·PC」로 바꾼 뒤 값. 종전 340.8px).
@@ -797,7 +798,7 @@ const HomePage = () => {
                     샘플은 우리가 만든 것이고 작가 이름도 샘플용이다(표시광고 — 옛 「1,200+명」 배지를 걷은 것과 같은 이유).
                     「아이가 만들면 이런 책」은 «당신 아이의 책이 이렇게 된다»는 참인 말이다. */}
                 <p className="mt-4 text-sm text-muted-foreground break-keep">
-                  아이가 만들면 이런 책이 돼요 · <span className="font-bold text-primary">눌러 보세요</span>
+                  우리 아이가 주인공이면 이런 책이 돼요 · <span className="font-bold text-primary">눌러 보세요</span>
                 </p>
               </div>
 
@@ -845,7 +846,7 @@ const HomePage = () => {
                     샘플은 우리가 만든 것이고 작가 이름도 샘플용이다(표시광고 — 옛 「1,200+명」 배지를 걷은 것과 같은 이유).
                     「아이가 만들면 이런 책」은 «당신 아이의 책이 이렇게 된다»는 참인 말이다. */}
                 <p className="mt-4 text-sm text-muted-foreground break-keep">
-                  아이가 만들면 이런 책이 돼요 · <span className="font-bold text-primary">눌러 보세요</span>
+                  우리 아이가 주인공이면 이런 책이 돼요 · <span className="font-bold text-primary">눌러 보세요</span>
                 </p>
               </div>
           </div>
@@ -876,7 +877,7 @@ const HomePage = () => {
               “몰라” 대신,<br className="sm:hidden" />{' '}<span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 이야기가 나와요.</span>
             </p>
             <p className="mt-3 text-base sm:text-lg text-muted-foreground">
-              자기가 만든 주인공 얘기니까,{' '}<br className="sm:hidden" />아이가 먼저 말을 꺼내요.
+              자기가 주인공인 이야기니까,{' '}<br className="sm:hidden" />아이가 먼저 말을 꺼내요.
             </p>
           </div>
 
@@ -890,12 +891,13 @@ const HomePage = () => {
             {/* [2026-10-08 편집장] «아이가 만든»을 보이는 자리 — 그림 없는 글 카드 셋(주어는 전부 «아이가»). */}
             <div>
               <h2 className="ww-hero-weight text-center font-sans text-2xl sm:text-3xl font-bold tracking-tight text-foreground break-keep">
-                동화는 아이가 직접 만들어요
+                {/* [2026-10-09 ADR-0067] 「동화는 아이가 직접 만들어요」 → 지금의 두 길(1분 받기 · 함께 만들기)에 맞춘 순서. */}
+                오늘 밤, 이렇게 읽어요
               </h2>
               <ol className="mt-7 grid gap-3 sm:gap-4 md:grid-cols-3">
                 {([
-                  ['아이가 주인공을 정해요', '이름도, 모습도 아이가 정해요. 아이가 바로 그 책의 주인공이에요.'],
-                  ['아이가 고른 대로 이야기가 이어져요', '용을 도와줄까, 몰래 지나갈까? 아이의 선택이 그대로 다음 장면이 돼요.'],
+                  ['아이 이름과 모습을 골라요', '1분이면 준비 끝. 아이가 바로 그 책의 주인공이 돼요.'],
+                  ['동화를 함께 읽어요', '바로 받아 읽어도 되고, 아이가 고르는 대로 이야기를 함께 만들 수도 있어요.'],
                   ['마지막 장에서 속마음을 나눠요', '완성된 책 끝에 속마음 질문이 있어요. 부모님은 아이 대답을 들으면 돼요.'],
                 ] as const).map(([t, d], n) => (
                   <li key={t} className="flex gap-3 rounded-2xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/50 md:flex-col">
@@ -969,10 +971,8 @@ const HomePage = () => {
             오늘 밤, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 속마음</span>을 들어볼까요?
           </h2>
           <p className="mb-6 text-sm sm:text-base text-muted-foreground break-keep">
-            {isChatPaywallCopyEnabled()
-              ? '주인공과 이야기 앞부분은 무료예요.'
-              : '주인공과 이야기 앞부분 미리보기는 무료예요.'}{' '}
-            <br className="sm:hidden" />책을 완성할 때 9,900원이에요.
+            {/* [2026-10-09 ADR-0067] 두 길 모두에 참인 말 — 무료 범위는 길마다 달라 FAQ가 나눠 말한다. */}
+            무료로 시작해요.{' '}<br className="sm:hidden" />전체 동화책은 9,900원이에요.
           </p>
           {/* [2026-10-09 한 단계 시작] 시작 폼은 첫 화면으로 올라갔다 — 여기선 그리로 데려간다(폼은 한 곳에만 둔다). */}
           <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
@@ -1009,7 +1009,9 @@ const HomePage = () => {
                  * (Terms §2 ON — 무료 구간 = 대화 앞부분). 8조 어휘를 그대로 재사용한다.
                  */
                 a: isChatPaywallCopyEnabled()
-                  ? `캐릭터 만들기부터 이야기 만들기 대화의 앞부분까지 무료예요. 마음에 들면 그때 남은 이야기 만들기와 완성될 동화책 전체(모든 그림·읽어주기·책장 저장·링크 공유)를 ${DIGITAL_PRICE_LABEL}에 열 수 있어요. 카드 등록 없이 시작해요.`
+                  /* [2026-10-09 ADR-0067] 두 길을 나눠 말한다 — 「지금 바로 받기」는 책 앞부분, 「함께 만들기」는 대화 앞부분.
+                     🔒 장 수는 숫자로 쓰지 않는다(위 머리 주석 — 수량은 화면이 진실). */
+                  ? `「지금 바로 동화 받기」는 동화책 앞부분을, 「아이와 함께 만들기」는 이야기 만들기 대화의 앞부분까지 무료로 즐길 수 있어요. 마음에 들면 그때 완성될 동화책 전체(모든 그림·읽어주기·책장 저장·링크 공유)를 ${DIGITAL_PRICE_LABEL}에 열 수 있어요. 카드 등록 없이 시작해요.`
                   : `캐릭터 만들기부터 이야기 만들기(질문 전부), 표지와 앞부분 미리보기까지 무료예요. 마음에 들면 그때 전체 동화책(모든 그림·읽어주기·책장 저장·링크 공유)을 ${DIGITAL_PRICE_LABEL}에 열 수 있어요. 카드 등록 없이 시작해요.`,
               },
               // [2026-08-07] 부모-아이 연결 축 보강. 구 답은 "혼자서도"에서 끝나 카드뉴스가 파는
