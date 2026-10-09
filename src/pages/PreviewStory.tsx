@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { bookShellCopy } from "@/lib/bookShellCopy";
 import { BrandFace } from "@/components/ui/BrandFace";
-import { Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, X, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid, Play, Pause } from "lucide-react";
+import { Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, X, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid, Play, Pause, MessageCircleHeart } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
@@ -45,6 +45,7 @@ import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/sele
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
 import { restoreAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { isBookTalkEnabled } from "@/lib/bookTalkFlag";
+import { TALK_LABEL, TALK_LABEL_EN } from "@/lib/backMatterCopy";
 import { resolveTalkBook } from "@/lib/talk/resolveTalkBook";
 import { TALK_BOOKS_EN } from "@/content/talk/en";
 import { buildTalkLeaves } from "@/components/talk/talkPages";
@@ -3597,7 +3598,8 @@ const PreviewStory = () => {
                      그 위에 그려 접기 때문이다. 둘 다 보이면 접히는 장 뒤로 원본이 비쳐 두 겹으로 보인다.
                      지우지 않고 투명만 시키는 이유: 언마운트하면 react-pageflip이 리프를 다시 만들고
                      읽던 위치(`startPage`)가 흔들린다. 넓은 화면 전용이라 폰에선 그대로 보인다. */}
-              {storyPages.length > 0 && (
+              {/* [2026-10-09 편집장 «모바일 책 화면을 데모와 같은 모양으로»] 폰은 액자(보드·금테)를 두지 않는다 — 데모처럼 그림이 폭을 채운다. */}
+              {storyPages.length > 0 && !isMobile && (
                 <>
                   <div
                     className={cn(
@@ -3918,8 +3920,64 @@ const PreviewStory = () => {
 
             {/* 읽기 몰입(크게 보기) — 하단 바를 숨기는 대신, 책 위에 떠 있는 반투명 미니 컨트롤을 남긴다.
                 이전/다음(넘김) + 작게보기(복귀). 작은 크기라 책을 거의 안 가린다. 모바일·가로(short) 공통. */}
+            {/* [2026-10-09 편집장 «모바일은 데모(샘플 동화책) 형식과 같게»] 세로 폰 기본 조작줄 = 데모와 같은 한 줄
+                ‹ ▶ 목소리▾ 속마음 질문 › (52px · 같은 간격). 가로 폰(short)은 아래 종전 알약을 쓴다.
+                🔴 ▶는 하단 바의 `ReadAloudPlayer` **하나**를 원격으로 누른다(인스턴스 둘 = 목소리 겹침, 아래 알약 주석).
+                「속마음 질문」: 결제 전엔 잠금 쪽(무료 다음 쪽 — D안 잠금 화면)으로, 결제 후엔 뒤장 첫 쪽(속마음 질문 1)으로. */}
             {storyPages.length > 0 && controlsHidden && (
-              <div className="flex md:hidden short:flex fixed bottom-3 left-1/2 -translate-x-1/2 z-30 items-center gap-1.5 rounded-full bg-card/80 backdrop-blur-md border border-border/50 shadow-lg px-2 py-1.5">
+              <div className="flex md:hidden short:hidden fixed bottom-0 inset-x-0 z-30 items-center justify-between gap-1.5 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] bg-[hsl(var(--background))]">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={goToPrev}
+                  disabled={currentPage === 0}
+                  aria-label={bookLang === "en" ? "Previous page" : "이전 페이지"}
+                  className="h-[52px] w-[52px] shrink-0 rounded-full bg-card shadow-md touch-target-lg"
+                >
+                  <ChevronLeft className="h-5 w-5" aria-hidden />
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => readAloudRef.current?.toggle()}
+                  disabled={inAppendix}
+                  aria-label={readAloudPlaying ? shell.pause : shell.readAloud}
+                  className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_16px_hsl(var(--primary)/.4)] active:scale-95 transition disabled:opacity-40 touch-target-lg"
+                >
+                  {readAloudPlaying ? <Pause className="h-5 w-5" aria-hidden /> : <Play className="h-5 w-5" aria-hidden />}
+                </button>
+                <PersonaPicker
+                  language={bookLang}
+                  selected={persona}
+                  onSelect={setPersona}
+                  locked={!hasPaidDigital && readStoryPage > FREE_PREVIEW_PAGES}
+                />
+                {isBookTalkEnabled() && (!hasPaidDigital || talkCount > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => handleBarJump(hasPaidDigital ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : FREE_PREVIEW_PAGES + 1)}
+                    className="flex h-[52px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-primary/50 bg-card px-2.5 min-[380px]:px-3 text-sm font-bold text-primary shadow-sm [&>svg]:hidden min-[380px]:[&>svg]:block"
+                  >
+                    <MessageCircleHeart aria-hidden className="h-4 w-4" />
+                    {bookLang === "en" ? TALK_LABEL_EN : TALK_LABEL}
+                  </button>
+                )}
+                {!bookClosed && (
+                  <Button
+                    size="icon"
+                    onClick={handleGoToNext}
+                    disabled={currentPage >= totalBookPages - 1}
+                    aria-label={bookLang === "en" ? "Next page" : "다음 페이지"}
+                    className="relative h-[52px] w-[52px] shrink-0 rounded-full bg-primary text-primary-foreground shadow-[0_6px_16px_hsl(var(--primary)/.5)] touch-target-lg"
+                  >
+                    <ChevronRight className="h-5 w-5" aria-hidden />
+                    {showLockOnNext && <Lock className="absolute -top-0.5 -right-0.5 h-3 w-3 text-primary-foreground" aria-hidden />}
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {storyPages.length > 0 && controlsHidden && (
+              <div className="hidden short:flex fixed bottom-3 left-1/2 -translate-x-1/2 z-30 items-center gap-1.5 rounded-full bg-card/80 backdrop-blur-md border border-border/50 shadow-lg px-2 py-1.5">
                 <button
                   type="button"
                   onClick={goToPrev}
