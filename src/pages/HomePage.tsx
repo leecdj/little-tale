@@ -20,7 +20,7 @@ import { isBookTalkEnabled } from '@/lib/bookTalkFlag';
 import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
-import { StoryDetailsCard } from '@/components/StoryDetailsCard';
+import { QuickThemePicker } from '@/components/QuickThemePicker';
 import { WaveDivider } from '@/components/WaveDivider';
 import { LandingTalkSpread } from '@/components/LandingTalkSpread';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
@@ -69,6 +69,7 @@ const HomePage = () => {
   const [characterState, setCharacter] = useState<Character | null>(null);
   const character = characterState;
   const [theme, setTheme] = useState('');
+  /* [2026-10-09 편집장] 언어 기본은 **한국어**(브라우저 언어와 무관). 영어는 첫 화면 작은 토글로 고른다. */
   const [language, setLanguage] = useState('ko');
   /** UI에서 레벨 선택 제거 — 기본 sprout(4-6세). StoryStudio·API는 storyLevel || 'sprout' 폴백. */
   const defaultStoryLevel = 'sprout';
@@ -426,7 +427,7 @@ const HomePage = () => {
                  줄겠지»라고 생각하면 틀린다.
               ⚠️ 카드 구성을 바꾸면 **세 단계를 두 폭(1024·1440)에서 전부** 다시 재고 이 값을
                  갱신할 것. 딱 맞추지 말 것 — 서브픽셀·폰트 힌팅·줌으로 몇 px은 쉽게 뒤집힌다. */}
-          <div className="grid lg:grid-cols-[1fr,1fr] gap-8 lg:gap-14 items-start lg:items-center lg:pt-16 lg:pb-6">
+          <div className="grid lg:grid-cols-[1fr,1fr] gap-8 lg:gap-x-14 lg:gap-y-10 items-start lg:pt-16 lg:pb-6">
             {/* Text — always first */}
             {/* 정렬은 그리드 규칙으로만 — 과거 lg:mt-[4.2cm](물리 단위 매직넘버)로 우측 카드에
                 억지로 맞췄으나, 한 창 크기에서만 맞고 스텝1↔2 카드 높이 변화 때 어긋났으며
@@ -486,7 +487,11 @@ const HomePage = () => {
                 🟢 부수 효과: 「열 높이가 ±N 바뀌면 이 값은 ∓N/2 따라간다」는 **손으로 다시
                    재야 하는 숙제가 사라진다.** 카드 높이가 변해도 centering이 알아서 따라간다.
                 🔴 되살리려거든 그 전에 묻는다 — 되살리는 순간 그 숙제도 같이 돌아온다. */}
-            <div>
+            {/* [2026-10-09 편집장 «데스크탑은 동화책 데모와 선택지 자리를 바꾸자»] 데스크탑에서 이 칸은 `contents`로 풀려
+                자식이 바깥 그리드에 직접 선다: 왼쪽 = 제목(위) + 표지·속마음(아래) · 오른쪽 = 시작 카드(두 줄 걸침).
+                폰은 그대로 한 줄 흐름(제목 → 시작 카드 → 표지)이다. 시작 폼은 여전히 한 곳뿐이다(`creationRef`). */}
+            <div className="lg:contents">
+              <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
               {/* 소셜프루프 배지 자리 — 실사용자 수치 확보 전까지 비움.
                   구 "1,200+명" 배지는 pre-launch 허위 표시(표시광고법 리스크)라 제거
                   (2026-07-29 마케팅 감사 F1). 실측 수치가 생기면 서버 카운터 기반으로 복원한다. */}
@@ -562,6 +567,8 @@ const HomePage = () => {
                   배지가 중간에 떠 있어도 됐지만, 지금은 아래가 «물건»이다. 배지를 제목 쪽으로
                   붙여 «제목 + 배지»를 한 덩어리로 만들고, 그 덩어리와 표지 사이를 36px(`mt-9`)로
                   벌려 둘을 가른다. 두 값은 **한 쌍이다** — 하나만 바꾸면 덩어리가 도로 풀린다. */}
+              {/* [2026-10-09 편집장] 데스크탑에서 한때 걷었다가 **되살렸다** — 시작 카드가 오른쪽으로 가서 왼쪽 칸이 비었고,
+                  「한국어·영어 · 15분 완성」은 남아야 할 안심 신호다(편집장). */}
               <div className="mt-6 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-lg sm:font-bold text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-primary-ink" />
@@ -709,14 +716,31 @@ const HomePage = () => {
                   것뿐이라 표지 자체의 자리는 안 움직인다(버튼이 칸의 폭을 정한다). */}
               {/* [2026-10-08 랜딩 개편] 히어로 표지·속마음 카드 — 폰(아래)과 데스크탑(그 아래) 둘 다. */}
               {/* [2026-10-08 랜딩 재배치] 첫 화면엔 버튼 하나 — 누르면 맨 아래 «시작» 섹션의 폼으로 내려간다. */}
-              <div className="mt-8 flex flex-col items-center sm:items-start gap-2.5">
-                <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
-                  <BookOpen className="w-5 h-5 mr-2" />
-                  오늘 밤 이야기 만들기
-                </Button>
-                <p className="hidden sm:block text-sm text-muted-foreground break-keep">
-                  {isChatPaywallCopyEnabled() ? '주인공과 이야기 앞부분은 무료예요.' : '주인공과 이야기 앞부분 미리보기는 무료예요.'}
-                </p>
+              {/* [2026-10-09 편집장 «랜딩 한 단계 시작»] 「오늘 밤 이야기 만들기」 버튼(→ 맨 아래 폼으로 스크롤) 자리에
+                  **시작 폼 자체**가 온다. 테마 타일을 누르면 이 자리에서 주인공 카드(이름·모습 → 이야기 시작!)로 넘어간다.
+                  근거: 광고 방문 98~99%가 시작 전 이탈 — 종전엔 스크롤 1번 + 화면 2장 + 입력 4개였다.
+                  🔴 시작 폼은 **이 한 곳**뿐이다 — 아래 섹션의 버튼들은 여기로 올라온다(`creationRef`). 두 벌을 두면 단계 상태가 갈린다. */}
+              </div>
+              <div ref={creationRef} id="create" className="mt-8 lg:mt-0 scroll-mt-20 text-left lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center">
+                {step === 1 && (
+                  <QuickThemePicker
+                    theme={theme}
+                    language={language}
+                    setLanguage={setLanguage}
+                    onPick={(t) => { setTheme(t); handleThemePicked(); }}
+                    freeNote={isChatPaywallCopyEnabled() ? '주인공과 이야기 앞부분은 무료예요' : '주인공과 이야기 앞부분 미리보기는 무료예요'}
+                  />
+                )}
+                {step === 2 && (
+                  <BookCreationCard
+                    character={character}
+                    setCharacter={setCharacter}
+                    onNext={handleCharacterDone}
+                    stepCurrent={2}
+                    finishLabel="이야기 시작!"
+                    onBack={handleBackToStep1}
+                  />
+                )}
               </div>
               <div className="lg:hidden mx-auto sm:mx-0 mt-9 flex w-fit flex-col items-center">
                 <div className="flex w-fit flex-col items-center">
@@ -761,7 +785,7 @@ const HomePage = () => {
             </div>
 
             {/* [2026-10-08 랜딩 재배치] 데스크탑 오른쪽 칸 = 표지 + 속마음 카드(종전 폼 자리). 폼은 맨 아래 «시작» 섹션으로. */}
-              <div className="hidden lg:flex w-fit flex-col items-center justify-self-center">
+              <div className="hidden lg:flex w-fit flex-col items-center justify-self-center lg:col-start-1 lg:row-start-2 lg:self-start">
                 <div className="flex w-fit flex-col items-center">
                   {/* [2026-10-08 편집장] 표지를 누르면 **그 책이 바로 열린다**(샘플 팝업) — 종전 「샘플 동화책 보기」 버튼(아래 섹션으로
                       스크롤)을 걷었다. 가운데 권엔 손 배지로 «눌러도 된다»를 말한다. */}
@@ -797,7 +821,7 @@ const HomePage = () => {
                     ))}
                   </div>
                 </div>
-                <HeroTalkCard />
+                {/* [2026-10-09 편집장] 데스크탑 표지 아래 속마음 카드는 걷는다(«히어로가 너무 많다»). 폰의 간단 카드는 그대로. */}
               </div>
           </div>
         </div>
@@ -858,13 +882,8 @@ const HomePage = () => {
                   </li>
                 ))}
               </ol>
-              <div className="mt-8 flex flex-col items-center gap-2.5">
-                <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
-                  <BookOpen className="w-5 h-5 mr-2" />
-                  오늘 밤 이야기 만들기
-                </Button>
-                <p className="text-sm text-muted-foreground break-keep">15분이면 한 권 완성 · 미리보기 무료 · 완성할 때 9,900원</p>
-              </div>
+              {/* [2026-10-09 편집장] 이 섹션 아래 「오늘 밤 이야기 만들기」 버튼과 「15분이면 한 권 완성 · 미리보기 무료 · 완성할 때 9,900원」 줄을 걷었다 —
+                  시작 폼이 첫 화면에 있고 맨 아래 「오늘 밤, 아이 속마음을 들어볼까요?」가 같은 역할(가격 고지 포함)을 한다. */}
             </div>
         </div>
       </section>
@@ -919,8 +938,8 @@ const HomePage = () => {
                  폰에서는 br이 줄을 바꾸므로 끝 공백은 보이지 않는다. */}
           {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).
               "무료·결제 나중" 메시지는 바로 위 본문과 FAQ 가격 문항이 이미 전달한다. */}
-          {/* [2026-10-08 랜딩 재배치] 주인공 만들기 폼이 여기로 왔다 — 부모가 다 이해한 뒤에 이름을 묻는다.
-              첫 화면 버튼·TopNav 「시작하기」가 이 폼으로 내려온다(creationRef). */}
+          {/* [2026-10-09 한 단계 시작] 종전(10-08)엔 시작 폼이 여기 있었다 — 이제 첫 화면에 있고(creationRef),
+              여기와 TopNav 「시작하기」는 그리로 올라간다. */}
           <h2 className="ww-hero-weight font-sans text-2xl sm:text-4xl font-bold tracking-tight mb-2 text-foreground break-keep">
             오늘 밤, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 속마음</span>을 들어볼까요?
           </h2>
@@ -930,32 +949,11 @@ const HomePage = () => {
               : '주인공과 이야기 앞부분 미리보기는 무료예요.'}{' '}
             <br className="sm:hidden" />책을 완성할 때 9,900원이에요.
           </p>
-          <div className="text-left">
-            <div ref={creationRef} id="create" className="scroll-mt-20">
-              {/* [2026-10-08 편집장] **테마 먼저** — 1단계 이야기 방향(테마·언어) → 2단계 주인공(이름·모습) → 바로 시작.
-                  가장 신나는 고르기를 입구에 둔다. 측정: creation_form_started → story_start_clicked 전후 비교. */}
-              {step === 1 && (
-                <StoryDetailsCard
-                  first
-                  character={character}
-                  theme={theme} setTheme={setTheme}
-                  language={language} setLanguage={setLanguage}
-                  onBack={() => {}}
-                  onStartStory={handleThemePicked}
-                />
-              )}
-              {step === 2 && (
-                <BookCreationCard
-                  character={character}
-                  setCharacter={setCharacter}
-                  onNext={handleCharacterDone}
-                  stepCurrent={2}
-                  finishLabel="이야기 시작!"
-                  onBack={handleBackToStep1}
-                />
-              )}
-            </div>
-          </div>
+          {/* [2026-10-09 한 단계 시작] 시작 폼은 첫 화면으로 올라갔다 — 여기선 그리로 데려간다(폼은 한 곳에만 둔다). */}
+          <Button size="lg" variant="hero" onClick={scrollToCreation} className="text-lg px-8">
+            <BookOpen className="w-5 h-5 mr-2" />
+            오늘 밤 이야기 만들기
+          </Button>
         </div>
       </section>
       <WaveDivider fillClass="fill-peach/50" flip />

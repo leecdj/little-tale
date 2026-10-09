@@ -67,6 +67,8 @@ export const FUNNEL_SIDE_BRANCHES: readonly string[] = [
    * 바로 이름을 적는 사람이 많다. 차례에 두면 `방문 100 → 버튼 15 → 폼 50`이 「85% 그만둠」 가짜 구멍으로 뜬다.
    */
   'landing_engaged',
+  /** [2026-10-09] 이름 적음 — 테마 탭(주인공 만들기 시작)과 시작 사이의 칸. 데이터가 쌓이면 차례로 올린다(배포 첫날 가짜 구멍 방지). */
+  'name_entered',
   'landing_cta_clicked',
   /** [2026-10-09] 데모(샘플 동화책)는 모두가 거치는 칸이 아니다 — 열어 본 사람·세 장 넘긴 사람. */
   'demo_opened',
