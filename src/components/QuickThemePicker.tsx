@@ -41,8 +41,6 @@ export function QuickThemePicker({
     <div className="w-full bg-card rounded-xl border border-border/60 shadow-xl ring-4 ring-card overflow-hidden px-5 sm:px-6 pt-5 sm:pt-6 pb-5">
       <StartSteps current={1} lang={lang} />
       <h2 className="mt-3 text-xl sm:text-2xl font-bold text-foreground break-keep">{copy.themeTitle}</h2>
-      {/* [2026-10-09 편집장] 첫 화면에서 «얼마나 걸리나»와 «두 길»을 먼저 말한다 — 고르는 것은 끝(③ 시작!)에서. */}
-      <p className="mt-1 text-sm text-muted-foreground break-keep">{copy.themeSub}</p>
 
       <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-2 lg:gap-3" role="group" aria-label={copy.themeGroupAria}>
         {STORY_THEMES.map((t) => (
