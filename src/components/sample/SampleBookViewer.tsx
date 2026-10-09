@@ -33,7 +33,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import HTMLFlipBook from "react-pageflip";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, MessageCircleHeart, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ImagePage,
@@ -214,7 +214,11 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
    * 그림은 1:1 그대로라(2026-09-04 판정) 늘어난 높이가 전부 본문 칸으로 간다. 넘기기는 아래 ‹ › 버튼이 진다.
    */
   const phoneNoStrip = mobileSpread && !tabletSingle;
-  const vh = panelH ?? ((typeof window !== "undefined" ? window.innerHeight : 768) - HEADER_PX);
+  /** [2026-10-09] 「속마음 질문 보기」 줄의 몫(버튼 44 + 간격 12). 그 줄이 서는 책에서만 리프 높이에서 뺀다. */
+  const JUMP_ROW_PX = 56;
+  /* 데스크탑·태블릿은 버튼이 쪽 칸 줄 옆에 붙어 새 줄을 안 만든다 — 폰(줄 없음)만 한 줄을 뺀다. */
+  const jumpRowPx = phoneNoStrip && !!appendixWords && talkCount > 0 ? JUMP_ROW_PX : 0;
+  const vh = (panelH ?? ((typeof window !== "undefined" ? window.innerHeight : 768) - HEADER_PX)) - jumpRowPx;
   /**
    * 🔴 **판형이 치수를 고른다 — `isMobile`이 아니다.** 두 함수를 «둘 다» 부르고 `isMobile`로
    *    고르면 태블릿 세로에서 축이 갈린다(`PreviewStory`가 2026-09-04에 같은 이유로 정리했다).
@@ -285,10 +289,63 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
    */
   const inAppendix = !!appendixWords && readStoryPage >= appendixEntryPage(STORYBOOK_PAGE_COUNT);
 
+  /**
+   * [2026-10-09 편집장 «데모에서 속마음 질문 페이지까지 가기 힘들다 — 버튼 하나로 책이 빠르게 넘어가듯이»]
+   * 「속마음 질문 보기」 — 이 제품이 파는 것(책 끝의 속마음 질문)을 데모 첫 탭에 보이게 한다. 폰·데스크탑 둘 다.
+   *
+   * 🔴 넘김 애니메이션(780ms)을 열 번 잇지 않는다 — 8초가 걸린다. 대신 **즉시 넘김(`turnToPage`)을 60ms 간격으로**
+   *    훑어 «책장이 촤라락 넘어가는» 인상을 주고, 마지막 한 장만 진짜 넘김으로 착지한다(`goToPage`와 같은 착지 문법 —
+   *    `flip(page)`는 먼 거리에서 엉뚱한 쪽에 앉는다).
+   */
+  const talkEntryPage = appendixEntryPage(STORYBOOK_PAGE_COUNT);
+  const canJumpToTalk = !!appendixWords && talkCount > 0;
+  const [riffling, setRiffling] = useState(false);
+  const riffleTimerRef = useRef<number | null>(null);
+  useEffect(() => () => { if (riffleTimerRef.current !== null) window.clearTimeout(riffleTimerRef.current); }, []);
+  const jumpToTalk = () => {
+    const pf = flipRef.current?.pageFlip?.();
+    if (!pf || riffling) return;
+    /* 읽어주기 중이면 멈춘다 — 훑는 동안 목소리가 엉뚱한 쪽을 읽는다. */
+    if (readAloudPlaying) readAloudRef.current?.toggle();
+    const step = mobileSpread ? 1 : 2;
+    const target = storyPageToFlipIndex(talkEntryPage, mobileSpread);
+    const landing = Math.max(0, target - step);
+    let i = pf.getCurrentPageIndex();
+    if (i >= target) { goToPage(talkEntryPage); return; }
+    setRiffling(true);
+    const tick = () => {
+      i = Math.min(landing, i + step);
+      pf.turnToPage(i);
+      if (i < landing) { riffleTimerRef.current = window.setTimeout(tick, 60); return; }
+      riffleTimerRef.current = window.setTimeout(() => { pf.flipNext(); setRiffling(false); }, 60);
+    };
+    tick();
+  };
+
   const ttsPages = useMemo(
     () => book.pages.map((p) => ({ number: p.number, content: p.content })),
     [book],
   );
+
+  /* 「속마음 질문 보기 / 처음부터 보기」 — 폰은 컨트롤 위 한 줄, 데스크탑은 쪽 칸 줄 옆(새 줄을 만들면 팝업 밖으로 밀린다 — 1440×900 실측). */
+  const jumpButton = canJumpToTalk ? (
+    <button
+      type="button"
+      onClick={() => {
+        if (readStoryPage < talkEntryPage) { jumpToTalk(); return; }
+        if (readAloudPlaying) readAloudRef.current?.toggle();
+        flipRef.current?.pageFlip?.()?.turnToPage(0);
+        setCurrentLeaf(0);
+      }}
+      disabled={riffling}
+      className="mx-auto sm:mr-0 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-primary/50 bg-card px-4 text-sm font-bold text-primary shadow-sm transition-colors hover:bg-primary/10 disabled:opacity-60"
+    >
+      {readStoryPage < talkEntryPage ? <MessageCircleHeart aria-hidden className="h-4 w-4" /> : <RotateCcw aria-hidden className="h-4 w-4" />}
+      {readStoryPage < talkEntryPage
+        ? (lang === "en" ? "Jump to the heart-to-heart questions" : "속마음 질문 보기")
+        : (lang === "en" ? "Back to the start" : "처음부터 보기")}
+    </button>
+  ) : null;
 
   return (
     <div className="flex flex-col items-center">
@@ -488,7 +545,8 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
           그 안에 안 들어가 **부록 칸이 잘렸다**(실측 2026-09-04) — 부록이 있다는 사실 자체가
           스트립의 몫인데 그게 안 보이면 바를 단 이유가 없다. 폰에서는 책이 좁으므로 같이 좁아진다. */}
       <div className="mt-4 flex w-full flex-col gap-3" style={{ maxWidth: spreadPx }}>
-        {!phoneNoStrip && <PageStrip
+        {phoneNoStrip && jumpButton}
+        {!phoneNoStrip && <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2"><PageStrip
           currentPage={readStoryPage}
           storyPageCount={STORYBOOK_PAGE_COUNT}
           freePreviewPages={FREE_PREVIEW_PAGES}
@@ -503,7 +561,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
           talkCount={appendixWords ? talkCount : 0}
           appendixEntry={appendixWords ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
           onJump={goToPage}
-        />}
+        />{jumpButton}</div>}
 
         <div className="flex items-center gap-2.5 sm:gap-3">
           <Button
