@@ -11,6 +11,7 @@ import { ProgressStars } from '@/components/ui/ProgressStars';
 import { trackFunnel } from '@/lib/funnelClient';
 import { useAuth } from '@/hooks/useAuth';
 import { BrandFace } from '@/components/ui/BrandFace';
+import { StartSteps } from '@/components/StartSteps';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { isCompanionChatEnabled } from '@/lib/companionFlag';
 // [S14] 선택지 데이터·하이드레이션 로직은 순수 lib — 컴포넌트 테스트 인프라 부재 보완
@@ -173,8 +174,13 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
         <div className="flex items-center gap-3 mb-3">
           {/* 43 = 36 × 1.2 (편집장 판정 2026-08-03). 3단계 StoryDetailsCard와 같은 값을 쓴다 —
               한쪽만 바꾸면 1·2단계와 3단계에서 얼굴이 커졌다 작아진다. */}
-          <BrandFace size={43} />
-          <ProgressStars total={SKIP_SIGNATURE_STEP ? 2 : 3} current={stepCurrent ?? (creationStep === 'name' ? 1 : 2)} />
+          {/* [2026-10-09 편집장 «1·2단계 스타일 통일»] 랜딩 시작 폼(`finishLabel`)에서는 얼굴·별 대신 첫 화면과 같은 세 걸음 띠. */}
+          {finishLabel ? <StartSteps current={2} /> : (
+            <>
+              <BrandFace size={43} />
+              <ProgressStars total={SKIP_SIGNATURE_STEP ? 2 : 3} current={stepCurrent ?? (creationStep === 'name' ? 1 : 2)} />
+            </>
+          )}
         </div>
         {/* 부제 삭제(사용자 판정 2026-07-31) — 제목이 이미 무엇을 하는 화면인지 말한다.
             한 줄 더 얹으면 설명이지 안내가 아니고, 아래 프리뷰가 진짜 안내다. */}

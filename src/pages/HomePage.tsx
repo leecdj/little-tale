@@ -21,7 +21,6 @@ import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelCli
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { QuickThemePicker } from '@/components/QuickThemePicker';
-import { defaultStoryLanguage } from '@/lib/defaultStoryLanguage';
 import { WaveDivider } from '@/components/WaveDivider';
 import { LandingTalkSpread } from '@/components/LandingTalkSpread';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
@@ -70,8 +69,8 @@ const HomePage = () => {
   const [characterState, setCharacter] = useState<Character | null>(null);
   const character = characterState;
   const [theme, setTheme] = useState('');
-  /* [2026-10-09 한 단계 시작] 언어는 미리 고른다 — 브라우저가 영어면 English(`defaultStoryLanguage`). */
-  const [language, setLanguage] = useState<string>(() => defaultStoryLanguage());
+  /* [2026-10-09 편집장] 언어 기본은 **한국어**(브라우저 언어와 무관). 영어는 첫 화면 작은 토글로 고른다. */
+  const [language, setLanguage] = useState('ko');
   /** UI에서 레벨 선택 제거 — 기본 sprout(4-6세). StoryStudio·API는 storyLevel || 'sprout' 폴백. */
   const defaultStoryLevel = 'sprout';
   /** 책 뒤 시연 섹션 제목 — 두 절 전부가 단일 소스에서 온다(`backMatterCopy.ts` · Task 17). */
