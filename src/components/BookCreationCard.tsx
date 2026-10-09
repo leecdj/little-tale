@@ -329,30 +329,38 @@ className="sm:min-h-[88px] sm:p-2"
             {finishLabel && (
               <div className="space-y-2.5">
                 <Label className="text-base font-semibold text-foreground">좋아하는 색</Label>
-                <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
-                  {ACCENT_COLORS.map((c) => (
-                    <SelectableTile
-                      key={c.value}
-                      layout="chip"
-                      selected={localCharacter.accentColor === c.value}
-                      onClick={() => setLocalCharacter((prev) => ({ ...prev, accentColor: prev.accentColor === c.value ? undefined : c.value }))}
-                      className="justify-center gap-1 px-1 sm:gap-2 sm:px-3"
-                      labelClassName="text-sm sm:text-base"
-                      icon={<span className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full", c.className)} />}
-                      label={c.value}
-                    />
-                  ))}
+                {/* 🔴 한 줄 동그라미(글자 없음) — 이름표 칩 10개(2줄)는 카드를 ~100px 늘려 «복잡하다»(편집장). 색은 이름 없이 읽힌다.
+                    이름은 aria-label·title로만 진다(스크린리더·롱프레스). */}
+                <div className="grid grid-cols-10 gap-1.5 sm:gap-2 sm:max-w-[420px]" role="radiogroup" aria-label="좋아하는 색 — 고르지 않아도 돼요">
+                  {ACCENT_COLORS.map((c) => {
+                    const on = localCharacter.accentColor === c.value;
+                    return (
+                      <button
+                        key={c.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        aria-label={c.value}
+                        title={c.value}
+                        onClick={() => setLocalCharacter((prev) => ({ ...prev, accentColor: prev.accentColor === c.value ? undefined : c.value }))}
+                        className={cn(
+                          'aspect-square w-full rounded-full transition-transform active:scale-90',
+                          c.className,
+                          on ? 'ring-[3px] ring-primary ring-offset-2 ring-offset-card' : 'ring-1 ring-black/10',
+                        )}
+                      />
+                    );
+                  })}
                 </div>
-                <p className="text-xs text-muted-foreground break-keep">고른 친구와 색으로 동화책 그림을 새로 그려요</p>
+                <p className="text-xs text-muted-foreground break-keep">고른 친구와 색으로 동화책 주인공을 그려요</p>
               </div>
             )}
 
             {/* Next button — full width, prominent. 테마 먼저 흐름에선 뒤로(테마) + 마무리 문구. */}
             {/* [2026-10-08 테마 먼저] 이 카드가 마지막 단계일 때 — 로그인 전 안심 한 줄을 시작 버튼 바로 위에.
                 위치·문구는 종전 StoryDetailsCard 마지막 단계의 것을 그대로 옮겼다(PR#1178 되돌림 판정 — 버튼 바로 위). */}
-            {finishLabel && !authLoading && !isLoggedIn && (
-              <p className="text-center text-xs text-muted-foreground break-keep">고른 주인공 그대로 이어가요</p>
-            )}
+            {/* [2026-10-09 편집장 «너무 복잡하다»] 「고른 주인공 그대로 이어가요」(로그인 전 안심 줄)는 랜딩에서 걷었다 —
+                바로 위 「고른 친구와 색으로 동화책 주인공을 그려요」와 같은 말을 두 번 했다. 다른 진입엔 원래 없던 줄이다. */}
             <div className="flex gap-3">
               {onBack && (
                 <Button

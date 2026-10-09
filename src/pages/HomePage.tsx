@@ -808,7 +808,7 @@ const HomePage = () => {
                           i === 1 ? 'z-10 scale-[1.06]' : i === 0 ? '-rotate-6' : 'rotate-6',
                         )}
                       >
-                        <SampleCoverArt book={book} sizeClassName="w-[132px] h-[132px] xl:w-[152px] xl:h-[152px]" />
+                        <SampleCoverArt book={book} sizeClassName="w-[148px] h-[148px] xl:w-[176px] xl:h-[176px]" />
                         {i === 1 && (
                           <>
                             <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
