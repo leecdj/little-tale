@@ -2397,10 +2397,15 @@ const PreviewStory = () => {
       quickPersistingRef.current = true;
       clearQuickDraft(sessionStorage);
       void (async () => {
-        const made = await persistQuickDraft(
+        let made: Awaited<ReturnType<typeof persistQuickDraft>> = null;
+        try {
+        made = await persistQuickDraft(
           quickDraft,
           (storyPayloadRef.current as { visualAnchorBible?: unknown } | null)?.visualAnchorBible as Parameters<typeof persistQuickDraft>[1],
         );
+        } catch (e) {
+          console.error("[quick] 초안 저장 중 예외:", e); // 아래 !made 경로로 — 표식을 풀고 초안을 되돌린다
+        }
         if (!made) {
           saveQuickDraft(sessionStorage, quickDraft); // 다시 누르면 다시 시도할 수 있게 되돌린다
           quickPersistingRef.current = false;
