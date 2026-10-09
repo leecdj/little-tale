@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { emailFromAuthHeader, isInternalRequest, INTERNAL_EMAILS } from "./internalAccounts.ts";
+import { emailFromAuthHeader, isInternalRequest, isNonProductionOrigin, INTERNAL_EMAILS } from "./internalAccounts.ts";
 
 const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const jwt = (payload: unknown) => `${b64url({ alg: "HS256" })}.${b64url(payload)}.sig`;
@@ -25,4 +25,20 @@ test("운영자 요청만 internal — 다른 사용자·익명·헤더 없음·
   assert.equal(isInternalRequest(req()), false);
   assert.equal(isInternalRequest(req("Bearer not-a-jwt")), false);
   assert.equal(isInternalRequest(undefined), false, "req를 안 넘긴 호출부는 종전처럼 센다");
+});
+
+const fromOrigin = (origin: string) => new Request("https://x.test/fn", { headers: { Origin: origin } });
+
+test("실서비스가 아닌 주소(로컬·미리보기)에서 온 요청은 세지 않는다 — 2026-10-09 정합 감사", () => {
+  assert.equal(isInternalRequest(fromOrigin("http://localhost:8455")), true);
+  assert.equal(isInternalRequest(fromOrigin("http://127.0.0.1:5173")), true);
+  assert.equal(isInternalRequest(fromOrigin("https://wonder-words-ai-git-feat-x.vercel.app")), true);
+  assert.equal(isInternalRequest(fromOrigin("https://littletale.co.kr")), false);
+  assert.equal(isInternalRequest(fromOrigin("https://www.littletale.co.kr")), false);
+  assert.equal(isInternalRequest(fromOrigin("not a url")), true, "깨진 Origin은 실서비스가 아니다");
+});
+
+test("Origin이 없는 요청(서버끼리 — 결제 웹훅)은 센다", () => {
+  assert.equal(isNonProductionOrigin(req()), false);
+  assert.equal(isNonProductionOrigin(undefined), false);
 });

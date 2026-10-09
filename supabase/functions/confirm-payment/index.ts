@@ -288,7 +288,7 @@ serve(async (req) => {
        *    실리는 것은 채널 라벨뿐이고 개인을 가리킬 수 없다. mock 모드엔 원장이 없어
        *    `undefined` → `direct`로 접힌다 = **오늘과 같은 동작**(무회귀).
        */
-      const paidSource = normalizeFunnelSource(orderFunnelSource);
+      const paidSource = normalizeFunnelSource(orderFunnelSource, { stored: true });
       skipFunnel || bumpFunnel("payment_confirmed", { source: paidSource });
     }
     return successResponse({ ok: true, storyId: targetStoryId, mock: mockMode });

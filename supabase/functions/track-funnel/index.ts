@@ -5,6 +5,7 @@ import { errorResponse, successResponse } from "../_shared/response.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { isInternalRequest } from "../_shared/internalAccounts.ts";
 import { normalizeClientFunnelInput } from "../_shared/clientFunnelStages.ts";
+import { admitFunnelSource } from "../_shared/funnelSourceAdmit.ts";
 import { enforceRateLimit, type Limits } from "../_shared/rateLimit.ts";
 
 /**
@@ -93,9 +94,13 @@ serve(async (req) => {
     if (input === null) return errorResponse("unknown stage", 400);
 
     // ── 3. 카운터 (PII 0 — 넘기는 것은 단계 이름과 집계 축뿐, 식별자 0) ──
+    /* [2026-10-09 정합 감사] 목록 밖 꼬리표는 하루 상한 안에서 제 이름으로 센다(`funnelSourceAdmit.ts`). */
+    const source = skipFunnel
+      ? input.source
+      : await admitFunnelSource(admin, (body as { source?: unknown } | null)?.source, input.source);
     skipFunnel || bumpFunnel(input.stage, {
       hour: input.hour,
-      source: input.source,
+      source,
       variant: input.variant,
       market: input.market,
     });

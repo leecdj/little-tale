@@ -12,7 +12,7 @@
  *
  * DESIGN.md 준수: 토큰만(하드코딩 hex 0) · 이모지 0(lucide) · 다크모드 없음 · 터치 타깃 ≥44px.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, ArrowLeft, RefreshCw, TrendingDown, TrendingUp, Minus, ShieldAlert,
@@ -26,17 +26,18 @@ import { activeExperiment, experimentMetric, experimentVerdict } from '@/lib/exp
 import {
   AdminForbiddenError, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
-  fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
+  fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceFunnel, fetchThemeStats,
   fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, fetchQuestionDropoff, hourInZone, bookLangDemand,
   fetchGameFunnel, inputStartVerdict, type GameFunnel,
   kFactorVerdict, MARKET_UTC_OFFSET,
   fetchArtStyleStats, fetchUserStats, providerLabel,
   stageLabel, themeLabel,
   type ArtStyleRow, type BookLangRow, type DailyRow, type DimensionCoverage, type ExperimentRow, type ViralStats, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
-  type MarketRow, type QualityStats, type QuestionRow, type Range, type SourceRow, type ThemeRow,
+  type MarketRow, type QualityStats, type QuestionRow, type Range, type SourceFunnelRow, type ThemeRow,
   type UnitEconomics, type UserStats, type Verdict,
 } from '@/lib/adminDashboard';
 import { biggestDropoff, funnelChainRows, funnelSideRows } from '@/lib/funnelChain';
+import { groupByChannel, measuredSteps, rowBottleneck, startRate, MIN_VISITS_FOR_VERDICT } from '@/lib/sourceFunnel';
 import { rankBarSort, rankBarTop, rankBarWidth } from '@/lib/rankBars';
 import { shouldRefetchOnReturn } from '@/lib/adminRefresh';
 import {
@@ -46,6 +47,19 @@ import MarketingDashboardPanel from '@/components/admin/MarketingDashboardPanel'
 import TodayPlanner from '@/components/admin/TodayPlanner';
 
 const RANGES = [1, 7, 30] as const;
+
+/**
+ * [2026-10-09 데이터 정합 감사] **깨끗한 숫자가 시작되는 날.** 이 날 전의 퍼널 카운터에는 운영자 테스트·
+ * 로컬 개발 서버·미리보기 방문이 섞여 있고, 합계라서 골라 뺄 수 없다(운영자 제외 #1652 · 주소 제외 이 PR).
+ * 「이날부터」 버튼이 구간을 여기서 오늘까지로 잡는다.
+ */
+const CLEAN_SINCE = '2026-10-09';
+
+/** 오늘(UTC 날짜 — DB의 `CURRENT_DATE`와 같은 자). 하루는 한국 시각 오전 9시에 넘어간다. */
+const todayUtc = () => new Date().toISOString().slice(0, 10);
+
+/** 결제가 시작되는 질문 — Edge `CHAT_PAYWALL_FIRST_PAID_Q`(4→5, 2026-10-06 ADR-0063)와 같은 값. */
+const FIRST_PAID_Q = 5;
 
 /**
  * 🔴 **탭 여섯 = 묻는 질문 여섯.** 한 화면에 전부 쌓지 않는다.
@@ -277,9 +291,14 @@ function RankBars({
  *    숨겨서 풀지 않는다.
  */
 function Section({
-  title, note, children, right,
+  title, note, children, right, range,
 }: {
   title: string; note?: string; children: React.ReactNode; right?: React.ReactNode;
+  /**
+   * [2026-10-09 데이터 정합 감사] **이 칸이 어느 날들의 숫자인가.** 칸마다 구간이 몰래 달라서
+   * (퍼널 오늘 · 질문 30일 · 게임 14일) 숫자끼리 안 맞았다 — 이제 칸마다 제목 아래에 적는다.
+   */
+  range?: string;
 }) {
   return (
     <section
@@ -293,6 +312,7 @@ function Section({
               스크린리더의 heading 목록이 곧 이 화면의 목차다. */}
           <h2 id={`${sectionId(title)}-h`} className="block text-sm font-bold text-foreground break-keep">{title}</h2>
           {note && <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground break-keep">{note}</span>}
+          {range && <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">{range}</span>}
         </span>
         {/* 제목 줄에 핵심 값 하나 — 스크롤하다 멈출 자리를 눈이 먼저 고른다. */}
         {right && <span className="shrink-0 font-mono text-xs tabular-nums text-foreground">{right}</span>}
@@ -394,6 +414,43 @@ function Reading({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * 「광고별로 어디서 새나」의 한 줄 — 꼬리표(또는 채널 합계) 하나의 단계 사슬과 가장 큰 구멍.
+ * 🔴 줄바꿈으로 다 보인다(가로 스크롤 0). 아직 아무도 안 잰 칸(배포 전 `머묾`)은 「—」로 적는다 —
+ *    0으로 적으면 «전원 이탈»로 읽힌다.
+ */
+function SourceLine({
+  row, title, measured, strong = false, isNew = false,
+}: {
+  row: SourceFunnelRow; title: string; measured: ReadonlySet<string>; strong?: boolean; isNew?: boolean;
+}) {
+  const b = rowBottleneck(row, measured as ReadonlySet<never>);
+  const rate = startRate(row);
+  const cell = (key: 'visits' | 'engaged' | 'start' | 'paywall' | 'paid', label: string) =>
+    `${label} ${key === 'visits' || measured.has(key) ? row[key] : '—'}`;
+  return (
+    <div className="text-xs">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <span className={`break-all ${strong ? 'font-bold text-foreground' : 'font-mono text-foreground'}`}>{title}</span>
+        {isNew && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-bold text-primary">새</span>}
+        <span className="ml-auto font-mono tabular-nums text-muted-foreground">
+          방문→시작 {rate == null ? '—' : `${rate}%`}{row.revenue > 0 ? ` · ${won(row.revenue)}` : ''}
+        </span>
+      </div>
+      <p className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground break-keep">
+        {[cell('visits', '방문'), cell('engaged', '머묾'), cell('start', '시작'), cell('paywall', '결제벽'), cell('paid', '결제')].join(' → ')}
+        {row.demo > 0 ? ` · 데모 ${row.demo}` : ''}
+      </p>
+      {b && (
+        <p className="flex items-center gap-1 text-[11px] font-bold text-destructive break-keep">
+          <TrendingDown className="h-3 w-3 shrink-0" aria-hidden />
+          {b.from} → {b.to}에서 {Math.round(b.lostPct)}% 그만둠
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** 지표 묶음의 경계. 12개가 한 줄로 이어지면 어디까지가 한 주제인지 안 보인다. */
 
 const AdminDashboard = () => {
@@ -420,7 +477,7 @@ const AdminDashboard = () => {
   const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
   const [themes, setThemes] = useState<ThemeRow[]>([]);
   const [trend, setTrend] = useState<DailyRow[]>([]);
-  const [sources, setSources] = useState<SourceRow[]>([]);
+  const [sources, setSources] = useState<SourceFunnelRow[]>([]);
   const [errors, setErrors] = useState<ErrorRow[]>([]);
   const [quality, setQuality] = useState<QualityStats | null>(null);
   const [artStyles, setArtStyles] = useState<ArtStyleRow[]>([]);
@@ -451,6 +508,11 @@ const AdminDashboard = () => {
    * 말하지 않으면 7일 합계를 오늘 매출로 읽는다(검수 지적 2026-10-07).
    */
   const rangeLabel = from && to ? `${from}~${to}` : `최근 ${days}일`;
+  /** 고른 구간이 깨끗한 날(`CLEAN_SINCE`) 전을 포함하나. 날짜 문자열은 YYYY-MM-DD라 사전순 = 날짜순. */
+  const mixedWithTests = useMemo(() => {
+    const start = from && to ? from : new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+    return start < CLEAN_SINCE;
+  }, [from, to, days]);
 
   const mounted = useRef(true);
   /* 마지막으로 숫자를 받은 시각 — 탭에서 돌아왔을 때 「또 당길까」를 묻는 데만 쓴다.
@@ -470,24 +532,33 @@ const AdminDashboard = () => {
 
       // 한 화면에 필요한 전부를 병렬로. 하나라도 실패하면 화면 전체가 거짓말을 하므로
       // 부분 성공을 허용하지 않는다(계기판은 반쯤 맞는 것보다 안 뜨는 게 낫다).
+      /**
+       * 🔴 [2026-10-09 데이터 정합 감사] **모든 칸이 고른 구간을 따른다.** 종전엔 칸마다 «최소 14일·30일»을
+       *    몰래 덮어써서, 퍼널은 오늘 하루인데 질문 표는 30일 합계(Q2 110)라 두 칸이 서로 안 맞았다
+       *    (편집장 「이탈 숫자도 다르고 매핑이 안 된다」). 예외는 셋뿐이고 각 칸 제목에 구간을 적는다:
+       *    날마다 추이(최소 14일 — 하루짜리 추이는 점 하나다) · 돈이 남나(90일) · 경보(최근 3일).
+       */
+      const themeDays = ranged
+        ? Math.max(1, Math.round((Date.parse(todayUtc()) - Date.parse(from)) / 86_400_000) + 1)
+        : days;
       const [k, f, t, d, s, e, q, h, m, u, bl, vr, gm, cov, qd, ast, usr] = await Promise.all([
-        fetchKpiSummary(r), fetchFunnelStages(r), fetchThemeStats(Math.max(days, 30)),
-        fetchDailyTrend({ ...r, days: Math.max(days, 14) }),
-        fetchSourceStats({ ...r, days: Math.max(days, 14) }),
-        fetchErrorFeed({ ...r, days: Math.min(days, 3) }), fetchQualityStats(r),
-        fetchHourlyStats({ ...r, days: Math.max(days, 14) }),
-        fetchMarketStats({ ...r, days: Math.max(days, 30) }),
+        fetchKpiSummary(r), fetchFunnelStages(r), fetchThemeStats(themeDays),
+        fetchDailyTrend({ ...r, from: null, to: null, days: Math.max(days, 14) }),
+        fetchSourceFunnel(r),
+        fetchErrorFeed({ ...r, from: null, to: null, days: 3 }), fetchQualityStats(r),
+        fetchHourlyStats(r),
+        fetchMarketStats(r),
         fetchUnitEconomics(90),
-        fetchBookLangStats({ ...r, days: Math.max(days, 30) }),
-        fetchViralStats({ ...r, days: Math.max(days, 30) }),
-        fetchGameFunnel({ ...r, days: Math.max(days, 14) }),
-        fetchCoverage({ ...r, days: Math.max(days, 30) }),
-        fetchQuestionDropoff({ ...r, days: Math.max(days, 30) }),
+        fetchBookLangStats(r),
+        fetchViralStats(r),
+        fetchGameFunnel(r),
+        fetchCoverage(r),
+        fetchQuestionDropoff(r),
         // ⚠️ 이 둘은 마이그레이션 20260805000000이 적용된 뒤에만 존재한다. 위 주석대로
         // 부분 실패를 허용하지 않으므로, **DB에 먼저 적용하고 프런트를 배포**해야 한다
         // (거꾸로 하면 계기판 전체가 뜨지 않는다).
-        fetchArtStyleStats({ ...r, days: Math.max(days, 30) }),
-        fetchUserStats({ ...r, days: Math.max(days, 30) }),
+        fetchArtStyleStats(r),
+        fetchUserStats(r),
       ]);
       if (!mounted.current) return;
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
@@ -561,7 +632,7 @@ const AdminDashboard = () => {
    * | 어디 | 분모 | 분모를 말하는 자리 |
    * |---|---|---|
    * | 「오늘」 맨 윗줄(아래 `conversion`) | `story_start_clicked` | 그 줄의 라벨 「만들기 누른 100명 중 몇 명이 사나」 |
-   * | 「어디서 들어오나」 (`admin_source_stats`) | `landing_view` | 카드 note 「들어온 100명 중 몇 명이 사는지…」 |
+   * | 「광고별로 어디서 새나」 (`admin_source_funnel`) | `landing_view` | 줄마다 「방문→시작」 — 결제가 아니라 시작을 잰다(광고가 데려온 사람이 랜딩을 넘었나) |
    * | 「해외」 시장 표 (`admin_market_stats`) | `preview_reached` | 소제목 「…책 화면이 열린 100명 중 결제까지 간 비율」 |
    *
    * 🔴 열 머리글은 48px라 긴 이름이 잘린다(브라우저 실측). 그래서 열은 둘 다 짧게 「산 비율」이고
@@ -585,6 +656,9 @@ const AdminDashboard = () => {
   }, [kpi]);
 
   const drop = useMemo(() => biggestDropoff(funnel), [funnel]);
+  const funnelTotal = (stage: string) => funnel.find((r) => r.stage === stage)?.total ?? 0;
+  const sourceGroups = useMemo(() => groupByChannel(sources), [sources]);
+  const sourceMeasured = useMemo(() => measuredSteps(sources), [sources]);
 
   const ago = useMemo(() => {
     void tick;
@@ -689,15 +763,28 @@ const AdminDashboard = () => {
           <div className="ml-auto flex items-center gap-1">
             {RANGES.map((r) => (
               <button
-                key={r} type="button" onClick={() => setDays(r)}
+                /* [2026-10-09] 프리셋을 누르면 임의 구간을 푼다 — 안 그러면 버튼은 눌린 것처럼 보이는데
+                   숫자는 임의 구간 그대로였다(임의 구간이 프리셋을 덮어쓴다). */
+                key={r} type="button" onClick={() => { setDays(r); setFrom(''); setTo(''); }}
                 className={`min-h-11 rounded-full px-3 text-xs font-bold transition-colors ${
-                  days === r ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+                  days === r && !(from && to) ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
                 }`}
-                aria-pressed={days === r}
+                aria-pressed={days === r && !(from && to)}
               >
                 {r}일
               </button>
             ))}
+            {/* [2026-10-09 정합 감사] 깨끗한 숫자만 — 이 날 전은 운영자 테스트·개발 서버 방문이 섞여 있다(`CLEAN_SINCE`). */}
+            <button
+              type="button" onClick={() => { setFrom(CLEAN_SINCE); setTo(todayUtc()); }}
+              className={`min-h-11 rounded-full px-3 text-xs font-bold transition-colors ${
+                from === CLEAN_SINCE ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+              }`}
+              aria-pressed={from === CLEAN_SINCE}
+              title="이 날 전 숫자에는 운영자 테스트·개발 서버 방문이 섞여 있어요"
+            >
+              10/9부터
+            </button>
             <button
               type="button" onClick={() => void load()} disabled={busy}
               className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-50"
@@ -735,7 +822,12 @@ const AdminDashboard = () => {
         </div>
         {tab !== 'mkt' && (
         <div className="mx-auto mt-2 flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-          <span>{ago} 갱신 · 60초마다 자동</span>
+          <span>{ago} 갱신 · 60초마다 자동 · 하루는 한국 시각 오전 9시에 넘어가요</span>
+          {mixedWithTests && (
+            <span className="font-bold text-foreground">
+              ⚠ 이 구간엔 10/9 전 숫자가 들어 있어요 — 운영자 테스트·개발 서버 방문이 섞여 있습니다(「10/9부터」로 빼기)
+            </span>
+          )}
           {/* 임의 구간 — 둘 다 채워야 적용된다. 프리셋 버튼은 그대로 두고 여기서만 덮어쓴다. */}
           <label className="flex items-center gap-1">
             <span className="sr-only">시작일</span>
@@ -873,17 +965,19 @@ const AdminDashboard = () => {
         </>)}
 
         {tab === 'funnel' && (<>
-        <SectionIndex titles={['손님이 지나가는 순서', '몇 번째 질문에서 지치나', '아이가 게임을 직접 만지나', '어떤 이야기를 고르나']} />
+        <SectionIndex titles={['손님이 지나가는 순서', '광고별로 어디서 새나', '몇 번째 질문에서 지치나', '아이가 게임을 직접 만지나', '어떤 이야기를 고르나']} />
         {/* 🔴 되살린 둘(검수 지적 2026-10-07) — 탭을 가르며 조용히 증발했었다. */}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <KpiCard label="책 화면 열림" sub="책이 그려질 수 있게 된 순간" value={String(kpi?.funnel?.preview_reached ?? 0)} />
           <KpiCard label="만들다 멈춘 책" sub="아직 끝내지 않은 것" value={String(kpi?.stories?.in_progress ?? 0)} />
-          <KpiCard label="고른 이야기 가짓수" sub="몇 가지 이야기가 쓰였나" value={String(kpi?.stories?.themes_used ?? 0)} />
-          <KpiCard label="들어온 길" sub="광고 링크 종류" value={String(sources.length)} />
+          {/* [2026-10-09 정합 감사] 「고른 이야기 가짓수」(늘 6 근처 — 판단이 안 나온다)·「들어온 길」(꼬리표 개수 — 같은 이유)을
+              랜딩 안쪽 두 칸으로 바꿨다. 광고 방문 99%가 시작을 안 누르는데 «머물렀나·데모를 봤나»가 그 답의 첫 갈림이다. */}
+          <KpiCard label="10초 넘게 머묾" sub="방문 중 바로 나가지 않은 사람" value={String(funnelTotal('landing_engaged'))} />
+          <KpiCard label="샘플 동화책 열어 봄" sub={`그중 3장 넘김 ${funnelTotal('demo_read')}명`} value={String(funnelTotal('demo_opened'))} />
         </div>
         <Section
-          title="손님이 지나가는 순서"
-          note="한 사람을 한 번만 셉니다. 칸 사이 숫자는 그 사이에서 그만둔 비율이에요."
+          title="손님이 지나가는 순서" range={rangeLabel}
+          note="한 사람을 한 번만 셉니다. 칸 사이 숫자는 그 사이에서 그만둔 비율이에요. 결제는 챗 5번째 질문 앞에서, 책 화면은 결제한 사람만 엽니다."
         >
           <FunnelBars rows={funnel} worst={drop} />
           <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
@@ -896,13 +990,52 @@ const AdminDashboard = () => {
         </Section>
 
         {/**
+          * [2026-10-09 데이터 정합 감사] **광고별 병목** — GA4 «경로별 퍼널». 편집장 「메타 광고로 계속 분석할 건데
+          * 어디가 병목인지 다 나와 있나」. 종전 유입경로 표는 방문·책 열림·결제 셋뿐이었고, 새 소재 꼬리표는 `other`로
+          * 뭉쳐 어느 광고인지도 안 보였다. 칸은 전부 «세션 1회» 단계라 서로 나눌 수 있다. 판정은 `sourceFunnel.ts`(테스트 동반).
+          * 🔴 표가 아니라 줄 목록이다 — 폰에서 가로 스크롤 뒤에 숨기면 안 본 것과 같다(RankBars 주석과 같은 이유).
+          */}
+        <Section
+          title="광고별로 어디서 새나"
+          note="링크 꼬리표(?src=…)마다 방문 → 머묾 → 시작 → 결제벽 → 결제. 굵은 줄이 그 광고의 가장 큰 구멍이에요."
+          range={rangeLabel}
+          right={sources.length ? `꼬리표 ${sources.length}개` : undefined}
+        >
+          {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
+            <div className="space-y-4">
+              {sourceGroups.map((g) => (
+                <div key={g.channel}>
+                  <SourceLine row={g.total} title={g.label} strong measured={sourceMeasured} />
+                  {(g.rows.length > 1 || g.rows[0]?.source !== g.total.source) && (
+                    <ul className="mt-1 space-y-1 border-l-2 border-border pl-3">
+                      {g.rows.map((r) => (
+                        <li key={r.source}>
+                          <SourceLine row={r} title={r.source} isNew={!!r.first_seen} measured={sourceMeasured} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          <Reading>
+            <b className="text-foreground">읽는 법</b> — 방문 → 머묾에서 크게 새면 첫 화면(광고와 첫 화면이 안 맞거나 실수 클릭),
+            머묾 → 시작에서 새면 «시작까지의 단계»(폼), 결제벽 → 결제에서 새면 가격·결제 화면입니다.
+            방문 {MIN_VISITS_FOR_VERDICT}명이 안 되는 줄은 구멍을 짚지 않아요(표본이 얇다).{' '}
+            <b className="text-foreground">새</b> 표시는 목록에 없던 꼬리표가 처음 들어온 것 — 어느 링크인지 확인하세요.
+            매출은 결제 원장에서, 운영자 계정은 뺐습니다. 광고비는 이 DB에 없어서 1명당 광고비는 「마케팅」 탭이 답합니다.
+          </Reading>
+        </Section>
+
+        {/**
           * 게임 진입 — 편집장 피드백(2026-08-13) "게임에 진입할 때 뭘 해야 할지 몰라
           * 당황스럽다"에 대응한 것들(온보딩 큐 수정·진입 시연)이 통했는지 보는 자리.
           * ⚠️ 결제 퍼널과 **다른 척도**라 위 막대에 못 섞는다 — 게임은 책 한 권에 1회뿐이라
           *    분모가 전혀 다르다(질문별 이탈을 따로 뺀 것과 같은 이유).
           */}
         <Section
-          title="아이가 게임을 직접 만지나"
+          title="아이가 게임을 직접 만지나" range={rangeLabel}
           note="게임이 뜬 아이 중 실제로 화면을 만진 비율이에요. 「완주」로는 못 잽니다 — 가만히 둬도 45초 뒤 완주로 들어오거든요."
           right={game && game.started > 0 ? `${Math.round((game.first_input / game.started) * 100)}%` : undefined}
         >
@@ -942,8 +1075,8 @@ const AdminDashboard = () => {
         </Section>
 
         <Section
-          title="몇 번째 질문에서 지치나"
-          note="여기 숫자는 «답한 횟수»예요(사람 수가 아닙니다). 첫 답을 100으로 놓고 봅니다."
+          title="몇 번째 질문에서 지치나" range={rangeLabel}
+          note="여기 숫자는 «답한 횟수»예요(사람 수가 아닙니다 — 다시 시도도 한 번 더 셉니다). 첫 답을 100으로 놓고 봅니다. 위 「손님이 지나가는 순서」와 같은 구간이에요."
           right={questions.length ? `Q${questions[questions.length - 1]?.q}까지` : undefined}
         >
           {questions.length === 0 ? <Empty what="채팅 답변" /> : (
@@ -953,7 +1086,17 @@ const AdminDashboard = () => {
                 const lost = prev && prev.answers > 0
                   ? ((prev.answers - row.answers) / prev.answers) * 100 : null;
                 return (
-                  <li key={row.q} className="flex items-center gap-2 py-1">
+                  <Fragment key={row.q}>
+                  {/* [2026-10-09 정합 감사] 결제 벽 — 여기부터는 결제한 사람만 답한다. 이 줄이 없으면
+                      Q4 → Q5의 큰 낙차가 «지쳐서»로 읽힌다(실제로는 결제 단계다). */}
+                  {row.q === FIRST_PAID_Q && (
+                    <li className="flex items-center gap-2 py-1 text-[11px] font-bold text-foreground" aria-label="결제 벽">
+                      <span className="h-px flex-1 bg-foreground/40" />
+                      여기부터 결제한 사람만 (Q{FIRST_PAID_Q}~)
+                      <span className="h-px flex-1 bg-foreground/40" />
+                    </li>
+                  )}
+                  <li className="flex items-center gap-2 py-1">
                     <span className="w-8 shrink-0 text-[11px] text-muted-foreground">Q{row.q}</span>
                     <span className="h-4 flex-1 overflow-hidden rounded-sm bg-muted">
                       <span
@@ -968,6 +1111,7 @@ const AdminDashboard = () => {
                       {lost != null && lost > 0 ? `-${Math.round(lost)}%` : '—'}
                     </span>
                   </li>
+                  </Fragment>
                 );
               })}
             </ol>
@@ -978,7 +1122,7 @@ const AdminDashboard = () => {
           </p>
         </Section>
 
-        <Section title="어떤 이야기를 고르나" note="최근 30일 동안 아이들이 고른 이야기입니다.">
+        <Section title="어떤 이야기를 고르나" note="아이들이 고른 이야기입니다." range={from && to ? `${from}~오늘` : rangeLabel}>
           {themes.length === 0 ? <Empty what="테마 선택" /> : (
             <ResponsiveContainer width="100%" height={Math.max(180, themes.length * 36)}>
               <BarChart data={themes.map((r) => ({ ...r, label: themeLabel(r.theme) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
@@ -1034,31 +1178,10 @@ const AdminDashboard = () => {
             짧은 쪽 아래에 빈칸이 생긴다(브라우저 실측 2026-10-07). columns는 벽돌처럼 채운다. */}
         <div className="[&>section]:mb-5 [&>section]:break-inside-avoid sm:[&>section]:mb-6 lg:columns-2 lg:gap-6">
 
-        <Section title="어디서 들어오나" note="들어온 100명 중 몇 명이 사는지가 높은 곳에 광고비를 몰면 됩니다. 아래는 몇 시에 오나.">
-          {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
-            <RankBars
-              color={METRIC_COLOR.visit}
-              labelHead="경로"
-              barHead="방문"
-              columns={['책 열림', '결제', '산 비율']}
-              rows={sources.map((s) => ({
-                key: s.source, label: s.source, value: s.visits,
-                cells: [
-                  { text: String(s.previews) },
-                  { text: String(s.payments) },
-                  /* 결정 지표 — 종전 표에서도 이 칸만 굵었다. */
-                  { text: pct(s.conversion), className: 'font-bold text-foreground' },
-                ],
-              }))}
-            />
-          )}
-          <Reading>
-            광고 링크를 <code>littletale.co.kr/?src=insta</code>처럼 만들면 여기서 갈립니다.
-            <b className="text-foreground"> 방문은 많은데 결제율이 0</b>이면 트래픽은 사는데
-            고객은 못 사는 광고라 끄는 게 맞습니다. <b className="text-foreground">direct</b>는
-            출처 표시 없이 들어온 방문입니다.
-          </Reading>
-          <div className="mt-5 border-t border-border pt-4">
+        {/* [2026-10-09 정합 감사] 유입경로 막대(방문·책 열림·결제)는 「손님 흐름」 탭 「광고별로 어디서 새나」로 옮겨
+            단계 전부를 갖게 됐다 — 같은 질문을 두 곳에서 다른 칸으로 답하지 않는다. 여기엔 시간대만 남는다. */}
+        <Section title="몇 시에 들어오나" note="광고를 언제 틀지. 광고별 방문·결제는 「손님 흐름」 탭의 「광고별로 어디서 새나」에 있어요." range={rangeLabel}>
+          <div>
             <p className="mb-2 text-xs font-bold text-foreground break-keep">시간대별 — {market && MARKET_UTC_OFFSET[market] !== undefined ? `${market} 현지시` : '한국 시각'} 기준</p>
           {hourly.length === 0 ? <Empty what="시간대별 방문" /> : (
             <ResponsiveContainer width="100%" height={180}>
@@ -1103,7 +1226,7 @@ const AdminDashboard = () => {
          * 세 개로 나눈다 — 각 차트는 시리즈가 하나라 범례가 필요 없고(제목이 이름을 진다)
          * 폰에서도 각각이 단순해 읽기 쉽다.
          */}
-        <Section title="날마다 늘고 있나" note="셋을 따로 그립니다 — 한 그림에 겹치면 선 색이 서로 구별되지 않아요.">
+        <Section title="날마다 늘고 있나" note="셋을 따로 그립니다 — 한 그림에 겹치면 선 색이 서로 구별되지 않아요." range={`최근 ${Math.max(days, 14)}일 — 추이라 최소 14일`}>
           {trend.length === 0 ? <Empty what="일별 방문·결제" /> : (
             <div className="space-y-3">
               {([
@@ -1150,7 +1273,7 @@ const AdminDashboard = () => {
          * 사람"**이 그 숫자에 묻힌다. 그래서 익명은 이 표에 없다 — 방문은 퍼널이 답한다.
          */}
         <Section
-          title="가입한 사람"
+          title="가입한 사람" range={rangeLabel}
           note="가입까지 한 사람만 셉니다. 그냥 둘러본 사람은 「손님 흐름」이 답합니다."
           right={users ? `누적 ${users.total_real}` : undefined}
         >
@@ -1220,7 +1343,7 @@ const AdminDashboard = () => {
             🔴 `right`에는 **진짜 건수**를 쓴다. ×100 환산값(「결제 100건 중 N건」의 N)을 그냥 적으면
             소개로 온 결제가 N건이라는 뜻으로 읽혀 카드 본문과 숫자가 어긋난다(검수 2026-10-07). */}
         <Section
-          title="돈이 남나, 입소문이 도나"
+          title="돈이 남나, 입소문이 도나" range={`${rangeLabel} · 한 명당 값은 최근 90일`}
           note="결제 → 공유 → 열림 → 방문 → 결제. 광고가 못 채우는 97.6%가 여기서 나와야 합니다."
           right={viral ? `소개 ${viral.attributed_payments}건` : undefined}
         >
@@ -1277,7 +1400,7 @@ const AdminDashboard = () => {
         </Section>
 
         <Section
-          title="해외 — 열 가치가 있나"
+          title="해외 — 열 가치가 있나" range={rangeLabel}
           note="위는 방문자의 브라우저 언어, 아래는 부모가 고른 책 언어. 다른 축입니다."
           right={coverage ? `계측 ${pct(coverage.market_coverage)}` : undefined}
         >
@@ -1360,7 +1483,7 @@ const AdminDashboard = () => {
         </Section>
 
         <Section
-          title="그림체 실험"
+          title="그림체 실험" range={rangeLabel}
           note="그림체는 아이가 고르는 게 아니라 우리가 무작위로 나눠 줍니다. 그래서 여기 차이만 「그림체 때문」이라고 말할 수 있어요."
           right={artStyles.length ? pct(artStyleCoverage(artStyles)) : undefined}
         >
@@ -1490,7 +1613,7 @@ const AdminDashboard = () => {
 
 
         {tab === 'today' && (<>
-        <Section title="문제·경보" note="최근 3일. 여기가 비어 있으면 정상입니다." right={errors.length ? `${errors.length}건` : "0건"}>
+        <Section title="문제·경보" note="여기가 비어 있으면 정상입니다." range="최근 3일" right={errors.length ? `${errors.length}건` : "0건"}>
           {errors.length === 0 ? (
             <p className="text-xs text-muted-foreground break-keep">기록된 실패가 없습니다.</p>
           ) : (

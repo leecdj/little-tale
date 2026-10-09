@@ -107,9 +107,13 @@ export function solvedWordsIn(s: Pick<State, "solvedWordsBySlot">, slot: number)
 export function markSlotSolved(slot: number, slotCount: number = APPENDIX_SLOTS.length): void {
   if (state.solvedSlots.includes(slot)) return;
   state = { ...state, solvedSlots: [...state.solvedSlots, slot] };
-  trackFunnel("appendix_slot_cleared");
-  // 마지막 장까지 갔다 = 이 책의 낱말놀이가 하나의 여정으로 성립했다는 유일한 증거(2장이면 2장).
-  if (state.solvedSlots.length >= slotCount) trackFunnel("appendix_finished");
+  /* [2026-10-09 정합 감사] **실제 책에서만 센다.** 랜딩 샘플북(`magic-s3B` 같은 id)·책 없는 시연이
+     같은 버스를 써서, 산 사람의 부록 사용을 재려던 이 칸이 7일 649건으로 방문 수에 맞먹게 부풀어 있었다. */
+  if (isRealStoryId(boundStoryId)) {
+    trackFunnel("appendix_slot_cleared");
+    // 마지막 장까지 갔다 = 이 책의 낱말놀이가 하나의 여정으로 성립했다는 유일한 증거(2장이면 2장).
+    if (state.solvedSlots.length >= slotCount) trackFunnel("appendix_finished");
+  }
   persist(boundStoryId);
   emit();
 }
@@ -195,6 +199,10 @@ export function clearAppendixProgressFor(storyId: string): void {
 
 /** 지금 진행을 어느 책에 저장할 것인가 — 호출부가 한 번 알려주면 그 뒤로는 버스가 알아서 쓴다. */
 let boundStoryId: string | null = null;
+
+/** 실제 책 id(UUID)인가 — 샘플북·시연은 계측하지 않는다(`markSlotSolved` 주석). */
+const isRealStoryId = (id: string | null): boolean =>
+  !!id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
 /**
  * 새로고침·재방문 뒤 그 책의 진행을 되살린다. **책이 바뀌면 되살리지 않고 비운다**(FLOW-P0-001).

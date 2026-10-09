@@ -14,6 +14,18 @@ export const INTERNAL_EMAILS: readonly string[] = ["[비공개 메일]"];
 
 const DEVICE_KEY = "lt_internal_device";
 
+/**
+ * [2026-10-09 데이터 정합 감사] 진짜 손님이 오는 주소 — 이 밖(로컬 개발 서버·Vercel 미리보기)에서는
+ * 퍼널을 보내지 않는다. 감사 실측: 개발 중 새로고침이 전부 실서비스 카운터에 쌓이고 있었다.
+ * 서버 `_shared/internalAccounts.ts`의 `PRODUCTION_HOSTS`와 **같은 목록**이다(서버도 Origin으로 한 번 더 거른다).
+ */
+export const PRODUCTION_HOSTS: readonly string[] = ["littletale.co.kr", "www.littletale.co.kr"];
+
+/** 지금 주소가 실서비스가 아닌가. 판단할 수 없으면 false(= 종전처럼 센다 — 서버가 한 번 더 거른다). */
+export function isNonProductionHost(): boolean {
+  try { return !PRODUCTION_HOSTS.includes(window.location.hostname.toLowerCase()); } catch { return false; }
+}
+
 export const isInternalEmail = (email: string | null | undefined): boolean =>
   !!email && INTERNAL_EMAILS.includes(email.trim().toLowerCase());
 

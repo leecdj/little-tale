@@ -111,7 +111,9 @@ test("🔴 항목 비교는 표가 아니라 가로 막대다 — 숫자를 읽�
   const tables = (code.match(/<table/g) ?? []).length;
   assert.ok(tables <= 2, `표가 ${tables}개 — 유입경로·시장·책 언어·화풍은 RankBars로 간다`);
   assert.match(code, /function RankBars\(/, "가로 막대 컴포넌트가 사라졌다");
-  for (const k of ['sources.map', 'markets.map', 'bookLangs.map', 'artStyles.map']) {
+  // [2026-10-09 정합 감사] 유입경로는 막대가 아니라 «광고별 단계 줄»(`SourceLine`)로 갔다 — 비교 대상이 꼬리표끼리가
+  //   아니라 한 꼬리표 안의 단계 사슬이라서다. 그래도 표(<table>)는 아니다(폰 가로 스크롤 0).
+  for (const k of ['sourceGroups.map', 'markets.map', 'bookLangs.map', 'artStyles.map']) {
     assert.ok(code.includes(k), `${k}가 없다 — 리팩터 시 이 가드도 갱신`);
   }
 });
@@ -119,11 +121,12 @@ test("🔴 항목 비교는 표가 아니라 가로 막대다 — 숫자를 읽�
 test("🔴 표를 막대로 바꿀 때 열이 사라지지 않았다 — 책 열림·비중·판정 색", () => {
   // 유입경로·시장: 방문/미리보기/결제/결제율 네 숫자가 전부 남아야 한다.
   // 유입경로·시장 둘 다 같은 세 열이다 — 분모 구분은 안내문이 진다(아래 전용 테스트).
-  assert.equal((code.match(/columns=\{\['책 열림', '결제', '산 비율'\]\}/g) ?? []).length, 2,
-    "유입경로·시장에서 「책 열림」 열이 사라졌다");
+  assert.equal((code.match(/columns=\{\['책 열림', '결제', '산 비율'\]\}/g) ?? []).length, 1,
+    "시장에서 「책 열림」 열이 사라졌다");
   // 🔴 머리글만 보고 끝내지 않는다 — `cells`가 머리글보다 짧으면 RankBars가 `—`로 조용히 채운다.
-  for (const cell of ["String(s.previews)", "String(s.payments)", "pct(s.conversion)"]) {
-    assert.ok(code.includes(cell), `유입경로 셀이 안 그려진다: ${cell}`);
+  // [2026-10-09] 유입경로 줄은 방문·머묾·시작·결제벽·결제 다섯 칸을 다 그린다.
+  for (const cell of ["cell('visits', '방문')", "cell('engaged', '머묾')", "cell('start', '시작')", "cell('paywall', '결제벽')", "cell('paid', '결제')"]) {
+    assert.ok(code.includes(cell), `광고별 줄의 칸이 안 그려진다: ${cell}`);
   }
   for (const cell of ["String(m.previews)", "String(m.payments)", "pct(m.conversion)"]) {
     assert.ok(code.includes(cell), `시장별 셀이 안 그려진다: ${cell}`);
@@ -138,7 +141,7 @@ test("🔴 표를 막대로 바꿀 때 열이 사라지지 않았다 — 책 열
 
   // 막대가 머리글이 말하는 바로 그 값인지 — 머리글만 맞고 값이 다르면 차트가 거짓말한다.
   for (const [head, expr] of [
-    ['방문(유입경로)', 'value: s.visits'], ['방문(시장)', 'value: m.visits'],
+    ['방문(시장)', 'value: m.visits'],
     ['권수(책 언어)', 'value: b.books'], ['결제율(화풍)', 'value: a.conversion ?? 0'],
   ] as const) {
     assert.ok(code.includes(expr), `${head} 막대가 다른 값을 그린다 — 「${expr}」가 없다`);
@@ -173,8 +176,8 @@ test("🔴 「산 비율」마다 분모를 말하는 문구가 곁에 있다 �
    */
   // 🔴 열 머리글은 48px라 긴 이름이 잘린다(브라우저 실측 2026-10-07). 그래서 분모는
   //    **전폭인 안내문**이 말하고 열 이름은 짧게 둔다. 안내문이 사라지면 여기서 걸린다.
-  assert.ok(code.includes('들어온 100명 중 몇 명이 사는지'),
-    '유입경로 안내문이 「방문 기준」임을 말하지 않는다 — 그 열의 분모는 landing_view다');
+  assert.ok(code.includes('방문→시작 {rate'),
+    '광고별 줄이 제 비율의 분모(방문)를 말하지 않는다');
   assert.ok(code.includes('시장별 (방문자) — 책 화면이 열린 100명 중 결제까지 간 비율'),
     '시장 소제목이 제 분모를 말하지 않는다 — 그 열의 분모는 책 화면 열림이다');
   // 🔴 맨 윗줄은 **분모가 다르다**(`story_start_clicked`). 종전엔 시장 소제목과 같은 문자열을
@@ -193,7 +196,7 @@ test("🔴 막대가 무슨 값인지 글자로 말한다 — 길이만 보고 �
   assert.match(body, /columns\.map/, "보존 열이 안 그려진다");
   // 호출부 네 곳 전부 머리글을 준다(타입이 필수로 강제하지만, 빈 문자열 우회를 막는다).
   const heads = [...code.matchAll(/barHead="([^"]*)"/g)].map((m) => m[1]);
-  assert.equal(heads.length, 4, `barHead가 ${heads.length}개 — 네 섹션 전부 필요하다`);
+  assert.equal(heads.length, 3, `barHead가 ${heads.length}개 — 시장·책 언어·화풍 세 섹션 전부 필요하다`);
   assert.deepEqual(heads.filter((h) => h.trim() === ""), [], "빈 머리글이 있다");
 });
 
