@@ -69,6 +69,10 @@ export const FUNNEL_SIDE_BRANCHES: readonly string[] = [
   'landing_engaged',
   /** [2026-10-09] 이름 적음 — 테마 탭(주인공 만들기 시작)과 시작 사이의 칸. 데이터가 쌓이면 차례로 올린다(배포 첫날 가짜 구멍 방지). */
   'name_entered',
+  /** [2026-10-09] 입구 선택(A/B)과 A 책 완성 — 모두가 거치는 칸이 아니다. */
+  'quick_mode_chosen',
+  'together_mode_chosen',
+  'quick_book_ready',
   'landing_cta_clicked',
   /** [2026-10-09] 데모(샘플 동화책)는 모두가 거치는 칸이 아니다 — 열어 본 사람·세 장 넘긴 사람. */
   'demo_opened',

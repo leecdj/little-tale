@@ -45,6 +45,11 @@ interface BookCreationCardProps {
   stepCurrent?: number;
   finishLabel?: string;
   onBack?: () => void;
+  /**
+   * [2026-10-09 부모 1분 모드(A)] 있으면 랜딩 시작 폼의 마무리가 **입구 둘**이 된다 — 「지금 바로 동화 받기」(A · 이 콜백)와
+   * 「아이와 함께 만들기」(B · `onNext`). 편집장 «둘 다 동일하게 보이지만 가치가 명확하게»: 같은 크기·같은 모양, 한 줄 가치.
+   */
+  onQuick?: (character: Character) => void;
 }
 
 type CreationStep = 'name' | 'personality';
@@ -56,7 +61,7 @@ type CreationStep = 'name' | 'personality';
  */
 export const SKIP_SIGNATURE_STEP = true;
 
-export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent, finishLabel, onBack }: BookCreationCardProps) => {
+export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent, finishLabel, onBack, onQuick }: BookCreationCardProps) => {
   const [creationStep, setCreationStep] = useState<CreationStep>('name');
   const [localCharacter, setLocalCharacter] = useState<Partial<Character>>(character || {});
   // [S14] 재마운트 하이드레이션 — HomePage가 테마 스텝 전환 시 이 카드를 언마운트하므로,
@@ -128,7 +133,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
   // [T6] 프리뷰 파생값은 CharacterPreviewPanel로 이동 — 여기서는 원본 폼 상태만 넘긴다.
   // ("랜덤 원탭"은 계획서에 있었으나 사용자 결정으로 제거 — 2026-07-31 "랜덤은 필요없는데")
 
-  const handleFinish = () => {
+  const handleFinish = (deliver: (c: Character) => void = onNext) => {
     if (!canFinish) return;
     const customTrim = (customType || '').trim();
     const hasCustom = customTrim.length > 0;
@@ -155,7 +160,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
       accentColor: localCharacter.accentColor,
     };
     setCharacter(finalCharacter as Character);
-    onNext(finalCharacter as Character);
+    deliver(finalCharacter as Character);
   };
 
   /* [2026-09-23 · 편집장 결정 C3] `shadow-xl` + **흰 링**.
@@ -361,6 +366,40 @@ className="sm:min-h-[88px] sm:p-2"
                 위치·문구는 종전 StoryDetailsCard 마지막 단계의 것을 그대로 옮겼다(PR#1178 되돌림 판정 — 버튼 바로 위). */}
             {/* [2026-10-09 편집장 «너무 복잡하다»] 「고른 주인공 그대로 이어가요」(로그인 전 안심 줄)는 랜딩에서 걷었다 —
                 바로 위 「고른 친구와 색으로 동화책 주인공을 그려요」와 같은 말을 두 번 했다. 다른 진입엔 원래 없던 줄이다. */}
+            {onQuick && (
+              <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="어떻게 만들까요?">
+                {([
+                  { key: 'quick', title: '지금 바로 동화 받기', value: '1분 · 엄마 아빠가 준비해 오늘 밤 읽어 줘요', go: () => handleFinish(onQuick) },
+                  { key: 'together', title: '아이와 함께 만들기', value: '15분 · 아이가 고른 대로 이야기가 바뀌어요', go: () => handleFinish() },
+                ] as const).map((o) => (
+                  <button
+                    key={o.key}
+                    type="button"
+                    onClick={o.go}
+                    disabled={!canProceedToPersonality}
+                    className="flex min-h-[96px] flex-col items-start justify-center gap-1 rounded-xl border-2 border-primary/70 bg-card p-3 text-left shadow-sm transition-colors hover:bg-primary/10 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span className="flex items-center gap-1 text-base font-bold text-foreground break-keep">
+                      {o.title}<ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+                    </span>
+                    <span className="text-xs leading-snug text-muted-foreground break-keep">{o.value}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {onQuick && onBack && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCharacter({ ...localCharacter, customTypeDescription: customType.trim() || undefined } as Character);
+                  onBack();
+                }}
+                className="mx-auto flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeft aria-hidden className="h-4 w-4" /> 이야기 다시 고르기
+              </button>
+            )}
+            {!onQuick && (
             <div className="flex gap-3">
               {onBack && (
                 <Button
@@ -374,7 +413,7 @@ className="sm:min-h-[88px] sm:p-2"
                 </Button>
               )}
               <Button
-                onClick={SKIP_SIGNATURE_STEP ? handleFinish : handleGoToPersonality}
+                onClick={SKIP_SIGNATURE_STEP ? () => handleFinish() : handleGoToPersonality}
                 disabled={!canProceedToPersonality}
                 size="lg"
                 variant="hero" className="flex-1 w-full font-bold shadow-md"
@@ -383,6 +422,7 @@ className="sm:min-h-[88px] sm:p-2"
                 <ArrowRight className="ml-1 w-4 h-4" />
               </Button>
             </div>
+            )}
           </>
         )}
 
@@ -462,7 +502,7 @@ className="sm:min-h-[88px]"
                 <ArrowLeft className="w-4 h-4" />
               </Button>
               <Button
-                onClick={handleFinish}
+                onClick={() => handleFinish()}
                 disabled={!canFinish}
                 size="lg"
                 variant="hero" className="flex-1 font-bold shadow-md"

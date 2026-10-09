@@ -62,7 +62,8 @@ test("키 목록 계약 — 추가 시 이 테스트가 함께 갱신되도록 �
   assert.deepEqual(
     [...PER_STORY_SESSION_KEYS],
     // ttsSessionId는 2026-08-29에 빠졌다 — 근거는 newStorySession.ts의 그 자리 주석.
-    ["hasPaid", "previewCoverImageUrl", "dbStoryId", "previewReached"],
+    // quick_book_draft_v1은 2026-10-09(ADR-0067)에 들어왔다 — A의 초안 책이 다음 이야기로 새지 않게.
+    ["quick_book_draft_v1", "hasPaid", "previewCoverImageUrl", "dbStoryId", "previewReached"],
   );
 });
 

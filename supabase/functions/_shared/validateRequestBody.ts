@@ -121,6 +121,12 @@ export const chatSummaryTitlesBodySchema = z
     variationSeed: z.number().int().min(0).max(3).optional(),
     /** [북 연동 2026-07-08] 아이(작가) 이름 — {이름} 슬롯 서버 치환용. raw 캐스팅에서 정식 편입. */
     childName: z.string().max(100).optional(),
+    /**
+     * [2026-10-09 부모 1분 모드(A)] 챗 없이 책을 만든다 — 서버가 `allAnswers`를 «질문마다 기본 카드»로 채운다
+     * (`_shared/quickBookAnswers.ts`). 보낸 `allAnswers`는 무시한다(클라가 고른 답을 믿지 않는다 — 결제 뒤
+     * 재유도 체크섬과 어긋나는 책이 생기지 않게).
+     */
+    quick: z.boolean().optional(),
   })
   .strip();
 

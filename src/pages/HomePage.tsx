@@ -246,7 +246,7 @@ const HomePage = () => {
    */
   const pendingStartRef = useRef<{ finalTheme: string; finalLanguage: string } | null>(null);
 
-  const handleStartStory = useCallback((finalTheme: string, finalLanguage: string, characterOverride?: Character) => {
+  const handleStartStory = useCallback((finalTheme: string, finalLanguage: string, characterOverride?: Character, mode: 'together' | 'quick' = 'together') => {
     const character = characterOverride ?? characterState;
     // 클릭 제스처에서 오디오 언락 — SPA라 플래그가 라우트 전환을 넘어 유지 → Q1 버블부터 자동재생 허용
     unlockAudioOnGesture();
@@ -268,7 +268,8 @@ const HomePage = () => {
     // 시드를 클릭 시점에 확정해 state로 전달 — Q1 텍스트가 여기서 결정되므로 오디오 선주문 가능
     // [QA] URL ?seed=0..3이면 고정(시드별 재현), 없으면 기존 랜덤
     const variationSeed = seedFromSearch(window.location.search) ?? Math.floor(Math.random() * 4);
-    prefetchQ1Voice({ character, theme: finalTheme, level: defaultStoryLevel, variationSeed, language: finalLanguage });
+    /* 챗 첫 질문 목소리 선주문은 B(챗)에서만 — A는 챗을 안 연다. */
+    if (mode === 'together') prefetchQ1Voice({ character, theme: finalTheme, level: defaultStoryLevel, variationSeed, language: finalLanguage });
     // 선택값을 세션에도 남긴다 — `location.state`는 그 history 항목의 **메모리**라
     // 다른 사이트(로그인 등)를 거쳐 돌아오면 사라지고, StoryStudio가 "캐릭터를 찾을 수
     // 없습니다"로 홈에 튕긴다. 지금도 `/story-studio/new` 직접 진입에서 재현된다.
@@ -280,6 +281,15 @@ const HomePage = () => {
     // [계측] 챗 진입 **시도**. 게이트 판정 전에 찍어야 게이트 on/off 양쪽에서 같은 뜻이 된다
     // — 판정 후에 찍으면 게이트가 켜진 순간 분모 자체가 줄어 전후 비교가 불가능해진다.
     trackFunnel('story_start_clicked');
+    /**
+     * [2026-10-09 부모 1분 모드(A)] 「지금 바로 동화 받기」 — 챗(과 그 앞의 로그인 게이트)을 건너뛰고 «만드는 중» 화면으로.
+     * 로그인은 결제할 때 받는다(편집장 결정 ②). `story_start_clicked`는 두 입구 모두 센다 — 퍼널 분모가 같아야 비교된다.
+     */
+    trackFunnel(mode === 'quick' ? 'quick_mode_chosen' : 'together_mode_chosen');
+    if (mode === 'quick') {
+      navigate('/quick');
+      return;
+    }
     // ── 채팅 진입 로그인 게이트 (조건 없음 — ADR-0031 §5) ──
     // 저장되는 것은 로그인한 사람만 — 여기서 막으면 만들어지는 모든 것이 처음부터
     // 복구 가능한 계정에 붙는다. 선택값은 바로 위에서 이미 세션에 저장했으므로
@@ -333,12 +343,12 @@ const HomePage = () => {
    * 🔒 재진입 가드는 ref다(PRD-P0-001 — state 가드는 같은 tick 연타를 못 막는다). 3초 안전 해제.
    */
   const startingRef = useRef(false);
-  const handleCharacterDone = useCallback((c: Character) => {
+  const handleCharacterDone = useCallback((c: Character, mode: 'together' | 'quick' = 'together') => {
     if (startingRef.current) return;
     startingRef.current = true;
     window.setTimeout(() => { startingRef.current = false; }, 3000);
     setCharacter(c);
-    handleStartStory(theme, language, c);
+    handleStartStory(theme, language, c, mode);
   }, [theme, language, handleStartStory]);
 
   return (
@@ -738,6 +748,7 @@ const HomePage = () => {
                     character={character}
                     setCharacter={setCharacter}
                     onNext={handleCharacterDone}
+                    onQuick={(c) => handleCharacterDone(c, 'quick')}
                     stepCurrent={2}
                     finishLabel="이야기 시작!"
                     onBack={handleBackToStep1}

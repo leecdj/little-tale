@@ -23,6 +23,11 @@
  * 여기 키를 추가할 때는 `newStorySession.test.ts`의 목록도 함께 갱신된다(테스트가 강제).
  */
 export const PER_STORY_SESSION_KEYS = [
+  /**
+   * [2026-10-09 부모 1분 모드] A의 초안 책(`quickBookDraft`). 지우지 않으면 B로 새 이야기를 시작해도 24시간 동안
+   * 남아, DB id 없는 책 화면에서 결제를 누를 때 **이전 A 책**이 DB에 만들어질 수 있다(검수 지적).
+   */
+  "quick_book_draft_v1",
   /** 결제 여부 — 지우지 않으면 다음 책이 무료로 열린다(P0-5) */
   "hasPaid",
   /** 티저 표지 URL — 지우지 않으면 다음 책 표지에 이전 책 그림이 뜬다 */

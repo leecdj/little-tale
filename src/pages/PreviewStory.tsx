@@ -8,6 +8,8 @@ import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { CheckoutSheet } from "@/components/CheckoutSheet";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { readQuickDraft, clearQuickDraft, saveQuickDraft, QUICK_RESUME_PAY_PARAM } from "@/lib/quickBookDraft";
+import { persistQuickDraft } from "@/lib/quickBookPersist";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
@@ -2355,7 +2357,11 @@ const PreviewStory = () => {
   }, []);
 
   /** 구매 CTA 진입점 — 로그인 상태면 결제 시트, 아니면 로그인으로 보낸다. */
-  const openPayModal = () => {
+  /** [2026-10-09 부모 1분 모드] 로그인 안 한 채 잠금에 닿았다 — 로그인으로 보내기 전에 왜 가는지 먼저 말한다. */
+  const [quickLoginPrompt, setQuickLoginPrompt] = useState(false);
+  /** 초안 → DB 책 만들기가 진행 중인가(중복 생성 방지 — 아래 openPayModal의 A 분기 주석). */
+  const quickPersistingRef = useRef(false);
+  const openPayModal = (opts?: { confirmedLogin?: boolean }) => {
     // 🔴 [감사 P0-5] 세션 해석이 끝나기 전에는 열지 않는다. `useAuth`는 loading 동안 user가
     // null이라 로그인 여부를 false로 계산하는데, 그 false를 믿고 열면 판정이 뒤집힌다.
     // 죽은 버튼으로 만들지 않고 **예약**한다 — 확정되는 즉시 아래 effect가 연다(체감 지연 없음).
@@ -2367,9 +2373,54 @@ const PreviewStory = () => {
     // [③-A 2026-08-03] 무세션은 시트를 열지 않고 로그인으로 보낸다. 옛 판정은 익명 여부만 보고
     // 갈라서, user=null인 방문자를 checkout으로 통과시켰다(fail-open). 결제 후 돌아올 자리를
     // returnTo로 넘겨 흐름을 끊지 않는다 — 책 id가 없으면 책장으로.
+    /* [2026-10-09 부모 1분 모드(A)] 초안 책(DB 없음)이면 로그인 뒤 **이 책 화면으로** 돌아와 결제를 이어 연다 —
+       세션 핸드오프·초안은 같은 탭의 OAuth 왕복을 넘어 살아 있다(`quickBookDraft` 머리말). 종전엔 책장으로 보냈다. */
+    if (quickPersistingRef.current) return; // 초안 저장 중 — 끝나면 그쪽이 시트를 연다
+    const quickDraft = !routeStoryId && !sessionStorage.getItem("dbStoryId") ? readQuickDraft(sessionStorage, Date.now()) : null;
+    if (gate === "login" && quickDraft && !opts?.confirmedLogin) {
+      setQuickLoginPrompt(true);
+      return;
+    }
     if (gate === "login") {
-      const back = routeStoryId ? `/preview/${routeStoryId}` : "/my-library";
+      const back = routeStoryId
+        ? `/preview/${routeStoryId}`
+        : quickDraft ? `/story-studio/preview?${QUICK_RESUME_PAY_PARAM}=1` : "/my-library";
       navigate(`/login?returnTo=${encodeURIComponent(back)}`);
+      return;
+    }
+    if (quickDraft) {
+      /* 로그인은 됐는데 아직 DB 책이 없다 — 만들고 나서 시트를 연다(시트는 누르는 순간 dbStoryId를 읽는다).
+         🔴 한 번만 — 업로드+DB 쓰기에 몇 초가 걸리는 동안 두 번째 탭(잠금 카드·하단 CTA)이나 «대기 중 결제» effect와
+         «로그인 복귀» effect가 겹치면 DB 책이 둘 생기고, 늦게 끝난 쪽이 dbStoryId를 덮어 주문이 다른 책에 붙는다(검수 지적).
+         그래서 진행 중 표식 + 초안을 **먼저 차지**한다(실패하면 되돌려 놓는다). */
+      if (quickPersistingRef.current) return;
+      quickPersistingRef.current = true;
+      clearQuickDraft(sessionStorage);
+      void (async () => {
+        let made: Awaited<ReturnType<typeof persistQuickDraft>> = null;
+        try {
+        made = await persistQuickDraft(
+          quickDraft,
+          (storyPayloadRef.current as { visualAnchorBible?: unknown } | null)?.visualAnchorBible as Parameters<typeof persistQuickDraft>[1],
+        );
+        } catch (e) {
+          console.error("[quick] 초안 저장 중 예외:", e); // 아래 !made 경로로 — 표식을 풀고 초안을 되돌린다
+        }
+        if (!made) {
+          saveQuickDraft(sessionStorage, quickDraft); // 다시 누르면 다시 시도할 수 있게 되돌린다
+          quickPersistingRef.current = false;
+          toast({ title: shell.saveBeforePayFailedTitle, description: shell.saveBeforePayFailedDesc, variant: "destructive" });
+          return;
+        }
+        sessionStorage.setItem("dbStoryId", made.storyId);
+        /* 🔴 이 화면이 들고 있는 비블도 업로드한 주소로 바꾼다 — 안 바꾸면 뒤이은 비블 영속(`persistCastPortrait` 등)이
+           dataURL 초상으로 DB `story_bible`을 덮어쓴다(브라우저 실측 2026-10-09). */
+        const vab = (storyPayloadRef.current as { visualAnchorBible?: { visualAnchor?: { selectedImageUrl?: string } } } | null)?.visualAnchorBible;
+        if (made.portraitUrl && vab?.visualAnchor) vab.visualAnchor.selectedImageUrl = made.portraitUrl;
+        quickPersistingRef.current = false;
+        setShowPayModal(true);
+        trackFunnel("paywall_shown");
+      })();
       return;
     }
     setShowPayModal(true);
@@ -2387,6 +2438,20 @@ const PreviewStory = () => {
     // 이 effect가 반응해야 하는 것은 "세션 해석이 끝났다" 하나뿐이다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading]);
+
+  /**
+   * [2026-10-09 부모 1분 모드(A)] 결제를 누른 채 로그인하러 갔다 돌아왔다(`?quickPay=1`) — 결제를 **이어서** 연다.
+   * 한 번만(주소에서 표식을 걷는다). 로그인이 안 된 채 돌아왔으면(취소) 아무것도 안 한다 — 다시 누르면 된다.
+   */
+  const quickResumeDoneRef = useRef(false);
+  useEffect(() => {
+    if (quickResumeDoneRef.current || authLoading || !isLoggedIn) return;
+    if (!new URLSearchParams(window.location.search).has(QUICK_RESUME_PAY_PARAM)) return;
+    quickResumeDoneRef.current = true;
+    navigate(window.location.pathname, { replace: true });
+    openPayModal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, isLoggedIn]);
 
   /**
    * [F9] 공유 — 발급(멱등: 살아있는 링크가 있으면 서버가 같은 토큰을 준다) → OS 공유 시트 또는
@@ -3671,7 +3736,7 @@ const PreviewStory = () => {
                             portraitUrl={paywallPortraitUrl}
                             characterName={characterName}
                             freeShots={freeShots}
-                            onPayClick={openPayModal}
+                            onPayClick={() => openPayModal()}
                             onRetry={page.imagePrompt ? () => retryPageImage(page.number, page.imagePrompt) : undefined}
                             milliSpot={milli.spotFor(page.number)}
                             milliFound={milli.isFound(page.number)}
@@ -3704,7 +3769,7 @@ const PreviewStory = () => {
                             authorName={authorName}
                             storyTitle={storyTitle}
                             freeShots={freeShots}
-                            onPayClick={openPayModal}
+                            onPayClick={() => openPayModal()}
                             /* 🔴 조판이 이 값에 비례한다(`bookTypeScale.ts`) — 안 넘기면 리프가 작아질 때
                                   글이 상자를 넘어 스크롤이 생긴다(리프 508에서 2.71% 실측). */
                             leafPx={bookWidth}
@@ -4048,7 +4113,7 @@ const PreviewStory = () => {
                     <Button
                       variant="hero"
                       className="w-full rounded-full h-11 font-extrabold shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
-                      onClick={openPayModal}
+                      onClick={() => openPayModal()}
                     >
                       {PAYWALL_CTA_ACTION} · {PRICE_LABEL}
                     </Button>
@@ -4648,6 +4713,21 @@ const PreviewStory = () => {
       {/* 🔴 조건부 마운트 — 근거는 `checkoutEverOpened` 선언부 주석(플래그와 무관한 축이다:
           결제 시트를 안 여는 세션에 useAuth 구독 하나 + Radix 루트 하나를 얹지 않는다).
           한 번 열면 계속 마운트돼 있으므로 닫힘 애니메이션은 종전대로 끝까지 돈다. */}
+      {/* [2026-10-09 부모 1분 모드] 잠금 앞 안내 — 「결제하려면 로그인」을 먼저 말하고, 고르면 로그인으로(돌아오면 결제가 이어 열린다). */}
+      <Dialog open={quickLoginPrompt} onOpenChange={setQuickLoginPrompt}>
+        <DialogContent className="theme-night max-w-sm bg-background">
+          <DialogHeader>
+            <DialogTitle className="break-keep text-lg">{shell.quickLockTitle}</DialogTitle>
+            <DialogDescription className="break-keep">{shell.quickLockBody}</DialogDescription>
+          </DialogHeader>
+          <div className="mt-2 flex flex-col gap-2">
+            <Button variant="hero" size="lg" className="font-bold" onClick={() => { setQuickLoginPrompt(false); openPayModal({ confirmedLogin: true }); }}>
+              {shell.quickLockLogin}
+            </Button>
+            <Button variant="ghost" onClick={() => setQuickLoginPrompt(false)}>{shell.quickLockLater}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       {checkoutEverOpened && (
       <CheckoutSheet
         key={checkoutRemountKey}

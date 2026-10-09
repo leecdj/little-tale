@@ -31,6 +31,10 @@ export type ClientFunnelStage =
   | 'creation_form_started'
   /** [2026-10-09] 이름 칸 첫 입력 — 서버 `clientFunnelStages.ts`의 같은 줄 주석. */
   | 'name_entered'
+  /** [2026-10-09] 입구 선택 — 서버 `clientFunnelStages.ts`의 같은 블록. */
+  | 'quick_mode_chosen'
+  | 'together_mode_chosen'
+  | 'quick_book_ready'
   | 'story_start_clicked'
   | 'chat_gate_blocked'
   | 'chat_gate_returned'
