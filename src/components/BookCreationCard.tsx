@@ -272,7 +272,8 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
                   🔴 편집장 지시는 「내 주인공 외모」였고, 「외모」(外貌)가 한자어라
                      4~5세가 모른다고 이견을 냈다 → **A안 「모습」으로 확정**(2026-10-07).
                      같은 뜻이면서 유아가 아는 말이다. 「외모」로 되돌리지 말 것. */}
-              <Label className="text-base font-semibold text-foreground">내 주인공 모습</Label>
+              {/* [2026-10-09 편집장] 랜딩에선 「내 주인공은 누구?」 — 「모습」은 타일 그림(아이콘) 그대로 나온다고 읽혔다(«이모지처럼 나올 것 같다»). */}
+              <Label className="text-base font-semibold text-foreground">{finishLabel ? '내 주인공은 누구?' : '내 주인공 모습'}</Label>
               {/* [2026-08-16] 데스크탑만 **그림 32 → 40 · 라벨 12 → 14px**(편집장 지시).
                   93px 타일 안에서 내용이 50px밖에 안 써서 그림이 작아 보였다 — 글리프 작화 원칙도
                   "40px 안팎에서 읽혀야 한다"(CharacterGlyph.tsx 주석)로 40이 원래 기준선이다.
@@ -318,6 +319,33 @@ className="sm:min-h-[88px] sm:p-2"
                 />
               )}
             </div>
+
+            {/**
+              * [2026-10-09 편집장 «타일 아이콘대로 나올 거라고 생각할 것 같다 — 좋아하는 색이나 시그니처 하나를 다시 넣자»]
+              * 랜딩 시작 폼에 **좋아하는 색**을 되살린다(시그니처는 타일이 또 아이콘이라 같은 오해를 키운다). 초상 프롬프트가
+              * 「MUST USE THIS MAIN COLOR」로 실제로 그린다(generate-character-images). **고르지 않아도 시작된다** — 칸 하나가
+              * 전환을 깎지 않게(한 단계 시작의 계약). 다시 누르면 해제.
+              */}
+            {finishLabel && (
+              <div className="space-y-2.5">
+                <Label className="text-base font-semibold text-foreground">좋아하는 색</Label>
+                <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                  {ACCENT_COLORS.map((c) => (
+                    <SelectableTile
+                      key={c.value}
+                      layout="chip"
+                      selected={localCharacter.accentColor === c.value}
+                      onClick={() => setLocalCharacter((prev) => ({ ...prev, accentColor: prev.accentColor === c.value ? undefined : c.value }))}
+                      className="justify-center gap-1 px-1 sm:gap-2 sm:px-3"
+                      labelClassName="text-sm sm:text-base"
+                      icon={<span className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full", c.className)} />}
+                      label={c.value}
+                    />
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground break-keep">고른 친구와 색으로 동화책 그림을 새로 그려요</p>
+              </div>
+            )}
 
             {/* Next button — full width, prominent. 테마 먼저 흐름에선 뒤로(테마) + 마무리 문구. */}
             {/* [2026-10-08 테마 먼저] 이 카드가 마지막 단계일 때 — 로그인 전 안심 한 줄을 시작 버튼 바로 위에.
