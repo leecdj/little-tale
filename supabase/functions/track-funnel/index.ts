@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
+import { isInternalRequest } from "../_shared/internalAccounts.ts";
 import { normalizeClientFunnelInput } from "../_shared/clientFunnelStages.ts";
 import { enforceRateLimit, type Limits } from "../_shared/rateLimit.ts";
 
@@ -52,6 +53,8 @@ const FUNNEL_LIMITS: Limits = { global: 50000, ip: 300, story: 1000 };
  * 아니다. 비율(가입 성공/페이월 노출)의 추세를 보는 용도이지 절대값이 아니다.
  */
 serve(async (req) => {
+  /* 운영자 본인 계정 요청은 퍼널 카운터에 올리지 않는다(2026-10-09 편집장 — `_shared/internalAccounts.ts`). */
+  const skipFunnel = isInternalRequest(req);
   const cors = handleCors(req);
   if (cors) return cors;
 
@@ -90,7 +93,7 @@ serve(async (req) => {
     if (input === null) return errorResponse("unknown stage", 400);
 
     // ── 3. 카운터 (PII 0 — 넘기는 것은 단계 이름과 집계 축뿐, 식별자 0) ──
-    bumpFunnel(input.stage, {
+    skipFunnel || bumpFunnel(input.stage, {
       hour: input.hour,
       source: input.source,
       variant: input.variant,

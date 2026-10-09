@@ -270,7 +270,14 @@ serve(async (req) => {
      * `direct`로 쌓인다. 값은 원장이 소유하고(`funnel_source`), 닫힌 허용 목록으로 접는다.
      */
     const paidSource = normalizeFunnelSource(ledger.funnel_source);
-    bumpFunnel("payment_confirmed", { source: paidSource });
+    /* [2026-10-09 편집장 «내 계정은 대시보드에서 항상 제외»] 웹훅엔 사용자 JWT가 없어 원장의 user_id로 운영자인지 본다
+       (`internal_accounts` — 마이그레이션 20261009120000). 조회가 실패하면 종전처럼 센다(계측이 결제를 막지 않는다). */
+    const internalRow = ledger.user_id
+      ? (await admin.from("internal_accounts").select("user_id").eq("user_id", ledger.user_id).maybeSingle()
+          .then((r) => r.data, () => null))
+      : null;
+    const skipFunnel = !!internalRow;
+    skipFunnel || bumpFunnel("payment_confirmed", { source: paidSource });
     console.log(`[toss-webhook] recovered payment for order ${ledger.id}`);
     return jsonOk({ ok: true });
   } catch (error) {

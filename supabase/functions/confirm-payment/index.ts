@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleCors } from "../_shared/cors.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
+import { isInternalRequest } from "../_shared/internalAccounts.ts";
 import { normalizeFunnelSource } from "../_shared/clientFunnelStages.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { shouldMockApprove } from "../_shared/paymentGate.ts";
@@ -30,6 +31,8 @@ import { grantFromLedger } from "../_shared/storyCredits.ts";
  *    (테스트 키 test_sk_로도 실검증 경로 전체가 동작한다 — 보안 10단계 선배선 2026-07-30.)
  */
 serve(async (req) => {
+  /* 운영자 본인 계정 요청은 퍼널 카운터에 올리지 않는다(2026-10-09 편집장 — `_shared/internalAccounts.ts`). */
+  const skipFunnel = isInternalRequest(req);
   const cors = handleCors(req);
   if (cors) return cors;
 
@@ -286,7 +289,7 @@ serve(async (req) => {
        *    `undefined` → `direct`로 접힌다 = **오늘과 같은 동작**(무회귀).
        */
       const paidSource = normalizeFunnelSource(orderFunnelSource);
-      bumpFunnel("payment_confirmed", { source: paidSource });
+      skipFunnel || bumpFunnel("payment_confirmed", { source: paidSource });
     }
     return successResponse({ ok: true, storyId: targetStoryId, mock: mockMode });
   } catch (error) {

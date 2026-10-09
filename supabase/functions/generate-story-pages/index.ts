@@ -28,6 +28,7 @@ import {
 import { guardPaidCall, BOOK_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 // [계측] PII 0 계약 — 단계 이름만 보낸다. storyId·userId를 넘기지 않는다(funnelCounter.ts 원칙 1).
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
+import { isInternalRequest } from "../_shared/internalAccounts.ts";
 import { validatePages } from "../_shared/pipeline/pageWriter.ts";
 import { selectRepairTargets, buildRepairInstructions, mergeByScore } from "../_shared/pipeline/pageRepair.ts";
 import { findRegisterDeviations } from "../_shared/pipeline/postProcessors/registerChecker.ts";
@@ -79,6 +80,8 @@ const mergeStoryPages = (client: unknown, storyId: string, pages: DbPageRow[]) =
  * - generate-storybook 함수 기능 통합
  */
 serve(async (req) => {
+  /* 운영자 본인 계정 요청은 퍼널 카운터에 올리지 않는다(2026-10-09 편집장 — `_shared/internalAccounts.ts`). */
+  const skipFunnel = isInternalRequest(req);
   const cors = handleCors(req);
   if (cors) return cors;
 
@@ -223,7 +226,7 @@ serve(async (req) => {
             // [차원화 2026-08-04] 책 언어를 함께 싣는다 — **"영어 책은 몇 %가 덜 좋은
             // 방법으로 만들어지나"가 글로벌 진출 판단의 핵심 숫자**다(결정론 저작이
             // 한국어 전용이라 다른 언어는 여기로 떨어진다). 서버만이 책 언어를 안다.
-            bumpFunnel("book_llm_fallback_checksum", { bookLang: bookLanguage || language });
+            skipFunnel || bumpFunnel("book_llm_fallback_checksum", { bookLang: bookLanguage || language });
           } else {
             if (check.comparedCount === 0) {
               console.warn("[paywall] 체크섬 대조 기반 0장(백업 없는 세션) — 무대조 재유도 진행");
@@ -235,11 +238,11 @@ serve(async (req) => {
             }
             console.log(`[paywall] 재유도 배달 ${rederived.length}p (range ${effectiveRange.start}-${effectiveRange.end}, checksum ${check.comparedCount}p, persisted ${!mergeErr})`);
             // [계측 AIQ-P0-002] 좋은 경로(결정론 저작)로 배달. 위 폴백 카운터와 짝이다.
-            bumpFunnel("book_authored", { bookLang: bookLanguage || language });
+            skipFunnel || bumpFunnel("book_authored", { bookLang: bookLanguage || language });
             // [계측 NSM] 본문 전체 범위를 배달했으면 "책이 완성됐다" — 결제만 세는 지표로는
             // "돈은 받았는데 책이 안 나온 건"이 안 보인다(CONTEXT §1 NSM 정의).
             if (effectiveRange.start <= 1 && effectiveRange.end >= STORYBOOK_TOTAL_PAGES) {
-              bumpFunnel("book_completed", { bookLang: bookLanguage || language });
+              skipFunnel || bumpFunnel("book_completed", { bookLang: bookLanguage || language });
             }
             return successResponse({
               storybook: {
@@ -257,7 +260,7 @@ serve(async (req) => {
           console.warn("[paywall] 재유도 불가(seed/answers 결손 또는 미저작) — LLM 폴백");
           // [계측 AIQ-P0-002] 폴백 사유를 체크섬 불일치와 **분리해서** 센다 —
           // 원인이 다르면 처방도 다르다(드리프트 vs 데이터 결손).
-          bumpFunnel("book_llm_fallback_nodata", { bookLang: bookLanguage || language });
+          skipFunnel || bumpFunnel("book_llm_fallback_nodata", { bookLang: bookLanguage || language });
         }
       }
     }

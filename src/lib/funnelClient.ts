@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { activeExperiment, assignedArm } from '@/lib/experiments';
+import { isInternalDevice, isInternalSession } from '@/lib/internalAccount';
 
 /**
  * 결제 퍼널 3단계 보고 — 프런트에서만 관측 가능한 단계를 서버 카운터에 올린다.
@@ -420,6 +421,8 @@ export function experimentArm(): string {
  */
 export function trackFunnel(stage: ClientFunnelStage, dedupKey?: string): void {
   try {
+    /* [2026-10-09 편집장] 운영자 기기는 세지 않는다(`internalAccount.ts`) — 합계 카운터라 나중에 못 뺀다. */
+    if (isInternalDevice()) return;
     // 세션 1회 가드 — sessionStorage에 단계 이름 플래그만 남는다(PII 아님).
     // 차원은 한 세션 안에서 변하지 않으므로 단계 이름만으로 키를 잡는다.
     const key = SENT_KEY_PREFIX + (dedupKey ?? stage);
@@ -427,6 +430,9 @@ export function trackFunnel(stage: ClientFunnelStage, dedupKey?: string): void {
     sessionStorage.setItem(key, '1');
 
     void (async () => {
+      /* 운영자 계정 세션이면 보내지 않고 기기에 표식을 남긴다(이후 익명 방문도 안 센다) — 판정은 `internalAccount.ts`.
+         이 파일은 식별자를 다루지 않는다(PII 0 계약 — `clientFunnelWiring.test.ts`). */
+      if (await isInternalSession()) return;
       /**
        * [차원화 2026-08-04] 옛 코드는 `landing_view__insta`처럼 **단계 이름에 출처를
        * 이어 붙여** 보냈다. 파서가 `__`를 하나만 읽으므로 유입경로와 실험군을 동시에

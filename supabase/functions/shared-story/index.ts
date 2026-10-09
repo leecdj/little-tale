@@ -6,6 +6,7 @@ import { buildSharedStory, isWellFormedToken } from "../_shared/shareLink.ts";
 import { clientIpFromXff, globalDayKey, ipWindowKey, isRateLimited } from "../_shared/tts/rateLimit.ts";
 // [계측] PII 0 — 단계 이름만 보낸다. 토큰·스토리ID를 넘기지 않는다(funnelCounter.ts 원칙 1).
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
+import { isInternalRequest } from "../_shared/internalAccounts.ts";
 
 /**
  * shared-story — 공유 토큰으로 책을 **읽기 전용** 조회 (F9).
@@ -25,6 +26,8 @@ const SHARE_SCOPE = "share-view";
 const SHARE_LIMITS = { global: 100_000, ip: 600, story: 100_000 };
 
 serve(async (req) => {
+  /* 운영자 본인 계정 요청은 퍼널 카운터에 올리지 않는다(2026-10-09 편집장 — `_shared/internalAccounts.ts`). */
+  const skipFunnel = isInternalRequest(req);
   const cors = handleCors(req);
   if (cors) return cors;
 
@@ -147,7 +150,7 @@ serve(async (req) => {
      * 왜 이게 목표의 주력 지표인가: 광고 예산 100만원/월로는 목표 매출의 2.4%밖에 못 산다
      * (설계 §2). 나머지 97.6%는 유기적 유입이어야 하고, 그 유일한 측정 수단이 이 체인이다.
      */
-    bumpFunnel("share_viewed");
+    skipFunnel || bumpFunnel("share_viewed");
 
     // ── 화이트리스트 조립 (DB row를 그대로 넘기지 않는다) ──
     return successResponse(buildSharedStory(story as Record<string, unknown>));
