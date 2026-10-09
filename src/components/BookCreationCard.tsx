@@ -245,7 +245,8 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
               {/* [2026-10-07 편집장] 「네 이름」 → **「너의 이름」**. 뜻은 같지만 「네」는 소리 내
                   읽을 때 「내」와 구별이 안 가고(부모가 아이에게 읽어 주는 칸이다), 글자로도
                   한 음절이라 라벨이 명령처럼 툭 끊긴다. 「너의」가 아이에게 건네는 말투다. */}
-              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">너의 이름</Label>
+              {/* [2026-10-09 편집장] 「너의 이름」 → **「나의 이름」** — 아이가 주인공인 동화라 아이 목소리(1인칭)로 묻는다(아래 「나는 누구?」와 한 쌍). */}
+              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">나의 이름</Label>
               <Input
                 id="character-name"
                 placeholder="예: 민준, 서아"
@@ -277,8 +278,9 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
                   🔴 편집장 지시는 「내 주인공 외모」였고, 「외모」(外貌)가 한자어라
                      4~5세가 모른다고 이견을 냈다 → **A안 「모습」으로 확정**(2026-10-07).
                      같은 뜻이면서 유아가 아는 말이다. 「외모」로 되돌리지 말 것. */}
-              {/* [2026-10-09 편집장] 랜딩에선 「내 주인공은 누구?」 — 「모습」은 타일 그림(아이콘) 그대로 나온다고 읽혔다(«이모지처럼 나올 것 같다»). */}
-              <Label className="text-base font-semibold text-foreground">{finishLabel ? '내 주인공은 누구?' : '내 주인공 모습'}</Label>
+              {/* [2026-10-09 편집장] 랜딩에선 「나는 누구?」 — 아이가 주인공인 동화라 «내 주인공»이 아니라 «나»다(1차 「내 주인공은 누구?」).
+                  「모습」은 타일 그림(아이콘) 그대로 나온다고 읽혀 빠졌다(«이모지처럼 나올 것 같다»). */}
+              <Label className="text-base font-semibold text-foreground">{finishLabel ? '나는 누구?' : '내 주인공 모습'}</Label>
               {/* [2026-08-16] 데스크탑만 **그림 32 → 40 · 라벨 12 → 14px**(편집장 지시).
                   93px 타일 안에서 내용이 50px밖에 안 써서 그림이 작아 보였다 — 글리프 작화 원칙도
                   "40px 안팎에서 읽혀야 한다"(CharacterGlyph.tsx 주석)로 40이 원래 기준선이다.
