@@ -46,7 +46,7 @@ export function QuickThemePicker({
       <StartSteps current={1} />
       <h2 className="mt-3 text-xl sm:text-2xl font-bold text-foreground break-keep">어떤 이야기를 만들까요?</h2>
 
-      <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-2" role="group" aria-label="이야기 유형 고르기 — 누르면 바로 시작해요">
+      <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-2 lg:gap-3" role="group" aria-label="이야기 유형 고르기 — 누르면 바로 시작해요">
         {STORY_THEMES.map((t) => (
           <button
             key={t.value}

@@ -563,7 +563,9 @@ const HomePage = () => {
                   배지가 중간에 떠 있어도 됐지만, 지금은 아래가 «물건»이다. 배지를 제목 쪽으로
                   붙여 «제목 + 배지»를 한 덩어리로 만들고, 그 덩어리와 표지 사이를 36px(`mt-9`)로
                   벌려 둘을 가른다. 두 값은 **한 쌍이다** — 하나만 바꾸면 덩어리가 도로 풀린다. */}
-              <div className="mt-6 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-lg sm:font-bold text-muted-foreground">
+              {/* [2026-10-09 편집장 «데스크탑 히어로가 너무 많다»] 신뢰 배지 줄은 **데스크탑(lg)에서 걷는다** — 시작 카드가 이 열에 올라오면서
+                  제목 · 배지 · 카드 세 층이 됐다. 폰은 그대로(첫 화면에서 안심 신호가 먼저 필요하다). */}
+              <div className="mt-6 flex lg:hidden flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-lg sm:font-bold text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-primary-ink" />
                   <span>아이 안전 콘텐츠</span>
