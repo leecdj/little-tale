@@ -1,5 +1,5 @@
 import { ChildDot } from '@/components/HeroTalkCard';
-import { PenLine, Sparkles, X } from 'lucide-react';
+import { PenLine } from 'lucide-react';
 
 /**
  * 랜딩 «몰라» 섹션 — **그냥 물으면 vs 아이가 만든 동화로 물으면** 나란히 [2026-10-08 편집장 재설계].
@@ -19,14 +19,15 @@ const ANSWER = ['동생을 아기 나라로 보내는 마법!', '그럼 엄마�
  * 비교의 두 축이 이 섹션의 요점이라 제목급으로 읽혀야 한다. 문제 쪽은 회색 + ✕, 해결 쪽은 브랜드 면 + 반짝.
  */
 const Label = ({ children, tone }: { children: string; tone: 'muted' | 'primary' }) => (
+  /* [2026-10-09 편집장 2차] 아이콘(✕·반짝) 없음. 해결 쪽은 **채운 노랑이 아니라 금색 테두리** — 바로 아래 데모의
+     「지우 작가」 배지·아이 대답 말풍선이 채운 노랑이라 같은 색면이면 라벨이 데모의 일부처럼 읽혔다. */
   <p
-    className={`mb-3 inline-flex w-fit items-center gap-1.5 rounded-full px-3.5 py-1.5 text-base sm:text-lg font-bold break-keep ${
+    className={`mb-3 inline-flex w-fit items-center rounded-full px-3.5 py-1.5 text-base sm:text-lg font-bold break-keep ${
       tone === 'primary'
-        ? 'bg-primary text-primary-foreground shadow-[0_6px_16px_hsl(var(--primary)/.35)]'
+        ? 'text-primary ring-2 ring-primary/80'
         : 'bg-muted text-muted-foreground ring-1 ring-border'
     }`}
   >
-    {tone === 'primary' ? <Sparkles aria-hidden className="h-4 w-4" /> : <X aria-hidden className="h-4 w-4" />}
     {children}
   </p>
 );
