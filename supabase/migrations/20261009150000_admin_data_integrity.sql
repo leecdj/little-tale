@@ -13,7 +13,7 @@
 
 -- ── ① 꼬리표 접수 ──────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.funnel_source_tags (
-  tag        TEXT PRIMARY KEY CHECK (tag ~ '^[a-z0-9]{1,12}$'),
+  tag        TEXT PRIMARY KEY CHECK (tag ~ '^[a-z0-9]{1,12}$' AND tag ~ '[a-z]' AND tag !~ '[0-9]{6,}'),
   first_seen DATE NOT NULL DEFAULT CURRENT_DATE
 );
 ALTER TABLE public.funnel_source_tags ENABLE ROW LEVEL SECURITY;
@@ -28,7 +28,9 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  IF p_tag IS NULL OR p_tag !~ '^[a-z0-9]{1,12}$' THEN
+  -- 🔴 PII 0: 글자 하나 이상 · 숫자 6자리 연속 없음 — 전화번호 같은 값을 꼬리표로 받지 않는다
+  --    (`_shared/clientFunnelStages.ts`의 `isAdmissibleTag`와 같은 규칙).
+  IF p_tag IS NULL OR p_tag !~ '^[a-z0-9]{1,12}$' OR p_tag !~ '[a-z]' OR p_tag ~ '[0-9]{6,}' THEN
     RETURN FALSE;
   END IF;
   IF EXISTS (SELECT 1 FROM public.funnel_source_tags WHERE tag = p_tag) THEN
@@ -105,6 +107,7 @@ GRANT EXECUTE ON FUNCTION public.admin_funnel_stages(INT, DATE, DATE, TEXT) TO a
 -- 한 줄 = 한 꼬리표. 칸은 전부 «세션 1회» 단계라 서로 나눌 수 있다(chat_q* 같은 요청 척도는 넣지 않는다 —
 -- 그건 출처 축도 없다: 서버가 쏘고 출처를 모른다).
 -- 매출은 funnel_events가 아니라 **원장**(payment_orders.funnel_source)에서 — 금액은 카운터에 없다.
+-- ⚠️ 원장엔 시장 축이 없어 매출 칸은 p_market을 **따르지 않는다**(화면 안내문이 말한다).
 -- first_seen = 자동 접수된 꼬리표가 처음 들어온 날(목록에 원래 있던 꼬리표는 NULL).
 CREATE OR REPLACE FUNCTION public.admin_source_funnel(
   p_days INT DEFAULT 7, p_from DATE DEFAULT NULL, p_to DATE DEFAULT NULL, p_market TEXT DEFAULT NULL

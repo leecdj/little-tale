@@ -503,7 +503,17 @@ export function normalizeFunnelSource(v: unknown, opts?: { stored?: boolean }): 
  * 광고를 새로 걸 때마다 같은 사고가 난다. 카디널리티는 DB 쪽 하루 상한이 막는다.
  */
 export function unregisteredFunnelSource(v: unknown): string | null {
-  return typeof v === "string" && /^[a-z0-9]{1,12}$/.test(v) && !SOURCE_SET.has(v) ? v : null;
+  return typeof v === "string" && isAdmissibleTag(v) && !SOURCE_SET.has(v) ? v : null;
+}
+
+/**
+ * 🔴 PII 0 계약 — 자동 접수는 **꼬리표처럼 생긴 값만** 받는다(검수 지적 2026-10-09).
+ * 클라는 `?src=010-1234-5678`을 `01012345678`로 깎아 보낸다 — 형식(`^[a-z0-9]{1,12}$`)만 보면 통과해
+ * 전화번호가 카운터 키·원장에 영구히 남는다. 그래서 **글자가 하나는 있고, 숫자 6자리 이상 연속이 없을 것.**
+ * 같은 규칙이 DB `admit_funnel_source`에도 있다(둘 중 하나만 고치면 그쪽으로 샌다).
+ */
+export function isAdmissibleTag(v: string): boolean {
+  return /^[a-z0-9]{1,12}$/.test(v) && /[a-z]/.test(v) && !/\d{6,}/.test(v);
 }
 
 /** 실험군. 레지스트리 대조는 클라이언트(선언한 쪽)가 하고, 여기선 형식만 본다. */

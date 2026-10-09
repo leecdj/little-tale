@@ -12,6 +12,8 @@ import { isWellFormedToken } from "../_shared/shareLink.ts";
  * 유입 출처 정규화 — **클라가 보낸 값을 그대로 저장하지 않는다.** 금액과 같은 원칙이다
  * (이 파일 머리 주석: 진실은 서버가 소유). 허용 목록 밖은 `other`, 형식 밖은 `direct`로
  * 접히므로 임의 문자열이 원장에 들어오지 못하고, 그래서 이 열은 PII가 될 수 없다.
+ * [2026-10-09] 목록 밖 꼬리표는 `admitFunnelSource`가 하루 20개 상한 안에서 받는다 — 단 **꼬리표처럼 생긴
+ * 값만**(글자 1개 이상 · 숫자 6자리 연속 없음, `isAdmissibleTag`). 전화번호 같은 값은 여전히 `other`다.
  */
 import { normalizeFunnelSource } from "../_shared/clientFunnelStages.ts";
 import { admitFunnelSource } from "../_shared/funnelSourceAdmit.ts";

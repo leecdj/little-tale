@@ -88,7 +88,7 @@ test("🔴 [2026-10-09] 결제는 챗 안에서, 책 화면은 결제 뒤 — �
 });
 
 test("데모·결제벽 로그인은 옆길이다 — 모두가 거치는 칸이 아니다", () => {
-  for (const s of ['demo_opened', 'demo_read', 'chat_paywall_login_started', 'chat_paywall_login_done']) {
+  for (const s of ['landing_engaged', 'demo_opened', 'demo_read', 'chat_paywall_login_started', 'chat_paywall_login_done']) {
     assert.ok(FUNNEL_SIDE_BRANCHES.includes(s), `${s}가 옆길에 없다`);
   }
 });
