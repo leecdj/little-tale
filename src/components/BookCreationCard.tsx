@@ -373,7 +373,6 @@ className="sm:min-h-[88px] sm:p-2"
                     );
                   })}
                 </div>
-                <p className="text-xs text-muted-foreground break-keep">{copy.colorNote}</p>
               </div>
             )}
 
@@ -407,10 +406,16 @@ className="sm:min-h-[88px] sm:p-2"
                       }
                       o.go();
                     }}
-                    className="flex min-h-[88px] flex-col items-start justify-center gap-1 rounded-xl border-2 border-primary bg-primary/10 p-3 text-left shadow-sm transition-colors hover:bg-primary/20 active:scale-[.98]"
+                    /* [2026-10-09 편집장 «처음부터 클릭되어 있는 것처럼 보인다 — 잘 보여도 그렇게 되면 안 된다»]
+                       브랜드 면(테두리·배경 채움)은 «고른 상태»의 언어라 걷었다. 중립 면 + 오른쪽 › 배지 =
+                       1단계 테마 타일과 같은 «누르면 넘어간다» 신호. 눈에 띄는 것은 배지가 맡는다. */
+                    className="relative flex min-h-[88px] flex-col items-start justify-center gap-1 rounded-xl border border-border bg-muted/40 p-3 pr-10 text-left transition-colors hover:border-primary/70 active:scale-[.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
                   >
                     <span className="text-[15px] font-bold leading-snug text-foreground break-keep">{o.title}</span>
-                    <span className="text-xs leading-snug text-foreground/80 break-keep">{o.value}</span>
+                    <span className="text-xs leading-snug text-muted-foreground break-keep">{o.value}</span>
+                    <span aria-hidden className="absolute right-2.5 top-1/2 -translate-y-1/2 grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground shadow">
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
                   </button>
                 ))}
               </div>
