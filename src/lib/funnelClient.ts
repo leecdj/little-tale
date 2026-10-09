@@ -29,6 +29,8 @@ export type ClientFunnelStage =
   | 'demo_read'
   /** [2026-10-08] 주인공 만들기 폼 첫 손대기(이름 입력 또는 모습 선택). */
   | 'creation_form_started'
+  /** [2026-10-09] 이름 칸 첫 입력 — 서버 `clientFunnelStages.ts`의 같은 줄 주석. */
+  | 'name_entered'
   | 'story_start_clicked'
   | 'chat_gate_blocked'
   | 'chat_gate_returned'

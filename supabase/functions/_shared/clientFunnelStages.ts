@@ -41,6 +41,11 @@ export const CLIENT_FUNNEL_STAGES = [
   /** [2026-10-08] 시작 폼에 처음 손을 댔다 — 테마 먼저 흐름에선 1단계 테마 고르기, 아니면 이름·모습 입력. 폼 자체의 이탈 분모. */
   "creation_form_started",
   /**
+   * [2026-10-09 랜딩 한 단계 시작] 이름 칸에 처음 적었다(세션 1회). `creation_form_started`(테마 탭) →
+   * `name_entered` → `story_start_clicked`로 «테마에서 / 이름에서 / 시작 직전에» 나갔는지를 가른다.
+   */
+  "name_entered",
+  /**
    * "만들기"를 눌렀다 = **챗 진입 시도**. 랜딩과 chat_q1 사이의 잃어버린 분모.
    * 로그인 게이트(`chatEntryGate.ts`) 판정 **전**에 찍는다 — 게이트가 켜지든 꺼지든
    * 같은 뜻이어야 게이트 도입 전후를 비교할 수 있다.

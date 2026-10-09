@@ -62,6 +62,13 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
   // 로컬 상태를 character prop에서 역매핑해 복원한다. 안 하면 "왕관 골랐던 아이가
   // 뒤로 갔다 오면 시그니처가 비는" 기존 결함(설계검토 실증) 그대로.
   const [customType, setCustomType] = useState(character?.customTypeDescription ?? '');
+  /**
+   * [2026-10-09 편집장 «캐릭터 직접 입력은 없고 캐릭터는 다 보이게»] 랜딩 시작 폼(`finishLabel`)에서는
+   * 모습 타일 열 개를 **전부** 보이고 «직접 입력» 칸은 **없앤다** — 시작까지의 칸 수를 줄인다(이름 1칸 + 탭 1번).
+   * 다른 진입(편집 등)은 종전 그대로 직접 입력이 있다. 진행 중 세션에서 직접 입력 값이 하이드레이션돼도
+   * `customType`은 그대로 실려 간다(칸만 안 보인다).
+   */
+  const allowCustomType = !finishLabel;
   const { isLoggedIn, loading: authLoading } = useAuth();
   /**
    * [계측 2026-10-08] 폼에 **처음 손을 댄 순간**(이름·모습·직접 입력 중 무엇이든 마운트 때 값에서 바뀜).
@@ -233,7 +240,11 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
                 placeholder="예: 민준, 서아"
                 maxLength={NAME_MAX}
                 value={localCharacter.name || ''}
-                onChange={(e) => setLocalCharacter({ ...localCharacter, name: e.target.value, authorName: e.target.value })}
+                onChange={(e) => {
+                  /* [2026-10-09 계측] 이름 칸 첫 입력(세션 1회) — 「이름에서 나갔나 / 시작 직전에 나갔나」를 가른다. */
+                  if (e.target.value.trim()) trackFunnel('name_entered');
+                  setLocalCharacter({ ...localCharacter, name: e.target.value, authorName: e.target.value });
+                }}
               />
               {/* 🪦 「이 이름으로 주인공이 되고, 표지에 「작가」로도 적혀요.」 — **뺐다**
                   (편집장 2026-10-07 「이거 다 모바일 데스크탑 없애자」. 폭으로 가르지 말고
@@ -288,16 +299,18 @@ className="sm:min-h-[88px] sm:p-2"
                   />
                 ))}
               </div>
-              <Input
-                value={customType}
-                onChange={(e) => {
-                  setCustomType(e.target.value);
-                  if (e.target.value) setLocalCharacter({ ...localCharacter, type: undefined });
-                }}
-                className="border-dashed border-primary/60 bg-muted/30"
-                placeholder="또는 직접 입력 (예: 꽃잎 옷을 입은 요정)"
-                maxLength={FREE_TEXT_MAX}
-              />
+              {allowCustomType && (
+                <Input
+                  value={customType}
+                  onChange={(e) => {
+                    setCustomType(e.target.value);
+                    if (e.target.value) setLocalCharacter({ ...localCharacter, type: undefined });
+                  }}
+                  className="border-dashed border-primary/60 bg-muted/30"
+                  placeholder="또는 직접 입력 (예: 꽃잎 옷을 입은 요정)"
+                  maxLength={FREE_TEXT_MAX}
+                />
+              )}
             </div>
 
             {/* Next button — full width, prominent. 테마 먼저 흐름에선 뒤로(테마) + 마무리 문구. */}

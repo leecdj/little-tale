@@ -344,6 +344,7 @@ export const STAGE_LABEL: Record<string, string> = {
   chat_paywall_login_started: '결제벽에서 로그인하러 감',
   chat_paywall_login_done: '결제벽 로그인 마침',
   creation_form_started: '주인공 만들기 시작',
+  name_entered: '이름 적음',
   story_start_clicked: '시작 누름',
   chat_gate_blocked: '로그인 벽에 막힘',
   chat_gate_returned: '로그인하고 돌아옴',
