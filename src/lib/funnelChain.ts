@@ -73,6 +73,11 @@ export const FUNNEL_SIDE_BRANCHES: readonly string[] = [
   'quick_mode_chosen',
   'together_mode_chosen',
   'quick_book_ready',
+  /** [2026-10-09] 결제 벽 안쪽 — 결제 시트 열림 · 부모 확인 통과 · 1분 모드 로그인 안내(보임/누름). */
+  'checkout_opened',
+  'checkout_gate_passed',
+  'quick_lock_shown',
+  'quick_lock_login',
   'landing_cta_clicked',
   /** [2026-10-09] 데모(샘플 동화책)는 모두가 거치는 칸이 아니다 — 열어 본 사람·세 장 넘긴 사람. */
   'demo_opened',

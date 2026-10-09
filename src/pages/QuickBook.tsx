@@ -16,6 +16,7 @@ import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { isSummaryUsable } from "@/lib/previewAsync";
 import { saveQuickDraft } from "@/lib/quickBookDraft";
 import { trackFunnel } from "@/lib/funnelClient";
+import { theaterMessagesFromAnswers } from "@/lib/pieceTheater";
 import type { Json } from "@/integrations/supabase/types";
 
 /**
@@ -111,7 +112,8 @@ const QuickBook = () => {
           },
           {
             character: builtIn, customCharacter: character, theme, language,
-            messages: [], currentQuestion: 10, answers: summary.allAnswers,
+            /* 챗이 없어도 그림 대기 화면에 «고른 조각» 무대가 서게 — 저작 답의 카드로 채운다(`theaterMessagesFromAnswers`). */
+            messages: theaterMessagesFromAnswers(summary.allAnswers), currentQuestion: 10, answers: summary.allAnswers,
             factPack: summary.factPack, outline20: summary.outline20, storyBible: summary.storyBible,
             consistencyChecks: summary.consistencyChecks ?? null,
             visualAnchorBible: bible,

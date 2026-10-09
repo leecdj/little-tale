@@ -35,6 +35,11 @@ export type ClientFunnelStage =
   | 'quick_mode_chosen'
   | 'together_mode_chosen'
   | 'quick_book_ready'
+  /** [2026-10-09 페이월 계측] 서버 `clientFunnelStages.ts`의 같은 블록. */
+  | 'checkout_opened'
+  | 'checkout_gate_passed'
+  | 'quick_lock_shown'
+  | 'quick_lock_login'
   | 'story_start_clicked'
   | 'chat_gate_blocked'
   | 'chat_gate_returned'

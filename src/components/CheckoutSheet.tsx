@@ -241,6 +241,8 @@ export const CheckoutSheet = ({
    */
   useLayoutEffect(() => {
     if (!open) return;
+    /* [2026-10-09 페이월 계측] 시트가 열린 수 — `paywall_shown`(벽을 봄)과 `payment_started`(결제 버튼) 사이의 칸. */
+    trackFunnel("checkout_opened");
     setPayEmailError("");
     // 시트를 열 때마다 어른 확인을 다시 받는다 — 세션에 남기면 아이가 나중에 혼자
     // 다시 열었을 때 게이트가 사라진다(억지력 목적상 열림 단위가 맞다).
@@ -472,7 +474,7 @@ export const CheckoutSheet = ({
                *    실수를 했고 설계검수가 잡았다(2026-09-15).
                */}
               {variant === "chatPaywall" ? (
-                <ParentGate problem={parentGateProblem} onPass={() => setAdultVerified(true)} />
+                <ParentGate problem={parentGateProblem} onPass={() => { trackFunnel("checkout_gate_passed"); setAdultVerified(true); }} />
               ) : (
                 <ParentalGate onVerified={() => setAdultVerified(true)} />
               )}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { requiresPaidGate, shouldMockApprove, FREE_PREVIEW_PAGES } from "./paymentGate.ts";
 
 test("FREE_PREVIEW_PAGES: 클라 상수와 일치 — 값은 storyPageCountSync가 강제한다", () => {
-  assert.equal(FREE_PREVIEW_PAGES, 5); // 2026-10-09 3 → 5(부모 1분 모드 — 그림 5장 무료)
+  assert.equal(FREE_PREVIEW_PAGES, 3); // 2026-10-09 3 → 5 → 3(표지+3장 보고 4쪽에서 잠금)
 });
 
 test("requiresPaidGate: cover/초상(type!=='page')은 무검증", () => {

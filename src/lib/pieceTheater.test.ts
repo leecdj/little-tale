@@ -98,3 +98,14 @@ test("[사전로드] 상한은 무대와 동일(THEATER_MAX_PIECES) — 무대�
   assert.equal(theaterArtUrls(seven).length, THEATER_MAX_PIECES);
   assert.deepEqual(theaterArtUrls([]), []);
 });
+
+test("[1분 모드] 저작 답 → 조각 — 카드 id 있는 답만, 마지막 5장", async () => {
+  const { theaterMessagesFromAnswers } = await import("./pieceTheater.ts");
+  const answers = [
+    ...Array.from({ length: 8 }, (_, i) => ({ answer: `답${i + 1}`, optionId: `magic.x.${i + 1}` })),
+    { answer: "타이핑 답" },
+  ];
+  const pieces = selectTheaterPieces(theaterPiecesFromMessages(theaterMessagesFromAnswers(answers)));
+  assert.deepEqual(pieces.map((p) => p.id), ["magic.x.4", "magic.x.5", "magic.x.6", "magic.x.7", "magic.x.8"]);
+  assert.equal(theaterMessagesFromAnswers(undefined).length, 0);
+});

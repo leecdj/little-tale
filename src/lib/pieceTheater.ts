@@ -37,6 +37,20 @@ export const THEATER_MAX_PIECES = 5;
 /** 대기 문구 — 편집장 확정 원문(2026-08-02, 말줄임표 없이). 책 본문 유입 금지, UI 전용. */
 export const THEATER_CAPTION = "조각들이 그림을 그리고 있어";
 
+/**
+ * [2026-10-09 부모 1분 모드] 챗 없이 만든 책의 답(서버가 고른 저작 카드) → 조각 극장이 읽는 메시지 모양.
+ * 1분 모드는 챗 로그가 없어 무대가 조각 0장 → 옛 `ImageGenLoader`(밋밋한 대기)로 떨어졌다(편집장 «아이 때의
+ * 화려한 화면이 아니다»). 저작 답에는 카드 id(`optionId`)와 짧은 라벨(`answer`)이 그대로 있으니 같은 무대를 세운다.
+ * id 없는 답(타이핑·게임 결)은 카드가 아니므로 뺀다 — 챗 경로의 `hintCard` 규칙과 같다.
+ */
+export function theaterMessagesFromAnswers(
+  answers: ReadonlyArray<{ answer?: string; optionId?: string }> | null | undefined,
+): TheaterSourceMessage[] {
+  return (answers ?? [])
+    .filter((a) => !!a.optionId && !!a.answer?.trim())
+    .map((a) => ({ isAI: false, text: a.answer!.trim(), hintCard: { id: a.optionId } }));
+}
+
 /** 메시지 로그 → 조각 목록 (선택 순서 유지, 옛 summaryRecallCards와 동일 규칙). */
 export function theaterPiecesFromMessages(
   messages: readonly TheaterSourceMessage[],

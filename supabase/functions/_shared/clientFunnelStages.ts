@@ -53,6 +53,15 @@ export const CLIENT_FUNNEL_STAGES = [
   "together_mode_chosen",
   "quick_book_ready",
   /**
+   * [2026-10-09 페이월 계측] 결제 벽 «안쪽» — 종전엔 `paywall_shown` → `payment_started` → `payment_confirmed`뿐이라
+   * 시트를 열고 곱셈 확인에서 나갔는지, 확인은 풀고 결제 버튼 앞에서 나갔는지 갈리지 않았다.
+   * `quick_lock_*` = 부모 1분 모드의 «로그인하고 이어 보기» 안내창(보임 / 로그인 누름).
+   */
+  "checkout_opened",
+  "checkout_gate_passed",
+  "quick_lock_shown",
+  "quick_lock_login",
+  /**
    * "만들기"를 눌렀다 = **챗 진입 시도**. 랜딩과 chat_q1 사이의 잃어버린 분모.
    * 로그인 게이트(`chatEntryGate.ts`) 판정 **전**에 찍는다 — 게이트가 켜지든 꺼지든
    * 같은 뜻이어야 게이트 도입 전후를 비교할 수 있다.

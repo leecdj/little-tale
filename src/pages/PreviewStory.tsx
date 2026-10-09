@@ -2378,6 +2378,7 @@ const PreviewStory = () => {
     if (quickPersistingRef.current) return; // 초안 저장 중 — 끝나면 그쪽이 시트를 연다
     const quickDraft = !routeStoryId && !sessionStorage.getItem("dbStoryId") ? readQuickDraft(sessionStorage, Date.now()) : null;
     if (gate === "login" && quickDraft && !opts?.confirmedLogin) {
+      trackFunnel("quick_lock_shown");
       setQuickLoginPrompt(true);
       return;
     }
@@ -4721,7 +4722,7 @@ const PreviewStory = () => {
             <DialogDescription className="break-keep">{shell.quickLockBody}</DialogDescription>
           </DialogHeader>
           <div className="mt-2 flex flex-col gap-2">
-            <Button variant="hero" size="lg" className="font-bold" onClick={() => { setQuickLoginPrompt(false); openPayModal({ confirmedLogin: true }); }}>
+            <Button variant="hero" size="lg" className="font-bold" onClick={() => { trackFunnel("quick_lock_login"); setQuickLoginPrompt(false); openPayModal({ confirmedLogin: true }); }}>
               {shell.quickLockLogin}
             </Button>
             <Button variant="ghost" onClick={() => setQuickLoginPrompt(false)}>{shell.quickLockLater}</Button>
