@@ -75,6 +75,8 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
    * `customType`은 그대로 실려 간다(칸만 안 보인다).
    */
   const allowCustomType = !finishLabel;
+  /** 입구 카드를 이름·누구 없이 눌렀다 — 무엇이 비었는지 한 줄로 알린다. */
+  const [needName, setNeedName] = useState(false);
   const { isLoggedIn, loading: authLoading } = useAuth();
   /**
    * [계측 2026-10-08] 폼에 **처음 손을 댄 순간**(이름·모습·직접 입력 중 무엇이든 마운트 때 값에서 바뀜).
@@ -307,6 +309,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
                       setCustomType('');
                     }}
                     icon={<CharacterGlyph name={value} className="h-7 w-7 sm:h-10 sm:w-10" />}
+                    selectedTone={finishLabel ? "ring" : undefined}
                     label={label}
                     labelClassName="text-sm sm:text-base"
 className="sm:min-h-[88px] sm:p-2"
@@ -369,6 +372,11 @@ className="sm:min-h-[88px] sm:p-2"
                 위치·문구는 종전 StoryDetailsCard 마지막 단계의 것을 그대로 옮겼다(PR#1178 되돌림 판정 — 버튼 바로 위). */}
             {/* [2026-10-09 편집장 «너무 복잡하다»] 「고른 주인공 그대로 이어가요」(로그인 전 안심 줄)는 랜딩에서 걷었다 —
                 바로 위 「고른 친구와 색으로 동화책 주인공을 그려요」와 같은 말을 두 번 했다. 다른 진입엔 원래 없던 줄이다. */}
+            {onQuick && needName && !canProceedToPersonality && (
+              <p role="status" className="text-center text-sm font-bold text-primary break-keep">
+                {!localCharacter.name?.trim() ? "먼저 나의 이름을 써 주세요" : "나는 누구인지 하나 골라 주세요"}
+              </p>
+            )}
             {onQuick && (
               <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="어떻게 만들까요?">
                 {([
@@ -378,14 +386,21 @@ className="sm:min-h-[88px] sm:p-2"
                   <button
                     key={o.key}
                     type="button"
-                    onClick={o.go}
-                    disabled={!canProceedToPersonality}
-                    className="flex min-h-[96px] flex-col items-start justify-center gap-1 rounded-xl border-2 border-primary/70 bg-card p-3 text-left shadow-sm transition-colors hover:bg-primary/10 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={() => {
+                      /* [2026-10-09 편집장 «이름을 써야 밝아지는데 잘 안 보인다»] 흐리게 잠그지 않는다 — 늘 또렷하게 두고,
+                         이름(또는 누구)이 비었으면 눌렀을 때 그 칸으로 데려가 한 줄로 알려 준다. */
+                      if (!canProceedToPersonality) {
+                        setNeedName(true);
+                        const el = document.getElementById("character-name") as HTMLInputElement | null;
+                        if (!localCharacter.name?.trim()) { el?.focus(); el?.scrollIntoView({ block: "center", behavior: "smooth" }); }
+                        return;
+                      }
+                      o.go();
+                    }}
+                    className="flex min-h-[88px] flex-col items-start justify-center gap-1 rounded-xl border-2 border-primary bg-primary/10 p-3 text-left shadow-sm transition-colors hover:bg-primary/20 active:scale-[.98]"
                   >
-                    <span className="flex items-center gap-1 text-base font-bold text-foreground break-keep">
-                      {o.title}<ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-                    </span>
-                    <span className="text-xs leading-snug text-muted-foreground break-keep">{o.value}</span>
+                    <span className="text-[15px] font-bold leading-snug text-foreground break-keep">{o.title}</span>
+                    <span className="text-xs leading-snug text-foreground/80 break-keep">{o.value}</span>
                   </button>
                 ))}
               </div>

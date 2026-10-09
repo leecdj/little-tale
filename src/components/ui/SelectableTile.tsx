@@ -25,7 +25,7 @@ interface SelectableTileProps {
    * `"brand"`는 상단바 CTA와 같은 코랄 면 — **언어 칩 전용**이다(아래 `BRAND_SELECTED` 주석).
    * 안 넘긴 호출부는 한 픽셀도 안 바뀐다.
    */
-  selectedTone?: "wash" | "brand";
+  selectedTone?: "wash" | "brand" | "ring";
   style?: React.CSSProperties;
 }
 
@@ -45,6 +45,11 @@ const UNSELECTED = "bg-card border-border/60 hover:bg-muted/30";
  *    글자 폭이 변해 칩이 움찔한다(요청은 «색»이었다).
  */
 const BRAND_SELECTED = "border-transparent shadow-sm";
+/**
+ * `selectedTone="ring"` — [2026-10-09 편집장 «외모 하이라이트가 색상 하이라이트보다 이상하게 옅다»] 연한 «wash»(/30 링)는
+ * 밤 테마에서 거의 안 보였다. 바로 아래 색 동그라미(불투명 3px 링)와 **같은 세기**로 — 불투명 링 + 옅은 면.
+ */
+const RING_SELECTED = "ring-[3px] ring-primary border-primary/50 bg-primary/10 shadow-md";
 // 이미지 타일: /30 링은 사진 위에서 안 보여서 불투명 링으로 강조.
 const IMAGE_SELECTED = "shadow-md ring-2 ring-primary border-primary/40";
 const IMAGE_UNSELECTED = "border-border/60 hover:brightness-105";
@@ -84,6 +89,8 @@ export const SelectableTile = ({
           ? IMAGE_SELECTED
           : selectedTone === "brand"
           ? [PRIMARY, BRAND_SELECTED]
+          : selectedTone === "ring"
+          ? RING_SELECTED
           : SELECTED
         : imageSrc
         ? IMAGE_UNSELECTED
