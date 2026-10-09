@@ -24,7 +24,6 @@ import { QuickThemePicker } from '@/components/QuickThemePicker';
 import { WaveDivider } from '@/components/WaveDivider';
 import { LandingTalkSpread } from '@/components/LandingTalkSpread';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
-import { HeroTalkCard } from '@/components/HeroTalkCard';
 import { NightSky } from '@/components/NightSky';
 
 /** 랜딩 밤하늘 톤 — [2026-10-08 편집장 확정] 기본값. 주소에 `?night=0`이면 종전 밝은 화면(비교·회귀 확인용). */
@@ -529,7 +528,7 @@ const HomePage = () => {
                   🔴 줄2에 `.ww-hero-weight`(currentColor)를 쓰면 **아무 일도 안 일어난다** —
                      `text-transparent`라 그림자까지 투명해진다. 두 클래스를 바꿔 달지 말 것. */}
               {/* [2026-10-08 랜딩 개편 시연] 대상 문구 + 새 제목 + 설명. */}
-              <h1 className="font-sans text-[min(28px,7.3vw)]/[1.35] sm:text-4xl/[1.25] lg:text-[36px]/[1.3] xl:text-[42px]/[1.3] font-bold tracking-tight text-foreground text-center sm:text-left break-keep">
+              <h1 className="font-sans text-[min(28px,7.3vw)]/[1.35] sm:text-4xl/[1.25] lg:text-[46px]/[1.25] xl:text-[54px]/[1.25] font-bold tracking-tight text-foreground text-center sm:text-left break-keep">
                 <span
                   className="ww-hero-weight inline-block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
@@ -728,7 +727,10 @@ const HomePage = () => {
                     language={language}
                     setLanguage={setLanguage}
                     onPick={(t) => { setTheme(t); handleThemePicked(); }}
-                    freeNote={isChatPaywallCopyEnabled() ? '주인공과 이야기 앞부분은 무료예요' : '주인공과 이야기 앞부분 미리보기는 무료예요'}
+                    /* [2026-10-09 편집장] 「…앞부분은 무료예요」는 맞는 말이지만 «앞부분만»으로 읽혀 시작을 망설이게 한다 —
+                       시작 지점에선 **참이면서 권하는 말**로: 무료로 시작 · 카드 등록 없이(둘 다 늘 참). 무료 범위의 정확한 말은
+                       FAQ(「캐릭터 만들기부터 이야기 만들기 대화의 앞부분까지 무료」)가, 가격은 맨 아래 「책을 완성할 때 9,900원」이 진다. */
+                    freeNote={isChatPaywallCopyEnabled() ? '무료로 시작해요 · 카드 등록 없이' : '주인공과 이야기 앞부분 미리보기는 무료예요'}
                   />
                 )}
                 {step === 2 && (
@@ -779,13 +781,13 @@ const HomePage = () => {
                     ))}
                   </div>
                 </div>
-                <HeroTalkCard />
+                {/* [2026-10-09 편집장] 폰 히어로의 속마음 질문 예시(HeroTalkCard 간단판)를 걷었다 — 시작 카드가 첫 화면에 오면서 히어로가 길어졌다. */}
               </div>
 
             </div>
 
             {/* [2026-10-08 랜딩 재배치] 데스크탑 오른쪽 칸 = 표지 + 속마음 카드(종전 폼 자리). 폼은 맨 아래 «시작» 섹션으로. */}
-              <div className="hidden lg:flex w-fit flex-col items-center justify-self-center lg:col-start-1 lg:row-start-2 lg:self-start">
+              <div className="hidden lg:flex w-fit flex-col items-center justify-self-start lg:col-start-1 lg:row-start-2 lg:self-start">
                 <div className="flex w-fit flex-col items-center">
                   {/* [2026-10-08 편집장] 표지를 누르면 **그 책이 바로 열린다**(샘플 팝업) — 종전 「샘플 동화책 보기」 버튼(아래 섹션으로
                       스크롤)을 걷었다. 가운데 권엔 손 배지로 «눌러도 된다»를 말한다. */}
@@ -806,7 +808,7 @@ const HomePage = () => {
                           i === 1 ? 'z-10 scale-[1.06]' : i === 0 ? '-rotate-6' : 'rotate-6',
                         )}
                       >
-                        <SampleCoverArt book={book} sizeClassName="w-[163px] h-[163px] xl:w-[196px] xl:h-[196px]" />
+                        <SampleCoverArt book={book} sizeClassName="w-[132px] h-[132px] xl:w-[152px] xl:h-[152px]" />
                         {i === 1 && (
                           <>
                             <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
