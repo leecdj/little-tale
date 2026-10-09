@@ -214,11 +214,9 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
    * 그림은 1:1 그대로라(2026-09-04 판정) 늘어난 높이가 전부 본문 칸으로 간다. 넘기기는 아래 ‹ › 버튼이 진다.
    */
   const phoneNoStrip = mobileSpread && !tabletSingle;
-  /** [2026-10-09] 「속마음 질문 보기」 줄의 몫(버튼 44 + 간격 12). 그 줄이 서는 책에서만 리프 높이에서 뺀다. */
-  const JUMP_ROW_PX = 56;
-  /* 데스크탑·태블릿은 버튼이 쪽 칸 줄 옆에 붙어 새 줄을 안 만든다 — 폰(줄 없음)만 한 줄을 뺀다. */
-  const jumpRowPx = phoneNoStrip && !!appendixWords && talkCount > 0 ? JUMP_ROW_PX : 0;
-  const vh = (panelH ?? ((typeof window !== "undefined" ? window.innerHeight : 768) - HEADER_PX)) - jumpRowPx;
+  /* [2026-10-09 편집장 «폰은 동화책 글이 더 중요하다»] 「속마음 질문」 버튼은 새 줄을 만들지 않는다 —
+     폰은 ‹ 읽어줄게 › 줄 안에, 데스크탑은 쪽 칸 줄 옆. 그래서 리프 높이에서 따로 빼는 몫이 없다. */
+  const vh = panelH ?? ((typeof window !== "undefined" ? window.innerHeight : 768) - HEADER_PX);
   /**
    * 🔴 **판형이 치수를 고른다 — `isMobile`이 아니다.** 두 함수를 «둘 다» 부르고 `isMobile`로
    *    고르면 태블릿 세로에서 축이 갈린다(`PreviewStory`가 2026-09-04에 같은 이유로 정리했다).
@@ -328,7 +326,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
   );
 
   /* 「속마음 질문 보기 / 처음부터 보기」 — 폰은 컨트롤 위 한 줄, 데스크탑은 쪽 칸 줄 옆(새 줄을 만들면 팝업 밖으로 밀린다 — 1440×900 실측). */
-  const jumpButton = canJumpToTalk ? (
+  const jumpButton = (compact: boolean) => canJumpToTalk ? (
     <button
       type="button"
       onClick={() => {
@@ -338,12 +336,16 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
         setCurrentLeaf(0);
       }}
       disabled={riffling}
-      className="mx-auto sm:mr-0 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-primary/50 bg-card px-4 text-sm font-bold text-primary shadow-sm transition-colors hover:bg-primary/10 disabled:opacity-60"
+      className={compact
+        /* 폰 — ‹ ▶ 엄마 [속마음 질문] › 한 줄 안의 알약. 높이는 옆 버튼들과 같은 52.
+           📏 360px(갤럭시)에선 하트 아이콘을 숨기고 좌우를 좁혀야 › 와 안 겹친다(실측 21px 겹침). */
+        ? "flex h-[52px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-primary/50 bg-card px-2.5 min-[380px]:px-3 text-sm font-bold text-primary shadow-sm disabled:opacity-60 [&>svg]:hidden min-[380px]:[&>svg]:block"
+        : "mx-auto sm:mr-0 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-primary/50 bg-card px-4 text-sm font-bold text-primary shadow-sm transition-colors hover:bg-primary/10 disabled:opacity-60"}
     >
       {readStoryPage < talkEntryPage ? <MessageCircleHeart aria-hidden className="h-4 w-4" /> : <RotateCcw aria-hidden className="h-4 w-4" />}
       {readStoryPage < talkEntryPage
-        ? (lang === "en" ? "Jump to the heart-to-heart questions" : "속마음 질문 보기")
-        : (lang === "en" ? "Back to the start" : "처음부터 보기")}
+        ? (lang === "en" ? (compact ? "Questions" : "Jump to the heart-to-heart questions") : (compact ? "속마음 질문" : "속마음 질문 보기"))
+        : (lang === "en" ? (compact ? "Restart" : "Back to the start") : (compact ? "처음부터" : "처음부터 보기"))}
     </button>
   ) : null;
 
@@ -545,7 +547,6 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
           그 안에 안 들어가 **부록 칸이 잘렸다**(실측 2026-09-04) — 부록이 있다는 사실 자체가
           스트립의 몫인데 그게 안 보이면 바를 단 이유가 없다. 폰에서는 책이 좁으므로 같이 좁아진다. */}
       <div className="mt-4 flex w-full flex-col gap-3" style={{ maxWidth: spreadPx }}>
-        {phoneNoStrip && jumpButton}
         {!phoneNoStrip && <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2"><PageStrip
           currentPage={readStoryPage}
           storyPageCount={STORYBOOK_PAGE_COUNT}
@@ -561,9 +562,9 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
           talkCount={appendixWords ? talkCount : 0}
           appendixEntry={appendixWords ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
           onJump={goToPage}
-        />{jumpButton}</div>}
+        />{jumpButton(false)}</div>}
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className={phoneNoStrip ? "flex items-center justify-between gap-1.5" : "flex items-center gap-2.5 sm:gap-3"}>
           <Button
             variant="outline"
             size="icon"
@@ -574,7 +575,8 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
           >
             <ChevronLeft className="h-5 w-5" />
           </Button>
-          <div className="flex min-w-0 flex-[2] items-center gap-2">
+          {/* 폰은 이 묶음을 `contents`로 풀어 다섯 버튼(‹ ▶ 엄마 속마음 질문 ›)이 한 줄에서 **같은 간격**으로 나뉜다(편집장 «깔끔하게»). */}
+          <div className={phoneNoStrip ? "contents" : "flex min-w-0 flex-[2] items-center gap-2"}>
             <ReadAloudPlayer
               ref={readAloudRef}
               storyId={`sample-${book.id}`}
@@ -594,6 +596,8 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
               variant="hero"
               size="lg"
               fullWidth
+              /* [2026-10-09 편집장 «폰은 읽어줄게를 작게 해서 그 줄에 속마음 질문을»] 폰은 ▶ 아이콘만. */
+              iconOnly={phoneNoStrip && canJumpToTalk}
               playLabel={shell.readAloud}
               pauseLabel={shell.pauseShort}
               loadingLabel={shell.gettingReady}
@@ -606,6 +610,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
                 다섯은 처음부터 팝오버 안에 있었는데 그 문이 음소거 버튼처럼 읽혔다.
                 본편과 같은 알약(현재 목소리 이름 + 꺾쇠)으로 되돌린다. */}
             <PersonaPicker selected={persona} onSelect={setPersona} language={lang} />
+            {phoneNoStrip && jumpButton(true)}
           </div>
           <Button
             size="icon"

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { overlayHost } from "@/lib/overlayHost";
 import { CornerDownRight, X } from "lucide-react";
 import { fillHero } from "@/lib/talk/fillHero";
 import type { TalkFollow } from "@/lib/talk/talkTypes";
@@ -84,7 +85,8 @@ export function ParentHelpSheet({ open, onClose, learn, why, follow, picked, onP
         onPointerDown={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
-        className="fixed inset-0 z-40 bg-foreground/45 animate-fade-in motion-reduce:animate-none"
+        /* 스크림은 늘 어둡게 — `foreground`는 밤 테마에서 밝은 색이라 화면이 «하얗게 뿌옇게» 덮였다(2026-10-09 실측). */
+        className="fixed inset-0 z-40 bg-black/55 animate-fade-in motion-reduce:animate-none"
       />
       <div
         data-testid="talk-help-sheet"
@@ -151,6 +153,7 @@ export function ParentHelpSheet({ open, onClose, learn, why, follow, picked, onP
         </div>
       </div>
     </>,
-    document.body,
+    /* 열린 모달(랜딩 샘플북 팝업)이 있으면 그 안 — 없으면 body(`overlayHost` 머리말). */
+    overlayHost(),
   );
 }

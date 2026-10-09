@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { overlayHost } from "@/lib/overlayHost";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
@@ -141,7 +142,8 @@ export function WordArtZoom({ wordId, word, className, autoOpenKey = null, autoC
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>,
-        document.body,
+        /* 열린 모달(랜딩 샘플북 팝업)이 있으면 그 안 — 없으면 body(`overlayHost` 머리말). */
+        overlayHost(),
       )}
     </>
   );
