@@ -1,0 +1,189 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Check, Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { useNightChrome } from "@/hooks/useNightChrome";
+import { Button } from "@/components/ui/button";
+import { BrandFace } from "@/components/ui/BrandFace";
+import { type Character, createStoryBible, toEdgeCharacterPayload } from "@/lib/bookTypes";
+import { convertToBuiltInCharacter } from "@/lib/builtInCharacter";
+import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
+import { isPendingPortrait } from "@/lib/portraitOutcome";
+import { readPendingStoryStart } from "@/lib/pendingStoryStart";
+import { writeStoryHandoff, stripVisualAnchorDataUrl } from "@/lib/sessionHandoff";
+import { buildEdgeHeaders } from "@/lib/edgeHeaders";
+import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
+import { isSummaryUsable } from "@/lib/previewAsync";
+import { saveQuickDraft } from "@/lib/quickBookDraft";
+import { trackFunnel } from "@/lib/funnelClient";
+import type { Json } from "@/integrations/supabase/types";
+
+/**
+ * QuickBook — 부모 1분 모드(A) «지금 바로 동화 받기»의 «만드는 중» 화면.
+ *
+ * [2026-10-09 편집장 결정 — 「Little Tale 전환 전략」 문서] 광고로 온 부모는 혼자, 밤에, 폰으로 본다. 챗(아이 옆 15분)
+ * 대신 **질문마다 기본 카드로 책을 조립**하고(서버 `chat-summary-titles` quick), 주인공 초상을 그린 뒤
+ * 챗과 **같은 핸드오프**로 책 화면(`/story-studio/preview`)에 넘긴다. 책 화면은 무료 5장 → 잠금 → 결제(로그인은 결제 때).
+ *
+ * 🔴 StoryStudio(챗)는 건드리지 않는다 — 같은 헬퍼(초상·비블·주인공 변환·핸드오프)를 쓰되 흐름은 따로다.
+ *    챗과 같은 키로 핸드오프를 쓰므로 책 화면은 두 길을 구분하지 않는다.
+ */
+const PORTRAIT_WAIT_MS = 60_000;
+
+type Step = "story" | "portrait" | "done";
+
+const QuickBook = () => {
+  useNightChrome();
+  const navigate = useNavigate();
+  const { isLoggedIn, loading: authLoading } = useAuth();
+  const [step, setStep] = useState<Step>("story");
+  const [failed, setFailed] = useState(false);
+  const startedRef = useRef(false);
+  /* 한 번만 읽는다 — 렌더마다 읽으면 effect 의존성이 매번 바뀐다. */
+  const [start] = useState(() => (typeof sessionStorage !== "undefined" ? readPendingStoryStart(sessionStorage, Date.now()) : null));
+  const heroName = (start?.character as Character | undefined)?.name ?? "";
+
+  useEffect(() => {
+    if (authLoading || startedRef.current) return;
+    if (!start?.character || !start.theme) { navigate("/#create", { replace: true }); return; }
+    startedRef.current = true;
+    const character = start.character as Character;
+    const theme = start.theme;
+    const language = start.language || "ko";
+    const seed = typeof start.variationSeed === "number" ? start.variationSeed : Math.floor(Math.random() * 4);
+
+    void (async () => {
+      try {
+        // ① 초상은 오래 걸리니 먼저 띄워 두고(최대 60초), ② 책 조립(결정론 · 1~2초)을 기다린다.
+        const styleIdx = pickRandomStyleIdx(Math.random());
+        const characterUuid = crypto.randomUUID();
+        const bible = createStoryBible(character, "", styleIdx);
+        const portraitP = Promise.race([
+          generatePortrait(character, characterUuid, styleIdx, { allowDraft: !isLoggedIn }),
+          new Promise<null>((r) => setTimeout(() => r(null), PORTRAIT_WAIT_MS)),
+        ]).catch(() => null);
+
+        const builtInForPayload = convertToBuiltInCharacter(character, "", theme);
+        const res = await fetchWithTimeout(
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-summary-titles`,
+          {
+            method: "POST",
+            headers: await buildEdgeHeaders(),
+            body: JSON.stringify({
+              theme, bookLanguage: language, storyLevel: "sprout",
+              character: toEdgeCharacterPayload(builtInForPayload, character),
+              allAnswers: [],
+              childName: character.authorName ?? character.name,
+              variationSeed: seed,
+              quick: true,
+            }),
+          },
+          45_000,
+        );
+        if (!res.ok) throw new Error(`summary ${res.status}`);
+        const summary = await res.json();
+        if (!isSummaryUsable(summary) || !Array.isArray(summary.allAnswers)) throw new Error("quick summary unusable");
+        setStep("portrait");
+
+        const portrait = await portraitP;
+        let portraitUrl: string | undefined;
+        if (portrait) {
+          portraitUrl = isPendingPortrait(portrait) ? portrait.dataUrl : portrait.url;
+          if (bible.visualAnchor) {
+            bible.visualAnchor.selectedImageUrl = portraitUrl;
+            if (portrait.appearance) bible.visualAnchor.appearance = portrait.appearance as typeof bible.visualAnchor.appearance;
+          }
+          character.avatarImageUrl = portraitUrl;
+        }
+
+        const title: string = (summary.titleSuggestions?.[0] as string | undefined) || `${character.name}의 이야기`;
+        const builtIn = convertToBuiltInCharacter(character, title, theme, portraitUrl);
+        sessionStorage.removeItem("generatedStorybook");
+        sessionStorage.removeItem("dbStoryId");
+        const handoff = writeStoryHandoff(
+          sessionStorage,
+          {
+            finalTitle: title, allAnswers: summary.allAnswers,
+            character: toEdgeCharacterPayload(builtIn, character),
+            theme, bookLanguage: language, storyLevel: "sprout",
+            childName: character.authorName ?? character.name,
+            factPack: summary.factPack, outline20: summary.outline20, storyBible: summary.storyBible,
+          },
+          {
+            character: builtIn, customCharacter: character, theme, language,
+            messages: [], currentQuestion: 10, answers: summary.allAnswers,
+            factPack: summary.factPack, outline20: summary.outline20, storyBible: summary.storyBible,
+            consistencyChecks: summary.consistencyChecks ?? null,
+            visualAnchorBible: bible,
+          },
+        );
+        if (!handoff.wroteBase) throw new Error("handoff storage full");
+        try {
+          sessionStorage.setItem("selectedCharacter", JSON.stringify({
+            id: builtIn.id, name: builtIn.name, authorName: character.authorName?.trim() || builtIn.authorName,
+          }));
+        } catch { /* 부가 기록 — 이동은 계속 */ }
+        // 결제 때 로그인 → 돌아와 DB 책을 만들 재료(초상 dataURL은 빼고 — quickBookDraft 머리말).
+        saveQuickDraft(sessionStorage, {
+          savedAt: Date.now(), title, theme, language, variationSeed: seed,
+          character: { ...character, avatarImageUrl: portraitUrl?.startsWith("data:") ? undefined : portraitUrl } as Record<string, unknown>,
+          answers: summary.allAnswers as Json,
+          factPack: (summary.factPack ?? null) as Json | null,
+          outline20: (summary.outline20 ?? null) as Json | null,
+          storyBible: stripVisualAnchorDataUrl(bible) as unknown as Json,
+          artStyleIndex: styleIdx,
+          characterUuid,
+        });
+        trackFunnel("quick_book_ready");
+        setStep("done");
+        navigate("/story-studio/preview", { replace: true });
+      } catch (e) {
+        console.error("[quick] 책 만들기 실패:", e);
+        trackFunnel("error_shown");
+        setFailed(true);
+      }
+    })();
+  }, [authLoading, isLoggedIn, navigate, start]);
+
+  return (
+    <main className="theme-night flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
+      <BrandFace size={64} />
+      {failed ? (
+        <>
+          <p className="text-lg font-bold text-foreground break-keep">동화를 만들지 못했어요</p>
+          <p className="text-sm text-muted-foreground break-keep">잠시 후 다시 시도해 주세요.</p>
+          <div className="flex gap-3">
+            <Button variant="outline" onClick={() => navigate("/#create")}>처음으로</Button>
+            <Button variant="hero" onClick={() => window.location.reload()}>다시 만들기</Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground break-keep">
+            {heroName ? `${heroName}의 동화를 만들고 있어요` : "동화를 만들고 있어요"}
+          </h1>
+          <ol className="space-y-3 text-left text-base">
+            {([
+              ["story", "이야기 엮기"],
+              ["portrait", "주인공 그리기"],
+            ] as const).map(([key, label]) => {
+              const done = step === "done" || (key === "story" && step !== "story");
+              const active = step === key;
+              return (
+                <li key={key} className="flex items-center gap-3 text-foreground">
+                  {done
+                    ? <Check aria-hidden className="h-5 w-5 text-primary" />
+                    : <Loader2 aria-hidden className={`h-5 w-5 ${active ? "animate-spin text-primary" : "text-muted-foreground"}`} />}
+                  <span className={active || done ? "font-bold" : "text-muted-foreground"}>{label}</span>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="text-sm text-muted-foreground break-keep">1분쯤 걸려요. 화면을 닫지 말아 주세요.</p>
+        </>
+      )}
+    </main>
+  );
+};
+
+export default QuickBook;

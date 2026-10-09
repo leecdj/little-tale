@@ -136,6 +136,8 @@ const AdminDashboard = lazyRoute(() => import("./pages/AdminDashboard"));
  */
 const StoryStudio = lazyRoute(() => import("./pages/StoryStudio"));
 const PreviewStory = lazyRoute(() => import("./pages/PreviewStory"));
+/* [2026-10-09] 부모 1분 모드(A) «만드는 중» 화면 — 챗을 건너뛰고 책을 조립해 책 화면으로 넘긴다. */
+const QuickBook = lazyRoute(() => import("./pages/QuickBook"));
 
 /** lazy 라우트 청크 로딩 폴백 — 흰 화면 금지(스플래시와 같은 이유), 토큰은 이 시점엔 로드됨 */
 const RouteFallback = () => (
@@ -277,6 +279,14 @@ const App = () => (
               {/* [감사 C-3] 폴백은 RouteFallback(브랜드 로딩) — Suspense가 잠깐이라도 비면 흰 화면 재발.
                   게이트 집행은 StoryStudioRoute 안(위 주석) — Suspense도 거기서 감싼다. */}
               <Route path="/story-studio/:id?" element={<StoryStudioRoute />} />
+              <Route
+                path="/quick"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <QuickBook />
+                  </Suspense>
+                }
+              />
               <Route
                 path="/story-studio/preview"
                 element={

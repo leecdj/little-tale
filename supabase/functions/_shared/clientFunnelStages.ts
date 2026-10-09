@@ -46,6 +46,13 @@ export const CLIENT_FUNNEL_STAGES = [
    */
   "name_entered",
   /**
+   * [2026-10-09 부모 1분 모드] 주인공 카드에서 고른 입구 — A(지금 바로 동화 받기) / B(아이와 함께 만들기).
+   * 둘의 비가 «부모가 어느 쪽을 원하나»의 첫 답이다. `quick_book_ready` = A의 책이 조립돼 책 화면으로 넘어감.
+   */
+  "quick_mode_chosen",
+  "together_mode_chosen",
+  "quick_book_ready",
+  /**
    * "만들기"를 눌렀다 = **챗 진입 시도**. 랜딩과 chat_q1 사이의 잃어버린 분모.
    * 로그인 게이트(`chatEntryGate.ts`) 판정 **전**에 찍는다 — 게이트가 켜지든 꺼지든
    * 같은 뜻이어야 게이트 도입 전후를 비교할 수 있다.

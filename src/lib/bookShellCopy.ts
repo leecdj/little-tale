@@ -38,6 +38,9 @@ export type BookShellCopy = {
    *    부모의 판단이 개입하지 않는다. (검수 권고로 남긴다 — 안 적으면 또 재론된다.)
    */
   myStorybook: string;
+  /** [2026-10-09 부모 1분 모드] 결제 직전 초안 책을 DB에 저장하지 못했을 때(다시 누르면 된다). */
+  saveBeforePayFailedTitle: string;
+  saveBeforePayFailedDesc: string;
   opening: string;
   /** 낭독 — 미리보기 화면이 `ReadAloudPlayer`에 꽂는다(작은 판/큰 판 두 벌). */
   readAloud: string;
@@ -117,6 +120,8 @@ export type BookShellCopy = {
 
 const KO: BookShellCopy = {
   myStorybook: "나만의 동화책",
+  saveBeforePayFailedTitle: "잠시 후 다시 눌러 주세요",
+  saveBeforePayFailedDesc: "동화책을 저장하지 못했어요",
   opening: "동화책을 불러오는 중이에요…",
   readAloud: "읽어줄게",
   pause: "멈출게",
@@ -159,6 +164,8 @@ const KO: BookShellCopy = {
  */
 const EN: BookShellCopy = {
   myStorybook: "My Storybook",
+  saveBeforePayFailedTitle: "Please tap again in a moment",
+  saveBeforePayFailedDesc: "We couldn't save your storybook",
   opening: "Opening your storybook…",
   readAloud: "Read to me",
   pause: "Pause",

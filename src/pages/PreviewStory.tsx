@@ -8,6 +8,8 @@ import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { CheckoutSheet } from "@/components/CheckoutSheet";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { readQuickDraft, clearQuickDraft, QUICK_RESUME_PAY_PARAM } from "@/lib/quickBookDraft";
+import { persistQuickDraft } from "@/lib/quickBookPersist";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
@@ -2367,9 +2369,32 @@ const PreviewStory = () => {
     // [③-A 2026-08-03] 무세션은 시트를 열지 않고 로그인으로 보낸다. 옛 판정은 익명 여부만 보고
     // 갈라서, user=null인 방문자를 checkout으로 통과시켰다(fail-open). 결제 후 돌아올 자리를
     // returnTo로 넘겨 흐름을 끊지 않는다 — 책 id가 없으면 책장으로.
+    /* [2026-10-09 부모 1분 모드(A)] 초안 책(DB 없음)이면 로그인 뒤 **이 책 화면으로** 돌아와 결제를 이어 연다 —
+       세션 핸드오프·초안은 같은 탭의 OAuth 왕복을 넘어 살아 있다(`quickBookDraft` 머리말). 종전엔 책장으로 보냈다. */
+    const quickDraft = !routeStoryId && !sessionStorage.getItem("dbStoryId") ? readQuickDraft(sessionStorage, Date.now()) : null;
     if (gate === "login") {
-      const back = routeStoryId ? `/preview/${routeStoryId}` : "/my-library";
+      const back = routeStoryId
+        ? `/preview/${routeStoryId}`
+        : quickDraft ? `/story-studio/preview?${QUICK_RESUME_PAY_PARAM}=1` : "/my-library";
       navigate(`/login?returnTo=${encodeURIComponent(back)}`);
+      return;
+    }
+    if (quickDraft) {
+      /* 로그인은 됐는데 아직 DB 책이 없다 — 만들고 나서 시트를 연다(시트는 누르는 순간 dbStoryId를 읽는다). */
+      void (async () => {
+        const made = await persistQuickDraft(
+          quickDraft,
+          (storyPayloadRef.current as { visualAnchorBible?: unknown } | null)?.visualAnchorBible as Parameters<typeof persistQuickDraft>[1],
+        );
+        if (!made) {
+          toast({ title: shell.saveBeforePayFailedTitle, description: shell.saveBeforePayFailedDesc, variant: "destructive" });
+          return;
+        }
+        sessionStorage.setItem("dbStoryId", made.storyId);
+        clearQuickDraft(sessionStorage);
+        setShowPayModal(true);
+        trackFunnel("paywall_shown");
+      })();
       return;
     }
     setShowPayModal(true);
@@ -2387,6 +2412,20 @@ const PreviewStory = () => {
     // 이 effect가 반응해야 하는 것은 "세션 해석이 끝났다" 하나뿐이다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading]);
+
+  /**
+   * [2026-10-09 부모 1분 모드(A)] 결제를 누른 채 로그인하러 갔다 돌아왔다(`?quickPay=1`) — 결제를 **이어서** 연다.
+   * 한 번만(주소에서 표식을 걷는다). 로그인이 안 된 채 돌아왔으면(취소) 아무것도 안 한다 — 다시 누르면 된다.
+   */
+  const quickResumeDoneRef = useRef(false);
+  useEffect(() => {
+    if (quickResumeDoneRef.current || authLoading || !isLoggedIn) return;
+    if (!new URLSearchParams(window.location.search).has(QUICK_RESUME_PAY_PARAM)) return;
+    quickResumeDoneRef.current = true;
+    navigate(window.location.pathname, { replace: true });
+    openPayModal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, isLoggedIn]);
 
   /**
    * [F9] 공유 — 발급(멱등: 살아있는 링크가 있으면 서버가 같은 토큰을 준다) → OS 공유 시트 또는
