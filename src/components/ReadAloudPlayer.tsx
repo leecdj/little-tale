@@ -69,6 +69,8 @@ type ReadAloudProps = {
   size?: ButtonProps["size"];
   className?: string;
   fullWidth?: boolean;
+  /** [2026-10-09] 글자 없이 ▶ 아이콘만(폰 샘플북 — 「속마음 질문」 버튼에 줄 자리를 내준다). 이름은 aria-label이 진다. */
+  iconOnly?: boolean;
   playLabel?: string;
   pauseLabel?: string;
   loadingLabel?: string;
@@ -95,6 +97,7 @@ export const ReadAloudPlayer = forwardRef<ReadAloudHandle, ReadAloudProps>(funct
   size = "lg",
   className,
   fullWidth = true,
+  iconOnly = false,
   /* 기본 라벨은 **언어에서 받는다** — 호출부(미리보기)가 대개 명시적으로 넘기지만,
      안 넘긴 자리가 한국어로 굳으면 영어 책에서 그 버튼만 한글이 된다. */
   playLabel,
@@ -263,14 +266,15 @@ export const ReadAloudPlayer = forwardRef<ReadAloudHandle, ReadAloudProps>(funct
         size={size}
         onClick={toggle}
         disabled={loading || disabled}
+        aria-label={iconOnly ? label : undefined}
         className={cn(
-          fullWidth ? "w-full" : "flex-1 min-w-0",
+          iconOnly ? "w-[52px] shrink-0 px-0" : fullWidth ? "w-full" : "flex-1 min-w-0",
           "font-sans font-extrabold touch-target-lg",
           className,
         )}
       >
         {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
-        {label}
+        {!iconOnly && label}
       </Button>
     </>
   );

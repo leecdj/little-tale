@@ -108,6 +108,27 @@ test("시트·스크림은 document.body 직계 자식이다 — 책장(플립�
   }
 });
 
+test("🔴 [2026-10-09] 열린 모달(랜딩 샘플북 팝업) 안이면 그 모달에 붙는다 — body로 가면 모달 뒤에 깔려 안 눌린다", () => {
+  const modal = document.createElement("div");
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("data-state", "open");
+  document.body.appendChild(modal);
+  try {
+    const { container } = render(
+      <div data-testid="flipbook-stand-in">
+        <ParentHelpSheet open onClose={() => {}} learn="l" why="w" follow={FOLLOW} picked={null} onPick={() => {}} heroName="토리" />
+      </div>,
+    );
+    for (const id of ["talk-help-sheet", "talk-help-sheet-scrim"]) {
+      const el = screen.getByTestId(id);
+      expect(el.parentElement, `${id}가 열린 모달의 직계 자식이 아니다`).toBe(modal);
+      expect(container.contains(el), `${id}가 책장 컨테이너 안에 그려졌다`).toBe(false);
+    }
+  } finally {
+    modal.remove();
+  }
+});
+
 test("role=dialog + aria-modal — 스크린리더가 «지금은 이것만」으로 인지한다", () => {
   render(<Harness />);
   const dialog = screen.getByRole("dialog");
