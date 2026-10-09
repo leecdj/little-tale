@@ -164,3 +164,19 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.admin_source_funnel(INT, DATE, DATE, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_source_funnel(INT, DATE, DATE, TEXT) TO authenticated;
+
+
+-- ── ④ 지인·운영자 테스트 계정 (편집장 확인 2026-10-09 «이거 다 지인이거나 내 테스트야») ──────────────
+-- 10/7 결제 4건(₩23,700×2 · ₩34,500 · ₩9,900)이 전부 이 셋이었다 — 즉 그때까지 **외부 고객 결제는 0건**.
+-- internal_accounts에 넣으면 결제·책·사용자를 읽는 admin RPC 6개(20261009120000)가 과거 행까지 소급해서 뺀다.
+-- ⚠️ 퍼널 카운터(funnel_events)는 합계라 이들의 지난 방문·시작은 못 뺀다 — 「10/9부터」 구간이 그 답이다.
+-- 계정이 없으면(삭제됨) 조용히 건너뛴다(auth.users에서 고르므로 FK 위반 없음).
+INSERT INTO public.internal_accounts (user_id, email, note)
+SELECT u.id, lower(u.email), '지인·운영자 테스트 결제 (2026-10-09 편집장 확인)'
+FROM auth.users u
+WHERE u.id IN (
+  'b0640b4c-3f8d-4f04-84dc-d564425d1284',
+  '8a46d28f-3974-4d27-8987-9fde41bc5a3f',
+  '152de48c-7afc-4a71-8cf3-ac0a898df77a'
+)
+ON CONFLICT (user_id) DO NOTHING;
