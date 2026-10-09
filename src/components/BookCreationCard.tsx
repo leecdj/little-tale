@@ -340,40 +340,8 @@ className="sm:min-h-[88px] sm:p-2"
               )}
             </div>
 
-            {/**
-              * [2026-10-09 편집장 «타일 아이콘대로 나올 거라고 생각할 것 같다 — 좋아하는 색이나 시그니처 하나를 다시 넣자»]
-              * 랜딩 시작 폼에 **좋아하는 색**을 되살린다(시그니처는 타일이 또 아이콘이라 같은 오해를 키운다). 초상 프롬프트가
-              * 「MUST USE THIS MAIN COLOR」로 실제로 그린다(generate-character-images). **고르지 않아도 시작된다** — 칸 하나가
-              * 전환을 깎지 않게(한 단계 시작의 계약). 다시 누르면 해제.
-              */}
-            {finishLabel && (
-              <div className="space-y-2.5">
-                <Label className="text-base font-semibold text-foreground">{copy.colorLabel}</Label>
-                {/* 🔴 한 줄 동그라미(글자 없음) — 이름표 칩 10개(2줄)는 카드를 ~100px 늘려 «복잡하다»(편집장). 색은 이름 없이 읽힌다.
-                    이름은 aria-label·title로만 진다(스크린리더·롱프레스). */}
-                <div className="grid grid-cols-10 gap-1.5 sm:gap-2 sm:max-w-[420px]" role="radiogroup" aria-label={copy.colorAria}>
-                  {ACCENT_COLORS.map((c) => {
-                    const on = localCharacter.accentColor === c.value;
-                    return (
-                      <button
-                        key={c.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        aria-label={c.value}
-                        title={c.value}
-                        onClick={() => setLocalCharacter((prev) => ({ ...prev, accentColor: prev.accentColor === c.value ? undefined : c.value }))}
-                        className={cn(
-                          'aspect-square w-full rounded-full transition-transform active:scale-90',
-                          c.className,
-                          on ? 'ring-[3px] ring-primary ring-offset-2 ring-offset-card' : 'ring-1 ring-black/10',
-                        )}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            {/* [2026-10-09 편집장 «좋아하는 색 선택은 없애»] 랜딩 시작 폼의 좋아하는 색 줄을 걷었다 — 칸을 줄인다.
+                초상은 색 없이도 그려진다(색은 선택값이었다). */}
 
             {/* Next button — full width, prominent. 테마 먼저 흐름에선 뒤로(테마) + 마무리 문구. */}
             {/* [2026-10-08 테마 먼저] 이 카드가 마지막 단계일 때 — 로그인 전 안심 한 줄을 시작 버튼 바로 위에.
