@@ -28,6 +28,7 @@ import {
 import { mapCompanionResponse } from "../_shared/companionResponse.ts";
 import { detectAnswerEndingType } from "../_shared/answerAnalysis.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
+import { isInternalRequest } from "../_shared/internalAccounts.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import {
   buildDeterministicStoryMemory,
@@ -73,6 +74,8 @@ import { resolveChatLanguage } from "../_shared/chatLanguage.ts";
  */
 
 serve(async (req) => {
+  /* 운영자 본인 계정 요청은 퍼널 카운터에 올리지 않는다(2026-10-09 편집장 — `_shared/internalAccounts.ts`). */
+  const skipFunnel = isInternalRequest(req);
   const cors = handleCors(req);
   if (cors) return cors;
 
@@ -162,7 +165,7 @@ serve(async (req) => {
     // 익명 퍼널 카운터(F4) — q1은 제외한다: 홈 진입 warmup이 q1 요청을 쏘므로(위 주석)
     // q1 카운트는 오염된다. 퍼널 진입 지표는 chat_q2(첫 답변 후)부터가 깨끗하다.
     if (Number.isInteger(currentQuestionNumber) && currentQuestionNumber >= 2 && currentQuestionNumber <= 15) {
-      bumpFunnel(`chat_q${currentQuestionNumber}`);
+      skipFunnel || bumpFunnel(`chat_q${currentQuestionNumber}`);
     }
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");

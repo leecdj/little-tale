@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/constants.ts";
 import { pingResponse } from "../_shared/pingProbe.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
+import { isInternalRequest } from "../_shared/internalAccounts.ts";
 import { requiresPaidGate } from "../_shared/paymentGate.ts";
 import { guardPaidCallSuccessAxis, IMAGE_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import { 
@@ -86,6 +87,8 @@ function toSafeMainCharacter(character: unknown): MainCharacter {
 }
 
 serve(async (req) => {
+  /* 운영자 본인 계정 요청은 퍼널 카운터에 올리지 않는다(2026-10-09 편집장 — `_shared/internalAccounts.ts`). */
+  const skipFunnel = isInternalRequest(req);
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -133,7 +136,7 @@ serve(async (req) => {
 
     // 익명 퍼널 카운터(F4) — 표지는 미리보기 진입 시 스토리당 1회 생성되므로
     // "미리보기 도달" 근사 지표로 쓴다. PII 없음(단계명만).
-    if (type === "cover") bumpFunnel("preview_cover_requested");
+    if (type === "cover") skipFunnel || bumpFunnel("preview_cover_requested");
 
     // [보안 2026-07-28 P1-2] pageNumber 형식 검증 — 이 함수는 zod를 안 써서 여기가 유일한 경계다.
     // `"7x"` 같은 비정수를 보내면 requiresPaidGate의 구 fail-open을 타고 유료 삽화가 무료로 나갔다.
@@ -492,7 +495,7 @@ serve(async (req) => {
           // [CS-P0-002] **순화까지 실패했을 때만** 센다. 순화로 회수된 건은 사용자가 정상
           // 그림을 받았으므로 사고가 아니다 — 그것까지 세면 경보가 오차단 노이즈로 덮인다.
           // 여기 도달 = 아이가 끝내 그림 없는 페이지를 봤다는 뜻이다.
-          bumpFunnel("err_safety_blocked");
+          skipFunnel || bumpFunnel("err_safety_blocked");
           // 최초 차단 사유를 던진다 — 순화본의 사유보다 원인 진단에 쓸모 있다.
           throw primaryError;
         }
@@ -546,15 +549,15 @@ serve(async (req) => {
     //   ⚠️ 이 줄은 아래 image_generated **위**에 둔다. `rateLimit.test.ts`의 배선 가드가
     //   `image_generated`와 `recordSuccess`의 **문자 거리**로 인접성을 재기 때문이다(프록시).
     //   사이에 끼우면 의도는 그대로인데 가드가 깨진다.
-    if (usedTier === "fallback") bumpFunnel("img_ok_fallback");
+    if (usedTier === "fallback") skipFunnel || bumpFunnel("img_ok_fallback");
     // 3단은 **제공사가 갈린 사건**이라 폴백률과 따로 센다 — 여기 카운트가 0이 아니면
     // 그날 Gemini 지갑에 문제가 있었다는 뜻이고, 그건 원가가 아니라 장애 신호다.
-    if (usedTier === "xprov") bumpFunnel("img_ok_xprov");
+    if (usedTier === "xprov") skipFunnel || bumpFunnel("img_ok_xprov");
     // [원가 계측 2026-08-01] 실제로 **생성에 성공한** 이미지만 센다(요청 수 아님 — 실패·폴백은
     //   과금이 다르다). 지금까지 "무료 세션 한 건이 이미지를 몇 장 쓰는가"를 코드 경로로 추정만
     //   해 왔는데, 그 추정이 조연 초상 선생성 시점 같은 비용 결정의 유일한 근거였다.
     //   PII 0 — 단계 이름 하나뿐이라 기존 퍼널 카운터와 같은 계약이다.
-    bumpFunnel("image_generated");
+    skipFunnel || bumpFunnel("image_generated");
     // [성공 축] 과금이 실제로 일어난 유일한 지점 — 여기서만 storyId 성공 버킷이 오른다.
     //   await 이유: Edge 런타임은 응답 반환 후 대기 중 promise를 보장하지 않는다. 이미지
     //   생성(수십 초) 대비 RPC 1회(수십 ms)는 무시 가능하고, 놓친 카운트는 한도 초과 방향이라

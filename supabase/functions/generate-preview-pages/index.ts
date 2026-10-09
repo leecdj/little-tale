@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/constants.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
+import { isInternalRequest } from "../_shared/internalAccounts.ts";
 import { guardPaidCall, BOOK_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import type { MainCharacter, WriterLevel } from "../_shared/types.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
@@ -72,13 +73,15 @@ function normalizePreviewSingle(parsed: unknown): PreviewSingle | null {
 }
 
 serve(async (req) => {
+  /* 운영자 본인 계정 요청은 퍼널 카운터에 올리지 않는다(2026-10-09 편집장 — `_shared/internalAccounts.ts`). */
+  const skipFunnel = isInternalRequest(req);
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
     // 익명 퍼널 카운터(F4) — Q4 티저 프리페치 도달 지표. PII 없음(단계명만).
-    bumpFunnel("teaser_text_requested");
+    skipFunnel || bumpFunnel("teaser_text_requested");
     const {
       theme = "adventure",
       bookLanguage = "ko",
