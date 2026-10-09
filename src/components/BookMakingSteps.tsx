@@ -6,6 +6,7 @@ import { PieceTheaterLoader } from "@/components/book/PieceTheaterLoader";
 import type { TheaterPiece } from "@/lib/pieceTheater";
 import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
 import { STORY_THEMES } from "@/lib/storyThemes";
+import { knockoutPortraitUrl } from "@/lib/portraitKnockout";
 
 /**
  * 책 만드는 중 — **세 걸음 대기 화면**(2026-10-09 편집장 «부모가 기다리는 화면이 너무 느리고 재미없다 —
@@ -57,6 +58,18 @@ export function BookMakingSteps({
   const t = COPY[language === "en" ? "en" : "ko"];
   const themeImage = STORY_THEMES.find((x) => x.value === theme)?.image;
   const [mounted, setMounted] = useState(open);
+  /**
+   * [2026-10-09 편집장 «등장할 때 배경이 흰색이라 이상하다 — 밤하늘색으로»] 초상의 흰 바탕만 걷어 밤하늘 위에 세운다.
+   * 처리 전엔 그리지 않는다(흰 사각형이 번쩍이지 않게). 실패하면(null) 원본.
+   */
+  const [cutout, setCutout] = useState<{ src: string; out: string | null } | null>(null);
+  useEffect(() => {
+    if (!portraitUrl) return;
+    let alive = true;
+    void knockoutPortraitUrl(portraitUrl).then((out) => { if (alive) setCutout({ src: portraitUrl, out }); });
+    return () => { alive = false; };
+  }, [portraitUrl]);
+  const shownPortrait = cutout && cutout.src === portraitUrl ? (cutout.out ?? portraitUrl) : undefined;
   useEffect(() => {
     if (open) { setMounted(true); return; }
     const id = window.setTimeout(() => setMounted(false), 400);
@@ -110,14 +123,15 @@ export function BookMakingSteps({
               <span className="ww-card-shimmer absolute -inset-y-4 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/40 to-transparent" />
             </span>
           </>
-        ) : portraitUrl ? (
+        ) : shownPortrait ? (
           <div className="flex flex-col items-center gap-3 animate-pop">
             {/* 초상은 공유 fit 계약(잘라내지 않음 — portraitAspect.test가 잠근다). 원형 크롭 대신 초상 비율 그대로. */}
+            <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,hsl(var(--primary)/.28),transparent_62%)]" />
             <img
-              src={portraitUrl}
+              src={shownPortrait}
               alt=""
               style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
-              className={cn(PORTRAIT_FIT_CLASS, "rounded-2xl drop-shadow-xl", step === 3 ? "h-40 animate-pulse motion-reduce:animate-none" : "h-60")}
+              className={cn(PORTRAIT_FIT_CLASS, "relative drop-shadow-[0_10px_24px_rgba(0,0,0,.45)]", step === 3 ? "h-40 animate-pulse motion-reduce:animate-none" : "h-60")}
             />
             {step === 2 && <span className="text-base font-bold text-primary">{t.reveal}</span>}
           </div>
