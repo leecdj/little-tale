@@ -738,10 +738,6 @@ const HomePage = () => {
                     language={language}
                     setLanguage={setLanguage}
                     onPick={(t) => { setTheme(t); handleThemePicked(); }}
-                    /* [2026-10-09 편집장] 「…앞부분은 무료예요」는 맞는 말이지만 «앞부분만»으로 읽혀 시작을 망설이게 한다 —
-                       시작 지점에선 **참이면서 권하는 말**로 — 편집장 확정 「주인공과 이야기 앞부분까지 무료로 만들어요」(«미리보기»는 쓰지 않는다: 결제 전엔 책 쪽을 못 본다). 무료 범위의 정확한 말은
-                       FAQ(「캐릭터 만들기부터 이야기 만들기 대화의 앞부분까지 무료」)가, 가격은 맨 아래 「책을 완성할 때 9,900원」이 진다. */
-                    freeNote={isChatPaywallCopyEnabled() ? '주인공과 이야기 앞부분까지 무료로 만들어요' : '주인공과 이야기 앞부분 미리보기는 무료예요'}
                   />
                 )}
                 {step === 2 && (
@@ -753,6 +749,8 @@ const HomePage = () => {
                     stepCurrent={2}
                     finishLabel="이야기 시작!"
                     onBack={handleBackToStep1}
+                    language={language}
+                    setLanguage={setLanguage}
                   />
                 )}
               </div>

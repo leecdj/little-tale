@@ -12,6 +12,8 @@ import { trackFunnel } from '@/lib/funnelClient';
 import { useAuth } from '@/hooks/useAuth';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { StartSteps } from '@/components/StartSteps';
+import { StartLangToggle } from '@/components/StartLangToggle';
+import { START_COPY, CHARACTER_LABEL_EN, startLang } from '@/lib/landingStartCopy';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { isCompanionChatEnabled } from '@/lib/companionFlag';
 // [S14] 선택지 데이터·하이드레이션 로직은 순수 lib — 컴포넌트 테스트 인프라 부재 보완
@@ -50,6 +52,9 @@ interface BookCreationCardProps {
    * 「아이와 함께 만들기」(B · `onNext`). 편집장 «둘 다 동일하게 보이지만 가치가 명확하게»: 같은 크기·같은 모양, 한 줄 가치.
    */
   onQuick?: (character: Character) => void;
+  /** [2026-10-09] 랜딩 시작 폼의 책 언어 — 오른쪽 위 「한 | EN」 토글. EN이면 이 카드 문구도 영어(`landingStartCopy.ts`). */
+  language?: string;
+  setLanguage?: (v: string) => void;
 }
 
 type CreationStep = 'name' | 'personality';
@@ -61,7 +66,9 @@ type CreationStep = 'name' | 'personality';
  */
 export const SKIP_SIGNATURE_STEP = true;
 
-export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent, finishLabel, onBack, onQuick }: BookCreationCardProps) => {
+export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent, finishLabel, onBack, onQuick, language, setLanguage }: BookCreationCardProps) => {
+  const lang = startLang(language ?? 'ko');
+  const copy = START_COPY[lang];
   const [creationStep, setCreationStep] = useState<CreationStep>('name');
   const [localCharacter, setLocalCharacter] = useState<Partial<Character>>(character || {});
   // [S14] 재마운트 하이드레이션 — HomePage가 테마 스텝 전환 시 이 카드를 언마운트하므로,
@@ -182,7 +189,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
           {/* 43 = 36 × 1.2 (편집장 판정 2026-08-03). 3단계 StoryDetailsCard와 같은 값을 쓴다 —
               한쪽만 바꾸면 1·2단계와 3단계에서 얼굴이 커졌다 작아진다. */}
           {/* [2026-10-09 편집장 «1·2단계 스타일 통일»] 랜딩 시작 폼(`finishLabel`)에서는 얼굴·별 대신 첫 화면과 같은 세 걸음 띠. */}
-          {finishLabel ? <StartSteps current={2} /> : (
+          {finishLabel ? <StartSteps current={2} lang={lang} /> : (
             <>
               <BrandFace size={43} />
               <ProgressStars total={SKIP_SIGNATURE_STEP ? 2 : 3} current={stepCurrent ?? (creationStep === 'name' ? 1 : 2)} />
@@ -191,10 +198,13 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
         </div>
         {/* 부제 삭제(사용자 판정 2026-07-31) — 제목이 이미 무엇을 하는 화면인지 말한다.
             한 줄 더 얹으면 설명이지 안내가 아니고, 아래 프리뷰가 진짜 안내다. */}
+        <div className="flex items-start justify-between gap-3">
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">
           {/* [2026-10-09 편집장] 랜딩(finishLabel)에선 1인칭 — 「나의 이름」·「나는 누구?」와 한 목소리. 다른 진입은 종전 문구. */}
-          {creationStep === 'name' ? (finishLabel ? '나는 어떤 주인공일까?' : '이야기 주인공을 정해볼까요?') : '시그니처를 골라요'}
+          {creationStep === 'name' ? (finishLabel ? copy.heroTitle : '이야기 주인공을 정해볼까요?') : '시그니처를 골라요'}
         </h2>
+        {finishLabel && setLanguage && <StartLangToggle language={language ?? 'ko'} setLanguage={setLanguage} />}
+        </div>
       </div>
 
       {/* 라이브 조립 프리뷰 — 탭마다 즉시 반영(스프링 팝).
@@ -249,10 +259,10 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
                   읽을 때 「내」와 구별이 안 가고(부모가 아이에게 읽어 주는 칸이다), 글자로도
                   한 음절이라 라벨이 명령처럼 툭 끊긴다. 「너의」가 아이에게 건네는 말투다. */}
               {/* [2026-10-09 편집장] 「너의 이름」 → **「나의 이름」** — 아이가 주인공인 동화라 아이 목소리(1인칭)로 묻는다(아래 「나는 누구?」와 한 쌍). */}
-              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">나의 이름</Label>
+              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">{finishLabel ? copy.nameLabel : '나의 이름'}</Label>
               <Input
                 id="character-name"
-                placeholder="예: 민준, 서아"
+                placeholder={finishLabel ? copy.namePlaceholder : '예: 민준, 서아'}
                 maxLength={NAME_MAX}
                 value={localCharacter.name || ''}
                 onChange={(e) => {
@@ -283,7 +293,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
                      같은 뜻이면서 유아가 아는 말이다. 「외모」로 되돌리지 말 것. */}
               {/* [2026-10-09 편집장] 랜딩에선 「나는 누구?」 — 아이가 주인공인 동화라 «내 주인공»이 아니라 «나»다(1차 「내 주인공은 누구?」).
                   「모습」은 타일 그림(아이콘) 그대로 나온다고 읽혀 빠졌다(«이모지처럼 나올 것 같다»). */}
-              <Label className="text-base font-semibold text-foreground">{finishLabel ? '나는 누구?' : '내 주인공 모습'}</Label>
+              <Label className="text-base font-semibold text-foreground">{finishLabel ? copy.whoLabel : '내 주인공 모습'}</Label>
               {/* [2026-08-16] 데스크탑만 **그림 32 → 40 · 라벨 12 → 14px**(편집장 지시).
                   93px 타일 안에서 내용이 50px밖에 안 써서 그림이 작아 보였다 — 글리프 작화 원칙도
                   "40px 안팎에서 읽혀야 한다"(CharacterGlyph.tsx 주석)로 40이 원래 기준선이다.
@@ -310,7 +320,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
                     }}
                     icon={<CharacterGlyph name={value} className="h-7 w-7 sm:h-10 sm:w-10" />}
                     selectedTone={finishLabel ? "ring" : undefined}
-                    label={label}
+                    label={finishLabel && lang === 'en' ? CHARACTER_LABEL_EN[value] ?? label : label}
                     labelClassName="text-sm sm:text-base"
 className="sm:min-h-[88px] sm:p-2"
                     style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
@@ -339,10 +349,10 @@ className="sm:min-h-[88px] sm:p-2"
               */}
             {finishLabel && (
               <div className="space-y-2.5">
-                <Label className="text-base font-semibold text-foreground">좋아하는 색</Label>
+                <Label className="text-base font-semibold text-foreground">{copy.colorLabel}</Label>
                 {/* 🔴 한 줄 동그라미(글자 없음) — 이름표 칩 10개(2줄)는 카드를 ~100px 늘려 «복잡하다»(편집장). 색은 이름 없이 읽힌다.
                     이름은 aria-label·title로만 진다(스크린리더·롱프레스). */}
-                <div className="grid grid-cols-10 gap-1.5 sm:gap-2 sm:max-w-[420px]" role="radiogroup" aria-label="좋아하는 색 — 고르지 않아도 돼요">
+                <div className="grid grid-cols-10 gap-1.5 sm:gap-2 sm:max-w-[420px]" role="radiogroup" aria-label={copy.colorAria}>
                   {ACCENT_COLORS.map((c) => {
                     const on = localCharacter.accentColor === c.value;
                     return (
@@ -363,7 +373,7 @@ className="sm:min-h-[88px] sm:p-2"
                     );
                   })}
                 </div>
-                <p className="text-xs text-muted-foreground break-keep">고른 친구와 색으로 동화책 주인공을 그려요</p>
+                <p className="text-xs text-muted-foreground break-keep">{copy.colorNote}</p>
               </div>
             )}
 
@@ -374,14 +384,14 @@ className="sm:min-h-[88px] sm:p-2"
                 바로 위 「고른 친구와 색으로 동화책 주인공을 그려요」와 같은 말을 두 번 했다. 다른 진입엔 원래 없던 줄이다. */}
             {onQuick && needName && !canProceedToPersonality && (
               <p role="status" className="text-center text-sm font-bold text-primary break-keep">
-                {!localCharacter.name?.trim() ? "먼저 나의 이름을 써 주세요" : "나는 누구인지 하나 골라 주세요"}
+                {!localCharacter.name?.trim() ? copy.needName : copy.needWho}
               </p>
             )}
             {onQuick && (
-              <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="어떻게 만들까요?">
+              <div className="grid grid-cols-2 gap-2.5" role="group" aria-label={copy.modeAria}>
                 {([
-                  { key: 'quick', title: '지금 바로 동화 받기', value: '1분 · 엄마 아빠가 준비해 오늘 밤 읽어 줘요', go: () => handleFinish(onQuick) },
-                  { key: 'together', title: '아이와 함께 만들기', value: '15분 · 아이가 고른 대로 이야기가 바뀌어요', go: () => handleFinish() },
+                  { key: 'quick', title: copy.quickTitle, value: copy.quickValue, go: () => handleFinish(onQuick) },
+                  { key: 'together', title: copy.togetherTitle, value: copy.togetherValue, go: () => handleFinish() },
                 ] as const).map((o) => (
                   <button
                     key={o.key}
@@ -414,7 +424,7 @@ className="sm:min-h-[88px] sm:p-2"
                 }}
                 className="mx-auto flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
               >
-                <ArrowLeft aria-hidden className="h-4 w-4" /> 이야기 다시 고르기
+                <ArrowLeft aria-hidden className="h-4 w-4" /> {copy.back}
               </button>
             )}
             {!onQuick && (

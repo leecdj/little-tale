@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { START_COPY, type StartLang } from '@/lib/landingStartCopy';
 
 /**
  * 랜딩 시작 폼의 세 걸음 띠 — 「① 이야기 고르기 › ② 주인공 › ③ 시작!」.
@@ -10,12 +11,11 @@ import { cn } from '@/lib/utils';
  * 같은 이 띠**를 쓴다. 지금 단계만 브랜드 면으로 칠해 «어디까지 왔나»를 보인다.
  * 📏 한 줄이 계약이다 — 360px(갤럭시)에서 11px·좌우 6px로 한 줄, 380px부터 12px. 낱말을 늘리면 360부터 다시 잴 것.
  */
-const STEPS = ['이야기 고르기', '주인공 만들기', '시작!'] as const;
-
-export function StartSteps({ current }: { current: 1 | 2 }) {
+export function StartSteps({ current, lang = 'ko' }: { current: 1 | 2; lang?: StartLang }) {
+  const copy = START_COPY[lang];
   return (
-    <ol className="flex flex-wrap items-center gap-1 sm:gap-1.5 text-[11px] min-[380px]:text-xs sm:text-sm font-bold" aria-label={`시작까지 세 걸음 — 지금 ${current}단계`}>
-      {STEPS.map((label, i) => (
+    <ol className="flex flex-wrap items-center gap-1 sm:gap-1.5 text-[11px] min-[380px]:text-xs sm:text-sm font-bold" aria-label={copy.stepsAria(current)}>
+      {copy.steps.map((label, i) => (
         <Fragment key={label}>
           {i > 0 && <ChevronRight aria-hidden className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-muted-foreground" />}
           <li
