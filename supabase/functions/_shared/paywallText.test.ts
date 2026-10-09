@@ -60,7 +60,7 @@ test("requiresTextPaidGate: 범위 없음=게이트(fail-closed) · 무료 범�
   assert.equal(requiresTextPaidGate({ start: 1, end: 2 }), false);
   assert.equal(requiresTextPaidGate({ start: FREE_PREVIEW_PAGES + 1, end: STORYBOOK_PAGE_COUNT }), true);
   assert.equal(requiresTextPaidGate({ start: 1, end: STORYBOOK_PAGE_COUNT }), true);
-  assert.equal(requiresTextPaidGate({ start: 1, end: 5 }), true);
+  assert.equal(requiresTextPaidGate({ start: 1, end: FREE_PREVIEW_PAGES + 1 }), true);
 });
 
 test("freePagesMatch: 무료 구간 일치=ok · 한 글자라도 다르면 거부 · 기반 0장이면 판정 불가(ok)", () => {

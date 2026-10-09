@@ -19,6 +19,7 @@ import {
 import { guardPaidCall, BOOK_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
 import { isCompanionChatEnabled } from "../_shared/featureFlags.ts";
+import { quickBookAnswers } from "../_shared/quickBookAnswers.ts";
 import { buildAuthoredBookOutputs } from "../_shared/prompts/companionBook.ts";
 import { stripPaidStoryText } from "../_shared/paywallText.ts";
 import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
@@ -61,7 +62,17 @@ serve(async (req) => {
     const rlBlocked = await guardPaidCall(req, "llm-book", BOOK_LLM_LIMITS_DEFAULT, "BOOK_RL");
     if (rlBlocked) return rlBlocked;
 
-    const { theme, bookLanguage, character, allAnswers, storyLevel: rawStoryLevel, variationSeed, childName } = parsedBody.data;
+    const { theme, bookLanguage, character, storyLevel: rawStoryLevel, variationSeed, childName, quick } = parsedBody.data;
+    /* [2026-10-09 부모 1분 모드(A)] `quick`이면 답을 서버가 만든다 — 챗과 같은 저작 템플릿으로 «질문마다 기본 카드»
+       (`quickBookAnswers`). 응답에 그 답을 실어 클라가 저장한다(결제 뒤 재유도의 입력). */
+    const allAnswers: typeof parsedBody.data.allAnswers = quick
+      ? (quickBookAnswers({
+          theme: (theme as string) || "adventure",
+          seed: variationSeed ?? 0,
+          childName,
+          heroName: (character as MainCharacter | null)?.name,
+        }) as typeof parsedBody.data.allAnswers)
+      : parsedBody.data.allAnswers;
     // [보안 P1-8] 연령 레벨은 서버가 확정한다 — 클라 값을 그대로 쓰면 "strong" 한 줄로
     // LLM 0콜 경로가 최대비용 경로로 바뀐다. 근거는 storyLevelPolicy.ts.
     const storyLevel = resolveStoryLevel(rawStoryLevel);
@@ -130,6 +141,7 @@ serve(async (req) => {
         storyBible,
         storyAnalysis: book.storyAnalysis,
         summary: book.summary_ko, // legacy alias — 기존 응답 계약 유지
+        ...(quick ? { allAnswers } : {}),
       });
     }
 

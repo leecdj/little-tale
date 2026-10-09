@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { requiresPaidGate, shouldMockApprove, FREE_PREVIEW_PAGES } from "./paymentGate.ts";
 
 test("FREE_PREVIEW_PAGES: 클라 상수와 일치 — 값은 storyPageCountSync가 강제한다", () => {
-  assert.equal(FREE_PREVIEW_PAGES, 3);
+  assert.equal(FREE_PREVIEW_PAGES, 5); // 2026-10-09 3 → 5(부모 1분 모드 — 그림 5장 무료)
 });
 
 test("requiresPaidGate: cover/초상(type!=='page')은 무검증", () => {
@@ -44,7 +44,7 @@ test("requiresPaidGate: 초상·표지는 번호가 없어도 무료 — 무료 
 });
 
 test("requiresPaidGate: 문자열 숫자도 해석", () => {
-  assert.equal(requiresPaidGate("page", "5"), true);
+  assert.equal(requiresPaidGate("page", "6"), true);
   assert.equal(requiresPaidGate("page", "2"), false);
 });
 
