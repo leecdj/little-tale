@@ -21,6 +21,7 @@ import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelCli
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { QuickThemePicker } from '@/components/QuickThemePicker';
+import { StartLangToggle } from '@/components/StartLangToggle';
 import { WaveDivider } from '@/components/WaveDivider';
 import { LandingTalkSpread } from '@/components/LandingTalkSpread';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
@@ -732,6 +733,10 @@ const HomePage = () => {
                   🔴 시작 폼은 **이 한 곳**뿐이다 — 아래 섹션의 버튼들은 여기로 올라온다(`creationRef`). 두 벌을 두면 단계 상태가 갈린다. */}
               </div>
               <div ref={creationRef} id="create" className="mt-8 lg:mt-0 scroll-mt-20 text-left lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center">
+                {/* [2026-10-09 편집장 «한/EN 토글은 단계 상자 위, 상자 밖에»] 두 단계 카드가 같은 자리의 토글을 공유한다. */}
+                <div className="mb-2 flex justify-end">
+                  <StartLangToggle language={language} setLanguage={setLanguage} />
+                </div>
                 {step === 1 && (
                   <QuickThemePicker
                     theme={theme}

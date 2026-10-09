@@ -3,7 +3,6 @@ import { StartSteps } from '@/components/StartSteps';
 import { STORY_THEMES } from '@/lib/storyThemes';
 import { trackFunnel } from '@/lib/funnelClient';
 import { cn } from '@/lib/utils';
-import { StartLangToggle } from '@/components/StartLangToggle';
 import { START_COPY, THEME_LABEL_EN, startLang } from '@/lib/landingStartCopy';
 
 /**
@@ -41,10 +40,7 @@ export function QuickThemePicker({
     /* 카드 껍데기 = `BookCreationCard`와 같은 클래스(편집장 «1·2단계 스타일 통일»). 바꾸면 둘 다 바꾼다. */
     <div className="w-full bg-card rounded-xl border border-border/60 shadow-xl ring-4 ring-card overflow-hidden px-5 sm:px-6 pt-5 sm:pt-6 pb-5">
       <StartSteps current={1} lang={lang} />
-      <div className="mt-3 flex items-start justify-between gap-3">
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground break-keep">{copy.themeTitle}</h2>
-        <StartLangToggle language={language} setLanguage={setLanguage} />
-      </div>
+      <h2 className="mt-3 text-xl sm:text-2xl font-bold text-foreground break-keep">{copy.themeTitle}</h2>
       {/* [2026-10-09 편집장] 첫 화면에서 «얼마나 걸리나»와 «두 길»을 먼저 말한다 — 고르는 것은 끝(③ 시작!)에서. */}
       <p className="mt-1 text-sm text-muted-foreground break-keep">{copy.themeSub}</p>
 

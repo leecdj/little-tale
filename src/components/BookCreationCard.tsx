@@ -12,7 +12,6 @@ import { trackFunnel } from '@/lib/funnelClient';
 import { useAuth } from '@/hooks/useAuth';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { StartSteps } from '@/components/StartSteps';
-import { StartLangToggle } from '@/components/StartLangToggle';
 import { START_COPY, CHARACTER_LABEL_EN, startLang } from '@/lib/landingStartCopy';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { isCompanionChatEnabled } from '@/lib/companionFlag';
@@ -203,7 +202,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
           {/* [2026-10-09 편집장] 랜딩(finishLabel)에선 1인칭 — 「나의 이름」·「나는 누구?」와 한 목소리. 다른 진입은 종전 문구. */}
           {creationStep === 'name' ? (finishLabel ? copy.heroTitle : '이야기 주인공을 정해볼까요?') : '시그니처를 골라요'}
         </h2>
-        {finishLabel && setLanguage && <StartLangToggle language={language ?? 'ko'} setLanguage={setLanguage} />}
         </div>
       </div>
 
