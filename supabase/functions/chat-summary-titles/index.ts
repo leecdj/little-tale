@@ -107,6 +107,8 @@ serve(async (req) => {
     // [북 연동 spec 2026-07-08] companion(sprout) 완주 = 결정론 조립, LLM 0콜 (~0.5s — 요약 팝업 즉시).
     // 레거시 no-optionId 세션도 내부 휴리스틱 파생으로 같은 경로 (LLM 폴백 없음). Strong/OFF는 아래 기존 경로.
     const companionNative = isCompanionChatEnabled() && storyLevel === "sprout";
+    /* [2026-10-09] quick은 결정론 저작 경로에서만 뜻이 있다 — 아니면 유료 LLM 경로로 빠져 과금 뒤 답 없이 끝난다(검수 지적). */
+    if (quick && !companionNative) return errorResponse("quick book unavailable", 400);
     if (companionNative) {
       const book = buildAuthoredBookOutputs({
         theme: (theme as string) || "adventure",

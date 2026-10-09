@@ -57,6 +57,8 @@ export const CLIENT_FUNNEL_STAGES = [
    * 로그인 게이트(`chatEntryGate.ts`) 판정 **전**에 찍는다 — 게이트가 켜지든 꺼지든
    * 같은 뜻이어야 게이트 도입 전후를 비교할 수 있다.
    */
+  // [2026-10-09 ADR-0067] 이제 두 입구(A 1분 · B 챗)를 모두 센다 — 퍼널 분모가 같아야 둘을 비교한다. 챗 진입만 보려면
+  // together_mode_chosen을 쓴다(story_start_clicked → chat_q2 비율은 A만큼 낮게 나온다).
   "story_start_clicked",
   /**
    * 로그인 게이트가 로그인 화면으로 보냈다. `story_start_clicked` 대비 비율이 **게이트 비용**이다.

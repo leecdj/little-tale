@@ -8,7 +8,7 @@ import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { CheckoutSheet } from "@/components/CheckoutSheet";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { readQuickDraft, clearQuickDraft, QUICK_RESUME_PAY_PARAM } from "@/lib/quickBookDraft";
+import { readQuickDraft, clearQuickDraft, saveQuickDraft, QUICK_RESUME_PAY_PARAM } from "@/lib/quickBookDraft";
 import { persistQuickDraft } from "@/lib/quickBookPersist";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -2359,6 +2359,8 @@ const PreviewStory = () => {
   /** 구매 CTA 진입점 — 로그인 상태면 결제 시트, 아니면 로그인으로 보낸다. */
   /** [2026-10-09 부모 1분 모드] 로그인 안 한 채 잠금에 닿았다 — 로그인으로 보내기 전에 왜 가는지 먼저 말한다. */
   const [quickLoginPrompt, setQuickLoginPrompt] = useState(false);
+  /** 초안 → DB 책 만들기가 진행 중인가(중복 생성 방지 — 아래 openPayModal의 A 분기 주석). */
+  const quickPersistingRef = useRef(false);
   const openPayModal = (opts?: { confirmedLogin?: boolean }) => {
     // 🔴 [감사 P0-5] 세션 해석이 끝나기 전에는 열지 않는다. `useAuth`는 loading 동안 user가
     // null이라 로그인 여부를 false로 계산하는데, 그 false를 믿고 열면 판정이 뒤집힌다.
@@ -2373,6 +2375,7 @@ const PreviewStory = () => {
     // returnTo로 넘겨 흐름을 끊지 않는다 — 책 id가 없으면 책장으로.
     /* [2026-10-09 부모 1분 모드(A)] 초안 책(DB 없음)이면 로그인 뒤 **이 책 화면으로** 돌아와 결제를 이어 연다 —
        세션 핸드오프·초안은 같은 탭의 OAuth 왕복을 넘어 살아 있다(`quickBookDraft` 머리말). 종전엔 책장으로 보냈다. */
+    if (quickPersistingRef.current) return; // 초안 저장 중 — 끝나면 그쪽이 시트를 연다
     const quickDraft = !routeStoryId && !sessionStorage.getItem("dbStoryId") ? readQuickDraft(sessionStorage, Date.now()) : null;
     if (gate === "login" && quickDraft && !opts?.confirmedLogin) {
       setQuickLoginPrompt(true);
@@ -2386,13 +2389,21 @@ const PreviewStory = () => {
       return;
     }
     if (quickDraft) {
-      /* 로그인은 됐는데 아직 DB 책이 없다 — 만들고 나서 시트를 연다(시트는 누르는 순간 dbStoryId를 읽는다). */
+      /* 로그인은 됐는데 아직 DB 책이 없다 — 만들고 나서 시트를 연다(시트는 누르는 순간 dbStoryId를 읽는다).
+         🔴 한 번만 — 업로드+DB 쓰기에 몇 초가 걸리는 동안 두 번째 탭(잠금 카드·하단 CTA)이나 «대기 중 결제» effect와
+         «로그인 복귀» effect가 겹치면 DB 책이 둘 생기고, 늦게 끝난 쪽이 dbStoryId를 덮어 주문이 다른 책에 붙는다(검수 지적).
+         그래서 진행 중 표식 + 초안을 **먼저 차지**한다(실패하면 되돌려 놓는다). */
+      if (quickPersistingRef.current) return;
+      quickPersistingRef.current = true;
+      clearQuickDraft(sessionStorage);
       void (async () => {
         const made = await persistQuickDraft(
           quickDraft,
           (storyPayloadRef.current as { visualAnchorBible?: unknown } | null)?.visualAnchorBible as Parameters<typeof persistQuickDraft>[1],
         );
         if (!made) {
+          saveQuickDraft(sessionStorage, quickDraft); // 다시 누르면 다시 시도할 수 있게 되돌린다
+          quickPersistingRef.current = false;
           toast({ title: shell.saveBeforePayFailedTitle, description: shell.saveBeforePayFailedDesc, variant: "destructive" });
           return;
         }
@@ -2401,7 +2412,7 @@ const PreviewStory = () => {
            dataURL 초상으로 DB `story_bible`을 덮어쓴다(브라우저 실측 2026-10-09). */
         const vab = (storyPayloadRef.current as { visualAnchorBible?: { visualAnchor?: { selectedImageUrl?: string } } } | null)?.visualAnchorBible;
         if (made.portraitUrl && vab?.visualAnchor) vab.visualAnchor.selectedImageUrl = made.portraitUrl;
-        clearQuickDraft(sessionStorage);
+        quickPersistingRef.current = false;
         setShowPayModal(true);
         trackFunnel("paywall_shown");
       })();
