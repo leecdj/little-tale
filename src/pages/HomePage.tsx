@@ -427,7 +427,7 @@ const HomePage = () => {
                  줄겠지»라고 생각하면 틀린다.
               ⚠️ 카드 구성을 바꾸면 **세 단계를 두 폭(1024·1440)에서 전부** 다시 재고 이 값을
                  갱신할 것. 딱 맞추지 말 것 — 서브픽셀·폰트 힌팅·줌으로 몇 px은 쉽게 뒤집힌다. */}
-          <div className="grid lg:grid-cols-[1fr,1fr] gap-8 lg:gap-14 items-start lg:items-center lg:pt-16 lg:pb-6">
+          <div className="grid lg:grid-cols-[1fr,1fr] gap-8 lg:gap-x-14 lg:gap-y-10 items-start lg:pt-16 lg:pb-6">
             {/* Text — always first */}
             {/* 정렬은 그리드 규칙으로만 — 과거 lg:mt-[4.2cm](물리 단위 매직넘버)로 우측 카드에
                 억지로 맞췄으나, 한 창 크기에서만 맞고 스텝1↔2 카드 높이 변화 때 어긋났으며
@@ -487,7 +487,11 @@ const HomePage = () => {
                 🟢 부수 효과: 「열 높이가 ±N 바뀌면 이 값은 ∓N/2 따라간다」는 **손으로 다시
                    재야 하는 숙제가 사라진다.** 카드 높이가 변해도 centering이 알아서 따라간다.
                 🔴 되살리려거든 그 전에 묻는다 — 되살리는 순간 그 숙제도 같이 돌아온다. */}
-            <div>
+            {/* [2026-10-09 편집장 «데스크탑은 동화책 데모와 선택지 자리를 바꾸자»] 데스크탑에서 이 칸은 `contents`로 풀려
+                자식이 바깥 그리드에 직접 선다: 왼쪽 = 제목(위) + 표지·속마음(아래) · 오른쪽 = 시작 카드(두 줄 걸침).
+                폰은 그대로 한 줄 흐름(제목 → 시작 카드 → 표지)이다. 시작 폼은 여전히 한 곳뿐이다(`creationRef`). */}
+            <div className="lg:contents">
+              <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
               {/* 소셜프루프 배지 자리 — 실사용자 수치 확보 전까지 비움.
                   구 "1,200+명" 배지는 pre-launch 허위 표시(표시광고법 리스크)라 제거
                   (2026-07-29 마케팅 감사 F1). 실측 수치가 생기면 서버 카운터 기반으로 복원한다. */}
@@ -716,7 +720,8 @@ const HomePage = () => {
                   **시작 폼 자체**가 온다. 테마 타일을 누르면 이 자리에서 주인공 카드(이름·모습 → 이야기 시작!)로 넘어간다.
                   근거: 광고 방문 98~99%가 시작 전 이탈 — 종전엔 스크롤 1번 + 화면 2장 + 입력 4개였다.
                   🔴 시작 폼은 **이 한 곳**뿐이다 — 아래 섹션의 버튼들은 여기로 올라온다(`creationRef`). 두 벌을 두면 단계 상태가 갈린다. */}
-              <div ref={creationRef} id="create" className="mt-8 scroll-mt-20 text-left">
+              </div>
+              <div ref={creationRef} id="create" className="mt-8 lg:mt-0 scroll-mt-20 text-left lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center">
                 {step === 1 && (
                   <QuickThemePicker
                     theme={theme}
@@ -780,7 +785,7 @@ const HomePage = () => {
             </div>
 
             {/* [2026-10-08 랜딩 재배치] 데스크탑 오른쪽 칸 = 표지 + 속마음 카드(종전 폼 자리). 폼은 맨 아래 «시작» 섹션으로. */}
-              <div className="hidden lg:flex w-fit flex-col items-center justify-self-center">
+              <div className="hidden lg:flex w-fit flex-col items-center justify-self-center lg:col-start-1 lg:row-start-2 lg:self-start">
                 <div className="flex w-fit flex-col items-center">
                   {/* [2026-10-08 편집장] 표지를 누르면 **그 책이 바로 열린다**(샘플 팝업) — 종전 「샘플 동화책 보기」 버튼(아래 섹션으로
                       스크롤)을 걷었다. 가운데 권엔 손 배지로 «눌러도 된다»를 말한다. */}
@@ -816,7 +821,7 @@ const HomePage = () => {
                     ))}
                   </div>
                 </div>
-                <HeroTalkCard />
+                {/* [2026-10-09 편집장] 데스크탑 표지 아래 속마음 카드는 걷는다(«히어로가 너무 많다»). 폰의 간단 카드는 그대로. */}
               </div>
           </div>
         </div>
