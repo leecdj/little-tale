@@ -1,7 +1,10 @@
-import { Lock } from "lucide-react";
+import { Lock, Volume2, MessageCircle, Bookmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DIGITAL_PRICE_LABEL, CHECKOUT_VALUE_LINE, CHECKOUT_VOLUME_PAREN } from "@/lib/checkoutProduct";
-import { paywallParentFrame, lockedPageNumbers, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
+import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
+import { PERSONA_UI } from "@/lib/voicePersonas";
+import { isBookTalkEnabled } from "@/lib/bookTalkFlag";
+import { TALK_SLOTS } from "@/lib/storyConstants";
+import { lockedPageNumbers, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -84,21 +87,20 @@ export const LockedPagesTeaser = ({
 };
 
 /**
- * 결제 게이트 패널 — 안내 카드 + 블러 티저 + CTA + 부모 프레임 subcopy.
+ * 결제 게이트 패널 — **D안**(2026-10-09 편집장 «B와 C를 섞자, C의 부모에게 가치들이 좋다»).
  *
- * 🔴 [MON-P0-001] **이 패널의 화자는 부모다. 아이가 아니다.**
- * 이전 구현(~2026-07-31)은 캐릭터 초상 아바타 + 챗 말풍선 라운딩 + in-world 호칭
- * ("{이름} 작가님! 우리의 남은 여정을 함께 확인해요!")으로 되어 있었다. 아이가 10턴 동안
- * 대화한 **그 화자, 그 형태 그대로** 결제를 권하는 구조라, 아이는 가격을 못 읽어도
- * "친구가 같이 가자고 한다"는 것은 정확히 읽고 부모를 부른다 — EU AI Act Art.5(1)(b)가
- * 금지하는 pester-power이고 App Store Kids·Play Families 심사 대상이다.
+ * 위 = **다음 이야기 궁금증**(B): 받은 그림을 흐린 배경 위에 책 제목(대개 질문형 — «꼭대기 별은 다시 켜질까?»)과
+ *      «여기까지 N장 · 결말까지 M장»을 얹는다.
+ * 아래 = **부모가 받는 것**(C): 오늘 밤 읽어주기 · 다 읽고 속마음 묻기 · 내 책장에 보관 — 그리고 가격·CTA.
  *
- * ⚠️ 되돌리지 말 것 — 특히 **문구만 바꾸고 아바타·말풍선을 남기는 절충은 무의미하다.**
- * 시각 언어가 화자를 결정한다: 말풍선에 담기는 순간 그건 캐릭터의 말이다.
- * 감정 연출은 아래 LockedPagesTeaser(받은 그림 + 남은 장수)가 계속 담당한다.
- * 근거: docs/audits/2026-07-31-monetization.md MON-P0-001
- *
- * ⚠️ 문구는 UI 레이어 전용 — 책 본문 유입 금지(src/lib/paywallCopy.ts 참조).
+ * 🔴 **흐린 배경은 «다음 장면»의 그림이 아니다.** 잠긴 쪽은 결제 전엔 그림도 글도 만들지 않는다(원가 0 —
+ *    `generate-images` 유료 게이트 · ADR-0019). 그래서 이미 받은 마지막 무료 그림을 분위기로만 쓰고, 칩은
+ *    «다음 이야기»라고만 한다(«4쪽»이라 적으면 그 그림이 4쪽인 척하게 된다).
+ * 🔴 **속마음 질문 «문장»은 보여주지 않는다.** 48권 중 어느 권인지는 본문 전체로만 가려지는데(`resolveTalkBook`),
+ *    결제 전엔 본문이 무료 장수뿐이다 — 지어낸 예시를 «이 책의 질문»처럼 보이면 거짓 표시다.
+ * 🔴 «평생·영구 보관»으로 쓰지 않는다 — `checkoutProduct.ts` E1(통제 못 하는 약속).
+ * 🔴 [MON-P0-001] 화자는 부모다 — 캐릭터 초상·말풍선 금지(아래 옛 주석의 근거 그대로).
+ * CTA 문구는 결제 시트 타이틀과 같은 `PAYWALL_CTA_ACTION`(«전체 동화책 받기») — 테스트가 잠근다.
  */
 export const PaywallCtaPanel = ({
   authorName,
@@ -109,7 +111,7 @@ export const PaywallCtaPanel = ({
   compact,
   freeShots,
 }: {
-  /** 부모 프레임 subcopy("{이름}의 책")에만 쓴다 — 말풍선 호칭으로 되살리지 말 것(MON-P0-001) */
+  /** «○○에게 마음을 물어봐요»에만 쓴다 — 말풍선 호칭으로 되살리지 말 것(MON-P0-001) */
   authorName?: string;
   storyTitle?: string;
   freePages: number;
@@ -117,83 +119,76 @@ export const PaywallCtaPanel = ({
   onPayClick?: () => void;
   freeShots?: readonly { page: number; url: string }[];
   compact?: boolean;
-}) => (
-  <div className={cn("flex flex-col items-center w-full", compact ? "gap-2.5" : "gap-3.5")}>
-    {/* 부모에게 말하는 안내 카드. 말풍선 라운딩(rounded-[18px_18px_18px_5px])을 쓰지 않는다 —
-        꼬리가 붙는 순간 "누군가 말을 거는 것"이 되고, 그 누군가는 아이 눈엔 캐릭터다. */}
-    <p
-      className={cn(
-        "w-full bg-card border border-border shadow-sm rounded-2xl px-3.5 py-2.5",
-        "text-ink break-keep leading-snug text-center",
-        compact ? "text-[13px]" : "text-sm sm:text-base",
-      )}
-    >
-      {/* [제작 프레이밍 2026-08-13 편집장 결정] — 2026-08-02 "소유 프레이밍"을 대체한다.
-          옛 문구: "이미 N페이지로 완성되어 있어요. 지금은 M쪽까지만 펼쳐져 있습니다."
+}) => {
+  const lockedCount = lockedPageNumbers(freePages, totalPages).length;
+  const shots = (freeShots ?? []).filter((s) => !!s?.url);
+  /* 배경 = 이미 받은 그림 중 가장 뒤 쪽(다음 이야기에 가장 가까운 분위기). 없으면 단색 카드. */
+  const backdrop = shots.length > 0 ? [...shots].sort((a, b) => b.page - a.page)[0].url : null;
+  const who = authorName?.trim() || "아이";
+  const values: { key: string; icon: typeof Volume2; title: string; sub: string }[] = [
+    { key: "read", icon: Volume2, title: "오늘 밤 읽어주기", sub: `그림 ${totalPages}장 전체 · 목소리 ${PERSONA_UI.length}종 낭독` },
+    ...(isBookTalkEnabled()
+      ? [{ key: "talk", icon: MessageCircle, title: `다 읽고 속마음 묻기 · ${TALK_SLOTS}장`, sub: `책 속 장면으로 ${who}에게 마음을 물어봐요` }]
+      : []),
+    { key: "keep", icon: Bookmark, title: "내 책장에 보관", sub: "다시 읽기 무제한 · 링크로 가족에게 공유" },
+  ];
+  return (
+    <div className={cn("flex flex-col w-full", compact ? "gap-3" : "gap-4")}>
+      <div className={cn("relative w-full overflow-hidden rounded-2xl bg-card border border-border", compact ? "min-h-[150px]" : "min-h-[180px]")}>
+        {backdrop && (
+          <img
+            src={backdrop}
+            alt=""
+            aria-hidden
+            className="absolute inset-0 h-full w-full object-cover scale-110 blur-xl brightness-[.55]"
+          />
+        )}
+        <div className={cn("relative flex h-full flex-col justify-end gap-2", compact ? "p-4 min-h-[150px]" : "p-5 min-h-[180px]")}>
+          <span className="self-start rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-extrabold text-primary-foreground">
+            다음 이야기
+          </span>
+          {storyTitle && (
+            <strong className={cn("font-extrabold leading-snug text-white break-keep", compact ? "text-lg" : "text-xl")}>
+              {storyTitle}
+            </strong>
+          )}
+          {lockedCount > 0 && (
+            <span className={cn("text-white/85 break-keep", compact ? "text-xs" : "text-sm")}>
+              여기까지 {freePages}장을 그렸어요 · 결말까지 {lockedCount}장이 남았어요
+            </span>
+          )}
+        </div>
+      </div>
 
-          왜 뒤집었나 — 옛 판단은 보유 효과(가진 것의 상실이 같은 크기 이득의 2배로 아프다)에
-          걸었는데, 실렌더로 보면 그 문장이 화면의 **지배 문구**이고 부모가 읽는 것은
-          "이미 다 됐는데 3쪽만 보여준다" = **미터기 오퍼**다. 이 제품이 파는 것은 잠긴
-          페이지의 열람권이 아니라 **완성된 한 권**이다. 오퍼가 약해지는 값을 못 한다.
+      <ul className="w-full">
+        {values.map(({ key, icon: Icon, title, sub }) => (
+          <li key={key} className={cn("flex gap-3 border-b border-border/70 last:border-b-0", compact ? "py-2" : "py-2.5")}>
+            <Icon aria-hidden className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary" />
+            <div className="flex flex-col gap-0.5 text-left">
+              <span className={cn("font-bold text-foreground break-keep", compact ? "text-sm" : "text-[15px]")}>{title}</span>
+              <span className="text-xs text-muted-foreground break-keep">{sub}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
 
-          사실 관계 — 삽화는 유료 구간이 **존재하지 않는다**(`generate-images`의 402
-          fail-closed 유료 게이트 + 소유권 대조, 결제 후 `PreviewStory`가 잠긴 쪽에 대해
-          그 함수를 부른다). 그러니 "만들어 드릴게요"가 실제로 일어나는 일이다.
-
-          왜 이 문구 하나뿐인가 — 처음엔 이 카드와 스트립 아래 캡션 둘 다 제작 프레임으로
-          바꿨는데, **제목도 "한 권"도 두 번씩 나왔다.** 캡션을 없애고 그 문구를 여기로
-          올렸다(`LockedPagesTeaser`는 이제 그림과 배지만 맡는다).
-
-          ⚠️ 남은 장수(M쪽까지만·남은 N장)를 되살리지 말 것 — 바로 아래 자물쇠 배지(+N)와
-             페이지 하단 쪽번호(n/전체)가 이미 두 번 말한다. 세 번째는 줄바꿈만 만든다.
-          ⚠️ "기다려요"·"펼쳐져 있습니다"·"끝까지 읽어주기" 계열로 되돌리지 말 것 —
-             전부 잠금/열람 프레임이다. 화자는 계속 부모다(MON-P0-001, 말풍선 라운딩 금지). */}
-      {storyTitle ? <strong className="font-bold">《{storyTitle}》 </strong> : ""}
-      여기까지 그렸어요 · 한 권으로 만들어 드릴게요
-    </p>
-    <LockedPagesTeaser
-      freePages={freePages}
-      totalPages={totalPages}
-      freeShots={freeShots}
-      compact={compact}
-    />
-    {/* [2026-08-05 편집장 결정] 잠긴 구간 "구조 비트" 티저 한 줄(쪽수 + 분위기 라벨 나열)을
-        삭제했다. 게이트가 이미 증거 스트립·수량 줄로 두 번 말해 세 번째 줄이 겹쳤고, 쪽수는
-        Edge storyStructure를 손으로 베낀 미러라 15장 전환·재저작마다 어긋날 자리였다.
-        되살리려면 상수(paywallCopy)부터 복원한다 — 문구 하드코딩 금지(paywallCopy.test.ts가 막는다). */}
-    {/* CTA 광택 — 전환 버튼 하나에만 얹어 정지 화면에서도 "여기를 누르는 것"임을 말하게 한다.
-        ⚠️ animate-sheen을 쓰지 않는다: 그건 별도 하이라이트 레이어와 짝지어 설계된 클래스라
-        (background-position만 이동), hero 버튼처럼 자체 그라데이션이 있는 면에 직접 얹으면
-        빛이 지나가는 게 아니라 **버튼 색이 좌우로 출렁이는** 것으로 보인다(실측: background가
-        coral→peach 2색 그라데이션이라 스윕이 아니라 색 이동).
-        대신 카드 게임 예고에서 검증된 밴드 방식을 쓴다 — 실제 흰 빛 띠가 훑고, 긴 쉼 뒤 반복
-        (계속 흐르면 로딩 스피너로 읽힌다). reduced-motion에서는 motion-reduce:hidden으로 숨는다. */}
-    <Button
-      variant="hero"
-      className={cn(
-        "relative overflow-hidden w-full rounded-full touch-target-lg font-extrabold",
-        compact ? "max-w-xs h-11 text-sm" : "h-12",
-      )}
-      onClick={onPayClick}
-    >
-      <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
-        <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
-      </span>
-      {PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
-    </Button>
-    {/* [F8] 가치 스택 압축형 — "그림·읽어주기" 같은 무수량 나열 대신 수량으로 말한다.
-        수량 문구는 checkoutProduct 단일 소스(하드코딩 금지).
-        [2026-08-05 결정 ②] 분량은 혜택 나열에서 빠져 이름 뒤 **괄호**로 붙는다 —
-        "지우의 책 (본문 10장 + 낱말놀이 4장) · 목소리 …"(근거 = CHECKOUT_VOLUME_PAREN 주석).
-        [「낱말놀이 2 → 토론 2」 2026-10-01 · Task 9] 이 괄호는 이제 VITE_BOOK_TALK를
-        따른다 — ON이면 "(본문 10장 + 낱말놀이 2장 + 속마음 질문 2장)". 이 컴포넌트는
-        아무것도 안 바꿔도 된다 — CHECKOUT_VOLUME_PAREN(backMatterCopy.ts 단일 소스)을
-        그대로 읽고 있어서 값이 따라온다. */}
-    <p className={cn("font-semibold text-muted-foreground break-keep text-center", compact ? "text-[10px]" : "text-[10.5px]")}>
-      {paywallParentFrame(authorName)} {CHECKOUT_VOLUME_PAREN} · {CHECKOUT_VALUE_LINE}
-    </p>
-    {/* [2026-08-05 편집장 결정] 보증 한 줄(PAYWALL_ASSURANCE_LINE)을 여기서 걷어냈다 —
-        한 탭 뒤 결제 시트의 RefundNotice가 법적 단일 소스이고, 그 사이 간격이 3초라
-        같은 약속을 두 번 말하는 값을 하지 못했다. 근거·복원 조건 = paywallCopy.ts의 묘비 주석. */}
-  </div>
-);
+      {/* CTA 광택 — 전환 버튼 하나에만(옛 주석: animate-sheen 대신 밴드 방식, reduced-motion에서 숨김). */}
+      <div className="flex flex-col items-center gap-1.5">
+        <Button
+          variant="hero"
+          className={cn(
+            "relative overflow-hidden w-full rounded-full touch-target-lg font-extrabold",
+            compact ? "h-11 text-sm" : "h-12",
+          )}
+          onClick={onPayClick}
+        >
+          <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
+            <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
+          </span>
+          {PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
+        </Button>
+        <span className="text-[11px] font-semibold text-muted-foreground">한 권 · 한 번 결제로 끝</span>
+      </div>
+    </div>
+  );
+};
