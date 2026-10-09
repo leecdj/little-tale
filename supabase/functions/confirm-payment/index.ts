@@ -293,7 +293,9 @@ serve(async (req) => {
     }
     return successResponse({ ok: true, storyId: targetStoryId, mock: mockMode });
   } catch (error) {
-    l.error("unhandled error", error);
+    /* 🔴 `l`은 try 안(storyId를 읽은 뒤)에서 만들어져 여기서 안 보인다 — 종전엔 이 줄이 ReferenceError를 던져
+       500 응답 대신 런타임이 죽었고, 원래 오류는 로그에 안 남았다(deno check TS2304). 여기선 새로 만든다. */
+    logCtx("confirm-payment").error("unhandled error", error);
     return errorResponse(error instanceof Error ? error.message : "confirm-payment failed", 500);
   }
 });
