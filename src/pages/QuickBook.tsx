@@ -16,7 +16,11 @@ import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { isSummaryUsable } from "@/lib/previewAsync";
 import { saveQuickDraft } from "@/lib/quickBookDraft";
 import { trackFunnel } from "@/lib/funnelClient";
-import { theaterMessagesFromAnswers } from "@/lib/pieceTheater";
+import { theaterMessagesFromAnswers, theaterPiecesFromMessages, selectTheaterPieces, type TheaterPiece } from "@/lib/pieceTheater";
+import { useBgm } from "@/hooks/useBgm";
+import { useSfx } from "@/hooks/useSfx";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { BGM_READING_SCALE } from "@/lib/bgmCore";
 import type { Json } from "@/integrations/supabase/types";
 
 /**
@@ -41,6 +45,14 @@ const QuickBook = () => {
   const [failed, setFailed] = useState(false);
   /** ② 끝 — 그린 주인공을 크게 보여 줄 주소(세 걸음 화면의 «공개» 순간). */
   const [revealUrl, setRevealUrl] = useState<string | undefined>(undefined);
+  /** 조각 무대에 올릴 카드 — 책이 엮이면(①이 끝나면) 들어온다. 그 전엔 빈 마법진. */
+  const [pieces, setPieces] = useState<readonly TheaterPiece[]>([]);
+  /**
+   * [2026-10-09 편집장 «여기서부터 노래를 넣자 — 끄고 싶으면 버튼, 끄면 책에서도 꺼져 있게»]
+   * 책 화면과 같은 BGM 훅·같은 음소거 키(`useSfx` · `lt-sfx-muted`). 시작 버튼 탭이 오디오 잠금을 이미 풀었다.
+   */
+  const sfx = useSfx();
+  const isMobile = useIsMobile();
   const startedRef = useRef(false);
   /* 한 번만 읽는다 — 렌더마다 읽으면 effect 의존성이 매번 바뀐다. */
   const [start] = useState(() => (typeof sessionStorage !== "undefined" ? readPendingStoryStart(sessionStorage, Date.now()) : null));
@@ -86,6 +98,7 @@ const QuickBook = () => {
         if (!res.ok) throw new Error(`summary ${res.status}`);
         const summary = await res.json();
         if (!isSummaryUsable(summary) || !Array.isArray(summary.allAnswers)) throw new Error("quick summary unusable");
+        setPieces(selectTheaterPieces(theaterPiecesFromMessages(theaterMessagesFromAnswers(summary.allAnswers))));
         setStep("portrait");
 
         const portrait = await portraitP;
@@ -142,7 +155,7 @@ const QuickBook = () => {
         /* [2026-10-09 세 걸음] 그린 주인공을 잠깐 크게 보여 준 뒤 책 화면(③ 표지 그리기)으로 넘어간다. */
         if (portraitUrl) {
           setRevealUrl(portraitUrl);
-          await new Promise((r) => setTimeout(r, 1600));
+          await new Promise((r) => setTimeout(r, 2600)); // 주인공을 «볼» 시간 — 편집장 «캐릭터를 보지도 못했다»
         }
         setStep("done");
         navigate("/story-studio/preview", { replace: true });
@@ -153,6 +166,16 @@ const QuickBook = () => {
       }
     })();
   }, [authLoading, isLoggedIn, navigate, start]);
+
+  useBgm({
+    active: !failed && !!start?.theme,
+    audible: true,
+    theme: start?.theme,
+    ducked: false,
+    muted: sfx.muted,
+    isMobile,
+    volumeScale: BGM_READING_SCALE,
+  });
 
   if (failed) {
     return (
@@ -176,6 +199,9 @@ const QuickBook = () => {
         portraitUrl={revealUrl}
         language={start?.language}
         theme={start?.theme}
+        pieces={pieces}
+        muted={sfx.muted}
+        onToggleMute={sfx.toggleMuted}
       />
     </main>
   );

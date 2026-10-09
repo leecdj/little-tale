@@ -3397,6 +3397,8 @@ const PreviewStory = () => {
         pieces={theaterPieces}
         theme={theaterTheme}
         language={storyData?.language}
+        muted={sfx.muted}
+        onToggleMute={sfx.toggleMuted}
       />
       {/* Header — simplified.
           가로 폰(short)에서는 "동화책만 깨끗하게" 위해 바를 띄워서 접는다:

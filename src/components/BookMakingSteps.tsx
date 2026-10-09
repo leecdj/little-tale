@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BrandFace } from "@/components/ui/BrandFace";
 import { PieceTheaterLoader } from "@/components/book/PieceTheaterLoader";
 import type { TheaterPiece } from "@/lib/pieceTheater";
 import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
-import { STORY_THEMES } from "@/lib/storyThemes";
 import { knockoutPortraitUrl } from "@/lib/portraitKnockout";
 
 /**
@@ -21,17 +19,21 @@ import { knockoutPortraitUrl } from "@/lib/portraitKnockout";
  */
 type Lang = "ko" | "en";
 
-const COPY: Record<Lang, { steps: readonly [string, string, string]; title: (n: string) => string; reveal: string; hint: string }> = {
+const COPY: Record<Lang, { steps: readonly [string, string, string]; title: (n: string) => string; reveal: string; soundOn: string; soundOff: string; hint: string }> = {
   ko: {
     steps: ["이야기 쓰기", "주인공 그리기", "표지 그리기"],
     title: (n) => (n ? `${n}의 동화를 만들고 있어요` : "동화를 만들고 있어요"),
     reveal: "주인공이 나왔어요!",
+    soundOn: "배경음악 켜기",
+    soundOff: "배경음악 끄기",
     hint: "1분쯤 걸려요. 화면을 닫지 말아 주세요.",
   },
   en: {
     steps: ["Writing the story", "Drawing the hero", "Painting the cover"],
     title: (n) => (n ? `Making ${n}'s storybook` : "Making your storybook"),
     reveal: "Here's your hero!",
+    soundOn: "Turn music on",
+    soundOff: "Turn music off",
     hint: "About a minute. Please keep this screen open.",
   },
 };
@@ -44,7 +46,12 @@ export function BookMakingSteps({
   pieces = [],
   theme,
   language,
+  muted,
+  onToggleMute,
 }: {
+  /** 배경음악 끄기/켜기 — 책 화면과 **같은 키**(`useSfx` · `lt-sfx-muted`). 여기서 끄면 책에서도 꺼져 있다. */
+  muted?: boolean;
+  onToggleMute?: () => void;
   open?: boolean;
   /** 지금 진행 중인 걸음(1~3). 앞 걸음은 완료로 그린다. */
   step: 1 | 2 | 3;
@@ -56,7 +63,6 @@ export function BookMakingSteps({
   language?: string;
 }) {
   const t = COPY[language === "en" ? "en" : "ko"];
-  const themeImage = STORY_THEMES.find((x) => x.value === theme)?.image;
   const [mounted, setMounted] = useState(open);
   /**
    * [2026-10-09 편집장 «등장할 때 배경이 흰색이라 이상하다 — 밤하늘색으로»] 초상의 흰 바탕만 걷어 밤하늘 위에 세운다.
@@ -87,6 +93,20 @@ export function BookMakingSteps({
         open ? "opacity-100" : "opacity-0 pointer-events-none",
       )}
     >
+      {onToggleMute && (
+        <button
+          type="button"
+          onClick={onToggleMute}
+          aria-pressed={!muted}
+          aria-label={muted ? t.soundOn : t.soundOff}
+          className={cn(
+            "absolute right-4 top-[max(env(safe-area-inset-top),16px)] grid h-11 w-11 place-items-center rounded-full ring-1 ring-inset transition-colors",
+            muted ? "text-muted-foreground opacity-75 ring-border" : "text-primary bg-primary/15 ring-primary/30",
+          )}
+        >
+          <Music className="h-5 w-5" aria-hidden />
+        </button>
+      )}
       <h1 className="text-xl sm:text-2xl font-bold text-foreground break-keep">{t.title(heroName)}</h1>
 
       <ol className="flex items-center gap-1.5 text-xs sm:text-sm font-bold" aria-label={t.steps.join(" → ")}>
@@ -112,35 +132,22 @@ export function BookMakingSteps({
         })}
       </ol>
 
-      <div className="relative grid aspect-square w-[min(78vw,340px)] place-items-center overflow-hidden rounded-3xl border border-border bg-card shadow-xl">
-        {step === 3 && pieces.length > 0 ? (
-          <PieceTheaterLoader pieces={pieces} theme={theme} />
-        ) : step === 1 && themeImage ? (
-          /* ① 이야기 쓰기 — 고른 테마의 그림 위로 빛이 훑는다(그 이야기가 지금 쓰이는 중). */
-          <>
-            <img src={themeImage} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
-            <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
-              <span className="ww-card-shimmer absolute -inset-y-4 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-            </span>
-          </>
-        ) : shownPortrait ? (
-          <div className="flex flex-col items-center gap-3 animate-pop">
-            {/* 초상은 공유 fit 계약(잘라내지 않음 — portraitAspect.test가 잠근다). 원형 크롭 대신 초상 비율 그대로. */}
-            <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,hsl(var(--primary)/.28),transparent_62%)]" />
+      {/* [2026-10-09 편집장 «스텝 1·2·3 다 조각 무대로 — 캐릭터를 보지도 못했는데 3이 됐다»]
+          세 걸음 내내 **같은 조각 무대**(조각은 이야기가 엮이는 대로 들어온다). 그린 주인공은 무대 **가운데**에 떠서
+          ③ 내내 남는다 — 걸음이 바뀌어도 주인공을 놓치지 않는다. */}
+      <div className="relative aspect-square w-[min(78vw,340px)] overflow-hidden rounded-3xl border border-border shadow-xl">
+        <PieceTheaterLoader pieces={pieces} theme={theme} />
+        {shownPortrait && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 animate-pop">
+            <span aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,hsl(var(--background)/.75),transparent_55%)]" />
+            {/* 초상은 공유 fit 계약(잘라내지 않음 — portraitAspect.test가 잠근다). */}
             <img
               src={shownPortrait}
               alt=""
               style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
-              className={cn(PORTRAIT_FIT_CLASS, "relative drop-shadow-[0_10px_24px_rgba(0,0,0,.45)]", step === 3 ? "h-40 animate-pulse motion-reduce:animate-none" : "h-60")}
+              className={cn(PORTRAIT_FIT_CLASS, "relative h-44 drop-shadow-[0_10px_24px_rgba(0,0,0,.5)]")}
             />
-            {step === 2 && <span className="text-base font-bold text-primary">{t.reveal}</span>}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-4">
-            <span className="relative grid place-items-center">
-              <span aria-hidden className="absolute h-28 w-28 rounded-full bg-primary/20 animate-ping motion-reduce:animate-none" />
-              <BrandFace size={72} />
-            </span>
+            <span className="relative rounded-full bg-primary px-3 py-0.5 text-sm font-bold text-primary-foreground">{t.reveal}</span>
           </div>
         )}
       </div>
