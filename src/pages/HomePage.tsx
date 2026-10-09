@@ -932,8 +932,8 @@ const HomePage = () => {
                  폰에서는 br이 줄을 바꾸므로 끝 공백은 보이지 않는다. */}
           {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).
               "무료·결제 나중" 메시지는 바로 위 본문과 FAQ 가격 문항이 이미 전달한다. */}
-          {/* [2026-10-08 랜딩 재배치] 주인공 만들기 폼이 여기로 왔다 — 부모가 다 이해한 뒤에 이름을 묻는다.
-              첫 화면 버튼·TopNav 「시작하기」가 이 폼으로 내려온다(creationRef). */}
+          {/* [2026-10-09 한 단계 시작] 종전(10-08)엔 시작 폼이 여기 있었다 — 이제 첫 화면에 있고(creationRef),
+              여기와 TopNav 「시작하기」는 그리로 올라간다. */}
           <h2 className="ww-hero-weight font-sans text-2xl sm:text-4xl font-bold tracking-tight mb-2 text-foreground break-keep">
             오늘 밤, <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이 속마음</span>을 들어볼까요?
           </h2>

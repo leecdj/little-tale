@@ -22,18 +22,18 @@ BEGIN
       WHEN 'demo_read'                  THEN 4
       WHEN 'landing_cta_clicked'        THEN 5
       WHEN 'creation_form_started'      THEN 6
-      WHEN 'name_entered'               THEN 6
-      WHEN 'story_start_clicked'        THEN 7
-      WHEN 'chat_gate_blocked'          THEN 8
-      WHEN 'chat_gate_returned'         THEN 9
-      WHEN 'chat_paywall_shown'         THEN 10
-      WHEN 'chat_paywall_login_started' THEN 11
-      WHEN 'chat_paywall_login_done'    THEN 12
-      WHEN 'paywall_shown'              THEN 13
-      WHEN 'account_created'            THEN 14
-      WHEN 'payment_started'            THEN 15
-      WHEN 'payment_confirmed'          THEN 16
-      WHEN 'preview_reached'            THEN 17
+      WHEN 'name_entered'               THEN 7
+      WHEN 'story_start_clicked'        THEN 8
+      WHEN 'chat_gate_blocked'          THEN 9
+      WHEN 'chat_gate_returned'         THEN 10
+      WHEN 'chat_paywall_shown'         THEN 11
+      WHEN 'chat_paywall_login_started' THEN 12
+      WHEN 'chat_paywall_login_done'    THEN 13
+      WHEN 'paywall_shown'              THEN 14
+      WHEN 'account_created'            THEN 15
+      WHEN 'payment_started'            THEN 16
+      WHEN 'payment_confirmed'          THEN 17
+      WHEN 'preview_reached'            THEN 18
       ELSE 99
     END
   FROM public.funnel_events fe

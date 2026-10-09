@@ -62,6 +62,18 @@ export function QuickThemePicker({
               type="button"
               role="radio"
               aria-checked={language === l.value}
+              /* ARIA 라디오 패턴 — 그룹 안에서 탭 정지는 고른 것 하나, 좌우 화살표로 옮긴다. */
+              tabIndex={language === l.value ? 0 : -1}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                e.preventDefault();
+                const i = LANGUAGES.findIndex((x) => x.value === language);
+                const step = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+                const next = LANGUAGES[(i + step + LANGUAGES.length) % LANGUAGES.length];
+                setLanguage(next.value);
+                (e.currentTarget.parentElement?.querySelector(`[data-lang="${next.value}"]`) as HTMLElement | null)?.focus();
+              }}
+              data-lang={l.value}
               onClick={() => setLanguage(l.value)}
               className={cn(
                 'min-h-9 rounded-full px-3 text-sm font-bold transition-colors',
