@@ -41,6 +41,11 @@ export type BookShellCopy = {
   /** [2026-10-09 부모 1분 모드] 결제 직전 초안 책을 DB에 저장하지 못했을 때(다시 누르면 된다). */
   saveBeforePayFailedTitle: string;
   saveBeforePayFailedDesc: string;
+  /** [2026-10-09 부모 1분 모드] 로그인 안 한 채 무료 5장 끝에서 — 결제 전에 로그인이 필요하다고 먼저 알린다. */
+  quickLockTitle: string;
+  quickLockBody: string;
+  quickLockLogin: string;
+  quickLockLater: string;
   opening: string;
   /** 낭독 — 미리보기 화면이 `ReadAloudPlayer`에 꽂는다(작은 판/큰 판 두 벌). */
   readAloud: string;
@@ -122,6 +127,10 @@ const KO: BookShellCopy = {
   myStorybook: "나만의 동화책",
   saveBeforePayFailedTitle: "잠시 후 다시 눌러 주세요",
   saveBeforePayFailedDesc: "동화책을 저장하지 못했어요",
+  quickLockTitle: "남은 이야기와 속마음 질문은 결제하면 열려요",
+  quickLockBody: "결제하려면 로그인이 필요해요. 만든 동화는 그대로 이어져요.",
+  quickLockLogin: "로그인하고 계속",
+  quickLockLater: "조금 더 볼게요",
   opening: "동화책을 불러오는 중이에요…",
   readAloud: "읽어줄게",
   pause: "멈출게",
@@ -166,6 +175,10 @@ const EN: BookShellCopy = {
   myStorybook: "My Storybook",
   saveBeforePayFailedTitle: "Please tap again in a moment",
   saveBeforePayFailedDesc: "We couldn't save your storybook",
+  quickLockTitle: "The rest of the story and the heart-to-heart questions open after purchase",
+  quickLockBody: "Please log in to purchase. Your storybook will be right here.",
+  quickLockLogin: "Log in and continue",
+  quickLockLater: "Keep reading",
   opening: "Opening your storybook…",
   readAloud: "Read to me",
   pause: "Pause",

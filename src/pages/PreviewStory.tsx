@@ -2357,7 +2357,9 @@ const PreviewStory = () => {
   }, []);
 
   /** 구매 CTA 진입점 — 로그인 상태면 결제 시트, 아니면 로그인으로 보낸다. */
-  const openPayModal = () => {
+  /** [2026-10-09 부모 1분 모드] 로그인 안 한 채 잠금에 닿았다 — 로그인으로 보내기 전에 왜 가는지 먼저 말한다. */
+  const [quickLoginPrompt, setQuickLoginPrompt] = useState(false);
+  const openPayModal = (opts?: { confirmedLogin?: boolean }) => {
     // 🔴 [감사 P0-5] 세션 해석이 끝나기 전에는 열지 않는다. `useAuth`는 loading 동안 user가
     // null이라 로그인 여부를 false로 계산하는데, 그 false를 믿고 열면 판정이 뒤집힌다.
     // 죽은 버튼으로 만들지 않고 **예약**한다 — 확정되는 즉시 아래 effect가 연다(체감 지연 없음).
@@ -2372,6 +2374,10 @@ const PreviewStory = () => {
     /* [2026-10-09 부모 1분 모드(A)] 초안 책(DB 없음)이면 로그인 뒤 **이 책 화면으로** 돌아와 결제를 이어 연다 —
        세션 핸드오프·초안은 같은 탭의 OAuth 왕복을 넘어 살아 있다(`quickBookDraft` 머리말). 종전엔 책장으로 보냈다. */
     const quickDraft = !routeStoryId && !sessionStorage.getItem("dbStoryId") ? readQuickDraft(sessionStorage, Date.now()) : null;
+    if (gate === "login" && quickDraft && !opts?.confirmedLogin) {
+      setQuickLoginPrompt(true);
+      return;
+    }
     if (gate === "login") {
       const back = routeStoryId
         ? `/preview/${routeStoryId}`
@@ -2391,6 +2397,10 @@ const PreviewStory = () => {
           return;
         }
         sessionStorage.setItem("dbStoryId", made.storyId);
+        /* 🔴 이 화면이 들고 있는 비블도 업로드한 주소로 바꾼다 — 안 바꾸면 뒤이은 비블 영속(`persistCastPortrait` 등)이
+           dataURL 초상으로 DB `story_bible`을 덮어쓴다(브라우저 실측 2026-10-09). */
+        const vab = (storyPayloadRef.current as { visualAnchorBible?: { visualAnchor?: { selectedImageUrl?: string } } } | null)?.visualAnchorBible;
+        if (made.portraitUrl && vab?.visualAnchor) vab.visualAnchor.selectedImageUrl = made.portraitUrl;
         clearQuickDraft(sessionStorage);
         setShowPayModal(true);
         trackFunnel("paywall_shown");
@@ -3710,7 +3720,7 @@ const PreviewStory = () => {
                             portraitUrl={paywallPortraitUrl}
                             characterName={characterName}
                             freeShots={freeShots}
-                            onPayClick={openPayModal}
+                            onPayClick={() => openPayModal()}
                             onRetry={page.imagePrompt ? () => retryPageImage(page.number, page.imagePrompt) : undefined}
                             milliSpot={milli.spotFor(page.number)}
                             milliFound={milli.isFound(page.number)}
@@ -3743,7 +3753,7 @@ const PreviewStory = () => {
                             authorName={authorName}
                             storyTitle={storyTitle}
                             freeShots={freeShots}
-                            onPayClick={openPayModal}
+                            onPayClick={() => openPayModal()}
                             /* 🔴 조판이 이 값에 비례한다(`bookTypeScale.ts`) — 안 넘기면 리프가 작아질 때
                                   글이 상자를 넘어 스크롤이 생긴다(리프 508에서 2.71% 실측). */
                             leafPx={bookWidth}
@@ -4087,7 +4097,7 @@ const PreviewStory = () => {
                     <Button
                       variant="hero"
                       className="w-full rounded-full h-11 font-extrabold shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
-                      onClick={openPayModal}
+                      onClick={() => openPayModal()}
                     >
                       {PAYWALL_CTA_ACTION} · {PRICE_LABEL}
                     </Button>
@@ -4687,6 +4697,21 @@ const PreviewStory = () => {
       {/* 🔴 조건부 마운트 — 근거는 `checkoutEverOpened` 선언부 주석(플래그와 무관한 축이다:
           결제 시트를 안 여는 세션에 useAuth 구독 하나 + Radix 루트 하나를 얹지 않는다).
           한 번 열면 계속 마운트돼 있으므로 닫힘 애니메이션은 종전대로 끝까지 돈다. */}
+      {/* [2026-10-09 부모 1분 모드] 잠금 앞 안내 — 「결제하려면 로그인」을 먼저 말하고, 고르면 로그인으로(돌아오면 결제가 이어 열린다). */}
+      <Dialog open={quickLoginPrompt} onOpenChange={setQuickLoginPrompt}>
+        <DialogContent className="theme-night max-w-sm bg-background">
+          <DialogHeader>
+            <DialogTitle className="break-keep text-lg">{shell.quickLockTitle}</DialogTitle>
+            <DialogDescription className="break-keep">{shell.quickLockBody}</DialogDescription>
+          </DialogHeader>
+          <div className="mt-2 flex flex-col gap-2">
+            <Button variant="hero" size="lg" className="font-bold" onClick={() => { setQuickLoginPrompt(false); openPayModal({ confirmedLogin: true }); }}>
+              {shell.quickLockLogin}
+            </Button>
+            <Button variant="ghost" onClick={() => setQuickLoginPrompt(false)}>{shell.quickLockLater}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       {checkoutEverOpened && (
       <CheckoutSheet
         key={checkoutRemountKey}
