@@ -38,7 +38,8 @@ test("🔴 가장 큰 구멍을 샛길에서 찾지 않는다 — 실제로 났�
   assert.ok(d, "판정이 null이다");
   assert.notEqual(d!.to, 'chat_gate_blocked', "샛길을 구멍으로 지목했다 — 고치려던 바로 그 오판");
   assert.equal(d!.from, 'story_start_clicked');
-  assert.equal(d!.to, 'preview_reached');
+  // [2026-10-09] 차례가 «결제 → 책 화면»으로 바뀌어 시작 다음 칸은 결제다.
+  assert.equal(d!.to, 'payment_confirmed');
 });
 
 test("🔴 account_created를 구멍으로 고르지 않는다 — 신규 가입만 세는 칸이다", () => {
@@ -54,9 +55,9 @@ test("🔴 account_created를 구멍으로 고르지 않는다 — 신규 가입
   assert.ok(d, "판정이 null이다");
   assert.notEqual(d!.from, 'account_created', "가입 칸을 구멍의 출발로 골랐다");
   assert.notEqual(d!.to, 'account_created', "가입 칸을 구멍의 도착으로 골랐다");
-  // 결제창 10 → 결제 시작 5가 진짜 구멍(50%)이고, 그 앞 미리보기 20 → 결제창 10도 50%다.
-  assert.equal(d!.from, 'story_start_clicked');  // 60 → 20 = 66.7%가 이 표본의 진짜 구멍
-  assert.equal(d!.to, 'preview_reached');
+  // [2026-10-09] 새 차례에선 시작 60 → 결제 시작 5(91.7%)가 이 표본의 진짜 구멍이다.
+  assert.equal(d!.from, 'story_start_clicked');
+  assert.equal(d!.to, 'payment_started');
   // 옆길에는 뜬다 — 숨기는 게 아니라 «단계가 아니다»라고 말하는 것이다.
   assert.ok(funnelSideRows(rows).some((r) => r.stage === 'account_created'));
 });
@@ -69,4 +70,25 @@ test("샛길 행은 0건이면 안 보여준다 — 빈 줄은 「고장났나�
 test("차례 밖 단계는 막대에 안 나온다 — 막대는 퍼널이지 전체 로그가 아니다", () => {
   const out = funnelChainRows([row('err_payment', 99), row('landing_view', 10, 1)]);
   assert.deepEqual(out.map((r) => r.stage), ['landing_view']);
+});
+
+test("🔴 [2026-10-09] 결제는 챗 안에서, 책 화면은 결제 뒤 — 옛 «미리보기 뒤 페이월» 차례로 그리지 않는다", () => {
+  const idx = (s: string) => FUNNEL_CHAIN.indexOf(s);
+  assert.ok(idx('chat_paywall_shown') > idx('story_start_clicked'), "챗 결제벽이 시작보다 앞이다");
+  assert.ok(idx('payment_confirmed') > idx('chat_paywall_shown'), "결제가 결제벽보다 앞이다");
+  assert.ok(idx('preview_reached') > idx('payment_confirmed'), "책 화면이 결제보다 앞이다 — 결제 없이는 못 연다");
+  assert.ok(!FUNNEL_CHAIN.includes('paywall_shown'), "은퇴한 페이월이 차례에 있다 — 0에 가까워 가짜 구멍이 선다");
+  // 실측 모양(10/6~10/9): 책 화면 23 → 결제창 1이 「96% 그만둠」으로 뜨던 자리.
+  const d = biggestDropoff([
+    row('landing_view', 766, 1), row('creation_form_started', 29, 6), row('story_start_clicked', 46, 7),
+    row('chat_paywall_shown', 23, 10), row('paywall_shown', 1, 13), row('payment_started', 7, 15),
+    row('payment_confirmed', 7, 16), row('preview_reached', 23, 17),
+  ]);
+  assert.equal(d!.from, 'landing_view', "가장 큰 구멍은 랜딩이다 — 감사 결론과 같아야 한다");
+});
+
+test("데모·결제벽 로그인은 옆길이다 — 모두가 거치는 칸이 아니다", () => {
+  for (const s of ['landing_engaged', 'demo_opened', 'demo_read', 'chat_paywall_login_started', 'chat_paywall_login_done']) {
+    assert.ok(FUNNEL_SIDE_BRANCHES.includes(s), `${s}가 옆길에 없다`);
+  }
 });

@@ -71,6 +71,7 @@ import {
   computeTotalFlipPages,
 } from "@/lib/previewFlipIndex";
 import type { SampleBook } from "@/lib/sampleBooks";
+import { trackFunnel } from "@/lib/funnelClient";
 
 /** `panelH`를 못 받았을 때 쓰는 팝업 헤더 높이(h-14). */
 const HEADER_PX = 56;
@@ -340,7 +341,11 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
         startPage={0}
         /* 스트립이 «지금 어디»를 그리려면 넘김을 들어야 한다 — 화살표·스트립 탭·스와이프·
            낭독 따라가기가 전부 이 한 곳으로 모인다. */
-        onFlip={(e: { data: number }) => setCurrentLeaf(e.data)}
+        onFlip={(e: { data: number }) => {
+          setCurrentLeaf(e.data);
+          /* [2026-10-09 정합 감사] 세 번 넘겼다 = 데모를 «읽었다»(폰은 한 장씩, 펼침은 두 장씩). 세션 1회. */
+          if (e.data >= (mobileSpread ? 3 : 6)) trackFunnel("demo_read");
+        }}
         drawShadow={true}
         flippingTime={780}
         /* 🔴 **판형과 같은 축**(`PreviewStory`와 동일). `isMobile`(폭 768)을 보면 아이패드

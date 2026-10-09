@@ -92,6 +92,15 @@ export const fetchDailyTrend   = (r: Range) => call<DailyRow[]>('admin_daily_tre
 export const fetchQualityStats = (r: Range) => call<QualityStats>('admin_quality_stats', args(r));
 export const fetchHourlyStats  = (r: Range) => call<HourlyRow[]>('admin_hourly_stats', args(r));
 export const fetchSourceStats  = (r: Range) => call<SourceRow[]>('admin_source_stats', args(r, false));
+
+/**
+ * [2026-10-09 데이터 정합 감사] 유입경로 × 단계 — GA4 «경로별 퍼널». 칸은 전부 세션 1회 단계라 서로 나눈다.
+ * `first_seen`이 있으면 허용 목록 밖에서 **자동 접수된** 꼬리표다(새 광고 — 이름을 확인할 것).
+ * 매출은 원장(`payment_orders.funnel_source`)에서, 운영자 계정 제외. 마이그레이션 20261009150000.
+ */
+import type { SourceFunnelRow } from '@/lib/sourceFunnel';
+export type { SourceFunnelRow };
+export const fetchSourceFunnel = (r: Range) => call<SourceFunnelRow[]>('admin_source_funnel', args(r));
 export const fetchErrorFeed    = (r: Range) => call<ErrorRow[]>('admin_error_feed', args(r, false));
 export const fetchMarketStats  = (r: Range) => call<MarketRow[]>('admin_market_stats', args(r, false));
 export const fetchBookLangStats = (r: Range) => call<BookLangRow[]>('admin_book_language_stats', args(r, false));
@@ -328,6 +337,12 @@ export function costVerdict(krw: number): Verdict {
 export const STAGE_LABEL: Record<string, string> = {
   landing_view: '홈 방문',
   landing_cta_clicked: '랜딩 시작 버튼 누름',
+  landing_engaged: '10초 넘게 머묾',
+  demo_opened: '샘플 동화책 열어 봄',
+  demo_read: '샘플 동화책 3장 넘김',
+  chat_paywall_shown: '챗 결제벽 봄',
+  chat_paywall_login_started: '결제벽에서 로그인하러 감',
+  chat_paywall_login_done: '결제벽 로그인 마침',
   creation_form_started: '주인공 만들기 시작',
   story_start_clicked: '시작 누름',
   chat_gate_blocked: '로그인 벽에 막힘',
@@ -343,7 +358,7 @@ export const STAGE_LABEL: Record<string, string> = {
    * 발사 조건도 「3쪽이 떴다」가 아니라 「책이 그려질 수 있게 됐다」다(PreviewStory, ADR-0045).
    */
   preview_reached: '책 화면 열림',
-  paywall_shown: '결제창 열림',
+  paywall_shown: '책 뒤 결제창(은퇴)',
   account_created: '계정 만듦',
   payment_started: '결제 시작',
   payment_confirmed: '결제 완료',

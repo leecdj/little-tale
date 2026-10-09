@@ -27,6 +27,17 @@ export const CLIENT_FUNNEL_STAGES = [
    * 통째로 비어 «첫 화면 탓인지 폼 탓인지»를 가를 수 없었다 — 이 단계와 아래 `creation_form_started`가 그 칸이다.
    */
   "landing_cta_clicked",
+  /**
+   * [2026-10-09 데이터 정합 감사] 랜딩 **안쪽**의 세 칸 — 방문과 시작 버튼 사이가 통째로 비어 있었다.
+   * 광고 방문 99%가 시작을 안 누르는데, «바로 나갔나 / 둘러보다 나갔나 / 데모까지 보고 나갔나»를
+   * 가를 수 없어 처방(첫 화면 vs 데모 vs 폼)을 못 정했다.
+   *   landing_engaged = 10초 머물렀거나 첫 화면 아래로 내려갔다(GA4 «참여 세션»과 같은 자).
+   *   demo_opened     = 샘플 동화책을 열었다.
+   *   demo_read       = 샘플 동화책을 세 장 이상 넘겼다.
+   */
+  "landing_engaged",
+  "demo_opened",
+  "demo_read",
   /** [2026-10-08] 시작 폼에 처음 손을 댔다 — 테마 먼저 흐름에선 1단계 테마 고르기, 아니면 이름·모습 입력. 폼 자체의 이탈 분모. */
   "creation_form_started",
   /**
@@ -374,6 +385,11 @@ export const CLIENT_FUNNEL_SOURCES = [
    * ⚠️ `igad`와 다른 축이다 — `igad`는 인스타 내부 광고, 이 넷은 메타 광고 관리자에서 돌리는 것.
    */
   "metaa", "metab", "metac", "metad",
+  /**
+   * [2026-10-09 정합 감사] 메타 광고 3차 소재(속마음·동화) — 목록에 없어 `other`로 접히던 값.
+   * 앞으로의 새 꼬리표는 `unregisteredFunnelSource` → `admit_funnel_source`가 자동으로 받는다.
+   */
+  "t3sok", "t3dong",
   // [P5] 공유 링크를 타고 들어온 방문. **광고가 아니라 유기적 유입의 분자**라,
   // 다른 출처와 같은 축에 있어야 "결제 1건이 새 방문 몇 명을 만드나"가 계산된다.
   "share",
@@ -465,10 +481,39 @@ export function normalizeFunnelHour(v: unknown): number {
   return Number.isInteger(n) && n >= 0 && n <= 23 ? n : -1;
 }
 
-/** 미등록 출처는 거부가 아니라 `other`로 접는다 — 새 광고 붙였다고 계측이 죽으면 안 된다. */
-export function normalizeFunnelSource(v: unknown): string {
+/**
+ * 미등록 출처는 거부가 아니라 `other`로 접는다 — 새 광고 붙였다고 계측이 죽으면 안 된다.
+ *
+ * `stored: true` = **우리 서버가 이미 받아들여 원장에 박은 값**을 다시 읽는 자리(결제 확정 두 경로).
+ * 그 값은 주문 발급 때 `admitFunnelSource`를 거쳐 들어갔으므로 형식만 보고 그대로 둔다 —
+ * 여기서 또 목록으로 접으면 「방문은 `t3sok`인데 결제는 `other`」로 같은 광고가 두 줄로 갈린다.
+ */
+export function normalizeFunnelSource(v: unknown, opts?: { stored?: boolean }): string {
   if (typeof v !== "string" || !/^[a-z0-9]{1,12}$/.test(v)) return "direct";
-  return SOURCE_SET.has(v) ? v : "other";
+  if (SOURCE_SET.has(v)) return v;
+  return opts?.stored ? v : "other";
+}
+
+/**
+ * [2026-10-09 데이터 정합 감사] 목록 밖이지만 **형식은 맞는** 꼬리표 — 서버가 `admit_funnel_source`
+ * (하루 새 꼬리표 상한)로 받아들일지 물어볼 후보. 아니면 null.
+ *
+ * 왜: 감사 실측 10/7~10/9 방문 766 중 **202가 `other`** — 메타 광고 새 소재 꼬리표(`t3sok`·`t3dong`)가
+ * 목록에 없어 한 칸에 뭉쳐 「어느 광고가 데려왔나」가 통째로 안 보였다. 목록 갱신은 재배포를 요구해서
+ * 광고를 새로 걸 때마다 같은 사고가 난다. 카디널리티는 DB 쪽 하루 상한이 막는다.
+ */
+export function unregisteredFunnelSource(v: unknown): string | null {
+  return typeof v === "string" && isAdmissibleTag(v) && !SOURCE_SET.has(v) ? v : null;
+}
+
+/**
+ * 🔴 PII 0 계약 — 자동 접수는 **꼬리표처럼 생긴 값만** 받는다(검수 지적 2026-10-09).
+ * 클라는 `?src=010-1234-5678`을 `01012345678`로 깎아 보낸다 — 형식(`^[a-z0-9]{1,12}$`)만 보면 통과해
+ * 전화번호가 카운터 키·원장에 영구히 남는다. 그래서 **글자가 하나는 있고, 숫자 6자리 이상 연속이 없을 것.**
+ * 같은 규칙이 DB `admit_funnel_source`에도 있다(둘 중 하나만 고치면 그쪽으로 샌다).
+ */
+export function isAdmissibleTag(v: string): boolean {
+  return /^[a-z0-9]{1,12}$/.test(v) && /[a-z]/.test(v) && !/\d{6,}/.test(v);
 }
 
 /** 실험군. 레지스트리 대조는 클라이언트(선언한 쪽)가 하고, 여기선 형식만 본다. */

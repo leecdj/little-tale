@@ -37,15 +37,24 @@ export interface FunnelStageRow { stage: string; total: number; rank: number }
  *
  * ⚠️ 여기 없는 단계는 퍼널 막대에 안 나온다 — 새 단계를 추가하면 이 표에도 넣을 것.
  */
+/*
+ * ## 🔴 [2026-10-09 데이터 정합 감사] 차례를 **지금의 제품**에 맞췄다
+ * 옛 차례는 「책 화면 열림 → 결제창 → 결제」였다 — 무료 미리보기 뒤 페이월 모델이다. ADR-0049 뒤로
+ * 결제는 **챗 한복판**(Q5 앞 `chat_paywall_shown`)에서 일어나고 책 화면은 **결제한 사람만** 연다.
+ * 그래서 옛 차례는 `책 화면 23 → 결제창 1`을 「96% 그만둠 — 가장 큰 구멍」으로 그렸다(`paywall_shown`은
+ * 은퇴한 페이월이라 거의 0). 새 차례: 방문 → 머묾 → 주인공 만들기 → 시작 → 챗 결제벽 → 결제 시작 → 결제 → 책 화면.
+ * ⚠️ `landing_engaged`(10초 머묾)는 **차례에 넣지 않았다**(검수 지적) — 배포한 날부터만 세어서, 그 전 방문이
+ *    섞인 구간에선 「방문 → 머묾」이 가짜 가장 큰 구멍으로 뜬다. 옆길로 보이고, 광고별 표는 `measuredSteps`로 막는다.
+ *    데이터가 한 주 쌓이면 차례로 올려도 된다.
+ */
 export const FUNNEL_CHAIN: readonly string[] = [
   'landing_view',
   'creation_form_started',
   'story_start_clicked',
-  'preview_reached',
-  'paywall_shown',
+  'chat_paywall_shown',
   'payment_started',
   'payment_confirmed',
-  'book_completed',
+  'preview_reached',
 ];
 
 /**
@@ -57,7 +66,11 @@ export const FUNNEL_SIDE_BRANCHES: readonly string[] = [
    * [2026-10-08 · 검수 지적] `landing_cta_clicked`는 **차례가 아니다** — 폼이 히어로에 있어 버튼을 안 누르고
    * 바로 이름을 적는 사람이 많다. 차례에 두면 `방문 100 → 버튼 15 → 폼 50`이 「85% 그만둠」 가짜 구멍으로 뜬다.
    */
+  'landing_engaged',
   'landing_cta_clicked',
+  /** [2026-10-09] 데모(샘플 동화책)는 모두가 거치는 칸이 아니다 — 열어 본 사람·세 장 넘긴 사람. */
+  'demo_opened',
+  'demo_read',
   'chat_gate_blocked',
   'chat_gate_returned',
   /**
@@ -69,6 +82,11 @@ export const FUNNEL_SIDE_BRANCHES: readonly string[] = [
    * 차례에 두면 `결제창 10 → 계정 만듦 2`가 「80% 이탈 — 가장 큰 구멍」으로 뜬다.
    */
   'account_created',
+  /** [2026-10-09] 결제벽에서 로그인하러 간 사람·로그인하고 온 사람 — 결제벽의 옆길. */
+  'chat_paywall_login_started',
+  'chat_paywall_login_done',
+  /** [2026-10-09] 은퇴한 «미리보기 뒤 페이월» — 과거 구간에만 값이 있다. */
+  'paywall_shown',
 ];
 
 /** 차례대로 정렬하고 샛길·미등재를 뺀다. 화면과 판정이 **같은 줄 세우기**를 쓰게 하는 한 곳. */

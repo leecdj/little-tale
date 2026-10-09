@@ -12,8 +12,11 @@ import { isWellFormedToken } from "../_shared/shareLink.ts";
  * 유입 출처 정규화 — **클라가 보낸 값을 그대로 저장하지 않는다.** 금액과 같은 원칙이다
  * (이 파일 머리 주석: 진실은 서버가 소유). 허용 목록 밖은 `other`, 형식 밖은 `direct`로
  * 접히므로 임의 문자열이 원장에 들어오지 못하고, 그래서 이 열은 PII가 될 수 없다.
+ * [2026-10-09] 목록 밖 꼬리표는 `admitFunnelSource`가 하루 20개 상한 안에서 받는다 — 단 **꼬리표처럼 생긴
+ * 값만**(글자 1개 이상 · 숫자 6자리 연속 없음, `isAdmissibleTag`). 전화번호 같은 값은 여전히 `other`다.
  */
 import { normalizeFunnelSource } from "../_shared/clientFunnelStages.ts";
+import { admitFunnelSource } from "../_shared/funnelSourceAdmit.ts";
 
 /**
  * create-payment-order — 결제창을 열기 *전에* 서버가 주문 원장을 발급한다.
@@ -205,7 +208,8 @@ serve(async (req) => {
      * 🔴 `normalizeFunnelSource`를 거친다 — 클라 값을 신뢰하지 않는다(금액과 같은 원칙).
      * 공유 귀속과 달리 DB 조회가 없다: 꼬리표는 그 자체가 값이고 비밀이 아니다.
      */
-    const funnelSource = normalizeFunnelSource(body.source);
+    // [2026-10-09 정합 감사] 목록 밖 꼬리표(새 광고)도 방문과 같은 이름으로 박는다 — 하루 상한은 DB가 쥔다.
+    const funnelSource = await admitFunnelSource(admin, body.source, normalizeFunnelSource(body.source));
 
     let referredByShare: string | null = null;
     if (isWellFormedToken(body.referredByShare)) {

@@ -96,6 +96,8 @@ const HomePage = () => {
   const [sampleOpen, setSampleOpen] = useState(false);
   const [sampleOrigin, setSampleOrigin] = useState<CoverOrigin | null>(null);
   const openSampleBook = (book: SampleBook, origin: CoverOrigin) => {
+    /* [2026-10-09 정합 감사] 데모를 열었나 — 랜딩 안쪽 이탈을 가르는 칸(세션 1회). */
+    trackFunnel('demo_opened');
     setSampleOrigin(origin);
     setSampleBook(book);
     setSampleOpen(true);
@@ -142,6 +144,29 @@ const HomePage = () => {
     // 출처 없이 집계돼 광고별 퍼널의 분모가 사라진다(`?src=insta` → `landing_view__insta`).
     captureFunnelSource(window.location.search);
     trackFunnel('landing_view');
+  }, []);
+
+  /**
+   * [2026-10-09 데이터 정합 감사] **머물렀나** — 10초 머물렀거나 첫 화면 아래로 내려갔다(GA4 «참여 세션»과 같은 자).
+   * 광고 방문 99%가 시작을 안 누르는데, 「바로 나갔나 / 둘러보다 나갔나」를 가를 칸이 없었다.
+   * 세션 1회 · 둘 중 먼저 오는 쪽 하나만 쏘고 관찰을 걷는다.
+   */
+  useEffect(() => {
+    let done = false;
+    const fire = () => {
+      if (done) return;
+      done = true;
+      trackFunnel('landing_engaged');
+      cleanup();
+    };
+    const onScroll = () => { if (window.scrollY > window.innerHeight * 0.6) fire(); };
+    const timer = window.setTimeout(fire, 10_000);
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return cleanup;
   }, []);
 
   // [감사 C-3] route-lazy 청크(스튜디오·미리보기) 홈 idle 프리로드 — 랜딩 첫 페인트를 막지

@@ -269,7 +269,7 @@ serve(async (req) => {
      * 웹훅은 결제창 복귀가 끊긴 결제를 건져 오는 자리라, 여기서만 확정되는 결제가 전부
      * `direct`로 쌓인다. 값은 원장이 소유하고(`funnel_source`), 닫힌 허용 목록으로 접는다.
      */
-    const paidSource = normalizeFunnelSource(ledger.funnel_source);
+    const paidSource = normalizeFunnelSource(ledger.funnel_source, { stored: true });
     /* [2026-10-09 편집장 «내 계정은 대시보드에서 항상 제외»] 웹훅엔 사용자 JWT가 없어 원장의 user_id로 운영자인지 본다
        (`internal_accounts` — 마이그레이션 20261009120000). 조회가 실패하면 종전처럼 센다(계측이 결제를 막지 않는다). */
     const internalRow = ledger.user_id

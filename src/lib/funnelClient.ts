@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { activeExperiment, assignedArm } from '@/lib/experiments';
-import { isInternalDevice, isInternalSession } from '@/lib/internalAccount';
+import { isInternalDevice, isInternalSession, isNonProductionHost } from '@/lib/internalAccount';
 
 /**
  * 결제 퍼널 3단계 보고 — 프런트에서만 관측 가능한 단계를 서버 카운터에 올린다.
@@ -21,6 +21,12 @@ export type ClientFunnelStage =
   | 'landing_view'
   /** [2026-10-08] 랜딩 첫 화면 시작 버튼 클릭(서버 `clientFunnelStages.ts`와 같은 이름). */
   | 'landing_cta_clicked'
+  /** [2026-10-09 정합 감사] 10초 머묾 또는 첫 화면 아래로 스크롤 — 서버 `clientFunnelStages.ts`의 같은 블록 주석. */
+  | 'landing_engaged'
+  /** [2026-10-09] 샘플 동화책을 열었다. */
+  | 'demo_opened'
+  /** [2026-10-09] 샘플 동화책을 세 장 이상 넘겼다. */
+  | 'demo_read'
   /** [2026-10-08] 주인공 만들기 폼 첫 손대기(이름 입력 또는 모습 선택). */
   | 'creation_form_started'
   | 'story_start_clicked'
@@ -423,6 +429,8 @@ export function trackFunnel(stage: ClientFunnelStage, dedupKey?: string): void {
   try {
     /* [2026-10-09 편집장] 운영자 기기는 세지 않는다(`internalAccount.ts`) — 합계 카운터라 나중에 못 뺀다. */
     if (isInternalDevice()) return;
+    /* [2026-10-09 정합 감사] 로컬 개발 서버·Vercel 미리보기는 실서비스 카운터에 올리지 않는다. */
+    if (isNonProductionHost()) return;
     // 세션 1회 가드 — sessionStorage에 단계 이름 플래그만 남는다(PII 아님).
     // 차원은 한 세션 안에서 변하지 않으므로 단계 이름만으로 키를 잡는다.
     const key = SENT_KEY_PREFIX + (dedupKey ?? stage);
