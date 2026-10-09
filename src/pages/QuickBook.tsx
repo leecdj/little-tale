@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNightChrome } from "@/hooks/useNightChrome";
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
+import { BookMakingSteps } from "@/components/BookMakingSteps";
 import { type Character, createStoryBible, toEdgeCharacterPayload } from "@/lib/bookTypes";
 import { convertToBuiltInCharacter } from "@/lib/builtInCharacter";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
@@ -39,6 +39,8 @@ const QuickBook = () => {
   const { isLoggedIn, loading: authLoading } = useAuth();
   const [step, setStep] = useState<Step>("story");
   const [failed, setFailed] = useState(false);
+  /** ② 끝 — 그린 주인공을 크게 보여 줄 주소(세 걸음 화면의 «공개» 순간). */
+  const [revealUrl, setRevealUrl] = useState<string | undefined>(undefined);
   const startedRef = useRef(false);
   /* 한 번만 읽는다 — 렌더마다 읽으면 effect 의존성이 매번 바뀐다. */
   const [start] = useState(() => (typeof sessionStorage !== "undefined" ? readPendingStoryStart(sessionStorage, Date.now()) : null));
@@ -137,6 +139,11 @@ const QuickBook = () => {
           characterUuid,
         });
         trackFunnel("quick_book_ready");
+        /* [2026-10-09 세 걸음] 그린 주인공을 잠깐 크게 보여 준 뒤 책 화면(③ 표지 그리기)으로 넘어간다. */
+        if (portraitUrl) {
+          setRevealUrl(portraitUrl);
+          await new Promise((r) => setTimeout(r, 1600));
+        }
         setStep("done");
         navigate("/story-studio/preview", { replace: true });
       } catch (e) {
@@ -147,43 +154,29 @@ const QuickBook = () => {
     })();
   }, [authLoading, isLoggedIn, navigate, start]);
 
+  if (failed) {
+    return (
+      <main className="theme-night flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
+        <BrandFace size={64} />
+        <p className="text-lg font-bold text-foreground break-keep">동화를 만들지 못했어요</p>
+        <p className="text-sm text-muted-foreground break-keep">잠시 후 다시 시도해 주세요.</p>
+        <div className="flex gap-3">
+          <Button variant="outline" onClick={() => navigate("/#create")}>처음으로</Button>
+          <Button variant="hero" onClick={() => window.location.reload()}>다시 만들기</Button>
+        </div>
+      </main>
+    );
+  }
+  /* ① 이야기 쓰기(책 조립) → ② 주인공 그리기(끝나면 공개) — ③ 표지 그리기는 책 화면이 같은 컴포넌트로 잇는다. */
   return (
-    <main className="theme-night flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6 text-center">
-      <BrandFace size={64} />
-      {failed ? (
-        <>
-          <p className="text-lg font-bold text-foreground break-keep">동화를 만들지 못했어요</p>
-          <p className="text-sm text-muted-foreground break-keep">잠시 후 다시 시도해 주세요.</p>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={() => navigate("/#create")}>처음으로</Button>
-            <Button variant="hero" onClick={() => window.location.reload()}>다시 만들기</Button>
-          </div>
-        </>
-      ) : (
-        <>
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground break-keep">
-            {heroName ? `${heroName}의 동화를 만들고 있어요` : "동화를 만들고 있어요"}
-          </h1>
-          <ol className="space-y-3 text-left text-base">
-            {([
-              ["story", "이야기 엮기"],
-              ["portrait", "주인공 그리기"],
-            ] as const).map(([key, label]) => {
-              const done = step === "done" || (key === "story" && step !== "story");
-              const active = step === key;
-              return (
-                <li key={key} className="flex items-center gap-3 text-foreground">
-                  {done
-                    ? <Check aria-hidden className="h-5 w-5 text-primary" />
-                    : <Loader2 aria-hidden className={`h-5 w-5 ${active ? "animate-spin text-primary" : "text-muted-foreground"}`} />}
-                  <span className={active || done ? "font-bold" : "text-muted-foreground"}>{label}</span>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="text-sm text-muted-foreground break-keep">1분쯤 걸려요. 화면을 닫지 말아 주세요.</p>
-        </>
-      )}
+    <main className="theme-night min-h-[100dvh] bg-background">
+      <BookMakingSteps
+        step={step === "story" ? 1 : 2}
+        heroName={heroName}
+        portraitUrl={revealUrl}
+        language={start?.language}
+        theme={start?.theme}
+      />
     </main>
   );
 };

@@ -197,12 +197,13 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
         </div>
         {/* 부제 삭제(사용자 판정 2026-07-31) — 제목이 이미 무엇을 하는 화면인지 말한다.
             한 줄 더 얹으면 설명이지 안내가 아니고, 아래 프리뷰가 진짜 안내다. */}
-        <div className="flex items-start justify-between gap-3">
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-          {/* [2026-10-09 편집장] 랜딩(finishLabel)에선 1인칭 — 「나의 이름」·「나는 누구?」와 한 목소리. 다른 진입은 종전 문구. */}
-          {creationStep === 'name' ? (finishLabel ? copy.heroTitle : '이야기 주인공을 정해볼까요?') : '시그니처를 골라요'}
-        </h2>
-        </div>
+        {/* [2026-10-09 편집장 «「나는 어떤 주인공일까?」 없애자 — 복잡해 보인다»] 랜딩(finishLabel)에선 제목을 두지 않는다 —
+            걸음 띠 「② 주인공 만들기」가 이미 무엇을 하는 칸인지 말하고, 바로 아래 「나의 이름」이 첫 질문이다. */}
+        {!finishLabel && (
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground">
+            {creationStep === 'name' ? '이야기 주인공을 정해볼까요?' : '시그니처를 골라요'}
+          </h2>
+        )}
       </div>
 
       {/* 라이브 조립 프리뷰 — 탭마다 즉시 반영(스프링 팝).

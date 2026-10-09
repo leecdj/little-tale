@@ -42,7 +42,8 @@ test("🔴 [배선①] 생성 대기 세 곳 모두 조각 유무로 극장/기�
 test("🔴 [배선②] PreviewStory가 메시지→조각 선별을 배선하고 세 컴포넌트에 넘긴다", () => {
   assert.match(preview, /selectTheaterPieces\(theaterPiecesFromMessages\(/, "조각 선별 배선이 사라졌다");
   const passes = (preview.match(/pieces=\{theaterPieces\}/g) ?? []).length;
-  assert.equal(passes, 3, `pieces 전달이 ${passes}곳 — SpreadPage·ImagePage·CoverPage 3곳이어야 한다`);
+  // [2026-10-09] + 세 걸음 대기 화면(BookMakingSteps ③ 표지 그리기)도 같은 조각을 쓴다 → 4곳.
+  assert.equal(passes, 4, `pieces 전달이 ${passes}곳 — SpreadPage·ImagePage·CoverPage·BookMakingSteps 4곳이어야 한다`);
 });
 
 test("🔴 [배선⑥] 표지 대기는 「오는 중」으로 켠다 — 「그림이 없다」로 켜면 영원히 도는 화면이 된다", () => {

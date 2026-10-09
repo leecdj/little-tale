@@ -38,6 +38,7 @@ import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX
 import { PageStrip } from "@/components/book/PageStrip";
 import { BookClosing, type BookClosingPhase } from "@/components/book/BookClosing";
 import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
+import { BookMakingSteps } from "@/components/BookMakingSteps";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { appendixWordLanguage } from "@/lib/appendix/selectAppendixWords";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
@@ -660,6 +661,12 @@ const PreviewStory = () => {
   const [previewTextGen, setPreviewTextGen] = useState<"idle" | "foreground" | "background" | "done" | "error">("idle");
   /** async 텍스트 생성 single-flight 가드 (StrictMode 이중 마운트·재실행 방지) */
   const textGenStartedRef = useRef(false);
+  /**
+   * [2026-10-09 세 걸음 대기] 이번 진입이 **방금 만든 책**인가(챗·1분 모드 핸드오프로 본문을 지금 조립) —
+   * 그때만 «③ 표지 그리기» 화면을 표지가 올 때까지 덮는다. 재열람·공유·결제 복귀엔 띄우지 않는다.
+   */
+  const [freshBuild, setFreshBuild] = useState(false);
+  const [makingTimedOut, setMakingTimedOut] = useState(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -941,6 +948,7 @@ const PreviewStory = () => {
     if (!storedStorybook && sessionStorage.getItem("storyGenRequestBase")) {
       if (!textGenStartedRef.current) {
         textGenStartedRef.current = true;
+        setFreshBuild(true);
         void generateTextPagesAsync();
       }
       return;
@@ -1255,6 +1263,21 @@ const PreviewStory = () => {
    */
   const coverIsGenerating =
     !coverImageUrl && storyPages.some((pg) => pg.number === COVER_SOURCE_PAGE && pg.isGeneratingImage === true);
+
+  /**
+   * [2026-10-09 세 걸음 대기 ③] 방금 만든 책이면 **표지가 올 때까지** 책을 열지 않는다(편집장 «표지까지 생성되고 나서
+   * 동화가 열렸으면»). 표지 = 3쪽 그림이라 1·2쪽과 같이 그려진다.
+   * 🔴 영영 덮이지 않게 — 위 `coverIsGenerating`과 같은 이유로 «URL 없음»만 보지 않는다: 본문이 아직이거나
+   *    표지 쪽이 그리는 중일 때만 덮고, 실패(생성 플래그 꺼짐)·본문 오류·90초 초과면 걷고 책(조각 무대)을 보인다.
+   */
+  const bookMakingOpen =
+    freshBuild && !makingTimedOut && !coverImageUrl && previewTextGen !== "error" &&
+    (storyPages.length === 0 || coverIsGenerating);
+  useEffect(() => {
+    if (!freshBuild) return;
+    const id = window.setTimeout(() => setMakingTimedOut(true), 90_000);
+    return () => window.clearTimeout(id);
+  }, [freshBuild]);
 
   /**
    * [ADR-0045] 미리보기 **도달** 계측 — 표지가 아니라 **책이 그려질 수 있게 된 시점**에 센다.
@@ -3363,7 +3386,17 @@ const PreviewStory = () => {
           ⚠️ 아래 BigScreenHintOverlay는 그 부활이 아니다 — "돌려라"가 아니라 "더 큰 기기도 있다"로
           축이 다르다(자세 X, 화면 크기 O). 회전 문구를 저기 넣으면 이 결정을 되살리는 것이다. */}
       {/* 큰 화면 안내 — 책이 실제로 떠 있을 때만(로딩·요정 대기 중 노출 금지), 폰에서 세션 1회 */}
-      <BigScreenHintOverlay active={storyPages.length > 0} language={storyData?.language} />
+      {/* [2026-10-09] 표지 순간을 덮지 않게 — 1쪽을 넘긴 뒤(2쪽 이상)에 띄운다. */}
+      <BigScreenHintOverlay active={storyPages.length > 0 && readStoryPage >= 2} language={storyData?.language} />
+      <BookMakingSteps
+        open={bookMakingOpen}
+        step={3}
+        heroName={(storyPayloadRef.current?.customCharacter as { name?: string } | undefined)?.name ?? ""}
+        portraitUrl={pickPortraitUrlFromPayload(storyPayloadRef.current as Record<string, unknown> | null) ?? pickPortraitDataUrlFromPayload(storyPayloadRef.current as Record<string, unknown> | null)}
+        pieces={theaterPieces}
+        theme={theaterTheme}
+        language={storyData?.language}
+      />
       {/* Header — simplified.
           가로 폰(short)에서는 "동화책만 깨끗하게" 위해 바를 띄워서 접는다:
           흐름에서 빼(absolute) 세로 공간 0, 배경·테두리·제목 제거하고 아이콘만 남김. */}
