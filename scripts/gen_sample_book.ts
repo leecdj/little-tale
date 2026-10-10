@@ -132,9 +132,11 @@ const BOOKS: SampleSpec[] = [
     styleIdx: 0, world: "human", titleIdx: 1, coverPage: 2,
     /* [2026-10-10 편집장 «동화책 3편 다 이 아이 캐릭터로 — 마법사·요정으로»] 다인(어린이) → 사진 주인공 «지우»의 마법사 차림.
        세 권이 **같은 가상의 아이**를 다른 옷으로 세운다 — 사진 한 장이 어떤 책이든 된다는 시연. */
-    hero: { name: "지우", type: "wizard", typeKo: "마법사", signatureItem: "별 지팡이", accentColor: "보라" },
-    portraitFile: "scripts/assets/sample-photo-hero-wizard.png",
-    authorName: "지우",
+    /* [2026-10-11 편집장 «랜딩 샘플을 인스타 릴스의 3D 밀리로»] 마법사 → **밀리의 고양이 차림**. 릴스 3D 밀리 원본
+       (마케팅 brand/assets/character/3d/milli.png)에서 옷만 사진 엔진(②옷 입히기)으로 갈아입혔다 — 얼굴·머리·장화는 그대로. */
+    hero: { name: "밀리", type: "cat", typeKo: "고양이", signatureItem: "고양이 귀 머리띠", accentColor: "주황" },
+    portraitFile: "scripts/assets/sample-milli-cat.png",
+    authorName: "밀리",
   },
   /* [2026-10-08 편집장] 순서 = 랜딩 진열 순서. **가운데(1번)가 대표 책 「꼬마 요정을 웃게 할 수 있을까?」** —
      데스크탑 부채·폰 스와이프 모두 가운데에서 시작한다.
@@ -143,12 +145,13 @@ const BOOKS: SampleSpec[] = [
     /* [2026-10-10 편집장 «샘플 한 권은 아이 얼굴로 — 가운데 고양이 책을 아까 만든 고양이 차림 아이로»]
        주인공 = 사진 기능이 그린 «고양이 차림 아이»(가상의 아이). 사진 주인공은 아이 이름이 곧 주인공 이름이라 «지우». */
     id: "magic-s0B", theme: "magic" as StoryTheme, seed: 0, pick: "B", language: "ko",
-    styleIdx: 0, world: "animal", titleIdx: 0, coverPage: 3,
-    hero: { name: "지우", type: "cat", typeKo: "고양이", signatureItem: "고양이 귀 머리띠", accentColor: "주황" },
-    portraitFile: "scripts/assets/sample-photo-hero-cat.png",
+    styleIdx: 0, world: "human", titleIdx: 0, coverPage: 3,
+    /* [2026-10-11 편집장] 가운데 대표 책 = **밀리 원래 3D 옷**(노란 우비 · 빨간 장화) — 릴스·광고의 그 밀리. 원본 그림을 그대로 초상으로 쓴다. */
+    hero: { name: "밀리", type: "child", typeKo: "어린이", signatureItem: "노란 우비", accentColor: "노랑" },
+    portraitFile: "scripts/assets/sample-milli-raincoat.png",
     /* [2026-10-08 편집장] 지안 → 지우 — 광고(「지우가 만든 동화」)·랜딩 «몰라» 카드 배지와 같은 이름.
        🔴 그날은 생성물(sampleBooks.ts)만 손으로 고쳐서 다음 `--emit`에 «지안»으로 되돌아갔다(2026-10-09 마법 복원 때 발견) — 원본은 여기다. */
-    authorName: "지우",
+    authorName: "밀리",
   },
   {
     id: "adventure-s3B", theme: "adventure" as StoryTheme, seed: 3, pick: "B", language: "en",
@@ -160,9 +163,10 @@ const BOOKS: SampleSpec[] = [
        「코니」가 남아, 속마음 질문 말풍선이 `fillHero`로 조립되며 **"Then 코니 shouted"**가 된다
        (라이브 영어 샘플북·랜딩 시연 둘 다에서 실측됐다). 불변식은
        `sampleBooks.test.ts`의 「주인공 이름이 그 책 산문에 실재한다」가 잠근다. */
-    hero: { name: "Jiwoo", type: "fairy", typeKo: "요정", signatureItem: "무지개 날개", accentColor: "초록" },
-    portraitFile: "scripts/assets/sample-photo-hero-fairy.png",
-    authorName: "Jiwoo",
+    /* [2026-10-11 편집장] 밀리의 요정 차림 — 영어 책이라 이름은 산문 철자 «Milly». */
+    hero: { name: "Milly", type: "fairy", typeKo: "요정", signatureItem: "무지개 날개", accentColor: "초록" },
+    portraitFile: "scripts/assets/sample-milli-fairy.png",
+    authorName: "Milly",
   },
 ];
 
