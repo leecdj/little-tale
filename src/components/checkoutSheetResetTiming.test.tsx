@@ -34,6 +34,8 @@ vi.mock("@/lib/legalConsent", () => ({
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: { email: "parent@example.com" }, isAnonymous: false, isLoggedIn: true, loading: false }),
 }));
+/* [2026-10-10] 결제 시트가 이용권 잔량을 센 뒤에 그린다 — 테스트는 «이용권 없음»으로 고정(네트워크 없이). */
+vi.mock("@/hooks/useCreditBalance", () => ({ useCreditBalance: () => ({ balance: 0, refresh: () => {} }) }));
 // ParentalGate의 rAF 꾹 누르기를 즉시-확인 버튼으로 대체 — "어른확인을 통과했다"는 사실만
 // 필요하고, 그 확인 과정 자체의 타이밍은 이 파일의 관심사가 아니다.
 vi.mock("@/components/ParentalGate", () => ({

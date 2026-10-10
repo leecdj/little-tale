@@ -61,6 +61,7 @@ import { DEFAULT_PERSONA, type Persona } from "@/lib/voicePersonas";
 import { completeStory as dbCompleteStory, mergePagesToDb } from "@/lib/storyPersistence";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
+import { saveFreePageImage, loadFreePageImages } from "@/lib/freePageImageCache";
 import {
   foregroundRange,
   backgroundRange,
@@ -963,11 +964,17 @@ const PreviewStory = () => {
       try {
         const storybook = JSON.parse(storedStorybook);
         setStoryTitle(storybook.title || shell.myStorybook);
+        /* [2026-10-10 편집장 «앞서 그린 3장이 바뀌었다 — 새로 그린다»] 다시 열린 화면이면 이미 그린 무료 쪽을 그대로 꽂는다
+           (`freePageImageCache`) — `generateAllImages`는 그림 있는 쪽을 건너뛴다. */
+        const keptImages = loadFreePageImages(
+          sessionStorage, storybook.title || "",
+          (storybook.pages as Array<{ pageNumber: number; imagePrompt?: string }>).map((pg) => ({ number: pg.pageNumber, imagePrompt: pg.imagePrompt })),
+        );
         const pages = storybook.pages.map((page: { pageNumber: number; content: string; imagePrompt?: string }) => ({
           number: page.pageNumber,
           content: page.content,
           imagePrompt: page.imagePrompt,
-          imageUrl: undefined,
+          imageUrl: keptImages.get(page.pageNumber),
           isGeneratingImage: false
         }));
         setStoryPages(pages);
@@ -1722,12 +1729,12 @@ const PreviewStory = () => {
       // [ADR-0019] 전문 스냅샷은 **결제 후에만** 쓰인다(이 함수 자체가 결제 후 전용) — 성공기준 ②
       // (미결제 sessionStorage에 5장 이상 텍스트 0건)와 충돌하지 않는다.
       const mergedForStore = mergePagesByNumber(fg, bg);
-      sessionStorage.setItem("generatedStorybook", JSON.stringify({
+      try { sessionStorage.setItem("generatedStorybook", JSON.stringify({
         // storyId 표식 — 복구 폴백이 **이 책의 사본인지** 대조한다(없으면 다른 책 내용을 복원한다)
         storyId: sessionStorage.getItem("dbStoryId"),
         title: bookTitle,
         pages: mergedForStore.map((pg) => ({ pageNumber: pg.number, content: pg.content, imagePrompt: pg.imagePrompt })),
-      }));
+      })); } catch (e) { console.warn("[preview] 세션 책 사본 저장 실패(용량):", e); }
     })().finally(() => { bgTextPromiseRef.current = null; });
     bgTextPromiseRef.current = p;
     return p;
@@ -1761,11 +1768,11 @@ const PreviewStory = () => {
       storyPagesRef.current = fg;
       void generateAllImages(fg); // 무료 2장 이미지
       // 완성 화면 재열람(handleInlinePay·완료 CTA)이 쓰는 generatedStorybook 채움 — 첫N장부터.
-      sessionStorage.setItem("generatedStorybook", JSON.stringify({
+      try { sessionStorage.setItem("generatedStorybook", JSON.stringify({
         storyId: sessionStorage.getItem("dbStoryId"), // 폴백 대조용 표식(위 주석 참조)
         title: bookTitle,
         pages: fg.map((p) => ({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt })),
-      }));
+      })); } catch (e) { console.warn("[preview] 세션 책 사본 저장 실패(용량):", e); }
       // [②-2 미리보기 영속] 무료 N장 텍스트+확정 제목을 **삽화와 무관하게 지금** DB에 남긴다.
       // 이전엔 영속이 "삽화 업로드 성공"과 체크아웃 백업뿐이라, 삽화 전량 실패(이미지 지갑 429 등)
       // 후 탭이 죽으면 무료 4장이 어디에도 없었다(감사 P1-3) — 그 결과가 "책장에서 미리보기
@@ -2228,6 +2235,23 @@ const PreviewStory = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, hasPaidDigital, mobileSpread]);
   useEffect(() => { hasPaidDigitalRef.current = hasPaidDigital; }, [hasPaidDigital]);
+
+  /** 무료 쪽 그림을 세션 보관함에 줄여 둔다 — 화면이 다시 열려도 새로 그리지 않게(`freePageImageCache` 머리말). */
+  const keptFreeImagesRef = useRef(new Set<string>());
+  useEffect(() => {
+    const title = storyTitleRef.current;
+    if (!title || hasPaidDigital) return;
+    for (const p of storyPages) {
+      if (p.number > FREE_PREVIEW_PAGES || !p.imageUrl || p.isGeneratingImage) continue;
+      const key = `${p.number}|${p.imageUrl.length}|${p.imageUrl.slice(-24)}`;
+      if (keptFreeImagesRef.current.has(key)) continue;
+      keptFreeImagesRef.current.add(key);
+      const url = p.imageUrl;
+      void (url.startsWith("data:") ? downscaleDataUrl(url, { maxDim: 768, quality: 0.8 }) : Promise.resolve(url))
+        .then((small) => saveFreePageImage(sessionStorage, title, p.number, p.imagePrompt, small));
+    }
+  }, [storyPages, hasPaidDigital]);
+
 
   // [F9] 재방문 시 공유 상태 복원 — 이게 없으면 이미 공유 중인 책에서도 "공유 끄기"가
   // 안 보여 취소 수단이 사라진다(무기한 결정의 안전장치가 세션에 갇히면 안 된다).

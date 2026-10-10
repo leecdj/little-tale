@@ -185,7 +185,7 @@ export const CheckoutSheet = ({
 }: CheckoutSheetProps) => {
   const lookVariant: CheckoutSheetVariant = quickBook ? "chatPaywall" : variant;
   // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어).
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   /**
    * [2026-10-10 편집장 실기 «1권을 결제했는데 책장에 이용권이 남았다고 나온다 — 이용권을 쓸까요? 물었어야지»]
    * 묶음(3권)을 산 부모의 남은 이용권을 이 시트도 본다. 있으면 맨 위에 «이용권으로 열기»를 먼저 보이고,
@@ -193,6 +193,15 @@ export const CheckoutSheet = ({
    */
   const { balance: creditBalance, refresh: refreshCredit } = useCreditBalance();
   const creditCount = user && typeof creditBalance === "number" ? creditBalance : 0;
+  /* 처음 한 번만 기다린다(검수 지적) — 한 번 그린 뒤에는 이용권 다시 세기·토큰 갱신으로 «loading»이 와도 몸통을 내리지 않는다.
+     4초가 넘으면 이용권 칸 없이 그린다(결제는 늘 가능 · 자동 결제는 잔량을 못 셌으면 멈춘다). */
+  const [sheetReady, setSheetReady] = useState(() => !authLoading && (!user || creditBalance !== "loading"));
+  useEffect(() => {
+    if (sheetReady) return;
+    if (!authLoading && (!user || creditBalance !== "loading")) { setSheetReady(true); return; }
+    const t = window.setTimeout(() => setSheetReady(true), 4000);
+    return () => window.clearTimeout(t);
+  }, [sheetReady, authLoading, user, creditBalance]);
   /**
    * [감사 P0-3] 어른 확인(parental gate) 통과 여부 — 결제 시트 앞의 아동 오결제 방지.
    * 로그인-재방문 유저는 CTA→"결제하기" 원탭이라(동의 이력 있으면 체크박스도 생략)
@@ -326,6 +335,11 @@ export const CheckoutSheet = ({
     const storyId = resolveStoryId();
     if (!storyId) { setPayEmailError("책을 찾지 못했어요. 잠시 후 다시 시도해 주세요."); return; }
     setIsPaying(true);
+    /* 결제창 경로와 같이 **먼저 책을 DB에 백업**한다 — 이미 그린 무료 쪽 그림이 남아야 열린 뒤 새로 그리지 않는다. */
+    if (onBeforeCheckoutRedirect) {
+      // 백업은 8초까지만 기다린다(검수 지적 — DB 쓰기에 시간 제한이 없다). 실패·초과는 열기를 막지 않는다.
+      await Promise.race([onBeforeCheckoutRedirect(storyId).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
+    }
     const { result } = await spendStoryCredit(storyId);
     refreshCredit();
     if (result === "opened" || result === "already") {
@@ -513,7 +527,16 @@ export const CheckoutSheet = ({
           className="theme-night bg-background max-h-[85dvh] overflow-y-auto sm:max-w-[420px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          {!adultVerified ? (
+          {/* [2026-10-10 편집장 실기 «결제 창이 나오고 지직거리더니 새 결제 창이 또 나와서 그제서야 이용권이 보였다»]
+              로그인 확인(«카카오로 계속») → 결제 버튼 → 이용권 칸이 1초 안에 차례로 바뀌어 «창이 두 번 떴다»로 보였다.
+              로그인·이용권 확인이 끝날 때까지 한 자리에서 기다렸다가 **한 번에** 그린다. */}
+          {!sheetReady ? (
+            <div className="flex min-h-[240px] flex-col items-center justify-center gap-3" role="status" aria-label="결제 창을 준비하는 중">
+              <DialogTitle className="sr-only">{lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
+              <DialogDescription className="sr-only">결제 창을 준비하는 중</DialogDescription>
+              <Loader2 className="h-7 w-7 animate-spin text-primary" aria-hidden />
+            </div>
+          ) : !adultVerified ? (
             /* ── STEP 1.5 · 어른 확인 (로그인 fast-path 전용 — 감사 P0-3) ──
                 계정 생성 경로는 4필드 타이핑이 어른 확인을 겸하므로 이 화면을 안 거친다. */
             <>

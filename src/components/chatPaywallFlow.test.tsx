@@ -52,6 +52,8 @@ vi.mock("@/lib/legalConsent", () => ({
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: { email: "parent@example.com" }, isAnonymous: false, isLoggedIn: true, loading: false }),
 }));
+/* [2026-10-10] 결제 시트가 이용권 잔량을 센 뒤에 그린다 — 테스트는 «이용권 없음»으로 고정(네트워크 없이). */
+vi.mock("@/hooks/useCreditBalance", () => ({ useCreditBalance: () => ({ balance: 0, refresh: () => {} }) }));
 
 const PROBLEM = { a: 27, b: 15, answer: 42 };
 

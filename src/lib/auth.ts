@@ -124,10 +124,34 @@ export async function signInWithEmail(
   return { ok: true };
 }
 
-/** 로그아웃 — 세션 종료 + 익명 child_profile 키 제거. */
+/**
+ * 로그아웃 — 세션 종료 + 익명 child_profile 키 제거.
+ *
+ * 🔴 [2026-10-10 편집장 실기 «인스타로 들어갔는데 로그아웃을 눌러도 로그아웃이 안 된다»]
+ * `signOut()`(기본 global)은 서버 요청이 실패하면(인앱 브라우저 네트워크·만료 토큰 등) **기기의 세션을 지우지 않고**
+ * 오류만 돌려준다(auth-js `_signOut` — 401·403·404만 지우고 나머지는 그대로 반환). 화면은 새로고침돼도 로그인 상태였다.
+ * 서버 쪽은 3초까지만 시도하고, 기기 쪽(local)은 **무조건** 지운다 — 사용자가 누른 «로그아웃»이 항상 이긴다.
+ */
 export async function signOut(): Promise<void> {
-  await supabase.auth.signOut();
+  const within3s = <T,>(p: Promise<T>) => Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
+  // ① 서버 세션을 끊을 토큰을 먼저 읽는다 — 키를 지운 뒤엔 auth-js가 세션을 못 찾아 /logout을 안 부른다(검수 지적).
+  const sess = await within3s(supabase.auth.getSession());
+  const token = sess?.data.session?.access_token;
+  // ② 🔴 기기 세션을 **먼저** 지운다 — auth-js의 signOut은 무한 대기 잠금 안에서 돌아, 서버 요청이 멈추면 뒤의 local 호출도
+  //    같이 멈췄다. 사용자가 누른 «로그아웃»이 항상 이긴다(호출부가 곧 전체 새로고침한다).
+  try {
+    for (const k of Object.keys(localStorage)) if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k);
+  } catch { /* noop */ }
   localStorage.removeItem(CHILD_PROFILE_KEY);
+  // ③ 서버 쪽(리프레시 토큰 폐기)은 3초까지만 — 실패해도 기기는 이미 로그아웃이다.
+  const url = import.meta.env?.VITE_SUPABASE_URL as string | undefined;
+  const key = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+  if (token && url && key) {
+    await within3s(fetch(`${url}/auth/v1/logout?scope=global`, {
+      method: "POST", headers: { apikey: key, Authorization: `Bearer ${token}` },
+    }));
+  }
+  await within3s(supabase.auth.signOut({ scope: "local" })); // 메모리 상태·구독자(SIGNED_OUT)
 }
 
 /**
