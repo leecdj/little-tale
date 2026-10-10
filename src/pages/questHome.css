@@ -167,7 +167,9 @@
 }
 
 /* ───────── 만들기 — 전체 화면 퀘스트 ───────── */
-.qh-quest { position: fixed; inset: 0; z-index: 60; background: var(--qh-night); display: flex; justify-content: center; opacity: 0; visibility: hidden; transform: translateY(24px); transition: opacity .3s, transform .38s cubic-bezier(.2, .8, .2, 1), visibility 0s .38s; }
+/* 🔴 z-index 45 — 공용 Dialog(Radix · z-50)보다 **아래**여야 한다. 60이던 때 «아이 사진» 안내 창이 퀘스트 뒤에 열려 안 보이면서
+   Radix가 body 클릭을 막아 화면이 얼어붙었다(편집장 2026-10-11 «사진 선택이 안 되고 렉»). 랜딩의 고정 버튼(30)·머리(20)보다는 위. */
+.qh-quest { position: fixed; inset: 0; z-index: 45; background: var(--qh-night); display: flex; justify-content: center; opacity: 0; visibility: hidden; transform: translateY(24px); transition: opacity .3s, transform .38s cubic-bezier(.2, .8, .2, 1), visibility 0s .38s; }
 .qh-quest.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s, transform .38s cubic-bezier(.2, .8, .2, 1); }
 .qh-col { position: relative; width: 100%; max-width: 600px; height: 100%; overflow: hidden; }
 .qh-scr { position: absolute; inset: 0; display: flex; flex-direction: column; padding: calc(124px + env(safe-area-inset-top, 0px)) 20px calc(112px + env(safe-area-inset-bottom, 0px)); background: var(--qh-night); transform: translateX(100%); opacity: 0; visibility: hidden; overflow-y: auto; transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .3s, visibility 0s .38s; }
