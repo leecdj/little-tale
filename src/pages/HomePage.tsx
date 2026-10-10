@@ -558,7 +558,8 @@ const HomePage = () => {
               </h1>
               {/* [2026-10-10 편집장 «속마음을 어떻게 듣는 건지 모르겠다 — 들어오자마자 의문 없이 이해돼야»] 제목 바로 아래 «어떻게» 한 줄. */}
               <p className="mt-3 text-center sm:text-left text-[15px] sm:text-lg text-muted-foreground break-keep animate-fade-in motion-reduce:animate-none" style={{ animationDelay: '300ms', animationFillMode: 'backwards' }}>
-                동화 마지막 장의 질문에 아이가 답하면,{' '}<br className="sm:hidden" />그 대답에 속마음이 담겨요.
+                {/* [2026-10-10 편집장 «너무 길다»] 두 줄 → 한 줄. */}
+                책 끝 질문 하나면, 아이가 먼저 말해요.
               </p>
 
               {/* 🔴 [2026-10-06 편집장 4차] 여기 있던 한 줄(「이야기를 만들고 나면, 우리 아이

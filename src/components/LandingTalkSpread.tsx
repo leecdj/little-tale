@@ -16,6 +16,8 @@ const ANSWER = ['동생을 아기 나라로 보내는 마법!', '그럼 엄마�
 /* [2026-10-10 편집장 «속마음을 어떻게 듣는 건지 모르겠다 — 들어오자마자 의문 없이 이해돼야»]
    «질문 → 아이 대답 → 속마음» 사슬을 끝까지 보인다: 질문 말풍선에 «어디서·누가»(책 마지막 장 · 부모님이 읽어 줌),
    대답 아래에 «그래서 무슨 마음인지». 단정하지 않는다(«~일 수 있어요») — 지어낸 시연 대답이고 해석은 부모 몫이다. */
+/* [2026-10-10 편집장 «내용(제목+두 문장)은 좋다 — 색과 표현 방식이 안 어울렸다»] 분홍 상자 → 랜딩 금빛·크림 팔레트로, 대화 끝에 이어 붙인다. */
+const INSIGHT_TITLE = '이 대답에 담긴 속마음';
 const INSIGHT = '엄마를 동생에게 빼앗긴 것 같아 서운한 마음일 수 있어요. 엄마와 단둘이 노는 시간이 필요하다는 신호예요.';
 
 /**
@@ -59,35 +61,39 @@ export const LandingTalkSpread = () => (
       </div>
     </div>
 
-    {/* 아이가 주인공인 동화로 물으면 */}
+    {/* [2026-10-10 편집장 «폰에서 질문 말풍선 때문에 아이 사진이 안 보인다»] 말풍선을 그림 위에서 내려 **그림 → 대화 → 속마음**으로 쌓는다.
+        왼쪽 «그냥 물으면»과 같은 대화 모양(부모 질문 오른쪽 · 아이 대답 왼쪽)이라 둘이 나란히 비교된다. */}
     <div className="flex flex-col">
       <Label tone="primary">아이가 주인공인 동화로 물으면</Label>
-      <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[380px] flex-1 overflow-hidden rounded-3xl shadow-[0_16px_40px_rgba(70,40,90,.16)]">
-        <img src={IMG} alt="지우가 만든 동화 속 장면: 별가루를 손에 모은 주인공" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/40" />
-        <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow">
-          <PenLine className="h-3.5 w-3.5" aria-hidden />
-          {AUTHOR} 작가
-        </span>
-        <div className="absolute left-3.5 right-3.5 top-14 w-fit max-w-[90%] rounded-[16px_16px_16px_5px] bg-white/95 px-3.5 py-2 shadow-md">
-          <p className="flex items-center gap-1 text-[11px] font-bold text-[hsl(262_45%_45%)] break-keep">
-            <BookOpen className="h-3 w-3 shrink-0" aria-hidden />
-            책 마지막 장의 질문 · 부모님이 읽어 줘요
-          </p>
-          <p className="mt-0.5 text-[14px] sm:text-[15px] leading-snug text-[hsl(240_25%_16%)] break-keep">{QUESTION}</p>
+      <div className="flex flex-1 flex-col overflow-hidden rounded-3xl bg-background ring-2 ring-primary/50 shadow-[0_16px_40px_rgba(70,40,90,.16)]">
+        <div className="relative aspect-[16/10] md:aspect-auto md:h-[210px]">
+          <img src={IMG} alt="지우가 만든 동화 속 장면: 별가루를 손에 모은 주인공" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow">
+            <PenLine className="h-3.5 w-3.5" aria-hidden />
+            {AUTHOR} 작가
+          </span>
         </div>
-        <div className="absolute inset-x-3.5 bottom-3.5 flex items-end gap-2">
-          <ChildDot name={AUTHOR} />
-          <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-[hsl(40_80%_96%)] px-3.5 py-2 text-[14px] sm:text-[15px] font-semibold leading-snug text-hero-ink shadow-md break-keep">
-            {ANSWER[0]}<br />{ANSWER[1]}
-          </p>
-        </div>
-      </div>
-      <div className="mt-3 flex gap-3 rounded-2xl bg-[hsl(330_60%_55%/.12)] p-4 ring-1 ring-[hsl(330_60%_60%/.35)]">
-        <Heart className="mt-0.5 h-5 w-5 shrink-0 fill-[hsl(330_70%_62%)] text-[hsl(330_70%_62%)]" aria-hidden />
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-foreground break-keep">이 대답에 담긴 속마음</p>
-          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground break-keep">{INSIGHT}</p>
+        <div className="flex flex-col gap-2.5 p-5 md:p-6">
+          <div className="ml-auto w-fit max-w-[92%] rounded-[16px_16px_5px_16px] bg-[hsl(40_80%_96%)] px-3.5 py-2 shadow-sm">
+            <p className="flex items-center gap-1 text-[11px] font-bold text-[hsl(30_55%_38%)] break-keep">
+              <BookOpen className="h-3 w-3 shrink-0" aria-hidden />
+              책 마지막 장의 질문 · 부모님이 읽어 줘요
+            </p>
+            <p className="mt-0.5 text-[15px] leading-snug text-[hsl(240_25%_16%)] break-keep">{QUESTION}</p>
+          </div>
+          <div className="flex items-end gap-2">
+            <ChildDot name={AUTHOR} />
+            <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-primary px-3.5 py-2 text-[15px] font-semibold leading-snug text-primary-foreground shadow-sm break-keep">
+              {ANSWER[0]}<br />{ANSWER[1]}
+            </p>
+          </div>
+          <div className="mt-2 border-t border-dashed border-primary/30 pt-3.5">
+            <p className="flex items-center gap-1.5 text-sm font-bold text-primary break-keep">
+              <Heart className="h-4 w-4 shrink-0 fill-primary" aria-hidden />
+              {INSIGHT_TITLE}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground break-keep">{INSIGHT}</p>
+          </div>
         </div>
       </div>
     </div>
