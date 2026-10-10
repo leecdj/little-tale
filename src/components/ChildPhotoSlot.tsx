@@ -25,10 +25,13 @@ export function ChildPhotoSlot({
   value,
   onChange,
   lang = "ko",
+  hint,
 }: {
   value?: string;
   onChange: (dataUrl: string | undefined) => void;
   lang?: StartLang;
+  /** 빈 칸 아래 작은 글씨 — 생략하면 기본 «선택». 새 랜딩은 «아이 얼굴로 그려요 (선택)»(편집장 2026-10-11). */
+  hint?: string;
 }) {
   const copy = START_COPY[lang];
   const inputRef = useRef<HTMLInputElement>(null);
@@ -116,7 +119,7 @@ export function ChildPhotoSlot({
             <>
               <Camera aria-hidden className="h-7 w-7 text-primary" />
               <span className="text-sm font-bold text-foreground break-keep">{copy.photoAdd}</span>
-              <span className="text-[11px] text-muted-foreground break-keep">{copy.photoHint}</span>
+              <span className="text-[11px] text-muted-foreground break-keep">{hint ?? copy.photoHint}</span>
             </>
           )}
         </button>

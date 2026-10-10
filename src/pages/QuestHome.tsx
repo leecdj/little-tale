@@ -473,7 +473,7 @@ export default function QuestHome() {
             </div>
             {showPhoto && (
               <div className="qh-photo theme-night">
-                <ChildPhotoSlot value={photo} onChange={(v) => { setPhoto(v); if (v && !who) pickWho('child' as CharacterType); }} lang={lang} />
+                <ChildPhotoSlot value={photo} onChange={(v) => { setPhoto(v); if (v && !who) pickWho('child' as CharacterType); }} lang={lang} hint={c.photoHint} />
               </div>
             )}
             <div className={cn('qh-reveal', who && 'on')}>

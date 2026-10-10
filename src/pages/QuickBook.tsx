@@ -125,7 +125,9 @@ const QuickBook = () => {
         if (!res.ok) throw new Error(`summary ${res.status}`);
         const summary = await res.json();
         if (!isSummaryUsable(summary) || !Array.isArray(summary.allAnswers)) throw new Error("quick summary unusable");
-        setPieces(selectTheaterPieces(theaterPiecesFromMessages(theaterMessagesFromAnswers(summary.allAnswers))));
+        /* [2026-10-11 편집장] 사진으로 만든 책엔 조각 무대를 세우지 않는다 — 카드 그림 속 기본 주인공(다른 아이)이 돌아
+           «사진이 안 들어갔나?»로 읽혔다. 조각 0장 → 별 고리(대기)·`ImageGenLoader`(책 화면)로 폴백. */
+        setPieces(withPhoto ? [] : selectTheaterPieces(theaterPiecesFromMessages(theaterMessagesFromAnswers(summary.allAnswers))));
         const hold = step1Until - Date.now();
         if (hold > 0) await new Promise((r) => setTimeout(r, hold));
         setStep("portrait");
@@ -157,7 +159,7 @@ const QuickBook = () => {
           {
             character: builtIn, customCharacter: character, theme, language,
             /* 챗이 없어도 그림 대기 화면에 «고른 조각» 무대가 서게 — 저작 답의 카드로 채운다(`theaterMessagesFromAnswers`). */
-            messages: theaterMessagesFromAnswers(summary.allAnswers), currentQuestion: 10, answers: summary.allAnswers,
+            messages: withPhoto ? [] : theaterMessagesFromAnswers(summary.allAnswers), currentQuestion: 10, answers: summary.allAnswers,
             factPack: summary.factPack, outline20: summary.outline20, storyBible: summary.storyBible,
             consistencyChecks: summary.consistencyChecks ?? null,
             visualAnchorBible: bible,

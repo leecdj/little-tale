@@ -185,7 +185,8 @@ export function BookMakingSteps({
             stageDressed
           />
         </div>
-      ) : step === 1 ? (
+      ) : step === 1 || !pieces?.length ? (
+        /* 조각이 없으면(사진으로 만든 책 — 아래 QuickBook 주석) ③에서도 같은 별 고리로. */
         /* [2026-10-10 편집장 «① 이야기 쓰기에는 조각 없이 그냥 돌기만 — ③과 같아서 반복되는 것 같다»]
            ①은 조각 무대 대신 **도는 별 고리**(이야기 무대의 밤하늘 위). 조각 무대는 ③(표지 그리기)에만 — 걸음마다 그림이 다르다. */
         <div className="relative grid aspect-square w-[min(78vw,340px)] place-items-center overflow-hidden rounded-3xl border border-border shadow-xl">

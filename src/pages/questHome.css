@@ -75,7 +75,8 @@
 .qh-card-q .qh-bub { font-size: 15px; padding: 6px 11px; max-width: none; white-space: nowrap; border-radius: 14px 14px 14px 4px; }
 .qh-card-a .qh-bub { font-size: 15.5px; padding: 8px 12px; max-width: none; }
 .qh-card-q .qh-bub.me { background: #141933d9; backdrop-filter: blur(6px); border-color: #ffffff2a; }
-.qh-card-tag { margin: 0; padding: 2px 10px; border-radius: 999px; background: var(--qh-gold); color: #1d1a2c; font-size: 15px; font-weight: 800; }
+/* [2026-10-11 편집장 «배지 뒤가 지저분해»] 배지 없이 **글자만 빛나게** — 금빛 글자 + 번지는 빛. */
+.qh-card-tag { margin: 0; padding: 0 2px; font-family: var(--qh-round); font-size: 17px; font-weight: 400; color: var(--qh-gold2); text-shadow: 0 1px 2px #000, 0 0 8px #000a, 0 0 14px #f6c45f99; }
 .qh-hl { background: none; color: var(--qh-gold); }
 .qh-how-talk .qh-bub { font-size: 17.5px; }
 .qh-how-talk .qh-bub.me { background: #141933e0; backdrop-filter: blur(6px); }
@@ -200,6 +201,11 @@
 .qh-who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .qh-w { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; border-radius: 14px; background: var(--qh-night2); color: var(--qh-ink); padding: 10px 4px 8px; cursor: pointer; font-size: 16.5px; }
 .qh-photo { margin-top: 12px; height: 112px; }
+/* 상자 높이(112px)는 그대로 — 안쪽 버튼의 최소 높이(120px)가 상자를 넘쳐 글자가 아래로 밀려 보였다. 상자에 맞추고 가운데 정렬. */
+.qh-photo > * { height: 100%; }
+.qh-photo button { min-height: 0 !important; height: 100%; }
+.qh-photo button > span { font-size: 16px; }
+.qh-photo button > span + span { font-size: 14px; }
 .qh-reveal { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .45s, opacity .45s; }
 .qh-reveal.on { max-height: 160px; opacity: 1; }
 .qh-lbl { font-size: 16px; color: var(--qh-mute); margin: 18px 0 4px; }
@@ -271,7 +277,7 @@
   .qh-prob .qh-bub.kid { font-size: 26px; }
   .qh-card-q .qh-bub { font-size: 18px; padding: 9px 14px; }
   .qh-card-a .qh-bub { font-size: 18px; }
-  .qh-card-tag { font-size: 16px; }
+  .qh-card-tag { font-size: 19px; }
   .qh-card-a img { width: 64px; height: 64px; }
   .qh-steps li { grid-template-columns: 42px 1fr; gap: 16px; }
   .qh-steps li > span { width: 40px; height: 40px; font-size: 18px; }
