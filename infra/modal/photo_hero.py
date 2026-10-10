@@ -133,14 +133,12 @@ def _whiten(img):
     return Image.fromarray(a)
 
 
-# [2026-10-10 편집장 «사진 주인공이 너무 느리다»] GPU 메모리 스냅샷 — 모델이 올라간 상태를 떠 두고 깨어날 때 복원한다.
-# 실측(별도 시험 앱): 콜드 62~75초 → 복원 36초(그리기 19초 포함). ⚠️ 배포할 때마다 첫 콜드에서 스냅샷을 새로 뜬다(~4분) —
-# 배포 직후 한 번 호출해 미리 떠 둘 것(손님이 그 4분을 맞지 않게).
+# 🔴 [2026-10-10] GPU 메모리 스냅샷(enable_gpu_snapshot)은 **껐다** — 시험 앱에선 복원 36초였지만 운영에선 두 번째 콜드도
+#    스냅샷을 다시 떠 205초가 걸렸다(평소 콜드 62초보다 나쁨). 다시 켜려면 시험 앱에서 콜드를 여러 번 연속으로 재 복원이 안정적인지 먼저 볼 것.
 @app.cls(image=image, gpu="H100", volumes={"/cache": vol}, timeout=600, scaledown_window=300,
-         max_containers=2, secrets=[modal.Secret.from_name("lt-photo-hero")],
-         enable_memory_snapshot=True, experimental_options={"enable_gpu_snapshot": True})
+         max_containers=2, secrets=[modal.Secret.from_name("lt-photo-hero")])
 class PhotoHero:
-    @modal.enter(snap=True)
+    @modal.enter()
     def load(self):
         import torch
         from diffusers import QwenImageEditPlusPipeline, FlowMatchEulerDiscreteScheduler
