@@ -22,6 +22,7 @@ import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { QuickThemePicker } from '@/components/QuickThemePicker';
 import { StartLangToggle } from '@/components/StartLangToggle';
+import { isChildPhotoEnabled } from '@/lib/childPhotoFlag';
 import { WaveDivider } from '@/components/WaveDivider';
 import { LandingTalkSpread } from '@/components/LandingTalkSpread';
 import { GAME_DEMO_COPY } from '@/lib/gamePlayDemoCopy';
@@ -36,7 +37,7 @@ import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, ChevronRight, Pointer, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
+import { BookOpen, ChevronRight, Pointer, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck, Lock } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import { supportMailtoUrl } from '@/lib/support';
@@ -758,13 +759,20 @@ const HomePage = () => {
                     setLanguage={setLanguage}
                   />
                 )}
+                {/* [2026-10-10 피드백 «아이 안전 콘텐츠 배지만으론 부족 — 구체 약속을 보여라»] 시작 카드 바로 아래 한 줄. */}
+                <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground break-keep">
+                  <Lock aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                  {language === 'en' ? 'Photos are never stored · Your books are private' : '사진은 저장하지 않아요 · 만든 책은 나만 봐요'}
+                </p>
               </div>
               <div className="lg:hidden mx-auto sm:mx-0 mt-9 flex w-fit flex-col items-center">
                 <div className="flex w-fit flex-col items-center">
                   {/* [2026-10-08 편집장] 표지를 누르면 **그 책이 바로 열린다**(샘플 팝업) — 종전 「샘플 동화책 보기」 버튼(아래 섹션으로
                       스크롤)을 걷었다. 가운데 권엔 손 배지로 «눌러도 된다»를 말한다. */}
                   {/* [2026-10-08 편집장 «폰 표지가 너무 작다»] 108px → 화면 폭 34%(최대 140px), 겹침 20→28px — 360px에서도 한 줄. */}
-                  <div className="flex items-end -space-x-7">
+                  {/* [2026-10-10 편집장 «폰에서 동화책 샘플이 너무 겹쳐 보인다»] 겹침(-space-x-7)·기울임을 걷고 나란히 —
+                      가운데 권만 크게. 양옆 제목이 가운데 권에 가려 «성 꼭대기의 아기 ㅂ»처럼 잘리던 것을 없앤다. */}
+                  <div className="flex items-end gap-2">
                     {SAMPLE_BOOKS.map((book, i) => (
                       <button
                         key={book.id}
@@ -778,16 +786,21 @@ const HomePage = () => {
                         className={cn(
                           'relative block rounded-xl transition-transform duration-300 ease-out hover:-translate-y-1.5 active:scale-[.97] motion-reduce:transition-none',
                           'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                          i === 1 ? 'z-10 scale-[1.06]' : i === 0 ? '-rotate-6' : 'rotate-6',
+                          i === 1 && 'z-10',
                         )}
                       >
-                        <SampleCoverArt book={book} sizeClassName="w-[34vw] h-[34vw] max-w-[140px] max-h-[140px] sm:w-[140px] sm:h-[140px]" />
+                        <SampleCoverArt
+                          book={book}
+                          sizeClassName={i === 1
+                            ? "w-[38vw] h-[38vw] max-w-[160px] max-h-[160px] sm:w-[160px] sm:h-[160px]"
+                            : "w-[26vw] h-[26vw] max-w-[112px] max-h-[112px] sm:w-[112px] sm:h-[112px]"}
+                        />
                         {i === 1 && (
                           <>
                             <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
                               <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
                             </span>
-                            <span aria-hidden className="pointer-events-none absolute bottom-1 right-1 z-20 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
+                            <span aria-hidden className="pointer-events-none absolute top-1 right-1 z-20 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
                               <Pointer className="h-[15px] w-[15px] sm:h-[17px] sm:w-[17px] text-primary-foreground" strokeWidth={2.2} />
                             </span>
                           </>
@@ -835,7 +848,7 @@ const HomePage = () => {
                             <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
                               <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
                             </span>
-                            <span aria-hidden className="pointer-events-none absolute bottom-1 right-1 z-20 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
+                            <span aria-hidden className="pointer-events-none absolute top-1 right-1 z-20 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
                               <Pointer className="h-[15px] w-[15px] sm:h-[17px] sm:w-[17px] text-primary-foreground" strokeWidth={2.2} />
                             </span>
                           </>
@@ -887,6 +900,36 @@ const HomePage = () => {
         </div>
       </section>
 
+      {/* [2026-10-10 피드백 2건 «1분과 15분의 차이가 결과물인지 과정인지 헷갈린다» · «바쁜 평일 밤 vs 주말 교감»]
+          두 길을 한 화면에 — 결과는 같은 책이고 만드는 방법만 다르다는 것을 말한다. 버튼은 위 시작 카드로 올라간다. */}
+      <section className="bg-card px-4 sm:px-6 py-14 sm:py-16">
+        <div className="max-w-[1000px] mx-auto">
+          <h2 className="ww-hero-weight text-center font-sans text-2xl sm:text-3xl font-bold tracking-tight text-foreground break-keep">
+            바쁜 밤엔 1분,{' '}<br className="sm:hidden" />주말엔 아이와 함께 15분
+          </h2>
+          <p className="mt-2 text-center text-sm sm:text-base text-muted-foreground break-keep">
+            어느 쪽이든 같은 그림 동화책과 속마음 질문이 나와요. 만드는 방법만 달라요.
+          </p>
+          <div className="mt-7 grid gap-3 sm:gap-4 md:grid-cols-2">
+            {([
+              { tag: '부모님 혼자 · 1분', title: '지금 바로 동화 받기', body: '아이 이름과 모습만 고르면(사진은 선택) 1분 뒤 그림 동화책이 나와요. 오늘 밤 바로 읽어 주세요.' },
+              { tag: '아이와 함께 · 15분', title: '아이와 함께 만들기', body: '아이가 질문 10개에 답하며 고르는 대로 이야기가 바뀌어요. 놀이처럼 함께 만들어요.' },
+            ] as const).map((m) => (
+              <button
+                key={m.title}
+                type="button"
+                onClick={() => creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="flex flex-col items-start gap-1.5 rounded-2xl bg-background p-5 text-left shadow-sm ring-1 ring-border/50 transition-colors hover:ring-primary/60"
+              >
+                <span className="rounded-full bg-[hsl(var(--peach)/.5)] px-2.5 py-0.5 text-xs font-bold text-primary-ink">{m.tag}</span>
+                <span className="text-lg font-bold text-foreground break-keep">{m.title}</span>
+                <span className="text-sm leading-relaxed text-muted-foreground break-keep">{m.body}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* [2026-10-08 편집장 «위 섹션과 구분이 안 된다»] 3단계를 «몰라» 섹션에서 떼어 자기 띠에 둔다.
           바탕 = 따뜻한 모래색 — 위(크림)보다 한 톤 짙고 아래 시작 섹션(살구)보다 옅어, 크림 → 모래 → 살구로 저녁 톤이 이어진다. */}
       <section className="bg-[hsl(34_42%_93%)] px-4 sm:px-6 py-14 sm:py-16">
@@ -899,7 +942,7 @@ const HomePage = () => {
               </h2>
               <ol className="mt-7 grid gap-3 sm:gap-4 md:grid-cols-3">
                 {([
-                  ['아이 이름과 모습을 골라요', '1분이면 준비 끝. 아이가 바로 그 책의 주인공이 돼요.'],
+                  ['아이 이름과 모습을 골라요', '사진을 넣으면 우리 아이 얼굴로 그려요(선택). 아이가 바로 그 책의 주인공이 돼요.'],
                   ['동화를 함께 읽어요', '바로 받아 읽어도 되고, 아이가 고르는 대로 이야기를 함께 만들 수도 있어요.'],
                   ['마지막 장에서 속마음을 나눠요', '완성된 책 끝에 속마음 질문이 있어요. 부모님은 아이 대답을 들으면 돼요.'],
                 ] as const).map(([t, d], n) => (
@@ -1020,8 +1063,9 @@ const HomePage = () => {
               // [2026-08-07] 부모-아이 연결 축 보강. 구 답은 "혼자서도"에서 끝나 카드뉴스가 파는
               // 부모-아이 대화 프레임과 끊겼다(인스타 유입 부모가 "부모는 빠지세요"로 읽는다).
               // "그래서 어떻게 됐어?"는 마케팅 시그니처 질문(여러 편 반복·각인) — 랜딩 첫 상륙.
-              { q: '부모가 함께해야 하나요?', a: '함께하면 가장 좋아요. 곁에서 "그래서 어떻게 됐어?" 한마디만 보태 주면, 아이의 이야기가 훨씬 커져요. 아이 혼자서도 할 수 있도록 AI 친구가 질문을 읽어주고 선택을 도와줘요.' },
-              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '약 15분 정도 걸려요. 중간에 멈춰도 답할 때마다 자동으로 저장되니, 책장의 "만들던 이야기"에서 언제든 이어서 만들 수 있어요.' },
+              // [2026-10-10] 두 길(부모님 혼자 1분 · 아이와 함께 15분)을 FAQ도 같은 말로.
+              { q: '부모가 함께해야 하나요?', a: '「지금 바로 동화 받기」는 부모님 혼자 1분이면 끝나요. 「아이와 함께 만들기」는 곁에서 함께하면 가장 좋아요 — "그래서 어떻게 됐어?" 한마디만 보태 주면 아이의 이야기가 훨씬 커져요. 아이 혼자서도 할 수 있도록 AI 친구가 질문을 읽어주고 선택을 도와줘요.' },
+              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '「지금 바로 동화 받기」는 1분 안팎, 「아이와 함께 만들기」는 약 15분이에요. 어느 쪽이든 같은 그림 동화책(속마음 질문 포함)이 나와요. 함께 만들기는 중간에 멈춰도 답할 때마다 자동으로 저장되니, 책장의 "만들던 이야기"에서 언제든 이어서 만들 수 있어요.' },
               /* [TRU-P0-002] 구 답변("안전한 콘텐츠만 생성되도록 설계되어 있어요")은 경쟁사가 전부
                  쓰는 문장이라 정보량이 0이었다 — 무엇을 막는지 말하지 않으면 "구체적으로 못 말하는
                  건 없다는 뜻인가"로 읽힌다. 우리가 가진 가장 강한 카드는 **아이가 자유 텍스트를
@@ -1082,7 +1126,9 @@ const HomePage = () => {
                   ? '책이 완성되지 않거나 페이지가 누락되는 등 회사의 문제로 정상 열람이 어려운 경우에는 전액 환불해 드려요. 결제 즉시 남은 이야기 만들기와 완성될 동화책 전체의 이용 권한이 열리는 상품이라 그 외에는 환불이 제한되니, 이야기 만들기 대화의 앞부분에서 충분히 확인한 뒤 결제해 주세요.'
                   : '책이 완성되지 않거나 페이지가 누락되는 등 회사의 문제로 정상 열람이 어려운 경우에는 전액 환불해 드려요. 결제 즉시 전체 책이 열리는 디지털 상품이라 그 외에는 환불이 제한되니, 무료 미리보기로 충분히 확인한 뒤 결제해 주세요.',
               },
-              { q: '아이의 개인정보는 안전한가요?', a: '수집하는 정보를 최소한으로 유지하고, 광고·행태 추적 도구는 사용하지 않아요. 자세한 내용은 하단의 개인정보 처리방침에서 확인할 수 있어요.' },
+              { q: '아이의 개인정보는 안전한가요?', a: isChildPhotoEnabled()
+                ? '아이 사진은 넣고 싶을 때만 써요. 폰에서 작게 줄이고 위치·촬영 정보를 지운 뒤 주인공 그림을 그리는 데만 쓰고, 그림이 나오면 바로 지워요 — 서버에 저장하지 않아요. 만든 동화책은 내 책장에서 나만 보고, 링크를 직접 보낼 때만 다른 사람이 볼 수 있어요. 광고·행태 추적 도구는 쓰지 않아요. 자세한 내용은 하단의 개인정보 처리방침에 있어요.'
+                : '수집하는 정보를 최소한으로 유지하고, 광고·행태 추적 도구는 사용하지 않아요. 자세한 내용은 하단의 개인정보 처리방침에서 확인할 수 있어요.' },
               { q: '만든 동화책은 어디에서 볼 수 있나요?', a: '완성된 동화책은 언제든 내 책장에서 다시 읽을 수 있어요. 원하는 목소리를 선택해 읽거나 들을 수도 있어요.' },
             ]
               /* [2026-10-08 랜딩 개편 시연] 구매 판단 순서로 정렬 — 목록에 없는 문항은 뒤로. */

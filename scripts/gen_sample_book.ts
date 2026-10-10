@@ -101,6 +101,12 @@ type SampleSpec = {
    *    샘플북은 열 쪽이 이미 다 구워져 있어 그 제약이 없다. 그래서 **여기서만** 연다.
    */
   coverPage?: number;
+  /**
+   * [2026-10-10 아이 사진 주인공] 주인공 초상을 Edge(`generate-character-images`)가 아니라 **이 파일**로 쓴다 —
+   * 사진 기능(자체 GPU 엔진 · `infra/modal/photo_hero.py`)이 만든 그림. 랜딩 샘플이 «아이 얼굴로 이렇게 된다»를 보이려고.
+   * 🔴 사진의 아이는 **AI로 만든 가상의 아이**다(실존 인물 아님) — 실제 아이 사진을 여기 넣지 않는다.
+   */
+  portraitFile?: string;
 };
 
 const BOOKS: SampleSpec[] = [
@@ -131,9 +137,12 @@ const BOOKS: SampleSpec[] = [
      데스크탑 부채·폰 스와이프 모두 가운데에서 시작한다.
      🔴 그날은 생성물만 손으로 바꿔서 다음 `--emit`에 순서가 되돌아갔다(2026-10-09 발견) — 순서의 원본은 이 배열이다. */
   {
+    /* [2026-10-10 편집장 «샘플 한 권은 아이 얼굴로 — 가운데 고양이 책을 아까 만든 고양이 차림 아이로»]
+       주인공 = 사진 기능이 그린 «고양이 차림 아이»(가상의 아이). 사진 주인공은 아이 이름이 곧 주인공 이름이라 «지우». */
     id: "magic-s0B", theme: "magic" as StoryTheme, seed: 0, pick: "B", language: "ko",
     styleIdx: 0, world: "animal", titleIdx: 0, coverPage: 3,
-    hero: { name: "햇살", type: "cat", typeKo: "고양이", signatureItem: "모자", accentColor: "핑크" },
+    hero: { name: "지우", type: "cat", typeKo: "고양이", signatureItem: "고양이 귀 머리띠", accentColor: "주황" },
+    portraitFile: "scripts/assets/sample-photo-hero-cat.png",
     /* [2026-10-08 편집장] 지안 → 지우 — 광고(「지우가 만든 동화」)·랜딩 «몰라» 카드 배지와 같은 이름.
        🔴 그날은 생성물(sampleBooks.ts)만 손으로 고쳐서 다음 `--emit`에 «지안»으로 되돌아갔다(2026-10-09 마법 복원 때 발견) — 원본은 여기다. */
     authorName: "지우",
@@ -241,6 +250,15 @@ async function heroPortraitViaEdge(b: SampleSpec): Promise<{ b64: string; appear
   if (existsSync(cached) && existsSync(cachedApp)) {
     console.log(`  ↺ 초상 재사용 (${b.id})`);
     return { b64: readFileSync(cached).toString("base64"), appearance: JSON.parse(readFileSync(cachedApp, "utf8")) };
+  }
+  if (b.portraitFile) {
+    // 사진 주인공 — 그림은 파일 그대로, 외모(CHARACTER LOCK)는 제품과 같은 Vision 추출로.
+    const b64 = readFileSync(resolve(ROOT, b.portraitFile)).toString("base64");
+    const appearance = await extractCharacterAppearance(`data:image/png;base64,${b64}`, b.hero.name, GEMINI_API_KEY!);
+    writeFileSync(cached, Buffer.from(b64, "base64"));
+    writeFileSync(cachedApp, JSON.stringify(appearance ?? null, null, 1));
+    console.log(`  📷 사진 주인공 초상 사용 (${b.id})`);
+    return { b64, appearance };
   }
   const r = await fetch(`${SUPABASE_URL}/functions/v1/generate-character-images`, {
     method: "POST",

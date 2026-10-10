@@ -402,6 +402,8 @@ className="sm:min-h-[88px] sm:p-2"
                 ))}
               </div>
             )}
+            {/* [2026-10-10 피드백 «1분·15분 차이가 결과물인지 과정인지 헷갈린다»] 두 입구 아래 한 줄. */}
+            {onQuick && <p className="-mt-1 text-center text-xs text-muted-foreground break-keep">{copy.sameBook}</p>}
             {onQuick && onBack && (
               <button
                 type="button"
