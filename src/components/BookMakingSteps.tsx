@@ -21,9 +21,10 @@ import { sceneBgSrc } from "@/lib/sceneProgress";
  */
 type Lang = "ko" | "en";
 
-const COPY: Record<Lang, { steps: readonly [string, string, string]; title: (n: string) => string; reveal: string; soundOn: string; soundOff: string; hint: string; photoNote: string }> = {
+const COPY: Record<Lang, { steps: readonly [string, string, string]; micro: readonly (readonly string[])[]; title: (n: string) => string; reveal: string; soundOn: string; soundOff: string; hint: string; photoNote: string }> = {
   ko: {
     steps: ["이야기 쓰기", "주인공 그리기", "표지 그리기"],
+    micro: [["줄거리 짜는 중", "대사 쓰는 중", "결말 다듬는 중"], ["얼굴 그리는 중", "옷 입히는 중", "색 칠하는 중"], ["표지 구도 잡는 중", "배경 칠하는 중", "제목 새기는 중"]],
     title: (n) => (n ? `${n}의 동화를 만들고 있어요` : "동화를 만들고 있어요"),
     reveal: "주인공이 나왔어요!",
     soundOn: "배경음악 켜기",
@@ -33,6 +34,7 @@ const COPY: Record<Lang, { steps: readonly [string, string, string]; title: (n: 
   },
   en: {
     steps: ["Writing the story", "Drawing the hero", "Painting the cover"],
+    micro: [["Plotting the story", "Writing the lines", "Polishing the ending"], ["Drawing the face", "Dressing up", "Adding colors"], ["Framing the cover", "Painting the background", "Lettering the title"]],
     title: (n) => (n ? `Making ${n}'s storybook` : "Making your storybook"),
     reveal: "Here's your hero!",
     soundOn: "Turn music on",
@@ -91,6 +93,16 @@ export function BookMakingSteps({
     }, 400);
     return () => window.clearInterval(id);
   }, [step, portraitUrl, expectedDrawMs]);
+  /* [2026-10-10 편집장 «스텝마다 너무 오래 걸려 지친다 — 워크플로를 잘게 쪼개 더 짧게 느끼도록 감정 설계»]
+     한 걸음을 작은 일 세 개로 쪼개 하나씩 체크된다(«일하는 모습이 보이면 기다림이 짧게 느껴진다» — labor illusion,
+     Buell & Norton 2011). 마지막 하나는 그 걸음이 실제로 끝날 때까지 «하는 중»으로 남는다(거짓 완료 금지). */
+  const [microDone, setMicroDone] = useState(0);
+  useEffect(() => {
+    setMicroDone(0);
+    const every = step === 1 ? 900 : step === 2 ? Math.max(2500, expectedDrawMs / 4) : 2500;
+    const id = window.setInterval(() => setMicroDone((n) => Math.min(n + 1, 2)), every);
+    return () => window.clearInterval(id);
+  }, [step, expectedDrawMs]);
   useEffect(() => {
     if (open) { setMounted(true); return; }
     const id = window.setTimeout(() => setMounted(false), 400);
@@ -188,6 +200,20 @@ export function BookMakingSteps({
       </div>
       )}
 
+      {!(step === 2 && portraitUrl) && (
+        <ul aria-hidden className="-mt-2 flex flex-col gap-1 text-left text-[13px]">
+          {t.micro[step - 1].map((label, k) => {
+            const done = k < microDone;
+            const now = k === microDone;
+            return (
+              <li key={label} className={cn("flex items-center gap-2 transition-colors", done ? "text-primary" : now ? "text-foreground" : "text-muted-foreground/50")}>
+                {done ? <Check className="h-3.5 w-3.5" /> : now ? <span className="h-3.5 w-3.5 rounded-full border-2 border-primary border-t-transparent motion-safe:animate-spin" /> : <span className="h-3.5 w-3.5 rounded-full border border-border" />}
+                {label}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <p className="text-sm text-muted-foreground break-keep">{t.hint}</p>
       {photoUsed && (
         <p className="-mt-4 flex items-center gap-1.5 text-xs text-muted-foreground break-keep">

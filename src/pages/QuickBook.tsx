@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useNightChrome } from "@/hooks/useNightChrome";
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
 import { BookMakingSteps } from "@/components/BookMakingSteps";
-import { REVEAL_LOOK_MS } from "@/lib/revealLetterTiming";
 import { cutoutPortraitSprite } from "@/components/games/spriteCutout";
 import { type Character, createStoryBible, toEdgeCharacterPayload } from "@/lib/bookTypes";
 import { convertToBuiltInCharacter } from "@/lib/builtInCharacter";
@@ -41,10 +40,13 @@ const PORTRAIT_WAIT_MS = 60_000;
 const PHOTO_PORTRAIT_WAIT_MS = 150_000;
 /* [2026-10-10 편집장 «① 이야기 쓰기가 너무 빨리 ②로 넘어간다 — 일부러 기간을 두자, 그래야 덜 기다리는 것 같다»]
    이야기(요약)는 몇 초면 오지만 ①을 최소 이만큼 보여 준다. 주인공 그림은 그동안 이미 그려지고 있어 ② 대기가 그만큼 준다. */
-const STEP1_MIN_MS = 12_000;
-const PHOTO_STEP1_MIN_MS = 20_000;
+/* [2026-10-10 편집장 실기 «스텝마다 너무 오래 걸려 지친다»] 12초·20초 붙잡기를 걷었다 — 그림이 일찍 끝나면 그만큼 더 기다리게
+   만들었다(사진 미리 그리기가 들어온 뒤로는 특히). ①이 깜빡 지나가지 않을 만큼만(2.5초) 남긴다. */
+const STEP1_MIN_MS = 2_500;
+const PHOTO_STEP1_MIN_MS = 2_500;
 /** ② 진행 막대가 맞출 예상 시간 — 사진 주인공은 GPU가 깨어나는 시간 포함(실측 콜드 62~75초, 웜 ~20초). */
 const DRAW_EXPECT_MS = 25_000;
+const QUICK_REVEAL_LOOK_MS = 2_600;
 const PHOTO_DRAW_EXPECT_MS = 60_000;
 
 type Step = "story" | "portrait" | "done";
@@ -52,6 +54,8 @@ type Step = "story" | "portrait" | "done";
 const QuickBook = () => {
   useNightChrome();
   const navigate = useNavigate();
+  /* 책 화면(③ 표지 그리기) 코드를 미리 받아 둔다 — 이동할 때 «책방으로 가는 중…» 폴백이 끼지 않게. */
+  useEffect(() => { void import("./PreviewStory"); }, []);
   const { isLoggedIn, loading: authLoading } = useAuth();
   const [step, setStep] = useState<Step>("story");
   const [failed, setFailed] = useState(false);
@@ -179,10 +183,14 @@ const QuickBook = () => {
             new Promise((r) => setTimeout(r, 4000)),
           ]);
           setRevealUrl(portraitUrl);
-          await new Promise((r) => setTimeout(r, REVEAL_LOOK_MS + 800)); // 챗 리빌과 같은 «얼굴 보는 시간» + 그려지는 연출
+          /* [2026-10-10 «너무 지친다»] 얼굴 보는 시간 4.8초 → 2.6초. 주인공은 ③ 내내 무대 가운데 남아 있어 놓치지 않는다. */
+          await new Promise((r) => setTimeout(r, QUICK_REVEAL_LOOK_MS));
         }
         setStep("done");
-        navigate("/story-studio/preview", { replace: true });
+        /* [2026-10-10 편집장 «②→③에서 ‘책방으로 가요’가 뜨면서 닫혔다가 ③으로 간다»] 원인: 책 화면 코드(lazy 청크)를
+           받는 동안 라우트 공통 폴백(«책방으로 가는 중…»)이 떴다. → 이 화면에 들어오자마자 청크를 미리 받고(아래 effect),
+           이동은 transition으로 — 새 화면이 준비될 때까지 이 대기 화면을 그대로 둔다. */
+        startTransition(() => navigate("/story-studio/preview", { replace: true }));
       } catch (e) {
         console.error("[quick] 책 만들기 실패:", e);
         trackFunnel("error_shown");

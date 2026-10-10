@@ -35,6 +35,7 @@ export function ChildPhotoSlot({
   const [consentOpen, setConsentOpen] = useState(false);
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [reject, setReject] = useState<Exclude<PhotoVerdict, "ok"> | null>(null);
 
   const openPicker = () => inputRef.current?.click();
@@ -54,11 +55,18 @@ export function ChildPhotoSlot({
           setReject(null);
           try {
             const prepared = await prepareChildPhoto(file);
+            /* [2026-10-10 편집장 실기 «사진 업로드가 등록되는 데도 너무 오래 걸린다 — 타사는 훨씬 빠름»]
+               확인(서버 얼굴 확인 · 깨어나면 4~6초)을 **기다리지 않고 사진을 바로 칸에 띄운다**. 확인은 뒤에서 돌고,
+               걸리면 그때 사진을 빼고 이유를 띄운다. 통과하면 ①(기본 주인공) 미리 그리기를 시작한다(`childPhotoBase.ts`). */
+            onChange(prepared);
+            setBusy(false);
+            setChecking(true);
             const verdict = await checkChildPhoto(prepared);
-            /* [2026-10-10] 통과한 순간 ①(기본 주인공)을 미리 그리기 시작 — GPU도 이걸로 깬다(`childPhotoBase.ts`). */
-            if (verdict === "ok") { onChange(prepared); startChildPhotoBase(prepared); }
+            setChecking(false);
+            if (verdict === "ok") startChildPhotoBase(prepared);
             else { setReject(verdict); onChange(undefined); }
           } catch {
+            setChecking(false);
             onChange(undefined);
           } finally {
             setBusy(false);
@@ -68,6 +76,11 @@ export function ChildPhotoSlot({
       {value ? (
         <div className="relative h-full min-h-[120px] overflow-hidden rounded-xl border-2 border-primary">
           <img src={value} alt={copy.photoAlt} className="absolute inset-0 h-full w-full object-cover" />
+          {checking && (
+            <span className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white" role="status">
+              <Loader2 aria-hidden className="h-3 w-3 animate-spin" />{copy.photoChecking}
+            </span>
+          )}
           <button
             type="button"
             onClick={() => { dropChildPhotoBase(); onChange(undefined); }}
