@@ -24,7 +24,7 @@ export const QUEST_COPY = {
     howTitle: ['책 속에서 우리 아이가', '친구를 도와줘요'],
     /** t = [앞, **강조**, 뒤] — 가운데가 금빛으로 보인다(편집장 «1,2,3에서 메인 단어는 다른 색으로»). */
     how: [
-      { k: '1', t: ['', '무엇을 배우면', ' 좋을지 골라요'], d: '예: 친구 마음을 알아주는 다정함' },
+      { k: '1', t: ['', '아이에게 키워 주고 싶은 마음', '을 골라요'], d: '예: 친구 마음을 알아주는 다정함' },
       { k: '2', t: ['', '아이 사진', '을 넣으면 주인공이 돼요'], d: '동화 속에서 우는 요정을 직접 위로해요.' },
       { k: '3', t: ['다 읽고 ', '대화 카드', '로 질문해요'], d: '아이 대답에 맞는 다음 질문까지 알려 줘요.' },
     ],
@@ -81,7 +81,7 @@ export const QUEST_COPY = {
     probBody: ['But when a hero who looks just like them', 'is kind in a story,', 'kids want to do the same.'],
     howTitle: ['In the story, your child', 'helps a friend'],
     how: [
-      { k: '1', t: ['Choose ', 'what your child learns', ''], d: 'e.g. being kind to friends' },
+      { k: '1', t: ['Choose ', 'a value to grow in your child', ''], d: 'e.g. being kind to friends' },
       { k: '2', t: ['Add ', 'your child’s photo', ' to make them the hero'], d: 'In the story, they comfort a crying fairy.' },
       { k: '3', t: ['After reading, ask with ', 'talk cards', ''], d: 'We suggest the next question for each answer.' },
     ],
