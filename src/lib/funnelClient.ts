@@ -17,6 +17,7 @@ import { isInternalDevice, isInternalSession, isNonProductionHost } from '@/lib/
  */
 
 import { isAutomatedVisitor } from './automatedVisitor';
+import { isPaidAdTag, AD_NO_CLICK_TAG } from './sourceFunnel';
 
 /** 프런트가 보고하는 단계 — 서버 화이트리스트(`_shared/clientFunnelStages.ts`)와 같아야 한다. */
 export type ClientFunnelStage =
@@ -351,8 +352,10 @@ export function captureFunnelSource(search: string): void {
   try {
     const raw = new URLSearchParams(search).get('src') ?? new URLSearchParams(search).get('utm_source');
     if (!raw) return;
-    const clean = raw.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+    let clean = raw.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
     if (!clean) return;
+    // [2026-10-10 Aside] 광고 꼬리표인데 광고 클릭 표시(fbclid)가 없다 — 메타 검토·링크 미리보기로 보고 따로 센다(`AD_NO_CLICK_TAG`).
+    if (isPaidAdTag(clean) && !new URLSearchParams(search).get('fbclid')) clean = AD_NO_CLICK_TAG;
     // 먼저 기록된 출처를 이긴다 — 세션 중 링크를 다시 타도 최초 유입이 진실이다.
     if (sessionStorage.getItem(SRC_KEY)) return;
     sessionStorage.setItem(SRC_KEY, clean);

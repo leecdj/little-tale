@@ -415,6 +415,9 @@ export const CLIENT_FUNNEL_SOURCES = [
    * 앞으로의 새 꼬리표는 `unregisteredFunnelSource` → `admit_funnel_source`가 자동으로 받는다.
    */
   "t3sok", "t3dong",
+  // [2026-10-10 Aside] 광고 꼬리표인데 fbclid 없는 방문(메타 검토·미리보기 추정) — 클라가 붙이는 **시스템 출처**(링크용 아님).
+  //   자동 접수 상한(하루 20개)에 밀려 `other`로 접히지 않게 목록에 둔다.
+  "adnoclk",
   // [P5] 공유 링크를 타고 들어온 방문. **광고가 아니라 유기적 유입의 분자**라,
   // 다른 출처와 같은 축에 있어야 "결제 1건이 새 방문 몇 명을 만드나"가 계산된다.
   "share",

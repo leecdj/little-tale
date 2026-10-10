@@ -13,6 +13,10 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
+/* [2026-10-10] 결제 시트는 로그인·이용권 확인이 끝난 뒤 그린다 — 이 파일은 «비로그인 · 이용권 없음»으로 고정(네트워크 없이). */
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null, isAnonymous: false, isLoggedIn: false, loading: false }) }));
+vi.mock("@/hooks/useCreditBalance", () => ({ useCreditBalance: () => ({ balance: "unavailable", refresh: () => {} }) }));
+
 const sheetProps = {
   open: true as const,
   onOpenChange: () => {},

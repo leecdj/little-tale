@@ -1412,6 +1412,9 @@ const PreviewStory = () => {
     }
   }, [fetchPageImageOnce, toast]);
 
+  /** 그림 한도 초과(429) 대기 패스 수 · 예약된 타이머 — `generateAllImages`의 `rateLimited` 분기. */
+  const rateLimitPassRef = useRef(0);
+  const rateLimitTimerRef = useRef<number | null>(null);
   const generateAllImages = async (pages: StoryPageRow[]) => {
     const targets = pages.filter((p) => p.imagePrompt && !p.imageUrl);
     // [진단 2026-07-14] 1,2페이지 이미지 자동생성 미작동 리포트 — 원인 후보 3개(빈 prompt·
@@ -1458,6 +1461,8 @@ const PreviewStory = () => {
     let nextIndex = 0;
     let succeeded = 0;
     let failed = 0;
+    /** 이 패스에서 서버가 «요청 한도 초과»를 줬다 — 남은 쪽은 보내지 않고 1분 뒤 다시(아래). */
+    let rateLimited = false;
 
     const processNext = async () => {
       // [진단 2026-07-14] processNext 진입 시점 isMountedRef 확인 — 트리거는 정상인데
@@ -1470,6 +1475,13 @@ const PreviewStory = () => {
         const page = targets[i]!;
         const { number: pageNumber, imagePrompt } = page;
         if (!imagePrompt) continue;
+        // [2026-10-10 편집장 실기 «그림이 안 나온다»] 서버가 «요청 한도 초과»(429 RATE_LIMITED)를 주면 이 패스의 남은 쪽은
+        // 보내지 않는다 — 계속 보내면 그 거절마다 한도 카운터가 올라 막힌 상태가 스스로 이어졌다(10분 창 123회 실측).
+        if (rateLimited) {
+          failed += 1;
+          setImageGenStats((prev) => ({ ...prev, failed: prev.failed + 1 }));
+          continue;
+        }
 
         // [재시도 디덥 2026-07-30] targets는 패스 진입 시 고정된 스냅샷이라, 대기열에 서 있는 동안
         // 수동 버튼이 그 페이지를 성공시켰거나(시나리오 B) 다른 층이 지금 만들고 있을 수 있다(A).
@@ -1532,6 +1544,11 @@ const PreviewStory = () => {
                 console.warn(`[preview-img-diag] page ${pageNumber} 안전 차단 — 재시도하지 않는다`);
                 break;
               }
+              // 한도 초과는 바로 다시 묻지 않는다 — 1분 쉬었다가 패스 단위로 한 번(아래 `rateLimited` 분기).
+              if (error instanceof Error && error.message === "RATE_LIMITED") {
+                rateLimited = true;
+                break;
+              }
             }
           }
         } finally {
@@ -1569,7 +1586,9 @@ const PreviewStory = () => {
       0,
     );
     const retriableFailed = Math.max(0, failed - safetyBlockedFailed);
-    const willRetry = genPendingRef.current || (retriableFailed > 0 && retryPassRef.current < 2);
+    // 한도 초과 대기는 최대 3번(검수 지적) — 책당·하루 전체 한도처럼 안 풀리는 429면 끝없이 돌았다. 넘으면 보통 실패 길(안내·다시 그리기).
+    const rateLimitWait = rateLimited && rateLimitPassRef.current < 3;
+    const willRetry = rateLimitWait || genPendingRef.current || (retriableFailed > 0 && retryPassRef.current < 2);
 
     // [대기열 표시] 배치가 세운 플래그 정리 — 그림도 못 받았고 아직 켜져 있는 페이지를 내린다.
     // ⚠️ `inFlightPagesRef`에 남은 번호는 건드리지 않는다: 수동 재시도·다른 배치가 **지금
@@ -1616,6 +1635,17 @@ const PreviewStory = () => {
     }
 
     genInFlightRef.current = false;
+    if (rateLimitWait) {
+      // 한도 초과 — 1분 뒤 한 번만 다시(대기 중 들어온 요청도 그때 함께). 그 사이엔 아무것도 보내지 않는다. 타이머는 하나만.
+      genPendingRef.current = false;
+      rateLimitPassRef.current += 1;
+      if (rateLimitTimerRef.current) window.clearTimeout(rateLimitTimerRef.current);
+      rateLimitTimerRef.current = window.setTimeout(() => {
+        rateLimitTimerRef.current = null;
+        if (isMountedRef.current) void generateAllImages(scopeTargetsForFree(storyPagesRef.current, hasPaidDigitalRef.current));
+      }, 60_000);
+      return;
+    }
     // 생성 중 결제 등으로 추가 요청이 들어왔으면 최신 스냅샷(무료 imageUrl 반영)으로 나머지 생성
     if (genPendingRef.current) {
       genPendingRef.current = false;

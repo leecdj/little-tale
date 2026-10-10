@@ -35,10 +35,10 @@ const Question = ({ className, style }: { className?: string; style?: CSSPropert
   </div>
 );
 
-const Answer = ({ className, style, bigFace = false }: { className?: string; style?: CSSProperties; bigFace?: boolean }) => (
+const Answer = ({ className, style }: { className?: string; style?: CSSProperties }) => (
   <div className={cn('flex items-end gap-2', className)} style={style}>
-    {/* [2026-10-10 편집장 «데스크탑은 말풍선이 어차피 두 줄 — 얼굴 동그라미를 그만큼 키우자»] 36px → 52px(두 줄 높이). */}
-    <ChildFace className={bigFace ? 'h-[52px] w-[52px]' : ''} />
+    {/* [2026-10-10 편집장 «말풍선이 어차피 두 줄 — 얼굴 동그라미를 그만큼 키우자»(데스크탑 → 폰도)] 36px → 52px(두 줄 높이). */}
+    <ChildFace className="h-[52px] w-[52px]" />
     <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-primary px-3 py-2 text-[14px] font-semibold leading-snug text-primary-foreground shadow-md break-keep">
       {ANSWER[0]}<br />{ANSWER[1]}
     </p>
@@ -86,7 +86,7 @@ export function HeroScene({ className }: { className?: string }) {
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
           <Question className={q.className} style={q.style} />
-          <Answer className={a.className} style={a.style} bigFace />
+          <Answer className={a.className} style={a.style} />
           {/* [2026-10-10 편집장 «속마음은 지우 글 밑에»] 대답 말풍선 바로 아래 한 줄(들여쓰면 1440px에서도 두 줄로 접혀 지우 동그라미 쪽에서 시작). */}
           <Insight className={cn('-mt-0.5 text-[12.5px]', i.className)} style={i.style} />
         </div>

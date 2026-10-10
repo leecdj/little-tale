@@ -76,3 +76,10 @@ test("[T4] 광고 한 줄 KPI — 분모는 방문, 결제창→결제만 결제
   const z = adKpis({ source: "x", visits: 0, engaged: 0, demo: 0, cta: 0, form: 0, start: 0, paywall: 0, pay_started: 0, paid: 0, revenue: 0, first_seen: null });
   assert.equal(z.startPct, null);
 });
+
+test("[Aside 2026-10-10] 광고 클릭 표시 없는 광고 꼬리표는 메타 광고 칸과 섞지 않는다", async () => {
+  const { channelOf, isPaidAdTag, AD_NO_CLICK_TAG } = await import("./sourceFunnel.ts");
+  assert.equal(channelOf(AD_NO_CLICK_TAG, null), "adcheck");
+  for (const t of ["t4a", "t4e", "metaa", "igad"]) assert.equal(isPaidAdTag(t), true, t);
+  for (const t of ["igbio", "direct", "share", "threads"]) assert.equal(isPaidAdTag(t), false, t);
+});

@@ -21,10 +21,11 @@ export interface SourceFunnelRow {
   name_entered?: number; demo_start?: number; kakao?: number; signup?: number;
 }
 
-export type ChannelId = 'meta' | 'organic' | 'direct' | 'share' | 'new' | 'other';
+export type ChannelId = 'meta' | 'adcheck' | 'organic' | 'direct' | 'share' | 'new' | 'other';
 
 export const CHANNEL_LABEL: Record<ChannelId, string> = {
   meta: '메타 광고',
+  adcheck: '광고 꼬리표지만 광고 클릭 표시 없음 — 메타 검토·미리보기로 추정',
   organic: '인스타·스레드 (무료)',
   direct: '직접 (꼬리표 없음)',
   share: '공유 링크',
@@ -32,7 +33,7 @@ export const CHANNEL_LABEL: Record<ChannelId, string> = {
   other: '기타 (목록 밖·상한 초과)',
 };
 
-const CHANNEL_ORDER: readonly ChannelId[] = ['meta', 'organic', 'direct', 'share', 'new', 'other'];
+const CHANNEL_ORDER: readonly ChannelId[] = ['meta', 'adcheck', 'organic', 'direct', 'share', 'new', 'other'];
 
 /**
  * 🔴 메타 광고 꼬리표는 이 목록 **또는** 이름 규칙(`meta*`·`t숫자*`)으로 잡는다 —
@@ -42,7 +43,19 @@ const CHANNEL_ORDER: readonly ChannelId[] = ['meta', 'organic', 'direct', 'share
 const META_TAGS = new Set(['metaa', 'metab', 'metac', 'metad', 't3sok', 't3dong', 'igad', 'fb']);
 const ORGANIC_TAGS = new Set(['igbio', 'igstory', 'igreel', 'igdm', 'threads', 'cardnews', 'insta']);
 
+/**
+ * [2026-10-10 Aside «광고를 게시하기 전·검토 중(Preparing)인데 t4 방문이 늘었다 — 메타 검토 접속 추정»]
+ * 광고 꼬리표가 붙었는데 광고 클릭 표시(`fbclid` — 메타가 실제 클릭에 붙인다)가 없는 방문은 이 꼬리표로 따로 센다.
+ * 진짜 광고 손님(메타 광고 칸)과 섞지 않는다. 클라 `captureFunnelSource`가 붙인다.
+ */
+export const AD_NO_CLICK_TAG = 'adnoclk';
+/** 돈을 내는 광고 꼬리표인가 — 메타 광고 칸과 같은 판정(`channelOf`). */
+export function isPaidAdTag(source: string): boolean {
+  return META_TAGS.has(source) || /^meta[a-z0-9]*$/.test(source) || /^t\d[a-z0-9]*$/.test(source);
+}
+
 export function channelOf(source: string, firstSeen: string | null): ChannelId {
+  if (source === AD_NO_CLICK_TAG) return 'adcheck';
   if (META_TAGS.has(source) || /^meta[a-z0-9]*$/.test(source) || /^t\d[a-z0-9]*$/.test(source)) return 'meta';
   if (ORGANIC_TAGS.has(source)) return 'organic';
   if (source === 'direct') return 'direct';
