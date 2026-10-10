@@ -304,7 +304,7 @@ export default function QuestHome() {
           </div>
           <div className="qh-hero-txt">
             <p className="qh-eyebrow">{c.heroEyebrow}</p>
-            <h1 className="qh-h1">{c.heroTitle[0]}<br /><b>{c.heroTitle[1]}</b></h1>
+            <h1 className={cn('qh-h1', lang === 'en' && 'qh-h1-en')}><span className="qh-h1-l">{c.heroTitle[0]}</span><br /><b className="qh-h1-l">{c.heroTitle[1]}</b></h1>
             <p className="qh-body">{lines(c.heroBody)}</p>
             <div className="qh-ctas qh-cta-inline">
               <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
