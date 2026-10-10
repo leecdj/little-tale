@@ -22,7 +22,7 @@ import { markTermsConsentPending, clearPendingTermsConsent } from "@/lib/pending
 import { recordTermsAgreement } from "@/lib/legalConsent";
 import { TermsAgreementCheckbox, TermsClickNotice } from "@/components/TermsConsent";
 import { handOffToKakaoTalk, prefetchKakaoSdk } from "@/lib/kakaoTalkLogin";
-import { inAppBrowserName, isMobileUA } from "@/lib/kakaoTalkLoginCore";
+import { inAppBrowserName, isMobileUA, KAKAO_TALK_DIRECT_ENABLED } from "@/lib/kakaoTalkLoginCore";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import {
   passwordLengthHint, passwordMatchHint, PASSWORD_MIN_LENGTH, type FieldHint,
@@ -173,7 +173,7 @@ const Login = () => {
   const setShowEmailForm = setEmailOpened;
   /* [2026-10-10] 폰 + 카카오면 SDK를 미리 받아 둔다 — 버튼을 누른 뒤 카카오톡이 열리기까지 기다림이 준다. */
   useEffect(() => {
-    if (kakaoEnabled && typeof navigator !== "undefined" && isMobileUA(navigator.userAgent)) prefetchKakaoSdk();
+    if (KAKAO_TALK_DIRECT_ENABLED && kakaoEnabled && typeof navigator !== "undefined" && isMobileUA(navigator.userAgent)) prefetchKakaoSdk();
   }, [kakaoEnabled]);
 
   /**
@@ -515,7 +515,7 @@ const Login = () => {
     try {
       /* [2026-10-10 «카카오 로그인이 병목»] 폰에서 카카오는 **카카오톡 앱으로 바로**(웹 로그인 화면 건너뜀 · `kakaoTalkLogin.ts`).
          주소만 받아(skipBrowserRedirect — PKCE 검증값은 그대로 저장됨) 앱으로 넘기고, 어느 단계든 실패하면 그 주소로 종전 웹 로그인. */
-      if (provider === "kakao" && isMobileUA(navigator.userAgent)) {
+      if (KAKAO_TALK_DIRECT_ENABLED && provider === "kakao" && isMobileUA(navigator.userAgent)) {
         const { data: talk, error: talkErr } = await supabase.auth.signInWithOAuth({
           provider, options: { redirectTo, skipBrowserRedirect: true },
         });

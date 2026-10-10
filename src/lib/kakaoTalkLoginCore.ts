@@ -11,6 +11,12 @@
 
 /** 카카오 «JavaScript 키» — 브라우저에 노출되는 **공개 키**다(비밀 아님). 웹 도메인은 카카오 콘솔에 등록돼 있다(편집장 2026-10-10). */
 export const KAKAO_JS_KEY = "REDACTED_KAKAO_JS_KEY";
+/**
+ * 🔴 [2026-10-10 실기 KOE006 «등록하지 않은 리다이렉트 URI»] 카카오 새 콘솔은 **JavaScript 키에 리다이렉트 URI를 따로** 등록한다 —
+ * Supabase 콜백(https://littletale.supabase.co/auth/v1/callback)이 REST 키에만 있어 카카오톡 앱 로그인이 거절됐다.
+ * 콘솔에 등록할 때까지 **꺼 둔다**(종전 웹 로그인으로). 등록 확인 후 true.
+ */
+export const KAKAO_TALK_DIRECT_ENABLED = false;
 export const KAKAO_SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.6/kakao.min.js";
 /** SRI — 2026-10-10 내려받아 계산. SDK 버전을 올리면 다시 계산한다. */
 export const KAKAO_SDK_INTEGRITY = "sha384-WAtVcQYcmTO/N+C1N+1m6Gp8qxh+3NlnP7X1U7qP6P5dQY/MsRBNTh+e1ahJrkEm";
