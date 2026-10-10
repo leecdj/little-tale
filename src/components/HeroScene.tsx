@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { BookOpen, Heart } from 'lucide-react';
-import { ChildDot } from '@/components/HeroTalkCard';
+import { ChildFace } from '@/components/HeroTalkCard';
 import { cn } from '@/lib/utils';
 
 /**
@@ -37,7 +37,7 @@ const Question = ({ className, style }: { className?: string; style?: CSSPropert
 
 const Answer = ({ className, style }: { className?: string; style?: CSSProperties }) => (
   <div className={cn('flex items-end gap-2', className)} style={style}>
-    <ChildDot name="지우" />
+    <ChildFace />
     <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-primary px-3 py-2 text-[14px] font-semibold leading-snug text-primary-foreground shadow-md break-keep">
       {ANSWER[0]}<br />{ANSWER[1]}
     </p>
@@ -61,7 +61,7 @@ export function HeroScene({ className }: { className?: string }) {
       <div className="lg:hidden mx-auto max-w-[400px]">
         {/* [2026-10-10 편집장 «폰 히어로 그림 높이가 너무 크다»] 정사각 → 5:4. */}
         <div className="relative aspect-[5/4] overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
-          <img src={IMG} alt="지우가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover object-[50%_60%]" />
+          <img src={IMG} alt="사진 속 아이가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover object-[50%_60%]" />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/45" />
           <Question className={cn('absolute right-3 top-3 max-w-[88%]', q.className)} style={q.style} />
           <Answer className={cn('absolute inset-x-3 bottom-3', a.className)} style={a.style} />
@@ -73,7 +73,7 @@ export function HeroScene({ className }: { className?: string }) {
       <div className="hidden lg:block">
       <div className="flex items-stretch gap-4">
         <div className="relative aspect-square w-[176px] xl:w-[190px] shrink-0 overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
-          <img src={IMG} alt="지우가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={IMG} alt="사진 속 아이가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
           <Question className={q.className} style={q.style} />

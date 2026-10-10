@@ -1,5 +1,5 @@
-import { ChildDot } from '@/components/HeroTalkCard';
-import { BookOpen, Heart, PenLine } from 'lucide-react';
+import { ChildFace, SAMPLE_KID_FACE } from '@/components/HeroTalkCard';
+import { BookOpen, Heart } from 'lucide-react';
 
 /**
  * 랜딩 «몰라» 섹션 — **그냥 물으면 vs 아이가 만든 동화로 물으면** 나란히 [2026-10-08 편집장 재설계].
@@ -9,7 +9,6 @@ import { BookOpen, Heart, PenLine } from 'lucide-react';
  * - 대답 = 🔴 **지어낸 문안**(편집장 결정 — 실제 대답 수집 전). 실제 대답이 모이면 바꾼다.
  * 폰은 위아래로 쌓는다(왼쪽 대화는 낮게).
  */
-const AUTHOR = '지우';
 /* [2026-10-10 편집장] 처음엔 첫 화면 데모와 같은 장면(반복) → 「성 꼭대기의 아기 별」로 바꿨다가 →
    «꼬마 요정을 웃게 할 수 있을까?로, 사진·속마음 활용, 질문은 지어내도 된다»(같은 날).
    그 책(magic-s0B) p3 — 속상한 요정 곁에 앉은 지우. 첫 화면(동생)과 겹치지 않게 **친구** 이야기.
@@ -77,11 +76,12 @@ export const LandingTalkSpread = () => (
             질문(위)·대답(아래) 사이로 아이가 다 보이게 한다. 속마음은 그림 아래. */}
         {/* [2026-10-10 편집장 «정사각이라 너무 길다, 특히 데스크탑»] 폰은 정사각(아이가 말풍선 사이로 보여야), md+는 4:3. */}
         <div className="relative aspect-square md:aspect-[4/3]">
-          <img src={IMG} alt="지우가 주인공인 동화 속 장면: 속상한 꼬마 요정 곁에 앉은 주인공" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={IMG} alt="사진 속 아이가 주인공인 동화 속 장면: 속상한 꼬마 요정 곁에 앉은 주인공" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/45" />
-          <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow">
-            <PenLine className="h-3.5 w-3.5" aria-hidden />
-            {AUTHOR} 작가
+          {/* [2026-10-10 편집장 «지우라고 하지 말고 실물 아이 얼굴을»] 이름 배지 → 사진 한 장(가상의 아이) + «이 사진으로 만든 책». */}
+          <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-[hsl(240_40%_14%/.72)] py-1 pl-1 pr-3 text-xs font-bold text-white ring-1 ring-white/20 backdrop-blur-sm shadow">
+            <img src={SAMPLE_KID_FACE} alt="" aria-hidden className="h-7 w-7 rounded-full object-cover ring-2 ring-white" />
+            이 사진으로 만든 책
           </span>
           <div className="absolute right-3.5 top-12 w-fit max-w-[88%] rounded-[16px_16px_5px_16px] bg-[hsl(240_40%_14%/.72)] px-3.5 py-2 ring-1 ring-white/15 backdrop-blur-sm">
             <p className="flex items-center gap-1 text-[11px] font-medium text-white/65 break-keep">
@@ -91,7 +91,7 @@ export const LandingTalkSpread = () => (
             <p className="mt-0.5 text-[14px] sm:text-[15px] leading-snug text-white break-keep">{QUESTION}</p>
           </div>
           <div className="absolute inset-x-3.5 bottom-3.5 flex items-end gap-2">
-            <ChildDot name={AUTHOR} />
+            <ChildFace />
             <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-primary px-3.5 py-2 text-[14px] sm:text-[15px] font-semibold leading-snug text-primary-foreground shadow-md break-keep">
               {ANSWER[0]}<br />{ANSWER[1]}
             </p>

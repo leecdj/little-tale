@@ -37,7 +37,7 @@ import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, ChevronRight, Pointer, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck, Lock } from 'lucide-react';
+import { BookOpen, ChevronRight, Pointer, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
 import { HeroScene } from '@/components/HeroScene';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
@@ -592,7 +592,8 @@ const HomePage = () => {
                   벌려 둘을 가른다. 두 값은 **한 쌍이다** — 하나만 바꾸면 덩어리가 도로 풀린다. */}
               {/* [2026-10-09 편집장] 데스크탑에서 한때 걷었다가 **되살렸다** — 시작 카드가 오른쪽으로 가서 왼쪽 칸이 비었고,
                   「한국어·영어 · 15분 완성」은 남아야 할 안심 신호다(편집장). */}
-              <div className="mt-6 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-2.5 sm:gap-x-5 gap-y-2 text-sm sm:text-lg sm:font-bold text-muted-foreground">
+              {/* [2026-10-10 편집장 «모바일에서 1분 안에 완성 배지 등은 «우리 아이는 뭐라고 대답할까요?» 아래로»] 폰은 여기서 숨기고 시작 카드 제목 아래(`HeroBadgesPhone`)에 둔다. */}
+              <div className="hidden lg:flex mt-6 lg:mt-[30px] flex-wrap justify-center sm:justify-start gap-x-2.5 sm:gap-x-5 gap-y-2 text-sm sm:text-lg sm:font-bold text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-primary-ink" />
                   {/* [2026-10-09 ADR-0067] 「15분 완성」 → 「1분이면 준비」 — 15분은 이제 «아이와 함께 만들기»만의 시간이다.
@@ -757,7 +758,12 @@ const HomePage = () => {
                 <div className="lg:hidden mt-14 mb-5 flex flex-col items-center text-center">
                   {/* [2026-10-10 편집장 «더 후킹한 말 없나»] «지금 만들어 볼까요?»(권유) → 바로 위 지우 대답을 본 직후의 **궁금증**으로 잇는다. */}
                   <h2 className="font-sans text-2xl font-bold tracking-tight text-foreground break-keep">우리 아이는 뭐라고 대답할까요?</h2>
-                  <p className="mt-1 text-sm text-muted-foreground break-keep">이야기 하나만 고르면 시작돼요 · 무료</p>
+                  {/* [2026-10-10 편집장] 위 히어로에 있던 배지 세 장(폰) — 문구·아이콘은 데스크탑 배지와 같다. */}
+                  <div className="mt-2 flex flex-wrap justify-center gap-x-2.5 gap-y-1.5 text-sm text-muted-foreground">
+                    <span className="flex items-center gap-1.5"><Clock className="w-4 h-4 text-primary-ink" aria-hidden />1분 안에 완성</span>
+                    <span className="flex items-center gap-1.5"><Shield className="w-4 h-4 text-primary-ink" aria-hidden />아이 안전 콘텐츠</span>
+                    <span className="flex items-center gap-1.5"><Languages className="w-4 h-4 text-primary-ink" aria-hidden />한국어·영어</span>
+                  </div>
                   <ChevronDown aria-hidden className="mt-3 h-7 w-7 text-primary/80 motion-safe:animate-bounce" />
                 </div>
                 {/* [2026-10-10 편집장 «데스크탑은 어떻게?»] 폰의 궁금증 제목을 데스크탑에선 토글 줄 왼쪽 한 줄로 — 왼쪽 데모 → 오른쪽 카드를 잇는다. */}
@@ -788,10 +794,10 @@ const HomePage = () => {
                     setLanguage={setLanguage}
                   />
                 )}
-                {/* [2026-10-10 피드백 «아이 안전 콘텐츠 배지만으론 부족 — 구체 약속을 보여라»] 시작 카드 바로 아래 한 줄. */}
-                <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground break-keep">
-                  <Lock aria-hidden className="h-3.5 w-3.5 shrink-0" />
-                  {language === 'en' ? 'Photos are never stored · Your books are private' : '사진은 저장하지 않아요 · 만든 책은 나만 봐요'}
+                {/* [2026-10-10 편집장 «사진은 저장하지 않아요 문구는 없애고, 원래 위에 있던 «이야기 하나만 고르면~»을 여기에»]
+                    사진 안심 문구는 사진 칸·동의 창·대기 화면에 그대로 있다(브랜딩 패널 «세 곳»). */}
+                <p className="mt-3 text-center text-sm text-muted-foreground break-keep">
+                  {language === 'en' ? 'Just pick a story to start · Free' : '이야기 하나만 고르면 시작돼요 · 무료'}
                 </p>
               </div>
 

@@ -12,6 +12,15 @@ const QUESTION = ["너도 요정처럼", "친구 때문에 속상했던 적 있�
 const ANSWER = ["응, 어제 민준이가 내 블록 탑", "무너뜨려서 울었어."] as const;
 
 /** 아이 쪽 동그라미 — 밀리 얼굴(묻는 쪽)과 헷갈리지 않게 아이 이름(«지우»)으로 선다. */
+/**
+ * [2026-10-10 편집장 «데모에서 «지우»라고 하지 말고 실물 아이 얼굴을 넣자»] 대답한 아이 = 사진 동그라미.
+ * 🔴 **AI로 만든 가상의 아이**다(실존 인물 아님) — 샘플 책 세 권의 주인공을 그린 그 사진(`scripts/gen_sample_book.ts`).
+ */
+export const SAMPLE_KID_FACE = "/assets/sample-books/sample-kid-face.webp";
+export const ChildFace = ({ className = "" }: { className?: string }) => (
+  <img src={SAMPLE_KID_FACE} alt="" aria-hidden className={`h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-white ${className}`} />
+);
+
 export const ChildDot = ({ name, className = "" }: { name: string; className?: string }) => (
   <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center talk-answer rounded-full bg-[hsl(var(--peach))] text-[11px] font-bold text-hero-ink ring-2 ring-white ${className}`}>
     {name}
