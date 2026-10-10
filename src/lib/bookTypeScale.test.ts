@@ -77,8 +77,8 @@ test("영어는 한국어보다 작다 — 영어 줄이 1.7배 길기 때문", 
     assert.ok(deskProseScale(L, "en").fontPx < deskProseScale(L).fontPx);
   }
   assert.ok(phoneProseFontPx("en") < phoneProseFontPx());
-  assert.equal(phoneProseFontPx(), 17);
-  assert.equal(phoneProseFontPx("en"), 16);
+  assert.equal(phoneProseFontPx(), 19); // 2026-10-11 편집장 «한 사이즈 크게» 17→19
+  assert.equal(phoneProseFontPx("en"), 18);
 });
 
 /**

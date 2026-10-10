@@ -131,13 +131,13 @@ test('넘침 신호는 글 칸 안에 산다 — 쪽번호를 덮지 않는다',
   expect(anchor.textContent).not.toMatch(/\/\s*\d+\s*$/);
 });
 
-test('모바일 본문 크기는 고정 — 한국어 17px · 영어 16px', () => {
+test('모바일 본문 크기는 고정 — 한국어 19px · 영어 18px', () => {
   render(<SpreadPage page={PAGE} />);
-  expect(proseEl().style.fontSize).toBe('17px');
+  expect(proseEl().style.fontSize).toBe('19px');
   cleanup();
 
   render(<SpreadPage page={PAGE} language="en" />);
-  expect(proseEl().style.fontSize).toBe('16px');
+  expect(proseEl().style.fontSize).toBe('18px');
 });
 
 /**

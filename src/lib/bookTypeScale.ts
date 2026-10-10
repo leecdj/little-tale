@@ -117,7 +117,8 @@ export function deskProseScale(leafPx?: number, language?: string): BookProseSca
  * 영어 16px 0.21%. 남는 것은 D6 「더 있어요」 신호가 받는다.
  */
 export function phoneProseFontPx(language?: string): number {
-  return isEnBook(language) ? 16 : 17;
+  /* [2026-10-11 편집장 «폰 동화책 글이 너무 작다 — 한 사이즈 크게»] 17/16 → 19/18. 넘치는 쪽은 스크롤 + «더 있어요»가 받는다(그림 크기는 그대로). */
+  return isEnBook(language) ? 18 : 19;
 }
 
 /**

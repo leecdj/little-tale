@@ -1091,7 +1091,7 @@ export const LetterPage = forwardRef<HTMLDivElement, { theme?: string; authorNam
     const letter = authorLetter(theme, authorName, language);
     return (
       <div ref={ref} className="book-page h-full font-sans">
-        <div ref={leafRef} data-letter className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-10 py-12 text-center")}>
+        <div ref={leafRef} data-letter className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-7 py-10 text-center")}>
           {/* peach 색 워시 — 종이 자체를 물들인다(면지 관습). 강도 근거는 헤더 주석. */}
           {/* `letter-wash` — 밤 종이(`.book-night`)에서는 걷는다(index.css). 낮 종이에서는 종전 그대로. */}
           <div className="letter-wash pointer-events-none absolute inset-0 bg-peach/25" aria-hidden />
@@ -1103,18 +1103,18 @@ export const LetterPage = forwardRef<HTMLDivElement, { theme?: string; authorNam
 
           <div className="relative flex w-full max-w-[19rem] flex-col items-center gap-4">
             <div className="h-px w-14 bg-gold/70" aria-hidden />
-            <p className="text-[15px] font-bold text-ink break-keep">{letter.greeting}</p>
+            <p className="text-[18px] font-bold text-ink break-keep">{letter.greeting}</p>
             {/* 노트 형태 — 문장별 줄. 중앙 정렬 6줄은 래그가 심해 본문만 좌측 정렬. */}
             <div className="space-y-1.5 text-left">
               {letter.body.map((line) => (
-                <p key={line} className="text-[13px] leading-[1.75] text-ink/85 break-keep">
+                <p key={line} className="text-[16px] leading-[1.75] text-ink/85 break-keep">
                   {line}
                 </p>
               ))}
             </div>
-            <p className="text-[12.5px] leading-[1.8] text-ink/70 break-keep">{letter.closing}</p>
+            <p className="text-[15px] leading-[1.8] text-ink/70 break-keep">{letter.closing}</p>
             <div className="h-px w-14 bg-gold/70" aria-hidden />
-            <p className="text-[12px] tracking-[0.12em] text-ink/60">{letter.signature}</p>
+            <p className="text-[14px] tracking-[0.12em] text-ink/60">{letter.signature}</p>
           </div>
         </div>
       </div>
