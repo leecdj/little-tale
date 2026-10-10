@@ -79,13 +79,22 @@ export function creditBalanceFromLots(lots: readonly CreditLotRow[], now: Date):
  *
  * 🔴 **아이 화면에는 이 줄이 없다.** 재화를 세어 보여주면 수집 루프가 생기고, 그건
  *    아이에게 돈을 의식하게 만드는 자리다(MON-P0-001 과 같은 선). 책장은 부모 면이다.
- * ⚠️ 0 이거나 모를 때는 **아예 안 그린다** — `null` 을 돌려준다. 「남은 이야기 0권」은
+ * ⚠️ 0 이거나 모를 때는 **아예 안 그린다** — `null` 을 돌려준다. 「이용권 0장」은
  *    가진 적 없는 사람에게 «잃었다»는 인상을 준다.
  */
 export function creditBalanceLine(balance: CreditBalance): string | null {
   if (typeof balance !== "number") return null;
   if (balance < 1) return null;
-  return `남은 이야기 ${balance}권`;
+  return `이용권 ${balance}장이 남아 있어요`;
+}
+
+/**
+ * [2026-10-11 편집장 «이용권이 책장·랜딩에서 명확하게»] 상단 버튼에 붙는 숫자 — 1장 이상일 때만 숫자, 아니면 null.
+ * 문장은 `creditBalanceLine` 하나가 만들고, 이 함수는 **숫자만** 돌려준다(뱃지 «🎟 2»).
+ */
+export function creditBadgeCount(balance: CreditBalance): number | null {
+  if (typeof balance !== "number" || balance < 1) return null;
+  return balance;
 }
 
 /**

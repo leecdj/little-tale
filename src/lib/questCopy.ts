@@ -6,7 +6,8 @@ export type QuestLang = 'ko' | 'en';
 
 export const QUEST_COPY = {
   ko: {
-    login: '로그인', library: '내 책장', menu: '메뉴 열기',
+    login: '로그인', library: '내 책장', libraryShort: '책장', menu: '메뉴 열기',
+    creditsAria: (n: number) => `이용권 ${n}장`,
     faceTag: '이 사진으로 만들었어요', faceAlt: '주인공을 그린 아이 사진(예시)',
     insta: '리틀테일 소식 보기', instaAria: '리틀테일 인스타그램 (새 창)',
     heroEyebrow: '아이 마음이 자라는 동화',
@@ -62,7 +63,8 @@ export const QUEST_COPY = {
     sampleOpen: (t: string) => `샘플 책 «${t}» 열기`,
   },
   en: {
-    login: 'Log in', library: 'My library', menu: 'Open menu',
+    login: 'Log in', library: 'My library', libraryShort: 'Library', menu: 'Open menu',
+    creditsAria: (n: number) => `${n} story ${n === 1 ? 'pass' : 'passes'}`,
     faceTag: 'Made from this photo', faceAlt: 'Sample photo the hero was drawn from',
     insta: 'Follow Little Tale on Instagram', instaAria: 'Little Tale on Instagram (opens in a new tab)',
     heroEyebrow: 'Stories that help kids grow',

@@ -8,6 +8,9 @@ import { ChildPhotoSlot } from '@/components/ChildPhotoSlot';
 import { Footer } from '@/components/Footer';
 import { SampleBookDialog, type CoverOrigin } from '@/components/sample/SampleBookDialog';
 import { useAuth } from '@/hooks/useAuth';
+import { useCreditBalance } from '@/hooks/useCreditBalance';
+import { creditBadgeCount } from '@/lib/creditBalance';
+import { CreditBadge } from '@/components/SiteTopBar';
 import { useStoryStart } from '@/hooks/useStoryStart';
 import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { type Character, type CharacterType, worldMetaFromPreset } from '@/lib/bookTypes';
@@ -40,7 +43,7 @@ import './questHome.css';
 
 type Screen = 0 | 1 | 2 | 3 | 4 | 5;
 const NAME_MAX = 12;
-const HERO_IMG = '/assets/sample-books/magic-s0B/p01.webp';
+const HERO_IMG = '/assets/sample-books/magic-s0B/p09.webp'; // [2026-10-11 편집장] 9쪽 — 요정이 웃는 장면
 /** 히어로 그림의 주인공을 그린 «사진» — 지어낸 샘플 아이(`HeroTalkCard`의 `SAMPLE_KID_FACE`와 같은 파일). */
 const SAMPLE_FACE = '/assets/sample-books/sample-kid-face.webp';
 const STORY_IMG = '/assets/sample-books/magic-s0B/p03.webp';
@@ -109,6 +112,7 @@ export default function QuestHome() {
   const { startStory } = useStoryStart();
   const navigate = useNavigate();
   const { isLoggedIn, loading: authLoading } = useAuth();
+  const credits = creditBadgeCount(useCreditBalance().balance);
   const showPhoto = isChildPhotoEnabled();
   const [lang, setLang] = useState<QuestLang>('ko');
   const c = QUEST_COPY[lang];
@@ -263,7 +267,7 @@ export default function QuestHome() {
       <div className="qh-page" aria-hidden={questOpen} ref={pageRef}>
         <header className="qh-head">
           <div className="qh-head-l">
-            <span className="qh-logo"><BrandFace size={30} />Little Tale</span>
+            <span className="qh-logo">Little Tale</span>
             <a className="qh-ig" href={BUSINESS_INFO.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={c.instaAria}>
               <Instagram className="h-5 w-5" strokeWidth={1.75} aria-hidden />
             </a>
@@ -278,7 +282,13 @@ export default function QuestHome() {
               ))}
             </div>
             {!authLoading && (isLoggedIn
-              ? <button type="button" className="qh-pill" onClick={() => navigate('/my-library')}>{c.library}</button>
+              ? (
+                /* [2026-10-11 편집장] 이용권이 있으면 책장 버튼 안에 «🎟 N» — 0·모름이면 없다. 폰에선 «책장»으로 줄여 자리를 만든다. */
+                <button type="button" className="qh-pill" onClick={() => navigate('/my-library')} aria-label={credits !== null ? `${c.library} · ${c.creditsAria(credits)}` : undefined}>
+                  <span className="qh-l-full">{c.library}</span><span className="qh-l-short" aria-hidden>{c.libraryShort}</span>
+                  {credits !== null && <CreditBadge count={credits} className="ml-1.5" />}
+                </button>
+              )
               : <button type="button" className="qh-pill" onClick={() => navigate(`/login?returnTo=${encodeURIComponent('/my-library')}`)}>{c.login}</button>)}
           </div>
         </header>

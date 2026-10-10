@@ -7,14 +7,14 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNightChrome } from '@/hooks/useNightChrome';
 import { useNavigate } from 'react-router-dom';
 import { FROM_LIBRARY } from '@/lib/previewEntry';
-import { TopNav } from '@/components/TopNav';
+import { SiteTopBar, CreditBadge } from '@/components/SiteTopBar';
+import { signOut } from '@/lib/auth';
 import { useCreditBalance } from "@/hooks/useCreditBalance";
-import { creditBalanceLine } from "@/lib/creditBalance";
+import { creditBalanceLine, creditBadgeCount } from "@/lib/creditBalance";
 import { CharacterGlyph } from '@/components/CharacterGlyph';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { characterGlyphName } from '@/lib/characterGlyphs';
 import { Button } from '@/components/ui/button';
-import { useAppNavigation } from '@/hooks/useNavigation';
 import { useAuth } from '@/hooks/useAuth';
 import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorage';
 import { clearPerStorySession } from '@/lib/newStorySession';
@@ -42,7 +42,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
   BookOpen, Plus, Trash2, Clock, CheckCircle2,
-  MoreVertical, PenLine, Package, CloudDownload, Sparkles,
+  MoreVertical, PenLine, Package, CloudDownload, Sparkles, Ticket,
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent,
@@ -71,7 +71,6 @@ const MyLibrary = () => {
    */
   const { balance: creditBalance } = useCreditBalance();
   const navigate = useNavigate();
-  const { navigateTo } = useAppNavigation();
   const { toast } = useToast();
   /* 🔴 로그인 여부를 화면이 알아야 한다 (2026-08-23). 종전엔 이 판정이 없어서
      **로그아웃한 사람과 책이 0권인 사람이 같은 문장**("진행 중인 이야기가 없어요")을 봤다.
@@ -601,9 +600,10 @@ const MyLibrary = () => {
 
   return (
     <div className="theme-night min-h-screen bg-background">
-      <TopNav onNavigate={navigateTo} />
+      {/* [2026-10-11] 새 랜딩과 같은 상단바 — 로고·색이 화면마다 달라지지 않게. 오른쪽 = 이용권 숫자(있을 때만). */}
+      <SiteTopBar right={creditBadgeCount(creditBalance) !== null ? <CreditBadge count={creditBadgeCount(creditBalance)!} className="px-2.5 py-1 text-sm" /> : undefined} />
 
-      {/* 본문 랜드마크 — App.tsx "본문으로 건너뛰기"의 착지점(2026-08-23). TopNav는 밖. */}
+      {/* 본문 랜드마크 — App.tsx "본문으로 건너뛰기"의 착지점(2026-08-23). 상단바는 밖. */}
       <main id="main" className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         {/* Page Header */}
         {/* [2026-10-11 편집장 «책장도 토스처럼 편하게»] 머리는 큰 제목 하나 — «만들기»는 화면 아래 고정 버튼으로 옮겼다. */}
@@ -614,15 +614,24 @@ const MyLibrary = () => {
                 「남은 이야기 0권」은 가진 적 없는 사람에게 «잃었다»는 인상을 준다.
                 ⚠️ 설명 줄을 **대체**한다 — 둘을 같이 세우면 머리가 세 줄이 되고,
                    잔량이 있는 날만 레이아웃이 밀린다. 있을 때 더 쓸모 있는 쪽을 남긴다. */}
-            {creditBalanceLine(creditBalance) ? (
-              <p className="text-sm font-semibold text-primary mt-0.5">
-                {creditBalanceLine(creditBalance)}
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground mt-0.5">만들고 있거나 완성된 이야기들</p>
-            )}
+            <p className="text-sm text-muted-foreground mt-0.5">만들고 있거나 완성된 이야기들</p>
           </div>
         </div>
+
+        {/* [2026-10-11 편집장 «이용권이 책장에 명확하게»] 이용권 카드 — 1장 이상일 때만(0·모름이면 카드 자체가 없다).
+            결제 창의 «이용권 N장이 남아 있어요»와 같은 말이다(문장은 `creditBalanceLine` 한 곳). */}
+        {creditBalanceLine(creditBalance) && (
+          <div className="mb-5 flex items-center gap-3.5 rounded-2xl border border-[#f6c45f]/35 bg-[#f6c45f]/10 p-4">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#f6c45f] text-[#1d1a2c]">
+              <Ticket className="h-5 w-5" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-bold text-foreground break-keep">{creditBalanceLine(creditBalance)}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground break-keep">새 책을 만든 뒤 결제 없이 이용권 1장으로 열 수 있어요.</p>
+            </div>
+            <Button onClick={() => navigate('/')} variant="hero" size="sm" className="shrink-0 rounded-xl">만들기</Button>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="mb-5 flex gap-1 rounded-full bg-white/[0.06] p-1">
@@ -991,21 +1000,31 @@ const MyLibrary = () => {
       {/* [TRU-P0-001] 신고를 결제 문의와 **나란히** 둔다 — 두 축은 성격이 다르고, 신고를
           "문의" 안에 숨기면 부모가 그게 신고 창구인 줄 모른다. 책장은 부모가 오는 화면이라
           여기서는 뷰어보다 직접적인 말("이상한 내용")을 써도 된다. */}
-      <p className="pb-2 pt-6 text-center text-[11px] text-muted-foreground">
-        <a
-          href={supportMailtoUrl({ topic: "general" })}
-          className="underline underline-offset-4 hover:text-foreground"
-        >
-          결제·환불 문의
-        </a>
-        <span className="px-2 opacity-50" aria-hidden>·</span>
-        <a
-          href={supportMailtoUrl({ topic: "content" })}
-          className="underline underline-offset-4 hover:text-foreground"
-        >
-          이상한 내용 알리기
-        </a>
-      </p>
+      {/* [2026-10-11] 계정 칸 — 로그아웃·문의·신고를 한 목록으로(토스 «설정» 목록처럼). 로그아웃은 드물게 쓰니 맨 위 바가 아니라 여기.
+          약관 8조 ③의 환불 신청 경로(결제·환불 문의)는 그대로 남는다 — 조건 없이 늘 보인다. */}
+      <section aria-label="계정" className="mx-auto max-w-4xl px-4 pb-4 pt-8 sm:px-6">
+        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-white/[0.04] text-[15px]">
+          <a href={supportMailtoUrl({ topic: "general" })} className="flex items-center justify-between px-4 py-3.5 text-foreground hover:bg-white/[0.05]">
+            결제·환불 문의 <span className="text-muted-foreground" aria-hidden>›</span>
+          </a>
+          <a href={supportMailtoUrl({ topic: "content" })} className="flex items-center justify-between px-4 py-3.5 text-foreground hover:bg-white/[0.05]">
+            이상한 내용 알리기 <span className="text-muted-foreground" aria-hidden>›</span>
+          </a>
+          {!signedOut && (
+            <button
+              type="button"
+              onClick={async () => {
+                await signOut();
+                // 전체 리로드 — 로그아웃 전 계정의 React 상태(책장 목록·프로필 키)가 다음 사람에게 남지 않게(TopNav와 같은 이유).
+                window.location.href = '/';
+              }}
+              className="flex w-full items-center justify-between px-4 py-3.5 text-left text-muted-foreground hover:bg-white/[0.05]"
+            >
+              로그아웃 <span aria-hidden>›</span>
+            </button>
+          )}
+        </div>
+      </section>
 
       {/* [2026-10-11] «새 동화책 만들기»는 화면 아래 고정(토스식 하단 버튼) — 빈 책장일 땐 빈 안내의 버튼이 같은 일을 한다. */}
       {!signedOut && !currentTabEmpty && (

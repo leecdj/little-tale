@@ -41,6 +41,12 @@ export function useCreditBalance(): { balance: CreditBalance; refresh: () => voi
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
 
   useEffect(() => {
+    /* dev 전용 `?_credits=N` — 결제 없이 이용권 표시(책장 카드·상단 뱃지)를 검수한다. 프로덕션 번들에선 DEV 가드로 죽은 가지. */
+    const devCredits = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('_credits') : null;
+    if (devCredits !== null) {
+      setBalance(Number(devCredits));
+      return;
+    }
     if (authLoading) {
       setBalance('loading');
       return;

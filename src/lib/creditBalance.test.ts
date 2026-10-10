@@ -60,9 +60,9 @@ test("살아 있는 것과 죽은 것이 섞여 있으면 살아 있는 것만",
 
 /* ── 책장 머리 줄 ──────────────────────────────────────── */
 
-test("남은 이야기 N권", () => {
-  assert.equal(creditBalanceLine(3), "남은 이야기 3권");
-  assert.equal(creditBalanceLine(1), "남은 이야기 1권");
+test("이용권 N장 — 결제 창과 같은 말", () => {
+  assert.equal(creditBalanceLine(3), "이용권 3장이 남아 있어요");
+  assert.equal(creditBalanceLine(1), "이용권 1장이 남아 있어요");
 });
 
 test("🔴 0·모름에서는 줄을 **안 그린다** — 「0권」은 가진 적 없는 사람에게 상실감을 준다", () => {
