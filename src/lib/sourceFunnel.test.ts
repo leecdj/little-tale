@@ -66,3 +66,13 @@ test("방문 → 시작 비율", () => {
   assert.equal(startRate(row("igbio", { visits: 154, start: 6 })), 3.9);
   assert.equal(startRate(row("x")), null);
 });
+
+test("[T4] 광고 한 줄 KPI — 분모는 방문, 결제창→결제만 결제창이 분모, 방문 0이면 —", async () => {
+  const { adKpis } = await import("./sourceFunnel.ts");
+  const k = adKpis({ source: "t4a", visits: 200, engaged: 80, demo: 10, cta: 0, form: 40, start: 20, paywall: 10, pay_started: 3,
+    paid: 2, revenue: 19800, first_seen: null, quick_ready: 15 });
+  assert.equal(k.engagedPct, 40); assert.equal(k.startPct, 10); assert.equal(k.bookPct, 7.5);
+  assert.equal(k.paywallPct, 5); assert.equal(k.payPct, 1); assert.equal(k.paywallToPayPct, 20);
+  const z = adKpis({ source: "x", visits: 0, engaged: 0, demo: 0, cta: 0, form: 0, start: 0, paywall: 0, pay_started: 0, paid: 0, revenue: 0, first_seen: null });
+  assert.equal(z.startPct, null);
+});

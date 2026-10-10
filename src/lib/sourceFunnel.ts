@@ -17,6 +17,8 @@ export interface SourceFunnelRow {
   first_seen: string | null;
   /** [2026-10-10 지시서 1-4] 1분 길 칸 — `paywall`은 이제 두 길 합(챗 결제벽 + 1분 결제창). */
   quick_chosen?: number; together_chosen?: number; quick_ready?: number; quick_paywall?: number; chat_paywall?: number;
+  /** [2026-10-10 T4] 이름 적음 · 샘플 읽고 시작 · 1분 결제창에서 카카오 누름 · 새 가입. */
+  name_entered?: number; demo_start?: number; kakao?: number; signup?: number;
 }
 
 export type ChannelId = 'meta' | 'organic' | 'direct' | 'share' | 'new' | 'other';
@@ -93,6 +95,7 @@ export function measuredSteps(rows: readonly SourceFunnelRow[]): Set<StepKey> {
 const ZERO: Omit<SourceFunnelRow, 'source' | 'first_seen'> = {
   visits: 0, engaged: 0, demo: 0, cta: 0, form: 0, start: 0, paywall: 0, pay_started: 0, paid: 0, revenue: 0,
   quick_chosen: 0, together_chosen: 0, quick_ready: 0, quick_paywall: 0, chat_paywall: 0,
+  name_entered: 0, demo_start: 0, kakao: 0, signup: 0,
 };
 
 export function sumRows(source: string, rows: readonly SourceFunnelRow[]): SourceFunnelRow {
@@ -121,3 +124,26 @@ export function groupByChannel(rows: readonly SourceFunnelRow[]): ChannelGroup[]
 /** 방문 → 시작 비율(%) — 랜딩의 성적표. 방문 0이면 null. */
 export const startRate = (r: SourceFunnelRow): number | null =>
   r.visits > 0 ? Math.round((r.start / r.visits) * 1000) / 10 : null;
+
+/**
+ * [2026-10-10 편집장 «4일 동안 랜딩을 안 바꾼다 — 광고별로 어느 칸에서 새는지 KPI로»] 광고 한 줄의 핵심 비율.
+ * 분모는 전부 **방문**이다(광고끼리 비교하려면 같은 자로 재야 한다). 단, «결제창 → 결제»만은 결제창이 분모 — 가격·결제 흐름의 자.
+ * 방문 0이면 비율은 null(«—»로 적는다 · 0%로 적으면 전원 이탈로 읽힌다).
+ */
+export interface AdKpis {
+  visits: number; paid: number; revenue: number;
+  engagedPct: number | null; startPct: number | null; bookPct: number | null; paywallPct: number | null;
+  payPct: number | null; paywallToPayPct: number | null;
+}
+const pctOf = (n: number, d: number): number | null => (d > 0 ? Math.round((n / d) * 1000) / 10 : null);
+export function adKpis(r: SourceFunnelRow): AdKpis {
+  return {
+    visits: r.visits, paid: r.paid, revenue: r.revenue,
+    engagedPct: pctOf(r.engaged, r.visits),
+    startPct: pctOf(r.start, r.visits),
+    bookPct: pctOf(r.quick_ready ?? 0, r.visits),
+    paywallPct: pctOf(r.paywall, r.visits),
+    payPct: pctOf(r.paid, r.visits),
+    paywallToPayPct: pctOf(r.paid, r.paywall),
+  };
+}

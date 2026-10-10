@@ -10,8 +10,8 @@ const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64")
 const jwt = (payload: unknown) => `${b64url({ alg: "HS256" })}.${b64url(payload)}.sig`;
 const req = (auth?: string) => new Request("https://x.test/fn", { headers: auth ? { Authorization: auth } : {} });
 
-test("운영자 계정은 [비공개 메일] 하나다(편집장 지정)", () => {
-  assert.deepEqual([...INTERNAL_EMAILS], ["[비공개 메일]"]);
+test("운영자 계정은 편집장이 지정한 셋이다 — 본인 · 폰 카카오 테스트(2026-10-10) · QA", () => {
+  assert.deepEqual([...INTERNAL_EMAILS], ["[비공개 메일]", "person6@example.com", "claude-qa-quickpay@littletale.co.kr"]);
 });
 
 test("JWT의 email을 읽는다 — 대소문자 무시", () => {

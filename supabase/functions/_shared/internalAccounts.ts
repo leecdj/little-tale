@@ -10,7 +10,8 @@
  * 프런트(`src/lib/internalAccount.ts`)와 DB(`internal_accounts` 테이블)가 같은 목록을 쓴다 —
  * 셋 중 하나만 바꾸면 그 면만 섞인다(아래 목록이 원본, 나머지는 같은 값을 적는다).
  */
-export const INTERNAL_EMAILS: readonly string[] = ["[비공개 메일]"];
+/* [2026-10-10 편집장 «person6@example.com도 운영자 계정»] 클라 `src/lib/internalAccount.ts`와 같은 목록. */
+export const INTERNAL_EMAILS: readonly string[] = ["[비공개 메일]", "person6@example.com", "claude-qa-quickpay@littletale.co.kr"];
 
 /** JWT payload의 email을 읽는다(서명 검증 없음 — 위 머리 주석). 없거나 깨졌으면 null. */
 export function emailFromAuthHeader(auth: string | null | undefined): string | null {

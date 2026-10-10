@@ -10,7 +10,8 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 
-export const INTERNAL_EMAILS: readonly string[] = ["[비공개 메일]"];
+/* [2026-10-10 편집장 «person6@example.com도 운영자 계정»] 폰 카카오 테스트 계정 · QA 재현 계정. 서버 `_shared/internalAccounts.ts`와 같은 목록. */
+export const INTERNAL_EMAILS: readonly string[] = ["[비공개 메일]", "person6@example.com", "claude-qa-quickpay@littletale.co.kr"];
 
 const DEVICE_KEY = "lt_internal_device";
 

@@ -37,7 +37,7 @@ import {
   type UnitEconomics, type UserStats, type Verdict,
 } from '@/lib/adminDashboard';
 import { biggestDropoff, funnelChainRows, funnelSideRows, FUNNEL_CHAIN, FUNNEL_CHAIN_QUICK, withQuickPaywallSeen } from '@/lib/funnelChain';
-import { groupByChannel, measuredSteps, rowBottleneck, startRate, MIN_VISITS_FOR_VERDICT } from '@/lib/sourceFunnel';
+import { groupByChannel, measuredSteps, rowBottleneck, startRate, adKpis, MIN_VISITS_FOR_VERDICT } from '@/lib/sourceFunnel';
 import { rankBarSort, rankBarTop, rankBarWidth } from '@/lib/rankBars';
 import { shouldRefetchOnReturn } from '@/lib/adminRefresh';
 import {
@@ -53,7 +53,9 @@ const RANGES = [1, 7, 30] as const;
  * 로컬 개발 서버·미리보기 방문이 섞여 있고, 합계라서 골라 뺄 수 없다(운영자 제외 #1652 · 주소 제외 이 PR).
  * 「이날부터」 버튼이 구간을 여기서 오늘까지로 잡는다.
  */
-const CLEAN_SINCE = '2026-10-09';
+/* [2026-10-10 편집장 «admin 숫자를 0부터 — 광고 시험(T4) 4일»] 측정 시작일. 이날 퍼널 카운터를 보관 표로 옮기고 비웠다
+   (마이그레이션 20261010210000) · 운영자 셋(본인 · 폰 카카오 · QA)은 기기·서버 양쪽에서 빠진다. 대시보드 기본 구간이 이날부터다. */
+const CLEAN_SINCE = '2026-10-10';
 
 /** 오늘(UTC 날짜 — DB의 `CURRENT_DATE`와 같은 자). 하루는 한국 시각 오전 9시에 넘어간다. */
 const todayUtc = () => new Date().toISOString().slice(0, 10);
@@ -422,6 +424,25 @@ function Reading({ children }: { children: React.ReactNode }) {
  * 🔴 줄바꿈으로 다 보인다(가로 스크롤 0). 아직 아무도 안 잰 칸(배포 전 `머묾`)은 「—」로 적는다 —
  *    0으로 적으면 «전원 이탈»로 읽힌다.
  */
+/** 광고 시험 한 줄 — 방문 수 + 칸별 비율 + 결제·매출(`adKpis`). */
+function AdKpiLine({ row, title, strong = false }: { row: SourceFunnelRow; title: string; strong?: boolean }) {
+  const k = adKpis(row);
+  const p = (v: number | null) => (v == null ? '—' : `${v}%`);
+  return (
+    <div className="text-xs">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <span className={`break-all ${strong ? 'font-bold text-foreground' : 'font-mono text-foreground'}`}>{title}</span>
+        <span className="ml-auto font-mono tabular-nums text-foreground">
+          결제 {k.paid}명 · {p(k.payPct)}{k.revenue > 0 ? ` · ${won(k.revenue)}` : ''}
+        </span>
+      </div>
+      <p className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground break-keep">
+        방문 {k.visits} · 머묾 {p(k.engagedPct)} · 시작 {p(k.startPct)} · 1분 책 {p(k.bookPct)} · 결제창 {p(k.paywallPct)} · 결제창→결제 {p(k.paywallToPayPct)}
+      </p>
+    </div>
+  );
+}
+
 function SourceLine({
   row, title, measured, strong = false, isNew = false,
 }: {
@@ -447,7 +468,7 @@ function SourceLine({
       {/* [2026-10-10 지시서 1-4] 두 입구 — 광고 손님은 대부분 1분 길로 간다(챗 결제벽만 세면 늘 0으로 보였다). */}
       {(row.quick_chosen ?? 0) + (row.together_chosen ?? 0) > 0 && (
         <p className="font-mono text-[11px] tabular-nums text-muted-foreground break-keep">
-          1분: 고름 {row.quick_chosen ?? 0} → 책 {row.quick_ready ?? 0} → 결제창 {row.quick_paywall ?? 0}
+          1분: 고름 {row.quick_chosen ?? 0} → 책 {row.quick_ready ?? 0} → 결제창 {row.quick_paywall ?? 0} → 카카오 {row.kakao ?? 0}
           {' · '}15분: 고름 {row.together_chosen ?? 0} → 결제벽 {row.chat_paywall ?? 0}
         </p>
       )}
@@ -469,8 +490,9 @@ const AdminDashboard = () => {
 
   const [days, setDays] = useState<number>(7);
   // 임의 구간. 둘 다 채워야 적용된다 — 한쪽만으로는 "언제부터 언제까지"가 성립하지 않는다.
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // [2026-10-10] 기본 구간 = 측정 시작일부터 오늘까지(광고 시험 4일을 한 화면에).
+  const [from, setFrom] = useState(CLEAN_SINCE);
+  const [to, setTo] = useState(() => todayUtc());
   // 시장 필터. null = 전체. 이 값이 퍼널·품질·시간대에 함께 걸려야
   // "일본 사람들은 어디서 이탈하나" 같은 질문이 성립한다.
   const [market, setMarket] = useState<string | null>(null);
@@ -793,9 +815,9 @@ const AdminDashboard = () => {
                 from === CLEAN_SINCE ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
               }`}
               aria-pressed={from === CLEAN_SINCE}
-              title="이 날 전 숫자에는 운영자 테스트·개발 서버 방문이 섞여 있어요"
+              title="10/10에 숫자를 0부터 다시 셉니다(광고 시험 측정 시작)"
             >
-              10/9부터
+              측정 시작(10/10)부터
             </button>
             <button
               type="button" onClick={() => void load()} disabled={busy}
@@ -837,7 +859,7 @@ const AdminDashboard = () => {
           <span>{ago} 갱신 · 60초마다 자동 · 하루는 한국 시각 오전 9시에 넘어가요</span>
           {mixedWithTests && (
             <span className="font-bold text-foreground">
-              ⚠ 이 구간엔 10/9 전 숫자가 들어 있어요 — 운영자 테스트·개발 서버 방문이 섞여 있습니다(「10/9부터」로 빼기)
+              ⚠ 이 구간엔 측정 시작(10/10) 전 숫자가 들어 있어요 — 단계 숫자는 10/10에 0부터 다시 셉니다(「측정 시작부터」로 보기)
             </span>
           )}
           {/* 임의 구간 — 둘 다 채워야 적용된다. 프리셋 버튼은 그대로 두고 여기서만 덮어쓴다. */}
@@ -966,6 +988,37 @@ const AdminDashboard = () => {
             </div>
           </div>
         </section>
+
+        {/**
+         * [2026-10-10 편집장 «앞으로 4일 랜딩을 안 바꾼다 — 광고별로 결제까지 어디서 새는지 KPI로 쪼개 보게»]
+         * 광고 시험(T4)의 판정표. 분모는 전부 **방문**(광고끼리 같은 자로 비교) · «결제창→결제»만 결제창이 분모.
+         * 메타 광고 묶음 합계 + 꼬리표마다 한 줄. 광고비·클릭률은 이 DB에 없다 — 「마케팅」 탭(Aside)이 진다.
+         */}
+        <Section
+          title="광고 시험 핵심 지표" range={rangeLabel}
+          note="꼬리표(?src=…)마다 방문 → 10초 머묾 → 시작 → 1분 책 받음 → 결제창 → 결제. 비율은 모두 방문 대비예요(결제창→결제만 결제창 대비)."
+        >
+          {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
+            <div className="space-y-3">
+              {sourceGroups.map((g) => (
+                <div key={g.channel}>
+                  <AdKpiLine row={g.total} title={g.label} strong />
+                  {g.channel === 'meta' && g.rows.length > 0 && (
+                    <ul className="mt-1 space-y-1 border-l-2 border-border pl-3">
+                      {g.rows.map((r) => <li key={r.source}><AdKpiLine row={r} title={r.source} /></li>)}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          <Reading>
+            <b className="text-foreground">어디를 고치나</b> — 머묾이 낮으면(30% 밑) 광고와 첫 화면이 안 맞는 것,
+            시작이 낮으면(머문 사람 대비) 첫 화면·시작 카드, 1분 책은 받았는데 결제창이 낮으면 책 맛보기,
+            결제창→결제가 낮으면 가격·결제 흐름(카카오·토스)입니다. 방문 {MIN_VISITS_FOR_VERDICT}명 미만인 줄은 판단하지 마세요.
+            숫자는 사람 수(한 세션 1회)이고 운영자 계정·기기·크롤러는 빠집니다. 결제·매출은 결제 원장에서 옵니다.
+          </Reading>
+        </Section>
 
         {/* 오늘 봐야 하는 넷. 나머지는 탭 안에 있다 — 한 화면에 쌓지 않는다. */}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
