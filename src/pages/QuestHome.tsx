@@ -332,7 +332,7 @@ export default function QuestHome() {
                 <div className="qh-how-pic"><img src={STORY_IMG} alt="" />
                 {/* 대화 카드 — 그림 왼쪽 위(책 장면 → 질문), 아이 대답은 오른쪽 아래(아이 얼굴과 함께). */}
                 <div className="qh-card-q">
-                  <p className="qh-card-tag">{c.demoLabel}</p>
+
                   <div className="qh-bub me">{c.demoSay}<br />{c.demoQ1}</div>
                 </div>
                 <div className="qh-card-a">
