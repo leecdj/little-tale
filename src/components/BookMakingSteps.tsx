@@ -58,7 +58,10 @@ export function BookMakingSteps({
   onToggleMute,
   expectedDrawMs = 30_000,
   photoUsed = false,
+  step1MicroMs = 900,
 }: {
+  /** ① 작은 일 하나에 머무는 시간 — 1분 책은 3초(`QuickBook` STEP1_MICRO_MS). */
+  step1MicroMs?: number;
   /** 배경음악 끄기/켜기 — 책 화면과 **같은 키**(`useSfx` · `lt-sfx-muted`). 여기서 끄면 책에서도 꺼져 있다. */
   muted?: boolean;
   onToggleMute?: () => void;
@@ -101,10 +104,10 @@ export function BookMakingSteps({
   const [microDone, setMicroDone] = useState(0);
   useEffect(() => {
     setMicroDone(0);
-    const every = step === 1 ? 900 : step === 2 ? Math.max(2500, expectedDrawMs / 4) : 2500;
+    const every = step === 1 ? step1MicroMs : step === 2 ? Math.max(2500, expectedDrawMs / 4) : 2500;
     const id = window.setInterval(() => setMicroDone((n) => Math.min(n + 1, 2)), every);
     return () => window.clearInterval(id);
-  }, [step, expectedDrawMs]);
+  }, [step, expectedDrawMs, step1MicroMs]);
   useEffect(() => {
     if (open) { setMounted(true); return; }
     const id = window.setTimeout(() => setMounted(false), 400);

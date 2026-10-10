@@ -42,12 +42,16 @@ const PHOTO_PORTRAIT_WAIT_MS = 150_000;
    이야기(요약)는 몇 초면 오지만 ①을 최소 이만큼 보여 준다. 주인공 그림은 그동안 이미 그려지고 있어 ② 대기가 그만큼 준다. */
 /* [2026-10-10 편집장 실기 «스텝마다 너무 오래 걸려 지친다»] 12초·20초 붙잡기를 걷었다 — 그림이 일찍 끝나면 그만큼 더 기다리게
    만들었다(사진 미리 그리기가 들어온 뒤로는 특히). ①이 깜빡 지나가지 않을 만큼만(2.5초) 남긴다. */
-const STEP1_MIN_MS = 2_500;
-const PHOTO_STEP1_MIN_MS = 2_500;
+/* [2026-10-10 편집장 실기 «① 이야기 쓰기가 너무 빨리 지나가고 ② 주인공이 상대적으로 너무 느리다 — 걸음마다 3초씩 나눠»]
+   ①의 작은 일 셋(줄거리·대사·결말)을 3초씩 보여 준다(최대 9초). 🔴 단 주인공 그림이 먼저 끝나면 그 즉시 넘어간다 —
+   위 «12초·20초 붙잡기»처럼 전체를 늘리지 않고, ②에서 기다릴 시간을 ①로 옮겨 나눌 뿐이다. */
+const STEP1_MICRO_MS = 3_000;
+const STEP1_MIN_MS = STEP1_MICRO_MS * 3;
+const PHOTO_STEP1_MIN_MS = STEP1_MICRO_MS * 3;
 /** ② 진행 막대가 맞출 예상 시간 — 사진 주인공은 GPU가 깨어나는 시간 포함(실측 콜드 62~75초, 웜 ~20초). */
-const DRAW_EXPECT_MS = 25_000;
+const DRAW_EXPECT_MS = 25_000 - STEP1_MIN_MS; // ① 동안 이미 그리고 있었다 — ② 막대는 남은 시간에 맞춘다
 const QUICK_REVEAL_LOOK_MS = 2_000; // [2026-10-10 편집장 «주인공 2초 보여 주고 바로 넘겨»]
-const PHOTO_DRAW_EXPECT_MS = 60_000;
+const PHOTO_DRAW_EXPECT_MS = 60_000 - PHOTO_STEP1_MIN_MS;
 
 type Step = "story" | "portrait" | "done";
 
@@ -121,7 +125,7 @@ const QuickBook = () => {
         if (!isSummaryUsable(summary) || !Array.isArray(summary.allAnswers)) throw new Error("quick summary unusable");
         setPieces(selectTheaterPieces(theaterPiecesFromMessages(theaterMessagesFromAnswers(summary.allAnswers))));
         const hold = step1Until - Date.now();
-        if (hold > 0) await new Promise((r) => setTimeout(r, hold));
+        if (hold > 0) await Promise.race([new Promise((r) => setTimeout(r, hold)), portraitP]);
         setStep("portrait");
 
         const portrait = await portraitP;
@@ -227,6 +231,7 @@ const QuickBook = () => {
     <main className="theme-night min-h-[100dvh] bg-background">
       <BookMakingSteps
         step={step === "story" ? 1 : 2}
+        step1MicroMs={STEP1_MICRO_MS}
         heroName={heroName}
         portraitUrl={revealUrl}
         language={start?.language}
