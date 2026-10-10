@@ -74,7 +74,7 @@ const QuickBook = () => {
    * [2026-10-09 편집장 «여기서부터 노래를 넣자 — 끄고 싶으면 버튼, 끄면 책에서도 꺼져 있게»]
    * 책 화면과 같은 BGM 훅·같은 음소거 키(`useSfx` · `lt-sfx-muted`). 시작 버튼 탭이 오디오 잠금을 이미 풀었다.
    */
-  const sfx = useSfx();
+  const sfx = useSfx({ startUnmuted: true });
   const isMobile = useIsMobile();
   const startedRef = useRef(false);
   /* 한 번만 읽는다 — 렌더마다 읽으면 effect 의존성이 매번 바뀐다. */

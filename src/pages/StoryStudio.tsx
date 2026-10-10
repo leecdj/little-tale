@@ -1181,7 +1181,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     })(),
   );
 
-  const sfx = useSfx();
+  const sfx = useSfx({ startUnmuted: true });
 
   // [감사 P1 B-1] 챗 음소거를 게임 오디오(신스 SFX·프로시저럴 BGM)에도 동기화.
   // setGameAudioMuted/setGameMusicMuted는 정의만 있고 호출부 0건이라, 부모가 끈 소리가

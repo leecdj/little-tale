@@ -25,8 +25,19 @@ import {
   type SfxCue,
 } from "@/lib/sfxCore";
 
-export function useSfx() {
-  const [muted, setMuted] = useState(() => readSfxMuted(localStorage));
+/**
+ * `startUnmuted` — 만드는 화면(챗·바로 만들기)은 **들어올 때마다 소리 켬**에서 시작한다(편집장 2026-10-11
+ * «디폴트로 항상 노래가 켜 있게»). 예전에 한 번 끈 기록이 폰에 남아 다음 책에서도 무음이던 것을 막는다.
+ * 그 화면 안에서 끄면 종전처럼 같은 키에 저장돼 이어지는 책 화면도 꺼진 채다.
+ */
+export function useSfx({ startUnmuted = false }: { startUnmuted?: boolean } = {}) {
+  const [muted, setMuted] = useState(() => {
+    if (startUnmuted) {
+      writeSfxMuted(localStorage, false);
+      return false;
+    }
+    return readSfxMuted(localStorage);
+  });
 
   const play = useCallback((cue: SfxCue) => {
     vibrateForCue(cue, navigator); // 햅틱은 음소거와 독립 (무음 환경에서도 타격감)

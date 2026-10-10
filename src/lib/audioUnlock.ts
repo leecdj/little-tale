@@ -197,6 +197,12 @@ export function pokeAudioKeeper(nowMs = Date.now()): void {
  * 전부 실패해도 graceful(탭 재생 fallback) — 본 흐름은 죽지 않는다.
  */
 export function unlockAudioOnGesture(): void {
+  // iOS 16.4+: 세션을 «재생»으로 선언 — 무음 스위치가 켜져 있어도 배경음악(WebAudio)이 들린다.
+  // 없으면 낭독(HTMLAudio)만 나오고 노래만 조용한 폰이 생긴다(편집장 실기기 2026-10-11). 미지원 브라우저는 무시.
+  try {
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
+  } catch { /* 보너스 */ }
   try {
     const silent = getSilentSrc();
     // 키퍼: 세션을 미디어 모드에 고정 (iOS는 백그라운드 전환 시 pause — 복귀 시 재가동)
