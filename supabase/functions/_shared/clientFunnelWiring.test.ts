@@ -97,7 +97,8 @@ test("계기판 3단계가 클라이언트 어딘가에서 발화된다 (출처 
   const joined = emitters.map((f) => read(join(repoRoot, f))).join("\n");
   for (const s of STAGES) {
     assert.ok(
-      joined.includes(`trackFunnel("${s}")`),
+      // [2026-10-10] 1분 결제창은 세션 1회 키를 함께 넘긴다(`QUICK_PAYWALL_DEDUP`) — 인자 둘인 호출도 발화다.
+      joined.includes(`trackFunnel("${s}")`) || joined.includes(`trackFunnel("${s}",`),
       `${s} 발화가 클라이언트 어디에도 없다 — DASHBOARD의 그 단계가 영원히 0이 된다. ` +
       `검사 대상: ${emitters.join(" · ")}`,
     );

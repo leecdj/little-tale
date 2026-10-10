@@ -221,7 +221,7 @@ test("차례에 든 단계는 전부 사람 말 이름을 갖는다 — 없으�
 });
 
 test("🔴 [정직] 퍼널 막대가 DB rank가 아니라 FUNNEL_CHAIN을 쓴다", () => {
-  assert.match(codeOnly, /funnelChainRows\(rows\)/, "퍼널 막대가 차례를 직접 매긴다");
+  assert.match(codeOnly, /funnelChainRows\(rows, chain\)/, "퍼널 막대가 차례를 직접 매긴다");
   assert.ok(
     !/rows\.filter\(\(r\) => r\.rank < 99\)/.test(codeOnly),
     "rank 99 필터가 되살아났다 — 챗 10문항이 통째로 사라지고 샛길이 단계로 들어온다",

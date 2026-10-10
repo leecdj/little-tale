@@ -16,6 +16,8 @@ import { isInternalDevice, isInternalSession, isNonProductionHost } from '@/lib/
  *    아니고(새 탭·새 세션은 다시 셈) 노이즈를 줄이는 수준이다.
  */
 
+import { isAutomatedVisitor } from './automatedVisitor';
+
 /** 프런트가 보고하는 단계 — 서버 화이트리스트(`_shared/clientFunnelStages.ts`)와 같아야 한다. */
 export type ClientFunnelStage =
   | 'landing_view'
@@ -27,6 +29,11 @@ export type ClientFunnelStage =
   | 'demo_opened'
   /** [2026-10-09] 샘플 동화책을 세 장 이상 넘겼다. */
   | 'demo_read'
+  /**
+   * [2026-10-10 마케팅 지시서 4절] 샘플을 세 장 넘게 읽은 세션이 **시작을 눌렀다**. 카운터는 합계라 «읽은 사람 중 몇 명이
+   * 시작했나»를 사후에 못 잇는다 — 그래서 클라가 같은 세션에서 둘을 이어 한 단계로 보낸다(`trackFunnel` 안).
+   */
+  | 'demo_then_start'
   /** [2026-10-08] 주인공 만들기 폼 첫 손대기(이름 입력 또는 모습 선택). */
   | 'creation_form_started'
   /** [2026-10-09] 이름 칸 첫 입력 — 서버 `clientFunnelStages.ts`의 같은 줄 주석. */
@@ -436,8 +443,24 @@ export function experimentArm(): string {
  *   버킷마다 잠그면 콜드(slow)와 웜(fast)이 **둘 다** 기록돼 분모가 부풀고,
  *   "몇 %의 세션이 빨랐나"에 답할 수 없게 된다. 생략하면 종전대로 단계 이름이 키다.
  */
+/**
+ * [2026-10-10 지시서 1-2] 1분 책 결제창은 로그인 전(`quick_lock_shown`)과 로그인 뒤(`paywall_shown`) 두 이름으로 쏜다 —
+ * 카카오 왕복 한 번에 둘 다 나가면 합칠 때 한 사람이 둘로 센다. 둘이 이 키를 같이 써서 **세션에 하나만** 나간다.
+ */
+export const QUICK_PAYWALL_DEDUP = 'quick_paywall_seen';
+
+/** 샘플을 세 장 넘게 읽은 세션 표식 — `demo_then_start`를 잇는 데만 쓴다(PII 아님). */
+const DEMO_READ_MARK = 'lt_demo_read_session';
+
 export function trackFunnel(stage: ClientFunnelStage, dedupKey?: string): void {
   try {
+    if (typeof navigator !== 'undefined' && isAutomatedVisitor(navigator.userAgent ?? '', navigator.webdriver === true)) return;
+    if (stage === 'demo_read') {
+      try { sessionStorage.setItem(DEMO_READ_MARK, '1'); } catch { /* noop */ }
+    }
+    if (stage === 'story_start_clicked') {
+      try { if (sessionStorage.getItem(DEMO_READ_MARK) === '1') trackFunnel('demo_then_start'); } catch { /* noop */ }
+    }
     /* [2026-10-09 편집장] 운영자 기기는 세지 않는다(`internalAccount.ts`) — 합계 카운터라 나중에 못 뺀다. */
     if (isInternalDevice()) return;
     /* [2026-10-09 정합 감사] 로컬 개발 서버·Vercel 미리보기는 실서비스 카운터에 올리지 않는다. */

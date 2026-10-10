@@ -36,7 +36,7 @@ import {
   type MarketRow, type QualityStats, type QuestionRow, type Range, type SourceFunnelRow, type ThemeRow,
   type UnitEconomics, type UserStats, type Verdict,
 } from '@/lib/adminDashboard';
-import { biggestDropoff, funnelChainRows, funnelSideRows } from '@/lib/funnelChain';
+import { biggestDropoff, funnelChainRows, funnelSideRows, FUNNEL_CHAIN, FUNNEL_CHAIN_QUICK, withQuickPaywallSeen } from '@/lib/funnelChain';
 import { groupByChannel, measuredSteps, rowBottleneck, startRate, MIN_VISITS_FOR_VERDICT } from '@/lib/sourceFunnel';
 import { rankBarSort, rankBarTop, rankBarWidth } from '@/lib/rankBars';
 import { shouldRefetchOnReturn } from '@/lib/adminRefresh';
@@ -334,14 +334,17 @@ function Section({
  * 색에 의미를 실으면 안 된다. **길이**가 값을 지고, **굵기·아이콘**이 강조를 진다.
  */
 function FunnelBars({
-  rows, worst,
+  rows, worst, chain = FUNNEL_CHAIN, showSides = true,
 }: {
   rows: FunnelStageRow[];
   worst: { from: string; to: string; lostPct: number } | null;
+  /** [2026-10-10 지시서 1-2] 어느 길의 차례인가 — 15분(`FUNNEL_CHAIN`) · 1분(`FUNNEL_CHAIN_QUICK`). */
+  chain?: readonly string[];
+  showSides?: boolean;
 }) {
   // 🔴 DB rank가 아니라 `FUNNEL_CHAIN`이 차례를 정한다 — 그 이유는 adminDashboard.ts에.
-  const ordered = funnelChainRows(rows);
-  const sides = funnelSideRows(rows);
+  const ordered = funnelChainRows(rows, chain);
+  const sides = showSides ? funnelSideRows(rows) : [];
   if (ordered.length === 0) return <Empty what="방문·질문·결제" />;
   const top = Math.max(1, ordered[0].total);
 
@@ -438,9 +441,16 @@ function SourceLine({
         </span>
       </div>
       <p className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground break-keep">
-        {[cell('visits', '방문'), cell('engaged', '머묾'), cell('start', '시작'), cell('paywall', '결제벽'), cell('paid', '결제')].join(' → ')}
+        {[cell('visits', '방문'), cell('engaged', '머묾'), cell('start', '시작'), cell('paywall', '결제창'), cell('paid', '결제')].join(' → ')}
         {row.demo > 0 ? ` · 데모 ${row.demo}` : ''}
       </p>
+      {/* [2026-10-10 지시서 1-4] 두 입구 — 광고 손님은 대부분 1분 길로 간다(챗 결제벽만 세면 늘 0으로 보였다). */}
+      {(row.quick_chosen ?? 0) + (row.together_chosen ?? 0) > 0 && (
+        <p className="font-mono text-[11px] tabular-nums text-muted-foreground break-keep">
+          1분: 고름 {row.quick_chosen ?? 0} → 책 {row.quick_ready ?? 0} → 결제창 {row.quick_paywall ?? 0}
+          {' · '}15분: 고름 {row.together_chosen ?? 0} → 결제벽 {row.chat_paywall ?? 0}
+        </p>
+      )}
       {b && (
         <p className="flex items-center gap-1 text-[11px] font-bold text-destructive break-keep">
           <TrendingDown className="h-3 w-3 shrink-0" aria-hidden />
@@ -656,6 +666,8 @@ const AdminDashboard = () => {
   }, [kpi]);
 
   const drop = useMemo(() => biggestDropoff(funnel), [funnel]);
+  const funnelQuick = useMemo(() => withQuickPaywallSeen(funnel), [funnel]);
+  const dropQuick = useMemo(() => biggestDropoff(funnelQuick, FUNNEL_CHAIN_QUICK), [funnelQuick]);
   const funnelTotal = (stage: string) => funnel.find((r) => r.stage === stage)?.total ?? 0;
   const sourceGroups = useMemo(() => groupByChannel(sources), [sources]);
   const sourceMeasured = useMemo(() => measuredSteps(sources), [sources]);
@@ -959,7 +971,9 @@ const AdminDashboard = () => {
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <KpiCard label="홈 방문" sub={`${rangeLabel} · 첫 화면을 본 사람`} value={String(kpi?.funnel?.landing_view ?? 0)} />
           <KpiCard label="시작 누름" sub="만들기를 누른 사람" value={String(kpi?.funnel?.story_start_clicked ?? 0)} />
-          <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`결제 실패 ${pct(kpi?.payment?.fail_rate ?? null)}`} />
+          {/* [2026-10-10 지시서 1-5] «결제 실패 100%»가 «결제가 다 실패하고 있다»로 읽혔다 — 실제는 7일 동안 운영자 아닌 주문이
+              실패 1건뿐이었다. 비율 옆에 건수를 같이 적는다(작은 분모의 비율은 혼자 두면 겁을 준다). */}
+          <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`결제 실패 ${kpi?.payment?.failed ?? 0}건 / 끝난 주문 ${(kpi?.payment?.confirmed ?? 0) + (kpi?.payment?.failed ?? 0)}건 · 운영자 제외`} />
           <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} sub={`${rangeLabel} 결제 완료분`} />
         </div>
         </>)}
@@ -968,7 +982,7 @@ const AdminDashboard = () => {
         <SectionIndex titles={['손님이 지나가는 순서', '광고별로 어디서 새나', '몇 번째 질문에서 지치나', '아이가 게임을 직접 만지나', '어떤 이야기를 고르나']} />
         {/* 🔴 되살린 둘(검수 지적 2026-10-07) — 탭을 가르며 조용히 증발했었다. */}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <KpiCard label="책 화면 열림" sub="책이 그려질 수 있게 된 순간" value={String(kpi?.funnel?.preview_reached ?? 0)} />
+          <KpiCard label="책 화면 열림" sub={`1분 무료 장 포함 · 1분 책 완성 ${funnelTotal('quick_book_ready')}`} value={String(kpi?.funnel?.preview_reached ?? 0)} />
           <KpiCard label="만들다 멈춘 책" sub="아직 끝내지 않은 것" value={String(kpi?.stories?.in_progress ?? 0)} />
           {/* [2026-10-09 정합 감사] 「고른 이야기 가짓수」(늘 6 근처 — 판단이 안 나온다)·「들어온 길」(꼬리표 개수 — 같은 이유)을
               랜딩 안쪽 두 칸으로 바꿨다. 광고 방문 99%가 시작을 안 누르는데 «머물렀나·데모를 봤나»가 그 답의 첫 갈림이다. */}
@@ -977,8 +991,11 @@ const AdminDashboard = () => {
         </div>
         <Section
           title="손님이 지나가는 순서" range={rangeLabel}
-          note="한 사람을 한 번만 셉니다. 칸 사이 숫자는 그 사이에서 그만둔 비율이에요. 결제는 챗 5번째 질문 앞에서, 책 화면은 결제한 사람만 엽니다."
+          note="한 사람을 한 번만 셉니다. 칸 사이 숫자는 그 사이에서 그만둔 비율이에요. 두 입구를 따로 줄 세웁니다 — 섞으면 가짜 구멍이 생겨요. 결제 시작·완료는 두 길 합계이고, 입구 선택 칸은 10/9부터 셉니다."
         >
+          <p className="mb-1 text-xs font-bold text-foreground">1분 길 — 부모가 골라 바로 받기</p>
+          <FunnelBars rows={funnelQuick} worst={dropQuick} chain={FUNNEL_CHAIN_QUICK} showSides={false} />
+          <p className="mb-1 mt-4 text-xs font-bold text-foreground">15분 길 — 아이와 챗으로 만들기</p>
           <FunnelBars rows={funnel} worst={drop} />
           <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
             여기 숫자는 <b className="text-foreground">사람 수</b>입니다(한 사람을 한 번만 셉니다).
@@ -997,7 +1014,7 @@ const AdminDashboard = () => {
           */}
         <Section
           title="광고별로 어디서 새나"
-          note="링크 꼬리표(?src=…)마다 방문 → 머묾 → 시작 → 결제벽 → 결제. 굵은 줄이 그 광고의 가장 큰 구멍이에요."
+          note="링크 꼬리표(?src=…)마다 방문 → 머묾 → 시작 → 결제창(1분 결제창 + 15분 챗 결제벽) → 결제. 아랫줄은 두 입구를 따로 봅니다. 굵은 줄이 그 광고의 가장 큰 구멍이에요."
           range={rangeLabel}
           right={sources.length ? `꼬리표 ${sources.length}개` : undefined}
         >

@@ -15,6 +15,8 @@ export interface SourceFunnelRow {
   source: string; visits: number; engaged: number; demo: number; cta: number; form: number;
   start: number; paywall: number; pay_started: number; paid: number; revenue: number;
   first_seen: string | null;
+  /** [2026-10-10 지시서 1-4] 1분 길 칸 — `paywall`은 이제 두 길 합(챗 결제벽 + 1분 결제창). */
+  quick_chosen?: number; together_chosen?: number; quick_ready?: number; quick_paywall?: number; chat_paywall?: number;
 }
 
 export type ChannelId = 'meta' | 'organic' | 'direct' | 'share' | 'new' | 'other';
@@ -52,7 +54,7 @@ export const SOURCE_STEPS = [
   { key: 'visits', label: '방문' },
   { key: 'engaged', label: '머묾' },
   { key: 'start', label: '시작' },
-  { key: 'paywall', label: '결제벽' },
+  { key: 'paywall', label: '결제창' },
   { key: 'paid', label: '결제' },
 ] as const;
 type StepKey = (typeof SOURCE_STEPS)[number]['key'];
@@ -90,6 +92,7 @@ export function measuredSteps(rows: readonly SourceFunnelRow[]): Set<StepKey> {
 
 const ZERO: Omit<SourceFunnelRow, 'source' | 'first_seen'> = {
   visits: 0, engaged: 0, demo: 0, cta: 0, form: 0, start: 0, paywall: 0, pay_started: 0, paid: 0, revenue: 0,
+  quick_chosen: 0, together_chosen: 0, quick_ready: 0, quick_paywall: 0, chat_paywall: 0,
 };
 
 export function sumRows(source: string, rows: readonly SourceFunnelRow[]): SourceFunnelRow {

@@ -78,7 +78,7 @@ import {
   paidDeliveryBase,
 } from "@/lib/previewAsync";
 import { cameFromLibrary } from "@/lib/previewEntry";
-import { trackFunnel } from "@/lib/funnelClient";
+import { trackFunnel, QUICK_PAYWALL_DEDUP } from "@/lib/funnelClient";
 import { trackLatency, perfNow } from "@/lib/perfTrack";
 import { resolvePayGate } from "@/lib/payStepGate";
 import { useAuth } from "@/hooks/useAuth";
@@ -2464,7 +2464,7 @@ const PreviewStory = () => {
     const quickDraft = !routeStoryId && !sessionStorage.getItem("dbStoryId") ? readQuickDraft(sessionStorage, Date.now()) : null;
     if (quickDraft) setQuickPayFlow(true);
     if (gate === "login" && quickDraft) {
-      trackFunnel("quick_lock_shown");
+      trackFunnel("quick_lock_shown", QUICK_PAYWALL_DEDUP);
       setShowPayModal(true); // 무세션 — 시트가 «카카오로 계속하고 결제»를 보인다(`loginFirst`)
       return;
     }
@@ -2508,13 +2508,13 @@ const PreviewStory = () => {
         if (made.portraitUrl && vab?.visualAnchor) vab.visualAnchor.selectedImageUrl = made.portraitUrl;
         quickPersistingRef.current = false;
         setShowPayModal(true);
-        trackFunnel("paywall_shown");
+        trackFunnel("paywall_shown", QUICK_PAYWALL_DEDUP);
       })();
       return;
     }
     setShowPayModal(true);
     // 가입 벽 손실의 분모 — 여기까지 온 사람 중 몇 명이 결제로 가는지가 재설계의 유일한 근거다.
-    trackFunnel("paywall_shown");
+    trackFunnel("paywall_shown", QUICK_PAYWALL_DEDUP);
   };
 
   // [P0-5] 세션 확정 전에 눌린 CTA를 여기서 이어받는다. 사용자에게는 "눌렀더니 조금 뒤 열렸다"로

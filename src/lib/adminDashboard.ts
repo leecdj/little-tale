@@ -340,18 +340,21 @@ export const STAGE_LABEL: Record<string, string> = {
   landing_engaged: '10초 넘게 머묾',
   demo_opened: '샘플 동화책 열어 봄',
   demo_read: '샘플 동화책 3장 넘김',
+  demo_then_start: '샘플 읽고 시작 누름',
   chat_paywall_shown: '챗 결제벽 봄',
   chat_paywall_login_started: '결제벽에서 로그인하러 감',
   chat_paywall_login_done: '결제벽 로그인 마침',
   creation_form_started: '주인공 만들기 시작',
   name_entered: '이름 적음',
-  quick_mode_chosen: '「지금 바로 동화 받기」 고름',
-  together_mode_chosen: '「아이와 함께 만들기」 고름',
+  quick_mode_chosen: '「1분 바로 받기」 고름',
+  together_mode_chosen: '「15분 아이가 직접」 고름',
   quick_book_ready: '1분 동화 완성(책 화면으로)',
+  /** [2026-10-10 지시서 1-2] 화면 전용 합계 칸 — 로그인 전·뒤 1분 결제창(`funnelChain.ts` QUICK_PAYWALL_SEEN). */
+  quick_paywall_seen: '1분 결제창 봄',
   checkout_opened: '결제 시트 열림',
   checkout_gate_passed: '부모 확인 통과',
-  quick_lock_shown: '1분 동화 — 로그인 안내 보임',
-  quick_lock_login: '1분 동화 — 로그인 누름',
+  quick_lock_shown: '1분 결제창 봄(로그인 전)',
+  quick_lock_login: '1분 결제창에서 카카오 누름',
   story_start_clicked: '시작 누름',
   chat_gate_blocked: '로그인 벽에 막힘',
   chat_gate_returned: '로그인하고 돌아옴',
@@ -365,8 +368,10 @@ export const STAGE_LABEL: Record<string, string> = {
    * (`clientFunnelStages.ts`의 「preview_reached는 결제 후 미리보기 화면 도달」과 같은 사실).
    * 발사 조건도 「3쪽이 떴다」가 아니라 「책이 그려질 수 있게 됐다」다(PreviewStory, ADR-0045).
    */
-  preview_reached: '책 화면 열림',
-  paywall_shown: '책 뒤 결제창(은퇴)',
+  /* [2026-10-10 지시서 1-3] 1분 모드는 **결제 전에** 책 미리보기를 연다 — 이제 «결제한 사람만»이 아니다. */
+  preview_reached: '책 화면 열림(1분 무료 장 포함)',
+  /* [2026-10-10 지시서 1-2] 은퇴하지 않았다 — 1분 책 결제창이 (로그인 뒤) 열릴 때 쏜다. */
+  paywall_shown: '1분 결제창 봄(로그인 뒤)',
   account_created: '계정 만듦',
   payment_started: '결제 시작',
   payment_confirmed: '결제 완료',

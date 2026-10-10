@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   FUNNEL_CHAIN, FUNNEL_SIDE_BRANCHES, funnelChainRows, funnelSideRows,
+  FUNNEL_CHAIN_QUICK, QUICK_PAYWALL_SEEN, withQuickPaywallSeen,
   biggestDropoff, type FunnelStageRow,
 } from "./funnelChain.ts";
 
@@ -76,7 +77,8 @@ test("🔴 [2026-10-09] 결제는 챗 안에서, 책 화면은 결제 뒤 — �
   const idx = (s: string) => FUNNEL_CHAIN.indexOf(s);
   assert.ok(idx('chat_paywall_shown') > idx('story_start_clicked'), "챗 결제벽이 시작보다 앞이다");
   assert.ok(idx('payment_confirmed') > idx('chat_paywall_shown'), "결제가 결제벽보다 앞이다");
-  assert.ok(idx('preview_reached') > idx('payment_confirmed'), "책 화면이 결제보다 앞이다 — 결제 없이는 못 연다");
+  // [2026-10-10 지시서 1-3] 1분 책은 **결제 전에** 책 화면(무료 장)을 연다 — `preview_reached`는 이제 차례가 아니라 옆길이다.
+  assert.ok(!FUNNEL_CHAIN.includes('preview_reached'), "책 화면 열림이 차례에 있다 — 1분 미리보기가 섞여 «결제 뒤» 칸이 아니다");
   assert.ok(!FUNNEL_CHAIN.includes('paywall_shown'), "은퇴한 페이월이 차례에 있다 — 0에 가까워 가짜 구멍이 선다");
   // 실측 모양(10/6~10/9): 책 화면 23 → 결제창 1이 「96% 그만둠」으로 뜨던 자리.
   const d = biggestDropoff([
@@ -91,4 +93,13 @@ test("데모·결제벽 로그인은 옆길이다 — 모두가 거치는 칸이
   for (const s of ['landing_engaged', 'demo_opened', 'demo_read', 'chat_paywall_login_started', 'chat_paywall_login_done']) {
     assert.ok(FUNNEL_SIDE_BRANCHES.includes(s), `${s}가 옆길에 없다`);
   }
+});
+
+test("🔴 [2026-10-10 지시서 1-2] 1분 길은 따로 줄 선다 — 1분 결제창은 로그인 전·뒤 합계", () => {
+  assert.ok(FUNNEL_CHAIN.includes("together_mode_chosen") && !FUNNEL_CHAIN.includes("quick_mode_chosen"), "15분 길에 1분 손님이 섞인다");
+  const q = FUNNEL_CHAIN_QUICK;
+  assert.ok(q.indexOf("quick_mode_chosen") < q.indexOf("quick_book_ready") && q.indexOf("quick_book_ready") < q.indexOf(QUICK_PAYWALL_SEEN));
+  const rows = withQuickPaywallSeen([row("quick_lock_shown", 3, 18), row("paywall_shown", 2, 19)]);
+  assert.equal(rows.find((r) => r.stage === QUICK_PAYWALL_SEEN)!.total, 5);
+  for (const s of FUNNEL_SIDE_BRANCHES) assert.ok(!q.includes(s), `${s}이 1분 길 차례에도 옆길에도 있다`);
 });

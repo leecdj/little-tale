@@ -47,15 +47,44 @@ export interface FunnelStageRow { stage: string; total: number; rank: number }
  *    섞인 구간에선 「방문 → 머묾」이 가짜 가장 큰 구멍으로 뜬다. 옆길로 보이고, 광고별 표는 `measuredSteps`로 막는다.
  *    데이터가 한 주 쌓이면 차례로 올려도 된다.
  */
+/*
+ * ## 🔴 [2026-10-10 마케팅 지시서 1-2] **두 길을 따로 줄 세운다**
+ * ADR-0067로 입구가 둘(1분 · 15분)이 되면서, 한 막대에 섞으면 «시작 누름 → 챗 결제벽»이 1분 손님까지 분모에 넣어
+ * 가짜 구멍을 만들었다. 그래서 15분 길(`FUNNEL_CHAIN`)과 1분 길(`FUNNEL_CHAIN_QUICK`)을 나눈다.
+ * - `preview_reached`는 차례에서 뺐다 — 1분 책은 **결제 전에** 책 화면(미리보기)을 연다. 이제 «결제한 사람의 책 열림»이 아니다.
+ * - 결제 시작·결제 완료는 **두 길 합계**다(결제 원장에 길 구분이 없다) — 화면 안내문이 말한다.
+ * - 입구 선택 칸(`together_mode_chosen` · `quick_mode_chosen`)은 10/9부터 셌다 — 그 전이 섞인 구간에선 «시작 → 고름»이
+ *   가짜 구멍으로 뜬다(화면 안내문 · 「10/9부터」로 볼 것).
+ */
 export const FUNNEL_CHAIN: readonly string[] = [
   'landing_view',
   'creation_form_started',
   'story_start_clicked',
+  'together_mode_chosen',
   'chat_paywall_shown',
   'payment_started',
   'payment_confirmed',
-  'preview_reached',
 ];
+
+/** 1분 길의 «결제창 봄» — 로그인 전(`quick_lock_shown`)과 로그인 뒤(`paywall_shown`)를 합친 화면 전용 칸(클라가 세션에 하나만 보낸다). */
+export const QUICK_PAYWALL_SEEN = 'quick_paywall_seen';
+
+export const FUNNEL_CHAIN_QUICK: readonly string[] = [
+  'landing_view',
+  'creation_form_started',
+  'story_start_clicked',
+  'quick_mode_chosen',
+  'quick_book_ready',
+  QUICK_PAYWALL_SEEN,
+  'payment_started',
+  'payment_confirmed',
+];
+
+/** DB 행에 1분 결제창 합계 행을 더한다(`quick_lock_shown` + `paywall_shown`). */
+export function withQuickPaywallSeen(rows: FunnelStageRow[]): FunnelStageRow[] {
+  const sum = rows.filter((r) => r.stage === 'quick_lock_shown' || r.stage === 'paywall_shown').reduce((a, r) => a + r.total, 0);
+  return [...rows.filter((r) => r.stage !== QUICK_PAYWALL_SEEN), { stage: QUICK_PAYWALL_SEEN, total: sum, rank: 19 }];
+}
 
 /**
  * 퍼널 **옆**에 붙는 샛길 — 단계가 아니다. 차례에 끼우면 이탈률 계산이 거짓말을 한다.
@@ -69,15 +98,15 @@ export const FUNNEL_SIDE_BRANCHES: readonly string[] = [
   'landing_engaged',
   /** [2026-10-09] 이름 적음 — 테마 탭(주인공 만들기 시작)과 시작 사이의 칸. 데이터가 쌓이면 차례로 올린다(배포 첫날 가짜 구멍 방지). */
   'name_entered',
-  /** [2026-10-09] 입구 선택(A/B)과 A 책 완성 — 모두가 거치는 칸이 아니다. */
-  'quick_mode_chosen',
-  'together_mode_chosen',
-  'quick_book_ready',
-  /** [2026-10-09] 결제 벽 안쪽 — 결제 시트 열림 · 부모 확인 통과 · 1분 모드 로그인 안내(보임/누름). */
+  /** [2026-10-09] 결제 벽 안쪽 — 결제 시트 열림 · 부모 확인 통과 · 1분 결제창에서 카카오 누름.
+   *  (입구 선택·1분 책 완성·1분 결제창은 2026-10-10부터 두 길의 **차례**다 — 위 `FUNNEL_CHAIN_QUICK`.) */
   'checkout_opened',
   'checkout_gate_passed',
-  'quick_lock_shown',
   'quick_lock_login',
+  /** [2026-10-10] 샘플을 읽은 세션이 시작을 눌렀다 — `demo_read` 대비 비율이 «샘플이 시작으로 이어지나». */
+  'demo_then_start',
+  /** [2026-10-10] 책 화면 열림 = 1분 책 미리보기 + 결제한 책. 이제 결제 뒤 단계가 아니라 옆길이다. */
+  'preview_reached',
   'landing_cta_clicked',
   /** [2026-10-09] 데모(샘플 동화책)는 모두가 거치는 칸이 아니다 — 열어 본 사람·세 장 넘긴 사람. */
   'demo_opened',
@@ -96,13 +125,11 @@ export const FUNNEL_SIDE_BRANCHES: readonly string[] = [
   /** [2026-10-09] 결제벽에서 로그인하러 간 사람·로그인하고 온 사람 — 결제벽의 옆길. */
   'chat_paywall_login_started',
   'chat_paywall_login_done',
-  /** [2026-10-09] 은퇴한 «미리보기 뒤 페이월» — 과거 구간에만 값이 있다. */
-  'paywall_shown',
 ];
 
 /** 차례대로 정렬하고 샛길·미등재를 뺀다. 화면과 판정이 **같은 줄 세우기**를 쓰게 하는 한 곳. */
-export function funnelChainRows(rows: FunnelStageRow[]): FunnelStageRow[] {
-  const order = new Map(FUNNEL_CHAIN.map((s, i) => [s, i]));
+export function funnelChainRows(rows: FunnelStageRow[], chain: readonly string[] = FUNNEL_CHAIN): FunnelStageRow[] {
+  const order = new Map(chain.map((s, i) => [s, i]));
   return rows
     .filter((r) => order.has(r.stage))
     .sort((a, b) => order.get(a.stage)! - order.get(b.stage)!);
@@ -115,8 +142,8 @@ export function funnelSideRows(rows: FunnelStageRow[]): FunnelStageRow[] {
     .filter((r): r is FunnelStageRow => !!r && r.total > 0);
 }
 
-export function biggestDropoff(rows: FunnelStageRow[]): { from: string; to: string; lostPct: number } | null {
-  const ordered = funnelChainRows(rows);
+export function biggestDropoff(rows: FunnelStageRow[], chain: readonly string[] = FUNNEL_CHAIN): { from: string; to: string; lostPct: number } | null {
+  const ordered = funnelChainRows(rows, chain);
   let worst: { from: string; to: string; lostPct: number } | null = null;
   for (let i = 0; i < ordered.length - 1; i++) {
     const a = ordered[i];

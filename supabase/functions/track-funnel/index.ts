@@ -4,6 +4,7 @@ import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { isInternalRequest } from "../_shared/internalAccounts.ts";
+import { isAutomatedUserAgent } from "../_shared/automatedVisitor.ts";
 import { normalizeClientFunnelInput } from "../_shared/clientFunnelStages.ts";
 import { admitFunnelSource } from "../_shared/funnelSourceAdmit.ts";
 import { enforceRateLimit, type Limits } from "../_shared/rateLimit.ts";
@@ -55,7 +56,8 @@ const FUNNEL_LIMITS: Limits = { global: 50000, ip: 300, story: 1000 };
  */
 serve(async (req) => {
   /* 운영자 본인 계정 요청은 퍼널 카운터에 올리지 않는다(2026-10-09 편집장 — `_shared/internalAccounts.ts`). */
-  const skipFunnel = isInternalRequest(req);
+  /* [2026-10-10 지시서 1-6] 크롤러(메타 링크 점검 등)는 운영자처럼 세지 않는다 — 클라가 먼저 거르고 여기서 한 번 더. */
+  const skipFunnel = isInternalRequest(req) || isAutomatedUserAgent(req.headers.get("user-agent"));
   const cors = handleCors(req);
   if (cors) return cors;
 

@@ -38,6 +38,8 @@ export const CLIENT_FUNNEL_STAGES = [
   "landing_engaged",
   "demo_opened",
   "demo_read",
+  /** [2026-10-10 마케팅 지시서 4절] 샘플을 세 장 넘게 읽은 세션이 시작을 눌렀다(클라가 같은 세션에서 이어 보낸다). */
+  "demo_then_start",
   /** [2026-10-08] 시작 폼에 처음 손을 댔다 — 테마 먼저 흐름에선 1단계 테마 고르기, 아니면 이름·모습 입력. 폼 자체의 이탈 분모. */
   "creation_form_started",
   /**

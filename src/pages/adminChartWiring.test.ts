@@ -124,8 +124,9 @@ test("🔴 표를 막대로 바꿀 때 열이 사라지지 않았다 — 책 열
   assert.equal((code.match(/columns=\{\['책 열림', '결제', '산 비율'\]\}/g) ?? []).length, 1,
     "시장에서 「책 열림」 열이 사라졌다");
   // 🔴 머리글만 보고 끝내지 않는다 — `cells`가 머리글보다 짧으면 RankBars가 `—`로 조용히 채운다.
-  // [2026-10-09] 유입경로 줄은 방문·머묾·시작·결제벽·결제 다섯 칸을 다 그린다.
-  for (const cell of ["cell('visits', '방문')", "cell('engaged', '머묾')", "cell('start', '시작')", "cell('paywall', '결제벽')", "cell('paid', '결제')"]) {
+  // [2026-10-09] 유입경로 줄은 방문·머묾·시작·결제창·결제 다섯 칸을 다 그린다.
+  // [2026-10-10 지시서 1-4] «결제벽» → «결제창»: 이제 두 길 합(1분 결제창 + 15분 챗 결제벽).
+  for (const cell of ["cell('visits', '방문')", "cell('engaged', '머묾')", "cell('start', '시작')", "cell('paywall', '결제창')", "cell('paid', '결제')"]) {
     assert.ok(code.includes(cell), `광고별 줄의 칸이 안 그려진다: ${cell}`);
   }
   for (const cell of ["String(m.previews)", "String(m.payments)", "pct(m.conversion)"]) {
