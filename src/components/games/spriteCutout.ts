@@ -61,7 +61,16 @@ function opaqueBounds(ctx: CanvasRenderingContext2D, w: number, h: number) {
   let maxY = -1;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      if (d[(y * w + x) * 4 + 3] > 24) {
+      const i = (y * w + x) * 4;
+      if (d[i + 3] > 24) {
+        /* [2026-10-10 편집장 «사진 주인공이 오른쪽으로 쏠려 있다»] 실측: 사진 엔진 그림의 **바닥 그림자**(불투명한 옅은 회색)가
+           왼쪽 끝까지 깔려 상자 x가 0이 됐다(마법사·요정·고양이 3장 모두) → 상자 가운데에 맞추니 주인공이 오른쪽으로 밀렸다.
+           발치(아래 15%)의 **무채색 옅은 회색**만 상자 계산에서 뺀다 — 지팡이·꼬리·신발처럼 색이 있는 것은 그대로 들어온다. */
+        if (y > h * 0.85) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if (mx - mn < 18 && mn > 140) continue;
+        }
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;

@@ -29,7 +29,9 @@ const COPY: Record<Lang, { steps: readonly [string, string, string]; micro: read
     reveal: "주인공이 나왔어요!",
     soundOn: "배경음악 켜기",
     soundOff: "배경음악 끄기",
-    hint: "1분쯤 걸려요. 화면을 닫지 말아 주세요.",
+    /* [2026-10-10 편집장 «1분 동안 보고 있으라는 건가 — 나갔다 와도 돼야»] 그림은 서버가 그리고, 돌아오면 이어서 보여 준다.
+       창을 «닫으면» 처음부터라 그것만 말한다. */
+    hint: "다른 앱을 봐도 괜찮아요. 돌아오면 이어서 보여 드려요.",
     photoNote: "사진은 그림이 나오면 바로 지워요",
   },
   en: {
@@ -39,7 +41,7 @@ const COPY: Record<Lang, { steps: readonly [string, string, string]; micro: read
     reveal: "Here's your hero!",
     soundOn: "Turn music on",
     soundOff: "Turn music off",
-    hint: "About a minute. Please keep this screen open.",
+    hint: "Feel free to switch apps. We'll pick up when you're back.",
     photoNote: "Your photo is deleted as soon as the picture is drawn",
   },
 };

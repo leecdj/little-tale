@@ -16,6 +16,7 @@ import { START_COPY, CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, startLang } f
 import { ChildPhotoSlot } from '@/components/ChildPhotoSlot';
 import { isChildPhotoEnabled } from '@/lib/childPhotoFlag';
 import { saveChildPhoto } from '@/lib/childPhotoStore';
+import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { isCompanionChatEnabled } from '@/lib/companionFlag';
 // [S14] 선택지 데이터·하이드레이션 로직은 순수 lib — 컴포넌트 테스트 인프라 부재 보완
@@ -391,6 +392,9 @@ className="sm:min-h-[88px] sm:p-2"
                         if (!localCharacter.name?.trim()) { el?.focus(); el?.scrollIntoView({ block: "center", behavior: "smooth" }); }
                         return;
                       }
+                      /* [2026-10-10 편집장 실기 «스텝에서 노래가 안 들린다»] iOS는 소리를 **탭 그 순간**에만 열어 준다 —
+                         대기 화면에서 BGM을 켜면 제스처 밖이라 막혔다. 챗 시작 게이트(ChatStartGate)와 같은 해제를 여기서. */
+                      unlockAudioOnGesture();
                       o.go();
                     }}
                     /* [2026-10-09 편집장 «처음부터 클릭되어 있는 것처럼 보인다 — 잘 보여도 그렇게 되면 안 된다»]

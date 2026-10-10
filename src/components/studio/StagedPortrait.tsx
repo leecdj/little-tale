@@ -136,6 +136,12 @@ export const StagedPortrait = ({
   backdrop = "scene",
 }: StagedPortraitProps) => {
   const [sprite, setSprite] = useState<SpriteState>({ phase: "loading" });
+  const [loadingTooLong, setLoadingTooLong] = useState(false);
+  useEffect(() => {
+    setLoadingTooLong(false);
+    const id = window.setTimeout(() => setLoadingTooLong(true), 1200);
+    return () => window.clearTimeout(id);
+  }, [portraitUrl]);
   /** 0=무대, 1=폴백 배경, 2=배경 없음(순백 카드로 진다) */
   const [bgStep, setBgStep] = useState<0 | 1 | 2>(0);
 
@@ -184,7 +190,9 @@ export const StagedPortrait = ({
      원인: 누끼(cutoutPortraitSprite)를 만드는 동안 아래 «plain» 분기가 **흰 배경 초상 그대로** 그렸다가 무대판으로 갈아탔다.
      처방: 누끼 중에는 **자리만 잡고 아무것도 그리지 않는다**(같은 비율 · 보이지 않음). 연출 클래스(ww-portrait-draw)도 이때는 안 단다 —
      무대판이 준비되는 순간 같은 DOM 노드에 클래스가 붙어 그리는 연출이 **한 번만** 돈다. 누끼 실패일 때만 plain. */
-  if (sprite.phase === "loading" && bgSrc) {
+  /* [2026-10-10 편집장 «작가님의 동화 주인공이 안 보였다»] 누끼가 오래 걸리는 기기(느린 폰)에서 «보이지 않음»이 길어지면
+     리빌 시간이 다 지나도록 얼굴을 못 본다 → 1.2초가 넘으면 원본(plain)이라도 보여 준다(누끼가 끝나면 그때 무대판으로). */
+  if (sprite.phase === "loading" && bgSrc && !loadingTooLong) {
     return (
       <div
         className="relative w-full rounded-2xl invisible"
