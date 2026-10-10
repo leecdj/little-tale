@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { prepareChildPhoto } from "@/lib/childPhotoPrep";
-import { checkChildPhoto, warmChildPhotoEngine, type PhotoVerdict } from "@/lib/childPhotoCheck";
+import { checkChildPhoto, type PhotoVerdict } from "@/lib/childPhotoCheck";
+import { startChildPhotoBase, dropChildPhotoBase } from "@/lib/childPhotoBase";
 import { START_COPY, type StartLang } from "@/lib/landingStartCopy";
 
 /**
@@ -54,7 +55,8 @@ export function ChildPhotoSlot({
           try {
             const prepared = await prepareChildPhoto(file);
             const verdict = await checkChildPhoto(prepared);
-            if (verdict === "ok") { onChange(prepared); warmChildPhotoEngine(); }
+            /* [2026-10-10] 통과한 순간 ①(기본 주인공)을 미리 그리기 시작 — GPU도 이걸로 깬다(`childPhotoBase.ts`). */
+            if (verdict === "ok") { onChange(prepared); startChildPhotoBase(prepared); }
             else { setReject(verdict); onChange(undefined); }
           } catch {
             onChange(undefined);
@@ -68,7 +70,7 @@ export function ChildPhotoSlot({
           <img src={value} alt={copy.photoAlt} className="absolute inset-0 h-full w-full object-cover" />
           <button
             type="button"
-            onClick={() => onChange(undefined)}
+            onClick={() => { dropChildPhotoBase(); onChange(undefined); }}
             aria-label={copy.photoRemove}
             className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white"
           >

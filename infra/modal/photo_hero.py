@@ -133,10 +133,14 @@ def _whiten(img):
     return Image.fromarray(a)
 
 
+# [2026-10-10 편집장 «사진 주인공이 너무 느리다»] GPU 메모리 스냅샷 — 모델이 올라간 상태를 떠 두고 깨어날 때 복원한다.
+# 실측(별도 시험 앱): 콜드 62~75초 → 복원 36초(그리기 19초 포함). ⚠️ 배포할 때마다 첫 콜드에서 스냅샷을 새로 뜬다(~4분) —
+# 배포 직후 한 번 호출해 미리 떠 둘 것(손님이 그 4분을 맞지 않게).
 @app.cls(image=image, gpu="H100", volumes={"/cache": vol}, timeout=600, scaledown_window=300,
-         max_containers=2, secrets=[modal.Secret.from_name("lt-photo-hero")])
+         max_containers=2, secrets=[modal.Secret.from_name("lt-photo-hero")],
+         enable_memory_snapshot=True, experimental_options={"enable_gpu_snapshot": True})
 class PhotoHero:
-    @modal.enter()
+    @modal.enter(snap=True)
     def load(self):
         import torch
         from diffusers import QwenImageEditPlusPipeline, FlowMatchEulerDiscreteScheduler
@@ -163,6 +167,7 @@ class PhotoHero:
     @modal.fastapi_endpoint(method="POST")
     def hero(self, body: dict, authorization: str | None = None):
         from fastapi import HTTPException
+        from PIL import Image
         import os
         # [2026-10-10 편집장 «② 주인공이 너무 오래 걸린다»] 사진을 고른 순간 앱이 보내는 «깨우기» — 모델은 @modal.enter에서
         # 이미 올라왔으니 바로 돌려준다. 그리기 요청이 왔을 때 콜드 스타트(~45초)가 없도록. 사진은 받지 않는다.
@@ -182,7 +187,23 @@ class PhotoHero:
         verdict = _assess(photo, self.det)["code"]
         if verdict != "ok":
             raise HTTPException(status_code=422, detail=verdict)
-        base = self._run([photo, self.style], BASE, seed)
+        # [2026-10-10 편집장 «사진 주인공이 너무 느리다»] 두 단계를 갈라 쓴다 —
+        #   base_only: 사진을 **고른 순간** ①(기본 주인공)만 그려 돌려준다(옷 선택과 무관). 앱이 그 **그림**을 들고 있다(사진 아님).
+        #   base 동봉: 1분/15분을 누를 때 ①을 건너뛰고 ②(옷 입히기)만 — 웜 기준 ~8초.
+        if body.get("base_only"):
+            base = self._run([photo, self.style], BASE, seed)
+            buf = io.BytesIO()
+            base.save(buf, format="WEBP", quality=92)
+            del photo, base
+            return {"base": base64.b64encode(buf.getvalue()).decode(), "ms": int((time.time() - t) * 1000)}
+        base = None
+        if body.get("base"):
+            try:
+                base = Image.open(io.BytesIO(base64.b64decode(body["base"], validate=False))).convert("RGB")
+            except Exception:
+                base = None
+        if base is None:
+            base = self._run([photo, self.style], BASE, seed)
         out = base if character not in OUTFITS else self._run([base, photo], ROLE + OUTFITS[character], seed)
         out = _whiten(out)
         buf = io.BytesIO()

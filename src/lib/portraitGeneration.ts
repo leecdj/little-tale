@@ -4,6 +4,7 @@ import type { Character, PortraitAppearance } from "@/lib/bookTypes";
 import { parsePortraitResponse } from "@/lib/portraitResponse";
 import { resolvePortraitOutcome, type PortraitOutcome } from "@/lib/portraitOutcome";
 import { readChildPhoto, clearChildPhoto } from "@/lib/childPhotoStore";
+import { takeChildPhotoBase } from "@/lib/childPhotoBase";
 export { pickRandomStyleIdx } from "@/lib/portraitStyle";
 export type { PortraitOutcome } from "@/lib/portraitOutcome";
 
@@ -50,9 +51,11 @@ export async function generatePortrait(
   if (photo) {
     clearChildPhoto();
     try {
+      /* [2026-10-10] 사진을 고를 때 미리 그려 둔 ①이 있으면 같이 보낸다 — 엔진은 ②(옷 입히기)만. 아직 그리는 중이면 기다린다. */
+      const base = await takeChildPhotoBase(photo, 90_000);
       const { data: pd, error: pe } = await supabase.functions.invoke("child-photo-hero", {
         headers,
-        body: { photo, character: character.type ?? "child", characterName: character.name },
+        body: { photo, character: character.type ?? "child", characterName: character.name, ...(base ? { base } : {}) },
       });
       if (!pe) photoResult = parsePortraitResponse(pd, styleIdx);
     } catch (e) {

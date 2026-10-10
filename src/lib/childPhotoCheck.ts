@@ -23,11 +23,3 @@ export async function checkChildPhoto(dataUrl: string): Promise<PhotoVerdict> {
   }
 }
 
-/**
- * [2026-10-10 편집장 «② 주인공이 너무 오래 걸린다»] 사진이 통과한 순간 GPU를 미리 깨운다 — 기다리지 않는다(실패해도 조용히).
- * 이름을 쓰고 1분/15분을 누르는 동안 콜드 스타트(~45초)가 지나가, 그리기 요청은 웜 상태(~20초)로 시작한다.
- * 비용: 깨운 뒤 아무도 안 그리면 GPU가 쉬기 전 5분(scaledown)만큼 — 한 번에 약 450원.
- */
-export function warmChildPhotoEngine(): void {
-  void supabase.functions.invoke("child-photo-hero", { body: { mode: "warm" } }).catch(() => undefined);
-}

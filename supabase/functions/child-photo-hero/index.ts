@@ -16,6 +16,8 @@ import { MAX_CHILD_PHOTO_B64, isChildPhotoCharacter, isPhotoVerdict, photoCheckU
  * 비밀: MODAL_PHOTO_HERO_URL · PHOTO_HERO_TOKEN (Supabase secrets) — 없으면 503(기능 꺼짐과 같다).
  * 비용 가드: 캐릭터 초상과 같은 한도(`guardPaidCall` · 계정 축, 없으면 IP).
  *
+ * [2026-10-10 미리 그리기] `mode: "base"` — 사진을 고른 순간 ①(기본 주인공)만 그려 **그림**을 돌려준다(앱이 들고 있다).
+ *   그리기 요청에 `base`를 같이 보내면 엔진이 ①을 건너뛴다(옷 입히기만 · 웜 ~8초).
  * [2026-10-10 사진 확인] `mode: "check"` — 사진을 고른 직후 엔진의 CPU 확인(`PhotoCheck.check`)으로 중계해
  *   `{ code: ok | no_face | multi_face | too_small | too_dark }`를 돌려준다(GPU 안 깨움 · 저장·로그 없음).
  *   그리기(기본 모드)에서 엔진이 422(얼굴 확인 실패·부적절한 사진)를 주면 같은 코드로 422를 돌려준다 — 앱은 고른 캐릭터로 그린다.
@@ -34,7 +36,7 @@ serve(async (req) => {
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
     if (!engineUrl || !engineToken) return json({ error: "photo hero disabled", code: "photo_hero_disabled" }, 503);
 
-    const input = await req.json().catch(() => null) as { photo?: string; character?: string; characterName?: string; mode?: string } | null;
+    const input = await req.json().catch(() => null) as { photo?: string; character?: string; characterName?: string; mode?: string; base?: string } | null;
 
     /* [2026-10-10] «깨우기» — 사진을 고른 순간 GPU 컨테이너를 미리 올린다(콜드 스타트 ~45초를 이름 쓰는 동안 치른다).
        기다리지 않는다: 3초 안에 답이 없어도 Modal은 컨테이너를 계속 올린다. 사진 없음 · 저장 없음. */
@@ -70,7 +72,11 @@ serve(async (req) => {
       console.log("[child-photo-hero] check", JSON.stringify({ verdict }));
       return json({ code: isPhotoVerdict(verdict) ? verdict : "ok" });
     }
-    if (!isChildPhotoCharacter(character)) return json({ error: "bad character", code: "bad_character" }, 400);
+    const baseOnly = input?.mode === "base";
+    if (!baseOnly && !isChildPhotoCharacter(character)) return json({ error: "bad character", code: "bad_character" }, 400);
+    /* [2026-10-10] 미리 그린 ①(기본 주인공 그림)을 앱이 들고 오면 엔진이 ①을 건너뛴다. 사진이 아니라 **그림**이다. */
+    const baseB64 = typeof input?.base === "string" ? input.base.replace(/^data:image\/\w+;base64,/, "") : "";
+    if (baseB64.length > MAX_CHILD_PHOTO_B64) return json({ error: "bad base", code: "bad_photo" }, 400);
 
     const rlBlocked = await guardPaidCall(req, "img-photo", CHARACTER_IMAGE_LIMITS_DEFAULT, "IMG_PHOTO_RL");
     if (rlBlocked) return rlBlocked;
@@ -82,7 +88,9 @@ serve(async (req) => {
       res = await fetch(engineUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: engineToken, photo: photoB64, character }),
+        body: JSON.stringify(baseOnly
+          ? { token: engineToken, photo: photoB64, base_only: true }
+          : { token: engineToken, photo: photoB64, character, ...(baseB64 ? { base: baseB64 } : {}) }),
         signal: ctrl.signal,
       });
     } finally {
@@ -97,6 +105,12 @@ serve(async (req) => {
     if (!res.ok) {
       console.error("[child-photo-hero] engine status", res.status);
       return json({ error: "engine failed", code: "engine_failed" }, 502);
+    }
+    if (baseOnly) {
+      const b = await res.json() as { base?: string; ms?: number };
+      if (!b?.base) return json({ error: "engine empty", code: "engine_failed" }, 502);
+      console.log("[child-photo-hero] base", JSON.stringify({ engineMs: b.ms ?? null }));
+      return json({ base: `data:image/webp;base64,${b.base}` });
     }
     const out = await res.json() as { image?: string; ms?: number };
     if (!out?.image) return json({ error: "engine empty", code: "engine_failed" }, 502);
