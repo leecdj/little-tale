@@ -14,9 +14,10 @@ export const KAKAO_JS_KEY = "REDACTED_KAKAO_JS_KEY";
 /**
  * 🔴 [2026-10-10 실기 KOE006 «등록하지 않은 리다이렉트 URI»] 카카오 새 콘솔은 **JavaScript 키에 리다이렉트 URI를 따로** 등록한다 —
  * Supabase 콜백(https://littletale.supabase.co/auth/v1/callback)이 REST 키에만 있어 카카오톡 앱 로그인이 거절됐다.
- * 콘솔에 등록할 때까지 **꺼 둔다**(종전 웹 로그인으로). 등록 확인 후 true.
+ * 콘솔에 등록할 때까지 꺼 뒀다가, 같은 날 편집장이 JavaScript 키 리다이렉트 URI에 등록 → 다시 켬.
+ * 다시 KOE006이 나면 여기만 false로(종전 웹 로그인으로 즉시 돌아간다).
  */
-export const KAKAO_TALK_DIRECT_ENABLED = false;
+export const KAKAO_TALK_DIRECT_ENABLED = true;
 export const KAKAO_SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.6/kakao.min.js";
 /** SRI — 2026-10-10 내려받아 계산. SDK 버전을 올리면 다시 계산한다. */
 export const KAKAO_SDK_INTEGRITY = "sha384-WAtVcQYcmTO/N+C1N+1m6Gp8qxh+3NlnP7X1U7qP6P5dQY/MsRBNTh+e1ahJrkEm";
