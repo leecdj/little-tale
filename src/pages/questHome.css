@@ -115,6 +115,8 @@
 .qh-insta-card span { flex: 1; font-size: 16.5px; color: var(--qh-mute); word-break: keep-all; }
 .qh-insta-card b { display: block; font-size: 17px; color: var(--qh-ink); margin-bottom: 2px; }
 .qh-insta { padding: 40px 0; }
+/* 인스타 카드도 가운데(편집장 2026-10-11 «정렬을 잘 — 하단 인스타도 중앙»). */
+.qh-insta-card { margin-left: auto; margin-right: auto; }
 .qh-faq details { border-bottom: 1px solid #ffffff14; padding: 14px 0; }
 .qh-faq summary { cursor: pointer; font-size: 17.5px; list-style: none; }
 .qh-faq summary::-webkit-details-marker { display: none; }
@@ -328,4 +330,19 @@
 
 @media (prefers-reduced-motion: reduce) {
   .qh *, .qh *::before, .qh *::after { animation: none !important; transition: none !important; }
+}
+
+/* [2026-10-11 편집장 «데스크탑은 제목이 2줄로 안 넘어가도 될 데가 있잖아»] 넓은 화면에선 섹션 제목의 줄 나눔을 풀어 한 줄로 잇는다(폰은 그대로 두 줄). */
+@media (min-width: 1024px) {
+  .qh-h2 .qh-ln { display: inline; }
+  .qh-h2 .qh-ln + .qh-ln::before { content: ' '; }
+}
+
+/* «말로 가르치면» 섹션 — 제목이 가운데라 말풍선 묶음·설명도 가운데 축에 맞춘다(모든 폭). */
+.qh-prob .qh-chat { margin-left: auto; margin-right: auto; }
+.qh-prob .qh-body { text-align: center; margin-left: auto; margin-right: auto; }
+/* 데스크탑 히어로 제목 — 왼쪽 글 칸(48%)에서 64px면 «아이 사진으로 만드는»이 꺾여 3줄이 됐다. 각 줄을 한 줄로 고정하고 칸에 맞춘다. */
+@media (min-width: 1024px) {
+  .qh-h1 { font-size: clamp(40px, 3.6vw, 56px); }
+  .qh-h1 .qh-ln { white-space: nowrap; }
 }
