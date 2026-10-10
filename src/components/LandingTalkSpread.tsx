@@ -66,28 +66,31 @@ export const LandingTalkSpread = () => (
     <div className="flex flex-col">
       <Label tone="primary">아이가 주인공인 동화로 물으면</Label>
       <div className="flex flex-1 flex-col overflow-hidden rounded-3xl bg-background ring-2 ring-primary/50 shadow-[0_16px_40px_rgba(70,40,90,.16)]">
-        <div className="relative aspect-[16/10] md:aspect-auto md:h-[210px]">
+        {/* [2026-10-10 편집장 «질문·대답은 사진 안에 있는 게 좋다 — 사진을 정사각형으로 하면 된다»] 그림을 정사각형으로 키워
+            질문(위)·대답(아래) 사이로 아이가 다 보이게 한다. 속마음은 그림 아래. */}
+        <div className="relative aspect-square">
           <img src={IMG} alt="지우가 만든 동화 속 장면: 별가루를 손에 모은 주인공" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/45" />
           <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow">
             <PenLine className="h-3.5 w-3.5" aria-hidden />
             {AUTHOR} 작가
           </span>
-        </div>
-        <div className="flex flex-col gap-2.5 p-5 md:p-6">
-          <div className="ml-auto w-fit max-w-[92%] rounded-[16px_16px_5px_16px] bg-[hsl(40_80%_96%)] px-3.5 py-2 shadow-sm">
+          <div className="absolute right-3.5 top-12 w-fit max-w-[88%] rounded-[16px_16px_5px_16px] bg-[hsl(40_80%_96%)] px-3.5 py-2 shadow-md">
             <p className="flex items-center gap-1 text-[11px] font-bold text-[hsl(30_55%_38%)] break-keep">
               <BookOpen className="h-3 w-3 shrink-0" aria-hidden />
-              책 마지막 장의 질문 · 부모님이 읽어 줘요
+              책 끝 속마음 질문 · 부모님이 읽어 줘요
             </p>
-            <p className="mt-0.5 text-[15px] leading-snug text-[hsl(240_25%_16%)] break-keep">{QUESTION}</p>
+            <p className="mt-0.5 text-[14px] sm:text-[15px] leading-snug text-[hsl(240_25%_16%)] break-keep">{QUESTION}</p>
           </div>
-          <div className="flex items-end gap-2">
+          <div className="absolute inset-x-3.5 bottom-3.5 flex items-end gap-2">
             <ChildDot name={AUTHOR} />
-            <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-primary px-3.5 py-2 text-[15px] font-semibold leading-snug text-primary-foreground shadow-sm break-keep">
+            <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-primary px-3.5 py-2 text-[14px] sm:text-[15px] font-semibold leading-snug text-primary-foreground shadow-md break-keep">
               {ANSWER[0]}<br />{ANSWER[1]}
             </p>
           </div>
-          <div className="mt-2 border-t border-dashed border-primary/30 pt-3.5">
+        </div>
+        <div className="p-5 md:p-6">
+          <div>
             <p className="flex items-center gap-1.5 text-sm font-bold text-primary break-keep">
               <Heart className="h-4 w-4 shrink-0 fill-primary" aria-hidden />
               {INSIGHT_TITLE}

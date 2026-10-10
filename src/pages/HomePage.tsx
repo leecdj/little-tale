@@ -558,8 +558,8 @@ const HomePage = () => {
               </h1>
               {/* [2026-10-10 편집장 «속마음을 어떻게 듣는 건지 모르겠다 — 들어오자마자 의문 없이 이해돼야»] 제목 바로 아래 «어떻게» 한 줄. */}
               <p className="mt-3 text-center sm:text-left text-[15px] sm:text-lg text-muted-foreground break-keep animate-fade-in motion-reduce:animate-none" style={{ animationDelay: '300ms', animationFillMode: 'backwards' }}>
-                {/* [2026-10-10 편집장 «너무 길다»] 두 줄 → 한 줄. */}
-                책 끝 질문 하나면, 아이가 먼저 말해요.
+                {/* [2026-10-10 편집장 «너무 길다»] 두 줄 → 한 줄. 이어서 편집장 문구 확정(책 끝 질문은 둘이라 «하나면»을 뺐다). */}
+                책 끝 속마음 질문으로, 아이 속마음을 들어요.
               </p>
 
               {/* 🔴 [2026-10-06 편집장 4차] 여기 있던 한 줄(「이야기를 만들고 나면, 우리 아이
@@ -821,11 +821,12 @@ const HomePage = () => {
               </button>
             ))}
           </div>
-          <p className="mt-5 text-sm text-muted-foreground break-keep">
+          {/* [2026-10-10 편집장 «글씨 너무 작다 — 한 사이즈씩 키우고 두 줄 크기를 같게»] sm·xs → 둘 다 base. */}
+          <p className="mt-5 text-base text-muted-foreground break-keep">
             표지를 <span className="font-bold text-primary">눌러서 읽어 보세요</span>
           </p>
           {/* [2026-10-10 편집장 «속마음을 어떻게 듣는지 티가 안 난다»] 샘플 책 끝에도 속마음 질문이 있다는 것을 여기서 한 번. */}
-          <p className="mt-1 text-xs text-muted-foreground/80 break-keep">마지막 장에 속마음 질문이 있어요</p>
+          <p className="mt-1 text-base text-muted-foreground break-keep">마지막 장에 속마음 질문이 있어요</p>
         </div>
       </section>
 
