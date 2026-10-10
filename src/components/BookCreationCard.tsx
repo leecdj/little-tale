@@ -188,6 +188,38 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
    * `ring-card`(흰 링)가 배경에서 «오려낸» 테두리를 만든다 — 링은 보더 바깥, 그림자 안쪽에
    * 그려지므로 기존 `border-border/60` 실선을 그대로 둔 채 겹쳐 쓸 수 있다.
   */
+  const nameField = (
+            <div className="space-y-2.5">
+              {/* [2026-10-07 편집장] 「네 이름」 → **「너의 이름」**. 뜻은 같지만 「네」는 소리 내
+                  읽을 때 「내」와 구별이 안 가고(부모가 아이에게 읽어 주는 칸이다), 글자로도
+                  한 음절이라 라벨이 명령처럼 툭 끊긴다. 「너의」가 아이에게 건네는 말투다. */}
+              {/* [2026-10-09 편집장] 「너의 이름」 → **「나의 이름」** — 아이가 주인공인 동화라 아이 목소리(1인칭)로 묻는다(아래 「나는 누구?」와 한 쌍). */}
+              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">{finishLabel ? copy.nameLabel : '나의 이름'}</Label>
+              <Input
+                id="character-name"
+                placeholder={finishLabel ? copy.namePlaceholder : '예: 민준, 서아'}
+                maxLength={NAME_MAX}
+                value={localCharacter.name || ''}
+                onChange={(e) => {
+                  /* [2026-10-09 계측] 이름 칸 첫 입력(세션 1회) — 「이름에서 나갔나 / 시작 직전에 나갔나」를 가른다. */
+                  if (e.target.value.trim()) trackFunnel('name_entered');
+                  setLocalCharacter({ ...localCharacter, name: e.target.value, authorName: e.target.value });
+                }}
+              />
+              {/* 🪦 「이 이름으로 주인공이 되고, 표지에 「작가」로도 적혀요.」 — **뺐다**
+                  (편집장 2026-10-07 「이거 다 모바일 데스크탑 없애자」. 폭으로 가르지 말고
+                   **양쪽 다** 없애라는 뜻이라 반응형 숨김이 아니라 삭제다).
+
+                  이 줄은 원래 「무엇에 쓰이는 이름인지」를 말해 주려고 있었다(편집장 B안).
+                  그 역할은 같은 날 라벨이 **「네 이름」 → 「너의 이름」**으로 바뀌면서
+                  **라벨 자신에게 넘어갔다** — 「너의」가 이미 「아이 본인의 이름」을 말한다.
+                  설명이 남아 있으면 첫 화면 첫 칸에서 같은 말을 두 번 하는 셈이다.
+
+                  🔴 되살리려거든 그 전제부터 확인할 것: 라벨이 다시 「주인공 이름」류로
+                     돌아갔다면 이 줄이 필요하다. 라벨이 「너의 이름」인 한은 중복이다. */}
+            </div>
+  );
+
   return (
     <div ref={rootRef} className="w-full bg-card rounded-xl border border-border/60 shadow-xl ring-4 ring-card overflow-hidden scroll-mt-20">
       {/* [2026-10-10] 랜딩 시작 폼의 걸음 띠는 카드 머리를 가장자리까지 쓴다(QuickThemePicker와 같은 자리). */}
@@ -259,35 +291,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
                    (표지 「○○ 작가」·앞 면지 「○○ 작가님께」·결제창 「○○ 작가의 동화책」·
                    부모 프레임 「○○의 책」) 모델을 바꾸면 그 전부와 DB·공유링크까지 번진다.
                    값만 합치면 **소비부는 하나도 안 건드린다**(가장 좁은 변경). */}
-            <div className="space-y-2.5">
-              {/* [2026-10-07 편집장] 「네 이름」 → **「너의 이름」**. 뜻은 같지만 「네」는 소리 내
-                  읽을 때 「내」와 구별이 안 가고(부모가 아이에게 읽어 주는 칸이다), 글자로도
-                  한 음절이라 라벨이 명령처럼 툭 끊긴다. 「너의」가 아이에게 건네는 말투다. */}
-              {/* [2026-10-09 편집장] 「너의 이름」 → **「나의 이름」** — 아이가 주인공인 동화라 아이 목소리(1인칭)로 묻는다(아래 「나는 누구?」와 한 쌍). */}
-              <Label htmlFor="character-name" className="text-base font-semibold text-foreground">{finishLabel ? copy.nameLabel : '나의 이름'}</Label>
-              <Input
-                id="character-name"
-                placeholder={finishLabel ? copy.namePlaceholder : '예: 민준, 서아'}
-                maxLength={NAME_MAX}
-                value={localCharacter.name || ''}
-                onChange={(e) => {
-                  /* [2026-10-09 계측] 이름 칸 첫 입력(세션 1회) — 「이름에서 나갔나 / 시작 직전에 나갔나」를 가른다. */
-                  if (e.target.value.trim()) trackFunnel('name_entered');
-                  setLocalCharacter({ ...localCharacter, name: e.target.value, authorName: e.target.value });
-                }}
-              />
-              {/* 🪦 「이 이름으로 주인공이 되고, 표지에 「작가」로도 적혀요.」 — **뺐다**
-                  (편집장 2026-10-07 「이거 다 모바일 데스크탑 없애자」. 폭으로 가르지 말고
-                   **양쪽 다** 없애라는 뜻이라 반응형 숨김이 아니라 삭제다).
-
-                  이 줄은 원래 「무엇에 쓰이는 이름인지」를 말해 주려고 있었다(편집장 B안).
-                  그 역할은 같은 날 라벨이 **「네 이름」 → 「너의 이름」**으로 바뀌면서
-                  **라벨 자신에게 넘어갔다** — 「너의」가 이미 「아이 본인의 이름」을 말한다.
-                  설명이 남아 있으면 첫 화면 첫 칸에서 같은 말을 두 번 하는 셈이다.
-
-                  🔴 되살리려거든 그 전제부터 확인할 것: 라벨이 다시 「주인공 이름」류로
-                     돌아갔다면 이 줄이 필요하다. 라벨이 「너의 이름」인 한은 중복이다. */}
-            </div>
+            {!finishLabel && nameField}
 
             {/* Character type grid — 5 columns, generous touch targets */}
             <div className="space-y-2.5">
@@ -352,6 +356,9 @@ className="sm:min-h-[88px] sm:p-2"
                 />
               )}
             </div>
+            {/* [2026-10-10 편집장 «사진 먼저 넣고 그 밑에 이름»] 랜딩 시작 카드는 «나는 누구?»(캐릭터 · 사진) → 이름 순서.
+                사진을 고른 순간 기본 주인공을 미리 그리기 시작하므로(`childPhotoBase.ts`) 이름을 쓰는 동안 그림이 끝난다. */}
+            {finishLabel && nameField}
 
             {/* [2026-10-09 편집장 «좋아하는 색 선택은 없애»] 랜딩 시작 폼의 좋아하는 색 줄을 걷었다 — 칸을 줄인다.
                 초상은 색 없이도 그려진다(색은 선택값이었다). */}
