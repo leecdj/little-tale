@@ -1,4 +1,4 @@
-import { Lock, Volume2, MessageCircle, Bookmark } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { PERSONA_UI } from "@/lib/voicePersonas";
@@ -125,12 +125,16 @@ export const PaywallCtaPanel = ({
   /* 배경 = 이미 받은 그림 중 가장 뒤 쪽(다음 이야기에 가장 가까운 분위기). 없으면 단색 카드. */
   const backdrop = shots.length > 0 ? [...shots].sort((a, b) => b.page - a.page)[0].url : null;
   const who = authorName?.trim() || "아이";
-  const values: { key: string; icon: typeof Volume2; title: string; sub: string }[] = [
-    { key: "read", icon: Volume2, title: "오늘 밤 읽어주기", sub: `그림 ${totalPages}장 전체 · 목소리 ${PERSONA_UI.length}종 낭독` },
-    ...(isBookTalkEnabled()
-      ? [{ key: "talk", icon: MessageCircle, title: `다 읽고 속마음 묻기 · ${TALK_SLOTS}장`, sub: `책 속 장면으로 ${who}에게 마음을 물어봐요` }]
-      : []),
-    { key: "keep", icon: Bookmark, title: "내 책장에 보관", sub: "다시 읽기 무제한 · 링크로 가족에게 공유" },
+  /* [2026-10-10 편집장 «사주 리포트처럼 — 앞을 보여 주고 뒤가 궁금하게, 부모의 욕구를 잡아라»]
+     ① 이미 시작된 책(진행 막대 — 부여된 진행 효과) ② 아이 이름이 붙은 **잠긴 제목**(정보 공백) ③ 부모가 가장 알고 싶은 한 줄
+     «오늘 밤 ○○는 뭐라고 대답할까요?». 🔴 잠긴 제목은 사실만 — 남은 장 수·결말·속마음 질문 장 수. 질문 «문장»은 여전히 안 보인다
+     (흐린 막대는 글자가 아니다 — 위 머리 주석의 거짓 표시 금지 그대로). 기능(읽어주기·책장)은 CTA 아래 한 줄로 내렸다. */
+  const talkOn = isBookTalkEnabled();
+  const lastCh = who.charCodeAt(who.length - 1);
+  const whoTopic = lastCh >= 0xac00 && lastCh <= 0xd7a3 && (lastCh - 0xac00) % 28 !== 0 ? `${who}은` : `${who}는`;
+  const locks: { key: string; title: string; sub?: string; blurred?: boolean }[] = [
+    { key: "rest", title: `${freePages + 1}~${totalPages}장 · ${who}의 이야기 끝까지`, sub: `위기와 결말 · 그림 ${lockedCount}장` },
+    ...(talkOn ? [{ key: "talk", title: `속마음 질문 ${TALK_SLOTS}장 · 다 읽고 ${who}에게 물어봐요`, blurred: true }] : []),
   ];
   return (
     <div className={cn("flex flex-col w-full", compact ? "gap-3" : "gap-4")}>
@@ -160,17 +164,36 @@ export const PaywallCtaPanel = ({
         </div>
       </div>
 
+      <div className="flex flex-col gap-1.5">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
+          <span className="block h-full rounded-full bg-[linear-gradient(90deg,hsl(262_70%_68%),hsl(var(--primary)))]" style={{ width: `${Math.round((freePages / totalPages) * 100)}%` }} />
+        </div>
+        <span className="text-xs text-muted-foreground">{who}의 책 {totalPages}장 중 {freePages}장 완성</span>
+      </div>
+
       <ul className="w-full">
-        {values.map(({ key, icon: Icon, title, sub }) => (
-          <li key={key} className={cn("flex gap-3 border-b border-border/70 last:border-b-0", compact ? "py-2" : "py-2.5")}>
-            <Icon aria-hidden className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary" />
-            <div className="flex flex-col gap-0.5 text-left">
+        {locks.map(({ key, title, sub, blurred }) => (
+          <li key={key} className={cn("flex items-start gap-3 border-b border-dashed border-border/80 last:border-b-0", compact ? "py-2" : "py-2.5")}>
+            <Lock aria-hidden className="mt-0.5 h-[17px] w-[17px] shrink-0 text-primary" />
+            <div className="flex min-w-0 flex-col gap-1 text-left">
               <span className={cn("font-bold text-foreground break-keep", compact ? "text-sm" : "text-[15px]")}>{title}</span>
-              <span className="text-xs text-muted-foreground break-keep">{sub}</span>
+              {sub && <span className="text-xs text-muted-foreground break-keep">{sub}</span>}
+              {blurred && (
+                <span aria-hidden className="flex flex-col gap-1 pt-0.5">
+                  <span className="h-2.5 w-44 max-w-full rounded-full bg-foreground/15 blur-[2px]" />
+                  <span className="h-2.5 w-32 max-w-full rounded-full bg-foreground/15 blur-[2px]" />
+                </span>
+              )}
             </div>
           </li>
         ))}
       </ul>
+
+      {talkOn && (
+        <p className={cn("text-center font-bold text-foreground break-keep", compact ? "text-[15px]" : "text-base")}>
+          오늘 밤 {whoTopic} 뭐라고 대답할까요?
+        </p>
+      )}
 
       {/* CTA 광택 — 전환 버튼 하나에만(옛 주석: animate-sheen 대신 밴드 방식, reduced-motion에서 숨김). */}
       <div className="flex flex-col items-center gap-1.5">
@@ -187,7 +210,9 @@ export const PaywallCtaPanel = ({
           </span>
           {PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
         </Button>
-        <span className="text-[11px] font-semibold text-muted-foreground">한 권 · 한 번 결제로 끝</span>
+        <span className="text-[11px] font-semibold text-muted-foreground break-keep">
+          한 번 결제 · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관 · 가족에게 링크 공유
+        </span>
       </div>
     </div>
   );
