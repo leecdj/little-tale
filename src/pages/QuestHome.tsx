@@ -271,7 +271,10 @@ export default function QuestHome() {
           <div className="qh-head-r">
             <div className="qh-lang" role="radiogroup" aria-label="언어 / Language">
               {(['ko', 'en'] as const).map((l) => (
-                <button key={l} type="button" role="radio" lang={l} aria-checked={lang === l} className={cn(lang === l && 'on')} onClick={() => setLang(l)}>{l === 'ko' ? '한국어' : 'English'}</button>
+                <button key={l} type="button" role="radio" lang={l} aria-checked={lang === l} className={cn(lang === l && 'on')} onClick={() => setLang(l)} aria-label={l === 'ko' ? '한국어' : 'English'}>
+                  {/* 폰에서는 짧게(KOR/ENG) — 로그인 뒤 «내 책장»까지 들어가면 상단이 꽉 찬다(편집장 2026-10-11). */}
+                  <span className="qh-l-full">{l === 'ko' ? '한국어' : 'English'}</span><span className="qh-l-short" aria-hidden>{l === 'ko' ? 'KOR' : 'ENG'}</span>
+                </button>
               ))}
             </div>
             {!authLoading && (isLoggedIn
