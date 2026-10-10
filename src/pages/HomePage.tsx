@@ -439,7 +439,7 @@ const HomePage = () => {
                  줄겠지»라고 생각하면 틀린다.
               ⚠️ 카드 구성을 바꾸면 **세 단계를 두 폭(1024·1440)에서 전부** 다시 재고 이 값을
                  갱신할 것. 딱 맞추지 말 것 — 서브픽셀·폰트 힌팅·줌으로 몇 px은 쉽게 뒤집힌다. */}
-          <div className="grid lg:grid-cols-[1fr,1fr] gap-8 lg:gap-x-14 lg:gap-y-10 items-start lg:pt-16 lg:pb-6">
+          <div className="grid lg:grid-cols-[1fr,1fr] gap-8 lg:gap-x-20 xl:gap-x-28 lg:gap-y-10 items-start lg:pt-16 lg:pb-6">
             {/* Text — always first */}
             {/* 정렬은 그리드 규칙으로만 — 과거 lg:mt-[4.2cm](물리 단위 매직넘버)로 우측 카드에
                 억지로 맞췄으나, 한 창 크기에서만 맞고 스텝1↔2 카드 높이 변화 때 어긋났으며
