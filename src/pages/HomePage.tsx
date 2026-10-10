@@ -179,6 +179,8 @@ const HomePage = () => {
     const preload = () => {
       void import('./StoryStudio').catch(() => {});
       void import('./PreviewStory').catch(() => {});
+      /* [2026-10-10 편집장 실기 «1분을 누르면 밝은 «책방으로 가요» 화면이 갑자기 뜬다»] 1분 대기 화면 청크도 미리. */
+      void import('./QuickBook').catch(() => {});
     };
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(preload, { timeout: 4000 });
@@ -797,7 +799,8 @@ const HomePage = () => {
                 {/* [2026-10-10 편집장 «사진은 저장하지 않아요 문구는 없애고, 원래 위에 있던 «이야기 하나만 고르면~»을 여기에»]
                     사진 안심 문구는 사진 칸·동의 창·대기 화면에 그대로 있다(브랜딩 패널 «세 곳»). */}
                 <p className="mt-3 text-center text-sm text-muted-foreground break-keep">
-                  {language === 'en' ? 'Just pick a story to start · Free' : '이야기 하나만 고르면 시작돼요 · 무료'}
+                  {/* [2026-10-10 편집장 «실제로 무료가 아닌데 «무료»만 있다»] 무료 범위와 가격을 같은 줄에 — «무료로 시작»은 그대로, 가격은 작게. */}
+                  {language === 'en' ? 'Just pick a story to start · Free preview, full book ₩9,900' : '이야기 하나만 고르면 시작돼요 · 미리보기 무료, 전체 9,900원'}
                 </p>
               </div>
 

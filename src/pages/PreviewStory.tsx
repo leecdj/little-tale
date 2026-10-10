@@ -10,7 +10,7 @@ import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { readQuickDraft, clearQuickDraft, saveQuickDraft, isQuickParentBook, markQuickParentBook, QUICK_RESUME_PAY_PARAM } from "@/lib/quickBookDraft";
 import { startKakaoForQuickPay } from "@/lib/quickPayLogin";
-import { saveQuickPayAuto, takeQuickPayAuto } from "@/lib/quickPayAuto";
+import { saveQuickPayAuto, takeQuickPayAuto, hasQuickPayAuto } from "@/lib/quickPayAuto";
 import type { CheckoutProductKey } from "@/lib/checkoutProduct";
 import { persistQuickDraft } from "@/lib/quickBookPersist";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
@@ -2403,6 +2403,21 @@ const PreviewStory = () => {
   /* 화면이 새로 열려도(결제창 취소·로그인 복귀) 1분 책이면 그대로 — 표시는 세션에 있다(`isQuickParentBook`).
      책장에서 연 다른 책(/preview/:id)은 이 탭의 1분 책과 같은 id일 때만. */
   const [quickPayFlow, setQuickPayFlow] = useState(() => isQuickParentBook(sessionStorage, routeStoryId));
+  /**
+   * [2026-10-10 편집장 실기 «로그인되고 나서 이상한 표지에 그림 없는 화면으로 갔다가 멈춘 것 같다»]
+   * 카카오에서 돌아온 직후 몇 초(책 저장 → 주문 → 토스 창)는 그림 없는 표지만 보여 «멈춤»으로 읽혔다.
+   * 그동안 밤하늘 «결제 창을 여는 중» 화면을 덮는다 — 토스 창이 뜨거나, 이용권이 있어 묻거나, 실패하면 걷는다.
+   */
+  const [quickResuming, setQuickResuming] = useState(() =>
+    new URLSearchParams(window.location.search).has(QUICK_RESUME_PAY_PARAM) && hasQuickPayAuto(sessionStorage));
+  useEffect(() => {
+    if (!quickResuming) return;
+    const t = window.setTimeout(() => setQuickResuming(false), 25_000); // 무슨 일이 있어도 화면을 가두지 않는다
+    return () => window.clearTimeout(t);
+  }, [quickResuming]);
+  useEffect(() => {
+    if (quickResuming && !authLoading && !isLoggedIn) setQuickResuming(false); // 로그인 없이 돌아왔다(취소)
+  }, [quickResuming, authLoading, isLoggedIn]);
   /** 카카오에서 돌아왔다 — 시트가 이 상품으로 묻지 않고 결제창을 연다. */
   const [quickAutoPayKey, setQuickAutoPayKey] = useState<CheckoutProductKey | null>(null);
   /** 초안 → DB 책 만들기가 진행 중인가(중복 생성 방지 — 아래 openPayModal의 A 분기 주석). */
@@ -2457,6 +2472,7 @@ const PreviewStory = () => {
         if (!made) {
           saveQuickDraft(sessionStorage, quickDraft); // 다시 누르면 다시 시도할 수 있게 되돌린다
           quickPersistingRef.current = false;
+          setQuickResuming(false);
           toast({ title: shell.saveBeforePayFailedTitle, description: shell.saveBeforePayFailedDesc, variant: "destructive" });
           return;
         }
@@ -2498,7 +2514,9 @@ const PreviewStory = () => {
     if (!new URLSearchParams(window.location.search).has(QUICK_RESUME_PAY_PARAM)) return;
     quickResumeDoneRef.current = true;
     navigate(window.location.pathname, { replace: true });
-    setQuickAutoPayKey(takeQuickPayAuto(sessionStorage, Date.now()));
+    const autoKey = takeQuickPayAuto(sessionStorage, Date.now());
+    setQuickAutoPayKey(autoKey);
+    if (!autoKey) setQuickResuming(false); // 표식이 오래됐다 — 자동 결제가 없으니 덮개도 없다(검수 지적)
     openPayModal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, isLoggedIn]);
@@ -4835,6 +4853,14 @@ const PreviewStory = () => {
       {/* 🔴 조건부 마운트 — 근거는 `checkoutEverOpened` 선언부 주석(플래그와 무관한 축이다:
           결제 시트를 안 여는 세션에 useAuth 구독 하나 + Radix 루트 하나를 얹지 않는다).
           한 번 열면 계속 마운트돼 있으므로 닫힘 애니메이션은 종전대로 끝까지 돈다. */}
+      {quickResuming && (
+        /* 카카오 복귀 → 결제 창까지의 몇 초를 덮는다(위 `quickResuming` 주석). 토스 창은 이보다 위(z 9999998)에 뜬다. */
+        <div role="status" aria-live="polite" className="theme-night fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[hsl(var(--background))] px-6 text-center">
+          <span aria-hidden className="h-10 w-10 animate-spin rounded-full border-[3px] border-primary/30 border-t-primary motion-reduce:animate-none" />
+          <p className="text-lg font-bold text-foreground break-keep">결제 창을 여는 중이에요</p>
+          <p className="text-sm text-muted-foreground break-keep">로그인됐어요. 잠깐만 기다려 주세요.</p>
+        </div>
+      )}
       {checkoutEverOpened && (
       <CheckoutSheet
         key={checkoutRemountKey}
@@ -4863,6 +4889,7 @@ const PreviewStory = () => {
         } : undefined}
         autoStartProductKey={quickAutoPayKey}
         quickBook={quickPayFlow}
+        onAutoStartSettled={() => setQuickResuming(false)}
         onBeforeCheckoutRedirect={backupPagesBeforeCheckout}
         onAlreadyPaid={handleAlreadyPaidOrder}
         onPaid={handleCheckoutPaid}

@@ -20,8 +20,11 @@ export function useAuth() {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       setLoading(false);
+      /* 🔴 [2026-10-10 편집장 실기 «카카오 로그인 뒤 그림 없는 표지에서 멈추고 결제 창이 안 뜬다»] 이 콜백 **안에서** 다른
+         supabase 호출을 바로 하면 인증 잠금을 서로 기다려 멈춘다(supabase-js 알려진 교착 — 공식 안내: 콜백 밖으로 미룰 것).
+         그동안 `getSession()`이 끝나지 않아 화면마다 «로그인 확인 중»에 갇혔다. 한 박자 뒤로 미룬다. */
       if (session?.user && !session.user.is_anonymous) {
-        void ensureChildProfileForCurrentUser();
+        setTimeout(() => { void ensureChildProfileForCurrentUser(); }, 0);
       }
     });
     return () => sub.subscription.unsubscribe();

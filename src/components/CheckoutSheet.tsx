@@ -52,7 +52,8 @@ import { RefundNotice, TermsAgreementCheckbox, TermsClickNotice } from "@/compon
 import { ParentalGate } from "@/components/ParentalGate";
 import { ParentGate, type ParentGateProblem } from "@/components/ParentGate";
 import { STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
-import { confirmPayment, createPaymentOrder, isAlreadyPaidOrder } from "@/lib/storyPersistence";
+import { confirmPayment, createPaymentOrder, isAlreadyPaidOrder, spendStoryCredit } from "@/lib/storyPersistence";
+import { useCreditBalance } from "@/hooks/useCreditBalance";
 import {
   requestPayment,
   openTossPaymentWindow,
@@ -161,6 +162,8 @@ export interface CheckoutSheetProps {
    * 이야기가 이미 다 있어 «이야기를 마치면 완성» 문장이 사실이 아니다.
    */
   quickBook?: boolean;
+  /** 자동 결제(`autoStartProductKey`)가 끝났다 — 결제창을 띄웠든, 이용권이 있어 멈췄든, 실패했든. 호출부가 «여는 중» 화면을 거둔다. */
+  onAutoStartSettled?: () => void;
 }
 
 export const CheckoutSheet = ({
@@ -178,10 +181,18 @@ export const CheckoutSheet = ({
   loginFirst,
   autoStartProductKey,
   quickBook = false,
+  onAutoStartSettled,
 }: CheckoutSheetProps) => {
   const lookVariant: CheckoutSheetVariant = quickBook ? "chatPaywall" : variant;
   // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어).
   const { user } = useAuth();
+  /**
+   * [2026-10-10 편집장 실기 «1권을 결제했는데 책장에 이용권이 남았다고 나온다 — 이용권을 쓸까요? 물었어야지»]
+   * 묶음(3권)을 산 부모의 남은 이용권을 이 시트도 본다. 있으면 맨 위에 «이용권으로 열기»를 먼저 보이고,
+   * 로그인 복귀 뒤의 자동 결제도 멈춘다(묻지 않고 돈을 받지 않는다). 차감·결제 마킹은 서버 `spend-credit` 한 트랜잭션.
+   */
+  const { balance: creditBalance, refresh: refreshCredit } = useCreditBalance();
+  const creditCount = user && typeof creditBalance === "number" ? creditBalance : 0;
   /**
    * [감사 P0-3] 어른 확인(parental gate) 통과 여부 — 결제 시트 앞의 아동 오결제 방지.
    * 로그인-재방문 유저는 CTA→"결제하기" 원탭이라(동의 이력 있으면 체크박스도 생략)
@@ -301,11 +312,32 @@ export const CheckoutSheet = ({
   const autoStartedRef = useRef(false);
   useEffect(() => {
     if (!open || !autoStartProductKey || !user || !adultVerified || autoStartedRef.current) return;
+    if (creditBalance === "loading") return; // 이용권을 다 센 뒤에 정한다
     autoStartedRef.current = true;
     setProductKey(autoStartProductKey);
-    void handlePayment({ productKey: autoStartProductKey, agreed: true });
+    // 이용권이 있거나, 잔량을 못 셌다(조회 실패) — 묻지 않고 돈을 받지 않는다. 시트에서 한 번 누르게 한다(검수 지적).
+    if (creditCount > 0 || typeof creditBalance !== "number") { onAutoStartSettled?.(); return; }
+    void handlePayment({ productKey: autoStartProductKey, agreed: true }).finally(() => onAutoStartSettled?.());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, autoStartProductKey, user, adultVerified]);
+  }, [open, autoStartProductKey, user, adultVerified, creditBalance]);
+
+  const spendCredit = async () => {
+    setPayEmailError("");
+    const storyId = resolveStoryId();
+    if (!storyId) { setPayEmailError("책을 찾지 못했어요. 잠시 후 다시 시도해 주세요."); return; }
+    setIsPaying(true);
+    const { result } = await spendStoryCredit(storyId);
+    refreshCredit();
+    if (result === "opened" || result === "already") {
+      sessionStorage.setItem("dbStoryId", storyId);
+      sessionStorage.setItem("hasPaid", "true");
+      setIsPaying(false);
+      onPaid();
+      return;
+    }
+    setPayEmailError(result === "none" ? "남은 이용권이 없어요. 결제로 열어 주세요." : "이용권을 쓰지 못했어요. 잠시 후 다시 시도해 주세요.");
+    setIsPaying(false);
+  };
 
   const startKakao = async () => {
     if (!loginFirst) return;
@@ -573,6 +605,16 @@ export const CheckoutSheet = ({
               </DialogHeader>
               {/* grid-cols-[minmax(0,1fr)] — DialogContent와 같은 이유(그 주석 참조). 중첩 grid라
                   바깥만 고쳐도 이 트랙이 다시 min-content로 벌어져 카드가 우측으로 넘친다. */}
+              {creditCount > 0 && !loginMode && (
+                <div className="mt-1 rounded-xl border-2 border-primary/70 bg-primary/10 px-4 py-3">
+                  <p className="text-sm font-bold text-foreground break-keep">이용권 {creditCount}장이 남아 있어요</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground break-keep">전에 산 묶음의 이용권으로 이 책을 바로 열 수 있어요. 결제는 하지 않아요.</p>
+                  <Button variant="hero" size="lg" className="mt-2.5 w-full font-sans font-bold" disabled={isPaying} onClick={() => { void spendCredit(); }}>
+                    {isPaying ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : null}
+                    이용권 1장으로 이 책 열기
+                  </Button>
+                </div>
+              )}
               <div className="grid grid-cols-[minmax(0,1fr)] gap-2 py-3">
                 {/* [정렬] 이전에는 좌(이름+설명) ↔ 우(가격) 좌우 배치라, 390px에서 설명이 2줄로
                     감기면 가격이 두 줄 사이에 어정쩡하게 걸렸다. 가격을 제품명과 같은 baseline에
@@ -706,7 +748,7 @@ export const CheckoutSheet = ({
                   </>
                 ) : (
                 <Button
-                  variant="hero"
+                  variant={creditCount > 0 ? "outline" : "hero"}
                   size="lg"
                   onClick={() => { void handlePayment(); }}
                   disabled={isPaying}

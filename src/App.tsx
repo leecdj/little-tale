@@ -139,6 +139,17 @@ const PreviewStory = lazyRoute(() => import("./pages/PreviewStory"));
 /* [2026-10-09] 부모 1분 모드(A) «만드는 중» 화면 — 챗을 건너뛰고 책을 조립해 책 화면으로 넘긴다. */
 const QuickBook = lazyRoute(() => import("./pages/QuickBook"));
 
+/**
+ * [2026-10-10 편집장 실기 «1분을 누르면 밝은 «책방으로 가요» 화면이 갑자기 뜬다 — 바로 이야기 쓰기로»]
+ * 1분 대기 화면·책 화면은 밤하늘이다 — 그 사이 청크를 받는 순간에 크림색 «책방으로 가는 중»이 끼면 번쩍였다.
+ * 두 라우트는 같은 밤하늘 바탕에 글자 없이 기다린다(보통 0.x초 · 홈이 미리 받아 둔다).
+ */
+const NightRouteFallback = () => (
+  <div className="theme-night flex min-h-screen items-center justify-center bg-[hsl(var(--background))]" role="status" aria-label="불러오는 중">
+    <span aria-hidden className="h-8 w-8 animate-spin rounded-full border-2 border-primary/30 border-t-primary motion-reduce:animate-none" />
+  </div>
+);
+
 /** lazy 라우트 청크 로딩 폴백 — 흰 화면 금지(스플래시와 같은 이유), 토큰은 이 시점엔 로드됨 */
 const RouteFallback = () => (
   <div className="flex min-h-screen items-center justify-center bg-background">
@@ -282,7 +293,7 @@ const App = () => (
               <Route
                 path="/quick"
                 element={
-                  <Suspense fallback={<RouteFallback />}>
+                  <Suspense fallback={<NightRouteFallback />}>
                     <QuickBook />
                   </Suspense>
                 }
@@ -290,7 +301,7 @@ const App = () => (
               <Route
                 path="/story-studio/preview"
                 element={
-                  <Suspense fallback={<RouteFallback />}>
+                  <Suspense fallback={<NightRouteFallback />}>
                     <PreviewStory />
                   </Suspense>
                 }
