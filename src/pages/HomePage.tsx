@@ -765,61 +765,6 @@ const HomePage = () => {
                   {language === 'en' ? 'Photos are never stored · Your books are private' : '사진은 저장하지 않아요 · 만든 책은 나만 봐요'}
                 </p>
               </div>
-              {/* [2026-10-10 편집장 «폰에서 시작 카드(①②)와 샘플 책이 너무 붙어 복잡하고 지저분하다»]
-                  샘플은 시작 카드와 **다른 덩어리**다 — 넉넉히 띄우고 가는 줄로 가른 뒤, 안내 문구를 표지 **위** 제목으로 올린다. */}
-              <div className="lg:hidden mx-auto sm:mx-0 mt-14 flex w-full flex-col items-center border-t border-border/40 pt-10">
-                <p className="mb-5 text-sm text-muted-foreground break-keep">
-                  우리 아이가 주인공이면 이런 책이 돼요 · <span className="font-bold text-primary">눌러 보세요</span>
-                </p>
-                <div className="flex w-fit flex-col items-center">
-                  {/* [2026-10-08 편집장] 표지를 누르면 **그 책이 바로 열린다**(샘플 팝업) — 종전 「샘플 동화책 보기」 버튼(아래 섹션으로
-                      스크롤)을 걷었다. 가운데 권엔 손 배지로 «눌러도 된다»를 말한다. */}
-                  {/* [2026-10-08 편집장 «폰 표지가 너무 작다»] 108px → 화면 폭 34%(최대 140px), 겹침 20→28px — 360px에서도 한 줄. */}
-                  {/* [2026-10-10 편집장 «폰에서 동화책 샘플이 너무 겹쳐 보인다»] 겹침(-space-x-7)·기울임을 걷고 나란히 —
-                      가운데 권만 크게. 양옆 제목이 가운데 권에 가려 «성 꼭대기의 아기 ㅂ»처럼 잘리던 것을 없앤다. */}
-                  <div className="flex items-end gap-2">
-                    {SAMPLE_BOOKS.map((book, i) => (
-                      <button
-                        key={book.id}
-                        type="button"
-                        aria-label={`${book.authorName} 작가의 동화책 「${book.title}」 읽어보기`}
-                        onPointerEnter={() => { const im = new Image(); im.src = book.coverImageUrl; }}
-                        onClick={(e) => {
-                          const r = e.currentTarget.getBoundingClientRect();
-                          openSampleBook(book, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-                        }}
-                        className={cn(
-                          'relative block rounded-xl transition-transform duration-300 ease-out hover:-translate-y-1.5 active:scale-[.97] motion-reduce:transition-none',
-                          'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                          i === 1 && 'z-10',
-                        )}
-                      >
-                        <SampleCoverArt
-                          book={book}
-                          sizeClassName={i === 1
-                            ? "w-[38vw] h-[38vw] max-w-[160px] max-h-[160px] sm:w-[160px] sm:h-[160px]"
-                            : "w-[26vw] h-[26vw] max-w-[112px] max-h-[112px] sm:w-[112px] sm:h-[112px]"}
-                        />
-                        {i === 1 && (
-                          <>
-                            <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
-                              <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
-                            </span>
-                            <span aria-hidden className="pointer-events-none absolute top-1 right-1 z-20 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
-                              <Pointer className="h-[15px] w-[15px] sm:h-[17px] sm:w-[17px] text-primary-foreground" strokeWidth={2.2} />
-                            </span>
-                          </>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {/* [2026-10-09 편집장] 폰 히어로의 속마음 질문 예시(HeroTalkCard 간단판)를 걷었다 — 시작 카드가 첫 화면에 오면서 히어로가 길어졌다. */}
-                {/* [2026-10-09 편집장] 표지 아래 한 줄 — «누르면 읽힌다»를 글로. 🔴 「아이들이 만든 책」이라고 쓰지 않는다:
-                    샘플은 우리가 만든 것이고 작가 이름도 샘플용이다(표시광고 — 옛 「1,200+명」 배지를 걷은 것과 같은 이유).
-                    「아이가 만들면 이런 책」은 «당신 아이의 책이 이렇게 된다»는 참인 말이다. */}
-
-              </div>
 
             </div>
 
@@ -869,6 +814,52 @@ const HomePage = () => {
                 </p>
               </div>
           </div>
+        </div>
+      </section>
+
+      {/* [2026-10-10 편집장 «폰에서 샘플이 ①② 카드에 너무 붙어 답답하다 — 샘플이란 게 더 분명히, 완전히 새로운 섹션처럼»]
+          폰에서는 샘플을 히어로에서 빼 **자기 섹션**(다른 바탕 띠 + 제목)으로 둔다. 표지 부채(겹침·기울임)는 그대로 —
+          겹침은 문제가 아니었다(편집장). 데스크탑은 히어로 왼쪽 칸 그대로. */}
+      <section className="lg:hidden border-y border-border/50 bg-[hsl(var(--muted)/0.45)] px-4 py-12" aria-label="샘플 동화책">
+        <div className="mx-auto flex max-w-md flex-col items-center text-center">
+          <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-bold text-primary">샘플 동화책</span>
+          <h2 className="mt-3 font-sans text-2xl font-bold tracking-tight text-foreground break-keep">
+            우리 아이가 주인공이면{' '}<br />이런 책이 돼요
+          </h2>
+          <div className="mt-7 flex items-end -space-x-7">
+            {SAMPLE_BOOKS.map((book, i) => (
+              <button
+                key={book.id}
+                type="button"
+                aria-label={`${book.authorName} 작가의 동화책 「${book.title}」 읽어보기`}
+                onPointerEnter={() => { const im = new Image(); im.src = book.coverImageUrl; }}
+                onClick={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  openSampleBook(book, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+                }}
+                className={cn(
+                  'relative block rounded-xl transition-transform duration-300 ease-out hover:-translate-y-1.5 active:scale-[.97] motion-reduce:transition-none',
+                  'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                  i === 1 ? 'z-10 scale-[1.06]' : i === 0 ? '-rotate-6' : 'rotate-6',
+                )}
+              >
+                <SampleCoverArt book={book} sizeClassName="w-[34vw] h-[34vw] max-w-[140px] max-h-[140px]" />
+                {i === 1 && (
+                  <>
+                    <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
+                      <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
+                    </span>
+                    <span aria-hidden className="pointer-events-none absolute bottom-1 right-1 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
+                      <Pointer className="h-[15px] w-[15px] text-primary-foreground" strokeWidth={2.2} />
+                    </span>
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
+          <p className="mt-5 text-sm text-muted-foreground break-keep">
+            표지를 <span className="font-bold text-primary">눌러서 읽어 보세요</span>
+          </p>
         </div>
       </section>
 
