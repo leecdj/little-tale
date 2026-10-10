@@ -765,7 +765,12 @@ const HomePage = () => {
                   {language === 'en' ? 'Photos are never stored · Your books are private' : '사진은 저장하지 않아요 · 만든 책은 나만 봐요'}
                 </p>
               </div>
-              <div className="lg:hidden mx-auto sm:mx-0 mt-9 flex w-fit flex-col items-center">
+              {/* [2026-10-10 편집장 «폰에서 시작 카드(①②)와 샘플 책이 너무 붙어 복잡하고 지저분하다»]
+                  샘플은 시작 카드와 **다른 덩어리**다 — 넉넉히 띄우고 가는 줄로 가른 뒤, 안내 문구를 표지 **위** 제목으로 올린다. */}
+              <div className="lg:hidden mx-auto sm:mx-0 mt-14 flex w-full flex-col items-center border-t border-border/40 pt-10">
+                <p className="mb-5 text-sm text-muted-foreground break-keep">
+                  우리 아이가 주인공이면 이런 책이 돼요 · <span className="font-bold text-primary">눌러 보세요</span>
+                </p>
                 <div className="flex w-fit flex-col items-center">
                   {/* [2026-10-08 편집장] 표지를 누르면 **그 책이 바로 열린다**(샘플 팝업) — 종전 「샘플 동화책 보기」 버튼(아래 섹션으로
                       스크롤)을 걷었다. 가운데 권엔 손 배지로 «눌러도 된다»를 말한다. */}
@@ -813,9 +818,7 @@ const HomePage = () => {
                 {/* [2026-10-09 편집장] 표지 아래 한 줄 — «누르면 읽힌다»를 글로. 🔴 「아이들이 만든 책」이라고 쓰지 않는다:
                     샘플은 우리가 만든 것이고 작가 이름도 샘플용이다(표시광고 — 옛 「1,200+명」 배지를 걷은 것과 같은 이유).
                     「아이가 만들면 이런 책」은 «당신 아이의 책이 이렇게 된다»는 참인 말이다. */}
-                <p className="mt-4 text-sm text-muted-foreground break-keep">
-                  우리 아이가 주인공이면 이런 책이 돼요 · <span className="font-bold text-primary">눌러 보세요</span>
-                </p>
+
               </div>
 
             </div>
