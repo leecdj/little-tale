@@ -393,7 +393,7 @@ className="sm:min-h-[88px] sm:p-2"
                        두 버튼 **각자 다른 색**(1분 = 금빛 · 15분 = 보랏빛)으로 둘 다 칠한다 — 한쪽만 칠하면 «이미 골라진 것»처럼 보였다(2026-10-09).
                        큰 글씨 = 시간, 작은 글씨 = 할 일. */
                     className={cn(
-                      'relative flex min-h-[84px] flex-col items-start justify-center gap-0.5 rounded-xl p-3 pr-10 text-left shadow-md transition-transform hover:-translate-y-0.5 active:scale-[.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50',
+                      'relative flex min-h-[84px] flex-col items-start justify-center gap-0.5 rounded-xl p-3 text-left shadow-md transition-transform hover:-translate-y-0.5 active:scale-[.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50',
                       o.key === 'quick'
                         ? 'bg-[linear-gradient(135deg,hsl(43_95%_66%),hsl(32_92%_60%))] text-[hsl(30_45%_14%)]'
                         : 'bg-[linear-gradient(135deg,hsl(262_55%_52%),hsl(285_50%_46%))] text-white',
@@ -401,7 +401,8 @@ className="sm:min-h-[88px] sm:p-2"
                   >
                     <span className="text-2xl font-black leading-none tracking-tight">{o.title}</span>
                     <span className={cn('text-[13px] font-semibold leading-snug break-keep', o.key === 'quick' ? 'text-[hsl(30_45%_14%)]/80' : 'text-white/85')}>{o.value}</span>
-                    <span aria-hidden className={cn('absolute right-2.5 top-1/2 -translate-y-1/2 grid h-6 w-6 place-items-center rounded-full', o.key === 'quick' ? 'bg-[hsl(30_45%_14%)]/15' : 'bg-white/20')}>
+                    {/* [2026-10-10] 화살표를 오른쪽 위 모서리로 — «아이가 직접 만들기»가 360px에서도 한 줄로 들게 글자 폭을 비운다. */}
+                    <span aria-hidden className={cn('absolute right-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full', o.key === 'quick' ? 'bg-[hsl(30_45%_14%)]/15' : 'bg-white/20')}>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                   </button>

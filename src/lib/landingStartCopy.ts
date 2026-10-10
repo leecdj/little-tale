@@ -25,7 +25,7 @@ export const START_COPY = {
     quickTitle: '1분',
     quickValue: '바로 받기',
     togetherTitle: '15분',
-    togetherValue: '아이와 만들기',
+    togetherValue: '아이가 직접 만들기', // [2026-10-10 편집장 «아이가 하는 것처럼 보이게»]
     back: '이야기 다시 고르기',
     sameBook: '어느 쪽이든 우리 아이가 주인공인 그림 동화책이 나와요',
     photoAdd: '아이 사진',
@@ -72,7 +72,7 @@ export const START_COPY = {
     quickTitle: '1 min',
     quickValue: 'Get it now',
     togetherTitle: '15 min',
-    togetherValue: 'Make it together',
+    togetherValue: 'Your child makes it',
     back: 'Pick another story',
     sameBook: 'Either way, your child stars in a picture storybook',
     photoAdd: "Child's photo",
