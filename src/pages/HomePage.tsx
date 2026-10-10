@@ -502,7 +502,7 @@ const HomePage = () => {
                 자식이 바깥 그리드에 직접 선다: 왼쪽 = 제목(위) + 표지·속마음(아래) · 오른쪽 = 시작 카드(두 줄 걸침).
                 폰은 그대로 한 줄 흐름(제목 → 시작 카드 → 표지)이다. 시작 폼은 여전히 한 곳뿐이다(`creationRef`). */}
             <div className="lg:contents">
-              <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
+              <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:self-center">
               {/* 소셜프루프 배지 자리 — 실사용자 수치 확보 전까지 비움.
                   구 "1,200+명" 배지는 pre-launch 허위 표시(표시광고법 리스크)라 제거
                   (2026-07-29 마케팅 감사 F1). 실측 수치가 생기면 서버 카운터 기반으로 복원한다. */}
@@ -580,7 +580,13 @@ const HomePage = () => {
                   벌려 둘을 가른다. 두 값은 **한 쌍이다** — 하나만 바꾸면 덩어리가 도로 풀린다. */}
               {/* [2026-10-09 편집장] 데스크탑에서 한때 걷었다가 **되살렸다** — 시작 카드가 오른쪽으로 가서 왼쪽 칸이 비었고,
                   「한국어·영어 · 15분 완성」은 남아야 할 안심 신호다(편집장). */}
-              <div className="mt-6 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-2 text-sm sm:text-lg sm:font-bold text-muted-foreground">
+              <div className="mt-6 lg:mt-[30px] flex flex-wrap justify-center sm:justify-start gap-x-2.5 sm:gap-x-5 gap-y-2 text-sm sm:text-lg sm:font-bold text-muted-foreground">
+                <div className="flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 text-primary-ink" />
+                  {/* [2026-10-09 ADR-0067] 「15분 완성」 → 「1분이면 준비」 — 15분은 이제 «아이와 함께 만들기»만의 시간이다.
+                      [2026-10-10 편집장] → 「1분 안에 완성」, 세 장 중 **맨 앞**. 한 글자 늘어 360px 한 줄을 지키려고 폰 간격 20 → 10px(세 장 합 306px + 20 = 326 ≤ 360px 가용 328, 실측). */}
+                  <span>1분 안에 완성</span>
+                </div>
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-primary-ink" />
                   <span>아이 안전 콘텐츠</span>
@@ -609,11 +615,6 @@ const HomePage = () => {
                        «둘 다»를 글자보다 먼저 말한다(`Smartphone` 하나면 PC 쪽이 안 읽힌다). */}
                 {/* [2026-10-08 편집장] 「모바일·PC」 → **「15분 완성」**(360px 한 줄 폭 예산 — 「15분이면 한 권」·「15분이면 완성」은 360에서 2줄, 실측) — 약속이 «오늘 밤·잠들기 전»이 되면서
                     첫 화면에서 답할 질문이 다시 «얼마나 걸리나»가 됐다(FAQ 「약 15분 정도」와 같은 값). */}
-                <div className="flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-primary-ink" />
-                  {/* [2026-10-09 ADR-0067] 「15분 완성」 → 「1분이면 준비」 — 15분은 이제 «아이와 함께 만들기»만의 시간이다. */}
-                  <span>1분이면 준비</span>
-                </div>
                 {/* ⚠️ 폭 예산 — 세 장 합 = 118.5 + 88.2 + **79.9** + 간격 20×2 = **326.6px**
                     (2026-08-30 CDP 실측, 「모바일·PC」로 바꾼 뒤 값. 종전 340.8px).
                     · 390px 기기: 가용 358px → 1줄 ✅ (여유 31.4px)
@@ -768,65 +769,22 @@ const HomePage = () => {
 
             </div>
 
-            {/* [2026-10-08 랜딩 재배치] 데스크탑 오른쪽 칸 = 표지 + 속마음 카드(종전 폼 자리). 폼은 맨 아래 «시작» 섹션으로. */}
-              <div className="hidden lg:flex w-fit flex-col items-center justify-self-start lg:col-start-1 lg:row-start-2 lg:self-start">
-                <div className="flex w-fit flex-col items-center">
-                  {/* [2026-10-08 편집장] 표지를 누르면 **그 책이 바로 열린다**(샘플 팝업) — 종전 「샘플 동화책 보기」 버튼(아래 섹션으로
-                      스크롤)을 걷었다. 가운데 권엔 손 배지로 «눌러도 된다»를 말한다. */}
-                  <div className="flex items-end -space-x-5 xl:-space-x-6">
-                    {SAMPLE_BOOKS.map((book, i) => (
-                      <button
-                        key={book.id}
-                        type="button"
-                        aria-label={`${book.authorName} 작가의 동화책 「${book.title}」 읽어보기`}
-                        onPointerEnter={() => { const im = new Image(); im.src = book.coverImageUrl; }}
-                        onClick={(e) => {
-                          const r = e.currentTarget.getBoundingClientRect();
-                          openSampleBook(book, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-                        }}
-                        className={cn(
-                          'relative block rounded-xl transition-transform duration-300 ease-out hover:-translate-y-1.5 active:scale-[.97] motion-reduce:transition-none',
-                          'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                          i === 1 ? 'z-10 scale-[1.06]' : i === 0 ? '-rotate-6' : 'rotate-6',
-                        )}
-                      >
-                        <SampleCoverArt book={book} sizeClassName="w-[148px] h-[148px] xl:w-[176px] xl:h-[176px]" />
-                        {i === 1 && (
-                          <>
-                            <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
-                              <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
-                            </span>
-                            <span aria-hidden className="pointer-events-none absolute top-1 right-1 z-20 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-primary shadow-[0_6px_16px_rgba(0,0,0,.22)]">
-                              <Pointer className="h-[15px] w-[15px] sm:h-[17px] sm:w-[17px] text-primary-foreground" strokeWidth={2.2} />
-                            </span>
-                          </>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {/* [2026-10-09 편집장] 데스크탑 표지 아래 속마음 카드는 걷는다(«히어로가 너무 많다»). 폰의 간단 카드는 그대로. */}
-                {/* [2026-10-09 편집장] 표지 아래 한 줄 — «누르면 읽힌다»를 글로. 🔴 「아이들이 만든 책」이라고 쓰지 않는다:
-                    샘플은 우리가 만든 것이고 작가 이름도 샘플용이다(표시광고 — 옛 「1,200+명」 배지를 걷은 것과 같은 이유).
-                    「아이가 만들면 이런 책」은 «당신 아이의 책이 이렇게 된다»는 참인 말이다. */}
-                <p className="mt-4 text-sm text-muted-foreground break-keep">
-                  우리 아이가 주인공이면 이런 책이 돼요 · <span className="font-bold text-primary">눌러 보세요</span>
-                </p>
-              </div>
+            {/* [2026-10-10 편집장 «데스크탑에서도 모바일처럼 샘플 북을 명확히 구분»] 히어로 왼쪽 아래 표지 칸을 걷었다 —
+                샘플은 히어로 바로 아래 **자기 섹션**(폰과 같은 것)으로 간다. 왼쪽 칸(제목·배지)은 두 줄을 차지해 카드 옆 가운데에 선다. */}
           </div>
         </div>
       </section>
 
       {/* [2026-10-10 편집장 «폰에서 샘플이 ①② 카드에 너무 붙어 답답하다 — 샘플이란 게 더 분명히, 완전히 새로운 섹션처럼»]
           폰에서는 샘플을 히어로에서 빼 **자기 섹션**(다른 바탕 띠 + 제목)으로 둔다. 표지 부채(겹침·기울임)는 그대로 —
-          겹침은 문제가 아니었다(편집장). 데스크탑은 히어로 왼쪽 칸 그대로. */}
-      <section className="lg:hidden border-y border-border/50 bg-[hsl(var(--muted)/0.45)] px-4 py-12" aria-label="샘플 동화책">
-        <div className="mx-auto flex max-w-md flex-col items-center text-center">
+          겹침은 문제가 아니었다(편집장). [2026-10-10] 데스크탑도 같은 섹션을 쓴다(표지만 크게). */}
+      <section className="border-y border-border/50 bg-[hsl(var(--muted)/0.45)] px-4 py-12 lg:py-16" aria-label="샘플 동화책">
+        <div className="mx-auto flex max-w-md lg:max-w-3xl flex-col items-center text-center">
           <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-bold text-primary">샘플 동화책</span>
-          <h2 className="mt-3 font-sans text-2xl font-bold tracking-tight text-foreground break-keep">
-            우리 아이가 주인공이면{' '}<br />이런 책이 돼요
+          <h2 className="mt-3 font-sans text-2xl lg:text-3xl font-bold tracking-tight text-foreground break-keep">
+            우리 아이가 주인공이면{' '}<br className="lg:hidden" />이런 책이 돼요
           </h2>
-          <div className="mt-7 flex items-end -space-x-7">
+          <div className="mt-7 lg:mt-10 flex items-end -space-x-7 lg:-space-x-8">
             {SAMPLE_BOOKS.map((book, i) => (
               <button
                 key={book.id}
@@ -843,7 +801,7 @@ const HomePage = () => {
                   i === 1 ? 'z-10 scale-[1.06]' : i === 0 ? '-rotate-6' : 'rotate-6',
                 )}
               >
-                <SampleCoverArt book={book} sizeClassName="w-[34vw] h-[34vw] max-w-[140px] max-h-[140px]" />
+                <SampleCoverArt book={book} sizeClassName="w-[34vw] h-[34vw] max-w-[140px] max-h-[140px] lg:w-[220px] lg:h-[220px] lg:max-w-none lg:max-h-none" />
                 {i === 1 && (
                   <>
                     <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
