@@ -10,15 +10,18 @@ import { BookOpen, Heart, PenLine } from 'lucide-react';
  * 폰은 위아래로 쌓는다(왼쪽 대화는 낮게).
  */
 const AUTHOR = '지우';
-const IMG = '/assets/sample-books/magic-s0B/p01.webp';
-const QUESTION = '너도 마법을 부릴 수 있다면, 뭘 해보고 싶어?';
-const ANSWER = ['동생을 아기 나라로 보내는 마법!', '그럼 엄마랑 나만 놀 수 있잖아.'] as const;
+/* [2026-10-10 편집장 «첫 화면 데모(마법 질문·동생)와 같은 장면이 또 나와 반복된다»] → **다른 책·다른 마음**으로 두 번째 증거.
+   「성 꼭대기의 아기 별」(magic-s3B) p7 — 질문은 그 책의 실제 속마음 질문(`src/content/talk/magic.ts` 하늘 사탕성/B ②).
+   아이 대답·속마음 해석은 지어낸 시연이다(이 파일 머리 주석과 같은 기준). */
+const IMG = '/assets/sample-books/magic-s3B/p07.webp';
+const QUESTION = '너도 올라가기 무서운 데가 있어?';
+const ANSWER = ['미끄럼틀 꼭대기가 무서워.', '나만 계단으로 내려왔어.'] as const;
 /* [2026-10-10 편집장 «속마음을 어떻게 듣는 건지 모르겠다 — 들어오자마자 의문 없이 이해돼야»]
    «질문 → 아이 대답 → 속마음» 사슬을 끝까지 보인다: 질문 말풍선에 «어디서·누가»(책 마지막 장 · 부모님이 읽어 줌),
    대답 아래에 «그래서 무슨 마음인지». 단정하지 않는다(«~일 수 있어요») — 지어낸 시연 대답이고 해석은 부모 몫이다. */
 /* [2026-10-10 편집장 «내용(제목+두 문장)은 좋다 — 색과 표현 방식이 안 어울렸다»] 분홍 상자 → 랜딩 금빛·크림 팔레트로, 대화 끝에 이어 붙인다. */
 const INSIGHT_TITLE = '이 대답에 담긴 속마음';
-const INSIGHT = '엄마를 동생에게 빼앗긴 것 같아 서운한 마음일 수 있어요. 엄마와 단둘이 노는 시간이 필요하다는 신호예요.';
+const INSIGHT = '친구들처럼 하고 싶은데 겁이 나서 혼자 남은 게 속상했을 수 있어요. «무서워도 괜찮아»라는 말이 필요하다는 신호예요.';
 
 /**
  * [2026-10-09 편집장 «그냥 물으면 / 아이가 만든 동화로 물으면 — 잘 보이게 강조»] 14px 회색·금색 글씨 → **알약 배지**.
@@ -70,7 +73,7 @@ export const LandingTalkSpread = () => (
             질문(위)·대답(아래) 사이로 아이가 다 보이게 한다. 속마음은 그림 아래. */}
         {/* [2026-10-10 편집장 «정사각이라 너무 길다, 특히 데스크탑»] 폰은 정사각(아이가 말풍선 사이로 보여야), md+는 4:3. */}
         <div className="relative aspect-square md:aspect-[4/3]">
-          <img src={IMG} alt="지우가 만든 동화 속 장면: 별가루를 손에 모은 주인공" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={IMG} alt="지우가 주인공인 동화 속 장면: 미끄러운 사탕 성벽 앞에서 놀란 주인공" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/45" />
           <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow">
             <PenLine className="h-3.5 w-3.5" aria-hidden />
