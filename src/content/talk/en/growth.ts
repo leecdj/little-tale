@@ -10,173 +10,177 @@ import type { TalkBook } from "../../../lib/talk/talkTypes.ts";
  *
  * 🔴 미술 교실/A의 p2 대사 「Why do you keep lying down?」는 **쓰지 않았다** — `why` 금지.
  */
+/*
+ * 🔴 **규칙 E (2026-10-11)** — 성장 = «넘어져도 다시 하는 힘». 한국어판과 같은 쪽·같은 뼈대: 카드 1 = 지난 경험(`Have you ever …?`),
+ *    카드 2 = 앞으로(`Would you like to …?`). 인용은 그 책 영어 본문에서 글자 그대로 가져왔다(위 주석).
+ */
 export const GROWTH_TALK_EN: readonly TalkBook[] = [
-  /** 도서관 / A = `growth-s0A`. ①이 p2다 — 큼직한 이야기책을 드는 쪽. */
+  /** 도서관 / A = `growth-s0A`. */
   {
     theme: "growth", background: "도서관", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 2 },
-        say: [["{주인공} lifted the big storybook with both hands."], ["Then {주인공} said, ", { q: "“How many sleeps until I read it all?”" }]],
-        ask: [["Have you ever read a really big book?"], ["What would you look for inside it?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["The book was so long that {주인공} got sleepy."], ["Then {주인공} said, ", { q: "“We still have half left... should we give up?”" }]],
+        ask: [["Have you ever wanted to quit in the middle?"], ["Did you keep going to the end?"]],
         help: {
-          learn: "What a child looks for in a book shows what they want to know. Ask which stories they like.",
-          why: "A book they can hold makes the question real and easy.",
+          learn: "This shows how your child feels when things get hard, and what they do.",
+          why: "The hero says out loud they want to quit, so children share honestly too.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would read it with you?" },
-          { when: "If they say they don't know", say: "Would you look at pictures first?" },
-          { when: "If they change the subject", say: "That's a good story too. Was there a book there?" },
+          { when: "If they answer right away", say: "How did it feel to finish?" },
+          { when: "If they say they don't know", say: "Ever wanted to quit a puzzle?" },
+          { when: "If they change the subject", say: "That's a good story too. Who helped you then?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The words looked more and more packed together."], ["Then {주인공} said, ", { q: "“We still have half left" }, "...”"]],
-        ask: [["Have you ever worried you had too much to do?"], ["What were you doing then?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} read one page at a time to the end."], ["Then {주인공} shouted, ", { q: "“I read it all! The real end!”" }]],
+        ask: [["Is there something you want to finish all the way?"], ["What would you like to try?"]],
         help: {
-          learn: "What a child was in the middle of shows what feels heavy to them. Ask what helped them go on.",
-          why: "Too much to do is easier to tell as a task than as a feeling.",
+          learn: "This shows a challenge your child wants to see through right now.",
+          why: "Finishing by going bit by bit shows the power of trying again.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you finish it?" },
-          { when: "If they say they don't know", say: "How about a big pile of toys?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it a lot there?" },
+          { when: "If they answer right away", say: "Want to do it bit by bit?" },
+          { when: "If they say they don't know", say: "How about reading a long picture book?" },
+          { when: "If they change the subject", say: "That's a good story too. What makes you want to try?" },
         ],
       },
     ],
   },
-  /** 도서관 / B = `growth-s0B`. ①이 p2다 — 새하얀 공책이 나오는 쪽. */
+  /** 도서관 / B = `growth-s0B`. */
   {
     theme: "growth", background: "도서관", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 2 },
-        say: [["A snowy white notebook had not one word inside."], ["Then {주인공} said, ", { q: "“Should I write my story here?”" }]],
-        ask: [["Have you ever been given a brand new notebook?"], ["What story would you write in it?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["{주인공}’s mind went blank and the pencil stopped."], ["Then {주인공} said, ", { q: "“I don’t know. Not one bit!”" }]],
+        ask: [["Have you ever felt stuck and upset?"], ["What did you do?"]],
         help: {
-          learn: "The story a child would write is what sits in their heart. Ask who they would read it to.",
-          why: "An empty page invites a child to put themselves on it.",
+          learn: "This shows how your child feels when stuck, and what they do next.",
+          why: "Seeing the hero stuck and upset helps children share similar moments.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would you read it to?" },
-          { when: "If they say they don't know", say: "Would you write or draw first?" },
-          { when: "If they change the subject", say: "That's a good story too. Could you write that down?" },
+          { when: "If they answer right away", say: "Did it work when you tried again?" },
+          { when: "If they say they don't know", say: "Ever got stuck writing letters?" },
+          { when: "If they change the subject", say: "That's a good story too. Who helps when you're stuck?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The pencil would not move at all."], ["Then {주인공} said, ", { q: "“I don’t know. Not one bit!”" }]],
-        ask: [["Have you ever felt stuck with no idea?"], ["Who did you tell about it?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["Line by line, the notebook became a storybook."], ["Then {주인공} shouted, ", { q: "“Wow! It’s my very own storybook!”" }]],
+        ask: [["Would you like to try again even when stuck?"], ["What would you try again?"]],
         help: {
-          learn: "Who a child turns to when stuck shows who unblocks them. Ask what that person said.",
-          why: "Having no ideas feels like failing, so naming it helps a child relax.",
+          learn: "This shows whether your child is ready to try again after feeling stuck.",
+          why: "Writing one line at a time to finish the book shows the power of trying again.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did it help?" },
-          { when: "If they say they don't know", say: "How about a hard drawing?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it hard there?" },
+          { when: "If they answer right away", say: "Want to try it one line at a time?" },
+          { when: "If they say they don't know", say: "Want to make your own storybook?" },
+          { when: "If they change the subject", say: "That's a good story too. How does it work?" },
         ],
       },
     ],
   },
-  /** 작은 무대 / A = `growth-s1A`. ①은 겪기 어려운 곳이라 「Would you like to …?」 꼴. */
+  /** 작은 무대 / A = `growth-s1A`. */
   {
     theme: "growth", background: "작은 무대", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["The little stage lights turned on."], ["Then {주인공} shouted, ", { q: "“Today, I’m going to sing!”" }]],
-        ask: [["Would you like to stand on a stage?"], ["What song would you sing up there?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["The bright lights made the words disappear."], ["Then {주인공} said, ", { q: "“Huh? All the words are gone!”" }]],
+        ask: [["Have you ever been too nervous to do it right?"], ["What did you do next?"]],
         help: {
-          learn: "The song a child picks is what they love most right now. Ask who they want watching.",
-          why: "A stage lets a child say out loud what they are proud of.",
+          learn: "This shows how your child copes when nerves get in the way.",
+          why: "Forgetting the words on stage helps children talk about nervous moments.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would you want watching?" },
-          { when: "If they say they don't know", say: "Would you sing or dance?" },
-          { when: "If they change the subject", say: "That's a good story too. Did you perform there?" },
+          { when: "If they answer right away", say: "How was it when you tried again?" },
+          { when: "If they say they don't know", say: "Ever felt nervous at show and tell?" },
+          { when: "If they change the subject", say: "That's a good story too. When do you feel most nervous?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["{주인공}'s mouth moved with no sound coming out."], ["Then {주인공} said, ", { q: "“Huh? All the words are gone!”" }]],
-        ask: [["Have you ever felt shaky in front of people?"], ["Who were you standing in front of?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} took a breath and sang again."], ["Then {주인공} said, ", { q: "“Wait! I’m singing right now!”" }]],
+        ask: [["Would you like to try again, even if you feel nervous?"], ["Where would you try it?"]],
         help: {
-          learn: "Who a child stands in front of shows where the nerves come from. Ask what calmed them.",
-          why: "Naming the audience makes a vague fear small enough to hold.",
+          learn: "This shows whether your child wants to try a nerve-racking thing again.",
+          why: "Catching a breath and singing again shows the power of trying again.",
         },
         follow: [
-          { when: "If they answer right away", say: "What happened next?" },
-          { when: "If they say they don't know", say: "How about in front of grown-ups?" },
-          { when: "If they change the subject", say: "That's a good story too. Were you nervous there?" },
+          { when: "If they answer right away", say: "Want to practice at home first?" },
+          { when: "If they say they don't know", say: "How about singing for the family?" },
+          { when: "If they change the subject", say: "That's a good story too. What songs do you like?" },
         ],
       },
     ],
   },
-  /** 작은 무대 / B = `growth-s1B`. ①은 상상(빛 동그라미)이라 「Would you like …?」 유지. */
+  /** 작은 무대 / B = `growth-s1B`. */
   {
     theme: "growth", background: "작은 무대", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 2 },
-        say: [["A round light sparkled in the middle of the stage."], ["Then {주인공} shouted, ", { q: "“A shiny yellow circle of light!”" }]],
-        ask: [["Would you like a circle of light like that?"], ["What would you do on top of it?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["{주인공}’s feet got all tangled up."], ["Then {주인공} cried, ", { q: "“Whoa! The stage is spinning round and round!”" }]],
+        ask: [["Have you ever fallen down while trying something?"], ["Did you try again?"]],
         help: {
-          learn: "What a child does in the spotlight shows the play they want to try. Ask if they want company.",
-          why: "A bright circle marks a place where a child can be the center.",
+          learn: "This shows how your child handles a tumble and whether they try again.",
+          why: "Wobbly, tangled feet are familiar, so children connect it to their own day.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would watch you?" },
-          { when: "If they say they don't know", say: "Would you dance or spin?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it bright there?" },
+          { when: "If they answer right away", say: "Did it go better next time?" },
+          { when: "If they say they don't know", say: "Ever fallen while running?" },
+          { when: "If they change the subject", say: "That's a good story too. Who helps you up?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["{주인공}'s feet got all tangled up."], ["Then {주인공} said, ", { q: "“Whoa! The stage is spinning round and round!”" }]],
-        ask: [["Have you ever been scared you might fall?"], ["What did you grab onto?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["This time, hands and feet matched the beat."], ["Then {주인공} cheered, ", { q: "“I danced all the way to the end!”" }]],
+        ask: [["Is there something you would like to practice and try again?"], ["What would you practice?"]],
         help: {
-          learn: "What a child grabs shows what they trust to hold them. Ask if someone was nearby.",
-          why: "Losing balance is a fear a child can act out with their body.",
+          learn: "This shows what your child wants to practice and get better at.",
+          why: "Counting beats and dancing again to the end shows the power of practice.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you stay up?" },
-          { when: "If they say they don't know", say: "How about on a wobbly step?" },
-          { when: "If they change the subject", say: "That's a good story too. Did you wobble there?" },
+          { when: "If they answer right away", say: "Want to practice a little every day?" },
+          { when: "If they say they don't know", say: "How about jump rope?" },
+          { when: "If they change the subject", say: "That's a good story too. Who is good at it?" },
         ],
       },
     ],
   },
-  /** 미술 교실 / A = `growth-s2A`. p2의 「Why …」 대사는 쓰지 않았다(머리 주석). */
+  /** 미술 교실 / A = `growth-s2A`. */
   {
     theme: "growth", background: "미술 교실", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 2 },
-        say: [["One lump of clay stood out on the table."], ["Then {주인공} shouted, ", { q: "“Let’s make a doll!”" }]],
-        ask: [["Have you ever squished clay in your hands?"], ["What would you make with it?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["The clay arm kept falling off."], ["Then {주인공} said, ", { q: "“Stick it on, and it falls off!”" }]],
+        ask: [["Have you ever been upset when something kept failing?"], ["What did you do?"]],
         help: {
-          learn: "What a child makes with clay is the picture in their head. Ask where they would keep it.",
-          why: "Clay answers back to a child's hands, so the words come easily.",
-        },
-        follow: [
-          { when: "If they answer right away", say: "What color would it be?" },
-          { when: "If they say they don't know", say: "Would you roll it or squash it?" },
-          { when: "If they change the subject", say: "That's a good story too. Did you make something there?" },
-        ],
-      },
-      {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The clay arm fell off, and the leg rolled away."], ["Then {주인공} said, ", { q: "“Stick it on, and it falls off!”" }]],
-        ask: [["Have you ever been upset when something kept failing?"], ["What kept going wrong?"]],
-        help: {
-          learn: "What keeps failing shows where a child is pushing themselves. Ask if they tried again.",
-          why: "A task that will not work is easier to tell than the frustration itself.",
+          learn: "This shows how your child feels when things keep going wrong.",
+          why: "Watching the clay arm fall again and again helps children share frustrations.",
         },
         follow: [
           { when: "If they answer right away", say: "Did it work in the end?" },
-          { when: "If they say they don't know", say: "How about a tower that keeps falling?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it tricky there?" },
+          { when: "If they say they don't know", say: "Ever had blocks keep falling down?" },
+          { when: "If they change the subject", say: "That's a good story too. What do you do when upset?" },
+        ],
+      },
+      {
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["They tried a new way, and the doll stood tall."], ["Then {주인공} said, ", { q: "“I made it. I did it!”" }]],
+        ask: [["Would you like to keep trying even when it fails?"], ["What would you make again?"]],
+        help: {
+          learn: "This shows whether your child is willing to try again after failing.",
+          why: "Changing the way and trying until the doll stands shows real grit.",
+        },
+        follow: [
+          { when: "If they answer right away", say: "Want to play with clay together?" },
+          { when: "If they say they don't know", say: "How about building the block tower again?" },
+          { when: "If they change the subject", say: "That's a good story too. How do you make it?" },
         ],
       },
     ],
@@ -186,99 +190,99 @@ export const GROWTH_TALK_EN: readonly TalkBook[] = [
     theme: "growth", background: "미술 교실", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 2 },
-        say: [["A snow-white sheet of paper waited on the desk."], ["Then {주인공} shouted, ", { q: "“Let’s paint a picture together!”" }]],
-        ask: [["Have you ever drawn on a blank white page?"], ["What would you draw on it?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["Water spilled and smudged the whole picture."], ["Then {주인공} cried, ", { q: "“My picture! It’s all smudged!”" }]],
+        ask: [["Have you ever been sad because you messed up?"], ["What did you do next?"]],
         help: {
-          learn: "What a child draws is what they picture most often. Ask what colors they would use.",
-          why: "A blank page is an invitation a child answers without hesitating.",
+          learn: "This shows how your child feels and acts after a mistake.",
+          why: "A ruined picture is easy to relate to, so children open up about mistakes.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would you show it to?" },
-          { when: "If they say they don't know", say: "Would you draw big or small?" },
-          { when: "If they change the subject", say: "That's a good story too. Could you draw that?" },
+          { when: "If they answer right away", say: "How did it go when you tried again?" },
+          { when: "If they say they don't know", say: "Ever spilled paint on a drawing?" },
+          { when: "If they change the subject", say: "That's a good story too. Who cheered you up?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["Water poured over the paper and the colors ran."], ["Then {주인공} said, ", { q: "“My picture! It’s all smudged!”" }]],
-        ask: [["Have you ever wanted to cry when your work got ruined?"], ["Who was beside you then?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} painted again and finished it."], ["Then {주인공} cheered, ", { q: "“I painted it! I really, truly painted it!”" }]],
+        ask: [["Would you like to draw again even after a mess?"], ["What would you draw?"]],
         help: {
-          learn: "Who stays beside a child when something breaks is who comforts them. Ask what they did next.",
-          why: "Ruined work is a loss a child feels in their whole body.",
+          learn: "This shows whether your child can start fresh after a mistake.",
+          why: "Finishing the picture after the spill shows the power of trying again.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you make it again?" },
-          { when: "If they say they don't know", say: "How about a torn page?" },
-          { when: "If they change the subject", say: "That's a good story too. Did something break there?" },
+          { when: "If they answer right away", say: "Want to draw together now?" },
+          { when: "If they say they don't know", say: "How about drawing your family?" },
+          { when: "If they change the subject", say: "That's a good story too. What's your favorite color?" },
         ],
       },
     ],
   },
-  /** 자전거 동산 / A = `growth-s3A`. ①이 p2다. */
+  /** 자전거 동산 / A = `growth-s3A`. */
   {
     theme: "growth", background: "자전거 동산", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 2 },
-        say: [["{주인공} gave the bike bell a ring, ding-ding."], ["Then {주인공} said, ", { q: "“Oh? You don’t have training wheels!”" }]],
-        ask: [["Have you ever ridden a two-wheel bike?"], ["Where would you ride it to?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["The hand holding the saddle let go."], ["Then {주인공} cried, ", { q: "“Whoa, I can’t do it alone!”" }]],
+        ask: [["Have you ever been scared of falling?"], ["Did you try again anyway?"]],
         help: {
-          learn: "Where a child would ride shows the place they want to reach. Ask if they have fallen before.",
-          why: "A bike is a first taste of going somewhere on their own.",
+          learn: "This shows how your child handles fear and whether they keep trying.",
+          why: "Wobbling alone on the bike helps children recall scary but brave moments.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would ride with you?" },
-          { when: "If they say they don't know", say: "Would you ring the bell?" },
-          { when: "If they change the subject", say: "That's a good story too. Did you ride there?" },
+          { when: "If they answer right away", say: "How was it when you tried again?" },
+          { when: "If they say they don't know", say: "What about your first scooter ride?" },
+          { when: "If they change the subject", say: "That's a good story too. Does falling hurt a lot?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The hand holding the saddle had let go."], ["Then {주인공} said, ", { q: "“Whoa, I can’t do it alone!”" }]],
-        ask: [["Have you ever been scared to do something alone?"], ["What did you try by yourself?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} rode all the way without stopping."], ["Then {주인공} shouted, ", { q: "“I did it! I rode all by myself!”" }]],
+        ask: [["Is there something you would like to do all by yourself?"], ["What would you like to do?"]],
         help: {
-          learn: "What a child tried alone shows where they are growing. Ask how it felt afterward.",
-          why: "Doing it alone is the exact edge where a child is stretching.",
+          learn: "This shows what your child wants to manage on their own.",
+          why: "Pedaling on after almost falling shows the power of trying again.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you manage it?" },
-          { when: "If they say they don't know", say: "How about sleeping alone?" },
-          { when: "If they change the subject", say: "That's a good story too. Were you alone there?" },
+          { when: "If they answer right away", say: "Want to practice this weekend?" },
+          { when: "If they say they don't know", say: "How about a two-wheel bike?" },
+          { when: "If they change the subject", say: "That's a good story too. What makes you want to try?" },
         ],
       },
     ],
   },
-  /** 자전거 동산 / B = `growth-s3B`. ①이 p2다. */
+  /** 자전거 동산 / B = `growth-s3B`. */
   {
     theme: "growth", background: "자전거 동산", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 2 },
-        say: [["A tall tree stood at the very top of the hill."], ["Then {주인공} said, ", { q: "“Can I get all the way up there?”" }]],
-        ask: [["Have you ever climbed to the top of a hill?"], ["What would you look for from up there?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["{주인공}’s legs ran out of strength."], ["Then {주인공} said, ", { q: "“I guess this is it.”" }]],
+        ask: [["Have you ever stopped because you were too tired?"], ["Did you try again?"]],
         help: {
-          learn: "What a child wants to see from the top is the view they are after. Ask if it was hard.",
-          why: "A top they can see from below makes the goal easy to name.",
+          learn: "This shows how your child responds when they feel worn out.",
+          why: "Seeing the hero stop to rest helps children talk about feeling tired.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who climbed with you?" },
-          { when: "If they say they don't know", say: "Would you walk or ride up?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it high there?" },
+          { when: "If they answer right away", say: "Could you do it when you tried again?" },
+          { when: "If they say they don't know", say: "What about climbing lots of stairs?" },
+          { when: "If they change the subject", say: "That's a good story too. What helps when it's hard?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["{주인공} slid off the bike, all worn out."], ["Then {주인공} said, ", { q: "“My legs have no strength left.”" }]],
-        ask: [["Have you ever sat down because you ran out of energy?"], ["When did you get that tired?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} pedaled one turn at a time to the top."], ["Then {주인공} shouted, ", { q: "“The top! I made it all the way up!”" }]],
+        ask: [["Would you like to try again, little by little?"], ["What would you try?"]],
         help: {
-          learn: "When a child runs out of energy shows how far they push. Ask what got them moving again.",
-          why: "Tiredness is a feeling a child can point to in their legs.",
+          learn: "This shows whether your child will break a hard task into small steps.",
+          why: "Reaching the top one turn at a time shows the power of trying again.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you get up again?" },
-          { when: "If they say they don't know", say: "How about a long walk?" },
-          { when: "If they change the subject", say: "That's a good story too. Were you tired there?" },
+          { when: "If they answer right away", say: "Want to take just one step today?" },
+          { when: "If they say they don't know", say: "How about climbing to a hilltop?" },
+          { when: "If they change the subject", say: "That's a good story too. What's at the top?" },
         ],
       },
     ],

@@ -23,173 +23,177 @@ import type { TalkBook } from "../../../lib/talk/talkTypes.ts";
  * `{주인공}`만 쓴다. 한국어판의 `{주인공:이가}` 같은 조사 키는 영어에 없다(붙이면 `fillHero`가
  * 모르는 키라 이름만 남기고 조사는 버린다 — 조용히 틀리느니 아예 안 쓴다).
  */
+/*
+ * 🔴 **규칙 E (2026-10-11)** — 마법 = «친구 마음을 알아주는 다정함». 한국어판과 같은 쪽·같은 뼈대: 카드 1 = 지난 경험(`Have you ever …?`),
+ *    카드 2 = 앞으로(`Would you like to …?`). 인용은 그 책 영어 본문에서 글자 그대로 가져왔다(위 주석).
+ */
 export const MAGIC_TALK_EN: readonly TalkBook[] = [
-  /** 마법 숲 / A = `magic-s0A`. ②는 p7 — 아기 별이 못 날아오르고 주인공 가슴이 뛰는 쪽. */
+  /** 마법 숲 / A = `magic-s0A`. */
   {
     theme: "magic", background: "마법 숲", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} gathered two whole handfuls of stardust."], ["Then {주인공} shouted, ", { q: "“My hands are magic hands!”" }]],
-        ask: [["Would you like magic hands like that?"], ["What would you do with them first?"]],
+        n: 1, kind: "wish", scene: { page: 4 },
+        say: [["{주인공} snuggled next to the baby star."], ["Then {주인공} said, ", { q: "“Don’t worry. I’ll light you up, I promise!”" }]],
+        ask: [["Have you ever stayed with a friend who felt sad?"], ["What did you do?"]],
         help: {
-          learn: "What a child does with magic hands shows what they long for now. Ask who they would show it to.",
-          why: "Children answer fastest about things they can do with their own hands.",
+          learn: "This shows whether your child notices a friend's sadness and stays close.",
+          why: "The hero stays beside the dim star, so children recall times they comforted someone.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would you show it to?" },
-          { when: "If they say they don't know", say: "What would you make appear?" },
-          { when: "If they change the subject", say: "That's a good story too. Could magic hands help there?" },
+          { when: "If they answer right away", say: "How did your friend feel then?" },
+          { when: "If they say they don't know", say: "What if a friend sat alone?" },
+          { when: "If they change the subject", say: "That's a good story too. Who comforts you?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The baby star could not reach the sky."], ["{주인공}'s heart went thump, thump, thump."]],
-        ask: [["Have you ever felt shaky when something went wrong?"], ["When was that?"]],
+        n: 2, kind: "self", scene: { page: 10 },
+        say: [["The baby star twinkled brightly."], ["Then it said, ", { q: "“Thank you. You’re my very first friends.”" }]],
+        ask: [["Has a friend ever said thank you to you?"], ["What had you done for them?"]],
         help: {
-          learn: "This shows when a child feels nervous. Young children name the scene, not the feeling.",
-          why: "Asking when, not what, lets a child point to a moment they remember.",
+          learn: "This shows a kind act your child remembers, and how thanks made them feel.",
+          why: "The star's thank-you at the end helps children remember being thanked.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who was with you then?" },
-          { when: "If they say they don't know", say: "How about a new place?" },
-          { when: "If they change the subject", say: "That's a good story too. Was your heart fast then?" },
+          { when: "If they answer right away", say: "How did that feel?" },
+          { when: "If they say they don't know", say: "Did a friend thank you at school?" },
+          { when: "If they change the subject", say: "That's a good story too. Who would you thank?" },
         ],
       },
     ],
   },
-  /** 마법 숲 / B = `magic-s0B`. ②는 **`other`**(p3) — 48권 중 유일하게 남의 마음을 묻는 권. */
+  /** 마법 숲 / B = `magic-s0B`. */
   {
     theme: "magic", background: "마법 숲", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} gathered a handful of sparkly stardust."], ["The dust landed right on {주인공}’s nose."], ["Then {주인공} shouted, ", { q: "“Achoo! That tickles!”" }]],
-        ask: [["Would you like sparkly stardust like that?"], ["What would you do with the stardust?"]],
+        n: 1, kind: "wish", scene: { page: 3 },
+        say: [["The little fairy lost the starlight."], ["Then {주인공} said softly, ", { q: "“You must feel so sad.”" }]],
+        ask: [["Would you comfort a crying friend too?"], ["What would you say?"]],
         help: {
-          learn: "What a child does with stardust shows the play they love now. Ask where they would use it.",
-          why: "Something they can hold in their hands is the easiest first question.",
+          learn: "This shows whether your child can put themselves in a crying friend's shoes.",
+          why: "The hero names the fairy's sadness first, showing a simple way to comfort.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would you share it with?" },
-          { when: "If they say they don't know", say: "Would you sprinkle it or keep it?" },
-          { when: "If they change the subject", say: "That's a good story too. Would stardust help there?" },
+          { when: "If they answer right away", say: "Want to practice what to say?" },
+          { when: "If they say they don't know", say: "How about a gentle hug?" },
+          { when: "If they change the subject", say: "That's a good story too. Who comforts you?" },
         ],
       },
       {
-        n: 2, kind: "other", scene: { page: 3 },
-        say: [["The little fairy hung its head low."], ["{주인공} sat down quietly beside the fairy."], ["Then {주인공} said, ", { q: "“You must feel so sad.”" }]],
-        ask: [["Have you ever seen a friend look upset?"], ["What did you say to them?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["The stardust landed on the fairy’s nose."], ["Then the fairy giggled, ", { q: "“Oh, it tickles! Ah, ah, achoo!”" }]],
+        ask: [["Have you ever made a sad friend laugh?"], ["How did you do it?"]],
         help: {
-          learn: "How a child comforts a friend shows the words they have for feelings. Ask what happened next.",
-          why: "A friend's face is easier to talk about than their own heart.",
+          learn: "This shows the ways your child cheers up a friend.",
+          why: "The fairy laughs at the sneeze, so children recall times they made someone smile.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did it help your friend?" },
-          { when: "If they say they don't know", say: "What would you say today?" },
-          { when: "If they change the subject", say: "That's a good story too. Was anyone sad there?" },
+          { when: "If they answer right away", say: "How did your friend look then?" },
+          { when: "If they say they don't know", say: "Silly faces work too, right?" },
+          { when: "If they change the subject", say: "That's a good story too. What makes you laugh?" },
         ],
       },
     ],
   },
-  /** 마법사 탑 / A = `magic-s1A`. ①의 첫 질문은 **가 보고 싶은 곳** 꼴(아이가 겪기 어려운 곳). */
+  /** 마법사 탑 / A = `magic-s1A`. */
   {
     theme: "magic", background: "마법사 탑", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} pushed the round door open with a creak."], ["Everything in the tower was flying around."], ["Then {주인공} shouted, ", { q: "“I’m the tower wizard!”" }]],
-        ask: [["Would you like to visit a wizard tower?"], ["What magic would you do up there?"]],
+        n: 1, kind: "wish", scene: { page: 4 },
+        say: [["The fairy had the hiccups and felt alone."], ["{주인공} sat down right beside the fairy."]],
+        ask: [["Have you ever gone over to a friend who was alone?"], ["What happened next?"]],
         help: {
-          learn: "The magic a child picks shows what they wish they could do. Ask who the magic would be for.",
-          why: "A room full of flying things is easy to picture and easy to answer.",
+          learn: "This shows whether your child reaches out to a friend who is on their own.",
+          why: "The hero sits right beside the lonely fairy, so children recall reaching out.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would you show the magic to?" },
-          { when: "If they say they don't know", say: "Would you make something fly?" },
-          { when: "If they change the subject", say: "That's a good story too. Could magic help there?" },
+          { when: "If they answer right away", say: "How did your friend feel?" },
+          { when: "If they say they don't know", say: "Have you seen someone playing alone?" },
+          { when: "If they change the subject", say: "That's a good story too. Do you still play together?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["Sparkle dust burst out with every hiccup."], ["Then {주인공} said, ", { q: "“Oh no! The box will get buried!”" }]],
-        ask: [["Have you ever worried your favorite thing would break?"], ["How did you keep it safe?"]],
+        n: 2, kind: "self", scene: { page: 8 },
+        say: [["{주인공} sat gently next to the fairy."], ["Then {주인공} said, ", { q: "“Don’t cry, little hiccup. We’ll stay with you.”" }]],
+        ask: [["Can you stay by a friend's side like that?"], ["Who would you stay with?"]],
         help: {
-          learn: "What a child protects shows what matters most to them. Ask where they keep it now.",
-          why: "Worry is easier to tell when it is about a thing, not about themselves.",
+          learn: "This shows who your child wants to be there for.",
+          why: "Staying close until the hiccups stop shows that being there is a kind of kindness.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did it stay safe?" },
-          { when: "If they say they don't know", say: "What about a toy someone else holds?" },
-          { when: "If they change the subject", say: "That's a good story too. Were you worried then?" },
+          { when: "If they answer right away", say: "What could you do together?" },
+          { when: "If they say they don't know", say: "How about holding their hand?" },
+          { when: "If they change the subject", say: "That's a good story too. Who stays by you?" },
         ],
       },
     ],
   },
-  /** 마법사 탑 / B = `magic-s1B`. ①은 역할(마법사가 되는 것)이라 「되고 싶었던 적」 꼴. */
+  /** 마법사 탑 / B = `magic-s1B`. */
   {
     theme: "magic", background: "마법사 탑", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["Creak! {주인공} pushed open the round door."], ["Things were floating all around the room."], ["Then {주인공} shouted, ", { q: "“I’m a little wizard!”" }]],
-        ask: [["Have you ever wanted to be a wizard?"], ["What would you do first?"]],
+        n: 1, kind: "wish", scene: { page: 4 },
+        say: [["The wishing flower would not wake up."], ["Then {주인공} said, ", { q: "“I’ll stay until it wakes up!”" }]],
+        ask: [["Have you ever waited patiently for a friend?"], ["What were you waiting for?"]],
         help: {
-          learn: "What a child does first shows what they long for right now. Ask how they picked it.",
-          why: "Being someone else is play that children already know how to do.",
+          learn: "This shows whether your child can wait for a friend with patience.",
+          why: "The hero decides to stay by the flower, so children recall times they waited.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would you do it for?" },
-          { when: "If they say they don't know", say: "Would you make something float?" },
-          { when: "If they change the subject", say: "That's a good story too. Would a wizard help there?" },
+          { when: "If they answer right away", say: "How did waiting feel?" },
+          { when: "If they say they don't know", say: "Have you waited for a friend to finish?" },
+          { when: "If they change the subject", say: "That's a good story too. Is waiting hard for you?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["Dark clouds hid the sun in a blink."], ["Then {주인공} said, ", { q: "“Oh no! The sunshine is hiding!”" }]],
-        ask: [["Have you ever been startled when it went dark?"], ["Who did you look for first?"]],
+        n: 2, kind: "self", scene: { page: 10 },
+        say: [["The wishing flower finally bloomed."], ["Then {주인공} said, ", { q: "“I’ll wake you up again tomorrow morning!”" }]],
+        ask: [["Would you like to look after a friend every day?"], ["How would you do it?"]],
         help: {
-          learn: "Who a child looks for in the dark shows who makes them feel safe. Ask what that person said.",
-          why: "The dark is a feeling every child has met at least once.",
+          learn: "This shows how your child wants to care for a friend day by day.",
+          why: "Promising to come back tomorrow shows that kindness keeps going.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you find them?" },
-          { when: "If they say they don't know", say: "How about when the lights go out?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it dark there?" },
+          { when: "If they answer right away", say: "Want to say good morning to a friend?" },
+          { when: "If they say they don't know", say: "How about checking on a plant every day?" },
+          { when: "If they change the subject", say: "That's a good story too. Who looks after you?" },
         ],
       },
     ],
   },
-  /** 반짝 연못 / A = `magic-s2A`. ①은 아이가 실제로 가 봤을 곳이라 「가본 적」 꼴. */
+  /** 반짝 연못 / A = `magic-s2A`. */
   {
     theme: "magic", background: "반짝 연못", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["Morning light danced on the clear water."], ["Plop! A water drop jumped up."], ["Then {주인공} shouted, ", { q: "“The water answered me!”" }]],
-        ask: [["Have you ever been to a pond like this?"], ["What would you do if you went again?"]],
+        n: 1, kind: "wish", scene: { page: 4 },
+        say: [["The flower in the pond would not bloom."], ["Then {주인공} asked, ", { q: "“How do I wake it up?”" }]],
+        ask: [["Have you ever noticed what a friend needed?"], ["What did they need?"]],
         help: {
-          learn: "A pond they remember shows where a child likes to play. Ask who took them there.",
-          why: "Water play is something a child's body remembers well.",
+          learn: "This shows whether your child pays attention to what a friend needs.",
+          why: "The hero asks how to help instead of guessing, so children recall noticing needs.",
         },
         follow: [
-          { when: "If they answer right away", say: "Was the water cold?" },
-          { when: "If they say they don't know", say: "What about a puddle after rain?" },
-          { when: "If they change the subject", say: "That's a good story too. Was there water there?" },
+          { when: "If they answer right away", say: "Did you help them get it?" },
+          { when: "If they say they don't know", say: "What if a friend has no crayon?" },
+          { when: "If they change the subject", say: "That's a good story too. What do you need sometimes?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The water was deep, with no path to step on."], ["{주인공}'s heart went thump, thump, thump."]],
-        ask: [["Have you ever been too scared to move?"], ["What did you do then?"]],
+        n: 2, kind: "self", scene: { page: 10 },
+        say: [["The wishing flower woke up and smiled."], ["Then it said, ", { q: "“Thank you for waking me up!”" }]],
+        ask: [["Have you ever felt happy after helping a friend?"], ["What did you do?"]],
         help: {
-          learn: "A moment a child froze shows what stops them. What they did next is how they cope.",
-          why: "A moment of freezing is easier to tell than the word scared.",
+          learn: "This shows the good feeling your child gets from helping.",
+          why: "The flower's thanks at the end helps children remember how good helping feels.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did someone help you?" },
-          { when: "If they say they don't know", say: "How about a high place?" },
-          { when: "If they change the subject", say: "That's a good story too. Were you scared then?" },
+          { when: "If they answer right away", say: "How did you feel inside?" },
+          { when: "If they say they don't know", say: "Have you helped a friend clean up?" },
+          { when: "If they change the subject", say: "That's a good story too. Who has helped you?" },
         ],
       },
     ],
@@ -199,99 +203,99 @@ export const MAGIC_TALK_EN: readonly TalkBook[] = [
     theme: "magic", background: "반짝 연못", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} tiptoed to the edge of the water."], ["The morning light rippled like a mirror."], ["Then {주인공} shouted, ", { q: "“The water is a mirror!”" }]],
-        ask: [["Have you ever been to a shiny pond?"], ["What would you do at the water?"]],
+        n: 1, kind: "wish", scene: { page: 4 },
+        say: [["Someone was stuck behind the door."], ["Then {주인공} said, ", { q: "“I’ll open it for you, I promise!”" }]],
+        ask: [["Have you ever helped a friend in trouble?"], ["What was the trouble?"]],
         help: {
-          learn: "What a child does at the water shows the play they are drawn to. Ask who they would bring.",
-          why: "Something they can see and touch gets the quickest answer.",
+          learn: "This shows whether your child steps in when a friend is stuck.",
+          why: "The hero promises to open the door, so children recall helping someone in trouble.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you touch the water?" },
-          { when: "If they say they don't know", say: "What about a puddle you saw?" },
-          { when: "If they change the subject", say: "That's a good story too. Was there water there?" },
+          { when: "If they answer right away", say: "How did it turn out?" },
+          { when: "If they say they don't know", say: "What if a friend can't open a lid?" },
+          { when: "If they change the subject", say: "That's a good story too. Who helps you?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["Green moss was packed tight in the keyhole."], ["Then {주인공} said, ", { q: "“How do we open this?”" }]],
-        ask: [["Have you ever felt stuck no matter what?"], ["Who do you ask when that happens?"]],
+        n: 2, kind: "self", scene: { page: 10 },
+        say: [["The gatekeeper hopped right out."], ["Then {주인공} said, ", { q: "“Let’s play together every day now!”" }]],
+        ask: [["Would you like to ask a new friend to play?"], ["Who would you ask?"]],
         help: {
-          learn: "Who a child asks for help shows who they trust. Ask what that person did.",
-          why: "Being stuck is a feeling children meet with blocks and buttons every day.",
+          learn: "This shows whether your child wants to make new friends, and who.",
+          why: "The new friendship at the end makes children want to reach out too.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did it work out?" },
-          { when: "If they say they don't know", say: "What about a knot you cannot undo?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it hard there?" },
+          { when: "If they answer right away", say: "What would you play together?" },
+          { when: "If they say they don't know", say: "Is there someone new in your class?" },
+          { when: "If they change the subject", say: "That's a good story too. What is that friend like?" },
         ],
       },
     ],
   },
-  /** 하늘 사탕성 / A = `magic-s3A`. ②는 p8 — 도와주고 기분이 좋았던 쪽. */
+  /** 하늘 사탕성 / A = `magic-s3A`. */
   {
     theme: "magic", background: "하늘 사탕성", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["Clouds puffed up in front of the candy castle."], ["{주인공} touched the candy castle wall."], ["Then {주인공} shouted, ", { q: "“Wow, it smells like strawberries!”" }]],
-        ask: [["Would you like a wall like that?"], ["What flavor would you look for?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["The jelly bear was too hungry to walk."], ["Then the bear said, ", { q: "“I’m too hungry to take one more step.”" }]],
+        ask: [["Have you ever shared food with a hungry friend?"], ["What did you share?"]],
         help: {
-          learn: "The flavor they look for is the food a child loves most now. Ask who they would share it with.",
-          why: "Taste is something a child knows with their whole body.",
+          learn: "This shows whether your child shares when a friend needs it.",
+          why: "A hungry friend is easy to picture, so children quickly recall sharing food.",
         },
         follow: [
-          { when: "If they answer right away", say: "Would you lick it or sniff it?" },
-          { when: "If they say they don't know", say: "What is your favorite snack?" },
-          { when: "If they change the subject", say: "That's a good story too. Was there a sweet smell?" },
+          { when: "If they answer right away", say: "How did your friend look then?" },
+          { when: "If they say they don't know", say: "Have you shared a snack at school?" },
+          { when: "If they change the subject", say: "That's a good story too. What's your favorite snack?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 8 },
-        say: [["The jelly bear gobbled it all up in a flash."], ["Then the jelly bear said, ", { q: "“Thank you! Full tummy, big muscles!”" }]],
-        ask: [["Have you ever felt good after helping someone?"], ["What did you help with?"]],
+        n: 2, kind: "self", scene: { page: 10 },
+        say: [["The three of them picked candies and shared them."], ["Then {주인공} said, ", { q: "“Thank you, jelly bear! Let’s eat together again!”" }]],
+        ask: [["Does food taste better when you share with friends?"], ["Who do you like to eat with?"]],
         help: {
-          learn: "What a child helped with shows what they can already do. Ask how the other person reacted.",
-          why: "Helping is a moment a child remembers with pride.",
+          learn: "This shows how your child feels about sharing, and who they like to share with.",
+          why: "Sharing candy at the end shows that sharing makes things sweeter.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who did you help?" },
-          { when: "If they say they don't know", say: "What about helping at home?" },
-          { when: "If they change the subject", say: "That's a good story too. Did you help there?" },
+          { when: "If they answer right away", say: "Want to share a snack tomorrow?" },
+          { when: "If they say they don't know", say: "How about sharing with your sibling?" },
+          { when: "If they change the subject", say: "That's a good story too. What would you share?" },
         ],
       },
     ],
   },
-  /** 하늘 사탕성 / B = `magic-s3B`. 랜딩 부록 시연이 여는 권 — 영어 시연도 여기를 연다. */
+  /** 하늘 사탕성 / B = `magic-s3B`. */
   {
     theme: "magic", background: "하늘 사탕성", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} put a hand on the candy wall."], ["Then {주인공} shouted, ", { q: "“Wow, it’s sweet! It smells like strawberries!”" }]],
-        ask: [["Would you like a candy castle like that?"], ["What would you do at the castle?"]],
+        n: 1, kind: "wish", scene: { page: 4 },
+        say: [["The baby star’s light had gone out."], ["Then {주인공} said, ", { q: "“I won’t leave you alone. I’ll light you up!”" }]],
+        ask: [["Have you ever stayed by a friend having a hard time?"], ["What was hard for them?"]],
         help: {
-          learn: "What a child does at the castle shows what they wish for now. Ask who they would go with.",
-          why: "A castle made of candy is easy to picture and fun to answer.",
+          learn: "This shows whether your child stays close when a friend struggles.",
+          why: "The hero promises not to leave, so children recall standing by a friend.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would you bring along?" },
-          { when: "If they say they don't know", say: "Would you taste it or climb it?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it sweet there?" },
+          { when: "If they answer right away", say: "How did you help?" },
+          { when: "If they say they don't know", say: "What if a friend fell down?" },
+          { when: "If they change the subject", say: "That's a good story too. Who stays by you?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The candy wall was shiny and slippery."], ["Then {주인공} said, ", { q: "“Aaah, I can’t climb up!”" }]],
-        ask: [["Is there a place you are scared to climb?"], ["How did you climb it?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} took candy out of the pockets."], ["Then {주인공} said, ", { q: "“Here, star food! Eat them one by one.”" }]],
+        ask: [["Can you give a friend what they need?"], ["What would you give?"]],
         help: {
-          learn: "A place a child fears to climb shows where their body feels unsure. Ask what helped them.",
-          why: "Climbing is a fear a child can point to with a finger.",
+          learn: "This shows whether your child can think about what a friend really needs.",
+          why: "Feeding the hungry star shows that kindness means giving what someone needs.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did someone hold your hand?" },
-          { when: "If they say they don't know", say: "How about a tall slide?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it high there?" },
+          { when: "If they answer right away", say: "Who would you give it to?" },
+          { when: "If they say they don't know", say: "What if a friend is cold?" },
+          { when: "If they change the subject", say: "That's a good story too. What do you need today?" },
         ],
       },
     ],

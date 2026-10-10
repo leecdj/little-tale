@@ -10,37 +10,41 @@ import type { TalkBook } from "../../../lib/talk/talkTypes.ts";
  * 🔴 한국어 규칙 C의 영어 짝 — **비유는 ①에 남고 ②는 실물을 묻는다.** 「the water is clapping
  *    its hands」는 ①에 그대로 두고, 질문은 「박수 치는 물」이 아니라 **시냇가**를 묻는다.
  */
+/*
+ * 🔴 **규칙 E (2026-10-11)** — 모험 = «무서워도 해 보는 용기». 한국어판과 같은 쪽·같은 뼈대: 카드 1 = 지난 경험(`Have you ever …?`),
+ *    카드 2 = 앞으로(`Would you like to …?`). 인용은 그 책 영어 본문에서 글자 그대로 가져왔다(위 주석).
+ */
 export const ADVENTURE_TALK_EN: readonly TalkBook[] = [
-  /** 숲속 산책길 / A = `adventure-s0A`. ①은 역할놀이(보물 찾기 대장). */
+  /** 숲속 산책길 / A = `adventure-s0A`. */
   {
     theme: "adventure", background: "숲속 산책길", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} tossed two big handfuls of leaves high."], ["Then {주인공} shouted, ", { q: "“I’m the treasure hunting boss!”" }]],
-        ask: [["Would you like to be a treasure hunting boss?"], ["What would you look for first?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["A big bear was fast asleep under a tree."], ["{주인공} whispered back, a little scared."]],
+        ask: [["Have you ever tried something even though you were scared?"], ["What did you try?"]],
         help: {
-          learn: "What a child hunts for shows what they long for now. Ask where they would search.",
-          why: "Being the boss of a hunt is a role children step into easily.",
+          learn: "This shows what your child has done while feeling scared. Ask how it felt afterward.",
+          why: "Seeing the hero admit fear makes it easier for a child to share their own brave moments.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would you show the treasure to?" },
-          { when: "If they say they don't know", say: "Where would treasure hide?" },
-          { when: "If they change the subject", say: "That's a good story too. Was there treasure there?" },
+          { when: "If they answer right away", say: "How did you feel after you did it?" },
+          { when: "If they say they don't know", say: "What about the first time on a big slide?" },
+          { when: "If they change the subject", say: "That's a good story too. Who was with you?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["A big bear was fast asleep under the tree."], ["Then {주인공} whispered, ", { q: "“A bear!”" }]],
-        ask: [["Have you ever said out loud that you were scared?"], ["Who did you tell?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} tiptoed past the sleeping bear."], ["Then {주인공} whispered, ", { q: "“One, two, three! Open, treasure!”" }]],
+        ask: [["Is there something brave you would like to try?"], ["Who could cheer you on?"]],
         help: {
-          learn: "Saying scared out loud is a big step for a child. Ask what the other person said back.",
-          why: "A child who can name fear can also ask for help.",
+          learn: "This shows a challenge your child wants to try now, and who helps them feel brave.",
+          why: "Right after the hero acts bravely, children find it easy to name their own next step.",
         },
         follow: [
-          { when: "If they answer right away", say: "What did they say?" },
-          { when: "If they say they don't know", say: "How about a dark night?" },
-          { when: "If they change the subject", say: "That's a good story too. Were you scared then?" },
+          { when: "If they answer right away", say: "I'll cheer for you on that day!" },
+          { when: "If they say they don't know", say: "How about a bike with no training wheels?" },
+          { when: "If they change the subject", say: "That's a good story too. Would you like to try that?" },
         ],
       },
     ],
@@ -50,99 +54,99 @@ export const ADVENTURE_TALK_EN: readonly TalkBook[] = [
     theme: "adventure", background: "숲속 산책길", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} threw two big handfuls of fluffy leaves."], ["Then {주인공} shouted, ", { q: "“It’s leaf snow!”" }]],
-        ask: [["Have you ever thrown leaves with both hands?"], ["What would you do with the leaves?"]],
+        n: 1, kind: "wish", scene: { page: 4 },
+        say: [["The baby rabbit could not find its way home."], ["Then {주인공} said, ", { q: "“I’ll find the rabbit’s home!”" }]],
+        ask: [["Have you ever been brave to help a friend?"], ["What did you do?"]],
         help: {
-          learn: "What a child does with leaves shows the play they are deep in. Ask where they played.",
-          why: "Play they do with their whole body comes back to them quickly.",
+          learn: "This shows a moment your child stepped up for someone else.",
+          why: "The hero offers to help a lost rabbit, so children recall their own helping moments.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who played with you?" },
-          { when: "If they say they don't know", say: "Would you throw them or jump in?" },
-          { when: "If they change the subject", say: "That's a good story too. Were there leaves there?" },
+          { when: "If they answer right away", say: "Was your heart pounding?" },
+          { when: "If they say they don't know", say: "What if a friend got lost?" },
+          { when: "If they change the subject", say: "That's a good story too. What did your friend say?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 6 },
-        say: [["Rumble, rumble! Dark clouds rolled closer."], ["Then {주인공} said, ", { q: "“Let’s hurry before the rain comes!”" }]],
-        ask: [["Have you ever hurried so you would not be late?"], ["What did you do first?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["When the rain stopped, {주인공} led the way."], ["Then {주인공} shouted, ", { q: "“Over there! That’s the bunny home!”" }]],
+        ask: [["Would you like to lead the way somewhere new?"], ["Where would you like to explore?"]],
         help: {
-          learn: "What a child does first in a hurry shows what they protect. Ask if they made it in time.",
-          why: "Rushing is a feeling children know from mornings and sudden rain.",
+          learn: "This shows whether your child wants to lead, and where they are curious to go.",
+          why: "Finding home after the storm gives children the feeling that they can do it too.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you get there?" },
-          { when: "If they say they don't know", say: "How about when it starts to rain?" },
-          { when: "If they change the subject", say: "That's a good story too. Were you in a hurry?" },
+          { when: "If they answer right away", say: "Who would you take with you?" },
+          { when: "If they say they don't know", say: "Want to lead the way at the playground?" },
+          { when: "If they change the subject", say: "That's a good story too. What might be there?" },
         ],
       },
     ],
   },
-  /** 시냇가 / A = `adventure-s1A`. ①의 비유(물이 손뼉)는 그대로 두고 질문은 시냇가를 묻는다. */
+  /** 시냇가 / A = `adventure-s1A`. */
   {
     theme: "adventure", background: "시냇가", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} hopped all the way to the stream."], ["Then {주인공} shouted, ", { q: "“Wow, the water is clapping its hands!”" }]],
-        ask: [["Have you ever been to a stream like this?"], ["What would you do in the water?"]],
+        n: 1, kind: "wish", scene: { page: 4 },
+        say: [["{주인공} sat down next to the baby rabbit."], ["Then {주인공} called out, ", { q: "“I’ll find it for you!”" }]],
+        ask: [["Have you ever bravely offered to help someone?"], ["Who did you help?"]],
         help: {
-          learn: "What a child does at a stream shows the play they want. Ask if the water felt cold.",
-          why: "A place they have really been gives a child more to say.",
+          learn: "This shows whether your child has stepped forward on their own to help.",
+          why: "After hearing the hero call out bravely, children share their own stories more easily.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who went with you?" },
-          { when: "If they say they don't know", say: "What about a puddle after rain?" },
-          { when: "If they change the subject", say: "That's a good story too. Was there water there?" },
+          { when: "If they answer right away", say: "How did it feel to step up?" },
+          { when: "If they say they don't know", say: "Have you helped a friend or sibling?" },
+          { when: "If they change the subject", say: "That's a good story too. Were you scared then?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["Thick mist turned the whole path white."], ["Then {주인공} said, ", { q: "“Which way is it?”" }]],
-        ask: [["Have you ever been unsure which way to go?"], ["Which way did you go?"]],
+        n: 2, kind: "self", scene: { page: 8 },
+        say: [["Thick mist covered everything."], ["Then {주인공} said, ", { q: "“Let’s look slowly.”" }]],
+        ask: [["Can you go slowly when you feel scared?"], ["What helps you when you feel scared?"]],
         help: {
-          learn: "How a child picks a direction shows how they decide. Ask what helped them choose.",
-          why: "Being lost for a moment is a choice a child can describe step by step.",
+          learn: "This shows how your child calms down when they feel scared.",
+          why: "The hero slows down instead of rushing, showing another kind of courage.",
         },
         follow: [
-          { when: "If they answer right away", say: "Was it the right way?" },
-          { when: "If they say they don't know", say: "How about a big new building?" },
-          { when: "If they change the subject", say: "That's a good story too. Did you get lost there?" },
+          { when: "If they answer right away", say: "Want to try that next time?" },
+          { when: "If they say they don't know", say: "How about taking a big deep breath?" },
+          { when: "If they change the subject", say: "That's a good story too. Who would you want nearby?" },
         ],
       },
     ],
   },
-  /** 시냇가 / B = `adventure-s1B`. ①이 p2다 — 물소리를 따라가기로 하는 쪽. */
+  /** 시냇가 / B = `adventure-s1B`. */
   {
     theme: "adventure", background: "시냇가", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 2 },
-        say: [["A water sound trickled from deep in the forest."], ["Then {주인공} said, ", { q: "“Let’s follow the water!”" }]],
-        ask: [["Have you ever followed a sound to find it?"], ["What would you hope to find?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["The path to the waterfall was all wet."], ["{주인공} almost fell in with a big splash!"]],
+        ask: [["Have you ever almost slipped and got a fright?"], ["Did you try again after that?"]],
         help: {
-          learn: "What a child hopes to find shows their curiosity right now. Ask if they went alone.",
-          why: "Following a sound is a small adventure children take on their own.",
+          learn: "This shows whether your child keeps going after a scare.",
+          why: "Almost falling is familiar to children, so they connect it with their own day.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you find it?" },
-          { when: "If they say they don't know", say: "What sounds do you like?" },
-          { when: "If they change the subject", say: "That's a good story too. Did you follow something?" },
+          { when: "If they answer right away", say: "How was it when you tried again?" },
+          { when: "If they say they don't know", say: "What about icy or rainy paths?" },
+          { when: "If they change the subject", say: "That's a good story too. Who held your hand?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The path to the waterfall was wet and slippery."], ["Then {주인공} cried, ", { q: "“Whoa!”" }]],
-        ask: [["Have you ever slipped on something wet?"], ["How did you walk after that?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} went carefully behind the waterfall."], ["Then {주인공} shouted, ", { q: "“We found it! The rainbow waterfall!”" }]],
+        ask: [["Would you like to go somewhere you have never been?"], ["Where would you go?"]],
         help: {
-          learn: "How a child walks after slipping shows how they keep themselves safe. Ask who held them.",
-          why: "A slip is a moment the body remembers better than words.",
+          learn: "This shows your child's courage and curiosity about new places.",
+          why: "Finding the rainbow after a careful walk shows the joy of trying something new.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you fall?" },
-          { when: "If they say they don't know", say: "What about a slippery floor?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it slippery there?" },
+          { when: "If they answer right away", say: "What would you do there?" },
+          { when: "If they say they don't know", say: "How about the sea or a mountain?" },
+          { when: "If they change the subject", say: "That's a good story too. Who would you go with?" },
         ],
       },
     ],
@@ -152,31 +156,31 @@ export const ADVENTURE_TALK_EN: readonly TalkBook[] = [
     theme: "adventure", background: "초록 언덕", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} blew a dandelion and white seeds flew up."], ["Then {주인공} shouted, ", { q: "“It tickles! Achoo!”" }]],
-        ask: [["Have you ever blown a dandelion?"], ["What would you do with the seeds?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["The magpie nest was way up high."], ["Then {주인공} said, ", { q: "“My knees are wobbly.”" }]],
+        ask: [["Have you ever felt shaky up somewhere high?"], ["What did you do?"]],
         help: {
-          learn: "What a child does with seeds shows the play they want to try. Ask what they wished for.",
-          why: "Blowing is a game a child can do with one breath.",
+          learn: "This shows what your child does when afraid, and whether they can name the feeling.",
+          why: "The hero admits their knees shake, so children share their own fears more easily.",
         },
         follow: [
-          { when: "If they answer right away", say: "Where did they fly?" },
-          { when: "If they say they don't know", say: "Would you blow them or catch them?" },
-          { when: "If they change the subject", say: "That's a good story too. Were there flowers there?" },
+          { when: "If they answer right away", say: "How was it when you tried anyway?" },
+          { when: "If they say they don't know", say: "What about the top of the jungle gym?" },
+          { when: "If they change the subject", say: "That's a good story too. When do you feel shaky?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["Something white fluttered in a nest at the treetop."], ["Then {주인공} said, ", { q: "“My knees are wobbly.”" }]],
-        ask: [["Have you ever felt wobbly in a high place?"], ["Who was with you then?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} put the last piece in place."], ["Then {주인공} shouted, ", { q: "“It fits just right!”" }]],
+        ask: [["Is there a high place you would like to climb?"], ["What would you like to see from there?"]],
         help: {
-          learn: "Who stands beside a child up high shows who steadies them. Ask what that person said.",
-          why: "A high place gives fear a shape a child can describe.",
+          learn: "This shows a high place or new challenge your child wants to try.",
+          why: "Finishing the map despite shaky knees tells children they can do it too.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you climb up?" },
-          { when: "If they say they don't know", say: "How about a tall ladder?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it high there?" },
+          { when: "If they answer right away", say: "How would it feel at the top?" },
+          { when: "If they say they don't know", say: "How about the top of the big slide?" },
+          { when: "If they change the subject", say: "That's a good story too. Want to go there together?" },
         ],
       },
     ],
@@ -186,65 +190,65 @@ export const ADVENTURE_TALK_EN: readonly TalkBook[] = [
     theme: "adventure", background: "초록 언덕", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} jumped up the wide green hill."], ["Then {주인공} shouted, ", { q: "“Wow, it’s so wide up there!”" }]],
-        ask: [["Have you ever climbed a wide open hill?"], ["What would you do up there again?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["The red kite got stuck in a thorn bush."], ["{주인공}’s heart went thump, thump!"], ["Then {주인공} said, ", { q: "“Yeah… but we have to save it.”" }]],
+        ask: [["Have you ever helped a friend even when scared?"], ["How did you help?"]],
         help: {
-          learn: "What a child does on a hill shows how they want to move. Ask who climbed with them.",
-          why: "Wide open places make children answer with their whole body.",
+          learn: "This shows a moment when wanting to help was bigger than feeling scared.",
+          why: "The hero says they must save the kite anyway, which wakes up brave memories.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who went up with you?" },
-          { when: "If they say they don't know", say: "Would you run or roll down?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it wide there?" },
+          { when: "If they answer right away", say: "How did you feel after helping?" },
+          { when: "If they say they don't know", say: "What if a friend's toy got stuck up high?" },
+          { when: "If they change the subject", say: "That's a good story too. Did your friend say thanks?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The red kite was caught in the thorn bush."], ["Then {주인공} said, ", { q: "“Yeah… but we have to save it.”" }]],
-        ask: [["Have you ever worried you could not get something out?"], ["How did you get it out?"]],
+        n: 2, kind: "self", scene: { page: 10 },
+        say: [["The baby rabbit hugged the red kite tight."], ["Then the rabbit said, ", { q: "“Thank you! I can fly it again!”" }]],
+        ask: [["Would you like to do a scary thing with a friend?"], ["Who would you do it with?"]],
         help: {
-          learn: "How a child frees something stuck shows how they solve problems. Ask who helped them.",
-          why: "A stuck toy is a problem a child can picture at once.",
+          learn: "This shows who helps your child feel brave.",
+          why: "The three friends rescued the kite together, showing courage you share.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did it come free?" },
-          { when: "If they say they don't know", say: "What about something under a bed?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it stuck there?" },
+          { when: "If they answer right away", say: "What would you try with them?" },
+          { when: "If they say they don't know", say: "How about trying it with Mom?" },
+          { when: "If they change the subject", say: "That's a good story too. Is it less scary together?" },
         ],
       },
     ],
   },
-  /** 깜깜 동굴 / A = `adventure-s3A`. ①은 겪기 어려운 곳이라 「Would you like to go …?」 꼴. */
+  /** 깜깜 동굴 / A = `adventure-s3A`. */
   {
     theme: "adventure", background: "깜깜 동굴", branch: "A",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["{주인공} held the lantern and stepped into the cave."], ["Then {주인공} shouted, ", { q: "“Wow! It’s really deep in here!”" }]],
-        ask: [["Would you like to go into a deep cave?"], ["What would you do inside?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["The wind blew the lantern out."], ["Then {주인공} cried, ", { q: "“Ah! It’s so dark!”" }]],
+        ask: [["Have you ever been scared of the dark?"], ["Who was with you then?"]],
         help: {
-          learn: "What a child does in a cave shows how bold they feel. Ask if the dark would scare them.",
-          why: "A place they have not been lets a child mix fear and excitement.",
+          learn: "This shows how scared your child is of the dark, and who they lean on.",
+          why: "The hero stands close to a friend in the dark cave, so children open up easily.",
         },
         follow: [
-          { when: "If they answer right away", say: "Who would you bring?" },
-          { when: "If they say they don't know", say: "Would you shout or tiptoe?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it dark there?" },
+          { when: "If they answer right away", say: "What helped you feel okay?" },
+          { when: "If they say they don't know", say: "How about when the lights go off at night?" },
+          { when: "If they change the subject", say: "That's a good story too. When are you most scared?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The lantern blinked out and nothing could be seen."], ["Then {주인공} cried, ", { q: "“Ah! It’s so dark!”" }]],
-        ask: [["Have you ever been scared of the dark?"], ["Whose hand did you hold?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} pushed the light spot."], ["Then {주인공} said, ", { q: "“Twinkle, twinkle, turn on the light!”" }]],
+        ask: [["Would you like to explore a dark place?"], ["What would you bring?"]],
         help: {
-          learn: "Whose hand a child reaches for shows who steadies them. Ask what made the dark better.",
-          why: "The dark is the first fear most children can name.",
+          learn: "This shows whether your child would get ready and go somewhere a little scary.",
+          why: "Lighting up the crystal room after the dark grows a child's love of exploring.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did it help?" },
-          { when: "If they say they don't know", say: "How about a dark hallway?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it dark there?" },
+          { when: "If they answer right away", say: "Want to make a blanket cave with a flashlight?" },
+          { when: "If they say they don't know", say: "What would you look for there?" },
+          { when: "If they change the subject", say: "That's a good story too. Who would you go with?" },
         ],
       },
     ],
@@ -254,31 +258,31 @@ export const ADVENTURE_TALK_EN: readonly TalkBook[] = [
     theme: "adventure", background: "깜깜 동굴", branch: "B",
     items: [
       {
-        n: 1, kind: "wish", scene: { page: 1 },
-        say: [["Water drops rang inside the dark cave."], ["Then {주인공} shouted, ", { q: "“Oh, my voice is chasing me!”" }]],
-        ask: [["Have you ever heard an echo come back?"], ["What would you say to the echo?"]],
+        n: 1, kind: "wish", scene: { page: 7 },
+        say: [["The bright stone fell into a deep puddle."], ["Then {주인공} cried, ", { q: "“I can’t reach it!”" }]],
+        ask: [["Have you ever been scared of deep water?"], ["What did you do?"]],
         help: {
-          learn: "What a child says to an echo is what they hold inside. Ask who they would say it to.",
-          why: "An echo answers back, so a child speaks to it more freely.",
+          learn: "This shows how your child acts when something feels scary.",
+          why: "The hero can't quite reach the stone, so children easily share a similar moment.",
         },
         follow: [
-          { when: "If they answer right away", say: "What did it say back?" },
-          { when: "If they say they don't know", say: "Would you shout or whisper?" },
-          { when: "If they change the subject", say: "That's a good story too. Did you hear an echo?" },
+          { when: "If they answer right away", say: "How was it when you tried?" },
+          { when: "If they say they don't know", say: "What about your first time at the pool?" },
+          { when: "If they change the subject", say: "That's a good story too. Who helped you?" },
         ],
       },
       {
-        n: 2, kind: "self", scene: { page: 7 },
-        say: [["The bright stone sank into the deep puddle."], ["Then {주인공} said, ", { q: "“I can’t reach it!”" }]],
-        ask: [["Have you ever wanted something just out of reach?"], ["How did you get it?"]],
+        n: 2, kind: "self", scene: { page: 9 },
+        say: [["{주인공} held the bright stone in both hands."], ["Then the rabbit cheered, ", { q: "“My bright stone! I got you again!”" }]],
+        ask: [["Would you like to be brave for a friend?"], ["Who would you like to help?"]],
         help: {
-          learn: "What a child does when they cannot reach shows how they ask for help. Ask who helped.",
-          why: "Out of reach is a problem a child meets on every high shelf.",
+          learn: "This shows who your child would like to be brave for.",
+          why: "Fishing the stone out of the scary puddle shows courage for a friend.",
         },
         follow: [
-          { when: "If they answer right away", say: "Did you get it?" },
-          { when: "If they say they don't know", say: "How about a high shelf?" },
-          { when: "If they change the subject", say: "That's a good story too. Was it far there?" },
+          { when: "If they answer right away", say: "What could you do for them?" },
+          { when: "If they say they don't know", say: "What if your little sibling got scared?" },
+          { when: "If they change the subject", say: "That's a good story too. What is that friend like?" },
         ],
       },
     ],
