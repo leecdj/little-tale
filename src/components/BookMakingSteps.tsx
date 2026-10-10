@@ -138,8 +138,10 @@ export function BookMakingSteps({
       )}
       <h1 className="text-xl sm:text-2xl font-bold text-foreground break-keep">{t.title(heroName)}</h1>
 
-      <ol className="flex items-center gap-1.5 text-xs sm:text-sm font-bold" aria-label={t.steps.join(" → ")}>
-        {t.steps.map((label, i) => {
+      {/* [2026-10-10 편집장 «표지 스텝을 없애고, 주인공이 나오면 2초 보여 주고 바로 동화책으로 — 표지 그림이 없어도 글은 볼 수 있다»]
+          걸음 띠는 ①②만. 표지 그림은 책을 연 뒤 가장 먼저 그려져 채워진다(③ 문구·작은 일은 되살릴 때를 위해 남겨 둔다). */}
+      <ol className="flex items-center gap-1.5 text-xs sm:text-sm font-bold" aria-label={t.steps.slice(0, 2).join(" → ")}>
+        {t.steps.slice(0, 2).map((label, i) => {
           const n = i + 1;
           const done = n < step;
           const now = n === step;

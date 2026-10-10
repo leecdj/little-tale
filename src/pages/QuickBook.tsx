@@ -46,7 +46,7 @@ const STEP1_MIN_MS = 2_500;
 const PHOTO_STEP1_MIN_MS = 2_500;
 /** ② 진행 막대가 맞출 예상 시간 — 사진 주인공은 GPU가 깨어나는 시간 포함(실측 콜드 62~75초, 웜 ~20초). */
 const DRAW_EXPECT_MS = 25_000;
-const QUICK_REVEAL_LOOK_MS = 2_600;
+const QUICK_REVEAL_LOOK_MS = 2_000; // [2026-10-10 편집장 «주인공 2초 보여 주고 바로 넘겨»]
 const PHOTO_DRAW_EXPECT_MS = 60_000;
 
 type Step = "story" | "portrait" | "done";

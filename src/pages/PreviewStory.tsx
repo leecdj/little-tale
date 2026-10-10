@@ -1280,8 +1280,12 @@ const PreviewStory = () => {
   if (coverPageRow?.isGeneratingImage) coverDrawStartedRef.current = true;
   const coverDrawFailed = coverDrawStartedRef.current && !!coverPageRow && !coverPageRow.isGeneratingImage && !coverPageRow.imageUrl;
   const coverPageMissing = storyPages.length > 0 && !coverPageRow;
+  /* [2026-10-10 편집장 «표지 스텝을 없애자 — 주인공만 생성되면 2초 보여 주고 바로 동화책으로. 표지 그림이 없어도 글은 볼 수 있으니까.
+     표지를 제일 먼저 생성하는 것은 유지»] 덮개는 **본문(글)이 올 때까지만**. 표지 그림은 책을 연 뒤 1순위로 그려져 채워진다
+     (표지 칸은 그리는 동안 «그리는 중» 연출 — `isGeneratingCover`). 위 실패·누락 판정은 표지 칸 연출이 쓴다. */
+  void coverDrawFailed; void coverPageMissing;
   const bookMakingOpen =
-    freshBuild && !makingTimedOut && !coverImageUrl && previewTextGen !== "error" && !coverDrawFailed && !coverPageMissing;
+    freshBuild && !makingTimedOut && previewTextGen !== "error" && storyPages.length === 0;
   useEffect(() => {
     if (!freshBuild) return;
     const id = window.setTimeout(() => setMakingTimedOut(true), 90_000);
@@ -3399,7 +3403,7 @@ const PreviewStory = () => {
       <BigScreenHintOverlay active={storyPages.length > 0 && readStoryPage >= 2} language={storyData?.language} />
       <BookMakingSteps
         open={bookMakingOpen}
-        step={3}
+        step={2} /* [2026-10-10] ③ 표지 걸음 없앰 — 이 덮개는 ② 주인공(리빌 이어서)을 보이다 글이 오면 걷힌다 */
         heroName={(storyPayloadRef.current?.customCharacter as { name?: string } | undefined)?.name ?? ""}
         portraitUrl={pickPortraitUrlFromPayload(storyPayloadRef.current as Record<string, unknown> | null) ?? pickPortraitDataUrlFromPayload(storyPayloadRef.current as Record<string, unknown> | null)}
         pieces={theaterPieces}
