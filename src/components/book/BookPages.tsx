@@ -410,11 +410,32 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
    */
   const scrollRef = useRef<HTMLDivElement>(null);
   const [hasMore, setHasMore] = useState(false);
+  /**
+   * [2026-10-11 편집장 실기 캡처 «아이폰 사파리 아래 바 때문에 글이 잘린다 — 데모처럼 늘 훤하게»]
+   * 사파리의 주소창·아래 바는 웹이 접을 수 없다. 바가 펴진 채 책을 열면 판면이 ~120px 줄어 글이 접힘선 아래로 밀렸다
+   * (데모는 랜딩을 스크롤한 뒤 열려 바가 이미 접혀 있었을 뿐). 그래서 **글이 넘칠 때만 그림을 1:1 그대로 작게** 그려
+   * 남는 높이를 글에 준다 — 그림은 자르지 않는다(2026-09-04 «1:1 규격» 판정 유지). 하한은 폭의 55%(그 아래면 그림이 너무 작다 —
+   * 그때는 종전처럼 스크롤 + «더 있어요»가 받는다). 글 높이는 그림 폭과 무관해서(글 칸은 늘 전폭) 한 번 재면 값이 안정된다.
+   */
+  const [imgSide, setImgSide] = useState<number | null>(null);
+  const fitImage = useCallback(() => {
+    const leaf = leafRef.current;
+    const sc = scrollRef.current;
+    if (!leaf || !sc || leaf.clientHeight === 0) return;   // display:none 상태에서는 재지 않는다
+    const prose = sc.firstElementChild as HTMLElement | null;
+    const pageNo = sc.parentElement?.nextElementSibling as HTMLElement | null;
+    if (!prose) return;
+    const W = leaf.clientWidth;
+    const need = prose.offsetHeight + 24 /* py-3 */ + (pageNo?.offsetHeight ?? 20) + 12; // +12 = 위 여백(mt-2)·테두리·반올림 여유(실측 7px 모자랐다)
+    const side = Math.max(Math.round(W * 0.55), Math.min(W, leaf.clientHeight - need));
+    setImgSide(side >= W - 2 ? null : side);
+  }, [leafRef]);
   const syncMore = useCallback(() => {
     const el = scrollRef.current;
     if (!el || el.clientHeight === 0) return;   // display:none 상태에서는 판정하지 않는다
+    fitImage();
     setHasMore(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
-  }, []);
+  }, [fitImage]);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -432,8 +453,10 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
     if (typeof ResizeObserver === "undefined") return;   // 미지원 환경(구형 브라우저)
     const ro = new ResizeObserver(syncMore);
     ro.observe(el);
+    // 판면(leaf) 자체가 바뀔 때도 다시 잰다 — 사파리 바가 접히고 펴지면 판면 높이가 바뀐다.
+    if (leafRef.current) ro.observe(leafRef.current);
     return () => ro.disconnect();
-  }, [syncMore, bodyText]);
+  }, [syncMore, bodyText, leafRef]);
 
   if (isTextLocked) {
     return (
@@ -474,7 +497,13 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
                **자르지 않는 쪽**이 이긴다 — 스크롤은 「더 있어요」 신호가 받는다.
             ⚠️ 되돌리면 본문 상자가 226px(크게 보기)·100px(작게 보기)로 줄고 한국어 쪽의
                3.75%가 넘친다(실측). 그건 **알고 치르는 값**이지 결함이 아니다. */}
-        <div className="w-full aspect-square shrink-0 relative overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12">
+        <div
+          className={cn(
+            "aspect-square shrink-0 relative overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12",
+            imgSide ? "mx-auto mt-2 rounded-xl" : "w-full",
+          )}
+          style={imgSide ? { width: imgSide } : undefined}
+        >
           {isImageLocked ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground/70 px-4 text-center">
               <div className="w-12 h-12 rounded-full bg-white/80 shadow-md grid place-items-center">
