@@ -55,9 +55,9 @@ export const LandingTalkSpread = () => (
       </div>
     </div>
 
-    {/* 아이가 만든 동화로 물으면 */}
+    {/* 아이가 주인공인 동화로 물으면 */}
     <div className="flex flex-col">
-      <Label tone="primary">아이가 만든 동화로 물으면</Label>
+      <Label tone="primary">아이가 주인공인 동화로 물으면</Label>
       <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[380px] flex-1 overflow-hidden rounded-3xl shadow-[0_16px_40px_rgba(70,40,90,.16)]">
         <img src={IMG} alt="지우가 만든 동화 속 장면: 별가루를 손에 모은 주인공" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/40" />

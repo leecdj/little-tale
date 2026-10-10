@@ -20,20 +20,14 @@ test("샘플북은 한국어 2권 + 영어 1권이다 (편집장 결정 2-A)", (
   assert.equal(SAMPLE_BOOKS.filter((b) => b.language === "en").length, 1);
 });
 
-test("세 권이 서로 안 겹친다 — 주인공·작가 (2026-09-16 완화 판정)", () => {
-  // 2026-09-11 원판정은 네 축(테마·화풍·주인공·작가) 전부 비중복이었다 — family-s0A 교체 때
-  //   옛 magic-s0A와 네 축이 전부 겹쳐 «그림 재탕»으로 보일 뻔한 실사고에서 나왔다.
-  // 2026-09-16 편집장 판정으로 **테마·화풍 축은 완화**됐다: 상태 아크 라운드에서 쪽 단위로
-  //   승인한 마법 2권(s0B·s3B, 둘 다 3D CGI)을 노출하는 쪽을 택했다 — «3 스타일» 카피는
-  //   랜딩에 실존하지 않음을 확인했고(grep 0건, styleLabel은 화면에 렌더되지 않는다),
-  //   다양성은 주인공(고양이·어린이·여우)과 세계(동물·사람)가 짊어진다.
-  // 주인공·작가 축은 그대로 강제한다 — 같은 인물이 두 표지에 서면 여전히 «재탕»으로 보인다.
-  for (const field of ["heroName", "authorName"] as const) {
+test("세 권이 한 아이를 다른 옷으로 세운다 — 주인공 의상·테마/언어가 겹치지 않는다 (2026-10-10 판정)", () => {
+  // 2026-09-16까지는 주인공·작가 비중복을 강제했다(«같은 인물이 두 표지에 서면 재탕»).
+  // 2026-10-10 편집장 «동화책 3편 다 이 아이 캐릭터로 — 마법사·요정으로»: 사진 기능 시연이라
+  //   **같은 가상의 아이(지우)** 가 세 권에 선다 — 다양성은 차림(고양이·마법사·요정)과 무대·언어가 짊어진다.
+  //   그래서 «같은 표지 재탕»을 막는 축을 **책(id)·제목·표지 그림**으로 옮긴다.
+  for (const field of ["id", "title", "coverImageUrl"] as const) {
     const values = SAMPLE_BOOKS.map((b) => b[field]);
-    assert.equal(
-      new Set(values).size, SAMPLE_BOOKS.length,
-      `${field}가 겹친다: ${values.join(" · ")}`,
-    );
+    assert.equal(new Set(values).size, SAMPLE_BOOKS.length, `${field}가 겹친다: ${values.join(" · ")}`);
   }
 });
 

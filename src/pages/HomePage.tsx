@@ -37,7 +37,7 @@ import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, ChevronRight, Pointer, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck, Lock } from 'lucide-react';
+import { BookOpen, ChevronRight, Pointer, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck, Lock, Moon, Sun } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import { supportMailtoUrl } from '@/lib/support';
@@ -895,29 +895,53 @@ const HomePage = () => {
       </section>
 
       {/* [2026-10-10 피드백 2건 «1분과 15분의 차이가 결과물인지 과정인지 헷갈린다» · «바쁜 평일 밤 vs 주말 교감»]
-          두 길을 한 화면에 — 결과는 같은 책이고 만드는 방법만 다르다는 것을 말한다. 버튼은 위 시작 카드로 올라간다. */}
+          [2026-10-10 편집장 «“같은 책” 이면 항상 같은 거 같다 · 아래 3단계 섹션이랑 똑같이 생겨 재미없다»]
+          → «같은 책» 문구를 걷고 **누가 이야기를 고르는지**로 가른다. 흰 카드 격자(아래 3단계와 같은 모양) 대신
+            밤하늘 판(1분) · 햇살 판(15분) 두 장 + 큰 숫자. 버튼은 위 시작 카드로 올라간다. */}
       <section className="bg-card px-4 sm:px-6 py-14 sm:py-16">
         <div className="max-w-[1000px] mx-auto">
           <h2 className="ww-hero-weight text-center font-sans text-2xl sm:text-3xl font-bold tracking-tight text-foreground break-keep">
             바쁜 밤엔 1분,{' '}<br className="sm:hidden" />주말엔 아이와 함께 15분
           </h2>
           <p className="mt-2 text-center text-sm sm:text-base text-muted-foreground break-keep">
-            어느 쪽이든 같은 그림 동화책과 속마음 질문이 나와요. 만드는 방법만 달라요.
+            1분이면 부모님이, 15분이면 아이가 이야기를 골라요.
           </p>
-          <div className="mt-7 grid gap-3 sm:gap-4 md:grid-cols-2">
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
             {([
-              { tag: '부모님 혼자 · 1분', title: '지금 바로 동화 받기', body: '아이 이름과 모습만 고르면(사진은 선택) 1분 뒤 그림 동화책이 나와요. 오늘 밤 바로 읽어 주세요.' },
-              { tag: '아이와 함께 · 15분', title: '아이와 함께 만들기', body: '아이가 질문 10개에 답하며 고르는 대로 이야기가 바뀌어요. 놀이처럼 함께 만들어요.' },
-            ] as const).map((m) => (
+              {
+                night: true, Icon: Moon, when: '평일 밤 · 부모님 혼자', min: '1', title: '지금 바로 동화 받기',
+                body: '아이 이름과 모습만 고르면(사진은 선택) 그림 동화책이 바로 나와요. 잠들기 전에 읽어 주세요.',
+              },
+              {
+                night: false, Icon: Sun, when: '주말 · 아이와 함께', min: '15', title: '아이와 함께 만들기',
+                body: '아이가 질문 10개에 답할 때마다 이야기가 갈라져요. 같은 아이도 고를 때마다 다른 이야기가 돼요.',
+              },
+            ] as const).map(({ night, Icon, when, min, title, body }) => (
               <button
-                key={m.title}
+                key={title}
                 type="button"
                 onClick={() => creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className="flex flex-col items-start gap-1.5 rounded-2xl bg-background p-5 text-left shadow-sm ring-1 ring-border/50 transition-colors hover:ring-primary/60"
+                className={`group relative overflow-hidden rounded-3xl p-6 sm:p-7 text-left transition-transform hover:-translate-y-0.5 ${
+                  night
+                    ? 'bg-[linear-gradient(160deg,hsl(234_45%_24%),hsl(250_40%_32%))] text-white'
+                    : 'bg-[linear-gradient(160deg,hsl(42_95%_86%),hsl(24_90%_84%))] text-[hsl(24_40%_18%)]'
+                }`}
               >
-                <span className="rounded-full bg-[hsl(var(--peach)/.5)] px-2.5 py-0.5 text-xs font-bold text-primary-ink">{m.tag}</span>
-                <span className="text-lg font-bold text-foreground break-keep">{m.title}</span>
-                <span className="text-sm leading-relaxed text-muted-foreground break-keep">{m.body}</span>
+                {night && (
+                  <span aria-hidden className="pointer-events-none absolute inset-0 opacity-70 [background-image:radial-gradient(1.5px_1.5px_at_18%_22%,#fff,transparent),radial-gradient(1px_1px_at_72%_14%,#fff,transparent),radial-gradient(1.5px_1.5px_at_86%_58%,#fff,transparent),radial-gradient(1px_1px_at_40%_70%,#fff,transparent),radial-gradient(1px_1px_at_60%_38%,#fff,transparent)]" />
+                )}
+                <div className="relative flex items-start justify-between gap-4">
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${night ? 'bg-white/15 text-white' : 'bg-white/60 text-[hsl(24_60%_30%)]'}`}>{when}</span>
+                  <Icon aria-hidden className={`h-9 w-9 shrink-0 ${night ? 'text-[hsl(48_95%_75%)]' : 'text-[hsl(30_95%_50%)]'}`} />
+                </div>
+                <p className="relative mt-4 flex items-baseline gap-1 font-sans font-black leading-none tracking-tight">
+                  <span className="text-6xl sm:text-7xl">{min}</span><span className="text-2xl sm:text-3xl">분</span>
+                </p>
+                <p className="relative mt-3 text-xl font-bold break-keep">{title}</p>
+                <p className={`relative mt-1.5 text-sm leading-relaxed break-keep ${night ? 'text-white/80' : 'text-[hsl(24_30%_28%)]'}`}>{body}</p>
+                <span className={`relative mt-4 inline-flex items-center gap-1 text-sm font-bold ${night ? 'text-[hsl(48_95%_75%)]' : 'text-[hsl(24_70%_35%)]'}`}>
+                  시작하기 <ChevronRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
               </button>
             ))}
           </div>

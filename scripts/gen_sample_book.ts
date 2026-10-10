@@ -130,8 +130,11 @@ const BOOKS: SampleSpec[] = [
     // (2026-10-08부터 가운데는 magic-s0B — 아래 주석.) 랜딩 부록 시연이 세우는 책은 여전히 이 권이다(`AppendixDemo.tsx`).
     id: "magic-s3B", theme: "magic" as StoryTheme, seed: 3, pick: "B", language: "ko",
     styleIdx: 0, world: "human", titleIdx: 1, coverPage: 2,
-    hero: { name: "다인", type: "child", typeKo: "어린이", signatureItem: "장화", accentColor: "남색" },
-    authorName: "도윤",
+    /* [2026-10-10 편집장 «동화책 3편 다 이 아이 캐릭터로 — 마법사·요정으로»] 다인(어린이) → 사진 주인공 «지우»의 마법사 차림.
+       세 권이 **같은 가상의 아이**를 다른 옷으로 세운다 — 사진 한 장이 어떤 책이든 된다는 시연. */
+    hero: { name: "지우", type: "wizard", typeKo: "마법사", signatureItem: "별 지팡이", accentColor: "보라" },
+    portraitFile: "scripts/assets/sample-photo-hero-wizard.png",
+    authorName: "지우",
   },
   /* [2026-10-08 편집장] 순서 = 랜딩 진열 순서. **가운데(1번)가 대표 책 「꼬마 요정을 웃게 할 수 있을까?」** —
      데스크탑 부채·폰 스와이프 모두 가운데에서 시작한다.
@@ -149,14 +152,17 @@ const BOOKS: SampleSpec[] = [
   },
   {
     id: "adventure-s3B", theme: "adventure" as StoryTheme, seed: 3, pick: "B", language: "en",
-    styleIdx: 1, world: "animal", titleIdx: 2, coverPage: 8,
+    /* [2026-10-10 편집장 «3편 다 이 아이로»] 코니(여우·2D 치비) → 사진 주인공의 요정 차림. 사진 주인공은 3D 화풍만 있어
+       (`CHILD_PHOTO_STYLE_IDX`) 화풍도 3D로 옮긴다. */
+    styleIdx: 0, world: "human", titleIdx: 2, coverPage: 8,
     /* 🔴 **영어 책이다 — 이름도 그 책 산문의 철자여야 한다**(2026-10-07).
        여기 「코니」로 두면 영어 산문 생성기가 본문엔 「Koni」를 쓰고 메타(`heroName`)엔
        「코니」가 남아, 속마음 질문 말풍선이 `fillHero`로 조립되며 **"Then 코니 shouted"**가 된다
        (라이브 영어 샘플북·랜딩 시연 둘 다에서 실측됐다). 불변식은
        `sampleBooks.test.ts`의 「주인공 이름이 그 책 산문에 실재한다」가 잠근다. */
-    hero: { name: "Koni", type: "fox", typeKo: "여우", signatureItem: "배낭", accentColor: "주황" },
-    authorName: "Ella",
+    hero: { name: "Jiwoo", type: "fairy", typeKo: "요정", signatureItem: "무지개 날개", accentColor: "초록" },
+    portraitFile: "scripts/assets/sample-photo-hero-fairy.png",
+    authorName: "Jiwoo",
   },
 ];
 
