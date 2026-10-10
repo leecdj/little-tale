@@ -20,7 +20,9 @@ import { validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { markTermsConsentPending, clearPendingTermsConsent } from "@/lib/pendingTermsConsent";
 import { recordTermsAgreement } from "@/lib/legalConsent";
-import { TermsAgreementCheckbox } from "@/components/TermsConsent";
+import { TermsAgreementCheckbox, TermsClickNotice } from "@/components/TermsConsent";
+import { handOffToKakaoTalk, prefetchKakaoSdk } from "@/lib/kakaoTalkLogin";
+import { inAppBrowserName, isMobileUA } from "@/lib/kakaoTalkLoginCore";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import {
   passwordLengthHint, passwordMatchHint, PASSWORD_MIN_LENGTH, type FieldHint,
@@ -140,7 +142,10 @@ const Login = () => {
   // 그게 더 나쁜 안내라, 안내 문구를 이 값으로 갈라 쓴다.
   const kakaoEnabled = isKakaoLoginEnabled();
   const googleEnabled = isGoogleLoginEnabled();
+  /* [2026-10-10] 앱 안 브라우저(인스타·페북…) 이름 — 구글 버튼 대신 안내를 띄운다. */
+  const inAppName = typeof navigator !== "undefined" ? inAppBrowserName(navigator.userAgent) : null;
   const socialAvailable = kakaoEnabled || googleEnabled;
+  const [emailOpened, setEmailOpened] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   /**
@@ -164,6 +169,12 @@ const Login = () => {
     setIsSubmitting(false);
   };
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const showEmailForm = !socialAvailable || mode !== "login" || emailOpened;
+  const setShowEmailForm = setEmailOpened;
+  /* [2026-10-10] 폰 + 카카오면 SDK를 미리 받아 둔다 — 버튼을 누른 뒤 카카오톡이 열리기까지 기다림이 준다. */
+  useEffect(() => {
+    if (kakaoEnabled && typeof navigator !== "undefined" && isMobileUA(navigator.userAgent)) prefetchKakaoSdk();
+  }, [kakaoEnabled]);
 
   /**
    * 이메일 직접 회원가입 — 카카오·구글이 **둘 다 없는** 사용자의 유일한 문.
@@ -448,7 +459,9 @@ const Login = () => {
    * 표식이 유실되면 결제 화면이 다시 묻는다(중복 질문 ≫ 누락 — 안전한 실패 방향).
    */
   const requireSocialConsent = (): boolean => {
-    const v = validateTermsConsent({ agreedTerms, requiresConsent: true });
+    /* [2026-10-10 편집장 «로그인이 병목 — 원탭으로»] 체크박스 → 버튼 아래 «계속하면 동의» 안내(`TermsClickNotice`).
+       소셜 버튼을 누른 것이 곧 동의다 — 판정·표식·기록은 종전과 같은 길을 탄다(ADR-0028). */
+    const v = validateTermsConsent({ agreedTerms: true, requiresConsent: true });
     if (!v.ok) { setSocialError(v.error ?? "약관에 동의해주세요"); return false; }
     markTermsConsentPending(
       typeof sessionStorage !== "undefined" ? sessionStorage : undefined,
@@ -500,6 +513,18 @@ const Login = () => {
     const message = provider === "kakao" ? kakaoLinkMessage : googleLinkMessage;
     const redirectTo = `${window.location.origin}${returnTo ?? "/my-library"}`;
     try {
+      /* [2026-10-10 «카카오 로그인이 병목»] 폰에서 카카오는 **카카오톡 앱으로 바로**(웹 로그인 화면 건너뜀 · `kakaoTalkLogin.ts`).
+         주소만 받아(skipBrowserRedirect — PKCE 검증값은 그대로 저장됨) 앱으로 넘기고, 어느 단계든 실패하면 그 주소로 종전 웹 로그인. */
+      if (provider === "kakao" && isMobileUA(navigator.userAgent)) {
+        const { data: talk, error: talkErr } = await supabase.auth.signInWithOAuth({
+          provider, options: { redirectTo, skipBrowserRedirect: true },
+        });
+        if (!talkErr && talk?.url) {
+          if (await handOffToKakaoTalk(talk.url)) return;
+          window.location.assign(talk.url);
+          return;
+        }
+      }
       const { error: err } = await supabase.auth.signInWithOAuth({
         provider,
         options: { redirectTo },
@@ -687,10 +712,6 @@ const Login = () => {
               </p>
             )}
 
-            <TermsAgreementCheckbox
-              checked={agreedTerms}
-              onChange={(checked) => { setAgreedTerms(checked); if (socialError) setSocialError(""); }}
-            />
             {socialError && <p className="text-xs text-destructive" aria-live="polite">{socialError}</p>}
 
             {/* 카카오 1탭 — `startSocial`이 언제나 `signInWithOAuth`로 보낸다(신규 가입·재로그인 공통).
@@ -705,16 +726,28 @@ const Login = () => {
 
             {/* 구글 = **두 번째 문**. 게이트가 켜진 뒤 이 화면의 신규 가입 경로가 카카오 하나뿐이라
                 카카오가 없는 사용자가 제품에 못 들어왔다. 카카오 아래 — 주 사용자가 국내 부모다. */}
-            {googleEnabled && (
+            {/* [2026-10-10] 인스타·페북 앱 안 브라우저에서는 구글이 로그인을 막는다(disallowed_useragent) —
+                누르면 실패하는 버튼 대신 안내. 카카오는 그 안에서도 된다(카카오톡 앱으로 넘어간다). */}
+            {googleEnabled && !inAppName && (
               <GoogleLoginButton
                 onClick={() => { void startSocial("google"); }}
                 loading={pendingAction === "google"}
                 disabled={isSubmitting}
               />
             )}
+            {googleEnabled && inAppName && (
+              <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground break-keep">
+                {inAppName} 앱 안에서는 구글 로그인이 막혀 있어요. 카카오로 계속하거나, 오른쪽 위 ⋯ 메뉴에서 외부 브라우저로 열기를 눌러 주세요.
+              </p>
+            )}
+            <TermsClickNotice />
           </div>
         )}
 
+        {/* [2026-10-10 편집장 «로그인이 병목 — 일일이 입력해야 하는 것처럼 보인다»] 소셜이 있으면 이메일 칸은 접어 두고
+            «이메일로 계속하기» 한 줄로만 — 화면 절반이 입력칸이라 «입력해야 하는 곳»으로 읽혔다. 가입·재설정 모드는 늘 펼친다. */}
+        {showEmailForm ? (
+        <>
         {/* 🔴 `socialAvailable`이 조건에 반드시 들어간다 (2026-08-23). 위 소셜 블록은
             `(kakaoEnabled || googleEnabled)`를 보는데 이 구분선만 `mode`만 봐서, 두 프로바이더가
             꺼지면 **앞이 빈 "또는"**이 홀로 남았다(로컬 재현). 같은 변수를 :252·:658은 이미
@@ -848,6 +881,16 @@ const Login = () => {
             )}
           </div>
         </div>
+        </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowEmailForm(true)}
+            className="mx-auto inline-flex min-h-[44px] items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            이메일로 계속하기
+          </button>
+        )}
 
         {/* 카카오 (Phase 3B-2 준비 중) — 아직 못 쓰는 버튼이므로 **조용한 위치·조용한 톤**으로.
             구 화면은 이게 화면 최상단 최대 요소여서, 첫인상이 "지금 누를 수 없는 버튼"이었다.

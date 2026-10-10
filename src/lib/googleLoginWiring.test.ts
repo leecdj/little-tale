@@ -32,7 +32,8 @@ test("구글이 카카오와 **같은 경로**를 탄다 — 분기가 갈리면
 });
 
 test("[게이트] 구글 버튼은 flag로 감싼다 — 콘솔 설정 전 노출 금지", () => {
-  assert.match(code, /googleEnabled && \(\s*<GoogleLoginButton/);
+  // [2026-10-10] 앱 안 브라우저(인스타·페북)에서는 구글이 막혀 버튼 대신 안내 — flag 게이트는 그대로 앞에 선다.
+  assert.match(code, /googleEnabled &&(?: !inAppName &&)? \(\s*<GoogleLoginButton/);
   assert.match(code, /const googleEnabled = isGoogleLoginEnabled\(\)/);
   assert.ok(
     !/VITE_GOOGLE_LOGIN/.test(code),

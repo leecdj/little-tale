@@ -77,3 +77,6 @@ verify_jwt = true
 
 [functions.child-photo-hero]
 verify_jwt = false
+
+[functions.kakao-authorize]
+verify_jwt = false

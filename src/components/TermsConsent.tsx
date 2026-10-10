@@ -118,3 +118,19 @@ export const TermsAgreementCheckbox = ({ checked, onChange }: TermsAgreementChec
     </span>
   </label>
 );
+
+/**
+ * [2026-10-10 편집장 피드백 «카카오 로그인이 병목 — 다른 곳은 원탭»] 소셜 버튼용 **누르면 동의** 안내.
+ * 체크박스 한 번을 덜어 «원탭»에 가깝게 — 버튼 바로 아래에서 **실제 문서로 링크**하고(위 체크박스와 같은 근거),
+ * 누른 순간을 동의로 보고 기록은 종전 그대로 남긴다(`Login.tsx` requireSocialConsent → markTermsConsentPending, ADR-0028).
+ * 이메일 **가입** 폼은 체크박스를 그대로 쓴다(그쪽은 «가입하기» 한 번에 여러 입력이 걸려 있다).
+ */
+export const TermsClickNotice = ({ action = "계속하면" }: { action?: string }) => (
+  <p className="text-center text-xs leading-relaxed text-muted-foreground break-keep">
+    {action}{" "}
+    <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-2">이용약관</Link>{" "}
+    및{" "}
+    <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-2">개인정보 처리방침</Link>에
+    동의하는 것으로 봐요.
+  </p>
+);
