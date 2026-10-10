@@ -760,7 +760,11 @@ const HomePage = () => {
                   <p className="mt-1 text-sm text-muted-foreground break-keep">이야기 하나만 고르면 시작돼요 · 무료</p>
                   <ChevronDown aria-hidden className="mt-3 h-7 w-7 text-primary/80 motion-safe:animate-bounce" />
                 </div>
-                <div className="mb-2 flex justify-end">
+                {/* [2026-10-10 편집장 «데스크탑은 어떻게?»] 폰의 궁금증 제목을 데스크탑에선 토글 줄 왼쪽 한 줄로 — 왼쪽 데모 → 오른쪽 카드를 잇는다. */}
+                <div className="mb-2 flex items-center justify-end lg:justify-between gap-3">
+                  <p className="hidden lg:block text-lg xl:text-xl font-bold tracking-tight text-foreground break-keep">
+                    우리 아이는 뭐라고 대답할까요?
+                  </p>
                   <StartLangToggle language={language} setLanguage={setLanguage} />
                 </div>
                 {step === 1 && (
