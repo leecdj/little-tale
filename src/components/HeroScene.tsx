@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
  * 움직임 줄이기면 한 번에 다 보인다. 내용은 «몰라» 섹션(`LandingTalkSpread`)과 같은 지우 장면(지어낸 시연 — 그 파일 머리 주석).
  *
  * 두 모양: 폰 = 정사각 그림 위에 말풍선(질문 위 · 대답 아래) + 아래 속마음.
- *          데스크탑 = **가로** — 그림(작은 정사각) 왼쪽, 대화 오른쪽(속마음 줄은 폰에만 — 편집장 2026-10-10). 편집장 «데스크탑은 왼쪽이 너무 길어진다» →
+ *          데스크탑 = **가로** — 그림(작은 정사각) 왼쪽, 대화·속마음 오른쪽. 편집장 «데스크탑은 왼쪽이 너무 길어진다» →
  *          히어로 왼쪽 칸 높이가 오른쪽 시작 카드와 비슷하게 남는다.
  * [2026-10-10 편집장 «색이 너무 많아 지저분하다 — 질문 배경 흰색 말고»] 질문 = 밤하늘 유리(반투명 남색 + 흰 글씨),
  *   «지우가 주인공인 책» 배지 제거, 속마음은 상자 없이 한 줄. 금빛은 아이 대답 하나에만 남긴다.
@@ -70,15 +70,18 @@ export function HeroScene({ className }: { className?: string }) {
       </div>
 
       {/* 데스크탑 — 가로: 그림 왼쪽, 대화·속마음 오른쪽 */}
-      <div className="hidden lg:flex items-stretch gap-4">
+      <div className="hidden lg:block">
+      <div className="flex items-stretch gap-4">
         <div className="relative aspect-square w-[200px] xl:w-[220px] shrink-0 overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
           <img src={IMG} alt="지우가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
           <Question className={q.className} style={q.style} />
           <Answer className={a.className} style={a.style} />
-          {/* [2026-10-10 편집장] 데스크탑은 속마음 줄 없음 — 질문·대답 둘로 충분하다. */}
         </div>
+      </div>
+        {/* [2026-10-10 편집장 «데스크탑도 속마음을 모바일과 똑같은 형식으로»] 그림·대화 아래 **한 줄** — 오른쪽 칸 안에 넣으면 좁아 두 줄로 접혔다. */}
+        <Insight className={cn('mt-3', i.className)} style={i.style} />
       </div>
     </figure>
   );
