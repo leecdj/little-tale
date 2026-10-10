@@ -38,9 +38,11 @@ export function QuickThemePicker({
 
   return (
     /* 카드 껍데기 = `BookCreationCard`와 같은 클래스(편집장 «1·2단계 스타일 통일»). 바꾸면 둘 다 바꾼다. */
-    <div className="w-full bg-card rounded-xl border border-border/60 shadow-xl ring-4 ring-card overflow-hidden px-5 sm:px-6 pt-5 sm:pt-6 pb-5">
+    <div className="w-full bg-card rounded-xl border border-border/60 shadow-xl ring-4 ring-card overflow-hidden">
+      {/* [2026-10-10] 걸음 띠는 카드 머리를 가장자리까지 쓴다 — 패딩은 그 아래 몸통에만. */}
       <StartSteps current={1} lang={lang} />
-      <h2 className="mt-3 text-xl sm:text-2xl font-bold text-foreground break-keep">{copy.themeTitle}</h2>
+      <div className="px-5 sm:px-6 pt-4 sm:pt-5 pb-5">
+      <h2 className="text-xl sm:text-2xl font-bold text-foreground break-keep">{copy.themeTitle}</h2>
 
       <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-2 lg:gap-3" role="group" aria-label={copy.themeGroupAria}>
         {STORY_THEMES.map((t) => (
@@ -71,6 +73,7 @@ export function QuickThemePicker({
       {/* [2026-10-09 편집장 «무료 줄이 꼭 필요해?»] 타일 아래 무료 줄은 걷었다 — 맨 아래 「무료로 시작해요 · 9,900원」과
           FAQ가 같은 말을 한다. 남은 것은 EN일 때 «책이 영어로 나온다» 한 줄뿐. */}
       {copy.enNote && <p className="mt-4 text-center sm:text-left text-sm font-semibold text-primary">{copy.enNote}</p>}
+      </div>
     </div>
   );
 }
