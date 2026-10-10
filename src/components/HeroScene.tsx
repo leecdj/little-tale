@@ -1,0 +1,91 @@
+import type { CSSProperties } from 'react';
+import { BookOpen, Heart, PenLine } from 'lucide-react';
+import { ChildDot } from '@/components/HeroTalkCard';
+import { cn } from '@/lib/utils';
+
+/**
+ * 첫 화면 **결과 장면** — [2026-10-10 편집장 «이해하는 데 설명이 필요하다» → 시안 B 채택]
+ * 설명 대신 보여 준다: 책 그림 → (0.5초) 책 끝 속마음 질문 → (1.5초) 아이 대답 → (2.5초) 속마음.
+ * 움직임 줄이기면 한 번에 다 보인다. 내용은 «몰라» 섹션(`LandingTalkSpread`)과 같은 지우 장면(지어낸 시연 — 그 파일 머리 주석).
+ *
+ * 두 모양: 폰 = 정사각 그림 위에 말풍선(질문 위 · 대답 아래) + 아래 속마음.
+ *          데스크탑 = **가로** — 그림(작은 정사각) 왼쪽, 대화·속마음 오른쪽. 편집장 «데스크탑은 왼쪽이 너무 길어진다» →
+ *          히어로 왼쪽 칸 높이가 오른쪽 시작 카드와 비슷하게 남는다.
+ */
+const IMG = '/assets/sample-books/magic-s0B/p01.webp';
+const QUESTION = '너도 마법을 부릴 수 있다면, 뭘 해보고 싶어?';
+const QLABEL = '책 끝 속마음 질문 · 부모님이 읽어 줘요';
+const ANSWER = ['동생을 아기 나라로 보내는 마법!', '그럼 엄마랑 나만 놀 수 있잖아.'] as const;
+const INSIGHT = '엄마를 동생에게 빼앗긴 것 같아 서운해요';
+
+const step = (delayMs: number) => ({
+  className: 'animate-fade-in motion-reduce:animate-none',
+  style: { animationDelay: `${delayMs}ms`, animationFillMode: 'backwards' as const },
+});
+
+const Question = ({ className, style }: { className?: string; style?: CSSProperties }) => (
+  <div className={cn('w-fit rounded-[16px_16px_5px_16px] bg-[hsl(40_80%_96%)] px-3 py-2 shadow-md', className)} style={style}>
+    <p className="flex items-center gap-1 text-[11px] font-bold text-[hsl(30_55%_38%)] break-keep">
+      <BookOpen className="h-3 w-3 shrink-0" aria-hidden />
+      {QLABEL}
+    </p>
+    <p className="mt-0.5 text-[14px] leading-snug text-[hsl(240_25%_16%)] break-keep">{QUESTION}</p>
+  </div>
+);
+
+const Answer = ({ className, style }: { className?: string; style?: CSSProperties }) => (
+  <div className={cn('flex items-end gap-2', className)} style={style}>
+    <ChildDot name="지우" />
+    <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-primary px-3 py-2 text-[14px] font-semibold leading-snug text-primary-foreground shadow-md break-keep">
+      {ANSWER[0]}<br />{ANSWER[1]}
+    </p>
+  </div>
+);
+
+const Insight = ({ className, style }: { className?: string; style?: CSSProperties }) => (
+  <p className={cn('flex items-start gap-2 rounded-2xl bg-card/80 px-3.5 py-2.5 text-sm leading-snug text-foreground ring-1 ring-primary/30 break-keep', className)} style={style}>
+    <Heart className="mt-0.5 h-4 w-4 shrink-0 fill-primary text-primary" aria-hidden />
+    <span><b className="text-primary">속마음</b> · {INSIGHT}</span>
+  </p>
+);
+
+const Badge = () => (
+  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow">
+    <PenLine className="h-3.5 w-3.5" aria-hidden />
+    지우가 주인공인 책
+  </span>
+);
+
+export function HeroScene({ className }: { className?: string }) {
+  const q = step(500);
+  const a = step(1500);
+  const i = step(2500);
+  return (
+    <figure className={cn('w-full', className)} aria-label="책 끝 속마음 질문에 아이가 답하는 장면">
+      {/* 폰·태블릿 — 정사각 그림 위 말풍선 */}
+      <div className="lg:hidden mx-auto max-w-[400px]">
+        <div className="relative aspect-square overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
+          <img src={IMG} alt="지우가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/45" />
+          <Badge />
+          <Question className={cn('absolute right-3 top-12 max-w-[88%]', q.className)} style={q.style} />
+          <Answer className={cn('absolute inset-x-3 bottom-3', a.className)} style={a.style} />
+        </div>
+        <Insight className={cn('mt-3', i.className)} style={i.style} />
+      </div>
+
+      {/* 데스크탑 — 가로: 그림 왼쪽, 대화·속마음 오른쪽 */}
+      <div className="hidden lg:flex items-stretch gap-4">
+        <div className="relative aspect-square w-[200px] xl:w-[220px] shrink-0 overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
+          <img src={IMG} alt="지우가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover" />
+          <Badge />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
+          <Question className={q.className} style={q.style} />
+          <Answer className={a.className} style={a.style} />
+          <Insight className={cn('w-fit', i.className)} style={i.style} />
+        </div>
+      </div>
+    </figure>
+  );
+}

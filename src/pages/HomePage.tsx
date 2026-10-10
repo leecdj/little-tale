@@ -38,6 +38,7 @@ import { useInViewOnce } from '@/hooks/useInViewOnce';
 
 import { Button } from '@/components/ui/button';
 import { BookOpen, ChevronRight, Pointer, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck, Lock } from 'lucide-react';
+import { HeroScene } from '@/components/HeroScene';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import { supportMailtoUrl } from '@/lib/support';
@@ -547,13 +548,15 @@ const HomePage = () => {
                 >
                   {/* [2026-10-08] 「아이가 만든 동화」는 형광펜 밑줄, 「아이 속마음」은 그라데이션(편집장 — 밑줄 유지).
                       [2026-10-09 편집장] «생각 → 속마음», 그리고 «재우기 전»·«책»을 빼고 짧게 — 「아이가 만든 동화로, / 아이 속마음을 들어요.」 두 줄 고정(폰·데스크탑). */}
-                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">아이가 주인공인 동화</span>로,
+                  {/* [2026-10-10 편집장 시안 B 채택 «이해하는 데 설명이 필요하다»] 제목은 누구나 아는 말(«그림 동화책»)로,
+                      우리만의 차이(속마음)는 아래 한 줄 + 결과 장면(`HeroScene`)이 진다. */}
+                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">우리 아이가 주인공인</span>
                 </span>
                 <span
                   className="ww-hero-weight block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '150ms', animationFillMode: 'backwards' }}
                 >
-                  <span className="ww-hero-weight-grad bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent">아이 속마음</span>을 들어요.
+                  <span className="ww-hero-weight-grad bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent">그림 동화책</span>
                 </span>
               </h1>
               {/* [2026-10-10 편집장 «속마음을 어떻게 듣는 건지 모르겠다 — 들어오자마자 의문 없이 이해돼야»] 제목 바로 아래 «어떻게» 한 줄. */}
@@ -738,6 +741,8 @@ const HomePage = () => {
                   **시작 폼 자체**가 온다. 테마 타일을 누르면 이 자리에서 주인공 카드(이름·모습 → 이야기 시작!)로 넘어간다.
                   근거: 광고 방문 98~99%가 시작 전 이탈 — 종전엔 스크롤 1번 + 화면 2장 + 입력 4개였다.
                   🔴 시작 폼은 **이 한 곳**뿐이다 — 아래 섹션의 버튼들은 여기로 올라온다(`creationRef`). 두 벌을 두면 단계 상태가 갈린다. */}
+                {/* [2026-10-10 시안 B] 결과 장면 — 설명 대신 보여 준다. 폰은 정사각 위 말풍선, 데스크탑은 가로(왼쪽 칸이 길어지지 않게). */}
+                <HeroScene className="mt-7 lg:mt-8" />
               </div>
               <div ref={creationRef} id="create" className="mt-8 lg:mt-0 scroll-mt-20 text-left lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center">
                 {/* [2026-10-09 편집장 «한/EN 토글은 단계 상자 위, 상자 밖에»] 두 단계 카드가 같은 자리의 토글을 공유한다. */}
