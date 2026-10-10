@@ -25,8 +25,8 @@ export const QUEST_COPY = {
     /** t = [앞, **강조**, 뒤] — 가운데가 금빛으로 보인다(편집장 «1,2,3에서 메인 단어는 다른 색으로»). */
     how: [
       { k: '1', t: ['', '무엇을 배우면', ' 좋을지 골라요'], d: '예: 친구 마음을 알아주는 다정함' },
-      { k: '2', t: ['우리 아이가 ', '동화 속 주인공', '이 돼요'], d: '책 속에서 우는 요정을 위로해 줘요.' },
-      { k: '3', t: ['', '책 전용 대화 카드', '로 질문해요'], d: '대답에 맞는 다음 질문도 알려 줘요.' },
+      { k: '2', t: ['', '아이 사진', '을 넣으면 주인공이 돼요'], d: '동화 속에서 우는 요정을 직접 위로해요.' },
+      { k: '3', t: ['다 읽고 ', '대화 카드', '로 질문해요'], d: '아이 대답에 맞는 다음 질문까지 알려 줘요.' },
     ],
     /** 대화 카드 예시 — 실제 카드처럼 «책 장면 짚기 → 아이에게 묻기» 두 말풍선. */
     demoSay: '동화 속 밀리는 요정을 위로해 줬대.',
@@ -82,8 +82,8 @@ export const QUEST_COPY = {
     howTitle: ['In the story, your child', 'helps a friend'],
     how: [
       { k: '1', t: ['Choose ', 'what your child learns', ''], d: 'e.g. being kind to friends' },
-      { k: '2', t: ['Your child becomes ', 'the hero', ''], d: 'In the book, they comfort a crying fairy.' },
-      { k: '3', t: ['Ask with the ', 'book’s own talk cards', ''], d: 'We even suggest what to ask next.' },
+      { k: '2', t: ['Add ', 'your child’s photo', ' to make them the hero'], d: 'In the story, they comfort a crying fairy.' },
+      { k: '3', t: ['After reading, ask with ', 'talk cards', ''], d: 'We suggest the next question for each answer.' },
     ],
     demoSay: 'In the story, Milly comforted the fairy.',
     demoQ1: 'Would you comfort a crying friend too?',
