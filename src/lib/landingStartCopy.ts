@@ -36,6 +36,15 @@ export const START_COPY = {
     guideGood: '좋아요',
     guideBad: ['어두워요', '흐려요', '너무 멀어요'],
     guideTips: '정면 · 얼굴이 크게 · 아이 혼자 · 모자·선글라스 없이',
+    photoChecking: '사진 확인 중…',
+    photoRetry: '다시 골라 주세요',
+    photoReject: {
+      no_face: '얼굴을 찾지 못했어요',
+      multi_face: '아이 혼자 나온 사진으로',
+      too_small: '얼굴이 크게 나온 사진으로',
+      too_dark: '더 밝은 사진으로',
+      unsafe: '쓸 수 없는 사진이에요',
+    },
     consentTitle: '아이 사진은 이렇게 써요',
     consentItems: [
       '주인공 그림을 그리는 데만 써요.',
@@ -74,6 +83,15 @@ export const START_COPY = {
     guideGood: 'Good',
     guideBad: ['Too dark', 'Blurry', 'Too far'],
     guideTips: 'Facing the camera · face fills the frame · child alone · no hat or sunglasses',
+    photoChecking: 'Checking photo…',
+    photoRetry: 'Please choose another',
+    photoReject: {
+      no_face: "We couldn't find a face",
+      multi_face: 'Use a photo of your child alone',
+      too_small: 'Use a closer photo of the face',
+      too_dark: 'Use a brighter photo',
+      unsafe: "This photo can't be used",
+    },
     consentTitle: 'How we use your photo',
     consentItems: [
       'Only to draw the storybook hero.',

@@ -3,7 +3,7 @@ import { corsHeaders } from "../_shared/constants.ts";
 import { pingResponse } from "../_shared/pingProbe.ts";
 import { guardPaidCall, CHARACTER_IMAGE_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import { extractCharacterAppearance } from "../_shared/pipeline/characterLock.ts";
-import { MAX_CHILD_PHOTO_B64, isChildPhotoCharacter } from "../_shared/childPhotoHero.ts";
+import { MAX_CHILD_PHOTO_B64, isChildPhotoCharacter, isPhotoVerdict, photoCheckUrl, PHOTO_CHECK_LIMITS } from "../_shared/childPhotoHero.ts";
 
 /**
  * child-photo-hero — 아이 사진(선택) + 고른 모습 → 그 아이 얼굴의 주인공 그림 (2026-10-10, 편집장 승인).
@@ -15,6 +15,10 @@ import { MAX_CHILD_PHOTO_B64, isChildPhotoCharacter } from "../_shared/childPhot
  *    외모 추출(Vision)에는 **사진이 아니라 생성된 그림**만 보낸다 — 이후 쪽 그림의 캐릭터 일관성용(절대룰 #8).
  * 비밀: MODAL_PHOTO_HERO_URL · PHOTO_HERO_TOKEN (Supabase secrets) — 없으면 503(기능 꺼짐과 같다).
  * 비용 가드: 캐릭터 초상과 같은 한도(`guardPaidCall` · 계정 축, 없으면 IP).
+ *
+ * [2026-10-10 사진 확인] `mode: "check"` — 사진을 고른 직후 엔진의 CPU 확인(`PhotoCheck.check`)으로 중계해
+ *   `{ code: ok | no_face | multi_face | too_small | too_dark }`를 돌려준다(GPU 안 깨움 · 저장·로그 없음).
+ *   그리기(기본 모드)에서 엔진이 422(얼굴 확인 실패·부적절한 사진)를 주면 같은 코드로 422를 돌려준다 — 앱은 고른 캐릭터로 그린다.
  */
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -30,10 +34,28 @@ serve(async (req) => {
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
     if (!engineUrl || !engineToken) return json({ error: "photo hero disabled", code: "photo_hero_disabled" }, 503);
 
-    const input = await req.json().catch(() => null) as { photo?: string; character?: string; characterName?: string } | null;
+    const input = await req.json().catch(() => null) as { photo?: string; character?: string; characterName?: string; mode?: string } | null;
     const photoB64 = typeof input?.photo === "string" ? input.photo.replace(/^data:image\/\w+;base64,/, "") : "";
     const character = input?.character ?? "child";
     if (!photoB64 || photoB64.length > MAX_CHILD_PHOTO_B64) return json({ error: "bad photo", code: "bad_photo" }, 400);
+
+    if (input?.mode === "check") {
+      const checkBlocked = await guardPaidCall(req, "img-photo-check", PHOTO_CHECK_LIMITS, "IMG_PHOTO_CHECK_RL");
+      if (checkBlocked) return checkBlocked;
+      const cres = await fetch(photoCheckUrl(engineUrl, Deno.env.get("MODAL_PHOTO_CHECK_URL")), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: engineToken, photo: photoB64 }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!cres.ok) {
+        console.error("[child-photo-hero] check status", cres.status);
+        return json({ error: "check failed", code: "check_failed" }, 502);
+      }
+      const verdict = (await cres.json() as { code?: string })?.code ?? "";
+      console.log("[child-photo-hero] check", JSON.stringify({ verdict }));
+      return json({ code: isPhotoVerdict(verdict) ? verdict : "ok" });
+    }
     if (!isChildPhotoCharacter(character)) return json({ error: "bad character", code: "bad_character" }, 400);
 
     const rlBlocked = await guardPaidCall(req, "img-photo", CHARACTER_IMAGE_LIMITS_DEFAULT, "IMG_PHOTO_RL");
@@ -51,6 +73,12 @@ serve(async (req) => {
       });
     } finally {
       clearTimeout(timer);
+    }
+    if (res.status === 422) {
+      const detail = (await res.json().catch(() => null) as { detail?: string } | null)?.detail ?? "";
+      const code = isPhotoVerdict(detail) ? detail : "rejected";
+      console.log("[child-photo-hero] rejected", JSON.stringify({ code }));
+      return json({ error: "photo rejected", code }, 422);
     }
     if (!res.ok) {
       console.error("[child-photo-hero] engine status", res.status);

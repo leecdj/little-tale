@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
-import { Camera, Check, X } from "lucide-react";
+import { Camera, Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { prepareChildPhoto } from "@/lib/childPhotoPrep";
+import { checkChildPhoto, type PhotoVerdict } from "@/lib/childPhotoCheck";
 import { START_COPY, type StartLang } from "@/lib/landingStartCopy";
 
 /**
@@ -14,6 +15,8 @@ import { START_COPY, type StartLang } from "@/lib/landingStartCopy";
  * [2026-10-10 편집장 «다른 곳은 사진을 어떻게 찍어야 하는지 예시 사진과 함께 가이드를 준다»] 같은 창 맨 위에 **사진 가이드**
  *   (좋은 예 1 + 피할 예 3 + 한 줄 요령). 예시 사진은 **AI로 만든 가상의 아이**다(실존 인물 아님 — `public/assets/photo-guide/`).
  *   가이드는 매번 보이게 창을 항상 연다 — 한 번 켠 체크는 이 화면에 있는 동안 켜진 채로 남는다.
+ * [2026-10-10 편집장 «어른·사람 아닌 것을 넣으면?»] 고른 직후 **사진 확인**(`childPhotoCheck.ts` — 얼굴 없음·여러 명·너무 작음·
+ *   너무 어두움). 걸리면 칸에 이유 + «다시 골라 주세요»를 띄우고 사진은 버린다. 확인이 안 되면 통과(마지막 문은 엔진).
  * 개인정보보호법 22조의2 — 만 14세 미만 아동 정보는 법정대리인 동의. 동의는 사진을 고르기 **전**에 받는다.
  * 🔴 사진은 이 컴포넌트 밖으로 아직 나가지 않는다(엔진 미정 — `childPhotoFlag.ts`). 세션·DB에도 쓰지 않는다.
  */
@@ -31,6 +34,7 @@ export function ChildPhotoSlot({
   const [consentOpen, setConsentOpen] = useState(false);
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reject, setReject] = useState<Exclude<PhotoVerdict, "ok"> | null>(null);
 
   const openPicker = () => inputRef.current?.click();
 
@@ -46,8 +50,12 @@ export function ChildPhotoSlot({
           e.target.value = "";
           if (!file) return;
           setBusy(true);
+          setReject(null);
           try {
-            onChange(await prepareChildPhoto(file));
+            const prepared = await prepareChildPhoto(file);
+            const verdict = await checkChildPhoto(prepared);
+            if (verdict === "ok") onChange(prepared);
+            else { setReject(verdict); onChange(undefined); }
           } catch {
             onChange(undefined);
           } finally {
@@ -73,13 +81,29 @@ export function ChildPhotoSlot({
           disabled={busy}
           onClick={() => setConsentOpen(true)}
           className={cn(
-            "flex h-full min-h-[120px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary/60 bg-primary/5 px-2 text-center",
+            "flex h-full min-h-[120px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-2 text-center",
+            reject ? "border-rose-400/70 bg-rose-500/5" : "border-primary/60 bg-primary/5",
             "transition-colors hover:bg-primary/10 active:scale-[.98] disabled:opacity-60",
           )}
         >
-          <Camera aria-hidden className="h-7 w-7 text-primary" />
-          <span className="text-sm font-bold text-foreground break-keep">{copy.photoAdd}</span>
-          <span className="text-[11px] text-muted-foreground break-keep">{copy.photoHint}</span>
+          {busy ? (
+            <>
+              <Loader2 aria-hidden className="h-7 w-7 animate-spin text-primary" />
+              <span className="text-sm font-bold text-foreground break-keep" role="status">{copy.photoChecking}</span>
+            </>
+          ) : reject ? (
+            <>
+              <Camera aria-hidden className="h-7 w-7 text-rose-500" />
+              <span className="text-xs font-bold text-rose-600 dark:text-rose-400 break-keep" role="alert">{copy.photoReject[reject]}</span>
+              <span className="text-[11px] text-muted-foreground break-keep">{copy.photoRetry}</span>
+            </>
+          ) : (
+            <>
+              <Camera aria-hidden className="h-7 w-7 text-primary" />
+              <span className="text-sm font-bold text-foreground break-keep">{copy.photoAdd}</span>
+              <span className="text-[11px] text-muted-foreground break-keep">{copy.photoHint}</span>
+            </>
+          )}
         </button>
       )}
 
