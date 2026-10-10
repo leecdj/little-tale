@@ -78,8 +78,8 @@
 .qh-card-q .qh-bub { font-size: 15px; padding: 6px 11px; max-width: none; white-space: nowrap; border-radius: 14px 14px 14px 4px; }
 .qh-card-a .qh-bub { font-size: 15.5px; padding: 8px 12px; max-width: none; }
 .qh-card-q .qh-bub.me { background: #141933d9; backdrop-filter: blur(6px); border-color: #ffffff2a; }
-/* [2026-10-11 편집장 «배지 뒤가 지저분해»] 배지 없이 **글자만 빛나게** — 금빛 글자 + 번지는 빛. */
-.qh-card-tag { margin: 0; padding: 0 2px; font-family: var(--qh-round); font-size: 17px; font-weight: 400; color: var(--qh-gold2); text-shadow: 0 1px 2px #000, 0 0 8px #000a, 0 0 14px #f6c45f99; }
+/* [2026-10-11 편집장 «그림 안에 그냥 대화 카드 — 깔끔하게»] 배지·번짐 없이 작은 글자 한 줄 + 그림자만. */
+.qh-card-tag { margin: 0 0 6px 2px; font-family: var(--qh-round); font-size: 16px; font-weight: 400; letter-spacing: .02em; color: #fff; text-shadow: 0 1px 3px #000c; }
 .qh-hl { background: none; color: var(--qh-gold); }
 .qh-how-talk .qh-bub { font-size: 17.5px; }
 .qh-how-talk .qh-bub.me { background: #141933e0; backdrop-filter: blur(6px); }
