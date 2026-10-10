@@ -556,6 +556,10 @@ const HomePage = () => {
                   <span className="ww-hero-weight-grad bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent">아이 속마음</span>을 들어요.
                 </span>
               </h1>
+              {/* [2026-10-10 편집장 «속마음을 어떻게 듣는 건지 모르겠다 — 들어오자마자 의문 없이 이해돼야»] 제목 바로 아래 «어떻게» 한 줄. */}
+              <p className="mt-3 text-center sm:text-left text-[15px] sm:text-lg text-muted-foreground break-keep animate-fade-in motion-reduce:animate-none" style={{ animationDelay: '300ms', animationFillMode: 'backwards' }}>
+                동화 마지막 장의 질문에 아이가 답하면,{' '}<br className="sm:hidden" />그 대답에 속마음이 담겨요.
+              </p>
 
               {/* 🔴 [2026-10-06 편집장 4차] 여기 있던 한 줄(「이야기를 만들고 나면, 우리 아이
                   속마음을 들을 수 있어요」)을 **걷었다.** 아래 `HeroTalkCard`가 같은 말을
@@ -780,12 +784,12 @@ const HomePage = () => {
           겹침은 문제가 아니었다(편집장). [2026-10-10] 데스크탑도 같은 섹션을 쓴다(표지만 크게). */}
       {/* [2026-10-10 편집장 «위아래만 선이 있는 게 이상하다»] 선(border-y)을 걷고 바탕이 위아래로 스며드는 띠로 — 가장자리 없이 «다른 칸»만 남긴다. */}
       <section className="bg-[linear-gradient(to_bottom,transparent,hsl(var(--muted)/0.55)_22%,hsl(var(--muted)/0.55)_78%,transparent)] px-4 py-14 lg:py-20" aria-label="샘플 동화책">
-        <div className="mx-auto flex max-w-md lg:max-w-3xl flex-col items-center text-center">
+        <div className="mx-auto flex max-w-md lg:max-w-4xl flex-col items-center text-center">
           <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-bold text-primary">샘플 동화책</span>
           <h2 className="mt-3 font-sans text-2xl lg:text-3xl font-bold tracking-tight text-foreground break-keep">
             우리 아이가 주인공이면{' '}<br className="lg:hidden" />이런 책이 돼요
           </h2>
-          <div className="mt-7 lg:mt-10 flex items-end -space-x-7 lg:-space-x-8">
+          <div className="mt-7 lg:mt-10 flex items-end -space-x-9 lg:-space-x-10">
             {SAMPLE_BOOKS.map((book, i) => (
               <button
                 key={book.id}
@@ -802,7 +806,7 @@ const HomePage = () => {
                   i === 1 ? 'z-10 scale-[1.06]' : i === 0 ? '-rotate-6' : 'rotate-6',
                 )}
               >
-                <SampleCoverArt book={book} sizeClassName="w-[34vw] h-[34vw] max-w-[140px] max-h-[140px] lg:w-[220px] lg:h-[220px] lg:max-w-none lg:max-h-none" />
+                <SampleCoverArt book={book} sizeClassName="w-[36vw] h-[36vw] max-w-[150px] max-h-[150px] lg:w-[280px] lg:h-[280px] lg:max-w-none lg:max-h-none" />
                 {i === 1 && (
                   <>
                     <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden">
@@ -819,6 +823,8 @@ const HomePage = () => {
           <p className="mt-5 text-sm text-muted-foreground break-keep">
             표지를 <span className="font-bold text-primary">눌러서 읽어 보세요</span>
           </p>
+          {/* [2026-10-10 편집장 «속마음을 어떻게 듣는지 티가 안 난다»] 샘플 책 끝에도 속마음 질문이 있다는 것을 여기서 한 번. */}
+          <p className="mt-1 text-xs text-muted-foreground/80 break-keep">마지막 장에 속마음 질문이 있어요</p>
         </div>
       </section>
 

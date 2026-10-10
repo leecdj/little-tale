@@ -61,7 +61,7 @@ export const START_COPY = {
     langAria: 'Story language — the chat and the book come out in this language',
     themeTitle: 'What story shall we make?',
     themeGroupAria: 'Pick a story type — tap to start',
-    enNote: 'The book will be written in English.',
+    enNote: '', // [2026-10-10 편집장] «The book will be written in English.» 걷음 — EN 토글로 이미 분명하다.
     nameLabel: 'My name',
     namePlaceholder: 'e.g. Emma, Leo',
     whoLabel: 'Who am I?',

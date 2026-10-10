@@ -1,5 +1,5 @@
 import { ChildDot } from '@/components/HeroTalkCard';
-import { PenLine } from 'lucide-react';
+import { BookOpen, Heart, PenLine } from 'lucide-react';
 
 /**
  * 랜딩 «몰라» 섹션 — **그냥 물으면 vs 아이가 만든 동화로 물으면** 나란히 [2026-10-08 편집장 재설계].
@@ -13,6 +13,10 @@ const AUTHOR = '지우';
 const IMG = '/assets/sample-books/magic-s0B/p01.webp';
 const QUESTION = '너도 마법을 부릴 수 있다면, 뭘 해보고 싶어?';
 const ANSWER = ['동생을 아기 나라로 보내는 마법!', '그럼 엄마랑 나만 놀 수 있잖아.'] as const;
+/* [2026-10-10 편집장 «속마음을 어떻게 듣는 건지 모르겠다 — 들어오자마자 의문 없이 이해돼야»]
+   «질문 → 아이 대답 → 속마음» 사슬을 끝까지 보인다: 질문 말풍선에 «어디서·누가»(책 마지막 장 · 부모님이 읽어 줌),
+   대답 아래에 «그래서 무슨 마음인지». 단정하지 않는다(«~일 수 있어요») — 지어낸 시연 대답이고 해석은 부모 몫이다. */
+const INSIGHT = '엄마를 동생에게 빼앗긴 것 같아 서운한 마음일 수 있어요. 엄마와 단둘이 노는 시간이 필요하다는 신호예요.';
 
 /**
  * [2026-10-09 편집장 «그냥 물으면 / 아이가 만든 동화로 물으면 — 잘 보이게 강조»] 14px 회색·금색 글씨 → **알약 배지**.
@@ -65,14 +69,25 @@ export const LandingTalkSpread = () => (
           <PenLine className="h-3.5 w-3.5" aria-hidden />
           {AUTHOR} 작가
         </span>
-        <p className="absolute left-3.5 right-3.5 top-14 w-fit max-w-[90%] rounded-[16px_16px_16px_5px] bg-white/95 px-3.5 py-2 text-[14px] sm:text-[15px] leading-snug text-foreground shadow-md break-keep">
-          {QUESTION}
-        </p>
+        <div className="absolute left-3.5 right-3.5 top-14 w-fit max-w-[90%] rounded-[16px_16px_16px_5px] bg-white/95 px-3.5 py-2 shadow-md">
+          <p className="flex items-center gap-1 text-[11px] font-bold text-[hsl(262_45%_45%)] break-keep">
+            <BookOpen className="h-3 w-3 shrink-0" aria-hidden />
+            책 마지막 장의 질문 · 부모님이 읽어 줘요
+          </p>
+          <p className="mt-0.5 text-[14px] sm:text-[15px] leading-snug text-[hsl(240_25%_16%)] break-keep">{QUESTION}</p>
+        </div>
         <div className="absolute inset-x-3.5 bottom-3.5 flex items-end gap-2">
           <ChildDot name={AUTHOR} />
           <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-[hsl(40_80%_96%)] px-3.5 py-2 text-[14px] sm:text-[15px] font-semibold leading-snug text-hero-ink shadow-md break-keep">
             {ANSWER[0]}<br />{ANSWER[1]}
           </p>
+        </div>
+      </div>
+      <div className="mt-3 flex gap-3 rounded-2xl bg-[hsl(330_60%_55%/.12)] p-4 ring-1 ring-[hsl(330_60%_60%/.35)]">
+        <Heart className="mt-0.5 h-5 w-5 shrink-0 fill-[hsl(330_70%_62%)] text-[hsl(330_70%_62%)]" aria-hidden />
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-foreground break-keep">이 대답에 담긴 속마음</p>
+          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground break-keep">{INSIGHT}</p>
         </div>
       </div>
     </div>
