@@ -92,7 +92,12 @@
 .qh-insight b { color: var(--qh-gold); font-size: 16px; }
 .qh-insight p { margin: 6px 0 0; font-size: 18.5px; line-height: 1.65; word-break: keep-all; }
 
-.qh-make { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+.qh-make { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 22px; }
+/* 폰 = 한 줄에 한 칸(별 · 제목 · 설명을 한 줄로) — 2칸이면 «아이 얼굴로 그려요 (선택)»이 접혔다(편집장 2026-10-11 «한 줄로»). */
+.qh-make-i { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 10px; padding: 14px 16px; }
+.qh-make-star { grid-row: span 2; }
+.qh-make-i b { margin: 0 !important; }
+.qh-make-i p { white-space: nowrap; }
 .qh-make-i { background: var(--qh-night2); border-radius: 16px; padding: 14px; }
 .qh-make-star { color: var(--qh-gold); font-size: 18px; }
 .qh-make-i b { display: block; font-size: 19px; margin: 4px 0 2px; word-break: keep-all; }
@@ -172,6 +177,8 @@
   .qh-sec { padding: 88px 0; }
   .qh-how-grid { grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
   .qh-make { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .qh-make-i { display: block; }
+  .qh-make-i b { margin: 4px 0 2px !important; }
   .qh-books { gap: 24px; }
 }
 
@@ -333,10 +340,8 @@
 }
 
 /* [2026-10-11 편집장 «데스크탑은 제목이 2줄로 안 넘어가도 될 데가 있잖아»] 넓은 화면에선 섹션 제목의 줄 나눔을 풀어 한 줄로 잇는다(폰은 그대로 두 줄). */
-@media (min-width: 1024px) {
-  .qh-h2 .qh-ln { display: inline; }
-  .qh-h2 .qh-ln + .qh-ln::before { content: ' '; }
-}
+/* 폰에서도 한 줄에 들어가면 한 줄로(편집장 2026-10-11) — 억지 줄 나눔을 풀고, 넘칠 때만 `text-wrap: balance`가 고르게 접는다. */
+.qh-h2 .qh-ln { display: inline; white-space: nowrap; } /* 한 덩어리 안에서는 안 끊는다 — 넘칠 때만 정해 둔 자리에서 접힌다 */
 
 /* «말로 가르치면» 섹션 — 제목이 가운데라 말풍선 묶음·설명도 가운데 축에 맞춘다(모든 폭). */
 .qh-prob .qh-chat { margin-left: auto; margin-right: auto; }

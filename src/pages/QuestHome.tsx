@@ -77,7 +77,8 @@ const FAQ_EN: { q: string; a: string }[] = [
 ];
 
 /** 줄 단위로 끊어 둔 문구 — 폰에서 어색한 곳(«1분 / 뒤»)에서 꺾이지 않게 한 줄씩 블록으로 놓는다. */
-const lines = (v: string | readonly string[]) => (typeof v === 'string' ? v : v.map((t) => <span key={t} className="qh-ln">{t}</span>));
+/* 조각 사이에 진짜 공백을 둔다 — 줄 나눔을 푼 곳(섹션 제목)에서 넘칠 때 **이 자리에서만** 접히게(조각 안은 nowrap). */
+const lines = (v: string | readonly string[]) => (typeof v === 'string' ? v : v.flatMap((t, i) => [i ? ' ' : null, <span key={t} className="qh-ln">{t}</span>]));
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
