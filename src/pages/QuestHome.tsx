@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Instagram } from 'lucide-react';
 import { CharacterGlyph } from '@/components/CharacterGlyph';
-import { BrandFace } from '@/components/ui/BrandFace';
 import { BUSINESS_INFO } from '@/lib/businessInfo';
 import { ChildPhotoSlot } from '@/components/ChildPhotoSlot';
 import { Footer } from '@/components/Footer';
@@ -403,7 +402,7 @@ export default function QuestHome() {
         <section className="qh-sec qh-insta">
           <div className="qh-wrap">
             <a className="qh-insta-card" href={BUSINESS_INFO.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={c.instaAria}>
-              <BrandFace size={48} />
+              <img src="/assets/brand/insta-profile.webp" alt="" width={48} height={48} loading="lazy" className="h-12 w-12 shrink-0 rounded-full object-cover" />
               <span><b>{BUSINESS_INFO.instagramHandle}</b>{c.insta}</span>
               <Instagram className="h-6 w-6 shrink-0" strokeWidth={1.75} aria-hidden />
             </a>
