@@ -541,7 +541,7 @@ const HomePage = () => {
                   🔴 줄2에 `.ww-hero-weight`(currentColor)를 쓰면 **아무 일도 안 일어난다** —
                      `text-transparent`라 그림자까지 투명해진다. 두 클래스를 바꿔 달지 말 것. */}
               {/* [2026-10-08 랜딩 개편 시연] 대상 문구 + 새 제목 + 설명. */}
-              <h1 className="font-sans text-[min(28px,7.3vw)]/[1.35] sm:text-4xl/[1.25] lg:text-[46px]/[1.25] xl:text-[54px]/[1.25] font-bold tracking-tight text-foreground text-center sm:text-left break-keep">
+              <h1 className="font-sans text-[min(34px,8.6vw)]/[1.3] sm:text-4xl/[1.25] lg:text-[46px]/[1.25] xl:text-[54px]/[1.25] font-bold tracking-tight text-foreground text-center sm:text-left break-keep">
                 <span
                   className="ww-hero-weight inline-block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
@@ -550,8 +550,9 @@ const HomePage = () => {
                       [2026-10-09 편집장] «생각 → 속마음», 그리고 «재우기 전»·«책»을 빼고 짧게 — 「아이가 만든 동화로, / 아이 속마음을 들어요.」 두 줄 고정(폰·데스크탑). */}
                   {/* [2026-10-10 편집장 시안 B 채택 «이해하는 데 설명이 필요하다»] 제목은 누구나 아는 말(«그림 동화책»)로,
                       우리만의 차이(속마음)는 아래 한 줄 + 결과 장면(`HeroScene`)이 진다. */}
-                  {/* [2026-10-10 편집장 «히어로 색이 너무 많다»] 줄1 형광펜 밑줄을 걷었다 — 금빛은 줄2 «그림 동화책» 하나로. */}
-                  <span>우리 아이가 주인공인</span>
+                  {/* [2026-10-10 편집장 «히어로 색이 너무 많다»] 줄1 형광펜 밑줄을 걷었다가 — 같은 날 «제목 같지 않다, 원래대로 밑줄» 되살림.
+                      폰 글자도 28 → 34px(min 8.6vw · 360px에서 31px로 한 줄). */}
+                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">우리 아이가 주인공인</span>
                 </span>
                 <span
                   className="ww-hero-weight block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
@@ -800,8 +801,8 @@ const HomePage = () => {
       {/* [2026-10-10 편집장 «위아래만 선이 있는 게 이상하다»] 선(border-y)을 걷고 바탕이 위아래로 스며드는 띠로 — 가장자리 없이 «다른 칸»만 남긴다. */}
       <section className="bg-[linear-gradient(to_bottom,transparent,hsl(var(--muted)/0.55)_22%,hsl(var(--muted)/0.55)_78%,transparent)] px-4 py-14 lg:py-20" aria-label="샘플 동화책">
         <div className="mx-auto flex max-w-md lg:max-w-4xl flex-col items-center text-center">
-          <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-bold text-primary">샘플 동화책</span>
-          <h2 className="mt-3 font-sans text-2xl lg:text-3xl font-bold tracking-tight text-foreground break-keep">
+          {/* [2026-10-10 편집장] «샘플 동화책» 칩 제거 — 제목이 이미 말한다. */}
+          <h2 className="font-sans text-2xl lg:text-3xl font-bold tracking-tight text-foreground break-keep">
             우리 아이가 주인공이면{' '}<br className="lg:hidden" />이런 책이 돼요
           </h2>
           <div className="mt-7 lg:mt-10 flex items-end -space-x-9 lg:-space-x-10">

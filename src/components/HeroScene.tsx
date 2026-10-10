@@ -44,10 +44,13 @@ const Answer = ({ className, style }: { className?: string; style?: CSSPropertie
   </div>
 );
 
-const Insight = ({ className, style }: { className?: string; style?: CSSProperties }) => (
+const Insight = ({ className, style, stacked }: { className?: string; style?: CSSProperties; stacked?: boolean }) => (
   <p className={cn('flex items-start gap-2 text-sm leading-snug text-muted-foreground break-keep', className)} style={style}>
     <Heart className="mt-0.5 h-4 w-4 shrink-0 fill-primary text-primary" aria-hidden />
-    <span><b className="font-bold text-foreground">속마음</b> · {INSIGHT}</span>
+    {/* [2026-10-10 편집장 «데스크탑은 «속마음 / 엄마를 동생에게…» 2줄로»] stacked = 제목 줄 + 내용 줄. */}
+    {stacked
+      ? <span className="flex flex-col"><b className="font-bold text-foreground">속마음</b><span>{INSIGHT}</span></span>
+      : <span><b className="font-bold text-foreground">속마음</b> · {INSIGHT}</span>}
   </p>
 );
 
@@ -59,10 +62,11 @@ export function HeroScene({ className }: { className?: string }) {
     <figure className={cn('w-full', className)} aria-label="책 끝 속마음 질문에 아이가 답하는 장면">
       {/* 폰·태블릿 — 정사각 그림 위 말풍선 */}
       <div className="lg:hidden mx-auto max-w-[400px]">
-        <div className="relative aspect-square overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
-          <img src={IMG} alt="지우가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover" />
+        {/* [2026-10-10 편집장 «폰 히어로 그림 높이가 너무 크다»] 정사각 → 5:4. */}
+        <div className="relative aspect-[5/4] overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
+          <img src={IMG} alt="지우가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover object-[50%_60%]" />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/45" />
-          <Question className={cn('absolute right-3 top-12 max-w-[88%]', q.className)} style={q.style} />
+          <Question className={cn('absolute right-3 top-3 max-w-[88%]', q.className)} style={q.style} />
           <Answer className={cn('absolute inset-x-3 bottom-3', a.className)} style={a.style} />
         </div>
         <Insight className={cn('mt-3', i.className)} style={i.style} />
@@ -76,7 +80,7 @@ export function HeroScene({ className }: { className?: string }) {
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
           <Question className={q.className} style={q.style} />
           <Answer className={a.className} style={a.style} />
-          <Insight className={cn('w-fit', i.className)} style={i.style} />
+          <Insight stacked className={cn('w-fit', i.className)} style={i.style} />
         </div>
       </div>
     </figure>
