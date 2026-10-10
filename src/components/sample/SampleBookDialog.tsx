@@ -161,15 +161,17 @@ export function SampleBookDialog({ book, open, origin, onClose }: Props) {
           style={{ "--pop-from-x": `${fromX}px`, "--pop-from-y": `${fromY}px` } as React.CSSProperties}
           aria-describedby={undefined}
         >
-          <header className="relative z-10 flex h-14 shrink-0 items-center gap-3 border-b border-white/10 bg-[hsl(232_44%_10%/0.7)] px-3 backdrop-blur-sm">
-            <div className="min-w-0 flex-1 text-center">
+          {/* [2026-10-11 편집장 «폰 데모도 실제 책처럼 상단 제목 없이»] 폰(<640px)에서는 제목 줄을 걷고(높이 0 · 제목은 화면 읽기용으로만)
+              X만 오른쪽 위에 띄운다 — 실제 책(`PreviewStory` 크게 보기)과 같은 모양. 걷힌 56px는 책이 가져간다. 데스크탑은 그대로. */}
+          <header className="relative z-10 flex h-14 shrink-0 items-center gap-3 border-b border-white/10 bg-[hsl(232_44%_10%/0.7)] px-3 backdrop-blur-sm [@media(max-width:639px)]:absolute [@media(max-width:639px)]:z-30 [@media(max-width:639px)]:inset-x-0 [@media(max-width:639px)]:top-0 [@media(max-width:639px)]:h-0 [@media(max-width:639px)]:border-0 [@media(max-width:639px)]:bg-transparent [@media(max-width:639px)]:backdrop-blur-none [@media(max-width:639px)]:px-0">
+            <div className="min-w-0 flex-1 text-center [@media(max-width:639px)]:sr-only">
               <DialogPrimitive.Title className="truncate text-base font-bold text-[hsl(40_45%_94%)]">
                 {book.title}
               </DialogPrimitive.Title>
             </div>
             {/* 44×44 — 아이 손가락 하한(UX 우선순위 2). 아이콘 자리는 그대로 두고 히트만 넓힌다. */}
             <DialogPrimitive.Close
-              className="absolute right-2 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full text-[hsl(40_45%_94%/0.75)] transition-colors hover:bg-white/10 hover:text-[hsl(40_45%_94%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute right-2 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full text-[hsl(40_45%_94%/0.75)] transition-colors hover:bg-white/10 hover:text-[hsl(40_45%_94%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(max-width:639px)]:top-[calc(env(safe-area-inset-top,0px)+8px)] [@media(max-width:639px)]:translate-y-0 [@media(max-width:639px)]:h-9 [@media(max-width:639px)]:w-9 [@media(max-width:639px)]:bg-black/45 [@media(max-width:639px)]:text-white [@media(max-width:639px)]:shadow-md [@media(max-width:639px)]:backdrop-blur-sm"
               aria-label={book.language === "en" ? "Close" : "닫기"}
             >
               <X className="h-5 w-5" />
