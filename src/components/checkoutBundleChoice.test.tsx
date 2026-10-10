@@ -70,7 +70,8 @@ describe("결제 시트 — 1·3·5권 선택", () => {
       screen.getByRole("radio", { name }).getAttribute("aria-checked");
     expect(checked(/1권/)).toBe("true");
     expect(checked(/3권/)).toBe("false");
-    expect(checked(/5권/)).toBe("false");
+    // [2026-10-10] 5권은 화면에서 뺐다(1권·3권만).
+    expect(screen.queryByRole("radio", { name: /5권/ })).toBeNull();
   });
 
   it("🔴 취소선 금액은 **단품가 × 권수**다 — 우리가 정한 정가가 아니다", async () => {
@@ -78,11 +79,10 @@ describe("결제 시트 — 1·3·5권 선택", () => {
     vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
     vi.stubEnv("VITE_BUNDLE", "on");
     const dialog = await renderSheet();
-    // 3권 = 9,900 × 3 = 29,700 / 5권 = 49,500 — 단품가에서 파생된 수다.
+    // 3권 = 9,900 × 3 = 29,700 — 단품가에서 파생된 수다.
     // 🔴 여기에 상수를 박으면 작대기가 진짜 거짓이 된다(표시광고법 축).
     // ⚠️ `₩`를 빼먹으면 렌더가 맞는데도 빨개진다(실제로 한 번 그랬다).
     expect(dialog.textContent).toMatch(/₩29,700/);
-    expect(dialog.textContent).toMatch(/₩49,500/);
   });
 
   it("🔴 「할인」이라는 낱말이 화면에 없다", async () => {
@@ -106,10 +106,6 @@ describe("결제 시트 — 1·3·5권 선택", () => {
       expect(screen.getByRole("button", { name: /₩23,700 결제하기/ })).toBeTruthy(),
     );
 
-    fireEvent.click(screen.getByRole("radio", { name: /5권/ }));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /₩34,500 결제하기/ })).toBeTruthy(),
-    );
   });
 
   it("🔴 한 화면에 같은 금액이 두 번 뜨지 않는다 — 제목 줄 금액은 선택 카드가 대신한다", async () => {
@@ -127,7 +123,7 @@ describe("결제 시트 — 1·3·5권 선택", () => {
     await waitFor(() => {
       const text = dialog.textContent ?? "";
       expect(text).toMatch(/₩23,700 결제하기/);
-      // 9,900 은 **단품 칸에만** 남는다 — 작대기 금액은 29,700·49,500 이다.
+      // 9,900 은 **단품 칸에만** 남는다 — 작대기 금액은 29,700 이다(5권은 화면에서 뺐다).
       expect(text.split("₩9,900").length - 1).toBe(1);
     });
   });
@@ -139,8 +135,7 @@ describe("결제 시트 — 1·3·5권 선택", () => {
     vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
     vi.stubEnv("VITE_BUNDLE", "on");
     const dialog = await renderSheet();
-    // 23,700 / 3 = 7,900 · 34,500 / 5 = 6,900
+    // 23,700 / 3 = 7,900 (5권은 화면에서 뺐다)
     expect(dialog.textContent).toMatch(/7,900/);
-    expect(dialog.textContent).toMatch(/6,900/);
   });
 });

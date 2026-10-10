@@ -69,6 +69,14 @@ export const CHECKOUT_PRODUCTS: readonly CheckoutProductOption[] = [
   { key: "bundle5", books: 5, price: 34500, label: "5권" },
 ];
 
+/**
+ * [2026-10-10 편집장 «묶음 켜자 — 1권·3권만 두거나»] **화면에 내놓는 것**은 1권·3권뿐이다.
+ * 5권은 상품 정의·서버 검증은 그대로 두고(되살릴 때 한 줄) 결제 시트에서만 뺀다 — 폰에서 세 칸은 비교가 어렵고,
+ * 첫 손님에게 선택지를 줄인다. 약관(제2조·제8조 ④)은 «묶음 상품»을 수량 없이 말해 5권을 빼도 그대로 맞다.
+ */
+export const SELLABLE_CHECKOUT_PRODUCTS: readonly CheckoutProductOption[] =
+  CHECKOUT_PRODUCTS.filter((o) => o.key !== "bundle5");
+
 export const DEFAULT_CHECKOUT_PRODUCT_KEY: CheckoutProductKey = "single";
 
 /** 권당 가격 — **결제 시트 표시 전용**. 페이월(챗 벽)에는 쓰지 않는다(ADR-0064 결정 7). */

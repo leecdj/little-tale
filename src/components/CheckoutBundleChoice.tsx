@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import {
-  CHECKOUT_PRODUCTS,
+  SELLABLE_CHECKOUT_PRODUCTS,
   perBookPrice,
   separatelyPrice,
   type CheckoutProductKey,
@@ -65,9 +65,9 @@ export const CheckoutBundleChoice = ({
     /* 🔴 `grid-cols-3` 고정 — 좁은 폰에서도 **접히지 않는다**. 한 칸이 줄바꿈되면
        「세 값을 한눈에」라는 이 배치의 이유가 사라지고 세로 카드로 되돌아간다.
        390px 기준 한 칸 ≈ 100px 라 아래 글자 크기가 그 폭에 맞춰져 있다. */
-    className="mt-3 grid grid-cols-3 gap-1.5"
+    className="mt-3 grid grid-cols-2 gap-1.5" /* [2026-10-10] 1권·3권 두 칸(5권은 화면에서 뺐다 — `SELLABLE_CHECKOUT_PRODUCTS`) */
   >
-    {CHECKOUT_PRODUCTS.map((option) => (
+    {SELLABLE_CHECKOUT_PRODUCTS.map((option) => (
       <BundleTile
         key={option.key}
         option={option}
