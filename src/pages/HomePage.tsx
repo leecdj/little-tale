@@ -752,9 +752,13 @@ const HomePage = () => {
                 {/* [2026-10-09 편집장 «한/EN 토글은 단계 상자 위, 상자 밖에»] 두 단계 카드가 같은 자리의 토글을 공유한다. */}
                 {/* [2026-10-10 편집장 «폰에서 장면 다음에 대뜸 «이야기 고르기»가 나와 불리하다»] 폰에서만 시작 카드 위에 이어 주는 제목.
                     데스크탑은 카드가 제목 옆에 서서 필요 없다. */}
-                <div className="lg:hidden mb-4 text-center">
-                  <h2 className="font-sans text-2xl font-bold tracking-tight text-foreground break-keep">우리 아이 책, 지금 만들어 볼까요?</h2>
-                  <p className="mt-1 text-sm text-muted-foreground break-keep">무료로 시작해요 · 이야기부터 골라요</p>
+                {/* [2026-10-10 편집장 «제목은 있어야 한다 — 위 속마음 데모와 너무 가까운 게 문제»] 데모와 넉넉히 떼고(위 56px),
+                    제목 아래에 아래를 보라는 화살표(살짝 튐 · 움직임 줄이기면 정지)를 둔다. */}
+                <div className="lg:hidden mt-14 mb-5 flex flex-col items-center text-center">
+                  {/* [2026-10-10 편집장 «더 후킹한 말 없나»] «지금 만들어 볼까요?»(권유) → 바로 위 지우 대답을 본 직후의 **궁금증**으로 잇는다. */}
+                  <h2 className="font-sans text-2xl font-bold tracking-tight text-foreground break-keep">우리 아이는 뭐라고 대답할까요?</h2>
+                  <p className="mt-1 text-sm text-muted-foreground break-keep">이야기 하나만 고르면 시작돼요 · 무료</p>
+                  <ChevronDown aria-hidden className="mt-3 h-7 w-7 text-primary/80 motion-safe:animate-bounce" />
                 </div>
                 <div className="mb-2 flex justify-end">
                   <StartLangToggle language={language} setLanguage={setLanguage} />

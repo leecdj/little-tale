@@ -15,6 +15,7 @@ import { START_COPY, type StartLang } from '@/lib/landingStartCopy';
  * - 카드 맨 위에 **가장자리까지** 붙는다 — 부르는 쪽이 카드 패딩 밖(첫 자식)에 둔다. 카드의 `overflow-hidden`이 모서리를 깎는다.
  * [2026-10-10 편집장 «높이 줄이고 이모지(아이콘) 없이 그냥 텍스트로»] 동그라미·아이콘을 걷고 **글자 한 줄 띠**로.
  *   지금 걸음 = 흰 글자 + 그 걸음 스펙트럼 색 빛, 지나온 걸음 = 그 색 글자, 앞 걸음 = 흐린 글자. 아랫단 스펙트럼 줄은 그대로 «얼마나 왔나»를 진다.
+ * [2026-10-10 편집장 «글자가 너무 밝아 눈이 아프다»] 지금 걸음 = 흰 88% + 옅은 빛 하나, 지나온 = 스펙트럼 70%, 앞 = 흰 35%.
  * 📏 360px에서 세 칸(각 ~110px) 한 줄. 낱말을 늘리면 360부터 다시 잴 것.
  */
 const SPECTRUM = ['262 85% 76%', '325 88% 76%', '43 98% 66%'] as const; // hsl 세 값 — 투명도를 붙여 쓰려고 `hsl()`을 벗겨 둔다
@@ -51,17 +52,16 @@ export function StartSteps({ current, lang = 'ko' }: { current: 1 | 2; lang?: St
           const n = i + 1;
           const lit = n <= current;
           const now = n === current;
-          const color = `hsl(${SPECTRUM[i]})`;
           return (
             <li
               key={label}
               aria-current={now ? 'step' : undefined}
               className={cn(
                 'whitespace-nowrap text-center text-[13px] sm:text-sm tracking-tight transition-colors',
-                now ? 'font-extrabold' : 'font-bold',
-                !lit && 'text-white/40',
+                now ? 'font-bold' : 'font-semibold',
+                !lit && 'text-white/35',
               )}
-              style={now ? { color: '#fff', textShadow: `0 0 10px ${color}, 0 0 18px ${color}` } : lit ? { color } : undefined}
+              style={now ? { color: 'hsl(0 0% 100% / .88)', textShadow: `0 0 8px hsl(${SPECTRUM[i]} / .45)` } : lit ? { color: `hsl(${SPECTRUM[i]} / .7)` } : undefined}
             >
               <span className="sr-only">{n}. </span>{label}
             </li>
