@@ -35,9 +35,10 @@ const Question = ({ className, style }: { className?: string; style?: CSSPropert
   </div>
 );
 
-const Answer = ({ className, style }: { className?: string; style?: CSSProperties }) => (
+const Answer = ({ className, style, bigFace = false }: { className?: string; style?: CSSProperties; bigFace?: boolean }) => (
   <div className={cn('flex items-end gap-2', className)} style={style}>
-    <ChildFace />
+    {/* [2026-10-10 편집장 «데스크탑은 말풍선이 어차피 두 줄 — 얼굴 동그라미를 그만큼 키우자»] 36px → 52px(두 줄 높이). */}
+    <ChildFace className={bigFace ? 'h-[52px] w-[52px]' : ''} />
     <p className="w-fit max-w-[85%] talk-answer rounded-[16px_16px_16px_5px] bg-primary px-3 py-2 text-[14px] font-semibold leading-snug text-primary-foreground shadow-md break-keep">
       {ANSWER[0]}<br />{ANSWER[1]}
     </p>
@@ -72,12 +73,20 @@ export function HeroScene({ className }: { className?: string }) {
       {/* 데스크탑 — 가로: 그림 왼쪽, 대화·속마음 오른쪽 */}
       <div className="hidden lg:block">
       <div className="flex items-stretch gap-4">
+        {/* [2026-10-10 편집장 «데스크탑은 사진이 너무 멀다 — 줌인해서 아이가 머리부터 발끝까지 잘 보이게»]
+            1024px 그림에서 아이는 (520~760, 385~770)에 작게 서 있다 → 아이를 감싼 480px 정사각(400~880, 335~815)만 보이게
+            그림을 213%로 키워 옮긴다. 그림을 바꾸면 이 좌표도 다시 잰다. */}
         <div className="relative aspect-square w-[176px] xl:w-[190px] shrink-0 overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
-          <img src={IMG} alt="사진 속 아이가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover" />
+          <img
+            src={IMG}
+            alt="사진 속 아이가 주인공인 동화 속 장면"
+            className="absolute max-w-none"
+            style={{ width: '213.3%', height: '213.3%', left: '-83.3%', top: '-69.8%' }}
+          />
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
           <Question className={q.className} style={q.style} />
-          <Answer className={a.className} style={a.style} />
+          <Answer className={a.className} style={a.style} bigFace />
           {/* [2026-10-10 편집장 «속마음은 지우 글 밑에»] 대답 말풍선 바로 아래 한 줄(들여쓰면 1440px에서도 두 줄로 접혀 지우 동그라미 쪽에서 시작). */}
           <Insight className={cn('-mt-0.5 text-[12.5px]', i.className)} style={i.style} />
         </div>
