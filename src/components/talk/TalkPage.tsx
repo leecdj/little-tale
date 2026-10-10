@@ -56,7 +56,7 @@ export function Lines({ lines, heroName, className }: { lines: readonly TalkLine
           {ln.map((p, j) =>
             typeof p === "string"
               ? <span key={j}>{fillHero(p, heroName)}</span>
-              : <span key={j} className="font-dialogue text-[1.15em] font-bold text-book-dialogue">{fillHero(p.q, heroName)}</span>,
+              : <span key={j} className="font-dialogue text-[1.05em] text-book-dialogue">{fillHero(p.q, heroName)}</span>,
           )}
         </span>
       ))}
@@ -196,7 +196,7 @@ export function TalkPage({ item, heroName, lang, position, total, roomy, narrow,
              번호는 뒤장 통산이라 읽기 위치 바의 칸 배지와 같은 숫자·같은 조각색이다.
           ⚠️ 폰에서도 선다 — 부록 폰 리프가 그렇기 때문이고, 그 대신 그림 띠의 배지를 걷었다
              (같은 말을 한 리프에서 두 번 하지 않는다 · `talkPages.tsx`). */}
-      <BackMatterMark label={T.mark} position={position} total={total} roomy={roomy} testId="talk-page-mark" />
+      <BackMatterMark label={T.mark} position={position} total={total} roomy={roomy} testId="talk-page-mark" hideTotal />
       <div className="flex items-start gap-2.5">
         <BrandFace size={phone ? 36 : 48} />
         <div className="flex min-w-0 flex-col gap-1.5">

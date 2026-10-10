@@ -138,6 +138,8 @@ const StoryStudio = lazyRoute(() => import("./pages/StoryStudio"));
 const PreviewStory = lazyRoute(() => import("./pages/PreviewStory"));
 /* [2026-10-09] 부모 1분 모드(A) «만드는 중» 화면 — 챗을 건너뛰고 책을 조립해 책 화면으로 넘긴다. */
 const QuickBook = lazyRoute(() => import("./pages/QuickBook"));
+/* [2026-10-10 별 퀘스트] 시험용 새 입구 — 랜딩(`/`)은 그대로 둔다. */
+const QuestHome = lazyRoute(() => import("./pages/QuestHome"));
 
 /**
  * [2026-10-10 편집장 실기 «1분을 누르면 밝은 «책방으로 가요» 화면이 갑자기 뜬다 — 바로 이야기 쓰기로»]
@@ -281,6 +283,7 @@ const App = () => (
             <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/quest" element={<QuestHome />} />
               <Route path="/my-library" element={<MyLibrary />} />
               <Route path="/login" element={<Login />} />
               <Route path="/reset-password" element={<ResetPassword />} />

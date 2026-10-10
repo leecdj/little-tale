@@ -146,7 +146,8 @@ test("[위험3] buildEdgeHeaders는 Authorization에 세션 JWT를, apikey에만
 test("[위험3-b] llm-chat·llm-book 호출부가 publishable 키를 Authorization에 싣지 않는다", () => {
   const targets: Array<[string, string]> = [
     ["StoryStudio(챗 본체)", at("pages", "StoryStudio.tsx")],
-    ["HomePage(Q1 워밍업)", at("pages", "HomePage.tsx")],
+    // [2026-10-10] Q1 워밍업은 `HomePage`에서 `useStoryStart` 훅으로 옮겨졌다(랜딩 · /quest 공용).
+    ["useStoryStart(Q1 워밍업)", at("hooks", "useStoryStart.ts")],
     ["q1VoicePrefetch(선합성)", lib("q1VoicePrefetch.ts")],
   ];
   for (const [name, raw] of targets) {

@@ -15,10 +15,12 @@ import { cn } from '@/lib/utils';
  *   «지우가 주인공인 책» 배지 제거, 속마음은 상자 없이 한 줄. 금빛은 아이 대답 하나에만 남긴다.
  */
 const IMG = '/assets/sample-books/magic-s0B/p01.webp';
-const QUESTION = '너도 마법을 부릴 수 있다면, 뭘 해보고 싶어?';
-const QLABEL = '책 끝 속마음 질문 · 부모님이 읽어 줘요';
-const ANSWER = ['동생을 아기 나라로 보내는 마법!', '그럼 엄마랑 나만 놀 수 있잖아.'] as const;
-const INSIGHT = '엄마를 동생에게 빼앗긴 것 같아 서운해요';
+/* [2026-10-10 편집장 «어떤 아이로 크면 좋겠어요? → 그 마음을 책 끝에서 묻는다» 구조] 이 책(마법 · «다정한 아이»)의 마음 질문. 대답·속마음은 지어낸 시연. */
+/* [2026-10-10 편집장 «대답·속마음이 공감이 안 된다» · «너도 요정처럼… 이런 식으로»] 책 장면에서 아이에게 잇는 «너도» 질문. */
+const QUESTION = '너도 친구가 울면 옆에 있어 줄 수 있어?';
+const QLABEL = '다정한 아이 이야기 · 대화 카드 1';
+const ANSWER = ['응! 나도 울 때', '엄마가 안아 줬으니까.'] as const;
+const INSIGHT = '받은 다정함을 기억하고, 친구에게 돌려주고 싶어 해요';
 
 const step = (delayMs: number) => ({
   className: 'animate-fade-in motion-reduce:animate-none',
@@ -57,7 +59,7 @@ export function HeroScene({ className }: { className?: string }) {
   const a = step(1500);
   const i = step(2500);
   return (
-    <figure className={cn('w-full', className)} aria-label="책 끝 속마음 질문에 아이가 답하는 장면">
+    <figure className={cn('w-full', className)} aria-label="대화 카드 질문에 아이가 답하는 장면">
       {/* 폰·태블릿 — 정사각 그림 위 말풍선 */}
       <div className="lg:hidden mx-auto max-w-[400px]">
         {/* [2026-10-10 편집장 «폰 히어로 그림 높이가 너무 크다»] 정사각 → 5:4. */}

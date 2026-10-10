@@ -32,6 +32,8 @@ export interface BackMatterMarkProps {
   position: number;
   /** 뒤장 전체 장수(= 분모). */
   total: number;
+  /** [2026-10-10 편집장 «대화 카드 1, 2라고»] 분모를 감춘다 — 대화 카드는 «대화 카드 1»처럼 번호만. */
+  hideTotal?: boolean;
   /**
    * 페이지가 넉넉한가(`isRoomyPage`) — **뷰포트가 아니라 리프 한 변**이 기준이다.
    * 갈리는 것은 글자 한 단(`text-xs` ↔ 임의값 10px)뿐이다.
@@ -45,7 +47,7 @@ export interface BackMatterMarkProps {
   testId: string;
 }
 
-export function BackMatterMark({ label, position, total, roomy, testId }: BackMatterMarkProps) {
+export function BackMatterMark({ label, position, total, roomy, testId, hideTotal = false }: BackMatterMarkProps) {
   /**
    * 🔴 **자리가 하단 가운데 → 상단 왼쪽으로 돌아왔다** (편집장 지시 2026-10-07, A안).
    *
@@ -71,9 +73,9 @@ export function BackMatterMark({ label, position, total, roomy, testId }: BackMa
       />
       <span
         data-testid={testId}
-        className={cn("tracking-wide text-muted-foreground/70", roomy ? "text-xs" : "text-[10px]")}
+        className={cn(hideTotal ? "tracking-wide font-semibold text-muted-foreground" : "tracking-wide text-muted-foreground/70", hideTotal ? (roomy ? "text-sm" : "text-xs") : (roomy ? "text-xs" : "text-[10px]"))}
       >
-        {label} {position} / {total}
+        {label} {position}{hideTotal ? '' : ` / ${total}`}
       </span>
     </div>
   );

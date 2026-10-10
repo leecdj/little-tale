@@ -45,7 +45,7 @@ const QuoteLines = ({ className = "" }: { className?: string }) => (
 const CardLite = () => (
   <div className="mt-8 flex w-full justify-center">
     <figure className="w-full max-w-md rounded-3xl bg-card px-5 py-5 text-left shadow-[0_18px_44px_-12px_rgba(0,0,0,.45)] ring-1 ring-white/10">
-      <figcaption className="text-xs font-semibold tracking-wide text-muted-foreground">동화 속 속마음 질문</figcaption>
+      <figcaption className="text-xs font-semibold tracking-wide text-muted-foreground">책 전용 대화 카드</figcaption>
       <p className="mt-2 text-[17px] font-semibold leading-snug text-foreground break-keep">“{QUESTION[0]}<br />{QUESTION[1]}”</p>
       <p className="mt-3.5 border-l-2 border-primary-ink/50 pl-3 text-[16px] leading-snug text-primary-ink break-keep">
         {ANSWER[0]}<br />{ANSWER[1]}

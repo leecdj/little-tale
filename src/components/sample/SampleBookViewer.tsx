@@ -344,7 +344,7 @@ export function SampleBookViewer({ book, panelW, panelH }: Props) {
     >
       {readStoryPage < talkEntryPage ? <MessageCircleHeart aria-hidden className="h-4 w-4" /> : <RotateCcw aria-hidden className="h-4 w-4" />}
       {readStoryPage < talkEntryPage
-        ? (lang === "en" ? (compact ? "Questions" : "Jump to the heart-to-heart questions") : (compact ? "속마음 질문" : "속마음 질문 보기"))
+        ? (lang === "en" ? (compact ? "Talk cards" : "Jump to the talk cards") : (compact ? "대화 카드" : "대화 카드 보기"))
         : (lang === "en" ? (compact ? "Restart" : "Back to the start") : (compact ? "처음부터" : "처음부터 보기"))}
     </button>
   ) : null;

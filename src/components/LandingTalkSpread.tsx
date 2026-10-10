@@ -14,9 +14,9 @@ import { BookOpen, Heart } from 'lucide-react';
    그 책(magic-s0B) p3 — 속상한 요정 곁에 앉은 지우. 첫 화면(동생)과 겹치지 않게 **친구** 이야기.
    질문·대답·속마음 해석은 모두 지어낸 시연이다(이 파일 머리 주석과 같은 기준). */
 const IMG = '/assets/sample-books/magic-s0B/p03.webp';
-const QUESTION = '너도 요정처럼 속상했던 적 있어?';
+const QUESTION = '너도 요정처럼 속상할 때, 누가 곁에 있어 줬어?';
 /* [2026-10-10 편집장 «대답을 더 구체적으로»] */
-const ANSWER = ['친구가 어제 내 블록을 뺏어 갔어.', '근데 엄마한테는 말 안 했어.'] as const;
+const ANSWER = ['응, 하린이가.', '말 안 해도 옆에 앉아 줬어.'] as const;
 /* [2026-10-10 편집장 «속마음을 어떻게 듣는 건지 모르겠다 — 들어오자마자 의문 없이 이해돼야»]
    «질문 → 아이 대답 → 속마음» 사슬을 끝까지 보인다: 질문 말풍선에 «어디서·누가»(책 마지막 장 · 부모님이 읽어 줌),
    대답 아래에 «그래서 무슨 마음인지». 단정하지 않는다(«~일 수 있어요») — 지어낸 시연 대답이고 해석은 부모 몫이다. */
@@ -24,7 +24,7 @@ const ANSWER = ['친구가 어제 내 블록을 뺏어 갔어.', '근데 엄마�
 const INSIGHT_TITLE = '이 대답에 담긴 속마음';
 /* [2026-10-10 편집장 «문장 별로, «» 표기도 이상하다»] 첫 예시와 같은 틀(마음 + 필요한 것), 따옴표 없이. */
 /* [2026-10-10 편집장 «‘참고 있었던 마음’ 말이 이상하다»] */
-const INSIGHT = '속상한 일이 있었는데 엄마 아빠한테 말하지 못하고 혼자 꾹 참았을 수 있어요. 편하게 털어놓을 시간이 필요하다는 신호예요.';
+const INSIGHT = '말없이 곁에 있어 주는 것도 위로라는 걸 알고 있어요. 친구가 속상할 때, 아이도 그렇게 곁을 지켜 줄 거예요.';
 
 /**
  * [2026-10-09 편집장 «그냥 물으면 / 아이가 만든 동화로 물으면 — 잘 보이게 강조»] 14px 회색·금색 글씨 → **알약 배지**.
@@ -86,7 +86,7 @@ export const LandingTalkSpread = () => (
           <div className="absolute right-3.5 top-12 w-fit max-w-[88%] rounded-[16px_16px_5px_16px] bg-[hsl(240_40%_14%/.72)] px-3.5 py-2 ring-1 ring-white/15 backdrop-blur-sm">
             <p className="flex items-center gap-1 text-[11px] font-medium text-white/65 break-keep">
               <BookOpen className="h-3 w-3 shrink-0" aria-hidden />
-              책 끝 속마음 질문 · 부모님이 읽어 줘요
+              다정한 아이 이야기 · 대화 카드 1
             </p>
             <p className="mt-0.5 text-[14px] sm:text-[15px] leading-snug text-white break-keep">{QUESTION}</p>
           </div>

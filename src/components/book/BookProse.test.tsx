@@ -153,18 +153,16 @@ test('모바일 본문 크기는 고정 — 한국어 17px · 영어 16px', () =
  *    「합성이라서」를 근거로 되돌리지 말 것(N3 ①). 라틴은 진짜 700을 받는다 —
  *    `fontFamily.book`의 Newsreader + `index.html`의 600·700 웨이트가 한 쌍이다.
  */
-test('대사는 굵기만 — 색도 기울기도 없다 [편집장 2026-09-04]', () => {
+test('대사는 대사색 + 둥근 고딕, 기울기 없음 [편집장 2026-10-10 «잘 안 읽힌다 — 색 다르게, 글꼴 다른 스타일로»]', () => {
   render(<TextPage page={{ number: 5, content: `"어?"\n커다란 곰이 자고 있었어요.` }} />);
   const dialogue = proseEl().querySelector('[data-dialogue]')!;
-  expect(dialogue.className).toContain('font-bold');
   expect(dialogue.className).not.toContain('italic');
-  /* 🔴 색을 다시 입히지 말 것 — 「quote 검정색으로, 볼드는 유지」가 그 판정이다.
-     잉크는 지문(foreground/90)보다 진한 `text-foreground` 하나만 쓴다. */
-  expect(dialogue.className).not.toContain('text-book-dialogue');
-  expect(dialogue.className).toContain('text-foreground');
+  /* 종전(2026-09-04)은 「검정 + 굵게」였다. 주아는 한 굵기라 font-bold(가짜 굵기)를 쓰지 않는다. */
+  expect(dialogue.className).toContain('text-book-dialogue');
+  expect(dialogue.className).not.toContain('font-bold');
 });
 
-test('대사는 지문과 **다른 글꼴**(손글씨) [편집장 2026-10-09 C안]', () => {
+test('대사는 지문과 **다른 글꼴**(주아) [편집장 2026-10-09 C안 → 2026-10-10 주아]', () => {
   render(<TextPage page={{ number: 5, content: `"어?"\n커다란 곰이 자고 있었어요.` }} />);
   expect(proseEl().querySelector('[data-dialogue]')!.className).toContain('font-dialogue');
   expect(screen.getByText(/커다란 곰이 자고 있었어요/).className).not.toContain('font-dialogue');

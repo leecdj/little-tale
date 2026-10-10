@@ -9,7 +9,7 @@ import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 /**
  * 🔴 **랜딩 샘플북도 뒤 4장 갈래를 탄다**(최종 전수 검수 Important ⑤ · 2026-10-01).
  *
- * 플래그 ON이면 바로 위 헤드라인·시연·결제 시트가 전부 「속마음 질문 2 + 낱말놀이 2」를 말하는데
+ * 플래그 ON이면 바로 위 헤드라인·시연·결제 시트가 전부 「대화 카드 2 + 낱말놀이 2」를 말하는데
  * 팝업이 여는 책만 「낱말놀이 1/4 … 4/4」이던 상태가 있었다 — 증거로 신뢰를 만드는 섹션이
  * 자기모순이 된다. 이 파일은 그 갈래가 **책마다 옳게** 서는지와, **플래그 OFF가 한 칸도 안
  * 움직이는지**를 둘 다 잰다.
@@ -56,13 +56,13 @@ function backMatterOrder(id: string): string[] {
 
 /* ── 플래그 OFF — 라이브 경로. 한 칸도 안 움직인다 ───────────────────────────── */
 
-test("OFF — 샘플 3권 전부 낱말놀이 4장(1/4…4/4) · 속마음 질문 지면 0", () => {
+test("OFF — 샘플 3권 전부 낱말놀이 4장(1/4…4/4) · 대화 카드 지면 0", () => {
   for (const b of SAMPLE_BOOKS) {
     const r = renderBook(b.id);
     /* 쪽 마크의 **이름은 그 책의 언어**다(아이가 노는 면) — 번호 문법은 한 벌이다. */
     const name = b.language === "en" ? "Word play" : "낱말놀이";
-    expect(r.talk, `${b.id}: OFF인데 속마음 질문 지면이 섰다`).toBe(0);
-    expect(r.talkMarks, `${b.id}: OFF인데 속마음 질문 마크가 있다`).toEqual([]);
+    expect(r.talk, `${b.id}: OFF인데 대화 카드 지면이 섰다`).toBe(0);
+    expect(r.talkMarks, `${b.id}: OFF인데 대화 카드 마크가 있다`).toEqual([]);
     expect(r.wordplayMarks, `${b.id}: OFF 낱말놀이 마크가 종전(1/4…4/4)과 다르다`).toEqual([
       `${name} 1 / 4`, `${name} 2 / 4`, `${name} 3 / 4`, `${name} 4 / 4`,
     ]);
@@ -80,28 +80,28 @@ test("OFF — 샘플 3권 전부 낱말놀이 4장(1/4…4/4) · 속마음 질�
  * 랜딩 대표 책. 저작된 2권 중 샘플 표지에 **있는** 유일한 권이고(다른 하나는 마법 숲/A =
  * 샘플이 아니다), 시연(`AppendixDemo`)이 세우는 책과도 같다 — 보여준 책을 열면 그 책이 나온다.
  */
-/* [2026-10-09 편집장 «데모는 속마음 질문 2장까지 — 낱말놀이 빼고(데스크탑도)»] 종전 «속마음 1·2 + 낱말놀이 3·4»는
-   폰만 속마음 2장이었다. 이제 모든 판형에서 데모 뒤장 = 속마음 질문 2장(분모 2), 낱말놀이 0. */
-test("ON · magic-s3B(「성 꼭대기의 아기 별」) — 데모 뒤장은 속마음 질문 2장뿐", () => {
+/* [2026-10-09 편집장 «데모는 대화 카드 2장까지 — 낱말놀이 빼고(데스크탑도)»] 종전 «속마음 1·2 + 낱말놀이 3·4»는
+   폰만 속마음 2장이었다. 이제 모든 판형에서 데모 뒤장 = 대화 카드 2장(분모 2), 낱말놀이 0. */
+test("ON · magic-s3B(「성 꼭대기의 아기 별」) — 데모 뒤장은 대화 카드 2장뿐", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderBook("magic-s3B");
-  expect(r.talk, "속마음 질문 지면이 2장이 아니다").toBe(2);
-  expect(r.talkMarks).toEqual(["속마음 질문 1 / 2", "속마음 질문 2 / 2"]);
+  expect(r.talk, "대화 카드 지면이 2장이 아니다").toBe(2);
+  expect(r.talkMarks).toEqual(["대화 카드 1", "대화 카드 2"]);
   expect(r.wordplayMarks, "데모에 낱말놀이가 남아 있다").toEqual([]);
   /* 스트립 칸도 같은 숫자·같은 순서 — 세 곳이 한 기호를 말한다(§13.3). */
-  expect(r.stripCells).toEqual(["속마음 질문 1번째", "속마음 질문 2번째"]);
+  expect(r.stripCells).toEqual(["대화 카드 1번째", "대화 카드 2번째"]);
 });
 
-test("ON · 데모 뒤장 = 속마음 질문 1·2 (DOM 자리로 확인)", () => {
+test("ON · 데모 뒤장 = 대화 카드 1·2 (DOM 자리로 확인)", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
-  expect(backMatterOrder("magic-s3B")).toEqual(["속마음 질문 1 / 2", "속마음 질문 2 / 2"]);
+  expect(backMatterOrder("magic-s3B")).toEqual(["대화 카드 1", "대화 카드 2"]);
 });
 
 test("ON · 폰 단면에서도 같은 갈래 — 치수가 구성을 바꾸지 않는다", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderBook("magic-s3B", { panelW: 390, panelH: 640 });
   expect(r.talk).toBe(2);
-  expect(r.talkMarks).toEqual(["속마음 질문 1 / 2", "속마음 질문 2 / 2"]);
+  expect(r.talkMarks).toEqual(["대화 카드 1", "대화 카드 2"]);
   expect(r.wordplayMarks).toEqual([]);
 });
 
@@ -111,11 +111,11 @@ test("ON · 폰 단면에서도 같은 갈래 — 치수가 구성을 바꾸지 
  * 있고 형제 분기 A 산문에는 없다는 것이 `resolveTalkBook`의 판정 근거이고, 그 유일성 자체는
  * 저작 게이트가 지킨다(`scripts/check_talk_content.ts`의 `checkBranchUniqueness`).
  */
-test("ON · magic-s0B(「꼬마 요정을 웃게 할 수 있을까?」) — 저작 완료 → 속마음 질문 2장", () => {
+test("ON · magic-s0B(「꼬마 요정을 웃게 할 수 있을까?」) — 저작 완료 → 대화 카드 2장", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderBook("magic-s0B");
-  expect(r.talk, "저작된 권인데 속마음 질문 지면이 2장이 아니다").toBe(2);
-  expect(r.talkMarks).toEqual(["속마음 질문 1 / 2", "속마음 질문 2 / 2"]);
+  expect(r.talk, "저작된 권인데 대화 카드 지면이 2장이 아니다").toBe(2);
+  expect(r.talkMarks).toEqual(["대화 카드 1", "대화 카드 2"]);
   expect(r.wordplayMarks).toEqual([]);
 });
 
@@ -145,23 +145,23 @@ const UNRESOLVABLE: SampleBook = (() => {
 test("ON · 인용문 열쇠가 없는 권 — resolveTalkBook이 못 골라 종전 낱말놀이 4장", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderSample(UNRESOLVABLE);
-  expect(r.talk, "열쇠가 없는 권에 빈 속마음 질문 지면이 섰다").toBe(0);
-  expect(r.talkMarks, "열쇠가 없는 권에 속마음 질문 마크가 있다").toEqual([]);
+  expect(r.talk, "열쇠가 없는 권에 빈 대화 카드 지면이 섰다").toBe(0);
+  expect(r.talkMarks, "열쇠가 없는 권에 대화 카드 마크가 있다").toEqual([]);
   expect(r.wordplayMarks).toEqual([
     "낱말놀이 1 / 4", "낱말놀이 2 / 4", "낱말놀이 3 / 4", "낱말놀이 4 / 4",
   ]);
 });
 
 /**
- * 🔴 **영어 책도 속마음 질문을 받는다**(편집장 2026-10-07 — 스펙 §9의 「런칭 때 숨김, 영어
+ * 🔴 **영어 책도 대화 카드을 받는다**(편집장 2026-10-07 — 스펙 §9의 「런칭 때 숨김, 영어
  * 토론은 후속」을 그 후속이 닫았다). 종전 이 테스트는 **0장**을 지키고 있었다. 뒤집는 이유:
- * 결제 문구는 언어를 보지 않고 「속마음 질문 2장」을 약속하는데 영어 책만 낱말놀이 4장을
+ * 결제 문구는 언어를 보지 않고 「대화 카드 2장」을 약속하는데 영어 책만 낱말놀이 4장을
  * 받으면 **거짓 약속**이다. 선행조건은 한국어 때와 같고(`talk-content-en` 48/48권) 지금 찬다.
  */
-test("ON · adventure-s3B(영어) — 속마음 질문 2장(데모는 낱말놀이 없음)", () => {
+test("ON · adventure-s3B(영어) — 대화 카드 2장(데모는 낱말놀이 없음)", () => {
   vi.stubEnv("VITE_BOOK_TALK", "on");
   const r = renderBook("adventure-s3B");
-  expect(r.talk, "영어 책에 속마음 질문이 안 섰다 — 영어 저작 48/48 뒤에는 서야 한다").toBe(2);
+  expect(r.talk, "영어 책에 대화 카드이 안 섰다 — 영어 저작 48/48 뒤에는 서야 한다").toBe(2);
   expect(r.wordplayMarks).toEqual([]);
 });
 
@@ -199,16 +199,16 @@ test("OFF 동일성 — 갈리지 않는 샘플은 ON·OFF 뒤장 마크 HTML이
  */
 const SRC = readFileSync("src/components/sample/SampleBookViewer.tsx", "utf8");
 
-test("리프 조립 순서 = 속마음 질문 → 낱말놀이 (소스의 자리가 곧 책의 순서다)", () => {
+test("리프 조립 순서 = 대화 카드 → 낱말놀이 (소스의 자리가 곧 책의 순서다)", () => {
   const talkAt = SRC.indexOf("buildTalkLeaves({");
   const apxAt = SRC.indexOf("buildAppendixLeaves({");
   expect(talkAt, "buildTalkLeaves 호출을 못 찾았다").toBeGreaterThan(0);
   expect(apxAt, "buildAppendixLeaves 호출을 못 찾았다").toBeGreaterThan(0);
-  expect(talkAt, "낱말놀이가 속마음 질문보다 앞에 꽂힌다 — 스펙 §13.1과 반대다").toBeLessThan(apxAt);
+  expect(talkAt, "낱말놀이가 대화 카드보다 앞에 꽂힌다 — 스펙 §13.1과 반대다").toBeLessThan(apxAt);
 });
 
 test("쪽 환산 두 값이 갈려 있다 — 레일은 낱말놀이 쪽, 스트립은 뒤장 첫 쪽", () => {
-  expect(SRC, "wordplayEntryPage가 뒤장 첫 쪽 + 속마음 질문 장수 식으로 안 서 있다").toMatch(
+  expect(SRC, "wordplayEntryPage가 뒤장 첫 쪽 + 대화 카드 장수 식으로 안 서 있다").toMatch(
     /const wordplayEntryPage = appendixEntryPage\(STORYBOOK_PAGE_COUNT\) \+ talkCount;/,
   );
   expect(SRC, "부록 레일이 낱말놀이 쪽이 아니라 뒤장 첫 쪽을 받고 있다").toMatch(/appendixEntry: wordplayEntryPage,/);
@@ -220,7 +220,7 @@ test("쪽 환산 두 값이 갈려 있다 — 레일은 낱말놀이 쪽, 스트
 test("낱말놀이가 앞칸 수를 받는다 — backOffset: talkCount · 분모는 뒤장 전체", () => {
   expect(SRC).toMatch(/backOffset: talkCount,/);
   expect(SRC).toMatch(/backTotal: appendixSlotCount \+ talkCount,/);
-  expect(SRC, "속마음 질문이 뒤장 맨 앞이 아니다").toMatch(/backOffset: 0,/);
+  expect(SRC, "대화 카드이 뒤장 맨 앞이 아니다").toMatch(/backOffset: 0,/);
 });
 
 test("뒤장 총수는 상수 쌍으로 선다 — 숫자를 박지 않는다", () => {

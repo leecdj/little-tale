@@ -1,6 +1,6 @@
 /**
  * AppendixDemo.talk.test.tsx — Task 10·16·18: 랜딩 시연의 `VITE_BOOK_TALK` ON 경로.
- * ON 한국어 바퀴 = **속마음 질문 2비트 + 낱말놀이 2비트**(스펙 §13.1 — 순서 역전).
+ * ON 한국어 바퀴 = **대화 카드 2비트 + 낱말놀이 2비트**(스펙 §13.1 — 순서 역전).
  *
  * `AppendixDemo.test.tsx`(기존 파일, **이 작업에서 한 글자도 안 바꿨다**)는 플래그를 전혀
  * 몰랐다 — jsdom 렌더는 ambient env의 `VITE_BOOK_TALK`를 그대로 물려받는데, 로컬/CI 둘 다
@@ -68,7 +68,7 @@ const DEMO_SAMPLE = sampleBookById('magic-s0B')!;
 const DEMO_TALK_BOOK = resolveTalkBook(DEMO_SAMPLE)!;
 const TALK_ITEMS = DEMO_TALK_BOOK.items;
 /**
- * ON 바퀴의 제목 넷 — **앞 둘이 속마음 질문**(두 쪽 같은 이름 · §12), 뒤 둘이 종전 낱말놀이
+ * ON 바퀴의 제목 넷 — **앞 둘이 대화 카드**(두 쪽 같은 이름 · §12), 뒤 둘이 종전 낱말놀이
  * 비트다(§13.1 순서 역전 — 책과 같은 순서).
  */
 const ON_TITLES = [TALK_LABEL, TALK_LABEL, DEMO_BEATS[0].title, DEMO_BEATS[1].title];
@@ -100,10 +100,10 @@ test('시연 책 = 샘플북 magic-s0B 「꼬마 요정을 웃게 할 수 있을
   }
 });
 
-test('ON: 첫 바퀴 제목 넷 = 속마음 질문 · 속마음 질문 · 듣고 찾기 · 뜻 알기', async () => {
+test('ON: 첫 바퀴 제목 넷 = 대화 카드 · 대화 카드 · 듣고 찾기 · 뜻 알기', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
-  expect(ON_TITLES).toEqual(['속마음 질문', '속마음 질문', '듣고 찾기', '뜻 알기']);
+  expect(ON_TITLES).toEqual(['대화 카드', '대화 카드', '듣고 찾기', '뜻 알기']);
   // 은퇴한 종류별 배지(우리 책/속마음/함께)가 제목으로 서지 않는다.
   expect(ON_TITLES).not.toContain('우리 책');
 
@@ -112,7 +112,7 @@ test('ON: 첫 바퀴 제목 넷 = 속마음 질문 · 속마음 질문 · 듣고
     advanceOneBeat(i === ON_TITLES.length - 1);
   }
   /* 한 바퀴 뒤 영어로 넘어간다. [2026-10-07] 영어도 ON이면 **섞인 바퀴**라 첫 장이
-     `DEMO_BEATS_EN[0]`(Listen and find)이 아니라 **「Heart talk」**다 — 아래 별도 테스트가 넷을 다 본다. */
+     `DEMO_BEATS_EN[0]`(Listen and find)이 아니라 **「Talk card」**다 — 아래 별도 테스트가 넷을 다 본다. */
   expect(openTitle(container)).toBe(TALK_LABEL_EN);
 });
 
@@ -132,7 +132,7 @@ test('ON: 첫 바퀴 제목 넷 = 속마음 질문 · 속마음 질문 · 듣고
 test('ON: 뒤 두 비트는 종전 낱말놀이 자리 그대로 — 단 이 바퀴가 여는 책(magic-s0B)의 낱말·뜻이 선다', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
-  // 1·2비트는 속마음 질문 — 넘겨서 낱말놀이 두 장으로 간다.
+  // 1·2비트는 대화 카드 — 넘겨서 낱말놀이 두 장으로 간다.
   act(() => { vi.advanceTimersByTime(BEAT_MS); });
   act(() => { vi.advanceTimersByTime(BEAT_MS); });
   // 3비트(듣고 찾기) — 보기 카드에 이 책의 목표 낱말이 있다.
@@ -171,7 +171,7 @@ test('ON: 말풍선 문구는 그 책의 items를 그대로 읽는다(복제 아
   vi.useFakeTimers();
   const { container } = await renderOn();
   const buttons = railButtons(container);
-  act(() => { buttons[0].click(); }); // 1번째 = 속마음 질문 ①(소원) — §13.1로 바퀴의 첫 장
+  act(() => { buttons[0].click(); }); // 1번째 = 대화 카드 ①(소원) — §13.1로 바퀴의 첫 장
   /* 저작에서 읽은 문장이 **그대로** 화면에 선다 — 리터럴을 여기 다시 타이핑하면 그게 복제다.
      `{주인공}` 자리는 그 샘플북의 주인공 이름으로 채워진다(시연이 여는 책과 같은 사람). */
   const wish = TALK_ITEMS[0];
@@ -184,13 +184,13 @@ test('ON: 말풍선 문구는 그 책의 items를 그대로 읽는다(복제 아
   expect(container.textContent).not.toContain('{주인공');
 });
 
-test('ON: 레일을 누르면 그 장으로 건너뛴다 — 4비트(속마음 질문 2 + 낱말놀이 2) 전부 탐색 가능', async () => {
+test('ON: 레일을 누르면 그 장으로 건너뛴다 — 4비트(대화 카드 2 + 낱말놀이 2) 전부 탐색 가능', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   const buttons = railButtons(container);
   expect(buttons).toHaveLength(ON_TITLES.length * 2); // 펼침 레이아웃 + 폰 레이아웃
 
-  act(() => { buttons[1].click(); }); // 2번째 = 속마음 질문 ②(내 마음)
+  act(() => { buttons[1].click(); }); // 2번째 = 대화 카드 ②(내 마음)
   expect(openTitle(container)).toBe(TALK_LABEL);
   expect(container.textContent).toContain(ASK_SELF);
   // 3·4번째는 낱말놀이 — 제목이 그 둘이어야 한다(자리와 활동이 어긋나지 않았다).
@@ -206,7 +206,7 @@ test('ON: 레일 버튼은 초점을 받지 않는다 — aria-hidden 시연 층
   for (const b of railButtons(container)) expect(b.tabIndex).toBe(-1);
 });
 
-test('ON: 스크린리더 요약 제목은 「속마음 질문 2장 + 낱말놀이 2장」 — 책 뒤 순서 그대로', async () => {
+test('ON: 스크린리더 요약 제목은 「대화 카드 2장 + 낱말놀이 2장」 — 책 뒤 순서 그대로', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   const h4 = container.querySelector('h4');
@@ -218,7 +218,7 @@ test('ON: 스크린리더 요약 제목은 「속마음 질문 2장 + 낱말놀�
   const wordsAt = sr.indexOf('이 책 전용 낱말');
   expect(askAt, '질문 절이 요약에 없다').toBeGreaterThan(-1);
   expect(wordsAt, '낱말 절이 요약에 없다').toBeGreaterThan(-1);
-  expect(askAt, '요약이 낱말 절부터 읽는다 — 바퀴 순서(속마음 질문 먼저)와 어긋난다').toBeLessThan(wordsAt);
+  expect(askAt, '요약이 낱말 절부터 읽는다 — 바퀴 순서(대화 카드 먼저)와 어긋난다').toBeLessThan(wordsAt);
   // 질문 두 줄도 요약에 실린다(질문 절 + 낱말 절, 두 절).
   expect(container.textContent).toContain(ASK_SELF);
   // 폐기된 이름(§11)은 렌더된 DOM 어디에도 없다 — 리터럴로 적지 않는다(소스 래칫이 훑는다).
@@ -230,14 +230,14 @@ test('ON: 스크린리더 요약 제목은 「속마음 질문 2장 + 낱말놀�
  *
  * 종전 이름: 「ON: 영어 바퀴는 손대지 않는다 — DEMO_BEATS_EN 제목·순서 그대로(한영 비대칭은
  * 의도)」. 그 계약의 근거는 스펙 §9(「영어 책: 런칭 때 토론 장 숨김」)였고, 영어 저작이
- * 48/48이 되면서(`npm run talk-content-en` 위반 0) **영어 책도 속마음 질문 2장을 받는다** —
- * 라이브 영어 샘플북 팝업의 쪽 레일이 「속마음 질문 1·2번째 · 낱말놀이 3·4번째」다(실측).
+ * 48/48이 되면서(`npm run talk-content-en` 위반 0) **영어 책도 대화 카드 2장을 받는다** —
+ * 라이브 영어 샘플북 팝업의 쪽 레일이 「대화 카드 1·2번째 · 낱말놀이 3·4번째」다(실측).
  * 그래서 비대칭은 더 이상 제품의 범위가 아니고, 이 테스트는 **반대 방향으로** 잠근다.
  *
  * ⚠️ 영어 ON 바퀴에 **「Same sound」(DEMO_BEATS_EN[2])는 없다** — 낱말놀이가 앞 두 종류만
  *    남기 때문이다(`appendixSlotsFor`가 앞에서 자른다). 그게 제품의 실제 모양이다.
  */
-test('ON: 영어 바퀴도 섞인다 — Heart talk 2 + Listen and find · What it means', async () => {
+test('ON: 영어 바퀴도 섞인다 — Talk card 2 + Listen and find · What it means', async () => {
   vi.useFakeTimers();
   const { container } = await renderOn();
   for (let i = 0; i < ON_TITLES.length; i++) advanceOneBeat(i === ON_TITLES.length - 1);
@@ -245,7 +245,7 @@ test('ON: 영어 바퀴도 섞인다 — Heart talk 2 + Listen and find · What 
   /* 영어 ON 네 장 — 장 이름은 **제품의 영어 이름**(`TALK_LABEL_EN`)이고, 낱말놀이 둘은
      `DEMO_BEATS_EN`의 앞 두 장을 **그 배열에서** 읽는다(여기 리터럴로 적지 않는다). */
   const EN_ON_TITLES = [TALK_LABEL_EN, TALK_LABEL_EN, DEMO_BEATS_EN[0].title, DEMO_BEATS_EN[1].title];
-  expect(EN_ON_TITLES).toEqual(['Heart talk', 'Heart talk', 'Listen and find', 'What it means']);
+  expect(EN_ON_TITLES).toEqual(['Talk card', 'Talk card', 'Listen and find', 'What it means']);
   // 🔴 영어 레일에 한국어 이름이 서면 영어 종이 한가운데가 고장으로 읽힌다.
   expect(EN_ON_TITLES).not.toContain(TALK_LABEL);
   // 🔴 3장 「Same sound」는 ON 바퀴에 없다 — 제품이 앞 두 종류만 남기기 때문이다.
@@ -261,7 +261,7 @@ test('ON: 영어 바퀴도 섞인다 — Heart talk 2 + Listen and find · What 
 
 /**
  * 영어 섞인 바퀴가 **한 책**으로 서 있는가 — 한국어에서 2026-10-05에 실제로 났던
- * 「두 권이 섞여 나간다」 사고의 영어판 방어다. 속마음 질문(앞 둘)과 낱말놀이(뒤 둘)가
+ * 「두 권이 섞여 나간다」 사고의 영어판 방어다. 대화 카드(앞 둘)과 낱말놀이(뒤 둘)가
  * 서로 다른 책에서 오면 시연이 두 권을 한 책인 양 보여 준다.
  */
 test('ON: 영어 바퀴는 adventure-s3B 한 권이다 — 질문·낱말·문장·쪽그림이 같은 책', () => {
@@ -272,7 +272,7 @@ test('ON: 영어 바퀴는 adventure-s3B 한 권이다 — 질문·낱말·문�
   /* 🔴 코퍼스를 안 넘기면 한국어 코퍼스에서 안 잡혀 조용히 null이 된다 — 그게 2026-10-07
      이전의 상태였다(영어 바퀴가 낱말놀이 4장으로 남던 이유). */
   const book = resolveTalkBook(sample, TALK_BOOKS_EN);
-  expect(book, '영어 속마음 질문이 안 잡힌다 — 영어 바퀴가 조용히 낱말놀이 4장으로 돌아간다').toBeTruthy();
+  expect(book, '영어 대화 카드이 안 잡힌다 — 영어 바퀴가 조용히 낱말놀이 4장으로 돌아간다').toBeTruthy();
   expect(book!.theme).toBe('adventure');
   expect(book!.items).toHaveLength(2);
 
@@ -293,7 +293,7 @@ test('ON: 영어 바퀴는 adventure-s3B 한 권이다 — 질문·낱말·문�
 });
 
 /** 문항 수는 저작(2-튜플)에서 읽는다 — 시연이 제품보다 더/덜 보여주면 광고가 된다. */
-test('ON: 속마음 질문 비트 수 = MAGIC_TALK[0].items 길이(2)', () => {
+test('ON: 대화 카드 비트 수 = MAGIC_TALK[0].items 길이(2)', () => {
   expect(TALK_ITEMS).toHaveLength(2);
   expect(ON_TITLES.filter((t) => t === TALK_LABEL)).toHaveLength(TALK_ITEMS.length);
 });

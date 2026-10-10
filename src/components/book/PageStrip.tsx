@@ -66,7 +66,7 @@ export function PageStrip({
   freeAppendixSlots = 0,
   appendixLabel = "낱말놀이",
   talkCount = 0,
-  talkLabel = "속마음 질문",
+  talkLabel = "대화 카드",
   onJump,
   drawing = false,
   className,
@@ -266,7 +266,7 @@ export function PageStrip({
                 (`koreanJosa.ts`는 Edge `_shared`, `fillHero`의 `batchim`은 비공개) 두 이름이
                 고정 문자열인 이 자리에서는 **갈라 적는 쪽**을 고른다. 라벨을 바꾸는 사람은
                 조사도 같이 본다 — `PageStrip.test.tsx`의 핀 두 테스트가 전문을 박아 둔다. */
-          aria-label={`${pinCell.kind === "talk" ? `${talkLabel}으로` : `${appendixLabel}로`} 가기`}
+          aria-label={`${pinCell.kind === "talk" ? `${talkLabel}로` : `${appendixLabel}로`} 가기`}
           aria-hidden={!appendixOffscreen}
           tabIndex={appendixOffscreen ? 0 : -1}
           className={cn(

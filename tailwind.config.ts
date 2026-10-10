@@ -53,9 +53,9 @@ export default {
         //    (DESIGN.md §2 «font-serif 앱 UI 사용 안 함»의 예외는 본문 산문 한 곳뿐).
         // ⚠️ `index.html`의 Newsreader 링크에 **600·700이 실려 있어야** 진짜 굵기가 온다.
         book: ['Newsreader', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        // 책 **대사(“ ”) 전용** 손글씨 [편집장 결정 2026-10-09 «quote랑 아닌 것 차이가 있어야 — 실제 책에서도», C안 개구체].
-        // 지문(`book`)과 글꼴 자체가 달라 굵기·색 없이도 «누가 말한다»가 보인다. 700 한 벌만 싣는다(index.html).
-        dialogue: ['Gaegu', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // 책 **대사(“ ”) 전용** 글꼴 [편집장 2026-10-09 «quote랑 아닌 것 차이가 있어야» → 2026-10-10 «개구 손글씨가 잘 안 읽힌다»].
+        // 주아(둥근 고딕, 한 굵기) + 대사색(`text-book-dialogue`). font-bold를 붙이지 않는다(가짜 굵기).
+        dialogue: ['Jua', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",

@@ -14,9 +14,9 @@ test("데스크탑 = 문항당 2리프(왼 삽화·오른 토론) → 4, 폰 = �
 test("리프 배열에 falsy 없음(react-pageflip cloneElement(null) 크래시 방지)", () => {
   for (const leaf of buildTalkLeaves({ ...base, mobileSpread: false })) expect(leaf).toBeTruthy();
 });
-test("왼쪽 삽화는 scene.page의 그림 — 1·7쪽", () => {
+test("왼쪽 삽화는 scene.page의 그림 — 4·10쪽(마법 숲 A · 2026-10-10 대화 카드 개편)", () => {
   const leaves = buildTalkLeaves({ ...base, mobileSpread: false });
-  for (const [i, page] of [1, 7].entries()) {
+  for (const [i, page] of [4, 10].entries()) {
     expect(JSON.stringify(leaves[i * 2].props)).toContain(`/img/${page}.webp`);
   }
 });
@@ -39,7 +39,7 @@ test("R8 — 아이패드 세로(361px)는 roomy:false, 데스크탑(576px)은 r
  */
 test("폰 리프 — 그 항목의 그림 + position/total이 TalkPage로 간다(띠 배지는 은퇴)", () => {
   const leaves = buildTalkLeaves({ ...base, mobileSpread: true });
-  for (const [i, page] of [1, 7].entries()) {
+  for (const [i, page] of [4, 10].entries()) {
     const leaf = JSON.stringify(leaves[i].props);
     expect(leaf).toContain(`/img/${page}.webp`);
     expect(leaf, "하단 기호의 분자가 TalkPage로 안 간다").toContain(`"position":${i + 1}`);

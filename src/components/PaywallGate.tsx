@@ -73,7 +73,7 @@ export const LockedPagesTeaser = ({
           style={{ animationDelay: `${shots.length * 90}ms` }}
         >
           <Lock className={compact ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden />
-          <span className={cn("font-extrabold leading-none", compact ? "text-[11px]" : "text-xs")}>
+          <span className={cn("font-extrabold leading-none", compact ? "text-[13px]" : "text-sm")}>
             +{lockedCount}
           </span>
         </div>
@@ -134,7 +134,7 @@ export const PaywallCtaPanel = ({
   const whoTopic = lastCh >= 0xac00 && lastCh <= 0xd7a3 && (lastCh - 0xac00) % 28 !== 0 ? `${who}은` : `${who}는`;
   const locks: { key: string; title: string; sub?: string; blurred?: boolean }[] = [
     { key: "rest", title: `${freePages + 1}~${totalPages}장 · ${who}의 이야기 끝까지`, sub: `위기와 결말 · 그림 ${lockedCount}장` },
-    ...(talkOn ? [{ key: "talk", title: `속마음 질문 ${TALK_SLOTS}장 · 다 읽고 ${who}에게 물어봐요`, blurred: true }] : []),
+    ...(talkOn ? [{ key: "talk", title: `대화 카드 ${TALK_SLOTS}장 · 다 읽고 ${who}에게 물어봐요`, blurred: true }] : []),
   ];
   return (
     <div className={cn("flex flex-col w-full", compact ? "gap-3" : "gap-4")}>
@@ -148,7 +148,7 @@ export const PaywallCtaPanel = ({
           />
         )}
         <div className={cn("relative flex h-full flex-col justify-end gap-2", compact ? "p-4 min-h-[150px]" : "p-5 min-h-[180px]")}>
-          <span className="self-start rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-extrabold text-primary-foreground">
+          <span className="self-start rounded-full bg-primary px-2.5 py-0.5 text-[13px] font-extrabold text-primary-foreground">
             다음 이야기
           </span>
           {storyTitle && (
@@ -157,7 +157,7 @@ export const PaywallCtaPanel = ({
             </strong>
           )}
           {lockedCount > 0 && (
-            <span className={cn("text-white/85 break-keep", compact ? "text-xs" : "text-sm")}>
+            <span className={cn("text-white/85 break-keep", compact ? "text-sm" : "text-sm")}>
               여기까지 {freePages}장을 그렸어요 · 결말까지 {lockedCount}장이 남았어요
             </span>
           )}
@@ -168,7 +168,7 @@ export const PaywallCtaPanel = ({
         <div className="h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
           <span className="block h-full rounded-full bg-[linear-gradient(90deg,hsl(262_70%_68%),hsl(var(--primary)))]" style={{ width: `${Math.round((freePages / totalPages) * 100)}%` }} />
         </div>
-        <span className="text-xs text-muted-foreground">{who}의 책 {totalPages}장 중 {freePages}장 완성</span>
+        <span className="text-sm text-muted-foreground">{who}의 책 {totalPages}장 중 {freePages}장 완성</span>
       </div>
 
       <ul className="w-full">
@@ -177,7 +177,7 @@ export const PaywallCtaPanel = ({
             <Lock aria-hidden className="mt-0.5 h-[17px] w-[17px] shrink-0 text-primary" />
             <div className="flex min-w-0 flex-col gap-1 text-left">
               <span className={cn("font-bold text-foreground break-keep", compact ? "text-sm" : "text-[15px]")}>{title}</span>
-              {sub && <span className="text-xs text-muted-foreground break-keep">{sub}</span>}
+              {sub && <span className="text-sm text-muted-foreground break-keep">{sub}</span>}
               {blurred && (
                 <span aria-hidden className="flex flex-col gap-1 pt-0.5">
                   <span className="h-2.5 w-44 max-w-full rounded-full bg-foreground/15 blur-[2px]" />
@@ -210,7 +210,7 @@ export const PaywallCtaPanel = ({
           </span>
           {PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
         </Button>
-        <span className="text-[11px] font-semibold text-muted-foreground break-keep">
+        <span className="text-[13px] font-semibold text-muted-foreground break-keep">
           한 번 결제 · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관 · 가족에게 링크 공유
         </span>
       </div>

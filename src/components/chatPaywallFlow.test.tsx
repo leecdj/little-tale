@@ -275,7 +275,7 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
    *
    * ⚠️ `VITE_BOOK_TALK`도 함께 ON으로 둔다. 바로 위 렌더 테스트는 그 플래그를 안 켜서
    *    부록이 「낱말놀이 4쪽」 한 줄로 나오는데, **라이브는 켜져 있어** 「낱말놀이 2쪽,
-   *    속마음 질문 2쪽」이다. 라이브에서 실제로 보이는 쪽을 재지 않으면 의미가 없다.
+   *    대화 카드 2쪽」이다. 라이브에서 실제로 보이는 쪽을 재지 않으면 의미가 없다.
    */
   it("[안 B] 챗 페이월 값 목록: 대시 0 · 링크줄 없음 · 설명절 없음 · 네 줄", async () => {
     vi.resetModules();
@@ -295,9 +295,9 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
 
     /* 부록 줄은 book-talk ON 모양이어야 한다. 숫자는 상수에서 — 여기 박으면 분량이 바뀌는 날
        이 테스트만 옛 수를 지킨다. 안쪽 공백은 NBSP라 `\\s*`로 잰다. */
-    /* [2026-10-09 편집장] ON 뒤장 = 속마음 질문 2장뿐 — 낱말놀이 절이 빠진다. */
+    /* [2026-10-09 편집장] ON 뒤장 = 대화 카드 2장뿐 — 낱말놀이 절이 빠진다. */
     const { TALK_SLOTS } = await import("@/lib/storyConstants");
-    expect(joined).toMatch(new RegExp(`속마음\\s*질문\\s*${TALK_SLOTS}쪽`));
+    expect(joined).toMatch(new RegExp(`대화\\s*카드\\s*${TALK_SLOTS}쪽`));
     expect(joined).not.toMatch(/낱말놀이/);
 
     /* 🔴 **레거시(PreviewStory)만** 이 판정의 대상이 아니다 — 플래그 OFF 롤백 경로가
@@ -307,7 +307,7 @@ describe("[Task 8] 챗 페이월 → 부모 게이트 → 결제 시트", () => 
           (`landingValueStack.test.tsx`). 이 줄을 랜딩에도 적용된다고 읽지 말 것. */
     expect(mod.CHECKOUT_VALUE_STACK.join(" / ")).toMatch(/링크 하나로/);
     /* [2026-10-09] ON 뒤장에서 낱말놀이가 빠져 «교육 부록 …» 줄이 사라졌다 — 레거시의 «설명절 있는 꼴»은
-       남은 속마음 질문 줄의 설명절(«— 아이가 들려주는 이야기»)로 잰다. */
+       남은 대화 카드 줄의 설명절(«— 아이가 들려주는 이야기»)로 잰다. */
     expect(mod.CHECKOUT_VALUE_STACK.join(" / ")).toMatch(/아이가 들려주는 이야기/);
 
     vi.unstubAllEnvs();

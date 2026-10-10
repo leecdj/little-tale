@@ -21,21 +21,21 @@ test("backMatterParen: OFF는 오늘과 byte-identical", () => {
 });
 
 /** 뒤장 두 몫의 합은 **언제나** 총 장수다 — 셋(문구·리프·시연)이 한 상수에서 읽는 근거. */
-test("뒤장 구성 상수: 낱말놀이 + 속마음 질문 = APPENDIX_PAGE_COUNT", () => {
+test("뒤장 구성 상수: 낱말놀이 + 대화 카드 = APPENDIX_PAGE_COUNT", () => {
   assert.equal(WORDPLAY_SLOTS_WITH_TALK + TALK_SLOTS, APPENDIX_PAGE_COUNT);
   assert.ok(WORDPLAY_SLOTS_WITH_TALK >= 1 && TALK_SLOTS >= 1);
 });
 
-/** §12 — ON 경로는 낱말놀이 2장 + 속마음 질문 2장이다(합은 `APPENDIX_PAGE_COUNT` 그대로). */
-/* [2026-10-09 편집장 «실제 책에서도 낱말 부록 2장은 없앤다»] ON 뒤장 = 속마음 질문 2장뿐 — 낱말놀이 절이 통째로 빠진다. */
-test("backMatterParen: ON = 본문 10장 + 속마음 질문 2장(낱말놀이 없음), 본문 수는 그대로", () => {
+/** §12 — ON 경로는 낱말놀이 2장 + 대화 카드 2장이다(합은 `APPENDIX_PAGE_COUNT` 그대로). */
+/* [2026-10-09 편집장 «실제 책에서도 낱말 부록 2장은 없앤다»] ON 뒤장 = 대화 카드 2장뿐 — 낱말놀이 절이 통째로 빠진다. */
+test("backMatterParen: ON = 본문 10장 + 대화 카드 2장(낱말놀이 없음), 본문 수는 그대로", () => {
   const on = backMatterParen(true);
   assert.equal(
     on,
-    `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}속마음${NB}질문${NB}2장)`,
+    `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}대화${NB}카드${NB}2장)`,
   );
   assert.doesNotMatch(on, /낱말놀이/, "ON 괄호에 낱말놀이가 남았다");
-  assert.match(on, new RegExp(`속마음.질문.2장`));
+  assert.match(on, new RegExp(`대화.카드.2장`));
   assert.ok(on.startsWith("(") && on.endsWith(")"), "괄호 꼴이 깨지면 이름 뒤 항목과 다시 안 섞인다");
   /* 🔒 괄호 안은 **전부 NBSP** — 일반 공백이 섞이면 390px에서 이름이 두 줄로 쪼개진다
      (`backMatterCopy.ts`의 `NB` 주석이 기록한 2026-08-05 사고). 이름 **안쪽**도 포함이다. */
@@ -51,12 +51,12 @@ test("backMatterItems: OFF는 오늘과 byte-identical(한 줄)", () => {
  * 그 낱말은 OFF 줄과 같은 자리에 같은 말로 남는다. 두 줄의 문법도 평행해야 한다
  * (둘 다 「… N장 — <짧은 값>」) — 한 줄만 꼴이 다르면 등급이 내려간 것처럼 읽힌다.
  */
-test("backMatterItems: ON = 한 줄(속마음 질문 2장) — 낱말놀이 줄은 없다", () => {
+test("backMatterItems: ON = 한 줄(대화 카드 2장) — 낱말놀이 줄은 없다", () => {
   const items = backMatterItems(true);
   assert.equal(items.length, 1);
   assert.equal(items[0], `${TALK_LABEL} ${TALK_SLOTS}장 — 아이가 들려주는 이야기`);
   assert.ok(!items.some((l) => l.includes("낱말놀이")), `ON에 낱말놀이 줄이 남았다: ${items.join(" / ")}`);
-  /* 한 줄 안에서 같은 낱말을 두 번 말하지 않는다 — 「속마음 질문 … 속마음을 묻는 질문」 회귀. */
+  /* 한 줄 안에서 같은 낱말을 두 번 말하지 않는다 — 「대화 카드 … 속마음을 묻는 질문」 회귀. */
   for (const word of ["속마음", "질문", "낱말놀이"]) {
     const n = items.filter((l) => l.includes(word)).flatMap((l) => l.split(word).length - 1);
     for (const c of n) assert.ok(c <= 1, `한 줄에 「${word}」이 ${c}번 — 중복 어휘`);
@@ -75,7 +75,7 @@ test("backMatterTail(ProductInfo 전자상거래 고지): OFF는 오늘과 byte-
   assert.equal(backMatterTail(false), OFF_TAIL);
 });
 
-test("backMatterTail: ON = 속마음 질문 2장(낱말놀이 부록 없음)", () => {
+test("backMatterTail: ON = 대화 카드 2장(낱말놀이 부록 없음)", () => {
   assert.equal(backMatterTail(true), `${TALK_LABEL} ${TALK_SLOTS}장`);
 });
 
@@ -89,7 +89,7 @@ test("backMatterHeadline: OFF는 오늘과 byte-identical(「책을 덮어도, �
 
 /**
  * ON 제목 = 편집장 확정 문구(Task 17 · 2026-10-01). **글자 그대로** 잠근다 —
- * 종전 ON 문구(「낱말놀이와 속마음 질문이 남아요.」)는 장 이름을 제목에서 세고 있었는데,
+ * 종전 ON 문구(「낱말놀이와 대화 카드이 남아요.」)는 장 이름을 제목에서 세고 있었는데,
  * 지금 제목이 파는 것은 장의 수가 아니라 아이의 이야기가 이어진다는 약속이다(함수 주석).
  * 그래서 이 한 자리만 `TALK_LABEL`을 안 쓰고, 그 사실을 아래 단언이 명시한다.
  */
@@ -104,8 +104,8 @@ test("backMatterHeadline: ON = 「책이 끝나도, 아이의 이야기는 계�
 
 /**
  * 하나의 이름 — Task 7 Ruling R13(스펙 §12로 갱신, 편집장 확정 2026-10-01): 제품에 이 장의
- * 이름은 「속마음 질문」 하나다(§11의 옛 이름은 폐기). `PageStrip.tsx`의 진행 바 칸 라벨이
- * 같은 이름을 쓰므로(`talkLabel = "속마음 질문"`), 소비자 문구는 **같은 글자**를 읽어야 한다.
+ * 이름은 「대화 카드」 하나다(§11의 옛 이름은 폐기). `PageStrip.tsx`의 진행 바 칸 라벨이
+ * 같은 이름을 쓰므로(`talkLabel = "대화 카드"`), 소비자 문구는 **같은 글자**를 읽어야 한다.
  *
  * 이 테스트는 `TALK_LABEL`을 PageStrip.tsx로 리팩터하는 대신(그 파일은 이미 검수를
  * 통과했고 Task 9은 소비자 문구만 다룬다) **소스를 읽어 드리프트를 잠근다** — 둘 중
@@ -125,7 +125,7 @@ test("단일 이름 가드: TALK_LABEL이 PageStrip.tsx의 talkLabel 기본값�
  * 막지만, 영어 쪽은 한 걸음 더 갔다 — `TalkPage.tsx`가 `TALK_LABEL_EN`을 **직접 import해서
  * 쓴다**(랜딩 시연의 영어 레일이 같은 상수를 읽으므로 두 자리가 구조적으로 한 값이다).
  * 그래서 이 가드가 재는 것은 「글자가 같은가」가 아니라 **「리터럴로 되돌아가지 않았는가」**다.
- * 🔴 `mark: "Heart talk"`처럼 다시 박으면 영어 이름이 둘이 된다 — 그 순간 빨개진다.
+ * 🔴 `mark: "Talk card"`처럼 다시 박으면 영어 이름이 둘이 된다 — 그 순간 빨개진다.
  */
 test("단일 이름 가드(영어): TalkPage.tsx가 TALK_LABEL_EN을 쓴다 — 리터럴로 되돌아가지 않는다", () => {
   const src = readFileSync(new URL("../components/talk/TalkPage.tsx", import.meta.url), "utf8");
@@ -134,7 +134,7 @@ test("단일 이름 가드(영어): TalkPage.tsx가 TALK_LABEL_EN을 쓴다 — 
   assert.ok(!new RegExp(`mark:\\s*"${TALK_LABEL_EN}"`).test(src),
     `TalkPage.tsx가 "${TALK_LABEL_EN}"을 리터럴로 되돌려 박았다`);
   // 상수 자체도 비어 있지 않아야 한다(위 가드가 빈 문자열로 무의미해지는 것을 막는다).
-  assert.equal(TALK_LABEL_EN, "Heart talk");
+  assert.equal(TALK_LABEL_EN, "Talk card");
 });
 
 /** `check_child_korean.ts`의 `stripComments`와 같은 규칙 — 주석 속 역사적 예문("…15장…")은

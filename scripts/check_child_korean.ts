@@ -390,7 +390,7 @@ const A11Y_ONLY: Allow[] = [
         소비자 문구에도 뜨지만 그 파일들은 SCOPE 밖이다(부모·한국어 책 채널).
      ⚠️ 영어 책에는 토론이 아예 안 붙는다(`bookLang !== "ko"` → 리프 0) — 번역 대상이 아니라
         **그 경로가 없는** 것이다. 영어 책에 토론을 열면 이 줄은 즉시 거짓이 된다. */
-  { text: "속마음 질문", why: "PageStrip: aria-label 전용(cellLabel·«…으로 가기» — 토론 칸)" },
+  { text: "대화 카드", why: "PageStrip: aria-label 전용(cellLabel·«…로 가기» — 토론 칸) · 2026-10-10 «속마음 질문» → «대화 카드»" },
 ];
 
 /**

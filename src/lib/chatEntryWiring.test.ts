@@ -10,7 +10,8 @@ import { readFileSync } from "node:fs";
  * 조합에서 **Q5~Q10이 무인증·무료**로 열릴 뿐이고, 그건 배포 뒤에야 드러난다.
  */
 
-const FILES = ["src/App.tsx", "src/pages/HomePage.tsx"] as const;
+/* [2026-10-10 별 퀘스트] 랜딩 시작 로직은 `HomePage`에서 `useStoryStart` 훅으로 옮겨졌다(랜딩과 `/quest`가 같이 쓴다). */
+const FILES = ["src/App.tsx", "src/hooks/useStoryStart.ts"] as const;
 
 for (const f of FILES) {
   const src = readFileSync(f, "utf8");
@@ -29,14 +30,14 @@ for (const f of FILES) {
   });
 }
 
-test("🔴 HomePage warmup이 게이트 상태를 받아 기억한다 — 안 받으면 벽이 영영 유지된다", () => {
+test("🔴 랜딩 warmup(useStoryStart)이 게이트 상태를 받아 기억한다 — 안 받으면 벽이 영영 유지된다", () => {
   // fail-closed라 사고는 아니지만 **기능이 조용히 안 켜진다.** 그 원인을 찾는 값이 이 줄보다 크다.
-  const src = readFileSync("src/pages/HomePage.tsx", "utf8");
+  const src = readFileSync("src/hooks/useStoryStart.ts", "utf8");
   assert.match(src, /rememberServerGateOn\(readGateFromResponse\(/);
 });
 
 test("🔴 chat_gate_blocked는 게이트가 실제로 막았을 때만 쏜다", () => {
   // 벽이 걷힌 뒤에도 이 이벤트가 오르면 「게이트 비용」 지표가 거짓말을 한다.
-  const src = readFileSync("src/pages/HomePage.tsx", "utf8");
+  const src = readFileSync("src/hooks/useStoryStart.ts", "utf8");
   assert.match(src, /gate === 'login'\)\s*\{[\s\S]{0,300}chat_gate_blocked/);
 });

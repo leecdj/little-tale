@@ -545,7 +545,7 @@ const PACK_EN_MIXED: MixedPack | null = TALK_DEMO_SAMPLE_EN && TALK_DEMO_BOOK_EN
         /* 🔴 **요약은 한국어다** — 듣는 사람이 한국어 랜딩의 부모라는 이 묶음의 기존 선
            (`PACK_EN`의 `sr` 주석). 장 이름만 영어로 둔다: 화면에 영어로 찍힌 글자를
            한국어로 바꿔 읽어 주면 눈과 귀가 다른 것을 가리킨다. */
-        heading: `책 뒤에 붙는 영어 ${TALK_LABEL_EN}(속마음 질문) ${TALK_DEMO_BOOK_EN.items.length}장 + 낱말놀이 ${WORDPLAY_SLOTS_WITH_TALK}장`,
+        heading: `책 뒤에 붙는 영어 ${TALK_LABEL_EN}(대화 카드) ${TALK_DEMO_BOOK_EN.items.length}장 + 낱말놀이 ${WORDPLAY_SLOTS_WITH_TALK}장`,
       },
     }
   : null;

@@ -46,7 +46,7 @@ const NB = " ";
  * 만들지 않는다. `backMatterCopy.test.ts`가 그 파일을 읽어 드리프트를 잠근다(리팩터 대신
  * 가드 — PageStrip은 이미 검수를 통과한 파일이라 불필요한 변경을 보태지 않는다).
  */
-export const TALK_LABEL = "속마음 질문";
+export const TALK_LABEL = "대화 카드";
 
 /**
  * 자리가 모자랄 때만 쓰는 **짧은 형**(랜딩 여정 레일의 알약).
@@ -61,7 +61,7 @@ export const TALK_LABEL = "속마음 질문";
  * ⚠️ 읽어 주는 쪽(스크린 리더)에는 **긴 이름이 간다** — 레일 옆 `sr-only` 목록이 `title`을
  *    그대로 읽는다(`AppendixDemo`의 sr 블록). 눈으로만 줄이고 귀로는 안 줄인다.
  */
-export const TALK_LABEL_SHORT = "속마음";
+export const TALK_LABEL_SHORT = "대화 카드";
 
 /**
  * **영어 책**에서 이 장을 부르는 이름 — 제품이 실제로 종이 위에 찍는 글자다
@@ -80,7 +80,7 @@ export const TALK_LABEL_SHORT = "속마음";
  *    보태지 않는다. 대신 `backMatterCopy.test.ts`가 그 파일을 읽어 드리프트를 잠근다
  *    (`TALK_LABEL`↔`PageStrip.tsx` 가드와 같은 수법).
  */
-export const TALK_LABEL_EN = "Heart talk";
+export const TALK_LABEL_EN = "Talk card";
 
 /**
  * 뒤 4장의 구성 — 플래그를 숫자로 바꾸는 **유일한 자리**. 책 길이는 안 바뀐다

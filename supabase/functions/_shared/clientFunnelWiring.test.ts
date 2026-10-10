@@ -93,6 +93,7 @@ test("계기판 3단계가 클라이언트 어딘가에서 발화된다 (출처 
     "src/components/CheckoutSheet.tsx",
     "src/pages/Login.tsx",
     "src/pages/HomePage.tsx",
+    "src/hooks/useStoryStart.ts",
   ];
   const joined = emitters.map((f) => read(join(repoRoot, f))).join("\n");
   for (const s of STAGES) {
@@ -171,7 +172,8 @@ test("게이트 3단계가 서버 화이트리스트·클라 타입 양쪽에 �
 
 test("story_start_clicked가 게이트 판정 **앞**에 있다 (분모 보존)", () => {
   // 판정 뒤에 두면 게이트가 켜진 순간 분모 자체가 줄어 전후 비교가 불가능해진다.
-  const src = read(join(repoRoot, "src/pages/HomePage.tsx"));
+  // [2026-10-10] 시작 로직은 `useStoryStart` 훅에 있다(랜딩 · /quest 공용).
+  const src = read(join(repoRoot, "src/hooks/useStoryStart.ts"));
   const clicked = src.indexOf("trackFunnel('story_start_clicked')");
   const decide = src.indexOf("resolveChatEntryGate(");
   assert.ok(clicked > 0, "story_start_clicked 발화 누락");
@@ -182,7 +184,7 @@ test("story_start_clicked가 게이트 판정 **앞**에 있다 (분모 보존)"
 test("chat_gate_blocked가 로그인 이동 직전에 있다", () => {
   // ⚠️ `CHAT_ENTRY_RETURN_TO`로 위치를 잡으면 **import 줄**이 먼저 걸린다(초판 오류).
   //    실제 이동 호출인 `navigate(`/login?returnTo=`를 기준으로 삼는다.
-  const src = read(join(repoRoot, "src/pages/HomePage.tsx"));
+  const src = read(join(repoRoot, "src/hooks/useStoryStart.ts"));
   const blocked = src.indexOf("trackFunnel('chat_gate_blocked')");
   const nav = src.indexOf("navigate(`/login?returnTo=");
   assert.ok(blocked > 0, "chat_gate_blocked 발화 누락");

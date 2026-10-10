@@ -1,0 +1,507 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Instagram } from 'lucide-react';
+import { CharacterGlyph } from '@/components/CharacterGlyph';
+import { BrandFace } from '@/components/ui/BrandFace';
+import { BUSINESS_INFO } from '@/lib/businessInfo';
+import { ChildPhotoSlot } from '@/components/ChildPhotoSlot';
+import { Footer } from '@/components/Footer';
+import { SampleBookDialog, type CoverOrigin } from '@/components/sample/SampleBookDialog';
+import { useAuth } from '@/hooks/useAuth';
+import { useStoryStart } from '@/hooks/useStoryStart';
+import { unlockAudioOnGesture } from '@/lib/audioUnlock';
+import { type Character, type CharacterType, worldMetaFromPreset } from '@/lib/bookTypes';
+import { CHARACTER_TYPES } from '@/lib/characterCreation';
+import { isChatPaywallCopyEnabled } from '@/lib/chatPaywallFlag';
+import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
+import { isChildPhotoEnabled } from '@/lib/childPhotoFlag';
+import { saveChildPhoto } from '@/lib/childPhotoStore';
+import { trackFunnel } from '@/lib/funnelClient';
+import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
+import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
+import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
+import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
+import { STORY_THEMES } from '@/lib/storyThemes';
+import { cn } from '@/lib/utils';
+import './questHome.css';
+
+/**
+ * [2026-10-10 편집장 «별 퀘스트»] 시험용 새 입구 `/quest` — 랜딩(`/`)은 그대로라 광고 시험(T4) 숫자에 섞이지 않는다.
+ *
+ * 토스를 따른 두 모양(편집장 «데스크탑이 폰 같아서 이상하다 · 이야기 논리가 비었다» 뒤 다시 짬):
+ *  - **소개(랜딩)** = 위아래로 읽는 이야기 + 아래에 붙은 버튼 하나.
+ *    첫 화면(큰 그림 · «아이 마음이 자라는 동화») → «몰라» 문제 → 이야기로 물으면 달라진다(책 · 질문 · 대답 · 속마음 풀이)
+ *    → 질문 4개면 책이 온다 → 샘플 책 → 무료 범위 · 자주 묻는 질문 → 사업자 정보(푸터).
+ *  - **만들기(퀘스트)** = 버튼을 누르면 전체 화면으로 열린다. 한 화면에 질문 하나, 누르면 바로 다음.
+ *    ★1 마음(테마) → ★2 무대(그 테마의 배경 넷 = 배경 번호) → ★3 주인공(모습 · 사진 · 이름) → ★4 1분/15분 → 퀘스트 완료 → 기존 길.
+ * 시작은 랜딩과 **같은 훅**(`useStoryStart`) — 1분은 `/quick`, 15분은 챗(로그인 게이트 포함). 그 뒤 화면은 지금 것 그대로다.
+ * 데스크탑은 폰 틀 없이 넓은 페이지이고, 퀘스트는 가운데 넓은 칸(최대 600px)으로 열린다.
+ */
+
+type Screen = 0 | 1 | 2 | 3 | 4 | 5;
+const NAME_MAX = 12;
+const HERO_IMG = '/assets/sample-books/magic-s0B/p01.webp';
+/** 히어로 그림의 주인공을 그린 «사진» — 지어낸 샘플 아이(`HeroTalkCard`의 `SAMPLE_KID_FACE`와 같은 파일). */
+const SAMPLE_FACE = '/assets/sample-books/sample-kid-face.webp';
+const STORY_IMG = '/assets/sample-books/magic-s0B/p03.webp';
+const sceneImg = (theme: string, i: number) => `/assets/scenes/${theme}-s${i}-g0-a2.webp`;
+
+const FAQ_KO: { q: string; a: string }[] = [
+  {
+    q: '어디까지 무료이고, 언제 결제하나요?',
+    a: isChatPaywallCopyEnabled()
+      ? `동화책 미리보기까지 무료예요(「아이가 직접 만들기」는 대화 앞부분까지). 마음에 들면 ${DIGITAL_PRICE_LABEL}에 모든 페이지를 열 수 있어요. 읽어주기·책장 저장·대화 카드까지 다 쓸 수 있어요.`
+      : `동화책 미리보기까지 무료예요. 마음에 들면 ${DIGITAL_PRICE_LABEL}에 모든 페이지를 열 수 있어요. 읽어주기·책장 저장·대화 카드까지 다 쓸 수 있어요.`,
+  },
+  { q: '어떤 연령대에 적합한가요?', a: '아이가 직접 만들면 4~8세에게 가장 잘 맞아요. 부모님이 만들어 읽어 주면 더 어린 아이도 즐길 수 있어요. 영어를 고르면 대화부터 책까지 쉬운 영어로 나와요.' },
+  { q: '책이 완성되기까지 얼마나 걸리나요?', a: '「바로 받기」는 1분 안팎, 「아이가 직접 만들기」는 15분쯤 걸려요. 만들다 멈춰도 저장돼서 책장에서 이어 만들 수 있어요.' },
+  {
+    q: '아이의 개인정보는 안전한가요?',
+    a: isChildPhotoEnabled()
+      ? '아이 사진은 주인공을 그리는 데만 쓰고, 그림이 나오면 바로 지워요. 서버에 저장하지 않아요. 만든 책은 나만 보고, 링크를 보낸 사람만 볼 수 있어요. 광고 추적 도구는 쓰지 않아요. 자세한 내용은 개인정보 처리방침에 있어요.'
+      : '꼭 필요한 정보만 받고, 광고 추적 도구는 쓰지 않아요. 자세한 내용은 개인정보 처리방침에 있어요.',
+  },
+  { q: '환불이 되나요?', a: '책이 완성되지 않는 등 회사 문제로 제대로 볼 수 없으면 전액 환불해 드려요. 결제하면 바로 열리는 디지털 상품이라 그 밖에는 환불이 어려워요. 무료 미리보기로 충분히 확인한 뒤 결제해 주세요.' },
+  { q: '만든 동화책은 어디에서 볼 수 있나요?', a: '내 책장에서 언제든 다시 읽고, 목소리로 들을 수도 있어요.' },
+];
+const FAQ_EN: { q: string; a: string }[] = [
+  { q: 'What is free, and when do I pay?', a: `The book preview is free. If you like it, open every page for ${DIGITAL_PRICE_LABEL} — with read-aloud, saving to your library and the heart questions.` },
+  { q: 'What ages is it for?', a: 'Ages 4–8 when kids make it themselves. Younger kids enjoy it when a parent makes it and reads it aloud. In English, the chat and the book are in easy English.' },
+  { q: 'How long does it take?', a: '“Get it now” takes about a minute; “Your child makes it” about 15 minutes. If you stop midway, it’s saved in your library.' },
+  { q: 'Is my child’s information safe?', a: 'A photo is used only to draw the hero and is deleted once the picture is made. Your books are visible only to you and people you send the link to. We don’t use ad trackers.' },
+  { q: 'Can I get a refund?', a: 'If a problem on our side keeps you from reading the book, we refund in full. Otherwise it’s a digital product that opens right away, so please check the free preview first.' },
+  { q: 'Where can I find my books?', a: 'In My library — read them again anytime, or listen with a voice.' },
+];
+
+/** 줄 단위로 끊어 둔 문구 — 폰에서 어색한 곳(«1분 / 뒤»)에서 꺾이지 않게 한 줄씩 블록으로 놓는다. */
+const lines = (v: string | readonly string[]) => (typeof v === 'string' ? v : v.map((t) => <span key={t} className="qh-ln">{t}</span>));
+
+const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** 퀘스트 완료 폭죽 — 캔버스 한 장, 1.5초. */
+function confetti(canvas: HTMLCanvasElement | null) {
+  if (!canvas || reduceMotion()) return;
+  const r = canvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = r.width * dpr;
+  canvas.height = r.height * dpr;
+  const x = canvas.getContext('2d');
+  if (!x) return;
+  x.scale(dpr, dpr);
+  const cols = ['#f6c45f', '#ffd98a', '#a99cf0', '#86d1b4', '#ef8f74', '#ffffff'];
+  const P = Array.from({ length: 80 }, () => ({
+    x: r.width / 2, y: r.height * 0.38, vx: (Math.random() - 0.5) * 10, vy: -Math.random() * 10 - 3,
+    s: Math.random() * 5 + 3, c: cols[(Math.random() * cols.length) | 0], a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4,
+  }));
+  let f = 0;
+  const tick = () => {
+    x.clearRect(0, 0, r.width, r.height);
+    for (const p of P) {
+      p.vy += 0.28; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore();
+    }
+    if (++f < 90) requestAnimationFrame(tick); else x.clearRect(0, 0, r.width, r.height);
+  };
+  requestAnimationFrame(tick);
+}
+
+export default function QuestHome() {
+  const { startStory } = useStoryStart();
+  const navigate = useNavigate();
+  const { isLoggedIn, loading: authLoading } = useAuth();
+  const showPhoto = isChildPhotoEnabled();
+  const [lang, setLang] = useState<QuestLang>('ko');
+  const c = QUEST_COPY[lang];
+  const [screen, setScreen] = useState<Screen>(0);
+  const [theme, setTheme] = useState('');
+  const [place, setPlace] = useState<number | null>(null);
+  const [who, setWho] = useState<CharacterType | ''>('');
+  const [name, setName] = useState('');
+  const [photo, setPhoto] = useState<string | undefined>(undefined);
+  const [mode, setMode] = useState<'quick' | 'together' | ''>('');
+  /** 소개에서 누른 방법(1분/15분) — 마지막 «방법» 단계에서 그 카드를 미리 테두리로 짚는다(건너뛰지는 않는다). */
+  const [preMode, setPreMode] = useState<'quick' | 'together' | null>(null);
+  const [sample, setSample] = useState<{ book: SampleBook | null; open: boolean; origin: CoverOrigin | null }>({ book: null, open: false, origin: null });
+  const fxRef = useRef<HTMLCanvasElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const shakeRef = useRef<HTMLDivElement>(null);
+  const [ctaPulse, setCtaPulse] = useState(0);
+  const startedRef = useRef(false);
+  /* 시작은 1.5초 뒤(별 연출) — 그 사이 로그인 확인이 끝날 수 있으니 **최신** 시작 함수를 부른다(검수 지적). */
+  const startRef = useRef(startStory);
+  startRef.current = startStory;
+  /* 화면을 떠나면 남은 타이머를 지운다 — 뒤로 가기 뒤에 엉뚱한 곳에서 책 만들기로 끌려가지 않게. */
+  const timersRef = useRef<number[]>([]);
+  useEffect(() => () => { timersRef.current.forEach((t) => window.clearTimeout(t)); }, []);
+  const later = (fn: () => void, ms: number) => { timersRef.current.push(window.setTimeout(fn, ms)); };
+  /* 가려진 쪽은 키보드로도 못 닿게(`inert`) — React 18 타입에 없어 DOM에 직접 건다(검수 지적). */
+  const pageRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  const go = useCallback((n: Screen) => setScreen(n), []);
+  const questOpen = screen > 0;
+
+  useEffect(() => {
+    if (pageRef.current) (pageRef.current as HTMLDivElement & { inert: boolean }).inert = screen > 0;
+    if (topRef.current) (topRef.current as HTMLDivElement & { inert: boolean }).inert = !(screen >= 1 && screen <= 4);
+  }, [screen]);
+  /* 퀘스트가 열려 있으면 뒤의 소개 페이지가 같이 스크롤되지 않게 잠근다. */
+  useEffect(() => {
+    if (!questOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [questOpen]);
+
+  const themeName = (v: string) => (lang === 'en' ? THEME_LABEL_EN[v] : STORY_THEMES.find((t) => t.value === v)?.label) ?? v;
+  const places = theme ? (lang === 'en' ? QUEST_BACKGROUNDS_EN : QUEST_BACKGROUNDS)[theme] ?? [] : [];
+  const valueLabel = theme ? QUEST_LEARN[lang][theme]?.replace('\n', ' ') : '';
+  const placeLabel = place !== null ? places[place] : '';
+  const whoLabelOf = (v: string) => (lang === 'en' ? CHARACTER_LABEL_EN[v] : CHARACTER_TYPES.find((x) => x.value === v)?.label) ?? v;
+  const whoLabel = who ? whoLabelOf(who) : '';
+  const trail = [valueLabel, placeLabel, whoLabel && (name.trim() && screen > 3 ? `${whoLabel} · ${name.trim()}` : whoLabel)]
+    .filter(Boolean)
+    .slice(0, Math.max(0, screen - 1)) as string[];
+
+  const openQuest = (m: 'quick' | 'together' | null = null) => { trackFunnel('landing_cta_clicked'); startedRef.current = false; setPreMode(m); go(1); };
+  const pickTheme = (v: string) => {
+    trackFunnel('creation_form_started');
+    if (v !== theme) setPlace(null);
+    setTheme(v);
+    window.setTimeout(() => go(2), 260);
+  };
+  const pickPlace = (i: number) => { setPlace(i); window.setTimeout(() => go(3), 260); };
+  const pickWho = (v: CharacterType) => {
+    setWho(v);
+    window.setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 320);
+  };
+  const nameOk = !!who && !!name.trim();
+
+  const shake = () => {
+    const el = !who ? shakeRef.current : nameRef.current;
+    if (!el) return;
+    el.classList.remove('qh-shake');
+    void el.offsetWidth;
+    el.classList.add('qh-shake');
+    if (who) nameRef.current?.focus();
+  };
+
+  const buildCharacter = (): Character => {
+    const presetType = (who || 'child') as CharacterType;
+    const trimmed = name.trim();
+    return {
+      name: trimmed,
+      authorName: trimmed || undefined,
+      type: presetType,
+      customTypeDescription: undefined,
+      ...worldMetaFromPreset(presetType),
+      signatureItem: '',
+      accentColor: undefined,
+    } as unknown as Character;
+  };
+
+  const pickMode = (m: 'quick' | 'together') => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    /* iOS는 소리를 탭 그 순간에만 열어 준다 — 랜딩 1분/15분 버튼과 같은 자리. */
+    unlockAudioOnGesture();
+    setMode(m);
+    saveChildPhoto(showPhoto ? photo : undefined);
+    const character = buildCharacter();
+    later(() => go(5), 220);
+    later(() => confetti(fxRef.current), 380);
+    /* 별이 터지는 것을 보여 준 뒤 기존 길로 넘긴다(1분 = 대기 화면, 15분 = 챗). 고른 무대 = 배경 번호. 책 언어 = 고른 언어. */
+    later(() => startRef.current(theme, lang, character, m, place ?? undefined), reduceMotion() ? 300 : 1500);
+  };
+
+  const onStepCta = () => { if (screen === 3) { if (!nameOk) { shake(); return; } go(4); } };
+  const back = () => { if (screen >= 1 && screen <= 4) go((screen - 1) as Screen); };
+
+  /* 이름을 처음 채운 순간 버튼이 살짝 튀어오른다. */
+  const prevOk = useRef(false);
+  useEffect(() => {
+    if (nameOk && !prevOk.current) setCtaPulse((n) => n + 1);
+    prevOk.current = nameOk;
+  }, [nameOk]);
+
+  const openSample = (b: SampleBook, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    trackFunnel('demo_opened');
+    setSample({ book: b, open: true, origin: { x: r.left + r.width / 2, y: r.top + r.height / 2 } });
+  };
+
+  const scr = (n: Screen) => cn('qh-scr', screen === n && 'on', screen > n && 'left');
+  const tab = (n: Screen) => (screen === n ? 0 : -1);
+  const faq = lang === 'en' ? FAQ_EN : FAQ_KO;
+  const [q1a, q1b, q1c] = c.q1;
+  const [q2a, q2b, q2c] = c.q2(theme ? themeName(theme) : '');
+  const [q3a, q3b, q3c] = c.q3;
+  const [q4a, q4b, q4c] = c.q4;
+  const [doneA, doneB] = c.done(name.trim() || c.kid);
+
+  return (
+    <div className="qh" lang={lang}>
+      {/* ───────── 소개 — 위아래로 읽는 이야기 ───────── */}
+      <div className="qh-page" aria-hidden={questOpen} ref={pageRef}>
+        <header className="qh-head">
+          <div className="qh-head-l">
+            <span className="qh-logo"><BrandFace size={30} />Little Tale</span>
+            <a className="qh-ig" href={BUSINESS_INFO.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={c.instaAria}>
+              <Instagram className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+            </a>
+          </div>
+          <div className="qh-head-r">
+            <div className="qh-lang" role="radiogroup" aria-label="언어 / Language">
+              {(['ko', 'en'] as const).map((l) => (
+                <button key={l} type="button" role="radio" lang={l} aria-checked={lang === l} className={cn(lang === l && 'on')} onClick={() => setLang(l)}>{l === 'ko' ? '한국어' : 'English'}</button>
+              ))}
+            </div>
+            {!authLoading && (isLoggedIn
+              ? <button type="button" className="qh-pill" onClick={() => navigate('/my-library')}>{c.library}</button>
+              : <button type="button" className="qh-pill" onClick={() => navigate(`/login?returnTo=${encodeURIComponent('/my-library')}`)}>{c.login}</button>)}
+          </div>
+        </header>
+
+        <section className="qh-hero">
+          <div className="qh-hero-img">
+            <img src={HERO_IMG} alt="" />
+            {/* 이 그림이 «사진 한 장»에서 나왔다는 것을 보여 준다 — 지어낸 샘플 아이(실제 사진 아님). */}
+            <div className="qh-face">
+              <img src={SAMPLE_FACE} alt={c.faceAlt} />
+            </div>
+          </div>
+          <div className="qh-hero-txt">
+            <p className="qh-eyebrow">{c.heroEyebrow}</p>
+            <h1 className="qh-h1">{c.heroTitle[0]}<br /><b>{c.heroTitle[1]}</b></h1>
+            <p className="qh-body">{lines(c.heroBody)}</p>
+            <div className="qh-ctas qh-cta-inline">
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
+              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
+            </div>
+            <p className="qh-mini qh-mini-inline">{c.ctaSub}</p>
+          </div>
+        </section>
+
+        <section className="qh-sec qh-prob">
+          <div className="qh-wrap">
+            <h2 className="qh-h2">{lines(c.probTitle)}</h2>
+            <div className="qh-chat">
+              <div className="qh-bub me">{c.probAsk}</div>
+              <div className="qh-bub kid">{c.probAnswer}</div>
+            </div>
+            <p className="qh-body">{lines(c.probBody)}</p>
+          </div>
+        </section>
+
+        <section className="qh-sec">
+          <div className="qh-wrap qh-how">
+            <h2 className="qh-h2">{lines(c.howTitle)}</h2>
+            <div className="qh-how-grid">
+              <div className="qh-how-demo">
+                <div className="qh-how-pic"><img src={STORY_IMG} alt="" />
+                {/* 대화 카드 — 그림 왼쪽 위(책 장면 → 질문), 아이 대답은 오른쪽 아래(아이 얼굴과 함께). */}
+                <div className="qh-card-q">
+                  <p className="qh-card-tag">{c.demoLabel}</p>
+                  <div className="qh-bub me">{c.demoSay}<br />{c.demoQ1}</div>
+                </div>
+                <div className="qh-card-a">
+                  <div className="qh-bub kid">{lines(c.demoA)}</div>
+                  <img src={SAMPLE_FACE} alt="" />
+                </div>
+                </div>
+              </div>
+              <div>
+                <ol className="qh-steps">
+                  {c.how.map((s) => (
+                    <li key={s.k}><span>{s.k}</span><div><b>{s.t[0]}<mark className="qh-hl">{s.t[1]}</mark>{s.t[2]}</b><p>{s.d}</p></div></li>
+                  ))}
+                </ol>
+                <div className="qh-insight"><b>♥ {c.demoInsightTitle}</b><p>{lines(c.demoInsight)}</p></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="qh-sec">
+          <div className="qh-wrap">
+            <h2 className="qh-h2">{lines(c.makeTitle)}</h2>
+            <div className="qh-make">
+              {c.make.map((t, i) => (
+                <div key={t} className="qh-make-i">
+                  <span className="qh-make-star">★</span>
+                  <b>{t}</b>
+                  <p>{c.makeSub[i]}</p>
+                </div>
+              ))}
+            </div>
+            <div className="qh-ctas qh-cta-inline">
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
+              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
+            </div>
+          </div>
+        </section>
+
+        <section className="qh-sec">
+          <div className="qh-wrap">
+            <h2 className="qh-h2">{c.samplesTitle}</h2>
+            <p className="qh-body">{c.samplesSub}</p>
+            <div className="qh-books">
+              {SAMPLE_BOOKS.slice(0, 3).map((b) => (
+                <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={c.sampleOpen(b.title)}>
+                  <img src={b.coverThumbUrl} alt="" />
+                  {/* 다른 언어 샘플은 제목 대신 «영어로도 만들 수 있어요» — 한국어 화면에 영어 제목이 튀지 않게. */}
+                  <span>{b.language === lang ? b.title : c.otherLangSample}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="qh-sec">
+          <div className="qh-wrap">
+            <h2 className="qh-h2">{lines(c.priceTitle)}</h2>
+            <p className="qh-body">{c.priceBody(DIGITAL_PRICE_LABEL)}</p>
+            <h3 className="qh-h3">{c.faqTitle}</h3>
+            <div className="qh-faq">
+              {faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+            </div>
+          </div>
+        </section>
+
+        <section className="qh-sec qh-insta">
+          <div className="qh-wrap">
+            <a className="qh-insta-card" href={BUSINESS_INFO.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={c.instaAria}>
+              <BrandFace size={48} />
+              <span><b>{BUSINESS_INFO.instagramHandle}</b>{c.insta}</span>
+              <Instagram className="h-6 w-6 shrink-0" strokeWidth={1.75} aria-hidden />
+            </a>
+          </div>
+        </section>
+
+        <div className="qh-footer"><Footer /></div>
+        <div className="qh-stickypad" aria-hidden />
+
+        {/* 폰: 아래에 늘 붙어 있는 시작 버튼 */}
+        <div className="qh-sticky">
+          <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
+          <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('together')}>{c.ctaTogether} ›<small>{c.ctaTogetherSub}</small></button>
+        </div>
+      </div>
+
+      {/* ───────── 만들기 — 전체 화면 퀘스트 ───────── */}
+      <div className={cn('qh-quest', questOpen && 'open')} role="dialog" aria-modal="true" aria-hidden={!questOpen} aria-label={c.cta}>
+        <div className="qh-col">
+          <div className={cn('qh-top', !(screen >= 1 && screen <= 4) && 'hide')} ref={topRef}>
+            <button type="button" className="qh-back" onClick={() => (screen === 1 ? go(0) : back())} aria-label={c.back}>‹</button>
+            {[1, 2, 3, 4].map((i) => <span key={i} className={cn('qh-star', screen - 1 >= i && 'on')} aria-hidden>★</span>)}
+            <span className="sr-only">{c.stars(Math.max(0, screen - 1), 4)}</span>
+          </div>
+          {screen >= 2 && screen <= 4 && (
+            <div className="qh-trail" aria-hidden>{trail.map((t) => <span key={t}>{t}</span>)}</div>
+          )}
+
+          {/* ★1 마음 */}
+          <section className={scr(1)} aria-hidden={screen !== 1}>
+            <h2 className="qh-q">{q1a}<b>{q1b}</b>{q1c}</h2>
+            <p className="qh-cap">{c.q1cap}</p>
+            <div className="qh-vals" role="group">
+              {STORY_THEMES.map((t) => (
+                <button key={t.value} type="button" className={cn('qh-v', theme === t.value && 'on')} aria-pressed={theme === t.value} tabIndex={tab(1)} onClick={() => pickTheme(t.value)}>
+                  <img src={t.image} alt="" decoding="async" />
+                  <span><em className="qh-learn">{QUEST_LEARN[lang][t.value] ?? themeName(t.value)}</em><small>{c.story(themeName(t.value))}</small></span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* ★2 무대 */}
+          <section className={scr(2)} aria-hidden={screen !== 2}>
+            <h2 className="qh-q">{q2a}<br /><b>{q2b}</b>{q2c}</h2>
+            <p className="qh-cap">{c.q2cap}</p>
+            <div className="qh-places" role="group">
+              {places.map((p, i) => (
+                <button key={`${theme}-${i}`} type="button" className={cn('qh-v qh-pl', place === i && 'on')} aria-pressed={place === i} tabIndex={tab(2)} onClick={() => pickPlace(i)}>
+                  <img src={sceneImg(theme, i)} alt="" decoding="async" />
+                  <span>{p}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* ★3 주인공 */}
+          <section className={scr(3)} aria-hidden={screen !== 3}>
+            <h2 className="qh-q">{q3a}<b>{q3b}</b>{q3c}</h2>
+            <p className="qh-cap">{c.q3cap}</p>
+            <div className="qh-who" role="group" ref={shakeRef}>
+              {CHARACTER_TYPES.filter((x) => LANDING_CHARACTER_VALUES.includes(x.value)).map((x) => (
+                <button key={x.value} type="button" className={cn('qh-w', who === x.value && 'on')} aria-pressed={who === x.value} tabIndex={tab(3)} onClick={() => pickWho(x.value)}>
+                  <CharacterGlyph name={x.value} className="h-11 w-11" />
+                  {whoLabelOf(x.value)}
+                </button>
+              ))}
+            </div>
+            {showPhoto && (
+              <div className="qh-photo theme-night">
+                <ChildPhotoSlot value={photo} onChange={(v) => { setPhoto(v); if (v && !who) pickWho('child' as CharacterType); }} lang={lang} />
+              </div>
+            )}
+            <div className={cn('qh-reveal', who && 'on')}>
+              <label className="qh-lbl block" htmlFor="qh-name">{c.nameLabel}</label>
+              <input
+                id="qh-name"
+                ref={nameRef}
+                className="qh-inp"
+                value={name}
+                maxLength={NAME_MAX}
+                placeholder={c.namePh}
+                autoComplete="off"
+                tabIndex={screen === 3 && who ? 0 : -1}
+                onChange={(e) => { if (e.target.value.trim()) trackFunnel('name_entered'); setName(e.target.value); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') onStepCta(); }}
+              />
+            </div>
+          </section>
+
+          {/* ★4 방법 */}
+          <section className={scr(4)} aria-hidden={screen !== 4}>
+            <h2 className="qh-q">{q4a}<b>{q4b}</b>{q4c}</h2>
+            <p className="qh-cap">{c.q4cap}</p>
+            <div className="qh-modes" role="group">
+              <button type="button" className={cn('qh-m quick', mode === 'quick' && 'on', !mode && preMode === 'quick' && 'pre')} tabIndex={tab(4)} onClick={() => pickMode('quick')}>
+                <b>{c.quick[0]}</b><span>{c.quick[1]}<small>{c.quick[2]}</small></span>
+              </button>
+              <button type="button" className={cn('qh-m together', mode === 'together' && 'on', !mode && preMode === 'together' && 'pre')} tabIndex={tab(4)} onClick={() => pickMode('together')}>
+                <b>{c.together[0]}</b><span>{c.together[1]}<small>{c.together[2]}</small></span>
+                {/* 밀리가 손을 내밀며 «나랑 같이 만들자» — 15분은 아이가 고르며 이야기를 만드는 길이다(밀리는 이 단계에만 선다). */}
+                <em className="qh-milli-say">{c.milliSay}</em>
+                <img className="qh-milli" src="/characters/milli-stage/19-reachout.webp" alt="" aria-hidden />
+              </button>
+            </div>
+          </section>
+
+          {/* 퀘스트 완료 */}
+          <section className={cn(scr(5), 'qh-done')} aria-hidden={screen !== 5} aria-live="polite">
+            {screen === 5 && (
+              <>
+                <p className="qh-burst" aria-hidden>★★★★</p>
+                <h2 className="qh-q">{doneA}<br /><b>{doneB}</b></h2>
+                <p className="qh-cap">{c.doneSub(placeLabel, mode === 'together')}</p>
+              </>
+            )}
+          </section>
+
+          <canvas ref={fxRef} className="qh-fx" aria-hidden />
+
+          {screen === 3 && (
+            <div className="qh-foot">
+              <button key={`cta-${ctaPulse}`} type="button" className={cn('qh-cta', ctaPulse > 0 && 'ready')} aria-disabled={!nameOk} onClick={onStepCta}>{c.next}</button>
+              <p className="qh-mini">{c.lastStar}</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <SampleBookDialog book={sample.book} open={sample.open} origin={sample.origin} onClose={() => setSample((s) => ({ ...s, open: false }))} />
+    </div>
+  );
+}

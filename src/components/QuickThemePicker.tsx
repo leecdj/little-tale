@@ -3,7 +3,7 @@ import { StartSteps } from '@/components/StartSteps';
 import { STORY_THEMES } from '@/lib/storyThemes';
 import { trackFunnel } from '@/lib/funnelClient';
 import { cn } from '@/lib/utils';
-import { START_COPY, THEME_LABEL_EN, startLang } from '@/lib/landingStartCopy';
+import { START_COPY, THEME_LABEL_EN, THEME_VALUES, startLang } from '@/lib/landingStartCopy';
 
 /**
  * QuickThemePicker — 랜딩 **첫 화면의 한 단계 시작**(2026-10-09 편집장 결정 · 「랜딩 한 단계 시작」 지시서).
@@ -44,30 +44,37 @@ export function QuickThemePicker({
       <div className="px-5 sm:px-6 pt-4 sm:pt-5 pb-5">
       <h2 className="text-xl sm:text-2xl font-bold text-foreground break-keep">{copy.themeTitle}</h2>
 
-      <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-2 lg:gap-3" role="group" aria-label={copy.themeGroupAria}>
-        {STORY_THEMES.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            onClick={() => pick(t.value)}
-            aria-pressed={theme === t.value}
-            className={cn(
-              'group relative aspect-square overflow-hidden rounded-xl border border-border/60 shadow-md',
-              'transition-transform duration-200 ease-out hover:-translate-y-1 active:scale-[.96] motion-reduce:transition-none',
-              'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50',
-              theme === t.value && 'ring-2 ring-primary',
-            )}
-          >
-            <img src={t.image} alt="" aria-hidden decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent pt-5 pb-1.5 text-center text-sm font-bold text-white">
-              {lang === 'en' ? THEME_LABEL_EN[t.value] ?? t.label : t.label}
-            </span>
-            {/* «누르면 넘어간다» 신호 — 타일마다 › 배지(편집장 시안 B). */}
-            <span aria-hidden className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground shadow">
-              <ChevronRight className="h-4 w-4" />
-            </span>
-          </button>
-        ))}
+      {/* [2026-10-10 편집장 «복잡해 보이고 사진이 너무 작다 — 테마 사진이 안 보인다»] 큰 그림 타일(3×2)로 되돌리고,
+          그림 아래에 배우는 마음 한 단어(크게) + 이야기 이름(작게)만 얹는다. 한 줄 설명은 걷었다(카드가 다시 복잡해진다). */}
+      <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 lg:gap-3" role="group" aria-label={copy.themeGroupAria}>
+        {STORY_THEMES.map((t) => {
+          const v = THEME_VALUES[lang][t.value];
+          const themeName = lang === 'en' ? THEME_LABEL_EN[t.value] ?? t.label : t.label;
+          return (
+            <button
+              key={t.value}
+              type="button"
+              onClick={() => pick(t.value)}
+              aria-pressed={theme === t.value}
+              aria-label={`${v?.value ?? themeName} — ${themeName}`}
+              className={cn(
+                'group relative aspect-square overflow-hidden rounded-xl border border-border/60 shadow-md',
+                'transition-transform duration-200 ease-out hover:-translate-y-1 active:scale-[.96] motion-reduce:transition-none',
+                'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50',
+                theme === t.value && 'ring-2 ring-primary',
+              )}
+            >
+              <img src={t.image} alt="" aria-hidden decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent pt-10 pb-2 text-center">
+                <span className="block px-1 text-[15px] min-[380px]:text-lg sm:text-xl font-black leading-tight text-white drop-shadow break-keep">{v?.value ?? themeName}</span>
+                <span className="block text-xs font-semibold leading-tight text-white/85">{lang === 'en' ? `${themeName} story` : `${themeName} 이야기`}</span>
+              </span>
+              <span aria-hidden className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground shadow">
+                <ChevronRight className="h-4 w-4" />
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* [2026-10-09 편집장 «무료 줄이 꼭 필요해?»] 타일 아래 무료 줄은 걷었다 — 맨 아래 「무료로 시작해요 · 9,900원」과

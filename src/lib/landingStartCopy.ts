@@ -12,7 +12,11 @@ export const START_COPY = {
     steps: ['이야기 고르기', '주인공 만들기', '시작!'],
     stepsAria: (n: number) => `시작까지 세 걸음 — 지금 ${n}단계`,
     langAria: '이야기 언어 — 대화와 동화책이 이 언어로 나와요',
-    themeTitle: '어떤 이야기를 만들까요?',
+    /* [2026-10-10 편집장 «부모가 아이에게 가르치고 싶은 가치를 고르는 느낌으로 — 질문도 그렇게»] */
+    /* [2026-10-10 편집장 «어떤 아이로 크면 좋겠어요? — 용기 있는 아이, 다정한 아이 이런 식으로»] */
+    themeTitle: '어떤 아이로 자라면 좋겠어요?',
+    /* [2026-10-10 편집장 «속마음과 어떤 마음을 키워 줄까요 — 둘 다 좋은데 연결이 안 된다»] 제목 바로 아래 다리 한 줄. */
+    themeBridge: '다 읽고 나면, 책 끝 질문으로 속마음을 들어요', // [2026-10-10 편집장 «워딩이 이상해»]
     themeGroupAria: '이야기 유형 고르기 — 누르면 바로 시작해요',
     enNote: '',
     nameLabel: '나의 이름',
@@ -60,7 +64,8 @@ export const START_COPY = {
     steps: ['Story', 'Hero', 'Start!'], // 360px 한 줄 — 「Pick a story」류는 두 줄로 접힌다(실측)
     stepsAria: (n: number) => `Three steps to start — now step ${n}`,
     langAria: 'Story language — the chat and the book come out in this language',
-    themeTitle: 'What story shall we make?',
+    themeTitle: 'Who do you hope your child grows into?',
+    themeBridge: 'After reading, hear their heart with the questions at the end',
     themeGroupAria: 'Pick a story type — tap to start',
     enNote: '', // [2026-10-10 편집장] «The book will be written in English.» 걷음 — EN 토글로 이미 분명하다.
     nameLabel: 'My name',
@@ -126,3 +131,30 @@ export const LANDING_CHARACTER_VALUES: readonly string[] = ['child', 'cat', 'dog
 export function startLang(language: string): StartLang {
   return language === 'en' ? 'en' : 'ko';
 }
+
+/**
+ * [2026-10-10 편집장 «테마마다 어떤 가치가 담겼는지 부모가 한눈에 — 아이가 주인공의 여정을 따라가며 그 가치를 배우길 바라는 마음»]
+ * 테마 = 이야기의 무대, 가치 = 그 이야기의 여정이 가르치는 것. 한 줄은 **실제 저작 이야기**에서 뽑았다
+ * (예: 모험 «깊은 동굴 속엔 뭐가 있을까?» · 성장 «혼자 자전거 탈 수 있을까?» · 자연 «아기 새 둥지는 괜찮을까?» — companionPaletteI18n 제목).
+ * 이야기를 바꾸면 여기 말도 같이 본다.
+ */
+export const THEME_VALUES: Readonly<Record<StartLang, Readonly<Record<string, { value: string; line: string }>>>> = {
+  /* [2026-10-10 편집장 «워딩이 너무 많다 — 바로 직관적으로, 무엇을 배우는지 핵심 단어나 한 문장»]
+     value = 배우는 것 한 단어(이 단어가 나중에 테마별 «속마음 질문 2개»의 기준이 된다) · line = «~하는 마음» 한 줄(속마음 메시지와 잇는다). */
+  ko: {
+    adventure: { value: '용기 있는 아이', line: '무서워도 해 보는 마음' },
+    magic: { value: '다정한 아이', line: '속상한 친구를 돕는 마음' },
+    friendship: { value: '나눌 줄 아는 아이', line: '나누고 같이 노는 마음' }, // [2026-10-10 편집장 «함께란 단어가 이상해»]
+    family: { value: '사랑이 많은 아이', line: '고맙다고 말하는 마음' },
+    growth: { value: '끝까지 해내는 아이', line: '끝까지 해내는 마음' },
+    nature: { value: '생명을 아끼는 아이', line: '작은 생명을 아끼는 마음' },
+  },
+  en: {
+    adventure: { value: "A brave child", line: 'Trying even when scared' },
+    magic: { value: "A kind child", line: 'Helping a sad friend' },
+    friendship: { value: "A child who shares", line: 'Sharing and playing together' },
+    family: { value: "A loving child", line: 'Saying thank you' },
+    growth: { value: "A child who never gives up", line: 'Seeing it through' },
+    nature: { value: "A child who cares for life", line: 'Caring for little creatures' },
+  },
+};

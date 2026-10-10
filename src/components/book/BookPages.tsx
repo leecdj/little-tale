@@ -52,7 +52,7 @@ import { cn } from "@/lib/utils";
  * 줄간격만으로는 둘이 똑같이 보여 호흡이 뭉갠다. 그래서 줄간격은 1.55로 좁히고(리듬은
  * 줄바꿈이 만든다) 저작 줄 사이에만 여백을 준다.
  *
- * **대사 = 굵기(색 없음)** [편집장 결정 2026-09-04 — 「quote 검정색으로 하자, 볼드 처리는 유지」].
+ * **대사 = 굵기(색 없음)** [편집장 결정 2026-09-04 — 「quote 검정색으로 하자, 볼드 처리는 유지」]. ⚠️ 2026-10-10 바뀜: 대사색 + 주아체(아래 103행).
  * 🔴 종전은 «코랄(`--book-dialogue`) + 굵기»였다. 색을 걷은 것이지 강조를 걷은 게 아니다 —
  *    대사는 이제 지문(`text-foreground/90`)보다 **진한 잉크**(`text-foreground`)를 받아,
  *    한 지면에서 가장 어두운 글이 된다. 강조는 굵기 + 잉크 농도 두 축으로 남는다.
@@ -100,9 +100,9 @@ export function BookProse({ content, className, style }: { content: string; clas
         <span key={key} className={cn("block", spaced && "mt-[0.28em]")}>
           {proseSegments(text).map((seg, j) =>
             seg.dialogue
-              /* 색 없음 — 잉크만 지문보다 진하게(위 헤더 「대사 = 굵기」). */
-              /* [2026-10-09 편집장 C안] 대사는 손글씨(개구체 700). 개구는 같은 크기에서 글자가 작게 앉아 1.15em으로 맞춘다. */
-              ? <span key={j} className="font-dialogue text-[1.15em] leading-[1.35] text-foreground font-bold" data-dialogue>{seg.text}</span>
+              /* 대사색(--book-dialogue) — 2026-10-10 편집장이 «색을 다르게» 해 헤더 「대사 = 굵기(색 없음)」를 바꿨다. */
+              /* [2026-10-10 편집장 «대사 글씨가 잘 안 읽힌다»] 손글씨(개구) → 둥근 고딕(주아) + 대사색. 주아는 한 굵기라 font-bold를 쓰지 않는다. */
+              ? <span key={j} className="font-dialogue text-[1.05em] leading-[1.4] text-book-dialogue" data-dialogue>{seg.text}</span>
               : <Fragment key={j}>{seg.text}</Fragment>,
           )}
         </span>
@@ -166,14 +166,18 @@ export const ImagePage = forwardRef<HTMLDivElement, {
                초상이 순정 3:4가 되어도 정사각 안에서는 위아래 25%가 잘리므로, 이 자리에서는
                비율과 무관하게 **자르지 않는 쪽**(contain)이 유일하게 안전한 선택이다.
                여백은 초상 배경과 같은 순백으로 채워 이음매를 없앤다(`portraitAspect.ts`). */
-            <div className="relative w-full h-full bg-card">
-              <img
-                src={portraitUrl}
-                alt={characterName ? `${characterName} 초상` : "주인공 초상"}
-                className={`w-full h-full ${PORTRAIT_FIT_CLASS}`}
-              />
-              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background/85 to-transparent pointer-events-none" aria-hidden />
-              <span className="absolute bottom-3 left-1/2 -translate-x-1/2 text-xs font-semibold text-foreground bg-card/85 border border-border/60 rounded-full px-3 py-1 shadow-sm break-keep whitespace-nowrap">
+            /* [2026-10-10 편집장 «결제 직전 왼쪽에 하얀 배경 캐릭터가 나와서 이상하다 — 크기도 안 맞는다»]
+               페이지 전체를 흰 종이로 채우던 것을 걷고, 초상을 **3:4 인물 카드**(금빛 테두리)로 책의 밤 바탕 위에 띄운다.
+               카드 비율이 초상과 같아 자르지도 늘이지도 않는다(위 contain 원칙 그대로) — 흰 배경은 카드 안에만 남는다. */
+            <div className="relative flex h-full w-full flex-col items-center justify-center gap-3 px-6">
+              <div className="relative aspect-[3/4] h-[74%] max-h-full max-w-[78%] overflow-hidden rounded-2xl bg-white shadow-2xl ring-2 ring-primary/80">
+                <img
+                  src={portraitUrl}
+                  alt={characterName ? `${characterName} 초상` : "주인공 초상"}
+                  className={`h-full w-full ${PORTRAIT_FIT_CLASS}`}
+                />
+              </div>
+              <span className="text-base font-bold text-foreground break-keep whitespace-nowrap">
                 {characterName?.trim() || shell.heroFallback}
               </span>
             </div>

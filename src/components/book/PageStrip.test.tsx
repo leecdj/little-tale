@@ -149,18 +149,18 @@ test('부록이 없으면 낱말놀이 칸 자체가 안 생긴다', () => {
   expect(container.querySelector('[aria-label^="잠긴 낱말놀이"]')).toBeNull();
 });
 
-/* ── 토론 칸 (「속마음 질문 2 + 낱말놀이 2」 · 스펙 §13.1 순서 역전) ────────────── */
+/* ── 토론 칸 (「대화 카드 2 + 낱말놀이 2」 · 스펙 §13.1 순서 역전) ────────────── */
 
-/** 결제본 + 뒤장 4칸(속마음 질문 2 + 낱말놀이 2). 토론은 결제본에만 붙으므로 미결제 픽스처를 쓰지 않는다. */
+/** 결제본 + 뒤장 4칸(대화 카드 2 + 낱말놀이 2). 토론은 결제본에만 붙으므로 미결제 픽스처를 쓰지 않는다. */
 const talkProps = (overrides: Record<string, unknown> = {}) =>
   props({ hasPaid: true, storyPageCount: 10, freePreviewPages: 10, appendixCount: 2, appendixEntry: 11, talkCount: 2, ...overrides });
 
-test('뒤장 4칸 = 「속마음 질문」 1·2 → 낱말놀이 3·4 — 번호가 이어진다', () => {
+test('뒤장 4칸 = 「대화 카드」 1·2 → 낱말놀이 3·4 — 번호가 이어진다', () => {
   const { container } = render(<PageStrip {...talkProps()} />);
   // 표지 + 본문 10 + 뒤장 4 = 15칸. 뒤장 총수는 종전과 같다.
   expect(tabs(container)).toHaveLength(15);
   expect(tabs(container).slice(-4).map((t) => t.getAttribute('aria-label'))).toEqual([
-    '속마음 질문 1번째', '속마음 질문 2번째', '낱말놀이 3번째', '낱말놀이 4번째',
+    '대화 카드 1번째', '대화 카드 2번째', '낱말놀이 3번째', '낱말놀이 4번째',
   ]);
 });
 
@@ -168,12 +168,12 @@ test('뒤장 4칸 = 「속마음 질문」 1·2 → 낱말놀이 3·4 — 번호
 test('뒤장 칸을 탭하면 그 쪽으로 간다 — CTA 게이트로 되돌리지 않는다', () => {
   const onJump = vi.fn();
   const { container } = render(<PageStrip {...talkProps({ onJump })} />);
-  fireEvent.click(byLabel(container, '속마음 질문 1번째'));
+  fireEvent.click(byLabel(container, '대화 카드 1번째'));
   expect(onJump).toHaveBeenCalledWith(11);
-  fireEvent.click(byLabel(container, '속마음 질문 2번째'));
+  fireEvent.click(byLabel(container, '대화 카드 2번째'));
   expect(onJump).toHaveBeenCalledWith(12);
   /* 🔴 낱말놀이가 **13**이다 — 순서 역전의 핵심. 11을 돌려주면 아이가 누른 칸이 아닌
-     속마음 질문으로 날아간다(`buildStrip`의 `+ talkCount`가 빠진 모양). */
+     대화 카드으로 날아간다(`buildStrip`의 `+ talkCount`가 빠진 모양). */
   fireEvent.click(byLabel(container, '낱말놀이 3번째'));
   expect(onJump).toHaveBeenCalledWith(13);
   fireEvent.click(byLabel(container, '낱말놀이 4번째'));
@@ -182,8 +182,8 @@ test('뒤장 칸을 탭하면 그 쪽으로 간다 — CTA 게이트로 되돌�
 
 test('뒤장 쪽에 서 있으면 그 칸이 현재 칸이다 — 앞 칸이 눌려 있지 않다', () => {
   const { container } = render(<PageStrip {...talkProps({ currentPage: 12 })} />);
-  expect(byLabel(container, '속마음 질문 2번째').getAttribute('aria-selected')).toBe('true');
-  expect(byLabel(container, '속마음 질문 1번째').getAttribute('aria-selected')).toBe('false');
+  expect(byLabel(container, '대화 카드 2번째').getAttribute('aria-selected')).toBe('true');
+  expect(byLabel(container, '대화 카드 1번째').getAttribute('aria-selected')).toBe('false');
   expect(byLabel(container, '낱말놀이 3번째').getAttribute('aria-selected')).toBe('false');
   cleanup();
   const later = render(<PageStrip {...talkProps({ currentPage: 14 })} />);
@@ -194,7 +194,7 @@ test('뒤장 쪽에 서 있으면 그 칸이 현재 칸이다 — 앞 칸이 눌
 /** 🔴 플래그 OFF = 무변경. `talkCount`를 안 주면 칸도 라벨도 오늘과 같다. */
 test('talkCount가 없으면 토론 칸이 없고 종전 낱말놀이 4칸 그대로다', () => {
   const { container } = render(<PageStrip {...props({ hasPaid: true, appendixCount: 4, appendixEntry: 21 })} />);
-  expect(container.querySelector('[aria-label^="속마음 질문"]')).toBeNull();
+  expect(container.querySelector('[aria-label^="대화 카드"]')).toBeNull();
   expect(tabs(container).slice(-4).map((t) => t.getAttribute('aria-label'))).toEqual([
     '낱말놀이 1번째', '낱말놀이 2번째', '낱말놀이 3번째', '낱말놀이 4번째',
   ]);
@@ -238,12 +238,12 @@ function fakeLayout() {
 }
 
 /** 🔴 앞칸이 **0개**인 구성(토론만) — fix round 1이 고친 바로 그 회귀를 잰다. */
-test('(앞칸 0) 핀이 살아 있고 「속마음 질문으로 가기」라고 말한다 — 누르면 뒤장 첫 쪽(11)으로', () => {
+test('(앞칸 0) 핀이 살아 있고 「대화 카드로 가기」라고 말한다 — 누르면 뒤장 첫 쪽(11)으로', () => {
   const restore = fakeLayout();
   try {
     const onJump = vi.fn();
     const { container } = render(<PageStrip {...talkProps({ appendixCount: 0, talkCount: 4, onJump })} />);
-    const pin = container.querySelector<HTMLElement>('[aria-label="속마음 질문으로 가기"]');
+    const pin = container.querySelector<HTMLElement>('[aria-label="대화 카드로 가기"]');
     expect(pin, '뒤장 핀이 사라졌다 — 낱말놀이 칸만 후보로 보고 있다(fix round 1 회귀)').toBeTruthy();
     expect(container.querySelector('[aria-label="낱말놀이로 가기"]')).toBeNull();
     expect(pin!.getAttribute('aria-hidden')).toBe('false');
@@ -261,7 +261,7 @@ test('(OFF) 핀 문구·목적지가 종전 그대로다 — 「낱말놀이로 
     const { container } = render(<PageStrip {...props({ onJump })} />);
     const pin = container.querySelector<HTMLElement>('[aria-label="낱말놀이로 가기"]');
     expect(pin, 'OFF 경로의 핀이 사라졌다 — 플래그 OFF는 무변경이어야 한다').toBeTruthy();
-    expect(container.querySelector('[aria-label="속마음 질문으로 가기"]')).toBeNull();
+    expect(container.querySelector('[aria-label="대화 카드로 가기"]')).toBeNull();
     fireEvent.click(pin!);
     expect(onJump).toHaveBeenCalledWith(21);
   } finally {
@@ -270,17 +270,17 @@ test('(OFF) 핀 문구·목적지가 종전 그대로다 — 「낱말놀이로 
 });
 
 /**
- * 🔴 **라이브 ON 구성**(속마음 질문 2 + 낱말놀이 2) — §13.1로 뒤장 첫 칸이 **토론**이 되면서
+ * 🔴 **라이브 ON 구성**(대화 카드 2 + 낱말놀이 2) — §13.1로 뒤장 첫 칸이 **토론**이 되면서
  *    핀 문구도 그쪽을 말한다. 문구를 칸의 종류에서 읽는 로직(fix round 1)이 **두 번째로** 값을
- *    한 자리다 — 그 로직이 없으면 여기서 핀이 「낱말놀이로 가기」라 말하면서 11쪽(속마음 질문)
+ *    한 자리다 — 그 로직이 없으면 여기서 핀이 「낱말놀이로 가기」라 말하면서 11쪽(대화 카드)
  *    으로 데려가 가리키는 곳과 말이 어긋난다.
  */
-test('(ON 라이브) 핀은 뒤장 첫 칸을 말한다 — 「속마음 질문으로 가기」 → 11쪽', () => {
+test('(ON 라이브) 핀은 뒤장 첫 칸을 말한다 — 「대화 카드로 가기」 → 11쪽', () => {
   const restore = fakeLayout();
   try {
     const onJump = vi.fn();
     const { container } = render(<PageStrip {...talkProps({ onJump })} />);
-    const pin = container.querySelector<HTMLElement>('[aria-label="속마음 질문으로 가기"]');
+    const pin = container.querySelector<HTMLElement>('[aria-label="대화 카드로 가기"]');
     expect(pin, '라이브 ON의 뒤장 첫 칸은 토론 칸이다 — 핀이 그 종류를 못 읽고 있다').toBeTruthy();
     expect(container.querySelector('[aria-label="낱말놀이로 가기"]')).toBeNull();
     fireEvent.click(pin!);

@@ -1,13 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { unlockAudioOnGesture } from '@/lib/audioUnlock';
-import { prefetchQ1Voice } from '@/lib/q1VoicePrefetch';
-import { seedFromSearch } from '@/lib/qaSeed';
-import { savePendingStoryStart } from '@/lib/pendingStoryStart';
-import { resolveChatEntryGate, CHAT_ENTRY_RETURN_TO } from '@/lib/chatEntryGate';
-import { isWallLifted, readServerGateOn, rememberServerGateOn, readGateFromResponse } from '@/lib/wallLifted';
-import { useAuth } from '@/hooks/useAuth';
-import { clearPerStorySession } from '@/lib/newStorySession';
+import { useStoryStart } from '@/hooks/useStoryStart';
 import { Character } from '@/lib/bookTypes';
 import {
   DIGITAL_PRICE_LABEL,
@@ -48,7 +41,6 @@ import { isChatPaywallCopyEnabled } from '@/lib/chatPaywallFlag';
 /* 🔴 `storybook-sample-*.jpg` 다섯 장은 **소비처가 0이 됐다**(2026-09-04). 히어로도 아래
    섹션도 이제 실제 샘플북 표지(`SAMPLE_BOOKS`)를 쓴다. 파일은 지우지 않고 남겨 뒀다 —
    지우는 것은 별도 정리의 몫이고, 되돌릴 일이 있으면 여기 주석이 자리를 알려 준다. */
-import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 /** [2026-10-08 랜딩 개편 시연] FAQ 우선 순서. */
 /** Step 3 질문 카드의 책 — 그 질문(「너도 친구가 속상해 보인 적 있어?」)이 실제로 들어 있는 샘플. 순서가 아니라 id로 잡는다. */
@@ -73,8 +65,6 @@ const HomePage = () => {
   const [theme, setTheme] = useState('');
   /* [2026-10-09 편집장] 언어 기본은 **한국어**(브라우저 언어와 무관). 영어는 첫 화면 작은 토글로 고른다. */
   const [language, setLanguage] = useState('ko');
-  /** UI에서 레벨 선택 제거 — 기본 sprout(4-6세). StoryStudio·API는 storyLevel || 'sprout' 폴백. */
-  const defaultStoryLevel = 'sprout';
   /** 책 뒤 시연 섹션 제목 — 두 절 전부가 단일 소스에서 온다(`backMatterCopy.ts` · Task 17). */
   /**
    * 랜딩 가격 실험의 군(편집장 결정 1-A, 2026-09-17) — 마운트에 한 번 읽는다. 계측(`trackFunnel`)이
@@ -172,71 +162,6 @@ const HomePage = () => {
     return cleanup;
   }, []);
 
-  // [감사 C-3] route-lazy 청크(스튜디오·미리보기) 홈 idle 프리로드 — 랜딩 첫 페인트를 막지
-  // 않으면서, 아이가 "만들기"를 누르는 시점엔 청크가 이미 캐시에 있게. import()는 모듈
-  // 캐시로 멱등이라 중복 호출 무해. 실패는 무시 — 라우트 진입 시 Suspense가 다시 시도한다.
-  useEffect(() => {
-    const preload = () => {
-      void import('./StoryStudio').catch(() => {});
-      void import('./PreviewStory').catch(() => {});
-      /* [2026-10-10 편집장 실기 «1분을 누르면 밝은 «책방으로 가요» 화면이 갑자기 뜬다»] 1분 대기 화면 청크도 미리. */
-      void import('./QuickBook').catch(() => {});
-    };
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(preload, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const t = window.setTimeout(preload, 1500); // Safari — rIC 미지원
-    return () => window.clearTimeout(t);
-  }, []);
-
-  // Sprint 3.3.1 B3 — Q1 cache warmup
-  // 의도: OpenAI prompt cache에 정적 system base를 미리 올려서 첫 질문 latency 단축.
-  // - 'sprout' 기준 warmup (4-6세가 대다수 사용자, Step 3에서 변경 가능)
-  // - 응답 무시 (.catch). 비용: 1 호출/세션. 효과: Q1 콜드 스타트 2,370ms → ~500ms (예상).
-  // - cache TTL ~5분 — 보통 사용자가 5분 내 첫 질문 도달.
-  useEffect(() => {
-    const base = import.meta.env.VITE_SUPABASE_URL;
-    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-    if (!base || !key) return;
-    // [레이트리밋 계정 축 2026-08-14] 워밍업이라 보통 세션이 없다 — 그때는
-    // `buildEdgeHeaders`가 Authorization을 생략하고, `story-questions`는
-    // `verify_jwt = false`라 그대로 통과한다(curl 실측). 로그인 상태로 재방문한
-    // 사용자는 이 호출부터 계정 축으로 잡혀 IP 공유 피해를 안 받는다.
-    void (async () => {
-    const res = await fetch(`${base}/functions/v1/story-questions`, {
-      method: 'POST',
-      headers: await buildEdgeHeaders(),
-      body: JSON.stringify({
-        previousAnswers: [],
-        currentQuestionNumber: 1,
-        totalQuestions: 10,
-        character: { name: '주인공' },
-        storyTheme: 'adventure',
-        storyLevel: 'sprout',
-      }),
-    }).catch(() => null);
-    /**
-     * 🔴 [ADR-0053 §2.5] **응답을 더 이상 통째로 버리지 않는다** — 게이트 상태 하나만 받는다.
-     *
-     * 로그인 벽을 걷어도 되는지는 **Edge 시크릿** `CHAT_PAYWALL_Q3`가 정하는데 프런트는 그것을
-     * 모른다(`VITE_CHAT_PAYWALL_Q3`는 문구 플래그라 별개다). 프런트 플래그만 보고 걷으면
-     * 「프런트 ON + Edge 미설정」에서 **Q5~Q10이 무인증·무료**로 열린다.
-     *
-     * 이 warmup이 그것을 물어보기에 가장 좋은 자리다 — **이미 홈 진입마다 돌고**, 아이가
-     * "시작하기"를 누르기 전에 끝나며, 새 왕복을 하나도 더하지 않는다.
-     *
-     * 실패·미도달은 **미확인**으로 남고 그러면 벽이 유지된다(fail-closed = 오늘 동작).
-     * 그래서 여기서 아무것도 던지지 않고, warmup 본래 목적(프롬프트 캐시)도 그대로다.
-     */
-    if (res?.ok) {
-      try {
-        rememberServerGateOn(readGateFromResponse(await res.json()));
-      } catch { /* 본문 파싱 실패 = 미확인 = 벽 유지 */ }
-    }
-    })();
-  }, []);
-
   // 스텝 전환(1↔2) 시 생성 카드를 상단으로 스크롤 (이전 스텝 스크롤 위치 때문에 다음 스텝이 아래에서 보이는 것 방지)
   const stepMountedRef = useRef(false);
   useEffect(() => {
@@ -244,98 +169,7 @@ const HomePage = () => {
     creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [step]);
 
-  const { isLoggedIn, loading: authLoading } = useAuth();
-  /**
-   * 세션 해석이 끝나기 전에 시작을 누른 경우의 **예약**. 죽은 버튼으로 만들지 않고,
-   * 확정되는 즉시 아래 effect가 이어서 진행한다(결제 시트의 `payModalPendingRef`와 같은 문법).
-   */
-  const pendingStartRef = useRef<{ finalTheme: string; finalLanguage: string } | null>(null);
-
-  const handleStartStory = useCallback((finalTheme: string, finalLanguage: string, characterOverride?: Character, mode: 'together' | 'quick' = 'together') => {
-    const character = characterOverride ?? characterState;
-    // 클릭 제스처에서 오디오 언락 — SPA라 플래그가 라우트 전환을 넘어 유지 → Q1 버블부터 자동재생 허용
-    unlockAudioOnGesture();
-    // 이야기 1권 범위 세션 키 정리 — navigate **전에** 해야 한다.
-    // StoryStudio가 `useState(() => sessionStorage.getItem('hasPaid'))`로 마운트 시 1회 읽으므로,
-    // 여기서 지우지 않으면 1권 결제 후 같은 탭의 2권째가 Q4 티저를 스킵하고
-    // 20장 전부 잠금해제로 열린다(2026-07-26 감사 P0-5).
-    const { abandonedPreview } = clearPerStorySession(
-      typeof sessionStorage !== 'undefined' ? sessionStorage : undefined,
-    );
-    /**
-     * [페이월 위치 결정 2026-08-13] 미리보기까지 갔는데 결제 없이 **또 새 이야기를 만든다**.
-     *
-     * 여기가 유일한 발화 지점인 이유: `clearPerStorySession` 호출부는 둘이지만
-     * `MyLibrary`의 것은 `handleContinue`(이어하기)라 **새 챗이 아니다.** 거기서도 쏘면
-     * 같은 책을 이어보러 간 사람이 이탈로 잡혀, 이 지표가 답하려던 질문이 오염된다.
-     */
-    if (abandonedPreview) trackFunnel('new_chat_after_preview');
-    // 시드를 클릭 시점에 확정해 state로 전달 — Q1 텍스트가 여기서 결정되므로 오디오 선주문 가능
-    // [QA] URL ?seed=0..3이면 고정(시드별 재현), 없으면 기존 랜덤
-    const variationSeed = seedFromSearch(window.location.search) ?? Math.floor(Math.random() * 4);
-    /* 챗 첫 질문 목소리 선주문은 B(챗)에서만 — A는 챗을 안 연다. */
-    if (mode === 'together') prefetchQ1Voice({ character, theme: finalTheme, level: defaultStoryLevel, variationSeed, language: finalLanguage });
-    // 선택값을 세션에도 남긴다 — `location.state`는 그 history 항목의 **메모리**라
-    // 다른 사이트(로그인 등)를 거쳐 돌아오면 사라지고, StoryStudio가 "캐릭터를 찾을 수
-    // 없습니다"로 홈에 튕긴다. 지금도 `/story-studio/new` 직접 진입에서 재현된다.
-    savePendingStoryStart(
-      { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel, variationSeed },
-      typeof sessionStorage !== 'undefined' ? sessionStorage : undefined,
-      Date.now(),
-    );
-    // [계측] 챗 진입 **시도**. 게이트 판정 전에 찍어야 게이트 on/off 양쪽에서 같은 뜻이 된다
-    // — 판정 후에 찍으면 게이트가 켜진 순간 분모 자체가 줄어 전후 비교가 불가능해진다.
-    trackFunnel('story_start_clicked');
-    /**
-     * [2026-10-09 부모 1분 모드(A)] 「지금 바로 동화 받기」 — 챗(과 그 앞의 로그인 게이트)을 건너뛰고 «만드는 중» 화면으로.
-     * 로그인은 결제할 때 받는다(편집장 결정 ②). `story_start_clicked`는 두 입구 모두 센다 — 퍼널 분모가 같아야 비교된다.
-     */
-    trackFunnel(mode === 'quick' ? 'quick_mode_chosen' : 'together_mode_chosen');
-    if (mode === 'quick') {
-      navigate('/quick');
-      return;
-    }
-    // ── 채팅 진입 로그인 게이트 (조건 없음 — ADR-0031 §5) ──
-    // 저장되는 것은 로그인한 사람만 — 여기서 막으면 만들어지는 모든 것이 처음부터
-    // 복구 가능한 계정에 붙는다. 선택값은 바로 위에서 이미 세션에 저장했으므로
-    // 로그인 왕복 후 StoryStudio가 복원한다(pendingStoryStart).
-    // `wait`는 세션 해석 중 — 판정을 미루지 않으면 **이미 로그인한 사람이 로그인 화면으로 튕긴다**.
-    // [ADR-0053] 벽 제거는 **프런트 플래그 AND 서버 확인**일 때만(fail-closed) — `wallLifted.ts`.
-    const gate = resolveChatEntryGate({
-      authLoading,
-      isLoggedIn,
-      wallLifted: isWallLifted({
-        frontFlag: isChatPaywallCopyEnabled(),
-        serverGateOn: readServerGateOn(),
-      }),
-    });
-    if (gate === 'wait') { pendingStartRef.current = { finalTheme, finalLanguage }; return; }
-    if (gate === 'login') {
-      // [계측] story_start_clicked 대비 비율 = 게이트 비용. 이게 없으면 "챗 시작이 줄었다"를
-      // 게이트 탓인지 다른 이유인지 구분할 수 없다.
-      trackFunnel('chat_gate_blocked');
-      navigate(`/login?returnTo=${encodeURIComponent(CHAT_ENTRY_RETURN_TO)}`);
-      return;
-    }
-    // [폐지 2026-08-05 편집장] 여기 있던 **입장 로고음 ①**("별가루 상승")을 뺀다.
-    //   챗에 들어서는 순간은 이미 **무대 BGM**(useBgm, 테마별 곡)이 열어 준다. 그 위에
-    //   5음계 상승이 겹치면서 "세계에 들어왔다" 하나를 두 소리가 나눠 말하고 있었다 —
-    //   팔레트 자기 규칙(한 사건에 한 소리)에 어긋난다. 계속 울리는 배경음을 남기고,
-    //   한 번 울고 마는 효과음을 뺀다. 되살릴 땐 git 이력에 레시피가 있다.
-    //   ⚠️ 이 자리는 "게이트 통과 뒤"라는 계약이 붙어 있던 곳이다(한 클릭 = 한 번).
-    //      다시 소리를 넣는다면 반드시 이 위치여야 한다.
-    navigate('/story-studio/new', {
-      state: { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel, variationSeed },
-      // storyBible 제거 — StoryStudio가 랜덤 스타일로 구성 + 초상 백그라운드 생성
-    });
-  }, [navigate, characterState, authLoading, isLoggedIn]);
-  // 세션이 확정되면 예약된 시작을 이어서 진행한다(체감 지연 없이).
-  useEffect(() => {
-    if (authLoading || !pendingStartRef.current) return;
-    const p = pendingStartRef.current;
-    pendingStartRef.current = null;
-    handleStartStory(p.finalTheme, p.finalLanguage);
-  }, [authLoading, handleStartStory]);
+  const { startStory: handleStartStory } = useStoryStart();
 
   const handleBackToStep1 = useCallback(() => setStep(1), []);
 
@@ -568,7 +402,7 @@ const HomePage = () => {
                   회색 15/18px → 밝은 글씨 굵게 17/22px + 핵심 낱말 금빛. 배지(회색·작게)와 위계가 갈린다. */}
               <p className="mt-3 text-center sm:text-left text-[17px] sm:text-[22px] font-semibold tracking-tight text-foreground break-keep animate-fade-in motion-reduce:animate-none" style={{ animationDelay: '300ms', animationFillMode: 'backwards' }}>
                 {/* [2026-10-10 편집장 «너무 길다»] 두 줄 → 한 줄. 이어서 편집장 문구 확정(책 끝 질문은 둘이라 «하나면»을 뺐다). */}
-                책 끝 <span className="text-primary">속마음 질문</span>으로, <span className="text-primary">아이 속마음</span>을 들어요.
+                책 끝 <span className="text-primary">대화 카드</span>로, <span className="text-primary">아이 속마음</span>을 들어요.
               </p>
 
               {/* 🔴 [2026-10-06 편집장 4차] 여기 있던 한 줄(「이야기를 만들고 나면, 우리 아이
@@ -759,7 +593,10 @@ const HomePage = () => {
                     제목 아래에 아래를 보라는 화살표(살짝 튐 · 움직임 줄이기면 정지)를 둔다. */}
                 <div className="lg:hidden mt-14 mb-5 flex flex-col items-center text-center">
                   {/* [2026-10-10 편집장 «더 후킹한 말 없나»] «지금 만들어 볼까요?»(권유) → 바로 위 지우 대답을 본 직후의 **궁금증**으로 잇는다. */}
-                  <h2 className="font-sans text-2xl font-bold tracking-tight text-foreground break-keep">우리 아이는 뭐라고 대답할까요?</h2>
+                  {/* [2026-10-10 편집장 «질문 두 개가 연달아 나와 연결이 이상하다 — 질문 말고 다른 형식으로»] 제목은 선언 한 줄,
+                      질문은 아래 카드(«우리 아이, 어떤 아이로 크면 좋겠어요?») 하나만. «마음이 자라는»이 키우고 싶은 모습과 속마음을 잇는다. */}
+                  {/* [2026-10-10 편집장 «모바일은 «아이 마음이 자라는 동화»만»] 데스크탑(토글 줄 왼쪽)은 두 줄 그대로. */}
+                  <h2 className="font-sans text-2xl font-bold tracking-tight text-foreground break-keep">아이 마음이 자라는 동화</h2>
                   {/* [2026-10-10 편집장] 위 히어로에 있던 배지 세 장(폰) — 문구·아이콘은 데스크탑 배지와 같다. */}
                   <div className="mt-2 flex flex-wrap justify-center gap-x-2.5 gap-y-1.5 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1.5"><Clock className="w-4 h-4 text-primary-ink" aria-hidden />1분 안에 완성</span>
@@ -770,9 +607,11 @@ const HomePage = () => {
                 </div>
                 {/* [2026-10-10 편집장 «데스크탑은 어떻게?»] 폰의 궁금증 제목을 데스크탑에선 토글 줄 왼쪽 한 줄로 — 왼쪽 데모 → 오른쪽 카드를 잇는다. */}
                 <div className="mb-2 flex items-center justify-end lg:justify-between gap-3">
-                  <p className="hidden lg:block text-lg xl:text-xl font-bold tracking-tight text-foreground break-keep">
-                    우리 아이는 뭐라고 대답할까요?
-                  </p>
+                  <div className="hidden lg:block">
+                    <p className="text-lg xl:text-xl font-bold tracking-tight text-foreground break-keep">
+                      아이 마음이 자라는 동화,<br />지금 만들어요
+                    </p>
+                  </div>
                   <StartLangToggle language={language} setLanguage={setLanguage} />
                 </div>
                 {step === 1 && (
@@ -909,7 +748,7 @@ const HomePage = () => {
                 {([
                   ['아이 이름과 모습을 골라요', '사진을 넣으면 우리 아이 얼굴로 그려요(선택). 아이가 바로 그 책의 주인공이 돼요.'],
                   ['동화를 받아요', null],
-                  ['마지막 장에서 속마음을 나눠요', '완성된 책 끝에 속마음 질문이 있어요. 부모님은 아이 대답을 들으면 돼요.'],
+                  ['마지막 장에서 대화 카드로 이야기 나눠요', '완성된 책 끝에 책 전용 대화 카드가 있어요. 부모님은 아이 대답을 들으면 돼요.'],
                 ] as const).map(([t, d], n) => (
                   <li key={t} className="flex gap-3 rounded-2xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/50 md:flex-col">
                     <span aria-hidden className="step-badge grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[hsl(var(--peach)/.5)] text-sm font-bold text-primary-ink">{n + 1}</span>
