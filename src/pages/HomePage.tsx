@@ -778,7 +778,8 @@ const HomePage = () => {
       {/* [2026-10-10 편집장 «폰에서 샘플이 ①② 카드에 너무 붙어 답답하다 — 샘플이란 게 더 분명히, 완전히 새로운 섹션처럼»]
           폰에서는 샘플을 히어로에서 빼 **자기 섹션**(다른 바탕 띠 + 제목)으로 둔다. 표지 부채(겹침·기울임)는 그대로 —
           겹침은 문제가 아니었다(편집장). [2026-10-10] 데스크탑도 같은 섹션을 쓴다(표지만 크게). */}
-      <section className="border-y border-border/50 bg-[hsl(var(--muted)/0.45)] px-4 py-12 lg:py-16" aria-label="샘플 동화책">
+      {/* [2026-10-10 편집장 «위아래만 선이 있는 게 이상하다»] 선(border-y)을 걷고 바탕이 위아래로 스며드는 띠로 — 가장자리 없이 «다른 칸»만 남긴다. */}
+      <section className="bg-[linear-gradient(to_bottom,transparent,hsl(var(--muted)/0.55)_22%,hsl(var(--muted)/0.55)_78%,transparent)] px-4 py-14 lg:py-20" aria-label="샘플 동화책">
         <div className="mx-auto flex max-w-md lg:max-w-3xl flex-col items-center text-center">
           <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-bold text-primary">샘플 동화책</span>
           <h2 className="mt-3 font-sans text-2xl lg:text-3xl font-bold tracking-tight text-foreground break-keep">
