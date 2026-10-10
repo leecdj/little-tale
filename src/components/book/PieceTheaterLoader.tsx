@@ -33,7 +33,8 @@
  *   1개뿐이다 — 페인트는 하되 레이아웃은 건드리지 않는 작은 글자 영역이다(CDP 실측).
  *   filter·box-shadow 애니메이션은 쓰지 않는다(레이어 재래스터화 — tailwind piece-flare 주석).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { chatShellCopy } from "@/lib/chatShellCopy";
 import { cn } from "@/lib/utils";
 import { choiceCardArt, nextImgRetryDelayMs } from "@/lib/choiceCardArt";
 import { cardTone } from "@/lib/cardTone";
@@ -237,23 +238,20 @@ interface PieceTheaterProps {
   theme?: string;
 }
 
-/** 대기 상태 — 피치 마법진 위를 조각들이 공전한다. 부모 컨테이너는 relative (absolute inset-0). */
-export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
-  const shown = pieces.slice(0, THEATER_MAX_PIECES);
-  const { revealed, onSettled } = useSetReveal(shown.length);
+/** 마법 무대(조각 0장)의 궤도 별 — 조각 자리를 대신한다. */
+const ORBIT_STARS = [0, 1, 2, 3, 4, 5];
+
+/** 무대 바탕 색면 — 조각 극장과 마법 무대(조각 0장)가 같은 빛을 쓴다. */
+const STAGE_BG =
+  "radial-gradient(circle at 50% 45%, hsl(var(--peach) / 0.55), transparent 58%)," +
+  "radial-gradient(circle at 18% 88%, hsl(var(--lilac) / 0.4), transparent 45%)," +
+  "radial-gradient(circle at 84% 14%, hsl(var(--sky) / 0.3), transparent 42%)," +
+  "linear-gradient(160deg, hsl(var(--paper)), hsl(var(--background)))";
+
+/** 무대 연출(오라·빛훑기·별가루·물결·빛 고리·심장) — 조각을 뺀 나머지 전부. */
+function StageBackdrop() {
   return (
-    <div
-      className="absolute inset-0 overflow-hidden"
-      style={{
-        background:
-          "radial-gradient(circle at 50% 45%, hsl(var(--peach) / 0.55), transparent 58%)," +
-          "radial-gradient(circle at 18% 88%, hsl(var(--lilac) / 0.4), transparent 45%)," +
-          "radial-gradient(circle at 84% 14%, hsl(var(--sky) / 0.3), transparent 42%)," +
-          "linear-gradient(160deg, hsl(var(--paper)), hsl(var(--background)))",
-      }}
-      aria-live="polite"
-      role="status"
-    >
+    <>
       {/* 안개 오라 — 무대보다 큰 색면이 천천히 돌며 숨쉰다. blur 필터 대신 부드러운 gradient stop */}
       <span
         aria-hidden
@@ -374,6 +372,104 @@ export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
           boxShadow: "0 0 14px 5px hsl(var(--gold) / 0.75), 0 0 34px 14px hsl(var(--peach) / 0.5)",
         }}
       />
+    </>
+  );
+}
+
+/** 대기 문구 자리 — 빛 받침 + 왼→오 빛훑기 글자. 조각 극장·마법 무대 공용. */
+function StageCaption({ text }: { text: string }) {
+  return (
+    <>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
+        style={{ background: "radial-gradient(70% 100% at 50% 100%, hsl(var(--paper) / 0.92), transparent 72%)" }}
+      />
+      <p className="absolute inset-x-2 bottom-3 z-10 text-center text-sm font-extrabold tracking-tight break-keep">
+        <span
+          className="animate-piece-caption bg-clip-text text-transparent motion-reduce:animate-none"
+          style={{
+            backgroundImage:
+              "linear-gradient(100deg, hsl(var(--foreground) / 0.9) 0 38%, hsl(var(--primary)) 48%, hsl(var(--gold)) 54%, hsl(var(--foreground) / 0.9) 64% 100%)",
+            backgroundSize: "260% 100%",
+          }}
+        >
+          {text}
+        </span>
+      </p>
+    </>
+  );
+}
+
+/**
+ * [2026-10-11 편집장 «사진 책은 조각 방식이 아닌데 — 그렇다면 좀 더 화려하게»] 조각 0장(사진으로 만든 책·DB 재열람·공유 뷰어)의
+ * 그림 대기 — 종전 하프톤 점(ImageGenLoader)이 너무 수수했다. 조각 극장과 **같은 마법 무대**에서 조각만 빼고,
+ * 글자는 기존 로더의 단계 문구(스케치·색칠·마무리)를 돌린다(조각 극장 문구 «조각들이…»는 조각이 없으니 거짓).
+ */
+export const MagicStageLoader = ({ language }: { language?: string }) => {
+  const stages = useMemo(() => {
+    const c = chatShellCopy(language);
+    return [c.sketching, c.coloring, c.finishing];
+  }, [language]);
+  const [stage, setStage] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setStage((s) => (s + 1) % stages.length), 1800);
+    return () => window.clearInterval(id);
+  }, [stages.length]);
+  return (
+    <div className="absolute inset-0 overflow-hidden" style={{ background: STAGE_BG }} aria-live="polite" role="status">
+      <StageBackdrop />
+      {/* 조각 자리에 금빛 별 6개가 같은 궤도를 돈다 — 가운데 심장만 두면 무대가 비어 «기다림»으로 읽힌다. */}
+      {ORBIT_STARS.map((k) => (
+        <span
+          key={k}
+          aria-hidden
+          className="absolute inset-0 animate-piece-tour motion-reduce:hidden"
+          style={{ animationDelay: `${-(TOUR_MS / ORBIT_STARS.length) * k}ms` }}
+        >
+          <span
+            className="absolute block animate-piece-flare"
+            style={{
+              left: `${ORBIT.cx - 4.5}%`,
+              top: `${ORBIT.cy - 4.5}%`,
+              width: "9%",
+              height: "9%",
+              animationDelay: `${(PULSE_MS / ORBIT_STARS.length) * k}ms`,
+            }}
+          >
+            <span
+              className="block h-full w-full"
+              style={{
+                clipPath: SPARKLE_CLIP,
+                background: "radial-gradient(circle, hsl(var(--paper)), hsl(var(--gold)) 45%, hsl(var(--peach)) 80%)",
+              }}
+            />
+          </span>
+        </span>
+      ))}
+      <StageCaption text={stages[stage]} />
+    </div>
+  );
+};
+
+/** 대기 상태 — 피치 마법진 위를 조각들이 공전한다. 부모 컨테이너는 relative (absolute inset-0). */
+export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
+  const shown = pieces.slice(0, THEATER_MAX_PIECES);
+  const { revealed, onSettled } = useSetReveal(shown.length);
+  return (
+    <div
+      className="absolute inset-0 overflow-hidden"
+      style={{
+        background:
+          "radial-gradient(circle at 50% 45%, hsl(var(--peach) / 0.55), transparent 58%)," +
+          "radial-gradient(circle at 18% 88%, hsl(var(--lilac) / 0.4), transparent 45%)," +
+          "radial-gradient(circle at 84% 14%, hsl(var(--sky) / 0.3), transparent 42%)," +
+          "linear-gradient(160deg, hsl(var(--paper)), hsl(var(--background)))",
+      }}
+      aria-live="polite"
+      role="status"
+    >
+      <StageBackdrop />
       {/* 조각 순회 — 카드마다 무대 크기 상자 하나. 회전이 없어 카드는 항상 수평이다(모듈 주석) */}
       {shown.map((piece, i) => (
         <span

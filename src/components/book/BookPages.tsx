@@ -21,8 +21,7 @@ import { ChevronDown, Lock, RefreshCw } from "lucide-react";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 import { Button } from "@/components/ui/button";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
-import { ImageGenLoader } from "@/components/ImageGenLoader";
-import { PieceTheaterLoader, PieceGatherOverlay } from "@/components/book/PieceTheaterLoader";
+import { PieceTheaterLoader, PieceGatherOverlay, MagicStageLoader } from "@/components/book/PieceTheaterLoader";
 import { GameGlyph } from "@/components/GameGlyph";
 import { PaywallCtaPanel } from "@/components/PaywallGate";
 import { authorLetter } from "@/lib/authorLetter";
@@ -197,7 +196,7 @@ export const ImagePage = forwardRef<HTMLDivElement, {
         ) : page.isGeneratingImage ? (
           <div className="relative w-full h-full">
             {/* [조각 극장] 아이의 조각이 있으면 극장, 없으면(DB 재열람·공유 뷰어) 기존 로더 — 회귀 0 */}
-            {pieces && pieces.length > 0 ? <PieceTheaterLoader pieces={pieces} theme={theme} /> : <ImageGenLoader />}
+            {pieces && pieces.length > 0 ? <PieceTheaterLoader pieces={pieces} theme={theme} /> : <MagicStageLoader />}
           </div>
         ) : page.imageUrl ? (
           /* [B] 삽화 도착 연출 — 자리표시(ImageGenLoader)에서 그림으로 **툭** 바뀌던 순간을
@@ -484,7 +483,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
             </div>
           ) : page.isGeneratingImage ? (
             /* [조각 극장] ImagePage와 같은 분기 — 조각 있으면 극장, 없으면 기존 로더(회귀 0) */
-            pieces && pieces.length > 0 ? <PieceTheaterLoader pieces={pieces} theme={theme} /> : <ImageGenLoader />
+            pieces && pieces.length > 0 ? <PieceTheaterLoader pieces={pieces} theme={theme} /> : <MagicStageLoader />
           ) : page.imageUrl ? (
             /* [B] 모바일 펼침(SpreadPage)도 같은 도착 연출 — 위 ImagePage 주석 참조 */
             <>
@@ -729,7 +728,7 @@ export const CoverPage = forwardRef<
              계약이고(PieceTheaterLoader 머리말), 그 위에 제목까지 얹으면 작은 정사각
              화면에 글이 둘이 된다 — 그 파일이 이미 한 번 빼낸 결함이다. */
           <div className="absolute inset-0">
-            {pieces && pieces.length > 0 ? <PieceTheaterLoader pieces={pieces} theme={theme} /> : <ImageGenLoader language={language} />}
+            {pieces && pieces.length > 0 ? <PieceTheaterLoader pieces={pieces} theme={theme} /> : <MagicStageLoader language={language} />}
           </div>
         ) : (
           <div

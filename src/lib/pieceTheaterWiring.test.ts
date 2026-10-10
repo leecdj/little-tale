@@ -35,7 +35,8 @@ test("🔴 [배선①] 생성 대기 세 곳 모두 조각 유무로 극장/기�
   /* ⚠️ 여는 태그만 센다 — 표지는 `<ImageGenLoader language={language} />`로 **언어를 넘긴다**
      (단계 문구가 아이가 읽는 말이라 책 언어를 따라야 한다). `<ImageGenLoader />` 리터럴로
      세면 표지가 폴백을 갖고도 **0으로 세어져** 가드가 거짓 초록이 된다. */
-  const fallbacks = (bookPages.match(/<ImageGenLoader[\s/]/g) ?? []).length;
+  /* [2026-10-11] 조각 0장 폴백은 하프톤 점(ImageGenLoader) → 마법 무대(MagicStageLoader)로 화려해졌다 — 둘 다 폴백으로 센다. */
+  const fallbacks = (bookPages.match(/<(?:ImageGenLoader|MagicStageLoader)[\s/]/g) ?? []).length;
   assert.equal(fallbacks, 3, `기존 로더 폴백이 ${fallbacks}곳 — 조각 0장 경로(재열람·공유)가 죽으면 안 된다`);
 });
 

@@ -35,7 +35,7 @@ import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE, IMM
 import { DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { CHARACTER_REVEAL_TEXT } from "@/lib/characterRevealCopy";
 import { PageStrip } from "@/components/book/PageStrip";
-import { PieceTheaterLoader, PieceGatherOverlay } from "@/components/book/PieceTheaterLoader";
+import { PieceTheaterLoader, PieceGatherOverlay, MagicStageLoader } from "@/components/book/PieceTheaterLoader";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
 import type { TheaterPiece } from "@/lib/pieceTheater";
 import { STORYBOOK_PAGE_COUNT, FREE_PREVIEW_PAGES, APPENDIX_PAGE_COUNT, WORDPLAY_SLOTS_WITH_TALK } from "@/lib/storyConstants";
@@ -855,6 +855,9 @@ const TheaterHarness = () => {
               <PieceGatherOverlay pieces={pieces} theme="adventure" />
             </div>
           )}
+        </div>
+        <div data-magic-stage className="relative aspect-square w-[22rem] max-w-full overflow-hidden rounded-xl border border-border/60 bg-card">
+          <MagicStageLoader />
         </div>
         <div className="relative aspect-square w-[16rem] max-w-full overflow-hidden rounded-xl border border-border/60 bg-card">
           <ImageGenLoader />
