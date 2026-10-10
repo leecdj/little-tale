@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Camera, X } from "lucide-react";
+import { Camera, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,9 @@ import { START_COPY, type StartLang } from "@/lib/landingStartCopy";
  *
  * 순서: 칸을 누른다 → **동의 창**(보호자 확인 체크 + 쓰는 법 세 줄) → 폰의 사진 고르기(앨범·카메라) →
  *       폰 안에서 줄이고 다시 그린다(EXIF 제거) → 칸에 미리보기 + 빼기(×).
+ * [2026-10-10 편집장 «다른 곳은 사진을 어떻게 찍어야 하는지 예시 사진과 함께 가이드를 준다»] 같은 창 맨 위에 **사진 가이드**
+ *   (좋은 예 1 + 피할 예 3 + 한 줄 요령). 예시 사진은 **AI로 만든 가상의 아이**다(실존 인물 아님 — `public/assets/photo-guide/`).
+ *   가이드는 매번 보이게 창을 항상 연다 — 한 번 켠 체크는 이 화면에 있는 동안 켜진 채로 남는다.
  * 개인정보보호법 22조의2 — 만 14세 미만 아동 정보는 법정대리인 동의. 동의는 사진을 고르기 **전**에 받는다.
  * 🔴 사진은 이 컴포넌트 밖으로 아직 나가지 않는다(엔진 미정 — `childPhotoFlag.ts`). 세션·DB에도 쓰지 않는다.
  */
@@ -28,7 +31,6 @@ export function ChildPhotoSlot({
   const [consentOpen, setConsentOpen] = useState(false);
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [consented, setConsented] = useState(false);
 
   const openPicker = () => inputRef.current?.click();
 
@@ -69,7 +71,7 @@ export function ChildPhotoSlot({
         <button
           type="button"
           disabled={busy}
-          onClick={() => (consented ? openPicker() : setConsentOpen(true))}
+          onClick={() => setConsentOpen(true)}
           className={cn(
             "flex h-full min-h-[120px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary/60 bg-primary/5 px-2 text-center",
             "transition-colors hover:bg-primary/10 active:scale-[.98] disabled:opacity-60",
@@ -84,10 +86,39 @@ export function ChildPhotoSlot({
       <Dialog open={consentOpen} onOpenChange={setConsentOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>{copy.consentTitle}</DialogTitle>
-            <DialogDescription className="sr-only">{copy.consentTitle}</DialogDescription>
+            <DialogTitle>{copy.photoDialogTitle}</DialogTitle>
+            <DialogDescription className="sr-only">{copy.guideTitle}</DialogDescription>
           </DialogHeader>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm text-foreground break-keep">
+          <section aria-label={copy.guideTitle}>
+            <p className="text-sm font-bold text-foreground break-keep">{copy.guideTitle}</p>
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
+              {(["good", "dark", "blurry", "far"] as const).map((k, i) => {
+                const good = k === "good";
+                return (
+                  <figure key={k} className="flex flex-col items-center gap-1">
+                    <div className={cn("relative w-full overflow-hidden rounded-lg", good ? "ring-2 ring-emerald-500" : "ring-1 ring-border")}>
+                      <img src={`/assets/photo-guide/${k}.webp`} alt="" aria-hidden className="aspect-square w-full object-cover" />
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full text-white",
+                          good ? "bg-emerald-500" : "bg-rose-500",
+                        )}
+                      >
+                        {good ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <X className="h-3.5 w-3.5" strokeWidth={3} />}
+                      </span>
+                    </div>
+                    <figcaption className={cn("text-[11px] font-bold break-keep", good ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
+                      {good ? copy.guideGood : copy.guideBad[i - 1]}
+                    </figcaption>
+                  </figure>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground break-keep">{copy.guideTips}</p>
+          </section>
+          <p className="mt-1 text-sm font-bold text-foreground break-keep">{copy.consentTitle}</p>
+          <ul className="-mt-1 list-disc space-y-1.5 pl-5 text-sm text-foreground break-keep">
             {copy.consentItems.map((t) => <li key={t}>{t}</li>)}
           </ul>
           <label className="mt-1 flex items-center gap-2 text-sm font-bold">
@@ -98,7 +129,7 @@ export function ChildPhotoSlot({
             <Button
               variant="hero"
               disabled={!checked}
-              onClick={() => { setConsented(true); setConsentOpen(false); openPicker(); }}
+              onClick={() => { setConsentOpen(false); openPicker(); }}
             >
               {copy.consentPick}
             </Button>

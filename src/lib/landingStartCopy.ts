@@ -31,6 +31,11 @@ export const START_COPY = {
     photoHint: '선택 · 아이 얼굴로 그려요',
     photoAlt: '넣은 아이 사진',
     photoRemove: '사진 빼기',
+    photoDialogTitle: '아이 사진 넣기',
+    guideTitle: '이런 사진이 가장 닮게 나와요',
+    guideGood: '좋아요',
+    guideBad: ['어두워요', '흐려요', '너무 멀어요'],
+    guideTips: '정면 · 얼굴이 크게 · 아이 혼자 · 모자·선글라스 없이',
     consentTitle: '아이 사진은 이렇게 써요',
     consentItems: [
       '주인공 그림을 그리는 데만 써요.',
@@ -64,6 +69,11 @@ export const START_COPY = {
     photoHint: 'Optional · we draw your child',
     photoAlt: 'Your child photo',
     photoRemove: 'Remove photo',
+    photoDialogTitle: "Add your child's photo",
+    guideTitle: 'Photos like this look most like your child',
+    guideGood: 'Good',
+    guideBad: ['Too dark', 'Blurry', 'Too far'],
+    guideTips: 'Facing the camera · face fills the frame · child alone · no hat or sunglasses',
     consentTitle: 'How we use your photo',
     consentItems: [
       'Only to draw the storybook hero.',
