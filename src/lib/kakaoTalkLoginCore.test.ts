@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { inAppBrowserName, isMobileUA, isOurKakaoAuthorizeUrl, parseKakaoAuthorize } from "./kakaoTalkLoginCore.ts";
+import { inAppBrowserName, isMobileUA, isOurKakaoAuthorizeUrl, parseKakaoAuthorize, shouldHandOffToKakaoTalk } from "./kakaoTalkLoginCore.ts";
 
 const IPHONE_SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const IG_IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0.0.0";
@@ -39,4 +39,15 @@ test("중계는 우리 Supabase의 카카오 authorize만 받는다", () => {
   assert.equal(isOurKakaoAuthorizeUrl("https://your-project-ref.supabase.co/auth/v1/authorize?provider=google", hosts), false);
   assert.equal(isOurKakaoAuthorizeUrl("https://evil.supabase.co/auth/v1/authorize?provider=kakao", hosts), false);
   assert.equal(isOurKakaoAuthorizeUrl("http://littletale.supabase.co/auth/v1/authorize?provider=kakao", hosts), false);
+});
+
+test("카카오톡으로 넘기는 건 폰 브라우저에서만 — 인스타 앱 안은 그 자리에서(사파리로 튕기지 않게)", () => {
+  const IG = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22A3354 Instagram 350.0.0.0.0 (iPhone15,2; iOS 18_0; ko_KR)";
+  const TALK = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.8.5";
+  const ANDROID_FB = "Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/450.0]";
+  assert.equal(shouldHandOffToKakaoTalk(IPHONE_SAFARI), true);
+  assert.equal(shouldHandOffToKakaoTalk(IG), false);
+  assert.equal(shouldHandOffToKakaoTalk(TALK), false);
+  assert.equal(shouldHandOffToKakaoTalk(ANDROID_FB), false);
+  assert.equal(shouldHandOffToKakaoTalk("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15"), false);
 });

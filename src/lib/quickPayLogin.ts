@@ -11,7 +11,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { markTermsConsentPending, clearPendingTermsConsent } from "@/lib/pendingTermsConsent";
 import { handOffToKakaoTalk } from "@/lib/kakaoTalkLogin";
-import { isMobileUA, KAKAO_TALK_DIRECT_ENABLED } from "@/lib/kakaoTalkLoginCore";
+import { shouldHandOffToKakaoTalk, KAKAO_TALK_DIRECT_ENABLED } from "@/lib/kakaoTalkLoginCore";
 import { QUICK_PAY_AUTO_KEY } from "@/lib/quickPayAuto";
 
 /**
@@ -24,7 +24,7 @@ export async function startKakaoForQuickPay(returnPath: string): Promise<boolean
   markTermsConsentPending(store, Date.now());
   const redirectTo = `${window.location.origin}${returnPath}`;
   try {
-    if (KAKAO_TALK_DIRECT_ENABLED && isMobileUA(navigator.userAgent)) {
+    if (KAKAO_TALK_DIRECT_ENABLED && shouldHandOffToKakaoTalk(navigator.userAgent)) {
       const { data: talk, error: talkErr } = await supabase.auth.signInWithOAuth({
         provider: "kakao", options: { redirectTo, skipBrowserRedirect: true },
       });
