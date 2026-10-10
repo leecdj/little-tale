@@ -104,7 +104,7 @@ test("도움말은 접혀 있고, 펼치면 두 행 + 칩 3 — 질문 노드는
   expect(screen.getByTestId("talk-help-body")).toBeTruthy();
   expect(screen.getAllByRole("button", { pressed: false }).length).toBeGreaterThanOrEqual(3);
   fireEvent.click(screen.getByRole("button", { name: "모른다고 하면" }));
-  expect(screen.getByTestId("talk-follow").textContent).toContain("누구를 도와주고 싶어?");
+  expect(screen.getByTestId("talk-follow").textContent).toContain("언제 그랬는지 말해 줄래?");
   expect(screen.getByTestId("talk-follow").getAttribute("aria-live")).toBe("polite");
   expect(screen.getByTestId("talk-ask").isSameNode(ask)).toBe(true);
 });
@@ -195,13 +195,13 @@ test("배경 탭 → 닫힘 · 닫기 버튼 → 닫힘 · 칩 선택 상태는 
   render(<TalkPage {...narrowBase} />);
   fireEvent.click(screen.getByRole("button", { name: /부모님을 위한 도움말/ }));
   fireEvent.click(screen.getByRole("button", { name: "모른다고 하면" }));
-  expect(screen.getByTestId("talk-follow").textContent).toContain("누구를 도와주고 싶어?");
+  expect(screen.getByTestId("talk-follow").textContent).toContain("언제 그랬는지 말해 줄래?");
 
   fireEvent.click(screen.getByTestId("talk-help-sheet-scrim"));
   expect(screen.queryByTestId("talk-help-sheet")).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: /부모님을 위한 도움말/ }));
-  expect(screen.getByTestId("talk-follow").textContent).toContain("누구를 도와주고 싶어?");
+  expect(screen.getByTestId("talk-follow").textContent).toContain("언제 그랬는지 말해 줄래?");
 
   fireEvent.click(screen.getByRole("button", { name: "닫기" }));
   expect(screen.queryByTestId("talk-help-sheet")).toBeNull();
