@@ -84,8 +84,9 @@ export const SHORT_CHROME_PX = 165;
  *    두 곳의 숫자를 대조해 어긋나면 붉는다. 언젠가 그 파일을 열 일이 있으면 이쪽을 import하게
  *    바꾸고 그 테스트를 지운다.
  */
-/** [2026-10-08] 크게 보기(세로 폰)에 제목+X 바(52px)가 생겼다 — `PreviewStory`의 `IMMERSIVE_BAR_PX`와 같은 값. */
-export const IMMERSIVE_CHROME = { headerPx: 52, bottomBarPx: 70, mainPaddingPx: 8 } as const;
+/** 크게 보기(세로 폰) 위 바 높이 — `PreviewStory`의 `IMMERSIVE_BAR_PX`와 같은 값(2026-10-08 52px → 2026-10-11 바를 걷어 0). */
+/* [2026-10-11] 제목 줄을 걷었다(X만 모서리에 뜬다) → 0. */
+export const IMMERSIVE_CHROME = { headerPx: 0, bottomBarPx: 70, mainPaddingPx: 8 } as const;
 
 /** react-pageflip 단면 크기 — 1:1 정사각 (Option A: spread 좌그림/우글 유지) */
 export function computeSquareFlipDims(

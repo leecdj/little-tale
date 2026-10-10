@@ -209,10 +209,12 @@ const IMMERSIVE_PADDING_PX = 8;
 const IMMERSIVE_PILL_PX = 70;
 /**
  * [2026-10-08 편집장 «실제 동화책도 폰에서 팝업처럼, X 누르면 리뷰·다음 모험»] 크게 보기(폰) 맨 위의
- * **제목 + X 바** 높이(px). 랜딩 샘플 책 팝업 헤더와 같은 모양이다. DOM의 `h-[52px]`와 한 쌍 —
- * 몰입 치수 예산의 `headerPx`로 들어가, 바가 생긴 만큼 책이 줄어 화면을 넘지 않는다.
+ * **제목 + X 바** 높이(px)였다(52). 2026-10-11에 바를 걷고 X만 모서리에 띄워 0이 됐다 —
+ * X는 36px·위 8px라 밀리 오른쪽 위 숨는 자리(y≈19%)와 겹치지 않는다(reviewer 지적).
  */
-const IMMERSIVE_BAR_PX = 52;
+/* [2026-10-11 편집장 «아이폰 사파리 바 때문에 글이 잘린다 — 그림 크기는 절대 그대로»] 제목 줄을 걷고 X만 책 모서리에 띄운다 →
+   바 몫 0. 모든 쪽에 똑같이 적용되는 여유라 그림 크기는 쪽마다 같고(오히려 짧은 화면에선 조금 커진다) 글 칸이 넓어진다. */
+const IMMERSIVE_BAR_PX = 0;
 /** 재시도 지수 백오프 기준(ms): 800 → 1600 → 3200. 일시 과부하 회복 시간 확보 */
 const IMAGE_RETRY_DELAY_MS = 800;
 /**
@@ -3516,17 +3518,18 @@ const PreviewStory = () => {
           (축하 → 다음 모험 → 별점)으로 내려간다. 결제 전이면 종전 「작게 보기」와 같다 — 결제 안내가 그 자리에 있다.
           ⚠️ 가로 폰(`short:`)은 종전대로 바 없이 책만(스크롤 0 계약). */}
       {isMobile && controlsHidden && storyPages.length > 0 && (
-        <div className="short:hidden sticky top-0 z-30 flex h-[52px] items-center border-b border-border/50 bg-card/90 px-3 backdrop-blur-xl">
-          <h1 className="min-w-0 flex-1 truncate px-11 text-center font-jua text-lg font-normal text-foreground">{storyTitle}</h1>
+        /* [2026-10-11] 제목 줄 없이 X만 — 책(그림) 오른쪽 위 모서리에 떠 있다. 제목은 표지에 있다. */
+        <>
+          <h1 className="sr-only">{storyTitle}</h1>
           <button
             type="button"
             onClick={closeBook}
             aria-label={storyData?.language === "en" ? "Close book" : "책 덮기"}
-            className="absolute right-2 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="short:hidden fixed right-2 top-[calc(env(safe-area-inset-top,0px)+8px)] z-30 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white shadow-md backdrop-blur-sm transition-colors hover:bg-black/60"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
-        </div>
+        </>
       )}
       <header
         className={cn(
