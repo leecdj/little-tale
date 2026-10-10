@@ -10,8 +10,11 @@
   --qh-mute: #d2cfe2;
   --qh-gold: #f6c45f;
   --qh-gold2: #ffd98a;
-  --qh-display: "Gowun Dodum", "Noto Sans KR", system-ui, sans-serif;
-  --qh-round: "Jua", "Gowun Dodum", system-ui, sans-serif;
+  /* 폰트는 두 벌만(편집장 2026-10-11 «여러 폰트가 섞여 이상해»): 제목·질문·타일·말풍선 = Jua(책 대사와 같은 글꼴), 설명 = Gowun Dodum(사이트·책 본문과 같은 글꼴). */
+  --qh-body: "Quicksand", "Gowun Dodum", system-ui, sans-serif;
+  --qh-display: "Jua", var(--qh-body);
+  --qh-round: "Jua", var(--qh-body);
+  font-family: var(--qh-body);
   background: var(--qh-night);
   color: var(--qh-ink);
   min-height: 100vh;
@@ -94,6 +97,13 @@
 .qh-books button:hover { transform: translateY(-4px); }
 .qh-books img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px 12px 12px 6px; box-shadow: -6px 0 0 #0004 inset, 0 14px 30px #0008; display: block; }
 .qh-books span { display: block; margin-top: 8px; font-size: 16.5px; color: var(--qh-mute); word-break: keep-all; }
+/* 폰: 세 권이 한 줄에 끼면 제목이 3줄로 접힌다(편집장 2026-10-11) → 두 권 반이 보이게 옆으로 넘기고, 제목은 2줄까지. */
+@media (max-width: 600px) {
+  .qh-books { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 44%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+  .qh-books::-webkit-scrollbar { display: none; }
+  .qh-books button { scroll-snap-align: start; }
+  .qh-books span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
 
 .qh-insta-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; background: var(--qh-night2); border: 1px solid #ffffff1c; color: var(--qh-ink); text-decoration: none; max-width: 520px; }
 .qh-insta-card span { flex: 1; font-size: 16.5px; color: var(--qh-mute); word-break: keep-all; }
@@ -180,7 +190,7 @@
 .qh-v span { text-shadow: 0 1px 6px #000c; }
 .qh-v span { position: absolute; left: 10px; right: 8px; bottom: 8px; z-index: 1; font-family: var(--qh-round); font-size: 19px; line-height: 1.2; word-break: keep-all; }
 .qh-learn { font-style: normal; white-space: pre-line; display: block; }
-.qh-v small { display: block; font-family: "Noto Sans KR", system-ui, sans-serif; font-size: 15px; opacity: .85; }
+.qh-v small { display: block; font-size: 15px; opacity: .85; }
 .qh-who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .qh-w { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; border-radius: 14px; background: var(--qh-night2); color: var(--qh-ink); padding: 10px 4px 8px; cursor: pointer; font-size: 16.5px; }
 .qh-photo { margin-top: 12px; height: 112px; }

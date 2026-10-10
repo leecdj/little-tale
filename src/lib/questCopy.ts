@@ -8,7 +8,7 @@ export const QUEST_COPY = {
   ko: {
     login: '로그인', library: '내 책장', menu: '메뉴 열기',
     faceTag: '이 사진으로 만들었어요', faceAlt: '주인공을 그린 아이 사진(예시)',
-    insta: '인스타그램에서 리틀테일 소식 보기', instaAria: '리틀테일 인스타그램 (새 창)',
+    insta: '리틀테일 소식 보기', instaAria: '리틀테일 인스타그램 (새 창)',
     heroEyebrow: '아이 마음이 자라는 동화',
     heroTitle: ['아이 사진으로 만드는', '맞춤 그림책'],
     heroBody: ['우리 아이가 주인공, 1분이면 완성돼요.'],
@@ -23,14 +23,14 @@ export const QUEST_COPY = {
     howTitle: ['책 속에서 우리 아이가', '친구를 도와줘요'],
     /** t = [앞, **강조**, 뒤] — 가운데가 금빛으로 보인다(편집장 «1,2,3에서 메인 단어는 다른 색으로»). */
     how: [
-      { k: '1', t: ['아이가 ', '무엇을 배우면', ' 좋을지 골라요'], d: '예: 친구 마음을 알아주는 다정함' },
+      { k: '1', t: ['', '무엇을 배우면', ' 좋을지 골라요'], d: '예: 친구 마음을 알아주는 다정함' },
       { k: '2', t: ['우리 아이가 ', '동화 속 주인공', '이 돼요'], d: '책 속에서 우는 요정을 위로해 줘요.' },
-      { k: '3', t: ['다 읽고 나면, ', '책 전용 대화 카드', '로 질문해요'], d: '대답에 맞는 다음 질문도 알려 줘요.' },
+      { k: '3', t: ['', '책 전용 대화 카드', '로 질문해요'], d: '대답에 맞는 다음 질문도 알려 줘요.' },
     ],
     /** 대화 카드 예시 — 실제 카드처럼 «책 장면 짚기 → 아이에게 묻기» 두 말풍선. */
     demoSay: '동화 속 지우는 요정을 위로해 줬대.',
-    demoQ1: '너도 친구가 울면 위로해 줄 수 있어?',
-    demoQ: ['너도 친구가 울면', '위로해 줄 수 있어?'],
+    demoQ1: '너도 친구가 울면 위로해 줘?',
+    demoQ: ['너도 친구가 울면', '위로해 줘?'],
     demoA: ['응! 나도 울 때', '엄마가 안아 줬으니까.'],
     demoInsightTitle: '이 대답으로 알 수 있는 것',
     demoInsight: ['엄마에게 받은 위로를 기억하고,', '친구에게도 해 주고 싶어 해요.'],
@@ -80,7 +80,7 @@ export const QUEST_COPY = {
     how: [
       { k: '1', t: ['Choose ', 'what your child learns', ''], d: 'e.g. being kind to friends' },
       { k: '2', t: ['Your child becomes ', 'the hero', ''], d: 'In the book, they comfort a crying fairy.' },
-      { k: '3', t: ['After reading, use the ', 'book’s talk cards', ''], d: 'We even suggest what to ask next.' },
+      { k: '3', t: ['Ask with the ', 'book’s own talk cards', ''], d: 'We even suggest what to ask next.' },
     ],
     demoSay: 'In the story, Jiwoo comforted the fairy.',
     demoQ1: 'Would you comfort a crying friend too?',

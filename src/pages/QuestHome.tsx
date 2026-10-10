@@ -16,7 +16,7 @@ import { isChatPaywallCopyEnabled } from '@/lib/chatPaywallFlag';
 import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
 import { isChildPhotoEnabled } from '@/lib/childPhotoFlag';
 import { saveChildPhoto } from '@/lib/childPhotoStore';
-import { trackFunnel } from '@/lib/funnelClient';
+import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
 import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
 import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
@@ -162,6 +162,24 @@ export default function QuestHome() {
   const trail = [valueLabel, placeLabel, whoLabel && (name.trim() && screen > 3 ? `${whoLabel} · ${name.trim()}` : whoLabel)]
     .filter(Boolean)
     .slice(0, Math.max(0, screen - 1)) as string[];
+
+  /* [2026-10-11 본 랜딩 승격] 옛 `HomePage`의 계측을 그대로 옮긴다 — 광고 퍼널의 분모(landing_view)와 출처(`?src=`)가
+     끊기면 T4 비교가 무너진다. 출처를 **먼저** 잡고, 10초 또는 첫 화면 아래로 내려가면 landing_engaged(세션 1회). */
+  useEffect(() => {
+    captureFunnelSource(window.location.search);
+    trackFunnel('landing_view');
+    let done = false;
+    const fire = () => { if (done) return; done = true; trackFunnel('landing_engaged'); cleanup(); };
+    const onScroll = () => { if (window.scrollY > window.innerHeight * 0.6) fire(); };
+    const timer = window.setTimeout(fire, 10_000);
+    const cleanup = () => { window.clearTimeout(timer); window.removeEventListener('scroll', onScroll); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return cleanup;
+  }, []);
+  /* 다른 화면 상단바 «동화책 만들기»는 `/#create`로 보낸다 — 여기서는 바로 ★1을 연다. */
+  useEffect(() => {
+    if (window.location.hash === '#create') { startedRef.current = false; go(1); }
+  }, [go]);
 
   const openQuest = (m: 'quick' | 'together' | null = null) => { trackFunnel('landing_cta_clicked'); startedRef.current = false; setPreMode(m); go(1); };
   const pickTheme = (v: string) => {

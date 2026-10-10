@@ -95,7 +95,7 @@ const lazyRoute = <T extends ComponentType<unknown>>(factory: () => Promise<{ de
  * ⚠️ lazy 라우트는 **반드시 Suspense 안**이어야 한다(아래 `<Routes>`를 감싼다) —
  *    없으면 청크 받는 동안 React가 던져 흰 화면이 된다(감사 C-3이 막아온 바로 그 화면).
  */
-import HomePage from "./pages/HomePage";
+import QuestHome from "./pages/QuestHome";
 import MyLibrary from "./pages/MyLibrary";
 import Login from "./pages/Login";
 const Cart = lazyRoute(() => import("./pages/Cart"));
@@ -139,7 +139,7 @@ const PreviewStory = lazyRoute(() => import("./pages/PreviewStory"));
 /* [2026-10-09] 부모 1분 모드(A) «만드는 중» 화면 — 챗을 건너뛰고 책을 조립해 책 화면으로 넘긴다. */
 const QuickBook = lazyRoute(() => import("./pages/QuickBook"));
 /* [2026-10-10 별 퀘스트] 시험용 새 입구 — 랜딩(`/`)은 그대로 둔다. */
-const QuestHome = lazyRoute(() => import("./pages/QuestHome"));
+const HomePage = lazyRoute(() => import("./pages/HomePage"));
 
 /**
  * [2026-10-10 편집장 실기 «1분을 누르면 밝은 «책방으로 가요» 화면이 갑자기 뜬다 — 바로 이야기 쓰기로»]
@@ -282,8 +282,10 @@ const App = () => (
                 게임 라우트의 의도적 `fallback={null}`이 이 폴백으로 바뀌지 않는다. */}
             <Suspense fallback={<RouteFallback />}>
             <Routes>
-              <Route path="/" element={<HomePage />} />
+              {/* [2026-10-11 편집장] 새 랜딩(별 퀘스트)이 본 주소. 옛 랜딩은 비교·복구용으로 /classic에 남긴다. /quest는 이미 나간 링크용. */}
+              <Route path="/" element={<QuestHome />} />
               <Route path="/quest" element={<QuestHome />} />
+              <Route path="/classic" element={<HomePage />} />
               <Route path="/my-library" element={<MyLibrary />} />
               <Route path="/login" element={<Login />} />
               <Route path="/reset-password" element={<ResetPassword />} />
