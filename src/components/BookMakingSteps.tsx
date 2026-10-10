@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Music } from "lucide-react";
+import { BookOpen, Check, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PieceTheaterLoader } from "@/components/book/PieceTheaterLoader";
 import type { TheaterPiece } from "@/lib/pieceTheater";
@@ -159,6 +159,23 @@ export function BookMakingSteps({
             stageSceneSrc={theme ? sceneBgSrc(theme) : undefined}
             stageDressed
           />
+        </div>
+      ) : step === 1 ? (
+        /* [2026-10-10 편집장 «① 이야기 쓰기에는 조각 없이 그냥 돌기만 — ③과 같아서 반복되는 것 같다»]
+           ①은 조각 무대 대신 **도는 별 고리**(이야기 무대의 밤하늘 위). 조각 무대는 ③(표지 그리기)에만 — 걸음마다 그림이 다르다. */
+        <div className="relative grid aspect-square w-[min(78vw,340px)] place-items-center overflow-hidden rounded-3xl border border-border shadow-xl">
+          {theme && <img src={sceneBgSrc(theme)} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-40" />}
+          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(var(--background)/.2),hsl(var(--background)/.85))]" />
+          <div aria-hidden className="relative h-40 w-40 motion-safe:animate-[spin_6s_linear_infinite]">
+            {Array.from({ length: 8 }, (_, k) => (
+              <span
+                key={k}
+                className="absolute left-1/2 top-1/2 h-3 w-3 -ml-1.5 -mt-1.5 rounded-full bg-primary shadow-[0_0_12px_hsl(var(--primary))]"
+                style={{ transform: `rotate(${k * 45}deg) translateY(-72px) scale(${0.45 + k * 0.08})`, opacity: 0.35 + k * 0.08 }}
+              />
+            ))}
+          </div>
+          <BookOpen aria-hidden className="absolute h-12 w-12 text-primary motion-safe:animate-pulse" />
         </div>
       ) : (
       <div className="relative aspect-square w-[min(78vw,340px)] overflow-hidden rounded-3xl border border-border shadow-xl">

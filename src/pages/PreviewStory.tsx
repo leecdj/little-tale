@@ -668,6 +668,7 @@ const PreviewStory = () => {
    */
   const [freshBuild, setFreshBuild] = useState(false);
   const [makingTimedOut, setMakingTimedOut] = useState(false);
+  const coverDrawStartedRef = useRef(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -1271,9 +1272,16 @@ const PreviewStory = () => {
    * 🔴 영영 덮이지 않게 — 위 `coverIsGenerating`과 같은 이유로 «URL 없음»만 보지 않는다: 본문이 아직이거나
    *    표지 쪽이 그리는 중일 때만 덮고, 실패(생성 플래그 꺼짐)·본문 오류·90초 초과면 걷고 책(조각 무대)을 보인다.
    */
+  /* [2026-10-10 편집장 «②→③에서 하얀 화면이 딱 떴다가 끝난 것 같더니 다시 돌아간다»]
+     원인: 본문이 막 들어온 순간 ~ 표지 쪽 그리기가 큐에 들어가기 전 **틈**에는 «본문 없음»도 «표지 그리는 중»도 아니라
+     덮개가 300ms 걷혔다가(책 껍데기가 비침) 다시 덮였다. → 표지 그리기가 **시작된 뒤 끝났는데 그림이 없을 때만**(실패)
+     걷고, 그 전의 틈은 덮어 둔다. 영영 덮이지 않게 하는 문은 그대로(90초 · 본문 오류 · 표지 쪽이 아예 없음). */
+  const coverPageRow = storyPages.find((pg) => pg.number === COVER_SOURCE_PAGE);
+  if (coverPageRow?.isGeneratingImage) coverDrawStartedRef.current = true;
+  const coverDrawFailed = coverDrawStartedRef.current && !!coverPageRow && !coverPageRow.isGeneratingImage && !coverPageRow.imageUrl;
+  const coverPageMissing = storyPages.length > 0 && !coverPageRow;
   const bookMakingOpen =
-    freshBuild && !makingTimedOut && !coverImageUrl && previewTextGen !== "error" &&
-    (storyPages.length === 0 || coverIsGenerating);
+    freshBuild && !makingTimedOut && !coverImageUrl && previewTextGen !== "error" && !coverDrawFailed && !coverPageMissing;
   useEffect(() => {
     if (!freshBuild) return;
     const id = window.setTimeout(() => setMakingTimedOut(true), 90_000);
