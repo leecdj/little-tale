@@ -74,3 +74,6 @@ verify_jwt = false
 # 마케팅 현황판 조회(임시 창구) — 관리자 전용. 게이트웨이 JWT + 함수 내 is_admin() 이중.
 [functions.mkt-dashboard]
 verify_jwt = true
+
+[functions.child-photo-hero]
+verify_jwt = false

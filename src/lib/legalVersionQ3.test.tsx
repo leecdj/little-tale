@@ -61,6 +61,9 @@ test("[배선] 플래그 ON이면 LEGAL_VERSION()·LEGAL_EFFECTIVE_DATE()가 Q3 
   const { version, effectiveDate } = readQ3Literals(readLegalVersionSrc());
 
   vi.doMock("@/lib/chatPaywallFlag", () => ({ isChatPaywallCopyEnabled: () => true }));
+  // [2026-10-10] 사진 기능이 켜져 있으면 사진 발효일이 우선한다 — 여기선 Q3 분기만 보려고 사진을 끈다.
+  vi.doMock("./childPhotoFlag.ts", () => ({ isChildPhotoEnabled: () => false }));
+  vi.doMock("@/lib/childPhotoFlag", () => ({ isChildPhotoEnabled: () => false }));
   const mod = await import("./legalVersion.ts");
 
   expect(mod.LEGAL_VERSION()).toBe(version);

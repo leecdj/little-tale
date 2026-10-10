@@ -26,6 +26,19 @@ export const START_COPY = {
     togetherTitle: '아이와 함께 만들기',
     togetherValue: '15분 · 아이가 고른 대로 이야기가 바뀌어요',
     back: '이야기 다시 고르기',
+    photoAdd: '아이 사진',
+    photoHint: '선택 · 아이 얼굴로 그려요',
+    photoAlt: '넣은 아이 사진',
+    photoRemove: '사진 빼기',
+    consentTitle: '아이 사진은 이렇게 써요',
+    consentItems: [
+      '주인공 그림을 그리는 데만 써요.',
+      '그림이 나오면 사진은 바로 지워요. 따로 저장하지 않아요.',
+      '위치·촬영 정보는 폰에서 지우고 보내요.',
+    ],
+    consentCheck: '아이의 보호자(법정대리인)예요',
+    consentPick: '사진 고르기',
+    consentCancel: '안 할래요',
   },
   en: {
     steps: ['Story', 'Hero', 'Start!'], // 360px 한 줄 — 「Pick a story」류는 두 줄로 접힌다(실측)
@@ -45,6 +58,19 @@ export const START_COPY = {
     togetherTitle: 'Make it with your child',
     togetherValue: '15 min · the story changes with your child’s choices',
     back: 'Pick another story',
+    photoAdd: "Child's photo",
+    photoHint: 'Optional · we draw your child',
+    photoAlt: 'Your child photo',
+    photoRemove: 'Remove photo',
+    consentTitle: 'How we use your photo',
+    consentItems: [
+      'Only to draw the storybook hero.',
+      'Deleted as soon as the picture is drawn. Never stored.',
+      'Location and camera data are removed on your phone.',
+    ],
+    consentCheck: "I am the child's parent or guardian",
+    consentPick: 'Choose a photo',
+    consentCancel: 'Not now',
   },
 } as const;
 

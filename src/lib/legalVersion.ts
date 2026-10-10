@@ -2,6 +2,7 @@
 // legalVersionIgnition.test.ts처럼 이 파일을 직접 import하는 `node --test`(Vite 밖)에서
 // "Cannot find package '@/lib'"로 죽는다).
 import { isChatPaywallCopyEnabled } from "./chatPaywallFlag.ts";
+import { isChildPhotoEnabled } from "./childPhotoFlag.ts";
 
 /**
  * 법정 문서 버전 — 이용약관·개인정보 처리방침의 시행일.
@@ -150,10 +151,18 @@ const LEGAL_EFFECTIVE_DATE_BASE = "2026년 8월 5일";
 const LEGAL_VERSION_Q3 = "2026-09-05";
 const LEGAL_EFFECTIVE_DATE_Q3 = "2026년 9월 5일";
 
-/** 현재 유효한 법정 문서 버전. OFF(현행)면 `LEGAL_VERSION_BASE`, ON(Q3 점화 후)이면 점화일. */
+/*
+ * [2026-10-10 아이 사진 주인공] 처리방침에 **수집 항목이 늘어난다**(아이 얼굴 사진 · 선택) + 처리 위탁·국외 이전
+ * 수신자(Modal Labs, 미국)가 는다 → 이 파일 머리의 기준(«수집 항목 추가 · 국외이전 수신자 추가» = 올린다)에 해당.
+ * 🔴 기능 스위치(`VITE_CHILD_PHOTO`)와 **같은 날** 발효된다 — 켜는 날이 오늘과 다르면 두 상수를 그날로 바꾼다.
+ */
+const LEGAL_VERSION_PHOTO = "2026-10-10";
+const LEGAL_EFFECTIVE_DATE_PHOTO = "2026년 10월 10일";
+
+/** 현재 유효한 법정 문서 버전 — 사진 기능 ON이면 그 발효일, 아니면 종전 규칙(Q3 점화 여부). */
 export const LEGAL_VERSION = (): string =>
-  isChatPaywallCopyEnabled() ? LEGAL_VERSION_Q3 : LEGAL_VERSION_BASE;
+  isChildPhotoEnabled() ? LEGAL_VERSION_PHOTO : isChatPaywallCopyEnabled() ? LEGAL_VERSION_Q3 : LEGAL_VERSION_BASE;
 
 /** 문서 화면에 표기할 시행일(사람이 읽는 형식). `LEGAL_VERSION()`과 같은 날짜를 가리킨다. */
 export const LEGAL_EFFECTIVE_DATE = (): string =>
-  isChatPaywallCopyEnabled() ? LEGAL_EFFECTIVE_DATE_Q3 : LEGAL_EFFECTIVE_DATE_BASE;
+  isChildPhotoEnabled() ? LEGAL_EFFECTIVE_DATE_PHOTO : isChatPaywallCopyEnabled() ? LEGAL_EFFECTIVE_DATE_Q3 : LEGAL_EFFECTIVE_DATE_BASE;

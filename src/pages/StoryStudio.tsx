@@ -1,4 +1,5 @@
 import { WIDE_CARD_BOARD_W } from "@/lib/stageWideCards";
+import { readChildPhoto, CHILD_PHOTO_STYLE_IDX } from "@/lib/childPhotoStore";
 import { cn } from "@/lib/utils";
 import { useNightChrome } from "@/hooks/useNightChrome";
 import { Button } from "@/components/ui/button";
@@ -933,7 +934,8 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
      */
     if (draftMode === "wait") return;
 
-    const styleIdx = pickRandomStyleIdx(Math.random());
+    /* [2026-10-10] 아이 사진 주인공은 3D 한 화풍 — 쪽 그림도 같은 슬롯으로(`CHILD_PHOTO_STYLE_IDX`). */
+    const styleIdx = readChildPhoto() ? CHILD_PHOTO_STYLE_IDX : pickRandomStyleIdx(Math.random());
     portraitStyleIdxRef.current = styleIdx;
 
     // 시각앵커 bible 구성(초상 URL 빈값, artStyle=styleIdx). StoryStudio가 소유.

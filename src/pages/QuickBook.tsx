@@ -16,6 +16,7 @@ import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { isSummaryUsable } from "@/lib/previewAsync";
 import { saveQuickDraft } from "@/lib/quickBookDraft";
 import { trackFunnel } from "@/lib/funnelClient";
+import { readChildPhoto, CHILD_PHOTO_STYLE_IDX } from "@/lib/childPhotoStore";
 import { theaterMessagesFromAnswers, theaterPiecesFromMessages, selectTheaterPieces, type TheaterPiece } from "@/lib/pieceTheater";
 import { useBgm } from "@/hooks/useBgm";
 import { useSfx } from "@/hooks/useSfx";
@@ -34,6 +35,8 @@ import type { Json } from "@/integrations/supabase/types";
  *    챗과 같은 키로 핸드오프를 쓰므로 책 화면은 두 길을 구분하지 않는다.
  */
 const PORTRAIT_WAIT_MS = 60_000;
+/** 사진 주인공 — GPU가 쉬고 있었으면 모델 로딩(~60초)이 더해진다. */
+const PHOTO_PORTRAIT_WAIT_MS = 150_000;
 
 type Step = "story" | "portrait" | "done";
 
@@ -70,12 +73,14 @@ const QuickBook = () => {
     void (async () => {
       try {
         // ① 초상은 오래 걸리니 먼저 띄워 두고(최대 60초), ② 책 조립(결정론 · 1~2초)을 기다린다.
-        const styleIdx = pickRandomStyleIdx(Math.random());
+        /* 사진 주인공은 3D 한 화풍 — 쪽 그림도 같은 화풍으로(`CHILD_PHOTO_STYLE_IDX`). */
+        const withPhoto = !!readChildPhoto();
+        const styleIdx = withPhoto ? CHILD_PHOTO_STYLE_IDX : pickRandomStyleIdx(Math.random());
         const characterUuid = crypto.randomUUID();
         const bible = createStoryBible(character, "", styleIdx);
         const portraitP = Promise.race([
           generatePortrait(character, characterUuid, styleIdx, { allowDraft: !isLoggedIn }),
-          new Promise<null>((r) => setTimeout(() => r(null), PORTRAIT_WAIT_MS)),
+          new Promise<null>((r) => setTimeout(() => r(null), withPhoto ? PHOTO_PORTRAIT_WAIT_MS : PORTRAIT_WAIT_MS)),
         ]).catch(() => null);
 
         const builtInForPayload = convertToBuiltInCharacter(character, "", theme);

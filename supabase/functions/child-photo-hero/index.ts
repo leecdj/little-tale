@@ -1,0 +1,74 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { corsHeaders } from "../_shared/constants.ts";
+import { pingResponse } from "../_shared/pingProbe.ts";
+import { guardPaidCall, CHARACTER_IMAGE_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
+import { extractCharacterAppearance } from "../_shared/pipeline/characterLock.ts";
+import { MAX_CHILD_PHOTO_B64, isChildPhotoCharacter } from "../_shared/childPhotoHero.ts";
+
+/**
+ * child-photo-hero — 아이 사진(선택) + 고른 모습 → 그 아이 얼굴의 주인공 그림 (2026-10-10, 편집장 승인).
+ *
+ * 왜 Gemini가 아닌가: Gemini·OpenAI·FLUX 약관이 미성년자 사진을 금지한다. 사진은 **우리 Modal GPU의 오픈 모델**
+ * (`infra/modal/photo_hero.py`, Qwen-Image-Edit-2511 · Apache-2.0)로만 보낸다. 이 함수는 엔진 키를 서버에 숨기는 중계다.
+ *
+ * 🔴 개인정보: 사진은 **어디에도 저장하지 않고 로그에도 남기지 않는다**(요청 본문 로그 0). 그림이 나오면 끝.
+ *    외모 추출(Vision)에는 **사진이 아니라 생성된 그림**만 보낸다 — 이후 쪽 그림의 캐릭터 일관성용(절대룰 #8).
+ * 비밀: MODAL_PHOTO_HERO_URL · PHOTO_HERO_TOKEN (Supabase secrets) — 없으면 503(기능 꺼짐과 같다).
+ * 비용 가드: 캐릭터 초상과 같은 한도(`guardPaidCall` · 계정 축, 없으면 IP).
+ */
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const ping = pingResponse(req);
+  if (ping) return ping;
+
+  const json = (payload: unknown, status = 200) =>
+    new Response(JSON.stringify(payload), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status });
+
+  try {
+    const engineUrl = Deno.env.get("MODAL_PHOTO_HERO_URL");
+    const engineToken = Deno.env.get("PHOTO_HERO_TOKEN");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
+    if (!engineUrl || !engineToken) return json({ error: "photo hero disabled", code: "photo_hero_disabled" }, 503);
+
+    const input = await req.json().catch(() => null) as { photo?: string; character?: string; characterName?: string } | null;
+    const photoB64 = typeof input?.photo === "string" ? input.photo.replace(/^data:image\/\w+;base64,/, "") : "";
+    const character = input?.character ?? "child";
+    if (!photoB64 || photoB64.length > MAX_CHILD_PHOTO_B64) return json({ error: "bad photo", code: "bad_photo" }, 400);
+    if (!isChildPhotoCharacter(character)) return json({ error: "bad character", code: "bad_character" }, 400);
+
+    const rlBlocked = await guardPaidCall(req, "img-photo", CHARACTER_IMAGE_LIMITS_DEFAULT, "IMG_PHOTO_RL");
+    if (rlBlocked) return rlBlocked;
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 150_000); // 콜드 스타트(모델 로딩 ~60초) 포함
+    let res: Response;
+    try {
+      res = await fetch(engineUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: engineToken, photo: photoB64, character }),
+        signal: ctrl.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!res.ok) {
+      console.error("[child-photo-hero] engine status", res.status);
+      return json({ error: "engine failed", code: "engine_failed" }, 502);
+    }
+    const out = await res.json() as { image?: string; ms?: number };
+    if (!out?.image) return json({ error: "engine empty", code: "engine_failed" }, 502);
+    const image = `data:image/webp;base64,${out.image}`;
+    const appearance = GEMINI_API_KEY
+      ? await extractCharacterAppearance(image, input?.characterName || "주인공", GEMINI_API_KEY).catch((e) => {
+          console.error("[CHARACTER_LOCK_LOST] kind=photo_hero", e instanceof Error ? e.message : String(e));
+          return null;
+        })
+      : null;
+    console.log("[child-photo-hero] ok", JSON.stringify({ character, engineMs: out.ms ?? null }));
+    return json({ image, appearance });
+  } catch (e) {
+    console.error("[child-photo-hero] error", e instanceof Error ? e.message : String(e));
+    return json({ error: "internal", code: "internal" }, 500);
+  }
+});

@@ -261,9 +261,34 @@ const findHits = (pattern: RegExp): string[] => {
 
 const L3 = "→ 설계 §7-A L3 재검토 필수(만 14세 미만 법정대리인 동의) + 처리방침 제2조가 거짓이 된다.";
 
-test("🔴 L3: 사진·파일 업로드 수단이 없다", () => {
-  const hits = findHits(/type=["']file["']|accept=["']image|capture=["']/);
-  assert.deepEqual(hits, [], `사진/파일 입력이 생겼다.\n${hits.join("\n")}\n${L3}`);
+/**
+ * [2026-10-10 편집장 승인 · L3 재검토] 아이 사진 주인공(선택)이 생겼다. 근거·결정:
+ *  - 업계 관행 수준의 보호자 확인: 사진을 고르기 **전** 동의 창에서 «보호자(법정대리인)예요» 체크.
+ *  - 원본은 저장하지 않는다: 폰에서 줄인 사진을 초상 생성 한 번에만 쓰고 즉시 지운다(`childPhotoStore`).
+ *  - 처리방침 제2·3·5·8조가 사진 항목·즉시 파기·처리 위치(Modal, 미국)를 적는다.
+ * 그래서 가드는 «사진 입력 0»에서 **«사진 입력은 이 한 곳 + 위 조건이 살아 있을 때만»**으로 바뀐다.
+ * 다른 화면에 사진·파일 입력이 생기면 여전히 실패한다.
+ */
+const PHOTO_INPUT_ALLOWED = ["components/ChildPhotoSlot.tsx"];
+
+test("🔴 L3: 사진·파일 입력은 아이 사진 칸 한 곳뿐이다", () => {
+  const hits = findHits(/type=["']file["']|accept=["']image|capture=["']/)
+    .filter((h) => !PHOTO_INPUT_ALLOWED.some((p) => h.startsWith(p)));
+  assert.deepEqual(hits, [], `허용 밖에 사진/파일 입력이 생겼다.\n${hits.join("\n")}\n${L3}`);
+});
+
+test("🔴 L3: 아이 사진 칸은 보호자 동의 뒤에만 사진을 고르고, 원본을 저장하지 않는다", () => {
+  const slot = readFileSync(join(pagesDir, "..", "components", "ChildPhotoSlot.tsx"), "utf8");
+  assert.match(slot, /consentCheck/, "보호자 확인 체크가 사라졌다");
+  assert.match(slot, /disabled=\{!checked\}/, "체크 전에도 사진 고르기가 눌린다");
+  assert.ok(!/supabase|localStorage|indexedDB/.test(slot), "사진 칸이 원본을 어딘가에 저장한다");
+  const gen = readFileSync(join(pagesDir, "..", "lib", "portraitGeneration.ts"), "utf8");
+  assert.match(gen, /clearChildPhoto\(\)/, "초상 생성 뒤 사진을 지우지 않는다");
+});
+
+test("🔴 L3: 처리방침이 사진 항목·즉시 파기·처리 위치를 적는다", () => {
+  const pp = readFileSync(join(pagesDir, "PrivacyPolicy.tsx"), "utf8");
+  for (const must of ["아이의 얼굴 사진", "즉시 파기", "Modal Labs"]) assert.ok(pp.includes(must), `처리방침에 «${must}»가 없다`);
 });
 
 test("🔴 L3: 음성 수집(마이크·녹음·STT) 수단이 없다", () => {

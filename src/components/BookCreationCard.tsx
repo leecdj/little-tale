@@ -13,6 +13,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { BrandFace } from '@/components/ui/BrandFace';
 import { StartSteps } from '@/components/StartSteps';
 import { START_COPY, CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, startLang } from '@/lib/landingStartCopy';
+import { ChildPhotoSlot } from '@/components/ChildPhotoSlot';
+import { isChildPhotoEnabled } from '@/lib/childPhotoFlag';
+import { saveChildPhoto } from '@/lib/childPhotoStore';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { isCompanionChatEnabled } from '@/lib/companionFlag';
 // [S14] 선택지 데이터·하이드레이션 로직은 순수 lib — 컴포넌트 테스트 인프라 부재 보완
@@ -67,6 +70,9 @@ export const SKIP_SIGNATURE_STEP = true;
 
 export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent, finishLabel, onBack, onQuick, language, setLanguage }: BookCreationCardProps) => {
   const lang = startLang(language ?? 'ko');
+  /** 아이 사진(선택) — 고르면 주인공을 아이 얼굴로 그린다(`childPhotoFlag.ts`). */
+  const showPhoto = isChildPhotoEnabled();
+  const [childPhoto, setChildPhoto] = useState<string | undefined>(undefined);
   const copy = START_COPY[lang];
   const [creationStep, setCreationStep] = useState<CreationStep>('name');
   const [localCharacter, setLocalCharacter] = useState<Partial<Character>>(character || {});
@@ -143,6 +149,8 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
 
   const handleFinish = (deliver: (c: Character) => void = onNext) => {
     if (!canFinish) return;
+    /* 사진(선택)을 초상 생성까지 들고 간다 — 사진을 안 넣었으면 예전 사진을 지운다(`childPhotoStore`). */
+    if (finishLabel) saveChildPhoto(showPhoto ? childPhoto : undefined);
     const customTrim = (customType || '').trim();
     const hasCustom = customTrim.length > 0;
     const presetType = (localCharacter.type || 'child') as CharacterType;
@@ -309,6 +317,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext, stepCurrent,
                   ⇒ 높이는 내용(아이콘 40 + 라벨 + 패딩)이 정하고 `min-h`가 바닥만 잡는다.
                      폭이 더 늘어도 높이는 그대로다. 아래 signature 타일도 같은 이유로 함께 풀었다. */}
               {/* [2026-10-09 편집장 «공룡·토끼·곰·여우 빼고»] 랜딩은 6종 3×2 — 칸이 커져 누르기 쉽다. 다른 진입은 10종 그대로. */}
+              <div className={cn(finishLabel && showPhoto && "grid grid-cols-[minmax(0,1fr)_34%] gap-2.5")}>
               <div className={cn("grid gap-2", finishLabel ? "grid-cols-3" : "grid-cols-5")}>
                 {(finishLabel ? CHARACTER_TYPES.filter((c) => LANDING_CHARACTER_VALUES.includes(c.value)) : CHARACTER_TYPES).map(({ value, label }, index) => (
                   <SelectableTile
@@ -326,6 +335,11 @@ className="sm:min-h-[88px] sm:p-2"
                     style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
                   />
                 ))}
+              </div>
+              {/* [2026-10-09 편집장 «왼쪽에 캐릭터, 오른쪽에 아이 사진 올리기 optional»] 사진 + 모습 = 그 모습의 아이 얼굴. */}
+              {finishLabel && showPhoto && (
+                <ChildPhotoSlot value={childPhoto} onChange={setChildPhoto} lang={lang} />
+              )}
               </div>
               {allowCustomType && (
                 <Input

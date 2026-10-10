@@ -50,10 +50,12 @@ const read = (rel: string) => readFileSync(join(srcDir, rel), "utf8");
  * 🔴 심사 대상 문장이다. OFF에서 이 값이 바뀌면 라이브가 바뀐 것이다 — 재동의 여부와
  * `/terms`·`/privacy` 시행일 표기가 동시에 움직인다.
  */
-test("플래그 OFF에서 LEGAL_VERSION()·LEGAL_EFFECTIVE_DATE()가 현행과 동일하다", async () => {
+/* [2026-10-10] 아이 사진 주인공이 **기본 켜짐**이 되면서 기본 버전은 사진 발효일이다(수집 항목·국외 이전 수신자 추가).
+   Q3 플래그와 무관하게 사진 쪽이 우선한다(`legalVersion.ts`). */
+test("기본(사진 기능 켜짐)에서 LEGAL_VERSION()·LEGAL_EFFECTIVE_DATE()는 사진 발효일이고 같은 날이다", async () => {
   const mod = await import("./legalVersion.ts");
-  assert.equal(mod.LEGAL_VERSION(), "2026-08-05");
-  assert.equal(mod.LEGAL_EFFECTIVE_DATE(), "2026년 8월 5일");
+  assert.equal(mod.LEGAL_VERSION(), "2026-10-10");
+  assert.equal(mod.LEGAL_EFFECTIVE_DATE(), "2026년 10월 10일");
 });
 
 test("LEGAL_VERSION·LEGAL_EFFECTIVE_DATE는 함수다 (평범한 상수로 되돌리지 않는다)", async () => {

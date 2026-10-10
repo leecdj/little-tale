@@ -3,6 +3,7 @@ import { uploadPortraitToStorage } from "@/lib/uploadPortrait";
 import type { Character, PortraitAppearance } from "@/lib/bookTypes";
 import { parsePortraitResponse } from "@/lib/portraitResponse";
 import { resolvePortraitOutcome, type PortraitOutcome } from "@/lib/portraitOutcome";
+import { readChildPhoto, clearChildPhoto } from "@/lib/childPhotoStore";
 export { pickRandomStyleIdx } from "@/lib/portraitStyle";
 export type { PortraitOutcome } from "@/lib/portraitOutcome";
 
@@ -42,12 +43,34 @@ export async function generatePortrait(
   opts?: { allowDraft?: boolean },
 ): Promise<PortraitOutcome<PortraitAppearance>> {
   const headers = await buildHeaders();
-  const { data, error } = await supabase.functions.invoke("generate-character-images", {
-    headers,
-    body: { variantIndex: styleIdx, character: toCharacterPayload(character) },
-  });
-  if (error) throw error;
-  const { imageDataUrl, appearance } = parsePortraitResponse(data, styleIdx);
+  /* [2026-10-10 아이 사진 주인공] 주인공 카드에서 사진을 넣었으면 **우리 GPU 엔진**(child-photo-hero)으로 그린다.
+     사진은 한 번 쓰면 성공·실패와 무관하게 바로 지운다(동의 창 «따로 저장하지 않아요»). 실패하면 캐릭터만으로 종전 경로. */
+  const photo = readChildPhoto();
+  let photoResult: { imageDataUrl?: string; appearance?: PortraitAppearance } | null = null;
+  if (photo) {
+    clearChildPhoto();
+    try {
+      const { data: pd, error: pe } = await supabase.functions.invoke("child-photo-hero", {
+        headers,
+        body: { photo, character: character.type ?? "child", characterName: character.name },
+      });
+      if (!pe) photoResult = parsePortraitResponse(pd, styleIdx);
+    } catch (e) {
+      console.warn("[child-photo] 사진 주인공 실패 — 캐릭터만으로 그린다:", e);
+    }
+  }
+  let imageDataUrl: string | undefined;
+  let appearance: PortraitAppearance | undefined;
+  if (photoResult?.imageDataUrl) {
+    ({ imageDataUrl, appearance } = photoResult);
+  } else {
+    const { data, error } = await supabase.functions.invoke("generate-character-images", {
+      headers,
+      body: { variantIndex: styleIdx, character: toCharacterPayload(character) },
+    });
+    if (error) throw error;
+    ({ imageDataUrl, appearance } = parsePortraitResponse(data, styleIdx));
+  }
   if (!imageDataUrl) throw new Error("Invalid response format");
   const { data: sessionData } = await supabase.auth.getSession();
   const userId = sessionData.session?.user?.id ?? null;
