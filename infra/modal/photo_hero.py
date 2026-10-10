@@ -20,6 +20,8 @@ app = modal.App("lt-photo-hero")
 vol = modal.Volume.from_name("lt-hf-cache", create_if_missing=True)
 YUNET_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
 YUNET = "/models/yunet.onnx"
+SFACE_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
+SFACE = "/models/sface.onnx"
 check_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("curl")
@@ -33,20 +35,33 @@ image = (
                  "sentencepiece", "peft", "pillow", "scipy", "numpy", "fastapi[standard]", "huggingface_hub[hf_transfer]",
                  "opencv-python-headless")
     .pip_install("git+https://github.com/huggingface/diffusers")
-    .run_commands(f"mkdir -p /models && curl -sL -o {YUNET} {YUNET_URL}")
+    .run_commands(f"mkdir -p /models && curl -sL -o {YUNET} {YUNET_URL} && curl -sL -o {SFACE} {SFACE_URL}")
     .env({"HF_HOME": "/cache", "HF_HUB_ENABLE_HF_TRANSFER": "1"})
     .add_local_file(__file__.rsplit("/", 1)[0] + "/style_3d.png", "/assets/style_3d.png")
 )
 
 FULL = (" Full body from head to toes with both feet and shoes fully visible, the whole character centered with empty white "
         "margin above the head and below the feet.")
-BASE = ("Image 1 is a photo of a real child. Image 2 shows our picture-book art style. "
-        "Draw the child from image 1 as a full-body storybook hero in the 3D rendered CGI style of image 2, but semi-realistic like a "
-        "high-end animated film: keep the child's REAL eye size and eye shape exactly as in the photo (do not enlarge the eyes), same "
-        "eyelids, eyebrows, nose and mouth shape, same cheeks and face width, same skin tone, same hairstyle and hair color, same smile. "
-        "A parent should instantly recognize their own child. Soft global illumination, gentle 3D render. "
-        "Simple casual clothes, standing and waving, plain white background." + FULL + " Do not draw anything else from image 2.")
-ROLE = ("Image 1 is our storybook hero; image 2 is the real child it is based on. Keep image 1's character EXACTLY: same face, same "
+# [2026-10-10 편집장 «경쟁사보다 머리 모양·얼굴을 못 가져온다 — 기술적으로 해결»] 닮음 실험(가상의 아이 4명 · `scratchpad/qtest/qwen_like.py`):
+#   (종전) 사진 통째 + 화풍 → 짧은 머리 아이가 갈색 뾰족머리로, 안경 아이가 주황 머리로 나왔다(머리 모양을 놓친다 — 얼굴이 사진의 작은 일부라서).
+#   ① 머리·얼굴 클로즈업을 따로 크게 넣고 ② 생김새를 글로도 적고(파이프라인의 Qwen2.5-VL로 캡션) ③ 3장 중 얼굴 유사도(SFace)가
+#   가장 높은 것을 고르면 → 유사도 0.27~0.81 → 0.72~0.89, 머리 모양·안경·주근깨까지 맞았다.
+#   화풍 참고(style_3d.png)는 곰의 **발을 지운** 그림이다 — 발이 있으면 짧은 머리 아이 손이 곰 발로 나왔다(실측 1/4).
+BASE_HEAD = ("Image 1 is a close-up of a real child's face and hair. Image 2 is the full photo of the same child. Image 3 shows our "
+             "picture-book art style. Draw this child as a full-body storybook hero in the 3D rendered CGI style of image 3, but "
+             "semi-realistic like a high-end animated film. Copy the head from image 1 as faithfully as possible: the exact hairstyle "
+             "(length, parting, bangs, curls or straightness, ponytails or hair clips), hair color, face shape and width, eye size and "
+             "shape (do not enlarge the eyes), eyelids, eyebrows, nose, mouth, cheeks, skin tone, glasses if any. "
+             "A parent should instantly recognize their own child. Soft global illumination, gentle 3D render. "
+             "Simple casual clothes, normal human hands, standing and waving, plain white background." + FULL +
+             " Take ONLY the rendering style from image 3 — do not copy its character, paws, gloves or clothes.")
+CAPTION_Q = ("Describe only this child's head for an illustrator, in one compact line: hair length, hair style (parting, bangs, "
+             "curly/wavy/straight, ponytail/pigtails/buzz cut, accessories), hair color, face shape, eye shape, eyebrows, skin tone, "
+             "glasses, any distinctive feature. No guesses about name, age or identity.")
+# 후보 수 — 3장은 웜 35초, 2장은 24초. [2026-10-10 편집장 «시간 줄여, 1장만 그려도 된다»] → 1장(고르기 생략).
+#   닮음의 대부분은 클로즈업 + 생김새 글에서 온다(실험 V1: 머리 모양이 이미 맞았다). 2장 이상이면 SFace로 고른다.
+BASE_CANDIDATES = 1
+ROLE = ("Image 1 is our storybook hero; image 2 is a close-up of the real child it is based on. Keep image 1's character EXACTLY: same face, same "
         "hair, same body proportions, same 3D picture-book art style, same lighting, plain white background, standing and waving."
         + FULL + " The face must still match the child in image 2. Change ONLY the outfit: ")
 OUTFITS = {
@@ -54,7 +69,7 @@ OUTFITS = {
     "dog": "a floppy brown puppy-ear headband on top of the hair (hair fully visible), a cozy cream puppy-pattern sweater and a small tail.",
     "lion": "a small round lion-ear headband with a thin fluffy golden trim (hair and the whole face fully visible), a mustard lion-pattern sweater and a small tufted tail.",
     "fairy": "small sparkly translucent fairy wings on the back and a pastel flower-petal outfit, a tiny flower in the hair.",
-    "wizard": "a starry purple wizard hat placed on top of the hair (face and bangs fully visible), a purple robe and a small star wand.",
+    "wizard": "a starry purple wizard hat placed on top of the head with the child's own hairstyle unchanged under it (do not add bangs or longer hair), a purple robe and a small star wand.",
 }
 MAX_PHOTO_BYTES = 4_000_000
 NSFW_MODEL = "Falconsai/nsfw_image_detection"
@@ -93,6 +108,29 @@ def _assess(photo, det) -> dict:
     if (float(crop.mean()) if crop.size else 0.0) < 55:
         return {"code": "too_dark"}
     return {"code": "ok"}
+
+
+def _largest_face(img, det):
+    import cv2
+    import numpy as np
+    a = cv2.cvtColor(np.asarray(img.convert("RGB")), cv2.COLOR_RGB2BGR)
+    det.setInputSize((a.shape[1], a.shape[0]))
+    _, f = det.detect(a)
+    if f is None or len(f) == 0:
+        return a, None
+    return a, max(f, key=lambda r: r[2] * r[3])
+
+
+def _head_crop(img, det):
+    """얼굴 상자를 머리카락까지 넉넉히(위 0.9 · 옆 0.6 · 아래 0.35배) 잘라 긴 변 768로 — 머리 모양이 그림에 실리게."""
+    _, f = _largest_face(img, det)
+    if f is None:
+        return img
+    x, y, w, h = [float(v) for v in f[:4]]
+    box = (int(max(0, x - 0.6 * w)), int(max(0, y - 0.9 * h)), int(min(img.width, x + 1.6 * w)), int(min(img.height, y + 1.35 * h)))
+    c = img.crop(box)
+    s = 768 / max(c.size)
+    return c.resize((max(1, int(c.width * s)), max(1, int(c.height * s))))
 
 
 def _read_photo(body: dict):
@@ -156,11 +194,49 @@ class PhotoHero:
         from transformers import pipeline
         self.nsfw = pipeline("image-classification", model=NSFW_MODEL, device=0)
         self.det = _face_detector()
+        import cv2
+        self.rec = cv2.FaceRecognizerSF.create(SFACE, "")
+        self.det_loose = cv2.FaceDetectorYN.create(YUNET, "", (320, 320), 0.5, 0.3, 5000)  # 3D 그림 얼굴은 점수가 낮게 나온다
 
-    def _run(self, images, prompt, seed):
+    def _run(self, images, prompt, seed, n=1):
         import torch
-        return self.pipe(image=images, prompt=prompt, negative_prompt=" ", true_cfg_scale=1.0, height=1152, width=864,
-                         num_inference_steps=8, generator=torch.manual_seed(seed)).images[0]
+        out = self.pipe(image=images, prompt=prompt, negative_prompt=" ", true_cfg_scale=1.0, height=1152, width=864,
+                        num_inference_steps=8, num_images_per_prompt=n, generator=torch.manual_seed(seed)).images
+        return out if n > 1 else out[0]
+
+    def _feat(self, img):
+        a, f = _largest_face(img, self.det_loose)
+        return None if f is None else self.rec.feature(self.rec.alignCrop(a, f))
+
+    def _caption(self, head):
+        """머리·얼굴 생김새 한 줄 — 파이프라인에 이미 올라 있는 Qwen2.5-VL(텍스트 인코더)로. 실패하면 빈 줄(그림은 계속)."""
+        import torch
+        try:
+            proc = self.pipe.processor
+            msgs = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": CAPTION_Q}]}]
+            text = proc.apply_chat_template(msgs, add_generation_prompt=True)
+            inp = proc(text=[text], images=[head], return_tensors="pt").to("cuda")
+            with torch.no_grad():
+                out = self.pipe.text_encoder.generate(**inp, max_new_tokens=90, do_sample=False)
+            return proc.batch_decode(out[:, inp["input_ids"].shape[1]:], skip_special_tokens=True)[0].strip()[:600]
+        except Exception:
+            return ""
+
+    def _base(self, photo, head, seed):
+        """기본 주인공 — 클로즈업+사진+화풍 · 생김새 글 · 후보 셋 중 사진 얼굴과 가장 닮은 것."""
+        import cv2
+        cap = self._caption(head)
+        prompt = BASE_HEAD + (" The child's head: " + cap if cap else "")
+        cands = self._run([head, photo, self.style], prompt, seed, BASE_CANDIDATES)
+        if BASE_CANDIDATES == 1:
+            return cands
+        ref = self._feat(photo)
+        if ref is None:
+            return cands[0]
+        def score(im):
+            f = self._feat(im)
+            return -1.0 if f is None else float(self.rec.match(ref, f, cv2.FaceRecognizerSF_FR_COSINE))
+        return max(cands, key=score)
 
     @modal.fastapi_endpoint(method="POST")
     def hero(self, body: dict, authorization: str | None = None):
@@ -188,11 +264,12 @@ class PhotoHero:
         # [2026-10-10 편집장 «사진 주인공이 너무 느리다»] 두 단계를 갈라 쓴다 —
         #   base_only: 사진을 **고른 순간** ①(기본 주인공)만 그려 돌려준다(옷 선택과 무관). 앱이 그 **그림**을 들고 있다(사진 아님).
         #   base 동봉: 1분/15분을 누를 때 ①을 건너뛰고 ②(옷 입히기)만 — 웜 기준 ~8초.
+        head = _head_crop(photo, self.det)
         if body.get("base_only"):
-            base = self._run([photo, self.style], BASE, seed)
+            base = self._base(photo, head, seed)
             buf = io.BytesIO()
             base.save(buf, format="WEBP", quality=92)
-            del photo, base
+            del photo, head, base
             return {"base": base64.b64encode(buf.getvalue()).decode(), "ms": int((time.time() - t) * 1000)}
         base = None
         if body.get("base"):
@@ -201,12 +278,12 @@ class PhotoHero:
             except Exception:
                 base = None
         if base is None:
-            base = self._run([photo, self.style], BASE, seed)
-        out = base if character not in OUTFITS else self._run([base, photo], ROLE + OUTFITS[character], seed)
+            base = self._base(photo, head, seed)
+        out = base if character not in OUTFITS else self._run([base, head], ROLE + OUTFITS[character], seed)
         out = _whiten(out)
         buf = io.BytesIO()
         out.save(buf, format="WEBP", quality=90)
-        del photo, base  # 사진은 여기서 끝 — 저장·로그 없음
+        del photo, head, base  # 사진은 여기서 끝 — 저장·로그 없음
         return {"image": base64.b64encode(buf.getvalue()).decode(), "ms": int((time.time() - t) * 1000)}
 
 
