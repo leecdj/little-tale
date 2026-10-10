@@ -848,8 +848,7 @@ const HomePage = () => {
           <p className="mt-5 text-base text-muted-foreground break-keep">
             표지를 <span className="font-bold text-primary">눌러서 읽어 보세요</span>
           </p>
-          {/* [2026-10-10 편집장 «속마음을 어떻게 듣는지 티가 안 난다»] 샘플 책 끝에도 속마음 질문이 있다는 것을 여기서 한 번. */}
-          <p className="mt-1 text-base text-muted-foreground break-keep">마지막 장에 속마음 질문이 있어요</p>
+          {/* [2026-10-10 편집장] «마지막 장에 속마음 질문이 있어요» 줄 삭제. */}
         </div>
       </section>
 

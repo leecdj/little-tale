@@ -68,7 +68,7 @@ export const LandingTalkSpread = () => (
     {/* [2026-10-10 편집장 «폰에서 질문 말풍선 때문에 아이 사진이 안 보인다»] 말풍선을 그림 위에서 내려 **그림 → 대화 → 속마음**으로 쌓는다.
         왼쪽 «그냥 물으면»과 같은 대화 모양(부모 질문 오른쪽 · 아이 대답 왼쪽)이라 둘이 나란히 비교된다. */}
     <div className="flex flex-col">
-      <Label tone="primary">아이가 주인공인 동화로 물으면</Label>
+      <Label tone="primary">Little Tale로 물으면</Label>
       <div className="flex flex-1 flex-col overflow-hidden rounded-3xl bg-background ring-2 ring-primary/50 shadow-[0_16px_40px_rgba(70,40,90,.16)]">
         {/* [2026-10-10 편집장 «질문·대답은 사진 안에 있는 게 좋다 — 사진을 정사각형으로 하면 된다»] 그림을 정사각형으로 키워
             질문(위)·대답(아래) 사이로 아이가 다 보이게 한다. 속마음은 그림 아래. */}
