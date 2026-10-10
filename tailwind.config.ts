@@ -45,6 +45,8 @@ export default {
         sans: ['Quicksand', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         serif: ['Newsreader', 'Gowun Batang', 'ui-serif', 'Georgia', 'serif'],
         display: ['Quicksand', 'Jua', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // [2026-10-11 편집장 «폰트가 섞여 이상해»] 새 랜딩(별 퀘스트)과 같은 제목 글꼴 — 라틴·물음표까지 Jua로(`display`는 라틴이 Quicksand라 «?»만 다른 글꼴로 섞였다).
+        jua: ['Jua', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         // 책 **본문 산문 전용** [편집장 결정 2026-09-03 · D4 ③].
         // 한글은 Gowun Dodum 그대로(인상 판정 2026-07-26 확정값을 안 건드린다), 라틴만
         // Newsreader로 바꾼다 — 영어 본문이 가장 안 읽히는 쪽이라 이득이 거기 몰리고,

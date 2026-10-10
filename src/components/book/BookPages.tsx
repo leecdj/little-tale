@@ -678,7 +678,7 @@ export const CoverPage = forwardRef<
                 {/* 그림 몫만큼 비워 두고(리프 여백 p-6/sm:p-10을 되돌려 폭 = 리프 폭) 제목은 **그림 아래 남는 칸 가운데**에 앉힌다. */}
                 <div className="relative -mx-6 -mt-6 aspect-square w-[calc(100%+3rem)] shrink-0 sm:-mx-10 sm:-mt-10 sm:w-[calc(100%+5rem)]" aria-hidden />
                 <div className="relative flex w-full min-h-0 flex-1 flex-col items-center justify-center gap-1 px-2 text-center">
-                  <h2 className="text-lg font-bold leading-snug text-[hsl(40_45%_94%)] break-keep drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">{title}</h2>
+                  <h2 className="font-jua text-2xl font-normal leading-snug text-[hsl(40_45%_94%)] break-keep drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">{title}</h2>
                   <p className="mt-1 text-[26px] font-bold leading-tight tracking-tight">
                     <span className="-my-2 inline-block animate-write-in px-4 py-2 text-[hsl(42_70%_70%)] [text-shadow:0_0_10px_hsl(42_80%_55%/0.3)] motion-reduce:animate-none">
                       {coverByline(author, language)}

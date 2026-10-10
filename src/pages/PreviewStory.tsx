@@ -3517,7 +3517,7 @@ const PreviewStory = () => {
           ⚠️ 가로 폰(`short:`)은 종전대로 바 없이 책만(스크롤 0 계약). */}
       {isMobile && controlsHidden && storyPages.length > 0 && (
         <div className="short:hidden sticky top-0 z-30 flex h-[52px] items-center border-b border-border/50 bg-card/90 px-3 backdrop-blur-xl">
-          <h1 className="min-w-0 flex-1 truncate px-11 text-center text-base font-bold text-foreground">{storyTitle}</h1>
+          <h1 className="min-w-0 flex-1 truncate px-11 text-center font-jua text-lg font-normal text-foreground">{storyTitle}</h1>
           <button
             type="button"
             onClick={closeBook}
@@ -3585,7 +3585,7 @@ const PreviewStory = () => {
             <BookOpen className="w-4 h-4" aria-hidden />
             <span className="hidden sm:inline text-sm font-semibold">{bookLang === "en" ? "Bookshelf" : "책장"}</span>
           </Button>
-          <h1 className="text-base font-bold text-foreground short:hidden">{storyTitle}</h1>
+          <h1 className="font-jua text-lg font-normal text-foreground short:hidden">{storyTitle}</h1>
           <div className="flex items-center gap-1.5">
             {/* 소리 끄기 — 배경음악·넘김음·차임을 한 번에. 챗 헤더와 **같은 키**(useSfx)라
                 한쪽에서 끄면 양쪽이 꺼진다.

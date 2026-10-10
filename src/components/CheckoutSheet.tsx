@@ -524,7 +524,7 @@ export const CheckoutSheet = ({
              접혔다 펴질 때 vh는 갱신되지 않아 잘린 채로 굳는다. */
           /* [2026-10-09 편집장 «결제 팝업도 밤으로»] 시트 틀은 밤(`theme-night` 토큰). 토스 결제위젯은 iframe이라
              자기 색(흰 바탕)으로 그려진다 — 그 자리는 «흰 카드»로 남는 것이 정상이다. */
-          className="theme-night bg-background max-h-[85dvh] overflow-y-auto sm:max-w-[420px]"
+          className="theme-night bg-background max-h-[85dvh] overflow-y-auto border-white/10 outline-none focus:outline-none focus-visible:outline-none sm:max-w-[420px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {/* [2026-10-10 편집장 실기 «결제 창이 나오고 지직거리더니 새 결제 창이 또 나와서 그제서야 이용권이 보였다»]
@@ -547,7 +547,7 @@ export const CheckoutSheet = ({
                     전제가 바뀌는 날 조용히 챗 페이월에 레거시 문구가 새는 자리였다 — STEP 2와
                     같은 variant 분기를 줘서 그 의존을 아예 없앤다(문구는 이미 승인된 것을
                     재사용 — 새 문구 아님). */}
-                <DialogTitle>{lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
+                <DialogTitle className="font-jua text-2xl font-normal">{lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
@@ -616,7 +616,7 @@ export const CheckoutSheet = ({
                 CHAT_PAYWALL`로 갈아탄다.
               */}
               <DialogHeader>
-                <DialogTitle>{lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
+                <DialogTitle className="font-jua text-2xl font-normal">{lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}

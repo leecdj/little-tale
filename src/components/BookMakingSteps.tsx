@@ -140,7 +140,7 @@ export function BookMakingSteps({
           <Music className="h-5 w-5" aria-hidden />
         </button>
       )}
-      <h1 className="text-xl sm:text-2xl font-bold text-foreground break-keep">{t.title(heroName)}</h1>
+      <h1 className="font-jua text-2xl font-normal text-foreground break-keep sm:text-3xl">{t.title(heroName)}</h1>
 
       {/* [2026-10-10 편집장 «표지 스텝을 없애고, 주인공이 나오면 2초 보여 주고 바로 동화책으로 — 표지 그림이 없어도 글은 볼 수 있다»]
           걸음 띠는 ①②만. 표지 그림은 책을 연 뒤 가장 먼저 그려져 채워진다(③ 문구·작은 일은 되살릴 때를 위해 남겨 둔다). */}

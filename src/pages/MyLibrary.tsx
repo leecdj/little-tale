@@ -82,7 +82,9 @@ const MyLibrary = () => {
      계산하므로, 그 false를 믿으면 **이미 로그인한 사용자에게 로그인 안내가 깜빡인다**
      (chatEntryGate가 `wait`를 두는 것과 같은 사유). */
   const { isLoggedIn, loading: authLoading } = useAuth();
-  const signedOut = !authLoading && !isLoggedIn;
+  /* dev 전용 `?_shelf=` 하네스는 로그인 없이도 책장을 그린다(프로덕션 번들에선 DEV 가드로 늘 false). */
+  const devShelf = import.meta.env.DEV && new URLSearchParams(window.location.search).has('_shelf');
+  const signedOut = !authLoading && !isLoggedIn && !devShelf;
   const [stories, setStories] = useState<SavedStory[]>([]);
   const [completedStorybooks, setCompletedStorybooks] = useState<{ id: string; title: string; pages: number; coverUrl: string | null }[]>([]);
   const [activeTab, setActiveTab] = useState<'in-progress' | 'completed'>('in-progress');
@@ -591,10 +593,10 @@ const MyLibrary = () => {
    */
   const inProgressCount = inProgressCards.length;
   // [②-5 · PR#841 유지] 완성 탭 뱃지·CTA 판정은 그 탭에 실제 렌더되는 카드 수와 같아야 한다 —
-  // paidInProgress를 빼면 "그림 만드는 중" 카드만 있는 탭이 뱃지 0 + 헤더 CTA 숨김이 된다
+  // paidInProgress를 빼면 "그림 만드는 중" 카드만 있는 탭이 뱃지 0 + 하단 CTA 숨김이 된다
   // (빈 상태 CTA도 없어 새 동화책 진입로가 통째로 사라진다). 이 탭은 이번 변경 대상이 아니다.
   const completedCount = completedStorybooks.length + paidInProgress.length;
-  /** 보이는 탭이 비었나 — 비었으면 빈 상태 CTA가 유일한 1차 행동이 되도록 헤더 CTA를 숨긴다. */
+  /** 보이는 탭이 비었나 — 비었으면 빈 상태 CTA가 유일한 1차 행동이 되도록 하단 고정 CTA를 숨긴다. */
   const currentTabEmpty = activeTab === 'in-progress' ? inProgressCount === 0 : completedCount === 0;
 
   return (
@@ -604,9 +606,10 @@ const MyLibrary = () => {
       {/* 본문 랜드마크 — App.tsx "본문으로 건너뛰기"의 착지점(2026-08-23). TopNav는 밖. */}
       <main id="main" className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         {/* Page Header */}
-        <div className="flex items-center justify-between mb-6 sm:mb-8">
+        {/* [2026-10-11 편집장 «책장도 토스처럼 편하게»] 머리는 큰 제목 하나 — «만들기»는 화면 아래 고정 버튼으로 옮겼다. */}
+        <div className="mb-5 sm:mb-7">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">내 동화책</h1>
+            <h1 className="font-jua text-3xl font-normal text-foreground sm:text-4xl">내 동화책</h1>
             {/* 🔴 **0·모름이면 줄 자체가 없다**(`creditBalanceLine` 이 null 을 돌려준다).
                 「남은 이야기 0권」은 가진 적 없는 사람에게 «잃었다»는 인상을 준다.
                 ⚠️ 설명 줄을 **대체**한다 — 둘을 같이 세우면 머리가 세 줄이 되고,
@@ -619,48 +622,38 @@ const MyLibrary = () => {
               <p className="text-sm text-muted-foreground mt-0.5">만들고 있거나 완성된 이야기들</p>
             )}
           </div>
-          {!currentTabEmpty && (
-            <Button
-              onClick={() => navigate('/')}
-              variant="hero" className="shadow-sm"
-            >
-              <Plus className="w-4 h-4 mr-1.5" />
-              <span className="hidden sm:inline">새 동화책</span>
-              <span className="sm:hidden">만들기</span>
-            </Button>
-          )}
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 bg-muted/40 rounded-xl p-1 mb-6">
+        <div className="mb-5 flex gap-1 rounded-full bg-white/[0.06] p-1">
           <button
             onClick={() => setActiveTab('in-progress')}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all touch-target",
+              "flex-1 flex items-center justify-center gap-2 rounded-full py-2.5 text-[15px] font-bold transition-all touch-target",
               activeTab === 'in-progress'
-                ? "bg-card text-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
             <Clock className="w-4 h-4" />
             진행 중
             {inProgressCount > 0 && (
-              <span className="bg-primary/10 text-primary text-xs font-bold px-1.5 py-0.5 rounded-md">{inProgressCount}</span>
+              <span className="rounded-md bg-black/15 px-1.5 py-0.5 text-xs font-bold text-current">{inProgressCount}</span>
             )}
           </button>
           <button
             onClick={() => setActiveTab('completed')}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all touch-target",
+              "flex-1 flex items-center justify-center gap-2 rounded-full py-2.5 text-[15px] font-bold transition-all touch-target",
               activeTab === 'completed'
-                ? "bg-card text-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
             <CheckCircle2 className="w-4 h-4" />
             완성됨
             {completedCount > 0 && (
-              <span className="bg-secondary/20 text-secondary-foreground text-xs font-bold px-1.5 py-0.5 rounded-md">{completedCount}</span>
+              <span className="rounded-md bg-black/15 px-1.5 py-0.5 text-xs font-bold text-current">{completedCount}</span>
             )}
           </button>
         </div>
@@ -685,7 +678,7 @@ const MyLibrary = () => {
                 actionLabel="동화책 만들기"
               />
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
                 {/* 🔴 [ADR-0031 §4] 카드 블록이 셋이었다 — 미리보기 준비됨 / "다른 기기" / 로컬 진행중.
                     셋으로 갈린 이유는 소스가 둘(localStorage 배열 + DB 단일행)이었기 때문이지
                     사용자에게 의미가 있어서가 아니었다. 소스가 DB 하나가 되어 목록도 하나다.
@@ -697,7 +690,7 @@ const MyLibrary = () => {
                   const step = Math.min(card.answersCount + 1, SPROUT_QUESTIONS);
                   const isPreviewReady = card.kind === 'preview-ready';
                   return (
-                  <SquareStoryCard
+                  <StoryRow
                     key={card.id}
                     art={card.art}
                     glyphName={characterGlyphName('')}
@@ -737,7 +730,7 @@ const MyLibrary = () => {
                             variant="ghost"
                             size="icon"
                             aria-label="카드 메뉴"
-                            className="h-9 w-9 rounded-full bg-ink/35 text-white hover:bg-ink/50 hover:text-white"
+                            className="h-9 w-9 rounded-full text-muted-foreground hover:bg-white/10 hover:text-foreground"
                           >
                             <MoreVertical className="w-4 h-4" />
                           </Button>
@@ -815,11 +808,11 @@ const MyLibrary = () => {
                  **파일 목록**이었다. 같은 화면의 '진행 중'(정사각 그리드)보다 작고 밋밋해서,
                  돈을 낸 결과물이 초안보다 초라해 보였다. 그래서 밀도를 뒤집는다:
                  진행 중 = 모바일 2 / 데스크탑 4(밀도) ↔ 완성 = 모바일 1 / 태블릿+ 2(전시).
-                 연출 언어는 랜딩 히어로의 "완성된 동화책"에서 그대로 가져온다 —
-                 후광 + 금테 + `ww-card-shimmer` 빛 훑기(HomePage:371 선례).
+                 (2026-10-11: 후광·금테·빛 훑기 전시는 아래 2열 표지로 바꾸며 걷었다.)
                  ⚠️ 표지 자산은 1:1 정사각(imageGenerationConfig) — aspect-square를 지킨다.
                     3:4 틀에 object-cover로 넣으면 좌우가 잘린다(book-cover-*.webp 1024×1024). */
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
+              /* [2026-10-11] 한 화면에 한 권만 보이던 1열 전시를 **2열 표지 + 아래 제목**으로(토스 갤러리처럼 훑어보기 쉽게). */
+              <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
                 {completedStorybooks.map((book, idx) => {
                   const arrived = arrivedIds.has(book.id);
                   const openBook = () => navigate(`/preview/${book.id}`, { state: FROM_LIBRARY });
@@ -839,23 +832,16 @@ const MyLibrary = () => {
                         : {})}
                       className="group relative"
                     >
-                      {/* 후광 — 카드 뒤에 깔리는 번짐. 카드 자체에 그림자를 더 주는 것과 다르다:
-                          빛이 표지 바깥으로 새어나와야 "전시된 완성본"으로 읽힌다. */}
-                      <div
-                        className="pointer-events-none absolute -inset-1.5 rounded-[28px] bg-gradient-to-br from-hero-from/35 via-gold/25 to-lilac/35 opacity-70 blur-xl transition-opacity duration-300 group-hover:opacity-100"
-                        aria-hidden
-                      />
                       <button
                         type="button"
                         onClick={openBook}
                         aria-label={`${book.title} 읽기, ${book.pages}페이지 완성됨`}
                         className={cn(
-                          'relative block w-full overflow-hidden rounded-3xl border-2 border-gold/40 bg-gradient-to-br from-secondary/15 to-mint/15 text-left shadow-xl',
+                          'relative block w-full text-left',
                           'transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 motion-reduce:transition-none motion-reduce:hover:translate-y-0',
-                          arrived && 'ring-4 ring-gold/45',
                         )}
                       >
-                        <div className="relative aspect-square">
+                        <div className={cn('relative aspect-square overflow-hidden rounded-2xl bg-white/[0.05] shadow-lg', arrived && 'ring-4 ring-gold/45')}>
                           {/* [S18] 표지 렌더 — coverUrl은 이미 로드되고 있었는데 아이콘만 보여
                               완성책이 파일 목록처럼 읽혔다(감사 E-1). 미보유·실패 시 아이콘 폴백. */}
                           {book.coverUrl && !failedCovers.has(book.id) ? (
@@ -871,27 +857,15 @@ const MyLibrary = () => {
                               <BookOpen className="h-12 w-12 text-secondary-foreground/70" />
                             </div>
                           )}
-                          {/* 빛 훑기 — 3.6s 주기 중 18%만 지나가고 나머지는 쉰다(index.css:235).
-                              카드마다 delay를 흩어 놓는 이유: 동시에 번쩍이면 화면 전체가
-                              로딩바처럼 깜빡여 과자극이 된다. */}
-                          <span className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden" aria-hidden>
-                            <span
-                              className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent"
-                              style={{ animationDelay: `${(idx % 4) * 0.9}s` }}
-                            />
-                          </span>
-                          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/45 to-transparent px-4 pb-4 pt-16 text-white">
-                            <span className="block text-base sm:text-lg font-bold leading-snug line-clamp-2">{book.title}</span>
-                            <span className="mt-1 flex items-center gap-1 text-[11px] opacity-85">
-                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-                              {book.pages}페이지 · 완성됨
-                            </span>
-                            <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-card px-3.5 py-1.5 text-xs font-bold text-ink shadow-md">
-                              <BookOpen className="h-3.5 w-3.5" aria-hidden />
-                              읽기
-                            </span>
-                          </span>
                         </div>
+                        {/* 제목은 그림 **아래** — 그림 위 글씨는 표지를 가리고 읽기도 어려웠다. */}
+                        <span className="block px-0.5 pt-2.5">
+                          <span className="block text-[15px] font-bold leading-snug text-foreground line-clamp-2 break-keep">{book.title}</span>
+                          <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+                            {book.pages}페이지 · <span className="font-bold text-primary">읽기 ›</span>
+                          </span>
+                        </span>
                       </button>
                       {/* 카드 전체가 탭 타깃이므로 메뉴·주문은 그 **위에** 띄우고 전파를 끊는다
                           (중첩 <button>은 무효 마크업이라 카드 안에 넣을 수 없다). */}
@@ -1032,6 +1006,18 @@ const MyLibrary = () => {
           이상한 내용 알리기
         </a>
       </p>
+
+      {/* [2026-10-11] «새 동화책 만들기»는 화면 아래 고정(토스식 하단 버튼) — 빈 책장일 땐 빈 안내의 버튼이 같은 일을 한다. */}
+      {!signedOut && !currentTabEmpty && (
+        <div className="sticky bottom-0 z-20 bg-gradient-to-t from-background via-background/95 to-transparent px-4 pb-[calc(14px+env(safe-area-inset-bottom))] pt-6">
+          <div className="mx-auto max-w-4xl sm:max-w-sm">
+            <Button onClick={() => navigate('/')} variant="hero" size="lg" className="h-14 w-full rounded-2xl text-[17px] font-bold">
+              <Plus className="mr-1.5 h-5 w-5" />
+              새 동화책 만들기
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -1042,75 +1028,73 @@ const MyLibrary = () => {
  * 카드 전체가 탭 타깃(button)이고, 삭제 메뉴는 그 위에 떠서 전파를 끊는다 —
  * 메뉴를 누르려다 이어하기가 열리면 되돌릴 수 없는 삭제 흐름의 반대라 더 위험하다.
  */
-const SquareStoryCard = ({
+const StoryRow = ({
   art, glyphName, who, title, ctaLabel, metaLine, ariaLabel, onOpen, badge, menu, progressPct, progressLabel,
 }: {
   art: LibraryCardArt; glyphName: ReturnType<typeof characterGlyphName>; who?: string; title: string;
   ctaLabel: string; metaLine: string; ariaLabel: string; onOpen: () => void;
   badge?: React.ReactNode; menu?: React.ReactNode; progressPct?: number; progressLabel?: string;
 }) => (
-  <div className="relative aspect-square overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-primary/15 to-lilac/20 shadow-sm">
-    {art.url ? (
-      <img
-        src={art.url}
-        alt=""
-        loading="lazy"
-        className={cn(
-          'absolute inset-0 h-full w-full object-cover',
-          // 초상은 3:4라 정사각에 넣으면 상하가 잘린다 — 얼굴이 사는 위쪽을 남긴다
-          art.kind === 'portrait' && 'object-top',
-        )}
-      />
-    ) : (
-      <div className="absolute inset-0 grid place-items-center">
-        <CharacterGlyph name={glyphName} className="h-1/2 w-1/2 opacity-80" />
-      </div>
-    )}
+  <div className="relative flex items-center gap-3.5 rounded-2xl bg-white/[0.05] p-3 pr-12 transition-colors hover:bg-white/[0.08]">
+    <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-primary/15 to-lilac/20">
+      {art.url ? (
+        <img
+          src={art.url}
+          alt=""
+          loading="lazy"
+          className={cn(
+            'h-full w-full object-cover',
+            // 초상은 3:4라 정사각에 넣으면 상하가 잘린다 — 얼굴이 사는 위쪽을 남긴다
+            art.kind === 'portrait' && 'object-top',
+          )}
+        />
+      ) : (
+        <div className="grid h-full w-full place-items-center">
+          <CharacterGlyph name={glyphName} className="h-3/4 w-3/4 opacity-80" />
+        </div>
+      )}
+      {badge && <div className="pointer-events-none absolute left-1 top-1">{badge}</div>}
+    </div>
+    {/* 행 전체가 탭 타깃 — 버튼의 ::after가 행을 덮는다(중첩 <button> 없이). 메뉴는 그 위(z-10)에 뜬다. */}
     <button
       type="button"
       onClick={onOpen}
       aria-label={ariaLabel}
-      className="absolute inset-0 flex flex-col justify-end text-left"
+      className="min-w-0 flex-1 text-left after:absolute after:inset-0 after:rounded-2xl after:content-['']"
     >
-      {/* [2026-10-09 전수조사] 책장은 밤 화면 — 종전 갈색 잉크 스크림(ink/85→40)이 글 자리(카드 중간)에선 이미 옅어져
-          «~가 기다리고 있어요»·제목이 흰 초상 바탕 위에 흰 글자로 떴다. 남색 스크림을 더 높이·더 짙게 깐다. */}
-      <span className="w-full bg-gradient-to-t from-[hsl(232_46%_9%/0.94)] via-[hsl(232_46%_9%/0.72)] to-transparent px-3 pb-2.5 pt-20 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
-        {who && (
-          <span className="block truncate text-[11px] opacity-90">
-            {withSubjectParticle(who)} 기다리고 있어요
-          </span>
-        )}
-        <span className="block text-sm font-bold leading-snug line-clamp-2">{title}</span>
-        {/* [진행 표시 2026-08-04] 전엔 카드 **맨 위 모서리**에 4px 바만 그렸다 — 그림 위에 얹혀
-            대비도 낮고, 시선이 머무는 하단 스크림과 정반대 자리라 "있는 줄도 모르는" 상태였다.
-            여기(제목 아래·CTA 위)로 내리고 굵기를 2배로 키우고, 바만으로는 몇 개 남았는지
-            읽히지 않으므로 숫자 라벨을 옆에 붙인다. 숫자와 채움은 **같은 값**에서 나온다
-            (호출부의 step) — 전엔 라벨이 answersCount+1, 바가 answersCount라 어긋났다. */}
-        {typeof progressPct === 'number' && (
-          <span className="mt-2 flex items-center gap-1.5">
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/30 ring-1 ring-inset ring-ink/25">
-              <span
-                className="block h-full rounded-full bg-gradient-to-r from-hero-from to-hero-to"
-                style={{ width: `${progressPct}%` }}
-              />
-            </span>
-            {progressLabel && (
-              <span className="shrink-0 text-[10px] font-bold tabular-nums">{progressLabel}</span>
-            )}
-          </span>
-        )}
-        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[11px] font-bold text-ink">
-          <PenLine className="h-3 w-3" aria-hidden />
-          {ctaLabel}
+      {who && (
+        <span className="block truncate text-xs text-muted-foreground">
+          {withSubjectParticle(who)} 기다리고 있어요
         </span>
-        <span className="mt-1 block text-[10px] opacity-75">{metaLine}</span>
+      )}
+      <span className="block truncate text-base font-bold text-foreground">{title}</span>
+      {/* 진행 숫자와 채움은 **같은 값**(호출부의 step)에서 나온다. */}
+      {typeof progressPct === 'number' && (
+        <span className="mt-1.5 flex items-center gap-2">
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.12]">
+            <span
+              className="block h-full rounded-full bg-gradient-to-r from-hero-from to-hero-to"
+              style={{ width: `${progressPct}%` }}
+            />
+          </span>
+          {progressLabel && (
+            <span className="shrink-0 text-[11px] font-bold tabular-nums text-primary">{progressLabel}</span>
+          )}
+        </span>
+      )}
+      <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-bold text-primary">
+          <PenLine className="h-3 w-3" aria-hidden />
+          {ctaLabel} ›
+        </span>
+        <span aria-hidden>·</span>
+        <span className="truncate">{metaLine}</span>
       </span>
     </button>
-    {badge && <div className="pointer-events-none absolute left-2 top-2">{badge}</div>}
     {menu && (
-      // 메뉴 탭이 카드 열기로 새지 않게 전파 차단 (키보드 이벤트 포함)
+      // 메뉴 탭이 행 열기로 새지 않게 전파 차단 (키보드 이벤트 포함)
       <div
-        className="absolute right-1.5 top-1.5"
+        className="absolute right-1.5 top-1/2 z-10 -translate-y-1/2"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
       >
@@ -1136,8 +1120,8 @@ const LibrarySkeleton = ({ variant }: { variant: 'in-progress' | 'completed' }) 
       className={cn(
         'grid',
         inProgress
-          ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4'
-          : 'grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6',
+          ? 'grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3'
+          : 'grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4',
       )}
       aria-hidden
       data-library-skeleton
@@ -1146,8 +1130,8 @@ const LibrarySkeleton = ({ variant }: { variant: 'in-progress' | 'completed' }) 
         <div
           key={i}
           className={cn(
-            'aspect-square animate-pulse rounded-2xl border border-border/60 bg-muted/40',
-            !inProgress && 'rounded-3xl',
+            'animate-pulse rounded-2xl bg-white/[0.06]',
+            inProgress ? 'h-[96px]' : 'aspect-square',
           )}
         />
       ))}
