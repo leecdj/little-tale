@@ -88,7 +88,7 @@
 .qh-steps li > span { width: 32px; height: 32px; border-radius: 50%; background: var(--qh-gold); color: #1d1a2c; font-weight: 800; display: grid; place-items: center; }
 .qh-steps b { display: block; font-size: 20px; margin-bottom: 2px; word-break: keep-all; }
 .qh-steps p { margin: 0; font-size: 17.5px; color: var(--qh-mute); line-height: 1.6; word-break: keep-all; }
-.qh-insight { margin-top: 22px; background: #ffffff0c; border: 1px solid #ffffff1c; border-radius: 16px; padding: 14px 16px; }
+.qh-insight { margin-top: 22px; padding: 0 2px; } /* 상자 없이 글만(편집장 2026-10-11) */
 .qh-insight b { color: var(--qh-gold); font-size: 16px; }
 .qh-insight p { margin: 6px 0 0; font-size: 18.5px; line-height: 1.65; word-break: keep-all; }
 
