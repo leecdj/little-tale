@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BookOpen, Check, Music } from "lucide-react";
+import { BookOpen, Check, Lock, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PieceTheaterLoader } from "@/components/book/PieceTheaterLoader";
 import type { TheaterPiece } from "@/lib/pieceTheater";
@@ -21,7 +21,7 @@ import { sceneBgSrc } from "@/lib/sceneProgress";
  */
 type Lang = "ko" | "en";
 
-const COPY: Record<Lang, { steps: readonly [string, string, string]; title: (n: string) => string; reveal: string; soundOn: string; soundOff: string; hint: string }> = {
+const COPY: Record<Lang, { steps: readonly [string, string, string]; title: (n: string) => string; reveal: string; soundOn: string; soundOff: string; hint: string; photoNote: string }> = {
   ko: {
     steps: ["이야기 쓰기", "주인공 그리기", "표지 그리기"],
     title: (n) => (n ? `${n}의 동화를 만들고 있어요` : "동화를 만들고 있어요"),
@@ -29,6 +29,7 @@ const COPY: Record<Lang, { steps: readonly [string, string, string]; title: (n: 
     soundOn: "배경음악 켜기",
     soundOff: "배경음악 끄기",
     hint: "1분쯤 걸려요. 화면을 닫지 말아 주세요.",
+    photoNote: "사진은 그림이 나오면 바로 지워요",
   },
   en: {
     steps: ["Writing the story", "Drawing the hero", "Painting the cover"],
@@ -37,6 +38,7 @@ const COPY: Record<Lang, { steps: readonly [string, string, string]; title: (n: 
     soundOn: "Turn music on",
     soundOff: "Turn music off",
     hint: "About a minute. Please keep this screen open.",
+    photoNote: "Your photo is deleted as soon as the picture is drawn",
   },
 };
 
@@ -51,12 +53,15 @@ export function BookMakingSteps({
   muted,
   onToggleMute,
   expectedDrawMs = 30_000,
+  photoUsed = false,
 }: {
   /** 배경음악 끄기/켜기 — 책 화면과 **같은 키**(`useSfx` · `lt-sfx-muted`). 여기서 끄면 책에서도 꺼져 있다. */
   muted?: boolean;
   onToggleMute?: () => void;
   /** ② 주인공 그리기에 걸릴 것으로 보는 시간 — 진행 막대가 이 시간에 맞춰 차오른다(사진 주인공은 GPU가 깨어나는 시간까지 ~70초). */
   expectedDrawMs?: number;
+  /** [2026-10-10 브랜딩 패널 «안심 문구를 사진 칸·동의 창·대기 화면 세 곳에»] 사진으로 만들 때만 안내 한 줄. */
+  photoUsed?: boolean;
   open?: boolean;
   /** 지금 진행 중인 걸음(1~3). 앞 걸음은 완료로 그린다. */
   step: 1 | 2 | 3;
@@ -184,6 +189,11 @@ export function BookMakingSteps({
       )}
 
       <p className="text-sm text-muted-foreground break-keep">{t.hint}</p>
+      {photoUsed && (
+        <p className="-mt-4 flex items-center gap-1.5 text-xs text-muted-foreground break-keep">
+          <Lock aria-hidden className="h-3.5 w-3.5 shrink-0" />{t.photoNote}
+        </p>
+      )}
     </div>
   );
 }

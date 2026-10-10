@@ -227,6 +227,7 @@ const QuickBook = () => {
         muted={sfx.muted}
         onToggleMute={sfx.toggleMuted}
         expectedDrawMs={photoMode ? PHOTO_DRAW_EXPECT_MS : DRAW_EXPECT_MS}
+        photoUsed={photoMode}
       />
     </main>
   );
