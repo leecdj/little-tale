@@ -15,7 +15,7 @@ import { writeStoryHandoff, stripVisualAnchorDataUrl } from "@/lib/sessionHandof
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { isSummaryUsable } from "@/lib/previewAsync";
-import { saveQuickDraft } from "@/lib/quickBookDraft";
+import { saveQuickDraft, markQuickParentBook } from "@/lib/quickBookDraft";
 import { trackFunnel } from "@/lib/funnelClient";
 import { readChildPhoto, CHILD_PHOTO_STYLE_IDX } from "@/lib/childPhotoStore";
 import { theaterMessagesFromAnswers, theaterPiecesFromMessages, selectTheaterPieces, type TheaterPiece } from "@/lib/pieceTheater";
@@ -178,6 +178,7 @@ const QuickBook = () => {
           artStyleIndex: styleIdx,
           characterUuid,
         });
+        markQuickParentBook(sessionStorage);
         trackFunnel("quick_book_ready");
         /* [2026-10-09 세 걸음] 그린 주인공을 잠깐 크게 보여 준 뒤 책 화면(③ 표지 그리기)으로 넘어간다. */
         if (portraitUrl) {

@@ -28,6 +28,8 @@ export const PER_STORY_SESSION_KEYS = [
    * 남아, DB id 없는 책 화면에서 결제를 누를 때 **이전 A 책**이 DB에 만들어질 수 있다(검수 지적).
    */
   "quick_book_draft_v1",
+  /** 같은 축 — «부모가 만든 1분 책» 표시(`quickBookDraft.ts`). 남으면 다음 15분 책 결제에서 어른 확인이 빠진다. */
+  "quick_parent_book_v1",
   /** 결제 여부 — 지우지 않으면 다음 책이 무료로 열린다(P0-5) */
   "hasPaid",
   /** 티저 표지 URL — 지우지 않으면 다음 책 표지에 이전 책 그림이 뜬다 */

@@ -11,6 +11,29 @@
 import type { Json } from "@/integrations/supabase/types";
 
 export const QUICK_DRAFT_KEY = "quick_book_draft_v1";
+/**
+ * [2026-10-10 편집장 실기 «1분으로 만든 책인데 나중에 갑자기 부모 확인(곱셈)이 뜨며 15분처럼 바뀌었다»]
+ * «부모가 만든 1분 책» 표시. 화면 메모리에만 두면 결제창 취소·로그인 복귀로 화면이 새로 열릴 때 사라졌다.
+ * 새 이야기를 시작하면 `clearPerStorySession`이 지운다.
+ */
+export const QUICK_PARENT_BOOK_KEY = "quick_parent_book_v1";
+/** 값 = «draft»(아직 DB 없음) 또는 그 책의 DB id. 🔴 id를 담는 이유(검수 지적): «1»만 두면 같은 탭에서 책장의 다른 책을
+ *  연 뒤 결제 취소로 돌아올 때 그 책도 어른 확인을 건너뛰었다. */
+export function markQuickParentBook(store: Pick<Storage, "setItem"> | undefined | null, storyId: string = "draft"): void {
+  try { store?.setItem(QUICK_PARENT_BOOK_KEY, storyId); } catch { /* 못 남기면 결제 때 어른 확인이 한 번 더 뜰 뿐 */ }
+}
+/** 지금 화면의 책이 이 탭에서 부모가 만든 1분 책인가. 주소에 책 id가 있으면 그 id와 정확히 같아야 한다. */
+export function isQuickParentBook(
+  store: Pick<Storage, "getItem"> | undefined | null,
+  routeStoryId: string | undefined,
+): boolean {
+  try {
+    const v = store?.getItem(QUICK_PARENT_BOOK_KEY);
+    if (!v) return false;
+    if (routeStoryId) return v === routeStoryId;
+    return v === "draft" || v === store?.getItem("dbStoryId");
+  } catch { return false; }
+}
 /** 결제를 누른 채 로그인하러 갔다 — 돌아오면 결제 시트를 이어서 연다. */
 export const QUICK_RESUME_PAY_PARAM = "quickPay";
 

@@ -8,7 +8,7 @@ import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { CheckoutSheet } from "@/components/CheckoutSheet";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { readQuickDraft, clearQuickDraft, saveQuickDraft, QUICK_RESUME_PAY_PARAM } from "@/lib/quickBookDraft";
+import { readQuickDraft, clearQuickDraft, saveQuickDraft, isQuickParentBook, markQuickParentBook, QUICK_RESUME_PAY_PARAM } from "@/lib/quickBookDraft";
 import { startKakaoForQuickPay } from "@/lib/quickPayLogin";
 import { saveQuickPayAuto, takeQuickPayAuto } from "@/lib/quickPayAuto";
 import type { CheckoutProductKey } from "@/lib/checkoutProduct";
@@ -2400,7 +2400,9 @@ const PreviewStory = () => {
    * [2026-10-10 «결제 3단계 이내»] 1분 책(부모가 만든 책)의 결제 — 곱셈 문제(어른 확인)를 건너뛰고,
    * 로그인 안 했으면 시트에서 바로 카카오로 떠난다. 종전 «로그인 필요» 창은 걷었다.
    */
-  const [quickPayFlow, setQuickPayFlow] = useState(false);
+  /* 화면이 새로 열려도(결제창 취소·로그인 복귀) 1분 책이면 그대로 — 표시는 세션에 있다(`isQuickParentBook`).
+     책장에서 연 다른 책(/preview/:id)은 이 탭의 1분 책과 같은 id일 때만. */
+  const [quickPayFlow, setQuickPayFlow] = useState(() => isQuickParentBook(sessionStorage, routeStoryId));
   /** 카카오에서 돌아왔다 — 시트가 이 상품으로 묻지 않고 결제창을 연다. */
   const [quickAutoPayKey, setQuickAutoPayKey] = useState<CheckoutProductKey | null>(null);
   /** 초안 → DB 책 만들기가 진행 중인가(중복 생성 방지 — 아래 openPayModal의 A 분기 주석). */
@@ -2459,6 +2461,7 @@ const PreviewStory = () => {
           return;
         }
         sessionStorage.setItem("dbStoryId", made.storyId);
+        markQuickParentBook(sessionStorage, made.storyId); // 이제 이 id의 책만 1분 책이다
         /* 🔴 이 화면이 들고 있는 비블도 업로드한 주소로 바꾼다 — 안 바꾸면 뒤이은 비블 영속(`persistCastPortrait` 등)이
            dataURL 초상으로 DB `story_bible`을 덮어쓴다(브라우저 실측 2026-10-09). */
         const vab = (storyPayloadRef.current as { visualAnchorBible?: { visualAnchor?: { selectedImageUrl?: string } } } | null)?.visualAnchorBible;
@@ -4859,6 +4862,7 @@ const PreviewStory = () => {
           },
         } : undefined}
         autoStartProductKey={quickAutoPayKey}
+        quickBook={quickPayFlow}
         onBeforeCheckoutRedirect={backupPagesBeforeCheckout}
         onAlreadyPaid={handleAlreadyPaidOrder}
         onPaid={handleCheckoutPaid}

@@ -155,6 +155,12 @@ export interface CheckoutSheetProps {
    * 열릴 때 한 번만 쓴다.
    */
   autoStartProductKey?: CheckoutProductKey | null;
+  /**
+   * [2026-10-10 편집장 «1분 책 결제 창이 15분 것과 다르다 — 15분 것이 맞다»] 부모가 만든 1분 책.
+   * 제목·가치 목록은 15분(챗 페이월) 판을 쓰고, 제공기간·환불 문장은 레거시 그대로 둔다 — 1분 책은 결제 때
+   * 이야기가 이미 다 있어 «이야기를 마치면 완성» 문장이 사실이 아니다.
+   */
+  quickBook?: boolean;
 }
 
 export const CheckoutSheet = ({
@@ -171,7 +177,9 @@ export const CheckoutSheet = ({
   variant = "legacy",
   loginFirst,
   autoStartProductKey,
+  quickBook = false,
 }: CheckoutSheetProps) => {
+  const lookVariant: CheckoutSheetVariant = quickBook ? "chatPaywall" : variant;
   // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어).
   const { user } = useAuth();
   /**
@@ -484,7 +492,7 @@ export const CheckoutSheet = ({
                     전제가 바뀌는 날 조용히 챗 페이월에 레거시 문구가 새는 자리였다 — STEP 2와
                     같은 variant 분기를 줘서 그 의존을 아예 없앤다(문구는 이미 승인된 것을
                     재사용 — 새 문구 아님). */}
-                <DialogTitle>{variant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
+                <DialogTitle>{lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
@@ -553,7 +561,7 @@ export const CheckoutSheet = ({
                 CHAT_PAYWALL`로 갈아탄다.
               */}
               <DialogHeader>
-                <DialogTitle>{variant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
+                <DialogTitle>{lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
@@ -596,7 +604,7 @@ export const CheckoutSheet = ({
                     <CheckoutBundleChoice value={productKey} onChange={setProductKey} />
                   ) : null}
                   <div className="mt-2">
-                    <CheckoutValueStack variant={variant} />
+                    <CheckoutValueStack variant={lookVariant} />
                   </div>
                   {/* 🔴 서비스 제공기간 — 토스 가맹 심사 요건("구매자가 인지할 수 있도록 상품
                       페이지 내에 명확히 기재"). 랜딩 '판매 상품 안내'(`/product`·홈)와
