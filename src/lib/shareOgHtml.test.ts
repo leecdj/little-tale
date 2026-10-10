@@ -29,7 +29,7 @@ test('🔴 제목·표지·주소가 실제 껍데기에 주입된다 (카드가
 test('🔴 홈 기본값이 남지 않는다 — 남으면 받는 사람이 여전히 홈페이지 카드를 본다', () => {
   const out = injectShareOg(SHELL, META);
   assert.doesNotMatch(out, /og:title" content="Little Tale — 아이가 만든 동화로/);
-  assert.doesNotMatch(out, /og:image" content="https:\/\/littletale\.co\.kr\/og-image\.jpg"/);
+  assert.doesNotMatch(out, /og:image" content="https:\/\/littletale\.co\.kr\/og-image\.jpg(\?v=\d+)?"/);
   assert.doesNotMatch(out, /og:url" content="https:\/\/littletale\.co\.kr\/"/);
 });
 
@@ -53,15 +53,15 @@ test('표지 비율 태그(1200×630)는 제거한다 — 1:1 표지가 잘려 �
 test('🔴 값이 없으면 그 부분은 원본 그대로 — 반쪽 카드보다 기존 카드가 낫다', () => {
   assert.equal(injectShareOg(SHELL, {}), SHELL);
   const noCover = injectShareOg(SHELL, { title: '제목만' });
-  assert.match(noCover, /og:image" content="https:\/\/littletale\.co\.kr\/og-image\.jpg"/);
+  assert.match(noCover, /og:image" content="https:\/\/littletale\.co\.kr\/og-image\.jpg(\?v=\d+)?"/);
   assert.match(noCover, /og:image:width/, '표지를 안 바꿨으면 치수도 그대로여야 한다');
 });
 
 test('http·data 표지는 쓰지 않는다 (https만) — 메신저가 비-https 이미지를 버린다', () => {
   const out = injectShareOg(SHELL, { title: 'T', coverImageUrl: 'http://insecure/x.png' });
-  assert.match(out, /og:image" content="https:\/\/littletale\.co\.kr\/og-image\.jpg"/);
+  assert.match(out, /og:image" content="https:\/\/littletale\.co\.kr\/og-image\.jpg(\?v=\d+)?"/);
   const dataUrl = injectShareOg(SHELL, { title: 'T', coverImageUrl: 'data:image/png;base64,AAA' });
-  assert.match(dataUrl, /og:image" content="https:\/\/littletale\.co\.kr\/og-image\.jpg"/);
+  assert.match(dataUrl, /og:image" content="https:\/\/littletale\.co\.kr\/og-image\.jpg(\?v=\d+)?"/);
 });
 
 test('🔴 따옴표가 든 제목이 태그를 깨뜨리지 않는다', () => {
