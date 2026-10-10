@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
  * 움직임 줄이기면 한 번에 다 보인다. 내용은 «몰라» 섹션(`LandingTalkSpread`)과 같은 지우 장면(지어낸 시연 — 그 파일 머리 주석).
  *
  * 두 모양: 폰 = 정사각 그림 위에 말풍선(질문 위 · 대답 아래) + 아래 속마음.
- *          데스크탑 = **가로** — 그림(작은 정사각) 왼쪽, 대화·속마음 오른쪽. 편집장 «데스크탑은 왼쪽이 너무 길어진다» →
+ *          데스크탑 = **가로** — 그림(작은 정사각) 왼쪽, 대화 오른쪽(속마음 줄은 폰에만 — 편집장 2026-10-10). 편집장 «데스크탑은 왼쪽이 너무 길어진다» →
  *          히어로 왼쪽 칸 높이가 오른쪽 시작 카드와 비슷하게 남는다.
  * [2026-10-10 편집장 «색이 너무 많아 지저분하다 — 질문 배경 흰색 말고»] 질문 = 밤하늘 유리(반투명 남색 + 흰 글씨),
  *   «지우가 주인공인 책» 배지 제거, 속마음은 상자 없이 한 줄. 금빛은 아이 대답 하나에만 남긴다.
@@ -44,13 +44,10 @@ const Answer = ({ className, style }: { className?: string; style?: CSSPropertie
   </div>
 );
 
-const Insight = ({ className, style, stacked }: { className?: string; style?: CSSProperties; stacked?: boolean }) => (
+const Insight = ({ className, style }: { className?: string; style?: CSSProperties }) => (
   <p className={cn('flex items-start gap-2 text-sm leading-snug text-muted-foreground break-keep', className)} style={style}>
     <Heart className="mt-0.5 h-4 w-4 shrink-0 fill-primary text-primary" aria-hidden />
-    {/* [2026-10-10 편집장 «데스크탑은 «속마음 / 엄마를 동생에게…» 2줄로»] stacked = 제목 줄 + 내용 줄. */}
-    {stacked
-      ? <span className="flex flex-col"><b className="font-bold text-foreground">속마음</b><span>{INSIGHT}</span></span>
-      : <span><b className="font-bold text-foreground">속마음</b> · {INSIGHT}</span>}
+    <span><b className="font-bold text-foreground">속마음</b> · {INSIGHT}</span>
   </p>
 );
 
@@ -80,7 +77,7 @@ export function HeroScene({ className }: { className?: string }) {
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
           <Question className={q.className} style={q.style} />
           <Answer className={a.className} style={a.style} />
-          <Insight stacked className={cn('w-fit', i.className)} style={i.style} />
+          {/* [2026-10-10 편집장] 데스크탑은 속마음 줄 없음 — 질문·대답 둘로 충분하다. */}
         </div>
       </div>
     </figure>
