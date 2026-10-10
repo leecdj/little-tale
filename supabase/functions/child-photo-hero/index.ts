@@ -35,6 +35,20 @@ serve(async (req) => {
     if (!engineUrl || !engineToken) return json({ error: "photo hero disabled", code: "photo_hero_disabled" }, 503);
 
     const input = await req.json().catch(() => null) as { photo?: string; character?: string; characterName?: string; mode?: string } | null;
+
+    /* [2026-10-10] «깨우기» — 사진을 고른 순간 GPU 컨테이너를 미리 올린다(콜드 스타트 ~45초를 이름 쓰는 동안 치른다).
+       기다리지 않는다: 3초 안에 답이 없어도 Modal은 컨테이너를 계속 올린다. 사진 없음 · 저장 없음. */
+    if (input?.mode === "warm") {
+      const warmBlocked = await guardPaidCall(req, "img-photo-warm", PHOTO_CHECK_LIMITS, "IMG_PHOTO_WARM_RL");
+      if (warmBlocked) return warmBlocked;
+      await fetch(engineUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: engineToken, warm: true }),
+        signal: AbortSignal.timeout(3000),
+      }).catch(() => null);
+      return json({ ok: true });
+    }
     const photoB64 = typeof input?.photo === "string" ? input.photo.replace(/^data:image\/\w+;base64,/, "") : "";
     const character = input?.character ?? "child";
     if (!photoB64 || photoB64.length > MAX_CHILD_PHOTO_B64) return json({ error: "bad photo", code: "bad_photo" }, 400);

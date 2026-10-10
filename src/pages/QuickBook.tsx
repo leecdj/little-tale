@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
 import { BookMakingSteps } from "@/components/BookMakingSteps";
 import { REVEAL_LOOK_MS } from "@/lib/revealLetterTiming";
+import { cutoutPortraitSprite } from "@/components/games/spriteCutout";
 import { type Character, createStoryBible, toEdgeCharacterPayload } from "@/lib/bookTypes";
 import { convertToBuiltInCharacter } from "@/lib/builtInCharacter";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
@@ -38,6 +39,13 @@ import type { Json } from "@/integrations/supabase/types";
 const PORTRAIT_WAIT_MS = 60_000;
 /** 사진 주인공 — GPU가 쉬고 있었으면 모델 로딩(~60초)이 더해진다. */
 const PHOTO_PORTRAIT_WAIT_MS = 150_000;
+/* [2026-10-10 편집장 «① 이야기 쓰기가 너무 빨리 ②로 넘어간다 — 일부러 기간을 두자, 그래야 덜 기다리는 것 같다»]
+   이야기(요약)는 몇 초면 오지만 ①을 최소 이만큼 보여 준다. 주인공 그림은 그동안 이미 그려지고 있어 ② 대기가 그만큼 준다. */
+const STEP1_MIN_MS = 12_000;
+const PHOTO_STEP1_MIN_MS = 20_000;
+/** ② 진행 막대가 맞출 예상 시간 — 사진 주인공은 GPU가 깨어나는 시간 포함(실측 콜드 62~75초, 웜 ~20초). */
+const DRAW_EXPECT_MS = 25_000;
+const PHOTO_DRAW_EXPECT_MS = 60_000;
 
 type Step = "story" | "portrait" | "done";
 
@@ -49,6 +57,7 @@ const QuickBook = () => {
   const [failed, setFailed] = useState(false);
   /** ② 끝 — 그린 주인공을 크게 보여 줄 주소(세 걸음 화면의 «공개» 순간). */
   const [revealUrl, setRevealUrl] = useState<string | undefined>(undefined);
+  const [photoMode, setPhotoMode] = useState(false);
   /** 조각 무대에 올릴 카드 — 책이 엮이면(①이 끝나면) 들어온다. 그 전엔 빈 마법진. */
   const [pieces, setPieces] = useState<readonly TheaterPiece[]>([]);
   /**
@@ -76,6 +85,8 @@ const QuickBook = () => {
         // ① 초상은 오래 걸리니 먼저 띄워 두고(최대 60초), ② 책 조립(결정론 · 1~2초)을 기다린다.
         /* 사진 주인공은 3D 한 화풍 — 쪽 그림도 같은 화풍으로(`CHILD_PHOTO_STYLE_IDX`). */
         const withPhoto = !!readChildPhoto();
+        setPhotoMode(withPhoto);
+        const step1Until = Date.now() + (withPhoto ? PHOTO_STEP1_MIN_MS : STEP1_MIN_MS);
         const styleIdx = withPhoto ? CHILD_PHOTO_STYLE_IDX : pickRandomStyleIdx(Math.random());
         const characterUuid = crypto.randomUUID();
         const bible = createStoryBible(character, "", styleIdx);
@@ -105,6 +116,8 @@ const QuickBook = () => {
         const summary = await res.json();
         if (!isSummaryUsable(summary) || !Array.isArray(summary.allAnswers)) throw new Error("quick summary unusable");
         setPieces(selectTheaterPieces(theaterPiecesFromMessages(theaterMessagesFromAnswers(summary.allAnswers))));
+        const hold = step1Until - Date.now();
+        if (hold > 0) await new Promise((r) => setTimeout(r, hold));
         setStep("portrait");
 
         const portrait = await portraitP;
@@ -160,6 +173,11 @@ const QuickBook = () => {
         trackFunnel("quick_book_ready");
         /* [2026-10-09 세 걸음] 그린 주인공을 잠깐 크게 보여 준 뒤 책 화면(③ 표지 그리기)으로 넘어간다. */
         if (portraitUrl) {
+          /* [2026-10-10 «찌지직»] 누끼를 **열기 전에** 만들어 둔다(결과는 캐시) — 편지가 열리는 순간 무대판이 바로 선다. */
+          await Promise.race([
+            cutoutPortraitSprite(portraitUrl, { maxDim: 1024 }).catch(() => null),
+            new Promise((r) => setTimeout(r, 4000)),
+          ]);
           setRevealUrl(portraitUrl);
           await new Promise((r) => setTimeout(r, REVEAL_LOOK_MS + 800)); // 챗 리빌과 같은 «얼굴 보는 시간» + 그려지는 연출
         }
@@ -208,6 +226,7 @@ const QuickBook = () => {
         pieces={pieces}
         muted={sfx.muted}
         onToggleMute={sfx.toggleMuted}
+        expectedDrawMs={photoMode ? PHOTO_DRAW_EXPECT_MS : DRAW_EXPECT_MS}
       />
     </main>
   );

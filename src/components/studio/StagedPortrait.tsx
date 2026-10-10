@@ -180,6 +180,21 @@ export const StagedPortrait = ({
   }, [portraitUrl]);
 
   // 폴백·대기: 종전 순백 카드와 **픽셀이 같아야** 한다(회귀 0). 비율·fit 계약을 그대로 쓴다.
+  /* [2026-10-10 편집장 «편지가 열리며 주인공이 나올 때 찌지직 — 하얀 가면이 나왔다가 배경이 나온다»(대기 화면·챗 둘 다)]
+     원인: 누끼(cutoutPortraitSprite)를 만드는 동안 아래 «plain» 분기가 **흰 배경 초상 그대로** 그렸다가 무대판으로 갈아탔다.
+     처방: 누끼 중에는 **자리만 잡고 아무것도 그리지 않는다**(같은 비율 · 보이지 않음). 연출 클래스(ww-portrait-draw)도 이때는 안 단다 —
+     무대판이 준비되는 순간 같은 DOM 노드에 클래스가 붙어 그리는 연출이 **한 번만** 돈다. 누끼 실패일 때만 plain. */
+  if (sprite.phase === "loading" && bgSrc) {
+    return (
+      <div
+        className="relative w-full rounded-2xl invisible"
+        style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
+        data-staged="loading"
+        aria-hidden
+      />
+    );
+  }
+
   if (sprite.phase !== "staged" || !bgSrc) {
     return (
       <div

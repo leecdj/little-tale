@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { prepareChildPhoto } from "@/lib/childPhotoPrep";
-import { checkChildPhoto, type PhotoVerdict } from "@/lib/childPhotoCheck";
+import { checkChildPhoto, warmChildPhotoEngine, type PhotoVerdict } from "@/lib/childPhotoCheck";
 import { START_COPY, type StartLang } from "@/lib/landingStartCopy";
 
 /**
@@ -54,7 +54,7 @@ export function ChildPhotoSlot({
           try {
             const prepared = await prepareChildPhoto(file);
             const verdict = await checkChildPhoto(prepared);
-            if (verdict === "ok") onChange(prepared);
+            if (verdict === "ok") { onChange(prepared); warmChildPhotoEngine(); }
             else { setReject(verdict); onChange(undefined); }
           } catch {
             onChange(undefined);

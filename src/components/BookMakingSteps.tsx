@@ -50,10 +50,13 @@ export function BookMakingSteps({
   language,
   muted,
   onToggleMute,
+  expectedDrawMs = 30_000,
 }: {
   /** 배경음악 끄기/켜기 — 책 화면과 **같은 키**(`useSfx` · `lt-sfx-muted`). 여기서 끄면 책에서도 꺼져 있다. */
   muted?: boolean;
   onToggleMute?: () => void;
+  /** ② 주인공 그리기에 걸릴 것으로 보는 시간 — 진행 막대가 이 시간에 맞춰 차오른다(사진 주인공은 GPU가 깨어나는 시간까지 ~70초). */
+  expectedDrawMs?: number;
   open?: boolean;
   /** 지금 진행 중인 걸음(1~3). 앞 걸음은 완료로 그린다. */
   step: 1 | 2 | 3;
@@ -76,10 +79,13 @@ export function BookMakingSteps({
     if (step !== 2 || portraitUrl) return;
     const t0 = Date.now();
     const id = window.setInterval(() => {
-      setDrawProgress(Math.min(0.95, (Date.now() - t0) / 30_000));
+      /* [2026-10-10 편집장 «② 주인공이 안 나오는 줄 알았다»] 30초 고정이면 사진 주인공(~70초)에서 95%에 40초 멈춰 «멈춘 것»처럼 보였다.
+         예상 시간에 맞춰 차오르고, 넘기면 아주 느리게 계속 움직인다(멈추지 않는다). */
+      const f = (Date.now() - t0) / expectedDrawMs;
+      setDrawProgress(f < 0.9 ? f : Math.min(0.97, 0.9 + (f - 0.9) * 0.15));
     }, 400);
     return () => window.clearInterval(id);
-  }, [step, portraitUrl]);
+  }, [step, portraitUrl, expectedDrawMs]);
   useEffect(() => {
     if (open) { setMounted(true); return; }
     const id = window.setTimeout(() => setMounted(false), 400);

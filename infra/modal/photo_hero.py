@@ -163,6 +163,13 @@ class PhotoHero:
     @modal.fastapi_endpoint(method="POST")
     def hero(self, body: dict, authorization: str | None = None):
         from fastapi import HTTPException
+        import os
+        # [2026-10-10 편집장 «② 주인공이 너무 오래 걸린다»] 사진을 고른 순간 앱이 보내는 «깨우기» — 모델은 @modal.enter에서
+        # 이미 올라왔으니 바로 돌려준다. 그리기 요청이 왔을 때 콜드 스타트(~45초)가 없도록. 사진은 받지 않는다.
+        if body.get("warm"):
+            if not os.environ.get("PHOTO_HERO_TOKEN") or body.get("token") != os.environ.get("PHOTO_HERO_TOKEN"):
+                raise HTTPException(status_code=401, detail="unauthorized")
+            return {"warm": True}
         photo = _read_photo(body)
         character = body.get("character") or "child"
         seed = int(body.get("seed") or 21)
