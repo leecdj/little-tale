@@ -5,6 +5,7 @@ import { useNightChrome } from "@/hooks/useNightChrome";
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
 import { BookMakingSteps } from "@/components/BookMakingSteps";
+import { REVEAL_LOOK_MS } from "@/lib/revealLetterTiming";
 import { type Character, createStoryBible, toEdgeCharacterPayload } from "@/lib/bookTypes";
 import { convertToBuiltInCharacter } from "@/lib/builtInCharacter";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
@@ -160,7 +161,7 @@ const QuickBook = () => {
         /* [2026-10-09 세 걸음] 그린 주인공을 잠깐 크게 보여 준 뒤 책 화면(③ 표지 그리기)으로 넘어간다. */
         if (portraitUrl) {
           setRevealUrl(portraitUrl);
-          await new Promise((r) => setTimeout(r, 2600)); // 주인공을 «볼» 시간 — 편집장 «캐릭터를 보지도 못했다»
+          await new Promise((r) => setTimeout(r, REVEAL_LOOK_MS + 800)); // 챗 리빌과 같은 «얼굴 보는 시간» + 그려지는 연출
         }
         setStep("done");
         navigate("/story-studio/preview", { replace: true });

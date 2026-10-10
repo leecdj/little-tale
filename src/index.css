@@ -1369,6 +1369,9 @@
 .theme-night :is([class^="bg-white"], [class*=" bg-white"]) .text-primary-ink { color: hsl(28 80% 38%) !important; }
 /* 글자로 쓰인 --ink만 크림으로(책장 «읽기»·«이어 쓰기»·진행 중 제목). 바탕·그늘로 쓰인 ink는 어두운 그대로. */
 .theme-night .text-ink { color: hsl(var(--foreground)) !important; }
+/* [2026-10-10] 밤 화면 위에 띄운 «리빌 편지»(CharacterRevealParcel)의 봉투는 **종이**다 — 종이 위 글자(받는 사람)는
+   종전 잉크(어두운 색)로 되돌린다. 위 규칙대로 밝아지면 크림 봉투 위 흰 글자가 되어 안 읽혔다(실화면). */
+.theme-night [data-reveal-paper] .text-ink { color: hsl(var(--ink)) !important; }
 
 /**
  * 🌙📖 `.book-night` — 랜딩 샘플 책(데모) 종이를 «밤하늘의 책»으로 [2026-10-09 편집장 «글 있는 부분도 밤하늘의 책처럼»].

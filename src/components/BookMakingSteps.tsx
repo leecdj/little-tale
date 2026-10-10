@@ -3,8 +3,10 @@ import { Check, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PieceTheaterLoader } from "@/components/book/PieceTheaterLoader";
 import type { TheaterPiece } from "@/lib/pieceTheater";
-import { PORTRAIT_ASPECT_CSS, PORTRAIT_FIT_CLASS } from "@/lib/portraitAspect";
-import { knockoutPortraitUrl } from "@/lib/portraitKnockout";
+import { CharacterRevealParcel } from "@/components/CharacterRevealParcel";
+import { characterRevealText } from "@/lib/characterRevealCopy";
+import { chatShellCopy } from "@/lib/chatShellCopy";
+import { sceneBgSrc } from "@/lib/sceneProgress";
 
 /**
  * 책 만드는 중 — **세 걸음 대기 화면**(2026-10-09 편집장 «부모가 기다리는 화면이 너무 느리고 재미없다 —
@@ -65,17 +67,19 @@ export function BookMakingSteps({
   const t = COPY[language === "en" ? "en" : "ko"];
   const [mounted, setMounted] = useState(open);
   /**
-   * [2026-10-09 편집장 «등장할 때 배경이 흰색이라 이상하다 — 밤하늘색으로»] 초상의 흰 바탕만 걷어 밤하늘 위에 세운다.
-   * 처리 전엔 그리지 않는다(흰 사각형이 번쩍이지 않게). 실패하면(null) 원본.
+   * [2026-10-10 편집장 «step2는 아이와 함께의 «작가님의 동화 주인공을 만나봐» 편지처럼 — 완전 동일하게»]
+   * ② 동안 챗의 리빌 편지(`CharacterRevealParcel`)를 **그대로** 띄운다: 반딧불 봉투가 날아와 밝아지고(진행률),
+   * 초상이 오면 그 테마 무대 위에 주인공이 그려지듯 올라온다. 진행률은 기다린 시간으로 0→0.95까지 차오른다.
    */
-  const [cutout, setCutout] = useState<{ src: string; out: string | null } | null>(null);
+  const [drawProgress, setDrawProgress] = useState(0);
   useEffect(() => {
-    if (!portraitUrl) return;
-    let alive = true;
-    void knockoutPortraitUrl(portraitUrl).then((out) => { if (alive) setCutout({ src: portraitUrl, out }); });
-    return () => { alive = false; };
-  }, [portraitUrl]);
-  const shownPortrait = cutout && cutout.src === portraitUrl ? (cutout.out ?? portraitUrl) : undefined;
+    if (step !== 2 || portraitUrl) return;
+    const t0 = Date.now();
+    const id = window.setInterval(() => {
+      setDrawProgress(Math.min(0.95, (Date.now() - t0) / 30_000));
+    }, 400);
+    return () => window.clearInterval(id);
+  }, [step, portraitUrl]);
   useEffect(() => {
     if (open) { setMounted(true); return; }
     const id = window.setTimeout(() => setMounted(false), 400);
@@ -135,22 +139,26 @@ export function BookMakingSteps({
       {/* [2026-10-09 편집장 «스텝 1·2·3 다 조각 무대로 — 캐릭터를 보지도 못했는데 3이 됐다»]
           세 걸음 내내 **같은 조각 무대**(조각은 이야기가 엮이는 대로 들어온다). 그린 주인공은 무대 **가운데**에 떠서
           ③ 내내 남는다 — 걸음이 바뀌어도 주인공을 놓치지 않는다. */}
+      {step === 2 ? (
+        <div data-reveal-paper className="w-[min(86vw,360px)]">
+          <CharacterRevealParcel
+            language={language}
+            text={portraitUrl ? "" : characterRevealText(language)}
+            phase={portraitUrl ? "done" : "generating"}
+            revealProgress={drawProgress}
+            revealProgressLabel={chatShellCopy(language).revealDrawing}
+            portraitUrl={portraitUrl}
+            characterName={heroName}
+            stageSceneFallbackSrc={theme ? sceneBgSrc(theme) : undefined}
+            stageSceneSrc={theme ? sceneBgSrc(theme) : undefined}
+            stageDressed
+          />
+        </div>
+      ) : (
       <div className="relative aspect-square w-[min(78vw,340px)] overflow-hidden rounded-3xl border border-border shadow-xl">
         <PieceTheaterLoader pieces={pieces} theme={theme} />
-        {shownPortrait && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 animate-pop">
-            <span aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,hsl(var(--background)/.75),transparent_55%)]" />
-            {/* 초상은 공유 fit 계약(잘라내지 않음 — portraitAspect.test가 잠근다). */}
-            <img
-              src={shownPortrait}
-              alt=""
-              style={{ aspectRatio: PORTRAIT_ASPECT_CSS }}
-              className={cn(PORTRAIT_FIT_CLASS, "relative h-44 drop-shadow-[0_10px_24px_rgba(0,0,0,.5)]")}
-            />
-            <span className="relative rounded-full bg-primary px-3 py-0.5 text-sm font-bold text-primary-foreground">{t.reveal}</span>
-          </div>
-        )}
       </div>
+      )}
 
       <p className="text-sm text-muted-foreground break-keep">{t.hint}</p>
     </div>
