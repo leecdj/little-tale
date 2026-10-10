@@ -72,16 +72,16 @@ export function HeroScene({ className }: { className?: string }) {
       {/* 데스크탑 — 가로: 그림 왼쪽, 대화·속마음 오른쪽 */}
       <div className="hidden lg:block">
       <div className="flex items-stretch gap-4">
-        <div className="relative aspect-square w-[200px] xl:w-[220px] shrink-0 overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
+        <div className="relative aspect-square w-[176px] xl:w-[190px] shrink-0 overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
           <img src={IMG} alt="지우가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
           <Question className={q.className} style={q.style} />
           <Answer className={a.className} style={a.style} />
+          {/* [2026-10-10 편집장 «속마음은 지우 글 밑에»] 대답 말풍선 바로 아래 한 줄(들여쓰면 1440px에서도 두 줄로 접혀 지우 동그라미 쪽에서 시작). */}
+          <Insight className={cn('-mt-0.5 text-[12.5px]', i.className)} style={i.style} />
         </div>
       </div>
-        {/* [2026-10-10 편집장 «데스크탑도 속마음을 모바일과 똑같은 형식으로»] 그림·대화 아래 **한 줄** — 오른쪽 칸 안에 넣으면 좁아 두 줄로 접혔다. */}
-        <Insight className={cn('mt-3', i.className)} style={i.style} />
       </div>
     </figure>
   );
