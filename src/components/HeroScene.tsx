@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { BookOpen, Heart, PenLine } from 'lucide-react';
+import { BookOpen, Heart } from 'lucide-react';
 import { ChildDot } from '@/components/HeroTalkCard';
 import { cn } from '@/lib/utils';
 
@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils';
  * 두 모양: 폰 = 정사각 그림 위에 말풍선(질문 위 · 대답 아래) + 아래 속마음.
  *          데스크탑 = **가로** — 그림(작은 정사각) 왼쪽, 대화·속마음 오른쪽. 편집장 «데스크탑은 왼쪽이 너무 길어진다» →
  *          히어로 왼쪽 칸 높이가 오른쪽 시작 카드와 비슷하게 남는다.
+ * [2026-10-10 편집장 «색이 너무 많아 지저분하다 — 질문 배경 흰색 말고»] 질문 = 밤하늘 유리(반투명 남색 + 흰 글씨),
+ *   «지우가 주인공인 책» 배지 제거, 속마음은 상자 없이 한 줄. 금빛은 아이 대답 하나에만 남긴다.
  */
 const IMG = '/assets/sample-books/magic-s0B/p01.webp';
 const QUESTION = '너도 마법을 부릴 수 있다면, 뭘 해보고 싶어?';
@@ -24,12 +26,12 @@ const step = (delayMs: number) => ({
 });
 
 const Question = ({ className, style }: { className?: string; style?: CSSProperties }) => (
-  <div className={cn('w-fit rounded-[16px_16px_5px_16px] bg-[hsl(40_80%_96%)] px-3 py-2 shadow-md', className)} style={style}>
-    <p className="flex items-center gap-1 text-[11px] font-bold text-[hsl(30_55%_38%)] break-keep">
+  <div className={cn('w-fit rounded-[16px_16px_5px_16px] bg-[hsl(240_40%_14%/.72)] px-3 py-2 ring-1 ring-white/15 backdrop-blur-sm', className)} style={style}>
+    <p className="flex items-center gap-1 text-[11px] font-medium text-white/65 break-keep">
       <BookOpen className="h-3 w-3 shrink-0" aria-hidden />
       {QLABEL}
     </p>
-    <p className="mt-0.5 text-[14px] leading-snug text-[hsl(240_25%_16%)] break-keep">{QUESTION}</p>
+    <p className="mt-0.5 text-[14px] leading-snug text-white break-keep">{QUESTION}</p>
   </div>
 );
 
@@ -43,17 +45,10 @@ const Answer = ({ className, style }: { className?: string; style?: CSSPropertie
 );
 
 const Insight = ({ className, style }: { className?: string; style?: CSSProperties }) => (
-  <p className={cn('flex items-start gap-2 rounded-2xl bg-card/80 px-3.5 py-2.5 text-sm leading-snug text-foreground ring-1 ring-primary/30 break-keep', className)} style={style}>
+  <p className={cn('flex items-start gap-2 text-sm leading-snug text-muted-foreground break-keep', className)} style={style}>
     <Heart className="mt-0.5 h-4 w-4 shrink-0 fill-primary text-primary" aria-hidden />
-    <span><b className="text-primary">속마음</b> · {INSIGHT}</span>
+    <span><b className="font-bold text-foreground">속마음</b> · {INSIGHT}</span>
   </p>
-);
-
-const Badge = () => (
-  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow">
-    <PenLine className="h-3.5 w-3.5" aria-hidden />
-    지우가 주인공인 책
-  </span>
 );
 
 export function HeroScene({ className }: { className?: string }) {
@@ -67,7 +62,6 @@ export function HeroScene({ className }: { className?: string }) {
         <div className="relative aspect-square overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
           <img src={IMG} alt="지우가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover" />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/45" />
-          <Badge />
           <Question className={cn('absolute right-3 top-12 max-w-[88%]', q.className)} style={q.style} />
           <Answer className={cn('absolute inset-x-3 bottom-3', a.className)} style={a.style} />
         </div>
@@ -78,7 +72,6 @@ export function HeroScene({ className }: { className?: string }) {
       <div className="hidden lg:flex items-stretch gap-4">
         <div className="relative aspect-square w-[200px] xl:w-[220px] shrink-0 overflow-hidden rounded-3xl ring-2 ring-primary/50 shadow-[0_18px_44px_rgba(0,0,0,.35)]">
           <img src={IMG} alt="지우가 주인공인 동화 속 장면" className="absolute inset-0 h-full w-full object-cover" />
-          <Badge />
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
           <Question className={q.className} style={q.style} />

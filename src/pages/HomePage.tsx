@@ -550,7 +550,8 @@ const HomePage = () => {
                       [2026-10-09 편집장] «생각 → 속마음», 그리고 «재우기 전»·«책»을 빼고 짧게 — 「아이가 만든 동화로, / 아이 속마음을 들어요.」 두 줄 고정(폰·데스크탑). */}
                   {/* [2026-10-10 편집장 시안 B 채택 «이해하는 데 설명이 필요하다»] 제목은 누구나 아는 말(«그림 동화책»)로,
                       우리만의 차이(속마음)는 아래 한 줄 + 결과 장면(`HeroScene`)이 진다. */}
-                  <span className="bg-[linear-gradient(transparent_58%,hsl(var(--peach)/.55)_58%,hsl(var(--peach)/.55)_92%,transparent_92%)]">우리 아이가 주인공인</span>
+                  {/* [2026-10-10 편집장 «히어로 색이 너무 많다»] 줄1 형광펜 밑줄을 걷었다 — 금빛은 줄2 «그림 동화책» 하나로. */}
+                  <span>우리 아이가 주인공인</span>
                 </span>
                 <span
                   className="ww-hero-weight block whitespace-nowrap animate-fade-in motion-reduce:animate-none"
@@ -560,9 +561,11 @@ const HomePage = () => {
                 </span>
               </h1>
               {/* [2026-10-10 편집장 «속마음을 어떻게 듣는 건지 모르겠다 — 들어오자마자 의문 없이 이해돼야»] 제목 바로 아래 «어떻게» 한 줄. */}
-              <p className="mt-3 text-center sm:text-left text-[15px] sm:text-lg text-muted-foreground break-keep animate-fade-in motion-reduce:animate-none" style={{ animationDelay: '300ms', animationFillMode: 'backwards' }}>
+              {/* [2026-10-10 편집장 «더 하이라이트되게, 한 사이즈 크게 — 브랜드 메시지처럼. 지금은 «1분 안에 완성» 배지와 똑같아 보인다»]
+                  회색 15/18px → 밝은 글씨 굵게 17/22px + 핵심 낱말 금빛. 배지(회색·작게)와 위계가 갈린다. */}
+              <p className="mt-3 text-center sm:text-left text-[17px] sm:text-[22px] font-semibold tracking-tight text-foreground break-keep animate-fade-in motion-reduce:animate-none" style={{ animationDelay: '300ms', animationFillMode: 'backwards' }}>
                 {/* [2026-10-10 편집장 «너무 길다»] 두 줄 → 한 줄. 이어서 편집장 문구 확정(책 끝 질문은 둘이라 «하나면»을 뺐다). */}
-                책 끝 속마음 질문으로, 아이 속마음을 들어요.
+                책 끝 <span className="text-primary">속마음 질문</span>으로, <span className="text-primary">아이 속마음</span>을 들어요.
               </p>
 
               {/* 🔴 [2026-10-06 편집장 4차] 여기 있던 한 줄(「이야기를 만들고 나면, 우리 아이
@@ -746,6 +749,12 @@ const HomePage = () => {
               </div>
               <div ref={creationRef} id="create" className="mt-8 lg:mt-0 scroll-mt-20 text-left lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center">
                 {/* [2026-10-09 편집장 «한/EN 토글은 단계 상자 위, 상자 밖에»] 두 단계 카드가 같은 자리의 토글을 공유한다. */}
+                {/* [2026-10-10 편집장 «폰에서 장면 다음에 대뜸 «이야기 고르기»가 나와 불리하다»] 폰에서만 시작 카드 위에 이어 주는 제목.
+                    데스크탑은 카드가 제목 옆에 서서 필요 없다. */}
+                <div className="lg:hidden mb-4 text-center">
+                  <h2 className="font-sans text-2xl font-bold tracking-tight text-foreground break-keep">우리 아이 책, 지금 만들어 볼까요?</h2>
+                  <p className="mt-1 text-sm text-muted-foreground break-keep">무료로 시작해요 · 이야기부터 골라요</p>
+                </div>
                 <div className="mb-2 flex justify-end">
                   <StartLangToggle language={language} setLanguage={setLanguage} />
                 </div>
