@@ -9,6 +9,9 @@ import { CheckoutSheet } from "@/components/CheckoutSheet";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { readQuickDraft, clearQuickDraft, saveQuickDraft, QUICK_RESUME_PAY_PARAM } from "@/lib/quickBookDraft";
+import { startKakaoForQuickPay } from "@/lib/quickPayLogin";
+import { saveQuickPayAuto, takeQuickPayAuto } from "@/lib/quickPayAuto";
+import type { CheckoutProductKey } from "@/lib/checkoutProduct";
 import { persistQuickDraft } from "@/lib/quickBookPersist";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -2393,11 +2396,16 @@ const PreviewStory = () => {
   }, []);
 
   /** 구매 CTA 진입점 — 로그인 상태면 결제 시트, 아니면 로그인으로 보낸다. */
-  /** [2026-10-09 부모 1분 모드] 로그인 안 한 채 잠금에 닿았다 — 로그인으로 보내기 전에 왜 가는지 먼저 말한다. */
-  const [quickLoginPrompt, setQuickLoginPrompt] = useState(false);
+  /**
+   * [2026-10-10 «결제 3단계 이내»] 1분 책(부모가 만든 책)의 결제 — 곱셈 문제(어른 확인)를 건너뛰고,
+   * 로그인 안 했으면 시트에서 바로 카카오로 떠난다. 종전 «로그인 필요» 창은 걷었다.
+   */
+  const [quickPayFlow, setQuickPayFlow] = useState(false);
+  /** 카카오에서 돌아왔다 — 시트가 이 상품으로 묻지 않고 결제창을 연다. */
+  const [quickAutoPayKey, setQuickAutoPayKey] = useState<CheckoutProductKey | null>(null);
   /** 초안 → DB 책 만들기가 진행 중인가(중복 생성 방지 — 아래 openPayModal의 A 분기 주석). */
   const quickPersistingRef = useRef(false);
-  const openPayModal = (opts?: { confirmedLogin?: boolean }) => {
+  const openPayModal = () => {
     // 🔴 [감사 P0-5] 세션 해석이 끝나기 전에는 열지 않는다. `useAuth`는 loading 동안 user가
     // null이라 로그인 여부를 false로 계산하는데, 그 false를 믿고 열면 판정이 뒤집힌다.
     // 죽은 버튼으로 만들지 않고 **예약**한다 — 확정되는 즉시 아래 effect가 연다(체감 지연 없음).
@@ -2413,9 +2421,10 @@ const PreviewStory = () => {
        세션 핸드오프·초안은 같은 탭의 OAuth 왕복을 넘어 살아 있다(`quickBookDraft` 머리말). 종전엔 책장으로 보냈다. */
     if (quickPersistingRef.current) return; // 초안 저장 중 — 끝나면 그쪽이 시트를 연다
     const quickDraft = !routeStoryId && !sessionStorage.getItem("dbStoryId") ? readQuickDraft(sessionStorage, Date.now()) : null;
-    if (gate === "login" && quickDraft && !opts?.confirmedLogin) {
+    if (quickDraft) setQuickPayFlow(true);
+    if (gate === "login" && quickDraft) {
       trackFunnel("quick_lock_shown");
-      setQuickLoginPrompt(true);
+      setShowPayModal(true); // 무세션 — 시트가 «카카오로 계속하고 결제»를 보인다(`loginFirst`)
       return;
     }
     if (gate === "login") {
@@ -2486,6 +2495,7 @@ const PreviewStory = () => {
     if (!new URLSearchParams(window.location.search).has(QUICK_RESUME_PAY_PARAM)) return;
     quickResumeDoneRef.current = true;
     navigate(window.location.pathname, { replace: true });
+    setQuickAutoPayKey(takeQuickPayAuto(sessionStorage, Date.now()));
     openPayModal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, isLoggedIn]);
@@ -4822,21 +4832,6 @@ const PreviewStory = () => {
       {/* 🔴 조건부 마운트 — 근거는 `checkoutEverOpened` 선언부 주석(플래그와 무관한 축이다:
           결제 시트를 안 여는 세션에 useAuth 구독 하나 + Radix 루트 하나를 얹지 않는다).
           한 번 열면 계속 마운트돼 있으므로 닫힘 애니메이션은 종전대로 끝까지 돈다. */}
-      {/* [2026-10-09 부모 1분 모드] 잠금 앞 안내 — 「결제하려면 로그인」을 먼저 말하고, 고르면 로그인으로(돌아오면 결제가 이어 열린다). */}
-      <Dialog open={quickLoginPrompt} onOpenChange={setQuickLoginPrompt}>
-        <DialogContent className="theme-night max-w-sm bg-background">
-          <DialogHeader>
-            <DialogTitle className="break-keep text-lg">{shell.quickLockTitle}</DialogTitle>
-            <DialogDescription className="break-keep">{shell.quickLockBody}</DialogDescription>
-          </DialogHeader>
-          <div className="mt-2 flex flex-col gap-2">
-            <Button variant="hero" size="lg" className="font-bold" onClick={() => { trackFunnel("quick_lock_login"); setQuickLoginPrompt(false); openPayModal({ confirmedLogin: true }); }}>
-              {shell.quickLockLogin}
-            </Button>
-            <Button variant="ghost" onClick={() => setQuickLoginPrompt(false)}>{shell.quickLockLater}</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
       {checkoutEverOpened && (
       <CheckoutSheet
         key={checkoutRemountKey}
@@ -4853,7 +4848,17 @@ const PreviewStory = () => {
         variant="legacy"
         /* dev 검수 키 "pay-checkout"은 결제 시트 **자체**를 보는 키라 어른확인을 통과한 채 연다
            (게이트 화면 검수는 "pay-gate"). 종전 `adultVerified` 초기값과 같은 식이다. */
-        adultVerifiedInitially={devPopupKey === "pay-checkout"}
+        adultVerifiedInitially={devPopupKey === "pay-checkout" || quickPayFlow}
+        loginFirst={quickPayFlow ? {
+          onKakao: async (productKey) => {
+            saveQuickPayAuto(sessionStorage, productKey, Date.now());
+            return startKakaoForQuickPay(`/story-studio/preview?${QUICK_RESUME_PAY_PARAM}=1`);
+          },
+          onOtherLogin: () => {
+            navigate(`/login?returnTo=${encodeURIComponent(`/story-studio/preview?${QUICK_RESUME_PAY_PARAM}=1`)}`);
+          },
+        } : undefined}
+        autoStartProductKey={quickAutoPayKey}
         onBeforeCheckoutRedirect={backupPagesBeforeCheckout}
         onAlreadyPaid={handleAlreadyPaidOrder}
         onPaid={handleCheckoutPaid}

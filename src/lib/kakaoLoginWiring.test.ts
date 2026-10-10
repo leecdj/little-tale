@@ -34,14 +34,19 @@ const codeOnly = (src: string) =>
 
 const read = (rel: string) => codeOnly(readFileSync(join(srcDir, rel), "utf8"));
 
-test("[결제화면] PreviewStory는 linkIdentity 고정 — 작업 중 세션 교체는 곧 소실", () => {
+test("[결제화면] PreviewStory는 OAuth를 직접 부르지 않는다 — 카카오는 `quickPayLogin`이 로그인 화면과 같은 길로", () => {
+  // 🔴 [2026-10-10 교체] 옛 계약은 «PreviewStory는 linkIdentity 고정»이었다(익명 세션이 만들던 책을 uid째 지키려고).
+  // 익명 세션이 사라졌고(ADR-0031) 1분 책은 로그인 전엔 DB가 아니라 같은 탭 sessionStorage 초안이라
+  // OAuth 왕복을 넘어 살아 있다(`quickBookDraft` 머리말) — 지킬 uid가 없다. 그리고 linkIdentity는
+  // 이미 카카오로 가입한 사람을 GoTrue가 항상 거절한다(아래 로그인화면 테스트의 2026-08-01 사고).
+  // 그래서 결제 시트의 «카카오로 계속하고 결제»는 로그인 화면과 같은 signInWithOAuth를 탄다.
   const code = read("pages/PreviewStory.tsx");
-  if (!/kakao/i.test(code)) return; // 아직 배선 전이면 검사할 것이 없다
-  assert.match(code, /auth\.linkIdentity\(/, "PreviewStory에 linkIdentity 호출이 없다 — uid를 보존하지 않는다");
-  assert.ok(
-    !/auth\.signInWithOAuth\(/.test(code),
-    "결제 화면이 signInWithOAuth를 쓴다 — 만들던 20페이지가 남의 것이 된다",
-  );
+  assert.ok(!/auth\.signInWithOAuth\(/.test(code), "PreviewStory가 OAuth를 직접 부른다 — `quickPayLogin.ts`로 모은다");
+  assert.ok(!/auth\.linkIdentity\(/.test(code), "PreviewStory에 linkIdentity가 되살아났다 — 카카오 가입자가 결제 화면에서 로그인 불가가 된다");
+  const quick = read("lib/quickPayLogin.ts");
+  assert.match(quick, /auth\.signInWithOAuth\(/);
+  assert.ok(!/auth\.linkIdentity\(/.test(quick));
+  assert.match(quick, /markTermsConsentPending\(/, "버튼 누름이 동의다 — 떠나기 전에 표식을 남겨야 앱 루트가 기록한다(ADR-0028)");
 });
 
 test("[로그인화면] 흐름은 signInWithOAuth 하나뿐 — link 갈래가 되살아나면 실패", () => {

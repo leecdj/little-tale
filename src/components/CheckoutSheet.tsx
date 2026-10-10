@@ -26,7 +26,7 @@
  * 🔴 추출 시 계약: **동작 변경 0.** 문구·클래스·게이트 판정·순서를 그대로 옮겼다.
  *    "정리"하고 싶은 것이 보이면 별도 커밋으로. 이 파일은 심사 통과 문구를 담고 있다.
  */
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,7 +48,7 @@ import {
   SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL,
 } from "@/lib/checkoutProduct";
 import { CheckoutValueStack } from "@/components/CheckoutValueStack";
-import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
+import { RefundNotice, TermsAgreementCheckbox, TermsClickNotice } from "@/components/TermsConsent";
 import { ParentalGate } from "@/components/ParentalGate";
 import { ParentGate, type ParentGateProblem } from "@/components/ParentGate";
 import { STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
@@ -66,6 +66,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
 import { isBundleEnabled } from "@/lib/bundleFlag";
 import { CheckoutBundleChoice } from "@/components/CheckoutBundleChoice";
+import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import {
   CHECKOUT_PRODUCTS,
   DEFAULT_CHECKOUT_PRODUCT_KEY,
@@ -140,6 +141,20 @@ export interface CheckoutSheetProps {
    * (`PreviewStory`가 실제로 이 값을 생략한다 — 명시적으로 "legacy"를 적을 필요가 없다).
    */
   variant?: CheckoutSheetVariant;
+  /**
+   * [2026-10-10 «결제 3단계 이내»] 로그인 안 한 손님에게 **이 시트에서 바로** 고르고 카카오로 떠나게 한다.
+   * 주면, 무세션일 때 결제 버튼이 «카카오로 계속하고 ₩… 결제»가 되고 누르면 `onKakao(고른 상품)`.
+   * 떠나지 못하면 false를 돌려준다(시트가 오류를 보인다). `onOtherLogin`은 구글·이메일 손님용 작은 길.
+   */
+  loginFirst?: {
+    onKakao: (productKey: CheckoutProductKey) => Promise<boolean>;
+    onOtherLogin: () => void;
+  };
+  /**
+   * 카카오에서 돌아온 직후 — 이 상품으로 **묻지 않고** 결제창을 연다(시트에서 이미 고르고 동의했다).
+   * 열릴 때 한 번만 쓴다.
+   */
+  autoStartProductKey?: CheckoutProductKey | null;
 }
 
 export const CheckoutSheet = ({
@@ -154,6 +169,8 @@ export const CheckoutSheet = ({
   onAlreadyPaid,
   onPaid,
   variant = "legacy",
+  loginFirst,
+  autoStartProductKey,
 }: CheckoutSheetProps) => {
   // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어).
   const { user } = useAuth();
@@ -270,8 +287,33 @@ export const CheckoutSheet = ({
   useEffect(() => () => closeTossPaymentWindow(), []);
 
   // 결제 — 게이트웨이는 payments.requestPayment / openTossPaymentWindow 단일 진입점 경유.
-  const handlePayment = async () => {
+  const loginMode = !user && !!loginFirst;
+
+  /* 카카오에서 돌아왔다 — 고른 상품으로 바로 결제창. 버튼 누름(시트 아래 «계속하면 동의» 안내)이 동의였다. */
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (!open || !autoStartProductKey || !user || !adultVerified || autoStartedRef.current) return;
+    autoStartedRef.current = true;
+    setProductKey(autoStartProductKey);
+    void handlePayment({ productKey: autoStartProductKey, agreed: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, autoStartProductKey, user, adultVerified]);
+
+  const startKakao = async () => {
+    if (!loginFirst) return;
     setPayEmailError("");
+    setIsPaying(true);
+    trackFunnel("quick_lock_login");
+    const left = await loginFirst.onKakao(selectedProduct.key);
+    if (!left) {
+      setPayEmailError("카카오 로그인을 열지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setIsPaying(false);
+    }
+  };
+
+  const handlePayment = async (opts?: { productKey?: CheckoutProductKey; agreed?: boolean }) => {
+    setPayEmailError("");
+    const product = (opts?.productKey && findCheckoutProduct(bundleOn ? opts.productKey : DEFAULT_CHECKOUT_PRODUCT_KEY)) || selectedProduct;
 
     // [감사 P0-3] 이중 방어 — 게이트 화면이 렌더 분기로 결제 버튼을 가리지만,
     // 상태 꼬임·미래 리팩터로 버튼이 노출돼도 requestPayment까지는 못 간다.
@@ -282,7 +324,7 @@ export const CheckoutSheet = ({
 
     // 🔴 동의 게이트 — 로그인 유저는 계정 만들기 단계를 건너뛰므로 이 경로가 **유일한** 관문이다.
     // 과거엔 이 검사가 없어 로그인 유저가 동의 없이 결제했다(설계 §1-5 결함 3).
-    const consent = validateTermsConsent({ agreedTerms, requiresConsent });
+    const consent = validateTermsConsent({ agreedTerms: agreedTerms || !!opts?.agreed, requiresConsent });
     if (!consent.ok) {
       setPayEmailError(consent.error ?? "약관에 동의해주세요");
       return;
@@ -313,7 +355,7 @@ export const CheckoutSheet = ({
       // 🔴 **무엇을 사는지만** 보낸다. 금액은 서버가 카탈로그에서 꺼낸다 —
       //    클라이언트가 금액을 말할 수 있으면 1원으로 책을 여는 길이 생긴다.
       //    플래그 OFF 면 `selectedProduct` 가 항상 단품이라 보내는 값도 오늘과 같다.
-      const order = await createPaymentOrder(resolveStoryId() ?? undefined, selectedProduct.key);
+      const order = await createPaymentOrder(resolveStoryId() ?? undefined, product.key);
       if (!order.ok) {
         // 🔴 이미 산 책이면 **결제창을 열지 않고 그 책으로 보낸다**(서버 409 already_paid).
         // 이 경로가 실제로 도달하는 이유: 결제 후 빈 책 착지(R4)·오래 켜둔 탭·다른 기기에서
@@ -370,7 +412,7 @@ export const CheckoutSheet = ({
        화면은 「결제 성공」이라 말하는데 다음 책에서 벽을 다시 만나는 — **소리 없는** 실패다.
        라이브는 테스트 키가 선배선돼 있어(PR#566) 이 분기를 안 타지만, 로컬에서 `VITE_BUNDLE`
        만 켜고 QA 하면 바로 걸린다. 조용히 끝내지 말고 **눈에 보이게** 막는다. */
-    if (selectedProduct.key !== DEFAULT_CHECKOUT_PRODUCT_KEY) {
+    if (product.key !== DEFAULT_CHECKOUT_PRODUCT_KEY) {
       setPayEmailError(
         "이 환경에서는 묶음을 살 수 없어요. Toss 키를 넣고 다시 시도해 주세요(로컬 전용 안내).",
       );
@@ -381,7 +423,7 @@ export const CheckoutSheet = ({
     const paidStoryIdForPayment = resolveStoryId();
     const pay = await requestPayment({
       storyId: paidStoryIdForPayment,
-      amount: selectedProduct.price,
+      amount: product.price,
       // [F8] 주문명 개인화는 제목까지만 — 아이 이름은 제3자(토스) 결제 기록에
       // 전파되므로 넣지 않는다(checkoutOrderName 주석 참조). 화면 표기와 의도적으로 다르다.
       orderName: checkoutOrderName(storyTitle),
@@ -624,7 +666,7 @@ export const CheckoutSheet = ({
 
                 {/* 로그인 유저는 계정 만들기 단계를 건너뛰므로 동의 체크박스가 여기에 있어야 한다.
                     이미 현재 버전에 동의한 유저에게는 표시하지 않는다(재동의 강요 방지). */}
-                {requiresConsent && (
+                {requiresConsent && !loginMode && (
                   <TermsAgreementCheckbox
                     checked={agreedTerms}
                     onChange={(checked) => { setAgreedTerms(checked); if (payEmailError) setPayEmailError(""); }}
@@ -634,10 +676,31 @@ export const CheckoutSheet = ({
                 {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
               </div>
               <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+                {loginMode ? (
+                  <>
+                    {/* 무세션 손님 — 여기서 고른 그대로 카카오로 떠났다가 돌아오면 묻지 않고 결제창이 열린다(`quickPayLogin.ts`).
+                        버튼 규격(카카오 노란색·심볼)은 로그인 화면과 같은 `KakaoLoginButton`. */}
+                    <KakaoLoginButton
+                      onClick={() => { void startKakao(); }}
+                      loading={isPaying}
+                      label={`카카오로 계속하고 ₩${selectedProduct.price.toLocaleString("ko-KR")} 결제`}
+                    />
+                    <TermsClickNotice action="계속하면" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => loginFirst?.onOtherLogin()}
+                      disabled={isPaying}
+                      className="w-full h-10 text-muted-foreground"
+                    >
+                      다른 방법으로 로그인
+                    </Button>
+                  </>
+                ) : (
                 <Button
                   variant="hero"
                   size="lg"
-                  onClick={handlePayment}
+                  onClick={() => { void handlePayment(); }}
                   disabled={isPaying}
                   className="w-full font-sans font-bold"
                 >
@@ -653,6 +716,8 @@ export const CheckoutSheet = ({
                     `₩${selectedProduct.price.toLocaleString("ko-KR")} 결제하기`
                   )}
                 </Button>
+                )}
+                {!loginMode && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -662,6 +727,7 @@ export const CheckoutSheet = ({
                 >
                   취소
                 </Button>
+                )}
               </DialogFooter>
             </>
           )}
