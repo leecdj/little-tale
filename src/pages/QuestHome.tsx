@@ -43,7 +43,7 @@ import './questHome.css';
 
 type Screen = 0 | 1 | 2 | 3 | 4 | 5;
 const NAME_MAX = 12;
-const HERO_IMG = '/assets/sample-books/magic-s0B/p01.webp'; // [2026-10-11] 밀리 샘플로 바뀌며 1쪽 — 밀리가 활짝 웃으며 뛰는 장면(새 9쪽은 찡그린 얼굴)
+const HERO_IMG = '/assets/sample-books/magic-s0B/p08.webp'; // [2026-10-11 편집장] 8쪽 밀리 그림
 /** 히어로 그림의 주인공을 그린 «사진» — 지어낸 샘플 아이(`HeroTalkCard`의 `SAMPLE_KID_FACE`와 같은 파일). */
 const SAMPLE_FACE = '/assets/sample-books/sample-kid-face.webp';
 const STORY_IMG = '/assets/sample-books/magic-s0B/p03.webp';
