@@ -122,7 +122,8 @@ export function BookMakingSteps({
       role="status"
       aria-live="polite"
       className={cn(
-        "theme-night fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-[hsl(var(--background))] px-6 text-center transition-opacity duration-300",
+        /* 작은 폰: 음악 버튼(위 오른쪽) 밑으로 내용을 내린다 — 제목이 버튼에 겹쳤다(360×620 실측 2026-10-11). 넘치면 스크롤. */
+        "theme-night fixed inset-0 z-50 flex flex-col items-center justify-center [justify-content:safe_center] gap-6 overflow-y-auto bg-[hsl(var(--background))] px-6 pb-4 pt-[calc(max(env(safe-area-inset-top),16px)+52px)] text-center transition-opacity duration-300",
         open ? "opacity-100" : "opacity-0 pointer-events-none",
       )}
     >
@@ -171,7 +172,7 @@ export function BookMakingSteps({
           세 걸음 내내 **같은 조각 무대**(조각은 이야기가 엮이는 대로 들어온다). 그린 주인공은 무대 **가운데**에 떠서
           ③ 내내 남는다 — 걸음이 바뀌어도 주인공을 놓치지 않는다. */}
       {step === 2 ? (
-        <div data-reveal-paper className="w-[min(86vw,360px)]">
+        <div data-reveal-paper className="w-[min(86vw,360px,46dvh)]">
           <CharacterRevealParcel
             language={language}
             text={portraitUrl ? "" : characterRevealText(language)}
@@ -189,7 +190,7 @@ export function BookMakingSteps({
         /* 조각이 없으면(사진으로 만든 책 — 아래 QuickBook 주석) ③에서도 같은 별 고리로. */
         /* [2026-10-10 편집장 «① 이야기 쓰기에는 조각 없이 그냥 돌기만 — ③과 같아서 반복되는 것 같다»]
            ①은 조각 무대 대신 **도는 별 고리**(이야기 무대의 밤하늘 위). 조각 무대는 ③(표지 그리기)에만 — 걸음마다 그림이 다르다. */
-        <div className="relative grid aspect-square w-[min(78vw,340px)] place-items-center overflow-hidden rounded-3xl border border-border shadow-xl">
+        <div className="relative grid aspect-square w-[min(78vw,340px,44dvh)] place-items-center overflow-hidden rounded-3xl border border-border shadow-xl">
           {theme && <img src={sceneBgSrc(theme)} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-40" />}
           <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(var(--background)/.2),hsl(var(--background)/.85))]" />
           <div aria-hidden className="relative h-40 w-40 motion-safe:animate-[spin_6s_linear_infinite]">
@@ -204,7 +205,7 @@ export function BookMakingSteps({
           <BookOpen aria-hidden className="absolute h-12 w-12 text-primary motion-safe:animate-pulse" />
         </div>
       ) : (
-      <div className="relative aspect-square w-[min(78vw,340px)] overflow-hidden rounded-3xl border border-border shadow-xl">
+      <div className="relative aspect-square w-[min(78vw,340px,44dvh)] overflow-hidden rounded-3xl border border-border shadow-xl">
         <PieceTheaterLoader pieces={pieces} theme={theme} />
       </div>
       )}
