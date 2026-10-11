@@ -10,11 +10,11 @@ export const QUEST_COPY = {
     creditsAria: (n: number) => `이용권 ${n}장`,
     faceTag: '이 사진으로 만들었어요', faceAlt: '주인공을 그린 아이 사진(예시)',
     insta: '리틀테일 소식 보기', instaAria: '리틀테일 인스타그램 (새 창)',
-    heroEyebrow: ['용기 · 배려 · 양보', '고른 주제가 우리 아이 동화가 돼요'],
+    heroEyebrow: ['용기 · 배려 · 양보', '원하는 주제로 우리 아이 동화를 만들어요'],
     /** [2026-10-11 브랜드 패널 3차] 제목 두 안 — `landing_headline` 실험 군(t1·t2)으로 반반. 실험이 꺼지면 t1. */
     heroTitle: ['잔소리 대신,', '아이가 주인공인 동화로 들려주세요'],
     heroTitleT2: ['열 번 말해도 안 되던 것,', '아이가 주인공인 동화로 전해요'],
-    heroBody: ['아이 사진 한 장이면, 오늘 밤 바로 읽어 줄 수 있어요.'],
+    heroBody: ['아이 사진 한 장이면, 오늘 밤 바로 읽어 주세요.'],
     cta: '1분 만에 만들기',
     ctaTogether: '아이와 함께 만들기 · 15분',
     ctaTogetherSub: '아이가 선택하며 이야기를 직접 만들어요',
