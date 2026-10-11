@@ -138,7 +138,7 @@ export const QUEST_LEARN: Record<QuestLang, Record<string, string>> = {
     magic: '친구 마음을\n알아주는 다정함',
     friendship: '먼저\n나눠 주는 마음',
     family: '사랑한다고\n말하는 법',
-    growth: '넘어져도\n다시 하는 힘',
+    growth: '넘어져도\n다시 일어나는 힘',
     nature: '작은 생명을\n아끼는 마음',
   },
   en: {

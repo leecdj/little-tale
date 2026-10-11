@@ -188,7 +188,9 @@
 .qh-quest { position: fixed; inset: 0; z-index: 45; background: var(--qh-night); display: flex; justify-content: center; opacity: 0; visibility: hidden; transform: translateY(24px); transition: opacity .3s, transform .38s cubic-bezier(.2, .8, .2, 1), visibility 0s .38s; }
 .qh-quest.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s, transform .38s cubic-bezier(.2, .8, .2, 1); }
 .qh-col { position: relative; width: 100%; max-width: 600px; height: 100%; overflow: hidden; }
-.qh-scr { position: absolute; inset: 0; display: flex; flex-direction: column; padding: calc(124px + env(safe-area-inset-top, 0px)) 20px calc(112px + env(safe-area-inset-bottom, 0px)); background: var(--qh-night); transform: translateX(100%); opacity: 0; visibility: hidden; overflow-y: auto; transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .3s, visibility 0s .38s; }
+.qh-scr { position: absolute; inset: 0; display: flex; flex-direction: column; padding: calc(124px + env(safe-area-inset-top, 0px)) 20px calc(150px + env(safe-area-inset-bottom, 0px)); background: var(--qh-night); transform: translateX(100%); opacity: 0; visibility: hidden; overflow-y: auto; transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .3s, visibility 0s .38s; }
+/* 칸이 화면보다 길면 줄어들어 서로 겹치지 말고 스크롤한다(작은 폰에서 사진 칸이 이름 칸을 덮던 원인 — flex 기본 shrink). */
+.qh-scr > * { flex-shrink: 0; }
 .qh-scr.on { transform: none; opacity: 1; visibility: visible; z-index: 2; transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
 .qh-scr.left { transform: translateX(-30%); }
 .qh-q { font-family: var(--qh-display); font-weight: 400; font-size: 30px; line-height: 1.32; margin: 0 0 4px; word-break: keep-all; text-wrap: balance; }
@@ -197,6 +199,8 @@
 
 .qh-top { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 56px; display: flex; align-items: center; justify-content: center; gap: 6px; z-index: 5; transition: opacity .3s; }
 .qh-top.hide { opacity: 0; pointer-events: none; }
+/* 스크롤되는 질문이 별·고른 칩 밑으로 비치지 않게 — 위 띠에 밤하늘 바탕(아래로 스며듦). */
+.qh-top::before { content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * env(safe-area-inset-top, 0px)); height: calc(104px + env(safe-area-inset-top, 0px)); background: linear-gradient(var(--qh-night) 78%, transparent); z-index: -1; pointer-events: none; }
 .qh-back { position: absolute; left: 8px; top: 8px; border: 0; background: none; color: var(--qh-ink); font-size: 28px; line-height: 1; padding: 4px 12px; cursor: pointer; }
 .qh-star { font-size: 21px; color: #ffffff30; transition: color .3s, transform .35s cubic-bezier(.2, 1.8, .4, 1); }
 .qh-star.on { color: var(--qh-gold); transform: scale(1.25); }
@@ -223,6 +227,15 @@
 .qh-photo button > span + span { font-size: 14px; }
 .qh-reveal { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .45s, opacity .45s; }
 .qh-reveal.on { max-height: 160px; opacity: 1; }
+/* [2026-10-11] 작은 폰(높이 ≤760) — 주인공 단계가 «다음» 띠 밑에 깔리지 않게 칸을 줄인다. */
+@media (max-height: 760px) {
+  .qh-scr { padding-top: calc(112px + env(safe-area-inset-top, 0px)); }
+  .qh-q { font-size: 26px; }
+  .qh-cap { font-size: 16px; margin-bottom: 12px; }
+  .qh-w { padding: 7px 4px 6px; gap: 2px; }
+  .qh-w svg, .qh-w img { width: 36px; height: 36px; }
+  .qh-photo { height: 88px; margin-top: 10px; }
+}
 .qh-lbl { font-size: 16px; color: var(--qh-mute); margin: 18px 0 4px; }
 .qh-inp { width: 100%; border: 0; border-bottom: 2px solid var(--qh-gold); background: none; color: var(--qh-ink); font-size: 23px; padding: 6px 2px; border-radius: 0; }
 .qh-inp:focus { outline: none; border-bottom-color: var(--qh-gold2); }

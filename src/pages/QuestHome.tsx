@@ -193,9 +193,20 @@ export default function QuestHome() {
     window.setTimeout(() => go(2), 260);
   };
   const pickPlace = (i: number) => { setPlace(i); window.setTimeout(() => go(3), 260); };
+  /* [2026-10-11 편집장 피드백 «작은 폰에서 사진을 넣으면 이름 칸이 겹쳐 다음으로 안 넘어가는 것 같다»]
+     이름 칸은 주인공을 고른 뒤 아래에 펼쳐진다 — 작은 폰에선 화면 밖이라 «다음»만 보였다.
+     펼침(0.45s)이 끝나면 이름 칸을 화면 가운데로 끌어온다. */
+  const revealName = () => {
+    window.setTimeout(() => {
+      const el = nameRef.current;
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' });
+      el.focus({ preventScroll: true });
+    }, 360);
+  };
   const pickWho = (v: CharacterType) => {
     setWho(v);
-    window.setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 320);
+    revealName();
   };
   const nameOk = !!who && !!name.trim();
 
@@ -473,7 +484,7 @@ export default function QuestHome() {
             </div>
             {showPhoto && (
               <div className="qh-photo theme-night">
-                <ChildPhotoSlot value={photo} onChange={(v) => { setPhoto(v); if (v && !who) pickWho('child' as CharacterType); }} lang={lang} hint={c.photoHint} />
+                <ChildPhotoSlot value={photo} onChange={(v) => { setPhoto(v); if (v) { if (!who) pickWho('child' as CharacterType); else revealName(); } }} lang={lang} hint={c.photoHint} />
               </div>
             )}
             <div className={cn('qh-reveal', who && 'on')}>

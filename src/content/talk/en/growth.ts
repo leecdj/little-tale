@@ -11,7 +11,7 @@ import type { TalkBook } from "../../../lib/talk/talkTypes.ts";
  * 🔴 미술 교실/A의 p2 대사 「Why do you keep lying down?」는 **쓰지 않았다** — `why` 금지.
  */
 /*
- * 🔴 **규칙 E2 (2026-10-11)** — 성장 = «넘어져도 다시 하는 힘». 한국어판과 같은 쪽·같은 뼈대: 장면 3줄(친구의 어려움 → 주인공의 행동 → 책 속 대사),
+ * 🔴 **규칙 E2 (2026-10-11)** — 성장 = «넘어져도 다시 일어나는 힘». 한국어판과 같은 쪽·같은 뼈대: 장면 3줄(친구의 어려움 → 주인공의 행동 → 책 속 대사),
  *    카드 1 = 다른 사람의 마음(`Have you ever seen …?`), 카드 2 = 아이 자신의 마음(`Have you ever felt …?`). 인용은 그 책 영어 본문에서 글자 그대로.
  */
 export const GROWTH_TALK_EN: readonly TalkBook[] = [
