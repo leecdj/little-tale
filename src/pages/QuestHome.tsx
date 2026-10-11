@@ -122,7 +122,9 @@ export default function QuestHome() {
   const [screen, setScreen] = useState<Screen>(0);
   const [theme, setTheme] = useState('');
   const [place, setPlace] = useState<number | null>(null);
-  const [who, setWho] = useState<CharacterType | ''>('');
+  /* [2026-10-11 편집장 «★3에서 5명 중 3명이 나감 — 사진은 선택이라는 걸 크게, 사진 없이 다음을 눈에 띄게»]
+     «어린이»를 미리 골라 둔다 — 이름 칸이 처음부터 보여 «이름만 쓰면 된다»가 한눈에 읽힌다(다른 모습은 눌러서 바꾼다). */
+  const [who, setWho] = useState<CharacterType | ''>('child' as CharacterType);
   const [name, setName] = useState('');
   const [photo, setPhoto] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<'quick' | 'together' | ''>('');
@@ -493,11 +495,6 @@ export default function QuestHome() {
                 </button>
               ))}
             </div>
-            {showPhoto && (
-              <div className="qh-photo theme-night">
-                <ChildPhotoSlot value={photo} onChange={(v) => { setPhoto(v); if (v) { if (!who) pickWho('child' as CharacterType); else revealName(); } }} lang={lang} hint={c.photoHint} />
-              </div>
-            )}
             <div className={cn('qh-reveal', who && 'on')}>
               <label className="qh-lbl block" htmlFor="qh-name">{c.nameLabel}</label>
               <input
@@ -513,6 +510,11 @@ export default function QuestHome() {
                 onKeyDown={(e) => { if (e.key === 'Enter') onStepCta(); }}
               />
             </div>
+            {showPhoto && (
+              <div className="qh-photo theme-night">
+                <ChildPhotoSlot value={photo} onChange={(v) => { setPhoto(v); if (v) { if (!who) pickWho('child' as CharacterType); else revealName(); } }} lang={lang} hint={c.photoHint} />
+              </div>
+            )}
           </section>
 
           {/* ★4 방법 */}
@@ -547,8 +549,8 @@ export default function QuestHome() {
 
           {screen === 3 && (
             <div className="qh-foot">
-              <button key={`cta-${ctaPulse}`} type="button" className={cn('qh-cta', ctaPulse > 0 && 'ready')} aria-disabled={!nameOk} onClick={onStepCta}>{c.next}</button>
-              <p className="qh-mini">{c.lastStar}</p>
+              <button key={`cta-${ctaPulse}`} type="button" className={cn('qh-cta', ctaPulse > 0 && 'ready')} aria-disabled={!nameOk} onClick={onStepCta}>{showPhoto && !photo ? c.nextNoPhoto : c.next}</button>
+              <p className="qh-mini">{nameOk ? c.lastStar : c.nameOnly}</p>
             </div>
           )}
         </div>
