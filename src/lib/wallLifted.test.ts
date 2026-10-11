@@ -31,22 +31,18 @@ test("🔴 [뒤집힘] 서버 확인을 못 했으면 **걷는다** — 첫 방�
   assert.equal(isWallLifted({ frontFlag: true, serverGateOn: null }), true, "미확인이면 걷는다");
 });
 
-test("🔴 서버가 «꺼졌다»고 말하면 벽을 세운다 — 그건 설정 사고다", () => {
-  /* 유일하게 벽이 서는 자리. 이 조합이 나오면 Edge 시크릿이 빠진 것이고,
-     벽은 방어가 아니라 **경보**로 기능한다(서버가 이미 다 내주고 있으므로). */
-  assert.equal(isWallLifted({ frontFlag: true, serverGateOn: false }), false);
+test("🔴 [2026-10-11] 서버가 챗 중간 결제를 «껐다»고 말하면 **걷는다** — 15분 책도 1분처럼 책 화면에서 산다", () => {
+  /* 종전엔 이 조합을 «설정 사고»로 보고 벽을 세웠다. ADR-0067(1분 길·책 화면 결제) 뒤로 서버 OFF는 정상 운영이다 —
+     챗은 초안으로 끝까지 가고, 로그인은 책 화면 잠금(결제) 때 한 번(편집장 «15분도 1분과 결제 위치·방식이 같다»). */
+  assert.equal(isWallLifted({ frontFlag: true, serverGateOn: false }), true);
+  assert.equal(isWallLifted({ frontFlag: false, serverGateOn: false }), true);
 });
 
-test("문구 플래그가 꺼져 있으면 **무조건** 벽을 유지한다 — 우리 스위치는 그대로다", () => {
-  // 반대 방향도 막는다 — 문구가 옛 모델(무료 미리보기 3장)을 서술하는데 벽만 걷히면
-  // 「무료로 어디까지인지」를 아무 데서도 말하지 않는 상태가 된다.
-  // 🔴 이 축은 **안 건드렸다**. 빌드에 박힌 값이라 경주가 없고, 끄면 옛 흐름으로 돌아간다.
+test("서버가 챗 중간 결제를 켰는데 문구 플래그가 꺼져 있으면 벽 — 결제 시트 문구가 옛 모델을 말하는 창을 막는다", () => {
   assert.equal(isWallLifted({ frontFlag: false, serverGateOn: true }), false);
-  assert.equal(isWallLifted({ frontFlag: false, serverGateOn: null }), false);
-  assert.equal(isWallLifted({ frontFlag: false, serverGateOn: false }), false);
 });
 
-test("🔴 [전수] 6조합 — 벽이 서는 자리가 정확히 넷이다", () => {
+test("🔴 [전수] 6조합 — 벽이 서는 자리는 «서버 ON · 문구 OFF» 하나다", () => {
   const got: Record<string, boolean> = {};
   for (const frontFlag of [true, false]) {
     for (const serverGateOn of [true, false, null]) {
@@ -54,12 +50,12 @@ test("🔴 [전수] 6조합 — 벽이 서는 자리가 정확히 넷이다", ()
     }
   }
   assert.deepEqual(got, {
-    "true/true": true,    // 서버가 켜졌다고 확인 → 걷는다
-    "true/null": true,    // 🔴 모른다 → 걷는다 (뒤집힌 자리)
-    "true/false": false,  // 서버가 꺼졌다 → 벽(설정 사고 경보)
-    "false/true": false,  // 우리 스위치 OFF → 옛 흐름
-    "false/null": false,
-    "false/false": false,
+    "true/true": true,    // Q3 모델 — 챗 중간 결제 + 문구 ON
+    "true/null": true,    // 모른다 → 걷는다
+    "true/false": true,   // 서버 OFF → 책 화면 결제(1분과 같음)
+    "false/true": false,  // 서버 ON인데 문구 OFF → 벽
+    "false/null": true,
+    "false/false": true,
   });
 });
 

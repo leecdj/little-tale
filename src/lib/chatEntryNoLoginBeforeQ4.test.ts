@@ -45,57 +45,24 @@ test("🔴 서버 답을 모르면(null) **통과**한다 — 이게 login 으�
   );
 });
 
-test("🔴 「꺼졌다」가 확인된 때만 벽을 세운다", () => {
-  assert.equal(isWallLifted({ frontFlag: true, serverGateOn: false }), false);
-  assert.equal(
-    resolveChatEntryGate({ authLoading: false, isLoggedIn: false, wallLifted: false }),
-    "login",
-  );
-});
-
-test("우리 스위치가 꺼져 있으면 서버 답과 무관하게 옛 흐름", () => {
-  for (const g of [true, false, null]) {
-    assert.equal(isWallLifted({ frontFlag: false, serverGateOn: g }), false);
+test("🔴 [2026-10-11] 서버가 챗 중간 결제를 **꺼 두면**(책 화면 결제 = 1분과 같음) 입구 로그인 없이 통과한다", () => {
+  for (const frontFlag of [true, false]) {
+    assert.equal(isWallLifted({ frontFlag, serverGateOn: false }), true, "책 화면에서 사는데 챗 입구에서 로그인을 묻는다");
+    assert.equal(isWallLifted({ frontFlag, serverGateOn: null }), true, "서버 답을 모르면 통과(콜드스타트 사고)");
   }
 });
 
-test("🔴 이미 로그인한 사람은 **무엇과도 무관하게** 통과한다 — 다시 묻지 않는다", () => {
-  for (const wallLifted of [true, false]) {
-    assert.equal(
-      resolveChatEntryGate({ authLoading: false, isLoggedIn: true, wallLifted }),
-      "proceed",
-      "로그인한 사람에게 다시 로그인을 묻는다",
-    );
-  }
-});
-
-test("세션 해석 중에는 판정을 미룬다 — 서두르면 로그인한 사람이 튕긴다", () => {
-  assert.equal(
-    resolveChatEntryGate({ authLoading: true, isLoggedIn: false, wallLifted: true }),
-    "wait",
-  );
+test("서버가 챗 중간 결제를 **켰다고 말하면** 문구 플래그가 같이 켜져 있을 때만 걷는다(Q3 모델)", () => {
+  assert.equal(isWallLifted({ frontFlag: true, serverGateOn: true }), true);
+  assert.equal(isWallLifted({ frontFlag: false, serverGateOn: true }), false);
 });
 
 /* ── 방향이 다시 뒤집히지 않게 ──────────────────────────────── */
 
-test("🔴 `serverGateOn === true` 로 되돌리지 않는다 — 그게 사고의 모양이었다", () => {
-  const src = readFileSync(new URL("./wallLifted.ts", import.meta.url), "utf8");
-  const at = src.indexOf("export function isWallLifted");
-  assert.ok(at > 0, "isWallLifted 를 못 찾았다");
-  const body = src.slice(at, at + 600);
-  const code = body
-    .split("\n")
-    .filter((l) => {
-      const t = l.trim();
-      return t && !t.startsWith("//") && !t.startsWith("*") && !t.startsWith("/*");
-    })
-    .join("\n");
-  assert.ok(
-    /serverGateOn\s*!==\s*false/.test(code),
-    "「모르면 걷는다」가 아니다 — 첫 방문자가 콜드스타트로 로그인을 요구받는다",
-  );
-  assert.ok(
-    !/serverGateOn\s*===\s*true/.test(code),
-    "「확인됐을 때만 걷는다」로 되돌아갔다 — 제보된 사고가 그대로 재발한다",
-  );
+test("🔴 서버 «꺼짐»·«미확인»에 벽을 세우는 쪽으로 되돌리지 않는다 — 15분 손님을 입구에서 돌려보내던 모양이다", () => {
+  for (const g of [false, null] as const) {
+    for (const frontFlag of [true, false]) {
+      assert.equal(isWallLifted({ frontFlag, serverGateOn: g }), true);
+    }
+  }
 });

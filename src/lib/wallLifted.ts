@@ -86,8 +86,16 @@ export function isWallLifted(input: {
   /** 서버가 알려 준 Edge 게이트 상태. `null` = 아직 확인 못 했다. */
   serverGateOn: boolean | null;
 }): boolean {
-  if (input.frontFlag !== true) return false; // 우리 스위치가 꺼져 있으면 옛 흐름
-  return input.serverGateOn !== false;        // 🔴 모르면 걷는다. 「꺼졌다」만 벽을 세운다
+  /**
+   * 🔴 [2026-10-11 편집장 «15분도 1분과 결제하는 위치·방식이 똑같다»] 서버가 챗 중간 결제(Q5 벽)를 **안 하면**
+   * 15분 책도 1분 책과 같이 **책 화면**(무료 장 → 잠금 → 로그인 → 결제)에서 산다 — 그러니 챗 입구에서 로그인을
+   * 물을 이유가 없다. 챗은 초안(`draftMode.ts`)으로 끝까지 가고, 끝의 핸드오프는 1분 책과 같은 길이다
+   * (`writeStoryHandoff` → `/story-studio/preview`). 종전엔 서버 «꺼짐»을 설정 사고로 보고 벽을 세웠다 —
+   * ADR-0067(1분 길·책 화면 결제) 뒤로 «꺼짐»은 사고가 아니라 **정상 운영 상태**다.
+   * 서버가 챗 중간 결제를 켰다고 **분명히 말할 때만**(true) 종전 Q3 모델을 따른다: 문구 플래그가 같이 켜져 있어야 걷는다.
+   */
+  if (input.serverGateOn !== false && input.serverGateOn !== null) return input.frontFlag === true; // 서버 ON — Q3 모델
+  return true; // 서버 OFF·미확인 — 책 화면 결제(1분과 같음), 입구 로그인 없음
 }
 
 /**

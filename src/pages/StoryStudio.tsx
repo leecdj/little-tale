@@ -97,7 +97,8 @@ import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
 import { saveDraftPortrait, loadDraftPortrait, clearDraftPortrait, type DraftPortrait } from "@/lib/draftPortrait";
 import { uploadPortraitToStorage } from "@/lib/uploadPortrait";
 import { CHAT_LOGIN_RETURN_KEY, CHAT_LOGIN_RETURN_TO, paidInThisSession, serializeChatLoginReturn, shouldReopenPaywallOnReturn } from "@/lib/chatLoginReturn";
-import { writeStoryHandoff, stripDataUrlPortraits } from "@/lib/sessionHandoff";
+import { writeStoryHandoff, stripDataUrlPortraits, stripVisualAnchorDataUrl } from "@/lib/sessionHandoff";
+import { saveQuickDraft } from "@/lib/quickBookDraft";
 import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload, spendStoryCredit } from "@/lib/storyPersistence";
 import { bookAnswers } from "@/lib/companionAnswers";
 import type { Json } from "@/integrations/supabase/types";
@@ -4004,6 +4005,26 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                   if (dbStoryIdRef.current) sessionStorage.setItem('dbStoryId', dbStoryIdRef.current);
                 } catch (e) {
                   console.warn("[handoff] 부가 세션 기록 실패 — 이동은 계속:", e);
+                }
+                /**
+                 * [2026-10-11 편집장 «15분도 1분과 결제하는 위치·방식이 똑같다»] 로그인 없이(초안) 끝난 챗 책은 DB에 없다 —
+                 * 1분 책과 **같은 초안 기록**을 남겨, 책 화면 잠금에서 «카카오로 계속하고 결제» → 돌아와 DB 책을 만들고
+                 * 결제 시트를 연다(`PreviewStory.openPayModal`의 quickDraft 분기 · `persistQuickDraft`). 없으면 결제가 책장으로 새서
+                 * 만든 책을 잃는다(실측 2026-10-11: `/login?returnTo=/my-library`).
+                 * 초상 dataURL은 빼고(용량) — 업로드는 핸드오프의 비블에서 한다(`quickBookDraft` 머리말).
+                 */
+                if (draftModeRef.current === "draft" && !dbStoryIdRef.current && customCharacter) {
+                  const avatar = (customCharacter as { avatarImageUrl?: string }).avatarImageUrl;
+                  saveQuickDraft(sessionStorage, {
+                    savedAt: Date.now(), title: finalTitle, theme: storyTheme, language: storyLanguage || 'ko', variationSeed,
+                    character: { ...customCharacter, avatarImageUrl: avatar?.startsWith('data:') ? undefined : avatar } as unknown as Record<string, unknown>,
+                    answers: answers as unknown as Json,
+                    factPack: (factPack ?? null) as unknown as Json | null,
+                    outline20: (outline20 ?? null) as unknown as Json | null,
+                    storyBible: stripVisualAnchorDataUrl(visualAnchorBibleRef.current ?? null) as unknown as Json | null, // 1분 초안과 같이 «시각 비블»(초상·화풍)
+                    artStyleIndex: portraitStyleIdxRef.current ?? 0,
+                    characterUuid: portraitUuidRef.current,
+                  });
                 }
                 setIsLoading(false);
                 // [감사 P0-1] 무대 BGM 페이드 브리지 — 여기서 곧바로 이동하면 언마운트 cleanup이
