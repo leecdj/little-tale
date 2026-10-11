@@ -79,7 +79,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
     return (
       <path key={key}
         d={`M${x0},${y0} C${x0},${my} ${x2},${my} ${x2},${y1} L${x3},${y1} C${x3},${my} ${x1},${my} ${x1},${y0} Z`}
-        fill={color} opacity={0.22} />
+        fill={color} opacity={0.16} />
     );
   };
   /** 같은 축의 이어진 두 칸 — 위 막대 가운데에서 아래 막대 폭만큼. */
@@ -90,7 +90,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
   };
 
   const ribbons: (JSX.Element | null)[] = [];
-  for (let i = 0; i < shared.length - 1; i++) ribbons.push(straight(shared[i].key, shared[i + 1].key, COLOR.shared));
+  for (let i = 0; i < shared.length - 1; i++) ribbons.push(straight(shared[i].key, shared[i + 1].key, "hsl(var(--muted-foreground))"));
   /* ★4 → 두 길: ★4 막대의 왼쪽 조각은 1분, 오른쪽 조각은 15분으로. */
   const s4 = byKey.get("story_start_clicked")!;
   const q0 = byKey.get(quick[0].key)!, t0 = byKey.get(together[0].key)!;
@@ -121,38 +121,41 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
 
   return (
     <div className="space-y-5">
-      {/* ① 랜딩에서 무엇을 눌렀나 */}
-      <div>
-        <p className="mb-2 text-sm font-bold text-foreground break-keep">랜딩에서 무엇을 눌렀나 <span className="font-normal text-muted-foreground">· 방문 {n(entry.visits)}명</span></p>
-        <div className="flex h-4 w-full overflow-hidden rounded-full bg-muted" role="img"
+      {/* ① 랜딩 첫 화면에서 누른 버튼 */}
+      <section aria-labelledby="jr-entry">
+        <h3 id="jr-entry" className="mb-1 text-sm font-bold text-foreground">① 랜딩 첫 화면에서 누른 버튼</h3>
+        <p className="mb-3 text-xs text-muted-foreground break-keep">방문 {n(entry.visits)}명이 첫 화면에서 무엇을 눌렀는지예요. 아직 만들기 방법을 고른 게 아니에요 — 고르는 건 ★4에서예요.</p>
+        <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted" role="img"
           aria-label={entryParts.map((p) => `${p.label} ${p.v}명`).join(", ")}>
           {entryParts.map((p) => p.v > 0 && (
             <span key={p.k} title={`${p.label} ${n(p.v)}명`} style={{ width: `${(p.v / Math.max(1, entry.visits)) * 100}%`, background: p.color }}
               className="h-full border-r-2 border-card last:border-r-0" />
           ))}
         </div>
-        <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
+        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {entryParts.map((p) => (
-            <li key={p.k} className="flex items-center gap-1.5 text-muted-foreground">
-              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
-              <span className="break-keep">{p.label}</span>
-              <b className="ml-auto tabular-nums text-foreground">{n(p.v)}</b>
-              <span className="tabular-nums">({ratePct(p.v, entry.visits) ?? "—"}%)</span>
+            <li key={p.k} className="rounded-xl bg-muted/60 px-3 py-2">
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: p.color }} />
+                <span className="break-keep">{p.label}</span>
+              </span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-foreground">{n(p.v)}<span className="ml-0.5 text-xs font-normal text-muted-foreground">명 · {ratePct(p.v, entry.visits) ?? "—"}%</span></span>
             </li>
           ))}
         </ul>
-      </div>
 
       {/* ② 들어온 버튼 × ★4에서 고른 길(2×2). «다른 길로 바꾼 사람»은 이 표의 대각선 밖 두 칸이다 — 따로 세어 두 번 보이지 않게 한 곳에서만. */}
-      <div>
-        <p className="mb-2 text-sm font-bold text-foreground break-keep">들어온 버튼 → 마지막(★4)에 고른 길</p>
+      </section>
+      <section aria-labelledby="jr-pick">
+        <h3 id="jr-pick" className="mb-1 text-sm font-bold text-foreground">② 첫 화면 버튼 → ★4에서 실제로 고른 방법</h3>
+        <p className="mb-2 text-xs text-muted-foreground break-keep">★4 «어떻게 만들까요?»에서 1분·15분 중 무엇을 골랐는지예요. 점선 칸은 첫 화면 버튼과 다르게 고른 사람이에요.</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[320px] border-separate border-spacing-1.5 text-center text-sm">
             <thead>
               <tr className="text-xs text-muted-foreground">
-                <th className="text-left font-normal">들어온 버튼 ＼ 고른 길</th>
-                <th className="font-normal"><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: COLOR.quick }} />1분</th>
-                <th className="font-normal"><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: COLOR.together }} />15분</th>
+                <th className="text-left font-normal">첫 화면 버튼</th>
+                <th className="font-normal"><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: COLOR.quick }} />★4에서 1분</th>
+                <th className="font-normal"><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: COLOR.together }} />★4에서 15분</th>
               </tr>
             </thead>
             <tbody>
@@ -176,10 +179,13 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
           </table>
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground break-keep">버튼 없이(상단 «만들기» 등) 들어온 사람은 이 표에 없어요. 10/11 배포 뒤부터 셉니다.</p>
-      </div>
+
+      </section>
 
       {/* ③ 흐름도 */}
-      <p className="-mb-3 flex items-center text-sm font-bold text-foreground">단계별로 어디서 그만두나 <InfoTip id="dropRate" /></p>
+      <section aria-labelledby="jr-flow">
+      <h3 id="jr-flow" className="flex items-center text-sm font-bold text-foreground">③ 단계별로 어디서 그만두나 <InfoTip id="dropRate" /></h3>
+      <p className="text-xs text-muted-foreground break-keep">막대 길이 = 사람 수. ★4에서 고른 방법(1분·15분)에 따라 두 길로 나뉘었다가, 결제창에서 다시 합쳐져요.</p>
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px]" role="img"
           aria-label={bars.map((b) => `${b.label} ${b.value}명`).join(", ")}>
@@ -212,16 +218,13 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
               </Fragment>
             );
           })}
-          <circle cx={LANE_X.quick - 116} cy={laneTop + 7} r={4} fill={COLOR.quick} />
-          <text x={LANE_X.quick - 70} y={laneTop + 11} textAnchor="end" fontSize="12" fontWeight={700} className="fill-muted-foreground">1분 길</text>
-          <circle cx={LANE_X.together - 104} cy={laneTop + 7} r={4} fill={COLOR.together} />
-          <text x={LANE_X.together - 50} y={laneTop + 11} textAnchor="end" fontSize="12" fontWeight={700} className="fill-muted-foreground">15분 길</text>
         </svg>
       </div>
       <p className="text-[11px] leading-relaxed text-muted-foreground break-keep">
         숫자는 사람 수(한 사람을 한 번만)예요. 결제창·결제는 두 길 합계예요 — 결제 기록엔 길 구분이 없어요.
         ★2·★3·들어온 버튼은 10/11부터, «15분 책 완성»은 이 화면을 배포한 뒤부터 셉니다.
       </p>
+      </section>
     </div>
   );
 }

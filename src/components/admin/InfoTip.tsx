@@ -19,7 +19,7 @@ export function InfoTip({ id }: { id: MetricId }) {
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" className="w-72 text-sm leading-relaxed">
-        <p className="font-bold text-foreground">{m.label}</p>
+        <p className="font-bold text-foreground">{m.label}{"term" in m && m.term ? <span className="ml-1 font-normal text-muted-foreground">({m.term})</span> : null}</p>
         <p className="mt-1 text-muted-foreground break-keep">{m.help}</p>
         <p className="mt-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs text-foreground break-keep">계산: {m.formula}</p>
       </PopoverContent>
@@ -31,7 +31,7 @@ export function InfoTip({ id }: { id: MetricId }) {
 export function MetricLabel({ id, className = "" }: { id: MetricId; className?: string }) {
   return (
     <span className={`inline-flex items-center gap-0.5 ${className}`}>
-      <span className="break-keep">{METRICS[id].label}</span>
+      <span className="break-keep">{METRICS[id].label}{"term" in METRICS[id] && METRICS[id].term ? <span className="ml-1 font-normal opacity-70">({METRICS[id].term})</span> : null}</span>
       <InfoTip id={id} />
     </span>
   );

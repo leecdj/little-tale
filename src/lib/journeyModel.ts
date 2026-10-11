@@ -53,12 +53,12 @@ export const SHARED_STEPS: readonly { key: string; label: string }[] = [
 ];
 
 export const QUICK_LANE: readonly { key: string; label: string }[] = [
-  { key: "quick_mode_chosen", label: "1분 고름" },
+  { key: "quick_mode_chosen", label: "★4에서 1분 선택" },
   { key: "quick_book_ready", label: "1분 책 완성" },
 ];
 
 export const TOGETHER_LANE: readonly { key: string; label: string }[] = [
-  { key: "together_mode_chosen", label: "15분 고름" },
+  { key: "together_mode_chosen", label: "★4에서 15분 선택" },
   { key: "together_book_ready", label: "15분 책 완성" },
 ];
 

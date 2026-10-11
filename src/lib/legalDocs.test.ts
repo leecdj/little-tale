@@ -246,7 +246,8 @@ const scanSources = (): Array<[string, string]> => {
  * ⚠️ 제외를 늘릴 때는 **"그 화면이 사용자로부터 수집하지 않는가"**를 근거로만 늘린다.
  *    "오탐이 성가시다"는 근거가 아니다 — 이 목록이 커질수록 가드는 프록시로 전락한다.
  */
-const OPERATOR_ONLY = ["pages/AdminDashboard.tsx"];
+/* 운영자 전용 화면 — 날짜 칸은 계기판 구간·할 일 마감이지 손님의 나이·생년월일이 아니다. [2026-10-11] 플래너가 계기판에서 따로 나왔다(/admin/planner). */
+const OPERATOR_ONLY = ["pages/AdminDashboard.tsx", "pages/AdminPlanner.tsx"];
 
 const findHits = (pattern: RegExp): string[] => {
   const hits: string[] = [];

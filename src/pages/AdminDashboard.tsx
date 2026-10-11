@@ -16,6 +16,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, ArrowLeft, RefreshCw, TrendingDown, TrendingUp, Minus, ShieldAlert,
+  BarChart3, Activity, Megaphone, ListChecks,
 } from 'lucide-react';
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -44,7 +45,7 @@ import {
   ART_STYLE_MIN_BOOKS_PER_ARM, artStyleCoverage, artStyleLabel, artStyleReadiness,
 } from '@/lib/artStyle';
 import MarketingDashboardPanel from '@/components/admin/MarketingDashboardPanel';
-import TodayPlanner from '@/components/admin/TodayPlanner';
+import PlannerPeek from '@/components/admin/PlannerPeek';
 import { OverviewPanel } from '@/components/admin/OverviewPanel';
 import { JourneyFlow } from '@/components/admin/JourneyFlow';
 import { AdsPanel } from '@/components/admin/AdsPanel';
@@ -87,18 +88,19 @@ const FIRST_PAID_Q = 5;
  *    같은 판단을 하려고 탭을 왕복하게 되고, 그건 한 줄로 쌓아 둔 것과 다르지 않다.
  */
 const TABS = [
-  /* [2026-10-11 편집장 «토스·세일즈포스 수준 — 핵심 KPI · 손님 여정(1·15 갈림길) · 광고 이름별 CPM»] 맨 앞 셋이 새 개편이다. */
-  { id: 'overview', label: '한눈에', group: '지금' },
-  { id: 'journey', label: '손님 여정', group: '지금' },
-  { id: 'ads', label: '광고', group: '지금' },
-  { id: 'today', label: '오늘', group: '지금' },
-  { id: 'funnel', label: '손님 흐름', group: '숫자' },
-  { id: 'money', label: '사업', group: '숫자' },
-  { id: 'mkt', label: '마케팅', group: '바깥일' },
+  /* [2026-10-11 편집장 «왼쪽 탭이 지저분 · 단어가 전문적이지 않다 · 메인 탭과 서브 탭 구분»] 세 묶음(메인) 아래 서브 탭. */
+  { id: 'overview', label: '개요', group: '성과 분석' },
+  { id: 'journey', label: '고객 여정', group: '성과 분석' },
+  { id: 'ads', label: '광고 성과', group: '성과 분석' },
+  { id: 'today', label: '일일 점검', group: '운영' },
+  { id: 'funnel', label: '단계 상세', group: '운영' },
+  { id: 'money', label: '매출·수익', group: '운영' },
+  { id: 'mkt', label: '마케팅 현황', group: '마케팅' },
 ] as const;
 
-/** 메뉴 묶음 — 선언 순서가 화면 순서다. */
-const TAB_GROUPS = ['지금', '숫자', '바깥일'] as const;
+/** 메인 탭(묶음) — 선언 순서가 화면 순서다. 아이콘은 메인 탭에만(서브 탭은 글자만 — 두 층이 한눈에 갈리게). */
+const TAB_GROUPS = ['성과 분석', '운영', '마케팅'] as const;
+const GROUP_ICON = { '성과 분석': BarChart3, '운영': Activity, '마케팅': Megaphone } as const;
 type TabId = (typeof TABS)[number]['id'];
 const REFRESH_MS = 60_000;
 
@@ -788,28 +790,43 @@ const AdminDashboard = () => {
            * 여럿이어도 「어느 질문의 칸인지」가 보인다. 편집장이 인터뷰에서 메뉴 여덟을 직접
            * 고른 것도 같은 뜻이다(「구조화해서 탭으로 나눠서 이름을 바꾸든 더 직관적으로」).
            */}
-          <div role="tablist" aria-label="관리자 화면" className="flex flex-col gap-1">
-            {TAB_GROUPS.map((g) => (
-              <div key={g} className="flex flex-col gap-1">
-                <span className="px-3 pb-0.5 pt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                  {g}
-                </span>
-                {TABS.filter((t) => t.group === g).map(({ id, label }) => (
-                  <button
-                    key={id} type="button" role="tab" aria-selected={tab === id}
-                    onClick={() => pickTab(id)}
-                    className={`min-h-11 rounded-xl px-3 text-left text-sm font-bold transition-colors ${
-                      tab === id
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:bg-muted'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            ))}
+          <div role="tablist" aria-label="관리자 화면" className="flex flex-col gap-4">
+            {TAB_GROUPS.map((g) => {
+              const Icon = GROUP_ICON[g];
+              const active = TABS.some((t) => t.group === g && t.id === tab);
+              return (
+                <div key={g} className="flex flex-col gap-0.5">
+                  <span className={`flex items-center gap-2 px-3 pb-1 text-[13px] font-bold ${active ? 'text-foreground' : 'text-muted-foreground'}`}>
+                    <Icon className="h-4 w-4" aria-hidden />
+                    {g}
+                  </span>
+                  <div className="ml-[18px] flex flex-col gap-0.5 border-l border-border pl-2">
+                    {TABS.filter((t) => t.group === g).map(({ id, label }) => (
+                      <button
+                        key={id} type="button" role="tab" aria-selected={tab === id}
+                        onClick={() => pickTab(id)}
+                        className={`min-h-10 rounded-lg px-3 text-left text-[13px] transition-colors ${
+                          tab === id
+                            ? 'bg-primary/15 font-bold text-foreground'
+                            : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
+          {/* 플래너는 탭이 아니라 다른 화면으로 가는 링크 — tablist 밖에 둔다(검수 지적). */}
+          <button
+            type="button" onClick={() => navigate('/admin/planner')}
+            className="mt-4 flex min-h-10 items-center gap-2 rounded-lg px-3 text-left text-[13px] font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ListChecks className="h-4 w-4" aria-hidden />
+            플래너
+          </button>
           <span className="mt-auto px-3 text-[11px] text-muted-foreground">{ago} 갱신</span>
         </aside>
 
@@ -868,17 +885,36 @@ const AdminDashboard = () => {
          *    두 글자만 보이고 잘렸다(브라우저 실측 390px). 헤더가 한 겹 늘어나는 비용보다
          *    **탭을 못 읽는 비용**이 크다. 넓은 화면은 왼쪽 세로 메뉴를 쓰므로 이 줄이 없다.
          */}
+        {/* 폰: 위 줄 = 메인 탭(묶음 + 플래너), 아래 줄 = 그 묶음의 서브 탭. */}
+        <nav className="mt-2 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden" aria-label="메인 메뉴">
+          {TAB_GROUPS.map((g) => {
+            const Icon = GROUP_ICON[g];
+            const first = TABS.find((t) => t.group === g)!;
+            const active = TABS.some((t) => t.group === g && t.id === tab);
+            return (
+              <button key={g} type="button" onClick={() => { if (!active) pickTab(first.id); }}
+                aria-pressed={active}
+                className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold transition-colors ${active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>
+                <Icon className="h-4 w-4" aria-hidden />{g}
+              </button>
+            );
+          })}
+          <button type="button" onClick={() => navigate('/admin/planner')}
+            className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold text-muted-foreground hover:bg-muted">
+            <ListChecks className="h-4 w-4" aria-hidden />플래너
+          </button>
+        </nav>
         <div
-          className="-mx-1 mt-2 flex items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+          className="-mx-1 mt-1.5 flex items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
           role="tablist" aria-label="관리자 화면"
         >
-          {TABS.map(({ id, label }) => (
+          {TABS.filter((t) => t.group === (TABS.find((x) => x.id === tab)?.group ?? TAB_GROUPS[0])).map(({ id, label }) => (
             <button
               key={id} type="button" role="tab" aria-selected={tab === id}
               onClick={() => pickTab(id)}
-              className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${
+              className={`min-h-9 shrink-0 rounded-full px-3 text-[13px] transition-colors ${
                 tab === id
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-primary/15 font-bold text-foreground'
                   : 'text-muted-foreground hover:bg-muted'
               }`}
             >
@@ -993,7 +1029,7 @@ const AdminDashboard = () => {
          * 인터뷰에서 가장 아픈 자리로 꼽은 것이 「내가 결정해야 하는 게 남은지 모르겠다」였다.
          * 숫자는 봐도 **할 일이 나오지 않는다** — 그래서 「지금 사장님이 막고 있는 것」이 먼저다.
          */}
-        <TodayPlanner onGoTab={(t) => pickTab(t as TabId)} />
+        <PlannerPeek />
 
         {/**
          * 오늘의 세 줄. 나머지 지표 열두 개는 이 셋을 설명하려고 있는 것이다 —

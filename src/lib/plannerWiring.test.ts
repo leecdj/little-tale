@@ -15,7 +15,8 @@ import { readFileSync } from "node:fs";
 const MIG = readFileSync("supabase/migrations/20261007120000_admin_tasks.sql", "utf8");
 const SQL = MIG.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
 const DASH = readFileSync("src/pages/AdminDashboard.tsx", "utf8");
-const PANEL = readFileSync("src/components/admin/TodayPlanner.tsx", "utf8");
+/* [2026-10-11] 플래너 본체를 `/admin/planner`(AdminPlanner)로 뺐다 — 결정·할 일 분리 가드는 그 화면을 본다. */
+const PANEL = readFileSync("src/pages/AdminPlanner.tsx", "utf8");
 const CLIENT = readFileSync("src/lib/plannerClient.ts", "utf8");
 
 test("🔴 쓰기가 열리는 표는 `assert_admin()` 뒤에 두지 않는다 — 서버 키만으로 쓰기가 열린다", () => {
@@ -65,7 +66,7 @@ test("🔴 프런트가 쓰기 RPC를 만들지 않는다 — 표를 직접 부�
 test("🔴 「오늘」 탭에서 결정이 숫자보다 **위**다 — 편집장 결정 2-A", () => {
   const today = DASH.split("{tab === 'today' && (<>")[1] ?? "";
   assert.ok(today.length > 500, "「오늘」 탭 본문을 못 잘랐다 — 이 가드가 빈 검사가 됐다");
-  const planner = today.indexOf("<TodayPlanner");
+  const planner = today.indexOf("<PlannerPeek");
   const kpi = today.indexOf('aria-label="오늘의 요약"');
   assert.notEqual(planner, -1, "「오늘」 탭에 플래너가 없다");
   assert.notEqual(kpi, -1, "「오늘」 탭에 북극성 요약이 없다");
@@ -74,10 +75,11 @@ test("🔴 「오늘」 탭에서 결정이 숫자보다 **위**다 — 편집�
 
 test("🔴 결정과 할 일을 한 목록에 섞지 않는다 — 급한 결정이 묻히면 이 화면은 실패다", () => {
   assert.match(PANEL, /splitPlanner/, "세 칸으로 가르지 않는다");
-  assert.match(PANEL, /planner-dec[\s\S]{0,400}내 결정을 기다리는 것/, "결정 칸의 제목이 바뀌었다");
+  assert.match(PANEL, /planner-dec[\s\S]{0,400}내 결정을 기다리는 것/, "결정 칸의 설명이 바뀌었다");
   // 결정 칸이 할 일 칸보다 먼저 그려진다.
-  const dec = PANEL.indexOf('aria-labelledby="planner-dec"');
-  const week = PANEL.indexOf('aria-labelledby="planner-week"');
+  // 목록 정의에서 결정 대기가 할 일(오늘)보다 먼저다 — 왼쪽 목록 순서가 곧 화면 순서.
+  const dec = PANEL.indexOf('labelledby: "planner-dec"');
+  const week = PANEL.indexOf('labelledby: "planner-week"');
   assert.ok(dec !== -1 && week !== -1 && dec < week, "결정 칸이 할 일 칸보다 뒤에 있다");
 });
 

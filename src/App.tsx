@@ -127,6 +127,7 @@ const PlayIndex = lazyRoute(() => import("./pages/PlayIndex"));
  * 데이터 방벽은 이 lazy가 아니라 DB의 `assert_admin()`이다(AdminDashboard.tsx 상단 참조).
  */
 const AdminDashboard = lazyRoute(() => import("./pages/AdminDashboard"));
+const AdminPlanner = lazyRoute(() => import("./pages/AdminPlanner"));
 
 /**
  * [감사 C-3] 주요 여정 무거운 페이지 2종 route-lazy — 초기(랜딩) 번들에서 분리해
@@ -374,6 +375,15 @@ const App = () => (
                 element={
                   <Suspense fallback={<RouteFallback />}>
                     <AdminDashboard />
+                  </Suspense>
+                }
+              />
+              {/* [2026-10-11] 플래너를 계기판에서 따로 뺐다(편집장 «Things 3처럼»). 표는 같은 admin_tasks(RLS 관리자만). */}
+              <Route
+                path="/admin/planner"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <AdminPlanner />
                   </Suspense>
                 }
               />
