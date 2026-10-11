@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FREE_PREVIEW_PAGES } from '@/lib/storyConstants';
 import { Instagram } from 'lucide-react';
 import { CharacterGlyph } from '@/components/CharacterGlyph';
 import { BUSINESS_INFO } from '@/lib/businessInfo';
@@ -52,11 +53,11 @@ const FAQ_KO: { q: string; a: string }[] = [
   {
     q: '어디까지 무료이고, 언제 결제하나요?',
     a: isChatPaywallCopyEnabled()
-      ? `동화책 미리보기까지 무료예요(「아이가 직접 만들기」는 대화 앞부분까지). 마음에 들면 ${DIGITAL_PRICE_LABEL}에 모든 페이지를 열 수 있어요. 읽어주기·책장 저장·대화 카드까지 다 쓸 수 있어요.`
-      : `동화책 미리보기까지 무료예요. 마음에 들면 ${DIGITAL_PRICE_LABEL}에 모든 페이지를 열 수 있어요. 읽어주기·책장 저장·대화 카드까지 다 쓸 수 있어요.`,
+      ? `앞부분 ${FREE_PREVIEW_PAGES}장까지 무료예요(「아이와 함께 만들기」는 대화 앞부분까지). 마음에 들면 ${DIGITAL_PRICE_LABEL}에 끝까지 열려요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`
+      : `앞부분 ${FREE_PREVIEW_PAGES}장까지 무료예요. 마음에 들면 ${DIGITAL_PRICE_LABEL}에 끝까지 열려요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`,
   },
   { q: '어떤 연령대에 적합한가요?', a: '아이가 직접 만들면 4~8세에게 가장 잘 맞아요. 부모님이 만들어 읽어 주면 더 어린 아이도 즐길 수 있어요. 영어를 고르면 대화부터 책까지 쉬운 영어로 나와요.' },
-  { q: '책이 완성되기까지 얼마나 걸리나요?', a: '「바로 받기」는 1분 안팎, 「아이가 직접 만들기」는 15분쯤 걸려요. 만들다 멈춰도 저장돼서 책장에서 이어 만들 수 있어요.' },
+  { q: '책이 완성되기까지 얼마나 걸리나요?', a: '「바로 받기」는 앞부분이 1~2분이면 나와요(사진을 넣으면 조금 더 걸려요). 「아이와 함께 만들기」는 15분쯤 걸려요. 만들다 멈춰도 책장에서 이어 만들 수 있어요.' },
   {
     q: '아이의 개인정보는 안전한가요?',
     a: isChildPhotoEnabled()
@@ -327,7 +328,7 @@ export default function QuestHome() {
           <div className="qh-hero-txt">
             <p className="qh-eyebrow"><span className="qh-eyebrow-tags">{c.heroEyebrow[0]}</span><span className="qh-eyebrow-sub">{c.heroEyebrow[1]}</span></p>
             <h1 className={cn('qh-h1', lang === 'en' && 'qh-h1-en')}><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
-            <p className="qh-body">{lines(c.heroBody)}</p>
+            {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
             <div className="qh-ctas qh-cta-inline">
               <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
               <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
