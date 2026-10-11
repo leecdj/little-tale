@@ -197,12 +197,14 @@ const StoryStudioRoute = () => {
       })
     : "proceed";
 
-  if (gate === "wait") return <RouteFallback />;
+  /* [2026-10-11 편집장 실기 «15분 채팅 시작할 때 밝은 화면이 잠깐»] 1분(`/quick`)과 같은 이유 —
+     밤하늘 퀘스트와 밤하늘 무대 사이에 크림색 «책방으로 가는 중»이 끼면 번쩍인다. */
+  if (gate === "wait") return <NightRouteFallback />;
   if (gate === "login") {
     return <Navigate to={`/login?returnTo=${encodeURIComponent(CHAT_ENTRY_RETURN_TO)}`} replace />;
   }
   return (
-    <Suspense fallback={<RouteFallback />}>
+    <Suspense fallback={<NightRouteFallback />}>
       <StoryStudio />
     </Suspense>
   );

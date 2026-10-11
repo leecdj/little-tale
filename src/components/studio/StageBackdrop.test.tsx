@@ -227,3 +227,26 @@ test('🔴 [되돌림] 무대 ON + 영상 OFF — video 는 없고 배경 그림
   expect(container.querySelector('img'), '배경 그림이 사라졌다 — 되돌림이 배경까지 걷어냈다')
     .not.toBeNull();
 });
+
+/**
+ * [2026-10-11 편집장 실기 «4단계 고르고 15분 채팅 시작할 때 밝은 화면이 잠깐 보인다»]
+ * 퀘스트는 밤하늘인데, 배경 그림이 받아지기 전엔 그 아래 크림색 그라데이션(`via-background`)이
+ * 그대로 드러나 «어두움 → 밝음 → 숲»으로 번쩍였다. 첫 그림이 뜰 때까지 밤 장막이 덮는다.
+ */
+test('첫 배경 그림이 로드되기 전엔 밤 장막이 덮고, 로드되면 걷힌다', () => {
+  const { container } = render(<StageBackdrop theme="magic" scene={5} />);
+  const curtain = container.querySelector('[data-stage-curtain]') as HTMLElement | null;
+  expect(curtain).not.toBeNull();
+  expect(curtain!.style.opacity).toBe('1');
+  const img = container.querySelector('img') as HTMLImageElement;
+  act(() => { img.dispatchEvent(new Event('load')); });
+  expect(curtain!.style.opacity).toBe('0');
+});
+
+test('그림이 실패해도 장막이 영영 남지 않는다 — 실패하면 걷혀 테마 색이 받는다', () => {
+  const { container } = render(<StageBackdrop theme="magic" scene={5} />);
+  const curtain = container.querySelector('[data-stage-curtain]') as HTMLElement;
+  const img = container.querySelector('img') as HTMLImageElement;
+  act(() => { img.dispatchEvent(new Event('error')); });
+  expect(curtain.style.opacity).toBe('0');
+});

@@ -69,6 +69,14 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
    *    같은가»로 비교하면 그 구멍이 구조적으로 없다 — 리셋 이펙트도 함께 사라진다.
    */
   const [playingSrc, setPlayingSrc] = useState<string | null>(null);
+  /**
+   * [2026-10-11 편집장 실기 «4단계 고르고 15분 채팅 시작할 때 밝은 화면이 잠깐 보인다»]
+   * 첫 그림이 화면에 섰는가. 서기 전엔 아래 크림색 그라데이션(`via-background`)이 드러나
+   * 밤하늘 퀘스트 → 크림 → 숲으로 번쩍였다. 그동안은 밤 장막이 덮는다.
+   * 실패(onError)여도 걷는다 — 그림이 못 서면 테마 색이 받아야 하고, 장막이 영영 남으면 안 된다.
+   * 첫 장 한 번만 본다 — 이후 씬 전환은 크로스페이드라 아래가 드러나지 않는다.
+   */
+  const [firstShown, setFirstShown] = useState(false);
 
   /**
    * 감속 설정이면 **영상을 아예 만들지 않는다.**
@@ -169,6 +177,13 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
+      {/* 밤 장막 — 그림 «아래»라 그림이 서는 순간엔 그림이 위에 있고, 장막은 뒤에서 걷힌다.
+          색 = 퀘스트·1분 대기와 같은 밤하늘 토큰(App.tsx NightRouteFallback). */}
+      <div
+        data-stage-curtain
+        className="theme-night absolute inset-0 bg-[hsl(var(--background))] transition-opacity duration-700 motion-reduce:transition-none"
+        style={{ opacity: firstShown || !imgSrc ? 0 : 1 }}
+      />
       <AnimatePresence initial={false}>
         {imgSrc && (
           <m.div
@@ -187,7 +202,9 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
                 // stage-air = 공기원근(채도 −50%·명도 −12%) — 배경을 뒤로 보낸다. blur 없음(형태 보존).
                 // 명도를 **내리는** 이유(옛 +5%에서 뒤집힘)와 채도·명도가 한 쌍인 이유 = index.css 주석.
                 className="stage-air absolute inset-0 h-full w-full object-cover"
+                onLoad={() => setFirstShown(true)}
                 onError={(e) => {
+                  setFirstShown(true);
                   // 실제 실패한 변형을 currentSrc로 판별 — wide(데스크탑)/scene/theme 중 해당 키만 기록.
                   // (항상 portraitSrc로 기록하면 데스크탑 wide 실패가 멀쩡한 모바일까지 강등시킴)
                   const cur = e.currentTarget.currentSrc || e.currentTarget.src;
