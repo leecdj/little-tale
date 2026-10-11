@@ -146,7 +146,7 @@ export function SampleBookDialog({ book, open, origin, onClose }: Props) {
              덮어써 패널이 화면 밖으로 나간다(위 keyframes 주석에 실측). */
           className={cn(
             "fixed inset-0 z-50 m-auto",
-            "flex w-[min(1200px,92vw)] h-[min(880px,88dvh)] flex-col overflow-hidden",
+            "flex w-[min(1200px,92vw)] h-[min(1100px,88dvh)] flex-col overflow-hidden",
             /* [2026-10-08 편집장 «폰 샘플 책 글이 안 보인다»] 폰은 화면 전체를 쓴다 — 그림은 1:1 그대로(2026-09-04 판정)
                두고, 팝업 바깥 여백을 책에 돌려 본문 칸을 늘린다. ⚠️ `max-sm:`은 이 설정(raw screen `short`)에선 안 생긴다. */
             "[@media(max-width:639px)]:h-[100dvh] [@media(max-width:639px)]:w-full [@media(max-width:639px)]:rounded-none [@media(max-width:639px)]:border-0",
