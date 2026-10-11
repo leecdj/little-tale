@@ -33,6 +33,8 @@ export type ClientFunnelStage =
   | 'quest_place_picked'
   | 'quest_hero_done'
   | 'quest_mode_switched'
+  /** [2026-10-11] 15분 챗이 끝나 책 화면으로 넘어갔다 — 1분 길 `quick_book_ready`의 짝(관리자 «손님 여정» 15분 갈래). */
+  | 'together_book_ready'
   /** [2026-10-09 정합 감사] 10초 머묾 또는 첫 화면 아래로 스크롤 — 서버 `clientFunnelStages.ts`의 같은 블록 주석. */
   | 'landing_engaged'
   /** [2026-10-09] 샘플 동화책을 열었다. */

@@ -38,6 +38,8 @@ export const CLIENT_FUNNEL_STAGES = [
   "quest_place_picked",
   "quest_hero_done",
   "quest_mode_switched",
+  /** [2026-10-11] 15분 챗이 끝나 책 화면으로 넘어갔다 — `quick_book_ready`의 짝. */
+  "together_book_ready",
   /**
    * [2026-10-09 데이터 정합 감사] 랜딩 **안쪽**의 세 칸 — 방문과 시작 버튼 사이가 통째로 비어 있었다.
    * 광고 방문 99%가 시작을 안 누르는데, «바로 나갔나 / 둘러보다 나갔나 / 데모까지 보고 나갔나»를

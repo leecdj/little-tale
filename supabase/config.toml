@@ -80,3 +80,6 @@ verify_jwt = false
 
 [functions.kakao-authorize]
 verify_jwt = false
+
+[functions.admin-meta-ads]
+verify_jwt = true

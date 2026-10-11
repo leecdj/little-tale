@@ -1479,3 +1479,12 @@ html.lt-night, html.lt-night body { background-color: hsl(232 44% 12%); }
 
 /* [2026-10-09] 폰에서는 왼쪽 달이 헤드라인 첫 글자에 닿아, 첫 줄이 끝난 오른쪽 빈자리로 옮기고 조금 줄인다. */
 @media (max-width: 639px) { .night-moon { left: auto; right: 5%; top: calc(66px - var(--night-p, 0) * 200px); width: 28px; height: 28px; } }
+
+/* [2026-10-11] 관리자 밤 화면 차트 색 — 밝은 화면 값(87~90행)은 남색 위에서 너무 어둡다. 팔레트 검증기(dataviz validate_palette,
+   dark · 바탕 #1d2445)로 다시 잰 값: 코랄 #e8693f · 스카이 #3b97d6 · 세이지 #2fa877 · 금 #b8871a — 명도 띠·채도·색맹 분리·대비 전부 통과. */
+.admin-night {
+  --chart-1: 15 79% 58%;
+  --chart-2: 204 65% 54%;
+  --chart-3: 156 56% 42%;
+  --chart-4: 41 75% 41%;
+}

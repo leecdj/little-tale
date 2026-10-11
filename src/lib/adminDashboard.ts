@@ -350,6 +350,7 @@ export const STAGE_LABEL: Record<string, string> = {
   landing_cta_quick: '랜딩 «1분» 버튼으로 들어옴',
   landing_cta_together: '랜딩 «15분» 버튼으로 들어옴',
   quest_mode_switched: '★4에서 들어온 버튼과 다른 길 고름',
+  together_book_ready: '15분 동화 완성(책 화면으로)',
   name_entered: '이름 적음',
   quick_mode_chosen: '「1분 바로 받기」 고름',
   together_mode_chosen: '「15분 아이가 직접」 고름',

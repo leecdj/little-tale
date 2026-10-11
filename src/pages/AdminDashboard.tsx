@@ -45,6 +45,11 @@ import {
 } from '@/lib/artStyle';
 import MarketingDashboardPanel from '@/components/admin/MarketingDashboardPanel';
 import TodayPlanner from '@/components/admin/TodayPlanner';
+import { OverviewPanel } from '@/components/admin/OverviewPanel';
+import { JourneyFlow } from '@/components/admin/JourneyFlow';
+import { AdsPanel } from '@/components/admin/AdsPanel';
+import { fetchMetaAds, type MetaAdsResult } from '@/lib/metaAdsClient';
+import { previousRange } from '@/lib/journeyModel';
 
 const RANGES = [1, 7, 30] as const;
 
@@ -81,6 +86,10 @@ const FIRST_PAID_Q = 5;
  *    같은 판단을 하려고 탭을 왕복하게 되고, 그건 한 줄로 쌓아 둔 것과 다르지 않다.
  */
 const TABS = [
+  /* [2026-10-11 편집장 «토스·세일즈포스 수준 — 핵심 KPI · 손님 여정(1·15 갈림길) · 광고 이름별 CPM»] 맨 앞 셋이 새 개편이다. */
+  { id: 'overview', label: '한눈에', group: '지금' },
+  { id: 'journey', label: '손님 여정', group: '지금' },
+  { id: 'ads', label: '광고', group: '지금' },
   { id: 'today', label: '오늘', group: '지금' },
   { id: 'funnel', label: '손님 흐름', group: '숫자' },
   { id: 'money', label: '사업', group: '숫자' },
@@ -510,6 +519,11 @@ const AdminDashboard = () => {
   const [themes, setThemes] = useState<ThemeRow[]>([]);
   const [trend, setTrend] = useState<DailyRow[]>([]);
   const [sources, setSources] = useState<SourceFunnelRow[]>([]);
+  /* [2026-10-11] «한눈에» 앞 구간 대비 · «광고» 메타 숫자 */
+  const [prevKpi, setPrevKpi] = useState<KpiSummary | null>(null);
+  const [prevFunnel, setPrevFunnel] = useState<FunnelStageRow[] | null>(null);
+  const [metaAds, setMetaAds] = useState<MetaAdsResult | null>(null);
+  const metaCacheRef = useRef<{ key: string; at: number; value: MetaAdsResult } | null>(null);
   const [errors, setErrors] = useState<ErrorRow[]>([]);
   const [quality, setQuality] = useState<QualityStats | null>(null);
   const [artStyles, setArtStyles] = useState<ArtStyleRow[]>([]);
@@ -522,7 +536,7 @@ const AdminDashboard = () => {
   const [tick, setTick] = useState(0); // "N초 전" 표시를 살아 있게 하는 시계
   // 상단 탭 — 「계기판」(제품 숫자)과 「마케팅」(Aside 현황판)은 **다른 원본**이라 한 화면에
   // 섞지 않는다. 섞으면 어느 숫자가 우리 DB에서 온 것인지 구분이 안 된다.
-  const [tab, setTab] = useState<TabId>('today');
+  const [tab, setTab] = useState<TabId>('overview');
   /**
    * 🔴 탭을 바꾸면 **맨 위로 올린다.** 탭마다 길이가 달라서, 긴 탭을 보다 짧은 탭으로 가면
    * 스크롤 위치가 그대로라 **빈 화면이 뜬 것처럼 보인다** — 2026-10-06에 숨은 토글로 같은
@@ -596,6 +610,22 @@ const AdminDashboard = () => {
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
       setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr); setGame(gm); setCoverage(cov); setQuestions(qd);
       setArtStyles(ast); setUsers(usr);
+      /* 앞 구간(같은 길이) · 메타 광고 — 둘 다 실패해도 화면 전체를 막지 않는다(보조 숫자).
+         1·7·30일 버튼(from/to 비움)이면 «최근 N일»을 날짜로 풀어 같은 일을 한다(검수 지적 — 비우면 광고 탭이 영영 «불러오는 중»).
+         메타는 자동 새로고침마다 부르지 않는다 — 같은 구간이면 10분 안엔 앞 값을 쓴다. */
+      const effTo = ranged ? to : todayUtc();
+      const effFrom = ranged ? from : new Date(Date.parse(`${effTo}T00:00:00Z`) - (Math.max(1, days) - 1) * 86_400_000).toISOString().slice(0, 10);
+      const pr = previousRange(effFrom, effTo);
+      const metaKey = `${effFrom}~${effTo}`;
+      const metaFresh = metaCacheRef.current && metaCacheRef.current.key === metaKey && Date.now() - metaCacheRef.current.at < 10 * 60_000;
+      const [pk, pf, ma] = await Promise.all([
+        fetchKpiSummary({ ...r, from: pr.from, to: pr.to }).catch(() => null),
+        fetchFunnelStages({ ...r, from: pr.from, to: pr.to }).catch(() => null),
+        metaFresh ? Promise.resolve(metaCacheRef.current!.value) : fetchMetaAds(effFrom, effTo),
+      ]);
+      if (!mounted.current) return;
+      if (!metaFresh && ma.status === 'ok') metaCacheRef.current = { key: metaKey, at: Date.now(), value: ma }; // 실패·미연결은 담지 않는다 — 비밀값을 넣자마자 보이게
+      setPrevKpi(pk); setPrevFunnel(pf); setMetaAds(ma);
 
       /**
        * 실험 결과는 **활성 실험이 있을 때만** 조회한다. 없는데 조회하면 `variant<>'none'`
@@ -728,7 +758,8 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-background">
+    /* [2026-10-11 편집장 «랜딩과 비슷하게 깔끔하게»] 랜딩과 같은 밤하늘 톤. 차트 색은 밤 바탕에 맞춰 다시 잰 값(`.admin-night`, index.css). */
+    <div className="theme-night admin-night min-h-[100dvh] bg-background">
       <div className="lg:flex">
         {/**
          * 🔴 **넓은 화면은 왼쪽 세로 메뉴**(편집장 2026-10-07 「상단보다 왼쪽에 있는 게 더
@@ -932,6 +963,27 @@ const AdminDashboard = () => {
             </p>
           </div>
         )}
+        {tab === 'overview' && (<>
+          <Section title="핵심 숫자" range={rangeLabel}>
+            <OverviewPanel
+              kpi={kpi} prevKpi={prevKpi} funnel={funnel} prevFunnel={prevFunnel} trend={trend}
+              adSpend={metaAds?.status === 'ok' ? metaAds.rows.reduce((a, r) => a + r.spend, 0) : null}
+            />
+          </Section>
+        </>)}
+
+        {tab === 'journey' && (<>
+          <Section title="손님 여정 — 랜딩부터 결제까지" range={rangeLabel}>
+            <JourneyFlow rows={funnel} />
+          </Section>
+        </>)}
+
+        {tab === 'ads' && (<>
+          <Section title="광고별 성과" range={rangeLabel}>
+            <AdsPanel meta={metaAds} sources={sources} />
+          </Section>
+        </>)}
+
         {tab === 'today' && (<>
 
         {/**

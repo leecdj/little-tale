@@ -4037,6 +4037,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                 // 이동 자체를 막지 않도록 짧게(뜸 1박)만 기다린다.
                 // ⚠️ 타이머는 ref에 담아 언마운트에서 해제한다 — 정리 없이 두면 이 500ms 동안
                 //    브라우저 뒤로가기로 떠난 사용자를 고아 타이머가 미리보기로 되끌어온다.
+                trackFunnel("together_book_ready"); // 관리자 «손님 여정» 15분 갈래 — 1분 `quick_book_ready`의 짝
                 setBgmLeaving(true);
                 bgmLeaveTimerRef.current = window.setTimeout(() => {
                   bgmLeaveTimerRef.current = null;
