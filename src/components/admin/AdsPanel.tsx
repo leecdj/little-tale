@@ -7,39 +7,14 @@
  */
 import type { SourceFunnelRow } from "@/lib/sourceFunnel";
 import { channelOf } from "@/lib/sourceFunnel";
-import type { MetaAdsResult, MetaAdRow } from "@/lib/metaAdsClient";
+import type { MetaAdsResult } from "@/lib/metaAdsClient";
+import { joinRows, adTotals } from "@/lib/adsJoin";
 import { ratePct } from "@/lib/journeyModel";
+import { MetricLabel } from "@/components/admin/InfoTip";
+import type { MetricId } from "@/lib/metricDefs";
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const num = (n: number) => n.toLocaleString("ko-KR");
-
-interface Joined {
-  key: string; names: string[]; src: string | null;
-  /** 우리 방문 기록에 이 꼬리표가 있었나 — 없으면 0이 아니라 «못 이음». */
-  joined?: boolean;
-  spend: number; impressions: number; clicks: number;
-  visits: number; start: number; paid: number; revenue: number;
-}
-
-function joinRows(meta: MetaAdRow[], sources: SourceFunnelRow[]): Joined[] {
-  const bySrc = new Map<string, Joined>();
-  const loose: Joined[] = [];
-  for (const m of meta) {
-    if (m.spend <= 0 && m.impressions <= 0) continue;
-    if (!m.src) {
-      loose.push({ key: m.adId, names: [m.adName], src: null, spend: m.spend, impressions: m.impressions, clicks: m.clicks, visits: 0, start: 0, paid: 0, revenue: 0 });
-      continue;
-    }
-    const j = bySrc.get(m.src) ?? { key: m.src, names: [], src: m.src, spend: 0, impressions: 0, clicks: 0, visits: 0, start: 0, paid: 0, revenue: 0 };
-    j.names.push(m.adName); j.spend += m.spend; j.impressions += m.impressions; j.clicks += m.clicks;
-    bySrc.set(m.src, j);
-  }
-  for (const s of sources) {
-    const j = bySrc.get(s.source);
-    if (j) { j.visits = s.visits; j.start = s.start; j.paid = s.paid; j.revenue = s.revenue; j.joined = true; }
-  }
-  return [...bySrc.values(), ...loose].sort((a, b) => b.spend - a.spend);
-}
 
 function Bar({ value, max, color }: { value: number; max: number; color: string }) {
   const w = max > 0 && value > 0 ? Math.max(1.5, (value / max) * 100) : 0;
@@ -58,27 +33,23 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
       {meta?.status === "ok" ? (
         (() => {
           const rows = joinRows(meta.rows, sources);
-          const spend = rows.reduce((a, r) => a + r.spend, 0);
-          const imp = rows.reduce((a, r) => a + r.impressions, 0);
-          const clk = rows.reduce((a, r) => a + r.clicks, 0);
-          const paid = rows.reduce((a, r) => a + r.paid, 0);
-          const rev = rows.reduce((a, r) => a + r.revenue, 0);
+          const { spend, impressions: imp, clicks: clk, paid, revenue: rev } = adTotals(rows);
           const maxSpend = Math.max(0, ...rows.map((r) => r.spend));
           return (
             <>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {[
-                  ["광고비", won(spend)],
-                  ["노출 1,000번당(CPM)", imp > 0 ? won((spend / imp) * 1000) : "—"],
-                  ["클릭률(CTR)", imp > 0 ? `${ratePct(clk, imp)}%` : "—"],
-                  ["클릭 1번당(CPC)", clk > 0 ? won(spend / clk) : "—"],
-                  ["노출", `${num(imp)}번`],
-                  ["링크 클릭", `${num(clk)}번`],
-                  ["결제 1건당 광고비", paid > 0 ? won(spend / paid) : "—"],
-                  ["광고비 대비 매출(ROAS)", spend > 0 ? `${Math.round((rev / spend) * 100)}%` : "—"],
-                ].map(([l, v]) => (
-                  <div key={l} className="rounded-2xl border border-border bg-card px-4 py-3">
-                    <span className="block text-xs text-muted-foreground break-keep">{l}</span>
+                {([
+                  ["spend", won(spend)],
+                  ["costPerPaid", paid > 0 ? won(spend / paid) : "—"],
+                  ["roas", spend > 0 ? `${Math.round((rev / spend) * 100)}%` : "—"],
+                  ["cpm", imp > 0 ? won((spend / imp) * 1000) : "—"],
+                  ["impressions", `${num(imp)}번`],
+                  ["clicks", `${num(clk)}번`],
+                  ["ctr", imp > 0 ? `${ratePct(clk, imp)}%` : "—"],
+                  ["cpc", clk > 0 ? won(spend / clk) : "—"],
+                ] as [MetricId, string][]).map(([id, v]) => (
+                  <div key={id} className="rounded-2xl border border-border bg-card px-4 py-3">
+                    <MetricLabel id={id} className="text-xs text-muted-foreground" />
                     <span className="mt-1 block text-xl font-bold tabular-nums text-foreground">{v}</span>
                   </div>
                 ))}
@@ -94,7 +65,7 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
                       <span className="text-muted-foreground">광고비</span><Bar value={r.spend} max={maxSpend} color="hsl(var(--chart-1))" /><b className="tabular-nums text-foreground">{won(r.spend)}</b>
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-muted-foreground tabular-nums break-keep">
-                      노출 {num(r.impressions)} · CPM {r.impressions > 0 ? won((r.spend / r.impressions) * 1000) : "—"} · 클릭 {num(r.clicks)} · CTR {r.impressions > 0 ? `${ratePct(r.clicks, r.impressions)}%` : "—"} · CPC {r.clicks > 0 ? won(r.spend / r.clicks) : "—"}
+                      노출 {num(r.impressions)}번 · 1,000번 보여주는 값 {r.impressions > 0 ? won((r.spend / r.impressions) * 1000) : "—"} · 클릭 {num(r.clicks)}번 · 클릭률 {r.impressions > 0 ? `${ratePct(r.clicks, r.impressions)}%` : "—"} · 클릭 1번 값 {r.clicks > 0 ? won(r.spend / r.clicks) : "—"}
                     </p>
                     {r.src && !r.joined && (
                       <p className="mt-1 text-xs text-muted-foreground break-keep">→ 이 구간 우리 방문 기록에 «{r.src}» 꼬리표가 없어요(링크 꼬리표를 확인해 주세요).</p>
@@ -102,7 +73,7 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
                     {r.src && r.joined && (
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground tabular-nums break-keep">
                         → 방문 <b className="text-foreground">{num(r.visits)}</b> · 시작 <b className="text-foreground">{num(r.start)}</b> ({ratePct(r.start, r.visits) ?? "—"}%) · 결제 <b className="text-foreground">{num(r.paid)}</b> · 매출 {won(r.revenue)}
-                        {" "}· 결제 1건당 <b className="text-foreground">{r.paid > 0 ? won(r.spend / r.paid) : "—"}</b> · ROAS {r.spend > 0 ? `${Math.round((r.revenue / r.spend) * 100)}%` : "—"}
+                        {" "}· 결제 1건당 광고비 <b className="text-foreground">{r.paid > 0 ? won(r.spend / r.paid) : "—"}</b> · 광고비 대비 매출 {r.spend > 0 ? `${Math.round((r.revenue / r.spend) * 100)}%` : "—"}
                       </p>
                     )}
                   </li>

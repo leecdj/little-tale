@@ -7,6 +7,8 @@
 import type { KpiSummary, DailyRow } from "@/lib/adminDashboard";
 import type { FunnelStageRow } from "@/lib/funnelChain";
 import { countsOf, deltaPct, ratePct } from "@/lib/journeyModel";
+import { MetricLabel } from "@/components/admin/InfoTip";
+import type { MetricId } from "@/lib/metricDefs";
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const num = (n: number) => n.toLocaleString("ko-KR");
@@ -24,10 +26,10 @@ function Delta({ now, before, betterUp = true }: { now: number; before: number |
   );
 }
 
-function Tile({ label, value, sub, delta }: { label: string; value: string; sub?: string; delta?: React.ReactNode }) {
+function Tile({ id, value, sub, delta }: { id: MetricId; value: string; sub?: string; delta?: React.ReactNode }) {
   return (
     <div className="flex min-h-[104px] flex-col gap-1 rounded-2xl border border-border bg-card px-4 py-3.5">
-      <span className="text-xs text-muted-foreground break-keep">{label}</span>
+      <MetricLabel id={id} className="text-xs text-muted-foreground" />
       <span className="text-[26px] font-bold leading-none tabular-nums text-foreground">{value}</span>
       {sub && <span className="text-[11px] leading-snug text-muted-foreground break-keep">{sub}</span>}
       {delta && <span className="mt-auto">{delta}</span>}
@@ -68,13 +70,13 @@ function Spark({ label, color, points }: { label: string; color: string; points:
 }
 
 export function OverviewPanel({
-  kpi, prevKpi, funnel, prevFunnel, trend, adSpend,
+  kpi, prevKpi, funnel, prevFunnel, trend, ad,
 }: {
   kpi: KpiSummary | null; prevKpi: KpiSummary | null;
   funnel: FunnelStageRow[]; prevFunnel: FunnelStageRow[] | null;
   trend: DailyRow[];
-  /** 메타 광고비 합계(원) — 연결 전이면 null. */
-  adSpend: number | null;
+  /** «광고» 탭과 같은 계산(`adsJoin.adTotals`) — 연결 전이면 null. */
+  ad: { spend: number; costPerPaid: number | null; roas: number | null } | null;
 }) {
   const c = countsOf(funnel);
   const p = prevFunnel ? countsOf(prevFunnel) : null;
@@ -86,20 +88,22 @@ export function OverviewPanel({
   const pRevenue = prevKpi?.payment?.revenue ?? null;
   const conv = ratePct(paid, visits);
   const startRate = ratePct(started, visits);
-  const cac = adSpend != null && paid > 0 ? Math.round(adSpend / paid) : null;
-  const roas = adSpend != null && adSpend > 0 ? Math.round((revenue / adSpend) * 100) : null;
   const last14 = trend.slice(-14);
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">
-        <Tile label="방문" value={`${num(visits)}명`} delta={<Delta now={visits} before={p ? p.landing_view ?? 0 : null} />} />
-        <Tile label="만들기 시작(★1)" value={`${num(started)}명`} sub={`방문의 ${startRate ?? "—"}%`} delta={<Delta now={started} before={p ? p.creation_form_started ?? 0 : null} />} />
-        <Tile label="결제 완료" value={`${num(paid)}건`} sub={`방문 → 결제 ${conv ?? "—"}%`} delta={<Delta now={paid} before={pPaid} />} />
-        <Tile label="매출" value={won(revenue)} sub={paid > 0 ? `1건 평균 ${won(revenue / paid)}` : undefined} delta={<Delta now={revenue} before={pRevenue} />} />
-        <Tile label="결제 1건당 광고비(전체 결제 기준)" value={cac != null ? won(cac) : "—"} sub={adSpend == null ? "메타 광고 연결 후 계산돼요" : `광고비 ${won(adSpend)} ÷ 결제 ${paid}건`} />
-        <Tile label="광고비 대비 매출(ROAS)" value={roas != null ? `${roas}%` : "—"} sub={adSpend == null ? "메타 광고 연결 후 계산돼요" : "100%면 광고비만큼 벌었어요"} />
+      {/* 이 탭은 «손님·돈» 넷만 — 광고 숫자의 원본은 «광고» 탭이다(같은 숫자를 두 곳에서 따로 계산하지 않는다 · metricDefs `home`). 여기엔 한 줄 요약만. */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <Tile id="visits" value={`${num(visits)}명`} delta={<Delta now={visits} before={p ? p.landing_view ?? 0 : null} />} />
+        <Tile id="started" value={`${num(started)}명`} sub={`시작률 ${startRate ?? "—"}%`} delta={<Delta now={started} before={p ? p.creation_form_started ?? 0 : null} />} />
+        <Tile id="paid" value={`${num(paid)}건`} sub={`방문 → 결제 ${conv ?? "—"}%`} delta={<Delta now={paid} before={pPaid} />} />
+        <Tile id="revenue" value={won(revenue)} sub={paid > 0 ? `1건 평균 ${won(revenue / paid)}` : undefined} delta={<Delta now={revenue} before={pRevenue} />} />
       </div>
+      <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground break-keep">
+        광고: {ad == null
+          ? "메타 숫자를 아직 못 받았어요 — «광고» 탭에서 확인"
+          : <>광고비 <b className="text-foreground">{won(ad.spend)}</b> · 결제 1건당 광고비 <b className="text-foreground">{ad.costPerPaid != null ? won(ad.costPerPaid) : "—"}</b> · 광고비 대비 매출 <b className="text-foreground">{ad.roas != null ? `${ad.roas}%` : "—"}</b> <span className="text-xs">(광고로 온 손님 기준 · 자세히는 «광고» 탭)</span></>}
+      </p>
       <div className="grid gap-2.5 sm:grid-cols-3">
         <Spark label="방문" color="hsl(var(--chart-2))" points={last14.map((r) => ({ day: r.day, v: r.visits }))} />
         <Spark label="결제" color="hsl(var(--chart-1))" points={last14.map((r) => ({ day: r.day, v: r.payments }))} />

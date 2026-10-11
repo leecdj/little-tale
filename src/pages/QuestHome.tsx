@@ -241,6 +241,8 @@ export default function QuestHome() {
     if (startedRef.current) return;
     startedRef.current = true;
     if (preMode && preMode !== m) trackFunnel('quest_mode_switched');
+    /* 들어온 버튼 × 고른 길 2×2(관리자 «손님 여정»). */
+    if (preMode) trackFunnel(`quest_pick_${preMode === 'quick' ? 'q' : 't'}${m === 'quick' ? 'q' : 't'}` as 'quest_pick_qq');
     /* iOS는 소리를 탭 그 순간에만 열어 준다 — 랜딩 1분/15분 버튼과 같은 자리. */
     unlockAudioOnGesture();
     setMode(m);

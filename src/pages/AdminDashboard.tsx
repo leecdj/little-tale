@@ -50,6 +50,7 @@ import { JourneyFlow } from '@/components/admin/JourneyFlow';
 import { AdsPanel } from '@/components/admin/AdsPanel';
 import { fetchMetaAds, type MetaAdsResult } from '@/lib/metaAdsClient';
 import { previousRange } from '@/lib/journeyModel';
+import { joinRows, adTotals } from '@/lib/adsJoin';
 
 const RANGES = [1, 7, 30] as const;
 
@@ -967,7 +968,7 @@ const AdminDashboard = () => {
           <Section title="핵심 숫자" range={rangeLabel}>
             <OverviewPanel
               kpi={kpi} prevKpi={prevKpi} funnel={funnel} prevFunnel={prevFunnel} trend={trend}
-              adSpend={metaAds?.status === 'ok' ? metaAds.rows.reduce((a, r) => a + r.spend, 0) : null}
+              ad={metaAds?.status === 'ok' ? adTotals(joinRows(metaAds.rows, sources)) : null}
             />
           </Section>
         </>)}
@@ -1104,7 +1105,7 @@ const AdminDashboard = () => {
           <FunnelBars rows={funnel} worst={dropQuest} chain={FUNNEL_CHAIN_QUEST} showSides={false} />
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground break-keep">
             들어온 버튼: «1분» {funnelTotal('landing_cta_quick')} · «15분» {funnelTotal('landing_cta_together')} · 그 외(상단 «만들기» 등) {Math.max(0, funnelTotal('creation_form_started') - funnelTotal('landing_cta_quick') - funnelTotal('landing_cta_together'))}
-            {' '}→ ★4에서 고름: 1분 {funnelTotal('quick_mode_chosen')} · 15분 {funnelTotal('together_mode_chosen')} · 들어온 버튼과 다르게 고름 {funnelTotal('quest_mode_switched')}.
+            {' '}→ ★4에서 고름: 1분 {funnelTotal('quick_mode_chosen')} · 15분 {funnelTotal('together_mode_chosen')} · 버튼과 다르게 고른 사람은 «손님 여정» 2×2에서.
             ★2·★3·들어온 버튼은 10/11부터 셉니다.
           </p>
           <p className="mb-1 mt-4 text-xs font-bold text-foreground">1분 길 — 부모가 골라 바로 받기</p>

@@ -13,6 +13,7 @@ import {
   SHARED_STEPS, QUICK_LANE, TOGETHER_LANE, MERGED_STEPS, type JourneyStep,
 } from "@/lib/journeyModel";
 import type { FunnelStageRow } from "@/lib/funnelChain";
+import { InfoTip } from "@/components/admin/InfoTip";
 
 const W = 700;          // viewBox 폭
 const ROW = 64;         // 단계 사이 세로 간격
@@ -140,12 +141,45 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
             </li>
           ))}
         </ul>
-        {(c.quest_mode_switched ?? 0) > 0 && (
-          <p className="mt-1.5 text-xs text-muted-foreground break-keep">★4에서 들어온 버튼과 <b className="text-foreground">다른 길을 고른 사람 {n(c.quest_mode_switched ?? 0)}명</b></p>
-        )}
       </div>
 
-      {/* ② 흐름도 */}
+      {/* ② 들어온 버튼 × ★4에서 고른 길(2×2). «다른 길로 바꾼 사람»은 이 표의 대각선 밖 두 칸이다 — 따로 세어 두 번 보이지 않게 한 곳에서만. */}
+      <div>
+        <p className="mb-2 text-sm font-bold text-foreground break-keep">들어온 버튼 → 마지막(★4)에 고른 길</p>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[320px] border-separate border-spacing-1.5 text-center text-sm">
+            <thead>
+              <tr className="text-xs text-muted-foreground">
+                <th className="text-left font-normal">들어온 버튼 ＼ 고른 길</th>
+                <th className="font-normal"><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: COLOR.quick }} />1분</th>
+                <th className="font-normal"><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: COLOR.together }} />15분</th>
+              </tr>
+            </thead>
+            <tbody>
+              {([["«1분» 버튼", c.quest_pick_qq ?? 0, c.quest_pick_qt ?? 0, true], ["«15분» 버튼", c.quest_pick_tq ?? 0, c.quest_pick_tt ?? 0, false]] as const).map(([name, toQ, toT, fromQuick]) => {
+                const tot = toQ + toT;
+                const cell = (v: number, same: boolean) => (
+                  <td className={`rounded-xl px-2 py-2 tabular-nums ${same ? "bg-muted text-foreground" : "border border-dashed border-border text-muted-foreground"}`}>
+                    <b className="text-base text-foreground">{n(v)}</b>명 <span className="text-xs">({ratePct(v, tot) ?? "—"}%)</span>
+                    {!same && v > 0 && <span className="block text-[11px]">바꿈</span>}
+                  </td>
+                );
+                return (
+                  <tr key={name}>
+                    <th scope="row" className="text-left text-xs font-bold text-foreground">{name}</th>
+                    {cell(toQ, fromQuick)}
+                    {cell(toT, !fromQuick)}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-1 text-[11px] text-muted-foreground break-keep">버튼 없이(상단 «만들기» 등) 들어온 사람은 이 표에 없어요. 10/11 배포 뒤부터 셉니다.</p>
+      </div>
+
+      {/* ③ 흐름도 */}
+      <p className="-mb-3 flex items-center text-sm font-bold text-foreground">단계별로 어디서 그만두나 <InfoTip id="dropRate" /></p>
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px]" role="img"
           aria-label={bars.map((b) => `${b.label} ${b.value}명`).join(", ")}>
