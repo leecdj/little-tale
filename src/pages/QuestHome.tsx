@@ -345,11 +345,12 @@ export default function QuestHome() {
             <h2 className="qh-h2">{lines(c.howTitle)}</h2>
             <div className="qh-how-grid">
               <div className="qh-how-demo">
+                {/* [2026-10-11 편집장] «대화 카드» 이름만 그림 위(오른쪽 3단계 «대화 카드»와 같은 금빛·글꼴),
+                    카드 문장(책 장면 작게 → 질문)은 그림 안 위쪽. 얼굴이 카드에 안 가리게 그림만 아래로 내린다(흐림 없음). */}
+                <p className="qh-card-tag">{c.demoLabel}</p>
                 <div className="qh-how-pic"><img src={STORY_IMG} alt="" />
-                {/* 대화 카드 — 그림 왼쪽 위(책 장면 → 질문), 아이 대답은 오른쪽 아래(아이 얼굴과 함께). */}
                 <div className="qh-card-q">
-                  <p className="qh-card-tag">{c.demoLabel}</p>
-                  <div className="qh-bub me">{c.demoSay}<br />{c.demoQ1}</div>
+                  <div className="qh-bub me"><span className="qh-card-scene">{lines(c.demoSay)}</span>{lines(c.demoQ1)}</div>
                 </div>
                 <div className="qh-card-a">
                   <div className="qh-bub kid">{lines(c.demoA)}</div>
