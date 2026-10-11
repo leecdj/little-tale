@@ -185,7 +185,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
       {/* ③ 흐름도 */}
       <section aria-labelledby="jr-flow">
       <h3 id="jr-flow" className="flex items-center text-sm font-bold text-foreground">③ 단계별로 어디서 그만두나 <InfoTip id="dropRate" /></h3>
-      <p className="text-xs text-muted-foreground break-keep">막대 길이 = 사람 수. ★4에서 고른 방법(1분·15분)에 따라 두 길로 나뉘었다가, 결제창에서 다시 합쳐져요.</p>
+      <p className="text-xs text-muted-foreground break-keep">막대 길이 = 사람 수. ★4에서 고른 방법(1분·15분)에 따라 두 길로 나뉘어 책 화면(무료 장)에 도착하고, 결제창에서 다시 합쳐져요. 결제가 끝나야 나머지 장이 그려져 전체 책이 돼요.</p>
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px]" role="img"
           aria-label={bars.map((b) => `${b.label} ${b.value}명`).join(", ")}>
@@ -222,7 +222,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
       </div>
       <p className="text-[11px] leading-relaxed text-muted-foreground break-keep">
         숫자는 사람 수(한 사람을 한 번만)예요. 결제창·결제는 두 길 합계예요 — 결제 기록엔 길 구분이 없어요.
-        ★2·★3·들어온 버튼은 10/11부터, «15분 책 완성»은 이 화면을 배포한 뒤부터 셉니다.
+        ★2·★3·들어온 버튼은 10/11부터, «무료 장 도착(15분)»은 10/11 오후부터 셉니다 — 그 전에 들어온 사람은 0으로 보여요.
       </p>
       </section>
     </div>

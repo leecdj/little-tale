@@ -97,7 +97,7 @@ export function OverviewPanel({
         <Tile id="visits" value={`${num(visits)}명`} delta={<Delta now={visits} before={p ? p.landing_view ?? 0 : null} />} />
         <Tile id="started" value={`${num(started)}명`} sub={`시작률 ${startRate ?? "—"}%`} delta={<Delta now={started} before={p ? p.creation_form_started ?? 0 : null} />} />
         <Tile id="paid" value={`${num(paid)}건`} sub={`방문 → 결제 ${conv ?? "—"}%`} delta={<Delta now={paid} before={pPaid} />} />
-        <Tile id="revenue" value={won(revenue)} sub={paid > 0 ? `1건 평균 ${won(revenue / paid)}` : undefined} delta={<Delta now={revenue} before={pRevenue} />} />
+        <Tile id="revenue" value={won(revenue)} delta={<Delta now={revenue} before={pRevenue} />} />
       </div>
       <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground break-keep">
         광고: {ad == null

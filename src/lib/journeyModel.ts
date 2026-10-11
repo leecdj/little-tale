@@ -3,7 +3,8 @@
  *
  * [2026-10-11 편집장 «처음 랜딩에서 1·15를 어떻게 고르는지, 들어와서 언제 이탈하는지, 거기서도 1·15 갈림길이 보이게»]
  *
- * 흐름: 방문 → ★1 주제 → ★2 장소 → ★3 주인공 → ★4 방법 → (1분 | 15분) → 책 완성 → 결제창 → 결제 시작 → 결제.
+ * 흐름: 방문 → ★1 주제 → ★2 장소 → ★3 주인공 → ★4 방법 → (1분 | 15분) → 무료 장 도착(책 화면) → 결제창 → 결제 시작 → 결제 완료(그때 나머지 장이 그려져 전체 책).
+ *   [2026-10-11 편집장 «결제하고 완성하잖아»] «책 완성»이라 부르지 않는다 — 결제 전엔 무료 장까지만 있다.
  * - 숫자는 전부 **사람 수**(클라 세션 1회 단계 · 결제는 원장 1건). 챗 질문(답할 때마다 셈)은 섞지 않는다(`funnelChain.ts` 주석).
  * - 결제창·결제 시작·결제는 **두 길 합계**다 — 결제 원장에 길 구분이 없다. 화면이 그렇게 말한다.
  * - 들어온 버튼(1분/15분/그 외)은 ★1 앞의 **갈래**로 따로 센다. 버튼별로 ★1까지 몇 명 갔는지는 잇지 못한다(합계 카운터라서) —
@@ -54,19 +55,19 @@ export const SHARED_STEPS: readonly { key: string; label: string }[] = [
 
 export const QUICK_LANE: readonly { key: string; label: string }[] = [
   { key: "quick_mode_chosen", label: "★4에서 1분 선택" },
-  { key: "quick_book_ready", label: "1분 책 완성" },
+  { key: "quick_book_ready", label: "무료 장 도착(1분)" },
 ];
 
 export const TOGETHER_LANE: readonly { key: string; label: string }[] = [
   { key: "together_mode_chosen", label: "★4에서 15분 선택" },
-  { key: "together_book_ready", label: "15분 책 완성" },
+  { key: "together_book_ready", label: "무료 장 도착(15분)" },
 ];
 
 /** 두 길이 다시 만나는 곳 — 결제는 길 구분이 없다. */
 export const MERGED_STEPS: readonly { key: string; label: string }[] = [
   { key: "paywall_seen", label: "결제창 봄" },
   { key: "payment_started", label: "결제 시작" },
-  { key: "payment_confirmed", label: "결제 완료" },
+  { key: "payment_confirmed", label: "결제 완료 → 전체 책" },
 ];
 
 export const stepsOf = (c: JourneyCounts, defs: readonly { key: string; label: string }[]): JourneyStep[] =>

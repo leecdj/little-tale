@@ -74,13 +74,12 @@ test("🔴 [조용한 손실] 탭 블록 **밖**에 떠 있는 절이 0개다", 
     * 🔴 2026-10-07 전문용어를 걷어냈다(편집장: 「더 직관적이고 쉽게」). 제목을 또 바꾸면
     * 여기도 같이 고쳐야 한다 — 그게 이 가드의 값이다. 「퍼널·이탈·전환율·LTV」는 돌아오지 않는다.
     */
+  /* [2026-10-11 «핵심만»] 단계 상세·매출·수익은 패널 하나씩이 됐다(겹치던 «손님이 지나가는 순서»→고객 여정, «광고별로 어디서 새나»→광고 성과,
+     시간대·해외·그림체 실험·날마다 추이는 뺐다 — 추이는 «개요»). 이 이름들이 사라지면 그 탭이 빈다. */
   const REQUIRED = [
     '문제·경보',
-    '손님이 지나가는 순서', '아이가 게임을 직접 만지나',
-    '몇 번째 질문에서 지치나', '어떤 이야기를 고르나',
-    // [2026-10-09 정합 감사] 「어디서 들어오나」는 둘로 갈렸다 — 광고별 단계는 손님 흐름 탭, 시간대는 사업 탭.
-    '광고별로 어디서 새나', '몇 시에 들어오나', '날마다 늘고 있나', '가입한 사람',
-    '돈이 남나, 입소문이 도나', '해외 — 열 가치가 있나', '그림체 실험',
+    '핵심 숫자', '손님 여정 — 랜딩부터 결제까지', '광고별 성과',
+    '단계 상세', '매출·수익',
   ];
   const missing = REQUIRED.filter((t) => !titles.includes(t));
   assert.deepEqual(missing, [], `사라진 절: ${missing.join(' · ')}`);
@@ -94,41 +93,26 @@ test("🔴 [접힘 0] 눌러서 여는 칸이 없다 — 접힌 칸은 «안 본
     "Section이 <section>으로 렌더되지 않는다");
 });
 
-test("🔴 [합쳐진 절] 합치면서 본문이 사라지지 않았다", () => {
-  /**
-   * 아홉 절을 여섯으로 합쳤다(편집장: 「중복되는 건 빼고」). 합쳐진 쪽은 제목이 `title=`에서
-   * 사라지므로 위 가드가 못 본다 — **본문이 살아 있는지**를 여기서 따로 센다.
-   */
-  const merged: [string, string][] = [
-    ['시간대별', 'hourly.length === 0'],
-    ['책 언어별', 'bookLangs.length === 0'],
-    ['단위경제', 'unit?.signup_to_pay_hours'],
-    ['A/B 실험', 'expRows.length > 0'],
-  ];
-  for (const [what, probe] of merged) {
-    assert.ok(codeOnly.includes(probe), `${what} 본문이 사라졌다 — 「${probe}」가 없다`);
+test("🔴 [핵심만] 단계 상세·매출·수익은 패널 하나씩 — 겹치는 절을 되살리지 않는다", () => {
+  /* 편집장 2026-10-11 «너무 복잡하고 지저분 — 핵심만». 한 숫자의 원본은 한 탭(`metricDefs` home)이다. */
+  for (const [tab, panel] of [["funnel", "<FunnelDetailPanel"], ["money", "<RevenuePanel"]] as const) {
+    const block = codeOnly.split(`{tab === '${tab}' && (<>`)[1]?.split('</>)}')[0] ?? '';
+    assert.ok(block.includes(panel), `${tab} 탭이 ${panel}을 안 그린다`);
+    assert.equal((block.match(/<Section[\s>]/g) ?? []).length, 1, `${tab} 탭에 절이 하나가 아니다 — 겹치는 절이 돌아왔나`);
   }
-  // 카드 안에 카드를 넣지 않는다 — 합친 쪽은 구분선 블록으로 내린다.
-  const money = codeOnly.split("{tab === 'money' && (<>")[1]?.split('</>)}')[0] ?? '';
-  assert.ok(money.length > 1000, 'money 탭 본문을 못 잘랐다 — 이 가드가 빈 검사가 됐다');
-  assert.equal((money.match(/<Section[\s>]/g) ?? []).length, 6,
-    '사업 탭 절이 여섯이 아니다 — 늘릴 거면 편집장의 「중요한 것만」을 먼저 확인하라');
+  const OPS = readFileSync("src/components/admin/OpsPanels.tsx", "utf8");
+  for (const t of ["몇 번째 질문까지 남나", "챗 속 게임", "어떤 이야기(테마)가 팔리나", "① 구매자", "② 입소문", "③ 가입"]) {
+    assert.ok(OPS.includes(t), `핵심 칸이 사라졌다: ${t}`);
+  }
 });
 
-test("🔴 [반폭] 2단 안의 KPI 격자는 4단이 아니다 — 숫자가 카드 밖으로 넘친다", () => {
-  /**
-   * `sm:grid-cols-4`는 **뷰포트** 기준인데, `lg:columns-2` 안의 카드는 **반폭**이다.
-   * 1024~1279px에서 한 칸이 79px이 되어 「19,800원」이 카드 테두리를 뚫었다(검수 실측 2026-10-07).
-   * 🔴 소스 가드는 레이아웃을 못 본다 — 그래서 **이 조합 자체**를 금지한다.
-   *    실제 넘침 여부는 1024·1280·1440·390에서 `scrollWidth <= clientWidth`로 따로 실측한다.
-   */
-  const money = codeOnly.split("{tab === 'money' && (<>")[1]?.split('</>)}')[0] ?? '';
-  assert.ok(money.length > 1000, 'money 탭 본문을 못 잘랐다 — 이 가드가 빈 검사가 됐다');
-  const col = money.indexOf('lg:columns-2');
-  assert.notEqual(col, -1, '2단 배치가 사라졌다 — 바꿨다면 이 가드도 같이 고쳐라');
-  const inside = money.slice(col);
-  assert.ok(!/sm:grid-cols-4/.test(inside), '반폭 카드 안에 4단 격자가 있다 — 1024px에서 숫자가 넘친다');
-  assert.ok(!/sm:grid-cols-3/.test(inside), '반폭 카드 안에 3단 격자가 있다 — 같은 이유로 넘친다');
+test("🔴 [반폭] 매출·수익 칸은 3단을 넘지 않는다 — 금액이 카드 밖으로 넘친다", () => {
+  /* [2026-10-11 «핵심만»] 사업 탭의 2단 배치를 걷고 «매출·수익» 패널 하나로 바꿨다. 넘침 가드는 그 패널의 격자로 옮긴다:
+     «19,800원» 같은 금액 칸은 3단까지(1024px에서 4단이면 카드를 뚫었다 — 검수 실측 2026-10-07). */
+  const OPS = readFileSync("src/components/admin/OpsPanels.tsx", "utf8");
+  const rev = OPS.slice(OPS.indexOf("export function RevenuePanel"));
+  assert.ok(rev.length > 500, "RevenuePanel을 못 잘랐다 — 이 가드가 빈 검사가 됐다");
+  assert.ok(!/grid-cols-4/.test(rev), "매출·수익에 4단 격자가 있다 — 금액이 넘친다");
 });
 
 test("🔴 [이름] 절 제목이 heading이다 — 접힘을 없애며 summary가 쥐던 이름을 잃었다", () => {
@@ -222,13 +206,12 @@ test("차례에 든 단계는 전부 사람 말 이름을 갖는다 — 없으�
   assert.deepEqual(missing, [], `라벨 없는 단계: ${missing.join(", ")}`);
 });
 
-test("🔴 [정직] 퍼널 막대가 DB rank가 아니라 FUNNEL_CHAIN을 쓴다", () => {
-  assert.match(codeOnly, /funnelChainRows\(rows, chain\)/, "퍼널 막대가 차례를 직접 매긴다");
-  assert.ok(
-    !/rows\.filter\(\(r\) => r\.rank < 99\)/.test(codeOnly),
-    "rank 99 필터가 되살아났다 — 챗 10문항이 통째로 사라지고 샛길이 단계로 들어온다",
-  );
-  assert.match(codeOnly, /funnelSideRows\(rows\)/, "샛길을 따로 안 보여준다");
+test("🔴 [정직] 단계 막대의 차례는 DB rank가 아니라 화면이 정한 순서다", () => {
+  /* [2026-10-11] 종전 FunnelBars(FUNNEL_CHAIN)는 «고객 여정» 흐름도로 갔다 — 차례는 journeyModel의 고정 목록(SHARED_STEPS 등)이 쥔다. */
+  const JF = readFileSync("src/components/admin/JourneyFlow.tsx", "utf8");
+  assert.match(JF, /stepsOf\(c, SHARED_STEPS\)/, "흐름도가 차례를 고정 목록에서 안 가져온다");
+  assert.ok(!/\.rank\b/.test(JF), "흐름도가 DB rank로 줄을 세운다 — 챗 10문항·샛길이 섞이던 사고");
+  assert.ok(!/rows\.filter\(\(r\) => r\.rank < 99\)/.test(codeOnly), "rank 99 필터가 되살아났다");
 });
 
 test("🔴 [마케팅] 현황판도 탭 셋으로 갈린다 — 한 장 스크롤로 되돌아가지 않게", () => {
@@ -244,4 +227,24 @@ test("🔴 [마케팅] 현황판도 탭 셋으로 갈린다 — 한 장 스크�
   assert.match(panel, /useMemo\(\(\) => \(dash \? splitDocument/, "탭을 누를 때마다 다시 파싱한다");
   const lib = readFileSync("src/lib/marketingSections.ts", "utf8");
   assert.match(lib, /isUsableSplit/, "빈 탭이 생겨도 그대로 내보낸다 — fail-open이 없다");
+});
+
+test("🔴 [중복 0] 패널의 숫자 카드는 그 지표의 «원본 탭»에서만 그린다 — 같은 숫자가 두 탭에 뜨지 않게", () => {
+  /* 편집장 2026-10-11 «데이터도 중복되지 않게». 원본 탭은 지표 사전(metricDefs `home`)이 정한다. */
+  const DEFS = readFileSync("src/lib/metricDefs.ts", "utf8");
+  const homeOf = (id: string) => DEFS.match(new RegExp(`\\n  ${id}: \\{[\\s\\S]*?home: "([^"]+)"`))?.[1];
+  const files: [string, string, RegExp][] = [
+    ["src/components/admin/OverviewPanel.tsx", "한눈에", /<Tile id="([a-zA-Z]+)"/g],
+    ["src/components/admin/OpsPanels.tsx", "", /<Stat id="([a-zA-Z]+)"/g],
+  ];
+  for (const [file, fixedHome, re] of files) {
+    const src = readFileSync(file, "utf8");
+    const ops = file.endsWith("OpsPanels.tsx");
+    const funnelPart = ops ? src.slice(src.indexOf("export function FunnelDetailPanel"), src.indexOf("export function RevenuePanel")) : "";
+    for (const m of src.matchAll(re)) {
+      const id = m[1];
+      const home = fixedHome || (funnelPart.includes(m[0]) && src.indexOf(m[0]) < src.indexOf("export function RevenuePanel") ? "단계 상세" : "매출·수익");
+      assert.equal(homeOf(id), home, `${file}의 «${id}» 카드 — 원본 탭이 «${homeOf(id)}»인데 «${home}»에 그린다(중복)`);
+    }
+  }
 });

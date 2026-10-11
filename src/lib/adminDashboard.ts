@@ -350,7 +350,7 @@ export const STAGE_LABEL: Record<string, string> = {
   landing_cta_quick: '랜딩 «1분» 버튼으로 들어옴',
   landing_cta_together: '랜딩 «15분» 버튼으로 들어옴',
   quest_mode_switched: '★4에서 들어온 버튼과 다른 길 고름',
-  together_book_ready: '15분 동화 완성(책 화면으로)',
+  together_book_ready: '15분 무료 장 도착(책 화면으로)',
   quest_pick_qq: '«1분» 버튼 → 1분 고름',
   quest_pick_qt: '«1분» 버튼 → 15분 고름',
   quest_pick_tt: '«15분» 버튼 → 15분 고름',
@@ -358,7 +358,7 @@ export const STAGE_LABEL: Record<string, string> = {
   name_entered: '이름 적음',
   quick_mode_chosen: '「1분 바로 받기」 고름',
   together_mode_chosen: '「15분 아이가 직접」 고름',
-  quick_book_ready: '1분 동화 완성(책 화면으로)',
+  quick_book_ready: '1분 무료 장 도착(책 화면으로)',
   /** [2026-10-10 지시서 1-2] 화면 전용 합계 칸 — 로그인 전·뒤 1분 결제창(`funnelChain.ts` QUICK_PAYWALL_SEEN). */
   quick_paywall_seen: '1분 결제창 봄',
   checkout_opened: '결제 시트 열림',
