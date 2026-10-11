@@ -25,7 +25,31 @@ import { isTurnAudioInFlight, peekTurnAudio, requestTurnAudio } from "@/lib/turn
 import { isChatTurnTtsEnabled } from "@/lib/chatTurnFlag";
 import { isLivingStageEnabled } from "@/lib/livingStageFlag";
 import { waitsForTap } from "@/lib/bubbleAdvance";
-import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
+import { acquireTtsAttempt, isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
+
+/**
+ * 🔴 **이 세션에서 소리가 왜 안 났는가**를 남긴다 (2026-10-11 · 챗 무음 재발).
+ *
+ * 무음은 8/28 이후 다섯 번 고쳤는데 매번 «어느 갈래였나»를 편집장 실기기 증언으로만 갈랐다.
+ * 갈래마다 고치는 곳이 다르다:
+ *   voice_silent_fetch   — 주소가 상한(8초) 안에 안 왔다(콜드 합성·느린 왕복·서버 실패)
+ *   voice_silent_start   — 주소는 왔는데 재생 시작이 바닥(2.5초)을 넘었거나 거부됐다
+ *   voice_silent_circuit — 차단기가 열려 요청 자체를 안 냈다
+ *   voice_silent_unlock  — 제스처 언락 없이 들어왔다(로그인 왕복·새로고침)
+ *   voice_turn_played    — 분모: 소리가 한 번이라도 난 세션
+ * 세션당 단계별 1회(funnelClient 가드)라 «무음을 겪은 세션 비율»로 읽는다.
+ */
+type VoiceStage =
+  | "voice_turn_played"
+  | "voice_silent_fetch"
+  | "voice_silent_start"
+  | "voice_silent_circuit"
+  | "voice_silent_unlock";
+function reportVoice(stage: VoiceStage): void {
+  /* 지연 import — funnelClient 는 supabase 클라이언트를 끌고 와, 정적 import 면 이 훅을 쓰는
+     모든 테스트가 env 없이 모듈 로드에서 죽는다. 계측은 본 흐름을 죽이지 않는다. */
+  void import("@/lib/funnelClient").then((m) => m.trackFunnel(stage)).catch(() => {});
+}
 
 /**
  * useBubbleSequencer — companion sayBubbles 순차 재생 + reveal 훅
@@ -268,6 +292,8 @@ export function useBubbleSequencer({
       };
 
       if (!enabled || !isAudioUnlocked() || !base || !key) {
+        // 읽어주기는 켜져 있는데 언락이 안 됐다 = 아이는 소리를 기대했다(로그인 왕복·새로고침 진입).
+        if (enabled && !isAudioUnlocked()) reportVoice("voice_silent_unlock");
         runTextOnly(0); // 읽어주기 OFF·미언락 = 소리를 원치 않은 것
         return;
       }
@@ -349,7 +375,9 @@ export function useBubbleSequencer({
          *       다음 사람이 그걸 믿고 진짜 방어선(구조)을 걷어낸다.
          */
         let audioStarted = false;
-        const startAudio = (audio: TurnAudio, joinFrom: number) => {
+        /** 이 구간에서 늦은 합류를 이미 했는가 — 합류도 바닥에 걸려 또 합류하는 고리를 끊는다. */
+        let lateJoined = false;
+        const startAudio =(audio: TurnAudio, joinFrom: number) => {
           audioStarted = true;
           /* 🔴 **글 체인을 무효로 만든다** — 소리가 인수했으니 타이머가 더 몰면 안 된다.
              (평소 경로에서도 부른다: 그땐 돌던 체인이 없어 아무 일도 안 한다.) */
@@ -526,7 +554,29 @@ export function useBubbleSequencer({
             .then(() => {
               clearTimeout(startFloor);
               if (degradedToText) {
-                el.pause(); // 늦은 합류 금지 — 글이 이미 체인을 몰고 있다
+                el.pause(); // 이 재생은 접는다 — 글이 이미 체인을 몰고 있다
+                /**
+                 * 🔴 **바닥(2.5초) 뒤에 시작된 소리도 버리지 않는다** (2026-10-11 · 챗 무음 재발).
+                 *
+                 * 종전엔 여기서 끝이었다. 그래서 «주소는 8초 안에 왔지만 파일 받기·재생 시작이
+                 * 2.5초를 넘은» 구간은 **확정 무음**이었다 — 10/07 늦은 합류는 주소가 늦은 갈래
+                 * (아래 `Promise.race`)에만 걸려 이 갈래를 못 덮었다.
+                 *
+                 * 같은 규칙(`shouldLateJoin`)으로 **아직 안 열린 첫 줄**부터 다시 붙인다.
+                 * 이미 접은 재생이라 «소리가 붙어 있다»는 거짓이다. 구간당 한 번만(`lateJoined`).
+                 */
+                if (!lateJoined && seqRef.current === seq && shouldLateJoin({
+                  finished,
+                  hasRealOffsets: Array.isArray(audio.offsets) && audio.offsets.length === seg.length,
+                  revealedCount: revealed,
+                  segmentTo: s.to,
+                  audioAlreadyPlaying: false,
+                })) {
+                  lateJoined = true;
+                  startAudio(audio, Math.max(s.from, revealed));
+                } else {
+                  reportVoice("voice_silent_start");
+                }
                 return;
               }
               if (seqRef.current !== seq || finished) {
@@ -536,6 +586,7 @@ export function useBubbleSequencer({
               /* 소리와 글이 같이 시작한다. 늦은 합류면 **합류한 줄**이 그 첫 글이다
                  (평소에는 `joinFrom === s.from` 이라 종전과 같은 값). */
               revealUpTo(joinFrom + 1);
+              reportVoice("voice_turn_played");
               /**
                * 🔴 **파이프라이닝** — 이 구간이 울리는 동안 다음 구간을 굽는다.
                * Q1 앞머리(2.4~2.7초)가 꼬리의 조회를 덮어, 씨딩 전이라도 콜드가 그만큼 가려진다.
@@ -549,6 +600,7 @@ export function useBubbleSequencer({
               // iOS 재생 거부 등 — 소리는 포기하고 글로 완주한다
               clearTimeout(startFloor);
               degradeToText(s.from);
+              reportVoice("voice_silent_start");
             });
         };
 
@@ -572,15 +624,23 @@ export function useBubbleSequencer({
            */
           runTextOnly(s.from);
           void fetched.then((late) => {
-            if (!late) return;
+            if (!late) {
+              // 못 받았다 — 차단기가 막았나(③), 서버가 실패·늦었나(①). 둘은 고치는 곳이 다르다.
+              reportVoice(isTtsCircuitOpen() ? "voice_silent_circuit" : "voice_silent_fetch");
+              return;
+            }
             if (!shouldLateJoin({
               finished,
               hasRealOffsets: Array.isArray(late.offsets) && late.offsets.length === seg.length,
               revealedCount: revealed,
               segmentTo: s.to,
               audioAlreadyPlaying: audioStarted,
-            })) return;
+            })) {
+              if (!audioStarted) reportVoice("voice_silent_fetch");
+              return;
+            }
             if (seqRef.current !== seq) return;
+            lateJoined = true;
             startAudio(late, Math.max(s.from, revealed));
           });
         });

@@ -327,6 +327,12 @@ export const CLIENT_FUNNEL_STAGES = [
   "lat_preview_fast",
   "lat_preview_slow",
   "lat_preview_vslow",
+  /** [챗 무음 2026-10-11] 세션에 소리가 났나/왜 안 났나 — 갈래 정의는 `src/hooks/useBubbleSequencer.ts` 의 `reportVoice`. PII 0. */
+  "voice_turn_played",
+  "voice_silent_fetch",
+  "voice_silent_start",
+  "voice_silent_circuit",
+  "voice_silent_unlock",
   /**
    * [크래시 종류 2026-08-15 · OBS-P0-003] **예상 밖** 실패가 무엇이었는지.
    *

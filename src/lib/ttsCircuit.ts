@@ -96,6 +96,24 @@ export function recordTtsFailure(status: number, now: number = Date.now(), token
   }
 }
 
+/**
+ * 🔴 **턴 음성(kind:"turn")의 429 전용** — 회로를 열지 않는다 (2026-10-11 · 챗 무음 재발).
+ *
+ * 턴 경로의 서버 한도는 **캐시 미스(합성)에만** 걸린다 — 조회가 먼저고 히트는 세지 않는다
+ * (`generate-tts` 의 `enforceSynthesisRateLimit`). 그런데 429 한 번이 위 규칙으로 회로를 열면
+ * **5분 동안 히트 조회까지 전부 막혀** 씨딩된(공짜인) 턴이 줄줄이 무음이 됐다. 힌트 카드
+ * 미리 받기도 같은 회로를 쓰므로, 카드 라벨 몇 장의 콜드 합성이 본 대화를 끄는 모양이었다.
+ *
+ * 429 는 «서버가 살아 있다»의 증거이기도 하다 — 그래서 프로브였다면 성공처럼 회로를 닫고,
+ * 아니면 아무 상태도 바꾸지 않는다(연속 실패 수도 건드리지 않는다).
+ */
+export function recordTtsTurnRateLimited(token = 0): void {
+  if (token !== 0 && token === activeProbe) {
+    open = false;
+    activeProbe = 0;
+  }
+}
+
 /** 테스트 전용 — 프로덕션 코드에서 호출 금지 (세션 리셋은 새로고침). */
 export function resetTtsCircuit(): void {
   consecutiveFailures = 0;

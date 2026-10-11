@@ -113,4 +113,35 @@ describe("turnAudioCache 상한", () => {
     expect(peekTurnAudio("s0", ["가"])).toBeNull();
     expect(peekTurnAudio("s44", ["가"])?.audioUrl).toBe("https://cdn/x.mp3");
   });
+
+  /**
+   * [챗 무음 2026-10-11] 주소만 받아 두면 재생 때 파일 받기가 2.5초 바닥을 넘어 소리를 버렸다.
+   * 바이트까지 받아 blob 주소로 넘기면 재생은 네트워크 0회로 즉시 시작한다.
+   */
+  test("소리 파일을 미리 받아 blob 주소로 넘긴다 — 재생 때 네트워크 0회", async () => {
+    const fetchMock = vi.fn((url: string) =>
+      url.includes("/functions/v1/")
+        ? Promise.resolve({ ok: true, json: () => Promise.resolve({ audioUrl: "https://cdn/b.mp3", offsets: [0, 1] }) } as unknown as Response)
+        : Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(["mp3"])) } as unknown as Response),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:local-1") }));
+    const out = await requestTurnAudio(STORY, BUBBLES);
+    expect(out?.audioUrl).toBe("blob:local-1");
+    expect(out?.offsets).toEqual([0, 1]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  test("파일 받기가 실패하면 원격 주소 그대로 — 종전 동작으로 물러난다", async () => {
+    const fetchMock = vi.fn((url: string) =>
+      url.includes("/functions/v1/")
+        ? Promise.resolve({ ok: true, json: () => Promise.resolve({ audioUrl: "https://cdn/c.mp3", offsets: null }) } as unknown as Response)
+        : Promise.reject(new Error("network")),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:never") }));
+    const out = await requestTurnAudio(STORY, BUBBLES);
+    expect(out?.audioUrl).toBe("https://cdn/c.mp3");
+  });
 });
+

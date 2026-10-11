@@ -1,4 +1,4 @@
-import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
+import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess, recordTtsTurnRateLimited } from "@/lib/ttsCircuit";
 
 /**
  * turnAudioCache — 턴 원테이크 음성의 **선굽기와 재생이 공유하는** 캐시 (ADR-0041).
@@ -28,6 +28,38 @@ const localKey = (storyId: string, bubbles: readonly string[]) => `${storyId}|${
 const MAX_RESOLVED = 40;
 const resolved = new Map<string, TurnAudio>();
 const inFlight = new Map<string, Promise<TurnAudio | null>>();
+
+/**
+ * 🔴 **소리 파일을 미리 내려받아 기기 안 주소(blob:)로 바꾼다** (2026-10-11 · 챗 무음 재발).
+ *
+ * 종전엔 여기서 원격 URL만 받아 두고, 파일 자체는 재생할 때 `<audio>` 가 내려받았다.
+ * 그런데 재생 쪽은 `play()` 가 **2.5초**(`FIRST_BUBBLE_SYNC_GRACE_MS`) 안에 시작 안 하면
+ * 그 구간을 글로 넘기고 **소리를 버렸다**(useBubbleSequencer `startFloor`). 폰에서
+ * 뭄바이 버킷의 mp3(콜드는 더 큰 wav)를 받는 시간이 그 2.5초를 넘나들었다 —
+ * 「주소는 제때 왔는데 소리가 안 난다」. 9/15·10/07 수정은 주소 대기(8초)만 다뤘다.
+ *
+ * 바이트를 여기서 받으면 ⑴선굽기가 앞 턴이 말하는 동안 파일까지 받아 두고 ⑵재생은 네트워크
+ * 0회로 즉시 시작한다. 받기가 실패하면 원격 URL 그대로 — 종전 동작과 같다.
+ *
+ * ⚠️ blob 은 `revokeObjectURL` 하지 않는다 — `useQuestionAudio` 가 같은 주소를 자기 캐시에
+ *    들고 있어, 여기서 지우면 그쪽 재생이 깨진다. 한 세션 수십 건 × 수백 KB 라 새로고침까지 둔다.
+ */
+const BYTES_TIMEOUT_MS = 5000;
+async function toPlayableUrl(url: string): Promise<string> {
+  if (typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return url;
+  try {
+    // 받기가 멈추면 원격 URL로 물러난다 — 이 대기가 «주소는 왔는데 무음»을 새로 만들면 안 된다.
+    const signal = typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+      ? AbortSignal.timeout(BYTES_TIMEOUT_MS)
+      : undefined;
+    const res = await fetch(url, { signal });
+    if (!res.ok) return url;
+    const blob = await res.blob();
+    return blob.size > 0 ? URL.createObjectURL(blob) : url;
+  } catch {
+    return url;
+  }
+}
 
 /** 이 턴의 음성이 지금 굽는 중인가 — 대기 상한을 정할 때 쓴다(turnAudioWaitCapMs). */
 export function isTurnAudioInFlight(storyId: string, bubbles: readonly string[]): boolean {
@@ -79,14 +111,16 @@ export function requestTurnAudio(
         body: JSON.stringify({ storyId, kind: "turn", persona: "child", bubbles }),
       });
       if (!res.ok) {
-        recordTtsFailure(res.status, Date.now(), attempt.token);
+        // 429 = 이 «합성» 하나가 한도에 걸렸다 — 히트 조회까지 막으면 안 된다(recordTtsTurnRateLimited 주석).
+        if (res.status === 429) recordTtsTurnRateLimited(attempt.token);
+        else recordTtsFailure(res.status, Date.now(), attempt.token);
         return null;
       }
       recordTtsSuccess(attempt.token);
       const data = (await res.json()) as Partial<TurnAudio> | null;
       if (typeof data?.audioUrl !== "string") return null;
       const out: TurnAudio = {
-        audioUrl: data.audioUrl,
+        audioUrl: await toPlayableUrl(data.audioUrl),
         offsets: Array.isArray(data.offsets) ? data.offsets : null,
       };
       resolved.set(key, out);

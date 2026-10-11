@@ -5,6 +5,7 @@ import {
   isTtsCircuitOpen,
   recordTtsFailure,
   recordTtsSuccess,
+  recordTtsTurnRateLimited,
   resetTtsCircuit,
   TTS_RETRY_COOLDOWN_MS,
   TTS_RATE_LIMIT_COOLDOWN_MS,
@@ -158,4 +159,26 @@ test("[회귀] 열린 회로의 쿨다운을 stale 일반 실패가 못 미룬�
   recordTtsFailure(500, 0); // open, 쿨다운 = 60s
   recordTtsFailure(500, 30_000); // stale 실패 — 쿨다운을 30s+60s로 밀면 안 됨
   assert.equal(acquireTtsAttempt(TTS_RETRY_COOLDOWN_MS).allowed, true, "원래 시점에 프로브 허용");
+});
+
+// [챗 무음 2026-10-11] 턴 경로의 429 는 «합성 한 건이 한도에 걸렸다»일 뿐 — 히트 조회까지 5분 막으면
+// 씨딩된 턴이 줄줄이 무음이 된다(힌트 카드 콜드 합성이 본 대화를 끄던 모양).
+test("턴 429 는 회로를 열지 않는다 — 다음 턴(캐시 히트) 요청은 그대로 나간다", () => {
+  resetTtsCircuit();
+  const a = acquireTtsAttempt(0);
+  recordTtsTurnRateLimited(a.token);
+  recordTtsTurnRateLimited(0);
+  assert.equal(isTtsCircuitOpen(0), false);
+  assert.equal(acquireTtsAttempt(0).allowed, true);
+});
+
+test("열린 회로의 프로브가 턴 429 를 받으면 닫는다 — 서버는 살아 있다", () => {
+  resetTtsCircuit();
+  recordTtsFailure(500, 0);
+  recordTtsFailure(500, 0);
+  assert.equal(isTtsCircuitOpen(1), true);
+  const probe = acquireTtsAttempt(TTS_RETRY_COOLDOWN_MS + 1);
+  assert.ok(probe.token > 0);
+  recordTtsTurnRateLimited(probe.token);
+  assert.equal(isTtsCircuitOpen(TTS_RETRY_COOLDOWN_MS + 2), false);
 });

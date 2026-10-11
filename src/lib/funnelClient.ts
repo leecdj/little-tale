@@ -294,6 +294,12 @@ export type ClientFunnelStage =
   | 'lat_preview_fast'
   | 'lat_preview_slow'
   | 'lat_preview_vslow'
+  /** [챗 무음 2026-10-11] 세션에 소리가 났나/왜 안 났나 — 원본 주석은 `useBubbleSequencer.reportVoice`. */
+  | 'voice_turn_played'
+  | 'voice_silent_fetch'
+  | 'voice_silent_start'
+  | 'voice_silent_circuit'
+  | 'voice_silent_unlock'
   /**
    * [크래시 종류 2026-08-15] **예상 밖** 실패가 무엇이었는지. 근거·축 구분·PII 계약은
    * 서버 화이트리스트(`_shared/clientFunnelStages.ts`)의 같은 블록 주석이 원본이다.
