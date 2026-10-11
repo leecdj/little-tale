@@ -10,7 +10,38 @@
 import { MetricLabel } from "@/components/admin/InfoTip";
 import type { MetricId } from "@/lib/metricDefs";
 import type { FunnelStageRow } from "@/lib/funnelChain";
-import type { GameFunnel, KpiSummary, QuestionRow, ThemeRow, UnitEconomics, UserStats, ViralStats } from "@/lib/adminDashboard";
+import type { ExperimentRow, GameFunnel, KpiSummary, QuestionRow, ThemeRow, UnitEconomics, UserStats, ViralStats } from "@/lib/adminDashboard";
+import { experimentVerdict, type Experiment } from "@/lib/experiments";
+
+/** [2026-10-11] 첫 화면 제목 실험 — 실험 시작일부터의 군별 숫자. */
+export interface HeadlineTest { exp: Experiment; rows: ExperimentRow[] }
+
+/** 군마다 «방문 → ★4까지». 판정은 `experimentVerdict`(군당 30명 전엔 «아직 몰라요») — 화면이 따로 승자를 정하지 않는다. */
+function HeadlineBlock({ test }: { test: HeadlineTest }) {
+  const rows = test.exp.arms.map((a) => {
+    const r = test.rows.find((x) => x.variant === a.key);
+    return { key: a.key, label: a.label, visits: Number(r?.visits ?? 0), starts: Number(r?.starts ?? 0) };
+  });
+  const v = experimentVerdict(rows.map((r) => ({ arm: r.key, exposed: r.visits, converted: r.starts })));
+  const verdict = v.kind === "winner"
+    ? `${v.arm === "t1" ? "1안" : "2안"}이 앞서요 (+${v.liftPct}% · 확신 ${v.confidence}%)`
+    : v.kind === "no_difference" ? "두 안의 차이가 아직 우연 수준이에요" : "아직 몰라요 — 안마다 ★4까지 간 사람이 30명은 모여야 판정해요";
+  return (
+    <Block title="⓪ 첫 화면 제목 시험" desc={`방문한 사람을 반반 나눠 제목을 다르게 보여 줘요. ${test.exp.startsOn}부터 센 숫자예요(위 기간 선택과 무관).`}>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {rows.map((r, i) => (
+          <div key={r.key} className="flex flex-col gap-1 rounded-2xl border border-border bg-card px-4 py-3.5">
+            <span className="text-xs font-bold text-muted-foreground">{i + 1}안</span>
+            <span className="text-sm text-foreground break-keep">{r.label}</span>
+            <span className="text-[24px] font-bold leading-none tabular-nums text-foreground">{ratePct(r.starts, r.visits) ?? "—"}%</span>
+            <span className="text-[11px] text-muted-foreground">방문 {num(r.visits)}명 중 ★4까지 {num(r.starts)}명</span>
+          </div>
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground break-keep">{verdict}</p>
+    </Block>
+  );
+}
 import { countsOf, ratePct } from "@/lib/journeyModel";
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
@@ -54,9 +85,10 @@ function BarRow({ name, value, max, label, color, strong }: { name: string; valu
 }
 
 export function FunnelDetailPanel({
-  funnel, questions, game, themes, kpi,
+  funnel, questions, game, themes, kpi, headline,
 }: {
   funnel: FunnelStageRow[]; questions: QuestionRow[]; game: GameFunnel | null; themes: ThemeRow[]; kpi: KpiSummary | null;
+  headline?: HeadlineTest | null;
 }) {
   const c = countsOf(funnel);
   const visits = c.landing_view ?? 0;
@@ -74,6 +106,7 @@ export function FunnelDetailPanel({
 
   return (
     <div className="space-y-7">
+      {headline && <HeadlineBlock test={headline} />}
       <Block title="① 랜딩에서 관심을 보였나" desc="방문한 사람이 바로 나갔는지, 샘플 책까지 봤는지예요.">
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <Stat id="engaged" value={`${num(c.landing_engaged ?? 0)}명`} sub={`방문의 ${ratePct(c.landing_engaged ?? 0, visits) ?? "—"}%`} />

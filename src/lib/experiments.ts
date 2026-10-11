@@ -78,6 +78,14 @@ export function experimentMetric(exp: Pick<Experiment, 'metric'>): ExperimentMet
 export const LANDING_PRICE_EXPERIMENT_ID = 'landing_price';
 
 /**
+ * [2026-10-11 브랜드 패널 3차 · 편집장 «다 추천대로»] 랜딩 첫 화면 **제목** 두 안. 광고 손님 25명 중 1명만 ★1을 누르는데
+ * (인스타 프로필 손님은 3명 중 2명) 원인을 «첫 화면이 만드는 방법만 말하고 아이에게 무엇이 좋은지는 말하지 않는다»로 봤다.
+ * t1 = «잔소리 대신, / 아이가 주인공인 동화로 들려주세요» · t2 = «열 번 말해도 안 되던 것, / 아이가 주인공인 동화로 전해요»
+ * (부모를 탓하는 «잔소리»를 빼면 더 많이 시작하는가). 문구는 `questCopy.ts` heroTitle · heroTitleT2.
+ */
+export const LANDING_HEADLINE_EXPERIMENT_ID = 'landing_headline';
+
+/**
  * 🔴 **동시에 도는 실험은 하나뿐이다.**
  *
  * 계측의 `variant`가 군(arm) 이름만 담기 때문이기도 하지만, 근본 이유는 통계다 —
@@ -113,6 +121,17 @@ export const EXPERIMENTS: Experiment[] = [
      */
     startsOn: '2026-10-07',
     active: false,
+    metric: { exposed: 'visits', converted: 'starts' },
+  },
+  {
+    id: LANDING_HEADLINE_EXPERIMENT_ID,
+    question: '첫 화면 제목에서 «잔소리»를 빼면(t2) 만들기 시작이 늘어나는가',
+    arms: [
+      { key: 't1', weight: 50, label: '잔소리 대신, / 아이가 주인공인 동화로 들려주세요' },
+      { key: 't2', weight: 50, label: '열 번 말해도 안 되던 것, / 아이가 주인공인 동화로 전해요' },
+    ],
+    startsOn: '2026-10-11',
+    active: true,
     metric: { exposed: 'visits', converted: 'starts' },
   },
 ];

@@ -19,7 +19,7 @@ import { AlertTriangle, ArrowLeft, RefreshCw, TrendingDown, TrendingUp, Minus, S
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 
-import { AdminForbiddenError, fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchKpiSummary, fetchSourceFunnel, fetchThemeStats, fetchUnitEconomics, fetchViralStats, fetchQuestionDropoff, fetchGameFunnel, type GameFunnel, kFactorVerdict, fetchUserStats, stageLabel, type DailyRow, type ViralStats, type ErrorRow, type FunnelStageRow, type KpiSummary, type QuestionRow, type Range, type SourceFunnelRow, type ThemeRow, type UnitEconomics, type UserStats, type Verdict } from '@/lib/adminDashboard';
+import { AdminForbiddenError, fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchKpiSummary, fetchSourceFunnel, fetchThemeStats, fetchUnitEconomics, fetchViralStats, fetchQuestionDropoff, fetchGameFunnel, fetchExperimentResults, type GameFunnel, kFactorVerdict, fetchUserStats, stageLabel, type DailyRow, type ViralStats, type ErrorRow, type FunnelStageRow, type KpiSummary, type QuestionRow, type Range, type SourceFunnelRow, type ThemeRow, type UnitEconomics, type UserStats, type Verdict } from '@/lib/adminDashboard';
 import { biggestDropoff, FUNNEL_CHAIN_QUEST, FUNNEL_CHAIN_QUICK, withQuickPaywallSeen } from '@/lib/funnelChain';
 import { groupByChannel, measuredSteps, adKpis, MIN_VISITS_FOR_VERDICT } from '@/lib/sourceFunnel';
 
@@ -30,7 +30,8 @@ import PlannerPeek from '@/components/admin/PlannerPeek';
 import { OverviewPanel } from '@/components/admin/OverviewPanel';
 import { JourneyFlow } from '@/components/admin/JourneyFlow';
 import { AdsPanel } from '@/components/admin/AdsPanel';
-import { FunnelDetailPanel, RevenuePanel } from '@/components/admin/OpsPanels';
+import { FunnelDetailPanel, RevenuePanel, type HeadlineTest } from '@/components/admin/OpsPanels';
+import { EXPERIMENTS, LANDING_HEADLINE_EXPERIMENT_ID } from '@/lib/experiments';
 import { fetchMetaAds, type MetaAdsResult } from '@/lib/metaAdsClient';
 import { previousRange } from '@/lib/journeyModel';
 import { joinRows, adTotals } from '@/lib/adsJoin';
@@ -256,6 +257,7 @@ const AdminDashboard = () => {
   const [questions, setQuestions] = useState<QuestionRow[]>([]);
   const [unit, setUnit] = useState<UnitEconomics | null>(null);
   const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
+  const [headline, setHeadline] = useState<HeadlineTest | null>(null);
   const [themes, setThemes] = useState<ThemeRow[]>([]);
   const [trend, setTrend] = useState<DailyRow[]>([]);
   const [sources, setSources] = useState<SourceFunnelRow[]>([]);
@@ -349,14 +351,17 @@ const AdminDashboard = () => {
       const pr = previousRange(effFrom, effTo);
       const metaKey = `${effFrom}~${effTo}`;
       const metaFresh = metaCacheRef.current && metaCacheRef.current.key === metaKey && Date.now() - metaCacheRef.current.at < 10 * 60_000;
-      const [pk, pf, ma] = await Promise.all([
+      /* [2026-10-11] 첫 화면 제목 실험 — 고른 구간과 무관하게 **실험 시작일부터** 센다(군 비교는 같은 기간이어야 한다). */
+      const headExp = EXPERIMENTS.find((e) => e.id === LANDING_HEADLINE_EXPERIMENT_ID && e.active) ?? null;
+      const [pk, pf, ma, ex] = await Promise.all([
         fetchKpiSummary({ ...r, from: pr.from, to: pr.to }).catch(() => null),
         fetchFunnelStages({ ...r, from: pr.from, to: pr.to }).catch(() => null),
         metaFresh ? Promise.resolve(metaCacheRef.current!.value) : fetchMetaAds(effFrom, effTo),
+        headExp ? fetchExperimentResults(headExp.startsOn).catch(() => null) : Promise.resolve(null),
       ]);
       if (!mounted.current) return;
       if (!metaFresh && ma.status === 'ok') metaCacheRef.current = { key: metaKey, at: Date.now(), value: ma }; // 실패·미연결은 담지 않는다 — 비밀값을 넣자마자 보이게
-      setPrevKpi(pk); setPrevFunnel(pf); setMetaAds(ma);
+      setPrevKpi(pk); setPrevFunnel(pf); setMetaAds(ma); setHeadline(headExp && ex ? { exp: headExp, rows: ex } : null);
 
       setForbidden(false); setLoadError(null);
       fetchedAtRef.current = Date.now(); setFetchedAt(fetchedAtRef.current);
@@ -844,7 +849,7 @@ const AdminDashboard = () => {
         {tab === 'funnel' && (<>
           {/* [2026-10-11 편집장 «핵심만»] 랜딩 관심 · 챗 질문별 · 게임 · 테마. 손님 흐름(→ «고객 여정»)·광고별(→ «광고 성과»)은 겹쳐서 뺐다. */}
           <Section title="단계 상세" range={rangeLabel}>
-            <FunnelDetailPanel funnel={funnel} questions={questions} game={game} themes={themes} kpi={kpi} />
+            <FunnelDetailPanel funnel={funnel} questions={questions} game={game} themes={themes} kpi={kpi} headline={headline} />
           </Section>
         </>)}
 

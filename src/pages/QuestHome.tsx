@@ -18,7 +18,7 @@ import { isChatPaywallCopyEnabled } from '@/lib/chatPaywallFlag';
 import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
 import { isChildPhotoEnabled } from '@/lib/childPhotoFlag';
 import { saveChildPhoto } from '@/lib/childPhotoStore';
-import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
+import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelClient';
 import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
 import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
@@ -116,6 +116,9 @@ export default function QuestHome() {
   const showPhoto = isChildPhotoEnabled();
   const [lang, setLang] = useState<QuestLang>('ko');
   const c = QUEST_COPY[lang];
+  /* [2026-10-11] 첫 화면 제목 실험(`landing_headline`) — 계측 `variant`와 같은 함수로 군을 읽는다(화면과 집계가 어긋나지 않게). */
+  const [headArm] = useState(() => experimentArm());
+  const heroTitle = headArm === 't2' ? c.heroTitleT2 : c.heroTitle;
   const [screen, setScreen] = useState<Screen>(0);
   const [theme, setTheme] = useState('');
   const [place, setPlace] = useState<number | null>(null);
@@ -320,8 +323,8 @@ export default function QuestHome() {
             </div>
           </div>
           <div className="qh-hero-txt">
-            <p className="qh-eyebrow">{c.heroEyebrow}</p>
-            <h1 className={cn('qh-h1', lang === 'en' && 'qh-h1-en')}><span className="qh-h1-l">{c.heroTitle[0]}</span><br /><b className="qh-h1-l">{c.heroTitle[1]}</b></h1>
+            <p className="qh-eyebrow"><span className="qh-eyebrow-tags">{c.heroEyebrow[0]}</span><span className="qh-eyebrow-sub">{c.heroEyebrow[1]}</span></p>
+            <h1 className={cn('qh-h1', lang === 'en' && 'qh-h1-en')}><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             <p className="qh-body">{lines(c.heroBody)}</p>
             <div className="qh-ctas qh-cta-inline">
               <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>

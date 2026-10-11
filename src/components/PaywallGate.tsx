@@ -215,10 +215,11 @@ export const PaywallCtaPanel = ({
           <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
             <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
           </span>
-          {PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
+          {/* [2026-10-11 브랜드 패널 3차] 버튼에 아이 이름 — «이미 내 아이 책»을 버튼에서 한 번 더. 결제 시트 타이틀과 같은 낱말(PAYWALL_CTA_ACTION)은 그대로 둔다. */}
+          {authorName?.trim() ? `${who}의 ` : ""}{PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
         </Button>
         <span className="text-[13px] font-semibold text-muted-foreground break-keep">
-          한 번 결제 · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관 · 가족에게 링크 공유
+          한 번 결제 · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관 · 할머니·할아버지께도 보내기
         </span>
       </div>
       {onSaveFree && (
