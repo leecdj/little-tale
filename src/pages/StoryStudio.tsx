@@ -1472,6 +1472,19 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
    * 아이리스(450ms)엔 로딩을 가릴 구간이 없다 — 슬롯은 탭 **전에** 이미 알 수 있으므로(`gameSlotFor`)
    * 여기서 준비가 끝난다. 아이가 한마디를 듣고 버튼을 누르는 시간이 그 여유를 더 준다.
    */
+  /**
+   * [2026-10-11 «게임 고장으로 건너뜀» 대응] 이 이야기에서 뜰 게임 코드를 **챗을 여는 순간 전부** 받아 둔다.
+   * 그 턴에만 받으면, 챗 도중(수 분 사이) 새 버전을 배포했을 때 옛 게임 파일이 서버에서 사라져 404 → 게임이 통째로 건너뛰어졌다
+   * (`game_error_skipped`). 한 번 받은 모듈은 브라우저가 기억하므로 뒤의 배포와 무관하다. 게임 파일은 작다.
+   */
+  useEffect(() => {
+    if (!isSproutLevel || !isCompanionChatEnabled() || !storyTheme) return;
+    for (let q = 1; q <= 10; q++) {
+      const s = gameSlotFor(storyTheme, variationSeed, q);
+      if (s) prefetchGame(s.game);
+    }
+  }, [isSproutLevel, storyTheme, variationSeed]);
+
   useEffect(() => {
     if (!isSproutLevel || !isCompanionChatEnabled()) return;
     const slot = gameSlotFor(storyTheme, variationSeed, currentQuestion);
