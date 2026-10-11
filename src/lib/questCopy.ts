@@ -29,7 +29,7 @@ export const QUEST_COPY = {
       { k: '3', t: ['다 읽고 ', '대화 카드', '로 질문해요'], d: '아이 대답에 맞는 다음 질문까지 알려 줘요.' },
     ],
     /** 대화 카드 예시 — 실제 카드처럼 «책 장면 짚기 → 아이에게 묻기» 두 말풍선. */
-    demoSay: '동화 속 밀리는 요정을 위로해 줬대.',
+    demoSay: '동화 속 지우는 요정을 위로해 줬대.',
     demoQ1: '너도 친구가 울면 위로해 줘?',
     demoQ: ['너도 친구가 울면', '위로해 줘?'],
     demoA: ['응! 엄마도 나 울 때', '안아 줬으니까.'],
@@ -85,7 +85,7 @@ export const QUEST_COPY = {
       { k: '2', t: ['Add ', 'your child’s photo', ' to make them the hero'], d: 'In the story, they comfort a crying fairy.' },
       { k: '3', t: ['After reading, ask with ', 'talk cards', ''], d: 'We suggest the next question for each answer.' },
     ],
-    demoSay: 'In the story, Milly comforted the fairy.',
+    demoSay: 'In the story, Jiwoo comforted the fairy.',
     demoQ1: 'Would you comfort a crying friend too?',
     demoQ: ['If a friend is crying,', 'would you comfort them too?'],
     demoA: ['Yes! Mom hugs me', 'when I cry.'],

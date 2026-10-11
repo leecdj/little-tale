@@ -88,7 +88,7 @@ const ASK_SELF = fillHero(
  */
 test('시연 책 = 샘플북 magic-s0B 「꼬마 요정을 웃게 할 수 있을까?」 — 배열 자리가 아니라 산문 대조로 찾는다', () => {
   expect(DEMO_SAMPLE.title).toBe('꼬마 요정을 웃게 할 수 있을까?');
-  expect(DEMO_SAMPLE.heroName).toBe('밀리'); // 2026-10-10 사진 주인공 샘플(고양이 차림 아이)로 바뀌며 햇살 → 지우
+  expect(DEMO_SAMPLE.heroName).toBe('지우'); // 2026-10-10 사진 주인공 샘플(고양이 차림 아이)로 바뀌며 햇살 → 지우
   expect(DEMO_TALK_BOOK.theme).toBe('magic');
   expect(DEMO_TALK_BOOK.background).toBe('마법 숲');
   expect(DEMO_TALK_BOOK.branch).toBe('B');
