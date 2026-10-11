@@ -24,7 +24,7 @@ export const QUEST_COPY = {
     howTitle: ['책 속에서 우리 아이가', '친구를 도와줘요'],
     /** t = [앞, **강조**, 뒤] — 가운데가 금빛으로 보인다(편집장 «1,2,3에서 메인 단어는 다른 색으로»). */
     how: [
-      { k: '1', t: ['동화에 담고 싶은 ', '주제', '를 골라요'], d: '예: 친구 마음을 알아주는 다정함' },
+      { k: '1', t: ['동화에 담고 싶은 ', '주제', '를 골라요'], d: '예: 친구를 이해하는 마음' },
       { k: '2', t: ['', '아이 사진', '을 넣으면 주인공이 돼요'], d: '동화 속에서 우는 요정을 직접 위로해요.' },
       { k: '3', t: ['다 읽고 ', '대화 카드', '로 질문해요'], d: '아이 대답에 맞는 다음 질문까지 알려 줘요.' },
     ],
@@ -135,7 +135,7 @@ export const QUEST_BACKGROUNDS_EN: Record<string, readonly string[]> = {
 export const QUEST_LEARN: Record<QuestLang, Record<string, string>> = {
   ko: {
     adventure: '무서워도\n해 보는 용기',
-    magic: '친구 마음을\n알아주는 다정함',
+    magic: '친구를\n이해하는 마음',
     friendship: '먼저\n나눠 주는 마음',
     family: '사랑한다고\n말하는 법',
     growth: '넘어져도\n다시 일어나는 힘',
