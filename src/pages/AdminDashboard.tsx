@@ -55,11 +55,7 @@ const RANGES = [1, 7, 30] as const;
  */
 /* [2026-10-10 편집장 «admin 숫자를 0부터 — 광고 시험(T4) 4일»] 측정 시작일. 이날 퍼널 카운터를 보관 표로 옮기고 비웠다
    (마이그레이션 20261010210000) · 운영자 셋(본인 · 폰 카카오 · QA)은 기기·서버 양쪽에서 빠진다. 대시보드 기본 구간이 이날부터다. */
-const CLEAN_SINCE = '2026-10-10';
-/* [2026-10-11 편집장 «admin에서 어떻게 분리해서 봐»] 새 랜딩(별 퀘스트)이 본 주소가 된 날 — 10/11 00:12 KST에 올렸다.
-   카운터 하루는 한국 오전 9시에 넘어가므로 **10/11 하루부터는 전부 새 랜딩**이고, 10/10 하루(10/10 09:00~10/11 09:00 KST)는
-   옛 랜딩 약 15시간 + 새 랜딩 약 9시간이 섞여 있다. 그래서 «새 랜딩부터»는 10/11에서 시작한다. */
-const NEW_LANDING_SINCE = '2026-10-11';
+const CLEAN_SINCE = '2026-10-11'; // [2026-10-11 편집장 «지금부터 기준으로 다 밀고»] 2회차 리셋(20261011140000) — 새 랜딩·별 퀘스트 기준점
 
 /** 오늘(UTC 날짜 — DB의 `CURRENT_DATE`와 같은 자). 하루는 한국 시각 오전 9시에 넘어간다. */
 const todayUtc = () => new Date().toISOString().slice(0, 10);
@@ -820,19 +816,9 @@ const AdminDashboard = () => {
                 from === CLEAN_SINCE ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
               }`}
               aria-pressed={from === CLEAN_SINCE}
-              title="10/10에 숫자를 0부터 다시 셉니다(광고 시험 측정 시작)"
+              title="10/11 오후에 손님 흐름 숫자를 0부터 다시 셉니다 — 새 랜딩·별 퀘스트 기준점. 결제·책 숫자(원장)는 10/11 오전 9시부터의 하루 단위예요."
             >
-              측정 시작 · 10/10 오전 9시~
-            </button>
-            <button
-              type="button" onClick={() => { setFrom(NEW_LANDING_SINCE); setTo(todayUtc()); }}
-              className={`min-h-11 rounded-full px-3 text-xs font-bold transition-colors ${
-                from === NEW_LANDING_SINCE ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-              }`}
-              aria-pressed={from === NEW_LANDING_SINCE}
-              title="10/11 00:12에 새 랜딩이 본 주소가 됐습니다. 10/11 하루(한국 오전 9시 시작)부터는 전부 새 랜딩 숫자예요. 10/10 하루는 옛·새가 섞여 있어요."
-            >
-              새 랜딩 · 10/11 오전 9시~
+              측정 시작(10/11 리셋)부터
             </button>
             <button
               type="button" onClick={() => void load()} disabled={busy}
