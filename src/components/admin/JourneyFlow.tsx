@@ -209,6 +209,11 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
                     {b.shareOf.merged ? `${b.shareOf.label} — 결제 기록엔 길 구분이 없어요` : `${b.shareOf.label}의 ${ratePct(b.value, b.shareOf.of) ?? 0}%가 이 길`}
                   </text>
                 )}
+                {b.base != null && b.base > 0 && b.value > b.base && (
+                  <text x={labelX} y={b.y - 8} fontSize="11.5" className="fill-muted-foreground">
+                    {"↑ 앞 단계보다 많아요 — 다른 창(로그인 뒤·이어하기)에서 이어 온 사람이 섞였어요"}
+                  </text>
+                )}
                 {dp != null && dp > 0 && (
                   <text x={labelX} y={b.y - 8} fontSize="11.5"
                     className={b.worstHere ? "fill-destructive" : "fill-muted-foreground"} fontWeight={b.worstHere ? 700 : 400}>

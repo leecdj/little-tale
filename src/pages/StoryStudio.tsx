@@ -141,7 +141,7 @@ import { completedSceneIndex, sceneBgSrc, sceneBgSrcForScene } from "@/lib/scene
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { readPendingStoryStart } from '@/lib/pendingStoryStart';
-import { trackFunnel } from '@/lib/funnelClient';
+import { trackFunnel, funnelSentInSession } from '@/lib/funnelClient';
 import { isChatPaywallResponse } from "@/lib/chatPaywallResponse";
 import { ChatPaywall } from "@/components/ChatPaywall";
 import { useCreditBalance } from "@/hooks/useCreditBalance";
@@ -4050,7 +4050,9 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                 // 이동 자체를 막지 않도록 짧게(뜸 1박)만 기다린다.
                 // ⚠️ 타이머는 ref에 담아 언마운트에서 해제한다 — 정리 없이 두면 이 500ms 동안
                 //    브라우저 뒤로가기로 떠난 사용자를 고아 타이머가 미리보기로 되끌어온다.
-                trackFunnel("together_book_ready"); // 관리자 «손님 여정» 15분 갈래 — 1분 `quick_book_ready`의 짝
+                /* 관리자 «손님 여정» 15분 갈래 — 1분 `quick_book_ready`의 짝. 🔴 이 창에서 «15분 선택»을 거친 사람만 센다:
+                   카카오 인앱·로그인 뒤 새 창·책장 «이어하기»로 온 사람까지 세면 «15분 선택 1 → 도착 2»처럼 다음 칸이 더 커진다(편집장 실측 10/11). */
+                if (funnelSentInSession("together_mode_chosen")) trackFunnel("together_book_ready");
                 setBgmLeaving(true);
                 bgmLeaveTimerRef.current = window.setTimeout(() => {
                   bgmLeaveTimerRef.current = null;

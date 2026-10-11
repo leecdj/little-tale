@@ -325,6 +325,11 @@ export type ClientFunnelStage =
 
 const SENT_KEY_PREFIX = 'funnel_sent_';
 
+/** 이 창(세션)에서 그 단계를 이미 보냈나 — 다음 단계를 «앞 단계를 거친 사람만» 세게 할 때 쓴다(관리자 흐름도가 거꾸로 커지지 않게). */
+export function funnelSentInSession(stage: ClientFunnelStage): boolean {
+  try { return sessionStorage.getItem(SENT_KEY_PREFIX + stage) === '1'; } catch { return false; }
+}
+
 /**
  * 🔴 **세션을 기다리지 않는다** (2026-08-02 개정 — ADR-0031).
  *
