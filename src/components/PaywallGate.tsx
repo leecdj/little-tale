@@ -1,3 +1,4 @@
+import { TermsClickNotice } from "@/components/TermsConsent";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
@@ -108,6 +109,7 @@ export const PaywallCtaPanel = ({
   freePages,
   totalPages,
   onPayClick,
+  onSaveFree,
   compact,
   freeShots,
 }: {
@@ -117,6 +119,11 @@ export const PaywallCtaPanel = ({
   freePages: number;
   totalPages: number;
   onPayClick?: () => void;
+  /**
+   * [2026-10-11 편집장 «결제 없이 책장에 저장»] 로그인 안 한 부모의 초안 책 — 창을 닫으면 사라진다. 있으면 그 사실을 한 줄로
+   * 말하고 «카카오로 책장에 저장(무료)»을 준다(로그인만 하고 결제는 안 한다 · 무료 장까지 책장에 남는다).
+   */
+  onSaveFree?: () => void;
   freeShots?: readonly { page: number; url: string }[];
   compact?: boolean;
 }) => {
@@ -214,6 +221,19 @@ export const PaywallCtaPanel = ({
           한 번 결제 · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관 · 가족에게 링크 공유
         </span>
       </div>
+      {onSaveFree && (
+        <div className="flex flex-col items-center gap-1.5 border-t border-dashed border-border/80 pt-3 text-center">
+          <p className="text-[13px] text-muted-foreground break-keep">로그인하지 않으면 창을 닫을 때 이 책이 사라져요</p>
+          <button
+            type="button"
+            onClick={onSaveFree}
+            className="min-h-11 rounded-full px-4 text-sm font-bold text-foreground underline underline-offset-4 decoration-primary/60 hover:decoration-primary"
+          >
+            카카오로 책장에 저장 (무료)
+          </button>
+          <TermsClickNotice action="누르면" />
+        </div>
+      )}
     </div>
   );
 };

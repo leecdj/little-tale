@@ -52,6 +52,8 @@ export interface QuickBookDraft {
   storyBible: Json | null;
   artStyleIndex: number;
   characterUuid: string;
+  /** [2026-10-11] 15분 챗 초안의 대화 기록(초상 dataURL 뺀 것) — 책장 «이어하기»·조각 무대용. 1분 책은 없다. */
+  messages?: Json;
 }
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;

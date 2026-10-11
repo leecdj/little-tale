@@ -2478,6 +2478,56 @@ const PreviewStory = () => {
   const [quickAutoPayKey, setQuickAutoPayKey] = useState<CheckoutProductKey | null>(null);
   /** 초안 → DB 책 만들기가 진행 중인가(중복 생성 방지 — 아래 openPayModal의 A 분기 주석). */
   const quickPersistingRef = useRef(false);
+  /**
+   * 초안 책(DB 없음) → 로그인한 사람의 DB 책으로. 결제(«sheet» — 끝나면 결제 시트), 결제 없이 책장에 저장(«toast»),
+   * 로그인한 사람의 자동 저장(«quiet») 세 길이 같은 한 곳을 쓴다.
+   * 🔴 한 번만 — 업로드+DB 쓰기에 몇 초가 걸리는 동안 두 번째 탭이나 다른 effect가 겹치면 DB 책이 둘 생긴다(검수 지적).
+   *    그래서 진행 중 표식 + 초안을 **먼저 차지**한다(실패하면 되돌려 놓는다). 진행 중에 결제를 누르면 끝난 뒤 시트를 연다.
+   */
+  const payAfterPersistRef = useRef(false);
+  const persistDraftNow = async (quickDraft: NonNullable<ReturnType<typeof readQuickDraft>>, then: "sheet" | "toast" | "quiet"): Promise<boolean> => {
+    if (quickPersistingRef.current) { if (then === "sheet") payAfterPersistRef.current = true; return false; }
+    quickPersistingRef.current = true;
+    clearQuickDraft(sessionStorage);
+    let made: Awaited<ReturnType<typeof persistQuickDraft>> = null;
+    try {
+    made = await persistQuickDraft(
+      quickDraft,
+      (storyPayloadRef.current as { visualAnchorBible?: unknown } | null)?.visualAnchorBible as Parameters<typeof persistQuickDraft>[1],
+    );
+    } catch (e) {
+      console.error("[quick] 초안 저장 중 예외:", e); // 아래 !made 경로로 — 표식을 풀고 초안을 되돌린다
+    }
+    if (!made) {
+      saveQuickDraft(sessionStorage, quickDraft); // 다시 누르면 다시 시도할 수 있게 되돌린다
+      quickPersistingRef.current = false;
+      setQuickResuming(false);
+      const queuedBuy = payAfterPersistRef.current;
+      payAfterPersistRef.current = false; // 실패한 저장 뒤에 «나중에 저장 성공 → 묻지도 않은 결제 시트»가 열리지 않게
+      if (then !== "quiet" || queuedBuy) toast({ title: shell.saveBeforePayFailedTitle, description: shell.saveBeforePayFailedDesc, variant: "destructive" });
+      return false;
+    }
+    sessionStorage.setItem("dbStoryId", made.storyId);
+    markQuickParentBook(sessionStorage, made.storyId); // 이제 이 id의 책만 1분 책이다
+    /* 🔴 이 화면이 들고 있는 비블도 업로드한 주소로 바꾼다 — 안 바꾸면 뒤이은 비블 영속(`persistCastPortrait` 등)이
+       dataURL 초상으로 DB `story_bible`을 덮어쓴다(브라우저 실측 2026-10-09). */
+    const vab = (storyPayloadRef.current as { visualAnchorBible?: { visualAnchor?: { selectedImageUrl?: string } } } | null)?.visualAnchorBible;
+    if (made.portraitUrl && vab?.visualAnchor) vab.visualAnchor.selectedImageUrl = made.portraitUrl;
+    quickPersistingRef.current = false;
+    setQuickPayFlow(true);
+    /* 결제 없는 저장(«toast»·«quiet»)은 이미 받은 무료 장 글·그림을 지금 DB에 싣는다 — 안 실으면 책장에 «글 0장» 책이 서고
+       카드가 «챗 이어하기»로 오인된다(검수 지적). 결제 길은 결제 직전에 같은 함수가 돈다. */
+    if (then !== "sheet" && storyPages.some((p) => !!p.content?.trim())) void backupPagesBeforeCheckout(made.storyId) /* 글이 아직 없으면(카카오 복귀 직후) 뒤이은 장 저장 effect가 싣는다 — 제목이 서기 전 «내 동화책»으로 덮지 않게 */.catch((e) => console.warn("[quick] 무료 장 저장 실패:", e));
+    if (then === "sheet") {
+      setShowPayModal(true);
+      trackFunnel("paywall_shown", QUICK_PAYWALL_DEDUP);
+    } else if (then === "toast") {
+      toast({ title: shell.savedToLibraryTitle, description: shell.savedToLibraryDesc });
+    }
+    if (payAfterPersistRef.current) { payAfterPersistRef.current = false; if (then !== "sheet") { setShowPayModal(true); trackFunnel("paywall_shown", QUICK_PAYWALL_DEDUP); } }
+    return true;
+  };
+
   const openPayModal = () => {
     // 🔴 [감사 P0-5] 세션 해석이 끝나기 전에는 열지 않는다. `useAuth`는 loading 동안 user가
     // null이라 로그인 여부를 false로 계산하는데, 그 false를 믿고 열면 판정이 뒤집힌다.
@@ -2492,7 +2542,7 @@ const PreviewStory = () => {
     // returnTo로 넘겨 흐름을 끊지 않는다 — 책 id가 없으면 책장으로.
     /* [2026-10-09 부모 1분 모드(A)] 초안 책(DB 없음)이면 로그인 뒤 **이 책 화면으로** 돌아와 결제를 이어 연다 —
        세션 핸드오프·초안은 같은 탭의 OAuth 왕복을 넘어 살아 있다(`quickBookDraft` 머리말). 종전엔 책장으로 보냈다. */
-    if (quickPersistingRef.current) return; // 초안 저장 중 — 끝나면 그쪽이 시트를 연다
+    if (quickPersistingRef.current) { payAfterPersistRef.current = true; return; } // 초안 저장 중 — 끝나면 시트를 연다
     const quickDraft = !routeStoryId && !sessionStorage.getItem("dbStoryId") ? readQuickDraft(sessionStorage, Date.now()) : null;
     if (quickDraft) setQuickPayFlow(true);
     if (gate === "login" && quickDraft) {
@@ -2512,36 +2562,7 @@ const PreviewStory = () => {
          🔴 한 번만 — 업로드+DB 쓰기에 몇 초가 걸리는 동안 두 번째 탭(잠금 카드·하단 CTA)이나 «대기 중 결제» effect와
          «로그인 복귀» effect가 겹치면 DB 책이 둘 생기고, 늦게 끝난 쪽이 dbStoryId를 덮어 주문이 다른 책에 붙는다(검수 지적).
          그래서 진행 중 표식 + 초안을 **먼저 차지**한다(실패하면 되돌려 놓는다). */
-      if (quickPersistingRef.current) return;
-      quickPersistingRef.current = true;
-      clearQuickDraft(sessionStorage);
-      void (async () => {
-        let made: Awaited<ReturnType<typeof persistQuickDraft>> = null;
-        try {
-        made = await persistQuickDraft(
-          quickDraft,
-          (storyPayloadRef.current as { visualAnchorBible?: unknown } | null)?.visualAnchorBible as Parameters<typeof persistQuickDraft>[1],
-        );
-        } catch (e) {
-          console.error("[quick] 초안 저장 중 예외:", e); // 아래 !made 경로로 — 표식을 풀고 초안을 되돌린다
-        }
-        if (!made) {
-          saveQuickDraft(sessionStorage, quickDraft); // 다시 누르면 다시 시도할 수 있게 되돌린다
-          quickPersistingRef.current = false;
-          setQuickResuming(false);
-          toast({ title: shell.saveBeforePayFailedTitle, description: shell.saveBeforePayFailedDesc, variant: "destructive" });
-          return;
-        }
-        sessionStorage.setItem("dbStoryId", made.storyId);
-        markQuickParentBook(sessionStorage, made.storyId); // 이제 이 id의 책만 1분 책이다
-        /* 🔴 이 화면이 들고 있는 비블도 업로드한 주소로 바꾼다 — 안 바꾸면 뒤이은 비블 영속(`persistCastPortrait` 등)이
-           dataURL 초상으로 DB `story_bible`을 덮어쓴다(브라우저 실측 2026-10-09). */
-        const vab = (storyPayloadRef.current as { visualAnchorBible?: { visualAnchor?: { selectedImageUrl?: string } } } | null)?.visualAnchorBible;
-        if (made.portraitUrl && vab?.visualAnchor) vab.visualAnchor.selectedImageUrl = made.portraitUrl;
-        quickPersistingRef.current = false;
-        setShowPayModal(true);
-        trackFunnel("paywall_shown", QUICK_PAYWALL_DEDUP);
-      })();
+      void persistDraftNow(quickDraft, "sheet");
       return;
     }
     setShowPayModal(true);
@@ -2564,6 +2585,38 @@ const PreviewStory = () => {
    * [2026-10-09 부모 1분 모드(A)] 결제를 누른 채 로그인하러 갔다 돌아왔다(`?quickPay=1`) — 결제를 **이어서** 연다.
    * 한 번만(주소에서 표식을 걷는다). 로그인이 안 된 채 돌아왔으면(취소) 아무것도 안 한다 — 다시 누르면 된다.
    */
+  /**
+   * [2026-10-11 편집장 «결제 없이 책장에 저장»] 로그인 안 한 부모의 초안 책 — 잠금 카드의 «카카오로 책장에 저장(무료)».
+   * 카카오로 로그인만 하고 돌아오면(`?quickSave=1`) 아래 effect가 초안을 DB 책으로 만들어 책장에 넣는다(결제 없음).
+   */
+  const QUICK_SAVE_PARAM = "quickSave";
+  const canSaveFree = !authLoading && !isLoggedIn && !routeStoryId && !!readQuickDraft(sessionStorage, Date.now());
+  const saveToLibraryFree = () => {
+    void startKakaoForQuickPay(`/story-studio/preview?${QUICK_SAVE_PARAM}=1`).then((ok) => {
+      if (!ok) toast({ title: shell.kakaoStartFailedTitle, description: shell.kakaoStartFailedDesc, variant: "destructive" });
+    });
+  };
+  /**
+   * 로그인한 사람의 초안 책은 **결제를 기다리지 않고** 책장에 넣는다(종전엔 «결제하기»를 눌러야 DB 책이 생겨, 무료 장만 보고 나가면 사라졌다).
+   * 무료 장 글이 선 뒤에 한 번 — 생성 중간에 dbStoryId가 바뀌어 흐름이 갈리지 않게. 결제 복귀(`?quickPay=1`)는 결제 쪽이 맡는다.
+   */
+  const autoSaveDoneRef = useRef(false);
+  const freeTextReady = storyPages.some((p) => !!p.content?.trim());
+  useEffect(() => {
+    if (autoSaveDoneRef.current || authLoading || !isLoggedIn || routeStoryId) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has(QUICK_RESUME_PAY_PARAM)) return;
+    const fromSaveButton = params.has(QUICK_SAVE_PARAM);
+    if (!fromSaveButton && !freeTextReady) return;
+    if (sessionStorage.getItem("dbStoryId")) return;
+    const draft = readQuickDraft(sessionStorage, Date.now());
+    if (!draft) return;
+    autoSaveDoneRef.current = true;
+    if (fromSaveButton) navigate(window.location.pathname, { replace: true });
+    void persistDraftNow(draft, fromSaveButton ? "toast" : "quiet");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, isLoggedIn, freeTextReady]);
+
   const quickResumeDoneRef = useRef(false);
   useEffect(() => {
     if (quickResumeDoneRef.current || authLoading || !isLoggedIn) return;
@@ -3878,6 +3931,7 @@ const PreviewStory = () => {
                             characterName={characterName}
                             freeShots={freeShots}
                             onPayClick={() => openPayModal()}
+                            onSaveFree={canSaveFree ? saveToLibraryFree : undefined}
                             onRetry={page.imagePrompt ? () => retryPageImage(page.number, page.imagePrompt) : undefined}
                             milliSpot={milli.spotFor(page.number)}
                             milliFound={milli.isFound(page.number)}
@@ -3911,6 +3965,7 @@ const PreviewStory = () => {
                             storyTitle={storyTitle}
                             freeShots={freeShots}
                             onPayClick={() => openPayModal()}
+                            onSaveFree={canSaveFree ? saveToLibraryFree : undefined}
                             /* 🔴 조판이 이 값에 비례한다(`bookTypeScale.ts`) — 안 넘기면 리프가 작아질 때
                                   글이 상자를 넘어 스크롤이 생긴다(리프 508에서 2.71% 실측). */
                             leafPx={bookWidth}

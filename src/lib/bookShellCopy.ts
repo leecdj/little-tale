@@ -40,6 +40,11 @@ export type BookShellCopy = {
   myStorybook: string;
   /** [2026-10-09 부모 1분 모드] 결제 직전 초안 책을 DB에 저장하지 못했을 때(다시 누르면 된다). */
   saveBeforePayFailedTitle: string;
+  /** [2026-10-11] 결제 없이 책장에 저장 — 저장됨 안내 · 카카오로 못 떠남 */
+  savedToLibraryTitle: string;
+  savedToLibraryDesc: string;
+  kakaoStartFailedTitle: string;
+  kakaoStartFailedDesc: string;
   saveBeforePayFailedDesc: string;
   /** [2026-10-09 부모 1분 모드] 로그인 안 한 채 무료 5장 끝에서 — 결제 전에 로그인이 필요하다고 먼저 알린다. */
   quickLockTitle: string;
@@ -126,6 +131,10 @@ export type BookShellCopy = {
 const KO: BookShellCopy = {
   myStorybook: "나만의 동화책",
   saveBeforePayFailedTitle: "잠시 후 다시 눌러 주세요",
+  savedToLibraryTitle: "내 책장에 저장했어요",
+  savedToLibraryDesc: "무료 장까지 열려 있어요. 결제하면 전체가 열려요.",
+  kakaoStartFailedTitle: "카카오로 가지 못했어요",
+  kakaoStartFailedDesc: "잠시 뒤 다시 눌러 주세요.",
   saveBeforePayFailedDesc: "동화책을 저장하지 못했어요",
   quickLockTitle: "남은 이야기와 대화 카드는 결제하면 열려요",
   quickLockBody: "결제하려면 로그인이 필요해요. 만든 동화는 그대로 이어져요.",
@@ -174,6 +183,10 @@ const KO: BookShellCopy = {
 const EN: BookShellCopy = {
   myStorybook: "My Storybook",
   saveBeforePayFailedTitle: "Please tap again in a moment",
+  savedToLibraryTitle: "Saved to your library",
+  savedToLibraryDesc: "The free pages are open. Buy to open the whole book.",
+  kakaoStartFailedTitle: "Couldn’t open Kakao",
+  kakaoStartFailedDesc: "Please tap again in a moment.",
   saveBeforePayFailedDesc: "We couldn't save your storybook",
   quickLockTitle: "The rest of the story and the talk cards open after purchase",
   quickLockBody: "Please log in to purchase. Your storybook will be right here.",

@@ -4015,7 +4015,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                  */
                 if (draftModeRef.current === "draft" && !dbStoryIdRef.current && customCharacter) {
                   const avatar = (customCharacter as { avatarImageUrl?: string }).avatarImageUrl;
-                  saveQuickDraft(sessionStorage, {
+                  const draftBase = {
                     savedAt: Date.now(), title: finalTitle, theme: storyTheme, language: storyLanguage || 'ko', variationSeed,
                     character: { ...customCharacter, avatarImageUrl: avatar?.startsWith('data:') ? undefined : avatar } as unknown as Record<string, unknown>,
                     answers: answers as unknown as Json,
@@ -4024,7 +4024,11 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
                     storyBible: stripVisualAnchorDataUrl(visualAnchorBibleRef.current ?? null) as unknown as Json | null, // 1분 초안과 같이 «시각 비블»(초상·화풍)
                     artStyleIndex: portraitStyleIdxRef.current ?? 0,
                     characterUuid: portraitUuidRef.current,
-                  });
+                  };
+                  // 대화 기록도 책장에 같이(초상 dataURL 제외). 세션 용량이 넘치면 기록 없이라도 초안은 남긴다 — 없으면 결제가 책장으로 새서 책을 잃는다.
+                  if (!saveQuickDraft(sessionStorage, { ...draftBase, messages: stripDataUrlPortraits(messages) as unknown as Json })) {
+                    saveQuickDraft(sessionStorage, draftBase);
+                  }
                 }
                 setIsLoading(false);
                 // [감사 P0-1] 무대 BGM 페이드 브리지 — 여기서 곧바로 이동하면 언마운트 cleanup이

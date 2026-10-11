@@ -40,7 +40,7 @@ export async function persistQuickDraft(
     theme: draft.theme,
     language: draft.language,
     characterData: { ...draft.character, ...(portraitUrl ? { avatarImageUrl: portraitUrl } : {}) } as unknown as Json,
-    messages: [] as unknown as Json,
+    messages: (draft.messages ?? []) as unknown as Json,
     answers: draft.answers,
     currentQuestion: 10,
     storyBible: bible as unknown as Json,
