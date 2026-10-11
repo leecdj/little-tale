@@ -182,17 +182,21 @@ export default function QuestHome() {
   }, []);
   /* 다른 화면 상단바 «동화책 만들기»는 `/#create`로 보낸다 — 여기서는 바로 ★1을 연다. */
   useEffect(() => {
-    if (window.location.hash === '#create') { startedRef.current = false; go(1); }
+    if (window.location.hash === '#create') { startedRef.current = false; setPreMode(null); go(1); }
   }, [go]);
 
-  const openQuest = (m: 'quick' | 'together' | null = null) => { trackFunnel('landing_cta_clicked'); startedRef.current = false; setPreMode(m); go(1); };
+  const openQuest = (m: 'quick' | 'together' | null = null) => {
+    trackFunnel('landing_cta_clicked');
+    if (m) trackFunnel(m === 'quick' ? 'landing_cta_quick' : 'landing_cta_together');
+    startedRef.current = false; setPreMode(m); go(1);
+  };
   const pickTheme = (v: string) => {
     trackFunnel('creation_form_started');
     if (v !== theme) setPlace(null);
     setTheme(v);
     window.setTimeout(() => go(2), 260);
   };
-  const pickPlace = (i: number) => { setPlace(i); window.setTimeout(() => go(3), 260); };
+  const pickPlace = (i: number) => { trackFunnel('quest_place_picked'); setPlace(i); window.setTimeout(() => go(3), 260); };
   /* [2026-10-11 편집장 피드백 «작은 폰에서 사진을 넣으면 이름 칸이 겹쳐 다음으로 안 넘어가는 것 같다»]
      이름 칸은 주인공을 고른 뒤 아래에 펼쳐진다 — 작은 폰에선 화면 밖이라 «다음»만 보였다.
      펼침(0.45s)이 끝나면 이름 칸을 화면 가운데로 끌어온다. */
@@ -236,6 +240,7 @@ export default function QuestHome() {
   const pickMode = (m: 'quick' | 'together') => {
     if (startedRef.current) return;
     startedRef.current = true;
+    if (preMode && preMode !== m) trackFunnel('quest_mode_switched');
     /* iOS는 소리를 탭 그 순간에만 열어 준다 — 랜딩 1분/15분 버튼과 같은 자리. */
     unlockAudioOnGesture();
     setMode(m);
@@ -247,7 +252,7 @@ export default function QuestHome() {
     later(() => startRef.current(theme, lang, character, m, place ?? undefined), reduceMotion() ? 300 : 1500);
   };
 
-  const onStepCta = () => { if (screen === 3) { if (!nameOk) { shake(); return; } go(4); } };
+  const onStepCta = () => { if (screen === 3) { if (!nameOk) { shake(); return; } trackFunnel('quest_hero_done'); go(4); } };
   const back = () => { if (screen >= 1 && screen <= 4) go((screen - 1) as Screen); };
 
   /* 이름을 처음 채운 순간 버튼이 살짝 튀어오른다. */

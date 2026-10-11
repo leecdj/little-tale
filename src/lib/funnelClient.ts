@@ -24,6 +24,15 @@ export type ClientFunnelStage =
   | 'landing_view'
   /** [2026-10-08] 랜딩 첫 화면 시작 버튼 클릭(서버 `clientFunnelStages.ts`와 같은 이름). */
   | 'landing_cta_clicked'
+  /**
+   * [2026-10-11 별 퀘스트 계측] 어느 랜딩 버튼으로 들어왔나(«1분 만에 만들기» / «아이와 함께 15분») · ★2 장소 고름 · ★3 주인공·이름 «다음» ·
+   * ★4에서 들어온 버튼과 다른 길을 고름. ★1 = `creation_form_started`, ★4 = `story_start_clicked`. 서버 `clientFunnelStages.ts`의 같은 블록.
+   */
+  | 'landing_cta_quick'
+  | 'landing_cta_together'
+  | 'quest_place_picked'
+  | 'quest_hero_done'
+  | 'quest_mode_switched'
   /** [2026-10-09 정합 감사] 10초 머묾 또는 첫 화면 아래로 스크롤 — 서버 `clientFunnelStages.ts`의 같은 블록 주석. */
   | 'landing_engaged'
   /** [2026-10-09] 샘플 동화책을 열었다. */

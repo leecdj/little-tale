@@ -28,6 +28,17 @@ export const CLIENT_FUNNEL_STAGES = [
    */
   "landing_cta_clicked",
   /**
+   * [2026-10-11 별 퀘스트 계측 — 편집장 «1분/15분은 랜딩 버튼에서도, 마지막 ★4에서도 고르는데 다 합쳐져 있다 · 4단계 어디서 그만두나 안 보인다»]
+   * landing_cta_quick / landing_cta_together = 어느 랜딩 버튼으로 퀘스트를 열었나(상단 «만들기» 등 그 외 입구는 landing_cta_clicked만).
+   * quest_place_picked = ★2 장소 고름 · quest_hero_done = ★3 주인공·이름을 정하고 «다음» · quest_mode_switched = ★4에서 들어온 버튼과 다른 길을 고름.
+   * ★1 = creation_form_started, ★4 = story_start_clicked(+ quick/together_mode_chosen).
+   */
+  "landing_cta_quick",
+  "landing_cta_together",
+  "quest_place_picked",
+  "quest_hero_done",
+  "quest_mode_switched",
+  /**
    * [2026-10-09 데이터 정합 감사] 랜딩 **안쪽**의 세 칸 — 방문과 시작 버튼 사이가 통째로 비어 있었다.
    * 광고 방문 99%가 시작을 안 누르는데, «바로 나갔나 / 둘러보다 나갔나 / 데모까지 보고 나갔나»를
    * 가를 수 없어 처방(첫 화면 vs 데모 vs 폼)을 못 정했다.

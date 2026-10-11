@@ -36,7 +36,7 @@ import {
   type MarketRow, type QualityStats, type QuestionRow, type Range, type SourceFunnelRow, type ThemeRow,
   type UnitEconomics, type UserStats, type Verdict,
 } from '@/lib/adminDashboard';
-import { biggestDropoff, funnelChainRows, funnelSideRows, FUNNEL_CHAIN, FUNNEL_CHAIN_QUICK, withQuickPaywallSeen } from '@/lib/funnelChain';
+import { biggestDropoff, funnelChainRows, funnelSideRows, FUNNEL_CHAIN, FUNNEL_CHAIN_QUEST, FUNNEL_CHAIN_QUICK, withQuickPaywallSeen } from '@/lib/funnelChain';
 import { groupByChannel, measuredSteps, rowBottleneck, startRate, adKpis, MIN_VISITS_FOR_VERDICT } from '@/lib/sourceFunnel';
 import { rankBarSort, rankBarTop, rankBarWidth } from '@/lib/rankBars';
 import { shouldRefetchOnReturn } from '@/lib/adminRefresh';
@@ -694,6 +694,7 @@ const AdminDashboard = () => {
   const drop = useMemo(() => biggestDropoff(funnel), [funnel]);
   const funnelQuick = useMemo(() => withQuickPaywallSeen(funnel), [funnel]);
   const dropQuick = useMemo(() => biggestDropoff(funnelQuick, FUNNEL_CHAIN_QUICK), [funnelQuick]);
+  const dropQuest = useMemo(() => biggestDropoff(funnel, FUNNEL_CHAIN_QUEST), [funnel]);
   const funnelTotal = (stage: string) => funnel.find((r) => r.stage === stage)?.total ?? 0;
   const sourceGroups = useMemo(() => groupByChannel(sources), [sources]);
   const sourceMeasured = useMemo(() => measuredSteps(sources), [sources]);
@@ -821,7 +822,7 @@ const AdminDashboard = () => {
               aria-pressed={from === CLEAN_SINCE}
               title="10/10에 숫자를 0부터 다시 셉니다(광고 시험 측정 시작)"
             >
-              측정 시작(10/10)부터
+              측정 시작 · 10/10 오전 9시~
             </button>
             <button
               type="button" onClick={() => { setFrom(NEW_LANDING_SINCE); setTo(todayUtc()); }}
@@ -831,7 +832,7 @@ const AdminDashboard = () => {
               aria-pressed={from === NEW_LANDING_SINCE}
               title="10/11 00:12에 새 랜딩이 본 주소가 됐습니다. 10/11 하루(한국 오전 9시 시작)부터는 전부 새 랜딩 숫자예요. 10/10 하루는 옛·새가 섞여 있어요."
             >
-              새 랜딩(10/11)부터
+              새 랜딩 · 10/11 오전 9시~
             </button>
             <button
               type="button" onClick={() => void load()} disabled={busy}
@@ -1060,7 +1061,15 @@ const AdminDashboard = () => {
           title="손님이 지나가는 순서" range={rangeLabel}
           note="한 사람을 한 번만 셉니다. 칸 사이 숫자는 그 사이에서 그만둔 비율이에요. 두 입구를 따로 줄 세웁니다 — 섞으면 가짜 구멍이 생겨요. 결제 시작·완료는 두 길 합계이고, 입구 선택 칸은 10/9부터 셉니다."
         >
-          <p className="mb-1 text-xs font-bold text-foreground">1분 길 — 부모가 골라 바로 받기</p>
+          {/* [2026-10-11 편집장 «4단계 어디서 그만두나 · 1분/15분이 랜딩 버튼과 ★4에서 섞여 있다»] 두 길이 갈리기 전의 별 퀘스트 네 걸음. */}
+          <p className="mb-1 text-xs font-bold text-foreground">별 퀘스트 네 걸음 — 두 길이 갈리기 전</p>
+          <FunnelBars rows={funnel} worst={dropQuest} chain={FUNNEL_CHAIN_QUEST} showSides={false} />
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground break-keep">
+            들어온 버튼: «1분» {funnelTotal('landing_cta_quick')} · «15분» {funnelTotal('landing_cta_together')} · 그 외(상단 «만들기» 등) {Math.max(0, funnelTotal('creation_form_started') - funnelTotal('landing_cta_quick') - funnelTotal('landing_cta_together'))}
+            {' '}→ ★4에서 고름: 1분 {funnelTotal('quick_mode_chosen')} · 15분 {funnelTotal('together_mode_chosen')} · 들어온 버튼과 다르게 고름 {funnelTotal('quest_mode_switched')}.
+            ★2·★3·들어온 버튼은 10/11부터 셉니다.
+          </p>
+          <p className="mb-1 mt-4 text-xs font-bold text-foreground">1분 길 — 부모가 골라 바로 받기</p>
           <FunnelBars rows={funnelQuick} worst={dropQuick} chain={FUNNEL_CHAIN_QUICK} showSides={false} />
           <p className="mb-1 mt-4 text-xs font-bold text-foreground">15분 길 — 아이와 챗으로 만들기</p>
           <FunnelBars rows={funnel} worst={drop} />

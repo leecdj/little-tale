@@ -66,6 +66,20 @@ export const FUNNEL_CHAIN: readonly string[] = [
   'payment_confirmed',
 ];
 
+/**
+ * [2026-10-11 편집장 «4단계 만들 때 어디서 그만두나 안 보인다»] 별 퀘스트 네 걸음 — 두 길이 **갈리기 전**의 공통 구간.
+ * ★1 = 주제(`creation_form_started`) · ★2 = 장소 · ★3 = 주인공·이름 «다음» · ★4 = 1분/15분 고름(`story_start_clicked`).
+ * `landing_cta_clicked`는 차례가 아니다 — 다른 화면 상단 «만들기»(`/#create`)는 버튼 없이 ★1로 바로 온다.
+ * ★2·★3은 2026-10-11부터 셌다 — 그 전이 섞인 구간에선 «★1 → ★2»가 가짜 구멍으로 뜬다.
+ */
+export const FUNNEL_CHAIN_QUEST: readonly string[] = [
+  'landing_view',
+  'creation_form_started',
+  'quest_place_picked',
+  'quest_hero_done',
+  'story_start_clicked',
+];
+
 /** 1분 길의 «결제창 봄» — 로그인 전(`quick_lock_shown`)과 로그인 뒤(`paywall_shown`)를 합친 화면 전용 칸(클라가 세션에 하나만 보낸다). */
 export const QUICK_PAYWALL_SEEN = 'quick_paywall_seen';
 
