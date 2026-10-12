@@ -16,8 +16,11 @@ import type { AdColumn } from './adFunnelCost';
 export const LANDING_VERSIONS: readonly { id: string; since: string; note: string }[] = [
   { id: 'L6', since: '2026-10-12T21:20:00+09:00', note: '광고 첫 줄을 랜딩 맨 위에 · 17~21시엔 수십 번 바뀜(T6는 이 버전으로 묶음)' },
   { id: 'L7', since: '2026-10-12T23:45:00+09:00', note: '대화 카드 «위로해 준 적 있어?» · 1분 주황 카드 · 데스크탑 가격 칸 버튼' },
+  /** 같은 시기 동시에 도는 «메시지 다른 판» — 광고 링크 `?lp=e`(`landingVariant.ts`). */
+  { id: 'L7E', since: '2026-10-13T02:00:00+09:00', note: '엄마표 영어 메시지 판(?lp=e) · 1분 책은 영어로' },
 ];
-export const CURRENT_LANDING = LANDING_VERSIONS[LANDING_VERSIONS.length - 1].id;
+/** 꼬리표 없는 기본 랜딩 — 광고 이름 예시에 쓴다. */
+export const CURRENT_LANDING = 'L7';
 
 /** 이름 규칙 전에 건 광고 — 꼬리표로 랜딩 버전을 정한다. */
 const LEGACY_LANDING: Record<string, string> = { t6a: 'L6', t6m: 'L6' };

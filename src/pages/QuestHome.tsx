@@ -23,7 +23,8 @@ import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelCli
 import { warmChildPhotoGpu } from '@/lib/childPhotoBase';
 import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
-import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
+import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_KO_ENGLISH, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
+import { readLandingVariant, type LandingVariant } from '@/lib/landingVariant';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
 import { STORY_THEMES } from '@/lib/storyThemes';
 import { cn } from '@/lib/utils';
@@ -150,7 +151,10 @@ export default function QuestHome() {
     html.setAttribute('translate', 'no');
     return () => { html.setAttribute('lang', prevLang ?? 'ko'); html.removeAttribute('translate'); };
   }, [lang]);
-  const c = QUEST_COPY[lang];
+  /* [2026-10-13] `?lp=e` 광고로 온 손님 = «엄마표 영어» 판(L7E). 한국어 화면일 때만 문구를 덮는다. */
+  const [variant] = useState<LandingVariant>(() => readLandingVariant());
+  const englishLp = variant === 'english' && lang === 'ko';
+  const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : QUEST_COPY[lang];
   /* [2026-10-11] 첫 화면 제목 실험(`landing_headline`) — 계측 `variant`와 같은 함수로 군을 읽는다(화면과 집계가 어긋나지 않게). */
   const [headArm] = useState(() => experimentArm());
   const heroTitle = headArm === 't2' ? c.heroTitleT2 : c.heroTitle;
@@ -315,7 +319,9 @@ export default function QuestHome() {
     later(() => go(5), 220);
     later(() => confetti(fxRef.current), 380);
     /* 별이 터지는 것을 보여 준 뒤 기존 길로 넘긴다(1분 = 대기 화면, 15분 = 챗). 고른 무대 = 배경 번호. 책 언어 = 고른 언어. */
-    later(() => startRef.current(theme, lang, character, m, place ?? undefined), reduceMotion() ? 300 : 1500);
+    /* 영어 판(L7E)에서 1분을 고르면 책은 영어로 — 화면은 한국어 그대로. 15분은 아이와 말로 주고받으니 화면 언어대로. */
+    const bookLang: QuestLang = englishLp && m === 'quick' ? 'en' : lang;
+    later(() => startRef.current(theme, bookLang, character, m, place ?? undefined), reduceMotion() ? 300 : 1500);
   };
 
   const onStepCta = () => { if (screen === 3) { if (!nameOk) { shake(); return; } trackFunnel('quest_hero_done'); go(4); } };
@@ -406,11 +412,11 @@ export default function QuestHome() {
             <p className="qh-body">{c.samplesSub}</p>
             <div className="qh-books">
               {/* [2026-10-12 편집장] «성 꼭대기의 아기 별»(magic-s3B)은 맨 오른쪽 끝으로. */}
-              {[...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id !== 'magic-s3B'), ...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id === 'magic-s3B')].map((b) => (
+              {(englishLp ? [...SAMPLE_BOOKS.slice(0, 3)].sort((x, y) => Number(y.language === 'en') - Number(x.language === 'en')) : [...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id !== 'magic-s3B'), ...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id === 'magic-s3B')]).map((b) => (
                 <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={c.sampleOpen(b.title)}>
                   <img src={b.coverThumbUrl} alt="" />
                   {/* 다른 언어 샘플은 제목 대신 «영어로도 만들 수 있어요» — 한국어 화면에 영어 제목이 튀지 않게. */}
-                  <span>{b.language === lang ? b.title : c.otherLangSample}</span>
+                  <span>{b.language === lang || (englishLp && b.language === 'en') ? b.title : c.otherLangSample}</span>
                 </button>
               ))}
             </div>

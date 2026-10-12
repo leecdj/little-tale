@@ -189,3 +189,19 @@ export const QUEST_LEARN: Record<QuestLang, Record<string, string>> = {
     nature: 'Caring for\nlittle creatures',
   },
 };
+
+/**
+ * [2026-10-13 편집장 «영어를 앞세운 랜딩 메시지 — 제품은 그대로»] `?lp=e` 판(L7E)에서 한국어 화면 위에 덮어쓰는 문구.
+ * 여기 없는 말은 기본 랜딩 그대로. 행동 변화를 단정하지 않는다(«~해요» 대신 «궁금해해요» 수준).
+ */
+export const QUEST_COPY_KO_ENGLISH = {
+  heroAdLine: '엄마표 영어, 이렇게 시작해요',
+  heroTitle: ['우리 아이가 주인공인', '영어 동화로 들려주세요'],
+  heroBody: ['영어 문장은 소리로 읽어 줘서 발음 걱정 없어요'],
+  ctaQuickSub: '부모님이 만들어 오늘 밤 영어로 읽어요',
+  probTitle: ['영어책 읽어 주기,', '오래 못 가죠?'],
+  probAsk: '이 책 또 읽을까?',
+  probAnswer: '싫어, 재미없어!',
+  probBody: ['그런데 내가 주인공인 영어 동화라면 달라요.', '내 이름이 나오는 이야기라', '아이가 더 궁금해해요.'],
+  waysQuick: ['부모님 혼자 · 1분', '바로 만들기', '주제·주인공만 고르면 오늘 밤 영어 동화로 읽어요'],
+} as const;
