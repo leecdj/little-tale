@@ -22,7 +22,8 @@ export const LANDING_VERSIONS: readonly { id: string; since: string; lp: string 
   { id: 'L7', since: '2026-10-12T23:45:00+09:00', lp: null, label: 'A 가치 랜딩', note: '«잔소리 대신, 아이가 주인공인 동화로» · 대화 카드 «위로해 준 적 있어?» · 1분 주황 카드' },
   /** 같은 시기 동시에 도는 «메시지 다른 판» — 광고 링크 `?lp=e`(`landingVariant.ts`). */
   { id: 'L7E', since: '2026-10-13T02:00:00+09:00', lp: 'e', label: 'B 엄마표 영어 랜딩 (옛판)', note: '«영어 선생님 안 해도 돼요 · 집에서 영어랑 친해져요» · 오늘 밤 이렇게 써요 3단계 · 1분 책은 영어로' },
-  { id: 'L8E', since: '2026-10-13T02:10:00+09:00', lp: 'e', label: 'B 엄마표 영어 랜딩', note: 'L7E + 대화 카드 «책 속에서 내가 한 영어, 친구한테도» (Are you okay?) · 엄마표 영어 질문 3개' },
+  { id: 'L8E', since: '2026-10-13T02:10:00+09:00', lp: 'e', label: 'B 엄마표 영어 랜딩 (옛판)', note: 'L7E + 대화 카드 «책 속에서 내가 한 영어, 친구한테도» (Are you okay?) · 엄마표 영어 질문 3개' },
+  { id: 'L9E', since: '2026-10-13T02:30:00+09:00', lp: 'e', label: 'B 엄마표 영어 (영어 전용)', note: '«아이가 주인공인 영어 동화로, 집에서 영어랑 친해져요» · 샘플 → 두 방법 → 영어로 듣고 고르기 → 엄마 질문 카드 · 1분·15분 모두 영어 책 · English 이름표' },
 ];
 /** 꼬리표 없는 기본 랜딩 — 광고 이름 예시에 쓴다. */
 export const CURRENT_LANDING = 'L7';

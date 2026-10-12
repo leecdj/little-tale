@@ -49,6 +49,14 @@ const HERO_IMG = '/assets/sample-books/magic-s0B/p02.webp'; // [2026-10-11 편�
 /** 히어로 그림의 주인공을 그린 «사진» — 지어낸 샘플 아이(`HeroTalkCard`의 `SAMPLE_KID_FACE`와 같은 파일). */
 const SAMPLE_FACE = '/assets/sample-books/sample-kid-face.webp';
 const STORY_IMG = '/assets/sample-books/magic-s0B/p03.webp';
+
+/** [2026-10-13] 엄마표 영어 판 — 따옴표 “…” 안 영어를 책 글씨(EN 표시)로 갈라 보인다. 한국어는 그대로. */
+function enMark(text: string) {
+  return text.split(/(“[^”]*”)/).map((part, i) => (part.startsWith('“') ? <span key={i} className="qh-en">{part.slice(1, -1)}</span> : part));
+}
+function linesEn(arr: readonly string[]) {
+  return arr.flatMap((t, i) => [i ? ' ' : null, <span key={t} className="qh-ln">{enMark(t)}</span>]);
+}
 const sceneImg = (theme: string, i: number) => `/assets/scenes/${theme}-s${i}-g0-a2.webp`;
 
 const FAQ_KO: { q: string; a: string }[] = [
@@ -71,9 +79,8 @@ const FAQ_KO: { q: string; a: string }[] = [
 ];
 /** [2026-10-13 벤치마크 «엄마 부담부터 덜어 준다»] 엄마표 영어 판(L8E)에서만 앞에 붙는 질문 — 답은 제품이 지금 하는 것만. */
 const FAQ_KO_ENGLISH: { q: string; a: string }[] = [
-  { q: '영어를 못해도 되나요?', a: '네. 영어 문장은 책이 소리 내어 읽어 줘요. 부모님은 옆에서 같이 듣고, 다 읽은 뒤 대화 카드로 한두 마디 나누면 돼요.' },
-  { q: '몇 살 아이에게 맞나요?', a: '부모님이 만들어 읽어 주는 1분 책은 4~8세에게 잘 맞고, 더 어린 아이도 같이 들을 수 있어요. 영어 책은 쉬운 영어로 나와요.' },
-  { q: '같은 책을 또 읽어도 되나요?', a: '네. 내 책장에 남아 언제든 다시 읽고 목소리로 들을 수 있어요. 같은 책을 여러 번 들을수록 표현이 익숙해져요.' },
+  { q: '영어를 잘 못해도 되나요?', a: '네. 밀리와 책이 영어로 들려주고, 아이는 그림을 눌러 고르면 돼요. 부모님은 옆에서 같이 듣고, 다 읽은 뒤 대화 카드로 한두 마디 나누면 돼요.' },
+  { q: '몇 살 아이에게 맞나요?', a: '아이가 직접 만들면 4~8세에게 가장 잘 맞아요. 부모님이 만들어 읽어 주면 더 어린 아이도 즐길 수 있어요. 영어 책은 쉬운 영어로 나와요.' },
 ];
 const FAQ_EN: { q: string; a: string }[] = [
   { q: 'What is free, and when do I pay?', a: `The book preview is free. If you like it, open every page for ${DIGITAL_PRICE_LABEL} — with read-aloud, saving to your library and the heart questions.` },
@@ -325,8 +332,8 @@ export default function QuestHome() {
     later(() => go(5), 220);
     later(() => confetti(fxRef.current), 380);
     /* 별이 터지는 것을 보여 준 뒤 기존 길로 넘긴다(1분 = 대기 화면, 15분 = 챗). 고른 무대 = 배경 번호. 책 언어 = 고른 언어. */
-    /* 영어 판(L7E)에서 1분을 고르면 책은 영어로 — 화면은 한국어 그대로. 15분은 아이와 말로 주고받으니 화면 언어대로. */
-    const bookLang: QuestLang = englishLp && m === 'quick' ? 'en' : lang;
+    /* [2026-10-13 편집장 «B는 영어 전용 제품»] 영어 판에선 1분·15분 모두 영어 책(15분은 밀리 말·카드·게임까지 영어) — 부모 화면은 한국어 그대로. */
+    const bookLang: QuestLang = englishLp ? 'en' : lang;
     later(() => startRef.current(theme, bookLang, character, m, place ?? undefined), reduceMotion() ? 300 : 1500);
   };
 
@@ -348,12 +355,39 @@ export default function QuestHome() {
 
   const scr = (n: Screen) => cn('qh-scr', screen === n && 'on', screen > n && 'left');
   const tab = (n: Screen) => (screen === n ? 0 : -1);
-  const faq = lang === 'en' ? FAQ_EN : englishLp ? [...FAQ_KO_ENGLISH, ...FAQ_KO.filter((f) => !f.q.startsWith('어떤 연령대'))] : FAQ_KO;
+  const faq = lang === 'en' ? FAQ_EN : englishLp ? [...FAQ_KO_ENGLISH, FAQ_KO[0]] : FAQ_KO;
   const [q1a, q1b, q1c] = c.q1;
   const [q2a, q2b, q2c] = c.q2(theme ? themeName(theme) : '');
   const [q3a, q3b, q3c] = c.q3;
   const [q4a, q4b, q4c] = c.q4;
   const [doneA, doneB] = c.done(name.trim() || c.kid);
+
+  /* [2026-10-13] «두 가지 방법» — A는 대화 카드 다음, B(엄마표 영어)는 샘플 바로 다음(편집장 2차 순서). */
+  const waysSection = (
+    <>
+        {/* [2026-10-12 편집장 고르기 D1] «두 가지 방법» — 1분(부모님 혼자 · 짧게) + 15분(아이와 함께 · 밀리 질문과 실제 그림 카드). 게임 화면은 넣지 않는다. */}
+        <section className={cn('qh-sec qh-sky qh-ways', englishLp ? 'qh-sky-2' : 'qh-sky-4')}>
+          <div className="qh-wrap">
+            <h2 className="qh-h2">{lines(c.waysTitle)}</h2>
+            <button type="button" className="qh-way qh-way-quick" onClick={() => openQuest('quick')}>
+              <span><small>{c.waysQuick[0]}</small><b>{c.waysQuick[1]}</b>{c.waysQuick[2] && <em>{c.waysQuick[2]}</em>}</span>
+              <i aria-hidden>›</i>
+            </button>
+            <button type="button" className="qh-way qh-way-together" onClick={() => openQuest('together')}>
+              {/* [2026-10-12 편집장 «15분 밑 «같이 만들기» 중복 별로 · 두 카드 다 오른쪽 화살표»] */}
+              <span className="qh-way-head"><span><small>{c.waysTogether[0]}</small><b>{c.waysTogether[1]}</b>{c.waysTogether[2] && <em>{c.waysTogether[2]}</em>}</span><i aria-hidden>›</i></span>
+              {!englishLp && <span className="qh-way-demo" aria-hidden>
+                <span className="qh-way-q"><span>{c.waysAsk}</span></span>
+                <span className="qh-way-cards">
+                  <span className="on"><img src="/assets/sample-books/adventure-s3B/p01.webp" alt="" loading="lazy" />{c.waysPick[0]}</span>
+                  <span><img src="/assets/sample-books/adventure-s3B/p02.webp" alt="" loading="lazy" />{c.waysPick[1]}</span>
+                </span>
+              </span>}
+            </button>
+          </div>
+        </section>
+    </>
+  );
 
   return (
     <div className="qh" lang={lang}>
@@ -361,12 +395,14 @@ export default function QuestHome() {
       <div className="qh-page" aria-hidden={questOpen} ref={pageRef}>
         <header className="qh-head">
           <div className="qh-head-l">
-            <span className="qh-logo">Little Tale</span>
+            <span className="qh-logo">Little Tale</span>{englishLp && <span className="qh-brandtag" lang="en">{QUEST_COPY_KO_ENGLISH.brandTag}</span>}
             <a className="qh-ig" href={BUSINESS_INFO.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={c.instaAria}>
               <Instagram className="h-5 w-5" strokeWidth={1.75} aria-hidden />
             </a>
           </div>
           <div className="qh-head-r">
+            {/* [2026-10-13] B 판(영어 전용)은 언어 전환을 숨긴다 — 부모 화면은 한국어, 책은 영어로 정해져 있다. */}
+            {!englishLp && (
             <div className="qh-lang" role="radiogroup" aria-label="언어 / Language">
               {(['ko', 'en'] as const).map((l) => (
                 <button key={l} type="button" role="radio" lang={l} aria-checked={lang === l} className={cn(lang === l && 'on')} onClick={() => setLang(l)} aria-label={l === 'ko' ? '한국어' : 'English'}>
@@ -375,6 +411,7 @@ export default function QuestHome() {
                 </button>
               ))}
             </div>
+            )}
             {!authLoading && (isLoggedIn
               ? (
                 /* [2026-10-11 편집장] 이용권이 있으면 책장 버튼 안에 «🎟 N» — 0·모름이면 없다. 폰에선 «책장»으로 줄여 자리를 만든다. */
@@ -389,7 +426,7 @@ export default function QuestHome() {
 
         <section className="qh-hero">
           <div className="qh-hero-img">
-            <img src={HERO_IMG} alt="" />
+            <img src={englishLp ? QUEST_COPY_KO_ENGLISH.heroImg : HERO_IMG} alt="" />
             {/* 이 그림이 «사진 한 장»에서 나왔다는 것을 보여 준다 — 지어낸 샘플 아이(실제 사진 아님). */}
             <div className="qh-face">
               <img src={SAMPLE_FACE} alt={c.faceAlt} />
@@ -431,16 +468,19 @@ export default function QuestHome() {
         </section>
 
 
+        {englishLp && waysSection}
+
         {englishLp ? (
-          /* [2026-10-13 편집장 고르기 1] 엄마표 영어 판(L7E) — 공감 칸 대신 «오늘 밤 이렇게 써요»(부모는 선생님이 아니라 환경을 만든다). */
-          <section className="qh-sec qh-sky qh-sky-2 qh-prob" data-seen="problem">
+          /* [2026-10-13 편집장 «인터랙티브가 가치»] B 판(L9E) — 15분 같이 만들기의 실제 모습: 밀리가 영어로 묻고 아이가 그림 카드로 고른다. */
+          <section className="qh-sec qh-sky qh-sky-3 qh-prob qh-pick-en" data-seen="problem">
             <div className="qh-wrap">
-              <h2 className="qh-h2">{lines(QUEST_COPY_KO_ENGLISH.useTitle)}</h2>
-              <ol className="qh-steps">
-                {QUEST_COPY_KO_ENGLISH.useSteps.map(([t, d], i) => (
-                  <li key={t}><span>{i + 1}</span><div><b>{t}</b><p>{d}</p></div></li>
-                ))}
-              </ol>
+              <h2 className="qh-h2">{lines(QUEST_COPY_KO_ENGLISH.pickTitle)}</h2>
+              <div className="qh-enask"><span className="qh-entag">밀리</span><p lang="en">{QUEST_COPY_KO_ENGLISH.pickAsk}</p><small>{QUEST_COPY_KO_ENGLISH.pickAskGloss}</small></div>
+              <div className="qh-way-cards qh-encards">
+                <span className="on"><img src="/assets/sample-books/adventure-s3B/p01.webp" alt="" loading="lazy" /><em lang="en">{QUEST_COPY_KO_ENGLISH.pickCards[0]}</em></span>
+                <span><img src="/assets/sample-books/adventure-s3B/p02.webp" alt="" loading="lazy" /><em lang="en">{QUEST_COPY_KO_ENGLISH.pickCards[1]}</em></span>
+              </div>
+              <p className="qh-body">{QUEST_COPY_KO_ENGLISH.pickNote}</p>
             </div>
           </section>
         ) : (
@@ -456,7 +496,7 @@ export default function QuestHome() {
         </section>
         )}
 
-        <section className="qh-sec qh-sky qh-sky-3" data-seen="how">
+        <section className={cn('qh-sec qh-sky', englishLp ? 'qh-sky-4' : 'qh-sky-3')} data-seen="how">
           <div className="qh-wrap qh-how">
             <h2 className="qh-h2">{lines(c.howTitle)}</h2>
             {/* [2026-10-12 편집장 «대화 카드가 뭔지는 이 칸에 남겨야»] 1·2·3을 빼면서 3번 설명을 한 줄로. */}
@@ -469,13 +509,13 @@ export default function QuestHome() {
                 <div className="qh-card-q">
                   <div className="qh-bub me">
                     {/* [2026-10-12 편집장 «대화 카드가 동떨어져 뭔지 모르겠다 — 질문 안에, 꼬마 요정 줄과 같은 줄에»] */}
-                    {/* [2026-10-12 편집장 «이 칸이 너무 지저분하다»] 책 장면 세 줄은 빼고 «대화 카드» 이름표 + 질문 한 줄만. */}<b className="qh-card-label">{c.demoLabel}</b><span className="qh-card-ctx">{c.demoCtx}</span><span className="qh-card-qtext">{lines(c.demoQ1)}</span>
+                    {/* [2026-10-12 편집장 «이 칸이 너무 지저분하다»] 책 장면 세 줄은 빼고 «대화 카드» 이름표 + 질문 한 줄만. */}<b className="qh-card-label">{c.demoLabel}</b>{c.demoCtx && <span className="qh-card-ctx">{c.demoCtx}</span>}<span className={cn('qh-card-qtext', englishLp && 'qh-card-qtext-en')} lang={englishLp ? 'en' : undefined}>{englishLp ? linesEn(c.demoQ1) : lines(c.demoQ1)}</span>{englishLp && <span className="qh-card-gloss">{QUEST_COPY_KO_ENGLISH.demoGloss}</span>}
                   </div>
                 </div>
                 </div>
                 {/* [2026-10-12 편집장 «아이(하린) 대답은 그림 아래로»] */}
                 <div className="qh-card-a qh-card-a-below">
-                  <div className="qh-bub kid">{lines(c.demoA)}</div>
+                  <div className="qh-bub kid">{englishLp ? linesEn(c.demoA) : lines(c.demoA)}</div>
                   <img src={SAMPLE_FACE} alt="" />
                 </div>
               </div>
@@ -484,27 +524,7 @@ export default function QuestHome() {
           </div>
         </section>
 
-        {/* [2026-10-12 편집장 고르기 D1] «두 가지 방법» — 1분(부모님 혼자 · 짧게) + 15분(아이와 함께 · 밀리 질문과 실제 그림 카드). 게임 화면은 넣지 않는다. */}
-        <section className="qh-sec qh-sky qh-sky-4 qh-ways">
-          <div className="qh-wrap">
-            <h2 className="qh-h2">{lines(c.waysTitle)}</h2>
-            <button type="button" className="qh-way qh-way-quick" onClick={() => openQuest('quick')}>
-              <span><small>{c.waysQuick[0]}</small><b>{c.waysQuick[1]}</b><em>{c.waysQuick[2]}</em></span>
-              <i aria-hidden>›</i>
-            </button>
-            <button type="button" className="qh-way qh-way-together" onClick={() => openQuest('together')}>
-              {/* [2026-10-12 편집장 «15분 밑 «같이 만들기» 중복 별로 · 두 카드 다 오른쪽 화살표»] */}
-              <span className="qh-way-head"><span><small>{c.waysTogether[0]}</small><b>{c.waysTogether[1]}</b><em>{c.waysTogether[2]}</em></span><i aria-hidden>›</i></span>
-              <span className="qh-way-demo" aria-hidden>
-                <span className="qh-way-q"><span>{c.waysAsk}</span></span>
-                <span className="qh-way-cards">
-                  <span className="on"><img src="/assets/sample-books/adventure-s3B/p01.webp" alt="" loading="lazy" />{c.waysPick[0]}</span>
-                  <span><img src="/assets/sample-books/adventure-s3B/p02.webp" alt="" loading="lazy" />{c.waysPick[1]}</span>
-                </span>
-              </span>
-            </button>
-          </div>
-        </section>
+        {!englishLp && waysSection}
 
         <section className="qh-sec qh-sky qh-sky-5" data-seen="price">
           <div className="qh-wrap">

@@ -827,3 +827,27 @@
 /* 데스크탑 가격 칸 버튼 하나 — 폰 고정 버튼과 같은 주황. */
 .qh-page .qh-cta-one { margin: 24px auto 28px; }
 .qh-page .qh-cta-one .qh-cta { background: linear-gradient(100deg, #ffd66b 0%, #ffad4a 55%, #ff8f5a 100%); color: #1c2246; box-shadow: 0 10px 26px #00000040; }
+
+/* [2026-10-13] 엄마표 영어 판 — 영어는 «책 안의 글»로 보이게: 책 종이색 칩 + 책 글씨(세리프). 한국어는 그대로. */
+.qh-page .qh-en { display: inline; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-style: italic; letter-spacing: 0; background: #fff6e0; color: #2b2140; border-radius: 6px; padding: 1px 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.qh-page .qh-bub.kid .qh-en { background: #ffffffb0; }
+.qh-page .qh-card-qtext-en .qh-en { background: none; color: inherit; padding: 0; }
+.qh-page .qh-card-qtext-en { font-family: Georgia, 'Times New Roman', serif; font-style: italic; letter-spacing: 0; }
+.qh-page .qh-en-say { margin-top: 6px; font-size: 18px; }
+.qh-page .qh-enpage { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; margin-top: 10px; background: #fff8ea; color: #2b2140; border-radius: 14px; padding: 10px; }
+.qh-page .qh-enpage img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; }
+.qh-page .qh-enpage > div { min-width: 0; }
+.qh-page .qh-enpage p, .qh-page .qh-steps .qh-enpage p { margin: 4px 0 0; font-family: Georgia, 'Times New Roman', serif; font-size: 15.5px; line-height: 1.45; color: #2b2140; letter-spacing: 0; }
+.qh-page .qh-enpage small, .qh-page .qh-steps .qh-enpage small { display: block; margin-top: 4px; font-size: 12.5px; color: #75698a; }
+.qh-page .qh-entag { display: inline-block; font-size: 11px; font-weight: 800; background: #1c2246; color: #f6c45f; border-radius: 5px; padding: 1px 6px; }
+
+/* [2026-10-13] B 판(L9E) — 로고 옆 «English» 이름표 · 밀리 영어 질문 · 영어 그림 카드. */
+.qh-page .qh-brandtag { margin-left: 6px; font-size: 11.5px; font-weight: 800; color: #1c2246; background: var(--qh-gold); border-radius: 6px; padding: 1px 7px; vertical-align: 3px; letter-spacing: 0; }
+.qh-page .qh-enask { background: #fff8ea; color: #2b2140; border-radius: 16px 16px 16px 4px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; max-width: 420px; }
+.qh-page .qh-enask p { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 18px; font-weight: 700; line-height: 1.4; letter-spacing: 0; color: #2b2140; }
+.qh-page .qh-enask small { font-size: 12.5px; color: #75698a; }
+.qh-page .qh-enask .qh-entag { align-self: flex-start; }
+.qh-page .qh-encards { max-width: 420px; margin-top: 4px; }
+.qh-page .qh-encards em { display: block; font-style: italic; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; letter-spacing: 0; color: #fff; font-size: 14.5px; }
+.qh-page .qh-pick-en .qh-body { font-size: 15px; }
+.qh-page .qh-card-gloss { display: block; margin-top: 4px; font-size: 13px; color: #ffffffa8; }
