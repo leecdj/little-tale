@@ -3541,8 +3541,9 @@ const PreviewStory = () => {
           ⚠️ 아래 BigScreenHintOverlay는 그 부활이 아니다 — "돌려라"가 아니라 "더 큰 기기도 있다"로
           축이 다르다(자세 X, 화면 크기 O). 회전 문구를 저기 넣으면 이 결정을 되살리는 것이다. */}
       {/* 큰 화면 안내 — 책이 실제로 떠 있을 때만(로딩·요정 대기 중 노출 금지), 폰에서 세션 1회 */}
-      {/* [2026-10-09] 표지 순간을 덮지 않게 — 1쪽을 넘긴 뒤(2쪽 이상)에 띄운다. */}
-      <BigScreenHintOverlay active={storyPages.length > 0 && readStoryPage >= 2} language={storyData?.language} />
+      {/* [2026-10-12 편집장 «노트북으로 보면 된다는 안내는 동화책 들어갈 때 — 책 중간에 나오면 안 된다»] 책이 처음 열릴 때(폰, 세션 1회).
+          (2026-10-09의 «2쪽 넘긴 뒤»는 읽는 도중 끊겨서 되돌림.) */}
+      <BigScreenHintOverlay active={storyPages.length > 0} language={storyData?.language} />
       <BookMakingSteps
         open={bookMakingOpen}
         step={2} /* [2026-10-10] ③ 표지 걸음 없앰 — 이 덮개는 ② 주인공(리빌 이어서)을 보이다 글이 오면 걷힌다 */
