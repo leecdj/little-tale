@@ -52,11 +52,11 @@ export const QUEST_COPY = {
     /** 대화 카드 예시 — 실제 카드처럼 «책 장면 짚기 → 아이에게 묻기» 두 말풍선. */
     /** [2026-10-11 편집장] 카드 위 = 책 장면(작은 글씨), 아래 = 아이에게 묻는 질문(지금 크기). */
     demoSay: ['꼬마 요정은 별빛을 지키지 못해 울었대.', '동화 속 밀리는 요정 곁에 살며시 앉아 말했어.', '“많이 속상했구나.”'],
-    demoQ1: ['너도 친구가 울고 있으면', '위로해 줄 수 있어?'],
+    demoQ1: ['너도 우는 친구를 위로해 준 적 있어?'],
     demoQ: ['너도 친구가 울면', '위로해 줘?'],
     /* [2026-10-11] 질문(친구 기분)에 맞게 대답도 바꿨다 — 지어낸 시연 문안. */
     /* [2026-10-12 편집장 «아이 대답이 진짜 뭔가 배운 것처럼 — 부모 욕구를 건드려야»] 동화 속 행동을 자기 것으로 가져오는 대답(의지 «~해 줄래»까지 — 바뀐다고 단정하지 않는다). 지어낸 시연 문안. */
-    demoA: ['응! 친구가 울면 나도', '옆에 앉아서 괜찮냐고 물어볼래!'],
+    demoA: ['응! 하린이가 넘어져서 울 때', '옆에서 괜찮냐고 물어봤어!'],
     demoInsightTitle: '이 대답으로 알 수 있는 것',
     demoInsight: ['엄마에게 받은 위로를 기억하고,', '친구에게도 해 주고 싶어 해요.'],
     makeTitle: ['3가지만 고르면', '오늘 밤 읽을 책이 생겨요'],
@@ -78,7 +78,7 @@ export const QUEST_COPY = {
     q4: ['어떻게 ', '만들까요', '?'], q4cap: '',
     demoLabel: '대화 카드',
     /** [2026-10-12 편집장 «질문 앞에 동화 속 밀리가 한 일 작게»] */
-    demoCtx: '동화 속 밀리는 우는 요정 옆에 앉아 줬대',
+    demoCtx: '동화 속 밀리는 우는 요정 옆에 앉아 줬대.',
     quick: ['1분', '부모님이 바로 받기', '오늘 밤, 읽어주며 아이와 마음을 나눠요'],
     together: ['15분', '아이와 함께 만들기', '아이가 선택하며 이야기를 직접 만들어요'],
     milliSay: '나랑 같이 만들자!',
@@ -124,9 +124,9 @@ export const QUEST_COPY = {
       { k: '3', t: ['After reading, ask with ', 'talk cards', ''], d: 'We suggest the next question for each answer.' },
     ],
     demoSay: ['The little fairy cried — she couldn’t keep the starlight safe.', 'In the story, Milly sat quietly beside her and said,', '“You must be so sad.”'],
-    demoQ1: ['If a friend is crying,', 'can you comfort them?'],
+    demoQ1: ['Have you ever comforted a crying friend?'],
     demoQ: ['If a friend is crying,', 'would you comfort them too?'],
-    demoA: ['Yes! I’ll sit next to them', 'and ask, “Are you okay?”'],
+    demoA: ['Yes! When Harin fell and cried,', 'I asked, “Are you okay?”'],
     demoInsightTitle: 'What this tells you',
     demoInsight: ['They remember how Mom comforts them,', 'and want to pass it on to friends.'],
     makeTitle: ['Choose 3 things,', 'get a book in a minute'],
@@ -147,7 +147,7 @@ export const QUEST_COPY = {
     photoHint: 'Optional · add one and we’ll draw your child’s face',
     q4: ['How would you like to ', 'make it', '?'], q4cap: '',
     demoLabel: 'Talk card',
-    demoCtx: 'In the story, Milly sat beside the crying fairy',
+    demoCtx: 'In the story, Milly sat beside the crying fairy.',
     quick: ['1 min', 'Get it now', 'Read it together tonight and share feelings'],
     together: ['15 min', 'Make it together', 'Your child makes the story by choosing'],
     milliSay: 'Let’s make it together!',

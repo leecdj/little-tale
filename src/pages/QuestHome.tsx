@@ -473,7 +473,8 @@ export default function QuestHome() {
               <i aria-hidden>›</i>
             </button>
             <button type="button" className="qh-way qh-way-together" onClick={() => openQuest('together')}>
-              <span><small>{c.waysTogether[0]}</small><b>{c.waysTogether[1]}</b><em>{c.waysTogether[2]}</em></span>
+              {/* [2026-10-12 편집장 «15분 밑 «같이 만들기» 중복 별로 · 두 카드 다 오른쪽 화살표»] */}
+              <span className="qh-way-head"><span><small>{c.waysTogether[0]}</small><b>{c.waysTogether[1]}</b><em>{c.waysTogether[2]}</em></span><i aria-hidden>›</i></span>
               <span className="qh-way-demo" aria-hidden>
                 <span className="qh-way-q"><span>{c.waysAsk}</span></span>
                 <span className="qh-way-cards">
@@ -481,7 +482,6 @@ export default function QuestHome() {
                   <span><img src="/assets/sample-books/adventure-s3B/p02.webp" alt="" loading="lazy" />{c.waysPick[1]}</span>
                 </span>
               </span>
-              <span className="qh-way-go">{c.waysTogether[3]} ›</span>
             </button>
           </div>
         </section>

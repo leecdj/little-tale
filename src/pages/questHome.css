@@ -655,8 +655,10 @@
 .qh-card-label { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; background: var(--qh-gold); color: #1d1a2c; font-size: 11.5px; font-weight: 800; vertical-align: 1px; letter-spacing: -0.01em; }
 @media (min-width: 1024px) { .qh-card-label { font-size: 12.5px; } }
 /* 질문 앞 «동화 속 밀리는 …» 작게. */
-.qh-card-ctx { display: block; margin: 6px 0 2px; font-size: 12.5px; color: #ffffffa8; }
-@media (min-width: 1024px) { .qh-card-ctx { font-size: 13.5px; } }
+.qh-card-ctx { display: block; margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: #ffffffb8; }
+@media (min-width: 1024px) { .qh-card-ctx { font-size: 15px; } }
+/* [2026-10-12 «스페이싱 너무 많다»] 대답 말풍선을 그림에 붙임. */
+.qh-page .qh-card-a.qh-card-a-below { margin-top: -4px; }
 
 /* ───────── [2026-10-12 «★1 타일 글 형식·배지가 안 예쁘다»] 그림 카드 = 위 그림 · 아래 글 칸(토스 카드처럼). 그림 위 글·배지·검은 그늘 없음. ───────── */
 .qh-vals .qh-v { display: flex; flex-direction: column; aspect-ratio: auto; background: #1f2652; border-radius: 18px; }
@@ -813,3 +815,11 @@
 .qh-card-a.qh-card-a-below .qh-bub { font-size: 15.5px; }
 /* 질문 두 줄 그대로 · 이름표는 첫 줄 앞. */
 .qh-how-pic .qh-card-q .qh-bub.me { flex-direction: column; align-items: flex-start; gap: 6px; }
+
+/* [2026-10-12 편집장 «메인(1분)은 주황 · 두 카드 다 오른쪽 화살표로 눌리는 게 보이게»] */
+.qh-page .qh-way-quick { background: linear-gradient(100deg, #ffd66b 0%, #ffad4a 55%, #ff8f5a 100%); border: 0; color: #1c2246; box-shadow: 0 8px 22px #00000040; }
+.qh-page .qh-way-quick i { color: #1c2246; }
+.qh-way > span.qh-way-head { flex-direction: row; align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.qh-way-head > span { display: flex; flex-direction: column; gap: 2px; }
+.qh-way i { font-style: normal; font-size: 26px; font-weight: 800; line-height: 1; flex: none; }
+.qh-way-together .qh-way-head i { color: var(--qh-gold); }
