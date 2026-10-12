@@ -375,9 +375,11 @@ export default function QuestHome() {
               <p className="qh-values" aria-label={`${c.heroEyebrow}: ${c.heroTags.join(', ')}`}>{c.heroTags.join(' · ')}</p>
             </div>
             <div className="qh-ctas qh-cta-inline qh-cta-pair">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaQuickSub}</small></button>
               <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
             </div>
+            {/* [2026-10-12 편집장] 데스크탑: «미리보기 무료 · 카드 등록 없이 시작»은 버튼 밑 한 줄(폰은 아래 고정 버튼 안). */}
+            <p className="qh-mini qh-mini-inline">{c.ctaSub}</p>
           </div>
         </section>
 
@@ -442,9 +444,11 @@ export default function QuestHome() {
             </div>
             {/* [2026-10-12 편집장 «샘플 책에서도 버튼은 가운데»] 데스크탑만(폰은 아래 고정 버튼). */}
             <div className="qh-ctas qh-cta-inline qh-cta-pair qh-cta-center">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaQuickSub}</small></button>
               <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
             </div>
+            {/* [2026-10-12 편집장] 데스크탑: «미리보기 무료 · 카드 등록 없이 시작»은 버튼 밑 한 줄(폰은 아래 고정 버튼 안). */}
+            <p className="qh-mini qh-mini-inline">{c.ctaSub}</p>
           </div>
         </section>
 

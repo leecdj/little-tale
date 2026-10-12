@@ -24,7 +24,9 @@ export const QUEST_COPY = {
     /** [2026-10-12 편집장 고르기] «누가 만드나»로 15분 버튼과 짝 — «1분 만에»만 있으면 «1분에 완성»으로 읽혔다. */
     cta: '바로 만들기 · 1분',  // [2026-10-12 편집장 «부모님이 바로 만들기 말고 바로 만들기»]
     ctaTogether: '아이와 함께 만들기 · 15분',
-    ctaTogetherSub: '아이가 선택하며 이야기를 직접 만들어요',
+    /** [2026-10-12 편집장 «데스크탑 버튼 아래 글 20% 짧게»] */
+    ctaQuickSub: '부모님이 만들어 오늘 밤 읽어요',
+    ctaTogetherSub: '아이가 고르며 직접 만들어요',
     ctaSub: '미리보기 무료 · 카드 등록 없이 시작',
     probTitle: ['말로 가르치면', '잘 안 듣죠?'],
     probAsk: '동생이랑 나눠 써야지.',
@@ -87,7 +89,8 @@ export const QUEST_COPY = {
     heroBody: [] as string[],
     cta: 'Make it now · 1 min',
     ctaTogether: 'Make it together · 15 min',
-    ctaTogetherSub: 'Your child chooses and builds the story',
+    ctaQuickSub: 'You make it, read it tonight',
+    ctaTogetherSub: 'Your child picks and builds it',
     ctaSub: 'Free preview · No card needed',
     probTitle: ['Telling kids what to do', 'rarely works, right?'],
     probAsk: 'Share with your little brother.',

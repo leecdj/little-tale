@@ -691,3 +691,10 @@
 }
 
 @media (max-width: 1023px) { .qh-col > section:nth-of-type(1) { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); padding-top: calc(80px + env(safe-area-inset-top, 0px)); } }
+
+/* [2026-10-12] 데스크탑: 버튼 밑 «미리보기 무료…» 한 줄 — 첫 화면은 왼쪽, 샘플 아래 묶음은 가운데. */
+@media (min-width: 1024px) {
+  .qh-page .qh-hero .qh-mini-inline { display: block !important; text-align: left; margin: 10px 0 0; font-size: 14px; }
+  .qh-page .qh-cta-center + .qh-mini-inline { display: block !important; text-align: center; margin: 10px auto 0; font-size: 14px; }
+}
+@media (max-width: 1023px) { .qh-page .qh-mini-inline { display: none !important; } }
