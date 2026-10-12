@@ -698,3 +698,18 @@
   .qh-page .qh-cta-center + .qh-mini-inline { display: block !important; text-align: center; margin: 10px auto 0; font-size: 14px; }
 }
 @media (max-width: 1023px) { .qh-page .qh-mini-inline { display: none !important; } }
+
+/* [2026-10-12 편집장 «모바일 스텝 1·2·3 제목이 위에서 가려진다 — 더 밑으로»] 제목을 위 별줄 그늘·선택 꼬리표 아래로. 그늘은 짧게. */
+@media (max-width: 1023px) {
+  .qh-top::before { height: calc(62px + env(safe-area-inset-top, 0px)); background: linear-gradient(var(--qh-night) 70%, transparent); }
+  .qh-scr { padding-top: calc(112px + env(safe-area-inset-top, 0px)); }
+  .qh-col > section:nth-of-type(1) { padding-top: calc(92px + env(safe-area-inset-top, 0px)); }
+}
+
+/* [2026-10-12 편집장 «바로 만들기 버튼은 모바일에서 색을 조금 다르게 — 빛나게, 다 노랑이라 이상»] 금빛 → 주황 그라데이션 + 은은한 빛 + 천천히 지나가는 반짝임. */
+@media (max-width: 1023px) {
+  .qh-sticky .qh-cta { position: relative; overflow: hidden; background: linear-gradient(100deg, #ffd66b 0%, #ffad4a 55%, #ff8f5a 100%); box-shadow: 0 10px 28px #000000a6, 0 0 22px #ffb35a66; }
+  .qh-sticky .qh-cta::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, #ffffff73, transparent); transform: skewX(-18deg); animation: qh-sheen 3.6s ease-in-out infinite; pointer-events: none; }
+}
+@keyframes qh-sheen { 0%, 55% { left: -40%; } 100% { left: 120%; } }
+@media (prefers-reduced-motion: reduce) { .qh-sticky .qh-cta::after { display: none; } }
