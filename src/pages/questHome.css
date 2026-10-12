@@ -48,14 +48,15 @@
 .qh-face i { font-style: normal; color: var(--qh-gold); margin-left: 4px; }
 @keyframes qh-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .qh-hero-txt { padding: 0 20px 36px; margin-top: -36px; position: relative; }
-.qh-eyebrow { font-family: var(--qh-round); font-size: clamp(21px, 5.6vw, 28px); color: var(--qh-gold); margin: 0 0 6px; }
+.qh-eyebrow { font-family: var(--qh-body); font-weight: 700; font-size: clamp(16px, 4.4vw, 20px); color: var(--qh-mute); margin: 0 0 8px; word-break: keep-all; }
 .qh-h1 { font-family: var(--qh-display); font-weight: 400; font-size: clamp(30px, 8.2vw, 58px); line-height: 1.22; margin: 0 0 12px; word-break: keep-all; text-wrap: balance; }
 .qh-h1 b { color: var(--qh-gold); font-weight: 400; }
 .qh-body { font-size: 18px; line-height: 1.7; color: var(--qh-mute); margin: 0 0 18px; word-break: keep-all; text-wrap: pretty; max-width: 34em; }
 .qh-ln { display: block; }
 /* [2026-10-11 브랜드 패널 3차] 작은 글 두 줄 — 위 = 주제 낱말(금색), 아래 = 무슨 뜻인지(흐린 글). */
-.qh-eyebrow-tags, .qh-eyebrow-sub { display: block; }
-.qh-eyebrow-sub { font-family: var(--qh-body, inherit); font-size: 0.62em; color: var(--qh-mute); margin-top: 2px; word-break: keep-all; }
+/* [2026-10-12] 주제 칩 여섯 — 금색 제목과 겹치지 않게 흰 글씨 + 옅은 테두리, 둥근 본문 글꼴. 한 줄에 다 들어가게 폭에 맞춘다. */
+.qh-tags { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.qh-tags li { font-family: var(--qh-body); font-weight: 700; font-size: clamp(13px, 3.6vw, 16px); line-height: 1; color: #f4f1e8; padding: 7px 10px; border-radius: 999px; background: #ffffff14; border: 1px solid #ffffff2e; }
 
 .qh-sec { padding: 56px 0; border-top: 1px solid #ffffff10; }
 .qh-wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
@@ -309,7 +310,8 @@
   .qh-lang { height: 44px; }
   .qh-lang button { font-size: 16px; padding: 0 14px; }
   .qh-pill { height: 44px; font-size: 16px; padding: 0 18px; }
-  .qh-eyebrow { font-size: 30px; }
+  .qh-eyebrow { font-size: 22px; }
+  .qh-tags li { font-size: 17px; padding: 8px 13px; }
   .qh-h1 { font-size: 64px; }
   .qh-body { font-size: 21px; }
   .qh-h2 { font-size: 46px; margin-bottom: 28px; }

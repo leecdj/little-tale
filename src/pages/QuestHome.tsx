@@ -333,7 +333,8 @@ export default function QuestHome() {
             </div>
           </div>
           <div className="qh-hero-txt">
-            <p className="qh-eyebrow"><span className="qh-eyebrow-tags">{c.heroEyebrow[0]}</span><span className="qh-eyebrow-sub">{c.heroEyebrow[1]}</span></p>
+            <ul className="qh-tags" aria-label={c.heroEyebrow}>{c.heroTags.map((t) => <li key={t}>{t}</li>)}</ul>
+            <p className="qh-eyebrow">{c.heroEyebrow}</p>
             <h1 className={cn('qh-h1', lang === 'en' && 'qh-h1-en')}><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
             <div className="qh-ctas qh-cta-inline">
@@ -528,7 +529,7 @@ export default function QuestHome() {
           {/* ★4 방법 */}
           <section className={scr(4)} aria-hidden={screen !== 4}>
             <h2 className="qh-q">{q4a}<b>{q4b}</b>{q4c}</h2>
-            <p className="qh-cap">{c.q4cap}</p>
+            {c.q4cap && <p className="qh-cap">{c.q4cap}</p>}
             <div className="qh-modes" role="group">
               <button type="button" className={cn('qh-m quick', mode === 'quick' && 'on', !mode && preMode === 'quick' && 'pre')} tabIndex={tab(4)} onClick={() => pickMode('quick')}>
                 <b>{c.quick[0]}</b><span>{c.quick[1]}<small>{c.quick[2]}</small></span>
