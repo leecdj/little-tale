@@ -578,3 +578,23 @@
 @media (max-width: 1023px) { .qh-page .qh-hero-txt { margin-top: -36px; } }
 @media (min-width: 1024px) { .qh-teach-lead { font-size: 18px; } }
 
+/* ───────── [2026-10-12 편집장 고르기 «A · 밤하늘 → 노을»] 랜딩 아래 칸 배경 = 밤에서 노을로 이어지는 하늘 ─────────
+   첫 화면 남색 → 보라 → 자두 → 산딸기 → 노을 주황. 칸마다 앞 칸 색에서 이어 내려와 한 하늘처럼 보인다(경계 띠 없음).
+   글씨 흰색 · 강조는 금색 하나(칸 제목 둘째 줄 = 첫 화면 «둘째 줄 금색»과 같은 문법). 6가지 가치는 글 한 줄. */
+.qh-page .qh-sky { border-top: 0; }
+.qh-page .qh-sky-1 { background: linear-gradient(#141933, #2b2470); }
+.qh-page .qh-sky-2 { background: linear-gradient(#2b2470, #4f2a78); }
+.qh-page .qh-sky-3 { background: linear-gradient(#4f2a78, #7a2c6a); }
+.qh-page .qh-sky-4 { background: linear-gradient(#7a2c6a, #a83a4c); }
+.qh-page .qh-sky-5 { background: linear-gradient(#a83a4c, #b8492f); }
+.qh-page .qh-sky .qh-h2 .qh-ln:last-child { color: var(--qh-gold); }
+.qh-page .qh-sky .qh-body, .qh-page .qh-sky .qh-steps p, .qh-page .qh-sky .qh-faq details p { color: #ffffffd6; }
+.qh-page .qh-sky .qh-chat .qh-bub.me { background: #ffffff24; border: 0; }
+.qh-page .qh-sky .qh-faq details { border-bottom-color: #ffffff2e; }
+.qh-page .qh-sky .qh-insta-card { background: #ffffff1f; }
+.qh-footer footer { background: #8f3a25 !important; }
+/* 6가지 가치 = 글 한 줄 */
+.qh-page .qh-teach-lead { font-size: 13.5px; font-weight: 700; color: var(--qh-gold); margin: 0 0 4px; }
+.qh-values { margin: 0; font-size: clamp(17px, 4.8vw, 20px); font-weight: 800; color: #fff; letter-spacing: -0.02em; word-break: keep-all; }
+@media (min-width: 1024px) { .qh-values { font-size: 22px; } .qh-page .qh-teach-lead { font-size: 15px; } }
+

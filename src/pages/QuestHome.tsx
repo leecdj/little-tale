@@ -372,7 +372,8 @@ export default function QuestHome() {
                 제목 바로 아래에 «이런 걸 동화로 가르쳐요» + 색 꼬리표 — 제목의 «들려주세요»가 무엇인지 꼬리표가 답한다. 누를 수 없는 표시. */}
             <div className="qh-teach">
               <p className="qh-teach-lead">{c.heroEyebrow}</p>
-              <ul className="qh-tags qh-tags-static" aria-label={c.heroEyebrow}>{c.heroTags.map((t) => <li key={t}>{t}</li>)}</ul>
+              {/* [2026-10-12 편집장 «배지 6개가 촌스럽고 AI 티가 난다»] 알약 대신 글 한 줄. */}
+              <p className="qh-values">{c.heroTags.join(' · ')}</p>
             </div>
             <div className="qh-ctas qh-cta-inline">
               <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
@@ -382,7 +383,7 @@ export default function QuestHome() {
           </div>
         </section>
 
-        <section className="qh-sec qh-prob">
+        <section className="qh-sec qh-sky qh-sky-1 qh-prob">
           <div className="qh-wrap">
             <h2 className="qh-h2">{lines(c.probTitle)}</h2>
             <div className="qh-chat">
@@ -393,7 +394,7 @@ export default function QuestHome() {
           </div>
         </section>
 
-        <section className="qh-sec">
+        <section className="qh-sec qh-sky qh-sky-2">
           <div className="qh-wrap qh-how">
             <h2 className="qh-h2">{lines(c.howTitle)}</h2>
             <div className="qh-how-grid">
@@ -425,7 +426,7 @@ export default function QuestHome() {
 
         {/* [2026-10-12 편집장 고르기] «3가지만 고르면» 칸은 위 방법 1·2·3과 같은 말이라 없앴다. */}
 
-        <section className="qh-sec">
+        <section className="qh-sec qh-sky qh-sky-3">
           <div className="qh-wrap">
             <h2 className="qh-h2">{c.samplesTitle}</h2>
             <p className="qh-body">{c.samplesSub}</p>
@@ -442,7 +443,7 @@ export default function QuestHome() {
           </div>
         </section>
 
-        <section className="qh-sec">
+        <section className="qh-sec qh-sky qh-sky-4">
           <div className="qh-wrap">
             <h2 className="qh-h2">{lines(c.priceTitle)}</h2>
             <p className="qh-body">{c.priceBody(DIGITAL_PRICE_LABEL)}</p>
@@ -453,7 +454,7 @@ export default function QuestHome() {
           </div>
         </section>
 
-        <section className="qh-sec qh-insta">
+        <section className="qh-sec qh-sky qh-sky-5 qh-insta">
           <div className="qh-wrap">
             <a className="qh-insta-card" href={BUSINESS_INFO.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={c.instaAria}>
               <img src="/assets/brand/insta-profile.webp" alt="" width={48} height={48} loading="lazy" className="h-12 w-12 shrink-0 rounded-full object-cover" />
