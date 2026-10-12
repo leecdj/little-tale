@@ -374,7 +374,7 @@ export default function QuestHome() {
               {/* [2026-10-12 편집장 «배지 6개가 촌스럽고 AI 티가 난다»] 알약 대신 글 한 줄. */}
               <p className="qh-values" aria-label={`${c.heroEyebrow}: ${c.heroTags.join(', ')}`}>{c.heroTags.join(' · ')}</p>
             </div>
-            <div className="qh-ctas qh-cta-inline">
+            <div className="qh-ctas qh-cta-inline qh-cta-pair">
               <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
               <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}</button>
             </div>
@@ -440,6 +440,11 @@ export default function QuestHome() {
                 </button>
               ))}
             </div>
+            {/* [2026-10-12 편집장 «샘플 책에서도 버튼은 가운데»] 데스크탑만(폰은 아래 고정 버튼). */}
+            <div className="qh-ctas qh-cta-inline qh-cta-pair qh-cta-center">
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
+              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}</button>
+            </div>
           </div>
         </section>
 
@@ -495,9 +500,8 @@ export default function QuestHome() {
               {STORY_THEMES.map((t) => (
                 <button key={t.value} type="button" className={cn('qh-v', theme === t.value && 'on')} aria-pressed={theme === t.value} tabIndex={tab(1)} onClick={() => pickTheme(t.value)}>
                   <img src={t.image} alt="" decoding="async" />
-                  {/* [2026-10-12 편집장 «모험 이야기 같은 건 위 가운데»] 테마 이름 = 타일 위 가운데 작은 이름표, 배우는 것 = 아래. */}
-                  <small className="qh-v-tag">{c.story(themeName(t.value))}</small>
-                  <span><em className="qh-learn">{QUEST_LEARN[lang][t.value] ?? themeName(t.value)}</em></span>
+                  {/* [2026-10-12 편집장 «텍스트 적힌 형식과 배지가 안 예쁘다»] 그림 위에 글을 얹지 않는다 — 그림 아래 카드 칸에 «모험 이야기»(작게) → 배우는 것(굵게). */}
+                  <span className="qh-v-txt"><small className="qh-v-tag">{c.story(themeName(t.value))}</small><em className="qh-learn">{(QUEST_LEARN[lang][t.value] ?? themeName(t.value)).replace('\n', ' ')}</em></span>
                 </button>
               ))}
             </div>
