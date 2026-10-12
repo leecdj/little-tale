@@ -751,3 +751,8 @@
 .qh-face-note span { font-size: 15.5px; font-weight: 700; opacity: 1; }
 .qh-face-note b { font-size: 19px; }
 @media (min-width: 1024px) { .qh-face-note span { font-size: 17px; } .qh-face-note b { font-size: 22px; } }
+
+/* [2026-10-12] 광고 첫 줄 — 제목 위 작은 금색 한 줄. */
+.qh-ad-line { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--qh-gold); letter-spacing: -0.02em; word-break: keep-all; }
+@media (min-width: 1024px) { .qh-ad-line { font-size: 20px; margin-bottom: 10px; } }
+

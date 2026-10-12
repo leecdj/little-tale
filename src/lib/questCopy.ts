@@ -17,6 +17,8 @@ export const QUEST_COPY = {
     /** [2026-10-12 편집장 «이렇게 가르쳐요는 워딩이 이상 · 칩이 눌리는 게 안 보인다 — 토스라면?»] 칩 바로 위 질문 → 칩이 «답 버튼»으로 읽힌다. */
     /** [2026-10-12 편집장 «배지는 누르는 게 아니라 6개가 있다는 것만 — 1분·15분 버튼까지 있으면 결정 장애»] 보이는 질문은 없앴다 — 이 말은 배지 묶음의 이름(읽기 도구용)만. */
     heroEyebrow: '동화로 알려 주는 6가지 가치',
+    /** [2026-10-12] 메타 광고 T6 첫 줄 그대로(«용기·배려·양보, 이렇게 가르쳐요»). */
+    heroAdLine: '용기·배려·양보, 이렇게 가르쳐요',
     /** [2026-10-11 브랜드 패널 3차] 제목 두 안 — `landing_headline` 실험 군(t1·t2)으로 반반. 실험이 꺼지면 t1. */
     heroTitle: ['잔소리 대신,', '아이가 주인공인 동화로 들려주세요'],
     heroTitleT2: ['열 번 말해도 안 되던 것,', '아이가 주인공인 동화로 전해요'],
@@ -86,6 +88,7 @@ export const QUEST_COPY = {
     heroTags: ['Courage', 'Kindness', 'Sharing', 'Love', 'Grit', 'Caring'],
     /* [2026-10-12] 영어판을 한국어판(오늘 고친 문구)에 맞췄다. */
     heroEyebrow: '6 values to teach through stories',
+    heroAdLine: 'Courage, kindness, sharing — teach them like this',
     heroTitle: ['Instead of nagging,', 'tell it in a story starring your child'],
     heroTitleT2: ['Instead of nagging,', 'tell it in a story starring your child'],
     heroBody: [] as string[],

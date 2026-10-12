@@ -371,14 +371,11 @@ export default function QuestHome() {
             <p className="qh-face-note"><span>{c.faceCap}</span><b>{c.heroCap}</b></p>
           </div>
           <div className="qh-hero-txt">
+            {/* [2026-10-12 편집장 «광고 문구를 첫 화면 첫 줄에 그대로»] 메타 광고 T6 맨 위 한 줄과 같은 말 — 광고에서 본 말이 바로 이어진다. */}
+            <p className="qh-ad-line">{c.heroAdLine}</p>
             <h1 className="qh-h1"><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
-            {/* [2026-10-12 편집장 «용기·배려… 만 나오니 뭔지 모르겠고, 잔소리 없이 '무엇을' 들려준다는 건지도 안 보인다»]
-                제목 바로 아래에 «이런 걸 동화로 가르쳐요» + 색 꼬리표 — 제목의 «들려주세요»가 무엇인지 꼬리표가 답한다. 누를 수 없는 표시. */}
-            <div className="qh-teach">
-              {/* [2026-10-12 편집장 «배지 6개가 촌스럽고 AI 티가 난다»] 알약 대신 글 한 줄. */}
-              <p className="qh-values" aria-label={`${c.heroEyebrow}: ${c.heroTags.join(', ')}`}>{c.heroTags.join(' · ')}</p>
-            </div>
+            {/* 6가지 가치 줄은 뺐다 — 위 광고 한 줄(용기·배려·양보)과 같은 말을 두 번 하게 돼서(2026-10-12). */}
             <div className="qh-ctas qh-cta-inline qh-cta-pair">
               <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaQuickSub}</small></button>
               <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
