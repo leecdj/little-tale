@@ -530,6 +530,13 @@
 @media (min-width: 1024px) { .qh-page .qh-tags { grid-template-columns: repeat(6, auto); justify-content: start; } .qh-page .qh-tags li button { padding: 9px 14px; } }
 /* 샘플 제목 한 줄 — 폰에서 카드를 넓혀(한 권 반이 보이게) «요정을 웃게 할 수 있을까?»가 접히지 않게. */
 @media (max-width: 600px) { .qh-page .qh-books { grid-auto-columns: 64%; } .qh-page .qh-books span { font-size: 15px; } }
-/* 칩이 두 줄(3×2)이 되며 제목이 아래 고정 버튼에 가렸다 → 키 작은 폰에서 그림을 더 줄인다. */
-@media (max-width: 1023px) and (max-height: 800px) { .qh-hero-img { max-height: 46vh; } }
-@media (max-width: 1023px) and (max-height: 700px) { .qh-hero-img { max-height: 38vh; } .qh-page .qh-tags li button { padding: 8px 6px; } }
+/* (칩이 제목 아래로 내려가 그림 크기는 앞의 52vh·48vh 규칙 그대로) */
+
+/* [2026-10-12] 제목 다음에 고르기 — 질문 + 칩. 화살표(›)는 뺐다(«촌스럽다»). 밝은 면 + 눌림으로 «누르는 것». */
+.qh-pick { margin-top: 22px; }
+.qh-page .qh-mini-inline + .qh-pick { margin-top: 22px; }
+.qh-tag-go { display: none; }
+.qh-page .qh-tags li { background: #ffffff1f !important; border: 1px solid #ffffff33 !important; transition: background .15s, transform .1s; }
+.qh-page .qh-tags li:active { transform: scale(.97); background: #f6c45f3d !important; }
+.qh-page .qh-tags li button { font-weight: 700; }
+
