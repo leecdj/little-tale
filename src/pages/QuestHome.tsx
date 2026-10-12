@@ -410,7 +410,8 @@ export default function QuestHome() {
             <h2 className="qh-h2">{c.samplesTitle}</h2>
             <p className="qh-body">{c.samplesSub}</p>
             <div className="qh-books">
-              {SAMPLE_BOOKS.slice(0, 3).map((b) => (
+              {/* [2026-10-12 편집장] «성 꼭대기의 아기 별»(magic-s3B)은 맨 오른쪽 끝으로. */}
+              {[...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id !== 'magic-s3B'), ...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id === 'magic-s3B')].map((b) => (
                 <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={c.sampleOpen(b.title)}>
                   <img src={b.coverThumbUrl} alt="" />
                   {/* 다른 언어 샘플은 제목 대신 «영어로도 만들 수 있어요» — 한국어 화면에 영어 제목이 튀지 않게. */}
