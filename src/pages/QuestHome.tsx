@@ -109,9 +109,6 @@ function confetti(canvas: HTMLCanvasElement | null) {
   requestAnimationFrame(tick);
 }
 
-/** 첫 화면 주제 칩 순서(용기·배려·나눔·사랑·끈기·생명)에 맞는 테마 값. */
-const HERO_TAG_THEMES = ['adventure', 'magic', 'friendship', 'family', 'growth', 'nature'] as const;
-
 const LANG_KEY = 'lt_landing_lang';
 /** 처음 언어 — 저장된 선택 → 폰 언어 목록에 한국어가 있거나 한국 시간대면 한국어, 그 밖은 English. */
 function initialLandingLang(): QuestLang {
@@ -245,16 +242,6 @@ export default function QuestHome() {
     setPlace(n > 0 ? Math.floor(Math.random() * n) : null);
     window.setTimeout(() => go(3), 260);
   };
-  /* [2026-10-12 편집장 «칩을 누르면 바로 캐릭터 만들기로 — 6주제 화면이 한 번 보였다 넘어간다»] 칩은 ★1을 거치지 않고 ★2(주인공)를 바로 연다. */
-  const startFromTag = (v: string) => {
-    trackFunnel('landing_cta_clicked');
-    trackFunnel('creation_form_started');
-    startedRef.current = false; setPreMode(null);
-    setTheme(v);
-    const n = ((lang === 'en' ? QUEST_BACKGROUNDS_EN : QUEST_BACKGROUNDS)[v] ?? []).length;
-    setPlace(n > 0 ? Math.floor(Math.random() * n) : null);
-    go(3);
-  };
   const pickPlace = (i: number) => { trackFunnel('quest_place_picked'); setPlace(i); window.setTimeout(() => go(3), 260); };
   /* [2026-10-11 편집장 피드백 «작은 폰에서 사진을 넣으면 이름 칸이 겹쳐 다음으로 안 넘어가는 것 같다»]
      이름 칸은 주인공을 고른 뒤 아래에 펼쳐진다 — 작은 폰에선 화면 밖이라 «다음»만 보였다.
@@ -379,14 +366,9 @@ export default function QuestHome() {
             </div>
           </div>
           <div className="qh-hero-txt">
-            {/* [2026-10-12 편집장 «논리 흐름은 무엇을 가르치고 싶으세요가 먼저, 잔소리 대신이 그 밑 — 한눈에»] 질문 + 칩 → 제목. 칩 순서 = HERO_TAG_THEMES, 누르면 ★2(주인공)로 바로. */}
-            <div className="qh-pick">
-              <p className="qh-eyebrow" id="qh-tags-q">{c.heroEyebrow}</p>
-              <ul className="qh-tags" aria-labelledby="qh-tags-q">{c.heroTags.map((t, i) => (
-                <li key={t}><button type="button" onClick={() => startFromTag(HERO_TAG_THEMES[i])}>{t}<span aria-hidden className="qh-tag-go">›</span></button></li>
-              ))}</ul>
-            </div>
-            <h1 className={cn('qh-h1', lang === 'en' && 'qh-h1-en')}><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
+            {/* [2026-10-12 편집장 «배지는 누르는 게 아니라 6개가 있다는 식으로만 — 1분·15분 버튼까지 있으면 결정 장애»] 누를 수 없는 작은 꼬리표 한 줄. 첫 화면에서 누르는 건 아래 두 버튼뿐. */}
+            <ul className="qh-tags qh-tags-static" aria-label={c.heroEyebrow}>{c.heroTags.map((t) => <li key={t}>{t}</li>)}</ul>
+            <h1 className="qh-h1"><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
             <div className="qh-ctas qh-cta-inline">
               <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
