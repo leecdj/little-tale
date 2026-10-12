@@ -69,6 +69,12 @@ const FAQ_KO: { q: string; a: string }[] = [
   { q: '환불이 되나요?', a: '책이 완성되지 않는 등 회사 문제로 제대로 볼 수 없으면 전액 환불해 드려요. 결제하면 바로 열리는 디지털 상품이라 그 밖에는 환불이 어려워요. 무료 미리보기로 충분히 확인한 뒤 결제해 주세요.' },
   { q: '만든 동화책은 어디에서 볼 수 있나요?', a: '내 책장에서 언제든 다시 읽고, 목소리로 들을 수도 있어요.' },
 ];
+/** [2026-10-13 벤치마크 «엄마 부담부터 덜어 준다»] 엄마표 영어 판(L8E)에서만 앞에 붙는 질문 — 답은 제품이 지금 하는 것만. */
+const FAQ_KO_ENGLISH: { q: string; a: string }[] = [
+  { q: '영어를 못해도 되나요?', a: '네. 영어 문장은 책이 소리 내어 읽어 줘요. 부모님은 옆에서 같이 듣고, 다 읽은 뒤 대화 카드로 한두 마디 나누면 돼요.' },
+  { q: '몇 살 아이에게 맞나요?', a: '부모님이 만들어 읽어 주는 1분 책은 4~8세에게 잘 맞고, 더 어린 아이도 같이 들을 수 있어요. 영어 책은 쉬운 영어로 나와요.' },
+  { q: '같은 책을 또 읽어도 되나요?', a: '네. 내 책장에 남아 언제든 다시 읽고 목소리로 들을 수 있어요. 같은 책을 여러 번 들을수록 표현이 익숙해져요.' },
+];
 const FAQ_EN: { q: string; a: string }[] = [
   { q: 'What is free, and when do I pay?', a: `The book preview is free. If you like it, open every page for ${DIGITAL_PRICE_LABEL} — with read-aloud, saving to your library and the heart questions.` },
   { q: 'What ages is it for?', a: 'Ages 4–8 when kids make it themselves. Younger kids enjoy it when a parent makes it and reads it aloud. In English, the chat and the book are in easy English.' },
@@ -342,7 +348,7 @@ export default function QuestHome() {
 
   const scr = (n: Screen) => cn('qh-scr', screen === n && 'on', screen > n && 'left');
   const tab = (n: Screen) => (screen === n ? 0 : -1);
-  const faq = lang === 'en' ? FAQ_EN : FAQ_KO;
+  const faq = lang === 'en' ? FAQ_EN : englishLp ? [...FAQ_KO_ENGLISH, ...FAQ_KO.filter((f) => !f.q.startsWith('어떤 연령대'))] : FAQ_KO;
   const [q1a, q1b, q1c] = c.q1;
   const [q2a, q2b, q2c] = c.q2(theme ? themeName(theme) : '');
   const [q3a, q3b, q3c] = c.q3;
