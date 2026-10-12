@@ -493,7 +493,9 @@ export default function QuestHome() {
               {STORY_THEMES.map((t) => (
                 <button key={t.value} type="button" className={cn('qh-v', theme === t.value && 'on')} aria-pressed={theme === t.value} tabIndex={tab(1)} onClick={() => pickTheme(t.value)}>
                   <img src={t.image} alt="" decoding="async" />
-                  <span><em className="qh-learn">{QUEST_LEARN[lang][t.value] ?? themeName(t.value)}</em><small>{c.story(themeName(t.value))}</small></span>
+                  {/* [2026-10-12 편집장 «모험 이야기 같은 건 위 가운데»] 테마 이름 = 타일 위 가운데 작은 이름표, 배우는 것 = 아래. */}
+                  <small className="qh-v-tag">{c.story(themeName(t.value))}</small>
+                  <span><em className="qh-learn">{QUEST_LEARN[lang][t.value] ?? themeName(t.value)}</em></span>
                 </button>
               ))}
             </div>

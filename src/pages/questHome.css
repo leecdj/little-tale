@@ -623,3 +623,18 @@
   .qh-page .qh-hero-txt { margin-top: -88px; }
   .qh-page .qh-hero-img::after { background: linear-gradient(#14193300 45%, #141933b3 72%, var(--qh-night) 95%); }
 }
+
+/* [2026-10-12 편집장 «섹션 사이 라인은 데스크탑에서는 없애자»] 넓은 화면은 칸 색 차이만으로 나뉜다. 폰은 띠 그대로. */
+@media (min-width: 1024px) { .qh-page .qh-sky, .qh-page .qh-sec { border-top: 0; } }
+
+/* [2026-10-12 편집장 «모바일에서 웹사이트가 좌우로 움직인다»] 만들기 화면들이 오른쪽 밖(최대 780px)에 대기하고, 그림의 천천히 커지는 효과가
+   칸 밖으로 살짝 나간다 — 아이폰 사파리는 숨긴 것도 가로 스크롤 폭에 넣는다. 가로만 잘라 낸다(clip은 위 고정 머리줄을 깨지 않는다). */
+.qh { overflow-x: clip; }
+.qh-quest, .qh-quest .qh-col { overflow-x: clip; }
+.qh-hero-img { overflow: hidden; contain: paint; }
+
+/* ★1 타일 — 테마 이름(«모험 이야기»)은 위 가운데 작은 이름표. */
+.qh-v { position: relative; }
+.qh-v .qh-v-tag { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1; display: block; white-space: nowrap; font-size: 13px; font-weight: 700; opacity: 1; color: #fff; background: #141933b8; padding: 3px 10px; border-radius: 999px; letter-spacing: -0.01em; }
+@media (min-width: 1024px) { .qh-v .qh-v-tag { font-size: 14px; top: 12px; } }
+
