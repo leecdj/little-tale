@@ -781,4 +781,7 @@
 .qh-way-cards > span.on { box-shadow: 0 0 0 3px var(--qh-gold); }
 .qh-way-cards img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; margin-bottom: 5px; }
 .qh-way-go { font-size: 15px; font-weight: 800; color: var(--qh-gold); }
-
+/* 배경 있는 실제 책 장면 — 정사각에 가깝게. */
+.qh-way-cards img { aspect-ratio: 1 / 1; }
+/* 밀리 얼굴 없이 질문 한 줄(편집장 2026-10-12). */
+.qh-way-q > span { border-radius: 14px; }

@@ -32,7 +32,7 @@ export const QUEST_COPY = {
     waysQuick: ['부모님 혼자 · 1분', '바로 만들기', '주제·주인공만 고르면 오늘 밤 읽어요'],
     waysTogether: ['아이와 함께 · 15분', '같이 만들기', '아이가 고른 대로 이야기가 이어져요', '같이 만들기'],
     waysAsk: '동굴 앞에 왔어! 어떻게 할까?',
-    waysPick: ['밧줄로 건너기', '나뭇가지 놓기'],
+    waysPick: ['안으로 들어가 보기', '토끼에게 물어보기'],
     /** [2026-10-12 편집장 «데스크탑 버튼 아래 글 20% 짧게»] */
     ctaQuickSub: '부모님이 만들어 오늘 밤 읽어요',
     ctaTogetherSub: '아이가 고르며 직접 만들어요',
@@ -104,7 +104,7 @@ export const QUEST_COPY = {
     waysQuick: ['You alone · 1 min', 'Make it now', 'Pick a theme and hero, read it tonight'],
     waysTogether: ['With your child · 15 min', 'Make it together', 'The story follows what your child picks', 'Make it together'],
     waysAsk: 'We reached the cave! What should we do?',
-    waysPick: ['Swing on the rope', 'Lay a branch'],
+    waysPick: ['Go inside', 'Ask the bunny'],
     ctaQuickSub: 'You make it, read it tonight',
     ctaTogetherSub: 'Your child picks and builds it',
     ctaSub: 'Free preview · No card needed',

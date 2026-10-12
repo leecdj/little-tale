@@ -479,10 +479,10 @@ export default function QuestHome() {
             <button type="button" className="qh-way qh-way-together" onClick={() => openQuest('together')}>
               <span><small>{c.waysTogether[0]}</small><b>{c.waysTogether[1]}</b><em>{c.waysTogether[2]}</em></span>
               <span className="qh-way-demo" aria-hidden>
-                <span className="qh-way-q"><img src="/characters/milli-stage/01-greet.webp" alt="" loading="lazy" /><span>{c.waysAsk}</span></span>
+                <span className="qh-way-q"><span>{c.waysAsk}</span></span>
                 <span className="qh-way-cards">
-                  <span className="on"><img src="/assets/choice-cards/adventure.cs0.s0.webp" alt="" loading="lazy" />{c.waysPick[0]}</span>
-                  <span><img src="/assets/choice-cards/adventure.cs0.s1.webp" alt="" loading="lazy" />{c.waysPick[1]}</span>
+                  <span className="on"><img src="/assets/sample-books/adventure-s3B/p01.webp" alt="" loading="lazy" />{c.waysPick[0]}</span>
+                  <span><img src="/assets/sample-books/adventure-s3B/p02.webp" alt="" loading="lazy" />{c.waysPick[1]}</span>
                 </span>
               </span>
               <span className="qh-way-go">{c.waysTogether[3]} ›</span>
