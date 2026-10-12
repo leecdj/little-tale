@@ -350,7 +350,7 @@ export default function QuestHome() {
             <div className="qh-pick">
               <p className="qh-eyebrow" id="qh-tags-q">{c.heroEyebrow}</p>
               <ul className="qh-tags" aria-labelledby="qh-tags-q">{c.heroTags.map((t, i) => (
-                <li key={t}><button type="button" onClick={() => startFromTag(HERO_TAG_THEMES[i])}>{t}</button></li>
+                <li key={t}><button type="button" onClick={() => startFromTag(HERO_TAG_THEMES[i])}>{t}<span aria-hidden className="qh-tag-go">›</span></button></li>
               ))}</ul>
             </div>
             <h1 className={cn('qh-h1', lang === 'en' && 'qh-h1-en')}><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
