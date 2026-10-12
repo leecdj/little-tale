@@ -1060,6 +1060,8 @@ const PreviewStory = () => {
    * 둘 다 없으면 빈 배열 → BookPages가 기존 `ImageGenLoader`로 폴백(회귀 0).
    */
   const theaterPieces = useMemo(() => {
+    /* [2026-10-12 편집장] 1분 책(부모가 바로 받기)엔 조각 무대를 세우지 않는다 — 표지·쪽 대기에 정체 모를 조각이 돌았다. */
+    if (isQuickParentBook(sessionStorage, routeStoryId)) return [];
     const fromChat = selectTheaterPieces(theaterPiecesFromMessages(storyData?.messages ?? []));
     if (fromChat.length > 0) return fromChat;
     const storedId =
