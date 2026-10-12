@@ -20,10 +20,75 @@ export function srcFromAd(urlTags: string | null | undefined, link: string | nul
   return null;
 }
 
+/**
+ * [2026-10-13 편집장 «광고 제목만 봐선 무슨 광고인지 모른다 — 광고 종류·랜딩 종류·소재가 한눈에»]
+ * 광고 소재에서 화면에 보여 줄 것만 뽑는다. 메타 응답 모양이 소재 종류마다 달라(링크·영상·다이내믹) 여러 자리를 차례로 본다.
+ */
+export interface AdInfo {
+  /** video 영상 · image 이미지 · carousel 여러 장 · unknown */
+  format: "video" | "image" | "carousel" | "unknown";
+  thumb: string | null;
+  headline: string | null;
+  body: string | null;
+  /** 광고가 보내는 주소(우리 랜딩) — `lp`(랜딩 판)·`src`(꼬리표)를 여기서 읽는다. */
+  link: string | null;
+  /** 링크의 `?lp=` 값(예: "e" = 엄마표 영어 판). 없으면 null = 기본 랜딩. */
+  lp: string | null;
+  /** 메타의 지금 상태(ACTIVE · PAUSED · …). */
+  status: string | null;
+  created: string | null;
+}
+
+type Creative = {
+  thumbnail_url?: string; image_url?: string; object_type?: string; video_id?: string;
+  title?: string; body?: string; url_tags?: string;
+  asset_feed_spec?: { titles?: { text?: string }[]; bodies?: { text?: string }[]; link_urls?: { website_url?: string }[]; videos?: unknown[] };
+  object_story_spec?: {
+    link_data?: { link?: string; message?: string; name?: string; child_attachments?: unknown[] };
+    video_data?: { message?: string; title?: string; image_url?: string; call_to_action?: { value?: { link?: string } } };
+  };
+};
+export type MetaAdObject = { id: string; name?: string; effective_status?: string; created_time?: string; creative?: Creative };
+
+const clip = (v: unknown, n: number): string | null => {
+  if (typeof v !== "string") return null;
+  const t = v.replace(/\s+/g, " ").trim();
+  return t ? t.slice(0, n) : null;
+};
+
+/** 소재가 보내는 링크 — 링크 광고 · 영상 버튼 · 다이내믹 소재 순. */
+export function linkOf(c: Creative | undefined): string | null {
+  const spec = c?.object_story_spec;
+  return spec?.link_data?.link ?? spec?.video_data?.call_to_action?.value?.link ?? c?.asset_feed_spec?.link_urls?.[0]?.website_url ?? null;
+}
+
+export function adInfoFrom(a: MetaAdObject): AdInfo {
+  const c = a.creative;
+  const spec = c?.object_story_spec;
+  const link = linkOf(c);
+  let lp: string | null = null;
+  if (link) { try { lp = (new URL(link).searchParams.get("lp") ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || null; } catch { /* 링크가 URL이 아니면 기본 랜딩 */ } }
+  const isVideo = !!(c?.video_id || spec?.video_data || (c?.asset_feed_spec?.videos?.length ?? 0) > 0 || c?.object_type === "VIDEO");
+  const isCarousel = (spec?.link_data?.child_attachments?.length ?? 0) > 1;
+  const thumb = c?.thumbnail_url ?? c?.image_url ?? spec?.video_data?.image_url ?? null;
+  return {
+    format: isVideo ? "video" : isCarousel ? "carousel" : c ? "image" : "unknown",
+    /* 🔴 메타 이미지 주소(fbcdn)만 받는다 — 다른 곳 주소가 관리자 화면에 실리지 않게. */
+    thumb: thumb && /^https:\/\/[a-z0-9.-]+\.(fbcdn\.net|facebook\.com)\//i.test(thumb) ? thumb : null,
+    headline: clip(c?.title ?? spec?.link_data?.name ?? spec?.video_data?.title ?? c?.asset_feed_spec?.titles?.[0]?.text, 80),
+    body: clip(c?.body ?? spec?.link_data?.message ?? spec?.video_data?.message ?? c?.asset_feed_spec?.bodies?.[0]?.text, 160),
+    link: clip(link, 300),
+    lp,
+    status: clip(a.effective_status, 30),
+    created: clip(a.created_time, 40),
+  };
+}
+
 export interface MetaAdRow {
   adId: string; adName: string; adsetName: string; campaignName: string;
   src: string | null;
   spend: number; impressions: number; reach: number; clicks: number;
+  info?: AdInfo | null;
 }
 
 /** 파생 지표 — 분모 0이면 null(0으로 나누지 않는다). 원(KRW) 계정 기준. */
@@ -35,7 +100,7 @@ export function derived(r: Pick<MetaAdRow, "spend" | "impressions" | "clicks">) 
 }
 
 /** 메타 insights 한 줄(문자열 숫자)을 우리 모양으로. */
-export function toRow(ins: Record<string, unknown>, srcByAd: Map<string, string | null>): MetaAdRow {
+export function toRow(ins: Record<string, unknown>, srcByAd: Map<string, string | null>, infoByAd?: Map<string, AdInfo>): MetaAdRow {
   const num = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
   const adId = String(ins.ad_id ?? "");
   return {
@@ -48,5 +113,6 @@ export function toRow(ins: Record<string, unknown>, srcByAd: Map<string, string 
     impressions: num(ins.impressions),
     reach: num(ins.reach),
     clicks: num(ins.inline_link_clicks),
+    info: infoByAd?.get(adId) ?? null,
   };
 }

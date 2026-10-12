@@ -11,13 +11,17 @@
  * 이름에 L이 없는 옛 광고는 `LEGACY_LANDING`(꼬리표 → 버전)으로, 그것도 없으면 «L?»로 둔다.
  */
 import type { AdColumn } from './adFunnelCost';
+import type { AdInfo } from './metaAdsClient';
 
-/** 랜딩 버전 목록 — 랜딩을 바꿀 때마다 Claude가 한 줄 더하고 `ad_test_log`에도 적는다. */
-export const LANDING_VERSIONS: readonly { id: string; since: string; note: string }[] = [
-  { id: 'L6', since: '2026-10-12T21:20:00+09:00', note: '광고 첫 줄을 랜딩 맨 위에 · 17~21시엔 수십 번 바뀜(T6는 이 버전으로 묶음)' },
-  { id: 'L7', since: '2026-10-12T23:45:00+09:00', note: '대화 카드 «위로해 준 적 있어?» · 1분 주황 카드 · 데스크탑 가격 칸 버튼' },
+/**
+ * 랜딩 버전 목록 — 랜딩을 바꿀 때마다 Claude가 한 줄 더하고 `ad_test_log`에도 적는다.
+ * `lp` = 광고 링크의 `?lp=` 값(없으면 기본 랜딩). `label` = 대시보드에 보이는 이름.
+ */
+export const LANDING_VERSIONS: readonly { id: string; since: string; lp: string | null; label: string; note: string }[] = [
+  { id: 'L6', since: '2026-10-12T21:20:00+09:00', lp: null, label: 'A 가치 랜딩 (옛판)', note: '광고 첫 줄을 랜딩 맨 위에 · 17~21시엔 수십 번 바뀜(T6는 이 버전으로 묶음)' },
+  { id: 'L7', since: '2026-10-12T23:45:00+09:00', lp: null, label: 'A 가치 랜딩', note: '«잔소리 대신, 아이가 주인공인 동화로» · 대화 카드 «위로해 준 적 있어?» · 1분 주황 카드' },
   /** 같은 시기 동시에 도는 «메시지 다른 판» — 광고 링크 `?lp=e`(`landingVariant.ts`). */
-  { id: 'L7E', since: '2026-10-13T02:00:00+09:00', note: '엄마표 영어 메시지 판(?lp=e) · 1분 책은 영어로' },
+  { id: 'L7E', since: '2026-10-13T02:00:00+09:00', lp: 'e', label: 'B 엄마표 영어 랜딩', note: '«영어 선생님 안 해도 돼요 · 집에서 영어랑 친해져요» · 오늘 밤 이렇게 써요 3단계 · 1분 책은 영어로' },
 ];
 /** 꼬리표 없는 기본 랜딩 — 광고 이름 예시에 쓴다. */
 export const CURRENT_LANDING = 'L7';
@@ -25,12 +29,37 @@ export const CURRENT_LANDING = 'L7';
 /** 이름 규칙 전에 건 광고 — 꼬리표로 랜딩 버전을 정한다. */
 const LEGACY_LANDING: Record<string, string> = { t6a: 'L6', t6m: 'L6' };
 
+/**
+ * 광고가 보내는 랜딩 — ① 이름의 L번호 ② 링크의 `?lp=`(그 판의 최신 버전) ③ 옛 꼬리표 표 ④ 광고를 만든 때의 기본 랜딩.
+ * 이름이 가장 앞 — 사장님이 직접 적은 것이 맞다. 링크는 이름에 L이 없을 때 자동으로 채운다.
+ */
+export function landingOf(nameLanding: string | null, info: AdInfo | null | undefined, src: string | null): string {
+  if (nameLanding) return nameLanding;
+  if (info?.lp) {
+    const v = [...LANDING_VERSIONS].reverse().find((x) => x.lp === info.lp);
+    return v ? v.id : `L?(lp=${info.lp})`;
+  }
+  if (src && LEGACY_LANDING[src]) return LEGACY_LANDING[src];
+  if (info?.created) {
+    const t = Date.parse(info.created.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
+    if (Number.isFinite(t)) {
+      const base = LANDING_VERSIONS.filter((x) => x.lp == null && Date.parse(x.since) <= t);
+      return (base[base.length - 1] ?? LANDING_VERSIONS[0]).id;
+    }
+  }
+  return 'L?';
+}
+
+export function landingLabel(id: string): string {
+  return LANDING_VERSIONS.find((v) => v.id === id)?.label ?? (id.startsWith('L?') ? '랜딩 모름' : id);
+}
+
 export interface ParsedAdName { landing: string; creative: string }
 
-export function parseAdName(name: string, src: string | null): ParsedAdName {
+export function parseAdName(name: string, src: string | null, info?: AdInfo | null): ParsedAdName {
   const parts = name.split(/\s*[·|/]\s*|\s+-\s+/).map((p) => p.trim()).filter(Boolean);
   const li = parts.findIndex((p) => /^L\d+[a-z]?$/i.test(p));
-  const landing = li >= 0 ? parts[li].toUpperCase() : (src && LEGACY_LANDING[src]) || 'L?';
+  const landing = landingOf(li >= 0 ? parts[li].toUpperCase() : null, info, src);
   const rest = parts.filter((p, i) => i !== li && !(src && p.toLowerCase() === src.toLowerCase()));
   return { landing, creative: rest.join(' · ') || name || src || '이름 없음' };
 }
@@ -42,7 +71,7 @@ export function groupByLanding(cols: readonly AdColumn[]): { landing: string; co
   const map = new Map<string, TestCombo[]>();
   for (const col of cols) {
     if (col.key === '__all') continue;
-    const p = parseAdName(col.names[0] ?? col.title, col.src);
+    const p = parseAdName(col.names[0] ?? col.title, col.src, col.info);
     map.set(p.landing, [...(map.get(p.landing) ?? []), { ...p, col }]);
   }
   const num = (l: string) => { const m = /^L(\d+)/.exec(l); return m ? Number(m[1]) : -1; };

@@ -11,7 +11,7 @@
  * - 사람이 0이면 비용은 «—»(0원이 아니다).
  * - «광고 전체»의 광고비 = 쓴 돈 전부(꼬리표 없는 광고 포함) — 우리 기록과 못 이은 돈도 빼지 않는다(덜 들어 보이지 않게).
  */
-import type { MetaAdRow } from './metaAdsClient';
+import type { AdInfo, MetaAdRow } from './metaAdsClient';
 import type { SourceFunnelRow } from './sourceFunnel';
 
 export type StageKey =
@@ -37,6 +37,10 @@ export interface AdColumn {
   title: string;
   /** 메타 광고 이름들(꼬리표 하나에 광고가 여럿일 수 있다). */
   names: string[];
+  /** 첫 광고의 소재 정보·캠페인·광고 세트 — 무슨 광고인지 보여 줄 때. */
+  info: AdInfo | null;
+  campaign: string;
+  adset: string;
   src: string | null;
   spend: number;
   revenue: number;
@@ -61,10 +65,10 @@ export function buildAdColumns(meta: readonly MetaAdRow[], sources: readonly Sou
     if (m.spend <= 0 && m.impressions <= 0) continue;
     if (!m.src) {
       const counts = zero(); counts.impressions = m.impressions; counts.clicks = m.clicks;
-      loose.push({ key: `ad:${m.adId}`, title: m.adName, names: [m.adName], src: null, spend: m.spend, revenue: 0, joined: false, counts });
+      loose.push({ key: `ad:${m.adId}`, title: m.adName, names: [m.adName], info: m.info ?? null, campaign: m.campaignName, adset: m.adsetName, src: null, spend: m.spend, revenue: 0, joined: false, counts });
       continue;
     }
-    const col = bySrc.get(m.src) ?? { key: m.src, title: '', names: [], src: m.src, spend: 0, revenue: 0, joined: false, counts: zero() };
+    const col = bySrc.get(m.src) ?? { key: m.src, title: '', names: [], info: m.info ?? null, campaign: m.campaignName, adset: m.adsetName, src: m.src, spend: 0, revenue: 0, joined: false, counts: zero() };
     col.names.push(m.adName); col.spend += m.spend;
     col.counts.impressions += m.impressions; col.counts.clicks += m.clicks;
     bySrc.set(m.src, col);
@@ -79,7 +83,7 @@ export function buildAdColumns(meta: readonly MetaAdRow[], sources: readonly Sou
   }));
   const all = [...cols, ...loose].sort((a, b) => b.spend - a.spend);
   if (all.length === 0) return [];
-  const total: AdColumn = { key: '__all', title: '광고 전체', names: [], src: null, spend: 0, revenue: 0, joined: all.some((c) => c.joined), counts: zero() };
+  const total: AdColumn = { key: '__all', title: '광고 전체', names: [], info: null, campaign: '', adset: '', src: null, spend: 0, revenue: 0, joined: all.some((c) => c.joined), counts: zero() };
   for (const c of all) {
     total.spend += c.spend; total.revenue += c.revenue;
     for (const st of AD_FUNNEL_STAGES) total.counts[st.key] += c.counts[st.key];

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { srcFromAd, derived, toRow } from "./metaAds.ts";
+import { srcFromAd, derived, toRow, adInfoFrom, linkOf } from "./metaAds.ts";
 
 test("꼬리표는 url_tags 먼저, 없으면 링크에서", () => {
   assert.equal(srcFromAd("src=t4a&utm_source=fb", "https://littletale.co.kr/?src=zzz"), "t4a");
@@ -20,4 +20,25 @@ test("insights 문자열 숫자를 숫자로, 링크 클릭을 클릭으로", ()
   assert.equal(r.src, "t4a");
   assert.equal(r.spend, 12345);
   assert.equal(r.clicks, 80);
+});
+
+test("[2026-10-13] 소재 정보 — 영상·랜딩 판(lp)·문구·상태, 메타 이미지 주소만 받는다", () => {
+  const v = adInfoFrom({ id: "1", effective_status: "ACTIVE", created_time: "2026-10-13T02:00:00+0900", creative: {
+    thumbnail_url: "https://scontent-ssn1-1.xx.fbcdn.net/v/t15/abc.jpg", video_id: "99",
+    object_story_spec: { video_data: { title: "엄마표 영어", message: "  영어 선생님\n안 해도 돼요 ", call_to_action: { value: { link: "https://littletale.co.kr/?lp=e&src=t8e" } } } },
+  } });
+  assert.equal(v.format, "video");
+  assert.equal(v.lp, "e");
+  assert.equal(v.headline, "엄마표 영어");
+  assert.equal(v.body, "영어 선생님 안 해도 돼요");
+  assert.equal(v.status, "ACTIVE");
+  assert.ok(v.thumb?.includes("fbcdn.net"));
+  const i = adInfoFrom({ id: "2", creative: { thumbnail_url: "https://evil.example/x.jpg", object_story_spec: { link_data: { link: "https://littletale.co.kr/?src=t7a", name: "아이가 먼저", child_attachments: [{}, {}] } } } });
+  assert.equal(i.format, "carousel");
+  assert.equal(i.lp, null, "lp 없으면 기본 랜딩");
+  assert.equal(i.thumb, null, "메타 밖 이미지 주소는 버린다");
+  assert.equal(linkOf({ asset_feed_spec: { link_urls: [{ website_url: "https://littletale.co.kr/?src=t9" }] } }), "https://littletale.co.kr/?src=t9");
+  const r = toRow({ ad_id: "2", spend: "1" }, new Map(), new Map([["2", i]]));
+  assert.equal(r.info?.format, "carousel");
+  assert.equal(toRow({ ad_id: "3" }, new Map()).info, null);
 });

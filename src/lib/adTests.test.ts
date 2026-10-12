@@ -38,3 +38,15 @@ test("🔴 테스트 기록 표는 admin_tasks와 같은 관문 — DEFINER 함�
   assert.match(sql, /REVOKE ALL ON public\.ad_test_log FROM PUBLIC, anon/);
   assert.match(sql, /REVOKE TRUNCATE/);
 });
+
+test("[2026-10-13] 랜딩은 이름 L번호 → 링크 ?lp= → 옛 꼬리표 → 만든 때 순으로 정한다", async () => {
+  const { landingOf, landingLabel } = await import("./adTests.ts");
+  const info = (lp: string | null, created: string | null) => ({ format: "video" as const, thumb: null, headline: null, body: null, link: null, lp, status: "ACTIVE", created });
+  assert.equal(landingOf("L9", info("e", null), "t9"), "L9", "이름이 가장 앞");
+  assert.equal(landingOf(null, info("e", null), "t8e"), "L7E", "?lp=e → 엄마표 영어 판");
+  assert.equal(landingOf(null, info(null, null), "t6a"), "L6");
+  assert.equal(landingOf(null, info(null, "2026-10-13T09:00:00+0900"), "t9a"), "L7", "만든 때의 기본 랜딩");
+  assert.equal(landingOf(null, info(null, "2026-10-01T09:00:00+0900"), "t1"), "L6", "목록보다 이르면 가장 옛판");
+  assert.equal(landingOf(null, null, "zz"), "L?");
+  assert.equal(landingLabel("L7E"), "B 엄마표 영어 랜딩");
+});

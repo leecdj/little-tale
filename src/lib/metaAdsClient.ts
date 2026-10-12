@@ -5,10 +5,18 @@
 import { supabase } from '@/integrations/supabase/client';
 import { readInvokeError } from '@/lib/invokeError';
 
+/** 광고 소재 정보 — 서버 `_shared/metaAds.ts`의 `AdInfo`와 같은 모양. */
+export interface AdInfo {
+  format: 'video' | 'image' | 'carousel' | 'unknown';
+  thumb: string | null; headline: string | null; body: string | null;
+  link: string | null; lp: string | null; status: string | null; created: string | null;
+}
+
 export interface MetaAdRow {
   adId: string; adName: string; adsetName: string; campaignName: string;
   src: string | null;
   spend: number; impressions: number; reach: number; clicks: number;
+  info?: AdInfo | null;
 }
 
 export type MetaAdsResult =
