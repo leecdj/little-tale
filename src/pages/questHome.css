@@ -617,3 +617,9 @@
 .qh-page .qh-cta { padding: 12px 16px; }
 @media (min-width: 1024px) { .qh-cta small { font-size: 14px; } }
 
+
+/* [2026-10-12 편집장 «모바일에서 잔소리 대신 ~ 돌봄까지 조금 위로»] 글 칸을 그림 아래쪽에 더 겹치고, 겹치는 자리는 그림 끝을 더 어둡게. */
+@media (max-width: 1023px) {
+  .qh-page .qh-hero-txt { margin-top: -88px; }
+  .qh-page .qh-hero-img::after { background: linear-gradient(#14193300 45%, #141933b3 72%, var(--qh-night) 95%); }
+}
