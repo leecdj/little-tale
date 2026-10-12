@@ -785,3 +785,15 @@
 .qh-way-cards img { aspect-ratio: 1 / 1; }
 /* 밀리 얼굴 없이 질문 한 줄(편집장 2026-10-12). */
 .qh-way-q > span { border-radius: 14px; }
+
+/* [2026-10-12 편집장 «이 칸 색이 너무 많다»] 두 카드 = 같은 옅은 흰 면 하나 · 강조는 금색 하나(›·고른 카드 테두리·«같이 만들기»). 안쪽 검은 상자·흰 이름표 없앰. */
+.qh-way-quick { background: #ffffff17; border: 1.5px solid #ffffff3a; color: #fff; }
+.qh-way-quick i { color: var(--qh-gold); }
+.qh-way-demo { background: none; padding: 0; }
+.qh-way-q > span { background: none; padding: 0; font-size: 15.5px; font-weight: 700; }
+.qh-way-cards > span { background: none; color: #fff; padding: 0; font-size: 13.5px; }
+.qh-way-cards img { border-radius: 14px; margin-bottom: 6px; }
+.qh-way-cards > span.on { box-shadow: none; }
+.qh-way-cards > span.on img { box-shadow: 0 0 0 3px var(--qh-gold); }
+
+.qh-way-cards > span { overflow: visible; }
