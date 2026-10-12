@@ -9,6 +9,7 @@ import type { SourceFunnelRow } from "@/lib/sourceFunnel";
 import { channelOf } from "@/lib/sourceFunnel";
 import type { MetaAdsResult } from "@/lib/metaAdsClient";
 import { joinRows, adTotals } from "@/lib/adsJoin";
+import { AdFunnelCostTable } from "@/components/admin/AdFunnelCostTable";
 import { ratePct } from "@/lib/journeyModel";
 import { MetricLabel } from "@/components/admin/InfoTip";
 import type { MetricId } from "@/lib/metricDefs";
@@ -54,6 +55,7 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
                   </div>
                 ))}
               </div>
+              <AdFunnelCostTable meta={meta.rows} sources={sources} />
               <ul className="space-y-3">
                 {rows.map((r) => (
                   <li key={r.key} className="rounded-2xl border border-border bg-card px-4 py-3">

@@ -1,0 +1,102 @@
+/**
+ * adFunnelCost.ts — «광고별 단계당 광고비» 표의 계산. 순수 모듈(`node --test` 그물 안).
+ *
+ * [2026-10-13 편집장 «광고로 들어와 결제창까지 오는 데 1명당 얼마 들었나 — cost per 결제창, cost per 동화책…
+ *  퍼널별로 표로 쭉, 광고별 성과도 한눈에»]
+ *
+ * 줄 = 퍼널 단계(광고 노출 → … → 결제 완료), 칸 = 광고(링크 꼬리표 `?src=` 하나 = 한 칸) + 맨 앞 «광고 전체».
+ * 칸마다: 그 단계까지 온 사람 수 · 1명 오는 데 든 광고비(= 그 광고 광고비 ÷ 사람 수) · 앞 단계에서 넘어온 비율.
+ *
+ * - 노출·클릭은 메타 숫자, 방문부터는 우리 기록(세션 1회 단계 — `admin_source_funnel`).
+ * - 사람이 0이면 비용은 «—»(0원이 아니다).
+ * - «광고 전체»의 광고비 = 쓴 돈 전부(꼬리표 없는 광고 포함) — 우리 기록과 못 이은 돈도 빼지 않는다(덜 들어 보이지 않게).
+ */
+import type { MetaAdRow } from './metaAdsClient';
+import type { SourceFunnelRow } from './sourceFunnel';
+
+export type StageKey =
+  | 'impressions' | 'clicks' | 'visits' | 'cta' | 'start' | 'quick_ready' | 'paywall' | 'pay_started' | 'paid';
+
+export interface StageDef { key: StageKey; label: string; hint: string; meta?: boolean }
+
+export const AD_FUNNEL_STAGES: readonly StageDef[] = [
+  { key: 'impressions', label: '광고 노출', hint: '메타가 광고를 보여 준 횟수', meta: true },
+  { key: 'clicks', label: '광고 클릭', hint: '메타가 센 링크 클릭', meta: true },
+  { key: 'visits', label: '사이트 방문', hint: '랜딩을 연 사람' },
+  { key: 'cta', label: '만들기 버튼', hint: '«우리 아이 동화 만들기» 등 시작 버튼을 누른 사람' },
+  { key: 'start', label: '만들기 시작', hint: '1분·15분 중 하나를 골라 시작한 사람' },
+  { key: 'quick_ready', label: '동화책 완성', hint: '1분 길에서 미리보기 책이 만들어진 사람' },
+  { key: 'paywall', label: '결제창', hint: '결제 화면(1분 잠금·결제창·챗 결제벽)을 본 사람' },
+  { key: 'pay_started', label: '결제 버튼', hint: '결제창에서 결제를 누른 사람' },
+  { key: 'paid', label: '결제 완료', hint: '돈이 들어온 사람' },
+];
+
+export interface AdColumn {
+  key: string;
+  /** 표 머리 — 광고 이름(여럿이면 «외 n»). */
+  title: string;
+  src: string | null;
+  spend: number;
+  revenue: number;
+  /** 우리 기록과 이어졌나(꼬리표가 방문 기록에 있었나). 아니면 방문부터는 «못 이음». */
+  joined: boolean;
+  counts: Record<StageKey, number>;
+}
+
+const zero = (): Record<StageKey, number> =>
+  ({ impressions: 0, clicks: 0, visits: 0, cta: 0, start: 0, quick_ready: 0, paywall: 0, pay_started: 0, paid: 0 });
+
+function ours(s: SourceFunnelRow, c: Record<StageKey, number>) {
+  c.visits = s.visits; c.cta = s.cta; c.start = s.start; c.quick_ready = s.quick_ready ?? 0;
+  c.paywall = s.paywall; c.pay_started = s.pay_started; c.paid = s.paid;
+}
+
+/** 광고 칸들 — 광고비 많은 순. 맨 앞은 «광고 전체». */
+export function buildAdColumns(meta: readonly MetaAdRow[], sources: readonly SourceFunnelRow[]): AdColumn[] {
+  const bySrc = new Map<string, AdColumn & { names: string[] }>();
+  const loose: AdColumn[] = [];
+  for (const m of meta) {
+    if (m.spend <= 0 && m.impressions <= 0) continue;
+    if (!m.src) {
+      const counts = zero(); counts.impressions = m.impressions; counts.clicks = m.clicks;
+      loose.push({ key: `ad:${m.adId}`, title: m.adName, src: null, spend: m.spend, revenue: 0, joined: false, counts });
+      continue;
+    }
+    const col = bySrc.get(m.src) ?? { key: m.src, title: '', names: [], src: m.src, spend: 0, revenue: 0, joined: false, counts: zero() };
+    col.names.push(m.adName); col.spend += m.spend;
+    col.counts.impressions += m.impressions; col.counts.clicks += m.clicks;
+    bySrc.set(m.src, col);
+  }
+  for (const s of sources) {
+    const col = bySrc.get(s.source);
+    if (!col) continue;
+    ours(s, col.counts); col.revenue = s.revenue; col.joined = true;
+  }
+  const cols: AdColumn[] = [...bySrc.values()].map(({ names, ...c }) => ({
+    ...c, title: names.length > 1 ? `${names[0]} 외 ${names.length - 1}` : names[0] ?? c.key,
+  }));
+  const all = [...cols, ...loose].sort((a, b) => b.spend - a.spend);
+  if (all.length === 0) return [];
+  const total: AdColumn = { key: '__all', title: '광고 전체', src: null, spend: 0, revenue: 0, joined: all.some((c) => c.joined), counts: zero() };
+  for (const c of all) {
+    total.spend += c.spend; total.revenue += c.revenue;
+    for (const st of AD_FUNNEL_STAGES) total.counts[st.key] += c.counts[st.key];
+  }
+  return [total, ...all];
+}
+
+/** 1명(노출은 1,000번) 오는 데 든 광고비 — 분모 0이면 null. */
+export function costPer(col: AdColumn, key: StageKey): number | null {
+  const n = col.counts[key];
+  if (n <= 0 || col.spend <= 0) return null;
+  return key === 'impressions' ? Math.round((col.spend / n) * 1000) : Math.round(col.spend / n);
+}
+
+/** 앞 단계에서 넘어온 비율(%) — 첫 단계·앞 단계 0이면 null. */
+export function stepRate(col: AdColumn, index: number): number | null {
+  if (index <= 0) return null;
+  const prev = col.counts[AD_FUNNEL_STAGES[index - 1].key];
+  const cur = col.counts[AD_FUNNEL_STAGES[index].key];
+  if (prev <= 0) return null;
+  return Math.round((cur / prev) * 1000) / 10;
+}
