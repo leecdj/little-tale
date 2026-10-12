@@ -598,3 +598,16 @@
 .qh-values { margin: 0; font-size: clamp(17px, 4.8vw, 20px); font-weight: 800; color: #fff; letter-spacing: -0.02em; word-break: keep-all; }
 @media (min-width: 1024px) { .qh-values { font-size: 22px; } .qh-page .qh-teach-lead { font-size: 15px; } }
 
+/* [2026-10-12 «첫 화면 두 덩어리 — 약속(제목+가치) · 행동(버튼+안심 한 줄)»] 폰: 가치 이름표 없음 · 안심 줄은 아래 고정 버튼 밑으로. 데스크탑은 본문 버튼 아래 그대로. */
+.qh-sticky-mini { margin: 7px 0 0; text-align: center; font-size: 13px; color: #ffffffcc; }
+.qh-sticky .qh-cta2-sm { padding-top: 6px; }
+@media (max-width: 1023px) { .qh-page .qh-hero .qh-mini-inline { display: none !important; } .qh-page .qh-teach { margin-bottom: 4px; } }
+
+
+/* [2026-10-12 편집장 «예전처럼 섹션을 명확하게 구분 — 이어지는 하늘은 헷갈린다»] 칸마다 단색(밤→노을 순서는 그대로) + 칸 사이 어두운 띠. */
+.qh-page .qh-sky { border-top: 10px solid #0e1229; }
+.qh-page .qh-sky-1 { background: #232060; }
+.qh-page .qh-sky-2 { background: #3a2672; }
+.qh-page .qh-sky-3 { background: #5a2a70; }
+.qh-page .qh-sky-4 { background: #7d2d5e; }
+.qh-page .qh-sky-5 { background: #93384a; }
