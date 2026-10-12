@@ -756,3 +756,6 @@
 .qh-ad-line { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--qh-gold); letter-spacing: -0.02em; word-break: keep-all; }
 @media (min-width: 1024px) { .qh-ad-line { font-size: 20px; margin-bottom: 10px; } }
 
+
+/* [2026-10-12 편집장 «스텝3에서 1분 버튼이 위 제목이랑 너무 가깝다»] 안내 줄을 뺀 뒤 제목 바로 밑에 붙었다 → 간격. */
+.qh-q + .qh-modes { margin-top: 24px; }
