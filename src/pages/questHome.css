@@ -540,3 +540,14 @@
 .qh-page .qh-tags li:active { transform: scale(.97); background: #f6c45f3d !important; }
 .qh-page .qh-tags li button { font-weight: 700; }
 
+/* [2026-10-12 «질문이 먼저, 제목은 그 밑 — 한눈에 · 칩이 눌리는 게 안 보인다»]
+   질문+칩이 제목 위로 → 키 작은 폰에서 제목이 버튼에 안 가리게 그림을 줄인다. 칩 = 밝은 버튼(남색 글씨) — 어두운 바탕에서 «누르는 것»이 바로 보이게. */
+.qh-pick { margin: 0 0 18px; }
+@media (max-width: 1023px) and (max-height: 800px) { .qh-hero-img { max-height: 44vh; } }
+@media (max-width: 1023px) and (max-height: 700px) { .qh-hero-img { max-height: 36vh; } }
+.qh-page .qh-tags { margin: 0; }
+.qh-page .qh-tags li { background: #f5f0e8 !important; border: 0 !important; color: #1c2246 !important; box-shadow: 0 3px 0 #c9c2b3; }
+.qh-page .qh-tags li button { color: #1c2246; font-weight: 800; }
+.qh-page .qh-tags li:hover { background: #ffffff !important; }
+.qh-page .qh-tags li:active { transform: translateY(2px); box-shadow: 0 1px 0 #c9c2b3; background: var(--qh-gold) !important; }
+

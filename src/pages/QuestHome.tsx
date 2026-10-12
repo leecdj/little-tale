@@ -346,6 +346,13 @@ export default function QuestHome() {
             </div>
           </div>
           <div className="qh-hero-txt">
+            {/* [2026-10-12 편집장 «논리 흐름은 무엇을 가르치고 싶으세요가 먼저, 잔소리 대신이 그 밑 — 한눈에»] 질문 + 칩 → 제목. 칩 순서 = HERO_TAG_THEMES, 누르면 ★2(주인공)로 바로. */}
+            <div className="qh-pick">
+              <p className="qh-eyebrow" id="qh-tags-q">{c.heroEyebrow}</p>
+              <ul className="qh-tags" aria-labelledby="qh-tags-q">{c.heroTags.map((t, i) => (
+                <li key={t}><button type="button" onClick={() => startFromTag(HERO_TAG_THEMES[i])}>{t}</button></li>
+              ))}</ul>
+            </div>
             <h1 className={cn('qh-h1', lang === 'en' && 'qh-h1-en')}><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
             <div className="qh-ctas qh-cta-inline">
@@ -353,13 +360,6 @@ export default function QuestHome() {
               <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
             </div>
             <p className="qh-mini qh-mini-inline">{c.ctaSub}</p>
-            {/* [2026-10-12 편집장 «칩 때문에 제목이 밀려 안 보인다»] 약속(제목) 먼저 → 고르기(질문 + 칩). 칩 순서 = HERO_TAG_THEMES, 누르면 ★2(주인공)로 바로. */}
-            <div className="qh-pick">
-              <p className="qh-eyebrow" id="qh-tags-q">{c.heroEyebrow}</p>
-              <ul className="qh-tags" aria-labelledby="qh-tags-q">{c.heroTags.map((t, i) => (
-                <li key={t}><button type="button" onClick={() => startFromTag(HERO_TAG_THEMES[i])}>{t}</button></li>
-              ))}</ul>
-            </div>
           </div>
         </section>
 
