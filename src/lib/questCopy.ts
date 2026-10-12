@@ -9,6 +9,7 @@ export const QUEST_COPY = {
     login: '로그인', library: '내 책장', libraryShort: '책장', menu: '메뉴 열기',
     creditsAria: (n: number) => `이용권 ${n}장`,
     faceTag: '이 사진으로 만들었어요', faceAlt: '주인공을 그린 아이 사진(예시)',
+    faceCap: '사진 한 장으로', heroCap: '동화 주인공이 돼요',
     insta: '리틀테일 소식 보기', instaAria: '리틀테일 인스타그램 (새 창)',
     /** [2026-10-12 편집장 «6개 단어 다 두 글자로 다 보이게 · 제목이랑 색이 겹친다 · 아랫줄 글자 키우자»] ★1 여섯 주제를 두 글자 칩으로. */
     /** 칩 순서 = `heroTagThemes` 순서(누르면 그 테마로 바로 시작). */
@@ -80,6 +81,7 @@ export const QUEST_COPY = {
     login: 'Log in', library: 'My library', libraryShort: 'Library', menu: 'Open menu',
     creditsAria: (n: number) => `${n} story ${n === 1 ? 'pass' : 'passes'}`,
     faceTag: 'Made from this photo', faceAlt: 'Sample photo the hero was drawn from',
+    faceCap: 'One photo', heroCap: 'becomes the hero',
     insta: 'Follow Little Tale on Instagram', instaAria: 'Little Tale on Instagram (opens in a new tab)',
     heroTags: ['Courage', 'Kindness', 'Sharing', 'Love', 'Grit', 'Caring'],
     /* [2026-10-12] 영어판을 한국어판(오늘 고친 문구)에 맞췄다. */

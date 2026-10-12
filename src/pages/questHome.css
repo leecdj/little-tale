@@ -713,3 +713,25 @@
 }
 @keyframes qh-sheen { 0%, 55% { left: -40%; } 100% { left: 120%; } }
 @media (prefers-reduced-motion: reduce) { .qh-sticky .qh-cta::after { display: none; } }
+
+/* [2026-10-12 편집장 «모바일도 색 배경 사이 선 없애자»] */
+.qh-page .qh-sky, .qh-page .qh-sec { border-top: 0 !important; }
+
+/* ───────── [2026-10-12 피드백 «사진 → 주인공이 화살표로 이어져 직관적으로»] 사진(작게) + «사진 한 장으로» → 점선 화살표 → «동화 주인공이 돼요» ───────── */
+.qh-hero-img .qh-face img { width: 84px; height: 84px; }
+.qh-face-cap, .qh-hero-cap { position: absolute; z-index: 3; font-size: 12.5px; font-weight: 800; color: #1c2246; background: #fff; border-radius: 999px; padding: 3px 9px; white-space: nowrap; box-shadow: 0 4px 12px #0005; pointer-events: none; }
+.qh-face-cap { left: 14px; top: 106px; width: 84px; box-sizing: border-box; text-align: center; padding: 3px 0; font-size: 11.5px; }
+.qh-arrow { position: absolute; z-index: 2; left: 104px; top: 44px; width: calc(52% - 104px); height: 16%; overflow: visible; pointer-events: none; filter: drop-shadow(0 1px 3px #0008); }
+.qh-arrow-head { position: absolute; z-index: 2; left: calc(52% - 9px); top: calc(44px + 16% - 6px); width: 12px; height: 12px; border-right: 2.2px solid #fff; border-bottom: 2.2px solid #fff; transform: rotate(60deg); pointer-events: none; filter: drop-shadow(0 1px 3px #0008); }
+.qh-hero-cap { left: calc(52% + 12px); top: calc(44px + 16% - 4px); background: var(--qh-gold); }
+@media (min-width: 1024px) {
+  .qh-hero-img .qh-face img { width: 120px; height: 120px; }
+  .qh-face-cap { left: 20px; top: 148px; width: 120px; font-size: 13px; }
+  .qh-arrow { left: 150px; top: 64px; width: calc(52% - 150px); height: 15%; }
+  .qh-arrow-head { top: calc(64px + 15% - 6px); }
+  .qh-hero-cap { top: calc(64px + 15% - 4px); font-size: 14px; }
+}
+
+/* 금색 «동화 주인공이 돼요»는 밀리 얼굴을 가리지 않게 머리 위로. */
+.qh-hero-cap { left: calc(52% + 8px); top: 50px; }
+@media (min-width: 1024px) { .qh-hero-cap { top: 70px; } }
