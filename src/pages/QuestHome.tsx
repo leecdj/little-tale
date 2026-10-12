@@ -366,10 +366,14 @@ export default function QuestHome() {
             </div>
           </div>
           <div className="qh-hero-txt">
-            {/* [2026-10-12 편집장 «배지는 누르는 게 아니라 6개가 있다는 식으로만 — 1분·15분 버튼까지 있으면 결정 장애»] 누를 수 없는 작은 꼬리표 한 줄. 첫 화면에서 누르는 건 아래 두 버튼뿐. */}
-            <ul className="qh-tags qh-tags-static" aria-label={c.heroEyebrow}>{c.heroTags.map((t) => <li key={t}>{t}</li>)}</ul>
             <h1 className="qh-h1"><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
+            {/* [2026-10-12 편집장 «용기·배려… 만 나오니 뭔지 모르겠고, 잔소리 없이 '무엇을' 들려준다는 건지도 안 보인다»]
+                제목 바로 아래에 «이런 걸 동화로 가르쳐요» + 색 꼬리표 — 제목의 «들려주세요»가 무엇인지 꼬리표가 답한다. 누를 수 없는 표시. */}
+            <div className="qh-teach">
+              <p className="qh-teach-lead">{c.heroEyebrow}</p>
+              <ul className="qh-tags qh-tags-static" aria-label={c.heroEyebrow}>{c.heroTags.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
             <div className="qh-ctas qh-cta-inline">
               <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
               <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>

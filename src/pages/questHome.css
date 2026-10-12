@@ -562,3 +562,19 @@
 /* 꼬리표가 한 줄이 되어 키 작은 폰에도 자리가 남는다 → 그림을 다시 키운다. */
 @media (max-width: 1023px) and (max-height: 800px) { .qh-hero-img { max-height: 52vh; } }
 @media (max-width: 1023px) and (max-height: 700px) { .qh-hero-img { max-height: 48vh; } }
+
+/* [2026-10-12 피드백 «너무 어른 톤 — 아이들은 컬러풀한 걸 좋아한다»] 남색은 두고, 주제 꼬리표 6개에만 각자 파스텔 색(순서 = 용기·배려·나눔·사랑·끈기·돌봄). */
+.qh-page .qh-tags-static li { color: #1c2246 !important; font-weight: 800; }
+.qh-page .qh-tags-static li:nth-child(1) { background: #ffc078 !important; }
+.qh-page .qh-tags-static li:nth-child(2) { background: #ffa8cf !important; }
+.qh-page .qh-tags-static li:nth-child(3) { background: #9be3a4 !important; }
+.qh-page .qh-tags-static li:nth-child(4) { background: #ff9d9d !important; }
+.qh-page .qh-tags-static li:nth-child(5) { background: #9cccff !important; }
+.qh-page .qh-tags-static li:nth-child(6) { background: #8fe6d6 !important; }
+/* 제목 → «이런 걸 동화로 가르쳐요» + 꼬리표 → 작은 줄. 폰에서 글 칸 끌어올리기는 원래대로. */
+.qh-teach { margin: 4px 0 14px; }
+.qh-teach-lead { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: #e6e8f5; }
+.qh-page .qh-teach .qh-tags.qh-tags-static { margin: 0; }
+@media (max-width: 1023px) { .qh-page .qh-hero-txt { margin-top: -36px; } }
+@media (min-width: 1024px) { .qh-teach-lead { font-size: 18px; } }
+
