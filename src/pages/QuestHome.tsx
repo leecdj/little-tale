@@ -364,13 +364,8 @@ export default function QuestHome() {
             <div className="qh-face">
               <img src={SAMPLE_FACE} alt={c.faceAlt} />
             </div>
-            {/* [2026-10-12 피드백 «아이 얼굴 넣으면 이렇게 된다 — 화살표로 이어 직관적으로»] 사진 → (점선 화살표) → 동화 속 주인공. */}
-            <span className="qh-face-cap">{c.faceCap}</span>
-            <svg className="qh-arrow" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden>
-              <path d="M2 14 C 34 2, 70 8, 94 50" fill="none" stroke="#fff" strokeWidth="2.2" strokeDasharray="5 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-            </svg>
-            <span className="qh-arrow-head" aria-hidden />
-            <span className="qh-hero-cap">{c.heroCap}</span>
+            {/* [2026-10-12 편집장 «선·배지가 안 예쁘다 — '사진 한 장으로 동화 주인공이 돼요'로 이어지게»] 사진 옆 글 두 줄(이름표·선 없음). */}
+            <p className="qh-face-note"><span>{c.faceCap}</span><b>{c.heroCap}</b></p>
           </div>
           <div className="qh-hero-txt">
             <h1 className="qh-h1"><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
