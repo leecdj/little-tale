@@ -112,13 +112,46 @@ function confetti(canvas: HTMLCanvasElement | null) {
 /** 첫 화면 주제 칩 순서(용기·배려·나눔·사랑·끈기·생명)에 맞는 테마 값. */
 const HERO_TAG_THEMES = ['adventure', 'magic', 'friendship', 'family', 'growth', 'nature'] as const;
 
+const LANG_KEY = 'lt_landing_lang';
+/** 처음 언어 — 저장된 선택 → 폰 언어 목록에 한국어가 있거나 한국 시간대면 한국어, 그 밖은 English. */
+function initialLandingLang(): QuestLang {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved === 'ko' || saved === 'en') return saved;
+  } catch { /* 저장소를 못 쓰면 폰 언어로 */ }
+  try {
+    const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]).map((l) => (l || '').toLowerCase());
+    /* 한국 부모가 폰만 영어로 쓰는 경우를 지킨다 — 언어 목록 어디든 한국어가 있거나, 한국 시간대면 한국어. */
+    if (langs.some((l) => l.startsWith('ko'))) return 'ko';
+    if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul') return 'ko';
+    return 'en';
+  } catch {
+    return 'ko';
+  }
+}
+
 export default function QuestHome() {
   const { startStory } = useStoryStart();
   const navigate = useNavigate();
   const { isLoggedIn, loading: authLoading } = useAuth();
   const credits = creditBadgeCount(useCreditBalance().balance);
   const showPhoto = isChildPhotoEnabled();
-  const [lang, setLang] = useState<QuestLang>('ko');
+  /* [2026-10-12 편집장 «필리핀에서 들어가니 자동 번역 영어 + 한국어가 섞였다»]
+     ① 처음 언어 = 손님이 전에 고른 언어 → 없으면 폰 언어(한국어가 아니면 English).
+     ② 랜딩에 있는 동안만 <html lang>을 고른 언어로 + translate="no" — 브라우저 자동 번역이 우리 English 위에 끼어들어 섞이지 않게.
+        다른 화면(결제 등)은 아직 한국어만인 곳이 있어 번역을 막지 않는다(떠날 때 되돌림). */
+  const [lang, setLangState] = useState<QuestLang>(initialLandingLang);
+  const setLang = (l: QuestLang) => {
+    setLangState(l);
+    try { localStorage.setItem(LANG_KEY, l); } catch { /* 저장 못 해도 화면은 바뀐다 */ }
+  };
+  useEffect(() => {
+    const html = document.documentElement;
+    const prevLang = html.getAttribute('lang');
+    html.setAttribute('lang', lang);
+    html.setAttribute('translate', 'no');
+    return () => { html.setAttribute('lang', prevLang ?? 'ko'); html.removeAttribute('translate'); };
+  }, [lang]);
   const c = QUEST_COPY[lang];
   /* [2026-10-11] 첫 화면 제목 실험(`landing_headline`) — 계측 `variant`와 같은 함수로 군을 읽는다(화면과 집계가 어긋나지 않게). */
   const [headArm] = useState(() => experimentArm());

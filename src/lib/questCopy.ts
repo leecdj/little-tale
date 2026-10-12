@@ -78,7 +78,7 @@ export const QUEST_COPY = {
     creditsAria: (n: number) => `${n} story ${n === 1 ? 'pass' : 'passes'}`,
     faceTag: 'Made from this photo', faceAlt: 'Sample photo the hero was drawn from',
     insta: 'Follow Little Tale on Instagram', instaAria: 'Little Tale on Instagram (opens in a new tab)',
-    heroTags: ['Courage', 'Kindness', 'Sharing', 'Love', 'Grit', 'Nature'],
+    heroTags: ['Courage', 'Kindness', 'Sharing', 'Love', 'Grit', 'Caring'],
     heroEyebrow: 'What would you like to teach?',
     heroTitle: ['A storybook made', 'from your child’s photo'],
     heroTitleT2: ['A storybook made', 'from your child’s photo'],
