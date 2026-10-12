@@ -30,7 +30,7 @@ export const QUEST_COPY = {
     /** [2026-10-12 편집장 고르기 D1] 랜딩 «두 가지 방법» 칸. */
     waysTitle: ['두 가지 방법으로', '만들 수 있어요'],
     waysQuick: ['부모님 혼자 · 1분', '바로 만들기', '주제·주인공만 고르면 오늘 밤 읽어요'],
-    waysTogether: ['아이와 함께 · 15분', '같이 만들기', '밀리가 묻고 아이가 골라요. 고른 대로 이야기가 이어져요', '같이 만들기'],
+    waysTogether: ['아이와 함께 · 15분', '같이 만들기', '아이가 고른 대로 이야기가 이어져요', '같이 만들기'],
     waysAsk: '동굴 앞에 왔어! 어떻게 할까?',
     waysPick: ['밧줄로 건너기', '나뭇가지 놓기'],
     /** [2026-10-12 편집장 «데스크탑 버튼 아래 글 20% 짧게»] */
@@ -102,7 +102,7 @@ export const QUEST_COPY = {
     ctaTogether: 'Make it together · 15 min',
     waysTitle: ['Two ways', 'to make it'],
     waysQuick: ['You alone · 1 min', 'Make it now', 'Pick a theme and hero, read it tonight'],
-    waysTogether: ['With your child · 15 min', 'Make it together', 'Milly asks, your child picks — the story follows their choices', 'Make it together'],
+    waysTogether: ['With your child · 15 min', 'Make it together', 'The story follows what your child picks', 'Make it together'],
     waysAsk: 'We reached the cave! What should we do?',
     waysPick: ['Swing on the rope', 'Lay a branch'],
     ctaQuickSub: 'You make it, read it tonight',
