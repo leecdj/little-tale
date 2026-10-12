@@ -414,13 +414,7 @@ export default function QuestHome() {
                 </button>
               ))}
             </div>
-            {/* [2026-10-12 편집장 «샘플 책에서도 버튼은 가운데»] 데스크탑만(폰은 아래 고정 버튼). */}
-            <div className="qh-ctas qh-cta-inline qh-cta-pair qh-cta-center">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaQuickSub}</small></button>
-              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
-            </div>
-            {/* [2026-10-12 편집장] 데스크탑: «미리보기 무료 · 카드 등록 없이 시작»은 버튼 밑 한 줄(폰은 아래 고정 버튼 안). */}
-            <p className="qh-mini qh-mini-inline">{c.ctaSub}</p>
+            {/* 샘플 밑 두 버튼은 뺐다 — ⑤ «두 가지 방법»과 같은 선택을 또 묻게 돼서(2026-10-12). */}
           </div>
         </section>
 
@@ -490,6 +484,10 @@ export default function QuestHome() {
           <div className="qh-wrap">
             <h2 className="qh-h2">{lines(c.priceTitle)}</h2>
             <p className="qh-body">{c.priceBody(DIGITAL_PRICE_LABEL)}</p>
+            {/* [2026-10-12 편집장] 데스크탑: 값을 보고 마음먹는 자리에 주황 버튼 하나(폰은 아래 고정 버튼과 같음). */}
+            <div className="qh-ctas qh-cta-inline qh-cta-center qh-cta-one">
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
+            </div>
             <h3 className="qh-h3">{c.faqTitle}</h3>
             <div className="qh-faq">
               {faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}

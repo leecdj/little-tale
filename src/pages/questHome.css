@@ -823,3 +823,7 @@
 .qh-way-head > span { display: flex; flex-direction: column; gap: 2px; }
 .qh-way i { font-style: normal; font-size: 26px; font-weight: 800; line-height: 1; flex: none; }
 .qh-way-together .qh-way-head i { color: var(--qh-gold); }
+
+/* 데스크탑 가격 칸 버튼 하나 — 폰 고정 버튼과 같은 주황. */
+.qh-page .qh-cta-one { margin: 24px auto 28px; }
+.qh-page .qh-cta-one .qh-cta { background: linear-gradient(100deg, #ffd66b 0%, #ffad4a 55%, #ff8f5a 100%); color: #1c2246; box-shadow: 0 10px 26px #00000040; }
