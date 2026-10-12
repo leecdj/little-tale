@@ -455,7 +455,7 @@ export default function QuestHome() {
                 </div>
                 {/* [2026-10-12 편집장 «아이(하린) 대답은 그림 아래로»] */}
                 <div className="qh-card-a qh-card-a-below">
-                  <div className="qh-bub kid">{c.demoA[0]}</div>
+                  <div className="qh-bub kid">{lines(c.demoA)}</div>
                   <img src={SAMPLE_FACE} alt="" />
                 </div>
               </div>

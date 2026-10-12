@@ -52,10 +52,11 @@ export const QUEST_COPY = {
     /** 대화 카드 예시 — 실제 카드처럼 «책 장면 짚기 → 아이에게 묻기» 두 말풍선. */
     /** [2026-10-11 편집장] 카드 위 = 책 장면(작은 글씨), 아래 = 아이에게 묻는 질문(지금 크기). */
     demoSay: ['꼬마 요정은 별빛을 지키지 못해 울었대.', '동화 속 밀리는 요정 곁에 살며시 앉아 말했어.', '“많이 속상했구나.”'],
-    demoQ1: ['너도 우는 친구를 본 적 있어?', '그때 친구는 어떤 기분이었을까?'],
+    demoQ1: ['너도 친구가 울고 있으면', '위로해 줄 수 있어?'],
     demoQ: ['너도 친구가 울면', '위로해 줘?'],
     /* [2026-10-11] 질문(친구 기분)에 맞게 대답도 바꿨다 — 지어낸 시연 문안. */
-    demoA: ['응, 어제 하린이가 넘어져서 울었어.', '아프고 창피했을 거야.'],
+    /* [2026-10-12 편집장 «아이 대답이 진짜 뭔가 배운 것처럼 — 부모 욕구를 건드려야»] 동화 속 행동을 자기 것으로 가져오는 대답(의지 «~해 줄래»까지 — 바뀐다고 단정하지 않는다). 지어낸 시연 문안. */
+    demoA: ['응! 친구가 울면 나도', '옆에 앉아서 괜찮냐고 물어볼래!'],
     demoInsightTitle: '이 대답으로 알 수 있는 것',
     demoInsight: ['엄마에게 받은 위로를 기억하고,', '친구에게도 해 주고 싶어 해요.'],
     makeTitle: ['3가지만 고르면', '오늘 밤 읽을 책이 생겨요'],
@@ -121,9 +122,9 @@ export const QUEST_COPY = {
       { k: '3', t: ['After reading, ask with ', 'talk cards', ''], d: 'We suggest the next question for each answer.' },
     ],
     demoSay: ['The little fairy cried — she couldn’t keep the starlight safe.', 'In the story, Milly sat quietly beside her and said,', '“You must be so sad.”'],
-    demoQ1: ['Have you ever seen a friend cry?', 'How do you think they felt?'],
+    demoQ1: ['If a friend is crying,', 'can you comfort them?'],
     demoQ: ['If a friend is crying,', 'would you comfort them too?'],
-    demoA: ['Yes, Harin fell and cried yesterday.', 'It hurt, and she was embarrassed.'],
+    demoA: ['Yes! I’ll sit next to them', 'and ask, “Are you okay?”'],
     demoInsightTitle: 'What this tells you',
     demoInsight: ['They remember how Mom comforts them,', 'and want to pass it on to friends.'],
     makeTitle: ['Choose 3 things,', 'get a book in a minute'],
