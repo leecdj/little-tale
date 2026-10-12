@@ -131,7 +131,8 @@ export const EXPERIMENTS: Experiment[] = [
       { key: 't2', weight: 50, label: '열 번 말해도 안 되던 것, / 아이가 주인공인 동화로 전해요' },
     ],
     startsOn: '2026-10-11',
-    active: true,
+    /* [2026-10-12 편집장 고르기] 1안 하나로 — 반반 시험 끝. 화면은 군이 'none'이면 1안(heroTitle). */
+    active: false,
     metric: { exposed: 'visits', converted: 'starts' },
   },
 ];

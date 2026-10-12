@@ -54,8 +54,8 @@ test("🔴 [실험] 동시에 도는 실험은 **하나뿐**이다 — 둘이면
    * 🔴 켜는 커밋은 이 숫자를 **같이** 올린다. 숫자를 비교에서 빼지 않는다(상한만 보면
    *    「켜려다 못 켠 실험」을 아무도 못 본다).
    */
-  // 2026-10-11 **1** — `landing_headline`(첫 화면 제목 t1·t2) 점화.
-  assert.equal(EXPERIMENTS.filter((e) => e.active).length, 1,
+  // 2026-10-11 **1** — `landing_headline`(첫 화면 제목 t1·t2) 점화 → 2026-10-12 **0**(편집장 «1안 하나로»).
+  assert.equal(EXPERIMENTS.filter((e) => e.active).length, 0,
     "켜진 실험 수가 기대와 다르다 — 0이면 슬롯이 비었고, 2 이상이면 둘 다 못 쓴다");
 });
 

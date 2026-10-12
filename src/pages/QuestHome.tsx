@@ -109,6 +109,9 @@ function confetti(canvas: HTMLCanvasElement | null) {
   requestAnimationFrame(tick);
 }
 
+/** 첫 화면 주제 칩 순서(용기·배려·나눔·사랑·끈기·생명)에 맞는 테마 값. */
+const HERO_TAG_THEMES = ['adventure', 'magic', 'friendship', 'family', 'growth', 'nature'] as const;
+
 export default function QuestHome() {
   const { startStory } = useStoryStart();
   const navigate = useNavigate();
@@ -333,7 +336,10 @@ export default function QuestHome() {
             </div>
           </div>
           <div className="qh-hero-txt">
-            <ul className="qh-tags" aria-label={c.heroEyebrow}>{c.heroTags.map((t) => <li key={t}>{t}</li>)}</ul>
+            {/* [2026-10-12 편집장 고르기 «칩을 누르면 그 주제로 바로 시작»] 칩 순서 = HERO_TAG_THEMES. ★1이 골라진 채 ★2(주인공)로 간다. */}
+            <ul className="qh-tags" aria-label={c.heroEyebrow}>{c.heroTags.map((t, i) => (
+              <li key={t}><button type="button" onClick={() => { openQuest(null); pickTheme(HERO_TAG_THEMES[i]); }}>{t}</button></li>
+            ))}</ul>
             <p className="qh-eyebrow">{c.heroEyebrow}</p>
             <h1 className={cn('qh-h1', lang === 'en' && 'qh-h1-en')}><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
@@ -386,24 +392,7 @@ export default function QuestHome() {
           </div>
         </section>
 
-        <section className="qh-sec">
-          <div className="qh-wrap">
-            <h2 className="qh-h2">{lines(c.makeTitle)}</h2>
-            <div className="qh-make">
-              {c.make.map((t, i) => (
-                <div key={t} className="qh-make-i">
-                  <span className="qh-make-star">★</span>
-                  <b>{t}</b>
-                  <p>{c.makeSub[i]}</p>
-                </div>
-              ))}
-            </div>
-            <div className="qh-ctas qh-cta-inline">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
-              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
-            </div>
-          </div>
-        </section>
+        {/* [2026-10-12 편집장 고르기] «3가지만 고르면» 칸은 위 방법 1·2·3과 같은 말이라 없앴다. */}
 
         <section className="qh-sec">
           <div className="qh-wrap">
