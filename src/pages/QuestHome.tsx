@@ -425,6 +425,19 @@ export default function QuestHome() {
         </section>
 
 
+        {englishLp ? (
+          /* [2026-10-13 편집장 고르기 1] 엄마표 영어 판(L7E) — 공감 칸 대신 «오늘 밤 이렇게 써요»(부모는 선생님이 아니라 환경을 만든다). */
+          <section className="qh-sec qh-sky qh-sky-2 qh-prob" data-seen="problem">
+            <div className="qh-wrap">
+              <h2 className="qh-h2">{lines(QUEST_COPY_KO_ENGLISH.useTitle)}</h2>
+              <ol className="qh-steps">
+                {QUEST_COPY_KO_ENGLISH.useSteps.map(([t, d], i) => (
+                  <li key={t}><span>{i + 1}</span><div><b>{t}</b><p>{d}</p></div></li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        ) : (
         <section className="qh-sec qh-sky qh-sky-2 qh-prob" data-seen="problem">
           <div className="qh-wrap">
             <h2 className="qh-h2">{lines(c.probTitle)}</h2>
@@ -435,6 +448,7 @@ export default function QuestHome() {
             <p className="qh-body">{lines(c.probBody)}</p>
           </div>
         </section>
+        )}
 
         <section className="qh-sec qh-sky qh-sky-3" data-seen="how">
           <div className="qh-wrap qh-how">
