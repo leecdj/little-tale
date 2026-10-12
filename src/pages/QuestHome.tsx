@@ -423,10 +423,8 @@ export default function QuestHome() {
 
         <section className="qh-sec">
           <div className="qh-wrap">
-            <div className="qh-price">
-              <h2 className="qh-h2">{lines(c.priceTitle)}</h2>
-              <p className="qh-body">{c.priceBody(DIGITAL_PRICE_LABEL)}</p>
-            </div>
+            <h2 className="qh-h2">{lines(c.priceTitle)}</h2>
+            <p className="qh-body">{c.priceBody(DIGITAL_PRICE_LABEL)}</p>
             <h3 className="qh-h3">{c.faqTitle}</h3>
             <div className="qh-faq">
               {faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
