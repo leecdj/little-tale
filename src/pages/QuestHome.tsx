@@ -375,10 +375,9 @@ export default function QuestHome() {
               <p className="qh-values" aria-label={`${c.heroEyebrow}: ${c.heroTags.join(', ')}`}>{c.heroTags.join(' · ')}</p>
             </div>
             <div className="qh-ctas qh-cta-inline">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
               <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
             </div>
-            <p className="qh-mini qh-mini-inline">{c.ctaSub}</p>
           </div>
         </section>
 
@@ -469,8 +468,7 @@ export default function QuestHome() {
         {/* 폰: 아래에 늘 붙어 있는 시작 버튼 */}
         <div className="qh-sticky">
           {/* [2026-10-12 편집장 «첫 화면 글이 많다 — 복잡하지 않게»] 안심 한 줄은 큰 버튼 바로 아래(누르기 직전 자리). 15분 설명은 ★3 카드에 있어 폰에선 뺀다. */}
-          <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}</button>
-          <p className="qh-sticky-mini">{c.ctaSub}</p>
+          <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
           <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('together')}>{c.ctaTogether} ›</button>
         </div>
       </div>
