@@ -46,6 +46,14 @@ export const CLIENT_FUNNEL_STAGES = [
   "quest_pick_tt",
   "quest_pick_tq",
   /**
+   * [2026-10-12 편집장 «읽기만 하고 안 넘어간다 — 어디서 그만 읽나»] 랜딩 칸이 화면에 절반쯤 들어왔다(세션 1회).
+   * 샘플 책 → 문제 칸 → 대화 카드 → 가격 순서로 «몇 명이 여기까지 내려왔나»를 센다.
+   */
+  "landing_seen_samples",
+  "landing_seen_problem",
+  "landing_seen_how",
+  "landing_seen_price",
+  /**
    * [2026-10-09 데이터 정합 감사] 랜딩 **안쪽**의 세 칸 — 방문과 시작 버튼 사이가 통째로 비어 있었다.
    * 광고 방문 99%가 시작을 안 누르는데, «바로 나갔나 / 둘러보다 나갔나 / 데모까지 보고 나갔나»를
    * 가를 수 없어 처방(첫 화면 vs 데모 vs 폼)을 못 정했다.

@@ -25,7 +25,7 @@ export const QUEST_COPY = {
     /** [2026-10-12 편집장 «오늘 밤 바로 읽어 주세요는 없애자»] 비우면 제목 아래 줄이 안 선다(영어판은 그대로). */
     heroBody: [] as string[],
     /** [2026-10-12 편집장 고르기] «누가 만드나»로 15분 버튼과 짝 — «1분 만에»만 있으면 «1분에 완성»으로 읽혔다. */
-    cta: '바로 만들기 · 1분',  // [2026-10-12 편집장 «부모님이 바로 만들기 말고 바로 만들기»]
+    cta: '우리 아이 동화 만들기',  // [2026-10-12 편집장] 빠름(1분)보다 얻는 것(우리 아이 동화)
     ctaTogether: '아이와 함께 만들기 · 15분',
     /** [2026-10-12 편집장 «데스크탑 버튼 아래 글 20% 짧게»] */
     ctaQuickSub: '부모님이 만들어 오늘 밤 읽어요',
@@ -92,7 +92,7 @@ export const QUEST_COPY = {
     heroTitle: ['Instead of nagging,', 'tell it in a story starring your child'],
     heroTitleT2: ['Instead of nagging,', 'tell it in a story starring your child'],
     heroBody: [] as string[],
-    cta: 'Make it now · 1 min',
+    cta: 'Make my child’s story',
     ctaTogether: 'Make it together · 15 min',
     ctaQuickSub: 'You make it, read it tonight',
     ctaTogetherSub: 'Your child picks and builds it',

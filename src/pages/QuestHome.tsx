@@ -225,6 +225,21 @@ export default function QuestHome() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return cleanup;
   }, []);
+  /* [2026-10-12] 칸별로 «여기까지 내려왔다»(화면에 40% 이상 · 세션 1회) — 어디서 그만 읽는지. */
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const k = (e.target as HTMLElement).dataset.seen;
+        if (k) trackFunnel(`landing_seen_${k}` as 'landing_seen_samples');
+        io.unobserve(e.target);
+      }
+    }, { threshold: 0.4 });
+    root.querySelectorAll('[data-seen]').forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
   /* 다른 화면 상단바 «동화책 만들기»는 `/#create`로 보낸다 — 여기서는 바로 ★1을 연다. */
   useEffect(() => {
     if (window.location.hash === '#create') { startedRef.current = false; setPreMode(null); go(1); }
@@ -385,7 +400,32 @@ export default function QuestHome() {
           </div>
         </section>
 
-        <section className="qh-sec qh-sky qh-sky-1 qh-prob">
+        <section className="qh-sec qh-sky qh-sky-1" data-seen="samples">
+          <div className="qh-wrap">
+            <h2 className="qh-h2">{c.samplesTitle}</h2>
+            <p className="qh-body">{c.samplesSub}</p>
+            <div className="qh-books">
+              {/* [2026-10-12 편집장] «성 꼭대기의 아기 별»(magic-s3B)은 맨 오른쪽 끝으로. */}
+              {[...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id !== 'magic-s3B'), ...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id === 'magic-s3B')].map((b) => (
+                <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={c.sampleOpen(b.title)}>
+                  <img src={b.coverThumbUrl} alt="" />
+                  {/* 다른 언어 샘플은 제목 대신 «영어로도 만들 수 있어요» — 한국어 화면에 영어 제목이 튀지 않게. */}
+                  <span>{b.language === lang ? b.title : c.otherLangSample}</span>
+                </button>
+              ))}
+            </div>
+            {/* [2026-10-12 편집장 «샘플 책에서도 버튼은 가운데»] 데스크탑만(폰은 아래 고정 버튼). */}
+            <div className="qh-ctas qh-cta-inline qh-cta-pair qh-cta-center">
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaQuickSub}</small></button>
+              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
+            </div>
+            {/* [2026-10-12 편집장] 데스크탑: «미리보기 무료 · 카드 등록 없이 시작»은 버튼 밑 한 줄(폰은 아래 고정 버튼 안). */}
+            <p className="qh-mini qh-mini-inline">{c.ctaSub}</p>
+          </div>
+        </section>
+
+
+        <section className="qh-sec qh-sky qh-sky-2 qh-prob" data-seen="problem">
           <div className="qh-wrap">
             <h2 className="qh-h2">{lines(c.probTitle)}</h2>
             <div className="qh-chat">
@@ -396,7 +436,7 @@ export default function QuestHome() {
           </div>
         </section>
 
-        <section className="qh-sec qh-sky qh-sky-2">
+        <section className="qh-sec qh-sky qh-sky-3" data-seen="how">
           <div className="qh-wrap qh-how">
             <h2 className="qh-h2">{lines(c.howTitle)}</h2>
             <div className="qh-how-grid">
@@ -428,33 +468,7 @@ export default function QuestHome() {
           </div>
         </section>
 
-        {/* [2026-10-12 편집장 고르기] «3가지만 고르면» 칸은 위 방법 1·2·3과 같은 말이라 없앴다. */}
-
-        <section className="qh-sec qh-sky qh-sky-3">
-          <div className="qh-wrap">
-            <h2 className="qh-h2">{c.samplesTitle}</h2>
-            <p className="qh-body">{c.samplesSub}</p>
-            <div className="qh-books">
-              {/* [2026-10-12 편집장] «성 꼭대기의 아기 별»(magic-s3B)은 맨 오른쪽 끝으로. */}
-              {[...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id !== 'magic-s3B'), ...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id === 'magic-s3B')].map((b) => (
-                <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={c.sampleOpen(b.title)}>
-                  <img src={b.coverThumbUrl} alt="" />
-                  {/* 다른 언어 샘플은 제목 대신 «영어로도 만들 수 있어요» — 한국어 화면에 영어 제목이 튀지 않게. */}
-                  <span>{b.language === lang ? b.title : c.otherLangSample}</span>
-                </button>
-              ))}
-            </div>
-            {/* [2026-10-12 편집장 «샘플 책에서도 버튼은 가운데»] 데스크탑만(폰은 아래 고정 버튼). */}
-            <div className="qh-ctas qh-cta-inline qh-cta-pair qh-cta-center">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaQuickSub}</small></button>
-              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
-            </div>
-            {/* [2026-10-12 편집장] 데스크탑: «미리보기 무료 · 카드 등록 없이 시작»은 버튼 밑 한 줄(폰은 아래 고정 버튼 안). */}
-            <p className="qh-mini qh-mini-inline">{c.ctaSub}</p>
-          </div>
-        </section>
-
-        <section className="qh-sec qh-sky qh-sky-4">
+        <section className="qh-sec qh-sky qh-sky-4" data-seen="price">
           <div className="qh-wrap">
             <h2 className="qh-h2">{lines(c.priceTitle)}</h2>
             <p className="qh-body">{c.priceBody(DIGITAL_PRICE_LABEL)}</p>
