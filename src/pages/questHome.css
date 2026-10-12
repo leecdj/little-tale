@@ -670,3 +670,24 @@
 
 /* [2026-10-12 편집장 «모바일 버튼 1개니까 높이를 조금 더»] */
 @media (max-width: 1023px) { .qh-sticky .qh-cta { padding: 15px 14px; font-size: 17px; } .qh-sticky .qh-cta small { font-size: 12.5px; margin-top: 3px; } }
+
+/* ───────── [2026-10-12 편집장 «★1이 폰에서 스크롤해야 한다 — 제목들 위로, 한 줄로»] 만들기 화면(폰) 촘촘하게 ───────── */
+@media (max-width: 1023px) {
+  .qh-scr { padding-top: calc(86px + env(safe-area-inset-top, 0px)); }
+  .qh-col > section:nth-of-type(1), .qh-col > section:nth-of-type(4) { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+  .qh-q { font-size: 25px; line-height: 1.3; }
+  .qh-cap { font-size: 15px; margin-bottom: 12px; }
+  .qh-vals .qh-v img { aspect-ratio: 16 / 9; }
+  .qh-vals .qh-v .qh-v-txt { padding: 8px 11px 10px; font-size: 15px; gap: 2px; }
+  .qh-vals .qh-v .qh-v-tag { font-size: 12px; }
+  .qh-vals { gap: 9px; }
+}
+
+/* ───────── [2026-10-12 편집장 «폰 버튼 밑 파란 공백 없애고 버튼이 떠 있게 — 토스는?»] 떠 있는 버튼: 뒤 띠 없음 + 그림자 ───────── */
+@media (max-width: 1023px) {
+  .qh-sticky { background: none; padding: 0 16px calc(14px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+  .qh-sticky .qh-cta { pointer-events: auto; box-shadow: 0 10px 28px #000000a6, 0 2px 0 #c99a3a; border-radius: 18px; }
+  .qh-stickypad { height: 104px; }
+}
+
+@media (max-width: 1023px) { .qh-col > section:nth-of-type(1) { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); padding-top: calc(80px + env(safe-area-inset-top, 0px)); } }

@@ -376,7 +376,7 @@ export default function QuestHome() {
             </div>
             <div className="qh-ctas qh-cta-inline qh-cta-pair">
               <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
-              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}</button>
+              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
             </div>
           </div>
         </section>
@@ -443,7 +443,7 @@ export default function QuestHome() {
             {/* [2026-10-12 편집장 «샘플 책에서도 버튼은 가운데»] 데스크탑만(폰은 아래 고정 버튼). */}
             <div className="qh-ctas qh-cta-inline qh-cta-pair qh-cta-center">
               <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
-              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}</button>
+              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
             </div>
           </div>
         </section>
