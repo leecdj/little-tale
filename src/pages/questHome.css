@@ -665,14 +665,8 @@
 .qh-vals .qh-v.on { box-shadow: 0 0 0 3px var(--qh-gold); }
 @media (min-width: 1024px) { .qh-vals .qh-v .qh-v-txt { font-size: 18px; padding: 12px 14px 15px; } .qh-vals .qh-v .qh-v-tag { font-size: 13.5px; } }
 
-/* [2026-10-12 편집장 «데스크탑에서는 두 버튼 같은 크기 · 샘플 책에서도 버튼 가운데»] 데스크탑: 두 버튼 나란히 같은 크기. */
-@media (min-width: 1024px) {
-  .qh-page .qh-cta-pair { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 540px; }
-  .qh-page .qh-cta-pair .qh-cta, .qh-page .qh-cta-pair .qh-cta2 { min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 14px; font-size: 17px; }
-  .qh-page .qh-cta-pair .qh-cta2 { border: 1.5px solid #ffffff4d; background: #ffffff10; }
-  .qh-page .qh-cta-center { margin: 28px auto 0; }
-}
+/* [2026-10-12 편집장 «데스크탑은 원래 버튼 모양으로 위아래»] 두 버튼 위아래(같은 폭) · 샘플 아래 묶음은 가운데. */
+@media (min-width: 1024px) { .qh-page .qh-cta-center { margin: 28px auto 0; } }
 
-@media (min-width: 1024px) { .qh-page .qh-cta-pair { max-width: 600px; } .qh-page .qh-cta-pair .qh-cta small { white-space: nowrap; font-size: 13px; } }
 /* [2026-10-12 편집장 «모바일 버튼 1개니까 높이를 조금 더»] */
 @media (max-width: 1023px) { .qh-sticky .qh-cta { padding: 15px 14px; font-size: 17px; } .qh-sticky .qh-cta small { font-size: 12.5px; margin-top: 3px; } }
