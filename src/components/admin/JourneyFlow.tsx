@@ -4,7 +4,7 @@
  * [2026-10-11 편집장 «랜딩에서 1·15를 어떻게 고르는지 · 들어와서 언제 이탈하는지 · 거기서도 1·15 갈림길 · 시각적으로 한눈에»]
  * - 막대 폭 = 사람 수(방문 기준 선형). 작아도 숫자를 옆에 적는다 — 길이만 보고 추측하게 두지 않는다.
  * - 칸 사이에 «그만둔 비율». 가장 큰 구멍은 위험 색 + «가장 큰 구멍» 글자(색만으로 말하지 않는다).
- * - ★4에서 1분·15분 두 갈래로 나뉘었다가 결제창에서 다시 만난다(결제 원장엔 길 구분이 없다 — 아래 안내).
+ * - ★3에서 1분·15분 두 갈래로 나뉘었다가 결제창에서 다시 만난다(결제 원장엔 길 구분이 없다 — 아래 안내).
  * - 색: 공통 단계 = 금(중간 단계), 1분 = 스카이, 15분 = 세이지, 결제 = 코랄(돈). 글자는 글자 토큰.
  */
 import { Fragment, useMemo } from "react";
@@ -51,12 +51,12 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
     base: i === 0 ? null : shared[i - 1].value, worstHere: !!worst && worst.to === s.key,
   }));
   const laneTop = 20 + shared.length * ROW + 10;
-  /* 갈래의 첫 칸은 «그만둠»이 아니라 «★4 중 몇 %가 이 길»이다 — 나뉜 것을 잃은 것으로 적지 않는다. */
+  /* 갈래의 첫 칸은 «그만둠»이 아니라 «★3 중 몇 %가 이 길»이다 — 나뉜 것을 잃은 것으로 적지 않는다. */
   const lane = (steps: JourneyStep[], cx: number, color: string, firstBase: number) =>
     steps.forEach((s, i) => bars.push({
       key: s.key, label: s.label, value: s.value, cx, y: laneTop + i * ROW, color,
       base: i === 0 ? null : steps[i - 1].value, worstHere: false,
-      shareOf: i === 0 ? { label: "★4", of: firstBase } : undefined,
+      shareOf: i === 0 ? { label: "★3", of: firstBase } : undefined,
     }));
   const star4 = shared[shared.length - 1].value;
   lane(quick, LANE_X.quick, COLOR.quick, star4);
@@ -91,7 +91,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
 
   const ribbons: (JSX.Element | null)[] = [];
   for (let i = 0; i < shared.length - 1; i++) ribbons.push(straight(shared[i].key, shared[i + 1].key, "hsl(var(--muted-foreground))"));
-  /* ★4 → 두 길: ★4 막대의 왼쪽 조각은 1분, 오른쪽 조각은 15분으로. */
+  /* ★3 → 두 길: ★3 막대의 왼쪽 조각은 1분, 오른쪽 조각은 15분으로. */
   const s4 = byKey.get("story_start_clicked")!;
   const q0 = byKey.get(quick[0].key)!, t0 = byKey.get(together[0].key)!;
   const s4w = scale(s4.value);
@@ -124,7 +124,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
       {/* ① 랜딩 첫 화면에서 누른 버튼 */}
       <section aria-labelledby="jr-entry">
         <h3 id="jr-entry" className="mb-1 text-sm font-bold text-foreground">① 랜딩 첫 화면에서 누른 버튼</h3>
-        <p className="mb-3 text-xs text-muted-foreground break-keep">방문 {n(entry.visits)}명이 첫 화면에서 무엇을 눌렀는지예요. 아직 만들기 방법을 고른 게 아니에요 — 고르는 건 ★4에서예요.</p>
+        <p className="mb-3 text-xs text-muted-foreground break-keep">방문 {n(entry.visits)}명이 첫 화면에서 무엇을 눌렀는지예요. 아직 만들기 방법을 고른 게 아니에요 — 고르는 건 ★3에서예요.</p>
         <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted" role="img"
           aria-label={entryParts.map((p) => `${p.label} ${p.v}명`).join(", ")}>
           {entryParts.map((p) => p.v > 0 && (
@@ -144,18 +144,18 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
           ))}
         </ul>
 
-      {/* ② 들어온 버튼 × ★4에서 고른 길(2×2). «다른 길로 바꾼 사람»은 이 표의 대각선 밖 두 칸이다 — 따로 세어 두 번 보이지 않게 한 곳에서만. */}
+      {/* ② 들어온 버튼 × ★3에서 고른 길(2×2). «다른 길로 바꾼 사람»은 이 표의 대각선 밖 두 칸이다 — 따로 세어 두 번 보이지 않게 한 곳에서만. */}
       </section>
       <section aria-labelledby="jr-pick">
-        <h3 id="jr-pick" className="mb-1 text-sm font-bold text-foreground">② 첫 화면 버튼 → ★4에서 실제로 고른 방법</h3>
-        <p className="mb-2 text-xs text-muted-foreground break-keep">★4 «어떻게 만들까요?»에서 1분·15분 중 무엇을 골랐는지예요. 점선 칸은 첫 화면 버튼과 다르게 고른 사람이에요.</p>
+        <h3 id="jr-pick" className="mb-1 text-sm font-bold text-foreground">② 첫 화면 버튼 → ★3에서 실제로 고른 방법</h3>
+        <p className="mb-2 text-xs text-muted-foreground break-keep">★3 «어떻게 만들까요?»에서 1분·15분 중 무엇을 골랐는지예요. 점선 칸은 첫 화면 버튼과 다르게 고른 사람이에요.</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[320px] border-separate border-spacing-1.5 text-center text-sm">
             <thead>
               <tr className="text-xs text-muted-foreground">
                 <th className="text-left font-normal">첫 화면 버튼</th>
-                <th className="font-normal"><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: COLOR.quick }} />★4에서 1분</th>
-                <th className="font-normal"><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: COLOR.together }} />★4에서 15분</th>
+                <th className="font-normal"><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: COLOR.quick }} />★3에서 1분</th>
+                <th className="font-normal"><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: COLOR.together }} />★3에서 15분</th>
               </tr>
             </thead>
             <tbody>
@@ -185,7 +185,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
       {/* ③ 흐름도 */}
       <section aria-labelledby="jr-flow">
       <h3 id="jr-flow" className="flex items-center text-sm font-bold text-foreground">③ 단계별로 어디서 그만두나 <InfoTip id="dropRate" /></h3>
-      <p className="text-xs text-muted-foreground break-keep">막대 길이 = 사람 수. ★4에서 고른 방법(1분·15분)에 따라 두 길로 나뉘어 책 화면(무료 장)에 도착하고, 결제창에서 다시 합쳐져요. 결제가 끝나야 나머지 장이 그려져 전체 책이 돼요.</p>
+      <p className="text-xs text-muted-foreground break-keep">막대 길이 = 사람 수. ★3에서 고른 방법(1분·15분)에 따라 두 길로 나뉘어 책 화면(무료 장)에 도착하고, 결제창에서 다시 합쳐져요. 결제가 끝나야 나머지 장이 그려져 전체 책이 돼요.</p>
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px]" role="img"
           aria-label={bars.map((b) => `${b.label} ${b.value}명`).join(", ")}>
@@ -227,7 +227,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
       </div>
       <p className="text-[11px] leading-relaxed text-muted-foreground break-keep">
         숫자는 사람 수(한 사람을 한 번만)예요. 결제창·결제는 두 길 합계예요 — 결제 기록엔 길 구분이 없어요.
-        ★2·★3·들어온 버튼은 10/11부터, «무료 장 도착(15분)»은 10/11 오후부터 셉니다 — 그 전에 들어온 사람은 0으로 보여요.
+        주인공 단계·들어온 버튼은 10/11부터, «무료 장 도착(15분)»은 10/11 오후부터 셉니다 — 그 전에 들어온 사람은 0으로 보여요.
       </p>
       </section>
     </div>

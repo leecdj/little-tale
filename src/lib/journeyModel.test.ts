@@ -21,7 +21,7 @@ test("가장 큰 구멍 — 표본이 작은 칸은 판정하지 않는다", () 
   const c = countsOf(rows({ landing_view: 100, creation_form_started: 20, quest_place_picked: 18, quest_hero_done: 4, story_start_clicked: 3 }));
   const s = stepsOf(c, SHARED_STEPS);
   assert.deepEqual(worstDrop(s), { from: "landing_view", to: "creation_form_started", pct: 80 });
-  // ★2(18)→★3(4)은 78%로 작다. 방문이 4명뿐이면 아무 칸도 판정 안 함.
+  // 장소 단계는 숨겼다(2026-10-12) — ★1(20)→★2 주인공(4)도 80%라 먼저 나온 첫 화면이 이긴다. 방문이 4명뿐이면 아무 칸도 판정 안 함.
   const tiny = stepsOf(countsOf(rows({ landing_view: 4, creation_form_started: 1 })), SHARED_STEPS);
   assert.equal(worstDrop(tiny), null);
 });

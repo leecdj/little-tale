@@ -3,7 +3,7 @@
  *
  * [2026-10-11 편집장 «처음 랜딩에서 1·15를 어떻게 고르는지, 들어와서 언제 이탈하는지, 거기서도 1·15 갈림길이 보이게»]
  *
- * 흐름: 방문 → ★1 주제 → ★2 장소 → ★3 주인공 → ★4 방법 → (1분 | 15분) → 무료 장 도착(책 화면) → 결제창 → 결제 시작 → 결제 완료(그때 나머지 장이 그려져 전체 책).
+ * [2026-10-12] 장소 단계를 숨겼다(무작위). 흐름: 방문 → ★1 주제 → ★2 주인공 → ★3 방법 → (1분 | 15분) → 무료 장 도착(책 화면) → 결제창 → 결제 시작 → 결제 완료(그때 나머지 장이 그려져 전체 책).
  *   [2026-10-11 편집장 «결제하고 완성하잖아»] «책 완성»이라 부르지 않는다 — 결제 전엔 무료 장까지만 있다.
  * - 숫자는 전부 **사람 수**(클라 세션 1회 단계 · 결제는 원장 1건). 챗 질문(답할 때마다 셈)은 섞지 않는다(`funnelChain.ts` 주석).
  * - 결제창·결제 시작·결제는 **두 길 합계**다 — 결제 원장에 길 구분이 없다. 화면이 그렇게 말한다.
@@ -48,18 +48,17 @@ export interface JourneyStep { key: string; label: string; value: number }
 export const SHARED_STEPS: readonly { key: string; label: string }[] = [
   { key: "landing_view", label: "방문" },
   { key: "creation_form_started", label: "★1 주제" },
-  { key: "quest_place_picked", label: "★2 장소" },
-  { key: "quest_hero_done", label: "★3 주인공" },
-  { key: "story_start_clicked", label: "★4 방법" },
+  { key: "quest_hero_done", label: "★2 주인공" },
+  { key: "story_start_clicked", label: "★3 방법" },
 ];
 
 export const QUICK_LANE: readonly { key: string; label: string }[] = [
-  { key: "quick_mode_chosen", label: "★4에서 1분 선택" },
+  { key: "quick_mode_chosen", label: "★3에서 1분 선택" },
   { key: "quick_book_ready", label: "무료 장 도착(1분)" },
 ];
 
 export const TOGETHER_LANE: readonly { key: string; label: string }[] = [
-  { key: "together_mode_chosen", label: "★4에서 15분 선택" },
+  { key: "together_mode_chosen", label: "★3에서 15분 선택" },
   { key: "together_book_ready", label: "무료 장 도착(15분)" },
 ];
 

@@ -189,7 +189,7 @@
   .qh-sticky, .qh-stickypad { display: none; }
   .qh-sec { padding: 88px 0; }
   .qh-how-grid { grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
-  .qh-make { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .qh-make { grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .qh-make-i { display: block; }
   .qh-make-i b { margin: 4px 0 2px !important; }
   .qh-books { gap: 24px; }

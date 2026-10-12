@@ -169,9 +169,12 @@ export default function QuestHome() {
   const placeLabel = place !== null ? places[place] : '';
   const whoLabelOf = (v: string) => (lang === 'en' ? CHARACTER_LABEL_EN[v] : CHARACTER_TYPES.find((x) => x.value === v)?.label) ?? v;
   const whoLabel = who ? whoLabelOf(who) : '';
-  const trail = [valueLabel, placeLabel, whoLabel && (name.trim() && screen > 3 ? `${whoLabel} · ${name.trim()}` : whoLabel)]
+  /** 화면에 보이는 별 번호 — 무대 화면(2)을 건너뛰므로 1·3·4 화면이 별 1·2·3이다. 완료(5)는 3개 다 켜짐. */
+  const STAR_TOTAL = 3;
+  const starsDone = screen <= 1 ? 0 : screen === 3 ? 1 : screen === 4 ? 2 : screen >= 5 ? 3 : 0;
+  const trail = [valueLabel, whoLabel && (name.trim() && screen > 3 ? `${whoLabel} · ${name.trim()}` : whoLabel)]
     .filter(Boolean)
-    .slice(0, Math.max(0, screen - 1)) as string[];
+    .slice(0, starsDone) as string[];
 
   /* [2026-10-11 본 랜딩 승격] 옛 `HomePage`의 계측을 그대로 옮긴다 — 광고 퍼널의 분모(landing_view)와 출처(`?src=`)가
      끊기면 T4 비교가 무너진다. 출처를 **먼저** 잡고, 10초 또는 첫 화면 아래로 내려가면 landing_engaged(세션 1회). */
@@ -200,7 +203,11 @@ export default function QuestHome() {
     trackFunnel('creation_form_started');
     if (v !== theme) setPlace(null);
     setTheme(v);
-    window.setTimeout(() => go(2), 260);
+    /* [2026-10-12 편집장 «장소 정하는 건 숨기고 3개만 고르게 — 장소는 랜덤»] 그 테마의 무대 넷 중 하나를 무작위로 정하고 ★2(주인공)로 바로 간다.
+       ★2 무대 화면(screen 2)은 코드에 남겨 두고 건너뛰기만 한다 — 되살리려면 여기서 go(2)로. */
+    const n = ((lang === 'en' ? QUEST_BACKGROUNDS_EN : QUEST_BACKGROUNDS)[v] ?? []).length;
+    setPlace(n > 0 ? Math.floor(Math.random() * n) : null);
+    window.setTimeout(() => go(3), 260);
   };
   const pickPlace = (i: number) => { trackFunnel('quest_place_picked'); setPlace(i); window.setTimeout(() => go(3), 260); };
   /* [2026-10-11 편집장 피드백 «작은 폰에서 사진을 넣으면 이름 칸이 겹쳐 다음으로 안 넘어가는 것 같다»]
@@ -261,7 +268,7 @@ export default function QuestHome() {
   };
 
   const onStepCta = () => { if (screen === 3) { if (!nameOk) { shake(); return; } trackFunnel('quest_hero_done'); go(4); } };
-  const back = () => { if (screen >= 1 && screen <= 4) go((screen - 1) as Screen); };
+  const back = () => { if (screen === 3) go(1); else if (screen >= 1 && screen <= 4) go((screen - 1) as Screen); };
 
   /* 이름을 처음 채운 순간 버튼이 살짝 튀어오른다. */
   const prevOk = useRef(false);
@@ -449,8 +456,8 @@ export default function QuestHome() {
         <div className="qh-col">
           <div className={cn('qh-top', !(screen >= 1 && screen <= 4) && 'hide')} ref={topRef}>
             <button type="button" className="qh-back" onClick={() => (screen === 1 ? go(0) : back())} aria-label={c.back}>‹</button>
-            {[1, 2, 3, 4].map((i) => <span key={i} className={cn('qh-star', screen - 1 >= i && 'on')} aria-hidden>★</span>)}
-            <span className="sr-only">{c.stars(Math.max(0, screen - 1), 4)}</span>
+            {[1, 2, 3].map((i) => <span key={i} className={cn('qh-star', starsDone >= i && 'on')} aria-hidden>★</span>)}
+            <span className="sr-only">{c.stars(starsDone, STAR_TOTAL)}</span>
           </div>
           {screen >= 2 && screen <= 4 && (
             <div className="qh-trail" aria-hidden>{trail.map((t) => <span key={t}>{t}</span>)}</div>
@@ -539,7 +546,7 @@ export default function QuestHome() {
           <section className={cn(scr(5), 'qh-done')} aria-hidden={screen !== 5} aria-live="polite">
             {screen === 5 && (
               <>
-                <p className="qh-burst" aria-hidden>★★★★</p>
+                <p className="qh-burst" aria-hidden>★★★</p>
                 <h2 className="qh-q">{doneA}<br /><b>{doneB}</b></h2>
                 <p className="qh-cap">{c.doneSub(placeLabel, mode === 'together')}</p>
               </>
