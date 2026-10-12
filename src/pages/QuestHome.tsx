@@ -109,6 +109,9 @@ function confetti(canvas: HTMLCanvasElement | null) {
   requestAnimationFrame(tick);
 }
 
+/** [2026-10-12 편집장 «꼬마 요정 말고 요정 — 폰에서 한 줄로»] 랜딩 목록에서만 짧게(책 안 제목·테스트는 그대로). */
+const SHORT_SAMPLE_TITLE: Record<string, string> = { 'magic-s0B': '요정을 웃게 할 수 있을까?' };
+
 /** 첫 화면 주제 칩 순서(용기·배려·나눔·사랑·끈기·생명)에 맞는 테마 값. */
 const HERO_TAG_THEMES = ['adventure', 'magic', 'friendship', 'family', 'growth', 'nature'] as const;
 
@@ -211,6 +214,16 @@ export default function QuestHome() {
     const n = ((lang === 'en' ? QUEST_BACKGROUNDS_EN : QUEST_BACKGROUNDS)[v] ?? []).length;
     setPlace(n > 0 ? Math.floor(Math.random() * n) : null);
     window.setTimeout(() => go(3), 260);
+  };
+  /* [2026-10-12 편집장 «칩을 누르면 바로 캐릭터 만들기로 — 6주제 화면이 한 번 보였다 넘어간다»] 칩은 ★1을 거치지 않고 ★2(주인공)를 바로 연다. */
+  const startFromTag = (v: string) => {
+    trackFunnel('landing_cta_clicked');
+    trackFunnel('creation_form_started');
+    startedRef.current = false; setPreMode(null);
+    setTheme(v);
+    const n = ((lang === 'en' ? QUEST_BACKGROUNDS_EN : QUEST_BACKGROUNDS)[v] ?? []).length;
+    setPlace(n > 0 ? Math.floor(Math.random() * n) : null);
+    go(3);
   };
   const pickPlace = (i: number) => { trackFunnel('quest_place_picked'); setPlace(i); window.setTimeout(() => go(3), 260); };
   /* [2026-10-11 편집장 피드백 «작은 폰에서 사진을 넣으면 이름 칸이 겹쳐 다음으로 안 넘어가는 것 같다»]
@@ -337,10 +350,10 @@ export default function QuestHome() {
           </div>
           <div className="qh-hero-txt">
             {/* [2026-10-12 편집장 고르기 «칩을 누르면 그 주제로 바로 시작»] 칩 순서 = HERO_TAG_THEMES. ★1이 골라진 채 ★2(주인공)로 간다. */}
-            <ul className="qh-tags" aria-label={c.heroEyebrow}>{c.heroTags.map((t, i) => (
-              <li key={t}><button type="button" onClick={() => { openQuest(null); pickTheme(HERO_TAG_THEMES[i]); }}>{t}</button></li>
+            <p className="qh-eyebrow" id="qh-tags-q">{c.heroEyebrow}</p>
+            <ul className="qh-tags" aria-labelledby="qh-tags-q">{c.heroTags.map((t, i) => (
+              <li key={t}><button type="button" onClick={() => startFromTag(HERO_TAG_THEMES[i])}>{t}<span aria-hidden className="qh-tag-go">›</span></button></li>
             ))}</ul>
-            <p className="qh-eyebrow">{c.heroEyebrow}</p>
             <h1 className={cn('qh-h1', lang === 'en' && 'qh-h1-en')}><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
             <div className="qh-ctas qh-cta-inline">
@@ -404,7 +417,7 @@ export default function QuestHome() {
                 <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={c.sampleOpen(b.title)}>
                   <img src={b.coverThumbUrl} alt="" />
                   {/* 다른 언어 샘플은 제목 대신 «영어로도 만들 수 있어요» — 한국어 화면에 영어 제목이 튀지 않게. */}
-                  <span>{b.language === lang ? b.title : c.otherLangSample}</span>
+                  <span>{b.language === lang ? (SHORT_SAMPLE_TITLE[b.id] ?? b.title) : c.otherLangSample}</span>
                 </button>
               ))}
             </div>

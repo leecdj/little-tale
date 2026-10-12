@@ -515,3 +515,21 @@
 /* 버튼 아래 작은 줄(«미리보기 무료 · 카드 등록 없이 시작»)을 폰에서도 — 제목 아래에 보인다. */
 @media (max-width: 1023px) { .qh-page .qh-mini-inline { display: block !important; text-align: left; margin: 0; } }
 
+/* [2026-10-12 «칩이 눌리는 게 안 보인다»] 질문(위) → 답 버튼(칩). 칩은 밝은 면 + 금빛 › 로 «누르는 것»처럼. */
+.qh-page .qh-eyebrow { color: #fff; font-weight: 700; margin: 0 0 10px; }
+.qh-page .qh-tags { margin: 0 0 18px; }
+.qh-page .qh-tags li { background: #ffffff24 !important; border: 1px solid #ffffff38 !important; color: #fff !important; }
+.qh-tags li button { display: inline-flex; align-items: center; gap: 3px; }
+.qh-tag-go { color: var(--qh-gold); font-weight: 800; }
+.qh-page .qh-tags li:active { background: #f6c45f40 !important; }
+
+/* 칩 6개 = 3×2 답 버튼 칸(토스의 선택지 모양) — 한 줄에 억지로 넣으면 › 때문에 줄이 넘쳤다. 데스크탑은 한 줄 6칸. */
+.qh-page .qh-tags { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.qh-page .qh-tags li { display: flex; }
+.qh-page .qh-tags li button { width: 100%; justify-content: center; padding: 10px 6px; }
+@media (min-width: 1024px) { .qh-page .qh-tags { grid-template-columns: repeat(6, auto); justify-content: start; } .qh-page .qh-tags li button { padding: 9px 14px; } }
+/* 샘플 제목 한 줄 — 폰에서 카드를 넓혀(한 권 반이 보이게) «요정을 웃게 할 수 있을까?»가 접히지 않게. */
+@media (max-width: 600px) { .qh-page .qh-books { grid-auto-columns: 64%; } .qh-page .qh-books span { font-size: 15px; } }
+/* 칩이 두 줄(3×2)이 되며 제목이 아래 고정 버튼에 가렸다 → 키 작은 폰에서 그림을 더 줄인다. */
+@media (max-width: 1023px) and (max-height: 800px) { .qh-hero-img { max-height: 46vh; } }
+@media (max-width: 1023px) and (max-height: 700px) { .qh-hero-img { max-height: 38vh; } .qh-page .qh-tags li button { padding: 8px 6px; } }

@@ -13,8 +13,8 @@ export const QUEST_COPY = {
     /** [2026-10-12 편집장 «6개 단어 다 두 글자로 다 보이게 · 제목이랑 색이 겹친다 · 아랫줄 글자 키우자»] ★1 여섯 주제를 두 글자 칩으로. */
     /** 칩 순서 = `heroTagThemes` 순서(누르면 그 테마로 바로 시작). */
     heroTags: ['용기', '배려', '나눔', '사랑', '끈기', '생명'],
-    /** [2026-10-12 편집장 고르기] 광고 T6 맨 위 한 줄과 같은 말. */
-    heroEyebrow: '용기·배려·양보, 이렇게 가르쳐요',
+    /** [2026-10-12 편집장 «이렇게 가르쳐요는 워딩이 이상 · 칩이 눌리는 게 안 보인다 — 토스라면?»] 칩 바로 위 질문 → 칩이 «답 버튼»으로 읽힌다. */
+    heroEyebrow: '무엇을 가르치고 싶으세요?',
     /** [2026-10-11 브랜드 패널 3차] 제목 두 안 — `landing_headline` 실험 군(t1·t2)으로 반반. 실험이 꺼지면 t1. */
     heroTitle: ['잔소리 대신,', '아이가 주인공인 동화로 들려주세요'],
     heroTitleT2: ['열 번 말해도 안 되던 것,', '아이가 주인공인 동화로 전해요'],
@@ -79,7 +79,7 @@ export const QUEST_COPY = {
     faceTag: 'Made from this photo', faceAlt: 'Sample photo the hero was drawn from',
     insta: 'Follow Little Tale on Instagram', instaAria: 'Little Tale on Instagram (opens in a new tab)',
     heroTags: ['Courage', 'Kindness', 'Sharing', 'Love', 'Grit', 'Nature'],
-    heroEyebrow: 'The theme you pick becomes their story',
+    heroEyebrow: 'What would you like to teach?',
     heroTitle: ['A storybook made', 'from your child’s photo'],
     heroTitleT2: ['A storybook made', 'from your child’s photo'],
     heroBody: ['Your child is the hero — ready in a minute.'],
