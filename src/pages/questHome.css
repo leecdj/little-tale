@@ -650,3 +650,8 @@
 /* [2026-10-12 편집장 «아래 버튼 두 개가 별로 — 토스는?»] 폰 아래 고정 버튼은 하나(«부모님이 바로 만들기 · 1분» — 빠르다는 게 버튼에 있다).
    «아이와 함께 15분»은 만들기 마지막 단계(★3)에서 고른다. 데스크탑 본문 버튼 둘은 그대로. */
 @media (max-width: 1023px) { .qh-sticky .qh-cta2-sm { display: none !important; } .qh-sticky .qh-cta { padding: 11px 14px; } }
+
+/* 대화 카드 이름표 = 질문 말풍선 첫 줄 앞 작은 금색 이름표. */
+.qh-card-label { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; background: var(--qh-gold); color: #1d1a2c; font-size: 11.5px; font-weight: 800; vertical-align: 1px; letter-spacing: -0.01em; }
+@media (min-width: 1024px) { .qh-card-label { font-size: 12.5px; } }
+
