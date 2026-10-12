@@ -20,6 +20,7 @@ import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
 import { isChildPhotoEnabled } from '@/lib/childPhotoFlag';
 import { saveChildPhoto } from '@/lib/childPhotoStore';
 import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelClient';
+import { warmChildPhotoGpu } from '@/lib/childPhotoBase';
 import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
 import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
@@ -182,6 +183,8 @@ export default function QuestHome() {
   const topRef = useRef<HTMLDivElement>(null);
 
   const go = useCallback((n: Screen) => setScreen(n), []);
+  /* [2026-10-12] 주인공 단계(★2 화면)에 들어오면 사진 GPU를 미리 깨운다 — 사진을 넣을 때 «①·②가 너무 오래»(콜드 ~1분)를 없앤다. */
+  useEffect(() => { if (screen === 3 && showPhoto) warmChildPhotoGpu(); }, [screen, showPhoto]);
   const questOpen = screen > 0;
 
   useEffect(() => {

@@ -34,3 +34,19 @@ export async function takeChildPhotoBase(photo: string, waitMs: number): Promise
 export function dropChildPhotoBase(): void {
   pending = null;
 }
+
+const WARM_KEY = "lt-photo-gpu-warm";
+/**
+ * [2026-10-12 편집장 «사진 넣을 때 ①·② 열리는 게 너무 오래 걸린다»] 사진 GPU는 5분 쉬면 잠들고 깨는 데 ~1분(콜드 62초).
+ * 손님이 주인공 단계(★2)에 들어오는 순간 미리 깨운다 — 이름 쓰고 사진 고르는 동안 일어난다. 세션 1번만(비용: 깨운 뒤 5분 켜짐).
+ * 실패는 조용히 무시(사진 그리기는 그대로 동작 — 조금 늦을 뿐).
+ */
+export function warmChildPhotoGpu(): void {
+  try {
+    if (sessionStorage.getItem(WARM_KEY)) return;
+    sessionStorage.setItem(WARM_KEY, "1");
+  } catch {
+    return;
+  }
+  void supabase.functions.invoke("child-photo-hero", { body: { mode: "warm" } }).catch(() => null);
+}
