@@ -77,6 +77,8 @@ export const QUEST_COPY = {
     photoHint: '안 넣어도 돼요 · 넣으면 아이 얼굴로 그려요',
     q4: ['어떻게 ', '만들까요', '?'], q4cap: '',
     demoLabel: '대화 카드',
+    /** [2026-10-12 편집장 «질문 앞에 동화 속 밀리가 한 일 작게»] */
+    demoCtx: '동화 속 밀리는 우는 요정 옆에 앉아 줬대',
     quick: ['1분', '부모님이 바로 받기', '오늘 밤, 읽어주며 아이와 마음을 나눠요'],
     together: ['15분', '아이와 함께 만들기', '아이가 선택하며 이야기를 직접 만들어요'],
     milliSay: '나랑 같이 만들자!',
@@ -145,6 +147,7 @@ export const QUEST_COPY = {
     photoHint: 'Optional · add one and we’ll draw your child’s face',
     q4: ['How would you like to ', 'make it', '?'], q4cap: '',
     demoLabel: 'Talk card',
+    demoCtx: 'In the story, Milly sat beside the crying fairy',
     quick: ['1 min', 'Get it now', 'Read it together tonight and share feelings'],
     together: ['15 min', 'Make it together', 'Your child makes the story by choosing'],
     milliSay: 'Let’s make it together!',

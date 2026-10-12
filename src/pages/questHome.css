@@ -654,6 +654,9 @@
 /* 대화 카드 이름표 = 질문 말풍선 첫 줄 앞 작은 금색 이름표. */
 .qh-card-label { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; background: var(--qh-gold); color: #1d1a2c; font-size: 11.5px; font-weight: 800; vertical-align: 1px; letter-spacing: -0.01em; }
 @media (min-width: 1024px) { .qh-card-label { font-size: 12.5px; } }
+/* 질문 앞 «동화 속 밀리는 …» 작게. */
+.qh-card-ctx { display: block; margin: 6px 0 2px; font-size: 12.5px; color: #ffffffa8; }
+@media (min-width: 1024px) { .qh-card-ctx { font-size: 13.5px; } }
 
 /* ───────── [2026-10-12 «★1 타일 글 형식·배지가 안 예쁘다»] 그림 카드 = 위 그림 · 아래 글 칸(토스 카드처럼). 그림 위 글·배지·검은 그늘 없음. ───────── */
 .qh-vals .qh-v { display: flex; flex-direction: column; aspect-ratio: auto; background: #1f2652; border-radius: 18px; }

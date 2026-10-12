@@ -449,7 +449,7 @@ export default function QuestHome() {
                 <div className="qh-card-q">
                   <div className="qh-bub me">
                     {/* [2026-10-12 편집장 «대화 카드가 동떨어져 뭔지 모르겠다 — 질문 안에, 꼬마 요정 줄과 같은 줄에»] */}
-                    {/* [2026-10-12 편집장 «이 칸이 너무 지저분하다»] 책 장면 세 줄은 빼고 «대화 카드» 이름표 + 질문 한 줄만. */}<b className="qh-card-label">{c.demoLabel}</b><span className="qh-card-qtext">{lines(c.demoQ1)}</span>
+                    {/* [2026-10-12 편집장 «이 칸이 너무 지저분하다»] 책 장면 세 줄은 빼고 «대화 카드» 이름표 + 질문 한 줄만. */}<b className="qh-card-label">{c.demoLabel}</b><span className="qh-card-ctx">{c.demoCtx}</span><span className="qh-card-qtext">{lines(c.demoQ1)}</span>
                   </div>
                 </div>
                 </div>
