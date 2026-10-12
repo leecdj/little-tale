@@ -468,7 +468,29 @@ export default function QuestHome() {
           </div>
         </section>
 
-        <section className="qh-sec qh-sky qh-sky-4" data-seen="price">
+        {/* [2026-10-12 편집장 고르기 D1] «두 가지 방법» — 1분(부모님 혼자 · 짧게) + 15분(아이와 함께 · 밀리 질문과 실제 그림 카드). 게임 화면은 넣지 않는다. */}
+        <section className="qh-sec qh-sky qh-sky-4 qh-ways">
+          <div className="qh-wrap">
+            <h2 className="qh-h2">{lines(c.waysTitle)}</h2>
+            <button type="button" className="qh-way qh-way-quick" onClick={() => openQuest('quick')}>
+              <span><small>{c.waysQuick[0]}</small><b>{c.waysQuick[1]}</b><em>{c.waysQuick[2]}</em></span>
+              <i aria-hidden>›</i>
+            </button>
+            <button type="button" className="qh-way qh-way-together" onClick={() => openQuest('together')}>
+              <span><small>{c.waysTogether[0]}</small><b>{c.waysTogether[1]}</b><em>{c.waysTogether[2]}</em></span>
+              <span className="qh-way-demo" aria-hidden>
+                <span className="qh-way-q"><img src="/characters/milli-stage/01-greet.webp" alt="" loading="lazy" /><span>{c.waysAsk}</span></span>
+                <span className="qh-way-cards">
+                  <span className="on"><img src="/assets/choice-cards/adventure.cs0.s0.webp" alt="" loading="lazy" />{c.waysPick[0]}</span>
+                  <span><img src="/assets/choice-cards/adventure.cs0.s1.webp" alt="" loading="lazy" />{c.waysPick[1]}</span>
+                </span>
+              </span>
+              <span className="qh-way-go">{c.waysTogether[3]} ›</span>
+            </button>
+          </div>
+        </section>
+
+        <section className="qh-sec qh-sky qh-sky-5" data-seen="price">
           <div className="qh-wrap">
             <h2 className="qh-h2">{lines(c.priceTitle)}</h2>
             <p className="qh-body">{c.priceBody(DIGITAL_PRICE_LABEL)}</p>
@@ -479,7 +501,7 @@ export default function QuestHome() {
           </div>
         </section>
 
-        <section className="qh-sec qh-sky qh-sky-5 qh-insta">
+        <section className="qh-sec qh-sky qh-sky-6 qh-insta">
           <div className="qh-wrap">
             <a className="qh-insta-card" href={BUSINESS_INFO.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={c.instaAria}>
               <img src="/assets/brand/insta-profile.webp" alt="" width={48} height={48} loading="lazy" className="h-12 w-12 shrink-0 rounded-full object-cover" />

@@ -27,6 +27,12 @@ export const QUEST_COPY = {
     /** [2026-10-12 편집장 고르기] «누가 만드나»로 15분 버튼과 짝 — «1분 만에»만 있으면 «1분에 완성»으로 읽혔다. */
     cta: '우리 아이 동화 만들기',  // [2026-10-12 편집장] 빠름(1분)보다 얻는 것(우리 아이 동화)
     ctaTogether: '아이와 함께 만들기 · 15분',
+    /** [2026-10-12 편집장 고르기 D1] 랜딩 «두 가지 방법» 칸. */
+    waysTitle: ['두 가지 방법으로', '만들 수 있어요'],
+    waysQuick: ['부모님 혼자 · 1분', '바로 만들기', '주제·주인공만 고르면 오늘 밤 읽어요'],
+    waysTogether: ['아이와 함께 · 15분', '같이 만들기', '밀리가 묻고 아이가 골라요. 고른 대로 이야기가 이어져요', '같이 만들기'],
+    waysAsk: '동굴 앞에 왔어! 어떻게 할까?',
+    waysPick: ['밧줄로 건너기', '나뭇가지 놓기'],
     /** [2026-10-12 편집장 «데스크탑 버튼 아래 글 20% 짧게»] */
     ctaQuickSub: '부모님이 만들어 오늘 밤 읽어요',
     ctaTogetherSub: '아이가 고르며 직접 만들어요',
@@ -94,6 +100,11 @@ export const QUEST_COPY = {
     heroBody: [] as string[],
     cta: 'Make my child’s story',
     ctaTogether: 'Make it together · 15 min',
+    waysTitle: ['Two ways', 'to make it'],
+    waysQuick: ['You alone · 1 min', 'Make it now', 'Pick a theme and hero, read it tonight'],
+    waysTogether: ['With your child · 15 min', 'Make it together', 'Milly asks, your child picks — the story follows their choices', 'Make it together'],
+    waysAsk: 'We reached the cave! What should we do?',
+    waysPick: ['Swing on the rope', 'Lay a branch'],
     ctaQuickSub: 'You make it, read it tonight',
     ctaTogetherSub: 'Your child picks and builds it',
     ctaSub: 'Free preview · No card needed',
