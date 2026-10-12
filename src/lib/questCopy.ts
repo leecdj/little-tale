@@ -31,8 +31,8 @@ export const QUEST_COPY = {
     waysTitle: ['두 가지 방법으로', '만들 수 있어요'],
     waysQuick: ['부모님 혼자 · 1분', '바로 만들기', '주제·주인공만 고르면 오늘 밤 읽어요'],
     waysTogether: ['아이와 함께 · 15분', '같이 만들기', '아이가 고른 대로 이야기가 이어져요', '같이 만들기'],
-    waysAsk: '요정이 울고 있어. 어떻게 할까?',  // [2026-10-12 편집장 «우리가 말하는 가치가 보이는 질문으로»]
-    waysPick: ['곁에 앉아 위로하기', '같이 별빛 찾아 주기'],
+    waysAsk: '깜깜한 동굴 앞이야. 어떻게 할까?',  // [2026-10-12 편집장 «우리가 말하는 가치가 보이는 질문으로»]
+    waysPick: ['무서워도 들어가 보기', '토끼랑 같이 가 보기'],
     /** [2026-10-12 편집장 «데스크탑 버튼 아래 글 20% 짧게»] */
     ctaQuickSub: '부모님이 만들어 오늘 밤 읽어요',
     ctaTogetherSub: '아이가 고르며 직접 만들어요',
@@ -42,6 +42,7 @@ export const QUEST_COPY = {
     probAnswer: '싫어!',
     probBody: ['그런데 내가 주인공인 동화라면 달라요.', '동화 속 내가 먼저 배려하면,', '아이도 따라 하고 싶어 해요.'],
     howTitle: ['책 속 우리 아이가', '먼저 친구를 위로해요'],
+    howCardBody: '다 읽고 대화 카드로 아이에게 물어봐요',
     /** t = [앞, **강조**, 뒤] — 가운데가 금빛으로 보인다(편집장 «1,2,3에서 메인 단어는 다른 색으로»). */
     how: [
       { k: '1', t: ['동화에 담고 싶은 ', '주제', '를 골라요'], d: '예: 친구를 이해하는 마음' },
@@ -103,8 +104,8 @@ export const QUEST_COPY = {
     waysTitle: ['Two ways', 'to make it'],
     waysQuick: ['You alone · 1 min', 'Make it now', 'Pick a theme and hero, read it tonight'],
     waysTogether: ['With your child · 15 min', 'Make it together', 'The story follows what your child picks', 'Make it together'],
-    waysAsk: 'The fairy is crying. What should we do?',
-    waysPick: ['Sit and comfort her', 'Help find the starlight'],
+    waysAsk: 'A dark cave ahead. What should we do?',
+    waysPick: ['Be brave and go in', 'Go together with the bunny'],
     ctaQuickSub: 'You make it, read it tonight',
     ctaTogetherSub: 'Your child picks and builds it',
     ctaSub: 'Free preview · No card needed',
@@ -113,6 +114,7 @@ export const QUEST_COPY = {
     probAnswer: 'No!',
     probBody: ['But a story starring them is different.', 'When they’re kind first in the story,', 'they want to do the same.'],
     howTitle: ['In the story, your child', 'comforts a friend first'],
+    howCardBody: 'After reading, ask with a talk card',
     how: [
       { k: '1', t: ['Choose ', 'a theme', ' for the story'], d: 'e.g. understanding friends' },
       { k: '2', t: ['Just add ', 'your child’s name', ' to make them the hero'], d: 'Add a photo and we’ll draw their face, too.' },

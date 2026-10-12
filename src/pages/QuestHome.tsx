@@ -439,6 +439,8 @@ export default function QuestHome() {
         <section className="qh-sec qh-sky qh-sky-3" data-seen="how">
           <div className="qh-wrap qh-how">
             <h2 className="qh-h2">{lines(c.howTitle)}</h2>
+            {/* [2026-10-12 편집장 «대화 카드가 뭔지는 이 칸에 남겨야»] 1·2·3을 빼면서 3번 설명을 한 줄로. */}
+            <p className="qh-body qh-how-lead">{c.howCardBody}</p>
             <div className="qh-how-grid">
               <div className="qh-how-demo">
                 {/* [2026-10-11 편집장] «대화 카드» 이름만 그림 위(오른쪽 3단계 «대화 카드»와 같은 금빛·글꼴),
@@ -447,23 +449,17 @@ export default function QuestHome() {
                 <div className="qh-card-q">
                   <div className="qh-bub me">
                     {/* [2026-10-12 편집장 «대화 카드가 동떨어져 뭔지 모르겠다 — 질문 안에, 꼬마 요정 줄과 같은 줄에»] */}
-                    <span className="qh-card-scene"><span className="qh-ln"><b className="qh-card-label">{c.demoLabel}</b>{c.demoSay[0]}</span>{c.demoSay.slice(1).map((t) => <span key={t} className="qh-ln">{t}</span>)}</span>{lines(c.demoQ1)}
+                    {/* [2026-10-12 편집장 «이 칸이 너무 지저분하다»] 책 장면 세 줄은 빼고 «대화 카드» 이름표 + 질문 한 줄만. */}<b className="qh-card-label">{c.demoLabel}</b><span className="qh-card-qtext">{lines(c.demoQ1)}</span>
                   </div>
                 </div>
-                <div className="qh-card-a">
-                  <div className="qh-bub kid">{lines(c.demoA)}</div>
+                </div>
+                {/* [2026-10-12 편집장 «아이(하린) 대답은 그림 아래로»] */}
+                <div className="qh-card-a qh-card-a-below">
+                  <div className="qh-bub kid">{c.demoA[0]}</div>
                   <img src={SAMPLE_FACE} alt="" />
                 </div>
-                </div>
               </div>
-              <div>
-                <ol className="qh-steps">
-                  {c.how.map((s) => (
-                    <li key={s.k}><span>{s.k}</span><div><b>{s.t[0]}<mark className="qh-hl">{s.t[1]}</mark>{s.t[2]}</b><p>{s.d}</p></div></li>
-                  ))}
-                </ol>
-                
-              </div>
+              {/* [2026-10-12 편집장] 1·2·3(만드는 방법)은 «두 가지 방법» 칸과 겹쳐 뺐다 — 이 칸은 대화 카드만. */}
             </div>
           </div>
         </section>
@@ -481,8 +477,8 @@ export default function QuestHome() {
               <span className="qh-way-demo" aria-hidden>
                 <span className="qh-way-q"><span>{c.waysAsk}</span></span>
                 <span className="qh-way-cards">
-                  <span className="on"><img src="/assets/sample-books/magic-s0B/p03.webp" alt="" loading="lazy" />{c.waysPick[0]}</span>
-                  <span><img src="/assets/sample-books/magic-s0B/p09.webp" alt="" loading="lazy" />{c.waysPick[1]}</span>
+                  <span className="on"><img src="/assets/sample-books/adventure-s3B/p01.webp" alt="" loading="lazy" />{c.waysPick[0]}</span>
+                  <span><img src="/assets/sample-books/adventure-s3B/p02.webp" alt="" loading="lazy" />{c.waysPick[1]}</span>
                 </span>
               </span>
               <span className="qh-way-go">{c.waysTogether[3]} ›</span>
