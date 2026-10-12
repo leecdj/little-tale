@@ -10,6 +10,7 @@ import { channelOf } from "@/lib/sourceFunnel";
 import type { MetaAdsResult } from "@/lib/metaAdsClient";
 import { joinRows, adTotals } from "@/lib/adsJoin";
 import { AdFunnelCostTable } from "@/components/admin/AdFunnelCostTable";
+import { AdTestsPanel } from "@/components/admin/AdTestsPanel";
 import { ratePct } from "@/lib/journeyModel";
 import { MetricLabel } from "@/components/admin/InfoTip";
 import type { MetricId } from "@/lib/metricDefs";
@@ -31,6 +32,7 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
 
   return (
     <div className="space-y-5">
+      <AdTestsPanel meta={meta?.status === "ok" ? meta.rows : null} sources={sources} />
       {meta?.status === "ok" ? (
         (() => {
           const rows = joinRows(meta.rows, sources);

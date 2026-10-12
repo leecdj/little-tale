@@ -35,6 +35,8 @@ export interface AdColumn {
   key: string;
   /** 표 머리 — 광고 이름(여럿이면 «외 n»). */
   title: string;
+  /** 메타 광고 이름들(꼬리표 하나에 광고가 여럿일 수 있다). */
+  names: string[];
   src: string | null;
   spend: number;
   revenue: number;
@@ -59,7 +61,7 @@ export function buildAdColumns(meta: readonly MetaAdRow[], sources: readonly Sou
     if (m.spend <= 0 && m.impressions <= 0) continue;
     if (!m.src) {
       const counts = zero(); counts.impressions = m.impressions; counts.clicks = m.clicks;
-      loose.push({ key: `ad:${m.adId}`, title: m.adName, src: null, spend: m.spend, revenue: 0, joined: false, counts });
+      loose.push({ key: `ad:${m.adId}`, title: m.adName, names: [m.adName], src: null, spend: m.spend, revenue: 0, joined: false, counts });
       continue;
     }
     const col = bySrc.get(m.src) ?? { key: m.src, title: '', names: [], src: m.src, spend: 0, revenue: 0, joined: false, counts: zero() };
@@ -73,11 +75,11 @@ export function buildAdColumns(meta: readonly MetaAdRow[], sources: readonly Sou
     ours(s, col.counts); col.revenue = s.revenue; col.joined = true;
   }
   const cols: AdColumn[] = [...bySrc.values()].map(({ names, ...c }) => ({
-    ...c, title: names.length > 1 ? `${names[0]} 외 ${names.length - 1}` : names[0] ?? c.key,
+    ...c, names, title: names.length > 1 ? `${names[0]} 외 ${names.length - 1}` : names[0] ?? c.key,
   }));
   const all = [...cols, ...loose].sort((a, b) => b.spend - a.spend);
   if (all.length === 0) return [];
-  const total: AdColumn = { key: '__all', title: '광고 전체', src: null, spend: 0, revenue: 0, joined: all.some((c) => c.joined), counts: zero() };
+  const total: AdColumn = { key: '__all', title: '광고 전체', names: [], src: null, spend: 0, revenue: 0, joined: all.some((c) => c.joined), counts: zero() };
   for (const c of all) {
     total.spend += c.spend; total.revenue += c.revenue;
     for (const st of AD_FUNNEL_STAGES) total.counts[st.key] += c.counts[st.key];
