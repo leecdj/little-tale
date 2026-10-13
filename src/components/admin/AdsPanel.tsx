@@ -7,10 +7,9 @@
  */
 import type { SourceFunnelRow } from "@/lib/sourceFunnel";
 import { channelOf } from "@/lib/sourceFunnel";
-import type { MetaAdsResult } from "@/lib/metaAdsClient";
+import type { MetaAdRow, MetaAdsResult } from "@/lib/metaAdsClient";
 import { joinRows, adTotals } from "@/lib/adsJoin";
 import { AdFunnelCostTable } from "@/components/admin/AdFunnelCostTable";
-import { AdTestsPanel } from "@/components/admin/AdTestsPanel";
 import { ratePct } from "@/lib/journeyModel";
 import { MetricLabel } from "@/components/admin/InfoTip";
 import type { MetricId } from "@/lib/metricDefs";
@@ -53,7 +52,6 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
 
   return (
     <div className="space-y-5">
-      <AdTestsPanel meta={meta?.status === "ok" ? meta.rows : null} sources={sources} />
       {/* [2026-10-13 편집장 «광고 성과 탭이 보기 어렵다»] 같은 광고가 세 번(비교 카드·단계 표·광고별 목록) 나왔다 —
           위 카드만 펼치고, 자세한 숫자는 접어 둔다(메타 연결 오류 안내는 접지 않는다). */}
       {meta?.status === "ok" ? (
@@ -131,4 +129,9 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
       {meta?.status !== "ok" && oursList}
     </div>
   );
+}
+
+/** «지금 테스트» 맨 아래 접힌 «자세한 숫자» — 그 테스트의 광고·꼬리표만 넘겨 받는다. */
+export function AdsDetail({ meta, sources }: { meta: MetaAdRow[]; sources: SourceFunnelRow[] }) {
+  return <AdsPanel meta={{ status: "ok", rows: meta }} sources={sources} />;
 }

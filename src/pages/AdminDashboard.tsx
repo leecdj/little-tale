@@ -29,7 +29,8 @@ import MarketingDashboardPanel from '@/components/admin/MarketingDashboardPanel'
 import PlannerPeek from '@/components/admin/PlannerPeek';
 import { OverviewPanel } from '@/components/admin/OverviewPanel';
 import { JourneyFlow } from '@/components/admin/JourneyFlow';
-import { AdsPanel } from '@/components/admin/AdsPanel';
+import { TestPanel } from '@/components/admin/TestPanel';
+import { CompareTestsPanel } from '@/components/admin/CompareTestsPanel';
 import { FunnelDetailPanel, RevenuePanel, type HeadlineTest } from '@/components/admin/OpsPanels';
 import { EXPERIMENTS, LANDING_HEADLINE_EXPERIMENT_ID } from '@/lib/experiments';
 import { fetchMetaAds, type MetaAdsResult } from '@/lib/metaAdsClient';
@@ -70,19 +71,24 @@ const FIRST_PAID_Q = 5;
  *    같은 판단을 하려고 탭을 왕복하게 되고, 그건 한 줄로 쌓아 둔 것과 다르지 않다.
  */
 const TABS = [
-  /* [2026-10-11 편집장 «왼쪽 탭이 지저분 · 단어가 전문적이지 않다 · 메인 탭과 서브 탭 구분»] 세 묶음(메인) 아래 서브 탭. */
-  { id: 'overview', label: '개요', group: '성과 분석' },
-  { id: 'journey', label: '고객 여정', group: '성과 분석' },
-  { id: 'ads', label: '광고 성과', group: '성과 분석' },
+  /* [2026-10-11 편집장 «왼쪽 탭이 지저분 · 단어가 전문적이지 않다 · 메인 탭과 서브 탭 구분»] 묶음(메인) 아래 서브 탭. */
+  /* [2026-10-13 편집장 «어드민이 보기 어렵다 — 모든 정보가 섞여 있다. 마케팅 대시보드처럼 쉽고 직관적으로»]
+     날짜 대신 «테스트»를 고른다(메타·Triple Whale·Amplitude 방식). 광고 판단은 «광고 테스트» 둘, 나머지는 «운영». */
+  { id: 'test', label: '지금 테스트', group: '광고 테스트' },
+  { id: 'compare', label: '테스트 비교', group: '광고 테스트' },
+  { id: 'overview', label: '전체 개요', group: '운영' },
   { id: 'today', label: '일일 점검', group: '운영' },
+  { id: 'journey', label: '고객 여정', group: '운영' },
   { id: 'funnel', label: '단계 상세', group: '운영' },
   { id: 'money', label: '매출·수익', group: '운영' },
-  { id: 'mkt', label: '마케팅 현황', group: '마케팅' },
+  { id: 'mkt', label: '마케팅 현황', group: '운영' },
 ] as const;
 
 /** 메인 탭(묶음) — 선언 순서가 화면 순서다. 아이콘은 메인 탭에만(서브 탭은 글자만 — 두 층이 한눈에 갈리게). */
-const TAB_GROUPS = ['성과 분석', '운영', '마케팅'] as const;
-const GROUP_ICON = { '성과 분석': BarChart3, '운영': Activity, '마케팅': Megaphone } as const;
+const TAB_GROUPS = ['광고 테스트', '운영'] as const;
+const GROUP_ICON = { '광고 테스트': Megaphone, '운영': Activity } as const;
+/** 날짜 고르기가 없는 탭 — 테스트 기간이 정해 준다(«마케팅 현황»은 다른 원본). */
+const NO_RANGE_TABS: readonly string[] = ['test', 'compare', 'mkt'];
 type TabId = (typeof TABS)[number]['id'];
 const REFRESH_MS = 60_000;
 
@@ -275,7 +281,7 @@ const AdminDashboard = () => {
   const [tick, setTick] = useState(0); // "N초 전" 표시를 살아 있게 하는 시계
   // 상단 탭 — 「계기판」(제품 숫자)과 「마케팅」(Aside 현황판)은 **다른 원본**이라 한 화면에
   // 섞지 않는다. 섞으면 어느 숫자가 우리 DB에서 온 것인지 구분이 안 된다.
-  const [tab, setTab] = useState<TabId>('overview');
+  const [tab, setTab] = useState<TabId>('test');
   /**
    * 🔴 탭을 바꾸면 **맨 위로 올린다.** 탭마다 길이가 달라서, 긴 탭을 보다 짧은 탭으로 가면
    * 스크롤 위치가 그대로라 **빈 화면이 뜬 것처럼 보인다** — 2026-10-06에 숨은 토글로 같은
@@ -376,7 +382,7 @@ const AdminDashboard = () => {
         돌아오면 **한 주기가 지났을 때만** 한 번 당긴다 — 무조건 당기면 탭 전환이 연타가 된다
         (규칙·근거 = `src/lib/adminRefresh.ts`). */
   useEffect(() => {
-    if (!isLoggedIn || forbidden || tab === 'mkt') return;
+    if (!isLoggedIn || forbidden || NO_RANGE_TABS.includes(tab)) return;
     let id: ReturnType<typeof setInterval> | null = null;
     const stop = () => { if (id !== null) { clearInterval(id); id = null; } };
     const start = () => { if (id === null) id = setInterval(() => { void load(); }, REFRESH_MS); };
@@ -562,7 +568,7 @@ const AdminDashboard = () => {
             <ArrowLeft className="h-5 w-5 text-foreground" aria-hidden />
           </button>
           <h1 className="sr-only">운영 계기판</h1>
-          {tab !== 'mkt' && (
+          {!NO_RANGE_TABS.includes(tab) && (
           <div className="ml-auto flex items-center gap-1">
             {RANGES.map((r) => (
               <button
@@ -631,7 +637,7 @@ const AdminDashboard = () => {
           ))}
         </div>
         </div>
-        {tab !== 'mkt' && (
+        {!NO_RANGE_TABS.includes(tab) && (
         <div className="mx-auto mt-2 flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
           <span>{ago} 갱신 · 60초마다 자동 · 하루는 한국 시각 오전 9시에 넘어가요</span>
           {/* 임의 구간 — 둘 다 채워야 적용된다. 프리셋 버튼은 그대로 두고 여기서만 덮어쓴다. */}
@@ -718,9 +724,15 @@ const AdminDashboard = () => {
           </Section>
         </>)}
 
-        {tab === 'ads' && (<>
-          <Section title="광고별 성과" range={rangeLabel}>
-            <AdsPanel meta={metaAds} sources={sources} />
+        {tab === 'test' && (<>
+          <Section title="지금 테스트" range="테스트 기간">
+            <TestPanel />
+          </Section>
+        </>)}
+
+        {tab === 'compare' && (<>
+          <Section title="테스트 비교" range="테스트별 기간">
+            <CompareTestsPanel />
           </Section>
         </>)}
 
@@ -782,36 +794,11 @@ const AdminDashboard = () => {
           </div>
         </section>
 
-        {/**
-         * [2026-10-10 편집장 «앞으로 4일 랜딩을 안 바꾼다 — 광고별로 결제까지 어디서 새는지 KPI로 쪼개 보게»]
-         * 광고 시험(T4)의 판정표. 분모는 전부 **방문**(광고끼리 같은 자로 비교) · «결제창→결제»만 결제창이 분모.
-         * 메타 광고 묶음 합계 + 꼬리표마다 한 줄. 광고비·클릭률은 이 DB에 없다 — 「마케팅」 탭(Aside)이 진다.
-         */}
-        <Section
-          title="광고 시험 핵심 지표" range={rangeLabel}
-          note="꼬리표(?src=…)마다 방문 → 10초 머묾 → 시작 → 1분 책 받음 → 결제창 → 결제. 비율은 모두 방문 대비예요(결제창→결제만 결제창 대비)."
-        >
-          {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
-            <div className="space-y-3">
-              {sourceGroups.map((g) => (
-                <div key={g.channel}>
-                  <AdKpiLine row={g.total} title={g.label} strong />
-                  {g.channel === 'meta' && g.rows.length > 0 && (
-                    <ul className="mt-1 space-y-1 border-l-2 border-border pl-3">
-                      {g.rows.map((r) => <li key={r.source}><AdKpiLine row={r} title={r.source} /></li>)}
-                    </ul>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-          <Reading>
-            <b className="text-foreground">어디를 고치나</b> — 머묾이 낮으면(30% 밑) 광고와 첫 화면이 안 맞는 것,
-            시작이 낮으면(머문 사람 대비) 첫 화면·시작 카드, 1분 책은 받았는데 결제창이 낮으면 책 맛보기,
-            결제창→결제가 낮으면 가격·결제 흐름(카카오·토스)입니다. 방문 {MIN_VISITS_FOR_VERDICT}명 미만인 줄은 판단하지 마세요.
-            숫자는 사람 수(한 세션 1회)이고 운영자 계정·기기·크롤러는 빠집니다. 결제·매출은 결제 원장에서 옵니다.
-          </Reading>
-        </Section>
+        {/* [2026-10-13 편집장 «t8은 게시도 안 했는데 방문이 떴다 — 정의부터»] 꼬리표별 광고 표는 «지금 테스트»로 옮겼다 —
+            여기 표는 메타 검토·미리보기 접속까지 광고 방문으로 셌다(머묾 122% 같은 숫자). 광고 판단은 그 탭 하나에서. */}
+        <button type="button" onClick={() => pickTab('test')} className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-left text-sm text-foreground hover:bg-muted">
+          광고 숫자는 <b>«지금 테스트»</b>에서 봐요 — 메타 클릭으로 걸러낸 광고 방문 기준 →
+        </button>
 
         {/* 오늘 봐야 하는 넷. 나머지는 탭 안에 있다 — 한 화면에 쌓지 않는다. */}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">

@@ -39,7 +39,7 @@ test("🔴 계기판은 안 보일 때 자동 갱신을 멈춘다 — 한 번 �
   /* 🔴 파일 전체에서 문자열만 찾으면 **공허해진다**(검수 2026-10-07): "N초 전" 시계 effect에도
      `visibilitychange`가 있어서, 자동 갱신 쪽만 되돌려도 통과해 버린다.
      그래서 **자동 갱신 effect 블록만 잘라서** 본다. */
-  const from = DASH.indexOf("if (!isLoggedIn || forbidden || tab === 'mkt') return;");
+  const from = DASH.indexOf("if (!isLoggedIn || forbidden || NO_RANGE_TABS.includes(tab)) return;");
   const to = DASH.indexOf("}, [isLoggedIn, forbidden, tab, load]);", from);
   assert.ok(from > 0 && to > from, "자동 갱신 effect를 못 잘랐다 — 이 가드가 빈 검사가 됐다");
   const EFFECT = DASH.slice(from, to);

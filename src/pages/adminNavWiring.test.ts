@@ -35,13 +35,14 @@ test("🔴 [탭] 모든 절이 탭 하나에 속한다 — 탭 밖에 떠다니�
   const ids = [...codeOnly.matchAll(/\{tab === '([a-z]+)' && \(<>/g)].map((m) => m[1]);
   // 🔴 «블록이 몇 개냐»로 세지 않는다 — 합치면 줄고 쪼개면 는다. 계약은 **선언된 탭마다
   //    블록이 적어도 하나 있다**는 것이다(없으면 그 탭은 영영 빈 화면이다).
-  for (const id of ['overview', 'journey', 'ads', 'today', 'funnel', 'money']) {
+  for (const id of ['test', 'compare', 'overview', 'journey', 'today', 'funnel', 'money']) {
     assert.ok(ids.includes(id), `'${id}' 탭에 절이 하나도 없다 — 열면 빈 화면이다`);
   }
   // 탭 하나에 블록이 여럿일 수 있다(파일 순서를 지키려고) — 그래도 선언된 넷 밖은 없어야 한다.
   const declared = [...SRC.matchAll(/\{ id: '([a-z]+)', label:/g)].map((m) => m[1]);
   // 🔴 [2026-10-11 편집장 «토스·세일즈포스 수준 개편»] 맨 앞에 한눈에·손님 여정·광고를 더했다(그 전: 2026-10-07에 셋으로 줄인 넷).
-  assert.deepEqual(declared, ['overview', 'journey', 'ads', 'today', 'funnel', 'money', 'mkt']);
+  // 🔴 [2026-10-13 편집장 «어드민이 보기 어렵다 — 날짜 대신 테스트로»] 광고 테스트(지금 테스트·테스트 비교) + 운영. «광고 성과» 탭은 «지금 테스트»가 됐다.
+  assert.deepEqual(declared, ['test', 'compare', 'overview', 'today', 'journey', 'funnel', 'money', 'mkt']);
   for (const id of ids) {
     assert.ok(declared.includes(id), `TABS에 없는 탭 '${id}'을 쓴다 — 영영 안 보이는 절이 된다`);
   }
@@ -78,7 +79,7 @@ test("🔴 [조용한 손실] 탭 블록 **밖**에 떠 있는 절이 0개다", 
      시간대·해외·그림체 실험·날마다 추이는 뺐다 — 추이는 «개요»). 이 이름들이 사라지면 그 탭이 빈다. */
   const REQUIRED = [
     '문제·경보',
-    '핵심 숫자', '손님 여정 — 랜딩부터 결제까지', '광고별 성과',
+    '핵심 숫자', '손님 여정 — 랜딩부터 결제까지', '지금 테스트', '테스트 비교',
     '단계 상세', '매출·수익',
   ];
   const missing = REQUIRED.filter((t) => !titles.includes(t));
@@ -181,10 +182,11 @@ test("🔴 [숫자] 손익분기 문장은 상수에서 나온다 — 손으로 
     '맨 윗줄이 폐기된 판정선으로 색을 칠한다 — 다시 잰 뒤에 되돌려라');
 });
 
-test("🔴 [첫 화면] 「한눈에」가 기본이고, 「오늘」에 쌓인 카드가 적다", () => {
-  /* [2026-10-11] 첫 화면은 «한눈에»(핵심 숫자·앞 구간 대비·추이) — 편집장 «핵심 KPI가 잘 보이게». «오늘»의 카드 상한은 그대로 지킨다. */
-  assert.match(codeOnly, /useState<TabId>\('overview'\)/, "기본 탭이 overview가 아니다");
-  assert.match(codeOnly.split("{tab === 'overview' && (<>")[1]?.split("</>)}")[0] ?? "", /<OverviewPanel/, "«한눈에»에 핵심 숫자 판이 없다");
+test("🔴 [첫 화면] 「지금 테스트」가 기본이고, 「오늘」에 쌓인 카드가 적다", () => {
+  /* [2026-10-13] 첫 화면은 «지금 테스트»(진행 중 광고 테스트 하나) — 편집장 «최신 광고 기준으로, 섞이지 않게». 전체 개요는 운영 탭에. */
+  assert.match(codeOnly, /useState<TabId>\('test'\)/, "기본 탭이 test가 아니다");
+  assert.match(codeOnly.split("{tab === 'test' && (<>")[1]?.split("</>)}")[0] ?? "", /<TestPanel/, "«지금 테스트»에 테스트 판이 없다");
+  assert.match(codeOnly.split("{tab === 'overview' && (<>")[1]?.split("</>)}")[0] ?? "", /<OverviewPanel/, "«전체 개요»에 핵심 숫자 판이 없다");
   const today = codeOnly.split("{tab === 'today' && (<>")[1]?.split("</>)}")[0] ?? "";
   const cards = (today.match(/<KpiCard/g) ?? []).length;
   assert.ok(cards > 0 && cards <= 4, `「오늘」 탭의 숫자 카드가 ${cards}개 — 넷을 넘기면 첫 화면이 아니다`);
