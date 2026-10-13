@@ -1226,3 +1226,10 @@
 .qh-page .qh-l10-price { background: none; border-radius: 0; padding: 4px 0 0; }
 @media (min-width: 1024px) { .qh-page .qh-l10-price { padding: 4px 0 0; } }
 @media (min-width: 1024px) { .qh-page .qh-l10-price { align-items: center; text-align: center; } .qh-page .qh-l10-price ul { align-self: center; } }
+/* [2026-10-13 편집장 «데스크탑 Talk card 폭을 늘려 모두 같은 크기로»] 그림 묶음과 카드가 같은 폭·같은 높이. */
+@media (min-width: 1024px) {
+  .qh-page .qh-l10-talkrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; max-width: 1080px; }
+  .qh-page .qh-l10-talkrow .qh-l10-talk, .qh-page .qh-l10-talkrow .qh-l10-talk-card { height: 100%; }
+  .qh-page .qh-l10-talkrow .qh-l10-talk-card { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
+  .qh-page .qh-l10-talkrow .qh-l10-talk-card .qh-l10-talk-play { align-self: flex-start; }
+}
