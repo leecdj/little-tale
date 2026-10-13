@@ -64,13 +64,12 @@ test("🔴 프런트가 쓰기 RPC를 만들지 않는다 — 표를 직접 부�
 });
 
 test("🔴 「오늘」 탭에서 결정이 숫자보다 **위**다 — 편집장 결정 2-A", () => {
-  const today = DASH.split("{tab === 'today' && (<>")[1] ?? "";
-  assert.ok(today.length > 500, "「오늘」 탭 본문을 못 잘랐다 — 이 가드가 빈 검사가 됐다");
-  const planner = today.indexOf("<PlannerPeek");
-  const kpi = today.indexOf('aria-label="오늘의 요약"');
-  assert.notEqual(planner, -1, "「오늘」 탭에 플래너가 없다");
-  assert.notEqual(kpi, -1, "「오늘」 탭에 북극성 요약이 없다");
-  assert.ok(planner < kpi, "숫자가 결정보다 위에 있다 — 인터뷰에서 꼽은 가장 아픈 자리를 다시 묻는다");
+  /* [2026-10-13] «오늘의 요약»·숫자 카드는 «광고»·«돈» 탭과 겹쳐 뺐다 — 일일 점검 = 결정(플래너) → 문제·경보. */
+  const planner = DASH.indexOf("<PlannerPeek");
+  const alerts = DASH.indexOf('title="문제·경보"');
+  assert.notEqual(planner, -1, "「일일 점검」에 플래너가 없다");
+  assert.notEqual(alerts, -1, "「일일 점검」에 문제·경보가 없다");
+  assert.ok(planner < alerts, "경보가 결정보다 위에 있다 — 인터뷰에서 꼽은 가장 아픈 자리를 다시 묻는다");
 });
 
 test("🔴 결정과 할 일을 한 목록에 섞지 않는다 — 급한 결정이 묻히면 이 화면은 실패다", () => {

@@ -59,6 +59,19 @@ function ours(s: SourceFunnelRow, c: Record<StageKey, number>) {
   c.paywall = s.paywall; c.pay_started = s.pay_started; c.paid = s.paid;
 }
 
+/**
+ * 광고 방문 자르기(지표 사전 adVisits) — 셋으로 가른다:
+ *   ① 아직 안 나간 광고(광고비·노출 0) → 방문 전부가 메타 검토·미리보기 → 0
+ *   ② 나갔고 메타가 링크 클릭을 셌다 → min(방문, 클릭)
+ *   ③ 나갔는데 링크 클릭이 0으로 온다(목표에 따라 메타가 링크 클릭을 안 줄 때) → 자르지 않는다
+ * [2026-10-13 편집장 «한국어 시절 광고비 6만 원인데 방문 0명 — 이거 아니잖아»] ③을 «클릭 0 → 방문 0»으로 잘랐었다.
+ */
+export function capAdVisits(visits: number, spend: number, impressions: number, clicks: number): number {
+  if (spend <= 0 && impressions <= 0) return 0;
+  if (clicks > 0) return Math.min(visits, clicks);
+  return visits;
+}
+
 /** 광고 칸들 — 광고비 많은 순. 맨 앞은 «광고 전체». */
 export function buildAdColumns(meta: readonly MetaAdRow[], sources: readonly SourceFunnelRow[]): AdColumn[] {
   const bySrc = new Map<string, AdColumn & { names: string[] }>();
@@ -81,7 +94,7 @@ export function buildAdColumns(meta: readonly MetaAdRow[], sources: readonly Sou
     if (!col) continue;
     ours(s, col.counts); col.revenue = s.revenue; col.joined = true;
     /* [2026-10-13 지표 사전 adVisits] 광고 방문 = min(꼬리표 방문, 메타 링크 클릭) — 게시 전 메타 검토 접속을 뺀다. */
-    col.rawVisits = s.visits; col.counts.visits = Math.min(s.visits, Math.max(0, col.counts.clicks));
+    col.rawVisits = s.visits; col.counts.visits = capAdVisits(s.visits, col.spend, col.counts.impressions, col.counts.clicks);
   }
   const cols: AdColumn[] = [...bySrc.values()].map(({ names, ...c }) => ({
     ...c, names, title: names.length > 1 ? `${names[0]} 외 ${names.length - 1}` : names[0] ?? c.key,

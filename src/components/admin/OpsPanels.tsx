@@ -85,11 +85,15 @@ function BarRow({ name, value, max, label, color, strong }: { name: string; valu
 }
 
 export function FunnelDetailPanel({
-  funnel, questions, game, themes, kpi, headline,
+  funnel, questions, game, themes, kpi, headline, part = "all",
 }: {
   funnel: FunnelStageRow[]; questions: QuestionRow[]; game: GameFunnel | null; themes: ThemeRow[]; kpi: KpiSummary | null;
   headline?: HeadlineTest | null;
+  /** [2026-10-13] «손님 흐름» = landing(⓪①) · «제품 반응» = product(②③④). */
+  part?: "all" | "landing" | "product";
 }) {
+  const showLanding = part !== "product";
+  const showProduct = part !== "landing";
   const c = countsOf(funnel);
   const visits = c.landing_view ?? 0;
   /* 질문별 남은 비율 — 가장 크게 떨어진 질문을 표시(앞 질문 대비). */
@@ -106,9 +110,9 @@ export function FunnelDetailPanel({
 
   return (
     <div className="space-y-7">
-      {headline && <HeadlineBlock test={headline} />}
+      {showLanding && headline && <HeadlineBlock test={headline} />}
       {/* [2026-10-12 편집장 «어디서 그만 읽는지 admin에서 보고 싶다»] 랜딩 칸 순서대로 «여기까지 내려온 사람». 10/12 22시부터 셈. */}
-      <Block title="⓪ 랜딩을 어디까지 읽나" desc="방문한 사람 중 그 칸이 화면에 들어온 사람이에요(한 창 = 1명). 막대가 뚝 떨어지는 칸에서 많이 나가요.">
+      {showLanding && <Block title="⓪ 랜딩을 어디까지 읽나" desc="방문한 사람 중 그 칸이 화면에 들어온 사람이에요(한 창 = 1명). 막대가 뚝 떨어지는 칸에서 많이 나가요.">
         {(() => {
           const rows = [
             { k: "landing_view", n: "첫 화면" },
@@ -130,17 +134,18 @@ export function FunnelDetailPanel({
             </ul>
           );
         })()}
-      </Block>
+      </Block>}
 
-      <Block title="① 랜딩에서 관심을 보였나" desc="방문한 사람이 바로 나갔는지, 샘플 책까지 봤는지예요.">
+      {showLanding && <Block title="① 랜딩에서 관심을 보였나" desc="방문한 사람이 바로 나갔는지, 샘플 책까지 봤는지예요.">
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <Stat id="engaged" value={`${num(c.landing_engaged ?? 0)}명`} sub={`방문의 ${ratePct(c.landing_engaged ?? 0, visits) ?? "—"}%`} />
           <Stat id="demoOpened" value={`${num(c.demo_opened ?? 0)}명`} sub={`방문의 ${ratePct(c.demo_opened ?? 0, visits) ?? "—"}%`} />
           <Stat id="demoRead" value={`${num(c.demo_read ?? 0)}명`} sub={`연 사람의 ${ratePct(c.demo_read ?? 0, c.demo_opened ?? 0) ?? "—"}%`} />
           <Stat id="demoToStart" value={`${num(c.demo_then_start ?? 0)}명`} sub={`읽은 사람의 ${ratePct(c.demo_then_start ?? 0, c.demo_read ?? 0) ?? "—"}%`} />
         </div>
-      </Block>
+      </Block>}
 
+      {showProduct && <>
       <Block title="② 15분 챗 — 몇 번째 질문까지 남나" desc="첫 질문을 100으로 놓은 남은 비율이에요. 빨간 질문이 가장 많이 빠진 곳이에요.">
         <div className="flex items-center gap-1 text-xs text-muted-foreground"><MetricLabel id="chatRetention" /></div>
         {qs.length === 0
@@ -192,6 +197,7 @@ export function FunnelDetailPanel({
           <Stat id="inProgress" value={`${num(kpi?.stories?.in_progress ?? 0)}권`} sub="이어하기를 기다리는 책" />
         </div>
       </Block>
+      </>}
     </div>
   );
 }

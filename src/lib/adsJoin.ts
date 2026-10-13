@@ -4,6 +4,7 @@
  */
 import type { MetaAdRow } from "@/lib/metaAdsClient";
 import type { SourceFunnelRow } from "@/lib/sourceFunnel";
+import { capAdVisits } from "@/lib/adFunnelCost";
 
 export interface Joined {
   key: string; names: string[]; src: string | null;
@@ -30,7 +31,7 @@ export function joinRows(meta: MetaAdRow[], sources: SourceFunnelRow[]): Joined[
   for (const s of sources) {
     const j = bySrc.get(s.source);
     /* [2026-10-13 지표 사전 adVisits] 광고 방문은 메타 링크 클릭으로 자른다 — «지금 테스트»와 같은 숫자. */
-    if (j) { j.visits = j.src ? Math.min(s.visits, j.clicks) : s.visits; j.start = s.start; j.paid = s.paid; j.revenue = s.revenue; j.joined = true; }
+    if (j) { j.visits = j.src ? capAdVisits(s.visits, j.spend, j.impressions, j.clicks) : s.visits; j.start = s.start; j.paid = s.paid; j.revenue = s.revenue; j.joined = true; }
   }
   return [...bySrc.values(), ...loose].sort((a, b) => b.spend - a.spend);
 }

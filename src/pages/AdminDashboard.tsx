@@ -30,13 +30,11 @@ import PlannerPeek from '@/components/admin/PlannerPeek';
 import { OverviewPanel } from '@/components/admin/OverviewPanel';
 import { JourneyFlow } from '@/components/admin/JourneyFlow';
 import { TestPanel } from '@/components/admin/TestPanel';
-import { CompareTestsPanel } from '@/components/admin/CompareTestsPanel';
 import { MetricDictPanel } from '@/components/admin/MetricDictPanel';
 import { FunnelDetailPanel, RevenuePanel, type HeadlineTest } from '@/components/admin/OpsPanels';
 import { EXPERIMENTS, LANDING_HEADLINE_EXPERIMENT_ID } from '@/lib/experiments';
 import { fetchMetaAds, type MetaAdsResult } from '@/lib/metaAdsClient';
 import { reviewVisitCount, withoutReviewVisits } from '@/lib/reviewVisits';
-import { TESTS, testDayRange } from '@/lib/adTestPeriods';
 import { previousRange } from '@/lib/journeyModel';
 import { joinRows, adTotals } from '@/lib/adsJoin';
 
@@ -52,8 +50,6 @@ const RANGES = [1, 7, 30] as const;
 
 /** 오늘(UTC 날짜 — DB의 `CURRENT_DATE`와 같은 자). 하루는 한국 시각 오전 9시에 넘어간다. */
 const todayUtc = () => new Date().toISOString().slice(0, 10);
-/** 지금 테스트(맨 앞 진행 중)의 첫날(UTC) — 운영 탭 기본 구간의 시작. */
-const CURRENT_TEST_FROM = testDayRange(TESTS[0]).from;
 
 /** 결제가 시작되는 질문 — Edge `CHAT_PAYWALL_FIRST_PAID_Q`(4→5, 2026-10-06 ADR-0063)와 같은 값. */
 const FIRST_PAID_Q = 5;
@@ -76,25 +72,22 @@ const FIRST_PAID_Q = 5;
  *    같은 판단을 하려고 탭을 왕복하게 되고, 그건 한 줄로 쌓아 둔 것과 다르지 않다.
  */
 const TABS = [
-  /* [2026-10-11 편집장 «왼쪽 탭이 지저분 · 단어가 전문적이지 않다 · 메인 탭과 서브 탭 구분»] 묶음(메인) 아래 서브 탭. */
-  /* [2026-10-13 편집장 «어드민이 보기 어렵다 — 모든 정보가 섞여 있다. 마케팅 대시보드처럼 쉽고 직관적으로»]
-     날짜 대신 «테스트»를 고른다(메타·Triple Whale·Amplitude 방식). 광고 판단은 «광고 테스트» 둘, 나머지는 «운영». */
-  { id: 'test', label: '지금 테스트', group: '광고 테스트' },
-  { id: 'compare', label: '테스트 비교', group: '광고 테스트' },
-  { id: 'overview', label: '전체 개요', group: '운영' },
+  /* [2026-10-13 편집장 «데이터 다 지우고 지금부터 — 지표부터 정의하고 모든 걸 추적, 필요 없는 건 빼고 중복 섹션 없애기»]
+     성과(광고 · 손님 흐름 · 제품 반응 · 돈) + 운영(일일 점검 · 마케팅 현황 · 지표 사전). 한 숫자는 한 탭에만(지표 사전 `home`). */
+  { id: 'ads', label: '광고', group: '성과' },
+  { id: 'journey', label: '손님 흐름', group: '성과' },
+  { id: 'product', label: '제품 반응', group: '성과' },
+  { id: 'money', label: '돈', group: '성과' },
   { id: 'today', label: '일일 점검', group: '운영' },
-  { id: 'journey', label: '고객 여정', group: '운영' },
-  { id: 'funnel', label: '단계 상세', group: '운영' },
-  { id: 'money', label: '매출·수익', group: '운영' },
   { id: 'mkt', label: '마케팅 현황', group: '운영' },
   { id: 'dict', label: '지표 사전', group: '운영' },
 ] as const;
 
 /** 메인 탭(묶음) — 선언 순서가 화면 순서다. 아이콘은 메인 탭에만(서브 탭은 글자만 — 두 층이 한눈에 갈리게). */
-const TAB_GROUPS = ['광고 테스트', '운영'] as const;
-const GROUP_ICON = { '광고 테스트': Megaphone, '운영': Activity } as const;
+const TAB_GROUPS = ['성과', '운영'] as const;
+const GROUP_ICON = { '성과': BarChart3, '운영': Activity } as const;
 /** 날짜 고르기가 없는 탭 — 테스트 기간이 정해 준다(«마케팅 현황»은 다른 원본). */
-const NO_RANGE_TABS: readonly string[] = ['test', 'compare', 'mkt', 'dict'];
+const NO_RANGE_TABS: readonly string[] = ['mkt', 'dict'];
 type TabId = (typeof TABS)[number]['id'];
 const REFRESH_MS = 60_000;
 
@@ -256,9 +249,9 @@ const AdminDashboard = () => {
 
   const [days, setDays] = useState<number>(7);
   // 임의 구간. 둘 다 채워야 적용된다 — 한쪽만으로는 "언제부터 언제까지"가 성립하지 않는다.
-  // [2026-10-13 편집장 «이제 한국어는 없고 영어 길만 있다»] 기본 = 지금 테스트 시작일부터 오늘 — 옛 한국어 시절 숫자가 안 섞이게.
-  const [from, setFrom] = useState(() => CURRENT_TEST_FROM);
-  const [to, setTo] = useState(() => todayUtc());
+  // [2026-10-13 편집장 «데이터 다 지우고 지금부터»] 10/13 리셋 뒤 숫자만 남는다 — 기본 7일 = 측정 시작부터 전부.
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   // 시장 필터. null = 전체. 이 값이 퍼널·품질·시간대에 함께 걸려야
   // "일본 사람들은 어디서 이탈하나" 같은 질문이 성립한다.
   const [market, setMarket] = useState<string | null>(null);
@@ -290,7 +283,7 @@ const AdminDashboard = () => {
   const [tick, setTick] = useState(0); // "N초 전" 표시를 살아 있게 하는 시계
   // 상단 탭 — 「계기판」(제품 숫자)과 「마케팅」(Aside 현황판)은 **다른 원본**이라 한 화면에
   // 섞지 않는다. 섞으면 어느 숫자가 우리 DB에서 온 것인지 구분이 안 된다.
-  const [tab, setTab] = useState<TabId>('test');
+  const [tab, setTab] = useState<TabId>('ads');
   /**
    * 🔴 탭을 바꾸면 **맨 위로 올린다.** 탭마다 길이가 달라서, 긴 탭을 보다 짧은 탭으로 가면
    * 스크롤 위치가 그대로라 **빈 화면이 뜬 것처럼 보인다** — 2026-10-06에 숨은 토글로 같은
@@ -621,16 +614,6 @@ const AdminDashboard = () => {
               </button>
             ))}
             <button
-              type="button" onClick={() => { setFrom(CURRENT_TEST_FROM); setTo(todayUtc()); }}
-              className={`min-h-11 rounded-full px-3 text-xs font-bold transition-colors ${
-                from === CURRENT_TEST_FROM ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-              }`}
-              aria-pressed={from === CURRENT_TEST_FROM}
-              title="지금 테스트(영어 랜딩)가 시작된 날부터 오늘까지"
-            >
-              지금 테스트부터
-            </button>
-            <button
               type="button" onClick={() => void load()} disabled={busy}
               className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-50"
               aria-label="새로고침"
@@ -756,36 +739,28 @@ const AdminDashboard = () => {
             </p>
           </div>
         )}
-        {tab === 'overview' && (<>
-          <Section title="핵심 숫자" range={rangeLabel}>
-            <OverviewPanel
-              kpi={kpi} prevKpi={prevKpi} funnel={funnel} prevFunnel={prevFunnel} trend={trend}
-              ad={metaAds?.status === 'ok' ? adTotals(joinRows(metaAds.rows, sources)) : null}
-            />
+        {tab === 'ads' && (<>
+          <Section title="광고" range={rangeLabel}>
+            <TestPanel meta={metaAds} sources={sources} />
           </Section>
         </>)}
 
         {tab === 'journey' && (<>
-          <Section title="손님 여정 — 랜딩부터 결제까지" range={rangeLabel}>
+          <Section title="손님 흐름 — 랜딩부터 결제까지" range={rangeLabel}>
             <JourneyFlow rows={funnel} />
+            <div className="mt-6"><FunnelDetailPanel part="landing" funnel={funnel} questions={questions} game={game} themes={themes} kpi={kpi} headline={headline} /></div>
           </Section>
         </>)}
 
-        {tab === 'test' && (<>
-          <Section title="지금 테스트" range="테스트 기간">
-            <TestPanel />
+        {tab === 'product' && (<>
+          <Section title="제품 반응 — 15분 챗 · 게임 · 테마" range={rangeLabel}>
+            <FunnelDetailPanel part="product" funnel={funnel} questions={questions} game={game} themes={themes} kpi={kpi} />
           </Section>
         </>)}
 
         {tab === 'dict' && (<>
           <Section title="지표 사전" range="모든 화면 공통">
             <MetricDictPanel />
-          </Section>
-        </>)}
-
-        {tab === 'compare' && (<>
-          <Section title="테스트 비교" range="테스트별 기간">
-            <CompareTestsPanel />
           </Section>
         </>)}
 
@@ -799,83 +774,13 @@ const AdminDashboard = () => {
          */}
         <PlannerPeek />
 
-        {/**
-         * 오늘의 세 줄. 나머지 지표 열두 개는 이 셋을 설명하려고 있는 것이다 —
-         * 살아남는가 · 스스로 자라는가 · 어디가 새는가.
-         * 이걸 위로 올리지 않으면 스크롤 어딘가에 묻혀서 아무도 안 본다.
-         */}
-        <section className="rounded-2xl border border-border bg-card p-5" aria-label="오늘의 요약">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <p className="text-[11px] text-muted-foreground">만들기 누른 100명 중 몇 명이 사나</p>
-              {/**
-                * 🔴 **이 숫자에는 색을 칠하지 않는다**(2026-10-07). 판정선 `CONVERSION_BREAKEVEN`
-                *    (4.66%)은 두 번 무효가 됐다:
-                *    ① `PRODUCT.md`가 스스로 폐기했다 — 「2026-07-30 실사값이고 낡았다 … 이 숫자를
-                *       읽고 판단하면 **손익분기를 몇 배 높게 본다**」(무료 원가가 한 자릿수 배 하락).
-                *    ② 분모가 `preview_reached`에서 `story_start_clicked`로 바뀌어 **애초에 다른
-                *       밑에서 잰 값**이 됐다. 새 분모의 비율은 거의 항상 그 선보다 낮게 나온다.
-                *    그대로 두면 런칭 첫날 맨 윗줄이 **근거 없는 빨강**으로 뜬다 — 직전까지의
-                *    근거 없는 초록과 대칭인 거짓이다. 다시 잰 뒤 색을 되돌린다(BACKLOG).
-                */}
-              <p className="mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold text-foreground">
-                {pct(conversion)}
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                좋다·나쁘다는 아직 색으로 말하지 않아요 — 손익분기를 다시 재야 합니다
-              </p>
-            </div>
-            <div className="border-t border-border pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-              {/* 🔴 「명」이 아니다 — `k_attributed`는 소개로 생긴 **결제 건수 ÷ 전체 결제 건수**다
-                  (share_attribution.sql). 「0.053명」은 뜻이 없어서 100건 기준으로 풀어 쓴다. */}
-              <p className="text-[11px] text-muted-foreground">결제 100건 중 몇 건이 소개로 오나</p>
-              <p className={`mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold ${VERDICT_CLASS[kFactorVerdict(viral?.k_attributed ?? null)]}`}>
-                <VerdictIcon verdict={kFactorVerdict(viral?.k_attributed ?? null)} />
-                {viral?.k_attributed != null ? `${Math.round(viral.k_attributed * 100)}건` : '—'}
-              </p>
-              <p className="text-[11px] text-muted-foreground">광고비 0원 손님 — 산 사람이 공유한 링크로 온 결제예요</p>
-            </div>
-            <div className="border-t border-border pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-              <p className="text-[11px] text-muted-foreground">가장 많이 그만두는 곳</p>
-              <p className="mt-0.5 text-base font-bold text-foreground break-keep">
-                {drop ? `${stageLabel(drop.from)} → ${stageLabel(drop.to)}` : '—'}
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                {drop ? `여기 온 100명 중 ${Math.round(drop.lostPct)}명이 그만둬요` : '숫자가 쌓이면 보여 드려요'}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* [2026-10-13 편집장 «t8은 게시도 안 했는데 방문이 떴다 — 정의부터»] 꼬리표별 광고 표는 «지금 테스트»로 옮겼다 —
-            여기 표는 메타 검토·미리보기 접속까지 광고 방문으로 셌다(머묾 122% 같은 숫자). 광고 판단은 그 탭 하나에서. */}
-        <button type="button" onClick={() => pickTab('test')} className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-left text-sm text-foreground hover:bg-muted">
-          광고 숫자는 <b>«지금 테스트»</b>에서 봐요 — 메타 클릭으로 걸러낸 광고 방문 기준 →
-        </button>
-
-        {/* 오늘 봐야 하는 넷. 나머지는 탭 안에 있다 — 한 화면에 쌓지 않는다. */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <KpiCard label="홈 방문" sub={`${rangeLabel} · 첫 화면을 본 사람`} value={String(kpi?.funnel?.landing_view ?? 0)} />
-          {/* 개요의 «만들기 시작»과 같은 정의(★1 주제 고름) — 같은 이름에 다른 숫자가 뜨지 않게. */}
-          <KpiCard label="만들기 시작" sub="★1 주제를 고른 사람" value={String(kpi?.funnel?.creation_form_started ?? 0)} />
-          {/* [2026-10-10 지시서 1-5] «결제 실패 100%»가 «결제가 다 실패하고 있다»로 읽혔다 — 실제는 7일 동안 운영자 아닌 주문이
-              실패 1건뿐이었다. 비율 옆에 건수를 같이 적는다(작은 분모의 비율은 혼자 두면 겁을 준다). */}
-          <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`결제 실패 ${kpi?.payment?.failed ?? 0}건 / 끝난 주문 ${(kpi?.payment?.confirmed ?? 0) + (kpi?.payment?.failed ?? 0)}건 · 운영자 제외`} />
-          <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} sub={`${rangeLabel} 결제 완료분`} />
-        </div>
-        </>)}
-
-        {tab === 'funnel' && (<>
-          {/* [2026-10-11 편집장 «핵심만»] 랜딩 관심 · 챗 질문별 · 게임 · 테마. 손님 흐름(→ «고객 여정»)·광고별(→ «광고 성과»)은 겹쳐서 뺐다. */}
-          <Section title="단계 상세" range={rangeLabel}>
-            <FunnelDetailPanel funnel={funnel} questions={questions} game={game} themes={themes} kpi={kpi} headline={headline} />
-          </Section>
         </>)}
 
         {tab === 'money' && (<>
           {/* [2026-10-11 편집장 «핵심만»] 돈 · 입소문 · 가입. 시간대·해외·그림체 실험·날마다 추이는 뺐다(추이는 «개요»가 원본). */}
-          <Section title="매출·수익" range={rangeLabel}>
-            <RevenuePanel kpi={kpi} unit={unit} viral={viral} users={users} />
+          <Section title="돈 — 결제 · 매출 · 다시 사나 · 입소문" range={rangeLabel}>
+            <OverviewPanel kpi={kpi} prevKpi={prevKpi} funnel={funnel} prevFunnel={prevFunnel} trend={trend} />
+            <div className="mt-6"><RevenuePanel kpi={kpi} unit={unit} viral={viral} users={users} /></div>
           </Section>
         </>)}
 

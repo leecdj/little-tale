@@ -8,17 +8,26 @@
  * 개요·일일 점검·고객 여정·단계 상세가 **같은 방문 수**를 쓰도록 여기 한 곳에서 센다.
  */
 import type { MetaAdRow } from './metaAdsClient';
+import { capAdVisits } from './adFunnelCost.ts';
 import { AD_NO_CLICK_TAG, isPaidAdTag, type SourceFunnelRow } from './sourceFunnel.ts';
 import type { FunnelStageRow } from './funnelChain';
 
 /** 사람이 아닌 광고 방문 수. 메타 숫자가 없으면(연결 전·실패) ①만 센다. */
 export function reviewVisitCount(sources: readonly SourceFunnelRow[], meta: readonly MetaAdRow[] | null): number {
-  const clicks = new Map<string, number>();
-  for (const m of meta ?? []) if (m.src) clicks.set(m.src, (clicks.get(m.src) ?? 0) + Math.max(0, m.clicks));
+  const agg = new Map<string, { spend: number; imp: number; clicks: number }>();
+  for (const m of meta ?? []) {
+    if (!m.src) continue;
+    const a = agg.get(m.src) ?? { spend: 0, imp: 0, clicks: 0 };
+    a.spend += m.spend; a.imp += m.impressions; a.clicks += Math.max(0, m.clicks);
+    agg.set(m.src, a);
+  }
   let n = 0;
   for (const s of sources) {
     if (s.source === AD_NO_CLICK_TAG) { n += s.visits; continue; }
-    if (meta && isPaidAdTag(s.source)) n += Math.max(0, s.visits - (clicks.get(s.source) ?? 0));
+    if (meta && isPaidAdTag(s.source)) {
+      const a = agg.get(s.source) ?? { spend: 0, imp: 0, clicks: 0 };
+      n += s.visits - capAdVisits(s.visits, a.spend, a.imp, a.clicks);
+    }
   }
   return n;
 }

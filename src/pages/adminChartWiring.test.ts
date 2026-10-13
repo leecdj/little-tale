@@ -107,11 +107,10 @@ test("🔴 네 토큰이 계산된 값 그대로다 — 눈으로 고쳐 쓰지 
 
 
 test("🔴 「산 비율」마다 분모를 말하는 문구가 곁에 있다 — 없으면 같은 이름이 거짓이 된다", () => {
-  /* [2026-10-11] 광고별·시장별 줄은 «광고 성과»·삭제로 갔다. 남은 것: «일일 점검» 맨 윗줄(분모 = 만들기 누름). */
-  assert.ok(code.includes('만들기 누른 100명 중 몇 명이 사나'),
-    '「오늘」 맨 윗줄이 제 분모를 말하지 않는다 — 그 분모는 story_start_clicked다');
-  assert.match(code, /story_start_clicked[\s\S]{0,200}payment_confirmed[\s\S]{0,200}paid \/ started/,
-    '맨 윗줄이 「만들기 누름」을 분모로 쓰지 않는다');
+  /* [2026-10-13] «일일 점검» 맨 윗줄은 «돈» 탭과 겹쳐 뺐다. 남은 비율은 지표 사전이 분모를 말한다(«방문 → 결제» = 결제 ÷ 방문). */
+  const defs = readFileSync("src/lib/metricDefs.ts", "utf8");
+  assert.match(defs, /conversion: \{[\s\S]{0,400}formula: "결제 ÷ 방문 × 100"/, "«방문 → 결제»의 분모가 사전에 없다");
+  assert.match(defs, /ofVisits: \{[\s\S]{0,400}formula: "그 단계 ÷ 광고 방문 × 100"/, "퍼널 큰 %의 분모가 사전에 없다");
   assert.ok(!code.includes("'결제율'"), '분모를 말하지 않는 「결제율」이 돌아왔다');
 });
 

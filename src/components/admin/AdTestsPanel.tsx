@@ -83,7 +83,7 @@ export function AdCard({ combo, landing, max }: { combo: TestCombo & { pre?: num
           <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums break-keep">
             {[c.col.campaign, c.col.adset].filter(Boolean).join(" › ")}{c.col.src ? ` · 꼬리표 ${c.col.src}` : ""}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">광고비 <b className="text-foreground">{won(c.col.spend)}</b> · 메타 클릭 {c.col.counts.clicks} · 광고 방문 {c.col.counts.visits} · 결제 {c.col.counts.paid}건{pre > 0 ? ` · 검토·미리보기 방문 ${pre}(뺌)` : ""}</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">광고비 <b className="text-foreground">{won(c.col.spend)}</b> · 메타 클릭 {c.col.counts.clicks} · 광고 방문 {c.col.counts.visits} · 결제 {c.col.counts.paid}건{pre > 0 ? ` · 메타 검토 접속 ${pre}명 뺌` : ""}</p>
         </div>
       </div>
       {/* 아직 들어온 사람이 없으면 막대 네 줄 대신 한 줄. */}
@@ -98,7 +98,7 @@ export function AdCard({ combo, landing, max }: { combo: TestCombo & { pre?: num
         </div>
       ) : (
         <p className="mt-2 text-xs text-muted-foreground break-keep">
-          {c.col.spend <= 0 ? `아직 광고비 0원 — 메타가 막 내보내기 시작했거나 검토 중이에요.${pre > 0 ? ` 그 사이 검토·미리보기 방문 ${pre}명은 숫자에서 뺐어요.` : ""}` : c.col.src ? `아직 «${c.col.src}» 꼬리표로 들어온 방문이 없어요.` : "링크에 꼬리표(?src=)가 없어 우리 숫자와 못 이어요."}
+          {c.col.spend <= 0 ? `아직 광고비 0원 — 메타가 막 내보내기 시작했거나 검토 중이에요.${pre > 0 ? ` 그 사이 메타 검토 접속 ${pre}명은 숫자에서 뺐어요.` : ""}` : c.col.src ? `아직 «${c.col.src}» 꼬리표로 들어온 방문이 없어요.` : "링크에 꼬리표(?src=)가 없어 우리 숫자와 못 이어요."}
         </p>
       )}
     </div>

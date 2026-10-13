@@ -75,8 +75,8 @@ export function OverviewPanel({
   kpi: KpiSummary | null; prevKpi: KpiSummary | null;
   funnel: FunnelStageRow[]; prevFunnel: FunnelStageRow[] | null;
   trend: DailyRow[];
-  /** «광고» 탭과 같은 계산(`adsJoin.adTotals`) — 연결 전이면 null. */
-  ad: { spend: number; costPerPaid: number | null; roas: number | null } | null;
+  /** 옛 «광고» 한 줄 — [2026-10-13] «광고» 탭이 원본이라 여기선 안 그린다(중복 섹션 제거). */
+  ad?: { spend: number; costPerPaid: number | null; roas: number | null } | null;
 }) {
   const c = countsOf(funnel);
   const p = prevFunnel ? countsOf(prevFunnel) : null;
@@ -93,17 +93,11 @@ export function OverviewPanel({
   return (
     <div className="space-y-4">
       {/* 이 탭은 «손님·돈» 넷만 — 광고 숫자의 원본은 «광고» 탭이다(같은 숫자를 두 곳에서 따로 계산하지 않는다 · metricDefs `home`). 여기엔 한 줄 요약만. */}
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Tile id="visits" value={`${num(visits)}명`} delta={<Delta now={visits} before={p ? p.landing_view ?? 0 : null} />} />
-        <Tile id="started" value={`${num(started)}명`} sub={`시작률 ${startRate ?? "—"}%`} delta={<Delta now={started} before={p ? p.creation_form_started ?? 0 : null} />} />
+      {/* [2026-10-13 편집장 «중복 섹션 없애기»] «돈» 탭 맨 위 — 결제·매출만(방문·만들기 시작은 «손님 흐름», 광고 숫자는 «광고»가 원본). */}
+      <div className="grid grid-cols-2 gap-2.5">
         <Tile id="paid" value={`${num(paid)}건`} sub={`방문 → 결제 ${conv ?? "—"}%`} delta={<Delta now={paid} before={pPaid} />} />
         <Tile id="revenue" value={won(revenue)} delta={<Delta now={revenue} before={pRevenue} />} />
       </div>
-      <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground break-keep">
-        광고: {ad == null
-          ? "메타 숫자를 아직 못 받았어요 — «광고» 탭에서 확인"
-          : <>광고비 <b className="text-foreground">{won(ad.spend)}</b> · 결제 1건당 광고비 <b className="text-foreground">{ad.costPerPaid != null ? won(ad.costPerPaid) : "—"}</b> · 광고비 대비 매출 <b className="text-foreground">{ad.roas != null ? `${ad.roas}%` : "—"}</b> <span className="text-xs">(광고로 온 손님 기준 · 자세히는 «광고» 탭)</span></>}
-      </p>
       <div className="grid gap-2.5 sm:grid-cols-3">
         <Spark label="방문" color="hsl(var(--chart-2))" points={last14.map((r) => ({ day: r.day, v: r.visits }))} />
         <Spark label="결제" color="hsl(var(--chart-1))" points={last14.map((r) => ({ day: r.day, v: r.payments }))} />
