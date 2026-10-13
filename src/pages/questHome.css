@@ -1207,3 +1207,5 @@
 /* 영어 랜딩 이름칸 안내 — 한글을 치면 금색으로 눈에 띄게. */
 .qh-quest .qh-name-en, .qh-name-en { margin: 6px 2px 0; font-size: 13px; color: var(--qh-sub, #9aa0bf); }
 .qh-name-en.warn { color: var(--qh-gold, #f5c45f); font-weight: 700; }
+/* [2026-10-13 편집장 «모바일 가격 뒤 배경 박스 없애자»] 폰에선 상자 없이 글만 — 본문 여백에 맞춘다. */
+@media (max-width: 1023px) { .qh-page .qh-l10-price { background: none; padding: 4px 0 0; border-radius: 0; } }
