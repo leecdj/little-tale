@@ -11,7 +11,10 @@ test("결제창은 로그인 전·뒤를 합친다 — 챗 결제벽은 다른 �
 
 test("들어온 버튼 띠 — 그 외 입구·안 누르고 나감이 음수가 되지 않는다", () => {
   const e = entrySplit(countsOf(rows({ landing_view: 100, landing_cta_quick: 10, landing_cta_together: 5, creation_form_started: 18 })));
-  assert.deepEqual(e, { visits: 100, quickButton: 10, togetherButton: 5, otherEntry: 3, left: 82 });
+  assert.deepEqual(e, { visits: 100, quickButton: 10, togetherButton: 5, mainButton: 0, otherEntry: 3, left: 82 });
+  /* L10 — 하나짜리 버튼만 있는 랜딩: cta_clicked가 1분·15분 버튼 없이 온다. */
+  const e3 = entrySplit(countsOf(rows({ landing_view: 50, landing_cta_clicked: 12, creation_form_started: 9 })));
+  assert.deepEqual(e3, { visits: 50, quickButton: 0, togetherButton: 0, mainButton: 12, otherEntry: 0, left: 38 });
   const e2 = entrySplit(countsOf(rows({ landing_view: 3, landing_cta_quick: 4, creation_form_started: 2 })));
   assert.equal(e2.otherEntry, 0);
   assert.equal(e2.left, 0);

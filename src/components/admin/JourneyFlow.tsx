@@ -112,12 +112,15 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
   }
   for (let i = 0; i < merged.length - 1; i++) ribbons.push(straight(merged[i].key, merged[i + 1].key, COLOR.pay));
 
+  /* [2026-10-13 L10] 새 랜딩은 «동화 만들기» 버튼 하나 — 옛 1분·15분 버튼 칸은 숫자가 있을 때만 보인다. */
   const entryParts = [
-    { k: "q", label: "«1분» 버튼", v: entry.quickButton, color: COLOR.quick },
-    { k: "t", label: "«15분» 버튼", v: entry.togetherButton, color: COLOR.together },
+    { k: "m", label: "«동화 만들기» 버튼", v: entry.mainButton, color: "hsl(var(--chart-2))" },
+    { k: "q", label: "«1분» 버튼(옛 랜딩)", v: entry.quickButton, color: COLOR.quick },
+    { k: "t", label: "«15분» 버튼(옛 랜딩)", v: entry.togetherButton, color: COLOR.together },
     { k: "o", label: "그 외 입구", v: entry.otherEntry, color: COLOR.shared },
     { k: "l", label: "안 누르고 나감", v: entry.left, color: "hsl(var(--muted-foreground) / 0.35)" },
-  ];
+  ].filter((p) => p.k === "m" || p.k === "l" || p.v > 0);
+  const pickTotal = (c.quest_pick_qq ?? 0) + (c.quest_pick_qt ?? 0) + (c.quest_pick_tq ?? 0) + (c.quest_pick_tt ?? 0);
 
   return (
     <div className="space-y-5">
@@ -132,7 +135,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
               className="h-full border-r-2 border-card last:border-r-0" />
           ))}
         </div>
-        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {entryParts.map((p) => (
             <li key={p.k} className="rounded-xl bg-muted/60 px-3 py-2">
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -146,7 +149,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
 
       {/* ② 들어온 버튼 × ★3에서 고른 길(2×2). «다른 길로 바꾼 사람»은 이 표의 대각선 밖 두 칸이다 — 따로 세어 두 번 보이지 않게 한 곳에서만. */}
       </section>
-      <section aria-labelledby="jr-pick">
+      {pickTotal > 0 && <section aria-labelledby="jr-pick">
         <h3 id="jr-pick" className="mb-1 text-sm font-bold text-foreground">② 첫 화면 버튼 → ★3에서 실제로 고른 방법</h3>
         <p className="mb-2 text-xs text-muted-foreground break-keep">★3 «어떻게 만들까요?»에서 1분·15분 중 무엇을 골랐는지예요. 점선 칸은 첫 화면 버튼과 다르게 고른 사람이에요.</p>
         <div className="overflow-x-auto">
@@ -178,9 +181,9 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-1 text-[11px] text-muted-foreground break-keep">버튼 없이(상단 «만들기» 등) 들어온 사람은 이 표에 없어요. 10/11 배포 뒤부터 셉니다.</p>
+        <p className="mt-1 text-[11px] text-muted-foreground break-keep">버튼 없이(상단 «만들기» 등) 들어온 사람은 이 표에 없어요. 10/11 배포 뒤부터 셉니다. 새 랜딩(L10)은 첫 화면에 1분·15분 버튼이 없어 이 표에 안 들어와요 — ★3 선택은 아래 흐름도에서 보세요.</p>
 
-      </section>
+      </section>}
 
       {/* ③ 흐름도 */}
       <section aria-labelledby="jr-flow">

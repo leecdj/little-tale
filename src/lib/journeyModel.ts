@@ -27,6 +27,8 @@ export interface EntrySplit {
   visits: number;
   quickButton: number;
   togetherButton: number;
+  /** [2026-10-13 L10] 1분·15분 구분 없는 하나짜리 «동화 만들기» 버튼(landing_cta_clicked − 두 버튼). 새 랜딩은 전부 여기로 든다. */
+  mainButton: number;
   /** 상단 «만들기» 등 버튼 없이 ★1로 온 사람(★1 − 두 버튼, 0 아래로 안 내린다 — 두 버튼을 다 누른 세션은 둘 다에 들어 있어 근사다). */
   otherEntry: number;
   /** 아무것도 안 누르고 나간 사람(방문 − 들어온 사람). */
@@ -37,9 +39,10 @@ export function entrySplit(c: JourneyCounts): EntrySplit {
   const visits = c.landing_view ?? 0;
   const quickButton = c.landing_cta_quick ?? 0;
   const togetherButton = c.landing_cta_together ?? 0;
-  const otherEntry = Math.max(0, (c.creation_form_started ?? 0) - quickButton - togetherButton);
-  const left = Math.max(0, visits - quickButton - togetherButton - otherEntry);
-  return { visits, quickButton, togetherButton, otherEntry, left };
+  const mainButton = Math.max(0, (c.landing_cta_clicked ?? 0) - quickButton - togetherButton);
+  const otherEntry = Math.max(0, (c.creation_form_started ?? 0) - quickButton - togetherButton - mainButton);
+  const left = Math.max(0, visits - quickButton - togetherButton - mainButton - otherEntry);
+  return { visits, quickButton, togetherButton, mainButton, otherEntry, left };
 }
 
 export interface JourneyStep { key: string; label: string; value: number }

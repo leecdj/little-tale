@@ -108,14 +108,15 @@ export function FunnelDetailPanel({
     <div className="space-y-7">
       {headline && <HeadlineBlock test={headline} />}
       {/* [2026-10-12 편집장 «어디서 그만 읽는지 admin에서 보고 싶다»] 랜딩 칸 순서대로 «여기까지 내려온 사람». 10/12 22시부터 셈. */}
-      <Block title="⓪ 랜딩을 어디까지 읽나" desc="방문한 사람 중 그 칸이 화면에 들어온 사람이에요(한 창 = 1명). 막대가 뚝 떨어지는 칸에서 많이 나가요. 10/12 밤부터 셉니다.">
+      <Block title="⓪ 랜딩을 어디까지 읽나" desc="방문한 사람 중 그 칸이 화면에 들어온 사람이에요(한 창 = 1명). 막대가 뚝 떨어지는 칸에서 많이 나가요. 칸 이름은 10/13 16:30부터의 새 랜딩(L10) 기준이에요 — 그 전 숫자는 옛 랜딩 칸이에요.">
         {(() => {
           const rows = [
             { k: "landing_view", n: "첫 화면" },
+            /* [2026-10-13] 새 랜딩(L10) 순서·이름 — 같은 계측 이름을 L10 칸에 다시 붙였다(problem = 책이 읽어 줘요, how = 테마 질문). */
+            { k: "landing_seen_problem", n: "책이 읽어 줘요" },
+            { k: "landing_seen_how", n: "테마별 질문" },
             { k: "landing_seen_samples", n: "샘플 책" },
-            { k: "landing_seen_problem", n: "말로 가르치면" },
-            { k: "landing_seen_how", n: "대화 카드" },
-            { k: "landing_seen_price", n: "가격·질문" },
+            { k: "landing_seen_price", n: "가격·자주 묻는 질문" },
             { k: "landing_cta_clicked", n: "버튼 누름" },
           ];
           const base = c.landing_view ?? 0;
