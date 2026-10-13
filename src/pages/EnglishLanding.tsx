@@ -192,8 +192,29 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
         </div>
       </section>
 
+      {/* 두 가지 방법 — [2026-10-13 편집장 «바쁜 날은 1분이 '영어 못해도 괜찮아요' 위에»] 히어로 바로 아래. */}
+      <section className="qh-sec qh-sky qh-sky-1 qh-ways qh-l10s" data-seen="ways">
+        <div className="qh-wrap">
+          <h2 className="qh-h2">{lines(C.waysTitle)}</h2>
+          <button type="button" className="qh-way qh-way-quick" onClick={() => openQuest('quick')}>
+            <span><small>{C.waysQuick[0]}</small><b>{C.waysQuick[1]}</b><em>{C.waysQuick[2]}</em></span>
+            <i aria-hidden>›</i>
+          </button>
+          <button type="button" className="qh-way qh-way-together" onClick={() => openQuest('together')}>
+            <span className="qh-way-head"><span><small>{C.waysTogether[0]}</small><b>{C.waysTogether[1]}</b><em>{C.waysTogether[2]}</em></span><i aria-hidden>›</i></span>
+            <span className="qh-way-demo" aria-hidden>
+              <span className="qh-way-q"><span lang="en" className="qh-l10-ask">{C.pickAsk}</span></span>
+              <span className="qh-way-cards">
+                <span className="on"><img src="/assets/sample-books/adventure-s3B/p01.webp" alt="" loading="lazy" /><em lang="en" className="qh-l10-pick">{C.pickCards[0]}</em></span>
+                <span><img src="/assets/sample-books/adventure-s3B/p02.webp" alt="" loading="lazy" /><em lang="en" className="qh-l10-pick">{C.pickCards[1]}</em></span>
+              </span>
+            </span>
+          </button>
+        </div>
+      </section>
+
       {/* 책이 영어로 읽어 준다 — 들어 보기 */}
-      <section className="qh-sec qh-sky qh-sky-1 qh-l10s" data-seen="problem">
+      <section className="qh-sec qh-sky qh-sky-2 qh-l10s" data-seen="problem">
         <div className="qh-wrap">
           <h2 className="qh-h2">{lines(C.listenTitle)}</h2>
           <p className="qh-body qh-l10-lead">{lines(C.listenNote)}</p>
@@ -220,7 +241,7 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
       </section>
 
       {/* 다 읽으면 — 같은 책 9쪽 + 대화 카드 */}
-      <section className="qh-sec qh-sky qh-sky-2 qh-l10s" data-seen="how">
+      <section className="qh-sec qh-sky qh-sky-3 qh-l10s" data-seen="how">
         <div className="qh-wrap qh-how">
           <h2 className="qh-h2">{lines(C.momTitle)}</h2>
           <p className="qh-body qh-how-lead">{lines(C.momLead)}</p>
@@ -250,27 +271,6 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
             </div>
           </div>
           </div>
-        </div>
-      </section>
-
-      {/* 두 가지 방법 — 위 1~4는 부모님 1분. 아이와 함께(15분)는 여기서 처음, 동굴 시연과 함께. */}
-      <section className="qh-sec qh-sky qh-sky-3 qh-ways qh-l10s" data-seen="ways">
-        <div className="qh-wrap">
-          <h2 className="qh-h2">{lines(C.waysTitle)}</h2>
-          <button type="button" className="qh-way qh-way-quick" onClick={() => openQuest('quick')}>
-            <span><small>{C.waysQuick[0]}</small><b>{C.waysQuick[1]}</b><em>{C.waysQuick[2]}</em></span>
-            <i aria-hidden>›</i>
-          </button>
-          <button type="button" className="qh-way qh-way-together" onClick={() => openQuest('together')}>
-            <span className="qh-way-head"><span><small>{C.waysTogether[0]}</small><b>{C.waysTogether[1]}</b><em>{C.waysTogether[2]}</em></span><i aria-hidden>›</i></span>
-            <span className="qh-way-demo" aria-hidden>
-              <span className="qh-way-q"><span lang="en" className="qh-l10-ask">{C.pickAsk}</span></span>
-              <span className="qh-way-cards">
-                <span className="on"><img src="/assets/sample-books/adventure-s3B/p01.webp" alt="" loading="lazy" /><em lang="en" className="qh-l10-pick">{C.pickCards[0]}</em></span>
-                <span><img src="/assets/sample-books/adventure-s3B/p02.webp" alt="" loading="lazy" /><em lang="en" className="qh-l10-pick">{C.pickCards[1]}</em></span>
-              </span>
-            </span>
-          </button>
         </div>
       </section>
 
