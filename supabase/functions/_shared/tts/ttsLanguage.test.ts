@@ -55,7 +55,7 @@ test("캐시 키: 한국어 키는 byte-동일(기존 mp3가 orphan이 되면 �
 });
 
 test("캐시 키: 영어는 배우 교체 다이얼을 담은 별도 세그먼트를 쓴다", () => {
-  assert.equal(ttsCacheKey("s1", 3, "grandma", "deadbeefdeadbeef", "eng"), "s1/3-grandma-eng2-deadbeefdeadbeef.mp3");
+  assert.equal(ttsCacheKey("s1", 3, "grandma", "deadbeefdeadbeef", "eng"), "s1/3-grandma-eng3-deadbeefdeadbeef.mp3");
 });
 
 /** Typecast 왕복을 가로채 body와 호출 횟수를 본다. */

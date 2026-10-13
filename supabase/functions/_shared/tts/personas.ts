@@ -73,12 +73,12 @@ export function isPersona(v: unknown): v is Persona {
  * ## 🔁 [2026-10-13 편집장] 영어 엄마·아빠만 원어민 배우로 바꾼다
  * «엄마·아빠 영어 목소리가 이상하다 — 엄마·아빠가 중요하니 바꾸자». 할머니·할아버지·아이는 그대로(편집장 청음 «괜찮다»).
  * 후보 = `scripts/tts_voice_probe.ts eng --limit 80`(608명 → 이름 80 → 판별 문장 WER 0 · F0 띠) 엄마 5·아빠 5,
- * 편집장이 같은 문장을 청음해 고름. 설정은 청음 조건 그대로(normal · tempo 1.0).
+ * 편집장이 같은 문장을 청음해 고름. emotion normal · tempo 0.9(다른 목소리와 같은 속도 — 편집장 «엄마가 빠르다» 2026-10-13).
  */
 const VOICE_BY_LANG: Partial<Record<TtsLanguage, Partial<Record<Persona, VoiceTuning>>>> = {
   eng: {
-    mom: { actorId: "tc_677f3763b5a012d3b3b3e85e", emotion: "normal", tempo: 1.0, pitch: 0, volume: 100 }, // Hailey · F0 222 · WER 0
-    dad: { actorId: "tc_673eb45cdc1073aef51e6b90", emotion: "normal", tempo: 1.0, pitch: 0, volume: 100 }, // Dean · F0 111 · WER 0
+    mom: { actorId: "tc_677f3763b5a012d3b3b3e85e", emotion: "normal", tempo: 0.9, pitch: 0, volume: 100 }, // Hailey · F0 222 · WER 0
+    dad: { actorId: "tc_673eb45cdc1073aef51e6b90", emotion: "normal", tempo: 0.9, pitch: 0, volume: 100 }, // Dean · F0 111 · WER 0
   },
 };
 
