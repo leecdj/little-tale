@@ -36,6 +36,8 @@ const VOICES = [
 type VoiceId = (typeof VOICES)[number]['id'];
 const audioFor = (v: VoiceId) => `/assets/landing/sample-en-p04-${v}.mp3`;
 /** 4쪽 실제 문장 앞 네 줄(산문 그대로). */
+/** 샘플 책 차례 — 가운데가 «The Baby Star at the Top of the Castle». 목록에 없는 책은 뒤로. */
+const SAMPLE_ORDER = ['adventure-s3B', 'magic-s3B-en', 'magic-s0B-en'];
 const PAGE4_LINES = ['sat down next to the baby rabbit.', '“I’ll find it for you!”', 'Just then, their explorer friend came to the cave entrance.', '“In deep places, you have to listen well.”'];
 
 const lines = (v: readonly string[]) => v.flatMap((t, i) => [i ? ' ' : null, <span key={t} className="qh-ln">{t}</span>]);
@@ -281,10 +283,11 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
         <div className="qh-wrap">
           <h2 className="qh-h2">{lines(C.samplesTitle)}</h2>
           <div className="qh-books">
-            {samples.map((b) => (
-              <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={`${b.title} 넘겨 보기`}>
+            {/* [2026-10-13 편집장 «제목은 책 밑이 아니라 표지 위에, written by Milly · Baby Star를 가운데»] */}
+            {[...samples].sort((a, b) => SAMPLE_ORDER.indexOf(a.id) - SAMPLE_ORDER.indexOf(b.id)).map((b) => (
+              <button key={b.id} type="button" className="qh-l10-book" onClick={(e) => openSample(b, e.currentTarget)} aria-label={`${b.title} 넘겨 보기`}>
                 <img src={b.coverThumbUrl} alt="" />
-                <span>{b.title}</span>
+                <span className="qh-l10-cover-t" lang="en"><b>{b.title}</b><small>written by {b.heroName}</small></span>
               </button>
             ))}
           </div>
