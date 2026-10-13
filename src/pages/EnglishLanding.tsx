@@ -105,7 +105,7 @@ export const L10_COPY = {
     { t: '자연', w: '아끼는 돌봄', v: 'nature', q: ['Have you ever seen a little animal that was scared?', 'How do you think it felt?'], ko: '작은 동물이 겁먹은 걸 본 적 있어? 걔는 기분이 어땠을까?', learn: '작은 생명의 마음을 알아채고 말로 할 수 있는지' },
   ],
   themeQLearn: '이 질문으로 알 수 있어요',
-  waysTitle: ['바쁜 날은 1분,', '주말엔 아이와 15분'],
+  waysTitle: ['오늘 밤은', '어떻게 만들까요?'], // [2026-10-13 편집장] 히어로 아랫줄과 겹쳐서
   waysQuick: ['부모님 혼자 · 1분', '바로 만들기', '테마를 선택하고 이름·사진을 넣으면 한 권'],
   waysTogether: ['아이와 함께 · 15분', '같이 만들기', '아이가 고르는 대로 이어지는 영어 이야기'],
   routineTitle: ['자기 전 한 권,', '내 책장에서 또 들어요'],
