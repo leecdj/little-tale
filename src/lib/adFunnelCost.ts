@@ -22,13 +22,13 @@ export interface StageDef { key: StageKey; label: string; hint: string; meta?: b
 export const AD_FUNNEL_STAGES: readonly StageDef[] = [
   { key: 'impressions', label: '광고 노출', hint: '메타가 광고를 보여 준 횟수', meta: true },
   { key: 'clicks', label: '광고 클릭', hint: '메타가 센 링크 클릭', meta: true },
-  { key: 'visits', label: '사이트 방문', hint: '랜딩을 연 사람' },
+  { key: 'visits', label: '광고 방문', hint: '그 광고 꼬리표로 랜딩을 연 사람 — 메타 링크 클릭을 넘지 않게 자른다(지표 사전 adVisits)' },
   { key: 'cta', label: '만들기 버튼', hint: '«우리 아이 동화 만들기» 등 시작 버튼을 누른 사람' },
-  { key: 'start', label: '만들기 시작', hint: '1분·15분 중 하나를 골라 시작한 사람' },
+  { key: 'start', label: '1분·15분 고름', hint: '★3에서 1분·15분 중 하나를 고른 사람(«만들기 시작»=★1과 다르다 — 지표 사전 methodPicked)' },
   { key: 'quick_ready', label: '동화책 완성', hint: '1분 길에서 미리보기 책이 만들어진 사람' },
   { key: 'paywall', label: '결제창', hint: '결제 화면(1분 잠금·결제창·챗 결제벽)을 본 사람' },
   { key: 'pay_started', label: '결제 버튼', hint: '결제창에서 결제를 누른 사람' },
-  { key: 'paid', label: '결제 완료', hint: '돈이 들어온 사람' },
+  { key: 'paid', label: '결제 완료', hint: '돈이 들어온 결제(건)' },
 ];
 
 export interface AdColumn {
@@ -46,6 +46,8 @@ export interface AdColumn {
   revenue: number;
   /** 우리 기록과 이어졌나(꼬리표가 방문 기록에 있었나). 아니면 방문부터는 «못 이음». */
   joined: boolean;
+  /** 자르기 전 꼬리표 방문(메타 검토 접속 포함). `counts.visits`는 메타 링크 클릭으로 자른 «광고 방문»이다. */
+  rawVisits?: number;
   counts: Record<StageKey, number>;
 }
 
@@ -78,6 +80,8 @@ export function buildAdColumns(meta: readonly MetaAdRow[], sources: readonly Sou
     const col = bySrc.get(s.source);
     if (!col) continue;
     ours(s, col.counts); col.revenue = s.revenue; col.joined = true;
+    /* [2026-10-13 지표 사전 adVisits] 광고 방문 = min(꼬리표 방문, 메타 링크 클릭) — 게시 전 메타 검토 접속을 뺀다. */
+    col.rawVisits = s.visits; col.counts.visits = Math.min(s.visits, Math.max(0, col.counts.clicks));
   }
   const cols: AdColumn[] = [...bySrc.values()].map(({ names, ...c }) => ({
     ...c, names, title: names.length > 1 ? `${names[0]} 외 ${names.length - 1}` : names[0] ?? c.key,

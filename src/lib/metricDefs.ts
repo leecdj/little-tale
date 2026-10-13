@@ -19,7 +19,7 @@ export interface MetricDef {
   formula: string;
   unit: MetricUnit;
   /** 이 숫자가 «원본»으로 사는 탭 */
-  home: "한눈에" | "손님 여정" | "광고" | "단계 상세" | "매출·수익";
+  home: "한눈에" | "손님 여정" | "광고" | "단계 상세" | "매출·수익" | "지금 테스트";
 }
 
 export const METRICS = {
@@ -183,6 +183,185 @@ export const METRICS = {
     help: "고른 기간에 새로 가입한 계정이에요(운영자 빼고).",
     formula: "새 계정 수", unit: "명", home: "매출·수익",
   },
+
+  /* ── [2026-10-13 편집장 «7명이 3%인데 1명이 14%? — 데이터가 정합하게 연결되는 지표 정의, 엑셀로 DB처럼»] 광고 테스트 칸 ── */
+  adVisits: {
+    label: "광고 방문", term: "Ad sessions",
+    help: "그 광고 링크(꼬리표 ?src=)로 첫 화면을 연 사람이에요. 메타가 센 링크 클릭 수를 넘지 않게 잘라요 — 게시 전 메타 검토 접속도 광고 표시를 달고 와서요.",
+    formula: "min(꼬리표 방문, 메타 링크 클릭)", unit: "명", home: "지금 테스트",
+  },
+  reviewVisits: {
+    label: "메타 검토 접속", term: "Review / preview hits",
+    help: "사람이 아닌 광고 방문이에요 — 광고 클릭 표시가 없거나, 메타가 센 클릭보다 넘친 방문. 모든 방문 숫자에서 빼요.",
+    formula: "adnoclk 방문 + (꼬리표 방문 − 메타 링크 클릭)의 넘친 만큼", unit: "명", home: "지금 테스트",
+  },
+  ctaClicked: {
+    label: "만들기 버튼", term: "CTA click",
+    help: "랜딩에서 «우리 아이 영어 동화 만들기» 버튼을 누른 사람이에요.",
+    formula: "버튼을 누른 창의 수", unit: "명", home: "지금 테스트",
+  },
+  methodPicked: {
+    label: "1분·15분 고름", term: "Method picked",
+    help: "★3 «어떻게 만들까요?»에서 1분 또는 15분을 고른 사람이에요. «만들기 시작»(★1)보다 뒤 단계예요.",
+    formula: "★3에서 고른 창의 수", unit: "명", home: "손님 여정",
+  },
+  quickReady: {
+    label: "책 완성", term: "Preview ready",
+    help: "1분 만들기로 무료 미리보기 책이 만들어진 사람이에요.",
+    formula: "미리보기 책이 나온 창의 수", unit: "명", home: "지금 테스트",
+  },
+  paywallSeen: {
+    label: "결제창", term: "Paywall view",
+    help: "결제 화면(1분 책 잠금·결제창)을 본 사람이에요. 로그인 전·뒤 두 화면 중 한 번만 세요.",
+    formula: "결제 화면을 본 창의 수", unit: "명", home: "지금 테스트",
+  },
+  payStarted: {
+    label: "결제 버튼", term: "Checkout start",
+    help: "결제창에서 결제하기를 누른 사람이에요.",
+    formula: "결제를 누른 창의 수", unit: "명", home: "지금 테스트",
+  },
+  perVisit: {
+    label: "광고 방문 1명당 광고비", term: "Cost per session",
+    help: "광고 방문 한 명을 데려오는 데 쓴 돈이에요.",
+    formula: "광고비 ÷ 광고 방문", unit: "원", home: "지금 테스트",
+  },
+  perCta: {
+    label: "만들기 버튼 1명당 광고비", term: "Cost per CTA",
+    help: "버튼을 누른 한 명을 데려오는 데 쓴 돈 — 결제가 아직 적을 때 광고끼리 견주는 기준이에요.",
+    formula: "광고비 ÷ 만들기 버튼", unit: "원", home: "지금 테스트",
+  },
+  perPaywall: {
+    label: "결제창 1명당 광고비", term: "Cost per paywall",
+    help: "결제창까지 간 한 명을 데려오는 데 쓴 돈이에요.",
+    formula: "광고비 ÷ 결제창", unit: "원", home: "지금 테스트",
+  },
+  ofVisits: {
+    label: "방문 대비", term: "% of sessions",
+    help: "그 단계까지 온 사람이 광고 방문의 몇 %인지예요. 퍼널의 큰 숫자는 늘 이 기준이에요 — 방문 231명 중 7명 = 3%, 1명 = 0.4%.",
+    formula: "그 단계 ÷ 광고 방문 × 100", unit: "%", home: "지금 테스트",
+  },
+  stepPass: {
+    label: "앞 단계에서 넘어옴", term: "Step conversion",
+    help: "바로 앞 단계 사람 중 다음으로 간 비율이에요. 작은 글씨로만 써요 — 7명 중 1명 = 14%처럼 분모가 작으면 크게 보여요.",
+    formula: "그 단계 ÷ 앞 단계 × 100", unit: "%", home: "지금 테스트",
+  },
+  sectionSeen: {
+    label: "랜딩 칸까지 내려옴", term: "Scroll reach",
+    help: "그 칸이 화면에 40% 넘게 들어온 사람이에요(한 창 = 1명).",
+    formula: "그 칸을 본 창의 수", unit: "명", home: "단계 상세",
+  },
 } as const satisfies Record<string, MetricDef>;
 
 export type MetricId = keyof typeof METRICS;
+
+/** 사전의 «원본 탭» 이름 → 지금 관리자 메뉴 이름(탭 이름이 바뀌어도 사전 값은 그대로 둔다 — 가드가 값을 읽는다). */
+export const HOME_TAB_LABEL: Record<MetricDef["home"], string> = {
+  "한눈에": "운영 › 전체 개요", "손님 여정": "운영 › 고객 여정", "광고": "광고 테스트 › 지금 테스트(자세한 숫자)",
+  "단계 상세": "운영 › 단계 상세", "매출·수익": "운영 › 매출·수익", "지금 테스트": "광고 테스트 › 지금 테스트",
+};
+
+/**
+ * 숫자가 **어디서 오나** — 지표마다 한 줄. 빠지면 타입 오류(Record가 전부를 요구한다).
+ * 퍼널 카운터 = `funnel_events`(창 1회, 운영자·로봇·미리보기 서버 제외) · 원장 = `payment_orders`·`stories` · 메타 = 광고 API.
+ */
+export const METRIC_SOURCE: Record<MetricId, string> = {
+  visits: "퍼널 카운터 landing_view − 메타 검토 접속",
+  started: "퍼널 카운터 creation_form_started",
+  startRate: "계산(만들기 시작 ÷ 방문)",
+  paid: "결제 원장 payment_orders(status=confirmed, 운영자 제외)",
+  revenue: "결제 원장 payment_orders 금액 합",
+  conversion: "계산(결제 ÷ 방문)",
+  costPerPaid: "메타 광고비 ÷ 꼬리표 결제(퍼널 카운터 payment_confirmed)",
+  roas: "꼬리표 매출(원장 funnel_source) ÷ 메타 광고비",
+  spend: "메타 광고 API spend",
+  impressions: "메타 광고 API impressions",
+  clicks: "메타 광고 API inline_link_clicks",
+  cpm: "계산(광고비 ÷ 노출 × 1000)",
+  ctr: "계산(클릭 ÷ 노출)",
+  cpc: "계산(광고비 ÷ 클릭)",
+  dropRate: "계산(이웃한 두 단계)",
+  engaged: "퍼널 카운터 landing_engaged − 메타 검토 접속",
+  demoOpened: "퍼널 카운터 demo_opened",
+  demoRead: "퍼널 카운터 demo_read",
+  demoToStart: "퍼널 카운터 demo_then_start",
+  chatRetention: "챗 답변 기록(admin_question_dropoff)",
+  gameTouch: "게임 이벤트(admin_game_funnel)",
+  inProgress: "책 원장 stories(끝나지 않은 책)",
+  aov: "계산(매출 ÷ 결제)",
+  buyers: "결제 원장(90일, 계정 단위)",
+  repeatRate: "결제 원장(90일, 2회 이상)",
+  ltv: "결제 원장(90일)",
+  shareRate: "퍼널 카운터 share 단계 ÷ 퍼널 카운터 payment_confirmed (원장 결제와 조금 다를 수 있음)",
+  referredVisits: "퍼널 카운터 landing_view(source=share)",
+  signups: "계정 원장 auth.users",
+  adVisits: "퍼널 카운터 landing_view(꼬리표별) ∧ 메타 링크 클릭",
+  reviewVisits: "퍼널 카운터 landing_view(adnoclk + 클릭 초과분)",
+  ctaClicked: "퍼널 카운터 landing_cta_clicked",
+  methodPicked: "퍼널 카운터 story_start_clicked",
+  quickReady: "퍼널 카운터 quick_book_ready",
+  paywallSeen: "퍼널 카운터 quick_lock_shown + paywall_shown(한 창 1회)",
+  payStarted: "퍼널 카운터 payment_started",
+  perVisit: "계산(메타 광고비 ÷ 광고 방문)",
+  perCta: "계산(메타 광고비 ÷ 만들기 버튼)",
+  perPaywall: "계산(메타 광고비 ÷ 결제창)",
+  ofVisits: "계산",
+  stepPass: "계산",
+  sectionSeen: "퍼널 카운터 landing_seen_*",
+};
+
+/** 화면 어디에 뜨나 — 엑셀 «화면별 사용» 시트와 관리자 «지표 사전»이 읽는다. */
+export const METRIC_SCREENS: Record<MetricId, readonly string[]> = {
+  visits: ["전체 개요 · 방문", "일일 점검 · 홈 방문", "고객 여정 · 방문", "단계 상세 · 랜딩을 어디까지 읽나"],
+  started: ["전체 개요 · 만들기 시작", "일일 점검 · 만들기 시작", "고객 여정 · ★1 주제"],
+  startRate: ["전체 개요 · 만들기 시작 아래"],
+  paid: ["전체 개요 · 결제", "일일 점검 · 결제 완료", "고객 여정 · 결제 완료(원장으로 맞춤)"],
+  revenue: ["전체 개요 · 매출", "일일 점검 · 매출"],
+  conversion: ["전체 개요 · 결제 아래"],
+  costPerPaid: ["전체 개요 · 광고 한 줄", "지금 테스트 · 자세한 숫자"],
+  roas: ["전체 개요 · 광고 한 줄", "지금 테스트 · 자세한 숫자"],
+  spend: ["지금 테스트 · 광고비", "테스트 비교 · 광고비", "광고 카드"],
+  impressions: ["지금 테스트 · 자세한 숫자"],
+  clicks: ["지금 테스트 · 자세한 숫자", "광고 카드 · 메타 클릭"],
+  cpm: ["지금 테스트 · 자세한 숫자"],
+  ctr: ["지금 테스트 · 자세한 숫자"],
+  cpc: ["지금 테스트 · 자세한 숫자"],
+  dropRate: ["고객 여정 · 가장 큰 구멍"],
+  engaged: ["단계 상세 · 랜딩에서 관심"],
+  demoOpened: ["단계 상세 · 랜딩에서 관심"],
+  demoRead: ["단계 상세 · 랜딩에서 관심"],
+  demoToStart: ["단계 상세 · 랜딩에서 관심"],
+  chatRetention: ["단계 상세 · 15분 챗"],
+  gameTouch: ["단계 상세 · 챗 속 게임"],
+  inProgress: ["단계 상세 · 테마"],
+  aov: ["매출·수익 · 구매자"],
+  buyers: ["매출·수익 · 구매자"],
+  repeatRate: ["매출·수익 · 구매자"],
+  ltv: ["매출·수익 · 구매자"],
+  shareRate: ["매출·수익 · 입소문"],
+  referredVisits: ["매출·수익 · 입소문"],
+  signups: ["매출·수익 · 가입"],
+  adVisits: ["지금 테스트 · 광고 방문", "지금 테스트 · 퍼널 첫 줄", "테스트 비교 · 방문", "광고 카드"],
+  reviewVisits: ["지금 테스트 · 광고 방문 아래", "운영 탭 머리 줄"],
+  ctaClicked: ["지금 테스트 · 퍼널", "비교 기준 칸"],
+  methodPicked: ["고객 여정 · ★3 방법", "지금 테스트 · 자세한 숫자 단계 표"],
+  quickReady: ["지금 테스트 · 퍼널 책 완성", "고객 여정 · 무료 장 도착(1분)", "광고 카드 · 동화책 1명"],
+  paywallSeen: ["지금 테스트 · 퍼널 결제창", "고객 여정 · 결제창 봄"],
+  payStarted: ["고객 여정 · 결제 시작", "지금 테스트 · 자세한 숫자 단계 표"],
+  perVisit: ["지금 테스트 · 광고 방문 아래", "테스트 비교", "광고 카드 · 방문 1명"],
+  perCta: ["지금 테스트 · 비교 기준"],
+  perPaywall: ["지금 테스트 · 결제창 1명당", "테스트 비교", "광고 카드 · 결제창 1명"],
+  ofVisits: ["지금 테스트 · 퍼널", "테스트 비교 · 퍼널 나란히"],
+  stepPass: ["지금 테스트 · 퍼널(작은 글씨)", "테스트 비교 · 퍼널 나란히(작은 글씨)"],
+  sectionSeen: ["단계 상세 · 랜딩을 어디까지 읽나"],
+};
+
+/** 정리하면서 찾은 겹침·충돌과 어떻게 맞췄나 — 엑셀 «겹침·충돌» 시트. */
+export const METRIC_CONFLICTS: readonly { what: string; before: string; now: string }[] = [
+  { what: "«만들기 시작»이 두 뜻", before: "개요·일일 점검 = ★1 주제 고름, 광고 단계 표 = ★3 1분·15분 고름", now: "«만들기 시작» = ★1만. ★3은 «1분·15분 고름»(methodPicked)" },
+  { what: "퍼널 %가 둘", before: "어떤 칸은 방문 대비, 어떤 칸은 앞 단계 대비 — «7명 3%, 1명 14%»", now: "큰 숫자는 늘 «방문 대비»(ofVisits), 앞 단계 대비는 작은 글씨(stepPass)" },
+  { what: "방문에 메타 검토 접속 섞임", before: "게시 전 광고에도 방문 20명(머묾 100%·버튼 0)", now: "모든 방문 = 퍼널 카운터 − 메타 검토 접속(reviewVisits). 광고별은 메타 클릭으로 자름(adVisits)" },
+  { what: "결제가 두 출처", before: "고객 여정 마지막 칸 = 퍼널 카운터, 개요 = 결제 원장", now: "전체 결제는 원장 하나. 광고별 결제만 꼬리표가 있는 퍼널 카운터(원장에 광고 구분이 약해서)" },
+  { what: "결제 단위", before: "«결제 0명»과 «결제 3건»이 섞임", now: "결제는 늘 «건»" },
+  { what: "입소문 공유율 분모", before: "퍼널 카운터 결제 ÷ (원장과 다를 수 있음)", now: "그대로 두되 사전에 출처를 적어 둠(SQL 변경 필요 — 보류)" },
+  { what: "운영 탭 기간", before: "최근 7일 — 한국어 시절 숫자가 섞임", now: "기본 = 지금 테스트 시작일부터" },
+];

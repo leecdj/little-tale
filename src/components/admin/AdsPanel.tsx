@@ -31,7 +31,7 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
 
   const oursList = (
       <div>
-        <p className="mb-2 text-sm font-bold text-foreground">링크 꼬리표별 우리 숫자 <span className="font-normal text-muted-foreground">· 방문 많은 순</span></p>
+        <p className="mb-2 text-sm font-bold text-foreground">링크 꼬리표별 우리 숫자 <span className="font-normal text-muted-foreground">· 방문 많은 순 · 이 줄의 방문은 메타 검토 접속을 빼기 전 숫자예요</span></p>
         <ul className="space-y-2">
           {(() => {
             const maxV = Math.max(0, ...ours.map((s) => s.visits));
@@ -40,7 +40,7 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
                 <span className="truncate font-bold text-foreground" title={s.source}>{s.source}</span>
                 <Bar value={s.visits} max={maxV} color="hsl(var(--chart-2))" />
                 <span className="col-span-2 tabular-nums text-muted-foreground sm:col-span-1">
-                  방문 <b className="text-foreground">{num(s.visits)}</b> · 시작 {num(s.start)} ({ratePct(s.start, s.visits) ?? "—"}%) · 결제 <b className="text-foreground">{num(s.paid)}</b> · {won(s.revenue)}
+                  꼬리표 방문 <b className="text-foreground">{num(s.visits)}</b> · 1분·15분 고름 {num(s.start)} ({ratePct(s.start, s.visits) ?? "—"}%) · 결제 <b className="text-foreground">{num(s.paid)}</b>건 · {won(s.revenue)}
                 </span>
               </li>
             ));
@@ -100,7 +100,7 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
                     )}
                     {r.src && r.joined && (
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground tabular-nums break-keep">
-                        → 방문 <b className="text-foreground">{num(r.visits)}</b> · 시작 <b className="text-foreground">{num(r.start)}</b> ({ratePct(r.start, r.visits) ?? "—"}%) · 결제 <b className="text-foreground">{num(r.paid)}</b> · 매출 {won(r.revenue)}
+                        → 광고 방문 <b className="text-foreground">{num(r.visits)}</b> · 1분·15분 고름 <b className="text-foreground">{num(r.start)}</b> ({ratePct(r.start, r.visits) ?? "—"}%) · 결제 <b className="text-foreground">{num(r.paid)}</b>건 · 매출 {won(r.revenue)}
                         {" "}· 결제 1건당 광고비 <b className="text-foreground">{r.paid > 0 ? won(r.spend / r.paid) : "—"}</b> · 광고비 대비 매출 {r.spend > 0 ? `${Math.round((r.revenue / r.spend) * 100)}%` : "—"}
                       </p>
                     )}

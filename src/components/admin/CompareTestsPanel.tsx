@@ -33,7 +33,7 @@ export function CompareTestsPanel({ load = loadTest }: { load?: (t: TestPeriod) 
         <table className="w-full min-w-[640px] text-xs">
           <thead>
             <tr className="text-left text-muted-foreground">
-              {["테스트", "기간", "광고비", "방문", "방문 1명당", "결제창 1명당", "결제 1명당", "결제"].map((h) => <th key={h} className="px-3 py-2 font-normal">{h}</th>)}
+              {["테스트", "기간", "광고비", "광고 방문", "방문 1명당", "결제창 1명당", "결제 1건당", "결제"].map((h) => <th key={h} className="px-3 py-2 font-normal">{h}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -50,8 +50,8 @@ export function CompareTestsPanel({ load = loadTest }: { load?: (t: TestPeriod) 
                       <td className="px-3 py-2 tabular-nums">{s.sum.counts.visits}명</td>
                       <td className="px-3 py-2 tabular-nums">{cell(s.sum.perVisit, s.sum.counts.visits)}</td>
                       <td className="px-3 py-2 tabular-nums">{cell(s.sum.perPaywall, s.sum.counts.paywall)}</td>
-                      <td className="px-3 py-2 tabular-nums">{cell(s.sum.perPaid, s.sum.counts.paid)}</td>
-                      <td className="px-3 py-2 tabular-nums">{s.sum.counts.paid}명</td>
+                      <td className="px-3 py-2 tabular-nums">{s.sum.perPaid == null ? <span className="text-muted-foreground">— ({s.sum.counts.paid}건)</span> : won(s.sum.perPaid)}</td>
+                      <td className="px-3 py-2 tabular-nums">{s.sum.counts.paid}건</td>
                     </>
                   ) : (
                     <td colSpan={6} className="px-3 py-2 text-muted-foreground">{d === "err" ? "불러오지 못했어요" : d ? "메타 숫자가 없어요" : "불러오는 중…"}</td>
@@ -87,10 +87,10 @@ export function CompareTestsPanel({ load = loadTest }: { load?: (t: TestPeriod) 
                 {!s ? <p className="mt-1 text-xs text-muted-foreground">불러오는 중…</p> : (
                   <ul className="mt-1.5 space-y-1">
                     {steps.map((st) => (
-                      <li key={st.key} className="grid grid-cols-[4.8rem_1fr_5.5rem] items-center gap-2 text-[11px]">
+                      <li key={st.key} className="grid grid-cols-[4.8rem_1fr_6.5rem] items-center gap-2 text-[11px]">
                         <span className={st.worst ? "font-bold text-amber-700 dark:text-amber-300" : "text-muted-foreground"}>{st.label}</span>
                         <span className="block h-2.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${top > 0 ? (st.value / top) * 100 : 0}%`, background: st.worst ? "hsl(30 90% 55%)" : "hsl(var(--chart-1))" }} /></span>
-                        <span className="text-right tabular-nums text-foreground">{st.value}명{st.pass != null ? ` · ${st.pass}%` : ""}</span>
+                        <span className="text-right tabular-nums text-foreground">{st.value}{st.key === "paid" ? "건" : "명"}{st.key !== "visits" && st.ofVisits != null ? ` · ${st.ofVisits}%` : ""}{st.pass != null && <span className="block text-[10px] text-muted-foreground">앞 단계의 {st.pass}%</span>}</span>
                       </li>
                     ))}
                   </ul>
@@ -99,7 +99,7 @@ export function CompareTestsPanel({ load = loadTest }: { load?: (t: TestPeriod) 
             );
           })}
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground break-keep">%는 바로 앞 단계에서 넘어온 비율. 각 테스트 이름(L번호)을 단 광고로 온 사람만 셉니다.</p>
+        <p className="mt-2 text-[11px] text-muted-foreground break-keep">큰 %는 광고 방문 대비, 작은 글씨는 바로 앞 단계 대비예요. 각 테스트 광고 꼬리표로 온 사람만 셉니다.</p>
       </div>
 
       <AdTestLog />

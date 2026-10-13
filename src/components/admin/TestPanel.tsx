@@ -136,7 +136,7 @@ export function TestPanel({ load = loadTest }: { load?: (t: TestPeriod) => Promi
               { k: "광고비", v: won(now.sum.spend), sub: <span className="text-[11px] text-muted-foreground">켜진 광고 {now.sum.liveAds}개 · 전체 {now.sum.ads}개</span> },
               { k: "광고 방문", v: `${now.sum.counts.visits}명`, sub: <><span className="text-[11px] text-muted-foreground">1명당 {now.sum.perVisit == null ? "—" : won(now.sum.perVisit)}{now.sum.preVisits > 0 ? ` · 검토·미리보기 ${now.sum.preVisits}명 뺌` : ""} </span><Delta now={now.sum.perVisit} before={before?.sum.perVisit ?? null} prevId={prev?.label} /></> },
               { k: "결제창 1명당", v: now.sum.perPaywall == null ? `— (${now.sum.counts.paywall}명)` : won(now.sum.perPaywall), sub: <Delta now={now.sum.perPaywall} before={before?.sum.perPaywall ?? null} prevId={prev?.label} /> },
-              { k: "결제 1명당", v: now.sum.perPaid == null ? `— (${now.sum.counts.paid}명)` : won(now.sum.perPaid), sub: <Delta now={now.sum.perPaid} before={before?.sum.perPaid ?? null} prevId={prev?.label} /> },
+              { k: "결제 1건당", v: now.sum.perPaid == null ? `— (${now.sum.counts.paid}건)` : won(now.sum.perPaid), sub: <Delta now={now.sum.perPaid} before={before?.sum.perPaid ?? null} prevId={prev?.label} /> },
             ].map((x) => (
               <div key={x.k} className="flex flex-col gap-0.5 rounded-2xl border border-border bg-card px-4 py-3">
                 <span className="text-xs text-muted-foreground">{x.k}</span>
@@ -171,17 +171,17 @@ export function TestPanel({ load = loadTest }: { load?: (t: TestPeriod) => Promi
             ) : (
               <ul className="mt-2 space-y-1.5">
                 {steps.map((s) => (
-                  <li key={s.key} className="grid grid-cols-[5.5rem_1fr_6.5rem] items-center gap-2 text-xs">
+                  <li key={s.key} className="grid grid-cols-[5.5rem_1fr_7rem] items-center gap-2 text-xs">
                     <span className={s.worst ? "font-bold text-amber-700 dark:text-amber-300" : "text-muted-foreground"}>{s.label}</span>
                     <span className="block h-3 overflow-hidden rounded-full bg-muted">
                       <span className="block h-full rounded-full" style={{ width: `${top > 0 ? Math.max(s.value > 0 ? 2 : 0, (s.value / top) * 100) : 0}%`, background: s.worst ? "hsl(30 90% 55%)" : "hsl(var(--chart-1))" }} />
                     </span>
-                    <span className={`text-right tabular-nums ${s.worst ? "font-bold text-amber-700 dark:text-amber-300" : "text-foreground"}`}>{s.value}명{s.pass != null ? ` · ${s.pass}%` : ""}</span>
+                    <span className={`text-right tabular-nums ${s.worst ? "font-bold text-amber-700 dark:text-amber-300" : "text-foreground"}`}>{s.value}{s.key === "paid" ? "건" : "명"}{s.key !== "visits" && s.ofVisits != null ? ` · ${s.ofVisits}%` : ""}{s.pass != null && <span className="block text-[10.5px] font-normal text-muted-foreground">앞 단계의 {s.pass}%</span>}</span>
                   </li>
                 ))}
               </ul>
             )}
-            <p className="mt-2 text-[11px] text-muted-foreground break-keep">%는 바로 앞 단계에서 넘어온 비율이에요. 주황 = 가장 많이 그만두는 단계(앞 단계가 10명 이상일 때만).</p>
+            <p className="mt-2 text-[11px] text-muted-foreground break-keep">큰 %는 <b className="text-foreground">광고 방문 대비</b>(231명 중 7명 = 3%). 작은 글씨는 바로 앞 단계 중 넘어온 비율(7명 중 1명 = 14%). 주황 = 앞 단계 대비 가장 많이 그만두는 단계(앞 단계 10명 이상일 때만).</p>
           </div>
 
           {/* 광고 카드 — 켜진 것만 펼침 */}

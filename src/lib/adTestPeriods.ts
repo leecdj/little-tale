@@ -63,7 +63,7 @@ export function periodLabel(t: TestPeriod): string {
  * 그래서 광고 방문 = min(우리 방문, 메타가 센 링크 클릭). 메타 클릭이 0이면 광고 방문도 0이고, 넘친 만큼은 «검토·미리보기 방문»으로 따로 보인다.
  */
 export function adVisitsOf(col: AdColumn): { ad: number; pre: number } {
-  const raw = col.counts.visits;
+  const raw = col.rawVisits ?? col.counts.visits;
   const ad = Math.min(raw, Math.max(0, col.counts.clicks));
   return { ad, pre: raw - ad };
 }
@@ -124,14 +124,22 @@ export function summarize(combos: readonly AdjCombo[]): TestSummary {
   };
 }
 
-export interface FunnelStep { key: FunnelKey; label: string; value: number; /** 앞 단계 대비 넘어온 비율(%) — 첫 단계·앞 0이면 null. */ pass: number | null; worst: boolean }
+export interface FunnelStep {
+  key: FunnelKey; label: string; value: number;
+  /** 방문 대비(%) — 큰 숫자는 늘 이것(지표 사전 ofVisits). 방문 0이면 null. 소수 한 자리. */
+  ofVisits: number | null;
+  /** 앞 단계 대비 넘어온 비율(%) — 작은 글씨로만(stepPass). 첫 단계·앞 0이면 null. */
+  pass: number | null;
+  worst: boolean;
+}
 
 /** 퍼널 단계 + 가장 많이 그만두는 단계(앞 단계가 `minBase`명 이상일 때만 짚는다 — 적은 숫자는 소음). */
 export function funnelSteps(counts: Record<FunnelKey, number>, minBase = 10): FunnelStep[] {
   const steps: FunnelStep[] = TEST_FUNNEL.map((s, i) => {
     const prev = i > 0 ? counts[TEST_FUNNEL[i - 1].key] : 0;
     const v = counts[s.key];
-    return { key: s.key, label: s.label, value: v, pass: i > 0 && prev > 0 ? Math.min(100, Math.round((v / prev) * 100)) : null, worst: false };
+    const base = counts.visits;
+    return { key: s.key, label: s.label, value: v, ofVisits: base > 0 ? Math.round((v / base) * 1000) / 10 : null, pass: i > 0 && prev > 0 ? Math.min(100, Math.round((v / prev) * 100)) : null, worst: false };
   });
   let wi = -1, wl = -1;
   steps.forEach((s, i) => {

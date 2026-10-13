@@ -32,7 +32,7 @@ export const CARD_METRICS: { key: StageKey; label: string }[] = [
   { key: "visits", label: "방문 1명" },
   { key: "quick_ready", label: "동화책 1명" },
   { key: "paywall", label: "결제창 1명" },
-  { key: "paid", label: "결제 1명" },
+  { key: "paid", label: "결제 1건" },
 ];
 
 /** 같은 화면 카드끼리 같은 잣대 — 지표마다 가장 비싼 값. */
@@ -83,7 +83,7 @@ export function AdCard({ combo, landing, max }: { combo: TestCombo & { pre?: num
           <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums break-keep">
             {[c.col.campaign, c.col.adset].filter(Boolean).join(" › ")}{c.col.src ? ` · 꼬리표 ${c.col.src}` : ""}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">광고비 <b className="text-foreground">{won(c.col.spend)}</b> · 메타 클릭 {c.col.counts.clicks} · 광고 방문 {c.col.counts.visits} · 결제 {c.col.counts.paid}{pre > 0 ? ` · 검토·미리보기 방문 ${pre}(뺌)` : ""}</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">광고비 <b className="text-foreground">{won(c.col.spend)}</b> · 메타 클릭 {c.col.counts.clicks} · 광고 방문 {c.col.counts.visits} · 결제 {c.col.counts.paid}건{pre > 0 ? ` · 검토·미리보기 방문 ${pre}(뺌)` : ""}</p>
         </div>
       </div>
       {/* 아직 들어온 사람이 없으면 막대 네 줄 대신 한 줄. */}

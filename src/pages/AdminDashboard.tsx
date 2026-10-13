@@ -31,6 +31,7 @@ import { OverviewPanel } from '@/components/admin/OverviewPanel';
 import { JourneyFlow } from '@/components/admin/JourneyFlow';
 import { TestPanel } from '@/components/admin/TestPanel';
 import { CompareTestsPanel } from '@/components/admin/CompareTestsPanel';
+import { MetricDictPanel } from '@/components/admin/MetricDictPanel';
 import { FunnelDetailPanel, RevenuePanel, type HeadlineTest } from '@/components/admin/OpsPanels';
 import { EXPERIMENTS, LANDING_HEADLINE_EXPERIMENT_ID } from '@/lib/experiments';
 import { fetchMetaAds, type MetaAdsResult } from '@/lib/metaAdsClient';
@@ -86,13 +87,14 @@ const TABS = [
   { id: 'funnel', label: '단계 상세', group: '운영' },
   { id: 'money', label: '매출·수익', group: '운영' },
   { id: 'mkt', label: '마케팅 현황', group: '운영' },
+  { id: 'dict', label: '지표 사전', group: '운영' },
 ] as const;
 
 /** 메인 탭(묶음) — 선언 순서가 화면 순서다. 아이콘은 메인 탭에만(서브 탭은 글자만 — 두 층이 한눈에 갈리게). */
 const TAB_GROUPS = ['광고 테스트', '운영'] as const;
 const GROUP_ICON = { '광고 테스트': Megaphone, '운영': Activity } as const;
 /** 날짜 고르기가 없는 탭 — 테스트 기간이 정해 준다(«마케팅 현황»은 다른 원본). */
-const NO_RANGE_TABS: readonly string[] = ['test', 'compare', 'mkt'];
+const NO_RANGE_TABS: readonly string[] = ['test', 'compare', 'mkt', 'dict'];
 type TabId = (typeof TABS)[number]['id'];
 const REFRESH_MS = 60_000;
 
@@ -772,6 +774,12 @@ const AdminDashboard = () => {
         {tab === 'test' && (<>
           <Section title="지금 테스트" range="테스트 기간">
             <TestPanel />
+          </Section>
+        </>)}
+
+        {tab === 'dict' && (<>
+          <Section title="지표 사전" range="모든 화면 공통">
+            <MetricDictPanel />
           </Section>
         </>)}
 
