@@ -1233,3 +1233,9 @@
   .qh-page .qh-l10-talkrow .qh-l10-talk-card { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
   .qh-page .qh-l10-talkrow .qh-l10-talk-card .qh-l10-talk-play { align-self: flex-start; }
 }
+/* [2026-10-13 편집장 «15분 카드 안 예시를 샘플처럼 — A안»] 카드 안에 어두운 판 + 금색 «예시» 칩 + 한 줄 설명. */
+.qh-page .qh-way-demo.qh-l10-demo { background: #0000003d; border-radius: 14px; padding: 10px; gap: 8px; }
+.qh-page .qh-l10-demo-chip { align-self: flex-start; font-size: 11px; font-weight: 800; color: #141933; background: var(--qh-gold, #f6c45f); border-radius: 999px; padding: 2px 9px; line-height: 1.5; }
+.qh-page .qh-l10-demo-cap { font-size: 12px; color: var(--qh-sub); text-align: left; }
+/* [2026-10-13 편집장 «책 글 속 Milly는 그냥 하얀색»] 들어 보기 칸의 이름 강조를 없앤다(본문과 같은 글자). */
+.qh-page .qh-l10s p[lang="en"] .qh-l10-name { color: inherit; background: none; padding: 0; border-radius: 0; font-weight: inherit; }

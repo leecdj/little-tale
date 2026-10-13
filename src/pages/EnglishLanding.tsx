@@ -202,12 +202,15 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
           </button>
           <button type="button" className="qh-way qh-way-together" onClick={() => openQuest('together')}>
             <span className="qh-way-head"><span>{C.waysTogether[0] && <small>{C.waysTogether[0]}</small>}<b>{C.waysTogether[1]}</b><em>{C.waysTogether[2]}</em></span><i aria-hidden>›</i></span>
-            <span className="qh-way-demo" aria-hidden>
+            {/* [2026-10-13 편집장 «샘플을 더 샘플처럼 — A안: 안쪽 판 + 금색 예시 칩»] */}
+            <span className="qh-way-demo qh-l10-demo" aria-hidden>
+              <span className="qh-l10-demo-chip">예시</span>
               <span className="qh-way-q"><span lang="en" className="qh-l10-ask">{C.pickAsk}</span></span>
               <span className="qh-way-cards">
                 <span className="on"><img src="/assets/sample-books/adventure-s3B/p01.webp" alt="" loading="lazy" /><em lang="en" className="qh-l10-pick">{C.pickCards[0]}</em></span>
                 <span><img src="/assets/sample-books/adventure-s3B/p02.webp" alt="" loading="lazy" /><em lang="en" className="qh-l10-pick">{C.pickCards[1]}</em></span>
               </span>
+              <span className="qh-l10-demo-cap">아이가 그림을 누르면 이야기가 이어져요</span>
             </span>
           </button>
         </div>
