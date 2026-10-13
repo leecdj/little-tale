@@ -151,6 +151,8 @@ export const ChoiceDemo = ({ fixedLang, night = false }: { fixedLang?: DemoLang;
 
   const set = SETS_BY_LANG[lang][index];
   const [a, b] = set.options;
+  /** [2026-10-13 편집장 «emdash 없이»] 랜딩(night) 표시만 « — »를 쉼표로 — 원문 표(스냅샷)는 그대로. */
+  const txt = (t: string) => (night ? t.replace(/\s*—\s*/g, ', ') : t);
 
   return (
     /* [2026-08-14] **데스크탑(lg↑)에서만 카드가 자란다** — 편집장 "왼쪽 데모 height가 너무
@@ -226,13 +228,14 @@ export const ChoiceDemo = ({ fixedLang, night = false }: { fixedLang?: DemoLang;
                 phase >= 1 ? SPEAKER_IN : SPEAKER_OUT,
               )}
             >
-              {set.question}
+              {txt(set.question)}
             </p>
           </div>
 
           <div
             className={cn(
-              'grid grid-cols-2 gap-2.5 mt-3.5 lg:gap-3 lg:mt-6 transition-all duration-300 ease-out',
+              'grid grid-cols-2 gap-2.5 transition-all duration-300 ease-out',
+              night ? 'mt-3' : 'mt-3.5 lg:gap-3 lg:mt-6',
               phase >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
             )}
           >
@@ -245,7 +248,8 @@ export const ChoiceDemo = ({ fixedLang, night = false }: { fixedLang?: DemoLang;
                     'rounded-xl overflow-hidden border-2 shadow-md',
                     night ? 'bg-white/10' : 'bg-card',
                     'transition-all duration-300 ease-out',
-                    phase >= 3 && chosen && 'border-primary -translate-y-1 scale-[1.02]',
+                    /* night(랜딩 L10): 고른 카드도 크기는 그대로 — 테두리만(편집장 «커질 필요 없다»). */
+                    phase >= 3 && chosen && (night ? 'border-[#f6c45f]' : 'border-primary -translate-y-1 scale-[1.02]'),
                     phase >= 3 && !chosen && 'opacity-40 border-transparent',
                     phase < 3 && 'border-transparent',
                   )}
@@ -267,8 +271,8 @@ export const ChoiceDemo = ({ fixedLang, night = false }: { fixedLang?: DemoLang;
                       className="block w-full aspect-square object-cover"
                     />
                   )}
-                  <span className={cn('block px-2 py-1.5 lg:px-2.5 lg:py-2 text-xs lg:text-[13px] leading-snug break-keep', night ? 'text-white font-semibold' : 'text-foreground')}>
-                    {opt.label}
+                  <span title={night ? txt(opt.label) : undefined} className={cn('block px-2 py-1.5 lg:px-2.5 lg:py-2 text-xs lg:text-[13px] leading-snug', night ? 'text-white font-semibold whitespace-nowrap overflow-hidden text-ellipsis' : 'text-foreground break-keep')}>
+                    {txt(opt.label)}
                   </span>
                 </div>
               );
@@ -277,8 +281,8 @@ export const ChoiceDemo = ({ fixedLang, night = false }: { fixedLang?: DemoLang;
 
           <div
             className={cn(
-              'mt-3.5 rounded-xl px-3.5 py-3 lg:mt-6 lg:px-4 lg:py-[18px] transition-all duration-[400ms] ease-out',
-              night ? 'bg-white/10' : 'bg-muted',
+              'rounded-xl transition-all duration-[400ms] ease-out',
+              night ? 'mt-3 bg-white/10 px-3.5 py-3' : 'mt-3.5 px-3.5 py-3 lg:mt-6 lg:px-4 lg:py-[18px] bg-muted',
               phase >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
             )}
           >
@@ -290,10 +294,11 @@ export const ChoiceDemo = ({ fixedLang, night = false }: { fixedLang?: DemoLang;
                 ⑶ 라벨 위계를 자간·굵기로(킥커 규격) — 색을 빼도 "이건 설명 라벨"로 읽힌다.
                 코랄을 뺀 건 손실이 아니다: DESIGN.md 코랄 규칙상 이 화면의 vivid 예산은
                 CTA가 이미 쓰고 있다. */}
-            <span className={cn('block text-xs font-semibold tracking-[0.14em] mb-1 lg:mb-1.5', night ? 'text-[#f6c45f]' : 'text-ink/85')}>
+            <span className={cn('block text-xs font-semibold mb-1', night ? 'text-[#f6c45f]' : 'tracking-[0.14em] text-ink/85 lg:mb-1.5')}>
               아이가 고른 대로 이야기가 이어져요
             </span>
-            <span className={cn('block text-sm lg:text-[15px] leading-relaxed break-keep', night ? 'text-white' : 'text-foreground')}>{a.result}</span>
+            {/* night: 결과 문장은 늘 두 줄 자리 — 세트가 바뀌어도 카드 키가 같다(편집장 «예시들이 같은 크기»). */}
+            <span className={cn('block break-keep', night ? 'qh-choice-result text-white' : 'text-sm lg:text-[15px] leading-relaxed text-foreground')}>{txt(a.result)}</span>
           </div>
         </div>
       </div>

@@ -1276,3 +1276,18 @@
 }
 /* 제목을 뺐다 — 지은이 줄만 아래에, 위쪽 어둠은 걷는다. */
 .qh-page .qh-books .qh-l10-book .qh-l10-cover-t { justify-content: flex-end; background: linear-gradient(180deg, #0000 0%, #0000 72%, #0000008c 100%); }
+/* [2026-10-13 편집장 «데모 간격·크기 일관 · 결과 두 줄 · 제목과 밀리 세로 가운데»] */
+.qh-page .qh-choice-night p { min-height: 0; }
+.qh-page .qh-choice-result { font-size: 13.5px; line-height: 1.45; min-height: calc(1.45em * 2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.qh-page .qh-l10-demo .qh-choice-night { max-width: none; }
+.qh-page .qh-l10-milli-row { align-items: center; }
+.qh-page .qh-l10-milli { margin-bottom: 0; }
+@media (min-width: 1024px) {
+  .qh-page .qh-l10-demo { max-width: 520px; margin: 0 auto; width: 100%; }
+}
+/* [2026-10-13 편집장 «데스크탑은 밀리 왼쪽, 제목 오른쪽»] */
+@media (min-width: 1024px) { .qh-page .qh-l10-milli-row { flex-direction: row-reverse; justify-content: center; gap: 16px; } }
+/* 선택 카드 그림은 4:3 — 고른 카드가 커 보이지 않고, 세트마다 키가 같다. 라벨은 한 줄(작게). */
+.qh-page .qh-l10-demo .qh-choice-night img { aspect-ratio: 4 / 3; }
+.qh-page .qh-l10-demo .qh-choice-night .whitespace-nowrap { font-size: 11.5px; }
+@media (min-width: 1024px) { .qh-page .qh-l10-demo .qh-choice-night .whitespace-nowrap { font-size: 12.5px; } }
