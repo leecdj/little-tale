@@ -1222,3 +1222,7 @@
   .qh-page .qh-l10-talkrow .qh-l10-pick6 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .qh-page .qh-l10-talkrow .qh-l10-pick6 button img { aspect-ratio: 4 / 3; }
 }
+/* [2026-10-13 편집장 «데스크탑도 가격 뒤 배경 없애고»] 가격 칸은 어디서나 상자 없이 글만. */
+.qh-page .qh-l10-price { background: none; border-radius: 0; padding: 4px 0 0; }
+@media (min-width: 1024px) { .qh-page .qh-l10-price { padding: 4px 0 0; } }
+@media (min-width: 1024px) { .qh-page .qh-l10-price { align-items: center; text-align: center; } .qh-page .qh-l10-price ul { align-self: center; } }
