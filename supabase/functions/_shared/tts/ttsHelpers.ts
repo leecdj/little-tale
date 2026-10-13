@@ -16,7 +16,7 @@ const PAGE_VOICE_VER: Record<Persona, string> = {
  * 페르소나별로 나누지 않은 이유: 언어 하나가 통째로 교체되지, 한 페르소나만 바뀌지 않는다.
  * 한국어 키는 이 다이얼과 무관하므로 기존 캐시는 byte-동일하게 유지된다. */
 const LANG_VOICE_VER: Record<Exclude<TtsLanguage, "kor">, string> = {
-  eng: "1", // 2026-08-23 최초 — 한국어 배우가 language:"eng"로 읽는 잠정 상태
+  eng: "2", // 2026-10-13 엄마·아빠 원어민 배우(Hailey·Dean)로 교체 — 1: 한국어 배우가 language:"eng"로 읽던 상태
 };
 
 /** 캐시 경로 — story-tts/{storyId}/{page|preview}-{persona}{ver}-{textHash}.mp3

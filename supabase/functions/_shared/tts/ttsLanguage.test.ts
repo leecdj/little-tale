@@ -35,10 +35,15 @@ test("resolveVoice: 언어를 안 주면 기존 한국어 설정 그대로 — �
   }
 });
 
-test("resolveVoice: 영어면 language만 바뀐다(배우 교체표가 비어 있는 동안)", () => {
-  const v = resolveVoice("mom", "eng");
-  assert.equal(v.language, "eng");
-  assert.equal(v.actorId, PERSONA_VOICE.mom.actorId, "교체표가 비면 한국어 배우가 읽는다 — 무음보다 낫다");
+test("resolveVoice: 영어 엄마·아빠는 원어민 배우(2026-10-13), 나머지는 한국어 배우가 language만 바꿔 읽는다", () => {
+  const mom = resolveVoice("mom", "eng");
+  assert.equal(mom.language, "eng");
+  assert.notEqual(mom.actorId, PERSONA_VOICE.mom.actorId, "영어 엄마는 교체표의 원어민 배우");
+  assert.notEqual(resolveVoice("dad", "eng").actorId, PERSONA_VOICE.dad.actorId);
+  for (const p of ["grandma", "grandpa", "child"] as const) {
+    assert.equal(resolveVoice(p, "eng").actorId, PERSONA_VOICE[p].actorId, `${p}는 교체표에 없다 — 한국어 배우가 읽는다`);
+  }
+  assert.equal(resolveVoice("mom", "kor").actorId, PERSONA_VOICE.mom.actorId, "한국어 책 엄마는 그대로");
 });
 
 test("캐시 키: 한국어 키는 byte-동일(기존 mp3가 orphan이 되면 안 된다)", () => {
@@ -50,7 +55,7 @@ test("캐시 키: 한국어 키는 byte-동일(기존 mp3가 orphan이 되면 �
 });
 
 test("캐시 키: 영어는 배우 교체 다이얼을 담은 별도 세그먼트를 쓴다", () => {
-  assert.equal(ttsCacheKey("s1", 3, "grandma", "deadbeefdeadbeef", "eng"), "s1/3-grandma-eng1-deadbeefdeadbeef.mp3");
+  assert.equal(ttsCacheKey("s1", 3, "grandma", "deadbeefdeadbeef", "eng"), "s1/3-grandma-eng2-deadbeefdeadbeef.mp3");
 });
 
 /** Typecast 왕복을 가로채 body와 호출 횟수를 본다. */

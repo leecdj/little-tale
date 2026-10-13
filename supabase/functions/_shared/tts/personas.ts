@@ -69,7 +69,18 @@ export function isPersona(v: unknown): v is Persona {
  * ⚠️ 여기 배우를 채우거나 바꾸면 `ttsHelpers.ts`의 `LANG_VOICE_VER`를 **함께 범프**할 것 —
  * 안 하면 그 사이 캐시된 mp3가 구 목소리를 영구히 서빙한다(한국어 child 교체 때 겪은 그 일).
  */
-const VOICE_BY_LANG: Partial<Record<TtsLanguage, Partial<Record<Persona, VoiceTuning>>>> = {};
+/*
+ * ## 🔁 [2026-10-13 편집장] 영어 엄마·아빠만 원어민 배우로 바꾼다
+ * «엄마·아빠 영어 목소리가 이상하다 — 엄마·아빠가 중요하니 바꾸자». 할머니·할아버지·아이는 그대로(편집장 청음 «괜찮다»).
+ * 후보 = `scripts/tts_voice_probe.ts eng --limit 80`(608명 → 이름 80 → 판별 문장 WER 0 · F0 띠) 엄마 5·아빠 5,
+ * 편집장이 같은 문장을 청음해 고름. 설정은 청음 조건 그대로(normal · tempo 1.0).
+ */
+const VOICE_BY_LANG: Partial<Record<TtsLanguage, Partial<Record<Persona, VoiceTuning>>>> = {
+  eng: {
+    mom: { actorId: "tc_677f3763b5a012d3b3b3e85e", emotion: "normal", tempo: 1.0, pitch: 0, volume: 100 }, // Hailey · F0 222 · WER 0
+    dad: { actorId: "tc_673eb45cdc1073aef51e6b90", emotion: "normal", tempo: 1.0, pitch: 0, volume: 100 }, // Dean · F0 111 · WER 0
+  },
+};
 
 /**
  * 페르소나 + 읽어 줄 문장의 언어 → 합성 설정.
