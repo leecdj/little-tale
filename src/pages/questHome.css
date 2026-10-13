@@ -1298,3 +1298,6 @@
 .qh-page .qh-l10-demo .qh-choice-label { min-height: calc(1.35em * 2 + 12px); }
 @media (max-width: 379px) { .qh-page .qh-l10-demo .qh-choice-label { font-size: 11.5px; } .qh-page .qh-choice-result { min-height: calc(1.45em * 3); } }
 @media (min-width: 1024px) { .qh-page .qh-l10-demo .qh-choice-label { min-height: calc(1.35em + 16px); } }
+/* [2026-10-13 편집장 «'아이가 고른 대로 이야기가 이어져요' 글씨 키우기 — 두 줄 안 넘게»] 한 줄에 들어가는 크기. */
+.qh-page .qh-choice-kicker { font-size: 14.5px; line-height: 1.35; }
+@media (min-width: 1024px) { .qh-page .qh-choice-kicker { font-size: 15.5px; } }

@@ -88,6 +88,17 @@ export function TestPanel({ meta, sources }: { meta: MetaAdsResult | null; sourc
             ))}
           </ul>
         )}
+        {/* [2026-10-13 편집장 «앞(손님 흐름)에선 만들기 시작했다는데 여기선 0 — 데이터 맞아?»] 두 탭은 세는 사람이 다르다 — 그 차이를 숫자로 붙인다. */}
+        {(() => {
+          const adSrc = new Set(combos.map((c) => c.col.src).filter(Boolean));
+          const rest = sources.filter((s) => !adSrc.has(s.source) && s.source !== "adnoclk");
+          const v = rest.reduce((a, s) => a + s.visits, 0), cta = rest.reduce((a, s) => a + s.cta, 0), form = rest.reduce((a, s) => a + s.form, 0);
+          return (
+            <p className="mt-2 rounded-lg bg-muted/50 px-3 py-2 text-[11.5px] text-muted-foreground break-keep">
+              이 표는 <b className="text-foreground">지금 광고 링크로 온 사람만</b> 셉니다. 광고가 아닌 방문(직접·인스타·공유·옛 광고 꼬리표)은 방문 <b className="text-foreground">{v}명</b> · 만들기 버튼 <b className="text-foreground">{cta}명</b> · ★1 주제 <b className="text-foreground">{form}명</b> — «손님 흐름» 탭은 이들까지 합친 숫자예요.
+            </p>
+          );
+        })()}
         <p className="mt-2 text-[11px] text-muted-foreground break-keep">큰 %는 광고 방문 대비(231명 중 7명 = 3%). 작은 글씨는 바로 앞 단계 중 넘어온 비율(7명 중 1명 = 14%). 주황 = 앞 단계 대비 가장 많이 그만두는 단계(앞 단계 10명 이상일 때만). 정의는 «지표 사전».</p>
       </div>
 

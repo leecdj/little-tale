@@ -294,7 +294,7 @@ export const ChoiceDemo = ({ fixedLang, night = false }: { fixedLang?: DemoLang;
                 ⑶ 라벨 위계를 자간·굵기로(킥커 규격) — 색을 빼도 "이건 설명 라벨"로 읽힌다.
                 코랄을 뺀 건 손실이 아니다: DESIGN.md 코랄 규칙상 이 화면의 vivid 예산은
                 CTA가 이미 쓰고 있다. */}
-            <span className={cn('block text-xs font-semibold mb-1', night ? 'text-[#f6c45f]' : 'tracking-[0.14em] text-ink/85 lg:mb-1.5')}>
+            <span className={cn('block font-semibold mb-1', night ? 'qh-choice-kicker text-[#f6c45f]' : 'text-xs tracking-[0.14em] text-ink/85 lg:mb-1.5')}>
               아이가 고른 대로 이야기가 이어져요
             </span>
             {/* night: 결과 문장은 늘 두 줄 자리 — 세트가 바뀌어도 카드 키가 같다(편집장 «예시들이 같은 크기»). */}
