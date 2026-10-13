@@ -59,7 +59,7 @@ export const L10_COPY = {
   cta: '우리 아이 영어 동화 만들기',
   ctaSub: '미리보기 무료 · 카드 등록 없이 시작',
   page: { play: '들어 보기', pause: '멈추기' },
-  samplesTitle: '이런 영어 동화가 생겨요',
+  samplesTitle: ['이런 영어 동화가', '우리 아이 이름으로 생겨요'],
   samplesSub: '표지를 누르면 책을 넘겨 볼 수 있어요',
   /** [2026-10-13 편집장 «소리 듣기는 얼굴이랑 같이»] 사진 → 그 아이가 주인공인 책 한 쪽 → 들어 보기. 녹음이 «Milly»라 이름은 고정. */
   /* [2026-10-13 편집장 «얼굴·이름 칸과 발음 칸 합치기»] */
@@ -92,7 +92,7 @@ export const L10_COPY = {
   /* [2026-10-13 편집장 «좋은데 복잡 — 특히 모바일»] 한 줄 + 카드(그림 · 질문 · 뜻 · 듣기) + 주제 칩. 책 내용 세 줄·다음 질문은 뺐다. */
   /* [2026-10-13 편집장 «테마 사진 누르면 어떻게 나오는지 · 자기 얘기를 할 수 있게 설계돼 있다고»] */
   /* [피드백 채택 ② 일부] 영어 한 마디가 보이게 — 아이가 영어로 답한다고 단정하지는 않는다. */
-  momLead: ['모험엔 용기, 가족엔 사랑', '테마마다 아이 경험을 묻는 영어 질문이 나와요'],
+  momLead: ['테마마다 아이 경험을 묻는 영어 질문이 나와요'],
   /** [2026-10-13 편집장 «어떤 질문들이 있는지 · 6가지 테마가 용기·배려를 묻게 설계돼 있다»] 실제 영어 대화 카드(`content/talk/en`, 48권)의
       테마별 «아이 자신» 질문 그대로 + 한국어 뜻 + 그 카드의 «어른을 위한 안내»를 한국어로. */
   /* [2026-10-13 편집장 «우정은 나눠 주는 마음인데 질문은 힘들었던 경험 — 테마에 맞게»] 실제 카드(48권) 중 그 주제의 배울 점에 가장 맞는 질문. */
@@ -240,7 +240,7 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
           <div className="qh-l10-talk qh-l10-talk-only" role="tabpanel">
             <div className="qh-l10-talk-card">
               <span className="qh-l10-talk-label">{C.talkLabel} · {C.themeQs[qi].t} 이야기</span>
-              <p className="qh-l10-talk-ask" lang="en">{C.themeQs[qi].q[0]}<br />{C.themeQs[qi].q[1]}</p>
+              <p className="qh-l10-talk-ask" lang="en">{C.themeQs[qi].q[0]} {C.themeQs[qi].q[1]}</p>
               <p className="qh-l10-talk-ko">{C.themeQs[qi].ko}</p>
               <button type="button" className={cn('qh-l10-talk-play', talkPlaying && 'on')} onClick={toggleTalk} aria-pressed={talkPlaying}>
                 {talkPlaying ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}{talkPlaying ? '멈추기' : '들어 보기'}
@@ -274,7 +274,7 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
 
       <section className="qh-sec qh-sky qh-sky-4 qh-l10s" data-seen="samples">
         <div className="qh-wrap">
-          <h2 className="qh-h2">{C.samplesTitle}</h2>
+          <h2 className="qh-h2">{lines(C.samplesTitle)}</h2>
           <p className="qh-body">{C.samplesSub}</p>
           <div className="qh-books">
             {samples.map((b) => (

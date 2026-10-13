@@ -1196,3 +1196,11 @@
 /* [2026-10-13 편집장 «가로 줄이 왼쪽에 붙는다»] 스냅이 첫 카드를 화면 끝에 붙였다 — 스냅 기준을 본문 여백(20px)에 맞춘다. 가격 목록 글자 흰색. */
 @media (max-width: 1023px) { .qh-page .qh-l10-pick6 { scroll-padding-inline: 20px; } .qh-page .qh-l10-pick6::after { content: ""; flex: 0 0 12px; } }
 .qh-page .qh-l10-price li { color: #fff; }
+/* [2026-10-13 편집장 «모바일 섹션 제목은 2줄로»] L10 제목은 폰에서 늘 정해 둔 두 줄 — 넓으면 한 줄로 붙던 것을 막는다. */
+@media (max-width: 1023px) { .qh-page .qh-l10s .qh-h2 .qh-ln { display: block; } }
+/* [2026-10-13 편집장 «테마 카드 글 밑 여백 없이 사진을 더»] 폰: 두 줄 자리(min-height) 비우고 한 줄 · 사진 1:1에 가깝게. */
+@media (max-width: 1023px) {
+  .qh-page .qh-l10-pick6 button { flex-basis: 132px; padding-bottom: 9px; }
+  .qh-page .qh-l10-pick6 button img { aspect-ratio: 1 / 1; }
+  .qh-page .qh-l10-pick6 button small { min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
