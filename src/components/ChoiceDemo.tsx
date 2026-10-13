@@ -79,9 +79,13 @@ const SPEAKER_OUT = 'opacity-0 translate-y-2.5';
  */
 const SETS_BY_LANG: Record<DemoLang, typeof CHOICE_DEMO_SETS> = { ko: CHOICE_DEMO_SETS, en: CHOICE_DEMO_SETS_EN };
 
-export const ChoiceDemo = () => {
+/**
+ * [2026-10-13 편집장 «15분 카드 예시가 별로 — 예전에 만든 실제 시연을 보여 주자»] 영어 랜딩(L10) 15분 카드 안:
+ * `fixedLang`이면 그 언어만 돈다(스위치·자동 교대 없음), `night`이면 밤하늘 카드 위 색으로.
+ */
+export const ChoiceDemo = ({ fixedLang, night = false }: { fixedLang?: DemoLang; night?: boolean } = {}) => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
-  const [lang, setLang] = useState<DemoLang>('ko');
+  const [lang, setLang] = useState<DemoLang>(fixedLang ?? 'ko');
   const [index, setIndex] = useState(0);
   /** 0=초기 1=질문 2=선택지 3=선택됨 4=결과 */
   const [phase, setPhase] = useState(0);
@@ -124,13 +128,13 @@ export const ChoiceDemo = () => {
       // `%`가 마지막 세트 다음을 첫 세트로 감는다 — 멈추는 조건은 없다(위 주석).
       const next = (indexRef.current + 1) % CHOICE_DEMO_SETS.length;
       // 🔴 한 바퀴가 끝나면 언어를 갈아 끼운다 — 세트 수는 두 언어가 같다(스냅샷 테스트가 잠근다).
-      if (next === 0) setLang((l) => (l === 'ko' ? 'en' : 'ko'));
+      if (next === 0 && !fixedLang) setLang((l) => (l === 'ko' ? 'en' : 'ko'));
       indexRef.current = next;
       setIndex(next);
       play();
     }, CYCLE_MS);
     return () => { clear(); clearInterval(cycle); };
-  }, [inView, reduced, restart]);
+  }, [inView, reduced, restart, fixedLang]);
 
   /**
    * 언어를 바꾼다 — **첫 세트부터 다시 편다.** 중간에 갈아타면 «못 본 앞 세트가 다른 언어로
@@ -163,7 +167,7 @@ export const ChoiceDemo = () => {
           한 페이지에서 같은 문법으로 읽힌다. 카드 안에 넣으면 `key` 리마운트마다 스위치까지
           다시 그려져 누른 직후 깜빡인다. 시연 층이 aria-hidden이 아니어서 접근성 제약은 없지만
           같은 이유로 밖이 맞다. */}
-      <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-3" />
+      {!fixedLang && <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-3" />}
       {/* 지면 = **연한 민트**(편집장 2026-08-29: "하얀색 말고, 배경이 초록이니까 여기도 연한 초록으로").
           🔴 알파(`bg-mint/10` 등)로는 이 방향이 안 나온다 — 이 카드는 민트 섹션 **위**에 있어서
              민트를 얹을수록 섹션보다 **어두워진다**(실측: 섹션 rgb(229,239,232) vs mint/10 카드
@@ -172,7 +176,7 @@ export const ChoiceDemo = () => {
              실측 rgb(240,248,244): 섹션보다 밝고(카드로 읽힌다) 흰색과는 거리 20(초록으로 보인다).
           ⚠️ 안쪽 보기 카드는 `bg-card`(흰색) 그대로다 — 초록 지면 위 흰 카드라야 «고를 것»으로 선다.
           하드코딩 값이 아니라 토큰 두 개를 섞는다(DESIGN.md). 글자 대비 11.49:1. */}
-      <div className="bg-[color-mix(in_srgb,hsl(var(--card))_86%,hsl(var(--mint)))] rounded-2xl border border-border shadow-lg p-4 sm:p-[18px] lg:p-6">
+      <div className={night ? 'qh-choice-night rounded-[14px] p-3' : 'bg-[color-mix(in_srgb,hsl(var(--card))_86%,hsl(var(--mint)))] rounded-2xl border border-border shadow-lg p-4 sm:p-[18px] lg:p-6'}>
         {/* aria-live를 쓰지 않는다 — 5.2초마다 전체를 다시 낭독하면 스크린리더 사용자에게
             방해가 된다(WCAG 2.2.2). 내용은 DOM에 그대로 있어 순차 탐색으로 읽을 수 있고,
             reduced-motion에선 애초에 완성 상태로 정지한다. */}
@@ -214,8 +218,10 @@ export const ChoiceDemo = () => {
               className={cn(
                 /* 꼬리는 왼쪽-아래(bl) — 실제 챗 ChatBubble의 AI 버블과 같은 관례다
                    (`rounded-[18px_18px_18px_5px]`). 데모만 다른 모양을 쓰면 어긋난다. */
-                'min-w-0 rounded-[14px] rounded-bl-[4px] bg-sky/30 px-3.5 py-2.5 lg:px-4 lg:py-3',
-                'text-[14.5px] lg:text-[15.5px] leading-snug text-foreground break-keep',
+                'min-w-0 rounded-[14px] rounded-bl-[4px] px-3.5 py-2.5 lg:px-4 lg:py-3',
+                night ? 'bg-white text-[#1c2246] font-bold' : 'bg-sky/30',
+                'text-[14.5px] lg:text-[15.5px] leading-snug break-keep',
+                !night && 'text-foreground',
                 SPEAKER_ENTER,
                 phase >= 1 ? SPEAKER_IN : SPEAKER_OUT,
               )}
@@ -236,7 +242,8 @@ export const ChoiceDemo = () => {
                 <div
                   key={opt.id}
                   className={cn(
-                    'rounded-xl overflow-hidden bg-card border-2 shadow-md',
+                    'rounded-xl overflow-hidden border-2 shadow-md',
+                    night ? 'bg-white/10' : 'bg-card',
                     'transition-all duration-300 ease-out',
                     phase >= 3 && chosen && 'border-primary -translate-y-1 scale-[1.02]',
                     phase >= 3 && !chosen && 'opacity-40 border-transparent',
@@ -260,7 +267,7 @@ export const ChoiceDemo = () => {
                       className="block w-full aspect-square object-cover"
                     />
                   )}
-                  <span className="block px-2 py-1.5 lg:px-2.5 lg:py-2 text-xs lg:text-[13px] leading-snug text-foreground break-keep">
+                  <span className={cn('block px-2 py-1.5 lg:px-2.5 lg:py-2 text-xs lg:text-[13px] leading-snug break-keep', night ? 'text-white font-semibold' : 'text-foreground')}>
                     {opt.label}
                   </span>
                 </div>
@@ -270,7 +277,8 @@ export const ChoiceDemo = () => {
 
           <div
             className={cn(
-              'mt-3.5 rounded-xl bg-muted px-3.5 py-3 lg:mt-6 lg:px-4 lg:py-[18px] transition-all duration-[400ms] ease-out',
+              'mt-3.5 rounded-xl px-3.5 py-3 lg:mt-6 lg:px-4 lg:py-[18px] transition-all duration-[400ms] ease-out',
+              night ? 'bg-white/10' : 'bg-muted',
               phase >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
             )}
           >
@@ -282,10 +290,10 @@ export const ChoiceDemo = () => {
                 ⑶ 라벨 위계를 자간·굵기로(킥커 규격) — 색을 빼도 "이건 설명 라벨"로 읽힌다.
                 코랄을 뺀 건 손실이 아니다: DESIGN.md 코랄 규칙상 이 화면의 vivid 예산은
                 CTA가 이미 쓰고 있다. */}
-            <span className="block text-xs font-semibold tracking-[0.14em] text-ink/85 mb-1 lg:mb-1.5">
+            <span className={cn('block text-xs font-semibold tracking-[0.14em] mb-1 lg:mb-1.5', night ? 'text-[#f6c45f]' : 'text-ink/85')}>
               아이가 고른 대로 이야기가 이어져요
             </span>
-            <span className="block text-sm lg:text-[15px] leading-relaxed text-foreground break-keep">{a.result}</span>
+            <span className={cn('block text-sm lg:text-[15px] leading-relaxed break-keep', night ? 'text-white' : 'text-foreground')}>{a.result}</span>
           </div>
         </div>
       </div>

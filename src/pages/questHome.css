@@ -1263,3 +1263,6 @@
   .qh-page .qh-books .qh-l10-book .qh-l10-cover-t small { font-size: 14.5px; }
 }
 @media (max-width: 1023px) { .qh-page .qh-l10s .qh-books { padding-bottom: 12px; padding-right: 8px; } }
+/* 15분 카드 안 실제 시연(ChoiceDemo night) — 바깥 판(.qh-l10-demo)이 이미 어두워 시연 지면은 투명. */
+.qh-page .qh-choice-night { background: transparent; padding: 0; }
+.qh-page .qh-l10-demo .qh-choice-night img { aspect-ratio: 1 / 1; }

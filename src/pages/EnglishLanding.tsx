@@ -9,6 +9,7 @@
  *       행동 변화는 단정하지 않는다(«궁금해해요» 수준). 소리는 우리 책 낭독(AI 목소리) — «원어민»이라 쓰지 않는다.
  * 만들기 흐름·고정 버튼·머리글은 `QuestHome`이 그대로 쥔다 — 여기는 랜딩 칸만.
  */
+import { ChoiceDemo } from '@/components/ChoiceDemo';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Pause, Play } from 'lucide-react';
 import type { SampleBook } from '@/lib/sampleBooks';
@@ -207,12 +208,7 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
             {/* [2026-10-13 편집장 «샘플을 더 샘플처럼 — A안: 안쪽 판 + 금색 예시 칩»] */}
             <span className="qh-way-demo qh-l10-demo" aria-hidden>
               <span className="qh-l10-demo-chip">예시</span>
-              <span className="qh-way-q"><span lang="en" className="qh-l10-ask">{C.pickAsk}</span></span>
-              <span className="qh-way-cards">
-                <span className="on"><img src="/assets/sample-books/adventure-s3B/p01.webp" alt="" loading="lazy" /><em lang="en" className="qh-l10-pick">{C.pickCards[0]}</em></span>
-                <span><img src="/assets/sample-books/adventure-s3B/p02.webp" alt="" loading="lazy" /><em lang="en" className="qh-l10-pick">{C.pickCards[1]}</em></span>
-              </span>
-              <span className="qh-l10-demo-cap">아이가 그림을 누르면 이야기가 이어져요</span>
+              <ChoiceDemo fixedLang="en" night />
             </span>
           </button>
         </div>
