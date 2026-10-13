@@ -224,7 +224,8 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
         <div className="qh-wrap qh-how">
           <h2 className="qh-h2">{lines(C.momTitle)}</h2>
           <p className="qh-body qh-how-lead">{lines(C.momLead)}</p>
-          {/* 주제 여섯(테마 그림) — 누르면 그 주제의 실제 대화 카드가 아래에 크게. */}
+          {/* [2026-10-13 편집장 «데스크탑: 왼쪽 그림 2×3, 오른쪽 카드»] 폰은 그대로(가로 줄 → 아래 카드). */}
+          <div className="qh-l10-talkrow">
           <div className="qh-l10-pick6" role="tablist" aria-label="주제">
             {C.themeQs.map((x, i) => {
               const th = STORY_THEMES.find((t) => t.value === x.v);
@@ -247,6 +248,7 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
               </button>
               <div className="qh-l10-talk-follow"><small>{C.themeQLearn}</small><em>{C.themeQs[qi].learn}</em></div>
             </div>
+          </div>
           </div>
         </div>
       </section>

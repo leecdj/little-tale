@@ -1209,3 +1209,10 @@
 .qh-name-en.warn { color: var(--qh-gold, #f5c45f); font-weight: 700; }
 /* [2026-10-13 편집장 «모바일 가격 뒤 배경 박스 없애자»] 폰에선 상자 없이 글만 — 본문 여백에 맞춘다. */
 @media (max-width: 1023px) { .qh-page .qh-l10-price { background: none; padding: 4px 0 0; border-radius: 0; } }
+/* [2026-10-13 편집장 «데스크탑 질문 칸: 왼쪽 테마 그림 2×3, 오른쪽 대화 카드»] */
+@media (min-width: 1024px) {
+  .qh-page .qh-l10-talkrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; max-width: 1000px; margin: 0 auto; }
+  .qh-page .qh-l10-talkrow .qh-l10-pick6 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; max-width: none; }
+  .qh-page .qh-l10-talkrow .qh-l10-pick6 button img { aspect-ratio: 16 / 9; }
+  .qh-page .qh-l10-talkrow .qh-l10-talk { margin: 0; max-width: none; }
+}
