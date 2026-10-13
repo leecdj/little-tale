@@ -1266,3 +1266,11 @@
 /* 15분 카드 안 실제 시연(ChoiceDemo night) — 바깥 판(.qh-l10-demo)이 이미 어두워 시연 지면은 투명. */
 .qh-page .qh-choice-night { background: transparent; padding: 0; }
 .qh-page .qh-l10-demo .qh-choice-night img { aspect-ratio: 1 / 1; }
+/* 2D 밀리 — 섹션 제목 오른쪽 한 명(제목과 같은 줄, 글자를 가리지 않게). */
+.qh-page .qh-l10-milli-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.qh-page .qh-l10-milli-row .qh-h2 { margin-bottom: 0; }
+.qh-page .qh-l10-milli { width: 84px; height: auto; flex: none; margin-bottom: -6px; filter: drop-shadow(0 6px 10px #0005); }
+@media (min-width: 1024px) {
+  .qh-page .qh-l10-milli-row { justify-content: center; gap: 18px; }
+  .qh-page .qh-l10-milli { width: 104px; }
+}

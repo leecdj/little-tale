@@ -198,7 +198,8 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
       {/* 두 가지 방법 — [2026-10-13 편집장 «바쁜 날은 1분이 '영어 못해도 괜찮아요' 위에»] 히어로 바로 아래. */}
       <section className="qh-sec qh-sky qh-sky-1 qh-ways qh-l10s" data-seen="ways">
         <div className="qh-wrap">
-          <h2 className="qh-h2">{lines(C.waysTitle)}</h2>
+          {/* [2026-10-13 편집장 «2D 밀리를 아동용으로 귀엽게 — 지난번처럼 여기저기는 말고»] 두 자리만 → 편집장 «오늘 밤 자리만»: 고르기 권유 하나. */}
+          <div className="qh-l10-milli-row"><h2 className="qh-h2">{lines(C.waysTitle)}</h2><img className="qh-l10-milli" src="/characters/milli-stage/04-invite.webp" alt="" aria-hidden /></div>
           <button type="button" className="qh-way qh-way-quick" onClick={() => openQuest('quick')}>
             <span>{C.waysQuick[0] && <small>{C.waysQuick[0]}</small>}<b>{C.waysQuick[1]}</b><em>{C.waysQuick[2]}</em></span>
             <i aria-hidden>›</i>
@@ -207,7 +208,6 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
             <span className="qh-way-head"><span>{C.waysTogether[0] && <small>{C.waysTogether[0]}</small>}<b>{C.waysTogether[1]}</b><em>{C.waysTogether[2]}</em></span><i aria-hidden>›</i></span>
             {/* [2026-10-13 편집장 «샘플을 더 샘플처럼 — A안: 안쪽 판 + 금색 예시 칩»] */}
             <span className="qh-way-demo qh-l10-demo" aria-hidden>
-              <span className="qh-l10-demo-chip">예시</span>
               <ChoiceDemo fixedLang="en" night />
             </span>
           </button>
