@@ -173,12 +173,13 @@ export const QUEST_BACKGROUNDS_EN: Record<string, readonly string[]> = {
 /** ★1 타일 — 테마마다 **아이가 배우는 것**. `\n` = 타일 안 줄바꿈 자리(칩·읽기 도구에서는 띄어쓰기로).(편집장 «무엇을 배우는지 바로 보이게»). 순서 무관, 테마 값으로 찾는다. */
 export const QUEST_LEARN: Record<QuestLang, Record<string, string>> = {
   ko: {
-    adventure: '무서워도\n해 보는 용기',
+    /* [2026-10-13 편집장 «한국판 오리지널 유지 · 10% 축약»] 영어 랜딩 타일과 만들기 ★1이 같은 글을 쓴다. */
+    adventure: '겁나도\n해 보는 용기',
     magic: '친구를\n이해하는 마음',
-    friendship: '먼저\n나눠 주는 마음',
-    family: '사랑한다고\n말하는 법',
-    growth: '넘어져도\n다시 일어나는 힘',
-    nature: '작은 생명을\n아끼는 마음',
+    friendship: '먼저\n나누는 마음',
+    family: '사랑한다\n말하는 법',
+    growth: '넘어져도\n일어나는 힘',
+    nature: '작은 생명\n아끼는 마음',
   },
   en: {
     adventure: 'Courage to\ntry new things',
@@ -216,6 +217,9 @@ export const QUEST_COPY_KO_ENGLISH = {
   pickAskGloss: '깜깜한 동굴 앞이야. 어떻게 할까?',
   pickCards: ['Be brave and go in', 'Go together with the bunny'],
   pickNote: '그림을 눌러 고르면 돼요 · 영어를 몰라도 괜찮아요',
+  /** [2026-10-13 편집장 «가르치고 싶은 마음 말고 주제(모험 등)를 고르게 · '마음'이란 말이 이상»] 만들기 ★1 — 이야기 먼저, 배울 점은 작게. */
+  q1: ['어떤 ', '이야기', '로 만들까요?'],
+  q1cap: '이야기마다 배우는 게 달라요',
   /* 엄마 질문 카드 — 부모가 가르치고 싶은 가치(위로). 실제 영어 책의 카드처럼 질문은 영어, 아래 작게 한국어 뜻. 아이 대답은 A와 같은 지어낸 시연 문안. */
   howTitle: ['다 읽으면', '엄마가 물어볼 질문까지'],
   howCardBody: '가르치고 싶은 마음을 대화 카드로 물어봐요',

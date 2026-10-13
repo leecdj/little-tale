@@ -9,26 +9,17 @@ const store = new Map<string, string>();
 const { readLandingVariant, resetLandingVariantForTest: R } = await import("./landingVariant.ts");
 
 const O = "https://littletale.co.kr";
-test("?lp=e로 들어오면 영어 판, 사이트 안에서 오가면 계속 영어 판", () => {
+test("[L10] 기본은 영어 메인 — 꼬리표만 있어도·직접 입력해도", () => {
   store.clear(); R();
-  assert.equal(readLandingVariant("?src=t8e", "", O), "base");
-  R();
-  assert.equal(readLandingVariant("?lp=e&src=t8e", "https://l.facebook.com/", O), "english");
-  assert.equal(readLandingVariant("", "https://l.facebook.com/", O), "english", "같은 로드 안 화면 이동(referrer는 처음 그대로)");
-  R();
-  assert.equal(readLandingVariant("", O + "/preview/abc", O), "english", "사이트 안에서 새로 로드돼도 그대로");
+  assert.equal(readLandingVariant("?src=t9a", "", O), "english");
+  R(); assert.equal(readLandingVariant("", "", O), "english");
+  R(); assert.equal(readLandingVariant("?lp=e", "https://l.facebook.com/", O), "english", "옛 광고 링크 호환");
 });
 
-test("주소를 직접 치거나 밖에서 들어오면 기본 랜딩으로 되돌린다", () => {
+test("?lp=a는 옛 가치 랜딩 — 사이트 안에서 오가면 유지, 밖에서 들어오면 기본으로", () => {
   store.clear(); R();
-  readLandingVariant("?lp=e", "", O);
-  R(); assert.equal(readLandingVariant("", "", O), "base", "직접 입력(이전 페이지 없음)");
-  R(); assert.equal(readLandingVariant("", O + "/", O), "base", "되돌린 뒤엔 안에서 오가도 기본");
-  R(); readLandingVariant("?lp=e", "", O);
-  R(); assert.equal(readLandingVariant("?src=t7a", "https://l.instagram.com/", O), "base", "다른 광고로 들어옴");
-});
-
-test("다른 lp 값은 기본 판", () => {
-  store.clear(); R();
-  assert.equal(readLandingVariant("?lp=x", "", O), "base");
+  assert.equal(readLandingVariant("?lp=a", "", O), "base");
+  assert.equal(readLandingVariant("", "", O), "base", "같은 로드 안 화면 이동");
+  R(); assert.equal(readLandingVariant("", O + "/preview/x", O), "base", "책 보고 돌아옴");
+  R(); assert.equal(readLandingVariant("", "", O), "english", "주소 직접 입력");
 });

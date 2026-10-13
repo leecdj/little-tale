@@ -25,6 +25,7 @@ import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
 import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_KO_ENGLISH, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
 import { readLandingVariant, type LandingVariant } from '@/lib/landingVariant';
+import { EnglishLanding } from '@/pages/EnglishLanding';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
 import { STORY_THEMES } from '@/lib/storyThemes';
 import { cn } from '@/lib/utils';
@@ -395,7 +396,7 @@ export default function QuestHome() {
       <div className="qh-page" aria-hidden={questOpen} ref={pageRef}>
         <header className="qh-head">
           <div className="qh-head-l">
-            <span className="qh-logo">Little Tale</span>{englishLp && <span className="qh-brandtag" lang="en">{QUEST_COPY_KO_ENGLISH.brandTag}</span>}
+            <span className="qh-logo">Little Tale</span>
             <a className="qh-ig" href={BUSINESS_INFO.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={c.instaAria}>
               <Instagram className="h-5 w-5" strokeWidth={1.75} aria-hidden />
             </a>
@@ -424,6 +425,13 @@ export default function QuestHome() {
           </div>
         </header>
 
+        {englishLp ? (
+          /* [2026-10-13 편집장 «엄마표 영어로 밀어붙이자»] 새 메인 랜딩 L10 — 칸마다 부모 페인포인트 하나(`EnglishLanding`). 옛 가치 랜딩은 `?lp=a`. */
+          <EnglishLanding openQuest={openQuest} openSample={openSample}
+            samples={['adventure-s3B', 'magic-s0B-en', 'magic-s3B-en'].map((id) => SAMPLE_BOOKS.find((b) => b.id === id)).filter((b): b is SampleBook => !!b)}
+/>
+        ) : (
+        <>
         <section className="qh-hero">
           <div className="qh-hero-img">
             <img src={englishLp ? QUEST_COPY_KO_ENGLISH.heroImg : HERO_IMG} alt="" />
@@ -541,6 +549,9 @@ export default function QuestHome() {
           </div>
         </section>
 
+        </>
+        )}
+
         <section className="qh-sec qh-sky qh-sky-6 qh-insta">
           <div className="qh-wrap">
             <a className="qh-insta-card" href={BUSINESS_INFO.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={c.instaAria}>
@@ -557,7 +568,7 @@ export default function QuestHome() {
         {/* 폰: 아래에 늘 붙어 있는 시작 버튼 */}
         <div className="qh-sticky">
           {/* [2026-10-12 편집장 «첫 화면 글이 많다 — 복잡하지 않게»] 안심 한 줄은 큰 버튼 바로 아래(누르기 직전 자리). 15분 설명은 ★3 카드에 있어 폰에선 뺀다. */}
-          <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
+          <button type="button" className="qh-cta" onClick={() => openQuest(englishLp ? null : 'quick')}>{c.cta}<small>{c.ctaSub}</small></button>
           <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('together')}>{c.ctaTogether} ›</button>
         </div>
       </div>
@@ -583,7 +594,10 @@ export default function QuestHome() {
                 <button key={t.value} type="button" className={cn('qh-v', theme === t.value && 'on')} aria-pressed={theme === t.value} tabIndex={tab(1)} onClick={() => pickTheme(t.value)}>
                   <img src={t.image} alt="" decoding="async" />
                   {/* [2026-10-12 편집장 «텍스트 적힌 형식과 배지가 안 예쁘다»] 그림 위에 글을 얹지 않는다 — 그림 아래 카드 칸에 «모험 이야기»(작게) → 배우는 것(굵게). */}
-                  <span className="qh-v-txt"><small className="qh-v-tag">{c.story(themeName(t.value))}</small><em className="qh-learn">{(QUEST_LEARN[lang][t.value] ?? themeName(t.value)).replace('\n', ' ')}</em></span>
+                  {englishLp
+                    /* [2026-10-13] 영어 판 — 이야기 이름이 굵게(아이가 고르는 말), 배울 점은 작게. */
+                    ? <span className="qh-v-txt"><em className="qh-learn">{themeName(t.value)}</em><small className="qh-v-tag">{(QUEST_LEARN[lang][t.value] ?? '').replace('\n', ' ')}</small></span>
+                    : <span className="qh-v-txt"><small className="qh-v-tag">{c.story(themeName(t.value))}</small><em className="qh-learn">{(QUEST_LEARN[lang][t.value] ?? themeName(t.value)).replace('\n', ' ')}</em></span>}
                 </button>
               ))}
             </div>

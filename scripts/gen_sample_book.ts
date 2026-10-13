@@ -168,6 +168,24 @@ const BOOKS: SampleSpec[] = [
     portraitFile: "scripts/assets/sample-milli-fairy.png",
     authorName: "Milly",
   },
+  {
+    /* [2026-10-13 편집장 «영어 샘플 2개 + 한국어는 마지막»] 새 메인(L10 엄마표 영어)용 — 「꼬마 요정을 웃게 할 수 있을까?」(magic-s0B)의
+       **같은 이야기(seed 0 · B)를 영어로**. 본문은 같은 결정론 조립(LLM 0콜), 그림은 magic-s0B 그림을 그대로 쓴다(장면이 같다).
+       ⚠️ 맨 뒤에 둔다 — 옛 랜딩(A)은 앞 3권(`slice(0, 3)`)만 진열한다. */
+    id: "magic-s0B-en", theme: "magic" as StoryTheme, seed: 0, pick: "B", language: "en",
+    styleIdx: 0, world: "human", titleIdx: 0, coverPage: 3,
+    hero: { name: "Milly", type: "child", typeKo: "어린이", signatureItem: "노란 우비", accentColor: "노랑" },
+    portraitFile: "scripts/assets/sample-milli-raincoat.png",
+    authorName: "Milly",
+  },
+  {
+    /* [2026-10-13 편집장 «샘플책을 영어 3권»] 「성 꼭대기의 아기 별」(magic-s3B)의 같은 이야기(seed 3 · B)를 영어로. 그림은 magic-s3B 그대로. 맨 뒤(옛 랜딩 앞 3권 불변). */
+    id: "magic-s3B-en", theme: "magic" as StoryTheme, seed: 3, pick: "B", language: "en",
+    styleIdx: 0, world: "human", titleIdx: 1, coverPage: 2,
+    hero: { name: "Milly", type: "cat", typeKo: "고양이", signatureItem: "고양이 귀 머리띠", accentColor: "주황" },
+    portraitFile: "scripts/assets/sample-milli-cat.png",
+    authorName: "Milly",
+  },
 ];
 
 const argv = process.argv.slice(2);

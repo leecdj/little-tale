@@ -14,10 +14,12 @@ import { STORYBOOK_PAGE_COUNT, COVER_SOURCE_PAGE } from "./storyConstants.ts";
 const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(here, "..", "..", "public");
 
-test("샘플북은 한국어 2권 + 영어 1권이다 (편집장 결정 2-A)", () => {
-  assert.equal(SAMPLE_BOOKS.length, 3);
+test("샘플북은 한국어 2권 + 영어 3권이다 (2-A + 2026-10-13 새 메인 영어 3권)", () => {
+  assert.equal(SAMPLE_BOOKS.length, 5);
   assert.equal(SAMPLE_BOOKS.filter((b) => b.language === "ko").length, 2);
-  assert.equal(SAMPLE_BOOKS.filter((b) => b.language === "en").length, 1);
+  assert.equal(SAMPLE_BOOKS.filter((b) => b.language === "en").length, 3);
+  // 옛 랜딩(A)은 앞 3권만 진열한다 — 영어 두 번째 권은 맨 뒤여야 A가 안 바뀐다.
+  assert.deepEqual(SAMPLE_BOOKS.slice(3).map((b) => b.id), ["magic-s0B-en", "magic-s3B-en"]);
 });
 
 test("세 권이 한 아이를 다른 옷으로 세운다 — 주인공 의상·테마/언어가 겹치지 않는다 (2026-10-10 판정)", () => {
@@ -152,6 +154,8 @@ test("coverPage 우회는 편집장이 지정한 권뿐 — 나머지는 라이�
   //    나머지 둘(magic-s0A·family-s0A)은 지금 랜딩에 안 걸리는 로테이션 예비라 5쪽 그대로 둔다.
   const OVERRIDDEN: Record<string, number> = {
     "magic-s3B": 2, "magic-s0B": 3, "adventure-s3B": 8,
+    // [2026-10-13] 새 메인 영어판 — 원본 한국어 권과 같은 표지 쪽.
+    "magic-s3B-en": 2,
     "magic-s0A": 5, "family-s0A": 5,
   };
   for (const b of SAMPLE_BOOKS) {
