@@ -155,14 +155,21 @@ export function AdTestsPanel({ meta, sources }: { meta: MetaAdRow[] | null; sour
                             <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">광고비 <b className="text-foreground">{won(c.col.spend)}</b> · 클릭 {c.col.counts.clicks} · 방문 {c.col.counts.visits} · 결제 {c.col.counts.paid}</p>
                           </div>
                         </div>
-                        <div className="mt-2 grid grid-cols-[4.5rem_1fr] items-center gap-x-2 gap-y-1 text-xs">
-                          {METRICS.map((m) => (
-                            <div key={m.key} className="contents">
-                              <span className="text-muted-foreground">{m.label}</span>
-                              {c.col.joined ? <CostBar value={costPer(c.col, m.key)} max={max[m.key]} /> : <span className="text-muted-foreground">꼬리표가 방문 기록에 없어요</span>}
-                            </div>
-                          ))}
-                        </div>
+                        {/* 아직 들어온 사람이 없으면 막대 네 줄 대신 한 줄. */}
+                        {c.col.joined && c.col.counts.visits > 0 ? (
+                          <div className="mt-2 grid grid-cols-[4.5rem_1fr] items-center gap-x-2 gap-y-1 text-xs">
+                            {METRICS.map((m) => (
+                              <div key={m.key} className="contents">
+                                <span className="text-muted-foreground">{m.label}</span>
+                                <CostBar value={costPer(c.col, m.key)} max={max[m.key]} />
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-xs text-muted-foreground break-keep">
+                            {c.col.spend <= 0 ? "아직 광고비 0원 — 메타가 막 내보내기 시작했거나 검토 중이에요." : c.col.src ? `아직 «${c.col.src}» 꼬리표로 들어온 방문이 없어요.` : "링크에 꼬리표(?src=)가 없어 우리 숫자와 못 이어요."}
+                          </p>
+                        )}
                       </div>
                     ))}
                   </div>

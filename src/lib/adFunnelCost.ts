@@ -62,7 +62,8 @@ export function buildAdColumns(meta: readonly MetaAdRow[], sources: readonly Sou
   const bySrc = new Map<string, AdColumn & { names: string[] }>();
   const loose: AdColumn[] = [];
   for (const m of meta) {
-    if (m.spend <= 0 && m.impressions <= 0) continue;
+    /* 돈 안 쓴 줄은 빼되, 막 켰거나 검토 중인 광고는 남긴다(관리자 «새 광고가 안 보인다»). */
+    if (m.spend <= 0 && m.impressions <= 0 && !/^(ACTIVE|.*PENDING.*|IN_PROCESS|PREAPPROVED)$/.test(m.info?.status ?? '')) continue;
     if (!m.src) {
       const counts = zero(); counts.impressions = m.impressions; counts.clicks = m.clicks;
       loose.push({ key: `ad:${m.adId}`, title: m.adName, names: [m.adName], info: m.info ?? null, campaign: m.campaignName, adset: m.adsetName, src: null, spend: m.spend, revenue: 0, joined: false, counts });

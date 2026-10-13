@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { srcFromAd, derived, toRow, adInfoFrom, linkOf } from "./metaAds.ts";
+import { srcFromAd, derived, toRow, adInfoFrom, linkOf, liveAdsWithoutInsights } from "./metaAds.ts";
 
 test("꼬리표는 url_tags 먼저, 없으면 링크에서", () => {
   assert.equal(srcFromAd("src=t4a&utm_source=fb", "https://littletale.co.kr/?src=zzz"), "t4a");
@@ -41,4 +41,17 @@ test("[2026-10-13] 소재 정보 — 영상·랜딩 판(lp)·문구·상태, 메
   const r = toRow({ ad_id: "2", spend: "1" }, new Map(), new Map([["2", i]]));
   assert.equal(r.info?.format, "carousel");
   assert.equal(toRow({ ad_id: "3" }, new Map()).info, null);
+});
+
+test("막 켠·검토 중 광고는 성과가 없어도 광고비 0 줄로 — 꺼진 옛 광고·이미 있는 광고는 빼고", () => {
+  const ads = [
+    { id: "1", name: "L10 · a · t9a", effective_status: "ACTIVE", adset: { name: "세트" }, campaign: { name: "캠페인" } },
+    { id: "2", name: "L10 · b · t9b", effective_status: "PENDING_REVIEW" },
+    { id: "3", name: "T6", effective_status: "PAUSED" },
+    { id: "4", name: "L10 · c · t9c", effective_status: "ACTIVE" },
+  ];
+  const out = liveAdsWithoutInsights(ads, new Set(["4"]));
+  assert.deepEqual(out.map((r) => r.ad_id), ["1", "2"]);
+  assert.equal(out[0].adset_name, "세트");
+  assert.equal(out[0].spend, "0");
 });

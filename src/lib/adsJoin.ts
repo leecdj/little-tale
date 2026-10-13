@@ -17,7 +17,8 @@ export function joinRows(meta: MetaAdRow[], sources: SourceFunnelRow[]): Joined[
   const bySrc = new Map<string, Joined>();
   const loose: Joined[] = [];
   for (const m of meta) {
-    if (m.spend <= 0 && m.impressions <= 0) continue;
+    /* 돈 안 쓴 줄은 빼되, 막 켰거나 검토 중인 광고는 남긴다(관리자 «새 광고가 안 보인다»). */
+    if (m.spend <= 0 && m.impressions <= 0 && !/^(ACTIVE|.*PENDING.*|IN_PROCESS|PREAPPROVED)$/.test(m.info?.status ?? '')) continue;
     if (!m.src) {
       loose.push({ key: m.adId, names: [m.adName], src: null, spend: m.spend, impressions: m.impressions, clicks: m.clicks, visits: 0, start: 0, paid: 0, revenue: 0 });
       continue;

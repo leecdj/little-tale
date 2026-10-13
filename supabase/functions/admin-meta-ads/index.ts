@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { fetchWithTimeout } from "../_shared/fetchWithTimeout.ts";
-import { adInfoFrom, linkOf, srcFromAd, toRow, type AdInfo, type MetaAdObject } from "../_shared/metaAds.ts";
+import { adInfoFrom, linkOf, liveAdsWithoutInsights, srcFromAd, toRow, type AdInfo, type MetaAdObject } from "../_shared/metaAds.ts";
 
 /**
  * admin-meta-ads — 관리자 «광고» 탭의 메타 광고 숫자(광고비·노출·도달·링크 클릭). **읽기 전용**.
@@ -52,7 +52,7 @@ serve(async (req) => {
     });
     const adsUrl = `${GRAPH}/${account}/ads?` + new URLSearchParams({
       /* [2026-10-13] 광고 종류·소재 문구·썸네일·상태도 — 관리자 «광고»에서 무슨 광고인지 한눈에. */
-      fields: "id,name,effective_status,created_time,creative.thumbnail_width(240).thumbnail_height(240){thumbnail_url,image_url,object_type,video_id,title,body,url_tags,asset_feed_spec{titles,bodies,link_urls,videos},object_story_spec{link_data{link,message,name,child_attachments},video_data{message,title,image_url,call_to_action{value{link}}}}}",
+      fields: "id,name,effective_status,created_time,adset{name},campaign{name},creative.thumbnail_width(240).thumbnail_height(240){thumbnail_url,image_url,object_type,video_id,title,body,url_tags,asset_feed_spec{titles,bodies,link_urls,videos},object_story_spec{link_data{link,message,name,child_attachments},video_data{message,title,image_url,call_to_action{value{link}}}}}",
       limit: "200",
     });
     const [insRes, adsRes] = await Promise.all([
@@ -69,16 +69,20 @@ serve(async (req) => {
     const ins = await insRes.json() as { data?: Record<string, unknown>[] };
     const srcByAd = new Map<string, string | null>();
     const infoByAd = new Map<string, AdInfo>();
+    let adObjs: MetaAdObject[] = [];
     if (adsRes.ok) {
       const ads = await adsRes.json() as { data?: MetaAdObject[] };
-      for (const a of ads.data ?? []) {
+      adObjs = ads.data ?? [];
+      for (const a of adObjs) {
         srcByAd.set(a.id, srcFromAd(a.creative?.url_tags ?? null, linkOf(a.creative)));
         infoByAd.set(a.id, adInfoFrom(a));
       }
     } else {
       console.warn("[admin-meta-ads] ads status", adsRes.status, "— 꼬리표 없이 돌려준다");
     }
-    const rows = (ins.data ?? []).map((r) => toRow(r, srcByAd, infoByAd));
+    const insRows = ins.data ?? [];
+    const seen = new Set(insRows.map((r) => String(r.ad_id ?? "")));
+    const rows = [...insRows, ...liveAdsWithoutInsights(adObjs, seen)].map((r) => toRow(r, srcByAd, infoByAd));
     return successResponse({ since, until, rows });
   } catch (e) {
     console.error("[admin-meta-ads] 예외", e instanceof Error ? e.name : "unknown");

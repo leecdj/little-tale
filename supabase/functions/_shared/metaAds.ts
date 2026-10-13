@@ -48,7 +48,7 @@ type Creative = {
     video_data?: { message?: string; title?: string; image_url?: string; call_to_action?: { value?: { link?: string } } };
   };
 };
-export type MetaAdObject = { id: string; name?: string; effective_status?: string; created_time?: string; creative?: Creative };
+export type MetaAdObject = { id: string; name?: string; effective_status?: string; created_time?: string; creative?: Creative; adset?: { name?: string }; campaign?: { name?: string } };
 
 const clip = (v: unknown, n: number): string | null => {
   if (typeof v !== "string") return null;
@@ -115,4 +115,16 @@ export function toRow(ins: Record<string, unknown>, srcByAd: Map<string, string 
     clicks: num(ins.inline_link_clicks),
     info: infoByAd?.get(adId) ?? null,
   };
+}
+
+/**
+ * [2026-10-13 편집장 «새 광고 켰는데 admin에서 안 보인다»] 성과(insights)는 돈을 쓴 광고만 돌려준다 —
+ * 막 켰거나 검토 중인 광고는 빠진다. 그런 광고를 광고비 0인 줄로 채워 넣을 insights 모양을 만든다.
+ * 켜짐·검토 중만(꺼진 옛 광고는 다시 끌어오지 않는다).
+ */
+export function liveAdsWithoutInsights(ads: readonly MetaAdObject[], insightAdIds: ReadonlySet<string>): Record<string, unknown>[] {
+  const live = (s?: string) => s === "ACTIVE" || /PENDING|IN_PROCESS|PREAPPROVED/.test(s ?? "");
+  return ads
+    .filter((a) => a.id && !insightAdIds.has(a.id) && live(a.effective_status))
+    .map((a) => ({ ad_id: a.id, ad_name: a.name ?? "", adset_name: a.adset?.name ?? "", campaign_name: a.campaign?.name ?? "", spend: "0", impressions: "0", reach: "0", inline_link_clicks: "0" }));
 }

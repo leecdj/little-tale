@@ -30,11 +30,37 @@ function Bar({ value, max, color }: { value: number; max: number; color: string 
 export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; sources: SourceFunnelRow[] }) {
   const ours = sources.filter((s) => channelOf(s.source, s.first_seen) !== "direct").sort((a, b) => b.visits - a.visits);
 
+  const oursList = (
+      <div>
+        <p className="mb-2 text-sm font-bold text-foreground">링크 꼬리표별 우리 숫자 <span className="font-normal text-muted-foreground">· 방문 많은 순</span></p>
+        <ul className="space-y-2">
+          {(() => {
+            const maxV = Math.max(0, ...ours.map((s) => s.visits));
+            return ours.map((s) => (
+              <li key={s.source} className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 text-xs sm:grid-cols-[7rem_1fr_16rem]">
+                <span className="truncate font-bold text-foreground" title={s.source}>{s.source}</span>
+                <Bar value={s.visits} max={maxV} color="hsl(var(--chart-2))" />
+                <span className="col-span-2 tabular-nums text-muted-foreground sm:col-span-1">
+                  방문 <b className="text-foreground">{num(s.visits)}</b> · 시작 {num(s.start)} ({ratePct(s.start, s.visits) ?? "—"}%) · 결제 <b className="text-foreground">{num(s.paid)}</b> · {won(s.revenue)}
+                </span>
+              </li>
+            ));
+          })()}
+          {ours.length === 0 && <li className="text-sm text-muted-foreground">이 구간에 꼬리표 달린 방문이 없어요.</li>}
+        </ul>
+      </div>
+  );
+
   return (
     <div className="space-y-5">
       <AdTestsPanel meta={meta?.status === "ok" ? meta.rows : null} sources={sources} />
+      {/* [2026-10-13 편집장 «광고 성과 탭이 보기 어렵다»] 같은 광고가 세 번(비교 카드·단계 표·광고별 목록) 나왔다 —
+          위 카드만 펼치고, 자세한 숫자는 접어 둔다(메타 연결 오류 안내는 접지 않는다). */}
       {meta?.status === "ok" ? (
-        (() => {
+        <details className="rounded-2xl border border-border bg-card px-4 py-3">
+          <summary className="cursor-pointer text-sm font-bold text-foreground">자세한 숫자 보기 <span className="font-normal text-muted-foreground">· 노출·클릭·CPM · 단계별 표 · 광고별 · 꼬리표별</span></summary>
+          <div className="mt-4 space-y-5">
+        {(() => {
           const rows = joinRows(meta.rows, sources);
           const { spend, impressions: imp, clicks: clk, paid, revenue: rev } = adTotals(rows);
           const maxSpend = Math.max(0, ...rows.map((r) => r.spend));
@@ -86,7 +112,10 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
               </ul>
             </>
           );
-        })()
+        })()}
+            {oursList}
+          </div>
+        </details>
       ) : (
         <div className="rounded-2xl border border-dashed border-border bg-card px-4 py-4 text-sm leading-relaxed text-muted-foreground break-keep">
           {meta?.status === "meta_auth"
@@ -99,24 +128,7 @@ export function AdsPanel({ meta, sources }: { meta: MetaAdsResult | null; source
         </div>
       )}
 
-      <div>
-        <p className="mb-2 text-sm font-bold text-foreground">링크 꼬리표별 우리 숫자 <span className="font-normal text-muted-foreground">· 방문 많은 순</span></p>
-        <ul className="space-y-2">
-          {(() => {
-            const maxV = Math.max(0, ...ours.map((s) => s.visits));
-            return ours.map((s) => (
-              <li key={s.source} className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 text-xs sm:grid-cols-[7rem_1fr_16rem]">
-                <span className="truncate font-bold text-foreground" title={s.source}>{s.source}</span>
-                <Bar value={s.visits} max={maxV} color="hsl(var(--chart-2))" />
-                <span className="col-span-2 tabular-nums text-muted-foreground sm:col-span-1">
-                  방문 <b className="text-foreground">{num(s.visits)}</b> · 시작 {num(s.start)} ({ratePct(s.start, s.visits) ?? "—"}%) · 결제 <b className="text-foreground">{num(s.paid)}</b> · {won(s.revenue)}
-                </span>
-              </li>
-            ));
-          })()}
-          {ours.length === 0 && <li className="text-sm text-muted-foreground">이 구간에 꼬리표 달린 방문이 없어요.</li>}
-        </ul>
-      </div>
+      {meta?.status !== "ok" && oursList}
     </div>
   );
 }
