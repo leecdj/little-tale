@@ -271,7 +271,7 @@ export const ChoiceDemo = ({ fixedLang, night = false }: { fixedLang?: DemoLang;
                       className="block w-full aspect-square object-cover"
                     />
                   )}
-                  <span title={night ? txt(opt.label) : undefined} className={cn('block px-2 py-1.5 lg:px-2.5 lg:py-2 text-xs lg:text-[13px] leading-snug', night ? 'text-white font-semibold whitespace-nowrap overflow-hidden text-ellipsis' : 'text-foreground break-keep')}>
+                  <span title={night ? txt(opt.label) : undefined} className={cn('block px-2 py-1.5 lg:px-2.5 lg:py-2 text-xs lg:text-[13px] leading-snug', night ? 'qh-choice-label text-white font-semibold' : 'text-foreground break-keep')}>
                     {txt(opt.label)}
                   </span>
                 </div>

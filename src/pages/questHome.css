@@ -1291,3 +1291,10 @@
 .qh-page .qh-l10-demo .qh-choice-night img { aspect-ratio: 4 / 3; }
 .qh-page .qh-l10-demo .qh-choice-night .whitespace-nowrap { font-size: 11.5px; }
 @media (min-width: 1024px) { .qh-page .qh-l10-demo .qh-choice-night .whitespace-nowrap { font-size: 12.5px; } }
+/* [2026-10-13 편집장 «잘리면 안 된다 — 선택지 라벨은 줄바꿈, 모든 카드·결과 칸이 같은 키로»] 자르지 않고 가장 긴 예시에 맞춘 자리를 늘 비워 둔다. */
+.qh-page .qh-l10-demo .qh-choice-label { font-size: 12px; line-height: 1.35; min-height: calc(1.35em * var(--lbl-lines, 2)); white-space: normal; overflow: visible; }
+.qh-page .qh-choice-result { -webkit-line-clamp: unset; display: block; overflow: visible; min-height: calc(1.45em * var(--res-lines, 2)); }
+/* 라벨 min-height는 안쪽 여백(위아래 6px)을 더해 «글 두 줄» 자리 · 아주 좁은 폰(<380)은 결과 세 줄 자리. */
+.qh-page .qh-l10-demo .qh-choice-label { min-height: calc(1.35em * 2 + 12px); }
+@media (max-width: 379px) { .qh-page .qh-l10-demo .qh-choice-label { font-size: 11.5px; } .qh-page .qh-choice-result { min-height: calc(1.45em * 3); } }
+@media (min-width: 1024px) { .qh-page .qh-l10-demo .qh-choice-label { min-height: calc(1.35em + 16px); } }
