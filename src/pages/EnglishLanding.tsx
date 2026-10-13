@@ -60,7 +60,6 @@ export const L10_COPY = {
   ctaSub: '미리보기 무료 · 카드 등록 없이 시작',
   page: { play: '들어 보기', pause: '멈추기' },
   samplesTitle: ['이런 영어 동화가', '우리 아이 이름으로 생겨요'],
-  samplesSub: '표지를 누르면 책을 넘겨 볼 수 있어요',
   /** [2026-10-13 편집장 «소리 듣기는 얼굴이랑 같이»] 사진 → 그 아이가 주인공인 책 한 쪽 → 들어 보기. 녹음이 «Milly»라 이름은 고정. */
   /* [2026-10-13 편집장 «얼굴·이름 칸과 발음 칸 합치기»] */
   listenTitle: ['영어 못해도 괜찮아요', '책이 읽어 줘요'],
@@ -278,7 +277,6 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
       <section className="qh-sec qh-sky qh-sky-4 qh-l10s" data-seen="samples">
         <div className="qh-wrap">
           <h2 className="qh-h2">{lines(C.samplesTitle)}</h2>
-          <p className="qh-body">{C.samplesSub}</p>
           <div className="qh-books">
             {samples.map((b) => (
               <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={`${b.title} 넘겨 보기`}>
