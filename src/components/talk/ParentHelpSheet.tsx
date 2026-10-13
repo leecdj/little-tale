@@ -5,12 +5,15 @@ import { CornerDownRight, X } from "lucide-react";
 import { fillHero } from "@/lib/talk/fillHero";
 import type { TalkFollow } from "@/lib/talk/talkTypes";
 import { cn } from "@/lib/utils";
+import { koOf, FOLLOW_WHEN_KO } from "@/content/talk/en/ko";
 
 export interface ParentHelpSheetProps {
   open: boolean;
   onClose: () => void;
   learn: string;
   why: string;
+  /** 책 언어 — 영어면 칩 라벨 한국어 · 다음 질문 아래 한국어 뜻(`TalkPage`와 같은 규칙). */
+  lang?: string;
   follow: readonly [TalkFollow, TalkFollow, TalkFollow];
   picked: number | null;
   onPick: (i: number) => void;
@@ -41,7 +44,8 @@ export interface ParentHelpSheetProps {
  * 하고, ② 테스트는 **포털 위치**(부모가 `document.body`)를 단언한다 — 포털이 사라지면 빨개지는
  * 자리로 자[尺]를 옮긴 것이다(`ParentHelpSheet.test.tsx`).
  */
-export function ParentHelpSheet({ open, onClose, learn, why, follow, picked, onPick, heroName }: ParentHelpSheetProps) {
+export function ParentHelpSheet({ open, onClose, learn, why, follow, picked, onPick, heroName, lang }: ParentHelpSheetProps) {
+  const en = lang === "en";
   // 뒤로가기·ESC로도 닫힌다(어른이 닫는 길) — WordArtZoom과 같은 이유.
   useEffect(() => {
     if (!open) return;
@@ -140,14 +144,16 @@ export function ParentHelpSheet({ open, onClose, learn, why, follow, picked, onP
                   picked === i && "ring-2 ring-primary",
                 )}
               >
-                {f.when}
+                {en ? FOLLOW_WHEN_KO[f.when] ?? f.when : f.when}
               </button>
             ))}
           </div>
           {picked !== null && (
             <div data-testid="talk-follow" aria-live="polite" className="flex items-start gap-2 px-1 break-keep text-sm text-foreground">
               <CornerDownRight aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-              <span>{fillHero(follow[picked].say, heroName)}</span>
+              <span>{fillHero(follow[picked].say, heroName)}
+                {en && koOf(follow[picked].say) && <span className="block text-[0.85em] text-muted-foreground">{koOf(follow[picked].say)}</span>}
+              </span>
             </div>
           )}
         </div>

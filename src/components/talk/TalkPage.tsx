@@ -9,6 +9,7 @@ import { fillHero, lineToText } from "@/lib/talk/fillHero";
 import type { TalkItem, TalkLine } from "@/lib/talk/talkTypes";
 import { cn } from "@/lib/utils";
 import { ParentHelpSheet } from "./ParentHelpSheet";
+import { koOf, FOLLOW_WHEN_KO } from "@/content/talk/en/ko";
 
 export interface TalkPageProps {
   item: TalkItem;
@@ -88,7 +89,9 @@ export function Lines({ lines, heroName, className }: { lines: readonly TalkLine
  */
 export function talkPageCopy(lang: TalkPageProps["lang"]) {
   return lang === "en"
-    ? { milli: "Milli", help: "A note for grown-ups", learn: "What you learn", why: "Why ask this", mark: TALK_LABEL_EN, read: "Read to me" }
+    /* [2026-10-13 편집장 «영어 책 대화 카드에 한국어 뜻 — 한국 부모가 읽는다»] 아이가 보는 말(밀리·질문)은 영어,
+       부모가 읽는 자리(도움말·칩)는 한국어 — 랜딩 «부모에게 하는 말은 한국어» 규칙과 같다. */
+    ? { milli: "Milli", help: "부모님을 위한 도움말", learn: "알 수 있는 것", why: "묻는 이유", mark: TALK_LABEL_EN, read: "Read to me" }
     : { milli: "밀리", help: "부모님을 위한 도움말", learn: "알 수 있는 것", why: "묻는 이유", mark: TALK_LABEL, read: "읽어줄게" };
 }
 
@@ -139,6 +142,13 @@ export function TalkPage({ item, heroName, lang, position, total, roomy, narrow,
    *    그때 보여야 할 것은 「눌러도 안 나는 버튼」이 아니라 「버튼이 없는 지면」이다.
    */
   const canRead = !!tts.storyId;
+  /** 영어 책 — 질문 아래 한국어 뜻, 도움말·칩·다음 질문도 한국어(원문 영어는 다음 질문에 함께). 사전에 없으면 영어 그대로. */
+  const en = lang === "en";
+  const askKo = en ? item.ask.map((ln) => koOf(lineToText(ln, heroName))).filter(Boolean).join(" ") : "";
+  const learnText = en ? koOf(item.help.learn) ?? item.help.learn : item.help.learn;
+  const whyText = en ? koOf(item.help.why) ?? item.help.why : item.help.why;
+  const whenLabel = (w: string) => (en ? FOLLOW_WHEN_KO[w] ?? w : w);
+  const followKo = (say: string) => (en ? koOf(say) : null);
 
   return (
     <div
@@ -235,6 +245,9 @@ export function TalkPage({ item, heroName, lang, position, total, roomy, narrow,
           >
             <Lines lines={item.ask} heroName={heroName} />
           </div>
+          {askKo && (
+            <p data-testid="talk-ask-ko" className={cn("m-0 px-1 break-keep text-muted-foreground", phone ? "text-[12.5px] leading-snug" : "text-[13.5px] leading-normal")}>{askKo}</p>
+          )}
           {/* `size="sm"`의 기본 `h-9`(36px) 위에 `min-h-[44px]`를 더 얹는다 — 겹친 선언처럼 보이지만
               우선순위가 있다: `min-height`가 `height`를 이긴다(CSS가 자유 치수를 고를 수 있을 때
               min이 하한을 쳐 올린다). 그래서 실제 알약은 44px — 터치 타깃 하한(R10). `h-9`만 지우면
@@ -265,7 +278,7 @@ export function TalkPage({ item, heroName, lang, position, total, roomy, narrow,
              🔴 이 블록은 roomy(≥480)에서만 산다 — 건드리지 않는다(위 주석). */
           <div data-testid="talk-help-body" className={cn("flex flex-col", phone ? "gap-2" : "gap-1")}>
             <div className="animate-pop motion-reduce:animate-none flex flex-col px-1">
-              {([[T.learn, item.help.learn], [T.why, item.help.why]] as const).map(([lbl, text], i) => (
+              {([[T.learn, learnText], [T.why, whyText]] as const).map(([lbl, text], i) => (
                 <div key={lbl} className={cn("grid grid-cols-[5.4em_1fr] items-start gap-x-3.5", phone ? "py-[5px]" : "py-[3px]", i > 0 && "border-t border-border/70")}>
                   <span className="pt-[3px] text-xs font-semibold tracking-wide text-muted-foreground">{lbl}</span>
                   <p className={cn("m-0 break-keep leading-normal text-foreground", phone ? "text-[13px]" : "text-[13.5px]")}>{text}</p>
@@ -276,14 +289,16 @@ export function TalkPage({ item, heroName, lang, position, total, roomy, narrow,
               {item.follow.map((f, i) => (
                 <button key={f.when} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)}
                   className={cn("min-h-[44px] rounded-full border border-border/60 bg-card font-semibold text-foreground transition-transform active:scale-[0.96]", phone ? "px-2.5 text-[13px]" : "px-3.5 text-sm", picked === i && "ring-2 ring-primary")}>
-                  {f.when}
+                  {whenLabel(f.when)}
                 </button>
               ))}
             </div>
             {picked !== null && (
               <div data-testid="talk-follow" aria-live="polite" className={cn("flex items-start gap-2 px-1 break-keep text-foreground", phone ? "text-sm" : "text-base")}>
                 <CornerDownRight aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                <span>{fillHero(item.follow[picked].say, heroName)}</span>
+                <span>{fillHero(item.follow[picked].say, heroName)}
+                  {followKo(item.follow[picked].say) && <span className="block text-[0.85em] text-muted-foreground">{followKo(item.follow[picked].say)}</span>}
+                </span>
               </div>
             )}
           </div>
@@ -293,8 +308,9 @@ export function TalkPage({ item, heroName, lang, position, total, roomy, narrow,
         <ParentHelpSheet
           open={open}
           onClose={() => setOpen(false)}
-          learn={item.help.learn}
-          why={item.help.why}
+          learn={learnText}
+          why={whyText}
+          lang={lang}
           follow={item.follow}
           picked={picked}
           onPick={setPicked}
