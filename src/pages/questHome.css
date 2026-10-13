@@ -1249,3 +1249,17 @@
   .qh-page .qh-books .qh-l10-book .qh-l10-cover-t b { font-size: 21px; }
   .qh-page .qh-books .qh-l10-book .qh-l10-cover-t small { font-size: 14px; }
 }
+/* [2026-10-13 편집장 «제목·written by가 책 속 같고 책 모양 모서리가 이상»] 진짜 표지처럼: 왼쪽 책등 · 오른쪽 종이 단면 ·
+   제목은 가운데 위(표지 활자) · 지은이는 가운데 아래(작은 대문자). 모서리는 책등 쪽 2px, 바깥 8px로 한 모양. */
+.qh-page .qh-books .qh-l10-book { position: relative; border-radius: 2px 8px 8px 2px; }
+.qh-page .qh-books .qh-l10-book img { border-radius: 2px 8px 8px 2px; box-shadow: 3px 3px 0 #f4ecdc, 6px 6px 0 #dccfb3, 0 18px 30px #0009; }
+.qh-page .qh-books .qh-l10-book::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: 7%; border-radius: 2px 0 0 2px; background: linear-gradient(90deg, #0000004d 0%, #ffffff2e 55%, #00000026 100%); pointer-events: none; }
+.qh-page .qh-books .qh-l10-book .qh-l10-cover-t { z-index: 2; border-radius: 2px 8px 8px 2px; align-items: center; text-align: center; padding: 12px 10px 10px 16px; background: linear-gradient(180deg, #000000a6 0%, #00000055 26%, #0000 46%, #0000 76%, #0000008c 100%); }
+.qh-page .qh-books .qh-l10-book .qh-l10-cover-t b { font-size: 14px; letter-spacing: .01em; line-height: 1.18; }
+.qh-page .qh-books .qh-l10-book .qh-l10-cover-t small { font-style: normal; font-variant: small-caps; letter-spacing: .08em; font-size: 11px; }
+@media (min-width: 1024px) {
+  .qh-page .qh-books .qh-l10-book .qh-l10-cover-t { padding: 18px 18px 16px 26px; }
+  .qh-page .qh-books .qh-l10-book .qh-l10-cover-t b { font-size: 22px; }
+  .qh-page .qh-books .qh-l10-book .qh-l10-cover-t small { font-size: 14.5px; }
+}
+@media (max-width: 1023px) { .qh-page .qh-l10s .qh-books { padding-bottom: 12px; padding-right: 8px; } }
