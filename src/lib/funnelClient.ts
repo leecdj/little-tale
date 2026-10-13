@@ -45,6 +45,7 @@ export type ClientFunnelStage =
   | 'landing_seen_problem'
   | 'landing_seen_how'
   | 'landing_seen_price'
+  | 'landing_seen_ways'
   /** [2026-10-09 정합 감사] 10초 머묾 또는 첫 화면 아래로 스크롤 — 서버 `clientFunnelStages.ts`의 같은 블록 주석. */
   | 'landing_engaged'
   /** [2026-10-09] 샘플 동화책을 열었다. */

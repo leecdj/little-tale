@@ -53,6 +53,8 @@ export const CLIENT_FUNNEL_STAGES = [
   "landing_seen_problem",
   "landing_seen_how",
   "landing_seen_price",
+  /** [2026-10-13 L10] «바쁜 날은 1분, 주말엔 아이와 15분» 두 방법 칸. */
+  "landing_seen_ways",
   /**
    * [2026-10-09 데이터 정합 감사] 랜딩 **안쪽**의 세 칸 — 방문과 시작 버튼 사이가 통째로 비어 있었다.
    * 광고 방문 99%가 시작을 안 누르는데, «바로 나갔나 / 둘러보다 나갔나 / 데모까지 보고 나갔나»를

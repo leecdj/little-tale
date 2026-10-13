@@ -115,6 +115,7 @@ export function FunnelDetailPanel({
             /* [2026-10-13] 새 랜딩(L10) 순서·이름 — 같은 계측 이름을 L10 칸에 다시 붙였다(problem = 책이 읽어 줘요, how = 테마 질문). */
             { k: "landing_seen_problem", n: "책이 읽어 줘요" },
             { k: "landing_seen_how", n: "테마별 질문" },
+            { k: "landing_seen_ways", n: "1분·15분 두 방법" },
             { k: "landing_seen_samples", n: "샘플 책" },
             { k: "landing_seen_price", n: "가격·자주 묻는 질문" },
             { k: "landing_cta_clicked", n: "버튼 누름" },

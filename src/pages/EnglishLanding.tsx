@@ -252,7 +252,7 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
       </section>
 
       {/* 두 가지 방법 — 위 1~4는 부모님 1분. 아이와 함께(15분)는 여기서 처음, 동굴 시연과 함께. */}
-      <section className="qh-sec qh-sky qh-sky-3 qh-ways qh-l10s">
+      <section className="qh-sec qh-sky qh-sky-3 qh-ways qh-l10s" data-seen="ways">
         <div className="qh-wrap">
           <h2 className="qh-h2">{lines(C.waysTitle)}</h2>
           <button type="button" className="qh-way qh-way-quick" onClick={() => openQuest('quick')}>
