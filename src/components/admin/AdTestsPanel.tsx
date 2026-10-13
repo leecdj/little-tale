@@ -3,11 +3,11 @@
  * [2026-10-13 편집장 «랜딩 A에 광고 B·C·D — 차트로 한눈에 · 끄고 켤 때 이유 다 추적, A/B 제대로»]
  * 조합 = 광고 하나(이름 규칙 `L7 · 소재 · 꼬리표` — `adTests.ts`). 막대는 지표마다 같은 잣대(짧을수록 싸다).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MetaAdRow } from "@/lib/metaAdsClient";
 import type { SourceFunnelRow } from "@/lib/sourceFunnel";
 import { buildAdColumns, costPer, type StageKey } from "@/lib/adFunnelCost";
-import { groupByLanding, LANDING_VERSIONS, CURRENT_LANDING, landingLabel } from "@/lib/adTests";
+import { groupByLanding, LANDING_VERSIONS, CURRENT_LANDING, landingLabel, isLiveStatus, landingMismatch, liveSummary, statusChanges, type TestCombo } from "@/lib/adTests";
 import type { AdInfo } from "@/lib/metaAdsClient";
 import {
   AD_TEST_KIND_LABEL, addAdTestLog, AdTestLogNotReadyError, fetchAdTestLog, removeAdTestLog,
@@ -60,8 +60,15 @@ function nowLocal() {
 }
 
 export function AdTestsPanel({ meta, sources }: { meta: MetaAdRow[] | null; sources: SourceFunnelRow[] }) {
-  const groups = meta ? groupByLanding(buildAdColumns(meta, sources)) : [];
+  const cols = meta ? buildAdColumns(meta, sources) : [];
+  const groups = groupByLanding(cols);
   const allCombos = groups.flatMap((g) => g.combos);
+  /* [2026-10-13 편집장 «옛 광고·새 광고가 섞여 한눈에 안 보인다»] 켜진(·검토 중) 광고만 펼치고, 나머지는 «지난 테스트»로 접는다. */
+  const isLive = (c: TestCombo) => isLiveStatus(c.col.info?.status);
+  const liveGroups = groups.map((g) => ({ ...g, combos: g.combos.filter(isLive) })).filter((g) => g.combos.length > 0);
+  const pastGroups = groups.map((g) => ({ ...g, combos: g.combos.filter((c) => !isLive(c)) })).filter((g) => g.combos.length > 0);
+  const pastCount = pastGroups.reduce((a, g) => a + g.combos.length, 0);
+  const sum = liveSummary(cols);
   const max: Record<string, number> = {};
   for (const m of METRICS) max[m.key] = Math.max(0, ...allCombos.map((c) => costPer(c.col, m.key) ?? 0));
 
@@ -70,6 +77,27 @@ export function AdTestsPanel({ meta, sources }: { meta: MetaAdRow[] | null; sour
   const [err, setErr] = useState<string | null>(null);
   const [form, setForm] = useState<{ at: string; kind: AdTestKind; target: string; reason: string }>({ at: nowLocal(), kind: "ad_off", target: "", reason: "" });
   const [saving, setSaving] = useState(false);
+
+  /* 메타 켬·끔 자동 기록 — 마지막 기록과 상태가 다르면 한 줄(source 'ai'). 화면을 열 때 한 번. */
+  const autoLogged = useRef(false);
+  useEffect(() => {
+    if (autoLogged.current || !meta || log == null || notReady) return;
+    autoLogged.current = true;
+    const changes = statusChanges(cols, log);
+    if (changes.length === 0) return;
+    void (async () => {
+      const added: AdTestLogRow[] = [];
+      for (const ch of changes) {
+        const reason = ch.first
+          ? `메타 상태 처음 확인 — ${ch.kind === "ad_on" ? "켜져 있어요" : "꺼져 있어요"} (자동 기록)`
+          : `메타에서 ${ch.kind === "ad_on" ? "켜진" : "꺼진"} 걸 확인했어요 (자동 기록 · 바뀐 시각은 이 기록 언저리) — 이유는 «메모»로 남겨 주세요`;
+        try { added.push(await addAdTestLog({ at: new Date().toISOString(), kind: ch.kind, target: ch.target, reason, source: "ai" })); }
+        catch (e) { setErr(e instanceof Error ? e.message : String(e)); break; }
+      }
+      if (added.length) setLog((l) => [...added, ...(l ?? [])].sort((a, b) => b.at.localeCompare(a.at)));
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta, log, notReady]);
 
   useEffect(() => {
     fetchAdTestLog().then(setLog).catch((e) => {
@@ -90,18 +118,9 @@ export function AdTestsPanel({ meta, sources }: { meta: MetaAdRow[] | null; sour
     } finally { setSaving(false); }
   };
 
-  return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-border bg-card px-4 py-3">
-        <p className="text-sm font-bold text-foreground">랜딩 × 광고 비교 <span className="font-normal text-muted-foreground">· 1명 데려오는 데 든 광고비(막대 짧을수록 쌈)</span></p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground break-keep">
-          어느 랜딩으로 가는지는 광고 링크(<code>?lp=e</code> = 엄마표 영어)에서 자동으로 읽어요. 랜딩이나 소재를 바꾸면 광고를 <b className="text-foreground">복제해 새 이름</b>으로 — 그래야 숫자가 섞이지 않아요.
-        </p>
-        {groups.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">{meta ? "이 구간에 돈을 쓴 광고가 없어요." : "메타 숫자를 불러오는 중…"}</p>
-        ) : (
+  const renderGroups = (gs: typeof groups) => (
           <div className="mt-3 space-y-4">
-            {groups.map((g) => {
+            {gs.map((g) => {
               const lv = LANDING_VERSIONS.find((v) => v.id === g.landing);
               return (
                 <div key={g.landing}>
@@ -121,6 +140,7 @@ export function AdTestsPanel({ meta, sources }: { meta: MetaAdRow[] | null; sour
                             <p className="flex flex-wrap items-center gap-1.5">
                               <b className="text-foreground break-keep">{c.col.names[0] ?? c.creative}</b>
                               {c.col.info && <span className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-bold text-foreground">{FORMAT_LABEL[c.col.info.format]}</span>}
+                              {(() => { const mm = landingMismatch(g.landing, c.col.info); return mm && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10.5px] font-bold text-amber-700 dark:text-amber-300">링크가 지금 {mm}으로 가요 — 숫자 섞임</span>; })()}
                               {(() => { const st = statusLabel(c.col.info?.status); return st && <span className={`rounded px-1.5 py-0.5 text-[10.5px] font-bold ${st.on ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>{st.text}</span>; })()}
                             </p>
                             {(c.col.info?.headline || c.col.info?.body) && (
@@ -150,6 +170,38 @@ export function AdTestsPanel({ meta, sources }: { meta: MetaAdRow[] | null; sour
               );
             })}
           </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* ① 지금 진행 중 — 지금 기본 랜딩 · 켜진 광고 합계 */}
+      <div className="rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3">
+        <p className="text-sm font-bold text-foreground">지금 진행 중 <span className="font-normal text-muted-foreground">· 기본 랜딩 {landingLabel(CURRENT_LANDING)} ({CURRENT_LANDING}) · 켜진 광고 {sum.ads}개</span></p>
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[["광고비", won(sum.spend)], ["방문", `${sum.visits}명`], ["결제창 1명당", sum.perPaywall == null ? `— (${sum.paywall}명)` : won(sum.perPaywall)], ["결제 1명당", sum.perPaid == null ? `— (${sum.paid}명)` : won(sum.perPaid)]].map(([k, v]) => (
+            <div key={k} className="rounded-xl bg-card px-3 py-2"><span className="block text-[11px] text-muted-foreground">{k}</span><b className="text-base tabular-nums text-foreground">{v}</b></div>
+          ))}
+        </div>
+        <p className="mt-1.5 text-[11px] text-muted-foreground break-keep">위 고른 기간 안, 지금 켜진 광고만 합친 숫자예요.</p>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-card px-4 py-3">
+        <p className="text-sm font-bold text-foreground">랜딩 × 광고 비교 <span className="font-normal text-muted-foreground">· 1명 데려오는 데 든 광고비(막대 짧을수록 쌈)</span></p>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground break-keep">
+          어느 랜딩인지는 광고 이름의 L번호로 읽어요. 링크에 <code>?lp=a</code>가 없으면 지금 기본 랜딩({CURRENT_LANDING})으로 가요 — 이름과 다르면 노란 경고가 떠요. 랜딩이나 소재를 바꾸면 광고를 <b className="text-foreground">복제해 새 이름</b>으로 — 그래야 숫자가 섞이지 않아요.
+        </p>
+        {groups.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">{meta ? "이 구간에 돈을 쓴 광고가 없어요." : "메타 숫자를 불러오는 중…"}</p>
+        ) : (
+          <>
+            {liveGroups.length > 0 ? renderGroups(liveGroups) : <p className="mt-3 text-sm text-muted-foreground">지금 켜진 광고가 없어요.</p>}
+            {pastCount > 0 && (
+              <details className="mt-4 rounded-xl border border-border px-3 py-2">
+                <summary className="cursor-pointer text-xs font-bold text-foreground">지난 테스트 {pastCount}개 <span className="font-normal text-muted-foreground">· 꺼진 광고 — 숫자는 그대로 남아 있어요</span></summary>
+                {renderGroups(pastGroups)}
+              </details>
+            )}
+          </>
         )}
       </div>
 

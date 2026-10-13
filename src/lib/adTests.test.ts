@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseAdName, groupByLanding } from "./adTests.ts";
+import { parseAdName, groupByLanding, landingMismatch, liveSummary, statusChanges, isLiveStatus } from "./adTests.ts";
 import { buildAdColumns } from "./adFunnelCost.ts";
 import type { MetaAdRow } from "./metaAdsClient.ts";
 
@@ -49,4 +49,31 @@ test("[2026-10-13] 랜딩은 이름 L번호 → 링크 ?lp= → 옛 꼬리표 �
   assert.equal(landingOf(null, info(null, "2026-10-01T09:00:00+0900"), "t1"), "L6", "목록보다 이르면 가장 옛판");
   assert.equal(landingOf(null, null, "zz"), "L?");
   assert.equal(landingLabel("L9E"), "B 엄마표 영어 (영어 전용)");
+});
+
+const withInfo = (r: MetaAdRow, status: string, lp: string | null = null): MetaAdRow => ({ ...r, info: { format: "video", thumb: null, headline: null, body: null, link: null, lp, status, created: null } });
+
+test("켜진 옛 랜딩 광고가 링크로는 지금 랜딩(L10)에 가면 경고 — ?lp=a면 L7 그대로", () => {
+  const info = (status: string, lp: string | null) => ({ format: "video" as const, thumb: null, headline: null, body: null, link: null, lp, status, created: null });
+  assert.equal(landingMismatch("L7", info("ACTIVE", null)), "L10");
+  assert.equal(landingMismatch("L7", info("ACTIVE", "a")), null);
+  assert.equal(landingMismatch("L7", info("PAUSED", null)), null);
+  assert.equal(landingMismatch("L10", info("ACTIVE", null)), null);
+  assert.equal(parseAdName("가치 광고", "t7z", info("ACTIVE", "a")).landing, "L7");
+  assert.ok(isLiveStatus("PENDING_REVIEW") && !isLiveStatus("CAMPAIGN_PAUSED"));
+});
+
+test("지금 진행 중 요약은 켜진 광고만 더한다", () => {
+  const cols = buildAdColumns([withInfo(ad("1", "L10 · a · t9a", "t9a", 1000), "ACTIVE"), withInfo(ad("2", "T6 · t6a", "t6a", 5000), "PAUSED")], []);
+  const s = liveSummary(cols);
+  assert.equal(s.ads, 1);
+  assert.equal(s.spend, 1000);
+  assert.equal(s.perPaid, null);
+});
+
+test("메타 켬·끔 자동 기록 — 기록 없으면 처음, 마지막 기록과 다르면 바뀜, 같으면 없음", () => {
+  const cols = buildAdColumns([withInfo(ad("1", "L10 · a · t9a", "t9a", 1000), "ACTIVE"), withInfo(ad("2", "T6", "t6a", 500), "ADSET_PAUSED"), withInfo(ad("3", "L10 · b · t9b", "t9b", 10), "PENDING_REVIEW")], []);
+  assert.deepEqual(statusChanges(cols, []), [{ target: "t9a", kind: "ad_on", first: true }, { target: "t6a", kind: "ad_off", first: true }]);
+  const log = [{ at: "2026-10-13T01:00:00Z", kind: "ad_on", target: "t6a" }, { at: "2026-10-12T01:00:00Z", kind: "ad_off", target: "t6a" }, { at: "2026-10-13T02:00:00Z", kind: "ad_on", target: "t9a" }];
+  assert.deepEqual(statusChanges(cols, log), [{ target: "t6a", kind: "ad_off", first: false }]);
 });

@@ -38,8 +38,8 @@ export async function fetchAdTestLog(): Promise<AdTestLogRow[]> {
   return Array.isArray(data) ? (data as AdTestLogRow[]) : [];
 }
 
-export async function addAdTestLog(input: { at: string; kind: AdTestKind; target: string; reason: string }): Promise<AdTestLogRow> {
-  const { data, error } = await table().insert({ ...input, target: input.target.trim(), reason: input.reason.trim(), source: 'human' }).select(COLS);
+export async function addAdTestLog(input: { at: string; kind: AdTestKind; target: string; reason: string; source?: 'human' | 'ai' }): Promise<AdTestLogRow> {
+  const { data, error } = await table().insert({ ...input, target: input.target.trim(), reason: input.reason.trim(), source: input.source ?? 'human' }).select(COLS);
   if (error) fail(error);
   const rows = (data as AdTestLogRow[] | null) ?? [];
   if (rows.length === 0) throw new Error('추가된 줄을 돌려받지 못했습니다');

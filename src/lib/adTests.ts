@@ -39,6 +39,8 @@ const LEGACY_LANDING: Record<string, string> = { t6a: 'L6', t6m: 'L6' };
  */
 export function landingOf(nameLanding: string | null, info: AdInfo | null | undefined, src: string | null): string {
   if (nameLanding) return nameLanding;
+  /* [2026-10-13] L10부터 `?lp=a` = 옛 가치 랜딩(L7)으로 가는 꼬리표. */
+  if (info?.lp === 'a') return 'L7';
   if (info?.lp) {
     const v = [...LANDING_VERSIONS].reverse().find((x) => x.lp === info.lp);
     return v ? v.id : `L?(lp=${info.lp})`;
@@ -82,4 +84,66 @@ export function groupByLanding(cols: readonly AdColumn[]): { landing: string; co
   return [...map.entries()]
     .sort((a, b) => num(b[0]) - num(a[0]))
     .map(([landing, combos]) => ({ landing, combos: combos.sort((a, b) => b.col.spend - a.col.spend) }));
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * [2026-10-13 편집장 «옛 광고·새 광고가 섞여서 마케팅을 한눈에 못 본다»]
+ * ① 지금 진행 중 요약 ② 켜진 광고만 기본 ③ 메타 켬·끔 자동 기록 ④ 링크가 실제로 가는 랜딩과 이름이 다르면 경고.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/** 메타 상태가 «돌고 있음»인가 — 켜짐 + 검토 중(곧 돈다). */
+export const isLiveStatus = (s: string | null | undefined): boolean =>
+  s === 'ACTIVE' || /PENDING|IN_PROCESS|PREAPPROVED/.test(s ?? '');
+
+/** 광고 링크가 **지금** 실제로 보내는 랜딩 — `?lp=a`만 옛 가치 랜딩(L7), 나머지(없음·`e`)는 지금 기본 랜딩. */
+export function liveLandingOf(info: AdInfo | null | undefined): string {
+  return info?.lp === 'a' ? 'L7' : CURRENT_LANDING;
+}
+
+/** 켜진 광고인데 이름(또는 만든 때)의 랜딩과 링크가 지금 가는 랜딩이 다르면 그 랜딩을 돌려준다 — 숫자가 섞인다는 경고. */
+export function landingMismatch(landing: string, info: AdInfo | null | undefined): string | null {
+  if (!info || info.status !== 'ACTIVE' || landing.startsWith('L?')) return null;
+  const live = liveLandingOf(info);
+  return landing === live ? null : live;
+}
+
+export interface LiveSummary { ads: number; spend: number; visits: number; paywall: number; paid: number; perPaywall: number | null; perPaid: number | null }
+
+/** 지금 켜진 광고만 합친 숫자(고른 구간 안). */
+export function liveSummary(cols: readonly AdColumn[]): LiveSummary {
+  const live = cols.filter((c) => c.key !== '__all' && c.info?.status === 'ACTIVE');
+  const sum = (f: (c: AdColumn) => number) => live.reduce((a, c) => a + f(c), 0);
+  const spend = sum((c) => c.spend), visits = sum((c) => c.counts.visits), paywall = sum((c) => c.counts.paywall), paid = sum((c) => c.counts.paid);
+  return {
+    ads: live.length, spend, visits, paywall, paid,
+    perPaywall: paywall > 0 && spend > 0 ? Math.round(spend / paywall) : null,
+    perPaid: paid > 0 && spend > 0 ? Math.round(spend / paid) : null,
+  };
+}
+
+/** 기록에 쓰는 광고 이름표 — 꼬리표가 있으면 꼬리표, 없으면 광고 이름(120자). */
+export const adTarget = (c: AdColumn): string => (c.src || c.names[0] || c.title).slice(0, 120);
+
+export interface StatusChange { target: string; kind: 'ad_on' | 'ad_off'; first: boolean }
+
+/**
+ * 메타 상태와 테스트 기록의 마지막 켬·끔을 견준다 — 다르면(또는 기록이 없으면) 새로 적을 줄.
+ * 켜짐(ACTIVE)·꺼짐(…PAUSED)만 본다(검토 중·문제 있음은 건너뜀). `log`는 순서 무관.
+ */
+export function statusChanges(cols: readonly AdColumn[], log: readonly { at: string; kind: string; target: string }[]): StatusChange[] {
+  const out: StatusChange[] = [];
+  const seen = new Set<string>();
+  for (const c of cols) {
+    if (c.key === '__all') continue;
+    const st = c.info?.status ?? null;
+    const kind = st === 'ACTIVE' ? 'ad_on' : st && /PAUSED/.test(st) ? 'ad_off' : null;
+    if (!kind) continue;
+    const target = adTarget(c);
+    if (seen.has(target)) continue;
+    seen.add(target);
+    const last = log.filter((r) => r.target === target && (r.kind === 'ad_on' || r.kind === 'ad_off')).sort((a, b) => b.at.localeCompare(a.at))[0];
+    if (!last) out.push({ target, kind, first: true });
+    else if (last.kind !== kind) out.push({ target, kind, first: false });
+  }
+  return out;
 }
