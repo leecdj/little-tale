@@ -106,8 +106,9 @@ export const L10_COPY = {
   ],
   themeQLearn: '이 질문으로 알 수 있어요',
   waysTitle: ['오늘 밤은', '어떻게 만들까요?'], // [2026-10-13 편집장] 히어로 아랫줄과 겹쳐서
-  waysQuick: ['부모님 혼자 · 1분', '바로 만들기', '테마를 선택하고 이름·사진을 넣으면 한 권'],
-  waysTogether: ['아이와 함께 · 15분', '같이 만들기', '아이가 고르는 대로 이어지는 영어 이야기'],
+  /* [2026-10-13 편집장 «부모님 혼자/아이와 함께 + 이름이 두 줄 — 한 줄로, 15분은 아이가 있을 때만이라는 게 보이게»] */
+  waysQuick: ['', '바로 만들기 · 1분', '테마와 이름만 고르면 오늘 밤 한 권'],
+  waysTogether: ['', '아이와 같이 만들기 · 15분', '아이가 고르는 대로 영어 이야기가 이어져요'],
   routineTitle: ['자기 전 한 권,', '내 책장에서 또 들어요'],
   routine: ['같은 책을 여러 번 들을수록 표현이 익숙해져요', '만든 책은 내 책장에 남아 언제든 다시 읽고 들을 수 있어요'],
   priceTitle: ['미리보기는 무료예요', '마음에 들면 그때 결제'],
@@ -197,11 +198,11 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
         <div className="qh-wrap">
           <h2 className="qh-h2">{lines(C.waysTitle)}</h2>
           <button type="button" className="qh-way qh-way-quick" onClick={() => openQuest('quick')}>
-            <span><small>{C.waysQuick[0]}</small><b>{C.waysQuick[1]}</b><em>{C.waysQuick[2]}</em></span>
+            <span>{C.waysQuick[0] && <small>{C.waysQuick[0]}</small>}<b>{C.waysQuick[1]}</b><em>{C.waysQuick[2]}</em></span>
             <i aria-hidden>›</i>
           </button>
           <button type="button" className="qh-way qh-way-together" onClick={() => openQuest('together')}>
-            <span className="qh-way-head"><span><small>{C.waysTogether[0]}</small><b>{C.waysTogether[1]}</b><em>{C.waysTogether[2]}</em></span><i aria-hidden>›</i></span>
+            <span className="qh-way-head"><span>{C.waysTogether[0] && <small>{C.waysTogether[0]}</small>}<b>{C.waysTogether[1]}</b><em>{C.waysTogether[2]}</em></span><i aria-hidden>›</i></span>
             <span className="qh-way-demo" aria-hidden>
               <span className="qh-way-q"><span lang="en" className="qh-l10-ask">{C.pickAsk}</span></span>
               <span className="qh-way-cards">
