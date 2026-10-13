@@ -30,6 +30,7 @@ import PlannerPeek from '@/components/admin/PlannerPeek';
 import { OverviewPanel } from '@/components/admin/OverviewPanel';
 import { JourneyFlow } from '@/components/admin/JourneyFlow';
 import { TestPanel } from '@/components/admin/TestPanel';
+import { SourceBreakdown } from '@/components/admin/SourceBreakdown';
 import { MetricDictPanel } from '@/components/admin/MetricDictPanel';
 import { FunnelDetailPanel, RevenuePanel, type HeadlineTest } from '@/components/admin/OpsPanels';
 import { EXPERIMENTS, LANDING_HEADLINE_EXPERIMENT_ID } from '@/lib/experiments';
@@ -748,6 +749,8 @@ const AdminDashboard = () => {
         {tab === 'journey' && (<>
           <Section title="손님 흐름 — 랜딩부터 결제까지" range={rangeLabel}>
             <JourneyFlow rows={funnel} />
+            <h3 className="mt-6 mb-2 text-sm font-bold text-foreground">어디서 왔나</h3>
+            <SourceBreakdown sources={sources} />
             <div className="mt-6"><FunnelDetailPanel part="landing" funnel={funnel} questions={questions} game={game} themes={themes} kpi={kpi} headline={headline} /></div>
           </Section>
         </>)}

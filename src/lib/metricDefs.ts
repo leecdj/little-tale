@@ -311,8 +311,8 @@ export const METRIC_SOURCE: Record<MetricId, string> = {
 
 /** 화면 어디에 뜨나 — 엑셀 «화면별 사용» 시트와 관리자 «지표 사전»이 읽는다. */
 export const METRIC_SCREENS: Record<MetricId, readonly string[]> = {
-  visits: ["손님 흐름 · 방문", "손님 흐름 · 랜딩을 어디까지 읽나"],
-  started: ["손님 흐름 · ★1 주제"],
+  visits: ["손님 흐름 · 방문", "손님 흐름 · 어디서 왔나", "손님 흐름 · 랜딩을 어디까지 읽나"],
+  started: ["손님 흐름 · ★1 주제", "손님 흐름 · 어디서 왔나"],
   startRate: ["지표 사전(화면엔 손님 흐름 비율로)"],
   paid: ["돈 · 결제", "손님 흐름 · 결제 완료(원장으로 맞춤)"],
   revenue: ["돈 · 매출"],
@@ -342,7 +342,7 @@ export const METRIC_SCREENS: Record<MetricId, readonly string[]> = {
   signups: ["돈 · 가입"],
   adVisits: ["광고 · 광고 방문", "광고 · 퍼널 첫 줄", "광고 · 광고 카드"],
   reviewVisits: ["광고 · 광고 방문 아래", "모든 탭 머리 줄"],
-  ctaClicked: ["광고 · 퍼널", "손님 흐름 · 첫 화면에서 누른 버튼"],
+  ctaClicked: ["광고 · 퍼널", "손님 흐름 · 첫 화면에서 누른 버튼", "손님 흐름 · 어디서 왔나"],
   methodPicked: ["광고 · 퍼널 «1분·15분 고름»", "손님 흐름 · ★3 방법"],
   quickReady: ["광고 · 퍼널 «책 완성»", "손님 흐름 · 무료 장 도착(1분)", "광고 · 광고 카드 «동화책 1명»"],
   paywallSeen: ["광고 · 퍼널 «결제창»", "손님 흐름 · 결제창 봄"],
