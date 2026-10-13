@@ -1274,3 +1274,5 @@
   .qh-page .qh-l10-milli-row { justify-content: center; gap: 18px; }
   .qh-page .qh-l10-milli { width: 104px; }
 }
+/* 제목을 뺐다 — 지은이 줄만 아래에, 위쪽 어둠은 걷는다. */
+.qh-page .qh-books .qh-l10-book .qh-l10-cover-t { justify-content: flex-end; background: linear-gradient(180deg, #0000 0%, #0000 72%, #0000008c 100%); }

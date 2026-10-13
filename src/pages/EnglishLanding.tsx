@@ -94,7 +94,7 @@ export const L10_COPY = {
   /* [2026-10-13 편집장 «좋은데 복잡 — 특히 모바일»] 한 줄 + 카드(그림 · 질문 · 뜻 · 듣기) + 주제 칩. 책 내용 세 줄·다음 질문은 뺐다. */
   /* [2026-10-13 편집장 «테마 사진 누르면 어떻게 나오는지 · 자기 얘기를 할 수 있게 설계돼 있다고»] */
   /* [피드백 채택 ② 일부] 영어 한 마디가 보이게 — 아이가 영어로 답한다고 단정하지는 않는다. */
-  momLead: ['테마마다 아이 경험을 묻는 영어 질문이 나와요'],
+  momLead: ['테마마다 아이 생각을 묻는 영어 질문이 나와요'],
   /** [2026-10-13 편집장 «어떤 질문들이 있는지 · 6가지 테마가 용기·배려를 묻게 설계돼 있다»] 실제 영어 대화 카드(`content/talk/en`, 48권)의
       테마별 «아이 자신» 질문 그대로 + 한국어 뜻 + 그 카드의 «어른을 위한 안내»를 한국어로. */
   /* [2026-10-13 편집장 «우정은 나눠 주는 마음인데 질문은 힘들었던 경험 — 테마에 맞게»] 실제 카드(48권) 중 그 주제의 배울 점에 가장 맞는 질문. */
@@ -279,11 +279,11 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
         <div className="qh-wrap">
           <h2 className="qh-h2">{lines(C.samplesTitle)}</h2>
           <div className="qh-books">
-            {/* [2026-10-13 편집장 «제목은 책 밑이 아니라 표지 위에, written by Milly · Baby Star를 가운데»] */}
+            {/* [2026-10-13 편집장 «제목은 표지 위에 → 랜딩에선 제목 안 보이게»] 지은이 줄만 · Baby Star 가운데. */}
             {[...samples].sort((a, b) => SAMPLE_ORDER.indexOf(a.id) - SAMPLE_ORDER.indexOf(b.id)).map((b) => (
               <button key={b.id} type="button" className="qh-l10-book" onClick={(e) => openSample(b, e.currentTarget)} aria-label={`${b.title} 넘겨 보기`}>
                 <img src={b.coverThumbUrl} alt="" />
-                <span className="qh-l10-cover-t" lang="en"><b>{b.title}</b><small>written by {b.heroName}</small></span>
+                <span className="qh-l10-cover-t" lang="en"><small>written by {b.heroName}</small></span>
               </button>
             ))}
           </div>
