@@ -12,7 +12,7 @@ import { fetchMetaAds, type MetaAdsResult } from "@/lib/metaAdsClient";
 import { buildAdColumns } from "@/lib/adFunnelCost";
 import { isLiveStatus } from "@/lib/adTests";
 import {
-  TESTS, VERDICT_MIN_VISITS, combosOf, costDelta, funnelSteps, periodLabel, summarize, testDayRange, verdictOf,
+  TESTS, VERDICT_MIN_VISITS, bestCombo, combosOf, costDelta, funnelSteps, periodLabel, summarize, testDayRange, verdictOf,
   type TestPeriod, type TestSummary,
 } from "@/lib/adTestPeriods";
 import { AdCard, cardMax, useAutoLogStatus, won } from "@/components/admin/AdTestsPanel";
@@ -43,6 +43,7 @@ export function summaryOf(t: TestPeriod, d: TestData | null): { combos: ReturnTy
 }
 
 function Delta({ now, before, prevId }: { now: number | null; before: number | null; prevId: string | undefined }) {
+  /* prevId = 앞 테스트 이름(«한국어 시절»). */
   const d = costDelta(now, before);
   if (!prevId) return null;
   if (d == null) return <span className="text-[11px] text-muted-foreground">{prevId}: {before == null ? "0명" : won(before)}</span>;
@@ -90,7 +91,7 @@ export function TestPanel({ load = loadTest }: { load?: (t: TestPeriod) => Promi
           </button>
         ))}
       </div>
-      <p className="-mt-2 text-[11px] text-muted-foreground break-keep">{periodLabel(t)} · {t.note} · 광고 이름이 «{t.landing} · …»인 광고만 셉니다.</p>
+      <p className="-mt-2 text-[11px] text-muted-foreground break-keep">{periodLabel(t)} · {t.note}</p>
 
       {err && <p className="rounded-xl border border-destructive p-3 text-sm text-destructive">{err}</p>}
       {data && data.meta.status !== "ok" && (
@@ -106,7 +107,7 @@ export function TestPanel({ load = loadTest }: { load?: (t: TestPeriod) => Promi
           <details className="rounded-xl border border-border px-3 py-2 text-xs">
             <summary className="cursor-pointer font-bold text-foreground">숫자 정의</summary>
             <dl className="mt-2 grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1.5 text-muted-foreground break-keep">
-              <dt className="font-bold text-foreground">테스트</dt><dd>랜딩 하나가 기본으로 걸린 기간 × 이름이 «{t.landing} · …»인 광고. 다른 테스트 광고·꼬리표 없는 방문은 안 셉니다.</dd>
+              <dt className="font-bold text-foreground">테스트</dt><dd>«영어 (지금)» = 이름이 «L10 · …»이거나 오늘 16:30 뒤에 만든 광고. «한국어 시절» = 그 전 광고 전부. 꼬리표(?src=) 없는 방문은 안 셉니다.</dd>
               <dt className="font-bold text-foreground">광고 방문</dt><dd>그 광고 꼬리표(?src=)로 첫 화면을 연 사람(한 창 = 1명). <b className="text-foreground">메타가 센 링크 클릭을 넘지 않게 자릅니다</b> — 게시 전 메타 검토·미리보기 접속도 광고 표시를 달고 와서, 넘친 만큼은 «검토·미리보기»로 뺍니다.</dd>
               <dt className="font-bold text-foreground">만들기 버튼</dt><dd>랜딩에서 «우리 아이 영어 동화 만들기»를 누른 사람.</dd>
               <dt className="font-bold text-foreground">책 완성</dt><dd>1분 만들기로 무료 미리보기 책이 만들어진 사람.</dd>
@@ -120,12 +121,12 @@ export function TestPanel({ load = loadTest }: { load?: (t: TestPeriod) => Promi
           {/* 한 줄 판정 */}
           <div className="rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3">
             <p className="text-base font-bold text-foreground break-keep">
-              {verdict?.state === "no_ads" && `«${t.landing} · …» 이름의 광고가 이 기간에 없어요`}
+              {verdict?.state === "no_ads" && "이 기간에 이 테스트 광고가 없어요"}
               {verdict?.state === "wait" && `아직 판단 이름 — 광고 방문이 가장 적은 광고 ${verdict.fewest}명 / ${VERDICT_MIN_VISITS}명`}
               {verdict?.state === "ready" && (verdict.worst ? `«${steps[steps.indexOf(verdict.worst) - 1]?.label} → ${verdict.worst.label}»에서 가장 많이 그만둬요 (${100 - (verdict.worst.pass ?? 0)}%)` : "판단할 만큼 모였어요 — 크게 새는 단계는 없어요")}
             </p>
             <p className="mt-0.5 text-[11px] text-muted-foreground break-keep">
-              {verdict?.state === "wait" ? `«${verdict.adName}» 방문이 ${VERDICT_MIN_VISITS}명을 넘으면 어디서 새는지 짚어 드려요. 그 전엔 랜딩을 바꾸지 마세요.` : verdict?.state === "ready" ? "그 단계를 고치는 것이 다음 테스트예요." : "광고 이름 앞에 L번호를 넣어야 이 테스트에 묶여요."}
+              {verdict?.state === "wait" ? `«${verdict.adName}» 방문이 ${VERDICT_MIN_VISITS}명을 넘으면 어디서 새는지 짚어 드려요. 그 전엔 랜딩을 바꾸지 마세요.` : verdict?.state === "ready" ? "그 단계를 고치는 것이 다음 테스트예요." : "새 광고 이름 앞에 «L10 · »을 붙이면 확실히 묶여요."}
             </p>
           </div>
 
@@ -133,9 +134,9 @@ export function TestPanel({ load = loadTest }: { load?: (t: TestPeriod) => Promi
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {[
               { k: "광고비", v: won(now.sum.spend), sub: <span className="text-[11px] text-muted-foreground">켜진 광고 {now.sum.liveAds}개 · 전체 {now.sum.ads}개</span> },
-              { k: "광고 방문", v: `${now.sum.counts.visits}명`, sub: <><span className="text-[11px] text-muted-foreground">1명당 {now.sum.perVisit == null ? "—" : won(now.sum.perVisit)}{now.sum.preVisits > 0 ? ` · 검토·미리보기 ${now.sum.preVisits}명 뺌` : ""} </span><Delta now={now.sum.perVisit} before={before?.sum.perVisit ?? null} prevId={prev?.id} /></> },
-              { k: "결제창 1명당", v: now.sum.perPaywall == null ? `— (${now.sum.counts.paywall}명)` : won(now.sum.perPaywall), sub: <Delta now={now.sum.perPaywall} before={before?.sum.perPaywall ?? null} prevId={prev?.id} /> },
-              { k: "결제 1명당", v: now.sum.perPaid == null ? `— (${now.sum.counts.paid}명)` : won(now.sum.perPaid), sub: <Delta now={now.sum.perPaid} before={before?.sum.perPaid ?? null} prevId={prev?.id} /> },
+              { k: "광고 방문", v: `${now.sum.counts.visits}명`, sub: <><span className="text-[11px] text-muted-foreground">1명당 {now.sum.perVisit == null ? "—" : won(now.sum.perVisit)}{now.sum.preVisits > 0 ? ` · 검토·미리보기 ${now.sum.preVisits}명 뺌` : ""} </span><Delta now={now.sum.perVisit} before={before?.sum.perVisit ?? null} prevId={prev?.label} /></> },
+              { k: "결제창 1명당", v: now.sum.perPaywall == null ? `— (${now.sum.counts.paywall}명)` : won(now.sum.perPaywall), sub: <Delta now={now.sum.perPaywall} before={before?.sum.perPaywall ?? null} prevId={prev?.label} /> },
+              { k: "결제 1명당", v: now.sum.perPaid == null ? `— (${now.sum.counts.paid}명)` : won(now.sum.perPaid), sub: <Delta now={now.sum.perPaid} before={before?.sum.perPaid ?? null} prevId={prev?.label} /> },
             ].map((x) => (
               <div key={x.k} className="flex flex-col gap-0.5 rounded-2xl border border-border bg-card px-4 py-3">
                 <span className="text-xs text-muted-foreground">{x.k}</span>
@@ -144,6 +145,23 @@ export function TestPanel({ load = loadTest }: { load?: (t: TestPeriod) => Promi
               </div>
             ))}
           </div>
+
+          {/* 비교 기준 — 한국어 시절 가장 좋았던 광고(편집장 «제일 성과 좋았던 광고랑 이번 걸 비교»). */}
+          {prev && (() => {
+            const best = before ? bestCombo(before.combos) : null;
+            const nowPerCta = now.sum.counts.cta > 0 && now.sum.spend > 0 ? Math.round(now.sum.spend / now.sum.counts.cta) : null;
+            return (
+              <div className="rounded-2xl border border-border bg-card px-4 py-3 text-xs">
+                <p className="text-sm font-bold text-foreground">비교 기준 <span className="font-normal text-muted-foreground">· {prev.label}에서 가장 좋았던 광고 (만들기 버튼 1명당 광고비가 가장 싼 것, 방문 20명 이상)</span></p>
+                {!before ? <p className="mt-1 text-muted-foreground">불러오는 중…</p> : !best ? <p className="mt-1 text-muted-foreground">기준이 될 만큼 방문이 모인 광고가 없어요.</p> : (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div className="rounded-xl bg-muted/50 px-3 py-2"><span className="block text-[11px] text-muted-foreground break-keep">{prev.label} 최고 · {best.combo.col.names[0] ?? best.combo.creative}</span><b className="text-base tabular-nums text-foreground">{won(best.perCta)}</b><span className="block text-[11px] text-muted-foreground">만들기 버튼 1명당 · 방문 {best.combo.col.counts.visits} · 버튼 {best.combo.col.counts.cta}</span></div>
+                    <div className="rounded-xl bg-primary/10 px-3 py-2"><span className="block text-[11px] text-muted-foreground">{t.label}</span><b className="text-base tabular-nums text-foreground">{nowPerCta == null ? "—" : won(nowPerCta)}</b><span className="block text-[11px] text-muted-foreground">만들기 버튼 1명당 · 방문 {now.sum.counts.visits} · 버튼 {now.sum.counts.cta}</span></div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* 퍼널 */}
           <div className="rounded-2xl border border-border bg-card px-4 py-3">
@@ -170,11 +188,11 @@ export function TestPanel({ load = loadTest }: { load?: (t: TestPeriod) => Promi
           <div className="space-y-2.5">
             <p className="text-sm font-bold text-foreground">이 테스트의 광고 <span className="font-normal text-muted-foreground">· 1명 데려오는 데 든 광고비(막대 짧을수록 쌈)</span></p>
             {liveCombos.length === 0 && offCombos.length === 0 && <p className="text-xs text-muted-foreground">광고가 없어요.</p>}
-            {liveCombos.map((c) => <AdCard key={c.col.key} combo={c} landing={t.landing} max={max} />)}
+            {liveCombos.map((c) => <AdCard key={c.col.key} combo={c} landing={c.landing} max={max} />)}
             {offCombos.length > 0 && (
               <details className="rounded-xl border border-border px-3 py-2">
                 <summary className="cursor-pointer text-xs font-bold text-foreground">꺼진 광고 {offCombos.length}개</summary>
-                <div className="mt-2 space-y-2.5">{offCombos.map((c) => <AdCard key={c.col.key} combo={c} landing={t.landing} max={max} />)}</div>
+                <div className="mt-2 space-y-2.5">{offCombos.map((c) => <AdCard key={c.col.key} combo={c} landing={c.landing} max={max} />)}</div>
               </details>
             )}
           </div>

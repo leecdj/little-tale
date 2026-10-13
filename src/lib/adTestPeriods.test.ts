@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TESTS, testDayRange, periodLabel, combosOf, summarize, funnelSteps, verdictOf, costDelta } from "./adTestPeriods.ts";
+import { TESTS, testDayRange, periodLabel, combosOf, summarize, funnelSteps, verdictOf, costDelta, bestCombo } from "./adTestPeriods.ts";
 import { buildAdColumns } from "./adFunnelCost.ts";
 import type { MetaAdRow } from "./metaAdsClient.ts";
 import type { SourceFunnelRow } from "./sourceFunnel.ts";
@@ -16,19 +16,20 @@ test("테스트 목록은 최신이 먼저, 진행 중은 맨 앞 하나뿐", ()
   for (let i = 1; i < TESTS.length; i++) assert.ok(TESTS[i].from < TESTS[i - 1].from);
 });
 
-test("기간은 UTC 날 — L10은 10/13 17:29 KST = 10/13 UTC부터 오늘까지", () => {
+test("기간은 UTC 날 — 영어는 10/13 17:29 KST = 10/13 UTC부터 오늘까지", () => {
   assert.deepEqual(testDayRange(TESTS[0], new Date("2026-10-15T03:00:00Z")), { from: "2026-10-13", to: "2026-10-15" });
-  assert.deepEqual(testDayRange(TESTS.find((t) => t.id === "L7")!), { from: "2026-10-12", to: "2026-10-13" });
+  assert.deepEqual(testDayRange(TESTS.find((t) => t.id === "ko")!), { from: "2026-10-11", to: "2026-10-13" });
   assert.equal(periodLabel(TESTS[0]), "10/13 17:29 ~ 진행 중");
 });
 
-test("L10 이름 광고만 묶고, 합계·1명당 비용·퍼널·판정", () => {
+test("영어 테스트는 L10 광고만, 한국어 시절은 나머지 — 합계·1명당 비용·퍼널·판정 합계·1명당 비용·퍼널·판정", () => {
   const cols = buildAdColumns(
     [ad("1", "L10 · 엄마표 · t9a", "t9a", 12000), ad("2", "L10 · 이름 · t9b", "t9b", 6000), ad("3", "T6", "t6a", 9000, "PAUSED")],
     [src("t9a", 120, 30, 20, 6, 1), src("t9b", 60, 12, 8, 2, 0), src("t6a", 48, 0, 0, 0, 0)],
   );
   const combos = combosOf(cols, TESTS[0]);
   assert.equal(combos.length, 2);
+  assert.deepEqual(combosOf(cols, TESTS[1]).map((c) => c.col.src), ["t6a"]);
   const s = summarize(combos);
   assert.equal(s.spend, 18000);
   assert.equal(s.counts.visits, 180);
@@ -59,4 +60,12 @@ test("광고 방문 = min(우리 방문, 메타 링크 클릭) — 게시 전 �
   const s = summarize(combos);
   assert.equal(s.counts.visits, 7);
   assert.equal(s.preVisits, 25);
+});
+
+test("가장 좋았던 광고 = 방문 20명 이상 중 만들기 버튼 1명당 광고비가 가장 싼 것", () => {
+  const cols = buildAdColumns([ad("1", "T4 · a", "t4a", 10000), ad("2", "T6 · b", "t6a", 6000), ad("3", "T6 · c", "t6m", 500)],
+    [src("t4a", 50, 10, 0, 0, 0), src("t6a", 40, 3, 0, 0, 0), src("t6m", 5, 5, 0, 0, 0)]);
+  const b = bestCombo(combosOf(cols, TESTS[1]));
+  assert.equal(b?.combo.col.src, "t4a");
+  assert.equal(b?.perCta, 1000);
 });

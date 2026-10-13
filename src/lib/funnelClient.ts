@@ -506,6 +506,9 @@ export function trackFunnel(stage: ClientFunnelStage, dedupKey?: string): void {
     const key = SENT_KEY_PREFIX + (dedupKey ?? stage);
     if (sessionStorage.getItem(key) === '1') return;
     sessionStorage.setItem(key, '1');
+    /* [2026-10-13 «머묾 122%»] 꼬리표 없이 첫 화면을 센 창이 나중에 광고 링크를 타면, 방문은 «직접»에 머묾은 광고에 붙었다.
+       첫 화면을 센 순간의 출처로 잠근다 — «먼저 기록된 출처가 이긴다»를 꼬리표 없는 방문에도 지킨다. */
+    if (stage === 'landing_view' && !sessionStorage.getItem(SRC_KEY)) sessionStorage.setItem(SRC_KEY, 'direct');
 
     void (async () => {
       /* 운영자 계정 세션이면 보내지 않고 기기에 표식을 남긴다(이후 익명 방문도 안 센다) — 판정은 `internalAccount.ts`.

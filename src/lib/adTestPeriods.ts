@@ -15,8 +15,8 @@ import { groupByLanding, type TestCombo } from './adTests.ts';
 
 export interface TestPeriod {
   id: string;
-  /** 광고 이름의 L번호(`adTests.ts` 랜딩 버전) — 이 테스트에 묶이는 광고. */
-  landing: string;
+  /** 이 테스트에 묶이는 광고 — 광고 이름의 L번호(`adTests.ts` 랜딩 버전)로 가른다. */
+  match: (landing: string) => boolean;
   label: string;
   /** 시작·끝(한국 시각 ISO). 끝이 null이면 진행 중. */
   from: string;
@@ -24,11 +24,14 @@ export interface TestPeriod {
   note: string;
 }
 
-/** 새 테스트(랜딩 교체·광고 새로 켬)를 시작하면 맨 앞에 한 줄 — Claude가 랜딩을 바꿀 때 같이 적는다. */
+/**
+ * [2026-10-13 편집장 «L7·L6 같은 게 뭔지 모르겠다 — 영어로 바꿨으니 처음부터 테스트, 제일 좋았던 광고와 비교»]
+ * 테스트는 둘: 지금 영어 길(새로 시작) · 한국어 시절 전부(비교 기준). 숫자는 10/11 오전 9시 리셋 뒤부터만 있다.
+ * 영어 안에서 새 테스트를 시작하면(랜딩 교체·광고 묶음 교체) 맨 앞에 한 줄 더한다.
+ */
 export const TESTS: readonly TestPeriod[] = [
-  { id: 'L10', landing: 'L10', label: 'L10 영어 랜딩', from: '2026-10-13T17:29:00+09:00', to: null, note: '엄마표 영어 메인 · 새 광고 켠 시각부터' },
-  { id: 'L7', landing: 'L7', label: 'L7 가치 랜딩', from: '2026-10-12T23:45:00+09:00', to: '2026-10-13T16:30:00+09:00', note: '«잔소리 대신» · 대화 카드 · 1분 주황 카드' },
-  { id: 'L6', landing: 'L6', label: 'L6 · T6 광고', from: '2026-10-12T21:20:00+09:00', to: '2026-10-12T23:45:00+09:00', note: '광고 첫 줄을 랜딩 맨 위에 · 클릭 0 → 랜딩 개편' },
+  { id: 'en', match: (l) => l === 'L10', label: '영어 (지금)', from: '2026-10-13T17:29:00+09:00', to: null, note: '영어 랜딩 + 새 광고 · 오늘 17:29 광고 켠 때부터 새로 셉니다' },
+  { id: 'ko', match: (l) => l !== 'L10', label: '한국어 시절', from: '2026-10-11T09:00:00+09:00', to: '2026-10-13T16:30:00+09:00', note: '한국어 가치 랜딩 때 돌린 광고 전부 · 비교 기준' },
 ];
 
 /** 판정 기준 — 광고 하나당 방문 이만큼 모이기 전엔 «아직 판단 이름». */
@@ -72,7 +75,7 @@ export interface AdjCombo extends TestCombo {
 
 /** 이 테스트에 묶이는 광고(광고 이름의 L번호 기준) — 방문은 위 정의로 고친 값. */
 export function combosOf(cols: readonly AdColumn[], t: TestPeriod): AdjCombo[] {
-  const combos = groupByLanding(cols).find((g) => g.landing === t.landing)?.combos ?? [];
+  const combos = groupByLanding(cols).filter((g) => t.match(g.landing)).flatMap((g) => g.combos).sort((a, b) => b.col.spend - a.col.spend);
   return combos.map((c) => {
     const v = adVisitsOf(c.col);
     return { ...c, pre: v.pre, col: { ...c.col, counts: { ...c.col.counts, visits: v.ad } } };
@@ -160,4 +163,18 @@ export function verdictOf(combos: readonly TestCombo[], steps: readonly FunnelSt
 export function costDelta(now: number | null, before: number | null): number | null {
   if (now == null || before == null || before <= 0) return null;
   return Math.round(((now - before) / before) * 100);
+}
+
+/**
+ * 가장 성과 좋았던 광고 — 광고 방문 `min`명 이상 중 «만들기 버튼 1명당 광고비»가 가장 싼 것
+ * (결제창·결제는 아직 0이 대부분이라 판단 근거가 못 된다). 없으면 null.
+ */
+export function bestCombo(combos: readonly AdjCombo[], min = 20): { combo: AdjCombo; perCta: number } | null {
+  let best: { combo: AdjCombo; perCta: number } | null = null;
+  for (const c of combos) {
+    if (c.col.counts.visits < min || c.col.counts.cta <= 0 || c.col.spend <= 0) continue;
+    const perCta = Math.round(c.col.spend / c.col.counts.cta);
+    if (!best || perCta < best.perCta) best = { combo: c, perCta };
+  }
+  return best;
 }

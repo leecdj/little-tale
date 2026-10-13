@@ -118,7 +118,8 @@ export function useAutoLogStatus(cols: readonly AdColumn[] | null) {
     void (async () => {
       try {
         const log = await fetchAdTestLog();
-        const changes = statusChanges(cols, log);
+        /* [2026-10-13 편집장 «같은 게 너무 많아 복잡하다»] 처음 보는 광고가 이미 꺼져 있으면 적지 않는다 — 옛 광고마다 «꺼져 있어요»가 쌓였다. */
+        const changes = statusChanges(cols, log).filter((ch) => !(ch.first && ch.kind === "ad_off"));
         for (const ch of changes) {
           const reason = ch.first
             ? `메타 상태 처음 확인 — ${ch.kind === "ad_on" ? "켜져 있어요" : "꺼져 있어요"} (자동 기록)`
@@ -142,6 +143,9 @@ function nowLocal() {
   const d = new Date(Date.now() + 9 * 3600_000);
   return d.toISOString().slice(0, 16);
 }
+
+/** 자동 기록 중 «처음 보니 이미 꺼져 있던 옛 광고» 줄 — 정보가 없어 화면에서 숨긴다(표엔 남아 있다). */
+const isNoise = (r: AdTestLogRow) => r.source === "ai" && r.kind === "ad_off" && r.reason.startsWith("메타 상태 처음 확인");
 
 /** 테스트 기록 — 광고를 켜고 끈 이유, 랜딩·소재를 바꾼 이유. */
 export function AdTestLog() {
@@ -193,7 +197,7 @@ export function AdTestLog() {
           </details>
           {err && <p className="mt-1.5 text-xs text-destructive">{err}</p>}
           <ul className="mt-2 divide-y divide-border">
-            {(log ?? []).map((r) => (
+            {(log ?? []).filter((r) => !isNoise(r)).map((r) => (
               <li key={r.id} className="flex items-start gap-2 py-2 text-xs">
                 <span className="w-[5.8rem] shrink-0 tabular-nums text-muted-foreground">{fmtAt(r.at)}</span>
                 <span className={`shrink-0 rounded px-1.5 py-0.5 font-bold ${r.kind === "ad_off" ? "bg-destructive/10 text-destructive" : r.kind === "ad_on" ? "bg-primary/10 text-primary" : "bg-muted text-foreground"}`}>{AD_TEST_KIND_LABEL[r.kind]}</span>

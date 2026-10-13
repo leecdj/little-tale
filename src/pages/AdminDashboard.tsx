@@ -34,6 +34,8 @@ import { CompareTestsPanel } from '@/components/admin/CompareTestsPanel';
 import { FunnelDetailPanel, RevenuePanel, type HeadlineTest } from '@/components/admin/OpsPanels';
 import { EXPERIMENTS, LANDING_HEADLINE_EXPERIMENT_ID } from '@/lib/experiments';
 import { fetchMetaAds, type MetaAdsResult } from '@/lib/metaAdsClient';
+import { reviewVisitCount, withoutReviewVisits } from '@/lib/reviewVisits';
+import { TESTS, testDayRange } from '@/lib/adTestPeriods';
 import { previousRange } from '@/lib/journeyModel';
 import { joinRows, adTotals } from '@/lib/adsJoin';
 
@@ -49,6 +51,8 @@ const RANGES = [1, 7, 30] as const;
 
 /** 오늘(UTC 날짜 — DB의 `CURRENT_DATE`와 같은 자). 하루는 한국 시각 오전 9시에 넘어간다. */
 const todayUtc = () => new Date().toISOString().slice(0, 10);
+/** 지금 테스트(맨 앞 진행 중)의 첫날(UTC) — 운영 탭 기본 구간의 시작. */
+const CURRENT_TEST_FROM = testDayRange(TESTS[0]).from;
 
 /** 결제가 시작되는 질문 — Edge `CHAT_PAYWALL_FIRST_PAID_Q`(4→5, 2026-10-06 ADR-0063)와 같은 값. */
 const FIRST_PAID_Q = 5;
@@ -250,25 +254,28 @@ const AdminDashboard = () => {
 
   const [days, setDays] = useState<number>(7);
   // 임의 구간. 둘 다 채워야 적용된다 — 한쪽만으로는 "언제부터 언제까지"가 성립하지 않는다.
-  // [2026-10-13 편집장 «1일·7일 버튼이 있으니 10/11 이후 같은 건 없애도 된다»] 기본 = 최근 7일.
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // [2026-10-13 편집장 «이제 한국어는 없고 영어 길만 있다»] 기본 = 지금 테스트 시작일부터 오늘 — 옛 한국어 시절 숫자가 안 섞이게.
+  const [from, setFrom] = useState(() => CURRENT_TEST_FROM);
+  const [to, setTo] = useState(() => todayUtc());
   // 시장 필터. null = 전체. 이 값이 퍼널·품질·시간대에 함께 걸려야
   // "일본 사람들은 어디서 이탈하나" 같은 질문이 성립한다.
   const [market, setMarket] = useState<string | null>(null);
-  const [kpi, setKpi] = useState<KpiSummary | null>(null);
+  const [kpiRaw, setKpi] = useState<KpiSummary | null>(null);
   const [viral, setViral] = useState<ViralStats | null>(null);
   const [game, setGame] = useState<GameFunnel | null>(null);
   const [questions, setQuestions] = useState<QuestionRow[]>([]);
   const [unit, setUnit] = useState<UnitEconomics | null>(null);
-  const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
+  const [funnelRaw, setFunnel] = useState<FunnelStageRow[]>([]);
   const [headline, setHeadline] = useState<HeadlineTest | null>(null);
   const [themes, setThemes] = useState<ThemeRow[]>([]);
   const [trend, setTrend] = useState<DailyRow[]>([]);
   const [sources, setSources] = useState<SourceFunnelRow[]>([]);
   /* [2026-10-11] «한눈에» 앞 구간 대비 · «광고» 메타 숫자 */
-  const [prevKpi, setPrevKpi] = useState<KpiSummary | null>(null);
-  const [prevFunnel, setPrevFunnel] = useState<FunnelStageRow[] | null>(null);
+  const [prevKpiRaw, setPrevKpi] = useState<KpiSummary | null>(null);
+  const [prevFunnelRaw, setPrevFunnel] = useState<FunnelStageRow[] | null>(null);
+  /* 앞 구간의 꼬리표별·메타 — 앞 구간 숫자에서도 검토·미리보기 방문을 같은 규칙으로 뺀다(안 그러면 «앞 구간 대비»가 기울어진다). */
+  const [prevSources, setPrevSources] = useState<SourceFunnelRow[]>([]);
+  const [prevMeta, setPrevMeta] = useState<MetaAdsResult | null>(null);
   const [metaAds, setMetaAds] = useState<MetaAdsResult | null>(null);
   const metaCacheRef = useRef<{ key: string; at: number; value: MetaAdsResult } | null>(null);
   const [errors, setErrors] = useState<ErrorRow[]>([]);
@@ -353,15 +360,17 @@ const AdminDashboard = () => {
       const metaFresh = metaCacheRef.current && metaCacheRef.current.key === metaKey && Date.now() - metaCacheRef.current.at < 10 * 60_000;
       /* [2026-10-11] 첫 화면 제목 실험 — 고른 구간과 무관하게 **실험 시작일부터** 센다(군 비교는 같은 기간이어야 한다). */
       const headExp = EXPERIMENTS.find((e) => e.id === LANDING_HEADLINE_EXPERIMENT_ID && e.active) ?? null;
-      const [pk, pf, ma, ex] = await Promise.all([
+      const [pk, pf, ma, ex, ps, pm] = await Promise.all([
         fetchKpiSummary({ ...r, from: pr.from, to: pr.to }).catch(() => null),
         fetchFunnelStages({ ...r, from: pr.from, to: pr.to }).catch(() => null),
         metaFresh ? Promise.resolve(metaCacheRef.current!.value) : fetchMetaAds(effFrom, effTo),
         headExp ? fetchExperimentResults(headExp.startsOn).catch(() => null) : Promise.resolve(null),
+        fetchSourceFunnel({ ...r, from: pr.from, to: pr.to }).catch(() => [] as SourceFunnelRow[]),
+        fetchMetaAds(pr.from, pr.to).catch(() => null),
       ]);
       if (!mounted.current) return;
       if (!metaFresh && ma.status === 'ok') metaCacheRef.current = { key: metaKey, at: Date.now(), value: ma }; // 실패·미연결은 담지 않는다 — 비밀값을 넣자마자 보이게
-      setPrevKpi(pk); setPrevFunnel(pf); setMetaAds(ma); setHeadline(headExp && ex ? { exp: headExp, rows: ex } : null);
+      setPrevKpi(pk); setPrevFunnel(pf); setPrevSources(ps); setPrevMeta(pm); setMetaAds(ma); setHeadline(headExp && ex ? { exp: headExp, rows: ex } : null);
 
       setForbidden(false); setLoadError(null);
       fetchedAtRef.current = Date.now(); setFetchedAt(fetchedAtRef.current);
@@ -411,6 +420,32 @@ const AdminDashboard = () => {
     document.addEventListener('visibilitychange', onVisibility);
     return () => { stop(); document.removeEventListener('visibilitychange', onVisibility); };
   }, []);
+
+  /**
+   * 🔴 [2026-10-13 편집장 «전체 개요·일일 점검·고객 여정 숫자가 다 연결된 거 맞아?»] 모든 운영 탭이 **같은 숫자**를 쓴다:
+   *   방문 = 첫 화면 − 메타 검토·미리보기(`reviewVisits.ts` — «지금 테스트»의 광고 방문 정의와 같다),
+   *   결제 = 결제 원장(토스) 한 곳 — 고객 여정 마지막 칸도 퍼널 카운터가 아니라 원장 숫자로 맞춘다.
+   */
+  const reviewN = useMemo(() => reviewVisitCount(sources, metaAds?.status === 'ok' ? metaAds.rows : null), [sources, metaAds]);
+  const prevReviewN = useMemo(() => reviewVisitCount(prevSources, prevMeta?.status === 'ok' ? prevMeta.rows : null), [prevSources, prevMeta]);
+  const fixKpi = (k: KpiSummary | null, n: number): KpiSummary | null => {
+    if (!k?.funnel) return k;
+    const f = { ...k.funnel } as Record<string, number>;
+    for (const st of ['landing_view', 'landing_engaged']) if (typeof f[st] === 'number') f[st] = Math.max(0, f[st] - n);
+    return { ...k, funnel: f as KpiSummary['funnel'] };
+  };
+  const fixFunnel = (rows: FunnelStageRow[], n: number, k: KpiSummary | null): FunnelStageRow[] => {
+    const out = withoutReviewVisits(rows, n);
+    const paid = k?.payment?.confirmed;
+    if (paid == null) return out;
+    return out.some((r) => r.stage === 'payment_confirmed')
+      ? out.map((r) => (r.stage === 'payment_confirmed' ? { ...r, total: paid } : r))
+      : [...out, { stage: 'payment_confirmed', total: paid, rank: 25 }];
+  };
+  const kpi = useMemo(() => fixKpi(kpiRaw, reviewN), [kpiRaw, reviewN]);
+  const funnel = useMemo(() => fixFunnel(funnelRaw, reviewN, kpiRaw), [funnelRaw, reviewN, kpiRaw]);
+  const prevKpi = useMemo(() => fixKpi(prevKpiRaw, prevReviewN), [prevKpiRaw, prevReviewN]);
+  const prevFunnel = useMemo(() => (prevFunnelRaw ? fixFunnel(prevFunnelRaw, prevReviewN, prevKpiRaw) : null), [prevFunnelRaw, prevReviewN, prevKpiRaw]);
 
   const criticals = useMemo(() => errors.filter((e) => e.severity === 'critical'), [errors]);
   const warnings = useMemo(() => errors.filter((e) => e.severity === 'warning'), [errors]);
@@ -584,6 +619,16 @@ const AdminDashboard = () => {
               </button>
             ))}
             <button
+              type="button" onClick={() => { setFrom(CURRENT_TEST_FROM); setTo(todayUtc()); }}
+              className={`min-h-11 rounded-full px-3 text-xs font-bold transition-colors ${
+                from === CURRENT_TEST_FROM ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+              }`}
+              aria-pressed={from === CURRENT_TEST_FROM}
+              title="지금 테스트(영어 랜딩)가 시작된 날부터 오늘까지"
+            >
+              지금 테스트부터
+            </button>
+            <button
               type="button" onClick={() => void load()} disabled={busy}
               className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-50"
               aria-label="새로고침"
@@ -639,7 +684,7 @@ const AdminDashboard = () => {
         </div>
         {!NO_RANGE_TABS.includes(tab) && (
         <div className="mx-auto mt-2 flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-          <span>{ago} 갱신 · 60초마다 자동 · 하루는 한국 시각 오전 9시에 넘어가요</span>
+          <span>{ago} 갱신 · 60초마다 자동 · 하루는 한국 시각 오전 9시에 넘어가요{reviewN > 0 ? ` · 메타 광고 검토 접속 ${reviewN}명은 방문에서 뺐어요` : ''}</span>
           {/* 임의 구간 — 둘 다 채워야 적용된다. 프리셋 버튼은 그대로 두고 여기서만 덮어쓴다. */}
           <label className="flex items-center gap-1">
             <span className="sr-only">시작일</span>
@@ -780,7 +825,7 @@ const AdminDashboard = () => {
                 <VerdictIcon verdict={kFactorVerdict(viral?.k_attributed ?? null)} />
                 {viral?.k_attributed != null ? `${Math.round(viral.k_attributed * 100)}건` : '—'}
               </p>
-              <p className="text-[11px] text-muted-foreground">광고만으로는 목표의 2.4%밖에 못 채워요</p>
+              <p className="text-[11px] text-muted-foreground">광고비 0원 손님 — 산 사람이 공유한 링크로 온 결제예요</p>
             </div>
             <div className="border-t border-border pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
               <p className="text-[11px] text-muted-foreground">가장 많이 그만두는 곳</p>
@@ -803,7 +848,8 @@ const AdminDashboard = () => {
         {/* 오늘 봐야 하는 넷. 나머지는 탭 안에 있다 — 한 화면에 쌓지 않는다. */}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <KpiCard label="홈 방문" sub={`${rangeLabel} · 첫 화면을 본 사람`} value={String(kpi?.funnel?.landing_view ?? 0)} />
-          <KpiCard label="시작 누름" sub="만들기를 누른 사람" value={String(kpi?.funnel?.story_start_clicked ?? 0)} />
+          {/* 개요의 «만들기 시작»과 같은 정의(★1 주제 고름) — 같은 이름에 다른 숫자가 뜨지 않게. */}
+          <KpiCard label="만들기 시작" sub="★1 주제를 고른 사람" value={String(kpi?.funnel?.creation_form_started ?? 0)} />
           {/* [2026-10-10 지시서 1-5] «결제 실패 100%»가 «결제가 다 실패하고 있다»로 읽혔다 — 실제는 7일 동안 운영자 아닌 주문이
               실패 1건뿐이었다. 비율 옆에 건수를 같이 적는다(작은 분모의 비율은 혼자 두면 겁을 준다). */}
           <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`결제 실패 ${kpi?.payment?.failed ?? 0}건 / 끝난 주문 ${(kpi?.payment?.confirmed ?? 0) + (kpi?.payment?.failed ?? 0)}건 · 운영자 제외`} />
