@@ -108,7 +108,7 @@ export function FunnelDetailPanel({
     <div className="space-y-7">
       {headline && <HeadlineBlock test={headline} />}
       {/* [2026-10-12 편집장 «어디서 그만 읽는지 admin에서 보고 싶다»] 랜딩 칸 순서대로 «여기까지 내려온 사람». 10/12 22시부터 셈. */}
-      <Block title="⓪ 랜딩을 어디까지 읽나" desc="방문한 사람 중 그 칸이 화면에 들어온 사람이에요(한 창 = 1명). 막대가 뚝 떨어지는 칸에서 많이 나가요. 칸 이름은 10/13 16:30부터의 새 랜딩(L10) 기준이에요 — 그 전 숫자는 옛 랜딩 칸이에요.">
+      <Block title="⓪ 랜딩을 어디까지 읽나" desc="방문한 사람 중 그 칸이 화면에 들어온 사람이에요(한 창 = 1명). 막대가 뚝 떨어지는 칸에서 많이 나가요.">
         {(() => {
           const rows = [
             { k: "landing_view", n: "첫 화면" },

@@ -45,7 +45,6 @@ const RANGES = [1, 7, 30] as const;
  */
 /* [2026-10-10 편집장 «admin 숫자를 0부터 — 광고 시험(T4) 4일»] 측정 시작일. 이날 퍼널 카운터를 보관 표로 옮기고 비웠다
    (마이그레이션 20261010210000) · 운영자 셋(본인 · 폰 카카오 · QA)은 기기·서버 양쪽에서 빠진다. 대시보드 기본 구간이 이날부터다. */
-const CLEAN_SINCE = '2026-10-11'; // [2026-10-11 편집장 «지금부터 기준으로 다 밀고»] 2회차 리셋(20261011140000) — 새 랜딩·별 퀘스트 기준점
 
 /** 오늘(UTC 날짜 — DB의 `CURRENT_DATE`와 같은 자). 하루는 한국 시각 오전 9시에 넘어간다. */
 const todayUtc = () => new Date().toISOString().slice(0, 10);
@@ -245,9 +244,9 @@ const AdminDashboard = () => {
 
   const [days, setDays] = useState<number>(7);
   // 임의 구간. 둘 다 채워야 적용된다 — 한쪽만으로는 "언제부터 언제까지"가 성립하지 않는다.
-  // [2026-10-10] 기본 구간 = 측정 시작일부터 오늘까지(광고 시험 4일을 한 화면에).
-  const [from, setFrom] = useState(CLEAN_SINCE);
-  const [to, setTo] = useState(() => todayUtc());
+  // [2026-10-13 편집장 «1일·7일 버튼이 있으니 10/11 이후 같은 건 없애도 된다»] 기본 = 최근 7일.
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   // 시장 필터. null = 전체. 이 값이 퍼널·품질·시간대에 함께 걸려야
   // "일본 사람들은 어디서 이탈하나" 같은 질문이 성립한다.
   const [market, setMarket] = useState<string | null>(null);
@@ -294,11 +293,6 @@ const AdminDashboard = () => {
    * 말하지 않으면 7일 합계를 오늘 매출로 읽는다(검수 지적 2026-10-07).
    */
   const rangeLabel = from && to ? `${from}~${to}` : `최근 ${days}일`;
-  /** 고른 구간이 깨끗한 날(`CLEAN_SINCE`) 전을 포함하나. 날짜 문자열은 YYYY-MM-DD라 사전순 = 날짜순. */
-  const mixedWithTests = useMemo(() => {
-    const start = from && to ? from : new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
-    return start < CLEAN_SINCE;
-  }, [from, to, days]);
 
   const mounted = useRef(true);
   /* 마지막으로 숫자를 받은 시각 — 탭에서 돌아왔을 때 「또 당길까」를 묻는 데만 쓴다.
@@ -583,17 +577,6 @@ const AdminDashboard = () => {
                 {r}일
               </button>
             ))}
-            {/* [2026-10-09 정합 감사] 깨끗한 숫자만 — 이 날 전은 운영자 테스트·개발 서버 방문이 섞여 있다(`CLEAN_SINCE`). */}
-            <button
-              type="button" onClick={() => { setFrom(CLEAN_SINCE); setTo(todayUtc()); }}
-              className={`min-h-11 rounded-full px-3 text-xs font-bold transition-colors ${
-                from === CLEAN_SINCE ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-              }`}
-              aria-pressed={from === CLEAN_SINCE}
-              title="10/11 오후에 손님 흐름 숫자를 0부터 다시 셉니다 — 새 랜딩·별 퀘스트 기준점. 결제·책 숫자(원장)는 10/11 오전 9시부터의 하루 단위예요."
-            >
-              측정 시작(10/11 리셋)부터
-            </button>
             <button
               type="button" onClick={() => void load()} disabled={busy}
               className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-50"
@@ -651,11 +634,6 @@ const AdminDashboard = () => {
         {tab !== 'mkt' && (
         <div className="mx-auto mt-2 flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
           <span>{ago} 갱신 · 60초마다 자동 · 하루는 한국 시각 오전 9시에 넘어가요</span>
-          {mixedWithTests && (
-            <span className="font-bold text-foreground">
-              ⚠ 이 구간엔 측정 시작(10/10) 전 숫자가 들어 있어요 — 단계 숫자는 10/10에 0부터 다시 셉니다(「측정 시작부터」로 보기)
-            </span>
-          )}
           {/* 임의 구간 — 둘 다 채워야 적용된다. 프리셋 버튼은 그대로 두고 여기서만 덮어쓴다. */}
           <label className="flex items-center gap-1">
             <span className="sr-only">시작일</span>

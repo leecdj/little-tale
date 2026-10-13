@@ -181,7 +181,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-1 text-[11px] text-muted-foreground break-keep">버튼 없이(상단 «만들기» 등) 들어온 사람은 이 표에 없어요. 10/11 배포 뒤부터 셉니다. 새 랜딩(L10)은 첫 화면에 1분·15분 버튼이 없어 이 표에 안 들어와요 — ★3 선택은 아래 흐름도에서 보세요.</p>
+        <p className="mt-1 text-[11px] text-muted-foreground break-keep">버튼 없이(상단 «만들기» 등) 들어온 사람은 이 표에 없어요. 새 랜딩(L10)은 첫 화면에 1분·15분 버튼이 없어 이 표에 안 들어와요 — ★3 선택은 아래 흐름도에서 보세요.</p>
 
       </section>}
 
@@ -230,7 +230,6 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
       </div>
       <p className="text-[11px] leading-relaxed text-muted-foreground break-keep">
         숫자는 사람 수(한 사람을 한 번만)예요. 결제창·결제는 두 길 합계예요 — 결제 기록엔 길 구분이 없어요.
-        주인공 단계·들어온 버튼은 10/11부터, «무료 장 도착(15분)»은 10/11 오후부터 셉니다 — 그 전에 들어온 사람은 0으로 보여요.
       </p>
       </section>
     </div>
