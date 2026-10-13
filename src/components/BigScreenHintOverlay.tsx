@@ -39,8 +39,20 @@ const storeDismissed = () => {
   }
 };
 
+/**
+ * [2026-10-13 편집장 «태블릿 안내는 한국말로»] 이 안내는 책이 아니라 **부모에게** 하는 말 —
+ * 영어 책이어도 한국 부모(폰 언어 목록에 한국어가 있거나 한국 시간대)면 한국어로 띄운다.
+ */
+const parentLang = (bookLang?: string): string | undefined => {
+  try {
+    const langs = (navigator.languages?.length ? navigator.languages : [navigator.language]).map((l) => (l || "").toLowerCase());
+    if (langs.some((l) => l.startsWith("ko")) || Intl.DateTimeFormat().resolvedOptions().timeZone === "Asia/Seoul") return "ko";
+  } catch { /* 알 수 없으면 책 언어 */ }
+  return bookLang;
+};
+
 export const BigScreenHintOverlay = ({ active, language }: { active: boolean; language?: string }) => {
-  const copy = chatShellCopy(language);
+  const copy = chatShellCopy(parentLang(language));
   const [dismissed, setDismissed] = useState(
     () => typeof window === "undefined" || isDismissedStored(),
   );

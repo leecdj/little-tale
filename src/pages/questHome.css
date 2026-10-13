@@ -1204,3 +1204,6 @@
   .qh-page .qh-l10-pick6 button img { aspect-ratio: 1 / 1; }
   .qh-page .qh-l10-pick6 button small { min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+/* 영어 랜딩 이름칸 안내 — 한글을 치면 금색으로 눈에 띄게. */
+.qh-quest .qh-name-en, .qh-name-en { margin: 6px 2px 0; font-size: 13px; color: var(--qh-sub, #9aa0bf); }
+.qh-name-en.warn { color: var(--qh-gold, #f5c45f); font-weight: 700; }

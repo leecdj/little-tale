@@ -179,6 +179,7 @@ export default function QuestHome() {
      «어린이»를 미리 골라 둔다 — 이름 칸이 처음부터 보여 «이름만 쓰면 된다»가 한눈에 읽힌다(다른 모습은 눌러서 바꾼다). */
   const [who, setWho] = useState<CharacterType | ''>('child' as CharacterType);
   const [name, setName] = useState('');
+  const [nameNonLatin, setNameNonLatin] = useState(false);
   const [photo, setPhoto] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<'quick' | 'together' | ''>('');
   /** 소개에서 누른 방법(1분/15분) — 마지막 «방법» 단계에서 그 카드를 미리 테두리로 짚는다(건너뛰지는 않는다). */
@@ -640,9 +641,17 @@ export default function QuestHome() {
                 placeholder={c.namePh}
                 autoComplete="off"
                 tabIndex={screen === 3 && who ? 0 : -1}
-                onChange={(e) => { if (e.target.value.trim()) trackFunnel('name_entered'); setName(e.target.value); }}
+                lang={englishLp ? 'en' : undefined}
+                autoCapitalize={englishLp ? 'words' : undefined}
+                onChange={(e) => {
+                  let v = e.target.value;
+                  // 영어 책은 이름도 로마자로 — 한글 등은 받지 않고 안내만 띄운다. 첫 글자는 대문자(책 문장 중간에 소문자로 서지 않게).
+                  if (englishLp) { const clean = v.replace(/[^A-Za-z\s'-]/g, ''); setNameNonLatin(clean !== v); v = clean.replace(/(^|\s)([a-z])/g, (_m, sp, ch) => sp + ch.toUpperCase()); }
+                  if (v.trim()) trackFunnel('name_entered'); setName(v);
+                }}
                 onKeyDown={(e) => { if (e.key === 'Enter') onStepCta(); }}
               />
+              {englishLp && <p className={cn('qh-name-en', nameNonLatin && 'warn')}>{QUEST_COPY_KO_ENGLISH.nameEnHint}</p>}
             </div>
             {showPhoto && (
               <div className="qh-photo theme-night">

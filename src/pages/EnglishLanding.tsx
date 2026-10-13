@@ -97,12 +97,12 @@ export const L10_COPY = {
       테마별 «아이 자신» 질문 그대로 + 한국어 뜻 + 그 카드의 «어른을 위한 안내»를 한국어로. */
   /* [2026-10-13 편집장 «우정은 나눠 주는 마음인데 질문은 힘들었던 경험 — 테마에 맞게»] 실제 카드(48권) 중 그 주제의 배울 점에 가장 맞는 질문. */
   themeQs: [
-    { t: '모험', w: '해 보는 용기', v: 'adventure', q: ['Have you ever been so scared your heart pounded?', 'What gave you courage then?'], ko: '가슴이 쿵쾅댈 만큼 무서웠던 적 있어? 그때 뭐가 용기를 줬어?', learn: '아이가 무엇을 무서워하고, 무엇에서 용기를 얻는지' },
-    { t: '우정', w: '다가가는 배려', v: 'friendship', q: ['Have you ever seen a friend crying alone?', 'How do you think that friend felt?'], ko: '혼자 울고 있는 친구를 본 적 있어? 그 친구는 어떤 기분이었을까?', learn: '친구 마음을 알아채고 먼저 다가갈 수 있는지' },
-    { t: '가족', w: '표현하는 사랑', v: 'family', q: ['Have you ever felt warm inside with your family?', 'When was that?'], ko: '가족이랑 있어서 마음이 따뜻했던 적 있어? 언제였어?', learn: '아이가 언제 가족에게 사랑받는다고 느끼는지' },
-    { t: '성장', w: '다시 하는 끈기', v: 'growth', q: ['Have you ever felt so tired you wanted to stop?', 'What words would help you then?'], ko: '너무 힘들어서 그만하고 싶었던 적 있어? 그때 어떤 말이 힘이 될까?', learn: '힘들 때 다시 해 볼 힘을 주는 말이 무엇인지' },
-    { t: '마법', w: '알아주는 공감', v: 'magic', q: ['Have you ever seen a friend who needed help?', 'What do you think that friend needed?'], ko: '도움이 필요한 친구를 본 적 있어? 그 친구한테 뭐가 필요했을까?', learn: '친구 마음을 알아채고 말로 할 수 있는지' },
-    { t: '자연', w: '아끼는 돌봄', v: 'nature', q: ['Have you ever seen a little animal that was scared?', 'How do you think it felt?'], ko: '겁먹은 작은 동물을 본 적 있어? 그 동물은 어떤 기분이었을까?', learn: '작은 생명의 마음을 알아채고 말로 할 수 있는지' },
+    { t: '모험', w: '해 보는 용기', v: 'adventure', q: ['Have you ever been so scared your heart pounded?', 'What gave you courage then?'], ko: '너무 무서워서 가슴이 쿵쾅거린 적 있어? 그때 어떻게 용기를 냈어?', learn: '아이가 무엇을 무서워하고, 어디서 용기를 얻는지' },
+    { t: '우정', w: '다가가는 배려', v: 'friendship', q: ['Have you ever seen a friend crying alone?', 'How do you think that friend felt?'], ko: '혼자 울고 있는 친구를 본 적 있어? 그 친구 마음이 어땠을까?', learn: '친구 마음을 알아채고 먼저 다가갈 수 있는지' },
+    { t: '가족', w: '표현하는 사랑', v: 'family', q: ['Have you ever felt warm inside with your family?', 'When was that?'], ko: '가족이랑 있을 때 마음이 따뜻했던 적 있어? 언제였어?', learn: '아이가 언제 가족에게 사랑받는다고 느끼는지' },
+    { t: '성장', w: '다시 하는 끈기', v: 'growth', q: ['Have you ever felt so tired you wanted to stop?', 'What words would help you then?'], ko: '너무 힘들어서 그만하고 싶었던 적 있어? 그럴 때 누가 뭐라고 해 주면 힘이 날까?', learn: '힘들 때 다시 해 볼 힘을 주는 말이 무엇인지' },
+    { t: '마법', w: '알아주는 공감', v: 'magic', q: ['Have you ever seen a friend who needed help?', 'What do you think that friend needed?'], ko: '도움이 필요한 친구를 본 적 있어? 그 친구한테 뭐가 필요했을 것 같아?', learn: '친구 마음을 알아채고 말로 할 수 있는지' },
+    { t: '자연', w: '아끼는 돌봄', v: 'nature', q: ['Have you ever seen a little animal that was scared?', 'How do you think it felt?'], ko: '작은 동물이 겁먹은 걸 본 적 있어? 걔는 기분이 어땠을까?', learn: '작은 생명의 마음을 알아채고 말로 할 수 있는지' },
   ],
   themeQLearn: '이 질문으로 알 수 있어요',
   waysTitle: ['바쁜 날은 1분,', '주말엔 아이와 15분'],
