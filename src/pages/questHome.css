@@ -1267,7 +1267,10 @@
 .qh-page .qh-choice-night { background: transparent; padding: 0; }
 .qh-page .qh-l10-demo .qh-choice-night img { aspect-ratio: 1 / 1; }
 /* 2D 밀리 — 섹션 제목 오른쪽 한 명(제목과 같은 줄, 글자를 가리지 않게). */
-.qh-page .qh-l10-milli-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+/* 🔴 [2026-10-15 편집장 «오늘 밤은 어떻게 만들까요? 이거 밀리랑 좀 더 가깝게»]
+   폰이 `space-between` 이라 제목은 왼쪽 끝, 밀리는 오른쪽 끝으로 **최대한 벌어져** 있었다 —
+   둘이 한 덩어리가 아니라 «글 따로, 그림 따로»로 읽힌다. 가운데로 모으고 간격만 준다. */
+.qh-page .qh-l10-milli-row { display: flex; align-items: flex-end; justify-content: center; gap: 10px; }
 .qh-page .qh-l10-milli-row .qh-h2 { margin-bottom: 0; }
 .qh-page .qh-l10-milli { width: 84px; height: auto; flex: none; margin-bottom: -6px; filter: drop-shadow(0 6px 10px #0005); }
 @media (min-width: 1024px) {
@@ -1286,7 +1289,7 @@
   .qh-page .qh-l10-demo { max-width: 520px; margin: 0 auto; width: 100%; }
 }
 /* [2026-10-13 편집장 «데스크탑은 밀리 왼쪽, 제목 오른쪽»] */
-@media (min-width: 1024px) { .qh-page .qh-l10-milli-row { flex-direction: row-reverse; justify-content: center; gap: 16px; } }
+@media (min-width: 1024px) { .qh-page .qh-l10-milli-row { flex-direction: row-reverse; justify-content: center; gap: 8px; } }
 /* 선택 카드 그림은 4:3 — 고른 카드가 커 보이지 않고, 세트마다 키가 같다. 라벨은 한 줄(작게). */
 .qh-page .qh-l10-demo .qh-choice-night img { aspect-ratio: 4 / 3; }
 .qh-page .qh-l10-demo .qh-choice-night .whitespace-nowrap { font-size: 11.5px; }
@@ -1301,3 +1304,142 @@
 /* [2026-10-13 편집장 «'아이가 고른 대로 이야기가 이어져요' 글씨 키우기 — 두 줄 안 넘게»] 한 줄에 들어가는 크기. */
 .qh-page .qh-choice-kicker { font-size: 14.5px; line-height: 1.35; }
 @media (min-width: 1024px) { .qh-page .qh-choice-kicker { font-size: 15.5px; } }
+
+/* ───────────── [2026-10-15] 첫 화면 재편 — 판정 1-C · 3-A · 4-A · 5-A ─────────────
+   근거: 광고 퍼널에서 첫 화면 이탈이 가장 컸고(다음 칸까지 34.9%), 실측 원장
+   `docs/charter/BASELINE.md` 기준 **첫 화면에 「아이가 만든다」가 0회**였다. */
+
+/* 히어로 한 줄 후크 — 편집장 «좋은데 너무 시각적으로 안 튄다».
+   본문이 한 줄만 남으면서 `.qh-body`(18px · --qh-mute)로는 큰 제목 밑에서 묻혔다.
+   띠는 **앞 토막에만** 두른다(`bodyHook[0]`) — 문장 전체를 칠하면 강조가 아니라 배경이 된다. */
+.qh-page .qh-l10-hook { font-size: 19px; font-weight: 800; color: #fff; letter-spacing: -0.02em; line-height: 1.6; margin: 0 0 22px; }
+/* 🔴 [2026-10-15 편집장 판정 «아이 말이 그대로 책이 돼요 스타일»] 금색 **채움 칩**이 아니라
+   **형광펜 띠**다 — 글자는 흰색 그대로 두고 아래 44%에만 금색을 반투명으로 깐다.
+   채움 칩(글자를 어둡게 뒤집는 안)은 편집장이 «안 이쁘다»로 기각했다. 재론 금지. */
+.qh-page .qh-l10-hook mark {
+  background: linear-gradient(transparent 56%, color-mix(in srgb, var(--qh-gold) 55%, transparent) 56%);
+  color: #fff; font-weight: 800; padding: 0 0.1em; border-radius: 0;
+  /* 줄이 접혀도 띠가 양쪽에 다 그려진다 — 없으면 접힌 쪽에 띠가 안 간다. */
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+@media (min-width: 1024px) { .qh-page .qh-l10-hook { font-size: 23px; margin-bottom: 28px; } }
+
+/* 새 두 번째 칸(시연) — 히어로와 같은 밤하늘 위(`qh-sky-*` 없음)라
+   ① 위쪽 여백을 줄여 히어로와 한 덩어리로 붙이고
+   ② `.qh-sky` 가 주던 것들(제목 끝 덩어리 금색)을 여기서 직접 준다. */
+/* 🔴 [2026-10-15 편집장 «UI 가 이상해»] 후크 줄과 이 칸 제목 사이가 **빈 밤하늘 98px** 이었다 —
+   히어로 글칸 바닥 여백(36) + 후크 아래 여백(22) + `.qh-sec` 위 여백(40)이 **그냥 더해져서**다.
+   폰은 고정 버튼까지 있어 그 98px 이 첫 화면의 1/8 을 먹었다. 이 칸만 위로 당겨 붙인다 —
+   히어로 쪽 여백을 줄이지 않는 이유는 `.qh-hero-txt` 가 **옛 가치 랜딩(`?lp=a`)과 공유**라서다. */
+/* 🔴 [2026-10-15 편집장 «섹션도 구분해야지»] 처음엔 히어로와 **같은 밤하늘**에 뒀다
+   (약속 → 증거를 한 덩어리로 읽히게 하려고). 편집장이 «칸이 구분이 안 된다»로 기각 —
+   `--qh-night2`(하늘 띠 1~5 를 다시 번호 매기지 않고도 쓸 수 있는 **한 켜 밝은 밤**)로 띄운다.
+   새 hex 는 안 만든다(DESIGN §1 토큰만). 띠가 생겼으니 **위로 당기던 음수 여백은 걷는다** —
+   당긴 채로 두면 이 띠가 히어로를 덮는다. */
+/* 폰은 접히는 선 싸움이라 여백을 깎는다 — 시연을 1px 이라도 더 올린다(아래 산수 주석 참조).
+   🔴 [2026-10-15 편집장 «실제 화면이에요 좀만 더 위에 0.5cm»] 96dpi 기준 1cm ≈ 37.8px 이라
+      0.5cm ≈ **19px**. 칸 위 여백에서 그만큼 뺀다(18 → 0, 모자란 1px 은 띠 경계에 붙는 것을
+      피하려고 남긴다). 이름표가 첫 자식이라 칸 전체가 같이 올라간다 — 아래 걸음·시연도 19px 위다. */
+.qh-page .qh-l10-demosec { background: var(--qh-night2); padding-top: 0; padding-bottom: 28px; }
+.qh-page .qh-l10-demosec .qh-h2 { margin-bottom: 12px; }
+.qh-page .qh-l10-demosec .qh-h2 .qh-ln:last-child { color: var(--qh-gold); }
+/* 🔴 [2026-10-15 편집장 «데스크탑은 더 키워도 되잖아»] **1286줄의 520px 모자를 벗긴다.**
+   그 모자는 15분 버튼 **안**에 있던 2카드 시연(`ChoiceDemo`) 시절 값인데, 칸으로 나온 뒤에도
+   그대로 씌워져 있어서 `ChatStageDemo` 가 제 `lg:max-w-[1040px]` 를 **절반도 못 쓰고 있었다.**
+   ⚠️ 어두운 안쪽 판도 **걷는다** — `ChatStageDemo` 는 제 카드 테두리를 갖고 있어서 판을 겹치면
+      액자 안의 액자가 되고, 폰에서 좌우 20px 을 공짜로 잃는다(접히는 선 싸움에서 그게 크다). */
+.qh-page .qh-l10-demosec .qh-l10-demo { max-width: none; width: 100%; margin: 0 auto; }
+@media (min-width: 1024px) {
+  /* 데스크탑도 같은 0.5cm(19px): 36 → 17. */
+  .qh-page .qh-l10-demosec { padding-top: 17px; padding-bottom: 64px; }
+  .qh-page .qh-l10-demosec .qh-h2 { margin-bottom: 20px; }
+  /* 칸 밖(히어로·버튼)은 1040px 틀을 쓰지만, 시연은 **제 폭을 다 쓰게** 둔다. */
+  .qh-page .qh-l10-demosec .qh-wrap { max-width: 1140px; }
+}
+
+/* 🔴 [2026-10-15 편집장 «데스크탑 허전한 거 고치고»] 본문이 두 줄 → 한 줄, 한 줄 메타까지 빠지면서
+   데스크탑 글 칸이 짧아졌는데 히어로는 `min-height: 100vh - 60px`(=1440×900 에서 840px)로 고정이라
+   위아래로 빈 밤하늘이 남았다. 높이를 **내용에 맞게** 풀고, 대신 아래 시연 칸이 접히는 선 위로
+   **올라오게** 한다 — 광고 퍼널에서 가장 크게 새던 구간이 「첫 화면 → 다음 칸」이다.
+   ⚠️ 기본 `.qh-hero` 는 옛 가치 랜딩(`?lp=a`)과 공유라 **거기는 안 건드린다** — 이 표식에만 준다. */
+@media (min-width: 1024px) {
+  .qh-page .qh-l10-hero { min-height: 0; padding-top: 36px; padding-bottom: 36px; }
+}
+
+/* ───── [2026-10-15 편집장 «이 섹션 UI 자체도 — 톤앤매너 + 토스 스타일 직관성»] 시연 칸 재단장 ─────
+   토스식 = 장식을 더하는 게 아니라 **읽는 순서를 고정**하는 것.
+   ① 이름표(무엇을 보고 있나) → ② 제목(무엇을 얻나) → ③ 세 걸음(어떻게 되나) → ④ 실물.
+   색·라운딩은 전부 기존 토큰(`--qh-gold`·`--qh-night`·`--qh-sub`) — 새 hex 0개(DESIGN §0-1). */
+
+/* ① 이름표 — 🔴 [2026-10-15 편집장 «배지 형식 말고 좀 더 화려하게»] 금색 알약을 뗐다.
+   알약은 «라벨»이라 조용하고, 이 줄이 할 일은 **의심을 끊는 것**(연출이 아니라 실물이다)이다.
+   글자 = 금빛 그라데이션 + 금빛 번짐, 양옆 = 가늘게 사라지는 선.
+   ⚠️ 그라데이션 글자는 `background-clip: text` 라 **자식·가상요소가 같이 지워진다.**
+      그래서 클립은 안쪽 `<span>` 에만 걸고, 선은 바깥 `<p>` 의 `::before/::after` 로 뺐다.
+   색은 `--qh-gold`·`--qh-gold2` 만 쓴다 — 새 hex 0개(DESIGN §0-1). */
+.qh-page .qh-l10-tag {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin: 0 auto 10px; padding: 0;
+}
+.qh-page .qh-l10-tag::before, .qh-page .qh-l10-tag::after {
+  content: ""; display: block; width: 28px; height: 1px; flex: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--qh-gold) 75%, transparent));
+}
+.qh-page .qh-l10-tag::after { transform: scaleX(-1); }
+.qh-page .qh-l10-tag span {
+  font-size: 13px; font-weight: 800; letter-spacing: 0.07em; line-height: 1.5; white-space: nowrap;
+  background: linear-gradient(92deg, var(--qh-gold2), var(--qh-gold) 48%, var(--qh-gold2));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--qh-gold) 45%, transparent));
+}
+@media (min-width: 1024px) {
+  .qh-page .qh-l10-tag { gap: 14px; margin-bottom: 14px; }
+  .qh-page .qh-l10-tag::before, .qh-page .qh-l10-tag::after { width: 40px; }
+  .qh-page .qh-l10-tag span { font-size: 15px; }
+}
+
+/* ③ 세 걸음 — 번호는 `<ol>` 이 세고, 보이는 숫자는 금색 동그라미.
+   폰은 **세로 한 줄씩**(읽는 순서가 곧 시선 순서), 데스크탑은 가로 3칸(한눈에 전체 그림). */
+/* 🔴 [2026-10-15 편집장 «1,2,3 도 잘 안 보여 — 더 이쁘게»] 맨몸 글줄이던 것을 **유리 카드**로.
+   밤 띠 위에서 14.5px/`#ffffffd6` 한 줄은 배경에 먹혔다. 세 걸음은 이 칸의 **설명서**지
+   장식이 아니라서, 읽히지 않으면 있으나 마나다.
+   ⑴ 카드로 면을 준다(흰 유리 + 머리카락 테두리) → 띠와 분리된다.
+   ⑵ 글자를 15px/흰색/semibold 로 올린다.
+   ⑶ 숫자 동그라미를 키우고 **금빛 그림자**를 깔아 떠 보이게 한다 — 시선이 1 → 2 → 3 으로 간다.
+   색은 전부 토큰 + 흑백 알파 — 새 hex 0개(DESIGN §0-1). */
+/* 🔴 [2026-10-15 편집장 «모바일도 1,2,3 뒤에 배지 없애자»] 유리 면을 **양쪽 다** 걷는다.
+   경위를 남긴다 — 「1,2,3 이 잘 안 보여」에 내가 면을 깔았고(2026-10-15), 그다음 데스크탑만
+   걷으라는 지시가 왔고, 이제 폰까지 걷는다. 내가 «안 보인다»를 **면이 없어서**로 읽었는데
+   실제로 모자랐던 것은 **글자 크기와 숫자의 무게**였다 — 그건 이미 고쳤다(14.5 → 16.5px,
+   숫자 동그라미 + 금빛 그림자). 면은 그 위에 얹은 군더더기였다.
+   ⚠️ 면이 사라지면 글줄이 띠에 먹힐 수 있어 **글자는 흰색 semibold 그대로 둔다**(색은 안 낮춘다).
+   덤: 폰에서 칸이 ~36px 짧아져 시연이 그만큼 접히는 선 쪽으로 올라온다. */
+.qh-page .qh-l10-steps { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.qh-page .qh-l10-steps li {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 16.5px; font-weight: 600; line-height: 1.4; color: #fff; word-break: keep-all; text-align: left;
+}
+.qh-page .qh-l10-steps b {
+  flex: none; width: 25px; height: 25px; border-radius: 999px;
+  display: grid; place-items: center;
+  font-size: 13px; font-weight: 800; color: var(--qh-night); background: var(--qh-gold);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--qh-gold) 42%, transparent);
+}
+@media (min-width: 1024px) {
+  /* 🔴 [2026-10-15 편집장 «데스크탑 뒤에 배경 없애고 좀 사이 간격 좁혀»]
+     폰에서는 유리 면이 필요했다(좁은 폭에서 글줄이 띠에 먹힌다). 데스크탑은 **가로로 셋이 나란히**
+     서는 순간 이미 «세 걸음»으로 읽혀서, 면이 더해지면 **버튼처럼 보여** 누르려 든다.
+     ⚠️ `flex: 1 1 0`(같은 폭 세 칸)도 함께 걷는다 — 면이 없는데 폭만 같으면 글자 사이가
+        제멋대로 벌어져 오히려 «따로 노는 세 줄»이 된다. 내용 폭 + 좁은 간격으로 묶는다. */
+  .qh-page .qh-l10-steps { flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 26px; }
+  .qh-page .qh-l10-steps li { flex: 0 0 auto; gap: 9px; }
+}
+
+/* 🔴 [2026-10-15 편집장 «데모 뒤에 배경 없애자 · 데모는 그대로야»] 시연 **뒤에 깐 것을 걷는다.**
+   경위를 남긴다 — 「더 틔고 이쁘게」를 받고 내가 금색 액자 + 후광을 깔았는데, 편집장이 원한 것은
+   **시연 뒤가 깨끗해지는 것**이었다. 그다음엔 내가 한 술 더 떠 시연 **안의 무대 그림까지** 걷었고
+   («사진을 걷어내면 안 되지 · 데모는 그대로야») 되돌렸다. 두 번 다 같은 실수다:
+   «더 이쁘게»를 **더 얹으라는 뜻으로** 읽었다. 여기선 **빼는 것**이 답이었다.
+   → 액자·후광 없음. 시연은 제 테두리(`ring-white/70`)와 제 그림자만 갖고 띠 위에 선다. */
+/* (선언은 위 1345줄에 이미 있다 — 같은 값을 두 번 적지 않는다.) */

@@ -164,7 +164,7 @@ export const ChoiceDemo = ({ fixedLang, night = false }: { fixedLang?: DemoLang;
           그 이상은 어차피 열에 잘려 의미가 없다(mx-auto라 넘치진 않는다).
        🔴 lg 미만(2열이 깨져 데모 혼자 서는 폭)은 건드리지 않는다 — 거기서는 옆에 견줄
           대상이 없어 "컴팩트하다"는 판정 자체가 성립하지 않았다. */
-    <div ref={ref} className="w-full max-w-[420px] lg:max-w-[470px] mx-auto">
+    <div ref={ref} data-demo="choice" className="w-full max-w-[420px] lg:max-w-[470px] mx-auto">
       {/* 언어 스위치 — 카드 **밖**(위)에 둔다. 부록 시연과 같은 자리·같은 물건이라 두 시연이
           한 페이지에서 같은 문법으로 읽힌다. 카드 안에 넣으면 `key` 리마운트마다 스위치까지
           다시 그려져 누른 직후 깜빡인다. 시연 층이 aria-hidden이 아니어서 접근성 제약은 없지만

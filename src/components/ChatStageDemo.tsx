@@ -115,9 +115,16 @@ const HOLD_MS = 2600;
 /** 대화 칸(데스크탑)에 동시에 서는 최대 묶음 수 — 넘치면 가장 오래된 줄이 빠진다(위를 흐리게 자르지 않는다). */
 const WINDOW_LG = 4;
 
-export const ChatStageDemo = () => {
+/**
+ * 🔴 [2026-10-15] `fixedLang` 추가 — **`ChoiceDemo` 와 같은 이름·같은 뜻**으로 맞췄다
+ *    (그 언어만 돈다 · 스위치 없음 · 자동 교대 없음). 영어 랜딩(`/`)은 부모 화면이 한국어,
+ *    **책은 영어**로 정해져 있어서 언어 스위치가 뜨면 안 된다 — 고를 것이 아닌데 고르라고 묻게 된다.
+ * ⚠️ 기본값은 종전 그대로(`'ko'` + 스위치 + 교대)라 **기존 호출부 동작은 안 바뀐다.**
+ *    지금 호출부는 `EnglishLanding` 한 곳뿐이다(2026-10-15 grep 전수).
+ */
+export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
-  const [lang, setLang] = useState<DemoLang>('ko');
+  const [lang, setLang] = useState<DemoLang>(fixedLang ?? 'ko');
   const [q, setQ] = useState(0);
   /** 지금 질문에서 몇 단계까지 보였나(0 = 아무것도). */
   const [shown, setShown] = useState(0);
@@ -156,12 +163,12 @@ export const ChatStageDemo = () => {
       window.setTimeout(() => {
         const next = (q + 1) % SCRIPT[lang].length;
         /* 한 바퀴(Q2→Q3)가 끝나면 언어를 갈아 끼운다 — 폰 카드 시연·부록 시연과 같은 규율. */
-        if (next === 0) setLang((l) => (l === 'ko' ? 'en' : 'ko'));
+        if (next === 0 && !fixedLang) setLang((l) => (l === 'ko' ? 'en' : 'ko'));
         setQ(next);
       }, t + HOLD_MS),
     );
     return clear;
-  }, [inView, reduced, q, lang, restart]);
+  }, [inView, reduced, q, lang, restart, fixedLang]);
 
   const onSwitchLang = (next: DemoLang) => {
     if (next === lang) return;
@@ -206,8 +213,8 @@ export const ChatStageDemo = () => {
   );
 
   return (
-    <div ref={ref} className="w-full max-w-[440px] lg:max-w-[1040px] mx-auto">
-      <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-3 lg:mb-4" />
+    <div ref={ref} data-demo="stage" className="w-full max-w-[440px] lg:max-w-[1040px] mx-auto">
+      {!fixedLang && <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-3 lg:mb-4" />}
       {/* ── 폰: 위는 작은 가로 무대(밀리 + 지금 줄), 아래는 카드 줄. 실제 챗과 배치는 다르지만
           좁은 화면에서 «카드가 밀리를 덮는» 일이 없게 둘을 갈랐다(편집장 2026-10-08 「깔끔하게」). ── */}
       <div className="lg:hidden">
