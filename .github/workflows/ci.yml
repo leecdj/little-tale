@@ -58,6 +58,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node scripts/review_gate_cli.ts --range "$BASE_SHA..$HEAD_SHA"
+      # 같은 이유의 백스톱 하나 더 — 수요 게이트(2026-10-13). 훅만 있으면 `--no-verify` 한 번에
+      # 「마케팅 테스트 전에 기능을 짓지 않는다」가 흔적 없이 사라진다. 판정 모듈은 같은
+      # scripts/demand_gate.ts를 부른다(복제 금지 — 두 곳이 어긋나면 게이트가 조용히 달라진다).
+      - name: Demand gate (수요 미확인 기능 차단 — 서버 백스톱)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/demand_gate_cli.ts --range "$BASE_SHA..$HEAD_SHA"
       # Lint은 기존 19개 레거시 에러(주로 any)가 있어 당장은 비차단.
       # pre-commit이 staged 파일의 새 lint 부채를 막음. 레거시 정리(Phase 4) 후 차단으로 승격.
       - name: Lint (non-blocking)

@@ -2,5 +2,16 @@
 #   ① 커밋은 쪼개서 쌓는 게 정상인데 매 커밋마다 검수를 요구하면 정상 작업이 막힌다.
 #   ② PR이 생기는 순간이 곧 push다 — 검수 단위와 자연히 일치한다.
 #
-# 판정 로직은 scripts/review_gate.ts(순수 함수 + 테스트 15개). 여기선 호출만 한다.
-node scripts/review_gate_cli.ts
+# 판정 로직은 scripts/review_gate.ts(검수)와 scripts/demand_gate.ts(수요) —
+# 둘 다 순수 함수 + 테스트다. 여기선 호출만 한다.
+#
+# 🔴 **stdin은 한 벌뿐이다** (2026-10-13, 게이트가 둘이 되며 생긴 함정).
+#    git은 pre-push 훅에 `<local ref> <local sha> <remote ref> <remote sha>` 줄을 **stdin으로
+#    한 번** 준다. 두 게이트를 그냥 나란히 부르면 먼저 읽은 쪽이 그걸 다 먹고, 두 번째는
+#    빈 stdin으로 HEAD 폴백을 타 **이 push와 다른 범위**를 검사한다(worktree를 여럿 띄우는
+#    이 리포에서는 실제로 어긋난다 — review_gate_cli의 `rangeFromStdin` 주석이 그 사고다).
+#    그래서 여기서 한 번 담아 각각에 파이프로 넘긴다.
+PUSH_REFS=$(cat)
+
+printf '%s\n' "$PUSH_REFS" | node scripts/review_gate_cli.ts || exit 1
+printf '%s\n' "$PUSH_REFS" | node scripts/demand_gate_cli.ts || exit 1

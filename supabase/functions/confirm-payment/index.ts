@@ -290,6 +290,33 @@ serve(async (req) => {
        */
       const paidSource = normalizeFunnelSource(orderFunnelSource, { stored: true });
       skipFunnel || bumpFunnel("payment_confirmed", { source: paidSource });
+
+      /**
+       * 🔴 **10/23 판정의 숫자** — 「공짜로 한 권 끝까지 겪은 부모가 **다시 사는가**」.
+       * (ADR-0068 · T3 측정 여섯 칸 중 마지막 칸)
+       *
+       * ## 왜 **여기**인가 — 클라에서는 셀 수 없다
+       * 처음엔 결제 시트(`CheckoutSheet`)에서 셌는데, 그 자리는 **mock 결제에서만 닿는다**.
+       * 실결제는 토스로 **리다이렉트**되고 승인은 이 함수가 한다 — 즉 그 계측은
+       * **실결제에서 한 번도 안 쏘였다**(검수 발견). 판정 숫자가 영원히 0일 뻔했다.
+       * `free_book_claimed` 와 같은 원칙이다: **돈·권한이 확정되는 쪽이 서버면 서버가 센다.**
+       *
+       * ## 왜 `free_book_grants` 인가 — 「무료를 겪었다」의 정확한 정의
+       * 클라의 `eligible:false` 는 **너무 넓다** — 처음부터 돈 내고 산 부모도 거기 들어간다.
+       * 이 행이 있다 = **그 계정이 무료 한 권을 실제로 받았다.** 그게 ADR 이 묻는 사람이다.
+       *
+       * ⚠️ 실패해도 결제를 막지 않는다 — 계측은 돈보다 아래다(`bumpFunnel` 은 fire-and-forget).
+       */
+      if (!skipFunnel) {
+        /* 🔴 **throw 할 수 없는 모양으로 감싼다**(검수 지적). 이 조회는 paid 마킹·적립이 끝난
+           **뒤 응답 직전**이라, 여기서 예외가 나면 바깥 catch 가 500 을 돌려준다 —
+           **돈은 나갔고 책은 열렸는데 클라는 실패로 보는** 최악의 조합이다. 주석이
+           「실패해도 결제를 막지 않는다」고 말했는데 코드가 그 말을 안 지키고 있었다.
+           `toss-webhook` 의 `internalRow` 와 같은 꼴로 맞춘다. */
+        const grant = await admin.from("free_book_grants").select("user_id").eq("user_id", user.id).maybeSingle()
+          .then((r) => r.data, () => null);
+        if (grant) bumpFunnel("second_book_paid", { source: paidSource });
+      }
     }
     return successResponse({ ok: true, storyId: targetStoryId, mock: mockMode });
   } catch (error) {

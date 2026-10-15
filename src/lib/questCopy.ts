@@ -25,7 +25,12 @@ export const QUEST_COPY = {
     /** [2026-10-12 편집장 «오늘 밤 바로 읽어 주세요는 없애자»] 비우면 제목 아래 줄이 안 선다(영어판은 그대로). */
     heroBody: [] as string[],
     /** [2026-10-12 편집장 고르기] «누가 만드나»로 15분 버튼과 짝 — «1분 만에»만 있으면 «1분에 완성»으로 읽혔다. */
-    cta: '우리 아이 동화 만들기',  // [2026-10-12 편집장] 빠름(1분)보다 얻는 것(우리 아이 동화)
+    /* 🔴 [2026-10-15 편집장] 라벨도 무료를 말한다. [2026-10-12] 빠름(1분)보다 얻는 것.
+       ⚠️ **라벨은 얼굴을 탄다** — 돌아온 부모(`used`·`paid`)에게 「첫 권 무료」는 거짓이다.
+          캡션에서 이미 같은 함정을 한 번 밟았다(판정 ⑴B 의 그림자). */
+    cta: '첫 권 무료로 만들기',
+    /** 돌아온 부모 — 종전 라벨 그대로(누구에게나 참). */
+    ctaUsed: '우리 아이 동화 만들기',
     ctaTogether: '아이와 함께 만들기 · 15분',
     /** [2026-10-12 편집장 고르기 D1] 랜딩 «두 가지 방법» 칸. */
     waysTitle: ['두 가지 방법으로', '만들 수 있어요'],
@@ -36,7 +41,19 @@ export const QUEST_COPY = {
     /** [2026-10-12 편집장 «데스크탑 버튼 아래 글 20% 짧게»] */
     ctaQuickSub: '부모님이 만들어 오늘 밤 읽어요',
     ctaTogetherSub: '아이가 고르며 직접 만들어요',
-    ctaSub: '미리보기 무료 · 카드 등록 없이 시작',
+    /* 🔴 [2026-10-15 편집장 판정 ⑴-B] 가장 큰 제안을 **누르는 손 바로 옆**에서 말한다.
+       ⚠️ 무료를 이미 쓴/돈을 낸 부모에게는 거짓이라 `ctaSubUsed` 로 갈린다(판정 ⑹ 과 같은 얼굴). */
+    /* 🔴 [2026-10-15 편집장] **순번을 말한다** — 「한 권은」보다 「첫 권」이 부모가 쓰는 말이다.
+       금칙(2026-07-31)을 푼 근거는 아래 `priceTitle` 주석에 있다. 돌아온 부모에게는 안 보인다. */
+    /* 🔴 [2026-10-15 편집장 2차] **캡션에도 「끝까지」를 넣는다.** 「첫 권 무료」만 쓰면
+       「앞부분만 무료」로 읽히고, 그 오독이 가장 잘 나는 자리가 **맨 위 CTA** 다(검수 지적).
+       가격 절에도 「끝까지」가 있지만 그건 스크롤해야 보인다. */
+    /* 🔴 [2026-10-15 편집장 3차] 라벨이 「첫 권 **무료**로 만들기」라 캡션은 **무료를 반복하지
+       않는다** — 한 버튼에서 같은 말이 두 번이었다. 캡션이 맡는 것은 **범위**다. */
+    ctaSub: '끝까지 다 열려요 · 카드 등록 없이',
+    /** 돌아온 부모(used·paid) — 「미리보기 무료」는 **누구에게나 참**이라 그대로 쓴다.
+        (꼬리는 위와 맞춘다 — 같은 자리에서 한쪽만 「시작」이 붙어 있을 이유가 없다.) */
+    ctaSubUsed: '미리보기 무료 · 카드 등록 없이',
     probTitle: ['말로 가르치면', '잘 안 듣죠?'],
     probAsk: '동생이랑 나눠 써야지.',
     probAnswer: '싫어!',
@@ -65,8 +82,41 @@ export const QUEST_COPY = {
     samplesTitle: '완성된 책 예시',
     samplesSub: '표지를 누르면 책을 넘겨 볼 수 있어요',
     otherLangSample: '영어 책도 만들 수 있어요',
-    priceTitle: ['동화책 미리보기는', '무료예요'],
-    priceBody: (p: string) => `끝까지 보려면 ${p}이에요.`,
+    /* 🔴 [2026-10-14 · ADR-0068] 「끝까지 보려면 ₩9,900」이 **거짓이 됐다** — 계정당 한 권은
+       값 없이 끝까지 열린다. 낯선 부모가 결제 화면 너머를 본 적이 **0명**이라는 사실이 그
+       결정을 만들었는데, **본 주소(`/`)의 가격 절**이 바로 그 부모에게 값을 먼저 말하고 있었다.
+       🔴 「무료」만 남기지 않는다 — 10-10 편집장 지적(「실제로 무료가 아닌데 «무료»만 있다」)의
+          반대 방향으로 깨진다. 범위(한 권)와 값의 시점(다음 책부터)을 함께 말한다. */
+    /* 🔴 [2026-10-15 편집장] **순번 금칙을 이 자리에서 푼다.**
+       금칙(2026-07-31)의 근거는 「두 번째 책을 만든 아이에게도 «첫 책»으로 보여 거짓이 된다」
+       였다. **ADR-0068 이 그 전제를 바꿨다** — 발급은 `free_book_grants.user_id`(기본키)로
+       계정당 1회이고 `has_paid_book` 이 「사고 나서 무료」 순서를 막는다. 즉 무료로 열리는 그
+       책은 **정말 그 계정의 첫 권**이다. 게다가 돌아온 부모는 `used`·`paid` 얼굴이라 이 문구를
+       **아예 안 본다**(`landingPriceFace`).
+       ⚠️ 남는 한 자리: 비로그인(`default`)으로 보는 **이미 쓴** 부모. 그 사람에게는 거짓인데,
+          종전 문구(「한 권은 끝까지 무료」)도 **똑같이 거짓**이었다 — 새로 생긴 거짓이 아니다.
+       🔴 결제 시트(`checkoutProduct.ts`)의 금칙은 **그대로 둔다** — 거기는 아직 판정 전이다. */
+    priceTitle: ['첫 권은', '끝까지 무료예요'],
+    priceBody: (p: string) => `다음 책부터 ${p}이에요.`,
+    /**
+     * 🔴 [2026-10-15 · T5] **무료 한 권을 이미 쓴 부모**에게는 위 두 줄이 **거짓**이다.
+     *
+     * 책을 다 읽고 「다음 모험 만들기」로 돌아온 부모가 바로 이 사람이다 — 그에게 다시
+     * 「한 권은 끝까지 무료」를 보이면, 만들고 나서 결제 화면에서야 사실을 안다.
+     * **값을 먼저 말하는 것이 그 부모에게 더 친절하다**(비싸서 떠나는 것과 **몰라서**
+     * 떠나는 것은 다르다 — `priceBeforeLogin.test.ts` 의 그 규율).
+     */
+    priceTitleUsed: ['한 권은 이미', '받으셨어요'],
+    priceBodyUsed: (p: string) => `이 책부터 ${p}이에요.`,
+    /**
+     * 🔴 [2026-10-15 편집장 판정 ⑹-A] **처음부터 돈을 낸 부모**(`has_paid_book`).
+     * 그에게 「한 권은 끝까지 무료」는 거짓이고, 「받으셨어요」는 **더** 거짓이다
+     * (받은 적이 없다 — 샀다). 그래서 무료를 **아예 말하지 않는** 제3 문구다.
+     */
+    /* ⚠️ 시점을 **「이 책부터」 하나로** 맞춘다(편집장 2026-10-15) — 초판은 제목이 「다음 책도」,
+       본문이 「이 책부터」라 한 화면에서 두 시점이 섞였다. 지금 만들고 있는 그 책이 기준이다. */
+    priceTitlePaid: ['이 책부터', '한 권씩이에요'],
+    priceBodyPaid: (p: string) => `한 권에 ${p}이에요.`,
     faqTitle: '자주 묻는 질문',
     back: '뒤로',
     stars: (n: number, total: number) => `별 ${n}개 / ${total}개`,
@@ -102,7 +152,8 @@ export const QUEST_COPY = {
     heroTitle: ['Instead of nagging,', 'tell it in a story starring your child'],
     heroTitleT2: ['Instead of nagging,', 'tell it in a story starring your child'],
     heroBody: [] as string[],
-    cta: 'Make my child’s story',
+    cta: 'Make your first book free',
+    ctaUsed: 'Make my child’s story',
     ctaTogether: 'Make it together · 15 min',
     waysTitle: ['Two ways', 'to make it'],
     waysQuick: ['You alone · 1 min', 'Make it now', 'Pick a theme and hero, read it tonight'],
@@ -111,7 +162,8 @@ export const QUEST_COPY = {
     waysPick: ['Be brave and go in', 'Go together with the bunny'],
     ctaQuickSub: 'You make it, read it tonight',
     ctaTogetherSub: 'Your child picks and builds it',
-    ctaSub: 'Free preview · No card needed',
+    ctaSub: 'Every page opens · No card needed',
+    ctaSubUsed: 'Free preview · No card needed',
     probTitle: ['Telling kids what to do', 'rarely works, right?'],
     probAsk: 'Share with your little brother.',
     probAnswer: 'No!',
@@ -135,8 +187,15 @@ export const QUEST_COPY = {
     samplesTitle: 'Sample books',
     samplesSub: 'Tap a cover to flip through',
     otherLangSample: 'Also available in Korean',
-    priceTitle: ['Previewing the storybook', 'is free'],
-    priceBody: (p: string) => `To read it to the end, it’s ${p}.`,
+    /* 🔴 위 한국어 절과 같은 이유(ADR-0068) — 영어 랜딩도 첫 권은 끝까지 무료다. */
+    priceTitle: ['Your first book', 'is free to the end'],
+    priceBody: (p: string) => `From the next one, it’s ${p}.`,
+    /** 위 한국어 절과 같은 이유(T5) — 이미 받은 부모에게는 값을 먼저 말한다. */
+    priceTitleUsed: ['You’ve had', 'your free book'],
+    priceBodyUsed: (p: string) => `From this one, it’s ${p}.`,
+    /* 🔴 [판정 ⑹-A] 돈을 낸 부모 — 무료를 아예 말하지 않는다(한국어 쪽 주석 참조). */
+    priceTitlePaid: ['From this one on,', 'one book at a time'],
+    priceBodyPaid: (p: string) => `It’s ${p} a book.`,
     faqTitle: 'FAQ',
     back: 'Back',
     stars: (n: number, total: number) => `${n} of ${total} stars`,
@@ -205,7 +264,11 @@ export const QUEST_COPY_KO_ENGLISH = {
   heroImg: '/assets/sample-books/adventure-s3B/p04.webp',
   /** 로고 옆 이름표. */
   brandTag: 'English',
-  cta: '우리 아이 영어 동화 만들기',
+  /* 🔴 [2026-10-15] 이 묶음은 `QUEST_COPY.ko` 위에 **덮어쓴다**. `cta` 만 덮고 `ctaUsed` 를
+     빠뜨리면 **폰 하단 고정 버튼**(화면에서 유일하게 보이는 버튼)이 「영어」를 잃는다 —
+     브라우저 실측으로 잡았다. 쌍으로 덮는다. */
+  cta: '첫 권 무료로 영어 동화 만들기',
+  ctaUsed: '우리 아이 영어 동화 만들기',
   ctaQuickSub: '부모님이 만들어 오늘 밤 영어로 읽어요',
   samplesTitle: '완성된 영어 동화 예시',
   /** 두 가지 방법 — 설명 줄 없이 이름만(편집장 «정보가 많으면 헷갈린다»). */

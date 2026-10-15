@@ -45,6 +45,7 @@ AI 기반 4-8세 맞춤 동화책 공동창작 서비스. Pre-launch. 상세는 
 | 남은 일·현황 파악 (세션 시작 기본) | `docs/BACKLOG.md` — NOW/NEXT/LATER/DEFER 4층 |
 | **사람만 할 수 있는 확인** (실기기·실결제·아이 관찰·외부 콘솔) | `docs/PLAYTEST-QUEUE.md` — **세션 시작 때 수거**(체크된 항목 닫기). 사람 몫이 생기면 BACKLOG가 아니라 **여기에 절차까지 써서** 넣는다 |
 | 비자명 작업 시작 (lane·종결 분류·**§8.0 머지 후 배포 절차**) | `docs/WORKFLOW.md` |
+| **새 기능을 짓기 전** (부모가 원한다고 확인됐나 · 통과선·판정) | `docs/DEMAND-TESTS.md` — **원장이 구현의 문을 연다**(`판정: PASS` 아니면 `pre-push`가 막는다). 경쟁사가 그 기능을 한다는 사실은 우리 수요가 아니다 |
 | UI 만들기·바꾸기 | `docs/DESIGN.md` (규칙) + **`docs/charter/BASELINE.md`(화면별 실측 원장) · `scripts/charter_audit.browser.js`(재는 법)** — 화면을 개편하면 전/후를 원장에 남긴다 |
 | **미니게임 설계·제작·리디자인** (감정 먼저 — 안전한 미니게임 금지) | **`game-design` 스킬** |
 | **계기판·차트·현황판 만들기** (표·문장으로 늘어놓기 금지 · 색은 검증기가 정한다) | **`dashboard` 스킬** |
@@ -150,7 +151,7 @@ MVP = 디지털 북 only(실물은 v2) · Freemium **Model C**(질문 무료 →
 - [ ] **절대룰 위반 0**
 
 **디버깅 규율**: 한 번에 한 변수만 · 근본원인 전 수정 금지 · 3회+ 실패 시 아키텍처/가정 의심.
-**자동 안전망**: CI(test+typecheck 차단, lint 비차단) · husky **pre-commit**(branch_guard→test→docs-lint) · husky **pre-push**(review_gate — 검수 경로면 트레일러 없이 못 민다) · reviewer. 러너 상태는 `gh run list`가 진실.
+**자동 안전망**: CI(test+typecheck 차단, lint 비차단) · husky **pre-commit**(branch_guard→test→docs-lint) · husky **pre-push**(review_gate — 검수 경로면 트레일러 없이 못 민다 · **demand_gate** — 수요 미확인 기능 폴더면 원장 PASS 없이 못 민다) · reviewer. 러너 상태는 `gh run list`가 진실.
 
 ## 💻 자주 쓰는 명령
 

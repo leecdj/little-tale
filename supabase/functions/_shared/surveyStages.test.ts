@@ -35,5 +35,14 @@ test("[F10] PII 차단 — 클라 문자열이 키에 들어갈 경로가 없다
   // 문항 키는 서버 상수(SURVEY_KEYS)에서만 나온다 — 입력 키 이름은 조회에만 쓰인다.
   const stages = surveyStages({ book: 1, child: 1, reco: 1 });
   assert.ok(stages!.every((k) => k.startsWith("survey_")));
-  assert.equal(SURVEY_KEYS.length, 3);
+  /* 🔴 개수를 손으로 적지 않는다 — 지키는 것은 「키가 **서버 상수에서만** 나온다」이지
+     「몇 개냐」가 아니다. 2026-10-15 에 `again` 이 붙으면서 이 줄이 가짜로 빨개졌다. */
+  assert.ok(SURVEY_KEYS.every((k) => /^[a-z]{3,10}$/.test(k)), "문항 키가 서버 상수 모양이 아니다");
+  /* 🔴 **선택 문항이 빠져도 받는다** — 옛 번들이 3개를 보내도 조용한 400 이 되지 않게
+     (`surveyStages.ts` 의 `SURVEY_OPTIONAL_KEYS` 주석). 필수가 빠지면 여전히 거부한다. */
+  assert.ok(surveyStages({ book: 1, child: 1, reco: 1 }) !== null, "옛 번들(필수 3개)이 거부된다 — 설문이 조용히 0이 된다");
+  assert.equal(surveyStages({ book: 1, child: 1 }), null, "필수 문항이 빠졌는데 통과한다");
+  assert.equal(surveyStages({ book: 1, child: 1, reco: 1, again: 9 }), null, "선택 문항의 범위를 안 본다");
+  const withOpt = surveyStages({ book: 1, child: 1, reco: 1, again: 5 });
+  assert.ok(withOpt?.includes("survey_again_5"), "선택 문항을 보냈는데 세지 않는다");
 });

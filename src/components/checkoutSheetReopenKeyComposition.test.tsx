@@ -47,6 +47,11 @@ vi.mock("@/hooks/useAuth", () => ({
 }));
 /* [2026-10-10] 결제 시트가 이용권 잔량을 센 뒤에 그린다 — 테스트는 «이용권 없음»으로 고정(네트워크 없이). */
 vi.mock("@/hooks/useCreditBalance", () => ({ useCreditBalance: () => ({ balance: 0, refresh: () => {} }) }));
+/* 이 시트는 「돈 안 내고 열 수 있나」를 **둘** 묻는다 — 이용권과 무료 한 권(ADR-0068). 둘 다
+   막아야 테스트가 네트워크로 나가지 않고, 시트 몸통이 한 박자 뒤로 밀리지 않는다
+   (`sheetReady` 가 둘을 **같은 한 번**에 기다린다). 여기선 「무료 자격 없음」이 기본 —
+   이 파일들이 보는 것은 결제 경로다. */
+vi.mock("@/hooks/useFreeBookOffer", () => ({ useFreeBookOffer: () => ({ offer: "unavailable", refresh: () => {} }) }));
 
 afterEach(() => {
   cleanup();

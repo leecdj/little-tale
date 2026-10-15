@@ -278,6 +278,24 @@ serve(async (req) => {
       : null;
     const skipFunnel = !!internalRow;
     skipFunnel || bumpFunnel("payment_confirmed", { source: paidSource });
+
+    /**
+     * 🔴 **판정 숫자(`second_book_paid`)는 여기서도 세야 한다** — ADR-0068 · T3.
+     *
+     * `confirm-payment` 에만 넣었더니 **웹훅이 이긴 결제에서 조용히 샜다**(검수 발견).
+     * 원장 전이는 **둘 중 하나만** 하므로 이중 계수는 없고, 대신 **빠지면 그 결제가
+     * 영영 안 세어진다** — 위 268행 주석이 「이 경로를 빼먹으면 조용히 새어나간다」고
+     * 적어 둔 바로 그 함정이다. 웹훅이 이기는 경우는 **결제창 복귀가 끊긴 결제**라 드물지만,
+     * 낯선 부모 10명 규모에서는 **한 건이 분자의 전부**일 수 있다.
+     *
+     * 「무료를 겪었다」의 정의는 `confirm-payment` 와 같다 — `free_book_grants` 행 유무.
+     * 조회 실패는 `null` 로 접는다(계측이 결제를 막지 않는다 — 위 `internalRow` 와 같은 꼴).
+     */
+    if (!skipFunnel && ledger.user_id) {
+      const grant = await admin.from("free_book_grants").select("user_id").eq("user_id", ledger.user_id).maybeSingle()
+        .then((r) => r.data, () => null);
+      if (grant) bumpFunnel("second_book_paid", { source: paidSource });
+    }
     console.log(`[toss-webhook] recovered payment for order ${ledger.id}`);
     return jsonOk({ ok: true });
   } catch (error) {

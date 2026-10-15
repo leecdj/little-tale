@@ -6,7 +6,7 @@ import { surveyStages, SURVEY_KEYS } from "../_shared/surveyStages.ts";
 import { normalizeComment } from "../_shared/surveyComment.ts";
 
 /**
- * submit-survey — 결제 후 3문항 만족도 서베이 수집 (F10, 2026-07-29 마케팅 감사).
+ * submit-survey — 결제 후 만족도 서베이 수집 (F10, 2026-07-29 마케팅 감사).
  *
  * 설계 계약:
  * 1. **익명 집계만** — 점수는 funnel_events(일자×단계 카운터)에 편승한다. 유저 연결
@@ -51,7 +51,7 @@ serve(async (req) => {
     } catch {
       return errorResponse("invalid body", 400);
     }
-    // 점수와 선택 서술을 분리한다. surveyStages는 **정확히 3키**만 허용하므로
+    // 점수와 선택 서술을 분리한다. surveyStages는 **알려진 키만** 허용하므로
     // comment가 섞인 채로 넘기면 통째로 400이 된다.
     const rec = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
     const allowed = new Set<string>([...SURVEY_KEYS, "comment"]);

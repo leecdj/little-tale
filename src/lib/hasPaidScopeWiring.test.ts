@@ -45,7 +45,9 @@ test("🔴 [hasPaid 스코프] 책장 이어하기가 이야기 1권 세션을 �
 test("🔴 [hasPaid 스코프] /preview/:id는 DB 미결제 판정 시 stale hasPaid를 지운다", () => {
   assert.match(
     preview,
-    /if \(!dbPaid\)[\s\S]{0,220}removeItem\('hasPaid'\)/,
+    /* [2026-10-14 문 통합] 생 `removeItem('hasPaid')` → `clearTabPaid()`. **계약은 그대로다** —
+       「미결제 DB 판정에서 세션 플래그를 지운다」를 여전히 쥔다. 문만 바뀌었다(`lib/tabPaid.ts`). */
+    /if \(!dbPaid\)[\s\S]{0,220}clearTabPaid\(\)/,
     "미결제 DB 판정에서 세션 플래그를 안 지운다 — 단조 sync가 다른 책 결제를 끌어올린다",
   );
 });

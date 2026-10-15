@@ -10,7 +10,8 @@
 import { Fragment, useMemo } from "react";
 import {
   countsOf, entrySplit, stepsOf, worstDrop, dropPct, ratePct,
-  SHARED_STEPS, QUICK_LANE, TOGETHER_LANE, MERGED_STEPS, type JourneyStep,
+  SHARED_STEPS, QUICK_LANE, TOGETHER_LANE, MERGED_STEPS,
+  FREE_BOOK_LANE, SECOND_BOOK_LANE, PAID_STEPS, FREE_BOOK_BROKEN_PROMISE, type JourneyStep,
 } from "@/lib/journeyModel";
 import type { FunnelStageRow } from "@/lib/funnelChain";
 import { InfoTip } from "@/components/admin/InfoTip";
@@ -37,6 +38,10 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
   const quick = stepsOf(c, QUICK_LANE);
   const together = stepsOf(c, TOGETHER_LANE);
   const merged = stepsOf(c, MERGED_STEPS);
+  const freeLane = stepsOf(c, FREE_BOOK_LANE);
+  const paidLane = stepsOf(c, PAID_STEPS);
+  const secondLane = stepsOf(c, SECOND_BOOK_LANE);
+  const brokenPromise = c[FREE_BOOK_BROKEN_PROMISE] ?? 0;
   const visits = Math.max(1, shared[0].value);
   const scale = (v: number) => (v <= 0 ? 0 : Math.max(3, (v / visits) * MAX_BAR));
 
@@ -67,7 +72,27 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
     base: i === 0 ? null : merged[i - 1].value, worstHere: false,
     shareOf: i === 0 ? { label: "두 길 합계", of: 0, merged: true } : undefined,
   }));
-  const H = mergeTop + merged.length * ROW + 4;
+  /* 🔴 [2026-10-15 · ADR-0068] 결제창 뒤가 **갈린다** — 처음 온 계정은 돈을 내지 않고 받는다.
+     한 줄로 그리면 **무료로 받은 사람이 전부 「이탈」로 보인다**(가장 잘 된 경우가 가장 나쁜
+     숫자로 찍힌다). ★3 갈림과 같은 모양으로 둘을 나란히 둔다. */
+  const splitTop = mergeTop + merged.length * ROW + 10;
+  const lane2 = (steps: JourneyStep[], cx: number, color: string, top: number) =>
+    steps.forEach((st, i) => bars.push({
+      key: st.key, label: st.label, value: st.value, cx, y: top + i * ROW, color,
+      base: i === 0 ? null : steps[i - 1].value, worstHere: false,
+      shareOf: i === 0 ? { label: "결제창 봄", of: merged[0].value } : undefined,
+    }));
+  lane2(freeLane, LANE_X.quick, COLOR.quick, splitTop);
+  lane2(paidLane, LANE_X.together, COLOR.pay, splitTop);
+  /* 🔴 **판정 줄** — 흐름의 연장이 아니라 **다른 질문**이다(「공짜로 겪은 부모가 다시 사는가」).
+     위 두 갈래와 분모가 달라 같은 줄에 이으면 거짓이 된다. 아래에 따로 세운다. */
+  const secondTop = splitTop + Math.max(freeLane.length, paidLane.length) * ROW + 24;
+  secondLane.forEach((st, i) => bars.push({
+    key: st.key, label: st.label, value: st.value, cx: CENTER, y: secondTop + i * ROW, color: COLOR.pay,
+    base: i === 0 ? null : secondLane[i - 1].value, worstHere: false,
+    shareOf: i === 0 ? { label: "무료를 이미 쓴 계정", of: 0, merged: true } : undefined,
+  }));
+  const H = secondTop + secondLane.length * ROW + 4;
   const byKey = new Map(bars.map((b) => [b.key, b]));
 
   /** 위 막대의 [aFrom, aFrom+w] 조각 → 아래 막대의 [bFrom, bFrom+w2] 조각을 잇는 리본(사람이 이어 간 몫). */
@@ -188,7 +213,7 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
       {/* ③ 흐름도 */}
       <section aria-labelledby="jr-flow">
       <h3 id="jr-flow" className="flex items-center text-sm font-bold text-foreground">③ 단계별로 어디서 그만두나 <InfoTip id="dropRate" /></h3>
-      <p className="text-xs text-muted-foreground break-keep">막대 길이 = 사람 수. ★3에서 고른 방법(1분·15분)에 따라 두 길로 나뉘어 책 화면(무료 장)에 도착하고, 결제창에서 다시 합쳐져요. 결제가 끝나야 나머지 장이 그려져 전체 책이 돼요.</p>
+      <p className="text-xs text-muted-foreground break-keep">막대 길이 = 사람 수. ★3에서 고른 방법(1분·15분)에 따라 두 길로 나뉘어 책 화면(무료 장)에 도착하고, 결제창에서 다시 만나요. 🔴 거기서 **다시 갈려요** — 처음 온 계정은 <b>돈을 내지 않고</b> 한 권을 끝까지 받고(ADR-0068), 이미 쓴 계정은 결제해요. 맨 아래 «무료를 이미 쓴 계정» 두 칸이 <b>「공짜로 한 권 겪은 부모가 다시 사는가」</b>에 답해요 — 그게 판정이에요.</p>
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px]" role="img"
           aria-label={bars.map((b) => `${b.label} ${b.value}명`).join(", ")}>
@@ -230,6 +255,16 @@ export function JourneyFlow({ rows }: { rows: FunnelStageRow[] }) {
       </div>
       <p className="text-[11px] leading-relaxed text-muted-foreground break-keep">
         숫자는 사람 수(한 사람을 한 번만)예요. 결제창·결제는 두 길 합계예요 — 결제 기록엔 길 구분이 없어요.
+        {brokenPromise > 0 && (
+          <>
+            {" "}
+            <span className="font-semibold text-foreground">
+              ⚠️ 무료를 약속했는데 못 받은 사람 {n(brokenPromise)}명
+            </span>
+            {" "}— 로그인 전에는 자격을 알 수 없어 「끝까지 무료로 보기」를 먼저 보여 줘요(낙관적 약속).
+            이 수가 크면 그 문구를 되돌려야 해요. 이 사람들은 이탈이 아니라 <b>결제 갈래로</b> 가요.
+          </>
+        )}
       </p>
       </section>
     </div>

@@ -92,6 +92,7 @@
 - [ADR-0065](0065-the-payment-carries-its-source.md) — 결제가 자기 출처를 들고 다닌다(원장에 `funnel_source`, 확정 시 퍼널 축으로) · **F4 PII 가드 계약을 「인자 개수」에서 「무엇이 실리나」로 개정**(정규화 산출물만 허용·`toss-webhook`을 가드 대상에 편입) · `direct`를 허용 목록에 추가
 - [ADR-0066](0066-the-planner-writes-behind-a-second-gate.md) — 플래너는 **두 번째 관문** 뒤에서 쓴다(`is_admin_human()` = 이메일만, service_role 불통과) · SECURITY DEFINER 쓰기 함수 0개, **RLS 정책만**이 막는다 · `assert_admin()`이 자기 마이그레이션에서 금지한 「쓰기 함수 추가」를 피한 길
 - [ADR-0067](0067-a-parent-can-get-tonights-book-in-a-minute.md) — 부모는 1분 만에 오늘 밤 책을 받는다 · 입구 둘(A 부모 준비 · B 아이와 함께) · A는 무료 5장 뒤 결제
+- [ADR-0068](0068-one-free-book-per-account.md) — 계정 하나당 한 권은 끝까지 무료 · 권한은 서버가 쥐고 상한은 기본키가 강제한다 · 이용권 표 재사용 기각(환불 산식)
 
 ## 대체된 결정 (superseded)
 

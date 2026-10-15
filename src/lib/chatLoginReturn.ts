@@ -24,6 +24,8 @@
  * 그 사실에 의존한다. 새 가정이 아니다.
  */
 
+import { tabPaid } from "./tabPaid.ts";
+
 /** sessionStorage 키. 값은 아래 `ChatLoginReturn`의 JSON. */
 export const CHAT_LOGIN_RETURN_KEY = "chat_login_return_v1";
 
@@ -87,21 +89,19 @@ export function shouldReopenPaywallOnReturn(
 /**
  * 「이 세션이 이미 결제했는가」의 **마운트 시점** 판정 — `sessionStorage` 한 곳만 본다.
  *
- * 🔴 `StoryStudio` 의 `hasPaid` state 가 **같은 키를 같은 방식으로** 읽는다(`:1046`).
- *    그런데 그 state 는 벽의 열림 상태(`:687`)보다 **뒤에 선언**돼 초기값에서 못 쓴다.
- *    키 문자열을 두 곳에 복제하지 않으려고 이 함수를 둔다 — 한쪽을 바꾸면 다른 쪽도 여기서 바뀐다.
+ * 🔴 `StoryStudio` 의 `hasPaid` state 가 **같은 값을** 읽는다. 그런데 그 state 는 벽의 열림
+ *    상태보다 **뒤에 선언**돼 초기값에서 못 쓴다. 그래서 이 이름이 따로 있다 —
+ *    여기서 하는 일은 판정이 아니라 **호출 시점을 앞당기는 것**뿐이다.
+ *
+ * 🔴 [2026-10-14 문 통합] 이 파일에 `PAID_SESSION_KEY = "hasPaid"` 라는 **두 번째 키 상수**가
+ *    있었다. 키를 복제하지 않으려고 둔 것인데, `lib/tabPaid.ts` 가 생기면서 그 자체가
+ *    복제가 됐다 — 같은 부류 사고(키·경로가 둘로 갈림)가 세 번 난 축이다. 이제 위임한다.
  *
  * ⚠️ 이것은 **빠른 1차 방어**다. 세션이 비어 있어도(다른 탭에서 결제) `restoreFromSavedStory` 의
- *    서버 재조회가 뒤늦게 `hasPaid` 를 확정하므로, 그때 벽을 **닫는 쪽도 함께** 배선돼야 한다.
+ *    서버 재조회가 뒤늦게 결제를 확정하므로, 그때 벽을 **닫는 쪽도 함께** 배선돼야 한다.
  */
-export const PAID_SESSION_KEY = "hasPaid";
 export function paidInThisSession(): boolean {
-  try {
-    return typeof sessionStorage !== "undefined"
-      && sessionStorage.getItem(PAID_SESSION_KEY) === "true";
-  } catch {
-    return false; // 저장소가 막힌 브라우저 — 「모른다」는 「결제했다」가 아니다
-  }
+  return tabPaid();
 }
 
 export function parseChatLoginReturn(raw: string | null | undefined): ChatLoginReturn | null {

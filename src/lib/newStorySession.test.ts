@@ -1,3 +1,4 @@
+import { TAB_PAID_KEY } from "./tabPaid.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { clearPerStorySession, PER_STORY_SESSION_KEYS } from "./newStorySession.ts";
@@ -14,7 +15,7 @@ function fakeStorage(initial: Record<string, string> = {}) {
 test("hasPaid를 지운다 — 두 번째 책이 무료로 열리는 P0-5 방지", () => {
   const s = fakeStorage({ hasPaid: "true" });
   clearPerStorySession(s);
-  assert.equal(s.map.has("hasPaid"), false);
+  assert.equal(s.map.has(TAB_PAID_KEY), false);
 });
 
 test("previewCoverImageUrl을 지운다 — 다음 책 표지에 이전 책 그림 방지", () => {
@@ -31,7 +32,7 @@ test("이야기 범위 밖의 키는 건드리지 않는다 (익명 세션·동�
     "sb-auth-token": "keep",
   });
   clearPerStorySession(s);
-  assert.equal(s.map.has("hasPaid"), false, "hasPaid는 지워져야 한다");
+  assert.equal(s.map.has(TAB_PAID_KEY), false, "결제 플래그는 지워져야 한다");
   assert.equal(s.map.get("anon_child_profile_id"), "uuid-keep", "익명 프로필 id는 보존");
   assert.equal(s.map.get("magicmo_saved_stories"), "[...]", "로컬 이야기 목록은 보존");
   assert.equal(s.map.get("sb-auth-token"), "keep", "인증 토큰은 보존");
@@ -64,7 +65,7 @@ test("키 목록 계약 — 추가 시 이 테스트가 함께 갱신되도록 �
     // ttsSessionId는 2026-08-29에 빠졌다 — 근거는 newStorySession.ts의 그 자리 주석.
     // quick_book_draft_v1은 2026-10-09(ADR-0067)에 들어왔다 — A의 초안 책이 다음 이야기로 새지 않게.
     ["quick_book_draft_v1",
-    "quick_parent_book_v1", "hasPaid", "previewCoverImageUrl", "dbStoryId", "previewReached"],
+    "quick_parent_book_v1", TAB_PAID_KEY, "previewCoverImageUrl", "dbStoryId", "previewReached"],
   );
 });
 
@@ -95,7 +96,7 @@ test("판정은 지우기보다 **먼저** 일어난다 — 이 함수가 두 �
   // 지운 뒤에 읽었다면 hasPaid가 없어 `!== "true"`가 참이 되어 true로 잘못 잡힌다.
   assert.equal(r.abandonedPreview, false, "지우고 읽으면 결제자가 전부 이탈로 뒤집힌다");
   assert.equal(s.map.has("previewReached"), false, "판정 후에는 반드시 지워진다");
-  assert.equal(s.map.has("hasPaid"), false);
+  assert.equal(s.map.has(TAB_PAID_KEY), false);
 });
 
 test("previewReached를 지운다 — 안 지우면 다음 책이 시작하자마자 이탈로 오인된다", () => {

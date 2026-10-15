@@ -27,22 +27,51 @@
  */
 import { Loader2 } from "lucide-react";
 import { CheckoutValueStack } from "./CheckoutValueStack";
-import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import {
-  CHAT_PAYWALL_CTA_ACTION,
-  CHAT_PAYWALL_PRICE_LINE_LEAD,
-  CHAT_PAYWALL_PRICE_LINE_SUFFIX,
-} from "@/lib/paywallCopy";
+  DIGITAL_PRICE_LABEL,
+  CHAT_PAYWALL_FREE_PRICE_LINE,
+  CHAT_PAYWALL_FREE_CTA,
+} from "@/lib/checkoutProduct";
+import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
+import { CHAT_PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { RefundNotice } from "./TermsConsent";
 import { trackFunnel } from "@/lib/funnelClient";
 import { PaywallChosenCards } from "./PaywallChosenCards";
 import type { TheaterPiece } from "@/lib/pieceTheater";
 
-/** [편집장 확정 2026-08-30 O4] 부모에게 말한다. 아이 이름을 넣지 않는다. */
+/**
+ * [편집장 확정 2026-08-30 O4] 부모에게 말한다. 아이 이름을 넣지 않는다.
+ *
+ * 🔴 **[2026-10-15 편집장 판정 ⑶-A] 「결제가 필요합니다」를 걷었다.** 바로 아래 가격 줄이
+ * 「동화책 한 권 끝까지 무료」를 말해서, **같은 패널 안에서 두 줄이 싸우고 있었다.**
+ *
+ * ⚠️ **판정은 한 문장이었는데 이 자리는 세 상태다** — 이 줄은 `step` 분기 **위**에 있어
+ *    비로그인·로그인·판정중 모두가 본다(AI 가 결정 브리프에 그 사실을 안 적었다). 판정 문구
+ *    「계속 만들려면 로그인이 필요해요」를 **그대로 한 줄에 쓰면 로그인한 부모에게 거짓**이다.
+ *    그래서 판정의 근거(「실제로 다음에 일어나는 일을 말한다」)를 상태별로 지킨다:
+ *      · 비로그인 → 판정 문구 그대로. 다음에 일어나는 일이 **정말 로그인**이다.
+ *      · 로그인됨·판정중 → 로그인은 끝났고 무료냐 결제냐는 **다음 화면(시트)** 이 정한다.
+ *        여기서 어느 쪽도 약속하지 않는다 — 약속하면 시트에서 거짓이 된다.
+ *    되돌리려면 두 상수를 한 줄로 합치면 된다(소비처 1곳).
+ */
 export const CHAT_PAYWALL_COPY =
-  "여기까지가 무료 체험이에요. 이야기를 끝까지 만들고 동화책 한 권으로 완성하려면 결제가 필요합니다.";
+  "여기까지가 무료 체험이에요. 이야기를 끝까지 만들고 동화책 한 권으로 완성해 볼까요?";
+
+/** 비로그인 전용 — 판정 ⑶-A 의 문구 그대로. */
+export const CHAT_PAYWALL_COPY_LOGIN =
+  "여기까지가 무료 체험이에요. 이야기를 끝까지 만들고 동화책 한 권으로 완성하려면 로그인이 필요해요.";
 
 
+/**
+ * 🔴 **「무료」를 말할 수 있는가 — 두 분기가 서로 다른 근거를 쓴다.** (ADR-0068 · B 묶음)
+ *
+ * · **비로그인(`step === "login"`)** — 자격의 축이 **계정**이라 서버가 답할 수 없다. 그래서
+ *   가격 줄은 **낙관적으로** 무료를 말한다(A1 과 같은 자리 · 편집장 판정 「유지」). 못 받는
+ *   계정이면 결제 시트가 402 로 되돌린다.
+ * · **로그인됨(`step === "gate"`)** — 서버가 답할 수 있다. 그래서 버튼은 **서버가 명시로
+ *   참이라 할 때만** 무료를 말한다. 모르거나(조회 실패) 못 받으면 오늘과 같은 결제 문구다 —
+ *   아는데도 무료라고 말하면 바로 다음 화면(시트)에서 거짓이 된다.
+ */
 export const ChatPaywall = ({
   pieces,
   onPay,
@@ -97,6 +126,12 @@ export const ChatPaywall = ({
    */
   pending?: boolean;
 }) => {
+  /* 🔴 **`gate`(로그인됨) 분기의 버튼만** 이 값을 쓴다 — 비로그인 쪽은 낙관적이라 안 본다
+     (위 머리 주석). `'loading'`·`'unavailable'` 은 둘 다 거짓이다: 모르는 것을 무료로 접으면
+     바로 다음 화면(결제 시트)에서 거짓이 된다. */
+  const { offer: freeOffer } = useFreeBookOffer();
+  const freeEligible = typeof freeOffer === "object" && freeOffer.eligible === true;
+
   return (
     /**
      * 🔴 [폭 상한 2026-09-15 편집장] `mx-auto max-w-md`가 없으면 데스크탑에서 **864px**이 된다.
@@ -153,10 +188,10 @@ export const ChatPaywall = ({
        * ⚠️ 되돌리지 말 것 — 특히 «가독성을 위해» 다시 카드로 감싸는 절충. 그게 정확히
        *    round 1~3이 한 일이고, 시각 언어가 화자를 결정한다(PaywallGate.tsx:96-106).
        * ⚠️ 문구 자체는 편집장 확정본(`CHAT_PAYWALL_COPY`)이라 손대지 않는다.
-       *    바꾼 것은 **그릇뿐**이다.
+       *    바꾼 것은 **그릇뿐**이다. (문구는 2026-10-15 판정 ⑶-A 로 갱신 — 그 상수 주석 참조.)
        */}
       <p className="-mx-5 self-stretch border-y border-border px-5 py-3.5 text-left text-sm leading-relaxed text-ink break-keep">
-        {CHAT_PAYWALL_COPY}
+        {step === "login" ? CHAT_PAYWALL_COPY_LOGIN : CHAT_PAYWALL_COPY}
       </p>
 
       {/**
@@ -223,10 +258,13 @@ export const ChatPaywall = ({
             * ⚠️ 항목 **안쪽** 공백은 NBSP 다. 일반 공백이면 한국어 `break-keep` 이
             *    거기서 줄을 끊어 낱말 하나가 혼자 다음 줄로 떨어진다(`paywallCopy.ts` 주석).
             */}
+          {/* 🔴 [2026-10-14 · ADR-0068] 한 줄 **전체**가 `checkoutProduct` 의 상수 하나다.
+              종전엔 앞머리·금액·접미 셋을 여기서 조립했는데, 첫 권이 무료가 되면서 **금액이
+              줄의 끝으로 이동**했다(「… 끝까지 무료 · 다음 책부터 ₩9,900」) — 조립 순서를
+              화면이 쥐면 문구를 고칠 때마다 JSX 를 건드려야 하고, NBSP 가 어느 항목에
+              속하는지가 두 파일로 갈린다. */}
           <p className="mb-2 text-center text-xs font-semibold text-foreground break-keep">
-            {CHAT_PAYWALL_PRICE_LINE_LEAD}
-            {"\u00A0"}
-            {DIGITAL_PRICE_LABEL} · {CHAT_PAYWALL_PRICE_LINE_SUFFIX}
+            {CHAT_PAYWALL_FREE_PRICE_LINE}
           </p>
           <button
             type="button"
@@ -276,7 +314,13 @@ export const ChatPaywall = ({
               처리 중…
             </>
           ) : (
-            <>{CHAT_PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}</>
+            /* 🔴 무료로 받을 수 있으면 **금액을 달지 않는다** — 돈이 안 나가는 버튼이다.
+               모르거나 못 받으면 오늘과 같다(위 머리 주석의 두 번째 갈래). */
+            freeEligible ? (
+              <>{CHAT_PAYWALL_FREE_CTA}</>
+            ) : (
+              <>{CHAT_PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}</>
+            )
           )}
         </button>
       )}

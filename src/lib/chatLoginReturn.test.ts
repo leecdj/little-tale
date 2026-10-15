@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -7,7 +8,6 @@ import {
   serializeChatLoginReturn,
   shouldReopenPaywallOnReturn,
   paidInThisSession,
-  PAID_SESSION_KEY,
 } from "./chatLoginReturn.ts";
 
 /**
@@ -115,5 +115,11 @@ test("[결제 판정] 세션 저장소가 막혀도 터지지 않고 «모른다
   /* 저장소가 막힌 브라우저에서 throw 하면 챗 진입이 통째로 죽는다.
      그리고 「모른다」를 「결제했다」로 읽으면 **진짜 벽이 안 서서 공짜로 샌다.** */
   assert.equal(typeof paidInThisSession(), "boolean");
-  assert.equal(PAID_SESSION_KEY, "hasPaid", "StoryStudio:1046 이 읽는 키와 같아야 한다");
+  /* [2026-10-14 문 통합] 키 상수 단언 → **위임 단언**. 키는 이제 `lib/tabPaid.ts` 하나가 쥐므로
+     「같은 문자열인가」가 아니라 「같은 문을 쓰는가」를 본다(자[尺]가 복제 상수를 따로 막는다). */
+  assert.match(
+    readFileSync(new URL("./chatLoginReturn.ts", import.meta.url), "utf8"),
+    /return tabPaid\(\);/,
+    "paidInThisSession 이 tabPaid() 에 위임하지 않는다 — 세션 결제 플래그의 문이 둘로 갈렸다",
+  );
 });

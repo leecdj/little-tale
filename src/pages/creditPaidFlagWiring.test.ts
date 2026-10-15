@@ -42,7 +42,9 @@ test("🔴 [쓰는 쪽] resumeChatAfterPayment 가 세션 결제 플래그를 **
   const body = resumeBody();
   assert.match(
     body,
-    /sessionStorage\.setItem\(\s*['"]hasPaid['"]\s*,\s*['"]true['"]\s*\)/,
+    /* [2026-10-14 문 통합] 생 setItem → `markTabPaid()`. 이 단언이 쥐는 것은 **그 함수가 플래그를
+       직접 세운다**이지 호출 모양이 아니다 — 문이 하나로 줄었으니 그 문을 부르는지 본다. */
+    /markTabPaid\(\)/,
     "이용권으로 연 책이 미리보기에서 **미결제로 읽힌다** — 뒤 페이지 잠김 + 4쪽부터 그림 영영 안 옴",
   );
   assert.match(body, /setHasPaid\(true\)/, "이 컴포넌트의 state 도 함께 올려야 한다(같은 화면의 벽)");
@@ -65,7 +67,7 @@ test("🔴 [읽는 쪽] 미리보기의 결제 초기값이 여전히 그 세션
      먼저 깨져서, 위 두 단언이 **아무도 안 읽는 값을 지키고 있는** 상태(좀비 가드)가 되는 것을 막는다. */
   assert.match(
     preview,
-    /useState\(\s*\n?\s*\(\) => devPaid \|\| \(typeof sessionStorage !== "undefined" && sessionStorage\.getItem\("hasPaid"\) === "true"\)/,
+    /useState\(\s*\n?\s*\(\) => devPaid \|\| tabPaid\(\)/,
     "PreviewStory 의 hasPaidDigital 초기값이 더는 세션 hasPaid 가 아니다 — StoryStudio 쪽 쓰기도 함께 옮겨야 한다",
   );
 });

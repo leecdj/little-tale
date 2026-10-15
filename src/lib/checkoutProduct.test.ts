@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   DIGITAL_STORY_PRODUCT,
   DIGITAL_PRICE_LABEL,
@@ -14,11 +15,19 @@ import {
   APPENDIX_WORD_BANNED_PHRASES,
   SERVICE_DELIVERY_PERIOD_LABEL,
   SERVICE_DELIVERY_PERIOD_DETAIL,
+  FREE_BOOK_OFFER_LINE,
+  CHAT_PAYWALL_FREE_PRICE_LINE,
+  FREE_BOOK_UNAVAILABLE_LINE,
+  FREE_BOOK_OPENED_TITLE,
+  FREE_BOOK_OPENED_DESC,
+  FREE_BOOK_CTA,
+  FREE_BOOK_LOGIN_CTA,
 } from "./checkoutProduct.ts";
 import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
 import { backMatterNounItem } from "./backMatterCopy.ts";
 import { PERSONA_UI } from "./voicePersonas.ts";
+import { findSequenceClaim, normalizeClaim } from "./sequenceClaimGuard.ts";
 
 test("checkoutDisplayName: 제목+실명 → 《제목》 — {이름} 작가의 동화책", () => {
   assert.equal(
@@ -194,6 +203,17 @@ test("가치 한 줄: 줄바꿈 지점은 항목 사이뿐 — 항목 안쪽은 
   }
 });
 
+/** 순번 금칙의 단일 원본 — 아래 두 테스트(손목록·파일 전수)가 같은 것을 본다. */
+/* 🔴 [2026-10-15 검수 [심각]] 목록을 **`sequenceClaimGuard.ts` 로 옮겼다.**
+   낱말 목록은 띄어쓰기 한 칸에 샌다 — 검수가 미끼로 **일곱 형태**를 통과시켰다
+   (`첫${NB}권` · NBSP 리터럴 · `첫번째 책` · `처음 한 권` · `첫 한 권` · `1권 무료` ·
+   `First book free`). 특히 이 파일은 항목 안 공백을 **NBSP** 로 쓰므로 순번도 그렇게
+   들어올 가능성이 가장 높은데, 종전 검사는 소스의 `${NB}` 도 값의 U+00A0 도 못 봤다.
+
+   ⚠️ **랜딩은 다르다** — 편집장이 2026-10-15 에 순번을 **처음 온 부모에게만** 허용했다
+   (근거 = `questCopy.ts` 의 `priceTitle` 주석). 여기(결제)는 `FREE_BOOK_LOGIN_CTA` 처럼
+   **서버 판정 전** 낙관적으로 뜨는 자리가 섞여 있어 그대로 막는다. */
+
 test("순번 주장 금지 — '첫 책/첫 동화책'은 두 번째 책에서 거짓이 된다 (2026-07-31 편집장 결정)", () => {
   const all = [
     DIGITAL_STORY_PRODUCT.name,
@@ -205,10 +225,91 @@ test("순번 주장 금지 — '첫 책/첫 동화책'은 두 번째 책에서 �
     ...CHECKOUT_VALUE_STACK,
     CHECKOUT_VOLUME_PAREN,
     CHECKOUT_VALUE_LINE,
+    /* ⚠️ `FREE_BOOK_OFFER_LINE`·`CHAT_PAYWALL_FREE_PRICE_LINE` 은 **뺀다** — 2026-10-15
+       편집장이 **그 둘에만** 순번을 허용했다(무료 칸은 자격이 있을 때만 뜬다). 대신 아래
+       전용 테스트가 **범위 의무**를 건다. 상품명·주문명은 두 번째 책의 영수증에도 붙으므로
+       여기 남는다. */
+    FREE_BOOK_UNAVAILABLE_LINE,
+    FREE_BOOK_OPENED_TITLE,
+    FREE_BOOK_OPENED_DESC,
+    FREE_BOOK_CTA,
+    FREE_BOOK_LOGIN_CTA,
   ].join(" / ");
-  for (const banned of ["첫 책", "첫책", "첫 동화책", "첫 번째 책", "생애 첫"]) {
-    assert.ok(!all.includes(banned), `결제 카피에 "${banned}"가 있다 — 재구매 유저에게 거짓`);
+  const hit = findSequenceClaim(all);
+  assert.equal(hit, null, `결제 카피에 순번 주장("${hit}")이 있다 — 재구매 유저에게 거짓`);
+});
+
+/**
+ * 🔴 **[2026-10-15 편집장] 무료 칸의 두 줄만 순번을 쓴다.** 나머지(상품명·주문명·가치 스택)는
+ * 그대로 막는다 — 거기는 **두 번째·세 번째 책의 영수증에도** 붙는 문자열이라 순번이 거짓이 된다.
+ * 그 구분이 금칙의 원래 뜻(「재구매 유저에게 거짓이 되지 않는다」)을 지키는 선이다.
+ *
+ * ⚠️ **두 줄의 성격이 다르다**(2026-10-15 검수가 코드로 정정):
+ *   · `FREE_BOOK_OFFER_LINE` — `CheckoutSheet` 의 `freePanel` 일 때만 뜬다. 그 조건은
+ *     **서버가 `eligible: true` 라고 명시**한 경우뿐이다(`loading`·`unavailable` 은 전부 false).
+ *     즉 여기서 「첫 권」은 **참으로 보장된다**.
+ *   · `CHAT_PAYWALL_FREE_PRICE_LINE` — 비로그인 분기에서 **서버 판정 전** 낙관적으로 뜬다.
+ *     이미 쓴 계정에는 거짓이 될 수 있다. 종전 문구(「한 권 끝까지 무료」)도 그 사람에게
+ *     똑같이 거짓이었으므로 **새 거짓은 아니고**, 편집장이 알고 정했다. 다만 「첫 권」은
+ *     부모 자신의 경험과 바로 대조되는 말이라 **반증이 더 쉽다**(검수 지적).
+ *
+ * ⚠️ 순번을 허용하는 대신 **범위를 의무로** 건다 — 「첫 권 무료」만 남으면 「앞부분만 무료」로
+ *    읽힌다(랜딩 캡션에서 편집장이 같은 이유로 「끝까지」를 넣으라고 했다).
+ */
+test("무료 칸 두 줄 — 순번은 쓰되 **범위**를 반드시 말한다", () => {
+  for (const [name, line] of [
+    ["FREE_BOOK_OFFER_LINE", FREE_BOOK_OFFER_LINE],
+    ["CHAT_PAYWALL_FREE_PRICE_LINE", CHAT_PAYWALL_FREE_PRICE_LINE],
+  ] as const) {
+    const flat = normalizeClaim(line);
+    assert.match(flat, /첫 권/, `${name} 이 순번을 안 말한다 — 랜딩과 어휘가 갈린다`);
+    assert.match(flat, /끝까지/, `${name} 이 범위를 안 말한다 — 「앞부분만 무료」로 읽힌다`);
+    assert.match(flat, /다음 책부터/, `${name} 이 다음 권의 값을 안 말한다 — 「또 돈 나가나?」가 남는다`);
   }
+});
+
+/**
+ * 🔴 위 테스트의 **구멍을 막는 자[尺]**. 위는 상수를 손으로 나열한다 — 새 문구 상수를 더하면서
+ * 그 목록에 안 넣으면 금칙이 조용히 통과한다. 이 리포가 「한 곳만 안 고쳤다」로 같은 부류
+ * 사고를 세 번 겪은 축이다(DEV-LESSONS C27 · ADR-0068 ②가 같은 이유로 상한을 스키마에 맡겼다).
+ *
+ * 그래서 목록이 아니라 **파일의 문자열 리터럴 전수**를 본다. 주석은 걷어낸다 — 이 파일의
+ * 머리 주석이 금칙어를 **금지한다고 적으면서** 포함하고 있어서, 안 걷어내면 자기 자신에
+ * 걸린다(`shareButtonLabel.test.ts` 의 `codeOnly` 와 같은 선례).
+ */
+test("순번 주장 금지 — 상수 목록이 아니라 파일 전수로 막는다 (목록 누락 구멍 차단)", () => {
+  const src = readFileSync(new URL("./checkoutProduct.ts", import.meta.url), "utf8");
+  const code = src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("//"))
+    .join("\n");
+  /* 🔴 **무료 칸 두 줄만 예외**(2026-10-15 편집장). 예외는 **소스 조각 정확 일치**로 연다 —
+     부분 일치로 열면 그 근처에 무엇을 더 써도 통과한다. 문구가 바뀌면 여기가 빨개지고,
+     그건 「바뀐 문자열을 다시 승인하라」는 뜻이다(랜딩 쪽 허용 목록과 같은 규율). */
+  /* 🔴 **선언 전체를 앵커로 쓰고, 출현이 정확히 1회인지 센다**(2026-10-15 검수 [심각]).
+     초판은 **문자열 조각만** 지웠다. `split().join()` 은 **모든 출현**을 지우므로, 그 조각을
+     **손목록에 없는 새 상수에 복사**해 넣으면 그대로 초록이었다 — 하필 이 전수 스캔이
+     존재하는 이유가 「손목록에 안 넣은 새 상수」를 잡는 것이다. 검수 미끼 셋이 그렇게 샜다
+     (`PRODUCT_TAG = <조각>` · `<조각> + ' 선물'` · 주문명 비슷한 함수에서 사용). */
+  const ORDINAL_ALLOWED_SOURCE = [
+    "export const FREE_BOOK_OFFER_LINE = `첫${NB}권은 끝까지 무료예요. 다음${NB}책부터${NB}${DIGITAL_PRICE_LABEL}.`;",
+    "export const CHAT_PAYWALL_FREE_PRICE_LINE =\n  `첫${NB}권${NB}끝까지${NB}무료 · 다음${NB}책부터${NB}${DIGITAL_PRICE_LABEL}`;",
+  ];
+  let scanned = code;
+  for (const allowed of ORDINAL_ALLOWED_SOURCE) {
+    const seen = scanned.split(allowed).length - 1;
+    assert.equal(seen, 1,
+      `허용한 선언이 파일에 ${seen}번 있다(1번이어야 한다) — 0 이면 문구가 바뀐 것이니 목록도 고치고, ` +
+      `2 이상이면 **다른 상수에 복사**된 것이라 그쪽은 아무도 안 본다: ${allowed.slice(0, 48)}…`);
+    scanned = scanned.split(allowed).join(" ");
+  }
+  const hit = findSequenceClaim(scanned);
+  assert.equal(
+    hit,
+    null,
+    `checkoutProduct.ts 의 **무료 칸 밖** 코드에 순번 주장("${hit}")이 있다 — 상품명·주문명은 두 번째 책의 영수증에도 붙는다`,
+  );
 });
 
 /**
@@ -218,7 +319,17 @@ test("순번 주장 금지 — '첫 책/첫 동화책'은 두 번째 책에서 �
  * 🔒 이 금지를 풀려면 **다운로드 제공이 먼저**다. 그때는 "소장"이 사실이 되므로 이 테스트를 지운다.
  */
 test("결제 카피가 존속을 약속하지 않는다 — '평생/영구'는 지킬 수 없는 말", () => {
-  const all = [...CHECKOUT_VALUE_STACK, CHECKOUT_VOLUME_PAREN, CHECKOUT_VALUE_LINE].join(" / ");
+  const all = [
+    ...CHECKOUT_VALUE_STACK,
+    CHECKOUT_VOLUME_PAREN,
+    CHECKOUT_VALUE_LINE,
+    FREE_BOOK_OFFER_LINE,
+    FREE_BOOK_UNAVAILABLE_LINE,
+    FREE_BOOK_OPENED_TITLE,
+    FREE_BOOK_OPENED_DESC,
+    FREE_BOOK_CTA,
+    FREE_BOOK_LOGIN_CTA,
+  ].join(" / ");
   for (const banned of ["평생", "영구", "영원"]) {
     assert.ok(
       !all.includes(banned),
@@ -294,7 +405,6 @@ test("🔒 계정 주소 고지가 '다른 계정으로 로그인'을 지시하�
 });
 
 test("🔒 결제 시트가 계정 주소를 실제로 렌더한다", async () => {
-  const { readFileSync } = await import("node:fs");
   // [2026-08-30 Task 8] 결제 시트가 `PreviewStory` 인라인에서 `components/CheckoutSheet.tsx`로 옮겨졌다(2026-08-30 Task 8 — 챗 페이월이 같은 시트를 써야 해서. 근거는 그 파일 상단 주석).
   const src = readFileSync(new URL("../components/CheckoutSheet.tsx", import.meta.url), "utf8");
   assert.match(src, /checkoutAccountAddress\(user\?\.email\)/, "계정 주소 고지 배선이 사라졌다");
@@ -342,4 +452,13 @@ test("🔒 [OFF 동결] SERVICE_DELIVERY_PERIOD_LABEL·DETAIL이 이 node 프로
     SERVICE_DELIVERY_PERIOD_DETAIL,
     "결제와 동시에 전체 동화책이 열려요. 삽화 생성까지 통상 5분 이내에 완료됩니다.",
   );
+});
+
+test("무료 열림 문구 — 「그림이 뒤따른다」는 말을 비울 수 없다", () => {
+  /* (조립식 단정은 **지웠다** — `FREE_BOOK_OPENED_LINE` 이 두 토막에서 **파생**돼 항진식에
+     가까웠고, 그 상수 자체가 비테스트 소비처 0건이라 삭제했다. 검수 지적 · 커널 P1.) */
+  assert.ok(FREE_BOOK_OPENED_TITLE.trim().length > 0, "열렸다는 말이 비었다");
+  /* 🔴 둘째 토막을 비우지 못하게 한다. 그림은 병렬로 뒤따라 도착하므로, 그 말이 없으면
+     빈 그림 자리를 「덜 열렸다」로 읽는다(ADR-0068 — 「끝까지」가 그 결정의 전부다). */
+  assert.ok(FREE_BOOK_OPENED_DESC.trim().length > 0, "그림이 뒤따른다는 말이 비었다");
 });

@@ -110,7 +110,8 @@ export const EXPERIMENTS: Experiment[] = [
      *
      * `active: false`면 `activeExperiment()`가 `null`이고, 화면의 두 소비자
      * (`finalCtaLead`·`midCtaCaption`)가 control로 돌아간다 — 최종 CTA 부제는
-     * 「무료로 시작해보세요.」, 중간 CTA 캡션은 **노드째 안 선다**. 즉 랜딩 가격 노출 0,
+     * `FINAL_CTA_LEAD_CONTROL`(2026-10-14 에 「한 권은 끝까지 무료예요.」로 바뀌었다 — ADR-0068),
+     * 중간 CTA 캡션은 **노드째 안 선다**. 즉 랜딩 가격 노출 0,
      * 남는 가격은 FAQ 접힘 칸 하나뿐이다(= 결정 1-A 이전 상태).
      * 같이 `experiments.test.ts`의 「동시에 도는 실험」 기대값을 1 → 0으로 내렸다(슬롯이 비었다).
      *

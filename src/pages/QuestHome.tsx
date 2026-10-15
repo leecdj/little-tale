@@ -24,6 +24,8 @@ import { warmChildPhotoGpu } from '@/lib/childPhotoBase';
 import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
 import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_KO_ENGLISH, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
+import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
+import { landingPriceFace, type LandingPriceFace } from "@/lib/freeBook";
 import { readLandingVariant, type LandingVariant } from '@/lib/landingVariant';
 import { EnglishLanding } from '@/pages/EnglishLanding';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
@@ -64,8 +66,14 @@ const FAQ_KO: { q: string; a: string }[] = [
   {
     q: '어디까지 무료이고, 언제 결제하나요?',
     a: isChatPaywallCopyEnabled()
-      ? `앞부분 ${FREE_PREVIEW_PAGES}장까지 무료예요(「아이와 함께 만들기」는 대화 앞부분까지). 마음에 들면 ${DIGITAL_PRICE_LABEL}에 끝까지 열려요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`
-      : `앞부분 ${FREE_PREVIEW_PAGES}장까지 무료예요. 마음에 들면 ${DIGITAL_PRICE_LABEL}에 끝까지 열려요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`,
+      /* 🔴 [2026-10-14 · ADR-0068] 「마음에 들면 ${가격}에 끝까지 열려요」의 **전제가 뒤집혔다** —
+         계정당 한 권은 값 없이 열린다. 미리보기 경계는 그대로 두고(챗 길은 여전히 대화 중간에
+         벽이 선다) **무엇으로 여는가**만 고쳤다: 첫 권은 무료, 다음 책부터 값. */
+      /* 🔴 [2026-10-15 편집장 판정 ⑷-A] **큰 약속이 먼저 온다.** 종전은 「앞부분 N장까지
+         무료 → 한 권은 끝까지 무료」 순서라 범위 둘을 이어 말했고, 「N장만 무료」로 읽힐
+         여지가 있었다(검수 지적). 사실관계는 그때도 맞았다 — 고친 것은 **읽히는 순서**다. */
+      ? `첫 권은 끝까지 무료로 열려요. 만드는 동안에는 앞부분 ${FREE_PREVIEW_PAGES}장까지 보여요(「아이와 함께 만들기」는 대화 앞부분까지). 다음 책부터 ${DIGITAL_PRICE_LABEL}이에요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`
+      : `첫 권은 끝까지 무료로 열려요. 만드는 동안에는 앞부분 ${FREE_PREVIEW_PAGES}장까지 보여요. 다음 책부터 ${DIGITAL_PRICE_LABEL}이에요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`,
   },
   { q: '어떤 연령대에 적합한가요?', a: '아이가 직접 만들면 4~8세에게 가장 잘 맞아요. 부모님이 만들어 읽어 주면 더 어린 아이도 즐길 수 있어요. 영어를 고르면 대화부터 책까지 쉬운 영어로 나와요.' },
   { q: '책이 완성되기까지 얼마나 걸리나요?', a: '「바로 받기」는 앞부분이 1~2분이면 나와요(사진을 넣으면 조금 더 걸려요). 「아이와 함께 만들기」는 15분쯤 걸려요. 만들다 멈춰도 책장에서 이어 만들 수 있어요.' },
@@ -84,7 +92,9 @@ const FAQ_KO_ENGLISH: { q: string; a: string }[] = [
   { q: '몇 살 아이에게 맞나요?', a: '아이가 직접 만들면 4~8세에게 가장 잘 맞아요. 부모님이 만들어 읽어 주면 더 어린 아이도 즐길 수 있어요. 영어 책은 쉬운 영어로 나와요.' },
 ];
 const FAQ_EN: { q: string; a: string }[] = [
-  { q: 'What is free, and when do I pay?', a: `The book preview is free. If you like it, open every page for ${DIGITAL_PRICE_LABEL} — with read-aloud, saving to your library and the heart questions.` },
+  /* 🔴 위 한국어 FAQ 와 같은 이유(ADR-0068). */
+  /* 🔴 한국어와 **같은 순서**로 둔다(판정 ⑷-A) — 한쪽만 고치면 두 벌이 갈린다. */
+  { q: 'What is free, and when do I pay?', a: `Your first book opens to the end at no cost. While you make it, you see the first ${FREE_PREVIEW_PAGES} pages — from the next one it's ${DIGITAL_PRICE_LABEL}. Read-aloud, saving to your library and the heart questions are all included.` },
   { q: 'What ages is it for?', a: 'Ages 4–8 when kids make it themselves. Younger kids enjoy it when a parent makes it and reads it aloud. In English, the chat and the book are in easy English.' },
   { q: 'How long does it take?', a: '“Get it now” takes about a minute; “Your child makes it” about 15 minutes. If you stop midway, it’s saved in your library.' },
   { q: 'Is my child’s information safe?', a: 'A photo is used only to draw the hero and is deleted once the picture is made. Your books are visible only to you and people you send the link to. We don’t use ad trackers.' },
@@ -169,6 +179,23 @@ export default function QuestHome() {
   const [variant] = useState<LandingVariant>(() => readLandingVariant());
   const englishLp = variant === 'english' && lang === 'ko';
   const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : QUEST_COPY[lang];
+
+  /**
+   * 🔴 [2026-10-15 · T5] **무료 한 권을 이미 쓴 부모인가** — 가격 절 한 곳만 쓴다.
+   *
+   * 「다음 모험 만들기」(`/#create`)로 돌아온 부모가 이 사람이다. 그에게 「한 권은 끝까지
+   * 무료」를 다시 보이면 만들고 나서 결제 화면에서야 사실을 안다.
+   *
+   * ⚠️ **`already_granted` 명시일 때만 참이다.** `'loading'`·`'unavailable'`(비로그인·조회
+   *    실패)은 거짓 — 랜딩 방문의 대부분은 비로그인이고, 모르는 상태를 「이미 썼다」로 접으면
+   *    **처음 온 낯선 부모에게 값부터 보이게 된다**(ADR-0068 이 고치려던 바로 그것).
+   * ⚠️ `has_paid_book`(처음부터 돈 내고 산 부모)은 **포함하지 않는다** — 그 사람에게는
+   *    「무료 한 권을 받으셨어요」가 거짓이다. T3 의 분모와 같은 기준이다.
+   */
+  const { offer: freeOffer, mayHaveAccount } = useFreeBookOffer();
+  /* 🔴 [2026-10-15 판정 ⑹-A] 판정을 **여기서 손으로 세지 않는다** — `landingPriceFace` 하나가
+     센다. T5 가 이 자리에 식을 적었고, 그래서 영어 랜딩에 안 닿았다(검수 발견). */
+  const priceFace = landingPriceFace(freeOffer, mayHaveAccount);
   /* [2026-10-11] 첫 화면 제목 실험(`landing_headline`) — 계측 `variant`와 같은 함수로 군을 읽는다(화면과 집계가 어긋나지 않게). */
   const [headArm] = useState(() => experimentArm());
   const heroTitle = headArm === 't2' ? c.heroTitleT2 : c.heroTitle;
@@ -428,7 +455,7 @@ export default function QuestHome() {
 
         {englishLp ? (
           /* [2026-10-13 편집장 «엄마표 영어로 밀어붙이자»] 새 메인 랜딩 L10 — 칸마다 부모 페인포인트 하나(`EnglishLanding`). 옛 가치 랜딩은 `?lp=a`. */
-          <EnglishLanding openQuest={openQuest} openSample={openSample}
+          <EnglishLanding openQuest={openQuest} openSample={openSample} priceFace={priceFace}
             samples={['adventure-s3B', 'magic-s0B-en', 'magic-s3B-en'].map((id) => SAMPLE_BOOKS.find((b) => b.id === id)).filter((b): b is SampleBook => !!b)}
 />
         ) : (
@@ -450,11 +477,11 @@ export default function QuestHome() {
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
             {/* 6가지 가치 줄은 뺐다 — 위 광고 한 줄(용기·배려·양보)과 같은 말을 두 번 하게 돼서(2026-10-12). */}
             <div className="qh-ctas qh-cta-inline qh-cta-pair">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaQuickSub}</small></button>
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{priceFace === 'default' ? c.cta : c.ctaUsed}<small>{c.ctaQuickSub}</small></button>
               <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
             </div>
             {/* [2026-10-12 편집장] 데스크탑: «미리보기 무료 · 카드 등록 없이 시작»은 버튼 밑 한 줄(폰은 아래 고정 버튼 안). */}
-            <p className="qh-mini qh-mini-inline">{c.ctaSub}</p>
+            <p className="qh-mini qh-mini-inline">{priceFace === 'default' ? c.ctaSub : c.ctaSubUsed}</p>
           </div>
         </section>
 
@@ -537,11 +564,25 @@ export default function QuestHome() {
 
         <section className="qh-sec qh-sky qh-sky-5" data-seen="price">
           <div className="qh-wrap">
-            <h2 className="qh-h2">{lines(c.priceTitle)}</h2>
-            <p className="qh-body">{c.priceBody(DIGITAL_PRICE_LABEL)}</p>
+            {/* 🔴 [2026-10-15 · T5] **무료를 이미 쓴 부모에게는 다른 말을 한다.**
+                책을 다 읽고 「다음 모험 만들기」로 돌아온 사람이 바로 이 사람인데, 그에게
+                「한 권은 끝까지 무료」를 다시 보이면 **만들고 나서 결제 화면에서야** 사실을 안다.
+                ⚠️ 서버가 **명시로 「이미 썼다」**(`already_granted`) 라고 할 때만 바꾼다 —
+                   `'loading'`·`'unavailable'`(비로그인·조회 실패)은 **오늘과 같다**. 랜딩
+                   방문의 대부분은 비로그인이라, 모르는 상태를 「이미 썼다」로 접으면 처음 온
+                   낯선 부모에게 값부터 보이게 된다(이 결정이 고치려던 바로 그것). */}
+            {/* 🔴 [2026-10-15 편집장] **`pending` 이면 약속을 띄우지 않는다.** 계정이 있는데
+                자격을 아직 모르는 구간이다 — 여기서 「한 권은 끝까지 무료」를 보이면 이미 썼거나
+                돈을 낸 부모가 **잠깐 거짓을 읽고** 글자가 바뀐다(첫 페인트 깜박임).
+                ⚠️ 지우지 않고 **감춘다**(`invisible`) — 지우면 글이 들어오며 아래가 밀린다.
+                   비로그인에는 이 구간이 없다(훅이 곧장 `unavailable`). */}
+            <div className={priceFace === 'pending' ? 'invisible' : undefined} aria-busy={priceFace === 'pending'}>
+              <h2 className="qh-h2">{lines(priceFace === 'paid' ? c.priceTitlePaid : priceFace === 'used' ? c.priceTitleUsed : c.priceTitle)}</h2>
+              <p className="qh-body">{(priceFace === 'paid' ? c.priceBodyPaid : priceFace === 'used' ? c.priceBodyUsed : c.priceBody)(DIGITAL_PRICE_LABEL)}</p>
+            </div>
             {/* [2026-10-12 편집장] 데스크탑: 값을 보고 마음먹는 자리에 주황 버튼 하나(폰은 아래 고정 버튼과 같음). */}
             <div className="qh-ctas qh-cta-inline qh-cta-center qh-cta-one">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{c.cta}<small>{c.ctaSub}</small></button>
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{priceFace === 'default' ? c.cta : c.ctaUsed}<small>{priceFace === 'default' ? c.ctaSub : c.ctaSubUsed}</small></button>
             </div>
             <h3 className="qh-h3">{c.faqTitle}</h3>
             <div className="qh-faq">
@@ -569,13 +610,14 @@ export default function QuestHome() {
         {/* 폰: 아래에 늘 붙어 있는 시작 버튼 */}
         <div className="qh-sticky">
           {/* [2026-10-12 편집장 «첫 화면 글이 많다 — 복잡하지 않게»] 안심 한 줄은 큰 버튼 바로 아래(누르기 직전 자리). 15분 설명은 ★3 카드에 있어 폰에선 뺀다. */}
-          <button type="button" className="qh-cta" onClick={() => openQuest(englishLp ? null : 'quick')}>{c.cta}<small>{c.ctaSub}</small></button>
+          <button type="button" className="qh-cta" onClick={() => openQuest(englishLp ? null : 'quick')}>{priceFace === 'default' ? c.cta : c.ctaUsed}<small>{priceFace === 'default' ? c.ctaSub : c.ctaSubUsed}</small></button>
           <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('together')}>{c.ctaTogether} ›</button>
         </div>
       </div>
 
       {/* ───────── 만들기 — 전체 화면 퀘스트 ───────── */}
-      <div className={cn('qh-quest', questOpen && 'open')} role="dialog" aria-modal="true" aria-hidden={!questOpen} aria-label={c.cta}>
+      <div className={cn('qh-quest', questOpen && 'open')} role="dialog" aria-modal="true" /* 대화상자 **이름**은 약속이 아니다 — 얼굴과 무관하게 중립 라벨로 고정한다. */
+            aria-hidden={!questOpen} aria-label={c.ctaUsed}>
         <div className="qh-col">
           <div className={cn('qh-top', !(screen >= 1 && screen <= 4) && 'hide')} ref={topRef}>
             <button type="button" className="qh-back" onClick={() => (screen === 1 ? go(0) : back())} aria-label={c.back}>‹</button>

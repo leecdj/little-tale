@@ -58,6 +58,7 @@ import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { BuiltInCharacter } from "@/lib/characterModels";
+import { markTabPaid, tabPaid } from "@/lib/tabPaid";
 import { convertToBuiltInCharacter } from "@/lib/builtInCharacter";
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type PortraitAppearance, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
@@ -1058,7 +1059,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
   const revealAdvanceRetryTimerRef = useRef<number | null>(null);
   /** 이 세션에서 리빌이 이미 일어났는가 — 두 번 열지 않는다(Q1에서 열렸으면 Q2에선 안 뜬다). */
   const [hasShownCharacterReveal, setHasShownCharacterReveal] = useState(false);
-  const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
+  const [hasPaid, setHasPaid] = useState(() => tabPaid());
 
   /** [변주시드] 0-3 — companion 재플레이 변주 (배경·goal/helper 후보 로테이션).
    * 새 세션은 홈 시작 클릭에서 확정한 시드(state) 우선 — Q1 오디오 선주문과 동일 시드 보장.
@@ -2391,7 +2392,7 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
     void loadInProgress(resume.dbStoryId ?? undefined).then((r) => {
       if (r?.payment_status === 'paid') {
         setHasPaid(true);
-        sessionStorage.setItem('hasPaid', 'true');
+        markTabPaid();
         /**
          * 🔴 **결제가 확정되면 벽을 닫는다** (검수 FAIL 반영 2026-10-06).
          *
@@ -3713,10 +3714,10 @@ const devSample = () => (devLang() === "en" ? DEV_POPUP_SAMPLE.en : DEV_POPUP_SA
      * 무해하다(멱등).
      * ⚠️ 이 키는 **탭 전역**이라 다른 책으로 전염될 수 있는데, 그 방어선은 이미 있다 —
      *    `/preview/:id` 가 DB 에서 미결제를 확인하면 이 플래그를 지운다(`PreviewStory` 의
-     *    `if (!dbPaid) sessionStorage.removeItem('hasPaid')`). 즉 진실은 DB 가 쥐고,
+     *    `if (!dbPaid) clearTabPaid()`). 즉 진실은 DB 가 쥐고,
      *    이 플래그는 **같은 탭 안에서 화면 사이를 건너가는 전달자**일 뿐이다.
      */
-    try { sessionStorage.setItem('hasPaid', 'true'); } catch { /* 스토리지 거부(사생활 모드)는 무해 — state 는 아래가 올린다 */ }
+    markTabPaid(); // 저장소 거부(사생활 모드)는 markTabPaid 안에서 접힌다 — state 는 아래가 올린다
     setHasPaid(true);
     // 막혔던 턴을 `heldQuestionRef`로 올린다 — flush가 소비하면서 비운다.
     if (chatPaywallHeldRef.current) {

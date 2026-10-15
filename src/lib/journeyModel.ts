@@ -65,12 +65,48 @@ export const TOGETHER_LANE: readonly { key: string; label: string }[] = [
   { key: "together_book_ready", label: "무료 장 도착(15분)" },
 ];
 
-/** 두 길이 다시 만나는 곳 — 결제는 길 구분이 없다. */
+/**
+ * 두 길이 다시 만나는 곳 — 결제는 길 구분이 없다.
+ *
+ * 🔴 **[2026-10-15 · ADR-0068] 여기서 흐름이 한 줄이 아니게 됐다.** 「계정당 한 권 무료」가
+ *    생기면서 `결제창 봄` 뒤가 **갈린다**:
+ *      · 처음 온 계정 → **무료로 받는다**(결제 0원)
+ *      · 이미 쓴 계정 → 결제한다
+ *    종전처럼 `결제창 봄 → 결제 시작 → 결제 완료` 한 줄로 그리면 **무료로 받은 사람이 전부
+ *    「이탈」로 보인다** — 가장 잘 된 경우가 가장 나쁜 숫자로 찍힌다.
+ *    그래서 1분/15분 갈래와 **같은 모양**으로 둘로 나눈다(이 파일 머리의 「지어낸 연결을
+ *    그리지 않는다」가 그 규율이다).
+ */
 export const MERGED_STEPS: readonly { key: string; label: string }[] = [
   { key: "paywall_seen", label: "결제창 봄" },
+];
+
+/** 갈래 ⓐ 처음 온 계정 — 돈을 내지 않고 책을 받는다. 두 번째 책은 `SECOND_BOOK_LANE`. */
+export const FREE_BOOK_LANE: readonly { key: string; label: string }[] = [
+  { key: "free_book_offered", label: "무료 칸이 떴다" },
+  { key: "free_book_claimed", label: "무료로 받음 → 전체 책" },
+];
+
+/** 갈래 ⓑ 이미 쓴 계정 — **여기가 10/23 판정**이다(공짜로 겪은 부모가 다시 사는가). */
+export const SECOND_BOOK_LANE: readonly { key: string; label: string }[] = [
+  { key: "second_book_paywall", label: "두 번째 책 — 값을 만남" },
+  { key: "second_book_paid", label: "두 번째 책 결제" },
+];
+
+/**
+ * 결제 갈래(두 길 합계) — 첫 결제·묶음·두 번째 책이 **전부 섞여 있다.**
+ * 「공짜로 한 권 겪은 부모가 다시 사는가」는 이 칸이 아니라 `SECOND_BOOK_LANE` 이 답한다.
+ */
+export const PAID_STEPS: readonly { key: string; label: string }[] = [
   { key: "payment_started", label: "결제 시작" },
   { key: "payment_confirmed", label: "결제 완료 → 전체 책" },
 ];
+
+/**
+ * 🔴 **약속이 깨진 수** — 흐름도의 칸이 아니라 **경보**다. 무료를 약속했는데 못 받은 횟수로,
+ *    차례에 끼우면 「이탈」처럼 읽힌다(그 사람들은 결제 갈래로 간다). 크면 A1 라벨을 되돌려야 한다.
+ */
+export const FREE_BOOK_BROKEN_PROMISE = "free_book_blocked";
 
 export const stepsOf = (c: JourneyCounts, defs: readonly { key: string; label: string }[]): JourneyStep[] =>
   defs.map((d) => ({ ...d, value: c[d.key] ?? 0 }));

@@ -10,7 +10,7 @@
  *   즉 **두 번째 책이 공짜로 나간다.**
  *
  * ⚠️ 왜 "제목 확정 시점"이 아니라 "새 이야기 시작 시점"인가:
- *   `StoryStudio`가 `useState(() => sessionStorage.getItem('hasPaid') === 'true')`로
+ *   `StoryStudio`가 `useState(() => tabPaid())`로
  *   **마운트 시 1회** 읽는다. 제목 확정(Q10 이후)에 지우면 그 전에 Q4 티저가 이미 스킵된 뒤다.
  *   따라서 반드시 **StoryStudio가 마운트되기 전**(navigate 직전)에 지워야 한다.
  *
@@ -22,6 +22,8 @@
  * 이야기 1권 범위의 세션 키 — 새 이야기 시작 시 반드시 제거.
  * 여기 키를 추가할 때는 `newStorySession.test.ts`의 목록도 함께 갱신된다(테스트가 강제).
  */
+import { TAB_PAID_KEY } from "./tabPaid.ts";
+
 export const PER_STORY_SESSION_KEYS = [
   /**
    * [2026-10-09 부모 1분 모드] A의 초안 책(`quickBookDraft`). 지우지 않으면 B로 새 이야기를 시작해도 24시간 동안
@@ -31,7 +33,7 @@ export const PER_STORY_SESSION_KEYS = [
   /** 같은 축 — «부모가 만든 1분 책» 표시(`quickBookDraft.ts`). 남으면 다음 15분 책 결제에서 어른 확인이 빠진다. */
   "quick_parent_book_v1",
   /** 결제 여부 — 지우지 않으면 다음 책이 무료로 열린다(P0-5) */
-  "hasPaid",
+  TAB_PAID_KEY,
   /** 티저 표지 URL — 지우지 않으면 다음 책 표지에 이전 책 그림이 뜬다 */
   "previewCoverImageUrl",
   /**
@@ -103,8 +105,11 @@ export function clearPerStorySession(
   // 🔴 읽기가 지우기보다 **먼저**다. 아래 루프가 두 키를 다 지운다.
   let abandonedPreview = false;
   try {
+    /* 🔴 여기만 `tabPaid()`를 **안 쓴다** — 못 쓰는 게 아니라 **의미가 다르다**. 이 try 는 두 읽기를
+       함께 감싸고 실패를 `abandonedPreview = false`(= 모른다)로 접는데, `tabPaid()` 는 읽기 실패를
+       `false`(= 미결제)로 돌려주므로 `!false = true` 가 되어 **계측이 뒤집힌다**. 키만 공유한다. */
     abandonedPreview =
-      storage.getItem("previewReached") === "1" && storage.getItem("hasPaid") !== "true";
+      storage.getItem("previewReached") === "1" && storage.getItem(TAB_PAID_KEY) !== "true";
   } catch {
     /* 읽기 실패(Private Browsing)는 "모른다"로 접는다 — 계측이 정리를 막지 않는다 */
   }

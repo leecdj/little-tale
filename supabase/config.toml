@@ -30,6 +30,12 @@ verify_jwt = true
 [functions.spend-credit]
 verify_jwt = true
 
+# 「계정당 한 권 무료」 발급·자격 조회 — 로그인한 사람만. 게이트웨이 JWT + 함수 내 getUser 이중.
+# 🔴 verify_jwt=false 로 열면 **토큰 없는 요청**이 발급을 부른다. 익명 JWT 는 true 로도
+#    통과하므로 그쪽 방어선은 함수 안의 `user.is_anonymous` 거부다(둘 다 필요하다).
+[functions.claim-free-book]
+verify_jwt = true
+
 # 외부(Toss 서버) 호출 — JWT 없음. 함수 내부에서 Toss API 재조회로 진위 검증(위조 이벤트 무력화).
 [functions.toss-webhook]
 verify_jwt = false

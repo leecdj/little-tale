@@ -226,6 +226,27 @@ export type ClientFunnelStage =
   | 'account_created'
   | 'payment_started'
   /**
+   * 🔴 **무료 한 권의 여섯 칸 중 넷** (ADR-0068 · T3 측정 · 2026-10-15).
+   *
+   * 나머지 둘은 이미 있다 — 분모 `paywall_seen`(= `quick_lock_shown` + `paywall_shown` 합성,
+   * `journeyModel`) 과 `free_book_claimed`(**서버**가 찍는다 — 발급이 한 트랜잭션이라 클라가
+   * 보고하면 「열렸다고 말했는데 안 열린」 수를 세게 된다, `claim-free-book` 머리 주석).
+   *
+   * 🔴 **이 넷이 답하는 질문이 각각 다르다** — 하나라도 빠지면 10/23 판정을 못 한다:
+   *   `free_book_offered`     자격 있는 부모 **몇 명에게** 무료가 떴나 (발급의 분모)
+   *   `free_book_blocked`     **약속했는데 못 받은** 수 — 상한이 실제로 작동하나 (A1 의 낙관적
+   *                           약속이 깨지는 유일한 자리라, 이 수가 크면 문구를 되돌려야 한다)
+   *   `second_book_paywall`   무료를 **이미 쓴** 계정이 값을 다시 만났다 (두 번째 책의 분모)
+   *   `second_book_paid`      그 계정이 **샀다** — ⬅ **이 숫자 하나가 판정이다**
+   *                           (「한 권 공짜로 겪은 부모가 두 번째를 사는가」)
+   *
+   * ⚠️ 「두 번째 책」의 판정 근거는 **서버 자격**이다(`useFreeBookOffer` 가 `eligible:false` 를
+   *    준다 = 이미 썼거나 결제한 책이 있다). 클라가 책 수를 세지 않는다 — 세면 기기마다 갈린다.
+   */
+  | 'free_book_offered'
+  | 'free_book_blocked'
+  | 'second_book_paywall'
+  /**
    * [운영 계기판 2026-08-04] 실패를 **종류별로** 센다. 계약·PII 근거는 서버 화이트리스트
    * (`_shared/clientFunnelStages.ts`)의 같은 블록 주석. 요약하면 세 가지다:
    * 1. `error_shown` 하나로는 로그인이 깨졌는지 그림이 깨졌는지 구분할 수 없어 경보가 불가능.

@@ -10,6 +10,7 @@
  * 만들기 흐름·고정 버튼·머리글은 `QuestHome`이 그대로 쥔다 — 여기는 랜딩 칸만.
  */
 import { ChoiceDemo } from '@/components/ChoiceDemo';
+import type { LandingPriceFace } from '@/lib/freeBook';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Pause, Play } from 'lucide-react';
 import type { SampleBook } from '@/lib/sampleBooks';
@@ -59,8 +60,16 @@ export const L10_COPY = {
   body: ['내가 주인공이라 아이가 먼저 재밌어해요', '모험·마법·우정… 6가지 테마로 만들어요'],
   /** [2026-10-13 피드백 채택 ①] 첫 화면에 가장 센 말 한 줄(91.5%가 첫 화면 아래로 안 내려감) — 칩 대신 글 한 줄. */
   heroMeta: '바쁜 날엔 1분, 주말엔 아이와 15분', // [2026-10-13 편집장]
-  cta: '우리 아이 영어 동화 만들기',
-  ctaSub: '미리보기 무료 · 카드 등록 없이 시작',
+  /* 🔴 [2026-10-15 편집장] 라벨도 무료를 말한다 — 「영어」는 남긴다(이 랜딩의 제안 자체다).
+     ⚠️ 돌아온 부모에게는 거짓이라 `ctaUsed` 로 갈린다. */
+  cta: '첫 권 무료로 영어 동화 만들기',
+  /** 돌아온 부모 — 종전 라벨 그대로. */
+  ctaUsed: '우리 아이 영어 동화 만들기',
+  /* 🔴 [2026-10-15 판정 ⑴-B] 본 주소의 기본 랜딩이 여기다 — 한국어 랜딩과 같은 캡션을 쓴다. */
+  /* 🔴 [2026-10-15 편집장 2차] 「끝까지」를 캡션에도 — 근거는 `questCopy.ts` 의 같은 자리 주석. */
+  ctaSub: '끝까지 다 열려요 · 카드 등록 없이',
+  /** 돌아온 부모(used·paid) — 「미리보기 무료」는 누구에게나 참이다. */
+  ctaSubUsed: '미리보기 무료 · 카드 등록 없이',
   page: { play: '들어 보기', pause: '멈추기' },
   samplesTitle: ['이런 영어 동화가', '우리 아이 이름으로 생겨요'],
   /** [2026-10-13 편집장 «소리 듣기는 얼굴이랑 같이»] 사진 → 그 아이가 주인공인 책 한 쪽 → 들어 보기. 녹음이 «Milly»라 이름은 고정. */
@@ -113,10 +122,20 @@ export const L10_COPY = {
   waysTogether: ['', '아이와 같이 만들기 · 15분', '아이가 고르는 대로 영어 이야기가 이어져요'],
   routineTitle: ['자기 전 한 권,', '내 책장에서 또 들어요'],
   routine: ['같은 책을 여러 번 들을수록 표현이 익숙해져요', '만든 책은 내 책장에 남아 언제든 다시 읽고 들을 수 있어요'],
-  priceTitle: ['미리보기는 무료예요', '마음에 들면 그때 결제'],
+  /* 🔴 [2026-10-14 · ADR-0068] 「마음에 들면 그때 결제」는 **첫 권에 거짓**이다 — 값 없이 열린다. */
+  /* 🔴 [2026-10-15 편집장] 순번을 말한다 — 근거는 `questCopy.ts` 의 `priceTitle` 주석. */
+  priceTitle: ['첫 권은 끝까지 무료예요', '다음 책부터 결제'],
+  /* 🔴 [2026-10-15 판정 ⑹-A] 돌아온 부모에게 위 두 줄은 **거짓**이다. T5 가 한국어 랜딩만
+     고쳐서 이 화면에 안 닿았고(검수 발견), 하필 여기가 본 주소의 **기본**이다(옛 랜딩이 `?lp=a`). */
+  priceTitleUsed: ['한 권은 이미 받으셨어요', '이 책부터 결제'],
+  /** 처음부터 돈을 낸 부모 — 「받으셨어요」는 거짓이라(산 것이다) 무료를 아예 말하지 않는다. */
+  priceTitlePaid: ['이 책부터 한 권씩이에요', '구독 없이 그때그때'],
   /* [피드백 채택 ③] 받는 것 구체적으로 — 코드로 확인한 것만(10쪽 · 목소리 5가지 · 책장 보관). */
   /* [2026-10-13 편집장 «미리보기 무료 칸 혜택이 지저분 — 모바일»] 토스식 목록: 값 한 줄 + 받는 것 체크 세 줄. */
-  priceLine: (p: string) => `한 권 ${p} · 구독 없음`,
+  /* 🔴 첫 권이 아니라 **다음 책부터**의 값이다(ADR-0068). 「구독 없음」은 그대로 참이다. */
+  priceLine: (p: string) => `다음 책부터 한 권 ${p} · 구독 없음`,
+  /** used·paid 공용 — 둘 다 **이 책부터** 값이다. */
+  priceLineUsed: (p: string) => `이 책부터 한 권 ${p} · 구독 없음`,
   priceItems: ['10쪽 동화 전체', '목소리 5가지로 읽어 주기', '내 책장에서 언제든 다시 듣기'],
   faqTitle: '자주 묻는 질문',
 } as const;
@@ -129,7 +148,11 @@ export const L10_FAQ: { q: string; a: string }[] = [
   { q: '우리 아이 영어 수준에 맞을까요?', a: '4~8살 아이에게 맞춰 썼어요. 한 문장이 6단어쯤인 짧은 그림책 영어예요. 글자를 아직 못 읽으면 책이 읽어 주는 소리를 들으며 보고, 파닉스를 배웠다면 글자를 따라 읽어 보세요.' },
   { q: '엄마가 영어를 못해도 되나요?', a: '네. 영어는 책이 읽어 줘요. 엄마, 아빠, 할머니, 할아버지, 아이 목소리 중에 고르면 돼요. 질문 카드에는 한국어 뜻과 물어보는 법이 같이 나와서 그대로 따라 하면 돼요.' },
   { q: '하루에 얼마나 읽으면 되나요?', a: '자기 전에 한 권, 5분쯤이면 돼요. 같은 책을 여러 번 들을수록 표현이 익숙해져요. 만든 책은 책장에 남아 언제든 다시 들을 수 있어요.' },
-  { q: '얼마예요? 어디까지 무료예요?', a: `앞 ${FREE_PREVIEW_PAGES}장은 무료로 볼 수 있어요. 마음에 들면 ${DIGITAL_PRICE_LABEL}에 끝까지 열려요. 구독이 아니라 한 권씩 사요. 책이 제대로 만들어지지 않으면 전액 환불해 드려요. 그 밖에는 바로 열리는 디지털 책이라 환불이 어려워요.` },
+  /* 🔴 위 가격 절과 같은 이유(ADR-0068). 환불 문구는 손대지 않았다 — 약관이 정본이다. */
+  /* 🔴 [2026-10-15 판정 ⑷-A · 검수 [심각] 반영] **큰 약속이 먼저 온다.** 초판은 `QuestHome`
+     의 FAQ 만 고쳤는데 **본 주소 `/` 의 기본 랜딩은 여기**다 — 이 답이 옛 순서로 남아
+     「N장만 무료」로 읽히고 있었다. 이 스프린이 이미 한 번 겪은 「한쪽 랜딩만 고쳐진」 사고다. */
+  { q: '얼마예요? 어디까지 무료예요?', a: `첫 권은 끝까지 무료로 열려요. 만드는 동안에는 앞 ${FREE_PREVIEW_PAGES}장까지 보여요. 다음 책부터 ${DIGITAL_PRICE_LABEL}이에요. 구독이 아니라 한 권씩 사요. 책이 제대로 만들어지지 않으면 전액 환불해 드려요. 그 밖에는 바로 열리는 디지털 책이라 환불이 어려워요.` },
   { q: '아이 사진은 안전한가요?', a: '사진은 넣고 싶을 때만 넣어요. 주인공을 그리는 데만 쓰고 바로 지워요. 책은 나와 링크를 받은 사람만 볼 수 있어요.' },
 ];
 
@@ -152,10 +175,13 @@ function useSamplePlayer() {
   return { playing, play };
 }
 
-export function EnglishLanding({ openQuest, openSample, samples }: {
+export function EnglishLanding({ openQuest, openSample, samples, priceFace }: {
   openQuest: (m: 'quick' | 'together' | null) => void;
   openSample: (b: SampleBook, el: HTMLElement) => void;
   samples: readonly SampleBook[];
+  /** 🔴 **부모(`QuestHome`)가 센 것을 받는다.** 여기서 `useFreeBookOffer` 를 또 부르면
+      같은 판정이 두 곳에 생기고, 한쪽만 고쳐지는 사고가 그대로 돌아온다(판정 ⑹-A). */
+  priceFace: LandingPriceFace;
 }) {
   const C = L10_COPY;
   const { playing, play } = useSamplePlayer();
@@ -190,7 +216,7 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
           <p className="qh-body">{lines(C.body)}</p>
           <p className="qh-l10-meta">{C.heroMeta}</p>
           <div className="qh-ctas qh-cta-inline qh-cta-one">
-            <button type="button" className="qh-cta" onClick={() => openQuest(null)}>{C.cta}<small>{C.ctaSub}</small></button>
+            <button type="button" className="qh-cta" onClick={() => openQuest(null)}>{priceFace === 'default' ? C.cta : C.ctaUsed}<small>{priceFace === 'default' ? C.ctaSub : C.ctaSubUsed}</small></button>
           </div>
         </div>
       </section>
@@ -292,13 +318,19 @@ export function EnglishLanding({ openQuest, openSample, samples }: {
 
       <section className="qh-sec qh-sky qh-sky-5 qh-l10s" data-seen="price">
         <div className="qh-wrap">
-          <h2 className="qh-h2">{lines(C.priceTitle)}</h2>
+          {/* 🔴 한국어 랜딩과 같은 규율 — `pending` 이면 약속을 감춘다(첫 페인트 깜박임). */}
+          <div className={priceFace === 'pending' ? 'invisible' : undefined} aria-busy={priceFace === 'pending'}>
+          <h2 className="qh-h2">{lines(priceFace === 'paid' ? C.priceTitlePaid : priceFace === 'used' ? C.priceTitleUsed : C.priceTitle)}</h2>
           <div className="qh-l10-price">
-            <p className="qh-l10-price-line">{C.priceLine(DIGITAL_PRICE_LABEL)}</p>
+            <p className="qh-l10-price-line">{(priceFace === 'default' || priceFace === 'pending' ? C.priceLine : C.priceLineUsed)(DIGITAL_PRICE_LABEL)}</p>
             <ul>{C.priceItems.map((x) => <li key={x}><Check className="h-4 w-4" aria-hidden />{x}</li>)}</ul>
           </div>
+          </div>
+          {/* ⚠️ CTA 캡션은 **감추지 않는다** — `pending` 이면 `ctaSubUsed`(「미리보기 무료」)가
+              뜨는데 그건 **누구에게나 참**이라 거짓을 띄우지 않는다. 자격이 오면 더 센 참으로
+              바뀔 뿐 되물리는 것이 아니다. 화면 맨 위 버튼을 로딩 동안 비우는 쪽이 더 나쁘다. */}
           <div className="qh-ctas qh-cta-inline qh-cta-center qh-cta-one">
-            <button type="button" className="qh-cta" onClick={() => openQuest(null)}>{C.cta}<small>{C.ctaSub}</small></button>
+            <button type="button" className="qh-cta" onClick={() => openQuest(null)}>{priceFace === 'default' ? C.cta : C.ctaUsed}<small>{priceFace === 'default' ? C.ctaSub : C.ctaSubUsed}</small></button>
           </div>
           <h3 className="qh-h3">{C.faqTitle}</h3>
           <div className="qh-faq">

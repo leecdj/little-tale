@@ -55,10 +55,22 @@ test("🔴 [금액 대칭] 벽의 두 분기가 **둘 다** 금액을 말한다"
   /* 편집장 결정 C. 종전엔 비로그인 분기에만 금액이 없어서, 금액을 알려면 계정을
      먼저 만들어야 했다(설계검토 발견 — 아무도 모르던 비대칭). */
   const wall = codeOnly(read("components", "ChatPaywall.tsx"));
-  const hits = (wall.match(/DIGITAL_PRICE_LABEL/g) ?? []).length;
-  assert.ok(hits >= 3,
-    `벽에서 금액이 ${hits}곳에만 쓰인다 — import 1 + 두 분기 2 = 최소 3이어야 한다. ` +
-    "한 분기만 금액을 말하면 「금액을 알려면 로그인해야 하는」 비대칭이 돌아온다");
+  /* 🔴 [2026-10-14 · ADR-0068] 종전엔 `DIGITAL_PRICE_LABEL` 식별자를 **3회 이상** 세어
+     「import 1 + 두 분기 2」를 확인했다. 비로그인 분기의 금액이 `CHAT_PAYWALL_FREE_PRICE_LINE`
+     상수 **안으로** 들어가면서 그 셈이 2로 떨어졌다 — 보호는 그대로인데 세는 법이 낡았다.
+     지키려는 것은 숫자가 아니라 **두 분기가 각자 금액을 말한다**는 사실이라, 분기별로 본다. */
+  const login = wall.slice(wall.indexOf('step === "login"'));
+  const loginBranch = login.slice(0, login.indexOf("</>"));
+  assert.ok(
+    /CHAT_PAYWALL_FREE_PRICE_LINE/.test(loginBranch),
+    "비로그인 분기가 금액을 말하지 않는다 — 「금액을 알려면 로그인해야 하는」 비대칭이 돌아온다",
+  );
+  /* 결제 분기는 버튼이 금액을 진다. 🔴 단 **무료로 받을 수 있는 부모의 버튼에는 금액이 없다** —
+     돈이 안 나가는 버튼이라 그게 맞다. 그래서 「금액을 말하는 갈래가 있다」만 본다. */
+  assert.ok(
+    /CHAT_PAYWALL_CTA_ACTION\} · \{DIGITAL_PRICE_LABEL/.test(wall),
+    "결제 분기의 버튼이 금액을 안 달았다 — 돈을 내는 부모가 얼마인지 모른 채 누른다",
+  );
 });
 
 /*

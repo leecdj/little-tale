@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNightChrome } from '@/hooks/useNightChrome';
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { GameGlyph } from "@/components/GameGlyph";
+import { markTabPaid } from "@/lib/tabPaid";
 import { Button } from "@/components/ui/button";
 import { confirmPayment } from "@/lib/storyPersistence";
 import { trackFunnel } from "@/lib/funnelClient";
@@ -87,7 +88,7 @@ const PaymentSuccess = () => {
     sfxPaymentSuccess();
     // mock 경로(handlePayment)와 동일한 세션 상태 — 이후 유료 이미지 요청이 게이트를 통과한다
     if (confirmed.storyId) sessionStorage.setItem("dbStoryId", confirmed.storyId);
-    sessionStorage.setItem("hasPaid", "true");
+    markTabPaid();
 
     // ── 챗에서 시작한 결제인가 — 이 결제의 실제 대상과 대조해 지금 판정한다 ──
     // 대조(`chatPayReturnMatches`)를 거치는 이유는 같은 탭에서 경로가 갈렸을 때의 오배송

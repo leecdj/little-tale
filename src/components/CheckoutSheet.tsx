@@ -46,14 +46,21 @@ import {
   SERVICE_DELIVERY_PERIOD_LABEL,
   SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY,
   SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL,
+  FREE_BOOK_OFFER_LINE,
+  FREE_BOOK_UNAVAILABLE_LINE,
+  FREE_BOOK_CTA,
+  FREE_BOOK_LOGIN_CTA,
 } from "@/lib/checkoutProduct";
 import { CheckoutValueStack } from "@/components/CheckoutValueStack";
+import { markTabPaid } from "@/lib/tabPaid";
 import { RefundNotice, TermsAgreementCheckbox, TermsClickNotice } from "@/components/TermsConsent";
 import { ParentalGate } from "@/components/ParentalGate";
 import { ParentGate, type ParentGateProblem } from "@/components/ParentGate";
 import { STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import { confirmPayment, createPaymentOrder, isAlreadyPaidOrder, spendStoryCredit } from "@/lib/storyPersistence";
 import { useCreditBalance } from "@/hooks/useCreditBalance";
+import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
+import { claimFreeBook } from "@/lib/freeBook";
 import {
   requestPayment,
   openTossPaymentWindow,
@@ -97,6 +104,13 @@ const DIALOG_DESCRIPTION_CHAT_PAYWALL = isChatPaywallCopyEnabled()
 /** `CheckoutSheet`를 여는 화면 — 문구·가치 스택이 갈리는 유일한 축(위 상수 주석 참조). */
 export type CheckoutSheetVariant = "legacy" | "chatPaywall";
 
+/**
+ * 이 책이 **어떻게** 열렸나 — 화면이 사람에게 할 말을 가르는 유일한 축.
+ *   `"paid"` 결제 승인 또는 이용권 차감(둘 다 **돈을 낸** 부모다 — 묶음은 먼저 냈다)
+ *   `"free"` 계정당 한 권 무료 (ADR-0068)
+ */
+export type PaidHow = "paid" | "free";
+
 export interface CheckoutSheetProps {
   /** 시트가 열려 있는가 — 여는 판단(로그인 게이트·계측)은 부모가 한다. */
   open: boolean;
@@ -134,8 +148,19 @@ export interface CheckoutSheetProps {
   onBeforeCheckoutRedirect?: (storyId: string) => Promise<void>;
   /** 서버 409 already_paid — 결제창을 열지 않았다. 세션 상태는 이미 세워져 있다. */
   onAlreadyPaid: (paidStoryId: string | null) => void;
-  /** mock 경로 결제 완료(승인까지 성공). 시트를 닫는 것도 이 콜백의 몫이다. */
-  onPaid: () => void;
+  /**
+   * 책이 열렸다. 시트를 닫는 것도 이 콜백의 몫이다.
+   *
+   * 🔴 **`how` 가 「무엇을 말할지」를 정한다.** 세 경로가 이 콜백을 공유하는데(결제 승인 ·
+   *    이용권 차감 · 무료 한 권), 받은 쪽이 셋을 구분할 수단이 **없었다** — 그래서 무료로
+   *    열린 책에도 「결제 완료!」가 떴다(ADR-0068 배선 때 드러났다).
+   *
+   * ⚠️ **옵셔널로 두지 않았다.** `how?` 였다면 무료 경로에서 빼먹어도 타입이 통과하고,
+   *    화면은 조용히 「결제 완료!」를 띄운다 — 돈을 안 낸 부모에게 거짓말하는 쪽이다.
+   *    받는 쪽은 인자를 무시해도 되지만(TS 는 적은 인자를 허용한다 — `StoryStudio` 가 그렇다)
+   *    **보내는 쪽은 반드시 말해야 한다.**
+   */
+  onPaid: (how: PaidHow) => void;
   /**
    * [점화 Phase 1 Task 2] 어느 화면이 열었는가 — 위 `DIALOG_TITLE_CHAT_PAYWALL` 주석 참조.
    * 기본값 "legacy": 호출부를 늘리지 않고 이 prop을 빠뜨려도 오늘과 같은 문구가 뜬다
@@ -185,7 +210,7 @@ export const CheckoutSheet = ({
 }: CheckoutSheetProps) => {
   const lookVariant: CheckoutSheetVariant = quickBook ? "chatPaywall" : variant;
   // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어).
-  const { user, loading: authLoading } = useAuth();
+  const { user, isAnonymous, loading: authLoading } = useAuth();
   /**
    * [2026-10-10 편집장 실기 «1권을 결제했는데 책장에 이용권이 남았다고 나온다 — 이용권을 쓸까요? 물었어야지»]
    * 묶음(3권)을 산 부모의 남은 이용권을 이 시트도 본다. 있으면 맨 위에 «이용권으로 열기»를 먼저 보이고,
@@ -193,15 +218,35 @@ export const CheckoutSheet = ({
    */
   const { balance: creditBalance, refresh: refreshCredit } = useCreditBalance();
   const creditCount = user && typeof creditBalance === "number" ? creditBalance : 0;
+  /**
+   * 「계정당 한 권은 끝까지 무료」 (ADR-0068). **이용권 칸과 같은 규율로 배선한다** — 위 주석의
+   * 사고(「묻지 않고 돈을 받았다」)가 여기서 더 아프기 때문이다: 무료 자격이 있는 부모에게
+   * 결제창을 열면 **공짜로 줄 수 있었던 책에 돈을 받는다.**
+   *
+   * 🔴 **`freeEligible` 은 서버가 명시로 참일 때만 참이다.** `'loading'`·`'unavailable'`
+   *    (비로그인·익명·조회 실패)은 전부 거짓이다 — 모르는 것을 자격 있음으로 접으면
+   *    「무료로 보기가 떴는데 눌러도 안 열리는」 상태가 결제 화면에서 난다(`freeBook.ts` 머리 주석).
+   *
+   * 🔴 **이용권이 있으면 무료 칸을 안 보인다.** 이미 돈을 낸 부모에게 「무료」를 내밀면
+   *    「왜 내가 냈나」가 된다. 그 경우엔 이용권 칸이 이 책을 여는 길이다.
+   */
+  const { offer: freeOffer, refresh: refreshFree } = useFreeBookOffer();
+  const freeEligible = typeof freeOffer === "object" && freeOffer.eligible === true;
+  /** 무료 칸을 그리는 조건 — 로그인 상태에서 서버가 자격을 확인했고, 이용권은 없다. */
+  const freePanel = freeEligible && creditCount === 0;
   /* 처음 한 번만 기다린다(검수 지적) — 한 번 그린 뒤에는 이용권 다시 세기·토큰 갱신으로 «loading»이 와도 몸통을 내리지 않는다.
      4초가 넘으면 이용권 칸 없이 그린다(결제는 늘 가능 · 자동 결제는 잔량을 못 셌으면 멈춘다). */
-  const [sheetReady, setSheetReady] = useState(() => !authLoading && (!user || creditBalance !== "loading"));
+  /* 🔴 무료 자격도 **같은 한 번**에 기다린다 — 따로 기다리면 「결제하기」가 먼저 뜨고 한 박자
+     뒤 「무료로 보기」로 바뀌어, 2026-10-10 편집장 실기(「창이 두 번 떴다」)와 같은 모양이 된다.
+     4초 초과 시엔 무료 칸 없이 그린다(기존 규율 그대로 — 결제는 늘 가능하다). */
+  const settled = (!user || creditBalance !== "loading") && (!user || freeOffer !== "loading");
+  const [sheetReady, setSheetReady] = useState(() => !authLoading && settled);
   useEffect(() => {
     if (sheetReady) return;
-    if (!authLoading && (!user || creditBalance !== "loading")) { setSheetReady(true); return; }
+    if (!authLoading && settled) { setSheetReady(true); return; }
     const t = window.setTimeout(() => setSheetReady(true), 4000);
     return () => window.clearTimeout(t);
-  }, [sheetReady, authLoading, user, creditBalance]);
+  }, [sheetReady, authLoading, settled]);
   /**
    * [감사 P0-3] 어른 확인(parental gate) 통과 여부 — 결제 시트 앞의 아동 오결제 방지.
    * 로그인-재방문 유저는 CTA→"결제하기" 원탭이라(동의 이력 있으면 체크박스도 생략)
@@ -316,19 +361,92 @@ export const CheckoutSheet = ({
 
   // 결제 — 게이트웨이는 payments.requestPayment / openTossPaymentWindow 단일 진입점 경유.
   const loginMode = !user && !!loginFirst;
+  /**
+   * 🔴 **비로그인 부모에게는 낙관적으로 약속한다.** 자격의 축이 계정이라 로그인 전에는 서버가
+   *    답할 수 없다(`useFreeBookOffer` 머리 주석). 그래서 로그인 버튼은 무료를 말하고,
+   *    로그인 뒤 못 받는 계정이면 `claimFree` 가 402 를 받아 `FREE_BOOK_UNAVAILABLE_LINE`
+   *    으로 결제 화면에 되돌린다 — **이 제품에서 유일하게 「약속하고 못 지킬 수 있는」 자리**라
+   *    그 되돌리는 분기가 반드시 있어야 한다(아래 `claimFree`).
+   *
+   * ⚠️ **`loginMode` 아래에 둔다** — 위 무료 파생값 자리에 두면 `const` 는 호이스팅되지 않아
+   *    TDZ `ReferenceError` 로 **시트 전체가 안 뜬다**(`checkoutProduct.ts` 의 `NB` 선언 위치
+   *    주석과 같은 사고).
+   */
+  const freePromise = loginMode || freePanel;
+
+  /**
+   * 🔴 **무료 한 권의 측정** (ADR-0068 · T3). 시트 몸통이 뜬 뒤 **세션 1회**.
+   *
+   * 두 칸이 여기서 갈린다 — 같은 화면인데 **다른 사람**이다:
+   *   `free_book_offered`   자격 있는 부모에게 무료가 떴다 → 발급의 분모
+   *   `second_book_paywall` 무료를 **이미 쓴** 계정이 값을 다시 만났다 → 두 번째 책의 분모
+   *
+   * ⚠️ `'loading'`·`'unavailable'` 에서는 **아무것도 세지 않는다.** 모르는 상태를 어느 칸에
+   *    넣어도 그 칸이 거짓이 된다(조회 실패가 「두 번째 책」으로 세어지면 판정이 부풀고,
+   *    「무료가 떴다」로 세어지면 분모가 부푼다). 세지 않는 쪽이 정직하다.
+   * ⚠️ 비로그인(`loginMode`)도 세지 않는다 — 그때 보이는 무료 문구는 **낙관적 약속**이지
+   *    서버 판정이 아니다(A1). 로그인 뒤 다시 이 효과가 돌면서 제 칸에 들어간다.
+   */
+  useEffect(() => {
+    if (!open || !sheetReady || loginMode) return;
+    if (typeof freeOffer !== "object") return; // 모른다 — 세지 않는다
+    /* 🔴 삼항이 아니라 두 문장이다 — **단계 이름이 리터럴로 보여야** 자[尺]와 사람이 둘 다
+       「이 칸을 누가 쏘나」를 grep 한 번으로 찾는다. 계측은 조용히 죽는 종류라 찾기 쉬운 쪽이 싸다. */
+    /* 🔴 **분모를 화면·서버와 같은 기준으로 맞춘다**(검수 [경고 3·4]).
+       ⑴ `free_book_offered` 는 **칸이 실제로 뜬** 경우만 — 화면 조건은 `freePanel`
+          (= 자격 있음 **그리고** 이용권 0)이다. `eligible` 만 보면 이용권 보유자처럼
+          **칸이 안 뜨는데도** 세어져 「떴는데 안 눌렀다」가 거짓으로 커진다.
+       ⑵ `second_book_paywall` 은 **무료를 이미 쓴** 계정만 — `eligible:false` 는 너무 넓어서
+          처음부터 돈 내고 산 부모·이용권 보유자까지 들어간다. 판정 분자를 서버가
+          `free_book_grants` 로 세므로, 분모도 같은 사람(`already_granted`)이어야 한다. */
+    if (freePanel) void trackFunnel("free_book_offered");
+    else if (freeOffer.reason === "already_granted") void trackFunnel("second_book_paywall");
+  }, [open, sheetReady, loginMode, freeOffer, freePanel]);
 
   /* 카카오에서 돌아왔다 — 고른 상품으로 바로 결제창. 버튼 누름(시트 아래 «계속하면 동의» 안내)이 동의였다. */
   const autoStartedRef = useRef(false);
   useEffect(() => {
     if (!open || !autoStartProductKey || !user || !adultVerified || autoStartedRef.current) return;
     if (creditBalance === "loading") return; // 이용권을 다 센 뒤에 정한다
+    if (freeOffer === "loading") return;     // 무료 자격도 다 받은 뒤에 정한다 (아래 이유)
     autoStartedRef.current = true;
     setProductKey(autoStartProductKey);
     // 이용권이 있거나, 잔량을 못 셌다(조회 실패) — 묻지 않고 돈을 받지 않는다. 시트에서 한 번 누르게 한다(검수 지적).
     if (creditCount > 0 || typeof creditBalance !== "number") { onAutoStartSettled?.(); return; }
+    /* 🔴 **여기 온 부모가 누른 버튼은 `FREE_BOOK_LOGIN_CTA`(「…끝까지 무료로 보기」)다.**
+       그래서 이 효과는 **무료 축이 결론나기 전에는 결제창을 열지 않는다** — 셋 다 멈춘다.
+       (검수 FAIL 2건 반영 — 초판은 `freeEligible` 만 보고 나머지 둘에서 결제창을 열었다.)
+
+       ⚠️ **결과: 정식 계정의 「복귀 즉시 결제」는 사실상 은퇴한다.** 셋이 그 계정의 모든 상태를
+          덮기 때문이다. 한 탭이 늘어나는 대신, 「무료」를 누른 부모가 말 없이 결제창을 보는 일이
+          없어진다. 둘은 **양립할 수 없다** — 버튼이 무료를 말하는 한 복귀가 결제창일 수 없다.
+          되돌리려면 A1 라벨(무료 약속)을 되돌려야 한다. 편집장 판정 대상. */
+    if (freeEligible) {
+      // ⑴ 받을 수 있다 — 발급도 묻지 않고 하지 않는다. 무료 칸에서 한 번 누르게 한다.
+      onAutoStartSettled?.();
+      return;
+    }
+    if (freeOffer === "unavailable" && !isAnonymous) {
+      /* ⑵ **모른다**(정식 계정인데 조회가 실패했다 — `fetchFreeBookOffer` 가 error 를 여기로 접는다).
+         이용권의 「잔량을 못 셌다」와 **같은 규율**로 멈춘다. 모르는 것을 「자격 없음」으로 접고
+         결제창을 열면, Edge 일시 장애 한 번에 무료 권한이 있는 부모에게 돈을 받는다.
+         익명 세션은 제외한다 — 그쪽은 애초에 자격의 주체가 못 되고(Edge 가 403), 무료를
+         약속받은 적도 없다(`loginMode` 가 거짓이라 가격 라벨을 봤다). */
+      onAutoStartSettled?.();
+      return;
+    }
+    if (typeof freeOffer === "object") {
+      /* ⑶ **못 받는다**(이미 썼거나 결제한 책이 있다). 여기가 **약속을 거둬들이는 자리**다 —
+         말 없이 결제창을 열면 「무료」를 누른 부모가 이유도 모른 채 금액을 본다. 시트에 이유를
+         적고 멈춘다(`claimFree` 의 402 분기와 같은 문구 · 같은 뜻). */
+      setPayEmailError(FREE_BOOK_UNAVAILABLE_LINE);
+      void trackFunnel("free_book_blocked"); // 약속했는데 못 받았다 — 복귀 경로
+      onAutoStartSettled?.();
+      return;
+    }
     void handlePayment({ productKey: autoStartProductKey, agreed: true }).finally(() => onAutoStartSettled?.());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, autoStartProductKey, user, adultVerified, creditBalance]);
+  }, [open, autoStartProductKey, user, isAnonymous, adultVerified, creditBalance, freeOffer]);
 
   const spendCredit = async () => {
     setPayEmailError("");
@@ -344,12 +462,52 @@ export const CheckoutSheet = ({
     refreshCredit();
     if (result === "opened" || result === "already") {
       sessionStorage.setItem("dbStoryId", storyId);
-      sessionStorage.setItem("hasPaid", "true");
+      markTabPaid();
       setIsPaying(false);
-      onPaid();
+      onPaid("paid"); // 묶음 값을 **먼저 낸** 부모다 — 무료가 아니다
       return;
     }
     setPayEmailError(result === "none" ? "남은 이용권이 없어요. 결제로 열어 주세요." : "이용권을 쓰지 못했어요. 잠시 후 다시 시도해 주세요.");
+    setIsPaying(false);
+  };
+
+  /**
+   * 무료 한 권으로 이 책을 연다 (ADR-0068). **`spendCredit` 과 같은 모양을 일부러 유지한다** —
+   * 둘 다 「돈을 받지 않고 책을 여는」 경로라, 모양이 갈리면 한쪽만 고치는 사고가 난다
+   * (이 리포가 결제 플래그에서 세 번 겪은 축 · DEV-LESSONS C27).
+   *
+   * 발급·열기는 서버 `claim_free_book` **한 트랜잭션**이다(나뉘면 「권한은 썼는데 책은 안 열린」
+   * 상태가 남고, 그때 환불할 결제 기록조차 없다 — ADR-0068 ④).
+   */
+  const claimFree = async () => {
+    setPayEmailError("");
+    const storyId = resolveStoryId();
+    if (!storyId) { setPayEmailError("책을 찾지 못했어요. 잠시 후 다시 시도해 주세요."); return; }
+    setIsPaying(true);
+    /* 이용권 경로와 **같이** 먼저 책을 DB에 백업한다 — 이미 그린 무료 쪽 그림이 남아야 열린 뒤
+       새로 굽지 않는다. 8초 상한·실패 무시도 그대로(그 함수 주석 참조). */
+    if (onBeforeCheckoutRedirect) {
+      await Promise.race([onBeforeCheckoutRedirect(storyId).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
+    }
+    const { result } = await claimFreeBook(storyId);
+    /* 🔴 **일시 장애('error')에서는 자격을 다시 세지 않는다.** 재조회가 또 실패하면 `'unavailable'`
+       이 되어 **무료 칸이 영영 사라지고**, 「잠시 후 다시 시도」를 눌러야 할 버튼이 화면에 없다.
+       이 칸은 곧 약속이라, 이용권 칸과 달리 사라지는 쪽이 비싸다(검수 지적). */
+    if (result !== "error") refreshFree();
+    if (result === "opened" || result === "already") {
+      sessionStorage.setItem("dbStoryId", storyId);
+      markTabPaid();
+      setIsPaying(false);
+      onPaid("free");
+      return;
+    }
+    /* 🔴 **402 = 자격 없음**을 실패와 가른다. 「다시 시도해 주세요」를 권하면 부모가 같은 버튼을
+       계속 누른다 — 될 수 없는 일이다. `refreshFree()` 가 위에서 이미 돌아 무료 칸이 사라지고,
+       이 줄이 결제가 길이라는 것을 말한다. 가격은 바로 아래 결제 버튼이 말하므로 반복하지 않는다. */
+    /* 🔴 402 만 센다 — `'error'`(일시 장애)는 **자격이 없는 것이 아니다**. 섞으면 「상한이
+       작동한다」로 읽히는 수에 네트워크 실패가 들어가 판정이 거짓이 된다. */
+    if (result === "used") void trackFunnel("free_book_blocked");
+    setPayEmailError(result === "used" ? FREE_BOOK_UNAVAILABLE_LINE : "무료로 열지 못했어요. 잠시 후 다시 시도해 주세요.");
     setIsPaying(false);
   };
 
@@ -417,7 +575,7 @@ export const CheckoutSheet = ({
         // 것이 가장 흔한 이중과금 시나리오다 — 라이브 키에선 실제 이중 청구가 된다.
         if (isAlreadyPaidOrder(order)) {
           if (order.paidStoryId) sessionStorage.setItem("dbStoryId", order.paidStoryId);
-          sessionStorage.setItem("hasPaid", "true");
+          markTabPaid();
           setIsPaying(false);
           onAlreadyPaid(order.paidStoryId ?? null);
           return;
@@ -505,12 +663,17 @@ export const CheckoutSheet = ({
     if (!paidStoryIdForPayment && confirmed.storyId) {
       sessionStorage.setItem("dbStoryId", confirmed.storyId);
     }
-    sessionStorage.setItem("hasPaid", "true");
+    markTabPaid();
 
     // [감사 P0-2③] 해금은 즉시, 복구는 백그라운드 — confirm 성공 시점에 모달을 닫는다.
     // 과거엔 텍스트 복구·완성 영속을 이 자리에서 await해 "결제 처리 중..."이 최악 수 분 고정됐다.
     setIsPaying(false);
-    onPaid();
+    /* 🔴 **판정 숫자(`second_book_paid`)는 여기서 세지 않는다 — 서버가 센다.**
+       이 자리는 **mock 결제에서만 닿는다**(실결제는 토스로 리다이렉트되고 승인은
+       `confirm-payment` 가 한다). 처음엔 여기서 셌고, 그래서 **실결제에서 한 번도 안 쏘이는**
+       죽은 계측이었다(검수 발견). 지금은 `confirm-payment` 가 `free_book_grants` 행 유무로
+       센다 — 그게 「무료를 겪은 부모」의 정확한 정의이기도 하다. */
+    onPaid("paid");
   };
 
   return (
@@ -522,9 +685,24 @@ export const CheckoutSheet = ({
           /* 🔴 결제위젯이 붙으면 시트가 결제수단 목록만큼 길어져 390×844에서 버튼이 화면 밖으로
              나간다(중심 배치라 넘친 만큼이 위아래로 잘린다). dvh를 쓰는 이유: 모바일 주소창이
              접혔다 펴질 때 vh는 갱신되지 않아 잘린 채로 굳는다. */
-          /* [2026-10-09 편집장 «결제 팝업도 밤으로»] 시트 틀은 밤(`theme-night` 토큰). 토스 결제위젯은 iframe이라
-             자기 색(흰 바탕)으로 그려진다 — 그 자리는 «흰 카드»로 남는 것이 정상이다. */
-          className="theme-night bg-background max-h-[85dvh] overflow-y-auto border-white/10 outline-none focus:outline-none focus-visible:outline-none sm:max-w-[420px]"
+          /* 🔴 [2026-10-15 편집장 판정 «판단 화면만 낮»] **시트를 밤에서 낮으로 되돌린다.**
+             2026-10-09 «결제 팝업도 밤으로»를 뒤집는 결정이다 — 그때는 「틀은 전부 밤」의 일관성이
+             근거였고, 지금은 **낯선 부모가 돈을 낼지 판단하는 유일한 화면**이라는 쪽이 이겼다.
+             (ADR-0068 이후 이 시트는 「무료로 받을지」를 고르는 자리이기도 하다.)
+
+             🔴 **클래스를 떼는 것이 곧 구현이다 — 새 색을 칠하지 않는다.** `DESIGN.md` §3-N 이
+             이미 「겹(다이얼로그·시트, 포털·루트 밖) = 밝은 면 그대로, 강조색만 금빛」을 규칙으로
+             두고 있고(`index.css` 의 `html.lt-night [role="dialog"]`), 10-09 에 이 시트만 그
+             규칙의 **예외**로 뺐던 것이다. 예외를 걷으면 시스템의 기본으로 돌아간다.
+
+             같이 걷은 것 둘: `bg-background` 는 `DialogContent` 베이스에 이미 있어 **중복**이고,
+             `border-white/10` 은 **어두운 면을 전제한 테두리**라 밝은 면에서 보이지 않는다
+             (베이스의 `border` = `--border` 토큰이 두 면 모두에서 맞다).
+
+             ⚠️ 토스 결제위젯은 iframe 이라 자기 색(흰 바탕)으로 그려진다 — 이제 시트도 밝으니
+                그 자리가 **따로 떠 보이던 문제가 사라진다**(10-09 주석이 「흰 카드로 남는 것이
+                정상」이라 적어 둔 그 자리다). */
+          className="max-h-[85dvh] overflow-y-auto outline-none focus:outline-none focus-visible:outline-none sm:max-w-[420px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {/* [2026-10-10 편집장 실기 «결제 창이 나오고 지직거리더니 새 결제 창이 또 나와서 그제서야 이용권이 보였다»]
@@ -628,6 +806,18 @@ export const CheckoutSheet = ({
               </DialogHeader>
               {/* grid-cols-[minmax(0,1fr)] — DialogContent와 같은 이유(그 주석 참조). 중첩 grid라
                   바깥만 고쳐도 이 트랙이 다시 min-content로 벌어져 카드가 우측으로 넘친다. */}
+              {/* 🔴 「한 권은 끝까지 무료」 칸 (ADR-0068). **이용권 칸과 같은 자리·같은 규격**이다 —
+                  둘 다 「돈을 받지 않고 이 책을 여는」 길이라 부모가 같은 모양으로 읽어야 한다.
+                  동시에 뜰 일은 없다: `freePanel` 이 `creditCount === 0` 을 요구한다. */}
+              {freePanel && !loginMode && (
+                <div className="mt-1 rounded-xl border-2 border-primary/70 bg-primary/10 px-4 py-3">
+                  <p className="text-sm font-bold text-foreground break-keep">{FREE_BOOK_OFFER_LINE}</p>
+                  <Button variant="hero" size="lg" className="mt-2.5 w-full font-sans font-bold" disabled={isPaying} onClick={() => { void claimFree(); }}>
+                    {isPaying ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : null}
+                    {FREE_BOOK_CTA}
+                  </Button>
+                </div>
+              )}
               {creditCount > 0 && !loginMode && (
                 <div className="mt-1 rounded-xl border-2 border-primary/70 bg-primary/10 px-4 py-3">
                   <p className="text-sm font-bold text-foreground break-keep">이용권 {creditCount}장이 남아 있어요</p>
@@ -756,7 +946,10 @@ export const CheckoutSheet = ({
                     <KakaoLoginButton
                       onClick={() => { void startKakao(); }}
                       loading={isPaying}
-                      label={`카카오로 계속하고 ₩${selectedProduct.price.toLocaleString("ko-KR")} 결제`}
+                      /* 🔴 무료를 **낙관적으로** 약속하는 자리(위 `freePromise` 주석). 로그인 뒤
+                         못 받는 계정이면 `claimFree` 가 402 로 되돌린다. 자격을 모르는 채
+                         「결제」라고만 쓰면, 공짜로 받을 수 있었던 부모가 가격을 보고 떠난다. */
+                      label={freePromise ? FREE_BOOK_LOGIN_CTA : `카카오로 계속하고 ₩${selectedProduct.price.toLocaleString("ko-KR")} 결제`}
                     />
                     <TermsClickNotice action="계속하면" />
                     <Button
@@ -771,7 +964,9 @@ export const CheckoutSheet = ({
                   </>
                 ) : (
                 <Button
-                  variant={creditCount > 0 ? "outline" : "hero"}
+                  /* 무료 칸·이용권 칸이 떠 있으면 그쪽이 주 버튼이다 — 돈을 받는 쪽이 `hero` 로
+                     남으면 공짜로 열 수 있는 부모를 결제로 끌어당긴다(다크패턴 금지). */
+                  variant={creditCount > 0 || freePanel ? "outline" : "hero"}
                   size="lg"
                   onClick={() => { void handlePayment(); }}
                   disabled={isPaying}

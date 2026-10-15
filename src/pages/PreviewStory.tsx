@@ -4,8 +4,8 @@ import { BrandFace } from "@/components/ui/BrandFace";
 import { Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, X, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid, Play, Pause, MessageCircleHeart } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
-import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
-import { CheckoutSheet } from "@/components/CheckoutSheet";
+import { DIGITAL_PRICE_LABEL, FREE_BOOK_OPENED_TITLE, FREE_BOOK_OPENED_DESC } from "@/lib/checkoutProduct";
+import { CheckoutSheet, type PaidHow } from "@/components/CheckoutSheet";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { readQuickDraft, clearQuickDraft, saveQuickDraft, isQuickParentBook, markQuickParentBook, QUICK_RESUME_PAY_PARAM } from "@/lib/quickBookDraft";
@@ -78,6 +78,7 @@ import {
   paidDeliveryBase,
 } from "@/lib/previewAsync";
 import { cameFromLibrary } from "@/lib/previewEntry";
+import { tabPaid, clearTabPaid } from "@/lib/tabPaid";
 import { trackFunnel, QUICK_PAYWALL_DEDUP } from "@/lib/funnelClient";
 import { trackLatency, perfNow } from "@/lib/perfTrack";
 import { resolvePayGate } from "@/lib/payStepGate";
@@ -886,7 +887,7 @@ const PreviewStory = () => {
         // 아래 단조 sync effect가 focus마다 true로 끌어올리므로, DB가 미결제라 말하는 지금
         // 그 원천(stale 플래그)을 지운다. 이 책이 진짜 결제되면 confirm 경로가 다시 쓴다.
         if (!dbPaid) {
-          try { sessionStorage.removeItem('hasPaid'); } catch { /* storage 접근 실패는 무해 */ }
+          clearTabPaid(); // 저장소 접근 실패는 그 안에서 접힌다
         }
         // self-heal로 재생성한 페이지를 이 책 row에 영속화하도록 dbStoryId를 현재 책 id로 (stale 방지)
         sessionStorage.setItem('dbStoryId', routeStoryId);
@@ -983,7 +984,7 @@ const PreviewStory = () => {
         // Model C (Phase 3A): 무료 구간만 즉시 생성. [lazy 2026-08-02] 그중에서도 진입 즉시는
         // eager 몫(1·2쪽)만 — 3·4쪽은 도달 기반 effect가 굽는다(previewLazyImages.ts 계약).
         // 표지·1쪽 이탈자 몫의 3·4쪽(≈102원) 낭비 제거. 보여주는 장수는 불변.
-        const hasPaidNow = sessionStorage.getItem("hasPaid") === "true";
+        const hasPaidNow = tabPaid();
         const initialTargets = hasPaidNow ? pages : pages.slice(0, PREVIEW_EAGER_PAGES);
         generateAllImages(initialTargets);
       } catch (error) {
@@ -1846,7 +1847,7 @@ const PreviewStory = () => {
     //    content를 안 쓰므로 렌더 변화 0). 결제된 상태로 이 경로에 오는 드문 경우(결제 후 재생성)만
     //    즉시 배달을 돌린다.
     setPreviewTextGen("done");
-    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true") {
+    if (tabPaid()) {
       setPreviewTextGen("background");
       try {
         await deliverPaidText();
@@ -1875,7 +1876,7 @@ const PreviewStory = () => {
     try {
       await deliverPaidText();
       // 배너로 복구한 경우, 새로 온 5장~ 페이지의 이미지도 생성(텍스트만 오고 그림 없는 상태 방지).
-      if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true") {
+      if (tabPaid()) {
         void generateAllImages(storyPagesRef.current);
       }
     } catch (e) {
@@ -2183,7 +2184,7 @@ const PreviewStory = () => {
   const [hasPaidDigital, setHasPaidDigital] = useState(
     // ⚠️ `devPaid`지 `devStateKey`가 아니다 — free-* 키는 결제 플래그를 세우면 안 된다(그러면
     //    미결제 화면을 띄우려던 키가 결제 화면을 띄운다).
-    () => devPaid || (typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true"),
+    () => devPaid || tabPaid(),
   );
   /**
    * generateAllImages가 "이 배치가 유료 스코프인가"를 판정할 때 쓴다. state를 직접 읽으면
@@ -2379,7 +2380,7 @@ const PreviewStory = () => {
     // 세팅하는데(아래 routeStoryId 분기), 세션 플래그가 없어서 focus/storage 때마다 false로 덮어쓰면
     // "이미 산 책에 결제박스가 갑자기 뜨는" 버그가 난다. 세션 도중 유료→무료로 떨어질 정당한 경우는 없다.
     const sync = () => {
-      if (sessionStorage.getItem("hasPaid") === "true") setHasPaidDigital(true);
+      if (tabPaid()) setHasPaidDigital(true);
     };
     sync();
     window.addEventListener("storage", sync);
@@ -2783,7 +2784,20 @@ const PreviewStory = () => {
    * [감사 P0-2③] 해금은 즉시, 복구는 백그라운드 — confirm 성공 시점에 모달을 닫는다.
    * 과거엔 텍스트 복구·완성 영속을 이 자리에서 await해 "결제 처리 중..."이 최악 수 분 고정됐다.
    */
-  const handleCheckoutPaid = () => {
+  /**
+   * 책이 열렸다 — **결제든 무료든 뒤는 전부 같다.** (ADR-0068)
+   *
+   * 🔴 「무료 책은 그림을 덜 굽는다」를 ADR 이 기각했다 — 「끝까지」가 그 결정의 전부다.
+   *    그래서 축하·배경 완성·결제 플래그를 **갈라 두지 않는다.** 갈리면 무료 책이 반쪽이 되고,
+   *    그건 지금 상태(결제벽 너머를 못 봄)가 이름만 바뀐 채 남는 것이다.
+   *
+   * 갈리는 것은 **사람에게 하는 말 한 줄**뿐이다. 무료로 열린 책에 「결제 완료!」를 띄우면
+   * 돈을 안 낸 부모에게 거짓말이 된다(그리고 「내가 결제했나?」를 의심하게 만든다).
+   */
+  /* ⚠️ 기본값을 **주지 않는다.** `= "paid"` 는 보내는 쪽 타입이 필수라 도달 불가인 죽은
+     코드인데(검수 지적), 「빼먹으면 조용히 결제 문구」를 막자던 이 변경의 취지와 어긋나는
+     모양이기도 하다 — 나중에 누가 그 기본값을 보고 인자를 빼도 된다고 읽는다. */
+  const handleCheckoutPaid = (how: PaidHow) => {
     setHasPaidDigital(true);
     setShowPayModal(false);
     // [감사 P0-1] 해금의 환희 — 여정 최대 전환점(부모가 돈을 내고 아이의 책이 전부 열리는
@@ -2797,7 +2811,20 @@ const PreviewStory = () => {
       () => setUnlockCelebration(false),
       UNLOCK_CELEBRATION_MS,
     );
-    toast({ title: "결제 완료!", description: "전체 동화책 삽화를 만들고 있어요." });
+    /* 무료 경로의 문구는 `checkoutProduct.ts` 가 단일 소스다(순번 금칙 자[尺]가 그 파일을 훑는다).
+       「끝까지 열렸어요」 뒤의 둘째 문장을 지우지 말 것 — 그림은 **병렬로 뒤따라** 도착하고,
+       빈 그림 자리를 「덜 열렸다」로 읽는 것을 그 문장이 막는다.
+
+       🔴 **`if/else` 가 아니라 한 문장(삼항)인 것이 의도다.** 블록이 있으면 그 안으로
+          축하·배경 완성이 **옮겨 들어갈 수 있고**, 그러면 무료 책이 반쪽이 된다
+          (ADR-0068 이 「무료 책은 그림을 덜 굽는다」를 기각한 이유). 검수가 그 미끼 둘을
+          실제로 통과시켰다 — 정규식으로 블록 구조를 지키려던 내 자[尺]가 못 봤다.
+          **갈라질 블록을 없애는 것이 재는 자를 고치는 것보다 싸다.** 되돌리지 말 것. */
+    toast(
+      how === "free"
+        ? { title: FREE_BOOK_OPENED_TITLE, description: FREE_BOOK_OPENED_DESC }
+        : { title: "결제 완료!", description: "전체 동화책 삽화를 만들고 있어요." },
+    );
     void completePaidBookInBackground();
   };
 
@@ -3034,7 +3061,7 @@ const PreviewStory = () => {
         while (isMountedRef.current) {
           // [검수 반영] 결제가 중간에 확정되면 즉시 양보 — 유료 effect와 같은 페이지를 동시에
           // 올리는 경합 창(중복 storage 고아 객체)을 좁힌다. 잔여분은 유료 effect가 이어받는다.
-          if (sessionStorage.getItem("hasPaid") === "true") break;
+          if (tabPaid()) break;
           const pending = storyPagesRef.current.filter(
             (p) =>
               p.number <= FREE_PREVIEW_PAGES &&
@@ -3045,7 +3072,7 @@ const PreviewStory = () => {
           const uploaded: Array<{ pageNumber: number; content: string; imagePrompt: string | null; imageUrl: string }> = [];
           let halted = false;
           for (const p of pending) {
-            if (!isMountedRef.current || sessionStorage.getItem("hasPaid") === "true") { halted = true; break; }
+            if (!isMountedRef.current || tabPaid()) { halted = true; break; }
             // [T4] 업로드 **전에** 선점한다. 성공 후에 표시하면, 그 사이 결제 버튼이 눌려
             // flushPendingImagesBeforeCheckout이 같은 페이지를 동시에 올린다(고아 Storage 객체).
             // 실패 시 해제 — 다음 이미지 도착(effect 재트리거)이 그대로 재시도한다.
@@ -4836,7 +4863,12 @@ const PreviewStory = () => {
                 <Button
                   variant="outline"
                   size="lg"
-                  onClick={() => navigate("/")}
+                  /* 🔴 [2026-10-15 · T5] `"/"` 가 아니라 **`"/#create"`** 다.
+                     종전엔 랜딩 **맨 위**에 떨궜다 — 방금 책 한 권을 끝까지 겪은 부모에게
+                     「왜 Little Tale 인가」를 처음부터 다시 읽히고, ★1~★4 를 통째로 다시 걷게
+                     했다. `/#create` 는 `QuestHome` 이 이미 지원하는 입구로 **★1 을 바로 연다**
+                     (그 파일 266행 — 다른 화면 상단바의 «동화책 만들기»가 쓰는 길). */
+                  onClick={() => navigate("/#create")}
                   className="w-full rounded-full touch-target-lg font-bold
                              border-0 bg-transparent shadow-none text-foreground
                              md:border md:border-border md:bg-card md:shadow-sm"
@@ -4852,7 +4884,7 @@ const PreviewStory = () => {
             </div>
             {/* ↑ 왼쪽 열 닫기 — 여기부터는 오른쪽 열(설문)이다. */}
 
-            {/* [F10] 결제 후 3문항 익명 서베이 — 완성 카드와 달리 이미지 생성 진행 여부와
+            {/* [F10] 결제 후 익명 서베이 — 완성 카드와 달리 이미지 생성 진행 여부와
                 무관하게 렌더한다(만족도는 이야기·경험에 대한 질문). 제출·닫기 상태는 컴포넌트가
                 로컬 저장소로 자체 관리 — 같은 책에 두 번 묻지 않는다. */}
             {/* 책이 비어 있으면 묻지 않는다 — 못 받은 사람에게 "어땠나요"는 무례하고 답도 무의미하다. */}
