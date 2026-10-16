@@ -440,7 +440,14 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
                      ⚠️ 라벨이나 크기를 바꾸면 320/360/390 에서 **줄 수를 다시 재야** 한다 —
                         세 줄이 되면 자리가 모자라고, 한 줄이 되면 지시를 어긴다. */
                   'qh-demo-cardlabel block rounded-b-[16px] px-0.5 text-center font-bold transition-colors duration-300',
-                  picked === j ? 'bg-primary text-primary-foreground' : 'bg-peach/25 text-foreground',
+                  /* 🔴 [2026-10-16 편집장 «글자가 하얀색으로 뒤에 되어 있는 거 별로»]
+                     안 고른 라벨이 `bg-peach/25` 였는데, 밤 배경 위에서는 복숭아색이 아니라
+                     **회백색 판**으로 뜬다(실측 `rgba(244,159,123,.25)` → 그림·밤하늘 사이에서 죽은 블록).
+                     밤 토큰으로 바꿔 **그림 아래 자막 띠**처럼 읽히게 한다 — 새 hex 0개(DESIGN §0-1).
+                     고른 쪽은 `primary` 그대로라 두 상태 대비는 오히려 세진다(밤 ↔ 주황). */
+                  picked === j
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-[color:var(--qh-night2)] text-[color:var(--qh-ink)]',
                 )}
               >
                 {opt.label}
@@ -503,7 +510,7 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
                             /* [편집장 «둘 다 한 줄로»] 폰과 같은 처방 — 제품 문구가 길어져
                                15px 로는 넘쳤다(실측 284px > 274px). 재서 잡은 크기다. */
                             'mt-2 block rounded-xl px-2 py-1.5 text-center text-[13px] font-bold leading-none tracking-tight whitespace-nowrap transition-colors duration-300',
-                            chosen ? 'bg-primary text-primary-foreground' : 'bg-peach/25 text-foreground',
+                            chosen ? 'bg-primary text-primary-foreground' : 'bg-[color:var(--qh-night2)] text-[color:var(--qh-ink)]',  /* 폰과 같은 처방 — 같은 결함이 여기에도 있었다 */
                           )}
                         >
                           {opt.label}
