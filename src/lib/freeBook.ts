@@ -56,12 +56,20 @@ export type FreeBookState = 'loading' | 'unavailable' | FreeBookOffer;
  *
  *   ⚠️ **`mayHaveAccount` 는 「모른다」를 포함한다.** 세션을 읽는 동안(`authLoading`)은
  *      계정이 있는지 모르므로 **기다린다** — 「없다」로 접었더니 로그인한 부모가 첫 332ms 를
- *      거짓으로 읽었다(실측). 비로그인은 그 구간이 끝나는 즉시 `default` 로 떨어지고, 가격
- *      절은 **화면 아래쪽**이라 그때는 아직 스크롤이 닿지 않는다 — 잃는 것이 없다.
+ *      거짓으로 읽었다(실측).
+ *   🔴 [2026-10-16 갱신] 단, **저장된 세션이 아예 없으면 기다리지 않는다**
+ *      (`useFreeBookOffer` 의 `storedAccountHint`). 비로그인까지 기다리게 했더니
+ *      **CTA 라벨이 첫 페인트마다 갈아 끼워졌다** — 가격 절은 자리를 비워 가려졌지만
+ *      화면 맨 위 버튼은 그대로 보였다. 힌트는 `authLoading` 동안에만 쓰므로, 틀려도
+ *      세션이 풀리는 즉시 위 규율로 돌아온다.
  *   ⚠️ **조회 실패(`unavailable`)는 기다리지 않는다** — 답이 영영 안 온다. 그 경우는
  *      낙관적으로 `default` 다(결제 시트가 402 로 되돌린다. 로그인 버튼이 쓰는 것과 같은 규율).
  */
-export type LandingPriceFace = 'default' | 'pending' | 'used' | 'paid';
+/* 얼굴 판정과 타입의 **원본은 `landingCtaFace.ts`** 다(import 없는 순수 모듈이라 node 로 잰다).
+   여기서는 재수출만 한다 — 호출부가 종전처럼 `@/lib/freeBook` 에서 가져다 쓴다. */
+import type { LandingPriceFace } from './landingCtaFace';
+export type { LandingPriceFace } from './landingCtaFace';
+export { landingCtaFace } from './landingCtaFace';
 
 export function landingPriceFace(offer: FreeBookState, mayHaveAccount: boolean): LandingPriceFace {
   if (offer === 'loading') return mayHaveAccount ? 'pending' : 'default';

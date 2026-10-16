@@ -127,7 +127,10 @@ test("🔴 [T5] 두 번째 책 길 — 랜딩 맨 위가 아니라 ★1 로 보�
      가격 절이 **영구히 빈 칸**이고, 그 피해가 비로그인 방문자까지 간다. */
   const hook = readFileSync(new URL("../hooks/useFreeBookOffer.ts", import.meta.url), "utf8");
   assert.match(hook, /FREE_BOOK_PENDING_CAP_MS/, "기다림에 상한이 없다 — 답이 안 오면 가격 절이 영영 빈다");
-  assert.match(hook, /mayHaveAccount: !capped/, "상한이 `mayHaveAccount` 를 풀지 않는다 — 상수만 있고 안 쓰인다");
+  /* [2026-10-16] 식이 `return` 안 인라인에서 이름 있는 상수로 나왔다(깜빡임 수정). 지키는 것은 같다:
+     **상한이 `mayHaveAccount` 를 푼다.** 줄바꿈을 건너도 잡히게 본다. */
+  assert.match(hook, /const mayHaveAccount[\s\S]{0,40}!capped/,
+    "상한이 `mayHaveAccount` 를 풀지 않는다 — 상수만 있고 안 쓰인다");
   /* 탭 복귀마다 다시 비우지 않는다 — `user` 객체가 아니라 id 에 건다(검수 [경고]). */
   assert.ok(!/\[user, isAnonymous, authLoading, nonce\]/.test(hook),
     "effect 가 `user` **객체**에 걸려 있다 — 탭 복귀마다 가격 절이 다시 빈다");

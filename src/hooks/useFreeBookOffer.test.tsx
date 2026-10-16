@@ -19,12 +19,25 @@ vi.mock("@/lib/freeBook", async (orig) => ({
 
 import { useFreeBookOffer, FREE_BOOK_PENDING_CAP_MS } from "./useFreeBookOffer";
 
+/**
+ * 🔴 [2026-10-16] **기다림의 전제가 바뀌었다.** CTA 깜빡임을 고치며 `mayHaveAccount` 는
+ * 「저장된 진짜 계정 세션이 있나」(`storedAccountHint`)를 먼저 본다 — 없으면 **기다리지 않는다**
+ * (비로그인 방문자가 pending 을 거치는 것이 깜빡임의 원인이었다).
+ * 그래서 **상한을 재려면 세션이 저장돼 있어야 한다.** 이 파일이 지키는 것(상한이 기다림을
+ * 끝낸다)은 그대로이고, 전제만 실제 경로에 맞춘다.
+ */
+const SUPA_KEY = `sb-${new URL(String(import.meta.env.VITE_SUPABASE_URL)).hostname.split(".")[0]}-auth-token`;
+const seedRealSession = () =>
+  localStorage.setItem(SUPA_KEY, JSON.stringify({ user: { id: "u1", is_anonymous: false } }));
+
 beforeEach(() => {
   vi.useFakeTimers();
   auth.user = null; auth.isAnonymous = false; auth.loading = true;
   fetchMock.mockReset();
+  localStorage.clear();
+  seedRealSession();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 
 describe("기다림에는 상한이 있다", () => {
   it("세션 확인이 안 끝나도 상한을 넘기면 기다리기를 그만둔다", () => {
@@ -42,6 +55,43 @@ describe("기다림에는 상한이 있다", () => {
     expect(result.current.mayHaveAccount).toBe(true);
     act(() => { vi.advanceTimersByTime(FREE_BOOK_PENDING_CAP_MS + 1); });
     expect(result.current.mayHaveAccount).toBe(false);
+  });
+});
+
+describe("🔴 저장된 세션이 없으면 **기다리지 않는다** — 깜빡임의 원인", () => {
+  it("비로그인(저장된 세션 없음)은 세션 확인 중에도 약속을 미루지 않는다", () => {
+    localStorage.clear();                 // 로그인한 적 없는 브라우저
+    const { result } = renderHook(() => useFreeBookOffer());
+    /* 🔴 여기가 true 로 돌아가면 CTA 가 중립 얼굴로 먼저 그려졌다가 갈아 끼워진다 —
+       편집장이 「계속 왔다갔다」라고 보고한 바로 그 화면이다. */
+    expect(result.current.mayHaveAccount).toBe(false);
+  });
+
+  it("익명 세션도 계정이 아니다 — 돌아온 손님도 기다리지 않는다", () => {
+    localStorage.setItem(SUPA_KEY, JSON.stringify({ user: { id: "anon", is_anonymous: true } }));
+    const { result } = renderHook(() => useFreeBookOffer());
+    expect(result.current.mayHaveAccount).toBe(false);
+  });
+
+  it("🔴 마운트 뒤에 **진짜 로그인**이 들어오면 힌트가 아니라 세션이 이긴다", () => {
+    /* 메일 확인·재설정 링크는 Site URL(= 랜딩)로 되돌아온다 — 마운트 시점엔 저장소가 비어
+       있고 코드 교환이 끝난 **뒤에** 세션이 생긴다. 그때도 힌트의 false 를 믿으면
+       조회가 끝날 때까지 로그인한 부모에게 「첫 권은 끝까지 무료」가 뜬다(10-15 T5 가 고친 거짓).
+       다른 탭 로그인(`storage` 이벤트)도 같은 길이다. */
+    localStorage.clear();
+    const { result, rerender } = renderHook(() => useFreeBookOffer());
+    expect(result.current.mayHaveAccount).toBe(false);   // 아직은 비로그인 — 기다리지 않는다
+
+    auth.loading = false; auth.user = { id: "u-late", is_anonymous: false };
+    fetchMock.mockReturnValue(new Promise(() => {}));    // 조회는 아직 안 왔다
+    rerender();
+    expect(result.current.mayHaveAccount).toBe(true);
+  });
+
+  it("저장 형식을 못 읽으면 **종전대로 기다린다** — 모르면 약속하지 않는다", () => {
+    localStorage.setItem(SUPA_KEY, "{}");  // 모양이 바뀌었다
+    const { result } = renderHook(() => useFreeBookOffer());
+    expect(result.current.mayHaveAccount).toBe(true);
   });
 });
 

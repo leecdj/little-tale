@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchFreeBookOffer, type FreeBookState } from '@/lib/freeBook';
+import { storedAccountHint } from '@/lib/storedAccountHint';
 
 /**
  * 「이 계정이 무료 한 권을 받을 수 있나」 — 화면이 결제와 무료 중 무엇을 그릴지의 근거. (ADR-0068)
@@ -35,6 +36,22 @@ export function useFreeBookOffer(): { offer: FreeBookState; refresh: () => void;
   const [capped, setCapped] = useState(false);
 
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
+  /**
+   * 🔴 [2026-10-16 편집장 발견 — CTA 깜빡임] 저장된 세션을 **첫 페인트 전에 동기로** 본다.
+   *
+   * 종전엔 `authLoading` 동안 「계정이 있을 수도 있다」로 보고 기다렸고, 그래서 **비로그인
+   * 방문자까지** `pending` 을 거쳐 CTA 라벨이 한 번 갈아 끼워졌다. 랜딩 방문의 대부분이
+   * 비로그인이라 사실상 모두가 그 전환을 봤다.
+   *
+   * `localStorage` 에 세션이 없거나 익명이면 **기다릴 이유가 없다** — 그 사실은 비동기
+   * `getSession()` 없이도 알 수 있다. 모르면(`null`) 종전대로 기다린다 — 더 나빠지지 않는다.
+   * ⚠️ 한 번만 읽는다 — 매 렌더 읽으면 탭 복귀마다 또 흔들린다(이 버그가 그렇게 생겼다).
+   * 🔴 그래서 이 값은 **`authLoading` 동안에만** 쓴다(아래). 마운트 뒤에 로그인이 들어오는 길이
+   *    실제로 있고(메일 확인·재설정 링크가 Site URL = 랜딩으로 되돌아오는 경로, 다른 탭 로그인),
+   *    그때 마운트 시점의 `false` 를 계속 믿으면 **조회가 끝날 때까지** 로그인한 부모에게
+   *    「첫 권은 끝까지 무료」가 뜬다 — 10-15(T5)에 고친 바로 그 거짓이다(검수 1차 [심각]).
+   */
+  const [storedHint] = useState<boolean | null>(() => storedAccountHint());
 
   useEffect(() => {
     setCapped(false);
@@ -81,5 +98,11 @@ export function useFreeBookOffer(): { offer: FreeBookState; refresh: () => void;
      **332ms 동안 「한 권은 끝까지 무료」(거짓)** 를 읽었다(브라우저 실측 2026-10-15).
      모르는 동안은 **있을 수도 있다**로 본다 = 약속하지 않는다. 화면이 `useAuth` 를 또 부르지
      않게 여기서 돌려준다(판정 ⑹ 이 `landingPriceFace` 를 만든 것과 같은 이유). */
-  return { offer, refresh, mayHaveAccount: !capped && (authLoading || (!!user && !isAnonymous)) };
+  /* `storedHint === false` = **저장된 진짜 계정이 없다**(익명이거나 아예 없다). 그때는
+     세션을 읽는 동안에도 기다리지 않는다 — 기다림이 곧 깜빡임이었다.
+     🔴 힌트는 **`authLoading` 가지에만** 먹인다. 세션이 풀린 뒤에는 `user` 가 진실이고,
+        힌트가 틀렸더라도(마운트 뒤 로그인) 그 즉시 올바른 답으로 돌아온다. */
+  const mayHaveAccount =
+    !capped && (authLoading ? storedHint !== false : (!!user && !isAnonymous));
+  return { offer, refresh, mayHaveAccount };
 }

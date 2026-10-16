@@ -18,6 +18,7 @@
    💡 이 교체로 `ChoiceDemo` 는 호출부가 0이 된다 — 삭제는 안 한다(작업 원칙 #5, 별도 정리 스프린). */
 import { ChatStageDemo } from '@/components/ChatStageDemo';
 import type { LandingPriceFace } from '@/lib/freeBook';
+import { landingCtaFace } from '@/lib/freeBook';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Pause, Play } from 'lucide-react';
 import type { SampleBook } from '@/lib/sampleBooks';
@@ -294,6 +295,9 @@ export function EnglishLanding({ openQuest, openSample, samples, priceFace }: {
   priceFace: LandingPriceFace;
 }) {
   const C = L10_COPY;
+  /* 🔴 [2026-10-16] 큰 버튼의 얼굴 판정은 `landingCtaFace` 한 곳 — 호출부에 삼항을 적지 않는다.
+     `pending`(아직 모른다)이 중립으로 조용히 떨어져 라벨이 깜빡인 것이 이 함수가 생긴 이유다. */
+  const ctaFace = landingCtaFace(priceFace);
   const { playing, play } = useSamplePlayer();
   const [voice, setVoice] = useState<VoiceId>('mom');
   /* [2026-10-16 편집장 판정 «A안»] FAQ 는 처음 3개만 — 나머지는 「더 보기」 뒤로. */
@@ -338,7 +342,7 @@ export function EnglishLanding({ openQuest, openSample, samples, priceFace }: {
           <h1 className="qh-h1"><span className="qh-h1-l">{C.title[0]}</span><br /><b className="qh-h1-l">{C.title[1]}</b></h1>
           <p className="qh-body qh-l10-hook"><mark>{C.bodyHook[0]}</mark>{C.bodyHook[1]}</p>
           <div className="qh-ctas qh-cta-inline qh-cta-one">
-            <button type="button" className="qh-cta" onClick={() => openQuest(null)}>{priceFace === 'default' ? C.cta : C.ctaUsed}<small>{priceFace === 'default' ? C.ctaSub : C.ctaSubUsed}</small></button>
+            <button type="button" className="qh-cta" onClick={() => openQuest(null)}>{ctaFace === 'free' ? C.cta : C.ctaUsed}<small>{ctaFace === 'free' ? C.ctaSub : C.ctaSubUsed}</small></button>
           </div>
         </div>
       </section>
@@ -478,7 +482,7 @@ export function EnglishLanding({ openQuest, openSample, samples, priceFace }: {
               뜨는데 그건 **누구에게나 참**이라 거짓을 띄우지 않는다. 자격이 오면 더 센 참으로
               바뀔 뿐 되물리는 것이 아니다. 화면 맨 위 버튼을 로딩 동안 비우는 쪽이 더 나쁘다. */}
           <div className="qh-ctas qh-cta-inline qh-cta-center qh-cta-one">
-            <button type="button" className="qh-cta" onClick={() => openQuest(null)}>{priceFace === 'default' ? C.cta : C.ctaUsed}<small>{priceFace === 'default' ? C.ctaSub : C.ctaSubUsed}</small></button>
+            <button type="button" className="qh-cta" onClick={() => openQuest(null)}>{ctaFace === 'free' ? C.cta : C.ctaUsed}<small>{ctaFace === 'free' ? C.ctaSub : C.ctaSubUsed}</small></button>
           </div>
           <h3 className="qh-h3">{C.faqTitle}</h3>
           <div className="qh-faq" ref={faqRef}>

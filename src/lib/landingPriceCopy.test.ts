@@ -218,7 +218,10 @@ test("🔴 [⑴-B 의 그림자] 돌아온 부모에게는 그 캡션을 보이�
      자리는 QuestHome 셋 · EnglishLanding 둘이고, **하나라도** 맨몸이면 그 화면에서 거짓이 난다. */
   for (const rel of ["pages/QuestHome.tsx", "pages/EnglishLanding.tsx"]) {
     const src = codeOf(rel);
-    const branched = (src.match(/priceFace === 'default' \? (?:c|C)\.ctaSub : (?:c|C)\.ctaSubUsed/g) ?? []).length;
+    /* [2026-10-16] 얼굴 판정이 `landingCtaFace` 로 모였다(깜빡임 수정 — `priceFace` 는 값이 넷인데
+       호출부가 두 갈래 삼항이라 `pending` 이 조용히 중립으로 떨어졌다). 지키는 것은 같다:
+       **캡션이 얼굴을 탄다.** 옛 표현은 일부러 안 받는다 — 받으면 되돌아가도 초록이 된다. */
+    const branched = (src.match(/ctaFace === 'free' \? (?:c|C)\.ctaSub : (?:c|C)\.ctaSubUsed/g) ?? []).length;
     assert.ok(branched > 0, `${rel} 의 CTA 캡션이 얼굴을 안 탄다 — 돌아온 부모가 「끝까지 무료」를 다시 본다`);
     const bare = src.match(/\{(?:c|C)\.ctaSub\}/g) ?? [];
     assert.equal(bare.length, 0,
@@ -234,7 +237,8 @@ test("🔴 [⑴-B 의 그림자] 돌아온 부모에게는 그 캡션을 보이�
     /* 🔴 [2026-10-15 편집장] **라벨도 무료를 말하므로 라벨도 얼굴을 탄다.** 안 타면 돌아온
        부모의 버튼이 「첫 권 무료로 만들기」라고 말한다 — 캡션에서 이미 밟은 함정이다.
        ⚠️ `aria-label` 하나는 중립 라벨(`ctaUsed`)로 **고정**이라 센 수에서 빼야 한다. */
-    const labels = (src.match(/>\{priceFace === 'default' \? (?:c|C)\.cta : (?:c|C)\.ctaUsed\}/g) ?? []).length;
+    /* [2026-10-16] 캡션과 같은 이유로 `landingCtaFace` 로 모였다. 옛 표현은 일부러 안 받는다. */
+    const labels = (src.match(/>\{ctaFace === 'free' \? (?:c|C)\.cta : (?:c|C)\.ctaUsed\}/g) ?? []).length;
     assert.equal(labels, expected, `${rel} 의 얼굴 타는 **라벨**이 ${labels}곳이다(${expected}곳이어야 한다)`);
     const bareLabel = (src.match(/>\{(?:c|C)\.cta\}/g) ?? []).length;
     assert.equal(bareLabel, 0, `${rel} 에 얼굴을 안 타는 버튼 라벨이 ${bareLabel}곳 남았다 — 돌아온 부모에게 거짓이다`);

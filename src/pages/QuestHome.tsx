@@ -26,7 +26,7 @@ import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
 import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_KO_ENGLISH, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
 import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
-import { landingPriceFace, type LandingPriceFace } from "@/lib/freeBook";
+import { landingCtaFace, landingPriceFace, type LandingPriceFace } from "@/lib/freeBook";
 import { readLandingVariant, type LandingVariant } from '@/lib/landingVariant';
 import { EnglishLanding } from '@/pages/EnglishLanding';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
@@ -202,6 +202,9 @@ export default function QuestHome() {
   /* 🔴 [2026-10-15 판정 ⑹-A] 판정을 **여기서 손으로 세지 않는다** — `landingPriceFace` 하나가
      센다. T5 가 이 자리에 식을 적었고, 그래서 영어 랜딩에 안 닿았다(검수 발견). */
   const priceFace = landingPriceFace(freeOffer, mayHaveAccount);
+  /* 🔴 [2026-10-16] 큰 버튼은 `priceFace` 를 **직접 읽지 않는다** — 네 얼굴 중 `pending` 이
+     조용히 중립으로 떨어져 라벨이 깜빡였다. 판정은 `landingCtaFace` 한 곳에서만 한다. */
+  const ctaFace = landingCtaFace(priceFace);
   /* [2026-10-11] 첫 화면 제목 실험(`landing_headline`) — 계측 `variant`와 같은 함수로 군을 읽는다(화면과 집계가 어긋나지 않게). */
   const [headArm] = useState(() => experimentArm());
   const heroTitle = headArm === 't2' ? c.heroTitleT2 : c.heroTitle;
@@ -483,11 +486,11 @@ export default function QuestHome() {
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
             {/* 6가지 가치 줄은 뺐다 — 위 광고 한 줄(용기·배려·양보)과 같은 말을 두 번 하게 돼서(2026-10-12). */}
             <div className="qh-ctas qh-cta-inline qh-cta-pair">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{priceFace === 'default' ? c.cta : c.ctaUsed}<small>{c.ctaQuickSub}</small></button>
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{c.ctaQuickSub}</small></button>
               <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
             </div>
             {/* [2026-10-12 편집장] 데스크탑: «미리보기 무료 · 카드 등록 없이 시작»은 버튼 밑 한 줄(폰은 아래 고정 버튼 안). */}
-            <p className="qh-mini qh-mini-inline">{priceFace === 'default' ? c.ctaSub : c.ctaSubUsed}</p>
+            <p className="qh-mini qh-mini-inline">{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</p>
           </div>
         </section>
 
@@ -588,7 +591,7 @@ export default function QuestHome() {
             </div>
             {/* [2026-10-12 편집장] 데스크탑: 값을 보고 마음먹는 자리에 주황 버튼 하나(폰은 아래 고정 버튼과 같음). */}
             <div className="qh-ctas qh-cta-inline qh-cta-center qh-cta-one">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{priceFace === 'default' ? c.cta : c.ctaUsed}<small>{priceFace === 'default' ? c.ctaSub : c.ctaSubUsed}</small></button>
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</small></button>
             </div>
             <h3 className="qh-h3">{c.faqTitle}</h3>
             <div className="qh-faq">
@@ -621,7 +624,7 @@ export default function QuestHome() {
         {/* 폰: 아래에 늘 붙어 있는 시작 버튼 */}
         <div className="qh-sticky">
           {/* [2026-10-12 편집장 «첫 화면 글이 많다 — 복잡하지 않게»] 안심 한 줄은 큰 버튼 바로 아래(누르기 직전 자리). 15분 설명은 ★3 카드에 있어 폰에선 뺀다. */}
-          <button type="button" className="qh-cta" onClick={() => openQuest(englishLp ? null : 'quick')}>{priceFace === 'default' ? c.cta : c.ctaUsed}<small>{priceFace === 'default' ? c.ctaSub : c.ctaSubUsed}</small></button>
+          <button type="button" className="qh-cta" onClick={() => openQuest(englishLp ? null : 'quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</small></button>
           <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('together')}>{c.ctaTogether} ›</button>
         </div>
       </div>
