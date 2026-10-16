@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils';
  * 랜딩 Step 1 **«무대» 시연** — 실제 챗 화면(살아 있는 무대, `VITE_LIVING_STAGE` ON)을 재생한다.
  *
  * 화면이 **둘**이다:
- *   · 데스크탑(`lg:block`) — 타이머가 두 갈림길을 순회한다. **보는** 시연.
- *   · 폰(`lg:hidden`)      — 부모가 **직접 카드를 눌러** 한 갈림길을 고른다(2026-10-16 편집장).
+ *   · 데스크탑(`md:block`) — 타이머가 두 갈림길을 순회한다. **보는** 시연.
+ *   · 폰(`md:hidden`)      — 부모가 **직접 카드를 눌러** 한 갈림길을 고른다(2026-10-16 편집장).
  * 🔴 옛 주석은 「폰·태블릿은 종전 `ChoiceDemo` 그대로다」였는데 **지금은 거짓**이다 —
  *    폰은 이 파일이 그리고, `ChoiceDemo` 는 여기서 안 쓴다.
  *
@@ -313,8 +313,8 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
   const phoneMilli = milliWith(PHONE_POSE[picked === null ? 0 : picked + 1]);
 
   return (
-    <div ref={ref} data-demo="stage" className="w-full max-w-[440px] lg:max-w-[1040px] mx-auto">
-      {!fixedLang && <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-3 lg:mb-4" />}
+    <div ref={ref} data-demo="stage" className="w-full max-w-[440px] md:max-w-[1040px] mx-auto">
+      {!fixedLang && <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-3 md:mb-4" />}
       {/* ── 폰: 위는 작은 가로 무대(밀리 + 지금 줄), 아래는 카드 줄. 실제 챗과 배치는 다르지만
           좁은 화면에서 «카드가 밀리를 덮는» 일이 없게 둘을 갈랐다(편집장 2026-10-08 「깔끔하게」). ── */}
       {/* ── 폰 [2026-10-16 편집장 판정] — **부모가 직접 끝까지 눌러 보는 시연** ──────────────
@@ -347,7 +347,7 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
              0 변경이라고 써 두어 **아무도 데스크탑을 재지 않을 뻔했다.**
              실측(1024·1440px, 라벨 4종 전수): 가장 빠듯한 자리가 1024px 의
              `Let's light up the baby star!` 로 글자 167.9 / 담을 폭 222 → **여유 54.1px**. 안 넘친다. ── */}
-      <div data-phone-demo className="lg:hidden">
+      <div data-phone-demo className="md:hidden">
         {/* 무대 — 배경과 큰 밀리는 그대로, 안에는 대화만. 카드는 이 상자 **밖**으로 내려갔다. */}
         <div className="qh-demo-stage relative aspect-[4/3] overflow-hidden rounded-[22px] ring-1 ring-white/70 shadow-[0_16px_40px_rgba(40,20,70,.22)]">
           <img src={BACKDROP} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[30%_60%]" />
@@ -459,7 +459,7 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
       </div>
 
       {/* ── 데스크탑: 실제 챗 무대와 같은 배치 ── */}
-      <div className="relative hidden lg:block aspect-[16/9] overflow-hidden rounded-[28px] ring-1 ring-white/70 shadow-[0_24px_60px_rgba(40,20,70,.22)]">
+      <div className="relative hidden md:block aspect-[16/9] overflow-hidden rounded-[28px] ring-1 ring-white/70 shadow-[0_24px_60px_rgba(40,20,70,.22)]">
         <img src={BACKDROP} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
 
         {/* 왼쪽: 무대 밀리 */}
