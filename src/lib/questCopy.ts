@@ -122,6 +122,8 @@ export const QUEST_COPY = {
     priceTitlePaid: ['필요할 때', '한 권씩이에요'],
     priceBodyPaid: (p: string) => `한 권에 ${p}이에요.`,
     faqTitle: '자주 묻는 질문',
+    /* [2026-10-16 편집장 판정 «A안»] FAQ 는 3개만 펼쳐 두고 나머지는 접는다(토스 «Less Policy» 번역). */
+    faqMore: (n: number) => `질문 ${n}개 더 보기`,
     back: '뒤로',
     stars: (n: number, total: number) => `별 ${n}개 / ${total}개`,
     /* [2026-10-12 편집장 «스텝 제목 한 줄로»] */ q1: ['', '무엇을 배웠으면', ' 좋겠어요?'], q1cap: '동화 속에서 자연스럽게 배워요',
@@ -203,6 +205,7 @@ export const QUEST_COPY = {
     priceTitlePaid: ['Whenever you need one,', 'one book at a time'],
     priceBodyPaid: (p: string) => `It’s ${p} a book.`,
     faqTitle: 'FAQ',
+    faqMore: (n: number) => `${n} more question${n === 1 ? '' : 's'}`,
     back: 'Back',
     stars: (n: number, total: number) => `${n} of ${total} stars`,
     q1: ['What should your child ', 'learn', '?'], q1cap: 'They’ll pick it up naturally from the story',

@@ -242,7 +242,13 @@ export const L10_COPY = {
   priceLineUsed: (p: string) => `한 권 ${p} · 구독 없음`,
   priceItems: ['10쪽 동화 전체', '목소리 5가지로 읽어 주기', '내 책장에서 언제든 다시 듣기'],
   faqTitle: '자주 묻는 질문',
+  /* [2026-10-16 편집장 판정 «A안»] FAQ 7개가 한 화면에 늘어서 있었다 — 3개만 두고 접는다(토스 «Less Policy» 번역). */
+  faqMore: (n: number) => `질문 ${n}개 더 보기`,
 } as const;
+
+/** [2026-10-16 편집장 판정 «A안»] 처음 펼쳐 두는 질문 수. 나머지는 「더 보기」 뒤로.
+    ⚠️ 바로 아래 `L10_FAQ` 의 JSDoc 을 가로채지 않게 **이 위치**에 둔다(검수 1차 지적). */
+const FAQ_SHOWN = 3;
 
 /** [편집장 «FAQ가 너무 없다»] 엄마표 영어 부모가 실제로 묻는 것 — 답은 제품이 지금 하는 것만. */
 // [2026-10-13 편집장 «영어 수준 답이 약하다 — 파닉스 뗀 뒤를 더 현실적으로»] 영어 48권 실측(문장 평균 6단어 · 쪽당 44단어 · 권당 약 450단어 · 낱말 약 200개 · FK 1~2학년).
@@ -290,6 +296,16 @@ export function EnglishLanding({ openQuest, openSample, samples, priceFace }: {
   const C = L10_COPY;
   const { playing, play } = useSamplePlayer();
   const [voice, setVoice] = useState<VoiceId>('mom');
+  /* [2026-10-16 편집장 판정 «A안»] FAQ 는 처음 3개만 — 나머지는 「더 보기」 뒤로. */
+  const [faqAll, setFaqAll] = useState(false);
+  /* 버튼은 누르면 사라진다 — 포커스가 body 로 떨어지지 않게 **처음 열린 질문**에 옮긴다(검수 1차 지적). */
+  const faqRef = useRef<HTMLDivElement>(null);
+  const openFaq = () => {
+    setFaqAll(true);
+    requestAnimationFrame(() => {
+      faqRef.current?.querySelectorAll('details')[FAQ_SHOWN]?.querySelector('summary')?.focus();
+    });
+  };
   const [qi, setQi] = useState(0);
   const talkRef = useRef<HTMLAudioElement | null>(null);
   const [talkPlaying, setTalkPlaying] = useState(false);
@@ -465,8 +481,13 @@ export function EnglishLanding({ openQuest, openSample, samples, priceFace }: {
             <button type="button" className="qh-cta" onClick={() => openQuest(null)}>{priceFace === 'default' ? C.cta : C.ctaUsed}<small>{priceFace === 'default' ? C.ctaSub : C.ctaSubUsed}</small></button>
           </div>
           <h3 className="qh-h3">{C.faqTitle}</h3>
-          <div className="qh-faq">
-            {L10_FAQ.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+          <div className="qh-faq" ref={faqRef}>
+            {(faqAll ? L10_FAQ : L10_FAQ.slice(0, FAQ_SHOWN)).map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+            {!faqAll && L10_FAQ.length > FAQ_SHOWN && (
+              <button type="button" className="qh-faq-more" onClick={openFaq}>
+                {C.faqMore(L10_FAQ.length - FAQ_SHOWN)} ›
+              </button>
+            )}
           </div>
         </div>
       </section>

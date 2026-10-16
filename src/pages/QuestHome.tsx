@@ -63,6 +63,9 @@ function linesEn(arr: readonly string[]) {
 }
 const sceneImg = (theme: string, i: number) => `/assets/scenes/${theme}-s${i}-g0-a2.webp`;
 
+/** [2026-10-16 편집장 판정 «A안»] 처음에 펼쳐 두는 질문 수. 나머지는 「더 보기」 뒤로. */
+const FAQ_SHOWN = 3;
+
 const FAQ_KO: { q: string; a: string }[] = [
   {
     q: '어디까지 무료이고, 언제 결제하나요?',
@@ -178,6 +181,8 @@ export default function QuestHome() {
   }, [lang]);
   /* [2026-10-13] `?lp=e` 광고로 온 손님 = «엄마표 영어» 판(L7E). 한국어 화면일 때만 문구를 덮는다. */
   const [variant] = useState<LandingVariant>(() => readLandingVariant());
+  /* [2026-10-16 편집장 판정 «A안»] FAQ 7개가 한 화면에 늘어서 있었다 — 3개만 두고 나머지는 접는다. */
+  const [faqAll, setFaqAll] = useState(false);
   const englishLp = variant === 'english' && lang === 'ko';
   const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : QUEST_COPY[lang];
 
@@ -587,7 +592,12 @@ export default function QuestHome() {
             </div>
             <h3 className="qh-h3">{c.faqTitle}</h3>
             <div className="qh-faq">
-              {faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+              {(faqAll ? faq : faq.slice(0, FAQ_SHOWN)).map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+              {!faqAll && faq.length > FAQ_SHOWN && (
+                <button type="button" className="qh-faq-more" onClick={() => setFaqAll(true)}>
+                  {c.faqMore(faq.length - FAQ_SHOWN)} ›
+                </button>
+              )}
             </div>
           </div>
         </section>
