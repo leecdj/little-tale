@@ -431,15 +431,15 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
               <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-t-[16px] object-cover" />
               <span
                 className={cn(
-                  /* [편집장 «둘 다 카드 밑에서 한 줄로 · 폰트 줄이고 · 높이도 맞춰 축소»]
-                     제품 문구가 길어 12px 로는 **두 줄**이 됐다(실측 h 42px). 한 줄에 들어가는
-                     크기를 브라우저로 재서 10px 로 잡았다 — 높이는 패딩만 남아 따라 준다.
-                     양쪽 높이가 같아야 한다(한쪽만 두 줄이면 카드 높이가 갈려 「지저분」해진다).
-                     ⚠️ 320px 보정(패딩 0 · 자간 -0.04em)은 `questHome.css` 끝 블록에 있다 —
-                        Tailwind 변형(`max-[359px]:`)은 이 리포에서 **생성조차 안 된다**
-                        (`screens` 에 객체 값이 있으면 꺼진다 — DEV-LESSONS C35).
-                     ⚠️ 라벨을 바꾸면 **다시 재야** 한다 — 320/360/390 세 폭에서 `sw > cw`. */
-                  'qh-demo-cardlabel block rounded-b-[16px] px-0.5 py-[7px] text-center text-[10px] font-bold leading-none tracking-tight whitespace-nowrap transition-colors duration-300',
+                  /* 🔴 [2026-10-16 **2차** 편집장 «텍스트 더 크게 해서 2개 다 2줄로»]
+                     1차 지시는 「둘 다 한 줄로 · 폰트 줄이고」였고 10px 한 줄로 맞췄었다 —
+                     **뒤집혔다.** 크기·줄수·두 줄 자리는 `questHome.css` 끝 블록이 쥔다
+                     (`.qh-demo-cardlabel`): 14px(320px 에선 13px) · `min-height` 로 **두 줄 자리**.
+                     ⚠️ 여기 Tailwind 쪽에는 **크기를 적지 않는다** — 두 곳에 적으면 갈린다.
+                        면(`bg-*`)과 모서리만 남긴다.
+                     ⚠️ 라벨이나 크기를 바꾸면 320/360/390 에서 **줄 수를 다시 재야** 한다 —
+                        세 줄이 되면 자리가 모자라고, 한 줄이 되면 지시를 어긴다. */
+                  'qh-demo-cardlabel block rounded-b-[16px] px-0.5 text-center font-bold transition-colors duration-300',
                   picked === j ? 'bg-primary text-primary-foreground' : 'bg-peach/25 text-foreground',
                 )}
               >
