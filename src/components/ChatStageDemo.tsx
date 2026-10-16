@@ -6,8 +6,13 @@ import { DemoLangSwitch, type DemoLang } from '@/components/ui/DemoLangSwitch';
 import { cn } from '@/lib/utils';
 
 /**
- * 랜딩 Step 1 **데스크탑 «무대» 시연** — 실제 챗 화면(살아 있는 무대, `VITE_LIVING_STAGE` ON)을 재생한다.
- * 폰·태블릿은 종전 `ChoiceDemo`(카드 시연) 그대로다.
+ * 랜딩 Step 1 **«무대» 시연** — 실제 챗 화면(살아 있는 무대, `VITE_LIVING_STAGE` ON)을 재생한다.
+ *
+ * 화면이 **둘**이다:
+ *   · 데스크탑(`lg:block`) — 타이머가 두 갈림길을 순회한다. **보는** 시연.
+ *   · 폰(`lg:hidden`)      — 부모가 **직접 카드를 눌러** 한 갈림길을 고른다(2026-10-16 편집장).
+ * 🔴 옛 주석은 「폰·태블릿은 종전 `ChoiceDemo` 그대로다」였는데 **지금은 거짓**이다 —
+ *    폰은 이 파일이 그리고, `ChoiceDemo` 는 여기서 안 쓴다.
  *
  * 🔴 **연출이 아니라 실물이다.** 대사·질문·카드·결과는 마법 테마 시드 0(마법 숲 · 우는 요정)의
  *    Q2·Q3을 렌더러가 실제로 내는 문장 그대로다.
@@ -48,6 +53,12 @@ const POSE_SEQ: readonly (readonly string[])[] = [
 ];
 const ALL_POSES = Array.from(new Set(POSE_SEQ.flat()));
 
+/* 🔴 [2026-10-16 편집장 «lets say hello 가 아니잖아»] 카드 라벨 **여덟 개가 전부** 제품 문구가
+   아니었다 — 한 줄에 넣으려고 줄여 쓴 것이 그대로 굳었다. 팔레트 `display` 에서 이모지만
+   뺀 **원문**으로 되돌린다(DESIGN §9 이모지 금지 · `choiceDemoSets.ts` 와 같은 규율).
+     ko = companionPalette.ts `display` · en = companionChatI18n.ts `…display`
+   ⚠️ 그래서 라벨이 길어졌다 — 폰은 10px, 데스크탑은 13px 로 줄여 **한 줄**에 맞췄다
+      (편집장 「둘 다 카드 밑에서 한 줄로」). 넘치는지는 320·360·390px 에서 재서 확인한다. */
 const SCRIPT: Record<DemoLang, readonly (readonly Step[])[]> = {
   ko: [
     [
@@ -57,7 +68,7 @@ const SCRIPT: Record<DemoLang, readonly (readonly Step[])[]> = {
         kind: 'cards',
         options: [
           { id: 'magic.explore.0.a', label: '살금살금 다가가자!' },
-          { id: 'magic.explore.0.b', label: '괜찮니? 물어보자!' },
+          { id: 'magic.explore.0.b', label: '괜찮니~? 물어보자!' },
         ],
       },
       { kind: 'pick' },
@@ -69,8 +80,8 @@ const SCRIPT: Record<DemoLang, readonly (readonly Step[])[]> = {
       {
         kind: 'cards',
         options: [
-          { id: 'magic.goal.0', label: '아기 별을 켜 주자!' },
-          { id: 'magic.goal.1', label: '요정을 웃게 하자!' },
+          { id: 'magic.goal.0', label: '꺼진 아기 별을 켜 주자!' },
+          { id: 'magic.goal.1', label: '우는 요정을 웃게 하자!' },
         ],
       },
       { kind: 'pick' },
@@ -84,8 +95,8 @@ const SCRIPT: Record<DemoLang, readonly (readonly Step[])[]> = {
       {
         kind: 'cards',
         options: [
-          { id: 'magic.explore.0.a', label: "Let's tiptoe closer" },
-          { id: 'magic.explore.0.b', label: "Let's say hello" },
+          { id: 'magic.explore.0.a', label: "Let's tiptoe closer!" },
+          { id: 'magic.explore.0.b', label: "Let's ask, are you okay?" },
         ],
       },
       { kind: 'pick' },
@@ -97,8 +108,8 @@ const SCRIPT: Record<DemoLang, readonly (readonly Step[])[]> = {
       {
         kind: 'cards',
         options: [
-          { id: 'magic.goal.0', label: "Light up the star" },
-          { id: 'magic.goal.1', label: "Make the fairy smile" },
+          { id: 'magic.goal.0', label: "Let's light up the baby star!" },
+          { id: 'magic.goal.1', label: "Let's make the fairy smile!" },
         ],
       },
       { kind: 'pick' },
@@ -107,7 +118,53 @@ const SCRIPT: Record<DemoLang, readonly (readonly Step[])[]> = {
   ],
 };
 
-/** 한 줄이 뜨는 간격(ms). 카드가 뜬 뒤 고르기까지는 조금 더 머문다 — 아이가 고르는 시간이다. */
+/**
+ * 두 번째 카드를 고른 뒤 이어지는 말 — **제품 원문이다(지어낸 문장 0).**
+ *   ko = `companionPalette.ts` 시드 0(마법 숲·우는 요정)의 `goalResults[1]`
+ *   en = `companionChatI18n.ts` 의 `magic.episodes.0.goalResults.1`
+ *
+ * 🔴 처음엔 이 줄을 **내가 지어냈다.** 팔레트를 뒤져 보니 **이미 있었다** — 제품에 있는 말을
+ *    두고 지어낸 것이라 그 줄은 버렸다. 시연은 실물이어야 한다.
+ * ⚠️ 첫 번째 카드의 말은 여기 **적지 않는다** — `SCRIPT` 의 그 묶음 **끝줄**이 바로 그 말이라
+ *    거기서 파생시킨다(같은 말을 두 곳에 적지 않는다).
+ * ⚠️ `choiceDemoSets.ts` 와 같은 **스냅샷** 규율이다 — 팔레트 문구를 고치면 여기도 고친다.
+ *    원문 대조는 `chatStageDemoCopy.test.ts` 가 한다(이 파일과 `SCRIPT` 라벨 8개).
+ */
+const PICK_SECOND_RESULT: Record<DemoLang, string> = {
+  ko: '좋아, 요정을 웃게 해 주자! 그럼 요정의 웃음소리가 숲을 가득 채울 거야!',
+  en: "Alright, let's make the fairy smile! Then the fairy's laugh will fill the forest!",
+};
+
+/** 카드를 부르는 줄 — 첫 탭 전/후. 「눌러 보세요」만으로는 **왜** 눌러야 하는지가 없다. */
+/* [편집장 «아래 그림을 클릭해보세요 라고 해야하나»] 그렇게 하되 두 가지를 고쳤다:
+   ⑴ 「클릭」 → **「눌러」** — 폰 화면이고, 제품이 이미 그렇게 말한다(`questCopy` 의
+      「그림을 눌러 고르면 돼요」). 같은 뜻에 말투를 둘로 만들지 않는다.
+   ⑵ **왜 눌러야 하는지**를 붙인다. 「눌러 보세요」만으로는 누를 이유가 없다.
+   ⑶ [편집장] 두 문장 사이는 **마침표**로 가른다(줄표 아님).
+   ⚠️ 부모에게 하는 말이라 영어판에서도 한국어다(이 랜딩의 규율). */
+const C_PICK_CALL: Record<DemoLang, string> = {
+  ko: '아래 그림을 눌러 보세요. 고른 대로 달라져요',
+  en: '아래 그림을 눌러 보세요. 고른 대로 달라져요',
+};
+const C_PICK_AGAIN: Record<DemoLang, string> = {
+  ko: '아이가 그림으로 골라요',
+  en: '아이가 그림으로 골라요',
+};
+
+/** 폰 시연이 도는 갈림길 = «어떤 마법 모험을 떠날까»(아기 별 / 요정). 랜딩 샘플 책 두 권이
+    이 선택에서 갈린다 — 시연과 샘플이 같은 이야기를 말하게 하려고 이것만 쓴다. */
+const PHONE_TURN = 1;
+/**
+ * 폰 시연의 포즈 — [묻는 중, 0번을 고름, 1번을 고름]. 타이머가 아니라 **고른 것**이 정한다.
+ * `POSE_SEQ` 와 같은 자산(`/characters/milli-stage/`)에서 고른다.
+ */
+const PHONE_POSE = ['02-wonder', '08-cheer', '19-reachout'] as const;
+
+/** 폰 시연의 말풍선 상한 — 넘으면 가장 오래된 줄부터 빠진다(쌓임이 「지저분」의 원인이었다). */
+const WINDOW_SM = 3;
+
+/** [데스크탑 전용] 한 줄이 뜨는 간격(ms). 카드가 뜬 뒤 고르기까지는 조금 더 머문다.
+    ⚠️ 이 설명은 한때 `PICK_SECOND_RESULT` 위에 고아로 떠 있었다 — 상수 옆으로 돌려놨다. */
 const STEP_MS = 1300;
 const PICK_WAIT_MS = 1600;
 /** 마지막 줄을 읽는 시간 — 다음 질문으로 넘어가기 전. */
@@ -129,6 +186,14 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
   /** 지금 질문에서 몇 단계까지 보였나(0 = 아무것도). */
   const [shown, setShown] = useState(0);
   const [restart, setRestart] = useState(0);
+  /* 폰 시연은 타이머가 아니라 **부모의 손**이 움직인다(편집장 2026-10-16).
+     🔴 한 갈림길만 돌기 때문에 **잠그지 않는다** — 다른 카드를 누르면 그쪽 이야기로 갈린다.
+        고르고 끝내 버리면 「고른 대로 달라진다」를 **한 번밖에** 못 보여 준다. */
+  const [picked, setPicked] = useState<number | null>(null);
+  /* 🔴 [편집장 «부모들이 실제로 클릭하게끔 유도해»] 아무 일도 안 일어나면 그냥 지나간다.
+     첫 탭 전까지 카드를 **살짝 흔들고** 한 줄로 부른다. 누르는 순간 멈춘다 — 흔들림이
+     남아 있으면 「고른 뒤」까지 산만해진다. */
+  const [touched, setTouched] = useState(false);
   const timers = useRef<number[]>([]);
 
   const reduced =
@@ -171,7 +236,10 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
   }, [inView, reduced, q, lang, restart, fixedLang]);
 
   const onSwitchLang = (next: DemoLang) => {
+    /* 🔴 [검수 지적] 같은 언어를 다시 눌러도 `setPicked(null)` 이 먼저 돌아 **고른 것이 날아갔다**.
+       되돌아가는 판정을 **맨 앞**에 둔다 — 아래 초기화는 «언어가 실제로 바뀔 때»의 일이다. */
     if (next === lang) return;
+    setPicked(null);
     setLang(next);
     setQ(0);
     setRestart((n) => n + 1);
@@ -188,21 +256,45 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
   const items = visible.map((s, i) => ({ s, i }));
   const windowed = items.slice(Math.max(0, items.length - WINDOW_LG));
 
-  /* [폰] 무대 위엔 밀리의 «지금 줄» 하나만, 카드는 무대 아래 따로. */
-  /** 폰 무대의 대화 기록 — 밀리 줄 + 아이 대답(pick), 최근 셋. */
-  const talk = visible
-    .map((s, i) => ({ s, i }))
-    .filter(({ s }) => s.kind === 'milli' || s.kind === 'pick')
-    .slice(-3);
-
   /* 밀리 — 노드 하나, 줄마다 src만 바뀐다(실제 무대와 같은 방식). 바깥 두 겹이 기울기·호흡. */
-  const milli = (
+  /* ── 폰 시연: 부모가 직접 끝까지 눌러 본다 ─────────────────────────────────────
+     물음·카드·밀리의 말은 **SCRIPT 에서 그대로** 가져온다(같은 말을 두 곳에 안 적는다).
+     각 묶음의 **마지막 밀리 줄**은 「0번을 고른 뒤 이어지는 말」이라 물음이 아니다 — 빼고 읽는다.
+     고른 뒤 이어지는 말: 0번은 **그 끝줄 그대로**, 1번은 `PICK_SECOND_RESULT`. ── */
+  /* 🔴 [2026-10-16 편집장 «샘플은 light up the star · 저거 데모만 보여주자»]
+     폰 시연은 **한 갈림길만** 돈다 — 랜딩의 샘플 책(《마법 숲의 아기 별》 / 《꼬마 요정을
+     웃게 할 수 있을까?》)이 바로 이 선택에서 갈린 두 권이라, 시연과 샘플이 **같은 이야기**를
+     말하게 된다. 탐색(살금살금/괜찮니) 묶음은 데스크탑 순회에만 남는다. */
+  const phoneBlock = SCRIPT[lang][PHONE_TURN];
+  const phoneLines = phoneBlock.filter((st): st is Extract<Step, { kind: 'milli' }> => st.kind === 'milli');
+  /* 끝줄은 «0번을 고른 뒤» 의 말이라 물음 묶음이 아니다 — 0번의 결과로 쓴다. */
+  const phoneSay = phoneLines.slice(0, Math.max(0, phoneLines.length - 1)).map((st) => st.text);
+  const phoneFirstResult = phoneLines[phoneLines.length - 1]?.text ?? '';
+  const pickOptions =
+    phoneBlock.find((st): st is Extract<Step, { kind: 'cards' }> => st.kind === 'cards')?.options ?? [];
+
+  type Line = { who: 'milli' | 'kid'; text: string };
+  const lines: Line[] = phoneSay.map((t) => ({ who: 'milli' as const, text: t }));
+  if (picked !== null && pickOptions[picked]) {
+    lines.push({ who: 'kid', text: pickOptions[picked].label });
+    const res = picked === 0 ? phoneFirstResult : PICK_SECOND_RESULT[lang];
+    if (res) lines.push({ who: 'milli', text: res });
+  }
+  const smLines = lines.slice(Math.max(0, lines.length - WINDOW_SM));
+
+  const onPick = (j: number) => {
+    setTouched(true);
+    setPicked(j);          // 다시 눌러 **갈아탈 수 있다** — 그게 이 시연의 요지다
+  };
+
+  /* 밀리 그림 한 벌 — 포즈만 갈아 끼운다(같은 바닥선·같은 캔버스라 몸이 안 튄다). */
+  const milliWith = (poseId: string) => (
     <>
       <span className="absolute bottom-[1%] left-1/2 h-[7%] w-[55%] -translate-x-1/2 rounded-[50%] bg-black/25 blur-md" />
       <span className="milli-stage-tilt relative block h-full">
         <span className="milli-stage-breath relative block h-full">
           <img
-            src={poseSrc(pose)}
+            src={poseSrc(poseId)}
             alt=""
             draggable={false}
             className="absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_8px_14px_rgba(0,0,0,.22)]"
@@ -211,96 +303,150 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
       </span>
     </>
   );
+  /** 데스크탑 — 타이머가 줄을 넘길 때마다 포즈가 바뀐다(ADR-0060 «연달아 같은 포즈 금지»). */
+  const milli = milliWith(pose);
+  /**
+   * 🔴 [검수 지적] 폰은 타이머를 안 쓰는데 포즈만 타이머에 묶여 있었다 — 부모가 읽고 누르는
+   * 동안 밀리가 1.3초마다 **대화와 무관하게** 갈아입었고, 요정을 골랐는데 만세 포즈가 뜨기도 했다.
+   * 폰 포즈는 **고른 것**에만 묶는다: 고르기 전 = 묻는 얼굴, 고른 뒤 = 그 선택의 얼굴.
+   */
+  const phoneMilli = milliWith(PHONE_POSE[picked === null ? 0 : picked + 1]);
 
   return (
     <div ref={ref} data-demo="stage" className="w-full max-w-[440px] lg:max-w-[1040px] mx-auto">
       {!fixedLang && <DemoLangSwitch ariaLabel="이야기 만들기 시연 언어" lang={lang} onSwitch={onSwitchLang} className="mx-auto mb-3 lg:mb-4" />}
       {/* ── 폰: 위는 작은 가로 무대(밀리 + 지금 줄), 아래는 카드 줄. 실제 챗과 배치는 다르지만
           좁은 화면에서 «카드가 밀리를 덮는» 일이 없게 둘을 갈랐다(편집장 2026-10-08 「깔끔하게」). ── */}
-      <div className="lg:hidden">
-        {/* 한 상자 안에 전부 — 위는 밀리와 대화, 아래는 반투명 판 위의 선택 카드(편집장 2026-10-08 「박스 하나에」). */}
-        <div className="relative aspect-[9/10.4] overflow-hidden rounded-[22px] ring-1 ring-white/70 shadow-[0_16px_40px_rgba(40,20,70,.22)]">
-          <img src={BACKDROP} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[30%_70%]" />
-          <div aria-hidden className="absolute bottom-[49%] left-[-7%] h-[44%] aspect-[962/920]">{milli}</div>
-          {/* 무대 위 대화 기록 — 밀리 줄과 아이 대답이 아래부터 차례로 쌓이고, 넘치면 가장 오래된 줄이 통째로 빠진다.
-              «물음 → 대답 → 다음 말»이 한 화면에서 이어져 읽힌다(편집장 2026-10-08 「대화가 이어지는 것처럼」). */}
-          <div key={`${lang}-${q}`} className="absolute right-[3%] top-[2.5%] bottom-[51.5%] flex w-[61%] flex-col justify-end gap-2">
-            {talk.map(({ s: st, i: idx }) =>
-              st.kind === 'milli' ? (
-                <div key={idx} className="stage-paper stage-paper-torn w-fit max-w-full self-start px-[12px] pt-[9px] pb-[14px] animate-fade-in">
-                  <p className="stage-paper-ink whitespace-pre-line break-keep text-[13.5px] font-bold leading-[1.45] text-[#33291d]">
-                    {st.text}
+      {/* ── 폰 [2026-10-16 편집장 판정] — **부모가 직접 끝까지 눌러 보는 시연** ──────────────
+          지시: 「카드는 밑으로 내리고, 배경 안에는 데스크탑처럼 큰 밀리와 채팅만」
+               「카드를 선택하면 그 선택 글이 나오고 다음 이어서 나오는 대로 부모가 직접 시연할 수 있게」
+
+          그래서 셋을 바꿨다:
+          ⑴ **카드가 배경 밖으로** 나왔다. 종전엔 같은 상자 안 아래쪽에 얹혀 벽지·밀리·말풍선과
+             네 겹으로 겹쳤다(편집장이 「지저분하다」고 한 것의 큰 몫).
+          ⑵ **타이머가 아니라 부모의 손**이 움직인다. 종전엔 혼자 돌며 **한 장을 대신 골라** 줬고
+             말풍선 셋이 처음부터 쌓인 채 보였다.
+          ⑶ **고른 글이 아이 버블로 선다** → 그 선택의 **진짜 결과**가 붙고 → 한 박자 뒤 **다음 물음의
+             카드로 갈아 끼워진다.** 즉시 넘기면 방금 고른 글이 상한에 밀려 **보이지도 않고 사라진다**
+             (브라우저 실측으로 잡았다). ⇒ 지금은 **한 갈림길만** 돌아 다음 물음이 없고,
+             대신 **다른 카드를 누르면 그쪽으로 갈린다**(잠그지 않는다).
+
+          🔴 문구는 **전부 제품 원문**이다 — 라벨 8개·밀리 대사 전부·이어지는 말을
+             `chatStageDemoCopy.test.ts` 가 팔레트와 **글자 그대로** 대조한다.
+             상호작용은 `chatStageDemoPick.test.tsx` 가 쥔다.
+             ⚠️ 두 자[尺] 모두 **미끼를 심어** 날을 확인했다 — 종수는 여기 안 적는다
+                (늘어날 때마다 이 주석이 낡는다). 목록은 `docs/charter/BASELINE.md` 의
+                「챗 시연」 절에 있다.
+             처음엔 한 줄을 내가 지어냈는데 팔레트에 **이미 있었다**. 시연은 실물이어야 한다.
+          ⚠️ 데스크탑 블록의 **배치·타이머는 그대로**다(판정이 폰 화면이었고, 데스크탑은 이미
+             「큰 밀리 + 채팅」이다). 타이머(`shown`·`q`)는 이제 **데스크탑만** 쓴다.
+          🔴 [검수 2차] 다만 「데스크탑은 **안 건드렸다**」고 적었던 것은 **거짓이었다** — 카드 두 곳은
+             폰과 같은 처방을 받았다: 고른 카드의 들림(`-translate-y-1.5`)을 걷고 테두리를
+             안쪽으로(`ring-inset`), 라벨을 15px 두 줄 허용 → **13px 한 줄**(`whitespace-nowrap`).
+             편집장 지시(「커지지 않도록」·「한 줄로」)가 폰만의 것이 아니었기 때문인데, 문서에는
+             0 변경이라고 써 두어 **아무도 데스크탑을 재지 않을 뻔했다.**
+             실측(1024·1440px, 라벨 4종 전수): 가장 빠듯한 자리가 1024px 의
+             `Let's light up the baby star!` 로 글자 167.9 / 담을 폭 222 → **여유 54.1px**. 안 넘친다. ── */}
+      <div data-phone-demo className="lg:hidden">
+        {/* 무대 — 배경과 큰 밀리는 그대로, 안에는 대화만. 카드는 이 상자 **밖**으로 내려갔다. */}
+        <div className="qh-demo-stage relative aspect-[4/3] overflow-hidden rounded-[22px] ring-1 ring-white/70 shadow-[0_16px_40px_rgba(40,20,70,.22)]">
+          <img src={BACKDROP} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[30%_60%]" />
+          {/* 🔴 [편집장 «밀리 크기가 너무 커 채팅이랑 겹치잖아»] `h-[88%] left-[-4%]` 는 **21px 겹쳤다**
+             (브라우저에서 스프라이트 알파를 훑어 잰 값 — 잉크 오른쪽 끝 151px vs 말풍선 왼쪽 131px).
+             스프라이트는 좌우에 **투명 여백**이 있어 박스가 아니라 **잉크**로 재야 한다.
+             `h-[72%] left-[-11%]` — 포즈 3종(`02-wonder`·`08-cheer`·`19-reachout`)을 전수로 재서
+             가장 넓은 포즈(`08-cheer`, 잉크 0.802)에서도 뜬다.
+          🔴 **밀리는 무대 높이로 커지고 채팅 칸은 무대 폭으로 밀린다** — 비율이 바뀌면 둘이 어긋난다.
+             320px 에서 무대를 정방형으로 돌렸더니(말풍선 잘림 보정) 밀리가 143→191px 로 커져
+             **채팅을 29px 파고들었다**(실측). 그래서 320px 에서는 높이를 따로 깎는다
+             (`questHome.css` 끝 블록의 `.qh-demo-milli`).
+             ⚠️ 포즈마다 잉크 폭이 다르다 — 크기나 무대 비율을 바꿀 땐 320/360/390 세 폭에서
+                **알파를 훑어 다시 재야** 한다(박스가 아니라 잉크). */}
+          <div aria-hidden className="qh-demo-milli absolute bottom-0 left-[-11%] h-[72%] aspect-[962/920]">{phoneMilli}</div>
+          {/* 대화는 **아래부터 쌓인다** — 새 줄이 손 가까운 쪽에 선다. 상한을 넘으면 옛 줄이 빠진다. */}
+          {/* 누르면 새 줄이 선다 — 스크린리더에도 전해지도록 `polite` 로 알린다(검수 지적).
+              🔴 [검수 2차] key 에 `picked` 가 들어 있어서 **누를 때마다 안 바뀐 물음 줄까지**
+                 리마운트됐다 — `aria-live` 영역이라 읽기 도구가 그 줄을 **다시 읽는다**.
+                 key 를 **글 내용**으로 바꾼다: 같은 줄은 그대로 남고, 새로 선 줄만 등장 연출을 탄다. */}
+          <div aria-live="polite" className="absolute right-[3%] top-[4%] bottom-[4%] flex w-[58%] flex-col justify-end gap-1.5">
+            {smLines.map((ln, i) =>
+              ln.who === 'milli' ? (
+                <div data-who="milli" key={`${lang}-m-${ln.text}`} className="stage-paper stage-paper-torn w-fit max-w-full self-start px-[12px] pt-[9px] pb-[14px] animate-fade-in">
+                  <p className="stage-paper-ink whitespace-pre-line break-keep text-[13px] font-bold leading-[1.42] text-[#33291d]">
+                    {ln.text}
                   </p>
                 </div>
-              ) : cards ? (
-                <p
-                  key={idx}
-                  className="self-end rounded-[16px_16px_5px_16px] bg-primary px-3 py-1.5 text-[13px] font-semibold text-primary-foreground shadow-[0_4px_12px_hsl(12_80%_60%/.35)] break-keep animate-fade-in"
-                >
-                  {cards.options[0].label}
+              ) : (
+                /* 아이가 고른 글 — 실제 챗의 아이 버블과 같은 색·꼬리(편집장 「그 선택 글이 나오고」). */
+                <p data-who="kid" key={`${lang}-k-${ln.text}`} className="self-end rounded-[16px_16px_5px_16px] bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_4px_12px_hsl(12_80%_60%/.35)] break-keep animate-fade-in">
+                  {ln.text}
                 </p>
-              ) : null,
+              ),
             )}
           </div>
-          {/* 선택 카드 판 — 상자 아래쪽에 **늘** 서 있다(편집장 2026-10-08 「항상 있도록, 빈 공간 없어 보이게」).
-              질문이 바뀌면 그 질문의 카드로 갈리고(`key`), 아이가 고르는 순간 한 장이 들린다.
-              🔴 [2026-10-16 편집장 «2개 카드 선택 뒤에 투명 배지 없애고»] 판의 **면을 걷는다** —
-              `bg-white/35` · `backdrop-blur-sm` · `ring-1 ring-white/60`. 카드가 저마다 제 면을
-              갖고 있어서 그 뒤의 반투명 판은 **액자 안의 액자**였다(편집장이 「하얀 선」이라 부른 것이
-              이 판의 `ring-white/60` 이다). 자리잡기(`absolute`·`grid`)만 남긴다. */}
-          <div
-            key={`cards-${lang}-${q}`}
-            className="absolute inset-x-[3%] bottom-[3%] grid grid-cols-2 gap-2.5 animate-fade-in"
-          >
-          {cards?.options.map((opt, j) => {
-            const chosen = !!pickedStep && j === 0;
-            const other = !!pickedStep && j !== 0;
-            /* 🔴 [2026-10-16 편집장 «카드 선택됐다고 카드가 더 커질 필요 없고 · 저렇게 하얀 선 없고»]
-               ⑴ **흰 테두리 삭제** — 종전 `bg-white p-1.5` 가 그림 둘레에 6px 흰 띠를 둘렀다.
-                  그림이 카드 모서리까지 꽉 차고(`overflow-hidden`), 글만 아래에 앉는다.
-               ⑵ **크기 변화 삭제** — `other` 의 `scale-[.96]` 을 걷는다. 고른 쪽이 커 보이던 것은
-                  사실 **안 고른 쪽이 줄어든** 것이었다. 크기 대신 **밝기**로 가른다 — 글자 크기가
-                  춤추지 않아 읽기가 편하다.
-               ⚠️ `-translate-y-1`(살짝 들림)은 남긴다 — 크기가 아니라 **위치**고, 「골랐다」를
-                  말하는 가장 조용한 신호다. 테두리(`ring-primary`)와 체크 배지는 그대로.
-               ⚠️ 이 주석은 `return (` **밖**에 둔다 — 안에 JSX 주석 컨테이너로 넣으면 `<div>` 와
-                  **형제 표현식**이 되어 JSX 가 깨진다(2026-10-16 실제로 깨뜨렸다).
-               ⚠️ 그리고 블록 주석 안에 JSX 주석의 **닫는 기호를 글자로 적지 않는다** — 그 두 글자가
-                  이 주석을 거기서 닫아 버린다(같은 날 두 번째로 깨뜨린 원인이다).
-               🔴 [2026-10-16 편집장 «아니 더 지저분해졌어»] 내가 넣은 `overflow-hidden` 이 **체크
-                  배지를 잘라먹고 있었다**(배지는 `-right-2 -top-2` 로 카드 **밖**에 뜬다). 흰 매트를
-                  없애려고 쓴 건데 엉뚱한 것을 같이 잘랐다. ⇒ `overflow-hidden` 을 걷고 **그림에
-                  직접** 위쪽 둥근 모서리를, 글줄에 아래쪽 모서리를 준다. 배지는 다시 온전히 보인다.
-               🔴 [편집장 «텍스트 카드 안에 들어간 크기는 다 똑같아야 해 · 1줄로»] 글줄을
-                  `whitespace-nowrap` + `leading-none` 고정 크기로 둔다. 두 장의 글이 길이가 달라
-                  한쪽만 두 줄이 되면 카드 높이가 갈려 «지저분»해진다. 라벨은 **한 줄에 들어가는
-                  길이로 줄여 뒀다**(아래 SCRIPT) — 길어지면 넘치므로 라벨을 고칠 때 폭을 재야 한다. */
-            return (
-              <div
-                key={opt.id}
+        </div>
+
+        {/* 카드 — 배경 밖, 아래로. 누르면 그 선택 글이 뜨고 그 갈래의 이야기가 이어진다.
+            🔴 **잠그지 않는다** — 다른 카드를 누르면 그쪽으로 갈린다. 부모가 두 갈래를 **직접
+               번갈아 보는 것**이 「고른 대로 달라진다」를 가장 짧게 증명한다(편집장 2026-10-16). */}
+        <div key={`cards-${lang}`} className="mt-3 animate-fade-in">
+          <p className="mb-2 text-center text-xs font-bold leading-none text-[color:var(--qh-mute)]">
+            {touched ? C_PICK_AGAIN[lang] : C_PICK_CALL[lang]}
+          </p>
+          <div className="grid grid-cols-2 gap-2.5">
+          {pickOptions.map((opt, j) => (
+            <button
+              key={opt.id}
+              type="button"
+              aria-pressed={picked === j}
+              onClick={() => onPick(j)}
+              className={cn(
+                'relative block rounded-[16px] bg-card text-left shadow-[0_6px_18px_rgba(40,20,70,.16)] transition-all duration-200 ease-out',
+                'focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--primary))]',
+                /* [편집장 «선택했을 때 카드 크기가 커지지 않도록»] 테두리를 **안쪽**에 둔다
+                   (`ring-inset`) — 밖으로 나가는 테두리와 들림(`-translate-y`)은 «커졌다»로 읽힌다. */
+                'active:ring-[3px] active:ring-inset active:ring-primary',
+                picked === j && 'ring-[3px] ring-inset ring-primary shadow-[0_8px_20px_hsl(12_80%_55%/.35)]',
+                picked !== null && picked !== j && 'opacity-60',
+              )}
+            >
+              {/* 🔴 [편집장 «부모들이 실제로 클릭하게끔 유도해»] 부르는 신호는 **카드 둘레**에만 준다.
+                  처음엔 카드 자체를 흔들었는데(`bounce-gentle`) 타깃이 계속 움직여
+                  **누르기 어려워졌다** — 자동 클릭조차 「element is not stable」로 실패했다.
+                  사람 손가락에도 같은 문제이고, 멈추지 않는 움직임은 모션 민감에도 나쁘다.
+                  ⇒ 카드는 가만히 두고 테두리만 맥동한다(`pointer-events-none`).
+                  🔴 [검수 2차] 처음엔 `animate-twinkle` 을 썼는데 그건 **크기**가 변하는 연출이다
+                  (`scale(0.7) ↔ scale(1.15)`). 화면을 멈춰 찍어 보니 테두리가 카드 **안쪽으로
+                  쪼그라든 사각형**이 돼 그림 위에 떠 있었고, 커질 땐 카드 밖으로 9.6px(320px 기준)
+                  삐져나왔다 — 「둘레가 맥동」이 아니라 딴 물체로 읽힌다. 눈으로 안 봤으면 그대로 나갔다.
+                  ⇒ `animate-pulse`(투명도만, 변형 없음)로 바꾼다. 크기가 안 변하니
+                     DESIGN §10 의 「확대분이 gutter 를 넘는가」 계산도 필요 없어진다. */}
+              {!touched && picked === null && (
+                <span
+                  aria-hidden
+                  style={{ animationDelay: `${j * 0.5}s` }}
+                  className="pointer-events-none absolute inset-0 rounded-[16px] ring-2 ring-primary/70 animate-pulse motion-reduce:animate-none"
+                />
+              )}
+              <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-t-[16px] object-cover" />
+              <span
                 className={cn(
-                  'relative rounded-[16px] bg-card shadow-[0_6px_18px_rgba(40,20,70,.16)] transition-all duration-300 ease-out',
-                  chosen && '-translate-y-1 ring-[3px] ring-primary shadow-[0_10px_24px_hsl(12_80%_55%/.4)]',
-                  other && 'opacity-60',
+                  /* [편집장 «둘 다 카드 밑에서 한 줄로 · 폰트 줄이고 · 높이도 맞춰 축소»]
+                     제품 문구가 길어 12px 로는 **두 줄**이 됐다(실측 h 42px). 한 줄에 들어가는
+                     크기를 브라우저로 재서 10px 로 잡았다 — 높이는 패딩만 남아 따라 준다.
+                     양쪽 높이가 같아야 한다(한쪽만 두 줄이면 카드 높이가 갈려 「지저분」해진다).
+                     ⚠️ 320px 보정(패딩 0 · 자간 -0.04em)은 `questHome.css` 끝 블록에 있다 —
+                        Tailwind 변형(`max-[359px]:`)은 이 리포에서 **생성조차 안 된다**
+                        (`screens` 에 객체 값이 있으면 꺼진다 — DEV-LESSONS C35).
+                     ⚠️ 라벨을 바꾸면 **다시 재야** 한다 — 320/360/390 세 폭에서 `sw > cw`. */
+                  'qh-demo-cardlabel block rounded-b-[16px] px-0.5 py-[7px] text-center text-[10px] font-bold leading-none tracking-tight whitespace-nowrap transition-colors duration-300',
+                  picked === j ? 'bg-primary text-primary-foreground' : 'bg-peach/25 text-foreground',
                 )}
               >
-                <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-t-[16px] object-cover" />
-                <span
-                  className={cn(
-                    'block rounded-b-[16px] px-1 py-2 text-center text-[12px] font-bold leading-none whitespace-nowrap transition-colors duration-300',
-                    chosen ? 'bg-primary text-primary-foreground' : 'bg-peach/25 text-foreground',
-                  )}
-                >
-                  {opt.label}
-                </span>
-                {chosen && (
-                  <span className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg animate-fade-in">
-                    <Check className="h-4 w-4" strokeWidth={3} />
-                  </span>
-                )}
-              </div>
-            );
-          })}
+                {opt.label}
+              </span>
+            </button>
+          ))}
           </div>
         </div>
       </div>
@@ -341,16 +487,22 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
                              `scale-[1.03]`(고른 쪽 확대)과 `scale-[.95]`(안 고른 쪽 축소)를 **둘 다** 걷는다 —
                              둘 중 하나만 남기면 두 장의 크기가 여전히 달라 「커졌다」로 읽힌다.
                              ⚠️ 지시는 「커지는 것만」이지만 축소도 같이 걷은 이유가 이것이다.
-                             들림(`-translate-y-1.5`)·테두리·그림자는 **그대로** — 크기가 아니다.
-                             ⚠️ 흰 매트(`p-2`)와 라벨 줄바꿈은 **안 건드렸다** — 지시는 크기 하나였다. */
-                          chosen && '-translate-y-1.5 ring-4 ring-primary shadow-[0_14px_30px_hsl(12_80%_55%/.45)]',
+                             🔴 [2026-10-16 2차] 편집장이 「선택했을 때 카드 크기가 커지지 않도록」을
+                             다시 말해, **들림(`-translate-y-1.5`)도 걷고** 테두리를 안쪽(`ring-inset`)으로
+                             옮겼다 — 밖으로 나가는 테두리는 «커졌다»로 읽힌다.
+                             ⚠️ 라벨은 한 줄(`whitespace-nowrap` 13px)로 바꿨다 — 제품 원문이 길어져
+                                15px 로는 넘쳤다(실측 284px > 274px). */
+                          /* [편집장 «선택했을 때 카드 크기가 커지지 않도록»] 안쪽 테두리로. */
+                          chosen && 'ring-4 ring-inset ring-primary shadow-[0_12px_26px_hsl(12_80%_55%/.4)]',
                           other && 'opacity-60',
                         )}
                       >
                         <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-[14px] object-cover" />
                         <span
                           className={cn(
-                            'mt-2 block rounded-xl px-2.5 py-2 text-center text-[15px] font-bold leading-snug break-keep transition-colors duration-300',
+                            /* [편집장 «둘 다 한 줄로»] 폰과 같은 처방 — 제품 문구가 길어져
+                               15px 로는 넘쳤다(실측 284px > 274px). 재서 잡은 크기다. */
+                            'mt-2 block rounded-xl px-2 py-1.5 text-center text-[13px] font-bold leading-none tracking-tight whitespace-nowrap transition-colors duration-300',
                             chosen ? 'bg-primary text-primary-foreground' : 'bg-peach/25 text-foreground',
                           )}
                         >
