@@ -4,7 +4,7 @@ import { BrandFace } from "@/components/ui/BrandFace";
 import { Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, X, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles, LayoutGrid, Play, Pause, MessageCircleHeart } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
-import { DIGITAL_PRICE_LABEL, FREE_BOOK_OPENED_TITLE, FREE_BOOK_OPENED_DESC } from "@/lib/checkoutProduct";
+import { DIGITAL_PRICE_LABEL, FREE_BOOK_CTA, FREE_BOOK_LOCKED_CTA, FREE_BOOK_OPENED_TITLE, FREE_BOOK_OPENED_DESC } from "@/lib/checkoutProduct";
 import { CheckoutSheet, type PaidHow } from "@/components/CheckoutSheet";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -83,6 +83,7 @@ import { trackFunnel, QUICK_PAYWALL_DEDUP } from "@/lib/funnelClient";
 import { trackLatency, perfNow } from "@/lib/perfTrack";
 import { resolvePayGate } from "@/lib/payStepGate";
 import { useAuth } from "@/hooks/useAuth";
+import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
 import { useReopenKey } from "@/hooks/useReopenKey";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { preloadDecoded } from "@/lib/imageSwap";
@@ -2594,6 +2595,54 @@ const PreviewStory = () => {
    */
   const QUICK_SAVE_PARAM = "quickSave";
   const canSaveFree = !authLoading && !isLoggedIn && !routeStoryId && !!readQuickDraft(sessionStorage, Date.now());
+
+  /**
+   * 🔴 [2026-10-16 편집장 · Aside 로그아웃 실화면] **잠긴 화면의 큰 버튼이 무엇을 약속하나.**
+   *
+   * 무엇이 문제였나 — 잠긴 화면 버튼이 「○○의 전체 동화책 받기 · ₩9,900」 하나뿐이라 **첫 권
+   * 무료 약속이 안 보였다.** 무료는 그 버튼을 눌러 결제 시트까지 들어가야 맨 아래에서만 보였다.
+   * 자격을 묻는 훅(`useFreeBookOffer`)이 **시트 안**에만 있었기 때문이다. 여기서 한 번 묻는다.
+   *
+   * 세 얼굴로 가르는 이유 — 부모마다 **참인 말이 다르다**:
+   *  · 비로그인 → `'login'`. 🔴 **자격을 알 수 없다**(축이 계정이라 서버가 익명에게 403). 그래서
+   *    **낙관적으로** 약속한다 — 제품이 이미 같은 결정을 했다(ADR-0068 · 시트의 카카오 버튼).
+   *    못 받는 계정이면 로그인 뒤 402 로 결제 화면으로 되돌아간다.
+   *  · 로그인 + 서버가 **명시로** 자격 인정 → `'free'`.
+   *  · 그 밖(이미 썼다 · 조회 실패 · 아직 모른다 · 이용권 보유) → `'none'`, 지금 그대로 결제를 말한다.
+   *    🔴 **못 지킬 약속을 안 한다** — 누르면 402 로 되돌려야 하는 자리를 애초에 만들지 않는다.
+   *    (10-15 검수가 「돈 새는 경로」로 잡은 것과 같은 종류다.)
+   *
+   * ⚠️ `authLoading` 동안도 `'none'` 이다. 모르는 동안은 약속하지 않는다 — 랜딩의
+   *    `priceFace === 'pending'` 과 같은 규율이고, 이미 결제한 부모에게는 이 패널이 안 뜬다.
+   * ⚠️ 판정을 **여기서 한 번** 하고 내려보낸다 — 패널이 두 번 그려지므로(`BookPages` 의 두 자리)
+   *    패널 안에서 훅을 부르면 자격 조회가 두 번 나간다. 같은 얼굴을 `showUnlockCta` 상시 버튼에도
+   *    쓴다(`:4431` 부근) — 한 화면에서 무료와 ₩9,900 이 같이 뜨던 것이 1차 검수의 [심각]이었다.
+   *
+   * 🔴 **이용권 보유자를 따로 안 본다**(`CheckoutSheet` 는 `creditCount === 0` 으로 가린다).
+   *    서버 불변식 때문에 안 봐도 된다 — 묶음을 사면 그 자리에서 한 권이 `payment_status='paid'`
+   *    로 열리고(`confirm-payment`), `free_book_blocker` 의 `has_paid_book` 이 즉시 걸려
+   *    `eligible` 이 참이 될 수 없다. 즉 「이용권 보유 ⇒ paid 책 존재」다(1차 검수 확인).
+   *    그래서 `useCreditBalance` 를 여기 더해 조회·구독을 또 늘리지 않는다.
+   *
+   * ⚠️ **알고 받는 값 셋**(1차 검수 [경고], 감수한다):
+   *    ⑴ 로그인한 사람이 **이미 결제한 책**을 볼 때도 이 훅이 한 번 돈다(잠금이 없어 쓰이지 않는데도).
+   *    ⑵ `freeBook.ts` 에 캐시·in-flight 합치기가 없어, 시트를 처음 열 때 같은 조회가 한 번 더 난다.
+   *    ⑶ 이 훅이 안에서 `useAuth` 를 써서 구독이 하나 는다 — 위 2398~2430 주석의 「시트를 안 여는
+   *       세션에 구독을 얹지 않는다」 규율을 **시트와 무관하게** 깬다. `ensureInFlight` 가 합쳐
+   *       오늘은 무해하지만, 무해함이 정당화는 아니다. 셋 다 BACKLOG.
+   *
+   * 🔴 **402 뒤에는 낡은 값이 남는다**(1차 검수 [경고]). 시트의 `useFreeBookOffer` 는 **별개
+   *    state** 라, `claimFree` 가 402 로 되돌려도 여기 값은 안 바뀐다 — 시트를 닫으면 큰 버튼이
+   *    계속 「끝까지 무료로 보기」다. 좁은 창이다: 서버가 자격을 인정한 뒤 발급에서 거절한 경우뿐이고
+   *    (비로그인 경로는 카카오 왕복에서 페이지가 새로 뜬다) 새로고침하면 사라진다.
+   *    광고 직전이라 시트→부모 콜백을 새로 내는 쪽이 더 위험해 **문서로 못박고 BACKLOG** 로 넘긴다.
+   */
+  const { offer: lockedFreeOffer } = useFreeBookOffer();
+  const lockedFreeFace: 'none' | 'login' | 'free' =
+    authLoading ? 'none'
+    : !isLoggedIn ? 'login'
+    : (typeof lockedFreeOffer === 'object' && lockedFreeOffer.eligible === true) ? 'free'
+    : 'none';
   const saveToLibraryFree = () => {
     void startKakaoForQuickPay(`/story-studio/preview?${QUICK_SAVE_PARAM}=1`).then((ok) => {
       if (!ok) toast({ title: shell.kakaoStartFailedTitle, description: shell.kakaoStartFailedDesc, variant: "destructive" });
@@ -3962,6 +4011,7 @@ const PreviewStory = () => {
                             freeShots={freeShots}
                             onPayClick={() => openPayModal()}
                             onSaveFree={canSaveFree ? saveToLibraryFree : undefined}
+                            freeFace={lockedFreeFace}
                             onRetry={page.imagePrompt ? () => retryPageImage(page.number, page.imagePrompt) : undefined}
                             milliSpot={milli.spotFor(page.number)}
                             milliFound={milli.isFound(page.number)}
@@ -3996,6 +4046,7 @@ const PreviewStory = () => {
                             freeShots={freeShots}
                             onPayClick={() => openPayModal()}
                             onSaveFree={canSaveFree ? saveToLibraryFree : undefined}
+                            freeFace={lockedFreeFace}
                             /* 🔴 조판이 이 값에 비례한다(`bookTypeScale.ts`) — 안 넘기면 리프가 작아질 때
                                   글이 상자를 넘어 스크롤이 생긴다(리프 508에서 2.71% 실측). */
                             leafPx={bookWidth}
@@ -4397,7 +4448,14 @@ const PreviewStory = () => {
                       className="w-full rounded-full h-11 font-extrabold shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
                       onClick={() => openPayModal()}
                     >
-                      {PAYWALL_CTA_ACTION} · {PRICE_LABEL}
+                      {/* 🔴 [2026-10-16 · 1차 검수 심각] 이 버튼은 **패널과 같은 화면에 동시에 뜬다**
+                          (`showUnlockCta` = 무료 그림이 다 끝났고 미결제). 패널만 고쳤더니 비로그인
+                          부모가 한 화면에서 「…끝까지 무료로 보기」와 「전체 동화책 받기 · ₩9,900」을
+                          **같이** 봤다 — 약속이 화면 안에서 모순이었다. 같은 얼굴을 쓴다.
+                          ⚠️ 누르는 곳은 둘 다 `openPayModal()` 로 같다 — 말만 갈리고 길은 하나다. */}
+                      {lockedFreeFace === 'none'
+                        ? <>{PAYWALL_CTA_ACTION} · {PRICE_LABEL}</>
+                        : lockedFreeFace === 'login' ? FREE_BOOK_LOCKED_CTA : FREE_BOOK_CTA}
                     </Button>
                   )}
                 </div>

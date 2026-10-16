@@ -273,6 +273,8 @@ export const TextPage = forwardRef<HTMLDivElement, {
   onPayClick?: () => void;
   /** 결제 없이 책장에 저장(로그인 안 한 초안) — `PaywallCtaPanel.onSaveFree`. */
   onSaveFree?: () => void;
+  /** 🔴 [2026-10-16] 잠긴 화면 큰 버튼이 무엇을 약속하나 — 판정은 `PreviewStory` 가 한다(`PaywallGate.tsx`). */
+  freeFace?: 'none' | 'login' | 'free';
   /**
    * 이 종이 한 장의 폭(px) — **조판이 여기에 비례한다**(`bookTypeScale.ts`).
    * 리프가 창 크기에 따라 576~336px로 움직이는데 글자가 고정이면 작은 창에서 넘친다
@@ -283,7 +285,7 @@ export const TextPage = forwardRef<HTMLDivElement, {
   language?: string;
   /** 쪽 번호의 분모 — 기본 본문 장수(10). 데모처럼 뒤장(속마음 질문 등)까지 한 권으로 세면 그 합을 넘긴다(2026-10-09). */
   pageTotal?: number;
-}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShots, onPayClick, onSaveFree, leafPx, language, pageTotal }, ref) => {
+}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShots, onPayClick, onSaveFree, freeFace, leafPx, language, pageTotal }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   const scale = deskProseScale(leafPx, language);
   return (
@@ -328,6 +330,7 @@ export const TextPage = forwardRef<HTMLDivElement, {
               freeShots={freeShots}
               onPayClick={onPayClick}
               onSaveFree={onSaveFree}
+              freeFace={freeFace}
             />
           </div>
         ) : (
@@ -382,6 +385,8 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   onPayClick?: () => void;
   /** 결제 없이 책장에 저장(로그인 안 한 초안) — `PaywallCtaPanel.onSaveFree`. */
   onSaveFree?: () => void;
+  /** 🔴 [2026-10-16] 잠긴 화면 큰 버튼이 무엇을 약속하나 — 판정은 `PreviewStory` 가 한다(`PaywallGate.tsx`). */
+  freeFace?: 'none' | 'login' | 'free';
   onRetry?: () => void;
   /** 그 책의 언어 (ADR-0052) — ImagePage와 같은 계약. 본문 크기도 이걸 따른다. */
   language?: string;
@@ -396,7 +401,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   onMilliFound?: () => void;
   /** 쪽 번호의 분모 — TextPage와 같은 계약(기본 10). */
   pageTotal?: number;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onSaveFree, onRetry, language, tablet, milliSpot, milliFound, onMilliFound, pageTotal }, ref) => {
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onSaveFree, freeFace, onRetry, language, tablet, milliSpot, milliFound, onMilliFound, pageTotal }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
   const shell = bookShellCopy(language);
   const bodyText = page.content.trim();
@@ -455,6 +460,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
                 freeShots={freeShots}
                 onPayClick={onPayClick}
                 onSaveFree={onSaveFree}
+                freeFace={freeFace}
                 compact
               />
             </div>

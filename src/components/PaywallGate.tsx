@@ -1,7 +1,7 @@
 import { TermsClickNotice } from "@/components/TermsConsent";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
+import { DIGITAL_PRICE_LABEL, FREE_BOOK_CTA, FREE_BOOK_LOCKED_CTA, FREE_BOOK_NEXT_PRICE_NOTE } from "@/lib/checkoutProduct";
 import { PERSONA_UI } from "@/lib/voicePersonas";
 import { isBookTalkEnabled } from "@/lib/bookTalkFlag";
 import { TALK_SLOTS } from "@/lib/storyConstants";
@@ -112,6 +112,7 @@ export const PaywallCtaPanel = ({
   onSaveFree,
   compact,
   freeShots,
+  freeFace = 'none',
 }: {
   /** «○○에게 마음을 물어봐요»에만 쓴다 — 말풍선 호칭으로 되살리지 말 것(MON-P0-001) */
   authorName?: string;
@@ -126,6 +127,18 @@ export const PaywallCtaPanel = ({
   onSaveFree?: () => void;
   freeShots?: readonly { page: number; url: string }[];
   compact?: boolean;
+  /**
+   * 🔴 [2026-10-16] 큰 버튼이 **무엇을 약속하나**. 세 얼굴이다 — 부모마다 참인 말이 다르다.
+   *  · `'none'`  결제를 말한다. 로그인했는데 **이미 무료를 썼거나**, 자격을 **모를 때**(조회 실패).
+   *              🔴 못 지킬 약속을 안 한다 — 누르면 402 로 되돌려야 하는 자리를 만들지 않는다.
+   *  · `'login'` 비로그인. **낙관적 약속**이다(자격 축이 계정이라 로그인 전엔 서버가 못 답한다).
+   *              제품이 이미 같은 결정을 했다 — 시트의 카카오 버튼이 그렇게 동작한다(ADR-0068).
+   *              받을 수 없는 계정이면 로그인 뒤 402 로 결제 화면으로 되돌아간다.
+   *  · `'free'`  로그인 + 서버가 **명시로** 자격을 인정. 「카카오로 로그인하고」를 뺀다.
+   * ⚠️ 판정은 여기서 하지 않는다 — `PreviewStory` 가 한 번 계산해 넘긴다(패널이 두 번 그려지므로
+   *    여기서 훅을 부르면 자격 조회가 두 번 나간다).
+   */
+  freeFace?: 'none' | 'login' | 'free';
 }) => {
   const lockedCount = lockedPageNumbers(freePages, totalPages).length;
   const shots = (freeShots ?? []).filter((s) => !!s?.url);
@@ -216,10 +229,28 @@ export const PaywallCtaPanel = ({
             <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
           </span>
           {/* [2026-10-11 브랜드 패널 3차] 버튼에 아이 이름 — «이미 내 아이 책»을 버튼에서 한 번 더. 결제 시트 타이틀과 같은 낱말(PAYWALL_CTA_ACTION)은 그대로 둔다. */}
-          {authorName?.trim() ? `${who}의 ` : ""}{PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
+          {/* 🔴 [2026-10-16 편집장 · Aside 로그아웃 실화면] 무료 자격이 있으면 **큰 버튼이 무료를
+              말한다.** 종전엔 여기가 「○○의 전체 동화책 받기 · ₩9,900」 하나뿐이라, 첫 권 무료
+              약속을 보려면 **그 ₩9,900 버튼을 눌러 결제 시트까지 들어가야** 했다.
+              ⚠️ 라벨만 바꾸고 **하는 일은 그대로**다(`onPayClick`). 잠긴 화면에서 바로 카카오로
+                 보내면 **약관 고지·어른 확인을 건너뛴다** — 라벨 한 줄이 아니라 법정 고지 경로를
+                 옮기는 일이라 따로 판정받는다.
+              🔴 [1차 검수 정정] 초판 주석은 「`onPayClick` = 시트 열기」라고 **단정**했는데 틀렸다 —
+                 비로그인에서 `openPayModal` 은 **두 갈래**다(`PreviewStory.tsx:2552·2557`):
+                   · 초안 책(quickDraft)     → 시트가 `loginFirst` 로 뜬다(시트 카카오 버튼과 일관)
+                   · `/preview/:id` 저장된 책 → **`/login?returnTo=…`** 로 간다(일반 로그인 화면)
+                 둘 다 약관 고지는 지켜진다(`Login.tsx` 에도 `TermsClickNotice` 가 있다). 다만 뒤쪽은
+                 무료 문구가 없는 화면에 떨어지므로, 실착지는 사람이 확인한다(`PLAYTEST-QUEUE`). */}
+          {freeFace === 'none'
+            ? <>{authorName?.trim() ? `${who}의 ` : ""}{PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}</>
+            : freeFace === 'login' ? FREE_BOOK_LOCKED_CTA : FREE_BOOK_CTA}
         </Button>
         <span className="text-[13px] font-semibold text-muted-foreground break-keep">
-          한 번 결제 · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관 · 할머니·할아버지께도 보내기
+          {/* 🔴 무료 얼굴에서는 **가격을 여기로 내린다**(편집장 «가격은 작게 아래로»). 「한 번 결제」도
+              쓸 수 없다 — 이 책에는 결제가 없다. 다음 책의 값으로만 말한다. */}
+          {freeFace === 'none'
+            ? <>한 번 결제 · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관 · 할머니·할아버지께도 보내기</>
+            : <>{FREE_BOOK_NEXT_PRICE_NOTE(DIGITAL_PRICE_LABEL)} · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관</>}
         </span>
       </div>
       {onSaveFree && (
