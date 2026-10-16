@@ -1340,7 +1340,14 @@
    🔴 [2026-10-15 편집장 «실제 화면이에요 좀만 더 위에 0.5cm»] 96dpi 기준 1cm ≈ 37.8px 이라
       0.5cm ≈ **19px**. 칸 위 여백에서 그만큼 뺀다(18 → 0, 모자란 1px 은 띠 경계에 붙는 것을
       피하려고 남긴다). 이름표가 첫 자식이라 칸 전체가 같이 올라간다 — 아래 걸음·시연도 19px 위다. */
-.qh-page .qh-l10-demosec { background: var(--qh-night2); padding-top: 0; padding-bottom: 28px; }
+/* 🔴 [2026-10-15 정정] 위 「0.5cm 위로」가 **적용된 적이 없다.** `.qh-page .qh-l10-demosec` 는
+   클래스 둘(0,2,0)이고 995줄 `.qh-page .qh-l10s.qh-sec { padding: 40px 0 }` 은 셋(0,3,0) 이라
+   특이도에서 졌다 — 실측 `padding-top` 이 의도 0px 인데 **40px**(데스크탑은 17px 의도에 64px)이었다.
+   내가 「19px 올렸다」고 보고한 것은 거짓이었다. `.qh-sec` 를 붙여 (0,3,0) 으로 맞추고 **뒤에 오므로**
+   이긴다. 값도 실제값 기준으로 다시 센다 — 40−19=**21**, 64−19=**45**(0 으로 두면 40px 이 올라가
+   편집장이 말한 0.5cm 를 두 배 넘긴다).
+   🔴 [2026-10-15 편집장 «하단이랑 채팅 데모랑도 너무 가까워»] 아래 여백 40 → **56**(실측 39px 여백). */
+.qh-page .qh-l10-demosec.qh-sec { background: var(--qh-night2); padding-top: 21px; padding-bottom: 56px; }
 .qh-page .qh-l10-demosec .qh-h2 { margin-bottom: 12px; }
 .qh-page .qh-l10-demosec .qh-h2 .qh-ln:last-child { color: var(--qh-gold); }
 /* 🔴 [2026-10-15 편집장 «데스크탑은 더 키워도 되잖아»] **1286줄의 520px 모자를 벗긴다.**
@@ -1350,8 +1357,8 @@
       액자 안의 액자가 되고, 폰에서 좌우 20px 을 공짜로 잃는다(접히는 선 싸움에서 그게 크다). */
 .qh-page .qh-l10-demosec .qh-l10-demo { max-width: none; width: 100%; margin: 0 auto; }
 @media (min-width: 1024px) {
-  /* 데스크탑도 같은 0.5cm(19px): 36 → 17. */
-  .qh-page .qh-l10-demosec { padding-top: 17px; padding-bottom: 64px; }
+  /* 데스크탑도 같은 0.5cm(19px) — 실제값 64 기준: 64 → **45**. 아래는 64 → 80(데모가 칸 끝에 붙었다). */
+  .qh-page .qh-l10-demosec.qh-sec { padding-top: 45px; padding-bottom: 80px; }
   .qh-page .qh-l10-demosec .qh-h2 { margin-bottom: 20px; }
   /* 칸 밖(히어로·버튼)은 1040px 틀을 쓰지만, 시연은 **제 폭을 다 쓰게** 둔다. */
   .qh-page .qh-l10-demosec .qh-wrap { max-width: 1140px; }
@@ -1362,8 +1369,13 @@
    위아래로 빈 밤하늘이 남았다. 높이를 **내용에 맞게** 풀고, 대신 아래 시연 칸이 접히는 선 위로
    **올라오게** 한다 — 광고 퍼널에서 가장 크게 새던 구간이 「첫 화면 → 다음 칸」이다.
    ⚠️ 기본 `.qh-hero` 는 옛 가치 랜딩(`?lp=a`)과 공유라 **거기는 안 건드린다** — 이 표식에만 준다. */
+/* 🔴 [2026-10-15 편집장 «데스크탑 히어로 섹션 높이가 너무 작아»] 위에서 `min-height: 0` 으로 푼 것이
+   **너무 멀리 갔다** — 840px(100vh−60) → 실측 **590px**. 되돌리지 않고 가운데로 둔다: 700px.
+   ⚠️ 고정 700px 이 아니라 `min(700px, 100vh − 160px)` 인 이유 = 1366×768 노트북에서 700px 은
+      첫 화면을 거의 다 먹어 **아래 시연 칸이 다시 접히는 선 밑으로 내려간다**(이 개편의 목적이
+      바로 그걸 올린 것이다). 짧은 화면에서는 같이 줄어 시연이 계속 보인다 — 900 에서 700, 768 에서 608. */
 @media (min-width: 1024px) {
-  .qh-page .qh-l10-hero { min-height: 0; padding-top: 36px; padding-bottom: 36px; }
+  .qh-page .qh-l10-hero { min-height: min(700px, calc(100vh - 160px)); padding-top: 36px; padding-bottom: 36px; }
 }
 
 /* ───── [2026-10-15 편집장 «이 섹션 UI 자체도 — 톤앤매너 + 토스 스타일 직관성»] 시연 칸 재단장 ─────
@@ -1415,7 +1427,21 @@
    숫자 동그라미 + 금빛 그림자). 면은 그 위에 얹은 군더더기였다.
    ⚠️ 면이 사라지면 글줄이 띠에 먹힐 수 있어 **글자는 흰색 semibold 그대로 둔다**(색은 안 낮춘다).
    덤: 폰에서 칸이 ~36px 짧아져 시연이 그만큼 접히는 선 쪽으로 올라온다. */
-.qh-page .qh-l10-steps { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+/* 🔴 [2026-10-15 편집장] 모바일 세 걸음 — 지시가 두 번 왔고 **뒤엣것이 이긴다.**
+   ⑴ «중앙에 없고» 를 받고 내가 `width: fit-content` + `margin-inline: auto` 로 **가운데** 세웠는데,
+      편집장이 «모바일에서 1,2,3 왼쪽으로 align 되어야 해» 로 **되돌렸다.** 왼쪽 정렬이 정본이다.
+      ⚠️ 되돌릴 일이 생기면 가운데 안을 다시 꺼내지 말고 **이 줄을 되돌린다** — 재론 금지.
+   ⑵ 걸음 **사이** 간격 9 → 15px (편집장 «서로 좀만 거리를 두자»).
+   ⑶ 걸음과 **아래 시연** 사이 14 → **28px** (편집장 «3 밑에 채팅 데모랑 너무 가까워 2배로 늘려»).
+      실측으로 그 자리가 정확히 이 `margin-bottom` 이었다(3번 아래끝 760 → 시연 774 = 14px). */
+/* 🔴 [2026-10-16 편집장 «모바일에서 「밀리가 영어로 묻고」 섹션에 1,2,3 없애고»] 폰에서는 **안 그린다.**
+   경위: 10-15 에 세 걸음을 «보기 전에 무엇을 볼지 알려 준다»로 넣었는데, 폰에서는 그 셋이 차지한
+   높이만큼 **시연 자체가 접히는 선 밑으로 밀렸다** — 설명이 실물을 가린 셈이다. 데스크탑은 가로로
+   셋이 나란히 서서 높이를 거의 안 먹으므로 **그대로 둔다**(아래 1024px 블록).
+   ⚠️ `display: none` 이라 **읽기 도구에도 안 걸린다** — 폰에서 글만 남기는 것보다 깨끗하다.
+   ⚠️ 아래 모바일 간격(gap 15px · margin-bottom 28px)은 **데스크탑이 안 쓴다**(제 블록에서 덮는다).
+      되살릴 때 그 값들이 그대로 있어야 하므로 지우지 않고 남겨 둔다. */
+.qh-page .qh-l10-steps { display: none; list-style: none; margin: 0 0 28px; padding: 0; flex-direction: column; gap: 15px; }
 .qh-page .qh-l10-steps li {
   display: flex; align-items: center; gap: 10px;
   font-size: 16.5px; font-weight: 600; line-height: 1.4; color: #fff; word-break: keep-all; text-align: left;
@@ -1432,7 +1458,10 @@
      서는 순간 이미 «세 걸음»으로 읽혀서, 면이 더해지면 **버튼처럼 보여** 누르려 든다.
      ⚠️ `flex: 1 1 0`(같은 폭 세 칸)도 함께 걷는다 — 면이 없는데 폭만 같으면 글자 사이가
         제멋대로 벌어져 오히려 «따로 노는 세 줄»이 된다. 내용 폭 + 좁은 간격으로 묶는다. */
-  .qh-page .qh-l10-steps { flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 26px; }
+  /* 🔴 [2026-10-15 편집장 «데스크탑도 1,2,3 밑에 채팅 데모 사이 공백 2배로»] 26 → 52px.
+     모바일(14 → 28)과 **같은 지시의 데스크탑 판**이다 — 실측으로 그 자리가 이 margin-bottom 이었다. */
+  /* 🔴 폰에서는 `display: none` 이므로 **데스크탑에서 다시 켠다**(위 블록 참조). */
+  .qh-page .qh-l10-steps { display: flex; flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 52px; }
   .qh-page .qh-l10-steps li { flex: 0 0 auto; gap: 9px; }
 }
 

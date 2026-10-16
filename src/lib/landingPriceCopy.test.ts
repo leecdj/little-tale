@@ -354,6 +354,28 @@ test("🔴 [내용] 돌아온 부모용 문구는 무료를 말하지 않는다 
     for (const v of valuesOf(src, "priceTitlePaid")) {
       assert.ok(!/받으셨|you.?ve had/i.test(v), `${name}.priceTitlePaid 가 「받으셨어요」라고 말한다 — 산 사람에게 거짓이다`);
     }
+    /* 🔴 [2026-10-15 편집장 판정 1-ㄱ·2-ㄱ] **랜딩에는 「이 책」이 없다** — 아직 아무것도 안
+       만들었으므로 화면에 없는 것을 가리키는 지시어다. 두 자리에서 금지한다:
+         · `priceTitlePaid`  — 돈 낸 부모 제목 (판정 1-ㄱ)
+         · `priceLineUsed`   — used·paid **공용** 값 줄 (판정 2-ㄱ)
+       🔴 **`priceTitleUsed`·`priceBodyUsed` 는 일부러 뺐다.** 편집장이 판정 3-ㄱ로 ② 얼굴의
+          「이 책부터 결제」를 **유지**했다 — 무료 한 권을 이미 쓴 부모에게는 지금 만들 그 책부터
+          값이 붙으니 **참**이다. 전부 금지하면 그 판정을 자[尺]가 조용히 뒤집는다.
+       ⚠️ 두 랜딩 다 본다 — `questCopy`(QuestHome) 와 `EnglishLanding`. 한쪽만 재면 다른 쪽이
+          옛말로 남는다(C33 · 이 리포가 세 번 물린 축). */
+    /* ⚠️ 🔴 **두 소스의 키가 다르다** — `questCopy` 에는 `priceLineUsed` 가 없다(그쪽 공용 본문은
+       `priceBodyUsed` 이고 거기서는 「이 책부터」가 **참**이라 금지 대상이 아니다). 초판이 두
+       소스에 같은 목록을 돌려 `valuesOf` 의 **「0건이 됐다」 가드에 걸렸다** — 그 가드가 아니었으면
+       questCopy 쪽 단정이 조용히 사라진 채 초록이었다. 위 `keys` 와 교집합만 잰다. */
+    const noThisBook = ["priceTitlePaid", "priceLineUsed"].filter((k) => (keys as readonly string[]).includes(k));
+    assert.ok(noThisBook.length > 0, `${name}: 「이 책부터」 금칙이 잴 키가 하나도 없다 — 키 이름이 바뀌었다`);
+    for (const key of noThisBook) {
+      for (const v of valuesOf(src, key)) {
+        assert.ok(!/이 책부터|from this one/i.test(v),
+          `${name}.${key} 가 「이 책부터」라고 말한다 — 랜딩에는 「이 책」이 없다(판정 1-ㄱ·2-ㄱ). ` +
+          `「이 책부터」가 허용되는 자리는 priceTitleUsed·priceBodyUsed 뿐이다: ${v.slice(0, 60)}`);
+      }
+    }
   }
 });
 

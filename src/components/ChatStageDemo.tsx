@@ -56,8 +56,8 @@ const SCRIPT: Record<DemoLang, readonly (readonly Step[])[]> = {
       {
         kind: 'cards',
         options: [
-          { id: 'magic.explore.0.a', label: '🤫 살금살금 다가가자!' },
-          { id: 'magic.explore.0.b', label: '📣 괜찮니~? 물어보자!' },
+          { id: 'magic.explore.0.a', label: '살금살금 다가가자!' },
+          { id: 'magic.explore.0.b', label: '괜찮니? 물어보자!' },
         ],
       },
       { kind: 'pick' },
@@ -69,8 +69,8 @@ const SCRIPT: Record<DemoLang, readonly (readonly Step[])[]> = {
       {
         kind: 'cards',
         options: [
-          { id: 'magic.goal.0', label: '⭐ 꺼진 아기 별을 켜 주자!' },
-          { id: 'magic.goal.1', label: '🧚 우는 요정을 웃게 하자!' },
+          { id: 'magic.goal.0', label: '아기 별을 켜 주자!' },
+          { id: 'magic.goal.1', label: '요정을 웃게 하자!' },
         ],
       },
       { kind: 'pick' },
@@ -84,8 +84,8 @@ const SCRIPT: Record<DemoLang, readonly (readonly Step[])[]> = {
       {
         kind: 'cards',
         options: [
-          { id: 'magic.explore.0.a', label: "🤫 Let's tiptoe closer!" },
-          { id: 'magic.explore.0.b', label: "📣 Let's ask, are you okay?" },
+          { id: 'magic.explore.0.a', label: "Let's tiptoe closer" },
+          { id: 'magic.explore.0.b', label: "Let's say hello" },
         ],
       },
       { kind: 'pick' },
@@ -97,8 +97,8 @@ const SCRIPT: Record<DemoLang, readonly (readonly Step[])[]> = {
       {
         kind: 'cards',
         options: [
-          { id: 'magic.goal.0', label: "⭐ Let's light up the baby star!" },
-          { id: 'magic.goal.1', label: "🧚 Let's make the fairy smile!" },
+          { id: 'magic.goal.0', label: "Light up the star" },
+          { id: 'magic.goal.1', label: "Make the fairy smile" },
         ],
       },
       { kind: 'pick' },
@@ -243,27 +243,51 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
             )}
           </div>
           {/* 선택 카드 판 — 상자 아래쪽에 **늘** 서 있다(편집장 2026-10-08 「항상 있도록, 빈 공간 없어 보이게」).
-              질문이 바뀌면 그 질문의 카드로 갈리고(`key`), 아이가 고르는 순간 한 장이 들린다. */}
+              질문이 바뀌면 그 질문의 카드로 갈리고(`key`), 아이가 고르는 순간 한 장이 들린다.
+              🔴 [2026-10-16 편집장 «2개 카드 선택 뒤에 투명 배지 없애고»] 판의 **면을 걷는다** —
+              `bg-white/35` · `backdrop-blur-sm` · `ring-1 ring-white/60`. 카드가 저마다 제 면을
+              갖고 있어서 그 뒤의 반투명 판은 **액자 안의 액자**였다(편집장이 「하얀 선」이라 부른 것이
+              이 판의 `ring-white/60` 이다). 자리잡기(`absolute`·`grid`)만 남긴다. */}
           <div
             key={`cards-${lang}-${q}`}
-            className="absolute inset-x-[3%] bottom-[3%] grid grid-cols-2 gap-2.5 rounded-[18px] bg-white/35 p-2.5 backdrop-blur-sm ring-1 ring-white/60 animate-fade-in"
+            className="absolute inset-x-[3%] bottom-[3%] grid grid-cols-2 gap-2.5 animate-fade-in"
           >
           {cards?.options.map((opt, j) => {
             const chosen = !!pickedStep && j === 0;
             const other = !!pickedStep && j !== 0;
+            /* 🔴 [2026-10-16 편집장 «카드 선택됐다고 카드가 더 커질 필요 없고 · 저렇게 하얀 선 없고»]
+               ⑴ **흰 테두리 삭제** — 종전 `bg-white p-1.5` 가 그림 둘레에 6px 흰 띠를 둘렀다.
+                  그림이 카드 모서리까지 꽉 차고(`overflow-hidden`), 글만 아래에 앉는다.
+               ⑵ **크기 변화 삭제** — `other` 의 `scale-[.96]` 을 걷는다. 고른 쪽이 커 보이던 것은
+                  사실 **안 고른 쪽이 줄어든** 것이었다. 크기 대신 **밝기**로 가른다 — 글자 크기가
+                  춤추지 않아 읽기가 편하다.
+               ⚠️ `-translate-y-1`(살짝 들림)은 남긴다 — 크기가 아니라 **위치**고, 「골랐다」를
+                  말하는 가장 조용한 신호다. 테두리(`ring-primary`)와 체크 배지는 그대로.
+               ⚠️ 이 주석은 `return (` **밖**에 둔다 — 안에 JSX 주석 컨테이너로 넣으면 `<div>` 와
+                  **형제 표현식**이 되어 JSX 가 깨진다(2026-10-16 실제로 깨뜨렸다).
+               ⚠️ 그리고 블록 주석 안에 JSX 주석의 **닫는 기호를 글자로 적지 않는다** — 그 두 글자가
+                  이 주석을 거기서 닫아 버린다(같은 날 두 번째로 깨뜨린 원인이다).
+               🔴 [2026-10-16 편집장 «아니 더 지저분해졌어»] 내가 넣은 `overflow-hidden` 이 **체크
+                  배지를 잘라먹고 있었다**(배지는 `-right-2 -top-2` 로 카드 **밖**에 뜬다). 흰 매트를
+                  없애려고 쓴 건데 엉뚱한 것을 같이 잘랐다. ⇒ `overflow-hidden` 을 걷고 **그림에
+                  직접** 위쪽 둥근 모서리를, 글줄에 아래쪽 모서리를 준다. 배지는 다시 온전히 보인다.
+               🔴 [편집장 «텍스트 카드 안에 들어간 크기는 다 똑같아야 해 · 1줄로»] 글줄을
+                  `whitespace-nowrap` + `leading-none` 고정 크기로 둔다. 두 장의 글이 길이가 달라
+                  한쪽만 두 줄이 되면 카드 높이가 갈려 «지저분»해진다. 라벨은 **한 줄에 들어가는
+                  길이로 줄여 뒀다**(아래 SCRIPT) — 길어지면 넘치므로 라벨을 고칠 때 폭을 재야 한다. */
             return (
               <div
                 key={opt.id}
                 className={cn(
-                  'relative rounded-[16px] bg-white p-1.5 shadow-[0_6px_18px_rgba(40,20,70,.16)] transition-all duration-300 ease-out',
+                  'relative rounded-[16px] bg-card shadow-[0_6px_18px_rgba(40,20,70,.16)] transition-all duration-300 ease-out',
                   chosen && '-translate-y-1 ring-[3px] ring-primary shadow-[0_10px_24px_hsl(12_80%_55%/.4)]',
-                  other && 'scale-[.96]',
+                  other && 'opacity-60',
                 )}
               >
-                <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-[11px] object-cover" />
+                <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-t-[16px] object-cover" />
                 <span
                   className={cn(
-                    'mt-1.5 block rounded-lg px-1 py-1.5 text-center text-[12.5px] font-bold leading-snug break-keep transition-colors duration-300',
+                    'block rounded-b-[16px] px-1 py-2 text-center text-[12px] font-bold leading-none whitespace-nowrap transition-colors duration-300',
                     chosen ? 'bg-primary text-primary-foreground' : 'bg-peach/25 text-foreground',
                   )}
                 >
@@ -312,8 +336,15 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
                         className={cn(
                           'relative rounded-[20px] bg-white p-2 transition-all duration-300 ease-out',
                           'shadow-[0_8px_22px_rgba(40,20,70,.22)]',
-                          chosen && '-translate-y-1.5 scale-[1.03] ring-4 ring-primary shadow-[0_14px_30px_hsl(12_80%_55%/.45)]',
-                          other && 'scale-[.95]',
+                          /* 🔴 [2026-10-16 편집장 «데스크탑은 선택했을 때 카드 크기가 커지는 것만 수정»]
+                             폰과 **같은 처방**: 크기를 건드리지 않고 **밝기**로 가른다.
+                             `scale-[1.03]`(고른 쪽 확대)과 `scale-[.95]`(안 고른 쪽 축소)를 **둘 다** 걷는다 —
+                             둘 중 하나만 남기면 두 장의 크기가 여전히 달라 「커졌다」로 읽힌다.
+                             ⚠️ 지시는 「커지는 것만」이지만 축소도 같이 걷은 이유가 이것이다.
+                             들림(`-translate-y-1.5`)·테두리·그림자는 **그대로** — 크기가 아니다.
+                             ⚠️ 흰 매트(`p-2`)와 라벨 줄바꿈은 **안 건드렸다** — 지시는 크기 하나였다. */
+                          chosen && '-translate-y-1.5 ring-4 ring-primary shadow-[0_14px_30px_hsl(12_80%_55%/.45)]',
+                          other && 'opacity-60',
                         )}
                       >
                         <img src={choiceCardSrc(opt.id)} alt="" loading="lazy" className="block w-full aspect-[4/3] rounded-[14px] object-cover" />

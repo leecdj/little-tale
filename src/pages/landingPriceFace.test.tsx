@@ -63,7 +63,16 @@ describe("본 주소의 기본 랜딩이 세 부모에게 다른 진실을 말�
     renderAt("used");
     expect(screen.queryByText(/첫 권은 끝까지 무료예요/)).toBeNull();
     expect(screen.getAllByText(/한 권은 이미 받으셨어요/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/이 책부터 한 권/).length).toBeGreaterThan(0);
+    /* 🔴 [2026-10-15 판정 2-ㄱ] 값 줄에서 「이 책부터」를 걷었다(랜딩에는 「이 책」이 없다).
+       종전 관측점 `/이 책부터 한 권/` 은 그 글자에 묶여 있었다 — **지키려던 것은 글자가 아니라
+       「default 줄이 아니라 used 줄이 그려졌나」**이므로, 두 줄을 가르는 것으로 다시 잰다.
+       default = 「**다음 책부터** 한 권 …」 · used·paid = 「한 권 …」. */
+    const usedLine = document.querySelector('.qh-l10-price-line')!.textContent ?? "";
+    expect(usedLine).toMatch(/한 권 ₩/);           // 줄이 실제로 그려졌다(빈 줄이면 아래가 공짜 초록)
+    expect(usedLine).not.toMatch(/다음 책/);        // default 줄이 아니다
+    expect(usedLine).not.toMatch(/이 책부터/);      // 판정 2-ㄱ 이 되돌아오지 않았다
+    /* 제목의 「이 책부터 결제」는 **유지**가 판정이다(3-ㄱ) — 그 자리에서는 참이다. */
+    expect(screen.getAllByText(/이 책부터 결제/).length).toBeGreaterThan(0);
     /* CTA 캡션도 같이 바뀐다 — 안 그러면 제목만 고치고 캡션에 거짓이 남는다. */
     expect(screen.queryByText(/끝까지 다 열려요 · 카드 등록 없이/)).toBeNull();
     /* 🔴 **라벨도 본다**(2026-10-15 검수 [경고]) — 종전엔 캡션만 봐서, 라벨이 돌아온 부모에게
@@ -92,16 +101,22 @@ describe("본 주소의 기본 랜딩이 세 부모에게 다른 진실을 말�
     expect(screen.queryByText(/첫 권은 끝까지 무료예요/)).toBeNull();
     /* 🔴 받은 적이 없다 — 샀다. 이 거짓이 가장 비싸다(이미 돈을 낸 사람이 듣는 말이다). */
     expect(screen.queryByText(/한 권은 이미 받으셨어요/)).toBeNull();
-    expect(screen.getAllByText(/이 책부터 한 권씩이에요/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/이 책부터 한 권/).length).toBeGreaterThan(0);
-    /* 🔴 시점이 **하나**다 — 「다음 책」과 「이 책부터」가 섞이지 않는다(편집장 2026-10-15).
+    /* 🔴 [2026-10-15 판정 1-ㄱ] 「이 책부터 한 권씩이에요」 → 「**필요할 때** 한 권씩이에요」. */
+    expect(screen.getAllByText(/필요할 때 한 권씩이에요/).length).toBeGreaterThan(0);
+    /* 🔴 시점이 **하나**다 — 돈을 낸 부모에게 「다음 책」은 거짓이다(그는 **이** 책에 값을 낸다).
        ⚠️ **가격 절 안에서만** 본다 — FAQ 는 얼굴과 무관하게 「다음 책부터 ₩9,900」을 말하고
           그건 참이다. 화면 전체를 보면 그 참된 문장에 걸려 빨개진다(초판이 그랬다). */
     const sec = document.querySelector('[data-seen="price"]')!;
     /* ⚠️ 절 **전체**를 보면 안 된다 — 그 안에 FAQ 가 들어 있고, FAQ 의 「다음 책부터 ₩9,900」은
        얼굴과 무관하게 **참**이다. 시점이 섞이면 안 되는 것은 **제목과 가격 줄**이다. */
-    const claim = [sec.querySelector('.qh-h2')?.textContent, sec.querySelector('.qh-l10-price-line')?.textContent].join(" ");
-    expect(claim).not.toMatch(/다음 책/);
-    expect(claim).toMatch(/이 책부터/);
+    const title = sec.querySelector('.qh-h2')?.textContent ?? "";
+    const line = sec.querySelector('.qh-l10-price-line')?.textContent ?? "";
+    /* 🔴 종전엔 `toMatch(/이 책부터/)` 가 양(陽)의 단정이었는데 **그 글자를 걷었다.** 음(陰)만
+       남기면 제목·줄이 통째로 사라져도 초록이다(공짜 초록 — C28 의 그 함정). 그래서 둘이
+       **실제로 그려졌는지**를 양으로 먼저 잡고, 그 위에 시점 금칙을 건다. */
+    expect(title).toMatch(/필요할 때 한 권씩이에요/);
+    expect(line).toMatch(/한 권 ₩/);
+    expect(`${title} ${line}`).not.toMatch(/다음 책/);
+    expect(line).not.toMatch(/이 책부터/);
   });
 });
