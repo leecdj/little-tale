@@ -93,6 +93,7 @@
 - [ADR-0066](0066-the-planner-writes-behind-a-second-gate.md) — 플래너는 **두 번째 관문** 뒤에서 쓴다(`is_admin_human()` = 이메일만, service_role 불통과) · SECURITY DEFINER 쓰기 함수 0개, **RLS 정책만**이 막는다 · `assert_admin()`이 자기 마이그레이션에서 금지한 「쓰기 함수 추가」를 피한 길
 - [ADR-0067](0067-a-parent-can-get-tonights-book-in-a-minute.md) — 부모는 1분 만에 오늘 밤 책을 받는다 · 입구 둘(A 부모 준비 · B 아이와 함께) · A는 무료 5장 뒤 결제
 - [ADR-0068](0068-one-free-book-per-account.md) — 계정 하나당 한 권은 끝까지 무료 · 권한은 서버가 쥐고 상한은 기본키가 강제한다 · 이용권 표 재사용 기각(환불 산식)
+- [ADR-0069](0069-meta-pixel-behind-one-switch-with-a-seven-day-notice.md) — 메타 픽셀을 **스위치 하나**(픽셀·문구·링크·시행일) 뒤에 두고 처리방침은 7일 전 예고 후 시행 · 허용 목록으로 책 주소 차단 · 동의 배너 기각(A안)
 
 ## 대체된 결정 (superseded)
 

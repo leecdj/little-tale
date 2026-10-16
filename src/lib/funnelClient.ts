@@ -17,6 +17,10 @@ import { isInternalDevice, isInternalSession, isNonProductionHost } from '@/lib/
  */
 
 import { isAutomatedVisitor } from './automatedVisitor';
+/* 🔴 `metaPixel.ts` 는 이 파일에서 `ClientFunnelStage` 를 **`import type`** 으로만 가져간다 —
+   타입은 컴파일에 지워지므로 **런타임 순환이 생기지 않는다.** 값으로 가져가면 순환이 되어
+   평가 순서에 따라 `undefined` 가 될 수 있다(A3 에서 겪은 그 함정). 그 파일을 고칠 때 확인할 것. */
+import { trackMetaStage } from './metaPixel';
 import { isPaidAdTag, AD_NO_CLICK_TAG } from './sourceFunnel';
 
 /** 프런트가 보고하는 단계 — 서버 화이트리스트(`_shared/clientFunnelStages.ts`)와 같아야 한다. */
@@ -392,7 +396,9 @@ const REF_KEY = 'funnel_ref';
  * 개인을 추적하는 게 아니라 **카운터를 광고별로 쪼개는 것**이다.
  * `landing_view` 하나를 세던 것을 `landing_view__insta` / `landing_view__kakao`로 나눠 셀 뿐,
  * "누가 어디서 왔다"는 어디에도 저장되지 않는다. 저장되는 행은 여전히 `(날짜, 단계, 숫자)`다.
- * 그래서 처리방침의 "추적 도구 미사용"(PrivacyPolicy.tsx:92)과 충돌하지 않는다 —
+ * 🔴 [2026-10-16 정정] 종전엔 처리방침의 "추적 도구 미사용"과 충돌하지 않는다고 적었다.
+ * 그 문구는 **메타 픽셀 설치로 없어졌고**, 인용한 줄 번호도 이미 낡아 있었다. 그래도 이 설계의
+ * 존립 근거는 그대로다 —
  * 쿠키도 기기 식별자도 심지 않는다.
  *
  * ## 왜 이렇게까지 좁게 정제하나
@@ -535,6 +541,23 @@ export function trackFunnel(stage: ClientFunnelStage, dedupKey?: string): void {
       /* 운영자 계정 세션이면 보내지 않고 기기에 표식을 남긴다(이후 익명 방문도 안 센다) — 판정은 `internalAccount.ts`.
          이 파일은 식별자를 다루지 않는다(PII 0 계약 — `clientFunnelWiring.test.ts`). */
       if (await isInternalSession()) return;
+      /**
+       * 🔴 [2026-10-16 · 메타 픽셀] 광고 최적화 신호를 **여기서** 함께 쏜다.
+       *
+       * 이 한 줄의 **자리가 계약이다.** 위의 가드 다섯(봇 · 내부 기기 · 로컬/프리뷰 ·
+       * 세션 1회 · 내부 **계정**)을 전부 통과한 뒤라야 한다. 특히 바로 윗줄
+       * `await isInternalSession()` **뒤**여야 내부 계정의 행동이 메타로 새지 않는다 —
+       * 그 판정만 async 라 위로 올리면 조용히 샌다. `metaPixelWiring.test.ts` 가 순서를 쥔다.
+       *
+       * 호출부마다 달지 않은 이유: 그러면 이 다섯을 **다시 구현**해야 하고 두 곳이 어긋난다
+       * (C27·C33 — 이 리포가 세 번 물린 축). 보내는 것은 **표준 이벤트 이름 하나**뿐이고
+       * 단계 이름·식별자·아이 정보는 **아무것도 싣지 않는다**(`metaPixel.ts` 참조).
+       */
+      /* 🔴 [1차 검수] `try/catch` 가 **필수**다. 이 호출은 정본 퍼널 전송 **앞**에 있어서,
+         광고차단기나 확장 프로그램이 `fbq` 를 깨뜨려 던지면 **우리 카운터까지 막힌다** —
+         게다가 아래 `.catch` 가 세션 1회 키를 지워 매번 재시도한다. 이 파일 머리의
+         「본 흐름 불가침」 계약 위반이었다. 광고 신호 하나가 정본을 볼모로 잡지 않는다. */
+      try { trackMetaStage(stage); } catch { /* 광고 신호는 실패해도 본 흐름을 막지 않는다 */ }
       /**
        * [차원화 2026-08-04] 옛 코드는 `landing_view__insta`처럼 **단계 이름에 출처를
        * 이어 붙여** 보냈다. 파서가 `__`를 하나만 읽으므로 유입경로와 실험군을 동시에

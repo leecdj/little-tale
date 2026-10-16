@@ -26,6 +26,32 @@
 
 ## 🔥 NOW (≤5 — 이번 주)
 
+- [ ] **[광고] 메타 픽셀 — 코드 끝 · `off` 로 머지 · 시행일 2026-10-23 에 켠다** — **[신규 2026-10-16 · ADR-0069]**
+  `VITE_META_PIXEL` **스위치 하나**가 픽셀·두 랜딩 신뢰 문구·푸터 고지 링크·처리방침 행태정보 절·
+  법정 시행일을 함께 가른다(기본 꺼짐). 처리방침 제13조의 「변경 7일 전 공지」를 지키려고
+  **오늘 예고만 게시**하고 광고 4일 시험이 끝난 뒤 켠다. 켜는 날 사람 몫 = [`PLAYTEST-QUEUE`](PLAYTEST-QUEUE.md).
+  🔴 **알고 받는 대가 둘**: ⑴`together_book_ready`·`paywall_shown`·`checkout_opened` 는 전부
+  **책 식별자가 든 주소**에서 발사돼 허용 목록에 막힌다 → **메타에 0건**(남는 것 = PageView·Lead·
+  /quick ViewContent·Purchase) ⑵켜는 날 `LEGAL_VERSION` 상승 → **결제 시 재동의**.
+  `[확인법]` `grep -c "isMetaPixelEnabled" src/lib/metaPixel.ts src/pages/QuestHome.tsx src/components/Footer.tsx` 전부 1 이상 (S)
+
+- [ ] **[정리] 낡은 「추적 도구 미사용」 서술이 Edge·문서에 8곳 남았다** — **[신규 2026-10-16 · 1차 검수 발견]**
+  주석·문서뿐이라 화면에 안 보이지만, 다음 사람이 그 문장을 **현행 근거**로 읽는다(이 리포가
+  C29 로 두 번 겪은 축). 자리: `supabase/functions/track-funnel/index.ts:30,51` ·
+  `_shared/funnelCounter.ts:5` · `_shared/clientFunnelStages.ts:264` · `_shared/clientFunnelWiring.test.ts:17` ·
+  `create-payment-order/index.ts:191` · `submit-survey/index.ts:13` · `docs/DASHBOARD.md:757`.
+  (`docs/decisions/0021`·`0065` 는 **이력**이라 그대로 둔다.)
+  🔴 **이번 브랜치에 안 넣은 이유**: Edge 파일을 고치면 **재배포가 따라붙고**(절대룰 #3) 지금은
+  광고 시험 직전이다 — 주석 한 줄 때문에 운영 함수를 다시 올리지 않는다. 편집장 판정(2026-10-16).
+  `[확인법]` `grep -rc "추적 도구" supabase/functions/ docs/DASHBOARD.md | grep -v ':0' | wc -l` 가 0 (S)
+
+- [ ] **[광고] 메타에 0건이 되는 이벤트 셋 — 되살릴지 판정** — **[신규 2026-10-16]**
+  `InitiateCheckout`·`together_book_ready` 가 책 주소에서만 발사돼 허용 목록에 막힌다. 되살리려면
+  ⑴그 이벤트를 **식별자 없는 주소**에서 쏘도록 바꾸거나 ⑵**전환 API(서버 전송)** 를 붙인다
+  (주소가 안 따라간다). `eventID` 는 이미 **결정론적**(주문번호 기반)이라 ⑵의 중복 제거는 준비됐다.
+  🔴 **`Lead` 가 살아 있으므로 광고 최적화 1순위는 영향 없다** — 급한 일이 아니다.
+  `[확인법]` 이 항목이 「판정: …」으로 닫힘 (M)
+
 - [x] ✅ **해제: 라이브 보류 — 편집장 「라이브 하자」(2026-10-15)** · ADR-0068 머지됨
   보류였던 이유(지난 광고 퍼널 **첫 화면 이탈 65%**에 이번 스프린이 손대지 않았다)는 **첫 화면
   재편(`feat/first-screen`)이 같은 날 끝나면서** 사라졌다 — 보류의 조건이 「첫 화면도 같이 나간다」였다.

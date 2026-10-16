@@ -5,6 +5,7 @@
  *    여기는 **표기**만 담당한다.
  */
 
+import { isMetaPixelEnabled } from "@/lib/metaPixelFlag";
 import { Link } from "react-router-dom";
 import { BUSINESS_INFO } from "@/lib/businessInfo";
 import { KAKAO_CHAT_URL, supportMailtoUrl } from "@/lib/support";
@@ -91,6 +92,28 @@ export const Footer = () => {
           >
             개인정보 처리방침
           </Link>
+          {/* 🔴 [2026-10-16 · 메타 픽셀 A안] **페이지 고지**. 처리방침 하나로는 부족하다 —
+              메타 약관은 픽셀이 쓰이는 **각 페이지에 눈에 띄는 고지**를 두고, 수집 방식과
+              거부 방법을 설명하는 곳으로 연결하라고 한다(Aside 확인분).
+              ⚠️ **동의 배너는 띄우지 않는다**(편집장 판정 A안) — 지금 가장 큰 병목이 첫 화면
+                 이탈 65%라 그 화면을 배너로 막지 않는다. 개인정보위가 틱톡 건에서 동의 받는
+                 주체를 **플랫폼**으로 본 방향과도 맞다.
+              ⚠️ Footer 가 전역이라 이 한 줄이 **모든 페이지의 고지**가 된다 — 랜딩에만 달면
+                 「각 페이지」 요건을 못 채운다. 그래서 랜딩이 아니라 여기다. */}
+          {/* 🔴 **픽셀과 같은 스위치**(편집장 2026-10-16) — 픽셀이 꺼진 동안 이 링크가 보이면
+              「쓰지도 않는 도구를 안내」하는 꼴이고, 그 7일은 첫 화면이 「추적 도구는 쓰지
+              않아요」라고 말하는 기간이라 서로 어긋난다. 셋이 같은 순간에 뒤집힌다. */}
+          {isMetaPixelEnabled() && (
+            <>
+              <span aria-hidden className="text-footer-ink-dim">|</span>
+              <Link
+                to="/privacy#ads"
+                className="text-footer-ink underline underline-offset-2 hover:text-footer-ink-dim"
+              >
+                광고 측정 도구 안내
+              </Link>
+            </>
+          )}
         </nav>
 
         <p className="pt-2 text-footer-ink-dim">

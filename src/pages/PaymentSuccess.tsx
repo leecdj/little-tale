@@ -6,6 +6,7 @@ import { markTabPaid } from "@/lib/tabPaid";
 import { Button } from "@/components/ui/button";
 import { confirmPayment } from "@/lib/storyPersistence";
 import { trackFunnel } from "@/lib/funnelClient";
+import { trackMetaPurchase } from "@/lib/metaPixel";
 import { supportMailtoUrl } from "@/lib/support";
 import { CHAT_PAY_RETURN_KEY, parseChatPayReturn, chatPayReturnMatches } from "@/lib/chatPayReturn";
 import { getSavedStories } from "@/lib/storyStorage";
@@ -86,6 +87,29 @@ const PaymentSuccess = () => {
     // ⚠️ 이 페이지는 Toss 리다이렉트 착지라 사용자 제스처가 없다 — 브라우저가 막으면
     // 무음 통과하고, 대신 ⑨가 곧바로 이어진다(둘 다 실패해도 화면은 정상).
     sfxPaymentSuccess();
+    /**
+     * 🔴 [2026-10-16 · 메타 픽셀] 결제 **확정** 신호. 여기여야 하는 이유 셋:
+     *  ⑴ **서버 승인 뒤**다 — Toss 성공 리다이렉트는 승인이 아니다(이 파일 머리 주석).
+     *     리다이렉트 시점에 쏘면 승인 실패분까지 「구매」로 메타에 들어간다.
+     *  ⑵ 이 주소(`/payment/success`)에는 **책 식별자가 없다** — 픽셀은 주소를 제 마음대로
+     *     같이 보내므로, 식별자가 든 경로에서는 아예 안 쏜다(`metaPixel.ts` 의 차단 목록).
+     *  ⑶ `trackFunnel` 로는 못 건다 — 결제 확정 단계(`payment_confirmed`)는 **서버**가 쏜다.
+     *     그래서 가드(내부 기기·내부 계정·로컬/프리뷰)를 `metaPixel` 쪽에서 **같은 판정자로** 건다.
+     * ⚠️ confirm 은 멱등이라 재시도로 두 번 올 수 있다 — `orderId` 로 중복을 막는다.
+     *
+     * 🔴 **`await` 다.** 1차 검수가 잡은 경쟁 — `void` 로 버리면 이 함수 안의 `await` 가 풀릴 때
+     *    아래 `navigate` 가 이미 주소를 `/preview/:id` 로 바꿔 놓는다. 그러면 **안 나가거나
+     *    책 주소를 달고 나간다**(픽셀은 주소를 제 마음대로 같이 보낸다). 발사가 끝난 뒤에
+     *    화면을 넘긴다.
+     * ⚠️ 그래도 **결제 흐름을 볼모로 잡지 않는다** — 상한 1.2초. 광고 신호 하나 때문에 돈을
+     *    낸 부모를 기다리게 하지 않는다. 늦으면 그 한 건을 버린다.
+     * ⚠️ 보내는 값은 **금액과 통화뿐**이고, 발사 직전에 주소에서 결제 쿼리를 걷는다
+     *    (`metaPixel.ts` — 안 걷으면 `paymentKey`·`orderId` 가 주소째로 실린다).
+     */
+    await Promise.race([
+      trackMetaPurchase(amount, orderId || paymentKey).catch(() => false),
+      new Promise((r) => setTimeout(r, 1200)),
+    ]);
     // mock 경로(handlePayment)와 동일한 세션 상태 — 이후 유료 이미지 요청이 게이트를 통과한다
     if (confirmed.storyId) sessionStorage.setItem("dbStoryId", confirmed.storyId);
     markTabPaid();
