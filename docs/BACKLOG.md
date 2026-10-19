@@ -207,10 +207,14 @@
 
 ### 📈 전환·품질
 
-- [ ] **[광고] 양육 습관 테스트 리드 마그넷 — 머지 뒤 배포 둘 + 통과선 확정이 남는다** — **[신규 2026-10-18 · 편집장 «리드 마그넷을 이와같이 설계할꺼야» · 결정 1-A·2-A]**
+- [ ] **[광고] 양육 습관 테스트 리드 마그넷 — ✅배포 끝(라이브 실측) · 통과선 확정이 남는다** — **[신규 2026-10-18 · 편집장 «리드 마그넷을 이와같이 설계할꺼야» · 결정 1-A·2-A]**
   `/parenting-test`(16문항 → 사분면 4유형 리포트 + 실분포 「상위 X%」 → 체험 CTA `?lp=a`)는 코드로 섰다. 남은 것 ⑴ **Edge 배포 둘**(절대룰 #3) —
   `track-funnel` 재배포(새 단계: 기본 10 + 생성 195 — 배포 전까지 조용한 400. 🔴 v1·v1.1은 총점 척도가 달라 **한 번에** 배포한다) · **`parenting-test-stats` 신규 배포**(분포 읽기. 미배포면 리포트의 백분위 칸만 비고 나머지는 산다).
   `edge_deps`가 `clientFunnelStages.ts` 의존으로 confirm-payment·create-payment-order·toss-webhook 도 꼽지만 셋은 `normalizeFunnelSource`만 쓴다 — 동작 무관(검수 확인).
+  ✅ **⑴ 끝 — 2026-10-19 15:03~15:04 KST, AI 가 배포·실측.** `track-funnel` **v66** · `parenting-test-stats` **v1 신규** (둘 다 업로드 목록에 `_shared/clientFunnelStages.ts` 육안 확인). `edge_deps` 가 꼽은 셋도 함께 올려 **라이브=main** 으로 맞췄다 (confirm-payment v75 · create-payment-order v43 · toss-webhook v42 — 위 줄대로 동작 무관이지만 재배포가 공짜라 드리프트를 남기지 않았다. 부팅 실측 401·401·200 = 전부 **자기 코드의** 처리된 응답, 임포트 사고 0).
+  **라이브 판정**(curl, 프로덕션): 새 단계 13종 — `ptest_view`·`_started`·`_done`·`_cta_clicked`·`_fit_yes`·`_type_empathy`·`ptest_score_16/48/80`·`ptest_item_a1_3`·`_d4_5`·`ptest_lead_6`·`ptest_talk_30` — **전부 200**. 경계 밖 7종 — `ptest_score_15`·`_81`·`ptest_item_zz_3`·`_a1_6`·`ptest_lead_31`·`ptest_talk_5`·`ptest_bogus` — **전부 400 `unknown stage`**. 배포 전에는 앞의 13종이 바로 그 400 이었다 = 음성 대조가 저절로 서 있다. `parenting-test-stats` 는 키 없이 **401**(`UNAUTHORIZED_NO_AUTH_HEADER`) · publishable key 로 **200 `{"counts":{},"total":0}`** (아직 참여자 0 — 모양은 계약대로). 프로덕션 번들에도 `parenting-test-stats`·`ptest_view`·`ptest_score_` 가 있다.
+  🔴 **판정 요청을 크롤러 UA 로 보내 카운터를 건너뛰었다**(`_shared/automatedVisitor.ts`) — `funnel_events` 의 `ptest%` 행은 **0건 그대로**다(service role 조회로 확인). 합계 테이블은 나중에 골라 뺄 수 없으니 **실분포를 내 판정으로 더럽히지 않는 것**이 여기서는 증거보다 비싸다. ⚠️ 그래서 **쓰기 경로는 아직 한 번도 안 돌았다** — 첫 실제 참여자의 `ptest_done` 1건이 그 칸을 닫는다(= 아래 `[확인법]`).
+  🔴 **그 한 건을 편집장이 직접 만들 때 갈래가 둘이다** — 클라가 **기기 표식**을 먼저 본다(`funnelClient.ts:548` `isInternalDevice` = `localStorage`, 운영자 계정으로 **한 번이라도** 로그인한 브라우저에 남는다). 표식이 있는 브라우저는 익명 방문까지 **통째로 안 센다** → 테스트를 끝까지 풀어도 `ptest_done` 이 안 오르고 분포도 안 더럽혀진다. 표식 없는 브라우저(시크릿·새 기기)로 풀면 **반대로 둘 다** — 확인법은 닫히지만 그 한 판이 **실참여자 1명**으로 「상위 X%」 의 분모에 들어간다. 즉 **확인법을 닫는 것과 분포를 깨끗이 두는 것이 한 탭에서 동시에 안 된다.** 권하는 쪽 = 광고를 켜기 **전에** 시크릿으로 한 판 풀어 쓰기 경로를 닫는다(분모 1 은 첫 손님 몇 명이면 묻히고, 쓰기가 죽어 있는 것을 광고비로 알게 되는 쪽이 훨씬 비싸다).
   ⑵ **통과선 확정** — `docs/DEMAND-TESTS.md` M1 의 숫자는 AI 초안, 광고를 켜기 전에 편집장이 박는다. 광고 이름은 `L? · 양육테스트 · <전용 꼬리표>`.
   ⑶ 메타 픽셀 허용 경로에 `/parenting-test`를 넣었다(식별자 없음) — 픽셀 스위치 자체는 10-23 예고대로.
   v1.1(결정 1-A·2-A, 2026-10-18 오후) = 2축 사분면·16문항(상황형 2)·경계 문구·2순위·「맞아요」 탭·문항/축 카운터 — 설계 `docs/superpowers/specs/2026-10-18-parenting-test-design.md`. 다음 = v2(N≥200에서 컷을 실측 중앙값으로).
