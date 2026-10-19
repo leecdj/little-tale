@@ -329,7 +329,14 @@ export function EnglishLanding({ openQuest, openSample, samples, priceFace }: {
     void a.play().catch(() => setTalkPlaying(false));
   };
   return (
-    <>
+    /* 🔴 [2026-10-16 작업요청 2순위 ⑥] 이 통은 **폰에서만** 칸 순서를 바꾸려고 있다.
+       ≥768 에서는 `display: contents` 라 **레이아웃에 아무 영향이 없고**(실측으로 확인),
+       ≤767 에서만 세로 flex 가 되어 `order` 로 가격 칸을 「1분/15분」 뒤로 올린다.
+       ⚠️ DOM 을 옮기지 않은 이유: 옮기면 **데스크탑·태블릿 순서까지** 같이 바뀐다.
+          요청서 2순위는 **폰 건**이고, 태블릿 광고가 곧 도는 중이라 거길 건드리면 안 된다.
+       ⚠️ 읽는 순서(스크린리더·탭)는 **DOM 순서**를 따른다 — 보이는 순서와 달라진다.
+          그래서 옮긴 칸은 **하나뿐**이다(가격). 더 옮기려면 DOM 쪽을 다시 생각할 것. */
+    <div className="qh-l10-flow">
       {/* 🔴 [2026-10-15 편집장 «데스크탑 허전한 거 고치고»] `qh-l10-hero` 는 **높이를 덜 쓰려고만**
           붙인 표식이다 — 히어로 기본값(`min-height: 100vh - 60px`)은 옛 가치 랜딩(`?lp=a`)과
           공유라 거기를 건드리면 안 본 화면이 같이 움직인다. CSS 는 `questHome.css` 맨 아래. */}
@@ -493,6 +500,7 @@ export function EnglishLanding({ openQuest, openSample, samples, priceFace }: {
           </div>
         </div>
       </section>
-    </>
+
+    </div>
   );
 }

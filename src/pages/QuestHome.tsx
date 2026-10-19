@@ -183,7 +183,75 @@ export default function QuestHome() {
   const [variant] = useState<LandingVariant>(() => readLandingVariant());
   /* [2026-10-16 편집장 판정 «A안»] FAQ 7개가 한 화면에 늘어서 있었다 — 3개만 두고 나머지는 접는다. */
   const [faqAll, setFaqAll] = useState(false);
+
   const englishLp = variant === 'english' && lang === 'ko';
+
+  const [stickyAway, setStickyAway] = useState(false);
+  useEffect(() => {
+    /* 아래 고정 띠를 **언제 치우나** — 작업요청 2순위 ④.
+     *
+     * 요청서 ④는 「한 줄로 얇게(부제 제거)」와 「시연 중 숨김」 둘을 줬다. 부제
+     * (「끝까지 다 열려요 · 카드 등록 없이」)는 **2026-10-15 편집장이 확정한 문구**라
+     * 지우면 그 판정을 되돌린다 — 그래서 **숨김** 쪽이다.
+     *
+     * 규칙: **화면에 진짜 「만들기」 버튼이 이미 있으면 치운다.** 띠가 있는 이유는
+     * 「누를 것이 늘 손에 닿게」이고, 화면에 그 버튼이 있으면 띠는 같은 말의 중복이다.
+     * 두 경우다 — ① 히어로 안 큰 버튼이 보일 때, ② 시연 칸을 읽고 있을 때(여기선
+     * 고르는 카드가 주인공이라 띠가 덮으면 안 된다).
+     *
+     * 🔴 두 번 틀렸고 둘 다 **실측으로** 잡았다:
+     *   1) `IntersectionObserver` 로 「시연이 보이면 치움」 → 섹션이 첫 화면(528px)부터
+     *      걸쳐 있어 **맨 위에서도 띠가 사라졌다**. 그 자리에선 시연이 92px(453px 중)만
+     *      보이는데 폰의 주 CTA 를 치우는 건 과하다. ⇒ **160px 넘게 보일 때**로 좁혔다.
+     *   2) 그 다음엔 「띠가 시연을 **덮나**」로 쟀는데 — 시연이 띠 위로 지나가는 순간
+     *      조건이 풀려 **띠가 도로 튀어나왔다**(실측: y=100~400 치움 → y=450 복귀,
+     *      시연은 그때도 화면에 꽉 차 있다). 편집장이 전에 지적한 「버튼이 계속
+     *      왔다갔다」와 같은 증상을 내가 새로 만든 꼴이었다.
+     *      ⇒ 겹침을 묻지 않는다. **보이나**만 묻는다 — 스크롤에 따라 단조롭게
+     *        치움 → 복귀 한 번씩만 일어나 깜빡일 수 없다.
+     *
+     * ⚠️ 치워도 «무엇을 누르나»가 사라지지 않는다 — 치우는 조건 자체가 「화면에 버튼이
+     *    있다」이다. 시연을 지나 띠가 돌아올 때까지의 사이에는 시연 칸 바로 아래
+     *    「오늘 밤은 어떻게 만들까요?」(버튼 두 장)가 있다.
+     * ⚠️ 데스크탑엔 애초에 띠가 없다(`min-width:768` 에서 `display:none`) — 폰 전용이다.
+     * ⚠️ 스크롤마다 재지만 `rAF` 로 한 프레임에 한 번만 돌고, 읽기만 한다(레이아웃 안 건드림).
+     */
+    const demo = document.querySelector('.qh-l10-demo');
+    if (!demo) {
+      /* 잴 것이 없으면 **치운 상태를 되돌린다**. 안 그러면 띠가 `opacity:0` ·
+         `pointer-events:none` 로 굳어 폰에 누를 CTA 가 하나도 안 남는다.
+         ⚠️ 지금은 닿지 않는 길이다 — `englishLp` 가 참인 동안 언어 토글이 아예
+            안 그려지고(`{!englishLp && …}`), `variant` 는 setter 가 없어 안 변한다.
+            즉 `englishLp` 는 참에서 거짓으로 못 간다(실측: 이 화면에 토글 없음).
+            그래도 되돌린다 — 그 불변식은 **다른 파일 다른 줄**이 지키고 있어서,
+            토글을 다시 보이게 하는 수정 하나면 조용히 되살아날 결함이다. */
+      setStickyAway(false);
+      return;
+    }
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const vh = window.innerHeight;
+      const 보이는높이 = (e: Element | null) => {
+        if (!e) return 0;
+        const r = e.getBoundingClientRect();
+        return Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+      };
+      /* 히어로 버튼은 ①에서 되살린 그 버튼이다. 없으면(플래그 OFF·다른 랜딩) 0 이 되어
+         시연 조건만 남는다 — 어느 쪽도 예외로 떨어지지 않는다. */
+      const 히어로버튼 = document.querySelector('.qh-l10-hero .qh-ctas.qh-cta-one .qh-cta');
+      setStickyAway(보이는높이(히어로버튼) > 0 || 보이는높이(demo) >= 160);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    measure();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [englishLp]);
   const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : QUEST_COPY[lang];
 
   /**
@@ -622,7 +690,7 @@ export default function QuestHome() {
         <div className="qh-stickypad" aria-hidden />
 
         {/* 폰: 아래에 늘 붙어 있는 시작 버튼 */}
-        <div className="qh-sticky">
+        <div className={cn('qh-sticky', stickyAway && 'qh-sticky-away')}>
           {/* [2026-10-12 편집장 «첫 화면 글이 많다 — 복잡하지 않게»] 안심 한 줄은 큰 버튼 바로 아래(누르기 직전 자리). 15분 설명은 ★3 카드에 있어 폰에선 뺀다. */}
           <button type="button" className="qh-cta" onClick={() => openQuest(englishLp ? null : 'quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</small></button>
           <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('together')}>{c.ctaTogether} ›</button>
