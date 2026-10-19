@@ -250,6 +250,26 @@ export type ClientFunnelStage =
   | 'free_book_offered'
   | 'free_book_blocked'
   | 'second_book_paywall'
+  /** [2026-10-18 리드 마그넷] `/parenting-test` 퍼널 — 서버 `clientFunnelStages.ts`의 같은 블록이 원본. */
+  | 'ptest_view'
+  | 'ptest_started'
+  | 'ptest_done'
+  | 'ptest_cta_clicked'
+  | 'ptest_type_care'
+  | 'ptest_type_empathy'
+  | 'ptest_type_effort'
+  | 'ptest_type_autonomy'
+  /** [2026-10-18 설계 §5] 리포트 「맞아요 / 아니에요」. */
+  | 'ptest_fit_yes'
+  | 'ptest_fit_no'
+  /**
+   * [2026-10-18 결정 1-A·2-A] 생성 단계 — 서버가 같은 범위를 만든다(`clientFunnelStages.ts` PTEST_*_STAGES).
+   * 총점 16~80 · 문항별 응답(id × 1~5) · 두 축 총점 6~30. 세션 1회 키(`ptest_score`·`ptest_item_<id>`·`ptest_lead`·`ptest_talk`)로 다시 풀어도 한 번만.
+   */
+  | `ptest_score_${number}`
+  | `ptest_item_${string}_${number}`
+  | `ptest_lead_${number}`
+  | `ptest_talk_${number}`
   /**
    * [운영 계기판 2026-08-04] 실패를 **종류별로** 센다. 계약·PII 근거는 서버 화이트리스트
    * (`_shared/clientFunnelStages.ts`)의 같은 블록 주석. 요약하면 세 가지다:

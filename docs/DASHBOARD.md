@@ -587,6 +587,71 @@ ORDER BY 결제 DESC;
 
 > 💡 광고비를 나눠서 넣어야 비교가 됩니다. 한 곳에만 쓰면 비교 대상이 없습니다.
 
+### ⑤-1. 양육 습관 테스트(리드 마그넷) — 광고 → 테스트 → 리포트 → 체험 (2026-10-18 신설)
+
+광고 링크는 `littletale.co.kr/parenting-test?src=<꼬리표>` 로 만듭니다. 테스트 화면이 꼬리표를 세션에 담아
+랜딩까지 가져가므로, 아래 다섯 칸과 랜딩 퍼널(①)이 **같은 `source`** 로 이어집니다.
+이 테스트의 성패는 참여자 수가 아니라 **리포트를 본 사람이 체험까지 넘어오는지**입니다(편집장 2026-10-18).
+
+```sql
+-- 리드 마그넷 퍼널 — 다섯 지표가 각각 자기 칸. 통과선은 docs/DEMAND-TESTS.md M1 이 쥔다.
+SELECT
+  source AS 유입경로,
+  SUM(CASE WHEN stage = 'ptest_view'        THEN count ELSE 0 END) AS 테스트_봄,
+  SUM(CASE WHEN stage = 'ptest_started'     THEN count ELSE 0 END) AS 첫문항_답함,
+  SUM(CASE WHEN stage = 'ptest_done'        THEN count ELSE 0 END) AS 리포트_봄,
+  SUM(CASE WHEN stage = 'ptest_cta_clicked' THEN count ELSE 0 END) AS 체험버튼_누름,
+  SUM(CASE WHEN stage = 'landing_view'      THEN count ELSE 0 END) AS 랜딩_도착,
+  SUM(CASE WHEN stage = 'story_start_clicked' THEN count ELSE 0 END) AS 만들기_시작,
+  ROUND(SUM(CASE WHEN stage = 'ptest_done' THEN count ELSE 0 END) * 100.0
+      / NULLIF(SUM(CASE WHEN stage = 'ptest_started' THEN count ELSE 0 END), 0), 1) AS 완주율_퍼센트,
+  ROUND(SUM(CASE WHEN stage = 'ptest_cta_clicked' THEN count ELSE 0 END) * 100.0
+      / NULLIF(SUM(CASE WHEN stage = 'ptest_done' THEN count ELSE 0 END), 0), 1) AS 리포트_전환율_퍼센트
+FROM funnel_events
+WHERE day >= CURRENT_DATE - 14
+GROUP BY 1
+ORDER BY 테스트_봄 DESC;
+
+-- 유형 분포 — 한 유형에 몰리면 테스트가 변별을 못 하는 것이라 문항을 고친다(결과 문안이 아니라).
+SELECT stage AS 유형, SUM(count) AS 명수
+FROM funnel_events
+WHERE day >= CURRENT_DATE - 14 AND stage LIKE 'ptest_type_%'
+GROUP BY 1 ORDER BY 2 DESC;
+
+-- 총점 분포(전 기간) — 리포트의 「지금까지 참여한 엄마 N명 중 상위 X%」가 읽는 바로 그 숫자(`parenting-test-stats`).
+-- 30명 미만이면 화면은 백분위를 미룬다. 한 점수에 몰리면 문항 변별력이 없는 것.
+SELECT SUBSTRING(stage FROM 13)::int AS 총점, SUM(count) AS 명수
+FROM funnel_events
+WHERE stage LIKE 'ptest_score_%'
+GROUP BY 1 ORDER BY 1;
+
+-- [설계 §5 품질 게이트] ① 수용도 — 「맞아요」가 70% 미만이면 문안·컷을 고친다.
+SELECT
+  SUM(CASE WHEN stage = 'ptest_fit_yes' THEN count ELSE 0 END) AS 맞아요,
+  SUM(CASE WHEN stage = 'ptest_fit_no'  THEN count ELSE 0 END) AS 아니에요,
+  ROUND(SUM(CASE WHEN stage = 'ptest_fit_yes' THEN count ELSE 0 END) * 100.0
+      / NULLIF(SUM(CASE WHEN stage IN ('ptest_fit_yes','ptest_fit_no') THEN count ELSE 0 END), 0), 1) AS 맞아요_퍼센트
+FROM funnel_events WHERE day >= CURRENT_DATE - 14;
+
+-- ② 문항 변별 — 한 보기가 70%를 넘는 문항은 죽은 문항(교체). 행 = 문항 × 보기.
+SELECT SPLIT_PART(stage, '_', 3) AS 문항, SPLIT_PART(stage, '_', 4)::int AS 보기, SUM(count) AS 명수
+FROM funnel_events
+WHERE stage LIKE 'ptest_item_%'
+GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- ③ 축 분포 — 컷을 3.0(총점 18)에서 실측 중앙값으로 옮길 때(N ≥ 200). 경계 = 총점 17~19(평균 2.83~3.17).
+SELECT SPLIT_PART(stage, '_', 2) AS 축, SPLIT_PART(stage, '_', 3)::int AS 총점, SUM(count) AS 명수
+FROM funnel_events
+WHERE stage LIKE 'ptest_lead_%' OR stage LIKE 'ptest_talk_%'
+GROUP BY 1, 2 ORDER BY 1, 2;
+```
+
+🔴 **이 테스트에는 전용 꼬리표를 씁니다**(예 `?src=t12p`). 같은 꼬리표를 랜딩 직행 광고에도 쓰면 위 `랜딩_도착`·`만들기_시작` 열에
+직행분이 섞여 「테스트 경유가 더 낫나」(M1 통과선 4번)를 영영 못 가릅니다.
+
+**읽는 법**: `완주율`이 낮으면 문항이 지루한 것이고, `리포트_전환율`이 낮으면 맞춤 조언이 리틀테일의 필요를
+납득시키지 못한 것입니다 — 고칠 곳이 다릅니다. ⚠️ 테스트에서 **연락처를 받지 않습니다**(처리방침·재동의 비용). 답도 저장하지 않습니다 — 단계 이름만 셉니다.
+
 ---
 
 ## ⑥ 게임이 몰입인가 방해물인가

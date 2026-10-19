@@ -62,6 +62,10 @@ verify_jwt = true
 [functions.track-funnel]
 verify_jwt = true
 
+# [2026-10-18] 양육 테스트 「상위 몇 %」 분포 읽기 — 집계(총점별 참여 수)만 돌려준다. 비로그인 방문자도 publishable key로 통과.
+[functions.parenting-test-stats]
+verify_jwt = true
+
 # 공유 링크 발급/취소(F9) — 소유자만. 함수 내부에서 소유권·결제·완성도 재검증.
 [functions.create-share-link]
 verify_jwt = true

@@ -161,6 +161,27 @@ export const CLIENT_FUNNEL_STAGES = [
   "free_book_blocked",
   /** 무료를 **이미 쓴** 계정이 결제 화면을 다시 봤다 — 두 번째 책의 분모. */
   "second_book_paywall",
+  /**
+   * [2026-10-18 리드 마그넷] `/parenting-test` 「당신은 상위 몇 % 엄마인가요?」 — 광고 진입 상품의 퍼널.
+   * 편집장이 광고비를 쓰기 전에 보겠다고 한 다섯 지표가 각각 자기 칸을 가진다:
+   *   ptest_view        화면을 봤다(시작률의 분모)
+   *   ptest_started     첫 문항에 답했다(시작률)
+   *   ptest_done        리포트가 떴다(완주율)
+   *   ptest_cta_clicked 리포트의 체험 버튼을 눌렀다(결과 페이지 전환율) → 이후는 랜딩의 기존 단계가 잇는다
+   *   ptest_type_*      어느 유형이 나왔나 — 테스트가 변별하는지(한 유형에 몰리면 문항을 고친다)
+   * PII 0 계약 그대로 — 답·점수·연락처는 싣지 않는다(연락처는 애초에 받지 않는다, `DEMAND-TESTS.md` M1).
+   */
+  "ptest_view",
+  "ptest_started",
+  "ptest_done",
+  "ptest_cta_clicked",
+  "ptest_type_care",
+  "ptest_type_empathy",
+  "ptest_type_effort",
+  "ptest_type_autonomy",
+  /** [2026-10-18 설계 §5 수용도] 리포트 「맞아요 / 아니에요」 1탭 — 맞아요 70% 미만이면 문안·컷을 고친다. */
+  "ptest_fit_yes",
+  "ptest_fit_no",
   // ── [동기화 2026-08-01] 아래는 클라(`src/lib/funnelClient.ts`)가 이미 쏘고 있었는데 이 목록에
   //    없어서 **전부 400 "unknown stage"로 거부**되던 단계들이다. `trackFunnel`이 실패를 삼키므로
   //    계측이 있는 줄 알고 0건이 쌓였다. 클라 목록과 이 목록은 **한 쌍**이다 — 한쪽만 고치지 말 것.
@@ -491,7 +512,25 @@ export const CLIENT_FUNNEL_SOURCES = [
   "other",
 ] as const;
 
-const STAGE_SET: ReadonlySet<string> = new Set(CLIENT_FUNNEL_STAGES);
+/**
+ * [2026-10-18 편집장 결정 1-A·2-A] 양육 테스트의 **생성 단계** — 손으로 적지 않고 범위로 만든다. 프런트 `parentingTest.ts`와 한 쌍
+ * (범위·문항 id가 어긋나면 조용한 400 — `parentingTest.test.ts`가 이 파일을 읽어 대조한다). PII 0 그대로: 전부 단계 이름뿐.
+ *   `ptest_score_<16..80>`   총점 분포 — 「지금까지 참여한 엄마 N명 중 상위 X%」(읽는 쪽 `parenting-test-stats`)
+ *   `ptest_item_<id>_<1..5>` 문항별 응답 분포 — 죽은 문항 찾기(설계 §5)
+ *   `ptest_lead|talk_<6..30>` 두 축의 총점 분포 — 컷을 실측 중앙값으로 옮길 때 · 경계 비율
+ */
+export const PTEST_SCORE_MIN = 16;
+export const PTEST_SCORE_MAX = 80;
+export const PTEST_AXIS_MIN = 6;
+export const PTEST_AXIS_MAX = 30;
+/** 16문항 id — 프런트 `PARENTING_QUESTIONS`와 같은 목록(테스트가 대조). */
+export const PTEST_ITEM_IDS = ["a1", "e1", "d1", "p1", "s1", "a2", "e2", "d2", "a3", "e3", "d3", "p2", "s2", "a4", "e4", "d4"] as const;
+const ptestRange = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+export const PTEST_SCORE_STAGES: readonly string[] = ptestRange(PTEST_SCORE_MIN, PTEST_SCORE_MAX).map((n) => `ptest_score_${n}`);
+export const PTEST_ITEM_STAGES: readonly string[] = PTEST_ITEM_IDS.flatMap((id) => ptestRange(1, 5).map((v) => `ptest_item_${id}_${v}`));
+export const PTEST_AXIS_STAGES: readonly string[] = ["lead", "talk"].flatMap((ax) => ptestRange(PTEST_AXIS_MIN, PTEST_AXIS_MAX).map((n) => `ptest_${ax}_${n}`));
+
+const STAGE_SET: ReadonlySet<string> = new Set([...CLIENT_FUNNEL_STAGES, ...PTEST_SCORE_STAGES, ...PTEST_ITEM_STAGES, ...PTEST_AXIS_STAGES]);
 const SOURCE_SET: ReadonlySet<string> = new Set(CLIENT_FUNNEL_SOURCES);
 
 /** 클라가 보낸 값이 허용된 **기본** 단계인가(접미사 없는 형태). 타입 가드 겸용. */

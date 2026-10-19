@@ -18,7 +18,9 @@
  * 여기 적힌 주소에는 **책 식별자가 들어갈 자리가 없다**(`App.tsx` 라우트와 대조해 골랐다).
  * ⚠️ 라우트를 추가하며 여기 넣기 전에 물을 것: 그 주소에 **식별자·토큰·쿼리**가 실리는가.
  */
-export const ALLOWED_PATHS: readonly string[] = ['/', '/quest', '/classic', '/quick', '/payment/success'];
+/* [2026-10-18] `/parenting-test`(리드 마그넷) — 광고가 **여기에** 착지한다. 식별자 자리 없음(쿼리는 `?src=` 꼬리표뿐이고 호출자가 pathname만 넘긴다).
+   빠지면 광고 착지 PageView가 0이 되어 메타가 랜딩 도달만 보고 학습한다(검수 W2). */
+export const ALLOWED_PATHS: readonly string[] = ['/', '/quest', '/classic', '/quick', '/payment/success', '/parenting-test', '/parentingtest'];
 
 /** 경로 하나가 쏴도 되는 자리인가. 쿼리·해시는 들어오지 않는다(호출자가 `pathname` 만 넘긴다). */
 export function pixelPathAllowed(pathname: string | null | undefined): boolean {

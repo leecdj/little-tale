@@ -336,6 +336,17 @@ export function costVerdict(krw: number): Verdict {
 /** 단계 기계이름 → 사람 말. 화면·AI 답변이 같은 이름을 쓰게 하려고 여기 하나만 둔다. */
 export const STAGE_LABEL: Record<string, string> = {
   landing_view: '홈 방문',
+  /* [2026-10-18] 리드 마그넷 `/parenting-test` — 랜딩 퍼널의 **앞**에 붙는 별도 깔때기(차례에 끼우지 않는다 — 모두가 거치지 않는다). */
+  ptest_view: '양육 테스트 봄',
+  ptest_started: '양육 테스트 첫 문항 답함',
+  ptest_done: '양육 테스트 리포트 봄',
+  ptest_cta_clicked: '리포트에서 체험 버튼 누름',
+  ptest_type_care: '유형: 밀착 케어형',
+  ptest_type_empathy: '유형: 공감 대화형',
+  ptest_type_effort: '유형: 최선의 노력형',
+  ptest_type_autonomy: '유형: 자율 성장형',
+  ptest_fit_yes: '리포트 「맞아요」',
+  ptest_fit_no: '리포트 「아니에요」',
   landing_cta_clicked: '랜딩 시작 버튼 누름',
   landing_engaged: '10초 넘게 머묾',
   demo_opened: '샘플 동화책 열어 봄',

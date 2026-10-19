@@ -123,7 +123,9 @@ test("🔴 [누설] 어디서 쏴도 되는가 — **행동으로** 시험한다
     assert.equal(pixelPathAllowed(p as string), false, `${JSON.stringify(p)} 에서 쏜다 — 주소가 메타로 간다`);
   }
   /* 허용 목록이 **늘어나면** 사람이 한 번 봐야 한다 — 모르는 사이에 자라는 것을 막는다. */
-  assert.equal(ALLOWED_PATHS.length, 5, "허용 경로가 늘었다 — 그 주소에 식별자·토큰·쿼리가 실리는지 확인하고 이 숫자를 고칠 것");
+  /* 7 = 2026-10-18 리드 마그넷 `/parenting-test`·`/parentingtest` 둘을 더했다(검수 W2). 그 주소에는 식별자·토큰이 없고 쿼리는 `?src=` 꼬리표뿐이다 — 호출자는 pathname만 넘긴다. */
+  assert.equal(ALLOWED_PATHS.length, 7, "허용 경로가 늘었다 — 그 주소에 식별자·토큰·쿼리가 실리는지 확인하고 이 숫자를 고칠 것");
+  for (const p of ["/parenting-test", "/parentingtest", "/parenting-test/"]) assert.equal(pixelPathAllowed(p), true, `${p} 광고 착지에서 안 쏜다`);
 
   /* 🔴 리퍼러 — 책 화면에서 전체 이동으로 빠져나온 직후의 PageView 가 책 주소를 싣는다. */
   const O = "https://littletale.co.kr";
