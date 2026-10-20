@@ -513,18 +513,19 @@ export const CLIENT_FUNNEL_SOURCES = [
 ] as const;
 
 /**
- * [2026-10-18 편집장 결정 1-A·2-A] 양육 테스트의 **생성 단계** — 손으로 적지 않고 범위로 만든다. 프런트 `parentingTest.ts`와 한 쌍
- * (범위·문항 id가 어긋나면 조용한 400 — `parentingTest.test.ts`가 이 파일을 읽어 대조한다). PII 0 그대로: 전부 단계 이름뿐.
- *   `ptest_score_<16..80>`   총점 분포 — 「지금까지 참여한 엄마 N명 중 상위 X%」(읽는 쪽 `parenting-test-stats`)
- *   `ptest_item_<id>_<1..5>` 문항별 응답 분포 — 죽은 문항 찾기(설계 §5)
- *   `ptest_lead|talk_<6..30>` 두 축의 총점 분포 — 컷을 실측 중앙값으로 옮길 때 · 경계 비율
+ * [2026-10-18 결정 1-A·2-A · 2026-10-19 v2] 양육 테스트의 **생성 단계** — 손으로 적지 않고 범위로 만든다. 프런트 `parentingTest.ts`와 한 쌍
+ * (범위·장면 id가 어긋나면 조용한 400 — `parentingTest.test.ts`가 이 파일을 읽어 대조한다). PII 0 그대로: 전부 단계 이름뿐.
+ *   `ptest_score_<0..12>`    총점(오른쪽 극을 고른 장면 수) 분포 — 「지금까지 참여한 엄마 N명 중 상위 X%」(읽는 쪽 `parenting-test-stats`)
+ *   `ptest_item_<id>_<1|5>`  장면별 어느 쪽을 골랐나(1~5 범위로 생성 — 1·5만 쓴다) — 정답이 보이는 장면 찾기(설계 §5)
+ *   `ptest_lead|talk_<0..5>` 두 축에서 오른쪽을 고른 수 — 경계(3:2) 비율 · 컷 보정
+ * ⚠️ v1.1(16문항 5점 · 총점 16~80 · 축 6~30)은 2026-10-19 배포됐으나 **참여 0건**이었다 — 범위를 바꿔도 잃는 데이터가 없다.
  */
-export const PTEST_SCORE_MIN = 16;
-export const PTEST_SCORE_MAX = 80;
-export const PTEST_AXIS_MIN = 6;
-export const PTEST_AXIS_MAX = 30;
-/** 16문항 id — 프런트 `PARENTING_QUESTIONS`와 같은 목록(테스트가 대조). */
-export const PTEST_ITEM_IDS = ["a1", "e1", "d1", "p1", "s1", "a2", "e2", "d2", "a3", "e3", "d3", "p2", "s2", "a4", "e4", "d4"] as const;
+export const PTEST_SCORE_MIN = 0;
+export const PTEST_SCORE_MAX = 12;
+export const PTEST_AXIS_MIN = 0;
+export const PTEST_AXIS_MAX = 5;
+/** 12장면 id — 프런트 `PARENTING_QUESTIONS`와 같은 목록(테스트가 대조). [2026-10-19 v2 상황극 2지선다 — 16문항 5점에서 바뀜] */
+export const PTEST_ITEM_IDS = ["q01", "q02", "q03", "q04", "q05", "q06", "q07", "q08", "q09", "q10", "q11", "q12"] as const;
 const ptestRange = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
 export const PTEST_SCORE_STAGES: readonly string[] = ptestRange(PTEST_SCORE_MIN, PTEST_SCORE_MAX).map((n) => `ptest_score_${n}`);
 export const PTEST_ITEM_STAGES: readonly string[] = PTEST_ITEM_IDS.flatMap((id) => ptestRange(1, 5).map((v) => `ptest_item_${id}_${v}`));

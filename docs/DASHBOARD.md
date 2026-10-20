@@ -619,10 +619,11 @@ WHERE day >= CURRENT_DATE - 14 AND stage LIKE 'ptest_type_%'
 GROUP BY 1 ORDER BY 2 DESC;
 
 -- 총점 분포(전 기간) — 리포트의 「지금까지 참여한 엄마 N명 중 상위 X%」가 읽는 바로 그 숫자(`parenting-test-stats`).
--- 30명 미만이면 화면은 백분위를 미룬다. 한 점수에 몰리면 문항 변별력이 없는 것.
+-- v2(2026-10-19)부터 총점 = 열두 장면 중 오른쪽 극을 고른 수(0~12). 🔴 v1(16~80)·v1.1 행이 남아 있으면 섞이지 않는다 — 범위가 겹치지 않아 v1 행은 `parenting-test-stats`가 버린다.
+-- 30명 미만이면 화면은 백분위를 미룬다. 한 점수에 몰리면 장면 변별력이 없는 것.
 SELECT SUBSTRING(stage FROM 13)::int AS 총점, SUM(count) AS 명수
 FROM funnel_events
-WHERE stage LIKE 'ptest_score_%'
+WHERE stage LIKE 'ptest_score_%' AND SUBSTRING(stage FROM 13)::int BETWEEN 0 AND 12  -- v1.1 실측 행(16~80)이 남아 있어도 섞이지 않게
 GROUP BY 1 ORDER BY 1;
 
 -- [설계 §5 품질 게이트] ① 수용도 — 「맞아요」가 70% 미만이면 문안·컷을 고친다.
@@ -633,14 +634,15 @@ SELECT
       / NULLIF(SUM(CASE WHEN stage IN ('ptest_fit_yes','ptest_fit_no') THEN count ELSE 0 END), 0), 1) AS 맞아요_퍼센트
 FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 
--- ② 문항 변별 — 한 보기가 70%를 넘는 문항은 죽은 문항(교체). 행 = 문항 × 보기.
-SELECT SPLIT_PART(stage, '_', 3) AS 문항, SPLIT_PART(stage, '_', 4)::int AS 보기, SUM(count) AS 명수
+-- ② 장면 변별 — 한 보기가 70%를 넘는 장면은 죽은 장면(교체). 행 = 장면 × 보기(v2: 1 = 왼쪽 극 · 5 = 오른쪽 극, 둘뿐).
+SELECT SPLIT_PART(stage, '_', 3) AS 장면, SPLIT_PART(stage, '_', 4)::int AS 보기, SUM(count) AS 명수
 FROM funnel_events
 WHERE stage LIKE 'ptest_item_%'
 GROUP BY 1, 2 ORDER BY 1, 2;
 
--- ③ 축 분포 — 컷을 3.0(총점 18)에서 실측 중앙값으로 옮길 때(N ≥ 200). 경계 = 총점 17~19(평균 2.83~3.17).
-SELECT SPLIT_PART(stage, '_', 2) AS 축, SPLIT_PART(stage, '_', 3)::int AS 총점, SUM(count) AS 명수
+-- ③ 축 분포 — 값 = 다섯 장면 중 오른쪽 극(아이가 먼저 · 충분)을 고른 수(0~5). 컷 = 3 이상이 오른쪽, 경계 = 2·3(3:2로 갈림).
+--    N ≥ 200 이면 컷을 실측 중앙값으로 옮긴다. 한쪽 극에 몰리면(0·5 가 절반 넘음) 장면이 정답을 보여 주는 것.
+SELECT SPLIT_PART(stage, '_', 2) AS 축, SPLIT_PART(stage, '_', 3)::int AS 오른쪽_수, SUM(count) AS 명수
 FROM funnel_events
 WHERE stage LIKE 'ptest_lead_%' OR stage LIKE 'ptest_talk_%'
 GROUP BY 1, 2 ORDER BY 1, 2;

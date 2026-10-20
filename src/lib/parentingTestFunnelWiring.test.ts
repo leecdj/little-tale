@@ -76,8 +76,8 @@ test('[검수 W2] 메타 픽셀이 광고 착지 경로를 허용한다 — 아�
   assert.ok(paths.includes("'/parenting-test'") && paths.includes("'/parentingtest'"));
 });
 
-test('🔴 [결정 1-A·2-A 품질 게이트] 문항·축·맞아요 카운터 — producer(화면)와 서버 생성 목록이 짝이 맞는다', () => {
-  assert.ok(PAGE.includes('trackFunnel(ptestItemStage(qid, v), `ptest_item_${qid}`)'), '문항 분포 발화 없음(또는 문항당 세션 1회 키 누락)');
+test('🔴 [결정 1-A·2-A 품질 게이트] 장면·축·맞아요 카운터 — producer(화면)와 서버 생성 목록이 짝이 맞는다', () => {
+  assert.ok(PAGE.includes('trackFunnel(ptestItemStage(q.id, v), `ptest_item_${q.id}`)'), '장면 분포 발화 없음(또는 장면당 세션 1회 키 누락)');
   assert.ok(PAGE.includes("ptestAxisStage('lead'") && PAGE.includes("ptestAxisStage('talk'"), '축 분포 발화 없음');
   assert.ok(PAGE.includes("'ptest_fit_yes' : 'ptest_fit_no', 'ptest_fit'"), '맞아요/아니에요 발화 없음');
   for (const s of ['ptest_fit_yes', 'ptest_fit_no']) {

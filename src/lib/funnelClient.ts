@@ -264,7 +264,7 @@ export type ClientFunnelStage =
   | 'ptest_fit_no'
   /**
    * [2026-10-18 결정 1-A·2-A] 생성 단계 — 서버가 같은 범위를 만든다(`clientFunnelStages.ts` PTEST_*_STAGES).
-   * 총점 16~80 · 문항별 응답(id × 1~5) · 두 축 총점 6~30. 세션 1회 키(`ptest_score`·`ptest_item_<id>`·`ptest_lead`·`ptest_talk`)로 다시 풀어도 한 번만.
+   * v2(2026-10-19): 총점 0~12 · 장면별 응답(q01..q12 × 1|5) · 두 축 0~5(오른쪽 극을 고른 수). 세션 1회 키(`ptest_score`·`ptest_item_<id>`·`ptest_lead`·`ptest_talk`)로 다시 풀어도 한 번만.
    */
   | `ptest_score_${number}`
   | `ptest_item_${string}_${number}`
