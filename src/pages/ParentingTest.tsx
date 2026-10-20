@@ -222,7 +222,8 @@ const QuestionCard = ({
     <img src={q.img} alt="" className="aspect-square w-full object-cover" loading={index < 2 ? 'eager' : 'lazy'} decoding="async" />
     <div className="flex flex-col gap-3 p-4">
       <p className="text-sm font-semibold text-primary">장면 {index + 1}</p>
-      <h2 className="text-xl font-semibold leading-snug break-keep">{q.scene}</h2>
+      <h2 className="text-lg font-semibold leading-relaxed break-keep">{q.scene}</h2>
+      <p className="text-sm font-semibold text-muted-foreground">이럴 때 나는…</p>
       <div className="flex flex-col gap-2" role="radiogroup" aria-label={q.scene}>
         {q.options.map((o, i) => {
           const v = POLE_SCORE[o.pole];

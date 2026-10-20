@@ -49,7 +49,7 @@ export interface ParentingOption {
 export interface ParentingQuestion {
   id: string;
   axis: ParentingAxis;
-  /** 장면 한 줄 — 상황극. */
+  /** 장면 두세 문장 — 어디서·무슨 일·아이 표정이 보이게(편집장 2026-10-20). */
   scene: string;
   options: readonly [ParentingOption, ParentingOption];
   /** 장면 그림(`public/assets/parenting-test/`). */
@@ -70,6 +70,8 @@ const IMG = (id: string) => `/assets/parenting-test/${id}.webp`;
 
 /**
  * 12장면 — 주도권 5 · 마음 대화 5 · 공감 2. 같은 축이 연달아 오지 않게 섞었다.
+ * [2026-10-20 편집장 실테스트 «질문이 짧고 무슨 말인지 어렵다 · 대답도 어렵다»] 장면은 두세 문장으로 상황이 그려지게(어디서·무슨 일·아이 표정),
+ * 보기는 엄마가 실제로 하는 말·행동 한 문장(해요체)으로. 한 줄 단서형(«블록탑이 흔들흔들.»)은 폐기.
  * 4~8세 일상(블록·옷·양치·놀이터·하원·잠들기 전·마트). 보기 둘 다 「그럴 수 있는」 엄마의 행동이다 —
  * 한쪽을 나쁘게 쓰면 정답이 보이고, 정답이 보이면 테스트가 아니라 시험이 된다.
  * 재미는 장면의 감탄사·입말로 내고, 왼쪽 극을 비꼬는 꼬리(까먹는다·혼부터)는 쓰지 않는다(검수 1차 — 자기 폄하 유머는 한쪽으로 쏠리게 한다).
@@ -77,98 +79,98 @@ const IMG = (id: string) => `/assets/parenting-test/${id}.webp`;
 export const PARENTING_QUESTIONS: readonly ParentingQuestion[] = [
   {
     id: 'q01', axis: 'lead', img: IMG('q01'),
-    scene: '블록탑이 흔들흔들. 아이 입이 삐죽, 울기 3초 전.',
+    scene: '거실 바닥에서 아이가 블록으로 높은 탑을 쌓고 있어요. 마지막 한 개를 올리는 순간 탑이 흔들흔들. 아이 입이 삐죽 나오고 금방이라도 울 것 같아요.',
     options: [
-      { label: '내가 얼른 세워 주고 다음 놀이로 고고', pole: 'left' },
-      { label: '어디가 어려워? 물어보고 지켜본다', pole: 'right' },
+      { label: '내가 얼른 탑을 바로 세워 주고 다른 놀이로 넘어가요', pole: 'left' },
+      { label: '어디가 어려웠어? 하고 묻고, 아이가 다시 해 보는 걸 지켜봐요', pole: 'right' },
     ],
   },
   {
     id: 'q06', axis: 'talk', img: IMG('q06'),
-    scene: '하원 길. 오늘 뭐 했어? 하니까 대답이 그냥.',
+    scene: '유치원에서 돌아오는 길. 오늘 뭐 했어? 하고 물었더니 아이 대답은 그냥… 한 마디뿐이에요.',
     options: [
-      { label: '그래, 집에 가서 밥 먹자', pole: 'left' },
-      { label: '그냥? 제일 웃겼던 거 딱 하나만!', pole: 'right' },
+      { label: '그래, 집에 가서 밥 먹자 하고 손 잡고 걸어요', pole: 'left' },
+      { label: '그냥? 그럼 오늘 제일 웃겼던 일 딱 하나만! 하고 다시 물어요', pole: 'right' },
     ],
   },
   {
     id: 'q02', axis: 'lead', img: IMG('q02'),
-    scene: '비 오는 아침에 반팔을 골랐다. 고집이 세다.',
+    scene: '비 오는 아침. 아이가 옷장에서 반팔 티셔츠를 꺼내 들고 오늘은 꼭 이거 입을 거라고 고집을 부려요.',
     options: [
-      { label: '겉옷 하나 챙기고, 네 선택은 존중', pole: 'right' },
-      { label: '추워! 긴팔로 갈아입힌다', pole: 'left' },
+      { label: '겉옷 하나를 가방에 넣고, 아이가 고른 옷을 그대로 입혀요', pole: 'right' },
+      { label: '오늘은 추워, 긴팔로 갈아입자 하고 내가 골라 입혀요', pole: 'left' },
     ],
   },
   {
     id: 'q11', axis: 'empathy', img: IMG('q11'),
-    scene: '마트 바닥에 드러누웠다. 사탕 한 봉지 때문에.',
+    scene: '마트 과자 코너. 사탕 한 봉지를 안 사 준다고 하자 아이가 바닥에 드러누워 소리를 질러요. 사람들이 쳐다봐요.',
     options: [
-      { label: '일단 일어나자! 행동부터 멈춘다', pole: 'left' },
-      { label: '많이 먹고 싶었구나… 마음부터 본다', pole: 'right' },
+      { label: '일단 일어나! 하고 행동부터 멈추게 해요', pole: 'left' },
+      { label: '많이 먹고 싶었구나, 하고 마음부터 알아줘요', pole: 'right' },
     ],
   },
   {
     id: 'q07', axis: 'talk', img: IMG('q07'),
-    scene: '잠들기 전. 눈은 아직 말똥말똥.',
+    scene: '불을 끄려는데 아이 눈이 아직 말똥말똥. 잠들기까지 조금 시간이 있어 보여요.',
     options: [
-      { label: '오늘 제일 좋았던 순간 하나 묻고 불을 끈다', pole: 'right' },
-      { label: '잘 자~ 하고 불을 끈다', pole: 'left' },
+      { label: '오늘 제일 좋았던 순간 하나만 말해 줘, 하고 묻고 나서 불을 꺼요', pole: 'right' },
+      { label: '잘 자~ 하고 뽀뽀해 주고 불을 꺼요', pole: 'left' },
     ],
   },
   {
     id: 'q03', axis: 'lead', img: IMG('q03'),
-    scene: '양치 거부. 나갈 시간 10분 전.',
+    scene: '나갈 시간 10분 전. 아이가 양치를 안 하겠다고 입을 꾹 다물고 팔짱을 껴요.',
     options: [
-      { label: '내가 잡고 후다닥 닦인다', pole: 'left' },
-      { label: '네가 할래, 엄마가 할래? 고르게 한다', pole: 'right' },
+      { label: '내가 칫솔을 잡고 후다닥 닦여 줘요', pole: 'left' },
+      { label: '네가 할래, 엄마가 해 줄까? 하고 고르게 해요', pole: 'right' },
     ],
   },
   {
     id: 'q08', axis: 'talk', img: IMG('q08'),
-    scene: '친구랑 다퉜다고 씩씩거리며 온다.',
+    scene: '하원 시간. 아이가 친구랑 다퉜다며 씩씩거리면서 걸어 나와요.',
     options: [
-      { label: '누가 먼저 그랬어?', pole: 'left' },
-      { label: '그때 마음이 어땠어?', pole: 'right' },
+      { label: '누가 먼저 그랬어? 하고 무슨 일인지부터 물어봐요', pole: 'left' },
+      { label: '그때 네 마음이 어땠어? 하고 기분부터 물어봐요', pole: 'right' },
     ],
   },
   {
     id: 'q04', axis: 'lead', img: IMG('q04'),
-    scene: '놀이터. 형아가 그네를 안 비켜 준다.',
+    scene: '놀이터 그네 앞. 아이가 타고 싶어 기다리는데 형아가 한참 동안 안 비켜 줘요. 아이가 울상이 되어 나를 쳐다봐요.',
     options: [
-      { label: '네가 한번 말해 볼래? 먼저 보내 본다', pole: 'right' },
-      { label: '내가 가서 정리한다', pole: 'left' },
+      { label: '네가 한번 말해 볼래? 하고 아이를 먼저 보내 봐요', pole: 'right' },
+      { label: '내가 가서 형아한테 차례를 부탁해요', pole: 'left' },
     ],
   },
   {
     id: 'q09', axis: 'talk', img: IMG('q09'),
-    scene: '저녁 준비 폭풍. 아이가 공룡 들고 자꾸 말을 건다.',
+    scene: '저녁 준비로 정신없는 부엌. 아이가 공룡 인형을 들고 와서 자꾸 긴 이야기를 들려주려고 해요.',
     options: [
-      { label: '이따 얘기하자! 일단 저녁부터', pole: 'left' },
-      { label: '불 줄이고 3분만 앉아서 듣는다', pole: 'right' },
+      { label: '이따 밥 먹고 얘기하자, 하고 일단 요리를 계속해요', pole: 'left' },
+      { label: '불을 줄이고 3분만 앉아서 공룡 이야기를 들어요', pole: 'right' },
     ],
   },
   {
     id: 'q12', axis: 'empathy', img: IMG('q12'),
-    scene: '동생 장난감을 소파 뒤에 숨겼다. 딱 걸림.',
+    scene: '동생이 장난감 자동차를 찾으며 울어요. 알고 보니 아이가 소파 뒤에 숨겨 놓았어요. 딱 걸렸어요.',
     options: [
-      { label: '왜 숨겼을까? 속마음이 궁금해진다', pole: 'right' },
-      { label: '당장 돌려줘! 바로잡는 게 먼저', pole: 'left' },
+      { label: '왜 숨기고 싶었을까? 하고 아이 속마음을 먼저 물어봐요', pole: 'right' },
+      { label: '당장 돌려줘! 하고 먼저 바로잡아요', pole: 'left' },
     ],
   },
   {
     id: 'q05', axis: 'lead', img: IMG('q05'),
-    scene: '보드게임 규칙을 제멋대로 바꿔 놓고 신났다.',
+    scene: '보드게임 시간. 아이가 규칙을 제멋대로 바꿔 놓고는 신이 나서 자기 방식대로 하자고 해요.',
     options: [
-      { label: '원래는 이렇게 하는 거야, 바로잡는다', pole: 'left' },
-      { label: '그 규칙 재밌는데? 같이 해 본다', pole: 'right' },
+      { label: '원래 규칙은 이렇게 하는 거야, 하고 바로잡아 줘요', pole: 'left' },
+      { label: '그 규칙 재밌는데? 하고 아이 방식대로 같이 해 봐요', pole: 'right' },
     ],
   },
   {
     id: 'q10', axis: 'talk', img: IMG('q10'),
-    scene: '보라색 해, 초록 하늘. 그림 자랑 중.',
+    scene: '아이가 그림을 들고 달려와요. 해는 보라색, 하늘은 초록색. 자랑하고 싶어 눈이 반짝여요.',
     options: [
-      { label: '하늘은 왜 초록이야? 궁금해한다', pole: 'right' },
-      { label: '우와 잘 그렸네! 끝', pole: 'left' },
+      { label: '하늘은 왜 초록색이야? 하고 궁금해하며 더 물어봐요', pole: 'right' },
+      { label: '우와, 진짜 잘 그렸다! 하고 칭찬해요', pole: 'left' },
     ],
   },
 ];

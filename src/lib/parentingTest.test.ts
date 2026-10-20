@@ -65,14 +65,16 @@ test('같은 축이 연달아 나오지 않는다 — 「같은 걸 또 묻네�
   }
 });
 
-test('보기는 언제나 둘 · 극이 하나씩 · 오른쪽 극의 자리가 늘 같지 않다(정답이 안 보이게) · 장면마다 그림 파일이 실재한다', () => {
+test('보기는 언제나 둘 · 극이 하나씩 · 오른쪽 극의 자리가 늘 같지 않다(정답이 안 보이게) · 장면은 두세 문장·보기는 해요체 한 문장 · 그림 파일 실재', () => {
   let rightBelow = 0;
   for (const q of PARENTING_QUESTIONS) {
     assert.equal(q.options.length, 2, `${q.id} 보기 수`);
     assert.deepEqual([...q.options.map((o) => o.pole)].sort(), ['left', 'right'], `${q.id} 극이 하나씩이 아니다`);
     if (q.options[1].pole === 'right') rightBelow += 1;
-    assert.ok(q.scene.length <= 40, `${q.id} 장면이 길다(${q.scene.length}자) — 한 줄 상황극이어야 한다`);
-    for (const o of q.options) assert.ok(o.label.length <= 30, `${q.id} 보기가 길다: ${o.label}`);
+    assert.ok(q.scene.length >= 30 && q.scene.length <= 90, `${q.id} 장면 ${q.scene.length}자 — 두세 문장으로 상황이 보여야 하고(≥30) 카드에서 넘치면 안 된다(≤90)`);
+    assert.ok(/[.!?…]$/.test(q.scene), `${q.id} 장면이 문장으로 끝나지 않는다`);
+    for (const o of q.options) assert.ok(o.label.length >= 12 && o.label.length <= 45, `${q.id} 보기 ${o.label.length}자 — 엄마가 하는 말·행동 한 문장이어야 한다: ${o.label}`);
+    for (const o of q.options) assert.ok(o.label.endsWith('요'), `${q.id} 보기가 해요체로 끝나지 않는다: ${o.label}`);
     assert.match(q.img, /^\/assets\/parenting-test\/q\d\d\.webp$/);
     assert.ok(existsSync(`public${q.img}`), `${q.img} 파일 없음`);
   }
