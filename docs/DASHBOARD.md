@@ -667,13 +667,38 @@ SELECT
   source AS 유입경로,
   SUM(CASE WHEN stage = 'creport_view'        THEN count ELSE 0 END) AS 봄,
   SUM(CASE WHEN stage = 'creport_done'        THEN count ELSE 0 END) AS 열두장면_끝,
+  SUM(CASE WHEN stage = 'creport_gate_shown'    THEN count ELSE 0 END) AS 잠금_보임,
+  SUM(CASE WHEN stage = 'creport_login_clicked' THEN count ELSE 0 END) AS 카카오_누름,
+  SUM(CASE WHEN stage = 'creport_unlocked'      THEN count ELSE 0 END) AS 로그인_뒤_열림,
   SUM(CASE WHEN stage = 'creport_cta_clicked' THEN count ELSE 0 END) AS 동화_만들기_누름,
+  SUM(CASE WHEN stage = 'creport_cta_quick'   THEN count ELSE 0 END) AS 일분_맛보기_누름,
   ROUND(SUM(CASE WHEN stage = 'creport_cta_clicked' THEN count ELSE 0 END) * 100.0
       / NULLIF(SUM(CASE WHEN stage = 'creport_done' THEN count ELSE 0 END), 0), 1) AS 책으로_간_비율_판정
 FROM funnel_events
 WHERE day >= DATE '2026-10-21'
 GROUP BY 1
 ORDER BY 봄 DESC;
+```
+
+**리드 마그넷 → 1분 책 (패널 D4-A · 일주일 보고 허락 장치를 정한다).** 테스트 결과의 «1분 만에 동화 만들기»는 랜딩을 건너
+퀘스트 시트로 간다(`questHandoff`). 카운터는 세션을 잇지 않으므로 **테스트 전용 꼬리표**(`?src=`)로 묶어 읽는다 —
+같은 꼬리표를 랜딩 직행 광고에 쓰면 섞인다.
+
+```sql
+-- 테스트 꼬리표별: 결과 → 책 버튼 → 1분 책 완성 → 결제. 판정 = 1분책_완성 ÷ 결과_끝.
+SELECT
+  source AS 유입경로,
+  SUM(CASE WHEN stage IN ('creport_done','ptest_done')               THEN count ELSE 0 END) AS 결과_끝,
+  SUM(CASE WHEN stage IN ('creport_cta_clicked','creport_cta_quick','ptest_cta_clicked') THEN count ELSE 0 END) AS 책_버튼,
+  SUM(CASE WHEN stage = 'quick_book_ready'  THEN count ELSE 0 END) AS 일분책_완성,
+  SUM(CASE WHEN stage = 'payment_confirmed' THEN count ELSE 0 END) AS 결제,
+  ROUND(SUM(CASE WHEN stage = 'quick_book_ready' THEN count ELSE 0 END) * 100.0
+      / NULLIF(SUM(CASE WHEN stage IN ('creport_done','ptest_done') THEN count ELSE 0 END), 0), 1) AS 결과대비_책완성_퍼센트
+FROM funnel_events
+WHERE day >= DATE '2026-10-21'
+  AND source IN (SELECT DISTINCT source FROM funnel_events WHERE stage IN ('creport_view','ptest_view') AND day >= DATE '2026-10-21')
+GROUP BY 1
+ORDER BY 결과_끝 DESC;
 ```
 
 #### (기록) P1 스모크 — 광고 → 열두 장면 → 결제벽 → 결제 (2026-10-20 · ADR-0070)

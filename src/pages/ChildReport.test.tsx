@@ -1,9 +1,9 @@
 /**
- * [2026-10-21 · ADR-0071] `/child-report` 흐름 — 인트로 → 열두 장면 → **리포트 전체(무료)** → 아이와 동화 만들기.
+ * [2026-10-21 · ADR-0071 · 벤치마크 회신 E2-A·E3-A·E5-B] `/child-report` 흐름.
  *
- * 무엇을 잠그나: ⑴결제벽이 없다 — 열두 장면 끝이면 리포트 본문(오늘 밤·두 축)이 바로 보인다
- * ⑵「아이와 동화 만들기」가 `creport_cta_clicked` 를 쏘고 `/?lp=k` 로 간다 ⑶같은 탭에서 다시 열면 세션의 답으로 리포트를
- * **다시 묻지 않고** 연다(이때 `creport_done` 을 또 쏘지 않는다) ⑷퍼널 셋 + 유형이 쏘인다. supabase 는 목.
+ * 무엇을 잠그나: ⑴한 화면 한 장면(n/12 · «서아는 이럴 때 어떻게 하나요?») ⑵열두 장면 끝 → 결과(이름 두 단어 + 키워드 여섯 +
+ * «이런 아이예요») ⑶비로그인은 장 둘째부터 카카오 1탭 잠금 ⑷로그인이면 «이럴 땐 이렇게» + «지금 키워 주면 좋은 것» + 책 버튼 둘 —
+ * 15분은 주제·이름·방법을 실은 표식을 세우고 `/` 로 간다 ⑸같은 탭에서 다시 열면 장면을 다시 묻지 않고 끝 단계를 또 세지 않는다.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
@@ -14,6 +14,10 @@ vi.mock("@/lib/funnelClient", () => ({
   trackFunnel: (...a: unknown[]) => trackFunnel(...a),
   captureFunnelSource: () => {},
 }));
+let loggedIn = false;
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: loggedIn ? { id: "u" } : null, isAnonymous: false, isLoggedIn: loggedIn, loading: false }) }));
+const startKakao = vi.fn(async () => true);
+vi.mock("@/lib/quickPayLogin", () => ({ startKakaoForQuickPay: (...a: unknown[]) => startKakao(...(a as [])) }));
 vi.mock("@/hooks/useNightChrome", () => ({ useNightChrome: () => {} }));
 vi.mock("@/components/Footer", () => ({ Footer: () => null }));
 vi.mock("@/integrations/supabase/client", () => ({
@@ -32,66 +36,69 @@ const mount = (path = "/child-report") => render(
     </Routes>
   </MemoryRouter>,
 );
+const seed = (v: 1 | 5) => { const a: Record<string, 1 | 5> = {}; for (const q of CHILD_QUESTIONS) a[q.id] = v; sessionStorage.setItem(CREPORT_ANSWERS_KEY, JSON.stringify(a)); };
 
-const answerAll = () => {
-  for (const q of CHILD_QUESTIONS) {
-    const radios = screen.getAllByRole("radio", { name: q.options[0].label });
-    fireEvent.click(radios[0]);
-  }
-};
-
-describe("/child-report — 무료 리포트 → 동화", () => {
+describe("/child-report — 무료 리포트 → 카카오 잠금 → 동화", () => {
   beforeEach(() => {
-    sessionStorage.clear(); trackFunnel.mockClear();
-    /* jsdom 에 없는 것만 채운다(`vitestSetup.ts` 원칙) — 단계가 바뀔 때 맨 위로 올리는 호출. */
+    sessionStorage.clear(); trackFunnel.mockClear(); startKakao.mockClear(); loggedIn = false;
     window.scrollTo = (() => {}) as typeof window.scrollTo;
   });
   afterEach(() => { cleanup(); });
 
-  it("인트로 → 열두 장면 → 리포트가 바로 열린다(결제벽 없음) · 퍼널 셋 + 유형 · 동화 CTA 는 /?lp=k", async () => {
+  it("한 화면 한 장면 → 결과(이름 두 단어 · 키워드 여섯) · 비로그인은 카카오 잠금", async () => {
     mount();
     expect(trackFunnel).toHaveBeenCalledWith("creport_view");
-    expect(screen.queryByText(/9,900/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "우리 아이에게 지금 필요한 건 뭘까요?" })).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText("예: 서아"), { target: { value: "민준" } });
     fireEvent.click(screen.getByRole("button", { name: "2분 만에 알아보기" }));
-    answerAll();
-    expect(trackFunnel).toHaveBeenCalledWith("creport_started");
-    /* 마지막 장면을 고르면 450ms 뒤 리포트 — 실제 타이머로 기다린다(가짜 타이머는 waitFor 와 엇갈린다). */
-    await waitFor(() => expect(screen.getByText("오늘 밤 한 가지")).toBeTruthy(), { timeout: 2000 });
-    expect(screen.getByText(/^민준이는 /)).toBeTruthy();
-    expect(sessionStorage.getItem("creport_name_v1")).toBe("민준");
+    for (let i = 0; i < CHILD_QUESTIONS.length; i++) {
+      const q = CHILD_QUESTIONS[i];
+      await waitFor(() => expect(screen.getByText(`${i + 1} / ${CHILD_QUESTIONS.length}`)).toBeTruthy());
+      expect(screen.getByText("민준이는 이럴 때 어떻게 하나요?")).toBeTruthy();
+      expect(screen.getAllByRole("radiogroup")).toHaveLength(1);
+      fireEvent.click(screen.getByRole("radio", { name: q.options[0].label }));
+    }
+    await waitFor(() => expect(screen.getByLabelText("키워드")).toBeTruthy(), { timeout: 2000 });
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(screen.getByText(/^민준이는 \S+ \S+$/)).toBeTruthy();
     expect(trackFunnel.mock.calls.filter(([s]) => s === "creport_done")).toHaveLength(1);
-    expect(trackFunnel.mock.calls.some(([s]) => String(s).startsWith("creport_type_"))).toBe(true);
-    expect(trackFunnel).not.toHaveBeenCalledWith("creport_paywall");
-    await waitFor(() => expect(screen.getByText(/같은 유형이/)).toBeTruthy());
-
-    fireEvent.click(screen.getByRole("button", { name: /아이와 동화 만들기/ }));
-    expect(trackFunnel).toHaveBeenCalledWith("creport_cta_clicked");
-    expect(screen.getByTestId("where").textContent).toBe("/?lp=k");
+    expect(screen.getByText("이런 아이예요")).toBeTruthy();
+    expect(screen.queryByText("이럴 땐 이렇게 말해 주세요")).toBeNull();
+    expect(trackFunnel).toHaveBeenCalledWith("creport_gate_shown");
+    fireEvent.click(screen.getByRole("button", { name: "카카오로 계속하기" }));
+    expect(trackFunnel).toHaveBeenCalledWith("creport_login_clicked");
+    await waitFor(() => expect(startKakao).toHaveBeenCalledWith("/child-report?saved=1"));
+    expect(screen.queryByText(/0명이 참여/)).toBeNull();
   });
 
-  it("같은 탭에서 다시 열면 세션의 답으로 리포트를 바로 연다 — 열두 장면을 다시 묻지 않고, 끝 단계를 또 세지 않는다", async () => {
-    const answers: Record<string, 1 | 5> = {};
-    for (const q of CHILD_QUESTIONS) answers[q.id] = 5;
-    sessionStorage.setItem(CREPORT_ANSWERS_KEY, JSON.stringify(answers));
-    mount();
-    await waitFor(() => expect(screen.getByText("오늘 밤 한 가지")).toBeTruthy());
-    expect(screen.queryByRole("button", { name: "2분 만에 알아보기" })).toBeNull();
-    expect(screen.getByText(/^우리 아이는 /)).toBeTruthy();
+  it("로그인이면 전부 열림 · 15분 버튼은 주제·이름·방법을 싣고 / 로 · 끝 단계를 또 세지 않는다", async () => {
+    loggedIn = true;
+    sessionStorage.setItem("creport_name_v1", "서아");
+    seed(1); /* 지켜보고 · 담아 두는 쪽 = 깊은 관찰가 → 마법 이야기 */
+    mount("/child-report?saved=1");
+    await waitFor(() => expect(screen.getByText("이럴 땐 이렇게 말해 주세요")).toBeTruthy());
     expect(trackFunnel).not.toHaveBeenCalledWith("creport_done");
+    expect(trackFunnel).toHaveBeenCalledWith("creport_unlocked");
+    expect(screen.getByText(/참여한 아이 100명 중 같은 유형/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /서아와 직접 만들기 · 15분/ }));
+    expect(trackFunnel).toHaveBeenCalledWith("creport_cta_clicked");
+    expect(screen.getByTestId("where").textContent).toBe("/");
+    expect(JSON.parse(sessionStorage.getItem("quest_handoff_v1") ?? "{}")).toMatchObject({ name: "서아", from: "creport", theme: "magic", mode: "together" });
   });
 
-  it("엄마 유형도 알아보기 → /parenting-test", async () => {
-    const answers: Record<string, 1 | 5> = {};
-    for (const q of CHILD_QUESTIONS) answers[q.id] = 1;
-    sessionStorage.setItem(CREPORT_ANSWERS_KEY, JSON.stringify(answers));
+  it("1분 맛보기는 보조 버튼 — creport_cta_quick · 방법 quick", async () => {
+    loggedIn = true; seed(5);
     mount();
+    fireEvent.click(await screen.findByRole("button", { name: /오늘 밤 1분 맛보기/ }));
+    expect(trackFunnel).toHaveBeenCalledWith("creport_cta_quick");
+    expect(JSON.parse(sessionStorage.getItem("quest_handoff_v1") ?? "{}")).toMatchObject({ mode: "quick", theme: "friendship" });
+  });
+
+  it("엄마 유형도 알아보기 → /parenting-test · 답이 없으면 인트로", async () => {
+    seed(1); mount();
     fireEvent.click(await screen.findByRole("button", { name: "엄마 유형도 알아보기" }));
     expect(screen.getByTestId("where").textContent).toBe("/parenting-test");
-  });
-
-  it("답이 없으면 인트로다 — 빈 리포트를 그리지 않는다", () => {
-    mount("/child-report?paid=1");
+    cleanup(); sessionStorage.clear(); mount();
     expect(screen.getByRole("button", { name: "2분 만에 알아보기" })).toBeTruthy();
   });
 });

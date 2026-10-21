@@ -267,7 +267,8 @@ export type ClientFunnelStage =
    * (유니크 300+ 에서 `creport_paid`/`creport_view` ≥3% 그린 · <2% kill). 서버 `clientFunnelStages.ts` 의 같은 블록이 원본.
    *   creport_view     화면을 봤다(분모) · creport_started 첫 장면 답함 · creport_done 열두 장면 끝(결제벽 도달)
    *   creport_paywall  결제 버튼을 눌러 시트가 열림 · creport_paid 승인 뒤 리포트가 열림(`/payment/success` 가 쏜다) — 둘 다 P1 기간 기록(ADR-0071 뒤로 안 쏜다)
-   *   creport_cta_clicked 리포트의 「아이와 동화 만들기」를 눌렀다(ADR-0071 무료 리드 마그넷 → 책)
+   *   creport_cta_clicked 리포트의 «직접 만들기 · 15분»을 눌렀다(ADR-0071 → 책) · creport_cta_quick «1분 맛보기»(보조)
+   *   creport_gate_shown 잠긴 장(카카오 1탭)이 보였다 · creport_login_clicked «카카오로 계속하기» · creport_unlocked 로그인하고 돌아와 열림(E5-B)
    *   creport_type_*   유형 분포(변별 + 「참여한 아이 중 같은 유형 비율」의 재료) · creport_fit_* 「맞아요/아니에요」
    */
   | 'creport_view'
@@ -276,6 +277,10 @@ export type ClientFunnelStage =
   | 'creport_paywall'
   | 'creport_paid'
   | 'creport_cta_clicked'
+  | 'creport_cta_quick'
+  | 'creport_gate_shown'
+  | 'creport_login_clicked'
+  | 'creport_unlocked'
   | 'creport_type_explorer'
   | 'creport_type_pioneer'
   | 'creport_type_artist'

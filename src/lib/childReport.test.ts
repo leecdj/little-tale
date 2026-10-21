@@ -20,6 +20,7 @@ import {
   markChildReportPayReturn,
   CHILD_NAME_MAX,
   childTopic,
+  childSubject,
   normalizeChildName,
   readChildName,
   saveChildName,
@@ -96,7 +97,9 @@ test('답 → 점수 → 유형 — 3:2 는 경계로 표시되고 둘째 유형
   assert.ok(r.edges.includes('approach'));
   assert.equal(r.second, 'artist');
   assert.equal(r.absorbed, true);
-  assert.equal(r.title, '푹 빠지는 먼저 뛰는 꼬마 탐험가');
+  /* [E2-A] 이름은 두 단어 그대로, 「푹 빠지는」은 키워드 마지막 칸으로 옮겼다. */
+  assert.equal(r.title, '꼬마 탐험가');
+  assert.equal(r.keywords.at(-1), '한 번 빠지면 오래 해요');
   const s = childAxisScores(answersBy({ approach: 3 }));
   assert.ok(s.approach > CHILD_AXIS_CUT && s.approach - CHILD_AXIS_CUT <= 0.5);
   assert.equal(childAxisScores({}).approach, 3);
@@ -106,7 +109,10 @@ test('네 유형 문안이 다 있고 그림이 실재한다 · 오늘 밤 질�
   for (const t of CHILD_TYPES) {
     const r = CHILD_REPORTS[t];
     for (const k of ['label', 'blurb', 'strength', 'practice'] as const) assert.ok(r[k].length > 5, `${t}.${k}`);
-    assert.match(r.label, /꼬마/, `${t} 유형 이름이 「[수식어] 꼬마 [캐릭터]」 공식이 아니다(편집장 결정 2-A)`);
+    assert.match(r.label, /^\S+ \S+$/, `${t} 유형 이름이 두 단어가 아니다(벤치마크 회신 E2-A)`);
+    assert.equal(r.keywords.length, 6, `${t} 키워드 여섯`);
+    assert.equal(r.traits.length, 3); assert.equal(r.tips.length, 3);
+    assert.ok(['adventure', 'magic', 'friendship', 'family', 'growth', 'nature'].includes(r.grow.theme), `${t} 이어 줄 주제가 STORY_THEMES 값이 아니다`);
     assert.equal(r.tonight.questions.length, 2);
     assert.ok(existsSync(`public${r.img}`), `${t} 그림 없음`);
   }
@@ -168,5 +174,22 @@ test('🔴 화면(ChildReport.tsx)이 이름을 퍼널·서버 호출 인자로 
   assert.ok(calls.length >= 6, `호출을 ${calls.length}건만 찾았다 — 파싱이 깨졌다`);
   for (const args of calls) {
     assert.ok(!/childName|\bname\b|childTopic/.test(args), `이름이 호출 인자에 들어갔다: ${args}`);
+  }
+});
+
+test('[패널 D1-A] 주격 — 민준이가 · 서아가 · 빈 이름은 우리 아이가', () => {
+  assert.equal(childSubject('민준'), '민준이가');
+  assert.equal(childSubject('서아'), '서아가');
+  assert.equal(childSubject(''), '우리 아이가');
+});
+
+test('[패널 D2-A] 네 유형 모두 자주 듣는 말 / 대신 해 줄 말이 있고 괄호 인용·금지어가 없다', () => {
+  for (const t of CHILD_TYPES) {
+    const r = CHILD_REPORTS[t];
+    for (const v of [r.oftenSaid, r.insteadSay]) {
+      assert.ok(v.length > 3, t);
+      assert.ok(!/[「」『』\[\]]/.test(v), `${t}: 괄호 인용`);
+      assert.ok(!/느린|예민|산만|ADHD|발달|진단|검사/.test(v), `${t}: 금지어`);
+    }
   }
 });

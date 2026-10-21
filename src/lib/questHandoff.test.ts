@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { QUEST_HANDOFF_KEY, QUEST_HANDOFF_TTL_MS, saveQuestHandoff, takeQuestHandoff } from './questHandoff.ts';
+
+const mem = () => { const m = new Map<string, string>(); return { m, s: { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } } }; };
+
+test('결과 → 랜딩: 이름과 출처를 넘기고, 꺼내면 지운다', () => {
+  const { m, s } = mem();
+  saveQuestHandoff(s, { name: '  서아 ', from: 'creport' }, 1000);
+  assert.deepEqual(takeQuestHandoff(s, 2000), { name: '서아', from: 'creport', theme: undefined, mode: 'quick' });
+  assert.equal(m.has(QUEST_HANDOFF_KEY), false);
+  assert.equal(takeQuestHandoff(s, 2000), null, '두 번째 방문은 시트를 열지 않는다');
+});
+
+test('[E2-A] 주제·방법을 넘긴다 — 모르는 주제는 버리고, 방법 기본은 1분', () => {
+  const { m, s } = mem();
+  saveQuestHandoff(s, { name: '민준', from: 'creport', theme: 'family', mode: 'together' }, 0);
+  assert.deepEqual(takeQuestHandoff(s, 0), { name: '민준', from: 'creport', theme: 'family', mode: 'together' });
+  m.set(QUEST_HANDOFF_KEY, JSON.stringify({ name: '', from: 'ptest', theme: 'evil', mode: 'x', at: 0 }));
+  assert.deepEqual(takeQuestHandoff(s, 0), { name: '', from: 'ptest', theme: undefined, mode: 'quick' });
+});
+
+test('15분이 지나면 버린다 · 손상·모르는 출처는 null', () => {
+  const { m, s } = mem();
+  saveQuestHandoff(s, { name: '', from: 'ptest' }, 0);
+  assert.equal(takeQuestHandoff(s, QUEST_HANDOFF_TTL_MS + 1), null);
+  m.set(QUEST_HANDOFF_KEY, '{broken'); assert.equal(takeQuestHandoff(s, 0), null);
+  m.set(QUEST_HANDOFF_KEY, JSON.stringify({ name: 'x', from: 'evil', at: 0 })); assert.equal(takeQuestHandoff(s, 0), null);
+});
+
+test('이름은 제어문자를 지우고 12자로 자른다', () => {
+  const { s } = mem();
+  saveQuestHandoff(s, { name: '가\u0000나다라마바사아자차카타파하', from: 'creport' }, 0);
+  assert.equal(takeQuestHandoff(s, 0)?.name, '가나다라마바사아자차카타');
+});
+
+import { readFileSync } from 'node:fs';
+test('🔴 배선 — 두 결과 화면이 표식을 세우고, 랜딩이 꺼내 ★1을 연다(producer ↔ consumer)', () => {
+  const CR = readFileSync('src/pages/ChildReport.tsx', 'utf8');
+  const PT = readFileSync('src/pages/ParentingTest.tsx', 'utf8');
+  const QH = readFileSync('src/pages/QuestHome.tsx', 'utf8');
+  assert.ok(CR.includes("saveQuestHandoff(sessionStorage, { name: childName, from: 'creport', theme: report.grow.theme, mode }"));
+  assert.ok(PT.includes("saveQuestHandoff(sessionStorage, { name: '', from: 'ptest', mode }"));
+  assert.ok(QH.includes('takeQuestHandoff(sessionStorage, Date.now())') && QH.includes('setPreMode(h.mode'), '랜딩이 표식을 안 꺼낸다 — orphan');
+});

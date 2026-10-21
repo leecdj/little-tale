@@ -37,23 +37,26 @@ test('🔴 관리자 RPC 허용목록이 다섯 칸을 안다 — 없으면 여�
 });
 
 test('[ADR-0071] 화면이 세 단계 + 동화 CTA 를 쏘고(유형은 템플릿), 결제 단계는 더 쏘지 않는다 — producer 0 금지', () => {
-  for (const s of ['creport_view', 'creport_started', 'creport_done', 'creport_cta_clicked']) {
+  for (const s of ['creport_view', 'creport_started', 'creport_done', 'creport_gate_shown', 'creport_login_clicked', 'creport_unlocked']) {
     assert.ok(PAGE.includes(`trackFunnel('${s}')`), `화면에 ${s} 발화 없음`);
   }
+  assert.ok(PAGE.includes("'creport_cta_clicked' : 'creport_cta_quick'"), '책 버튼 둘(15분·1분) 발화 없음');
   assert.ok(PAGE.includes('creportTypeStage('), '유형 발화 없음');
   assert.ok(PAGE.includes("'creport_fit_yes'") && PAGE.includes("'creport_fit_no'"), '수용도 발화 없음');
   assert.ok(!PAGE.includes("trackFunnel('creport_paywall')"), '무료 리포트가 결제벽 단계를 쏜다');
   assert.ok(!PAGE.includes('CheckoutSheet'), '무료 리포트에 결제 시트가 남아 있다');
-  assert.ok(PAGE.includes("CHILD_REPORT_CTA_PATH = '/?lp=k'"), '동화 CTA 가 양육 테스트와 같은 착지(L11)가 아니다');
+  assert.ok(PAGE.includes("CHILD_REPORT_CTA_PATH = '/'"), '[E1-A] 동화 CTA 가 기본 랜딩(직접 만드는 동화책)이 아니다');
   /* P1 기간에 결제한 세션이 돌아올 착지는 그대로 둔다(되돌리기 쉬움). */
   assert.ok(SUCCESS.includes('trackFunnel("creport_paid")'));
 });
 
-test('🔴 creport_cta_clicked 가 프런트 타입·서버 화이트리스트·계기판 라벨·DASHBOARD 쿼리에 다 있다', () => {
-  assert.ok(FRONT.includes("'creport_cta_clicked'"));
-  assert.ok(SERVER.includes('"creport_cta_clicked"'), '서버 화이트리스트에 없음 — 조용한 400');
-  assert.ok(ADMIN.includes('creport_cta_clicked:'));
-  assert.ok(DASHBOARD.includes("'creport_cta_clicked'"), 'consumer 0 — orphan');
+test('🔴 리드 마그넷 단계가 프런트 타입·서버 화이트리스트·계기판 라벨·DASHBOARD 쿼리에 다 있다', () => {
+  for (const s of ['creport_cta_clicked', 'creport_cta_quick', 'creport_gate_shown', 'creport_login_clicked', 'creport_unlocked']) {
+    assert.ok(FRONT.includes(`'${s}'`), `프런트 타입에 ${s} 없음`);
+    assert.ok(SERVER.includes(`"${s}"`), `서버 화이트리스트에 ${s} 없음 — 조용한 400`);
+    assert.ok(ADMIN.includes(`${s}:`), `STAGE_LABEL 에 ${s} 없음`);
+    assert.ok(DASHBOARD.includes(`'${s}'`), `DASHBOARD 에 ${s} 없음 — consumer 0`);
+  }
 });
 
 test('DASHBOARD ⑤-2 쿼리가 다섯 단계와 유형 접두를 읽는다 — consumer 0이면 orphan', () => {

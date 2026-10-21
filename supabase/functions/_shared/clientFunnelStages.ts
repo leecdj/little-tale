@@ -193,6 +193,11 @@ export const CLIENT_FUNNEL_STAGES = [
   "creport_paid",
   /* [ADR-0071] 무료 리드 마그넷 → 책 — 리포트의 「아이와 동화 만들기」. */
   "creport_cta_clicked",
+  /* [2026-10-21 벤치마크 회신 E5-B·1분 맛보기] 카카오 1탭 잠금 · 보조 책 버튼. */
+  "creport_cta_quick",
+  "creport_gate_shown",
+  "creport_login_clicked",
+  "creport_unlocked",
   "creport_type_explorer",
   "creport_type_pioneer",
   "creport_type_artist",

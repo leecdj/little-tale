@@ -14,8 +14,8 @@ const PTEST = readFileSync('src/pages/ParentingTest.tsx', 'utf8');
 const VARIANT = readFileSync('src/lib/landingVariant.ts', 'utf8');
 const COPY = readFileSync('src/lib/questCopy.ts', 'utf8');
 
-test('🔴 [1-A] 양육 테스트 CTA 는 L11(?lp=k)로 간다', () => {
-  assert.ok(PTEST.includes("PARENTING_TEST_CTA_PATH = '/?lp=k'"));
+test('🔴 [1-A → E1-A] 양육 테스트 CTA 는 기본 랜딩(직접 만드는 동화책)으로 간다 · L11 은 ?lp=k 로 그대로 열린다', () => {
+  assert.ok(PTEST.includes("PARENTING_TEST_CTA_PATH = '/'"));
   assert.ok(VARIANT.includes("if (v === 'k')") && VARIANT.includes("'korean'"), '`?lp=k` 가 판으로 안 읽힌다');
 });
 

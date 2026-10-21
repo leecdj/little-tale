@@ -229,12 +229,28 @@ export function childPolePercent(v: number): number {
 }
 
 export interface ChildReport {
-  /** 유형 이름 — [2026-10-20 편집장 결정 2-A] 「[수식어] 꼬마 [캐릭터]」(바이럴 공식: 긴 수식어 + 명사). 카드 제목은 「우리 아이는 {label}」. */
+  /** 유형 이름 — [2026-10-21 벤치마크 회신 E2-A] **두 단어**(꼬마 탐험가 · 조용한 개척가 · 마음 예술가 · 깊은 관찰가). 옛 「[수식어] 꼬마 [캐릭터]」(결정 2-A)는 세 겹이라 한 번에 안 읽혔다. */
   label: string;
   blurb: string;
   strength: string;
   practice: string;
   tonight: { lead: string; questions: readonly [string, string] };
+  /**
+   * [2026-10-21 리드 마그넷 패널 D2-A] 부모 쪽 손실 프레임 — 아이를 줄 세우지 않고, **어른이 자주 하는 말 한 마디와
+   * 대신 해 줄 말**을 나란히 둔다. 놓치는 것은 아이 점수가 아니라 오늘 밤의 대화다. ⚠️ 편집장 편집판 검수 전 초안.
+   */
+  oftenSaid: string;
+  insteadSay: string;
+  /**
+   * [2026-10-21 벤치마크 회신 E2-A] 결과 화면 새 뼈대 — 푸망식 «키워드 그림 한 장» + 16P·Interact식 «장 셋».
+   * 이름 두 단어 · 키워드 여섯 · 관찰 가능한 행동 셋 · 상황별 한 마디 셋 · 지금 키워 주면 좋은 것 → 이어 줄 동화 주제.
+   * ⚠️ 편집장 편집판 검수 전 초안(copydesk). 문안 계약은 머리주석 1~6 그대로.
+   */
+  keywords: readonly [string, string, string, string, string, string];
+  traits: readonly [string, string, string];
+  tips: readonly [{ when: string; say: string }, { when: string; say: string }, { when: string; say: string }];
+  /** 지금 키워 주면 좋은 것 + 그걸 배우는 동화 주제(`STORY_THEMES` 값 · 라벨은 퀘스트 ★1 카드와 같은 말). */
+  grow: { need: string; theme: 'adventure' | 'magic' | 'friendship' | 'family' | 'growth' | 'nature'; themeLabel: string };
   img: string;
 }
 
@@ -244,7 +260,7 @@ export interface ChildReport {
  */
 export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
   explorer: {
-    label: '먼저 뛰는 꼬마 탐험가',
+    label: '꼬마 탐험가',
     blurb: '새 놀이터에 1등으로 뛰어들고, 좋으면 좋다고 온몸으로 말하는 아이예요.',
     strength: '낯선 걸 겁내지 않고, 기분이 얼굴에 그대로 보여서 주변이 아이 마음을 읽기 쉬워요. 새 친구도 금방 사귀는 편이에요.',
     practice: '뛰어든 다음에 한 번 멈추는 연습이 이 아이의 다음 계단이에요. 하기 전에 같이 셋까지 세기, 끝나고 어땠는지 한마디 묻기 — 아주 짧은 멈춤이면 돼요.',
@@ -252,10 +268,16 @@ export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
       lead: '오늘 아이가 제일 신났던 순간을 떠올리고 이렇게 물어보세요.',
       questions: ['오늘 제일 먼저 해 본 건 뭐였어?', '그거 하기 전에 잠깐 어떤 생각이 들었어?'],
     },
+    oftenSaid: '조심해, 천천히 좀 해!',
+    insteadSay: '먼저 해 보고 싶구나. 셋 세고 같이 가 볼까?',
+    keywords: ['먼저 뛰어들어요', '표정이 솔직해요', '친구를 금방 사귀어요', '새 놀이를 좋아해요', '기분이 얼굴에 보여요', '에너지가 넘쳐요'],
+    traits: ['처음 간 놀이터에서도 금방 섞여서 놀아요.', '좋으면 좋다고, 싫으면 싫다고 바로 말해요.', '해 보고 나서 생각하는 편이에요.'],
+    tips: [{ when: '신나서 멈추지 못할 때', say: '우리 셋까지 세고 다시 해 볼까?' }, { when: '친구와 부딪혔을 때', say: '먼저 하고 싶었구나. 친구는 어땠을까?' }, { when: '잠들기 전', say: '오늘 제일 먼저 해 본 건 뭐였어?' }],
+    grow: { need: '친구와 나누고 기다려 주는 힘', theme: 'friendship', themeLabel: '우정 이야기 · 먼저 나누는 마음' },
     img: IMG('type-autonomy'),
   },
   pioneer: {
-    label: '조용히 가는 꼬마 개척가',
+    label: '조용한 개척가',
     blurb: '일단 해 보는 건 빠른데, 기쁜지 속상한지는 물어봐야 나오는 아이예요.',
     strength: '겁 없이 시도하고 스스로 길을 찾아요. 떠들썩하게 알리지 않아서 어른이 놓치기 쉽지만, 이미 많은 걸 혼자 해내고 있어요.',
     practice: '해 본 것의 느낌을 말로 꺼내는 연습이 이 아이의 다음 계단이에요. 잘했는지 대신 어땠는지 묻고, 대답이 짧아도 기다려 주세요.',
@@ -263,10 +285,16 @@ export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
       lead: '오늘 아이가 혼자 해낸 일 하나를 떠올리고 이렇게 물어보세요.',
       questions: ['그거 할 때 기분이 어땠어? 하나만 말해 줘.', '엄마가 몰랐던 거, 오늘 하나 있어?'],
     },
+    oftenSaid: '잘했네, 이제 다음 거 하자.',
+    insteadSay: '혼자 해냈구나. 할 때 기분은 어땠어?',
+    keywords: ['혼자서도 척척', '겁 없이 시도해요', '속으로 생각해요', '끝까지 해내요', '말은 아껴요', '스스로 길을 찾아요'],
+    traits: ['새로운 건 일단 해 봐요.', '기쁘거나 속상해도 겉으로는 잘 드러나지 않아요.', '물어보면 그제야 하나씩 이야기해요.'],
+    tips: [{ when: '속상해 보이는데 말이 없을 때', say: '말 안 해도 괜찮아. 옆에 있을게.' }, { when: '혼자 해냈을 때', say: '혼자 해냈구나. 할 때 기분은 어땠어?' }, { when: '잠들기 전', say: '오늘 엄마가 몰랐던 일, 하나만 알려 줄래?' }],
+    grow: { need: '느낌을 말로 꺼내는 힘', theme: 'family', themeLabel: '가족 이야기 · 사랑한다 말하는 법' },
     img: IMG('type-effort'),
   },
   artist: {
-    label: '마음 가득 꼬마 예술가',
+    label: '마음 예술가',
     blurb: '새로운 건 한참 보고 나서 시작하지만, 좋아하는 걸 만나면 온 얼굴로 말하는 아이예요.',
     strength: '보는 힘과 표현하는 힘을 같이 가졌어요. 감정이 풍부해서 이야기와 그림에 깊이 빠지고, 친구 마음도 잘 알아채요.',
     practice: '시작의 문턱을 낮춰 주는 게 이 아이의 다음 계단이에요. 같이 가 줄게, 한 번만 보고 정하자 — 처음 한 걸음에만 손을 빌려 주고, 그다음은 아이가 가게 두세요.',
@@ -274,10 +302,16 @@ export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
       lead: '오늘 아이가 망설이다 해낸 일 하나를 떠올리고 이렇게 말해 보세요.',
       questions: ['처음엔 어땠고, 해 보니까 어땠어?', '내일은 뭐부터 해 보고 싶어?'],
     },
+    oftenSaid: '괜찮아, 빨리 해 봐.',
+    insteadSay: '충분히 보고 정해도 돼. 처음 한 걸음만 같이 갈게.',
+    keywords: ['충분히 보고 시작해요', '감정이 풍부해요', '좋으면 온 얼굴로', '이야기에 푹 빠져요', '친구 마음을 잘 알아요', '한 번 하면 깊게'],
+    traits: ['낯선 곳에선 한참 지켜본 뒤 움직여요.', '마음에 드는 걸 만나면 크게 기뻐하고 자랑해요.', '다른 사람 기분을 잘 알아채요.'],
+    tips: [{ when: '새로운 걸 망설일 때', say: '충분히 보고 정해도 돼. 처음 한 걸음만 같이 갈게.' }, { when: '속상해서 울 때', say: '많이 속상했구나. 다 울면 이야기해 줘.' }, { when: '잠들기 전', say: '처음엔 어땠고, 해 보니까 어땠어?' }],
+    grow: { need: '처음 한 걸음 내딛는 용기', theme: 'adventure', themeLabel: '모험 이야기 · 겁나도 해 보는 용기' },
     img: IMG('type-empathy'),
   },
   observer: {
-    label: '깊이 보는 꼬마 관찰가',
+    label: '깊은 관찰가',
     blurb: '새로운 건 충분히 보고 나서, 마음은 혼자 오래 품는 아이예요.',
     strength: '꼼꼼하게 보고 깊이 생각해요. 한 번 시작하면 오래 가고, 작은 변화를 잘 알아채요. 떠들썩하지 않아도 속은 아주 풍부해요.',
     practice: '마음을 밖으로 꺼낼 작은 문을 자주 열어 주는 게 이 아이의 다음 계단이에요. 왜 안 해 대신 뭘 보고 있어로 묻고, 대답이 없어도 괜찮다고 알려 주세요.',
@@ -285,6 +319,12 @@ export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
       lead: '잠들기 전, 오늘 아이가 오래 들여다본 것 하나를 떠올리고 이렇게 물어보세요.',
       questions: ['오늘 제일 오래 본 건 뭐였어?', '말 안 했는데 속으로 좋았던 거 있어?'],
     },
+    oftenSaid: '왜 말을 안 해?',
+    insteadSay: '뭘 보고 있었어? 말 안 해도 괜찮아.',
+    keywords: ['꼼꼼히 살펴요', '깊이 생각해요', '작은 변화도 알아채요', '혼자서도 잘 놀아요', '마음은 천천히 열어요', '오래 집중해요'],
+    traits: ['처음 보는 것은 한참 들여다본 뒤 다가가요.', '마음은 속으로 오래 품는 편이에요.', '한 번 시작한 놀이는 오래 해요.'],
+    tips: [{ when: '다가가길 망설일 때', say: '뭘 보고 있었어? 다 보고 나서 해도 돼.' }, { when: '말이 없을 때', say: '말 안 해도 괜찮아. 생각나면 알려 줘.' }, { when: '잠들기 전', say: '오늘 제일 오래 본 건 뭐였어?' }],
+    grow: { need: '다른 사람 마음에 말 거는 힘', theme: 'magic', themeLabel: '마법 이야기 · 친구를 이해하는 마음' },
     img: IMG('type-care'),
   },
 };
@@ -292,15 +332,18 @@ export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
 export interface ChildResult extends ChildVerdict {
   scores: Record<ChildAxis, number>;
   report: ChildReport;
-  /** 카드 제목 — 「푹 빠지는 먼저 뛰는 꼬마 탐험가」 / 「먼저 뛰는 꼬마 탐험가」. */
+  /** 카드 제목 — 유형 이름 두 단어(「꼬마 탐험가」). [E2-A] 「푹 빠지는」 접두는 이름에서 빼고 키워드 한 칸으로 옮겼다. */
   title: string;
+  /** 결과 그림에 박는 키워드 여섯 — 몰입 두 장면이 다 오른쪽이면 마지막 칸이 「한 번 빠지면 오래 해요」. */
+  keywords: readonly string[];
 }
 
 export function buildChildResult(answers: ChildAnswers): ChildResult {
   const scores = childAxisScores(answers);
   const verdict = decideChildType(scores);
   const report = CHILD_REPORTS[verdict.type];
-  return { ...verdict, scores, report, title: (verdict.absorbed ? '푹 빠지는 ' : '') + report.label };
+  const keywords = verdict.absorbed ? [...report.keywords.slice(0, 5), '한 번 빠지면 오래 해요'] : [...report.keywords];
+  return { ...verdict, scores, report, title: report.label, keywords };
 }
 
 /* ───────────────────────── 「같은 유형 X%」 — 실제 참여자 유형 분포 (계약 1) ───────────────────────── */
@@ -356,6 +399,15 @@ export function childTopic(name: string): string {
   const fin = hasFinalConsonant(n);
   if (fin === null) return `${n}는`;
   return fin ? `${n}이는` : `${n}는`;
+}
+
+/** 주격 — 「민준이가」 / 「서아가」 / 비한글·빈 이름은 「우리 아이가」. */
+export function childSubject(name: string): string {
+  const n = normalizeChildName(name);
+  if (!n) return '우리 아이가';
+  const fin = hasFinalConsonant(n);
+  if (fin === null) return `${n}가`;
+  return fin ? `${n}이가` : `${n}가`;
 }
 
 export function saveChildName(store: Store | null | undefined, name: string): void {

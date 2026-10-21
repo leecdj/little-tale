@@ -217,6 +217,8 @@
 .qh-page .qh-face img { box-shadow: 0 0 0 3px #fff; }
 /* 칸 */
 .qh-page .qh-sec { border-top: 10px solid var(--qh-band); padding: 52px 0; }
+/* [2026-10-21 패널 D5-A · L13] 히어로 바로 밑 «첫 권은 끝까지 무료» — 히어로에 붙은 한 줄이라 띠·큰 여백 없이. */
+.qh-page .qh-sec.qh-offer { border-top: 0; padding: 8px 0 36px; }
 .qh-page .qh-h2, .qh-page .qh-h2 + .qh-body { text-align: left; margin-left: 0; margin-right: 0; }
 .qh-page .qh-h2 { font-family: var(--qh-sans); font-weight: 800; font-size: clamp(24px, 6.4vw, 38px); line-height: 1.36; letter-spacing: -0.035em; margin-bottom: 22px; }
 .qh-page .qh-prob .qh-body { text-align: left; margin-left: 0; }

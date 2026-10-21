@@ -1,40 +1,40 @@
 /**
  * ChildReport — `/child-report` 「우리 아이 기질 리포트」 **무료 리드 마그넷**(ADR-0071 · 2026-10-21).
  *
- * 흐름: 광고 → 인트로 → 열두 장면(한 페이지에 쭉) → **리포트 전체 바로**(유형 카드 · 두 축 · 같은 유형 비율 · 오늘 밤 · 강점/연습)
- *       → **아이와 동화 만들기**(`/?lp=k` — 「첫 권 무료」는 돌아온 부모에게 거짓이라(`questCopy.ts` cta 주석) «미리보기 무료»만 말한다 — 양육 테스트와 같은 착지) · 엄마 유형도 알아보기(`/parenting-test`).
+ * [2026-10-21 벤치마크 회신 E1-A·E2-A·E3-A·E4-B·E5-B] 실측 벤치마크(Interact · Your Parenting Mojo · 푸망 · 16Personalities)를 따라 다시 지었다.
+ *  - 첫 화면 제목 = 질문 하나: «우리 아이에게 지금 필요한 건 뭘까요?» (E4-B)
+ *  - 질문 = **한 화면 한 장면** + n/12 + 주어가 박힌 머리줄(«서아는 이럴 때 어떻게 하나요?») (E3-A — 셋 다 이렇게 한다)
+ *  - 결과 = 푸망식 **키워드 그림 한 장**(유형 이름 두 단어 + 키워드 여섯) + 16P·Interact식 **장 셋**
+ *    (이런 아이예요 / 이럴 땐 이렇게 / 지금 키워 주면 좋은 것) → 그 «배울 것»에 맞춘 동화 주제로 책을 연다 (E2-A · E1-A 교육 프레임)
+ *  - **카카오 로그인 1탭**이 장 둘째부터를 연다 (E5-B — Mojo식 리드 수집을 새 개인정보 수집 없이: 가입 정보 범위)
+ *  - 책 버튼: 주 = «{이름}와 직접 만들기 · 15분», 보조 = «오늘 밤 1분 맛보기» (1분은 맛보기로 — 편집장 2026-10-21)
  *
- * [ADR-0071] 9,900원 결제벽(ADR-0070 P1 스모크)을 걷었다 — 열두 장면 2지선다 · 네 유형 고정 문안은 돈을 받기엔 얇았다.
- * 리포트는 양육 테스트와 나란히 **동화책으로 가는 입구**다. 파는 것은 다시 책이다.
- *
- * 퍼널: `creport_view → started → done → cta_clicked` · `creport_type_*` · `creport_fit_*`.
- * (`creport_paywall`·`creport_paid` 는 P1 기간의 기록이라 화이트리스트에 남겨 둔다 — 이 화면은 더 쏘지 않는다.)
+ * 퍼널: `creport_view → started → done → gate_shown → login_clicked → unlocked → cta_clicked | cta_quick` · `creport_type_*` · `creport_fit_*`.
  *
  * 하지 않는 것:
- *  - 연락처·태어난 날짜·시각·나이를 받지 않는다(처리방침 §2 · L3).
- *  - 답을 서버에 저장하지 않는다. 단계 이름만 센다(PII 0 — `clientFunnelStages.ts`). 답은 세션에만.
- *  - 자동 생성 코드 0(`demand_gate` P1 이 `src/lib/report/`·`report-` Edge 를 막는다).
- *
- * 테마: 틀 화면이라 밤(DESIGN §3-N). 광고 링크 `littletale.co.kr/child-report?src=<꼬리표>`.
- * 그림·문안은 v1 초안이다 — 편집장 편집판 검수 대상(장면 그림은 양육 테스트 것을 빌렸다).
+ *  - 연락처·태어난 날짜·시각·나이를 받지 않는다(처리방침 §2 · L3). 로그인은 기존 카카오 가입 그대로다.
+ *  - 답·유형을 서버에 저장하지 않는다. 단계 이름만 센다(PII 0). 답은 세션에만 — 카카오 왕복도 세션으로 넘는다.
+ *  - 아이를 줄 세우지 않는다(«같은 유형 %»는 30명이 넘을 때만, 그 전엔 줄 자체를 숨긴다).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, ChevronDown, Download, Share2 } from 'lucide-react';
+import { BookOpen, ChevronLeft, Download, Lock, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ProgressStars } from '@/components/ui/ProgressStars';
 import { Footer } from '@/components/Footer';
+import { TermsClickNotice } from '@/components/TermsConsent';
 import { useNightChrome } from '@/hooks/useNightChrome';
+import { useAuth } from '@/hooks/useAuth';
 import { captureFunnelSource, trackFunnel } from '@/lib/funnelClient';
 import { supabase } from '@/integrations/supabase/client';
+import { saveQuestHandoff } from '@/lib/questHandoff';
+import { startKakaoForQuickPay } from '@/lib/quickPayLogin';
 import {
-  CHILD_AXES,
   CHILD_NAME_MAX,
   CHILD_POLE_SCORE,
   CHILD_QUESTIONS,
   CHILD_REPORTS,
   buildChildResult,
-  childPolePercent,
+  childSubject,
   childTopic,
   normalizeChildName,
   readChildName,
@@ -44,7 +44,6 @@ import {
   creportTypeStage,
   readChildAnswers,
   saveChildAnswers,
-  CREPORT_MIN_SAMPLE,
   type ChildAnswer,
   type ChildAnswers,
   type ChildQuestion,
@@ -55,41 +54,55 @@ import { cn } from '@/lib/utils';
 
 const TOTAL = CHILD_QUESTIONS.length;
 const PAGE_URL = 'littletale.co.kr/child-report';
+/** 카카오 로그인 왕복의 착지 — 세션의 답으로 리포트를 다시 연다. */
+const LOGIN_RETURN_PATH = '/child-report?saved=1';
 /**
- * 「아이와 동화 만들기」가 보내는 곳 — 양육 테스트 CTA(`PARENTING_TEST_CTA_PATH`)와 같은 L11 한국어 «마음 듣기» 랜딩.
- * 방금 아이 기질 카드를 받은 부모에게 이어지는 메시지가 «아이 마음을 묻는 동화»다(ADR-0071).
+ * 책 버튼이 보내는 곳 — [E1-A] 기본 랜딩(«아이가 직접 만드는, 내 아이만의 동화책»). 옛 L11 «마음 듣기»(`?lp=k`)는 속마음 프레임이라 뺐다.
+ * 랜딩은 `questHandoff` 표식을 보고 퀘스트 시트를 바로 연다 — 주제가 정해져 있으면 ★2(주인공, 이름 채움)부터.
  */
-export const CHILD_REPORT_CTA_PATH = '/?lp=k';
+export const CHILD_REPORT_CTA_PATH = '/';
 
 type Step = 'intro' | 'quiz' | 'report';
+
+/** 이름이 있으면 「서아와」/「민준이와」, 없으면 「아이와」. */
+const withChild = (name: string) => {
+  const t = childTopic(name);
+  if (t === '우리 아이는') return '아이와';
+  return t.endsWith('이는') ? `${t.slice(0, -2)}이와` : `${t.slice(0, -1)}와`;
+};
 
 const ChildReport = () => {
   useNightChrome();
   const navigate = useNavigate();
   const location = useLocation();
-  /* 같은 탭에서 다시 열면(책 보고 뒤로 등) 세션의 답으로 리포트를 이어 보여 준다 — 열두 장면을 다시 묻지 않는다. */
+  const { isLoggedIn, loading: authLoading } = useAuth();
+  /* 같은 탭에서 다시 열면(책 보고 뒤로 · 카카오 왕복) 세션의 답으로 리포트를 이어 보여 준다 — 열두 장면을 다시 묻지 않는다. */
   const [answers, setAnswers] = useState<Record<string, ChildAnswer>>(() => readChildAnswers(sessionStorage));
   /* [편집장 결정 1-Y] 아이 이름(별명) — 선택 · 세션에만 · 서버로 안 보낸다(`childReport.ts` 이름 절). */
   const [childName, setChildName] = useState<string>(() => readChildName(sessionStorage));
   const [step, setStep] = useState<Step>(() => (Object.keys(readChildAnswers(sessionStorage)).length >= TOTAL ? 'report' : 'intro'));
+  const [qi, setQi] = useState(0);
   const [counts, setCounts] = useState<CreportTypeCounts | null>(null);
-  const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
     captureFunnelSource(location.search);
     void trackFunnel('creport_view');
     const prev = document.title;
-    document.title = '우리 아이, 먼저 뛰어드는 편일까 지켜보는 편일까? · 2분 기질 리포트 — Little Tale';
+    document.title = '우리 아이에게 지금 필요한 건 뭘까요? · 2분 기질 리포트 — Little Tale';
     return () => { document.title = prev; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [step]);
+  useEffect(() => { window.scrollTo(0, 0); }, [step, qi]);
 
-  const answered = Object.keys(answers).length;
   const result = useMemo(() => (step === 'report' ? buildChildResult(answers as ChildAnswers) : null), [step, answers]);
 
-  /* 리포트가 열리면 유형 분포를 한 번 읽는다 — 「참여한 아이 N명 중 같은 유형 X%」. 못 읽으면 그 줄만 비운다. */
+  /* 카카오에서 돌아와 로그인이 확인되면 «열림»을 센다(세션 1회 — 퍼널 카운터가 중복을 접는다). */
+  useEffect(() => {
+    if (step === 'report' && isLoggedIn && new URLSearchParams(location.search).has('saved')) void trackFunnel('creport_unlocked');
+  }, [step, isLoggedIn, location.search]);
+
+  /* 리포트가 열리면 유형 분포를 한 번 읽는다 — 30명이 넘을 때만 «같은 유형 X%». 못 읽으면 그 줄을 안 그린다. */
   useEffect(() => {
     if (step !== 'report') return;
     let alive = true;
@@ -109,23 +122,35 @@ const ChildReport = () => {
       const next = { ...prev, [q.id]: v };
       saveChildAnswers(sessionStorage, next);
       if (Object.keys(next).length >= TOTAL) {
-        /* 「열두 장면 끝」은 여기서 한 번만 센다 — 같은 탭에서 리포트를 다시 열 때(새로고침·뒤로) 또 쏘지 않게. 유형도 여기서. */
+        /* 「열두 장면 끝」은 여기서 한 번만 센다 — 같은 탭에서 리포트를 다시 열 때 또 쏘지 않게. 유형도 여기서. */
         if (Object.keys(prev).length < TOTAL) {
           void trackFunnel('creport_done');
           void trackFunnel(creportTypeStage(buildChildResult(next as ChildAnswers).type));
         }
-        window.setTimeout(() => setStep('report'), 450);
+        window.setTimeout(() => setStep('report'), 300);
       } else {
-        const nextQ = CHILD_QUESTIONS.slice(index + 1).find((x) => !(x.id in next)) ?? CHILD_QUESTIONS.find((x) => !(x.id in next));
-        if (nextQ) window.setTimeout(() => cardRefs.current[nextQ.id]?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+        const nextIdx = CHILD_QUESTIONS.findIndex((x, i) => i > index && !(x.id in next));
+        window.setTimeout(() => setQi(nextIdx >= 0 ? nextIdx : CHILD_QUESTIONS.findIndex((x) => !(x.id in next))), 250);
       }
       return next;
     });
   }, []);
 
-  const goBook = () => {
-    void trackFunnel('creport_cta_clicked');
+  const goBook = (mode: 'together' | 'quick') => {
+    if (!result) return;
+    void trackFunnel(mode === 'together' ? 'creport_cta_clicked' : 'creport_cta_quick');
+    /* 랜딩 첫 화면이 아니라 퀘스트 시트로 곧장 — 주제(«지금 키워 주면 좋은 것»)를 고른 채 ★2부터, 이름 채움(`questHandoff.ts`). */
+    const report = result.report;
+    saveQuestHandoff(sessionStorage, { name: childName, from: 'creport', theme: report.grow.theme, mode }, Date.now());
     navigate(CHILD_REPORT_CTA_PATH);
+  };
+
+  const [loginFailed, setLoginFailed] = useState(false);
+  const login = async () => {
+    void trackFunnel('creport_login_clicked');
+    setLoginFailed(false);
+    /* [검수 경고 5] 떠나지 못하면 false — 말없이 멈추지 않게 한 줄 알린다. */
+    if (!(await startKakaoForQuickPay(LOGIN_RETURN_PATH))) setLoginFailed(true);
   };
 
   const restart = () => {
@@ -133,39 +158,34 @@ const ChildReport = () => {
     saveChildAnswers(sessionStorage, {});
     setChildName('');
     saveChildName(sessionStorage, '');
+    setQi(0);
     setStep('intro');
   };
   const startQuiz = (name: string) => {
     const n = normalizeChildName(name);
     setChildName(n);
     saveChildName(sessionStorage, n);
+    setQi(0);
     setStep('quiz');
   };
 
   return (
     <div className="theme-night min-h-[100dvh] bg-background font-sans text-foreground antialiased">
-      {step === 'quiz' && (
-        <div className="sticky top-0 z-20 border-b border-white/10 bg-background/90 backdrop-blur">
-          <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-            <ProgressStars total={TOTAL} current={Math.min(TOTAL, answered + 1)} className="gap-1" />
-            <p className="text-sm font-semibold text-muted-foreground">{answered} / {TOTAL}</p>
-          </div>
-        </div>
-      )}
       <main id="main" className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
         {step === 'intro' && <Intro initialName={childName} onStart={startQuiz} />}
         {step === 'quiz' && (
-          <section className="flex flex-col gap-5" aria-label="열두 장면">
-            {CHILD_QUESTIONS.map((q, i) => (
-              <QuestionCard key={q.id} index={i} q={q} value={answers[q.id]} refCb={(el) => { cardRefs.current[q.id] = el; }} onPick={(v) => answer(q, i, v)} />
-            ))}
-            <p className="text-center text-sm text-muted-foreground break-keep">
-              {answered < TOTAL ? (answered >= 6 ? `거의 다 왔어요. ${TOTAL - answered}장면만 더요.` : `${TOTAL - answered}장면만 더 고르면 우리 아이 유형이 나와요.`) : '유형을 찾는 중…'}
-            </p>
-          </section>
+          <QuestionScreen
+            index={qi} name={childName} q={CHILD_QUESTIONS[qi]} value={answers[CHILD_QUESTIONS[qi].id]}
+            onPick={(v) => answer(CHILD_QUESTIONS[qi], qi, v)}
+            onBack={() => (qi > 0 ? setQi(qi - 1) : setStep('intro'))}
+          />
         )}
         {step === 'report' && result && (
-          <Report result={result} name={childName} counts={counts} onBook={goBook} onParentTest={() => navigate('/parenting-test')} onRetry={restart} />
+          <Report
+            result={result} name={childName} counts={counts}
+            unlocked={isLoggedIn} authLoading={authLoading}
+            onLogin={login} loginFailed={loginFailed} onBook={goBook} onParentTest={() => navigate('/parenting-test')} onRetry={restart}
+          />
         )}
       </main>
       <Footer />
@@ -183,10 +203,8 @@ const Intro = ({ initialName, onStart }: { initialName: string; onStart: (name: 
     <section className="flex flex-col gap-7">
       <header className="flex flex-col gap-3">
         <p className="text-sm font-semibold text-primary">2분 기질 리포트 · 4~8세</p>
-        <h1 className="text-3xl font-bold leading-tight tracking-tight break-keep sm:text-4xl">
-          우리 아이, 먼저 뛰어드는 편일까 지켜보는 편일까?
-        </h1>
-        <p className="text-lg text-muted-foreground break-keep">12장면 · 2분 · 유형 4가지. 아이가 평소에 하는 쪽만 고르면 돼요.</p>
+        <h1 className="text-3xl font-bold leading-tight tracking-tight break-keep sm:text-4xl">우리 아이에게 지금 필요한 건 뭘까요?</h1>
+        <p className="text-lg text-muted-foreground break-keep">열두 장면에서 우리 아이가 평소에 하는 쪽만 고르면, 기질과 지금 키워 주면 좋은 것을 알려 드려요.</p>
       </header>
       <ul className="grid grid-cols-4 gap-2" aria-label="네 가지 유형">
         {(['explorer', 'pioneer', 'artist', 'observer'] as const).map((t) => (
@@ -196,11 +214,10 @@ const Intro = ({ initialName, onStart }: { initialName: string; onStart: (name: 
           </li>
         ))}
       </ul>
-      <p className="text-base break-keep">좋은 기질·나쁜 기질은 없어요. 네 유형 모두의 강점과 그늘을 함께 봐요.</p>
       <div className="rounded-2xl bg-card p-5 shadow-sm">
         <p className="text-base font-semibold break-keep">받는 것</p>
         <ul className="mt-3 flex flex-col gap-2 text-sm">
-          {['우리 아이 기질 유형 카드 한 장 (저장·공유)', '참여한 아이들 중 같은 유형이 몇 %인지', '오늘 밤 아이에게 그대로 해 볼 한 가지', '아이와 함께 만드는, 아이가 주인공인 동화 — 미리보기는 무료예요'].map((t) => (
+          {['우리 아이 기질 카드 — 키워드 여섯 개로 한 장에', '이런 아이예요 · 이럴 땐 이렇게 말해 주세요', '지금 키워 주면 좋은 것', '그 주제를 다룬, 아이가 직접 만드는 동화'].map((t) => (
             <li key={t} className="flex gap-2 break-keep">
               <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
               {t}
@@ -208,126 +225,106 @@ const Intro = ({ initialName, onStart }: { initialName: string; onStart: (name: 
           ))}
         </ul>
       </div>
-      {/* [결정 1-Y] 이름은 선택 — 결과 카드·공유 문구에 들어간다. 세션에만 두고 서버로 보내지 않는다. */}
+      {/* [결정 1-Y] 이름은 선택 — 질문 머리줄·결과 카드에 들어간다. 세션에만 두고 서버로 보내지 않는다. */}
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold break-keep">아이 이름이나 별명 <span className="font-normal text-muted-foreground">(선택 · 카드에 들어가요)</span></span>
+        <span className="text-sm font-semibold break-keep">아이 이름이나 별명 <span className="font-normal text-muted-foreground">(선택)</span></span>
         <input
-          type="text"
-          value={name}
-          maxLength={CHILD_NAME_MAX}
-          autoComplete="off"
-          onChange={(e) => setName(e.target.value)}
-          placeholder="예: 서아"
+          type="text" value={name} maxLength={CHILD_NAME_MAX} autoComplete="off"
+          onChange={(e) => setName(e.target.value)} placeholder="예: 서아"
           className="min-h-12 rounded-xl border border-border bg-card px-4 text-base text-foreground placeholder:text-muted-foreground"
         />
       </label>
       <div className="flex flex-col items-stretch gap-3">
         <Button size="xl" className="w-full font-extrabold" onClick={() => onStart(name)}>2분 만에 알아보기</Button>
-        <p className="text-center text-sm text-muted-foreground break-keep">전부 무료예요. 가입 없이 바로 결과가 나와요.</p>
+        <p className="text-center text-sm text-muted-foreground break-keep">무료 · 가입 없이 시작해요</p>
       </div>
     </section>
   );
 };
 
-/* ───────────────────────────── 장면 카드 ───────────────────────────── */
+/* ───────────────────────────── 질문 — 한 화면 한 장면 (E3-A) ───────────────────────────── */
 
-const QuestionCard = ({
-  index, q, value, onPick, refCb,
-}: { index: number; q: ChildQuestion; value?: ChildAnswer; onPick: (v: ChildAnswer) => void; refCb: (el: HTMLElement | null) => void }) => (
-  <article ref={refCb} className="overflow-hidden rounded-2xl bg-card shadow-sm" aria-label={`장면 ${index + 1}`}>
-    <img src={q.img} alt="" className="aspect-square w-full object-cover" loading={index < 2 ? 'eager' : 'lazy'} decoding="async" />
-    <div className="flex flex-col gap-3 p-4">
-      <p className="text-sm font-semibold text-primary">장면 {index + 1}</p>
-      <h2 className="text-xl font-semibold leading-snug break-keep">{q.scene}</h2>
-      <div className="flex flex-col gap-2" role="radiogroup" aria-label={q.scene}>
-        {q.options.map((o, i) => {
-          const v = CHILD_POLE_SCORE[o.pole];
-          const on = value === v;
-          return (
-            <button
-              key={o.label}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => onPick(v)}
-              className={cn(
-                'flex min-h-14 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-base transition-colors break-keep',
-                on ? 'border-primary bg-primary/15 font-semibold' : value ? 'border-border bg-card opacity-60' : 'border-border bg-card hover:bg-muted/50',
-              )}
-            >
-              <span aria-hidden className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold', on ? 'bg-primary text-hero-ink' : 'bg-muted/60')}>{i === 0 ? 'A' : 'B'}</span>
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
+const QuestionScreen = ({
+  index, name, q, value, onPick, onBack,
+}: { index: number; name: string; q: ChildQuestion; value?: ChildAnswer; onPick: (v: ChildAnswer) => void; onBack: () => void }) => (
+  <section className="flex flex-col gap-4" aria-label={`장면 ${index + 1}`}>
+    <div className="flex items-center justify-between gap-3">
+      <button type="button" onClick={onBack} className="flex min-h-11 items-center gap-1 text-sm text-muted-foreground" aria-label="이전 장면"><ChevronLeft aria-hidden className="h-5 w-5" />이전</button>
+      <p className="text-sm font-semibold text-muted-foreground tabular-nums">{index + 1} / {TOTAL}</p>
     </div>
-  </article>
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/40" aria-hidden>
+      <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${((index + 1) / TOTAL) * 100}%` }} />
+    </div>
+    <article className="overflow-hidden rounded-2xl bg-card shadow-sm">
+      <img src={q.img} alt="" className="aspect-square w-full object-cover" loading="eager" decoding="async" />
+      <div className="flex flex-col gap-3 p-4">
+        {/* 주어를 문장 위에 박는다 — 누구 얘기인지 질문 안에서 보이게(벤치마크: «Your child wakes up…»). */}
+        <p className="text-base font-semibold text-primary break-keep">{childTopic(name)} 이럴 때 어떻게 하나요?</p>
+        <h1 className="text-xl font-semibold leading-snug break-keep">{q.scene}</h1>
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label={q.scene}>
+          {q.options.map((o) => {
+            const v = CHILD_POLE_SCORE[o.pole];
+            const on = value === v;
+            return (
+              <button
+                key={o.label} type="button" role="radio" aria-checked={on} onClick={() => onPick(v)}
+                className={cn('flex min-h-14 w-full items-center rounded-xl border px-4 py-3 text-left text-base transition-colors break-keep',
+                  on ? 'border-primary bg-primary/15 font-semibold' : 'border-border bg-card hover:bg-muted/50')}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </article>
+  </section>
 );
 
-/* ───────────────────────────── 리포트 전체 ───────────────────────────── */
+/* ───────────────────────────── 결과 (E2-A) ───────────────────────────── */
 
 const Report = ({
-  result, name, counts, onBook, onParentTest, onRetry,
-}: { result: ChildResult; name: string; counts: CreportTypeCounts | null; onBook: () => void; onParentTest: () => void; onRetry: () => void }) => {
-  const { report, scores, second, edges, title, type } = result;
+  result, name, counts, unlocked, authLoading, onLogin, loginFailed, onBook, onParentTest, onRetry,
+}: {
+  result: ChildResult; name: string; counts: CreportTypeCounts | null; unlocked: boolean; authLoading: boolean;
+  onLogin: () => void; loginFailed: boolean; onBook: (mode: 'together' | 'quick') => void; onParentTest: () => void; onRetry: () => void;
+}) => {
+  const { report, title, type, keywords } = result;
   const n = counts ? creportSampleSize(counts) : 0;
   const share = counts ? creportTypeShare(type, counts) : null;
   const [busy, setBusy] = useState<'save' | 'share' | null>(null);
+  const heading = `${childTopic(name)} ${title}`;
 
-  /** 카드 PNG — 캔버스에 직접 그린다(양육 테스트 카드와 같은 방식 · 외부 라이브러리 0 · 색은 토큰에서). */
+  /* 잠긴 칸이 처음 보였을 때(세션 1회). 로그인 확인 중엔 세지 않는다 — 깜박임으로 잘못 세지 않게. */
+  useEffect(() => { if (!authLoading && !unlocked) void trackFunnel('creport_gate_shown'); }, [authLoading, unlocked]);
+
+  /** 결과 그림 — 캔버스에 직접 그린다(외부 라이브러리 0 · 색은 토큰에서). 푸망식: 이름 + 키워드 여섯 칸. */
   const renderCard = useCallback(async (): Promise<Blob | null> => {
-    const W = 1080; const H = 1350; const PAD = 80;
+    const W = 1080; const H = 1350; const PAD = 72;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const ctx = c.getContext('2d'); if (!ctx) return null;
     const root = document.querySelector('.theme-night') ?? document.documentElement;
     const cs = getComputedStyle(root);
-    const tok = (name: string, alpha?: number) => { const v = cs.getPropertyValue(name).trim(); return alpha === undefined ? `hsl(${v})` : `hsl(${v} / ${alpha})`; };
+    const tok = (v: string, alpha?: number) => { const x = cs.getPropertyValue(v).trim(); return alpha === undefined ? `hsl(${x})` : `hsl(${x} / ${alpha})`; };
     const font = (weight: string, px: number) => `${weight} ${px}px ${getComputedStyle(document.body).fontFamily || 'sans-serif'}`;
-    const wrap = (text: string, maxW: number): string[] => {
-      const lines: string[] = []; let line = '';
-      const push = (piece: string) => {
-        const next = line ? `${line} ${piece}` : piece;
-        if (ctx.measureText(next).width <= maxW) { line = next; return; }
-        if (line) lines.push(line);
-        line = '';
-        if (ctx.measureText(piece).width <= maxW) { line = piece; return; }
-        for (const ch of piece) { if (ctx.measureText(line + ch).width > maxW && line) { lines.push(line); line = ''; } line += ch; }
-      };
-      for (const w of text.split(' ')) push(w);
-      if (line) lines.push(line);
-      return lines;
-    };
-    const bg = tok('--background');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = tok('--background'); ctx.fillRect(0, 0, W, H);
     const img = new Image(); img.src = report.img;
     await new Promise<void>((res) => { img.onload = () => res(); img.onerror = () => res(); });
-    if (img.naturalWidth) ctx.drawImage(img, 0, 0, W, W);
+    const IMG_H = 620;
+    if (img.naturalWidth) { const s = Math.max(W / img.naturalWidth, IMG_H / img.naturalHeight); const w = img.naturalWidth * s; const h = img.naturalHeight * s; ctx.drawImage(img, (W - w) / 2, (IMG_H - h) / 2, w, h); }
     ctx.textAlign = 'center';
-    const MAXW = W - PAD * 2;
-    ctx.font = font('bold', 72); const titleLines = wrap(`${childTopic(name)} ${title}`, MAXW);
-    const sub = share !== null ? `참여한 아이 ${n}명 중 같은 유형 ${share}%` : report.blurb;
-    ctx.font = font('normal', 34); const subLines = wrap(sub, MAXW);
-    ctx.font = font('bold', 38); const qLines = wrap(`오늘 밤: ${report.tonight.questions[0]}`, MAXW);
-    const total = 92 + titleLines.length * 80 + 6 + subLines.length * 44 + 28 + qLines.length * 50;
-    let y = Math.min(W - 110, H - 100 - total);
-    const gradTop = Math.max(0, y - 150);
-    const grad = ctx.createLinearGradient(0, gradTop, 0, W); grad.addColorStop(0, tok('--background', 0)); grad.addColorStop(0.55, tok('--background', 0.85)); grad.addColorStop(1, bg);
-    ctx.fillStyle = grad; ctx.fillRect(0, gradTop, W, W - gradTop);
-    ctx.fillStyle = tok('--primary'); ctx.font = font('bold', 34);
-    ctx.fillText("OUR CHILD'S TEMPERAMENT", W / 2, y); y += 92;
-    ctx.fillStyle = tok('--foreground'); ctx.font = font('bold', 72);
-    for (const l of titleLines) { ctx.fillText(l, W / 2, y); y += 80; }
-    y += 6;
-    ctx.fillStyle = tok('--muted-foreground'); ctx.font = font('normal', 34);
-    for (const l of subLines) { ctx.fillText(l, W / 2, y); y += 44; }
-    y += 28;
-    ctx.fillStyle = tok('--foreground'); ctx.font = font('bold', 38);
-    for (const l of qLines) { ctx.fillText(l, W / 2, y); y += 50; }
-    ctx.fillStyle = tok('--muted-foreground', 0.8); ctx.font = font('normal', 30);
-    ctx.fillText(PAGE_URL, W / 2, H - 40);
+    let y = IMG_H + 80;
+    ctx.fillStyle = tok('--primary'); ctx.font = font('bold', 34); ctx.fillText('우리 아이 기질 카드', W / 2, y); y += 84;
+    ctx.fillStyle = tok('--foreground'); ctx.font = font('bold', 70); ctx.fillText(heading, W / 2, y, W - PAD * 2); y += 56;
+    const CW = (W - PAD * 2 - 24 * 2) / 3; const CH = 120;
+    keywords.forEach((k, i) => {
+      const cx = PAD + (i % 3) * (CW + 24); const cy = y + Math.floor(i / 3) * (CH + 24);
+      ctx.fillStyle = tok('--primary', 0.16); ctx.beginPath(); ctx.roundRect(cx, cy, CW, CH, 24); ctx.fill();
+      ctx.fillStyle = tok('--foreground'); ctx.font = font('bold', 34); ctx.fillText(k, cx + CW / 2, cy + CH / 2 + 12, CW - 24);
+    });
+    ctx.fillStyle = tok('--muted-foreground', 0.85); ctx.font = font('normal', 30); ctx.fillText(PAGE_URL, W / 2, H - 40);
     return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
-  }, [report, title, share, n, name]);
+  }, [report, heading, keywords]);
 
   const save = async () => {
     if (busy) return; setBusy('save');
@@ -351,73 +348,72 @@ const Report = ({
 
   return (
     <article className="flex flex-col gap-5">
-      <section className="overflow-hidden rounded-3xl bg-card shadow-sm" aria-label="우리 아이 유형 카드">
-        <div className="relative">
-          <img src={report.img} alt="" className="aspect-square w-full object-cover" loading="eager" decoding="async" />
-          {result.absorbed && <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-sm font-bold text-hero-ink">푹 빠지는</span>}
-        </div>
-        <div className="flex flex-col gap-2 p-5">
-          <p className="text-sm font-semibold text-primary">OUR CHILD'S TEMPERAMENT</p>
-          <h1 className="text-2xl font-bold leading-tight tracking-tight break-keep sm:text-3xl">{childTopic(name)} {title}</h1>
-          <p className="text-base text-muted-foreground break-keep">{report.blurb}</p>
-          {counts && (
-            <p className="mt-1 text-base break-keep">
-              {share !== null
-                ? <>우리 리포트에 참여한 아이 {n}명 중 같은 유형이 <b className="text-xl text-primary">{share}%</b></>
-                : <>지금까지 {n}명이 참여했어요. {CREPORT_MIN_SAMPLE}명이 넘으면 같은 유형이 몇 %인지 보여 드려요.</>}
-            </p>
+      {/* ① 결과 그림 한 장 — 이름 두 단어 + 키워드 여섯(푸망식). 저장·공유가 곧 광고다. */}
+      <section className="overflow-hidden rounded-3xl bg-card shadow-sm" aria-label="우리 아이 기질 카드">
+        <img src={report.img} alt="" className="aspect-[4/3] w-full object-cover" loading="eager" decoding="async" />
+        <div className="flex flex-col gap-4 p-5">
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-semibold text-primary">우리 아이 기질 카드</p>
+            <h1 className="text-3xl font-bold leading-tight tracking-tight break-keep">{heading}</h1>
+          </div>
+          <ul className="grid grid-cols-3 gap-2" aria-label="키워드">
+            {keywords.map((k) => <li key={k} className="flex min-h-14 items-center justify-center rounded-xl bg-primary/15 px-2 py-2 text-center text-sm font-semibold break-keep">{k}</li>)}
+          </ul>
+          {share !== null && (
+            <p className="text-sm text-muted-foreground break-keep">참여한 아이 {n.toLocaleString('ko-KR')}명 중 같은 유형 <b className="text-primary">{share}%</b></p>
           )}
-          <div className="mt-2 flex gap-2">
+          <div className="flex gap-2">
             <Button variant="outline" className="min-h-11 flex-1" onClick={save} disabled={busy !== null}><Download aria-hidden />카드 저장</Button>
             <Button variant="outline" className="min-h-11 flex-1" onClick={shareCard} disabled={busy !== null}><Share2 aria-hidden />공유</Button>
           </div>
         </div>
       </section>
 
-      {/* [ADR-0071] 리포트 → 동화책. 결과 카드 바로 아래 — 가장 높은 자리에 둔다. */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-5" aria-label="아이와 동화 만들기">
-        <h2 className="text-lg font-semibold break-keep">이번엔 아이 차례예요</h2>
-        <p className="text-base break-keep">아이가 질문에 답하면, 아이가 주인공인 동화책이 만들어져요. 한국어로도, 영어로도. 미리보기는 무료예요.</p>
-        <Button size="xl" className="w-full font-extrabold" onClick={onBook}><BookOpen aria-hidden />아이와 동화 만들기</Button>
-      </section>
-
-      <section className="rounded-2xl border border-primary/40 bg-card p-5 shadow-sm">
-        <h2 className="text-base font-semibold text-primary break-keep">오늘 밤 한 가지</h2>
-        <p className="mt-2 text-base break-keep">{report.tonight.lead}</p>
-        <ul className="mt-3 flex flex-col gap-2">
-          {report.tonight.questions.map((q) => <li key={q} className="rounded-xl bg-primary/10 px-4 py-3 text-lg font-semibold break-keep">{q}</li>)}
+      {/* ② 이런 아이예요 — 관찰 가능한 행동 셋(무료). */}
+      <Chapter no={1} title="이런 아이예요">
+        <ul className="flex flex-col gap-2">
+          {report.traits.map((t) => <li key={t} className="flex gap-2 text-base break-keep"><span aria-hidden className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />{t}</li>)}
         </ul>
-      </section>
+      </Chapter>
 
-      <section className="rounded-2xl bg-card p-5 shadow-sm" aria-label="두 축의 위치">
-        <ul className="flex flex-col gap-4">
-          {CHILD_AXES.filter((a) => a.id !== 'focus').map((ax) => {
-            const pct = childPolePercent(scores[ax.id]);
-            return (
-              <li key={ax.id} className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className={cn('break-keep', pct < 50 ? 'font-semibold' : 'text-muted-foreground')}>{ax.low} {100 - pct}%</span>
-                  <span className="font-semibold text-muted-foreground">{ax.label}</span>
-                  <span className={cn('break-keep', pct >= 50 ? 'font-semibold' : 'text-muted-foreground')}>{ax.high} {pct}%</span>
-                </div>
-                <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted/40" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${ax.label}: ${ax.high} ${pct}%`}>
-                  <div className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width]" style={{ width: `${Math.max(pct, 3)}%` }} />
-                  <span aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-foreground/40" />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="mt-4 flex items-center gap-3 rounded-xl bg-primary/10 p-3">
-          <img src={CHILD_REPORTS[second].img} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" loading="lazy" decoding="async" />
-          <p className="text-sm break-keep">
-            {edges.length ? '가운데에 가까워요. ' : ''}가까운 다른 유형은 <b>{CHILD_REPORTS[second].label}</b>. 그쪽 질문도 하나 가져가 보세요: {CHILD_REPORTS[second].tonight.questions[0]}
-          </p>
-        </div>
-      </section>
+      {unlocked ? (
+        <>
+          {/* ③ 이럴 땐 이렇게 — 상황 셋 × 한 마디. */}
+          <Chapter no={2} title="이럴 땐 이렇게 말해 주세요">
+            <ul className="flex flex-col gap-3">
+              {report.tips.map((t) => (
+                <li key={t.when} className="flex flex-col gap-1">
+                  <p className="text-sm font-semibold text-muted-foreground break-keep">{t.when}</p>
+                  <p className="rounded-xl bg-primary/10 px-4 py-3 text-base font-semibold break-keep">{t.say}</p>
+                </li>
+              ))}
+            </ul>
+          </Chapter>
 
-      <Fold title="잘 자라고 있는 것">{report.strength}</Fold>
-      <Fold title="다음 계단">{report.practice}</Fold>
+          {/* ④ 지금 키워 주면 좋은 것 → 그걸 배우는 동화(E1-A 교육 프레임). */}
+          <section className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-5" aria-label="지금 키워 주면 좋은 것">
+            <p className="text-sm font-semibold text-primary">3 · 지금 키워 주면 좋은 것</p>
+            <h2 className="text-2xl font-bold leading-snug break-keep">{report.grow.need}</h2>
+            {/* [검수 차단 2] «…마음로» 조사 오류 — 주제 이름 뒤에 조사를 붙이지 않는 꼴로. 효과 단정(«배워요»)도 뺐다. */}
+            <p className="text-sm font-semibold text-muted-foreground break-keep">이어 줄 동화 주제 · {report.grow.themeLabel}</p>
+            <p className="text-base break-keep">{childSubject(name)} 주인공이 되어 갈림길마다 직접 고르며 만드는, 하나뿐인 동화예요. 한국어로도, 영어로도.</p>
+            <Button size="xl" className="w-full font-extrabold" onClick={() => onBook('together')}><BookOpen aria-hidden />{withChild(name)} 직접 만들기 · 15분</Button>
+            <Button variant="outline" className="min-h-12 w-full" onClick={() => onBook('quick')}>아이가 자고 있다면 · 오늘 밤 1분 맛보기</Button>
+            <p className="text-center text-sm text-muted-foreground break-keep">미리보기 무료 · 카드 등록 없이</p>
+          </section>
+        </>
+      ) : (
+        /* [E5-B] 장 둘째부터는 카카오 로그인 1탭 뒤 — Mojo가 이메일을 받는 자리. 새 개인정보는 받지 않는다(가입 정보 범위). */
+        <section className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-card p-5 shadow-sm" aria-label="나머지 리포트">
+          <h2 className="text-lg font-semibold break-keep">나머지 리포트는 카카오로 한 번에 열려요</h2>
+          {['이럴 땐 이렇게 말해 주세요 — 상황 세 가지', '지금 키워 주면 좋은 것', '그 주제를 다룬, 아이가 직접 만드는 동화'].map((t) => (
+            <p key={t} className="flex items-start gap-2 text-base break-keep"><Lock aria-hidden className="mt-1 h-4 w-4 shrink-0 text-primary" />{t}</p>
+          ))}
+          <Button size="xl" className="mt-1 w-full font-extrabold" onClick={onLogin} disabled={authLoading}>카카오로 계속하기</Button>
+          {loginFailed && <p role="alert" className="text-center text-sm text-destructive break-keep">카카오로 넘어가지 못했어요. 잠시 뒤 다시 눌러 주세요.</p>}
+          <TermsClickNotice action="누르면" />
+        </section>
+      )}
 
       <FitTap />
 
@@ -433,17 +429,14 @@ const Report = ({
   );
 };
 
-const Fold = ({ title, children }: { title: string; children: string }) => (
-  <details className="group rounded-2xl bg-card p-5 shadow-sm">
-    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold break-keep">
-      {title}
-      <ChevronDown aria-hidden className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" />
-    </summary>
-    <p className="mt-3 text-base leading-relaxed break-keep">{children}</p>
-  </details>
+const Chapter = ({ no, title, children }: { no: number; title: string; children: ReactNode }) => (
+  <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm">
+    <h2 className="text-lg font-semibold break-keep"><span className="mr-2 text-primary">{no}</span>{title}</h2>
+    {children}
+  </section>
 );
 
-/** 결과가 맞나요 — 수용도 게이트(맞아요 70% 이상 · 손 납품 품질의 자[尺]). 세션 1회. */
+/** 결과가 맞나요 — 수용도 게이트(맞아요 70% 이상). 세션 1회. */
 const FitTap = () => {
   const [fit, setFit] = useState<'yes' | 'no' | null>(null);
   const pick = (v: 'yes' | 'no') => {

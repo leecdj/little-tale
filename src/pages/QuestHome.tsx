@@ -21,10 +21,11 @@ import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
 import { isChildPhotoEnabled } from '@/lib/childPhotoFlag';
 import { saveChildPhoto } from '@/lib/childPhotoStore';
 import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelClient';
+import { takeQuestHandoff } from '@/lib/questHandoff';
 import { warmChildPhotoGpu } from '@/lib/childPhotoBase';
 import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
-import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_KO_ENGLISH, QUEST_COPY_KO_LISTEN, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
+import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_KO_DIRECT, QUEST_COPY_KO_ENGLISH, QUEST_COPY_KO_LISTEN, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
 import { ChatStageDemo } from '@/components/ChatStageDemo';
 import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
 import { landingCtaFace, landingPriceFace, type LandingPriceFace } from "@/lib/freeBook";
@@ -181,6 +182,10 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
   const englishLp = variant === 'english' && lang === 'ko';
   /* [2026-10-21 결정 1-A] L11 한국어 «마음 듣기» 랜딩(`?lp=k`) — L7 골격에 챗 시연 + «영어로도» 한 칸을 더한다. */
   const koreanLp = variant === 'korean' && lang === 'ko';
+  /* [2026-10-21 리드 마그넷 패널 D5-A · L13] 기본 랜딩(L7 화면) — 첫 화면 약속을 하나로(광고 첫 줄 «용기·배려·양보»를 뺀다)
+     · «첫 권은 끝까지 무료»를 히어로 바로 밑으로 올린다. L11(`?lp=k`)은 자기 광고 첫 줄·제자리 값 칸을 그대로 둔다. */
+  /* 🔴 [검수 차단 1] `!koreanLp` 였을 때 `?lp=e`(L10)까지 기본 가지를 타서 L10 광고 숫자가 섞였다 — 판(variant)으로만 가른다. */
+  const baseLp = variant === 'base';
 
   const [stickyAway, setStickyAway] = useState(false);
   useEffect(() => {
@@ -248,7 +253,9 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
       window.removeEventListener('resize', onScroll);
     };
   }, [englishLp, koreanLp]);
-  const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : koreanLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_LISTEN } : QUEST_COPY[lang];
+  /* [2026-10-21 E1-A · L14] 기본 랜딩 한국어 = «아이가 직접 만드는, 내 아이만의 동화책» · 주 버튼 15분, 1분은 맛보기. */
+  const directLp = baseLp && lang === 'ko';
+  const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : koreanLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_LISTEN } : directLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_DIRECT } : QUEST_COPY[lang];
 
   /**
    * 🔴 [2026-10-15 · T5] **무료 한 권을 이미 쓴 부모인가** — 가격 절 한 곳만 쓴다.
@@ -271,7 +278,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
   const ctaFace = landingCtaFace(priceFace);
   /* [2026-10-11] 첫 화면 제목 실험(`landing_headline`) — 계측 `variant`와 같은 함수로 군을 읽는다(화면과 집계가 어긋나지 않게). */
   const [headArm] = useState(() => experimentArm());
-  const heroTitle = headArm === 't2' ? c.heroTitleT2 : c.heroTitle;
+  const heroTitle = headArm === 't2' && !directLp ? c.heroTitleT2 : c.heroTitle;
   const [screen, setScreen] = useState<Screen>(0);
   const [theme, setTheme] = useState('');
   const [place, setPlace] = useState<number | null>(null);
@@ -362,6 +369,25 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
   /* 다른 화면 상단바 «동화책 만들기»는 `/#create`로 보낸다 — 여기서는 바로 ★1을 연다. */
   useEffect(() => {
     if (window.location.hash === '#create') { startedRef.current = false; setPreMode(null); go(1); }
+  }, [go]);
+  /* [2026-10-21 리드 마그넷 패널 D1-A] 테스트 결과(기질 리포트·양육 테스트)의 «1분 만에 동화 만들기»에서 왔다 —
+     랜딩을 건너 ★1을 바로 열고, 받은 이름을 채우고, 마지막 «방법» 단계에서 1분 카드를 짚어 둔다(`questHandoff.ts`).
+     랜딩 CTA 단계(`landing_cta_*`)는 쏘지 않는다 — 결과 화면이 이미 `creport_cta_clicked`/`ptest_cta_clicked` 를 쐈다. */
+  useEffect(() => {
+    const h = takeQuestHandoff(sessionStorage, Date.now());
+    if (!h) return;
+    if (h.name) setName(h.name);
+    startedRef.current = false; setPreMode(h.mode ?? 'quick');
+    /* [E2-A · D7-A] 결과가 «지금 키워 주면 좋은 것»의 주제를 정해 왔으면 ★1(주제)을 건너 ★2(주인공 · 이름 채움)부터. 무대는 pickTheme 과 같은 무작위. */
+    if (h.theme) {
+      /* [검수 경고 3] ★1을 건너뛰어도 «만들기 시작»은 센다 — 안 쏘면 여정 계기판의 시작 수가 적게 잡힌다. */
+      trackFunnel('creation_form_started');
+      setTheme(h.theme);
+      const n = ((lang === 'en' ? QUEST_BACKGROUNDS_EN : QUEST_BACKGROUNDS)[h.theme] ?? []).length;
+      setPlace(n > 0 ? Math.floor(Math.random() * n) : null);
+      go(3);
+    } else go(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [go]);
 
   const openQuest = (m: 'quick' | 'together' | null = null) => {
@@ -548,18 +574,39 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
           </div>
           <div className="qh-hero-txt">
             {/* [2026-10-12 편집장 «광고 문구를 첫 화면 첫 줄에 그대로»] 메타 광고 T6 맨 위 한 줄과 같은 말 — 광고에서 본 말이 바로 이어진다. */}
-            <p className="qh-ad-line">{c.heroAdLine}</p>
+            {!baseLp && <p className="qh-ad-line">{c.heroAdLine}</p>}
             <h1 className="qh-h1"><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
             {/* 6가지 가치 줄은 뺐다 — 위 광고 한 줄(용기·배려·양보)과 같은 말을 두 번 하게 돼서(2026-10-12). */}
             <div className="qh-ctas qh-cta-inline qh-cta-pair">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{c.ctaQuickSub}</small></button>
-              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
+              {directLp ? (
+                <>
+                  <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
+                  <button type="button" className="qh-cta2" onClick={() => openQuest('quick')}>{QUEST_COPY_KO_DIRECT.ctaTaste}<small>{QUEST_COPY_KO_DIRECT.ctaTasteSub}</small></button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{c.ctaQuickSub}</small></button>
+                  <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
+                </>
+              )}
             </div>
             {/* [2026-10-12 편집장] 데스크탑: «미리보기 무료 · 카드 등록 없이 시작»은 버튼 밑 한 줄(폰은 아래 고정 버튼 안). */}
             <p className="qh-mini qh-mini-inline">{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</p>
           </div>
         </section>
+
+        {baseLp && (
+          /* [패널 D5-A] 가장 센 오퍼를 히어로 바로 밑으로 — 옛 자리는 페이지 맨 아래(값 칸)였다. 얼굴 규칙(pending 이면 감춤)은 그대로. */
+          <section className="qh-sec qh-offer">
+            <div className="qh-wrap">
+              <div className={priceFace === 'pending' ? 'invisible' : undefined} aria-busy={priceFace === 'pending'}>
+                <h2 className="qh-h2">{lines(priceFace === 'paid' ? c.priceTitlePaid : priceFace === 'used' ? c.priceTitleUsed : c.priceTitle)}</h2>
+                <p className="qh-body">{(priceFace === 'paid' ? c.priceBodyPaid : priceFace === 'used' ? c.priceBodyUsed : c.priceBody)(DIGITAL_PRICE_LABEL)}</p>
+              </div>
+            </div>
+          </section>
+        )}
 
         {koreanLp && (
           /* [2026-10-21 결정 1-A] L11 — 히어로 바로 뒤에 살아 있는 챗 시연(한국어 기본 · 언어 스위치 켜 둠, 2-A).
@@ -690,13 +737,17 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
                 돈을 낸 부모가 **잠깐 거짓을 읽고** 글자가 바뀐다(첫 페인트 깜박임).
                 ⚠️ 지우지 않고 **감춘다**(`invisible`) — 지우면 글이 들어오며 아래가 밀린다.
                    비로그인에는 이 구간이 없다(훅이 곧장 `unavailable`). */}
-            <div className={priceFace === 'pending' ? 'invisible' : undefined} aria-busy={priceFace === 'pending'}>
-              <h2 className="qh-h2">{lines(priceFace === 'paid' ? c.priceTitlePaid : priceFace === 'used' ? c.priceTitleUsed : c.priceTitle)}</h2>
-              <p className="qh-body">{(priceFace === 'paid' ? c.priceBodyPaid : priceFace === 'used' ? c.priceBodyUsed : c.priceBody)(DIGITAL_PRICE_LABEL)}</p>
-            </div>
+            {!baseLp && (
+              <div className={priceFace === 'pending' ? 'invisible' : undefined} aria-busy={priceFace === 'pending'}>
+                <h2 className="qh-h2">{lines(priceFace === 'paid' ? c.priceTitlePaid : priceFace === 'used' ? c.priceTitleUsed : c.priceTitle)}</h2>
+                <p className="qh-body">{(priceFace === 'paid' ? c.priceBodyPaid : priceFace === 'used' ? c.priceBodyUsed : c.priceBody)(DIGITAL_PRICE_LABEL)}</p>
+              </div>
+            )}
             {/* [2026-10-12 편집장] 데스크탑: 값을 보고 마음먹는 자리에 주황 버튼 하나(폰은 아래 고정 버튼과 같음). */}
             <div className="qh-ctas qh-cta-inline qh-cta-center qh-cta-one">
-              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</small></button>
+              {directLp
+                ? <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
+                : <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</small></button>}
             </div>
             <h3 className="qh-h3">{c.faqTitle}</h3>
             <div className="qh-faq">
@@ -729,8 +780,17 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
         {/* 폰: 아래에 늘 붙어 있는 시작 버튼 */}
         <div className={cn('qh-sticky', stickyAway && 'qh-sticky-away')}>
           {/* [2026-10-12 편집장 «첫 화면 글이 많다 — 복잡하지 않게»] 안심 한 줄은 큰 버튼 바로 아래(누르기 직전 자리). 15분 설명은 ★3 카드에 있어 폰에선 뺀다. */}
-          <button type="button" className="qh-cta" onClick={() => openQuest(englishLp ? null : 'quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</small></button>
-          <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('together')}>{c.ctaTogether} ›</button>
+          {directLp ? (
+            <>
+              <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
+              <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('quick')}>{QUEST_COPY_KO_DIRECT.ctaTaste} ›</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="qh-cta" onClick={() => openQuest(englishLp ? null : 'quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</small></button>
+              <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('together')}>{c.ctaTogether} ›</button>
+            </>
+          )}
         </div>
       </div>
 

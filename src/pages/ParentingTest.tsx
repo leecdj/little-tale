@@ -17,13 +17,15 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Download, Share2 } from 'lucide-react';
+import { Download, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { Footer } from '@/components/Footer';
+import { PoleMeter } from '@/components/PoleMeter';
 import { useNightChrome } from '@/hooks/useNightChrome';
 import { captureFunnelSource, trackFunnel } from '@/lib/funnelClient';
 import { supabase } from '@/integrations/supabase/client';
+import { saveQuestHandoff } from '@/lib/questHandoff';
 import {
   PARENTING_AXES,
   PARENTING_QUESTIONS,
@@ -48,12 +50,13 @@ import { cn } from '@/lib/utils';
 import { seoPage } from '@/lib/seoPages';
 
 /**
- * 체험 CTA가 보내는 곳. [2026-10-21 편집장 결정 1-A] **`?lp=k` = L11 한국어 «마음 듣기» 랜딩**(L7 골격 + 챗 시연 + 대화 카드 + «영어로도» 한 칸).
+ * 체험 CTA가 보내는 곳. [2026-10-21 벤치마크 회신 E1-A] **기본 랜딩 `/`**(«아이가 직접 만드는, 내 아이만의 동화책») — 속마음 프레임(L11)을 뺐다.
+ * 그 전 — [2026-10-21 편집장 결정 1-A] **`?lp=k` = L11 한국어 «마음 듣기» 랜딩**(L7 골격 + 챗 시연 + 대화 카드 + «영어로도» 한 칸).
  * 그 전(결정 2-A, 2026-10-18)은 `?lp=a`(L7)였다 — L7 에는 살아 있는 시연이 없어 «아이가 직접 만든다»가 안 보였다.
  * 기본 랜딩(L10)은 엄마표 영어 메시지라, 방금 아이 마음 듣기 카드를 받은 엄마가 영어 랜딩에 떨어지면 메시지가 끊긴다.
  * **편집장 결정 2-A(2026-10-18)** — 영어 메인(L10)은 기각. 되돌리기 쉬움(이 한 줄).
  */
-export const PARENTING_TEST_CTA_PATH = '/?lp=k';
+export const PARENTING_TEST_CTA_PATH = '/';
 
 const TOTAL = PARENTING_QUESTIONS.length;
 const PAGE_URL = 'littletale.co.kr/parenting-test';
@@ -128,8 +131,10 @@ const ParentingTest = () => {
     });
   }, []);
 
-  const goTrial = () => {
+  const goTrial = (mode: 'together' | 'quick' = 'together') => {
     void trackFunnel('ptest_cta_clicked');
+    /* [패널 D1-A · E1-A] 퀘스트 시트(★1)로 곧장 — 고른 방법(15분 직접 / 1분 맛보기) 카드를 짚어 둔다(이 테스트는 아이 이름을 받지 않는다). */
+    saveQuestHandoff(sessionStorage, { name: '', from: 'ptest', mode }, Date.now());
     navigate(PARENTING_TEST_CTA_PATH);
   };
 
@@ -163,7 +168,7 @@ const ParentingTest = () => {
           </section>
         )}
         {step === 'report' && result && (
-          <Report result={result} score={totalScore ?? 0} dist={dist} onTrial={goTrial} onRetry={() => { setAnswers({}); setDist(null); setStep('intro'); }} />
+          <Report result={result} score={totalScore ?? 0} dist={dist} onTrial={goTrial} onChildTest={() => navigate('/child-report')} onRetry={() => { setAnswers({}); setDist(null); setStep('intro'); }} />
         )}
       </main>
       <Footer />
@@ -256,8 +261,8 @@ const QuestionCard = ({
 /* ───────────────────────────── 결과 카드 ───────────────────────────── */
 
 const Report = ({
-  result, score, dist, onTrial, onRetry,
-}: { result: ParentingResult; score: number; dist: PtestDistribution | null; onTrial: () => void; onRetry: () => void }) => {
+  result, score, dist, onTrial, onChildTest, onRetry,
+}: { result: ParentingResult; score: number; dist: PtestDistribution | null; onTrial: (mode: 'together' | 'quick') => void; onChildTest: () => void; onRetry: () => void }) => {
   const { report, scores, second, edges, title } = result;
   const n = dist ? ptestSampleSize(dist) : 0;
   const top = dist && n >= PTEST_MIN_SAMPLE ? ptestTopPercent(score, dist) : null;
@@ -314,7 +319,7 @@ const Report = ({
     const grad = ctx.createLinearGradient(0, gradTop, 0, W); grad.addColorStop(0, tok('--background', 0)); grad.addColorStop(0.55, tok('--background', 0.85)); grad.addColorStop(1, bg);
     ctx.fillStyle = grad; ctx.fillRect(0, gradTop, W, W - gradTop);
     ctx.fillStyle = tok('--primary'); ctx.font = font('bold', 34);
-    ctx.fillText('MY PARENTING REPORT', W / 2, y); y += 92;
+    ctx.fillText('나의 양육 카드', W / 2, y); y += 92;
     ctx.fillStyle = tok('--foreground'); ctx.font = font('bold', 72);
     for (const l of titleLines) { ctx.fillText(l, W / 2, y); y += 80; }
     y += 6;
@@ -362,7 +367,7 @@ const Report = ({
           )}
         </div>
         <div className="flex flex-col gap-2 p-5">
-          <p className="text-sm font-semibold text-primary">MY PARENTING REPORT</p>
+          <p className="text-sm font-semibold text-primary">나의 양육 카드</p>
           <h1 className="text-2xl font-bold leading-tight tracking-tight break-keep sm:text-3xl">
             나는 {report.headline.replace(report.label, title)}
           </h1>
@@ -394,23 +399,10 @@ const Report = ({
 
       {/* ── 두 축 + 궁합 ── */}
       <section className="rounded-2xl bg-card p-5 shadow-sm" aria-label="두 축의 위치">
-        <ul className="flex flex-col gap-4">
-          {PARENTING_AXES.filter((a) => a.id !== 'empathy').map((ax) => {
-            const pct = polePercent(scores[ax.id]);
-            return (
-              <li key={ax.id} className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className={cn('break-keep', pct < 50 ? 'font-semibold' : 'text-muted-foreground')}>{ax.low} {100 - pct}%</span>
-                  <span className="font-semibold text-muted-foreground">{ax.label}</span>
-                  <span className={cn('break-keep', pct >= 50 ? 'font-semibold' : 'text-muted-foreground')}>{ax.high} {pct}%</span>
-                </div>
-                <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted/40" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${ax.label}: ${ax.high} ${pct}%`}>
-                  <div className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width]" style={{ width: `${Math.max(pct, 3)}%` }} />
-                  <span aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-foreground/40" />
-                </div>
-              </li>
-            );
-          })}
+        <ul className="flex flex-col gap-5">
+          {PARENTING_AXES.filter((a) => a.id !== 'empathy').map((ax) => (
+            <li key={ax.id}><PoleMeter label={ax.label} low={ax.low} high={ax.high} pct={polePercent(scores[ax.id])} /></li>
+          ))}
         </ul>
         <div className="mt-4 flex items-center gap-3 rounded-xl bg-primary/10 p-3">
           <img src={PARENTING_REPORTS[second].img} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" loading="lazy" decoding="async" />
@@ -420,21 +412,30 @@ const Report = ({
         </div>
       </section>
 
-      <Fold title="내가 이미 잘하고 있는 것">{report.strength}</Fold>
-      <Fold title="조금 더 연습하면 좋은 것">{report.practice}</Fold>
+      <Para title="내가 이미 잘하고 있는 것">{report.strength}</Para>
+      <Para title="조금 더 연습하면 좋은 것">{report.practice}</Para>
 
       <FitTap />
 
+      {/* [패널 D3-A] 두 테스트를 양쪽으로 잇는다 — 아이 리포트 쪽엔 «엄마 유형도 알아보기»가 있다. */}
+      <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label="아이 기질도 알아보기">
+        <p className="text-base font-semibold break-keep">우리 아이는 어떤 편일까요?</p>
+        <p className="text-sm text-muted-foreground break-keep">열두 장면 · 2분. 엄마 유형과 나란히 놓고 보세요.</p>
+        <Button variant="outline" className="min-h-11 w-full" onClick={onChildTest}>아이 기질도 알아보기</Button>
+      </section>
+
       {/* ── 리틀테일 다리 ── */}
       <section className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-sm">
-        <h2 className="text-lg font-semibold break-keep">아이의 마음을 듣는 시간을 더 쉽게 만들고 싶다면?</h2>
-        <p className="text-sm font-semibold text-primary">리틀테일 | 아이가 직접 만드는 AI 동화책</p>
+        {/* [2026-10-21 벤치마크 회신 E1-A] 속마음 대신 교육 프레임 — «아이가 직접 만드는, 내 아이만의 동화책». */}
+        <h2 className="text-lg font-semibold break-keep">아이가 직접 만드는, 내 아이만의 동화책</h2>
+        <p className="text-sm font-semibold text-primary">리틀테일</p>
         <p className="text-base break-keep">
-          아이가 이야기의 갈림길을 직접 고르고 만들어 가는 동안, 엄마는 평소 대화만으로는 듣기 어려웠던
-          아이의 생각을 만날 수 있어요. 책을 만든 뒤에는 이야기와 이어지는 질문으로 대화를 이어갈 수 있고요.
+          주인공도, 이야기도 아이가 골라요. 용기·배려·나눔 같은 주제를 다룬 이야기를 갈림길마다 아이가 골라 가며 만들고,
+          다 읽은 뒤엔 책과 이어지는 질문으로 대화를 이어 갈 수 있어요.
         </p>
         <p className="text-base break-keep">{report.bridge}</p>
-        <Button size="xl" className="w-full font-extrabold" onClick={onTrial}>아이와 함께 첫 동화 만들기</Button>
+        <Button size="xl" className="w-full font-extrabold" onClick={() => onTrial('together')}>아이와 직접 만들기 · 15분</Button>
+        <Button variant="outline" className="min-h-12 w-full" onClick={() => onTrial('quick')}>아이가 자고 있다면 · 오늘 밤 1분 맛보기</Button>
         <p className="text-center text-sm text-muted-foreground break-keep">미리보기 무료 · 카드 등록 없이</p>
       </section>
 
@@ -443,15 +444,12 @@ const Report = ({
   );
 };
 
-/** 긴 조언은 접는다 — 카드가 주인공이고, 읽고 싶은 사람만 편다. */
-const Fold = ({ title, children }: { title: string; children: string }) => (
-  <details className="group rounded-2xl bg-card p-5 shadow-sm">
-    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold break-keep">
-      {title}
-      <ChevronDown aria-hidden className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" />
-    </summary>
-    <p className="mt-3 text-base leading-relaxed break-keep">{children}</p>
-  </details>
+/** [패널 D3-A] 무료 리포트의 가장 개인적인 문단 — 접어 두지 않는다(옛 `Fold`). */
+const Para = ({ title, children }: { title: string; children: string }) => (
+  <section className="flex flex-col gap-2 rounded-2xl bg-card p-5 shadow-sm">
+    <h2 className="text-base font-semibold break-keep">{title}</h2>
+    <p className="text-base leading-relaxed break-keep">{children}</p>
+  </section>
 );
 
 /** 결과가 맞나요 — 수용도 게이트(설계 §5, 맞아요 70% 이상). 세션 1회. */
