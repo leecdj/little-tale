@@ -62,3 +62,12 @@ test("hreflang은 /·/en 짝에만, x-default = /", () => {
     assert.equal(h.includes('hreflang="x-default" href="https://littletale.co.kr/"'), !!p.hreflang, p.path);
   }
 });
+
+test("이용 안내 화면이 지금 약속(계정당 첫 권 끝까지 무료 · ADR-0068)을 말하고, 옛 「앞부분까지 무료」는 없다", () => {
+  const src = read("src/pages/ProductInfo.tsx").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  assert.ok(src.includes("계정당 첫 한 권은 끝까지 무료"), "첫 권 무료 문장이 없다");
+  for (const old of ["앞부분까지는 무료", "무료 미리보기로 먼저 확인", "대화의 앞부분에서 먼저 확인"]) {
+    assert.ok(!src.includes(old), `옛 문구가 남았다: ${old}`);
+  }
+  assert.ok(seoPage("/product")!.description.startsWith("첫 권은 끝까지 무료"));
+});
