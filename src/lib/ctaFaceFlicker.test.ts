@@ -53,7 +53,8 @@ test("🔴 [호출부] CTA 여섯 자리가 **전부** 판정 함수를 탄다 �
   /* 자리 수를 센다 — 새 큰 버튼이 생겼는데 얼굴을 안 태우면 사람이 보고 이 숫자를 고친다. */
   const q = (codeOf("pages/QuestHome.tsx").match(/ctaFace === 'free'/g) ?? []).length;
   const e = (codeOf("pages/EnglishLanding.tsx").match(/ctaFace === 'free'/g) ?? []).length;
-  assert.equal(q, 6, `QuestHome 의 얼굴 분기가 ${q}곳이다(라벨 4 + 꼬리 2 기대)`);
+  /* [2026-10-21 L15 · G4-A] +1 = 직접 판 히어로 버튼 밑 «첫 권은 끝까지 무료» 한 줄(옛 무료 칸을 합침) — 같은 판정을 탄다. */
+  assert.equal(q, 7, `QuestHome 의 얼굴 분기가 ${q}곳이다(라벨 4 + 꼬리 2 + L15 무료 한 줄 1 기대)`);
   assert.equal(e, 4, `EnglishLanding 의 얼굴 분기가 ${e}곳이다(라벨 2 + 꼬리 2 기대)`);
 });
 

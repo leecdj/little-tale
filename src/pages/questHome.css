@@ -1801,3 +1801,22 @@
 /* [2026-10-21 L11] «영어로도» 칸 — 책 한 권만 가운데. 표지 크기는 .qh-books 그대로. */
 .qh-page .qh-l11-en .qh-books-one { justify-content: center; }
 .qh-page .qh-l11-en .qh-books-one button { max-width: 200px; }
+
+/* [2026-10-21 랜딩 정리 L15 · G4-A] 직접 판 — 폰에서도 히어로 안에 버튼 둘(L10처럼). 고정 띠는 이 버튼·시연이 안 보일 때만. */
+@media (max-width: 767px) {
+  .qh-page .qh-hero .qh-cta-phone.qh-ctas { display: grid !important; gap: 10px; margin-top: 18px; }
+  .qh-page .qh-hero .qh-mini.qh-cta-phone { display: block !important; margin-top: 8px; text-align: left; }
+}
+/* [G3-A · L15] 어떤 이야기로 — 6주제 카드(퀘스트 ★1 과 같은 그림). */
+.qh-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+@media (min-width: 768px) { .qh-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.qh-theme { border: 0; padding: 0; background: var(--qh-card, #ffffff10); border-radius: 14px; overflow: hidden; text-align: left; color: var(--qh-ink); cursor: pointer; display: flex; flex-direction: column; }
+.qh-theme img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.qh-theme span { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; }
+.qh-theme small { font-size: 13px; color: var(--qh-mute); }
+.qh-theme b { font-size: 16px; line-height: 1.35; word-break: keep-all; }
+.qh-theme:focus-visible { outline: 2px solid var(--qh-gold, #f2bc55); outline-offset: 2px; }
+/* [G2-A · L15] 받는 것 체크리스트. */
+.qh-checks { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.qh-checks li { position: relative; padding-left: 26px; color: var(--qh-ink); }
+.qh-checks li::before { content: '✓'; position: absolute; left: 0; color: var(--qh-gold, #f2bc55); font-weight: 700; }

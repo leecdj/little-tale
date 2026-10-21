@@ -240,7 +240,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
       };
       /* 히어로 버튼은 ①에서 되살린 그 버튼이다. 없으면(플래그 OFF·다른 랜딩) 0 이 되어
          시연 조건만 남는다 — 어느 쪽도 예외로 떨어지지 않는다. */
-      const 히어로버튼 = document.querySelector('.qh-l10-hero .qh-ctas.qh-cta-one .qh-cta');
+      const 히어로버튼 = document.querySelector('.qh-l10-hero .qh-ctas.qh-cta-one .qh-cta, .qh-hero-direct .qh-cta-phone .qh-cta');
       setStickyAway(보이는높이(히어로버튼) > 0 || 보이는높이(demo) >= 160);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure); };
@@ -405,6 +405,12 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
     setPlace(n > 0 ? Math.floor(Math.random() * n) : null);
     window.setTimeout(() => go(3), 260);
   };
+  /** [L15 · G3-A] 랜딩 «어떤 이야기로» 칸 — 그 주제를 고른 채 ★2(주인공)부터. 주 길은 15분(직접 만들기). */
+  const openThemeQuest = (v: string) => {
+    trackFunnel('landing_cta_clicked');
+    startedRef.current = false; setPreMode('together'); go(1);
+    pickTheme(v);
+  };
   const pickPlace = (i: number) => { trackFunnel('quest_place_picked'); setPlace(i); window.setTimeout(() => go(3), 260); };
   /* [2026-10-11 편집장 피드백 «작은 폰에서 사진을 넣으면 이름 칸이 겹쳐 다음으로 안 넘어가는 것 같다»]
      이름 칸은 주인공을 고른 뒤 아래에 펼쳐진다 — 작은 폰에선 화면 밖이라 «다음»만 보였다.
@@ -562,7 +568,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
 />
         ) : (
         <>
-        <section className="qh-hero">
+        <section className={cn('qh-hero', directLp && 'qh-hero-direct')}>
           <div className="qh-hero-img">
             <img src={englishLp ? QUEST_COPY_KO_ENGLISH.heroImg : HERO_IMG} alt="" />
             {/* 이 그림이 «사진 한 장»에서 나왔다는 것을 보여 준다 — 지어낸 샘플 아이(실제 사진 아님). */}
@@ -578,7 +584,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
             <h1 className="qh-h1"><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
             {/* 6가지 가치 줄은 뺐다 — 위 광고 한 줄(용기·배려·양보)과 같은 말을 두 번 하게 돼서(2026-10-12). */}
-            <div className="qh-ctas qh-cta-inline qh-cta-pair">
+            <div className={cn('qh-ctas qh-cta-inline qh-cta-pair', directLp && 'qh-cta-phone')}>
               {directLp ? (
                 <>
                   <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
@@ -592,11 +598,44 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
               )}
             </div>
             {/* [2026-10-12 편집장] 데스크탑: «미리보기 무료 · 카드 등록 없이 시작»은 버튼 밑 한 줄(폰은 아래 고정 버튼 안). */}
-            <p className="qh-mini qh-mini-inline">{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</p>
+            {directLp
+              ? <p className="qh-mini qh-mini-inline qh-cta-phone">{ctaFace === 'free' ? QUEST_COPY_KO_DIRECT.freeLine : QUEST_COPY_KO_DIRECT.freeLineUsed}</p>
+              : <p className="qh-mini qh-mini-inline">{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</p>}
           </div>
         </section>
 
-        {baseLp && (
+        {directLp && (
+          /* [2026-10-21 랜딩 정리 G1-A · L15] 살아 있는 시연 — L11 의 부품(`ChatStageDemo`)과 상자(`qh-l10-demosec`/`qh-l10-demo`)를 그대로 쓴다.
+             정지 그림 동굴 카드(두 가지 방법)를 대신한다. 히어로 바로 밑 = 가장 많이 읽히는 자리(10/13~ 첫 아래 칸 도달 18%).
+             🔴 `data-seen` 을 달지 않는다 — 허용목록에 없는 단계는 400(L11 칸과 같은 처리). `autoSwitch={false}` — 한국어 기본 유지. */
+          <section className="qh-sec qh-l10s qh-l10-demosec">
+            <div className="qh-wrap">
+              <h2 className="qh-h2">{lines(QUEST_COPY_KO_DIRECT.demoTitle)}</h2>
+              <div className="qh-l10-demo"><ChatStageDemo autoSwitch={false} /></div>
+              <p className="qh-mini">{QUEST_COPY_KO_DIRECT.demoNote}</p>
+            </div>
+          </section>
+        )}
+
+        {directLp && (
+          /* [G3-A · L15] 무엇을 배우나 — 퀘스트 ★1 과 같은 6주제 그림·말. 누르면 그 주제를 고른 채 ★2(주인공)부터. */
+          <section className="qh-sec qh-sky qh-sky-1 qh-themes-sec">
+            <div className="qh-wrap">
+              <h2 className="qh-h2">{lines(QUEST_COPY_KO_DIRECT.themesTitle)}</h2>
+              <p className="qh-body">{QUEST_COPY_KO_DIRECT.themesSub}</p>
+              <div className="qh-themes">
+                {STORY_THEMES.map((t) => (
+                  <button key={t.value} type="button" className="qh-theme" onClick={() => openThemeQuest(t.value)}>
+                    <img src={t.image} alt="" loading="lazy" decoding="async" />
+                    <span><small>{c.story(themeName(t.value))}</small><b>{(QUEST_LEARN[lang][t.value] ?? themeName(t.value)).replace('\n', ' ')}</b></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {baseLp && !directLp && (
           /* [패널 D5-A] 가장 센 오퍼를 히어로 바로 밑으로 — 옛 자리는 페이지 맨 아래(값 칸)였다. 얼굴 규칙(pending 이면 감춤)은 그대로. */
           <section className="qh-sec qh-offer">
             <div className="qh-wrap">
@@ -658,7 +697,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
               <p className="qh-body">{QUEST_COPY_KO_ENGLISH.pickNote}</p>
             </div>
           </section>
-        ) : (
+        ) : directLp ? null : (
         <section className="qh-sec qh-sky qh-sky-2 qh-prob" data-seen="problem">
           <div className="qh-wrap">
             <h2 className="qh-h2">{lines(c.probTitle)}</h2>
@@ -671,7 +710,8 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
         </section>
         )}
 
-        <section className={cn('qh-sec qh-sky', englishLp ? 'qh-sky-4' : 'qh-sky-3')} data-seen="how">
+        {/* [G2-A · L15] 직접 판은 대화 카드(속마음) 칸을 뺀다 — 값 칸 체크리스트 한 줄로 남긴다. */}
+        {!directLp && <section className={cn('qh-sec qh-sky', englishLp ? 'qh-sky-4' : 'qh-sky-3')} data-seen="how">
           <div className="qh-wrap qh-how">
             <h2 className="qh-h2">{lines(c.howTitle)}</h2>
             {/* [2026-10-12 편집장 «대화 카드가 뭔지는 이 칸에 남겨야»] 1·2·3을 빼면서 3번 설명을 한 줄로. */}
@@ -697,7 +737,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
               {/* [2026-10-12 편집장] 1·2·3(만드는 방법)은 «두 가지 방법» 칸과 겹쳐 뺐다 — 이 칸은 대화 카드만. */}
             </div>
           </div>
-        </section>
+        </section>}
 
         {koreanLp && (() => {
           /* [2026-10-21 결정 2-A] «영어로도» 한 칸 — 영어 샘플 한 권만. 영어를 찾아온 엄마는 ?lp=e(L10)가 따로 맡는다. */
@@ -721,7 +761,8 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
           );
         })()}
 
-        {!englishLp && waysSection}
+        {/* [G1-A · L15] 직접 판은 «두 가지 방법»(정지 동굴 데모)을 시연으로 바꿨다. */}
+        {!englishLp && !directLp && waysSection}
 
         <section className="qh-sec qh-sky qh-sky-5" data-seen="price">
           <div className="qh-wrap">
@@ -737,10 +778,16 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
                 돈을 낸 부모가 **잠깐 거짓을 읽고** 글자가 바뀐다(첫 페인트 깜박임).
                 ⚠️ 지우지 않고 **감춘다**(`invisible`) — 지우면 글이 들어오며 아래가 밀린다.
                    비로그인에는 이 구간이 없다(훅이 곧장 `unavailable`). */}
-            {!baseLp && (
+            {(!baseLp || directLp) && (
               <div className={priceFace === 'pending' ? 'invisible' : undefined} aria-busy={priceFace === 'pending'}>
                 <h2 className="qh-h2">{lines(priceFace === 'paid' ? c.priceTitlePaid : priceFace === 'used' ? c.priceTitleUsed : c.priceTitle)}</h2>
                 <p className="qh-body">{(priceFace === 'paid' ? c.priceBodyPaid : priceFace === 'used' ? c.priceBodyUsed : c.priceBody)(DIGITAL_PRICE_LABEL)}</p>
+                {/* [G2-A · L15] 받는 것 체크리스트(L10 에서 가져옴). */}
+                {directLp && (
+                  <ul className="qh-checks">
+                    {QUEST_COPY_KO_DIRECT.priceList.map((t) => <li key={t}>{t}</li>)}
+                  </ul>
+                )}
               </div>
             )}
             {/* [2026-10-12 편집장] 데스크탑: 값을 보고 마음먹는 자리에 주황 버튼 하나(폰은 아래 고정 버튼과 같음). */}

@@ -33,7 +33,8 @@ test('🔴 [2-A] «영어로도» 한 칸 — 영어 샘플 딱 한 권, 대화 
   const i = PAGE.indexOf('qh-l11-en');
   assert.ok(i > 0, '영어 칸 없음');
   assert.ok(i > PAGE.indexOf('data-seen="how"'), '영어 칸이 대화 카드보다 앞에 있다');
-  assert.ok(i < PAGE.lastIndexOf('{!englishLp && waysSection}'), '영어 칸이 두 가지 방법 뒤에 있다');
+  /* [L15] 두 가지 방법은 직접 판(directLp)에서 빠졌다 — L11 에선 그대로 영어 칸 뒤에 선다. */
+  assert.ok(i < PAGE.lastIndexOf('{!englishLp && !directLp && waysSection}'), '영어 칸이 두 가지 방법 뒤에 있다');
   assert.ok(PAGE.includes("SAMPLE_BOOKS.find((b) => b.id === QUEST_COPY_KO_LISTEN.enSample)"), '영어 샘플을 한 권으로 고르지 않는다');
   assert.match(COPY, /enSample: 'magic-s0B-en'/, '영어 샘플이 한국어 책과 같은 이야기(magic-s0B)의 영어판이 아니다');
   // L11 의 «완성된 책 예시» 칸은 한국어 책만 — 영어는 제 칸에서만 보인다(한 화면에 영어 표지가 두 번 뜨지 않게).
