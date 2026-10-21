@@ -26,6 +26,7 @@ import { warmChildPhotoGpu } from '@/lib/childPhotoBase';
 import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
 import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_KO_DIRECT, QUEST_COPY_KO_ENGLISH, QUEST_COPY_KO_LISTEN, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
+import { StoryCardDemo } from '@/components/StoryCardDemo';
 import { ChatStageDemo } from '@/components/ChatStageDemo';
 import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
 import { landingCtaFace, landingPriceFace, type LandingPriceFace } from "@/lib/freeBook";
@@ -217,7 +218,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
      * ⚠️ 데스크탑엔 애초에 띠가 없다(`min-width:768` 에서 `display:none`) — 폰 전용이다.
      * ⚠️ 스크롤마다 재지만 `rAF` 로 한 프레임에 한 번만 돌고, 읽기만 한다(레이아웃 안 건드림).
      */
-    const demo = document.querySelector('.qh-l10-demo');
+    const demo = document.querySelector('.qh-l10-demo, .qh-story');
     if (!demo) {
       /* 잴 것이 없으면 **치운 상태를 되돌린다**. 안 그러면 띠가 `opacity:0` ·
          `pointer-events:none` 로 굳어 폰에 누를 CTA 가 하나도 안 남는다.
@@ -240,7 +241,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
       };
       /* 히어로 버튼은 ①에서 되살린 그 버튼이다. 없으면(플래그 OFF·다른 랜딩) 0 이 되어
          시연 조건만 남는다 — 어느 쪽도 예외로 떨어지지 않는다. */
-      const 히어로버튼 = document.querySelector('.qh-l10-hero .qh-ctas.qh-cta-one .qh-cta, .qh-hero-direct .qh-cta-phone .qh-cta');
+      const 히어로버튼 = document.querySelector('.qh-l10-hero .qh-ctas.qh-cta-one .qh-cta, .qh-hero2 .qh-pair-p');
       setStickyAway(보이는높이(히어로버튼) > 0 || 보이는높이(demo) >= 160);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure); };
@@ -568,7 +569,32 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
 />
         ) : (
         <>
-        <section className={cn('qh-hero', directLp && 'qh-hero-direct')}>
+        {directLp ? (
+          /* [2026-10-21 편집장 견본 2 회신 K2-A · L16] 직접 판 히어로 — 글을 그림 위에 얹지 않고 위→아래로 쌓는다(듀오링고·Bedtimestory 순서).
+             실사 얼굴 원은 그림 왼쪽 위 제자리 · «사진 한 장으로 동화 주인공도 돼요»는 그림 밑 한 줄. 버튼 짝 = 같은 모양, 채움 ↔ 테두리.
+             데스크탑은 왼쪽 글·버튼 / 오른쪽 그림. 간격 8의 배수. */
+          <section className="qh-hero2">
+            <div className="qh-hero2-txt">
+              <h1 className="qh-hero2-h1">{heroTitle[0]}<br />{heroTitle[1]}</h1>
+              <p className="qh-hero2-sub">{lines(c.heroBody)}</p>
+            </div>
+            <figure className="qh-hero2-pic">
+              <div className="qh-hero2-frame">
+                <img src={HERO_IMG} alt="" />
+                <div className="qh-hero2-face"><img src={SAMPLE_FACE} alt={c.faceAlt} /></div>
+              </div>
+              <figcaption>{QUEST_COPY_KO_DIRECT.heroPhotoLine}</figcaption>
+            </figure>
+            <div className="qh-hero2-act">
+              <div className="qh-pair">
+                <button type="button" className="qh-pair-p" onClick={() => openQuest('together')}>{QUEST_COPY_KO_DIRECT.ctaTogether}<span>{QUEST_COPY_KO_DIRECT.ctaTogetherTime}</span></button>
+                <button type="button" className="qh-pair-s" onClick={() => openQuest('quick')}>{QUEST_COPY_KO_DIRECT.ctaTaste}</button>
+              </div>
+              <p className="qh-hero2-free">{ctaFace === 'free' ? QUEST_COPY_KO_DIRECT.freeLine : QUEST_COPY_KO_DIRECT.freeLineUsed}</p>
+            </div>
+          </section>
+        ) : (
+        <section className="qh-hero">
           <div className="qh-hero-img">
             <img src={englishLp ? QUEST_COPY_KO_ENGLISH.heroImg : HERO_IMG} alt="" />
             {/* 이 그림이 «사진 한 장»에서 나왔다는 것을 보여 준다 — 지어낸 샘플 아이(실제 사진 아님). */}
@@ -584,35 +610,28 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
             <h1 className="qh-h1"><span className="qh-h1-l">{heroTitle[0]}</span><br /><b className="qh-h1-l">{heroTitle[1]}</b></h1>
             {c.heroBody.length > 0 && <p className="qh-body">{lines(c.heroBody)}</p>}
             {/* 6가지 가치 줄은 뺐다 — 위 광고 한 줄(용기·배려·양보)과 같은 말을 두 번 하게 돼서(2026-10-12). */}
-            <div className={cn('qh-ctas qh-cta-inline qh-cta-pair', directLp && 'qh-cta-phone')}>
-              {directLp ? (
-                <>
-                  <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
-                  <button type="button" className="qh-cta2" onClick={() => openQuest('quick')}>{QUEST_COPY_KO_DIRECT.ctaTaste}<small>{QUEST_COPY_KO_DIRECT.ctaTasteSub}</small></button>
-                </>
-              ) : (
-                <>
-                  <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{c.ctaQuickSub}</small></button>
-                  <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
-                </>
-              )}
+            <div className="qh-ctas qh-cta-inline qh-cta-pair">
+              <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{c.ctaQuickSub}</small></button>
+              <button type="button" className="qh-cta2" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
             </div>
             {/* [2026-10-12 편집장] 데스크탑: «미리보기 무료 · 카드 등록 없이 시작»은 버튼 밑 한 줄(폰은 아래 고정 버튼 안). */}
-            {directLp
-              ? <p className="qh-mini qh-mini-inline qh-cta-phone">{ctaFace === 'free' ? QUEST_COPY_KO_DIRECT.freeLine : QUEST_COPY_KO_DIRECT.freeLineUsed}</p>
-              : <p className="qh-mini qh-mini-inline">{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</p>}
+            <p className="qh-mini qh-mini-inline">{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</p>
           </div>
         </section>
+        )}
 
         {directLp && (
-          /* [2026-10-21 랜딩 정리 G1-A · L15] 살아 있는 시연 — L11 의 부품(`ChatStageDemo`)과 상자(`qh-l10-demosec`/`qh-l10-demo`)를 그대로 쓴다.
-             정지 그림 동굴 카드(두 가지 방법)를 대신한다. 히어로 바로 밑 = 가장 많이 읽히는 자리(10/13~ 첫 아래 칸 도달 18%).
-             🔴 `data-seen` 을 달지 않는다 — 허용목록에 없는 단계는 400(L11 칸과 같은 처리). `autoSwitch={false}` — 한국어 기본 유지. */
-          <section className="qh-sec qh-l10s qh-l10-demosec">
-            <div className="qh-wrap">
-              <h2 className="qh-h2">{lines(QUEST_COPY_KO_DIRECT.demoTitle)}</h2>
-              <div className="qh-l10-demo">{/* [2026-10-21 편집장 «한국어/English 버튼 이상해»] 직접 판은 스위치 없이 한국어만 — 언어 고르기는 맨 위 KOR/ENG 하나로. */}<ChatStageDemo fixedLang="ko" /></div>
-              <p className="qh-mini">{QUEST_COPY_KO_DIRECT.demoNote}</p>
+          /* [2026-10-21 견본 2 회신 K1-A · L16] 두 번째 칸 = 카드 한 장(`StoryCardDemo`) — 아이가 태블릿을 누르는 그림 + 그 화면(질문 한 줄 + 카드 둘).
+             옛 시연(`ChatStageDemo`)은 무대·말풍선·안내 줄이 겹쳐 지저분했다. 🔴 `data-seen` 없음(허용목록 밖 단계 = 400). */
+          <section className="qh-sec qh-story-sec">
+            <div className="qh-wrap qh-story-grid">
+              <div className="qh-story-txt">
+                <h2 className="qh-story-h2">{QUEST_COPY_KO_DIRECT.storyTitle[0]}<br />{QUEST_COPY_KO_DIRECT.storyTitle[1]}</h2>
+                <p className="qh-story-lead">{QUEST_COPY_KO_DIRECT.storyLead}</p>
+                <button type="button" className="qh-pair-p qh-story-cta-d" onClick={() => openQuest('together')}>{QUEST_COPY_KO_DIRECT.ctaTogether}<span>{QUEST_COPY_KO_DIRECT.ctaTogetherTime}</span></button>
+              </div>
+              <StoryCardDemo />
+              <button type="button" className="qh-pair-p qh-story-cta-m" onClick={() => openQuest('together')}>{QUEST_COPY_KO_DIRECT.ctaTogether}<span>{QUEST_COPY_KO_DIRECT.ctaTogetherTime}</span></button>
             </div>
           </section>
         )}
@@ -793,7 +812,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
             {/* [2026-10-12 편집장] 데스크탑: 값을 보고 마음먹는 자리에 주황 버튼 하나(폰은 아래 고정 버튼과 같음). */}
             <div className="qh-ctas qh-cta-inline qh-cta-center qh-cta-one">
               {directLp
-                ? <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
+                ? <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{QUEST_COPY_KO_DIRECT.ctaTogether} · {QUEST_COPY_KO_DIRECT.ctaTogetherTime}</button>
                 : <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</small></button>}
             </div>
             <h3 className="qh-h3">{c.faqTitle}</h3>
@@ -829,7 +848,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
           {/* [2026-10-12 편집장 «첫 화면 글이 많다 — 복잡하지 않게»] 안심 한 줄은 큰 버튼 바로 아래(누르기 직전 자리). 15분 설명은 ★3 카드에 있어 폰에선 뺀다. */}
           {directLp ? (
             <>
-              <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{c.ctaTogether}<small>{c.ctaTogetherSub}</small></button>
+              <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{QUEST_COPY_KO_DIRECT.ctaTogether} · {QUEST_COPY_KO_DIRECT.ctaTogetherTime}</button>
               <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('quick')}>{QUEST_COPY_KO_DIRECT.ctaTaste} ›</button>
             </>
           ) : (
