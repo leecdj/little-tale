@@ -62,7 +62,8 @@ test("price 군 키가 레지스트리의 arm key와 같다 — 어긋나면 pri
  */
 const liveLandingComponent = (): string => {
   const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
-  const m = /<Route\s+path="\/"\s+element=\{<(\w+)\s*\/>\}/.exec(app);
+  // [2026-10-21] `/`·`/en`이 같은 컴포넌트를 key·initialLang 으로 나눠 쓴다 — 속성이 붙어도 이름만 읽는다.
+  const m = /<Route\s+path="\/"\s+element=\{<(\w+)[^>]*\/>\}/.exec(app);
   assert.ok(m, "App.tsx 에서 path=\"/\" 의 컴포넌트를 못 찾았다 — 라우트 모양이 바뀌면 이 자[尺]도 고친다");
   return m[1];
 };

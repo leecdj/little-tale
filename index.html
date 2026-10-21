@@ -14,6 +14,10 @@
          메타에는 숫자를 넣지 않는다 — 상수 변경 시 여기가 조용히 거짓이 된다. -->
     <meta name="description" content="우리 아이가 주인공인 맞춤 그림책. 키워 주고 싶은 마음을 고르고 아이 사진을 넣으면 동화가 완성돼요. 다 읽고 대화 카드로 아이 마음을 물어보세요. 미리보기 무료." />
     <meta name="author" content="Little Tale" />
+    <!-- 검색 소유 확인(2026-10-21) — 구글 서치 콘솔(파일 방식 public/google6abde1724738610d.html 과 둘 다) · 네이버 서치어드바이저.
+         지우면 소유 확인이 풀린다. 구운 공개 쪽(scripts/prerender.ts)이 이 머리를 물려받고, 빠지면 빌드가 멈춘다. -->
+    <meta name="google-site-verification" content="QsAhkzUDBLRlMu8-Nb6fet_c91DHgfFtneBMKfnh2cA" />
+    <meta name="naver-site-verification" content="c8a2a781140b721918d928bdc6a721798d3a9fd7" />
     <link rel="canonical" href="https://littletale.co.kr/" />
     <!-- 파비콘 = 브랜드 얼굴. 구 마크(주황 새)는 16px에서 붉은 얼룩으로 뭉개졌다(2026-08-03 실측:
          16/32/48 렌더 대조). 둥근 머리 실루엣은 작은 크기에서 살아남는다.
@@ -32,11 +36,11 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- --background: hsl(40 30% 97%) 근사값 — 브라우저 UI 틴트용 -->
     <meta name="theme-color" content="#FAF8F3" />
-    <!-- [2026-10-08] 랜딩(/)은 밤하늘 톤이 기본 — 첫 페인트 전에 표시해 크림 → 남색 깜빡임을 막는다(?night=0이면 종전). -->
+    <!-- [2026-10-08] 랜딩(/ · 2026-10-21부터 영어 랜딩 /en도)은 밤하늘 톤이 기본 — 첫 페인트 전에 표시해 크림 → 남색 깜빡임을 막는다(?night=0이면 종전). -->
     <script>
       (function () {
         try {
-          if (location.pathname === "/" && !/[?&]night=0(&|$)/.test(location.search)) {
+          if ((location.pathname === "/" || location.pathname === "/en") && !/[?&]night=0(&|$)/.test(location.search)) {
             document.documentElement.classList.add("lt-night");
             var m = document.querySelector('meta[name="theme-color"]');
             if (m) m.setAttribute("content", "#141a33");

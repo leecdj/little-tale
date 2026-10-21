@@ -1,13 +1,26 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.littletale.co.kr" }],
+      "destination": "https://littletale.co.kr/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/s/:token",
       "destination": "/api/share-og?token=:token"
     },
+    { "source": "/en", "destination": "/en/index.html" },
+    { "source": "/parenting-test", "destination": "/parenting-test/index.html" },
+    { "source": "/product", "destination": "/product/index.html" },
+    { "source": "/terms", "destination": "/terms/index.html" },
+    { "source": "/privacy", "destination": "/privacy/index.html" },
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/spa.html"
     }
   ],
   "headers": [
@@ -34,6 +47,10 @@
     {
       "source": "/s/(.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/(admin|admin/.*|login|payment/.*|story-studio|story-studio/.*|preview/.*|my-library|spa\\.html)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }
   ]
 }

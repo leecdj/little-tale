@@ -289,7 +289,10 @@ const App = () => (
             <Suspense fallback={<RouteFallback />}>
             <Routes>
               {/* [2026-10-11 편집장] 새 랜딩(별 퀘스트)이 본 주소. 옛 랜딩은 비교·복구용으로 /classic에 남긴다. /quest는 이미 나간 링크용. */}
-              <Route path="/" element={<QuestHome />} />
+              {/* [2026-10-21 편집장] `/`는 항상 한국어, 영어 랜딩은 `/en`(빌드 때 둘 다 HTML로 굽는다 — `scripts/prerender.ts`).
+                  key가 다른 이유: 같은 자리의 같은 컴포넌트라 key 없이 오가면 처음 언어(useState)가 안 바뀐다. */}
+              <Route path="/" element={<QuestHome key="ko" />} />
+              <Route path="/en" element={<QuestHome key="en" initialLang="en" />} />
               <Route path="/quest" element={<QuestHome />} />
               <Route path="/classic" element={<HomePage />} />
               <Route path="/my-library" element={<MyLibrary />} />

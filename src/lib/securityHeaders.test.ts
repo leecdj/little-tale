@@ -23,7 +23,8 @@ test("SPA rewrite가 살아 있다 — 헤더 추가가 라우팅을 깨지 않�
   const catchAll = (vercel.rewrites ?? []).find(
     (r: { source: string }) => r.source === "/(.*)",
   );
-  assert.equal(catchAll?.destination, "/index.html");
+  // [2026-10-21] 폴백은 `/spa.html`(noindex 셸) — `/index.html`은 이제 빌드 때 구운 홈이다(scripts/prerender.ts).
+  assert.equal(catchAll?.destination, "/spa.html");
 });
 
 test("클릭재킹 방어 2겹 — 약관 동의·결제 UI가 iframe에 낚이지 않게", () => {

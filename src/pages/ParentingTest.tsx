@@ -45,6 +45,7 @@ import {
   type PtestDistribution,
 } from '@/lib/parentingTest';
 import { cn } from '@/lib/utils';
+import { seoPage } from '@/lib/seoPages';
 
 /**
  * 체험 CTA가 보내는 곳. [2026-10-21 편집장 결정 1-A] **`?lp=k` = L11 한국어 «마음 듣기» 랜딩**(L7 골격 + 챗 시연 + 대화 카드 + «영어로도» 한 칸).
@@ -73,7 +74,8 @@ const ParentingTest = () => {
     captureFunnelSource(location.search);
     void trackFunnel('ptest_view');
     const prev = document.title;
-    document.title = '당신은 상위 몇 % 엄마인가요? · 2분 양육 습관 테스트 — Little Tale';
+    /* [2026-10-21] 구글은 JS가 바꾼 제목을 색인한다 — 빌드 때 구운 HTML 제목(seoPages)과 같은 원본을 쓴다. */
+    document.title = seoPage('/parenting-test')?.title ?? document.title;
     return () => { document.title = prev; };
     // 출처·방문은 첫 로드에 한 번.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -22,6 +22,9 @@
 .qh :focus-visible { outline: 3px solid var(--qh-gold2); outline-offset: 2px; }
 
 /* ───────── 소개 ───────── */
+/* [2026-10-21] 기기 언어에 한국어가 없는 손님에게만 — 맨 위 한 줄로 `/en`을 알린다(스크롤하면 같이 올라간다). */
+.qh-enband { margin: 0; padding: 10px 16px; text-align: center; font-size: 14px; background: var(--qh-night2); border-bottom: 1px solid #ffffff12; }
+.qh-enband a { color: var(--qh-gold2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .qh-head { position: sticky; top: 0; z-index: 20; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: #141933cc; backdrop-filter: blur(10px); border-bottom: 1px solid #ffffff12; }
 .qh-head-l { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .qh-logo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--qh-round); font-size: 19px; color: var(--qh-gold); white-space: nowrap; }
