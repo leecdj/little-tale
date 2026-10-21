@@ -1,5 +1,7 @@
 /**
- * ParentingTest — `/parenting-test` 「당신은 상위 몇 % 엄마인가요?」 **리드 마그넷**(광고 진입 상품).
+ * ParentingTest — `/parenting-test` 「나는 어떤 엄마일까?」 **리드 마그넷**(광고 진입 상품).
+ * [2026-10-21 두 테스트 개선 PR1 #1] 옛 제목 «당신은 상위 몇 % 엄마인가요?»는 참여자 0명일 때 약속을 못 지켰다 —
+ * 「상위 %」는 참여자가 `PTEST_MIN_SAMPLE`(30) 이상일 때만 첫 화면·받는 것·결과에 보인다.
  *
  * [2026-10-18 편집장 «단순히 육아 정보를 주는 PDF가 아니라, 엄마가 자기 양육 방식을 진단하고 맞춤 조언을 받은 다음
  *  리틀테일을 직접 경험해 보도록 만드는 인터랙티브 리드 마그넷»]
@@ -22,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { Footer } from '@/components/Footer';
 import { PoleMeter } from '@/components/PoleMeter';
+import { FreeBookLine } from '@/components/FreeBookLine';
 import { useNightChrome } from '@/hooks/useNightChrome';
 import { captureFunnelSource, trackFunnel } from '@/lib/funnelClient';
 import { supabase } from '@/integrations/supabase/client';
@@ -71,6 +74,19 @@ const ParentingTest = () => {
   const [answers, setAnswers] = useState<Record<string, ParentingAnswer>>({});
   /** 실제 참여자 분포 — 카드가 뜰 때 한 번 읽는다. `null` = 아직/실패(그때는 백분위 줄을 안 그린다 — 거짓말보다 공백). */
   const [dist, setDist] = useState<PtestDistribution | null>(null);
+  /* [PR1 #1] 첫 화면의 «상위 %» 약속은 참여자가 30명 이상일 때만 — 첫 화면에서 한 번 읽는다. 못 읽으면 약속하지 않는다. */
+  const [rankReady, setRankReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke('parenting-test-stats', { body: {} });
+        const counts = (data as { counts?: unknown } | null)?.counts;
+        if (alive && !error && counts && typeof counts === 'object') setRankReady(ptestSampleSize(counts as PtestDistribution) >= PTEST_MIN_SAMPLE);
+      } catch { /* 약속 없이 그린다 */ }
+    })();
+    return () => { alive = false; };
+  }, []);
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
@@ -149,7 +165,7 @@ const ParentingTest = () => {
         </div>
       )}
       <main id="main" className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-        {step === 'intro' && <Intro onStart={() => setStep('quiz')} />}
+        {step === 'intro' && <Intro onStart={() => setStep('quiz')} showRank={rankReady} />}
         {step === 'quiz' && (
           <section className="flex flex-col gap-5" aria-label="열두 장면">
             {PARENTING_QUESTIONS.map((q, i) => (
@@ -180,12 +196,12 @@ export default ParentingTest;
 
 /* ───────────────────────────── 첫 화면 ───────────────────────────── */
 
-const Intro = ({ onStart }: { onStart: () => void }) => (
+const Intro = ({ onStart, showRank }: { onStart: () => void; showRank: boolean }) => (
   <section className="flex flex-col gap-7">
     <header className="flex flex-col gap-3">
       <p className="text-sm font-semibold text-primary">2분 양육 습관 테스트</p>
       <h1 className="text-3xl font-bold leading-tight tracking-tight break-keep sm:text-4xl">
-        당신은 상위 몇 % 엄마인가요?
+        나는 어떤 엄마일까?
       </h1>
       <p className="text-lg text-muted-foreground break-keep">열두 장면. 둘 중 하나만 고르면 돼요.</p>
     </header>
@@ -203,7 +219,7 @@ const Intro = ({ onStart }: { onStart: () => void }) => (
     <div className="rounded-2xl bg-card p-5 shadow-sm">
       <p className="text-base font-semibold break-keep">내가 아이에게 잘하고 있는 것과, 놓치고 있는 것은?</p>
       <ul className="mt-3 flex flex-col gap-2 text-sm">
-        {['나의 양육 유형 카드 한 장 (저장해서 자랑하기)', '참여한 엄마들 중 상위 몇 %인지', '오늘 밤 아이에게 그대로 물어볼 질문 두 개'].map((t) => (
+        {['나의 양육 유형 카드 한 장 (저장해서 자랑하기)', ...(showRank ? ['참여한 엄마들 중 상위 몇 %인지'] : []), '오늘 밤 아이에게 그대로 물어볼 질문 두 개'].map((t) => (
           <li key={t} className="flex gap-2 break-keep">
             <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
             {t}
@@ -216,7 +232,7 @@ const Intro = ({ onStart }: { onStart: () => void }) => (
       <Button size="xl" className="w-full font-extrabold" onClick={onStart}>
         시작하기
       </Button>
-      <p className="text-center text-sm text-muted-foreground break-keep">{TOTAL}장면 · 약 2분 · 상위 몇 %는 참여한 엄마들의 응답과 견준 숫자예요.</p>
+      <p className="text-center text-sm text-muted-foreground break-keep">{TOTAL}장면 · 약 2분{showRank ? ' · 상위 몇 %는 참여한 엄마들의 응답과 견준 숫자예요.' : ''}</p>
     </div>
   </section>
 );
@@ -372,12 +388,9 @@ const Report = ({
             나는 {report.headline.replace(report.label, title)}
           </h1>
           <p className="text-base text-muted-foreground break-keep">{report.blurb}</p>
-          {dist && (
-            <p className="mt-1 text-base break-keep">
-              {top !== null
-                ? <>지금까지 참여한 엄마 {n}명 중 <b className="text-xl text-primary">상위 {top}%</b></>
-                : <>지금까지 {n}명이 참여했어요. {PTEST_MIN_SAMPLE}명이 넘으면 상위 몇 %인지 보여 드려요.</>}
-            </p>
+          {/* [PR1 #1] 30명 미만이면 줄 자체를 숨긴다(«0명이 참여했어요»는 역효과). */}
+          {dist && top !== null && (
+            <p className="mt-1 text-base break-keep">지금까지 참여한 엄마 {n}명 중 <b className="text-xl text-primary">상위 {top}%</b></p>
           )}
           <div className="mt-2 flex gap-2">
             <Button variant="outline" className="min-h-11 flex-1" onClick={save} disabled={busy !== null}><Download aria-hidden />카드 저장</Button>
@@ -436,7 +449,7 @@ const Report = ({
         <p className="text-base break-keep">{report.bridge}</p>
         <Button size="xl" className="w-full font-extrabold" onClick={() => onTrial('together')}>아이와 직접 만들기 · 15분</Button>
         <Button variant="outline" className="min-h-12 w-full" onClick={() => onTrial('quick')}>아이가 자고 있다면 · 오늘 밤 1분 맛보기</Button>
-        <p className="text-center text-sm text-muted-foreground break-keep">미리보기 무료 · 카드 등록 없이</p>
+        <FreeBookLine />
       </section>
 
       <Button variant="ghost" className="self-center" onClick={onRetry}>처음부터 다시 해 보기</Button>

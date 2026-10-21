@@ -22,6 +22,7 @@ import { BookOpen, ChevronLeft, Download, Lock, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Footer } from '@/components/Footer';
 import { TermsClickNotice } from '@/components/TermsConsent';
+import { FreeBookLine } from '@/components/FreeBookLine';
 import { useNightChrome } from '@/hooks/useNightChrome';
 import { useAuth } from '@/hooks/useAuth';
 import { captureFunnelSource, trackFunnel } from '@/lib/funnelClient';
@@ -399,7 +400,7 @@ const Report = ({
             <p className="text-base break-keep">{childSubject(name)} 주인공이 되어 갈림길마다 직접 고르며 만드는, 하나뿐인 동화예요. 한국어로도, 영어로도.</p>
             <Button size="xl" className="w-full font-extrabold" onClick={() => onBook('together')}><BookOpen aria-hidden />{withChild(name)} 직접 만들기 · 15분</Button>
             <Button variant="outline" className="min-h-12 w-full" onClick={() => onBook('quick')}>아이가 자고 있다면 · 오늘 밤 1분 맛보기</Button>
-            <p className="text-center text-sm text-muted-foreground break-keep">미리보기 무료 · 카드 등록 없이</p>
+            <FreeBookLine />
           </section>
         </>
       ) : (

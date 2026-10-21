@@ -56,7 +56,8 @@ export const SEO_PAGES: readonly SeoPage[] = [
     path: '/parenting-test',
     file: 'parenting-test/index.html',
     lang: 'ko',
-    title: '양육 습관 테스트 · 12문항 2분 · 리틀테일',
+    /* [PR1 #1] 화면 제목과 같게 — «상위 %»는 약속하지 않는다(30명 전엔 화면에 없다). */
+    title: '나는 어떤 엄마일까? · 12문항 2분 양육 습관 테스트 · 리틀테일',
     description: '주도권, 마음 대화, 감정 공감으로 보는 엄마·아빠 양육 습관. 잘하는 것 하나, 오늘 밤 해 볼 것 하나를 알려 드려요.',
   },
   {
