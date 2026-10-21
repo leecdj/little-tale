@@ -752,6 +752,10 @@
 .qh-face-note span { font-size: 14px; font-weight: 600; opacity: .92; }
 .qh-face-note b { font-size: 17px; font-weight: 800; color: var(--qh-gold); }
 @media (min-width: 768px) { .qh-face-note { left: 156px; top: 54px; } .qh-face-note span { font-size: 16px; } .qh-face-note b { font-size: 20px; } }
+/* [2026-10-21 편집장 «사진 한 장으로 동화 주인공이 돼요 — 사진 밑에, 모바일·데스크탑 둘 다»] 원 오른쪽 → 원 바로 아래(왼쪽 맞춤).
+   원 = 폰 84px(top 14) · 데스크탑 120px(top 20) — 위 `.qh-hero-img .qh-face img` 와 같은 수. */
+.qh-hero-img .qh-face-note { left: 14px; top: 108px; }
+@media (min-width: 768px) { .qh-hero-img .qh-face-note { left: 20px; top: 152px; } }
 
 
 /* [2026-10-12 편집장 «사진 옆 글이 잘 안 보인다»] 그림 왼쪽 위만 살짝 어둡게(이름표 없이) + 글 키움 + 그림자 진하게. */
