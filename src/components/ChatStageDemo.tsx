@@ -178,7 +178,7 @@ const WINDOW_LG = 4;
  *    **책은 영어**로 정해져 있어서 언어 스위치가 뜨면 안 된다 — 고를 것이 아닌데 고르라고 묻게 된다.
  * ⚠️ 기본값은 종전 그대로(`'ko'` + 스위치 + 교대)라 **기존 호출부 동작은 안 바뀐다.**
  * [2026-10-21] `autoSwitch` 추가 — L11 한국어 랜딩(`QuestHome` `koreanLp`)은 스위치는 두되 **자동 교대는 끈다**
- *    (한국어 부모가 보는 도중 영어로 바뀌면 «한국어 기본» 약속이 깨진다). 호출부 둘: `EnglishLanding`(fixedLang='en') · `QuestHome`(autoSwitch=false).
+ *    (한국어 부모가 보는 도중 영어로 바뀌면 «한국어 기본» 약속이 깨진다). 호출부 셋: `EnglishLanding`(fixedLang='en') · `QuestHome` L11(autoSwitch=false) · `QuestHome` L15 직접 판(fixedLang='ko' — 스위치 없음, 2026-10-21).
  */
 export const ChatStageDemo = ({ fixedLang, autoSwitch = !fixedLang }: { fixedLang?: DemoLang; autoSwitch?: boolean } = {}) => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();

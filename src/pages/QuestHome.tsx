@@ -611,7 +611,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
           <section className="qh-sec qh-l10s qh-l10-demosec">
             <div className="qh-wrap">
               <h2 className="qh-h2">{lines(QUEST_COPY_KO_DIRECT.demoTitle)}</h2>
-              <div className="qh-l10-demo"><ChatStageDemo autoSwitch={false} /></div>
+              <div className="qh-l10-demo">{/* [2026-10-21 편집장 «한국어/English 버튼 이상해»] 직접 판은 스위치 없이 한국어만 — 언어 고르기는 맨 위 KOR/ENG 하나로. */}<ChatStageDemo fixedLang="ko" /></div>
               <p className="qh-mini">{QUEST_COPY_KO_DIRECT.demoNote}</p>
             </div>
           </section>

@@ -430,7 +430,7 @@ const Report = ({
         <h2 className="text-lg font-semibold break-keep">아이가 직접 만드는, 내 아이만의 동화책</h2>
         <p className="text-sm font-semibold text-primary">리틀테일</p>
         <p className="text-base break-keep">
-          주인공도, 이야기도 아이가 골라요. 용기·배려·나눔 같은 주제를 다룬 이야기를 갈림길마다 아이가 골라 가며 만들고,
+          주인공도, 이야기도 아이가 골라요. 용기·배려·나눔이 담긴 이야기를 갈림길마다 아이가 골라 가며 만들고,
           다 읽은 뒤엔 책과 이어지는 질문으로 대화를 이어 갈 수 있어요.
         </p>
         <p className="text-base break-keep">{report.bridge}</p>
