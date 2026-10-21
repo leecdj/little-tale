@@ -16,10 +16,22 @@ import {
   type ProductKey,
 } from "./pricing.ts";
 
+/** 책 상품 셋 — 권당·번들 불변식은 이 셋에만 건다. */
 const KEYS: ProductKey[] = ["single", "bundle3", "bundle5"];
+/** [ADR-0070] 책 없는 상품까지 — 카탈로그 전수. */
+const ALL_KEYS: ProductKey[] = [...KEYS, "report"];
 
-test("카탈로그는 세 상품뿐이다 — 조용히 늘면 결제 시트가 못 그린다", () => {
-  assert.deepEqual(Object.keys(PRODUCTS).sort(), [...KEYS].sort());
+test("카탈로그는 책 셋 + 리포트 하나다 — 조용히 늘면 결제 시트가 못 그린다", () => {
+  assert.deepEqual(Object.keys(PRODUCTS).sort(), [...ALL_KEYS].sort());
+});
+
+test("🔴 [ADR-0070] 리포트는 책이 없다 — books 0 · 단권과 같은 금액 · 권당가는 총액", () => {
+  assert.equal(PRODUCTS.report.books, 0);
+  assert.equal(PRODUCTS.report.amount, PRODUCTS.single.amount);
+  assert.equal(unitPriceKrw("report"), PRODUCTS.report.amount);
+  const r = resolveProduct("report");
+  assert.equal(r?.key, "report");
+  assert.equal(r?.books, 0);
 });
 
 test("단권 상수와 카탈로그가 같은 금액을 말한다", () => {

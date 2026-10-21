@@ -65,6 +65,12 @@ export interface DemandRule {
  */
 export const DEMAND_RULES: DemandRule[] = [
   {
+    // 피봇(ADR-0070) — 리포트 **자동 생성·자동 납품** 코드만 막는다. 랜딩·문항·결제 상품은 측정 도구라 밖.
+    pattern: /^src\/(?:components|lib|hooks)\/report\/|^supabase\/functions\/report-/,
+    hypo: "P1",
+    why: "우리 아이 기질 리포트 자동화 — 부모가 혼자 돈을 내는지 미확인(스모크+손 납품 결제 ≥3% 전). 자동화는 돈이 들어온 뒤(결정 2-A)",
+  },
+  {
     pattern: /^src\/(?:components|lib|hooks)\/voice\/|^supabase\/functions\/voice-/,
     hypo: "A1",
     why: "아이 목소리 녹음 — 부모가 원하는지 미확인(가짜문 테스트 전). 벤치마크 넷이 그 자리에 기술을 넣었다는 사실은 우리 수요의 증거가 아니다",

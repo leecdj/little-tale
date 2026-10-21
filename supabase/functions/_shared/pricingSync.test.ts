@@ -113,3 +113,13 @@ test("🔴 **주문 발급 요청**에 금액을 싣지 않는다 — 실으면 
     "상품 키를 안 보낸다 — 묶음을 골라도 서버가 단권으로 발급한다",
   );
 });
+
+/* ── [ADR-0070] 책 없는 상품 `report` — 서버 카탈로그와 프런트 `REPORT_CHECKOUT_PRODUCT` 가 같은 금액 ── */
+test("🔴 리포트 금액이 서버·프런트에서 같다", () => {
+  const server = readFileSync(join(here, "pricing.ts"), "utf8").match(/report:\s*\{\s*amount:\s*(\d+),\s*books:\s*0/)?.[1];
+  const client = readFileSync(join(here, "../../../src/lib/checkoutProduct.ts"), "utf8")
+    .match(/REPORT_CHECKOUT_PRODUCT[^;]*?key:\s*"report"[^;]*?price:\s*(\d+)/)?.[1];
+  assert.ok(server, "서버 카탈로그에서 report 를 못 읽었다 — books 는 0 이어야 한다");
+  assert.ok(client, "프런트 REPORT_CHECKOUT_PRODUCT 를 못 읽었다");
+  assert.equal(client, server, "리포트 화면 금액과 청구 금액이 다르다");
+});

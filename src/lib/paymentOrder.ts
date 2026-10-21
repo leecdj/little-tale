@@ -4,7 +4,8 @@
  */
 
 export type CreateOrderResult =
-  | { ok: true; orderId: string; storyId: string; amount: number }
+  /** `storyId` 는 책 결제에서만 온다 — 책 없는 상품(`report`, ADR-0070)은 서버가 `null` 을 돌려준다. */
+  | { ok: true; orderId: string; storyId: string | null; amount: number }
   | { ok: false; alreadyPaid?: true; paidStoryId?: string };
 
 /**

@@ -45,11 +45,18 @@ import { isChatPaywallCopyEnabled } from "@/lib/chatPaywallFlag";
  * 바뀌었다: OFF는 항상 레거시 문장, `variant==="legacy"`도 플래그와 무관하게 레거시
  * 문장(레거시 화면은 플래그를 몰라야 한다), `variant==="chatPaywall"`만 플래그로 갈아탄다.
  */
-export const RefundNotice = ({ variant = "legacy" }: { variant?: "legacy" | "chatPaywall" }) => {
+export const RefundNotice = ({ variant = "legacy" }: { variant?: "legacy" | "chatPaywall" | "report" }) => {
   const showChatPaywallCopy = variant === "chatPaywall" && isChatPaywallCopyEnabled();
   return (
     <p className="rounded-lg bg-muted/50 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-      {showChatPaywallCopy ? (
+      {variant === "report" ? (
+        /* [ADR-0070] 책 없는 상품 — 「책이 잘못 만들어지면」이 거짓이라 문장을 따로 둔다. 구조(전액 환불 보증 선행 → 제한)는 같다. */
+        <>
+          리포트가 열리지 않거나 맞춤 편지가 24시간 안에 오지 않는 등 회사의 문제가 있으면{" "}
+          <strong className="text-foreground/80">전액 환불</strong>해 드려요. 결제하면 리포트가 바로 열려 그 외에는{" "}
+          <strong className="text-foreground/80">환불이 제한</strong>되니, 유형 미리보기로 먼저 확인해 주세요.
+        </>
+      ) : showChatPaywallCopy ? (
         <>
           그림이 빠지는 등 책이 잘못 만들어지면 <strong className="text-foreground/80">전액 환불</strong>해
           드려요. 결제 즉시 다음 이야기가 열리므로{" "}

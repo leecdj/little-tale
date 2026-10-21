@@ -182,6 +182,21 @@ export const CLIENT_FUNNEL_STAGES = [
   /** [2026-10-18 설계 §5 수용도] 리포트 「맞아요 / 아니에요」 1탭 — 맞아요 70% 미만이면 문안·컷을 고친다. */
   "ptest_fit_yes",
   "ptest_fit_no",
+  /**
+   * [2026-10-20 · ADR-0070 피봇] `/child-report` 「우리 아이 기질 리포트」 스모크 퍼널 — 프런트 `funnelClient.ts` 의 같은 블록과 한 쌍.
+   * 판정 숫자는 `creport_paid`/`creport_view`(수요 원장 P1). PII 0 그대로 — 답·점수·연락처를 싣지 않는다.
+   */
+  "creport_view",
+  "creport_started",
+  "creport_done",
+  "creport_paywall",
+  "creport_paid",
+  "creport_type_explorer",
+  "creport_type_pioneer",
+  "creport_type_artist",
+  "creport_type_observer",
+  "creport_fit_yes",
+  "creport_fit_no",
   // ── [동기화 2026-08-01] 아래는 클라(`src/lib/funnelClient.ts`)가 이미 쏘고 있었는데 이 목록에
   //    없어서 **전부 400 "unknown stage"로 거부**되던 단계들이다. `trackFunnel`이 실패를 삼키므로
   //    계측이 있는 줄 알고 0건이 쌓였다. 클라 목록과 이 목록은 **한 쌍**이다 — 한쪽만 고치지 말 것.

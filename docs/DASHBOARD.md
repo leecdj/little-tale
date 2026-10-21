@@ -656,6 +656,49 @@ GROUP BY 1, 2 ORDER BY 1, 2;
 
 ---
 
+### ⑤-2. 우리 아이 기질 리포트(피봇 스모크) — 광고 → 열두 장면 → 결제벽 → 결제 (2026-10-20 · ADR-0070)
+
+광고 링크는 `littletale.co.kr/child-report?src=<꼬리표>` 로 만듭니다. **판정 숫자는 하나** — 유니크 300명 이상에서
+결제 ÷ 봄 **≥3% 그린 · <2% kill**(통과선은 `docs/DEMAND-TESTS.md` P1 이 쥔다 — 결과를 보고 고치지 않는다).
+`creport_paid` 는 승인 착지(`/payment/success`)가 세션 1회 쏘고, 결제 원장은 `product_key = 'report'` 로 따로 센다.
+
+```sql
+-- 스모크 퍼널 — 다섯 칸. 큰 %는 늘 «봄 대비».
+SELECT
+  source AS 유입경로,
+  SUM(CASE WHEN stage = 'creport_view'    THEN count ELSE 0 END) AS 봄,
+  SUM(CASE WHEN stage = 'creport_started' THEN count ELSE 0 END) AS 첫장면_답함,
+  SUM(CASE WHEN stage = 'creport_done'    THEN count ELSE 0 END) AS 열두장면_끝,
+  SUM(CASE WHEN stage = 'creport_paywall' THEN count ELSE 0 END) AS 결제시트_열림,
+  SUM(CASE WHEN stage = 'creport_paid'    THEN count ELSE 0 END) AS 결제,
+  ROUND(SUM(CASE WHEN stage = 'creport_started' THEN count ELSE 0 END) * 100.0
+      / NULLIF(SUM(CASE WHEN stage = 'creport_view' THEN count ELSE 0 END), 0), 1) AS 시작률_퍼센트,
+  ROUND(SUM(CASE WHEN stage = 'creport_paid' THEN count ELSE 0 END) * 100.0
+      / NULLIF(SUM(CASE WHEN stage = 'creport_view' THEN count ELSE 0 END), 0), 1) AS 결제율_퍼센트_판정
+FROM funnel_events
+WHERE day >= CURRENT_DATE - 14
+GROUP BY 1
+ORDER BY 봄 DESC;
+
+-- 결제 원장 쪽 같은 숫자 — 퍼널 카운터와 어긋나면 착지가 못 쏜 것(세션 소실).
+SELECT funnel_source, COUNT(*) AS 리포트_결제
+FROM payment_orders
+WHERE product_key = 'report' AND status = 'confirmed' AND created_at >= CURRENT_DATE - 14
+GROUP BY 1 ORDER BY 2 DESC;
+
+-- 유형 분포 — 한 유형에 몰리면 장면이 변별을 못 하는 것. 화면의 「참여한 아이 N명 중 같은 유형 X%」가 읽는 바로 그 숫자(`parenting-test-stats` kind=creport).
+SELECT stage AS 유형, SUM(count) AS 명수
+FROM funnel_events
+WHERE stage LIKE 'creport_type_%'
+GROUP BY 1 ORDER BY 2 DESC;
+
+-- 수용도 — 「맞아요」 70% 미만이면 문안·컷을 고친다(손 납품 품질의 자[尺]이기도 하다).
+SELECT
+  SUM(CASE WHEN stage = 'creport_fit_yes' THEN count ELSE 0 END) AS 맞아요,
+  SUM(CASE WHEN stage = 'creport_fit_no'  THEN count ELSE 0 END) AS 아니에요
+FROM funnel_events WHERE day >= CURRENT_DATE - 14;
+```
+
 ## ⑥ 게임이 몰입인가 방해물인가
 
 ```sql

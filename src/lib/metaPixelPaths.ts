@@ -20,7 +20,8 @@
  */
 /* [2026-10-18] `/parenting-test`(리드 마그넷) — 광고가 **여기에** 착지한다. 식별자 자리 없음(쿼리는 `?src=` 꼬리표뿐이고 호출자가 pathname만 넘긴다).
    빠지면 광고 착지 PageView가 0이 되어 메타가 랜딩 도달만 보고 학습한다(검수 W2). */
-export const ALLOWED_PATHS: readonly string[] = ['/', '/quest', '/classic', '/quick', '/payment/success', '/parenting-test', '/parentingtest'];
+/* [2026-10-20 · ADR-0070] `/child-report`(기질 리포트 스모크) — 광고 착지. 식별자 자리 없음(쿼리는 `?src=`·`?paid=1`·`?resume=1` 뿐이고 호출자가 pathname만 넘긴다). */
+export const ALLOWED_PATHS: readonly string[] = ['/', '/quest', '/classic', '/quick', '/payment/success', '/parenting-test', '/parentingtest', '/child-report', '/childreport'];
 
 /** 경로 하나가 쏴도 되는 자리인가. 쿼리·해시는 들어오지 않는다(호출자가 `pathname` 만 넘긴다). */
 export function pixelPathAllowed(pathname: string | null | undefined): boolean {

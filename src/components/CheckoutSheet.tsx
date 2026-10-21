@@ -78,9 +78,14 @@ import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import {
   CHECKOUT_PRODUCTS,
   DEFAULT_CHECKOUT_PRODUCT_KEY,
+  REPORT_CHECKOUT_PRODUCT,
+  REPORT_DELIVERY_DETAIL,
+  REPORT_PRODUCT_NAME,
+  REPORT_VALUE_STACK,
   findCheckoutProduct,
   type CheckoutProductKey,
 } from "@/lib/checkoutProduct";
+import { Check } from "lucide-react";
 
 /**
  * 🔴 [점화 Phase 1 Task 2 — 2026-09-04 편집장 확정] 결제 시트 제목·설명의 화면별 분기.
@@ -101,8 +106,16 @@ const DIALOG_DESCRIPTION_CHAT_PAYWALL = isChatPaywallCopyEnabled()
   ? "남은 이야기를 이어서 만들고, 완성된 동화책을 내 책장에 저장합니다."
   : null;
 
-/** `CheckoutSheet`를 여는 화면 — 문구·가치 스택이 갈리는 유일한 축(위 상수 주석 참조). */
-export type CheckoutSheetVariant = "legacy" | "chatPaywall";
+/**
+ * `CheckoutSheet`를 여는 화면 — 문구·가치 스택이 갈리는 유일한 축(위 상수 주석 참조).
+ *
+ * [2026-10-20 · ADR-0070] `"report"` = **책 없는 상품**(「우리 아이 기질 리포트」, `/child-report`). 이 시트를 쓰는 이유는
+ * 머리주석의 그 이유다 — 주문 발급·이중 제출 가드·어른 확인·동의 게이트·심사 문구가 **한 벌**이어야 한다. 갈리는 것은
+ * ⑴상품(`REPORT_CHECKOUT_PRODUCT` 고정 — 묶음·이용권·무료 한 권은 책의 것이라 **안 그린다**) ⑵제목·가치 목록·제공기간 설명·
+ * 환불 문장 ⑶책 id 가 없다(`resolveStoryId` 는 부르지 않고 `dbStoryId` 를 세우지 않는다). 책 경로는 한 글자도 다르지 않다.
+ */
+export type CheckoutSheetVariant = "legacy" | "chatPaywall" | "report";
+const DIALOG_TITLE_REPORT = `${REPORT_PRODUCT_NAME} 받기`;
 
 /**
  * 이 책이 **어떻게** 열렸나 — 화면이 사람에게 할 말을 가르는 유일한 축.
@@ -208,7 +221,9 @@ export const CheckoutSheet = ({
   quickBook = false,
   onAutoStartSettled,
 }: CheckoutSheetProps) => {
+  const isReport = variant === "report";
   const lookVariant: CheckoutSheetVariant = quickBook ? "chatPaywall" : variant;
+  const dialogTitle = isReport ? DIALOG_TITLE_REPORT : lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY;
   // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어).
   const { user, isAnonymous, loading: authLoading } = useAuth();
   /**
@@ -217,7 +232,8 @@ export const CheckoutSheet = ({
    * 로그인 복귀 뒤의 자동 결제도 멈춘다(묻지 않고 돈을 받지 않는다). 차감·결제 마킹은 서버 `spend-credit` 한 트랜잭션.
    */
   const { balance: creditBalance, refresh: refreshCredit } = useCreditBalance();
-  const creditCount = user && typeof creditBalance === "number" ? creditBalance : 0;
+  /* [ADR-0070] 리포트에는 이용권 축이 없다(책을 여는 권한) — 보유자여도 0 으로 접는다(이용권 칸·버튼 양보 둘 다 책의 규칙). */
+  const creditCount = user && typeof creditBalance === "number" && !isReport ? creditBalance : 0;
   /**
    * 「계정당 한 권은 끝까지 무료」 (ADR-0068). **이용권 칸과 같은 규율로 배선한다** — 위 주석의
    * 사고(「묻지 않고 돈을 받았다」)가 여기서 더 아프기 때문이다: 무료 자격이 있는 부모에게
@@ -230,7 +246,10 @@ export const CheckoutSheet = ({
    * 🔴 **이용권이 있으면 무료 칸을 안 보인다.** 이미 돈을 낸 부모에게 「무료」를 내밀면
    *    「왜 내가 냈나」가 된다. 그 경우엔 이용권 칸이 이 책을 여는 길이다.
    */
-  const { offer: freeOffer, refresh: refreshFree } = useFreeBookOffer();
+  const { offer: freeOfferForBook, refresh: refreshFree } = useFreeBookOffer();
+  /* [ADR-0070] 리포트에는 무료 한 권이 **없다**(책을 여는 권한이다) — 자격이 있어도 이 시트에서는 «없음»으로 접는다.
+     아래 판정식(`freeEligible`·`freePanel`)은 자[尺]가 리터럴로 쥐고 있어 건드리지 않고, **입력**을 접는다. */
+  const freeOffer = isReport ? ("unavailable" as const) : freeOfferForBook;
   const freeEligible = typeof freeOffer === "object" && freeOffer.eligible === true;
   /** 무료 칸을 그리는 조건 — 로그인 상태에서 서버가 자격을 확인했고, 이용권은 없다. */
   const freePanel = freeEligible && creditCount === 0;
@@ -265,8 +284,9 @@ export const CheckoutSheet = ({
    */
   const bundleOn = isBundleEnabled();
   const [productKey, setProductKey] = useState<CheckoutProductKey>(DEFAULT_CHECKOUT_PRODUCT_KEY);
-  const selectedProduct = findCheckoutProduct(bundleOn ? productKey : DEFAULT_CHECKOUT_PRODUCT_KEY)
-    ?? CHECKOUT_PRODUCTS[0];
+  const selectedProduct = isReport
+    ? REPORT_CHECKOUT_PRODUCT
+    : findCheckoutProduct(bundleOn ? productKey : DEFAULT_CHECKOUT_PRODUCT_KEY) ?? CHECKOUT_PRODUCTS[0];
 
   const [adultVerified, setAdultVerified] = useState(adultVerifiedInitially);
   /**
@@ -372,7 +392,7 @@ export const CheckoutSheet = ({
    *    TDZ `ReferenceError` 로 **시트 전체가 안 뜬다**(`checkoutProduct.ts` 의 `NB` 선언 위치
    *    주석과 같은 사고).
    */
-  const freePromise = loginMode || freePanel;
+  const freePromise = (loginMode || freePanel) && !isReport;
 
   /**
    * 🔴 **무료 한 권의 측정** (ADR-0068 · T3). 시트 몸통이 뜬 뒤 **세션 1회**.
@@ -403,6 +423,10 @@ export const CheckoutSheet = ({
     else if (freeOffer.reason === "already_granted") void trackFunnel("second_book_paywall");
   }, [open, sheetReady, loginMode, freeOffer, freePanel]);
 
+  /* [ADR-0070] 리포트의 복귀 자동 결제 — 이용권·무료 한 권의 축이 없으므로 가드 없이 바로. `handlePayment` 는 아래에서 정의되지만
+     호출 시점(효과 안)에는 존재한다. 이름을 따로 둔 이유 = 아래 효과의 자[尺](`freeBookCheckoutWiring.test.ts`)가 책 경로의
+     「무료 가드 → 결제 호출」 순서를 `void handlePayment(` 의 위치로 재기 때문이다 — 책 가드를 건드리지 않는다. */
+  const autoPayReport = () => handlePayment({ productKey: "report", agreed: true }).finally(() => onAutoStartSettled?.());
   /* 카카오에서 돌아왔다 — 고른 상품으로 바로 결제창. 버튼 누름(시트 아래 «계속하면 동의» 안내)이 동의였다. */
   const autoStartedRef = useRef(false);
   useEffect(() => {
@@ -411,6 +435,8 @@ export const CheckoutSheet = ({
     if (freeOffer === "loading") return;     // 무료 자격도 다 받은 뒤에 정한다 (아래 이유)
     autoStartedRef.current = true;
     setProductKey(autoStartProductKey);
+    /* [ADR-0070] 리포트는 이용권·무료 한 권의 축이 **없다**(둘 다 책을 여는 길). 카카오에서 돌아왔으면 바로 결제창. */
+    if (isReport) { void autoPayReport(); return; }
     // 이용권이 있거나, 잔량을 못 셌다(조회 실패) — 묻지 않고 돈을 받지 않는다. 시트에서 한 번 누르게 한다(검수 지적).
     if (creditCount > 0 || typeof creditBalance !== "number") { onAutoStartSettled?.(); return; }
     /* 🔴 **여기 온 부모가 누른 버튼은 `FREE_BOOK_LOGIN_CTA`(「…끝까지 무료로 보기」)다.**
@@ -525,7 +551,9 @@ export const CheckoutSheet = ({
 
   const handlePayment = async (opts?: { productKey?: CheckoutProductKey; agreed?: boolean }) => {
     setPayEmailError("");
-    const product = (opts?.productKey && findCheckoutProduct(bundleOn ? opts.productKey : DEFAULT_CHECKOUT_PRODUCT_KEY)) || selectedProduct;
+    const product = isReport
+      ? REPORT_CHECKOUT_PRODUCT
+      : (opts?.productKey && findCheckoutProduct(bundleOn ? opts.productKey : DEFAULT_CHECKOUT_PRODUCT_KEY)) || selectedProduct;
 
     // [감사 P0-3] 이중 방어 — 게이트 화면이 렌더 분기로 결제 버튼을 가리지만,
     // 상태 꼬임·미래 리팩터로 버튼이 노출돼도 requestPayment까지는 못 간다.
@@ -567,7 +595,8 @@ export const CheckoutSheet = ({
       // 🔴 **무엇을 사는지만** 보낸다. 금액은 서버가 카탈로그에서 꺼낸다 —
       //    클라이언트가 금액을 말할 수 있으면 1원으로 책을 여는 길이 생긴다.
       //    플래그 OFF 면 `selectedProduct` 가 항상 단품이라 보내는 값도 오늘과 같다.
-      const order = await createPaymentOrder(resolveStoryId() ?? undefined, product.key);
+      // [ADR-0070] 리포트는 책이 없다 — 책 id 를 묻지 않는다(서버도 `report` 면 책 경로를 타지 않는다).
+      const order = await createPaymentOrder(isReport ? undefined : resolveStoryId() ?? undefined, product.key);
       if (!order.ok) {
         // 🔴 이미 산 책이면 **결제창을 열지 않고 그 책으로 보낸다**(서버 409 already_paid).
         // 이 경로가 실제로 도달하는 이유: 결제 후 빈 책 착지(R4)·오래 켜둔 탭·다른 기기에서
@@ -586,23 +615,24 @@ export const CheckoutSheet = ({
       }
       // 리다이렉트 착지(/payment/success·fail)가 이 값으로 이야기를 복원한다 —
       // 서버가 해석한 row id라 legacy(no-dbStoryId) 세션에서도 안전하다.
-      sessionStorage.setItem("dbStoryId", order.storyId);
+      // 책 없는 주문(`report`)은 `storyId: null` — 세우면 다음 책 결제가 null 문자열을 책 id 로 읽는다.
+      if (order.storyId) sessionStorage.setItem("dbStoryId", order.storyId);
       // 🔴 떠나기 전에 화면의 상태를 영속화한다 — PreviewStory는 책을 DB에 넣고(없으면 복귀 시
       // 빈 책), 챗은 넘기지 않는다(넣을 페이지가 없다). await로 기다린다: 결제창이 뜨면 이 탭은
       // 언로드되어 fire-and-forget은 유실될 수 있다.
-      if (onBeforeCheckoutRedirect) await onBeforeCheckoutRedirect(order.storyId);
+      if (onBeforeCheckoutRedirect && order.storyId) await onBeforeCheckoutRedirect(order.storyId);
       // 위젯이면 토스가 결제수단 팝업을 띄우고, 아니면(_ck_ 키) 종전 결제창으로 간다.
       // 어느 쪽이든 청구액의 진실은 서버 원장이고, confirm-payment가 승인 응답과 대조한다.
       const pay = paymentWidgetMode
         ? await openTossPaymentWindow({
             amount: order.amount, // 서버 원장 금액 — 표시가와 어긋나면 pricingSync 가드가 CI에서 잡는다
             orderId: order.orderId,
-            orderName: checkoutOrderName(storyTitle),
+            orderName: isReport ? REPORT_PRODUCT_NAME : checkoutOrderName(storyTitle),
           })
         : await requestPayment({
             storyId: order.storyId,
             amount: order.amount,
-            orderName: checkoutOrderName(storyTitle),
+            orderName: isReport ? REPORT_PRODUCT_NAME : checkoutOrderName(storyTitle),
             order: { orderId: order.orderId, amount: order.amount },
           });
       if (pay.redirected) {
@@ -624,11 +654,22 @@ export const CheckoutSheet = ({
        화면은 「결제 성공」이라 말하는데 다음 책에서 벽을 다시 만나는 — **소리 없는** 실패다.
        라이브는 테스트 키가 선배선돼 있어(PR#566) 이 분기를 안 타지만, 로컬에서 `VITE_BUNDLE`
        만 켜고 QA 하면 바로 걸린다. 조용히 끝내지 말고 **눈에 보이게** 막는다. */
-    if (product.key !== DEFAULT_CHECKOUT_PRODUCT_KEY) {
+    if (product.key !== DEFAULT_CHECKOUT_PRODUCT_KEY && !isReport) {
       setPayEmailError(
         "이 환경에서는 묶음을 살 수 없어요. Toss 키를 넣고 다시 시도해 주세요(로컬 전용 안내).",
       );
       setIsPaying(false);
+      return;
+    }
+
+    /* [ADR-0070] 리포트 mock(Toss 키 없음 — 로컬 QA 전용): 서버 주문도 책도 없으므로 `confirmPayment` 를 부르지 않는다
+       (mock 모드의 confirm 은 「유저의 진행 중 책」을 찾아 마킹하는 함수라, 책이 없는 손님에겐 404 이고 있는 손님에겐
+       **남의 책을 연다**). 1.5초 mock 결제 뒤 바로 열린 것으로 친다 — 라이브는 테스트 키가 선배선돼 이 분기를 안 탄다. */
+    if (isReport) {
+      const pay = await requestPayment({ storyId: null, amount: product.price, orderName: REPORT_PRODUCT_NAME });
+      setIsPaying(false);
+      if (!pay.ok) { setPayEmailError(pay.error || "결제에 실패했어요. 잠시 후 다시 시도해주세요."); return; }
+      onPaid("paid");
       return;
     }
 
@@ -710,7 +751,7 @@ export const CheckoutSheet = ({
               로그인·이용권 확인이 끝날 때까지 한 자리에서 기다렸다가 **한 번에** 그린다. */}
           {!sheetReady ? (
             <div className="flex min-h-[240px] flex-col items-center justify-center gap-3" role="status" aria-label="결제 창을 준비하는 중">
-              <DialogTitle className="sr-only">{lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
+              <DialogTitle className="sr-only">{dialogTitle}</DialogTitle>
               <DialogDescription className="sr-only">결제 창을 준비하는 중</DialogDescription>
               <Loader2 className="h-7 w-7 animate-spin text-primary" aria-hidden />
             </div>
@@ -725,12 +766,14 @@ export const CheckoutSheet = ({
                     전제가 바뀌는 날 조용히 챗 페이월에 레거시 문구가 새는 자리였다 — STEP 2와
                     같은 variant 분기를 줘서 그 의존을 아예 없앤다(문구는 이미 승인된 것을
                     재사용 — 새 문구 아님). */}
-                <DialogTitle className="font-jua text-2xl font-normal">{lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
+                <DialogTitle className="font-jua text-2xl font-normal">{dialogTitle}</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
                 <DialogDescription className="sr-only">
-                  {variant === "chatPaywall" && DIALOG_DESCRIPTION_CHAT_PAYWALL
+                  {isReport
+                    ? REPORT_DELIVERY_DETAIL
+                    : variant === "chatPaywall" && DIALOG_DESCRIPTION_CHAT_PAYWALL
                     ? DIALOG_DESCRIPTION_CHAT_PAYWALL
                     : `전체 ${STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.`}
                 </DialogDescription>
@@ -794,12 +837,14 @@ export const CheckoutSheet = ({
                 CHAT_PAYWALL`로 갈아탄다.
               */}
               <DialogHeader>
-                <DialogTitle className="font-jua text-2xl font-normal">{lookVariant === "chatPaywall" ? DIALOG_TITLE_CHAT_PAYWALL : DIALOG_TITLE_LEGACY}</DialogTitle>
+                <DialogTitle className="font-jua text-2xl font-normal">{dialogTitle}</DialogTitle>
                 {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
                 <DialogDescription className="sr-only">
-                  {variant === "chatPaywall" && DIALOG_DESCRIPTION_CHAT_PAYWALL
+                  {isReport
+                    ? REPORT_DELIVERY_DETAIL
+                    : variant === "chatPaywall" && DIALOG_DESCRIPTION_CHAT_PAYWALL
                     ? DIALOG_DESCRIPTION_CHAT_PAYWALL
                     : `전체 ${STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.`}
                 </DialogDescription>
@@ -818,7 +863,7 @@ export const CheckoutSheet = ({
                   </Button>
                 </div>
               )}
-              {creditCount > 0 && !loginMode && (
+              {creditCount > 0 && !loginMode && !isReport && (
                 <div className="mt-1 rounded-xl border-2 border-primary/70 bg-primary/10 px-4 py-3">
                   <p className="text-sm font-bold text-foreground break-keep">이용권 {creditCount}장이 남아 있어요</p>
                   <p className="mt-0.5 text-xs text-muted-foreground break-keep">전에 산 묶음의 이용권으로 이 책을 바로 열 수 있어요. 결제는 하지 않아요.</p>
@@ -839,13 +884,13 @@ export const CheckoutSheet = ({
                         ⚠️ min-w-0 필수 — flex item의 기본 min-width:auto는 min-content(=nowrap
                         통짜 제목 폭)라, 없으면 truncate가 **한 번도 작동하지 않고** 카드를 밀어낸다. */}
                     <p className="min-w-0 font-medium text-foreground text-sm truncate">
-                      {checkoutDisplayName(storyTitle, authorName)}
+                      {isReport ? REPORT_PRODUCT_NAME : checkoutDisplayName(storyTitle, authorName)}
                     </p>
                     {/* 🔴 선택지가 있으면 이 자리의 금액은 **중복**이다 — 바로 아래 「1권 ₩9,900」
                         칸이 같은 수를 다시 말한다(실측 2026-10-06: 한 화면에 ₩9,900 이 두 번 떴다).
                         그래서 묶음이 켜져 있으면 제목만 남기고, 금액은 선택 보드와 결제 버튼이 진다.
                         꺼져 있으면 오늘과 같다 — 그때는 이 줄이 금액을 말하는 유일한 자리다. */}
-                    {bundleOn ? null : (
+                    {bundleOn && !isReport ? null : (
                       <p className="font-bold text-foreground whitespace-nowrap">
                         ₩{selectedProduct.price.toLocaleString("ko-KR")}
                       </p>
@@ -855,11 +900,23 @@ export const CheckoutSheet = ({
                       variant 분기는 위 DialogTitle과 같은 축(CHECKOUT_VALUE_STACK 주석 참조). */}
                   {/* 🔴 선택은 값 목록 **위**에 온다 — 「몇 권인가」가 정해져야 아래 목록이
                       무엇의 목록인지 뜻이 선다. 플래그 OFF 면 이 줄은 통째로 없다(오늘과 동일). */}
-                  {bundleOn ? (
+                  {bundleOn && !isReport ? (
                     <CheckoutBundleChoice value={productKey} onChange={setProductKey} />
                   ) : null}
                   <div className="mt-2">
-                    <CheckoutValueStack variant={lookVariant} />
+                    {isReport ? (
+                      /* [ADR-0070] 리포트의 가치 목록 — `CheckoutValueStack` 과 같은 모양(책 목록을 그 컴포넌트에 섞지 않는다). */
+                      <ul className="grid gap-1.5 text-xs text-foreground/90">
+                        {REPORT_VALUE_STACK.map((item) => (
+                          <li key={item} className="flex items-start gap-1.5">
+                            <Check className="w-3.5 h-3.5 text-primary shrink-0 mt-px" aria-hidden />
+                            <span className="break-keep leading-relaxed">{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <CheckoutValueStack variant={lookVariant === "report" ? "legacy" : lookVariant} />
+                    )}
                   </div>
                   {/* 🔴 서비스 제공기간 — 토스 가맹 심사 요건("구매자가 인지할 수 있도록 상품
                       페이지 내에 명확히 기재"). 랜딩 '판매 상품 안내'(`/product`·홈)와
@@ -890,7 +947,9 @@ export const CheckoutSheet = ({
                       <span className="ml-auto underline underline-offset-2">자세히</span>
                     </summary>
                     <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground break-keep">
-                      {variant === "chatPaywall"
+                      {isReport
+                        ? REPORT_DELIVERY_DETAIL
+                        : variant === "chatPaywall"
                         ? SERVICE_DELIVERY_PERIOD_DETAIL_CHAT_PAYWALL
                         : SERVICE_DELIVERY_PERIOD_DETAIL_LEGACY}
                     </p>

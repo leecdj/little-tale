@@ -265,15 +265,20 @@ export async function spendStoryCredit(
 export async function confirmPayment(
   storyId?: string,
   toss?: { paymentKey: string; orderId: string; amount: number },
-): Promise<{ ok: boolean; storyId?: string }> {
+): Promise<{ ok: boolean; storyId?: string; productKey?: string }> {
   const { data, error } = await supabase.functions.invoke('confirm-payment', {
     body: { storyId: storyId ?? undefined, ...(toss ?? {}) },
   });
   if (error) { console.error('confirmPayment failed', error); return { ok: false }; }
-  const d = data as { ok?: boolean; storyId?: string } | null;
+  const d = data as { ok?: boolean; storyId?: string; productKey?: string | null } | null;
   // 서버가 해석·마킹한 storyId를 반환 — storyId 없이 결제한 경우(레거시) 호출측이 이를
   // dbStoryId로 채워야 이후 유료 페이지 이미지 요청이 서버 결제 게이트(402)를 통과한다.
-  return { ok: !!d?.ok, storyId: typeof d?.storyId === 'string' ? d.storyId : undefined };
+  // [ADR-0070] `productKey` 는 원장 값 — 착지가 책/리포트를 가르는 근거(옛 함수가 배포 전이면 undefined → 표식 폴백).
+  return {
+    ok: !!d?.ok,
+    storyId: typeof d?.storyId === 'string' ? d.storyId : undefined,
+    productKey: typeof d?.productKey === 'string' ? d.productKey : undefined,
+  };
 }
 
 

@@ -276,7 +276,10 @@ serve(async (req) => {
       ? (await admin.from("internal_accounts").select("user_id").eq("user_id", ledger.user_id).maybeSingle()
           .then((r) => r.data, () => null))
       : null;
-    const skipFunnel = !!internalRow;
+    /* [2026-10-20 · ADR-0070] 리포트 주문은 책 퍼널(`payment_confirmed`·`second_book_paid`)로 세지 않는다 —
+       `confirm-payment` 와 같은 판정(원장 `product_key`). 리포트는 `creport_paid`·원장으로 따로 센다. */
+    const isReportOrder = ledger.product_key === "report";
+    const skipFunnel = !!internalRow || isReportOrder;
     skipFunnel || bumpFunnel("payment_confirmed", { source: paidSource });
 
     /**

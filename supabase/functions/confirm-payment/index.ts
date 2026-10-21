@@ -277,7 +277,14 @@ serve(async (req) => {
     // 실검증 모드에선 원장 전이를 수행한 호출만 카운트 — 멱등 재확인(리다이렉트 새로고침·
     // stories 수렴 재시도)이 전환 지표를 부풀리지 않게 한다. mock 모드는 기존 동작 유지.
     const mockMode = shouldMockApprove(tossSecret);
-    if (mockMode || didConfirmTransition) {
+    /**
+     * [2026-10-20 · ADR-0070] **리포트 주문은 책 퍼널로 세지 않는다.** `payment_confirmed`(관리자 여정 25)와
+     * `second_book_paid`(ADR-0068 T3 판정 숫자)는 **책**의 숫자다 — 무료 한 권을 받았던 부모가 9,900원 리포트를 사면
+     * 「두 번째 책을 샀다」로 세어지는 거짓이 난다(검수 [심각]). 리포트는 `creport_paid`(승인 착지)와 원장
+     * `product_key='report'`(DASHBOARD ⑤-2)로 따로 센다. 판정은 **원장**이 한다 — 요청 본문이 아니다.
+     */
+    const isReportOrder = targetLedger?.product_key === "report";
+    if ((mockMode || didConfirmTransition) && !isReportOrder) {
       /**
        * [결제 귀속 2026-10-06] 출처를 함께 싣는다 — 이게 없으면 관리자 「유입경로」 표의
        * 결제 열이 **전부 `direct`** 다(`funnelCounter.ts`가 `p_source`를 그렇게 접는다).
@@ -318,7 +325,9 @@ serve(async (req) => {
         if (grant) bumpFunnel("second_book_paid", { source: paidSource });
       }
     }
-    return successResponse({ ok: true, storyId: targetStoryId, mock: mockMode });
+    /* [ADR-0070] 상품 키를 돌려준다 — 승인 착지(`PaymentSuccess`)가 「어디로 돌아갈지」를 세션 표식이 아니라
+       **원장 값**으로 가른다(인앱 브라우저 → 다른 브라우저 복귀처럼 세션이 갈려도 리포트 구매자가 책 화면에 안 떨어진다). */
+    return successResponse({ ok: true, storyId: targetStoryId, mock: mockMode, productKey: targetLedger?.product_key ?? null });
   } catch (error) {
     /* 🔴 `l`은 try 안(storyId를 읽은 뒤)에서 만들어져 여기서 안 보인다 — 종전엔 이 줄이 ReferenceError를 던져
        500 응답 대신 런타임이 죽었고, 원래 오류는 로그에 안 남았다(deno check TS2304). 여기선 새로 만든다. */

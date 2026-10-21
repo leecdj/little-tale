@@ -133,7 +133,10 @@ test("🔴 [A5] 세 경로가 「어떻게 열렸나」를 각각 말한다 — 
   assert.match(credit, /onPaid\("paid"\)/, "이용권 경로가 무료로 읽힐 수 있다 — 묶음 값을 먼저 낸 부모다");
   /* 결제 승인 경로 — 파일 끝 쪽의 `handlePayment` 안. 세 호출 전부 리터럴을 쥔다. */
   const calls = sheet.match(/onPaid\((?:"paid"|"free")\)/g) ?? [];
-  assert.equal(calls.length, 3, `onPaid 호출 셋이 전부 how 를 말해야 한다 (지금 ${calls.length}건)`);
+  /* [2026-10-20 · ADR-0070] 넷째 호출 = 리포트 mock 경로(토스 키 없음 · 로컬 QA 전용) — 서버 주문도 책도 없어 `confirmPayment` 를
+     건너뛰고 "paid" 로 말한다. 셋 → 넷. 문자열이 아닌 호출(`onPaid(how)`)이 생기면 이 수가 안 맞아 빨개진다 — 그게 이 자[尺]의 일이다. */
+  assert.equal(calls.length, 4, `onPaid 호출 넷이 전부 how 를 말해야 한다 (지금 ${calls.length}건)`);
+  assert.ok(/onPaid\(\w+\)/.test(sheet) === false, "how 를 변수로 넘기는 호출이 생겼다 — 리터럴로 말할 것");
 });
 
 test("🔴 [A5] 화면이 무료와 결제를 **다른 말로** 받는다 — 어느 쪽이 어느 말인지까지 고정한다", () => {

@@ -21,6 +21,9 @@ import { LegalLayout } from "@/components/LegalLayout";
 import {
   DIGITAL_PRICE_LABEL,
   DIGITAL_STORY_PRODUCT,
+  REPORT_CHECKOUT_PRODUCT,
+  REPORT_DELIVERY_DETAIL,
+  REPORT_PRODUCT_NAME,
   SERVICE_DELIVERY_PERIOD_DETAIL,
   SERVICE_DELIVERY_PERIOD_LABEL,
 } from "@/lib/checkoutProduct";
@@ -86,6 +89,34 @@ const ProductInfo = () => {
           {/* 🔴 `text-primary` → `text-primary-ink` [2026-08-23]. 코랄 본문은 흰 면에서 **3.00:1**로
               AA 미달이었다(실측). 알파를 올려도 안 된다 — 코랄은 밝은 지면에서 3:1이 천장이다
               (원장 판례 #9). 그래서 배치1이 만든 어두운 코랄 잉크를 쓴다: **5.51:1**. */}
+          <Link to="/terms" className="font-medium text-primary-ink underline underline-offset-2">
+            이용약관 제8조에서 전문 보기
+          </Link>
+        </Row>
+      </dl>
+    </div>
+
+    {/* [2026-10-20 · ADR-0070] 둘째 상품 — 「우리 아이 기질 리포트」. 전자상거래법 13조 표시는 상품마다 있어야 한다.
+        숫자·문구는 `checkoutProduct` 단일 소스(결제 시트 `variant="report"` 와 같은 상수). 제공기간 라벨은 책과 같은
+        「결제 즉시」 — 결제와 동시에 리포트 화면이 열리고, 맞춤 편지는 그 위에 더해진다(라벨 잠금 근거는 그 상수 주석). */}
+    <div className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6">
+      <div className="flex items-baseline justify-between gap-3 border-b border-border/50 pb-4">
+        <p className="min-w-0 font-sans text-lg font-semibold text-foreground">{REPORT_PRODUCT_NAME}</p>
+        <p className="whitespace-nowrap text-right">
+          <span className="text-lg font-bold text-foreground">₩{REPORT_CHECKOUT_PRODUCT.price.toLocaleString("ko-KR")}</span>
+          <span className="block text-xs font-normal text-muted-foreground">부가가치세 포함</span>
+        </p>
+      </div>
+      <dl className="mt-4 space-y-3 text-sm">
+        <Row label="상품 구성">
+          부모가 아이에 관해 열두 장면에 답하면 받는 기질 유형 카드 1장 · 두 축 그래프 · 오늘 밤 해 볼 한 가지 · 24시간 안에 이메일로 받는 맞춤 편지
+        </Row>
+        <Row label="서비스 제공기간">
+          <strong className="font-semibold">{SERVICE_DELIVERY_PERIOD_LABEL}</strong> — {REPORT_DELIVERY_DETAIL}
+        </Row>
+        <Row label="제공 방식">디지털 콘텐츠(온라인 열람 + 이메일) — 배송되는 실물 상품이 아니에요. 임상 검사나 진단이 아니에요.</Row>
+        <Row label="환불 정책">
+          리포트가 열리지 않거나 맞춤 편지가 24시간 안에 오지 않는 등 회사의 문제가 있으면 전액 환불해 드려요. 결제 즉시 리포트가 열리는 디지털 상품이라 그 외에는 환불이 제한되니, 결제 전 유형 미리보기로 먼저 확인해 주세요.{" "}
           <Link to="/terms" className="font-medium text-primary-ink underline underline-offset-2">
             이용약관 제8조에서 전문 보기
           </Link>

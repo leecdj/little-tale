@@ -10,8 +10,15 @@
  * 가격 변경 시 두 곳을 같은 커밋에서 바꿀 것.
  */
 
-/** 팔 수 있는 상품. 프런트는 **이 키만** 보내고 금액은 보내지 않는다. */
-export type ProductKey = "single" | "bundle3" | "bundle5";
+/**
+ * 팔 수 있는 상품. 프런트는 **이 키만** 보내고 금액은 보내지 않는다.
+ *
+ * [2026-10-20 · ADR-0070 피봇] `report` = 「우리 아이 기질 리포트」 — **책이 없는 상품**이다.
+ * `books: 0` 이 그 뜻이다: 주문 원장에 `story_id` 가 비고(2026-10-06 NOT NULL 완화), 승인이 책을
+ * 열지 않으며(`confirm-payment`·`toss-webhook` 의 `if (story_id)` 가드), 이용권도 적립하지 않는다
+ * (`creditsToGrant(0) === 0` → `lotToCreate` null). 납품은 사람이 한다(수요 원장 P1 — Wizard-of-Oz).
+ */
+export type ProductKey = "single" | "bundle3" | "bundle5" | "report";
 
 /**
  * 상품 카탈로그 — 금액과 «권수».
@@ -27,6 +34,8 @@ export const PRODUCTS: Record<ProductKey, { amount: number; books: number }> = {
   single: { amount: 9900, books: 1 },
   bundle3: { amount: 23700, books: 3 },
   bundle5: { amount: 34500, books: 5 },
+  /** [ADR-0070] 책 없는 단건. 금액은 단권과 같다(시장 앵커 위키포키 기질검사 1만원 · 가격 A/B 는 2주차 이후). */
+  report: { amount: 9900, books: 0 },
 };
 
 /**
@@ -74,5 +83,6 @@ export function resolveProduct(
  */
 export function unitPriceKrw(key: ProductKey): number {
   const p = PRODUCTS[key];
-  return p.amount / p.books;
+  // 책이 없는 상품(`report`)은 권당가가 뜻이 없다 — 0 으로 나누지 않고 총액을 돌려준다.
+  return p.books > 0 ? p.amount / p.books : p.amount;
 }

@@ -178,3 +178,16 @@ test("🔴 열 책이 없는 주문(묶음만 구매)에 .eq(\"id\", null) 을 �
     "null 가드가 없다 — 0행을 고치고 성공으로 보고한다(Edge 는 typecheck 대상이 아니라 아무도 안 잡는다)",
   );
 });
+
+/* ── [ADR-0070] 책 없는 상품 `report` — 책 경로를 타지 않는다 ─────────────────────── */
+test("🔴 리포트 주문은 책을 해석하지 않고 story_id 없이 발급된다", () => {
+  const iReport = CODE.indexOf("product.books === 0");
+  const iOwned = CODE.indexOf("resolveOwnedStoryId(");
+  assert.ok(iReport > 0, "리포트 분기(product.books === 0)가 없다 — 책 없는 결제가 책 경로로 떨어진다");
+  assert.ok(iReport < iOwned, "리포트 분기가 소유권 해석 **뒤**에 있다 — 책이 없는 손님이 404 를 받는다");
+  const branch = CODE.slice(iReport, iOwned);
+  assert.ok(/story_id:\s*null/.test(branch), "리포트 주문에 story_id 가 null 로 들어가지 않는다");
+  assert.ok(/storyId:\s*null/.test(branch), "리포트 응답이 storyId null 을 돌려주지 않는다 — 프런트가 dbStoryId 를 세운다");
+  assert.ok(/amount:\s*product\.amount/.test(branch), "리포트 금액도 카탈로그에서 와야 한다");
+  assert.ok(/\.eq\("product_key",\s*product\.key\)/.test(branch) && /status",\s*"pending"/.test(branch), "리포트 pending 재사용이 상품으로 좁혀지지 않는다");
+});

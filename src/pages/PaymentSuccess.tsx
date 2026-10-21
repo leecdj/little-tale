@@ -10,6 +10,7 @@ import { trackMetaPurchase } from "@/lib/metaPixel";
 import { supportMailtoUrl } from "@/lib/support";
 import { CHAT_PAY_RETURN_KEY, parseChatPayReturn, chatPayReturnMatches } from "@/lib/chatPayReturn";
 import { getSavedStories } from "@/lib/storyStorage";
+import { markChildReportPaid, peekChildReportPayReturn, takeChildReportPayReturn } from "@/lib/childReport";
 // [사운드 팔레트 ⑧ · DESIGN §12] 결제 성공 차임
 import { sfxPaymentSuccess } from "@/lib/uxSfx";
 
@@ -60,6 +61,9 @@ const PaymentSuccess = () => {
    *    `setShowChatReturnCopy`로 고쳐 쓴다.
    */
   const [showChatReturnCopy, setShowChatReturnCopy] = useState(!!chatReturnRef.current);
+  /* [ADR-0070] 리포트 결제의 대기 문구 — 「곧 책이 열려요」는 리포트 구매자에게 거짓이다(검수 [경고]). 표식을 **읽기만**
+     하고(소비는 승인 뒤 `takeChildReportPayReturn`), 승인 응답의 원장 값이 오면 그걸로 고쳐 쓴다. */
+  const [showReportCopy, setShowReportCopy] = useState(() => peekChildReportPayReturn(sessionStorage));
 
   const runConfirm = useCallback(async () => {
     setState("confirming");
@@ -110,6 +114,25 @@ const PaymentSuccess = () => {
       trackMetaPurchase(amount, orderId || paymentKey).catch(() => false),
       new Promise((r) => setTimeout(r, 1200)),
     ]);
+    /**
+     * [2026-10-20 · ADR-0070] **책 없는 결제** — 「우리 아이 기질 리포트」. 서버가 `storyId: null` 을 돌려주고
+     * (`create-payment-order` 리포트 분기 · `confirm-payment` 는 책 마킹을 건너뛴다), 떠나기 전에 세운 표식이 있을
+     * 때만 리포트 화면으로 돌아간다. 표식이 없으면 아래 흐름은 **한 글자도 다르지 않다**(`chatPayReturn` 과 같은 규율).
+     * 🔴 표식을 먼저 꺼낸다(꺼내면 사라진다) — 책 결제인데 표식이 남아 있던 경우에도 다음 결제가 또 물지 않게.
+     * `creport_paid` 는 **판정 숫자**(수요 원장 P1) — 승인 뒤 여기서만 센다(세션 1회 가드).
+     */
+    /* 🔴 판정의 1순위는 **원장**(`confirmed.productKey`) — 세션 표식은 옛 함수(배포 전)·표식 유실 때의 폴백이다.
+       표식만 믿으면 ⑴인앱 브라우저→다른 브라우저 복귀에서 표식이 사라져 리포트 구매자가 책 화면에 떨어지고
+       ⑵결제벽을 열었다 닫고 같은 탭에서 책장 묶음(책 id 없음)을 사면 리포트로 오배송된다(검수 [경고]). */
+    const reportReturn = takeChildReportPayReturn(sessionStorage);
+    const isReportOrder = confirmed.productKey === "report" || (confirmed.productKey === undefined && !confirmed.storyId && reportReturn);
+    setShowReportCopy(isReportOrder);
+    if (isReportOrder) {
+      markChildReportPaid(sessionStorage);
+      trackFunnel("creport_paid");
+      navigate("/child-report?paid=1", { replace: true });
+      return;
+    }
     // mock 경로(handlePayment)와 동일한 세션 상태 — 이후 유료 이미지 요청이 게이트를 통과한다
     if (confirmed.storyId) sessionStorage.setItem("dbStoryId", confirmed.storyId);
     markTabPaid();
@@ -178,9 +201,10 @@ const PaymentSuccess = () => {
         <Button
           variant="ghost"
           className="min-h-11 px-6 text-muted-foreground"
-          onClick={() => navigate("/my-library")}
+          /* [ADR-0070] 리포트 구매자는 책장이 아니라 리포트로. 책 쪽 리터럴은 `libraryChecklistWiring.test.ts` 가 쥔다. */
+          onClick={() => { if (showReportCopy) navigate("/child-report"); else navigate("/my-library"); }}
         >
-          내 책장으로 가기
+          {showReportCopy ? "리포트로 돌아가기" : "내 책장으로 가기"}
         </Button>
         {/* 🔴 여기가 "돈은 나갔는데 책이 안 열린" 바로 그 순간이다 — 제품 전체에서 문의가
             가장 절실한 자리인데, 재시도와 책장 말고 사람에게 닿는 길이 없었다(2026-08-05).
@@ -205,7 +229,7 @@ const PaymentSuccess = () => {
           (`showChatReturnCopy`)로 고른다 — 다른 책 결제에 마커가 우연히 남아 있어도
           "이야기로 돌아가요"를 보여준 채 실제로는 책으로 보내는 불일치를 없앤다. */}
       <p className="text-sm text-muted-foreground">
-        {showChatReturnCopy ? "잠시만요, 곧 이야기로 돌아가요." : "잠시만요, 곧 책이 열려요."}
+        {showReportCopy ? "잠시만요, 곧 리포트가 열려요." : showChatReturnCopy ? "잠시만요, 곧 이야기로 돌아가요." : "잠시만요, 곧 책이 열려요."}
       </p>
     </div>
   );

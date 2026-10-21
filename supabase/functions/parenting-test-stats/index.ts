@@ -27,6 +27,48 @@ const CACHE_MS = 60_000;
 let cached: { at: number; body: string } | null = null;
 const jsonHeaders = { ...corsHeaders, "Content-Type": "application/json" };
 
+/** [ADR-0070] `creport_type_<유형>` 합산 — `{ counts: { explorer: n, … }, total }`. 캐시는 ptest 와 따로(모양이 다르다). */
+let cachedCreport: { at: number; body: string } | null = null;
+// deno-lint-ignore no-explicit-any
+async function creportTypeCounts(admin: { from: (t: string) => any }): Promise<Response> {
+  if (cachedCreport && Date.now() - cachedCreport.at < CACHE_MS) {
+    return new Response(cachedCreport.body, { status: 200, headers: jsonHeaders });
+  }
+  const PAGE = 1000;
+  const MAX_PAGES = 50;
+  const rows: { stage: string; count: number | string }[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const { data, error } = await admin
+      .from("funnel_events")
+      .select("stage, count")
+      .like("stage", "creport_type_%")
+      .order("day", { ascending: true })
+      .order("hour", { ascending: true })
+      .order("stage", { ascending: true })
+      .order("source", { ascending: true })
+      .order("variant", { ascending: true })
+      .order("market", { ascending: true })
+      .order("book_lang", { ascending: true })
+      .range(page * PAGE, page * PAGE + PAGE - 1);
+    if (error) return errorResponse("stats unavailable", 500);
+    const chunk = (data ?? []) as { stage: string; count: number | string }[];
+    rows.push(...chunk);
+    if (chunk.length < PAGE) break;
+  }
+  const counts: Record<string, number> = {};
+  let total = 0;
+  for (const row of rows) {
+    const type = row.stage.slice("creport_type_".length);
+    const n = Number(row.count);
+    if (!/^[a-z]+$/.test(type) || !Number.isFinite(n) || n <= 0) continue;
+    counts[type] = (counts[type] ?? 0) + n;
+    total += n;
+  }
+  const body = JSON.stringify({ counts, total });
+  cachedCreport = { at: Date.now(), body };
+  return new Response(body, { status: 200, headers: jsonHeaders });
+}
+
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
@@ -34,6 +76,21 @@ serve(async (req) => {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const limited = await enforceRateLimit(admin, req, "ptstats", STATS_LIMITS);
     if (limited) return limited;
+
+    /**
+     * [2026-10-20 · ADR-0070] 같은 함수가 **기질 리포트의 유형 분포**도 돌려준다 — `{ kind: "creport" }`.
+     * 리포트 화면의 「참여한 아이 N명 중 같은 유형 X%」가 읽는다(아이를 줄 세우는 총점 백분위는 쓰지 않는다 —
+     * 유형 수만 센다). 모르는 kind 는 기본(ptest)이 아니라 400 — 조용히 엄마 분포를 아이 화면에 그리면 안 된다.
+     */
+    let kind: "ptest" | "creport" = "ptest";
+    try {
+      const body = await req.json() as { kind?: unknown } | null;
+      if (body && body.kind !== undefined) {
+        if (body.kind !== "ptest" && body.kind !== "creport") return errorResponse("unknown kind", 400);
+        kind = body.kind;
+      }
+    } catch { /* 빈 본문 = ptest */ }
+    if (kind === "creport") return await creportTypeCounts(admin);
 
     if (cached && Date.now() - cached.at < CACHE_MS) {
       return new Response(cached.body, { status: 200, headers: jsonHeaders });

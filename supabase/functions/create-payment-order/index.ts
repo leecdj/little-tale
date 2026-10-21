@@ -84,12 +84,78 @@ serve(async (req) => {
      *    이 런타임에 존재하지 않는다 — 화면에 묶음이 안 보여도 본문에 키만 넣으면 통과한다.
      *    적립 배선이 끝나기 전에 그 주문이 승인되면 **돈을 받고 1권만 여는** 사고가 된다.
      */
-    if (product.key !== "single" && !isBundleEnabledServer()) {
+    // 묶음만 묶음 스위치를 탄다 — 책 없는 `report`(권수 0)는 묶음이 아니다(`books > 0` 이 그 제외).
+    if (product.books > 0 && product.key !== "single" && !isBundleEnabledServer()) {
       return errorResponse("bundle not available", 400);
     }
     const creditsGranted = creditsForProduct(product.key);
 
     const admin = createClient(supabaseUrl, serviceKey);
+
+    /**
+     * [2026-10-20 · ADR-0070] **책 없는 상품**(`report` — 우리 아이 기질 리포트).
+     *
+     * 아래 책 경로는 전부 「어느 책을 여는 결제인가」를 전제한다(소유권 해석 → 이미 산 책 409 →
+     * 책별 pending 재사용 → `story_id` 삽입). 리포트는 그 전제가 없다: 열 책이 없고, 승인이 책을
+     * 마킹하지 않으며(`confirm-payment` 의 `if (targetStoryId)` 가드가 그대로 건너뛴다), 이용권도
+     * 적립하지 않는다(`creditsForProduct("report") === 0` → `grantFromLedger` null). 납품은 사람이
+     * 한다(수요 원장 P1 · Wizard-of-Oz). 그래서 여기서 **갈라져 끝난다** — 책 경로에 `if (report)` 를
+     * 흩뿌리면 한 곳을 빠뜨린 자리가 남의 책을 연다(DEV-LESSONS C27 과 같은 결).
+     *
+     * 🔴 금액·출처 규율은 책과 동일하다 — 금액은 카탈로그, 출처는 서버가 정규화한다.
+     * 🔴 pending 재사용은 (user, product_key=report, pending) 로 좁힌다 — 결제창을 닫았다 다시 열 때
+     *    행이 쌓이지 않게. 이미 산 리포트를 또 사는 것은 막지 않는다(아이가 둘일 수 있다 — 책의 409 와
+     *    다른 이유로, 「같은 책을 두 번」이 아니라 「다른 아이를 한 번 더」가 정상이다).
+     */
+    if (product.books === 0) {
+      const reportSource = await admitFunnelSource(admin, body.source, normalizeFunnelSource(body.source));
+      const { data: pendingReport, error: pendingReportErr } = await admin
+        .from("payment_orders")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("product_key", product.key)
+        .eq("status", "pending")
+        .eq("amount", product.amount)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (pendingReportErr) {
+        console.error("[create-payment-order] report pending lookup failed", pendingReportErr);
+        return errorResponse("order lookup failed", 500);
+      }
+      if (pendingReport) {
+        return successResponse({
+          ok: true,
+          orderId: (pendingReport as { id: string }).id,
+          storyId: null,
+          amount: product.amount,
+          productKey: product.key,
+        });
+      }
+      const { data: reportOrder, error: reportInsErr } = await admin
+        .from("payment_orders")
+        .insert({
+          story_id: null,
+          user_id: user.id,
+          amount: product.amount,
+          funnel_source: reportSource,
+          product_key: product.key,
+          credits_granted: creditsGranted,
+        })
+        .select("id")
+        .single();
+      if (reportInsErr || !reportOrder) {
+        console.error("[create-payment-order] report insert failed", reportInsErr);
+        return errorResponse("order creation failed", 500);
+      }
+      return successResponse({
+        ok: true,
+        orderId: (reportOrder as { id: string }).id,
+        storyId: null,
+        amount: product.amount,
+        productKey: product.key,
+      });
+    }
     // storyId가 없으면 폴백이 대상을 정한다 — **이미 산 책은 후보에서 뺀다.**
     // 넣으면 결제 끝난 책에 새 주문이 발급되고, 아래 409 `already_paid`가 그제야 막는다.
     const owned = await resolveOwnedStoryId(admin, user.id, body.storyId, {

@@ -109,6 +109,7 @@ const ProductInfo = lazyRoute(() => import("./pages/ProductInfo"));
 const DesignPreview = lazyRoute(() => import("./pages/DesignPreview"));
 /* [2026-10-18] 광고 진입 상품 — 「당신은 상위 몇 % 엄마인가요?」 양육 습관 테스트(리드 마그넷). 랜딩 번들에 안 섞는다. */
 const ParentingTest = lazyRoute(() => import("./pages/ParentingTest"));
+const ChildReport = lazyRoute(() => import("./pages/ChildReport"));
 const PaymentSuccess = lazyRoute(() => import("./pages/PaymentSuccess"));
 const PaymentFail = lazyRoute(() => import("./pages/PaymentFail"));
 const NotFound = lazyRoute(() => import("./pages/NotFound"));
@@ -300,6 +301,9 @@ const App = () => (
               {/* 리드 마그넷 — 광고 링크는 `/parenting-test?src=…`. 붙여 쓴 주소도 받는다(광고 문안에 하이픈이 빠져도 404가 아니게). */}
               <Route path="/parenting-test" element={<ParentingTest />} />
               <Route path="/parentingtest" element={<ParentingTest />} />
+              {/* [ADR-0070 피봇] 「우리 아이 기질 리포트」 스모크 — 광고 링크는 `/child-report?src=…`. 동화책 입구 0(별도 주소라 측정을 안 흐린다). */}
+              <Route path="/child-report" element={<ChildReport />} />
+              <Route path="/childreport" element={<ChildReport />} />
               {/* [감사 C-3] 폴백은 RouteFallback(브랜드 로딩) — Suspense가 잠깐이라도 비면 흰 화면 재발.
                   게이트 집행은 StoryStudioRoute 안(위 주석) — Suspense도 거기서 감싼다. */}
               <Route path="/story-studio/:id?" element={<StoryStudioRoute />} />

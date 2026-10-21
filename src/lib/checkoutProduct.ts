@@ -57,7 +57,7 @@ export type DigitalCheckoutProduct = typeof DIGITAL_STORY_PRODUCT;
  * ⚠️ 묶음은 `VITE_BUNDLE` 이 꺼져 있으면 **화면에 없다**(`bundleFlag.ts`).
  *    서버도 `BUNDLE_ENABLED` 로 따로 막는다 — 프런트 플래그는 Edge 를 못 막기 때문이다.
  */
-export type CheckoutProductKey = "single" | "bundle3" | "bundle5";
+export type CheckoutProductKey = "single" | "bundle3" | "bundle5" | "report";
 
 export interface CheckoutProductOption {
   key: CheckoutProductKey;
@@ -88,6 +88,39 @@ export const SELLABLE_CHECKOUT_PRODUCTS: readonly CheckoutProductOption[] =
   CHECKOUT_PRODUCTS.filter((o) => o.key !== "bundle5");
 
 export const DEFAULT_CHECKOUT_PRODUCT_KEY: CheckoutProductKey = "single";
+
+/* ────────────────── [ADR-0070 피봇] 책 없는 상품 — 「우리 아이 기질 리포트」 ────────────────── */
+
+/**
+ * 🔴 **`CHECKOUT_PRODUCTS` 에 넣지 않는다.** 그 배열은 책 결제 시트가 「몇 권」을 고르는 보드라,
+ *    리포트가 거기 들어가면 책을 사는 부모에게 리포트 칸이 뜬다. 리포트는 `CheckoutSheet`
+ *    `variant="report"` 가 **이 상수 하나**로 그린다. `books: 0` = 책이 없다(서버 `pricing.ts` 와 한 쌍 —
+ *    `pricingSync.test.ts` 가 금액을 대조한다).
+ */
+export const REPORT_CHECKOUT_PRODUCT: CheckoutProductOption = { key: "report", books: 0, price: 9900, label: "리포트" };
+
+/** 결제 시트 제목·주문명(토스 결제창 표기 — 아이 이름을 싣지 않는다, `checkoutOrderName` 과 같은 이유). */
+export const REPORT_PRODUCT_NAME = "우리 아이 기질 리포트";
+
+/**
+ * 리포트 결제 시트의 가치 목록 — «9,900원이 무엇을 여는가»만. 보증·환불은 `RefundNotice` 가 맡는다(중복 금지).
+ * 🔴 문안 계약(ADR-0070 · `childReport.ts` 머리주석): 진단·검사·과학 근거를 말하지 않는다. 「상위 n%」 대신
+ *    **참여한 아이 중 같은 유형 비율**을 말한다 — 아이를 줄 세우지 않는다.
+ */
+export const REPORT_VALUE_STACK: readonly string[] = [
+  "우리 아이 기질 유형 카드 1장 (저장·공유)",
+  "두 축의 위치 그래프 + 참여한 아이들 중 같은 유형 비율",
+  "오늘 밤 아이에게 그대로 해 볼 한 가지",
+  "24시간 안에 가입 이메일로 받는 맞춤 편지 (사람이 읽고 씁니다)",
+];
+
+/**
+ * 리포트의 제공기간 설명 — 라벨은 「결제 즉시」 **그대로**(`SERVICE_DELIVERY_PERIOD_LABEL` · `deliveryPeriodLock.test.ts`).
+ * 결제와 동시에 리포트 화면(유형·그래프·오늘 밤)이 열리므로 제공은 그 순간 시작·완료되고, 맞춤 편지는
+ * 이미 제공된 리포트에 **더해지는** 것이다 — 라벨이 거짓이 되지 않는 구조로 상품을 잘랐다(ADR-0070).
+ */
+export const REPORT_DELIVERY_DETAIL =
+  "결제와 동시에 리포트 화면이 열려요. 맞춤 편지는 24시간 안에 가입 이메일로 보내 드려요.";
 
 /** 권당 가격 — **결제 시트 표시 전용**. 페이월(챗 벽)에는 쓰지 않는다(ADR-0064 결정 7). */
 export function perBookPrice(o: CheckoutProductOption): number {
