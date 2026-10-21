@@ -39,7 +39,7 @@
   않으려고 「참여한 아이 N명 중 같은 유형 X%」로 바꿨다(`childReport.ts` 계약 1 · 편집장이 뒤집을 수 있다). 그림은 양육 테스트 16장을 빌렸다.
   **문안 확정 2026-10-20**(편집장 편집판 회신 1-Y·2-A): 업계 리더 역설계 패턴으로 전수 재작성(원장 = `docs/superpowers/specs/2026-10-20-copy-pattern-ledger.md`) ·
   유형 이름 「[수식어] 꼬마 [캐릭터]」 · 아이 이름 칸(선택·세션만·서버 0) · 결제벽 「첫 장/다섯 장」·「전부 열기」·NO 3연타. 남은 것 = 그림 어긋남 판정(장면 그림은 양육 테스트 것) ·
-  머지 · SQL 1건 + Edge 5종 배포(PLAYTEST) · 테스트 결제 1건(PLAYTEST 💳). 검수 경고로 남긴 것: 비한글 이름 조사(「Tom는」) · 「그림책 한 권 값」 문구가 가격 상수와 분리(가격 변경 체크리스트).
+  **머지·Edge 5종 배포·실측 끝(2026-10-21, `history/sprint-log/2026-10-21-pivot-smoke-deployed.md`)**. 남은 사람 몫 = SQL 1건 · 테스트 결제 1건(PLAYTEST 💳) · 광고 점등. 검수 경고로 남긴 것: 비한글 이름 조사(「Tom는」) · 「그림책 한 권 값」 문구가 가격 상수와 분리(가격 변경 체크리스트).
 
 - [ ] **[피봇·W1] 책 없는 상품 — 결제 주문·확정·웹훅에 `report` 상품 분기** — **[신규 2026-10-20 · ADR-0070]**
   주문 원장이 `story_id`에 묶여 있다(`create-payment-order`가 in-progress 책을 해석·409). 리포트는 책이 없다 → ⑴`pricing.ts` `ProductKey`에 `report`(9,900원·books 0) ⑵`create-payment-order`가 `report`면 책 해석을 건너뛰고 `story_id` null 주문 ⑶`confirm-payment`·`toss-webhook`이 `report`면 책 해금 대신 **주문 확정만**(납품은 사람) ⑷`payment_orders.story_id` nullable 마이그레이션(편집장 SQL) ⑸`/product-info` 토스 심사 페이지에 상품 한 줄. 🔴 **결제 안정 축** — reviewer 필수 · 머지 후 Edge 3종 배포 + 테스트키 실결제 1건으로 실측(§8.0).

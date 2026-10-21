@@ -76,7 +76,8 @@ HTML → chromium `page.pdf()`로 뽑는다(A4·2단 카드). 원고는 세션�
 - [ ] **2단계가 초록인가**
 - [ ] **3단계가 에러 없이 도는가**
 
-> 🔴 **Edge 다섯 종 배포는 AI 몫**(WORKFLOW §8.0 — 머지 뒤 `pull → edge_deps → deploy → 실측`, `node scripts/edge_deps.ts pricing.ts clientFunnelStages.ts` 결과 5종):
+> ✅ **Edge 다섯 종 배포·실측 끝(2026-10-21)** — 편집장 로컬 CLI(컨테이너는 토큰·네트워크 차단). `creport_view` 200 · stats `kind=creport` 200 · 모르는 kind 400.
+> 아래는 기록용:
 > `create-payment-order`(리포트 분기) · `track-funnel`(`creport_*` 화이트리스트) · `parenting-test-stats`(`kind=creport`) ·
 > `confirm-payment`·`toss-webhook`(리포트 결제를 책 퍼널로 세지 않게 + 응답 `productKey` — **코드 변경 있음**).
 > 배포 뒤 curl 실측: `track-funnel` 에 `creport_view` 가 400 이 아님 · `parenting-test-stats` 에 `{"kind":"creport"}` 가 `{counts,total}` ·
