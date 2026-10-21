@@ -24,8 +24,8 @@
  *   | 먼저 뛰어든다 | 먼저 뛰는 꼬마 탐험가 | 조용히 가는 꼬마 개척가 |
  *   | 지켜본 뒤에 | 마음 가득 꼬마 예술가 | 깊이 보는 꼬마 관찰가 |
  *
- * 그림: v1 은 양육 테스트의 장면 그림 16장을 **그대로 빌린다**(새 생성 0 — ADR-0070 「자동화는 돈이 들어온 뒤」).
- *      주어가 엄마라 어긋나는 장면은 편집장 판정 뒤 교체(PLAYTEST-QUEUE).
+ * 그림: v1 은 양육 테스트의 장면 그림 16장을 빌렸다(새 생성 0 — ADR-0070 「자동화는 돈이 들어온 뒤」).
+ *      [2026-10-21 편집장 판정] 주어가 엄마라 어긋난 여섯 장면(c01·c06·c11·c03·c04·c05)만 아이 중심 그림(`public/assets/child-report/`)으로 교체. 양육 테스트 그림은 건드리지 않는다.
  *
  * 이 파일은 `node --test` 그물 안이다 — React·`@/` 별칭을 들이지 않는다(화면은 `src/pages/ChildReport.tsx`).
  */
@@ -63,6 +63,8 @@ export function isChildAnswer(v: unknown): v is ChildAnswer {
 
 /** 양육 테스트 그림을 빌린다(머리주석) — 경로가 바뀌면 `childReport.test.ts` 의 실재 검사가 빨개진다. */
 const IMG = (name: string) => `/assets/parenting-test/${name}.webp`;
+/** [2026-10-21 편집장 판정] 주어가 엄마라 어긋났던 여섯 장면은 아이 중심 그림으로 교체(밀리 3D 참조 생성, picker 회신 c01-a·c06-b·c11-a·c03-a·c04-a·c05-a). 나머지 여섯 + 유형 4장은 계속 빌린다. */
+const CIMG = (name: string) => `/assets/child-report/${name}.webp`;
 
 /**
  * 12장면 — 같은 축이 연달아 오지 않게 섞었다(`childReport.test.ts` 가 잠근다). 오른쪽 극의 자리는 번갈아 둔다.
@@ -71,7 +73,7 @@ const IMG = (name: string) => `/assets/parenting-test/${name}.webp`;
  */
 export const CHILD_QUESTIONS: readonly ChildQuestion[] = [
   {
-    id: 'c01', axis: 'approach', img: IMG('q04'),
+    id: 'c01', axis: 'approach', img: CIMG('c01'),
     scene: '처음 간 놀이터. 모르는 아이들이 벌써 뛰어놀고 있어요.',
     options: [
       { label: '엄마 손 잡고 한참 보다가 천천히 가요', pole: 'left' },
@@ -79,7 +81,7 @@ export const CHILD_QUESTIONS: readonly ChildQuestion[] = [
     ],
   },
   {
-    id: 'c06', axis: 'express', img: IMG('q08'),
+    id: 'c06', axis: 'express', img: CIMG('c06'),
     scene: '친구가 장난감을 쓱 가져갔어요.',
     options: [
       { label: '그 자리에서 울거나 소리쳐요', pole: 'right' },
@@ -95,7 +97,7 @@ export const CHILD_QUESTIONS: readonly ChildQuestion[] = [
     ],
   },
   {
-    id: 'c11', axis: 'focus', img: IMG('q01'),
+    id: 'c11', axis: 'focus', img: CIMG('c11'),
     scene: '블록으로 탑을 쌓는 중이에요.',
     options: [
       { label: '한 탑을 오래오래 쌓아요', pole: 'right' },
@@ -111,7 +113,7 @@ export const CHILD_QUESTIONS: readonly ChildQuestion[] = [
     ],
   },
   {
-    id: 'c03', axis: 'approach', img: IMG('q06'),
+    id: 'c03', axis: 'approach', img: CIMG('c03'),
     scene: '새 선생님이 오셨어요.',
     options: [
       { label: '먼저 가서 이름을 말해요', pole: 'right' },
@@ -127,7 +129,7 @@ export const CHILD_QUESTIONS: readonly ChildQuestion[] = [
     ],
   },
   {
-    id: 'c04', axis: 'approach', img: IMG('q02'),
+    id: 'c04', axis: 'approach', img: CIMG('c04'),
     scene: '미끄럼틀이 유난히 높아요.',
     options: [
       { label: '남들 타는 걸 보고 나서 타요', pole: 'left' },
@@ -151,7 +153,7 @@ export const CHILD_QUESTIONS: readonly ChildQuestion[] = [
     ],
   },
   {
-    id: 'c05', axis: 'approach', img: IMG('q03'),
+    id: 'c05', axis: 'approach', img: CIMG('c05'),
     scene: '처음 먹어 보는 음식이 나왔어요.',
     options: [
       { label: '일단 한 입 먹어 봐요', pole: 'right' },

@@ -73,8 +73,8 @@ HTML → chromium `page.pdf()`로 뽑는다(A4·2단 카드). 원고는 세션�
 3. 확인: `select stage, total from admin_funnel_stages(7) where stage like 'creport_%';` → **행 0개여도 정상**. 중요한 건 에러가 없는 것
 4. 되돌리기: `20261015090000_admin_funnel_free_book.sql` 전문을 다시 Run
 
-- [ ] **2단계가 초록인가**
-- [ ] **3단계가 에러 없이 도는가**
+- [x] **2단계가 초록인가** — ✅ 편집장 실행 2026-10-21
+- [x] **3단계가 에러 없이 도는가** — ✅ 2026-10-21
 
 > ✅ **Edge 다섯 종 배포·실측 끝(2026-10-21)** — 편집장 로컬 CLI(컨테이너는 토큰·네트워크 차단). `creport_view` 200 · stats `kind=creport` 200 · 모르는 kind 400.
 > 아래는 기록용:
