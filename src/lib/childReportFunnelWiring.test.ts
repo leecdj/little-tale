@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { CHILD_TYPES } from './childReport.ts';
 
 /**
- * [2026-10-20 · ADR-0070] `/child-report` 스모크 퍼널 배선 — **producer(화면·착지) ↔ consumer(서버 화이트리스트·계기판 라벨·
+ * [2026-10-20 · ADR-0070 → 2026-10-21 ADR-0071 무료화] `/child-report` 퍼널 배선 — **producer(화면·착지) ↔ consumer(서버 화이트리스트·계기판 라벨·
  * 관리자 RPC 허용목록·쿼리)** 정합. 어긋나면 `track-funnel` 이 조용히 400 을 주거나 RPC 가 걸러 0 으로 그린다 —
  * 그 0 위에 판정 숫자(결제 ≥3%)가 서면 안 된다. `parentingTestFunnelWiring.test.ts` 와 같은 그물.
  */
@@ -36,14 +36,24 @@ test('🔴 관리자 RPC 허용목록이 다섯 칸을 안다 — 없으면 여�
   }
 });
 
-test('화면이 네 단계를 쏘고(유형은 템플릿), 착지가 결제 단계를 쏜다 — producer 0 금지', () => {
-  for (const s of ['creport_view', 'creport_started', 'creport_done', 'creport_paywall']) {
+test('[ADR-0071] 화면이 세 단계 + 동화 CTA 를 쏘고(유형은 템플릿), 결제 단계는 더 쏘지 않는다 — producer 0 금지', () => {
+  for (const s of ['creport_view', 'creport_started', 'creport_done', 'creport_cta_clicked']) {
     assert.ok(PAGE.includes(`trackFunnel('${s}')`), `화면에 ${s} 발화 없음`);
   }
   assert.ok(PAGE.includes('creportTypeStage('), '유형 발화 없음');
   assert.ok(PAGE.includes("'creport_fit_yes'") && PAGE.includes("'creport_fit_no'"), '수용도 발화 없음');
-  assert.ok(SUCCESS.includes('trackFunnel("creport_paid")'), '승인 착지에 creport_paid 발화 없음 — 판정 숫자가 영원히 0');
-  assert.ok(SUCCESS.includes('takeChildReportPayReturn(') && SUCCESS.includes('/child-report?paid=1'), '착지가 리포트로 돌아가지 않는다');
+  assert.ok(!PAGE.includes("trackFunnel('creport_paywall')"), '무료 리포트가 결제벽 단계를 쏜다');
+  assert.ok(!PAGE.includes('CheckoutSheet'), '무료 리포트에 결제 시트가 남아 있다');
+  assert.ok(PAGE.includes("CHILD_REPORT_CTA_PATH = '/?lp=k'"), '동화 CTA 가 양육 테스트와 같은 착지(L11)가 아니다');
+  /* P1 기간에 결제한 세션이 돌아올 착지는 그대로 둔다(되돌리기 쉬움). */
+  assert.ok(SUCCESS.includes('trackFunnel("creport_paid")'));
+});
+
+test('🔴 creport_cta_clicked 가 프런트 타입·서버 화이트리스트·계기판 라벨·DASHBOARD 쿼리에 다 있다', () => {
+  assert.ok(FRONT.includes("'creport_cta_clicked'"));
+  assert.ok(SERVER.includes('"creport_cta_clicked"'), '서버 화이트리스트에 없음 — 조용한 400');
+  assert.ok(ADMIN.includes('creport_cta_clicked:'));
+  assert.ok(DASHBOARD.includes("'creport_cta_clicked'"), 'consumer 0 — orphan');
 });
 
 test('DASHBOARD ⑤-2 쿼리가 다섯 단계와 유형 접두를 읽는다 — consumer 0이면 orphan', () => {
@@ -52,9 +62,7 @@ test('DASHBOARD ⑤-2 쿼리가 다섯 단계와 유형 접두를 읽는다 — 
   assert.ok(DASHBOARD.includes("product_key = 'report'"), '결제 원장 쪽 대조 쿼리 없음');
 });
 
-test('라우트 · 결제 시트 variant · 떠나기 전 표식', () => {
+test('라우트 · 결제 시트는 리포트 상품을 아직 안다(P1 기간 주문 원장 호환)', () => {
   assert.ok(APP.includes('path="/child-report"'), '라우트 없음');
-  assert.ok(PAGE.includes('variant="report"'), '결제 시트를 report 변형으로 열지 않는다');
-  assert.ok(PAGE.includes('markChildReportPayReturn('), '결제창으로 떠나기 전 표식을 안 세운다 — 승인 착지가 책 경로로 보낸다');
   assert.ok(SHEET.includes('REPORT_CHECKOUT_PRODUCT'), '시트가 리포트 상품을 모른다');
 });

@@ -266,7 +266,8 @@ export type ClientFunnelStage =
    * [2026-10-20 · ADR-0070 피봇] `/child-report` 「우리 아이 기질 리포트」 — 스모크 퍼널. 통과선은 수요 원장 P1 이 쥔다
    * (유니크 300+ 에서 `creport_paid`/`creport_view` ≥3% 그린 · <2% kill). 서버 `clientFunnelStages.ts` 의 같은 블록이 원본.
    *   creport_view     화면을 봤다(분모) · creport_started 첫 장면 답함 · creport_done 열두 장면 끝(결제벽 도달)
-   *   creport_paywall  결제 버튼을 눌러 시트가 열림 · creport_paid 승인 뒤 리포트가 열림(`/payment/success` 가 쏜다)
+   *   creport_paywall  결제 버튼을 눌러 시트가 열림 · creport_paid 승인 뒤 리포트가 열림(`/payment/success` 가 쏜다) — 둘 다 P1 기간 기록(ADR-0071 뒤로 안 쏜다)
+   *   creport_cta_clicked 리포트의 「아이와 동화 만들기」를 눌렀다(ADR-0071 무료 리드 마그넷 → 책)
    *   creport_type_*   유형 분포(변별 + 「참여한 아이 중 같은 유형 비율」의 재료) · creport_fit_* 「맞아요/아니에요」
    */
   | 'creport_view'
@@ -274,6 +275,7 @@ export type ClientFunnelStage =
   | 'creport_done'
   | 'creport_paywall'
   | 'creport_paid'
+  | 'creport_cta_clicked'
   | 'creport_type_explorer'
   | 'creport_type_pioneer'
   | 'creport_type_artist'

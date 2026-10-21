@@ -191,6 +191,8 @@ export const CLIENT_FUNNEL_STAGES = [
   "creport_done",
   "creport_paywall",
   "creport_paid",
+  /* [ADR-0071] 무료 리드 마그넷 → 책 — 리포트의 「아이와 동화 만들기」. */
+  "creport_cta_clicked",
   "creport_type_explorer",
   "creport_type_pioneer",
   "creport_type_artist",

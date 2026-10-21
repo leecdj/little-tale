@@ -107,6 +107,8 @@ const ProductInfo = () => {
           <span className="block text-xs font-normal text-muted-foreground">부가가치세 포함</span>
         </p>
       </div>
+      {/* [2026-10-21 · ADR-0071] 결제벽을 걷었다 — 더 팔지 않는다. 이미 결제한 분의 환불 기준 때문에 표시는 남긴다. */}
+      <p className="mt-4 rounded-xl bg-muted/40 px-4 py-3 text-sm font-semibold text-foreground break-keep">2026년 10월 21일부터 판매하지 않아요. 기질 리포트는 이제 무료로 열려요. 이미 결제하신 분께는 아래 기준이 그대로 적용돼요.</p>
       <dl className="mt-4 space-y-3 text-sm">
         <Row label="상품 구성">
           부모가 아이에 관해 열두 장면에 답하면 받는 기질 유형 카드 1장 · 두 축 그래프 · 오늘 밤 해 볼 한 가지 · 24시간 안에 이메일로 받는 맞춤 편지

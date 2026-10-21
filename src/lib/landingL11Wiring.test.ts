@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
  * 양육 테스트 CTA → `?lp=k` → `QuestHome` 의 `koreanLp` 가지 → 챗 시연·«영어로도» 칸 → 광고 계기판이 L11 을 안다.
  *
  * `QuestHome` 은 훅이 많아(auth·credit·start) vitest 로 그리지 않는다 — 구조는 소스로, 실제 그림은 Playwright 가 본다.
- * 3-A: 기본(`/`)은 L10 그대로 — `readLandingVariant` 가 꼬리표 없이 `english` 를 주는 것은 `landingVariant.test.ts` 가 잠근다.
+ * 3-A: 기본(`/`)은 L10 그대로였다 → [2026-10-21 ADR-0071] 기본은 L7(`base`)로 복귀 — 꼬리표 없는 기본값은 `landingVariant.test.ts` 가 잠근다.
  */
 const PAGE = readFileSync('src/pages/QuestHome.tsx', 'utf8');
 const PTEST = readFileSync('src/pages/ParentingTest.tsx', 'utf8');
@@ -40,8 +40,8 @@ test('🔴 [2-A] «영어로도» 한 칸 — 영어 샘플 딱 한 권, 대화 
   assert.ok(PAGE.includes("koreanLp ? [...SAMPLE_BOOKS.filter((b) => b.language === 'ko' && b.id !== 'magic-s3B')"), 'L7 과 같은 순서 규칙(성 꼭대기의 아기 별은 맨 오른쪽)이 아니다');
 });
 
-test('[3-A] 기본 랜딩은 L10 그대로 — 변경은 lp=k 가지에만 닿는다', () => {
-  assert.ok(VARIANT.includes("return (decided = 'english');"), '꼬리표 없는 기본이 바뀌었다');
+test('[3-A → ADR-0071] 기본 랜딩은 L7(base) — L11 변경은 lp=k 가지에만 닿는다', () => {
+  assert.ok(VARIANT.includes("return (decided = 'base');"), '꼬리표 없는 기본이 L7 이 아니다');
   assert.equal((PAGE.match(/koreanLp &&/g) ?? []).length, 2, 'koreanLp 가지는 시연·영어 칸 둘뿐이어야 한다');
 });
 

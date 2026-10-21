@@ -15,11 +15,11 @@ export const tagGen = (src: string | null): number | null => { const m = /^t(\d+
 /** 첫 영어 광고 세대 — 10/13 리셋(측정 시작) 뒤에 건 광고. */
 export const CURRENT_GEN = 8;
 /**
- * 지금 광고인가 — 꼬리표 t8 이상 · 이름에 L10 · 지금 켜짐/검토 중.
+ * 지금 광고인가 — 꼬리표 t8 이상 · 이름에 L10~L12(리셋 뒤 랜딩) · 지금 켜짐/검토 중.
  * [2026-10-13 편집장 «지금까지 데이터 다 지우고 지금부터»] 리셋 날 메타 광고비는 하루 단위라 그날 오전 옛 광고 돈이 섞인다 — 옛 광고는 빼고 본다.
  */
 export const isCurrentAd = (c: TestCombo): boolean =>
-  (tagGen(c.col.src) ?? 0) >= CURRENT_GEN || c.landing === 'L10' || isLiveStatus(c.col.info?.status);
+  (tagGen(c.col.src) ?? 0) >= CURRENT_GEN || ['L10', 'L11', 'L12'].includes(c.landing) || isLiveStatus(c.col.info?.status);
 
 /** 판정 기준 — 광고 하나당 방문 이만큼 모이기 전엔 «아직 판단 이름». */
 export const VERDICT_MIN_VISITS = 100;

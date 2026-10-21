@@ -5,12 +5,18 @@
  *  랜딩 두 개를 동시에 테스트, 새 광고 세트는 새 랜딩으로»]
  *
  * - [2026-10-13] 기본 = 엄마표 영어 메인(L10). `?lp=a` = 옛 가치 랜딩(L7 보관). `?lp=e`는 옛 광고 링크 호환(= 기본).
+ * - [2026-10-21 ADR-0071] **기본 = 옛 가치 랜딩(L7)으로 복귀** · `?lp=e` = L10 · `?lp=k` = L11 (아래 주석).
  * - 한 번 들어오면 그 탭이 닫힐 때까지 같은 판(sessionStorage) — 만들기 중에 메시지가 바뀌지 않게.
  * - 꼬리표 없는 손님·기존 광고는 지금 랜딩(L7) 그대로.
  */
 /**
  * [2026-10-21 편집장 결정 1-A·2-A·3-A] `korean` = L11 한국어 «마음 듣기» 랜딩(`?lp=k`) — 양육 테스트(/parenting-test)의 착지.
- * L7 골격 + 챗 시연(한국어·토글) + «영어로도» 한 칸. 기본(`/`)은 그대로 L10(3-A) — L11 은 꼬리표로만 열린다.
+ * L7 골격 + 챗 시연(한국어·토글) + «영어로도» 한 칸. L11 은 꼬리표로만 열린다.
+ */
+/**
+ * [2026-10-21 편집장 «동화책을 이전 한국어·영어 둘 다 볼 수 있는 버전으로» · ADR-0071] **기본(`/`) = 옛 가치 랜딩(L7, `base`)으로 복귀.**
+ * L7 은 KOR/ENG 토글 + 폰 언어로 첫 언어를 고른다(#1816). 엄마표 영어 메인(L10, `english`)은 `?lp=e` 로만 열린다 —
+ * 켜져 있는 L10 광고가 링크에 `?lp=e` 가 없으면 L7 로 떨어진다(계기판 `liveLandingOf` 가 경고한다).
  */
 export type LandingVariant = 'base' | 'english' | 'korean';
 
@@ -25,8 +31,8 @@ export function readLandingVariant(
   referrer: string = typeof document !== 'undefined' ? document.referrer : '',
   origin: string = typeof window !== 'undefined' ? window.location.origin : '',
 ): LandingVariant {
-  /* [2026-10-13 편집장 «엄마표 영어로 밀어붙이자»] 기본 = 새 메인(영어 판, L10). 옛 가치 랜딩은 `?lp=a`로만.
-     `?lp=a`로 연 손님은 사이트 안에서 오가는 동안 그 판을 유지하고, 주소를 직접 치거나 밖에서 들어오면 기본으로. */
+  /* [2026-10-21 ADR-0071] 기본 = 옛 가치 랜딩(L7). `?lp=a`도 같은 판(옛 광고 링크 호환). 꼬리표로 연 판(`e`·`k`)은
+     사이트 안에서 오가는 동안 유지하고, 주소를 직접 치거나 밖에서 들어오면 기본으로. */
   let v: string | null = null;
   try { v = new URLSearchParams(search).get('lp'); } catch { /* 주소를 못 읽으면 기본 */ }
   if (v === 'a') {
@@ -38,18 +44,18 @@ export function readLandingVariant(
     return (decided = 'korean');
   }
   if (v === 'e') {
-    try { sessionStorage.removeItem(KEY); } catch { /* 없음 */ }
+    try { sessionStorage.setItem(KEY, 'english'); } catch { /* 저장 못 해도 이번 화면은 L10 */ }
     return (decided = 'english');
   }
   if (decided) return decided;
   const internal = !!referrer && !!origin && referrer.startsWith(origin);
   if (!internal) {
     try { sessionStorage.removeItem(KEY); } catch { /* 없음 */ }
-    return (decided = 'english');
+    return (decided = 'base');
   }
   try {
     const kept = sessionStorage.getItem(KEY);
-    if (kept === 'base' || kept === 'korean') return (decided = kept);
+    if (kept === 'english' || kept === 'korean') return (decided = kept);
   } catch { /* 없음 */ }
-  return (decided = 'english');
+  return (decided = 'base');
 }

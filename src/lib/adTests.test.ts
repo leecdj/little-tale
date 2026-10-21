@@ -53,12 +53,14 @@ test("[2026-10-13] 랜딩은 이름 L번호 → 링크 ?lp= → 옛 꼬리표 �
 
 const withInfo = (r: MetaAdRow, status: string, lp: string | null = null): MetaAdRow => ({ ...r, info: { format: "video", thumb: null, headline: null, body: null, link: null, lp, status, created: null } });
 
-test("켜진 옛 랜딩 광고가 링크로는 지금 랜딩(L10)에 가면 경고 — ?lp=a면 L7 그대로", () => {
+test("켜진 광고가 링크로는 다른 랜딩에 가면 경고 — [ADR-0071] 꼬리표 없는 L10 광고는 이제 L12(기본 복귀)로 간다", () => {
   const info = (status: string, lp: string | null) => ({ format: "video" as const, thumb: null, headline: null, body: null, link: null, lp, status, created: null });
-  assert.equal(landingMismatch("L7", info("ACTIVE", null)), "L10");
+  assert.equal(landingMismatch("L7", info("ACTIVE", null)), "L12");
   assert.equal(landingMismatch("L7", info("ACTIVE", "a")), null);
   assert.equal(landingMismatch("L7", info("PAUSED", null)), null);
-  assert.equal(landingMismatch("L10", info("ACTIVE", null)), null);
+  assert.equal(landingMismatch("L10", info("ACTIVE", null)), "L12", "꼬리표 없는 L10 광고 = 섞인다는 경고");
+  assert.equal(landingMismatch("L10", info("ACTIVE", "e")), null, "?lp=e 면 L10 그대로");
+  assert.equal(landingMismatch("L12", info("ACTIVE", null)), null);
   assert.equal(parseAdName("가치 광고", "t7z", info("ACTIVE", "a")).landing, "L7");
   assert.ok(isLiveStatus("PENDING_REVIEW") && !isLiveStatus("CAMPAIGN_PAUSED"));
 });

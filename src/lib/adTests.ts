@@ -28,9 +28,11 @@ export const LANDING_VERSIONS: readonly { id: string; since: string; lp: string 
   { id: 'L10', since: '2026-10-13T16:30:00+09:00', lp: null, label: '엄마표 영어 메인', note: '«오늘 밤 영어책, 고르지 말고 만드세요» · 책이 읽어 줘요(목소리 5) · 테마별 경험 질문 · 1분/15분 · 미리보기 무료 · FAQ 7' },
   /** [2026-10-21 편집장 결정 1-A·2-A·3-A] 양육 테스트(/parenting-test)의 착지 — `?lp=k` 로만 열린다. 기본(`/`)은 L10 그대로. */
   { id: 'L11', since: '2026-10-21T02:00:00+09:00', lp: 'k', label: 'C 한국어 마음 듣기 랜딩', note: 'L7 골격 «잔소리 대신, 아이 마음을 묻는 동화로» + 챗 시연(한국어·토글) + 대화 카드 + «영어로도» 한 칸(영어 샘플 1권)' },
+  /** [2026-10-21 ADR-0071] 기본(`/`)이 옛 가치 랜딩(L7 화면, 한국어·영어 토글)으로 복귀 — L10 은 `?lp=e` 로만. 화면은 L7 과 같다. */
+  { id: 'L12', since: '2026-10-21T19:00:00+09:00', lp: null, label: 'A 가치 랜딩 (기본 복귀)', note: 'L7 화면 그대로 기본으로 복귀 · KOR/ENG 토글·폰 언어로 첫 언어 · 엄마표 영어 메인(L10)은 ?lp=e 로만' },
 ];
 /** 꼬리표 없는 기본 랜딩 — 광고 이름 예시에 쓴다. */
-export const CURRENT_LANDING = 'L10';
+export const CURRENT_LANDING = 'L12';
 
 /** 이름 규칙 전에 건 광고 — 꼬리표로 랜딩 버전을 정한다. */
 const LEGACY_LANDING: Record<string, string> = { t6a: 'L6', t6m: 'L6' };
@@ -97,9 +99,9 @@ export function groupByLanding(cols: readonly AdColumn[]): { landing: string; co
 export const isLiveStatus = (s: string | null | undefined): boolean =>
   s === 'ACTIVE' || /PENDING|IN_PROCESS|PREAPPROVED/.test(s ?? '');
 
-/** 광고 링크가 **지금** 실제로 보내는 랜딩 — `?lp=a`는 옛 가치 랜딩(L7), `?lp=k`는 L11, 나머지(없음·`e`)는 지금 기본 랜딩. */
+/** 광고 링크가 **지금** 실제로 보내는 랜딩 — `?lp=a`는 옛 가치 랜딩(L7), `?lp=k`는 L11, `?lp=e`는 L10(ADR-0071 뒤 꼬리표로만), 없음은 지금 기본 랜딩. */
 export function liveLandingOf(info: AdInfo | null | undefined): string {
-  return info?.lp === 'a' ? 'L7' : info?.lp === 'k' ? 'L11' : CURRENT_LANDING;
+  return info?.lp === 'a' ? 'L7' : info?.lp === 'k' ? 'L11' : info?.lp === 'e' ? 'L10' : CURRENT_LANDING;
 }
 
 /** 켜진 광고인데 이름(또는 만든 때)의 랜딩과 링크가 지금 가는 랜딩이 다르면 그 랜딩을 돌려준다 — 숫자가 섞인다는 경고. */

@@ -656,7 +656,27 @@ GROUP BY 1, 2 ORDER BY 1, 2;
 
 ---
 
-### ⑤-2. 우리 아이 기질 리포트(피봇 스모크) — 광고 → 열두 장면 → 결제벽 → 결제 (2026-10-20 · ADR-0070)
+### ⑤-2. 우리 아이 기질 리포트 — 광고 → 열두 장면 → 리포트(무료) → 동화 만들기 (2026-10-21 · ADR-0071)
+
+> **[2026-10-21 ADR-0071] 결제벽을 걷었다** — 리포트는 이제 무료 리드 마그넷이고 판정 숫자는 «동화 만들기 누름 ÷ 열두 장면 끝»이다
+> (통과선은 `docs/DEMAND-TESTS.md` P1′). 아래 첫 쿼리가 그 숫자다. 그 밑(결제 다섯 칸)은 P1 스모크 기간(10-20~21)의 기록을 읽는 쿼리로 남긴다.
+
+```sql
+-- 무료 리드 마그넷 → 책. 큰 %는 «열두 장면 끝 대비».
+SELECT
+  source AS 유입경로,
+  SUM(CASE WHEN stage = 'creport_view'        THEN count ELSE 0 END) AS 봄,
+  SUM(CASE WHEN stage = 'creport_done'        THEN count ELSE 0 END) AS 열두장면_끝,
+  SUM(CASE WHEN stage = 'creport_cta_clicked' THEN count ELSE 0 END) AS 동화_만들기_누름,
+  ROUND(SUM(CASE WHEN stage = 'creport_cta_clicked' THEN count ELSE 0 END) * 100.0
+      / NULLIF(SUM(CASE WHEN stage = 'creport_done' THEN count ELSE 0 END), 0), 1) AS 책으로_간_비율_판정
+FROM funnel_events
+WHERE day >= DATE '2026-10-21'
+GROUP BY 1
+ORDER BY 봄 DESC;
+```
+
+#### (기록) P1 스모크 — 광고 → 열두 장면 → 결제벽 → 결제 (2026-10-20 · ADR-0070)
 
 광고 링크는 `littletale.co.kr/child-report?src=<꼬리표>` 로 만듭니다. **판정 숫자는 하나** — 유니크 300명 이상에서
 결제 ÷ 봄 **≥3% 그린 · <2% kill**(통과선은 `docs/DEMAND-TESTS.md` P1 이 쥔다 — 결과를 보고 고치지 않는다).

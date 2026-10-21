@@ -1,36 +1,32 @@
 /**
- * ChildReport — `/child-report` 「우리 아이 기질 리포트」 **스모크 랜딩 + 결제벽**(ADR-0070 · 결정 1-A·2-A).
+ * ChildReport — `/child-report` 「우리 아이 기질 리포트」 **무료 리드 마그넷**(ADR-0071 · 2026-10-21).
  *
- * 흐름: 광고 → 인트로 → 열두 장면(한 페이지에 쭉) → **결제벽**(유형 이름·한 줄은 보여 주고 나머지는 잠근다)
- *       → 결제 시트(`CheckoutSheet variant="report"` — 로그인은 시트 안 카카오 1탭) → 토스 → `/payment/success`
- *       → `?paid=1` 로 돌아와 **리포트 전체**(유형 카드 · 두 축 · 같은 유형 비율 · 오늘 밤 · 강점/연습) + 맞춤 편지 예고.
+ * 흐름: 광고 → 인트로 → 열두 장면(한 페이지에 쭉) → **리포트 전체 바로**(유형 카드 · 두 축 · 같은 유형 비율 · 오늘 밤 · 강점/연습)
+ *       → **아이와 동화 만들기**(`/?lp=k` — 「첫 권 무료」는 돌아온 부모에게 거짓이라(`questCopy.ts` cta 주석) «미리보기 무료»만 말한다 — 양육 테스트와 같은 착지) · 엄마 유형도 알아보기(`/parenting-test`).
  *
- * 퍼널(수요 원장 P1): `creport_view → started → done → paywall → paid`(마지막은 승인 착지가 쏜다) · `creport_type_*` · `creport_fit_*`.
- * 판정 숫자 = paid/view ≥3% 그린 · <2% kill — 결과를 본 뒤 통과선을 옮기지 않는다.
+ * [ADR-0071] 9,900원 결제벽(ADR-0070 P1 스모크)을 걷었다 — 열두 장면 2지선다 · 네 유형 고정 문안은 돈을 받기엔 얇았다.
+ * 리포트는 양육 테스트와 나란히 **동화책으로 가는 입구**다. 파는 것은 다시 책이다.
+ *
+ * 퍼널: `creport_view → started → done → cta_clicked` · `creport_type_*` · `creport_fit_*`.
+ * (`creport_paywall`·`creport_paid` 는 P1 기간의 기록이라 화이트리스트에 남겨 둔다 — 이 화면은 더 쏘지 않는다.)
  *
  * 하지 않는 것:
- *  - 연락처·태어난 날짜·시각·나이를 받지 않는다(처리방침 §2 · L3). 납품은 **가입 이메일**로(결제에 로그인이 있다).
- *  - 답을 서버에 저장하지 않는다. 단계 이름만 센다(PII 0 — `clientFunnelStages.ts`). 답은 세션에만(왕복 복원용).
- *  - 동화책 입구를 두지 않는다(결정 3-A — 별도 주소라 측정을 안 흐린다). 책은 맞춤 편지 안에서만 말한다(P2).
- *  - 자동 생성 코드 0 — 맞춤 편지는 사람이 쓴다(`demand_gate` P1 이 `src/lib/report/`·`report-` Edge 를 막는다).
+ *  - 연락처·태어난 날짜·시각·나이를 받지 않는다(처리방침 §2 · L3).
+ *  - 답을 서버에 저장하지 않는다. 단계 이름만 센다(PII 0 — `clientFunnelStages.ts`). 답은 세션에만.
+ *  - 자동 생성 코드 0(`demand_gate` P1 이 `src/lib/report/`·`report-` Edge 를 막는다).
  *
  * 테마: 틀 화면이라 밤(DESIGN §3-N). 광고 링크 `littletale.co.kr/child-report?src=<꼬리표>`.
  * 그림·문안은 v1 초안이다 — 편집장 편집판 검수 대상(장면 그림은 양육 테스트 것을 빌렸다).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Download, Lock, Share2 } from 'lucide-react';
+import { BookOpen, ChevronDown, Download, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { Footer } from '@/components/Footer';
-import { CheckoutSheet } from '@/components/CheckoutSheet';
 import { useNightChrome } from '@/hooks/useNightChrome';
-import { useAuth } from '@/hooks/useAuth';
 import { captureFunnelSource, trackFunnel } from '@/lib/funnelClient';
 import { supabase } from '@/integrations/supabase/client';
-import { REPORT_CHECKOUT_PRODUCT } from '@/lib/checkoutProduct';
-import { saveQuickPayAuto, takeQuickPayAuto } from '@/lib/quickPayAuto';
-import { startKakaoForQuickPay } from '@/lib/quickPayLogin';
 import {
   CHILD_AXES,
   CHILD_NAME_MAX,
@@ -46,9 +42,6 @@ import {
   creportSampleSize,
   creportTypeShare,
   creportTypeStage,
-  isChildReportPaid,
-  markChildReportPaid,
-  markChildReportPayReturn,
   readChildAnswers,
   saveChildAnswers,
   CREPORT_MIN_SAMPLE,
@@ -62,32 +55,23 @@ import { cn } from '@/lib/utils';
 
 const TOTAL = CHILD_QUESTIONS.length;
 const PAGE_URL = 'littletale.co.kr/child-report';
-const RETURN_PATH = '/child-report?resume=1';
-const PRICE_LABEL = `₩${REPORT_CHECKOUT_PRODUCT.price.toLocaleString('ko-KR')}`;
+/**
+ * 「아이와 동화 만들기」가 보내는 곳 — 양육 테스트 CTA(`PARENTING_TEST_CTA_PATH`)와 같은 L11 한국어 «마음 듣기» 랜딩.
+ * 방금 아이 기질 카드를 받은 부모에게 이어지는 메시지가 «아이 마음을 묻는 동화»다(ADR-0071).
+ */
+export const CHILD_REPORT_CTA_PATH = '/?lp=k';
 
-type Step = 'intro' | 'quiz' | 'wall' | 'report';
+type Step = 'intro' | 'quiz' | 'report';
 
 const ChildReport = () => {
   useNightChrome();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
-  const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
-  /* 왕복(카카오·토스)에서 돌아왔으면 세션의 답으로 이어 간다 — 열두 장면을 다시 묻지 않는다. */
+  /* 같은 탭에서 다시 열면(책 보고 뒤로 등) 세션의 답으로 리포트를 이어 보여 준다 — 열두 장면을 다시 묻지 않는다. */
   const [answers, setAnswers] = useState<Record<string, ChildAnswer>>(() => readChildAnswers(sessionStorage));
   /* [편집장 결정 1-Y] 아이 이름(별명) — 선택 · 세션에만 · 서버로 안 보낸다(`childReport.ts` 이름 절). */
   const [childName, setChildName] = useState<string>(() => readChildName(sessionStorage));
-  const [paid, setPaid] = useState<boolean>(() => params.has('paid') || isChildReportPaid(sessionStorage));
-  const [step, setStep] = useState<Step>(() => {
-    const done = Object.keys(readChildAnswers(sessionStorage)).length >= TOTAL;
-    if (done && (params.has('paid') || isChildReportPaid(sessionStorage))) return 'report';
-    if (done && params.has('resume')) return 'wall';
-    return 'intro';
-  });
-  const [sheetOpen, setSheetOpen] = useState(false);
-  /* 카카오에서 돌아왔다 — 시트를 묻지 않고 결제창(`quickPayAuto` 표식, 15분 TTL). */
-  const [autoPayKey] = useState(() => (params.has('resume') ? takeQuickPayAuto(sessionStorage, Date.now()) : null));
-  const [resuming, setResuming] = useState(() => autoPayKey === 'report');
+  const [step, setStep] = useState<Step>(() => (Object.keys(readChildAnswers(sessionStorage)).length >= TOTAL ? 'report' : 'intro'));
   const [counts, setCounts] = useState<CreportTypeCounts | null>(null);
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
@@ -101,17 +85,9 @@ const ChildReport = () => {
   }, []);
 
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
-  useEffect(() => { if (resuming) setSheetOpen(true); }, [resuming]);
 
   const answered = Object.keys(answers).length;
-  const result = useMemo(() => (step === 'wall' || step === 'report' ? buildChildResult(answers as ChildAnswers) : null), [step, answers]);
-
-  /* 결제벽에 닿는 순간이 「열두 장면 끝」이다 — 유형도 여기서 센다(변별 게이트는 결제와 무관하다). */
-  useEffect(() => {
-    if (step !== 'wall' || !result) return;
-    void trackFunnel('creport_done');
-    void trackFunnel(creportTypeStage(result.type));
-  }, [step, result]);
+  const result = useMemo(() => (step === 'report' ? buildChildResult(answers as ChildAnswers) : null), [step, answers]);
 
   /* 리포트가 열리면 유형 분포를 한 번 읽는다 — 「참여한 아이 N명 중 같은 유형 X%」. 못 읽으면 그 줄만 비운다. */
   useEffect(() => {
@@ -133,7 +109,12 @@ const ChildReport = () => {
       const next = { ...prev, [q.id]: v };
       saveChildAnswers(sessionStorage, next);
       if (Object.keys(next).length >= TOTAL) {
-        window.setTimeout(() => setStep('wall'), 450);
+        /* 「열두 장면 끝」은 여기서 한 번만 센다 — 같은 탭에서 리포트를 다시 열 때(새로고침·뒤로) 또 쏘지 않게. 유형도 여기서. */
+        if (Object.keys(prev).length < TOTAL) {
+          void trackFunnel('creport_done');
+          void trackFunnel(creportTypeStage(buildChildResult(next as ChildAnswers).type));
+        }
+        window.setTimeout(() => setStep('report'), 450);
       } else {
         const nextQ = CHILD_QUESTIONS.slice(index + 1).find((x) => !(x.id in next)) ?? CHILD_QUESTIONS.find((x) => !(x.id in next));
         if (nextQ) window.setTimeout(() => cardRefs.current[nextQ.id]?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
@@ -142,19 +123,9 @@ const ChildReport = () => {
     });
   }, []);
 
-  const openWall = () => {
-    void trackFunnel('creport_paywall');
-    /* 🔴 결제창으로 떠나기 **전에** 표식을 세운다 — 승인 착지(`/payment/success`)가 책이 아니라 여기로 돌아오게. */
-    markChildReportPayReturn(sessionStorage);
-    setSheetOpen(true);
-  };
-
-  const onPaid = () => {
-    /* mock(토스 키 없음) 경로만 여기로 온다 — 실결제는 `/payment/success` 가 `?paid=1` 로 돌려보낸다. */
-    markChildReportPaid(sessionStorage);
-    setSheetOpen(false);
-    setPaid(true);
-    setStep('report');
+  const goBook = () => {
+    void trackFunnel('creport_cta_clicked');
+    navigate(CHILD_REPORT_CTA_PATH);
   };
 
   const restart = () => {
@@ -193,36 +164,11 @@ const ChildReport = () => {
             </p>
           </section>
         )}
-        {step === 'wall' && result && (
-          <Wall result={result} name={childName} resuming={resuming} onPay={openWall} onRetry={restart} />
-        )}
-        {step === 'report' && result && paid && (
-          <Report result={result} name={childName} counts={counts} onRetry={restart} />
+        {step === 'report' && result && (
+          <Report result={result} name={childName} counts={counts} onBook={goBook} onParentTest={() => navigate('/parenting-test')} onRetry={restart} />
         )}
       </main>
       <Footer />
-      {(step === 'wall' || sheetOpen) && (
-        <CheckoutSheet
-          open={sheetOpen}
-          onOpenChange={(o) => { setSheetOpen(o); if (!o) setResuming(false); }}
-          variant="report"
-          /* 책이 없다 — 시트가 `report` 면 부르지 않지만, 계약상 함수는 넘긴다(null = 책 없음). */
-          resolveStoryId={() => null}
-          /* 카카오 복귀는 방금 어른이 한 로그인이다(`PreviewStory` 의 1분 책과 같은 규율). 처음 열 때는 어른 확인을 받는다. */
-          adultVerifiedInitially={resuming}
-          loginFirst={!user ? {
-            onKakao: async (productKey) => {
-              saveQuickPayAuto(sessionStorage, productKey, Date.now());
-              return startKakaoForQuickPay(RETURN_PATH);
-            },
-            onOtherLogin: () => { navigate(`/login?returnTo=${encodeURIComponent(RETURN_PATH)}`); },
-          } : undefined}
-          autoStartProductKey={autoPayKey === 'report' ? 'report' : null}
-          onAutoStartSettled={() => setResuming(false)}
-          onAlreadyPaid={() => { /* 리포트에는 409 가 없다(서버가 책 경로를 타지 않는다) */ }}
-          onPaid={onPaid}
-        />
-      )}
     </div>
   );
 };
@@ -254,7 +200,7 @@ const Intro = ({ initialName, onStart }: { initialName: string; onStart: (name: 
       <div className="rounded-2xl bg-card p-5 shadow-sm">
         <p className="text-base font-semibold break-keep">받는 것</p>
         <ul className="mt-3 flex flex-col gap-2 text-sm">
-          {['우리 아이 기질 유형 카드 한 장 (저장·공유)', '참여한 아이들 중 같은 유형이 몇 %인지', '오늘 밤 아이에게 그대로 해 볼 한 가지', '24시간 안에 이메일로 받는 맞춤 편지 — 사람이 읽고 써요'].map((t) => (
+          {['우리 아이 기질 유형 카드 한 장 (저장·공유)', '참여한 아이들 중 같은 유형이 몇 %인지', '오늘 밤 아이에게 그대로 해 볼 한 가지', '아이와 함께 만드는, 아이가 주인공인 동화 — 미리보기는 무료예요'].map((t) => (
             <li key={t} className="flex gap-2 break-keep">
               <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
               {t}
@@ -277,7 +223,7 @@ const Intro = ({ initialName, onStart }: { initialName: string; onStart: (name: 
       </label>
       <div className="flex flex-col items-stretch gap-3">
         <Button size="xl" className="w-full font-extrabold" onClick={() => onStart(name)}>2분 만에 알아보기</Button>
-        <p className="text-center text-sm text-muted-foreground break-keep">유형은 무료로 보여 드려요. 리포트 전체는 {PRICE_LABEL.replace('₩', '')}원, 한 번만 내요.</p>
+        <p className="text-center text-sm text-muted-foreground break-keep">전부 무료예요. 가입 없이 바로 결과가 나와요.</p>
       </div>
     </section>
   );
@@ -319,47 +265,11 @@ const QuestionCard = ({
   </article>
 );
 
-/* ───────────────────────────── 결제벽 — 유형은 보여 주고, 리포트는 잠근다 ───────────────────────────── */
+/* ───────────────────────────── 리포트 전체 ───────────────────────────── */
 
-const Wall = ({ result, name, resuming, onPay, onRetry }: { result: ChildResult; name: string; resuming: boolean; onPay: () => void; onRetry: () => void }) => {
-  const { report, title } = result;
-  return (
-    <article className="flex flex-col gap-5" aria-label="우리 아이 유형">
-      <section className="overflow-hidden rounded-3xl bg-card shadow-sm">
-        <img src={report.img} alt="" className="aspect-square w-full object-cover" loading="eager" decoding="async" />
-        <div className="flex flex-col gap-2 p-5">
-          <p className="text-sm font-semibold text-primary">우리 아이 기질 카드</p>
-          <h1 className="text-2xl font-bold leading-tight tracking-tight break-keep sm:text-3xl">{childTopic(name)} {title}</h1>
-          <p className="text-base text-muted-foreground break-keep">{report.blurb}</p>
-        </div>
-      </section>
-      {/* 잠긴 자리 — 무엇이 열리는지 **이름**만 보인다(16P 「무료는 전체의 5%」 프레임을 정직한 수치로). 흐린 가짜 본문을 깔지 않는다. */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-card p-5 shadow-sm" aria-label="리포트에 들어 있는 것">
-        <h2 className="text-base font-semibold break-keep">지금 본 건 리포트의 첫 장이에요 — 다섯 장이 더 잠겨 있어요</h2>
-        {[
-          '두 축 그래프 — 우리 아이가 어디쯤 서 있는지 한 장에',
-          '같은 유형 비율 — 참여한 아이들 중 같은 유형이 몇 %인지 (30명이 모이기 전엔 참여 수만 보여요)',
-          '오늘 밤 한 가지 — 잠들기 전 그대로 해 볼 질문 두 개',
-          '잘 자라고 있는 것과 다음 계단 — 지금 잘하는 것, 다음에 올라갈 것',
-          '맞춤 편지 — 사람이 열두 장면을 읽고 써서 24시간 안에 가입 이메일로',
-        ].map((t) => (
-          <p key={t} className="flex items-start gap-2 text-base break-keep"><Lock aria-hidden className="mt-1 h-4 w-4 shrink-0 text-primary" />{t}</p>
-        ))}
-        <Button size="xl" className="mt-2 w-full font-extrabold" onClick={onPay} disabled={resuming}>
-          {resuming ? '결제 창 여는 중…' : `${PRICE_LABEL.replace('₩', '')}원에 전부 열기`}
-        </Button>
-        <p className="text-center text-sm text-muted-foreground break-keep">구독 아님 · 자동결제 없음 · 리포트는 결제 즉시, 편지는 24시간 안에</p>
-        <p className="text-center text-sm text-muted-foreground break-keep">그림책 한 권 값이에요.</p>
-      </section>
-      <p className="text-center text-xs text-muted-foreground break-keep">임상 검사나 진단이 아니에요. 동화를 만드는 사람들이 아이와 더 잘 지내려고 만든 성향 참고 자료예요.</p>
-      <Button variant="ghost" className="self-center" onClick={onRetry}>처음부터 다시 해 보기</Button>
-    </article>
-  );
-};
-
-/* ───────────────────────────── 리포트 전체 (결제 뒤) ───────────────────────────── */
-
-const Report = ({ result, name, counts, onRetry }: { result: ChildResult; name: string; counts: CreportTypeCounts | null; onRetry: () => void }) => {
+const Report = ({
+  result, name, counts, onBook, onParentTest, onRetry,
+}: { result: ChildResult; name: string; counts: CreportTypeCounts | null; onBook: () => void; onParentTest: () => void; onRetry: () => void }) => {
   const { report, scores, second, edges, title, type } = result;
   const n = counts ? creportSampleSize(counts) : 0;
   const share = counts ? creportTypeShare(type, counts) : null;
@@ -441,7 +351,6 @@ const Report = ({ result, name, counts, onRetry }: { result: ChildResult; name: 
 
   return (
     <article className="flex flex-col gap-5">
-      <p className="text-base font-semibold text-primary break-keep">열렸어요. 오늘 밤 한 가지부터 보세요.</p>
       <section className="overflow-hidden rounded-3xl bg-card shadow-sm" aria-label="우리 아이 유형 카드">
         <div className="relative">
           <img src={report.img} alt="" className="aspect-square w-full object-cover" loading="eager" decoding="async" />
@@ -465,10 +374,11 @@ const Report = ({ result, name, counts, onRetry }: { result: ChildResult; name: 
         </div>
       </section>
 
-      {/* 맞춤 편지 예고 — 사람이 쓴다(P1 손 납품). 약속한 시간을 화면에 그대로 둔다. */}
-      <section className="rounded-2xl border border-primary/40 bg-primary/10 p-5" aria-label="맞춤 편지">
-        <h2 className="text-base font-semibold text-primary break-keep">맞춤 편지는 24시간 안에 가입 이메일로 보내 드려요</h2>
-        <p className="mt-2 text-sm break-keep">열두 장면의 답을 사람이 읽고, 우리 아이에게 맞는 말과 하루 한 가지를 편지로 써요. 못 받으셨으면 아래 문의로 알려 주세요.</p>
+      {/* [ADR-0071] 리포트 → 동화책. 결과 카드 바로 아래 — 가장 높은 자리에 둔다. */}
+      <section className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-5" aria-label="아이와 동화 만들기">
+        <h2 className="text-lg font-semibold break-keep">이번엔 아이 차례예요</h2>
+        <p className="text-base break-keep">아이가 질문에 답하면, 아이가 주인공인 동화책이 만들어져요. 한국어로도, 영어로도. 미리보기는 무료예요.</p>
+        <Button size="xl" className="w-full font-extrabold" onClick={onBook}><BookOpen aria-hidden />아이와 동화 만들기</Button>
       </section>
 
       <section className="rounded-2xl border border-primary/40 bg-card p-5 shadow-sm">
@@ -511,6 +421,13 @@ const Report = ({ result, name, counts, onRetry }: { result: ChildResult; name: 
 
       <FitTap />
 
+      <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label="엄마 유형도 알아보기">
+        <p className="text-base font-semibold break-keep">엄마는 어떤 편일까요?</p>
+        <p className="text-sm text-muted-foreground break-keep">열두 장면 · 2분. 아이 유형과 나란히 놓고 보세요.</p>
+        <Button variant="outline" className="min-h-11 w-full" onClick={onParentTest}>엄마 유형도 알아보기</Button>
+      </section>
+
+      <p className="text-center text-xs text-muted-foreground break-keep">임상 검사나 진단이 아니에요. 동화를 만드는 사람들이 아이와 더 잘 지내려고 만든 성향 참고 자료예요.</p>
       <Button variant="ghost" className="self-center" onClick={onRetry}>다른 아이로 다시 해 보기</Button>
     </article>
   );

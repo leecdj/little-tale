@@ -350,9 +350,11 @@ export const STAGE_LABEL: Record<string, string> = {
   /* [2026-10-20 · ADR-0070] `/child-report` 기질 리포트 스모크 — 별도 깔때기(랜딩 차례에 끼우지 않는다). 판정 = 결제/봄. */
   creport_view: '기질 리포트 봄',
   creport_started: '기질 리포트 첫 장면 답함',
-  creport_done: '기질 리포트 열두 장면 끝(결제벽)',
-  creport_paywall: '기질 리포트 결제 시트 열림',
-  creport_paid: '기질 리포트 결제·열림',
+  creport_done: '기질 리포트 열두 장면 끝',
+  creport_paywall: '기질 리포트 결제 시트 열림(P1 기간)',
+  creport_paid: '기질 리포트 결제·열림(P1 기간)',
+  /* [ADR-0071] 무료 리드 마그넷 → 책. */
+  creport_cta_clicked: '기질 리포트 → 동화 만들기 누름',
   creport_type_explorer: '아이 유형: 씩씩한 탐험가',
   creport_type_pioneer: '아이 유형: 조용한 개척가',
   creport_type_artist: '아이 유형: 마음 가득 예술가',
