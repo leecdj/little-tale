@@ -177,9 +177,10 @@ const WINDOW_LG = 4;
  *    (그 언어만 돈다 · 스위치 없음 · 자동 교대 없음). 영어 랜딩(`/`)은 부모 화면이 한국어,
  *    **책은 영어**로 정해져 있어서 언어 스위치가 뜨면 안 된다 — 고를 것이 아닌데 고르라고 묻게 된다.
  * ⚠️ 기본값은 종전 그대로(`'ko'` + 스위치 + 교대)라 **기존 호출부 동작은 안 바뀐다.**
- *    지금 호출부는 `EnglishLanding` 한 곳뿐이다(2026-10-15 grep 전수).
+ * [2026-10-21] `autoSwitch` 추가 — L11 한국어 랜딩(`QuestHome` `koreanLp`)은 스위치는 두되 **자동 교대는 끈다**
+ *    (한국어 부모가 보는 도중 영어로 바뀌면 «한국어 기본» 약속이 깨진다). 호출부 둘: `EnglishLanding`(fixedLang='en') · `QuestHome`(autoSwitch=false).
  */
-export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
+export const ChatStageDemo = ({ fixedLang, autoSwitch = !fixedLang }: { fixedLang?: DemoLang; autoSwitch?: boolean } = {}) => {
   const { ref, inView } = useInViewOnce<HTMLDivElement>();
   const [lang, setLang] = useState<DemoLang>(fixedLang ?? 'ko');
   const [q, setQ] = useState(0);
@@ -228,12 +229,12 @@ export const ChatStageDemo = ({ fixedLang }: { fixedLang?: DemoLang } = {}) => {
       window.setTimeout(() => {
         const next = (q + 1) % SCRIPT[lang].length;
         /* 한 바퀴(Q2→Q3)가 끝나면 언어를 갈아 끼운다 — 폰 카드 시연·부록 시연과 같은 규율. */
-        if (next === 0 && !fixedLang) setLang((l) => (l === 'ko' ? 'en' : 'ko'));
+        if (next === 0 && autoSwitch) setLang((l) => (l === 'ko' ? 'en' : 'ko'));
         setQ(next);
       }, t + HOLD_MS),
     );
     return clear;
-  }, [inView, reduced, q, lang, restart, fixedLang]);
+  }, [inView, reduced, q, lang, restart, autoSwitch]);
 
   const onSwitchLang = (next: DemoLang) => {
     /* 🔴 [검수 지적] 같은 언어를 다시 눌러도 `setPicked(null)` 이 먼저 돌아 **고른 것이 날아갔다**.

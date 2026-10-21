@@ -77,3 +77,11 @@ test("메타 켬·끔 자동 기록 — 기록 없으면 처음, 마지막 기�
   const log = [{ at: "2026-10-13T01:00:00Z", kind: "ad_on", target: "t6a" }, { at: "2026-10-12T01:00:00Z", kind: "ad_off", target: "t6a" }, { at: "2026-10-13T02:00:00Z", kind: "ad_on", target: "t9a" }];
   assert.deepEqual(statusChanges(cols, log), [{ target: "t6a", kind: "ad_off", first: false }]);
 });
+
+test("[2026-10-21 결정 1-A] ?lp=k 는 L11 — 이름에 L이 없어도 링크로 정해지고, 지금도 L11 로 간다", async () => {
+  const { landingOf, liveLandingOf, LANDING_VERSIONS } = await import("./adTests.ts");
+  const info = { format: "video" as const, thumb: null, headline: null, body: null, link: null, lp: "k", status: "ACTIVE", created: null };
+  assert.equal(landingOf(null, info, "t12p"), "L11");
+  assert.equal(liveLandingOf(info), "L11");
+  assert.ok(LANDING_VERSIONS.some((v) => v.id === "L11" && v.lp === "k"), "랜딩 목록에 L11 없음");
+});

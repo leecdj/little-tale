@@ -1792,3 +1792,7 @@
   .qh-page .qh-l10-flow > [data-seen="how"]     { order: 6; }
   .qh-page .qh-l10-flow > [data-seen="samples"] { order: 7; }
 }
+
+/* [2026-10-21 L11] «영어로도» 칸 — 책 한 권만 가운데. 표지 크기는 .qh-books 그대로. */
+.qh-page .qh-l11-en .qh-books-one { justify-content: center; }
+.qh-page .qh-l11-en .qh-books-one button { max-width: 200px; }

@@ -47,11 +47,12 @@ import {
 import { cn } from '@/lib/utils';
 
 /**
- * 체험 CTA가 보내는 곳. 🔴 **`?lp=a` = 옛 가치 랜딩(L7 — 잔소리 대신, 아이가 주인공인 동화로 · 대화 카드)**.
+ * 체험 CTA가 보내는 곳. [2026-10-21 편집장 결정 1-A] **`?lp=k` = L11 한국어 «마음 듣기» 랜딩**(L7 골격 + 챗 시연 + 대화 카드 + «영어로도» 한 칸).
+ * 그 전(결정 2-A, 2026-10-18)은 `?lp=a`(L7)였다 — L7 에는 살아 있는 시연이 없어 «아이가 직접 만든다»가 안 보였다.
  * 기본 랜딩(L10)은 엄마표 영어 메시지라, 방금 아이 마음 듣기 카드를 받은 엄마가 영어 랜딩에 떨어지면 메시지가 끊긴다.
  * **편집장 결정 2-A(2026-10-18)** — 영어 메인(L10)은 기각. 되돌리기 쉬움(이 한 줄).
  */
-export const PARENTING_TEST_CTA_PATH = '/?lp=a';
+export const PARENTING_TEST_CTA_PATH = '/?lp=k';
 
 const TOTAL = PARENTING_QUESTIONS.length;
 const PAGE_URL = 'littletale.co.kr/parenting-test';

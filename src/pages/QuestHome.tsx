@@ -24,7 +24,8 @@ import { trackFunnel, captureFunnelSource, experimentArm } from '@/lib/funnelCli
 import { warmChildPhotoGpu } from '@/lib/childPhotoBase';
 import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
-import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_KO_ENGLISH, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
+import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_KO_ENGLISH, QUEST_COPY_KO_LISTEN, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
+import { ChatStageDemo } from '@/components/ChatStageDemo';
 import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
 import { landingCtaFace, landingPriceFace, type LandingPriceFace } from "@/lib/freeBook";
 import { readLandingVariant, type LandingVariant } from '@/lib/landingVariant';
@@ -185,6 +186,8 @@ export default function QuestHome() {
   const [faqAll, setFaqAll] = useState(false);
 
   const englishLp = variant === 'english' && lang === 'ko';
+  /* [2026-10-21 결정 1-A] L11 한국어 «마음 듣기» 랜딩(`?lp=k`) — L7 골격에 챗 시연 + «영어로도» 한 칸을 더한다. */
+  const koreanLp = variant === 'korean' && lang === 'ko';
 
   const [stickyAway, setStickyAway] = useState(false);
   useEffect(() => {
@@ -251,8 +254,8 @@ export default function QuestHome() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [englishLp]);
-  const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : QUEST_COPY[lang];
+  }, [englishLp, koreanLp]);
+  const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : koreanLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_LISTEN } : QUEST_COPY[lang];
 
   /**
    * 🔴 [2026-10-15 · T5] **무료 한 권을 이미 쓴 부모인가** — 가격 절 한 곳만 쓴다.
@@ -562,13 +565,29 @@ export default function QuestHome() {
           </div>
         </section>
 
+        {koreanLp && (
+          /* [2026-10-21 결정 1-A] L11 — 히어로 바로 뒤에 살아 있는 챗 시연(한국어 기본 · 언어 스위치 켜 둠, 2-A).
+             L10 과 같은 자리·같은 상자(`qh-l10-demosec`/`qh-l10-demo`)라 테스트가 같은 자[尺]로 센다.
+             🔴 `data-seen` 을 달지 않는다 — 관찰자가 `landing_seen_<값>` 을 쏘는데 서버 허용목록에 없는 단계는 400 으로 버려진다
+                (검수 1차 심각 · `EnglishLanding` 시연 칸과 같은 처리). 시연 노출은 `landing_seen_samples`(바로 다음 칸)로 근사한다.
+             `autoSwitch={false}` — 기본 시연은 한 바퀴 뒤 ko→en 자동 교대인데, 한국어 부모가 보는 도중 영어로 바뀌면
+             «한국어 기본» 약속이 깨진다. 스위치는 손으로만. */
+          <section className="qh-sec qh-l10s qh-l10-demosec">
+            <div className="qh-wrap">
+              <h2 className="qh-h2">{lines(QUEST_COPY_KO_LISTEN.demoTitle)}</h2>
+              <div className="qh-l10-demo"><ChatStageDemo autoSwitch={false} /></div>
+              <p className="qh-mini">{QUEST_COPY_KO_LISTEN.demoNote}</p>
+            </div>
+          </section>
+        )}
+
         <section className="qh-sec qh-sky qh-sky-1" data-seen="samples">
           <div className="qh-wrap">
             <h2 className="qh-h2">{c.samplesTitle}</h2>
             <p className="qh-body">{c.samplesSub}</p>
             <div className="qh-books">
               {/* [2026-10-12 편집장] «성 꼭대기의 아기 별»(magic-s3B)은 맨 오른쪽 끝으로. */}
-              {(englishLp ? [...SAMPLE_BOOKS.slice(0, 3)].sort((x, y) => Number(y.language === 'en') - Number(x.language === 'en')) : [...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id !== 'magic-s3B'), ...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id === 'magic-s3B')]).map((b) => (
+              {(englishLp ? [...SAMPLE_BOOKS.slice(0, 3)].sort((x, y) => Number(y.language === 'en') - Number(x.language === 'en')) : koreanLp ? [...SAMPLE_BOOKS.filter((b) => b.language === 'ko' && b.id !== 'magic-s3B'), ...SAMPLE_BOOKS.filter((b) => b.language === 'ko' && b.id === 'magic-s3B')] : [...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id !== 'magic-s3B'), ...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id === 'magic-s3B')]).map((b) => (
                 <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={c.sampleOpen(b.title)}>
                   <img src={b.coverThumbUrl} alt="" />
                   {/* 다른 언어 샘플은 제목 대신 «영어로도 만들 수 있어요» — 한국어 화면에 영어 제목이 튀지 않게. */}
@@ -636,6 +655,28 @@ export default function QuestHome() {
             </div>
           </div>
         </section>
+
+        {koreanLp && (() => {
+          /* [2026-10-21 결정 2-A] «영어로도» 한 칸 — 영어 샘플 한 권만. 영어를 찾아온 엄마는 ?lp=e(L10)가 따로 맡는다. */
+          const enBook = SAMPLE_BOOKS.find((b) => b.id === QUEST_COPY_KO_LISTEN.enSample);
+          return (
+            <section className="qh-sec qh-sky qh-sky-2 qh-l11-en">
+              <div className="qh-wrap">
+                <h2 className="qh-h2">{lines(QUEST_COPY_KO_LISTEN.enTitle)}</h2>
+                <p className="qh-body">{lines(QUEST_COPY_KO_LISTEN.enBody)}</p>
+                {enBook && (
+                  <div className="qh-books qh-books-one">
+                    <button type="button" onClick={(e) => openSample(enBook, e.currentTarget)} aria-label={c.sampleOpen(enBook.title)}>
+                      <img src={enBook.coverThumbUrl} alt="" loading="lazy" />
+                      <span lang="en">{enBook.title}</span>
+                    </button>
+                  </div>
+                )}
+                <p className="qh-mini">{QUEST_COPY_KO_LISTEN.enSampleCap}</p>
+              </div>
+            </section>
+          );
+        })()}
 
         {!englishLp && waysSection}
 

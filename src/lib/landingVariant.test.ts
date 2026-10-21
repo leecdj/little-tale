@@ -23,3 +23,12 @@ test("?lp=a는 옛 가치 랜딩 — 사이트 안에서 오가면 유지, 밖�
   R(); assert.equal(readLandingVariant("", O + "/preview/x", O), "base", "책 보고 돌아옴");
   R(); assert.equal(readLandingVariant("", "", O), "english", "주소 직접 입력");
 });
+
+test("[L11] ?lp=k 는 한국어 마음 듣기 랜딩 — 사이트 안에서 오가면 유지, 밖에서 들어오면 기본으로", () => {
+  store.clear(); R();
+  assert.equal(readLandingVariant("?lp=k&src=t12p", "", O), "korean");
+  assert.equal(readLandingVariant("", "", O), "korean", "같은 로드 안 화면 이동");
+  R(); assert.equal(readLandingVariant("", O + "/preview/x", O), "korean", "책 보고 돌아옴");
+  R(); assert.equal(readLandingVariant("", "", O), "english", "주소 직접 입력");
+  R(); assert.equal(readLandingVariant("?lp=a", "", O), "base", "k 뒤에 a 로 오면 a");
+});

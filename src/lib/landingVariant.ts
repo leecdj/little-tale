@@ -8,7 +8,11 @@
  * - 한 번 들어오면 그 탭이 닫힐 때까지 같은 판(sessionStorage) — 만들기 중에 메시지가 바뀌지 않게.
  * - 꼬리표 없는 손님·기존 광고는 지금 랜딩(L7) 그대로.
  */
-export type LandingVariant = 'base' | 'english';
+/**
+ * [2026-10-21 편집장 결정 1-A·2-A·3-A] `korean` = L11 한국어 «마음 듣기» 랜딩(`?lp=k`) — 양육 테스트(/parenting-test)의 착지.
+ * L7 골격 + 챗 시연(한국어·토글) + «영어로도» 한 칸. 기본(`/`)은 그대로 L10(3-A) — L11 은 꼬리표로만 열린다.
+ */
+export type LandingVariant = 'base' | 'english' | 'korean';
 
 const KEY = 'lt_lp';
 /** 이번 페이지 로드에서 정한 판 — 사이트 안 화면 이동(새로고침 없음)은 `document.referrer`가 처음 들어온 곳 그대로라 다시 판정하지 않는다. */
@@ -29,6 +33,10 @@ export function readLandingVariant(
     try { sessionStorage.setItem(KEY, 'base'); } catch { /* 저장 못 해도 이번 화면은 옛 판 */ }
     return (decided = 'base');
   }
+  if (v === 'k') {
+    try { sessionStorage.setItem(KEY, 'korean'); } catch { /* 저장 못 해도 이번 화면은 L11 */ }
+    return (decided = 'korean');
+  }
   if (v === 'e') {
     try { sessionStorage.removeItem(KEY); } catch { /* 없음 */ }
     return (decided = 'english');
@@ -39,6 +47,9 @@ export function readLandingVariant(
     try { sessionStorage.removeItem(KEY); } catch { /* 없음 */ }
     return (decided = 'english');
   }
-  try { if (sessionStorage.getItem(KEY) === 'base') return (decided = 'base'); } catch { /* 없음 */ }
+  try {
+    const kept = sessionStorage.getItem(KEY);
+    if (kept === 'base' || kept === 'korean') return (decided = kept);
+  } catch { /* 없음 */ }
   return (decided = 'english');
 }
