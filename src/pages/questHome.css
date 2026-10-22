@@ -1892,3 +1892,21 @@
   .qh-story-screen { padding: 24px; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .qh-story-choice { transition: none; } }
+
+/* [2026-10-22 견본 3 회신 L1-B] «요즘 우리 아이가 이러는 순간이 있나요?» — 폰은 넘기는 큰 카드, 데스크탑은 3열. */
+.qh-moments-eb { margin: 0 0 6px; font-size: 14px; color: var(--qh-gold2); }
+/* 제목이 가운데로 가는 폭(아래 .qh-page .qh-sec .qh-h2 규칙과 같은 문턱)에서는 머리말도 가운데. */
+@media (min-width: 768px) { .qh-page .qh-moments-eb { text-align: center; } }
+.qh-moments { display: grid; grid-auto-flow: column; grid-auto-columns: 82%; gap: 12px; margin-top: 18px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+.qh-moments::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) { .qh-moments { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; } }
+.qh-moment { scroll-snap-align: start; border: 0; padding: 0; background: var(--qh-night2); border-radius: 18px; overflow: hidden; text-align: left; color: var(--qh-ink); cursor: pointer; display: flex; flex-direction: column; }
+.qh-moment img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.qh-moment-in { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 16px; }
+.qh-moment-in small { font-size: 12.5px; color: var(--qh-gold2); letter-spacing: .02em; }
+.qh-moment-in b { font-family: var(--qh-display); font-weight: 400; font-size: 20px; line-height: 1.3; word-break: keep-all; margin-bottom: 6px; }
+.qh-moment-in em { font-style: normal; font-size: 15px; line-height: 1.5; color: var(--qh-mute); word-break: keep-all; }
+.qh-moment-chip { align-self: flex-start; margin-top: 10px; font-style: normal; font-size: 13px; font-weight: 700; color: #1d1a2c; background: var(--qh-gold); border-radius: 999px; padding: 2px 12px; }
+.qh-moment:focus-visible { outline: 2px solid var(--qh-gold2); outline-offset: 2px; }
+/* [견본 3] 우리 아이 책장 — 판(나무) 없이 은은한 바탕 위에 책만. */
+.qh-shelf { background: linear-gradient(180deg, #ffffff0a, #ffffff04); border-radius: 20px; padding: 18px 16px 16px; margin-top: 18px; }

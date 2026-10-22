@@ -388,3 +388,19 @@ export const QUEST_COPY_KO_ENGLISH = {
   demoGloss: '너도 우는 친구를 위로해 준 적 있어?',
   demoA: ['응! 하린이가 넘어져서 울 때', '옆에서 괜찮냐고 물어봤어!'],
 } as const;
+
+/**
+ * [2026-10-22 견본 3 회신 L1-B · P5-A] 한국어 기본 랜딩(L17) 전용 두 칸 — 영어 직판(`QUEST_COPY_EN_DIRECT`)은 옛 6주제·완성된 책 칸 그대로라 따로 둔다.
+ *  - 6주제 칸 → «요즘 우리 아이가 이러는 순간이 있나요?» 넘기는 카드. 카드 한 장 = 순간(`THEME_MOMENT`) · 이야기 한 줄(`THEME_STORY_LINE`) · 테마 이름 칩.
+ *  - 완성된 책 칸 → «한 권씩 쌓이는 우리 아이 책장».
+ */
+export const QUEST_COPY_KO_MOMENTS = {
+  momentsEyebrow: '말로 열 번보다, 동화 한 번',
+  momentsTitle: ['요즘 우리 아이가', '이러는 순간이 있나요?'],
+  momentsSub: '그 순간에 맞는 이야기를 눌러 보세요. 그 주제로 바로 시작해요.',
+  momentLabel: '요즘 이런 순간',
+  momentStoryLabel: '이런 이야기예요',
+  /** [견본 3 · 패널 P5-A] 완성된 책 칸 → «한 권씩 쌓이는 우리 아이 책장»(비교를 «지난번의 우리 아이»로). 표지는 그대로 눌러 넘겨 본다. */
+  shelfTitle: ['한 권씩 쌓이는', '우리 아이 책장'],
+  shelfSub: '아이가 고른 이야기가 한 권씩 쌓여요. 표지를 누르면 책을 넘겨 볼 수 있어요.',
+};

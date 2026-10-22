@@ -12,11 +12,24 @@ export type StoryThemeValue = 'adventure' | 'magic' | 'friendship' | 'family' | 
 
 export const THEME_STORY_LINE: Readonly<Record<StoryThemeValue, string>> = {
   adventure: '처음 가 보는 길을, 무서워도 한 걸음씩 끝까지 가 보는 이야기',
-  magic: '마법 숲 친구의 마음을 알아주고 도와주는 이야기',
+  magic: '숲속 친구의 속상한 마음을 알아주고, 마법으로 도와주는 이야기',
   friendship: '친구와 같이 놀며, 나눠 쓰면 더 즐겁다는 걸 알게 되는 이야기',
-  family: '가족과 함께하며, 사랑한다는 말을 전하는 이야기',
+  family: '온 가족이 함께하며, 사랑한다는 말을 전하는 이야기',
   growth: '잘 안 되던 일을 몇 번이고 다시 해 보다가, 끝내 해내는 이야기',
   nature: '숲과 시냇가의 작은 동물들을 만나, 아껴 주고 도와주는 이야기',
+};
+
+/**
+ * [2026-10-22 견본 3 회신 L1-B] 랜딩 «요즘 우리 아이가 이러는 순간이 있나요?» 카드의 «순간» — 아이가 하는 행동 그대로.
+ * 탓하는 말(«자꾸»)은 쓰지 않는다. 이야기 한 줄(`THEME_STORY_LINE`)·테마 이름과 같은 말을 되풀이하지 않는다(옛 «망설일 때 / 겁나도 해 보는 용기» 중복).
+ */
+export const THEME_MOMENT: Readonly<Record<StoryThemeValue, string>> = {
+  adventure: '처음 가는 곳에선 엄마 뒤로 숨어요',
+  magic: '친구가 울면 왜 우는지 몰라 멀뚱히 봐요',
+  friendship: '내 거야! 하고 장난감을 꼭 쥐어요',
+  family: '사랑해 하면 쑥스러워 도망가요',
+  growth: '한 번 안 되면 안 해! 하고 내려놔요',
+  nature: '작은 벌레를 보면 무서워하거나 꾹 눌러 봐요',
 };
 
 /** 버튼·제목에 쓰는 짧은 이름(`STORY_THEMES` 의 label 과 같은 말). */

@@ -25,7 +25,7 @@ import { takeQuestHandoff } from '@/lib/questHandoff';
 import { warmChildPhotoGpu } from '@/lib/childPhotoBase';
 import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
-import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_EN_DIRECT, QUEST_COPY_KO_DIRECT, QUEST_COPY_KO_ENGLISH, QUEST_COPY_KO_LISTEN, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
+import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_EN_DIRECT, QUEST_COPY_KO_DIRECT, QUEST_COPY_KO_ENGLISH, QUEST_COPY_KO_LISTEN, QUEST_COPY_KO_MOMENTS, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
 import { StoryCardDemo } from '@/components/StoryCardDemo';
 import { ChatStageDemo } from '@/components/ChatStageDemo';
 import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
@@ -34,6 +34,7 @@ import { readLandingVariant, type LandingVariant } from '@/lib/landingVariant';
 import { EnglishLanding } from '@/pages/EnglishLanding';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
 import { STORY_THEMES } from '@/lib/storyThemes';
+import { THEME_MOMENT, THEME_SHORT, THEME_STORY_LINE, type StoryThemeValue } from '@/lib/themeStoryLines';
 import { cn } from '@/lib/utils';
 import './questHome.css';
 
@@ -258,6 +259,8 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
   /* [2026-10-21 편집장 «영어도 바뀐 페이지 기준으로»] 직접 판(L16)은 `/en` 에서도 같은 칸·같은 순서 — 문구만 영어판(`QUEST_COPY_EN_DIRECT`). */
   const directLp = baseLp;
   const D = lang === 'en' ? QUEST_COPY_EN_DIRECT : QUEST_COPY_KO_DIRECT;
+  /** [견본 3] 완성된 책 칸을 «우리 아이 책장»으로 그리는 판 — 한국어 기본 랜딩만(영어·L10·L11 은 그대로). */
+  const shelfLp = directLp && lang === 'ko';
   const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : koreanLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_LISTEN } : directLp ? { ...QUEST_COPY[lang], ...D } : QUEST_COPY[lang];
 
   /**
@@ -638,8 +641,37 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
           </section>
         )}
 
-        {directLp && (
-          /* [G3-A · L15] 무엇을 배우나 — 퀘스트 ★1 과 같은 6주제 그림·말. 누르면 그 주제를 고른 채 ★2(주인공)부터. */
+        {directLp && lang === 'ko' && (
+          /* [2026-10-22 견본 3 회신 L1-B] 6주제 칸 → «요즘 우리 아이가 이러는 순간이 있나요?» 넘기는 카드(폰) · 3열(데스크탑).
+             카드 한 장 = 순간 · 이야기 한 줄 · 테마 이름 칩. 누르면 그 주제를 고른 채 ★2(주인공)부터 — 옛 6주제 칸과 같은 동작. */
+          <section className="qh-sec qh-sky qh-sky-1 qh-moments-sec">
+            <div className="qh-wrap">
+              <p className="qh-moments-eb">{QUEST_COPY_KO_MOMENTS.momentsEyebrow}</p>
+              <h2 className="qh-h2">{lines(QUEST_COPY_KO_MOMENTS.momentsTitle)}</h2>
+              <p className="qh-body">{QUEST_COPY_KO_MOMENTS.momentsSub}</p>
+              <div className="qh-moments">
+                {STORY_THEMES.map((t) => {
+                  const v = t.value as StoryThemeValue;
+                  return (
+                    <button key={t.value} type="button" className="qh-moment" onClick={() => openThemeQuest(t.value)}>
+                      <img src={t.image} alt="" loading="lazy" decoding="async" />
+                      <span className="qh-moment-in">
+                        <small>{QUEST_COPY_KO_MOMENTS.momentLabel}</small>
+                        <b>{THEME_MOMENT[v]}</b>
+                        <small>{QUEST_COPY_KO_MOMENTS.momentStoryLabel}</small>
+                        <em>{THEME_STORY_LINE[v]}</em>
+                        <i className="qh-moment-chip">{THEME_SHORT[v]}</i>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {directLp && lang !== 'ko' && (
+          /* [G3-A · L15] 무엇을 배우나 — 퀘스트 ★1 과 같은 6주제 그림·말. 누르면 그 주제를 고른 채 ★2(주인공)부터. 영어 랜딩은 이 칸 그대로. */
           <section className="qh-sec qh-sky qh-sky-1 qh-themes-sec">
             <div className="qh-wrap">
               <h2 className="qh-h2">{lines(D.themesTitle)}</h2>
@@ -686,9 +718,19 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
 
         <section className="qh-sec qh-sky qh-sky-1" data-seen="samples">
           <div className="qh-wrap">
-            <h2 className="qh-h2">{c.samplesTitle}</h2>
-            <p className="qh-body">{c.samplesSub}</p>
-            <div className="qh-books">
+            {/* [견본 3 · P5-A] 한국어 기본 랜딩은 «한 권씩 쌓이는 우리 아이 책장» — 같은 표지·같은 동작, 틀만 책장(나무 판 없음 — 편집장 회신). */}
+            {shelfLp ? (
+              <>
+                <h2 className="qh-h2">{lines(QUEST_COPY_KO_MOMENTS.shelfTitle)}</h2>
+                <p className="qh-body">{QUEST_COPY_KO_MOMENTS.shelfSub}</p>
+              </>
+            ) : (
+              <>
+                <h2 className="qh-h2">{c.samplesTitle}</h2>
+                <p className="qh-body">{c.samplesSub}</p>
+              </>
+            )}
+            <div className={cn('qh-books', shelfLp && 'qh-shelf')}>
               {/* [2026-10-12 편집장] «성 꼭대기의 아기 별»(magic-s3B)은 맨 오른쪽 끝으로. */}
               {(englishLp ? [...SAMPLE_BOOKS.slice(0, 3)].sort((x, y) => Number(y.language === 'en') - Number(x.language === 'en')) : koreanLp ? [...SAMPLE_BOOKS.filter((b) => b.language === 'ko' && b.id !== 'magic-s3B'), ...SAMPLE_BOOKS.filter((b) => b.language === 'ko' && b.id === 'magic-s3B')] : [...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id !== 'magic-s3B'), ...SAMPLE_BOOKS.slice(0, 3).filter((b) => b.id === 'magic-s3B')]).map((b) => (
                 <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={c.sampleOpen(b.title)}>
