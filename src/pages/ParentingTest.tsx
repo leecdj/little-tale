@@ -170,7 +170,7 @@ export default ParentingTest;
 const Intro = ({ onStart }: { onStart: () => void }) => (
   <section className="flex flex-col gap-7">
     <header className="flex flex-col gap-3">
-      <p className="text-sm font-semibold text-primary">엄마 · 2분 · 무료</p>
+      <p className="text-sm font-semibold text-primary">2분 · 무료</p>
       {/* [2026-10-22 첫 화면 문구 회신 양육-B] 기질과 짝 제목 · 둘째 줄 = 받는 것. 광고 첫 줄도 이 문장. */}
       <h1 className="text-3xl font-bold leading-tight tracking-tight break-keep sm:text-4xl">
         나는 어떤 엄마일까?
@@ -190,9 +190,9 @@ const Intro = ({ onStart }: { onStart: () => void }) => (
 
     <div className="rounded-2xl bg-card p-5 shadow-sm">
       <p className="text-base font-semibold break-keep">2분 뒤에 받는 것</p>
-      {/* 결과 화면 순서와 같은 세 줄. */}
+      {/* 결과 화면 순서와 같은 두 줄. [2026-10-22 편집장] 동화·무료 줄은 첫 화면에서 뺐다 — 시작 전에 상품이 보이면 광고로 읽힌다. 동화는 결과의 «오늘 밤» 칸에서 나온다. */}
       <ul className="mt-3 flex flex-col gap-2 text-sm">
-        {['나의 대화 습관 한 줄과 이미 잘하고 있는 것', '오늘 밤 아이 마음을 여는 질문', '그 질문이 자연스럽게 나오는 우리 아이 동화 (첫 권은 끝까지 무료)'].map((t) => (
+        {['나의 대화 습관 한 줄과 이미 잘하고 있는 것', '오늘 밤 아이 마음을 여는 질문'].map((t) => (
           <li key={t} className="flex gap-2 break-keep">
             <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
             {t}

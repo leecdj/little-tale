@@ -197,9 +197,9 @@ const Intro = ({ initialName, onStart }: { initialName: string; onStart: (name: 
       </ul>
       <div className="rounded-2xl bg-card p-5 shadow-sm">
         <p className="text-base font-semibold break-keep">2분 뒤에 받는 것</p>
-        {/* 결과 화면 순서와 같은 세 줄. */}
+        {/* 결과 화면 순서와 같은 두 줄. [2026-10-22 편집장] 동화·무료 줄은 첫 화면에서 뺐다 — 시작 전에 상품이 보이면 광고로 읽힌다. 동화는 결과의 «오늘 밤» 칸에서 나온다. */}
         <ul className="mt-3 flex flex-col gap-2 text-sm">
-          {['우리 아이는 어떤 아이인지 한 줄과 키워드', '지금 키워 주면 좋은 마음 하나', '아이가 주인공인 동화 + 다 읽고 물어볼 질문 (첫 권은 끝까지 무료)'].map((t) => (
+          {['우리 아이는 어떤 아이인지 한 줄과 키워드', '지금 키워 주면 좋은 마음 하나'].map((t) => (
             <li key={t} className="flex gap-2 break-keep">
               <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
               {t}
