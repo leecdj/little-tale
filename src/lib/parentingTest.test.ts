@@ -33,6 +33,7 @@ import {
   type ParentingAnswers,
   type ParentingAxis,
 } from './parentingTest.ts';
+import { askNames } from './childReport.ts';
 
 /**
  * 축마다 「오른쪽 극을 고른 장면 수」로 답을 만든다 — 장면 순서대로 앞의 n 개가 오른쪽.
@@ -149,24 +150,33 @@ test('극 비율 — 1→0% · 3→50% · 5→100%', () => {
   assert.equal(polePercent(3.4), 60);
 });
 
-test('유형 네 개 모두 카드 문안이 있고, 오늘 밤 질문은 둘, 유형 그림 파일이 실재한다', () => {
+test('유형 네 개 모두 카드 문안이 있고, 오늘 밤 이음매가 차 있고, 유형 그림 파일이 실재한다', () => {
   for (const t of PARENTING_TYPES) {
     const r = PARENTING_REPORTS[t];
-    assert.ok(r.label && r.headline && r.blurb && r.strength && r.practice && r.bridge, `${t} 빈 칸`);
-    assert.ok(r.headline.includes(r.label), `${t} 한 줄에 유형 이름이 없다 — 카드 제목이 「따뜻한」을 끼울 자리가 없다`);
-    assert.equal(r.tonight.questions.length, 2);
-    for (const q of r.tonight.questions) assert.ok(q.endsWith('?'), `${t} 질문이 물음표로 안 끝난다: ${q}`);
+    assert.ok(r.label && r.headline && r.blurb && r.strength && r.practice && r.good && r.next, `${t} 빈 칸`);
+    /* [v2] 카드 제목은 «~편이에요» — «~엄마»로 부르지 않는다. */
+    assert.ok(r.headline.endsWith('편이에요'), `${t} 제목이 «~편이에요»가 아니다: ${r.headline}`);
+    assert.ok(r.tonight.why.length > 10 && r.tonight.hear.length > 5, `${t} 이음매 빈 칸`);
+    for (const name of ['서아', '민준', '']) {
+      const n = askNames(name);
+      for (const q of [r.tonight.askBook(n), r.tonight.askChild(n)]) {
+        assert.ok(q.endsWith('?'), `${t} 질문이 물음표로 안 끝난다: ${q}`);
+        assert.ok(!q.includes('undefined'), `${t} 이름 자리가 비었다: ${q}`);
+      }
+    }
     assert.equal(r.img, `/assets/parenting-test/type-${t}.webp`);
     assert.ok(existsSync(`public${r.img}`), `${r.img} 파일 없음`);
   }
 });
 
 test('🔴 문안 계약 — 부정 꼬리표·백분위·심리 진단 약속·과학적 근거 주장·괄호 인용이 없다', () => {
-  const banned = ['헬리콥터', '방임', '상위', '%', '하위', '진단해', '검증', '심리를', '연구에 따르면', '과학적', '전문가가', '「', '」', '『', '』'];
+  /* [견본 3 회신] « » 도 쓰지 않는다 — 인용은 화면의 인용 상자로(편집장 «quote 로 대신»). */
+  const banned = ['헬리콥터', '방임', '상위', '%', '하위', '진단해', '검증', '심리를', '연구에 따르면', '과학적', '전문가가', '「', '」', '『', '』', '«', '»'];
   const texts: string[] = [];
   for (const t of PARENTING_TYPES) {
     const r = PARENTING_REPORTS[t];
-    texts.push(r.label, r.headline, r.blurb, r.strength, r.practice, r.tonight.lead, ...r.tonight.questions, r.bridge);
+    const n = askNames('서아');
+    texts.push(r.label, r.headline, r.blurb, r.strength, r.practice, r.good, r.next, r.tonight.why, r.tonight.hear, r.tonight.askBook(n), r.tonight.askChild(n));
   }
   for (const q of PARENTING_QUESTIONS) {
     texts.push(q.scene);
@@ -245,6 +255,5 @@ test('[PR2 #4·#7] 고른 답 다시 보기 · 유형마다 이어 줄 동화 �
   assert.ok(qs.every((x) => x.scene.length > 3 && x.choice.length > 3));
   for (const r of Object.values(PARENTING_REPORTS)) {
     assert.ok(['adventure', 'magic', 'friendship', 'family', 'growth', 'nature'].includes(r.book.theme));
-    assert.ok(!/[「」『』\[\]]/.test(r.book.line), '괄호 인용');
   }
 });

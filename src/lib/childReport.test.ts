@@ -21,6 +21,8 @@ import {
   CHILD_NAME_MAX,
   childTopic,
   childSubject,
+  askNames,
+  childCallName,
   normalizeChildName,
   readChildName,
   saveChildName,
@@ -113,7 +115,16 @@ test('네 유형 문안이 다 있고 그림이 실재한다 · 오늘 밤 질�
     assert.equal(r.keywords.length, 6, `${t} 키워드 여섯`);
     assert.equal(r.traits.length, 3); assert.equal(r.tips.length, 3);
     assert.ok(['adventure', 'magic', 'friendship', 'family', 'growth', 'nature'].includes(r.grow.theme), `${t} 이어 줄 주제가 STORY_THEMES 값이 아니다`);
-    assert.equal(r.tonight.questions.length, 2);
+    /* [견본 3 C1-A] 오늘 밤 이음매 — 왜 → 동화 질문 → 아이 질문 → 보이는 것. 이름이 있든 없든 문장이 선다. */
+    assert.ok(r.tonight.why.length > 10 && r.tonight.hear.length > 5, `${t} 이음매 빈 칸`);
+    for (const name of ['서아', '민준', '']) {
+      const n = askNames(name);
+      for (const q of [r.tonight.askBook(n), r.tonight.askChild(n)]) {
+        assert.ok(q.endsWith('?'), `${t} 질문이 물음표로 안 끝난다: ${q}`);
+        assert.ok(!/undefined|«|»|[「」『』]/.test(q), `${t} 질문에 빈 이름·괄호 인용: ${q}`);
+      }
+    }
+    assert.ok(!/«|»/.test(r.tonight.why + r.tonight.hear), `${t} 이음매에 « » — 인용 상자로 대신한다`);
     assert.ok(existsSync(`public${r.img}`), `${t} 그림 없음`);
   }
 });
@@ -175,6 +186,14 @@ test('🔴 화면(ChildReport.tsx)이 이름을 퍼널·서버 호출 인자로 
   for (const args of calls) {
     assert.ok(!/childName|\bname\b|childTopic/.test(args), `이름이 호출 인자에 들어갔다: ${args}`);
   }
+});
+
+test('[견본 3] 오늘 밤 질문의 이름 꼴 — 받침으로 조사, 이름이 없으면 동화 속은 주인공 · 아이에게는 너', () => {
+  const m = askNames('민준'); const s = askNames('서아'); const none = askNames('  ');
+  assert.equal(m.hero('는'), '민준이는'); assert.equal(m.hero('가'), '민준이가'); assert.equal(m.you('도'), '민준이도');
+  assert.equal(s.hero('는'), '서아는'); assert.equal(s.hero('가'), '서아가'); assert.equal(s.you('는'), '서아는');
+  assert.equal(none.hero('는'), '주인공은'); assert.equal(none.hero('가'), '주인공이'); assert.equal(none.you('도'), '너도');
+  assert.equal(childCallName('민준'), '민준이'); assert.equal(childCallName('서아'), '서아'); assert.equal(childCallName(''), '');
 });
 
 test('[패널 D1-A] 주격 — 민준이가 · 서아가 · 빈 이름은 우리 아이가', () => {

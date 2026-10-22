@@ -15,43 +15,45 @@
  *  - **연락처를 받지 않는다**(처리방침 §2·`LEGAL_VERSION` 재동의 비용). 카드는 그 자리에서 보여 주고 **저장**하게 한다.
  *  - 답을 서버에 저장하지 않는다. 단계 이름만 센다(PII 0 — `clientFunnelStages.ts`).
  *
+ * [2026-10-22 두 리포트 v2 + 견본 3 회신 — W2·P1-나·P2-A·P4-A·D5-A·D6-A · 편집장 «아빠 없애고 엄마용으로»]
+ *  - 제목 «나는 어떤 엄마일까?»(첫 화면 문구 회신 양육-B — 기질 «우리 아이는 어떤 아이일까?»와 짝) · 엄마용(문항 그림이 엄마와 아이뿐이라).
+ *  - 결과: 대화 습관(«~편이에요») → 이미 잘하고 있는 것(펼침) → 두 축·고르신 답 → **오늘 밤, 동화 읽고 물어보세요**(이름 칸 · 기질에서 넣은 이름을 미리 채운다) → 더 알아보기(접힘).
+ *  - «상위 %»는 뺐다(D5-A) — 분포 읽기(`parenting-test-stats`)도 화면에서 뺐다. 총점·장면·축 카운터는 그대로 쏜다(계기판이 읽는다).
+ *  - 이름 칸은 **아이 이름(선택)** 하나뿐 — 연락처가 아니다. 세션에만 두고 서버로 안 보낸다(`childReport.ts` 이름 절과 같은 키).
+ *
  * 테마: 틀 화면이라 밤(DESIGN §3-N). 광고 링크 `littletale.co.kr/parenting-test?src=<꼬리표>` — 출처는 세션에 담겨 랜딩까지 따라간다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Download, Share2 } from 'lucide-react';
+import { Download, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TestQuestionScreen } from '@/components/TestQuestionScreen';
 import { Footer } from '@/components/Footer';
 import { PoleMeter } from '@/components/PoleMeter';
-import { FreeBookLine } from '@/components/FreeBookLine';
 import { StickyBookBar } from '@/components/StickyBookBar';
+import { TonightChainCard } from '@/components/TonightChainCard';
 import { useNightChrome } from '@/hooks/useNightChrome';
 import { captureFunnelSource, trackFunnel } from '@/lib/funnelClient';
-import { supabase } from '@/integrations/supabase/client';
 import { saveQuestHandoff } from '@/lib/questHandoff';
+import { THEME_SHORT, THEME_STORY_LINE } from '@/lib/themeStoryLines';
+import { CHILD_NAME_MAX, askNames, childCallName, childSubject, normalizeChildName, readChildName, saveChildName } from '@/lib/childReport';
 import {
   PARENTING_AXES,
   PARENTING_QUESTIONS,
   PARENTING_REPORTS,
   POLE_SCORE,
-  PTEST_MIN_SAMPLE,
   parentingQuotes,
   buildParentingResult,
   parentingTotalScore,
   polePercent,
   ptestAxisStage,
   ptestItemStage,
-  ptestSampleSize,
   ptestScoreStage,
-  ptestTopPercent,
   type ParentingAnswer,
   type ParentingAnswers,
   type ParentingQuestion,
   type ParentingResult,
-  type PtestDistribution,
 } from '@/lib/parentingTest';
-import { cn } from '@/lib/utils';
 import { seoPage } from '@/lib/seoPages';
 
 /**
@@ -74,22 +76,9 @@ const ParentingTest = () => {
   const location = useLocation();
   const [step, setStep] = useState<Step>('intro');
   const [answers, setAnswers] = useState<Record<string, ParentingAnswer>>({});
-  /** 실제 참여자 분포 — 카드가 뜰 때 한 번 읽는다. `null` = 아직/실패(그때는 백분위 줄을 안 그린다 — 거짓말보다 공백). */
-  const [dist, setDist] = useState<PtestDistribution | null>(null);
   const [qi, setQi] = useState(0);
-  /* [PR1 #1] 첫 화면의 «상위 %» 약속은 참여자가 30명 이상일 때만 — 첫 화면에서 한 번 읽는다. 못 읽으면 약속하지 않는다. */
-  const [rankReady, setRankReady] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const { data, error } = await supabase.functions.invoke('parenting-test-stats', { body: {} });
-        const counts = (data as { counts?: unknown } | null)?.counts;
-        if (alive && !error && counts && typeof counts === 'object') setRankReady(ptestSampleSize(counts as PtestDistribution) >= PTEST_MIN_SAMPLE);
-      } catch { /* 약속 없이 그린다 */ }
-    })();
-    return () => { alive = false; };
-  }, []);
+  /* [D6-A] 아이 이름 — 기질 리포트에서 넣은 이름이 같은 탭 세션에 있으면 미리 채운다. 세션에만 산다. */
+  const [childName, setChildName] = useState<string>(() => readChildName(sessionStorage));
 
   useEffect(() => {
     captureFunnelSource(location.search);
@@ -117,15 +106,6 @@ const ParentingTest = () => {
     void trackFunnel(ptestScoreStage(totalScore), 'ptest_score');
     void trackFunnel(ptestAxisStage('lead', answers as ParentingAnswers), 'ptest_lead');
     void trackFunnel(ptestAxisStage('talk', answers as ParentingAnswers), 'ptest_talk');
-    let alive = true;
-    (async () => {
-      try {
-        const { data, error } = await supabase.functions.invoke('parenting-test-stats', { body: {} });
-        const counts = (data as { counts?: unknown } | null)?.counts;
-        if (alive && !error && counts && typeof counts === 'object') setDist(counts as PtestDistribution);
-      } catch { /* 분포를 못 읽으면 백분위 줄만 비운다 — 카드는 그대로 */ }
-    })();
-    return () => { alive = false; };
     // answers 는 카드가 뜬 뒤 바뀌지 않는다(다시 하기는 intro 로 돌아간다).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result, totalScore]);
@@ -151,16 +131,19 @@ const ParentingTest = () => {
 
   const goTrial = (mode: 'together' | 'quick' = 'together') => {
     void trackFunnel('ptest_cta_clicked');
-    /* [패널 D1-A · E1-A] 퀘스트 시트(★1)로 곧장 — 고른 방법(15분 직접 / 1분 맛보기) 카드를 짚어 둔다(이 테스트는 아이 이름을 받지 않는다). */
+    /* [패널 D1-A · E1-A] 퀘스트 시트(★1)로 곧장 — 고른 방법(15분 직접 / 1분 맛보기) 카드를 짚어 둔다. 아이 이름은 결과의 이름 칸(선택·세션에만 — D6-A)에서 싣는다. */
     /* [PR2 #7] 유형의 «다음 연습»에 맞춘 주제를 고른 채 ★2부터. */
-    saveQuestHandoff(sessionStorage, { name: '', from: 'ptest', mode, theme: result?.report.book.theme }, Date.now());
+    /* [D6-A] 이름 칸에 쓴 이름을 싣는다(비우면 책 만들기에서 쓴다). */
+    const n = normalizeChildName(childName);
+    saveChildName(sessionStorage, n);
+    saveQuestHandoff(sessionStorage, { name: n, from: 'ptest', mode, theme: result?.report.book.theme }, Date.now());
     navigate(PARENTING_TEST_CTA_PATH);
   };
 
   return (
     <div className="theme-night min-h-[100dvh] bg-background font-sans text-foreground antialiased">
       <main id="main" className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-        {step === 'intro' && <Intro onStart={() => setStep('quiz')} showRank={rankReady} />}
+        {step === 'intro' && <Intro onStart={() => setStep('quiz')} />}
         {step === 'quiz' && (
           <TestQuestionScreen
             index={qi} total={TOTAL} lead="이럴 때 나는?"
@@ -172,7 +155,7 @@ const ParentingTest = () => {
           />
         )}
         {step === 'report' && result && (
-          <Report result={result} score={totalScore ?? 0} dist={dist} quotes={parentingQuotes(answers as ParentingAnswers)} onTrial={goTrial} onChildTest={() => navigate('/child-report')} onRetry={() => { setAnswers({}); setDist(null); setStep('intro'); }} />
+          <Report result={result} quotes={parentingQuotes(answers as ParentingAnswers)} childName={childName} onChildName={setChildName} onTrial={goTrial} onChildTest={() => navigate('/child-report')} onRetry={() => { setAnswers({}); setStep('intro'); }} />
         )}
       </main>
       <Footer />
@@ -184,14 +167,15 @@ export default ParentingTest;
 
 /* ───────────────────────────── 첫 화면 ───────────────────────────── */
 
-const Intro = ({ onStart, showRank }: { onStart: () => void; showRank: boolean }) => (
+const Intro = ({ onStart }: { onStart: () => void }) => (
   <section className="flex flex-col gap-7">
     <header className="flex flex-col gap-3">
-      <p className="text-sm font-semibold text-primary">2분 양육 습관 테스트</p>
+      <p className="text-sm font-semibold text-primary">엄마 · 2분 · 무료</p>
+      {/* [2026-10-22 첫 화면 문구 회신 양육-B] 기질과 짝 제목 · 둘째 줄 = 받는 것. 광고 첫 줄도 이 문장. */}
       <h1 className="text-3xl font-bold leading-tight tracking-tight break-keep sm:text-4xl">
-        나는 어떤 엄마·아빠일까?
+        나는 어떤 엄마일까?
       </h1>
-      <p className="text-lg text-muted-foreground break-keep">열두 장면. 둘 중 하나만 고르면 돼요.</p>
+      <p className="text-lg text-muted-foreground break-keep">평소 모습 열두 가지만 골라 주세요. 이미 잘하고 있는 것과, 오늘 밤 아이에게 물어볼 질문을 알려 드려요.</p>
     </header>
 
     {/* 네 유형이 먼저 보인다 — 무엇을 받게 되는지 그림이 말한다. */}
@@ -205,9 +189,10 @@ const Intro = ({ onStart, showRank }: { onStart: () => void; showRank: boolean }
     </ul>
 
     <div className="rounded-2xl bg-card p-5 shadow-sm">
-      <p className="text-base font-semibold break-keep">내가 아이에게 잘하고 있는 것과, 놓치고 있는 것은?</p>
+      <p className="text-base font-semibold break-keep">2분 뒤에 받는 것</p>
+      {/* 결과 화면 순서와 같은 세 줄. */}
       <ul className="mt-3 flex flex-col gap-2 text-sm">
-        {['나의 양육 유형 카드 한 장 (저장해서 자랑하기)', ...(showRank ? ['참여한 부모님들 중 상위 몇 %인지'] : []), '오늘 밤 아이에게 그대로 물어볼 질문 두 개'].map((t) => (
+        {['나의 대화 습관 한 줄과 이미 잘하고 있는 것', '오늘 밤 아이 마음을 여는 질문', '그 질문이 자연스럽게 나오는 우리 아이 동화 (첫 권은 끝까지 무료)'].map((t) => (
           <li key={t} className="flex gap-2 break-keep">
             <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
             {t}
@@ -218,9 +203,9 @@ const Intro = ({ onStart, showRank }: { onStart: () => void; showRank: boolean }
 
     <div className="flex flex-col items-stretch gap-3">
       <Button size="xl" className="w-full font-extrabold" onClick={onStart}>
-        시작하기
+        나 알아보기
       </Button>
-      <p className="text-center text-sm text-muted-foreground break-keep">{TOTAL}장면 · 약 2분{showRank ? ' · 상위 몇 %는 참여한 부모님들의 응답과 견준 숫자예요.' : ''}</p>
+      <p className="text-center text-sm text-muted-foreground break-keep">{TOTAL}장면 · 약 2분 · 가입 없이 시작해요</p>
     </div>
   </section>
 );
@@ -229,13 +214,18 @@ const Intro = ({ onStart, showRank }: { onStart: () => void; showRank: boolean }
 /* ───────────────────────────── 결과 카드 ───────────────────────────── */
 
 const Report = ({
-  result, score, dist, quotes, onTrial, onChildTest, onRetry,
-}: { result: ParentingResult; score: number; dist: PtestDistribution | null; quotes: { scene: string; choice: string }[]; onTrial: (mode: 'together' | 'quick') => void; onChildTest: () => void; onRetry: () => void }) => {
+  result, quotes, childName, onChildName, onTrial, onChildTest, onRetry,
+}: {
+  result: ParentingResult; quotes: { scene: string; choice: string }[]; childName: string; onChildName: (v: string) => void;
+  onTrial: (mode: 'together' | 'quick') => void; onChildTest: () => void; onRetry: () => void;
+}) => {
   const cardRef = useRef<HTMLElement>(null);
   const { report, scores, second, edges, title } = result;
-  const n = dist ? ptestSampleSize(dist) : 0;
-  const top = dist && n >= PTEST_MIN_SAMPLE ? ptestTopPercent(score, dist) : null;
-  const [busy, setBusy] = useState<'save' | 'share' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<'shared' | 'copied' | null>(null);
+  const theme = report.book.theme;
+  const callName = childCallName(childName);
+  const names = askNames(childName);
 
   /**
    * 카드 PNG — 캔버스에 직접 그린다(외부 라이브러리 0). 그림은 같은 출처라 캔버스가 더럽혀지지 않는다.
@@ -276,21 +266,20 @@ const Report = ({
     await new Promise<void>((res) => { img.onload = () => res(); img.onerror = () => res(); });
     if (img.naturalWidth) ctx.drawImage(img, 0, 0, W, W);
     ctx.textAlign = 'center';
-    /* 먼저 줄을 전부 세고, 전체 높이가 URL 띠(H-100) 위에 들어가도록 시작점을 올린다 — 최악(blurb 2줄 + 질문 2줄)에서 URL 과 겹쳤다(검수 2차). */
+    /* 먼저 줄을 전부 세고, 전체 높이가 URL 띠(H-100) 위에 들어가도록 시작점을 올린다 — 최악(제목 2줄 + 한 줄 2줄 + 질문 2줄)에서 URL 과 겹쳤다(검수 2차). */
     const MAXW = W - PAD * 2;
-    ctx.font = font('bold', 72); const titleLines = wrap(title, MAXW);
-    const sub = top !== null ? `참여한 부모님 ${n}명 중 상위 ${top}%` : report.blurb;
-    ctx.font = font('normal', 34); const subLines = wrap(sub, MAXW);
-    ctx.font = font('bold', 38); const qLines = wrap(`오늘 밤: ${report.tonight.questions[0]}`, MAXW);
-    const total = 92 + titleLines.length * 80 + 6 + subLines.length * 44 + 28 + qLines.length * 50;
+    ctx.font = font('bold', 64); const titleLines = wrap(report.headline, MAXW);
+    ctx.font = font('normal', 34); const subLines = wrap(report.good, MAXW);
+    ctx.font = font('bold', 38); const qLines = wrap(`오늘 밤: ${report.tonight.askChild(names)}`, MAXW);
+    const total = 92 + titleLines.length * 74 + 6 + subLines.length * 44 + 28 + qLines.length * 50;
     let y = Math.min(W - 110, H - 100 - total);
     const gradTop = Math.max(0, y - 150);
     const grad = ctx.createLinearGradient(0, gradTop, 0, W); grad.addColorStop(0, tok('--background', 0)); grad.addColorStop(0.55, tok('--background', 0.85)); grad.addColorStop(1, bg);
     ctx.fillStyle = grad; ctx.fillRect(0, gradTop, W, W - gradTop);
     ctx.fillStyle = tok('--primary'); ctx.font = font('bold', 34);
-    ctx.fillText('나의 양육 카드', W / 2, y); y += 92;
-    ctx.fillStyle = tok('--foreground'); ctx.font = font('bold', 72);
-    for (const l of titleLines) { ctx.fillText(l, W / 2, y); y += 80; }
+    ctx.fillText(`나의 대화 습관 · ${title}`, W / 2, y); y += 92;
+    ctx.fillStyle = tok('--foreground'); ctx.font = font('bold', 64);
+    for (const l of titleLines) { ctx.fillText(l, W / 2, y); y += 74; }
     y += 6;
     ctx.fillStyle = tok('--muted-foreground'); ctx.font = font('normal', 34);
     for (const l of subLines) { ctx.fillText(l, W / 2, y); y += 44; }
@@ -300,41 +289,35 @@ const Report = ({
     ctx.fillStyle = tok('--muted-foreground', 0.8); ctx.font = font('normal', 30);
     ctx.fillText(PAGE_URL, W / 2, H - 40);
     return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
-  }, [report, title, top, n]);
+  }, [report, title, names]);
 
   const save = async () => {
-    if (busy) return; setBusy('save');
+    if (busy) return; setBusy(true);
     try {
       const blob = await renderCard(); if (!blob) return;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = `littletale-${result.type}.png`; a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-    } finally { setBusy(null); }
+    } finally { setBusy(false); }
   };
-  const share = async () => {
-    if (busy) return; setBusy('share');
+  /** [패널 P3-A] 결과 자랑이 아니라 «오늘 밤 동화»를 같이 읽을 사람에게 — 글과 주소만. 공유 시트가 없으면 복사. */
+  const sendTonight = async () => {
+    const text = `${childSubject(childName)} 좋아할 오늘 밤 동화를 찾았어요. ${THEME_SHORT[theme]} 이야기예요. ${THEME_STORY_LINE[theme]}. 같이 읽어 줄래요?`;
+    const url = 'https://littletale.co.kr';
+    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
     try {
-      const blob = await renderCard(); if (!blob) return;
-      const file = new File([blob], `littletale-${result.type}.png`, { type: 'image/png' });
-      const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-      if (nav.share && nav.canShare?.({ files: [file] })) {
-        await nav.share({ files: [file], title, text: `나는 ${report.headline} — ${PAGE_URL}` });
-      } else {
-        await save();
-      }
-    } catch { /* 공유 취소·미지원 — 조용히 */ } finally { setBusy(null); }
+      if (nav.share) { await nav.share({ text, url }); setSent('shared'); return; }
+      await navigator.clipboard.writeText(`${text} ${url}`); setSent('copied');
+    } catch { /* 공유 취소·미지원 — 조용히 */ }
   };
 
   return (
     <article className="flex flex-col gap-5">
-      {/* ── 카드 한 장 ── */}
-      {/* [PR3 #11] 첫 화면 순서 = 유형 이름 → 한 줄 → 그림(작게). */}
-      <section ref={cardRef} className="overflow-hidden rounded-3xl bg-card shadow-sm" aria-label="나의 양육 유형 카드">
+      {/* ── 대화 습관 카드 ── [v2] «~엄마» 대신 «~편이에요». [D5-A] 상위 % 줄은 뺐다. */}
+      <section ref={cardRef} className="overflow-hidden rounded-3xl bg-card shadow-sm" aria-label="나의 대화 습관 카드">
         <div className="flex flex-col gap-2 p-5">
-          <p className="text-sm font-semibold text-primary">나의 양육 카드</p>
-          <h1 className="text-2xl font-bold leading-tight tracking-tight break-keep sm:text-3xl">
-            나는 {report.headline.replace(report.label, title)}
-          </h1>
+          <p className="text-sm font-semibold text-primary">나의 대화 습관 · {title}</p>
+          <h1 className="text-2xl font-bold leading-tight tracking-tight break-keep sm:text-3xl">{report.headline}</h1>
           <p className="text-base text-muted-foreground break-keep">{report.blurb}</p>
           <div className="relative mt-2">
             <img src={report.img} alt="" className="aspect-[16/9] w-full rounded-2xl object-cover" loading="eager" decoding="async" />
@@ -342,95 +325,92 @@ const Report = ({
               <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-sm font-bold text-hero-ink">따뜻한</span>
             )}
           </div>
-          {/* [PR1 #1] 30명 미만이면 줄 자체를 숨긴다(«0명이 참여했어요»는 역효과). */}
-          {dist && top !== null && (
-            <p className="mt-1 text-base break-keep">지금까지 참여한 부모님 {n}명 중 <b className="text-xl text-primary">상위 {top}%</b></p>
-          )}
-          <div className="mt-2 flex gap-2">
-            <Button variant="outline" className="min-h-11 flex-1" onClick={save} disabled={busy !== null}><Download aria-hidden />카드 저장</Button>
-            <Button variant="outline" className="min-h-11 flex-1" onClick={share} disabled={busy !== null}><Share2 aria-hidden />공유</Button>
-          </div>
         </div>
       </section>
 
-      {/* [PR2 #4] 고른 답을 다시 보여 준다 — «내 얘기다». 저장하지 않는다. */}
-      {quotes.length > 0 && (
-        <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label="고르신 장면">
-          <h2 className="text-base font-semibold break-keep">고르신 장면에서 이런 모습이 보였어요</h2>
-          <ul className="flex flex-col gap-3">
-            {quotes.map((q) => (
-              <li key={q.scene} className="flex flex-col gap-1">
-                <p className="text-sm text-muted-foreground break-keep">{q.scene}</p>
-                <p className="text-base font-semibold break-keep">{q.choice}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* ── 오늘 밤 ── */}
-      <section className="rounded-2xl border border-primary/40 bg-card p-5 shadow-sm">
-        <h2 className="text-base font-semibold text-primary break-keep">오늘 밤 실천할 한 가지</h2>
-        <p className="mt-2 text-base break-keep">{report.tonight.lead}</p>
-        <ul className="mt-3 flex flex-col gap-2">
-          {report.tonight.questions.map((q) => (
-            <li key={q} className="rounded-xl bg-primary/10 px-4 py-3 text-lg font-semibold break-keep">{q}</li>
-          ))}
-        </ul>
+      {/* [P4-A] 인정이 먼저 — 접지 않고 유형 바로 밑에. */}
+      <section className="flex flex-col gap-2 rounded-2xl bg-card p-5 shadow-sm" aria-label="이미 잘하고 있는 것">
+        <p className="text-sm font-semibold text-primary">이미 잘하고 있는 것</p>
+        <p className="text-lg font-semibold leading-snug break-keep">{report.good}</p>
+        <p className="text-base text-muted-foreground break-keep">{report.next}</p>
       </section>
 
-      {/* [PR2 #7] 오늘 밤 한 가지를 동화로 — 이 유형의 «다음 연습»에 맞춘 주제(누르면 그 주제로 ★2부터). 옛 일반 소개(«용기·배려·나눔») 칸을 대신한다. */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-5" aria-label="동화로 이어 보기">
-        <h2 className="text-lg font-semibold break-keep">오늘 밤 한 가지, 동화로 이어 보세요</h2>
-        <p className="text-sm font-semibold text-muted-foreground break-keep">이어 줄 동화 주제 · {report.book.label}</p>
-        <p className="text-base break-keep">{report.book.line}</p>
-        <Button size="xl" className="w-full font-extrabold" onClick={() => onTrial('together')}>아이와 직접 만들기 · 15분</Button>
-        <Button variant="outline" className="min-h-12 w-full" onClick={() => onTrial('quick')}>1분 만에 만들어 보기</Button>
-        <FreeBookLine />
-      </section>
-
-      {/* ── 두 축 + 궁합 ── */}
-      <section className="rounded-2xl bg-card p-5 shadow-sm" aria-label="두 축의 위치">
+      {/* ── 두 축 + 고르신 답 ── [견본 3] 고르신 답은 « » 대신 인용 상자. */}
+      <section className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-sm" aria-label="두 축의 위치">
         <ul className="flex flex-col gap-5">
           {PARENTING_AXES.filter((a) => a.id !== 'empathy').map((ax) => (
             <li key={ax.id}><PoleMeter label={ax.label} low={ax.low} high={ax.high} pct={polePercent(scores[ax.id])} /></li>
           ))}
         </ul>
-        <div className="mt-4 flex items-center gap-3 rounded-xl bg-primary/10 p-3">
-          <img src={PARENTING_REPORTS[second].img} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" loading="lazy" decoding="async" />
-          <p className="text-sm break-keep">
-            {edges.length ? '가운데에 가까워요. ' : ''}나랑 가까운 유형은 <b>{PARENTING_REPORTS[second].label}</b>. 그쪽 질문도 하나 가져가 보세요: {PARENTING_REPORTS[second].tonight.questions[0]}
-          </p>
-        </div>
+        {quotes.length > 0 && <h2 className="text-base font-semibold break-keep">고르신 답에서 이런 모습이 보였어요</h2>}
+        {quotes.length > 0 && (
+          <ul className="flex flex-col gap-3" aria-label="고르신 장면">
+            {quotes.map((q) => (
+              <li key={q.scene} className="flex flex-col gap-1">
+                <p className="text-sm text-muted-foreground break-keep">{q.scene}</p>
+                <blockquote className="rounded-r-xl border-l-4 border-primary bg-primary/10 px-4 py-2.5 text-base font-semibold break-keep">{q.choice}</blockquote>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      <Para title="내가 이미 잘하고 있는 것">{report.strength}</Para>
-      <Para title="조금 더 연습하면 좋은 것">{report.practice}</Para>
+      {/* ── 오늘 밤 이음매 (P2-A) — 이름 칸(D6-A)을 끼운다. ── */}
+      <TonightChainCard
+        chain={report.tonight} names={names} heroSubject={childSubject(childName)} callName={callName} theme={theme}
+        onQuick={() => onTrial('quick')} onTogether={() => onTrial('together')}
+        nameSlot={(
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold break-keep">아이 이름 <span className="font-normal text-muted-foreground">(선택 · 동화 주인공이 돼요)</span></span>
+            <input
+              type="text" value={childName} maxLength={CHILD_NAME_MAX} autoComplete="off"
+              onChange={(e) => onChildName(e.target.value)} placeholder="예: 서아"
+              className="min-h-12 rounded-xl border border-border bg-card px-4 text-base text-foreground placeholder:text-muted-foreground"
+            />
+          </label>
+        )}
+      />
+
+      {/* ── 더 알아보기 — 접어 둔다. ── */}
+      <details className="group rounded-2xl bg-card p-5 shadow-sm">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-base font-semibold break-keep">
+          더 알아보기 · 조금 더 연습하면 좋은 것
+          <span aria-hidden className="text-primary transition-transform group-open:rotate-180">▾</span>
+        </summary>
+        <div className="mt-4 flex flex-col gap-4">
+          <p className="text-base leading-relaxed break-keep">{report.strength}</p>
+          <p className="text-base leading-relaxed break-keep">{report.practice}</p>
+          <div className="flex items-center gap-3 rounded-xl bg-primary/10 p-3">
+            <img src={PARENTING_REPORTS[second].img} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" loading="lazy" decoding="async" />
+            <p className="text-sm break-keep">
+              {edges.length ? '가운데에 가까워요. ' : ''}나랑 가까운 유형은 <b>{PARENTING_REPORTS[second].label}</b>이에요.
+            </p>
+          </div>
+        </div>
+      </details>
 
       <FitTap />
 
-      {/* [패널 D3-A] 두 테스트를 양쪽으로 잇는다 — 아이 리포트 쪽엔 «엄마 유형도 알아보기»가 있다. */}
+      {/* [패널 D3-A] 두 테스트를 양쪽으로 잇는다. */}
       <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label="아이 기질도 알아보기">
-        <p className="text-base font-semibold break-keep">우리 아이는 어떤 편일까요?</p>
-        <p className="text-sm text-muted-foreground break-keep">열두 장면 · 2분. 내 유형과 나란히 놓고 보세요.</p>
-        <Button variant="outline" className="min-h-11 w-full" onClick={onChildTest}>아이 기질도 알아보기</Button>
+        <p className="text-base font-semibold break-keep">우리 아이는 어떤 아이일까?</p>
+        <p className="text-sm text-muted-foreground break-keep">열두 장면 · 2분. 내 결과와 나란히 놓고 보세요.</p>
+        <Button variant="outline" className="min-h-11 w-full" onClick={onChildTest}>우리 아이 알아보기 · 2분</Button>
       </section>
 
+      {/* [P3-A] 공유는 작게. */}
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        <Button variant="ghost" className="text-sm text-muted-foreground underline underline-offset-4" onClick={save} disabled={busy}><Download aria-hidden />카드 저장</Button>
+        <Button variant="ghost" className="text-sm text-muted-foreground underline underline-offset-4" onClick={sendTonight}><Send aria-hidden />할머니·아빠에게 오늘 밤 동화 보내기</Button>
+      </div>
+      {sent === 'copied' && <p role="status" className="text-center text-sm text-muted-foreground break-keep">보낼 글을 복사했어요. 메시지에 붙여 넣어 보내 주세요.</p>}
 
       <Button variant="ghost" className="self-center" onClick={onRetry}>처음부터 다시 해 보기</Button>
       {/* [PR3 #13] 카드를 지나면 아래에 1분 책 버튼. */}
-      <StickyBookBar anchor={cardRef} label="1분 만에 동화 만들기" onClick={() => onTrial('quick')} />
+      <StickyBookBar anchor={cardRef} label={`${callName ? `${callName} ` : ''}${THEME_SHORT[theme]} 동화 만들기 · 1분`} onClick={() => onTrial('quick')} />
     </article>
   );
 };
-
-/** [패널 D3-A] 무료 리포트의 가장 개인적인 문단 — 접어 두지 않는다(옛 `Fold`). */
-const Para = ({ title, children }: { title: string; children: string }) => (
-  <section className="flex flex-col gap-2 rounded-2xl bg-card p-5 shadow-sm">
-    <h2 className="text-base font-semibold break-keep">{title}</h2>
-    <p className="text-base leading-relaxed break-keep">{children}</p>
-  </section>
-);
 
 /** 결과가 맞나요 — 수용도 게이트(설계 §5, 맞아요 70% 이상). 세션 1회. */
 const FitTap = () => {

@@ -30,6 +30,8 @@
  * 이 파일은 `node --test` 그물 안이다 — React·`@/` 별칭을 들이지 않는다(화면은 `src/pages/ChildReport.tsx`).
  */
 
+import type { StoryThemeValue } from './themeStoryLines.ts';
+
 export type ChildAxis = 'approach' | 'express' | 'focus';
 
 export const CHILD_AXES: readonly { id: ChildAxis; label: string; low: string; high: string; hint: string }[] = [
@@ -228,13 +230,36 @@ export function childPolePercent(v: number): number {
   return Math.round(((v - 1) / 4) * 100);
 }
 
+/** 질문에 넣는 이름 꼴 — 받침으로 조사를 고른다. 이름이 없으면 동화 속은 «주인공», 아이에게는 «너». */
+export interface AskNames {
+  hero: (p: '는' | '가' | '도') => string;
+  you: (p: '는' | '도') => string;
+}
+
+/** 오늘 밤 이음매 한 칸(두 리포트가 같은 꼴을 쓴다 — `parentingTest.ts`). 문안에 괄호 인용·« » 를 쓰지 않는다(편집장 2026-10-22 «quote 로 대신»). */
+export interface TonightChain {
+  /** 왜 동화로 묻는지 — 한두 문장, 입말. */
+  why: string;
+  /** 다 읽고 먼저 — 동화 속 이야기. */
+  askBook: (n: AskNames) => string;
+  /** 그다음 — 아이 자신의 이야기. */
+  askChild: (n: AskNames) => string;
+  /** 대답에서 보이는 것. */
+  hear: string;
+}
+
 export interface ChildReport {
   /** 유형 이름 — [2026-10-21 벤치마크 회신 E2-A] **두 단어**(꼬마 탐험가 · 조용한 개척가 · 마음 예술가 · 깊은 관찰가). 옛 「[수식어] 꼬마 [캐릭터]」(결정 2-A)는 세 겹이라 한 번에 안 읽혔다. */
   label: string;
   blurb: string;
   strength: string;
   practice: string;
-  tonight: { lead: string; questions: readonly [string, string] };
+  /**
+   * [2026-10-22 견본 3 회신 C1-A] 오늘 밤 이음매 — **왜 동화로 묻는지 → 다 읽고 먼저 동화 이야기 → 그다음 아이 이야기 → 대답에서 보이는 것.**
+   * 옛 «오늘 밤 서아에게» 한 줄은 무엇을 왜 묻는지가 없어 동화로 이어지지 않았다(편집장 «너무 심플 · 왜 질문하란 거지»).
+   * 질문은 이름을 받는 함수 — 이름이 없으면 «주인공은 / 너도»로 읽힌다(`askNames`).
+   */
+  tonight: TonightChain;
   /**
    * [2026-10-21 리드 마그넷 패널 D2-A] 부모 쪽 손실 프레임 — 아이를 줄 세우지 않고, **어른이 자주 하는 말 한 마디와
    * 대신 해 줄 말**을 나란히 둔다. 놓치는 것은 아이 점수가 아니라 오늘 밤의 대화다. ⚠️ 편집장 편집판 검수 전 초안.
@@ -249,8 +274,8 @@ export interface ChildReport {
   keywords: readonly [string, string, string, string, string, string];
   traits: readonly [string, string, string];
   tips: readonly [{ when: string; say: string }, { when: string; say: string }, { when: string; say: string }];
-  /** 지금 키워 주면 좋은 것 + 그걸 배우는 동화 주제(`STORY_THEMES` 값 · 라벨은 퀘스트 ★1 카드와 같은 말). */
-  grow: { need: string; theme: 'adventure' | 'magic' | 'friendship' | 'family' | 'growth' | 'nature'; themeLabel: string };
+  /** 지금 키워 주면 좋은 것 + 이어 줄 동화 주제(`STORY_THEMES` 값). 화면에 쓰는 이야기 한 줄은 `themeStoryLines.ts`(한 곳). [견본 3] 옛 themeLabel(«겁나도 해 보는 용기» 등)은 «키울 마음»과 같은 말을 두 번 해서 뺐다. */
+  grow: { need: string; theme: StoryThemeValue };
   img: string;
 }
 
@@ -266,66 +291,74 @@ export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
     strength: '낯선 걸 겁내지 않고, 기분이 얼굴에 그대로 보여서 주변이 아이 마음을 읽기 쉬워요. 새 친구도 금방 사귀는 편이에요.',
     practice: '뛰어든 다음에 한 번 멈추는 연습이 이 아이의 다음 계단이에요. 하기 전에 같이 셋까지 세기, 끝나고 어땠는지 한마디 묻기 — 아주 짧은 멈춤이면 돼요.',
     tonight: {
-      lead: '오늘 아이가 제일 신났던 순간을 떠올리고 이렇게 물어보세요.',
-      questions: ['오늘 제일 먼저 해 본 건 뭐였어?', '그거 하기 전에 잠깐 어떤 생각이 들었어?'],
+      why: '천천히 하라는 말은 잔소리로 들려요. 같이 읽은 동화 이야기로 물으면 대화가 돼요.',
+      askBook: (n) => `동화에서 ${n.hero('는')} 친구랑 나눌 때 기분이 어땠을까?`,
+      askChild: (n) => `${n.you('도')} 기다리기 힘들었던 적 있어?`,
+      hear: '기다리는 게 왜 힘든지 아이 말로 들을 수 있어요.',
     },
     oftenSaid: '조심해, 천천히 좀 해!',
     insteadSay: '먼저 해 보고 싶구나. 셋 세고 같이 가 볼까?',
     keywords: ['먼저 뛰어들어요', '표정이 솔직해요', '친구를 금방 사귀어요', '새 놀이를 좋아해요', '기분이 얼굴에 보여요', '에너지가 넘쳐요'],
     traits: ['처음 간 놀이터에서도 금방 섞여서 놀아요.', '좋으면 좋다고, 싫으면 싫다고 바로 말해요.', '해 보고 나서 생각하는 편이에요.'],
     tips: [{ when: '신나서 멈추지 못할 때', say: '우리 셋까지 세고 다시 해 볼까?' }, { when: '친구와 부딪혔을 때', say: '먼저 하고 싶었구나. 친구는 어땠을까?' }, { when: '잠들기 전', say: '오늘 제일 먼저 해 본 건 뭐였어?' }],
-    grow: { need: '친구와 나누고 기다려 주는 힘', theme: 'friendship', themeLabel: '우정 이야기 · 먼저 나누는 마음' },
+    grow: { need: '멈추고 기다리는 힘', theme: 'friendship' },
     img: CIMG('type-explorer'),
   },
   pioneer: {
     label: '조용한 개척가',
     blurb: '일단 해 보는 건 빠른데, 기쁜지 속상한지는 물어봐야 나오는 아이예요.',
     strength: '겁 없이 시도하고 스스로 길을 찾아요. 떠들썩하게 알리지 않아서 어른이 놓치기 쉽지만, 이미 많은 걸 혼자 해내고 있어요.',
-    practice: '해 본 것의 느낌을 말로 꺼내는 연습이 이 아이의 다음 계단이에요. 잘했는지 대신 어땠는지 묻고, 대답이 짧아도 기다려 주세요.',
+    practice: '해 본 것의 느낌을 말로 꺼내는 연습이 이 아이의 다음 계단이에요. “잘했어?” 대신 “어땠어?”로 묻고, 대답이 짧아도 기다려 주세요.',
     tonight: {
-      lead: '오늘 아이가 혼자 해낸 일 하나를 떠올리고 이렇게 물어보세요.',
-      questions: ['그거 할 때 기분이 어땠어? 하나만 말해 줘.', '오늘 아직 말 안 한 거, 하나 있어?'],
+      why: '기분이 어땠냐고 바로 물으면 “몰라” 하기 쉬워요. 같이 읽은 동화 속 기분은 훨씬 쉽게 말해요.',
+      askBook: (n) => `동화에서 ${n.hero('가')} 가족한테 마음을 말할 때, 가슴이 어땠을까? 두근두근? 몽글몽글?`,
+      askChild: () => '요즘 혼자 해낸 거 있어? 그때 기분은 어땠어?',
+      hear: '말로 안 하던 기분에 이름이 붙어요.',
     },
     oftenSaid: '잘했네, 이제 다음 거 하자.',
     insteadSay: '혼자 해냈구나. 할 때 기분은 어땠어?',
     keywords: ['혼자서도 척척', '겁 없이 시도해요', '속으로 생각해요', '끝까지 해내요', '말은 아껴요', '스스로 길을 찾아요'],
     traits: ['새로운 건 일단 해 봐요.', '기쁘거나 속상해도 겉으로는 잘 드러나지 않아요.', '물어보면 그제야 하나씩 이야기해요.'],
     tips: [{ when: '속상해 보이는데 말이 없을 때', say: '말 안 해도 괜찮아. 옆에 있을게.' }, { when: '혼자 해냈을 때', say: '혼자 해냈구나. 할 때 기분은 어땠어?' }, { when: '잠들기 전', say: '오늘 아직 말 안 한 일, 하나만 알려 줄래?' }],
-    grow: { need: '느낌을 말로 꺼내는 힘', theme: 'family', themeLabel: '가족 이야기 · 사랑한다 말하는 법' },
+    grow: { need: '느낌을 말로 꺼내는 힘', theme: 'family' },
     img: CIMG('type-pioneer'),
   },
   artist: {
     label: '마음 예술가',
     blurb: '새로운 건 한참 보고 나서 시작하지만, 좋아하는 걸 만나면 온 얼굴로 말하는 아이예요.',
     strength: '보는 힘과 표현하는 힘을 같이 가졌어요. 감정이 풍부해서 이야기와 그림에 깊이 빠지고, 친구 마음도 잘 알아채요.',
-    practice: '시작의 문턱을 낮춰 주는 게 이 아이의 다음 계단이에요. 같이 가 줄게, 한 번만 보고 정하자 — 처음 한 걸음에만 손을 빌려 주고, 그다음은 아이가 가게 두세요.',
+    practice: '시작의 문턱을 낮춰 주는 게 이 아이의 다음 계단이에요. “같이 가 줄게”, “한 번만 보고 정하자” — 처음 한 걸음에만 손을 빌려 주고, 그다음은 아이가 가게 두세요.',
     tonight: {
-      lead: '오늘 아이가 망설이다 해낸 일 하나를 떠올리고 이렇게 말해 보세요.',
-      questions: ['처음엔 어땠고, 해 보니까 어땠어?', '내일은 뭐부터 해 보고 싶어?'],
+      why: '해 보라고 하면 재촉이 돼요. 같이 읽은 동화 이야기로 물으면 무서웠던 마음을 편하게 말해요.',
+      askBook: (n) => `동화에서 ${n.hero('가')} 제일 무서웠던 순간은 언제야?`,
+      askChild: () => '처음엔 무서웠는데 해 보니 괜찮았던 거 있어?',
+      hear: '무엇이 무섭고, 무엇이 아이를 움직이게 하는지 알게 돼요.',
     },
     oftenSaid: '괜찮아, 빨리 해 봐.',
     insteadSay: '충분히 보고 정해도 돼. 처음 한 걸음만 같이 갈게.',
     keywords: ['충분히 보고 시작해요', '감정이 풍부해요', '좋으면 온 얼굴로', '이야기에 푹 빠져요', '친구 마음을 잘 알아요', '한 번 하면 깊게'],
     traits: ['낯선 곳에선 한참 지켜본 뒤 움직여요.', '마음에 드는 걸 만나면 크게 기뻐하고 자랑해요.', '다른 사람 기분을 잘 알아채요.'],
     tips: [{ when: '새로운 걸 망설일 때', say: '충분히 보고 정해도 돼. 처음 한 걸음만 같이 갈게.' }, { when: '속상해서 울 때', say: '많이 속상했구나. 다 울면 이야기해 줘.' }, { when: '잠들기 전', say: '처음엔 어땠고, 해 보니까 어땠어?' }],
-    grow: { need: '처음 한 걸음 내딛는 용기', theme: 'adventure', themeLabel: '모험 이야기 · 겁나도 해 보는 용기' },
+    grow: { need: '처음 한 걸음 내딛는 용기', theme: 'adventure' },
     img: CIMG('type-artist'),
   },
   observer: {
     label: '깊은 관찰가',
     blurb: '새로운 건 충분히 보고 나서, 마음은 혼자 오래 품는 아이예요.',
     strength: '꼼꼼하게 보고 깊이 생각해요. 한 번 시작하면 오래 가고, 작은 변화를 잘 알아채요. 떠들썩하지 않아도 속은 아주 풍부해요.',
-    practice: '마음을 밖으로 꺼낼 작은 문을 자주 열어 주는 게 이 아이의 다음 계단이에요. 왜 안 해 대신 뭘 보고 있어로 묻고, 대답이 없어도 괜찮다고 알려 주세요.',
+    practice: '마음을 밖으로 꺼낼 작은 문을 자주 열어 주는 게 이 아이의 다음 계단이에요. “왜 안 해” 대신 “뭘 보고 있어?”로 묻고, 대답이 없어도 괜찮다고 알려 주세요.',
     tonight: {
-      lead: '잠들기 전, 오늘 아이가 오래 들여다본 것 하나를 떠올리고 이렇게 물어보세요.',
-      questions: ['오늘 제일 오래 본 건 뭐였어?', '말 안 했는데 속으로 좋았던 거 있어?'],
+      why: '오늘 어땠냐고 물으면 “그냥”으로 끝나기 쉬워요. 같이 읽은 동화 이야기로 물으면 대답이 길어져요.',
+      askBook: (n) => `동화에서 ${n.hero('는')} 친구 마음을 어떻게 알았을까?`,
+      askChild: (n) => `${n.you('도')} 속으로만 생각한 거, 하나만 알려 줄래?`,
+      hear: '속으로 오래 품고 있던 생각이 하나 나와요.',
     },
     oftenSaid: '왜 말을 안 해?',
     insteadSay: '뭘 보고 있었어? 말 안 해도 괜찮아.',
     keywords: ['꼼꼼히 살펴요', '깊이 생각해요', '작은 변화도 알아채요', '혼자서도 잘 놀아요', '마음은 천천히 열어요', '오래 집중해요'],
     traits: ['처음 보는 것은 한참 들여다본 뒤 다가가요.', '마음은 속으로 오래 품는 편이에요.', '한 번 시작한 놀이는 오래 해요.'],
     tips: [{ when: '다가가길 망설일 때', say: '뭘 보고 있었어? 다 보고 나서 해도 돼.' }, { when: '말이 없을 때', say: '말 안 해도 괜찮아. 생각나면 알려 줘.' }, { when: '잠들기 전', say: '오늘 제일 오래 본 건 뭐였어?' }],
-    grow: { need: '다른 사람 마음에 말 거는 힘', theme: 'magic', themeLabel: '마법 이야기 · 친구를 이해하는 마음' },
+    grow: { need: '마음을 밖으로 꺼내는 힘', theme: 'magic' },
     img: CIMG('type-observer'),
   },
 };
@@ -357,6 +390,7 @@ export function creportSampleSize(counts: CreportTypeCounts): number {
 }
 
 /** 참여한 아이 중 **같은 유형**의 비율(%) — 줄 세우지 않는다. 표본이 작으면 null. */
+/** [2026-10-22 D5-A] 화면에서는 «같은 유형 %»를 내렸다 — 이 계산은 되돌리기용으로 남긴다(소비자 = 테스트뿐). */
 export function creportTypeShare(type: ChildType, counts: CreportTypeCounts): number | null {
   const n = creportSampleSize(counts);
   if (n < CREPORT_MIN_SAMPLE) return null;
@@ -400,6 +434,25 @@ export function childTopic(name: string): string {
   const fin = hasFinalConsonant(n);
   if (fin === null) return `${n}는`;
   return fin ? `${n}이는` : `${n}는`;
+}
+
+/**
+ * 오늘 밤 질문의 이름 꼴 — 「민준이는·민준이가·민준이도」/「서아는·서아가·서아도」.
+ * 이름이 없으면 동화 속은 「주인공은·주인공이·주인공도」, 아이에게는 「너는·너도」.
+ */
+export function askNames(name: string): AskNames {
+  const n = normalizeChildName(name);
+  const stem = !n ? '' : hasFinalConsonant(n) ? `${n}이` : n;
+  return {
+    hero: (p) => (stem ? `${stem}${p}` : ({ 는: '주인공은', 가: '주인공이', 도: '주인공도' } as const)[p]),
+    you: (p) => (stem ? `${stem}${p}` : ({ 는: '너는', 도: '너도' } as const)[p]),
+  };
+}
+
+/** 버튼에 쓰는 이름 — 「민준이」/「서아」/ 없으면 빈 문자열. */
+export function childCallName(name: string): string {
+  const n = normalizeChildName(name);
+  return !n ? '' : hasFinalConsonant(n) ? `${n}이` : n;
 }
 
 /** 주격 — 「민준이가」 / 「서아가」 / 비한글·빈 이름은 「우리 아이가」. */

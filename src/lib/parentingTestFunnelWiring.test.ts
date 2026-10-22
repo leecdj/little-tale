@@ -49,13 +49,19 @@ test('🔴 출처 꼬리표를 세션에 담는다 — 광고 → 테스트 → 
   assert.ok(PAGE.includes('captureFunnelSource(location.search)'));
 });
 
-test('연락처를 받지 않는다 — 입력 칸·이메일 전송이 화면에 없다(처리방침 §2·LEGAL_VERSION 재동의 비용)', () => {
-  assert.ok(!/<input|<textarea|type="email"|mailto:/i.test(PAGE.replace(/\/\*[\s\S]*?\*\//g, '')));
+test('연락처를 받지 않는다 — 입력 칸은 아이 이름(선택) 하나뿐 · 이메일·전화 칸·전송이 없다(처리방침 §2·LEGAL_VERSION 재동의 비용)', () => {
+  const code = PAGE.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/<textarea|type="email"|type="tel"|mailto:/i.test(code));
+  /* [2026-10-22 v2 D6-A] 동화 주인공 이름 칸 하나 — 세션에만 두고 서버로 안 보낸다(childReport 이름 절과 같은 키). */
+  assert.equal((code.match(/<input/g) ?? []).length, 1, '입력 칸이 이름 하나보다 많다');
+  assert.ok(code.includes('maxLength={CHILD_NAME_MAX}') && code.includes('saveChildName(sessionStorage'), '이름 칸이 세션 이름 규칙을 안 따른다');
+  assert.ok(!/invoke\([^)]*childName|trackFunnel\([^)]*childName/.test(code), '이름이 서버 호출로 나간다');
 });
 
 test('🔴 [결정 1-A] 총점 단계·분포 읽기 — producer(화면)·writer(track-funnel 화이트리스트)·reader(parenting-test-stats) 셋이 다 있다', () => {
   assert.ok(PAGE.includes("trackFunnel(ptestScoreStage(totalScore), 'ptest_score')"), '총점 발화 없음(또는 세션 1회 키 누락)');
-  assert.ok(PAGE.includes("supabase.functions.invoke('parenting-test-stats'"), '분포를 읽지 않는다');
+  /* [2026-10-22 v2 D5-A] 화면은 «상위 %»를 내렸고 분포도 더 읽지 않는다 — 읽기 함수(parenting-test-stats)는 계기판·되돌리기용으로 남는다. */
+  assert.ok(!PAGE.includes("supabase.functions.invoke('parenting-test-stats'"), '[D5-A] 상위 %를 뺐는데 분포를 읽는다');
   assert.ok(FRONT.includes('`ptest_score_${number}`'), '프런트 타입에 총점 단계 없음');
   assert.ok(SERVER.includes('PTEST_SCORE_STAGES'), '서버가 총점 단계를 모른다');
   const edge = readFileSync('supabase/functions/parenting-test-stats/index.ts', 'utf8');

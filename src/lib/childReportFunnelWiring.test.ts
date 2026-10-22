@@ -37,9 +37,14 @@ test('🔴 관리자 RPC 허용목록이 다섯 칸을 안다 — 없으면 여�
 });
 
 test('[ADR-0071] 화면이 세 단계 + 동화 CTA 를 쏘고(유형은 템플릿), 결제 단계는 더 쏘지 않는다 — producer 0 금지', () => {
-  for (const s of ['creport_view', 'creport_started', 'creport_done', 'creport_gate_shown', 'creport_login_clicked', 'creport_unlocked']) {
+  for (const s of ['creport_view', 'creport_started', 'creport_done']) {
     assert.ok(PAGE.includes(`trackFunnel('${s}')`), `화면에 ${s} 발화 없음`);
   }
+  /* [2026-10-22 v2 D4-A] 카카오 잠금을 뺐다 — 잠금 세 단계는 더 쏘지 않는다(화이트리스트·계기판엔 지난 숫자를 읽으려 남긴다). */
+  for (const s of ['creport_gate_shown', 'creport_login_clicked', 'creport_unlocked']) {
+    assert.ok(!PAGE.includes(`trackFunnel('${s}')`), `잠금을 뺐는데 ${s} 를 쏜다`);
+  }
+  assert.ok(!PAGE.includes('startKakaoForQuickPay'), '[D4-A] 결과 화면에 카카오 로그인이 남아 있다');
   assert.ok(PAGE.includes("'creport_cta_clicked' : 'creport_cta_quick'"), '책 버튼 둘(15분·1분) 발화 없음');
   assert.ok(PAGE.includes('creportTypeStage('), '유형 발화 없음');
   assert.ok(PAGE.includes("'creport_fit_yes'") && PAGE.includes("'creport_fit_no'"), '수용도 발화 없음');

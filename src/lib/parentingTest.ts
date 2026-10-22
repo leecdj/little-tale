@@ -32,6 +32,9 @@
  * 이 파일은 `node --test` 그물 안이다 — React·`@/` 별칭을 들이지 않는다(화면은 `src/pages/ParentingTest.tsx`).
  */
 
+import type { TonightChain } from './childReport.ts';
+import type { StoryThemeValue } from './themeStoryLines.ts';
+
 export type ParentingAxis = 'lead' | 'talk' | 'empathy';
 
 export const PARENTING_AXES: readonly { id: ParentingAxis; label: string; low: string; high: string; hint: string }[] = [
@@ -238,19 +241,23 @@ export function polePercent(v: number): number {
 
 export interface ParentingReport {
   label: string;
-  /** 카드 한 줄 — 「나는 … 엄마」 뒤에 붙는다. */
+  /** [2026-10-22 견본 2·3 · v2] 카드 제목 — «~엄마» 대신 «~편이에요»(방치·통제로 읽히는 말 없이). */
   headline: string;
+  /** [패널 P4-A] 유형 바로 밑에 펼쳐 두는 «이미 잘하고 있는 것» 한 줄 — 인정이 먼저 와야 오늘 밤 질문이 숙제가 아니라 선물로 들린다. */
+  good: string;
+  /** 그다음 연습 한 줄 — 오늘 밤 이음매로 넘어가는 다리. */
+  next: string;
   /** 카드 아래 짧은 설명(입말 한두 문장). */
   blurb: string;
   strength: string;
   practice: string;
-  tonight: { lead: string; questions: readonly [string, string] };
-  bridge: string;
+  /** [견본 3 회신 P2-A] 오늘 밤 이음매 — 기질 리포트와 같은 꼴(`TonightChain`). */
+  tonight: TonightChain;
   /**
-   * [PR2 #7] 오늘 밤 실천할 한 가지를 동화로 잇는다 — 결과와 상관없는 일반 소개 대신, 이 유형의 «다음 연습»에 맞춘 주제.
-   * `theme` = `STORY_THEMES` 값(누르면 그 주제가 골라진 채 만들기 ★2부터) · `label` = 퀘스트 ★1 카드와 같은 말.
+   * [PR2 #7] 이 유형의 «다음 연습»에 맞춘 동화 주제. `theme` = `STORY_THEMES` 값(누르면 그 주제가 골라진 채 만들기 ★2부터).
+   * 화면의 이야기 한 줄은 `themeStoryLines.ts`(한 곳). [견본 3] 옛 bridge·label·line 은 «아이가 갈림길을 고른다»처럼 1분 책에서 참이 아닌 말이 섞여 뺐다.
    */
-  book: { theme: 'adventure' | 'magic' | 'friendship' | 'family' | 'growth' | 'nature'; label: string; line: string };
+  book: { theme: StoryThemeValue };
   img: string;
 }
 
@@ -261,60 +268,72 @@ export interface ParentingReport {
 export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>> = {
   care: {
     label: '밀착 케어형',
-    headline: '아이를 세심하게 챙기는 밀착 케어형',
+    headline: '아이를 세심하게 먼저 챙기는 편이에요',
+    good: '아이의 하루와 작은 변화를 세심하게 살펴요.',
+    next: '다음은 아이가 스스로 정하게 두는 것. 대신 정해 주기 전에 한 번 물어보면 돼요.',
     /* [PR1 #3 같은 기준] «손이 먼저 나간다»는 체벌·통제로 읽힐 수 있었다. */
     blurb: '아이 눈빛만 봐도 뭐가 필요한지 안다. 말하기 전에 먼저 챙긴다.',
     strength: '아이의 일상과 작은 변화를 세심하게 살피고, 마음을 나누는 시간도 꾸준히 내고 있어요. 아이는 누군가 나를 보고 있다는 안정감 속에서 자라요.',
     practice: '잘 챙기는 것과 아이가 스스로 정하게 두는 것은 조금 달라요. 아이가 원하는 걸 먼저 맞히기보다, 자기 생각을 말할 틈을 줘 보세요. 대신 해 주기 전에 딱 한 번 물어보는 것으로 충분해요.',
     tonight: {
-      lead: '잠들기 전, 대신 정해 주는 대신 이렇게 물어보세요.',
-      questions: ['오늘 네가 직접 고른 건 뭐였어?', '너는 어떻게 하고 싶었어?'],
+      why: '대신 정해 주는 게 익숙하면 아이는 “엄마가 정해” 하기 쉬워요. 같이 읽은 동화 이야기로 물으면 자기 생각을 말해요.',
+      askBook: (n) => `동화에서 ${n.hero('가')} 고른 것 중에 제일 좋았던 건 뭐야?`,
+      askChild: (n) => `${n.you('는')} 다르게 고르고 싶었던 거 있어?`,
+      hear: '아이가 무엇을 보고 고르는지 들려요.',
     },
-    bridge: '이야기의 갈림길마다 아이가 직접 고르니, 대신 정해 주지 않아도 네 생각을 말할 자리가 생겨요.',
-    book: { theme: 'adventure', label: '모험 이야기 · 겁나도 해 보는 용기', line: '갈림길마다 아이가 혼자 고르는 모험 동화예요. 다 읽고 그건 어떻게 정했어? 하고 물어보세요.' },
+    book: { theme: 'adventure' },
     img: IMG('type-care'),
   },
   empathy: {
     label: '공감 대화형',
-    headline: '아이의 마음을 먼저 헤아리는 공감 대화형',
-    blurb: '왜 그랬어 대신 어땠어가 먼저 나온다. 아이가 말이 많아진다.',
+    headline: '아이 마음을 먼저 헤아리는 편이에요',
+    good: '아이가 마음을 말해도 괜찮다는 걸 알려 주고 있어요.',
+    next: '다음은 그 마음에 이름을 붙이는 것. 속상함, 서운함, 뿌듯함처럼요.',
+    blurb: '“왜 그랬어” 대신 “어땠어”가 먼저 나온다. 아이가 말이 많아진다.',
     strength: '아이가 스스로 고르게 기다려 주고, 그 마음을 묻는 대화도 자주 나누고 있어요. 아이는 내 마음을 말해도 괜찮다는 걸 배우고 있어요.',
-    practice: '듣는 건 이미 잘하고 있어요. 다음 연습은 아이가 그 감정에 이름을 붙이게 돕는 거예요. 왜 그랬어는 변명을 부르지만, 그때 어떤 마음이었어는 이야기를 불러요.',
+    practice: '듣는 건 이미 잘하고 있어요. 다음 연습은 아이가 그 감정에 이름을 붙이게 돕는 거예요. “왜 그랬어”는 변명을 부르지만, “그때 어떤 마음이었어”는 이야기를 불러요.',
     tonight: {
-      lead: '잠들기 전 오늘 있었던 일 하나를 골라, 이렇게 물어보세요.',
-      questions: ['오늘 가장 재미있었던 일은 뭐야?', '그때 어떤 기분이었어?'],
+      why: '내 기분에 이름 붙이기는 어려워도, 동화 속 친구 기분에는 쉽게 붙여요. 거기서 시작하면 돼요.',
+      askBook: () => '동화 속 친구는 그때 어떤 기분이었을까? 속상해? 서운해?',
+      askChild: (n) => `${n.you('도')} 그런 기분이 든 적 있어?`,
+      hear: '아이가 쓰는 기분 낱말이 늘어나요.',
     },
-    bridge: '책이 질문으로 끝나요. 이야기 속 주인공의 마음을 묻는 데서 시작하면, 아이가 제 감정을 말하기가 훨씬 쉬워져요.',
-    book: { theme: 'magic', label: '마법 이야기 · 친구를 이해하는 마음', line: '우는 요정의 마음을 헤아리는 동화예요. 다 읽고 그때 요정은 어떤 마음이었을까? 하고 물어보세요.' },
+    book: { theme: 'magic' },
     img: IMG('type-empathy'),
   },
   effort: {
     label: '최선의 노력형',
-    headline: '마음만큼 시간이 따라 주지 않는 최선의 노력형',
+    headline: '바빠도 아이 생각이 늘 먼저인 편이에요',
+    good: '잘해 주고 싶은 마음이 아이에게 이미 전해지고 있어요.',
+    next: '긴 시간을 새로 낼 필요는 없어요. 하루의 틈 하나면 돼요.',
     blurb: '하루가 전쟁인데도 아이 생각은 늘 1순위. 마음은 넘치고 시간이 모자란다.',
     strength: '아이에게 잘해 주고 싶은 마음이 분명하고, 필요한 걸 먼저 챙겨 주려고 애써요. 그 마음은 아이에게 이미 전해지고 있어요.',
     practice: '같이 있는 시간이 길어도 서로의 생각을 나누는 시간은 따로 있어야 해요. 긴 시간을 새로 내기보다, 이미 있는 하루의 틈 하나에 오늘의 마음을 물어보는 것부터요. 잠들기 전 5분이면 돼요.',
     tonight: {
-      lead: '잠들기 전 5분이면 충분해요. 이렇게 물어보세요.',
-      questions: ['오늘 하루 중에 제일 좋았던 순간은 언제야?', '말하고 싶었는데 못 한 거 있어?'],
+      why: '대화할 시간을 따로 내지 않아도 돼요. 잠들기 전 동화 한 권 읽는 5분이면 충분해요.',
+      askBook: (n) => `동화에서 ${n.hero('가')} 가족한테 제일 하고 싶었던 말은 뭘까?`,
+      askChild: () => '오늘 엄마한테 하고 싶었는데 못 한 말 있어?',
+      hear: '바빠서 놓친 오늘 하루가 한마디로 돌아와요.',
     },
-    bridge: '따로 시간을 내지 않아도, 잠들기 전 책 한 권을 같이 만드는 시간이 그대로 마음을 나누는 자리가 돼요.',
-    book: { theme: 'family', label: '가족 이야기 · 사랑한다 말하는 법', line: '잠들기 전 같이 만드는 가족 동화예요. 다 읽고 오늘 제일 좋았던 순간을 물어보세요.' },
+    book: { theme: 'family' },
     img: IMG('type-effort'),
   },
   autonomy: {
     label: '자율 성장형',
-    headline: '아이의 선택을 믿고 지켜보는 자율 성장형',
+    headline: '아이의 선택을 믿고 지켜보는 편이에요',
+    good: '아이가 스스로 해 볼 틈을 잘 내 줘요.',
+    next: '다음은 왜 그렇게 했는지 같이 돌아보는 것.',
     /* [2026-10-21 두 테스트 개선 PR1 #3] «넘어져도 일으켜 주지 않고»는 방치로 읽혔다. */
     blurb: '아이가 스스로 해 볼 때까지 기다려 준다.',
     strength: '아이가 스스로 고르고 겪어 보게 기다려 줘요. 아이는 내가 정해도 된다는 자신감을 키우고 있어요.',
-    practice: '선택권을 주는 것만큼, 그 선택의 이유와 감정을 같이 돌아보는 시간도 중요해요. 결과를 지켜보는 데서 한 걸음 더, 왜 그렇게 골랐는지 고르고 나서 어떤 마음이었는지 물어보세요.',
+    practice: '선택권을 주는 것만큼, 그 선택의 이유와 감정을 같이 돌아보는 시간도 중요해요. 결과를 지켜보는 데서 한 걸음 더, 왜 그렇게 골랐는지, 고르고 나서 어떤 마음이었는지 물어보세요.',
     tonight: {
-      lead: '오늘 아이가 스스로 정한 일 하나를 떠올리고, 이렇게 물어보세요.',
-      questions: ['네가 그렇게 고른 이유가 궁금해. 어떤 생각이었어?', '고르고 나서 기분이 어땠어?'],
+      why: '왜 그랬냐고 바로 물으면 혼나는 줄 알기 쉬워요. 같이 읽은 동화 이야기로 물으면 편하게 대답해요.',
+      askBook: (n) => `동화에서 ${n.hero('는')} 잘 안 될 때 왜 다시 해 봤을까?`,
+      askChild: (n) => `${n.you('도')} 다시 해 본 거 있어? 그때 기분은 어땠어?`,
+      hear: '아이가 무엇 때문에 다시 해 보는지 들려요.',
     },
-    bridge: '아이가 고른 갈림길이 책에 그대로 남아요. 왜 그쪽으로 갔어? 를 물을 거리가 한 권마다 생겨요.',
-    book: { theme: 'growth', label: '성장 이야기 · 넘어져도 일어나는 힘', line: '갈림길을 아이가 고르는 동화예요. 다 읽고 왜 그쪽으로 갔어? 하고 물어보세요.' },
+    book: { theme: 'growth' },
     img: IMG('type-autonomy'),
   },
 };
@@ -382,6 +401,7 @@ export function ptestSampleSize(dist: PtestDistribution): number {
  * 지금까지 참여한 엄마 N명 중 상위 X%. 나를 포함해 센다 — 나보다 높은 사람 + 나(1) / 전체 + 1.
  * 1등은 100/(N+1)(N=30이면 4%), 꼴찌는 100%. 올림이라 상위 0%는 나오지 않는다.
  */
+/** [2026-10-22 D5-A] 화면에서는 «상위 %»를 내렸다 — 이 계산은 되돌리기용으로 남긴다(소비자 = 테스트뿐). */
 export function ptestTopPercent(myScore: number, dist: PtestDistribution): number {
   let higher = 0;
   let total = 0;
