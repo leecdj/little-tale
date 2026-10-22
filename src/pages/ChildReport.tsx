@@ -91,6 +91,9 @@ const ChildReport = () => {
 
   useEffect(() => {
     captureFunnelSource(location.search);
+    /* [2026-10-22 계기판 B] 꼬리표 없이 들어온 방문엔 «creport» 출처를 붙인다 — 첫 출처가 이기므로 광고 꼬리표가 있으면 그대로다.
+       이 출처가 세션 끝까지 따라가 책 완성·결제가 «기질 리포트에서 온 손님» 줄로 이어진다(계측은 세션 숫자뿐이라 끈은 출처 하나). */
+    captureFunnelSource('?src=creport');
     void trackFunnel('creport_view');
     const prev = document.title;
     document.title = '우리 아이는 어떤 아이일까? · 2분 기질 리포트 — Little Tale';

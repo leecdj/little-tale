@@ -383,6 +383,8 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
   useEffect(() => {
     const h = takeQuestHandoff(sessionStorage, Date.now());
     if (!h) return;
+    /* [2026-10-22 계기판 B] 결과에서 누른 사람이 **실제로 랜딩에 도착했다** — 누름(cta)과 도착 사이의 손실을 본다. 세션 1회(퍼널 가드). */
+    trackFunnel(h.from === 'ptest' ? 'ptest_landed' : 'creport_landed');
     if (h.name) setName(h.name);
     startedRef.current = false; setPreMode(h.mode ?? 'quick');
     /* [E2-A · D7-A] 결과가 «지금 키워 주면 좋은 것»의 주제를 정해 왔으면 ★1(주제)을 건너 ★2(주인공 · 이름 채움)부터. 무대는 pickTheme 과 같은 무작위. */

@@ -92,6 +92,8 @@ export const fetchDailyTrend   = (r: Range) => call<DailyRow[]>('admin_daily_tre
 export const fetchQualityStats = (r: Range) => call<QualityStats>('admin_quality_stats', args(r));
 export const fetchHourlyStats  = (r: Range) => call<HourlyRow[]>('admin_hourly_stats', args(r));
 export const fetchSourceStats  = (r: Range) => call<SourceRow[]>('admin_source_stats', args(r, false));
+/** [2026-10-22 계기판 B] «두 테스트» 탭 — 출처 × 단계 × 합계(`admin_tests_funnel`). 시장 필터는 받지 않는다(테스트는 한국어뿐). */
+export const fetchTestsFunnel  = (r: Range) => call<import('./testsFunnel').TestsFunnelRow[]>('admin_tests_funnel', args(r, false));
 
 /**
  * [2026-10-09 데이터 정합 감사] 유입경로 × 단계 — GA4 «경로별 퍼널». 칸은 전부 세션 1회 단계라 서로 나눈다.
@@ -341,6 +343,7 @@ export const STAGE_LABEL: Record<string, string> = {
   ptest_started: '양육 테스트 첫 문항 답함',
   ptest_done: '양육 테스트 리포트 봄',
   ptest_cta_clicked: '리포트에서 체험 버튼 누름',
+  ptest_landed: '양육 결과 → 랜딩 도착',
   ptest_type_care: '유형: 밀착 케어형',
   ptest_type_empathy: '유형: 공감 대화형',
   ptest_type_effort: '유형: 최선의 노력형',
@@ -356,6 +359,7 @@ export const STAGE_LABEL: Record<string, string> = {
   /* [ADR-0071] 무료 리드 마그넷 → 책. */
   creport_cta_clicked: '기질 리포트 → 직접 만들기(15분) 누름',
   creport_cta_quick: '기질 리포트 → 1분 맛보기 누름',
+  creport_landed: '기질 결과 → 랜딩 도착',
   creport_gate_shown: '기질 리포트 잠금(카카오) 보임',
   creport_login_clicked: '기질 리포트 카카오로 계속 누름',
   creport_unlocked: '기질 리포트 로그인 뒤 열림',

@@ -21,7 +21,7 @@ export interface SourceFunnelRow {
   name_entered?: number; demo_start?: number; kakao?: number; signup?: number;
 }
 
-export type ChannelId = 'meta' | 'adcheck' | 'organic' | 'direct' | 'share' | 'new' | 'other';
+export type ChannelId = 'meta' | 'adcheck' | 'organic' | 'direct' | 'share' | 'tests' | 'new' | 'other';
 
 export const CHANNEL_LABEL: Record<ChannelId, string> = {
   meta: '메타 광고',
@@ -29,11 +29,13 @@ export const CHANNEL_LABEL: Record<ChannelId, string> = {
   organic: '인스타·스레드 (무료)',
   direct: '직접 (꼬리표 없음)',
   share: '공유 링크',
+  /** [2026-10-22 계기판 B] 꼬리표 없이 두 테스트로 들어온 방문 — 테스트 화면이 붙이는 시스템 출처(creport · ptest). */
+  tests: '두 테스트 (꼬리표 없이)',
   new: '새 꼬리표 — 어느 링크인지 확인',
   other: '기타 (목록 밖·상한 초과)',
 };
 
-const CHANNEL_ORDER: readonly ChannelId[] = ['meta', 'adcheck', 'organic', 'direct', 'share', 'new', 'other'];
+const CHANNEL_ORDER: readonly ChannelId[] = ['meta', 'adcheck', 'organic', 'direct', 'share', 'tests', 'new', 'other'];
 
 /**
  * 🔴 메타 광고 꼬리표는 이 목록 **또는** 이름 규칙(`meta*`·`t숫자*`)으로 잡는다 —
@@ -60,6 +62,7 @@ export function channelOf(source: string, firstSeen: string | null): ChannelId {
   if (ORGANIC_TAGS.has(source)) return 'organic';
   if (source === 'direct') return 'direct';
   if (source === 'share') return 'share';
+  if (source === 'creport' || source === 'ptest') return 'tests';
   if (source === 'other') return 'other';
   return firstSeen ? 'new' : 'other';
 }

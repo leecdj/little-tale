@@ -35,7 +35,7 @@ test("🔴 [탭] 모든 절이 탭 하나에 속한다 — 탭 밖에 떠다니�
   const ids = [...codeOnly.matchAll(/\{tab === '([a-z]+)' && \(<>/g)].map((m) => m[1]);
   // 🔴 «블록이 몇 개냐»로 세지 않는다 — 합치면 줄고 쪼개면 는다. 계약은 **선언된 탭마다
   //    블록이 적어도 하나 있다**는 것이다(없으면 그 탭은 영영 빈 화면이다).
-  for (const id of ['ads', 'journey', 'product', 'money', 'today', 'dict']) {
+  for (const id of ['ads', 'journey', 'product', 'tests', 'money', 'today', 'dict']) {
     assert.ok(ids.includes(id), `'${id}' 탭에 절이 하나도 없다 — 열면 빈 화면이다`);
   }
   // 탭 하나에 블록이 여럿일 수 있다(파일 순서를 지키려고) — 그래도 선언된 넷 밖은 없어야 한다.
@@ -43,7 +43,8 @@ test("🔴 [탭] 모든 절이 탭 하나에 속한다 — 탭 밖에 떠다니�
   // 🔴 [2026-10-11 편집장 «토스·세일즈포스 수준 개편»] 맨 앞에 한눈에·손님 여정·광고를 더했다(그 전: 2026-10-07에 셋으로 줄인 넷).
   // 🔴 [2026-10-13 편집장 «어드민이 보기 어렵다 — 날짜 대신 테스트로»] 광고 테스트(지금 테스트·테스트 비교) + 운영. «광고 성과» 탭은 «지금 테스트»가 됐다.
   // 🔴 [2026-10-13 편집장 «데이터 다 지우고 지금부터 — 필요 없는 건 빼고 중복 섹션 없애기»] 성과 넷 + 운영 셋.
-  assert.deepEqual(declared, ['ads', 'journey', 'product', 'money', 'today', 'mkt', 'dict']);
+  // 🔴 [2026-10-22 계기판 회신 B] «두 테스트» 탭을 성과 묶음에 더했다(제품 반응 다음).
+  assert.deepEqual(declared, ['ads', 'journey', 'product', 'tests', 'money', 'today', 'mkt', 'dict']);
   for (const id of ids) {
     assert.ok(declared.includes(id), `TABS에 없는 탭 '${id}'을 쓴다 — 영영 안 보이는 절이 된다`);
   }

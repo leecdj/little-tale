@@ -19,7 +19,7 @@ import { AlertTriangle, ArrowLeft, RefreshCw, TrendingDown, TrendingUp, Minus, S
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 
-import { AdminForbiddenError, fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchKpiSummary, fetchSourceFunnel, fetchThemeStats, fetchUnitEconomics, fetchViralStats, fetchQuestionDropoff, fetchGameFunnel, fetchExperimentResults, type GameFunnel, kFactorVerdict, fetchUserStats, stageLabel, type DailyRow, type ViralStats, type ErrorRow, type FunnelStageRow, type KpiSummary, type QuestionRow, type Range, type SourceFunnelRow, type ThemeRow, type UnitEconomics, type UserStats, type Verdict } from '@/lib/adminDashboard';
+import { AdminForbiddenError, fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchKpiSummary, fetchSourceFunnel, fetchTestsFunnel, fetchThemeStats, fetchUnitEconomics, fetchViralStats, fetchQuestionDropoff, fetchGameFunnel, fetchExperimentResults, type GameFunnel, kFactorVerdict, fetchUserStats, stageLabel, type DailyRow, type ViralStats, type ErrorRow, type FunnelStageRow, type KpiSummary, type QuestionRow, type Range, type SourceFunnelRow, type ThemeRow, type UnitEconomics, type UserStats, type Verdict } from '@/lib/adminDashboard';
 import { biggestDropoff, FUNNEL_CHAIN_QUEST, FUNNEL_CHAIN_QUICK, withQuickPaywallSeen } from '@/lib/funnelChain';
 import { groupByChannel, measuredSteps, adKpis, MIN_VISITS_FOR_VERDICT } from '@/lib/sourceFunnel';
 
@@ -31,6 +31,8 @@ import { OverviewPanel } from '@/components/admin/OverviewPanel';
 import { JourneyFlow } from '@/components/admin/JourneyFlow';
 import { TestPanel } from '@/components/admin/TestPanel';
 import { SourceBreakdown } from '@/components/admin/SourceBreakdown';
+import { TestsPanel } from '@/components/admin/TestsPanel';
+import type { TestsFunnelRow } from '@/lib/testsFunnel';
 import { MetricDictPanel } from '@/components/admin/MetricDictPanel';
 import { FunnelDetailPanel, RevenuePanel, type HeadlineTest } from '@/components/admin/OpsPanels';
 import { EXPERIMENTS, LANDING_HEADLINE_EXPERIMENT_ID } from '@/lib/experiments';
@@ -78,6 +80,8 @@ const TABS = [
   { id: 'ads', label: '광고', group: '성과' },
   { id: 'journey', label: '손님 흐름', group: '성과' },
   { id: 'product', label: '제품 반응', group: '성과' },
+  /* [2026-10-22 계기판 회신 B] 두 무료 테스트(기질·양육) → 랜딩 도착 → 책 완성 → 결제. */
+  { id: 'tests', label: '두 테스트', group: '성과' },
   { id: 'money', label: '돈', group: '성과' },
   { id: 'today', label: '일일 점검', group: '운영' },
   { id: 'mkt', label: '마케팅 현황', group: '운영' },
@@ -273,6 +277,8 @@ const AdminDashboard = () => {
   const [prevSources, setPrevSources] = useState<SourceFunnelRow[]>([]);
   const [prevMeta, setPrevMeta] = useState<MetaAdsResult | null>(null);
   const [metaAds, setMetaAds] = useState<MetaAdsResult | null>(null);
+  /** [계기판 B] 두 테스트 원본 — `null` = 못 받음(그 칸만 안내). */
+  const [testsRows, setTestsRows] = useState<TestsFunnelRow[] | null>(null);
   const metaCacheRef = useRef<{ key: string; at: number; value: MetaAdsResult } | null>(null);
   const [errors, setErrors] = useState<ErrorRow[]>([]);
   const [users, setUsers] = useState<UserStats | null>(null);
@@ -356,17 +362,19 @@ const AdminDashboard = () => {
       const metaFresh = metaCacheRef.current && metaCacheRef.current.key === metaKey && Date.now() - metaCacheRef.current.at < 10 * 60_000;
       /* [2026-10-11] 첫 화면 제목 실험 — 고른 구간과 무관하게 **실험 시작일부터** 센다(군 비교는 같은 기간이어야 한다). */
       const headExp = EXPERIMENTS.find((e) => e.id === LANDING_HEADLINE_EXPERIMENT_ID && e.active) ?? null;
-      const [pk, pf, ma, ex, ps, pm] = await Promise.all([
+      const [pk, pf, ma, ex, ps, pm, tf] = await Promise.all([
         fetchKpiSummary({ ...r, from: pr.from, to: pr.to }).catch(() => null),
         fetchFunnelStages({ ...r, from: pr.from, to: pr.to }).catch(() => null),
         metaFresh ? Promise.resolve(metaCacheRef.current!.value) : fetchMetaAds(effFrom, effTo),
         headExp ? fetchExperimentResults(headExp.startsOn).catch(() => null) : Promise.resolve(null),
         fetchSourceFunnel({ ...r, from: pr.from, to: pr.to }).catch(() => [] as SourceFunnelRow[]),
         fetchMetaAds(pr.from, pr.to).catch(() => null),
+        /* [계기판 B] 두 테스트 — 보조 숫자라 실패해도 화면 전체를 막지 않는다(그 칸만 «불러오지 못했어요»). */
+        fetchTestsFunnel(r).catch(() => null),
       ]);
       if (!mounted.current) return;
       if (!metaFresh && ma.status === 'ok') metaCacheRef.current = { key: metaKey, at: Date.now(), value: ma }; // 실패·미연결은 담지 않는다 — 비밀값을 넣자마자 보이게
-      setPrevKpi(pk); setPrevFunnel(pf); setPrevSources(ps); setPrevMeta(pm); setMetaAds(ma); setHeadline(headExp && ex ? { exp: headExp, rows: ex } : null);
+      setPrevKpi(pk); setPrevFunnel(pf); setPrevSources(ps); setPrevMeta(pm); setTestsRows(tf); setMetaAds(ma); setHeadline(headExp && ex ? { exp: headExp, rows: ex } : null);
 
       setForbidden(false); setLoadError(null);
       fetchedAtRef.current = Date.now(); setFetchedAt(fetchedAtRef.current);
@@ -758,6 +766,12 @@ const AdminDashboard = () => {
         {tab === 'product' && (<>
           <Section title="제품 반응 — 15분 챗 · 게임 · 테마" range={rangeLabel}>
             <FunnelDetailPanel part="product" funnel={funnel} questions={questions} game={game} themes={themes} kpi={kpi} />
+          </Section>
+        </>)}
+
+        {tab === 'tests' && (<>
+          <Section title="두 테스트 — 결과에서 동화까지" range={rangeLabel}>
+            <TestsPanel rows={testsRows} />
           </Section>
         </>)}
 

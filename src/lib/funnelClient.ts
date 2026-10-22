@@ -255,6 +255,8 @@ export type ClientFunnelStage =
   | 'ptest_started'
   | 'ptest_done'
   | 'ptest_cta_clicked'
+  /** [2026-10-22 계기판 B] 양육 결과에서 동화 버튼을 눌러 **랜딩(퀘스트 시트)에 도착**했다 — 누름(cta)과 도착 사이에서 새는 걸 본다. */
+  | 'ptest_landed'
   | 'ptest_type_care'
   | 'ptest_type_empathy'
   | 'ptest_type_effort'
@@ -278,6 +280,8 @@ export type ClientFunnelStage =
   | 'creport_paid'
   | 'creport_cta_clicked'
   | 'creport_cta_quick'
+  /** [2026-10-22 계기판 B] 기질 결과에서 동화 버튼을 눌러 랜딩(퀘스트 시트)에 도착했다. */
+  | 'creport_landed'
   | 'creport_gate_shown'
   | 'creport_login_clicked'
   | 'creport_unlocked'

@@ -82,6 +82,8 @@ const ParentingTest = () => {
 
   useEffect(() => {
     captureFunnelSource(location.search);
+    /* [2026-10-22 계기판 B] 꼬리표 없이 들어온 방문엔 «ptest» 출처(첫 출처가 이긴다 — 광고 꼬리표가 먼저). */
+    captureFunnelSource('?src=ptest');
     void trackFunnel('ptest_view');
     const prev = document.title;
     /* [2026-10-21] 구글은 JS가 바꾼 제목을 색인한다 — 빌드 때 구운 HTML 제목(seoPages)과 같은 원본을 쓴다. */

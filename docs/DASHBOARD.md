@@ -744,6 +744,27 @@ SELECT
 FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 ```
 
+### ⑤-3. 두 테스트 → 랜딩 도착 → 책 완성 — 관리자 «두 테스트» 탭 (2026-10-22 · 계기판 회신 B)
+
+관리자 화면 `/admin` → 성과 → **두 테스트** 탭이 이 쿼리를 그린다(RPC `admin_tests_funnel`, 계산 `src/lib/testsFunnel.ts`).
+
+- **새 단계**: `creport_landed` · `ptest_landed` — 결과의 동화 버튼을 눌러 랜딩(퀘스트 시트)에 **실제로 도착**했다(`QuestHome` 이 `questHandoff` 를 꺼낼 때 세션 1회). 누름(`*_cta_*`)과 도착 사이의 손실을 본다.
+- **새 시스템 출처**: `creport` · `ptest` — 꼬리표 없이 테스트로 들어온 방문에 테스트 화면이 붙인다(광고 꼬리표가 있으면 그게 먼저). 출처는 세션 끝까지 따라가 책 완성(`quick_book_ready`)·결제(주문 원장 `funnel_source`)까지 같은 줄로 이어진다.
+- ⚠️ 책 완성은 `book_completed` 가 아니라 `quick_book_ready`/`together_book_ready` 로 센다 — 서버 단계는 출처를 싣지 않는다(늘 `direct`).
+- ⚠️ 2026-10-22 배포 전 숫자에는 `*_landed` 와 시스템 출처가 없다 — 그 전 꼬리표 없는 테스트 손님은 `direct` 에 섞여 있다.
+- ⚠️ 그래서 배포 뒤 «손님 흐름» 출처표의 **직접(direct) 줄이 줄어드는 건 정상**이다 — 꼬리표 없이 테스트로 온 손님이 «두 테스트» 갈래(`creport`·`ptest`)로 옮겨 간다. 한 세션에서 랜딩을 먼저 보고 테스트로 가면 랜딩 방문은 direct, 그 뒤는 그대로 direct(첫 출처가 이긴다).
+
+```sql
+-- 출처별 두 테스트 깔때기 + 이어진 책·결제 (탭과 같은 원본)
+SELECT source, stage, SUM(count) AS n
+FROM funnel_events
+WHERE day >= '2026-10-22'
+  AND stage IN ('creport_view','creport_started','creport_done','creport_cta_quick','creport_cta_clicked','creport_landed',
+                'ptest_view','ptest_started','ptest_done','ptest_cta_clicked','ptest_landed',
+                'quick_book_ready','together_book_ready','payment_confirmed')
+GROUP BY 1, 2 ORDER BY 1, 2;
+```
+
 ## ⑥ 게임이 몰입인가 방해물인가
 
 ```sql

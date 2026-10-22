@@ -175,6 +175,8 @@ export const CLIENT_FUNNEL_STAGES = [
   "ptest_started",
   "ptest_done",
   "ptest_cta_clicked",
+  /** [2026-10-22 계기판 B] 결과의 동화 버튼 → 랜딩(퀘스트 시트) 도착. 프런트 `QuestHome` 이 `questHandoff` 를 꺼낼 때 1회. */
+  "ptest_landed",
   "ptest_type_care",
   "ptest_type_empathy",
   "ptest_type_effort",
@@ -195,6 +197,8 @@ export const CLIENT_FUNNEL_STAGES = [
   "creport_cta_clicked",
   /* [2026-10-21 벤치마크 회신 E5-B·1분 맛보기] 카카오 1탭 잠금 · 보조 책 버튼. */
   "creport_cta_quick",
+  /** [2026-10-22 계기판 B] 기질 결과 → 랜딩 도착(위와 같은 자리). */
+  "creport_landed",
   "creport_gate_shown",
   "creport_login_clicked",
   "creport_unlocked",
@@ -509,6 +513,11 @@ export const CLIENT_FUNNEL_SOURCES = [
   // [P5] 공유 링크를 타고 들어온 방문. **광고가 아니라 유기적 유입의 분자**라,
   // 다른 출처와 같은 축에 있어야 "결제 1건이 새 방문 몇 명을 만드나"가 계산된다.
   "share",
+  /**
+   * [2026-10-22 계기판 B] 꼬리표 없이 두 테스트로 들어온 방문 — 테스트 화면이 **시스템 출처**로 붙인다(광고 꼬리표가 있으면 그게 먼저).
+   * 출처는 세션 끝까지 따라가므로 이 방문의 책 완성(quick_book_ready)·결제(주문 원장 funnel_source)까지 같은 줄로 이어진다.
+   */
+  "creport", "ptest",
   /**
    * 🔴 [2026-10-06] **`direct`가 목록에 없어서 「출처 없는 방문」이 `other`로 접히고 있었다.**
    *

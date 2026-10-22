@@ -8,7 +8,7 @@ import { Fragment, useState } from "react";
 import { groupByChannel, type ChannelId, type SourceFunnelRow } from "@/lib/sourceFunnel";
 
 /** 이 표에서만 쓰는 짧은 이름(긴 설명은 표 아래 한 줄). */
-const SHORT: Record<ChannelId, string> = { meta: "메타 광고", adcheck: "메타 검토 접속 (사람 아님)", organic: "인스타·스레드", direct: "직접 (꼬리표 없음)", share: "공유 링크", new: "새 꼬리표", other: "기타" };
+const SHORT: Record<ChannelId, string> = { meta: "메타 광고", adcheck: "메타 검토 접속 (사람 아님)", organic: "인스타·스레드", direct: "직접 (꼬리표 없음)", share: "공유 링크", tests: "두 테스트", new: "새 꼬리표", other: "기타" };
 
 const COLS: { k: keyof SourceFunnelRow; n: string }[] = [
   { k: "visits", n: "방문" }, { k: "cta", n: "만들기 버튼" }, { k: "form", n: "★1 주제" }, { k: "paywall", n: "결제창" }, { k: "paid", n: "결제" },
