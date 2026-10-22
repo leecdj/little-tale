@@ -107,7 +107,7 @@ const Terms = lazyRoute(() => import("./pages/Terms"));
 /* 판매 상품 안내 — 약관·처리방침과 같은 성격(푸터에서 들어가는 고지 문서)이라 같은 취급. */
 const ProductInfo = lazyRoute(() => import("./pages/ProductInfo"));
 const DesignPreview = lazyRoute(() => import("./pages/DesignPreview"));
-/* [2026-10-18] 광고 진입 상품 — 「나는 어떤 엄마일까?」 양육 습관 테스트(리드 마그넷). 랜딩 번들에 안 섞는다. */
+/* [2026-10-18] 광고 진입 상품 — 「나는 어떤 엄마·아빠일까?」 양육 습관 테스트(리드 마그넷). 랜딩 번들에 안 섞는다. */
 const ParentingTest = lazyRoute(() => import("./pages/ParentingTest"));
 const ChildReport = lazyRoute(() => import("./pages/ChildReport"));
 const PaymentSuccess = lazyRoute(() => import("./pages/PaymentSuccess"));

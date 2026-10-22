@@ -1,5 +1,5 @@
 /**
- * ParentingTest — `/parenting-test` 「나는 어떤 엄마일까?」 **리드 마그넷**(광고 진입 상품).
+ * ParentingTest — `/parenting-test` 「나는 어떤 엄마·아빠일까?」 **리드 마그넷**(광고 진입 상품).
  * [2026-10-21 두 테스트 개선 PR1 #1] 옛 제목 «당신은 상위 몇 % 엄마인가요?»는 참여자 0명일 때 약속을 못 지켰다 —
  * 「상위 %」는 참여자가 `PTEST_MIN_SAMPLE`(30) 이상일 때만 첫 화면·받는 것·결과에 보인다.
  *
@@ -21,10 +21,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Download, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ProgressStars } from '@/components/ui/ProgressStars';
+import { TestQuestionScreen } from '@/components/TestQuestionScreen';
 import { Footer } from '@/components/Footer';
 import { PoleMeter } from '@/components/PoleMeter';
 import { FreeBookLine } from '@/components/FreeBookLine';
+import { StickyBookBar } from '@/components/StickyBookBar';
 import { useNightChrome } from '@/hooks/useNightChrome';
 import { captureFunnelSource, trackFunnel } from '@/lib/funnelClient';
 import { supabase } from '@/integrations/supabase/client';
@@ -75,6 +76,7 @@ const ParentingTest = () => {
   const [answers, setAnswers] = useState<Record<string, ParentingAnswer>>({});
   /** 실제 참여자 분포 — 카드가 뜰 때 한 번 읽는다. `null` = 아직/실패(그때는 백분위 줄을 안 그린다 — 거짓말보다 공백). */
   const [dist, setDist] = useState<PtestDistribution | null>(null);
+  const [qi, setQi] = useState(0);
   /* [PR1 #1] 첫 화면의 «상위 %» 약속은 참여자가 30명 이상일 때만 — 첫 화면에서 한 번 읽는다. 못 읽으면 약속하지 않는다. */
   const [rankReady, setRankReady] = useState(false);
   useEffect(() => {
@@ -88,7 +90,6 @@ const ParentingTest = () => {
     })();
     return () => { alive = false; };
   }, []);
-  const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
     captureFunnelSource(location.search);
@@ -140,9 +141,9 @@ const ParentingTest = () => {
         /* 마지막 장면을 고르면 고른 표시를 잠깐 보여 주고 카드로. */
         window.setTimeout(() => setStep('report'), 450);
       } else {
-        /* 다음 **안 고른** 장면으로 스르르 — 한 페이지에 쭉 있어도 손가락은 한 번이면 된다. */
-        const nextQ = PARENTING_QUESTIONS.slice(index + 1).find((x) => !(x.id in next)) ?? PARENTING_QUESTIONS.find((x) => !(x.id in next));
-        if (nextQ) window.setTimeout(() => cardRefs.current[nextQ.id]?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+        /* [PR3 #8] 한 화면 한 장면 — 다음 **안 고른** 장면으로 넘긴다(기질 리포트와 같은 규칙). */
+        const nextIdx = PARENTING_QUESTIONS.findIndex((x, i) => i > index && !(x.id in next));
+        window.setTimeout(() => setQi(nextIdx >= 0 ? nextIdx : PARENTING_QUESTIONS.findIndex((x) => !(x.id in next))), 250);
       }
       return next;
     });
@@ -158,32 +159,17 @@ const ParentingTest = () => {
 
   return (
     <div className="theme-night min-h-[100dvh] bg-background font-sans text-foreground antialiased">
-      {step === 'quiz' && (
-        <div className="sticky top-0 z-20 border-b border-white/10 bg-background/90 backdrop-blur">
-          <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-            <ProgressStars total={TOTAL} current={Math.min(TOTAL, answered + 1)} className="gap-1" />
-            <p className="text-sm font-semibold text-muted-foreground">{answered} / {TOTAL}</p>
-          </div>
-        </div>
-      )}
       <main id="main" className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
         {step === 'intro' && <Intro onStart={() => setStep('quiz')} showRank={rankReady} />}
         {step === 'quiz' && (
-          <section className="flex flex-col gap-5" aria-label="열두 장면">
-            {PARENTING_QUESTIONS.map((q, i) => (
-              <QuestionCard
-                key={q.id}
-                index={i}
-                q={q}
-                value={answers[q.id]}
-                refCb={(el) => { cardRefs.current[q.id] = el; }}
-                onPick={(v) => answer(q, i, v)}
-              />
-            ))}
-            <p className="text-center text-sm text-muted-foreground break-keep">
-              {answered < TOTAL ? `${TOTAL - answered}장면만 더 고르면 카드가 나와요.` : '카드를 만드는 중…'}
-            </p>
-          </section>
+          <TestQuestionScreen
+            index={qi} total={TOTAL} lead="이럴 때 나는?"
+            scene={PARENTING_QUESTIONS[qi].scene} img={PARENTING_QUESTIONS[qi].img}
+            options={PARENTING_QUESTIONS[qi].options.map((o) => ({ label: o.label, v: POLE_SCORE[o.pole] }))}
+            value={answers[PARENTING_QUESTIONS[qi].id]}
+            onPick={(v) => answer(PARENTING_QUESTIONS[qi], qi, v)}
+            onBack={() => (qi > 0 ? setQi(qi - 1) : setStep('intro'))}
+          />
         )}
         {step === 'report' && result && (
           <Report result={result} score={totalScore ?? 0} dist={dist} quotes={parentingQuotes(answers as ParentingAnswers)} onTrial={goTrial} onChildTest={() => navigate('/child-report')} onRetry={() => { setAnswers({}); setDist(null); setStep('intro'); }} />
@@ -203,7 +189,7 @@ const Intro = ({ onStart, showRank }: { onStart: () => void; showRank: boolean }
     <header className="flex flex-col gap-3">
       <p className="text-sm font-semibold text-primary">2분 양육 습관 테스트</p>
       <h1 className="text-3xl font-bold leading-tight tracking-tight break-keep sm:text-4xl">
-        나는 어떤 엄마일까?
+        나는 어떤 엄마·아빠일까?
       </h1>
       <p className="text-lg text-muted-foreground break-keep">열두 장면. 둘 중 하나만 고르면 돼요.</p>
     </header>
@@ -221,7 +207,7 @@ const Intro = ({ onStart, showRank }: { onStart: () => void; showRank: boolean }
     <div className="rounded-2xl bg-card p-5 shadow-sm">
       <p className="text-base font-semibold break-keep">내가 아이에게 잘하고 있는 것과, 놓치고 있는 것은?</p>
       <ul className="mt-3 flex flex-col gap-2 text-sm">
-        {['나의 양육 유형 카드 한 장 (저장해서 자랑하기)', ...(showRank ? ['참여한 엄마들 중 상위 몇 %인지'] : []), '오늘 밤 아이에게 그대로 물어볼 질문 두 개'].map((t) => (
+        {['나의 양육 유형 카드 한 장 (저장해서 자랑하기)', ...(showRank ? ['참여한 부모님들 중 상위 몇 %인지'] : []), '오늘 밤 아이에게 그대로 물어볼 질문 두 개'].map((t) => (
           <li key={t} className="flex gap-2 break-keep">
             <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
             {t}
@@ -234,53 +220,18 @@ const Intro = ({ onStart, showRank }: { onStart: () => void; showRank: boolean }
       <Button size="xl" className="w-full font-extrabold" onClick={onStart}>
         시작하기
       </Button>
-      <p className="text-center text-sm text-muted-foreground break-keep">{TOTAL}장면 · 약 2분{showRank ? ' · 상위 몇 %는 참여한 엄마들의 응답과 견준 숫자예요.' : ''}</p>
+      <p className="text-center text-sm text-muted-foreground break-keep">{TOTAL}장면 · 약 2분{showRank ? ' · 상위 몇 %는 참여한 부모님들의 응답과 견준 숫자예요.' : ''}</p>
     </div>
   </section>
 );
 
-/* ───────────────────────────── 장면 카드 ───────────────────────────── */
-
-const QuestionCard = ({
-  index, q, value, onPick, refCb,
-}: { index: number; q: ParentingQuestion; value?: ParentingAnswer; onPick: (v: ParentingAnswer) => void; refCb: (el: HTMLElement | null) => void }) => (
-  <article ref={refCb} className="overflow-hidden rounded-2xl bg-card shadow-sm" aria-label={`장면 ${index + 1}`}>
-    <img src={q.img} alt="" className="aspect-square w-full object-cover" loading={index < 2 ? 'eager' : 'lazy'} decoding="async" />
-    <div className="flex flex-col gap-3 p-4">
-      <p className="text-sm font-semibold text-primary">장면 {index + 1}</p>
-      <h2 className="text-lg font-semibold leading-relaxed break-keep">{q.scene}</h2>
-      <p className="text-sm font-semibold text-muted-foreground">이럴 때 나는…</p>
-      <div className="flex flex-col gap-2" role="radiogroup" aria-label={q.scene}>
-        {q.options.map((o, i) => {
-          const v = POLE_SCORE[o.pole];
-          const on = value === v;
-          return (
-            <button
-              key={o.label}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => onPick(v)}
-              className={cn(
-                'flex min-h-14 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-base transition-colors break-keep',
-                on ? 'border-primary bg-primary/15 font-semibold' : value ? 'border-border bg-card opacity-60' : 'border-border bg-card hover:bg-muted/50',
-              )}
-            >
-              <span aria-hidden className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold', on ? 'bg-primary text-hero-ink' : 'bg-muted/60')}>{i === 0 ? 'A' : 'B'}</span>
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  </article>
-);
 
 /* ───────────────────────────── 결과 카드 ───────────────────────────── */
 
 const Report = ({
   result, score, dist, quotes, onTrial, onChildTest, onRetry,
 }: { result: ParentingResult; score: number; dist: PtestDistribution | null; quotes: { scene: string; choice: string }[]; onTrial: (mode: 'together' | 'quick') => void; onChildTest: () => void; onRetry: () => void }) => {
+  const cardRef = useRef<HTMLElement>(null);
   const { report, scores, second, edges, title } = result;
   const n = dist ? ptestSampleSize(dist) : 0;
   const top = dist && n >= PTEST_MIN_SAMPLE ? ptestTopPercent(score, dist) : null;
@@ -328,7 +279,7 @@ const Report = ({
     /* 먼저 줄을 전부 세고, 전체 높이가 URL 띠(H-100) 위에 들어가도록 시작점을 올린다 — 최악(blurb 2줄 + 질문 2줄)에서 URL 과 겹쳤다(검수 2차). */
     const MAXW = W - PAD * 2;
     ctx.font = font('bold', 72); const titleLines = wrap(title, MAXW);
-    const sub = top !== null ? `참여한 엄마 ${n}명 중 상위 ${top}%` : report.blurb;
+    const sub = top !== null ? `참여한 부모님 ${n}명 중 상위 ${top}%` : report.blurb;
     ctx.font = font('normal', 34); const subLines = wrap(sub, MAXW);
     ctx.font = font('bold', 38); const qLines = wrap(`오늘 밤: ${report.tonight.questions[0]}`, MAXW);
     const total = 92 + titleLines.length * 80 + 6 + subLines.length * 44 + 28 + qLines.length * 50;
@@ -377,22 +328,23 @@ const Report = ({
   return (
     <article className="flex flex-col gap-5">
       {/* ── 카드 한 장 ── */}
-      <section className="overflow-hidden rounded-3xl bg-card shadow-sm" aria-label="나의 양육 유형 카드">
-        <div className="relative">
-          <img src={report.img} alt="" className="aspect-square w-full object-cover" loading="eager" decoding="async" />
-          {result.warm && (
-            <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-sm font-bold text-hero-ink">따뜻한</span>
-          )}
-        </div>
+      {/* [PR3 #11] 첫 화면 순서 = 유형 이름 → 한 줄 → 그림(작게). */}
+      <section ref={cardRef} className="overflow-hidden rounded-3xl bg-card shadow-sm" aria-label="나의 양육 유형 카드">
         <div className="flex flex-col gap-2 p-5">
           <p className="text-sm font-semibold text-primary">나의 양육 카드</p>
           <h1 className="text-2xl font-bold leading-tight tracking-tight break-keep sm:text-3xl">
             나는 {report.headline.replace(report.label, title)}
           </h1>
           <p className="text-base text-muted-foreground break-keep">{report.blurb}</p>
+          <div className="relative mt-2">
+            <img src={report.img} alt="" className="aspect-[16/9] w-full rounded-2xl object-cover" loading="eager" decoding="async" />
+            {result.warm && (
+              <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-sm font-bold text-hero-ink">따뜻한</span>
+            )}
+          </div>
           {/* [PR1 #1] 30명 미만이면 줄 자체를 숨긴다(«0명이 참여했어요»는 역효과). */}
           {dist && top !== null && (
-            <p className="mt-1 text-base break-keep">지금까지 참여한 엄마 {n}명 중 <b className="text-xl text-primary">상위 {top}%</b></p>
+            <p className="mt-1 text-base break-keep">지금까지 참여한 부모님 {n}명 중 <b className="text-xl text-primary">상위 {top}%</b></p>
           )}
           <div className="mt-2 flex gap-2">
             <Button variant="outline" className="min-h-11 flex-1" onClick={save} disabled={busy !== null}><Download aria-hidden />카드 저장</Button>
@@ -460,12 +412,14 @@ const Report = ({
       {/* [패널 D3-A] 두 테스트를 양쪽으로 잇는다 — 아이 리포트 쪽엔 «엄마 유형도 알아보기»가 있다. */}
       <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label="아이 기질도 알아보기">
         <p className="text-base font-semibold break-keep">우리 아이는 어떤 편일까요?</p>
-        <p className="text-sm text-muted-foreground break-keep">열두 장면 · 2분. 엄마 유형과 나란히 놓고 보세요.</p>
+        <p className="text-sm text-muted-foreground break-keep">열두 장면 · 2분. 내 유형과 나란히 놓고 보세요.</p>
         <Button variant="outline" className="min-h-11 w-full" onClick={onChildTest}>아이 기질도 알아보기</Button>
       </section>
 
 
       <Button variant="ghost" className="self-center" onClick={onRetry}>처음부터 다시 해 보기</Button>
+      {/* [PR3 #13] 카드를 지나면 아래에 1분 책 버튼. */}
+      <StickyBookBar anchor={cardRef} label="1분 만에 동화 만들기" onClick={() => onTrial('quick')} />
     </article>
   );
 };
@@ -489,7 +443,7 @@ const FitTap = () => {
     <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label="결과가 맞나요">
       <p className="text-base font-semibold break-keep">이 결과, 나랑 맞나요?</p>
       {fit ? (
-        <p className="text-sm text-muted-foreground break-keep">고마워요. 답이 모여 다음 엄마의 결과가 더 정확해져요.</p>
+        <p className="text-sm text-muted-foreground break-keep">고마워요. 답이 모여 다음 분의 결과가 더 정확해져요.</p>
       ) : (
         <div className="flex gap-2">
           <Button variant="outline" className="min-h-11 flex-1" onClick={() => pick('yes')}>맞아요</Button>

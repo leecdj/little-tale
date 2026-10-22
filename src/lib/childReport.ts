@@ -76,7 +76,7 @@ export const CHILD_QUESTIONS: readonly ChildQuestion[] = [
     id: 'c01', axis: 'approach', img: CIMG('c01'),
     scene: '처음 간 놀이터. 모르는 아이들이 벌써 뛰어놀고 있어요.',
     options: [
-      { label: '엄마 손 잡고 한참 보다가 천천히 가요', pole: 'left' },
+      { label: '손 꼭 잡고 한참 보다가 천천히 가요', pole: 'left' },
       { label: '나도 할래! 하고 바로 뛰어들어요', pole: 'right' },
     ],
   },
@@ -258,6 +258,7 @@ export interface ChildReport {
  * 네 유형 문안 — 입말로, 괄호 인용 없이. 어조: 놓치고 있다가 아니라 **이 아이가 더 잘 자라는 환경이 있다**.
  * 「오늘 밤」은 부모가 아이에게 그대로 해 볼 수 있는 말·행동. [2026-10-20 편집장 편집판 확정]
  */
+/** [2026-10-21 두 테스트 개선 PR3 #11] 유형 그림 = 아이 혼자 나오는 유형 장면(밀리 3D 참조 생성) — 옛 그림은 양육 테스트 것을 빌려 엄마가 함께 나왔다(관찰가에 «엄마가 단추 채워 주는» 그림). */
 export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
   explorer: {
     label: '꼬마 탐험가',
@@ -274,7 +275,7 @@ export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
     traits: ['처음 간 놀이터에서도 금방 섞여서 놀아요.', '좋으면 좋다고, 싫으면 싫다고 바로 말해요.', '해 보고 나서 생각하는 편이에요.'],
     tips: [{ when: '신나서 멈추지 못할 때', say: '우리 셋까지 세고 다시 해 볼까?' }, { when: '친구와 부딪혔을 때', say: '먼저 하고 싶었구나. 친구는 어땠을까?' }, { when: '잠들기 전', say: '오늘 제일 먼저 해 본 건 뭐였어?' }],
     grow: { need: '친구와 나누고 기다려 주는 힘', theme: 'friendship', themeLabel: '우정 이야기 · 먼저 나누는 마음' },
-    img: IMG('type-autonomy'),
+    img: CIMG('type-explorer'),
   },
   pioneer: {
     label: '조용한 개척가',
@@ -283,15 +284,15 @@ export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
     practice: '해 본 것의 느낌을 말로 꺼내는 연습이 이 아이의 다음 계단이에요. 잘했는지 대신 어땠는지 묻고, 대답이 짧아도 기다려 주세요.',
     tonight: {
       lead: '오늘 아이가 혼자 해낸 일 하나를 떠올리고 이렇게 물어보세요.',
-      questions: ['그거 할 때 기분이 어땠어? 하나만 말해 줘.', '엄마가 몰랐던 거, 오늘 하나 있어?'],
+      questions: ['그거 할 때 기분이 어땠어? 하나만 말해 줘.', '오늘 아직 말 안 한 거, 하나 있어?'],
     },
     oftenSaid: '잘했네, 이제 다음 거 하자.',
     insteadSay: '혼자 해냈구나. 할 때 기분은 어땠어?',
     keywords: ['혼자서도 척척', '겁 없이 시도해요', '속으로 생각해요', '끝까지 해내요', '말은 아껴요', '스스로 길을 찾아요'],
     traits: ['새로운 건 일단 해 봐요.', '기쁘거나 속상해도 겉으로는 잘 드러나지 않아요.', '물어보면 그제야 하나씩 이야기해요.'],
-    tips: [{ when: '속상해 보이는데 말이 없을 때', say: '말 안 해도 괜찮아. 옆에 있을게.' }, { when: '혼자 해냈을 때', say: '혼자 해냈구나. 할 때 기분은 어땠어?' }, { when: '잠들기 전', say: '오늘 엄마가 몰랐던 일, 하나만 알려 줄래?' }],
+    tips: [{ when: '속상해 보이는데 말이 없을 때', say: '말 안 해도 괜찮아. 옆에 있을게.' }, { when: '혼자 해냈을 때', say: '혼자 해냈구나. 할 때 기분은 어땠어?' }, { when: '잠들기 전', say: '오늘 아직 말 안 한 일, 하나만 알려 줄래?' }],
     grow: { need: '느낌을 말로 꺼내는 힘', theme: 'family', themeLabel: '가족 이야기 · 사랑한다 말하는 법' },
-    img: IMG('type-effort'),
+    img: CIMG('type-pioneer'),
   },
   artist: {
     label: '마음 예술가',
@@ -308,7 +309,7 @@ export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
     traits: ['낯선 곳에선 한참 지켜본 뒤 움직여요.', '마음에 드는 걸 만나면 크게 기뻐하고 자랑해요.', '다른 사람 기분을 잘 알아채요.'],
     tips: [{ when: '새로운 걸 망설일 때', say: '충분히 보고 정해도 돼. 처음 한 걸음만 같이 갈게.' }, { when: '속상해서 울 때', say: '많이 속상했구나. 다 울면 이야기해 줘.' }, { when: '잠들기 전', say: '처음엔 어땠고, 해 보니까 어땠어?' }],
     grow: { need: '처음 한 걸음 내딛는 용기', theme: 'adventure', themeLabel: '모험 이야기 · 겁나도 해 보는 용기' },
-    img: IMG('type-empathy'),
+    img: CIMG('type-artist'),
   },
   observer: {
     label: '깊은 관찰가',
@@ -325,7 +326,7 @@ export const CHILD_REPORTS: Readonly<Record<ChildType, ChildReport>> = {
     traits: ['처음 보는 것은 한참 들여다본 뒤 다가가요.', '마음은 속으로 오래 품는 편이에요.', '한 번 시작한 놀이는 오래 해요.'],
     tips: [{ when: '다가가길 망설일 때', say: '뭘 보고 있었어? 다 보고 나서 해도 돼.' }, { when: '말이 없을 때', say: '말 안 해도 괜찮아. 생각나면 알려 줘.' }, { when: '잠들기 전', say: '오늘 제일 오래 본 건 뭐였어?' }],
     grow: { need: '다른 사람 마음에 말 거는 힘', theme: 'magic', themeLabel: '마법 이야기 · 친구를 이해하는 마음' },
-    img: IMG('type-care'),
+    img: CIMG('type-observer'),
   },
 };
 

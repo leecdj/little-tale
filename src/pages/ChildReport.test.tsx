@@ -96,7 +96,7 @@ describe("/child-report — 무료 리포트 → 카카오 잠금 → 동화", (
 
   it("엄마 유형도 알아보기 → /parenting-test · 답이 없으면 인트로", async () => {
     seed(1); mount();
-    fireEvent.click(await screen.findByRole("button", { name: "엄마 유형도 알아보기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "엄마·아빠 유형도 알아보기" }));
     expect(screen.getByTestId("where").textContent).toBe("/parenting-test");
     cleanup(); sessionStorage.clear(); mount();
     expect(screen.getByRole("button", { name: "2분 만에 알아보기" })).toBeTruthy();

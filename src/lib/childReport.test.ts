@@ -200,5 +200,5 @@ test('[PR2 #4] 고른 답 다시 보기 — 기운 쪽을 고른 장면을 축�
   const qs = childQuotes(all1);
   assert.equal(qs.length, 2);
   assert.equal(qs[0].scene, '처음 간 놀이터');
-  assert.equal(qs[0].choice, '엄마 손 잡고 한참 보다가 천천히 가요');
+  assert.equal(qs[0].choice, '손 꼭 잡고 한참 보다가 천천히 가요');
 });
