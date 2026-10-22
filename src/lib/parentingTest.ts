@@ -89,7 +89,8 @@ export const PARENTING_QUESTIONS: readonly ParentingQuestion[] = [
     id: 'q06', axis: 'talk', img: IMG('q06'),
     scene: '유치원에서 돌아오는 길. 오늘 뭐 했어? 하고 물었더니 아이 대답은 그냥… 한 마디뿐이에요.',
     options: [
-      { label: '그래, 집에 가서 밥 먹자 하고 손 잡고 걸어요', pole: 'left' },
+      /* [2026-10-21 두 테스트 개선 PR2 #6] 두 보기 모두 괜찮은 엄마의 선택으로 — 정답 티를 줄인다. */
+      { label: '오늘은 피곤했구나, 하고 말없이 손 잡고 걸어요', pole: 'left' },
       { label: '그냥? 그럼 오늘 제일 웃겼던 일 딱 하나만! 하고 다시 물어요', pole: 'right' },
     ],
   },
@@ -105,7 +106,7 @@ export const PARENTING_QUESTIONS: readonly ParentingQuestion[] = [
     id: 'q11', axis: 'empathy', img: IMG('q11'),
     scene: '마트 과자 코너. 사탕 한 봉지를 안 사 준다고 하자 아이가 바닥에 드러누워 소리를 질러요. 사람들이 쳐다봐요.',
     options: [
-      { label: '일단 일어나! 하고 행동부터 멈추게 해요', pole: 'left' },
+      { label: '조용히 안아 올려 사람 없는 곳으로 먼저 가요', pole: 'left' },
       { label: '많이 먹고 싶었구나, 하고 마음부터 알아줘요', pole: 'right' },
     ],
   },
@@ -154,7 +155,7 @@ export const PARENTING_QUESTIONS: readonly ParentingQuestion[] = [
     scene: '동생이 장난감 자동차를 찾으며 울어요. 알고 보니 아이가 소파 뒤에 숨겨 놓았어요. 딱 걸렸어요.',
     options: [
       { label: '왜 숨기고 싶었을까? 하고 아이 속마음을 먼저 물어봐요', pole: 'right' },
-      { label: '당장 돌려줘! 하고 먼저 바로잡아요', pole: 'left' },
+      { label: '동생 거니까 돌려주자, 하고 먼저 바로잡아요', pole: 'left' },
     ],
   },
   {
@@ -245,6 +246,11 @@ export interface ParentingReport {
   practice: string;
   tonight: { lead: string; questions: readonly [string, string] };
   bridge: string;
+  /**
+   * [PR2 #7] 오늘 밤 실천할 한 가지를 동화로 잇는다 — 결과와 상관없는 일반 소개 대신, 이 유형의 «다음 연습»에 맞춘 주제.
+   * `theme` = `STORY_THEMES` 값(누르면 그 주제가 골라진 채 만들기 ★2부터) · `label` = 퀘스트 ★1 카드와 같은 말.
+   */
+  book: { theme: 'adventure' | 'magic' | 'friendship' | 'family' | 'growth' | 'nature'; label: string; line: string };
   img: string;
 }
 
@@ -265,6 +271,7 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       questions: ['오늘 네가 직접 고른 건 뭐였어?', '너는 어떻게 하고 싶었어?'],
     },
     bridge: '이야기의 갈림길마다 아이가 직접 고르니, 엄마가 대신 정하지 않아도 네 생각을 말할 자리가 생겨요.',
+    book: { theme: 'adventure', label: '모험 이야기 · 겁나도 해 보는 용기', line: '갈림길마다 아이가 혼자 고르는 모험 동화예요. 다 읽고 그건 어떻게 정했어? 하고 물어보세요.' },
     img: IMG('type-care'),
   },
   empathy: {
@@ -278,6 +285,7 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       questions: ['오늘 가장 재미있었던 일은 뭐야?', '그때 어떤 기분이었어?'],
     },
     bridge: '책이 질문으로 끝나요. 이야기 속 주인공의 마음을 묻는 데서 시작하면, 아이가 제 감정을 말하기가 훨씬 쉬워져요.',
+    book: { theme: 'magic', label: '마법 이야기 · 친구를 이해하는 마음', line: '우는 요정의 마음을 헤아리는 동화예요. 다 읽고 그때 요정은 어떤 마음이었을까? 하고 물어보세요.' },
     img: IMG('type-empathy'),
   },
   effort: {
@@ -291,6 +299,7 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       questions: ['오늘 하루 중에 제일 좋았던 순간은 언제야?', '엄마한테 말하고 싶었는데 못 한 거 있어?'],
     },
     bridge: '따로 시간을 내지 않아도, 잠들기 전 책 한 권을 같이 만드는 시간이 그대로 마음을 나누는 자리가 돼요.',
+    book: { theme: 'family', label: '가족 이야기 · 사랑한다 말하는 법', line: '잠들기 전 같이 만드는 가족 동화예요. 다 읽고 오늘 제일 좋았던 순간을 물어보세요.' },
     img: IMG('type-effort'),
   },
   autonomy: {
@@ -305,6 +314,7 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       questions: ['네가 그렇게 고른 이유가 궁금해. 어떤 생각이었어?', '고르고 나서 기분이 어땠어?'],
     },
     bridge: '아이가 고른 갈림길이 책에 그대로 남아요. 왜 그쪽으로 갔어? 를 물을 거리가 한 권마다 생겨요.',
+    book: { theme: 'growth', label: '성장 이야기 · 넘어져도 일어나는 힘', line: '갈림길을 아이가 고르는 동화예요. 다 읽고 왜 그쪽으로 갔어? 하고 물어보세요.' },
     img: IMG('type-autonomy'),
   },
 };
@@ -382,4 +392,22 @@ export function ptestTopPercent(myScore: number, dist: PtestDistribution): numbe
     if (score > myScore) higher += v;
   }
   return Math.min(100, Math.max(1, Math.ceil(((higher + 1) * 100) / (total + 1))));
+}
+
+/* ───────────────────────── [PR2 #4] 고른 답을 결과에 다시 — «우리 애(나) 얘기다» ───────────────────────── */
+
+/**
+ * 유형을 정한 두 축(주도권·마음 대화)에서, 그 축이 기운 쪽을 고른 장면을 하나씩 돌려준다(최대 둘).
+ * 답은 화면 안에서만 쓴다 — 저장하지 않는다(PII 0).
+ */
+export function parentingQuotes(answers: ParentingAnswers): { scene: string; choice: string }[] {
+  const scores = parentingAxisScores(answers);
+  const out: { scene: string; choice: string }[] = [];
+  for (const axis of ['lead', 'talk'] as const) {
+    const pole = scores[axis] >= 3 ? 'right' : 'left';
+    const q = PARENTING_QUESTIONS.find((x) => x.axis === axis && answers[x.id] === POLE_SCORE[pole]);
+    const o = q?.options.find((x) => x.pole === pole);
+    if (q && o) out.push({ scene: q.scene.split('. ')[0].replace(/\.$/, ''), choice: o.label });
+  }
+  return out;
 }

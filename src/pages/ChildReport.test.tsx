@@ -89,7 +89,7 @@ describe("/child-report — 무료 리포트 → 카카오 잠금 → 동화", (
   it("1분 맛보기는 보조 버튼 — creport_cta_quick · 방법 quick", async () => {
     loggedIn = true; seed(5);
     mount();
-    fireEvent.click(await screen.findByRole("button", { name: /오늘 밤 1분 맛보기/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /1분 만에 만들어 보기/ }));
     expect(trackFunnel).toHaveBeenCalledWith("creport_cta_quick");
     expect(JSON.parse(sessionStorage.getItem("quest_handoff_v1") ?? "{}")).toMatchObject({ mode: "quick", theme: "friendship" });
   });

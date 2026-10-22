@@ -477,3 +477,21 @@ export function markChildReportPaid(store: Store | null | undefined): void {
 export function isChildReportPaid(store: Pick<Storage, 'getItem'> | null | undefined): boolean {
   try { return store?.getItem(CREPORT_UNLOCKED_KEY) === '1'; } catch { return false; }
 }
+
+/* ───────────────────────── [2026-10-21 두 테스트 개선 PR2 #4] 고른 답을 결과에 다시 ───────────────────────── */
+
+/**
+ * 유형을 정한 두 축(새로운 것 앞에서·마음 표현)에서, 그 축이 기운 쪽을 고른 장면을 하나씩(최대 둘).
+ * 판정과 같은 컷(`> CHILD_AXIS_CUT` = 오른쪽 극). 답은 화면 안에서만 — 저장하지 않는다(PII 0).
+ */
+export function childQuotes(answers: ChildAnswers): { scene: string; choice: string }[] {
+  const scores = childAxisScores(answers);
+  const out: { scene: string; choice: string }[] = [];
+  for (const axis of ['approach', 'express'] as const) {
+    const pole = scores[axis] > CHILD_AXIS_CUT ? 'right' : 'left';
+    const q = CHILD_QUESTIONS.find((x) => x.axis === axis && answers[x.id] === CHILD_POLE_SCORE[pole]);
+    const o = q?.options.find((x) => x.pole === pole);
+    if (q && o) out.push({ scene: q.scene.split('. ')[0].replace(/\.$/, ''), choice: o.label });
+  }
+  return out;
+}

@@ -40,6 +40,6 @@ test('🔴 배선 — 두 결과 화면이 표식을 세우고, 랜딩이 꺼내
   const PT = readFileSync('src/pages/ParentingTest.tsx', 'utf8');
   const QH = readFileSync('src/pages/QuestHome.tsx', 'utf8');
   assert.ok(CR.includes("saveQuestHandoff(sessionStorage, { name: childName, from: 'creport', theme: report.grow.theme, mode }"));
-  assert.ok(PT.includes("saveQuestHandoff(sessionStorage, { name: '', from: 'ptest', mode }"));
+  assert.ok(PT.includes("saveQuestHandoff(sessionStorage, { name: '', from: 'ptest', mode, theme: result?.report.book.theme }"), '[PR2 #7] 양육 결과도 주제를 싣는다');
   assert.ok(QH.includes('takeQuestHandoff(sessionStorage, Date.now())') && QH.includes('setPreMode(h.mode'), '랜딩이 표식을 안 꺼낸다 — orphan');
 });

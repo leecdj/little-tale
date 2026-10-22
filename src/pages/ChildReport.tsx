@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Footer } from '@/components/Footer';
 import { TermsClickNotice } from '@/components/TermsConsent';
 import { FreeBookLine } from '@/components/FreeBookLine';
+import { PoleMeter } from '@/components/PoleMeter';
 import { useNightChrome } from '@/hooks/useNightChrome';
 import { useAuth } from '@/hooks/useAuth';
 import { captureFunnelSource, trackFunnel } from '@/lib/funnelClient';
@@ -30,11 +31,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { saveQuestHandoff } from '@/lib/questHandoff';
 import { startKakaoForQuickPay } from '@/lib/quickPayLogin';
 import {
+  CHILD_AXES,
   CHILD_NAME_MAX,
   CHILD_POLE_SCORE,
   CHILD_QUESTIONS,
   CHILD_REPORTS,
   buildChildResult,
+  childPolePercent,
+  childQuotes,
   childSubject,
   childTopic,
   normalizeChildName,
@@ -183,7 +187,7 @@ const ChildReport = () => {
         )}
         {step === 'report' && result && (
           <Report
-            result={result} name={childName} counts={counts}
+            result={result} name={childName} counts={counts} quotes={childQuotes(answers as ChildAnswers)}
             unlocked={isLoggedIn} authLoading={authLoading}
             onLogin={login} loginFailed={loginFailed} onBook={goBook} onParentTest={() => navigate('/parenting-test')} onRetry={restart}
           />
@@ -285,9 +289,9 @@ const QuestionScreen = ({
 /* ───────────────────────────── 결과 (E2-A) ───────────────────────────── */
 
 const Report = ({
-  result, name, counts, unlocked, authLoading, onLogin, loginFailed, onBook, onParentTest, onRetry,
+  result, name, counts, quotes, unlocked, authLoading, onLogin, loginFailed, onBook, onParentTest, onRetry,
 }: {
-  result: ChildResult; name: string; counts: CreportTypeCounts | null; unlocked: boolean; authLoading: boolean;
+  result: ChildResult; name: string; counts: CreportTypeCounts | null; quotes: { scene: string; choice: string }[]; unlocked: boolean; authLoading: boolean;
   onLogin: () => void; loginFailed: boolean; onBook: (mode: 'together' | 'quick') => void; onParentTest: () => void; onRetry: () => void;
 }) => {
   const { report, title, type, keywords } = result;
@@ -372,6 +376,26 @@ const Report = ({
 
       {/* ② 이런 아이예요 — 관찰 가능한 행동 셋(무료). */}
       <Chapter no={1} title="이런 아이예요">
+        {/* [PR2 #4] 고르신 장면을 다시 — «우리 애 얘기다». 저장하지 않는다. */}
+        {quotes.length > 0 && (
+          <ul className="flex flex-col gap-3" aria-label="고르신 장면">
+            {quotes.map((q) => (
+              <li key={q.scene} className="flex flex-col gap-1 rounded-xl bg-primary/10 px-4 py-3">
+                <p className="text-sm text-muted-foreground break-keep">{q.scene}</p>
+                <p className="text-base font-semibold break-keep">{q.choice}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {/* [PR2 #5] 축 막대 — 같은 유형이어도 강도가 다르게 보이게. 가운데 가까우면 «두 모습이 다 있어요». */}
+        <ul className="flex flex-col gap-4">
+          {CHILD_AXES.filter((a) => a.id !== 'focus').map((ax) => (
+            <li key={ax.id} className="flex flex-col gap-1">
+              <PoleMeter label={ax.label} low={ax.low} high={ax.high} pct={childPolePercent(result.scores[ax.id])} />
+              {result.edges.includes(ax.id) && <p className="text-sm text-muted-foreground break-keep">두 모습이 다 있어요.</p>}
+            </li>
+          ))}
+        </ul>
         <ul className="flex flex-col gap-2">
           {report.traits.map((t) => <li key={t} className="flex gap-2 text-base break-keep"><span aria-hidden className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />{t}</li>)}
         </ul>
@@ -399,7 +423,7 @@ const Report = ({
             <p className="text-sm font-semibold text-muted-foreground break-keep">이어 줄 동화 주제 · {report.grow.themeLabel}</p>
             <p className="text-base break-keep">{childSubject(name)} 주인공이 되어 갈림길마다 직접 고르며 만드는, 하나뿐인 동화예요. 한국어로도, 영어로도.</p>
             <Button size="xl" className="w-full font-extrabold" onClick={() => onBook('together')}><BookOpen aria-hidden />{withChild(name)} 직접 만들기 · 15분</Button>
-            <Button variant="outline" className="min-h-12 w-full" onClick={() => onBook('quick')}>아이가 자고 있다면 · 오늘 밤 1분 맛보기</Button>
+            <Button variant="outline" className="min-h-12 w-full" onClick={() => onBook('quick')}>1분 만에 만들어 보기</Button>
             <FreeBookLine />
           </section>
         </>

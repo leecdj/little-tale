@@ -35,6 +35,7 @@ import {
   PARENTING_REPORTS,
   POLE_SCORE,
   PTEST_MIN_SAMPLE,
+  parentingQuotes,
   buildParentingResult,
   parentingTotalScore,
   polePercent,
@@ -150,7 +151,8 @@ const ParentingTest = () => {
   const goTrial = (mode: 'together' | 'quick' = 'together') => {
     void trackFunnel('ptest_cta_clicked');
     /* [패널 D1-A · E1-A] 퀘스트 시트(★1)로 곧장 — 고른 방법(15분 직접 / 1분 맛보기) 카드를 짚어 둔다(이 테스트는 아이 이름을 받지 않는다). */
-    saveQuestHandoff(sessionStorage, { name: '', from: 'ptest', mode }, Date.now());
+    /* [PR2 #7] 유형의 «다음 연습»에 맞춘 주제를 고른 채 ★2부터. */
+    saveQuestHandoff(sessionStorage, { name: '', from: 'ptest', mode, theme: result?.report.book.theme }, Date.now());
     navigate(PARENTING_TEST_CTA_PATH);
   };
 
@@ -184,7 +186,7 @@ const ParentingTest = () => {
           </section>
         )}
         {step === 'report' && result && (
-          <Report result={result} score={totalScore ?? 0} dist={dist} onTrial={goTrial} onChildTest={() => navigate('/child-report')} onRetry={() => { setAnswers({}); setDist(null); setStep('intro'); }} />
+          <Report result={result} score={totalScore ?? 0} dist={dist} quotes={parentingQuotes(answers as ParentingAnswers)} onTrial={goTrial} onChildTest={() => navigate('/child-report')} onRetry={() => { setAnswers({}); setDist(null); setStep('intro'); }} />
         )}
       </main>
       <Footer />
@@ -277,8 +279,8 @@ const QuestionCard = ({
 /* ───────────────────────────── 결과 카드 ───────────────────────────── */
 
 const Report = ({
-  result, score, dist, onTrial, onChildTest, onRetry,
-}: { result: ParentingResult; score: number; dist: PtestDistribution | null; onTrial: (mode: 'together' | 'quick') => void; onChildTest: () => void; onRetry: () => void }) => {
+  result, score, dist, quotes, onTrial, onChildTest, onRetry,
+}: { result: ParentingResult; score: number; dist: PtestDistribution | null; quotes: { scene: string; choice: string }[]; onTrial: (mode: 'together' | 'quick') => void; onChildTest: () => void; onRetry: () => void }) => {
   const { report, scores, second, edges, title } = result;
   const n = dist ? ptestSampleSize(dist) : 0;
   const top = dist && n >= PTEST_MIN_SAMPLE ? ptestTopPercent(score, dist) : null;
@@ -399,6 +401,21 @@ const Report = ({
         </div>
       </section>
 
+      {/* [PR2 #4] 고른 답을 다시 보여 준다 — «내 얘기다». 저장하지 않는다. */}
+      {quotes.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label="고르신 장면">
+          <h2 className="text-base font-semibold break-keep">고르신 장면에서 이런 모습이 보였어요</h2>
+          <ul className="flex flex-col gap-3">
+            {quotes.map((q) => (
+              <li key={q.scene} className="flex flex-col gap-1">
+                <p className="text-sm text-muted-foreground break-keep">{q.scene}</p>
+                <p className="text-base font-semibold break-keep">{q.choice}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* ── 오늘 밤 ── */}
       <section className="rounded-2xl border border-primary/40 bg-card p-5 shadow-sm">
         <h2 className="text-base font-semibold text-primary break-keep">오늘 밤 실천할 한 가지</h2>
@@ -408,6 +425,16 @@ const Report = ({
             <li key={q} className="rounded-xl bg-primary/10 px-4 py-3 text-lg font-semibold break-keep">{q}</li>
           ))}
         </ul>
+      </section>
+
+      {/* [PR2 #7] 오늘 밤 한 가지를 동화로 — 이 유형의 «다음 연습»에 맞춘 주제(누르면 그 주제로 ★2부터). 옛 일반 소개(«용기·배려·나눔») 칸을 대신한다. */}
+      <section className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-5" aria-label="동화로 이어 보기">
+        <h2 className="text-lg font-semibold break-keep">오늘 밤 한 가지, 동화로 이어 보세요</h2>
+        <p className="text-sm font-semibold text-muted-foreground break-keep">이어 줄 동화 주제 · {report.book.label}</p>
+        <p className="text-base break-keep">{report.book.line}</p>
+        <Button size="xl" className="w-full font-extrabold" onClick={() => onTrial('together')}>아이와 직접 만들기 · 15분</Button>
+        <Button variant="outline" className="min-h-12 w-full" onClick={() => onTrial('quick')}>1분 만에 만들어 보기</Button>
+        <FreeBookLine />
       </section>
 
       {/* ── 두 축 + 궁합 ── */}
@@ -437,20 +464,6 @@ const Report = ({
         <Button variant="outline" className="min-h-11 w-full" onClick={onChildTest}>아이 기질도 알아보기</Button>
       </section>
 
-      {/* ── 리틀테일 다리 ── */}
-      <section className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-sm">
-        {/* [2026-10-21 벤치마크 회신 E1-A] 속마음 대신 교육 프레임 — «아이가 직접 만드는, 내 아이만의 동화책». */}
-        <h2 className="text-lg font-semibold break-keep">아이가 직접 만드는, 내 아이만의 동화책</h2>
-        <p className="text-sm font-semibold text-primary">리틀테일</p>
-        <p className="text-base break-keep">
-          주인공도, 이야기도 아이가 골라요. 용기·배려·나눔이 담긴 이야기를 갈림길마다 아이가 골라 가며 만들고,
-          다 읽은 뒤엔 책과 이어지는 질문으로 대화를 이어 갈 수 있어요.
-        </p>
-        <p className="text-base break-keep">{report.bridge}</p>
-        <Button size="xl" className="w-full font-extrabold" onClick={() => onTrial('together')}>아이와 직접 만들기 · 15분</Button>
-        <Button variant="outline" className="min-h-12 w-full" onClick={() => onTrial('quick')}>아이가 자고 있다면 · 오늘 밤 1분 맛보기</Button>
-        <FreeBookLine />
-      </section>
 
       <Button variant="ghost" className="self-center" onClick={onRetry}>처음부터 다시 해 보기</Button>
     </article>

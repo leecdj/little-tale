@@ -236,3 +236,15 @@ test('분포의 이상한 키·음수는 무시한다 — 서버 응답을 그�
   assert.equal(ptestSampleSize(dist), 35);
   assert.equal(ptestTopPercent(8, dist), 59);
 });
+
+test('[PR2 #4·#7] 고른 답 다시 보기 · 유형마다 이어 줄 동화 주제', async () => {
+  const { parentingQuotes, PARENTING_QUESTIONS, PARENTING_REPORTS } = await import('./parentingTest.ts');
+  const all5 = Object.fromEntries(PARENTING_QUESTIONS.map((q) => [q.id, 5 as const]));
+  const qs = parentingQuotes(all5);
+  assert.equal(qs.length, 2);
+  assert.ok(qs.every((x) => x.scene.length > 3 && x.choice.length > 3));
+  for (const r of Object.values(PARENTING_REPORTS)) {
+    assert.ok(['adventure', 'magic', 'friendship', 'family', 'growth', 'nature'].includes(r.book.theme));
+    assert.ok(!/[「」『』\[\]]/.test(r.book.line), '괄호 인용');
+  }
+});

@@ -193,3 +193,12 @@ test('[패널 D2-A] 네 유형 모두 자주 듣는 말 / 대신 해 줄 말이 
     }
   }
 });
+
+test('[PR2 #4] 고른 답 다시 보기 — 기운 쪽을 고른 장면을 축마다 하나, 문장 첫 토막 + 보기', async () => {
+  const { childQuotes } = await import('./childReport.ts');
+  const all1 = Object.fromEntries(CHILD_QUESTIONS.map((q) => [q.id, 1 as const]));
+  const qs = childQuotes(all1);
+  assert.equal(qs.length, 2);
+  assert.equal(qs[0].scene, '처음 간 놀이터');
+  assert.equal(qs[0].choice, '엄마 손 잡고 한참 보다가 천천히 가요');
+});
