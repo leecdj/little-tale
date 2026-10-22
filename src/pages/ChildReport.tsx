@@ -182,7 +182,7 @@ const Intro = ({ initialName, onStart }: { initialName: string; onStart: (name: 
   return (
     <section className="flex flex-col gap-7">
       <header className="flex flex-col gap-3">
-        <p className="text-sm font-semibold text-primary">4~8세 · 2분 · 무료</p>
+        <p className="text-sm font-semibold text-primary">2분 · 무료</p>
         {/* [2026-10-22 첫 화면 문구 회신 기질-A] 제목 = 결과를 궁금하게 하는 질문(양육 «나는 어떤 엄마일까?»와 짝) · 둘째 줄 = 하는 법보다 받는 것. 광고 첫 줄도 이 문장. */}
         <h1 className="text-3xl font-bold leading-tight tracking-tight break-keep sm:text-4xl">우리 아이는 어떤 아이일까?</h1>
         <p className="text-lg text-muted-foreground break-keep">평소 모습 열두 가지만 골라 주세요. 우리 아이 기질 유형과, 지금 딱 맞는 동화 한 권을 알려 드려요.</p>
@@ -218,7 +218,7 @@ const Intro = ({ initialName, onStart }: { initialName: string; onStart: (name: 
       </label>
       <div className="flex flex-col items-stretch gap-3">
         <Button size="xl" className="w-full font-extrabold" onClick={() => onStart(name)}>우리 아이 알아보기</Button>
-        <p className="text-center text-sm text-muted-foreground break-keep">무료 · 가입 없이 시작해요</p>
+        <p className="text-center text-sm text-muted-foreground break-keep">4~8세 아이 기준 · 가입 없이 시작해요</p>
       </div>
     </section>
   );
