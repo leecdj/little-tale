@@ -32,6 +32,19 @@ export const THEME_MOMENT: Readonly<Record<StoryThemeValue, string>> = {
   nature: '작은 벌레를 보면 무서워하거나 꾹 눌러 봐요',
 };
 
+/**
+ * [2026-10-22 첫 단계 회신 B] 만들기 ★1 타일의 작은 줄 — 타일이 좁아(폰 2열) `THEME_STORY_LINE` 을 두 줄 안으로 줄인 판.
+ * 같은 이야기를 같은 순서로 말한다(랜딩 카드 → ★1 이 같은 말로 이어지게). 테마 이름으로 시작하지 않는다.
+ */
+export const THEME_STORY_SHORT: Readonly<Record<StoryThemeValue, string>> = {
+  adventure: '처음 가 보는 길을, 무서워도 끝까지 가 보는 이야기',
+  magic: '숲속 친구의 속상한 마음을 알아주는 이야기',
+  friendship: '나눠 쓰면 더 즐겁다는 걸 알게 되는 이야기',
+  family: '사랑한다는 말을 전하는 이야기',
+  growth: '안 되던 일을 다시 해 보다 끝내 해내는 이야기',
+  nature: '작은 동물들을 아껴 주고 도와주는 이야기',
+};
+
 /** 버튼·제목에 쓰는 짧은 이름(`STORY_THEMES` 의 label 과 같은 말). */
 export const THEME_SHORT: Readonly<Record<StoryThemeValue, string>> = {
   adventure: '모험', magic: '마법', friendship: '우정', family: '가족', growth: '성장', nature: '자연',

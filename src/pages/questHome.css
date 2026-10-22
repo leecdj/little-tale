@@ -1910,3 +1910,19 @@
 .qh-moment:focus-visible { outline: 2px solid var(--qh-gold2); outline-offset: 2px; }
 /* [견본 3] 우리 아이 책장 — 판(나무) 없이 은은한 바탕 위에 책만. */
 .qh-shelf { background: linear-gradient(180deg, #ffffff0a, #ffffff04); border-radius: 20px; padding: 18px 16px 16px; margin-top: 18px; }
+
+/* [2026-10-22 첫 단계 회신] ★1 타일 — 사진을 더 크게(폰에서 타일 아래 빈 화면 ~200px 를 사진에 돌린다) · 테두리 조금 더 진하게(흰 25%). 고르면 금색 3px 그대로. */
+.qh-vals .qh-v { outline: 1px solid #ffffff40; outline-offset: -1px; }
+.qh-vals .qh-v.on { outline-color: transparent; }
+.qh-vals .qh-v:focus-visible { outline: 3px solid var(--qh-gold2); outline-offset: 2px; }  /* 위 얇은 선이 키보드 초점 표시를 덮지 않게 */
+.qh-vals .qh-v.on { box-shadow: 0 0 0 3px var(--qh-gold); }
+.qh-vals .qh-v .qh-learn { font-size: 17px; }
+.qh-vals .qh-v .qh-v-tag { line-height: 1.4; white-space: normal; }  /* 옛 배지용 nowrap(위 .qh-v .qh-v-tag)이 이야기 줄을 잘랐다 */
+@media (max-width: 767px) {
+  .qh-vals .qh-v img { aspect-ratio: 5 / 4; }  /* 390×844 에서 여섯 칸(이야기 줄 두 줄 포함)이 한 화면에 들어가는 최대 — 옛 16:9(96px) → 약 136px */
+  .qh-vals .qh-v .qh-v-txt { padding: 8px 10px 10px; }
+}
+@media (min-width: 768px) { .qh-vals .qh-v img { aspect-ratio: 4 / 3; } .qh-vals .qh-v .qh-learn { font-size: 19px; } }
+/* 랜딩 순간 카드도 같은 테두리. */
+.qh-moment { outline: 1px solid #ffffff40; outline-offset: -1px; }
+.qh-moment:focus-visible { outline: 2px solid var(--qh-gold2); outline-offset: 2px; }

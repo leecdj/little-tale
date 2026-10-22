@@ -34,7 +34,7 @@ import { readLandingVariant, type LandingVariant } from '@/lib/landingVariant';
 import { EnglishLanding } from '@/pages/EnglishLanding';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
 import { STORY_THEMES } from '@/lib/storyThemes';
-import { THEME_MOMENT, THEME_SHORT, THEME_STORY_LINE, type StoryThemeValue } from '@/lib/themeStoryLines';
+import { THEME_MOMENT, THEME_SHORT, THEME_STORY_LINE, THEME_STORY_SHORT, type StoryThemeValue } from '@/lib/themeStoryLines';
 import { cn } from '@/lib/utils';
 import './questHome.css';
 
@@ -333,7 +333,8 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
 
   const themeName = (v: string) => (lang === 'en' ? THEME_LABEL_EN[v] : STORY_THEMES.find((t) => t.value === v)?.label) ?? v;
   const places = theme ? (lang === 'en' ? QUEST_BACKGROUNDS_EN : QUEST_BACKGROUNDS)[theme] ?? [] : [];
-  const valueLabel = theme ? QUEST_LEARN[lang][theme]?.replace('\n', ' ') : '';
+  /* [첫 단계 회신 B] 한국어 길 표시(trail)는 고른 테마 이름 — ★1 타일의 굵은 글씨와 같은 말. */
+  const valueLabel = theme ? (lang === 'ko' && !englishLp ? themeName(theme) : QUEST_LEARN[lang][theme]?.replace('\n', ' ')) : '';
   const placeLabel = place !== null ? places[place] : '';
   const whoLabelOf = (v: string) => (lang === 'en' ? CHARACTER_LABEL_EN[v] : CHARACTER_TYPES.find((x) => x.value === v)?.label) ?? v;
   const whoLabel = who ? whoLabelOf(who) : '';
@@ -929,7 +930,8 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
                   {englishLp
                     /* [2026-10-13] 영어 판 — 이야기 이름이 굵게(아이가 고르는 말), 배울 점은 작게. */
                     ? <span className="qh-v-txt"><em className="qh-learn">{themeName(t.value)}</em><small className="qh-v-tag">{(QUEST_LEARN[lang][t.value] ?? '').replace('\n', ' ')}</small></span>
-                    : <span className="qh-v-txt"><small className="qh-v-tag">{c.story(themeName(t.value))}</small><em className="qh-learn">{(QUEST_LEARN[lang][t.value] ?? themeName(t.value)).replace('\n', ' ')}</em></span>}
+                    /* [2026-10-22 첫 단계 회신 B] 한국어 — 테마 이름(굵게) + 이야기 한 줄(작게). 옛 «모험 이야기 / 겁나도 해 보는 용기»는 같은 말을 두 번 했다. */
+                    : <span className="qh-v-txt"><em className="qh-learn">{themeName(t.value)}</em><small className="qh-v-tag">{lang === 'ko' ? THEME_STORY_SHORT[t.value as StoryThemeValue] : (QUEST_LEARN[lang][t.value] ?? '').replace('\n', ' ')}</small></span>}
                 </button>
               ))}
             </div>
