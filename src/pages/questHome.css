@@ -1864,23 +1864,22 @@
 .qh-story { background: #232a58; border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 1px #ffffff17; }
 .qh-story-art { width: 100%; aspect-ratio: 16 / 11; object-fit: cover; object-position: 50% 30%; display: block; }
 .qh-story-screen { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.qh-story-ask { margin: 0; display: flex; flex-direction: column; gap: 2px; font-family: var(--qh-display); font-size: 19px; line-height: 1.35; color: var(--qh-ink); }
-.qh-story-ask small, .qh-story-next small { font-family: var(--qh-body); font-size: 13px; color: var(--qh-gold2); }
-.qh-story-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.qh-story-choice { border: 2px solid transparent; background: var(--qh-night); border-radius: 16px; padding: 0; overflow: hidden; color: var(--qh-ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, opacity .15s; }
-.qh-story-choice img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
-.qh-story-choice span { display: block; padding: 8px 10px 10px; font-size: 14.5px; line-height: 1.3; text-wrap: balance; }
+.qh-story-ask { margin: 0; display: flex; flex-direction: column; gap: 2px; min-height: calc(2 * 1.35em + 19px); font-family: var(--qh-display); font-size: 19px; line-height: 1.35; color: var(--qh-ink); }
+.qh-story-ask small { font-family: var(--qh-body); font-size: 13px; color: var(--qh-gold2); }
+/* [편집장 «높이 늘 같게»] 화면 칸은 비율 고정 — ① 카드 둘 / ② 다음 장면 그림이 같은 상자를 채운다. */
+.qh-story-stage { position: relative; aspect-ratio: 4 / 3; }
+.qh-story-choices { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qh-story-choice { display: flex; flex-direction: column; min-height: 0; border: 2px solid transparent; background: var(--qh-night); border-radius: 16px; padding: 0; overflow: hidden; color: var(--qh-ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, opacity .15s; }
+.qh-story-choice img { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: cover; display: block; }
+.qh-story-choice span { flex: 0 0 auto; display: block; padding: 8px 10px 10px; font-size: 14.5px; line-height: 1.3; text-wrap: balance; }
 .qh-story-choice.on { border-color: var(--qh-gold); }
 .qh-story-choice.off { opacity: .35; }
-.qh-story-next { display: flex; flex-direction: column; gap: 10px; }
-.qh-story-next img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 16px; display: block; }
-.qh-story-next p { margin: 0; font-size: 15.5px; color: var(--qh-ink); }
-.qh-story-next small { margin-right: 6px; }
-.qh-story-prog { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--qh-mute); }
+.qh-story-next { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 16px; display: block; }
+.qh-story-prog { display: flex; align-items: center; gap: 8px; height: 24px; font-size: 13.5px; line-height: 24px; color: var(--qh-mute); }
 .qh-story-prog i { display: flex; gap: 4px; }
 .qh-story-prog b { width: 18px; height: 4px; border-radius: 2px; background: #ffffff26; }
 .qh-story-prog b.on { background: var(--qh-gold); }
-.qh-story-again { margin-left: auto; background: none; border: 0; padding: 4px 0; color: var(--qh-gold2); font: inherit; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.qh-story-again { margin-left: auto; background: none; border: 0; padding: 0; line-height: 24px; color: var(--qh-gold2); font: inherit; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (min-width: 768px) {
   /* 히어로와 같은 왼쪽 선 — 1200 상자 · 안쪽 64. */
   .qh-page .qh-story-sec .qh-wrap { max-width: 1200px; padding: 0 64px; }

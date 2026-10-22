@@ -303,6 +303,30 @@ export const QUEST_COPY_KO_DIRECT = {
   waysTogether: ['아이와 함께 · 15분', '아이가 직접 만들기', '갈림길마다 아이가 고른 대로 이야기가 이어져요', '아이가 직접 만들기'],
 };
 
+/**
+ * [2026-10-21 편집장 «영어 번역도 바뀐 페이지 기준으로»] `/en` 의 기본 판 — 한국어 L16(`QUEST_COPY_KO_DIRECT`)과 **같은 칸·같은 순서**의 영어판.
+ * 키는 한국어 판과 같아야 한다(`QuestHome` 이 같은 자리에 같은 키로 꺼낸다 — `questCopy.test` 가 키 집합을 잠근다).
+ */
+export const QUEST_COPY_EN_DIRECT: typeof QUEST_COPY_KO_DIRECT = {
+  heroTitle: ['A storybook made by your child,', 'only for your child'],
+  heroBody: ['Your child picks the hero and makes the story.'],
+  heroPhotoLine: 'One photo makes your child the hero, too',
+  ctaTogether: 'Make it together',
+  ctaTogetherTime: '15 min',
+  ctaTogetherSub: 'Your child chooses at every turn',
+  freeLine: 'First book free to the end · No card needed',
+  freeLineUsed: 'Free preview · No card needed',
+  storyTitle: ['Your child chooses,', 'and the story is made'],
+  storyLead: 'For 15 minutes, Milly asks and your child picks a picture.',
+  themesTitle: ['Courage, kindness, sharing…', 'Which story shall we make?'],
+  themesSub: 'Each theme carries a different feeling. Tap one to start with it.',
+  priceList: ['A full 10-page story · 10 pictures', 'Read aloud in 5 voices', 'Talk cards for after reading', 'Read again anytime from your bookshelf'],
+  ctaTaste: 'Make one in 1 minute',
+  ctaTasteSub: 'Make it yourself and read it tonight',
+  waysQuick: ['On your own · 1 min', 'Make one in 1 minute', 'Pick a theme and a hero, read it tonight'],
+  waysTogether: ['With your child · 15 min', 'Your child makes it', 'The story follows what your child picks', 'Your child makes it'],
+};
+
 export const QUEST_COPY_KO_LISTEN = {
   heroAdLine: '오늘 밤, 아이 마음을 물어보세요',
   heroTitle: ['잔소리 대신,', '아이 마음을 묻는 동화로'],

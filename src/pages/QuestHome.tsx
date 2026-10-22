@@ -25,7 +25,7 @@ import { takeQuestHandoff } from '@/lib/questHandoff';
 import { warmChildPhotoGpu } from '@/lib/childPhotoBase';
 import { CHARACTER_LABEL_EN, LANDING_CHARACTER_VALUES, THEME_LABEL_EN } from '@/lib/landingStartCopy';
 import { QUEST_BACKGROUNDS } from '@/lib/questBackgrounds';
-import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_KO_DIRECT, QUEST_COPY_KO_ENGLISH, QUEST_COPY_KO_LISTEN, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
+import { QUEST_BACKGROUNDS_EN, QUEST_COPY, QUEST_COPY_EN_DIRECT, QUEST_COPY_KO_DIRECT, QUEST_COPY_KO_ENGLISH, QUEST_COPY_KO_LISTEN, QUEST_LEARN, type QuestLang } from '@/lib/questCopy';
 import { StoryCardDemo } from '@/components/StoryCardDemo';
 import { ChatStageDemo } from '@/components/ChatStageDemo';
 import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
@@ -255,8 +255,10 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
     };
   }, [englishLp, koreanLp]);
   /* [2026-10-21 E1-A · L14] 기본 랜딩 한국어 = «아이가 직접 만드는, 내 아이만의 동화책» · 주 버튼 15분, 1분은 맛보기. */
-  const directLp = baseLp && lang === 'ko';
-  const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : koreanLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_LISTEN } : directLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_DIRECT } : QUEST_COPY[lang];
+  /* [2026-10-21 편집장 «영어도 바뀐 페이지 기준으로»] 직접 판(L16)은 `/en` 에서도 같은 칸·같은 순서 — 문구만 영어판(`QUEST_COPY_EN_DIRECT`). */
+  const directLp = baseLp;
+  const D = lang === 'en' ? QUEST_COPY_EN_DIRECT : QUEST_COPY_KO_DIRECT;
+  const c = englishLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_ENGLISH } : koreanLp ? { ...QUEST_COPY.ko, ...QUEST_COPY_KO_LISTEN } : directLp ? { ...QUEST_COPY[lang], ...D } : QUEST_COPY[lang];
 
   /**
    * 🔴 [2026-10-15 · T5] **무료 한 권을 이미 쓴 부모인가** — 가격 절 한 곳만 쓴다.
@@ -583,14 +585,14 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
                 <img src={HERO_IMG} alt="" />
                 <div className="qh-hero2-face"><img src={SAMPLE_FACE} alt={c.faceAlt} /></div>
               </div>
-              <figcaption>{QUEST_COPY_KO_DIRECT.heroPhotoLine}</figcaption>
+              <figcaption>{D.heroPhotoLine}</figcaption>
             </figure>
             <div className="qh-hero2-act">
               <div className="qh-pair">
-                <button type="button" className="qh-pair-p" onClick={() => openQuest('together')}>{QUEST_COPY_KO_DIRECT.ctaTogether}<span>{QUEST_COPY_KO_DIRECT.ctaTogetherTime}</span></button>
-                <button type="button" className="qh-pair-s" onClick={() => openQuest('quick')}>{QUEST_COPY_KO_DIRECT.ctaTaste}</button>
+                <button type="button" className="qh-pair-p" onClick={() => openQuest('together')}>{D.ctaTogether}<span>{D.ctaTogetherTime}</span></button>
+                <button type="button" className="qh-pair-s" onClick={() => openQuest('quick')}>{D.ctaTaste}</button>
               </div>
-              <p className="qh-hero2-free">{ctaFace === 'free' ? QUEST_COPY_KO_DIRECT.freeLine : QUEST_COPY_KO_DIRECT.freeLineUsed}</p>
+              <p className="qh-hero2-free">{ctaFace === 'free' ? D.freeLine : D.freeLineUsed}</p>
             </div>
           </section>
         ) : (
@@ -626,12 +628,12 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
           <section className="qh-sec qh-story-sec">
             <div className="qh-wrap qh-story-grid">
               <div className="qh-story-txt">
-                <h2 className="qh-story-h2">{QUEST_COPY_KO_DIRECT.storyTitle[0]}<br />{QUEST_COPY_KO_DIRECT.storyTitle[1]}</h2>
-                <p className="qh-story-lead">{QUEST_COPY_KO_DIRECT.storyLead}</p>
-                <button type="button" className="qh-pair-p qh-story-cta-d" onClick={() => openQuest('together')}>{QUEST_COPY_KO_DIRECT.ctaTogether}<span>{QUEST_COPY_KO_DIRECT.ctaTogetherTime}</span></button>
+                <h2 className="qh-story-h2">{D.storyTitle[0]}<br />{D.storyTitle[1]}</h2>
+                <p className="qh-story-lead">{D.storyLead}</p>
+                <button type="button" className="qh-pair-p qh-story-cta-d" onClick={() => openQuest('together')}>{D.ctaTogether}<span>{D.ctaTogetherTime}</span></button>
               </div>
-              <StoryCardDemo />
-              <button type="button" className="qh-pair-p qh-story-cta-m" onClick={() => openQuest('together')}>{QUEST_COPY_KO_DIRECT.ctaTogether}<span>{QUEST_COPY_KO_DIRECT.ctaTogetherTime}</span></button>
+              <StoryCardDemo lang={lang} />
+              <button type="button" className="qh-pair-p qh-story-cta-m" onClick={() => openQuest('together')}>{D.ctaTogether}<span>{D.ctaTogetherTime}</span></button>
             </div>
           </section>
         )}
@@ -640,8 +642,8 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
           /* [G3-A · L15] 무엇을 배우나 — 퀘스트 ★1 과 같은 6주제 그림·말. 누르면 그 주제를 고른 채 ★2(주인공)부터. */
           <section className="qh-sec qh-sky qh-sky-1 qh-themes-sec">
             <div className="qh-wrap">
-              <h2 className="qh-h2">{lines(QUEST_COPY_KO_DIRECT.themesTitle)}</h2>
-              <p className="qh-body">{QUEST_COPY_KO_DIRECT.themesSub}</p>
+              <h2 className="qh-h2">{lines(D.themesTitle)}</h2>
+              <p className="qh-body">{D.themesSub}</p>
               <div className="qh-themes">
                 {STORY_THEMES.map((t) => (
                   <button key={t.value} type="button" className="qh-theme" onClick={() => openThemeQuest(t.value)}>
@@ -804,7 +806,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
                 {/* [G2-A · L15] 받는 것 체크리스트(L10 에서 가져옴). */}
                 {directLp && (
                   <ul className="qh-checks">
-                    {QUEST_COPY_KO_DIRECT.priceList.map((t) => <li key={t}>{t}</li>)}
+                    {D.priceList.map((t) => <li key={t}>{t}</li>)}
                   </ul>
                 )}
               </div>
@@ -812,7 +814,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
             {/* [2026-10-12 편집장] 데스크탑: 값을 보고 마음먹는 자리에 주황 버튼 하나(폰은 아래 고정 버튼과 같음). */}
             <div className="qh-ctas qh-cta-inline qh-cta-center qh-cta-one">
               {directLp
-                ? <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{QUEST_COPY_KO_DIRECT.ctaTogether} · {QUEST_COPY_KO_DIRECT.ctaTogetherTime}</button>
+                ? <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{D.ctaTogether} · {D.ctaTogetherTime}</button>
                 : <button type="button" className="qh-cta" onClick={() => openQuest('quick')}>{ctaFace === 'free' ? c.cta : c.ctaUsed}<small>{ctaFace === 'free' ? c.ctaSub : c.ctaSubUsed}</small></button>}
             </div>
             <h3 className="qh-h3">{c.faqTitle}</h3>
@@ -848,8 +850,8 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
           {/* [2026-10-12 편집장 «첫 화면 글이 많다 — 복잡하지 않게»] 안심 한 줄은 큰 버튼 바로 아래(누르기 직전 자리). 15분 설명은 ★3 카드에 있어 폰에선 뺀다. */}
           {directLp ? (
             <>
-              <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{QUEST_COPY_KO_DIRECT.ctaTogether} · {QUEST_COPY_KO_DIRECT.ctaTogetherTime}</button>
-              <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('quick')}>{QUEST_COPY_KO_DIRECT.ctaTaste} ›</button>
+              <button type="button" className="qh-cta" onClick={() => openQuest('together')}>{D.ctaTogether} · {D.ctaTogetherTime}</button>
+              <button type="button" className="qh-cta2 qh-cta2-sm" onClick={() => openQuest('quick')}>{D.ctaTaste} ›</button>
             </>
           ) : (
             <>
