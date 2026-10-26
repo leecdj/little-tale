@@ -213,7 +213,6 @@ const Intro = ({ onStart }: { onStart: () => void }) => (
   </section>
 );
 
-
 /* ───────────────────────────── 결과 카드 ───────────────────────────── */
 
 const Report = ({
@@ -342,12 +341,6 @@ const Report = ({
         )}
       />
 
-      <CrossTestCard
-        label="우리 아이는 어떤 아이일까" question="그렇다면, 우리 아이는 어떤 아이일까?"
-        line={`엄마가 ${title}이라면, 우리 아이는 어떤 기질일까요? 열두 장면 · 2분.`}
-        cta="우리 아이 알아보기" onClick={onChildTest}
-      />
-
       <OtherTypes items={PARENTING_TYPES.filter((t) => t !== type).map((t) => ({
         key: t, label: PARENTING_REPORTS[t].label, img: PARENTING_REPORTS[t].img, blurb: PARENTING_REPORTS[t].headline,
         book: `${THEME_SHORT[PARENTING_REPORTS[t].book.theme]} 동화 · ${THEME_VALUE[PARENTING_REPORTS[t].book.theme]}`,
@@ -360,6 +353,12 @@ const Report = ({
       />
 
       <FitTap />
+
+      <CrossTestCard
+        label="우리 아이는 어떤 아이일까" question="그렇다면, 우리 아이는 어떤 아이일까?"
+        line={`엄마가 ${title}이라면, 우리 아이는 어떤 기질일까요?`}
+        cta="우리 아이 알아보기" onClick={onChildTest}
+      />
 
       <Button variant="ghost" className="self-center" onClick={onRetry}>처음부터 다시 해 보기</Button>
       <StickyBookBar anchor={cardRef} label={`${callName ? `${callName} ` : ''}${THEME_SHORT[theme]} 동화 만들기 · 1분`} onClick={() => onTrial('quick')} />

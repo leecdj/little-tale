@@ -315,12 +315,6 @@ const Report = ({
         onQuick={() => onBook('quick')} onTogether={() => onBook('together')}
       />
 
-      <CrossTestCard
-        label="나는 어떤 엄마일까" question="그렇다면, 나는 어떤 엄마일까?"
-        line={`${childSubject(name)} ${title}이라면, 엄마의 대화 습관과는 잘 맞을까요? 열두 장면 · 2분.`}
-        cta="나는 어떤 엄마일까? 알아보기" onClick={onParentTest}
-      />
-
       <OtherTypes items={CHILD_TYPES.filter((t) => t !== type).map((t) => ({
         key: t, label: CHILD_REPORTS[t].label, img: CHILD_REPORTS[t].img, blurb: CHILD_REPORTS[t].blurb,
         book: `${THEME_SHORT[CHILD_REPORTS[t].grow.theme]} 동화 · ${THEME_VALUE[CHILD_REPORTS[t].grow.theme]}`,
@@ -333,6 +327,12 @@ const Report = ({
       />
 
       <FitTap />
+
+      <CrossTestCard
+        label="나는 어떤 엄마일까" question="그렇다면, 나는 어떤 엄마일까?"
+        line={`${childSubject(name)} ${title}이라면, 엄마의 대화 습관과는 잘 맞을까요?`}
+        cta="나는 어떤 엄마일까? 알아보기" onClick={onParentTest}
+      />
 
       <p className="text-center text-xs text-muted-foreground break-keep">임상 검사나 진단이 아니에요. 동화를 만드는 사람들이 아이와 더 잘 지내려고 만든 성향 참고 자료예요.</p>
       <Button variant="ghost" className="self-center" onClick={onRetry}>다른 아이로 다시 해 보기</Button>
