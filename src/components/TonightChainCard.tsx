@@ -12,7 +12,7 @@ import { BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FreeBookLine } from '@/components/FreeBookLine';
 import { STORY_THEMES } from '@/lib/storyThemes';
-import { THEME_SHORT, THEME_STORY_LINE, type StoryThemeValue } from '@/lib/themeStoryLines';
+import { THEME_SHORT, THEME_STORY_LINE, THEME_VALUE, type StoryThemeValue } from '@/lib/themeStoryLines';
 import type { AskNames, TonightChain } from '@/lib/childReport';
 
 export const TonightChainCard = ({
@@ -42,7 +42,8 @@ export const TonightChainCard = ({
       <div className="flex items-center gap-3 rounded-xl bg-card p-3">
         {img && <img src={img} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" decoding="async" />}
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="text-base font-semibold break-keep">{heroSubject} 주인공인 {short} 동화</p>
+          {/* [2026-10-26 리포트→랜딩 회신 D] 랜딩 카드 칩(«마법 · 배려»)과 같은 말 — 키우는 마음까지. */}
+          <p className="text-base font-semibold break-keep">{heroSubject} 주인공인 {short} 동화 · {THEME_VALUE[theme]}</p>
           <p className="text-sm text-muted-foreground break-keep">{THEME_STORY_LINE[theme]}</p>
         </div>
       </div>

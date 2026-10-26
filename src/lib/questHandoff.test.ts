@@ -44,3 +44,13 @@ test('🔴 배선 — 두 결과 화면이 표식을 세우고, 랜딩이 꺼내
   assert.ok(PT.includes("saveQuestHandoff(sessionStorage, { name: n, from: 'ptest', mode, theme: result?.report.book.theme }"), '[PR2 #7] 양육 결과도 주제·이름을 싣는다');
   assert.ok(QH.includes('takeQuestHandoff(sessionStorage, Date.now())') && QH.includes('setPreMode(h.mode'), '랜딩이 표식을 안 꺼낸다 — orphan');
 });
+
+test('[2026-10-26 리포트→랜딩 회신 A·B] 리포트에서 온 손님만 — 띠를 보이고 «방법» 단계를 건너뛴다 · 랜딩에서 들어오면 표식을 지운다', () => {
+  const QH = readFileSync('src/pages/QuestHome.tsx', 'utf8');
+  assert.ok(QH.includes("if (h.theme) setFromReport(h.from === 'ptest' ? 'ptest' : 'creport');"), '리포트 표식을 세우지 않는다');
+  assert.ok(QH.includes('if (fromReport && preMode) { pickMode(preMode); return; }'), '리포트에서 고른 방법으로 바로 시작하지 않는다(«어떻게 만들까요?»를 또 묻는다)');
+  assert.ok(QH.includes('c.fromReport(fromReport, name.trim(), themeName(theme))'), '리포트 띠가 없다');
+  /* 랜딩 버튼·#create 로 다시 열면 리포트 표식이 남아 있으면 안 된다(띠·건너뛰기가 엉뚱한 손님에게 붙는다). */
+  /* + 주제를 직접 고르면(pickTheme) 지운다 — 뒤로 가 다른 주제를 고르면 리포트가 골라 준 동화가 아니다(검수 경고). */
+  assert.equal((QH.match(/setFromReport\(null\)/g) ?? []).length, 4, '랜딩 진입 세 곳 + 주제 직접 고르기 중 표식을 안 지우는 곳이 있다');
+});

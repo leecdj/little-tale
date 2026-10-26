@@ -135,10 +135,14 @@ export const QUEST_COPY = {
     demoLabel: '대화 카드',
     /** [2026-10-12 편집장 «질문 앞에 동화 속 밀리가 한 일 작게»] */
     demoCtx: '동화 속 밀리는 우는 요정 옆에 앉아 줬대.',
-    quick: ['1분', '부모님이 바로 받기', '오늘 밤, 읽어주며 아이와 마음을 나눠요'],
-    together: ['15분', '아이와 함께 만들기', '아이가 선택하며 이야기를 직접 만들어요'],
+    /* [2026-10-26 리포트→랜딩 회신 C] 만드는 방법 이름을 랜딩 버튼과 같게(옛 «부모님이 바로 받기»·«아이와 함께 만들기» — 같은 길에 이름이 셋이었다). */
+    quick: ['1분', '1분 만에 만들어 보기', '부모님이 바로 받아 오늘 밤 읽어 줘요'],
+    together: ['15분', '아이가 직접 만들기', '아이가 밀리와 대화하며 골라요'],
     milliSay: '나랑 같이 만들자!',
     next: '다음', nextNoPhoto: '사진 없이 다음', nameOnly: '이름만 쓰면 다음으로 넘어가요', lastStar: '하나만 더 고르면 끝이에요',
+    /** [2026-10-26 리포트→랜딩 회신 A·B] 리포트에서 방법까지 정하고 온 손님 — 시트 맨 위 띠 · 주인공 다음이 곧 시작(«어떻게 만들까요?»를 다시 묻지 않는다). */
+    fromReport: (src: 'creport' | 'ptest', name: string, theme: string) => `${src === 'ptest' ? '엄마 테스트' : '기질 리포트'}에서 ${name ? `${name}에게 ` : ''}골라 드린 ${theme} 동화예요`,
+    startNow: '동화 만들기 시작', startNowNoPhoto: '사진 없이 만들기 시작', startNowHint: '누르면 바로 만들기 시작해요',
     done: (n: string) => ['다 골랐어요!', `${n}의 책을 만들고 있어요`],
     doneSub: (place: string, together: boolean) => `${place ? `장소: ${place} · ` : ''}${together ? '이제 아이와 함께 이야기를 골라요' : '곧 첫 장이 그려져요'}`,
     kid: '우리 아이',
@@ -220,6 +224,8 @@ export const QUEST_COPY = {
     together: ['15 min', 'Make it together', 'Your child makes the story by choosing'],
     milliSay: 'Let’s make it together!',
     next: 'Next', nextNoPhoto: 'Next without a photo', nameOnly: 'Just add a name to continue', lastStar: 'Just one more',
+    fromReport: (_src: 'creport' | 'ptest', name: string, theme: string) => `A ${theme} story picked ${name ? `for ${name} ` : ''}from your report`,
+    startNow: 'Start the story', startNowNoPhoto: 'Start without a photo', startNowHint: 'Tap to start right away',
     done: (n: string) => ['All set!', `Making ${n}’s book…`],
     doneSub: (place: string, together: boolean) => `${place ? `${place} · ` : ''}${together ? 'Now build the story with your child' : 'The first page is on its way'}`,
     kid: 'your child',

@@ -80,7 +80,7 @@ const FAQ_KO: { q: string; a: string }[] = [
       /* 🔴 [2026-10-15 편집장 판정 ⑷-A] **큰 약속이 먼저 온다.** 종전은 「앞부분 N장까지
          무료 → 한 권은 끝까지 무료」 순서라 범위 둘을 이어 말했고, 「N장만 무료」로 읽힐
          여지가 있었다(검수 지적). 사실관계는 그때도 맞았다 — 고친 것은 **읽히는 순서**다. */
-      ? `첫 권은 끝까지 무료로 열려요. 만드는 동안에는 앞부분 ${FREE_PREVIEW_PAGES}장까지 보여요(「아이와 함께 만들기」는 대화 앞부분까지). 다음 책부터 ${DIGITAL_PRICE_LABEL}이에요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`
+      ? `첫 권은 끝까지 무료로 열려요. 만드는 동안에는 앞부분 ${FREE_PREVIEW_PAGES}장까지 보여요(아이가 직접 만들기는 대화 앞부분까지). 다음 책부터 ${DIGITAL_PRICE_LABEL}이에요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`
       : `첫 권은 끝까지 무료로 열려요. 만드는 동안에는 앞부분 ${FREE_PREVIEW_PAGES}장까지 보여요. 다음 책부터 ${DIGITAL_PRICE_LABEL}이에요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`,
   },
   /* [2026-10-26 채택판 S5-12·S5-14·S5-15] 질문은 부모 입말로, 답의 버튼 이름은 랜딩 버튼과 같게. */
@@ -298,6 +298,8 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
   const [mode, setMode] = useState<'quick' | 'together' | ''>('');
   /** 소개에서 누른 방법(1분/15분) — 마지막 «방법» 단계에서 그 카드를 미리 테두리로 짚는다(건너뛰지는 않는다). */
   const [preMode, setPreMode] = useState<'quick' | 'together' | null>(null);
+  /** [2026-10-26 리포트→랜딩 회신 A·B] 두 리포트에서 주제·방법을 정하고 온 손님 — 시트 맨 위 띠, 주인공 다음 «방법» 단계를 건너뛴다. 랜딩에서 직접 온 손님은 null. */
+  const [fromReport, setFromReport] = useState<'creport' | 'ptest' | null>(null);
   const [sample, setSample] = useState<{ book: SampleBook | null; open: boolean; origin: CoverOrigin | null }>({ book: null, open: false, origin: null });
   const fxRef = useRef<HTMLCanvasElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -376,7 +378,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
   }, []);
   /* 다른 화면 상단바 «동화책 만들기»는 `/#create`로 보낸다 — 여기서는 바로 ★1을 연다. */
   useEffect(() => {
-    if (window.location.hash === '#create') { startedRef.current = false; setPreMode(null); go(1); }
+    if (window.location.hash === '#create') { startedRef.current = false; setPreMode(null); setFromReport(null); go(1); }
   }, [go]);
   /* [2026-10-21 리드 마그넷 패널 D1-A] 테스트 결과(기질 리포트·양육 테스트)의 «1분 만에 동화 만들기»에서 왔다 —
      랜딩을 건너 ★1을 바로 열고, 받은 이름을 채우고, 마지막 «방법» 단계에서 1분 카드를 짚어 둔다(`questHandoff.ts`).
@@ -388,6 +390,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
     trackFunnel(h.from === 'ptest' ? 'ptest_landed' : 'creport_landed');
     if (h.name) setName(h.name);
     startedRef.current = false; setPreMode(h.mode ?? 'quick');
+    if (h.theme) setFromReport(h.from === 'ptest' ? 'ptest' : 'creport');
     /* [E2-A · D7-A] 결과가 «지금 키워 주면 좋은 것»의 주제를 정해 왔으면 ★1(주제)을 건너 ★2(주인공 · 이름 채움)부터. 무대는 pickTheme 과 같은 무작위. */
     if (h.theme) {
       /* [검수 경고 3] ★1을 건너뛰어도 «만들기 시작»은 센다 — 안 쏘면 여정 계기판의 시작 수가 적게 잡힌다. */
@@ -403,10 +406,12 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
   const openQuest = (m: 'quick' | 'together' | null = null) => {
     trackFunnel('landing_cta_clicked');
     if (m) trackFunnel(m === 'quick' ? 'landing_cta_quick' : 'landing_cta_together');
-    startedRef.current = false; setPreMode(m); go(1);
+    startedRef.current = false; setPreMode(m); setFromReport(null); go(1);
   };
   const pickTheme = (v: string) => {
     trackFunnel('creation_form_started');
+    /* [검수 경고] 손님이 주제를 직접 고르면 더는 «리포트가 골라 준 동화»가 아니다 — 띠·방법 건너뛰기를 끈다(뒤로 가 다른 주제를 골랐을 때). */
+    setFromReport(null);
     if (v !== theme) setPlace(null);
     setTheme(v);
     /* [2026-10-12 편집장 «장소 정하는 건 숨기고 3개만 고르게 — 장소는 랜덤»] 그 테마의 무대 넷 중 하나를 무작위로 정하고 ★2(주인공)로 바로 간다.
@@ -418,7 +423,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
   /** [L15 · G3-A] 랜딩 «어떤 이야기로» 칸 — 그 주제를 고른 채 ★2(주인공)부터. 주 길은 15분(직접 만들기). */
   const openThemeQuest = (v: string) => {
     trackFunnel('landing_cta_clicked');
-    startedRef.current = false; setPreMode('together'); go(1);
+    startedRef.current = false; setPreMode('together'); setFromReport(null); go(1);
     pickTheme(v);
   };
   const pickPlace = (i: number) => { trackFunnel('quest_place_picked'); setPlace(i); window.setTimeout(() => go(3), 260); };
@@ -481,7 +486,15 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
     later(() => startRef.current(theme, bookLang, character, m, place ?? undefined), reduceMotion() ? 300 : 1500);
   };
 
-  const onStepCta = () => { if (screen === 3) { if (!nameOk) { shake(); return; } trackFunnel('quest_hero_done'); go(4); } };
+  /* [리포트→랜딩 회신 B] 리포트에서 «1분»(또는 15분)을 눌러 왔으면 «어떻게 만들까요?»를 다시 묻지 않고 그 길로 바로 시작한다 — 버튼의 약속(1분)을 지킨다.
+     pickMode 가 같은 계측(quest_pick_*)·시작을 그대로 탄다. 랜딩에서 직접 온 손님은 지금처럼 ★3 «방법»으로. */
+  const onStepCta = () => {
+    if (screen !== 3) return;
+    if (!nameOk) { shake(); return; }
+    trackFunnel('quest_hero_done');
+    if (fromReport && preMode) { pickMode(preMode); return; }
+    go(4);
+  };
   const back = () => { if (screen === 3) go(1); else if (screen >= 1 && screen <= 4) go((screen - 1) as Screen); };
 
   /* 이름을 처음 채운 순간 버튼이 살짝 튀어오른다. */
@@ -922,6 +935,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
           </div>
           {screen >= 2 && screen <= 4 && (
             <div className="qh-trail" aria-hidden>{trail.map((t) => <span key={t}>{t}</span>)}</div>
+
           )}
 
           {/* ★1 마음 */}
@@ -959,6 +973,9 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
 
           {/* ★3 주인공 */}
           <section className={scr(3)} aria-hidden={screen !== 3}>
+            {/* [리포트→랜딩 회신 A] 리포트에서 온 손님에게 «리포트가 골라 준 동화»라는 걸 한 줄로 — 작은 테마 칩만으로는 왜 이 화면인지 안 보였다.
+                시트 머리(고정)에 두면 가려져서 이 화면 흐름 안, 제목 바로 위에 둔다. */}
+            {fromReport && theme && <p className="qh-from-band">{c.fromReport(fromReport, name.trim(), themeName(theme))}</p>}
             <h2 className="qh-q">{q3a}<b>{q3b}</b>{q3c}</h2>
             <p className="qh-cap">{c.q3cap}</p>
             <div className="qh-who" role="group" ref={shakeRef}>
@@ -1031,8 +1048,8 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
 
           {screen === 3 && (
             <div className="qh-foot">
-              <button key={`cta-${ctaPulse}`} type="button" className={cn('qh-cta', ctaPulse > 0 && 'ready')} aria-disabled={!nameOk} onClick={onStepCta}>{showPhoto && !photo ? c.nextNoPhoto : c.next}</button>
-              <p className="qh-mini">{nameOk ? c.lastStar : c.nameOnly}</p>
+              <button key={`cta-${ctaPulse}`} type="button" className={cn('qh-cta', ctaPulse > 0 && 'ready')} aria-disabled={!nameOk} onClick={onStepCta}>{fromReport && preMode ? (showPhoto && !photo ? c.startNowNoPhoto : c.startNow) : (showPhoto && !photo ? c.nextNoPhoto : c.next)}</button>
+              <p className="qh-mini">{nameOk ? (fromReport && preMode ? c.startNowHint : c.lastStar) : c.nameOnly}</p>
             </div>
           )}
         </div>
