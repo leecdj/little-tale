@@ -326,7 +326,7 @@ const Report = ({
       {/* ── 그래서 이 동화 (P2-A 이음매 + 왜 이 동화) — 이름 칸(D6-A)을 끼운다. ── */}
       <TonightChainCard
         title="그래서 이 동화를 추천해요"
-        recommendWhy={report.bookWhy}
+        recommendPoints={report.bookPoints(names)}
         chain={report.tonight} names={names} heroSubject={childSubject(childName)} callName={callName} theme={theme}
         onQuick={() => onTrial('quick')} onTogether={() => onTrial('together')}
         nameSlot={(

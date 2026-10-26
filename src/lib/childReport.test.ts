@@ -226,13 +226,13 @@ test('[2026-10-26 문안 깊이 판] 네 유형 모두 이런 아이 셋 · 도�
   for (const t of CHILD_TYPES) {
     const r = CHILD_REPORTS[t];
     assert.ok(r.label.endsWith('형'), `${t} 이름이 «형»으로 안 끝난다`);
-    assert.equal(r.traits.length, 3); assert.equal(r.help.length, 3);
+    assert.equal(r.traits.length, 3); assert.equal(r.help.length, 3); assert.equal(r.bookPoints(askNames('서아')).length, 3);
     for (const p of [...r.traits, ...r.help]) {
       assert.ok(p.lead.length > 8 && p.body.length > 40, `${t} 굵은 줄·설명이 비었거나 짧다 — ${p.lead}`);
       /* 편집장 회신: 비유 금지 — 옛 문안의 은유 낱말이 돌아오지 않게. */
       assert.ok(!/문턱|작은 문|다음 계단|다음 걸음|길을 닦|깊이가 자라/.test(p.lead + p.body), `${t}: 비유 — ${p.lead}`);
     }
-    for (const v of [...r.traits.flatMap((p) => [p.lead, p.body]), ...r.help.flatMap((p) => [p.lead, p.body]), r.grow.need, r.mindWhy, r.bookWhy]) {
+    for (const v of [...r.traits.flatMap((p) => [p.lead, p.body]), ...r.help.flatMap((p) => [p.lead, p.body]), r.grow.need, r.mindWhy, ...['서아', ''].flatMap((nm) => r.bookPoints(askNames(nm)).flatMap((p) => [p.lead, p.body]))]) {
       assert.ok(v.length > 4, `${t} 빈 문안`);
       assert.ok(!/[«»「」『』%]|느린|예민|산만|ADHD|발달|진단|검사|문제|과학적|좋아져요|늘어요/.test(v), `${t}: 괄호 인용·금지어·효과 장담 — ${v}`);
     }

@@ -309,7 +309,7 @@ const Report = ({
 
       <TonightChainCard
         title={`그래서 ${childCallName(name) ? `${childCallName(name)}에게` : '우리 아이에게'} 이 동화를 추천해요`}
-        recommendWhy={report.bookWhy}
+        recommendPoints={report.bookPoints(askNames(name))}
         chain={report.tonight} names={askNames(name)} heroSubject={childSubject(name)} callName={callName} theme={theme}
         onQuick={() => onBook('quick')} onTogether={() => onBook('together')}
       />

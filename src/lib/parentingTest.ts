@@ -32,7 +32,7 @@
  * 이 파일은 `node --test` 그물 안이다 — React·`@/` 별칭을 들이지 않는다(화면은 `src/pages/ParentingTest.tsx`).
  */
 
-import type { ReportPoint, TonightChain } from './childReport.ts';
+import type { AskNames, ReportPoint, TonightChain } from './childReport.ts';
 import type { StoryThemeValue } from './themeStoryLines.ts';
 
 export type ParentingAxis = 'lead' | 'talk' | 'empathy';
@@ -260,8 +260,8 @@ export interface ParentingReport {
    * 화면의 이야기 한 줄은 `themeStoryLines.ts`(한 곳). [견본 3] 옛 bridge·label·line 은 «아이가 갈림길을 고른다»처럼 1분 책에서 참이 아닌 말이 섞여 뺐다.
    */
   book: { theme: StoryThemeValue };
-  /** [2026-10-26 리포트 본문 개편] 왜 이 엄마·아이에게 이 동화인지 한 줄 — «그래서 이 동화를 추천해요» 칸. */
-  bookWhy: string;
+  /** [2026-10-26 추천 칸 회신] «왜 이 동화일까요» 셋 — 기질 리포트와 같은 꼴(`childReport.ts` bookPoints). */
+  bookPoints: (n: AskNames) => readonly [ReportPoint, ReportPoint, ReportPoint];
   img: string;
 }
 
@@ -294,7 +294,11 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       hear: '아이가 무엇을 보고 고르는지 들려요.',
     },
     book: { theme: 'adventure' },
-    bookWhy: '아이가 스스로 길을 골라 끝까지 나아가는 이야기라, 먼저 챙겨 주는 엄마가 아이의 선택을 지켜보는 연습을 함께 하기 좋아요.',
+    bookPoints: (n) => [
+      { lead: `동화 속 ${n.hero('는')} 무서워도 혼자 한 걸음씩 끝까지 가요.`, body: '엄마가 대신 해 주지 않아도 해내는 장면을, 아이가 주인공이 되어 직접 겪어요.' },
+      { lead: '엄마가 연습하는 ‘한 번 물어보기’와 같은 이야기예요.', body: '엄마는 해 주기 전에 한 번 물어보는 연습을, 아이는 스스로 해내는 연습을 이 책 한 권으로 같이 해요.' },
+      { lead: '아이가 망설일 때 꺼내 쓸 수 있어요.', body: '아이가 "엄마가 해 줘" 할 때 “동화에서처럼 혼자 한번 해 볼래?” 하고 물어 주세요.' },
+    ],
     img: IMG('type-care'),
   },
   empathy: {
@@ -314,12 +318,16 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
     ],
     tonight: {
       why: '내 기분에 이름 붙이기는 어려워도, 동화 속 친구 기분에는 쉽게 붙여요. 거기서 시작하면 돼요.',
-      askBook: () => '동화 속 친구는 그때 어떤 기분이었을까? 속상해? 서운해?',
+      askBook: () => '동화 속 친구는 그때 서운했을까, 억울했을까?',
       askChild: (n) => `${n.you('도')} 그런 기분이 든 적 있어?`,
       hear: '아이가 쓰는 기분 낱말이 늘어나요.',
     },
     book: { theme: 'magic' },
-    bookWhy: '친구의 마음을 헤아리는 이야기라, 마음을 먼저 묻는 엄마와 아이가 그 기분에 이름을 붙여 보기 좋아요.',
+    bookPoints: (n) => [
+      { lead: `동화 속 ${n.hero('는')} 친구의 마음을 알아채고 도와줘요.`, body: '친구가 왜 속상한지 살피는 장면이 이야기 한가운데에 있어요.' },
+      { lead: '자기 기분보다 동화 속 친구 기분이 말하기 쉬워요.', body: '엄마가 연습하고 있는 “서운했어? 억울했어?”를 동화 속 친구에게 먼저 물어볼 수 있어요.' },
+      { lead: '엄마의 연습과 아이의 연습이 한 권에서 만나요.', body: `엄마는 기분 말을 건네는 연습을, ${n.hero('는')} 그 말을 골라 보는 연습을 같이 해요.` },
+    ],
     img: IMG('type-empathy'),
   },
   effort: {
@@ -344,7 +352,11 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       hear: '바빠서 놓친 오늘 하루가 한마디로 돌아와요.',
     },
     book: { theme: 'family' },
-    bookWhy: '온 가족이 사랑을 표현하는 이야기라, 바쁜 하루 끝 잠들기 전 5분에 마음을 나누기 좋아요.',
+    bookPoints: (n) => [
+      { lead: `동화 속 ${n.hero('는')} 가족에게 사랑을 말로 표현해요.`, body: '아이가 직접 주인공이라, “사랑해”, “고마워”를 말하는 장면을 자기 일처럼 겪어요.' },
+      { lead: '따로 시간을 내지 않아도 되는 대화예요.', body: '잠들기 전 동화 한 권 읽는 5분이, 엄마가 연습하는 매일의 대화 시간이 돼요.' },
+      { lead: '하루를 묻는 첫마디로 쓸 수 있어요.', body: '"오늘 뭐 했어?" 대신 “동화에서처럼, 오늘 엄마한테 하고 싶었던 말 있어?” 하고 물어 주세요.' },
+    ],
     img: IMG('type-effort'),
   },
   autonomy: {
@@ -370,7 +382,11 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       hear: '아이가 무엇 때문에 다시 해 보는지 들려요.',
     },
     book: { theme: 'growth' },
-    bookWhy: '안 되던 일을 다시 해 결국 해내는 이야기라, 스스로 해 보게 두는 엄마가 왜 다시 했는지 아이와 돌아보기 좋아요.',
+    bookPoints: (n) => [
+      { lead: `동화 속 ${n.hero('는')} 잘 안 돼도 다시 해서 결국 해내요.`, body: '아이가 직접 주인공이라, 실수하고 다시 해 보는 과정을 자기 일처럼 겪어요.' },
+      { lead: '엄마가 연습하는 ‘같이 돌아보기’를 하기 좋은 이야기예요.', body: '동화 속 주인공이 왜 다시 해 봤는지 이야기하다 보면, 아이도 자기가 고른 일을 자연스럽게 돌아봐요.' },
+      { lead: '아이가 실수했을 때 꺼내 쓸 수 있어요.', body: '일이 잘 안 풀린 날 "거봐" 대신 “동화에서처럼 다시 해 볼까? 이번엔 어떻게 할래?” 하고 물어 주세요.' },
+    ],
     img: IMG('type-autonomy'),
   },
 };

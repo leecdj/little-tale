@@ -13,15 +13,16 @@ import { Button } from '@/components/ui/button';
 import { FreeBookLine } from '@/components/FreeBookLine';
 import { STORY_THEMES } from '@/lib/storyThemes';
 import { THEME_SHORT, THEME_STORY_LINE, THEME_VALUE, type StoryThemeValue } from '@/lib/themeStoryLines';
-import type { AskNames, TonightChain } from '@/lib/childReport';
+import type { AskNames, ReportPoint, TonightChain } from '@/lib/childReport';
+import { Quoted } from '@/components/ReportPoints';
 
 export const TonightChainCard = ({
-  chain, names, heroSubject, callName, theme, onQuick, onTogether, nameSlot, title, recommendWhy,
+  chain, names, heroSubject, callName, theme, onQuick, onTogether, nameSlot, title, recommendPoints,
 }: {
   /** [2026-10-26 리포트 본문 개편] 칸 제목 — «그래서 서아에게 이 동화를 추천해요». 없으면 옛 제목. */
   title?: string;
-  /** 왜 이 아이(엄마)에게 이 동화인지 한 줄 — 책 소개 바로 아래. */
-  recommendWhy?: string;
+  /** [2026-10-26 추천 칸 회신] «왜 이 동화일까요» 셋 — 책 소개 바로 아래, 리포트 칸과 같은 꼴(번호 · 굵은 줄 · 설명 · 할 말 강조). */
+  recommendPoints?: readonly ReportPoint[];
   chain: TonightChain;
   names: AskNames;
   /** «서아가» / «우리 아이가» — «… 주인공인 마법 동화». */
@@ -55,22 +56,29 @@ export const TonightChainCard = ({
         </div>
       </div>
 
-      {recommendWhy && <p className="text-base leading-relaxed break-keep">{recommendWhy}</p>}
-
-      {title && (
-        <div className="flex flex-col gap-1">
-          <p className="text-base font-semibold break-keep">오늘 밤, 다 읽고 이렇게 물어보세요</p>
-          <p className="text-sm leading-relaxed text-muted-foreground break-keep">{chain.why}</p>
-        </div>
+      {title ? (
+        <>
+          {/* [2026-10-26 추천 칸 회신] 글 덩어리 열 개(왜 한 줄 · 설명 · 꼬리표 둘 · 대답에서 보이는 것)를 걷고: 왜 이 동화 셋 → 질문 둘. */}
+          {recommendPoints && <ChipList title="왜 이 동화일까요" items={recommendPoints} />}
+          {nameSlot}
+          <div className="flex flex-col gap-2">
+            <h3 className="self-start rounded-full bg-primary/15 px-3 py-1 text-sm font-semibold break-keep"><span className="text-primary">오늘 밤, 다 읽고 물어보세요</span></h3>
+            <ol className="flex flex-col gap-2" aria-label="다 읽고 물어볼 질문">
+              <li><blockquote className="rounded-r-xl border-l-4 border-primary bg-card px-4 py-3 text-base font-semibold leading-snug break-keep">{chain.askBook(names)}</blockquote></li>
+              <li><blockquote className="rounded-r-xl border-l-4 border-primary bg-card px-4 py-3 text-base font-semibold leading-snug break-keep">{chain.askChild(names)}</blockquote></li>
+            </ol>
+          </div>
+        </>
+      ) : (
+        <>
+          {nameSlot}
+          <ol className="flex flex-col gap-3" aria-label="다 읽고 물어볼 질문">
+            <Ask label="다 읽고 먼저 · 동화 이야기" text={chain.askBook(names)} />
+            <Ask label="그다음 · 아이 이야기" text={chain.askChild(names)} />
+          </ol>
+          <p className="text-sm font-semibold text-primary break-keep">{chain.hear}</p>
+        </>
       )}
-
-      {nameSlot}
-
-      <ol className="flex flex-col gap-3" aria-label="다 읽고 물어볼 질문">
-        <Ask label="다 읽고 먼저 · 동화 이야기" text={chain.askBook(names)} />
-        <Ask label="그다음 · 아이 이야기" text={chain.askChild(names)} />
-      </ol>
-      <p className="text-sm font-semibold text-primary break-keep">{chain.hear}</p>
 
       <div className="flex flex-col gap-2">
         <Button size="xl" className="w-full font-extrabold" onClick={onQuick}>
@@ -89,4 +97,22 @@ const Ask = ({ label, text }: { label: string; text: string }) => (
     <p className="text-sm font-semibold text-muted-foreground break-keep">{label}</p>
     <blockquote className="rounded-r-xl border-l-4 border-primary bg-card px-4 py-3 text-lg font-semibold leading-snug break-keep">{text}</blockquote>
   </li>
+);
+
+/** «왜 이 동화일까요» — 리포트 칸(`ReportPoints`)과 같은 꼴을 이 칸 안에서(바깥 카드 없이). */
+const ChipList = ({ title, items }: { title: string; items: readonly ReportPoint[] }) => (
+  <div className="flex flex-col gap-3">
+    <h3 className="self-start rounded-full bg-report-sky/15 px-3 py-1 text-sm font-semibold break-keep"><span className="text-report-sky">{title}</span></h3>
+    <ol className="flex flex-col gap-4">
+      {items.map((t, i) => (
+        <li key={t.lead} className="flex gap-3">
+          <span aria-hidden className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-report-sky text-sm font-bold text-hero-ink">{i + 1}</span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-base font-bold leading-snug break-keep">{t.lead}</p>
+            <p className="text-[15px] leading-relaxed text-muted-foreground break-keep"><Quoted text={t.body} /></p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
 );

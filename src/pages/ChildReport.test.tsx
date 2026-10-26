@@ -70,7 +70,10 @@ describe("/child-report — 무료 리포트 → 오늘 밤 이음매 → 동화
     expect(screen.getByLabelText("다른 유형도 있어요").querySelectorAll("li")).toHaveLength(3);
     expect(screen.getByText("그렇다면, 나는 어떤 엄마일까?")).toBeTruthy();
     expect(screen.getByLabelText("다른 엄마에게도 알려 주기")).toBeTruthy();
-    expect(screen.getByText("다 읽고 먼저 · 동화 이야기")).toBeTruthy();
+    /* [2026-10-26 추천 칸 회신] 꼬리표 없이 «왜 이 동화일까요» 셋 → «오늘 밤, 다 읽고 물어보세요» 질문 둘. */
+    expect(screen.getByRole("heading", { name: "왜 이 동화일까요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "오늘 밤, 다 읽고 물어보세요" })).toBeTruthy();
+    expect(screen.getByLabelText("다 읽고 물어볼 질문").querySelectorAll("li")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "카카오로 계속하기" })).toBeNull();
     for (const s of ["creport_gate_shown", "creport_login_clicked", "creport_unlocked"]) expect(trackFunnel).not.toHaveBeenCalledWith(s);
     expect(screen.queryByText(/같은 유형/)).toBeNull();
