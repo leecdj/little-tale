@@ -257,3 +257,11 @@ test('[PR2 #4·#7] 고른 답 다시 보기 · 유형마다 이어 줄 동화 �
     assert.ok(['adventure', 'magic', 'friendship', 'family', 'growth', 'nature'].includes(r.book.theme));
   }
 });
+
+test('[2026-10-26 Aside QA] 결과 한 줄(blurb)도 해요체 — «~다.»로 끝나는 문장이 없다', () => {
+  for (const t of PARENTING_TYPES) {
+    const b = PARENTING_REPORTS[t].blurb;
+    assert.ok(!/(다|한다|된다|준다)\.(\s|$)/.test(b), `${t} 결과 한 줄이 반말 «~다»: ${b}`);
+    assert.ok(/요\.$/.test(b), `${t} 결과 한 줄이 해요체로 끝나지 않는다: ${b}`);
+  }
+});

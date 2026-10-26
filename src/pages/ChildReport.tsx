@@ -12,7 +12,7 @@
  *  - «같은 유형 %» 줄을 뺐다(D5-A) — 비교가 아니라 동화 찾기 테스트.
  *  - 결과 순서: 기질 카드 → 고르신 답·두 축 → **오늘 밤, 동화 읽고 물어보세요**(왜 → 동화 → 다 읽고 물을 것 → 보이는 것) → 더 알아보기(접힘).
  *  - 책 버튼: 결과에서는 1분이 주 버튼(D2-A — 결과를 보는 부모는 혼자·밤일 가능성이 크다), 15분은 링크.
- *  - 보내기는 테스트 결과가 아니라 «오늘 밤 동화»를 할머니·아빠에게(P3-A) — 그림 없이 글과 주소만.
+ *  - [2026-10-26 편집장] «할머니·아빠에게 오늘 밤 동화 보내기» 링크는 뺐다 — 아직 책이 없어 글·주소만 갔고, 진짜 책 공유는 책장이 맡는다. 공유는 «다른 엄마 초대»(ShareInvite) 하나.
  *
  * 퍼널: `creport_view → started → done → cta_quick | cta_clicked` · `creport_type_*` · `creport_fit_*`.
  *
@@ -23,7 +23,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, Download, Send } from 'lucide-react';
+import { BookOpen, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Footer } from '@/components/Footer';
 import { FreeBookLine } from '@/components/FreeBookLine';
@@ -236,7 +236,6 @@ const Report = ({
 }) => {
   const { report, title, type, keywords } = result;
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<'shared' | 'copied' | null>(null);
   const heading = `${childTopic(name)} ${title}`;
   const cardRef = useRef<HTMLElement>(null);
   const callName = childCallName(name);
@@ -278,19 +277,6 @@ const Report = ({
       const a = document.createElement('a'); a.href = url; a.download = `littletale-child-${type}.png`; a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 5000);
     } finally { setBusy(false); }
-  };
-  /**
-   * [패널 P3-A] 테스트 결과(비교·자랑)가 아니라 «오늘 밤 동화»를 같이 읽을 사람에게 — 그림·실사 없이 글과 주소만.
-   * 공유 시트가 없으면 글을 복사한다(이름은 세션에만 살고 서버로는 안 간다 — 사람이 직접 보내는 글에만 들어간다).
-   */
-  const sendTonight = async () => {
-    const text = `${childSubject(name)} 좋아할 오늘 밤 동화를 찾았어요. ${THEME_SHORT[theme]} 이야기예요. ${THEME_STORY_LINE[theme]}. 같이 읽어 줄래요?`;
-    const url = 'https://littletale.co.kr';
-    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
-    try {
-      if (nav.share) { await nav.share({ text, url }); setSent('shared'); return; }
-      await navigator.clipboard.writeText(`${text} ${url}`); setSent('copied');
-    } catch { /* 공유 취소·미지원 — 조용히 */ }
   };
 
   return (
@@ -345,8 +331,6 @@ const Report = ({
         inviteText="4~8세 아이 기질 테스트예요. 2분이면 우리 아이가 어떤 아이인지 알 수 있어요."
         kakaoTitle={`우리 아이는 ${title}`} kakaoDesc="4~8세 아이 기질 테스트 · 2분" buttonTitle="우리 아이도 해 보기"
       />
-      <Button variant="ghost" className="self-center text-sm text-muted-foreground underline underline-offset-4" onClick={sendTonight}><Send aria-hidden />할머니·아빠에게 오늘 밤 동화 보내기</Button>
-      {sent === 'copied' && <p role="status" className="text-center text-sm text-muted-foreground break-keep">보낼 글을 복사했어요. 메시지에 붙여 넣어 보내 주세요.</p>}
 
       <p className="text-center text-xs text-muted-foreground break-keep">임상 검사나 진단이 아니에요. 동화를 만드는 사람들이 아이와 더 잘 지내려고 만든 성향 참고 자료예요.</p>
       <Button variant="ghost" className="self-center" onClick={onRetry}>다른 아이로 다시 해 보기</Button>
