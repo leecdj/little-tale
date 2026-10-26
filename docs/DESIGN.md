@@ -252,6 +252,7 @@
 - 글자 `--foreground` 40 45% 94% (크림) · 큰 제목은 한 톤 낮춰 38 32% 85% + 획 덧그리기 0.3px(눈부심 방지)
 - 강조 `--primary`·`--peach`·`--hero-from/to` = **달빛 금빛**(코랄 아님) · 강조 위 글자 `--hero-ink` 228 50% 12%
 - 푸터 = 더 깊은 남색 232 46% 8%
+- **리포트 칸 강조 `--report-sky` 205 90% 72% · 할 말 글씨 `--report-sky-ink` 205 90% 80%** (2026-10-26 편집장 색 회신 «P4 밤하늘»). 두 리포트(`/child-report` · `/parenting-test`) 전용 — 첫 칸 = 밤하늘 · 둘째 칸 = 금빛(`--primary`) · 키울 마음 = 금빛 카드(`hero-from/to`). 파스텔 `--sky`(채도 65 · 명도 78)는 남색 위에서 흐려 기각. 구현 = `src/components/ReportPoints.tsx`
 
 **새 화면에 적용하는 법**
 1. 화면 루트에 `theme-night` 클래스를 단다(`bg-background`는 그대로 두면 남색이 된다).

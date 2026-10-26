@@ -153,7 +153,7 @@ test('극 비율 — 1→0% · 3→50% · 5→100%', () => {
 test('유형 네 개 모두 카드 문안이 있고, 오늘 밤 이음매가 차 있고, 유형 그림 파일이 실재한다', () => {
   for (const t of PARENTING_TYPES) {
     const r = PARENTING_REPORTS[t];
-    assert.ok(r.label && r.headline && r.blurb && r.strength && r.practice && r.good && r.next, `${t} 빈 칸`);
+    assert.ok(r.label && r.headline && r.blurb && r.strength && r.strengths.length === 3 && r.practices.length === 3, `${t} 빈 칸`);
     /* [v2] 카드 제목은 «~편이에요» — «~엄마»로 부르지 않는다. */
     assert.ok(r.headline.endsWith('편이에요'), `${t} 제목이 «~편이에요»가 아니다: ${r.headline}`);
     assert.ok(r.tonight.why.length > 10 && r.tonight.hear.length > 5, `${t} 이음매 빈 칸`);
@@ -176,7 +176,7 @@ test('🔴 문안 계약 — 부정 꼬리표·백분위·심리 진단 약속·
   for (const t of PARENTING_TYPES) {
     const r = PARENTING_REPORTS[t];
     const n = askNames('서아');
-    texts.push(r.label, r.headline, r.blurb, r.strength, r.practice, r.good, r.next, r.bookWhy, r.tonight.why, r.tonight.hear, r.tonight.askBook(n), r.tonight.askChild(n));
+    texts.push(r.label, r.headline, r.blurb, r.strength, ...r.strengths.flatMap((p) => [p.lead, p.body]), ...r.practices.flatMap((p) => [p.lead, p.body]), r.bookWhy, r.tonight.why, r.tonight.hear, r.tonight.askBook(n), r.tonight.askChild(n));
   }
   for (const q of PARENTING_QUESTIONS) {
     texts.push(q.scene);
@@ -187,14 +187,16 @@ test('🔴 문안 계약 — 부정 꼬리표·백분위·심리 진단 약속·
 
 test('「놓치기 쉬운 점」 어조 — 연습 문안에 「못한다·안 한다·문제」가 없다', () => {
   for (const t of PARENTING_TYPES) {
-    const p = PARENTING_REPORTS[t].practice;
+    const p = PARENTING_REPORTS[t].practices.map((x) => x.lead + x.body).join(' ');
     for (const b of ['못하', '안 하', '문제', '부족한 엄마', '잘못']) assert.ok(!p.includes(b), `${t}: ${b}`);
   }
 });
 
 test('강점 문단은 사분면 위치와 모순되지 않는다 — 「엄마가 먼저」 유형이 기다려 준다고 말하지 않는다', () => {
-  for (const t of ['care', 'effort'] as const) assert.ok(!PARENTING_REPORTS[t].strength.includes('기다려'), `${t} 강점이 자율을 주장한다`);
-  for (const t of ['effort', 'autonomy'] as const) assert.ok(!PARENTING_REPORTS[t].strength.includes('대화도'), `${t} 강점이 대화를 주장한다`);
+  /* [2026-10-26] 화면에 나가는 강점은 strengths 셋 — 옛 strength 한 문단과 같은 계약을 건다. */
+  const said = (t: (typeof PARENTING_TYPES)[number]) => [PARENTING_REPORTS[t].strength, ...PARENTING_REPORTS[t].strengths.map((p) => p.lead + p.body)].join(' ');
+  for (const t of ['care', 'effort'] as const) assert.ok(!said(t).includes('기다려'), `${t} 강점이 자율을 주장한다`);
+  for (const t of ['effort', 'autonomy'] as const) assert.ok(!/대화도|대화를 나누|마음을 묻/.test(said(t)), `${t} 강점이 대화를 주장한다`);
 });
 
 test('총점 = 오른쪽 극을 고른 장면 수 · 0~12', () => {

@@ -166,6 +166,9 @@
     --peach-foreground: 0 0% 100%;
 
     --sky: 205 65% 78%;
+    /* 리포트 칸 강조(밤하늘 P4) — 낮 값은 자리만 잡는다(리포트는 밤 테마). [2026-10-26 편집장 색 회신 «P4 밤하늘»] */
+    --report-sky: 205 80% 38%;
+    --report-sky-ink: 205 80% 30%;
     --sky-foreground: 205 70% 18%;
 
     /* Flipbook paper + warm ink (DESIGN.md §3) */
@@ -1340,6 +1343,10 @@
   --peach-foreground: 40 45% 92%;
   --sky-foreground: 210 50% 84%;
   --lilac-foreground: 270 40% 86%;
+  /* [2026-10-26 편집장 «색이 다 비슷해 튀지도 않고» → 색 회신 P4 밤하늘] 리포트 칸 강조색. 파스텔(--sky 78%·채도 65)은 남색 위에서 흐려 보여
+     채도를 올렸다. 짝은 금빛(--primary). 할 말 글씨는 한 단계 밝게(-ink). */
+  --report-sky: 205 90% 72%;
+  --report-sky-ink: 205 90% 80%;
   --foreground: 40 45% 94%;
   --card: 232 34% 17%;
   --card-foreground: 40 45% 94%;

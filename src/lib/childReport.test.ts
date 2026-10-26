@@ -222,14 +222,19 @@ test('[PR2 #4] 고른 답 다시 보기 — 기운 쪽을 고른 장면을 축�
   assert.equal(qs[0].choice, '손 꼭 잡고 한참 보다가 천천히 가요');
 });
 
-test('[2026-10-26 리포트 본문 개편] 네 유형 모두 가르치기 둘 · 키우기 둘 · 키울 마음 이유 · 왜 이 동화가 있고, 이름은 «~형»', () => {
+test('[2026-10-26 문안 깊이 판] 네 유형 모두 이런 아이 셋 · 도와주세요 셋(굵은 줄 + 설명) · 키울 마음 이유 · 왜 이 동화가 있고, 이름은 «~형»', () => {
   for (const t of CHILD_TYPES) {
     const r = CHILD_REPORTS[t];
     assert.ok(r.label.endsWith('형'), `${t} 이름이 «형»으로 안 끝난다`);
-    assert.equal(r.teach.length, 2); assert.equal(r.raise.length, 2);
-    for (const v of [...r.teach, ...r.raise, r.mindWhy, r.bookWhy]) {
-      assert.ok(v.length > 8, `${t} 빈 문안`);
-      assert.ok(!/[«»「」『』]|느린|예민|산만|ADHD|발달|진단|검사|좋아져요|늘어요/.test(v), `${t}: 괄호 인용·금지어·효과 장담 — ${v}`);
+    assert.equal(r.traits.length, 3); assert.equal(r.help.length, 3);
+    for (const p of [...r.traits, ...r.help]) {
+      assert.ok(p.lead.length > 8 && p.body.length > 40, `${t} 굵은 줄·설명이 비었거나 짧다 — ${p.lead}`);
+      /* 편집장 회신: 비유 금지 — 옛 문안의 은유 낱말이 돌아오지 않게. */
+      assert.ok(!/문턱|작은 문|다음 계단|다음 걸음|길을 닦|깊이가 자라/.test(p.lead + p.body), `${t}: 비유 — ${p.lead}`);
+    }
+    for (const v of [...r.traits.flatMap((p) => [p.lead, p.body]), ...r.help.flatMap((p) => [p.lead, p.body]), r.grow.need, r.mindWhy, r.bookWhy]) {
+      assert.ok(v.length > 4, `${t} 빈 문안`);
+      assert.ok(!/[«»「」『』%]|느린|예민|산만|ADHD|발달|진단|검사|문제|과학적|좋아져요|늘어요/.test(v), `${t}: 괄호 인용·금지어·효과 장담 — ${v}`);
     }
   }
 });

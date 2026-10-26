@@ -109,6 +109,10 @@ export default {
           DEFAULT: "hsl(var(--sky))",
           foreground: "hsl(var(--sky-foreground))",
         },
+        "report-sky": {
+          DEFAULT: "hsl(var(--report-sky))",
+          ink: "hsl(var(--report-sky-ink))",
+        },
         paper: "hsl(var(--paper))",
         "book-paper": "hsl(var(--book-paper))",
         ink: "hsl(var(--ink))",

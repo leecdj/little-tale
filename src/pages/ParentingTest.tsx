@@ -32,6 +32,7 @@ import { Footer } from '@/components/Footer';
 import { StickyBookBar } from '@/components/StickyBookBar';
 import { TonightChainCard } from '@/components/TonightChainCard';
 import { OtherTypes } from '@/components/OtherTypes';
+import { ReportPoints } from '@/components/ReportPoints';
 import { ShareInvite } from '@/components/ShareInvite';
 import { useNightChrome } from '@/hooks/useNightChrome';
 import { captureFunnelSource, trackFunnel } from '@/lib/funnelClient';
@@ -269,7 +270,7 @@ const Report = ({
     /* 먼저 줄을 전부 세고, 전체 높이가 URL 띠(H-100) 위에 들어가도록 시작점을 올린다 — 최악(제목 2줄 + 한 줄 2줄 + 질문 2줄)에서 URL 과 겹쳤다(검수 2차). */
     const MAXW = W - PAD * 2;
     ctx.font = font('bold', 64); const titleLines = wrap(report.headline, MAXW);
-    ctx.font = font('normal', 34); const subLines = wrap(report.good, MAXW);
+    ctx.font = font('normal', 34); const subLines = wrap(report.strengths[0].lead, MAXW);
     ctx.font = font('bold', 38); const qLines = wrap(`오늘 밤: ${report.tonight.askChild(names)}`, MAXW);
     const total = 92 + titleLines.length * 74 + 6 + subLines.length * 44 + 28 + qLines.length * 50;
     let y = Math.min(W - 110, H - 100 - total);
@@ -318,18 +319,9 @@ const Report = ({
         </div>
       </section>
 
-      {/* [P4-A] 인정이 먼저 — 접지 않고 유형 바로 밑에. */}
-      <section className="flex flex-col gap-2 rounded-2xl bg-card p-5 shadow-sm" aria-label="이미 잘하고 있는 것">
-        <p className="text-sm font-semibold text-primary">이미 잘하고 있는 것</p>
-        <p className="text-lg font-semibold leading-snug break-keep">{report.good}</p>
-        <p className="text-base text-muted-foreground break-keep">{report.next}</p>
-      </section>
-
-      {/* [2026-10-26 리포트 본문 개편] 막대·고르신 답·접힘을 걷고, 다음 연습을 펼쳐 둔다. */}
-      <section className="flex flex-col gap-2 rounded-2xl bg-card p-5 shadow-sm" aria-label="조금 더 연습하면 좋은 것">
-        <h2 className="text-base font-semibold text-primary break-keep">조금 더 연습하면 좋은 것</h2>
-        <p className="text-base leading-relaxed break-keep">{report.practice}</p>
-      </section>
+      {/* [P4-A] 인정이 먼저 — 접지 않고 유형 바로 밑에. [2026-10-26 문안 깊이 판] 기질 리포트와 같은 밀도: 셋 + 셋, 굵은 줄 + 설명. */}
+      <ReportPoints title="이미 잘하고 있는 것" items={report.strengths} tone="sky" />
+      <ReportPoints title="조금 더 연습하면 좋은 것" items={report.practices} tone="gold" />
 
       {/* ── 그래서 이 동화 (P2-A 이음매 + 왜 이 동화) — 이름 칸(D6-A)을 끼운다. ── */}
       <TonightChainCard

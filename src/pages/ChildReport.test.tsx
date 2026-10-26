@@ -65,7 +65,7 @@ describe("/child-report — 무료 리포트 → 오늘 밤 이음매 → 동화
     expect(trackFunnel.mock.calls.filter(([s]) => s === "creport_done")).toHaveLength(1);
     expect(screen.getByRole("heading", { name: "그래서 민준이에게 이 동화를 추천해요" })).toBeTruthy();
     /* [2026-10-26 본문 개편] 어떤 형 → 이런 아이 → 가르치기 → 키우기 → 키울 마음 → 추천 동화 · 막대 없음 · 다른 유형 셋 · 엄마 테스트 연결 · 공유 */
-    for (const h of ["이런 아이예요", "이렇게 가르쳐 주세요", "이렇게 키워 주세요", "지금 키워 줄 마음"]) expect(screen.getByRole("heading", { name: h })).toBeTruthy();
+    for (const h of ["이런 아이예요", "이렇게 도와주세요", "지금 키워 줄 마음"]) expect(screen.getByRole("heading", { name: h })).toBeTruthy();
     expect(screen.queryByText(/지켜본 뒤에 \d+%/)).toBeNull();
     expect(screen.getByLabelText("다른 유형도 있어요").querySelectorAll("li")).toHaveLength(3);
     expect(screen.getByText("그렇다면, 나는 어떤 엄마일까?")).toBeTruthy();

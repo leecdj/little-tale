@@ -29,6 +29,7 @@ import { Footer } from '@/components/Footer';
 import { FreeBookLine } from '@/components/FreeBookLine';
 import { TonightChainCard } from '@/components/TonightChainCard';
 import { OtherTypes } from '@/components/OtherTypes';
+import { Quoted, ReportPoints } from '@/components/ReportPoints';
 import { ShareInvite } from '@/components/ShareInvite';
 import { StickyBookBar } from '@/components/StickyBookBar';
 import { TestQuestionScreen } from '@/components/TestQuestionScreen';
@@ -253,8 +254,9 @@ const Report = ({
     ctx.fillStyle = tok('--background'); ctx.fillRect(0, 0, W, H);
     const img = new Image(); img.src = report.img;
     await new Promise<void>((res) => { img.onload = () => res(); img.onerror = () => res(); });
-    const IMG_H = 620;
-    if (img.naturalWidth) { const s = Math.max(W / img.naturalWidth, IMG_H / img.naturalHeight); const w = img.naturalWidth * s; const h = img.naturalHeight * s; ctx.drawImage(img, (W - w) / 2, (IMG_H - h) / 2, w, h); }
+    const IMG_H = 720;
+    /* [2026-10-26] 그림을 위 칸에 가둔다 — 안 가두면 cover 비율로 넘쳐 제목이 그림 위에 겹쳐 찍혔다(편집장 «공유용 사진 디자인이 이상해»). */
+    if (img.naturalWidth) { const s = Math.max(W / img.naturalWidth, IMG_H / img.naturalHeight); const w = img.naturalWidth * s; const h = img.naturalHeight * s; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, IMG_H); ctx.clip(); ctx.drawImage(img, (W - w) / 2, (IMG_H - h) / 2, w, h); ctx.restore(); }
     ctx.textAlign = 'center';
     let y = IMG_H + 80;
     ctx.fillStyle = tok('--primary'); ctx.font = font('bold', 34); ctx.fillText('우리 아이 기질 카드', W / 2, y); y += 84;
@@ -263,7 +265,7 @@ const Report = ({
     keywords.forEach((k, i) => {
       const cx = PAD + (i % 3) * (CW + 24); const cy = y + Math.floor(i / 3) * (CH + 24);
       ctx.fillStyle = tok('--primary'); ctx.beginPath(); ctx.roundRect(cx, cy, CW, CH, 24); ctx.fill();
-      ctx.fillStyle = tok('--background'); ctx.font = font('bold', 34); ctx.fillText(k, cx + CW / 2, cy + CH / 2 + 12, CW - 24);
+      ctx.fillStyle = tok('--background'); ctx.font = font('bold', 30); ctx.fillText(k, cx + CW / 2, cy + CH / 2 + 12, CW - 24);
     });
     ctx.fillStyle = tok('--muted-foreground', 0.85); ctx.font = font('normal', 30); ctx.fillText(PAGE_URL, W / 2, H - 40);
     return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
@@ -296,13 +298,13 @@ const Report = ({
         </div>
       </section>
 
-      <Block title="이런 아이예요" items={report.traits} />
-      <Block title="이렇게 가르쳐 주세요" items={report.teach} />
-      <Block title="이렇게 키워 주세요" items={report.raise} />
-      <section className="flex flex-col gap-2 rounded-2xl bg-card p-5 shadow-sm" aria-label="지금 키워 줄 마음">
-        <h2 className="text-base font-semibold text-primary break-keep">지금 키워 줄 마음</h2>
-        <p className="text-lg font-bold leading-snug break-keep">{report.grow.need}</p>
-        <p className="text-base leading-relaxed break-keep">{report.mindWhy}</p>
+      <ReportPoints title="이런 아이예요" items={report.traits} tone="sky" />
+      <ReportPoints title="이렇게 도와주세요" items={report.help} tone="gold" />
+      {/* [2026-10-26 색 회신 C] 키울 마음 = 금빛 카드 한 장 — 리포트에서 하나만 튀는 자리. */}
+      <section className="flex flex-col gap-2 rounded-2xl bg-gradient-to-br from-hero-from to-hero-to p-5 text-hero-ink shadow-sm" aria-label="지금 키워 줄 마음">
+        <h2 className="self-start rounded-full bg-hero-ink/15 px-3 py-1 text-sm font-semibold break-keep"><span className="text-hero-ink">지금 키워 줄 마음</span></h2>
+        <p className="text-xl font-bold leading-snug break-keep">{report.grow.need}</p>
+        <p className="text-base leading-relaxed break-keep"><Quoted text={report.mindWhy} onGold /></p>
       </section>
 
       <TonightChainCard
@@ -338,16 +340,6 @@ const Report = ({
     </article>
   );
 };
-
-/** 제목 + 점 목록 한 칸(이런 아이예요 · 가르치기 · 키우기). */
-const Block = ({ title, items }: { title: string; items: readonly string[] }) => (
-  <section className="flex flex-col gap-2 rounded-2xl bg-card p-5 shadow-sm" aria-label={title}>
-    <h2 className="text-base font-semibold text-primary break-keep">{title}</h2>
-    <ul className="flex flex-col gap-2">
-      {items.map((t) => <li key={t} className="flex gap-2 text-base leading-relaxed break-keep"><span aria-hidden className="mt-[0.65em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />{t}</li>)}
-    </ul>
-  </section>
-);
 
 /** 결과가 맞나요 — 수용도 게이트(맞아요 70% 이상). 세션 1회. */
 const FitTap = () => {
