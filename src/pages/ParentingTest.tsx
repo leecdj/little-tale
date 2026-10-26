@@ -376,8 +376,8 @@ const Report = ({
 
       <ShareInvite
         testPath="/parenting-test" stage="ptest_shared" onSaveCard={save}
-        inviteText={`나는 ${title} 엄마래요. 너는 어떤 엄마야?`}
-        kakaoTitle={`나는 ${title} 엄마`} kakaoDesc="열두 장면 · 2분. 나는 어떤 엄마일까?"
+        inviteText="12장면으로 보는 엄마 대화 습관 테스트예요. 2분이면 돼요."
+        kakaoTitle="나는 어떤 엄마일까?" kakaoDesc="12장면 · 2분 대화 습관 체크" buttonTitle="해 보기"
       />
       <Button variant="ghost" className="self-center text-sm text-muted-foreground underline underline-offset-4" onClick={sendTonight}><Send aria-hidden />할머니·아빠에게 오늘 밤 동화 보내기</Button>
       {sent === 'copied' && <p role="status" className="text-center text-sm text-muted-foreground break-keep">보낼 글을 복사했어요. 메시지에 붙여 넣어 보내 주세요.</p>}

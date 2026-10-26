@@ -342,8 +342,8 @@ const Report = ({
 
       <ShareInvite
         testPath="/child-report" stage="creport_shared" onSaveCard={save}
-        inviteText={`${childTopic(name)} ${title}이래요. 너네 아이는 어떤 아이일까?`}
-        kakaoTitle={`${childTopic(name)} ${title}`} kakaoDesc="열두 장면 · 2분. 우리 아이는 어떤 아이일까?"
+        inviteText="4~8세 아이 기질 테스트예요. 2분이면 우리 아이가 어떤 아이인지 알 수 있어요."
+        kakaoTitle={`우리 아이는 ${title}`} kakaoDesc="4~8세 아이 기질 테스트 · 2분" buttonTitle="우리 아이도 해 보기"
       />
       <Button variant="ghost" className="self-center text-sm text-muted-foreground underline underline-offset-4" onClick={sendTonight}><Send aria-hidden />할머니·아빠에게 오늘 밤 동화 보내기</Button>
       {sent === 'copied' && <p role="status" className="text-center text-sm text-muted-foreground break-keep">보낼 글을 복사했어요. 메시지에 붙여 넣어 보내 주세요.</p>}

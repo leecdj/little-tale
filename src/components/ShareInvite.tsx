@@ -1,5 +1,6 @@
 /**
- * ShareInvite — 두 리포트 끝의 «다른 엄마에게도 알려 주기» 칸. [2026-10-26 리포트 본문 개편 — 공유: 결과 카드 + «너네 아이는?» 초대]
+ * ShareInvite — 두 리포트 끝의 «다른 엄마에게도 알려 주기» 칸. [2026-10-26 리포트 본문 개편 — 공유: 결과 카드 + 초대] [편집장 «반말이잖아» → «다른 곳은 어떻게 하지?» 2026-10-26] 공유되는 건 결과 카드, 글은 서비스가 소개하는 말투(1인칭 대본 없음)·존댓말.
+ *  아이 이름은 넣지 않는다(모르는 엄마에게도 간다). 양육 결과는 카드에 드러내지 않고 테스트 초대만 — 엄마 유형은 평가받는 느낌이 든다.
  *
  * 버튼 셋:
  *  - 카카오톡: 로그인과 같은 SDK 로 피드 공유(결과 한 줄 + «나도 해 보기» → 테스트 주소). 막히면 폰 공유 창 → 그것도 없으면 글 복사.
@@ -15,11 +16,13 @@ import { prefetchKakaoSdk, shareToKakao } from '@/lib/kakaoTalkLogin';
 import { trackFunnel } from '@/lib/funnelClient';
 
 export const ShareInvite = ({
-  testPath, inviteText, kakaoTitle, kakaoDesc, onSaveCard, stage,
+  testPath, inviteText, kakaoTitle, kakaoDesc, buttonTitle, onSaveCard, stage,
 }: {
+  /** 카카오 카드 버튼 글(«우리 아이도 해 보기» · «해 보기»). */
+  buttonTitle: string;
   /** '/child-report' | '/parenting-test' */
   testPath: string;
-  /** 링크 복사·폰 공유 창에 들어갈 초대 글(«우리 아이는 깊은 관찰가형이래요. 너네 아이는?»). */
+  /** 링크 복사·폰 공유 창에 들어갈 초대 글(«4~8세 아이 기질 테스트예요. 2분이면 …»). */
   inviteText: string;
   kakaoTitle: string;
   kakaoDesc: string;
@@ -37,7 +40,7 @@ export const ShareInvite = ({
   };
   const kakao = async () => {
     void trackFunnel(stage);
-    const ok = await shareToKakao({ title: kakaoTitle, description: kakaoDesc, imageUrl: 'https://littletale.co.kr/og-image.jpg', url, buttonTitle: '나도 해 보기' });
+    const ok = await shareToKakao({ title: kakaoTitle, description: kakaoDesc, imageUrl: 'https://littletale.co.kr/og-image.jpg', url, buttonTitle });
     if (ok) return;
     const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
     try {
