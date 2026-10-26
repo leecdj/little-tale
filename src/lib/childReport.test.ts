@@ -100,7 +100,7 @@ test('답 → 점수 → 유형 — 3:2 는 경계로 표시되고 둘째 유형
   assert.equal(r.second, 'artist');
   assert.equal(r.absorbed, true);
   /* [E2-A] 이름은 두 단어 그대로, 「푹 빠지는」은 키워드 마지막 칸으로 옮겼다. */
-  assert.equal(r.title, '꼬마 탐험가');
+  assert.equal(r.title, '꼬마 탐험가형'); /* [2026-10-26] 이름 끝에 «형» — «서아는 깊은 관찰가형» */
   assert.equal(r.keywords.at(-1), '한 번 빠지면 오래 해요');
   const s = childAxisScores(answersBy({ approach: 3 }));
   assert.ok(s.approach > CHILD_AXIS_CUT && s.approach - CHILD_AXIS_CUT <= 0.5);
@@ -220,4 +220,16 @@ test('[PR2 #4] 고른 답 다시 보기 — 기운 쪽을 고른 장면을 축�
   assert.equal(qs.length, 2);
   assert.equal(qs[0].scene, '처음 간 놀이터');
   assert.equal(qs[0].choice, '손 꼭 잡고 한참 보다가 천천히 가요');
+});
+
+test('[2026-10-26 리포트 본문 개편] 네 유형 모두 가르치기 둘 · 키우기 둘 · 키울 마음 이유 · 왜 이 동화가 있고, 이름은 «~형»', () => {
+  for (const t of CHILD_TYPES) {
+    const r = CHILD_REPORTS[t];
+    assert.ok(r.label.endsWith('형'), `${t} 이름이 «형»으로 안 끝난다`);
+    assert.equal(r.teach.length, 2); assert.equal(r.raise.length, 2);
+    for (const v of [...r.teach, ...r.raise, r.mindWhy, r.bookWhy]) {
+      assert.ok(v.length > 8, `${t} 빈 문안`);
+      assert.ok(!/[«»「」『』]|느린|예민|산만|ADHD|발달|진단|검사|좋아져요|늘어요/.test(v), `${t}: 괄호 인용·금지어·효과 장담 — ${v}`);
+    }
+  }
 });

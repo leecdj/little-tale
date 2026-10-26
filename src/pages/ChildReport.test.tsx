@@ -63,7 +63,13 @@ describe("/child-report — 무료 리포트 → 오늘 밤 이음매 → 동화
     await waitFor(() => expect(screen.getByLabelText("키워드")).toBeTruthy(), { timeout: 2000 });
     expect(screen.getByText(/^민준이는 \S+ \S+$/)).toBeTruthy();
     expect(trackFunnel.mock.calls.filter(([s]) => s === "creport_done")).toHaveLength(1);
-    expect(screen.getByRole("heading", { name: "오늘 밤, 동화 읽고 물어보세요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "그래서 민준이에게 이 동화를 추천해요" })).toBeTruthy();
+    /* [2026-10-26 본문 개편] 어떤 형 → 이런 아이 → 가르치기 → 키우기 → 키울 마음 → 추천 동화 · 막대 없음 · 다른 유형 셋 · 엄마 테스트 연결 · 공유 */
+    for (const h of ["이런 아이예요", "이렇게 가르쳐 주세요", "이렇게 키워 주세요", "지금 키워 줄 마음"]) expect(screen.getByRole("heading", { name: h })).toBeTruthy();
+    expect(screen.queryByText(/지켜본 뒤에 \d+%/)).toBeNull();
+    expect(screen.getByLabelText("다른 유형도 있어요").querySelectorAll("li")).toHaveLength(3);
+    expect(screen.getByText("그렇다면, 나는 어떤 엄마일까?")).toBeTruthy();
+    expect(screen.getByLabelText("다른 엄마에게도 알려 주기")).toBeTruthy();
     expect(screen.getByText("다 읽고 먼저 · 동화 이야기")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "카카오로 계속하기" })).toBeNull();
     for (const s of ["creport_gate_shown", "creport_login_clicked", "creport_unlocked"]) expect(trackFunnel).not.toHaveBeenCalledWith(s);
@@ -96,7 +102,7 @@ describe("/child-report — 무료 리포트 → 오늘 밤 이음매 → 동화
 
   it("나 알아보기(엄마) → /parenting-test · 답이 없으면 인트로", async () => {
     seed(1); mount();
-    fireEvent.click(await screen.findByRole("button", { name: "나 알아보기 · 2분" }));
+    fireEvent.click(await screen.findByRole("button", { name: "나는 어떤 엄마일까? 알아보기" }));
     expect(screen.getByTestId("where").textContent).toBe("/parenting-test");
     cleanup(); sessionStorage.clear(); mount();
     expect(screen.getByRole("button", { name: "우리 아이 알아보기" })).toBeTruthy();

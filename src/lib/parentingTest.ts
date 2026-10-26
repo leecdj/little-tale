@@ -258,6 +258,8 @@ export interface ParentingReport {
    * 화면의 이야기 한 줄은 `themeStoryLines.ts`(한 곳). [견본 3] 옛 bridge·label·line 은 «아이가 갈림길을 고른다»처럼 1분 책에서 참이 아닌 말이 섞여 뺐다.
    */
   book: { theme: StoryThemeValue };
+  /** [2026-10-26 리포트 본문 개편] 왜 이 엄마·아이에게 이 동화인지 한 줄 — «그래서 이 동화를 추천해요» 칸. */
+  bookWhy: string;
   img: string;
 }
 
@@ -282,6 +284,7 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       hear: '아이가 무엇을 보고 고르는지 들려요.',
     },
     book: { theme: 'adventure' },
+    bookWhy: '아이가 스스로 길을 골라 끝까지 나아가는 이야기라, 먼저 챙겨 주는 엄마가 아이의 선택을 지켜보는 연습을 함께 하기 좋아요.',
     img: IMG('type-care'),
   },
   empathy: {
@@ -299,6 +302,7 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       hear: '아이가 쓰는 기분 낱말이 늘어나요.',
     },
     book: { theme: 'magic' },
+    bookWhy: '친구의 마음을 헤아리는 이야기라, 마음을 먼저 묻는 엄마와 아이가 그 기분에 이름을 붙여 보기 좋아요.',
     img: IMG('type-empathy'),
   },
   effort: {
@@ -316,6 +320,7 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       hear: '바빠서 놓친 오늘 하루가 한마디로 돌아와요.',
     },
     book: { theme: 'family' },
+    bookWhy: '온 가족이 사랑을 표현하는 이야기라, 바쁜 하루 끝 잠들기 전 5분에 마음을 나누기 좋아요.',
     img: IMG('type-effort'),
   },
   autonomy: {
@@ -334,6 +339,7 @@ export const PARENTING_REPORTS: Readonly<Record<ParentingType, ParentingReport>>
       hear: '아이가 무엇 때문에 다시 해 보는지 들려요.',
     },
     book: { theme: 'growth' },
+    bookWhy: '안 되던 일을 다시 해 결국 해내는 이야기라, 스스로 해 보게 두는 엄마가 왜 다시 했는지 아이와 돌아보기 좋아요.',
     img: IMG('type-autonomy'),
   },
 };

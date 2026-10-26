@@ -16,8 +16,12 @@ import { THEME_SHORT, THEME_STORY_LINE, THEME_VALUE, type StoryThemeValue } from
 import type { AskNames, TonightChain } from '@/lib/childReport';
 
 export const TonightChainCard = ({
-  chain, names, heroSubject, callName, theme, onQuick, onTogether, nameSlot,
+  chain, names, heroSubject, callName, theme, onQuick, onTogether, nameSlot, title, recommendWhy,
 }: {
+  /** [2026-10-26 리포트 본문 개편] 칸 제목 — «그래서 서아에게 이 동화를 추천해요». 없으면 옛 제목. */
+  title?: string;
+  /** 왜 이 아이(엄마)에게 이 동화인지 한 줄 — 책 소개 바로 아래. */
+  recommendWhy?: string;
   chain: TonightChain;
   names: AskNames;
   /** «서아가» / «우리 아이가» — «… 주인공인 마법 동화». */
@@ -34,10 +38,13 @@ export const TonightChainCard = ({
   const short = THEME_SHORT[theme];
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-primary/40 bg-primary/10 p-5" aria-label="오늘 밤, 동화 읽고 물어보세요">
-      <div className="flex flex-col gap-2">
-        <h2 className="text-xl font-bold leading-snug break-keep">오늘 밤, 동화 읽고 물어보세요</h2>
-        <p className="text-base leading-relaxed break-keep">{chain.why}</p>
-      </div>
+      {!title && (
+        <div className="flex flex-col gap-2">
+          <h2 className="text-xl font-bold leading-snug break-keep">오늘 밤, 동화 읽고 물어보세요</h2>
+          <p className="text-base leading-relaxed break-keep">{chain.why}</p>
+        </div>
+      )}
+      {title && <h2 className="text-xl font-bold leading-snug break-keep">{title}</h2>}
 
       <div className="flex items-center gap-3 rounded-xl bg-card p-3">
         {img && <img src={img} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" decoding="async" />}
@@ -47,6 +54,15 @@ export const TonightChainCard = ({
           <p className="text-sm text-muted-foreground break-keep">{THEME_STORY_LINE[theme]}</p>
         </div>
       </div>
+
+      {recommendWhy && <p className="text-base leading-relaxed break-keep">{recommendWhy}</p>}
+
+      {title && (
+        <div className="flex flex-col gap-1">
+          <p className="text-base font-semibold break-keep">오늘 밤, 다 읽고 이렇게 물어보세요</p>
+          <p className="text-sm leading-relaxed text-muted-foreground break-keep">{chain.why}</p>
+        </div>
+      )}
 
       {nameSlot}
 

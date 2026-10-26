@@ -177,6 +177,8 @@ export const CLIENT_FUNNEL_STAGES = [
   "ptest_cta_clicked",
   /** [2026-10-22 계기판 B] 결과의 동화 버튼 → 랜딩(퀘스트 시트) 도착. 프런트 `QuestHome` 이 `questHandoff` 를 꺼낼 때 1회. */
   "ptest_landed",
+  /** [2026-10-26 리포트 공유] 결과 끝 공유 칸(카카오톡·인스타 카드·링크) — 받은 사람은 `?src=share` 로 온다. */
+  "ptest_shared",
   "ptest_type_care",
   "ptest_type_empathy",
   "ptest_type_effort",
@@ -199,6 +201,7 @@ export const CLIENT_FUNNEL_STAGES = [
   "creport_cta_quick",
   /** [2026-10-22 계기판 B] 기질 결과 → 랜딩 도착(위와 같은 자리). */
   "creport_landed",
+  "creport_shared",
   "creport_gate_shown",
   "creport_login_clicked",
   "creport_unlocked",

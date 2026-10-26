@@ -45,7 +45,7 @@ test('🔴 배선 — 단계는 RPC 허용 목록·프런트 타입·서버 화�
   const server = readFileSync('supabase/functions/_shared/clientFunnelStages.ts', 'utf8');
   const admin = readFileSync('src/lib/adminDashboard.ts', 'utf8');
   for (const st of TEST_STEPS) for (const stage of [...st.stages.creport, ...st.stages.ptest]) assert.ok(sql.includes(`'${stage}'`), `RPC 허용 목록에 ${stage} 없음`);
-  for (const s of ['creport_landed', 'ptest_landed']) {
+  for (const s of ['creport_landed', 'ptest_landed', 'creport_shared', 'ptest_shared']) {
     assert.ok(front.includes(`'${s}'`) && server.includes(`"${s}"`) && admin.includes(`${s}:`), `${s} 세 곳 중 빠진 곳`);
   }
   assert.ok(server.includes('"creport", "ptest"'), '서버 출처 목록에 시스템 출처 둘이 없다 — other 로 접힌다');

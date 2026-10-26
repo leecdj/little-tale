@@ -753,6 +753,7 @@ FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 - ⚠️ 책 완성은 `book_completed` 가 아니라 `quick_book_ready`/`together_book_ready` 로 센다 — 서버 단계는 출처를 싣지 않는다(늘 `direct`).
 - ⚠️ 2026-10-22 배포 전 숫자에는 `*_landed` 와 시스템 출처가 없다 — 그 전 꼬리표 없는 테스트 손님은 `direct` 에 섞여 있다.
 - ⚠️ 그래서 배포 뒤 «손님 흐름» 출처표의 **직접(direct) 줄이 줄어드는 건 정상**이다 — 꼬리표 없이 테스트로 온 손님이 «두 테스트» 갈래(`creport`·`ptest`)로 옮겨 간다. 한 세션에서 랜딩을 먼저 보고 테스트로 가면 랜딩 방문은 direct, 그 뒤는 그대로 direct(첫 출처가 이긴다).
+- **공유**: `creport_shared` · `ptest_shared` — 결과 끝 «다른 엄마에게도 알려 주기»(카카오톡·인스타 카드·링크)를 누름(세션 1회). 받은 엄마는 `?src=share` 로 와서 출처 «공유 링크»에 잡힌다 — `SELECT stage, SUM(count) FROM funnel_events WHERE stage IN ('creport_shared','ptest_shared') GROUP BY 1;` 와 `source='share'` 의 `creport_view`·`ptest_view` 를 나란히 본다.
 - ⚠️ [2026-10-26] 리포트에서 1분/15분을 눌러 온 손님은 «어떻게 만들까요?» 단계를 건너뛴다 — 그래서 `quest_pick_*` 2×2 에서 늘 `qq`/`tt` 칸에만 들어가고 `quest_mode_switched` 는 0이다. 이 손님들이 늘면 «바꿔 고른 비율»이 줄어드는 건 정상(전환율이 오른 게 아니다).
 
 ```sql

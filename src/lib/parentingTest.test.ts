@@ -176,7 +176,7 @@ test('🔴 문안 계약 — 부정 꼬리표·백분위·심리 진단 약속·
   for (const t of PARENTING_TYPES) {
     const r = PARENTING_REPORTS[t];
     const n = askNames('서아');
-    texts.push(r.label, r.headline, r.blurb, r.strength, r.practice, r.good, r.next, r.tonight.why, r.tonight.hear, r.tonight.askBook(n), r.tonight.askChild(n));
+    texts.push(r.label, r.headline, r.blurb, r.strength, r.practice, r.good, r.next, r.bookWhy, r.tonight.why, r.tonight.hear, r.tonight.askBook(n), r.tonight.askChild(n));
   }
   for (const q of PARENTING_QUESTIONS) {
     texts.push(q.scene);
