@@ -22,7 +22,7 @@ export const ShareInvite = ({
   buttonTitle: string;
   /** '/child-report' | '/parenting-test' */
   testPath: string;
-  /** 링크 복사·폰 공유 창에 들어갈 초대 글(«4~8세 아이 기질 테스트예요. 2분이면 …»). */
+  /** 링크 복사·폰 공유 창에 들어갈 초대 글(«4~8세 아이 기질 테스트예요. 2분이면 …»). 화면에는 안 보인다(2026-10-26 «하단이 지저분하다»). */
   inviteText: string;
   kakaoTitle: string;
   kakaoDesc: string;
@@ -61,7 +61,6 @@ export const ShareInvite = ({
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label="다른 엄마에게도 알려 주기">
       <p className="text-base font-semibold break-keep">다른 엄마에게도 알려 주기</p>
-      <p className="text-sm text-muted-foreground break-keep">{inviteText}</p>
       <div className="grid grid-cols-3 gap-2">
         <Button variant="outline" className="min-h-12 flex-col gap-0.5 px-1 text-xs" onClick={kakao}><MessageCircle aria-hidden className="h-4 w-4" />카카오톡</Button>
         <Button variant="outline" className="min-h-12 flex-col gap-0.5 px-1 text-xs" onClick={insta}><Download aria-hidden className="h-4 w-4" />인스타 스토리</Button>

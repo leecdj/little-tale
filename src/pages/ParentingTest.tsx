@@ -32,6 +32,7 @@ import { Footer } from '@/components/Footer';
 import { StickyBookBar } from '@/components/StickyBookBar';
 import { TonightChainCard } from '@/components/TonightChainCard';
 import { OtherTypes } from '@/components/OtherTypes';
+import { CrossTestCard } from '@/components/CrossTestCard';
 import { ReportPoints } from '@/components/ReportPoints';
 import { ShareInvite } from '@/components/ShareInvite';
 import { useNightChrome } from '@/hooks/useNightChrome';
@@ -341,25 +342,24 @@ const Report = ({
         )}
       />
 
+      <CrossTestCard
+        label="우리 아이는 어떤 아이일까" question="그렇다면, 우리 아이는 어떤 아이일까?"
+        line={`엄마가 ${title}이라면, 우리 아이는 어떤 기질일까요? 열두 장면 · 2분.`}
+        cta="우리 아이 알아보기" onClick={onChildTest}
+      />
+
       <OtherTypes items={PARENTING_TYPES.filter((t) => t !== type).map((t) => ({
         key: t, label: PARENTING_REPORTS[t].label, img: PARENTING_REPORTS[t].img, blurb: PARENTING_REPORTS[t].headline,
         book: `${THEME_SHORT[PARENTING_REPORTS[t].book.theme]} 동화 · ${THEME_VALUE[PARENTING_REPORTS[t].book.theme]}`,
       }))} />
-
-      <FitTap />
-
-      {/* [편집장 2026-10-22] 엄마 테스트 끝에서 아이 테스트로 — 궁금하게. */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-card p-5 shadow-sm" aria-label="우리 아이는 어떤 아이일까">
-        <p className="text-lg font-bold break-keep">그렇다면, 우리 아이는 어떤 아이일까?</p>
-        <p className="text-sm text-muted-foreground break-keep">엄마가 {title}이라면, 우리 아이는 어떤 기질일까요? 열두 장면 · 2분.</p>
-        <Button variant="outline" className="min-h-12 w-full font-semibold" onClick={onChildTest}>우리 아이 알아보기</Button>
-      </section>
 
       <ShareInvite
         testPath="/parenting-test" stage="ptest_shared" onSaveCard={save}
         inviteText="12장면으로 보는 엄마 대화 습관 테스트예요. 2분이면 돼요."
         kakaoTitle="나는 어떤 엄마일까?" kakaoDesc="12장면 · 2분 대화 습관 체크" buttonTitle="해 보기"
       />
+
+      <FitTap />
 
       <Button variant="ghost" className="self-center" onClick={onRetry}>처음부터 다시 해 보기</Button>
       <StickyBookBar anchor={cardRef} label={`${callName ? `${callName} ` : ''}${THEME_SHORT[theme]} 동화 만들기 · 1분`} onClick={() => onTrial('quick')} />
@@ -375,16 +375,17 @@ const FitTap = () => {
     void trackFunnel(v === 'yes' ? 'ptest_fit_yes' : 'ptest_fit_no', 'ptest_fit');
   };
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label="결과가 맞나요">
-      <p className="text-base font-semibold break-keep">이 결과, 나랑 맞나요?</p>
+    /* [2026-10-26 편집장 «하단이 지저분하다»] 카드 없이 한 줄 — 수용도 게이트(맞아요 70%)는 그대로 센다. */
+    <div className="flex items-center justify-between gap-3 px-1" role="group" aria-label="결과가 맞나요">
+      <p className="text-sm text-muted-foreground break-keep">이 결과, 나랑 맞나요?</p>
       {fit ? (
-        <p className="text-sm text-muted-foreground break-keep">고마워요. 답이 모여 다음 분의 결과가 더 정확해져요.</p>
+        <p className="shrink-0 text-sm text-muted-foreground">고마워요</p>
       ) : (
-        <div className="flex gap-2">
-          <Button variant="outline" className="min-h-11 flex-1" onClick={() => pick('yes')}>맞아요</Button>
-          <Button variant="outline" className="min-h-11 flex-1" onClick={() => pick('no')}>아니에요</Button>
+        <div className="flex shrink-0 gap-1">
+          <Button variant="ghost" size="sm" className="min-h-11" onClick={() => pick('yes')}>맞아요</Button>
+          <Button variant="ghost" size="sm" className="min-h-11" onClick={() => pick('no')}>아니에요</Button>
         </div>
       )}
-    </section>
+    </div>
   );
 };

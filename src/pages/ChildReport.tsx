@@ -29,6 +29,7 @@ import { Footer } from '@/components/Footer';
 import { FreeBookLine } from '@/components/FreeBookLine';
 import { TonightChainCard } from '@/components/TonightChainCard';
 import { OtherTypes } from '@/components/OtherTypes';
+import { CrossTestCard } from '@/components/CrossTestCard';
 import { Quoted, ReportPoints } from '@/components/ReportPoints';
 import { ShareInvite } from '@/components/ShareInvite';
 import { StickyBookBar } from '@/components/StickyBookBar';
@@ -314,25 +315,24 @@ const Report = ({
         onQuick={() => onBook('quick')} onTogether={() => onBook('together')}
       />
 
+      <CrossTestCard
+        label="나는 어떤 엄마일까" question="그렇다면, 나는 어떤 엄마일까?"
+        line={`${childSubject(name)} ${title}이라면, 엄마의 대화 습관과는 잘 맞을까요? 열두 장면 · 2분.`}
+        cta="나는 어떤 엄마일까? 알아보기" onClick={onParentTest}
+      />
+
       <OtherTypes items={CHILD_TYPES.filter((t) => t !== type).map((t) => ({
         key: t, label: CHILD_REPORTS[t].label, img: CHILD_REPORTS[t].img, blurb: CHILD_REPORTS[t].blurb,
         book: `${THEME_SHORT[CHILD_REPORTS[t].grow.theme]} 동화 · ${THEME_VALUE[CHILD_REPORTS[t].grow.theme]}`,
       }))} />
-
-      <FitTap />
-
-      {/* [편집장 2026-10-22] 끝에서 «그렇다면 나는 어떤 엄마일까?»로 궁금하게 — 양육 테스트로 바로. */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-card p-5 shadow-sm" aria-label="나는 어떤 엄마일까">
-        <p className="text-lg font-bold break-keep">그렇다면, 나는 어떤 엄마일까?</p>
-        <p className="text-sm text-muted-foreground break-keep">{childSubject(name)} {title}이라면, 엄마의 대화 습관과는 잘 맞을까요? 열두 장면 · 2분.</p>
-        <Button variant="outline" className="min-h-12 w-full font-semibold" onClick={onParentTest}>나는 어떤 엄마일까? 알아보기</Button>
-      </section>
 
       <ShareInvite
         testPath="/child-report" stage="creport_shared" onSaveCard={save}
         inviteText="4~8세 아이 기질 테스트예요. 2분이면 우리 아이가 어떤 아이인지 알 수 있어요."
         kakaoTitle={`우리 아이는 ${title}`} kakaoDesc="4~8세 아이 기질 테스트 · 2분" buttonTitle="우리 아이도 해 보기"
       />
+
+      <FitTap />
 
       <p className="text-center text-xs text-muted-foreground break-keep">임상 검사나 진단이 아니에요. 동화를 만드는 사람들이 아이와 더 잘 지내려고 만든 성향 참고 자료예요.</p>
       <Button variant="ghost" className="self-center" onClick={onRetry}>다른 아이로 다시 해 보기</Button>
@@ -349,16 +349,17 @@ const FitTap = () => {
     void trackFunnel(v === 'yes' ? 'creport_fit_yes' : 'creport_fit_no', 'creport_fit');
   };
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label="결과가 맞나요">
-      <p className="text-base font-semibold break-keep">이 결과, 우리 아이랑 맞나요?</p>
+    /* [2026-10-26 편집장 «하단이 지저분하다»] 카드 없이 한 줄 — 수용도 게이트(맞아요 70%)는 그대로 센다. */
+    <div className="flex items-center justify-between gap-3 px-1" role="group" aria-label="결과가 맞나요">
+      <p className="text-sm text-muted-foreground break-keep">이 결과, 우리 아이랑 맞나요?</p>
       {fit ? (
-        <p className="text-sm text-muted-foreground break-keep">고마워요. 답이 모여 다음 아이의 결과가 더 정확해져요.</p>
+        <p className="shrink-0 text-sm text-muted-foreground">고마워요</p>
       ) : (
-        <div className="flex gap-2">
-          <Button variant="outline" className="min-h-11 flex-1" onClick={() => pick('yes')}>맞아요</Button>
-          <Button variant="outline" className="min-h-11 flex-1" onClick={() => pick('no')}>아니에요</Button>
+        <div className="flex shrink-0 gap-1">
+          <Button variant="ghost" size="sm" className="min-h-11" onClick={() => pick('yes')}>맞아요</Button>
+          <Button variant="ghost" size="sm" className="min-h-11" onClick={() => pick('no')}>아니에요</Button>
         </div>
       )}
-    </section>
+    </div>
   );
 };
