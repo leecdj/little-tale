@@ -11,12 +11,13 @@
 export type StoryThemeValue = 'adventure' | 'magic' | 'friendship' | 'family' | 'growth' | 'nature';
 
 export const THEME_STORY_LINE: Readonly<Record<StoryThemeValue, string>> = {
-  adventure: '처음 가 보는 길을, 무서워도 한 걸음씩 끝까지 가 보는 이야기',
-  magic: '숲속 친구의 속상한 마음을 알아주고, 마법으로 도와주는 이야기',
-  friendship: '친구와 같이 놀며, 나눠 쓰면 더 즐겁다는 걸 알게 되는 이야기',
-  family: '온 가족이 함께하며, 사랑한다는 말을 전하는 이야기',
-  growth: '잘 안 되던 일을 몇 번이고 다시 해 보다가, 끝내 해내는 이야기',
-  nature: '숲과 시냇가의 작은 동물들을 만나, 아껴 주고 도와주는 이야기',
+  /* [2026-10-26 랜딩 문구 채택판 — 제미나이 안 채택] 두 리포트의 «오늘 밤» 칸도 이 줄을 쓴다. */
+  adventure: '무서운 마음을 이겨내고 한 걸음씩 끝까지 나아가는 이야기',
+  magic: '친구의 마음을 헤아리고 따뜻한 마법으로 도와주는 이야기',
+  friendship: '함께 놀며 나누는 즐거움을 알게 되는 이야기',
+  family: '온 가족이 함께 모여 사랑을 듬뿍 표현하는 이야기',
+  growth: '포기하지 않고 몇 번이나 다시 해 결국 해내는 이야기',
+  nature: '숲속 작은 생명들을 아끼고 돌봐 주는 이야기',  // «자연 속»은 칩 «자연»과 겹쳐 «숲속»으로(계약 테스트)
 };
 
 /**
@@ -24,12 +25,13 @@ export const THEME_STORY_LINE: Readonly<Record<StoryThemeValue, string>> = {
  * 탓하는 말(«자꾸»)은 쓰지 않는다. 이야기 한 줄(`THEME_STORY_LINE`)·테마 이름과 같은 말을 되풀이하지 않는다(옛 «망설일 때 / 겁나도 해 보는 용기» 중복).
  */
 export const THEME_MOMENT: Readonly<Record<StoryThemeValue, string>> = {
-  adventure: '처음 가는 곳에선 엄마 뒤로 숨어요',
-  magic: '친구가 울면 왜 우는지 몰라 멀뚱히 봐요',
-  friendship: '내 거야! 하고 장난감을 꼭 쥐어요',
-  family: '사랑해 하면 쑥스러워 도망가요',
-  growth: '한 번 안 되면 안 해! 하고 내려놔요',
-  nature: '작은 벌레를 보면 무서워하거나 꾹 눌러 봐요',
+  /* [2026-10-26 랜딩 문구 채택판] «~하는 아이» 꼴 — 부모가 «우리 애다/아니다»를 바로 가른다. */
+  adventure: '처음 가는 곳에선 엄마 뒤에 숨는 아이',
+  magic: '친구가 속상해할 때 어쩔 줄 몰라 하는 아이',
+  friendship: '“내 거야!” 하고 장난감을 안 놓는 아이',
+  family: '사랑한다는 말이 쑥스러운 아이',
+  growth: '잘 안 되면 “안 해!” 하고 그만두는 아이',
+  nature: '작은 벌레를 무서워하거나 장난으로 괴롭히는 아이',
 };
 
 /**
@@ -37,12 +39,17 @@ export const THEME_MOMENT: Readonly<Record<StoryThemeValue, string>> = {
  * 같은 이야기를 같은 순서로 말한다(랜딩 카드 → ★1 이 같은 말로 이어지게). 테마 이름으로 시작하지 않는다.
  */
 export const THEME_STORY_SHORT: Readonly<Record<StoryThemeValue, string>> = {
-  adventure: '처음 가 보는 길을, 무서워도 끝까지 가 보는 이야기',
-  magic: '숲속 친구의 속상한 마음을 알아주는 이야기',
-  friendship: '나눠 쓰면 더 즐겁다는 걸 알게 되는 이야기',
-  family: '사랑한다는 말을 전하는 이야기',
-  growth: '안 되던 일을 다시 해 보다 끝내 해내는 이야기',
-  nature: '작은 동물들을 아껴 주고 도와주는 이야기',
+  adventure: '무서워도 한 걸음씩 끝까지 나아가는 이야기',
+  magic: '친구 마음을 헤아리고 마법으로 돕는 이야기',
+  friendship: '함께 놀며 나누는 즐거움을 알게 되는 이야기',
+  family: '온 가족이 사랑을 듬뿍 표현하는 이야기',
+  growth: '포기하지 않고 다시 해 결국 해내는 이야기',
+  nature: '작은 생명들을 아끼고 돌봐 주는 이야기',
+};
+
+/** [채택판 S3 칩] 테마가 키우는 마음 한 낱말 — 칩 «모험 · 용기». */
+export const THEME_VALUE: Readonly<Record<StoryThemeValue, string>> = {
+  adventure: '용기', magic: '배려', friendship: '나눔', family: '사랑 표현', growth: '끈기', nature: '돌봄',
 };
 
 /** 버튼·제목에 쓰는 짧은 이름(`STORY_THEMES` 의 label 과 같은 말). */

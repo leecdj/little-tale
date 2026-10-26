@@ -89,7 +89,7 @@ describe("/child-report — 무료 리포트 → 오늘 밤 이음매 → 동화
     mount();
     expect(await screen.findByText("동화에서 주인공은 친구랑 나눌 때 기분이 어땠을까?")).toBeTruthy();
     expect(screen.getByText("너도 기다리기 힘들었던 적 있어?")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "아이와 직접 만들기 · 15분" }));
+    fireEvent.click(screen.getByRole("button", { name: "아이가 직접 만들기 · 15분" }));
     expect(trackFunnel).toHaveBeenCalledWith("creport_cta_clicked");
     expect(JSON.parse(sessionStorage.getItem("quest_handoff_v1") ?? "{}")).toMatchObject({ mode: "together", theme: "friendship" });
   });

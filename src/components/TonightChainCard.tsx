@@ -60,7 +60,7 @@ export const TonightChainCard = ({
           <BookOpen aria-hidden />{callName ? `${callName} ` : ''}{short} 동화 만들기 · 1분
         </Button>
         <FreeBookLine />
-        <Button variant="ghost" className="self-center text-base underline underline-offset-4" onClick={onTogether}>아이와 직접 만들기 · 15분</Button>
+        <Button variant="ghost" className="self-center text-base underline underline-offset-4" onClick={onTogether}>아이가 직접 만들기 · 15분</Button>
       </div>
     </section>
   );

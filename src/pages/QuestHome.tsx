@@ -34,7 +34,7 @@ import { readLandingVariant, type LandingVariant } from '@/lib/landingVariant';
 import { EnglishLanding } from '@/pages/EnglishLanding';
 import { SAMPLE_BOOKS, type SampleBook } from '@/lib/sampleBooks';
 import { STORY_THEMES } from '@/lib/storyThemes';
-import { THEME_MOMENT, THEME_SHORT, THEME_STORY_LINE, THEME_STORY_SHORT, type StoryThemeValue } from '@/lib/themeStoryLines';
+import { THEME_MOMENT, THEME_SHORT, THEME_STORY_LINE, THEME_STORY_SHORT, THEME_VALUE, type StoryThemeValue } from '@/lib/themeStoryLines';
 import { cn } from '@/lib/utils';
 import './questHome.css';
 
@@ -83,8 +83,9 @@ const FAQ_KO: { q: string; a: string }[] = [
       ? `첫 권은 끝까지 무료로 열려요. 만드는 동안에는 앞부분 ${FREE_PREVIEW_PAGES}장까지 보여요(「아이와 함께 만들기」는 대화 앞부분까지). 다음 책부터 ${DIGITAL_PRICE_LABEL}이에요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`
       : `첫 권은 끝까지 무료로 열려요. 만드는 동안에는 앞부분 ${FREE_PREVIEW_PAGES}장까지 보여요. 다음 책부터 ${DIGITAL_PRICE_LABEL}이에요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`,
   },
-  { q: '어떤 연령대에 적합한가요?', a: '아이가 직접 만들면 4~8세에게 가장 잘 맞아요. 부모님이 만들어 읽어 주면 더 어린 아이도 즐길 수 있어요. 영어를 고르면 대화부터 책까지 쉬운 영어로 나와요.' },
-  { q: '책이 완성되기까지 얼마나 걸리나요?', a: '「바로 받기」는 앞부분이 1~2분이면 나와요(사진을 넣으면 조금 더 걸려요). 「아이와 함께 만들기」는 15분쯤 걸려요. 만들다 멈춰도 책장에서 이어 만들 수 있어요.' },
+  /* [2026-10-26 채택판 S5-12·S5-14·S5-15] 질문은 부모 입말로, 답의 버튼 이름은 랜딩 버튼과 같게. */
+  { q: '몇 살 아이에게 가장 잘 맞나요?', a: '아이가 직접 만들면 4~8세에게 가장 잘 맞아요. 부모님이 만들어 읽어 주면 더 어린 아이도 즐길 수 있어요. 영어를 고르면 대화부터 책까지 쉬운 영어로 나와요.' },
+  { q: '완성되는 데 얼마나 걸리나요?', a: '1분 만에 만들어 보기는 앞부분이 1~2분이면 나와요(사진을 넣으면 조금 더 걸려요). 아이가 직접 만들기는 15분쯤 걸려요. 만들다 멈춰도 책장에서 이어 만들 수 있어요.' },
   {
     q: '아이의 개인정보는 안전한가요?',
     a: isChildPhotoEnabled()
@@ -657,13 +658,16 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
                   const v = t.value as StoryThemeValue;
                   return (
                     <button key={t.value} type="button" className="qh-moment" onClick={() => openThemeQuest(t.value)}>
-                      <img src={t.image} alt="" loading="lazy" decoding="async" />
-                      <span className="qh-moment-in">
+                      {/* [채택판] 위에서 아래로: 이런 아이라면(누구에게) → 그림 → 도움이 될 이야기 · 테마 · 키우는 마음. */}
+                      <span className="qh-moment-who">
                         <small>{QUEST_COPY_KO_MOMENTS.momentLabel}</small>
                         <b>{THEME_MOMENT[v]}</b>
+                      </span>
+                      <img src={t.image} alt="" loading="lazy" decoding="async" />
+                      <span className="qh-moment-in">
                         <small>{QUEST_COPY_KO_MOMENTS.momentStoryLabel}</small>
                         <em>{THEME_STORY_LINE[v]}</em>
-                        <i className="qh-moment-chip">{THEME_SHORT[v]}</i>
+                        <i className="qh-moment-chip">{THEME_SHORT[v]} · {THEME_VALUE[v]}</i>
                       </span>
                     </button>
                   );
@@ -739,7 +743,7 @@ export default function QuestHome({ initialLang = 'ko' }: { initialLang?: QuestL
                 <button key={b.id} type="button" onClick={(e) => openSample(b, e.currentTarget)} aria-label={c.sampleOpen(b.title)}>
                   <img src={b.coverThumbUrl} alt="" />
                   {/* 다른 언어 샘플은 제목 대신 «영어로도 만들 수 있어요» — 한국어 화면에 영어 제목이 튀지 않게. */}
-                  <span>{b.language === lang || (englishLp && b.language === 'en') ? b.title : c.otherLangSample}</span>
+                  <span>{b.language === lang || (englishLp && b.language === 'en') ? b.title : shelfLp ? <>{b.title} <i className="qh-lang-tag">{QUEST_COPY_KO_MOMENTS.shelfOtherLangTag}</i></> : c.otherLangSample}</span>
                 </button>
               ))}
             </div>
