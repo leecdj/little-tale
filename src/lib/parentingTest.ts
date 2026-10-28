@@ -82,7 +82,7 @@ const IMG = (id: string) => `/assets/parenting-test/${id}.webp`;
 export const PARENTING_QUESTIONS: readonly ParentingQuestion[] = [
   {
     id: 'q01', axis: 'lead', img: IMG('q01'),
-    scene: '거실 바닥에서 아이가 블록으로 높은 탑을 쌓고 있어요. 마지막 한 개를 올리는 순간 탑이 흔들흔들. 아이 입이 삐죽 나오고 금방이라도 울 것 같아요.',
+    scene: '거실에서 아이가 블록으로 높은 탑을 쌓고 있어요. 마지막 한 개를 올리는 순간 탑이 흔들흔들. 아이가 금방이라도 울 것 같아요.',
     options: [
       { label: '내가 얼른 탑을 바로 세워 주고 다른 놀이로 넘어가요', pole: 'left' },
       { label: '어디가 어려웠어? 하고 묻고, 아이가 다시 해 보는 걸 지켜봐요', pole: 'right' },
