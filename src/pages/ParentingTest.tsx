@@ -29,6 +29,7 @@ import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TestQuestionScreen } from '@/components/TestQuestionScreen';
 import { Footer } from '@/components/Footer';
+import { SiteTopBar } from '@/components/SiteTopBar';
 import { StickyBookBar } from '@/components/StickyBookBar';
 import { TonightChainCard } from '@/components/TonightChainCard';
 import { OtherTypes } from '@/components/OtherTypes';
@@ -134,6 +135,7 @@ const ParentingTest = () => {
 
   const goTrial = (mode: 'together' | 'quick' = 'together') => {
     void trackFunnel('ptest_cta_clicked');
+    if (mode === 'together') void trackFunnel('ptest_cta_together');
     /* [패널 D1-A · E1-A] 퀘스트 시트(★1)로 곧장 — 고른 방법(15분 직접 / 1분 맛보기) 카드를 짚어 둔다. 아이 이름은 결과의 이름 칸(선택·세션에만 — D6-A)에서 싣는다. */
     /* [PR2 #7] 유형의 «다음 연습»에 맞춘 주제를 고른 채 ★2부터. */
     /* [D6-A] 이름 칸에 쓴 이름을 싣는다(비우면 책 만들기에서 쓴다). */
@@ -145,6 +147,8 @@ const ParentingTest = () => {
 
   return (
     <div className="theme-night min-h-[100dvh] bg-background font-sans text-foreground antialiased">
+      {/* [2026-10-26 편집장 «top navi 에 리틀테일 그대로 둬서 누르면 랜딩으로»] 랜딩·책장과 같은 상단바. */}
+      <SiteTopBar onLogo={() => void trackFunnel('ptest_home_clicked')} />
       <main id="main" className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
         {step === 'intro' && <Intro onStart={() => setStep('quiz')} />}
         {step === 'quiz' && (
@@ -221,6 +225,7 @@ const Report = ({
   result: ParentingResult; childName: string; onChildName: (v: string) => void;
   onTrial: (mode: 'together' | 'quick') => void; onChildTest: () => void; onRetry: () => void;
 }) => {
+  const navigate = useNavigate();
   const cardRef = useRef<HTMLElement>(null);
   const { report, title, type } = result;
   const [busy, setBusy] = useState(false);
@@ -360,7 +365,11 @@ const Report = ({
         cta="우리 아이 알아보기" onClick={onChildTest}
       />
 
-      <Button variant="ghost" className="self-center" onClick={onRetry}>처음부터 다시 해 보기</Button>
+      <div className="flex flex-col items-center gap-1">
+        <Button variant="ghost" onClick={onRetry}>처음부터 다시 해 보기</Button>
+        {/* [2026-10-26] 처음 온 엄마가 «리틀테일이 뭐 하는 곳인지» 볼 길 — 작게(1분 버튼에서 사람을 빼 가지 않게). */}
+        <button type="button" className="text-sm text-muted-foreground underline underline-offset-4" onClick={() => { void trackFunnel('ptest_home_clicked'); navigate('/'); window.scrollTo(0, 0); }}>리틀테일 둘러보기 · 샘플 동화 보기</button>
+      </div>
       <StickyBookBar anchor={cardRef} label={`${callName ? `${callName} ` : ''}${THEME_SHORT[theme]} 동화 만들기 · 1분`} onClick={() => onTrial('quick')} />
     </article>
   );

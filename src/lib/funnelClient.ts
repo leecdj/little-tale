@@ -257,6 +257,10 @@ export type ClientFunnelStage =
   | 'ptest_cta_clicked'
   /** [2026-10-22 계기판 B] 양육 결과에서 동화 버튼을 눌러 **랜딩(퀘스트 시트)에 도착**했다 — 누름(cta)과 도착 사이에서 새는 걸 본다. */
   | 'ptest_landed'
+  /** [2026-10-26] 결과의 15분(«아이가 직접 만들기») — ptest_cta_clicked 는 두 버튼 합계 그대로, 이건 15분만. */
+  | 'ptest_cta_together'
+  /** [2026-10-26 편집장 «리틀테일 랜딩으로 가기는 없어도 되나»] 결과에서 랜딩으로(상단 로고·맨 아래 둘러보기). */
+  | 'ptest_home_clicked'
   /** [2026-10-26 리포트 공유] 결과 끝 «다른 엄마에게도 알려 주기»를 눌렀다(카카오톡·인스타 카드·링크 — 세션 1회). */
   | 'ptest_shared'
   | 'ptest_type_care'
@@ -284,6 +288,7 @@ export type ClientFunnelStage =
   | 'creport_cta_quick'
   /** [2026-10-22 계기판 B] 기질 결과에서 동화 버튼을 눌러 랜딩(퀘스트 시트)에 도착했다. */
   | 'creport_landed'
+  | 'creport_home_clicked'
   /** [2026-10-26 리포트 공유] 기질 결과 끝 공유 칸을 눌렀다(세션 1회). */
   | 'creport_shared'
   | 'creport_gate_shown'

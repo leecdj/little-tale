@@ -26,6 +26,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Footer } from '@/components/Footer';
+import { SiteTopBar } from '@/components/SiteTopBar';
 import { FreeBookLine } from '@/components/FreeBookLine';
 import { TonightChainCard } from '@/components/TonightChainCard';
 import { OtherTypes } from '@/components/OtherTypes';
@@ -153,6 +154,8 @@ const ChildReport = () => {
 
   return (
     <div className="theme-night min-h-[100dvh] bg-background font-sans text-foreground antialiased">
+      {/* [2026-10-26 편집장 «top navi 에 리틀테일 그대로 둬서 누르면 랜딩으로»] 랜딩·책장과 같은 상단바. */}
+      <SiteTopBar onLogo={() => void trackFunnel('creport_home_clicked')} />
       <main id="main" className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
         {step === 'intro' && <Intro initialName={childName} onStart={startQuiz} />}
         {step === 'quiz' && (
@@ -236,6 +239,7 @@ const Report = ({
   result: ChildResult; name: string;
   onBook: (mode: 'together' | 'quick') => void; onParentTest: () => void; onRetry: () => void;
 }) => {
+  const navigate = useNavigate();
   const { report, title, type, keywords } = result;
   const [busy, setBusy] = useState(false);
   const heading = `${childTopic(name)} ${title}`;
@@ -335,7 +339,11 @@ const Report = ({
       />
 
       <p className="text-center text-xs text-muted-foreground break-keep">임상 검사나 진단이 아니에요. 동화를 만드는 사람들이 아이와 더 잘 지내려고 만든 성향 참고 자료예요.</p>
-      <Button variant="ghost" className="self-center" onClick={onRetry}>다른 아이로 다시 해 보기</Button>
+      <div className="flex flex-col items-center gap-1">
+        <Button variant="ghost" onClick={onRetry}>다른 아이로 다시 해 보기</Button>
+        {/* [2026-10-26] 처음 온 엄마가 «리틀테일이 뭐 하는 곳인지» 볼 길 — 작게(1분 버튼에서 사람을 빼 가지 않게). */}
+        <button type="button" className="text-sm text-muted-foreground underline underline-offset-4" onClick={() => { void trackFunnel('creport_home_clicked'); navigate('/'); window.scrollTo(0, 0); }}>리틀테일 둘러보기 · 샘플 동화 보기</button>
+      </div>
       <StickyBookBar anchor={cardRef} label={`${callName ? `${callName} ` : ''}${THEME_SHORT[theme]} 동화 만들기 · 1분`} onClick={() => onBook('quick')} />
     </article>
   );

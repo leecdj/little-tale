@@ -177,6 +177,10 @@ export const CLIENT_FUNNEL_STAGES = [
   "ptest_cta_clicked",
   /** [2026-10-22 계기판 B] 결과의 동화 버튼 → 랜딩(퀘스트 시트) 도착. 프런트 `QuestHome` 이 `questHandoff` 를 꺼낼 때 1회. */
   "ptest_landed",
+  /** [2026-10-26] 결과의 15분 버튼만 — ptest_cta_clicked 는 두 버튼 합계 그대로(계기판이 합계로 읽는다). */
+  "ptest_cta_together",
+  /** [2026-10-26 편집장 «리틀테일 랜딩으로 가기»] 결과 → 랜딩(상단 로고 · 맨 아래 «리틀테일 둘러보기»). */
+  "ptest_home_clicked",
   /** [2026-10-26 리포트 공유] 결과 끝 공유 칸(카카오톡·인스타 카드·링크) — 받은 사람은 `?src=share` 로 온다. */
   "ptest_shared",
   "ptest_type_care",
@@ -201,6 +205,7 @@ export const CLIENT_FUNNEL_STAGES = [
   "creport_cta_quick",
   /** [2026-10-22 계기판 B] 기질 결과 → 랜딩 도착(위와 같은 자리). */
   "creport_landed",
+  "creport_home_clicked",
   "creport_shared",
   "creport_gate_shown",
   "creport_login_clicked",
