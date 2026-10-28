@@ -249,7 +249,7 @@ export const PaywallCtaPanel = ({
           {/* 🔴 무료 얼굴에서는 **가격을 여기로 내린다**(편집장 «가격은 작게 아래로»). 「한 번 결제」도
               쓸 수 없다 — 이 책에는 결제가 없다. 다음 책의 값으로만 말한다. */}
           {freeFace === 'none'
-            ? <>한 번 결제 · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관 · 할머니·할아버지께도 보내기</>
+            ? <>한 번 결제 · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관</>
             : <>{FREE_BOOK_NEXT_PRICE_NOTE(DIGITAL_PRICE_LABEL)} · 읽어주기(목소리 {PERSONA_UI.length}종) · 내 책장 보관</>}
         </span>
       </div>
