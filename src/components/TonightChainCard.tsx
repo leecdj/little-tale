@@ -109,7 +109,7 @@ const ChipList = ({ title, items }: { title: string; items: readonly ReportPoint
           <span aria-hidden className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-report-sky text-sm font-bold text-hero-ink">{i + 1}</span>
           <div className="flex min-w-0 flex-col gap-1">
             <p className="text-base font-bold leading-snug break-keep">{t.lead}</p>
-            <p className="text-[15px] leading-relaxed text-muted-foreground break-keep"><Quoted text={t.body} /></p>
+            <p className="text-base leading-relaxed text-muted-foreground break-keep"><Quoted text={t.body} /></p>
           </div>
         </li>
       ))}

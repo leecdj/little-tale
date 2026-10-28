@@ -19,7 +19,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "fs";
 import { grantFromLedger } from "./storyCredits.ts";
-import { PRODUCTS, CREDIT_VALID_DAYS } from "./pricing.ts";
+import { PRODUCTS, CREDIT_VALID_DAYS, BUNDLE_ERA_SINGLE_PRICE_KRW } from "./pricing.ts";
 
 const PAID = new Date("2026-10-06T09:00:00Z");
 const bundleOrder = {
@@ -38,7 +38,9 @@ test("🔴 신규 승인(proceed)에서 적립 재료가 나온다 — 여기가
   assert.equal(lot.granted, 2);
   assert.equal(lot.remaining, 2);
   assert.equal(lot.order_total_krw, PRODUCTS.bundle3.amount);
-  assert.equal(lot.single_price_krw, PRODUCTS.single.amount);
+  // [ADR-0072] 묶음 lot 의 차감 단가 = 묶음을 팔던 때의 단권가(약관 제8조 ④ 「결제 당시 9,900원」) — 라이브 단권가가 아니다.
+  assert.equal(lot.single_price_krw, BUNDLE_ERA_SINGLE_PRICE_KRW);
+  assert.equal(lot.single_price_krw, 9900);
 });
 
 test("🔴 멱등 재확인(already-confirmed)에서도 **같은** 재료가 나온다", () => {

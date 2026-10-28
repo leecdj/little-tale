@@ -185,3 +185,32 @@ test("[응답] 자격 없음은 402(결제가 필요하다는 뜻) · 소유 아
   assert.match(edgeCode, /"story not found", 404/, "소유 아님이 404 가 아니다");
   assert.match(edgeCode, /already_granted[\s\S]{0,120}402/, "자격 없음이 402 가 아니다");
 });
+
+/* ── [ADR-0072] 무료 한 권 은퇴 — 서버가 권위다 ─────────────────────── */
+test("🔴 [ADR-0072] 은퇴 스위치가 인증 뒤 · DB 앞에서 조회엔 retired, 발급엔 410 을 준다", () => {
+  assert.match(edgeCode, /import \{ FREE_BOOK_GRANTS_OPEN \} from "\.\.\/_shared\/pricing\.ts"/, "은퇴 스위치를 공유 카탈로그에서 읽지 않는다");
+  const iAuth = edgeCode.indexOf("getUser()");
+  const iAnon = edgeCode.indexOf("is_anonymous");
+  const iGate = edgeCode.indexOf("if (!FREE_BOOK_GRANTS_OPEN)");
+  const iRpcRead = edgeCode.indexOf('rpc("free_book_eligibility"');
+  const iRpcClaim = edgeCode.indexOf('rpc("claim_free_book"');
+  assert.ok(iGate > 0, "은퇴 분기가 없다 — 옛 번들·직접 호출이 새 무료 책을 받는다");
+  assert.ok(iGate > iAuth && iGate > iAnon, "은퇴 분기가 인증 검사보다 앞이다 — 401/403 계약이 흐려진다");
+  assert.ok(iGate < iRpcRead && iGate < iRpcClaim, "은퇴 분기가 RPC 뒤다 — 막기 전에 발급이 일어난다");
+  const branch = edgeCode.slice(iGate, iGate + 300);
+  assert.match(branch, /eligible:\s*false,\s*reason:\s*"retired"/, "조회가 retired 로 답하지 않는다");
+  assert.match(branch, /"free_book_retired",\s*410/, "발급이 410 free_book_retired 로 끊기지 않는다");
+});
+
+test("🔴 [ADR-0072] 은퇴 응답이 계측의 「이미 쓴 사람」 이유로 위장하지 않는다", () => {
+  const iGate = edgeCode.indexOf("if (!FREE_BOOK_GRANTS_OPEN)");
+  const branch = edgeCode.slice(iGate, iGate + 300);
+  assert.doesNotMatch(branch, /already_granted|has_paid_book/, "은퇴를 already_granted/has_paid_book 로 답한다 — second_book_paywall 분모가 부푼다");
+});
+
+test("🔴 [ADR-0072] 화면 스위치와 서버 스위치가 같은 말을 한다 — 한쪽만 켜면 「무료라더니 410」 또는 「아무도 모르는 발급」", async () => {
+  const { FREE_BOOK_GRANTS_OPEN } = await import("./pricing.ts");
+  const { FREE_BOOK_OFFERED } = await import("../../../src/lib/freeBookOffered.ts");
+  assert.equal(FREE_BOOK_OFFERED, FREE_BOOK_GRANTS_OPEN, "src/lib/freeBookOffered.ts 와 _shared/pricing.ts 의 무료 한 권 스위치가 갈렸다");
+  assert.equal(FREE_BOOK_GRANTS_OPEN, false, "ADR-0072: 무료 한 권은 은퇴했다");
+});

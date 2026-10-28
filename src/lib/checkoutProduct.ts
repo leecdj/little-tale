@@ -40,7 +40,8 @@ export const DIGITAL_STORY_PRODUCT = {
   // 🔴 설명 문구를 다시 넣게 되면 실제 제공물만 적는다 — 구 문구 "결제 후 이메일로 링크
   //    발송"은 발송 기능이 존재하지 않는 허위 표시였다(2026-07-29 마케팅 감사 F3).
   //    한 줄 설명(description)은 F8에서 수량화 가치 스택(CHECKOUT_VALUE_STACK)으로 대체돼 제거.
-  price: 9900,
+  // [2026-10-26 · ADR-0072] 9,900 → 6,900. 서버 `pricing.ts` 와 한 쌍(`pricingSync.test.ts`).
+  price: 6900,
 };
 
 export type DigitalCheckoutProduct = typeof DIGITAL_STORY_PRODUCT;
@@ -74,18 +75,24 @@ export interface CheckoutProductOption {
  *    배열 순서가 곧 화면 순서이고, 첫 항목이 기본값이다.
  */
 export const CHECKOUT_PRODUCTS: readonly CheckoutProductOption[] = [
-  { key: "single", books: 1, price: 9900, label: "1권" },
+  { key: "single", books: 1, price: 6900, label: "1권" },
+  /* 🪦 [ADR-0072] 묶음 둘은 판매 중단 — 값은 **그때 판 값**(서버 카탈로그와 같다). 지난 주문 표시·대조용으로만 남는다. */
   { key: "bundle3", books: 3, price: 23700, label: "3권" },
   { key: "bundle5", books: 5, price: 34500, label: "5권" },
 ];
 
 /**
- * [2026-10-10 편집장 «묶음 켜자 — 1권·3권만 두거나»] **화면에 내놓는 것**은 1권·3권뿐이다.
- * 5권은 상품 정의·서버 검증은 그대로 두고(되살릴 때 한 줄) 결제 시트에서만 뺀다 — 폰에서 세 칸은 비교가 어렵고,
- * 첫 손님에게 선택지를 줄인다. 약관(제2조·제8조 ④)은 «묶음 상품»을 수량 없이 말해 5권을 빼도 그대로 맞다.
+ * **화면에 내놓는 것** — [2026-10-26 · ADR-0072] **단권 하나뿐이다.** 묶음(3·5권)은 판매 중단.
+ *
+ * 🔴 묶음 스위치(`VITE_BUNDLE`)로 끄지 않는 이유: 그 스위치는 약관의 이용권 조항(제7조·제8조 ④)도 쥐고 있고,
+ *    서버 쪽 짝(`BUNDLE_ENABLED`)은 `spend-credit`(이미 산 이용권 쓰기)을 쥐고 있다. 끄면 이미 산 부모가
+ *    이용권을 못 쓰고 그 규칙이 약관에서 사라진다. 그래서 스위치는 켠 채 두고 **파는 목록**만 줄인다.
+ * 🔴 고를 것이 하나면 보드를 그리지 않는다 — `CheckoutSheet` 가 `SELLABLE_CHECKOUT_PRODUCTS.length > 1` 일 때만
+ *    `CheckoutBundleChoice` 를 띄운다(한 칸짜리 «고르기»는 고를 게 없는 버튼이다).
+ * 🔴 서버도 따로 막는다(`create-payment-order` → 410 `bundle_retired`) — 프런트 목록은 Edge 를 못 막는다.
  */
 export const SELLABLE_CHECKOUT_PRODUCTS: readonly CheckoutProductOption[] =
-  CHECKOUT_PRODUCTS.filter((o) => o.key !== "bundle5");
+  CHECKOUT_PRODUCTS.filter((o) => o.key === "single");
 
 export const DEFAULT_CHECKOUT_PRODUCT_KEY: CheckoutProductKey = "single";
 
@@ -129,6 +136,9 @@ export function perBookPrice(o: CheckoutProductOption): number {
 
 /**
  * 「따로 사면 N원」 — 취소선 옆에 붙는 **레이블이 계약이다**(ADR-0064).
+ *
+ * 🪦 [ADR-0072] 묶음 판매 중단으로 화면에서 쓰이지 않는다(보드가 안 뜬다). 9,900 은 **묶음을 팔던 때의 단권가**다 —
+ *    현재 단권가(6,900)로 바꾸면 3권 칸이 「₩20,700 작대기 옆 ₩23,700」이 되어 거짓이 된다. 묶음을 되살리려면 값부터 다시 정한다.
  * 🔴 「할인」이라고 쓰지 않는다. 우리는 **저렴**한 것이지 할인하는 것이 아니다 —
  *    할인은 「원래 비싼데 깎아 준다」를 뜻하고, 그러면 정가가 부풀려졌다는 인상을 남긴다.
  */
@@ -271,6 +281,13 @@ export const FREE_BOOK_OPENED_DESC = "그림이 곧 도착해요.";
  * ⚠️ 되살리고 싶으면 **읽는 화면을 먼저** 만들 것.
  */
 
+/*
+ * 🪦 [2026-10-26 · ADR-0072] **위아래 `FREE_BOOK_*` 문구는 화면에 뜨지 않는다** — 무료 한 권 은퇴
+ *    (`freeBookOffered.ts` 의 `FREE_BOOK_OFFERED === false`). 소비처(`CheckoutSheet`·`PaywallGate`·`PreviewStory`)가
+ *    전부 그 스위치나 서버 자격(`eligible`, 이제 늘 거짓) 뒤에 있다 — `freeBookRetired.test.tsx` 가 그 도달 불가를 잠근다.
+ *    스위치를 다시 켤 때의 문구라 지우지 않았다.
+ */
+
 /** 무료 칸의 큰 버튼. 가격을 말하지 않는다 — 돈이 안 나가는 버튼이다. */
 export const FREE_BOOK_CTA = "끝까지 무료로 보기";
 
@@ -319,6 +336,23 @@ export const FREE_BOOK_NEXT_PRICE_NOTE = (price: string) => `다음 책부터 �
  */
 export const CHAT_PAYWALL_FREE_PRICE_LINE =
   `첫${NB}권${NB}끝까지${NB}무료 · 다음${NB}책부터${NB}${DIGITAL_PRICE_LABEL}`;
+
+/**
+ * [2026-10-26 · ADR-0072] 챗 결제벽의 **가격 줄** — 무료 한 권 은퇴 뒤의 문구(비로그인 분기 · 위 줄의 자리).
+ *
+ * ADR-0068 이전의 문구로 돌아간다: 「또 돈 나가나?」에 답하는 「한 번 결제로 끝」이 다시 **참**이다 —
+ * 이 책에 결제가 있고, 구독이 아니다. 금액은 라벨에서 꽂는다(가격을 바꾸는 날 이 줄만 굳지 않게).
+ * 🔴 항목 안쪽은 NBSP — 위 줄과 같은 이유.
+ */
+export const CHAT_PAYWALL_PRICE_LINE =
+  `동화책${NB}한${NB}권${NB}${DIGITAL_PRICE_LABEL} · 한${NB}번${NB}결제로${NB}끝`;
+
+/**
+ * [2026-10-26 · ADR-0072] 책 버튼 밑 한 줄(`FreeBookLine`) — 무엇이 무료이고 한 권이 얼마인가.
+ * 「미리보기 무료」는 사실이다(1분 만들기 = 앞 몇 장 · 아이가 직접 = 대화 앞부분). 금액은 라벨에서 꽂는다.
+ * 🔴 항목 안쪽은 NBSP — 「한 권 / ₩6,900」으로 금액이 혼자 떨어지지 않게.
+ */
+export const BOOK_PREVIEW_PRICE_LINE = `미리보기${NB}무료 · 한${NB}권${NB}${DIGITAL_PRICE_LABEL}`;
 
 /** 챗 결제벽의 큰 버튼 — 무료로 받을 수 있는 부모에게. 금액을 달지 않는다(돈이 안 나간다). */
 export const CHAT_PAYWALL_FREE_CTA = "끝까지 만들고 무료로 받기";

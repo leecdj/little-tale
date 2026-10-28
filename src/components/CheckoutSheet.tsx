@@ -61,6 +61,7 @@ import { confirmPayment, createPaymentOrder, isAlreadyPaidOrder, spendStoryCredi
 import { useCreditBalance } from "@/hooks/useCreditBalance";
 import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
 import { claimFreeBook } from "@/lib/freeBook";
+import { FREE_BOOK_OFFERED } from "@/lib/freeBookOffered";
 import {
   requestPayment,
   openTossPaymentWindow,
@@ -77,6 +78,7 @@ import { CheckoutBundleChoice } from "@/components/CheckoutBundleChoice";
 import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import {
   CHECKOUT_PRODUCTS,
+  SELLABLE_CHECKOUT_PRODUCTS,
   DEFAULT_CHECKOUT_PRODUCT_KEY,
   REPORT_CHECKOUT_PRODUCT,
   REPORT_DELIVERY_DETAIL,
@@ -250,7 +252,8 @@ export const CheckoutSheet = ({
   /* [ADR-0070] 리포트에는 무료 한 권이 **없다**(책을 여는 권한이다) — 자격이 있어도 이 시트에서는 «없음»으로 접는다.
      아래 판정식(`freeEligible`·`freePanel`)은 자[尺]가 리터럴로 쥐고 있어 건드리지 않고, **입력**을 접는다. */
   const freeOffer = isReport ? ("unavailable" as const) : freeOfferForBook;
-  const freeEligible = typeof freeOffer === "object" && freeOffer.eligible === true;
+  /* 🪦 [ADR-0072] 스위치가 꺼져 있으면 서버 답이 무엇이든 무료 칸을 안 그린다(훅도 이미 retired 를 주지만 두 겹으로 막는다). */
+  const freeEligible = FREE_BOOK_OFFERED && typeof freeOffer === "object" && freeOffer.eligible === true;
   /** 무료 칸을 그리는 조건 — 로그인 상태에서 서버가 자격을 확인했고, 이용권은 없다. */
   const freePanel = freeEligible && creditCount === 0;
   /* 처음 한 번만 기다린다(검수 지적) — 한 번 그린 뒤에는 이용권 다시 세기·토큰 갱신으로 «loading»이 와도 몸통을 내리지 않는다.
@@ -282,7 +285,9 @@ export const CheckoutSheet = ({
    * ⚠️ 시트를 닫았다 열면 1권으로 **되돌아간다**. 지난번 선택을 기억하면
    *    「분명 1권 눌렀는데 3권으로 결제됐다」가 생긴다 — 되돌리기 어려운 쪽이 기본이면 안 된다.
    */
-  const bundleOn = isBundleEnabled();
+  /* 🪦 [ADR-0072] 묶음 판매 중단 — 스위치(`VITE_BUNDLE`)는 켠 채 두므로(약관 이용권 조항·이용권 쓰기가 그 스위치를 본다)
+     **파는 목록이 둘 이상일 때만** 고르기 보드를 띄운다. 지금은 단권 하나라 이 값은 거짓 = 단권 한 칸 화면이다. */
+  const bundleOn = isBundleEnabled() && SELLABLE_CHECKOUT_PRODUCTS.length > 1;
   const [productKey, setProductKey] = useState<CheckoutProductKey>(DEFAULT_CHECKOUT_PRODUCT_KEY);
   const selectedProduct = isReport
     ? REPORT_CHECKOUT_PRODUCT
@@ -392,7 +397,8 @@ export const CheckoutSheet = ({
    *    TDZ `ReferenceError` 로 **시트 전체가 안 뜬다**(`checkoutProduct.ts` 의 `NB` 선언 위치
    *    주석과 같은 사고).
    */
-  const freePromise = (loginMode || freePanel) && !isReport;
+  /* 🪦 [ADR-0072] 무료 한 권 은퇴 — 비로그인 낙관적 약속도 하지 않는다(서버가 410 을 준다). */
+  const freePromise = FREE_BOOK_OFFERED && (loginMode || freePanel) && !isReport;
 
   /**
    * 🔴 **무료 한 권의 측정** (ADR-0068 · T3). 시트 몸통이 뜬 뒤 **세션 1회**.
@@ -452,7 +458,7 @@ export const CheckoutSheet = ({
       onAutoStartSettled?.();
       return;
     }
-    if (freeOffer === "unavailable" && !isAnonymous) {
+    if (FREE_BOOK_OFFERED && freeOffer === "unavailable" && !isAnonymous) {
       /* ⑵ **모른다**(정식 계정인데 조회가 실패했다 — `fetchFreeBookOffer` 가 error 를 여기로 접는다).
          이용권의 「잔량을 못 셌다」와 **같은 규율**로 멈춘다. 모르는 것을 「자격 없음」으로 접고
          결제창을 열면, Edge 일시 장애 한 번에 무료 권한이 있는 부모에게 돈을 받는다.
@@ -461,7 +467,9 @@ export const CheckoutSheet = ({
       onAutoStartSettled?.();
       return;
     }
-    if (typeof freeOffer === "object") {
+    /* 🪦 [ADR-0072] 은퇴한 동안엔 ⑶ 을 타지 않는다 — 「무료 한 권은 이미 쓰셨어요」는 거짓이고, 복귀한 부모가 누른 버튼은
+       「카카오로 계속하고 ₩… 결제」였으므로 결제창을 그대로 여는 것이 그 버튼의 약속이다(ADR-0068 이전 동작). */
+    if (FREE_BOOK_OFFERED && typeof freeOffer === "object") {
       /* ⑶ **못 받는다**(이미 썼거나 결제한 책이 있다). 여기가 **약속을 거둬들이는 자리**다 —
          말 없이 결제창을 열면 「무료」를 누른 부모가 이유도 모른 채 금액을 본다. 시트에 이유를
          적고 멈춘다(`claimFree` 의 402 분기와 같은 문구 · 같은 뜻). */

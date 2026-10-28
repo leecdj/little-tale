@@ -4,6 +4,9 @@ import { readInvokeError } from '@/lib/invokeError';
 /**
  * freeBook.ts — 「계정당 한 권 무료」의 **클라이언트 쪽 문**. (ADR-0068)
  *
+ * 🪦 [2026-10-26 · ADR-0072] **은퇴했다** — `FREE_BOOK_OFFERED === false`(`freeBookOffered.ts`). 아래 경로는
+ *    스위치를 다시 켤 때를 위해 남긴다. 꺼져 있는 동안 화면은 무료를 말하지 않고 서버도 부르지 않는다.
+ *
  * 서버 모양은 `supabase/functions/claim-free-book` 하나다 — `storyId` 를 보내면 **발급**,
  * 안 보내면 **조회**다. 그 비대칭이 호출부에 새지 않게 여기서 두 함수로 가른다.
  *
@@ -68,10 +71,15 @@ export type FreeBookState = 'loading' | 'unavailable' | FreeBookOffer;
 /* 얼굴 판정과 타입의 **원본은 `landingCtaFace.ts`** 다(import 없는 순수 모듈이라 node 로 잰다).
    여기서는 재수출만 한다 — 호출부가 종전처럼 `@/lib/freeBook` 에서 가져다 쓴다. */
 import type { LandingPriceFace } from './landingCtaFace';
+import { FREE_BOOK_OFFERED, FREE_BOOK_RETIRED_OFFER } from './freeBookOffered';
 export type { LandingPriceFace } from './landingCtaFace';
 export { landingCtaFace } from './landingCtaFace';
+export { FREE_BOOK_OFFERED, FREE_BOOK_RETIRED_OFFER, FREE_BOOK_RETIRED_REASON } from './freeBookOffered';
 
 export function landingPriceFace(offer: FreeBookState, mayHaveAccount: boolean): LandingPriceFace {
+  /* 🪦 [ADR-0072] 무료 한 권 은퇴 — 누구에게나 참인 얼굴은 «돈을 낸 부모»의 것(「필요할 때 한 권씩 · 한 권에 ₩…」)이다.
+     `default`(첫 권 무료)·`used`(받으셨어요)·`pending`(기다림) 어느 것도 이제 맞지 않는다. */
+  if (!FREE_BOOK_OFFERED) return 'paid';
   if (offer === 'loading') return mayHaveAccount ? 'pending' : 'default';
   if (typeof offer !== 'object') return 'default';
   if (offer.reason === 'already_granted') return 'used';
@@ -81,6 +89,8 @@ export function landingPriceFace(offer: FreeBookState, mayHaveAccount: boolean):
 
 /** 자격 조회 — 발급하지 않는다(`storyId` 를 보내지 않는 것이 그 계약이다). */
 export async function fetchFreeBookOffer(): Promise<FreeBookOffer | 'unavailable'> {
+  /* 🪦 [ADR-0072] 묻지 않는다 — 서버도 «retired» 로만 답한다(`claim-free-book`). */
+  if (!FREE_BOOK_OFFERED) return FREE_BOOK_RETIRED_OFFER;
   const { data, error } = await supabase.functions.invoke('claim-free-book', { body: {} });
   if (error) {
     console.error('fetchFreeBookOffer failed', error);

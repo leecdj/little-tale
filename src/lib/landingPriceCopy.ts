@@ -46,8 +46,8 @@ export const isPriceArm = (arm: string): boolean => arm === PRICE_ARM;
  *
  * ⚠️ **실험을 다시 켜기 전에 배선부터 복원해야 한다** — 지금 `active: true` 로 바꿔도 화면은
  *    두 군 모두 같은 하드코딩 문구를 보여 준다(= 결과가 아니라 소음). BACKLOG 에 등재했다.
- * ⚠️ `FINAL_CTA_LEAD_PRICE`(「시작은 무료, 완성된 책 한 권 …」)도 **ADR-0068 아래서 첫 권에
- *    거짓**이다. 되살릴 때 함께 고칠 것.
+ * ⚠️ `FINAL_CTA_LEAD_PRICE`(「시작은 무료, 완성된 책 한 권 …」)는 ADR-0068 아래서 첫 권에 거짓이었다가
+ *    **ADR-0072(무료 한 권 은퇴, 2026-10-26)로 다시 참**이 됐다.
  */
 export const FINAL_CTA_LEAD_CONTROL = '무료로 시작해보세요.';
 export const FINAL_CTA_LEAD_PRICE = `시작은 무료, 완성된 책 한 권 ${DIGITAL_PRICE_LABEL}.`;

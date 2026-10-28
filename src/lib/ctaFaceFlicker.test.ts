@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { accountHintFromRaw, authStorageKey } from "./storedAccountHint.ts";
 import { landingCtaFace } from "./landingCtaFace.ts";
+import { FREE_BOOK_OFFERED } from "./freeBookOffered.ts";
 
 /**
  * 랜딩 큰 버튼이 **깜빡이지 않는다** — 자[尺].
@@ -25,8 +26,10 @@ const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url)
 const codeOf = (rel: string) =>
   read(rel).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 
-test("🔴 [판정] 네 얼굴 중 **`default` 만** 「첫 권 무료」를 말한다", () => {
-  assert.equal(landingCtaFace("default"), "free");
+test("🔴 [판정 · ADR-0072] 무료 한 권 은퇴 — 네 얼굴 **어느 것도** 무료를 말하지 않는다", () => {
+  /* 종전엔 `default` 만 "free" 였다(ADR-0068). 스위치(`FREE_BOOK_OFFERED`)가 꺼진 지금은 그것도 중립이다. */
+  assert.equal(FREE_BOOK_OFFERED, false, "전제: 무료 한 권 스위치가 꺼져 있다");
+  assert.equal(landingCtaFace("default"), "neutral", "처음 온 부모에게 무료를 약속한다 — 은퇴한 약속이다");
   /* `pending` 은 «모른다» 다 — 모르면서 못 지킬 약속을 하지 않는다. 이게 버그의 핵심이었다. */
   assert.equal(landingCtaFace("pending"), "neutral", "모르는 동안 무료를 약속한다 — 되돌아간 상태다");
   assert.equal(landingCtaFace("used"), "neutral");

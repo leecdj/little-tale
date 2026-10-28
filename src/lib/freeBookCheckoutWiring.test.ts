@@ -74,8 +74,9 @@ test("🔴 [최악] 카카오 복귀 자동 결제가 무료 자격 앞에서 �
 test("🔴 [모른다≠자격있음] freeEligible 은 서버가 명시로 참일 때만 참이다", () => {
   assert.match(
     sheet,
-    /const freeEligible = typeof freeOffer === "object" && freeOffer\.eligible === true;/,
-    "'loading'·'unavailable' 이 truthy 로 새어 무료를 약속할 수 있다",
+    /* [ADR-0072] 은퇴 스위치가 맨 앞에 선다 — 꺼져 있으면 서버 답이 무엇이든 거짓. 나머지 식은 종전 그대로다. */
+    /const freeEligible = FREE_BOOK_OFFERED && typeof freeOffer === "object" && freeOffer\.eligible === true;/,
+    "'loading'·'unavailable' 이 truthy 로 새어 무료를 약속할 수 있다 — 또는 은퇴 스위치가 빠졌다",
   );
 });
 
@@ -188,8 +189,8 @@ const wall = readFileSync(new URL("../components/ChatPaywall.tsx", import.meta.u
 test("🔴 [B] 로그인한 부모의 버튼은 **서버가 참이라 할 때만** 무료를 말한다", () => {
   assert.match(
     wall,
-    /const freeEligible = typeof freeOffer === "object" && freeOffer\.eligible === true;/,
-    "'loading'·'unavailable' 이 truthy 로 새어 무료를 약속한다 — 다음 화면에서 거짓이 된다",
+    /const freeEligible = FREE_BOOK_OFFERED && typeof freeOffer === "object" && freeOffer\.eligible === true;/,
+    "'loading'·'unavailable' 이 truthy 로 새어 무료를 약속한다 — 또는 은퇴 스위치(ADR-0072)가 빠졌다",
   );
   assert.match(
     wall,

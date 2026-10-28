@@ -9,7 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "fs";
 import { parseBundleFlag } from "./bundleFlag.ts";
-import { CREDIT_VALID_DAYS, PRODUCTS } from "../../supabase/functions/_shared/pricing.ts";
+import { CREDIT_VALID_DAYS, PRODUCTS, BUNDLE_ERA_SINGLE_PRICE_KRW } from "../../supabase/functions/_shared/pricing.ts";
 import { REFUND_FULL_GRACE_DAYS } from "../../supabase/functions/_shared/storyCredits.ts";
 
 test("켜는 말은 on/true/1 — 다른 플래그와 같은 어휘", () => {
@@ -84,9 +84,10 @@ test("🔴 약관에 적힌 숫자가 코드 상수와 같다", () => {
     terms.includes(`결제일부터 ${REFUND_FULL_GRACE_DAYS}일 이내`),
     `약관의 전액 환불 유예가 REFUND_FULL_GRACE_DAYS(${REFUND_FULL_GRACE_DAYS})와 다르다`,
   );
-  const single = PRODUCTS.single.amount.toLocaleString("en-US");
+  /* [ADR-0072] 차감 단가는 **묶음을 팔던 때의 단권가**다(lot 에 동결 · `storyCredits.lotToCreate`). 라이브 단권가(6,900)가 아니다. */
+  const single = BUNDLE_ERA_SINGLE_PRICE_KRW.toLocaleString("en-US");
   assert.ok(
     terms.includes(`결제 당시 ${single}원`),
-    `약관의 단품가가 PRODUCTS.single.amount(${single})와 다르다`,
+    `약관의 단품가가 BUNDLE_ERA_SINGLE_PRICE_KRW(${single})와 다르다`,
   );
 });

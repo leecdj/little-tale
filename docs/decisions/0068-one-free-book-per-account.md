@@ -1,13 +1,15 @@
 ---
 adr: 0068
-status: accepted
+status: superseded
 date: 2026-10-14
 topic: payments, funnel
 supersedes:
-superseded-by:
+superseded-by: 0072
 ---
 
 # ADR-0068: 계정 하나당 한 권은 끝까지 무료 — 권한은 서버가 쥐고, 상한은 기본키가 강제한다
+
+> 🪦 **[2026-10-26] ADR-0072 가 대체했다** — 무료 첫 권 은퇴, 단권 6,900원. 이미 받은 책은 그대로 둔다(수령자 0명). 서버 스위치 `FREE_BOOK_GRANTS_OPEN`·화면 스위치 `FREE_BOOK_OFFERED` 둘 다 `false`. 표·RPC 는 남아 있다.
 
 ## Context
 

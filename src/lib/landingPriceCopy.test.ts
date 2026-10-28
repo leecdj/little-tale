@@ -89,118 +89,71 @@ const codeOf = (rel: string) =>
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 
-test("🔴 라이브 랜딩에 「이 책의 값」 주장이 없다 — 첫 권은 끝까지 무료다", () => {
-  /* 지금까지 실제로 서 있던 **거짓의 모양**들이다. 하나하나가 라이브에서 발견된 문장이다. */
-  const banned = [
-    "끝까지 보려면",            // questCopy 가격 절 (본 주소)
-    "에 끝까지 열려요",          // QuestHome·EnglishLanding FAQ
-    "마음에 들면 그때 결제",      // EnglishLanding 가격 절 제목
-    "To read it to the end",    // questCopy 영어
-    "open every page for",      // QuestHome 영어 FAQ
-    "전체 동화책은",             // HomePage 최종 CTA
-    "전체 9,900",               // HomePage 시작 폼 밑
-    "full book \u20a9",          // HomePage 영어
-  ];
-  for (const rel of LANDING_FILES) {
-    const code = codeOf(rel);
-    for (const b of banned) {
-      assert.ok(
-        !code.includes(b),
-        `${rel} 에 "${b}" 가 있다 — 공짜로 줄 책의 값을 낯선 부모에게 먼저 말한다(ADR-0068 이 고치려던 바로 그것)`,
-      );
-    }
-    assert.ok(
-      !/9,900/.test(code),
-      `${rel} 에 금액이 리터럴로 박혀 있다 — \`DIGITAL_PRICE_LABEL\` 에서 꽂아야 한다`,
-    );
-  }
-});
-
-test("🔴 라이브 랜딩이 무료의 **범위**와 값의 **시점**을 함께 말한다", () => {
-  /* 「무료」만 남으면 10-10 편집장 지적(「실제로 무료가 아닌데 «무료»만 있다」)의 **반대
-     방향**으로 다시 깨진다 — 한 권인지 전부인지, 값이 언제부터인지를 함께 말해야 한다. */
-  for (const rel of LANDING_FILES) {
-    const code = codeOf(rel);
-    /* ⚠️ **범위의 말이 둘이다** — 「한 권은 끝까지」(종전) 와 「첫 권은/첫 권」(2026-10-15
-       편집장). 지키는 것은 **범위를 말한다**이지 특정 낱말이 아니다. 둘 중 하나면 통과하되,
-       **「무료」만 있고 범위가 없는** 상태는 계속 빨갛다. */
-    assert.match(
-      code,
-      /한 권은 끝까지|첫 권|One book is free|[Ff]irst book/,
-      `${rel} 이 무료의 범위를 말하지 않는다 — 「무료」만 있으면 또 거짓이 된다`,
-    );
-    assert.match(
-      code,
-      /다음 책부터|from the next/,
-      `${rel} 이 다음 권의 값을 말하지 않는다`,
-    );
-  }
-});
-
 /**
- * 🔴 **두 말을 **값으로** 따로 쥔다** (검수 [경고] 반영).
+ * 🪦 **[2026-10-26 · ADR-0072] 무료 한 권 은퇴 — 라이브 랜딩이 「첫 권 무료」를 말하지 않는다.**
  *
- * 위 두 테스트는 파일 **전체**에서 「다음 책부터」/`from the next` 를 찾는다. 그래서 한국어가
- * 맞으면 **영어만 퇴행해도 통과한다** — 같은 파일 다른 자리의 올바른 문구가 가려 준다.
- * `questCopy.ts` 는 순수 TS 라 값을 직접 import 할 수 있으므로, 가격 절만큼은 말별로 단언한다.
+ * ADR-0068 아래서 이 자리의 자[尺]들은 정반대를 쥐었다(「이 책의 값」 주장 금지 · 「첫 권 끝까지」 필수).
+ * 그 약속이 거둬졌으므로 같은 자리에서 **새 사실**을 쥔다: 무료는 «미리보기(앞부분)»뿐이고, 값은 한 권 단위다.
+ * ⚠️ 얼굴(`priceFace`) 배선은 그대로 남아 있다 — `landingPriceFace` 가 늘 `paid` 를 돌려줄 뿐이라, 아래는
+ *    **모든 얼굴의 문구**를 잰다(안 뜨는 얼굴이라도 약속을 남겨 두면 스위치 하나로 거짓이 되살아난다).
  */
-test("🔴 본 주소 가격 절이 두 말에서 각각 「다음 권부터 값」을 말한다", () => {
-  const ko = QUEST_COPY.ko.priceBody("₩9,900");
-  const en = QUEST_COPY.en.priceBody("₩9,900");
-  assert.match(ko, /다음 책부터/, "한국어 가격 절이 「다음 책부터」를 말하지 않는다");
-  assert.ok(!ko.includes("끝까지 보려면"), "한국어 가격 절이 이 책의 값을 말한다 — 첫 권은 공짜다");
-  assert.match(en, /[Ff]rom the next/, "영어 가격 절이 「from the next」를 말하지 않는다");
-  assert.ok(!/to the end, it/i.test(en), "영어 가격 절이 이 책의 값을 말한다 — 첫 권은 공짜다");
-  /* 제목도 말별로 — 「무료」의 **범위**가 두 말 모두에 있어야 한다. */
-  assert.match(QUEST_COPY.ko.priceTitle.join(" "), /한 권은 끝까지|첫 권은/, "한국어 제목이 범위를 안 말한다");
-  assert.match(QUEST_COPY.en.priceTitle.join(" "), /One book is free|[Ff]irst book/, "영어 제목이 범위를 안 말한다");
-  /* 🔴 **「끝까지」를 잃지 않는다** — 순번만 말하면(「첫 권 무료」) 「앞부분만 무료」로 읽힌다.
-     그 오독이 판정 ⑷-A 가 FAQ 순서를 바꾼 이유다. 제목은 **범위의 끝**을 말해야 한다. */
-  assert.match(QUEST_COPY.ko.priceTitle.join(" "), /끝까지/, "한국어 제목이 「끝까지」를 안 말한다 — 「앞부분만 무료」로 읽힌다");
-  assert.match(QUEST_COPY.en.priceTitle.join(" "), /to the end/, "영어 제목이 「to the end」를 안 말한다");
-  /* 🔴 **본 주소의 기본 랜딩 제목도 값으로 본다**(미끼 AL). 파일 전체를 보면 같은 파일의
-     올바른 캡션(「첫 권 무료 …」)이 가려 줘서, 제목만 퇴행해도 초록이 된다 — C30 의 그 구멍. */
+const FREE_BOOK_PROMISE = /첫 권|한 권은 끝까지|끝까지 무료|끝까지 다 열려|다음 책부터|[Ff]irst book|free to the end|opens to the end|[Ff]rom the next|One book (is )?free/;
+
+test("🔴 [ADR-0072] 라이브 랜딩에 무료 한 권 약속이 없다 · 금액은 리터럴이 아니다", () => {
+  for (const rel of LANDING_FILES) {
+    const code = codeOf(rel);
+    const hit = FREE_BOOK_PROMISE.exec(code);
+    assert.equal(hit, null, `${rel} 에 무료 한 권 약속("${hit?.[0]}")이 남았다 — ADR-0072 로 은퇴한 약속이다`);
+    assert.ok(!/[69],900/.test(code), `${rel} 에 금액이 리터럴로 박혀 있다 — \`DIGITAL_PRICE_LABEL\` 에서 꽂아야 한다`);
+  }
+});
+
+test("🔴 [ADR-0072] 라이브 랜딩이 무료의 **범위**(미리보기)와 **값**을 함께 말한다", () => {
+  /* 「무료」만 남으면 10-10 편집장 지적(「실제로 무료가 아닌데 «무료»만 있다」)이 되살아난다. */
+  for (const rel of LANDING_FILES) {
+    const code = codeOf(rel);
+    assert.match(code, /미리보기|앞부분|[Ff]ree preview|pages are free/, `${rel} 이 무료의 범위를 말하지 않는다`);
+    assert.match(code, /DIGITAL_PRICE_LABEL|\$\{p\}/, `${rel} 이 값을 말하지 않는다`);
+  }
+});
+
+test("🔴 [ADR-0072] 본 주소 가격 절이 두 말에서 각각 「한 권에 값」을 말한다 — 얼굴 넷 전부", () => {
+  assert.equal(QUEST_COPY.ko.priceBody(DIGITAL_PRICE_LABEL), `한 권에 ${DIGITAL_PRICE_LABEL}이에요.`);
+  assert.equal(QUEST_COPY.en.priceBody(DIGITAL_PRICE_LABEL), `It’s ${DIGITAL_PRICE_LABEL} a book.`);
+  /* 처음 온 부모(default) 얼굴 = 돈을 낸 부모(paid) 얼굴 — 이제 둘 다 같은 사실이다. */
+  assert.deepEqual(QUEST_COPY.ko.priceTitle, QUEST_COPY.ko.priceTitlePaid);
+  assert.deepEqual(QUEST_COPY.en.priceTitle, QUEST_COPY.en.priceTitlePaid);
+  for (const t of [QUEST_COPY.ko.priceTitle, QUEST_COPY.en.priceTitle]) {
+    assert.doesNotMatch(t.join(" "), /무료|free/i, `가격 절 제목이 무료를 말한다: ${t.join(" ")}`);
+  }
+  /* 본 주소의 기본 랜딩(`EnglishLanding`) 제목도 값으로 본다. */
   const l10 = /priceTitle:\s*\[([^\]]*)\]/.exec(codeOf("pages/EnglishLanding.tsx"));
   assert.ok(l10, "기본 랜딩의 priceTitle 을 못 찾았다");
-  assert.match(l10![1], /첫 권|한 권은 끝까지/, "기본 랜딩 제목이 무료의 범위를 안 말한다");
-  assert.match(l10![1], /끝까지/, "기본 랜딩 제목이 「끝까지」를 안 말한다 — 「앞부분만 무료」로 읽힌다");
+  assert.doesNotMatch(l10![1], /무료|끝까지|첫 권/, "기본 랜딩 제목이 무료 한 권을 말한다");
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
-   2026-10-15 편집장 판정 ⑴-B · ⑷-A — 캡션과 FAQ
+   2026-10-15 편집장 판정 ⑴-B · ⑷-A — 캡션과 FAQ (ADR-0072 로 내용이 바뀌었다)
    ══════════════════════════════════════════════════════════════════════════ */
 
-test("🔴 [⑴-B] CTA 캡션이 **무료의 범위**를 말한다 — 두 랜딩 모두", () => {
-  /* 고치는 자리는 **라이브**여야 한다. `midCtaCaption`(landingPriceCopy.ts)은 소비처 0건이고
-     `HomePage` 는 `/classic` 이다 — 거기만 고치면 아무도 못 본다(2026-10-14 에 두 번 그랬다). */
+test("🔴 [⑴-B · ADR-0072] CTA 라벨+캡션이 무료 한 권을 약속하지 않고 «미리보기 무료»만 말한다 — 두 랜딩 모두", () => {
   const quest = codeOf("lib/questCopy.ts");
   const eng = codeOf("pages/EnglishLanding.tsx");
   for (const [name, src] of [["questCopy", quest], ["EnglishLanding", eng]] as const) {
-    /* 🔴 **말마다 본다**(검수 [경고]). 종전은 `exec` 로 **첫 매치(한국어)만** 읽어서
-       영어 캡션은 어떤 자[尺]도 안 봤다 — 미끼 `'Free · No card needed'` 가 초록이었다.
-       `questCopy` 는 ko·en 둘, `EnglishLanding` 은 하나다. */
+    /* 말마다 본다(검수 [경고] — 첫 매치만 읽으면 영어 캡션을 아무도 안 본다). */
     const caps = [...src.matchAll(/ctaSub:\s*'([^']+)'/g)].map((x) => x[1]);
     const want = name === "questCopy" ? 2 : 1;
     assert.equal(caps.length, want, `${name} 의 ctaSub 가 ${caps.length}개다(${want}개여야 한다)`);
-    /* 🔴 **축이 바뀌었다**(2026-10-15 편집장 3차). 라벨이 무료를 말하게 되면서 캡션은
-       **범위**만 맡는다 — 한 버튼에서 「무료」를 두 번 말하지 않는다. 그래서 캡션 하나만
-       보면 안 되고, **라벨+캡션을 합쳐서** 둘 다 말하는지 본다.
-       ⚠️ 이 둘은 **같은 버튼 안에 함께** 뜬다(렌더 자리 단정이 그걸 잠근다). */
-    /* ⚠️ 정규식으로 세지 않는다 — `questCopy.ts` 의 `cta:` 는 **셋**이다(ko·en·덮어쓰기 묶음)
-       인데 `ctaSub:` 는 둘이라 **짝이 어긋난다**. 값으로 짝지어 본다. */
     const pairs: string[] = name === "questCopy"
       ? [
           `${QUEST_COPY.ko.cta} / ${QUEST_COPY.ko.ctaSub}`,
           `${QUEST_COPY.en.cta} / ${QUEST_COPY.en.ctaSub}`,
-          /* 본 주소 기본 랜딩 = ko 위에 덮어쓴 묶음. 라벨은 묶음 것, 캡션은 ko 것이 쓰인다. */
           `${QUEST_COPY_KO_ENGLISH.cta} / ${QUEST_COPY.ko.ctaSub}`,
         ]
       : caps.map((cap) => `${/\n *cta:\s*'([^']+)'/.exec(src)?.[1] ?? ""} / ${cap}`);
     for (const pair of pairs) {
-      assert.match(pair, /무료|free/i,
-        `${name} 의 버튼(라벨+캡션)이 무료를 말하지 않는다 — 가장 큰 제안이 사라진다: ${pair}`);
-      assert.match(pair, /끝까지|to the end|[Ee]very page/,
-        `${name} 의 버튼(라벨+캡션)이 **범위**를 말하지 않는다 — 「미리보기만 무료」로 읽힌다: ${pair}`);
+      assert.doesNotMatch(pair, FREE_BOOK_PROMISE, `${name} 의 버튼이 무료 한 권을 약속한다: ${pair}`);
+      assert.match(pair, /미리보기 무료|Free preview/, `${name} 의 버튼이 무료의 범위(미리보기)를 안 말한다: ${pair}`);
     }
   }
 });
@@ -271,34 +224,25 @@ test("🔴 [⑴-B 의 그림자] 돌아온 부모에게는 그 캡션을 보이�
   }
 });
 
-test("🔴 [⑷-A] FAQ 는 **큰 약속을 먼저** 말한다 — 「N장만 무료」로 읽히지 않게", () => {
-  /* 사실관계는 종전에도 맞았다. 고친 것은 **읽히는 순서**다(검수 지적 · 편집장 판정 A). */
+test("🔴 [⑷-A · ADR-0072] FAQ 는 **값을 먼저**, 미리보기 범위를 다음에 말한다 — 무료 한 권은 말하지 않는다", () => {
   const home = codeOf("pages/QuestHome.tsx");
   const faq = home.slice(home.indexOf("const FAQ_KO"), home.indexOf("const FAQ_KO_ENGLISH"));
-  /* 🔴 **답이 두 벌이다**(챗 결제벽 ON/OFF). `indexOf` 하나로 보면 **앞선 한 벌만** 재고
-     나머지가 옛 순서로 남아도 초록이다 — 미끼 ⑤ 가 정확히 그렇게 통과했다. 줄마다 본다. */
-  /* ⚠️ 「앞부분」만 보고 거르지 않는다 — 다른 질문(완성까지 걸리는 시간)도 그 말을 쓴다. */
-  /* 🔴 **어휘까지 고정한다**(2026-10-15 검수 [경고]). 느슨하게 두면 FAQ 한 벌이 「한 권은」
-     으로 되돌아가도 초록인데, **어휘 통일이 이번 변경의 동기**였다. 순서 검사는 인덱스
-     비교라 영향이 없다. */
-  const koAnswers = faq.split("\n").filter((l) => l.includes("첫 권은 끝까지 무료로 열려요"));
-  assert.equal(koAnswers.length, 2, `무료 범위를 말하는 FAQ 답이 ${koAnswers.length}벌이다 — 두 벌(챗 결제벽 ON/OFF)이어야 한다`);
+  /* 답이 두 벌이다(챗 결제벽 ON/OFF) — 줄마다 본다(미끼 ⑤: 한 벌만 재면 나머지가 옛말로 남아도 초록). */
+  const koAnswers = faq.split("\n").filter((l) => l.includes("한 권에 ${DIGITAL_PRICE_LABEL}이에요"));
+  assert.equal(koAnswers.length, 2, `값을 말하는 FAQ 답이 ${koAnswers.length}벌이다 — 두 벌(챗 결제벽 ON/OFF)이어야 한다`);
   for (const line of koAnswers) {
-    const iWhole = line.indexOf("첫 권은 끝까지 무료로 열려요");
+    const iPrice = line.indexOf("한 권에 ${DIGITAL_PRICE_LABEL}이에요");
     const iPart = line.indexOf("앞부분");
     assert.ok(iPart >= 0, `FAQ 한 벌이 미리보기 범위를 안 말한다: ${line.trim().slice(0, 40)}…`);
-    assert.ok(iWhole < iPart,
-      "FAQ 한 벌이 「앞부분 N장」을 먼저 말한다 — 부모가 「N장만 무료」로 읽고 제안의 크기를 모른 채 떠난다");
+    assert.ok(iPrice < iPart, "FAQ 한 벌이 값보다 무료 범위를 먼저 말한다");
+    assert.doesNotMatch(line, FREE_BOOK_PROMISE, "FAQ 한 벌이 무료 한 권을 약속한다");
   }
-
-  /* 🔴 영어도 **같은 순서**다 — 한쪽만 고치면 두 벌로 갈린다(T5 가 그렇게 갈렸다). */
   const en = home.slice(home.indexOf("const FAQ_EN"));
-  /* 🔴 **영어도 어휘를 고정한다** — 「opens to the end」만 보면 「One book …」으로 되돌아가도
-     초록이다(미끼 AU). 같은 페이지의 캡션·제목이 「first book」이라 FAQ 만 갈리면 안 된다. */
-  const jWhole = en.indexOf("Your first book opens to the end at no cost");
-  const jPart = en.indexOf("you see the first");
-  assert.ok(jWhole > 0 && jPart > 0, "영어 FAQ 의 두 범위 중 하나를 못 찾았다");
-  assert.ok(jWhole < jPart, "영어 FAQ 만 옛 순서다 — 한국어와 두 벌로 갈렸다");
+  const jPrice = en.indexOf("Each book is ${DIGITAL_PRICE_LABEL}");
+  const jPart = en.indexOf("pages are free to see");
+  assert.ok(jPrice > 0 && jPart > 0, "영어 FAQ 의 값·범위 중 하나를 못 찾았다");
+  assert.ok(jPrice < jPart, "영어 FAQ 만 순서가 다르다 — 한국어와 두 벌로 갈렸다");
+  assert.doesNotMatch(en.slice(0, en.indexOf("\n", jPart)), FREE_BOOK_PROMISE, "영어 FAQ 가 무료 한 권을 약속한다");
 });
 
 /**
@@ -394,16 +338,15 @@ test("🔴 [⑹] 가격 **본문**도 얼굴을 탄다 — 제목만 갈리면 �
   }
 });
 
-test("🔴 [⑷-A] 본 주소의 **기본** 랜딩 FAQ 도 큰 약속을 먼저 말한다", () => {
-  /* 🔴 검수 [심각]: `EnglishLanding` 은 `QuestHome` 의 FAQ 를 쓰지 않고 자기 `L10_FAQ` 를
-     그린다(`EnglishLanding.tsx` 의 `L10_FAQ.map`). 초판 자[尺]가 `QuestHome.tsx` 만 잘라서
-     **기본 랜딩이 옛 순서로 남은 채 초록**이었다. 두 랜딩 다 재야 한다. */
+test("🔴 [⑷-A · ADR-0072] 본 주소의 **기본** 랜딩 FAQ 도 값을 먼저 말한다", () => {
+  /* `EnglishLanding` 은 `QuestHome` 의 FAQ 를 쓰지 않고 자기 `L10_FAQ` 를 그린다 — 두 랜딩 다 잰다. */
   const eng = codeOf("pages/EnglishLanding.tsx");
   const faq = eng.slice(eng.indexOf("export const L10_FAQ"));
-  const lines = faq.split("\n").filter((l) => l.includes("첫 권은 끝까지 무료로 열려요"));
-  assert.equal(lines.length, 1, `기본 랜딩 FAQ 에서 무료 범위를 말하는 답이 ${lines.length}개다 — 1개여야 한다`);
-  const iWhole = lines[0].indexOf("첫 권은 끝까지 무료로 열려요");
+  const lines = faq.split("\n").filter((l) => l.includes("한 권에 ${DIGITAL_PRICE_LABEL}이에요"));
+  assert.equal(lines.length, 1, `기본 랜딩 FAQ 에서 값을 말하는 답이 ${lines.length}개다 — 1개여야 한다`);
+  const iPrice = lines[0].indexOf("한 권에 ${DIGITAL_PRICE_LABEL}이에요");
   const iPart = lines[0].search(/앞 ?\$\{FREE_PREVIEW_PAGES\}|앞부분/);
   assert.ok(iPart >= 0, "기본 랜딩 FAQ 가 미리보기 범위를 안 말한다");
-  assert.ok(iWhole < iPart, "기본 랜딩 FAQ 가 「앞 N장」을 먼저 말한다 — 「N장만 무료」로 읽힌다");
+  assert.ok(iPrice < iPart, "기본 랜딩 FAQ 가 값보다 무료 범위를 먼저 말한다");
+  assert.doesNotMatch(lines[0], FREE_BOOK_PROMISE, "기본 랜딩 FAQ 가 무료 한 권을 약속한다");
 });

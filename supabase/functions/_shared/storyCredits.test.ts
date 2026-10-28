@@ -14,7 +14,7 @@ import {
   ledgerProductKey,
   type CreditLot,
 } from "./storyCredits.ts";
-import { CREDIT_VALID_DAYS, PRODUCTS } from "./pricing.ts";
+import { CREDIT_VALID_DAYS, PRODUCTS, BUNDLE_ERA_SINGLE_PRICE_KRW } from "./pricing.ts";
 
 const NOW = new Date("2026-10-06T00:00:00Z");
 const day = (n: number) => new Date(NOW.getTime() + n * 86400000).toISOString();
@@ -123,7 +123,7 @@ test("만료된 것은 고르지 않는다", () => {
 const order = (over: Partial<Parameters<typeof refundQuote>[0]> = {}) => ({
   productKey: "bundle3" as const,
   totalKrw: PRODUCTS.bundle3.amount,
-  singlePriceKrw: PRODUCTS.single.amount,
+  singlePriceKrw: BUNDLE_ERA_SINGLE_PRICE_KRW,
   remaining: 2,
   paidAt: NOW,
   ...over,
@@ -247,4 +247,16 @@ test("🔴 모르는 키는 조용히 null — 원장이 오염돼도 권수를 
   for (const bad of ["bundle4", "BUNDLE3", " bundle3", "toString", "__proto__", ""]) {
     assert.equal(ledgerProductKey({ product_key: bad }), null, `${bad}가 적립됐다`);
   }
+});
+
+test("🔴 [ADR-0072] 단권가가 6,900 으로 내려도 묶음 환불은 동결된 9,900 으로 차감한다 — 약관 제8조 ④", () => {
+  assert.equal(PRODUCTS.single.amount, 6900, "전제: 라이브 단권가가 내렸다");
+  // 3권 23,700원에서 1권 사용 → 23,700 − 9,900 = 13,800 (라이브 단가로 셌다면 16,800)
+  const q = refundQuote(order({ remaining: 2 }), later(10));
+  assert.equal(q.krw, 13800);
+  assert.notEqual(q.krw, 23700 - 6900);
+  // 새로 박히는 lot 도 9,900 을 동결한다(배포 전 발급 · 배포 뒤 승인되는 묶음 주문)
+  assert.equal(lotToCreate("bundle3", NOW)?.singlePriceKrw, 9900);
+  assert.equal(lotToCreate("bundle5", NOW)?.singlePriceKrw, 9900);
+  assert.equal(lotToCreate("single", NOW), null, "단권은 lot 이 없다");
 });

@@ -149,6 +149,9 @@ export function lockedPageNumbers(freePages: number, totalPages: number): number
  * 결제가 없으므로 쓸 수 없다.** 금액이 줄의 **끝으로 이동**해 앞머리·접미 둘로 나눈 모양도
  * 맞지 않게 됐다.
  *
+ * 🪦 [2026-10-26 · ADR-0072] 무료 한 권 은퇴로 「한 번 결제로 끝」이 다시 참이 됐다 — 지금 화면의 줄은
+ *    `checkoutProduct.ts` 의 `CHAT_PAYWALL_PRICE_LINE` 이다(아래 FREE 줄은 스위치를 다시 켤 때의 것).
+ *
  * 새 줄은 `checkoutProduct.ts` 의 `CHAT_PAYWALL_FREE_PRICE_LINE` **한 상수**다 — 거기 둔 이유는
  * 금액(`DIGITAL_PRICE_LABEL`)이 그 파일에 있고, 이 파일이 **그 파일에 import 되므로**
  * 역방향은 순환이 된다(A3 에서 겪은 자리).

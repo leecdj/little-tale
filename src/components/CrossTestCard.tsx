@@ -10,7 +10,7 @@ export const CrossTestCard = ({ question, line, cta, onClick, label }: {
   <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm" aria-label={label}>
     <p className="text-sm font-semibold text-report-sky">2분 · 열두 장면</p>
     <p className="text-xl font-bold leading-snug break-keep">{question}</p>
-    <p className="text-[15px] leading-relaxed text-muted-foreground break-keep">{line}</p>
+    <p className="text-base leading-relaxed text-muted-foreground break-keep">{line}</p>
     {/* 공용 Button(PRIMARY)을 안 쓴다 — 밤 테마가 `from-hero-from` 버튼에 금빛 글로우를 !important 로 건다(index.css `html.lt-night [class*="from-hero-from"]`). */}
     <button type="button" className="h-14 w-full rounded-2xl bg-report-sky px-8 text-lg font-extrabold text-hero-ink transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" onClick={onClick}>{cta}</button>
   </section>

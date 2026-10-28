@@ -191,3 +191,27 @@ test("🔴 리포트 주문은 책을 해석하지 않고 story_id 없이 발급
   assert.ok(/amount:\s*product\.amount/.test(branch), "리포트 금액도 카탈로그에서 와야 한다");
   assert.ok(/\.eq\("product_key",\s*product\.key\)/.test(branch) && /status",\s*"pending"/.test(branch), "리포트 pending 재사용이 상품으로 좁혀지지 않는다");
 });
+
+/* ── [ADR-0072] 묶음 판매 중단 — 스위치가 켜져 있어도 새 주문은 410 ─────────────────────── */
+test("🔴 [ADR-0072] 판매 중단 상품은 묶음 스위치와 무관하게 410 으로 끊긴다", () => {
+  const iResolve = CODE.indexOf("resolveProduct(");
+  const iRetired = CODE.indexOf("isSellableProduct(product.key)");
+  const iGate = CODE.indexOf("isBundleEnabledServer()");
+  const iInsert = CODE.indexOf('.from("payment_orders")');
+  assert.ok(iRetired > 0, "판매 중단 검사(isSellableProduct)가 없다 — BUNDLE_ENABLED=on 인 프로덕션에서 묶음이 팔린다");
+  assert.ok(iRetired > iResolve, "판매 중단 검사가 상품 해석보다 앞이다");
+  // 🔴 스위치 검사보다 **앞**이어야 한다 — 스위치가 켜진 프로덕션에서 스위치가 먼저 「통과」시키면 안 된다.
+  assert.ok(iRetired < iGate, "판매 중단 검사가 묶음 스위치 뒤에 있다");
+  assert.ok(iRetired < iInsert, "판매 중단 검사가 DB 접근보다 뒤다 — 막기 전에 주문이 만들어진다");
+  const near = CODE.slice(iRetired, iRetired + 200);
+  assert.ok(/if\s*\(!isSellableProduct\(product\.key\)\)/.test(CODE), "판매 중단 조건이 부정(!) 검사가 아니다");
+  assert.ok(/410/.test(near) && /bundle_retired/.test(near), "판매 중단을 410 bundle_retired 로 답하지 않는다");
+  // 스위치 검사가 이 분기를 우회할 길이 없다 — 스위치 쪽은 «꺼져 있으면 막는다»만 하고 «켜져 있으면 연다»가 아니다.
+  assert.ok(!/isBundleEnabledServer\(\)\s*\)\s*\{[^}]*isSellableProduct/.test(CODE), "판매 중단 검사가 스위치 분기 안에 들어가 있다");
+});
+
+test("🔴 [ADR-0072] 이용권 쓰기(spend-credit)는 판매 중단 검사를 타지 않는다 — 이미 산 이용권은 쓸 수 있어야 한다", () => {
+  const SPEND = readFileSync(new URL("../spend-credit/index.ts", import.meta.url), "utf8");
+  assert.ok(!/isSellableProduct|RETIRED_PRODUCTS/.test(SPEND), "spend-credit 이 판매 중단 목록을 본다 — 묶음 보유자가 이용권을 못 쓴다");
+  assert.ok(/isBundleEnabledServer\(\)/.test(SPEND), "spend-credit 의 스위치 배선이 바뀌었다 — ADR-0072 는 스위치를 켠 채 두는 전제다");
+});

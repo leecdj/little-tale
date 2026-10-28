@@ -31,12 +31,13 @@ test("이용 안내 설명의 가격·쪽수 = 결제 상품", () => {
   assert.ok(d.includes(`본문 ${STORYBOOK_PAGE_COUNT}장`) && d.includes(`삽화 ${STORYBOOK_PAGE_COUNT}장`));
 });
 
-test("랜딩 설명의 「첫 권 무료」「1분」 = 랜딩 문구", () => {
-  assert.equal(QUEST_COPY.ko.priceTitle.join(" "), "첫 권은 끝까지 무료예요");
-  assert.ok(seoPage("/")!.description.includes("첫 권은 끝까지 무료예요"));
+test("랜딩 설명의 「미리보기 무료」「1분」 = 랜딩 문구 · 무료 한 권은 말하지 않는다(ADR-0072)", () => {
+  assert.ok(QUEST_COPY.ko.ctaSubUsed.includes("미리보기 무료") && seoPage("/")!.description.includes("미리보기는 무료"));
   assert.ok(QUEST_COPY.ko.waysQuick[0].includes("1분") && seoPage("/")!.description.includes("1분"));
-  assert.match(QUEST_COPY.en.priceTitle.join(" "), /first book is free/i);
-  assert.match(seoPage("/en")!.description, /First book free/);
+  assert.ok(QUEST_COPY.en.ctaSubUsed.includes("Free preview") && seoPage("/en")!.description.includes("Free preview"));
+  for (const p of SEO_PAGES) {
+    assert.doesNotMatch(p.description, /첫 권|끝까지 무료|first book free|free to the end/i, `${p.path} 검색 설명이 무료 한 권을 약속한다`);
+  }
 });
 
 test("sitemap에 공개 쪽 전부", () => {
@@ -63,11 +64,12 @@ test("hreflang은 /·/en 짝에만, x-default = /", () => {
   }
 });
 
-test("이용 안내 화면이 지금 약속(계정당 첫 권 끝까지 무료 · ADR-0068)을 말하고, 옛 「앞부분까지 무료」는 없다", () => {
+test("🔴 [ADR-0072] 이용 안내 화면이 지금 사실(앞부분 무료 · 한 권씩 결제)을 말하고, 무료 한 권 약속은 없다", () => {
   const src = read("src/pages/ProductInfo.tsx").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
-  assert.ok(src.includes("계정당 첫 한 권은 끝까지 무료"), "첫 권 무료 문장이 없다");
-  for (const old of ["앞부분까지는 무료", "무료 미리보기로 먼저 확인", "대화의 앞부분에서 먼저 확인"]) {
-    assert.ok(!src.includes(old), `옛 문구가 남았다: ${old}`);
+  assert.ok(src.includes("앞부분은 무료로 이용할 수 있고"), "무료 범위(앞부분) 문장이 없다");
+  assert.ok(src.includes("한 권에 ${DIGITAL_PRICE_LABEL}이 결제됩니다"), "한 권 값 문장이 없다");
+  for (const gone of ["계정당 첫 한 권", "계정당 한 권은 끝까지 무료", "두 번째 책부터"]) {
+    assert.ok(!src.includes(gone), `은퇴한 무료 한 권 문구가 남았다: ${gone}`);
   }
-  assert.ok(seoPage("/product")!.description.startsWith("첫 권은 끝까지 무료"));
+  assert.ok(seoPage("/product")!.description.startsWith("앞부분은 무료로 보고"));
 });

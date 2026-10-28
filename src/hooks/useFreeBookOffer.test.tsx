@@ -17,7 +17,18 @@ vi.mock("@/lib/freeBook", async (orig) => ({
   fetchFreeBookOffer: () => fetchMock(),
 }));
 
+/**
+ * 🪦 [2026-10-26 · ADR-0072] 무료 한 권 스위치는 **꺼져 있다**. 아래 대부분은 **휴면 경로**(스위치 ON)를 잰다 —
+ * 다시 켤 때 기다림·탭 복귀 규율이 그대로 살아 있어야 한다. 꺼짐(실제) 계약은 맨 아래 describe 가 잰다.
+ */
+const sw = vi.hoisted(() => ({ offered: true }));
+vi.mock("@/lib/freeBookOffered", async (orig) => {
+  const real = await orig<typeof import("@/lib/freeBookOffered")>();
+  return { ...real, get FREE_BOOK_OFFERED() { return sw.offered; } };
+});
+
 import { useFreeBookOffer, FREE_BOOK_PENDING_CAP_MS } from "./useFreeBookOffer";
+import { FREE_BOOK_RETIRED_OFFER } from "@/lib/freeBookOffered";
 
 /**
  * 🔴 [2026-10-16] **기다림의 전제가 바뀌었다.** CTA 깜빡임을 고치며 `mayHaveAccount` 는
@@ -31,6 +42,7 @@ const seedRealSession = () =>
   localStorage.setItem(SUPA_KEY, JSON.stringify({ user: { id: "u1", is_anonymous: false } }));
 
 beforeEach(() => {
+  sw.offered = true;
   vi.useFakeTimers();
   auth.user = null; auth.isAnonymous = false; auth.loading = true;
   fetchMock.mockReset();
@@ -146,4 +158,25 @@ describe("탭 복귀가 화면을 다시 비우지 않는다", () => {
     await act(async () => { resolveNext(fresh); await vi.runOnlyPendingTimersAsync(); });
     expect(result.current.offer).toEqual(fresh);
   });
+});
+
+describe("🪦 [ADR-0072] 스위치가 꺼져 있으면 — 묻지 않고, 기다리지 않고, 「자격 없음(retired)」이다", () => {
+  for (const [label, setup] of [
+    ["로그인한 진짜 계정", () => { auth.loading = false; auth.user = { id: "u1" }; }],
+    ["세션 확인 중", () => { auth.loading = true; }],
+    ["비로그인", () => { auth.loading = false; auth.user = null; localStorage.clear(); }],
+  ] as const) {
+    it(label, async () => {
+      sw.offered = false;
+      setup();
+      fetchMock.mockResolvedValue({ eligible: true, reason: null, storyId: null }); // 서버가 무엇이라 해도
+      const { result } = renderHook(() => useFreeBookOffer());
+      /* 첫 렌더부터 답이 와 있다 — 「loading」 깜빡임도 없다. */
+      expect(result.current.offer).toEqual(FREE_BOOK_RETIRED_OFFER);
+      expect(result.current.mayHaveAccount).toBe(false);
+      await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+      expect(fetchMock, "은퇴했는데 자격 조회를 보낸다").not.toHaveBeenCalled();
+      expect(result.current.offer).toEqual(FREE_BOOK_RETIRED_OFFER);
+    });
+  }
 });

@@ -1,9 +1,11 @@
 /**
- * 랜딩 가격·CTA 얼굴 — **import 가 없는 순수 모듈**.
+ * 랜딩 가격·CTA 얼굴 — **순수 모듈**(import 는 같은 순수 모듈 `freeBookOffered.ts` 하나뿐).
  *
  * `freeBook.ts` 는 supabase 클라이언트를 들고 있어 `node --test` 로 못 읽는다. 판정은
  * 브라우저 없이 재야 하므로 여기 둔다. `freeBook.ts` 가 재수출하니 호출부는 종전 그대로다.
  */
+
+import { FREE_BOOK_OFFERED } from './freeBookOffered.ts';
 
 export type LandingPriceFace = 'default' | 'pending' | 'used' | 'paid';
 
@@ -25,5 +27,7 @@ export type LandingPriceFace = 'default' | 'pending' | 'used' | 'paid';
  *    그렇게 흩어 놓은 결과가 이 버그다.
  */
 export function landingCtaFace(face: LandingPriceFace): 'free' | 'neutral' {
+  /* 🪦 [ADR-0072] 무료 한 권 은퇴 — 어떤 얼굴이 와도 무료를 말하지 않는다(`freeBookOffered.ts`). */
+  if (!FREE_BOOK_OFFERED) return 'neutral';
   return face === 'default' ? 'free' : 'neutral';
 }

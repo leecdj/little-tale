@@ -92,13 +92,15 @@
 - [ADR-0065](0065-the-payment-carries-its-source.md) — 결제가 자기 출처를 들고 다닌다(원장에 `funnel_source`, 확정 시 퍼널 축으로) · **F4 PII 가드 계약을 「인자 개수」에서 「무엇이 실리나」로 개정**(정규화 산출물만 허용·`toss-webhook`을 가드 대상에 편입) · `direct`를 허용 목록에 추가
 - [ADR-0066](0066-the-planner-writes-behind-a-second-gate.md) — 플래너는 **두 번째 관문** 뒤에서 쓴다(`is_admin_human()` = 이메일만, service_role 불통과) · SECURITY DEFINER 쓰기 함수 0개, **RLS 정책만**이 막는다 · `assert_admin()`이 자기 마이그레이션에서 금지한 「쓰기 함수 추가」를 피한 길
 - [ADR-0067](0067-a-parent-can-get-tonights-book-in-a-minute.md) — 부모는 1분 만에 오늘 밤 책을 받는다 · 입구 둘(A 부모 준비 · B 아이와 함께) · A는 무료 5장 뒤 결제
-- [ADR-0068](0068-one-free-book-per-account.md) — 계정 하나당 한 권은 끝까지 무료 · 권한은 서버가 쥐고 상한은 기본키가 강제한다 · 이용권 표 재사용 기각(환불 산식)
+- [ADR-0068](0068-one-free-book-per-account.md) — ~~계정 하나당 한 권은 끝까지 무료~~ → **ADR-0072가 대체**(2026-10-26)
 - [ADR-0069](0069-meta-pixel-behind-one-switch-with-a-seven-day-notice.md) — 메타 픽셀을 **스위치 하나**(픽셀·문구·링크·시행일) 뒤에 두고 처리방침은 7일 전 예고 후 시행 · 허용 목록으로 책 주소 차단 · 동의 배너 기각(A안)
 - [ADR-0070](0070-the-buyer-is-the-parent.md) — **피봇: 사는 사람은 부모다 · 파는 것은 「우리 아이 기질 리포트」 단건 · 자동화는 돈이 들어온 뒤**(편집장 결정 1-A·2-A·3-A, 2026-10-20). 구매자 아이→부모·가치 책→리포트(segment+value capture). 스모크+진짜 결제(9,900원)+24시간 손 납품, 통과선 사전 선언(결제 ≥3% 그린·<2% kill), 판정일 달력 고정. 동화책은 **동결**(광고 0·코드 0·운영비 ≈ 0, upsell로만 산다 — `⏳동화책-해동`). 생년월일시 수집 금지(L3 보존) · 「상위 n%」는 참여자 분포·한정 표기 · 진단 단어 금지. 근거 = `docs/superpowers/specs/2026-10-20-pivot-playbook.md`
 - [ADR-0071](0071-two-free-tests-lead-to-the-book.md) — **두 테스트(양육·아이 기질)는 무료 입구, 파는 것은 다시 아이가 만드는 동화책**(편집장 2026-10-21, ADR-0070 결정 1·3 개정). 기질 리포트 결제벽 제거 → 「아이와 동화 만들기」(`/?lp=k`) · 동화책 동결 해제 · 기본 랜딩 L7(한국어·영어 토글)로 복귀(L12, L10은 `?lp=e`로만). 판정 = 동화 만들기 누름 ÷ 열두 장면 끝(P1′)
+- [ADR-0072](0072-low-price-instead-of-a-free-book.md) — **무료 첫 권 대신 낮은 값 — 단권 6,900원 · 묶음 판매 중단**(편집장 2026-10-26). ADR-0068 대체 · ADR-0064 판매 부분 개정. 수령자 0명이라 되돌리기 가장 싼 때 · 유료 신호 > 무료 신호 · bebiew 5,900. 🔴 묶음은 스위치가 아니라 **판매 목록**으로 멈춘다(`spend-credit`·약관 이용권 조항이 스위치를 본다) · 묶음 환불 차감 단가는 9,900 동결(약관 숫자) · 무료 한 권은 서버(`FREE_BOOK_GRANTS_OPEN`)가 끊고 화면(`FREE_BOOK_OFFERED`)은 말하지 않는다 · 배포는 머지 직후 Edge 넷 먼저
 
 ## 대체된 결정 (superseded)
 
+- [ADR-0068](0068-one-free-book-per-account.md) — 계정 하나당 한 권은 끝까지 무료(권한은 서버, 상한은 기본키) → **ADR-0072가 대체**(무료 첫 권 은퇴 · 단권 6,900원). 살아남은 것: 표·RPC(지난 발급 기록) · 휴면 코드(스위치 뒤)
 - [ADR-0027](0027-child-absent-from-book-body.md) — 책 본문에 아이는 등장하지 않는다(저자성은 표지·공유·책장에서만) → **ADR-0062가 대체**(아이가 주인공이 된다 — 다만 2인칭 금지 셋은 0062가 이어받는다)
 - [ADR-0035](0035-preview-offer-is-an-object-not-a-bubble.md) — 미리보기 오퍼를 말풍선 → 열어보는 봉투로(탭이 곧 개봉·스킵은 약한 링크) → **ADR-0036이 대체**(탭·스킵 폐기, 편지는 부르지 않아도 온다). 살아남은 조항: 챗 크롬 제거(1-E 형태)·빛으로 진행률(3-A)·코랄 금지·티저 낭독 합성 시점(2-B)
 - [ADR-0001](0001-companion-single-structured-call.md) — 단일 structured 콜 → ADR-0002가 대체

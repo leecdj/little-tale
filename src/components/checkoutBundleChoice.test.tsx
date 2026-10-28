@@ -63,83 +63,42 @@ describe("결제 시트 — 1·3·5권 선택", () => {
     expect(dialog.textContent).not.toMatch(/3권|5권|싸게|29,700/);
   });
 
-  /* ── 플래그 ON ─────────────────────────────────────────── */
+  /* ── 플래그 ON (프로덕션) — 🪦 ADR-0072 묶음 판매 중단 ──────────────────────
+     프로덕션은 `VITE_BUNDLE=on` 이다(약관 이용권 조항·이용권 쓰기가 그 스위치를 본다 — 끄지 않는다).
+     그래도 **파는 목록이 단권 하나**라 고르기 보드가 안 뜨고, 단권 한 칸 화면이 깔끔하게 선다. */
 
-  it("기본 선택은 1권이다 — 비싼 쪽을 미리 골라 두지 않는다", async () => {
-    vi.resetModules();
-    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
-    vi.stubEnv("VITE_BUNDLE", "on");
-    await renderSheet();
-    const checked = (name: RegExp) =>
-      screen.getByRole("radio", { name }).getAttribute("aria-checked");
-    expect(checked(/1권/)).toBe("true");
-    expect(checked(/3권/)).toBe("false");
-    // [2026-10-10] 5권은 화면에서 뺐다(1권·3권만).
-    expect(screen.queryByRole("radio", { name: /5권/ })).toBeNull();
-  });
-
-  it("🔴 취소선 금액은 **단품가 × 권수**다 — 우리가 정한 정가가 아니다", async () => {
+  it("🔴 [ADR-0072] 플래그가 켜져 있어도 고르기 보드가 없다 — 한 칸짜리 «고르기»를 그리지 않는다", async () => {
     vi.resetModules();
     vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
     vi.stubEnv("VITE_BUNDLE", "on");
     const dialog = await renderSheet();
-    // 3권 = 9,900 × 3 = 29,700 — 단품가에서 파생된 수다.
-    // 🔴 여기에 상수를 박으면 작대기가 진짜 거짓이 된다(표시광고법 축).
-    // ⚠️ `₩`를 빼먹으면 렌더가 맞는데도 빨개진다(실제로 한 번 그랬다).
-    expect(dialog.textContent).toMatch(/₩29,700/);
+    expect(dialog.querySelectorAll('[role="radio"]')).toHaveLength(0);
+    expect(dialog.querySelector('[role="radiogroup"]')).toBeNull();
+    expect(dialog.textContent).not.toMatch(/3권|5권|싸게|23,700|34,500|7,900|29,700/);
   });
 
-  it("🔴 「할인」이라는 낱말이 화면에 없다", async () => {
+  it("🔴 [ADR-0072] 단권 ₩6,900 — 제목 줄 1회 + 결제 버튼 1회, 옛 값은 없다", async () => {
     vi.resetModules();
     vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
     vi.stubEnv("VITE_BUNDLE", "on");
     const dialog = await renderSheet();
-    expect(dialog.textContent).not.toMatch(/할인/);
-    expect(dialog.textContent).toMatch(/싸게/);
+    expect(screen.getByRole("button", { name: /₩6,900 결제하기/ })).toBeTruthy();
+    const count = (x: string) => (dialog.textContent ?? "").split(x).length - 1;
+    // 보드가 없으므로 제목 줄이 금액을 말하는 유일한 자리다(+ 결제 버튼).
+    expect(count("₩6,900")).toBe(2);
+    expect(dialog.textContent).not.toMatch(/9,900/);
   });
 
-  it("선택을 바꾸면 결제 버튼 금액이 따라온다", async () => {
-    vi.resetModules();
-    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
-    vi.stubEnv("VITE_BUNDLE", "on");
-    await renderSheet();
-    expect(screen.getByRole("button", { name: /₩9,900 결제하기/ })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("radio", { name: /3권/ }));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /₩23,700 결제하기/ })).toBeTruthy(),
-    );
-
-  });
-
-  it("🔴 한 화면에 같은 금액이 두 번 뜨지 않는다 — 제목 줄 금액은 선택 카드가 대신한다", async () => {
-    // 실측 2026-10-06: 선택지를 넣자 제목 줄의 ₩9,900 과 「동화책 1권」 카드의 ₩9,900 이
-    // 나란히 떴다. 중복은 「무엇의 값인가」를 흐린다 — 묶음이 켜지면 제목 줄은 금액을 안 말한다.
-    vi.resetModules();
-    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
-    vi.stubEnv("VITE_BUNDLE", "on");
-    const dialog = await renderSheet();
-    const count = (s: string) => (dialog.textContent ?? "").split(s).length - 1;
-    // 1권 카드 1회 + 결제 버튼 1회 = 2회. 제목 줄까지 세면 3회가 된다.
-    expect(count("₩9,900")).toBe(2);
-
-    fireEvent.click(screen.getByRole("radio", { name: /3권/ }));
-    await waitFor(() => {
-      const text = dialog.textContent ?? "";
-      expect(text).toMatch(/₩23,700 결제하기/);
-      // 9,900 은 **단품 칸에만** 남는다 — 작대기 금액은 29,700 이다(5권은 화면에서 뺐다).
-      expect(text.split("₩9,900").length - 1).toBe(1);
-    });
-  });
-
-  /* ── 권당 가격은 **시트에만** ──────────────────────────── */
-
-  it("권당 가격을 보여준다 — 결제 시트는 비교해도 되는 자리다", async () => {
-    vi.resetModules();
-    vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
-    vi.stubEnv("VITE_BUNDLE", "on");
-    const dialog = await renderSheet();
-    // 23,700 / 3 = 7,900 (5권은 화면에서 뺐다)
-    expect(dialog.textContent).toMatch(/7,900/);
+  it("🔴 [ADR-0072] 플래그 OFF 와 ON 이 같은 화면이다 — 판매 목록이 하나면 스위치가 화면을 바꾸지 않는다", async () => {
+    const textWith = async (flag: string) => {
+      vi.resetModules();
+      vi.stubEnv("VITE_CHAT_PAYWALL_Q3", "on");
+      vi.stubEnv("VITE_BUNDLE", flag);
+      const dialog = await renderSheet();
+      const t = (dialog.textContent ?? "").replace(/radix-:[^:]+:/g, "");
+      cleanup();
+      return t;
+    };
+    expect(await textWith("on")).toBe(await textWith("off"));
   });
 });

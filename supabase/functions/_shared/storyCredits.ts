@@ -14,7 +14,7 @@
  * 합계를 따로 저장하지 않는다 — 진실이 둘이 되면 어긋나는 날이 온다.
  */
 
-import { PRODUCTS, CREDIT_VALID_DAYS, type ProductKey } from "./pricing.ts";
+import { PRODUCTS, CREDIT_VALID_DAYS, BUNDLE_ERA_SINGLE_PRICE_KRW, type ProductKey } from "./pricing.ts";
 
 /** 이용권 한 덩어리 — `story_credit_lots` 한 행에 대응한다. */
 export interface CreditLot {
@@ -203,7 +203,8 @@ export function lotToCreate(
     // 🔴 환불 재료 둘을 **결제 시점에 박는다**(`story_credit_lots.order_total_krw`·`single_price_krw`).
     //    나중에 가격이 바뀌어도 그때 낸 돈과 그때의 단품가로 계산해야 약관과 어긋나지 않는다.
     orderTotalKrw: PRODUCTS[productKey].amount,
-    singlePriceKrw: PRODUCTS.single.amount,
+    // 🔴 [ADR-0072] 라이브 단권가(6,900)가 아니라 **묶음을 팔던 때의 단권가**(9,900) — 약관 제8조 ④ 의 숫자다.
+    singlePriceKrw: BUNDLE_ERA_SINGLE_PRICE_KRW,
     expiresAt: expiresAtFrom(paidAt),
   };
 }

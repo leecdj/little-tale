@@ -84,6 +84,7 @@ import { trackLatency, perfNow } from "@/lib/perfTrack";
 import { resolvePayGate } from "@/lib/payStepGate";
 import { useAuth } from "@/hooks/useAuth";
 import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
+import { FREE_BOOK_OFFERED } from "@/lib/freeBookOffered";
 import { useReopenKey } from "@/hooks/useReopenKey";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { preloadDecoded } from "@/lib/imageSwap";
@@ -2639,7 +2640,9 @@ const PreviewStory = () => {
    */
   const { offer: lockedFreeOffer } = useFreeBookOffer();
   const lockedFreeFace: 'none' | 'login' | 'free' =
-    authLoading ? 'none'
+    /* 🪦 [ADR-0072] 무료 한 권 은퇴 — 잠긴 화면은 늘 값을 말한다(「○○의 전체 동화책 받기 · ₩…」). */
+    !FREE_BOOK_OFFERED ? 'none'
+    : authLoading ? 'none'
     : !isLoggedIn ? 'login'
     : (typeof lockedFreeOffer === 'object' && lockedFreeOffer.eligible === true) ? 'free'
     : 'none';

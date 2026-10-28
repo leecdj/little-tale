@@ -80,8 +80,9 @@ const FAQ_KO: { q: string; a: string }[] = [
       /* 🔴 [2026-10-15 편집장 판정 ⑷-A] **큰 약속이 먼저 온다.** 종전은 「앞부분 N장까지
          무료 → 한 권은 끝까지 무료」 순서라 범위 둘을 이어 말했고, 「N장만 무료」로 읽힐
          여지가 있었다(검수 지적). 사실관계는 그때도 맞았다 — 고친 것은 **읽히는 순서**다. */
-      ? `첫 권은 끝까지 무료로 열려요. 만드는 동안에는 앞부분 ${FREE_PREVIEW_PAGES}장까지 보여요(아이가 직접 만들기는 대화 앞부분까지). 다음 책부터 ${DIGITAL_PRICE_LABEL}이에요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`
-      : `첫 권은 끝까지 무료로 열려요. 만드는 동안에는 앞부분 ${FREE_PREVIEW_PAGES}장까지 보여요. 다음 책부터 ${DIGITAL_PRICE_LABEL}이에요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`,
+      /* 🪦 [2026-10-26 · ADR-0072] 무료 한 권 은퇴 — 무료는 다시 «앞부분»뿐이다. 값을 먼저 말한다. */
+      ? `한 권에 ${DIGITAL_PRICE_LABEL}이에요. 만드는 동안 앞부분 ${FREE_PREVIEW_PAGES}장까지는 무료로 볼 수 있어요(아이가 직접 만들기는 대화 앞부분까지). 구독이 아니라 한 권씩 사요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`
+      : `한 권에 ${DIGITAL_PRICE_LABEL}이에요. 만드는 동안 앞부분 ${FREE_PREVIEW_PAGES}장까지는 무료로 볼 수 있어요. 구독이 아니라 한 권씩 사요. 읽어주기·책장 보관·대화 카드까지 다 쓸 수 있어요.`,
   },
   /* [2026-10-26 채택판 S5-12·S5-14·S5-15] 질문은 부모 입말로, 답의 버튼 이름은 랜딩 버튼과 같게. */
   { q: '몇 살 아이에게 가장 잘 맞나요?', a: '아이가 직접 만들면 4~8세에게 가장 잘 맞아요. 부모님이 만들어 읽어 주면 더 어린 아이도 즐길 수 있어요. 영어를 고르면 대화부터 책까지 쉬운 영어로 나와요.' },
@@ -103,7 +104,8 @@ const FAQ_KO_ENGLISH: { q: string; a: string }[] = [
 const FAQ_EN: { q: string; a: string }[] = [
   /* 🔴 위 한국어 FAQ 와 같은 이유(ADR-0068). */
   /* 🔴 한국어와 **같은 순서**로 둔다(판정 ⑷-A) — 한쪽만 고치면 두 벌이 갈린다. */
-  { q: 'What is free, and when do I pay?', a: `Your first book opens to the end at no cost. While you make it, you see the first ${FREE_PREVIEW_PAGES} pages — from the next one it's ${DIGITAL_PRICE_LABEL}. Read-aloud, saving to your library and the heart questions are all included.` },
+  /* 🪦 ADR-0072 — 무료 한 권 은퇴(한국어 FAQ 와 같은 순서). */
+  { q: 'What is free, and when do I pay?', a: `Each book is ${DIGITAL_PRICE_LABEL}. While you make it, the first ${FREE_PREVIEW_PAGES} pages are free to see. No subscription — you buy one book at a time. Read-aloud, saving to your library and the heart questions are all included.` },
   { q: 'What ages is it for?', a: 'Ages 4–8 when kids make it themselves. Younger kids enjoy it when a parent makes it and reads it aloud. In English, the chat and the book are in easy English.' },
   { q: 'How long does it take?', a: '“Get it now” takes about a minute; “Your child makes it” about 15 minutes. If you stop midway, it’s saved in your library.' },
   { q: 'Is my child’s information safe?', a: 'A photo is used only to draw the hero and is deleted once the picture is made. Your books are visible only to you and people you send the link to. We don’t use ad trackers.' },

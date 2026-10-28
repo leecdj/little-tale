@@ -39,7 +39,7 @@ export const SEO_PAGES: readonly SeoPage[] = [
     lang: 'ko',
     /* [2026-10-21 벤치마크 회신 E1-A] 검색 문구도 랜딩 한 줄과 같게 — «영어 동화책»은 `/en` 과 L10(`?lp=e`)의 몫. */
     title: '리틀테일 · 아이가 직접 만드는, 내 아이만의 동화책',
-    description: '주인공도 이야기도 아이가 골라요. 용기·배려·나눔이 담긴 4~8세 맞춤 동화책, 한국어로도 영어로도. 1분 맛보기부터, 첫 권은 끝까지 무료예요.',
+    description: '주인공도 이야기도 아이가 골라요. 용기·배려·나눔이 담긴 4~8세 맞춤 동화책, 한국어로도 영어로도. 1분 맛보기부터, 미리보기는 무료예요.',
     hreflang: true,
     jsonLd: true,
   },
@@ -48,7 +48,7 @@ export const SEO_PAGES: readonly SeoPage[] = [
     file: 'en/index.html',
     lang: 'en',
     title: 'Little Tale · English picture books your child creates',
-    description: 'Your child picks what happens next, and a personalized English storybook comes to life. Ages 4 to 8. First book free.',
+    description: 'Your child picks what happens next, and a personalized English storybook comes to life. Ages 4 to 8. Free preview.',
     hreflang: true,
     jsonLd: true,
   },
@@ -61,12 +61,14 @@ export const SEO_PAGES: readonly SeoPage[] = [
     description: '주도권, 마음 대화, 감정 공감으로 보는 엄마의 대화 습관. 이미 잘하고 있는 것과, 오늘 밤 아이에게 물어볼 질문을 알려 드려요.',
   },
   {
-    /* 화면에 있는 것만 적는다 — 「1분/15분 차이」는 이 화면에 없다. 「첫 권 끝까지 무료」는 2026-10-21부터 화면에 있다(ADR-0068). */
+    /* 화면에 있는 것만 적는다 — 「1분/15분 차이」는 이 화면에 없다.
+       🪦 [2026-10-26 · ADR-0072] 무료 한 권 은퇴 · 단권 6,900. ⚠️ 이 파일은 import 를 못 하므로(머리 주석) 금액이 리터럴이다 —
+       `seoPages.test.ts` 가 `checkoutProduct.ts` 의 가격과 대조한다. 가격을 바꾸면 여기도 같이. */
     path: '/product',
     file: 'product/index.html',
     lang: 'ko',
     title: '이용 안내 · 가격과 환불 · 리틀테일',
-    description: '첫 권은 끝까지 무료, 다음 책부터 한 권 ₩9,900(부가세 포함). 받는 것(본문 10장·삽화 10장·낭독·공유·책장 보관), 제공 시점, 환불 기준을 안내해요.',
+    description: '앞부분은 무료로 보고, 동화책은 한 권 ₩6,900(부가세 포함). 받는 것(본문 10장·삽화 10장·낭독·공유·책장 보관), 제공 시점, 환불 기준을 안내해요.',
   },
   {
     path: '/terms',

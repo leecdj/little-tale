@@ -30,8 +30,10 @@ import { CheckoutValueStack } from "./CheckoutValueStack";
 import {
   DIGITAL_PRICE_LABEL,
   CHAT_PAYWALL_FREE_PRICE_LINE,
+  CHAT_PAYWALL_PRICE_LINE,
   CHAT_PAYWALL_FREE_CTA,
 } from "@/lib/checkoutProduct";
+import { FREE_BOOK_OFFERED } from "@/lib/freeBookOffered";
 import { useFreeBookOffer } from "@/hooks/useFreeBookOffer";
 import { CHAT_PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { RefundNotice } from "./TermsConsent";
@@ -130,7 +132,8 @@ export const ChatPaywall = ({
      (위 머리 주석). `'loading'`·`'unavailable'` 은 둘 다 거짓이다: 모르는 것을 무료로 접으면
      바로 다음 화면(결제 시트)에서 거짓이 된다. */
   const { offer: freeOffer } = useFreeBookOffer();
-  const freeEligible = typeof freeOffer === "object" && freeOffer.eligible === true;
+  /* 🪦 [ADR-0072] 무료 한 권 은퇴 — 서버 답이 무엇이든 결제 문구다(두 겹: 훅도 retired 를 준다). */
+  const freeEligible = FREE_BOOK_OFFERED && typeof freeOffer === "object" && freeOffer.eligible === true;
 
   return (
     /**
@@ -264,7 +267,8 @@ export const ChatPaywall = ({
               화면이 쥐면 문구를 고칠 때마다 JSX 를 건드려야 하고, NBSP 가 어느 항목에
               속하는지가 두 파일로 갈린다. */}
           <p className="mb-2 text-center text-xs font-semibold text-foreground break-keep">
-            {CHAT_PAYWALL_FREE_PRICE_LINE}
+            {/* 🪦 [ADR-0072] 무료 한 권 은퇴 — 낙관적 무료 약속 대신 값과 「한 번 결제로 끝」. */}
+            {FREE_BOOK_OFFERED ? CHAT_PAYWALL_FREE_PRICE_LINE : CHAT_PAYWALL_PRICE_LINE}
           </p>
           <button
             type="button"

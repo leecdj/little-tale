@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchFreeBookOffer, type FreeBookState } from '@/lib/freeBook';
+import { FREE_BOOK_OFFERED, FREE_BOOK_RETIRED_OFFER } from '@/lib/freeBookOffered';
 import { storedAccountHint } from '@/lib/storedAccountHint';
 
 /**
@@ -31,7 +32,8 @@ export const FREE_BOOK_PENDING_CAP_MS = 4000;
 
 export function useFreeBookOffer(): { offer: FreeBookState; refresh: () => void; mayHaveAccount: boolean } {
   const { user, isAnonymous, loading: authLoading } = useAuth();
-  const [offer, setOffer] = useState<FreeBookState>('loading');
+  /* 🪦 [ADR-0072] 스위치가 꺼져 있으면 **처음부터 답이 와 있다**(「자격 없음 · retired」) — 기다림도, 서버 호출도 없다. */
+  const [offer, setOffer] = useState<FreeBookState>(() => (FREE_BOOK_OFFERED ? 'loading' : FREE_BOOK_RETIRED_OFFER));
   const [nonce, setNonce] = useState(0);
   const [capped, setCapped] = useState(false);
 
@@ -67,6 +69,10 @@ export function useFreeBookOffer(): { offer: FreeBookState; refresh: () => void;
   const answeredFor = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!FREE_BOOK_OFFERED) {
+      setOffer(FREE_BOOK_RETIRED_OFFER);
+      return;
+    }
     if (authLoading) {
       setOffer('loading');
       return;
@@ -103,6 +109,6 @@ export function useFreeBookOffer(): { offer: FreeBookState; refresh: () => void;
      🔴 힌트는 **`authLoading` 가지에만** 먹인다. 세션이 풀린 뒤에는 `user` 가 진실이고,
         힌트가 틀렸더라도(마운트 뒤 로그인) 그 즉시 올바른 답으로 돌아온다. */
   const mayHaveAccount =
-    !capped && (authLoading ? storedHint !== false : (!!user && !isAnonymous));
+    FREE_BOOK_OFFERED && !capped && (authLoading ? storedHint !== false : (!!user && !isAnonymous));
   return { offer, refresh, mayHaveAccount };
 }

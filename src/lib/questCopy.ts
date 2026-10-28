@@ -28,7 +28,8 @@ export const QUEST_COPY = {
     /* 🔴 [2026-10-15 편집장] 라벨도 무료를 말한다. [2026-10-12] 빠름(1분)보다 얻는 것.
        ⚠️ **라벨은 얼굴을 탄다** — 돌아온 부모(`used`·`paid`)에게 「첫 권 무료」는 거짓이다.
           캡션에서 이미 같은 함정을 한 번 밟았다(판정 ⑴B 의 그림자). */
-    cta: '첫 권 무료로 만들기',
+    /* 🪦 [2026-10-26 · ADR-0072] 무료 한 권 은퇴 — 이 «처음 온 부모» 얼굴은 이제 안 뜬다(`landingPriceFace` 가 늘 `paid`). 그래도 무료를 약속하지 않게 누구에게나 참인 문구로 맞췄다. */
+    cta: '우리 아이 동화 만들기',
     /** 돌아온 부모 — 종전 라벨 그대로(누구에게나 참). */
     ctaUsed: '우리 아이 동화 만들기',
     ctaTogether: '아이와 함께 만들기 · 15분',
@@ -50,7 +51,7 @@ export const QUEST_COPY = {
        가격 절에도 「끝까지」가 있지만 그건 스크롤해야 보인다. */
     /* 🔴 [2026-10-15 편집장 3차] 라벨이 「첫 권 **무료**로 만들기」라 캡션은 **무료를 반복하지
        않는다** — 한 버튼에서 같은 말이 두 번이었다. 캡션이 맡는 것은 **범위**다. */
-    ctaSub: '끝까지 다 열려요 · 카드 등록 없이',
+    ctaSub: '미리보기 무료 · 카드 등록 없이', // 🪦 ADR-0072
     /** 돌아온 부모(used·paid) — 「미리보기 무료」는 **누구에게나 참**이라 그대로 쓴다.
         (꼬리는 위와 맞춘다 — 같은 자리에서 한쪽만 「시작」이 붙어 있을 이유가 없다.) */
     ctaSubUsed: '미리보기 무료 · 카드 등록 없이',
@@ -96,8 +97,9 @@ export const QUEST_COPY = {
        ⚠️ 남는 한 자리: 비로그인(`default`)으로 보는 **이미 쓴** 부모. 그 사람에게는 거짓인데,
           종전 문구(「한 권은 끝까지 무료」)도 **똑같이 거짓**이었다 — 새로 생긴 거짓이 아니다.
        🔴 결제 시트(`checkoutProduct.ts`)의 금칙은 **그대로 둔다** — 거기는 아직 판정 전이다. */
-    priceTitle: ['첫 권은', '끝까지 무료예요'],
-    priceBody: (p: string) => `다음 책부터 ${p}이에요.`,
+    /* 🪦 [2026-10-26 · ADR-0072] 무료 한 권 은퇴 — 이 «처음 온 부모» 얼굴은 이제 안 뜬다(`landingPriceFace` 가 늘 `paid`). 그래도 무료를 약속하지 않게 누구에게나 참인 문구로 맞췄다. */
+    priceTitle: ['필요할 때', '한 권씩이에요'],
+    priceBody: (p: string) => `한 권에 ${p}이에요.`,
     /**
      * 🔴 [2026-10-15 · T5] **무료 한 권을 이미 쓴 부모**에게는 위 두 줄이 **거짓**이다.
      *
@@ -162,7 +164,7 @@ export const QUEST_COPY = {
     heroTitle: ['Instead of nagging,', 'tell it in a story starring your child'],
     heroTitleT2: ['Instead of nagging,', 'tell it in a story starring your child'],
     heroBody: [] as string[],
-    cta: 'Make your first book free',
+    cta: 'Make my child’s story', // 🪦 ADR-0072
     ctaUsed: 'Make my child’s story',
     ctaTogether: 'Make it together · 15 min',
     waysTitle: ['Two ways', 'to make it'],
@@ -172,7 +174,7 @@ export const QUEST_COPY = {
     waysPick: ['Be brave and go in', 'Go together with the bunny'],
     ctaQuickSub: 'You make it, read it tonight',
     ctaTogetherSub: 'Your child picks and builds it',
-    ctaSub: 'Every page opens · No card needed',
+    ctaSub: 'Free preview · No card needed', // 🪦 ADR-0072
     ctaSubUsed: 'Free preview · No card needed',
     probTitle: ['Telling kids what to do', 'rarely works, right?'],
     probAsk: 'Share with your little brother.',
@@ -198,8 +200,9 @@ export const QUEST_COPY = {
     samplesSub: 'Tap a cover to flip through',
     otherLangSample: 'Also available in Korean',
     /* 🔴 위 한국어 절과 같은 이유(ADR-0068) — 영어 랜딩도 첫 권은 끝까지 무료다. */
-    priceTitle: ['Your first book', 'is free to the end'],
-    priceBody: (p: string) => `From the next one, it’s ${p}.`,
+    /* 🪦 ADR-0072 — 무료 한 권 은퇴(한국어 절과 같다). */
+    priceTitle: ['Whenever you need one,', 'one book at a time'],
+    priceBody: (p: string) => `It’s ${p} a book.`,
     /** 위 한국어 절과 같은 이유(T5) — 이미 받은 부모에게는 값을 먼저 말한다. */
     priceTitleUsed: ['You’ve had', 'your free book'],
     priceBodyUsed: (p: string) => `From this one, it’s ${p}.`,
@@ -294,7 +297,7 @@ export const QUEST_COPY_KO_DIRECT = {
   ctaTogetherTime: '15분',
   ctaTogetherSub: '갈림길마다 아이가 골라요',
   /** [L15 · G4-A] 버튼 밑 한 줄 — 옛 «첫 권은 끝까지 무료» 칸을 여기로 합쳤다. 돌아온 부모(used·paid)에겐 «미리보기 무료»(누구에게나 참). */
-  freeLine: '첫 권은 끝까지 무료 · 카드 등록 없이',
+  freeLine: '미리보기 무료 · 카드 등록 없이', // 🪦 ADR-0072 — 얼굴이 늘 neutral 이라 freeLineUsed 와 같은 문구
   freeLineUsed: '미리보기 무료 · 카드 등록 없이',
   /** [L15 · G1-A] 살아 있는 시연 칸(L11 부품 재사용) — 정지 동굴 카드를 대신한다. */
   /** [L16 · K1-A] 두 번째 칸 — 카드 한 장(`StoryCardDemo`). */
@@ -322,7 +325,7 @@ export const QUEST_COPY_EN_DIRECT: typeof QUEST_COPY_KO_DIRECT = {
   ctaTogether: 'Make it together',
   ctaTogetherTime: '15 min',
   ctaTogetherSub: 'Your child chooses at every turn',
-  freeLine: 'First book free to the end · No card needed',
+  freeLine: 'Free preview · No card needed', // 🪦 ADR-0072
   freeLineUsed: 'Free preview · No card needed',
   storyTitle: ['Your child chooses,', 'and the story is made'],
   storyLead: 'For 15 minutes, Milly asks and your child picks a picture.',
@@ -369,7 +372,7 @@ export const QUEST_COPY_KO_ENGLISH = {
         편집장이 **뒤집었다.** 되돌릴 일이 생기면 그 줄이 아니라 이 줄을 되돌린다.
      ⚠️ `ctaUsed`(돌아온 부모)는 **안 건드렸다** — 편집장이 지목한 것은 「첫 권 무료로…」 하나다.
         둘의 말투가 갈리는 것이 신경 쓰이면 판정 한마디로 같이 맞춘다. */
-  cta: '첫 권 무료로 만들기',
+  cta: '우리 아이 영어 동화 만들기', // 🪦 ADR-0072 — ctaUsed 와 같다
   ctaUsed: '우리 아이 영어 동화 만들기',
   ctaQuickSub: '부모님이 만들어 오늘 밤 영어로 읽어요',
   samplesTitle: '완성된 영어 동화 예시',

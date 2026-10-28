@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { resolveOwnedStoryId } from "../_shared/storyOwnership.ts";
-import { resolveProduct } from "../_shared/pricing.ts";
+import { resolveProduct, isSellableProduct } from "../_shared/pricing.ts";
 import { creditsForProduct } from "../_shared/storyCredits.ts";
 import { isBundleEnabledServer } from "../_shared/bundleGate.ts";
 // 공유 귀속 — 토큰 형식 검증만 재사용한다(비밀은 저장하지 않고 share id로 바꾼다).
@@ -78,6 +78,15 @@ serve(async (req) => {
     const product = resolveProduct(body.productKey ?? "single");
     if (!product) {
       return errorResponse("unknown product", 400);
+    }
+    /**
+     * 🔴 [2026-10-26 · ADR-0072] **판매 중단 상품은 새 주문을 받지 않는다** — 묶음 스위치와 **무관하게**.
+     *    `BUNDLE_ENABLED` 는 켠 채 둔다(`spend-credit` 이 같은 스위치를 봐서, 끄면 이미 산 이용권을 못 쓴다).
+     *    그래서 이 줄이 아래 스위치 검사보다 **먼저** 와야 한다 — 뒤에 두면 스위치가 켜진 동안 묶음이 팔린다.
+     *    410 = 「있었지만 이제 없다」. 지난 주문의 승인·이용권·환불은 이 함수를 지나지 않는다.
+     */
+    if (!isSellableProduct(product.key)) {
+      return errorResponse("bundle_retired", 410, { code: "bundle_retired" });
     }
     /**
      * 🔴 **서버가 직접 막는다.** 프런트 플래그(`VITE_BUNDLE`)는 빌드 시점 값이라
@@ -293,7 +302,7 @@ serve(async (req) => {
       .insert({
         story_id: owned.storyId,
         user_id: user.id,
-        // 🔴 금액은 **상품 카탈로그**에서 온다(단품 9,900 / 3권 23,700 / 5권 34,500).
+        // 🔴 금액은 **상품 카탈로그**에서 온다(`pricing.ts` — 단품만 판다, ADR-0072).
         //    클라이언트가 보낸 금액은 절대 쓰지 않는다 — 1원 결제로 책을 여는 길이 된다.
         amount: product.amount,
         funnel_source: funnelSource,

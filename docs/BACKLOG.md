@@ -119,6 +119,11 @@
 
 ### 💳 결제·계정 (런칭 게이트)
 
+- [x] **[가격] 한 권 ₩6,900 · 무료 첫 권 은퇴 · 묶음 판매 중단 — 2026-10-26 편집장 결정(ADR-0072, ADR-0068 대체)** — 무료 대신 낮은 값(결제 신호 > 무료 신호, 받은 손님 0명이라 되돌리기 가장 싼 때). 스위치 `FREE_BOOK_OFFERED`(프런트)·`FREE_BOOK_GRANTS_OPEN`(서버) = false, `create-payment-order` 가 bundle3/5 를 410 으로 끊음. `BUNDLE_ENABLED`·`VITE_BUNDLE` 은 **켠 채 둔다** — `spend-credit` 이 같은 스위치라 끄면 이미 산 이용권이 죽는다. 🔴 머지 직후 Edge 4개(create-payment-order·confirm-payment·toss-webhook·claim-free-book) 배포 + curl 실측 — 늦으면 화면 6,900·청구 9,900. `[확인법]` `grep -c "single: { amount: 6900" supabase/functions/_shared/pricing.ts` 가 1 (M)
+- [ ] **[정리] 무료 첫 권 휴면 코드·묶음 고르기 보드 걷기** — 스위치 뒤에 살아 있다(`FREE_BOOK_*` 상수·claim 경로·CheckoutSheet 보드). 되살릴 일이 없다고 확정되면 한 번에. (S)
+- [ ] **[가격] 리포트 상품(`report`) 9,900 재가격** — 지금 안 팔지만(ADR-0071) 카탈로그에 9,900 으로 남았다. 다시 팔 때 같이 정한다. (S)
+- [ ] **[가격] 묶음을 다시 열면** — `BUNDLE_ERA_SINGLE_PRICE_KRW`(9,900 동결)·약관 제8조 ④ 숫자·`SELLABLE_CHECKOUT_PRODUCTS` 를 같은 커밋에서. (S)
+
 
 
 ### 📈 전환·품질

@@ -14,6 +14,7 @@ import { MemoryRouter } from "react-router-dom";
 import { CheckoutSheet } from "./CheckoutSheet";
 import { PRIMARY } from "@/components/ui/button";
 import {
+  DIGITAL_PRICE_LABEL,
   FREE_BOOK_CTA,
   FREE_BOOK_OFFER_LINE,
   FREE_BOOK_UNAVAILABLE_LINE,
@@ -30,6 +31,16 @@ import {
  *    `waitFor` 의 1초 기본 타임아웃이 먼저 터진** 우연이었다(검수 지적 — 실측으로 확인됐다).
  *    그 지연이 줄거나 `waitFor` 가 늘면 세 케이스가 조용히 초록이 된다.
  */
+/**
+ * 🪦 [2026-10-26 · ADR-0072] 무료 한 권은 은퇴했다(`FREE_BOOK_OFFERED === false`). 이 파일은 **휴면 경로**를 잰다 —
+ * 스위치를 다시 켜는 날 무료 분기가 그대로 동작해야 한다. 그래서 스위치를 **켠 채로** 띄운다.
+ * 꺼짐(실제) 계약 = `freeBookRetired.test.tsx`.
+ */
+vi.mock("@/lib/freeBookOffered", async (orig) => ({
+  ...(await orig<typeof import("@/lib/freeBookOffered")>()),
+  FREE_BOOK_OFFERED: true,
+}));
+
 const trackFunnel = vi.fn();
 vi.mock("@/lib/funnelClient", () => ({ trackFunnel: (...a: unknown[]) => trackFunnel(...a) }));
 
@@ -127,7 +138,7 @@ describe("결제 시트 · 무료 한 권 (ADR-0068)", () => {
     ).toBe(true);
     /* 🔴 가격 라벨이 안내 줄 안에 **들어 있어야** 한다 — 「다음 책부터」만 남고 금액이 빠지면
        부모가 다음 책 값을 모르는 채 무료를 받는다(그 상태로 떠나면 재구매를 판정할 수 없다). */
-    expect(FREE_BOOK_OFFER_LINE).toContain("9,900");
+    expect(FREE_BOOK_OFFER_LINE).toContain(DIGITAL_PRICE_LABEL);
   });
 
   it("🔴 무료 칸이 떠 있으면 결제 버튼이 주 버튼(hero)을 양보한다 — 공짜로 열 수 있는 부모를 끌어당기지 않는다", async () => {

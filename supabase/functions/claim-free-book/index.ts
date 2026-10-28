@@ -4,9 +4,14 @@ import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { isInternalRequest } from "../_shared/internalAccounts.ts";
+import { FREE_BOOK_GRANTS_OPEN } from "../_shared/pricing.ts";
 
 /**
  * claim-free-book — 「계정당 한 권은 끝까지 무료」의 발급 창구. (편집장 결정 A, 2026-10-13)
+ *
+ * 🪦 **[2026-10-26 · ADR-0072] 무료 한 권은 은퇴했다** — `FREE_BOOK_GRANTS_OPEN === false`.
+ *    조회는 `{eligible:false, reason:"retired"}`(200), 발급은 410 `free_book_retired` 다. DB 를 부르지 않는다.
+ *    이미 받은 책은 그대로 열려 있다(이 함수는 열린 책을 닫지 않는다). 아래 본문은 스위치를 다시 켤 때의 경로다.
  *
  * ## 구조는 spend-credit 과 같다 — 일부러 같게 둔다
  * 책을 여는 경로가 이제 셋이다(결제 승인 · 이용권 차감 · 무료 권한). 셋이 서로 다른 모양이면
@@ -69,6 +74,17 @@ serve(async (req) => {
       // 아래에서 분기 — 본문 없는 GET 류 호출은 «자격 조회»로 받는다
     }
     const storyId = typeof body.storyId === "string" ? body.storyId.trim() : "";
+
+    /**
+     * 🔴 [ADR-0072] 은퇴 — **서버가 권위다.** 화면이 무료를 안 말해도, 옛 번들·직접 호출이 여기로 올 수 있다.
+     *    조회는 「자격 없음」으로 답한다(오류가 아니다 — 옛 화면이 결제 화면을 그리게). 발급은 410 으로 끊는다.
+     *    ⚠️ `reason` 을 `already_granted`·`has_paid_book` 로 위장하지 않는다 — 계측(`second_book_paywall`)이
+     *       그 둘을 「무료를 이미 쓴 사람」으로 센다.
+     */
+    if (!FREE_BOOK_GRANTS_OPEN) {
+      if (!storyId) return successResponse({ eligible: false, reason: "retired", storyId: null });
+      return errorResponse("free_book_retired", 410, { code: "free_book_retired" });
+    }
 
     /**
      * storyId 가 없으면 **조회**다 — 화면이 「무료로 보기」를 띄울지 묻는 자리.
