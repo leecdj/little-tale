@@ -2,6 +2,8 @@
 
 **An AI picture-book service where a 4–8-year-old child co-writes their own storybook by chatting with an AI companion.** Live in Korea at [littletale.co.kr](https://littletale.co.kr), with paid checkout (Toss Payments).
 
+Case study (problem, decisions, results): [jueun-lee-portfolio.vercel.app/work/little-tale.html](https://jueun-lee-portfolio.vercel.app/work/little-tale.html) · Author: [Jueun Lee](https://jueun-lee-portfolio.vercel.app)
+
 Built by one person, mostly through Claude Code, between March and October 2026. It started from a Lovable template (the first 155 commits are from Lovable's bot) and grew into a full product with payments, server-side paywall, child-safety rules and an evaluation harness.
 
 > This is a public copy of a private working repository. History is real (5,300+ commits). Personal data (home address, personal phone, other people's emails) and keys were removed from every commit with `git filter-repo`; placeholders such as `[비공개 주소]`, `person1@example.com`, `your-project-ref` and `REDACTED_*` mark those spots. Most docs and commit messages are in Korean.
