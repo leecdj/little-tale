@@ -2,6 +2,8 @@
 
 **An AI picture-book service where a 4–8-year-old child co-writes their own storybook by chatting with an AI companion.** Live in Korea at [littletale.co.kr](https://littletale.co.kr), with paid checkout (Toss Payments).
 
+**It failed as a business.** I built for months before checking whether strangers wanted it and would pay; I also built it partly to learn full-stack development. The lesson I carry into client work: check demand first, then build.
+
 Case study (problem, decisions, results): [jueun-lee-portfolio.vercel.app/work/little-tale.html](https://jueun-lee-portfolio.vercel.app/work/little-tale.html) · Author: [Jueun Lee](https://jueun-lee-portfolio.vercel.app)
 
 Built by one person, mostly through Claude Code, between March and October 2026. It started from a Lovable template (the first 155 commits are from Lovable's bot) and grew into a full product with payments, server-side paywall, child-safety rules and an evaluation harness.
