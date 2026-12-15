@@ -292,6 +292,8 @@ CI는 계속 초록이다(CI env에 플래그가 없으니까) — 즉 켠 뒤�
 
 경로 = `/private/tmp/claude-501/-Users-jueunlee-dev-wonder-words-ai/c8e5874d-e183-445c-9972-d757000df9c8/scratchpad/wt-ignite/docs/superpowers/plans/rehearsal-shots/`
 
+> 공개 사본 메모: `on-04-product.png` · `on-05-storystudio-new-redirect.png` · `off-03-product.png` · `off-04-storystudio-new-redirect.png` 는 화면 아래 사업자 정보(주소 · 전화 등)가 찍혀 있어 공개 저장소에서 뺐습니다. 아래 표의 설명만 남깁니다.
+
 | 파일 | 무엇 |
 |---|---|
 | `on-01-terms-top.png` | ON `/terms` 머리 — `시행일: PENDING_IGNITION_DATE` |
