@@ -8,6 +8,9 @@ const src = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8")
 
 test("문의 주소는 사업자 정보 단일 소스를 따른다 (복제 금지)", () => {
   assert.equal(SUPPORT_EMAIL, BUSINESS_INFO.email);
+});
+
+test("문의 주소가 주소 형식이다", { skip: !BUSINESS_INFO.email && "VITE_BUSINESS_EMAIL not set (public copy keeps it out of git)" }, () => {
   assert.ok(SUPPORT_EMAIL.includes("@"), "주소 형식이 아니다");
 });
 

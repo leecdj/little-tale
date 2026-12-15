@@ -15,11 +15,11 @@ test("운영자 계정은 편집장이 지정한 셋이다 — 본인 · 폰 카
 });
 
 test("JWT의 email을 읽는다 — 대소문자 무시", () => {
-  assert.equal(emailFromAuthHeader(`Bearer ${jwt({ email: "[비공개 메일]" })}`), "[비공개 메일]");
+  assert.equal(emailFromAuthHeader(`Bearer ${jwt({ email: "Person6@Example.com" })}`), "person6@example.com");
 });
 
 test("운영자 요청만 internal — 다른 사용자·익명·헤더 없음·깨진 토큰은 센다", () => {
-  assert.equal(isInternalRequest(req(`Bearer ${jwt({ email: "[비공개 메일]", sub: "u1" })}`)), true);
+  assert.equal(isInternalRequest(req(`Bearer ${jwt({ email: "person6@example.com", sub: "u1" })}`)), true);
   assert.equal(isInternalRequest(req(`Bearer ${jwt({ email: "parent@example.com" })}`)), false);
   assert.equal(isInternalRequest(req(`Bearer ${jwt({ role: "anon" })}`)), false, "익명 세션(email 없음)은 센다");
   assert.equal(isInternalRequest(req()), false);

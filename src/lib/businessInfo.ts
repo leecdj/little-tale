@@ -14,8 +14,9 @@
  * 읽으므로 순환이 TDZ 오류로 터진다 — 값이 컴포넌트에 얹혀 있던 게 원인이라
  * 값을 컴포넌트 밖으로 내렸다.
  */
-// Public copy: the street address and phone number come from env (VITE_BUSINESS_ADDRESS,
-// VITE_BUSINESS_PHONE) so they never live in git. The deployed site sets them.
+// Public copy: the street address, phone number and contact email come from env
+// (VITE_BUSINESS_ADDRESS, VITE_BUSINESS_PHONE, VITE_BUSINESS_EMAIL) so they never live in git.
+// The deployed site sets them.
 export const BUSINESS_INFO = {
   companyName: "리필(Refeel)",
   representative: "이주은",
@@ -38,7 +39,7 @@ export const BUSINESS_INFO = {
    *    0505 안심번호 개통 시 이 값만 교체하면 된다(표기 경로는 Footer 하나).
    */
   phone: import.meta.env?.VITE_BUSINESS_PHONE ?? "",
-  email: "[비공개 메일]", // 문의처 — 약관 제12조와 같은 값
+  email: import.meta.env?.VITE_BUSINESS_EMAIL ?? "", // 문의처 — 약관 제12조와 같은 값
   /**
    * 카카오톡 채널 홈 — 2026-08-05 개설("Little Tale (리틀테일)"), 비즈니스 채널 인증 심사 중.
    * 1:1 채팅 진입은 `/chat`을 붙인 딥링크 — 파생은 `lib/support.ts`가 한다(여기 복제 금지).
