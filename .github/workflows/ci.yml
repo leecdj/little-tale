@@ -47,6 +47,9 @@ jobs:
         run: npm run typecheck
       - name: docs-lint
         run: npm run docs-lint
+      # Production build (vite + SSR prerender) — the same command the host runs.
+      - name: Build
+        run: npm run build
       # 🔴 로컬 pre-push 훅(review_gate)의 **백스톱**이다 — `git push --no-verify` 한 번이면
       #    그 훅은 흔적 없이 통째로 우회된다(2026-08-14 reviewer [경고]). 같은 판정을 서버에서
       #    한 번 더 돌려, 우회한 PR이 **여기서 빨갛게** 되게 한다.

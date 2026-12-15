@@ -25,7 +25,7 @@
 
 - [ ] **Step 0.1:**
 ```bash
-cd /Users/jueunlee/Desktop/wonder-words-ai && git checkout main && git pull && git checkout -b feat/companion-scene-script
+cd <repo> && git checkout main && git pull && git checkout -b feat/companion-scene-script
 ```
 
 ---

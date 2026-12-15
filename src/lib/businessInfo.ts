@@ -14,6 +14,8 @@
  * 읽으므로 순환이 TDZ 오류로 터진다 — 값이 컴포넌트에 얹혀 있던 게 원인이라
  * 값을 컴포넌트 밖으로 내렸다.
  */
+// Public copy: the street address and phone number come from env (VITE_BUSINESS_ADDRESS,
+// VITE_BUSINESS_PHONE) so they never live in git. The deployed site sets them.
 export const BUSINESS_INFO = {
   companyName: "리필(Refeel)",
   representative: "이주은",
@@ -28,14 +30,14 @@ export const BUSINESS_INFO = {
    *    주소 자체를 바꾸려면 사업자등록 정정 + 통신판매업 변경신고가 먼저다.
    * ⚠️ **카드사 심사 기간(영업일 7~14일)에는 이 값을 수정하면 처음부터 재심사**다.
    */
-  address: "[비공개 주소]",
+  address: import.meta.env?.VITE_BUSINESS_ADDRESS ?? "",
   /**
    * 🔴 토스페이먼츠 가맹 심사 필수 표기 — 빈 값이면 Footer가 그 줄을 통째로 숨겨
    *    "유선번호 누락"으로 반려된다(2026-08-05 심사 준비 판정).
    *    허용 번호체계: 070 · 0505 · 전국대표번호 · 080(가운데 첫자리 0 제외) · 휴대폰번호.
    *    0505 안심번호 개통 시 이 값만 교체하면 된다(표기 경로는 Footer 하나).
    */
-  phone: "[비공개 전화번호]",
+  phone: import.meta.env?.VITE_BUSINESS_PHONE ?? "",
   email: "[비공개 메일]", // 문의처 — 약관 제12조와 같은 값
   /**
    * 카카오톡 채널 홈 — 2026-08-05 개설("Little Tale (리틀테일)"), 비즈니스 채널 인증 심사 중.

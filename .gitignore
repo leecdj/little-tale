@@ -18,6 +18,7 @@ dist-prerender
 # `.env*`까지 넓힌 이유: macOS가 복사 충돌 시 만드는 `.env 2`(공백 포함)를
 # `.env` / `.env.*` 어느 쪽도 잡지 못해 untracked로 노출된 적이 있다.
 .env*
+!.env.example
 .envrc
 
 # Env backups

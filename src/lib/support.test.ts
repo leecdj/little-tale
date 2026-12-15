@@ -89,7 +89,9 @@ test("내 책장에 푸터가 되살아나지 않는다 (링크 한 줄까지만
    자택 주소라 "[비공개 주소]"까지만 남기고 싶어지는 자리이고, 실제로
    2026-08-13 이전까지 그 상태였다. 심사 기간 중 이 값이 바뀌면 재심사다. */
 
-test("사업장 주소에 상세주소(동·호수)가 남아 있다 — 심사 반려 회귀 방어", () => {
+const NO_BUSINESS_ENV = !BUSINESS_INFO.address && "VITE_BUSINESS_ADDRESS not set (public copy keeps it out of git)";
+
+test("사업장 주소에 상세주소(동·호수)가 남아 있다 — 심사 반려 회귀 방어", { skip: NO_BUSINESS_ENV }, () => {
   const parts = BUSINESS_INFO.address.split(",").map((s) => s.trim());
   assert.ok(
     parts.length >= 2 && parts[1].length > 0,
@@ -97,7 +99,7 @@ test("사업장 주소에 상세주소(동·호수)가 남아 있다 — 심사 
   );
 });
 
-test("푸터 필수 표기 5종이 비어 있지 않다 — 빈 값이면 Footer가 그 줄을 통째로 숨긴다", () => {
+test("푸터 필수 표기 5종이 비어 있지 않다 — 빈 값이면 Footer가 그 줄을 통째로 숨긴다", { skip: NO_BUSINESS_ENV }, () => {
   // 전화번호가 빈 문자열이라 줄이 통째로 사라졌던 전례가 있다(2026-08-05 심사 준비 판정).
   for (const key of ["companyName", "representative", "registrationNumber", "address", "phone"] as const) {
     assert.ok(BUSINESS_INFO[key].trim().length > 0, `${key}가 비어 있다 — 푸터에서 그 줄이 사라진다`);

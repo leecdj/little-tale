@@ -14,7 +14,7 @@
  *    절감이 커진다(같은 책 100권 = −70%, 서로 다른 100권 = −36%).
  * 결과 해석 = docs/audits/2026-09-03-ai-cost.md §AIC-P1-002.
  */
-const P='/Users/jueunlee/dev/wonder-words-ai/supabase/functions/_shared/prompts/';
+const P=new URL('../supabase/functions/_shared/prompts/', import.meta.url).href;
 const prose=await import(P+'companionBookProse.ts'); const pal=await import(P+'companionPalette.ts');
 const THEMES=['adventure','magic','friendship','family','growth','nature'];
 const RATE=0.095;

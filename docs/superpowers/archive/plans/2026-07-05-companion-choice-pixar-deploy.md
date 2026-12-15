@@ -5,7 +5,7 @@
 ## 0. 전제 — 머지 + 로컬 main 최신화
 GitHub UI로 PR 머지 후:
 ```bash
-cd /Users/jueunlee/Desktop/wonder-words-ai
+cd <repo>
 git checkout main && git pull        # deploy는 로컬 파일 번들 → stale main이면 옛 코드 배포
 ```
 
