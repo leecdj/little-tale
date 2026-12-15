@@ -94,11 +94,11 @@ Everything below is in this repo; follow the links.
 - `scripts/branch_guard.ts` + Husky `pre-commit` (tests, docs-lint), and the same gates re-run in [CI](.github/workflows/ci.yml) so `--no-verify` cannot bypass them.
 - `docs-lint` keeps `CLAUDE.md` under 300 lines.
 
-**Evaluation.** 597 test files (6,378 `node:test` cases and 752 Vitest component tests), a deterministic book-corpus eval runner in [`littletale-evals/`](littletale-evals) (render locally, LLM only for scoring), golden cases in [`evals/golden/`](evals/golden), and content checkers (`npm run verify`: English word level, child-friendly Korean, chat shape, theme pipeline).
+**Evaluation.** 597 test files (6,379 `node:test` cases and 752 Vitest component tests), a deterministic book-corpus eval runner in [`littletale-evals/`](littletale-evals) (render locally, LLM only for scoring), golden cases in [`evals/golden/`](evals/golden), and content checkers (`npm run verify`: English word level, child-friendly Korean, chat shape, theme pipeline).
 
 **Decisions are written down.** 72 ADRs in [`docs/decisions/`](docs/decisions), including ones that were later reversed. A short tour: [`docs/decisions.md`](docs/decisions.md). Repeated mistakes go to [`docs/DEV-LESSONS.md`](docs/DEV-LESSONS.md), not to AI memory, so every new session and clone sees them.
 
-**Who did what.** 3,104 of 5,300 commits carry a `Co-Authored-By: Claude` trailer. I decided product, pricing and design, approved merges, and did what only a person can (real-device and child playtests, card payments, external consoles) — tracked in [`docs/PLAYTEST-QUEUE.md`](docs/PLAYTEST-QUEUE.md).
+**Who did what.** 2,822 of 5,300 commits carry a `Co-Authored-By: Claude` trailer. I decided product, pricing and design, approved merges, and did what only a person can (real-device and child playtests, card payments, external consoles) — tracked in [`docs/PLAYTEST-QUEUE.md`](docs/PLAYTEST-QUEUE.md).
 
 ---
 
